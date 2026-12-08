@@ -10,8 +10,9 @@ export const MAX_PLAYERS = 4;
 export const LIVES = 5;
 export const PW = 24;
 export const PH = 36;
-export const KEY = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, SHOOT: 16, SKILL: 32, DASH: 64 };
-export const ALL_KEYS = 127;
+// SKILL is slot 1 (K, your hero's own gear), SKILL2 slot 2 (L, the gear you added).
+export const KEY = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, SHOOT: 16, SKILL: 32, DASH: 64, SKILL2: 128 };
+export const ALL_KEYS = 255;
 
 export const SNIPER = 0;
 export const TRAPPER = 1;
@@ -25,7 +26,7 @@ export const ILLUSIONIST = 8;
 export const POACHER = 9;
 export const ANGLER = 10;
 export const HANDLER = 11;
-export const MOSSBACK = 12;
+export const BOURBON = 12;
 export const RIME = 13;
 export const TETHER = 14;
 export const SHADE = 15;
@@ -33,11 +34,23 @@ export const SEEDEA = 16;
 export const CASSIO = 17;
 export const DEXTAR = 18;
 export const VI = 19;
-export const HERO_COUNT = 20;
+export const MAE = 20;
+export const HERO_COUNT = 21;
 // Not a pickable hero: the people guarding a campaign road. Past HERO_COUNT, so a room can never choose it.
-export const LOOKOUT = 20;
-export const SKILL_CD = [25, 15, 20, 25, 20, 15, 25, 20, 20, 15, 20, 25, 15, 25, 20, 25, 20, 25, 20, 20].map(secs);
-export const NET_STEPS = secs(1);
+export const LOOKOUT = 21;
+export const KEN_BOY = 22;
+// Emman's men on Area 5 (Adrian, Nov 6): dressed like him, without the pelt on his back.
+export const EMMAN_BOY = 23;
+// The masked men on Area 15's rooftops (Adrian, Nov 7): eyes only, a pistol, one jump and a dash.
+export const MASKED = 24;
+// Mae's three fan guards in her fight (Adrian, Nov 8): one life each, a war fan in hand, still a pistol, and `light` (pushed LIGHT_KNOCK as far).
+export const FAN_GUARD = 25;
+// The Boss's men on Area 18's road (Adrian, Nov 9: his soldiers fighting Kalpe's): suit, hat, pistol, eyes only. Their own `crew`.
+export const MAFIA = 26;
+export const LIGHT_KNOCK = 1.5;
+export const SKILL_CD = [25, 15, 20, 25, 20, 15, 25, 20, 20, 15, 20, 25, 15, 25, 20, 25, 20, 25, 20, 20, 20].map(secs);
+// Trapper's net holds 1.5 s for everyone: PvP, Practice, you, and Ken as a boss on any difficulty (Adrian, Nov 6; it was 1 s, and 2 s for a tough boss).
+export const NET_STEPS = secs(1.5);
 export const DECOY_STEPS = secs(7);
 export const SPEED_STEPS = secs(6);
 export const SHRINK_STEPS = secs(5);
@@ -49,7 +62,6 @@ export const CLONE_STEPS = secs(5);
 export const TRAP_HOLD = secs(0.8);
 export const TRAP_STEPS = secs(1.8);
 export const TRAP_LIFE = secs(70);
-export const TRAP_MAX = 3;
 export const HOOK_STUN = secs(0.8);
 export const VANISH_STEPS = secs(6);
 export const DOG_STEPS = secs(15);
@@ -58,6 +70,13 @@ export const WALL_STEPS = secs(10);
 export const WALL_HP = 10;
 export const WALL_W = 30;
 export const WALL_H = 76;
+// Campaign bosses on Medium and Hard (Adrian's numbers). `tough` is only ever set by createFight, so PvP, Practice and your own absorbed heroes never get these.
+const TOUGH_WALL_CD = secs(10);
+const TOUGH_WALL_STEPS = secs(15);
+const TOUGH_TRAP_HOLD = secs(1);
+// Counts from the moment it catches you, so 1 second held and then 2 more slowed (Adrian cut the hold back from 2 s on Nov 5).
+const TOUGH_TRAP_SLOW = secs(3);
+const LIGHT_SLOW = 0.8;
 export const PICK_STEPS = secs(20);
 export const SCOPE_STEPS = secs(13);
 export const GHOST_STEPS = secs(3);
@@ -74,16 +93,109 @@ export const BLINK_STUN = secs(1.5);
 export const VAC_STEPS = secs(1.2);
 export const VAC_RADIUS = 230;
 export const VAC_SLOW = secs(2);
+// Mae (Adrian, Nov 6): the umbrella stands 7 s, the teleport costs a 0.8 s spin, then 2 s of speed.
+export const BROLLY_STEPS = secs(7);
+export const SPIN_STEPS = secs(0.8);
+export const RUSH_STEPS = secs(2);
 export const SCREEN_HP = 3;
 export const SCREEN_W = 16;
 export const SCREEN_H = 62;
 export const SCREEN_BACK = secs(10);
 export const DOOR_LOCK = secs(1.5);
 export const LAUNCH_LOCK = 15;
+// William's boss fight, Area 13 (Adrian, Nov 7). Only his fight room calls throwTurret and fireLasers, so PvP never meets them.
+// The turret: thrown at his feet, unfolds, 3 s before its first shot, then one shot every 1.5 s at where you are. 6 shots break it; 15 s and it breaks itself.
+export const TURRET_HP = 6;
+export const TURRET_WARM = secs(3);
+export const TURRET_LIFE = secs(15);
+export const TURRET_FIRE = secs(1.5);
+export const TURRET_W = 30;
+export const TURRET_H = 30;
+const TURRET_SHOT_LIFE = 60;
+// His laser: each beam warns 1.5 s, then is deadly for 3 steps. A dash's 8 safe steps (`i`) timed on the flash get through. The light lingers a moment after.
+export const LASER_WARN = secs(1.5);
+export const LASER_LIVE = 3;
+export const LASER_FADE = 9;
+export const LASER_EACH = LASER_WARN + LASER_LIVE + LASER_FADE;
+const LASER_HALF = 5;
+// A beam runs chest high over one of the map's rows.
+export const LASER_OVER = 18;
+export const laserRows = (platforms) => [...new Set(platforms.map((pl) => pl.y))].sort((a, b) => a - b);
+// "A huge huge push" (Adrian): toward the nearer side of the arena, about 1.3x a rocket's.
+const LASER_KNOCK = 72;
+const LASER_LIFT = -12;
+// The Boss's Typewriter (Area 2's vault, Adrian picked it Nov 16): he pulls a drum-fed gun from the desk and sweeps one row with fire.
+// SPRAY_WARN of cream chevrons and the drum's rattle, then the stream runs along the row from his side to the far side in SPRAY_SWEEP.
+// Anyone it passes with feet within SPRAY_REACH of that row is thrown along it; jump over it, go to another row, or dash through.
+// It never touches him. Numbers mine, unconfirmed.
+export const SPRAY_WARN = secs(1.5);
+export const SPRAY_SWEEP = secs(1.1);
+export const SPRAY_FADE = secs(0.4);
+const SPRAY_REACH = 30;
+const SPRAY_KNOCK = 40;
+const SPRAY_LIFT = -9;
+// row: the floor's y; dir: which way the stream runs; gx/gy: his gun, where the tracers come from (he stands still for all of it).
+export function startSpray(s, owner, row, dir) {
+  const o = s.players.find((p) => p.id === owner);
+  s.sprays.push({ id: s.nextId++, o: owner, y: row, dir, t: 0, hit: [], gx: Math.round(o?.x ?? W / 2), gy: Math.round((o?.y ?? row) - 22) });
+  s.fx.push({ k: 'spraywarn', id: owner, x: W / 2, y: row, f: dir });
+}
+// Where the stream is along its row at step t (only while it runs).
+export const sprayX = (m, t = m.t) => {
+  const u = Math.min(1, Math.max(0, (t - SPRAY_WARN) / SPRAY_SWEEP));
+  return m.dir > 0 ? -20 + u * (W + 40) : W + 20 - u * (W + 40);
+};
+function moveSprays(s, playing) {
+  s.sprays = s.sprays.filter((m) => {
+    const was = sprayX(m);
+    m.t++;
+    if (m.t === SPRAY_WARN) s.fx.push({ k: 'sprayfire', id: m.o, x: m.gx, y: m.gy, f: m.dir });
+    if (m.t > SPRAY_WARN && m.t <= SPRAY_WARN + SPRAY_SWEEP) {
+      const now = sprayX(m);
+      const [lo, hi] = was < now ? [was, now] : [now, was];
+      for (const p of playing) {
+        if (spared(s, p, m.o) || m.hit.includes(p.id)) continue;
+        if (p.x < lo - PW / 2 || p.x > hi + PW / 2 || p.y < m.y - SPRAY_REACH || p.y > m.y + 4) continue;
+        m.hit.push(p.id);
+        if (push(s, p, m.dir * SPRAY_KNOCK, SPRAY_LIFT, m.o)) s.fx.push({ k: 'sprayhit', id: p.id, x: p.x, y: p.y - PH / 2, f: m.dir });
+      }
+    }
+    return m.t < SPRAY_WARN + SPRAY_SWEEP + SPRAY_FADE;
+  });
+}
+
 // How long a skill with nothing else to time it shows on its hero's picture.
 const SKIN_STEPS = secs(3);
 
+// Gear levels 1-5 (Adrian, Nov 13): one list per number, level 1 first. Level 1 is the old number, except the new limits (Kalpe's and
+// Mae's teleport reach, Rods' hook range), which start short (Adrian: level 1 may be weaker). Mine, unconfirmed: every level 2-5 number,
+// the reaches, Shade's bolt. Seconds, px or counts. The PARCORE panel (levels.js) overwrites these in that browser only; a player's level
+// is `lv` ({ hero: 1-5 }), set only on you in Practice and the Campaign, so PvP, bots and bosses are level 1.
+export const TUNE = {
+  [SNIPER]: { cd: [25, 23, 21, 19, 17], knock: [34, 37, 40, 44, 48], ammo: [5, 6, 6, 7, 8] },
+  [TRAPPER]: { cd: [15, 14, 13, 12, 10], range: [900, 1000, 1100, 1250, 1400], hold: [1.5, 1.7, 1.9, 2.1, 2.4] },
+  [NINJA]: { cd: [20, 19, 18, 17, 15], log: [7, 8, 9, 10, 12], reach: [250, 325, 400, 500, 650] },
+  [POACHER]: { cd: [15, 14, 13, 12, 10], reach: [55, 65, 75, 85, 100], max: [3, 3, 4, 4, 5] },
+  [BOURBON]: { cd: [15, 14, 13, 12, 10], hp: [10, 12, 14, 17, 20], life: [10, 11, 12, 13.5, 15] },
+  [ANGLER]: { cd: [20, 19, 18, 16, 14], hit: [22, 25, 28, 32, 36], range: [600, 700, 800, 925, 1050] },
+  [SHADE]: { cd: [25, 24, 22, 20, 18], knock: [40, 43, 46, 50, 54], bolts: [1, 2, 2, 3, 3] },
+  [HANDLER]: { cd: [25, 24, 22, 20, 18], hp: [5, 6, 7, 8, 10], speed: [7, 7.5, 8, 8.5, 9.5] },
+  [MAE]: { cd: [20, 19, 18, 17, 15], life: [7, 8, 9, 10, 12], reach: [250, 325, 400, 500, 650] },
+};
+// Everyone but you takes the room's level from the difficulty (Adrian, Nov 13), Campaign and Practice alike. `s.lv` sets it; PvP never does.
+// Dec 8: five levels; each old one moved up a name and keeps its gear level, the new Easy shares the old Easy's 1.
+export const FOE_LEVEL = { easy: 1, medium: 1, hard: 2, veryhard: 3, extreme: 5 };
+// `lv` is your { hero: level } from the panel, or one number for every gear.
+export const levelOf = (p, kind) => Math.min(5, Math.max(1, (typeof p?.lv === 'number' ? p.lv : p?.lv?.[kind]) | 0 || 1));
+export const tune = (p, kind, key) => TUNE[kind][key][levelOf(p, kind) - 1];
+// Big Juno's grenades on L (Nov 29, Adrian: your first gear, campaign only): MAFIA's slot, 12 s. Mine.
+export const NADE_CD = secs(12);
+export const skillCd = (p, kind) => (TUNE[kind] ? Math.round(secs(tune(p, kind, 'cd'))) : kind === MAFIA ? NADE_CD : SKILL_CD[kind]);
+// Shade's bolts (Adrian, Nov 13): each one but the last shows her this long, then she fades back.
+const FLICKER = secs(0.3);
+
 // Guns. Ammo 0 means unlimited, so only the pistol has it. When a gun runs dry you're back on the pistol.
+// The pistol has a magazine instead (Adrian, Nov 22): `mag` rounds, then a `reload` (steps) that starts by itself when it's empty.
 // dmg = how much of a "shot" one bullet is against a wall or dog (default 1), so the flamethrower's 30 bullets a second can't melt them.
 // hit = how far past the body a bullet still connects, for the ones made to be easy to land.
 export const PISTOL = 0;
@@ -96,17 +208,23 @@ export const FLAME = 6;
 export const LASER = 7;
 export const ARC = 8;
 export const SHURIKEN = 9;
+export const SNUFF = 10;
 export const GUNS = [
-  { name: 'Pistol', cool: 8, recoil: 1.5, speed: 18, life: 40, knock: 21, ammo: 0 },
-  { name: 'Sniper', cool: 18, recoil: 8, speed: 45, life: 24, knock: 34, ammo: 5 },
+  { name: 'Pistol', cool: 8, recoil: 1.5, speed: 18, life: 40, knock: 21, ammo: 0, mag: 12, reload: secs(0.8) },
+  // Nearly instant, at the same range as before (Adrian's call, PvP too). Only the speed changed, not the knockback.
+  { name: 'Sniper', cool: 18, recoil: 8, speed: 180, life: 6, knock: 34, ammo: 5 },
   { name: 'Rifle', cool: 5, recoil: 1.2, speed: 24, life: 36, knock: 16, ammo: 30 },
   { name: 'Shotgun', cool: 16, recoil: 6, speed: 20, life: 11, knock: 14, ammo: 10, pellets: [-3, -1.5, 0, 1.5, 3], dmg: 0.4 },
-  { name: 'Rocket launcher', cool: 24, recoil: 5, speed: 14, life: 60, knock: 40, ammo: 3 },
+  // Buffed Nov 6 (Adrian): 5 rockets, faster, a far bigger blast (`ROCKET_RADIUS`) that throws harder.
+  { name: 'Rocket launcher', cool: 24, recoil: 5, speed: 24, life: 40, knock: 56, ammo: 5 },
   { name: 'Minigun', cool: 2, recoil: 0.9, speed: 22, life: 30, knock: 7.5, ammo: 40, dmg: 0.5 },
-  { name: 'Flamethrower', cool: 1, recoil: 0.15, speed: 9, life: 14, knock: 5, ammo: 150, dmg: 0.1 },
+  // Buffed Nov 6 (Adrian: "useless"): reaches about 240 px, up from 126, and each lick shoves 1.8x as hard.
+  { name: 'Flamethrower', cool: 1, recoil: 0.15, speed: 12, life: 20, knock: 9, ammo: 150, dmg: 0.1 },
   { name: 'Laser', cool: 20, recoil: 4, speed: 0, life: 0, knock: 30, ammo: 6, beam: true },
   { name: 'Arc gun', cool: 14, recoil: 2, speed: 0, life: 0, knock: 25, ammo: 5, beam: true },
   { name: 'Shuriken', cool: 10, recoil: 1, speed: 20, life: 34, knock: 28, ammo: 3, hit: 26 },
+  // Shade's candle-snuff bolt (Adrian picked it, Nov 13): only fired from hiding, never held. Slow and easy to see, hits harder than the sniper.
+  { name: 'Snuff bolt', cool: 8, recoil: 1.5, speed: 11, life: 70, knock: 40, ammo: 0, hit: 8 },
 ];
 
 // What falls from the sky. Bigger weight = more common.
@@ -170,6 +288,11 @@ export function padKeys(dx, dy) {
 
 // One-way platforms: you land on top and jump up through them.
 // The maps. Rows sit 70-75 apart, so one jump (about 88 high) always reaches the row above.
+// The bridge's height (Nov 28, Adrian: raised from the fire's floor, 420, so a shot man can't land on it). Mine: 50, a hit lifts ~16.
+export const BRIDGE_Y = 370;
+// Ken's Rise squeezed toward x 480 (Dec 6, later). kenrise.js draws its art with the same number.
+export const RISE_SQ = 0.92;
+const riseSq = (x) => 480 + (x - 480) * RISE_SQ;
 export const MAPS = [
   {
     name: 'The Forge',
@@ -259,40 +382,350 @@ export const MAPS = [
     // Campaign only, the hunters' ground: hide walkways over a bog. Its long middle floor is where a beaten boss's body lands.
     name: 'Hunter’s Hollow',
     spawn: [235, 725, 420, 540],
+    // Nov 6 (Adrian): every ledge narrower and pulled in toward the middle, for more open air at the sides, and the top middle shelf gone.
     platforms: [
       { x: 300, y: 420, w: 360 },
-      { x: 60, y: 420, w: 160 },
-      { x: 740, y: 420, w: 160 },
-      { x: 170, y: 345, w: 120 },
-      { x: 670, y: 345, w: 120 },
-      { x: 30, y: 270, w: 130 },
-      { x: 390, y: 270, w: 180 },
-      { x: 800, y: 270, w: 130 },
-      { x: 190, y: 195, w: 150 },
-      { x: 620, y: 195, w: 150 },
-      { x: 400, y: 120, w: 160 },
+      { x: 120, y: 420, w: 110 },
+      { x: 730, y: 420, w: 110 },
+      { x: 215, y: 345, w: 90 },
+      { x: 655, y: 345, w: 90 },
+      { x: 130, y: 270, w: 100 },
+      { x: 410, y: 270, w: 140 },
+      { x: 730, y: 270, w: 100 },
+      { x: 250, y: 195, w: 110 },
+      { x: 600, y: 195, w: 110 },
     ],
   },
   {
-    // Campaign only, Mossback's land: overgrown stone slabs from some old ruin, in deep jungle over black water.
-    name: 'Mossback’s Grove',
-    spawn: [110, 850, 385, 575],
+    // Campaign only, Bourbon's land: overgrown stone slabs from some old ruin, in deep jungle over black water.
+    name: 'Bourbon’s Grove',
+    spawn: [140, 820, 385, 575],
     platforms: [
+      // Only the middle slab on the bottom row (Adrian, Nov 5): the two side ones are gone.
+      // The middle row's far slabs are half as wide, inner halves kept (Adrian, Nov 6: too wide to knock anyone off).
       { x: 350, y: 420, w: 260 },
-      { x: 40, y: 420, w: 140 },
-      { x: 780, y: 420, w: 140 },
       { x: 190, y: 345, w: 110 },
       { x: 660, y: 345, w: 110 },
-      { x: 20, y: 270, w: 160 },
+      { x: 100, y: 270, w: 80 },
       { x: 320, y: 270, w: 130 },
       { x: 510, y: 270, w: 130 },
-      { x: 780, y: 270, w: 160 },
+      { x: 780, y: 270, w: 80 },
       { x: 230, y: 195, w: 130 },
       { x: 600, y: 195, w: 130 },
       { x: 400, y: 120, w: 160 },
     ],
   },
+  {
+    // Campaign only, the first boss's ground: stone towers standing in a sea of clouds. No top row and a wide middle, because a beginner fights here.
+    name: 'The Broken Ridge',
+    spawn: [340, 620, 115, 845],
+    // The bottom row's far left and right ledges are gone (Adrian, Nov 6), so Ken's exit stones stand on the middle-right ledge now.
+    // Then (Adrian, Nov 6) the main floor grew from 400 to 600 wide, and the two steps above it moved out 75 each.
+    platforms: [
+      { x: 180, y: 420, w: 600 },
+      { x: 120, y: 345, w: 110 },
+      { x: 730, y: 345, w: 110 },
+      { x: 60, y: 270, w: 150 },
+      { x: 400, y: 270, w: 160 },
+      { x: 750, y: 270, w: 150 },
+      { x: 250, y: 195, w: 130 },
+      { x: 580, y: 195, w: 130 },
+    ],
+  },
+  {
+    // Campaign only, Rods the Angler's home. Nov 28, Adrian: rebuilt as "The Fishery" (his pick of three): a brick drain basin under Area 11,
+    // drained, and what stands in it is his: the two boats (you land on one in the film) settled on the bed, his jetty on brick piles,
+    // trap cages, a net rack, the hoist. `boat`: rides his flood up (`boatFloors`). Kept its name, so every lookup by name still finds it.
+    // Mine, unseen: every number (the pitch's sketch, the shed's roof dropped to 270 so the bots can climb it). fishery.js draws it.
+    name: 'Harry’s Grotto',
+    spawn: [160, 800, 470, 470],
+    platforms: [
+      // The boats: yours on the left, his on the right.
+      { x: 60, y: 420, w: 210, boat: true },
+      { x: 690, y: 420, w: 210, boat: true },
+      // His jetty on brick piles, the bait shed's roof on it.
+      { x: 340, y: 345, w: 280 },
+      { x: 420, y: 270, w: 120 },
+      // Stacked fish-trap cages (left), the net-drying rack (right).
+      { x: 150, y: 270, w: 110 },
+      { x: 730, y: 270, w: 110 },
+      // Index 6 (the Cage road reads it as his shelf): the lamp gantry, under the drain mouth you leave by.
+      { x: 800, y: 195, w: 140 },
+      // The hoist's beam over the shed, the wall jib on the left.
+      { x: 400, y: 195, w: 160 },
+      { x: 20, y: 195, w: 140 },
+    ],
+  },
+  {
+    // Campaign only, Shade's lair (Nov 7, Adrian's layout from a reference picture): two long floors stacked low, a short ledge hard left and hard right
+    // in the middle, and one shelf very high in the middle on a stone pillar. Five in all. She waits up top; you come in on the left ledge.
+    name: 'The Hush',
+    spawn: [280, 680, 330, 630],
+    platforms: [
+      { x: 130, y: 420, w: 700 },
+      { x: 230, y: 345, w: 500 },
+      { x: 25, y: 270, w: 115 },
+      { x: 820, y: 270, w: 115 },
+      // 145 over the floor under it: a double jump (about 156) just makes it.
+      { x: 415, y: 200, w: 130 },
+    ],
+  },
+  {
+    // Campaign only, William's workshop (Area 13, Adrian picked "The Workbench", Nov 7). The first lopsided map: his long bench low on the left,
+    // crates stepping up to the crane walkway on the right. Four rows, so his three laser beams never share one. Mine: every number.
+    name: 'The Workbench',
+    // Adrian, Dec 5: the far-right flask stack gone, the walkway cut short, the two high floors hung on chains, all of it moved 95 right
+    // so the open drop is the same either side (125). Area 18's road keeps the old layout (campaign.js `WORKBENCH_OLD`).
+    spawn: [345, 775, 515, 760],
+    platforms: [
+      { x: 185, y: 420, w: 470 },
+      { x: 255, y: 345, w: 110 },
+      { x: 725, y: 345, w: 100 },
+      { x: 125, y: 270, w: 120 },
+      { x: 455, y: 270, w: 150 },
+      { x: 295, y: 195, w: 110 },
+      { x: 675, y: 195, w: 160 },
+    ],
+  },
+  {
+    // Campaign only, William's mech bay. Dec 7 (Adrian): the bay he had, made long (no taller), the mech 3x you, the camera following you
+    // (client.js `bayCam`); every piece something of his (longbay.js), some permanent, some broken by his heavy moves (`brk`, campaign.js
+    // `bayFloors`). `big`: the only floor the mech stands on. `hot`: iron, what Furnace Floor burns. `w`: the bay's width (out of bounds).
+    // Index 0 the bay floor, 2 the right rack (the old order: Area 20's start copied it, now campaign.js `BAY_OLD`). Layout mine.
+    name: 'The Mech Bay',
+    // Dec 7, later (Adrian: you never died, more and bigger holes, the bay narrower): 1,760 wide, the bay floor in four pieces with
+    // holes 90-115 between them (a fall is a lost life). He jets over them (campaign.js mechKit `jet`, Adrian Dec 7: no walking on air); stage 3 can knock him in. Layout mine.
+    w: 1760,
+    spawn: [1400, 700, 250, 1500],
+    platforms: [
+      { x: 150, y: 420, w: 320, hot: true, big: true, k: 'floor' },
+      { x: 20, y: 345, w: 90, k: 'rack' },
+      { x: 1650, y: 345, w: 90, k: 'rack' },
+      { x: 20, y: 270, w: 90, k: 'rack' },
+      { x: 1655, y: 270, w: 80, k: 'rack' },
+      { x: 570, y: 420, w: 290, hot: true, big: true, k: 'floor' },
+      { x: 975, y: 420, w: 205, hot: true, big: true, k: 'floor' },
+      { x: 1270, y: 420, w: 340, hot: true, big: true, k: 'floor' },
+      { x: 160, y: 195, w: 120, brk: 'wood', k: 'plank' },
+      { x: 300, y: 345, w: 90, hot: true, brk: 'chain', k: 'foot' },
+      { x: 420, y: 270, w: 220, hot: true, k: 'scaffold' },
+      { x: 478, y: 345, w: 84, brk: 'wood', k: 'plank' },
+      { x: 700, y: 345, w: 80, hot: true, brk: 'chain', k: 'boiler' },
+      { x: 690, y: 270, w: 160, brk: 'wood', k: 'plank' },
+      { x: 880, y: 195, w: 130, hot: true, k: 'cab' },
+      { x: 1010, y: 345, w: 80, brk: 'wood', k: 'crates' },
+      { x: 1030, y: 270, w: 80, brk: 'wood', k: 'crates' },
+      { x: 1130, y: 195, w: 130, brk: 'wood', k: 'plank' },
+      { x: 1240, y: 270, w: 240, hot: true, k: 'loft' },
+      { x: 1300, y: 345, w: 70, hot: true, brk: 'gas', k: 'bottles' },
+      { x: 1420, y: 345, w: 100, hot: true, k: 'hand' },
+      { x: 1540, y: 195, w: 100, brk: 'wood', k: 'plank' },
+    ],
+  },
+  {
+    // Campaign only, Mae and Kalpe's home (Area 17, Adrian picked "The Five Eaves", Nov 7). Their bridge stands in the middle of a pond of dark
+    // water, a rock under an old tree on the left, a crane on the right with decks narrowing up to where she waits (layout Adrian's, Nov 8).
+    // Mine: every number.
+    name: 'The Five Eaves',
+    spawn: [300, 830, 560, 870],
+    platforms: [
+      // Rebuilt Nov 8 (Adrian): the bridge in the middle, open water both sides of it, the stones and stone lantern gone, the tree scenery.
+      // A small rock by the tree on the left, then the bridge deck and the beam across the top of its gate.
+      { x: 50, y: 420, w: 70 },
+      { x: 250, y: 420, w: 380 },
+      { x: 380, y: 345, w: 120 },
+      // Past a gap of water, a timber crane (Adrian, Nov 8: the pagoda became a crane): four decks up its tower, each one narrower.
+      // The great hall behind it is scenery.
+      { x: 730, y: 420, w: 200 },
+      { x: 752, y: 345, w: 156 },
+      { x: 772, y: 270, w: 116 },
+      { x: 792, y: 195, w: 76 },
+      // The platform the crane's arm holds over the gate (Adrian): 140 over the gate's beam, so only a double jump from that beam reaches it.
+      { x: 395, y: 205, w: 90 },
+    ],
+  },
+  {
+    // Campaign only, Kalpe's training rig over a misty gorge (Area 17, Adrian picked the layout, Nov 7). Lopsided: two towers high on the left,
+    // a rope bridge sagging away to the right and back up, a bell frame and a beam hung from one great line. rig.js reads this order.
+    // You land on the short tower, his slot is the bell frame; 3 and 4 are the high beam and the far ledge. Mine: every number.
+    name: 'The Gorge Rig',
+    spawn: [220, 585, 385, 905],
+    platforms: [
+      { x: 440, y: 420, w: 260 },
+      { x: 860, y: 420, w: 90 },
+      { x: 280, y: 345, w: 170 },
+      { x: 730, y: 345, w: 110 },
+      { x: 170, y: 270, w: 100 },
+      { x: 520, y: 270, w: 130 },
+      { x: 30, y: 195, w: 100 },
+      { x: 330, y: 195, w: 110 },
+    ],
+  },
+  {
+    // Campaign only, Area 20 (Adrian, Nov 14: "The Vow", their shrine burning, a cliff fight with a big cherry in the middle). The mountain
+    // shrine where Mae and Kalpe married, on a peak over the cloud sea: you come up the stone stair onto its head on the left, under the
+    // hall's stage; the cherry's limbs are the middle; the torii stands on the brink on the right, facing the dawn. vow.js reads this order.
+    // Mine: every number.
+    name: 'The Vow',
+    spawn: [115, 470, 835, 610],
+    platforms: [
+      // The court round the cherry's foot: the middle of it is where they fall.
+      { x: 250, y: 420, w: 420 },
+      // The stair head, and the hall on its stage above it: the veranda, then the ridge of its roof.
+      { x: 40, y: 420, w: 150 },
+      { x: 80, y: 345, w: 150 },
+      { x: 60, y: 195, w: 170 },
+      // The brink, the torii's tie beam, its top beam.
+      { x: 760, y: 420, w: 150 },
+      { x: 790, y: 345, w: 90 },
+      { x: 755, y: 270, w: 160 },
+      // The cherry: left limb, low right limb, high right limb. (The crown above them is gone, Adrian, Nov 15: a smoother trunk.)
+      { x: 300, y: 270, w: 140 },
+      { x: 560, y: 345, w: 110 },
+      { x: 545, y: 195, w: 130 },
+    ],
+  },
+  {
+    // Campaign only, Area 2's end (Adrian, Nov 16: The Grand Hotel's vault, The Boss there, a real fight). Under the hotel: the lift's
+    // landing on the left (his men come out of it), his counting floor in the middle under one lamp, the great round door open on the
+    // right; stacks of gold as ledges, steel catwalks up high; the gaps between are the gold chutes, down into the dark (no lava).
+    // hotel.js `bakeVault` reads this order. Mine: every number.
+    name: 'The Vault',
+    spawn: [70, 640, 300, 890],
+    platforms: [
+      // The counting floor, the lift's landing, the vault door's sill.
+      { x: 190, y: 420, w: 580 },
+      { x: 20, y: 420, w: 110 },
+      { x: 830, y: 420, w: 110 },
+      // Pallets of bars on the floor, his desk's gallery between them.
+      { x: 280, y: 345, w: 110 },
+      { x: 570, y: 345, w: 110 },
+      { x: 405, y: 270, w: 150 },
+      // Cash cages on the walls, the catwalks under the vault's ribs.
+      { x: 40, y: 270, w: 120 },
+      { x: 800, y: 270, w: 120 },
+      { x: 190, y: 195, w: 100 },
+      { x: 670, y: 195, w: 100 },
+    ],
+  },
+  {
+    // Campaign only, Area 3's end (Adrian, Nov 17, his sketch: "Last Call", docs/hotel.md): The Boss's speakeasy past the winery's wall.
+    // Left to right: the breach you came through, his men's door, the cistern with its short catwalk bridge (a gap at each end), the long
+    // table, the smugglers' door he runs out of, the drain, a landing; over them the gallery, the cask beam over the table and the bottle
+    // shelf. Two layers (Adrian). speakeasy.js `SP` draws it from the same numbers. Mine: every number.
+    // Nov 17 (Adrian): one floor in the middle with the table and the chandelier's beam on it, all centred under THE CROWN; the cistern
+    // and the drain either side, nothing else to stand on. Nov 17, later (Adrian: his door hung off the floor's end): the floor runs
+    // 50 further each way, 240-790, still centred under THE CROWN, so the door stands on it. speakeasy.js SP.gap1/gap2 match.
+    name: 'The Speakeasy',
+    spawn: [340, 690, 420, 610],
+    platforms: [
+      { x: 240, y: 420, w: 550 },
+      { x: 420, y: 385, w: 190 },
+      { x: 460, y: 310, w: 110 },
+    ],
+  },
+  {
+    // Campaign only, Area 6, Ken's fight (Nov 21, Adrian: keep my platforms, just not floating, retextured like the village): The Broken
+    // Ridge's floors exactly, drawn as the top of Ken's Rise over Larchfall (kenrise.js): the ledges grow out of two crags, the middle
+    // one is a boulder on a stem, the top two are timber decks. Its own map so Area 7's road, which opens in the old arena, keeps its look.
+    name: 'Ken’s Rise',
+    // Dec 6, later (Adrian: the battlefield a little thinner, more gap to the cliffs): the Broken Ridge's floors squeezed toward the
+    // middle by RISE_SQ (kenrise.js draws its art squeezed the same).
+    spawn: [340, 620, 115, 845].map(riseSq),
+    // Dec 6 (Adrian): the two mountain cliffs either side are where his rockslides come from: each rock breaks off the lip on the side it
+    // rolls from [x, y] (left, right) and comes down onto the row's end (kenrise.js `CLIFF_L`/`CLIFF_R`, scenery only).
+    // Left: Larchfall's last island's end (larchmap.js LAST_ISLE, LF_END); right: kenrise.js CLIFF_R's lip.
+    slideFrom: [[-24, 192], [972, 120]],
+    platforms: [
+      { x: 180, y: 420, w: 600 },
+      { x: 120, y: 345, w: 110 },
+      { x: 730, y: 345, w: 110 },
+      { x: 60, y: 270, w: 150 },
+      { x: 400, y: 270, w: 160 },
+      { x: 750, y: 270, w: 150 },
+      { x: 250, y: 195, w: 130 },
+      { x: 580, y: 195, w: 130 },
+    ].map((p) => ({ ...p, x: riseSq(p.x), w: p.w * RISE_SQ })),
+  },
+  {
+    // Campaign only, Area 8, Emman's fight (Nov 24, Adrian: Area 7's background, nothing floating; he picked "The Kill Pit"): Hunter's
+    // Hollow's floors exactly, drawn as a game pit he dug in the jungle past Rootwater (killpit.js): earth banks shored with log cribs,
+    // crib towers, root-bound pillars and a felled kapok's stump, his two hunting stands on stilts, stakes in the trench under them.
+    name: 'The Kill Pit',
+    spawn: [235, 725, 420, 540],
+    platforms: [
+      { x: 300, y: 420, w: 360 },
+      { x: 120, y: 420, w: 110 },
+      { x: 730, y: 420, w: 110 },
+      { x: 215, y: 345, w: 90 },
+      { x: 655, y: 345, w: 90 },
+      { x: 130, y: 270, w: 100 },
+      { x: 410, y: 270, w: 140 },
+      { x: 730, y: 270, w: 100 },
+      { x: 250, y: 195, w: 110 },
+      { x: 600, y: 195, w: 110 },
+    ],
+  },
+  {
+    // Campaign only, Area 10, Bourbon's fight (Nov 26, Adrian: the same background as Area 9's last hall, every floor floating, the
+    // Grove's numbers): the Grove's floors exactly (its three layouts still shift), drawn as the turf of the hall's floor torn up and held
+    // in the air over a dark drop (mosshall.js). The hall starts at x 11120 on Area 9's road (`HALL_DX`).
+    name: 'Bourbon’s Hall',
+    spawn: [140, 820, 385, 575],
+    platforms: [
+      { x: 350, y: 420, w: 260 },
+      { x: 190, y: 345, w: 110 },
+      { x: 660, y: 345, w: 110 },
+      { x: 100, y: 270, w: 80 },
+      { x: 320, y: 270, w: 130 },
+      { x: 510, y: 270, w: 130 },
+      { x: 780, y: 270, w: 80 },
+      { x: 230, y: 195, w: 130 },
+      { x: 600, y: 195, w: 130 },
+      { x: 400, y: 120, w: 160 },
+    ],
+  },
+  {
+    // Campaign only, Area 1's brute (Nov 26, Adrian: two floors the same size, a hole in the middle and nothing past either end, so he
+    // can fall): the snow bridge past the fire once his landing has broken its middle out. Drawn as Area 1's road itself (snow.js), the
+    // arena's x 0 at the road's `BRUTE_DX` (campaign.js). Numbers mine.
+    // Nov 27 (Adrian's sketch): two floors at the bottom, one in the middle a row up over the hole; mine: the power line's service deck
+    // round its tower (snow.js), the row and the overhang.
+    // Nov 28 (Adrian: raised a bit, so a man shot off the fire's floor falls into the gap instead of landing on it): BRIDGE_Y, the deck
+    // a row over it.
+    name: 'The Broken Bridge',
+    spawn: [290, 670, 230, 730],
+    platforms: [
+      { x: 150, y: BRIDGE_Y, w: 280 },
+      { x: 530, y: BRIDGE_Y, w: 280 },
+      { x: 330, y: BRIDGE_Y - 75, w: 300 },
+    ],
+  },
 ];
+export const KEN_RISE = MAPS.findIndex((m) => m.name === 'Ken’s Rise');
+export const BRUTE_MAP = MAPS.findIndex((m) => m.name === 'The Broken Bridge');
+export const KILL_PIT = MAPS.findIndex((m) => m.name === 'The Kill Pit');
+export const MOSS_HALL = MAPS.findIndex((m) => m.name === 'Bourbon’s Hall');
+// Area 20's way in (Adrian, Nov 14): it opens on Kalpe's rig as Area 19 left it, and you walk on to the right, off his far ledge and
+// along the mountain at the same height, until a last leap onto the stair head (Adrian: no stair, horizontal, a little longer). One
+// world, in the arena's numbers: the rig sits `dx` to the left of it. Mine: every number.
+export const VOW_CLIMB = (() => {
+  const dx = -1900;
+  const dy = 0;
+  const rig = MAPS.find((m) => m.name === 'The Gorge Rig').platforms.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy }));
+  // A ledge, the path, a boulder to hop up on and down off, the last ledge, then a gap that takes a double jump.
+  const flights = [
+    { x: -890, y: 420, w: 220 },
+    { x: -600, y: 420, w: 160 },
+    { x: -380, y: 360, w: 110 },
+    { x: -210, y: 420, w: 90 },
+  ];
+  // You stand where the rig's fight leaves you: the middle of its long bridge. Of the arena's floors only the stair head is there on
+  // the walk (Adrian, Nov 15): a jump can't land you on the hall's veranda or the court, so you always arrive on the stone where the
+  // entrance puts you. The rest come with the fight (`useMap`).
+  const head = MAPS.find((m) => m.name === 'The Vow').platforms[1];
+  return { dx, dy, start: { x: 480 + dx, y: 420 + dy }, fall: dy + H + 40, flights, head, platforms: [...rig, ...flights, head] };
+})();
 // Rooms choose from the first few. The rest are the campaign's, so an older Worker and the map tab never meet them.
 export const PVP_MAPS = 5;
 
@@ -323,7 +756,7 @@ const GRIP_AIR = 0.96;
 const GRIP_LOW = 0.985;
 const JUMP_1 = -16;
 const JUMP_2 = -14;
-const KNOCK_UP = -6;
+export const KNOCK_UP = -6;
 // Every push is this much stronger. One number, so it's easy to tune after playing.
 const KNOCK_MORE = 1.2;
 const SPEED_BOOST = 1.5;
@@ -333,6 +766,9 @@ const SHRINK_RUSH = 1.2;
 const FREEZE_SLOW = 0.2;
 const BIKE_RUSH = 1.9;
 const SOFT_SLOW = 0.45;
+// Area 18's trolley (Dec 7): holding it (`ct`, set by the road room) you walk it along at this pace, facing it, and can't jump, dash, cast
+// or shoot. Campaign only; nothing sets `ct` in PvP. Mine.
+export const CART_PACE = 0.55;
 const FALL_GAP = 72;
 const LIFT_PUSH = 3.2;
 const LIFT_TOP = 11;
@@ -350,9 +786,21 @@ const BLINK_GAP = 30;
 const VAC_X = 10;
 const VAC_Y = -12;
 const VAC_PULL = 8;
+export const BROLLY_TOUCH = 30;
 const DOOR_REACH = 13;
-const DASH_STEPS = 5;
-const DASH_SPEED = 22;
+// Nov 27 (Adrian): longer and farther, so shots and skills are easier to dodge: 8 steps (0.27 s, 176 px), was 5 (0.17 s, 110 px).
+export const DASH_STEPS = 8;
+export const DASH_SPEED = 22;
+// Runes (Dec 1, Adrian's picks; campaign only, one slot): `rn` on a player, set only by campaign.js. Every number mine.
+// Quickdraw: a dash refills the pistol. Heavy Round: a magazine's last round knocks this much harder. Glass: you push harder and are
+// pushed further, both by this. Final Stand: on your last life the dash cools this much faster. Breaker: a dash through a foe shoves
+// him this hard. Scavenger: you see where the next crate lands SCAV_WARN early, and what's in it lasts SCAV_MORE as long.
+export const HEAVY_ROUND = 2;
+export const GLASS = 1.4;
+export const STAND_DASH = 2;
+export const BREAKER_KNOCK = 22;
+export const SCAV_WARN = secs(3);
+export const SCAV_MORE = 1.5;
 const NET_SPEED = 32;
 const NET_LIFT = -1.1;
 const NET_GRAVITY = 0.08;
@@ -365,6 +813,12 @@ const GIFT_FUSE = 33;
 export const GIFT_RADIUS = 200;
 const GIFT_FORCE = 46;
 const GIFT_LIFT = -2;
+// Big Juno's grenades (Nov 29, Adrian: Santa's burst "but more more less"; the flashbang dropped the same day). They ride `s.gifts` with `nd`; a shot one goes off where it is, on anyone near. Numbers mine.
+// Nov 29, later (Adrian): bigger, faster, harder, and yours throws you too. Numbers mine.
+const NADE_FUSE = { frag: 34 };
+export const NADE_RADIUS = 165;
+const NADE_FORCE = 44;
+const NADE_HIT_Y = 18;
 const GUARD_KNOCK = 17;
 export const GUARD_TOUCH = 30;
 const GUARD_AGAIN = 15;
@@ -398,36 +852,46 @@ const ZIP_LIMIT = 30;
 const ZIP_SLOW = secs(1);
 const LAST_HIT = secs(5);
 const LAND_DUST = 8;
+// How fast the last landing came down, for its event (act runs right after movePlayer).
+let landFall = 0;
 const SLIDE_STEPS = 14;
 const GRIP_SLIDE = 0.93;
-export const ROCKET_RADIUS = 100;
+export const ROCKET_RADIUS = 230;
 const WAVE_SPEED = 13;
 const WAVE_LIFE = 60;
 export const WAVE_HEIGHT = 220;
 export const METEOR_RADIUS = 11;
 const METEOR_KNOCK = 22;
-const RESPAWN_SAFE = 45;
+export const RESPAWN_SAFE = 45;
+// Out of reach after a respawn (not a dash, Mae's glide or a hidden foe's 1e9): the client draws the ward, shots off it ping.
+export const warded = (p) => p.i > 2 && p.i <= RESPAWN_SAFE && !(p.ds > 0) && !p.gl;
 export const END_HOLD = secs(7);
 export const OUT_MARGIN = 160;
 
 // Everything that counts down on its own. n and st have their own rules below.
-const TIMERS = ['cd', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'lu', 'dr'];
+const TIMERS = ['cd', 'cd2', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'ls', 'lu', 'dr', 'ub', 'fk', 'vr'];
 
-// The body you can be hit on. Small enough to sit under a bullet fired from the same floor.
+// The body walls and floors see, and everything that touches you that isn't gunfire.
 export function bodySize(p) {
+  if (p.mech) return { w: PW * MECH_K, h: PH * MECH_K };
+  if (p.br) return { w: PW * BRUTE_K, h: PH * BRUTE_K };
   if (p.sm > 0) return { w: 14, h: 16 };
   if (p.gi > 0) return { w: PW * 2, h: PH * 2 };
   return { w: PW, h: PH };
 }
 
-export const muzzleY = (p) => p.y - (p.gi > 0 ? 30 : p.sm > 0 ? 8 : 18);
+export const muzzleY = (p) => p.y - (p.mech ? MECH_GUN_Y : p.gi > 0 ? 30 : p.br ? 25 : p.sm > 0 ? 8 : 18);
 const overlaps = (p, x, y, r) => {
   const { w, h } = bodySize(p);
   return Math.abs(x - p.x) < w / 2 + r && y > p.y - h - r && y < p.y + r;
 };
-const inLine = (p, y) => y > p.y - bodySize(p).h && y < p.y;
-const hittable = (s) => s.players.filter((p) => p.hero !== null && p.lives > 0);
-const wallAt = (s, x, y, r = 0) => s.walls.find((w) => Math.abs(x - w.x) < WALL_W / 2 + r && y > w.y - WALL_H - r && y < w.y + r);
+// Gunfire hits the body as drawn, head and hat (about 56 tall), not the short box. The Mech has its own art, and shrunk stays under same-floor fire.
+const HIT_H = 56;
+export const hitH = (p) => bodySize(p).h * (p.mech || p.sm > 0 ? 1 : HIT_H / PH);
+const inLine = (p, y) => y > p.y - hitH(p) && y < p.y;
+// Kalpe out of sight in his kit (`hid`) is out of play.
+const hittable = (s) => s.players.filter((p) => p.hero !== null && p.lives > 0 && !p.hid);
+const wallAt = (s, x, y, r = 0) => s.walls.find((w) => !w.foe && Math.abs(x - w.x) < WALL_W / 2 + r && y > w.y - WALL_H - r && y < w.y + r);
 const cloneAt = (s, owner, x, y, r) => s.clones.find((c) => c.o !== owner && Math.abs(x - c.x) < PW / 2 + r && y > c.y - PH - r && y < c.y + r);
 const screenAt = (s, x, y, r = 0) => s.screens.find((c) => c.hp > 0 && Math.abs(x - c.x) < SCREEN_W / 2 + r && y > c.y - SCREEN_H - r && y < c.y + r);
 const fallAt = (s, x, r = 0) => s.falls.find((f) => Math.abs(x - f.x) < FALL_W / 2 + r);
@@ -441,12 +905,24 @@ function stopAt(s, x, y, r = 6) {
   return !!screen;
 }
 
+// Two gear slots (Adrian, Nov 8): your hero's own skill on K (`hero`, `cd`), one other hero's gear on L (`h2`, `cd2`).
+// A skill sits in one slot at most, so its state (st, bk, mr, ub...) still belongs to just one press.
+// `h1`: the campaign lets K hold other gear too (Adrian, Nov 8) while you still look like the Sniper. Unset, K is your hero's own.
+export const gearOf = (p, slot) => (slot ? p.h2 : (p.h1 ?? p.hero));
+export const hasGear = (p, kind) => gearOf(p, 0) === kind || p.h2 === kind;
+const coolOf = (p, kind) => (gearOf(p, 0) !== kind && p.h2 === kind ? 'cd2' : 'cd');
+// Gear for L when nobody chose: any hero but your own.
+export const randomGear = (hero) => (hero + 1 + Math.floor(Math.random() * (HERO_COUNT - 1))) % HERO_COUNT;
+const validGear = (hero, h2) => (Number.isInteger(h2) && h2 >= 0 && h2 < HERO_COUNT && h2 !== hero ? h2 : null);
+
+// Everyone respawns this high and falls in.
+export const SPAWN_Y = 100;
 export function spawn(p) {
   // Losing a decoy with a life still starts its cooldown.
-  if (p.st > 0) p.cd = SKILL_CD[NINJA];
+  if (p.st > 0) p[coolOf(p, NINJA)] = skillCd(p, NINJA);
   Object.assign(p, {
     x: SPAWN_X[p.id],
-    y: 100,
+    y: SPAWN_Y,
     vx: 0,
     vy: 0,
     g: false,
@@ -455,6 +931,8 @@ export function spawn(p) {
     i: RESPAWN_SAFE,
     gun: PISTOL,
     ammo: 0,
+    pm: GUNS[PISTOL].mag,
+    pr: 0,
     n: 0,
     st: 0,
     sp: 0,
@@ -468,6 +946,9 @@ export function spawn(p) {
     lb: -99,
     iv: 0,
     eb: 0,
+    vb: 0,
+    vr: 0,
+    fk: 0,
     zp: 0,
     lh: null,
     lt: 0,
@@ -488,13 +969,17 @@ export function spawn(p) {
     mk: -1,
     mr: 0,
     ss: 0,
+    ls: 0,
     lu: 0,
     dr: 0,
+    ub: 0,
+    sw: 0,
+    thru: 0,
   });
 }
 
 export function clearWorld(s) {
-  Object.assign(s, { bullets: [], nets: [], gifts: [], waves: [], crates: [], rocks: [], clones: [], traps: [], hooks: [], dogs: [], walls: [], storms: [], zips: [], falls: [], bikes: [], knives: [], vacs: [], screens: (MAPS[s.map].screens ?? []).map((c) => ({ ...c, hp: SCREEN_HP, t: 0 })), meteors: 0 });
+  Object.assign(s, { bullets: [], nets: [], gifts: [], waves: [], crates: [], rocks: [], clones: [], traps: [], hooks: [], dogs: [], walls: [], storms: [], zips: [], falls: [], bikes: [], knives: [], vacs: [], brollies: [], turrets: [], lasers: [], slides: [], boulders: [], bignets: [], bears: [], snares: [], drives: [], swells: [], stones: [], littles: [], floods: [], boats: null, swings: [], gills: [], lurks: [], veils: [], snuffs: [], procs: [], lanterns: [], fires: [], twirls: [], glides: [], soars: [], fans: [], kalpe: [], sprays: [], screens: (MAPS[s.map].screens ?? []).map((c) => ({ ...c, hp: SCREEN_HP, t: 0 })), meteors: 0 });
 }
 
 export function newGame() {
@@ -518,20 +1003,23 @@ export function startRound(s) {
   for (const p of s.players) {
     Object.assign(p, { kos: 0, hits: 0, falls: 0 });
     // Whoever ran out the clock without ever picking gets a hero anyway, so one player can't stall a room.
-    if (p.hero === null) p.hero = (s.tick + p.id) % HERO_COUNT;
+    if (p.hero === null) {
+      p.hero = (s.tick + p.id) % HERO_COUNT;
+      p.h2 = randomGear(p.hero);
+    }
     p.lives = LIVES;
     p.ready = false;
     p.st = 0;
     p.lg = 0;
     spawn(p);
-    p.cd = 0;
+    p.cd = p.cd2 = 0;
   }
 }
 
 export function addPlayer(s, id) {
   useMap(s.map);
   s.host ??= id;
-  const p = { id, f: id % 2 ? -1 : 1, b: 0, lives: LIVES, wins: 0, hero: null, ready: false, cd: 0, st: 0, sx: 0, sy: 0, lg: 0, kos: 0, hits: 0, falls: 0 };
+  const p = { id, f: id % 2 ? -1 : 1, b: 0, lives: LIVES, wins: 0, hero: null, h2: null, ready: false, cd: 0, cd2: 0, st: 0, sx: 0, sy: 0, lg: 0, kos: 0, hits: 0, falls: 0 };
   spawn(p);
   s.players.push(p);
   // A second player arriving turns solo practice into a real round.
@@ -559,18 +1047,22 @@ export function removePlayer(s, id) {
 
 // Heroes change only on the pick screen, except that practising alone may switch any time
 // and someone who joined mid-round picks once to enter it.
-export function setHero(s, id, hero) {
+// `h2` is the gear for L: any other hero's. Anything else and the room picks one at random.
+export function setHero(s, id, hero, h2) {
   useMap(s.map);
   const p = s.players.find((pl) => pl.id === id);
   if (!p || !Number.isInteger(hero) || hero < 0 || hero >= HERO_COUNT) return;
+  const gear = validGear(hero, h2) ?? randomGear(hero);
   if (s.pick > 0) {
     p.hero = hero;
+    p.h2 = gear;
     p.ready = true;
   } else if (s.players.length < 2 || p.hero === null) {
     p.hero = hero;
+    p.h2 = gear;
     p.st = 0;
     spawn(p);
-    p.cd = 0;
+    p.cd = p.cd2 = 0;
   }
 }
 
@@ -584,55 +1076,65 @@ function wallSpot(p) {
 
 // Only the host chooses, and null means random. Alone in a room, it takes effect straight away.
 export function chooseMap(s, id, map) {
-  if (id !== s.host || !(map === null || (Number.isInteger(map) && map >= 0 && map < PVP_MAPS))) return;
+  if (id !== s.host || !(map === null || (Number.isInteger(map) && map >= 0 && map < MAPS.length))) return;
   s.choice = map;
   if (map !== null && s.pick > 0) s.map = map;
   if (s.players.length === 1 && s.pick === 0 && s.players[0].hero !== null) startRound(s);
 }
 
-function useSkill(p) {
-  if (p.hero === NINJA && p.st > 0) {
+// `slot` 0 is K (your hero's own gear), 1 is L. `kind` is whose skill that slot holds.
+function useSkill(p, slot) {
+  const kind = gearOf(p, slot);
+  const cd = slot ? 'cd2' : 'cd';
+  if (kind === null || kind === undefined) return 0;
+  // Which skill a CAST was, since several share the bit.
+  p.cs = kind;
+  if (kind === NINJA && p.st > 0) {
+    // Only from inside the log's reach (Adrian, Nov 13, same as Mae's umbrella). Out of it, the press does nothing.
+    if (Math.hypot(p.x - p.sx, p.y - p.sy) > tune(p, NINJA, 'reach')) return 0;
     // Swapping places with the decoy also breaks a net, and leaves 3 shurikens in hand.
-    Object.assign(p, { x: p.sx, y: p.sy, vx: 0, vy: 0, n: 0, jw: 0, st: 0, cd: SKILL_CD[NINJA], gun: SHURIKEN, ammo: GUNS[SHURIKEN].ammo, c: 0 });
+    Object.assign(p, { x: p.sx, y: p.sy, vx: 0, vy: 0, n: 0, jw: 0, st: 0, [cd]: skillCd(p, NINJA), gun: SHURIKEN, ammo: GUNS[SHURIKEN].ammo, c: 0 });
     return DID.TELEPORT;
   }
   // A second press while the bike or the mark is live doesn't wait for the cooldown.
-  if (p.hero === CASSIO && p.bk > 0) {
+  if (kind === CASSIO && p.bk > 0) {
     p.bk = 0;
     return DID.CAST;
   }
-  if (p.hero === DEXTAR && p.mr > 0) {
+  if (kind === DEXTAR && p.mr > 0) {
     p.mr = 0;
     return DID.CAST;
   }
-  if (p.hero === null || p.cd > 0) return 0;
-  if (p.hero === NINJA) {
-    Object.assign(p, { sx: p.x, sy: p.y, st: DECOY_STEPS });
+  if (kind === MAE && p.ub > 0) return DID.CAST;
+  if (p[cd] > 0) return 0;
+  if (kind === NINJA) {
+    Object.assign(p, { sx: p.x, sy: p.y, st: Math.round(secs(tune(p, NINJA, 'log'))) });
     return DID.DECOY;
   }
   // No floor to stand it on means no wall, and the cooldown isn't spent.
-  const spot = p.hero === MOSSBACK && wallSpot(p);
-  if (p.hero === MOSSBACK && !spot) return 0;
-  p.cd = SKILL_CD[p.hero];
-  p.sk = p.hero === RIME ? STORM_LIFE : SKIN_STEPS;
-  if (p.hero === SNIPER) {
+  const spot = kind === BOURBON && wallSpot(p);
+  if (kind === BOURBON && !spot) return 0;
+  p[cd] = p.tough && kind === BOURBON ? TOUGH_WALL_CD : skillCd(p, kind);
+  // Only your own hero's skill changes your picture.
+  if (kind === p.hero) p.sk = kind === RIME ? STORM_LIFE : SKIN_STEPS;
+  if (kind === SNIPER) {
     p.sc = SCOPE_STEPS;
     // A refill, not an extra clip: unfired bullets don't stack. It replaces any gun you were holding.
     p.gun = SNIPER_GUN;
-    p.ammo = GUNS[SNIPER_GUN].ammo;
+    p.ammo = tune(p, SNIPER, 'ammo');
     return DID.EQUIP;
   }
-  if (p.hero === TRAPPER) return DID.NET;
-  if (p.hero === SEEDEA || p.hero === VI) return DID.CAST;
-  if (p.hero === CASSIO) {
+  if (kind === TRAPPER) return DID.NET;
+  if (kind === SEEDEA || kind === VI || kind === MAE || kind === MAFIA) return DID.CAST;
+  if (kind === CASSIO) {
     p.bk = BIKE_STEPS;
     return DID.CAST;
   }
-  if (p.hero === DEXTAR) {
+  if (kind === DEXTAR) {
     p.mk = -1;
     return DID.CAST;
   }
-  if (p.hero === SPRINTER) {
+  if (kind === SPRINTER) {
     p.sp = SPEED_STEPS;
     // A short-lived sidearm too. Like the sniper's rifle, it replaces whatever you were holding.
     p.gun = ARC;
@@ -640,27 +1142,27 @@ function useSkill(p) {
     p.c = 0;
     return DID.SPEED;
   }
-  if (p.hero === SHIFTER) {
+  if (kind === SHIFTER) {
     p.sm = SHRINK_STEPS;
     return DID.SHRINK;
   }
-  if (p.hero === SANTA) return DID.GIFT;
-  if (p.hero === DUSK) return DID.WAVE;
-  if (p.hero === AQUILLES) {
+  if (kind === SANTA) return DID.GIFT;
+  if (kind === DUSK) return DID.WAVE;
+  if (kind === AQUILLES) {
     p.gd = GUARD_STEPS;
     return DID.GUARD;
   }
-  if (p.hero === ILLUSIONIST) return DID.CLONES;
-  if (p.hero === POACHER) return DID.TRAP;
-  if (p.hero === ANGLER) return DID.HOOK;
-  if (p.hero === HANDLER) return DID.DOG;
-  if (p.hero === RIME) return DID.STORM;
-  if (p.hero === TETHER) {
+  if (kind === ILLUSIONIST) return DID.CLONES;
+  if (kind === POACHER) return DID.TRAP;
+  if (kind === ANGLER) return DID.HOOK;
+  if (kind === HANDLER) return DID.DOG;
+  if (kind === RIME) return DID.STORM;
+  if (kind === TETHER) {
     p.zp = ZIP_LIMIT;
     return DID.ZIP;
   }
-  if (p.hero === SHADE) {
-    p.iv = VANISH_STEPS;
+  if (kind === SHADE) {
+    Object.assign(p, { iv: VANISH_STEPS, vb: tune(p, SHADE, 'bolts'), vr: 0, fk: 0 });
     return DID.VANISH;
   }
   p.wx = spot.x;
@@ -683,12 +1185,24 @@ function ride(b, half, falls) {
 }
 
 // One step for anything with feet. Walls are the arena's only solid thing: blocked from the sides and below, walkable on top.
+// Ramps (Area 5, Larchfall, Nov 21, Adrian: walk up the banks, don't jump them): a floor with `ramp` set runs from `y` at its left end to
+// `y + ramp` at its right. You keep to it walking up or down (within RAMP_SNAP a step), land on it from above, and step off its ends
+// onto the floors it meets. Only floors marked `ramp` do any of this, so every other map moves as it always did.
+const RAMP_SNAP = 14;
+export const rampY = (pl, x) => pl.y + pl.ramp * Math.max(0, Math.min(1, (x - pl.x) / pl.w));
 function moveBody(b, half, h, walls, dropping, freeDrop = false) {
   const oldX = b.x;
   const oldY = b.y;
+  const ground = b.g;
+  const onRamp = b.rp;
+  b.rp = false;
   const reach = half + WALL_W / 2;
   b.x += b.vx;
   for (const w of walls) {
+    // A door that only opens outward (Area 1's train, Nov 28): `out` is the way it lets you through; it stops only the other way.
+    if (w.out && Math.sign(b.x - oldX) === w.out) continue;
+    // A `foe` wall stops only the campaign's men (`kind`): Area 1's train, so a man shot off the crates can't land on the next roof (Adrian, Nov 28).
+    if (w.foe && !b.kind) continue;
     // The whole path counts, so a huge hit can't throw someone through a wall.
     if (oldY > w.y - WALL_H && oldY - h < w.y && Math.min(oldX, b.x) < w.x + reach && Math.max(oldX, b.x) > w.x - reach) {
       b.x = w.x + (oldX < w.x ? -reach : reach);
@@ -697,20 +1211,53 @@ function moveBody(b, half, h, walls, dropping, freeDrop = false) {
   }
   b.y += b.vy;
   b.g = false;
-  if (b.vy >= 0) {
+  // `thru`: a man shot off for good falls past every floor (Area 7's swingman, Adrian, Nov 30: no landing on the ground under him).
+  if (b.vy >= 0 && !b.thru) {
     for (const pl of PLATFORMS) {
+      if (pl.ramp) continue;
       if (oldY <= pl.y && b.y >= pl.y && b.x + half > pl.x && b.x - half < pl.x + pl.w) {
+        // The mech stands only on the bay floor (`big`, Dec 7): everything over it is yours.
+        if (b.mech && !pl.big) continue;
         // Down drops through a platform only if there's another one under it, never into the lava. A free platform also takes a fresh press while standing on it, so holding Down from higher up still stops here.
-        if (dropping && (PLATFORMS.some((o) => o.y > pl.y && b.x + half > o.x && b.x - half < o.x + o.w) || (freeDrop && pl.free && oldY === pl.y))) continue;
+        // A ramp counts as under you only once you're over it, so you land on it (Larchfall's switchback landing).
+        const under = (o) => (o.ramp ? b.x >= o.x && b.x <= o.x + o.w && rampY(o, b.x) > pl.y : o.y > pl.y && b.x + half > o.x && b.x - half < o.x + o.w);
+        // A `solid` floor never lets you through (Area 1's tower roof: the hoist is the way down).
+        if (dropping && !pl.solid && (PLATFORMS.some(under) || (freeDrop && pl.free && oldY === pl.y))) continue;
         b.y = pl.y;
         b.vy = 0;
         b.g = true;
         break;
       }
     }
+    if (!b.g) {
+      // Where two ramps meet (Larchfall's switchback, Nov 23), walking keeps to the upper one and Down takes the lower.
+      let best = null;
+      for (const pl of PLATFORMS) {
+        if (!pl.ramp || b.x < pl.x || b.x > pl.x + pl.w) continue;
+        const sy = rampY(pl, b.x);
+        // A dash keeps you level at 3x a run, so uphill it puts you well inside the slope (Larchfall's tavern floor, Nov 23: you fell
+        // through it). The reach grows with the slope across your half-width (a flat floor holds you till you're past its edge) and this step.
+        const reach = RAMP_SNAP + (half + Math.abs(b.x - oldX)) * Math.abs(pl.ramp / pl.w);
+        if ((oldY <= rampY(pl, oldX) + 0.5 && b.y >= sy) || (ground && Math.abs(b.y - sy) <= reach)) {
+          if (best == null || (dropping ? sy > best : sy < best)) best = sy;
+        }
+      }
+      if (best != null) Object.assign(b, { y: best, vy: 0, g: true, rp: true });
+    }
+    // Off a ramp's end onto the floor it meets.
+    if (!b.g && onRamp) {
+      for (const pl of PLATFORMS) {
+        // A dash off a ramp's top end can leave you that step's run under the floor (no ramp here is steeper than 1 in 1).
+        if (pl.ramp || b.x + half <= pl.x || b.x - half >= pl.x + pl.w || Math.abs(b.y - pl.y) > RAMP_SNAP + Math.abs(b.x - oldX)) continue;
+        Object.assign(b, { y: pl.y, vy: 0, g: true });
+        break;
+      }
+    }
   }
   for (const w of walls) {
-    if (Math.abs(b.x - w.x) >= reach) continue;
+    // A one-way door has no top to land on and nothing to bump your head on.
+    // Nor does a `foe` wall or a roof `rail` (Area 1's train): nothing stands on them.
+    if (w.out || w.foe || w.rail || Math.abs(b.x - w.x) >= reach) continue;
     const top = w.y - WALL_H;
     if (b.vy >= 0 && oldY <= top && b.y >= top) {
       b.y = top;
@@ -727,6 +1274,8 @@ function moveBody(b, half, h, walls, dropping, freeDrop = false) {
 export function movePlayer(p, keys, walls = [], falls = []) {
   let did = 0;
   for (const k of TIMERS) if (p[k] > 0) p[k]--;
+  // The pistol's reload: `pr` steps left, then a full magazine (`pm`).
+  if (p.pr > 0 && --p.pr === 0) p.pm = GUNS[PISTOL].mag;
   // Mid-zip the server flies you along the line, and nothing else happens.
   if (p.zp > 0) {
     p.vx = p.vy = 0;
@@ -734,27 +1283,54 @@ export function movePlayer(p, keys, walls = [], falls = []) {
     return did;
   }
   if (p.sh > 0 && !p.shT) p.sh = 0;
+  // A flicker is over: Shade fades back for whatever hiding time is left.
+  if (p.vr > 0 && p.fk === 0) {
+    p.iv = p.vr;
+    p.vr = 0;
+  }
   if (p.st > 0 && --p.st === 0) {
-    p.cd = SKILL_CD[NINJA];
+    p[coolOf(p, NINJA)] = skillCd(p, NINJA);
     did |= DID.FADE;
   }
+  // Mae's speed only starts once the spin is over, so she gets all of it.
+  if (p.sw > 0 && --p.sw === 0) p.sp = RUSH_STEPS;
 
   const wanted = (keys & KEY.RIGHT ? 1 : 0) - (keys & KEY.LEFT ? 1 : 0);
-  // In a net you can still turn to aim, but your feet don't work.
-  if (wanted) p.f = wanted;
-  // Hooked: you can't do anything at all until the short stun ends.
-  const stunned = p.hk > 0;
-  if (!stunned && keys & KEY.SKILL && !(p.b & KEY.SKILL)) did |= useSkill(p);
+  const towing = p.ct > 0;
+  // In a net you can still turn to aim, but your feet don't work. On the trolley you keep facing it, pulling it walking backwards.
+  if (wanted && !towing) p.f = wanted;
+  // Area 1's rope (Nov 16): the road room hangs you on it and moves you. You can turn and shoot, nothing else.
+  if (p.ro) {
+    p.vx = p.vy = 0;
+    p.g = false;
+    return did | trigger(p, keys, false);
+  }
+  // Hooked, or Mae mid-spin: you can't do anything at all until it ends, but hits still land.
+  const stunned = p.hk > 0 || p.sw > 0;
+  // The mech's skill is Greg in the basket, and its fight room drops his turrets itself.
+  if (!stunned && !p.mech && !towing) {
+    if (keys & KEY.SKILL && !(p.b & KEY.SKILL)) did |= useSkill(p, 0);
+    // Two casts can't share one step (one `cs`), so an L press on the very step K cast is dropped.
+    if (keys & KEY.SKILL2 && !(p.b & KEY.SKILL2) && !(did & DID.CAST)) did |= useSkill(p, 1);
+  }
 
   const netted = p.n > 0 || p.jw > 0 || stunned;
   if (p.n > 0) p.n--;
   const dir = netted ? 0 : wanted;
-  const pace = (p.sp > 0 ? SPEED_BOOST : 1) * (p.gh > 0 ? GHOST_RUSH : 1) * (p.sm > 0 ? SHRINK_RUSH : 1) * (p.bl > 0 ? BLIND_SLOW : 1) * (p.tr > 0 ? TRAP_SLOW : 1) * (p.fz > 0 ? FREEZE_SLOW : 1) * (p.bk > 0 ? BIKE_RUSH : 1) * (p.ss > 0 ? SOFT_SLOW : 1);
+  const pace = (p.sp > 0 ? SPEED_BOOST : 1) * (p.gh > 0 ? GHOST_RUSH : 1) * (p.sm > 0 ? SHRINK_RUSH : 1) * (p.bl > 0 ? BLIND_SLOW : 1) * (p.tr > 0 ? TRAP_SLOW : 1) * (p.fz > 0 ? FREEZE_SLOW : 1) * (p.bk > 0 ? BIKE_RUSH : 1) * (p.ss > 0 ? SOFT_SLOW : 1) * (p.ls > 0 ? LIGHT_SLOW : 1) * (p.mech ? MECH_PACE : 1) * (towing ? CART_PACE : 1);
   const top = MAX_RUN * pace;
   // Everyone's dash. It wipes out any knockback you're carrying, but it can't break a net.
-  if (!netted && keys & KEY.DASH && !(p.b & KEY.DASH) && p.dc === 0) {
+  // While it lasts, everything passes through you: shots, nets, hooks, traps, blasts (Adrian, Nov 6). Respawn safety (`i`) already does exactly that.
+  if (!netted && !p.mech && !towing && keys & KEY.DASH && !(p.b & KEY.DASH) && p.dc === 0) {
     p.ds = DASH_STEPS;
-    p.dc = DASH_CD;
+    p.i = Math.max(p.i, DASH_STEPS);
+    p.dc = p.rn === 'stand' && p.lives === 1 ? Math.round(DASH_CD / STAND_DASH) : DASH_CD;
+    if (p.rn === 'quickdraw') {
+      p.pm = GUNS[PISTOL].mag;
+      p.pr = 0;
+    }
+    // Breaker: who this dash has already shoved.
+    if (p.rn === 'breaker') p.bh = [];
     did |= DID.DASH;
   }
   if (p.ds > 0) {
@@ -769,9 +1345,11 @@ export function movePlayer(p, keys, walls = [], falls = []) {
     p.vy = Math.min(p.vy + (p.lg > 0 ? LOW_GRAVITY : GRAVITY), MAX_FALL);
   }
 
-  const jumps = p.rb > 0 ? 3 : 2;
+  // The mech has one hop, and it's also the Ground Slam.
+  // `oj`: Area 15's masked men get one jump too (Adrian: they can't double jump).
+  const jumps = p.mech || p.oj ? 1 : p.rb > 0 ? 3 : 2;
   if (p.j > jumps) p.j = jumps;
-  if (!netted && keys & KEY.JUMP && !(p.b & KEY.JUMP) && p.j > 0) {
+  if (!netted && !towing && keys & KEY.JUMP && !(p.b & KEY.JUMP) && p.j > 0) {
     did |= p.j === jumps ? DID.JUMP : DID.JUMP2;
     p.vy = (p.j === jumps ? JUMP_1 : JUMP_2) * (p.tr > 0 || p.fz > 0 || p.ss > 0 ? TRAP_JUMP : 1);
     p.j--;
@@ -789,17 +1367,34 @@ export function movePlayer(p, keys, walls = [], falls = []) {
     if (at >= 0) Object.assign(p, { x: DOORS[1 - at].x, y: DOORS[1 - at].y, dr: DOOR_LOCK });
   }
   if (p.g) p.j = jumps;
-  if (p.g && falling > LAND_DUST) did |= DID.LAND;
-  // Walking off a ledge spends the ground jump.
-  if (!p.g && p.j === jumps) p.j = jumps - 1;
+  if (p.g && falling > LAND_DUST) {
+    did |= DID.LAND;
+    landFall = falling;
+  }
+  // Walking off a ledge spends the ground jump. A one-jump man keeps his: it's the one that saves him after a shove.
+  if (!p.g && p.j === jumps && !p.oj) p.j = jumps - 1;
+  return did | trigger(p, keys, stunned || towing);
+}
 
+// The trigger: a shot whenever the gun is ready and J is held. Remembers the keys for next step's presses.
+function trigger(p, keys, stunned) {
+  let did = 0;
   p.b = keys;
   if (!stunned && keys & KEY.SHOOT && p.c === 0) {
     const gun = p.gun;
-    // Firing gives Shade away, but that first shot from hiding hits like a sniper's.
-    if (p.iv > 0) {
-      p.iv = 0;
+    const snuff = p.iv > 0 || p.vr > 0;
+    // The pistol's magazine: empty, the trigger does nothing until the reload is done. A snuff bolt isn't a pistol round.
+    // `pm` missing (a body made without spawn) counts as full.
+    const pistol = gun === PISTOL && !snuff;
+    if (pistol && !((p.pm ?? GUNS[PISTOL].mag) > 0)) {
+      if (!(p.pr > 0)) p.pr = GUNS[PISTOL].reload;
+      return did;
+    }
+    // A shot from hiding is a snuff bolt (`eb`). Each bolt but the last shows Shade for a moment (Adrian, Nov 13); the last gives her away.
+    if (snuff) {
       p.eb = 1;
+      if (p.vb > 1) Object.assign(p, { vb: p.vb - 1, vr: p.iv || p.vr, iv: 0, fk: FLICKER });
+      else Object.assign(p, { vb: 0, vr: 0, iv: 0, fk: 0 });
     }
     p.c = GUNS[gun].cool;
     p.vx -= p.f * GUNS[gun].recoil;
@@ -807,6 +1402,7 @@ export function movePlayer(p, keys, walls = [], falls = []) {
       p.gun = PISTOL;
       p.ammo = 0;
     }
+    if (pistol && (p.pm = (p.pm ?? GUNS[PISTOL].mag) - 1) <= 0) p.pr = GUNS[PISTOL].reload;
     did |= DID.SHOT | (gun << GUN_SHIFT);
   }
   return did;
@@ -841,10 +1437,20 @@ function credit(s, p, by) {
 }
 
 // Every push goes through here, so shields and heavy boots always count.
-export function push(s, p, vx, vy, by) {
+export function push(s, p, vx, vy, by, dmg = MECH_HIT) {
   if (blocked(s, p, Math.sign(vx))) return false;
   credit(s, p, by);
-  const weight = (p.hv > 0 ? 0.5 : 1) * KNOCK_MORE;
+  // Mech William: every hit wears his armour, and the stage he was in when it landed decides how far it moves him.
+  const stage = mechStage(p);
+  if (stage) {
+    wearArmour(s, p, dmg);
+    if (!MECH_KNOCK[stage]) return true;
+    vx *= MECH_KNOCK[stage];
+    vy *= MECH_KNOCK[stage];
+  }
+  // `light` 1 is LIGHT_KNOCK; more is lighter still (Area 1's brute's men, Nov 27: one shot and they fly).
+  const glass = (p.rn === 'glass' ? GLASS : 1) * (by !== p.id && s.players.find((o) => o.id === by)?.rn === 'glass' ? GLASS : 1);
+  const weight = (p.hv > 0 ? 0.5 : 1) * KNOCK_MORE * (p.light ? LIGHT_KNOCK * p.light : 1) * (p.gl === GL_TWIRL ? TWIRL_HOLD : 1) * glass;
   p.vx += vx * weight;
   p.vy = Math.min(p.vy, vy * weight);
   p.g = false;
@@ -860,9 +1466,10 @@ function popClone(s, c) {
 // Blasts go through walls: the wall takes one shot's worth, and whoever is behind it still gets shoved.
 function blast(s, x, y, radius, force, spare, flat = false, by = spare) {
   s.fx.push({ k: 'blast', id: spare ?? -1, x, y, r: radius, f: 1, gift: flat });
-  for (const w of s.walls) if (w.o !== spare && Math.hypot(w.x - x, w.y - WALL_H / 2 - y) < radius) w.hp--;
+  for (const w of s.walls) if (w.o !== spare && !w.ice && Math.hypot(w.x - x, w.y - WALL_H / 2 - y) < radius) w.hp--;
   for (const c of s.screens) if (c.hp > 0 && Math.hypot(c.x - x, c.y - SCREEN_H / 2 - y) < radius) c.hp = 0;
   for (const d of s.dogs) if (d.o !== spare && Math.hypot(d.x - x, d.y - DOG_H / 2 - y) < radius) d.hp--;
+  for (const u of s.turrets) if (u.o !== spare && Math.hypot(u.x - x, u.y - TURRET_H / 2 - y) < radius) u.hp--;
   for (const c of [...s.clones]) if (c.o !== spare && Math.hypot(c.x - x, c.y - PH / 2 - y) < radius) popClone(s, c);
   for (const p of hittable(s)) {
     if (p.id === spare || p.i > 0) continue;
@@ -880,11 +1487,14 @@ function blast(s, x, y, radius, force, spare, flat = false, by = spare) {
 }
 
 function fireGun(s, p, fired) {
-  const gun = p.eb ? SNIPER_GUN : fired;
+  const gun = p.eb ? SNUFF : fired;
   p.eb = 0;
   const g = GUNS[gun];
   const y = muzzleY(p);
-  const knock = g.knock * (p.gb > 0 ? 2 : 1) * (p.gi > 0 ? 1.5 : 1);
+  const base = gun === SNUFF ? tune(p, SHADE, 'knock') : gun === SNIPER_GUN ? tune(p, SNIPER, 'knock') : g.knock;
+  // Heavy Round: the round that just emptied the magazine.
+  const last = p.rn === 'heavy' && gun === PISTOL && p.pm === 0;
+  const knock = base * (p.gb > 0 ? 2 : 1) * (p.gi > 0 ? 1.5 : 1) * (last ? HEAVY_ROUND : 1);
   if (g.beam) {
     // The beam stops dead at the first wall, waterfall or screen in line.
     const ahead = (x) => (x - p.x) * p.f;
@@ -897,13 +1507,14 @@ function fireGun(s, p, fired) {
       if (o.id === p.id || o.i > 0 || !inBeam(o.x) || !inLine(o, y)) continue;
       if (push(s, o, p.f * knock, KNOCK_UP, p.id)) s.fx.push({ k: 'hit', id: o.id, x: o.x, y, f: p.f });
     }
-    for (const c of [...s.clones]) if (c.o !== p.id && inBeam(c.x) && y > c.y - PH && y < c.y) popClone(s, c);
+    for (const c of [...s.clones]) if (c.o !== p.id && inBeam(c.x) && y > c.y - HIT_H && y < c.y) popClone(s, c);
     for (const d of s.dogs) if (d.o !== p.id && inBeam(d.x) && y > d.y - DOG_H && y < d.y) d.hp--;
+    for (const u of s.turrets) if (u.o !== p.id && inBeam(u.x) && y > u.y - TURRET_H && y < u.y) u.hp--;
     return;
   }
   s.fx.push({ k: 'shot', id: p.id, x: p.x, y, f: p.f, g: gun });
   for (const vy of g.pellets || [0]) {
-    s.bullets.push({ id: s.nextId++, x: p.x + p.f * PW, y, vx: p.f * g.speed, vy, o: p.id, t: g.life, k: knock, g: gun });
+    s.bullets.push({ id: s.nextId++, x: p.x + p.f * PW, y, vx: p.f * g.speed, vy, o: p.id, t: g.life * (s.pierce && gun === SNIPER_GUN ? PIERCE_LIFE : 1), k: knock, g: gun, ...(p.mech && { red: 1 }) });
   }
 }
 
@@ -946,24 +1557,75 @@ function blink(s, p) {
   s.fx.push({ k: 'stunned', id: foe.id, x: foe.x, y: foe.y - PH / 2, f: foe.f });
 }
 
-// The four skills that came after the bits ran out. Each one's state says which press this was.
+// Mae's second press: she lands on her umbrella, takes it back, and spins in place. A flying umbrella can't be reached yet.
+function toBrolly(s, p) {
+  const u = s.brollies.find((b) => b.o === p.id && b.g);
+  // Only from inside its reach (Adrian, Nov 13). Out of it, the press does nothing and the window stays open.
+  if (!u || Math.hypot(u.x - p.x, u.y - p.y) > (u.r ?? Infinity)) return;
+  const fromX = p.x;
+  const fromY = p.y - PH / 2;
+  s.brollies = s.brollies.filter((b) => b !== u);
+  Object.assign(p, { x: u.x, y: u.y, vx: 0, vy: 0, g: true, n: 0, jw: 0, ds: 0, ub: 0, sw: SPIN_STEPS });
+  s.fx.push({ k: 'brollyport', id: p.id, x: p.x, y: p.y - PH / 2, f: p.f, fromX, fromY });
+}
+
+// The skills that came after the bits ran out. Each one's state says which press this was.
 function cast(s, p, say, y) {
-  if (p.hero === SEEDEA) {
+  if (p.cs === SEEDEA) {
     const x = p.x + p.f * FALL_GAP;
     s.falls.push({ id: s.nextId++, o: p.id, x, t: FALL_STEPS });
     say('fallup', { x });
-  } else if (p.hero === CASSIO) {
+  } else if (p.cs === CASSIO) {
     if (p.bk > 0) return say('mount');
     s.bikes.push({ id: s.nextId++, o: p.id, x: p.x + p.f * PW, y, vx: p.f * BIKE_SPEED, t: BIKE_LIFE });
     say('bikethrow');
-  } else if (p.hero === DEXTAR) {
+  } else if (p.cs === DEXTAR) {
     if (p.mk >= 0) return blink(s, p);
     s.knives.push({ id: s.nextId++, o: p.id, x: p.x + p.f * PW, y, vx: p.f * KNIFE_SPEED, t: KNIFE_LIFE });
     say('knife');
-  } else if (p.hero === VI) {
+  } else if (p.cs === MAE) {
+    if (p.ub > 0) return toBrolly(s, p);
+    s.brollies = s.brollies.filter((b) => b.o !== p.id);
+    s.brollies.push({ id: s.nextId++, o: p.id, x: p.x + p.f * 14, y: y - 8, vx: p.f * LOB_X, vy: LOB_Y, g: false, r: tune(p, MAE, 'reach') });
+    p.ub = Math.round(secs(tune(p, MAE, 'life')));
+    say('lob');
+  } else if (p.cs === VI) {
     s.vacs.push({ id: s.nextId++, o: p.id, x: p.x + p.f * 14, y: y - 8, vx: p.f * VAC_X, vy: VAC_Y, t: 0, open: false, hit: [] });
     say('lob');
+  } else if (p.cs === MAFIA) throwNade(s, p, 'frag').all = true; // yours spares no one, you too (Adrian, Nov 29); Juno's spare him
+}
+
+// A grenade from p's hand: a plain lob in front, or (Juno's kit) aimed to come down at tx.
+export function throwNade(s, p, nd, tx = null) {
+  const y = p.y - PH / 2 - 8;
+  let vx = p.f * LOB_X;
+  let vy = LOB_Y;
+  if (tx !== null) {
+    vy = -9;
+    const steps = (-vy + Math.sqrt(vy * vy + 2 * LOB_GRAVITY * (PH / 2 + 8))) / LOB_GRAVITY;
+    p.f = Math.sign(tx - p.x) || p.f;
+    vx = Math.max(-12, Math.min(12, (tx - p.x - p.f * 14) / steps));
   }
+  const n = { id: s.nextId++, x: p.x + p.f * 14, y, vx, vy, o: p.id, t: NADE_FUSE[nd], nd };
+  s.gifts.push(n);
+  s.fx.push({ k: 'lob', id: p.id, x: p.x, y, f: p.f });
+  return n;
+}
+// A blast on anyone near that counts as a grenade's (Area 1's crate of shells, Nov 29).
+export function boomAt(s, x, y, r, force, by) {
+  const i = s.fx.length;
+  blast(s, x, y, r, force, null, false, by);
+  s.fx[i].soft = 1;
+  s.fx.push({ k: 'nadeboom', id: by, x, y, f: 1, r });
+}
+// Going off. Its thrower is spared, unless it was shot (`spare` null): then it's anyone near (Adrian).
+function burstNade(s, n, spare = n.o, by = n.o) {
+  const i = s.fx.length;
+  // kf: a softer one (Juno's, campaign.js BRUTE_FIGHT nadeMoves.knock).
+  blast(s, n.x, n.y - 6, NADE_RADIUS, NADE_FORCE * (n.kf ?? 1), spare, false, by);
+  // A grenade's fireball is soft, not the rocket's flat disc (fx.js).
+  s.fx[i].soft = 1;
+  s.fx.push({ k: 'nadeboom', id: by, x: n.x, y: n.y, f: 1, r: NADE_RADIUS });
 }
 
 function act(s, p, did, fromX, fromY) {
@@ -972,7 +1634,7 @@ function act(s, p, did, fromX, fromY) {
   if (did & DID.SHOT) fireGun(s, p, did >> GUN_SHIFT);
   if (did & DID.EQUIP) say('equip');
   if (did & DID.NET) {
-    s.nets.push({ id: s.nextId++, x: p.x + p.f * PW, y, vx: p.f * NET_SPEED, vy: NET_LIFT, o: p.id, t: NET_LIFE });
+    s.nets.push({ id: s.nextId++, x: p.x + p.f * PW, y, vx: p.f * NET_SPEED, vy: NET_LIFT, o: p.id, t: Math.round(tune(p, TRAPPER, 'range') / NET_SPEED), h: Math.round(secs(tune(p, TRAPPER, 'hold'))) });
     say('throw');
   }
   if (did & DID.DECOY) say('decoy');
@@ -991,20 +1653,22 @@ function act(s, p, did, fromX, fromY) {
   }
   if (did & DID.TRAP) {
     // 70 s of life on a 20 s cooldown would make 4, so the oldest goes to keep it at 3.
-    const mine = s.traps.filter((t) => t.o === p.id);
-    if (mine.length >= TRAP_MAX) {
-      s.traps = s.traps.filter((t) => t !== mine[0]);
-      s.fx.push({ k: 'poof', id: p.id, x: mine[0].x, y: mine[0].y - 6, f: 1 });
+    // Traps a boss sets before the fight (`pre`, Emman's three) don't count, so they stay their whole 70 s.
+    const mine = s.traps.filter((t) => t.o === p.id && !t.pre);
+    while (mine.length >= tune(p, POACHER, 'max')) {
+      const old = mine.shift();
+      s.traps = s.traps.filter((t) => t !== old);
+      s.fx.push({ k: 'poof', id: p.id, x: old.x, y: old.y - 6, f: 1 });
     }
-    s.traps.push({ id: s.nextId++, x: p.x + p.f * 14, y: y - 8, vx: p.f * LOB_X, vy: LOB_Y, o: p.id, t: TRAP_LIFE, g: false });
+    s.traps.push({ id: s.nextId++, x: p.x + p.f * 14, y: y - 8, vx: p.f * LOB_X, vy: LOB_Y, o: p.id, t: TRAP_LIFE, g: false, r: tune(p, POACHER, 'reach') });
     say('lob');
   }
   if (did & DID.HOOK) {
-    s.hooks.push({ id: s.nextId++, x: p.x + p.f * PW, y, vx: p.f * HOOK_SPEED, f: p.f, o: p.id, t: HOOK_LIFE });
+    s.hooks.push({ id: s.nextId++, x: p.x + p.f * PW, y, vx: p.f * HOOK_SPEED, f: p.f, o: p.id, t: Math.round(tune(p, ANGLER, 'range') / HOOK_SPEED), r: tune(p, ANGLER, 'hit') });
     say('cast');
   }
   if (did & DID.DOG) {
-    s.dogs.push({ id: s.nextId++, o: p.id, x: p.x + p.f * 20, y: p.y, vx: 0, vy: 0, g: false, f: p.f, t: DOG_STEPS, hp: DOG_HP, c: 0 });
+    s.dogs.push({ id: s.nextId++, o: p.id, x: p.x + p.f * 20, y: p.y, vx: 0, vy: 0, g: false, f: p.f, t: DOG_STEPS, hp: tune(p, HANDLER, 'hp'), mh: tune(p, HANDLER, 'hp'), sp: tune(p, HANDLER, 'speed'), c: 0 });
     say('dogcall');
   }
   if (did & DID.STORM) {
@@ -1019,15 +1683,17 @@ function act(s, p, did, fromX, fromY) {
     } else {
       // Nobody to zip to: alone in a room, the press costs nothing.
       p.zp = 0;
-      p.cd = 0;
+      p[coolOf(p, TETHER)] = 0;
     }
   }
   if (did & DID.VANISH) say('vanish');
   if (did & DID.JUMP) say('jump');
   if (did & DID.JUMP2) say('jump2');
-  if (did & DID.LAND) say('land');
+  if (did & DID.LAND) say('land', { v: Math.round(landFall) });
   if (did & DID.WALL) {
-    s.walls.push({ id: s.nextId++, o: p.id, x: p.wx, y: p.wy, hp: WALL_HP, t: WALL_STEPS });
+    const life = p.tough ? TOUGH_WALL_STEPS : Math.round(secs(tune(p, BOURBON, 'life')));
+    const hp = tune(p, BOURBON, 'hp');
+    s.walls.push({ id: s.nextId++, o: p.id, x: p.wx, y: p.wy, hp, mh: hp, t: life, full: life });
     say('wallup', { x: p.wx, y: p.wy });
   }
   if (did & DID.WAVE) {
@@ -1035,6 +1701,14 @@ function act(s, p, did, fromX, fromY) {
     say('wave');
   }
   if (did & DID.DASH) say('dash');
+  // Breaker: everyone your dash passes through is shoved the way you're going, once a dash.
+  if (p.rn === 'breaker' && p.ds > 0) {
+    for (const o of hittable(s)) {
+      if (o.id === p.id || o.i > 0 || p.bh.includes(o.id) || Math.abs(o.x - p.x) > PW * 2 || Math.abs(o.y - p.y) > PH) continue;
+      p.bh.push(o.id);
+      if (push(s, o, p.f * BREAKER_KNOCK, KNOCK_UP, p.id)) s.fx.push({ k: 'hit', id: o.id, x: o.x, y, f: p.f });
+    }
+  }
   if (did & DID.CAST) cast(s, p, say, y);
   // Both of these were set during the move, so the count only equals the full lock on the step it happened.
   if (p.lu === LAUNCH_LOCK) say('launch');
@@ -1042,21 +1716,73 @@ function act(s, p, did, fromX, fromY) {
 }
 
 // Walls, clones and dogs stop a bullet before any player can. Returns true if one did.
+// Nov 30 (Adrian: "the sniper penetrates anything ... the whole horizontal line"): in the campaign the rifle's round goes on through every
+// wall, cliff face, fall, veil, screen, clone, dog and turret in its line. Each one it passes takes its damage once (`b.hits`).
+function pierced(s, b, lo, hi) {
+  const crosses = (x, half) => x > lo - half && x < hi + half;
+  const dir = Math.sign(b.vx);
+  const dmg = b.dmg ?? GUNS[b.g].dmg ?? 1;
+  const once = (o) => {
+    if (b.hits?.includes(o)) return false;
+    (b.hits ??= []).push(o);
+    return true;
+  };
+  for (const w of s.walls) {
+    if (w.foe || !crosses(w.x, WALL_W / 2) || b.y <= w.y - WALL_H || b.y >= w.y || !once(w)) continue;
+    if (w.o !== b.o) w.hp -= dmg;
+    if (!w.riser) s.fx.push({ k: w.ice ? 'icehit' : 'wallhit', id: b.o, x: w.x, y: b.y, f: dir, g: b.g, thru: 1 });
+  }
+  for (const c of s.screens) if (c.hp > 0 && crosses(c.x, SCREEN_W / 2) && b.y > c.y - SCREEN_H && b.y < c.y && once(c)) c.hp -= dmg;
+  for (const c of [...s.clones]) if (c.o !== b.o && crosses(c.x, PW / 2 + 6) && b.y > c.y - HIT_H && b.y < c.y) popClone(s, c);
+  for (const d of s.dogs) if (d.o !== b.o && crosses(d.x, DOG_W / 2 + 6) && b.y > d.y - DOG_H && b.y < d.y && once(d)) d.hp -= dmg;
+  for (const d of s.bears) if (d.o !== b.o && d.st >= BEAR.ROAR && d.st !== BEAR.FLEE && crosses(d.x, BEAR_W / 2) && b.y > d.y - BEAR_H && b.y < d.y && once(d)) d.hp -= dmg;
+  for (const u of s.turrets) if (u.o !== b.o && crosses(u.x, TURRET_W / 2) && b.y > u.y - TURRET_H && b.y < u.y && once(u)) u.hp -= dmg;
+  return false;
+}
+// The free round flies twice the rifle's range, so a line the width of the screen is all in reach.
+const PIERCE_LIFE = 2;
+
 function bulletStopped(s, b, lo, hi) {
+  if (s.pierce && b.g === SNIPER_GUN) return pierced(s, b, lo, hi);
   const crosses = (x, half) => x > lo - half && x < hi + half;
   const dir = Math.sign(b.vx);
   // Nothing gets through a waterfall, your own shots included, and it can't be worn down.
   const fall = s.falls.find((f) => crosses(f.x, FALL_W / 2));
-  const screen = !fall && s.screens.find((c) => c.hp > 0 && crosses(c.x, SCREEN_W / 2) && b.y > c.y - SCREEN_H && b.y < c.y);
-  if (fall || screen) {
+  // Shade's veils swallow every shot the same way, once they're down.
+  const veil = !fall && s.veils.find((v) => v.t > VEIL_WARN && crosses(v.x, VEIL_W / 2) && b.y > VEIL_TOP && b.y < v.bot);
+  const screen = !fall && !veil && s.screens.find((c) => c.hp > 0 && crosses(c.x, SCREEN_W / 2) && b.y > c.y - SCREEN_H && b.y < c.y);
+  if (fall || veil || screen) {
+    const [hit, k, w] = fall ? [fall, 'splash', FALL_W] : veil ? [veil, 'veilhit', VEIL_W] : [screen, 'paperhit', SCREEN_W];
     if (b.g === ROCKET) blast(s, b.x, b.y, ROCKET_RADIUS, b.k, undefined, false, b.o);
-    else if (b.g !== FLAME) s.fx.push({ k: fall ? 'splash' : 'paperhit', id: b.o, x: (fall ?? screen).x - (dir * (fall ? FALL_W : SCREEN_W)) / 2, y: b.y, f: dir, g: b.g });
+    else if (b.g !== FLAME) s.fx.push({ k, id: b.o, x: hit.x - (dir * w) / 2, y: b.y, f: dir, g: b.g });
     if (screen) screen.hp -= b.dmg ?? GUNS[b.g].dmg ?? 1;
     return true;
   }
-  const wall = s.walls.find((w) => crosses(w.x, WALL_W / 2) && b.y > w.y - WALL_H && b.y < w.y);
-  const clone = !wall && s.clones.find((c) => c.o !== b.o && crosses(c.x, PW / 2 + 6) && b.y > c.y - PH && b.y < c.y);
-  const dog = !wall && !clone && s.dogs.find((d) => d.o !== b.o && crosses(d.x, DOG_W / 2 + 6) && b.y > d.y - DOG_H && b.y < d.y);
+  const wall = s.walls.find((w) => !w.foe && crosses(w.x, WALL_W / 2) && b.y > w.y - WALL_H && b.y < w.y);
+  const clone = !wall && s.clones.find((c) => c.o !== b.o && crosses(c.x, PW / 2 + 6) && b.y > c.y - HIT_H && b.y < c.y);
+  const dog =
+    !wall &&
+    !clone &&
+    (s.dogs.find((d) => d.o !== b.o && crosses(d.x, DOG_W / 2 + 6) && b.y > d.y - DOG_H && b.y < d.y) ||
+      // Emman's bear takes shots like a dog once it's out of the cage, until it runs.
+      s.bears.find((d) => d.o !== b.o && d.st >= BEAR.ROAR && d.st !== BEAR.FLEE && crosses(d.x, BEAR_W / 2) && b.y > d.y - BEAR_H && b.y < d.y));
+  const turret = !wall && !clone && !dog && s.turrets.find((u) => u.o !== b.o && crosses(u.x, TURRET_W / 2) && b.y > u.y - TURRET_H && b.y < u.y);
+  if (turret) {
+    if (b.g === ROCKET) blast(s, b.x, b.y, ROCKET_RADIUS, b.k, undefined, false, b.o);
+    else {
+      turret.hp -= b.dmg ?? GUNS[b.g].dmg ?? 1;
+      if (b.g !== FLAME) s.fx.push({ k: 'turrethit', id: b.o, x: turret.x - (dir * TURRET_W) / 2, y: b.y, f: dir, g: b.g });
+    }
+    return true;
+  }
+  // The Procession: a false figure is torn down by any shot that isn't hers (the real one is her body, hit like anyone's).
+  const fig = !wall && !clone && !dog && s.procs.find((f) => !f.me && f.o !== b.o && f.t >= PROC_WARN && crosses(f.x, PROC_W / 2) && b.y > f.y - PROC_H && b.y < f.y);
+  if (fig) {
+    if (b.g === ROCKET) blast(s, b.x, b.y, ROCKET_RADIUS, b.k, undefined, false, b.o);
+    s.procs = s.procs.filter((f) => f !== fig);
+    s.fx.push({ k: 'proctear', id: fig.o, x: fig.x, y: fig.y - PROC_H / 2, f: dir });
+    return true;
+  }
   if (!wall && !clone && !dog) return false;
   if (b.g === ROCKET) {
     blast(s, b.x, b.y, ROCKET_RADIUS, b.k, undefined, false, b.o);
@@ -1068,10 +1794,11 @@ function bulletStopped(s, b, lo, hi) {
     return true;
   }
   // The flamethrower hits 30 times a second, so it stays silent.
-  if (b.g !== FLAME) s.fx.push({ k: wall ? 'wallhit' : 'hit', id: b.o, x: wall ? wall.x - (dir * WALL_W) / 2 : dog.x, y: b.y, f: dir, g: b.g });
-  // Your own bullets stop at your own wall, without chipping it.
+  if (b.g !== FLAME) s.fx.push({ k: wall?.ice ? 'icehit' : wall ? 'wallhit' : 'hit', id: b.o, x: wall ? wall.x - (dir * WALL_W) / 2 : dog.x, y: b.y, f: dir, g: b.g });
+  // Your own bullets stop at your own wall, without chipping it. Dec 5 (Adrian): the Way Down's ice breaks to the rifle only; anything
+  // else stops on it (the rifle's round never gets here in the campaign: `pierced`).
   if (dog) dog.hp -= dmg;
-  else if (wall.o !== b.o) wall.hp -= dmg;
+  else if (wall.o !== b.o && (!wall.ice || b.g === SNIPER_GUN)) wall.hp -= dmg;
   return true;
 }
 
@@ -1085,15 +1812,39 @@ function moveBullets(s, playing) {
     const lo = Math.min(from, b.x);
     const hi = Math.max(from, b.x);
     if (bulletStopped(s, b, lo, hi)) return false;
+    // A grenade in its path goes off where it is (Nov 29, Adrian), in the air or lying on a floor.
+    const nade = s.gifts.find((n) => n.nd && n.x > lo - 8 && n.x < hi + 8 && Math.abs(b.y - (n.y - 4)) < NADE_HIT_Y);
+    if (nade) {
+      s.gifts = s.gifts.filter((n) => n !== nade);
+      burstNade(s, nade, null, b.o);
+      // The campaign's rifle round sets it off and goes on (Nov 30).
+      if (!(s.pierce && b.g === SNIPER_GUN)) return false;
+    }
     for (const p of playing) {
-      if (p.id === b.o || p.i > 0) continue;
+      if (p.id === b.o || (p.i > 0 && !warded(p)) || b.hits?.includes(p.id)) continue;
+      // A road's crew (Area 15's masked men) never shoot each other.
+      if (p.crew && p.crew === s.players.find((o) => o.id === b.o)?.crew) continue;
       const extra = GUNS[b.g].hit ?? 0;
       const reach = bodySize(p).w / 2 + (extra || 6);
-      if (p.x > lo - reach && p.x < hi + reach && b.y > p.y - bodySize(p).h - extra && b.y < p.y + extra) {
+      if (p.x > lo - reach && p.x < hi + reach && b.y > p.y - hitH(p) - extra && b.y < p.y + extra) {
+        // Dec 5 (Adrian): a shot on a respawn ward still passes through, but shows it struck and did nothing.
+        if (p.i > 0) {
+          (b.hits ??= []).push(p.id);
+          s.fx.push({ k: 'ward', id: p.id, x: p.x, y: b.y, f: Math.sign(b.vx) });
+          continue;
+        }
         if (b.g === ROCKET) {
-          blast(s, b.x, b.y, ROCKET_RADIUS, b.k, undefined, false, b.o);
+          // On the near side of the body: a fast rocket can be past its target by the end of the step, and a blast behind them would throw them at the shooter.
+          blast(s, p.x - Math.sign(b.vx) * reach, b.y, ROCKET_RADIUS, b.k, undefined, false, b.o);
+        } else if (p.mech) {
+          mechShot(s, p, b);
         } else if (push(s, p, Math.sign(b.vx) * b.k, KNOCK_UP, b.o)) {
-          s.fx.push({ k: b.g === SNIPER_GUN || b.g === SHURIKEN ? 'hitbig' : 'hit', id: p.id, x: p.x, y: b.y, f: Math.sign(b.vx) });
+          s.fx.push({ k: b.g === SNIPER_GUN || b.g === SHURIKEN || b.g === SNUFF ? 'hitbig' : 'hit', id: p.id, x: p.x, y: b.y, f: Math.sign(b.vx) });
+        }
+        // Nov 18 (Adrian): in the campaign (`s.pierce`) the rifle's round goes on through everyone in its way, each shoved in full.
+        if (s.pierce && b.g === SNIPER_GUN && !p.mech) {
+          (b.hits ??= []).push(p.id);
+          continue;
         }
         return false;
       }
@@ -1117,8 +1868,11 @@ function moveNets(s, playing) {
     for (const p of playing) {
       if (p.id === n.o || p.i > 0 || !overlaps(p, n.x, n.y, NET_RADIUS)) continue;
       if (blocked(s, p, Math.sign(n.vx))) return false;
-      p.n = NET_STEPS;
-      s.fx.push({ k: 'snare', id: p.id, x: p.x, y: p.y - PH / 2, f: Math.sign(n.vx) });
+      // Mech William (Dec 7, Adrian): it wraps all of him, then he tears it in half a second.
+      const held = p.mech ? MECH_NET : n.h ?? NET_STEPS;
+      // nf: how long this net holds in all, for its animation.
+      Object.assign(p, { n: held, nf: held });
+      s.fx.push({ k: 'snare', id: p.id, x: p.x, y: p.y - PH / 2, f: Math.sign(n.vx), ...(p.mech && { mech: 1 }) });
       return false;
     }
     if (n.t <= 0 || stopAt(s, n.x, n.y)) {
@@ -1153,7 +1907,8 @@ function moveGifts(s) {
       n.vx *= 0.55;
     }
     if (--n.t > 0) return true;
-    blast(s, n.x, n.y, GIFT_RADIUS, GIFT_FORCE, n.o, true);
+    if (n.nd) burstNade(s, n, n.all ? null : n.o);
+    else blast(s, n.x, n.y, GIFT_RADIUS, GIFT_FORCE, n.o, true);
     return false;
   });
 }
@@ -1169,11 +1924,18 @@ function moveTraps(s, playing) {
       return t.y < H + 20;
     }
     for (const p of playing) {
-      if (p.id === t.o || p.i > 0 || !p.g || Math.abs(p.y - t.y) > 4 || Math.abs(p.x - t.x) > bodySize(p).w / 2 + TRAP_REACH) continue;
+      if (p.id === t.o || p.i > 0 || !p.g || Math.abs(p.y - t.y) > 4 || Math.abs(p.x - t.x) > bodySize(p).w / 2 + (t.r ?? TRAP_REACH)) continue;
+      // Mech William (Dec 7, Adrian): he walks on it and it crumples under his foot.
+      if (p.mech) {
+        s.fx.push({ k: 'trapcrush', id: p.id, x: t.x, y: t.y, f: p.f });
+        return false;
+      }
       if (!blocked(s, p, 1)) {
-        p.tr = TRAP_STEPS;
-        p.jw = TRAP_HOLD;
-        s.fx.push({ k: 'trapped', id: p.id, x: t.x, y: t.y, f: 1 });
+        // Area 8 (Adrian, Nov 24): Emman's traps hold you 1.5 s at every difficulty, nothing after (`s.trapHold`, set by createFight).
+        if (s.trapHold) Object.assign(p, { jw: s.trapHold, tr: s.trapHold });
+        else if (s.players.find((o) => o.id === t.o)?.tough) Object.assign(p, { jw: TOUGH_TRAP_HOLD, ls: TOUGH_TRAP_SLOW });
+        else Object.assign(p, { tr: TRAP_STEPS, jw: TRAP_HOLD });
+        s.fx.push({ k: 'trapped', id: p.id, x: t.x, y: t.y, f: 1, ...(s.trapHold && { h: 1 }) });
       }
       return false;
     }
@@ -1184,13 +1946,14 @@ function moveTraps(s, playing) {
 // Flies straight until it catches someone, then drags them to just behind the thrower for a short stun.
 function moveHooks(s, playing) {
   s.hooks = s.hooks.filter((k) => {
-    const owner = s.players.find((p) => p.id === k.o);
+    // `rev`: Mech William caught it and reels its thrower in (Dec 7).
+    const owner = s.players.find((p) => p.id === (k.rev ?? k.o));
     if (!owner) return false;
     if (k.c !== undefined) {
       const prey = s.players.find((p) => p.id === k.c);
       if (!prey) return false;
       const share = 1 / k.t--;
-      prey.x += (owner.x - k.f * HOOK_BEHIND - prey.x) * share;
+      prey.x += (owner.x - k.f * (k.back ?? HOOK_BEHIND) - prey.x) * share;
       prey.y += (owner.y - prey.y) * share;
       prey.vx = prey.vy = 0;
       k.x = prey.x;
@@ -1201,14 +1964,21 @@ function moveHooks(s, playing) {
     k.t--;
     // Twice, because it flies further in a step than a wall is wide.
     if (stopAt(s, k.x, k.y) || stopAt(s, k.x - k.vx / 2, k.y)) return false;
-    const clone = cloneAt(s, k.o, k.x, k.y, HOOK_HIT);
+    const clone = cloneAt(s, k.o, k.x, k.y, k.r ?? HOOK_HIT);
     if (clone) {
       popClone(s, clone);
       return false;
     }
     for (const p of playing) {
-      if (p.id === k.o || p.i > 0 || !overlaps(p, k.x, k.y, HOOK_HIT)) continue;
+      if (p.id === k.o || p.i > 0 || !overlaps(p, k.x, k.y, k.r ?? HOOK_HIT)) continue;
       if (blocked(s, p, k.f)) return false;
+      // Mech William (Dec 7, Adrian): he catches the hook and pulls you in instead, to his feet, where his disc is.
+      if (p.mech) {
+        Object.assign(owner, { hk: HOOK_PULL + HOOK_STUN, ds: 0, g: false });
+        Object.assign(k, { c: owner.id, rev: p.id, t: HOOK_PULL, back: bodySize(p).w / 2 + 22 });
+        s.fx.push({ k: 'hookcatch', id: p.id, x: k.x, y: k.y, f: k.f });
+        return true;
+      }
       Object.assign(p, { hk: HOOK_PULL + HOOK_STUN, ds: 0, g: false });
       k.c = p.id;
       k.t = HOOK_PULL;
@@ -1279,7 +2049,7 @@ function moveDogs(s, playing) {
     const dy = prey ? prey.y - d.y : 0;
     const dir = Math.abs(dx) > 8 ? Math.sign(dx) : 0;
     if (dir) d.f = dir;
-    d.vx = dir * DOG_SPEED;
+    d.vx = dir * (d.sp ?? DOG_SPEED);
     d.vy = Math.min(d.vy + GRAVITY, MAX_FALL);
     if (d.g && ((dy < -30 && Math.abs(dx) < 170) || (dir && !floorAhead(s, d, dir)))) d.vy = JUMP_1;
     if (d.lu > 0) d.lu--;
@@ -1438,7 +2208,7 @@ function moveVacs(s, playing) {
       if (v.safe?.includes(p.id)) continue;
       p.ss = VAC_SLOW;
       if (far > 1) {
-        const pull = Math.min(far, VAC_PULL);
+        const pull = Math.min(far, VAC_PULL) * (mechStage(p) ? MECH_KNOCK[mechStage(p)] : 1);
         p.x += (dx / far) * pull;
         p.y += (dy / far) * pull;
       }
@@ -1449,11 +2219,1495 @@ function moveVacs(s, playing) {
   });
 }
 
+// William tosses the folded turret down at his feet. It lands, unfolds, and counts its life from there.
+export function throwTurret(s, p) {
+  s.turrets.push({ id: s.nextId++, o: p.id, x: p.x + p.f * 12, y: p.y - PH + 6, vx: p.f * 1.2, vy: -7, g: false, f: p.f, a: p.f > 0 ? 0 : Math.PI, t: TURRET_LIFE, c: TURRET_WARM, hp: TURRET_HP });
+  s.fx.push({ k: 'turretthrow', id: p.id, x: p.x, y: p.y - PH / 2, f: p.f });
+}
+
+// Three beams one after another, at the heights given. Each one waits for the one before to finish.
+export function fireLasers(s, owner, heights) {
+  heights.forEach((y, i) => s.lasers.push({ id: s.nextId++, o: owner, y, t: -1 - i * LASER_EACH, hit: [] }));
+}
+
+// It aims at you all the time, but shoots only at where you are when it fires, so anyone moving is hard to hit.
+function moveTurrets(s) {
+  s.turrets = s.turrets.filter((u) => {
+    if (!u.g) {
+      if (fly(s, u)) {
+        Object.assign(u, { g: true, vx: 0, vy: 0 });
+        s.fx.push({ k: 'turretset', id: u.o, x: u.x, y: u.y, f: u.f });
+      }
+      return u.y < H + 20;
+    }
+    if (u.hp <= 0 || --u.t <= 0) {
+      s.fx.push({ k: 'turretout', id: u.o, x: u.x, y: u.y - TURRET_H / 2, f: u.f });
+      return false;
+    }
+    const mx = u.x;
+    const my = u.y - TURRET_H + 8;
+    const foe = nearestFoe(s, u.o, { x: mx, y: my });
+    if (foe) {
+      u.a = Math.atan2(foe.y - PH / 2 - my, foe.x - mx);
+      u.f = Math.cos(u.a) < 0 ? -1 : 1;
+    }
+    if (u.c > 0) u.c--;
+    if (u.c === 0 && foe) {
+      u.c = TURRET_FIRE;
+      const speed = GUNS[PISTOL].speed;
+      const vx = Math.cos(u.a) * speed;
+      s.bullets.push({ id: s.nextId++, x: mx + Math.cos(u.a) * 18, y: my + Math.sin(u.a) * 18, vx: Math.abs(vx) < 0.01 ? u.f * 0.01 : vx, vy: Math.sin(u.a) * speed, o: u.o, t: TURRET_SHOT_LIFE, k: GUNS[PISTOL].knock, g: PISTOL });
+      s.fx.push({ k: 'turretshot', id: u.o, x: mx + Math.cos(u.a) * 18, y: my + Math.sin(u.a) * 18, f: u.f, a: u.a });
+    }
+    return true;
+  });
+}
+
+// Waiting (t below 0), warning, deadly for LASER_LIVE steps, then fading. It passes through its owner, his dog and his turret.
+function moveLasers(s, playing) {
+  s.lasers = s.lasers.filter((m) => {
+    m.t++;
+    if (m.t === 0) s.fx.push({ k: 'laserwarn', id: m.o, x: W / 2, y: m.y, f: 1 });
+    if (m.t === LASER_WARN) s.fx.push({ k: 'laserfire', id: m.o, x: W / 2, y: m.y, f: 1 });
+    if (m.t >= LASER_WARN && m.t < LASER_WARN + LASER_LIVE) {
+      for (const p of playing) {
+        if (p.id === m.o || p.i > 0 || m.hit.includes(p.id) || m.y < p.y - hitH(p) - LASER_HALF || m.y > p.y + LASER_HALF) continue;
+        m.hit.push(p.id);
+        const away = Math.sign(p.x - W / 2) || 1;
+        if (push(s, p, away * LASER_KNOCK, LASER_LIFT, m.o)) s.fx.push({ k: 'laserhit', id: p.id, x: p.x, y: m.y, f: away });
+      }
+    }
+    return m.t < LASER_EACH - 1;
+  });
+}
+
+// ---------- Ken's kit (Area 2, mine, unconfirmed). Only his fight room starts either move, so PvP and Practice never meet them. ----------
+// Rockslide: the ground shakes SLIDE_WARN where the rocks will come down, then SLIDE_ROCKS boulders drop onto that end of the row, one every SLIDE_GAP,
+// and bound along it faster than you run. They follow the ledges: off an end they fall to the row below and keep rolling, so a slide up high sweeps down.
+// Jump them or dash through. They never touch the man who cut them loose.
+export const SLIDE_WARN = secs(1.5);
+export const SLIDE_GAP = secs(0.8);
+export const SLIDE_ROCKS = 3;
+export const BOULDER_SPEED = 8.5;
+const BOULDER_FALL = 9;
+const BOULDER_KNOCK = 42;
+const BOULDER_LIFT = -10;
+// Big throw: he whirls it BIG_WIND overhead, it goes up, its shadow follows you BIG_FOLLOW, stops, and BIG_DROP later it lands.
+// Anyone under it, feet on that floor or jumping less than BIG_REACH_UP, is held BIG_HOLD. It lies there BIG_LIE before he pulls it back.
+export const BIG_WIND = secs(0.9);
+export const BIG_FOLLOW = secs(0.8);
+export const BIG_DROP = secs(0.7);
+export const BIG_LAND = BIG_WIND + BIG_FOLLOW + BIG_DROP;
+export const BIG_LIE = secs(0.6);
+export const BIG_R = 70;
+export const BIG_HOLD = secs(2);
+const BIG_REACH_UP = 60;
+
+// The highest floor at or below a point, straight down, or nothing.
+const floorBelow = (x, y) => Math.min(...PLATFORMS.filter((pl) => x > pl.x && x < pl.x + pl.w && pl.y >= y - 2).map((pl) => pl.y));
+
+// f is the way the rocks roll; they come down on the row's far end from where they're going.
+export function startSlide(s, owner, y, f) {
+  const row = PLATFORMS.filter((pl) => pl.y === y);
+  const x = f > 0 ? Math.min(...row.map((pl) => pl.x)) + 16 : Math.max(...row.map((pl) => pl.x + pl.w)) - 16;
+  s.slides.push({ id: s.nextId++, o: owner, x, y, f, t: 0 });
+  const lip = MAPS[s.map].slideFrom?.[f > 0 ? 0 : 1];
+  s.fx.push({ k: 'slidewarn', id: owner, x, y, f, ...(lip && { lx: lip[0], ly: lip[1] }) });
+  return x;
+}
+
+// Off a cliff's lip onto the row's end: dropped (no faster across than a rolling rock), tossed up a little when the end is far out, so it
+// comes down on the end at the step it reaches the row.
+export function offLip([lx, ly], sl) {
+  const dy = sl.y - ly;
+  const h = LOB_GRAVITY / 2;
+  const n = Math.max((-h + Math.sqrt(h * h + 2 * LOB_GRAVITY * dy)) / LOB_GRAVITY, Math.abs(sl.x - lx) / BOULDER_SPEED);
+  return { x: lx, y: ly, vx: (sl.x - lx) / n, vy: (dy - h * n * (n + 1)) / n };
+}
+function moveSlides(s) {
+  s.slides = s.slides.filter((sl) => {
+    const after = ++sl.t - SLIDE_WARN;
+    if (after >= 0 && after % SLIDE_GAP === 0) {
+      const r = Math.round(15 + Math.random() * 7);
+      // Falling, it ignores every floor above its row (`to`); landed, it rolls like anything else.
+      const lip = MAPS[s.map].slideFrom?.[sl.f > 0 ? 0 : 1];
+      if (lip) s.boulders.push({ id: s.nextId++, o: sl.o, ...offLip(lip, sl), f: sl.f, r, to: sl.y, g: false, hit: [] });
+      else s.boulders.push({ id: s.nextId++, o: sl.o, x: sl.x, y: -10, vx: 0, vy: BOULDER_FALL, f: sl.f, r, to: sl.y, g: false, hit: [] });
+    } else if (after < 0 && after % 9 === 0) {
+      const lip = MAPS[s.map].slideFrom?.[sl.f > 0 ? 0 : 1];
+      s.fx.push({ k: 'quake', id: sl.o, x: sl.x, y: sl.y, f: sl.f, ...(lip && { lx: lip[0], ly: lip[1] }) });
+    }
+    return sl.t < SLIDE_WARN + (SLIDE_ROCKS - 1) * SLIDE_GAP;
+  });
+}
+
+// y is the bottom of the rock, where it touches the floor.
+function moveBoulders(s, playing) {
+  s.boulders = s.boulders.filter((b) => {
+    const oldY = b.y;
+    b.vy += LOB_GRAVITY;
+    b.x += b.vx;
+    b.y += b.vy;
+    b.g = false;
+    const floor = b.vy > 0 && PLATFORMS.find((pl) => pl.y >= b.to && oldY <= pl.y && b.y >= pl.y && b.x > pl.x && b.x < pl.x + pl.w);
+    if (floor) {
+      const first = b.to > 0;
+      Object.assign(b, { y: floor.y, to: 0, g: true, vx: b.f * BOULDER_SPEED, vy: first ? -7 : -(3.5 + Math.random() * 2.5) });
+      s.fx.push({ k: first ? 'boulderland' : 'boulderbump', id: b.o, x: b.x, y: b.y, f: b.f, r: b.r });
+    }
+    for (const p of playing) {
+      if (p.id === b.o || p.i > 0 || b.hit.includes(p.id) || !overlaps(p, b.x, b.y - b.r, b.r)) continue;
+      b.hit.push(p.id);
+      const dir = Math.sign(b.vx) || Math.sign(p.x - b.x) || 1;
+      if (push(s, p, dir * BOULDER_KNOCK, BOULDER_LIFT, b.o)) s.fx.push({ k: 'boulderhit', id: p.id, x: p.x, y: b.y - b.r, f: dir });
+    }
+    return b.y < H + 60 && b.x > -80 && b.x < W + 80;
+  });
+}
+
+export function throwBigNet(s, p) {
+  s.bignets.push({ id: s.nextId++, o: p.id, t: 0, x: p.x, y: p.y, f: p.f });
+  s.fx.push({ k: 'bigwhirl', id: p.id, x: p.x, y: p.y - PH, f: p.f });
+}
+
+function moveBigNets(s, playing) {
+  s.bignets = s.bignets.filter((n) => {
+    n.t++;
+    if (n.t === BIG_WIND) {
+      const by = s.players.find((o) => o.id === n.o);
+      s.fx.push({ k: 'bigthrow', id: n.o, x: by?.x ?? n.x, y: (by?.y ?? n.y) - PH, f: n.f });
+    }
+    if (n.t < BIG_WIND + BIG_FOLLOW) {
+      const foe = nearestFoe(s, n.o, n);
+      if (foe) {
+        n.x += (foe.x - n.x) * 0.3;
+        const under = floorBelow(foe.x, foe.y);
+        n.y = Number.isFinite(under) ? under : foe.y;
+      }
+    }
+    if (n.t === BIG_LAND) {
+      s.fx.push({ k: 'bignetland', id: n.o, x: n.x, y: n.y, f: 1 });
+      for (const p of playing) {
+        if (p.id === n.o || p.i > 0 || Math.abs(p.x - n.x) > BIG_R || p.y < n.y - BIG_REACH_UP || p.y > n.y + 4) continue;
+        if (blocked(s, p, Math.sign(p.x - n.x) || 1)) continue;
+        Object.assign(p, { n: BIG_HOLD, nf: BIG_HOLD, vx: 0 });
+        n.c = 1;
+        s.fx.push({ k: 'snare', id: p.id, x: p.x, y: p.y - PH / 2, f: 1 });
+      }
+    }
+    return n.t < BIG_LAND + BIG_LIE;
+  });
+}
+
+// ---------- Emman's kit (Area 4, Adrian picked the three moves Nov 8; every number here is mine, unconfirmed). Only his fight room starts them. ----------
+// Loose the Catch: a cage comes down out of the trees on a rope over your floor's far end and hangs there rattling (CAGE_WARN). His hatchet cuts it,
+// it drops and smashes (anyone under it is thrown), and the bear inside rears up and roars (BEAR_ROAR), then charges you along the floors.
+// It leaps gaps, jumps up a row after you, turns back when it overshoots, and can't be outrun. It throws anyone it hits, Emman included.
+// Jump it, dash through it, or put BEAR_HP into it and it runs off into the trees. It leaves by itself after BEAR_LIFE.
+export const CAGE_WARN = secs(1.5);
+export const CAGE_HANG = 150;
+export const CAGE_W = 60;
+const CAGE_KNOCK = 30;
+export const BEAR_ROAR = secs(0.7);
+export const BEAR_W = 72;
+export const BEAR_H = 44;
+export const BEAR_HP = 3;
+const BEAR_LIFE = secs(9);
+const BEAR_SPEED = 7.5;
+const BEAR_KNOCK = 46;
+const BEAR_LIFT = -11;
+const BEAR_SKID = 10;
+const BEAR_LEAP = -10;
+// Bear states: hanging, falling cage, roaring, charging, skidding round, running off.
+export const BEAR = { HANG: 0, FALL: 1, ROAR: 2, RUN: 3, SKID: 4, FLEE: 5 };
+// Snare Line: he flings three nooses onto three floors (yours, under your feet, and the two nearest), each tied to a bent sapling up in the canopy.
+// SNARE_WARN later they spring: anyone standing in a loop, or jumping less than SNARE_JUMP over it, is hoisted SNARE_LIFT up by the ankles and hangs
+// SNARE_HOLD. Any hit while hanging cuts the line and sends you flying. Out of the loop, over it, or a dash, and it whips up empty.
+export const SNARE_WARN = secs(1.5);
+export const SNARE_R = 32;
+export const SNARE_LIFT = 46;
+export const SNARE_HOLD = secs(1.5);
+const SNARE_JUMP = 50;
+const SNARE_AFTER = secs(0.6);
+// The Drive: he blows his horn; the beaters in the trees on one side start up, and for DRIVE_LIVE everything in the wood runs the other way:
+// birds, leaves, and you, DRIVE_PUSH a step toward the edge you're nearest. That's under half your run, so walking against it wins. He's braced: never him.
+export const DRIVE_WARN = secs(1.5);
+export const DRIVE_LIVE = secs(4);
+export const DRIVE_PUSH = 2.6;
+
+// The floor under a point, or failing that the nearest one.
+function floorFor(x, y) {
+  const under = PLATFORMS.filter((pl) => x > pl.x && x < pl.x + pl.w && pl.y >= y - 2).sort((a, b) => a.y - b.y)[0];
+  return under ?? [...PLATFORMS].sort((a, b) => Math.abs(a.x + a.w / 2 - x) + Math.abs(a.y - y) - (Math.abs(b.x + b.w / 2 - x) + Math.abs(b.y - y)))[0];
+}
+
+// The cage comes down on the end of your floor away from you, so the bear has the length of it to come at you.
+export function looseBear(s, owner, foe) {
+  const pl = floorFor(foe.x, foe.y);
+  const left = foe.x > pl.x + pl.w / 2;
+  const x = pl.w < CAGE_W * 2.4 ? pl.x + pl.w / 2 : left ? pl.x + CAGE_W / 2 + 6 : pl.x + pl.w - CAGE_W / 2 - 6;
+  s.bears.push({ id: s.nextId++, o: owner, x, y: pl.y, cy: pl.y - CAGE_HANG, vx: 0, vy: 0, f: Math.sign(foe.x - x) || 1, t: 0, st: BEAR.HANG, hp: BEAR_HP, g: true, hit: [], c: 0 });
+  s.fx.push({ k: 'cagedown', id: owner, x, y: pl.y, f: 1 });
+  return x;
+}
+
+function moveBears(s, playing) {
+  s.bears = s.bears.filter((b) => {
+    b.t++;
+    if (b.st === BEAR.HANG) {
+      if (b.t === CAGE_WARN - 9) {
+        const by = s.players.find((o) => o.id === b.o);
+        if (by) s.fx.push({ k: 'hatchet', id: b.o, x: by.x + by.f * 10, y: by.y - 26, f: by.f, tx: b.x, ty: b.y - CAGE_HANG - 60 });
+      }
+      if (b.t >= CAGE_WARN) {
+        b.st = BEAR.FALL;
+        s.fx.push({ k: 'cagecut', id: b.o, x: b.x, y: b.y - CAGE_HANG - 60, f: 1 });
+      }
+      return true;
+    }
+    if (b.st === BEAR.FALL) {
+      b.vy += GRAVITY;
+      b.cy = Math.min(b.y, b.cy + b.vy);
+      if (b.cy < b.y) return true;
+      Object.assign(b, { st: BEAR.ROAR, t: 0, vy: 0, wx: b.x, wy: b.y });
+      s.fx.push({ k: 'cageland', id: b.o, x: b.x, y: b.y, f: b.f });
+      for (const p of playing) {
+        if (p.id === b.o || p.i > 0 || Math.abs(p.x - b.x) > CAGE_W / 2 || p.y < b.y - 60 || p.y > b.y + 4) continue;
+        const away = Math.sign(p.x - b.x) || b.f;
+        if (push(s, p, away * CAGE_KNOCK, -12, b.o)) s.fx.push({ k: 'cagecrush', id: p.id, x: p.x, y: p.y - PH / 2, f: away });
+      }
+      return true;
+    }
+    if (b.st === BEAR.ROAR) {
+      if (b.t === 6) s.fx.push({ k: 'bearroar', id: b.o, x: b.x + b.f * 20, y: b.y - BEAR_H, f: b.f });
+      if (b.t >= BEAR_ROAR) Object.assign(b, { st: BEAR.RUN, t: 0 });
+      return true;
+    }
+    // Shot enough, or tired of it: off into the trees, harmless.
+    if (b.st !== BEAR.FLEE && (b.hp <= 0 || b.t > BEAR_LIFE)) {
+      Object.assign(b, { st: BEAR.FLEE, f: b.x < W / 2 ? -1 : 1 });
+      s.fx.push({ k: b.hp <= 0 ? 'bearhurt' : 'bearleave', id: b.o, x: b.x, y: b.y - BEAR_H / 2, f: b.f });
+    }
+    const foe = b.st === BEAR.FLEE ? null : nearestFoe(s, b.o, b);
+    if (b.c > 0) b.c--;
+    if (b.st === BEAR.SKID) {
+      b.vx *= 0.78;
+      if (--b.c <= 0) Object.assign(b, { st: BEAR.RUN, f: -b.f, hit: [] });
+    } else {
+      b.vx = b.f * BEAR_SPEED * (b.st === BEAR.FLEE ? 1.15 : 1);
+      if (b.g && b.st === BEAR.RUN) {
+        const dx = foe ? foe.x - b.x : 0;
+        const above = foe && foe.y < b.y - 40 && Math.abs(dx) < 120 && PLATFORMS.some((pl) => pl.y < b.y && pl.y >= b.y - 85 && b.x > pl.x - 10 && b.x < pl.x + pl.w + 10);
+        const ahead = b.x + b.f * 30;
+        if (above && b.c === 0) {
+          b.vy = JUMP_1;
+          b.c = 20;
+          s.fx.push({ k: 'bearleap', id: b.o, x: b.x, y: b.y, f: b.f });
+        } else if (foe && dx * b.f < -70) {
+          Object.assign(b, { st: BEAR.SKID, c: BEAR_SKID });
+          s.fx.push({ k: 'bearskid', id: b.o, x: b.x, y: b.y, f: b.f });
+        } else if (!floorAhead(s, b, b.f)) {
+          // Off the end: across a gap if there's ground to land on, never into the fog.
+          const [lo, hi] = b.f > 0 ? [ahead, ahead + 150] : [ahead - 150, ahead];
+          const landing = PLATFORMS.some((pl) => pl.y >= b.y - 2 && pl.x < hi && pl.x + pl.w > lo);
+          if (landing) {
+            b.vy = BEAR_LEAP;
+            s.fx.push({ k: 'bearleap', id: b.o, x: b.x, y: b.y, f: b.f });
+          } else {
+            Object.assign(b, { st: BEAR.SKID, c: BEAR_SKID });
+            s.fx.push({ k: 'bearskid', id: b.o, x: b.x, y: b.y, f: b.f });
+          }
+        }
+      }
+    }
+    const wasUp = !b.g;
+    b.vy = Math.min(b.vy + GRAVITY, MAX_FALL);
+    moveBody(b, BEAR_W / 2, BEAR_H, s.walls, false);
+    if (wasUp && b.g) s.fx.push({ k: 'bearland', id: b.o, x: b.x, y: b.y, f: b.f });
+    if (b.st !== BEAR.FLEE) {
+      for (const p of playing) {
+        if (p.i > 0 || b.hit.includes(p.id) || !overlaps(p, b.x, b.y - BEAR_H / 2, BEAR_W / 2 - PW / 2)) continue;
+        b.hit.push(p.id);
+        const dir = Math.abs(b.vx) > 1 ? Math.sign(b.vx) : Math.sign(p.x - b.x) || b.f;
+        if (push(s, p, dir * BEAR_KNOCK, BEAR_LIFT, b.o)) s.fx.push({ k: 'bearhit', id: p.id, x: p.x, y: p.y - PH / 2, f: dir });
+      }
+    }
+    return b.y < H + 60 && b.x > -120 && b.x < W + 120;
+  });
+}
+
+// The two floors nearest yours get a noose in their middle; yours gets one under your feet.
+export function setSnares(s, owner, foe) {
+  const mine = floorFor(foe.x, foe.y);
+  const others = PLATFORMS.filter((pl) => pl !== mine)
+    .sort((a, b) => Math.hypot(a.x + a.w / 2 - foe.x, a.y - foe.y) - Math.hypot(b.x + b.w / 2 - foe.x, b.y - foe.y))
+    .slice(0, 2);
+  const spots = [{ x: Math.max(mine.x + 12, Math.min(foe.x, mine.x + mine.w - 12)), y: mine.y }, ...others.map((pl) => ({ x: pl.x + pl.w / 2, y: pl.y }))];
+  for (const [i, at] of spots.entries()) s.snares.push({ id: s.nextId++, o: owner, x: Math.round(at.x), y: at.y, t: -i * 2, c: -1, side: i % 2 ? -1 : 1 });
+  return spots;
+}
+
+function moveSnares(s, playing) {
+  s.snares = s.snares.filter((r) => {
+    r.t++;
+    if (r.t === SNARE_WARN) {
+      s.fx.push({ k: 'snarespring', id: r.o, x: r.x, y: r.y, f: r.side });
+      const p = playing.find((p) => p.id !== r.o && p.i === 0 && Math.abs(p.x - r.x) < SNARE_R && p.y > r.y - SNARE_JUMP && p.y <= r.y + 4 && !s.snares.some((o) => o.c === p.id));
+      if (p && !blocked(s, p, r.side)) {
+        r.c = p.id;
+        Object.assign(p, { n: SNARE_HOLD, nf: SNARE_HOLD });
+        s.fx.push({ k: 'snare', id: p.id, x: r.x, y: r.y - SNARE_LIFT - PH / 2, f: 1 });
+      }
+    }
+    if (r.c >= 0) {
+      const p = s.players.find((o) => o.id === r.c);
+      // A hit while hanging (a push, which leaves speed behind) cuts the line, and so does respawning.
+      if (!p || p.lives <= 0 || p.n <= 0 || p.i > 0 || p.vx !== 0 || p.vy < 0) {
+        if (p && p.n > 0 && p.i === 0) {
+          p.n = 0;
+          s.fx.push({ k: 'snarecut', id: r.o, x: r.x, y: r.y - SNARE_LIFT - PH, f: Math.sign(p.vx) || 1 });
+        }
+        r.c = -2;
+        r.t = SNARE_WARN + SNARE_HOLD;
+      } else Object.assign(p, { x: r.x, y: r.y - SNARE_LIFT, vx: 0, vy: 0, g: false });
+    }
+    return r.c >= 0 || r.t < (r.c === -2 ? SNARE_WARN + SNARE_HOLD + SNARE_AFTER : SNARE_WARN + SNARE_AFTER);
+  });
+}
+
+// f is the way the wood runs: toward the edge you're nearest.
+export function startDrive(s, owner, f) {
+  s.drives.push({ id: s.nextId++, o: owner, f, t: 0 });
+  s.fx.push({ k: 'horn', id: owner, x: 0, y: 0, f });
+}
+
+function moveDrives(s, playing) {
+  s.drives = s.drives.filter((d) => {
+    d.t++;
+    if (d.t === DRIVE_WARN) s.fx.push({ k: 'drive', id: d.o, x: d.f > 0 ? 0 : W, y: 0, f: d.f });
+    if (d.t > DRIVE_WARN) for (const p of playing) if (p.id !== d.o && p.i === 0 && !(p.zp > 0) && !s.snares.some((r) => r.c === p.id)) p.x += d.f * DRIVE_PUSH;
+    return d.t < DRIVE_WARN + DRIVE_LIVE;
+  });
+}
+
+// ---------- Bourbon's kit (Area 6, Adrian picked the three moves Nov 8; every number here is mine, unconfirmed). Only his fight room starts them. ----------
+// Groundswell: his marks light, pebbles lift off every floor and he leaps (SWELL_WARN). He lands, and the ground heaves: a crest runs out from
+// his feet along every floor, both ways, at SWELL_SPEED. Whoever it reaches with their feet down is thrown up and away from him.
+// In the air as it reaches you, or dashing, and it passes under you.
+export const SWELL_WARN = secs(1.5);
+export const SWELL_SPEED = 15;
+// He jumps this long before the heave, so he comes down on it (a jump is up and down in about 20 steps).
+export const SWELL_LEAP = 20;
+const SWELL_KNOCK = 30;
+const SWELL_LIFT = -13;
+const SWELL_AFTER = 15;
+// Standing Stone: a ring of cracks opens under you, with his mark in it (STONE_WARN). Then a carved stone bursts up out of the floor there and throws
+// anyone on the ring straight up. It stands STONE_LIFE as a wall like his own: it stops bullets and players, holds your weight, takes WALL_HP shots.
+// The ring is as wide as the stone plus half a body, so anyone it catches really was standing on it.
+export const STONE_WARN = secs(1.5);
+export const STONE_R = WALL_W / 2 + PW / 2;
+export const STONE_LIFE = secs(6);
+// Adrian, Nov 15: a hit is surely dead. Thrown toward the nearer side of the arena, hard enough to sail off it even steering back
+// (about 970 px against a held key, 640 needed from the middle). Jump it or dash through it.
+const STONE_KNOCK = 60;
+const STONE_LIFT = -19;
+const STONE_AFTER = 8;
+// The Little Ones: the canopy over three floors shakes (LITTLE_WARN), and his little ones drop out of it curled up, one after another,
+// land (a bump to anyone right under), get up and waddle at you along their floor, turning at an edge or a wall. Walking into one shoves you.
+// Land on one and it's flattened (you bounce, your second jump back); shoot one and it flies off. They never touch him. Gone after LITTLE_LIFE.
+export const LITTLE = { WAIT: 0, FALL: 1, UP: 2, WALK: 3, FLAT: 4, FLOWN: 5 };
+export const LITTLE_WARN = secs(1.5);
+export const LITTLE_GAP = 8;
+export const LITTLE_UP = secs(0.5);
+export const LITTLE_W = 26;
+export const LITTLE_H = 24;
+export const LITTLE_LIFE = secs(10);
+export const LITTLE_FLAT = secs(1.2);
+export const LITTLE_SPEED = 1.4;
+// The ring under one as it falls: the bump's reach.
+export const LITTLE_R = LITTLE_W / 2 + PW / 2;
+const LITTLE_KNOCK = 16;
+const LITTLE_LIFT = -7;
+const LITTLE_EDGE = 30;
+const LITTLE_AGAIN = 30;
+const LITTLE_TURN = 20;
+const LITTLE_BOUNCE = -13;
+export const LITTLE_FROM = -40;
+
+export function startSwell(s, owner) {
+  const p = s.players.find((o) => o.id === owner);
+  s.swells.push({ id: s.nextId++, o: owner, x: Math.round(p.x), y: p.y, t: 0, d: Math.max(p.x, W - p.x) + 40, hit: [] });
+  s.fx.push({ k: 'swellcall', id: owner, x: p.x, y: p.y, f: p.f });
+}
+
+function moveSwells(s, playing) {
+  s.swells = s.swells.filter((sw) => {
+    sw.t++;
+    if (sw.t < SWELL_WARN && sw.t % 9 === 0) s.fx.push({ k: 'tremor', id: sw.o, x: sw.x, y: sw.y, f: 1 });
+    if (sw.t === SWELL_WARN) {
+      const by = s.players.find((o) => o.id === sw.o);
+      s.fx.push({ k: 'swellslam', id: sw.o, x: by?.x ?? sw.x, y: by?.y ?? sw.y, f: 1 });
+    }
+    const r = (sw.t - SWELL_WARN) * SWELL_SPEED;
+    if (r >= 0) {
+      for (const p of playing) {
+        if (p.id === sw.o || sw.hit.includes(p.id) || Math.abs(p.x - sw.x) > r) continue;
+        // Decided the moment it reaches you: feet down is a throw, anything else and it has passed.
+        sw.hit.push(p.id);
+        if (p.i > 0 || !p.g) continue;
+        const away = Math.sign(p.x - sw.x) || 1;
+        if (push(s, p, away * SWELL_KNOCK, SWELL_LIFT, sw.o)) s.fx.push({ k: 'swellhit', id: p.id, x: p.x, y: p.y, f: away });
+      }
+    }
+    return sw.t < SWELL_WARN + Math.ceil(sw.d / SWELL_SPEED) + SWELL_AFTER;
+  });
+}
+
+// On the floor under you (or the nearest one), clear of its ends, so the whole stone stands on it.
+export function startStone(s, owner, foe) {
+  const pl = floorFor(foe.x, foe.y);
+  const x = Math.round(Math.max(pl.x + WALL_W / 2 + 2, Math.min(foe.x, pl.x + pl.w - WALL_W / 2 - 2)));
+  s.stones.push({ id: s.nextId++, o: owner, x, y: pl.y, t: 0 });
+  s.fx.push({ k: 'stonecall', id: owner, x, y: pl.y, f: 1 });
+  return { x, y: pl.y };
+}
+
+function moveStones(s, playing) {
+  s.stones = s.stones.filter((st) => {
+    st.t++;
+    if (st.t === STONE_WARN) {
+      s.walls.push({ id: s.nextId++, o: st.o, x: st.x, y: st.y, hp: WALL_HP, t: STONE_LIFE, full: STONE_LIFE, stone: 1 });
+      s.fx.push({ k: 'stoneup', id: st.o, x: st.x, y: st.y, f: 1 });
+      for (const p of playing) {
+        // Anyone in the stone's column, feet on the ring or jumping lower than the stone is tall.
+        if (p.id === st.o || p.i > 0 || Math.abs(p.x - st.x) >= STONE_R || p.y <= st.y - WALL_H || p.y > st.y + 4) continue;
+        const away = p.x < W / 2 ? -1 : 1;
+        if (push(s, p, away * STONE_KNOCK, STONE_LIFT, st.o)) s.fx.push({ k: 'stonehit', id: p.id, x: p.x, y: p.y - PH / 2, f: away });
+      }
+    }
+    return st.t < STONE_WARN + STONE_AFTER;
+  });
+}
+
+// One on your floor a little way off, coming at you; one on each of the two floors nearest yours.
+export function dropLittles(s, owner, foe) {
+  const mine = floorFor(foe.x, foe.y);
+  const others = PLATFORMS.filter((pl) => pl !== mine)
+    .sort((a, b) => Math.hypot(a.x + a.w / 2 - foe.x, a.y - foe.y) - Math.hypot(b.x + b.w / 2 - foe.x, b.y - foe.y))
+    .slice(0, 2);
+  const inside = (pl, x) => (pl.w < LITTLE_EDGE * 2 + LITTLE_W * 2 ? pl.x + pl.w / 2 : Math.max(pl.x + LITTLE_EDGE + LITTLE_W, Math.min(x, pl.x + pl.w - LITTLE_EDGE - LITTLE_W)));
+  const away = foe.x > mine.x + mine.w / 2 ? -1 : 1;
+  const spots = [{ x: inside(mine, foe.x + away * 90), y: mine.y }, ...others.map((pl) => ({ x: inside(pl, pl.x + pl.w / 2), y: pl.y }))];
+  for (const [i, at] of spots.entries()) {
+    s.littles.push({ id: s.nextId++, o: owner, x: Math.round(at.x), y: at.y, cy: LITTLE_FROM, vx: 0, vy: 0, f: Math.sign(foe.x - at.x) || 1, st: LITTLE.WAIT, t: -i * LITTLE_GAP, bump: 0, c: 0 });
+  }
+  s.fx.push({ k: 'canopy', id: owner, x: foe.x, y: foe.y, f: 1, to: spots });
+  return spots;
+}
+
+function moveLittles(s, playing) {
+  if (!s.littles.length) return;
+  const was = (s.feet ??= {});
+  const floorAt = (x, y) => PLATFORMS.some((pl) => pl.y === y && x > pl.x && x < pl.x + pl.w);
+  const wallIn = (x, y) => s.walls.some((w) => w.y === y && Math.abs(x - w.x) < WALL_W / 2);
+  s.littles = s.littles.filter((b) => {
+    b.t++;
+    if (b.bump > 0) b.bump--;
+    if (b.c > 0) b.c--;
+    if (b.st === LITTLE.WAIT) {
+      if (b.t >= LITTLE_WARN) {
+        Object.assign(b, { st: LITTLE.FALL, vy: 4 });
+        s.fx.push({ k: 'littledrop', id: b.o, x: b.x, y: b.y, f: b.f });
+      }
+      return true;
+    }
+    if (b.st === LITTLE.FALL) {
+      b.vy = Math.min(b.vy + GRAVITY, MAX_FALL);
+      b.cy = Math.min(b.y, b.cy + b.vy);
+      if (b.cy < b.y) return true;
+      Object.assign(b, { st: LITTLE.UP, t: 0, vy: 0 });
+      s.fx.push({ k: 'littleland', id: b.o, x: b.x, y: b.y, f: b.f });
+      for (const p of playing) {
+        if (p.id === b.o || p.i > 0 || Math.abs(p.x - b.x) >= LITTLE_R || p.y < b.y - PH - 10 || p.y > b.y + 4) continue;
+        const dir = Math.sign(p.x - b.x) || 1;
+        if (push(s, p, dir * LITTLE_KNOCK, -9, b.o)) s.fx.push({ k: 'littlebump', id: p.id, x: p.x, y: p.y - PH / 2, f: dir });
+      }
+      return true;
+    }
+    if (b.st === LITTLE.FLOWN) {
+      b.x += b.vx;
+      b.vy += GRAVITY;
+      b.cy += b.vy;
+      return b.cy < H + 60;
+    }
+    if (b.st === LITTLE.FLAT) {
+      if (b.t < LITTLE_FLAT) return true;
+      s.fx.push({ k: 'littlegone', id: b.o, x: b.x, y: b.y, f: b.f });
+      return false;
+    }
+    if (b.st === LITTLE.UP) {
+      if (b.t >= LITTLE_UP) Object.assign(b, { st: LITTLE.WALK, t: 0 });
+      return true;
+    }
+    if (b.t > LITTLE_LIFE) {
+      s.fx.push({ k: 'littlegone', id: b.o, x: b.x, y: b.y, f: b.f });
+      return false;
+    }
+    // Waddling: turn to face you when you're behind it on its floor, turn back at an edge or a wall.
+    const foe = nearestFoe(s, b.o, b);
+    if (foe && b.c === 0 && Math.abs(foe.y - b.y) < 4 && (foe.x - b.x) * b.f < -40) {
+      b.f = -b.f;
+      b.c = LITTLE_TURN;
+    }
+    const ahead = b.x + b.f * (LITTLE_W / 2 + 2);
+    if (!floorAt(ahead + b.f * LITTLE_EDGE, b.y) || wallIn(ahead, b.y)) {
+      b.f = -b.f;
+      b.c = LITTLE_TURN;
+    } else b.x += b.f * LITTLE_SPEED;
+    // The whole path of a bullet this step: a sniper's would jump right over one.
+    const shot = s.bullets.find((n) => n.o !== b.o && b.x > Math.min(n.x, n.x - n.vx) - LITTLE_W / 2 - 6 && b.x < Math.max(n.x, n.x - n.vx) + LITTLE_W / 2 + 6 && n.y > b.y - LITTLE_H - 6 && n.y < b.y + 2);
+    if (shot) {
+      const dir = Math.sign(shot.vx) || 1;
+      s.bullets = s.bullets.filter((n) => n !== shot);
+      Object.assign(b, { st: LITTLE.FLOWN, t: 0, cy: b.y, vx: dir * 4.5, vy: -10 });
+      s.fx.push({ k: 'littleshot', id: shot.o, x: b.x, y: b.y - LITTLE_H / 2, f: dir });
+      return true;
+    }
+    for (const p of playing) {
+      if (p.id === b.o || p.i > 0 || Math.abs(p.x - b.x) > LITTLE_W / 2 + PW / 2 - 3) continue;
+      const top = b.y - LITTLE_H;
+      const from = was[p.id] ?? p.y;
+      if (from <= top + 6 && p.y >= top && p.y >= from) {
+        Object.assign(b, { st: LITTLE.FLAT, t: 0 });
+        Object.assign(p, { y: Math.min(p.y, top), vy: LITTLE_BOUNCE, g: false, j: Math.max(p.j, 1) });
+        s.fx.push({ k: 'stomp', id: p.id, x: b.x, y: b.y, f: p.f });
+        break;
+      }
+      if (b.bump === 0 && p.y > top && p.y - PH < b.y) {
+        b.bump = LITTLE_AGAIN;
+        const dir = Math.sign(p.x - b.x) || -b.f;
+        if (push(s, p, dir * LITTLE_KNOCK, LITTLE_LIFT, b.o)) s.fx.push({ k: 'littlebump', id: p.id, x: p.x, y: p.y - PH / 2, f: dir });
+      }
+    }
+    return true;
+  });
+  // Where everyone's feet were, so next step a landing on one counts even if the floor stopped you in the same step.
+  for (const p of s.players) was[p.id] = p.y;
+}
+
+// The Shifting Grove (Adrian, Nov 15: every 30 s he moves his slabs into the next formation, A → B → C → A, fewer each time so it's easier to
+// fall; glide, carrying whoever stands on them; a bubble every shift). Ten slots; a slot missing from a formation is under the water. A slab in
+// both glides there on an arc and carries whatever stands on it; one leaving sinks into the pool (ride it down and you're out); one arriving rises
+// out of it. A slot keeps its width in every formation, so it keeps its sprite. Gaps fit the bots' map (bot.js navFor: up 140 / across 90).
+// Only his fight room starts it (`mossKit`), so PvP never meets it. Formations B and C, the timings, the arc and his hover are mine, unconfirmed.
+const GROVE_A = MAPS.find((m) => m.name === 'Bourbon’s Grove');
+export const GROVE_FORMS = [
+  GROVE_A.platforms,
+  [null, { x: 220, y: 270, w: 110 }, { x: 630, y: 270, w: 110 }, null, { x: 190, y: 420, w: 130 }, { x: 640, y: 420, w: 130 }, null, { x: 415, y: 195, w: 130 }, null, { x: 400, y: 345, w: 160 }],
+  [null, { x: 220, y: 345, w: 110 }, { x: 630, y: 345, w: 110 }, { x: 440, y: 150, w: 80 }, null, null, null, { x: 415, y: 270, w: 130 }, null, { x: 400, y: 420, w: 160 }],
+];
+const GROVE_SPAWN = [GROVE_A.spawn, [255, 705, 480, 480], [275, 685, 480, 480]];
+// The wind-up (he stands, palms lifting; the slabs shudder; cream marks where each will lock), then the move, while he hovers over it all.
+export const GROVE_WARN = secs(2);
+export const GROVE_MOVE = secs(1.5);
+export const GROVE_END = GROVE_WARN + GROVE_MOVE;
+const GROVE_ARC = 40;
+const GROVE_DEEP = H + OUT_MARGIN + 30;
+const GROVE_RISE = H + 40;
+const GROVE_HOVER = 60;
+const GROVE_LOST = ['walls', 'littles', 'traps', 'turrets', 'crates'];
+const smooth = (u) => u * u * (3 - 2 * u);
+
+// Where slot i stands t steps into a shift from formation a to b (past the end: b's own spot). Shared with fx.js, which draws from it.
+export function slabAt(a, b, i, t) {
+  const from = GROVE_FORMS[a][i];
+  const to = GROVE_FORMS[b][i];
+  const u = Math.max(0, Math.min(1, (t - GROVE_WARN) / GROVE_MOVE));
+  if (from && to) {
+    const e = smooth(u);
+    return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e - GROVE_ARC * Math.sin(Math.PI * e), w: from.w };
+  }
+  if (from) return u < 1 ? { x: from.x, y: from.y + (GROVE_DEEP - from.y) * u * u, w: from.w } : null;
+  if (to) return u > 0 ? { x: to.x, y: GROVE_RISE + (to.y - GROVE_RISE) * (1 - (1 - u) ** 3), w: to.w } : null;
+  return null;
+}
+
+// Returns the formation it's going to (the next one, or `to`: his outro sends it home to A).
+export function startShift(s, owner, to) {
+  const g = (s.grove ??= { o: owner, f: 0, to: 0, t: GROVE_END, slots: GROVE_FORMS[0].map((p) => ({ x: p.x, y: p.y, w: p.w })) });
+  g.floors ??= g.slots.filter(Boolean);
+  Object.assign(g, { f: g.to, to: to ?? (g.to + 1) % GROVE_FORMS.length, t: 0 });
+  const p = s.players.find((o) => o.id === owner);
+  s.fx.push({ k: 'shiftcall', id: owner, x: p?.x ?? W / 2, y: p?.y ?? 0, f: 1 });
+  return g.to;
+}
+
+function groveFloors(g) {
+  PLATFORMS = g.floors;
+  SPAWN_X = GROVE_SPAWN[g.t < GROVE_WARN ? g.f : g.to];
+}
+
+// Whatever stands on a slab goes where it goes: players with their feet on it, and his walls, little ones, traps, turrets, crates, decoys, dogs.
+export function carrySlab(s, pl, dx, dy, skip) {
+  const on = (o) => Math.abs(o.y - pl.y) < 0.5 && o.x > pl.x - 2 && o.x < pl.x + pl.w + 2;
+  for (const p of s.players) {
+    if (p.id !== skip && p.g && on(p)) {
+      p.x += dx;
+      p.y += dy;
+    }
+  }
+  for (const k of [...GROVE_LOST, 'clones', 'dogs']) {
+    for (const o of s[k] ?? []) {
+      if (!on(o)) continue;
+      // A little one's drawn height follows its feet.
+      if (o.cy !== undefined && Math.abs(o.cy - o.y) < 0.5) o.cy += dy;
+      o.x += dx;
+      o.y += dy;
+    }
+  }
+}
+
+function moveGrove(s) {
+  const g = s.grove;
+  if (!g || g.t >= GROVE_END) return;
+  g.t++;
+  if (g.t < GROVE_WARN) {
+    if (g.t % 10 === 0) s.fx.push({ k: 'tremor', id: g.o, x: 0, y: 0, f: 1 });
+    return;
+  }
+  const boss = s.players.find((p) => p.id === g.o && p.lives > 0);
+  if (g.t === GROVE_WARN) {
+    s.fx.push({ k: 'shiftgo', id: g.o, x: boss?.x ?? W / 2, y: boss?.y ?? 0, f: 1, a: g.f, b: g.to });
+    // He rises off his slab and drifts to over the nearest slab of the new formation, then drops onto it when it locks.
+    if (boss) {
+      const land = GROVE_FORMS[g.to].filter(Boolean).sort((m, n) => Math.hypot(m.x + m.w / 2 - boss.x, m.y - boss.y) - Math.hypot(n.x + n.w / 2 - boss.x, n.y - boss.y))[0];
+      g.h = { x0: boss.x, y0: boss.y, x: Math.max(land.x + 20, Math.min(boss.x, land.x + land.w - 20)), y: land.y - GROVE_HOVER };
+    }
+  }
+  let changed = false;
+  for (let i = 0; i < g.slots.length; i++) {
+    const was = g.slots[i];
+    const at = slabAt(g.f, g.to, i, g.t);
+    if (!at) {
+      if (was) {
+        g.slots[i] = null;
+        changed = true;
+      }
+      continue;
+    }
+    const x = Math.round(at.x);
+    const y = Math.round(at.y);
+    if (!was) {
+      g.slots[i] = { x, y, w: at.w };
+      changed = true;
+      continue;
+    }
+    // A sinking slab breaks the surface.
+    if (was.y < FLOOD_FROM && y >= FLOOD_FROM) s.fx.push({ k: 'shiftsink', id: g.o, x: x + at.w / 2, y: FLOOD_FROM, f: 1, w: at.w });
+    if (x !== was.x || y !== was.y) carrySlab(s, was, x - was.x, y - was.y, boss && g.h ? g.o : null);
+    was.x = x;
+    was.y = y;
+  }
+  if (changed) g.floors = g.slots.filter(Boolean);
+  groveFloors(g);
+  if (boss && g.h) {
+    const e = smooth((g.t - GROVE_WARN) / GROVE_MOVE);
+    Object.assign(boss, { x: g.h.x0 + (g.h.x - g.h.x0) * e, y: g.h.y0 + (g.h.y - g.h.y0) * e - 50 * Math.sin(Math.PI * e), vx: 0, vy: 0, g: false });
+  }
+  if (g.t === GROVE_END) {
+    g.h = null;
+    for (const k of GROVE_LOST) s[k] = s[k].filter((o) => o.y < H);
+    s.fx.push({ k: 'shiftlock', id: g.o, x: boss?.x ?? W / 2, y: boss?.y ?? 0, f: 1, a: g.f, b: g.to });
+  }
+}
+
+// A shift under way ends at once (the Nov 15 outro "Last Command" used it; removed Nov 26, the hall's fight lets a shift finish instead).
+export function endShift(s) {
+  const g = s.grove;
+  if (!g || g.t >= GROVE_END) return;
+  g.t = GROVE_END - 1;
+  moveGrove(s);
+}
+
+// ---------- Rods' kit (Area 8, Adrian picked the three moves Nov 8). Only his fight room starts them. ----------
+// Flood Tide (Adrian: first at 30 s, then every 40 s, the water stays 7 s, the bottom floor goes under so you can't go there, and you die faster).
+// He kicks a plug of rock out of the grotto wall (FLOOD_WARN): the roof drips run to streams, the pool trembles, a cream waterline shows where it
+// will come to. Then the pool rises over the bottom row (FLOOD_RISE), stands FLOOD_HOLD, and drains (FLOOD_DRAIN). Under the water is a lost
+// life, like a fall, a dash or not: it's the lava moved up. Rods too (mine), so knocking him in while it's up is the trick to find.
+// Every number but his two is mine.
+export const FLOOD_WARN = secs(2);
+export const FLOOD_RISE = secs(0.6);
+export const FLOOD_HOLD = secs(7);
+export const FLOOD_DRAIN = secs(1);
+export const FLOOD_END = FLOOD_WARN + FLOOD_RISE + FLOOD_HOLD + FLOOD_DRAIN;
+// Gone, but the floors it covered shine wet and drip a while longer. Harmless.
+export const FLOOD_AFTER = secs(1);
+// The water stands this far over the lowest floor, so feet on it are under. It comes up from the pool's own surface (art.js LAVA_Y).
+const FLOOD_OVER = 14;
+export const FLOOD_FROM = 492;
+// The Swing (Adrian picked it Nov 8, every number mine). He whips his line up into the roof right over you (SWING_CAST), is hauled up off his feet
+// to hang on one side of you (SWING_HAUL), then swings down through where you stood, boots first, and up the far side, and lets go. The cream arc
+// is his feet's exact path. Anyone his body meets is kicked hard the way he's going. Off the arc, over it, or a dash, and he misses.
+// Any hit on him once he's off his feet breaks his grip: he drops where he is, still flying, maybe into the water.
+export const SWING_CAST = secs(0.35);
+export const SWING_HAUL = secs(0.45);
+export const SWING_WARN = secs(1.2);
+export const SWING_TIME = secs(1);
+// The hook bites the roof this high.
+export const SWING_ROOF = 8;
+const SWING_KNOCK = 48;
+const SWING_LIFT = -12;
+// How far out to each side he hangs, widest first: [angle from straight down] in radians.
+const SWING_ANGLES = [0.9, 0.75, 0.6];
+// Gill Net (Adrian picked it Nov 8, every number mine). He whirls a net and casts it at the two gaps nearest you (GILL_WARN): a cream frame shows
+// each one's exact size. Then they drop open, hung from lines in the roof (or under the floor above), and hang GILL_LIFE. Jump into one and you're
+// caught: you hang GILL_HOLD, then he reels and it tears free, throwing you toward him. A hit while you hang cuts you out, flying. Bullets go
+// through the mesh, but a shot through the float line along its top cuts it down. Never him; a dash goes through.
+export const GILL_WARN = secs(1.2);
+export const GILL_LIFE = secs(8);
+export const GILL_HOLD = secs(1.5);
+export const GILL_W = 30;
+export const GILL_TALL = 130;
+export const GILL_DROP = 26;
+export const GILL_FLOAT = 8;
+const GILL_YANK = 26;
+const GILL_YANK_LIFT = -9;
+
+export function startFlood(s, owner) {
+  const y = Math.max(...PLATFORMS.map((pl) => pl.y)) - FLOOD_OVER;
+  s.floods.push({ id: s.nextId++, o: owner, t: 0, y });
+  s.fx.push({ k: 'floodcall', id: owner, x: W / 2, y, f: 1 });
+}
+
+// How high a flood's water stands at step t: FLOOD_FROM while it's still only a warning.
+export function floodLevel(fd, t) {
+  const k = t - FLOOD_WARN;
+  if (k <= 0) return FLOOD_FROM;
+  const up = k < FLOOD_RISE ? (1 - Math.cos((Math.PI * k) / FLOOD_RISE)) / 2 : k < FLOOD_RISE + FLOOD_HOLD ? 1 : Math.max(0, 1 - (k - FLOOD_RISE - FLOOD_HOLD) / FLOOD_DRAIN);
+  return FLOOD_FROM + (fd.y - FLOOD_FROM) * up;
+}
+
+// Feet below this are under water and drowned. Infinity when no flood is in.
+export function seaLevel(s) {
+  let sea = Infinity;
+  for (const fd of s.floods) if (fd.t > FLOOD_WARN && fd.t < FLOOD_END) sea = Math.min(sea, floodLevel(fd, fd.t));
+  return sea;
+}
+
+// Where the water will come to, from the moment he kicks the plug: the bots get off the bottom row during the warning.
+export const floodTop = (s) => s.floods.reduce((m, fd) => Math.min(m, fd.y), Infinity);
+
+function moveFloods(s) {
+  s.floods = s.floods.filter((fd) => {
+    fd.t++;
+    if (fd.t < FLOOD_WARN && fd.t % 8 === 0) s.fx.push({ k: 'floodrumble', id: fd.o, x: W / 2, y: fd.y, f: 1 });
+    if (fd.t === FLOOD_WARN) s.fx.push({ k: 'floodrise', id: fd.o, x: W / 2, y: fd.y, f: 1 });
+    if (fd.t === FLOOD_WARN + FLOOD_RISE + FLOOD_HOLD) s.fx.push({ k: 'flooddrain', id: fd.o, x: W / 2, y: fd.y, f: 1 });
+    return fd.t < FLOOD_END + FLOOD_AFTER;
+  });
+}
+
+// The Fishery's boats (Adrian, Nov 28: they float up on his flood, the only low floors that are safe while it stands). A floor with `boat`
+// rests where the map has it; once the water comes within BOAT_FREE of its deck it rides the water, BOAT_FREE above it, bobbing, and carries
+// whoever stands on it. Platforms never move, except these and Bourbon's grove. The freeboard and the bob are mine.
+export const BOAT_FREE = 24;
+const BOAT_BOB = 1.5;
+// Where a boat's deck is at water level `sea` on step `tick` (rest: its map height). Shared with fx/fishery.js, which draws from it.
+export function boatY(rest, sea, tick, i) {
+  const y = sea - BOAT_FREE;
+  return y >= rest ? rest : Math.min(rest, Math.round(y + BOAT_BOB * Math.sin(tick / 9 + i * 2.1)));
+}
+function moveBoats(s) {
+  const base = MAPS[s.map]?.platforms;
+  if (s.floors || !base?.some((pl) => pl.boat)) {
+    s.boats = null;
+    return;
+  }
+  let sea = Infinity;
+  for (const fd of s.floods) sea = Math.min(sea, floodLevel(fd, fd.t));
+  const now = base.map((pl, i) => (pl.boat ? { ...pl, y: boatY(pl.y, sea, s.tick, i) } : pl));
+  const was = s.boats ?? base;
+  now.forEach((pl, i) => pl.boat && pl.y !== was[i].y && carrySlab(s, was[i], 0, pl.y - was[i].y));
+  const afloat = now.some((pl, i) => pl.y !== base[i].y);
+  s.boats = afloat ? now : null;
+  // Also the step one settles: the floors were the boats' old ones.
+  PLATFORMS = now;
+}
+
+// Where his feet are at angle a on a swing.
+export const swingAt = (sw, a) => ({ x: sw.cx + sw.r * Math.sin(a), y: SWING_ROOF + sw.r * Math.cos(a) });
+
+// The arc goes through your feet: its low point if there's room, or, near a wall, the hook bites further in and you're on its side.
+// He hangs on his own side if he can; the far end needs a floor under it, so he never swings himself into the water.
+export function startSwing(s, owner, foe) {
+  const p = s.players.find((o) => o.id === owner);
+  if (!p || foe.y - SWING_ROOF < 80) return null;
+  const inward = Math.sign(W / 2 - foe.x) || 1;
+  for (let shift = 0; shift <= 240; shift += 40) {
+    const cx = Math.round(foe.x + inward * shift);
+    const r = Math.hypot(foe.x - cx, foe.y - SWING_ROOF);
+    const you = Math.atan2(foe.x - cx, foe.y - SWING_ROOF);
+    const mine = Math.sign(p.x - cx) || 1;
+    for (const side of [mine, -mine]) {
+      for (const th of SWING_ANGLES) {
+        if (Math.abs(you) > th - 0.1) continue;
+        const sw = { id: s.nextId, o: owner, t: 0, cx, r, a: side * th, f: -side, x0: Math.round(p.x), y0: p.y, px: p.x, py: p.y, lt: p.lt, hit: [] };
+        const from = swingAt(sw, sw.a);
+        const to = swingAt(sw, -sw.a);
+        if (Math.min(from.x, to.x) < 30 || Math.max(from.x, to.x) > W - 30 || !Number.isFinite(floorBelow(to.x, to.y))) continue;
+        s.nextId++;
+        s.swings.push(sw);
+        s.fx.push({ k: 'swingcast', id: owner, x: p.x, y: p.y - 30, f: p.f, tx: cx });
+        return sw;
+      }
+    }
+  }
+  return null;
+}
+
+function moveSwings(s, playing) {
+  s.swings = s.swings.filter((sw) => {
+    const p = s.players.find((o) => o.id === sw.o);
+    if (!p || p.lives <= 0) return false;
+    sw.t++;
+    if (sw.t <= SWING_CAST) {
+      if (sw.t === SWING_CAST) s.fx.push({ k: 'swingbite', id: sw.o, x: sw.cx, y: SWING_ROOF, f: sw.f });
+      sw.lt = p.lt;
+      return true;
+    }
+    // Off his feet: a hit (it renews `lt`), a net or a hook breaks his grip, and he flies on from where he was.
+    if (sw.t > SWING_CAST + 1 && (p.lt > sw.lt || p.n > 0 || p.hk > 0)) {
+      s.fx.push({ k: 'swingdrop', id: sw.o, x: p.x, y: p.y - PH, f: Math.sign(p.vx) || sw.f });
+      return false;
+    }
+    const from = swingAt(sw, sw.a);
+    let at;
+    if (sw.t <= SWING_CAST + SWING_HAUL) {
+      const u = (1 - Math.cos((Math.PI * (sw.t - SWING_CAST)) / SWING_HAUL)) / 2;
+      at = { x: sw.x0 + (from.x - sw.x0) * u, y: sw.y0 + (from.y - sw.y0) * u };
+      p.f = -sw.f;
+    } else if (sw.t <= SWING_WARN) {
+      at = from;
+    } else {
+      // Slow at the ends, fastest at the bottom, like a pendulum.
+      const u = Math.min(1, (sw.t - SWING_WARN) / SWING_TIME);
+      at = swingAt(sw, sw.a * Math.cos(Math.PI * u));
+      p.f = sw.f;
+      if (sw.t === SWING_WARN + 1) s.fx.push({ k: 'swinggo', id: sw.o, x: from.x, y: from.y - PH, f: sw.f });
+      // The whole path this step: at the bottom he covers 25 px a step.
+      const n = Math.max(1, Math.ceil(Math.hypot(at.x - sw.px, at.y - sw.py) / 8));
+      for (const q of playing) {
+        if (q.id === sw.o || q.i > 0 || sw.hit.includes(q.id)) continue;
+        let met = false;
+        for (let i = 1; i <= n && !met; i++) met = overlaps(q, sw.px + ((at.x - sw.px) * i) / n, sw.py + ((at.y - sw.py) * i) / n - PH / 2, PW / 2 - 2);
+        if (!met) continue;
+        sw.hit.push(q.id);
+        const dir = Math.sign(at.x - sw.px) || sw.f;
+        if (push(s, q, dir * SWING_KNOCK, SWING_LIFT, sw.o)) s.fx.push({ k: 'swinghit', id: q.id, x: q.x, y: q.y - PH / 2, f: dir });
+      }
+      if (u >= 1) {
+        Object.assign(p, { x: at.x, y: at.y, vx: sw.f * 4, vy: -5, g: false });
+        s.fx.push({ k: 'swingletgo', id: sw.o, x: at.x, y: at.y - PH, f: sw.f });
+        return false;
+      }
+    }
+    Object.assign(p, { x: at.x, y: at.y, vx: at.x - sw.px, vy: at.y - sw.py, g: false });
+    sw.px = at.x;
+    sw.py = at.y;
+    sw.lt = p.lt;
+    return true;
+  });
+}
+
+// Every gap a net can hang across: two floors on one row with room between them, and nothing standing in the net's way. Its top is GILL_TALL
+// over the floor, or just under the floor above it.
+function gillSpots() {
+  const out = [];
+  for (const a of PLATFORMS) {
+    const right = a.x + a.w;
+    const next = PLATFORMS.filter((b) => b.y === a.y && b.x >= right).sort((m, n) => m.x - n.x)[0];
+    if (!next || next.x - right < 40 || next.x - right > 280) continue;
+    const x = Math.round((right + next.x) / 2);
+    const over = PLATFORMS.filter((pl) => pl.y < a.y - 20 && x > pl.x - GILL_W && x < pl.x + pl.w + GILL_W).map((pl) => pl.y + 6);
+    const top = Math.max(a.y - GILL_TALL, ...over);
+    if (a.y - top >= 50) out.push({ x, y: a.y, top });
+  }
+  return out;
+}
+
+export function castGills(s, owner, foe) {
+  const spots = gillSpots()
+    .sort((m, n) => Math.hypot(m.x - foe.x, m.y - foe.y) - Math.hypot(n.x - foe.x, n.y - foe.y))
+    .slice(0, 2);
+  for (const [i, at] of spots.entries()) s.gills.push({ id: s.nextId++, o: owner, x: at.x, y: at.y, top: at.top, bot: at.y + GILL_DROP, t: -i * 4, c: -1, hy: 0 });
+  return spots;
+}
+
+function moveGills(s, playing) {
+  s.gills = s.gills.filter((n) => {
+    n.t++;
+    if (n.t === GILL_WARN) s.fx.push({ k: 'gillopen', id: n.o, x: n.x, y: n.top, f: 1 });
+    if (n.t <= GILL_WARN) return true;
+    if (n.c >= 0) {
+      const p = s.players.find((o) => o.id === n.c);
+      // A hit while hanging (a push, which leaves speed behind) cuts you out, and so does respawning.
+      if (!p || p.lives <= 0 || p.i > 0 || p.vx !== 0 || p.vy < 0) {
+        if (p && p.n > 0) p.n = 0;
+        s.fx.push({ k: 'gilltear', id: n.o, x: n.x, y: n.hy - PH / 2, f: Math.sign(p?.vx ?? 0) || 1 });
+        return false;
+      }
+      if (p.n <= 0) {
+        // He reels: it tears off the lines and throws you at him.
+        const by = s.players.find((o) => o.id === n.o && o.lives > 0);
+        const dir = by ? Math.sign(by.x - p.x) || 1 : Math.sign(W / 2 - p.x) || 1;
+        if (push(s, p, dir * GILL_YANK, GILL_YANK_LIFT, n.o)) s.fx.push({ k: 'gillreel', id: p.id, x: p.x, y: p.y - PH / 2, f: dir });
+        return false;
+      }
+      Object.assign(p, { x: n.x, y: n.hy, vx: 0, vy: 0, g: false });
+      return true;
+    }
+    if (n.t > GILL_WARN + GILL_LIFE) {
+      s.fx.push({ k: 'gillgone', id: n.o, x: n.x, y: n.top, f: 1 });
+      return false;
+    }
+    // The whole path of a bullet this step: a sniper's would jump right over the float line.
+    const cut = s.bullets.find((b) => b.o !== n.o && Math.min(b.x, b.x - b.vx) < n.x + GILL_W / 2 && Math.max(b.x, b.x - b.vx) > n.x - GILL_W / 2 && b.y > n.top - 6 && b.y < n.top + GILL_FLOAT);
+    if (cut) {
+      s.bullets = s.bullets.filter((b) => b !== cut);
+      s.fx.push({ k: 'gillcut', id: cut.o, x: n.x, y: n.top, f: Math.sign(cut.vx) || 1 });
+      return false;
+    }
+    for (const p of playing) {
+      if (p.id === n.o || p.i > 0 || Math.abs(p.x - n.x) >= GILL_W / 2 + PW / 2 || p.y <= n.top || p.y - PH >= n.bot) continue;
+      if (s.gills.some((o) => o.c === p.id) || s.snares.some((r) => r.c === p.id) || blocked(s, p, Math.sign(p.vx) || 1)) continue;
+      n.c = p.id;
+      n.hy = Math.max(n.top + PH, Math.min(p.y, n.bot));
+      Object.assign(p, { n: GILL_HOLD, nf: GILL_HOLD, x: n.x, y: n.hy, vx: 0, vy: 0, g: false });
+      s.fx.push({ k: 'gillcatch', id: p.id, x: n.x, y: n.hy - PH / 2, f: 1 });
+      break;
+    }
+    return true;
+  });
+}
+
+// ---------- Shade's kit (Area 11, Adrian picked the three moves Nov 8: Behind You, The Veils, Snuff). Only her fight room starts them. ----------
+// Every number here is mine, unconfirmed.
+// Behind You. Her smoke-curl, the mark she daubs on the rock, shows on your floor right behind you (LURK_WARN) and cold mist lifts off it, while she
+// stands still wherever she is, half out of hiding. Then she steps out of the curl: anyone with their feet in its ring and low (LURK_UP) is thrown
+// hard away from her, and there she is, in plain sight. Step out of the ring, jump, or dash. A hit on her during the warning breaks it.
+export const LURK_WARN = secs(1.2);
+export const LURK_R = 36;
+export const LURK_UP = 40;
+const LURK_BACK = 24;
+const LURK_KNOCK = 44;
+const LURK_LIFT = -11;
+// The Veils. She cuts the torn veils down from the roof (VEIL_WARN: a cream frame shows each one's exact size). Three drop and hang to the floor
+// under them for VEIL_LIFE. Bodies pass; every bullet stops in the cloth, hers and yours, like a waterfall. Anyone inside one is hard to see.
+export const VEIL_WARN = secs(1.2);
+export const VEIL_LIFE = secs(8);
+export const VEIL_W = 26;
+export const VEIL_TOP = -120;
+const VEIL_APART = 150;
+// Snuff. She pinches out every candle in the Hush (SNUFF_WARN: they gutter and lean), and for SNUFF_DARK only eyes, shots and a little light
+// around you show. Then they come back one by one (SNUFF_LIGHT). It hits nobody: it's only the dark. Dusk's Blackout idea, given to her (Nov 8).
+export const SNUFF_WARN = secs(1.2);
+export const SNUFF_DARK = secs(5);
+export const SNUFF_LIGHT = secs(0.8);
+export const SNUFF_END = SNUFF_WARN + SNUFF_DARK + SNUFF_LIGHT;
+
+// Only at you standing on a floor: the curl goes on it, behind the way you face.
+export function startLurk(s, owner, foe) {
+  const p = s.players.find((o) => o.id === owner);
+  const pl = foe.g && PLATFORMS.find((q) => foe.x > q.x && foe.x < q.x + q.w && Math.abs(foe.y - q.y) < 3);
+  if (!p || !pl) return null;
+  const x = Math.round(Math.max(pl.x + 12, Math.min(pl.x + pl.w - 12, foe.x - (foe.f || 1) * LURK_BACK)));
+  const lk = { id: s.nextId++, o: owner, t: 0, x, y: pl.y, f: Math.sign(foe.x - x) || foe.f || 1, lt: p.lt };
+  s.lurks.push(lk);
+  s.fx.push({ k: 'lurkmark', id: owner, x, y: pl.y, f: lk.f });
+  return lk;
+}
+
+function moveLurks(s, playing) {
+  s.lurks = s.lurks.filter((lk) => {
+    const p = s.players.find((o) => o.id === lk.o);
+    if (!p || p.lives <= 0) return false;
+    lk.t++;
+    // Half out of hiding: a hit (it renews `lt`), a net, a hook or a lost life breaks it.
+    if (p.lt > lk.lt || p.n > 0 || p.hk > 0 || p.i > 0) {
+      s.fx.push({ k: 'lurkbreak', id: lk.o, x: lk.x, y: lk.y, f: lk.f });
+      return false;
+    }
+    lk.lt = p.lt;
+    if (lk.t < LURK_WARN) return true;
+    Object.assign(p, { x: lk.x, y: lk.y, vx: 0, vy: 0, g: true, f: lk.f, iv: 0 });
+    s.fx.push({ k: 'lurkout', id: lk.o, x: lk.x, y: lk.y - PH / 2, f: lk.f });
+    for (const q of playing) {
+      if (q.id === lk.o || q.i > 0 || Math.abs(q.x - lk.x) >= LURK_R || q.y < lk.y - LURK_UP || q.y > lk.y + 4) continue;
+      const dir = Math.sign(q.x - lk.x) || lk.f;
+      if (push(s, q, dir * LURK_KNOCK, LURK_LIFT, lk.o)) s.fx.push({ k: 'lurkhit', id: q.id, x: q.x, y: q.y - PH / 2, f: dir });
+    }
+    return false;
+  });
+}
+
+// Three veils, as near the middle of you and her as they'll go, VEIL_APART from each other, never on top of either of you.
+export function cutVeils(s, owner, foe) {
+  const p = s.players.find((o) => o.id === owner);
+  const mid = p ? (p.x + foe.x) / 2 : foe.x;
+  const spots = [];
+  for (let x = 40; x <= W - 40; x += 10) {
+    const bot = floorBelow(x, VEIL_TOP);
+    if (Number.isFinite(bot) && Math.abs(x - foe.x) > 50 && !(p && Math.abs(x - p.x) < 40)) spots.push({ x, bot });
+  }
+  spots.sort((m, n) => Math.abs(m.x - mid) - Math.abs(n.x - mid));
+  const out = [];
+  for (const sp of spots) if (out.length < 3 && out.every((o) => Math.abs(o.x - sp.x) >= VEIL_APART)) out.push(sp);
+  for (const [i, v] of out.entries()) s.veils.push({ id: s.nextId++, o: owner, x: v.x, bot: v.bot, t: -i * 4 });
+  return out;
+}
+
+function moveVeils(s) {
+  s.veils = s.veils.filter((v) => {
+    v.t++;
+    if (v.t === VEIL_WARN) s.fx.push({ k: 'veildrop', id: v.o, x: v.x, y: v.bot, f: 1 });
+    if (v.t === VEIL_WARN + VEIL_LIFE) s.fx.push({ k: 'veilgone', id: v.o, x: v.x, y: v.bot, f: 1 });
+    return v.t < VEIL_WARN + VEIL_LIFE;
+  });
+}
+
+// The Procession, her ultimate (Adrian picked it from three, Nov 30; every number mine). The hall's shrouds drop off their rods and stand up
+// as hooded figures, one on each spot (PROC_WARN), and she is one of them: hidden, her body carried with her figure. Then they all drift at
+// the nearest of you for PROC_LIFE. A false one that touches you falls to dust and does nothing; any shot tears one down. The real one
+// throws you hard and she's out; any hit on her (it renews `lt`), a net or a hook ends it too, and she's out where she is. Time up: they
+// all fall and she's out.
+export const PROC_WARN = secs(1.4);
+export const PROC_LIFE = secs(7);
+export const PROC_W = 22;
+export const PROC_H = 46;
+const PROC_SPEED = 1.15;
+const PROC_KNOCK = 50;
+const PROC_LIFT = -12;
+export function startProcession(s, owner, spots, real) {
+  const p = s.players.find((o) => o.id === owner);
+  if (!p || !spots.length) return null;
+  const r = Math.max(0, Math.min(spots.length - 1, real));
+  s.procs = spots.map(([x, y], i) => ({ id: s.nextId++, o: owner, x, y, t: 0, ...(i === r && { me: 1, lt: p.lt }) }));
+  Object.assign(p, { x: spots[r][0], y: spots[r][1], vx: 0, vy: 0, iv: Math.max(p.iv, 2) });
+  s.fx.push({ k: 'proccall', id: owner, x: W / 2, y: H / 2, f: 1 });
+  return s.procs;
+}
+function moveProcs(s, playing) {
+  if (!s.procs.length) return;
+  const real = s.procs.find((f) => f.me);
+  const p = real && s.players.find((o) => o.id === real.o);
+  const end = () => {
+    for (const f of s.procs) if (!f.me) s.fx.push({ k: 'procfall', id: f.o, x: f.x, y: f.y, f: 1 });
+    s.procs = [];
+    if (!p) return;
+    p.iv = 0;
+    s.fx.push({ k: 'procout', id: p.id, x: p.x, y: p.y - PH / 2, f: p.f });
+  };
+  if (!p || p.lives <= 0 || p.lt > real.lt || p.n > 0 || p.hk > 0) return end();
+  let hit = false;
+  for (const f of s.procs) {
+    f.t++;
+    if (f.t < PROC_WARN) continue;
+    let q = null;
+    for (const o of playing) if (o.id !== f.o && o.lives > 0 && (!q || Math.hypot(o.x - f.x, o.y - f.y) < Math.hypot(q.x - f.x, q.y - f.y))) q = o;
+    if (!q) continue;
+    const dx = q.x - f.x;
+    const dy = q.y - f.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const v = PROC_SPEED * (1 + (f.id % 5) * 0.07);
+    f.x += (dx / d) * Math.min(v, d);
+    f.y += (dy / d) * Math.min(v, d);
+    if (q.i > 0 || Math.abs(q.x - f.x) >= (PW + PROC_W) / 2 || Math.abs(q.y - f.y) >= PROC_H * 0.8) continue;
+    if (f.me) {
+      const dir = Math.sign(q.x - f.x) || p.f || 1;
+      if (push(s, q, dir * PROC_KNOCK, PROC_LIFT, f.o)) s.fx.push({ k: 'prochit', id: q.id, x: q.x, y: q.y - PH / 2, f: dir });
+      hit = true;
+    } else {
+      f.gone = true;
+      s.fx.push({ k: 'procdust', id: f.o, x: f.x, y: f.y - PROC_H / 2, f: 1 });
+    }
+  }
+  s.procs = s.procs.filter((f) => !f.gone);
+  Object.assign(p, { x: real.x, y: real.y, vx: 0, vy: 0, g: false, iv: Math.max(p.iv, 2) });
+  if (hit || real.t >= PROC_WARN + PROC_LIFE) end();
+}
+
+export function startSnuff(s, owner) {
+  s.snuffs.push({ id: s.nextId++, o: owner, t: 0 });
+  s.fx.push({ k: 'snuffcall', id: owner, x: W / 2, y: H / 2, f: 1 });
+}
+
+function moveSnuffs(s) {
+  s.snuffs = s.snuffs.filter((d) => {
+    d.t++;
+    if (d.t === SNUFF_WARN) s.fx.push({ k: 'snuffout', id: d.o, x: W / 2, y: H / 2, f: 1 });
+    if (d.t === SNUFF_WARN + SNUFF_DARK) s.fx.push({ k: 'snufflight', id: d.o, x: W / 2, y: H / 2, f: 1 });
+    return d.t < SNUFF_END;
+  });
+}
+
+// ---------- Mae's kit (Area 17, Adrian picked Nov 8: Lantern Fall, The Twirl, Umbrella Glide, and the Long Glide once at 3 hearts) ----------
+// Only her fight room starts them. None of it touches her or her guards.
+const spared = (s, p, owner) => p.id === owner || p.i > 0 || (p.crew && p.crew === s.players.find((o) => o.id === owner)?.crew);
+// What her picture is doing (`gl` on her, only while it's set): under the open umbrella on the Long Glide, gliding a row, twirling, or held
+// out of reach with it shut (the look before the jump and the drop at the end). Any of them means she doesn't blink while `i` is up.
+export const GL_SOAR = 1;
+export const GL_LANE = 2;
+export const GL_TWIRL = 3;
+export const GL_HOLD = 4;
+
+// Lantern Fall (Adrian's pick; the fire lasting 5 s and keeping you off it are his). She flicks her umbrella at the sky and a string of paper
+// lanterns is let down into sight over the floors nearest you, a cream band on each floor where it will burn (LANTERN_WARN). Then the cords go
+// one by one and they drift down. Shot in the air, one pops and is gone; one that drifts into somebody bursts on them. On a floor it burns
+// FIRE_LIFE, and stepping in throws you up and away like Mech William's hot metal (HOT_PUSH, at most once every HOT_AGAIN). Mine: every other number.
+export const LANTERN_WARN = secs(1);
+export const LANTERN_HANG = 26;
+export const LANTERN_FALL = 3.2;
+export const LANTERN_R = 9;
+export const LANTERN_GAP = 5;
+const LANTERN_COUNT = 5;
+const LANTERN_APART = 76;
+export const FIRE_W = 54;
+export const FIRE_LIFE = secs(5);
+
+// A lantern falls on the first floor under it, so each spot is the top floor there, with room for the whole fire on it.
+export function dropLanterns(s, owner, foe) {
+  const p = s.players.find((o) => o.id === owner);
+  const spots = [];
+  for (let x = 20; x <= W - 20; x += 6) {
+    const pl = PLATFORMS.filter((q) => x > q.x && x < q.x + q.w).sort((m, n) => m.y - n.y)[0];
+    if (pl && x - FIRE_W / 2 >= pl.x && x + FIRE_W / 2 <= pl.x + pl.w) spots.push({ x, bot: pl.y, d: Math.abs(x - foe.x) + Math.abs(pl.y - foe.y) * 0.6 });
+  }
+  spots.sort((m, n) => m.d - n.d);
+  const out = [];
+  for (const sp of spots) if (out.length < LANTERN_COUNT && out.every((o) => Math.abs(o.x - sp.x) >= LANTERN_APART)) out.push(sp);
+  for (const [i, sp] of out.entries()) s.lanterns.push({ id: s.nextId++, o: owner, x: sp.x, y: LANTERN_HANG, bot: sp.bot, t: 0, at: LANTERN_WARN + i * LANTERN_GAP });
+  if (out.length) s.fx.push({ k: 'lanterncall', id: owner, x: p?.x ?? foe.x, y: (p?.y ?? foe.y) - 40, f: p?.f ?? 1 });
+  return out;
+}
+
+// Whether a bullet's whole path this step passed within r of (x, y): a sniper's would jump right over a lantern.
+function pathNear(b, x, y, r) {
+  const dx = b.vx;
+  const dy = b.vy || 0;
+  const ax = b.x - dx;
+  const ay = b.y - dy;
+  const u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(ax + dx * u - x, ay + dy * u - y) < r;
+}
+
+function moveLanterns(s, playing) {
+  s.lanterns = s.lanterns.filter((l) => {
+    l.t++;
+    if (l.t === l.at) s.fx.push({ k: 'lanterncut', id: l.o, x: l.x, y: l.y, f: 1 });
+    if (l.t <= l.at) return true;
+    l.y += LANTERN_FALL;
+    const shot = s.bullets.find((b) => b.o !== l.o && pathNear(b, l.x, l.y, LANTERN_R + 3));
+    if (shot) {
+      s.bullets = s.bullets.filter((b) => b !== shot);
+      s.fx.push({ k: 'lanternpop', id: shot.o, x: l.x, y: l.y, f: 1 });
+      return false;
+    }
+    const by = playing.find((p) => !spared(s, p, l.o) && Math.abs(p.x - l.x) < PW / 2 + LANTERN_R && l.y > p.y - PH - LANTERN_R && l.y < p.y + LANTERN_R);
+    if (by) {
+      const away = Math.sign(by.x - l.x) || by.f || 1;
+      push(s, by, away * HOT_PUSH, HOT_LIFT, l.o);
+      s.fx.push({ k: 'lanternburst', id: by.id, x: l.x, y: l.y, f: away });
+      return false;
+    }
+    if (l.y + LANTERN_R < l.bot) return true;
+    s.fires.push({ id: s.nextId++, o: l.o, x: l.x, y: l.bot, t: 0 });
+    s.fx.push({ k: 'lanternland', id: l.o, x: l.x, y: l.bot, f: 1 });
+    return false;
+  });
+}
+
+// Feet on the burning boards, any part of the body over the band: thrown up and away from the middle of the fire.
+function moveFires(s, playing) {
+  s.fires = s.fires.filter((f) => {
+    f.t++;
+    for (const p of playing) {
+      if (spared(s, p, f.o) || !p.g || p.y !== f.y || Math.abs(p.x - f.x) >= FIRE_W / 2 + PW / 2 || s.tick < (p.hb ?? 0)) continue;
+      p.hb = s.tick + HOT_AGAIN;
+      const away = Math.sign(p.x - f.x) || -p.f || 1;
+      if (push(s, p, away * HOT_PUSH, HOT_LIFT, f.o)) s.fx.push({ k: 'fireburn', id: p.id, x: p.x, y: p.y, f: away });
+    }
+    if (f.t < FIRE_LIFE) return true;
+    s.fx.push({ k: 'fireout', id: f.o, x: f.x, y: f.y, f: 1 });
+    return false;
+  });
+}
+
+// The Twirl (Adrian's pick). She plants her feet and spins her open umbrella overhead (TWIRL_WARN: a cream ring shows how far it reaches, a small
+// one how close is too close). For TWIRL_PULL everyone in the big ring is drawn in toward her, slower than you run. Then she snaps it shut and the
+// burst throws whoever is in the small ring away. Run against it, get out of the ring, or dash. A net or a hook on her ends it. Mine: every number.
+export const TWIRL_WARN = secs(1);
+export const TWIRL_PULL = secs(1.5);
+export const TWIRL_END = TWIRL_WARN + TWIRL_PULL;
+export const TWIRL_R = 230;
+export const TWIRL_BURST = 74;
+const TWIRL_DRAG = 2.4;
+const TWIRL_KNOCK = 50;
+const TWIRL_LIFT = -12;
+// Adrian, Nov 13: it's her weakest moment, so she plants her feet. Through the whole Twirl a hit moves her this much of its usual push.
+export const TWIRL_HOLD = 0.12;
+
+export function startTwirl(s, owner) {
+  const p = s.players.find((o) => o.id === owner);
+  if (!p) return null;
+  const tw = { id: s.nextId++, o: owner, x: p.x, y: p.y, t: 0 };
+  s.twirls.push(tw);
+  p.gl = GL_TWIRL;
+  s.fx.push({ k: 'twirlwarn', id: owner, x: p.x, y: p.y, f: 1 });
+  return tw;
+}
+
+function moveTwirls(s, playing) {
+  s.twirls = s.twirls.filter((tw) => {
+    const p = s.players.find((o) => o.id === tw.o);
+    if (!p || p.lives <= 0) return false;
+    tw.t++;
+    Object.assign(tw, { x: p.x, y: p.y });
+    if (p.n > 0 || p.hk > 0) {
+      delete p.gl;
+      s.fx.push({ k: 'twirlbreak', id: tw.o, x: p.x, y: p.y - PH, f: 1 });
+      return false;
+    }
+    const cy = p.y - PH / 2;
+    const within = (q, r) => Math.hypot(q.x - p.x, q.y - PH / 2 - cy) < r;
+    if (tw.t > TWIRL_WARN && tw.t < TWIRL_END) {
+      for (const q of playing) {
+        if (spared(s, q, tw.o) || !within(q, TWIRL_R) || Math.abs(q.x - p.x) <= TWIRL_DRAG || q.zp > 0 || s.snares.some((r) => r.c === q.id)) continue;
+        q.x += Math.sign(p.x - q.x) * TWIRL_DRAG;
+      }
+    }
+    if (tw.t < TWIRL_END) return true;
+    delete p.gl;
+    s.fx.push({ k: 'twirlburst', id: tw.o, x: p.x, y: cy, f: 1 });
+    for (const q of playing) {
+      if (spared(s, q, tw.o) || !within(q, TWIRL_BURST)) continue;
+      const away = Math.sign(q.x - p.x) || -q.f || 1;
+      if (push(s, q, away * TWIRL_KNOCK, TWIRL_LIFT, tw.o)) s.fx.push({ k: 'twirlhit', id: q.id, x: q.x, y: q.y - PH / 2, f: away });
+    }
+    return false;
+  });
+}
+
+// Umbrella Glide (Adrian's pick). Only along a row you're both standing on. She crouches and opens her umbrella (GLIDE_WARN: a cream line runs
+// along the row at body height to where she'll stop, the far end of the row past you), then glides it end to end, low and fast, over any water
+// between, throwing whoever she meets. Jump over her, drop a row, or dash. Nothing stops it once it starts, not a shot, a net or a hook (Adrian,
+// Nov 8): she's held in her crouch through the warning and on her line after. Mine: every number.
+export const GLIDE_WARN = secs(1);
+export const GLIDE_SPEED = 14;
+export const GLIDE_OVER = 4;
+const GLIDE_KNOCK = 46;
+const GLIDE_LIFT = -9;
+
+// `dir` sends her that way along her own row, wherever you are (her way home after the Long Glide).
+export function startGlide(s, owner, foe, dir = 0) {
+  const p = s.players.find((o) => o.id === owner);
+  if (!p || !p.g || (!dir && (!foe.g || p.y !== foe.y || Math.abs(foe.x - p.x) < 60))) return null;
+  const f = dir || Math.sign(foe.x - p.x);
+  const row = PLATFORMS.filter((pl) => pl.y === p.y);
+  const x1 = f > 0 ? Math.max(...row.map((pl) => pl.x + pl.w)) - 14 : Math.min(...row.map((pl) => pl.x)) + 14;
+  if ((x1 - p.x) * f <= 0) return null;
+  const gd = { id: s.nextId++, o: owner, y: p.y, x: p.x, x1, f, t: 0, hit: [] };
+  s.glides.push(gd);
+  p.f = f;
+  s.fx.push({ k: 'glidewarn', id: owner, x: p.x, y: p.y, f });
+  return gd;
+}
+
+function moveGlides(s, playing) {
+  s.glides = s.glides.filter((gd) => {
+    const p = s.players.find((o) => o.id === gd.o);
+    if (!p || p.lives <= 0) return false;
+    gd.t++;
+    if (gd.t <= GLIDE_WARN) {
+      Object.assign(p, { x: gd.x, y: gd.y, vx: 0, vy: 0, g: true, f: gd.f });
+      return true;
+    }
+    const from = gd.x;
+    gd.x = gd.f > 0 ? Math.min(gd.x1, gd.x + GLIDE_SPEED) : Math.max(gd.x1, gd.x - GLIDE_SPEED);
+    Object.assign(p, { x: gd.x, y: gd.y - GLIDE_OVER, vx: 0, vy: 0, g: false, f: gd.f, gl: GL_LANE });
+    const lo = Math.min(from, gd.x) - PW;
+    const hi = Math.max(from, gd.x) + PW;
+    for (const q of playing) {
+      if (spared(s, q, gd.o) || gd.hit.includes(q.id) || q.x < lo || q.x > hi || q.y <= p.y - PH || q.y - PH >= p.y) continue;
+      gd.hit.push(q.id);
+      if (push(s, q, gd.f * GLIDE_KNOCK, GLIDE_LIFT, gd.o)) s.fx.push({ k: 'glidehit', id: q.id, x: q.x, y: q.y - PH / 2, f: gd.f });
+    }
+    if (gd.x !== gd.x1) return true;
+    delete p.gl;
+    Object.assign(p, { vx: 0, vy: 0, g: false, n: 0, hk: 0 });
+    s.fx.push({ k: 'glideend', id: gd.o, x: p.x, y: p.y - PH, f: gd.f });
+    return false;
+  });
+}
+
+// The Long Glide (Adrian, Nov 8): once, when she's down to 3 hearts, straight from her respawn on the crane's top. She turns, jumps for height,
+// the umbrella opens at the top, and she glides nearly level the whole way left to the old tree over the rock, throwing war fans all the way:
+// lots of them, slow, made to be dodged. Nothing reaches her until she's down: over the tree she shuts the umbrella and drops onto the rock.
+// Mine: the timings, the heights, and the fans' speed, push and pattern.
+export const SOAR_LOOK = secs(0.6);
+export const SOAR_HOP = secs(0.4);
+export const SOAR_OPEN = secs(0.3);
+export const SOAR_GLIDE = secs(6);
+export const SOAR_FLY = SOAR_LOOK + SOAR_HOP + SOAR_OPEN + SOAR_GLIDE;
+const SOAR_TOP = 104;
+const SOAR_TO = { x: 85, y: 150 };
+const SOAR_RISE_X = 24;
+export const FAN_EVERY = 10;
+const FAN_SPEED = 3.3;
+const FAN_SPREAD = 0.32;
+const FAN_KNOCK = 22;
+const FAN_LIFT = -6;
+export const FAN_R = 9;
+const FAN_LIFE = secs(9);
+
+export function startSoar(s, owner) {
+  const p = s.players.find((o) => o.id === owner);
+  if (!p) return null;
+  const f = Math.sign(SOAR_TO.x - p.x) || -1;
+  const so = { id: s.nextId++, o: owner, t: 0, x0: p.x, y0: p.y, f, n: 0 };
+  s.soars.push(so);
+  Object.assign(p, { gl: GL_HOLD, f });
+  s.fx.push({ k: 'soarlook', id: owner, x: p.x, y: p.y, f });
+  return so;
+}
+
+// One throw from her hand at whoever is nearest: a single fan, or a spread of three.
+function throwFans(s, p, playing, n) {
+  const hx = p.x + p.f * 14;
+  const hy = p.y - 30;
+  const foe = playing.filter((q) => q.id !== p.id && !(q.crew && q.crew === p.crew)).sort((m, k) => Math.abs(m.x - hx) - Math.abs(k.x - hx))[0];
+  if (!foe) return;
+  const a = Math.atan2(foe.y - PH / 2 - hy, foe.x - hx);
+  for (let i = 0; i < n; i++) {
+    const b = a + (i - (n - 1) / 2) * FAN_SPREAD;
+    s.fans.push({ id: s.nextId++, o: p.id, x: hx, y: hy, vx: Math.cos(b) * FAN_SPEED, vy: Math.sin(b) * FAN_SPEED, t: 0 });
+  }
+  s.fx.push({ k: 'maethrow', id: p.id, x: hx, y: hy, f: p.f, n });
+}
+
+function moveSoars(s, playing) {
+  s.soars = s.soars.filter((so) => {
+    const p = s.players.find((o) => o.id === so.o);
+    if (!p || p.lives <= 0) return false;
+    so.t++;
+    p.i = Math.max(p.i, 2);
+    const hop = SOAR_LOOK;
+    const open = hop + SOAR_HOP;
+    const fly = open + SOAR_OPEN;
+    const sx = so.x0 + so.f * SOAR_RISE_X;
+    if (so.t <= hop) {
+      Object.assign(p, { x: so.x0, vx: 0, f: so.f });
+      return true;
+    }
+    if (so.t <= open) {
+      if (so.t === hop + 1) s.fx.push({ k: 'soarhop', id: so.o, x: p.x, y: p.y, f: so.f });
+      const u = 1 - (1 - (so.t - hop) / SOAR_HOP) ** 3;
+      Object.assign(p, { x: so.x0 + (sx - so.x0) * u, y: so.y0 + (SOAR_TOP - so.y0) * u, vx: 0, vy: 0, g: false, f: so.f });
+      return true;
+    }
+    if (so.t <= fly) {
+      // The canopy catches the air: a little dip, and she's held.
+      if (so.t === open + 1) {
+        p.gl = GL_SOAR;
+        s.fx.push({ k: 'soaropen', id: so.o, x: p.x, y: p.y - 70, f: so.f });
+      }
+      const u = (so.t - open) / SOAR_OPEN;
+      Object.assign(p, { x: sx + so.f * 6 * u, y: SOAR_TOP + Math.sin(u * Math.PI) * 7, vx: 0, vy: 0, g: false });
+      return true;
+    }
+    if (so.t <= SOAR_FLY) {
+      const k = so.t - fly;
+      const x0 = sx + so.f * 6;
+      const u = k / SOAR_GLIDE;
+      Object.assign(p, { x: x0 + (SOAR_TO.x - x0) * u, y: SOAR_TOP + (SOAR_TO.y - SOAR_TOP) * u ** 1.5 + Math.sin(k * 0.13) * 3, vx: 0, vy: 0, g: false, f: so.f });
+      // A throw every FAN_EVERY steps, every third a spread of three; none as the canopy opens or over the tree.
+      if (k > 6 && k < SOAR_GLIDE - 12 && k % FAN_EVERY === 0) throwFans(s, p, playing, so.n++ % 3 === 2 ? 3 : 1);
+      return true;
+    }
+    if (so.t === SOAR_FLY + 1) {
+      p.gl = GL_HOLD;
+      Object.assign(p, { vx: 0, vy: 0, g: false });
+      s.fx.push({ k: 'soarclose', id: so.o, x: p.x, y: p.y - 70, f: so.f });
+    }
+    // Down through the tree: still out of reach until her feet are on the rock.
+    if (!p.g && p.y < H) return true;
+    delete p.gl;
+    p.i = 0;
+    s.fx.push({ k: 'soarland', id: so.o, x: p.x, y: p.y, f: so.f });
+    return false;
+  });
+}
+
+function moveFans(s, playing) {
+  s.fans = s.fans.filter((n) => {
+    n.t++;
+    // A curving fan (Area 18's girls, `cv` its way out): out to R and back to her hand over T, dipping by dy and coming back `up` higher.
+    if (n.cv) {
+      const u = Math.PI * Math.min(1, n.t / n.T);
+      const [x, y] = [n.x0 + n.cv * n.R * Math.sin(u), n.y0 + n.dy * Math.sin(u) - (n.up * u) / Math.PI];
+      Object.assign(n, { vx: x - n.x || n.cv, vy: y - n.y, x, y });
+      // A shot cuts it down.
+      const crew = (id) => s.players.find((o) => o.id === id)?.crew;
+      const shot = s.bullets.find((b) => b.o !== n.o && !(crew(b.o) && crew(b.o) === crew(n.o)) && pathNear(b, n.x, n.y, FAN_R + 3));
+      if (shot) {
+        s.bullets = s.bullets.filter((b) => b !== shot);
+        s.fx.push({ k: 'fancut', id: shot.o, x: n.x, y: n.y, f: Math.sign(shot.vx) || 1 });
+        return false;
+      }
+    } else {
+      n.x += n.vx;
+      n.y += n.vy;
+    }
+    for (const p of playing) {
+      if (spared(s, p, n.o) || Math.abs(p.x - n.x) >= PW / 2 + FAN_R || n.y <= p.y - PH - FAN_R || n.y >= p.y + FAN_R) continue;
+      const dir = Math.sign(n.vx) || 1;
+      if (push(s, p, dir * FAN_KNOCK, FAN_LIFT, n.o)) s.fx.push({ k: 'fanhit', id: p.id, x: n.x, y: n.y, f: dir });
+      return false;
+    }
+    return n.cv ? n.t < n.T : n.t < FAN_LIFE && n.x > -60 && n.x < W + 60 && n.y > -80 && n.y < H + 40;
+  });
+}
+
 function moveWalls(s) {
   s.walls = s.walls.filter((w) => {
     if (--w.t > 0 && w.hp > 0) return true;
-    s.fx.push({ k: 'walldown', id: w.o, x: w.x, y: w.y - WALL_H / 2, f: 1 });
+    s.fx.push({ k: w.ice ? 'icedown' : w.stone ? 'stonedown' : 'walldown', id: w.o, x: w.x, y: w.y - WALL_H / 2, f: 1 });
     return false;
+  });
+}
+
+// Mae's umbrella lives as long as her window to reach it, lands like a trap, and shoves every enemy who touches it, every time, the same as a raised guard.
+function moveBrollies(s, playing) {
+  s.brollies = s.brollies.filter((u) => {
+    const owner = s.players.find((o) => o.id === u.o);
+    if (!owner || !(owner.ub > 0)) return false;
+    if (!u.g) {
+      if (fly(s, u)) {
+        Object.assign(u, { g: true, vx: 0, vy: 0 });
+        s.fx.push({ k: 'brollyset', id: u.o, x: u.x, y: u.y, f: 1 });
+      }
+      if (u.y < H + 20) return true;
+      owner.ub = 0;
+      return false;
+    }
+    for (const o of playing) {
+      if (o.id === u.o || o.i > 0 || o.ck > 0 || Math.abs(o.x - u.x) > BROLLY_TOUCH || Math.abs(o.y - u.y) > PH) continue;
+      const away = Math.sign(o.x - u.x) || -o.f;
+      o.ck = GUARD_AGAIN;
+      if (push(s, o, away * GUARD_KNOCK, KNOCK_UP, u.o)) s.fx.push({ k: 'hitbig', id: o.id, x: o.x, y: o.y - PH / 2, f: away });
+    }
+    const clone = cloneAt(s, u.o, u.x, u.y - PH / 2, BROLLY_TOUCH);
+    if (clone) popClone(s, clone);
+    return true;
   });
 }
 
@@ -1523,10 +3777,16 @@ export function chooseItem(s, roll = Math.random()) {
   return ITEMS.indexOf(open[open.length - 1]);
 }
 
-export function dropCrate(s, item) {
-  // Over a platform, so nearly every crate lands somewhere you can reach.
+// Over a platform, so nearly every crate lands somewhere you can reach. y: the first floor it meets on the way down.
+function crateSpot() {
   const pl = PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)];
-  s.crates.push({ id: s.nextId++, i: item, x: pl.x + 24 + Math.random() * (pl.w - 48), y: -24, t: CRATE_STAY, g: false });
+  const x = pl.x + 24 + Math.random() * (pl.w - 48);
+  return { x, y: Math.min(...PLATFORMS.filter((o) => x > o.x && x < o.x + o.w).map((o) => o.y)) };
+}
+
+// at: a spot picked earlier (Scavenger's `nc`).
+export function dropCrate(s, item, at = crateSpot()) {
+  s.crates.push({ id: s.nextId++, i: item, x: at.x, y: -24, t: CRATE_STAY, g: false });
 }
 
 export function applyItem(s, p, item) {
@@ -1538,8 +3798,9 @@ export function applyItem(s, p, item) {
     p.c = 0;
   } else if (it.cut) {
     p.cd = Math.max(0, p.cd - it.cut);
+    p.cd2 = Math.max(0, (p.cd2 ?? 0) - it.cut);
   } else if (it.id === 'refresh') {
-    p.cd = 0;
+    p.cd = p.cd2 = 0;
   } else if (it.id === 'shield') {
     p.sh = SHIELD_HITS;
     p.shT = SHIELD_STEPS;
@@ -1560,13 +3821,22 @@ export function applyItem(s, p, item) {
   } else if (it.id === 'meteor') {
     s.meteors = METEOR_STEPS;
   }
+  // Scavenger: what's in it lasts longer (a gun's rounds too).
+  if (p.rn === 'scavenger') {
+    if (it.gun !== undefined) p.ammo = Math.round(p.ammo * SCAV_MORE);
+    const k = { shield: 'shT', heavy: 'hv', boots: 'rb', golden: 'gb', giant: 'gi' }[it.id];
+    if (k) p[k] = Math.round(p[k] * SCAV_MORE);
+  }
 }
 
 function moveCrates(s, playing) {
   if (--s.drop <= 0 && s.crates.length < MAX_CRATES) {
     s.drop = DROP_MIN + Math.floor(Math.random() * DROP_SPREAD);
-    dropCrate(s, chooseItem(s));
+    dropCrate(s, chooseItem(s), s.nc ?? undefined);
+    s.nc = null;
   }
+  // Scavenger: the next crate's spot, picked SCAV_WARN early so he sees it (snapshot `nc`).
+  if (!s.nc && s.drop <= SCAV_WARN && playing.some((p) => p.rn === 'scavenger')) s.nc = crateSpot();
   s.crates = s.crates.filter((c) => {
     if (c.g) {
       c.t--;
@@ -1579,7 +3849,7 @@ function moveCrates(s, playing) {
         c.g = true;
       }
     }
-    const taker = playing.find((p) => overlaps(p, c.x, c.y - 14, 16));
+    const taker = playing.find((p) => !p.mech && overlaps(p, c.x, c.y - 14, 16));
     if (taker) {
       applyItem(s, taker, c.i);
       return false;
@@ -1588,12 +3858,311 @@ function moveCrates(s, playing) {
   });
 }
 
+// ---------- Kalpe's kit (Area 19; Adrian picked the four moves Nov 14: Substitution, Swing Log, Zipline, Falling Hawk. Every number is mine). ----------
+// One list, s.kalpe, one entry per move (`kind`). Only his fight room starts them. While he's out of sight (`hid`) he's out of play: nothing moves him,
+// nothing hits him (`hittable`). None of them ever touches him, and a dash (`i`) goes through all of them.
+// Substitution: he makes the sign (SUB_SEAL, standing still), smoke, gone. Three logs drop in smoke: one SUB_NEAR from you on your floor, one on each
+// of the two floors nearest you. SUB_WAIT later he bursts out of the real one and cuts all round it (SUB_R). Only the real one twitches, SUB_TWITCH
+// before. Shoot the real one first and he's knocked out of it early, no cut; shoot a fake and it goes up in smoke.
+export const SUB_SEAL = secs(0.5);
+export const SUB_WAIT = secs(1.5);
+export const SUB_TWITCH = secs(0.5);
+const SUB_NEAR = 80;
+const SUB_R = 64;
+const SUB_KNOCK = 40;
+const SUB_LIFT = -10;
+const SUB_SHOT = 30;
+// Swing Log: he cuts a rope (TLOG_CUT, standing still) and a training log, hung over your row from high in the rig and held back on his side,
+// is let go at TLOG_WARN. It swings down through where you stood, up the far side, and back (TLOG_PASS each way), then its rope goes. The cream arc
+// is its exact path. At the bottom it rides TLOG_FEET over the floor and is TLOG_H thick, so a jump clears it.
+export const TLOG_CUT = secs(0.4);
+export const TLOG_WARN = secs(1.2);
+export const TLOG_PASS = secs(1.1);
+export const TLOG_R = 250;
+export const TLOG_A = 0.8;
+export const TLOG_W = 64;
+export const TLOG_H = 22;
+const TLOG_FEET = 8;
+const TLOG_KNOCK = 42;
+const TLOG_LIFT = -11;
+// Zipline: he fires his grapple past you to a far post (RIDE_AIM, the line flying). It's taut and marked until RIDE_WARN, his feet's exact path,
+// then he rides it blade out at RIDE_SPEED and lets go over a floor. A hit on him before the end snaps it, like Rods' swing.
+export const RIDE_AIM = secs(0.35);
+export const RIDE_WARN = secs(1);
+export const RIDE_HAND = 44;
+const RIDE_SPEED = 20;
+const RIDE_KNOCK = 46;
+const RIDE_LIFT = -10;
+// Falling Hawk: his grapple bites high in the rig and hauls him up out of sight (HAWK_UP). A ring follows you along your floor (HAWK_FOLLOW), stops,
+// and HAWK_DROP later he lands in it blade first. Anyone in the ring, feet on that floor or less than HAWK_REACH_UP above it, is thrown out of it.
+export const HAWK_UP = secs(0.6);
+export const HAWK_FOLLOW = secs(1);
+export const HAWK_DROP = secs(0.8);
+export const HAWK_LAND = HAWK_UP + HAWK_FOLLOW + HAWK_DROP;
+export const HAWK_R = 70;
+const HAWK_REACH_UP = 60;
+const HAWK_KNOCK = 44;
+const HAWK_LIFT = -12;
+const HAWK_FALL = 5;
+// Shadow Step (Adrian picked it, Nov 15): he sinks into his own shadow (SINK_DOWN, standing still) and is gone. The shadow comes onto your floor at
+// the end nearest him and slides along it after you at SINK_SPEED for up to SINK_CHASE. Once it's under you (or time's up) it stops, swells for
+// SINK_RISE, and he rises out of it: anyone within SINK_R, feet on that floor or less than SINK_UP above it, is thrown up. A jump or a dash beats it.
+export const SINK_DOWN = secs(0.5);
+export const SINK_CHASE = secs(1.6);
+export const SINK_RISE = secs(0.45);
+export const SINK_R = 46;
+const SINK_SPEED = 300 / STEPS_PER_SEC;
+const SINK_UP = 30;
+const SINK_KNOCK = 18;
+const SINK_LIFT = -17;
+
+const kclamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const floorOf = (x, y) => PLATFORMS.find((pl) => pl.y === y && x > pl.x - 2 && x < pl.x + pl.w + 2);
+
+export function startSub(s, owner, foe) {
+  const p = s.players.find((o) => o.id === owner);
+  const mine = foe.g && floorOf(foe.x, foe.y);
+  if (!p || !mine) return null;
+  const side = foe.x - mine.x > mine.x + mine.w - foe.x ? -1 : 1;
+  const near = { x: kclamp(foe.x + side * SUB_NEAR, mine.x + 14, mine.x + mine.w - 14), y: mine.y };
+  const others = PLATFORMS.filter((pl) => pl !== mine)
+    .map((pl) => ({ x: kclamp(foe.x, pl.x + 20, pl.x + pl.w - 20), y: pl.y }))
+    .sort((a, b) => Math.hypot(a.x - foe.x, a.y - foe.y) - Math.hypot(b.x - foe.x, b.y - foe.y))
+    .slice(0, 2);
+  // Each shadow faces you.
+  const logs = [near, ...others].map((l) => ({ ...l, gone: 0, f: Math.sign(foe.x - l.x) || 1 }));
+  const m = { id: s.nextId++, o: owner, kind: 'sub', t: 0, logs, real: Math.floor(Math.random() * logs.length), x0: p.x, y0: p.y };
+  p.f = Math.sign(foe.x - p.x) || p.f;
+  s.kalpe.push(m);
+  s.fx.push({ k: 'subseal', id: owner, x: p.x, y: p.y - 30, f: p.f });
+  return m;
+}
+
+// Where the log hangs at step k, as an angle from straight down: held back on his side, then over and back.
+export function logAngle(m, k) {
+  if (k <= TLOG_WARN) return -m.f * TLOG_A;
+  const u = (k - TLOG_WARN) / TLOG_PASS;
+  return u <= 1 ? -m.f * TLOG_A * Math.cos(Math.PI * u) : m.f * TLOG_A * Math.cos(Math.PI * Math.min(1, u - 1));
+}
+export const logAt = (m, a) => ({ x: m.cx + TLOG_R * Math.sin(a), y: m.cy + TLOG_R * Math.cos(a) });
+
+export function startLog(s, owner, foe) {
+  const p = s.players.find((o) => o.id === owner);
+  const row = floorBelow(foe.x, foe.y);
+  if (!p || !Number.isFinite(row)) return null;
+  const cx = kclamp(foe.x, 140, W - 140);
+  // It starts on his side and swings away from him first.
+  const f = Math.sign(cx - p.x) || 1;
+  const m = { id: s.nextId++, o: owner, kind: 'log', t: 0, cx, cy: row - TLOG_FEET - TLOG_H / 2 - TLOG_R, f, hit: [] };
+  const from = logAt(m, -f * TLOG_A);
+  Object.assign(m, { px: from.x, py: from.y });
+  p.f = Math.sign(cx - p.x) || p.f;
+  s.kalpe.push(m);
+  s.fx.push({ k: 'logcut', id: owner, x: p.x + p.f * 10, y: p.y - 40, f: p.f });
+  return m;
+}
+
+export function startRide(s, owner, foe) {
+  const p = s.players.find((o) => o.id === owner);
+  if (!p) return null;
+  const dx = foe.x - p.x;
+  const dy = foe.y - p.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 120) return null;
+  // On past you until the far end is over a floor he can drop to.
+  for (let ext = 160; ext <= 420; ext += 40) {
+    const x1 = Math.round(foe.x + (dx / len) * ext);
+    const y1 = Math.round(foe.y + (dy / len) * ext);
+    if (x1 < 40 || x1 > W - 40 || y1 < 80) break;
+    const under = floorBelow(x1, y1);
+    if (!Number.isFinite(under) || under - y1 > 150) continue;
+    const m = { id: s.nextId++, o: owner, kind: 'ride', t: 0, x0: Math.round(p.x), y0: p.y, x1, y1, px: p.x, py: p.y, lt: p.lt, f: Math.sign(dx) || 1, hit: [] };
+    p.f = m.f;
+    s.kalpe.push(m);
+    s.fx.push({ k: 'swingcast', id: owner, x: p.x, y: p.y - RIDE_HAND, f: p.f });
+    return m;
+  }
+  return null;
+}
+
+export function startHawk(s, owner, foe) {
+  const p = s.players.find((o) => o.id === owner);
+  if (!p || !p.g) return null;
+  const pl = floorOf(foe.x, floorBelow(foe.x, foe.y)) ?? floorOf(p.x, p.y);
+  if (!pl) return null;
+  const m = { id: s.nextId++, o: owner, kind: 'hawk', t: 0, x: kclamp(foe.x, pl.x + 10, pl.x + pl.w - 10), y: pl.y, x0: p.x, y0: p.y };
+  s.kalpe.push(m);
+  s.fx.push({ k: 'swingcast', id: owner, x: p.x, y: p.y - RIDE_HAND, f: p.f });
+  return m;
+}
+
+export function startSink(s, owner, foe) {
+  const p = s.players.find((o) => o.id === owner);
+  const pl = foe && floorOf(foe.x, floorBelow(foe.x, foe.y));
+  if (!p || !p.g || !pl) return null;
+  const x = kclamp(p.x, pl.x + 10, pl.x + pl.w - 10);
+  const m = { id: s.nextId++, o: owner, kind: 'sink', t: 0, x, px: x, y: pl.y, x0: p.x, y0: p.y, stop: 0, l: pl.x + 10, r: pl.x + pl.w - 10 };
+  p.f = Math.sign(foe.x - p.x) || p.f;
+  s.kalpe.push(m);
+  s.fx.push({ k: 'sinkdown', id: owner, x: p.x, y: p.y, f: p.f });
+  return m;
+}
+
+// Did anything his body met on its way from (fx, fy) to (tx, ty) this step get hit? Feet points, checked every 8 px, once per foe per pass.
+function sweepHit(s, m, playing, fx, fy, tx, ty, knock, lift, kind) {
+  const n = Math.max(1, Math.ceil(Math.hypot(tx - fx, ty - fy) / 8));
+  for (const q of playing) {
+    if (q.id === m.o || q.i > 0 || m.hit.includes(q.id)) continue;
+    let met = false;
+    for (let i = 1; i <= n && !met; i++) {
+      const x = fx + ((tx - fx) * i) / n;
+      const y = fy + ((ty - fy) * i) / n;
+      met = kind === 'log' ? [-0.35, 0, 0.35].some((u) => overlaps(q, x + u * TLOG_W, y, TLOG_H / 2)) : overlaps(q, x, y - PH / 2, PW / 2 - 2);
+    }
+    if (!met) continue;
+    m.hit.push(q.id);
+    const dir = Math.sign(tx - fx) || m.f || 1;
+    if (push(s, q, dir * knock, lift, m.o)) s.fx.push({ k: 'swinghit', id: q.id, x: q.x, y: q.y - PH / 2, f: dir });
+  }
+}
+
+function moveKalpe(s, playing) {
+  s.kalpe = s.kalpe.filter((m) => {
+    const p = s.players.find((o) => o.id === m.o);
+    if (!p || p.lives <= 0) {
+      if (p) p.hid = 0;
+      return false;
+    }
+    const k = ++m.t;
+    if (m.kind === 'sub') {
+      if (k < SUB_SEAL) return true;
+      if (k === SUB_SEAL) {
+        s.fx.push({ k: 'vanish', id: m.o, x: p.x, y: p.y - 18, f: p.f });
+        for (const l of m.logs) s.fx.push({ k: 'sublog', id: m.o, x: l.x, y: l.y, f: 1 });
+      }
+      Object.assign(p, { hid: 1, x: m.x0, y: m.y0, vx: 0, vy: 0 });
+      const out = (shot) => {
+        const l = m.logs[m.real];
+        Object.assign(p, { hid: 0, x: l.x, y: l.y, vx: 0, vy: 0, g: true, i: 0 });
+        for (const o of m.logs) if (o !== l && !o.gone) s.fx.push({ k: 'subpop', id: m.o, x: o.x, y: o.y, f: 1 });
+        if (shot) {
+          push(s, p, (Math.sign(shot.vx) || 1) * SUB_SHOT, -8, shot.o);
+          s.fx.push({ k: 'subspot', id: m.o, x: l.x, y: l.y - PH, f: 1 });
+          return false;
+        }
+        s.fx.push({ k: 'subcut', id: m.o, x: l.x, y: l.y - PH / 2, f: 1 });
+        for (const q of playing) {
+          if (q.id === m.o || q.i > 0 || Math.hypot(q.x - l.x, q.y - l.y) > SUB_R) continue;
+          const dir = Math.sign(q.x - l.x) || 1;
+          if (push(s, q, dir * SUB_KNOCK, SUB_LIFT, m.o)) s.fx.push({ k: 'swinghit', id: q.id, x: q.x, y: q.y - PH / 2, f: dir });
+        }
+        return false;
+      };
+      for (const [i, l] of m.logs.entries()) {
+        if (l.gone) continue;
+        const shot = s.bullets.find((b) => b.o !== m.o && pathNear(b, l.x, l.y - 20, 16));
+        if (!shot) continue;
+        s.bullets = s.bullets.filter((b) => b !== shot);
+        if (i === m.real) return out(shot);
+        l.gone = 1;
+        s.fx.push({ k: 'subpop', id: m.o, x: l.x, y: l.y, f: 1 });
+      }
+      return k < SUB_SEAL + SUB_WAIT || out(null);
+    }
+    if (m.kind === 'log') {
+      if (k === TLOG_WARN) s.fx.push({ k: 'swinggo', id: m.o, x: m.px, y: m.py, f: m.f });
+      if (k === TLOG_WARN + TLOG_PASS) m.hit = [];
+      const at = logAt(m, logAngle(m, k));
+      if (k > TLOG_WARN) sweepHit(s, m, playing, m.px, m.py, at.x, at.y, TLOG_KNOCK, TLOG_LIFT, 'log');
+      Object.assign(m, { px: at.x, py: at.y });
+      if (k < TLOG_WARN + 2 * TLOG_PASS) return true;
+      s.fx.push({ k: 'logdrop', id: m.o, x: at.x, y: at.y, f: m.f });
+      return false;
+    }
+    if (m.kind === 'ride') {
+      // A hit, a net or a hook while he's on it snaps the line.
+      if (k > 1 && (p.lt > m.lt || p.n > 0 || p.hk > 0)) {
+        s.fx.push({ k: 'swingdrop', id: m.o, x: p.x, y: p.y - PH, f: m.f });
+        return false;
+      }
+      m.lt = p.lt;
+      if (k <= RIDE_WARN) return true;
+      if (k === RIDE_WARN + 1) s.fx.push({ k: 'swinggo', id: m.o, x: p.x, y: p.y - PH, f: m.f });
+      const len = Math.hypot(m.x1 - m.x0, m.y1 - m.y0);
+      const u = Math.min(1, ((k - RIDE_WARN) * RIDE_SPEED) / len);
+      const at = { x: m.x0 + (m.x1 - m.x0) * u, y: m.y0 + (m.y1 - m.y0) * u };
+      sweepHit(s, m, playing, m.px, m.py, at.x, at.y, RIDE_KNOCK, RIDE_LIFT, 'ride');
+      Object.assign(p, { x: at.x, y: at.y, vx: at.x - m.px, vy: at.y - m.py, g: false, f: m.f });
+      Object.assign(m, { px: at.x, py: at.y, lt: p.lt });
+      if (u < 1) return true;
+      Object.assign(p, { vx: m.f * 4, vy: -4 });
+      return false;
+    }
+    if (m.kind === 'sink') {
+      if (k < SINK_DOWN) return true;
+      if (k === SINK_DOWN) s.fx.push({ k: 'sinkgo', id: m.o, x: m.x, y: m.y, f: p.f });
+      Object.assign(p, { hid: 1, x: m.x0, y: m.y0, vx: 0, vy: 0 });
+      m.px = m.x;
+      if (!m.stop) {
+        const foe = nearestFoe(s, m.o, m);
+        const dx = (foe ? kclamp(foe.x, m.l, m.r) : m.x) - m.x;
+        m.x += kclamp(dx, -SINK_SPEED, SINK_SPEED);
+        if (Math.abs(dx) <= SINK_SPEED || k >= SINK_DOWN + SINK_CHASE) {
+          m.stop = k;
+          s.fx.push({ k: 'sinkstop', id: m.o, x: m.x, y: m.y, f: 1 });
+        }
+        return true;
+      }
+      if (k < m.stop + SINK_RISE) return true;
+      Object.assign(p, { hid: 0, x: m.x, y: m.y, vx: 0, vy: 0, g: true, i: 0 });
+      s.fx.push({ k: 'sinkrise', id: m.o, x: m.x, y: m.y, f: p.f });
+      for (const q of playing) {
+        if (q.id === m.o || q.i > 0 || Math.abs(q.x - m.x) > SINK_R || q.y < m.y - SINK_UP || q.y > m.y + 4) continue;
+        const dir = Math.sign(q.x - m.x) || 1;
+        if (push(s, q, dir * SINK_KNOCK, SINK_LIFT, m.o)) s.fx.push({ k: 'swinghit', id: q.id, x: q.x, y: q.y - PH / 2, f: dir });
+      }
+      return false;
+    }
+    // Falling Hawk.
+    if (k <= HAWK_UP) {
+      const u = (1 - Math.cos((Math.PI * k) / HAWK_UP)) / 2;
+      Object.assign(p, { x: m.x0, y: m.y0 - (m.y0 + PH * 3) * u, vx: 0, vy: 0, g: false, hid: k === HAWK_UP ? 1 : 0 });
+      return true;
+    }
+    if (k < HAWK_UP + HAWK_FOLLOW) {
+      const foe = nearestFoe(s, m.o, m);
+      const pl = foe && floorOf(foe.x, floorBelow(foe.x, foe.y));
+      if (pl) Object.assign(m, { x: kclamp(m.x + (foe.x - m.x) * 0.3, pl.x + 10, pl.x + pl.w - 10), y: pl.y });
+    }
+    // He shows for the last few steps, falling into the ring.
+    const left = HAWK_LAND - k;
+    Object.assign(p, { x: m.x, y: m.y - left * 60, vx: 0, vy: 0, g: false, hid: left > HAWK_FALL ? 1 : 0 });
+    if (left > 0) return true;
+    Object.assign(p, { y: m.y, g: true, i: 0 });
+    s.fx.push({ k: 'hawkland', id: m.o, x: m.x, y: m.y, f: 1 });
+    for (const q of playing) {
+      if (q.id === m.o || q.i > 0 || Math.abs(q.x - m.x) > HAWK_R || q.y < m.y - HAWK_REACH_UP || q.y > m.y + 4) continue;
+      const dir = Math.sign(q.x - m.x) || 1;
+      if (push(s, q, dir * HAWK_KNOCK, HAWK_LIFT, m.o)) s.fx.push({ k: 'swinghit', id: q.id, x: q.x, y: q.y - PH / 2, f: dir });
+    }
+    return false;
+  });
+}
+
 // One step of the match. keysOf(playerId) gives that player's keys for this step.
 export function step(s, keysOf) {
   // A campaign road brings its own floors.
   if (s.floors) usePlatforms(s.floors);
   else useMap(s.map);
+  // Bourbon's grove brings its own slabs once he has moved them.
+  if (s.grove) groveFloors(s.grove);
+  // The Fishery's boats afloat on his flood.
+  if (s.boats) PLATFORMS = s.boats;
+  // A fight whose floors change (Area 1's bridge, campaign.js bruteBridge) but still scores, unlike a road's `floors`.
+  if (s.plat) PLATFORMS = s.plat;
   s.tick++;
+  // Anyone who came in without a level (bosses, bots, road foes) takes the room's.
+  if (s.lv) for (const p of s.players) p.lv ??= s.lv;
   if (s.pick > 0) {
     // Practising alone has no clock.
     if (s.players.length >= 2) s.pick--;
@@ -1606,6 +4175,9 @@ export function step(s, keysOf) {
   }
   s.round++;
   const playing = hittable(s);
+  // Before anyone moves, so whoever a slab carries lands back on it this step.
+  moveGrove(s);
+  moveBoats(s);
   for (const p of playing) {
     const { x, y } = p;
     act(s, p, movePlayer(p, keysOf(p.id), s.walls, s.falls), x, y);
@@ -1627,17 +4199,47 @@ export function step(s, keysOf) {
   moveBikes(s, playing);
   moveKnives(s, playing);
   moveVacs(s, playing);
+  moveBrollies(s, playing);
   moveScreens(s);
+  moveTurrets(s);
+  moveLasers(s, playing);
+  moveSprays(s, playing);
+  moveSlides(s);
+  moveBoulders(s, playing);
+  moveBigNets(s, playing);
+  moveBears(s, playing);
+  moveSnares(s, playing);
+  moveDrives(s, playing);
+  moveSwells(s, playing);
+  moveStones(s, playing);
+  moveLittles(s, playing);
+  moveFloods(s);
+  moveSwings(s, playing);
+  moveGills(s, playing);
+  moveLurks(s, playing);
+  moveVeils(s);
+  moveSnuffs(s);
+  moveProcs(s, playing);
+  moveLanterns(s, playing);
+  moveFires(s, playing);
+  moveTwirls(s, playing);
+  moveGlides(s, playing);
+  moveSoars(s, playing);
+  moveKalpe(s, playing);
+  moveFans(s, playing);
   guardTouch(s, playing);
 
   // A road has no score, and its floors run far past the arena's sides. Its room handles falls itself.
   const inMatch = s.floors ? [] : s.players.filter((p) => p.hero !== null);
   const scoring = inMatch.length >= 2;
+  // Rods' flood: under the water is out, like a fall.
+  const sea = s.floods.length ? seaLevel(s) : Infinity;
   for (const p of playing) {
-    if (p.y > H + OUT_MARGIN || (!s.floors && (p.x < -OUT_MARGIN || p.x > W + OUT_MARGIN))) {
+    const drowned = p.y > sea;
+    if (drowned || p.y > H + OUT_MARGIN || (!s.floors && (p.x < -OUT_MARGIN || p.x > (MAPS[s.map]?.w ?? W) + OUT_MARGIN))) {
       // Whoever hit you within the last 5 s gets the KO.
       const by = p.lt > 0 ? p.lh : null;
-      s.fx.push({ k: 'ko', id: p.id, x: p.x, y: Math.min(H, p.y), f: p.f, by });
+      s.fx.push({ k: 'ko', id: p.id, x: p.x, y: drowned ? sea : Math.min(H, p.y), f: p.f, by, ...(drowned && { sea: 1 }) });
       if (scoring) {
         p.lives--;
         p.falls++;
@@ -1648,6 +4250,14 @@ export function step(s, keysOf) {
       s.hooks = s.hooks.filter((k) => k.o !== p.id && k.c !== p.id);
       s.zips = s.zips.filter((z) => z.o !== p.id && z.c !== p.id);
       clearMarks(s, p.id);
+      s.brollies = s.brollies.filter((u) => u.o !== p.id);
+      // Mae's glides and twirl end with her.
+      if (p.gl) {
+        for (const k of ['twirls', 'glides', 'soars']) s[k] = s[k].filter((m) => m.o !== p.id);
+        delete p.gl;
+      }
+      // Kalpe's moves end with him.
+      s.kalpe = s.kalpe.filter((m) => m.o !== p.id);
       if (p.lives > 0) spawn(p);
     }
   }
@@ -1663,5 +4273,402 @@ export function step(s, keysOf) {
 
 // What everyone is sent each step. Short keys, because a phone's connection pays for every byte.
 export function snapshotOf(s) {
-  return { t: 's', k: s.tick, p: s.players, u: s.bullets, n: s.nets, gr: s.gifts, v: s.waves, c: s.crates, r: s.rocks, cl: s.clones, tp: s.traps, hk: s.hooks, dg: s.dogs, wl: s.walls, sm: s.storms, zs: s.zips, fl: s.falls, bi: s.bikes, kn: s.knives, vg: s.vacs, sn: s.screens.map((c) => c.hp), x: s.fx, o: s.over, w: s.win, pk: s.pick, m: s.map, ch: s.choice, h: s.host };
+  return { t: 's', k: s.tick, p: s.players, u: s.bullets, n: s.nets, gr: s.gifts, v: s.waves, c: s.crates, r: s.rocks, cl: s.clones, tp: s.traps, hk: s.hooks, dg: s.dogs, wl: s.walls, sm: s.storms, zs: s.zips, fl: s.falls, bi: s.bikes, kn: s.knives, vg: s.vacs, ub: s.brollies, tu: s.turrets, lz: s.lasers, sn: s.screens.map((c) => c.hp), ...(s.slides.length && { sl: s.slides }), ...(s.boulders.length && { bo: s.boulders }), ...(s.bignets.length && { bn: s.bignets }), ...(s.bears.length && { be: s.bears }), ...(s.snares.length && { sr: s.snares }), ...(s.drives.length && { dv: s.drives }), ...(s.swells.length && { gs: s.swells }), ...(s.stones.length && { ss: s.stones }), ...(s.littles.length && { lo: s.littles }), ...(s.floods.length && { fd: s.floods }), ...(s.swings.length && { rs: s.swings }), ...(s.gills.length && { gn: s.gills }), ...(s.lurks.length && { lk: s.lurks }), ...(s.veils.length && { vl: s.veils }), ...(s.snuffs.length && { sf: s.snuffs }), ...(s.procs.length && { pc: s.procs.map(({ id, x, y, t }) => ({ id, x, y, t })) }), ...(s.lanterns.length && { la: s.lanterns }), ...(s.fires.length && { fe: s.fires }), ...(s.twirls.length && { tw: s.twirls }), ...(s.glides.length && { gw: s.glides }), ...(s.fans.length && { fa: s.fans }), ...(s.kalpe.length && { kp: s.kalpe }), ...(s.sprays.length && { ty: s.sprays }), ...(s.grove && { gv: { o: s.grove.o, f: s.grove.f, to: s.grove.to, t: s.grove.t } }), ...(s.boats && { bt: s.boats.filter((pl) => pl.boat).map((pl) => pl.y) }), ...(s.nc && { nc: s.nc }), x: s.fx, o: s.over, w: s.win, pk: s.pick, m: s.map, ch: s.choice, h: s.host };
+}
+
+// ---------- Mech William (Area 14). Only his fight room sets `mech` on a player and `s.mech` on the game, so PvP and Practice never meet any of it. ----------
+
+// Armour (Adrian: about 25 s of good shooting breaks it all). A pistol fires every 8 steps, 3.75 a second: 94 shots in 25 s, and about 3 in 4 land.
+export const MECH_ARMOUR = 70;
+// A hit that isn't a bullet (a rocket's blast, a skill, a crate's push) wears it like this many pistol shots. Mine.
+const MECH_HIT = 3;
+// Knockback he takes by stage (Adrian, Dec 7; was 0/30%/100%): 1 and 2 none, 3 bare half, and only from there can he be knocked off.
+export const MECH_KNOCK = [1, 0, 0, 0.5];
+// Stage 3: a shot on the bare core, from the front, shoves 1.3x (mine).
+export const MECH_CORE = 1.3;
+// Dec 7 (Adrian): 3x your size (was 2x). The core and the gun arm sit as high on him as they did, scaled.
+export const MECH_K = 3;
+export const MECH_CORE_Y = 51;
+export const MECH_GUN_Y = 45;
+// The beam's port, low on his chest at your chest height, so a level beam takes your row (the core is over your head now).
+export const MECH_BEAM_Y = 26;
+// Ken's net on him (Dec 7, Adrian): all of him wrapped, torn off in half a second.
+export const MECH_NET = secs(0.5);
+const CORE_BAND = 19;
+// About 60% of your run (mine).
+const MECH_PACE = 0.6;
+export const mechStage = (p) => (!p.mech ? 0 : p.ar > MECH_ARMOUR / 2 ? 1 : p.ar > 0 ? 2 : 3);
+
+// The armour never grows back (Adrian): nothing refills `ar`, and spawn leaves it alone.
+function wearArmour(s, p, dmg) {
+  if (!(p.ar > 0)) return;
+  const was = mechStage(p);
+  p.ar = Math.max(0, p.ar - dmg);
+  const now = mechStage(p);
+  if (now !== was) s.fx.push({ k: 'mechstage', id: p.id, x: p.x, y: p.y - PH, f: p.f, st: now });
+}
+
+// A bullet on the mech: sparks at the exact point it struck, and a harder shove on the bare core from the front.
+function mechShot(s, p, b) {
+  const dir = Math.sign(b.vx) || 1;
+  const st = mechStage(p);
+  const core = st === 3 && dir === -p.f && Math.abs(b.y - (p.y - MECH_CORE_Y)) < CORE_BAND;
+  if (push(s, p, dir * b.k * (core ? MECH_CORE : 1), KNOCK_UP, b.o, b.dmg ?? GUNS[b.g].dmg ?? 1)) {
+    s.fx.push({ k: 'clank', id: p.id, x: p.x - dir * PW, y: b.y, f: dir, st, core, g: b.g });
+  }
+}
+
+// Furnace Floor: warning, burning, cooling. Only the `hot` ledges burn.
+export const HEAT_WARN = 1;
+export const HEAT_BURN = 2;
+export const HEAT_COOL = 3;
+// Touching hot metal (Adrian, option A): thrown up about a jump and out toward the nearer side, at most once every 0.5 s. The push is mine.
+const HOT_LIFT = -13.5;
+const HOT_PUSH = 11;
+const HOT_AGAIN = secs(0.5);
+// Ground Slam: a shockwave runs both ways along the ledge he lands on. Anyone on that ledge's floor when it passes is thrown.
+export const SLAM_SPEED = 15;
+const SLAM_KNOCK = 24;
+const SLAM_LIFT = -9;
+const SLAM_REACH = 18;
+// Core Beam: from the core along his row. In stage 3 it starts aimed up over the high rows and sweeps down to level.
+export const BEAM_HALF = 9;
+export const BEAM_STEPS = secs(1);
+export const SWEEP_STEPS = secs(2);
+export const BEAM_SWEEP = 0.42;
+const BEAM_KNOCK = 58;
+const BEAM_LIFT = -10;
+// Magnet Core: drags you toward him for 2 s. You run 6.5, so running against it gets you out, slowly.
+export const MAGNET_STEPS = secs(2);
+const MAGNET_PULL = 3.6;
+// Dec 7 (Adrian): Gear Toss is gone; his new kit is below.
+
+// ---------- Mech William's new kit (Dec 7). Adrian's picks: The Charge, Steam Vent, Stack Mortar (planted, can't move or shoot, 3-5 shells),
+// rockets (planted; four go up one by one and each locks on where you are the moment it locks), a minigun arm and a grinder disc arm
+// (near him means a huge push), Two waking on his last life; and what he does to the gear you carry (below). Numbers mine. ----------
+// The Charge: he runs the bay floor's length; anyone on the floor in his way is thrown.
+export const CHARGE_SPEED = 14;
+const CHARGE_KNOCK = 50;
+const CHARGE_LIFT = -15;
+// Steam Vent: a ring of steam out of his valves, shoving everyone it passes away from him.
+export const VENT_SPEED = 16;
+export const VENT_REACH = 430;
+const VENT_KNOCK = 34;
+const VENT_LIFT = -9;
+// Stack Mortar: a shell lobbed at a spot, its ring on the ground the whole flight (the mark is the hit area).
+export const SHELL_STEPS = Math.round(secs(1.15));
+export const SHELL_R = 64;
+const SHELL_FORCE = 40;
+// Rockets: up off the top, then each locks on where you are and dives there.
+export const ROCKET_UP = secs(0.8);
+export const ROCKET_DIVE = secs(1.0);
+export const ROCKET_R = 72;
+const ROCKET_FORCE = 46;
+const ROCKET_TOP = -220;
+// The grinder disc: a swing in front of him that reaches up to the ledge over his head. Adrian: a push, the biggest in the game.
+export const DISC_REACH = 132;
+export const DISC_HIGH = 170;
+const DISC_KNOCK = 92;
+const DISC_LIFT = -15;
+// The minigun: light rounds, many of them.
+export const MINI_KNOCK = 9;
+const MINI_SPEED = 20;
+const MINI_LIFE = 70;
+// Two's arm: a sweep over its scaffold deck; its chest cannon: once along the floor.
+const TWO_ARM_KNOCK = 60;
+const TWO_SHOT_KNOCK = 70;
+
+export const newMech = () => ({ heat: 0, waves: [], beam: null, pull: 0, shells: [], rockets: [], vent: null, disc: null, charge: null, two: null, scan: null });
+
+// He lands: two shockwaves leave his feet, one each way.
+export function slamWave(s, boss) {
+  const pl = PLATFORMS.find((l) => l.y === boss.y && boss.x + PW > l.x && boss.x - PW < l.x + l.w);
+  if (!pl) return;
+  for (const d of [-1, 1]) s.mech.waves.push({ x: boss.x, y: boss.y, d, lo: pl.x - PW, hi: pl.x + pl.w + PW, hit: [] });
+  s.fx.push({ k: 'slam', id: boss.id, x: boss.x, y: boss.y, f: boss.f, lo: pl.x, hi: pl.x + pl.w });
+  // The long bay (Dec 7): the landing shakes loose what hangs or stands near over him (campaign.js bayFloors).
+  s.smash?.(boss.x, boss.y - 70, 150);
+}
+
+export function fireBeam(s, boss, sweep) {
+  const t = sweep ? SWEEP_STEPS : BEAM_STEPS;
+  s.mech.beam = { x: boss.x + boss.f * 8, y: boss.y - MECH_BEAM_Y, f: boss.f, a: sweep ? -BEAM_SWEEP : 0, da: sweep ? BEAM_SWEEP / t : 0, t, full: t, hit: [] };
+  s.fx.push({ k: 'beamfire', id: boss.id, x: boss.x, y: boss.y - MECH_BEAM_Y, f: boss.f });
+}
+
+// A blast of his: anyone near is thrown (him spared), his own turrets spared, an earth wall gone in one hit, the bay's pieces struck.
+function mechBlast(s, boss, x, y, r, force) {
+  blast(s, x, y, r, force, boss.id, false, boss.id);
+  for (const w of s.walls) if (!w.ice && Math.hypot(w.x - x, w.y - WALL_H / 2 - y) < r + 10 && w.hp > 0) {
+    w.hp = 0;
+    s.fx.push({ k: 'wallsmash', id: boss.id, x: w.x, y: w.y - WALL_H / 2, f: Math.sign(w.x - x) || 1 });
+  }
+  s.smash?.(x, y, r);
+}
+
+export function lobShell(s, boss, tx, ty) {
+  const x = boss.x - boss.f * 14;
+  const y = boss.y - 104;
+  s.mech.shells.push({ id: s.nextId++, x0: x, y0: y, x, y, tx, ty, t: 0 });
+  s.fx.push({ k: 'mortar', id: boss.id, x, y, f: boss.f, tx, ty });
+}
+export function launchRocket(s, boss, i) {
+  const x = boss.x - boss.f * (6 + i * 5);
+  const y = boss.y - 100;
+  s.mech.rockets.push({ id: s.nextId++, i, x0: x, y0: y, x, y, t: 0, tx: null, ty: null, ox: x, oy: ROCKET_TOP });
+  s.fx.push({ k: 'rocketup', id: boss.id, x, y, f: boss.f, i });
+}
+export function startVent(s, boss) {
+  s.mech.vent = { x: boss.x, y: boss.y - 50, r: 30, hit: [] };
+  s.fx.push({ k: 'vent', id: boss.id, x: boss.x, y: boss.y - 50, f: boss.f });
+}
+export function startCharge(s, boss, dir) {
+  s.mech.charge = { d: dir, hit: [] };
+  s.fx.push({ k: 'chargego', id: boss.id, x: boss.x, y: boss.y, f: dir });
+}
+export function swingDisc(s, boss) {
+  s.mech.disc = { t: secs(0.25), f: boss.f, hit: [] };
+  s.fx.push({ k: 'discswing', id: boss.id, x: boss.x + boss.f * 60, y: boss.y - 80, f: boss.f });
+}
+// One round of the minigun at angle a (0 level, toward f).
+export function miniRound(s, boss, a) {
+  const y = boss.y - MECH_GUN_Y;
+  // Out of the barrels' tips as drawn (mechbody.js).
+  const x = boss.x + boss.f * 100;
+  s.bullets.push({ id: s.nextId++, x, y, vx: Math.cos(a) * MINI_SPEED * boss.f, vy: Math.sin(a) * MINI_SPEED, o: boss.id, t: MINI_LIFE, k: MINI_KNOCK, g: PISTOL, red: 1, dmg: 1 });
+}
+// Two wakes (his last life): its one arm sweeps its scaffold deck, then its chest cannon fires once along the floor.
+export function twoWakes(s, boss, arm, shot) {
+  s.mech.two = { arm, shot, t: 0, hit: [] };
+}
+// Where a shell is on its arc, u of the way.
+export const shellAt = (sh, u) => [sh.x0 + (sh.tx - sh.x0) * u, sh.y0 + (sh.ty - sh.y0) * u - 260 * 4 * u * (1 - u)];
+
+// One step of everything the mech has out. The fight room calls it right after `step`. A dash gets through all of it (`i`).
+export function mechStep(s) {
+  const m = s.mech;
+  const boss = s.players.find((p) => p.mech && p.lives > 0);
+  if (!m || !boss) return;
+  const foes = hittable(s).filter((p) => !p.mech);
+  m.waves = m.waves.filter((w) => {
+    w.x += w.d * SLAM_SPEED;
+    for (const p of foes) {
+      if (p.i > 0 || !p.g || p.y !== w.y || w.hit.includes(p.id) || Math.abs(p.x - w.x) > SLAM_REACH + PW / 2) continue;
+      w.hit.push(p.id);
+      if (push(s, p, w.d * SLAM_KNOCK, SLAM_LIFT, boss.id)) s.fx.push({ k: 'hitbig', id: p.id, x: p.x, y: p.y - PH / 2, f: w.d });
+    }
+    return w.x > w.lo && w.x < w.hi;
+  });
+  const b = m.beam;
+  if (b) {
+    b.a += b.da;
+    const dx = Math.cos(b.a) * b.f;
+    const dy = Math.sin(b.a);
+    // The long bay (Dec 7): what the beam crosses takes a hit.
+    if (s.smash) for (let d = 30; d < 2600; d += 36) s.smash(b.x + dx * d, b.y + dy * d, 22);
+    for (const p of foes) {
+      if (p.i > 0 || b.hit.includes(p.id)) continue;
+      const h = bodySize(p).h;
+      const rx = p.x - b.x;
+      const ry = p.y - h / 2 - b.y;
+      if (rx * dx + ry * dy <= 0 || Math.abs(rx * dy - ry * dx) > BEAM_HALF + h / 2) continue;
+      b.hit.push(p.id);
+      if (push(s, p, b.f * BEAM_KNOCK, BEAM_LIFT, boss.id)) s.fx.push({ k: 'beamhit', id: p.id, x: p.x, y: p.y - h / 2, f: b.f });
+    }
+    if (--b.t <= 0) m.beam = null;
+  }
+  if (m.pull > 0) {
+    m.pull--;
+    for (const p of foes) {
+      const dx = boss.x - p.x;
+      if (p.i === 0 && !(p.zp > 0) && Math.abs(dx) > PW * 2) p.x += Math.sign(dx) * MAGNET_PULL;
+    }
+  }
+  // Mortar shells: along their arc, a blast where they land.
+  m.shells = m.shells.filter((sh) => {
+    sh.t++;
+    [sh.x, sh.y] = shellAt(sh, Math.min(1, sh.t / SHELL_STEPS));
+    if (sh.t < SHELL_STEPS) return true;
+    mechBlast(s, boss, sh.tx, sh.ty - 8, SHELL_R, SHELL_FORCE);
+    s.fx.push({ k: 'shellboom', id: boss.id, x: sh.tx, y: sh.ty, f: 1, r: SHELL_R });
+    return false;
+  });
+  // Rockets: up and away, then a lock on where you are that moment, then the dive.
+  const you = foes[0];
+  m.rockets = m.rockets.filter((r) => {
+    r.t++;
+    if (r.t <= ROCKET_UP) {
+      const u = r.t / ROCKET_UP;
+      r.x = r.x0 + (r.i - 1.5) * 30 * u;
+      r.y = r.y0 + (ROCKET_TOP - r.y0) * u * u;
+      r.ox = r.x;
+      if (r.t === ROCKET_UP) {
+        // The lock: where you are now, not where you'll be.
+        r.tx = you ? you.x : boss.x + boss.f * 300;
+        r.ty = you ? you.y : boss.y;
+        s.fx.push({ k: 'rocketlock', id: boss.id, x: r.tx, y: r.ty, f: 1, i: r.i });
+      }
+      return true;
+    }
+    const u = Math.min(1, (r.t - ROCKET_UP) / ROCKET_DIVE);
+    const e = u * u;
+    r.x = r.ox + (r.tx - r.ox) * e;
+    r.y = ROCKET_TOP + (r.ty - ROCKET_TOP) * e;
+    if (u < 1) return true;
+    mechBlast(s, boss, r.tx, r.ty - 10, ROCKET_R, ROCKET_FORCE);
+    s.fx.push({ k: 'rocketboom', id: boss.id, x: r.tx, y: r.ty, f: 1, r: ROCKET_R });
+    return false;
+  });
+  // Steam Vent: the ring's front shoves whoever it passes.
+  const v = m.vent;
+  if (v) {
+    v.r += VENT_SPEED;
+    for (const p of foes) {
+      if (p.i > 0 || v.hit.includes(p.id)) continue;
+      const d = Math.hypot(p.x - v.x, p.y - 18 - v.y);
+      if (d > v.r || d < v.r - VENT_SPEED - 30) continue;
+      v.hit.push(p.id);
+      const dir = Math.sign(p.x - v.x) || 1;
+      if (push(s, p, dir * VENT_KNOCK, VENT_LIFT, boss.id)) s.fx.push({ k: 'venthit', id: p.id, x: p.x, y: p.y - PH / 2, f: dir });
+    }
+    if (v.r >= VENT_REACH) m.vent = null;
+  }
+  // The Charge: the room flies him low over the floor (Dec 7); anyone his body or his jets run into is thrown.
+  const c = m.charge;
+  if (c) {
+    const half = bodySize(boss).w / 2;
+    for (const w of s.walls) if (w.hp > 0 && !w.ice && Math.abs(w.x - boss.x - c.d * half) < WALL_W && Math.abs(w.y - boss.y) < 40) {
+      w.hp = 0;
+      s.fx.push({ k: 'wallsmash', id: boss.id, x: w.x, y: w.y - WALL_H / 2, f: c.d });
+    }
+    for (const p of foes) {
+      if (p.i > 0 || c.hit.includes(p.id) || p.y < boss.y - bodySize(boss).h || p.y - PH > boss.y + 6) continue;
+      if (Math.abs(p.x - (boss.x + c.d * 10)) > half + PW / 2) continue;
+      c.hit.push(p.id);
+      if (push(s, p, c.d * CHARGE_KNOCK, CHARGE_LIFT, boss.id)) s.fx.push({ k: 'chargehit', id: p.id, x: p.x, y: p.y - PH / 2, f: c.d });
+    }
+  }
+  // The disc's swing: anything in the arc in front of him, up to the ledge over his head.
+  const dc = m.disc;
+  if (dc) {
+    for (const p of foes) {
+      if (p.i > 0 || dc.hit.includes(p.id)) continue;
+      const dx = (p.x - boss.x) * dc.f;
+      if (dx < -10 || dx > DISC_REACH + PW / 2 || p.y < boss.y - DISC_HIGH || p.y > boss.y + 8) continue;
+      dc.hit.push(p.id);
+      if (push(s, p, dc.f * DISC_KNOCK, DISC_LIFT, boss.id)) s.fx.push({ k: 'dischit', id: p.id, x: p.x, y: p.y - PH / 2, f: dc.f });
+    }
+    if (--dc.t <= 0) m.disc = null;
+  }
+  // Two: its arm over the scaffold deck, then its shot along the floor.
+  const two = m.two;
+  if (two) {
+    two.t++;
+    const { arm, shot } = two;
+    if (two.t >= arm.at && two.t < arm.at + arm.len) {
+      const x = arm.x0 + ((arm.x1 - arm.x0) * (two.t - arm.at)) / arm.len;
+      for (const p of foes) {
+        if (p.i > 0 || two.hit.includes(p.id) || Math.abs(p.x - x) > 34 || Math.abs(p.y - arm.y) > 60) continue;
+        two.hit.push(p.id);
+        if (push(s, p, Math.sign(arm.x1 - arm.x0) * TWO_ARM_KNOCK, -12, boss.id)) s.fx.push({ k: 'hitbig', id: p.id, x: p.x, y: p.y - PH / 2, f: 1 });
+      }
+    }
+    if (two.t === shot.at) {
+      s.mech.beam = { x: shot.x, y: shot.y, f: shot.f, a: 0, da: 0, t: BEAM_STEPS, full: BEAM_STEPS, hit: [], two: 1 };
+      s.fx.push({ k: 'twoshot', id: boss.id, x: shot.x, y: shot.y, f: shot.f });
+    }
+    if (two.t > shot.at + BEAM_STEPS) m.two = null;
+  }
+  // His grinder swats grenades away that come into its reach (what he does to Juno's).
+  for (const n of s.gifts) {
+    if (n.o === boss.id || n.sw) continue;
+    const dx = (n.x - boss.x) * boss.f;
+    if (dx < -20 || dx > DISC_REACH || n.y < boss.y - DISC_HIGH || n.y > boss.y + 10) continue;
+    Object.assign(n, { sw: 1, o: boss.id, vx: boss.f * 13, vy: -9 });
+    s.fx.push({ k: 'swat', id: boss.id, x: n.x, y: n.y, f: boss.f });
+  }
+  if (m.heat !== HEAT_BURN) return;
+  for (const p of foes) {
+    if (p.i > 0 || !p.g || s.tick < (p.hb ?? 0)) continue;
+    if (!PLATFORMS.some((pl) => pl.hot && pl.y === p.y && p.x + PW / 2 > pl.x && p.x - PW / 2 < pl.x + pl.w)) continue;
+    p.hb = s.tick + HOT_AGAIN;
+    const away = Math.sign(p.x - (MAPS[s.map]?.w ?? W) / 2) || p.f;
+    if (push(s, p, away * HOT_PUSH, HOT_LIFT, boss.id)) s.fx.push({ k: 'scorch', id: p.id, x: p.x, y: p.y, f: away });
+  }
+}
+// ---------- Area 1's brute (Nov 26). Only his fight room sets `br` on a player and `s.brute` on the game, so PvP and Practice never meet it. ----------
+// Adrian: big, not heavy. Nov 27 (Adrian: a little smaller, like his men but bossier): drawn 1.2 times everyone's size and hit on that body;
+// a shot shoves him like anyone.
+export const BRUTE_K = 1.2;
+// His one move (Nov 27, Adrian: the jump only, straight up where he stands, a shockwave when he lands that pushes you): a crouch, then up
+// and down on his own spot in an arc nothing stops, and a shockwave both ways along the floor he lands on. It throws anyone standing on
+// that floor as it passes; a jump goes over it. Numbers mine.
+export const LEAP_STEPS = secs(0.9);
+const LEAP_UP = 150;
+export const BRUTE_WAVE = 13;
+const BRUTE_WAVE_KNOCK = 21;
+const BRUTE_WAVE_LIFT = -9;
+const BRUTE_WAVE_REACH = 18;
+
+export const newBrute = () => ({ leap: null, waves: [] });
+
+// Off his feet; he comes down on (x, y), his own spot.
+export function bruteLeap(s, b, x = b.x, y = b.y) {
+  s.brute.leap = { x0: b.x, y0: b.y, x1: x, y1: y, t: 0 };
+  if (Math.abs(x - b.x) > 2) b.f = Math.sign(x - b.x);
+  s.fx.push({ k: 'bruteleap', id: b.id, x: b.x, y: b.y, f: b.f });
+}
+
+// One step of the jump and the waves. The fight room calls it right after `step`. A dash gets through all of it (`i`).
+export function bruteStep(s) {
+  const B = s.brute;
+  if (!B) return;
+  const b = s.players.find((p) => p.br && p.lives > 0);
+  if (B.leap && b) {
+    const L = B.leap;
+    const u = Math.min(1, ++L.t / LEAP_STEPS);
+    // Placed on the arc every step, after the room has moved him: a shove in the air changes nothing.
+    Object.assign(b, { x: L.x0 + (L.x1 - L.x0) * u, y: L.y0 + (L.y1 - L.y0) * u - LEAP_UP * 4 * u * (1 - u), vx: 0, vy: 0, g: false });
+    if (u >= 1) {
+      B.leap = null;
+      Object.assign(b, { y: L.y1, g: true, j: 2 });
+      const pl = PLATFORMS.find((l) => l.y === b.y && b.x + PW > l.x && b.x - PW < l.x + l.w);
+      if (pl) for (const d of [-1, 1]) B.waves.push({ x: b.x, y: b.y, d, lo: pl.x - PW, hi: pl.x + pl.w + PW, hit: [] });
+      s.fx.push({ k: 'bruteland', id: b.id, x: b.x, y: b.y, f: b.f, lo: pl ? pl.x : b.x - 60, hi: pl ? pl.x + pl.w : b.x + 60 });
+    }
+  } else B.leap = null;
+  const by = b?.id ?? -1;
+  // His own men (`crew`) keep their feet.
+  const foes = hittable(s).filter((p) => !p.br && !p.crew);
+  B.waves = B.waves.filter((w) => {
+    w.x += w.d * BRUTE_WAVE;
+    for (const p of foes) {
+      if (p.i > 0 || !p.g || p.y !== w.y || w.hit.includes(p.id) || Math.abs(p.x - w.x) > BRUTE_WAVE_REACH + PW / 2) continue;
+      w.hit.push(p.id);
+      if (push(s, p, w.d * BRUTE_WAVE_KNOCK, BRUTE_WAVE_LIFT, by)) s.fx.push({ k: 'hitbig', id: p.id, x: p.x, y: p.y - PH / 2, f: w.d });
+    }
+    return w.x > w.lo && w.x < w.hi;
+  });
+}
+
+// ---------- Area 1's breaking floors (Nov 27, Adrian: "small cuts" instead of the whole floor at once) ----------
+// A `tip` floor breaks into chunks along these lines; snow.js draws each falling on its own. The same x's for both, from the floor alone.
+// Nov 28 (Adrian: "realistic"): a cornice fails all at once at its root, not in a steady zipper. `cutSteps`: when each chunk goes, in
+// steps after the floor breaks. A `root` floor (an overhang off a rock, 'l' or 'r') goes whole; a `split` floor (a snow bridge between two
+// rocks, roots 'lr') sags and drops its middle first, then its two stubs SPLIT_LAG later; any other `tip` floor still goes from its
+// left end a chunk every CUT_STEPS. Numbers mine.
+export const CUT_W = 46;
+export const CUT_STEPS = 3;
+export const SPLIT_LAG = 26;
+export function cutsOf(pl) {
+  const n = Math.max(3, Math.round(pl.w / CUT_W));
+  const xs = [pl.x];
+  for (let k = 1; k < n; k++) xs.push(Math.round(pl.x + (pl.w * k) / n + 9 * Math.sin(pl.x * 0.37 + k * 2.1)));
+  xs.push(pl.x + pl.w);
+  return xs;
+}
+export function cutSteps(pl) {
+  const n = cutsOf(pl).length - 1;
+  const mid = (n - 1) / 2;
+  return [...Array(n).keys()].map((k) => (pl.split ? (Math.abs(k - mid) < 1 ? 0 : SPLIT_LAG) : pl.root ? 0 : k * CUT_STEPS));
 }

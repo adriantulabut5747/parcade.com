@@ -120,7 +120,7 @@ export class Room {
     }
     if (m && 'h' in m) {
       conn.seen = conn.active = this.game.tick;
-      return setHero(this.game, id, m.h);
+      return setHero(this.game, id, m.h, m.h2);
     }
     if (m && 'mp' in m) {
       conn.seen = conn.active = this.game.tick;
@@ -196,6 +196,17 @@ export class Room {
 }
 
 export default {
+  // Accounts (Nov 30): Supabase's free plan pauses a project after 7 days with no traffic. Once a day the Worker asks it one small
+  // question so it never pauses. The key is the public one the page already carries.
+  async scheduled(_event, _env, ctx) {
+    ctx.waitUntil(
+      fetch('https://ymqahywiioykocwwhfcw.supabase.co/rest/v1/rpc/name_free', {
+        method: 'POST',
+        headers: { apikey: 'sb_publishable_cmBapiOxOK7SzfNBOyyZVQ_IXwzrYDS', 'Content-Type': 'application/json' },
+        body: '{"n":"keepalive"}',
+      }),
+    );
+  },
   async fetch(request, env) {
     const match = new URL(request.url).pathname.match(/^\/room\/([A-Z2-9]{5})$/);
     if (!match) return new Response('Not found', { status: 404 });

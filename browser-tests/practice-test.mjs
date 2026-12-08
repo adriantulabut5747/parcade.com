@@ -63,7 +63,7 @@ async function open() {
   return page;
 }
 
-const panelFits = `(() => { const r = document.querySelector('.home-panel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()`;
+const panelFits = `(() => { const r = document.querySelector('.home-side').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()`;
 
 // ---------- Phone: the whole way through, on the hardest setting ----------
 const p = await open();
@@ -79,14 +79,14 @@ await sleep(100);
 await p.shot('phone-setup');
 assert.ok(await p.ev(panelFits), 'the setup fits a phone');
 assert.equal(await p.ev(`document.getElementById('bot-count').children.length`), 3);
-assert.equal(await p.ev(`document.getElementById('bot-level').children.length`), 4);
-await p.ev(`document.querySelector('#bot-count .tab:nth-child(3)').click(); document.querySelector('#bot-level .tab:nth-child(4)').click()`);
+assert.equal(await p.ev(`document.getElementById('bot-level').children.length`), 5);
+await p.ev(`document.querySelector('#bot-count .tab:nth-child(3)').click(); document.querySelector('#bot-level .tab:nth-child(5)').click()`);
 assert.match(await p.ev(`document.getElementById('level-blurb').textContent`), /predicts/);
 await p.shot('phone-setup-picked');
 await p.ev(`document.querySelector('#practice-setup [type=submit]').click()`);
 await sleep(600);
 assert.match(await p.ev('location.search'), /bots=3/);
-assert.match(await p.ev('location.search'), /level=veryhard/);
+assert.match(await p.ev('location.search'), /level=extreme/);
 await p.until(`window.__arena?.screen() === 'pick'`);
 await sleep(400);
 await p.shot('phone-pick');

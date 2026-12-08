@@ -1,7 +1,8 @@
 // A room that runs inside this page, for practising against bots. It looks like a connection to the client, so everything else works as it does online.
 // It needs no server, so there's no connection to lag.
 import { LEVELS, botKeys, newBrain, newWatcher, observe } from './bot.js';
-import { END_HOLD, HERO_COUNT, PICK_STEPS, addPlayer, chooseMap, newGame, setHero, snapshotOf, step } from './sim.js';
+import { myLevels } from './levels.js';
+import { END_HOLD, FOE_LEVEL, HERO_COUNT, PICK_STEPS, addPlayer, chooseMap, newGame, randomGear, setHero, snapshotOf, step } from './sim.js';
 
 const HUMAN = 0;
 
@@ -16,12 +17,17 @@ function shuffled(n) {
   return list;
 }
 
-export function createPractice(botCount, levelName, receive) {
+// map: a fixed map from ?map=N, so a campaign arena can be looked at before its fight exists.
+export function createPractice(botCount, levelName, receive, map = null) {
   const level = LEVELS[levelName];
   const game = newGame();
+  // The bots' gear levels follow the bot level you picked (FOE_LEVEL), like the Campaign's difficulty.
+  game.lv = FOE_LEVEL[levelName];
+  if (map !== null) game.choice = map;
   const watcher = newWatcher();
   const brains = new Map();
-  addPlayer(game, HUMAN);
+  // Your gear levels from the PARCORE panel; the bots stay at level 1.
+  addPlayer(game, HUMAN).lv = myLevels();
   for (let id = 1; id <= botCount; id++) {
     addPlayer(game, id);
     brains.set(id, newBrain(id, level, HUMAN, level.predict ? watcher : null));
@@ -29,12 +35,12 @@ export function createPractice(botCount, levelName, receive) {
   let keys = 0;
   let ack = 0;
 
-  // A new random hero per bot each round, and never two of the same.
+  // A new random hero per bot each round, never two of the same, and any other gear on L (Adrian: bots play by the same rules).
   function readyBots() {
     const heroes = shuffled(HERO_COUNT);
     for (const [id] of brains) {
       const p = game.players.find((o) => o.id === id);
-      if (!p.ready) Object.assign(p, { hero: heroes[id], ready: true });
+      if (!p.ready) Object.assign(p, { hero: heroes[id], h2: randomGear(heroes[id]), ready: true });
     }
   }
 
@@ -54,7 +60,7 @@ export function createPractice(botCount, levelName, receive) {
     game,
     send(text) {
       const m = JSON.parse(text);
-      if ('h' in m) setHero(game, HUMAN, m.h);
+      if ('h' in m) setHero(game, HUMAN, m.h, m.h2);
       else if ('mp' in m) chooseMap(game, HUMAN, m.mp);
       else {
         keys = m.b;

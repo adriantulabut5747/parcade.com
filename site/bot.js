@@ -2,27 +2,33 @@
 // Every few steps it tries its possible moves through the real movePlayer, scores where each one ends up against what it can see coming, and takes the best.
 // Levels differ in how late and how often it notices things, how much noise is in its choices, and which tricks it knows.
 import {
-  ANGLER, AQUILLES, BIKE_HIT, CASSIO, DEXTAR, DOG_REACH, DUSK, GIFT_RADIUS, GUARD_TOUCH, GUNS, H, HANDLER, HOOK_HIT, ILLUSIONIST, KEY, KNIFE_HIT, MAX_RUN, METEOR_RADIUS, MOSSBACK, NET_RADIUS, NINJA, OUT_MARGIN, PISTOL, PLATFORMS,
-  POACHER, RIME, ROCKET, ROCKET_RADIUS, SANTA, SCREEN_H, SEEDEA, SHADE, SHIFTER, SHOTGUN, FLAME, SNIPER, SNIPER_GUN, SPRINTER, STORM_RADIUS, TETHER, TRAP_REACH, TRAPPER, VAC_RADIUS, VI, W, WALL_H, WALL_W, WAVE_HEIGHT, bodySize, movePlayer, muzzleY,
+  ANGLER, AQUILLES, BIKE_HIT, CASSIO, DEXTAR, DOG_REACH, DUSK, GIFT_RADIUS, GUARD_TOUCH, GUNS, H, HANDLER, HOOK_HIT, ILLUSIONIST, KEY, MAE, KNIFE_HIT, MAX_RUN, METEOR_RADIUS, BOURBON, NET_RADIUS, NINJA, OUT_MARGIN, PISTOL, PLATFORMS,
+  POACHER, RIME, ROCKET, ROCKET_RADIUS, SANTA, SCREEN_H, SEEDEA, SHADE, SHIFTER, SHOTGUN, FLAME, SNIPER, SNIPER_GUN, SPRINTER, STORM_RADIUS, TETHER, TRAP_REACH, TRAPPER, VAC_RADIUS, VI, W, WALL_H, WALL_W, WAVE_HEIGHT, bodySize, gearOf, hasGear, movePlayer, muzzleY, SNUFF, tune,
 } from './sim.js';
+import { DASH_SPEED, DASH_STEPS, floodTop } from './sim.js';
 
 // think: steps between plans. horizon: steps tried ahead. react: steps before it reacts to a new threat. notice: chance it reacts at all.
 // noise: randomness in its choices. fire: chance it takes a shot it could take. lead: aims where you'll be. skill: chance per step it uses a skill it has a reason to use.
 // defend: uses skills to block or escape. dash: dashes to dodge; rescue: dashes only to get back from the edge. crate: how far it goes for a crate.
 // edge: fights from the inside to push you off. line: gets out of the way of shots you haven't fired yet. predict: learns your habits.
+// Five levels since Dec 8 (Adrian): a new Easy below the old one, and every old level moved up one name (old Easy is Medium, old
+// Very hard is Extreme). The new Easy is mine: the same rules, only a slower, blunter brain.
 export const LEVELS = {
-  easy: { label: 'Easy', blurb: 'Slow and clumsy. Never dodges.', think: 12, horizon: 18, react: 14, notice: 0, noise: 70, fire: 0.2, lead: false, skill: 0.01, defend: false, dash: false, rescue: false, crate: 0, edge: false, line: false, predict: false, focus: 0.7 },
-  medium: { label: 'Medium', blurb: 'Jumps over your shots and skills.', think: 6, horizon: 20, react: 11, notice: 0.7, noise: 25, fire: 0.5, lead: false, skill: 0.04, defend: false, dash: false, rescue: true, crate: 140, edge: false, line: false, predict: false, focus: 0.7 },
-  hard: { label: 'Hard', blurb: 'Blocks and counters your skills with its own.', think: 4, horizon: 22, react: 6, notice: 0.9, noise: 8, fire: 0.75, lead: true, skill: 0.2, defend: true, dash: true, rescue: true, crate: 260, edge: false, line: false, predict: false, focus: 0.7 },
-  veryhard: { label: 'Very hard', blurb: 'Learns your habits and predicts your moves.', think: 2, horizon: 24, react: 1, notice: 1, noise: 0, fire: 1, lead: true, skill: 1, defend: true, dash: true, rescue: true, crate: 400, edge: true, line: true, predict: true, focus: 0.6 },
+  easy: { label: 'Easy', blurb: 'Barely fights back. For your first matches.', think: 16, horizon: 16, react: 20, notice: 0, noise: 95, fire: 0.1, lead: false, skill: 0, defend: false, dash: false, rescue: false, crate: 0, edge: false, line: false, predict: false, focus: 0.7 },
+  medium: { label: 'Medium', blurb: 'Slow and clumsy. Never dodges.', think: 12, horizon: 18, react: 14, notice: 0, noise: 70, fire: 0.2, lead: false, skill: 0.01, defend: false, dash: false, rescue: false, crate: 0, edge: false, line: false, predict: false, focus: 0.7 },
+  hard: { label: 'Hard', blurb: 'Jumps over your shots and skills.', think: 6, horizon: 20, react: 11, notice: 0.7, noise: 25, fire: 0.5, lead: false, skill: 0.04, defend: false, dash: false, rescue: true, crate: 140, edge: false, line: false, predict: false, focus: 0.7 },
+  veryhard: { label: 'Very hard', blurb: 'Blocks and counters your skills with its own.', think: 4, horizon: 22, react: 6, notice: 0.9, noise: 8, fire: 0.75, lead: true, skill: 0.2, defend: true, dash: true, rescue: true, crate: 260, edge: false, line: false, predict: false, focus: 0.7 },
+  extreme: { label: 'Extreme', blurb: 'Learns your habits and predicts your moves.', think: 2, horizon: 24, react: 1, notice: 1, noise: 0, fire: 1, lead: true, skill: 1, defend: true, dash: true, rescue: true, crate: 400, edge: true, line: true, predict: true, focus: 0.6 },
 };
 
-const SHOT_RANGE = { [PISTOL]: 220, [SHOTGUN]: 130, [FLAME]: 90, [ROCKET]: 300, [SNIPER_GUN]: 350 };
+const SHOT_RANGE = { [PISTOL]: 220, [SHOTGUN]: 130, [FLAME]: 200, [ROCKET]: 300, [SNIPER_GUN]: 350 };
 const TRACK_STEPS = 48;
 const MAX_THREATS = 24;
 const SEEN_LIMIT = 400;
 const URGENT_STEPS = 8;
 const DOOMED = 600;
+// Past the floors, getting back onto any of them beats staying out, however far from the goal it lands.
+const OFF_STAGE_ROUTE = 900;
 const DEAD = 3000;
 // The second jump and the dash are what save you from a fall, so they aren't spent on a dodge a single jump could do.
 const DASH_COST = 45;
@@ -72,11 +78,12 @@ const landingOn = (x, half, y) => {
 };
 const hasFloor = (x, y) => landingOn(x, 0, y) >= 0;
 
-// Which platform to head for next to get from any platform to any other, worked out once per map.
+// Which platform to head for next to get from any platform to any other, worked out once per map, and again when a road room adds or takes
+// away a floor (Area 18's walks and logs), since it's kept by index.
 const navs = new WeakMap();
 export function navFor(platforms) {
   let nav = navs.get(platforms);
-  if (nav) return nav;
+  if (nav && nav.n === platforms.length) return nav;
   const n = platforms.length;
   const links = platforms.map((a) =>
     platforms.flatMap((b, j) => {
@@ -86,7 +93,8 @@ export function navFor(platforms) {
       return (rise > 0 ? rise <= 140 && gap <= 90 : gap <= 150) ? [j] : [];
     }),
   );
-  nav = { hops: [], next: [] };
+  // A road runs far past the arena's width, so "off the stage" is measured from its own floors.
+  nav = { n, hops: [], next: [], l: Math.min(0, ...platforms.map((p) => p.x)), r: Math.max(W, ...platforms.map((p) => p.x + p.w)) };
   for (let goal = 0; goal < n; goal++) {
     const hops = new Array(n).fill(Infinity);
     const next = new Array(n).fill(goal);
@@ -239,20 +247,21 @@ function readThreats(s, p, b) {
   for (const n of s.knives) if (n.o !== p.id && notice(s, b, n.id)) add({ kind: 'ball', x: n.x, y: n.y, vx: n.vx, vy: 0, ttl: n.t, radius: KNIFE_HIT, cost: HIT_WEIGHT.knife, push: 0 });
   for (const v of s.vacs) if (v.open && v.o !== p.id && notice(s, b, v.id)) add({ kind: 'vac', x: v.x, y: v.y, ttl: v.t, cost: HIT_WEIGHT.vac, push: 0 });
   for (const r of s.rocks) if (notice(s, b, r.id) && within(r.x, r.y, 400)) add({ kind: 'ball', x: r.x, y: r.y, vx: r.vx, vy: r.vy, ttl: 60, radius: METEOR_RADIUS, cost: HIT_WEIGHT.rock, push: Math.sign(r.vx) || 1 });
-  for (const k of s.hooks) if (k.o !== p.id && k.c === undefined && notice(s, b, k.id)) add({ kind: 'ball', x: k.x, y: k.y, vx: k.vx, vy: 0, ttl: k.t, radius: HOOK_HIT, cost: HIT_WEIGHT.hook, push: -k.f });
+  for (const k of s.hooks) if (k.o !== p.id && k.c === undefined && notice(s, b, k.id)) add({ kind: 'ball', x: k.x, y: k.y, vx: k.vx, vy: 0, ttl: k.t, radius: k.r ?? HOOK_HIT, cost: HIT_WEIGHT.hook, push: -k.f });
   for (const w of s.waves) if (w.o !== p.id && !w.hit.includes(p.id) && notice(s, b, w.id)) add({ kind: 'wave', x: w.x, y: w.y, vx: w.vx, ttl: w.t, cost: HIT_WEIGHT.wave, push: Math.sign(w.vx) });
   for (const w of s.storms) if (w.o !== p.id && notice(s, b, w.id)) add({ kind: 'storm', x: w.x, y: w.y, vx: w.vx, ttl: w.t, cost: HIT_WEIGHT.storm, push: Math.sign(w.vx) });
   // A gift isn't worth following bounce by bounce: it slows quickly and its blast is 200 wide.
   for (const g of s.gifts) if (g.o !== p.id && notice(s, b, g.id)) add({ kind: 'gift', x: g.x + g.vx * g.t * 0.5, y: g.y, ttl: g.t, cost: HIT_WEIGHT.gift, push: 0 });
   for (const d of s.dogs) if (d.o !== p.id && notice(s, b, d.id) && within(d.x, d.y, 300)) add({ kind: 'dog', x: d.x, y: d.y, ttl: d.t, cost: HIT_WEIGHT.dog, push: d.f });
-  for (const t of s.traps) if (t.o !== p.id && t.g && notice(s, b, t.id) && within(t.x, t.y, 200)) add({ kind: 'trap', x: t.x, y: t.y, ttl: 999, cost: HIT_WEIGHT.trap, push: 0 });
+  for (const t of s.traps) if (t.o !== p.id && t.g && notice(s, b, t.id) && within(t.x, t.y, 200)) add({ kind: 'trap', x: t.x, y: t.y, r: t.r ?? TRAP_REACH, ttl: 999, cost: HIT_WEIGHT.trap, push: 0 });
   for (const o of s.players) {
     if (o.id === p.id || o.lives <= 0 || o.hero === null) continue;
     if (o.gd > 0 && within(o.x, o.y, 160) && b.level.defend) add({ kind: 'guard', x: o.x, y: o.y, ttl: o.gd, cost: HIT_WEIGHT.guard, push: Math.sign(p.x - o.x) || 1 });
     // A shot that hasn't been fired yet. Beams and hooks are too fast to dodge afterwards, so a very hard bot won't stand in line for one.
     if (b.level.line && o.iv === 0) {
       const beam = GUNS[o.gun].beam && o.c === 0;
-      const castable = (o.hero === ANGLER || o.hero === TRAPPER) && o.cd === 0;
+      const lines = (h) => h === ANGLER || h === TRAPPER;
+      const castable = (lines(gearOf(o, 0)) && o.cd === 0) || (lines(o.h2) && o.cd2 === 0);
       if (beam || castable) add({ kind: 'line', x: o.x, y: muzzleY(o), f: o.f, ttl: 999, after: 0, cost: castable ? 30 : 18, push: o.f });
       // Ending a move level with a gun pointing at you means dodging a stream of bullets with your jumps already spent.
       else add({ kind: 'line', x: o.x, y: muzzleY(o), f: o.f, ttl: 999, after: b.level.horizon - 8, cost: GUNS[o.gun].knock * 0.6, push: o.f });
@@ -291,7 +300,7 @@ function threatHits(th, q, t, half, height) {
     case 'guard':
       return Math.abs(q.x - th.x) <= GUARD_TOUCH && Math.abs(q.y - th.y) <= height;
     case 'trap':
-      return q.g && Math.abs(q.y - th.y) <= 4 && Math.abs(q.x - th.x) <= half + TRAP_REACH;
+      return q.g && Math.abs(q.y - th.y) <= 4 && Math.abs(q.x - th.x) <= half + th.r;
     case 'line':
       return t >= th.after && Math.sign(q.x - th.x) === th.f && th.y > q.y - height && th.y < q.y;
     default:
@@ -306,7 +315,7 @@ function shortfall(q, half) {
   const carry = Math.abs(q.vx) > MAX_RUN ? (q.vx - Math.sign(q.vx) * MAX_RUN) / 0.04 : 0;
   const x = q.ds > 0 ? q.x : q.x + carry;
   const rise = (q.j >= 2 ? 150 : q.j === 1 ? 75 : 0) + (q.vy < 0 ? (q.vy * q.vy) / 3.2 : 0);
-  const across = MAX_RUN * (q.j * 25 + 12) + (q.dc === 0 ? 110 : 0);
+  const across = MAX_RUN * (q.j * 25 + 12) + (q.dc === 0 ? DASH_STEPS * DASH_SPEED : 0);
   let best = Infinity;
   let near = Infinity;
   for (const pl of PLATFORMS) {
@@ -321,8 +330,19 @@ function shortfall(q, half) {
 const roll = { hitIn: -1, threat: null, doomed: false };
 const scratchBody = {};
 
+// How far it still is to the goal from a floor: the hops left, the walk to the next hop, and the walk after it.
+function routeCost(x, at, goal, nav) {
+  if (goal.at < 0 || goal.at === at) return Math.abs(x - goal.x);
+  const hops = nav.hops[goal.at]?.[at];
+  const pl = PLATFORMS[nav.next[goal.at]?.[at]];
+  // A floor came or went since the goal was picked: plain distance until the next plan.
+  if (hops === undefined || !pl) return Math.abs(x - goal.x);
+  const hopX = Math.max(pl.x + 20, Math.min(pl.x + pl.w - 20, x));
+  return (hops === Infinity ? 6 : hops) * 100 + Math.abs(x - hopX) + Math.abs(hopX - goal.x);
+}
+
 function tryMove(c, p, s, plan) {
-  const { threats, horizon, goal, nav, aim, gunNow } = plan;
+  const { threats, horizon, goal, nav, aim, gunNow, stay } = plan;
   const q = Object.assign(scratchBody, p);
   let score = 0;
   let hitMask = 0;
@@ -360,9 +380,10 @@ function tryMove(c, p, s, plan) {
         shotDone = true;
       }
     }
-    if (q.y > H + OUT_MARGIN || q.x < -OUT_MARGIN || q.x > W + OUT_MARGIN) {
+    // Rods' flood counts from the warning on, so he gets off the bottom row before the water comes.
+    if (q.y > H + OUT_MARGIN || q.y > plan.sea || q.x < nav.l - OUT_MARGIN || q.x > nav.r + OUT_MARGIN) {
       roll.doomed = true;
-      return score - DEAD;
+      return score - stay - DEAD;
     }
   }
   const half = bodySize(q).w / 2;
@@ -371,18 +392,12 @@ function tryMove(c, p, s, plan) {
     const { past, gap } = shortfall(q, half);
     if (past > 0) {
       roll.doomed = true;
-      return score - DOOMED - past * 2;
+      return score - stay - DOOMED - past * 2;
     }
-    return score - 40 - gap - (2 - Math.min(q.j, 2)) * 30;
+    // Measured from where it stands now, so leaving the floor is always worse than staying on it. A flat cost here beat any long walk, and a bot paced at the ledge forever.
+    return score - stay - 40 - gap - (2 - Math.min(q.j, 2)) * 30;
   }
-  let way = Math.abs(q.x - goal.x);
-  if (goal.at >= 0 && goal.at !== at) {
-    const hops = nav.hops[goal.at][at];
-    const pl = PLATFORMS[nav.next[goal.at][at]];
-    const hopX = Math.max(pl.x + 20, Math.min(pl.x + pl.w - 20, q.x));
-    way = (hops === Infinity ? 6 : hops) * 100 + Math.abs(q.x - hopX);
-  }
-  score -= way;
+  score -= routeCost(q.x, at, goal, nav);
   if (q.g && (!hasFloor(q.x - 40, q.y) || !hasFloor(q.x + 40, q.y))) score -= 12;
   return score;
 }
@@ -393,7 +408,7 @@ function chooseTarget(s, p, b) {
   let best = null;
   let bestScore = Infinity;
   for (const o of s.players) {
-    if (o.id === p.id || o.lives <= 0 || o.hero === null || o.iv > 0 || o.i > 0) continue;
+    if (o.id === p.id || o.lives <= 0 || o.hero === null || o.iv > 0 || o.i > 0 || (p.crew && o.crew === p.crew)) continue;
     let score = Math.hypot(o.x - p.x, (o.y - p.y) * 1.5) * (o.id === b.human ? b.level.focus : 1);
     if (o.id === b.targetId) score *= 0.75;
     if (score < bestScore) {
@@ -423,13 +438,15 @@ function chooseGoal(s, p, b, foe) {
       }
     }
   }
+  // A road's crew (Area 15) holds its ground while you can't be targeted: the arena's middle is thousands of px away there.
+  if (!foe && p.crew) return { x: p.x, at: landingOn(p.x, 0, p.y) };
   if (!foe) return { x: W / 2, at: landingOn(W / 2, 0, 0) };
   const at = landingOn(foe.x, 0, foe.y);
   const range = SHOT_RANGE[p.gun] ?? 240;
   // Pushing you off means standing between you and the middle of the arena.
   const side = L.edge ? Math.sign(W / 2 - foe.x) || 1 : Math.sign(p.x - foe.x) || 1;
   let x = foe.x + side * range;
-  if (p.hero === SHADE && p.iv > 0) x = foe.x + side * 120;
+  if (hasGear(p, SHADE) && p.iv > 0) x = foe.x + side * 120;
   if (at >= 0) {
     const pl = PLATFORMS[at];
     x = Math.max(pl.x + 20, Math.min(pl.x + pl.w - 20, x));
@@ -440,40 +457,47 @@ function chooseGoal(s, p, b, foe) {
 // ---------- Skills ----------
 
 // A skill to use right now, as the way to face while using it (0 = whichever way it's facing). null means don't.
-function chooseSkill(s, p, b, foe, info) {
+function chooseSkill(s, p, b, foe, info, kind, cd) {
   const L = b.level;
   const danger = info.hitIn >= 0 && info.hitIn <= URGENT_STEPS;
   const caught = p.n > 0 || p.jw > 0;
   const shot = info.threat && (info.threat.kind === 'shot' || info.threat.kind === 'ball');
   const faceThreat = info.threat ? Math.sign(info.threat.x - p.x) || p.f : p.f;
 
-  if (p.hero === NINJA && p.st > 0) {
+  if (kind === NINJA && p.st > 0) {
     // Swapping back breaks a net and escapes a drop. Any time before the log fades it also gives 3 shurikens.
+    // Only from inside the log's reach.
+    if (Math.hypot(p.x - p.sx, p.y - p.sy) > tune(p, NINJA, 'reach')) return null;
     if (L.defend && (info.doomed || caught || danger)) return 0;
     if (p.st < 20 && p.g && Math.random() < L.skill * 5) return 0;
     return null;
   }
   // The second press of these two doesn't wait for the cooldown.
-  if (p.hero === CASSIO && p.bk > 0) {
+  if (kind === CASSIO && p.bk > 0) {
     if (!foe || foe.gd > 0 || foe.i > 0) return p.bk < 10 ? 0 : null;
     const near = Math.abs(foe.y - p.y) < 30 && Math.abs(foe.x - p.x) < 640 && !lineBlocked(s, p.x, foe.x, muzzleY(p));
     return (near && Math.random() < Math.max(L.skill, 0.05)) || p.bk < 10 ? Math.sign(foe.x - p.x) || p.f : null;
   }
-  if (p.hero === DEXTAR && p.mr > 0) {
+  if (kind === DEXTAR && p.mr > 0) {
     // Harder bots save it to catch you at a ledge, but never let the mark run out.
     const prey = s.players.find((o) => o.id === p.mk);
     const worth = !L.edge || (prey && !hasFloor(prey.x + prey.f * 120, prey.y));
     return p.mr < 30 || (worth && Math.random() < Math.max(L.skill, 0.05)) ? 0 : null;
   }
-  if (p.cd > 0) return null;
+  if (kind === MAE && p.ub > 0) {
+    // Back to the umbrella to escape a drop or a net. Easy bots never think of it.
+    const landed = s.brollies.some((u) => u.o === p.id && u.g && Math.hypot(u.x - p.x, u.y - p.y) <= (u.r ?? Infinity));
+    return landed && ((info.doomed && (L.rescue || L.defend)) || (caught && L.defend)) ? 0 : null;
+  }
+  if (cd > 0) return null;
 
   if (L.defend) {
     if (danger) {
-      if (p.hero === AQUILLES || p.hero === ILLUSIONIST || p.hero === SPRINTER || p.hero === SHADE) return 0;
-      if ((p.hero === MOSSBACK || p.hero === HANDLER || p.hero === SEEDEA) && shot) return faceThreat;
-      if (p.hero === SHIFTER && info.threat.kind === 'shot' && p.g) return 0;
+      if (kind === AQUILLES || kind === ILLUSIONIST || kind === SPRINTER || kind === SHADE) return 0;
+      if ((kind === BOURBON || kind === HANDLER || kind === SEEDEA) && shot) return faceThreat;
+      if (kind === SHIFTER && info.threat.kind === 'shot' && p.g) return 0;
     }
-    if (p.hero === TETHER && (info.doomed || danger) && s.players.some((o) => o.id !== p.id && o.lives > 0 && o.iv === 0 && o.i === 0 && !(o.gd > 0))) return 0;
+    if (kind === TETHER && (info.doomed || danger) && s.players.some((o) => o.id !== p.id && o.lives > 0 && o.iv === 0 && o.i === 0 && !(o.gd > 0))) return 0;
   }
 
   if (!foe || foe.gd > 0 || foe.i > 0 || Math.random() >= (foe.n > 0 || foe.jw > 0 || foe.hk > 0 ? Math.min(1, L.skill * 3) : L.skill)) return null;
@@ -484,7 +508,7 @@ function chooseSkill(s, p, b, foe, info) {
   const clear = !lineBlocked(s, p.x, foe.x, muzzleY(p));
   // Is this enemy one shove from the drop, on the side we'd push them?
   const onEdge = !hasFloor(foe.x + face * 120, foe.y);
-  switch (p.hero) {
+  switch (kind) {
     case SNIPER:
       return up < 18 && across > 120 && clear ? face : null;
     case TRAPPER:
@@ -514,7 +538,7 @@ function chooseSkill(s, p, b, foe, info) {
     }
     case HANDLER:
       return across < 600 ? face : null;
-    case MOSSBACK:
+    case BOURBON:
       return !L.defend && across < 260 && up < 30 ? face : null;
     case RIME:
       return up < STORM_RADIUS && across < 450 ? face : null;
@@ -528,6 +552,9 @@ function chooseSkill(s, p, b, foe, info) {
       return across > 180 && across < 800 ? face : null;
     case DEXTAR:
       return up < 22 && across < 900 && clear ? face : null;
+    case MAE:
+      // Planted just ahead, so an enemy walking in gets shoved, and harder bots aim it at a ledge.
+      return p.g && up < 40 && across < 220 && (onEdge || !L.edge || Math.random() < 0.1) ? face : null;
     case VI:
       return across > 140 && across < 400 && up < 60 ? face : null;
     default:
@@ -556,8 +583,11 @@ function makePlan(s, p, b, foe) {
     const worth = 28 * (L.edge && !hasFloor(foe.x + Math.sign(foe.x - p.x) * 120, foe.y) ? 2 : 1);
     aim = foe.gd > 0 || foe.i > 0 ? null : { dir: Math.sign(foe.x - p.x) || p.f, track: b.haveHabit ? b.habit : b.track, height: bodySize(foe).h, worth };
   }
-  const onStage = landingOn(p.x, bodySize(p).w / 2, p.y) >= 0;
-  const plan = { threats, horizon: L.horizon, goal: chooseGoal(s, p, b, foe), nav: navFor(PLATFORMS), aim, gunNow: GUNS[p.gun], onStage };
+  const under = landingOn(p.x, bodySize(p).w / 2, p.y);
+  const onStage = under >= 0;
+  const goal = chooseGoal(s, p, b, foe);
+  const nav = navFor(PLATFORMS);
+  const plan = { threats, horizon: L.horizon, goal, nav, aim, gunNow: GUNS[p.gun], onStage, stay: onStage ? routeCost(p.x, under, goal, nav) : OFF_STAGE_ROUTE, sea: s.floods ? floodTop(s) : Infinity };
   let best = null;
   let bestScore = -Infinity;
   // Clumsiness goes into which way it walks. Random jumps would dodge shots by accident.
@@ -585,11 +615,11 @@ function makePlan(s, p, b, foe) {
 function wantShot(s, p, b, foe) {
   if (!foe || p.c > 0 || foe.gd > 0 || foe.i > 0) return 0;
   const L = b.level;
-  const gun = GUNS[p.eb ? SNIPER_GUN : p.gun];
+  const gun = GUNS[p.iv > 0 || p.vr > 0 ? SNUFF : p.gun];
   const dir = Math.sign(foe.x - p.x) || p.f;
   const across = Math.abs(foe.x - p.x);
   if (!gun.beam && across > gun.speed * gun.life) return 0;
-  // Coming out of hiding gives the sniper shot only once, so it's saved for a close one.
+  // A bolt from hiding is slow, so it's saved for a close one.
   if (p.iv > 0 && across > 220) return 0;
   const by = muzzleY(p);
   if (lineBlocked(s, p.x, foe.x, by)) return 0;
@@ -622,10 +652,66 @@ export function botKeys(s, b) {
     keys |= KEY.SHOOT;
     if (shotDir !== p.f) keys = (keys & ~(KEY.LEFT | KEY.RIGHT)) | (shotDir < 0 ? KEY.LEFT : KEY.RIGHT);
   }
-  const face = chooseSkill(s, p, b, foe, b.info);
-  if (face !== null && !(p.b & KEY.SKILL)) {
-    keys |= KEY.SKILL;
+  // K then L, each judged on its own; at most one press a step.
+  for (const [kind, cd, key] of [[gearOf(p, 0), p.cd, KEY.SKILL], [p.h2, p.cd2, KEY.SKILL2]]) {
+    if (kind === null || kind === undefined) continue;
+    const face = chooseSkill(s, p, b, foe, b.info, kind, cd ?? 0);
+    if (face === null || p.b & key) continue;
+    keys |= key;
     if (face) keys = (keys & ~(KEY.LEFT | KEY.RIGHT)) | (face < 0 ? KEY.LEFT : KEY.RIGHT);
+    break;
   }
   return keys;
+}
+
+
+// ---------- Mech William (Area 14) ----------
+// His legs and his cannon. The fight room runs his big moves and his hops (every hop is a Ground Slam); this only walks, drops, aims and shoots,
+// and marks where it would hop from to climb toward you (`upTo`). Same keys and rules at every level: the level only changes how sharp it is.
+export const newMechBrain = (level) => ({ level, at: 0, dir: 0, seen: 0, keep: 170 + Math.random() * 90, upTo: null });
+
+// Dec 7: he stands only on the bay floor (`big`).
+const hotUnder = (x, y) => PLATFORMS.some((l) => l.big && l.y > y && x > l.x && x < l.x + l.w);
+
+export function mechKeys(s, me, foe, b) {
+  const L = b.level;
+  b.upTo = null;
+  if (!me || me.lives <= 0 || !foe || foe.lives <= 0 || foe.hero === null) return 0;
+  const half = bodySize(me).w / 2;
+  const on = PLATFORMS.find((l) => l.big && l.y === me.y && me.x + half > l.x && me.x - half < l.x + l.w);
+  const dx = foe.x - me.x;
+  const toward = Math.sign(dx) || me.f;
+  // He likes you at cannon range, not in his face.
+  let goal = foe.x - toward * b.keep;
+  // You're above him: walk under the nearest hot ledge a row up and say where to hop from.
+  if (on && foe.y < me.y - 40) {
+    let best = Infinity;
+    for (const l of PLATFORMS) {
+      if (!l.big || l.y >= me.y || me.y - l.y > 90) continue;
+      const lo = Math.max(l.x + 10, on.x + half);
+      const hi = Math.min(l.x + l.w - 10, on.x + on.w - half);
+      if (lo > hi) continue;
+      const x = Math.max(lo, Math.min(hi, foe.x));
+      const cost = Math.abs(x - me.x) + Math.abs(x - foe.x) * 0.5;
+      if (cost < best) {
+        best = cost;
+        b.upTo = x;
+      }
+    }
+    if (b.upTo !== null) goal = b.upTo;
+  }
+  const down = foe.g && foe.y > me.y + 30 && hotUnder(me.x, me.y);
+  if (--b.at <= 0) {
+    b.at = L.think + 2;
+    b.dir = Math.abs(goal - me.x) > 14 ? Math.sign(goal - me.x) : 0;
+    if (Math.random() * 100 < L.noise * 0.4) b.dir = Math.floor(Math.random() * 3) - 1;
+  }
+  let dir = b.dir;
+  // The bay floor's holes (Dec 7): the fight room's `jet` (campaign.js mechKit) stops him at a lip and carries him over.
+  // The cannon fires only along his row, and only once he's had time to notice you there.
+  const inLine = foe.y > me.y - bodySize(foe).h && foe.y < me.y + 12 && Math.abs(dx) < GUNS[PISTOL].speed * GUNS[PISTOL].life && !(foe.i > 0) && !(foe.iv > 0);
+  b.seen = inLine ? b.seen + 1 : 0;
+  const shoot = inLine && b.seen > L.react && me.c === 0 && Math.random() < L.fire * 0.25;
+  if (shoot) dir = toward;
+  return (dir < 0 ? KEY.LEFT : dir > 0 ? KEY.RIGHT : 0) | (shoot ? KEY.SHOOT : 0) | (down ? KEY.DOWN : 0);
 }

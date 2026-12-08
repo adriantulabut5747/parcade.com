@@ -72,7 +72,7 @@ const tap = async (p, k) => {
   await setKeys(p, 0);
   await sleep(70);
 };
-const NAMES = ['Sniper', 'Trapper', 'Ninja', 'Sprinter', 'Shifter', 'Santa', 'Dusk', 'Aquilles', 'Illusionist', 'Poacher', 'Angler', 'Handler', 'Mossback', 'Rime', 'Tether', 'Shade', 'Seedea', 'Cassio', 'Dextar', 'VI'];
+const NAMES = ['Sniper', 'Trapper', 'Ninja', 'Sprinter', 'Shifter', 'Santa', 'Dusk', 'Aquilles', 'Illusionist', 'Poacher', 'Angler', 'Handler', 'Bourbon', 'Rime', 'Tether', 'Shade', 'Seedea', 'Cassio', 'Dextar', 'VI', 'Mae'];
 
 const home = await open();
 await home.size(1280, 720);

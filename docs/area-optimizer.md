@@ -1,0 +1,256 @@
+# Area optimizer
+
+The playbook for making an area run smoothly without changing how it looks. Adrian points at an area ("run the area optimizer on
+Area 7"), and this is followed start to finish. It worked on Area 9 (Dec 5) and Area 5, Larchfall (Dec 5); both logs are at the end.
+
+## What Adrian asked (his words, the brief for every run)
+
+Area 9, Dec 5:
+
+> this are feels so laggy and stutters like FPS, can you try to maybe optimize more stuffs, like alot, without changin that much
+> visuals, then give me a report why it lags whats causes it and rank em
+
+Larchfall, Dec 5:
+
+> now do the same on larchville and create a md file, area optimizer, and list all, everything, my prompt too, so that i just point
+> other areas later on and do the same thing that you did cuz its so effective!
+
+So, on every run:
+- optimize a lot, measured, not guessed;
+- the look stays the same (prove it, step 6);
+- end with a report: why it lagged, every cause ranked worst first, numbers before and after, what was not changed and why, what he
+  should look at.
+
+## The kinds of lag, in the order they usually hurt
+
+A stutter is almost always one long frame, not a slow average. Look for these first, in this order:
+
+1. **A quality step throws the caches away.** client.js `watchSpeed` steps quality down (×0.8) when frames average over 20 ms, and
+   `applyQuality` calls `setSpriteScale` and the area's bakes. Any cache keyed on the exact sharpness (`key !== px`, `q === spriteScale`)
+   rebakes everything at once, which makes the next frames slower still, which steps quality down again. Seen: heroes.js sprites,
+   killpit.js `roadB`/`hideB` (Area 9, up to 0.7 s freezes); Larchfall's chunks, big trees, house sides, gate (Dec 5).
+   **Fix:** keep anything baked sharper (`baked.q >= q`), draw it scaled; rebake only on a step up, and then slowly (step 3).
+2. **A big picture baked in the frame it first shows.** Tiles, chunks, props painted on first sight. Seen: Area 9's ground tiles
+   (15-17 ms each, two at once), the falls' cut (40 ms), roof (25 ms); Larchfall's 640-wide chunks (100-160 ms each, once every 3 s
+   of running).
+   **Fix:** bake ahead, out of sight, in the direction you're walking (step 3).
+3. **One bake step bigger than a frame.** Even baked ahead, a single 40 ms painter call is a 40 ms frame. Seen: Larchfall's
+   `landBack` (43 ms), `groundLip` (24 ms).
+   **Fix:** split the painter by x (step 4).
+4. **Hot leaf functions inside bakes.** Noise called again and again for the same x, one `fill()` per tiny ellipse, things drawn
+   wholly off the canvas.
+   **Fix:** memoize, batch, cull (step 5). Usually 5-15% less bake work.
+5. **Steady fill**, in screens of pixels a frame (sky, parallax layers, light maps, glows, vignette, fog). Area 9 about 12.7 screens,
+   Larchfall about 11. Fine on Adrian's GTX 1660 Ti; it can trip the quality governor on a weaker card.
+   **Don't cut it:** cutting it changes the look. Report it with the numbers and who draws what (`WHO=1`).
+6. **Eviction margins.** Caches dropped some way behind you get rebaked when you double back. Report it; bake-ahead covers most of it.
+7. **CPU per frame** (save/restore, a few hundred drawImage calls) is usually 3-5 ms and not the problem. Say so if it isn't.
+
+## Step 1: find the area's drawing
+
+- Read its rows in `docs/files.md` and its notes in `docs/campaign.md`.
+- Find where client.js draws it:
+  - `drawRoadWorld`: the back, e.g. `road.larch` calls `Larch.drawLarchBack`;
+  - art.js `drawCampaignWorld`: the world, e.g. `drawLarchWorld`;
+  - `drawHookOver`: the light and front layers.
+- In the area's files, list every cache: grep `canvas(`, `new Map()`, `sprite(`, `baked(`. For each one, note:
+  - what its key is (does it include the sharpness?);
+  - when it bakes (first sight? all visible pieces in one frame?);
+  - when it's let go.
+- Find the dev URL that opens it (client.js, near `params.has(`) and a spot to teleport to. Roads that open on a lesson card or a film
+  don't let you walk at first: teleport past them (`TP`).
+
+## Step 2: measure before touching anything
+
+Needs the page server on 8766 and headless Chrome on 9333 (CLAUDE.md, Gotchas).
+
+```
+TP=-400,150 HOLD=d NOPX=1 node browser-tests/film-perf.mjs "campaign=1&larch=1" 9000 1
+TP=4400,150 HOLD=a NOPX=1 node browser-tests/film-perf.mjs "campaign=1&larch=1" 9000 1
+```
+
+(run each again with `4` in place of `1`)
+
+- `NOPX=1`: honest frame times. The pixel counter's wrapper costs about a fifth of a frame.
+- `TP=x,y`: teleport first, retried until it lands.
+- `HOLD=d` / `HOLD=a`: run right / left. Measure both directions, because caches often only look ahead one way.
+- The last argument is CPU throttle: `1` is Adrian's PC, `4` stands in for a weak one.
+- What to read: fps, median, p99, max, `end at [x, y]` (check it actually moved), the quality at the end (did it step down?), and
+  `frames over 40 ms`.
+- `WHO=1` (without `NOPX`): pixels a frame by the line that drew them, for the steady fill (cause 5).
+- `EVAL=js`, `AFTER=js`: run something first, print something at the end.
+- `KEEPSAVE=1`: keep the profile's own save.
+
+**Noise is real.** The machine and the headless Chrome are shared with other sessions. Random ~1 s frames, or a run that never left
+the start, mean interference, not your code.
+- Run everything at least twice.
+- Alternate old and new code run by run (copy the old files aside first: `cp site/x.js E:/claude-tmp/.../x.orig.js`).
+- Compare the pairs, never one run against another hour's run.
+- Close the tabs your failed runs leave behind (film-perf now closes its own on failure). List them with
+  `curl -s http://127.0.0.1:9333/json/list`. Close only your own; another session's tabs (for example `bearlab.html`) stay.
+
+## Step 3: time the suspects
+
+**A timing probe.** In an ES module a function declaration's binding can be reassigned inside its own module, and importers see the
+new one. So paste this at the end of the area's file (temporarily, then delete it), naming its functions:
+
+```js
+// PROBE-START
+{
+  const P = (globalThis.__lfp ??= []);
+  const w = (n, f) => function (...a) { const t = performance.now(); const r = f.apply(this, a); const d = performance.now() - t; if (d > 4) P.push([n, +d.toFixed(1), Math.round(t)]); return r; };
+  bakeChunk = w('bakeChunk', bakeChunk); paintWorld = w('paintWorld', paintWorld); drawLarchWorld = w('drawLarchWorld', drawLarchWorld);
+}
+// PROBE-END
+```
+
+Then print the slow calls with
+`AFTER="JSON.stringify(__lfp.filter(e => e[1] > 8 && e[2] > __ft[0]))"`. Their timestamps line up with the long frames in `__ft`.
+Notes on the probe:
+- `const` arrow functions can't be wrapped this way.
+- Imported functions can't be reassigned from the importing module: put a second probe in the module that exports them.
+
+**A bake profile.** Give the area a dev-only export that bakes everything whole (Larchfall's `bakeAll`) and profile it:
+
+```
+node browser-tests/bake-profile.mjs "(await import('/larchfall.js')).bakeAll()" "campaign=1&larch=1"
+```
+
+It prints the total time, then the top functions by self time and by total time. Total time shows which painter, self time shows
+which leaf. Run it before and after each change in step 5. One profile isn't proof: run it twice.
+
+## Step 4: the fixes, as built
+
+**Keep sharper bakes (cause 1):**
+- heroes.js `setSpriteScale` clears only when quality goes up.
+- killpit.js keeps `roadB`/`hideB` when `q >= bq`.
+- larchfall.js:
+  - each chunk keeps `c.px` (`fresh(c, px)` is `c.px >= px`);
+  - big trees: `!(bigKey >= px)`;
+  - houses: `L.spr?.q >= q`, drawn with their own `L.spr.q`;
+  - gate: `gateBake.key >= px`.
+- Anything that maps a sprite's pixels by its sharpness must use the sharpness it was baked at, not today's.
+
+**Bake ahead (cause 2):**
+- Area 9 (mossart.js `bakeNext`, mosslife.js `warmProps`):
+  - one picture every 4th frame;
+  - the tile builders (`greenT`, `wallT`, `roofT`, `dressT`) return `[key, box, paint, q]`, so the same tile can be baked ahead or on
+    sight.
+- Larchfall (larchfall.js `bakeNext`):
+  - a chunk's bake is a generator (`bakeSteps`) that yields after each ground run, tree, house, deck, prop and band of light rows;
+  - a job runs about `BUDGET` (4 ms) of steps a frame;
+  - the order is: missing chunks two ahead the way you walk (`dir`), then one behind, then blunter ones;
+  - only the chunk next to the screen the way you're walking bakes every frame; any other bakes every third frame (`slow`). Baking
+    every frame at 4x kept frames long enough to step quality down;
+  - a chunk that's needed before it's ready finishes at once (`drain`), so nothing is ever missing on screen;
+  - the old one-shot function stays as `drain(generator)` for callers that bake whole (kenrise.js `all`).
+
+**Split a painter by x (cause 3):** larchfall.js `sliced(g, a, b, paint, base)`.
+- It paints the range in two halves.
+- Each half is clipped to its own strip, cut on a whole device pixel (`Math.round(x * m.a + m.e)`) so no seam shows, and painted
+  `PAD` (160) further either side.
+- It's exact only if:
+  - the painter places everything by absolute x (`hash(x, k)`, grids like `Math.ceil(a / 23) * 23`, seeds from absolute numbers);
+  - **loops that step from the range's own start** (`for (let x = a; x < b; x += 3)`) keep their phase: the second half starts a
+    multiple of 24 from the painter's own start (`base`);
+  - nothing reaches further than `PAD` past where it's placed. Larchfall's bank courses are cells of 140 with their start seeded from
+    the range, so the pad must cover a cell.
+- `g.cull = [x0, x1]` tells a painter which strip it's painting, so it can skip items that can't reach it (larchground.js `landBack`).
+- It costs about a third more work for those painters, so only background bakes slice (`SPLIT`); a bake needed now runs whole.
+
+**Leaf work (cause 4):**
+- `memo(f)` for functions of x alone that ribbons ask for again and again (larchground.js `lipWob`, `earthDepth`, `shoulder`,
+  `backHump`). Exact.
+- Fill runs of one opaque colour as one path (larchfall.js `canopy`): `moveTo` the ellipse's start before each `ellipse` or the path
+  joins them with lines. Only for 7-character hex colours; anything with alpha is filled on its own. It differs only on a few edge
+  pixels.
+- Skip items that can't reach the canvas: compute the canvas's world span from `g.getTransform()`; allow the item's own size plus a
+  margin.
+
+## Step 5: prove the look is the same
+
+Live stills move (water, people, clouds), so compare the bakes themselves:
+1. Copy the old files into `site/` under temporary names (`larchfall_orig_tmp.js`, `larchground_orig_tmp.js`).
+2. Point their imports at each other (`sed "s#'./larchground.js'#'./larchground_orig_tmp.js'#"`).
+3. Add a dev export to both that bakes one piece.
+4. In one page, import old and new, bake the same pieces at the same sharpness, and compare `getImageData`: pixels off by more than
+   1, by more than 8, the largest difference.
+5. Do the same for old against old first. That's the noise floor: on Larchfall a few dozen pixels, none off by more than 8.
+6. Where it differs, bucket the differing pixels by column and row to find them, and save crops plus a diff map amplified ×4 or ×16,
+   then look at them.
+7. Delete the temporary copies after.
+
+What the differences meant on Larchfall:
+- A vertical line where a ground run starts: a loop's phase (fixed with `base`).
+- A dotted line along a cut: the same.
+- ±1-2 levels over whole areas: raster noise. Fine.
+- Isolated edge pixels: the batched fills. Fine.
+
+A pixel rule (`/rate`) isn't needed for a speed pass. Run `/rate` only if the look was meant to change.
+
+## Step 6: finish
+
+- `node --check` every edited file. Load the page once for module errors: `node browser-tests/url-shot.mjs out.jpg "<query>" 6000`
+  prints `errors: none`. Duplicate declarations only show there; `node --check` treats a module as a script.
+- Remove every probe and temporary file. Keep dev-only bake exports (they're labelled) for next time.
+- Close your leftover tabs in the headless Chrome.
+- `docs/campaign.md`: a dated note for the area, Adrian's ask vs my fixes, the causes ranked, "mine, unseen".
+- `docs/files.md`: the changed functions in each file's row.
+- Log the run at the end of this file.
+
+## Step 7: the report
+
+Plain words, worst first:
+1. Each cause: what it is, where it was, how bad (ms at normal speed and at 4x), what was done.
+2. A before and after table: worst frame, frames over 40 ms, fps at 4x, quality held or stepped, both directions.
+3. What wasn't changed and why (steady fill, anything that would change the look).
+4. That the look is unchanged and how it was checked.
+5. What Adrian should look at (where to walk, which way).
+6. Anything found on the way that's not part of the speed pass (an art bug that was already there), flagged, not fixed.
+7. Which servers were restarted.
+
+## Pitfalls met
+
+- Roads that open on a lesson card don't let `HOLD` move you. Teleport past (`TP`) and check `end at`.
+- The first frames after `Profiler.start` used to read as a 0.4-1.8 s hitch; film-perf waits 400 ms before the clock starts.
+- `film-perf` without `NOPX` inflates CPU by about 22%.
+- Shared Chrome: leaked tabs keep running the game and skew everything after (Chrome at 6 GB on Dec 5).
+- `node --check` misses duplicate module-level names (a second `bakeAhead` in mossart.js broke the page).
+- Canvas state carries from one painter to the next. A clip needs `save`/`restore`, which resets fill and stroke styles. Check that
+  the next painter doesn't read leftovers (Larchfall's don't: carrying them over was tried, changed nothing, and was taken out).
+- A teleport over a pit drops you back in; pick a spot on solid ground.
+
+## Log
+
+**Area 9, past the Kill Pit (Dec 5).** Files: heroes.js, killpit.js, mossart.js, mosslife.js.
+
+| Cause | Before | After |
+|---|---|---|
+| Quality step rebaking every sprite and the pit's pictures | 0.73 s freezes at 4x | kept |
+| Ground tiles baked on sight | 15-17 ms each, about 50 at 4x, often two at once | baked ahead every 4th frame |
+| Props on first sight | falls' cut 40 ms, roof 25, ribs, gates, perches, rays | warmed within 1400 |
+
+- Normal speed: worst frame 18 ms after.
+- 4x: worst 66-83 ms, quality held (before: 1.8 s worst, 1 frame in 100 over 100 ms).
+- Fill about 12.7 screens a frame, left as is.
+
+**Area 5, Larchfall (Dec 5).** Files: larchfall.js, larchground.js; film-perf.mjs gained `TP`, the end line and tab cleanup;
+bake-profile.mjs is new.
+
+| Cause | Before | After |
+|---|---|---|
+| Chunk bake in one frame (paint 56-80 ms, land behind 35-70, light 10) | 100-160 ms frames every 3 s of running (300 ms-1 s at 4x) | sliced bake ahead |
+| Quality step clearing every chunk | rebake all | kept |
+| Single big painters | `landBack` 43 ms, `groundLip` 24 ms | halves |
+| Leaf work (canopy, noise on the edge, off-canvas items) | | 12% less (all chunks 3.07 s → 2.70 s) |
+
+| | Before | After |
+|---|---|---|
+| Normal speed, rightward | 3 hitches of 117-150 ms per 9 s | worst 20-33 ms, none over 40 |
+| Normal speed, leftward | hitches of 117 ms | worst 33 ms, none over 40 |
+| 4x, rightward | 49 fps, hitches of 300-700 ms | 54-56 fps, worst 133 ms |
+| 4x, leftward | 32-35 fps, hitches up to 1 s, quality stepped to 1.4 | 44-54 fps, worst 100-183 ms, quality held or 1.4 |
+
+- Pixel diff of every chunk, old against new: within about 0.1% of pixels, nearly all by 8 levels or less.
+- Fill about 11 screens a frame, left as is: sky, six parallax layers 3.6, two sun glows 1.5, fog 1, vignette 1, chunks 1.6.
+- Found on the way, not touched: a hard vertical light edge where the Way Down's mouth meets the first yard (old code too).

@@ -1,8 +1,32 @@
 // Things flying through the arena and every skill and hit animation. No game rules here.
-import { ARC, DECOY_STEPS, DOG_HP, FALL_STEPS, FALL_W, FLAME, H, ITEMS, LASER, MINIGUN, NET_STEPS, RIFLE, ROCKET, SHOTGUN, SHURIKEN, SNIPER_GUN, VAC_RADIUS, VAC_STEPS, W, WALL_H, WALL_HP, WALL_STEPS, WALL_W } from './sim.js';
-import { play } from './audio.js';
-import { LAVA_Y } from './art.js';
-import { CREAM, GOLD, INK, drawBike, drawHero, drawItemIcon, drawKnife, outlined, sprite, stamp, star } from './heroes.js';
+import { glow as glowAt, waterRim, waterGlints } from './paint.js';
+import { drawNade } from './powder.js';
+import { BRUTE_K, LASER_FADE, LASER_LIVE, LASER_WARN, MAPS, STEPS_PER_SEC, TURRET_HP, TURRET_WARM } from './sim.js';
+import { BIG_FOLLOW, BIG_LAND, BIG_LIE, BIG_R, BIG_WIND, SLIDE_WARN } from './sim.js';
+import { BEAR, BEAR_H, BEAR_HP, BEAR_ROAR, CAGE_HANG, CAGE_W, CAGE_WARN, DRIVE_LIVE, DRIVE_WARN, PH, PLATFORMS, SNARE_HOLD, SNARE_LIFT, SNARE_R, SNARE_WARN } from './sim.js';
+import { ARC, DECOY_STEPS, DOG_HP, FALL_STEPS, FALL_W, FLAME, H, ITEMS, LASER, MINIGUN, NET_STEPS, RIFLE, ROCKET, SHOTGUN, SHURIKEN, SNIPER_GUN, SNUFF, VAC_RADIUS, VAC_STEPS, W, WALL_H, WALL_HP, WALL_STEPS, WALL_W } from './sim.js';
+import { play, playAt } from './audio.js';
+import { HUSH_CANDLES, LAVA_Y, babySprite, groveSlab, setCandles } from './art.js';
+import { HAWK_FOLLOW, HAWK_DROP, HAWK_R, HAWK_UP, NINJA, RIDE_AIM, RIDE_HAND, RIDE_WARN, SINK_DOWN, SINK_R, SINK_RISE, SUB_SEAL, SUB_TWITCH, SUB_WAIT, TLOG_A, TLOG_H, TLOG_PASS, TLOG_W, TLOG_WARN, logAngle, logAt } from './sim.js';
+import { LURK_R, LURK_UP, LURK_WARN, SNUFF_DARK, SNUFF_LIGHT, SNUFF_WARN, VEIL_LIFE, VEIL_W, VEIL_WARN } from './sim.js';
+import { LITTLE, LITTLE_FLAT, LITTLE_FROM, LITTLE_GAP, LITTLE_LIFE, LITTLE_R, LITTLE_UP, LITTLE_WARN, STONE_R, STONE_WARN, SWELL_SPEED, SWELL_WARN } from './sim.js';
+import { GROVE_END, GROVE_FORMS, GROVE_MOVE, GROVE_WARN, slabAt } from './sim.js';
+import { FLOOD_AFTER, FLOOD_END, FLOOD_FROM, FLOOD_HOLD, FLOOD_RISE, FLOOD_WARN, GILL_LIFE, GILL_TALL, GILL_W, GILL_WARN, SWING_CAST, SWING_ROOF, SWING_TIME, SWING_WARN, floodLevel, swingAt } from './sim.js';
+import { ANGLER } from './sim.js';
+import { SPRAY_FADE, SPRAY_SWEEP, SPRAY_WARN, sprayX } from './sim.js';
+import { rodTip, swingGrip } from './rods.js';
+import { rigToll } from './rig.js';
+import { FIRE_LIFE, FIRE_W, GLIDE_OVER, GLIDE_WARN, LANTERN_FALL, LANTERN_HANG, PW, TWIRL_BURST, TWIRL_PULL, TWIRL_R, TWIRL_WARN } from './sim.js';
+import { stampEavesLantern } from './art.js';
+import { paintTrap } from './trap.js';
+import { drawTake, TAKE_MS } from './shark.js';
+import { drawRiseWall } from './kenrise.js';
+import { fanSprite, silhouetteSprite } from './heroes.js';
+import { bruteBody } from './boss.js';
+import { stand } from './sniper.js';
+import { DOG, DOG_COATS, drawHound } from './dog.js';
+export { DOG, DOG_COATS, drawHound };
+import { CREAM, GOLD, INK, drawBike, drawHero, drawItemIcon, drawKnife, outlined, sprite, stamp, star, brollySprite } from './heroes.js';
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // The title screen's fight plays behind a menu, so it doesn't shake the screen.
@@ -17,9 +41,50 @@ const MAP_LOOK = [
   { dust: '#c8b49a', splash: ['#eefaff', '#a8e0ec', '#4f9fb8', '#1f5f78'] },
   { dust: '#c9a26a', splash: [CREAM, '#e0a24a', '#9a5a1e', '#4a2410'] },
   { dust: '#9fc98a', splash: ['#d8f59a', '#7fc47a', '#2f7f5a', '#123f30'] },
+  { dust: '#c4b8a4', splash: [CREAM, '#fff0cc', '#f1cf9b', '#d9a878'] },
+  // Rods' fight, the Fishery (Nov 28): brick and timber grit; a fall goes into the basin's black water with a white crown (`water`).
+  // Dec 4: his shark lives in that water; a fall in, it comes up and takes you (`shark`).
+  { dust: '#9a8270', water: true, shark: true, splash: ['#cfeee8', '#7cbcb0', '#1f5450', '#0b2624'] },
+  // Shade's Hush: pale old dust, and still black water with mist on it.
+  { dust: '#a7aca6', splash: ['#e6ece6', '#9aa6a8', '#3a4448', '#151b1e'] },
+  // William's workshop: iron grit, and molten metal. Dec 5: in his fight a fall goes into the grinder bed (`grind`: sparks, and
+  // workbench.js plays the take); Area 18's road on his map keeps the molten splash (`road`).
+  { dust: '#9a8e7a', grind: true, splash: ['#fff1c8', '#ffd35c', '#ff9a3a', '#6a6e72'], road: { dust: '#9a8e7a', splash: ['#fff8e0', '#ffe08a', '#ffc44a', '#d9761a'] } },
+  // William's mech bay: the same foundry, iron grit and molten metal.
+  { dust: '#9a8e7a', splash: ['#fff8e0', '#ffe08a', '#ffc44a', '#d9761a'] },
 ];
+// Mae's Five Eaves, found by name so another new map can't shift it: old cedar dust, and dark pond water with moonlight on it.
+// water: the fall throws up a white crown and rings spread on the surface, not a lava splash (Adrian, Nov 7).
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Five Eaves')] = { dust: '#a89c86', water: true, splash: ['#f4f0e0', '#c8d2dc', '#5a6e88', '#1c2a40'] };
+// Kalpe's Gorge Rig, by name too: pale timber dust, and a fall goes into grey mist with a puff, not a splash. Every life lost tolls his bell.
+const MIST = ['#eef0ea', '#c4c9c5'];
+const NIGHT_FALL = { mist: true, splash: ['#b4bfd6', '#7f8aa4', '#4e5a78', '#2e3854'], smoke: ['#6e7a98', '#46516e'] };
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Gorge Rig')] = { dust: '#b8ae9c', mist: true, rig: true, splash: ['#f6f4ec', '#dfe1da', '#b4bab6', '#848e8e'] };
+// Area 20's shrine, by name too: stone dust, and a fall goes into the cloud sea with a puff, as on the rig (no bell here).
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Vow')] = { dust: '#b4aa9a', mist: true, splash: ['#f6f2ee', '#e2dcd8', '#bab2b2', '#8a8288'] };
+// Area 2's vault (Nov 16): iron and gold grit; a fall goes down a gold chute into the dark, no splash.
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Vault')] = { dust: '#9a8e7a', dark: true, splash: ['#ffe8a0', '#d9a83a', '#8a6a2a', '#2a2010'] };
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Speakeasy')] = { dust: '#8a7a6a', dark: true, splash: ['#c8d8d8', '#6a8a8a', '#2a3a3a', '#0a1010'] };
+// Area 6, Ken's Rise (Nov 21): turf and earth underfoot; a fall goes into the river at the Rise's foot.
+// Area 8, Emman's Kill Pit (Nov 24): a fall is onto his stakes in the trench: a burst of dark earth and dust, no splash (`earth`).
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Kill Pit')] = { dust: '#8a7254', earth: true, splash: ['#c8b08a', '#8a6a44', '#4e3822', '#22160c'] };
+// Bourbon's Hall (Nov 26): a fall goes into the dark under the cave's floor, no splash.
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'Bourbon’s Hall')] = { dust: '#7c7a64', dark: true, splash: ['#b8b49a', '#6e6c58', '#3a3a30', '#141410'] };
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'Ken’s Rise')] = { dust: '#9a8a6a', water: true, splash: ['#f2f4ee', '#c4d6d4', '#4e6e70', '#1a2e30'] };
+// Area 1's brute (Nov 26): snow underfoot; a fall goes into Area 1's night cloud sea with a puff, as on its road.
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Broken Bridge')] = { dust: '#cfd8e8', mist: true, splash: NIGHT_FALL.splash, smoke: NIGHT_FALL.smoke };
 let look = MAP_LOOK[0];
-export const setFxMap = (map) => (look = MAP_LOOK[map]);
+// A map without its own entry borrows the first one's, rather than breaking every effect (Rods' grotto once had none, and every landing threw).
+// Dec 5 (Adrian: "why is there a shark here"): Rods' shark is his fight's only; Areas 13-14's roads run on his map without it.
+let onRoad = false;
+export const setFxMap = (map, road = false) => {
+  look = (road && MAP_LOOK[map]?.road) || (MAP_LOOK[map] ?? MAP_LOOK[0]);
+  onRoad = road;
+};
+// A road can colour the dust by the floor under it (Dec 4, Adrian: green off Area 11's moss, pale off its brick): null keeps the map's.
+let dustAt = null;
+export const setDustAt = (f) => (dustAt = f);
+const dustOf = (x, y) => dustAt?.(x, y) ?? look.dust;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 let view = { l: 0, t: 0, w: W, h: H };
 let maxParticles = 300;
@@ -45,6 +110,24 @@ export function drawBullet(g, b, x) {
     g.rotate(x * 0.05);
     stamp(g, shurikenSprite());
     g.restore();
+    return;
+  }
+  if (b.g === SNUFF) {
+    // Shade's candle-snuff bolt: a pale flame on a black wick, grey smoke trailing. Slow on purpose, so it's easy to see coming.
+    if (Math.random() < 0.5) smoke(x - dir * 12, b.y + rand(-2, 2), 1, 0.6, ['#6b6862', '#4a4844']);
+    g.fillStyle = 'rgba(255,241,184,.22)';
+    g.beginPath();
+    g.ellipse(x - dir * 3, b.y, 17, 8, 0, 0, Math.PI * 2);
+    g.fill();
+    outlined(g, '#fff4d6', () => {
+      g.moveTo(x + dir * 11, b.y);
+      g.quadraticCurveTo(x - dir * 2, b.y - 7, x - dir * 11, b.y);
+      g.quadraticCurveTo(x - dir * 2, b.y + 7, x + dir * 11, b.y);
+    }, 1.5);
+    g.fillStyle = INK;
+    g.fillRect(dir > 0 ? x - 18 : x + 8, b.y - 1, 10, 2);
+    g.fillStyle = '#ff9a4d';
+    g.fillRect(dir > 0 ? x - 19 : x + 17, b.y - 1.5, 2, 3);
     return;
   }
   if (b.g === SNIPER_GUN) {
@@ -76,6 +159,17 @@ export function drawBullet(g, b, x) {
     g.arc(x, b.y + Math.sin(b.id) * age * 12, 5 + age * 11, 0, Math.PI * 2);
     g.fill();
     g.globalAlpha = 1;
+    return;
+  }
+  // Mech William's cannon (Adrian): plain red tracers with a short trail, no glow; laid along their flight (Dec 7: the minigun aims).
+  if (b.red) {
+    g.save();
+    g.translate(x, b.y);
+    g.rotate(Math.atan2(b.vy || 0, b.vx));
+    g.fillStyle = 'rgba(214,40,32,.5)';
+    g.fillRect(-26, -1.5, 26, 3);
+    outlined(g, '#e2342a', () => g.roundRect(-6, -3, 12, 6, 3), 1.5);
+    g.restore();
     return;
   }
   g.fillStyle = 'rgba(255,190,70,.45)';
@@ -141,8 +235,8 @@ export function drawNet(g, n, x, y, from, t) {
 }
 
 // Wrapped up: the net squeezes in fast, then a gold ring counts down the 1.5 s.
-export function drawSnare(g, x, y, n, t) {
-  const age = (NET_STEPS - n) / NET_STEPS;
+export function drawSnare(g, x, y, n, t, full = NET_STEPS) {
+  const age = (full - n) / NET_STEPS;
   const squeeze = 1 + Math.max(0, 0.6 - age * 8);
   const cy = y - 28;
   g.save();
@@ -189,7 +283,7 @@ export function drawSnare(g, x, y, n, t) {
   g.strokeStyle = INK;
   g.lineWidth = 6;
   g.beginPath();
-  g.arc(x, y - 84, 8, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * n) / NET_STEPS);
+  g.arc(x, y - 84, 8, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * n) / full);
   g.stroke();
   g.strokeStyle = GOLD;
   g.lineWidth = 3;
@@ -198,33 +292,96 @@ export function drawSnare(g, x, y, n, t) {
 }
 
 // The ninja's decoy: a log wearing the ninja's headband, with a ring showing the 7 s left to swap back.
+// Shots left over your own head (Adrian, Nov 13): Shade's bolts while hidden (pale flames), the Sniper's rifle rounds (brass). Only you see it.
+const ammoMark = (kind) =>
+  sprite(`ammo-${kind}`, [-5, -8, 10, 14], (g) => {
+    if (kind === 'flame') {
+      outlined(g, '#fff4d6', () => {
+        g.moveTo(0, -7);
+        g.quadraticCurveTo(5, 0, 0, 5);
+        g.quadraticCurveTo(-5, 0, 0, -7);
+      }, 1.5);
+      g.fillStyle = '#ff9a4d';
+      g.fillRect(-1, -1, 2, 4);
+    } else {
+      outlined(g, '#d9a441', () => g.roundRect(-2.5, -6, 5, 11, [2.5, 2.5, 1, 1]), 1.5);
+      g.fillStyle = '#8a6a2a';
+      g.fillRect(-2.5, 2, 5, 1.5);
+    }
+  });
+
+export function drawAmmoMarks(g, x, y, n, kind) {
+  const mark = ammoMark(kind);
+  for (let i = 0; i < n; i++) stamp(g, mark, x + (i - (n - 1) / 2) * 9, y);
+}
+
+// Kalpe's log and Mae's umbrella can only be reached from inside this ring, measured from your feet (Adrian, Nov 13).
+function reachRing(g, x, y, r) {
+  g.save();
+  g.setLineDash([10, 8]);
+  g.strokeStyle = 'rgba(255,241,184,.38)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.stroke();
+  g.restore();
+}
+
+// Kalpe's shadow (Adrian, Nov 15: a black person-shaped shadow in black smoke, not a log; he's a shadow ninja). A thin edge of pale light so it
+// reads on the night, dark smoke curling round it, and it barely lives (Adrian: "really subtle"): a slow sway and a breath.
+const SHADOW = '#05070b';
+const SHADOW_SMOKE = ['#07090d', '#1d2027', '#30343d'];
+export function shadowFigure(g, hero, x, y, f, t, seed = 0) {
+  g.save();
+  g.globalAlpha = 0.3;
+  g.fillStyle = SHADOW;
+  for (let i = 0; i < 5; i++) {
+    const a = t * 0.0009 + i * 1.26 + seed;
+    g.beginPath();
+    g.arc(x + Math.cos(a) * 12, y - 24 + Math.sin(a * 1.3) * 18, 11 + Math.sin(a * 2) * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  g.translate(x + Math.sin(t * 0.0011 + seed * 2.1) * 2, y);
+  g.scale(1, 1 + Math.sin(t * 0.0017 + seed) * 0.015);
+  stamp(g, silhouetteSprite(hero, f, 'rgba(200,210,228,.4)'), 1.2, -1.2);
+  stamp(g, silhouetteSprite(hero, f, SHADOW));
+  g.restore();
+  if (Math.random() < 0.22) smoke(x + rand(-10, 10), y - rand(4, 40), 1, 0.5, SHADOW_SMOKE);
+}
+
+// A shadow lying flat on a floor, with a faint pale edge.
+function shadowPool(g, x, y, r, a) {
+  g.save();
+  g.translate(x, y);
+  g.scale(1, 0.26);
+  g.globalAlpha = a;
+  g.fillStyle = SHADOW;
+  g.beginPath();
+  g.arc(0, 0, r, 0, Math.PI * 2);
+  g.fill();
+  g.globalAlpha = a * 0.3;
+  g.strokeStyle = 'rgba(200,210,228,1)';
+  g.lineWidth = 3;
+  g.stroke();
+  g.restore();
+}
+
+// The swap shadow: the caster's own shape, facing them, with a ring showing the time left to swap back.
 export function drawDecoy(g, o, t) {
-  const left = o.st / DECOY_STEPS;
+  const left = o.st / (o.full ?? DECOY_STEPS);
+  if (o.r) reachRing(g, o.x, o.y, o.r);
   const urgent = left < 0.3;
   const { x, y } = o;
-  outlined(g, '#8a5a2b', () => g.roundRect(x - 11, y - 38, 22, 38, 8));
-  g.fillStyle = '#6d431d';
-  g.fillRect(x - 6, y - 30, 2, 22);
-  g.fillRect(x + 3, y - 24, 2, 20);
-  outlined(g, '#c79a5e', () => g.ellipse(x, y - 38, 11, 4.5, 0, 0, Math.PI * 2), 2);
-  g.strokeStyle = '#8a5a2b';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.ellipse(x, y - 38, 5, 2, 0, 0, Math.PI * 2);
-  g.stroke();
-  g.fillStyle = o.color;
-  g.fillRect(x - 11, y - 28, 22, 4);
-  const wave = Math.sin(t * 0.008) * 2;
-  g.fillRect(x - 18, y - 27 + wave, 8, 3);
+  shadowFigure(g, o.hero ?? NINJA, x, y, o.f ?? 1, t, o.seed ?? 0);
   g.strokeStyle = INK;
   g.lineWidth = 6;
   g.beginPath();
-  g.arc(x, y - 22, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
+  g.arc(x, y - 26, 38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
   g.stroke();
   g.strokeStyle = urgent ? '#ff6a6a' : CREAM;
   g.lineWidth = 3;
   g.stroke();
-  if (Math.random() < 0.18) smoke(x + rand(-12, 12), y - rand(0, 12), 1, 0.4);
 }
 
 const giftSprite = (lit) =>
@@ -239,6 +396,8 @@ const giftSprite = (lit) =>
 
 // A wrapped present, tumbling in the air and flashing faster as the fuse runs out.
 export function drawGift(g, n, x, y, t) {
+  // Big Juno's grenades ride the gifts (Nov 29, powder.js).
+  if (n.nd) return drawNade(g, n, x, y, t);
   const hot = n.t < 15;
   g.save();
   g.translate(x, y - 9);
@@ -247,32 +406,27 @@ export function drawGift(g, n, x, y, t) {
   g.restore();
 }
 
-const jawsSprite = (shut, size = 1) =>
-  sprite(`jaws${shut ? 1 : 0}|${size}`, [-18 * size, -16 * size, 36 * size, 19 * size], (g) => {
-    g.scale(size, size);
-    g.strokeStyle = INK;
-    g.lineWidth = 2;
-    for (const dir of [-1, 1]) {
-      const reach = shut ? 2 : 13;
-      outlined(g, '#9aa3ae', () => {
-        g.moveTo(0, 0);
-        g.lineTo(dir * reach, shut ? -11 : -8);
-        for (let i = 0; i < 3; i++) {
-          g.lineTo(dir * (reach - i * 3 - 1.5), shut ? -7 : -3 - i);
-          g.lineTo(dir * (reach - i * 3 - 3), shut ? -11 : -7 - i);
-        }
-        g.closePath();
-      }, 1.8);
-    }
-    outlined(g, '#5e6573', () => g.roundRect(-15, -2, 30, 4, 2), 2);
-    outlined(g, '#c99a3a', () => g.arc(0, 0, 3, 0, Math.PI * 2), 1.5);
-  });
+// Emman's trap, one design everywhere (trap.js; Area 7's): lying open on a floor, or shut.
+export const trapSprite = (shut) => sprite(`rwtrap${shut}`, [-42, -26, 84, 40], (g) => paintTrap(g, shut));
+// In the air: bare, tumbling.
+const flyingTrap = () => sprite('trapfly', [-34, -12, 68, 22], (g) => paintTrap(g, false, false));
+const clampSprite = () => sprite('trapclamp', [-19, -12, 38, 16], (g) => {
+  g.scale(0.62, 0.62);
+  paintTrap(g, true, false);
+});
 
 // Its owner sees it clearly. Everyone else has to look for it, and it blinks for the last 3 seconds.
 export function drawTrap(g, n, x, y, mine, t) {
   if (n.t < 90 && Math.floor(t / 150) % 2) return;
   if (n.g && !mine) g.globalAlpha = 0.6;
-  stamp(g, jawsSprite(false, 2.5), x, y);
+  if (n.g) stamp(g, trapSprite(false), x, y + 1);
+  else {
+    g.save();
+    g.translate(x, y);
+    g.rotate((n.vx < 0 ? -1 : 1) * t * 0.014);
+    stamp(g, flyingTrap());
+    g.restore();
+  }
   g.globalAlpha = 1;
   // Its owner also sees how far it reaches.
   if (n.g && mine) {
@@ -412,41 +566,104 @@ function smokeCloud(x, y, purple = false) {
 // Puffs off the ground when you take off or land.
 function dust(x, y, count, reach) {
   const n = maxParticles < 300 ? Math.ceil(count / 2) : count;
+  const col = dustOf(x, y);
   for (let i = 0; i < n; i++) {
     const dir = i % 2 ? 1 : -1;
-    bit(x + dir * rand(2, 12), y - rand(0, 4), dir * rand(0.6, reach), -rand(0.1, 0.8), look.dust, rand(3, 7), rand(12, 22), -0.01, 'smoke');
+    bit(x + dir * rand(2, 12), y - rand(0, 4), dir * rand(0.6, reach), -rand(0.1, 0.8), col, rand(3, 7), rand(12, 22), -0.01, 'smoke');
   }
 }
 
-// Double jump: a flat ring kicks off the air under your feet, so it reads as a second jump.
-function jumpRing(x, y) {
-  for (const [delay, color] of [
-    [0, CREAM],
-    [70, GOLD],
-  ]) {
+// Off the floor: a little dust kicked back from the push (Nov 27).
+function kickBack(x, y, f, n) {
+  for (let i = 0; i < n; i++) bit(x - f * rand(2, 6), y - rand(0, 3), -f * rand(0.8, 2.2), -rand(0.2, 0.7), dustOf(x, y), rand(3, 5), rand(10, 16), -0.01, 'smoke');
+}
+// The second jump (Nov 27: no flip, a drive off nothing): the air pushed down under the feet, two pale flattened rings sinking and
+// spreading, short streaks driven down, a breath of dust. Quiet, no colour.
+function airKick(x, y) {
+  for (const [delay, w0] of [[0, 8], [60, 5]]) {
     setTimeout(() => {
-      effect(260, (g, p) => {
-        const w = 10 + p * 34;
-        g.globalAlpha = 1 - p;
-        for (const [stroke, width] of [
-          [INK, 5],
-          [color, 2.5],
-        ]) {
-          g.strokeStyle = stroke;
-          g.lineWidth = width * (1 - p * 0.6);
-          g.beginPath();
-          g.ellipse(x, y + p * 8, w, w * 0.3, 0, 0, Math.PI * 2);
-          g.stroke();
-        }
+      effect(280, (g, p) => {
+        const w = w0 + p * 30;
+        g.globalAlpha = (1 - p) * 0.7;
+        g.strokeStyle = '#e9e2d0';
+        g.lineWidth = 2 * (1 - p) + 0.5;
+        g.beginPath();
+        g.ellipse(x, y + 2 + p * 12, w, w * 0.26, 0, 0, Math.PI * 2);
+        g.stroke();
         g.globalAlpha = 1;
       });
     }, delay);
   }
-  burst(x, y, 8, 3, [CREAM, GOLD], 2.4, 12, 0.08);
+  effect(200, (g, p) => {
+    g.globalAlpha = (1 - p) * 0.55;
+    g.strokeStyle = '#e9e2d0';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    for (const dx of [-9, -3, 3, 9]) {
+      g.moveTo(x + dx * (1 + p * 0.4), y + 4 + p * 10);
+      g.lineTo(x + dx * (1 + p * 0.5), y + 12 + p * 22);
+    }
+    g.stroke();
+    g.globalAlpha = 1;
+  });
+  dust(x, y + 4, 3, 1.2);
+}
+// Landing, by how hard he came down (v, the fall speed; Nov 27): a short drop is a puff, a full jump spreads dust both ways along the
+// floor, a big fall also throws a low ring of dust out along the floor, bits of grit up and a small shake.
+function landBurst(x, y, v) {
+  const lv = v < 12 ? 0 : v < 19 ? 1 : 2;
+  dust(x, y, [4, 8, 12][lv], [1.6, 2.6, 3.6][lv]);
+  if (lv < 2) return;
+  effect(360, (g, p) => {
+    const w = 10 + p * 46;
+    g.globalAlpha = (1 - p) * 0.6;
+    g.strokeStyle = dustOf(x, y);
+    g.lineWidth = 3 * (1 - p) + 0.6;
+    g.beginPath();
+    g.ellipse(x, y - 1, w, w * 0.18, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.globalAlpha = 1;
+  });
+  for (let i = 0; i < 8; i++) {
+    const dir = i % 2 ? 1 : -1;
+    bit(x + dir * rand(2, 10), y - 2, dir * rand(1, 3.2), -rand(2, 4.5), i % 3 ? '#5b4d3c' : dustOf(x, y), rand(1.4, 2.4), rand(14, 22), 0.32);
+  }
+  addShake(2);
 }
 
 // Slowed: the trap stays clamped on the feet.
-export const drawClamp = (g, x, y) => stamp(g, jawsSprite(true), x, y);
+export const drawClamp = (g, x, y) => stamp(g, clampSprite(), x, y - 2);
+
+// Dec 5 (Adrian): the respawn ward, a thin cream shell round the body so it reads as untouchable, a gold arc draining with the time left
+// (`left` 1 to 0). It blinks as it runs out and flashes white for a moment when a shot glances off it (`struckAgo` ms).
+export function drawWard(g, x, y, left, now, struckAgo, size = 1) {
+  if (left < 0.3 && Math.floor(now / 90) % 2) return;
+  const cy = y - 28 * size;
+  const rx = 27 * size;
+  const ry = 38 * size;
+  const flash = struckAgo < 160 ? 1 - struckAgo / 160 : 0;
+  g.beginPath();
+  g.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2);
+  if (flash) {
+    g.globalAlpha = 0.45 * flash;
+    g.fillStyle = '#ffffff';
+    g.fill();
+  }
+  g.globalAlpha = 0.5 + 0.5 * flash;
+  g.lineWidth = 3.5;
+  g.strokeStyle = INK;
+  g.stroke();
+  g.lineWidth = 1.6;
+  g.strokeStyle = flash ? '#ffffff' : CREAM;
+  g.stroke();
+  g.globalAlpha = 0.9;
+  g.lineWidth = 2.4;
+  g.strokeStyle = GOLD;
+  g.beginPath();
+  g.ellipse(x, cy, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
+  g.stroke();
+  g.globalAlpha = 1;
+}
 
 // Stunned by a hook: stars circling the head.
 export function drawStun(g, x, y, t) {
@@ -466,7 +683,9 @@ export function drawHook(g, k, x, y, from) {
       g.strokeStyle = color;
       g.lineWidth = width;
       g.beginPath();
-      g.moveTo(from.x + k.f * 10, from.y - 24);
+      // The reworked Rods casts from his rod's tip (rods.js).
+      const [tx, ty] = from.hero === ANGLER ? rodTip() : [10, -24];
+      g.moveTo(from.x + k.f * tx, from.y + ty);
       g.lineTo(x, y);
       g.stroke();
     }
@@ -491,116 +710,3270 @@ export function drawHook(g, k, x, y, from) {
   g.restore();
 }
 
-// Dark brown with a white chest, muzzle and paws, and a red collar. Frames: 0 and 1 run, 2 stands, 3 leaps.
-const dogSprite = (frame) =>
-  sprite(`dog${frame}`, [-30, -38, 60, 44], (g) => {
-    const brown = '#4a2a15';
-    const white = '#f6efe2';
-    const legSets = [
-      [-13, 7, -5, 12],
-      [-9, 3, -13, 7],
-      [-13, -8, 3, 8],
-      [-17, -11, 8, 13],
-    ][frame];
-    for (const [i, x] of legSets.entries()) outlined(g, i % 2 ? white : brown, () => g.roundRect(x, frame === 3 ? -13 : -11, 6, frame === 3 ? 8 : 11, 2), 2);
-    outlined(g, brown, () => {
-      g.moveTo(-17, -21);
-      g.quadraticCurveTo(-27, -31, -24, -36);
-      g.quadraticCurveTo(-20, -29, -13, -24);
-      g.closePath();
-    }, 2);
-    outlined(g, brown, () => g.roundRect(-18, -24, 34, 14, 7));
-    g.fillStyle = white;
-    g.beginPath();
-    g.ellipse(9, -13.5, 6, 3, 0, 0, Math.PI * 2);
-    g.fill();
-    outlined(g, brown, () => g.arc(16, -28, 9, 0, Math.PI * 2));
-    outlined(g, white, () => g.roundRect(18, -28, 11, 8, 4), 2);
-    g.fillStyle = INK;
-    g.beginPath();
-    g.arc(27.5, -27, 2, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.ellipse(17.5, -30.5, 1.6, 2.5, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#fff';
-    g.beginPath();
-    g.arc(18, -31.5, 0.7, 0, Math.PI * 2);
-    g.fill();
-    outlined(g, '#2e1a0c', () => g.ellipse(10, -32, 4, 7, 0.5, 0, Math.PI * 2), 2);
-    outlined(g, '#d8261c', () => g.roundRect(6, -22, 12, 4, 2), 1.8);
-    outlined(g, GOLD, () => g.arc(13, -17, 2, 0, Math.PI * 2), 1.2);
-  });
+// Area 10: Rods' line from his rod to whatever it's on. ln: [kind, x, y, hanging]. Hanging from a ring, the line is short and taut over your head.
+// Area 14: a blast's light, which drownway.js adds over its light map for 3 s (effects are drawn under it).
+export const FLASHES = [];
 
-export function drawDog(g, d, x, y, t) {
-  if (d.t < 45 && Math.floor(t / 110) % 2) g.globalAlpha = 0.5;
-  const frame = !d.g ? 3 : Math.abs(d.vx) > 1 ? Math.floor(t / 90) % 2 : 2;
-  g.save();
-  g.translate(x, y);
-  g.scale(d.f, 1);
-  stamp(g, dogSprite(frame));
-  g.restore();
-  g.globalAlpha = 1;
-  // One pip per shot it can still take.
-  const left = Math.ceil(d.hp);
-  if (left < DOG_HP) {
-    g.fillStyle = INK;
-    g.fillRect(x - 21, y - 47, 42, 7);
-    g.fillStyle = '#ff5a4d';
-    for (let i = 0; i < left; i++) g.fillRect(x - 19 + i * 8, y - 45, 6, 3);
+export function drawHookLine(g, ln, from) {
+  const [, x, y, hold] = ln;
+  const f = Math.sign(x - from.x) || 1;
+  if (!hold) return drawHook(g, { f }, x, y, from);
+  for (const [color, width] of [
+    [INK, 4],
+    ['#dfe6ee', 1.8],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(from.x, from.y - 34);
+    g.lineTo(x, y + 8);
+    g.stroke();
   }
 }
 
-// Earth and stone, topped with moss. Cracks open as it takes shots.
-const wallSprite = (stage) =>
-  sprite(`wall${stage}`, [-WALL_W / 2 - 6, -WALL_H - 10, WALL_W + 12, WALL_H + 14], (g) => {
-    const half = WALL_W / 2;
-    outlined(g, '#6b4a2b', () => g.roundRect(-half, -WALL_H, WALL_W, WALL_H, 5));
-    for (const [x, y, w, h, c] of [
-      [-half + 3, -WALL_H + 12, 14, 12, '#856039'],
-      [-1, -WALL_H + 30, 13, 11, '#7a5734'],
-      [-half + 4, -WALL_H + 44, 12, 12, '#8f6a41'],
-      [1, -WALL_H + 56, 11, 13, '#775433'],
-    ]) outlined(g, c, () => g.roundRect(x, y, w, h, 3), 1.6);
-    outlined(g, '#4f8a3a', () => {
-      g.moveTo(-half - 3, -WALL_H + 9);
-      g.quadraticCurveTo(-half - 1, -WALL_H - 5, 0, -WALL_H - 5);
-      g.quadraticCurveTo(half + 1, -WALL_H - 5, half + 3, -WALL_H + 9);
-      g.lineTo(half - 3, -WALL_H + 5);
-      g.lineTo(half - 8, -WALL_H + 12);
-      g.lineTo(0, -WALL_H + 6);
-      g.lineTo(-half + 8, -WALL_H + 13);
-      g.lineTo(-half + 3, -WALL_H + 6);
-      g.closePath();
-    }, 2);
+// What the hook will take if you press now (Adrian, Nov 7: no aiming, it lights up). Gold corner brackets that breathe, and over them a plaque with the
+// verb and, on a PC, the key: the same cream keycap on a dark ledge as every key hint. Dim while the hook is still coming back.
+const GRAB_VERB = { ring: 'SWING', crate: 'REEL', raft: 'REEL IN', bar: 'RIP', keg: 'THROW', foe: 'HOOK', lock: 'TRY LOCK', lift: 'TAKE LIFT', door: 'ENTER', out: 'LEAVE', talk: 'TALK', read: 'READ', glass: 'GO IN', hatch: 'ROPE DOWN', charge: 'SET CHARGES', forge: 'FORGE' };
+const GRAB_SIZE = { ring: 22, crate: 24, raft: 34, bar: 46, keg: 22, foe: 30, lock: 40, lift: 62, door: 58, out: 58, talk: 40, read: 56, glass: 46, hatch: 34, charge: 44, forge: 40 };
+const grabTagSprite = (verb, key) =>
+  sprite(`grabtag${verb}${key}`, [-70, -18, 140, 36], (g) => {
+    g.font = '800 13px Sora, sans-serif';
+    const text = g.measureText(verb).width;
+    const cap = key ? 22 : 0;
+    const w = Math.ceil(text + cap + (key ? 26 : 20));
+    const left = -w / 2;
+    // A small engraved plaque: dark slate, bronze inlay, a stud at each end.
+    outlined(g, '#151a1c', () => g.roundRect(left, -13, w, 26, 6), 2);
+    g.strokeStyle = 'rgba(185,138,62,.55)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.roundRect(left + 3.5, -9.5, w - 7, 19, 4);
+    g.stroke();
+    g.fillStyle = 'rgba(185,138,62,.8)';
+    for (const sx of [left + 7, left + w - 7]) {
+      g.beginPath();
+      g.arc(sx, 0, 1.4, 0, Math.PI * 2);
+      g.fill();
+    }
+    let x = left + 12;
+    if (key) {
+      g.fillStyle = '#3a2c18';
+      g.beginPath();
+      g.roundRect(x, -8, cap, 18, 4);
+      g.fill();
+      outlined(g, CREAM, () => g.roundRect(x, -10, cap, 17, 4), 1.4);
+      g.fillStyle = INK;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(key, x + cap / 2, -1.5);
+      x += cap + 6;
+    }
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillStyle = CREAM;
+    g.fillText(verb, x, 0.5);
+  });
+const bracketSprite = (r) =>
+  sprite(`grabmark${r}`, [-r - 8, -r - 8, r * 2 + 16, r * 2 + 16], (g) => {
+    const arm = Math.max(7, r * 0.45);
+    for (const [color, width] of [
+      [INK, 5],
+      [GOLD, 2.4],
+    ]) {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.lineCap = 'round';
+      g.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        g.moveTo(sx * r, sy * (r - arm));
+        g.lineTo(sx * r, sy * r);
+        g.lineTo(sx * (r - arm), sy * r);
+      }
+      g.stroke();
+    }
+  });
+// Every prompt but the hook's (Adrian, Nov 21: the door's was too big): no brackets, no plaque, a small keycap and the word in small type just over
+// the thing, inked so it reads on any wall. Sizes mine.
+const HOOKED = new Set(['ring', 'crate', 'raft', 'bar', 'keg', 'foe']);
+const softTagSprite = (verb, key) =>
+  sprite(`softtag${verb}${key}`, [-60, -12, 120, 24], (g) => {
+    const word = verb[0] + verb.slice(1).toLowerCase();
+    g.font = '700 10px Sora, sans-serif';
+    const cap = key ? 14 : 0;
+    const w = g.measureText(word).width + (key ? cap + 5 : 0);
+    let x = -w / 2;
+    g.textBaseline = 'middle';
+    if (key) {
+      g.fillStyle = '#3a2c18';
+      g.beginPath();
+      g.roundRect(x, -6, cap, 13, 3);
+      g.fill();
+      outlined(g, CREAM, () => g.roundRect(x, -7.5, cap, 13, 3), 1.2);
+      g.fillStyle = INK;
+      g.textAlign = 'center';
+      g.fillText(key, x + cap / 2, -0.5);
+      x += cap + 5;
+    }
+    g.textAlign = 'left';
+    g.lineJoin = 'round';
     g.strokeStyle = INK;
+    g.lineWidth = 3;
+    g.strokeText(word, x, 0);
+    g.fillStyle = CREAM;
+    g.fillText(word, x, 0);
+  });
+export function drawGrabTag(g, ht, ready, key, t) {
+  const [k, x, y] = ht;
+  const r = GRAB_SIZE[k];
+  if (!HOOKED.has(k)) {
+    g.save();
+    g.globalAlpha = ready ? 1 : 0.45;
+    stamp(g, softTagSprite(GRAB_VERB[k], key), clamp(x, view.l + 50, view.l + view.w - 50), Math.max(view.t + 20, y - r - 6 + (ready ? Math.sin(t / 260) * 1.5 : 0)));
+    g.restore();
+    return;
+  }
+  const breathe = ready ? 1 + Math.sin(t / 170) * 0.08 : 1;
+  g.save();
+  g.globalAlpha = ready ? 1 : 0.4;
+  g.translate(x, y);
+  g.scale(breathe, breathe);
+  stamp(g, bracketSprite(r));
+  g.restore();
+  g.save();
+  g.globalAlpha = ready ? 1 : 0.5;
+  stamp(g, grabTagSprite(GRAB_VERB[k], key), clamp(x, view.l + 76, view.l + view.w - 76), Math.max(view.t + 30, y - r - 24 + (ready ? Math.sin(t / 260) * 2 : 0)));
+  g.restore();
+}
+
+// A dog anywhere, in any coat. Greg is drawn a third bigger on Area 9, so you can always tell the leader.
+// Adrian, Nov 7: all of Area 9's dogs smaller, Greg still the biggest.
+export const DOG_SIZE = 0.8;
+export const GREG_SIZE = 1.05;
+
+export function drawDog(g, d, x, y, t) {
+  if (d.t < 45 && Math.floor(t / 110) % 2) g.globalAlpha = 0.5;
+  drawHound(g, x, y, d.f, !d.g ? 3 : Math.abs(d.vx) > 1 ? 0 : 2, 0, 1, 1, t);
+  g.globalAlpha = 1;
+  // One pip per shot it can still take.
+  const left = Math.ceil(d.hp);
+  const max = d.mh ?? DOG_HP;
+  if (left < max) {
+    const w = max * 8 + 2;
+    g.fillStyle = INK;
+    g.fillRect(x - w / 2, y - 47, w, 7);
+    g.fillStyle = '#ff5a4d';
+    for (let i = 0; i < left; i++) g.fillRect(x - w / 2 + 2 + i * 8, y - 45, 6, 3);
+  }
+}
+
+export function drawWall(g, w, x, y, t) {
+  if (w.stone) return drawStandingStone(g, w, x, y, t);
+  // Ken's Rise's 2.5D wall everywhere (Adrian, Nov 26); the Rise itself calls drawRiseWall with its own light.
+  drawRiseWall(g, w, x, y, t, true);
+}
+
+// ---------- William's turret and laser (Area 13) ----------
+
+// Dec 5 (Adrian: keep the turret and the lasers, as old machines): his turret is a spring-wound gun now, a riveted iron receiver and a
+// brass barrel on a cast tripod, wound by a key on its spring drum; the laser rows are electric arcs between the copper rods on his
+// posts (workbench.js). Rules, sizes and timings unchanged; every shape and colour mine.
+// Folded: a riveted iron case with brass corners and a carrying handle, thrown spinning.
+const turretCaseSprite = () =>
+  sprite('turretcase', [-15, -14, 30, 27], (g) => {
+    outlined(g, '#3a3c40', () => g.roundRect(-11, -9, 22, 18, 2), 2);
+    g.fillStyle = 'rgba(255,240,214,.18)';
+    g.fillRect(-10, -8, 20, 1.4);
+    g.fillStyle = INK;
+    g.fillRect(-11, -0.8, 22, 1.6);
+    for (const [x, y] of [[-11, -9], [8, -9], [-11, 6], [8, 6]]) {
+      g.fillStyle = '#c9a24a';
+      g.fillRect(x, y, 3, 3);
+    }
+    for (const x of [-6, 0, 6]) {
+      g.fillStyle = 'rgba(210,200,180,.4)';
+      g.fillRect(x - 0.6, -5, 1.2, 1.2);
+      g.fillRect(x - 0.6, 3, 1.2, 1.2);
+    }
+    outlined(g, '#c9a24a', () => g.roundRect(-5, -13, 10, 4, 2), 1.3);
+  });
+// Standing: three cast legs on pads, the brass spring drum on its pintle, three jewel lamps on a plate.
+const turretBaseSprite = (lit) =>
+  sprite(`turretbase${lit}`, [-26, -30, 52, 34], (g) => {
+    g.lineCap = 'round';
+    for (const [x2, c] of [[-20, '#26272a'], [20, '#26272a'], [0, '#45474b']]) {
+      g.strokeStyle = INK;
+      g.lineWidth = 5;
+      g.beginPath();
+      g.moveTo(0, -12);
+      g.lineTo(x2, 0);
+      g.stroke();
+      g.strokeStyle = c;
+      g.lineWidth = 2.6;
+      g.stroke();
+      outlined(g, '#2c2d30', () => g.roundRect(x2 - 3.5, -1.5, 7, 3, 1), 1.2);
+    }
+    // The spring drum: a brass barrel lying across the pintle.
+    outlined(g, '#a07a32', () => g.roundRect(-12, -22, 24, 11, 4), 2);
+    g.fillStyle = 'rgba(255,236,190,.35)';
+    g.fillRect(-10, -21, 20, 1.6);
+    g.fillStyle = 'rgba(0,0,0,.3)';
+    for (const x of [-6, 0, 6]) g.fillRect(x - 0.5, -21, 1, 9);
+    // The jewel lamps on a plate under it.
+    outlined(g, '#2c2d30', () => g.roundRect(-10, -11, 20, 5, 1), 1.2);
+    for (let i = 0; i < 3; i++) outlined(g, i < lit ? '#ffcf6a' : '#4a2a10', () => g.arc(-6 + i * 6, -8.5, 1.9, 0, Math.PI * 2), 0.9);
+  });
+// The head, pointing right: the riveted receiver, a drum magazine on top, the brass barrel with cooling rings and a flared muzzle.
+const turretHeadSprite = () =>
+  sprite('turrethead', [-15, -16, 50, 28], (g) => {
+    outlined(g, '#b08a3e', () => g.roundRect(6, -2.8, 20, 5.6, 1.2), 1.6);
+    for (const x of [10, 14, 18]) {
+      g.fillStyle = '#6a4e1e';
+      g.fillRect(x, -3.4, 1.6, 6.8);
+    }
+    outlined(g, '#c9a24a', () => {
+      g.moveTo(25, -3);
+      g.lineTo(31, -5);
+      g.lineTo(31, 5);
+      g.lineTo(25, 3);
+      g.closePath();
+    }, 1.3);
+    outlined(g, '#3a3c40', () => g.roundRect(-11, -8, 19, 15, 3), 2);
+    g.fillStyle = 'rgba(255,240,214,.22)';
+    g.fillRect(-9, -7, 15, 1.4);
+    for (const x of [-7, -2, 3]) {
+      g.fillStyle = 'rgba(210,200,180,.45)';
+      g.fillRect(x - 0.6, 3.5, 1.2, 1.2);
+    }
+    outlined(g, '#26272a', () => g.ellipse(-2, -10, 7, 4, 0, 0, Math.PI * 2), 1.6);
+    outlined(g, '#c9a24a', () => g.arc(-2, -10, 1.6, 0, Math.PI * 2), 1);
+  });
+// The folded case where it lies (his entrance has it on the bench).
+export const drawTurretCase = (g, x, y) => stamp(g, turretCaseSprite(), x, y - 9);
+const TURRET_HEAD = -26;
+
+export function drawTurret(g, u, x, y, t) {
+  if (!u.g) {
+    g.save();
+    g.translate(x, y - 10);
+    g.rotate(t * 0.02 * u.f);
+    stamp(g, turretCaseSprite());
+    g.restore();
+    return;
+  }
+  if (u.t < 45 && Math.floor(t / 110) % 2) g.globalAlpha = 0.5;
+  // It unfolds in the first 0.4 s, then its lamps come on one a second; the third is the first shot.
+  const since = TURRET_WARM - u.c;
+  const open = u.c === 0 ? 1 : Math.min(1, since / 12);
+  const lit = u.c === 0 ? 3 : Math.min(3, Math.floor(since / STEPS_PER_SEC));
+  g.save();
+  g.translate(x, y);
+  g.scale(1, 0.35 + open * 0.65);
+  stamp(g, turretBaseSprite(lit));
+  g.restore();
+  // The winding key on the drum's end: it turns while the spring runs it.
+  if (open >= 1) {
+    const a = t * (u.c > 0 ? 0.012 : 0.006);
+    const kx = x + 13;
+    const ky = y - 16.5;
+    g.strokeStyle = INK;
+    g.lineWidth = 3.4;
+    g.beginPath();
+    g.moveTo(kx - Math.cos(a) * 4.5, ky - Math.sin(a) * 4.5 * 0.5);
+    g.lineTo(kx + Math.cos(a) * 4.5, ky + Math.sin(a) * 4.5 * 0.5);
+    g.stroke();
+    g.strokeStyle = '#d8b462';
+    g.lineWidth = 1.8;
+    g.stroke();
+  }
+  g.save();
+  g.translate(x, y + TURRET_HEAD * open);
+  g.rotate(open < 1 ? (u.f > 0 ? 0 : Math.PI) : u.a);
+  if (Math.cos(u.a) < 0) g.scale(1, -1);
+  stamp(g, turretHeadSprite());
+  g.restore();
+  g.globalAlpha = 1;
+  const left = Math.ceil(u.hp);
+  if (left < TURRET_HP) {
+    g.fillStyle = INK;
+    g.fillRect(x - 25, y - 52, 50, 7);
+    g.fillStyle = '#ff5a4d';
+    for (let i = 0; i < left; i++) g.fillRect(x - 23 + i * 8, y - 50, 6, 3);
+  }
+}
+
+// The arc: nothing while it waits its turn; while it warns, the rods' tips glow and crackle and sparks crawl in along the row from
+// both posts, faster as it nears; then the arc jumps the whole row, white-hot, jagged, flickering, and fades.
+const BEAM_FROM = 20;
+const BEAM_TO = W - 20;
+const jag = (k) => {
+  const v = Math.sin(k * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+// A jagged path from x0 to x1 along y, new every `frame`.
+function arcPath(g, x0, x1, y, amp, frame, salt) {
+  const n = Math.max(2, Math.round(Math.abs(x1 - x0) / 22));
+  g.beginPath();
+  g.moveTo(x0, y);
+  for (let i = 1; i < n; i++) g.lineTo(x0 + ((x1 - x0) * i) / n + (jag(frame * 31 + i * 7 + salt) - 0.5) * 8, y + (jag(frame * 17 + i * 13 + salt) - 0.5) * 2 * amp);
+  g.lineTo(x1, y);
+}
+export function drawLaser(g, m, t) {
+  if (m.t < 0) return;
+  const y = m.y;
+  const frame = Math.floor(t / 45);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  if (m.t < LASER_WARN) {
+    const u = m.t / LASER_WARN;
+    const on = Math.sin(t * (0.012 + u * 0.05)) > -0.2;
+    // Tendrils crawling in from each tip, reaching further as it nears.
+    const reach = 30 + u * u * 200;
+    for (const [x0, d] of [[BEAM_FROM, 1], [BEAM_TO, -1]]) {
+      for (let k = 0; k < 2; k++) {
+        const len = reach * (0.5 + jag(frame * 3 + k + d) * 0.5);
+        arcPath(g, x0, x0 + d * len, y, 3 + u * 3, frame, k * 50 + d);
+        g.globalAlpha = (on ? 0.5 : 0.2) + u * 0.35;
+        g.strokeStyle = '#ffe2a0';
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = on ? '#fff4d4' : '#e0a060';
+      g.beginPath();
+      g.arc(x0, y, 2.5 + u * 2.5, 0, Math.PI * 2);
+      g.fill();
+      glowAt(g, '255,226,170', x0, y, 14 + u * 14, 0.35 + u * 0.4);
+    }
+    g.globalAlpha = 1;
+    return;
+  }
+  const fade = 1 - Math.max(0, m.t - LASER_WARN - LASER_LIVE) / LASER_FADE;
+  const flick = 0.8 + 0.2 * jag(frame);
+  for (let k = 0; k < 2; k++) {
+    arcPath(g, BEAM_FROM, BEAM_TO, y, k ? 9 : 5, frame, k * 97);
+    g.globalAlpha = (k ? 0.25 : 0.4) * fade * flick;
+    g.strokeStyle = '#ffb860';
+    g.lineWidth = k ? 9 : 14;
+    g.stroke();
+    g.globalAlpha = (k ? 0.5 : 0.9) * fade;
+    g.strokeStyle = '#ffe6b0';
+    g.lineWidth = k ? 2.2 : 4.5;
+    g.stroke();
+    if (!k) {
+      g.globalAlpha = fade;
+      g.strokeStyle = '#fffaf0';
+      g.lineWidth = 1.8;
+      g.stroke();
+    }
+  }
+  for (const x0 of [BEAM_FROM, BEAM_TO]) glowAt(g, '255,236,200', x0, y, 34, 0.7 * fade);
+  g.globalAlpha = 1;
+}
+
+// ---------- The Boss's Typewriter (Area 2's vault, Nov 16) ----------
+// Warning: cream chevrons marching along the row the way the stream will run, faster as it nears, and the drum gun up at his chest.
+// Sweep: tracers from the muzzle to where the stream is on the row, sparks and chips there, a line of bullet holes left behind it.
+// Mine, unconfirmed.
+export function drawSpray(g, m, t) {
+  const y = m.y;
+  const gun = () => {
+    g.save();
+    g.translate(m.gx, m.gy);
+    g.scale(m.dir, 1);
+    outlined(g, '#5a3a20', () => g.roundRect(-14, -2, 12, 6, 2), 1.4);
+    outlined(g, '#26272c', () => g.rect(-4, -3, 26, 4.5), 1.4);
+    outlined(g, '#1a1b20', () => g.arc(4, 4, 6, 0, Math.PI * 2), 1.4);
+    g.fillStyle = 'rgba(255,255,255,.18)';
+    g.beginPath();
+    g.arc(2.5, 2.5, 2.4, 0, Math.PI * 2);
+    g.fill();
+    outlined(g, '#26272c', () => g.rect(10, 1, 4, 6), 1);
+    g.restore();
+  };
+  if (m.t < SPRAY_WARN) {
+    const u = m.t / SPRAY_WARN;
+    const step = 46;
+    const shift = ((t * (0.05 + u * 0.12)) % step) * m.dir;
+    g.globalAlpha = 0.45 + u * 0.45;
+    for (let x = -step + shift; x < W + step; x += step) {
+      g.fillStyle = INK;
+      sprayChevron(g, x, y - 10, m.dir, 7.5);
+      g.fillStyle = CREAM;
+      sprayChevron(g, x, y - 10, m.dir, 6);
+    }
+    g.globalAlpha = 1;
+    gun();
+    return;
+  }
+  const sweep = m.t - SPRAY_WARN;
+  const sx = sprayX(m);
+  const live = sweep <= SPRAY_SWEEP;
+  const fade = live ? 1 : 1 - (sweep - SPRAY_SWEEP) / SPRAY_FADE;
+  // Holes along what it's crossed.
+  const from = m.dir > 0 ? -20 : W + 20;
+  g.fillStyle = `rgba(10,8,6,${0.7 * fade})`;
+  for (let x = from; m.dir > 0 ? x < sx : x > sx; x += m.dir * 11) g.fillRect(x + Math.sin(x * 3.1) * 3, y - 3 - Math.abs(Math.sin(x * 1.7)) * 6, 2, 2);
+  if (live) {
+    const mx = m.gx + m.dir * 24;
+    const my = m.gy + 1;
+    for (let k = 0; k < 3; k++) {
+      const jx = sx + Math.sin(t * 0.9 + k * 2.1) * 10;
+      const jy = y - 6 - Math.abs(Math.sin(t * 1.3 + k)) * 14;
+      g.strokeStyle = k ? 'rgba(255,214,107,.55)' : 'rgba(255,248,226,.9)';
+      g.lineWidth = k ? 1 : 1.6;
+      g.beginPath();
+      g.moveTo(mx, my);
+      g.lineTo(jx, jy);
+      g.stroke();
+    }
+    // Muzzle flash, flickering.
+    if (Math.floor(t / 40) % 2) {
+      g.fillStyle = '#fff6d8';
+      g.beginPath();
+      g.moveTo(mx, my - 4);
+      g.lineTo(mx + m.dir * 16, my);
+      g.lineTo(mx, my + 4);
+      g.closePath();
+      g.fill();
+    }
+    // Sparks and chips where it's chewing the floor.
+    for (let k = 0; k < 6; k++) {
+      const a = -Math.PI / 2 + Math.sin(t * 0.7 + k * 1.9) * 1.1;
+      const d = 4 + ((t * 0.3 + k * 17) % 18);
+      g.fillStyle = k % 2 ? '#ffd66b' : CREAM;
+      g.fillRect(sx + Math.cos(a) * d, y - 2 + Math.sin(a) * d, 2, 2);
+    }
+    gun();
+  }
+}
+function sprayChevron(g, x, y, dir, s) {
+  g.beginPath();
+  g.moveTo(x - dir * s * 0.6, y - s);
+  g.lineTo(x + dir * s * 0.6, y);
+  g.lineTo(x - dir * s * 0.6, y + s);
+  g.lineTo(x - dir * s * 0.1, y);
+  g.closePath();
+  g.fill();
+}
+// The vault's lift as the page draws it: the dial swinging down after his call, the doors open while his men step out.
+const liftAt = { call: -1e9, open: -1e9 };
+export function liftNow(now) {
+  const c = (now - liftAt.call) / 1500;
+  const o = (now - liftAt.open) / 1000;
+  return { dial: c < 0 || c > 3 ? 0 : c < 1 ? c : Math.max(0, 1 - (c - 2)), open: o < 0 || o > 2.6 ? 0 : o < 0.4 ? o / 0.4 : o < 2 ? 1 : 1 - (o - 2) / 0.6 };
+}
+
+// ---------- Ken's kit (Area 2): the rockslide and the big throw ----------
+const STONE = ['#8a8178', '#5d564f', '#b3a998', '#3e3833'];
+const DUST = ['#a89c8a', '#6e655a'];
+
+// A lumpy round of ridge granite, lit from the top left, with two cracks. One sprite per size.
+const boulderSprite = (r) =>
+  sprite(`boulder${r}`, [-r - 4, -r - 4, r * 2 + 8, r * 2 + 8], (g) => {
+    const lumpy = (scale) => {
+      for (let i = 0; i <= 11; i++) {
+        const a = (i / 11) * Math.PI * 2;
+        const d = r * scale * (1 + Math.sin(i * 2.7 + r) * 0.07 + Math.sin(i * 5.3) * 0.04);
+        if (i) g.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+        else g.moveTo(Math.cos(a) * d, Math.sin(a) * d);
+      }
+      g.closePath();
+    };
+    const body = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
+    body.addColorStop(0, STONE[2]);
+    body.addColorStop(0.55, STONE[0]);
+    body.addColorStop(1, STONE[1]);
+    outlined(g, body, () => lumpy(1), 2.5);
+    g.save();
+    g.beginPath();
+    lumpy(1);
+    g.clip();
+    g.fillStyle = 'rgba(30,24,20,.28)';
+    g.beginPath();
+    g.arc(r * 0.35, r * 0.4, r * 0.95, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+    g.strokeStyle = STONE[3];
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(-r * 0.2, -r * 0.7);
+    g.lineTo(r * 0.05, -r * 0.2);
+    g.lineTo(-r * 0.15, r * 0.25);
+    g.moveTo(r * 0.05, -r * 0.2);
+    g.lineTo(r * 0.5, -r * 0.05);
+    g.moveTo(-r * 0.75, r * 0.15);
+    g.lineTo(-r * 0.4, r * 0.35);
+    g.stroke();
+    g.fillStyle = 'rgba(255,248,232,.35)';
+    g.beginPath();
+    g.ellipse(-r * 0.4, -r * 0.45, r * 0.22, r * 0.12, -0.6, 0, Math.PI * 2);
+    g.fill();
+  });
+
+// The warning: the ground shakes where the rocks will land, pebbles and dust run down from the top of the screen onto that spot,
+// cracks open on the ledge, and chevrons along the row show which way they'll roll.
+// by: Ken (ken.js heaves on it): a trip line from a stake at his feet, through his fists, up out of sight to the pin over the far end.
+// When the pin goes the falling rocks rip the line up the mountain, stake and all, and it's gone in 0.3 s (Adrian, Nov 15: it mustn't stay).
+export function drawSlide(g, sl, t, by) {
+  const rip = (sl.t - SLIDE_WARN) / 9;
+  if (by && rip < 1) {
+    const f = by.f || 1;
+    const stake = { x: by.x + f * 26, y: by.y };
+    const pin = { x: sl.x, y: view.t - 60 };
+    const line = (pts) => {
+      for (const [color, width] of [
+        [INK, 3.5],
+        [CREAM, 1.5],
+      ]) {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(pts[0], pts[1]);
+        if (pts.length > 4) g.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]);
+        else g.lineTo(pts[2], pts[3]);
+        g.stroke();
+      }
+    };
+    if (sl.t < SLIDE_WARN) {
+      g.fillStyle = INK;
+      g.fillRect(stake.x - 2.5, stake.y - 11, 5, 12);
+      g.fillStyle = '#6b4424';
+      g.fillRect(stake.x - 1.5, stake.y - 10, 3, 10);
+      const hand = { x: by.x + f * 14, y: by.y - 36 };
+      const shake = Math.sin(t * 0.07) * 2;
+      line([stake.x, stake.y - 9, (stake.x + hand.x) / 2, Math.max(stake.y, hand.y) - 4, hand.x, hand.y]);
+      line([hand.x, hand.y, (hand.x + pin.x) / 2 + shake, (hand.y + pin.y) / 2, pin.x, pin.y]);
+    } else {
+      // Its tail flies up after the pin, snaking, and leaves the screen.
+      const k = rip * rip;
+      const tail = { x: stake.x + (pin.x - stake.x) * k, y: stake.y - 9 + (pin.y - stake.y + 9) * k };
+      line([tail.x, tail.y, (tail.x + pin.x) / 2 + f * 30 * Math.sin(rip * 9), (tail.y + pin.y) / 2, pin.x, pin.y]);
+    }
+  }
+  if (sl.t >= SLIDE_WARN) return;
+  const u = sl.t / SLIDE_WARN;
+  const top = view.t - 10;
+  const fall = sl.y - top;
+  g.globalAlpha = 0.12 + u * 0.22;
+  for (let i = 0; i < 5; i++) {
+    const py = top + ((t * 0.18 + i * (fall / 5)) % fall);
+    stamp(g, puffSprite(false), sl.x + Math.sin(i * 2.3 + t * 0.002) * 10, py);
+  }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 12; i++) {
+    const py = top + ((t * (0.32 + (i % 3) * 0.08) + i * 61) % fall);
+    const px = sl.x + Math.sin(i * 7.1) * 20;
+    const s = 2 + (i % 3);
+    g.fillStyle = INK;
+    g.fillRect(px - s / 2 - 1, py - s / 2 - 1, s + 2, s + 2);
+    g.fillStyle = i % 2 ? STONE[0] : STONE[2];
+    g.fillRect(px - s / 2, py - s / 2, s, s);
+  }
+  // Cracks spreading from where the first rock will land.
+  g.strokeStyle = INK;
+  g.lineWidth = 2;
+  g.beginPath();
+  for (const [a, len] of [
+    [-0.3, 22],
+    [0.25, 18],
+    [Math.PI + 0.2, 20],
+    [Math.PI - 0.35, 14],
+  ]) {
+    g.moveTo(sl.x, sl.y + 1);
+    g.lineTo(sl.x + Math.cos(a) * len * u, sl.y + 1 + Math.abs(Math.sin(a)) * 6 * u);
+  }
+  g.stroke();
+  // Which way they'll go: cream chevrons marching away from the spot, brighter as it nears.
+  const on = Math.sin(t * (0.01 + u * 0.03)) > -0.3;
+  const shift = (t * 0.1) % 46;
+  g.lineCap = 'round';
+  for (let k = 0; k < 14; k++) {
+    const cx = sl.x + sl.f * (36 + k * 46 + shift);
+    if (cx < view.l - 20 || cx > view.l + view.w + 20) break;
+    const a = (on ? 0.55 : 0.3) * (0.4 + u * 0.6) * (1 - k / 16);
+    for (const [color, width] of [
+      [INK, 4.5],
+      [CREAM, 2],
+    ]) {
+      g.globalAlpha = a;
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(cx - sl.f * 5, sl.y - 22);
+      g.lineTo(cx + sl.f * 3, sl.y - 15);
+      g.lineTo(cx - sl.f * 5, sl.y - 8);
+      g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+  g.lineCap = 'butt';
+}
+
+// Falling, a shadow grows on the ledge it's headed for, with streaks above it. Rolling, it turns with the ground and kicks up dust.
+export function drawBoulder(g, b, x, y) {
+  const { r } = b;
+  if (b.to > 0) {
+    const near = clamp(1 - (b.to - y) / b.to, 0, 1);
+    g.fillStyle = `rgba(10,8,6,${0.15 + near * 0.35})`;
+    g.beginPath();
+    g.ellipse(x, b.to + 1, r * (0.6 + near * 0.6), 4 + near * 3, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(243,225,176,.4)';
+    g.lineWidth = 2;
+    g.beginPath();
+    for (const dx of [-r * 0.6, 0, r * 0.6]) {
+      g.moveTo(x + dx, y - r * 2 - 6);
+      g.lineTo(x + dx, y - r * 2 - 30 - Math.abs(dx));
+    }
+    g.stroke();
+  } else if (b.g && Math.random() < 0.35) smoke(x - b.f * r * 0.6, y - 3, 1, 0.9, DUST);
+  g.save();
+  g.translate(x, y - r);
+  g.rotate((x + y * 0.2) / r);
+  stamp(g, boulderSprite(r));
+  g.restore();
+}
+
+// The big net. Whirling: spun flat over his head on its rope, faster and wider as it winds up. Thrown: it goes up and out of sight.
+// Meanwhile its shadow follows you on the floor (a dashed ring is exactly where it catches), then holds still, solid, and the net comes down out of the sky.
+// Landed: it lies draped over the spot a moment, gold weights along its hem, and he drags it back.
+export function drawBigNet(g, n, x, t, by) {
+  // Ken's fists while he whirls it (ken.js whirlPose): up in front of his face.
+  const hand = by && { x: by.x + (by.f || 1) * 16, y: by.y - 37 };
+  const top = view.t - 90;
+  const rope = (fx, fy, tx, ty, sag) => {
+    for (const [color, width] of [
+      [INK, 3.5],
+      [CREAM, 1.5],
+    ]) {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(fx, fy);
+      g.quadraticCurveTo((fx + tx) / 2, Math.max(fy, ty) + sag, tx, ty);
+      g.stroke();
+    }
+  };
+  const disc = (cx, cy, r, flat, spin) => {
+    g.save();
+    g.translate(cx, cy);
+    g.scale(1, flat);
+    netShape(g, r, spin);
+    g.restore();
+  };
+  if (n.t < BIG_WIND) {
+    if (!hand) return;
+    const u = n.t / BIG_WIND;
+    const r = 16 + u * 26;
+    const cx = by.x;
+    const cy = by.y - 78 - u * 6;
+    const spin = t * (0.012 + u * 0.03);
+    const rim = { x: cx + Math.cos(spin) * r, y: cy + Math.sin(spin) * r * 0.34 };
+    rope(hand.x, hand.y, rim.x, rim.y, -10);
+    disc(cx, cy, r, 0.34, spin);
+    // Air torn round behind the rim.
+    g.strokeStyle = `rgba(243,225,176,${0.25 + u * 0.4})`;
+    g.lineWidth = 2;
+    g.save();
+    g.translate(cx, cy);
+    g.scale(1, 0.34);
+    g.beginPath();
+    g.arc(0, 0, r + 9, spin - 1.6, spin - 0.2);
+    g.stroke();
+    g.beginPath();
+    g.arc(0, 0, r + 9, spin + Math.PI - 1.6, spin + Math.PI - 0.2);
+    g.stroke();
+    g.restore();
+    return;
+  }
+  const rise = (n.t - BIG_WIND) / 10;
+  if (rise < 1 && by) {
+    const e = rise * rise;
+    disc(by.x + (by.f || 1) * e * 40, by.y - 84 + (top - by.y + 84) * e, 42 - e * 12, 0.55, t * 0.03);
+  }
+  if (n.t < BIG_LAND) {
+    const u = (n.t - BIG_WIND) / (BIG_LAND - BIG_WIND);
+    const locked = n.t >= BIG_WIND + BIG_FOLLOW;
+    const grow = 0.45 + u * 0.55;
+    g.fillStyle = `rgba(8,6,4,${0.16 + u * 0.34})`;
+    g.beginPath();
+    g.ellipse(x, n.y + 2, BIG_R * grow, 9 * grow, 0, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = locked ? 0.65 + Math.sin(t * 0.04) * 0.3 : 0.55;
+    g.lineWidth = 2;
+    g.strokeStyle = CREAM;
+    if (!locked) {
+      g.setLineDash([7, 6]);
+      g.lineDashOffset = -t * 0.03;
+    }
+    g.beginPath();
+    g.ellipse(x, n.y + 2, BIG_R, 10, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.setLineDash([]);
+    // Its two edges, standing up off the floor.
+    g.beginPath();
+    for (const side of [-1, 1]) {
+      g.moveTo(x + side * BIG_R, n.y + 2);
+      g.lineTo(x + side * BIG_R, n.y - 12 - u * 6);
+    }
+    g.stroke();
+    g.globalAlpha = 1;
+    // The last 0.4 s: down out of the sky, opening as it comes, its rope trailing back to him.
+    const down = 1 - (BIG_LAND - n.t) / 12;
+    if (down > 0) {
+      const e = down * down;
+      const cy = top + (n.y - 30 - top) * e;
+      if (hand) rope(hand.x, hand.y, x, cy, 30);
+      g.strokeStyle = 'rgba(243,225,176,.45)';
+      g.lineWidth = 2;
+      g.beginPath();
+      for (const dx of [-0.8, -0.3, 0.3, 0.8]) {
+        g.moveTo(x + dx * BIG_R, cy - 14);
+        g.lineTo(x + dx * BIG_R, cy - 60 - Math.abs(dx) * 20);
+      }
+      g.stroke();
+      disc(x, cy, BIG_R * (0.55 + e * 0.5), 0.38, t * 0.004);
+    }
+    return;
+  }
+  const k = (n.t - BIG_LAND) / BIG_LIE;
+  const drag = by ? Math.sign(by.x - x) * k * k * 30 : 0;
+  const cx = x + drag;
+  const tall = n.c ? 44 : 22;
+  g.globalAlpha = 1 - Math.max(0, k - 0.6) / 0.4;
+  if (hand) rope(hand.x, hand.y, cx + Math.sign(hand.x - cx) * BIG_R * 0.8, n.y - 4, 20);
+  const dome = () => {
+    g.moveTo(cx - BIG_R, n.y);
+    g.quadraticCurveTo(cx, n.y - tall * 2, cx + BIG_R, n.y);
+    g.closePath();
+  };
+  g.beginPath();
+  dome();
+  g.fillStyle = 'rgba(243,225,176,.16)';
+  g.fill();
+  g.save();
+  g.beginPath();
+  dome();
+  g.clip();
+  for (const [color, width] of [
+    [INK, 3],
+    [CREAM, 1.4],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    for (let i = -9; i <= 9; i++) {
+      const s = cx + i * 13;
+      g.moveTo(s - 50, n.y + 4);
+      g.lineTo(s + 50, n.y - 96);
+      g.moveTo(s + 50, n.y + 4);
+      g.lineTo(s - 50, n.y - 96);
+    }
+    g.stroke();
+  }
+  g.restore();
+  g.beginPath();
+  dome();
+  g.strokeStyle = INK;
+  g.lineWidth = 3;
+  g.stroke();
+  g.strokeStyle = CREAM;
+  g.lineWidth = 1.5;
+  g.stroke();
+  for (let i = 0; i < 5; i++) outlined(g, GOLD, () => g.arc(cx - BIG_R + 8 + i * ((BIG_R * 2 - 16) / 4), n.y - 2, 4, 0, Math.PI * 2), 2);
+  g.globalAlpha = 1;
+}
+
+// ---------- Emman's kit (Area 4): his caged bear, the snare line, the drive ----------
+const BEAR_C = { coat: '#4b3121', dark: '#2a1a10', far: '#33221a', light: '#7d5a3c', muzzle: '#b39270', nose: '#17100b', claw: '#efe4c8', mouth: '#4a1914' };
+const WOOD = ['#7a5432', '#5a3a20', '#9a6e3e'];
+const IRON = '#7c8186';
+const LEAVES = ['#5f7f34', '#86913f', '#a07a3a', '#c9a24a'];
+export const CAGE_H = 58;
+
+// A thick limb through three points, ink under fur, round at the joints.
+function limb(g, pts, color, w) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  for (const [c, width] of [
+    [INK, w + 3.5],
+    [color, w],
+  ]) {
+    g.strokeStyle = c;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.stroke();
+  }
+  g.lineCap = 'butt';
+  g.lineJoin = 'miter';
+}
+
+// From a joint to a paw, bent at the knee by `bend` (positive bends it back).
+const legPts = (jx, jy, px, py, bend) => {
+  const dx = px - jx;
+  const dy = py - jy;
+  const len = Math.hypot(dx, dy) || 1;
+  return [
+    [jx, jy],
+    [(jx + px) / 2 - (dy / len) * bend, (jy + py) / 2 + (dx / len) * bend],
+    [px, py],
+  ];
+};
+
+function paw(g, x, y, color, claws, a = 0) {
+  g.save();
+  g.translate(x + 2, y - 3);
+  g.rotate(a);
+  outlined(g, color, () => g.ellipse(0, 0, 7.5, 4.2, 0, 0, Math.PI * 2), 2);
+  if (claws) {
+    g.strokeStyle = BEAR_C.claw;
+    g.lineWidth = 1.5;
+    g.lineCap = 'round';
+    g.beginPath();
+    for (const d of [-2.4, 0, 2.4]) {
+      g.moveTo(5.5, d * 0.8);
+      g.lineTo(9.5, d * 0.8 + 1.6);
+    }
+    g.stroke();
+    g.lineCap = 'butt';
+  }
+  g.restore();
+}
+
+// The pose's tilt and bounce, shared by the sprite and by drawBear (which pins the live chain to the collar with it).
+function bearFrame({ ph = 0, rear = 0, skid = 0, air = 0, still = 0 }) {
+  const a = ph * Math.PI * 2;
+  const run = still || rear || skid || air ? 0 : 1;
+  return { a, run, bob: run ? Math.sin(a * 2) * 1.6 : 0, ang: (run ? Math.sin(a) * 0.05 : skid ? -0.13 : air ? -0.07 : 0) - rear * 1.05 };
+}
+const BEAR_HX = -24;
+const BEAR_HY = -27;
+const BEAR_HW = -32;
+// A point in the body's own frame, where it sits under the pose (feet at 0, facing right).
+const bearPoint = (fr, px, py) => {
+  const c = Math.cos(fr.ang);
+  const s = Math.sin(fr.ang);
+  return [BEAR_HX + c * (px - BEAR_HX) - s * (py - BEAR_HY), BEAR_HW + fr.bob + s * (px - BEAR_HX) + c * (py - BEAR_HY)];
+};
+// The bear, facing right, feet on y = 0. One pose per sprite: a gallop step (ph), rearing up (rear, mouth open), skidding round, or in the air.
+// A big shouldered brown bear with a pale muzzle and a scowl, an iron collar with a broken chain, and Emman's sale tag still on it.
+function paintBear(g, pose) {
+  const { rear = 0, mouth = 0, skid = 0, air = 0, still = 0, chain = 1, wild = 0 } = pose;
+  const C = pose.C ?? BEAR_C;
+  const ruff = C.ruff ?? 'rgba(160,122,84,.6)';
+  const { a, run, bob, ang } = bearFrame(pose);
+  const HX = BEAR_HX;
+  // The hip in the body's own frame (HY), and where it sits in the world (HW): the gap is how long the legs are.
+  const HY = BEAR_HY;
+  const HW = BEAR_HW;
+  const SX = 16;
+  const SY = -29;
+  const cs = Math.cos(-ang);
+  const sn = Math.sin(-ang);
+  // A point on the ground, in the tilted body's own frame.
+  const toBody = ([x, y]) => {
+    const dx = x - HX;
+    const dy = y - (HW + bob);
+    return [HX + dx * cs - dy * sn, HY + dx * sn + dy * cs];
+  };
+  const body = (draw) => {
+    g.save();
+    g.translate(HX, HW + bob);
+    g.rotate(ang);
+    g.translate(-HX, -HY);
+    draw();
+    g.restore();
+  };
+  const step = (o, base, reach) => [base + Math.sin(a + o) * reach, -Math.max(0, -Math.cos(a + o)) * 12];
+  const hindPaw = (far) =>
+    rear ? [HX + (far ? -9 : 5), 0] : skid ? [HX + 18 + (far ? -7 : 0), 0] : air ? [HX - 18 + (far ? 7 : 0), -7] : still ? [HX + (far ? -6 : 3), 0] : step(far ? Math.PI + 0.55 : Math.PI, HX, 18);
+  const frontPaw = (far) => {
+    const ground = skid ? [SX + 22 + (far ? -6 : 0), 0] : air ? [SX + 22 + (far ? -5 : 0), -10] : still ? [SX + (far ? -5 : 3), 0] : step(far ? 0.55 : 0, SX + 2, 19);
+    if (!rear) return toBody(ground);
+    const up = [SX + 15 + (far ? -4 : 0), SY + 7 + (far ? -4 : 0)];
+    const low = toBody(ground);
+    return [lerp(low[0], up[0], rear), lerp(low[1], up[1], rear)];
+  };
+
+  g.fillStyle = 'rgba(12,8,5,.3)';
+  g.beginPath();
+  g.ellipse(-6 * rear, 1, 42 - rear * 16, 5, 0, 0, Math.PI * 2);
+  g.fill();
+
+  // Far legs, darker, behind everything.
+  const fh = hindPaw(true);
+  limb(g, legPts(HX + 4, HW + bob, fh[0], fh[1] - 3, -6), C.far, 9.5);
+  paw(g, fh[0], fh[1], C.far, false);
+  body(() => {
+    const ff = frontPaw(true);
+    limb(g, legPts(SX - 2, SY, ff[0], ff[1] - 3, 3), C.far, 9.5);
+    paw(g, ff[0], ff[1], C.far, false, rear * 0.9);
+    // A stub of a tail.
+    outlined(g, C.coat, () => g.ellipse(-40, -34, 5, 4, 0, 0, Math.PI * 2), 2);
+    const shape = () => {
+      g.moveTo(-36, -16);
+      g.bezierCurveTo(-46, -26, -40, -42, -26, -43);
+      g.bezierCurveTo(-14, -44, -4, -45, 4, -49);
+      g.bezierCurveTo(14, -54, 26, -50, 30, -40);
+      g.bezierCurveTo(34, -30, 33, -19, 25, -13);
+      g.bezierCurveTo(12, -9, -6, -11, -20, -12);
+      g.bezierCurveTo(-28, -12, -33, -13, -36, -16);
+      g.closePath();
+    };
+    const fur = g.createLinearGradient(0, -54, 0, -10);
+    fur.addColorStop(0, C.light);
+    fur.addColorStop(0.45, C.coat);
+    fur.addColorStop(1, C.dark);
+    outlined(g, fur, shape, 2.6);
+    g.save();
+    g.beginPath();
+    shape();
+    g.clip();
+    g.fillStyle = 'rgba(20,12,8,.38)';
+    g.beginPath();
+    g.ellipse(0, -8, 42, 9, 0, 0, Math.PI * 2);
+    g.fill();
+    // The haunch, and the light along the hump.
+    g.strokeStyle = 'rgba(20,12,8,.45)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(HX + 2, HY + 2, 13, -1.2, 1.4);
+    g.stroke();
+    g.strokeStyle = 'rgba(243,225,176,.24)';
     g.lineWidth = 2.2;
     g.beginPath();
+    g.moveTo(-32, -40);
+    g.bezierCurveTo(-14, -42, -2, -44, 6, -48);
+    g.bezierCurveTo(14, -51, 22, -49, 27, -43);
+    g.stroke();
+    // Fur along the flank, and a rough ruff over the shoulders.
+    g.strokeStyle = 'rgba(28,17,10,.55)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const x = -22 + i * 8;
+      const y = -31 + (i % 2) * 4;
+      g.moveTo(x, y);
+      g.lineTo(x - 4, y + 6);
+    }
+    g.stroke();
+    g.strokeStyle = ruff;
+    g.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const x = 4 + i * 4.5;
+      g.moveTo(x - 2, -47 + i * 0.6);
+      g.lineTo(x, -51 + i * 0.8);
+      g.lineTo(x + 2, -47 + i * 0.6);
+    }
+    g.stroke();
+    if (wild) {
+      // Dec 6 (Adrian: the two bears too alike, one with a little more texture): a darker saddle over the hump, a paler belly, and the long
+      // smooth sheen of a glossy coat in soft bands (no tufts: smooth fur, Dec 5).
+      g.fillStyle = 'rgba(0,0,0,.28)';
+      g.beginPath();
+      g.ellipse(-4, -44, 30, 7, -0.08, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(120,104,92,.18)';
+      g.beginPath();
+      g.ellipse(-4, -14, 30, 5, 0, 0, Math.PI * 2);
+      g.fill();
+      g.lineCap = 'round';
+      for (const [x0, y0, x1, y1, cx, cy, a] of [[-30, -34, 2, -40, -14, -42, 0.2], [-26, -26, 8, -30, -8, -33, 0.14], [-34, -22, -12, -20, -24, -24, 0.1], [6, -42, 24, -38, 16, -44, 0.18]]) {
+        g.strokeStyle = `rgba(220,214,230,${a})`;
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.moveTo(x0, y0);
+        g.quadraticCurveTo(cx, cy, x1, y1);
+        g.stroke();
+      }
+      g.lineCap = 'butt';
+    }
+    g.restore();
+  });
+  const nh = hindPaw(false);
+  limb(g, legPts(HX, HW + bob, nh[0], nh[1] - 3, -6), C.coat, 11.5);
+  paw(g, nh[0], nh[1], C.coat, true);
+  body(() => {
+    const nf = frontPaw(false);
+    limb(g, legPts(SX, SY, nf[0], nf[1] - 3, 3), C.coat, 11.5);
+    paw(g, nf[0], nf[1], C.coat, true, rear * 0.9);
+    // The collar, its broken chain and the tag he hung on it. A wild one has none: the moon bear's cream crescent on its chest instead.
+    if (wild) {
+      g.lineCap = 'round';
+      for (const [c, w] of [[INK, 4.6], [C.moon, 2.8]]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(18, -33);
+        g.quadraticCurveTo(25, -21, 33, -31);
+        g.stroke();
+      }
+      g.lineCap = 'butt';
+    } else {
+    g.save();
+    g.translate(27, -34);
+    g.rotate(-0.25);
+    outlined(g, IRON, () => g.roundRect(-3.2, -11, 6.5, 21, 2), 1.8);
+    g.fillStyle = INK;
+    for (const y of [-6, 0, 6]) g.fillRect(-0.8, y - 0.8, 1.6, 1.6);
+    g.restore();
+    const sway = run ? Math.sin(a + 2) * 3 : 0;
+    for (let k = 0; k < (chain ? 3 : 0); k++) {
+      const cx = 25 - k * 1.5 + (sway * k) / 3;
+      const cy = -21 + k * 4.6;
+      for (const [c, w] of [
+        [INK, 3.2],
+        [IRON, 1.6],
+      ]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.ellipse(cx, cy, k % 2 ? 1.6 : 3, k % 2 ? 3 : 2, 0, k === 2 ? 0.6 : 0, k === 2 ? Math.PI * 1.6 : Math.PI * 2);
+        g.stroke();
+      }
+    }
+    g.strokeStyle = '#e2cf9f';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(30, -27);
+    g.lineTo(32, -21);
+    g.stroke();
+    outlined(
+      g,
+      CREAM,
+      () => {
+        g.moveTo(29, -21);
+        g.lineTo(35, -21);
+        g.lineTo(36.5, -18);
+        g.lineTo(35, -15);
+        g.lineTo(29, -15);
+        g.closePath();
+      },
+      1.1,
+    );
+    }
+    // The head, lifted to look ahead when he rears.
+    g.save();
+    g.translate(28, -38);
+    g.rotate(rear * 0.55 - mouth * 0.12 + (run ? Math.sin(a * 2 + 1) * 0.03 : 0));
+    g.translate(-28, 38);
+    const ear = wild ? 1.3 : 1;
+    outlined(g, C.far, () => g.arc(28, -48, 4.5 * ear, 0, Math.PI * 2), 2);
+    const skull = g.createLinearGradient(0, -50, 0, -26);
+    skull.addColorStop(0, C.light);
+    skull.addColorStop(1, C.coat);
+    outlined(g, skull, () => g.ellipse(35, -37, 13, 11.5, 0, 0, Math.PI * 2), 2.5);
+    g.strokeStyle = ruff;
+    g.lineWidth = 1.4;
+    g.beginPath();
+    for (const y of [-41, -36, -31]) {
+      g.moveTo(24, y);
+      g.lineTo(21, y + 3);
+    }
+    g.stroke();
+    outlined(g, C.coat, () => g.arc(36, -48.5, 4.8 * ear, 0, Math.PI * 2), 2);
+    g.fillStyle = C.dark;
+    g.beginPath();
+    g.arc(36.3, -48.2, 2.1, 0, Math.PI * 2);
+    g.fill();
+    if (mouth > 0) {
+      const j = mouth * 0.62;
+      const tip = [41 + Math.cos(j) * 15, -31 + Math.sin(j) * 15];
+      outlined(
+        g,
+        C.mouth,
+        () => {
+          g.moveTo(41, -32);
+          g.lineTo(57, -33);
+          g.lineTo(tip[0], tip[1]);
+          g.closePath();
+        },
+        1.8,
+      );
+      outlined(
+        g,
+        C.muzzle,
+        () => {
+          g.moveTo(40, -31);
+          g.lineTo(tip[0], tip[1]);
+          g.lineTo(tip[0] - 2, tip[1] + 4);
+          g.lineTo(39, -26);
+          g.closePath();
+        },
+        2,
+      );
+      g.fillStyle = CREAM;
+      g.beginPath();
+      for (const u of [0.55, 0.85]) {
+        const bx = lerp(41, tip[0], u);
+        const by = lerp(-31, tip[1], u);
+        g.moveTo(bx - 1.4, by);
+        g.lineTo(bx, by - 3.2);
+        g.lineTo(bx + 1.4, by);
+      }
+      g.fill();
+    }
+    outlined(
+      g,
+      C.muzzle,
+      () => {
+        g.moveTo(40, -43);
+        g.quadraticCurveTo(50, -44, 56, -40.5);
+        g.quadraticCurveTo(59.5, -37, 57, -32.5);
+        g.lineTo(42, -30);
+        g.quadraticCurveTo(37.5, -36, 40, -43);
+        g.closePath();
+      },
+      2.2,
+    );
+    g.strokeStyle = 'rgba(255,240,210,.35)';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(42, -42);
+    g.quadraticCurveTo(49, -43, 54, -40.5);
+    g.stroke();
+    if (mouth > 0) {
+      g.fillStyle = CREAM;
+      g.strokeStyle = INK;
+      g.lineWidth = 1;
+      for (const x of [46, 53]) {
+        g.beginPath();
+        g.moveTo(x - 1.6, -31.6);
+        g.lineTo(x, -27.4);
+        g.lineTo(x + 1.6, -31.8);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
+    } else {
+      g.strokeStyle = INK;
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(45, -32.2);
+      g.lineTo(52, -33);
+      g.stroke();
+    }
+    outlined(g, C.nose, () => g.ellipse(56.5, -39.5, 3.6, 2.7, 0.2, 0, Math.PI * 2), 1.2);
+    g.fillStyle = 'rgba(243,225,176,.7)';
+    g.beginPath();
+    g.arc(55.6, -40.6, 0.9, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = INK;
+    g.beginPath();
+    g.arc(42, -40, 2, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = CREAM;
+    g.beginPath();
+    g.arc(42.7, -40.8, 0.75, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = C.dark;
+    g.lineWidth = 2.4;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(38.5, -43.2);
+    g.quadraticCurveTo(42, -45.6, 45.8, -42.6);
+    g.stroke();
+    g.lineCap = 'butt';
+    g.restore();
+  });
+}
+
+const BEAR_POSES = {
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`g${i}`, { ph: i / 8 }])),
+  r1: { rear: 0.4, still: 1, mouth: 0.15 },
+  r2: { rear: 0.8, still: 1, mouth: 0.55 },
+  r3: { rear: 1, still: 1, mouth: 1 },
+  skid: { skid: 1, mouth: 0.35 },
+  air: { air: 1, mouth: 0.25 },
+};
+// Dec 6 (Adrian: Rootwater's two bears too alike): the second a wild moon bear, near-black and glossy, a cream crescent on its chest, a
+// tan muzzle, big round ears, no collar (rootwater.js draws it 0.8 the size). Mine, unseen.
+const MOON_C = { coat: '#24201f', dark: '#100d0c', far: '#191514', light: '#4a4240', muzzle: '#a88a66', nose: '#0c0908', claw: '#efe4c8', mouth: '#4a1914', moon: '#e8dcbc', ruff: 'rgba(96,88,90,.55)' };
+// live: no chain baked in, drawBear swings it (Rootwater's bear keeps the baked one).
+export const bearSprite = (k, live = false, look = '') =>
+  sprite(`bear${live ? 'L' : ''}${look}${k}`, [-66, -120, 140, 130], (g) => paintBear(g, { ...BEAR_POSES[k], chain: !live && !look, ...(look === 'moon' && { C: MOON_C, wild: 1 }) }));
+
+// His cage for big game (Dec 5 pass): rough pine posts and beams with their grain, knots and end grain, iron brackets riveted over each
+// corner, hand-forged bars lit down one side and rusted at the foot, a riveted band with his padlock, straw on the floor and the bear's
+// dark bulk filling it behind the bars, hung by a four-leg chain bridle from a ring. Claw gouges on the post, his tag outside.
+const grain = (g, x0, y0, x1, y1, n, seed) => {
+  // Lengthwise grain along a beam or post, each line wandering a little.
+  const vert = Math.abs(y1 - y0) > Math.abs(x1 - x0);
+  g.strokeStyle = 'rgba(40,24,12,.42)';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n;
+    const w = Math.sin(seed + i * 2.3) * 1.2;
+    if (vert) {
+      const x = lerp(x0, x1, u);
+      g.moveTo(x, y0 + 2);
+      g.bezierCurveTo(x + w, lerp(y0, y1, 0.35), x - w, lerp(y0, y1, 0.65), x + w * 0.5, y1 - 2);
+    } else {
+      const y = lerp(y0, y1, u);
+      g.moveTo(x0 + 2 + i * 3, y);
+      g.bezierCurveTo(lerp(x0, x1, 0.35), y + w, lerp(x0, x1, 0.65), y - w, x1 - 2 - i * 2, y + w * 0.5);
+    }
+  }
+  g.stroke();
+};
+function chainLine(g, x0, y0, x1, y1, color = IRON) {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  const n = Math.max(2, Math.round(len / 3.6));
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n;
+    g.save();
+    g.translate(lerp(x0, x1, u), lerp(y0, y1, u));
+    g.rotate(a);
+    for (const [c, w] of [
+      [INK, 2.6],
+      [color, 1.1],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      if (i % 2) {
+        g.moveTo(-2.2, 0);
+        g.lineTo(2.2, 0);
+      } else g.ellipse(0, 0, 2.4, 1.3, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.restore();
+  }
+}
+function rivet(g, x, y, r = 1.2) {
+  g.fillStyle = INK;
+  g.beginPath();
+  g.arc(x, y, r + 0.5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#9aa0a6';
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = 'rgba(243,240,230,.7)';
+  g.beginPath();
+  g.arc(x - r * 0.35, y - r * 0.35, r * 0.4, 0, Math.PI * 2);
+  g.fill();
+}
+const CAGE_BARS = [-18, -9, 0, 9, 18];
+// How far over the roof the bridle meets its ring.
+const CAGE_RING = 18;
+const cageSprite = () =>
+  sprite('bearcage2', [-46, -CAGE_H - 28, 92, CAGE_H + 34], (g) => {
+    const half = CAGE_W / 2;
+    const T = -CAGE_H;
+    g.fillStyle = 'rgba(14,9,6,.94)';
+    g.fillRect(-half + 3, T + 6, CAGE_W - 6, CAGE_H - 12);
+    // The bear's bulk, filling it: back, head and ears, a rim of coat catching what light gets in.
+    const bulk = () => {
+      g.moveTo(-25, -7);
+      g.bezierCurveTo(-27, -26, -18, -38, -6, -40);
+      g.bezierCurveTo(-8, -45, -4, -47, -1, -44);
+      g.bezierCurveTo(1, -47, 6, -46, 6, -41);
+      g.bezierCurveTo(18, -39, 27, -26, 25, -7);
+      g.closePath();
+    };
+    g.fillStyle = '#26180f';
+    g.beginPath();
+    bulk();
+    g.fill();
+    g.strokeStyle = 'rgba(125,90,60,.4)';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(-23, -18);
+    g.bezierCurveTo(-21, -30, -14, -37, -6, -39);
+    g.moveTo(7, -40);
+    g.bezierCurveTo(16, -38, 22, -30, 23, -20);
+    g.stroke();
+    g.fillStyle = 'rgba(10,6,4,.6)';
+    g.beginPath();
+    g.ellipse(0, -28, 9, 7, 0, 0, Math.PI * 2);
+    g.fill();
+    // Straw on the floor, pushed up at the sides.
+    g.lineCap = 'round';
+    for (const [c, w] of [
+      ['#7d602c', 1.6],
+      ['#c9a24a', 1],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const x = -half + 5 + i * 3.3;
+        const y = -8 - Math.abs(Math.sin(i * 1.7)) * 2.5 - (Math.abs(x) > 18 ? 2 : 0);
+        g.moveTo(x, y);
+        g.lineTo(x + Math.sin(i * 2.9) * 4, y + 2.4);
+      }
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+    // Hand-forged bars: ink, iron, a lit edge, rust where they sit in the floor beam.
+    for (const x of CAGE_BARS) {
+      for (const [c, w] of [
+        [INK, 4.4],
+        ['#6d7277', 2.4],
+      ]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(x, T + 6);
+        g.lineTo(x, -6);
+        g.stroke();
+      }
+      g.strokeStyle = 'rgba(214,218,222,.5)';
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(x - 0.6, T + 8);
+      g.lineTo(x - 0.6, -9);
+      g.stroke();
+      g.strokeStyle = 'rgba(138,84,52,.85)';
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.moveTo(x, -12 - Math.abs(Math.sin(x)) * 3);
+      g.lineTo(x, -7);
+      g.stroke();
+    }
+    // Posts: lit on the left, grain down them, a knot each.
+    for (const [x, seed] of [
+      [-half, 1],
+      [half - 7, 4],
+    ]) {
+      const post = g.createLinearGradient(x, 0, x + 7, 0);
+      post.addColorStop(0, WOOD[0]);
+      post.addColorStop(1, WOOD[1]);
+      outlined(g, post, () => g.roundRect(x, T + 5, 7, CAGE_H - 11, 1.5), 2);
+      grain(g, x + 1, T + 6, x + 6, -7, 2, seed);
+      outlined(g, '#4a2f1a', () => g.ellipse(x + 3.5, T + 22 + seed * 3, 1.6, 2.4, 0, 0, Math.PI * 2), 0.9);
+    }
+    // Claw gouges down the left post, pale wood under dark edges.
+    g.lineCap = 'round';
+    for (const [c, w, dx] of [
+      ['rgba(30,18,10,.7)', 1.8, 0.5],
+      ['rgba(236,214,170,.75)', 0.9, 0],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      for (const d of [0, 2.2, 4.4]) {
+        g.moveTo(-half + 1.5 + d * 0.3 + dx, -40 + d);
+        g.quadraticCurveTo(-half + 3.5 + d * 0.3 + dx, -35 + d, -half + 5.5 + d * 0.3 + dx, -29 + d);
+      }
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+    // Floor and roof beams, grain and end grain.
+    for (const [x, y, w, h, seed] of [
+      [-half, -7, CAGE_W, 7, 2],
+      [-half - 2, T, CAGE_W + 4, 8, 5],
+    ]) {
+      const wood = g.createLinearGradient(0, y, 0, y + h);
+      wood.addColorStop(0, WOOD[2]);
+      wood.addColorStop(0.55, WOOD[0]);
+      wood.addColorStop(1, WOOD[1]);
+      outlined(g, wood, () => g.roundRect(x, y, w, h, 2), 2);
+      grain(g, x + 6, y + 1.5, x + w - 6, y + h - 1.5, 2, seed);
+      g.strokeStyle = 'rgba(243,225,176,.3)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(x + 3, y + 1.2);
+      g.lineTo(x + w - 3, y + 1.2);
+      g.stroke();
+      for (const ex of [x + 3, x + w - 3]) {
+        g.strokeStyle = 'rgba(40,24,12,.5)';
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.ellipse(ex, y + h / 2, 1.6, h / 2 - 1.4, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    // Iron brackets over each corner, riveted.
+    for (const sx of [-1, 1]) {
+      for (const [y, dy] of [
+        [T, 1],
+        [0, -1],
+      ]) {
+        const cx = sx * (half + (y === T ? 2 : 0));
+        outlined(
+          g,
+          '#5f6469',
+          () => {
+            g.moveTo(cx, y);
+            g.lineTo(cx - sx * 13, y);
+            g.lineTo(cx - sx * 13, y + dy * 4);
+            g.lineTo(cx - sx * 4, y + dy * 4);
+            g.lineTo(cx - sx * 4, y + dy * 15);
+            g.lineTo(cx, y + dy * 15);
+            g.closePath();
+          },
+          1.5,
+        );
+        rivet(g, cx - sx * 9, y + dy * 2, 0.9);
+        rivet(g, cx - sx * 2, y + dy * 11, 0.9);
+      }
+    }
+    // The band round the middle, riveted at every bar, rust bleeding under it, and his padlock.
+    const by = -CAGE_H / 2 - 2;
+    outlined(g, '#666b70', () => g.rect(-half - 1, by, CAGE_W + 2, 4.5), 1.6);
+    g.fillStyle = 'rgba(214,218,222,.35)';
+    g.fillRect(-half, by + 0.6, CAGE_W, 1);
+    g.fillStyle = 'rgba(138,84,52,.6)';
+    for (const x of [-13, 6, 22]) {
+      g.beginPath();
+      g.ellipse(x, by + 5.5, 2, 2.6, 0, 0, Math.PI);
+      g.fill();
+    }
+    for (const x of CAGE_BARS) rivet(g, x, by + 2.2, 1);
+    for (const [c, w] of [
+      [INK, 3.4],
+      ['#8f9499', 1.6],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.arc(4.5, by + 6.5, 2.6, Math.PI, 0);
+      g.stroke();
+    }
+    outlined(g, '#9a7a3a', () => g.roundRect(1, by + 6.5, 7, 6, 1.4), 1.4);
+    g.fillStyle = INK;
+    g.beginPath();
+    g.arc(4.5, by + 8.8, 0.9, 0, Math.PI * 2);
+    g.fill();
+    g.fillRect(4.1, by + 8.8, 0.8, 2);
+    // The bridle: two chains in front, two behind (darker), up to the ring.
+    const ringY = T - CAGE_RING;
+    for (const x of [-10, 10]) chainLine(g, x, T + 1, x * 0.15, ringY + 4.5, '#4f5357');
+    for (const x of [-half + 5, half - 5]) chainLine(g, x, T + 1, x * 0.1, ringY + 4.5);
+    for (const [c, w] of [
+      [INK, 4.2],
+      [IRON, 2.2],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.arc(0, ringY, 5, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(230,232,236,.6)';
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.arc(0, ringY, 5, Math.PI * 1.05, Math.PI * 1.6);
+    g.stroke();
+    // His tag, tied to the right post.
+    g.strokeStyle = '#e2cf9f';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(half, T + 10);
+    g.lineTo(half + 4, T + 18);
+    g.stroke();
+    outlined(
+      g,
+      CREAM,
+      () => {
+        g.moveTo(half + 1, T + 18);
+        g.lineTo(half + 9, T + 18);
+        g.lineTo(half + 11, T + 22);
+        g.lineTo(half + 9, T + 26);
+        g.lineTo(half + 1, T + 26);
+        g.closePath();
+      },
+      1.1,
+    );
+    g.strokeStyle = 'rgba(90,58,32,.7)';
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(half + 3, T + 21);
+    g.lineTo(half + 8, T + 21);
+    g.moveTo(half + 3, T + 23.5);
+    g.lineTo(half + 6.5, T + 23.5);
+    g.stroke();
+  });
+
+// What's left of it: the floor split, one post still up and leaning, bars bent out, the roof beam on its side.
+const wreckSprite = () =>
+  sprite('cagewreck', [-62, -46, 124, 52], (g) => {
+    const bars = () => {
+      g.beginPath();
+      g.moveTo(-14, -4);
+      g.quadraticCurveTo(-18, -18, -8, -34);
+      g.moveTo(-4, -4);
+      g.quadraticCurveTo(2, -16, 14, -24);
+      g.moveTo(8, -4);
+      g.quadraticCurveTo(22, -8, 30, -18);
+      g.moveTo(-36, -3);
+      g.lineTo(-54, -2);
+    };
+    g.strokeStyle = INK;
+    g.lineWidth = 4;
+    bars();
+    g.stroke();
+    g.strokeStyle = IRON;
+    g.lineWidth = 2;
+    bars();
+    g.stroke();
+    outlined(
+      g,
+      WOOD[0],
+      () => {
+        g.moveTo(-32, -7);
+        g.lineTo(-2, -7);
+        g.lineTo(2, -3);
+        g.lineTo(-1, 0);
+        g.lineTo(-32, 0);
+        g.closePath();
+      },
+      2,
+    );
+    outlined(
+      g,
+      WOOD[0],
+      () => {
+        g.moveTo(5, -7);
+        g.lineTo(31, -6);
+        g.lineTo(31, 0);
+        g.lineTo(6, 0);
+        g.lineTo(3, -3);
+        g.closePath();
+      },
+      2,
+    );
+    grain(g, -30, -6, -3, -1, 2, 3);
+    grain(g, 7, -6, 29, -1, 2, 6);
+    g.save();
+    g.translate(-27, -5);
+    g.rotate(-0.38);
+    outlined(g, WOOD[1], () => g.roundRect(-3.5, -40, 7, 40, 1.5), 2);
+    grain(g, -2.5, -39, 2.5, -1, 2, 1);
+    // Its bracket hanging off by one rivet.
+    outlined(g, '#5f6469', () => g.rect(-3.5, -40, 7, 4), 1.4);
+    rivet(g, 0, -38, 0.9);
+    g.restore();
+    outlined(g, WOOD[1], () => g.roundRect(18, -12, 40, 7, 1.5), 2);
+    grain(g, 22, -11, 54, -6, 2, 4);
+    g.save();
+    g.translate(36, -12);
+    g.rotate(0.22);
+    outlined(g, WOOD[2], () => g.roundRect(-14, -8, 26, 7, 2), 2);
+    grain(g, -12, -7, 10, -2, 2, 7);
+    g.restore();
+    // Straw thrown out over the floor, and the padlock, sprung.
+    g.lineCap = 'round';
+    for (const [c, w] of [
+      ['#7d602c', 1.6],
+      ['#c9a24a', 1],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      for (let i = 0; i < 14; i++) {
+        const x = -56 + i * 8.3 + Math.sin(i * 3.1) * 3;
+        g.moveTo(x, -1 - Math.abs(Math.sin(i * 1.3)) * 2);
+        g.lineTo(x + 5 * Math.sin(i * 2.2), 0.5);
+      }
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+    for (const [c, w] of [
+      [INK, 3.2],
+      ['#8f9499', 1.5],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.arc(-44, -6, 2.6, Math.PI * 1.1, Math.PI * 1.9);
+      g.stroke();
+    }
+    outlined(g, '#9a7a3a', () => g.roundRect(-46, -5, 7, 5.5, 1.4), 1.3);
+  });
+
+const hatchetSprite = () =>
+  sprite('hatchet', [-14, -16, 28, 30], (g) => {
+    outlined(g, '#8a5a30', () => g.roundRect(-2, -11, 4, 23, 2), 1.6);
+    outlined(
+      g,
+      '#9aa0a6',
+      () => {
+        g.moveTo(1, -11);
+        g.lineTo(9, -14);
+        g.quadraticCurveTo(12, -7, 9, -1);
+        g.lineTo(1, -5);
+        g.closePath();
+      },
+      1.6,
+    );
+    g.strokeStyle = CREAM;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(9.4, -12.5);
+    g.quadraticCurveTo(11, -7, 8.8, -2.5);
+    g.stroke();
+  });
+
+// His hunting horn: an ox horn, brass at the mouthpiece and two bands.
+const hareSprite = (k) =>
+  sprite(`hare${k}`, [-18, -26, 36, 28], (g) => {
+    const coat = '#8a7356';
+    g.lineCap = 'round';
+    for (const [c, w] of [
+      [INK, 3.4],
+      [coat, 1.8],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      if (k) {
+        g.moveTo(-8, -7);
+        g.lineTo(-15, -3);
+        g.moveTo(7, -8);
+        g.lineTo(14, -4);
+      } else {
+        g.moveTo(-5, -5);
+        g.lineTo(-1, -1);
+        g.moveTo(5, -5);
+        g.lineTo(6, -1);
+      }
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+    outlined(g, coat, () => (k ? g.ellipse(0, -10, 11, 5, -0.1, 0, Math.PI * 2) : g.ellipse(0, -9, 9, 6, 0, 0, Math.PI * 2)), 1.8);
+    outlined(g, '#efe4c8', () => g.arc(k ? -11 : -9, -11, 2.6, 0, Math.PI * 2), 1.2);
+    outlined(g, coat, () => g.arc(10, -14, 4.6, 0, Math.PI * 2), 1.8);
+    for (const [x, a] of [
+      [7, -0.6],
+      [9.5, -0.35],
+    ]) {
+      g.save();
+      g.translate(x, -18);
+      g.rotate(a);
+      outlined(g, coat, () => g.ellipse(0, -4, 1.9, 5.5, 0, 0, Math.PI * 2), 1.4);
+      g.restore();
+    }
+    g.fillStyle = INK;
+    g.beginPath();
+    g.arc(12, -14.5, 1.2, 0, Math.PI * 2);
+    g.fill();
+  });
+
+function leaf(g, x, y, r, a, color) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.fillStyle = INK;
+  g.beginPath();
+  g.ellipse(0, 0, r + 1, r * 0.5 + 1, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = color;
+  g.beginPath();
+  g.ellipse(0, 0, r, r * 0.5, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
+
+function bird(g, x, y, s, flap) {
+  const w = Math.sin(flap) * 5 * s;
+  g.beginPath();
+  g.moveTo(x - 8 * s, y - w);
+  g.quadraticCurveTo(x - 3 * s, y - 2 * s - w * 0.3, x, y);
+  g.quadraticCurveTo(x + 3 * s, y - 2 * s - w * 0.3, x + 8 * s, y - w);
+  g.strokeStyle = INK;
+  g.lineWidth = 3.4 * s;
+  g.stroke();
+  g.strokeStyle = '#3a342c';
+  g.lineWidth = 1.6 * s;
+  g.stroke();
+}
+
+// Cream chevrons along a floor, the way the push goes.
+function chevrons(g, x0, x1, y, f, t, a) {
+  const shift = (t * 0.12) % 40;
+  g.lineCap = 'round';
+  for (let cx = x0 + 10 + (f > 0 ? shift : 40 - shift); cx < x1 - 6; cx += 40) {
+    for (const [color, width] of [
+      [INK, 4.5],
+      [CREAM, 2],
+    ]) {
+      g.globalAlpha = a;
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(cx - f * 5, y - 22);
+      g.lineTo(cx + f * 3, y - 15);
+      g.lineTo(cx - f * 5, y - 8);
+      g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+  g.lineCap = 'butt';
+}
+
+function rope(g, x0, y0, x1, y1, bend = 0) {
+  for (const [color, width] of [
+    [INK, 3.5],
+    ['#d9c48f', 1.5],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo((x0 + x1) / 2 + bend, (y0 + y1) / 2, x1, y1);
+    g.stroke();
+  }
+}
+
+// Live motion for the cage and the bear (Dec 5, the same springs as Emman's own pass, emman.js swayOf): picture only, the rules are
+// sim.js's (where it lands, when, how hard it hits). One state per bear id, reset after a gap.
+const BEAR_LIVE = new Map();
+const LIVE_G = 900;
+function bearLive(b, t) {
+  let m = BEAR_LIVE.get(b.id);
+  if (!m || t - m.t > 500 || t < m.t) {
+    m = { t, t0: t - (b.st === BEAR.HANG ? (b.t / STEPS_PER_SEC) * 1000 : 0), th: 0, w: 0, ph: 0, kick: -1, grip: null, tf: 0, ringY: 0 };
+    Object.assign(m, { x: null, y: 0, vx: 0, vy: 0, sq: 0, sqv: 0, ln: 0, lnv: 0, ch: 0, chv: 0, px: 0, py: 0, pvx: 0, pvy: 0, fr: -1 });
+    BEAR_LIVE.set(b.id, m);
+    if (BEAR_LIVE.size > 16) BEAR_LIVE.delete(BEAR_LIVE.keys().next().value);
+  }
+  return m;
+}
+const hash01 = (n) => {
+  const v = Math.sin(n * 12.9898) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+// The cage: paid out of the canopy on its rope, caught with a bounce, then hanging as a pendulum from its ring while the bear inside
+// throws itself at the bars, harder as the hatchet comes; a paw shows round a bar at each throw. Cut, the swing dies on the way down and
+// the rope whips back up into the branches. The floor under it shows exactly where it lands: a shadow, and cream corners at its width.
+function drawCage(g, b, x, cy, t) {
+  const m = bearLive(b, t);
+  const dt = clamp((t - m.t) / 1000, 0, 0.05);
+  m.t = t;
+  const falling = b.st === BEAR.FALL;
+  const warn = CAGE_WARN / STEPS_PER_SEC;
+  // The client's own clock, smooth between snapshots, pulled back to the server's count if they drift apart.
+  if (!falling && Math.abs((t - m.t0) / 1000 - b.t / STEPS_PER_SEC) > 0.15) m.t0 = t - (b.t / STEPS_PER_SEC) * 1000;
+  const tau = falling ? warn : clamp((t - m.t0) / 1000, 0, warn);
+  const u = tau / warn;
+  const top = view.t - CAGE_H - 40;
+  let yb = cy;
+  const n = Math.ceil(dt / (1 / 240));
+  const h = n ? dt / n : 0;
+  if (!falling) {
+    const D = 0.62;
+    const s = Math.min(1, tau / D);
+    yb = lerp(top, cy, (s * (2 - s * 0.8)) / 1.2);
+    if (tau > D) {
+      // The rope takes it: it overshoots by what it was still moving at, and bounces out.
+      const w0 = 26;
+      const amp = Math.min(10, ((cy - top) * 0.33) / D / w0);
+      yb = cy + amp * Math.exp(-(tau - D) / 0.22) * Math.sin((tau - D) * w0);
+      m.ph += dt * (1.4 + u * 4.2);
+      const k = Math.floor(m.ph);
+      if (k !== m.kick) {
+        m.kick = k;
+        const dir = hash01(k + b.id * 31) < 0.5 ? -1 : 1;
+        m.w += dir * (0.35 + u * 0.65);
+        m.grip = { x: dir * (hash01(k * 7 + b.id) < 0.5 ? 9 : 18), t, up: hash01(k * 3) * 10 };
+        burst(x + rand(-20, 20), view.t + 4, 2, 1.2, LEAVES, 3, 50, 0.1);
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      m.w += (-(LIVE_G / 47) * Math.sin(m.th) - 1.6 * m.w) * h;
+      m.th = clamp(m.th + m.w * h, -0.35, 0.35);
+    }
+  } else {
+    if (!m.tf) {
+      m.tf = t;
+      m.cutY = m.ringY || cy - CAGE_H - CAGE_RING;
+    }
+    m.th *= Math.exp(-dt / 0.15);
+    m.w = 0;
+  }
+  const near = falling ? clamp(1 - (b.y - yb) / CAGE_HANG, 0, 1) : u * 0.5;
+  g.fillStyle = `rgba(10,8,6,${0.15 + near * 0.4})`;
+  g.beginPath();
+  g.ellipse(x, b.y + 1, (CAGE_W / 2) * (0.6 + near * 0.5), 4 + near * 3, 0, 0, Math.PI * 2);
+  g.fill();
+  const half = CAGE_W / 2;
+  const pulse = 0.45 + u * 0.35 + Math.sin(t * (0.01 + u * 0.03)) * 0.2;
+  for (const [color, width] of [
+    [INK, 4.5],
+    [CREAM, 2],
+  ]) {
+    g.globalAlpha = clamp(pulse, 0, 1);
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    for (const s of [-1, 1]) {
+      g.moveTo(x + s * (half - 9), b.y - 1);
+      g.lineTo(x + s * half, b.y - 1);
+      g.lineTo(x + s * half, b.y - 12);
+    }
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  // It swings from the ring; the ring gives a little the other way.
+  const ring = { x: x - Math.sin(m.th) * 4, y: yb - CAGE_H - CAGE_RING };
+  if (!falling) m.ringY = ring.y;
+  if (falling) {
+    const tf = (t - m.tf) / 1000;
+    // The cut end whips back up into the branches.
+    const anchor = view.t - 30;
+    const endY = lerp(m.cutY, anchor, 1 - Math.exp(-tf / 0.09));
+    if (endY > anchor + 3) rope(g, x, anchor, x + Math.sin(tf * 34) * 10 * Math.exp(-tf / 0.2), endY, Math.sin(tf * 28) * 8);
+    rope(g, ring.x, ring.y - 4, ring.x + Math.sin(t * 0.05) * 6, ring.y - 16, 5);
+    g.strokeStyle = 'rgba(243,225,176,.45)';
+    g.lineWidth = 2;
+    g.beginPath();
+    for (const dx of [-half * 0.7, 0, half * 0.7]) {
+      g.moveTo(x + dx, yb - CAGE_H - 12);
+      g.lineTo(x + dx, yb - CAGE_H - 42 - Math.abs(dx) * 0.4);
+    }
+    g.stroke();
+  } else {
+    rope(g, ring.x, ring.y - 4, x, view.t - 30, -m.w * 10);
+    // Needles shaken loose up in the branches it hangs from.
+    for (let i = 0; i < 4; i++) {
+      const fall = ((t * 0.05 + i * 47) % 140) / 140;
+      leaf(g, x + Math.sin(t * 0.003 + i * 2) * 26 + (i - 1.5) * 14, view.t + fall * 140, 3, t * 0.006 + i, LEAVES[i % 4]);
+    }
+  }
+  g.save();
+  g.translate(ring.x, ring.y);
+  g.rotate(m.th);
+  g.translate(0, CAGE_H + CAGE_RING);
+  stamp(g, cageSprite());
+  // Its eyes, following you, and blinking now and then.
+  if ((t + b.id * 700) % 2600 > 140) {
+    const look = clamp(-m.th * 12, -2, 2);
+    g.fillStyle = '#f3e1b0';
+    for (const ex of [-5, 4]) {
+      g.beginPath();
+      g.ellipse(ex + b.f * 4 + look, -CAGE_H * 0.58, 1.8, 1.3, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  // A paw round a bar at each throw, claws hooked over it.
+  const gr = m.grip;
+  if (gr && !falling && t - gr.t < 280) {
+    const gy = -CAGE_H * 0.5 - gr.up;
+    g.globalAlpha = 1 - Math.max(0, (t - gr.t - 180) / 100);
+    outlined(g, '#3a2618', () => g.ellipse(gr.x, gy, 4.4, 3.6, 0, 0, Math.PI * 2), 1.4);
+    g.strokeStyle = BEAR_C.claw;
+    g.lineWidth = 1.1;
+    g.lineCap = 'round';
+    g.beginPath();
+    for (const d of [-2.2, 0, 2.2]) {
+      g.moveTo(gr.x + d, gy - 2.6);
+      g.quadraticCurveTo(gr.x + d + 0.4, gy - 5, gr.x + d + 1.6, gy - 4.4);
+    }
+    g.stroke();
+    g.lineCap = 'butt';
+    g.globalAlpha = 1;
+  }
+  g.restore();
+}
+
+// Its broken chain, three links from the collar, swinging live (the fight's sprites leave it off).
+function bearChain(g, px, py, th) {
+  const dx = Math.sin(th);
+  const dy = Math.cos(th);
+  for (let k = 0; k < 3; k++) {
+    g.save();
+    g.translate(px + dx * (2 + k * 4.4), py + dy * (2 + k * 4.4));
+    g.rotate(-th);
+    for (const [c, w] of [
+      [INK, 3.2],
+      [IRON, 1.6],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      if (k === 2) g.ellipse(0, 0, 2.2, 2.8, 0, 0.5, Math.PI * 1.5);
+      else if (k % 2) g.ellipse(0, 0, 0.9, 3, 0, 0, Math.PI * 2);
+      else g.ellipse(0, 0, 2.2, 2.8, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.restore();
+  }
+}
+
+// The bear itself, from the cage to the trees. Its gallop is picked by distance run, so its feet never skate. Live on top of the sprite:
+// it squashes landing and stretches leaving the ground, pitches forward braking and nose-up in the air, and the chain swings off it.
+export function drawBear(g, b, x, y, cy, t) {
+  if (b.st <= BEAR.FALL) return drawCage(g, b, x, cy, t);
+  const m = bearLive(b, t);
+  const dt0 = (t - m.t) / 1000;
+  m.t = t;
+  const age = b.st === BEAR.ROAR ? 0 : b.t;
+  if (age < 60) {
+    g.globalAlpha = Math.min(1, (60 - age) / 20);
+    stamp(g, wreckSprite(), b.wx, b.wy);
+    g.globalAlpha = 1;
+  }
+  let k;
+  const fi = Math.floor(Math.abs(x) / 9) % 8;
+  if (b.st === BEAR.ROAR) {
+    const u = b.t / BEAR_ROAR;
+    k = u < 0.12 ? 'r1' : u < 0.24 ? 'r2' : u < 0.78 ? 'r3' : u < 0.9 ? 'r2' : 'r1';
+  } else if (!b.g) k = 'air';
+  else if (b.st === BEAR.SKID) k = 'skid';
+  else k = `g${fi}`;
+  // Dust where a paw comes down: the near hind foot lands on frame 2, the near fore on frame 6.
+  if (b.g && (b.st === BEAR.RUN || b.st === BEAR.FLEE) && fi !== m.fr && (fi === 2 || fi === 6)) smoke(x + b.f * (fi === 2 ? -22 : 20), y - 2, 1, 0.7, DUST);
+  m.fr = fi;
+  if (b.st === BEAR.SKID && Math.random() < 0.6) burst(x + b.f * 34, y - 2, 2, 2.5, ['#6b4a2b', '#8f6a41'], 2.6, 14, 0.25, b.f);
+  const fr = bearFrame(BEAR_POSES[k]);
+  const rot = () => m.ln * b.f;
+  const pinAt = () => {
+    const p = bearPoint(fr, 26, -23);
+    const lx = b.f * (1 + m.sq * 0.55) * p[0];
+    const ly = (1 - m.sq) * p[1];
+    const c = Math.cos(rot());
+    const s = Math.sin(rot());
+    return [x + lx * c - ly * s, y + lx * s + ly * c];
+  };
+  if (m.x === null || dt0 <= 0 || dt0 > 0.5 || Math.hypot(x - m.x, y - m.y) > 120) {
+    Object.assign(m, { x, y, vx: 0, vy: 0, sq: 0, sqv: 0, ln: 0, lnv: 0, ch: 0, chv: 0, pvx: 0, pvy: 0 });
+    [m.px, m.py] = pinAt();
+  } else {
+    const dt = Math.min(dt0, 0.05);
+    const kk = 1 - Math.exp(-dt / 0.03);
+    const vx = m.vx + ((x - m.x) / dt0 - m.vx) * kk;
+    const vy = m.vy + ((y - m.y) / dt0 - m.vy) * kk;
+    const ay = clamp((vy - m.vy) / dt, -4000, 4000);
+    const ax = clamp((vx - m.vx) / dt, -4000, 4000);
+    Object.assign(m, { x, y, vx, vy });
+    const sqq = clamp(-0.00006 * ay, -0.12, 0.22) - (b.g ? 0 : clamp(Math.abs(vy) * 0.00025, 0, 0.08));
+    const lnq = clamp(-0.00009 * ax * b.f, -0.14, 0.14) + (b.g ? 0 : clamp(vy * 0.0005, -0.14, 0.14));
+    // The chain's pin moves with the pose as well as the body, so a rear or a gallop step throws it.
+    const [px, py] = pinAt();
+    const pvx = m.pvx + ((px - m.px) / dt0 - m.pvx) * kk;
+    const pvy = m.pvy + ((py - m.py) / dt0 - m.pvy) * kk;
+    const pax = clamp((pvx - m.pvx) / dt, -5000, 5000);
+    const pay = clamp((pvy - m.pvy) / dt, -5000, 5000);
+    Object.assign(m, { px, py, pvx, pvy });
+    const n = Math.ceil(dt / (1 / 240));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      m.sqv += (420 * (sqq - m.sq) - 15 * m.sqv) * h;
+      m.sq += m.sqv * h;
+      m.lnv += (260 * (lnq - m.ln) - 12 * m.lnv) * h;
+      m.ln += m.lnv * h;
+      m.chv += ((-(LIVE_G - pay) * Math.sin(m.ch) - (pax + 0.3 * pvx) * Math.cos(m.ch)) / 13 - 3 * m.chv) * h;
+      m.ch = clamp(m.ch + m.chv * h, -2.4, 2.4);
+    }
+    m.sq = clamp(m.sq, -0.15, 0.25);
+    m.ln = clamp(m.ln, -0.2, 0.2);
+  }
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot());
+  g.scale(b.f * (1 + m.sq * 0.55), 1 - m.sq);
+  stamp(g, bearSprite(k, true));
+  g.restore();
+  const [cx, cyy] = pinAt();
+  bearChain(g, cx, cyy, m.ch);
+  // One pip per shot it can still take.
+  if (b.hp < BEAR_HP && b.st !== BEAR.FLEE) {
+    g.fillStyle = INK;
+    g.fillRect(x - 15, y - 70, 30, 7);
+    g.fillStyle = '#ff5a4d';
+    for (let i = 0; i < b.hp; i++) g.fillRect(x - 13 + i * 9, y - 68, 7, 3);
+  }
+}
+
+// How far a hanging body swings; client.js turns the hero by the same angle, so the rope always meets the ankles.
+export const hangSway = (t, id) => Math.sin(t * 0.005 + id * 1.7) * 0.16;
+
+// Snare Line (Adrian, Nov 15: the sheet's new look). Emman flings the nooses sidearm (emman.js); each flies from his hand to its floor, lands
+// with its line tied to a sapling bent down beside it, and quivers, its catch ring glinting, until it springs. Sprung, the sapling whips upright:
+// empty, the loop swings shut under the tip and goes; caught, you hang from it by the ankles until a hit cuts you down and the stub swings.
+// by: Emman, where the nooses fly from. Only the picture: the rules are sim.js's (a noose catches at SNARE_WARN, wherever it's drawn flying).
+export const SNARE_FLING = 12;
+const SNARE_LEAVE = 4;
+const SAP_UP = 150;
+function sapling(g, r, t) {
+  const side = r.side;
+  const root = [r.x + side * 34, r.y];
+  const set = [r.x + side * 6, r.y - 30];
+  const u = (r.t - SNARE_WARN) / STEPS_PER_SEC;
+  let tip;
+  if (u < 0) {
+    const w = clamp(r.t / SNARE_WARN, 0, 1);
+    tip = [set[0] + Math.sin(t * (0.03 + 0.05 * w)) * w * 2.4, set[1] + Math.cos(t * 0.041) * w * 1.2];
+  } else {
+    const k = 1 - Math.exp(-u / 0.05) * Math.cos(u * 26);
+    tip = [lerp(set[0], r.x, k), lerp(set[1], r.y - SAP_UP, k)];
+  }
+  const c = [root[0] - side * 4, Math.min(r.y - 90, tip[1] - 40)];
+  g.lineCap = 'round';
+  for (const [col, w] of [
+    [INK, 5.2],
+    ['#4a3520', 3],
+  ]) {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(root[0], root[1]);
+    g.quadraticCurveTo(c[0], c[1], tip[0], tip[1]);
+    g.stroke();
+  }
+  for (let k = 0; k < 3; k++) {
+    const q = 0.55 + k * 0.17;
+    const x = (1 - q) * (1 - q) * root[0] + 2 * (1 - q) * q * c[0] + q * q * tip[0];
+    const y = (1 - q) * (1 - q) * root[1] + 2 * (1 - q) * q * c[1] + q * q * tip[1];
+    outlined(g, '#2f4226', () => g.ellipse(x + 4, y - 2, 5, 2.6, 0.5 + k, 0, Math.PI * 2), 1);
+  }
+  g.lineCap = 'butt';
+  return tip;
+}
+function noose(g, x, y, rx, ry, a = 0) {
+  for (const [color, width] of [
+    [INK, 3.2],
+    ['#d9c48f', 1.4],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, a, 0, Math.PI * 2);
+    g.stroke();
+  }
+}
+export function drawSnareLine(g, r, t, hung, by) {
+  if (r.t < 0) return;
+  const k = r.t - SNARE_WARN;
+  const cut = r.c === -2;
+  // Sprung and done with: everything goes over the last SNARE_AFTER (0.6 s).
+  const since = cut ? r.t - SNARE_WARN - SNARE_HOLD : k;
+  const gone = r.c >= 0 ? 0 : clamp((since - 0) / 18, 0, 1);
+  g.globalAlpha = k < 0 ? 1 : 1 - gone * gone;
+  const tip = sapling(g, r, t);
+  if (k < 0) {
+    if (r.t < SNARE_FLING && by) {
+      // In flight from his hand, or still in it.
+      if (r.t >= SNARE_LEAVE) {
+        const p = (r.t - SNARE_LEAVE) / (SNARE_FLING - SNARE_LEAVE);
+        const x = lerp(by.x + (by.f || 1) * 12, r.x, p);
+        const y = lerp(by.y - 30, r.y - 1, p) - 70 * Math.sin(Math.PI * p);
+        rope(g, tip[0], tip[1], x, y, 0);
+        noose(g, x, y, 5, 4);
+      }
+      g.globalAlpha = 1;
+      return;
+    }
+    const u = r.t / SNARE_WARN;
+    rope(g, tip[0], tip[1], r.x - r.side * 6, r.y - 1, 0);
+    noose(g, r.x, r.y - 1, 13, 2.2);
+    // Its catch ring, glinting faster as it gets ready: stand in it when it springs and you're caught.
+    for (const [color, width] of [
+      [INK, 3.2],
+      [CREAM, 1.4],
+    ]) {
+      g.globalAlpha = clamp((0.3 + 0.5 * u) * (0.6 + 0.4 * Math.sin(t * (0.01 + u * 0.03))), 0, 1);
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.ellipse(r.x, r.y - 1, SNARE_R, 4.5, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    return;
+  }
+  if (r.c >= 0 && hung) {
+    const a = hangSway(t, r.c);
+    const fx = hung.x + (PH / 2) * Math.sin(a);
+    const fy = hung.y - PH / 2 - (PH / 2) * Math.cos(a);
+    rope(g, tip[0], tip[1], fx, fy, 0);
+    noose(g, fx, fy + 2, 6, 3, a);
+    g.globalAlpha = 1;
+    return;
+  }
+  // Empty, the loop pulled shut and swinging under the tip; cut, the stub.
+  const u = since / STEPS_PER_SEC;
+  const len = cut ? 26 : 40;
+  const sw = Math.sin(u * (cut ? 9 : 12)) * 0.5 * Math.exp(-u / (cut ? 0.6 : 0.4));
+  const end = [tip[0] + Math.sin(sw) * len, tip[1] + Math.cos(sw) * len];
+  rope(g, tip[0], tip[1], end[0], end[1], 0);
+  if (!cut) noose(g, end[0], end[1] + 3, 2.5, 3.5);
+  g.globalAlpha = 1;
+}
+
+// The drive. The horn at his lips first, its call rolling off the bell, the undergrowth on one side shaking with the beaters' sticks in it,
+// and every floor marked with the way it'll go. Then the whole wood runs past you: birds, leaves, hares, the air itself.
+export function drawDrive(g, d, t, by) {
+  const f = d.f;
+  const live = d.t >= DRIVE_WARN;
+  const u = Math.min(1, d.t / DRIVE_WARN);
+  const v = live ? (d.t - DRIVE_WARN) / DRIVE_LIVE : 0;
+  const fade = live ? Math.min(1, v * 8, (1 - v) * 5) : 0;
+  const L = view.l;
+  const R = view.l + view.w;
+  if (!live && by) {
+    // The horn itself is in his hand (emman.js); its call rolls off the bell.
+    const bf = by.f || 1;
+    const c = bf > 0 ? -0.55 : Math.PI + 0.55;
+    g.strokeStyle = CREAM;
+    g.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const p = (t * 0.0018 + i / 3) % 1;
+      g.globalAlpha = (1 - p) * 0.6;
+      g.beginPath();
+      g.arc(by.x + bf * 20, by.y - 42, 6 + p * 34, c - 0.7, c + 0.7);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+  // The beaters: never seen, only the ferns thrashing at the edge and their sticks coming down in it.
+  const edge = f > 0 ? L : R;
+  const thrash = live ? 1 - v : u;
+  for (let i = 0; i < 6; i++) {
+    const y = view.t + 70 + i * ((H - view.t - 90) / 6);
+    const s = Math.sin(t * 0.03 + i * 1.9) * 7 * thrash;
+    const tip = edge + f * (34 + (i % 3) * 12) + s;
+    for (const [c, w] of [
+      ['#1c2616', 7],
+      ['#3f5f2c', 3.4],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(edge - f * 4, y + 16);
+      g.quadraticCurveTo(edge + f * 18, y - 6 + s * 0.5, tip, y + 4);
+      g.stroke();
+    }
+    if (i % 2) {
+      const a = Math.sin(t * 0.024 + i) * 0.8 * thrash;
+      g.strokeStyle = INK;
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(edge - f * 6, y + 12);
+      g.lineTo(edge + f * Math.cos(a) * 42, y + 12 - Math.sin(a + 0.6) * 30);
+      g.stroke();
+      g.strokeStyle = '#8a6a44';
+      g.lineWidth = 2;
+      g.stroke();
+    }
+  }
+  const a = live ? 0.3 * fade : 0.12 + u * 0.43;
+  for (const pl of PLATFORMS) chevrons(g, pl.x, pl.x + pl.w, pl.y, f, t, a);
+  if (!live) return;
+  const span = view.w + 160;
+  const at = (speed, seed) => {
+    const p = (((t * speed + seed * 997) % span) + span) % span;
+    return f > 0 ? L - 80 + p : R + 80 - p;
+  };
+  const tall = H - view.t - 80;
+  g.globalAlpha = 0.24 * fade;
+  g.strokeStyle = CREAM;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  for (let i = 0; i < 14; i++) {
+    const x = at(0.9 + (i % 4) * 0.15, i);
+    const y = view.t + 40 + ((i * 89) % tall);
+    g.moveTo(x, y);
+    g.lineTo(x - f * (40 + (i % 3) * 20), y);
+  }
+  g.stroke();
+  g.globalAlpha = fade;
+  for (let i = 0; i < 18; i++) leaf(g, at(0.42 + (i % 5) * 0.06, i + 30), view.t + 30 + ((i * 131) % tall) + Math.sin(t * 0.004 + i) * 14, 4 + (i % 3), t * 0.01 * (i % 2 ? 1 : -1) + i, LEAVES[i % 4]);
+  for (let i = 0; i < 7; i++) bird(g, at(0.55 + (i % 3) * 0.08, i + 60), view.t + 30 + ((i * 53) % 160) + Math.sin(t * 0.003 + i) * 10, 1 + (i % 2) * 0.3, t * 0.025 + i * 1.3);
+  const floor = Math.max(...PLATFORMS.map((pl) => pl.y));
+  for (let i = 0; i < 3; i++) {
+    const hop = Math.abs(Math.sin(t * 0.016 + i * 2));
+    g.save();
+    g.translate(at(0.5 + i * 0.07, i + 90), floor - hop * 12);
+    g.scale(f, 1);
+    stamp(g, hareSprite(hop > 0.5 ? 1 : 0));
+    g.restore();
+  }
+  g.globalAlpha = 1;
+}
+
+// ---------- Bourbon's kit (Area 6): the Groundswell, the Standing Stone, his little ones ----------
+// The grove's own stone (the slabs and the old columns), its moss, and his marks in the green of his entrance.
+const GROVE_STONE = ['#6d7664', '#4a5345', '#8f9a84', '#2c332a'];
+const MOSS = ['#6fb84a', '#4f8a3a', '#8ed45e'];
+const GROVE_DUST = ['#8a8f7a', '#5c6152'];
+const RUNE = '#9dff8a';
+
+// One of his old marks: a stem with two branches, like his horns. A wide faint stroke under a thin one is the glow, as in his entrance.
+function mossRune(g, x, y, s, alpha) {
+  if (alpha <= 0.01) return;
+  g.save();
+  g.strokeStyle = RUNE;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(x, y + s);
+  g.lineTo(x, y - s);
+  g.moveTo(x, y - s * 0.1);
+  g.lineTo(x - s * 0.7, y - s);
+  g.moveTo(x, y - s * 0.1);
+  g.lineTo(x + s * 0.7, y - s);
+  g.globalAlpha = alpha * 0.3;
+  g.lineWidth = s * 1.3;
+  g.stroke();
+  g.globalAlpha = alpha;
+  g.lineWidth = Math.max(1.3, s * 0.42);
+  g.stroke();
+  g.restore();
+}
+
+// The body tell for every move: his marks light one by one down his stone body, as when he raised the grove.
+function runesOn(g, by, u, t) {
+  const f = by.f || 1;
+  [
+    [-5, -44],
+    [5, -34],
+    [-6, -25],
+    [3, -16],
+  ].forEach(([dx, dy], i) => mossRune(g, by.x + dx * f, by.y + dy, 3.4, clamp(u * 4 - i * 0.6, 0, 1) * (0.8 + 0.2 * Math.sin(t / 90 + i))));
+}
+
+function pebble(g, x, y, s, i) {
+  g.fillStyle = INK;
+  g.fillRect(x - s / 2 - 1, y - s / 2 - 1, s + 2, s + 2);
+  g.fillStyle = GROVE_STONE[i % 3];
+  g.fillRect(x - s / 2, y - s / 2, s, s);
+}
+
+function chevron(g, x, y, f, a) {
+  g.lineCap = 'round';
+  for (const [color, width] of [
+    [INK, 4.5],
+    [CREAM, 2],
+  ]) {
+    g.globalAlpha = a;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(x - f * 5, y - 7);
+    g.lineTo(x + f * 3, y);
+    g.lineTo(x - f * 5, y + 7);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  g.lineCap = 'butt';
+}
+
+// A jagged crack along the top of a floor, from x0 to x1.
+function floorCrack(g, x0, x1, y, seed, a) {
+  if (a <= 0.01 || Math.abs(x1 - x0) < 4) return;
+  g.globalAlpha = a;
+  g.strokeStyle = INK;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(x0, y);
+  const n = Math.max(1, Math.round(Math.abs(x1 - x0) / 9));
+  for (let i = 1; i <= n; i++) g.lineTo(x0 + ((x1 - x0) * i) / n, y + 1 + Math.sin(i * 2.9 + seed) * 2.2);
+  g.stroke();
+  g.globalAlpha = 1;
+}
+
+// The Groundswell. Building: his marks light, stones lift off the ground and circle him, and on every floor the pebbles tremble up off the stone,
+// cracks run out from his side, and cream chevrons pulse outward from him: the whole ground is the hit, the way it will throw you.
+// Then he comes down and the crest runs: a hump of slab rolling along every floor, both ways, chips flying off it, cracks left behind.
+export function drawSwell(g, sw, t, by, mix) {
+  const k = sw.t - 1 + mix;
+  if (k < SWELL_WARN) {
+    const u = clamp(k / SWELL_WARN, 0, 1);
+    if (by) {
+      runesOn(g, by, u, t);
+      for (let i = 0; i < 7; i++) {
+        const a = t * 0.0035 + (i * Math.PI * 2) / 7;
+        const lift = u * (16 + ((i * 7) % 14));
+        pebble(g, by.x + Math.cos(a) * (20 + (i % 2) * 8), by.y - 4 - lift + Math.sin(a) * 4, 2.4 + (i % 3), i);
+      }
+    }
+    for (const pl of PLATFORMS) {
+      const n = Math.max(2, Math.round(pl.w / 30));
+      for (let i = 0; i < n; i++) {
+        const px = pl.x + ((i + 0.5) * pl.w) / n + Math.sin(i * 5.1 + pl.x) * 6;
+        const lift = u * u * (5 + ((i * 7 + pl.x) % 9)) + Math.sin(t * 0.04 + i * 2.3) * u * 1.2;
+        pebble(g, px, pl.y - 2 - lift, 1.6 + ((i + pl.y) % 3) * 0.6, i);
+      }
+      // Cracks out from the end nearest him, longer as it builds.
+      const near = Math.max(pl.x, Math.min(sw.x, pl.x + pl.w));
+      const far = sw.x < pl.x + pl.w / 2 ? pl.x + pl.w : pl.x;
+      floorCrack(g, near, near + (far - near) * u, pl.y + 2, pl.x, 0.5 + u * 0.4);
+      for (let cx = pl.x + 18; cx < pl.x + pl.w - 10; cx += 42) {
+        const f = cx < sw.x ? -1 : 1;
+        const wave = 0.5 + 0.5 * Math.sin(Math.abs(cx - sw.x) * 0.03 - t * (0.008 + u * 0.016));
+        chevron(g, cx, pl.y - 15, f, (0.2 + wave * 0.45) * (0.4 + u * 0.6));
+      }
+    }
+    return;
+  }
+  const r = (k - SWELL_WARN) * SWELL_SPEED;
+  const after = clamp(1 - (r - sw.d) / 220, 0, 1);
+  for (const pl of PLATFORMS) {
+    for (const dir of [-1, 1]) {
+      const cx = sw.x + dir * r;
+      // What it leaves behind: the floor cracked from his side up to where the crest is, fading.
+      const lo = Math.max(pl.x + 2, Math.min(dir > 0 ? sw.x : cx, pl.x + pl.w - 2));
+      const hi = Math.max(pl.x + 2, Math.min(dir > 0 ? cx : sw.x, pl.x + pl.w - 2));
+      floorCrack(g, lo, hi, pl.y + 2, pl.x + dir, 0.7 * after);
+      if (cx < pl.x - 20 || cx > pl.x + pl.w + 20) continue;
+      // The crest: a hump of slab heaving up out of the floor, leaning the way it runs, moss on its back.
+      const x0 = Math.max(pl.x, cx - 30);
+      const x1 = Math.min(pl.x + pl.w, cx + 30);
+      if (x1 - x0 < 4) continue;
+      const height = (x) => {
+        const q = (x - cx) / 30;
+        return Math.abs(q) >= 1 ? 0 : 11 * Math.cos((q * Math.PI) / 2) ** 2 * (q * dir > 0 ? 1 : 0.8);
+      };
+      const shape = () => {
+        g.moveTo(x0, pl.y + 3);
+        for (let x = x0; x <= x1; x += 3) g.lineTo(x, pl.y - height(x));
+        g.lineTo(x1, pl.y + 3);
+        g.closePath();
+      };
+      outlined(g, GROVE_STONE[1], shape, 2);
+      g.strokeStyle = GROVE_STONE[2];
+      g.lineWidth = 2;
+      g.beginPath();
+      for (let x = x0 + 2; x <= x1 - 2; x += 3) g.lineTo(x, pl.y - height(x) + 2);
+      g.stroke();
+      g.fillStyle = MOSS[1];
+      for (const dx of [-12, -2, 9]) {
+        const mx = cx + dx * dir;
+        if (mx > x0 + 3 && mx < x1 - 3) {
+          g.beginPath();
+          g.ellipse(mx, pl.y - height(mx) + 1, 4.5, 2, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      if (Math.random() < 0.45) burst(cx + dir * 8, pl.y - 8, 1, 3.4, GROVE_STONE, 3, 20, 0.35, dir);
+      if (Math.random() < 0.2) smoke(cx - dir * 22, pl.y - 4, 1, 0.8, GROVE_DUST);
+    }
+  }
+}
+
+// A carved standing stone, the grove's old granite: his mark cut deep into it, bands across it, moss on its head and a vine down its side.
+// Cracks open as it takes shots.
+const stoneSprite = (stage) =>
+  sprite(`mstone${stage}`, [-WALL_W / 2 - 8, -WALL_H - 10, WALL_W + 16, WALL_H + 12], (g) => {
+    const half = WALL_W / 2;
+    const body = g.createLinearGradient(-half, 0, half, 0);
+    body.addColorStop(0, '#4a5345');
+    body.addColorStop(0.38, '#808b74');
+    body.addColorStop(1, '#2c332a');
+    const shape = () => {
+      g.moveTo(-half, 0);
+      g.lineTo(-half + 1.5, -WALL_H + 9);
+      g.lineTo(-half + 7, -WALL_H + 1);
+      g.lineTo(1, -WALL_H - 2);
+      g.lineTo(half - 4, -WALL_H + 3);
+      g.lineTo(half - 1, -WALL_H + 13);
+      g.lineTo(half, 0);
+      g.closePath();
+    };
+    outlined(g, body, shape, 2.2);
+    // Two carved bands.
+    for (const y of [-WALL_H + 15, -10]) {
+      g.strokeStyle = 'rgba(8,12,8,.6)';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(-half + 1.5, y);
+      g.lineTo(half - 1, y + 1);
+      g.stroke();
+      g.strokeStyle = 'rgba(220,230,200,.2)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(-half + 2, y + 2);
+      g.lineTo(half - 1.5, y + 3);
+      g.stroke();
+    }
+    // His mark, cut deep. The light in it is drawn over it, live.
+    g.lineCap = 'round';
+    for (const [c, w, dy] of [
+      ['rgba(220,230,200,.22)', 3.2, 1],
+      ['#161b15', 2.8, 0],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(0, -31 + dy);
+      g.lineTo(0, -49 + dy);
+      g.moveTo(0, -41 + dy);
+      g.lineTo(-6.3, -49 + dy);
+      g.moveTo(0, -41 + dy);
+      g.lineTo(6.3, -49 + dy);
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+    // Moss on its head, spilling over the shoulders.
+    const moss = g.createLinearGradient(0, -WALL_H - 4, 0, -WALL_H + 12);
+    moss.addColorStop(0, '#8ed45e');
+    moss.addColorStop(1, '#3f7a2e');
+    outlined(g, moss, () => {
+      g.moveTo(-half - 1, -WALL_H + 11);
+      g.quadraticCurveTo(-half + 1, -WALL_H - 1, 1, -WALL_H - 4);
+      g.quadraticCurveTo(half - 2, -WALL_H - 1, half + 1, -WALL_H + 12);
+      g.lineTo(half - 3, -WALL_H + 8);
+      g.lineTo(half - 7, -WALL_H + 13);
+      g.lineTo(-1, -WALL_H + 6);
+      g.lineTo(-half + 6, -WALL_H + 12);
+      g.lineTo(-half + 2, -WALL_H + 7);
+      g.closePath();
+    }, 1.8);
+    g.fillStyle = 'rgba(210,255,150,.5)';
+    g.beginPath();
+    g.ellipse(-3, -WALL_H, 4, 1.4, -0.3, 0, Math.PI * 2);
+    g.fill();
+    // A vine down the lit side, with three leaves.
+    g.strokeStyle = INK;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(-half + 4, -WALL_H + 8);
+    g.quadraticCurveTo(-half - 3, -WALL_H + 24, -half + 2, -WALL_H + 40);
+    g.stroke();
+    g.strokeStyle = '#4f8a3a';
+    g.lineWidth = 1.4;
+    g.stroke();
+    for (const [x, y, a] of [
+      [-half + 0.5, -WALL_H + 20, -0.8],
+      [-half - 0.5, -WALL_H + 29, 0.6],
+      [-half + 1.5, -WALL_H + 38, -0.4],
+    ]) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      outlined(g, '#6fb84a', () => g.ellipse(-2.4, 0, 3, 1.7, 0, 0, Math.PI * 2), 1);
+      g.restore();
+    }
+    // Moss creeping up from the foot.
+    g.fillStyle = '#2f6b2a';
+    for (const [x, y, rx, ry] of [
+      [-8, -3, 6, 3],
+      [5, -2.5, 5, 2.5],
+      [-1, -6, 3, 2],
+    ]) {
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.strokeStyle = INK;
+    g.lineWidth = 2;
+    g.beginPath();
     if (stage > 0) {
-      g.moveTo(-half + 2, -44);
-      g.lineTo(-3, -36);
-      g.lineTo(2, -28);
-      g.lineTo(-4, -17);
+      g.moveTo(half - 1, -60);
+      g.lineTo(6, -52);
+      g.lineTo(9, -44);
+      g.lineTo(3, -36);
     }
     if (stage > 1) {
-      g.moveTo(half - 2, -60);
-      g.lineTo(4, -49);
-      g.lineTo(9, -40);
-      g.lineTo(2, -28);
-      g.moveTo(-half + 3, -22);
-      g.lineTo(-5, -11);
+      g.moveTo(-half + 1.5, -50);
+      g.lineTo(-6, -40);
+      g.lineTo(-2, -30);
+      g.lineTo(-7, -18);
+      g.moveTo(half, -24);
+      g.lineTo(5, -15);
     }
     g.stroke();
   });
 
-export function drawWall(g, w, x, y, t) {
-  const rise = Math.min(1, (WALL_STEPS - w.t + 1) / 4);
-  if (w.t < 45 && Math.floor(t / 120) % 2) g.globalAlpha = 0.55;
+// What it broke coming up: slab chunks heaped round its foot.
+const rubbleSprite = () =>
+  sprite('mrubble', [-30, -12, 60, 14], (g) => {
+    for (const [x, y, w, h, c] of [
+      [-25, -5, 9, 5, 1],
+      [-18, -7, 7, 7, 0],
+      [13, -6, 8, 6, 0],
+      [20, -4, 7, 4, 1],
+      [-12, -3, 5, 3, 2],
+      [9, -3, 5, 3, 2],
+    ]) outlined(g, GROVE_STONE[c], () => g.roundRect(x, y, w, h, 1.5), 1.4);
+  });
+
+// It comes out of the floor in three steps and shudders as it stops; the mark in it burns bright and dims; at the end it sinks back the way it came.
+function drawStandingStone(g, w, x, y, t) {
+  const age = w.full - w.t + 1;
+  const up = Math.min(1, age / 3);
+  const down = w.t < 15 ? 1 - w.t / 15 : 0;
+  const jolt = age < 10 ? Math.sin(age * 2.6) * (10 - age) * 0.35 : down > 0 ? Math.sin(t * 0.09) * 0.8 : 0;
+  g.save();
+  g.beginPath();
+  g.rect(x - WALL_W, y - WALL_H - 24, WALL_W * 2, WALL_H + 24);
+  g.clip();
+  g.translate(x + jolt, y + WALL_H * Math.max(1 - up, down * down));
+  stamp(g, stoneSprite(w.hp > WALL_HP * 0.66 ? 0 : w.hp > WALL_HP * 0.33 ? 1 : 2));
+  mossRune(g, 0, -40, 9, Math.max(1 - age / 45, down) * 0.95);
+  g.restore();
+  if (up >= 1) stamp(g, rubbleSprite(), x, y);
+}
+
+// bt: the fight room's brute state (campaign.js bruteKit camp): waves [x, y, d].
+export function drawGroveSlabs(g, gv, t, now) {
+  const warn = t < GROVE_WARN ? t / GROVE_WARN : 0;
+  const u = clamp((t - GROVE_WARN) / GROVE_MOVE, 0, 1);
+  const flying = u > 0 && u < 1;
+  const by = flying && positionOf(gv.o);
+  const A = GROVE_FORMS[0];
+  for (let i = 0; i < A.length; i++) {
+    const at = slabAt(gv.f, gv.to, i, t);
+    if (!at) continue;
+    const from = GROVE_FORMS[gv.f][i];
+    const to = GROVE_FORMS[gv.to][i];
+    const goes = t < GROVE_END && from && (!to || to.x !== from.x || to.y !== from.y);
+    const shake = goes && warn ? Math.sin(now / (to ? 26 : 16) + i * 1.7) * (to ? 1.2 : 2.4) * Math.min(1, warn * 1.5) : 0;
+    const glide = flying && from && to;
+    if (glide && by) {
+      g.globalAlpha = Math.sin(Math.PI * u) * 0.5;
+      g.strokeStyle = '#9dff8a';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(by.x, by.y - 64);
+      g.quadraticCurveTo((by.x + at.x + at.w / 2) / 2, Math.min(by.y, at.y) - 70, at.x + at.w / 2, at.y + 6);
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    const home = A[i];
+    g.save();
+    g.translate(at.x + at.w / 2 + shake, at.y);
+    if (glide) g.rotate(Math.sin(Math.PI * u) * Math.sign(to.x - from.x) * 0.035);
+    stamp(g, groveSlab(home), -home.x - home.w / 2, -home.y);
+    if (glide) {
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = `rgba(157,255,138,${(0.4 * Math.sin(Math.PI * u)).toFixed(3)})`;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(-at.w / 2, -6, at.w, 18, 5);
+      g.stroke();
+      g.globalCompositeOperation = 'source-over';
+    }
+    g.restore();
+  }
+  if (t >= GROVE_END) return;
+  // The marks: the true spot of every slab that moves or arrives, from the wind-up until it locks there.
+  const show = warn ? Math.min(1, warn * 3) : 1 - u;
+  g.save();
+  g.strokeStyle = CREAM;
+  g.lineWidth = 1.4;
+  g.setLineDash([6, 5]);
+  for (let i = 0; i < A.length; i++) {
+    const from = GROVE_FORMS[gv.f][i];
+    const to = GROVE_FORMS[gv.to][i];
+    if (!to || (from && from.x === to.x && from.y === to.y)) continue;
+    g.globalAlpha = show * (0.45 + 0.25 * Math.sin(now / 140 + i));
+    g.beginPath();
+    g.roundRect(to.x, to.y + 1, to.w, 20, 4);
+    g.stroke();
+  }
+  g.restore();
+}
+
+export function drawStoneMark(g, st, t, by, mix) {
+  const k = st.t - 1 + mix;
+  if (k >= STONE_WARN) return;
+  const u = clamp(k / STONE_WARN, 0, 1);
+  if (by) runesOn(g, by, u, t);
+  const { x, y } = st;
+  g.strokeStyle = INK;
+  g.lineWidth = 2;
+  g.beginPath();
+  for (const [a, len] of [
+    [0.15, 22],
+    [-0.2, 30],
+    [Math.PI + 0.25, 26],
+    [Math.PI - 0.1, 20],
+  ]) {
+    g.moveTo(x, y + 1);
+    g.lineTo(x + Math.cos(a) * len * (0.3 + u * 0.7), y + 2 + Math.abs(Math.sin(a)) * 5);
+  }
+  g.stroke();
+  mossRune(g, x, y + 7, 4.5, 0.25 + u * 0.75);
+  const pulse = (Math.sin(t * (0.008 + u * 0.03)) + 1) / 2;
+  for (const [color, width] of [
+    [INK, 4.5],
+    [CREAM, 2],
+  ]) {
+    g.globalAlpha = 0.5 + u * 0.3 + pulse * 0.2;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.ellipse(x, y - 1, STONE_R, 5, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.globalAlpha = (0.12 + u * 0.3) * (0.6 + pulse * 0.4);
+  g.setLineDash([5, 5]);
+  g.strokeStyle = CREAM;
+  g.lineWidth = 2;
+  g.strokeRect(x - WALL_W / 2, y - WALL_H, WALL_W, WALL_H);
+  g.setLineDash([]);
+  g.globalAlpha = 1;
+  for (let i = 0; i < 5; i++) {
+    const q = (t * (0.0012 + u * 0.002) + i * 0.37) % 1;
+    pebble(g, x + (i - 2) * 8, y - 2 - Math.sin(q * Math.PI) * (2 + u * 10), 2 + (i % 2), i);
+  }
+  if (u > 0.7) {
+    const q = (u - 0.7) / 0.3;
+    g.save();
+    g.beginPath();
+    g.rect(x - WALL_W, y - 24, WALL_W * 2, 24);
+    g.clip();
+    g.translate(x + Math.sin(t * 0.09) * 1.2, y + WALL_H - q * 8);
+    stamp(g, stoneSprite(0));
+    g.restore();
+  }
+}
+
+// A clump of jungle leaves hanging out of the canopy.
+function canopyClump(g, x, y, sway) {
+  for (const [dx, dy, r, a, c] of [
+    [-16, 2, 6, 0.4, 1],
+    [14, 0, 6, -0.5, 1],
+    [-6, 8, 6.5, 0.9, 0],
+    [7, 9, 6, -0.9, 0],
+    [0, 14, 5.5, 1.6, 2],
+    [-11, 13, 5, 1.2, 2],
+    [12, 14, 5, -1.3, 0],
+  ]) leaf(g, x + dx + sway * (dy / 14), y + dy, r, a + sway * 0.05, MOSS[c]);
+}
+
+// His little ones. Coming: the canopy over each landing spot shakes, leaves pour out of it onto a cream ring (the bump's reach).
+// Falling: curled up and spinning, with a shadow that grows. Landed: squashed flat, then up with a stretch. Then the waddle, a flattened one
+// seeing stars, or one shot and spinning away.
+export function drawLittle(g, b, x, cy, t) {
+  const { y } = b;
+  const ring = (a) => {
+    for (const [color, width] of [
+      [INK, 4],
+      [CREAM, 1.8],
+    ]) {
+      g.globalAlpha = a;
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.ellipse(x, y - 1, LITTLE_R, 5, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  };
+  if (b.st === LITTLE.WAIT) {
+    const u = clamp((b.t + 2 * LITTLE_GAP) / (LITTLE_WARN + 2 * LITTLE_GAP), 0, 1);
+    const top = view.t + 26;
+    canopyClump(g, x, top, Math.sin(t * (0.02 + u * 0.05) + b.id) * (1.5 + u * 4));
+    g.globalAlpha = 0.4 + u * 0.6;
+    for (let i = 0; i < 7; i++) {
+      const q = (t * 0.0008 + i / 7 + b.id * 0.13) % 1;
+      leaf(g, x + Math.sin(q * 9 + i) * 14, top + 14 + q * (y - top - 18), 3, q * 8 + i, LEAVES[i % LEAVES.length]);
+    }
+    g.globalAlpha = 1;
+    ring(0.35 + u * 0.4 + Math.sin(t * (0.01 + u * 0.03)) * 0.15);
+    return;
+  }
+  if (b.st === LITTLE.FALL) {
+    const near = clamp(1 - (y - cy) / (y - LITTLE_FROM), 0, 1);
+    ring(0.7);
+    g.fillStyle = `rgba(10,8,6,${(0.15 + near * 0.35).toFixed(2)})`;
+    g.beginPath();
+    g.ellipse(x, y + 1, 8 + near * 9, 2 + near * 2, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(243,225,176,.4)';
+    g.lineWidth = 2;
+    g.beginPath();
+    for (const dx of [-7, 0, 7]) {
+      g.moveTo(x + dx, cy - 30);
+      g.lineTo(x + dx, cy - 52 - Math.abs(dx));
+    }
+    g.stroke();
+    g.save();
+    g.translate(x, cy - 12);
+    g.rotate(t * 0.02 * b.f);
+    stamp(g, babySprite(0), 0, 12);
+    g.restore();
+    return;
+  }
+  g.save();
+  if (b.st === LITTLE.FLOWN) {
+    g.translate(x, cy - 14);
+    g.rotate((t / 70) * b.f);
+    stamp(g, babySprite(0), 0, 14);
+  } else if (b.st === LITTLE.FLAT) {
+    g.globalAlpha = clamp((LITTLE_FLAT - b.t) / 10, 0, 1);
+    stamp(g, babySprite(2), x, y);
+  } else if (b.st === LITTLE.UP) {
+    const u = b.t / LITTLE_UP;
+    const sy = u < 0.3 ? 0.55 + (u / 0.3) * 0.6 : 1.15 - ((u - 0.3) / 0.7) * 0.15;
+    g.translate(x, y);
+    g.scale(b.f * (2 - sy), sy);
+    stamp(g, babySprite(0));
+  } else {
+    if (b.t > LITTLE_LIFE - 30 && Math.floor(t / 110) % 2) g.globalAlpha = 0.5;
+    g.translate(x, y - Math.abs(Math.sin(t / 150 + b.id)) * 2.2);
+    g.scale(b.f, 1);
+    stamp(g, babySprite(Math.floor(x / 6) % 2));
+  }
+  g.restore();
+}
+
+// ---------- Rods' kit (Area 8): the flood, the swing, the gill nets. My looks, all of them: the grotto's black-green water, his steel line, hemp nets
+// with cork floats and lead weights. ----------
+const POOL = ['#6aa89c', '#1f5450', '#0b2624', '#030c0c'];
+const POOL_RIM = '#bfe6dc';
+const SUN = '#ffe2a0';
+const GRIT = ['#8f9c96', '#5d6a66', '#3c4744'];
+const HEMP = '#cdbf94';
+// Where the water pours in while the flood comes. [x, width, from y]. Nov 28, the Fishery (fishery.js): out of the far wall's culvert (its lip
+// seen at about y 300), the two drain mouths beside it, and the drain mouth in the right wall's headwall.
+const ROOF_HOLES = [
+  [480, 120, 300],
+  [226, 22, 249],
+  [734, 22, 249],
+  [896, 30, 147],
+];
+
+// The flood's skin and deep (Dec 6): lit just under its surface, going dark down into it. Baked once.
+let skinC = null;
+function floodSkin() {
+  if (skinC) return skinC;
+  skinC = document.createElement('canvas');
+  skinC.width = 4;
+  skinC.height = 300;
+  const k = skinC.getContext('2d');
+  const gr = k.createLinearGradient(0, 0, 0, 300);
+  gr.addColorStop(0, 'rgba(106,168,156,0.55)');
+  gr.addColorStop(0.06, 'rgba(47,98,91,0.4)');
+  gr.addColorStop(0.2, 'rgba(11,38,36,0)');
+  gr.addColorStop(0.55, 'rgba(3,12,12,0.35)');
+  gr.addColorStop(1, 'rgba(3,12,12,0.7)');
+  k.fillStyle = gr;
+  k.fillRect(0, 0, 4, 300);
+  return skinC;
+}
+function upChevron(g, x, y, a) {
   g.save();
   g.translate(x, y);
-  g.scale(1, rise);
-  stamp(g, wallSprite(w.hp > WALL_HP * 0.66 ? 0 : w.hp > WALL_HP * 0.33 ? 1 : 2));
+  g.rotate(-Math.PI / 2);
+  chevron(g, 0, 0, 1, a);
   g.restore();
+}
+
+// The Flood Tide. Coming: the roof holes run to streams, the pool trembles in rings, and a cream waterline crosses the whole cave at the exact height
+// the water will reach, the band under it faintly lit, arrows rising off every floor that goes under. Then the water climbs up over the bottom row,
+// churning and spraying where the streams land; it stands with the sun glinting on it; it drains; the floors it covered shine wet and drip.
+// streams: false where the arena pours its own (the Fishery: fishery.js drawStreams, behind what stands in it).
+export function drawFlood(g, fd, t, mix, streams = true) {
+  const k = fd.t - 1 + mix;
+  const level = floodLevel(fd, Math.min(k, FLOOD_END));
+  const left = view.l - 40;
+  const right = view.l + view.w + 40;
+  const warn = clamp(k / FLOOD_WARN, 0, 1);
+  const hold = FLOOD_WARN + FLOOD_RISE;
+  const pour = k < FLOOD_WARN ? warn * warn : k < hold ? 1 : k < hold + FLOOD_HOLD ? 0.3 : 0;
+  // Streams from the roof, each landing in a spray.
+  if (pour > 0.02 && streams) {
+    for (const [hx, w, from = view.t - 10] of ROOF_HOLES) {
+      const bw = Math.max(3, w * 0.32 * pour);
+      const x = hx + Math.sin(t * 0.004 + hx) * 1.5;
+      if (level <= from) continue;
+      g.globalAlpha = 0.25 + 0.5 * pour;
+      g.fillStyle = POOL[1];
+      g.fillRect(x - bw / 2 - 1, from, bw + 2, level - from);
+      g.fillStyle = POOL[0];
+      g.fillRect(x - bw / 2, from, bw, level - from);
+      g.fillStyle = POOL_RIM;
+      for (let y = from + ((t * 0.45 + hx) % 46); y < level; y += 46) g.fillRect(x - bw * 0.25, y, 1.6, 18);
+      g.globalAlpha = 1;
+      if (Math.random() < 0.35 * pour) burst(x, level - 2, 2, 3.2, [POOL_RIM, POOL[0], CREAM], 2.6, 20, 0.28);
+    }
+  }
+  // The warning: rings trembling on the pool, the waterline, the band, arrows off the floors that go under.
+  if (k < hold) {
+    const fadeOut = k < FLOOD_WARN ? 1 : 1 - (k - FLOOD_WARN) / FLOOD_RISE;
+    const pulse = (Math.sin(t * (0.006 + warn * 0.022)) + 1) / 2;
+    g.strokeStyle = POOL_RIM;
+    g.lineWidth = 1.4;
+    for (let i = 0; i < 6; i++) {
+      const q = (t * (0.0009 + warn * 0.0016) + i / 6) % 1;
+      g.globalAlpha = (1 - q) * warn * 0.6 * fadeOut;
+      g.beginPath();
+      g.ellipse(left + 60 + ((i * 173) % (right - left - 120)), FLOOD_FROM + 3, 8 + q * 46, 2 + q * 4, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    // Dec 6 (Adrian: revamp the water filling up): where it will come to, as a ghost of the water itself, not a dashed line: a faint
+    // teal sheet up to it, its surface line rippling there, brighter as it nears.
+    g.globalAlpha = (0.05 + 0.1 * warn) * (0.6 + 0.4 * pulse) * fadeOut;
+    g.fillStyle = POOL[1];
+    g.fillRect(left, fd.y, right - left, FLOOD_FROM - fd.y);
+    const ghost = [];
+    for (let x = left; x <= right + 12; x += 12) ghost.push([x, fd.y + Math.sin(x * 0.03 + t * 0.004) * 1.6 + Math.sin(x * 0.071 - t * 0.0027)]);
+    waterRim(g, ghost, t, 1.8, (0.25 + 0.3 * warn) * fadeOut, 1.6, '#020a0a');
+    waterRim(g, ghost, t, 0, (0.45 + 0.35 * warn + 0.2 * pulse) * fadeOut, 1.6, POOL_RIM);
+    for (const pl of PLATFORMS) {
+      // The Fishery's boats ride it up: no arrows off them.
+      if (pl.y <= fd.y || pl.boat) continue;
+      for (let cx = pl.x + 20; cx < pl.x + pl.w - 10; cx += 40) {
+        const q = (t * (0.001 + warn * 0.002) + cx * 0.013) % 1;
+        upChevron(g, cx, pl.y - 8 - q * 20, (0.25 + warn * 0.6) * Math.sin(q * Math.PI) * fadeOut);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  // The water itself.
+  if (level < FLOOD_FROM - 1) {
+    const rising = k < hold;
+    const draining = k > hold + FLOOD_HOLD;
+    const amp = rising ? 4.5 : draining ? 2.6 : 1.6;
+    const step = maxParticles < 300 ? 24 : 14;
+    // Dec 6 (Adrian: revamp it): the basin's own water (the film's and the fight's standing water, art.js `theme.film`) carried up: long
+    // swells and a fine chop, the floors under it seen dim through it, a lit skin just under the surface, the deep going dark, the surface's
+    // dark thickness and its broken bright line, glints; churning foam along its line while it climbs and falls.
+    const surf = (x) => level + (Math.sin(x * 0.012 - t * 0.0009) * 1.9 * (0.55 + 0.45 * Math.sin(x * 0.0041 + t * 0.00031)) + Math.sin(x * 0.03 + t * 0.004) * 1.2 + Math.sin(x * 0.071 - t * 0.0017) * 0.8) * (amp / 1.6) + Math.sin(x * 0.19 + t * 0.0061) * 0.3;
+    const pts = [];
+    for (let x = left; x <= right + step; x += step) pts.push([x, surf(x)]);
+    g.beginPath();
+    g.moveTo(left, H + 60);
+    for (const [x, y] of pts) g.lineTo(x, y);
+    g.lineTo(right + step, H + 60);
+    g.closePath();
+    g.globalAlpha = 0.78;
+    g.fillStyle = POOL[2];
+    g.fill();
+    g.save();
+    g.clip();
+    g.globalAlpha = 1;
+    g.drawImage(floodSkin(), left, level - 6, right - left, 300);
+    // The basin's own surface line is under this water now: covered, so the flood shows one surface only.
+    if (level < LAVA_Y - 12) {
+      g.globalAlpha = 0.85;
+      g.fillStyle = POOL[2];
+      g.fillRect(left, LAVA_Y - 8, right - left, 16);
+    }
+    g.restore();
+    waterRim(g, pts, t, 1.8, 0.4, 1.8, '#020a0a');
+    waterRim(g, pts, t, 0, 0.95, 1.6, POOL_RIM);
+    waterGlints(g, left, right - left, t, surf, rising ? 0.9 : 0.65, POOL_RIM, 1.2);
+    // Foam heaping along its line while it climbs (and thinner as it goes back down), each puff swelling and bursting.
+    if (rising || draining) {
+      const n = maxParticles < 300 ? 18 : 34;
+      g.fillStyle = '#e4f2ee';
+      for (let i = 0; i < n; i++) {
+        const per = 380 + ((i * 97) % 300);
+        const u = ((t + i * 131) % per) / per;
+        const x = left + ((i * 211.7) % (right - left));
+        g.globalAlpha = Math.sin(u * Math.PI) * (rising ? 0.75 : 0.4);
+        g.beginPath();
+        g.ellipse(x, surf(x) - u * 3, 3 + u * (rising ? 9 : 5), 1.4 + u * 2.2, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      if (rising && Math.random() < 0.5) burst(rand(left + 40, right - 40), level, 2, 3, [POOL_RIM, CREAM], 2.4, 18, 0.25);
+    }
+    g.globalAlpha = 1;
+  }
+  // After: the floors it covered shine wet, and drip off their edges.
+  if (k > FLOOD_END) {
+    const a = clamp(1 - (k - FLOOD_END) / FLOOD_AFTER, 0, 1);
+    g.globalAlpha = a * 0.7;
+    g.strokeStyle = POOL_RIM;
+    g.lineWidth = 1.6;
+    for (const pl of PLATFORMS) {
+      if (pl.y <= fd.y) continue;
+      g.beginPath();
+      g.moveTo(pl.x + 4, pl.y + 1);
+      g.lineTo(pl.x + pl.w - 4, pl.y + 1);
+      g.stroke();
+      if (Math.random() < 0.25 * a) bit(Math.random() < 0.5 ? pl.x + 3 : pl.x + pl.w - 3, pl.y + 6, 0, 1.5, POOL_RIM, 2, 24, 0.25);
+    }
+    g.globalAlpha = 1;
+  }
+}
+
+// The Swing. The mark is his feet's whole path, dashed cream on an ink edge, with a soft band as wide as his body over it and arrows the way he'll
+// come. The line flies up from his rod and bites the roof right over you; he's hauled up on it and hangs; then he comes down the arc, streaks behind him.
+export function drawSwing(g, sw, t, mix, by) {
+  const k = sw.t - 1 + mix;
+  const bite = { x: sw.cx, y: SWING_ROOF };
+  const span = Math.abs(sw.a);
+  const end = SWING_WARN + SWING_TIME;
+  const show = k < SWING_WARN ? clamp((k - SWING_CAST * 0.5) / 8, 0, 1) : clamp(1 - (k - SWING_WARN) / SWING_TIME, 0, 1);
+  if (show > 0) {
+    const pulse = (Math.sin(t * 0.02) + 1) / 2;
+    g.globalAlpha = (0.08 + 0.06 * pulse) * show;
+    g.strokeStyle = CREAM;
+    g.lineWidth = PH;
+    g.beginPath();
+    g.arc(bite.x, bite.y, sw.r - PH / 2, Math.PI / 2 - span, Math.PI / 2 + span);
+    g.stroke();
+    g.setLineDash([10, 7]);
+    g.lineDashOffset = sw.f * t * 0.05;
+    for (const [color, width] of [
+      [INK, 4.5],
+      [CREAM, 2],
+    ]) {
+      g.globalAlpha = (0.5 + 0.35 * pulse) * show;
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.arc(bite.x, bite.y, sw.r, Math.PI / 2 - span, Math.PI / 2 + span);
+      g.stroke();
+    }
+    g.setLineDash([]);
+    g.lineDashOffset = 0;
+    for (let i = 1; i < 6; i++) {
+      const a = sw.a * (1 - (i * 2) / 6);
+      const at = swingAt(sw, a);
+      g.save();
+      g.translate(at.x, at.y - PH / 2);
+      g.rotate(Math.atan2(-Math.sin(a) * sw.f, Math.cos(a) * sw.f));
+      chevron(g, 0, 0, 1, (0.35 + 0.4 * Math.sin(t * 0.012 - i)) * show);
+      g.restore();
+    }
+    g.globalAlpha = 1;
+  }
+  if (!by) return;
+  const gr = by.hero === ANGLER ? swingGrip() : [8, -26];
+  const hand = { x: by.x + (by.f || 1) * gr[0], y: by.y + gr[1] };
+  // The line: flying up, then taut to the roof.
+  const u = clamp(k / SWING_CAST, 0, 1);
+  const tip = { x: hand.x + (bite.x - hand.x) * u, y: hand.y + (bite.y - hand.y) * u };
+  for (const [color, width] of [
+    [INK, 3.5],
+    ['#dfe6ee', 1.5],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(hand.x, hand.y);
+    g.lineTo(tip.x, tip.y);
+    g.stroke();
+  }
+  drawHook(g, { f: sw.f }, tip.x, tip.y + (u < 1 ? 0 : 2));
+  // Coming down: speed streaks along the arc behind him, strongest at the bottom.
+  if (k > SWING_WARN && k < end) {
+    const q = (k - SWING_WARN) / SWING_TIME;
+    const a = sw.a * Math.cos(Math.PI * q);
+    const fast = Math.sin(Math.PI * q);
+    const phi = Math.PI / 2 - a;
+    const back = sw.f * 0.28 * fast;
+    g.lineCap = 'round';
+    for (const [dr, w, al] of [
+      [-PH * 0.25, 5, 0.32],
+      [-PH * 0.6, 3, 0.22],
+      [-PH * 0.9, 2, 0.14],
+    ]) {
+      g.globalAlpha = al * fast;
+      g.strokeStyle = CREAM;
+      g.lineWidth = w;
+      g.beginPath();
+      g.arc(bite.x, bite.y, sw.r + dr, Math.min(phi, phi + back), Math.max(phi, phi + back));
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+    g.globalAlpha = 1;
+    if (Math.random() < fast * 0.5) bit(by.x - sw.f * 10, by.y - rand(4, PH), -sw.f * rand(1, 3), rand(-1, 1), CREAM, rand(2, 3.5), 12, 0);
+  }
+}
+
+// One gill net: hung from two lines (into the roof's dark, or the underside of the floor above), a float line of cork along the top, square hemp
+// mesh, lead weights at the foot. Coming: the bundle flies from his hand turning, over a cream frame at its exact size. It drops open, sways,
+// bellies round whoever it catches, and slides away at the end.
+export function drawGill(g, n, t, mix, by) {
+  const k = n.t - 1 + mix;
+  const half = GILL_W / 2;
+  const anchor = n.top > n.y - GILL_TALL ? n.top - 6 : view.t - 10;
+  if (k < GILL_WARN) {
+    const pulse = (Math.sin(t * 0.02) + 1) / 2;
+    g.setLineDash([6, 5]);
+    for (const [color, width] of [
+      [INK, 4],
+      [CREAM, 1.8],
+    ]) {
+      g.globalAlpha = 0.45 + 0.35 * pulse;
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.strokeRect(n.x - half, n.top, GILL_W, n.bot - n.top);
+    }
+    g.setLineDash([]);
+    g.globalAlpha = 0.25;
+    g.fillStyle = CREAM;
+    g.fillRect(n.x - half, n.top, GILL_W, n.bot - n.top);
+    g.globalAlpha = 1;
+    if (by && k >= 0) {
+      const u = k / GILL_WARN;
+      const sx = by.x + (by.f || 1) * 10;
+      const sy = by.y - 30;
+      const x = sx + (n.x - sx) * u;
+      const y = sy + (n.top + 20 - sy) * u - Math.sin(u * Math.PI) * 90;
+      g.save();
+      g.translate(x, y);
+      netShape(g, 9 + u * 5, t * 0.02);
+      g.restore();
+    }
+    return;
+  }
+  const age = k - GILL_WARN;
+  const open = 1 - (1 - clamp(age / 7, 0, 1)) ** 3;
+  const left = n.c >= 0 ? Infinity : GILL_WARN + GILL_LIFE - k;
+  const fade = clamp(left / 12, 0, 1);
+  const slide = (1 - fade) * 30;
+  const top = n.top + slide;
+  const bot = top + (n.bot - n.top) * open;
+  const sway = Math.sin(t * 0.0022 + n.id) * 3 + (age < 14 ? Math.sin(age * 0.8) * (14 - age) * 0.5 : 0);
+  const caught = n.c >= 0;
+  const hy = n.hy - PH / 2;
+  // Where a point of the mesh hangs: u across, v down. It swings at the foot and bellies round a catch.
+  const at = (u, v) => {
+    const y = top + v * (bot - top);
+    const belly = caught ? Math.exp(-(((y - hy) / 22) ** 2)) * 9 : 0;
+    return [n.x - half + u * GILL_W + sway * v * v + (u - 0.5) * 2 * belly, y];
+  };
+  g.globalAlpha = fade;
+  // The two lines it hangs from.
+  for (const [color, width] of [
+    [INK, 3],
+    [HEMP, 1.3],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(n.x - half - 4, anchor);
+    g.lineTo(n.x - half, top);
+    g.moveTo(n.x + half + 4, anchor);
+    g.lineTo(n.x + half, top);
+    g.stroke();
+  }
+  const rows = Math.max(3, Math.round((bot - top) / 11));
+  const strand = (pts) => {
+    g.moveTo(...pts[0]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(...pts[i]);
+  };
+  for (const [color, width] of [
+    [INK, 2.4],
+    [HEMP, 1],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    for (let c = 0; c <= 4; c++) strand(Array.from({ length: rows + 1 }, (_, r) => at(c / 4, r / rows)));
+    for (let r = 1; r <= rows; r++) strand(Array.from({ length: 5 }, (_, c) => at(c / 4, r / rows)));
+    g.stroke();
+  }
+  // The float line and its corks.
+  for (const [color, width] of [
+    [INK, 4.5],
+    [HEMP, 2],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(n.x - half - 3, top);
+    g.lineTo(n.x + half + 3, top);
+    g.stroke();
+  }
+  for (const u of [0.1, 0.5, 0.9]) outlined(g, '#c8964e', () => g.ellipse(n.x - half + u * GILL_W, top, 4.5, 3.2, 0, 0, Math.PI * 2), 1.5);
+  // Lead weights at the foot, once it has dropped open.
+  if (open > 0.6) {
+    for (const u of [0, 0.5, 1]) {
+      const [x, y] = at(u, 1);
+      outlined(g, '#5d6468', () => g.roundRect(x - 3, y - 1, 6, 5, 1.5), 1.4);
+    }
+  }
+  g.globalAlpha = 1;
+  if (Math.random() < 0.03) bit(at(Math.random(), 1)[0], bot + 3, 0, 1.2, POOL_RIM, 1.8, 26, 0.2);
+}
+
+// ---------- Shade's kit (Area 11). All of the look is mine, unconfirmed. ----------
+const PALE = '#dfe6e2';
+let lastCloth = 0;
+const VEIL_CLOTH = '#b4bbb6';
+const HOLE = 130;
+
+// Black everywhere but a little light around (cx, cy). Shade's entrance uses it, and so does her Snuff. The hole is baked once.
+const holeSprite = () =>
+  sprite('hushhole', [-HOLE, -HOLE, HOLE * 2, HOLE * 2], (g) => {
+    const d = g.createRadialGradient(0, 0, 18, 0, 0, HOLE - 2);
+    d.addColorStop(0, 'rgba(1,2,3,0)');
+    d.addColorStop(0.55, 'rgba(1,2,3,.72)');
+    d.addColorStop(1, 'rgba(1,2,3,1)');
+    g.fillStyle = d;
+    g.fillRect(-HOLE, -HOLE, HOLE * 2, HOLE * 2);
+  });
+
+export function darkness(g, a, cx, cy) {
+  if (a <= 0.003) return;
+  g.globalAlpha = a;
+  g.fillStyle = '#010203';
+  const [L, T, R, B] = [-700, -500, 1700, 1100];
+  g.fillRect(L, T, R - L, cy - HOLE - T);
+  g.fillRect(L, cy + HOLE, R - L, B - cy - HOLE);
+  g.fillRect(L, cy - HOLE, cx - HOLE - L, HOLE * 2);
+  g.fillRect(cx + HOLE, cy - HOLE, R - cx - HOLE, HOLE * 2);
+  stamp(g, holeSprite(), cx, cy);
+  g.globalAlpha = 1;
+}
+
+// Behind You: her smoke-curl on the floor behind you, cold mist lifting off it. The ring is exactly where feet get thrown, the dashed box how high.
+export function drawLurk(g, lk, t, mix) {
+  const u = clamp((lk.t - 1 + mix) / LURK_WARN, 0, 1);
+  const { x, y } = lk;
+  const pulse = (Math.sin(t * (0.01 + u * 0.03)) + 1) / 2;
+  for (const [color, width] of [
+    [INK, 4.5],
+    [CREAM, 2],
+  ]) {
+    g.globalAlpha = 0.5 + u * 0.3 + pulse * 0.2;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.ellipse(x, y - 1, LURK_R, 5, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.globalAlpha = (0.12 + u * 0.25) * (0.6 + pulse * 0.4);
+  g.setLineDash([5, 5]);
+  g.strokeStyle = CREAM;
+  g.lineWidth = 2;
+  g.strokeRect(x - LURK_R, y - LURK_UP, LURK_R * 2, LURK_UP);
+  g.setLineDash([]);
+  // The curl itself, painted on the rock, winding tighter as it comes.
+  const turns = Math.PI * (1.2 + u * 1.8);
+  for (const [color, width] of [
+    [INK, 4],
+    [PALE, 1.8],
+  ]) {
+    g.globalAlpha = 0.45 + u * 0.5;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    for (let a = 0; a <= turns; a += 0.25) {
+      const r = 2 + a * 3.4;
+      const px = x + Math.cos(a + lk.f) * r;
+      const py = y - 1 + Math.sin(a + lk.f) * r * 0.22;
+      if (a === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.stroke();
+  }
+  // Cold mist lifting, faster as she comes.
+  g.fillStyle = PALE;
+  for (let i = 0; i < 6; i++) {
+    const q = (t * 0.0012 * (1 + u * 1.5) + i / 6) % 1;
+    g.globalAlpha = (1 - q) * (0.12 + u * 0.3);
+    g.beginPath();
+    g.arc(x + (i - 2.5) * LURK_R * 0.3 + Math.sin(q * 6 + i) * 4, y - 4 - q * (26 + u * 34), 3 + q * 6, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+// A veil: the cream frame of its exact size while it's coming, then torn grey cloth from the roof to the floor, swaying at its ragged foot.
+// Drawn over the fighters, so whoever stands in one is hard to see.
+export function drawVeil(g, v, t, mix) {
+  const k = v.t - 1 + mix;
+  const half = VEIL_W / 2;
+  const top = view.t - 10;
+  if (k < 0) return;
+  if (k < VEIL_WARN) {
+    const pulse = (Math.sin(t * 0.02) + 1) / 2;
+    g.setLineDash([6, 5]);
+    for (const [color, width] of [
+      [INK, 4],
+      [CREAM, 1.8],
+    ]) {
+      g.globalAlpha = 0.45 + 0.35 * pulse;
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.strokeRect(v.x - half, top, VEIL_W, v.bot - top);
+    }
+    g.setLineDash([]);
+    g.globalAlpha = 0.18;
+    g.fillStyle = CREAM;
+    g.fillRect(v.x - half, top, VEIL_W, v.bot - top);
+    g.globalAlpha = 1;
+    return;
+  }
+  const age = k - VEIL_WARN;
+  const drop = 1 - (1 - clamp(age / 6, 0, 1)) ** 3;
+  const fade = clamp((VEIL_WARN + VEIL_LIFE - k) / 12, 0, 1);
+  const y0 = top + (1 - fade) * 40;
+  const y1 = y0 + (v.bot - top) * drop;
+  const sway = Math.sin(t * 0.0018 + v.id) * 3 + (age < 14 ? Math.sin(age * 0.9) * (14 - age) * 0.6 : 0);
+  const n = 6;
+  const side = (s, i) => v.x + s * half + sway * (i / n) ** 2 + Math.sin(i * 2.1 + v.id + s) * 1.5;
+  g.beginPath();
+  g.moveTo(v.x - half, y0);
+  g.lineTo(v.x + half, y0);
+  for (let i = 1; i <= n; i++) g.lineTo(side(1, i), y0 + ((y1 - y0) * i) / n);
+  for (let j = 1; j < 4; j++) g.lineTo(v.x + half - (j * VEIL_W) / 4 + sway, y1 - (j % 2 ? 8 : 2) - ((v.id * 7 + j * 13) % 5));
+  for (let i = n; i >= 1; i--) g.lineTo(side(-1, i), y0 + ((y1 - y0) * i) / n);
+  g.closePath();
+  g.globalAlpha = fade * 0.8;
+  g.fillStyle = VEIL_CLOTH;
+  g.fill();
+  g.globalAlpha = fade;
+  g.strokeStyle = INK;
+  g.lineWidth = 2;
+  g.stroke();
+  // Two folds.
+  g.globalAlpha = fade * 0.4;
+  g.strokeStyle = '#737b78';
+  g.lineWidth = 1.4;
+  g.beginPath();
+  for (const dx of [-4, 5]) {
+    g.moveTo(v.x + dx, y0);
+    g.lineTo(v.x + dx + sway * 0.8, y1 - 10);
+  }
+  g.stroke();
+  g.globalAlpha = 1;
+}
+
+// Snuff: how lit candle i is k steps in. They gutter and lean, go out together, and come back one after another.
+function snuffLit(k, i) {
+  if (k < SNUFF_WARN) return 1 - (0.5 * k) / SNUFF_WARN - 0.2 * Math.abs(Math.sin(k * 0.7 + i * 1.3)) * (k / SNUFF_WARN);
+  const back = k - SNUFF_WARN - SNUFF_DARK;
+  return back < 0 ? 0 : clamp((back - (i * (SNUFF_LIGHT - 4)) / HUSH_CANDLES.length) / 4, 0, 1);
+}
+let candlesHeld = false;
+// Every frame: the Hush's candles follow her Snuff while one is out, and are handed back after.
+export function snuffCandles(d, mix) {
+  if (!d) {
+    if (candlesHeld) setCandles(null);
+    candlesHeld = false;
+    return;
+  }
+  const k = d.t - 1 + mix;
+  candlesHeld = true;
+  setCandles((i) => snuffLit(k, i));
+}
+
+// Over everything: the dark with a little light around you, then the eyes of everyone it can't hide, then the shots.
+export function drawSnuff(g, d, mix, b, a, myId) {
+  const k = d.t - 1 + mix;
+  const dark = k < SNUFF_WARN ? 0.3 * (k / SNUFF_WARN) : 0.9 * (1 - clamp((k - SNUFF_WARN - SNUFF_DARK) / SNUFF_LIGHT, 0, 1));
+  const me = positionOf(myId);
+  if (!me || dark <= 0.01) return;
+  darkness(g, dark, me.x, me.y - 22);
+  g.globalAlpha = dark;
+  for (const p of b.p) {
+    const at = positionOf(p.id);
+    if (p.id === myId || !at || p.lives <= 0 || p.hero === null || (p.iv > 0 && !(p.wu > 0))) continue;
+    const ex = at.x + (at.f || 1) * 2;
+    const ey = at.y - 44;
+    g.fillStyle = PALE;
+    g.globalAlpha = dark * 0.25;
+    g.beginPath();
+    g.arc(ex, ey, 8, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = dark;
+    g.fillStyle = '#eef6f0';
+    g.beginPath();
+    g.arc(ex - 4, ey, 1.7, 0, Math.PI * 2);
+    g.arc(ex + 4, ey, 1.7, 0, Math.PI * 2);
+    g.fill();
+  }
+  // The shots, as streaks of light.
+  g.strokeStyle = CREAM;
+  g.lineWidth = 2;
+  g.beginPath();
+  for (const nb of b.u) {
+    const na = a.u.find((o) => o.id === nb.id);
+    const x = na ? na.x + (nb.x - na.x) * mix : nb.x;
+    g.moveTo(x, nb.y);
+    g.lineTo(x - Math.sign(nb.vx) * 14, nb.y);
+  }
+  g.stroke();
   g.globalAlpha = 1;
 }
 
@@ -699,6 +4072,25 @@ export function drawCrate(g, c, t) {
     g.globalAlpha = 1;
   }
   stamp(g, crateSprite(c.i), x, c.y);
+  g.globalAlpha = 1;
+}
+
+// Scavenger (Dec 1): the next crate's spot, a gold ring on the floor and a chevron over it, pulsing. Look mine.
+export function drawCrateMark(g, at, t) {
+  const k = 0.5 + 0.5 * Math.sin(t * 0.008);
+  g.globalAlpha = 0.55 + 0.35 * k;
+  g.strokeStyle = GOLD;
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.ellipse(at.x, at.y, 16 + 4 * k, 4 + k, 0, 0, Math.PI * 2);
+  g.stroke();
+  const y = at.y - 52 - 5 * k;
+  outlined(g, GOLD, () => {
+    g.moveTo(at.x - 8, y - 6);
+    g.lineTo(at.x + 8, y - 6);
+    g.lineTo(at.x, y + 4);
+    g.closePath();
+  }, 2);
   g.globalAlpha = 1;
 }
 
@@ -833,6 +4225,62 @@ export function drawThrownBike(g, n, x, y, t) {
   stamp(g, bikeSprite());
   g.restore();
   if (Math.random() < 0.7) bit(x - dir * 34, y + rand(-14, 14), -dir * rand(1, 4), rand(-2, 2), Math.random() < 0.5 ? GOLD : '#ff7a33', rand(2, 4), 14, 0.15);
+}
+
+// A fall into still water (Mae's pond): a white crown jumps up and falls back, and flat rings spread out across the surface.
+function waterSplash(x, big, top = LAVA_Y) {
+  effect(700, (g, p) => {
+    const up = Math.sin(Math.min(1, p * 1.3) * Math.PI);
+    g.globalAlpha = 1 - p * 0.6;
+    for (const dx of [-11, 0, 11]) {
+      const h = (dx ? 34 : 56) * big * up;
+      if (h < 1) continue;
+      outlined(g, dx ? '#c8d2dc' : '#f4f0e0', () => g.ellipse(x + dx * (1 + p * 2), top - h / 2, (dx ? 4 : 6) * (1 - p * 0.5) + 1, h / 2, 0, 0, Math.PI * 2), 1.6);
+    }
+    g.globalAlpha = 1;
+  });
+  for (let i = 0; i < 3; i++) {
+    effect(1300 + i * 250, (g, p) => {
+      const u = Math.max(0, p - i * 0.12);
+      if (u <= 0) return;
+      g.globalAlpha = (1 - u) * 0.7;
+      g.strokeStyle = '#e8e2c8';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.ellipse(x, top + 2, 12 + u * 110 * big, 3 + u * 9 * big, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha = 1;
+    });
+  }
+}
+
+// ---------- Mae's umbrella and her spin ----------
+
+// Open in the floor, so everyone can see where she may appear for the whole 7 s. Shut and turning while it flies.
+export function drawUmbrella(g, u, x, y, color, t) {
+  if (u.g) {
+    if (u.r) reachRing(g, x, y, u.r);
+    return stamp(g, brollySprite(color, true), x, y);
+  }
+  g.save();
+  g.translate(x, y - 6);
+  g.rotate(t * 0.018);
+  stamp(g, brollySprite(color, false), 0, 23);
+  g.restore();
+}
+
+// Two streaks circling her while she's stuck in the spin. left runs 1 to 0.
+export function drawSpin(g, x, y, left) {
+  const a = (1 - left) * Math.PI * 8;
+  g.lineCap = 'round';
+  for (let i = 0; i < 2; i++) {
+    g.strokeStyle = i ? 'rgba(255,241,184,.85)' : 'rgba(196,58,58,.9)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.ellipse(x, y - 18, 28, 9, 0, a + i * Math.PI, a + i * Math.PI + 2.2);
+    g.stroke();
+  }
+  g.lineCap = 'butt';
 }
 
 // ---------- Dextar's knife and his mark ----------
@@ -1013,6 +4461,234 @@ export function speedTrail(x, y, vx, color) {
   if (Math.abs(vx) > 4 && Math.random() < 0.7) bit(x - Math.sign(vx) * 12, y - rand(8, 34), -vx * 0.15, 0, color, rand(2, 4), 14);
 }
 
+// ---------- Mae's kit (Area 17). Mine, unconfirmed: the whole look. ----------
+const FIRE = ['#ff9a2e', '#ffd35c', '#fff1c0'];
+const PAPER = ['#c43a3a', '#f3e6cf', GOLD];
+
+// One tongue of lantern fire, baked: an ink edge round the orange, then gold, then a cream heart. It flickers by being stamped taller and shorter.
+const flameSprite = (i) =>
+  sprite(`maeflame${i}`, [-10, -32, 20, 34], (g) => {
+    const lean = (i - 1) * 2.4;
+    const tongue = (w, h) => {
+      g.moveTo(-w, 0);
+      g.quadraticCurveTo(-w, -h * 0.55, lean, -h);
+      g.quadraticCurveTo(w, -h * 0.55, w, 0);
+      g.closePath();
+    };
+    outlined(g, FIRE[0], () => tongue(7, 28), 1.6);
+    for (const [w, h, color] of [[4.6, 19, FIRE[1]], [2.4, 10, FIRE[2]]]) {
+      g.fillStyle = color;
+      g.beginPath();
+      tongue(w, h);
+      g.fill();
+    }
+  });
+
+// Lantern fire on the boards: exactly FIRE_W wide, the area that throws you.
+export function drawFire(g, f, now, mix) {
+  const k = f.t - 1 + mix;
+  const life = clamp(k / 6, 0, 1) * clamp((FIRE_LIFE - k) / 15, 0, 1);
+  if (life <= 0) return;
+  const half = FIRE_W / 2;
+  g.globalAlpha = 0.8 * life;
+  g.fillStyle = '#1a0d06';
+  g.fillRect(f.x - half, f.y - 1, FIRE_W, 4);
+  g.globalAlpha = life;
+  for (let i = 0; i < 6; i++) {
+    const x = f.x - half + 5 + (i * (FIRE_W - 10)) / 5;
+    const flick = 0.62 + 0.38 * Math.abs(Math.sin(now * 0.011 + i * 1.7 + f.id));
+    g.save();
+    g.translate(x, f.y + 1);
+    g.scale(1, (i % 2 ? 0.78 : 1.05) * flick * life);
+    stamp(g, flameSprite(i % 3));
+    g.restore();
+  }
+  g.globalAlpha = 1;
+  if (Math.random() < 0.3 * life) bit(f.x + rand(-half, half), f.y - rand(6, 22), rand(-0.3, 0.3), rand(-1.6, -0.6), FIRE[Math.floor(rand(0, 3))], rand(1.4, 2.6), 22, -0.02);
+}
+
+// A lantern let down on its cord from above the arena, then cut and drifting down, swaying. The cream band on the floor is where it will burn.
+export function drawLantern(g, l, now, mix) {
+  const k = l.t - 1 + mix;
+  const top = view.t - 4;
+  const down = 1 - (1 - clamp(k / 12, 0, 1)) ** 3;
+  // `hy`: one already hanging lower (Area 18's garden), cut where it hung.
+  const hang = l.hy ?? LANTERN_HANG;
+  const y = k <= l.at ? top - 30 + (hang - top + 30) * down : hang + (k - l.at) * LANTERN_FALL;
+  const pulse = (Math.sin(now * 0.012 + l.id) + 1) / 2;
+  const half = FIRE_W / 2;
+  for (const [color, width] of [
+    [INK, 4.5],
+    [CREAM, 2],
+  ]) {
+    g.globalAlpha = 0.5 + pulse * 0.35;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(l.x - half, l.bot - 9);
+    g.lineTo(l.x - half, l.bot - 2);
+    g.lineTo(l.x + half, l.bot - 2);
+    g.lineTo(l.x + half, l.bot - 9);
+    g.stroke();
+  }
+  g.globalAlpha = 0.16 + pulse * 0.12;
+  g.setLineDash([3, 6]);
+  g.strokeStyle = CREAM;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(l.x, y + 16);
+  g.lineTo(l.x, l.bot - 4);
+  g.stroke();
+  g.setLineDash([]);
+  g.globalAlpha = 1;
+  const hung = k <= l.at;
+  g.strokeStyle = INK;
+  g.lineWidth = 1.4;
+  if (hung) {
+    g.beginPath();
+    g.moveTo(l.x, top - 40);
+    g.lineTo(l.x, y - 14);
+    g.stroke();
+  }
+  g.save();
+  g.translate(l.x, y - 14);
+  g.rotate(Math.sin(now * 0.003 + l.id * 1.3) * (hung ? 0.06 : 0.24));
+  stampEavesLantern(g, { x: 0, y: 0, s: 7 });
+  if (!hung) {
+    // The cut end of its cord, trailing.
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.quadraticCurveTo(Math.sin(now * 0.012 + l.id) * 4, -6, Math.sin(now * 0.009 + l.id) * 2, -12);
+    g.stroke();
+  }
+  g.restore();
+}
+
+// The Twirl: a dashed ring turning with her umbrella shows how far it pulls, a solid one how close is too close for the burst.
+export function drawTwirl(g, tw, now, mix, at) {
+  const k = tw.t - 1 + mix;
+  const x = at?.x ?? tw.x;
+  const y = (at?.y ?? tw.y) - PH / 2;
+  const warm = clamp(k / TWIRL_WARN, 0, 1);
+  const end = clamp((k - TWIRL_WARN) / TWIRL_PULL, 0, 1);
+  g.setLineDash([10, 8]);
+  g.lineDashOffset = -now * 0.05;
+  for (const [color, width] of [
+    [INK, 4],
+    [CREAM, 1.8],
+  ]) {
+    g.globalAlpha = 0.25 + warm * 0.45;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.arc(x, y, TWIRL_R, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.setLineDash([]);
+  g.lineDashOffset = 0;
+  for (const [color, width] of [
+    [INK, 5],
+    [CREAM, 2.4],
+  ]) {
+    g.globalAlpha = 0.35 + warm * 0.3 + end * 0.35;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.arc(x, y, TWIRL_BURST, 0, Math.PI * 2);
+    g.stroke();
+  }
+  // While it pulls: streaks of air spiralling in from the ring to her.
+  if (k > TWIRL_WARN) {
+    g.strokeStyle = CREAM;
+    g.lineWidth = 1.6;
+    g.lineCap = 'round';
+    for (let i = 0; i < 14; i++) {
+      const u = (now * 0.0011 + i / 14) % 1;
+      const r = TWIRL_R - (TWIRL_R - TWIRL_BURST) * u;
+      const a = i * 2.4 + now * 0.004 + u * 1.6;
+      g.globalAlpha = Math.sin(u * Math.PI) * 0.6;
+      g.beginPath();
+      g.arc(x, y, r, a, a + 0.35);
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+  }
+  g.globalAlpha = 1;
+}
+
+// A row glide's lane: her body's height along the row to where she stops, with chevrons running her way. Exactly what she sweeps.
+export function drawGlideLine(g, gd, now, mix, at) {
+  const k = gd.t - 1 + mix;
+  const going = k > GLIDE_WARN;
+  const from = going ? (at?.x ?? gd.x) : gd.x;
+  const lo = Math.min(from, gd.x1) - PW / 2;
+  const hi = Math.max(from, gd.x1) + PW / 2;
+  if (hi - lo < PW + 4) return;
+  const y = gd.y - GLIDE_OVER;
+  const warm = clamp(k / GLIDE_WARN, 0, 1);
+  g.globalAlpha = going ? 0.08 : 0.06 + warm * 0.12;
+  g.fillStyle = CREAM;
+  g.fillRect(lo, y - PH, hi - lo, PH);
+  g.setLineDash([6, 5]);
+  for (const [color, width] of [
+    [INK, 3.5],
+    [CREAM, 1.5],
+  ]) {
+    g.globalAlpha = going ? 0.25 : 0.35 + warm * 0.4;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.strokeRect(lo, y - PH, hi - lo, PH);
+  }
+  g.setLineDash([]);
+  const mid = y - PH / 2;
+  const gap = 34;
+  const span = hi - lo;
+  const off = (now * 0.14) % gap;
+  for (let d = 0; d < span; d += gap) {
+    const px = gd.f > 0 ? lo + ((d + off) % span) : hi - ((d + off) % span);
+    for (const [color, width] of [
+      [INK, 4],
+      [CREAM, 2],
+    ]) {
+      g.globalAlpha = going ? 0.3 : 0.4 + warm * 0.45;
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(px - gd.f * 5, mid - 7);
+      g.lineTo(px + gd.f * 3, mid);
+      g.lineTo(px - gd.f * 5, mid + 7);
+      g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+// One of her thrown war fans, open and spinning, a faint cream trail behind it.
+export function drawFan(g, n, x, y, now) {
+  const a = Math.atan2(n.vy, n.vx);
+  g.strokeStyle = 'rgba(255,241,200,.3)';
+  g.lineWidth = 2.4;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(x - Math.cos(a) * 6, y - Math.sin(a) * 6);
+  g.lineTo(x - Math.cos(a) * 26, y - Math.sin(a) * 26);
+  g.stroke();
+  g.lineCap = 'butt';
+  g.save();
+  g.translate(x, y);
+  g.rotate(now * 0.016 * (n.vx < 0 ? -1 : 1) + n.id);
+  stamp(g, fanSprite());
+  g.restore();
+}
+
+// Her umbrella blooming open over her head: a ring of cream as the canopy catches, and paper petals.
+function canopyBloom(x, y, big) {
+  play('canopy');
+  ring(x, y, 10, big ? 70 : 50, CREAM, 320, big ? 5 : 4);
+  burst(x, y, big ? 16 : 9, big ? 5 : 3.5, PAPER, 3, 26, 0.04);
+  addShake(big ? 3 : 2);
+}
+
 // ---------- Animations ----------
 
 let particles = [];
@@ -1039,6 +4715,12 @@ function smoke(x, y, n, spread = 1.6, colors = ['#b9bcc4', '#70737d']) {
   }
 }
 
+// Rods' Fishery (Dec 4): his shark comes up out of the water under the fall, mouth wide, and takes you down, at once (Dec 5, Adrian: no
+// fin in the fight, the take instant).
+function sharkTake(x, top) {
+  play('jaws');
+  effect(TAKE_MS, (g, p) => drawTake(g, x, top, p, performance.now()));
+}
 function effect(dur, draw) {
   effects.push({ start: performance.now(), dur, draw });
 }
@@ -1074,7 +4756,33 @@ function shout(text, x, y, color, size = 32) {
   });
 }
 
-const addShake = (n) => {
+// One plank off Area 10's barricade, flung toward you, turning as it falls into the water.
+const BAR_TAG = 250;
+const plankSprite = () =>
+  sprite('flyplank', [-34, -8, 68, 16], (g) => {
+    const wood = g.createLinearGradient(0, -6, 0, 6);
+    wood.addColorStop(0, '#9a6e3e');
+    wood.addColorStop(1, '#4e3216');
+    outlined(g, wood, () => g.roundRect(-32, -6, 64, 12, 2), 2);
+    g.fillStyle = '#c4ccd8';
+    for (const px of [-24, 24]) g.fillRect(px - 1.5, -1.5, 3, 3);
+  });
+function plank(x, y, dir, i) {
+  const vx = dir * rand(4, 9);
+  const vy = rand(-9, -4);
+  const spin = rand(-0.3, 0.3) + dir * 0.12;
+  effect(1100 + i * 40, (g, p) => {
+    const t = p * 34;
+    g.save();
+    g.translate(x + vx * t, y + vy * t + 0.8 * t * t);
+    g.rotate(spin * t);
+    g.globalAlpha = p > 0.8 ? (1 - p) / 0.2 : 1;
+    stamp(g, plankSprite());
+    g.restore();
+  });
+}
+
+export const addShake = (n) => {
   if (!CALM && !noShake) shake = Math.max(shake, n);
 };
 
@@ -1082,7 +4790,7 @@ let lastTracer = null;
 const heroAt = new Map();
 
 // Where each hero was last drawn, so an animation can follow them.
-export const noteHero = (id, x, y, f) => heroAt.set(id, { x, y, f });
+export const noteHero = (id, x, y, f, hero) => heroAt.set(id, { x, y, f, hero });
 export const positionOf = (id) => heroAt.get(id);
 
 function shotEffect(f) {
@@ -1143,6 +4851,9 @@ function shotEffect(f) {
     addShake(4);
   } else if (gun === FLAME) {
     play('flame');
+  } else if (gun === SNUFF) {
+    play('snuff');
+    smoke(x + f.f * 20, y, 5, 0.7, ['#6b6862', '#4a4844']);
   } else {
     play(gun === MINIGUN ? 'minigun' : gun === RIFLE ? 'rifle' : 'shot');
     bit(x - f.f * 4, y, -f.f * rand(1, 3), -rand(2, 4), GOLD, 2.4, 22, 0.28);
@@ -1157,6 +4868,23 @@ export function trigger(f) {
     play('hit');
     burst(x, y, 12, 6, [CREAM, GOLD, '#ff9a2e'], 3, 18, 0.1, f.f);
     addShake(3);
+  } else if (f.k === 'ward') {
+    // Dec 5: a shot glancing off a respawn ward, white sparks back the way it came; drawWard flashes the shell.
+    play('ricochet');
+    ring(x, y, 3, 26, '#ffffff', 200, 3);
+    burst(x, y, 7, 5, ['#ffffff', CREAM], 2.4, 14, 0.1, -f.f);
+  } else if (f.k === 'glass') {
+    // Area 1's tower (Nov 16): a man through a window. Shards fly his way and fall; factory.js keeps the pane broken.
+    play('glass');
+    play('crash');
+    burst(x, y, 30, 9, ['#e8f2ff', '#bcd2ee', '#ffffff', '#8aa6c8'], 4, 30, 0.16, f.f);
+    burst(x, y + 10, 14, 6, ['#6a5a48', '#3a2e24'], 3, 20, 0.2, f.f);
+    addShake(5);
+  } else if (f.k === 'letgo') {
+    play('swoosh');
+  } else if (f.k === 'clear') {
+    // The floor's clear: the rope runs on.
+    play('line');
   } else if (f.k === 'hitbig') {
     play('hitbig');
     if (lastTracer) lastTracer.end = x;
@@ -1223,17 +4951,17 @@ export function trigger(f) {
       g.restore();
     });
   } else if (f.k === 'decoy') {
-    // Ninja: a smoke bomb goes off at the feet, and a log is left standing in the cloud.
+    // Ninja: a smoke bomb goes off at the feet, and his shadow is left standing in the cloud.
     play('smokebomb');
-    smoke(x, y + 14, 22);
+    smoke(x, y + 14, 14);
+    smoke(x, y + 6, 10, 1.2, SHADOW_SMOKE);
     ring(x, y + 16, 6, 54, '#d6d8de', 320, 5);
-    burst(x, y + 12, 8, 4, ['#8a5a2b', '#c79a5e'], 3.5, 20, 0.2);
   } else if (f.k === 'fade') {
     play('fade');
     smoke(x, y, 14, 1);
     burst(x, y, 14, 4, ['#8a5a2b', '#c79a5e'], 4, 24, 0.22);
   } else if (f.k === 'teleport') {
-    // Ninja: a burst of smoke where you were, the log splinters, and you stand where it stood.
+    // Ninja: a burst of smoke where you were, the shadow tears into black smoke, and you stand where it stood.
     play('teleport');
     const { fromX, fromY } = f;
     effect(220, (g, p) => {
@@ -1249,8 +4977,7 @@ export function trigger(f) {
       }
     });
     smoke(fromX, fromY, 22);
-    smoke(x, y, 12);
-    burst(x, y, 18, 8, ['#8a5a2b', '#c79a5e', '#6d431d'], 4.5, 26, 0.3);
+    smoke(x, y, 16, 2.2, SHADOW_SMOKE);
     effect(300, (g, p) => {
       g.save();
       g.translate(fromX, fromY);
@@ -1284,11 +5011,52 @@ export function trigger(f) {
     for (let i = 0; i < 14; i++) bit(x + rand(-16, 16), y + rand(-6, 16), rand(-2.4, 2.4), rand(-3.6, -0.8), '#8df0d8', rand(3, 6), rand(16, 30), -0.02, 'smoke');
   } else if (f.k === 'lob') {
     play('throw');
+  } else if (f.k === 'nadepin') {
+    // Big Juno's (Nov 29): the pin out, a glint off it.
+    play('nadepin');
+    burst(x - f.f * 10, y - 54, 4, 3, [GOLD, CREAM], 2, 14, 0.2);
+  } else if (f.k === 'nadeboom') {
+    // A frag going off on a floor: grit and scorched bits thrown up and falling back (the blast itself is `blast`). Nov 29, later: no
+    // snow powder, it goes off in every area now.
+    burst(x, y - 4, 26, 12, ['#2a2622', '#5a4a3a', '#8a7a66', '#1a1816'], 4.5, 36, 0.32);
+  } else if (f.k === 'loadcut') {
+    play('crack');
+  } else if (f.k === 'bridgego') {
+    play('cavein');
+    play('crumble');
+    addShake(9);
+    burst(x, y + 6, 30, 50, ['#ffffff', '#e6edf8', '#c8d4e8', '#3a4459'], 4, 40, 0.3);
+  } else if (f.k === 'caught') {
+    play('rumble');
   } else if (f.k === 'blast') {
     // A gift or rocket going off: flash, shockwave, fire and thrown debris. A gift throws wrapping paper too.
     play('blast');
     if (f.gift) burst(x, y, 26, 11, ['#d8301f', GOLD, '#2e9c44', '#fff6e6'], 6, 44, 0.22);
     const r = f.r;
+    if (f.soft) {
+      // Big Juno's grenades (Nov 29, /rate: the flat disc read as a sticker): a soft white core, a gold-orange ball rising off it, smoke.
+      // Nov 29, later (Adrian: bigger, faster): it pops at once to full size and is gone in a third of a second; a hard white flash,
+      // the fireball, a fast shock ring out to the push's edge, shrapnel streaks, then the smoke hangs.
+      effect(90, (g, p) => glowAt(g, '255,255,245', x, y, r * (0.55 + p * 0.3), (1 - p) * 1.4));
+      effect(300, (g, p) => {
+        const e = 1 - (1 - p) ** 3;
+        glowAt(g, '255,236,190', x, y, r * (0.45 + e * 0.35), (1 - p) ** 2 * 1.2);
+        glowAt(g, '255,150,40', x, y - e * 16, r * (0.6 + e * 0.45), (1 - p) * 0.95);
+        glowAt(g, '90,46,24', x, y - 8 - e * 26, r * (0.35 + e * 0.5), p * (1 - p) * 1.4);
+      });
+      ring(x, y, r * 0.15, r, CREAM, 200, 5);
+      ring(x, y, r * 0.1, r * 0.7, '#ff9a3a', 160, 3);
+      // Shrapnel: quick bright streaks out flat and up, then hot specks.
+      for (let i = 0; i < 18; i++) {
+        const a = -Math.PI * rand(0.02, 0.98) + (i % 3 ? 0 : Math.PI * rand(-0.1, 0.1));
+        const v = rand(9, 17);
+        bit(x, y - 4, Math.cos(a) * v, Math.sin(a) * v, i % 2 ? '#ffe9a8' : '#ffb04a', rand(2, 3.4), rand(10, 18), 0.35);
+      }
+      burst(x, y, 30, 13, [CREAM, GOLD, '#ff7a1a', '#3a3a40'], 4.5, 26, 0.3);
+      smoke(x, y - 12, 16, 2.8, ['#55555c', '#34343a', '#24242a']);
+      addShake(12);
+      return;
+    }
     effect(160, (g, p) => {
       g.globalAlpha = 1 - p;
       g.fillStyle = '#fff3c4';
@@ -1346,12 +5114,13 @@ export function trigger(f) {
     shout('BLOCK', x, y - 60, '#8ad0ff', 22);
   } else if (f.k === 'jump') {
     play('hop');
-    dust(x, y + 18, 4, 1.8);
+    dust(x, y + 18, 3, 1.4);
+    kickBack(x, y + 18, f.f, 3);
   } else if (f.k === 'jump2') {
     play('hop2');
-    jumpRing(x, y + 18);
+    airKick(x, y + 18);
   } else if (f.k === 'land') {
-    dust(x, y + 18, 8, 2.6);
+    landBurst(x, y + 18, f.v ?? 14);
   } else if (f.k === 'storm') {
     // Rime: a burst of cold, and the blizzard starts to roll.
     play('wave');
@@ -1506,19 +5275,57 @@ export function trigger(f) {
     play('smokebomb');
     smokeCloud(x, y, true);
     ring(x, y, 6, 56, '#c79cff', 300, 5);
+  } else if (f.k === 'trapback') {
+    // Emman picks his own trap back up off a road (Area 5).
+    play('clank');
+    burst(x, y, 8, 4, ['#8a8f96', CREAM], 3, 14, 0.2);
+  } else if (f.k === 'plate') {
+    play('plate');
+    burst(x, y, 6, 3, ['#a69a8a', CREAM], 2, 10, 0.3);
+  } else if (f.k === 'gateup') {
+    play('gateup');
+  } else if (f.k === 'gateshut') {
+    play('gateshut');
+    smoke(x, y, 10, 1.2, ['#8a7a66', '#5c4c3a']);
+    addShake(3);
+  } else if (f.k === 'liftgo') {
+    play('creak');
   } else if (f.k === 'poof') {
     play('fade');
     smoke(x, y, 12, 1.4, ['#8a4fd0', '#4c2a78']);
     burst(x, y, 10, 4, ['#c79cff', CREAM], 3, 18, 0.05);
+  } else if (f.k === 'brollyset') {
+    // Mae's umbrella digs in and snaps open.
+    play('snap');
+    ring(x, y - 4, 6, 44, '#f3e6cf', 260, 4);
+    burst(x, y, 8, 4, ['#8a5a2b', '#c79a5e'], 3, 16, 0.2);
+  } else if (f.k === 'brollyport') {
+    // Red paper petals where she was and where she lands.
+    play('teleport');
+    smoke(f.fromX, f.fromY, 12, 1.2, ['#c43a3a', '#4f0e16']);
+    smoke(x, y, 10, 1.2, ['#c43a3a', '#4f0e16']);
+    burst(x, y, 12, 5, ['#c43a3a', CREAM], 3.5, 22, 0.1);
   } else if (f.k === 'trapset') {
     play('snap');
     burst(x, y, 6, 3, ['#9aa3ae', CREAM], 2.4, 12, 0.2);
+  } else if (f.k === 'held') {
+    // Area 7, Rootwater: one of Emman's traps (or a snare, f 2) has you for 2 s.
+    play('snare');
+    ring(x, y - 8, 40, 10, '#dfe6ee', 200, 6);
+    burst(x, y - 6, 14, 6, ['#9aa3ae', '#dfe6ee', '#8f6a41'], 3, 18, 0.25);
+    shout('HELD', x, y - 74, '#dfe6ee', 24);
+    addShake(5);
+  } else if (f.k === 'rwhit') {
+    // Area 7: a shot into an animal: fur and dust.
+    play('hit');
+    burst(x, y, 10, 5, ['#8f6a41', '#5a4030', CREAM], 3, 16, 0.12, f.f);
+    addShake(2);
   } else if (f.k === 'trapped') {
     // Poacher: the jaws slam shut.
     play('snare');
     ring(x, y - 8, 44, 10, '#dfe6ee', 200, 6);
     burst(x, y - 8, 14, 6, ['#9aa3ae', '#dfe6ee'], 3, 18, 0.25);
-    shout('SLOWED', x, y - 74, '#dfe6ee', 24);
+    shout(f.h ? 'HELD' : 'SLOWED', x, y - 74, '#dfe6ee', 24);
     addShake(4);
   } else if (f.k === 'cast') {
     play('throw');
@@ -1529,6 +5336,68 @@ export function trigger(f) {
     burst(x, y, 12, 6, [CREAM, '#dfe6ee'], 3, 16, 0.1, -f.f);
     shout('HOOKED', x, y - 60, CREAM, 24);
     addShake(5);
+  } else if (f.k === 'snag') {
+    // Area 10: the hook bites into a ring, a crate or the raft.
+    play('clank');
+    play('line');
+    ring(x, y, 30, 6, CREAM, 160, 4);
+    burst(x, y, 8, 4, [CREAM, '#c9d4e2'], 2.6, 14, 0.15, -f.f);
+  } else if (f.k === 'clang') {
+    // Swung up and hanging from the ring.
+    play('grab');
+    burst(x, y + 6, 6, 3, ['#c9d4e2', '#8a8f96'], 2, 12, 0.2);
+  } else if (f.k === 'kegspin') {
+    // Area 14 (Nov 29): Rods' keg swung round him on the line, twice, faster each turn.
+    play('swingwind');
+  } else if (f.k === 'keglet') {
+    play('whoosh');
+  } else if (f.k === 'kegboom') {
+    // It meets the planks: a white flash, the fireball rolling up the arch, the planks blown out past you, splinters, embers, smoke.
+    play('barrelboom');
+    play('tear');
+    const cy = y - 100;
+    FLASHES.push({ x, y: cy, at: performance.now() });
+    effect(110, (g, p) => glowAt(g, '255,255,240', x, cy, 150 + p * 60, (1 - p) * 1.4));
+    effect(700, (g, p) => {
+      const e = 1 - (1 - p) ** 3;
+      glowAt(g, '255,236,190', x, cy + 20, 60 + e * 40, (1 - p) ** 2 * 1.3);
+      glowAt(g, '255,150,40', x, cy - e * 40, 80 + e * 60, (1 - p) * 1.1);
+      glowAt(g, '120,50,20', x, cy - 40 - e * 70, 50 + e * 70, p * (1 - p) * 1.6);
+    });
+    ring(x, cy + 40, 20, 190, CREAM, 260, 6);
+    ring(x, cy + 40, 10, 130, '#ff9a3a', 200, 3);
+    // Blown in, away from you, through the arch.
+    for (let i = 0; i < 9; i++) plank(x, y - 24 - i * 22, f.f, i);
+    burst(x, cy, 36, 14, ['#ffd28a', '#ff8a2a', '#8f6438', '#e2c68f'], 4, 34, 0.32);
+    burst(x, cy + 50, 22, 8, ['#5e4024', '#8f6438', '#3a2a1a'], 3.6, 40, 0.4, -f.f);
+    smoke(x, cy - 20, 26, 2.6, ['#3e3632', '#22201e', '#5a504a']);
+    addShake(16);
+  } else if (f.k === 'rip') {
+    // The barricade comes away in one go: planks flung at you, splinters, dust.
+    play('crash');
+    play('tear');
+    for (let i = 0; i < 7; i++) plank(x, y - 30 - i * 30, f.f, i);
+    smoke(x, y - 60, 16, 1.6, ['#6e5f4a', '#3e3428']);
+    burst(x, y - 90, 24, 9, ['#8f6438', '#e2c68f', '#5e4024'], 4, 26, 0.3, f.f);
+    shout('RIPPED', x, y - BAR_TAG, CREAM, 26);
+    addShake(9);
+  } else if (f.k === 'dooropen') {
+    // Area 9: the steel door at the end of William's room unbolts and swings open.
+    play('clank');
+    play('creak');
+    smoke(x, y - 40, 6, 0.8, ['#6e7a76', '#3e4846']);
+  } else if (f.k === 'snuff') {
+    // Shade's stretch: a lantern ahead goes out as you reach it.
+    play('fade');
+    smoke(x, y, 5, 0.6, ['#8a9096', '#4a5056']);
+  } else if (f.k === 'crateland') {
+    play('heavyland');
+    smoke(x, y - 2, 6, 0.8, ['#7a6a56', '#4a4036']);
+    burst(x, y - 2, 6, 3, ['#8f6438', '#cfa86a'], 2, 12, 0.3);
+  } else if (f.k === 'soak') {
+    play('water');
+    burst(x, LAVA_Y, 16, 7, ['#bfe6dc', '#7cbcb0', CREAM], 4, 24, 0.35);
+    ring(x, LAVA_Y, 8, 46, '#bfe6dc', 320, 4);
   } else if (f.k === 'dogcall') {
     play('bark');
     burst(x, y + 12, 8, 4, ['#4a2a15', '#b8945a'], 3, 16, 0.2);
@@ -1541,16 +5410,583 @@ export function trigger(f) {
     play('fade');
     smoke(x, y, 12, 1.4);
     burst(x, y, 10, 4, ['#4a2a15', '#f6efe2'], 3, 20, 0.2);
+  } else if (f.k === 'turretthrow') {
+    play('throw');
+  } else if (f.k === 'turretset') {
+    // It lands and unfolds with a run of clicks.
+    play('unfold');
+    burst(x, y - 4, 10, 4, [CREAM, GOLD, '#c9a24a'], 2.4, 14, 0.2);
+    smoke(x, y - 2, 6, 0.8, ['#7a6a56', '#4a4036']);
+    addShake(2);
+  } else if (f.k === 'turretshot') {
+    play('shot');
+    for (let i = 0; i < 6; i++) bit(x, y, Math.cos(f.a) * rand(2, 5) + rand(-1, 1), Math.sin(f.a) * rand(2, 5) + rand(-1, 1), i % 2 ? CREAM : GOLD, 2.4, 8);
+  } else if (f.k === 'turrethit') {
+    if (f.g === SNIPER_GUN && lastTracer) lastTracer.end = x;
+    play('block');
+    burst(x, y, 8, 5, ['#7d8186', '#c9a24a', CREAM], 3, 14, 0.25, -f.f);
+  } else if (f.k === 'turretout') {
+    play('crash');
+    smoke(x, y, 12, 1.6, ['#6a5a46', '#3a3026']);
+    burst(x, y, 18, 7, ['#7d8186', '#c9a24a', '#4a4d50', CREAM], 4, 24, 0.35);
+    addShake(4);
+  } else if (f.k === 'remote') {
+    play('tick');
+    burst(x, y, 5, 2, ['#ffd66b', CREAM], 2, 10, 0);
+  } else if (f.k === 'laserwarn') {
+    play('charge');
+  } else if (f.k === 'laserfire') {
+    play('zap');
+    for (const ex of [12, W - 12]) burst(ex, y, 10, 5, [CREAM, '#ffd66b', '#ffb32e'], 3, 16, 0);
+    addShake(5);
+  } else if (f.k === 'spraywarn') {
+    // The Boss's Typewriter (Area 2): the drum racked.
+    play('drum');
+  } else if (f.k === 'sprayfire') {
+    play('typewriter');
+    addShake(4);
+    burst(x + f.f * 22, y, 8, 5, [CREAM, '#ffd66b', '#ffb32e'], 2, 10, 0, f.f);
+  } else if (f.k === 'sprayhit') {
+    play('hitbig');
+    burst(x, y, 20, 8, [CREAM, '#ffd66b', '#ffb32e'], 3, 20, 0.15, f.f);
+    ring(x, y, 8, 70, GOLD, 300, 5);
+    addShake(8);
+  } else if (f.k === 'liftbuzz') {
+    // He thumbs the bell push: the lift's dial swings down.
+    play('buzz');
+    liftAt.call = performance.now();
+  } else if (f.k === 'liftout') {
+    // His door opens on two of his men (the speakeasy's; the vault's lift once).
+    if (performance.now() - liftAt.open > 600) {
+      play('door');
+      liftAt.open = performance.now();
+    }
+    smoke(x, y - 20, 4, 1, ['#2a2620', '#1a1612']);
+  } else if (f.k === 'laserhit') {
+    play('hitbig');
+    burst(x, y, 22, 9, [CREAM, '#ffd66b', '#ffb32e'], 4, 22, 0.15, f.f);
+    ring(x, y, 8, 90, GOLD, 360, 6);
+    addShake(9);
+  } else if (f.k === 'ropeyank') {
+    // Ken hauls on a rope running up off the top of the screen, and it parts: the lower half drops slack, the upper whips away.
+    play('line');
+    play('snap');
+    const tx = f.tx;
+    effect(520, (g, p) => {
+      const ty = view.t - 20;
+      const strand = (x0, y0, x1, y1, bend) => {
+        for (const [color, width] of [
+          [INK, 3.5],
+          [CREAM, 1.5],
+        ]) {
+          g.strokeStyle = color;
+          g.lineWidth = width;
+          g.beginPath();
+          g.moveTo(x0, y0);
+          g.quadraticCurveTo((x0 + x1) / 2 + bend, (y0 + y1) / 2, x1, y1);
+          g.stroke();
+        }
+      };
+      g.globalAlpha = p < 0.7 ? 1 : (1 - p) / 0.3;
+      if (p < 0.3) strand(x, y, tx, ty, Math.sin(p * 90) * 4);
+      else {
+        const q = (p - 0.3) / 0.7;
+        const mx = x + (tx - x) * 0.45;
+        const my = y + (ty - y) * 0.45;
+        strand(x, y, mx + (x - mx) * q * 0.5, my + 60 * q, -30 * q * f.f);
+        strand(tx, ty, mx + (tx - mx) * q, my - 120 * q, 40 * q);
+      }
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'slidewarn') {
+    play('avalanche');
+    addShake(3);
+    // Dec 6: where the map has cliffs (Ken's Rise), the stones and dust come off the lip the rocks will break from.
+    if (f.lx !== undefined) (burst(f.lx, f.ly + 4, 10, 2, STONE, 3, 40, 0.3), smoke(f.lx, f.ly + 6, 4, 1.4, DUST));
+    else burst(x, view.t + 4, 10, 2, STONE, 3, 40, 0.3);
+  } else if (f.k === 'quake') {
+    addShake(2.5);
+    if (f.lx !== undefined) burst(f.lx + rand(-10, 10), f.ly + 4, 3, 1.5, STONE, 3, 44, 0.35);
+    else burst(x + rand(-18, 18), view.t + 4, 3, 1.5, STONE, 3, 44, 0.35);
+    smoke(x + rand(-14, 14), y - 4, 1, 0.8, DUST);
+  } else if (f.k === 'boulderland') {
+    // The first time each one hits the ledge: a heavy crack, chips, a dust ring.
+    play('boulder');
+    addShake(7);
+    smoke(x, y - 4, 10, 2.4, DUST);
+    burst(x, y - 4, 16, 6, STONE, 3.6, 26, 0.35);
+    effect(380, (g, p) => {
+      g.globalAlpha = (1 - p) * 0.7;
+      g.strokeStyle = CREAM;
+      g.lineWidth = 3 * (1 - p) + 0.5;
+      g.beginPath();
+      g.ellipse(x, y, 20 + p * 70, 4 + p * 8, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'boulderbump') {
+    play('thud');
+    addShake(1 + f.r / 12);
+    burst(x, y - 2, 3, 2.5, STONE, 2.4, 16, 0.3, -f.f);
+  } else if (f.k === 'boulderhit') {
+    play('hitbig');
+    play('boulder');
+    addShake(9);
+    burst(x, y, 20, 8, [CREAM, ...STONE], 4, 24, 0.25, f.f);
+    ring(x, y, 10, 80, CREAM, 340, 6);
+  } else if (f.k === 'bigwhirl') {
+    play('whirl');
+  } else if (f.k === 'bigthrow') {
+    play('throw');
+    burst(x, y - 40, 8, 3, ['#f3e1b0', '#cdb27a'], 2.4, 18, 0.1);
+  } else if (f.k === 'bignetland') {
+    // Down it comes: the floor takes the weights, dust blows out along its hem.
+    play('netfall');
+    addShake(6);
+    for (let i = -3; i <= 3; i++) smoke(x + (i * BIG_R) / 3, y - 4, 2, 1.6, DUST);
+    burst(x, y - 10, 14, 5, ['#f3e1b0', '#cdb27a'], 3, 22, 0.2);
+  } else if (f.k === 'whistle') {
+    // Emman's kit (Area 4): two fingers, one sharp call to the canopy, and the cage starts down.
+    play('whistle');
+    burst(x, y, 4, 1.6, [CREAM], 2, 12, -0.02, f.f);
+  } else if (f.k === 'cagedown') {
+    // Adrian, Dec 6: the creak + growl buzzed; only leaves now.
+    play('rustle');
+    burst(x, view.t + 4, 10, 1.5, LEAVES, 3, 60, 0.12);
+  } else if (f.k === 'hatchet') {
+    // His hatchet, thrown end over end up at the rope.
+    play('throw');
+    const { tx, ty } = f;
+    effect(300, (g, p) => {
+      g.save();
+      g.translate(lerp(x, tx, p), lerp(y, ty, p) - Math.sin(p * Math.PI) * 30);
+      g.rotate(p * 14 * f.f);
+      stamp(g, hatchetSprite());
+      g.restore();
+    });
+  } else if (f.k === 'cagecut') {
+    play('chop');
+    play('snap');
+    addShake(2);
+    burst(x, y, 10, 4, ['#d9c48f', ...WOOD], 2.4, 22, 0.2);
+  } else if (f.k === 'cageland') {
+    // Timber and iron on stone: planks and bars flung out, a dust ring, and the bear stands up out of what's left.
+    play('crash');
+    play('boulder');
+    addShake(7);
+    smoke(x, y - 4, 12, 2.6, DUST);
+    burst(x, y - 20, 14, 7, [...WOOD, IRON], 3.6, 28, 0.32);
+    burst(x, y - 10, 12, 4, ['#c9a24a', '#e0c27a', '#7d602c'], 2.2, 34, 0.18);
+    // Planks, bars, straw and his padlock thrown out; each bounces on the floor it comes down on (off an edge it falls on), skids and lies
+    // flat. shortcut: floors are PLATFORMS only, a bit that lands on a road's wall top falls through it.
+    const kinds = ['bar', 'plank', 'straw', 'plank', 'bar', 'lock', 'plank', 'straw', 'plank', 'bar', 'plank', 'straw'];
+    const bits = kinds.map((kind, i) => ({ kind, x: x + rand(-14, 14), y: y - 24, vx: rand(-270, 270), vy: rand(-540, -240), a: rand(0, 3), w: rand(-21, 21), len: kind === 'straw' ? rand(6, 10) : rand(14, 26), c: WOOD[i % 3], hops: 0 }));
+    const floorUnder = (bx, from) => {
+      let best = Infinity;
+      for (const pl of PLATFORMS) if (bx >= pl.x && bx <= pl.x + pl.w && pl.y >= from - 1 && pl.y < best) best = pl.y;
+      return best;
+    };
+    let last = 0;
+    effect(1700, (g, p) => {
+      const now = p * 1.7;
+      const dt = clamp(now - last, 0, 0.05);
+      last = Math.max(last, now);
+      for (const b of bits) {
+        const n = Math.ceil(dt / (1 / 120));
+        for (let i = 0; i < n; i++) {
+          const h = dt / n;
+          const fl = floorUnder(b.x, b.y);
+          b.vy += 1260 * h;
+          b.x += b.vx * h;
+          b.y += b.vy * h;
+          b.a += b.w * h;
+          if (b.y >= fl - 2 && b.vy > 0) {
+            b.y = fl - 2;
+            if (b.vy < 90 || b.hops > 2) {
+              b.vy = 0;
+              b.vx *= Math.exp(-h * 9);
+              b.w = 0;
+              // Lies flat: the nearest flat side down.
+              b.a = lerp(b.a, Math.round(b.a / Math.PI) * Math.PI, 1 - Math.exp(-h * 22));
+            } else {
+              b.vy *= -0.35;
+              b.vx *= 0.6;
+              b.a = lerp(b.a, Math.round(b.a / Math.PI) * Math.PI, 0.5);
+              b.w = -b.w * 0.5 + rand(-4, 4);
+              b.hops++;
+            }
+          }
+        }
+      }
+      g.globalAlpha = p > 0.78 ? (1 - p) / 0.22 : 1;
+      g.lineCap = 'round';
+      for (const b of bits) {
+        g.save();
+        g.translate(b.x, b.y);
+        g.rotate(b.a);
+        if (b.kind === 'bar') {
+          for (const [c, w] of [
+            [INK, 4.2],
+            ['#6d7277', 2.2],
+          ]) {
+            g.strokeStyle = c;
+            g.lineWidth = w;
+            g.beginPath();
+            g.moveTo(-b.len / 2, 0);
+            g.quadraticCurveTo(0, b.len * 0.08, b.len / 2, 0);
+            g.stroke();
+          }
+          g.strokeStyle = 'rgba(138,84,52,.85)';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(b.len / 2 - 4, 0);
+          g.lineTo(b.len / 2, 0);
+          g.stroke();
+        } else if (b.kind === 'plank') {
+          outlined(g, b.c, () => g.roundRect(-b.len / 2, -3, b.len, 6, 1), 1.6);
+          g.strokeStyle = 'rgba(40,24,12,.45)';
+          g.lineWidth = 0.9;
+          g.beginPath();
+          g.moveTo(-b.len / 2 + 2, -0.6);
+          g.lineTo(b.len / 2 - 3, 0.4);
+          g.stroke();
+          g.fillStyle = INK;
+          g.fillRect(b.len / 2 - 3.5, -1, 1.6, 1.6);
+        } else if (b.kind === 'lock') {
+          outlined(g, '#9a7a3a', () => g.roundRect(-3.5, -3, 7, 6, 1.4), 1.3);
+          g.strokeStyle = INK;
+          g.lineWidth = 3;
+          g.beginPath();
+          g.arc(0, -3, 2.6, Math.PI, 0);
+          g.stroke();
+          g.strokeStyle = '#8f9499';
+          g.lineWidth = 1.4;
+          g.stroke();
+        } else {
+          g.strokeStyle = '#c9a24a';
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.moveTo(-b.len / 2, 0);
+          g.lineTo(b.len / 2, 0.8);
+          g.stroke();
+        }
+        g.restore();
+      }
+      g.lineCap = 'butt';
+      g.globalAlpha = 1;
+    });
+    effect(420, (g, p) => {
+      g.globalAlpha = (1 - p) * 0.7;
+      g.strokeStyle = CREAM;
+      g.lineWidth = 3 * (1 - p) + 0.5;
+      g.beginPath();
+      g.ellipse(x, y, 24 + p * 80, 4 + p * 9, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'cagecrush') {
+    play('hitbig');
+    addShake(9);
+    burst(x, y, 18, 7, [CREAM, ...WOOD], 4, 22, 0.25, f.f);
+    ring(x, y, 10, 70, CREAM, 320, 6);
+  } else if (f.k === 'bearroar') {
+    // Up on his hind legs: the roar rolls out over the hollow and shakes the needles down.
+    play('roar');
+    addShake(4);
+    effect(760, (g, p) => {
+      g.strokeStyle = CREAM;
+      for (const d of [0, 0.22, 0.44]) {
+        const q = (p - d) / (1 - d);
+        if (q <= 0) continue;
+        g.globalAlpha = (1 - q) * 0.55;
+        g.lineWidth = 3 * (1 - q) + 0.5;
+        g.beginPath();
+        g.arc(x, y, 14 + q * 130, f.f > 0 ? -1 : Math.PI - 1, f.f > 0 ? 1 : Math.PI + 1);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    });
+    for (let i = 0; i < 5; i++) burst(x + rand(-160, 160), view.t + 4, 3, 1.4, LEAVES, 3, 70, 0.1);
+    smoke(x, y + BEAR_H - 4, 6, 2, DUST);
+  } else if (f.k === 'bearhit') {
+    play('hitbig');
+    play('maul');
+    addShake(9);
+    burst(x, y, 20, 8, [CREAM, '#8f6a41', '#6b4a2b'], 4, 24, 0.25, f.f);
+    ring(x, y, 10, 80, CREAM, 340, 6);
+    // Three claw rakes across where you were.
+    effect(280, (g, p) => {
+      const q = Math.min(1, p * 2.5);
+      g.globalAlpha = 1 - p;
+      g.lineCap = 'round';
+      for (const [c, w] of [
+        [INK, 5],
+        [CREAM, 2.4],
+      ]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        for (let i = -1; i <= 1; i++) {
+          const x0 = x - f.f * 18 + i * 8;
+          const y0 = y - 20 + i * 2;
+          g.moveTo(x0, y0);
+          g.quadraticCurveTo(x0 + f.f * 20 * q, y0 + 6 * q, x0 + f.f * 30 * q, y0 + 32 * q);
+        }
+        g.stroke();
+      }
+      g.lineCap = 'butt';
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'bearskid') {
+    play('skid');
+    burst(x + f.f * 30, y - 3, 8, 3.5, ['#6b4a2b', '#8f6a41', ...DUST], 2.8, 18, 0.25, f.f);
+  } else if (f.k === 'bearleap') {
+    play('thud');
+    smoke(x, y - 3, 3, 1.2, DUST);
+  } else if (f.k === 'bearland') {
+    play('thud');
+    addShake(3);
+    smoke(x, y - 3, 5, 1.8, DUST);
+  } else if (f.k === 'bearhurt' || f.k === 'bearleave') {
+    play(f.k === 'bearhurt' ? 'yelp' : 'growl');
+    if (f.k === 'bearhurt') burst(x, y, 10, 4, [CREAM, '#8f6a41'], 3, 18, 0.2);
+  } else if (f.k === 'snarethrow') {
+    // Three coils flung out of his hand, each landing as a loop on its floor.
+    play('line');
+    const spots = f.to ?? [];
+    effect(420, (g, p) => {
+      for (const [i, s] of spots.entries()) {
+        const q = clamp((p - i * 0.12) / 0.64, 0, 1);
+        if (q <= 0 || q >= 1) continue;
+        const px = lerp(x, s.x, q);
+        const py = lerp(y, s.y, q) - Math.sin(q * Math.PI) * 70;
+        rope(g, x, y, px, py, 0);
+        outlined(g, '#d9c48f', () => g.ellipse(px, py, 7 - q * 2, 4, q * 6, 0, Math.PI * 2), 1.6);
+      }
+    });
+    for (const s of spots) burst(s.x, s.y - 4, 5, 1.6, LEAVES, 2.6, 20, 0.1);
+  } else if (f.k === 'snarespring') {
+    play('whip');
+    addShake(3);
+    burst(x, y - 4, 10, 4, LEAVES, 3, 24, 0.1);
+    burst(x + f.f * 30, view.t + 30, 10, 3, LEAVES, 3, 50, 0.12);
+  } else if (f.k === 'snarecut') {
+    play('snap');
+    burst(x, y, 10, 4, ['#d9c48f', CREAM], 2.2, 18, 0.15);
+  } else if (f.k === 'horn') {
+    // The horn: two long notes, and the wood goes quiet a moment before the beaters start.
+    play('horn');
+    const at = positionOf(f.id);
+    if (at) burst(at.x, at.y - 46, 6, 1.5, [CREAM], 2, 16, -0.02);
+  } else if (f.k === 'drive') {
+    play('flock');
+    play('rustle');
+    play('gust');
+    addShake(2);
+    const edge = f.f > 0 ? view.l + 10 : view.l + view.w - 10;
+    for (let i = 0; i < 6; i++) burst(edge, view.t + 80 + i * 60, 5, 4, LEAVES, 3, 40, 0.05, f.f);
+  } else if (f.k === 'swellcall') {
+    // Bourbon's kit (Area 6). The Groundswell: a deep hum out of the ground, his marks chiming as they light, the grove starting to shake.
+    play('heave');
+    play('rune');
+    addShake(2);
+    burst(x, y - 4, 8, 1.6, GROVE_STONE, 2.4, 30, -0.02);
+  } else if (f.k === 'tremor') {
+    addShake(2.5);
+    const pl = PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)];
+    if (pl) smoke(pl.x + rand(10, pl.w - 10), pl.y - 3, 1, 0.8, GROVE_DUST);
+    // Under a roof (Bourbon's Hall) grit comes down, not leaves.
+    burst(rand(view.l + 40, view.l + view.w - 40), view.t + 4, 2, 1.4, look.dark ? GROVE_STONE : LEAVES, 3, 70, 0.1);
+  } else if (f.k === 'swellslam') {
+    // He comes down on it: a boom, the floor jumps under him, a dust ring, and every lifted pebble drops.
+    play('slam');
+    addShake(7);
+    smoke(x, y - 4, 12, 2.8, GROVE_DUST);
+    burst(x, y - 6, 22, 7, [...GROVE_STONE, ...MOSS], 3.6, 28, 0.35);
+    for (const pl of PLATFORMS) burst(pl.x + pl.w / 2, pl.y - 8, 4, 2.4, GROVE_STONE, 2.2, 16, 0.4);
+    for (const [d, grow] of [
+      [0, 110],
+      [90, 70],
+    ]) {
+      effect(460 + d, (g, p) => {
+        const q = clamp((p * (460 + d) - d) / 460, 0, 1);
+        if (q <= 0) return;
+        g.globalAlpha = (1 - q) * 0.75;
+        g.strokeStyle = CREAM;
+        g.lineWidth = 3.5 * (1 - q) + 0.5;
+        g.beginPath();
+        g.ellipse(x, y, 22 + q * grow, 4 + q * 10, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.globalAlpha = 1;
+      });
+    }
+  } else if (f.k === 'swellhit') {
+    play('hitbig');
+    play('boulder');
+    addShake(9);
+    burst(x, y - 14, 20, 8, [CREAM, ...GROVE_STONE], 4, 24, 0.25, f.f);
+    burst(x, y - 4, 10, 5, GROVE_STONE, 3, 22, 0.4);
+    ring(x, y - PH / 2, 10, 80, CREAM, 340, 6);
+  } else if (f.k === 'stonecall') {
+    // The Standing Stone: the ground grinds where it'll come up, and his mark chimes in it.
+    play('stonecall');
+    addShake(2);
+    burst(x, y - 3, 8, 2.4, GROVE_STONE, 2.4, 18, 0.3);
+    smoke(x, y - 4, 3, 1, GROVE_DUST);
+  } else if (f.k === 'stoneup') {
+    // Out of the floor in a blink: slab chunks thrown up and out, a dust ring, a heavy crack.
+    play('stonerise');
+    addShake(7);
+    smoke(x, y - 4, 12, 2.6, GROVE_DUST);
+    burst(x, y - 10, 20, 7, [...GROVE_STONE, ...MOSS], 3.6, 28, 0.35);
+    const bits = Array.from({ length: 8 }, (_, i) => ({ vx: rand(-4, 4), vy: rand(-11, -5), r: rand(-0.4, 0.4), w: rand(6, 12), c: GROVE_STONE[i % 3] }));
+    effect(1000, (g, p) => {
+      const n = (p * 1000) / 16.7;
+      g.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1;
+      for (const b of bits) {
+        g.save();
+        g.translate(x + b.vx * n, y - 6 + b.vy * n + 0.4 * n * n);
+        g.rotate(b.r * n);
+        outlined(g, b.c, () => g.rect(-b.w / 2, -b.w / 3, b.w, (b.w * 2) / 3), 1.5);
+        g.restore();
+      }
+      g.globalAlpha = 1;
+    });
+    effect(420, (g, p) => {
+      g.globalAlpha = (1 - p) * 0.7;
+      g.strokeStyle = CREAM;
+      g.lineWidth = 3 * (1 - p) + 0.5;
+      g.beginPath();
+      g.ellipse(x, y, 20 + p * 60, 4 + p * 8, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'stonehit') {
+    // A hit is surely dead now (Adrian, Nov 15), so it lands like one.
+    play('hitbig');
+    play('boulder');
+    addShake(12);
+    burst(x, y, 26, 9, [CREAM, ...GROVE_STONE], 4, 26, 0.25, f.f);
+    ring(x, y, 10, 100, CREAM, 380, 7);
+  } else if (f.k === 'shiftcall') {
+    // The Shifting Grove: a deep hum, his marks chiming, the whole grove starting to grind (its own sound since Dec 6, audio.js shiftcall).
+    play('shiftcall');
+    addShake(3);
+    burst(x, y - 4, 10, 1.8, [...GROVE_STONE, ...MOSS], 2.4, 30, -0.02);
+  } else if (f.k === 'shiftgo') {
+    // They tear loose: dust off every slab that moves, the pool bursting where new ones come up.
+    play('shiftgo');
+    addShake(6);
+    for (let i = 0; i < GROVE_FORMS[0].length; i++) {
+      const from = GROVE_FORMS[f.a][i];
+      const to = GROVE_FORMS[f.b][i];
+      if (from && (!to || to.x !== from.x || to.y !== from.y)) {
+        smoke(from.x + from.w / 2, from.y - 2, 6, 2.2, GROVE_DUST);
+        burst(from.x + from.w / 2, from.y + 4, 8, 3, [...GROVE_STONE, ...MOSS], 3, 26, 0.3);
+      }
+      // Bourbon's Hall (Nov 26) has no pool: a new slab comes up out of the dark shedding grit.
+      if (to && !from) look.dark ? burst(to.x + to.w / 2, to.y + 20, 10, 2, GROVE_STONE, 3, 30, 0.3) : waterSplash(to.x + to.w / 2, 1);
+    }
+  } else if (f.k === 'shiftsink') {
+    if (look.dark) {
+      burst(x, y - 10, 12, 2.4, [...GROVE_STONE, ...MOSS], 3, 30, 0.3);
+      play('crumble');
+    } else {
+      waterSplash(x, 1.3);
+      play('bigsplash');
+    }
+  } else if (f.k === 'shiftlock') {
+    // Every slab locks in place: one heavy boom, a dust ring under each that moved, moss shaken loose.
+    play('shiftlock');
+    addShake(8);
+    for (let i = 0; i < GROVE_FORMS[0].length; i++) {
+      const from = GROVE_FORMS[f.a][i];
+      const to = GROVE_FORMS[f.b][i];
+      if (!to || (from && from.x === to.x && from.y === to.y)) continue;
+      const cx = to.x + to.w / 2;
+      smoke(cx, to.y - 3, 8, 2.4, GROVE_DUST);
+      burst(cx, to.y + 8, 10, 3, [...GROVE_STONE, ...MOSS], 3, 24, 0.35);
+      ring(cx, to.y, 8, to.w * 0.7, CREAM, 360, 3);
+    }
+  } else if (f.k === 'stonedown') {
+    play('crumble');
+    addShake(3);
+    smoke(x, y + WALL_H / 2 - 4, 10, 2, GROVE_DUST);
+    burst(x, y + WALL_H / 2 - 6, 14, 4, GROVE_STONE, 3, 22, 0.35);
+  } else if (f.k === 'canopy') {
+    // The little ones: a call up into the trees (cream arcs off his head), the canopy rustling over each spot, his little ones peeping in it.
+    play('rustle');
+    play('peep');
+    addShake(3);
+    for (const s of f.to ?? []) burst(s.x, view.t + 24, 8, 2, [...LEAVES, ...MOSS], 3, 60, 0.1);
+    const at = positionOf(f.id);
+    if (at) {
+      effect(700, (g, p) => {
+        g.strokeStyle = CREAM;
+        for (const d of [0, 0.25, 0.5]) {
+          const q = (p - d) / (1 - d);
+          if (q <= 0) continue;
+          g.globalAlpha = (1 - q) * 0.6;
+          g.lineWidth = 2.6 * (1 - q) + 0.5;
+          g.beginPath();
+          g.arc(at.x, at.y - 60 - q * 30, 8 + q * 40, Math.PI + 0.7, -0.7);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+      });
+    }
+  } else if (f.k === 'littledrop') {
+    play('peep');
+    burst(x, view.t + 24, 6, 2, [...MOSS, ...LEAVES], 3, 50, 0.1);
+  } else if (f.k === 'littleland') {
+    play('thud');
+    addShake(3);
+    smoke(x, y - 3, 4, 1.4, GROVE_DUST);
+    burst(x, y - 6, 8, 3, MOSS, 2.6, 18, 0.3);
+    effect(300, (g, p) => {
+      g.globalAlpha = (1 - p) * 0.6;
+      g.strokeStyle = CREAM;
+      g.lineWidth = 2.5 * (1 - p) + 0.5;
+      g.beginPath();
+      g.ellipse(x, y, 12 + p * 34, 3 + p * 5, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'littlebump') {
+    play('bonk');
+    addShake(4);
+    burst(x, y, 10, 4, [CREAM, ...MOSS], 3, 16, 0.2, f.f);
+    ring(x, y, 6, 40, CREAM, 240, 4);
+  } else if (f.k === 'littleshot') {
+    play('squeak');
+    burst(x, y, 10, 4, [CREAM, ...MOSS], 3, 18, 0.25, f.f);
+  } else if (f.k === 'littlegone') {
+    // Back into the moss: a green puff, and it's gone.
+    play('rustle');
+    smoke(x, y - 6, 5, 1.2, ['#4f8a3a', '#2f6b2a']);
+    burst(x, y - 8, 10, 2.6, MOSS, 2.6, 22, 0.15);
   } else if (f.k === 'wallup') {
-    // Mossback: the ground heaves and the wall shoves its way up.
+    // Bourbon: the ground heaves and the wall shoves its way up.
     play('rumble');
     smoke(x, y - 6, 12, 2, ['#8a6a44', '#5c4429']);
     burst(x, y - 6, 16, 7, ['#6b4a2b', '#4f8a3a', '#8f6a41'], 4, 22, 0.35);
     addShake(6);
   } else if (f.k === 'wallhit') {
-    if (f.g === SNIPER_GUN && lastTracer) lastTracer.end = x;
+    // A round that goes on through (the campaign's rifle, Nov 30) keeps its tracer.
+    if (f.g === SNIPER_GUN && lastTracer && !f.thru) lastTracer.end = x;
     play('block');
     burst(x, y, 8, 5, ['#8f6a41', '#6b4a2b', CREAM], 3, 14, 0.25, -f.f);
+  } else if (f.k === 'icehit') {
+    // The Way Down's ice (Nov 30): a white puff and chips flying on with the round.
+    play('glass');
+    burst(x, y, 12, 6, ['#eef6ff', '#bcd8f0', '#ffffff'], 2.6, 18, 0.2, f.f);
+  } else if (f.k === 'icedown') {
+    // The whole fall comes down in shards and powder.
+    play('glass');
+    play('rumble');
+    smoke(x, y + 10, 14, 2.2, ['#f2f6fa', '#c8d6e4']);
+    burst(x, y, 34, 7, ['#eef6ff', '#bcd8f0', '#9cc0e0', '#ffffff'], 4, 34, 0.32);
+    addShake(3);
   } else if (f.k === 'walldown') {
     play('rumble');
     smoke(x, y, 16, 2, ['#8a6a44', '#5c4429']);
@@ -1562,12 +5998,419 @@ export function trigger(f) {
     ring(x, y, 8, 54, it.rare ? GOLD : CREAM, 320, 5);
     burst(x, y, it.rare ? 24 : 12, 5, it.rare ? [GOLD, CREAM] : [CREAM, '#8ee6ff'], 3, 22, -0.02);
     shout(it.name.toUpperCase(), x, y - 28, it.rare ? GOLD : CREAM, it.rare ? 24 : 18);
+  } else if (f.k === 'floodcall') {
+    // Rods' kit. The Flood Tide: he stamps; deep in the culvert its gate clunks open and the walls' mouths start to pour (fishery.js
+    // drawStreams). Dec 6 (Adrian: revamp it): the old grotto's rock plug and its jet out of the side wall gone; the Fishery has neither.
+    play('floodclunk');
+    play('rumble');
+    play('pour');
+    addShake(3);
+    const at = positionOf(f.id);
+    if (at) {
+      burst(at.x, at.y - 3, 10, 3, GRIT, 2.6, 22, 0.3);
+      smoke(at.x, at.y - 4, 4, 1, GRIT);
+    }
+  } else if (f.k === 'floodrumble') {
+    addShake(2);
+    burst(rand(view.l + 40, view.l + view.w - 40), view.t + 4, 2, 1.2, GRIT, 2.4, 60, 0.14);
+    if (Math.random() < 0.4) play('drip');
+  } else if (f.k === 'floodrise') {
+    // The water comes up over the bottom row: a roar, the floors swallowed in spray.
+    play('flood');
+    play('floodrush');
+    addShake(6);
+    for (const pl of PLATFORMS) {
+      if (pl.y <= y) continue;
+      burst(pl.x + pl.w / 2, pl.y - 4, 16, 6, [POOL_RIM, CREAM, POOL[0]], 3.2, 30, 0.32);
+      burst(pl.x + 4, pl.y - 2, 6, 4, [POOL_RIM, CREAM], 2.6, 22, 0.32, -1);
+      burst(pl.x + pl.w - 4, pl.y - 2, 6, 4, [POOL_RIM, CREAM], 2.6, 22, 0.32, 1);
+    }
+  } else if (f.k === 'flooddrain') {
+    play('drain');
+    addShake(2);
+  } else if (f.k === 'swingcast') {
+    // The Swing: his line whips up into the roof.
+    play('whip');
+    play('line');
+    burst(x + f.f * 8, y, 6, 2.4, [CREAM, '#dfe6ee'], 2, 14, 0, f.f);
+  } else if (f.k === 'swingbite') {
+    // The hook bites the rock over you: a crack, grit raining down on you, the line creaking as it takes him.
+    play('hookbite');
+    play('creak');
+    addShake(2);
+    burst(x, y + 6, 12, 2, [...GRIT, CREAM], 2.6, 50, 0.2);
+    ring(x, y + 4, 4, 30, CREAM, 300, 3);
+  } else if (f.k === 'swinggo') {
+    play('swoosh');
+    play('twang');
+    addShake(3);
+    burst(x, y, 8, 3, [CREAM, '#dfe6ee'], 2.4, 16, 0.1, f.f);
+  } else if (f.k === 'subseal') {
+    // Kalpe's Substitution: two fingers up, a breath, and the smoke.
+    play('whip');
+    burst(x + f.f * 8, y - 6, 5, 1.6, [CREAM], 2, 12, -0.02, f.f);
+  } else if (f.k === 'sublog') {
+    // Substitution: each shadow stands up out of black smoke.
+    smoke(x, y - 20, 8, 1.4, SHADOW_SMOKE);
+  } else if (f.k === 'subpop') {
+    // A fake (or the rest, when he's out): it tears apart into black smoke.
+    play('vanish');
+    smoke(x, y - 24, 12, 2, SHADOW_SMOKE);
+  } else if (f.k === 'subcut') {
+    play('whip');
+    play('smokebomb');
+    addShake(5);
+    smoke(x, y, 10, 2.4, SHADOW_SMOKE);
+    burst(x, y, 10, 5, [CREAM, '#dfe6ee'], 3, 18, 0.2);
+    ring(x, y, 10, 64, CREAM, 320, 4);
+  } else if (f.k === 'subspot') {
+    play('vanish');
+    addShake(3);
+    smoke(x, y + 16, 12, 2, SHADOW_SMOKE);
+    shout('SPOTTED', x, y - 20, CREAM, 22);
+  } else if (f.k === 'sinkdown') {
+    // Shadow Step: he drops into a crouch and his shadow spreads under him.
+    play('fade');
+    smoke(x, y - 4, 6, 1, SHADOW_SMOKE);
+  } else if (f.k === 'sinkgo') {
+    // Gone into it.
+    play('vanish');
+    smoke(x, y - 10, 14, 1.6, SHADOW_SMOKE);
+  } else if (f.k === 'sinkstop') {
+    // It stops under you and begins to swell.
+    play('rumble');
+    addShake(1);
+  } else if (f.k === 'sinkrise') {
+    // He bursts up out of it, blade first.
+    play('whip');
+    play('smokebomb');
+    addShake(5);
+    smoke(x, y - 10, 18, 2.6, SHADOW_SMOKE);
+    burst(x, y - 30, 8, 5, [CREAM, '#dfe6ee'], 2.6, 16, 0.15);
+    ring(x, y - 4, 8, 60, CREAM, 300, 4);
+  } else if (f.k === 'logcut') {
+    // Swing Log: a cut up at the tie, and the rope creaks as the log takes its weight.
+    play('whip');
+    play('creak');
+    burst(x, y, 6, 2.4, [CREAM, '#a08a66'], 2, 14, 0.1, f.f);
+  } else if (f.k === 'logdrop') {
+    // Its rope goes and it drops away into the mist.
+    play('snap');
+    const at = { x, y };
+    effect(900, (g, p) => {
+      g.globalAlpha = 1 - p;
+      g.save();
+      g.translate(at.x + f.f * p * 40, at.y + p * p * 420);
+      g.rotate(f.f * p * 2);
+      outlined(g, '#8a5a2b', () => g.roundRect(-TLOG_W / 2, -TLOG_H / 2, TLOG_W, TLOG_H, TLOG_H / 2), 2);
+      g.restore();
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'hawkland') {
+    // Falling Hawk: blade first into the ring. Splinters and dust along the boards.
+    play('crash');
+    play('whip');
+    addShake(7);
+    for (let i = -3; i <= 3; i++) smoke(x + (i * HAWK_R) / 3, y - 4, 2, 1.6, DUST);
+    burst(x, y - 10, 16, 5, ['#c79a5e', CREAM], 3, 22, 0.2);
+    ring(x, y - 6, 10, HAWK_R + 10, CREAM, 360, 5);
+  } else if (f.k === 'swinghit') {
+    // Boots first: the biggest kick of his kit.
+    play('hitbig');
+    play('crash');
+    addShake(9);
+    burst(x, y, 24, 9, [CREAM, POOL_RIM, '#dfe6ee'], 4, 26, 0.25, f.f);
+    ring(x, y, 10, 90, CREAM, 360, 7);
+  } else if (f.k === 'swingdrop') {
+    // His grip broken: the line snaps and whips back up into the roof.
+    play('snap');
+    play('twang');
+    addShake(4);
+    burst(x, y, 10, 4, [CREAM, '#dfe6ee'], 2.6, 16, 0.2);
+    shout('SNAPPED', x, y - 40, CREAM, 22);
+    const from = { x, y };
+    effect(420, (g, p) => {
+      g.globalAlpha = 1 - p;
+      g.strokeStyle = '#dfe6ee';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(from.x, from.y - p * (from.y - view.t));
+      g.lineTo(from.x + Math.sin(p * 20) * 8 * (1 - p), view.t - 10);
+      g.stroke();
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'swingletgo') {
+    // He lets go at the top; the empty line swings back and hangs there a moment.
+    play('twang');
+    const at = { x, y };
+    effect(900, (g, p) => {
+      const swing = Math.cos(p * 9) * (1 - p) * 40 * f.f;
+      g.globalAlpha = (1 - p) * 0.9;
+      for (const [color, width] of [
+        [INK, 3],
+        ['#dfe6ee', 1.3],
+      ]) {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.beginPath();
+        g.moveTo(at.x - f.f * 60 * p, view.t - 10);
+        g.lineTo(at.x - f.f * 60 * p + swing, at.y - 30 * p);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'gillthrow') {
+    // Gill Net: he whirls it and casts.
+    play('whirl');
+    play('throw');
+    burst(x, y, 6, 2.4, [HEMP, CREAM], 2.2, 16, 0.1, f.f);
+  } else if (f.k === 'gillopen') {
+    // It drops open across the gap: the weights knock, water shakes off the mesh.
+    play('unfold');
+    play('weights');
+    addShake(2);
+    burst(x, y + 4, 10, 2.4, [POOL_RIM, HEMP, CREAM], 2.2, 30, 0.25);
+  } else if (f.k === 'gillcatch') {
+    play('mesh');
+    play('snare');
+    addShake(6);
+    ring(x, y, 40, 10, HEMP, 200, 6);
+    burst(x, y, 14, 5, [HEMP, POOL_RIM, CREAM], 3, 20, 0.2);
+    shout('NETTED', x, y - 62, HEMP, 24);
+  } else if (f.k === 'gillreel') {
+    // He reels: the net tears off its lines and flings you at him.
+    play('whip');
+    play('tear');
+    play('hitbig');
+    addShake(7);
+    burst(x, y, 20, 7, [HEMP, CREAM, '#c8964e'], 3.4, 24, 0.25, f.f);
+    ring(x, y, 10, 70, CREAM, 320, 6);
+  } else if (f.k === 'gilltear') {
+    play('tear');
+    addShake(4);
+    burst(x, y, 16, 6, [HEMP, CREAM, '#c8964e'], 3, 22, 0.3);
+  } else if (f.k === 'gillcut') {
+    // A shot through the float line: corks fly and the net drops away.
+    play('snap');
+    play('weights');
+    addShake(3);
+    burst(x, y, 14, 5, ['#c8964e', HEMP, CREAM], 3, 22, 0.3, f.f);
+    effect(600, (g, p) => {
+      g.globalAlpha = 1 - p;
+      g.strokeStyle = HEMP;
+      g.lineWidth = 1.4;
+      const dy = p * p * 120;
+      g.beginPath();
+      for (let i = 0; i < 4; i++) {
+        g.moveTo(x - 12 + i * 8, y + dy);
+        g.lineTo(x - 14 + i * 8 + Math.sin(p * 8 + i) * 4, y + dy + 70);
+      }
+      g.stroke();
+      g.globalAlpha = 1;
+    });
+  } else if (f.k === 'gillgone') {
+    play('weights');
+  } else if (f.k === 'lurkmark') {
+    // Behind You: her curl shows up at your back with a breath of cold, and the sting as her eyes open there (Nov 30, shroud.js draws them).
+    play('whisper');
+    play('dread');
+    addShake(2);
+    burst(x, y - 4, 8, 1.6, [PALE, '#8d9592'], 2.2, 30, -0.03);
+  } else if (f.k === 'lurkout') {
+    play('vanish');
+    play('swoosh');
+    addShake(6);
+    smoke(x, y, 10, 2, [PALE, '#8d9592']);
+    ring(x, y + PH / 2, 6, 60, PALE, 320, 5);
+  } else if (f.k === 'lurkhit') {
+    play('hitbig');
+    addShake(9);
+    burst(x, y, 22, 8, [PALE, CREAM, '#8d9592'], 3.6, 24, 0.2, f.f);
+    ring(x, y, 10, 80, CREAM, 340, 6);
+  } else if (f.k === 'lurkbreak') {
+    // Shot while half out of hiding: the curl blows away and she's caught standing there.
+    play('snuff');
+    smoke(x, y - 6, 6, 1.4, [PALE, '#8d9592']);
+    const by = positionOf(f.id);
+    shout('SEEN', by ? by.x : x, (by ? by.y : y) - 64, CREAM, 24);
+  } else if (f.k === 'proccall') {
+    // The Procession (Nov 30): every shroud in the hall drops off its rod at once and stands up.
+    play('drone');
+    play('shroudfall');
+    play('whisper');
+    addShake(4);
+  } else if (f.k === 'proctear') {
+    // A shot tears a false figure down: rags and dust.
+    play('tear');
+    play('cloth');
+    burst(x, y, 16, 3.2, [VEIL_CLOTH, PALE, '#6f7672'], 2.6, 30, 0.14, f.f);
+    smoke(x, y + 10, 6, 1.6, [PALE, '#8d9592']);
+  } else if (f.k === 'procdust') {
+    // A false one reaches you: nothing in it but dust.
+    play('cloth');
+    smoke(x, y, 12, 2.2, [PALE, '#8d9592', '#5f6663']);
+  } else if (f.k === 'procfall') {
+    smoke(x, y - 10, 5, 1.2, [PALE, '#8d9592']);
+    burst(x, y - 4, 6, 1.4, [VEIL_CLOTH, '#6f7672'], 2, 26, 0.2);
+  } else if (f.k === 'procout') {
+    // She steps out of hers.
+    play('vanish');
+    smoke(x, y, 10, 2, [PALE, '#8d9592']);
+    ring(x, y + PH / 2, 6, 60, PALE, 320, 5);
+  } else if (f.k === 'prochit') {
+    play('hitbig');
+    addShake(10);
+    burst(x, y, 22, 8, [PALE, CREAM, '#8d9592'], 3.6, 24, 0.2, f.f);
+    ring(x, y, 10, 80, CREAM, 340, 6);
+  } else if (f.k === 'veilcut') {
+    // The Veils: she cuts them down.
+    play('tear');
+    burst(x, y, 6, 2.2, [VEIL_CLOTH, PALE], 2, 16, 0.1, f.f);
+  } else if (f.k === 'veildrop') {
+    play('flap');
+    addShake(3);
+    burst(x, y - 2, 10, 2.4, [VEIL_CLOTH, PALE, '#8d9592'], 2.2, 30, 0.2);
+  } else if (f.k === 'veilhit') {
+    // A minigun mustn't thump fifteen times a second.
+    const now = performance.now();
+    if (now - lastCloth > 90) play('cloth');
+    lastCloth = now;
+    burst(x, y, 5, 1.8, [VEIL_CLOTH, PALE], 2, 14, 0.05, -f.f);
+  } else if (f.k === 'veilgone') {
+    burst(x, y - 30, 8, 1.4, [VEIL_CLOTH, '#8d9592'], 2.4, 40, 0.15);
+  } else if (f.k === 'snuffcall') {
+    // Snuff: the drone runs on through the dark.
+    play('drone');
+    addShake(2);
+  } else if (f.k === 'snuffout') {
+    play('snuff');
+    play('heartbeat');
+    addShake(3);
+  } else if (f.k === 'snufflight') {
+    play('relight');
+  } else if (f.k === 'lanterncall') {
+    // Lantern Fall: she flicks her umbrella at the sky, and the lanterns come down into sight on their cords.
+    play('whip');
+    play('chime');
+    ring(x, y - 30, 4, 30, CREAM, 240, 3);
+    burst(x, y - 30, 6, 3, PAPER, 2.4, 16, 0.05);
+    addShake(2);
+  } else if (f.k === 'lanterncut') {
+    play('snap');
+    burst(x, y - 18, 4, 2, [INK, CREAM], 1.6, 12, 0.15);
+  } else if (f.k === 'lanternpop') {
+    // Shot in the air: paper and sparks, and it's gone.
+    play('paper');
+    play('pop');
+    burst(x, y, 14, 4.5, [...PAPER, FIRE[1]], 3, 24, 0.12);
+    smoke(x, y, 4, 1, ['#6a5a4a', '#3a302a']);
+    addShake(3);
+  } else if (f.k === 'lanternburst') {
+    play('flare');
+    play('hitbig');
+    burst(x, y, 20, 6, FIRE, 3.4, 22, 0.1, f.f);
+    smoke(x, y, 6, 1.4, ['#5a4a3a', '#2a221c']);
+    addShake(8);
+  } else if (f.k === 'lanternland') {
+    // It bursts on the boards and the fire catches.
+    play('flare');
+    play('paper');
+    burst(x, y - 6, 18, 5, FIRE, 3.2, 24, -0.04);
+    burst(x, y - 4, 8, 3, PAPER, 2.6, 22, 0.15);
+    smoke(x, y - 10, 5, 1.2, ['#5a4a3a', '#2a221c']);
+    ring(x, y - 4, 6, FIRE_W / 2 + 10, FIRE[1], 260, 4);
+    addShake(5);
+  } else if (f.k === 'fireburn') {
+    play('sizzle');
+    play('hit');
+    burst(x, y - 8, 16, 5, FIRE, 3, 20, -0.05, f.f);
+    addShake(8);
+  } else if (f.k === 'fireout') {
+    smoke(x, y - 8, 5, 1, ['#5a4a3a', '#2a221c']);
+  } else if (f.k === 'twirlwarn') {
+    // The Twirl: the umbrella opens over her head and starts to turn; the air turns with it.
+    canopyBloom(x, y - 90, false);
+    play('whirl');
+    play('gust');
+  } else if (f.k === 'twirlburst') {
+    // She snaps it shut: the air she gathered goes out all at once.
+    play('snap');
+    play('swoosh');
+    ring(x, y, 12, TWIRL_BURST + 24, CREAM, 300, 6);
+    ring(x, y, 6, TWIRL_BURST, GOLD, 220, 4);
+    burst(x, y, 22, 7, PAPER, 3, 26, 0.05);
+    addShake(7);
+  } else if (f.k === 'twirlhit' || f.k === 'glidehit') {
+    play('hitbig');
+    burst(x, y, 18, 7, [CREAM, GOLD, '#c43a3a'], 3.4, 22, 0.15, f.f);
+    ring(x, y, 8, 60, CREAM, 300, 5);
+    addShake(9);
+  } else if (f.k === 'twirlbreak' || f.k === 'glidebreak') {
+    // Caught mid-move: the umbrella folds and she drops out of it.
+    play('cloth');
+    play('snap');
+    burst(x, y, 10, 4, PAPER, 2.6, 20, 0.2);
+    shout('DOWN', x, y - 30, CREAM, 22);
+    addShake(4);
+  } else if (f.k === 'glidewarn') {
+    // Umbrella Glide: she crouches and opens it, and the wind runs down the row ahead of her.
+    canopyBloom(x, y - 80, false);
+    play('gust');
+    burst(x + f.f * 30, y - 18, 8, 4, PAPER, 2.4, 26, 0.02, f.f);
+  } else if (f.k === 'glideend' || f.k === 'soarclose') {
+    play('unfold');
+    burst(x, y - (f.k === 'soarclose' ? 20 : 0), 8, 3, PAPER, 2.4, 22, 0.1);
+  } else if (f.k === 'soarlook') {
+    // The Long Glide: down on the crane's top, she turns to face the whole arena and draws the umbrella off her back.
+    play('unfold');
+    addShake(2);
+  } else if (f.k === 'soarhop') {
+    play('hop2');
+    burst(x, y, 10, 3, ['#8a5a2b', '#c79a5e'], 2.6, 16, 0.2);
+  } else if (f.k === 'soaropen') {
+    canopyBloom(x, y, true);
+    play('gust');
+  } else if (f.k === 'maethrow') {
+    // A flick of the wrist and the fan leaves her hand open, already spinning.
+    play('fanflick');
+    burst(x, y, f.n > 1 ? 7 : 4, 2.6, [CREAM, GOLD], 1.8, 12, 0.02, f.f);
+  } else if (f.k === 'fanhit') {
+    play('hit');
+    play('paper');
+    burst(x, y, 12, 5, [CREAM, GOLD, '#b02c36'], 2.8, 18, 0.12, f.f);
+    addShake(4);
+  } else if (f.k === 'rally') {
+    // Her last heart: her three guards step out of the smoke on their spots, in formation, fans out.
+    if (f.id === 2) {
+      play('unfold');
+      play('whip');
+    }
+    smoke(x, y - 20, 6, 1.2, ['#c43a3a', '#4f0e16']);
+    burst(x, y - 24, 10, 4, PAPER, 2.6, 22, 0.08);
+    addShake(3);
+  } else if (f.k === 'soarland') {
+    // Down through the old tree onto the rock: leaves, and she's in reach again.
+    play('stomp');
+    burst(x, y - 60, 14, 3.5, ['#3d5a34', '#6f8a4e', '#c43a3a'], 2.6, 30, 0.12);
+    burst(x, y, 10, 3, ['#6a6e72', '#24272c'], 2.6, 16, 0.2);
+    addShake(5);
   } else if (f.k === 'ko') {
     play('ko');
-    const inLava = y >= H - 2;
+    // Drowned in Rods' flood: the splash is on the flood's surface, not the pool's.
+    const inLava = y >= H - 2 || f.sea;
+    const surface = f.sea ? y : LAVA_Y;
     const kx = clamp(x, view.l + 20, view.l + view.w - 20);
-    burst(kx, inLava ? LAVA_Y + 6 : y, 34, 14, look.splash, 6, 42, 0.42);
-    if (inLava) {
+    burst(kx, inLava ? surface + 6 : y, 34, 14, look.splash, 6, 42, look.mist ? 0.02 : 0.42);
+    if (look.rig) rigToll();
+    if (f.sea) {
+      play('bigsplash');
+      waterSplash(kx, 1, surface);
+    } else if (inLava && look.water) waterSplash(kx, 1);
+    if (inLava && look.shark && !onRoad) sharkTake(kx, surface);
+    else if (inLava && look.mist) smoke(kx, LAVA_Y - 4, 16, 2.4, MIST);
+    else if (inLava && look.earth) smoke(kx, LAVA_Y - 4, 14, 2, ['#8a7254', '#4e3c2a']);
+    else if (inLava && look.grind);
+    else if (inLava) {
       for (const dx of [-16, 16]) {
         effect(500, (g, p) => {
           g.globalAlpha = 1 - p;
@@ -1576,24 +6419,113 @@ export function trigger(f) {
         });
       }
     }
-    ring(kx, inLava ? LAVA_Y : y, 10, 110, GOLD, 420, 8);
-    shout('KO!', kx, inLava ? LAVA_Y - 70 : y - 30, '#ff7a33', 44);
+    ring(kx, inLava ? surface : y, 10, 110, GOLD, 420, 8);
+    shout('KO!', kx, inLava ? surface - 70 : y - 30, '#ff7a33', 44);
     addShake(14);
-  } else if (f.k === 'gust') {
-    play('gust');
+  } else if (f.k === 'fell' && f.quiet) {
+    // Area 7's croc pool: its take draws its own water and blood (cliffs.js `takeFx`).
+    addShake(8);
+  } else if (f.k === 'fell' && (f.dark || look.dark)) {
+    // Area 1's mine: down into the dark under the floors, no splash.
+    play('fall');
+    addShake(3);
   } else if (f.k === 'fell') {
-    play('splash');
-    burst(clamp(x, view.l + 20, view.l + view.w - 20), LAVA_Y + 6, 20, 10, look.splash, 5, 30, 0.42);
+    // Area 14's road says when the fall is into its night cloud sea.
+    const at = f.mist ? NIGHT_FALL : look;
+    // Larchfall's river (Nov 23) has its own surface (`sy`).
+    const sy = f.sy ?? LAVA_Y;
+    play(at.mist ? 'fall' : 'splash');
+    burst(clamp(x, view.l + 20, view.l + view.w - 20), sy + 6, 20, 10, at.splash, 5, 30, at.mist ? 0.02 : 0.42);
+    if (at.water || f.sy != null) waterSplash(clamp(x, view.l + 20, view.l + view.w - 20), 0.7, sy);
+    if (at.shark && !onRoad && f.sy == null) sharkTake(clamp(x, view.l + 20, view.l + view.w - 20), sy);
+    if (at.mist) smoke(clamp(x, view.l + 20, view.l + view.w - 20), LAVA_Y - 4, 10, 2, at.smoke ?? MIST);
+    if (at.rig) rigToll();
     addShake(6);
   } else if (f.k === 'snap') {
     play('snare');
     burst(x, y - 8, 16, 7, [CREAM, '#8f6a41', '#3a2210'], 3.5, 22, 0.3);
     addShake(6);
+  } else if (f.k === 'stomp') {
+    // Landing on one of Bourbon's little ones: a puff of moss and a pop.
+    play('stomp');
+    burst(x, y - 6, 14, 5, ['#8ccf4c', '#4f9a36', '#a59278', CREAM], 3, 18, 0.3);
+    dust(x, y, 6, 2.4);
+    shout('POP', x, y - 44, '#dcf79c', 18);
+    addShake(3);
+  } else if (f.k === 'brutecrouch') {
+    // Area 1's brute (Nov 26): his tell before the Leap, a grunt and snow kicked up from his boots.
+    play('heave');
+    dust(x, y, 8, 2.6);
+  } else if (f.k === 'bruteleap') {
+    play('whoosh');
+    play('heave');
+    burst(x, y - 2, 18, 5, ['#eef3fb', '#c8d4e8', '#8ea0c0'], 3.5, 26, 0.25);
+    addShake(3);
+  } else if (f.k === 'bruteland') {
+    play('slamboom');
+    play('snowland');
+    burst(x, y - 2, 34, 9, ['#ffffff', '#dbe5f3', '#a9b8d4', '#3a4459'], 5, 34, 0.3);
+    for (const d of [-1, 1]) burst(x + d * 20, y - 4, 10, 6, ['#ffffff', '#cfdcef'], 4, 30, 0.2, d);
+    ring(x, y - 4, 10, 120, '#eef3fb', 380, 6);
+    addShake(16);
+  } else if (f.k === 'rocketfire') {
+    // Area 1's run (Nov 30): the Boss's man fires from the hut roof far back on the left, then it screams in (snow.js draws it).
+    playAt('rocketFire', -0.9, 0.45);
+    play('whoosh');
+  } else if (f.k === 'rockethit') {
+    play('blast');
+    play('cavein');
+    addShake(14);
+  } else if (f.k === 'tipcreak') {
+    // Area 1's overhangs (Nov 27; Nov 28): the whumpf of snow settling under you, then the crack at its root.
+    play('snowland');
+    play('crack');
+    burst(x, y + 4, 10, 3, ['#eef3fb', '#a9b8d4', '#3a4459'], 2.6, 18, 0.25);
+    addShake(3);
+  } else if (f.k === 'tipcut') {
+    // Each chunk after the first breaking off (Nov 27): a crack and snow off the break.
+    play('crack');
+    burst(x, y + 4, 10, 4, ['#ffffff', '#eef3fb', '#a9b8d4', '#3a4459'], 3, 24, 0.3);
+    addShake(2);
+  } else if (f.k === 'mastland') {
+    // Area 1's crossing mast lands across the gap (Nov 27): a boom, snow thrown up where its top comes down.
+    play('slamboom');
+    play('drum');
+    burst(x, y - 4, 26, 6, ['#ffffff', '#eef3fb', '#a9b8d4', '#4a3a2c'], 4, 30, 0.3);
+    addShake(8);
+  } else if (f.k === 'mastgo') {
+    play('cranegroan');
+    play('crumble');
+    addShake(4);
+  } else if (f.k === 'tipgo') {
+    // It goes at its root, snow off the break, a drum on each break (Nov 27, Adrian's pick). No wires on snow since Nov 28.
+    play('drum');
+    play('crumble');
+    burst(x, y + 6, 22, 5, ['#ffffff', '#eef3fb', '#a9b8d4', '#3a4459'], 4, 30, 0.3);
+    addShake(6);
+  } else if (f.k === 'crack') {
+    // Rods' cave: a cracked slab starts to go under your feet.
+    play('crack');
+    burst(x, y + 4, 8, 2.4, ['#5d6b66', '#2a3533', '#9aa8a0'], 2.4, 16, 0.25);
+    addShake(1.5);
+  } else if (f.k === 'crumble') {
+    play('crumble');
+    burst(x, y + 6, 22, 4, ['#5d6b66', '#2a3533', '#9aa8a0', '#1a2120'], 4, 30, 0.35);
+    dust(x, y, 10, 3.4);
+    addShake(5);
+  } else if (f.k === 'cavein') {
+    // The end of Area 7: the floor caves in under you and you drop into the grotto.
+    play('cavein');
+    burst(x, y + 6, 40, 5, ['#7a5240', '#3a2a22', '#a8937a', '#1a1310', '#c9b48a'], 5, 40, 0.4);
+    // No map dust here (it read as green bubbles on the drains' brick): the road raises its own plume (sunkart.js).
+    addShake(10);
   } else if (f.k === 'flag') {
     play('pick');
-    ring(x, y - 40, 8, 60, GOLD, 360, 4);
-    burst(x, y - 50, 12, 4, [GOLD, CREAM], 3, 20, -0.02);
+    ring(x, y - 60, 8, 60, GOLD, 360, 4);
+    burst(x, y - 92, 12, 4, [GOLD, CREAM], 3, 20, -0.02);
     shout('CHECKPOINT', x, y - 86, CREAM, 18);
+  } else if (f.k === 'launch') {
+    play('launch');
   } else if (f.k === 'thud') {
     play('hitbig');
     burst(x, y - 4, 22, 7, [look.dust, CREAM, GOLD], 4, 26, 0.2);
@@ -1613,6 +6545,293 @@ export function trigger(f) {
     ring(x, y - 22, 6, 130, CREAM, 460, 6);
     burst(x, y - 22, 46, 11, [GOLD, CREAM, '#ffffff'], 6, 40, 0.1);
     addShake(16);
+  } else if (f.k === 'caught') {
+    // Area 9: a dog got you. Back to the flag.
+    play('snarl');
+    play('bite');
+    burst(x, y - 18, 16, 6, ['#4a2a15', '#1e1d22', CREAM], 3, 20, 0.25);
+    ring(x, y - 18, 6, 60, '#ff6a4a', 300, 5);
+    shout('CAUGHT', x, y - 60, '#ff8a5a', 26);
+    addShake(8);
+  } else if (f.k === 'close') {
+    // Area 13: a dog's jaws missing you by a hair.
+    play('heartbeat');
+  } else if (f.k === 'kennel') {
+    play('growl');
+    dust(x, y, 6, 2.6);
+  } else if (f.k === 'trip') {
+    // Area 13 (Nov 29): a rope giving (Ken's net).
+    play('twang');
+  } else if (f.k === 'rat') {
+    play('squeak');
+    dust(x, y, 4, 1.6);
+  } else if (f.k === 'yip') {
+    play('peep');
+  } else if (f.k === 'feed') {
+    // The bucket over the edge: feed showering down.
+    play('cratefall');
+    burst(x, y, 30, 4, ['#c9a466', '#8a6a3c', '#e2c88a'], 2.6, 50, 0.4);
+    addShake(3);
+  } else if (f.k === 'lever') {
+    play('clank');
+    play('wave');
+    addShake(9);
+  } else if (f.k === 'tip') {
+    play('timbersplit');
+    dust(x - 120, y, 14, 3);
+    addShake(6);
+  } else if (f.k === 'cart') {
+    play('clank');
+    play('engine');
+  } else if (f.k === 'buffer') {
+    play('crash');
+    dust(x, y + 30, 12, 3);
+    addShake(9);
+  } else if (f.k === 'lightsout') {
+    play('snuff');
+    play('drone');
+    addShake(4);
+  } else if (f.k === 'trick') {
+    // Area 13's warehouse (clockrun.js): J, and something of theirs comes down on the dogs.
+    play('clank');
+    dust(x, y, 8, 2.4);
+    addShake(3);
+  } else if (f.k === 'shelfgive') {
+    // Area 13's lamp racks (Dec 3): a bracket tearing out of the brick, grit off the wall.
+    play('creak');
+    play('clank');
+    burst(x, y + 8, 8, 4, ['#8a7a66', '#5a4a3a', CREAM], 2, 16, 0.25);
+    addShake(2);
+  } else if (f.k === 'lampsmash') {
+    // A lamp off the rack: glass and a lens's colour, a puff of soot.
+    play('glass');
+    burst(x, y - 4, 16, 6, ['#e8f2ff', '#d8d2b8', '#c99a3a', '#ffffff'], 3, 20, 0.2);
+    burst(x, y - 4, 6, 4, ['#2c2c30', '#4a3a30'], 2, 14, 0.25);
+    addShake(2);
+  } else if (f.k === 'wreck') {
+    play('crash');
+    dust(x - 60, y, 16, 3);
+    addShake(8);
+  } else if (f.k === 'splashbig') {
+    play('bigsplash');
+    burst(x - 40, y - 20, 30, 8, ['#bfe6dc', '#7cbcb0', CREAM], 5, 30, 0.35);
+    addShake(6);
+  } else if (f.k === 'boom') {
+    play('explode');
+    ring(x, y - 30, 14, 170, '#ffb65a', 420, 9);
+    burst(x, y - 30, 40, 9, ['#ffd27a', '#ff8a3a', '#3a2a1e', '#8a7a66'], 6, 40, 0.22);
+    dust(x, y, 24, 4);
+    addShake(16);
+  } else if (f.k === 'siren') {
+    play('alarm');
+    play('bell');
+    addShake(3);
+  } else if (f.k === 'halt') {
+    // A soldier stepping out in your way.
+    play('whistle');
+    dust(x, y, 6, 2);
+  } else if (f.k === 'cleave') {
+    // Area 13's cook, a cleaver through the hatch at you.
+    play('swoosh');
+  } else if (f.k === 'swish') {
+    // Area 13's guards: a katana's cut starting (Dec 7).
+    play('swoosh');
+  } else if (f.k === 'farbark') {
+    play('farbark');
+  } else if (f.k === 'gateclose') {
+    play('gateup');
+    play('alarm');
+  } else if (f.k === 'bark') {
+    play('bark');
+  } else if (f.k === 'stackblow') {
+    // Area 14's machines (campaign.js moveWeather): the blast itself is drawn by art.js from the clock; these are its sounds.
+    play('vent');
+  } else if (f.k === 'ventblow') {
+    play('vent');
+    play('hiss');
+  } else if (f.k === 'tinbend') {
+    // Area 14's rusted tin (campaign.js `crumble` floors with `tin`): it buckles under you, then lets go.
+    play('creak');
+    burst(x, y + 3, 6, 2, ['#8a5a3a', '#5a3a26', '#b8b0a2'], 2, 14, 0.25);
+    addShake(1.5);
+  } else if (f.k === 'tindrop') {
+    play('clank');
+    play('crumble');
+    burst(x, y + 6, 18, 4, ['#8a5a3a', '#5a3a26', '#b8b0a2', '#2a1d17'], 3, 28, 0.35);
+    dust(x, y, 8, 3);
+    addShake(4);
+  } else if (f.k === 'plankcrack') {
+    play('creak');
+    burst(x, y + 3, 5, 2, ['#8a6a44', '#5a4026'], 2, 14, 0.25);
+  } else if (f.k === 'plankdrop') {
+    play('snap');
+    burst(x, y + 6, 14, 3.4, ['#8a6a44', '#5a4026', '#3a2a18'], 3, 26, 0.35);
+    addShake(3);
+  } else if (f.k === 'glasscrack') {
+    // The foundry's skylight, at the end of Area 14's road: you land on it hard, and it goes.
+    play('crack');
+    play('tick');
+    burst(x, y + 2, 8, 2.4, ['#dfe8f0', '#9fb0c8'], 2, 16, 0.25);
+    addShake(3);
+  } else if (f.k === 'glassbreak') {
+    play('glass');
+    burst(x, y + 4, 36, 5, ['#dfe8f0', '#9fb0c8', '#3a4a66', '#ffcf6a'], 3, 40, 0.4);
+    addShake(8);
+  } else if (f.k === 'chuteblow') {
+    play('sizzle');
+  } else if (f.k === 'logdip') {
+    // Area 18 (blades.js): a piece of the wreck starts going under.
+    play('creak');
+    burst(x, y + 4, 6, 2, ['#8a6240', '#33200f', '#9fb0c8'], 2, 14, 0.25);
+  } else if (f.k === 'logunder') {
+    play('splash');
+    waterSplash(x, 0.6);
+    addShake(2);
+  } else if (f.k === 'fanthrow') {
+    // Her girls' curving war fans: the throw, and one cut down by a shot.
+    play('fanflick');
+  } else if (f.k === 'fancut') {
+    play('ricochet');
+    burst(x, y, 10, 3, [CREAM, GOLD, '#d8553a'], 2.4, 18, 0.25);
+  } else if (f.k === 'smokebomb' || f.k === 'smokeout') {
+    // His men in and out of their smoke. The cloud itself is crossing.js's.
+    play(f.k === 'smokebomb' ? 'smokebomb' : 'vanish');
+    burst(x, y + 8, 12, 2.6, ['#9a9ca6', '#6e7080', '#c8cad2'], 3, 30, 0.35);
+  } else if (f.k === 'swaplog') {
+    // A swap man: your shot lands on a log, and he's behind you.
+    play('thunk');
+    play('smokebomb');
+    burst(x, y, 14, 3, ['#8a6240', '#33200f', '#9a9ca6'], 3, 24, 0.3);
+  } else if (f.k === 'toll') {
+    // Kalpe's bell, far off on his rig: a walk is about to be cut.
+    play('toll');
+  } else if (f.k === 'ropesnap') {
+    play('chainsnap');
+    play('twang');
+    burst(x, y - 30, 8, 3, ['#a08a66', CREAM], 2, 16, 0.25);
+    addShake(2);
+  } else if (f.k === 'walkdrop') {
+    // A cut walk tearing off its post and dropping into the clouds.
+    play('timbersplit');
+    play('cranegroan');
+    burst(x, y, 18, 4, ['#8a6a44', '#5a4026', '#3a2a18'], 3, 26, 0.35);
+    addShake(7);
+  } else if (f.k === 'flareblow') {
+    play('flare');
+  } else if (f.k === 'gust') {
+    play('wind');
+  } else if (f.k === 'steam') {
+    // A vent hisses: the warning that a dog is about to come out of it.
+    play('steam');
+    smoke(x, y - 6, 14, 1.4, ['#e8eef0', '#b9c4c8', '#ffffff']);
+  } else if (f.k === 'pounce') {
+    play('snarl');
+    smoke(x, y - 10, 10, 2.4, ['#e8eef0', '#b9c4c8']);
+    burst(x, y - 10, 10, 6, ['#c9cdd2', '#8a9096'], 3, 16, 0.3, -1);
+  } else if (f.k === 'yelp') {
+    play('yelp');
+    play('splash');
+    burst(clamp(x, view.l + 20, view.l + view.w - 20), LAVA_Y + 6, 12, 8, look.splash, 4, 24, 0.42);
+  } else if (f.k === 'crate') {
+    play('cratefall');
+    burst(x, y - 20, 22, 7, ['#8a5a2e', '#c9a070', '#3a2210', CREAM], 4, 26, 0.35);
+    dust(x, y, 12, 3.6);
+    addShake(9);
+  } else if (f.k === 'press') {
+    play('press');
+    burst(x, y - 6, 18, 8, [GOLD, CREAM, '#ff9a2e'], 2.6, 18, 0.25);
+    dust(x, y, 10, 3.2);
+    addShake(10);
+  } else if (f.k === 'hatch') {
+    play('hatch');
+    dust(x, y, 14, 3.4);
+    addShake(5);
+  } else if (f.k === 'hatchup') {
+    play('clank');
+  } else if (f.k === 'dogrun') {
+    // Area 13's station (Dec 1): the dog run's shutter rattling, the pack throwing itself at it.
+    play('door');
+    addShake(1);
+  } else if (f.k === 'dogrunopen') {
+    play('crash');
+    play('bark');
+    dust(x, y, 18, 4);
+    addShake(6);
+  } else if (f.k === 'doorslam') {
+    play('gateslam');
+    dust(x, y, 10, 2.5);
+    addShake(7);
+  } else if (f.k === 'claw') {
+    play('door');
+  } else if (f.k === 'trainchuff') {
+    play('chuff');
+  } else if (f.k === 'trainhorn') {
+    play('trainhorn');
+  } else if (f.k === 'trainland') {
+    play('clank');
+    dust(x, y, 16, 3);
+    addShake(6);
+  } else if (f.k === 'swept') {
+    play('crash');
+    play('hitbig');
+    addShake(12);
+  } else if (f.k === 'trainstop') {
+    play('creak');
+    play('chuff');
+    addShake(4);
+  } else if (f.k === 'wallblow') {
+    play('cavein');
+    dust(x, y, 30, 5);
+    addShake(10);
+  } else if (f.k === 'packfall') {
+    // The whole pack drops through the trapdoors.
+    play('yelp');
+    setTimeout(() => play('yelp'), 120);
+    setTimeout(() => play('splash'), 260);
+    burst(x, LAVA_Y + 6, 30, 10, look.splash, 5, 30, 0.42);
+    addShake(6);
+  } else if (f.k === 'gate') {
+    play('gateslam');
+    smoke(x, y, 22, 2.6, ['#8a7a66', '#5c4c3a', '#3a3026']);
+    burst(x, y - 10, 24, 9, [GOLD, CREAM, '#8a8f96'], 3, 22, 0.3);
+    addShake(16);
+  } else if (f.k === 'packcrash') {
+    play('crash');
+    setTimeout(() => play('yelp'), 90);
+    burst(x, y - 20, 18, 6, ['#4a2a15', '#1e1d22', '#70757c', CREAM], 3, 22, 0.3, -1);
+  } else if (f.k === 'trophy') {
+    // William's chest flying open (x is the road's trophy spot; the chest stands 80 right of it).
+    play('door');
+    play('rare');
+    burst(x + 80, y - 76, 30, 8, [GOLD, CREAM, '#fff0c0'], 2.6, 30, 0.3, -1);
+  } else if (f.k === 'heard') {
+    shout('!', x, y - 64, '#ff6a4a', 30);
+    play('glint');
+  } else if (f.k === 'eye') {
+    // Area 16 (Nov 30): a camera starts to make you out; you have a moment to get under something.
+    shout('?', x, y - 34, '#ff5a3a', 24);
+    play('glint');
+  } else if (f.k === 'spotted') {
+    // Area 12: whatever saw you flashes, and the house's alarm goes.
+    play('alarm');
+    ring(x, y, 4, 46, '#ff5a3a', 260, 4);
+    burst(x, y, 10, 5, ['#ff5a3a', CREAM], 2, 14, 0.1);
+  } else if (f.k === 'seen') {
+    shout('SEEN', x, y - 70, '#ff8a5a', 26);
+    addShake(6);
+  } else if (f.k === 'pit') {
+    // Area 12: down into William's dry canyon. No splash, only a long fall and the thud far below.
+    play('fall');
+    setTimeout(() => play('heavyland'), 380);
+  } else if (f.k === 'gone') {
+    // Back to the flag in a puff of her own smoke.
+    play('vanish');
+    smoke(x, y - 20, 18, 2, ['#2a2f33', '#4a5257', '#151819']);
+  } else if (f.k === 'vault') {
+    play('vaultopen');
+    burst(x, y - 110, 26, 7, [GOLD, CREAM, '#8a8f96'], 2.4, 24, 0.25);
+    dust(x, y, 14, 3.4);
+    addShake(9);
   }
 }
 
@@ -1620,12 +6839,17 @@ export function trigger(f) {
 
 const lerp = (a, b, p) => a + (b - a) * p;
 
-const fallenSprite = (hero) =>
-  sprite(`fallen${hero}`, [-56, -46, 112, 62], (g) => {
-    if (g.filter !== undefined) g.filter = 'grayscale(.6) brightness(.72)';
+// brute: Big Juno (Dec 6, Adrian: his body came out white, a plain grey mafia man): his own body, his size, his own skin, only dimmed.
+export const fallenSprite = (hero, brute = false) =>
+  sprite(`fallen${hero}${brute ? 'b' : ''}`, [-56, -46, 112, 62], (g) => {
+    if (g.filter !== undefined) g.filter = brute ? 'brightness(.8)' : 'grayscale(.6) brightness(.72)';
     g.translate(-33, -15);
     g.rotate(Math.PI / 2);
-    drawHero(g, { hero, color: '#8f8a7c', x: 0, y: 0, f: 1, vx: 0, ground: true, t: 0, scale: 1, preview: true, noGun: true });
+    if (!brute) return drawHero(g, { hero, color: '#8f8a7c', x: 0, y: 0, f: 1, vx: 0, ground: true, t: 0, scale: 1, preview: true, noGun: true });
+    g.scale(BRUTE_K, BRUTE_K);
+    const P = stand(0);
+    P.face = 'ko';
+    bruteBody(g, { pose: P, t: 0 }, 0, 0, false, { color: '#8f8a7c', warm: false }, null, null, null);
   });
 
 // The hero as pure light, for the power leaving the body.
@@ -1664,13 +6888,15 @@ export function drawBody(g, c, t, to, now) {
     g.save();
     g.translate(x, y);
     g.rotate((1 - p) * Math.PI * 3);
-    stamp(g, fallenSprite(c.h));
+    stamp(g, fallenSprite(c.h, !!c.br));
     g.restore();
     bit(x + rand(-14, 14), y + rand(-14, 14), rand(-1, 1), rand(-1, 1), Math.random() < 0.5 ? GOLD : look.splash[1], rand(2, 5), 18, 0.05);
     return;
   }
+  // While the hit list is up, the body just lies there.
+  if (c.ph === 'list') return stamp(g, fallenSprite(c.h, !!c.br), c.x, c.y);
   if (c.ph === 'claim') {
-    stamp(g, fallenSprite(c.h), c.x, c.y);
+    stamp(g, fallenSprite(c.h, !!c.br), c.x, c.y);
     // A slow gleam over it, so the prize is the first thing you look for.
     for (let i = 0; i < 7; i++) {
       const q = (now / 1300 + i / 7) % 1;
@@ -1686,7 +6912,7 @@ export function drawBody(g, c, t, to, now) {
   const p = Math.min(1, t / c.swapAt);
   if (p < 1) {
     g.globalAlpha = 1 - p;
-    stamp(g, fallenSprite(c.h), c.x, c.y);
+    stamp(g, fallenSprite(c.h, !!c.br), c.x, c.y);
     // The stream of power, always heading for you.
     for (let i = 0; i < 26; i++) {
       const q = (now / 620 + i / 26) % 1;
@@ -1774,3 +7000,205 @@ export function takeShake() {
   return shake ? [rand(-shake, shake), rand(-shake, shake)] : [0, 0];
 }
 
+
+// For Mech William's effects (mech.js): the same particles, timed drawings and rings, under the same particle cap.
+export { bit as fxBit, burst as fxBurst, smoke as fxSmoke, effect as fxEffect, ring as fxRing, shout as fxShout };
+
+// ---------- Kalpe's kit (Area 19; sim.js moveKalpe). Marks in cream with an ink edge, the true hit area. Mine, unconfirmed: all the art. ----------
+
+// A cream line with an ink edge, dashed and crawling the way the thing will go.
+function markLine(g, pts, f, t, a) {
+  g.setLineDash([10, 7]);
+  g.lineDashOffset = -f * t * 0.05;
+  for (const [color, width] of [
+    [INK, 4.5],
+    [CREAM, 2],
+  ]) {
+    g.globalAlpha = a;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.stroke();
+  }
+  g.setLineDash([]);
+  g.lineDashOffset = 0;
+  g.globalAlpha = 1;
+}
+function grapple(g, x0, y0, x1, y1) {
+  for (const [color, width] of [
+    [INK, 3.5],
+    ['#dfe6ee', 1.5],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.stroke();
+  }
+  outlined(g, '#9aa3ad', () => g.arc(x1, y1, 3.5, 0, Math.PI * 2), 1.4);
+}
+// The training log: a round timber with two rope lashings, lying across its rope.
+function trainingLog(g, x, y, a) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  outlined(g, '#8a5a2b', () => g.roundRect(-TLOG_W / 2, -TLOG_H / 2, TLOG_W, TLOG_H, TLOG_H / 2), 2);
+  g.fillStyle = 'rgba(255,230,190,.22)';
+  g.fillRect(-TLOG_W / 2 + 6, -TLOG_H / 2 + 3, TLOG_W - 12, 2);
+  g.fillStyle = '#6d431d';
+  g.fillRect(-18, -2, 14, 2);
+  g.fillRect(6, 3, 12, 2);
+  for (const dx of [-16, 16]) outlined(g, '#d2bd92', () => g.rect(dx - 3, -TLOG_H / 2 - 1, 6, TLOG_H + 2), 1);
+  outlined(g, '#c79a5e', () => g.ellipse(TLOG_W / 2 - 4, 0, 4, TLOG_H / 2 - 1, 0, 0, Math.PI * 2), 1.4);
+  g.restore();
+}
+
+export function drawKalpe(g, m, t, mix, by, color) {
+  const k = m.t - 1 + mix;
+  const pulse = (Math.sin(t * 0.02) + 1) / 2;
+  if (m.kind === 'sub') {
+    if (k < SUB_SEAL) return;
+    const end = SUB_SEAL + SUB_WAIT;
+    const left = Math.max(0, end - k);
+    m.logs.forEach((l, i) => {
+      if (l.gone) return;
+      // Only the real one twitches, once, SUB_TWITCH before he comes out of it.
+      const twitch = i === m.real && left < SUB_TWITCH && left > SUB_TWITCH - 8 ? Math.sin(k * 2.4) * 3 : 0;
+      drawDecoy(g, { x: l.x + twitch, y: l.y, st: left, full: SUB_WAIT, hero: NINJA, f: l.f ?? 1, seed: i * 1.7 + 0.4 }, t);
+    });
+    return;
+  }
+  if (m.kind === 'sink') {
+    // Shadow Step: his shadow pools at his feet as he sinks, then slides along your floor after you, stops, swells, and he rises out of it.
+    if (k < SINK_DOWN) {
+      if (by) shadowPool(g, by.x, by.y, 10 + 24 * clamp(k / SINK_DOWN, 0, 1), 0.8);
+      return;
+    }
+    const x = m.px + (m.x - m.px) * mix;
+    const u = m.stop ? clamp((k - m.stop) / SINK_RISE, 0, 1) : 0;
+    const dir = Math.sign(m.x - m.px);
+    if (!m.stop && dir) for (let i = 1; i <= 4; i++) shadowPool(g, x - dir * i * 12, m.y, 22 - i * 3, 0.28 - i * 0.05);
+    shadowPool(g, x, m.y, 24 + (SINK_R - 24) * u, 0.85);
+    if (m.stop) {
+      g.save();
+      g.translate(x, m.y);
+      g.scale(1, 0.28);
+      g.globalAlpha = 0.5 + 0.4 * u;
+      for (const [c, w] of [
+        [INK, 6],
+        [CREAM, 3],
+      ]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.arc(0, 0, SINK_R, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.restore();
+    }
+    // The last of the swell: his head and shoulders already coming up out of it.
+    if (u > 0.55) {
+      g.save();
+      g.beginPath();
+      g.rect(x - 40, m.y - 90, 80, 90);
+      g.clip();
+      stamp(g, silhouetteSprite(NINJA, 1, SHADOW), x, m.y + (1 - (u - 0.55) / 0.45) * PH * 1.1);
+      g.restore();
+    }
+    if (Math.random() < (m.stop ? 0.5 : 0.3)) smoke(x + rand(-16, 16), m.y - 4, 1, 0.6, SHADOW_SMOKE);
+    return;
+  }
+  if (m.kind === 'log') {
+    const a = logAngle(m, k);
+    const at = logAt(m, a);
+    // Its path, until it's gone past you on the way back.
+    const show = k < TLOG_WARN ? clamp(k / 8, 0, 1) : clamp(1 - (k - TLOG_WARN) / (2 * TLOG_PASS), 0, 1);
+    if (show > 0) {
+      const pts = [];
+      for (let i = 0; i <= 16; i++) {
+        const p = logAt(m, -TLOG_A + (2 * TLOG_A * i) / 16);
+        pts.push([p.x, p.y]);
+      }
+      g.globalAlpha = (0.08 + 0.06 * pulse) * show;
+      g.strokeStyle = CREAM;
+      g.lineWidth = TLOG_H;
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.stroke();
+      markLine(g, pts, m.f, t, (0.5 + 0.35 * pulse) * show);
+    }
+    // The rope from high in the rig, and the tie on his side that held it until he cut it.
+    for (const [c, w] of [
+      [INK, 3.4],
+      ['#a08a66', 1.8],
+    ]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(m.cx, Math.max(m.cy, view.t - 20));
+      g.lineTo(at.x, at.y);
+      g.stroke();
+    }
+    trainingLog(g, at.x, at.y, a);
+    return;
+  }
+  if (m.kind === 'ride') {
+    const hand = by ? { x: by.x + m.f * 6, y: by.y - RIDE_HAND } : { x: m.x0, y: m.y0 - RIDE_HAND };
+    const post = { x: m.x1, y: m.y1 - RIDE_HAND };
+    const u = clamp(k / RIDE_AIM, 0, 1);
+    if (k < RIDE_WARN + 2) {
+      // His feet's whole path, broad and faint, with the dashed line along it.
+      const show = clamp((k - RIDE_AIM * 0.5) / 6, 0, 1);
+      g.globalAlpha = (0.08 + 0.06 * pulse) * show;
+      g.strokeStyle = CREAM;
+      g.lineWidth = PH;
+      g.beginPath();
+      g.moveTo(m.x0, m.y0 - PH / 2);
+      g.lineTo(m.x1, m.y1 - PH / 2);
+      g.stroke();
+      markLine(g, [[m.x0, m.y0 - PH / 2], [m.x1, m.y1 - PH / 2]], m.f, t, (0.5 + 0.35 * pulse) * show);
+    }
+    grapple(g, hand.x, hand.y, hand.x + (post.x - hand.x) * u, hand.y + (post.y - hand.y) * u);
+    return;
+  }
+  // Falling Hawk: his line up into the rig while he's hauled, then the ring on your floor.
+  if (k <= HAWK_UP) {
+    if (by) grapple(g, by.x + 6, by.y - RIDE_HAND, m.x0 + 20, view.t - 10);
+    return;
+  }
+  const locked = k >= HAWK_UP + HAWK_FOLLOW;
+  const near = clamp((k - HAWK_UP - HAWK_FOLLOW) / HAWK_DROP, 0, 1);
+  g.save();
+  g.translate(m.x, m.y);
+  g.scale(1, 0.28);
+  g.globalAlpha = 0.12 + 0.2 * near;
+  g.fillStyle = INK;
+  g.beginPath();
+  g.arc(0, 0, HAWK_R * (0.35 + 0.65 * near), 0, Math.PI * 2);
+  g.fill();
+  g.globalAlpha = locked ? 0.9 : 0.55 + 0.3 * pulse;
+  for (const [c, w] of [
+    [INK, 6],
+    [CREAM, 3],
+  ]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    g.arc(0, 0, HAWK_R, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.restore();
+  // Locked: a thin line from the top of the sky down to the ring.
+  if (locked) {
+    g.globalAlpha = 0.3 + 0.5 * near;
+    g.strokeStyle = CREAM;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(m.x, view.t);
+    g.lineTo(m.x, m.y - 8);
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+}

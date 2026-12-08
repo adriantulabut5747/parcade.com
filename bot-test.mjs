@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { ACTIONS, LEVELS, botKeys, guess, navFor, newBrain, newWatcher, observe } from './site/bot.js';
 import { createPractice } from './site/practice.js';
-import { ALL_KEYS, ANGLER, AQUILLES, GUNS, HERO_COUNT, ILLUSIONIST, KEY, MAPS, MOSSBACK, NINJA, PISTOL, STEPS_PER_SEC, TETHER, addPlayer, muzzleY, newGame, startRound, step, useMap } from './site/sim.js';
+import { ALL_KEYS, ANGLER, AQUILLES, GUNS, HERO_COUNT, ILLUSIONIST, KEY, MAPS, BOURBON, NINJA, PISTOL, STEPS_PER_SEC, TETHER, addPlayer, muzzleY, newGame, startRound, step, useMap } from './site/sim.js';
 
 const report = process.argv.includes('report');
 const say = (...a) => report && console.log(...a);
@@ -53,11 +53,12 @@ for (const name of NAMES) {
     }
   }
   say(`${name}: fell by itself ${falls} times in ${seconds * 3} s`);
-  if (name !== 'easy') assert.ok(falls <= 1, `${name} walks off the map: ${falls} falls`);
-  else assert.ok(falls <= 12, `easy walks off the map too much: ${falls} falls`);
+  // Easy and Medium (the old Easy, Dec 8) never rescue themselves; the rest stay on.
+  if (name !== 'easy' && name !== 'medium') assert.ok(falls <= 1, `${name} walks off the map: ${falls} falls`);
+  else assert.ok(falls <= 12, `${name} walks off the map too much: ${falls} falls`);
 }
 
-// ---------- The harder the level, the fewer shots land. Medium and up really dodge ----------
+// ---------- The harder the level, the fewer shots land. Hard and up really dodge ----------
 function hitRate(name, gunIndex = PISTOL) {
   let shots = 0;
   let hits = 0;
@@ -94,12 +95,13 @@ function hitRate(name, gunIndex = PISTOL) {
 }
 const rates = Object.fromEntries(NAMES.map((n) => [n, hitRate(n)]));
 say('share of pistol shots that land:', rates);
-assert.ok(rates.easy > 0.6, `easy should mostly get hit: ${rates.easy}`);
-assert.ok(rates.medium < rates.easy * 0.7, `medium should dodge: ${JSON.stringify(rates)}`);
-assert.ok(rates.hard < rates.medium, `hard should dodge better than medium: ${JSON.stringify(rates)}`);
-assert.ok(rates.veryhard <= rates.hard + 0.02 && rates.veryhard < 0.1, `very hard should almost never be hit by a far shot: ${JSON.stringify(rates)}`);
+// Dec 8: five levels, the old four each a name up (Medium is the old Easy).
+assert.ok(rates.easy > 0.5 && rates.medium > 0.6, `easy and medium should mostly get hit: ${JSON.stringify(rates)}`);
+assert.ok(rates.hard < rates.medium * 0.7, `hard should dodge: ${JSON.stringify(rates)}`);
+assert.ok(rates.veryhard < rates.hard, `very hard should dodge better than hard: ${JSON.stringify(rates)}`);
+assert.ok(rates.extreme <= rates.veryhard + 0.02 && rates.extreme < 0.1, `extreme should almost never be hit by a far shot: ${JSON.stringify(rates)}`);
 
-// ---------- Hard and up block with skills: a shot at a bot in a net, which can't jump out of the way ----------
+// ---------- Very hard and up block with skills: a shot at a bot in a net, which can't jump out of the way ----------
 function blocks(name, hero) {
   let used = 0;
   const tries = 20;
@@ -125,9 +127,10 @@ function blocks(name, hero) {
   }
   return used / tries;
 }
-for (const hero of [AQUILLES, ILLUSIONIST, MOSSBACK]) {
-  const hard = blocks('hard', hero);
-  const easy = blocks('easy', hero);
+for (const hero of [AQUILLES, ILLUSIONIST, BOURBON]) {
+  // Dec 8: the old Hard and Easy brains are Very hard and Medium now.
+  const hard = blocks('veryhard', hero);
+  const easy = blocks('medium', hero);
   say(`hero ${hero} blocks a close shot: hard ${hard}, easy ${easy}`);
   assert.ok(hard >= 0.6, `hard hero ${hero} should block: ${hard}`);
   // Easy can still happen to use a skill as an attack in that moment, so this is a gap, not a zero.
@@ -140,7 +143,7 @@ function rescued(hero) {
   const tries = 12;
   for (let i = 0; i < tries; i++) {
     const s = match([{ id: 0, hero: 7 }, { id: 1, hero }], 0);
-    const b = newBrain(1, LEVELS.veryhard);
+    const b = newBrain(1, LEVELS.extreme);
     const [a, me] = s.players;
     Object.assign(a, { x: 480, y: 410, g: true, cd: 999, i: 0 });
     Object.assign(me, { x: 60, y: 470, vx: -14, vy: 2, g: false, j: 0, dc: 999, i: 0, cd: hero === NINJA ? 999 : 0, st: hero === NINJA ? 150 : 0, sx: 480, sy: 410 });
@@ -214,7 +217,7 @@ for (let i = 0; i + 1 < NAMES.length; i++) {
 // ---------- The practice room runs a round, deals bots heroes, needs no clock, and ends when you're out ----------
 {
   let last = null;
-  const room = createPractice(3, 'hard', (m) => (last = m));
+  const room = createPractice(3, 'veryhard', (m) => (last = m));
   assert.equal(room.game.players.length, 4);
   for (let t = 0; t < STEPS_PER_SEC * 60; t++) room.tick();
   assert.ok(last.pk > 0, 'waits for you with no clock');
@@ -246,7 +249,7 @@ for (let i = 0; i + 1 < NAMES.length; i++) {
 // ---------- It has to be cheap, because phones run it ----------
 {
   useMap(0);
-  const room = createPractice(3, 'veryhard', () => {});
+  const room = createPractice(3, 'extreme', () => {});
   room.send(JSON.stringify({ h: 7 }));
   room.tick();
   const start = performance.now();

@@ -8,6 +8,13 @@ import {
   BLIND_STEPS,
   CASSIO,
   DEXTAR,
+  MAE,
+  BROLLY_STEPS,
+  SPIN_STEPS,
+  RUSH_STEPS,
+  BROLLY_TOUCH,
+  H,
+  push,
   FALL_NEAR,
   FALL_STEPS,
   FALL_W,
@@ -24,6 +31,9 @@ import {
   inFall,
   DASH_CD,
   DECOY_STEPS,
+  DASH_SPEED,
+  DASH_STEPS,
+  MAX_RUN,
   DID,
   DROP_MIN,
   DUSK,
@@ -50,7 +60,7 @@ import {
   HANDLER,
   HOOK_STUN,
   ILLUSIONIST,
-  MOSSBACK,
+  BOURBON,
   POACHER,
   SANTA,
   TRAP_LIFE,
@@ -74,6 +84,7 @@ import {
   PLATFORMS,
   RIFLE,
   ROCKET,
+  ROCKET_RADIUS,
   SHIFTER,
   SHOTGUN,
   SKILL_CD,
@@ -92,11 +103,103 @@ import {
   padKeys,
   removePlayer,
   setHero,
+  randomGear,
+  hasGear,
+  ALL_KEYS,
   startRound,
   step,
   stickKeys,
+  throwTurret,
+  fireLasers,
+  startSpray,
+  SPRAY_WARN,
+  SPRAY_SWEEP,
+  SPRAY_FADE,
+  TURRET_WARM,
+  TURRET_FIRE,
+  TURRET_HP,
+  TURRET_LIFE,
+  LASER_WARN,
+  LASER_LIVE,
+  LASER_EACH,
+  startSlide,
+  offLip,
+  RISE_SQ,
+  BOULDER_SPEED,
+  throwBigNet,
+  SLIDE_WARN,
+  SLIDE_GAP,
+  SLIDE_ROCKS,
+  BIG_WIND,
+  BIG_FOLLOW,
+  BIG_DROP,
+  BIG_HOLD,
+  BIG_R,
+  looseBear,
+  setSnares,
+  startDrive,
+  BEAR,
+  BEAR_HP,
+  CAGE_WARN,
+  CAGE_HANG,
+  SNARE_WARN,
+  SNARE_HOLD,
+  SNARE_LIFT,
+  SNARE_R,
+  DRIVE_WARN,
+  DRIVE_LIVE,
+  DRIVE_PUSH,
+  startSwell,
+  startStone,
+  startShift,
+  endShift,
+  GROVE_WARN,
+  GROVE_FORMS,
+  GROVE_END,
+  dropLittles,
+  SWELL_WARN,
+  SWELL_SPEED,
+  STONE_WARN,
+  STONE_R,
+  STONE_LIFE,
+  LITTLE,
+  LITTLE_WARN,
+  LITTLE_GAP,
+  LITTLE_H,
+  LITTLE_LIFE,
+  startFlood,
+  floodTop,
+  BOAT_FREE,
+  startSwing,
+  castGills,
+  FLOOD_WARN,
+  FLOOD_RISE,
+  FLOOD_HOLD,
+  FLOOD_DRAIN,
+  FLOOD_AFTER,
+  SWING_WARN,
+  SWING_TIME,
+  GILL_WARN,
+  GILL_HOLD,
+  GILL_LIFE,
+  startLurk,
+  cutVeils,
+  startSnuff,
+  startProcession,
+  PROC_WARN,
+  PROC_LIFE,
+  LURK_WARN,
+  LURK_UP,
+  VEIL_WARN,
+  VEIL_LIFE,
+  SNUFF_END,
+  OUT_MARGIN,
+  bodySize,
+  PH,
 } from './site/sim.js';
+import { navFor } from './site/bot.js';
 
+const SIM = await import('./site/sim.js');
 const none = () => 0;
 const run = (s, n, keysOf = none) => {
   for (let i = 0; i < n; i++) step(s, keysOf);
@@ -251,8 +354,105 @@ setHero(s, 2, NINJA);
 assert.equal(late.hero, NINJA);
 assert.equal(late.lives, LIVES);
 
+// ---------- Two gear slots (Adrian, Nov 8): K is your hero's own skill, L one other hero's gear, each on its own cooldown. ----------
+assert.equal(ALL_KEYS, Object.values(KEY).reduce((x, y) => x | y), 'the room accepts the L key');
+s = newGame();
+a = addPlayer(s, 0);
+setHero(s, 0, TRAPPER, SANTA);
+assert.deepEqual([a.hero, a.h2], [TRAPPER, SANTA], 'the gear you chose goes on L');
+setHero(s, 0, TRAPPER, TRAPPER);
+assert.ok(a.h2 !== TRAPPER && Number.isInteger(a.h2), 'your own gear can’t go on L as well, so the room picks another');
+setHero(s, 0, TRAPPER, 'net');
+assert.ok(a.h2 !== TRAPPER && a.h2 >= 0 && a.h2 < HERO_COUNT, 'nor can nonsense');
+for (let h = 0; h < HERO_COUNT; h++) for (let i = 0; i < 40; i++) {
+  const g = randomGear(h);
+  assert.ok(g !== h && g >= 0 && g < HERO_COUNT, `random gear for ${h}: ${g}`);
+}
+
+// Each slot fires its own skill and starts only its own cooldown.
+[s, a, b] = match(TRAPPER, SNIPER);
+a.h2 = SANTA;
+onMain(a, 400);
+onMain(b, 700);
+assert.ok(hasGear(a, SANTA) && hasGear(a, TRAPPER) && !hasGear(a, SNIPER));
+assert.equal(press(a) & DID.NET, DID.NET, 'K throws his own net');
+assert.equal(a.cd2, 0, 'L is still ready');
+assert.equal(press(a, KEY.SKILL2) & DID.GIFT, DID.GIFT, 'L tosses the gift');
+assert.equal(a.cd2, SKILL_CD[SANTA] - 1, 'on the gift’s own cooldown');
+assert.equal(a.cd, SKILL_CD[TRAPPER] - 3, 'and the net’s keeps running');
+assert.equal(press(a, KEY.SKILL2) & DID.GIFT, 0, 'a cooling slot does nothing');
+// Nothing on L, nothing happens.
+[s, a, b] = match(TRAPPER, SNIPER);
+assert.equal(a.h2, null, 'a hero set by hand keeps L empty');
+assert.equal(press(a, KEY.SKILL2), 0);
+
+// Several skills share the CAST bit: the room casts the one whose key you pressed.
+[s, a, b] = match(VI, SNIPER);
+a.h2 = SEEDEA;
+onMain(a, 300);
+onMain(b, 800);
+run(s, 1, (id) => (id === 0 ? KEY.SKILL2 : 0));
+assert.deepEqual([s.falls.length, s.vacs.length], [1, 0], 'L raised the waterfall, not her own vortex');
+run(s, 1);
+run(s, 1, (id) => (id === 0 ? KEY.SKILL : 0));
+assert.equal(s.vacs.length, 1, 'and K still throws the vortex');
+
+// Juno's grenades on L (Nov 29, later, Adrian): the burst throws its thrower too, and anyone else near.
+[s, a, b] = match(SNIPER, SNIPER);
+a.h2 = SIM.MAFIA;
+onMain(a, 400);
+onMain(b, 500);
+a.f = 1;
+run(s, 1, (id) => (id === 0 ? KEY.SKILL2 : 0));
+assert.equal(s.gifts.length, 1, 'L lobs a grenade');
+let nadeHit = [0, 0];
+for (let i = 0; i < 45; i++) {
+  run(s, 1);
+  nadeHit = [Math.max(nadeHit[0], Math.abs(a.vx)), Math.max(nadeHit[1], Math.abs(b.vx))];
+}
+assert.ok(s.gifts.length === 0 && nadeHit[0] > 10 && nadeHit[1] > 10, `it went off and threw you both (${nadeHit})`);
+
+// A skill with a second press works from L, and its cooldown lands on L.
+[s, a, b] = match(SNIPER, TRAPPER);
+a.h2 = NINJA;
+onMain(a, 300);
+onMain(b, 800);
+assert.equal(press(a, KEY.SKILL2) & DID.DECOY, DID.DECOY);
+a.x = 500;
+assert.equal(press(a, KEY.SKILL2) & DID.TELEPORT, DID.TELEPORT, 'L swaps back to the log');
+assert.equal(a.x, 300);
+assert.deepEqual([a.cd, a.cd2 > 0], [0, true], 'K untouched, the log’s wait on L');
+
+// A cooldown crate cuts both slots; a refresh clears both.
+a.cd = a.cd2 = 300;
+applyItem(s, a, item('cd5'));
+assert.deepEqual([a.cd, a.cd2], [150, 150]);
+applyItem(s, a, item('refresh'));
+assert.deepEqual([a.cd, a.cd2], [0, 0]);
+
+// The campaign's K can hold other gear (`h1`) while you keep your look: K fires it, and your picture doesn't change.
+[s, a, b] = match(SNIPER, SNIPER);
+Object.assign(a, { h1: SANTA, h2: TRAPPER });
+onMain(a, 400);
+onMain(b, 700);
+assert.equal(press(a) & DID.GIFT, DID.GIFT, 'K tosses the gift');
+assert.equal(a.sk, 0, 'the Sniper’s picture stays');
+assert.ok(hasGear(a, SANTA) && hasGear(a, TRAPPER) && !hasGear(a, SNIPER));
+
+// Practice bots play by the same rules: each gets another hero's gear on L.
+{
+  const { createPractice } = await import('./site/practice.js');
+  const room = createPractice(3, 'easy', () => {});
+  room.send(JSON.stringify({ h: SNIPER, h2: TRAPPER }));
+  room.tick();
+  room.tick();
+  const [me, ...bots] = room.game.players;
+  assert.deepEqual([me.hero, me.h2], [SNIPER, TRAPPER]);
+  assert.ok(bots.every((p) => Number.isInteger(p.h2) && p.h2 !== p.hero), 'every bot has a second gear');
+}
+
 // Every hero's cooldown, as agreed.
-assert.deepEqual(SKILL_CD, [750, 450, 600, 750, 600, 450, 750, 600, 600, 450, 600, 750, 450, 750, 600, 750, 600, 750, 600, 600]);
+assert.deepEqual(SKILL_CD, [750, 450, 600, 750, 600, 450, 750, 600, 600, 450, 600, 750, 450, 750, 600, 750, 600, 750, 600, 600, 600]);
 
 // Sniper: 5 bullets, and using it again refills to 5 rather than adding.
 [s, a, b] = match(SNIPER, TRAPPER);
@@ -269,6 +469,170 @@ a.cd = 0;
 a.ammo = 3;
 press(a);
 assert.equal(a.ammo, 5, 'refill never stacks');
+
+// The sniper bullet is nearly instant, with the same reach and the same shove as before, and it can't jump over anyone.
+assert.ok(GUNS[SNIPER_GUN].speed >= GUNS[PISTOL].speed * 8, 'really fast');
+assert.equal(GUNS[SNIPER_GUN].speed * GUNS[SNIPER_GUN].life, 1080, 'the same reach');
+{
+  const m = newGame();
+  const [shooter, target] = [addPlayer(m, 0), addPlayer(m, 1)];
+  Object.assign(shooter, { hero: 0 });
+  Object.assign(target, { hero: 0, i: 0 });
+  startRound(m);
+  Object.assign(shooter, { x: 300, y: 420, g: true, f: 1, i: 0, gun: SNIPER_GUN, ammo: 5, c: 0 });
+  Object.assign(target, { x: 395, y: 420, g: true, i: 0, vx: 0 });
+  m.bullets = [];
+  m.pick = 0;
+  let held = KEY.SHOOT;
+  for (let t = 0; t < 3; t++) {
+    step(m, (id) => (id === 0 ? held : 0));
+    held = 0;
+  }
+  assert.ok(target.vx > 20, `a target closer than one bullet step still gets hit, vx ${target.vx}`);
+}
+
+// Nov 22 (Adrian): the pistol holds 12 rounds, then reloads by itself in 0.8 s. Holding J through the reload fires nothing.
+{
+  const m = newGame();
+  const a = addPlayer(m, 0);
+  a.hero = 0;
+  startRound(m);
+  assert.equal(a.pm, 12, 'a full magazine on spawn');
+  Object.assign(a, { gun: PISTOL, c: 0, i: 0 });
+  const at = [];
+  for (let t = 0; t < 200 && at.length < 13; t++) if (movePlayer(a, KEY.SHOOT) & DID.SHOT) at.push(t);
+  const gaps = at.slice(1).map((t, k) => t - at[k]);
+  assert.deepEqual(gaps.slice(0, 11), Array(11).fill(GUNS[PISTOL].cool), 'twelve rounds at the old fire rate');
+  assert.equal(gaps[11], GUNS[PISTOL].reload, 'then the reload, about 0.8 s');
+  assert.equal(GUNS[PISTOL].reload, Math.round(0.8 * STEPS_PER_SEC));
+  assert.equal(a.pm, 11, 'a fresh magazine after it');
+  // A body made without spawn (films, old saves) counts as loaded.
+  const b = { ...a, pm: undefined, pr: 0, c: 0 };
+  assert.ok(movePlayer(b, KEY.SHOOT) & DID.SHOT, 'no magazine field still shoots');
+}
+
+// Nov 18 (Adrian): in the campaign (`pierce`) the rifle's round goes through a row of five, shoving every one; elsewhere it stops at the first.
+for (const pierce of [true, false]) {
+  const m = newGame();
+  // The Drift: a random map was the Hidden Dojo one run in five, whose wall stops the round before anyone.
+  m.choice = 0;
+  m.pierce = pierce;
+  const shooter = addPlayer(m, 0);
+  const row = [1, 2, 3, 4, 5].map((id) => addPlayer(m, id));
+  startRound(m);
+  Object.assign(shooter, { hero: 0, x: 200, y: 420, g: true, f: 1, i: 0, gun: SNIPER_GUN, ammo: 5, c: 0 });
+  row.forEach((p, k) => Object.assign(p, { hero: 0, x: 300 + k * 32, y: 420, g: true, i: 0, vx: 0 }));
+  m.bullets = [];
+  m.pick = 0;
+  let held = KEY.SHOOT;
+  for (let t = 0; t < 3; t++) {
+    step(m, (id) => (id === 0 ? held : 0));
+    held = 0;
+  }
+  const shoved = row.filter((p) => p.vx > 20).length;  assert.equal(shoved, pierce ? 5 : 1, `pierce ${pierce}: ${shoved} shoved`);
+}
+
+// Nov 30 (Adrian): the campaign's round goes through anything in its line, walls included (each takes its hit once). Dec 1 (Adrian): no
+// free rifle any more; it spends a round and waits only the gun's own short wait (the 5 s is K's on a road).
+for (const pierce of [true, false]) {
+  const m = newGame();
+  m.choice = 0;
+  m.pierce = pierce;
+  const shooter = addPlayer(m, 0);
+  const target = addPlayer(m, 1);
+  startRound(m);
+  Object.assign(shooter, { hero: 0, x: 200, y: 420, g: true, f: 1, i: 0, gun: SNIPER_GUN, ammo: 5, c: 0 });
+  Object.assign(target, { hero: 0, x: 420, y: 420, g: true, i: 0, vx: 0 });
+  const wall = { id: -50, o: -1, x: 300, y: 420, hp: 1, mh: 1, t: 1e9, full: 1e9, ice: 1 };
+  m.walls.push(wall);
+  m.bullets = [];
+  m.pick = 0;
+  let held = KEY.SHOOT;
+  for (let t = 0; t < 3; t++) {
+    step(m, (id) => (id === 0 ? held : 0));
+    held = 0;
+  }
+  assert.ok(wall.hp <= 0, `pierce ${pierce}: the wall takes the hit`);
+  assert.equal(target.vx > 20, pierce, `pierce ${pierce}: the man behind the wall`);
+  assert.equal(shooter.ammo, 4, 'the rifle spends a round');
+  assert.ok(shooter.c > 0 && shooter.c <= GUNS[SNIPER_GUN].cool, `and waits only its own short wait (${shooter.c})`);
+}
+// Dec 5 (Adrian): the ice breaks to the rifle only; a pistol round stops on it and leaves it whole.
+{
+  const m = newGame();
+  m.choice = 0;
+  m.pierce = true;
+  const shooter = addPlayer(m, 0);
+  addPlayer(m, 1);
+  startRound(m);
+  Object.assign(shooter, { hero: 0, x: 200, y: 420, g: true, f: 1, i: 0, gun: PISTOL, c: 0 });
+  const wall = { id: -50, o: -1, x: 300, y: 420, hp: 1, mh: 1, t: 1e9, full: 1e9, ice: 1 };
+  m.walls.push(wall);
+  m.bullets = [];
+  m.pick = 0;
+  let held = KEY.SHOOT;
+  for (let t = 0; t < 20; t++) {
+    step(m, (id) => (id === 0 ? held : 0));
+    held = 0;
+  }
+  assert.equal(wall.hp, 1, 'a pistol round leaves the ice whole');
+  assert.equal(m.bullets.length, 0, 'and stops on it');
+}
+
+// Campaign bosses only: a longer net, a stronger trap, a longer wall on a shorter wait. Nobody else gets these.
+{
+  const fight = (tough, hero) => {
+    const m = newGame();
+    const [b, v] = [addPlayer(m, 0), addPlayer(m, 1)];
+    b.hero = hero;
+    v.hero = 0;
+    m.choice = 0;
+    startRound(m);
+    m.pick = 0;
+    // On the arena's widest floor, because a trap only catches someone standing on one.
+    const pl = [...PLATFORMS].sort((p, q) => q.w - p.w)[0];
+    const left = pl.x + 20;
+    Object.assign(b, { x: left, y: pl.y, g: true, f: 1, i: 0, tough });
+    Object.assign(v, { x: left + 120, y: pl.y, g: true, i: 0 });
+    return { m, b, v };
+  };
+  const castNet = (tough) => {
+    const { m, b, v } = fight(tough, TRAPPER);
+    let keys = KEY.SKILL;
+    for (let t = 0; t < 30 && !(v.n > 0); t++) {
+      step(m, (id) => (id === 0 ? keys : 0));
+      keys = 0;
+    }
+    return v.n;
+  };
+  const [bossNet, plainNet] = [castNet(true), castNet(undefined)];
+  assert.ok(bossNet > 35 && bossNet <= 45, `a boss's net holds 1.5 seconds, ${bossNet}`);
+  assert.ok(plainNet > 35 && plainNet <= 45, `and so does anyone else's, ${plainNet}`);
+
+  const walled = (tough) => {
+    const { m, b } = fight(tough, BOURBON);
+    step(m, (id) => (id === 0 ? KEY.SKILL : 0));
+    return { cd: b.cd, t: m.walls[0].t };
+  };
+  assert.ok(walled(true).cd > 290 && walled(true).cd <= 300 && walled(true).t > 440 && walled(true).t <= 450, 'a boss wall: 10 s wait, lasts 15 s');
+  assert.ok(walled(undefined).cd > 440 && walled(undefined).t <= 300, 'anyone else: 15 s wait, lasts 10 s');
+
+  const trapped = (tough) => {
+    const { m, b, v } = fight(tough, POACHER);
+    m.traps.push({ id: 99, x: v.x, y: v.y, vx: 0, vy: 0, o: 0, t: 500, g: true });
+    step(m, () => 0);
+    return v;
+  };
+  assert.ok(trapped(true).jw > 25 && trapped(true).jw <= 30 && trapped(true).ls > 85 && trapped(true).ls <= 90 && trapped(true).tr === 0, 'a boss trap: 1 s held, then 2 s of a light slow');
+  assert.ok(trapped(undefined).jw <= 24 && trapped(undefined).tr > 0 && trapped(undefined).ls === 0, 'anyone else: as before');
+  const slow = trapped(true);
+  Object.assign(slow, { jw: 0, vx: 0 });
+  for (let t = 0; t < 40; t++) movePlayer(slow, KEY.RIGHT);
+  const free = fight(undefined, POACHER).v;
+  Object.assign(free, { x: slow.x, vx: 0 });
+  for (let t = 0; t < 40; t++) movePlayer(free, KEY.RIGHT);
+  assert.ok(Math.abs(slow.vx) > Math.abs(free.vx) * 0.7 && Math.abs(slow.vx) < Math.abs(free.vx), 'just a little slower');
+}
 
 // Sniper bullets push harder both ways, and the pistol comes back after the 5th.
 const fire = (gun, ammo) => {
@@ -310,12 +674,12 @@ for (let gap = 40; gap < 300; gap += 7) {
   assert.ok(y.vx > 3, `missed at gap ${gap}`);
 }
 
-// Trapper: the net holds a player for 1 s, on a 15 s cooldown, and reaches across most of the arena.
+// Trapper: the net holds a player for 1.5 s, on a 15 s cooldown, and reaches across most of the arena.
 [s, a, b] = match(TRAPPER, SNIPER);
 onMain(a, 280);
 onMain(b, 680);
 a.f = 1;
-assert.equal(NET_STEPS, 30);
+assert.equal(NET_STEPS, 45);
 run(s, 1, skill(0));
 assert.equal(s.nets.length, 1);
 assert.equal(a.cd, SKILL_CD[TRAPPER]);
@@ -333,6 +697,21 @@ const heldVx = b.vx;
 s.bullets.push({ id: 900, x: b.x - 30, y: b.y - 18, vx: 18, vy: 0, o: 0, t: 5, k: 17, g: PISTOL });
 run(s, 1);
 assert.ok(b.vx > heldVx + 5, 'hits still push a netted player');
+
+// Dec 5: a shot on a respawn ward passes through with no push, but says so ('ward'), once; a dash dodges silently.
+[s, a, b] = match(SNIPER, SNIPER);
+onMain(a, 300);
+Object.assign(onMain(b, 420), { i: SIM.RESPAWN_SAFE });
+s.bullets.push({ id: 960, x: b.x - 30, y: b.y - 18, vx: 18, vy: 0, o: 0, t: 6, k: 17, g: PISTOL });
+s.fx.length = 0;
+run(s, 1);
+assert.equal(b.vx, 0, 'the ward takes no push');
+assert.equal(s.fx.filter((f) => f.k === 'ward' && f.id === b.id).length, 1, 'a shot off the ward pings');
+s.fx.length = 0;
+run(s, 1);
+assert.ok(!s.fx.some((f) => f.k === 'ward'), 'once per shot');
+Object.assign(onMain(b, 420), { i: DASH_STEPS, ds: 4 });
+assert.ok(!SIM.warded(b), 'a dash is no ward');
 
 // A missed net still spends the cooldown, and a shooter keeps shooting from inside a net.
 [s, a, b] = match(TRAPPER, SNIPER);
@@ -353,7 +732,11 @@ assert.equal(DECOY_STEPS, 210);
 assert.equal(press(a) & DID.DECOY, DID.DECOY);
 assert.equal(a.sx, 300);
 assert.equal(a.cd, 0, 'no cooldown while the decoy is up');
+// Level 1 reaches 250 (Adrian, Nov 13): from 400 away the press does nothing and the log stays.
 a.x = 700;
+assert.equal(press(a), 0, 'out of the log’s reach');
+assert.ok(a.st > 0);
+a.x = 500;
 assert.equal(press(a) & DID.TELEPORT, DID.TELEPORT);
 assert.equal(a.x, 300);
 assert.equal(a.st, 0);
@@ -374,7 +757,7 @@ assert.ok(a.cd >= SKILL_CD[NINJA] - 2, `cooldown after fade, got ${a.cd}`);
 [s, a] = match(NINJA);
 onMain(a, 300);
 press(a);
-a.x = 600;
+a.x = 500;
 a.n = 30;
 press(a);
 assert.equal(a.x, 300);
@@ -549,6 +932,48 @@ Object.assign(onMain(a, 300), { n: 30 });
 assert.equal(movePlayer(a, KEY.DASH) & DID.DASH, 0, 'no dash in a net');
 assert.ok(a.n > 0);
 
+// While dashing, everything passes through you: a bullet and a net fired into your path go on by.
+[s, a, b] = match(SNIPER, TRAPPER);
+onMain(a, 300);
+onMain(b, 700);
+a.f = 1;
+s.bullets.push({ id: 951, x: 360, y: a.y - 18, vx: -18, vy: 0, o: 1, t: 20, k: 10, g: PISTOL });
+s.nets.push({ id: 952, x: 380, y: a.y - 18, vx: -32, vy: 0, o: 1, t: 28 });
+run(s, 3, (id) => (id === 0 ? KEY.DASH : 0));
+assert.ok(a.n === 0 && a.ds > 0, 'not netted mid-dash');
+assert.ok(s.bullets.some((u) => u.id === 951) || a.vx > 0, 'the bullet passed through');
+assert.ok(s.nets.some((n) => n.id === 952) || a.n === 0, 'the net passed through');
+run(s, 12);
+assert.equal(a.n, 0, 'and never caught you');
+
+// Nov 27 (Adrian): the dash is longer and farther: 8 steps, safe for all of them, about 160 px from standing (was 5 and about 95).
+[s, a, b] = match(SNIPER, TRAPPER);
+onMain(a, 150);
+onMain(b, 800);
+a.f = 1;
+{
+  const x0 = a.x;
+  run(s, 1, (id) => (id === 0 ? KEY.DASH : 0));
+  for (let k = 1; k < DASH_STEPS; k++) {
+    assert.ok(a.ds > 0 && a.i > 0, `still dashing and safe on step ${k}`);
+    run(s, 1);
+  }
+  assert.equal(a.ds, 0, 'over after 8 steps');
+  assert.ok(Math.abs(a.x - x0 - ((DASH_STEPS - 1) * DASH_SPEED + MAX_RUN)) < 1, `covers ${(a.x - x0).toFixed(1)} px`);
+}
+
+// Nov 27: a landing's event says how hard it came down (v, the fall speed), so its dust matches the fall.
+[s, a, b] = match(SNIPER, TRAPPER);
+onMain(a, 300);
+onMain(b, 800);
+Object.assign(a, { y: a.y - 200, g: false, vy: 0 });
+s.fx.length = 0;
+for (let k = 0; k < 40 && !(a.g && k > 1); k++) run(s, 1);
+{
+  const landed = s.fx.find((f) => f.k === 'land' && f.id === a.id);
+  assert.ok(landed && landed.v >= 19, `a big fall lands hard (${landed?.v})`);
+}
+
 // Every hit pushes 20% harder than before.
 [s, a, b] = match(SNIPER, TRAPPER);
 onMain(b, 450);
@@ -718,7 +1143,7 @@ run(s, 30, skill(0));
 assert.equal(b.hk, 0, 'nothing behind the thrower');
 // The hook can't fly through a wall, even at this speed.
 for (let x = 340; x < 400; x += 7) {
-  [s, a, b] = match(ANGLER, MOSSBACK);
+  [s, a, b] = match(ANGLER, BOURBON);
   Object.assign(onMain(a, 300), { f: 1 });
   onMain(b, 600);
   s.walls.push({ id: 900, o: 1, x, y: PLATFORMS[0].y, hp: 10, t: 100 });
@@ -780,14 +1205,834 @@ run(s, 1);
 assert.equal(s.dogs.length, 0);
 assert.ok(GUNS[FLAME].dmg < 0.2 && GUNS[MINIGUN].dmg < 1);
 
-// Mossback: a wall in front of you. Nobody walks through it, bullets stop, and it can be stood on.
-[s, a, b] = match(MOSSBACK, SNIPER);
+// William's turret (Area 13): lands at his feet, waits 3 s, then fires every 1.5 s at where you are. Never at him.
+[s, a, b] = match(HANDLER, SNIPER);
+onMain(a, 300);
+const holdB = () => onMain(b, 620);
+throwTurret(s, a);
+for (let i = 0; i < 60 && !s.turrets[0].g; i++) {
+  holdB();
+  run(s, 1);
+}
+const tur = s.turrets[0];
+assert.ok(tur.g && tur.y === PLATFORMS[0].y && Math.abs(tur.x - 300) < 40, 'lands at his feet');
+const turretShots = () => s.fx.filter((f) => f.k === 'turretshot').length;
+const firedAt = [];
+let turretHits = 0;
+for (let i = 1; i <= TURRET_WARM + TURRET_FIRE * 2; i++) {
+  const had = turretShots();
+  holdB();
+  run(s, 1);
+  if (turretShots() > had) firedAt.push(i);
+  if (b.vx > 0) turretHits++;
+}
+assert.deepEqual(firedAt, [TURRET_WARM, TURRET_WARM + TURRET_FIRE, TURRET_WARM + TURRET_FIRE * 2], 'first shot 3 s after landing, then every 1.5 s');
+assert.ok(turretHits >= 1, 'hits someone standing still');
+assert.equal(a.vx, 0, 'never hits William');
+// 6 shots break it.
+for (let i = 0; i < TURRET_HP; i++) {
+  assert.equal(s.turrets.length, 1, `still up after ${i} shots`);
+  s.bullets.push({ id: 5000 + i, x: tur.x + 40, y: tur.y - 12, vx: -18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
+  Object.assign(b, { x: 900, y: 100, i: 1e9 });
+  run(s, 2);
+}
+assert.equal(s.turrets.length, 0, 'breaks on the 6th shot');
+assert.ok(s.fx.some((f) => f.k === 'turretout'));
+// Left alone, it breaks itself 15 s after landing.
+[s, a, b] = match(HANDLER, SNIPER);
+onMain(a, 300);
+throwTurret(s, a);
+Object.assign(b, { x: 900, y: 100, i: 1e9 });
+run(s, 30);
+assert.ok(s.turrets[0].g && s.turrets[0].t <= TURRET_LIFE);
+s.turrets[0].t = 2;
+run(s, 3);
+assert.equal(s.turrets.length, 0, 'gone when its time is up');
+
+// William's laser: three beams one after another. Each warns 1.5 s, then throws anyone at that height but him hard toward the nearer side.
+[s, a, b] = match(HANDLER, SNIPER);
+const beamY = PLATFORMS[0].y - 18;
+fireLasers(s, 0, [beamY, 60, 30]);
+const holdBoth = () => (onMain(a, 300), onMain(b, 620));
+for (let i = 0; i < LASER_WARN; i++) {
+  holdBoth();
+  run(s, 1);
+  assert.equal(b.vx, 0, 'only a warning yet');
+}
+holdBoth();
+run(s, 1);
+assert.ok(b.vx > 60, `a huge push to the right, got ${b.vx}`);
+assert.equal(a.vx, 0, 'never his own');
+const warns = () => s.fx.filter((f) => f.k === 'laserwarn').length;
+assert.equal(warns(), 1, 'one beam at a time');
+run(s, LASER_EACH - LASER_WARN - 1);
+assert.equal(warns(), 1);
+run(s, 1);
+assert.equal(warns(), 2, 'the next starts as the last one ends');
+run(s, LASER_EACH * 2);
+assert.equal(s.lasers.length, 0);
+// A dash timed on the flash gets through it.
+[s, a, b] = match(HANDLER, SNIPER);
+fireLasers(s, 0, [beamY]);
+for (let i = 0; i < LASER_WARN; i++) {
+  holdBoth();
+  run(s, 1);
+}
+holdBoth();
+b.i = 5;
+run(s, LASER_LIVE + 2);
+assert.ok(!s.fx.some((f) => f.k === 'laserhit'), 'dashed through');
+assert.ok(LASER_LIVE <= 5, 'shorter than a dash is safe');
+
+// The Boss's Typewriter (Area 2): a warning, then the stream runs along one row from his side; whoever it passes with feet on that row is
+// thrown the way it runs. Never him; a dash or a jump gets through; it cleans itself up.
+[s, a, b] = match(SNIPER, SNIPER);
+const tyRow = PLATFORMS[0].y;
+const tyHold = (bx = 620) => (onMain(a, 300), onMain(b, bx));
+startSpray(s, 0, tyRow, 1);
+for (let i = 0; i < SPRAY_WARN; i++) {
+  tyHold();
+  run(s, 1);
+  assert.equal(b.vx, 0, 'only the warning yet');
+}
+for (let i = 0; i < SPRAY_SWEEP && !s.fx.some((f) => f.k === 'sprayhit'); i++) {
+  tyHold();
+  run(s, 1);
+}
+assert.ok(b.vx > 20, `thrown along the row, got ${b.vx}`);
+assert.ok(!s.fx.some((f) => f.k === 'sprayhit' && f.id === a.id), 'never its owner');
+run(s, SPRAY_SWEEP + SPRAY_FADE + 2);
+assert.equal(s.sprays.length, 0, 'gone after its sweep');
+// Dashing through it, or up in the air over it: untouched.
+for (const how of ['dash', 'jump']) {
+  [s, a, b] = match(SNIPER, SNIPER);
+  startSpray(s, 0, tyRow, 1);
+  let hit = false;
+  for (let i = 0; i < SPRAY_WARN + SPRAY_SWEEP + 2; i++) {
+    tyHold();
+    if (how === 'dash') b.i = 5;
+    else Object.assign(b, { y: tyRow - 60, g: false, vy: 0 });
+    run(s, 1);
+    hit ||= s.fx.some((f) => f.k === 'sprayhit');
+  }
+  assert.ok(!hit, `a ${how} gets through the Typewriter`);
+}
+
+// Ken's rockslide: a warning, then boulders drop on the row's far end and bound along it, throwing whoever they meet the way they roll. Never Ken.
+[s, a, b] = match(TRAPPER, SNIPER);
+startSlide(s, 0, PLATFORMS[0].y, 1);
+const holdKen = () => (onMain(a, 300), onMain(b, 600));
+for (let i = 0; i < SLIDE_WARN; i++) {
+  holdKen();
+  run(s, 1);
+}
+assert.equal(s.boulders.length, 1, 'the first rock comes as the warning ends');
+const rockHit = () => s.fx.some((f) => f.k === 'boulderhit');
+assert.ok(!rockHit(), 'only a warning yet');
+for (let i = 0; i < 150 && !rockHit(); i++) {
+  holdKen();
+  run(s, 1);
+}
+assert.ok(b.vx > 20, `thrown the way it rolls, got ${b.vx}`);
+assert.ok(!s.fx.some((f) => f.k === 'boulderhit' && f.id === 0), 'never Ken');
+run(s, SLIDE_GAP * SLIDE_ROCKS + 200);
+assert.equal(s.fx.filter((f) => f.k === 'boulderland').length, SLIDE_ROCKS);
+assert.ok(!s.boulders.length && !s.slides.length, 'all gone off the end');
+// A dash gets through it.
+[s, a, b] = match(TRAPPER, SNIPER);
+startSlide(s, 0, PLATFORMS[0].y, 1);
+for (let i = 0; i < SLIDE_WARN + 150; i++) {
+  holdKen();
+  b.i = 5;
+  run(s, 1);
+}
+assert.ok(!rockHit(), 'dashed through');
+// Dec 6: on Ken's Rise the rocks break off the cliff lip on the side they roll from and come down on the row's end, every row.
+{
+  const rise = MAPS.findIndex((m) => m.name === 'Ken’s Rise');
+  for (const [row, f] of [[0, 1], [0, -1], [3, 1], [6, -1], [7, -1]]) {
+    const out = match(TRAPPER, SNIPER);
+    out[0].map = rise;
+    useMap(rise);
+    const y = PLATFORMS[row].y;
+    const end = startSlide(out[0], 0, y, f);
+    const lip = MAPS[rise].slideFrom[f > 0 ? 0 : 1];
+    run(out[0], SLIDE_WARN);
+    const rock = out[0].boulders[0];
+    // One step in already: back it up to where it broke off.
+    assert.ok(rock && Math.abs(rock.x - rock.vx - lip[0]) < 0.01 && Math.abs(rock.y - rock.vy - lip[1]) < 0.01, `row ${row}: it starts on the lip, got ${rock?.x},${rock?.y}`);
+    let landed = null;
+    for (let i = 0; i < 80 && !landed; i++) {
+      run(out[0], 1);
+      landed = out[0].fx.find((q) => q.k === 'boulderland');
+    }
+    assert.ok(landed && landed.y === y && Math.abs(landed.x - end) < 14, `row ${row}: down on the row's end ${end}, got ${landed?.x},${landed?.y}`);
+  }
+  const far = offLip([12, 90], { x: 266, y: 195 });
+  assert.ok(Math.abs(far.vx) <= BOULDER_SPEED + 0.01 && far.vy < 0, 'a far end gets a toss, never faster across than a roll');
+  useMap(0);
+}
+
+// Ken's big throw: its shadow follows you, stops, and anyone under it when it lands is held 2 s. Out from under it in time is free.
+[s, a, b] = match(TRAPPER, SNIPER);
+onMain(a, 300);
+onMain(b, 600);
+throwBigNet(s, a);
+run(s, BIG_WIND + BIG_FOLLOW);
+assert.ok(Math.abs(s.bignets[0].x - 600) < 5, `the shadow found you, at ${s.bignets[0].x}`);
+run(s, BIG_DROP);
+assert.equal(b.n, BIG_HOLD, 'held under it');
+assert.equal(a.n, 0, 'never Ken');
+[s, a, b] = match(TRAPPER, SNIPER);
+onMain(a, 300);
+onMain(b, 500);
+throwBigNet(s, a);
+run(s, BIG_WIND + BIG_FOLLOW);
+b.x += BIG_R + 20;
+run(s, BIG_DROP);
+assert.equal(b.n, 0, 'out from under it once it stopped following');
+
+// Emman's bear: the cage hangs over the far end of your floor, harmless, then drops; the bear roars and charges you, and throws whoever it meets, Emman too.
+const main = PLATFORMS[0];
+[s, a, b] = match(POACHER, SNIPER);
+onMain(a, 300);
+onMain(b, 600);
+const bx = looseBear(s, 0, b);
+assert.ok(bx < 400, `the far end from you, at ${bx}`);
+const bear = s.bears[0];
+const bearHit = (id) => s.fx.some((f) => f.k === 'bearhit' && (id === undefined || f.id === id));
+const holdBear = () => (onMain(a, 300), onMain(b, 600));
+for (let i = 0; i < CAGE_WARN; i++) {
+  holdBear();
+  run(s, 1);
+}
+assert.equal(bear.st, BEAR.FALL, 'the rope is cut as the warning ends');
+assert.ok(!s.fx.some((f) => f.k === 'cagecrush') && !bearHit(), 'nothing hits while it hangs');
+for (let i = 0; i < 30 && bear.st === BEAR.FALL; i++) run(s, 1);
+assert.equal(bear.cy, main.y, 'the cage lands on the floor');
+assert.ok(CAGE_HANG > 0);
+for (let i = 0; i < 120 && !bearHit(1); i++) {
+  onMain(b, 600);
+  run(s, 1);
+}
+assert.ok(bearHit(1), 'it ran you down');
+assert.ok(b.vx > 20, `thrown the way it ran, got ${b.vx}`);
+// Emman standing in its way gets it too.
+[s, a, b] = match(POACHER, SNIPER);
+onMain(a, 500);
+onMain(b, 650);
+looseBear(s, 0, b);
+s.bears[0].x = 320;
+for (let i = 0; i < 200 && !s.fx.some((f) => f.k === 'bearhit' && f.id === 0); i++) {
+  onMain(a, 500);
+  onMain(b, 650);
+  run(s, 1);
+}
+assert.ok(s.fx.some((f) => f.k === 'bearhit' && f.id === 0), 'his own bear throws him too');
+// A dash gets through it, and shots send it off.
+[s, a, b] = match(POACHER, SNIPER);
+onMain(a, 300);
+onMain(b, 600);
+looseBear(s, 0, b);
+for (let i = 0; i < 200; i++) {
+  holdBear();
+  b.i = 5;
+  run(s, 1);
+}
+assert.ok(!bearHit(1), 'dashed through');
+[s, a, b] = match(POACHER, SNIPER);
+onMain(a, 300);
+onMain(b, 600);
+looseBear(s, 0, b);
+run(s, CAGE_WARN + 40);
+const shot = s.bears[0];
+assert.ok(shot.st >= BEAR.ROAR, `out of the cage, state ${shot.st}`);
+for (let i = 0; i < BEAR_HP; i++) s.bullets.push({ id: s.nextId++, o: 1, x: shot.x + 30, y: shot.y - 20, vx: -20, vy: 0, t: 30, g: 0 });
+run(s, 2);
+assert.ok(shot.hp <= 0 && shot.st === BEAR.FLEE, `shot ${BEAR_HP} times it runs, hp ${shot.hp} state ${shot.st}`);
+assert.ok(GUNS[0].dmg === undefined || GUNS[0].dmg <= 1, 'a pistol shot is one');
+s.fx.length = 0;
+run(s, 300);
+assert.ok(!s.fx.some((f) => f.k === 'bearhit'), 'harmless once it runs');
+assert.equal(s.bears.length, 0, 'gone into the trees');
+
+// Emman's snare line: three nooses, one under you. Standing in it when it springs hangs you by the ankles; a hit cuts you down flying.
+[s, a, b] = match(POACHER, SNIPER);
+onMain(a, 300);
+onMain(b, 600);
+const spots = setSnares(s, 0, b);
+assert.equal(spots.length, 3);
+assert.equal(spots[0].x, 600, 'one right under you');
+for (let i = 0; i < SNARE_WARN - 1; i++) {
+  onMain(a, 300);
+  onMain(b, 600);
+  run(s, 1);
+}
+assert.equal(b.n, 0, 'nothing yet');
+run(s, 1);
+assert.equal(b.n, SNARE_HOLD - 0, 'hoisted');
+run(s, 3);
+assert.equal(b.y, main.y - SNARE_LIFT, 'hanging off the floor');
+assert.equal(b.x, 600, 'right over the noose');
+push(s, b, 20, -6, 0);
+run(s, 1);
+assert.equal(b.n, 0, 'a hit cuts the line');
+assert.ok(b.vx > 5, 'and you fly');
+// Out of the loop, or dashing, it whips up empty. Never Emman.
+[s, a, b] = match(POACHER, SNIPER);
+onMain(a, 300);
+onMain(b, 600);
+setSnares(s, 0, b);
+s.snares.push({ id: 99, o: 0, x: 300, y: main.y, t: 0, c: -1, side: 1 });
+run(s, 2);
+b.x += SNARE_R + 5;
+run(s, SNARE_WARN);
+assert.equal(b.n, 0, 'stepped out of it');
+assert.equal(a.n, 0, 'never his own');
+[s, a, b] = match(POACHER, SNIPER);
+onMain(b, 600);
+setSnares(s, 0, b);
+for (let i = 0; i < SNARE_WARN + 2; i++) {
+  onMain(b, 600);
+  b.i = 3;
+  run(s, 1);
+}
+assert.equal(b.n, 0, 'dashed through');
+run(s, SNARE_HOLD * 2);
+assert.equal(s.snares.length, 0, 'all gone');
+
+// Emman's drive: a warning, then everyone but him drifts toward the edge, slower than you can walk back.
+[s, a, b] = match(POACHER, SNIPER);
+onMain(a, 300);
+onMain(b, 500);
+startDrive(s, 0, 1);
+run(s, DRIVE_WARN);
+assert.equal(b.x, 500, 'nothing during the horn');
+run(s, 10);
+assert.ok(Math.abs(b.x - (500 + DRIVE_PUSH * 10)) < 0.01, `drifting, at ${b.x}`);
+assert.equal(a.x, 300, 'never him');
+assert.ok(DRIVE_PUSH < 6.5 / 2, 'walking against it wins');
+run(s, DRIVE_LIVE);
+assert.equal(s.drives.length, 0);
+
+// Bourbon's groundswell: nothing while it builds; then a crest runs out from him along the floors and throws whoever it reaches
+// with their feet down, away from him. In the air as it reaches you, or dashing, and it passes under you. Never him.
+const holdMoss = () => (onMain(a, 300), onMain(b, 600));
+const did = (k, id) => s.fx.some((f) => f.k === k && (id === undefined || f.id === id));
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+startSwell(s, 0);
+for (let i = 0; i < SWELL_WARN; i++) {
+  holdMoss();
+  run(s, 1);
+}
+assert.ok(!did('swellhit') && b.vx === 0, 'only a warning yet');
+let crest = 0;
+for (; crest < 60 && !did('swellhit'); crest++) {
+  holdMoss();
+  run(s, 1);
+}
+assert.ok(Math.abs(crest - 300 / SWELL_SPEED) <= 2, `it took the crest ${crest} steps to run 300 px`);
+assert.ok(b.vx > 20 && b.vy < 0, `thrown up and away from him, got ${b.vx}, ${b.vy}`);
+assert.ok(!did('swellhit', 0), 'never Bourbon');
+run(s, 200);
+assert.equal(s.swells.length, 0, 'gone once it has run off the floors');
+// In the air as it passes: nothing, and landing after it has passed is nothing too.
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+startSwell(s, 0);
+for (let i = 0; i < SWELL_WARN + 40; i++) {
+  onMain(a, 300);
+  Object.assign(b, { x: 600, y: PLATFORMS[0].y - 40, vx: 0, vy: 0, g: false });
+  run(s, 1);
+}
+assert.ok(!did('swellhit'), 'jumped it');
+for (let i = 0; i < 30; i++) {
+  holdMoss();
+  run(s, 1);
+}
+assert.ok(!did('swellhit'), 'it has passed');
+[s, a, b] = match(BOURBON, SNIPER);
+startSwell(s, 0);
+for (let i = 0; i < SWELL_WARN + 40; i++) {
+  holdMoss();
+  b.i = 5;
+  run(s, 1);
+}
+assert.ok(!did('swellhit'), 'dashed through');
+
+// Bourbon's standing stone: a ring under you, harmless, then a stone bursts up there and throws you straight up. It stands as a wall, then goes.
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+const stoneAt = startStone(s, 0, b);
+assert.deepEqual(stoneAt, { x: 600, y: PLATFORMS[0].y }, 'right under you');
+for (let i = 0; i < STONE_WARN - 1; i++) {
+  holdMoss();
+  run(s, 1);
+}
+assert.ok(!did('stonehit') && s.walls.length === 0, 'only the ring yet');
+holdMoss();
+run(s, 1);
+assert.equal(s.walls.length, 1);
+assert.ok(s.walls[0].stone && s.walls[0].x === 600, 'a stone, where the ring was');
+assert.ok(b.vy < -15, `thrown up, got ${b.vy}`);
+assert.ok(b.vx > 50, `thrown hard toward the nearer side, got ${b.vx}`);
+assert.ok(!did('stonehit', 0), 'never him');
+// A shot at it stops on it.
+s.bullets.push({ id: s.nextId++, o: 1, x: 640, y: PLATFORMS[0].y - 30, vx: -20, vy: 0, t: 30, k: 21, g: 0 });
+run(s, 4);
+assert.equal(s.walls[0].hp, WALL_HP - 1, 'it takes the shot');
+run(s, STONE_LIFE);
+assert.equal(s.walls.length, 0, 'it goes after its time');
+assert.ok(did('stonedown'));
+// Off the ring in time, or dashing: free.
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+startStone(s, 0, b);
+run(s, 10);
+for (let i = 0; i < STONE_WARN; i++) {
+  onMain(a, 300);
+  onMain(b, 600 + STONE_R + 4);
+  run(s, 1);
+}
+assert.ok(!did('stonehit'), 'stepped off the ring');
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+startStone(s, 0, b);
+for (let i = 0; i < STONE_WARN + 2; i++) {
+  holdMoss();
+  b.i = 5;
+  run(s, 1);
+}
+assert.ok(!did('stonehit'), 'dashed through');
+
+// Adrian, Nov 15: a stone's hit is surely dead, even from the middle and steering back the whole way.
+[s, a, b] = match(BOURBON, SNIPER);
+onMain(a, 300);
+onMain(b, 500);
+startStone(s, 0, b);
+run(s, STONE_WARN);
+assert.ok(did('stonehit'));
+run(s, 120, (id) => (id === 1 ? KEY.LEFT : 0));
+assert.ok(did('ko', 1), 'off the side');
+
+// Bourbon's Shifting Grove: A → B → C → A. Every slab of every formation is on the bots' map; a gliding slab carries whoever stands on it,
+// a sinking one takes its rider under, and he hovers through the move and comes down on the new formation.
+for (const [n, form] of GROVE_FORMS.entries()) {
+  assert.ok(navFor(form.filter(Boolean)).hops.every((h) => h.every(Number.isFinite)), `formation ${n}: every slab reachable`);
+}
+let c;
+[s, a, b, c] = match(BOURBON, SNIPER, SNIPER);
+const onSlab = (p, pl, dx) => Object.assign(p, { x: pl.x + dx, y: pl.y, vx: 0, vy: 0, g: true, j: 2, i: 0 });
+onSlab(a, GROVE_FORMS[0][7], 65);
+onSlab(b, GROVE_FORMS[0][9], 80);
+onSlab(c, GROVE_FORMS[0][0], 130);
+assert.equal(startShift(s, 0), 1, 'A to B first');
+const cLives = c.lives;
+run(s, GROVE_END);
+assert.ok(b.g && b.y === 345 && b.x === 480, `carried down to B's middle, at ${b.x}, ${b.y}`);
+assert.ok(did('ko', 2) && c.lives === cLives - 1, 'rode the sinking slab under');
+run(s, 20);
+assert.ok(a.g && a.y === 270 && a.x > 220 && a.x < 330, `he came down on B's left slab, at ${a.x}, ${a.y}`);
+const shape = () => PLATFORMS.map(({ x, y, w }) => [x, y, w]);
+const formShape = (n) => GROVE_FORMS[n].filter(Boolean).map(({ x, y, w }) => [x, y, w]);
+assert.deepEqual(shape(), formShape(1));
+assert.equal(startShift(s, 0), 2);
+run(s, GROVE_END);
+assert.deepEqual(shape(), formShape(2));
+assert.equal(startShift(s, 0), 0);
+run(s, GROVE_END);
+assert.deepEqual(shape(), formShape(0), 'back to A');
+// His outro (Last Command): a shift under way ends at once, then the grove goes straight home to A from wherever it is, without him.
+assert.equal(startShift(s, 0), 1);
+run(s, GROVE_WARN + 5);
+endShift(s);
+assert.deepEqual(shape(), formShape(1), 'mid-shift: finished at once');
+s.players = s.players.filter((p) => p.id !== 0);
+assert.equal(startShift(s, 0, 0), 0, 'B straight home to A');
+run(s, GROVE_END);
+assert.deepEqual(shape(), formShape(0), 'home to A for Area 7');
+
+// Bourbon's little ones: three rings, one on your floor a way off. They drop, get up, and come at you; walking into one shoves you.
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+const drops = dropLittles(s, 0, b);
+assert.equal(drops.length, 3);
+assert.ok(drops[0].y === PLATFORMS[0].y && Math.abs(drops[0].x - 600) >= 60, `on your floor, a way off: ${drops[0].x}`);
+for (let i = 0; i < LITTLE_WARN; i++) {
+  holdMoss();
+  run(s, 1);
+}
+assert.ok(s.littles.every((l) => l.st === LITTLE.WAIT || l.st === LITTLE.FALL) && !did('littlebump'), 'only the canopy yet');
+for (let i = 0; i < 150 && !did('littlebump'); i++) {
+  holdMoss();
+  run(s, 1);
+}
+assert.ok(did('littlebump', 1), 'it walked into you');
+assert.ok(b.vx > 5, `shoved away from it, got ${b.vx}`);
+// Land on one: it's flattened and you bounce.
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+dropLittles(s, 0, b);
+run(s, LITTLE_WARN + 60);
+const walker = s.littles.find((l) => l.st === LITTLE.WALK && l.y === PLATFORMS[0].y);
+assert.ok(walker, 'one walking on your floor');
+Object.assign(b, { x: walker.x, y: walker.y - LITTLE_H - 30, vx: 0, vy: 0, g: false });
+for (let i = 0; i < 20 && walker.st === LITTLE.WALK; i++) {
+  onMain(a, 300);
+  b.x = walker.x;
+  run(s, 1);
+}
+assert.equal(walker.st, LITTLE.FLAT, 'flattened');
+assert.ok(b.vy < 0, 'and you bounce off it');
+// A shot sends one flying; Bourbon walks through his own; they're gone after a while.
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+dropLittles(s, 0, b);
+run(s, LITTLE_WARN + 60);
+const shotOne = s.littles.find((l) => l.st === LITTLE.WALK);
+s.bullets.push({ id: s.nextId++, o: 1, x: shotOne.x + 30, y: shotOne.y - 10, vx: -20, vy: 0, t: 30, k: 21, g: 0 });
+run(s, 2);
+assert.equal(shotOne.st, LITTLE.FLOWN, 'shot off');
+const mine = s.littles.find((l) => l.st === LITTLE.WALK);
+for (let i = 0; i < 40; i++) {
+  onMain(a, mine.x);
+  onMain(b, 900);
+  run(s, 1);
+}
+assert.ok(!did('littlebump', 0), 'never him');
+run(s, LITTLE_LIFE + 60);
+assert.equal(s.littles.length, 0, 'all gone back into the moss');
+assert.ok(LITTLE_GAP > 0);
+
+// Rods' kit, in his old grotto: islands at 420, the bridge at 345, four ledges at 270, two at 195, the top shelf at 120. Nov 28 his map became
+// the Fishery (boats that float); the kit's checks keep the old layout as a test-only map, the Fishery's own checks follow them.
+const GROTTO =
+  MAPS.push({
+    name: 'Rods’ old grotto (test)',
+    spawn: [90, 870, 235, 725],
+    platforms: [
+      { x: 120, y: 420, w: 230 }, { x: 610, y: 420, w: 230 }, { x: 390, y: 345, w: 180 }, { x: 15, y: 270, w: 150 }, { x: 255, y: 270, w: 110 },
+      { x: 595, y: 270, w: 110 }, { x: 795, y: 270, w: 150 }, { x: 130, y: 195, w: 130 }, { x: 700, y: 195, w: 130 }, { x: 400, y: 120, w: 160 },
+    ],
+  }) - 1;
+const grotto = () => {
+  const out = match(ANGLER, SNIPER);
+  out[0].map = GROTTO;
+  useMap(GROTTO);
+  return out;
+};
+const stand = (p, x, y) => Object.assign(p, { x, y, vx: 0, vy: 0, g: true, j: 2, i: 0, c: 0, b: 0 });
+const hang = (p, x, y) => Object.assign(p, { x, y, vx: 0, vy: 0, g: false, i: 0 });
+
+// The flood: nothing during the warning; then the bottom row is under water and anyone on it is out, Rods too, a dash or not. The bridge stays dry.
+[s, a, b] = grotto();
+const lives = b.lives;
+startFlood(s, 0);
+assert.equal(floodTop(s), 420 - 14, 'the waterline is just over the bottom row');
+for (let i = 0; i < FLOOD_WARN; i++) {
+  stand(a, 480, 345);
+  stand(b, 200, 420);
+  run(s, 1);
+}
+assert.equal(b.lives, lives, 'only a warning yet');
+for (let i = 0; i < FLOOD_RISE && b.lives === lives; i++) {
+  stand(a, 480, 345);
+  stand(b, 200, 420);
+  run(s, 1);
+}
+assert.equal(b.lives, lives - 1, 'drowned on the bottom row');
+assert.ok(s.fx.some((f) => f.k === 'ko' && f.id === 1 && f.sea), 'a KO in the water');
+for (let i = 0; i < FLOOD_HOLD; i++) {
+  stand(a, 480, 345);
+  run(s, 1);
+}
+assert.equal(a.lives, lives, 'the bridge is dry');
+run(s, FLOOD_RISE + FLOOD_DRAIN + FLOOD_AFTER);
+assert.equal(s.floods.length, 0, 'drained and gone');
+stand(b, 200, 420);
+run(s, 5);
+assert.equal(b.lives, lives - 1, 'the bottom row is safe again');
+[s, a, b] = grotto();
+startFlood(s, 0);
+for (let i = 0; i < FLOOD_WARN + FLOOD_RISE; i++) {
+  if (a.lives === lives) stand(a, 700, 420);
+  if (b.lives === lives) {
+    stand(b, 200, 420);
+    b.i = 5;
+  }
+  run(s, 1);
+}
+assert.equal(a.lives, lives - 1, 'Rods drowns in his own flood');
+assert.equal(b.lives, lives - 1, 'a dash is no help under water');
+
+// The swing: at you on the ledge, from his shelf. Nothing while he's hauled up and hangs; then he comes down the arc and kicks you the way he's going.
+[s, a, b] = grotto();
+stand(a, 850, 270);
+stand(b, 650, 270);
+const sw = startSwing(s, 0, b);
+assert.ok(sw && sw.cx === 650 && sw.f === -1, 'over you, swinging your way from his side');
+for (let i = 0; i < SWING_WARN; i++) {
+  stand(b, 650, 270);
+  run(s, 1);
+}
+assert.ok(!did('swinghit') && b.vx === 0, 'only the warning yet');
+assert.ok(a.y < 270 - 60, `hauled up off his shelf, at ${a.y}`);
+for (let i = 0; i < SWING_TIME && !did('swinghit'); i++) {
+  stand(b, 650, 270);
+  run(s, 1);
+}
+assert.ok(did('swinghit', 1) && b.vx < -20, `kicked the way he swings, got ${b.vx}`);
+run(s, 90);
+assert.equal(s.swings.length, 0);
+assert.ok(a.g && a.lives === lives, 'let go over a floor and landed on it');
+// Against the wall on the far ledge, it still comes through you: the hook bites further in.
+[s, a, b] = grotto();
+stand(a, 850, 270);
+stand(b, 90, 270);
+const wallSwing = startSwing(s, 0, b);
+assert.ok(wallSwing && wallSwing.cx > 90, 'a swing even by the wall');
+for (let i = 0; i < SWING_WARN + SWING_TIME && !did('swinghit'); i++) {
+  stand(b, 90, 270);
+  run(s, 1);
+}
+assert.ok(did('swinghit', 1), 'and it reaches you');
+// Off the arc (down on the bridge), or dashing: he misses.
+[s, a, b] = grotto();
+stand(a, 850, 270);
+stand(b, 650, 270);
+startSwing(s, 0, b);
+for (let i = 0; i < SWING_WARN + SWING_TIME; i++) {
+  stand(b, 480, 345);
+  run(s, 1);
+}
+assert.ok(!did('swinghit'), 'off the arc');
+[s, a, b] = grotto();
+stand(a, 850, 270);
+stand(b, 650, 270);
+startSwing(s, 0, b);
+for (let i = 0; i < SWING_WARN + SWING_TIME; i++) {
+  stand(b, 650, 270);
+  b.i = 5;
+  run(s, 1);
+}
+assert.ok(!did('swinghit'), 'dashed through');
+// A hit on him mid-swing breaks his grip.
+[s, a, b] = grotto();
+stand(a, 850, 270);
+stand(b, 650, 270);
+startSwing(s, 0, b);
+run(s, SWING_WARN + 3);
+push(s, a, 8, -2, 1);
+run(s, 1);
+assert.equal(s.swings.length, 0, 'let go');
+assert.ok(did('swingdrop'));
+
+// The gill nets: on the two gaps nearest you. Nothing while they fly; then jump into one and you hang in it, until he reels and throws you at him.
+[s, a, b] = grotto();
+stand(a, 850, 270);
+stand(b, 300, 270);
+const nets = castGills(s, 0, b);
+assert.deepEqual(nets.map((n) => n.x).sort((m, n) => m - n), [210, 480], `the two gaps by you: ${nets.map((n) => n.x)}`);
+const net = s.gills.find((n) => n.x === 210);
+assert.ok(net.top > 195, 'hung under the ledge above it, not through it');
+for (let i = 0; i < GILL_WARN; i++) {
+  hang(b, 210, 250);
+  run(s, 1);
+}
+assert.equal(b.n, 0, 'only in flight yet');
+hang(b, 210, 250);
+run(s, 1);
+assert.ok(b.n > 0 && b.x === 210, 'caught');
+run(s, 10);
+assert.ok(b.x === 210 && b.vx === 0, 'hanging in it');
+let reel = 11;
+for (; reel < GILL_HOLD + 5 && !did('gillreel', 1); reel++) run(s, 1);
+assert.ok(Math.abs(reel - GILL_HOLD) <= 2, `held about ${GILL_HOLD} steps, got ${reel}`);
+assert.ok(b.vx > 10, `reeled toward him, got ${b.vx}`);
+assert.ok(!s.gills.includes(net), 'torn off');
+// A dash goes through; it never holds him; a shot through the mesh passes, one through the float line cuts it down; it goes after a while.
+[s, a, b] = grotto();
+stand(a, 850, 270);
+stand(b, 300, 270);
+castGills(s, 0, b);
+run(s, GILL_WARN + 4);
+for (let i = 0; i < 10; i++) {
+  hang(b, 210, 250);
+  b.i = 5;
+  hang(a, 480, 250);
+  run(s, 1);
+}
+assert.ok(b.n === 0 && a.n === 0, 'dashed through, and never Rods');
+stand(a, 850, 270);
+stand(b, 300, 270);
+const left = s.gills.find((n) => n.x === 210);
+s.bullets.push({ id: s.nextId++, o: 1, x: 240, y: 250, vx: -20, vy: 0, t: 30, k: 21, g: 0 });
+run(s, 2);
+assert.ok(s.gills.includes(left) && s.bullets.length === 1, 'through the mesh');
+s.bullets.push({ id: s.nextId++, o: 1, x: 240, y: left.top + 2, vx: -20, vy: 0, t: 30, k: 21, g: 0 });
+run(s, 2);
+assert.ok(!s.gills.includes(left) && did('gillcut', 1), 'cut down');
+run(s, GILL_LIFE);
+assert.equal(s.gills.length, 0, 'all gone');
+// The old grotto was only for these checks.
+assert.equal(MAPS.pop().name, 'Rods’ old grotto (test)');
+
+// The Fishery (Nov 28): his flood floats the two boats up. Whoever stands on one rides it, dry; the water between them is out; after, they
+// settle back where they were, carrying you down.
+const FISHERY = MAPS.findIndex((m) => m.name === 'Harry’s Grotto');
+const boats = MAPS[FISHERY].platforms.filter((pl) => pl.boat);
+assert.equal(boats.length, 2, 'two boats');
+assert.ok(boats.every((pl) => pl.y === Math.max(...MAPS[FISHERY].platforms.map((q) => q.y))), 'the boats are the bottom row');
+const fishery = () => {
+  const out = match(ANGLER, SNIPER);
+  out[0].map = FISHERY;
+  useMap(FISHERY);
+  return out;
+};
+[s, a, b] = fishery();
+stand(a, 795, 420);
+stand(b, 165, 420);
+startFlood(s, 0);
+assert.equal(floodTop(s), 406);
+run(s, FLOOD_WARN);
+assert.ok(!s.boats && b.y === 420, 'resting through the warning');
+run(s, FLOOD_RISE + 30);
+assert.ok(s.boats && b.g && Math.abs(b.y - (406 - BOAT_FREE)) <= 2, `afloat, and you on it at ${b.y}`);
+assert.ok(a.g && a.y < 406 && a.lives === lives, 'Rods rides his own boat');
+assert.equal(snapshotOf(s).bt.length, 2, 'the page is told where the boats are');
+stand(b, 305, 420);
+run(s, 1);
+assert.equal(b.lives, lives - 1, 'between the boats is under water');
+run(s, FLOOD_HOLD + FLOOD_DRAIN + FLOOD_AFTER);
+assert.ok(!s.boats && !snapshotOf(s).bt, 'settled');
+assert.ok(a.g && a.y === 420 && a.lives === lives, `carried back down onto the bed: ${JSON.stringify({ g: a.g, x: a.x, y: a.y, l: a.lives })}`);
+
+// Shade's kit. Behind You: her curl goes on your floor behind the way you face. Nothing during the warning; then she steps out of it, in plain
+// sight, and throws you away from her.
+const HUSH = MAPS.findIndex((m) => m.name === 'The Hush');
+const hush = () => {
+  const out = match(SHADE, SNIPER);
+  out[0].map = HUSH;
+  useMap(HUSH);
+  return out;
+};
+[s, a, b] = hush();
+stand(a, 480, 200);
+stand(b, 400, 420);
+b.f = 1;
+const lk = startLurk(s, 0, b);
+assert.ok(lk && lk.x === 376 && lk.y === 420, `behind you, got ${lk?.x}`);
+for (let i = 0; i < LURK_WARN - 1; i++) {
+  stand(b, 400, 420);
+  run(s, 1);
+}
+assert.ok(b.vx === 0 && a.y === 200, 'only the warning yet');
+stand(b, 400, 420);
+a.iv = 50;
+run(s, 1);
+assert.ok(did('lurkhit', 1) && b.vx > 20, `thrown away from her, got ${b.vx}`);
+assert.ok(a.x === 376 && a.y === 420 && a.iv === 0 && s.lurks.length === 0, 'and she is out, in plain sight');
+// Out of the ring, over it, or dashing: she misses.
+for (const [dodge, why] of [
+  [(p) => stand(p, 460, 420), 'out of the ring'],
+  [(p) => Object.assign(stand(p, 400, 420), { y: 420 - LURK_UP - 6, g: false }), 'over it'],
+  [(p) => Object.assign(stand(p, 400, 420), { i: 5 }), 'dashed'],
+]) {
+  [s, a, b] = hush();
+  stand(a, 480, 200);
+  stand(b, 400, 420);
+  b.f = 1;
+  startLurk(s, 0, b);
+  for (let i = 0; i < LURK_WARN; i++) {
+    dodge(b);
+    run(s, 1);
+  }
+  assert.ok(did('lurkout', 0) && !did('lurkhit'), why);
+}
+// A hit on her while she waits breaks it.
+[s, a, b] = hush();
+stand(a, 480, 200);
+stand(b, 400, 420);
+startLurk(s, 0, b);
+run(s, 10);
+push(s, a, 8, -2, 1);
+run(s, 1);
+assert.ok(did('lurkbreak', 0) && s.lurks.length === 0, 'shot while she waits: broken');
+
+// The Veils: three, spread out, never on either of you. Shots pass while they're coming; once down they stop every shot, hers too. Then gone.
+[s, a, b] = hush();
+stand(a, 480, 200);
+stand(b, 180, 420);
+const veils = cutVeils(s, 0, b);
+assert.deepEqual(veils.map((v) => v.x), [330, 520, 120], `got ${veils.map((v) => v.x)}`);
+s.bullets.push({ id: s.nextId++, o: 1, x: 300, y: 330, vx: 20, vy: 0, t: 30, k: 21, g: 0 });
+run(s, 1);
+assert.equal(s.bullets.length, 1, 'only coming yet');
+run(s, VEIL_WARN + 8);
+assert.equal(s.veils.length, 3);
+s.bullets = [];
+s.bullets.push({ id: s.nextId++, o: 1, x: 300, y: 330, vx: 20, vy: 0, t: 30, k: 21, g: 0 });
+s.bullets.push({ id: s.nextId++, o: 0, x: 360, y: 330, vx: -20, vy: 0, t: 30, k: 21, g: 0 });
+run(s, 1);
+assert.ok(s.bullets.length === 0 && did('veilhit', 1) && did('veilhit', 0), 'both stop in the cloth');
+run(s, VEIL_LIFE);
+assert.equal(s.veils.length, 0, 'all gone');
+
+// Snuff: only the dark. It moves nobody and goes away by itself.
+[s, a, b] = hush();
+stand(a, 480, 200);
+stand(b, 400, 420);
+startSnuff(s, 0);
+run(s, SNUFF_END);
+assert.ok(s.snuffs.length === 0 && b.x === 400 && b.lives === lives, 'dark, then light, nothing else');
+
+// The Procession (her ultimate, Nov 30): a figure on each spot, she's one of them, hidden, and the snapshot can't tell which. A shot tears a
+// false one down; a false one touching you is only dust; the real one throws you and she's out. A hit on her ends it; so does time.
+[s, a, b] = hush();
+stand(a, 480, 200);
+stand(b, 160, 420);
+startProcession(s, 0, [[300, 345], [600, 345], [800, 420]], 1);
+assert.ok(s.procs.length === 3 && a.x === 600 && a.iv > 0, 'she is the second, hidden');
+assert.ok(snapshotOf(s).pc.every((f) => !('me' in f)), 'the snapshot never says which');
+run(s, PROC_WARN);
+const torn = s.procs[0];
+s.bullets.push({ id: s.nextId++, o: 1, x: torn.x - 30, y: torn.y - 20, vx: 20, vy: 0, t: 30, k: 21, g: 0 });
+run(s, 1);
+assert.ok(did('proctear', 0) && s.procs.length === 2 && !s.procs.includes(torn), 'a shot tears a false one down');
+const fake = s.procs.find((f) => !f.me);
+const had = b.lives;
+stand(b, fake.x, fake.y);
+run(s, 1);
+assert.ok(did('procdust', 0) && b.lives === had && Math.abs(b.vx) < 1, `a false one is only dust, got vx ${b.vx}`);
+const real = s.procs.find((f) => f.me);
+stand(b, real.x + 4, real.y);
+run(s, 1);
+assert.ok(did('prochit', 1) && Math.abs(b.vx) > 20 && s.procs.length === 0 && a.iv === 0, `the real one throws you and she's out, got vx ${b.vx}`);
+[s, a, b] = hush();
+stand(a, 480, 200);
+stand(b, 160, 420);
+startProcession(s, 0, [[300, 345], [600, 345]], 0);
+run(s, 10);
+push(s, a, 8, -2, 1);
+run(s, 1);
+assert.ok(s.procs.length === 0 && a.iv === 0 && did('procout', 0), 'a hit on her ends it');
+[s, a, b] = hush();
+stand(a, 480, 200);
+Object.assign(stand(b, 160, 420), { i: 1e6 });
+startProcession(s, 0, [[300, 345], [600, 345]], 1);
+run(s, PROC_WARN + PROC_LIFE);
+assert.ok(s.procs.length === 0 && a.iv === 0, 'time up: they fall, she is out');
+useMap(0);
+
+// Bourbon: a wall in front of you. Nobody walks through it, bullets stop, and it can be stood on.
+[s, a, b] = match(BOURBON, SNIPER);
 onMain(a, 400);
 onMain(b, 600);
 a.f = 1;
 run(s, 1, skill(0));
 assert.equal(s.walls.length, 1);
-assert.equal(a.cd, SKILL_CD[MOSSBACK]);
+assert.equal(a.cd, SKILL_CD[BOURBON]);
 const wall = s.walls[0];
 assert.equal(wall.hp, WALL_HP);
 assert.equal(wall.y, PLATFORMS[0].y);
@@ -812,7 +2057,7 @@ Object.assign(onMain(b, wall.x + 40), { vx: -200 });
 run(s, 1);
 assert.ok(b.x > wall.x, 'a huge hit stops at the wall');
 // A laser stops at it too.
-[s, a, b] = match(SNIPER, MOSSBACK);
+[s, a, b] = match(SNIPER, BOURBON);
 onMain(a, 300);
 onMain(b, 500);
 s.walls.push({ id: 971, o: 1, x: 400, y: PLATFORMS[0].y, hp: WALL_HP, t: 100 });
@@ -823,7 +2068,7 @@ run(s, 1, shooter(0));
 assert.ok(Math.abs(b.vx) < 1, `laser stopped, got ${b.vx}`);
 assert.equal(s.walls[0].hp, WALL_HP - 1);
 // Blasts go through: the wall loses one shot, and whoever is behind it still gets shoved.
-[s, a, b] = match(SNIPER, MOSSBACK);
+[s, a, b] = match(SNIPER, BOURBON);
 onMain(a, 300);
 onMain(b, 450);
 s.walls.push({ id: 972, o: 1, x: 400, y: PLATFORMS[0].y, hp: WALL_HP, t: 100 });
@@ -838,7 +2083,7 @@ s.bullets.push({ id: 974, x: 360, y: b.y - 18, vx: 18, vy: 0, o: 0, t: 5, k: 17,
 run(s, 2);
 assert.equal(s.walls.length, 0, '10th shot breaks it');
 assert.equal(WALL_STEPS, 300);
-[s, a] = match(MOSSBACK);
+[s, a] = match(BOURBON);
 onMain(a, 400);
 a.f = 1;
 run(s, 1, skill(0));
@@ -846,12 +2091,12 @@ s.walls[0].t = 2;
 run(s, 2);
 assert.equal(s.walls.length, 0, 'gone at 10 s');
 // In mid-air with no floor below, nothing happens and the cooldown is kept.
-[s, a] = match(MOSSBACK);
+[s, a] = match(BOURBON);
 Object.assign(a, { x: 20, y: 300, vy: 0, g: false, i: 0, b: 0, f: -1 });
 assert.equal(movePlayer(a, KEY.SKILL), 0);
 assert.equal(a.cd, 0);
 // The browser predicts with the same walls, so it can't walk through one either.
-[s, a] = match(MOSSBACK);
+[s, a] = match(BOURBON);
 onMain(a, 400);
 movePlayer(a, KEY.RIGHT, [{ x: 440, y: PLATFORMS[0].y }]);
 for (let i = 0; i < 20; i++) movePlayer(a, KEY.RIGHT, [{ x: 440, y: PLATFORMS[0].y }]);
@@ -909,6 +2154,9 @@ run(s, 4, shooter(0));
 assert.ok(s.fx.some((f) => f.k === 'blast'));
 assert.ok(b.vx > 8, `rocket pushed the target, got ${b.vx}`);
 assert.ok(a.vx < -3, `rocket pushed the shooter too, got ${a.vx}`);
+// Buffed Nov 6: 5 rockets, faster, a far bigger blast; the flamethrower reaches about 240 and shoves harder.
+assert.ok(GUNS[ROCKET].ammo === 5 && GUNS[ROCKET].speed > 20 && ROCKET_RADIUS >= 200, 'the rocket buff');
+assert.ok(GUNS[FLAME].speed * GUNS[FLAME].life >= 220 && GUNS[FLAME].knock >= 8, 'the flamethrower buff');
 
 // Cooldown power-ups cut 3, 5 and 10 s; the rare refresh wipes it.
 [s, a] = match(TRAPPER);
@@ -1222,10 +2470,12 @@ assert.equal(a.cd, SKILL_CD[SHADE]);
 run(s, 10);
 assert.ok(a.iv > 0 && a.iv < VANISH_STEPS);
 a.c = 0;
+// A sniper bullet covers this gap in one step, so he can't be hit or it would be gone before we look.
+b.i = 30;
 run(s, 1, shooter(0));
 assert.equal(a.iv, 0, 'firing shows her');
-assert.equal(s.bullets[0].g, SNIPER_GUN);
-assert.equal(s.bullets[0].k, GUNS[SNIPER_GUN].knock);
+assert.equal(s.bullets[0].g, SIM.SNUFF, 'a snuff bolt from hiding');
+assert.equal(s.bullets[0].k, SIM.TUNE[SHADE].knock[0]);
 assert.equal(a.eb, 0);
 a.c = 0;
 run(s, 8);
@@ -1292,7 +2542,7 @@ startRound(s);
 assert.equal(a.kos + a.hits + b.falls, 0, 'a new round starts clean');
 
 // Maps: every platform reachable from the one below, with a spawn over a platform.
-assert.equal(MAPS.length, 7);
+assert.equal(MAPS.length, 21, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26)');
 assert.equal(PVP_MAPS, 5);
 for (const map of MAPS) {
   for (const x of map.spawn) assert.ok(map.platforms.some((pl) => x > pl.x && x < pl.x + pl.w), `${map.name}: spawn at ${x} has a floor`);
@@ -1337,15 +2587,18 @@ for (let i = 0; i < 40; i++) {
   seen.add(s.map);
 }
 assert.equal(seen.size, PVP_MAPS, 'random covers every PvP map, and never a campaign one');
+chooseMap(s, 0, MAPS.length);
+assert.equal(s.choice, null, 'no map past the last');
 chooseMap(s, 0, PVP_MAPS);
-assert.equal(s.choice, null, 'rooms cannot choose a campaign map');
+assert.equal(s.choice, PVP_MAPS, 'the host can choose a campaign map (Nov 29)');
+chooseMap(s, 0, null);
 s.pick = 100;
 chooseMap(s, 1, 2);
 assert.equal(s.choice, null, 'only the host');
 chooseMap(s, 0, 2);
 assert.equal(s.choice, 2);
 assert.equal(s.map, 2);
-for (const bad of [9, -1, 1.5, '1', {}]) {
+for (const bad of [MAPS.length, -1, 1.5, '1', {}]) {
   chooseMap(s, 0, bad);
   assert.equal(s.choice, 2, 'a bad map is ignored');
 }
@@ -1409,11 +2662,20 @@ assert.ok(GUNS[SHURIKEN].knock > GUNS[PISTOL].knock && GUNS[SHURIKEN].knock < GU
 onMain(b, 500);
 s.bullets.push({ id: 900, x: 480, y: b.y - 55, vx: 20, vy: 0, o: 0, t: 5, k: 28, g: SHURIKEN });
 run(s, 1);
-assert.ok(b.vx > 0, 'a shuriken over the head still connects');
+assert.ok(b.vx > 0, 'a shuriken at the top of the head connects');
 onMain(b, 500);
-s.bullets.push({ id: 901, x: 480, y: b.y - 55, vx: 20, vy: 0, o: 0, t: 5, k: 21, g: PISTOL });
+s.bullets.push({ id: 901, x: 480, y: b.y - 60, vx: 20, vy: 0, o: 0, t: 5, k: 21, g: PISTOL });
 run(s, 1);
-assert.ok(b.vx <= 0, 'a pistol bullet at that height misses');
+assert.ok(b.vx <= 0, 'a pistol bullet just higher misses');
+
+// A shot through the hat counts (Adrian, Nov 29); clean over it misses.
+for (const [over, hit] of [[54, true], [60, false]]) {
+  [s, a, b] = match(SNIPER, SNIPER);
+  onMain(b, 500);
+  s.bullets.push({ id: 902, x: 480, y: b.y - over, vx: 20, vy: 0, o: 0, t: 5, k: 21, g: PISTOL });
+  run(s, 1);
+  assert.equal(b.vx > 0, hit, `a pistol bullet ${over} up`);
+}
 
 // Sniper: the scope timer starts with the rifle.
 [s, a] = match(SNIPER);
@@ -1438,6 +2700,16 @@ b.jw = 10;
 const heldAt = b.x;
 for (let i = 0; i < 8; i++) movePlayer(b, KEY.RIGHT);
 assert.equal(b.x, heldAt, "can't walk while held");
+// Area 8 (`trapHold`): held exactly that long, no slow after, even from a tough boss.
+[s, a, b] = match(POACHER, SNIPER);
+s.trapHold = Math.round(1.5 * STEPS_PER_SEC);
+a.tough = true;
+onMain(a, 300);
+onMain(b, 440);
+s.traps.push({ id: 993, x: 400, y: PLATFORMS[0].y, vx: 0, vy: 0, o: 0, t: 100, g: true });
+run(s, 1);
+assert.equal(b.jw, s.trapHold, 'Area 8 holds 1.5 s');
+assert.ok(b.tr <= s.trapHold && !(b.ls > 0), 'and nothing after');
 
 // Dusk: the ink landing gives its owner the speed boost, and the target stays blinded.
 [s, a, b] = match(DUSK, SNIPER);
@@ -1799,8 +3071,98 @@ run(s, 1, skill(0));
 run(s, 70, () => 0);
 assert.equal(s.vacs.length, 0);
 
+// Mae: the umbrella is thrown, lands, and shoves every enemy who walks into it, every time.
+[s, a, b] = match(MAE, SNIPER);
+assert.equal(SKILL_CD[MAE], 20 * STEPS_PER_SEC);
+onMain(a, 300);
+onMain(b, 700);
+a.f = 1;
+run(s, 1, skill(0));
+assert.equal(s.brollies.length, 1);
+assert.equal(a.cd, SKILL_CD[MAE], 'the cooldown starts at the throw');
+assert.ok(a.ub > BROLLY_STEPS - 2);
+guard = 0;
+while (!s.brollies[0].g && guard++ < 60) step(s, none);
+const um = s.brollies[0];
+assert.equal(um.g, true, 'it lands');
+assert.equal(um.y, PLATFORMS[0].y);
+assert.ok(um.x > a.x + 40, `thrown ahead, ${um.x - a.x}`);
+Object.assign(b, { x: um.x + BROLLY_TOUCH - 4, vx: 0, vy: 0, i: 0, f: -1 });
+run(s, 1);
+assert.ok(b.vx > 10, `shoved away, ${b.vx}`);
+assert.equal(b.lh, 0, 'Mae gets the credit');
+Object.assign(b, { x: um.x + 10, y: um.y, vx: 0, vy: 0, g: true, ck: 0 });
+run(s, 1);
+assert.ok(b.vx > 10, 'and again on the next touch');
+assert.equal(s.brollies.length, 1, 'it stays after shoving');
+// The second press: she lands on it and takes it back, then spins 0.8 s unable to move, and only then gets 2 s of speed.
+Object.assign(b, { x: 860, y: PLATFORMS[0].y, vx: 0, vy: 0, g: true });
+onMain(a, 260);
+run(s, 1, skill(0));
+assert.equal(a.x, um.x);
+assert.equal(a.y, um.y);
+assert.equal(s.brollies.length, 0, 'she picked it up');
+assert.equal(a.ub, 0);
+assert.equal(a.sw, SPIN_STEPS);
+assert.equal(a.sp, 0, 'no speed during the spin');
+const spinX = a.x;
+run(s, SPIN_STEPS - 2, (who) => (who ? 0 : KEY.RIGHT | KEY.JUMP | KEY.SHOOT | KEY.DASH));
+assert.equal(a.x, spinX, 'stuck while spinning');
+assert.equal(s.bullets.length, 0, 'no shooting while spinning');
+assert.equal(a.dc, 0, 'no dash while spinning');
+run(s, 2);
+assert.equal(a.sw, 0);
+assert.ok(a.sp >= RUSH_STEPS - 1, 'the full 2 s of speed after it');
+run(s, 20, (who) => (who ? 0 : KEY.RIGHT));
+assert.ok(a.x - spinX > 20 * 6.5, 'running faster than normal');
+// She can be shoved mid-spin.
+[s, a, b] = match(MAE, SNIPER);
+onMain(a, 300);
+onMain(b, 700);
+s.brollies.push({ id: 80, o: 0, x: 420, y: PLATFORMS[0].y, vx: 0, vy: 0, g: true });
+a.ub = 100;
+run(s, 1, skill(0));
+assert.ok(a.sw > 0);
+push(s, a, 20, -6, 1);
+assert.ok(a.vx > 10, 'a hit lands during the spin');
+// The lava save: falling off the map, she can still reach a planted umbrella.
+[s, a, b] = match(MAE, SNIPER);
+onMain(b, 700);
+s.brollies.push({ id: 81, o: 0, x: 420, y: PLATFORMS[0].y, vx: 0, vy: 0, g: true });
+Object.assign(a, { x: -60, y: H + 40, vx: -4, vy: 10, g: false, ub: 100, i: 0 });
+run(s, 1, skill(0));
+assert.equal(a.x, 420, 'saved from the lava');
+assert.equal(a.lives, LIVES);
+// It's gone after 7 s, and a second press before it lands does nothing.
+[s, a, b] = match(MAE, SNIPER);
+onMain(a, 300);
+onMain(b, 700);
+a.f = 1;
+run(s, 1, skill(0));
+const throwX = a.x;
+run(s, 1, skill(0));
+assert.equal(a.x, throwX, 'no reaching it mid-air');
+assert.equal(s.brollies.length, 1);
+run(s, BROLLY_STEPS);
+assert.equal(s.brollies.length, 0, 'gone after 7 s');
+assert.equal(a.ub, 0);
+// Losing a life takes it away. A throw off the map just falls and frees the button.
+[s, a, b] = match(MAE, SNIPER);
+onMain(b, 700);
+s.brollies.push({ id: 82, o: 0, x: 420, y: PLATFORMS[0].y, vx: 0, vy: 0, g: true });
+Object.assign(a, { ub: 100, y: 5000 });
+run(s, 1);
+assert.equal(s.brollies.length, 0);
+assert.equal(a.ub, 0);
+[s, a, b] = match(MAE, SNIPER);
+Object.assign(a, { x: 900, y: 100, vx: 0, vy: 0, i: 0, f: 1, g: false });
+run(s, 1, skill(0));
+run(s, 70, () => 0);
+assert.equal(s.brollies.length, 0);
+assert.equal(a.ub, 0);
+
 // Hero text and icons have to keep up with the list.
-assert.equal(HERO_COUNT, 20);
+assert.equal(HERO_COUNT, 21);
 assert.equal(SKILL_CD.length, HERO_COUNT);
 
 // Hidden Dojo: 3 shots tear a paper screen, it stands again after 10 s, and only then does it stop bullets again.
@@ -1902,13 +3264,1051 @@ for (const map of MAPS) {
 }
 
 // New maps don't reuse an old layout.
+// The one exception: Ken's Rise is the Broken Ridge's floors on purpose (Adrian, Nov 21: keep my platforms, just not floating).
 const layout = (m) => m.platforms.map((pl) => `${pl.x},${pl.y},${pl.w}`).sort().join('|');
-assert.equal(new Set(MAPS.map(layout)).size, MAPS.length);
+// So is the Kill Pit Hunter's Hollow's (Adrian, Nov 24: keep the floors, nothing floating).
+// And Bourbon's Hall the Grove's (Adrian, Nov 26: the same numbers, its floors torn out of Area 9's last hall).
+const own = MAPS.filter((m) => m.name !== 'Ken’s Rise' && m.name !== 'The Kill Pit' && m.name !== 'Bourbon’s Hall');
+assert.equal(new Set(own.map(layout)).size, own.length);
+// Dec 6, later (Adrian): squeezed toward the middle by RISE_SQ, so the battlefield is a little thinner.
+const squeezeRidge = (m) => ({ platforms: m.platforms.map((pl) => ({ ...pl, x: 480 + (pl.x - 480) * RISE_SQ, w: pl.w * RISE_SQ })) });
+assert.equal(layout(MAPS.find((m) => m.name === 'Ken’s Rise')), layout(squeezeRidge(MAPS.find((m) => m.name === 'The Broken Ridge'))));
+assert.equal(layout(MAPS.find((m) => m.name === 'The Kill Pit')), layout(MAPS.find((m) => m.name === 'Hunter’s Hollow')));
+assert.equal(layout(MAPS.find((m) => m.name === 'Bourbon’s Hall')), layout(MAPS.find((m) => m.name === 'Bourbon’s Grove')));
+assert.deepEqual(MAPS.find((m) => m.name === 'Bourbon’s Hall').spawn, MAPS.find((m) => m.name === 'Bourbon’s Grove').spawn);
 
+// The Mech Bay (Dec 7, Adrian): long, no taller; later the same day narrower (1,760) with holes in the bay floor so a fall can happen.
+// The mech stands only on the bay floor (`big`); its holes take him as they take you (Dec 7: he jets over them, campaign.js `jet`). Furnace Floor burns iron
+// (`hot`), never a rack or wood; the floor and racks never break.
+{
+  const bay = MAPS.find((m) => m.name === 'The Mech Bay');
+  assert.equal(bay.w, 1760);
+  const bigs = bay.platforms.filter((pl) => pl.big).sort((a, b) => a.x - b.x);
+  assert.ok(bigs.length >= 3 && bigs.every((pl) => pl.k === 'floor' && pl.y === 420), 'the bay floor in pieces');
+  for (let i = 1; i < bigs.length; i++) {
+    const gap = bigs[i].x - bigs[i - 1].x - bigs[i - 1].w;
+    assert.ok(gap >= 80 && gap > PW * 3, `a hole of ${gap}: wider than him`);
+  }
+  for (const pl of bay.platforms) {
+    assert.ok(pl.x >= 0 && pl.x + pl.w <= bay.w && [195, 270, 345, 420].includes(pl.y), `${pl.k} at ${pl.x},${pl.y} inside the bay, on a row`);
+    if (pl.k === 'rack' || pl.brk === 'wood') assert.ok(!pl.hot, `${pl.k} at ${pl.x} stays cool`);
+    if (pl.k === 'rack' || pl.k === 'floor') assert.ok(!pl.brk, `${pl.k} never breaks`);
+  }
+  useMap(MAPS.indexOf(bay));
+  // Over a hole: you fall through, and so does he.
+  const hole = bigs[0].x + bigs[0].w + (bigs[1].x - bigs[0].x - bigs[0].w) / 2;
+  const you = { id: 0, x: hole, y: 400, vx: 0, vy: 4, g: false, j: 1, f: 1, lives: 5, hero: SNIPER };
+  for (let k = 0; k < 20; k++) movePlayer(you, 0, [], []);
+  assert.ok(you.y > 420, 'you fall through a hole');
+  const mech = { id: 1, x: hole, y: 400, vx: 0, vy: 4, g: false, j: 1, mech: true, f: 1, lives: 5, hero: HANDLER };
+  for (let k = 0; k < 20; k++) movePlayer(mech, 0, [], []);
+  assert.ok(mech.y > 420, 'no walking on air');
+  // A ledge never holds him.
+  const cab = bay.platforms.find((pl) => pl.k === 'cab');
+  const m2 = { id: 1, x: cab.x + cab.w / 2, y: cab.y - 30, vx: 0, vy: 4, g: false, j: 1, mech: true, f: 1, lives: 5, hero: HANDLER };
+  for (let k = 0; k < 40; k++) movePlayer(m2, 0, [], []);
+  assert.equal(m2.y, 420, 'the mech lands on the bay floor, not the cab');
+  // Out of bounds at the bay's own width, not the old arena's.
+  const g = newGame();
+  g.choice = MAPS.indexOf(bay);
+  addPlayer(g, 0);
+  addPlayer(g, 1);
+  startRound(g);
+  Object.assign(g.players[0], { x: 1500, y: 420, g: true, vx: 0, vy: 0, i: 0 });
+  const lives = g.players[0].lives;
+  step(g, () => 0);
+  assert.equal(g.players[0].lives, lives, 'x 1500 is inside the bay');
+  Object.assign(g.players[0], { x: bay.w + OUT_MARGIN + 20, y: 300 });
+  step(g, () => 0);
+  assert.equal(g.players[0].lives, lives - 1, 'past its right wall is out');
+  assert.deepEqual(bodySize({ mech: true }), { w: PW * 3, h: PH * 3 });
+  useMap(0);
+}
+
+// The Gorge Rig: rig.js draws each piece by its place in the list, and you land on the short tower left of his bell frame.
+// Nov 14 (Adrian): no rock shelf at the towers' foot, nothing to stand on left of the long bridge.
+{
+  const rig = MAPS.find((m) => m.name === 'The Gorge Rig');
+  const [sag, cliff, plank, rise, post, bell, mast, beam] = rig.platforms;
+  assert.ok(rig.platforms.length === 8 && sag.y === 420 && cliff.y === 420 && sag.x < cliff.x, 'the two low pieces, left to right');
+  assert.ok(!rig.platforms.some((pl) => pl.y === 420 && pl.x < sag.x), 'no floor at the towers’ foot');
+  assert.ok(plank.y === 345 && rise.y === 345 && post.y === 270 && bell.y === 270 && mast.y === 195 && beam.y === 195 && mast.x < beam.x);
+  const on = (x, pl) => x > pl.x && x < pl.x + pl.w;
+  assert.ok(on(rig.spawn[0], post) && on(rig.spawn[1], bell) && rig.spawn[0] < rig.spawn[1]);
+}
+
+}
+
+// ---------- Mech William (Area 14) ----------
+{
+  const M = await import('./site/sim.js');
+  const BAY = M.MAPS.findIndex((m) => m.name === 'The Mech Bay');
+  const mechMatch = (yourHero = M.SNIPER) => {
+    const s = M.newGame();
+    s.choice = BAY;
+    const you = M.addPlayer(s, 0);
+    you.hero = yourHero;
+    const mech = M.addPlayer(s, 1);
+    mech.hero = M.HANDLER;
+    M.startRound(s);
+    s.drop = 1e9;
+    Object.assign(mech, { mech: true, ar: M.MECH_ARMOUR });
+    s.mech = M.newMech();
+    return [s, you, mech];
+  };
+  const stand = (p, x, y = 420) => Object.assign(p, { x, y, vx: 0, vy: 0, g: true, j: p.mech ? 1 : 2, i: 0, c: 0, b: 0, n: 0, hk: 0 });
+  // One pistol shot from the left, about to land. Returns the target's speed on the step it lands.
+  const shotAt = (s, p, y = p.y - 18) => {
+    s.bullets.push({ id: s.nextId++, x: p.x - 30, y, vx: 18, vy: 0, o: 1 - p.id, t: 10, k: M.GUNS[M.PISTOL].knock, g: M.PISTOL });
+    run(s, 1);
+    return p.vx;
+  };
+  let [s, you, mech] = mechMatch();
+  assert.deepEqual(M.bodySize(mech), { w: M.PW * 3, h: M.PH * 3 }, 'three times a player (Dec 7)');
+  stand(you, 700);
+  stand(mech, 400);
+  mech.f = -1;
+  const plain = shotAt(s, you);
+  assert.ok(plain > 20, 'a plain player is shoved');
+
+  // Stage 1: nothing moves him, and the shot wears the armour.
+  stand(mech, 400);
+  assert.equal(M.mechStage(mech), 1);
+  assert.equal(shotAt(s, mech, mech.y - 50), 0, 'stage 1 takes no knockback');
+  assert.equal(mech.ar, M.MECH_ARMOUR - 1, 'one pistol shot is one point of armour');
+  // A non-bullet hit wears more.
+  M.push(s, mech, 30, -6, 0);
+  assert.equal(mech.ar, M.MECH_ARMOUR - 4);
+  assert.equal(mech.vx, 0);
+
+  // Stage 2: still none (Adrian, Dec 7; was 30%).
+  stand(mech, 400);
+  mech.ar = M.MECH_ARMOUR / 2 - 5;
+  assert.equal(M.mechStage(mech), 2);
+  assert.equal(shotAt(s, mech, mech.y - 50), 0, 'stage 2 takes no knockback');
+
+  // Stage 3: half (Adrian, Dec 7), and 1.3x that on the core from the front.
+  stand(mech, 400);
+  mech.ar = 0;
+  assert.equal(M.mechStage(mech), 3);
+  assert.ok(Math.abs(shotAt(s, mech, mech.y - 90) - plain * 0.5) < 0.01, 'stage 3 takes half');
+  stand(mech, 400);
+  mech.f = -1;
+  assert.ok(Math.abs(shotAt(s, mech, mech.y - M.MECH_CORE_Y) - plain * 0.5 * M.MECH_CORE) < 0.01, 'a core hit from the front shoves harder');
+  stand(mech, 400);
+  mech.f = 1;
+  assert.ok(Math.abs(shotAt(s, mech, mech.y - M.MECH_CORE_Y) - plain * 0.5) < 0.01, 'not from behind');
+
+  // Losing a life never gives armour back.
+  [s, you, mech] = mechMatch();
+  mech.ar = 12;
+  const lives = mech.lives;
+  Object.assign(mech, { y: M.H + M.OUT_MARGIN + 5, vy: 0 });
+  run(s, 1);
+  assert.equal(mech.lives, lives - 1);
+  assert.equal(mech.ar, 12, 'the armour stays broken through a lost life');
+
+  // Rods' hook (Dec 7, Adrian): he catches it in every stage and reels its thrower in to his feet; he never moves.
+  for (const ar of [M.MECH_ARMOUR, 10, 0]) {
+    [s, you, mech] = mechMatch(M.ANGLER);
+    stand(you, 150);
+    stand(mech, 400);
+    mech.ar = ar;
+    s.hooks.push({ id: s.nextId++, x: mech.x - 60, y: mech.y - 30, vx: 48, f: 1, o: 0, t: 22 });
+    run(s, 1);
+    assert.ok(!(mech.hk > 0) && you.hk > 0, `caught at armour ${ar}`);
+    run(s, 20);
+    assert.ok(Math.abs(you.x - mech.x) < 90 && mech.x === 400, `reeled in to him at armour ${ar}`);
+  }
+  // Ken's net holds him in every stage.
+  for (const ar of [M.MECH_ARMOUR, 10, 0]) {
+    [s, you, mech] = mechMatch(M.TRAPPER);
+    stand(you, 150);
+    stand(mech, 400);
+    mech.ar = ar;
+    s.nets.push({ id: s.nextId++, x: mech.x - 40, y: mech.y - 30, vx: 32, vy: 0, o: 0, t: 28 });
+    run(s, 1);
+    assert.ok(mech.n > 0 && mech.n <= M.MECH_NET, `net at armour ${ar}, half a second at most (Dec 7)`);
+  }
+
+  // He only ever stands on a `hot` ledge: he drops through a rack that would hold you.
+  [s, you, mech] = mechMatch();
+  Object.assign(you, { x: 65, y: 200, vx: 0, vy: 0, g: false, i: 0 });
+  Object.assign(mech, { x: 65, y: 200, vx: 0, vy: 0, g: false, i: 0 });
+  let stood = false;
+  for (let i = 0; i < 40; i++) {
+    run(s, 1);
+    if (mech.g) stood = true;
+  }
+  assert.equal(you.g && you.y, 270, 'you land on the rack');
+  assert.ok(!stood, 'the mech never does');
+  [s, you, mech] = mechMatch();
+  // Dec 7: not even an iron one; only the bay floor holds him.
+  const hungFoot = M.MAPS[BAY].platforms.find((pl) => pl.k === 'foot');
+  Object.assign(mech, { x: hungFoot.x + hungFoot.w / 2, y: 300, vx: 0, vy: 0, g: false, i: 0 });
+  run(s, 20);
+  assert.ok(mech.g && mech.y === 420, 'he drops through the hung foot to the bay floor');
+
+  // One hop, no double jump, no dash, no skill, and a heavy walk.
+  [s, you, mech] = mechMatch();
+  stand(mech, 400);
+  M.movePlayer(mech, KEY.JUMP);
+  assert.ok(mech.vy < 0);
+  M.movePlayer(mech, 0);
+  const rising = mech.vy;
+  M.movePlayer(mech, KEY.JUMP);
+  assert.ok(mech.vy > rising, 'no second jump');
+  stand(mech, 400);
+  assert.equal(M.movePlayer(mech, KEY.DASH | KEY.SKILL) & (M.DID.DASH | M.DID.DOG), 0, 'no dash, no Greg from the key');
+  stand(mech, 300);
+  for (let i = 0; i < 30; i++) M.movePlayer(mech, KEY.RIGHT);
+  assert.ok(Math.abs(mech.vx - M.MAX_RUN * 0.6) < 0.01, 'walks at 60%');
+
+  // His bullets are red, and fly and push like a pistol's.
+  [s, you, mech] = mechMatch();
+  stand(mech, 300);
+  mech.f = 1;
+  stand(you, 420);
+  run(s, 1, (id) => (id === 1 ? KEY.SHOOT : 0));
+  const red = s.bullets.find((b) => b.o === 1);
+  assert.ok(red && red.red === 1 && red.k === M.GUNS[M.PISTOL].knock && red.vx === M.GUNS[M.PISTOL].speed, 'a red pistol bullet');
+  let shoved = 0;
+  for (let i = 0; i < 12 && !shoved; i++) {
+    run(s, 1);
+    if (you.vx > 0) shoved = you.vx;
+  }
+  assert.ok(Math.abs(shoved - plain) < 0.01, 'pushes like a pistol');
+
+  // Furnace Floor: a player on hot metal bounces, one on a rack doesn't, and the mech is never bounced.
+  [s, you, mech] = mechMatch();
+  stand(mech, 500);
+  s.mech.heat = M.HEAT_BURN;
+  stand(you, 250);
+  M.mechStep(s);
+  assert.ok(you.vy < -12 && you.vx < 0, 'thrown up and out toward the nearer side');
+  assert.ok(s.fx.some((f) => f.k === 'scorch'));
+  assert.equal(mech.vy, 0, 'the mech is safe on his own burn');
+  stand(you, 250);
+  M.mechStep(s);
+  assert.equal(you.vy, 0, 'at most once every 0.5 s');
+  s.tick += 30;
+  stand(you, 65, 345);
+  M.mechStep(s);
+  assert.equal(you.vy, 0, 'the racks stay cool');
+  s.mech.heat = M.HEAT_WARN;
+  stand(you, 250);
+  M.mechStep(s);
+  assert.equal(you.vy, 0, 'the warning only warns');
+
+  // Ground Slam: a shockwave along his ledge throws anyone standing on it; anyone in the air is spared.
+  [s, you, mech] = mechMatch();
+  stand(mech, 300);
+  stand(you, 500);
+  M.slamWave(s, mech);
+  for (let i = 0; i < 20; i++) M.mechStep(s);
+  assert.ok(you.vx > 20 && you.vy < 0, 'the wave throws you');
+  [s, you, mech] = mechMatch();
+  stand(mech, 300);
+  Object.assign(stand(you, 500), { y: 380, g: false });
+  M.slamWave(s, mech);
+  for (let i = 0; i < 20; i++) M.mechStep(s);
+  assert.equal(you.vx, 0, 'jump it');
+
+  // Core Beam along his row; it misses the row above, and a dash goes through it. In stage 3 it sweeps up there.
+  [s, you, mech] = mechMatch();
+  stand(mech, 200);
+  mech.f = 1;
+  stand(you, 700);
+  M.fireBeam(s, mech, false);
+  M.mechStep(s);
+  assert.ok(you.vx > 50, 'the beam throws you');
+  stand(you, 590, 270);
+  M.fireBeam(s, mech, false);
+  for (let i = 0; i < M.BEAM_STEPS; i++) M.mechStep(s);
+  assert.equal(you.vx, 0, 'a level beam misses the gantry');
+  stand(you, 700);
+  you.i = 5;
+  M.fireBeam(s, mech, false);
+  for (let i = 0; i < 4; i++) M.mechStep(s);
+  assert.equal(you.vx, 0, 'a dash gets through');
+  stand(you, 590, 270);
+  M.fireBeam(s, mech, true);
+  for (let i = 0; i < M.SWEEP_STEPS; i++) M.mechStep(s);
+  assert.ok(you.vx > 50, 'the sweep finds the gantry');
+
+  // Magnet Core drags you in; Gear Toss rolls into you and off the edge.
+  [s, you, mech] = mechMatch();
+  stand(mech, 300);
+  stand(you, 700);
+  s.mech.pull = M.MAGNET_STEPS;
+  for (let i = 0; i < 10; i++) M.mechStep(s);
+  assert.ok(you.x < 670 && you.x > 655, 'pulled toward him');
+  // Dec 7, the new kit. A mortar shell lands where it was aimed, after its flight, and throws you; a dash gets through.
+  // (A blast dead under you throws you straight up.)
+  const thrown = (p) => Math.abs(p.vx) > 10 || p.vy < -5;
+  [s, you, mech] = mechMatch();
+  stand(mech, 300);
+  stand(you, 700);
+  M.lobShell(s, mech, 700, 420);
+  for (let i = 0; i < M.SHELL_STEPS - 1; i++) M.mechStep(s);
+  assert.ok(!thrown(you), 'nothing before it lands');
+  M.mechStep(s);
+  assert.ok(thrown(you), 'the shell throws you');
+  [s, you, mech] = mechMatch();
+  stand(mech, 300);
+  stand(you, 700);
+  M.lobShell(s, mech, 700, 420);
+  for (let i = 0; i < M.SHELL_STEPS; i++) {
+    you.i = 5;
+    M.mechStep(s);
+  }
+  assert.ok(!thrown(you), 'a dash gets through');
+  // A rocket locks on where you are the moment it locks: move after and it misses; stand still and it doesn't.
+  for (const move of [true, false]) {
+    [s, you, mech] = mechMatch();
+    stand(mech, 300);
+    stand(you, 900);
+    M.launchRocket(s, mech, 0);
+    for (let i = 0; i < M.ROCKET_UP; i++) M.mechStep(s);
+    assert.equal(s.mech.rockets[0].tx, 900, 'locked on your spot');
+    if (move) stand(you, 1300);
+    for (let i = 0; i < M.ROCKET_DIVE + 1; i++) M.mechStep(s);
+    assert.equal(thrown(you), !move, move ? 'moved: it misses' : 'stood: it hits');
+  }
+  // Steam Vent: its ring throws you away from him.
+  [s, you, mech] = mechMatch();
+  stand(mech, 500);
+  stand(you, 640);
+  M.startVent(s, mech);
+  for (let i = 0; i < 20; i++) M.mechStep(s);
+  assert.ok(you.vx > 10, 'blown away from him');
+  // The disc: the biggest push there is, in front of him and up to the ledge over his head; not behind him; a dash gets through.
+  [s, you, mech] = mechMatch();
+  stand(mech, 500);
+  mech.f = 1;
+  stand(you, 600);
+  M.swingDisc(s, mech);
+  M.mechStep(s);
+  assert.ok(you.vx > 60, 'the disc throws you');
+  [s, you, mech] = mechMatch();
+  stand(mech, 500);
+  mech.f = 1;
+  stand(you, 600, 345);
+  M.swingDisc(s, mech);
+  M.mechStep(s);
+  assert.ok(you.vx > 60, 'it reaches the ledge over him');
+  [s, you, mech] = mechMatch();
+  stand(mech, 500);
+  mech.f = 1;
+  stand(you, 380);
+  M.swingDisc(s, mech);
+  M.mechStep(s);
+  assert.equal(you.vx, 0, 'not behind him');
+  // The Charge: whoever is on the floor in his way is thrown.
+  [s, you, mech] = mechMatch();
+  stand(mech, 500);
+  stand(you, 540);
+  M.startCharge(s, mech, 1);
+  M.mechStep(s);
+  assert.ok(you.vx > 20 && you.vy < 0, 'the charge throws you');
+  // A trap crumples under him and doesn't hold him.
+  [s, you, mech] = mechMatch(M.POACHER);
+  stand(mech, 500);
+  s.traps.push({ id: s.nextId++, x: 500, y: 420, vx: 0, vy: 0, o: 0, t: 300, g: true });
+  run(s, 1);
+  assert.ok(!s.traps.length && !(mech.tr > 0) && s.fx.some((f) => f.k === 'trapcrush'), 'the trap is crushed under him');
+  // A grenade that comes into the disc's reach is swatted back.
+  [s, you, mech] = mechMatch();
+  stand(mech, 500);
+  mech.f = -1;
+  s.gifts.push({ id: s.nextId++, x: 430, y: 380, vx: 6, vy: 0, o: 0, t: 40, nd: 0 });
+  M.mechStep(s);
+  assert.ok(s.gifts[0].vx < 0 && s.gifts[0].o === mech.id, 'swatted back at you');
+  // An earth wall goes in one of his blasts.
+  [s, you, mech] = mechMatch();
+  stand(mech, 300);
+  stand(you, 900);
+  s.walls.push({ id: s.nextId++, o: 0, x: 700, y: 420, hp: M.WALL_HP, mh: M.WALL_HP, t: 300, full: 300 });
+  M.lobShell(s, mech, 700, 420);
+  for (let i = 0; i < M.SHELL_STEPS; i++) M.mechStep(s);
+  assert.ok(s.walls[0].hp <= 0 && s.fx.some((f) => f.k === 'wallsmash'), 'one shell takes the wall');
+}
+
+// Area 15's masked men: one jump (`oj`), kept after a shove or a walk off the edge, and a crew never shoots its own.
+{
+  const S = await import('./site/sim.js');
+  const s = S.newGame();
+  const p = S.addPlayer(s, 0);
+  S.usePlatforms([{ x: 0, y: 420, w: 400 }]);
+  Object.assign(p, { hero: S.MASKED, oj: 1, x: 200, y: 420, vx: 0, vy: 0, g: true, j: 1, i: 0 });
+  S.movePlayer(p, S.KEY.JUMP);
+  assert.equal(p.g, false, 'he jumps');
+  for (let t = 0; t < 4; t++) S.movePlayer(p, 0);
+  const vy = p.vy;
+  S.movePlayer(p, S.KEY.JUMP);
+  assert.ok(p.vy > vy, 'no second jump');
+  for (let t = 0; t < 40 && !p.g; t++) S.movePlayer(p, 0);
+  // Walked off the edge: his one jump is still there to save him.
+  Object.assign(p, { x: 395, vx: 6.5 });
+  for (let t = 0; t < 3; t++) S.movePlayer(p, S.KEY.RIGHT);
+  assert.equal(p.g, false, 'off the edge');
+  S.movePlayer(p, S.KEY.JUMP | S.KEY.RIGHT);
+  assert.ok(p.vy < 0, 'and he can still jump once');
+  // Two of a crew, one behind the other: the back one's shot passes through his mate.
+  const c = S.newGame();
+  const a = S.addPlayer(c, 1);
+  const b = S.addPlayer(c, 2);
+  c.floors = [{ x: 0, y: 420, w: 900 }];
+  c.pick = 0;
+  Object.assign(a, { hero: S.MASKED, crew: 1, x: 300, y: 420, g: true, f: 1, i: 0, vx: 0 });
+  Object.assign(b, { hero: S.MASKED, crew: 1, x: 360, y: 420, g: true, f: 1, i: 0, vx: 0 });
+  c.bullets.push({ id: 999, o: 1, g: S.PISTOL, x: 330, y: 400, vx: 18, vy: 0, t: 20, k: 13 });
+  for (let t = 0; t < 6; t++) S.step(c, () => 0);
+  assert.equal(Math.round(b.vx), 0, 'a crew mate is never pushed by his own side');
+  // The same shot does push someone who isn't one of them.
+  b.crew = 0;
+  c.bullets.push({ id: 998, o: 1, g: S.PISTOL, x: 330, y: 400, vx: 18, vy: 0, t: 20, k: 13 });
+  for (let t = 0; t < 6; t++) S.step(c, () => 0);
+  assert.ok(b.vx > 1, 'anyone else is');
+}
+
+// Mae's fan guards are `light`: the same hit throws one LIGHT_KNOCK as far.
+{
+  const S = await import('./site/sim.js');
+  const s = S.newGame();
+  const plain = { x: 400, y: 300, vx: 0, vy: 0, g: true };
+  const guard = { ...plain, light: 1 };
+  S.push(s, plain, 10, -4, null);
+  S.push(s, guard, 10, -4, null);
+  assert.ok(Math.abs(guard.vx - plain.vx * S.LIGHT_KNOCK) < 1e-9, 'a light guard flies further');
+}
+
+// Mae's kit (Area 17), on The Five Eaves: rock 50-120 @420, bridge 250-630 @420, gate beam 380-500 @345, crane decks @420/345/270/195.
+{
+  const S = await import('./site/sim.js');
+  const EAVES = MAPS.findIndex((m) => m.name === 'The Five Eaves');
+  const eaves = () => {
+    const out = match(MAE, SNIPER);
+    out[0].map = EAVES;
+    useMap(EAVES);
+    return out;
+  };
+  const saw = (s, k, id) => s.fx.some((f) => f.k === k && (id === undefined || f.id === id));
+  let [s, a, b] = eaves();
+
+  // Lantern Fall: five, one right over you, each landing on the top floor under it with room for its fire. Nothing touches you while they hang.
+  stand(a, 830, 195);
+  stand(b, 300, 420);
+  const spots = S.dropLanterns(s, 0, b);
+  assert.equal(spots.length, 5);
+  assert.ok(spots.some((p) => Math.abs(p.x - 300) <= 6 && p.bot === 420), 'one over you');
+  for (const l of s.lanterns) {
+    const pl = PLATFORMS.find((q) => q.y === l.bot && l.x - S.FIRE_W / 2 >= q.x && l.x + S.FIRE_W / 2 <= q.x + q.w);
+    assert.ok(pl && !PLATFORMS.some((q) => q.y < l.bot && l.x > q.x && l.x < q.x + q.w), `a lantern at ${l.x} lands on the top floor`);
+  }
+  run(s, S.LANTERN_WARN - 1, none);
+  assert.ok(s.lanterns.every((l) => l.y === S.LANTERN_HANG) && b.vx === 0, 'only hanging yet');
+  // Shot on the way down: it pops, and no fire.
+  run(s, 3, none);
+  const shot = s.lanterns.find((l) => l.t > l.at);
+  s.bullets.push({ id: s.nextId++, o: 1, x: shot.x + 40, y: shot.y + S.LANTERN_FALL, vx: -60, vy: 0, t: 30, k: 21, g: 0 });
+  run(s, 1, none);
+  assert.ok(!s.lanterns.includes(shot) && saw(s, 'lanternpop', 1), 'shot down');
+  // Off the floor so the rest come down untouched; each lights a fire where its band was.
+  stand(b, 160, 420);
+  b.y = 300;
+  b.g = false;
+  for (let i = 0; i < 200 && s.lanterns.length; i++) {
+    Object.assign(b, { x: 160, y: 300, vy: 0, g: false });
+    run(s, 1, none);
+  }
+  assert.ok(s.lanterns.length === 0 && s.fires.length === 4, `four fires, got ${s.fires.length}`);
+  // Stepping in throws you up and out; Mae walks through her own.
+  const fire = s.fires[0];
+  stand(b, fire.x + 10, fire.y);
+  stand(a, fire.x - 10, fire.y);
+  run(s, 1, none);
+  assert.ok(b.vy < -10 && b.vx > 0 && saw(s, 'fireburn', 1), `burned and thrown, got ${b.vx}, ${b.vy}`);
+  assert.ok(!saw(s, 'fireburn', 0) && a.vy >= 0, 'never her');
+  // A dash goes over it.
+  stand(b, fire.x, fire.y);
+  b.hb = 0;
+  b.i = 5;
+  s.fx = [];
+  run(s, 1, none);
+  assert.ok(!saw(s, 'fireburn'), 'dashing through');
+  run(s, S.FIRE_LIFE, none);
+  assert.equal(s.fires.length, 0, 'all out after 5 s');
+
+  // The Twirl: nothing during the warning; then you're drawn in; then the burst throws whoever is close away from her. A dash passes.
+  [s, a, b] = eaves();
+  stand(a, 500, 420);
+  stand(b, 380, 420);
+  S.startTwirl(s, 0);
+  for (let i = 0; i < S.TWIRL_WARN; i++) {
+    stand(b, 380, 420);
+    stand(a, 500, 420);
+    run(s, 1, none);
+  }
+  assert.ok(b.x === 380, 'only the warning yet');
+  const x0 = b.x;
+  stand(a, 500, 420);
+  run(s, 3, none);
+  assert.ok(b.x > x0, `pulled in, got ${b.x}`);
+  for (let i = 0; i < S.TWIRL_PULL && s.twirls.length; i++) {
+    stand(a, 500, 420);
+    stand(b, 460, 420);
+    run(s, 1, none);
+  }
+  assert.ok(s.twirls.length === 0 && saw(s, 'twirlhit', 1) && b.vx < -20, `thrown out, got ${b.vx}`);
+  assert.ok(a.gl === undefined, 'her picture is back');
+  [s, a, b] = eaves();
+  stand(a, 500, 420);
+  S.startTwirl(s, 0);
+  for (let i = 0; i < S.TWIRL_END; i++) {
+    stand(a, 500, 420);
+    Object.assign(stand(b, 470, 420), { i: 5 });
+    run(s, 1, none);
+  }
+  assert.ok(!saw(s, 'twirlhit'), 'a dash goes through the burst');
+  // Through the Twirl she barely moves when hit (Adrian, Nov 13).
+  [s, a, b] = eaves();
+  stand(a, 500, 420);
+  S.push(s, a, 20, -5, 1);
+  const free = a.vx;
+  [s, a, b] = eaves();
+  stand(a, 500, 420);
+  S.startTwirl(s, 0);
+  S.push(s, a, 20, -5, 1);
+  assert.ok(a.vx > 0 && Math.abs(a.vx - free * S.TWIRL_HOLD) < 1e-9, `planted while twirling, got ${a.vx} vs ${free}`);
+
+  // Umbrella Glide: only along a row you share; she sweeps it end to end over the water and throws you; jump over her and she misses.
+  [s, a, b] = eaves();
+  stand(a, 800, 420);
+  stand(b, 300, 345);
+  assert.equal(S.startGlide(s, 0, b), null, 'not across rows');
+  stand(b, 300, 420);
+  const gd = S.startGlide(s, 0, b);
+  assert.ok(gd && gd.f === -1 && gd.x1 === 64, `to the rock's end, got ${gd?.x1}`);
+  for (let i = 0; i < S.GLIDE_WARN; i++) {
+    stand(b, 300, 420);
+    run(s, 1, none);
+  }
+  assert.ok(b.vx === 0, 'only the warning yet');
+  for (let i = 0; i < 60 && s.glides.length; i++) {
+    if (!saw(s, 'glidehit')) stand(b, 300, 420);
+    run(s, 1, none);
+  }
+  assert.ok(saw(s, 'glidehit', 1) && saw(s, 'glideend', 0) && a.x === 64 && a.gl === undefined, `swept and down on the rock, got ${a.x}`);
+  [s, a, b] = eaves();
+  stand(a, 800, 420);
+  stand(b, 300, 420);
+  S.startGlide(s, 0, b);
+  for (let i = 0; i < 60 && s.glides.length; i++) {
+    if (s.glides[0]?.t >= S.GLIDE_WARN) Object.assign(b, { x: 300, y: 330, vy: 0, g: false });
+    else stand(b, 300, 420);
+    run(s, 1, none);
+  }
+  assert.ok(!saw(s, 'glidehit'), 'jumped over her');
+  // Nothing stops it (Adrian): shoved in her crouch, shot over the water, she still goes the whole way.
+  [s, a, b] = eaves();
+  stand(a, 800, 420);
+  stand(b, 300, 345);
+  S.startGlide(s, 0, Object.assign({}, b, { y: 420, g: true }));
+  run(s, 10, none);
+  S.push(s, a, 30, -10, 1);
+  run(s, S.GLIDE_WARN + 5, none);
+  S.push(s, a, 30, -10, 1);
+  for (let i = 0; i < 60 && s.glides.length; i++) run(s, 1, none);
+  assert.ok(saw(s, 'glideend', 0) && a.x === 64 && a.gl === undefined, `uncancellable, ended at ${a.x}`);
+
+  // The Long Glide: up from the crane's top, out of reach the whole way, fans all the way, down on the rock under the tree at the end.
+  [s, a, b] = eaves();
+  stand(a, 830, 195);
+  stand(b, 600, 420);
+  S.startSoar(s, 0);
+  let fans = 0;
+  let reach = true;
+  let flat = 0;
+  for (let i = 0; i < S.SOAR_FLY + 120 && s.soars.length; i++) {
+    stand(b, 600, 420);
+    run(s, 1, none);
+    if (s.soars.length && !(a.i > 0)) reach = false;
+    if (saw(s, 'maethrow', 0)) fans++;
+    s.fx = [];
+    if (a.gl === S.GL_SOAR) flat = Math.max(flat, a.y);
+  }
+  assert.ok(reach, 'out of reach until she lands');
+  assert.ok(s.soars.length === 0 && a.g && a.y === 420 && a.x > 50 && a.x < 120 && a.i === 0 && a.gl === undefined, `down on the rock, got ${a.x}, ${a.y}`);
+  assert.ok(fans >= 15, `lots of fans, got ${fans}`);
+  assert.ok(flat <= 160, `nearly level, lowest ${flat}`);
+  // Her way home from the rock: along the bottom row to the crane's far end, wherever you are.
+  [s, a, b] = eaves();
+  stand(a, 85, 420);
+  stand(b, 400, 345);
+  assert.ok(S.startGlide(s, 0, b, 1)?.x1 === 916, 'home to the tower');
+  // A fan pushes you the way it flies; a dash, her, or her guards it passes.
+  [s, a, b] = eaves();
+  stand(b, 400, 420);
+  s.fans.push({ id: s.nextId++, o: 0, x: 380, y: 400, vx: 3.3, vy: 0, t: 0 });
+  run(s, 1, none);
+  assert.ok(b.vx > 10 && s.fans.length === 0 && saw(s, 'fanhit', 1), `knocked, got ${b.vx}`);
+  stand(b, 400, 420);
+  b.crew = a.crew = 1;
+  s.fans.push({ id: s.nextId++, o: 0, x: 380, y: 400, vx: 3.3, vy: 0, t: 0 });
+  run(s, 3, none);
+  assert.ok(b.vx === 0 && s.fans.length === 1, 'never her side');
+  // Area 18's curving fan (`cv`): out to R and back to the hand over T, coming back `up` higher; a shot cuts it down. Mae's straight ones
+  // fly on through bullets.
+  [s, a, b] = eaves();
+  stand(b, 900, 420);
+  const curve = { id: s.nextId++, o: 0, x: 300, y: 300, vx: 1, vy: 0, t: 0, cv: 1, x0: 300, y0: 300, R: 240, dy: 30, up: 46, T: 60 };
+  s.fans.push(curve);
+  let far = 0;
+  for (let t = 0; t < 59; t++) {
+    run(s, 1, none);
+    far = Math.max(far, curve.x - 300);
+  }
+  assert.ok(Math.abs(far - 240) < 1 && Math.abs(curve.x - 300) < 15 && curve.y < 300 - 40 && s.fans.length === 1, `out ${far} and back over (${Math.round(curve.x)}, ${Math.round(curve.y)})`);
+  run(s, 2, none);
+  assert.equal(s.fans.length, 0, 'gone once it’s home');
+  stand(a, 100, 420);
+  s.fans.push({ id: s.nextId++, o: 5, x: 300, y: 402, vx: 1, vy: 0, t: 0, cv: 1, x0: 300, y0: 402, R: 240, dy: 0, up: 0, T: 60 });
+  s.bullets.push({ id: s.nextId++, o: 0, x: 290, y: 402, vx: 14, vy: 0, t: 30, g: S.PISTOL, k: 12 });
+  run(s, 1, none);
+  assert.ok(s.fans.length === 0 && saw(s, 'fancut', 0), 'a shot cuts a curving fan down');
+  s.fans.push({ id: s.nextId++, o: 5, x: 300, y: 402, vx: 3.3, vy: 0, t: 0 });
+  s.bullets.push({ id: s.nextId++, o: 0, x: 290, y: 402, vx: 14, vy: 0, t: 30, g: S.PISTOL, k: 12 });
+  run(s, 1, none);
+  assert.equal(s.fans.length, 1, 'but not one of Mae’s');
+  useMap(0);
+}
+
+// Gear levels (Adrian, Nov 13): `lv` picks each number's level; anyone without it is level 1.
+{
+  const { TUNE, tune, skillCd, SNUFF } = SIM;
+  assert.equal(tune({}, MAE, 'reach'), TUNE[MAE].reach[0]);
+  assert.equal(tune({ lv: { [MAE]: 9 } }, MAE, 'reach'), TUNE[MAE].reach[4], 'clamped to 5');
+  // Foes take the room's level from the difficulty (Extreme 5, since Dec 8); you keep yours; a room without one (PvP) is level 1.
+  assert.equal(SIM.FOE_LEVEL.extreme, 5);
+  [s, a, b] = match(MAE, SNIPER);
+  a.lv = {};
+  s.lv = SIM.FOE_LEVEL.extreme;
+  run(s, 1, none);
+  assert.equal(tune(b, SNIPER, 'ammo'), TUNE[SNIPER].ammo[4], 'foe on 5');
+  assert.equal(tune(a, MAE, 'reach'), TUNE[MAE].reach[0], 'you keep your own');
+  [s, a, b] = match(MAE, SNIPER);
+  run(s, 1, none);
+  assert.equal(b.lv, undefined, 'PvP: no level');
+  assert.equal(skillCd({ lv: { [SNIPER]: 3 } }, SNIPER), TUNE[SNIPER].cd[2] * STEPS_PER_SEC);
+  // Sniper level 3: more bullets, harder shove.
+  [s, a, b] = match(SNIPER, SHADE);
+  a.lv = { [SNIPER]: 3 };
+  onMain(a, 300);
+  run(s, 1, skill(0));
+  assert.equal(a.ammo, TUNE[SNIPER].ammo[2]);
+  // Mae: no teleport from outside the umbrella's reach; the window stays open.
+  [s, a, b] = match(MAE, SNIPER);
+  onMain(a, 100);
+  s.brollies.push({ id: 90, o: 0, x: 100 + TUNE[MAE].reach[0] + 40, y: PLATFORMS[0].y, vx: 0, vy: 0, g: true, r: TUNE[MAE].reach[0] });
+  a.ub = 100;
+  run(s, 1, skill(0));
+  assert.equal(a.x, 100, 'too far');
+  assert.equal(s.brollies.length, 1);
+  a.x = 200;
+  run(s, 1, none);
+  run(s, 1, skill(0));
+  assert.equal(s.brollies.length, 0, 'inside: she lands on it');
+  // Emman level 5: five traps out, the sixth replaces the oldest.
+  [s, a, b] = match(POACHER, SNIPER);
+  a.lv = { [POACHER]: 5 };
+  for (let i = 0; i < 6; i++) {
+    onMain(a, 200 + i * 40);
+    a.cd = 0;
+    run(s, 1, skill(0));
+    run(s, 1, none);
+  }
+  assert.equal(s.traps.filter((t) => t.o === 0).length, TUNE[POACHER].max[4]);
+  // Shade level 3: two bolts. The first shows her for a moment, then she's gone again; the second gives her away.
+  [s, a, b] = match(SHADE, SNIPER);
+  a.lv = { [SHADE]: 3 };
+  onMain(a, 300);
+  onMain(b, 700);
+  b.i = 300;
+  run(s, 1, skill(0));
+  a.c = 0;
+  run(s, 1, shooter(0));
+  assert.ok(a.iv === 0 && a.vr > 0 && a.vb === 1, 'flicker');
+  assert.equal(s.bullets.at(-1).g, SNUFF);
+  run(s, 12, none);
+  assert.ok(a.iv > 0, 'hidden again');
+  a.c = 0;
+  run(s, 1, shooter(0));
+  assert.ok(a.iv === 0 && a.vr === 0 && a.vb === 0, 'last bolt shows her');
+  assert.equal(s.bullets.at(-1).g, SNUFF);
+}
+
+// Kalpe's kit (Area 19), on The Gorge Rig: long bridge 440-700 @420, far ledge 860-950 @420, plank 280-450 @345, rise 730-840 @345,
+// short tower 170-270 @270, bell frame 520-650 @270, tall tower 30-130 @195, high beam 330-440 @195.
+{
+  const S = await import('./site/sim.js');
+  const RIG = MAPS.findIndex((m) => m.name === 'The Gorge Rig');
+  const rig = () => {
+    const out = match(NINJA, SNIPER);
+    out[0].map = RIG;
+    useMap(RIG);
+    return out;
+  };
+  const saw = (s, k, id) => s.fx.some((f) => f.k === k && (id === undefined || f.id === id));
+  const until = (s, n, each, k, id) => {
+    for (let i = 0; i < n; i++) {
+      each();
+      run(s, 1);
+      if (saw(s, k, id)) return true;
+    }
+    return false;
+  };
+
+  // Swing Log: nothing while it's held back; then it swings through your row and throws you. A jump clears it, and it never touches him.
+  let [s, a, b] = rig();
+  stand(a, 500, 420);
+  stand(b, 600, 420);
+  const log = S.startLog(s, 0, b);
+  assert.ok(log && log.cx === 600 && log.f === 1, 'over you, from his side');
+  assert.ok(!until(s, S.TLOG_WARN, () => stand(b, 600, 420), 'swinghit'), 'held back through the warning');
+  assert.ok(until(s, 2 * S.TLOG_PASS, () => stand(b, 600, 420), 'swinghit', 1) && Math.abs(b.vx) > 20, `standing, it throws you (${b.vx})`);
+  assert.ok(!saw(s, 'swinghit', 0) && a.vx === 0, 'never him');
+  run(s, 2 * S.TLOG_PASS);
+  assert.equal(s.kalpe.length, 0, 'its rope goes after the way back');
+  [s, a, b] = rig();
+  stand(a, 300, 345);
+  stand(b, 600, 420);
+  S.startLog(s, 0, b);
+  run(s, S.TLOG_WARN);
+  assert.ok(!until(s, 2 * S.TLOG_PASS, () => Object.assign(b, { x: 600, y: 340, vx: 0, vy: 0, g: false, i: 0 }), 'swinghit'), 'a jump clears it');
+
+  // Zipline: from his tower past you to a post over a floor. The line is marked first; then he rides it, throws you, and lands.
+  [s, a, b] = rig();
+  stand(a, 200, 270);
+  stand(b, 560, 270);
+  const ride = S.startRide(s, 0, b);
+  assert.ok(ride && ride.y1 === 270 && ride.x1 > 700 && Number.isFinite(Math.min(...PLATFORMS.filter((pl) => ride.x1 > pl.x && ride.x1 < pl.x + pl.w && pl.y >= 270).map((pl) => pl.y))), 'past you, over a floor');
+  assert.ok(!until(s, S.RIDE_WARN, () => stand(b, 560, 270), 'swinghit'), 'only the line yet');
+  assert.ok(until(s, 60, () => stand(b, 560, 270), 'swinghit', 1) && b.vx > 20, `he rides through you (${b.vx})`);
+  run(s, 60);
+  assert.ok(s.kalpe.length === 0 && a.g && a.y === 345 && a.lives === lives, 'let go over a floor and landed');
+  [s, a, b] = rig();
+  stand(a, 200, 270);
+  stand(b, 560, 270);
+  S.startRide(s, 0, b);
+  run(s, 5);
+  S.push(s, a, 10, -4, 1);
+  run(s, 1);
+  assert.ok(saw(s, 'swingdrop', 0) && s.kalpe.length === 0, 'a hit on him snaps it');
+
+  // Falling Hawk: up out of sight and out of play, a ring that follows you then stops, and he lands in it. Out of the ring, he misses.
+  [s, a, b] = rig();
+  stand(a, 600, 270);
+  stand(b, 500, 420);
+  S.startHawk(s, 0, b);
+  run(s, S.HAWK_UP);
+  assert.ok(a.hid && a.y < 0, 'hauled up out of sight');
+  for (let i = 0; i < S.HAWK_FOLLOW; i++) {
+    stand(b, 620, 420);
+    run(s, 1);
+  }
+  assert.ok(Math.abs(s.kalpe[0].x - 620) < 30, `the ring caught up (${s.kalpe[0].x})`);
+  assert.ok(until(s, S.HAWK_DROP + 2, () => stand(b, 620, 420), 'swinghit', 1) && Math.abs(b.vx) > 20, 'in the ring, thrown');
+  assert.ok(!a.hid && a.g && a.y === 420 && Math.abs(a.x - 620) < 30, 'he lands in it');
+  [s, a, b] = rig();
+  stand(a, 600, 270);
+  stand(b, 500, 420);
+  S.startHawk(s, 0, b);
+  run(s, S.HAWK_UP + S.HAWK_FOLLOW);
+  assert.ok(!until(s, S.HAWK_DROP + 2, () => stand(b, 500 + (s.kalpe[0]?.x > 560 ? -120 : 120), 420), 'swinghit'), 'out of the ring, he misses');
+
+  // Substitution: gone, three logs, he comes out of the real one and cuts round it. Shoot the real one first and he's knocked out early.
+  [s, a, b] = rig();
+  stand(a, 600, 270);
+  stand(b, 560, 420);
+  const sub = S.startSub(s, 0, b);
+  assert.ok(sub && sub.logs.length === 3 && sub.logs[0].y === 420 && sub.logs[0].x === 640, 'one by you on your floor, and two more');
+  assert.ok(sub.logs.every((l) => PLATFORMS.some((pl) => pl.y === l.y && l.x > pl.x && l.x < pl.x + pl.w)), 'every log on a floor');
+  sub.real = 0;
+  run(s, S.SUB_SEAL);
+  assert.ok(a.hid, 'gone');
+  assert.ok(until(s, S.SUB_WAIT + 1, () => stand(b, 600, 420), 'swinghit', 1) && b.vx < -20, 'out of the real log, cut');
+  assert.ok(!a.hid && a.x === 640 && a.y === 420, 'standing where it was');
+  [s, a, b] = rig();
+  stand(a, 600, 270);
+  stand(b, 560, 420);
+  S.startSub(s, 0, b).real = 0;
+  run(s, S.SUB_SEAL + 2);
+  s.bullets.push({ id: s.nextId++, x: 615, y: 400, vx: 20, vy: 0, o: 1, t: 30, k: 21, g: S.PISTOL });
+  run(s, 1);
+  assert.ok(saw(s, 'subspot', 0) && !a.hid && a.vx > 0 && s.kalpe.length === 0, 'shot out of it, no cut');
+
+  // Shadow Step: he sinks and is gone; his shadow comes onto your floor at the end nearest him, slides after you, stops, and he rises out of it
+  // and throws you up. A jump at the rise clears it.
+  [s, a, b] = rig();
+  stand(a, 200, 270);
+  stand(b, 600, 420);
+  const sink = S.startSink(s, 0, b);
+  assert.ok(sink && sink.y === 420 && sink.x === 450, `on your floor, at the end nearest him (${sink?.x})`);
+  run(s, S.SINK_DOWN);
+  assert.ok(a.hid, 'gone into it');
+  assert.ok(until(s, S.SINK_RISE + 60, () => stand(b, 600, 420), 'swinghit', 1) && b.vy < -10, `it reached you and he threw you up (${b.vy})`);
+  assert.ok(!a.hid && a.g && a.y === 420 && Math.abs(a.x - 600) < 12, 'he stands where it stopped');
+  [s, a, b] = rig();
+  stand(a, 200, 270);
+  stand(b, 600, 420);
+  S.startSink(s, 0, b);
+  assert.ok(!until(s, 60, () => (s.kalpe[0]?.stop ? Object.assign(b, { x: 600, y: 370, vx: 0, vy: 0, g: false, i: 0 }) : stand(b, 600, 420)), 'swinghit'), 'a jump clears it');
+  assert.equal(s.kalpe.length, 0, 'and he is out');
+  useMap(0);
+}
+
+// Area 1's rope (Nov 16): hanging on it (`ro`), only the turn and the gun work; the room moves you.
+{
+  const S = await import('./site/sim.js');
+  const s = S.newGame();
+  const p = S.addPlayer(s, 0);
+  Object.assign(p, { hero: S.SNIPER, x: 300, y: 200, vx: 5, vy: 3, g: false, f: 1, c: 0, ro: 1, j: 2, dc: 0 });
+  const did = S.movePlayer(p, S.KEY.LEFT | S.KEY.JUMP | S.KEY.DASH | S.KEY.SHOOT, [], []);
+  assert.ok(p.x === 300 && p.y === 200 && p.vx === S.GUNS[p.gun].recoil && p.vy === 0, 'nothing moves you on the rope (but the recoil the room reads as a push)');
+  assert.ok(p.f === -1 && did & S.DID.SHOT && p.j === 2 && p.ds === 0, 'you turn and fire, but neither jump nor dash');
+  useMap(0);
+}
+
+// A `solid` floor (Area 1's tower roof, Nov 28): Down never drops through it, though a floor lies under it; a plain one still does.
+{
+  const S = await import('./site/sim.js');
+  const s = S.newGame();
+  const p = S.addPlayer(s, 0);
+  for (const solid of [true, false]) {
+    S.usePlatforms([{ x: 0, y: 100, w: 300, solid }, { x: 0, y: 420, w: 300 }]);
+    Object.assign(p, { x: 150, y: 100, vx: 0, vy: 0, g: true, j: 2, i: 0, b: 0 });
+    for (let t = 0; t < 60; t++) S.movePlayer(p, S.KEY.DOWN);
+    assert.equal(p.y, solid ? 100 : 420, solid ? 'Down holds on a solid floor' : 'Down drops through a plain one');
+  }
+  useMap(0);
+}
+
+// Ramps (Area 5, Nov 21): walk from a floor up a ramp onto the higher floor and back down, never leaving the ground.
+{
+  const S = await import('./site/sim.js');
+  const s = S.newGame();
+  const p = S.addPlayer(s, 0);
+  S.usePlatforms([{ x: 0, y: 300, w: 200 }, { x: 200, y: 300, w: 160, ramp: -100 }, { x: 360, y: 200, w: 200 }]);
+  Object.assign(p, { x: 100, y: 300, vx: 0, vy: 0, g: true, j: 2, i: 0 });
+  let air = 0;
+  for (let t = 0; t < 70; t++) {
+    S.movePlayer(p, S.KEY.RIGHT);
+    if (!p.g) air++;
+  }
+  assert.ok(p.x > 380 && p.y === 200 && p.g, `up the ramp onto the top floor (at ${Math.round(p.x)},${p.y})`);
+  assert.ok(air === 0, `never off the ground going up (${air} steps in the air)`);
+  for (let t = 0; t < 70; t++) {
+    S.movePlayer(p, S.KEY.LEFT);
+    if (!p.g) air++;
+  }
+  assert.ok(p.x < 180 && p.y === 300 && p.g, `down the ramp onto the low floor (at ${Math.round(p.x)},${p.y})`);
+  assert.ok(air === 0, `never off the ground coming down (${air} steps in the air)`);
+  // A dash up a steep one (Larchfall's tavern floor, 50 up over 60, Nov 23) mustn't put you inside it and through it, from any start.
+  S.usePlatforms([{ x: -400, y: 300, w: 600 }, { x: 200, y: 300, w: 60, ramp: -50 }, { x: 260, y: 250, w: 600 }]);
+  for (let from = 90; from < 250; from += 3) {
+    Object.assign(p, { x: 0, y: 300, vx: 0, vy: 0, g: true, j: 2, i: 0, b: 0, dc: 0, ds: 0, f: 1 });
+    for (let t = 0; t < 90; t++) S.movePlayer(p, S.KEY.RIGHT | (p.x >= from && p.dc === 0 ? S.KEY.DASH : 0));
+    assert.ok(p.g && p.y === 250, `a dash up a steep ramp from ${from} stays on it (at ${Math.round(p.x)},${Math.round(p.y)})`);
+  }
+  S.usePlatforms([{ x: 0, y: 300, w: 200 }, { x: 200, y: 300, w: 160, ramp: -100 }, { x: 360, y: 200, w: 200 }]);
+  // Landing on one from a jump puts you on its slope.
+  Object.assign(p, { x: 280, y: 150, vx: 0, vy: 0, g: false });
+  for (let t = 0; t < 30 && !p.g; t++) S.movePlayer(p, 0);
+  assert.ok(p.g && Math.abs(p.y - S.rampY({ x: 200, y: 300, w: 160, ramp: -100 }, p.x)) < 0.01, 'lands on the slope');
+  // A switchback (Nov 23): two ramps leave a landing the same way; walking takes the upper, Down the lower.
+  const up = { x: 20, y: 100, w: 220, ramp: 100 };
+  const low = { x: 0, y: 300, w: 240, ramp: -100 };
+  S.usePlatforms([low, up, { x: 240, y: 200, w: 60 }]);
+  for (const [keys, want, name] of [[S.KEY.LEFT, up, 'walking off the landing takes the upper ramp'], [S.KEY.LEFT | S.KEY.DOWN, low, 'Down takes the lower ramp']]) {
+    Object.assign(p, { x: 270, y: 200, vx: 0, vy: 0, g: true, j: 2, i: 0, b: 0 });
+    for (let t = 0; t < 30; t++) S.movePlayer(p, keys);
+    assert.ok(p.g && Math.abs(p.y - S.rampY(want, p.x)) < 0.01, `${name} (at ${Math.round(p.x)},${Math.round(p.y)})`);
+  }
+  S.usePlatforms(S.MAPS[0].platforms);
+}
+
+// Area 1's brute (Nov 26; Nov 27: Big Juno): hit on a bigger body; his jump comes down on his own spot whatever hits him in the air, and
+// its wave throws whoever stands on that floor but not whoever jumps it, nor his own men (`crew`); his men are `light` 2: a hit throws
+// them twice as far as a fan guard.
+{
+  const M = SIM;
+  const BRIDGE = M.MAPS.findIndex((m) => m.name === 'The Broken Bridge');
+  assert.ok(BRIDGE >= M.PVP_MAPS, 'the brute’s bridge is campaign only');
+  const [L, R, D] = M.MAPS[BRIDGE].platforms;
+  // Nov 28 (Adrian): raised over the fire's floor (420), so a man shot off it falls into the gap.
+  assert.ok(L.y === M.BRIDGE_Y && 420 - L.y >= 40, 'the bridge raised over the fire’s floor');
+  assert.ok(L.w === R.w && L.y === R.y && R.x - (L.x + L.w) >= 80 && L.x > 100 && R.x + R.w < M.W - 100, 'two equal halves, a hole between, nothing past either end');
+  assert.ok(D && L.y - D.y >= 70 && L.y - D.y <= 80 && D.x < L.x + L.w && D.x + D.w > R.x, 'the deck a row up, over the hole and both inner ends (Adrian’s sketch)');
+  const bruteMatch = () => {
+    const s = M.newGame();
+    s.choice = BRIDGE;
+    const you = M.addPlayer(s, 0);
+    you.hero = M.SNIPER;
+    const b = M.addPlayer(s, 1);
+    b.hero = M.MAFIA;
+    M.startRound(s);
+    M.useMap(BRIDGE);
+    s.drop = 1e9;
+    b.br = 1;
+    s.brute = M.newBrute();
+    return [s, you, b];
+  };
+  const stand = (p, x, y = L.y) => Object.assign(p, { x, y, vx: 0, vy: 0, g: true, j: 2, i: 0, c: 0, b: 0, n: 0, hk: 0 });
+  const tick = (s, n) => {
+    for (let i = 0; i < n; i++) {
+      M.step(s, () => 0);
+      M.bruteStep(s);
+    }
+  };
+  let [s, you, b] = bruteMatch();
+  assert.deepEqual(M.bodySize(b), { w: M.PW * M.BRUTE_K, h: M.PH * M.BRUTE_K }, 'a bigger body to hit');
+  assert.ok(M.BRUTE_K > 1 && M.BRUTE_K < 1.4, 'a little smaller than before (Nov 27)');
+  stand(b, 300);
+  stand(you, 200);
+  M.bruteLeap(s, b);
+  tick(s, 10);
+  assert.ok(!b.g && b.y < L.y - 20, 'up in the air');
+  b.vx = 30;
+  tick(s, M.LEAP_STEPS - 8);
+  assert.ok(b.g && b.x === 300 && b.y === L.y && !s.brute.leap, `back down on his own spot (${b.x}, ${b.y})`);
+  tick(s, 8);
+  assert.ok(you.vx < -10 && you.vy < 0, 'the landing’s wave throws you');
+  [s, you, b] = bruteMatch();
+  stand(b, 300);
+  stand(you, 200);
+  M.bruteLeap(s, b);
+  for (let i = 0; i < M.LEAP_STEPS + 6; i++) {
+    tick(s, 1);
+    if (i === M.LEAP_STEPS - 2) Object.assign(you, { vy: -14, g: false });
+  }
+  assert.ok(Math.abs(you.vx) < 1, 'a jump goes over it');
+  [s, you, b] = bruteMatch();
+  stand(b, 300);
+  stand(you, 200);
+  you.crew = 1;
+  M.bruteLeap(s, b);
+  tick(s, M.LEAP_STEPS + 6);
+  assert.ok(Math.abs(you.vx) < 1, 'his own men keep their feet');
+  const shoved = (light) => {
+    const [s2, , p] = bruteMatch();
+    stand(p, 300);
+    Object.assign(p, { br: 0, light });
+    M.push(s2, p, 10, -4, 0);
+    return p.vx;
+  };
+  assert.ok(Math.abs(shoved(2) - shoved(1) * 2) < 1e-9, 'his men fly twice as far as a fan guard');
+  M.useMap(0);
+}
+
+// Area 1's train (Nov 28): a one-way door (`out` -1) lets you walk out leftward and stops you walking back in.
+{
+  const [, d] = match(SNIPER, SNIPER);
+  const door = { x: 500, y: PLATFORMS[0].y, out: -1 };
+  onMain(d, 560);
+  for (let t = 0; t < 40; t++) movePlayer(d, KEY.LEFT, [door], []);
+  assert.ok(d.x < door.x - WALL_W, 'out through the door');
+  for (let t = 0; t < 60; t++) movePlayer(d, KEY.RIGHT, [door], []);
+  assert.ok(d.x < door.x, 'not back in');
+}
+// A fight's own floors (`plat`, Area 1's bridge, Nov 30) hold every step and still score, unlike a road's `floors`.
+{
+  const [s] = match(SNIPER, SNIPER);
+  const span = [{ x: 0, y: 300, w: 960 }];
+  s.plat = span;
+  run(s, 3);
+  assert.equal(SIM.PLATFORMS, span, 'the fight keeps its own floors');
+  delete s.plat;
+  run(s, 1);
+  assert.equal(SIM.PLATFORMS, SIM.MAPS[s.map].platforms, 'and the map’s come back without them');
+}
+// Runes (Dec 1, campaign only): each one's rule.
+{
+  // Quickdraw: a dash fills the magazine; without it, a dash leaves it alone.
+  for (const rn of ['quickdraw', undefined]) {
+    const [, p] = match(SNIPER);
+    onMain(p);
+    Object.assign(p, { rn, pm: 3, pr: 5, dc: 0 });
+    movePlayer(p, KEY.DASH);
+    assert.equal(p.pm, rn ? GUNS[PISTOL].mag : 3, `quickdraw ${rn}`);
+  }
+  // Final Stand: the dash cools twice as fast on your last life only.
+  for (const lives of [1, 2]) {
+    const [, p] = match(SNIPER);
+    onMain(p);
+    Object.assign(p, { rn: 'stand', lives, dc: 0 });
+    movePlayer(p, KEY.DASH);
+    assert.equal(p.dc, lives === 1 ? Math.round(DASH_CD / SIM.STAND_DASH) : DASH_CD, `final stand, ${lives} lives`);
+  }
+  // Heavy Round and Glass: how far one pistol round pushes.
+  const shove = (setup) => {
+    const [g, x, y] = match(SNIPER, TRAPPER);
+    onMain(x, 400);
+    onMain(y, 460);
+    x.f = 1;
+    setup(x, y);
+    run(g, 4, shooter(0));
+    return y.vx;
+  };
+  const plain = shove(() => {});
+  assert.ok(Math.abs(shove((x) => Object.assign(x, { rn: 'heavy', pm: 1 })) - plain * SIM.HEAVY_ROUND) < 0.01, 'heavy round: the last round');
+  assert.ok(Math.abs(shove((x) => Object.assign(x, { rn: 'heavy', pm: 5 })) - plain) < 0.01, 'heavy round: not the others');
+  assert.ok(Math.abs(shove((x) => (x.rn = 'glass')) - plain * SIM.GLASS) < 0.01, 'glass hits harder');
+  assert.ok(Math.abs(shove((x, y) => (y.rn = 'glass')) - plain * SIM.GLASS) < 0.01, 'glass is pushed further');
+  // Breaker: a dash through a man shoves him the way you're going, once.
+  {
+    const [g, x, y] = match(SNIPER, TRAPPER);
+    onMain(x, 400);
+    onMain(y, 440);
+    Object.assign(x, { rn: 'breaker', f: 1, dc: 0 });
+    run(g, DASH_STEPS, (who) => (who === 0 ? KEY.DASH : 0));
+    assert.ok(y.vx > 10, `breaker shoves, got ${y.vx}`);
+    assert.deepEqual(x.bh, [y.id]);
+  }
+  // Scavenger: the spot is picked SCAV_WARN early and the crate falls there; what it holds lasts longer.
+  {
+    const [g, p] = match(SNIPER);
+    p.rn = 'scavenger';
+    Object.assign(p, { x: 2000, y: 0, i: 1e9 });
+    g.drop = SIM.SCAV_WARN + 3;
+    run(g, 2);
+    assert.ok(!g.nc, 'not yet');
+    run(g, 1);
+    assert.ok(g.nc && Number.isFinite(g.nc.y), 'next crate shown');
+    assert.ok(snapshotOf(g).nc, 'sent');
+    const at = g.nc.x;
+    run(g, SIM.SCAV_WARN);
+    assert.equal(g.crates.at(-1)?.x, at, 'falls where shown');
+    assert.equal(g.nc, null);
+    applyItem(g, p, item('boots'));
+    assert.equal(p.rb, Math.round(450 * SIM.SCAV_MORE));
+  }
 }
 
 // Every melody must fill its chords exactly, or the music drifts out of step with itself on each loop.
 const { SONGS } = await import('./site/audio.js');
 for (const [name, tune] of Object.entries(SONGS)) assert.equal(tune.steps, tune.chords.length * 16, name);
+
+// Area 18's trolley (Dec 7): holding it (`ct`) you walk at CART_PACE, keep facing it, and can't jump, dash or shoot.
+{
+  const S = await import('./site/sim.js');
+  const g = S.newGame();
+  const p = S.addPlayer(g, 0);
+  S.usePlatforms([{ x: 0, y: 420, w: 2000 }]);
+  Object.assign(p, { hero: S.SNIPER, x: 1000, y: 420, vx: 0, vy: 0, g: true, j: 2, i: 0, f: 1, b: 0, c: 0, dc: 0, ct: 1 });
+  for (let t = 0; t < 40; t++) S.movePlayer(p, t % 2 ? S.KEY.LEFT | S.KEY.JUMP | S.KEY.DASH | S.KEY.SHOOT : S.KEY.LEFT);
+  assert.ok(p.g && p.y === 420 && p.ds === 0 && p.c === 0, 'no jump, dash or shot while holding it');
+  assert.ok(p.f === 1 && Math.abs(p.vx + S.MAX_RUN * S.CART_PACE) < 0.01, 'facing it, at the trolley pace');
+}
 
 console.log('game sim ok');

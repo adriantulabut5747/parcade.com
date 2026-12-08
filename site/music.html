@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Parcade · Music room</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Tourney:ital,wght@1,700..900&family=Sora:wght@400;600;800&display=swap" rel="stylesheet" />
+    <style>
+      :root { --gold: #c9a24a; --cream: #efe3c4; --slate: #1b1d21; --dim: #8d8576; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #0d0e10; color: var(--cream); font: 15px/1.45 Sora, sans-serif; }
+      header { position: sticky; top: 0; z-index: 1; background: #0d0e10; border-bottom: 2px solid #000; box-shadow: 0 1px 0 #2a2a26; padding: 14px 20px 12px; }
+      h1 { margin: 0 0 2px; font: italic 800 28px Tourney, serif; color: var(--gold); letter-spacing: 0.02em; }
+      .deck { display: grid; gap: 8px; }
+      .deck .title { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+      #name { font-weight: 800; font-size: 17px; }
+      #info, .keys { color: var(--dim); font-size: 12px; }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .tools .keys { flex: 1; }
+      .btn.big { min-width: 52px; font-size: 15px; }
+      #time { font: 600 14px ui-monospace, Consolas, monospace; min-width: 104px; text-align: right; }
+      #bar { color: var(--dim); font-size: 12px; min-width: 82px; }
+      #seek { flex: 1 1 220px; height: 22px; margin: 0 6px; -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; --fill: 0%; }
+      #seek:disabled { cursor: default; opacity: 0.4; }
+      #seek::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; border: 2px solid #000; background: linear-gradient(to right, var(--gold) var(--fill), #2a2c31 var(--fill)); }
+      #seek::-moz-range-track { height: 8px; border-radius: 4px; border: 2px solid #000; background: linear-gradient(to right, var(--gold) var(--fill), #2a2c31 var(--fill)); }
+      #seek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--cream); border: 2px solid #000; }
+      #seek::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--cream); border: 2px solid #000; }
+      .len { font: 12px ui-monospace, Consolas, monospace; color: var(--dim); }
+      .song.on.paused .play::before { content: '\25B6'; }
+      .btn { font: 600 13px Sora, sans-serif; color: var(--cream); background: var(--slate); border: 2px solid #000; border-radius: 6px; padding: 7px 14px; cursor: pointer; box-shadow: inset 0 1px 0 #3a3a34; }
+      .btn.on { color: #111; background: var(--gold); }
+      a.btn { text-decoration: none; }
+      #muted { color: #d9705a; }
+      main { max-width: 980px; margin: 0 auto; padding: 8px 20px 60px; }
+      h2 { font: italic 800 20px Tourney, serif; color: var(--gold); margin: 28px 0 4px; padding-bottom: 6px; border-bottom: 1px solid #5c4a24; }
+      .note { color: var(--dim); margin: 6px 0 10px; }
+      .song { display: grid; grid-template-columns: 28px 190px 100px 44px 1fr; gap: 12px; align-items: baseline; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--slate); border: 2px solid #000; border-radius: 6px; padding: 10px 12px; margin: 6px 0; cursor: pointer; box-shadow: inset 0 1px 0 #2e2f33; }
+      .song:hover { background: #24262b; }
+      .song.on { background: #2b2615; box-shadow: inset 0 0 0 1px var(--gold); }
+      .play::before { content: '\25B6'; color: var(--gold); }
+      .song.on .play::before { content: '\25A0'; }
+      .name { font-weight: 800; }
+      code { font: 12px ui-monospace, Consolas, monospace; color: var(--gold); opacity: 0.8; }
+      .where { color: #cfc4a8; }
+      @media (max-width: 700px) { .song { grid-template-columns: 24px 1fr; } .song code, .song .len, .song .where { grid-column: 2; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Music room</h1>
+      <div class="deck">
+        <div class="title">
+          <span id="name">Nothing playing</span>
+          <span id="info"></span>
+          <span id="muted" hidden>Sound is muted in the game</span>
+        </div>
+        <div class="row">
+          <button id="top" class="btn" type="button" title="Back to the start (Home)">&#x23EE;</button>
+          <button id="prevbar" class="btn" type="button" title="Back a bar (Shift + Left)">&#x2212;bar</button>
+          <button id="back" class="btn" type="button" title="Back 5 s (Left)">&#x2212;5s</button>
+          <button id="pp" class="btn big" type="button" title="Play / pause (Space)">&#x25B6;</button>
+          <button id="fwd" class="btn" type="button" title="On 5 s (Right)">+5s</button>
+          <button id="nextbar" class="btn" type="button" title="On a bar (Shift + Right)">+bar</button>
+          <button id="stop" class="btn" type="button" title="Stop (S)">&#x25A0;</button>
+          <input id="seek" type="range" min="0" max="16" step="1" value="0" aria-label="Where in the song" />
+          <span id="time">0:00 / 0:00</span>
+          <span id="bar"></span>
+        </div>
+        <div class="row tools">
+          <button id="slow" class="btn" type="button" title="Half speed, lower and darker, like the climb's dodge">Slow motion</button>
+          <button id="sting" class="btn" type="button" title="Over Low Ride or Side by Side only: the lift on the hotel and the depot's title">Sting</button>
+          <span class="keys">Space play/pause &middot; &larr; &rarr; 5 s &middot; Shift + &larr; &rarr; a bar &middot; Home start &middot; S stop</span>
+          <a class="btn" href="./">Game</a>
+        </div>
+      </div>
+    </header>
+    <main id="list"></main>
+    <script type="module" src="music.js"></script>
+  </body>
+</html>
