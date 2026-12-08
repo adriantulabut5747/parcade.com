@@ -812,4 +812,22 @@ export function drawTownGround(g, road, view) {
   for (const f of L.floors) {
     if (f.x1 < l || f.x0 > r) continue;
     for (const side of ['L', 'R']) {
-      const kind = side === 'L' ? f.endL : f.end
+      const kind = side === 'L' ? f.endL : f.endR;
+      if (kind === 'hid') continue;
+      drawEnd(g, L, f, side, vx, q, kind === 'drop' ? 440 : FOOT());
+    }
+    for (let i = Math.max(0, Math.floor((l - f.x0) / TILE)); f.x0 + i * TILE < Math.min(f.x1, r); i++) {
+      const x0 = f.x0 + i * TILE;
+      const w = tileEnd(f, x0) - x0;
+      const fr = frontTile(L, f, i, q);
+      // A stretch's last tile laps a hair over the next stretch's front, so two never meet on a hairline.
+      const lap = x0 + w >= f.x1 && f.endR !== 'water' ? 1.5 : 0;
+      onPlane(g, vx, -DZ, () => g.drawImage(fr, x0, f.y - 2, w + lap, FOOT() - f.y + 2), f.vy);
+      drawTop(g, vx, topTile(L, f, i, q), f.y, 8, f.vy);
+    }
+  }
+  for (const b of L.bridges) if (b.x1 > l && b.x0 < r && b.canal) drawBridge(g, b, vx, q);
+  evict();
+}
+// For tests: the floors as drawn (merged with their steps).
+export const townFloors = (road) => layoutOf(road).floors;
