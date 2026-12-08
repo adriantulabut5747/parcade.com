@@ -348,6 +348,14 @@ let slowSum = 0;
 let slowFrames = 0;
 let slowStrikes = 0;
 let nextQuality = 0;
+// The screen's own beat, the shortest gap between animation frames lately (16.7 ms at 60 Hz, 6.9 at 144 Hz), and the sharpest quality for this size.
+let rafLast = 0;
+let rafBeat = 16.7;
+let bestQuality = 0;
+// Steps back up after a run of smooth frames (Dec 8: it only ever stepped down, so one slow patch blurred the whole session).
+let fastWindows = 0;
+let steppedUpAt = -1e9;
+let noStepUp = false;
 let currentMap = 0;
 let pickTab = 'heroes';
 let thumbsDrawn = false;
@@ -2949,6 +2957,9 @@ function frame(now) {
     setSong(cc.ph === 'gate' ? 'none' : cc.lt ? 'menu' : 'chase');
     setSongLevel(cc.ru ? 1.3 : 1);
   }
+  const raw = now - rafLast;
+  rafLast = now;
+  if (raw > 3 && raw < 60) rafBeat = raw < rafBeat ? raw : rafBeat + (raw - rafBeat) * 0.002;
   // A 120 Hz phone doesn't need twice the work: 60 frames a second is the target everywhere.
   if (now - lastFrame < 14) return;
   const gap = now - lastFrame;
@@ -3006,10 +3017,21 @@ function watchSpeed(gap) {
   if (++slowFrames < 60) return;
   const average = slowSum / slowFrames;
   slowSum = slowFrames = 0;
-  slowStrikes = average > 20 ? slowStrikes + 1 : 0;
+  // What a frame should take on this screen under the 14 ms cap: one beat at 60 Hz, two at 75 or 120, three at 144. Measured against a
+  // flat 20 ms, a 75 or 144 Hz screen read as slow every time and stepped down to the floor.
+  const due = rafBeat * Math.max(1, Math.ceil(14 / rafBeat - 0.1));
+  const now = performance.now();
+  slowStrikes = average > due * 1.2 ? slowStrikes + 1 : 0;
+  fastWindows = average < due * 1.06 ? fastWindows + 1 : 0;
   if (slowStrikes >= 2 && quality > qualityFloor) {
-    slowStrikes = 0;
+    slowStrikes = fastWindows = 0;
+    // Slow again soon after a step up: this device has found its level, so it stays there.
+    if (now - steppedUpAt < 30000) noStepUp = true;
     nextQuality = Math.max(qualityFloor, quality * 0.8);
+  } else if (fastWindows >= 5 && quality < bestQuality && !noStepUp) {
+    fastWindows = 0;
+    steppedUpAt = now;
+    nextQuality = Math.min(bestQuality, quality / 0.8);
   }
 }
 
@@ -3099,6 +3121,7 @@ function fit() {
   // sharpness, reversing Nov 16's "sharp over cheap"). A slow phone still steps down to qualityFloor.
   const best = Math.min(2, dpr * scale, isTouch ? 1.5 * scale : Infinity);
   qualityFloor = isTouch ? Math.min(best, 0.7) : Math.min(best, 1);
+  bestQuality = best;
   applyQuality(quality && quality < best ? Math.max(quality, qualityFloor) : best);
   tilesDirty = true;
   trail?.fit();
