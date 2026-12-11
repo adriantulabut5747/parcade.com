@@ -163,3 +163,29 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   thinner. Every shape, colour, sound and number mine, unseen. /rate (herosheet.html `?h=7`, beside Rods, Mae, Kalpe): 8; what keeps it
   under 9: the cuirass hides behind the gun arm at play size, a red team's shield matches the cloak, a modern pistol on a hoplite (his
   call), others carrying the gear still get the shield over their gun.
+
+- **Tether and Cassio (Dec 12; Adrian: "do the rest, Thether and Casio next", same brief as Dextar and Shifter: full reconstruction,
+  /rate each part; his picks: Tether stays the spider climber with Zip Line, Cassio stays the biker with Road King, both on the shared
+  body. Every shape, colour and number below is mine, unseen):**
+  - Rated before (stills, Dextar and Aquilles as the bar): Tether 2.5 (texture 4, physics 1, animations 2, skill effects 4), Cassio 3
+    (texture 4.5, physics 1.5, animations 2, skill effects 4.5). Both were the old flat bodies: one frame for every move.
+  - Tether (tether.js, `BUFF` 1.04) on the Sniper's body: a navy climbing hood over the shared head, a dark plated mask with a rust seam,
+    eight amber eyes (two big where everyone's eyes are, six small; spirals when knocked out), a fitted navy suit with rust side panels,
+    a rust harness to a brass ring, a climbing belt in his team's colour with a carabiner, steel wrist launchers, a pack with two spools
+    of silk, rust legs with navy shin plates. No web pattern, no eye patches. On springs: a short rope end off the harness; with Zip Line
+    up, four plated climbing legs out of the pack that unfold over a third of a second, trail on a run and step on their own while he
+    stands. His own moves: flat out along the line while it pulls him (`tzip`, `o.zip` from the snapshot's zips) and a three-point
+    landing after a full jump (`tperch`).
+  - Cassio (cassio.js, `BUFF` 1.16, the biggest): tan, heavy brows, a short dark boxed beard, a dark red bandana with its knot tails on
+    springs, a black-brown leather jacket open over a grey tee, a belt in his team's colour with a brass buckle, a wallet chain on a
+    spring, thick denim legs, engineer boots with a brass strap. His bike is new and lives in cassio.js (`drawBike`; heroes.js re-exports
+    it for fx.js): a black and gunmetal cruiser, V-twin, slim exhaust, a matte tank with a pinstripe in his colour, baked wheels turned
+    by the ground covered, suspension and a touch of pitch on springs, exhaust puffs. On it he has his own moves (`cride`): idling,
+    cruising, rising, dropping, the landing's give, tucked low on a dash, rocked back by a hit.
+  - Effects (fx.js, casts.js): the zip line is two twisted strands with a splat where it sticks; someone it catches has silk wound round
+    their legs and tied to the floor for the slow (`drawWebbed`, client.js keys it off the `zipped` effect) instead of the trap's clamp;
+    `zipped` spirals silk in rather than the net's mesh; the cast's thread whips out ahead and goes taut; the thrown bike is the new bike,
+    turning half as fast. **No rules changed**: sim.js is untouched, both skills do what they did.
+  - Rated after (stills only, not yet in a live game): Tether texture 7.5, physics 6.5, animations 7, skill effects 7: 7. Cassio texture
+    7.5, physics 7, animations 7.5, skill effects 7: 7.5. Short of 9: Tether's climbing legs are thin at play size, the bike hides
+    Cassio's legs and its pitch is small because his baked body can't tilt with it.
