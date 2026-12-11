@@ -12,6 +12,14 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   rank, four stats, every boss's medal, gear, titles; the foot's keys) and the shop panel; the modes keep to the foot; Friends hides the
   chapter tabs. trail.js: names with K or V on the board and in Friends in Sora (`misreads`); a row is "you" only when the server says so.
   Checked in headless Chrome at 1600 x 900 and 844 x 390 with a stand-in account (board, card, friends); not on a real phone.
+- Dec 11, after: **the home's right side on phones and tablets** (Adrian: "Mobile looks so bad on the right side", "Same on the tablet").
+  The home was wider than the screen (#trail.hub's grid had no column size, so its widest row set the width): the top chips, the news and
+  Play ran off the right edge or lost their margin, and the chapter tabs, hidden in the Lobby, still took room. **Mine, unseen by him:**
+  ink.css's block "phones and tablets: the right side kept on the screen": one column `minmax(0, 1fr)`, the top bar and middle may shrink,
+  on touch the tabs are taken out (`display: none`) in the Lobby, PvP, Practice and Friends and the chips pushed right; the old top-bar Bag
+  chip rule (44 px) no longer catches the side Bag key, which drew narrower than the others. Measured in headless Chrome at 667 x 320,
+  740 x 360, 844 x 390, 915 x 412, 1024 x 768, 1180 x 820 and 1366 x 1024 (page width = screen width, the right margin kept); portrait
+  shows the turn-sideways screen as before. Not on a real phone or tablet.
 - Dec 11, latest: **the board see-through, slim highlights, menu sounds everywhere.** **His:** the Lobby's leaderboard "a bit" lower
   in opacity; the highlighted buttons were "so big and unprofessional"; tiny subtle sounds for moving and pressing, on every screen,
   in game too. **Mine, unheard and unseen:** the board at 84% (ink.css, the file's last block); one focus frame everywhere, 2px hugging

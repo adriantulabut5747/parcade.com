@@ -3489,7 +3489,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   padding: 0 calc(12 * var(--u));
 }
 
-:root.touch #trail.hub #trail-bag,
+:root.touch #trail.hub #trail-bag:not(.hub-side-key),
 :root.touch #trail.hub #trail-diff,
 :root.touch #trail.hub .hub-phone {
   width: 44px;
@@ -8630,4 +8630,28 @@ body.escape[data-screen='play'] #scene-pause {
 /* Friends, like PvP and Practice, has no chapters to pick: the tabs step out of the bar. */
 #trail.hub[data-view='friends'] .hub-tabs {
   visibility: hidden;
+}
+
+/* ===================== Dec 11, phones and tablets: the right side kept on the screen (Adrian: "mobile looks so bad on the right side",
+   "same on the tablet"). The home's grid had no column size, so its widest row (the top bar, with the chapter tabs still taking room while
+   hidden) set the page's width: on a narrow phone or a tablet the chips, the news and Play ran past the right edge and lost their margin.
+   Now the home is one column the screen's width, nothing in it may widen it, and on a touch screen the hidden tabs give their room back. */
+body[data-screen='map'] #trail.hub:not([hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#trail.hub > :is(.hub-top, .hub-mid) {
+  min-width: 0;
+}
+
+:root.touch #trail.hub:is([data-view='lobby'], [data-view='pvp'], [data-view='practice'], [data-view='friends']) .hub-tabs {
+  display: none;
+}
+
+:root.touch #trail.hub .hub-meta {
+  min-width: 0;
+}
+
+:root.touch #trail.hub:is([data-view='lobby'], [data-view='pvp'], [data-view='practice'], [data-view='friends']) .hub-meta {
+  margin-left: auto;
 }
