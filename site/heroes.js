@@ -13,6 +13,8 @@ import { rodsBody, stampRods } from './rods.js';
 import { shadeBody, stampShade } from './shade.js';
 import { duskBody, stampDusk } from './dusk.js';
 import { santaBody, stampSanta } from './santa.js';
+import { shifterBody, stampShifter } from './shifter.js';
+import { dextarBody, stampDextar } from './dextar.js';
 import { aquillesBody, stampAquilles, aspis } from './aquilles.js';
 import { stampVi, viBody } from './vi.js';
 import { rimeBody, stampRime } from './rime.js';
@@ -1006,81 +1008,9 @@ function sprinter(g, o, bob, swing, air) {
   g.restore();
 }
 
+// Shifter, rebuilt as live jelly (shifter.js, Dec 12). Portraits and films; fights stamp him in stampHero.
 function shifter(g, o, bob) {
-  // A living blob of jelly with one big eye. It wobbles because it's never quite one shape.
-  const wob = Math.sin(o.t * 0.008) * 1.5;
-  const rip = Math.sin(o.t * 0.013);
-  const body = o.skin ? fade(g, -10, -48, 8, 0, '#d8fff4', '#8df0d8', '#3fd4b6') : fade(g, -10, -48, 8, 0, '#8ff5dc', '#2ec4a6', '#0f7f78');
-  g.save();
-  // A paler ghost of its shape behind, so it looks like there's depth to the jelly.
-  outlined(g, o.skin ? '#7ae0c8' : '#117a72', () => {
-    g.moveTo(-18 - wob, -2);
-    g.quadraticCurveTo(-20 - wob, -30 + bob, -7, -45 + bob);
-    g.quadraticCurveTo(1, -52 + bob + wob, 10, -45 + bob);
-    g.quadraticCurveTo(20 + wob, -28 + bob, 18 + wob, -2);
-    g.closePath();
-  }, 1.6);
-  // A dripping hem and the main body.
-  outlined(g, body, () => {
-    g.moveTo(-15 - wob, -3);
-    g.quadraticCurveTo(-17 - wob, -28 + bob, -6, -42 + bob);
-    g.quadraticCurveTo(1, -50 + bob + wob, 9, -42 + bob);
-    g.quadraticCurveTo(18 + wob, -26 + bob, 15 + wob, -3);
-    g.quadraticCurveTo(13 + wob, 1 + rip, 10, -2);
-    g.quadraticCurveTo(7, 2 - rip, 3, -1.6);
-    g.quadraticCurveTo(0, 1 + rip, -3, -1.6);
-    g.quadraticCurveTo(-7, 2 - rip, -10, -2);
-    g.quadraticCurveTo(-13 - wob, 1 + rip, -15 - wob, -3);
-    g.closePath();
-  });
-  // Light on its skin, and bubbles rising inside.
-  g.fillStyle = 'rgba(255,255,255,.42)';
-  g.beginPath();
-  g.ellipse(-6, -31 + bob, 3, 9, 0.32, 0, Math.PI * 2);
-  g.fill();
-  spot(g, 'rgba(255,255,255,.7)', -3, -39 + bob, 1.6);
-  for (const [x, y, r] of [[-8, -17, 2.4], [-3, -9, 1.5], [8, -12, 2], [11, -20, 1.2], [-11, -9, 1.2]]) {
-    g.strokeStyle = 'rgba(235,255,250,.75)';
-    g.lineWidth = 0.9;
-    g.beginPath();
-    g.arc(x, y + bob - (o.t * 0.002 % 1) * 2, r, 0, Math.PI * 2);
-    g.stroke();
-    spot(g, 'rgba(255,255,255,.8)', x - r * 0.3, y + bob - r * 0.4, r * 0.25);
-  }
-  // A swirl deep in the jelly.
-  g.strokeStyle = 'rgba(8,80,76,.5)';
-  g.lineWidth = 1.4;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.arc(0, -7 + bob, 4.6, 0.3 + wob * 0.2, 4.4 + wob * 0.2);
-  g.stroke();
-  g.lineCap = 'butt';
-  // A belt in its team's colour, sunk in the jelly, with a gold buckle.
-  outlined(g, o.color, () => g.roundRect(-15.4, -14 + bob, 30.8, 4.4, 1.6), 1.7);
-  outlined(g, fade(g, 0, -15, 0, -9, '#fff1b8', '#b67c1e'), () => g.roundRect(-2.6, -14.8 + bob, 5.6, 6, 1.2), 1.1);
-  // A stubby arm of jelly reaches out to hold the gun.
-  outlined(g, body, () => {
-    g.moveTo(11, -24 + bob);
-    g.quadraticCurveTo(18, -23 + bob, 13, -15 + bob);
-    g.quadraticCurveTo(10, -16 + bob, 9, -18 + bob);
-    g.closePath();
-  }, 1.6);
-  // The one big eye, with a heavy lid of jelly over it.
-  outlined(g, fade(g, 0, -40, 0, -21, '#ffffff', '#d8efe9'), () => g.ellipse(4, -30 + bob, 9.2, 10, 0, 0, Math.PI * 2), 2);
-  g.fillStyle = '#0e7a6e';
-  g.beginPath();
-  g.ellipse(6, -30 + bob, 5.2, 7, 0, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = INK;
-  g.beginPath();
-  g.ellipse(6, -30 + bob, 3.4, 5.4, 0, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = '#fff';
-  g.beginPath();
-  g.arc(7.2, -32.6 + bob, 1.5, 0, Math.PI * 2);
-  g.fill();
-  spot(g, 'rgba(255,255,255,.65)', 4.4, -27.4 + bob, 0.7);
-  g.restore();
+  shifterBody(g, o, bob, o.sniperGun, drawGun);
 }
 
 // Santa, redrawn on the Sniper's body (santa.js, Dec 12). Portraits and films; fights stamp him in stampHero.
@@ -1477,7 +1407,7 @@ function cassio(g, o, bob, swing, air) {
   g.restore();
 }
 
-// ---------- Dextar: a blade magician in a long coat, with knives across his chest ----------
+// ---------- Dextar's knife (his casts and fx throw it; dextar.js draws him) ----------
 
 export function drawKnife(g, size = 1, bright = false) {
   g.save();
@@ -1497,154 +1427,9 @@ export function drawKnife(g, size = 1, bright = false) {
   g.restore();
 }
 
+// Dextar, rebuilt on the Sniper's body as a duelist (dextar.js, Dec 12). Portraits and films; fights stamp him in stampHero.
 function dextar(g, o, bob, swing, air) {
-  const marked = o.skin;
-  const stream = clamp(Math.abs(o.vx) * 0.9, 0, 11);
-  const wave = Math.sin(o.t * 0.01) * 1.6;
-  g.save();
-  g.translate(0, bob);
-
-  // The tails of his coat fly out behind, showing a crimson lining.
-  outlined(g, fade(g, -4, -24, -20, 0, '#c81e36', '#5a0f1e'), () => {
-    g.moveTo(-7, -26);
-    g.quadraticCurveTo(-14 - stream * 0.5, -14, -19 - stream, -3 + wave);
-    g.lineTo(-12 - stream * 0.5, -6);
-    g.lineTo(-8 - stream * 0.3, -1 + wave);
-    g.quadraticCurveTo(-5, -9, -3, -20);
-    g.closePath();
-  }, 2);
-  // A big dagger on his hip.
-  g.save();
-  g.translate(-9, -21);
-  g.rotate(1.75);
-  drawKnife(g, 0.56);
-  g.restore();
-
-  // Slim dark trousers and pointed boots.
-  const lift = air ? 3 : 0;
-  for (const [x, step, up] of [[-3.6, swing * 0.8, lift], [4, -swing * 0.8, 0]]) {
-    limb(g, fade(g, 0, -16, 0, 0, '#4e5166', '#2a2c38'), 4.6, x, -13, x + step, -3 - up);
-    outlined(g, '#121318', () => {
-      g.moveTo(x + step - 3.4, -5 - up);
-      g.lineTo(x + step + 2, -5 - up);
-      g.lineTo(x + step + 7.4, -1 - up);
-      g.lineTo(x + step + 5, -0.2 - up);
-      g.lineTo(x + step - 3.4, -0.2 - up);
-      g.closePath();
-    }, 1.4);
-  }
-
-  // The far sleeve.
-  limb(g, '#3a3c4e', 4.4, -7, -29, -11, -21, -9, -15);
-  outlined(g, '#f5f1e8', () => g.arc(-9, -14, 2, 0, Math.PI * 2), 1.2);
-
-  // Silver waistcoat under an open black coat, narrow at the waist.
-  outlined(g, fade(g, 0, -34, 0, -10, '#d8dce4', '#8a90a0'), () => {
-    g.moveTo(-7, -32);
-    g.lineTo(7, -32);
-    g.lineTo(6, -11);
-    g.lineTo(-6, -11);
-    g.closePath();
-  }, 2);
-  for (const y of [-24, -20, -16]) spot(g, '#3a3d4c', 0.6, y, 0.8);
-  outlined(g, fade(g, 0, -34, 0, -6, '#50536a', '#23242f'), () => {
-    g.moveTo(-8, -32.6);
-    g.lineTo(-2.6, -32.6);
-    g.lineTo(-2, -22);
-    g.lineTo(-3, -6);
-    g.lineTo(-9.6, -9);
-    g.closePath();
-  }, 2);
-  outlined(g, fade(g, 0, -34, 0, -6, '#50536a', '#23242f'), () => {
-    g.moveTo(8, -32.6);
-    g.lineTo(3.6, -32.6);
-    g.lineTo(3.6, -22);
-    g.lineTo(4.6, -7);
-    g.lineTo(9.6, -9);
-    g.closePath();
-  }, 2);
-  // Crimson lapels, and an ace in the pocket.
-  line(g, '#c81e36', 1.3, -3, -32, -2.4, -22);
-  line(g, '#c81e36', 1.3, 3.8, -32, 3.8, -22);
-  g.save();
-  g.translate(6.8, -18);
-  g.rotate(0.12);
-  outlined(g, '#fffdf4', () => g.roundRect(-1.8, -6.4, 4, 5.6, 0.8), 0.9);
-  spot(g, '#c81e36', 0.2, -3.8, 0.9);
-  g.restore();
-  // A bandolier of knives across his chest.
-  line(g, '#5c3417', 2.2, -7, -30, 7, -13);
-  for (const [x, y] of [[-3.6, -26], [0.6, -21], [4.4, -16.4]]) {
-    g.save();
-    g.translate(x, y);
-    g.rotate(-1.2);
-    outlined(g, '#e4e9f0', () => {
-      g.moveTo(-1, -1.4);
-      g.lineTo(5.4, 0);
-      g.lineTo(-1, 1.4);
-      g.closePath();
-    }, 0.8);
-    g.restore();
-  }
-  outlined(g, o.color, () => g.roundRect(-8, -13.6, 16, 3.6, 1.4), 1.7);
-  outlined(g, GOLD, () => g.roundRect(-1.8, -14.2, 4.2, 4.8, 1), 1.1);
-
-  // The arm that holds the gun, with a white cuff.
-  limb(g, '#50536a', 4.4, 7, -29, 11, -22, 7, -17);
-  outlined(g, '#f5f1e8', () => g.roundRect(7, -20.4, 5.2, 3.6, 1), 1.2);
-
-  // A crimson cravat and a long pale face with a pointed chin.
-  outlined(g, '#a81a30', () => {
-    g.moveTo(-3.6, -32);
-    g.lineTo(4.4, -32);
-    g.lineTo(2.2, -27);
-    g.lineTo(0.4, -24.6);
-    g.lineTo(-1.6, -27);
-    g.closePath();
-  }, 1.4);
-  outlined(g, '#e6cbb6', () => g.roundRect(-2.4, -35, 6.4, 4, 2), 1.3);
-  outlined(g, fade(g, -8, -50, 10, -30, '#fbe7d8', '#e0bda3'), () => {
-    g.moveTo(-9, -42);
-    g.quadraticCurveTo(-9, -50, 1.5, -50.4);
-    g.quadraticCurveTo(11.6, -50.4, 11.6, -41);
-    g.quadraticCurveTo(11.4, -35, 7.6, -31.4);
-    g.quadraticCurveTo(4.6, -28.4, 3, -28.4);
-    g.quadraticCurveTo(0.6, -29, -2.6, -32);
-    g.quadraticCurveTo(-8.6, -36, -9, -42);
-    g.closePath();
-  });
-  eyes(g, -42);
-
-  // Black hair swept back into points, with one white streak.
-  outlined(g, fade(g, 0, -60, 0, -40, '#2c2f3e', '#0c0d13'), () => {
-    g.moveTo(-10, -37);
-    g.quadraticCurveTo(-14, -42, -18, -41);
-    g.quadraticCurveTo(-14, -46, -18, -50);
-    g.quadraticCurveTo(-13, -50, -12.6, -55);
-    g.quadraticCurveTo(-7, -53, -4, -59);
-    g.quadraticCurveTo(0, -55, 6, -58);
-    g.quadraticCurveTo(13, -55, 13.4, -45);
-    g.quadraticCurveTo(10, -48.6, 5.6, -48);
-    g.lineTo(2.4, -44.6);
-    g.lineTo(1, -47.6);
-    g.quadraticCurveTo(-5, -46, -5, -36);
-    g.quadraticCurveTo(-8, -35, -10, -37);
-    g.closePath();
-  }, 2);
-  line(g, '#f5f1e8', 1.8, 3, -49.8, -3, -52, -10, -49);
-  line(g, 'rgba(140,150,190,.5)', 0.9, -2, -47.6, -10, -44.6);
-
-  // With a mark on someone, his knives lift off and hang in the air behind him.
-  if (marked) {
-    for (const [x, y, a] of [[-27, -44, -0.4], [-30, -28, 0.1], [-26, -13, 0.5]]) {
-      g.save();
-      g.translate(x, y + wave);
-      g.rotate(a);
-      drawKnife(g, 0.46, true);
-      g.restore();
-    }
-  }
-  g.restore();
+  dextarBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
 // VI, redrawn on the Sniper's body (vi.js, Dec 12). Portraits and films; fights stamp her in stampHero.
@@ -2555,11 +2340,17 @@ export function stampHero(g, o) {
     stampKalpe(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false), o.hero === MASKED);
     guardUp(g, o);
     g.restore();
-  } else if (o.hero === SANTA || o.hero === VI || o.hero === RIME || o.hero === AQUILLES) {
+  } else if (o.hero === SANTA || o.hero === VI || o.hero === RIME || o.hero === AQUILLES || o.hero === DEXTAR) {
     if (o.heavy) stamp(g, heavySprite());
-    ({ [SANTA]: stampSanta, [VI]: stampVi, [RIME]: stampRime, [AQUILLES]: stampAquilles })[o.hero](g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
+    ({ [SANTA]: stampSanta, [VI]: stampVi, [RIME]: stampRime, [AQUILLES]: stampAquilles, [DEXTAR]: stampDextar })[o.hero](g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     // Aquilles holds his own up on his far arm, under the gun (aquilles.js); anyone else carrying his gear gets it stamped in front.
     if (o.hero !== AQUILLES) guardUp(g, o);
+    g.restore();
+  } else if (o.hero === SHIFTER) {
+    // Live jelly on springs (shifter.js): his own squash, lean, arm and gun.
+    if (o.heavy) stamp(g, heavySprite());
+    stampShifter(g, o, o.color, () => heldGun(g, o, gun, 0, false), size);
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === MAE || o.hero === FAN_GUARD) {
     if (o.heavy) stamp(g, heavySprite());
@@ -2849,7 +2640,7 @@ export function drawHero(g, o) {
   reach = o.reach ?? null;
   lift = o.lift ?? null;
   // The Sniper holds his gun himself, between his body and his near hand.
-  const own = o.hero === SNIPER || o.hero === TRAPPER || o.hero === POACHER;
+  const own = o.hero === SNIPER || o.hero === TRAPPER || o.hero === POACHER || o.hero === SHIFTER;
   BODIES[o.hero](g, own ? { ...o, sniperGun: o.noGun ? null : gun, tail } : o, bob, swing, !!o.air);
   reach = null;
   lift = null;

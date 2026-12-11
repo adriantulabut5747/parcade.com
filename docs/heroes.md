@@ -104,7 +104,21 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
 - **Rated Dec 12 (castsheet.html, Ken's Rise 9.5 as the bar):** reworked bodies' moves 7.5 (they read, but small at play size; wind-ups
   behind the big head go unseen; Shade's bomb never shows in her hand), the older ten bodies 6 (no arms to move: a lean and a prop),
   things coming in 8-8.5, the revamped textures 7.5-8.5. Overall 6.5, capped by the old bodies. Not yet revamped: Tether's web, the gift,
-  the frost, VI's vortex, Dextar's knife and mark, the thrown bike, Shifter's bubbles, the trap's clamp.
+  the frost, VI's vortex, Dextar's knife and mark (redone Dec 12, below), the thrown bike, Shifter's bubbles (redone Dec 12), the trap's clamp.
+
+- **Shifter and Dextar (Dec 12; Adrian: "a full reconstruction, you may revamp their skill too"; his picks: Shifter stays the jelly
+  creature with jumping, landing and dashing all different because he is jelly, keep Shrink; Dextar an assassin and a duelist, look B (a
+  high collar, a sword at the hip, no hood), keep Marked Blade; all ten ideas. Every shape, colour and number is mine, unseen):**
+  - Rated before (stills, Harry, Aquilles and Mae as the bar): Shifter 2.5 (texture 4, physics 2, animations 2, skill 4), Dextar 3
+    (texture 4.5, physics 2, animations 3, skill 4.5). Both old flat bodies: every move the same drawing, the dash only a slide.
+  - Shifter (shifter.js): see docs/files.md. Shrink's burst is jelly beads (fx.js particle kind `drop`) and a puddle that sinks away.
+  - Dextar (dextar.js) on the Sniper's body, so he gets its run, dive, handspring, land squash and the overhand throw from casts.js.
+    The cravat, ace and playing cards are gone. The thrown knife has a baked tapering streak (`knifeTrailSprite`), not two rectangles;
+    the mark is a beating sigil of three knives round a diamond with a red arc for the time left (`drawMark`, `MARK_STEPS`); the blink
+    is red smoke, a thin line along his path and a crescent slash behind the target, no cards.
+  - Rated after (stills only, not yet in a live game): Shifter texture 7, physics 8, animations 7.5, skill 7: 7.5. Dextar texture 7.5,
+    physics 7.5, animations 8, skill 7.5: 7.5. Short of 9: at play size Shifter's jelly detail is small, Dextar's rapier guard hides
+    behind the gun hand, and neither has been seen moving in a real fight.
 
 - **Santa, VI, Rime (Dec 12; Adrian picked "classic, redrawn" / "keep her, redrawn" x2 and looks only; the rest mine, unseen):** on the
   Sniper's body, each its own file. Their loose parts are springs (springs.js `swayer`: pendulums and damped springs per player, reading
