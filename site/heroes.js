@@ -1,5 +1,6 @@
 // Drawing the heroes, their guns and the power-up icons. All original, all made of plain shapes.
 import { BRUTE_K, ANGLER, ARC, AQUILLES, CASSIO, DEXTAR, DUSK, FAN_GUARD, FLAME, HANDLER, ILLUSIONIST, ITEMS, KEN_BOY, EMMAN_BOY, LASER, LOOKOUT, MAFIA, MASKED, MINIGUN, BOURBON, NINJA, PISTOL, POACHER, RIFLE, MAE, RIME, ROCKET, SANTA, SEEDEA, SHADE, SHIFTER, SHOTGUN, SHURIKEN, SNIPER, SNIPER_GUN, SNUFF, SPRINTER, TETHER, TRAPPER, VI } from './sim.js';
+import { castLean, oldBodyProp } from './casts.js';
 import { bossStandBody, mafiaBody, stampBoss, stampBrute, stampMafia } from './boss.js';
 import { stampSoldier } from './soldier.js';
 import { heldRifle, setOutfit, sniperBody, sniperReach as newSniperReach, stampSniper } from './sniper.js';
@@ -11,6 +12,10 @@ import { mossBody, stampMoss } from './moss.js';
 import { rodsBody, stampRods } from './rods.js';
 import { shadeBody, stampShade } from './shade.js';
 import { duskBody, stampDusk } from './dusk.js';
+import { santaBody, stampSanta } from './santa.js';
+import { aquillesBody, stampAquilles, aspis } from './aquilles.js';
+import { stampVi, viBody } from './vi.js';
+import { rimeBody, stampRime } from './rime.js';
 import { euanBody, stampEuan } from './euan.js';
 import { guardBody, maeBody, stampGuard, stampMae } from './mae.js';
 import { williamBody, stampWilliam } from './william.js';
@@ -895,7 +900,8 @@ export function clothesIcon(c, slot, i) {
 
 // A buckskin jacket with a fringe along the hem, open over a dark shirt. Ken's, and his boys copy it.
 // Ken, reworked on the Sniper's body (ken.js, look A, Nov 15). Portraits and films; fights stamp him in stampHero.
-const kenLook = (o) => ({ color: o.color, warm: !!o.warm });
+// drawn: Kalpe's blade is out in his hand (a film), so his back scabbard shows empty (kalpe.js backBlade).
+const kenLook = (o) => ({ color: o.color, warm: !!o.warm, drawn: !!o.drawn });
 function trapper(g, o, bob, swing, air) {
   kenBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
@@ -1077,112 +1083,9 @@ function shifter(g, o, bob) {
   g.restore();
 }
 
+// Santa, redrawn on the Sniper's body (santa.js, Dec 12). Portraits and films; fights stamp him in stampHero.
 function santa(g, o, bob, swing, air) {
-  feet(g, fade(g, 0, -14, 0, 0, '#c8301f', '#8a160e'), fade(g, 0, -6, 0, 0, '#34363c', '#111216'), swing, air, 7, 5.4, -12, '#050506');
-  // White fur at the top of each boot.
-  for (const [x, s, up] of [[-5.4, swing * 0.75, air ? 3 : 0], [5.4, -swing * 0.75, 0]]) outlined(g, '#fff6e6', () => g.roundRect(x + s - 4.6, -8.8 - up, 9.2, 3.4, 1.6), 1.2);
-  g.save();
-  g.translate(0, bob);
-  // A sack of gifts over his shoulder, with a gold ribbon. It's empty during the throw, so it's gone.
-  if (!o.skin) {
-    outlined(g, fade(g, -28, -36, -8, -10, '#b28048', '#6c441f'), () => {
-      g.moveTo(-14, -35);
-      g.bezierCurveTo(-30, -33, -33, -14, -22, -9);
-      g.quadraticCurveTo(-12, -6, -8, -14);
-      g.closePath();
-    }, 2);
-    line(g, 'rgba(50,28,8,.55)', 1, -22, -30, -26, -14);
-    line(g, 'rgba(255,230,180,.4)', 1.2, -25, -29, -28, -19);
-    outlined(g, GOLD, () => g.roundRect(-17, -36.4, 7, 4, 1.4), 1.1);
-  }
-  limb(g, fade(g, 0, -30, 0, -14, '#e2382a', '#a81d12'), 6, -11, -28, -15, -20, -12, -14);
-  outlined(g, '#fff6e6', () => g.roundRect(-16, -15.4, 7.6, 3, 1.4), 1.1);
-  outlined(g, '#fff6e6', () => g.arc(-12, -11.8, 2.8, 0, Math.PI * 2), 1.3);
-  // A round red coat with a white trim down the front and along the hem.
-  outlined(g, fade(g, -14, -32, 14, -8, '#ee4432', '#a81d12'), () => {
-    g.moveTo(-12, -30);
-    g.quadraticCurveTo(0, -34, 12, -30);
-    g.quadraticCurveTo(18, -18, 15, -7);
-    g.lineTo(-15, -7);
-    g.quadraticCurveTo(-18, -18, -12, -30);
-    g.closePath();
-  });
-  outlined(g, '#fff6e6', () => g.roundRect(-16, -9.6, 32, 4.8, 2.2), 1.6);
-  outlined(g, '#fff6e6', () => g.roundRect(-2, -30, 5.6, 21, 1.6), 1.2);
-  for (const y of [-27, -22.4]) outlined(g, GOLD, () => g.arc(0.8, y, 1.2, 0, Math.PI * 2), 0.8);
-  // Holly on his chest.
-  blots(g, '#2e9c44', [[-7, -26, 2.8, 1.5, 0.5], [-3.4, -26, 2.8, 1.5, -0.5]]);
-  spot(g, '#d8261c', -5.2, -25, 1.2);
-  // A wide belt in his team's colour with a big gold buckle.
-  outlined(g, o.color, () => g.roundRect(-16.4, -17.4, 32.8, 5.4, 1.8), 1.8);
-  outlined(g, fade(g, 0, -19, 0, -11, '#fff1b8', '#b67c1e'), () => g.roundRect(-3.8, -18.6, 8.6, 7.8, 1.6), 1.3);
-  outlined(g, o.color, () => g.roundRect(-1.6, -16.4, 4.2, 3.4, 0.6), 0.8);
-  // A striped candy cane stuck in the belt.
-  limb(g, '#fff6e6', 1.8, 10, -11, 11, -21);
-  g.strokeStyle = '#fff6e6';
-  g.lineWidth = 1.8;
-  g.beginPath();
-  g.arc(13, -21, 2, Math.PI, 0);
-  g.stroke();
-  limb(g, fade(g, 0, -30, 0, -14, '#ee4432', '#b4200f'), 6, 12, -28, 15, -21, 8, -17);
-  outlined(g, '#fff6e6', () => g.roundRect(9.4, -20.8, 6.6, 3, 1.4), 1.1);
-  outlined(g, '#fff6e6', () => g.arc(7.2, -16.4, 2.8, 0, Math.PI * 2), 1.3);
-  headShape(g, '#ffe0c4', '#f2bc9a');
-  eyes(g, -42.4, 3.4);
-  // A huge curly white beard: his only face.
-  outlined(g, fade(g, 0, -40, 0, -18, '#ffffff', '#e0d8c8'), () => {
-    g.moveTo(-10, -37.4);
-    g.quadraticCurveTo(-13, -30, -9, -24);
-    g.quadraticCurveTo(-7, -18, -2, -20);
-    g.quadraticCurveTo(1, -16, 4.6, -19.4);
-    g.quadraticCurveTo(10, -18, 11.4, -24.4);
-    g.quadraticCurveTo(15, -30, 13, -37);
-    g.quadraticCurveTo(10, -33, 2, -33.6);
-    g.quadraticCurveTo(-6, -33, -10, -37.4);
-    g.closePath();
-  }, 2);
-  g.strokeStyle = 'rgba(170,150,120,.42)';
-  g.lineWidth = 1;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(-6, -31);
-  g.quadraticCurveTo(-8, -26, -5, -22.6);
-  g.moveTo(1, -31);
-  g.quadraticCurveTo(-1, -26, 1, -20.6);
-  g.moveTo(8, -31);
-  g.quadraticCurveTo(10, -26, 7, -22);
-  g.stroke();
-  g.lineCap = 'butt';
-  // Under the hat, or just white hair when it comes off for the throw.
-  if (o.skin) {
-    outlined(g, fade(g, 0, -56, 0, -44, '#ffffff', '#e0d8c8'), () => {
-      g.moveTo(-11, -40);
-      g.bezierCurveTo(-14, -52, -6, -56, 2, -55);
-      g.bezierCurveTo(11, -55, 16, -50, 13, -41);
-      g.quadraticCurveTo(10, -47, 4, -47);
-      g.quadraticCurveTo(-5, -47.6, -7, -40);
-      g.closePath();
-    }, 2);
-    g.restore();
-    return;
-  }
-  outlined(g, fade(g, 0, -62, 0, -46, '#ee4432', '#a81d12'), () => {
-    g.moveTo(-12, -47);
-    g.bezierCurveTo(-8, -62, -4, -67, -14, -66);
-    g.quadraticCurveTo(-23, -64, -26, -57);
-    g.quadraticCurveTo(-16, -61, -14, -56);
-    g.quadraticCurveTo(-13, -52, -13.6, -47);
-    g.closePath();
-  }, 2);
-  outlined(g, fade(g, 0, -62, 0, -46, '#ee4432', '#a81d12'), () => {
-    g.moveTo(-12, -47);
-    g.bezierCurveTo(-8, -61, 8, -63, 14, -47);
-    g.closePath();
-  }, 2);
-  line(g, 'rgba(255,255,255,.3)', 1.4, -6, -56, 1, -59);
-  outlined(g, '#fff6e6', () => g.arc(-26, -55, 4.6, 0, Math.PI * 2), 1.8);
-  outlined(g, fade(g, 0, -50, 0, -44, '#ffffff', '#e0d8c8'), () => g.roundRect(-15, -51, 31, 7, 3.4), 1.9);
-  g.restore();
+  santaBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
 // Dusk, reworked on the Sniper's body (dusk.js, Nov 15). Portraits and films; fights stamp her in stampHero.
@@ -1246,201 +1149,9 @@ function lock(g, fill, x0, y0, cx, cy, x1, y1, w) {
   g.lineCap = 'butt';
 }
 
-// ---------- Aquilles: a Greek hero, bare-chested, with long golden hair ----------
-
-function bronzeShield(g, x, y, r) {
-  outlined(g, fade(g, x - r, y - r, x + r, y + r, '#ffe08a', '#c98a2a', '#7a4a14'), () => g.arc(x, y, r, 0, Math.PI * 2), 2.5);
-  outlined(g, fade(g, x + r, y - r, x - r, y + r, '#e8b04a', '#8a5518'), () => g.arc(x, y, r * 0.78, 0, Math.PI * 2), 1.6);
-  // A band of beads, then a sun at the middle.
-  for (let i = 0; i < 16; i++) {
-    const a = (i * Math.PI) / 8;
-    spot(g, CREAM, x + Math.cos(a) * r * 0.89, y + Math.sin(a) * r * 0.89, r * 0.045);
-  }
-  outlined(g, '#7a1626', () => g.arc(x, y, r * 0.5, 0, Math.PI * 2), 1.4);
-  g.fillStyle = GOLD;
-  g.beginPath();
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 12;
-    const d = r * (i % 2 ? 0.2 : 0.44);
-    g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  g.closePath();
-  g.fill();
-  spot(g, '#fff1b8', x, y, r * 0.13);
-  // Light across the top, the way polished bronze catches it.
-  g.strokeStyle = 'rgba(255,255,255,.5)';
-  g.lineWidth = r * 0.07;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.arc(x, y, r * 0.66, Math.PI * 1.15, Math.PI * 1.6);
-  g.stroke();
-  g.lineCap = 'butt';
-}
-
-function leafTip(g, x, y, angle, size) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(angle);
-  outlined(g, fade(g, 0, -size * 0.3, 0, size * 0.3, '#fff6d8', '#c8a04a'), () => {
-    g.moveTo(-size * 0.2, 0);
-    g.quadraticCurveTo(size * 0.2, -size * 0.34, size, 0);
-    g.quadraticCurveTo(size * 0.2, size * 0.34, -size * 0.2, 0);
-    g.closePath();
-  }, 1.8);
-  line(g, 'rgba(90,54,10,.6)', 1, 0, 0, size * 0.75, 0);
-  g.restore();
-}
-
-const SPEAR_MUZZLE = 82;
-
-// The spear as a gun: leather grip and breech at the hand, a bronze barrel banded along the shaft, the leaf blade at the muzzle.
-function spearGun(g) {
-  limb(g, '#6d3f1a', 3.4, -10, 1, 58, -2);
-  outlined(g, fade(g, 0, -7, 0, 7, '#f0c668', '#7a4a14'), () => g.roundRect(-2, -6, 26, 11, 3), 2);
-  outlined(g, '#3a2212', () => g.roundRect(5, 3, 7, 10, 2), 1.8);
-  outlined(g, '#2d2f35', () => g.roundRect(20, -5.5, 36, 7, 2), 1.8);
-  for (const x of [26, 36, 46]) {
-    g.fillStyle = GOLD;
-    g.fillRect(x, -5.5, 3, 7);
-  }
-  star(g, 10, -7, 4, CREAM);
-  leafTip(g, 58, -2, -0.04, 26);
-}
-
+// Aquilles, redrawn on the Sniper's body (aquilles.js, Dec 12). Portraits and films; fights stamp him in stampHero.
 function aquilles(g, o, bob, swing, air) {
-  const raised = o.skin;
-  const stream = clamp(Math.abs(o.vx) * 0.9, 0, 12);
-  const wave = Math.sin(o.t * 0.012) * 2;
-  const skinTone = fade(g, -14, -34, 14, -6, '#f6c897', '#d9925c');
-
-  // Spear and shield slung across his back. Both leave it when the guard goes up.
-  if (!raised) {
-    limb(g, '#6d3f1a', 2.6, -38, 4, 18, -66);
-    leafTip(g, 18, -66, -0.9, 13);
-    bronzeShield(g, -14, -26 + bob, 18);
-  }
-
-  // Long golden hair falling behind him, streaming out as he runs.
-  g.save();
-  g.translate(0, bob);
-  outlined(g, fade(g, 0, -52, -10, -12, '#fff0a0', '#f2bf3e', '#b9771a'), () => {
-    g.moveTo(9, -50);
-    g.bezierCurveTo(-4, -56, -17, -52, -18 - stream * 0.4, -40);
-    g.bezierCurveTo(-20 - stream * 0.7, -30 + wave, -22 - stream, -22, -21 - stream, -12 + wave);
-    g.lineTo(-16 - stream * 0.7, -17);
-    g.lineTo(-14 - stream * 0.6, -10 + wave);
-    g.lineTo(-10 - stream * 0.3, -19);
-    g.lineTo(-7, -13);
-    g.quadraticCurveTo(-5, -26, -6, -34);
-    g.closePath();
-  }, 2);
-  line(g, 'rgba(140,84,14,.55)', 1, -12, -44, -15 - stream * 0.5, -26);
-  line(g, 'rgba(255,250,210,.7)', 1.1, -6, -48, -11, -34);
-  g.restore();
-
-  // Bare legs, with bronze greaves and sandal straps.
-  const lift = air ? 3 : 0;
-  for (const [x, step, up] of [[-5, swing * 0.7, lift], [5, -swing * 0.7, 0]]) {
-    limb(g, skinTone, 6.4, x, -12, x + step, -3 - up);
-    outlined(g, fade(g, x + step - 4, 0, x + step + 4, 0, '#ffe08a', '#a86c1c'), () => g.roundRect(x + step - 3.6, -8 - up, 7.2, 6, 2), 1.5);
-    outlined(g, '#5c3417', () => g.roundRect(x + step - 4, -2.6 - up, 9.4, 2.8, 1.2), 1.4);
-  }
-
-  g.save();
-  g.translate(0, bob);
-  // The far arm, with a gold band.
-  limb(g, skinTone, 5.4, -11, -28, -14, -18, -11, -12);
-  outlined(g, GOLD, () => g.roundRect(-16.4, -23, 5.6, 3.2, 1), 1.2);
-
-  // A broad bare chest narrowing to the waist.
-  outlined(g, skinTone, () => {
-    g.moveTo(-13, -31);
-    g.quadraticCurveTo(0, -35, 13, -31);
-    g.quadraticCurveTo(13, -21, 8.5, -13);
-    g.lineTo(-8.5, -13);
-    g.quadraticCurveTo(-13, -21, -13, -31);
-    g.closePath();
-  });
-  // Chest and stomach muscles, drawn with a few soft lines.
-  const crease = 'rgba(122,62,22,.62)';
-  g.strokeStyle = crease;
-  g.lineWidth = 1.2;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(-9, -24.5);
-  g.quadraticCurveTo(-3.6, -21.5, 0.2, -25);
-  g.quadraticCurveTo(4, -21.5, 9, -24.5);
-  g.moveTo(0.2, -30);
-  g.lineTo(0.2, -14.5);
-  for (const y of [-20.6, -17.6]) {
-    g.moveTo(-4.8, y);
-    g.lineTo(5.2, y);
-  }
-  g.stroke();
-  g.lineCap = 'butt';
-  g.fillStyle = 'rgba(255,240,210,.34)';
-  g.beginPath();
-  g.ellipse(-5, -27.6, 3.4, 2, -0.2, 0, Math.PI * 2);
-  g.ellipse(5.4, -27.6, 3.2, 1.9, 0.2, 0, Math.PI * 2);
-  g.fill();
-
-  // Fighting shorts of red leather, gold-edged, on a belt in his team's colour.
-  outlined(g, fade(g, 0, -15, 0, -5, '#a32a2a', '#5e1418'), () => {
-    g.moveTo(-9.5, -14);
-    g.lineTo(9.5, -14);
-    g.lineTo(11, -6);
-    g.lineTo(1.6, -6);
-    g.lineTo(0, -9);
-    g.lineTo(-1.6, -6);
-    g.lineTo(-11, -6);
-    g.closePath();
-  }, 2);
-  line(g, GOLD, 1.1, -10, -6.9, -2, -6.9);
-  line(g, GOLD, 1.1, 2, -6.9, 10, -6.9);
-  outlined(g, o.color, () => g.roundRect(-10.5, -16, 21, 4, 1.6), 1.8);
-  outlined(g, GOLD, () => g.arc(0.2, -14, 2.8, 0, Math.PI * 2), 1.2);
-
-  // The arm that holds the weapon.
-  limb(g, skinTone, 5.4, 11, -28, 13, -20, 7, -17);
-  outlined(g, GOLD, () => g.roundRect(9.4, -24.6, 5.6, 3.2, 1), 1.2);
-
-  // Neck and head, with a strong jaw.
-  outlined(g, '#e4a772', () => g.roundRect(-3, -33, 8, 6, 2), 1.6);
-  outlined(g, fade(g, -8, -50, 10, -28, '#fbd5a6', '#e8ab78'), () => {
-    g.moveTo(-9.6, -42);
-    g.quadraticCurveTo(-9, -51, 1.5, -51);
-    g.quadraticCurveTo(12.6, -51, 12.6, -41);
-    g.quadraticCurveTo(12.8, -33, 6, -29.4);
-    g.quadraticCurveTo(1.5, -28.4, -2.6, -30.4);
-    g.quadraticCurveTo(-9.4, -34, -9.6, -42);
-    g.closePath();
-  });
-  eyes(g, -42);
-
-  // Golden hair over the top, a loose lock at the temple, and a thin gold band.
-  outlined(g, fade(g, -8, -56, 8, -42, '#fff5b4', '#f5c544', '#c98a1e'), () => {
-    g.moveTo(-11, -38);
-    g.bezierCurveTo(-14, -50, -6, -56, 3, -55.5);
-    g.bezierCurveTo(11, -55, 15, -50, 13.4, -44);
-    g.quadraticCurveTo(8, -48.4, 2.4, -47.4);
-    g.quadraticCurveTo(-2, -46.6, -4, -44);
-    g.quadraticCurveTo(-5.6, -41, -5.6, -35);
-    g.quadraticCurveTo(-9, -33, -11, -38);
-    g.closePath();
-  }, 2);
-  line(g, 'rgba(160,100,16,.6)', 1, -3, -53, 7, -50);
-  line(g, 'rgba(160,100,16,.6)', 1, -8, -46, -3, -50.6);
-  line(g, 'rgba(255,255,230,.85)', 1.2, 0, -54, 6, -53);
-  outlined(g, fade(g, 0, -31, -3, -18, '#fff0a0', '#d99a24'), () => {
-    g.moveTo(-7, -36);
-    g.quadraticCurveTo(-9.4, -28, -6.4, -20);
-    g.quadraticCurveTo(-3.4, -24, -3.4, -33);
-    g.closePath();
-  }, 1.5);
-  g.fillStyle = GOLD;
-  g.fillRect(-9, -47.4, 2.4, 2);
-  line(g, GOLD, 1.5, -8.6, -46.8, 2.4, -48.8, 12.6, -45.8);
-  g.restore();
+  aquillesBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
 // ---------- Seedea: a water spirit, her hair and gown made of the sea ----------
@@ -1936,186 +1647,10 @@ function dextar(g, o, bob, swing, air) {
   g.restore();
 }
 
-// ---------- VI: tall, slim and white-haired, and everything near her floats ----------
-
+// VI, redrawn on the Sniper's body (vi.js, Dec 12). Portraits and films; fights stamp her in stampHero.
 function vi(g, o, bob, swing, air) {
-  const power = o.skin;
-  const flow = Math.sin(o.t * 0.005);
-  const lift = power ? 1 : 0;
-  g.save();
-  g.translate(0, bob);
-
-  // Long white hair falling to her waist. When she reaches out with her mind it rises and spreads.
-  outlined(g, fade(g, 6, -60, -14, power ? -72 : -12, '#ffffff', '#e7e4f7', '#b6a8e2'), () => {
-    g.moveTo(9, -52);
-    if (power) {
-      g.bezierCurveTo(2, -63, -13, -62, -14, -50);
-      g.quadraticCurveTo(-13, -42, -7, -38);
-    } else {
-      g.bezierCurveTo(2, -63, -13, -62, -15, -48);
-      g.bezierCurveTo(-16, -38, -16 + flow, -28, -19 + flow * 2, -15);
-      g.quadraticCurveTo(-15 + flow, -15, -13 + flow, -19);
-      g.quadraticCurveTo(-12 + flow, -14, -8, -12);
-      g.quadraticCurveTo(-7, -20, -6, -28);
-    }
-    g.lineTo(-5, -40);
-    g.closePath();
-  }, 2);
-  if (power) {
-    const white = fade(g, 0, -40, -30, -76, '#c4b8e8', '#ffffff');
-    lock(g, white, -6, -56, -8, -68, -3 + flow, -77, 3.8);
-    lock(g, white, -9, -53, -20, -63, -24, -76 + flow, 4);
-    lock(g, white, -11, -47, -26, -54, -38, -69 + flow, 4.2);
-    lock(g, white, -9, -42, -28, -42, -44, -53 + flow, 3.8);
-  } else {
-    g.strokeStyle = 'rgba(126,104,196,.55)';
-    g.lineWidth = 1;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-10, -50);
-    g.quadraticCurveTo(-13, -38, -15 + flow, -21);
-    g.moveTo(-7, -46);
-    g.quadraticCurveTo(-10, -34, -10 + flow, -17);
-    g.stroke();
-    g.lineCap = 'butt';
-  }
-
-  // Long, slim legs in thigh-high boots, with a bright line up the side.
-  const up = air ? 3.4 : 0;
-  const bootTone = fade(g, 0, -20, 0, 0, '#6a3cb4', '#2c1456');
-  for (const [x, step, raise] of [[-3.2, swing * 0.85, up], [3.4, -swing * 0.85, 0]]) {
-    limb(g, bootTone, 4.4, x, -19 - bob, x + step * 0.55, -10, x + step, -3 - raise);
-    line(g, '#e6d0ff', 0.9, x + 1, -17 - bob, x + step * 0.55 + 1, -10, x + step + 1, -4 - raise);
-    outlined(g, '#2c1456', () => {
-      g.moveTo(x + step - 2.6, -4.6 - raise);
-      g.lineTo(x + step + 1.6, -4.6 - raise);
-      g.lineTo(x + step + 6, -0.6 - raise);
-      g.lineTo(x + step + 1.2, -0.4 - raise);
-      g.lineTo(x + step - 1.8, -0.4 - raise);
-      g.closePath();
-    }, 1.2);
-  }
-
-  // The far arm, slim, held out from her side.
-  limb(g, '#f8e6da', 3, -5, -35, -9, -28, -13 - lift * 5, -22 - lift * 8);
-  outlined(g, '#2a1248', () => g.roundRect(-11.2 - lift * 2, -28.4 - lift * 3, 4, 3, 1), 0.9);
-
-  // A fitted violet bodysuit: narrow waist, soft curve at the hip.
-  outlined(g, fade(g, 0, -38, 0, -14, '#8a4fe0', '#4a2296'), () => {
-    g.moveTo(-5.6, -37.4);
-    g.quadraticCurveTo(0, -39, 5.6, -37.4);
-    g.bezierCurveTo(6.8, -32.6, 5, -29.6, 3.8, -27);
-    g.bezierCurveTo(3.8, -24, 7, -21.6, 6.8, -17.6);
-    g.quadraticCurveTo(0, -14.6, -6.8, -17.6);
-    g.bezierCurveTo(-7, -21.6, -3.8, -24, -3.8, -27);
-    g.bezierCurveTo(-5, -29.6, -6.8, -32.6, -5.6, -37.4);
-    g.closePath();
-  }, 2);
-  // Bright seams that follow the shape of the suit.
-  g.strokeStyle = '#d6b3ff';
-  g.lineWidth = 0.9;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(-3.4, -36.6);
-  g.bezierCurveTo(-3.6, -31, -2.2, -28, -2.2, -26.6);
-  g.moveTo(3.4, -36.6);
-  g.bezierCurveTo(3.6, -31, 2.2, -28, 2.2, -26.6);
-  g.stroke();
-  g.lineCap = 'butt';
-  // A pale cropped jacket over the shoulders, with a high collar.
-  outlined(g, fade(g, 0, -40, 0, -30, '#ffffff', '#d4cdee'), () => {
-    g.moveTo(-6.8, -38.4);
-    g.quadraticCurveTo(-8.8, -35, -7.2, -30.6);
-    g.lineTo(-3.8, -30);
-    g.lineTo(-2.4, -36.6);
-    g.lineTo(-6.8, -38.4);
-    g.closePath();
-  }, 1.6);
-  outlined(g, fade(g, 0, -40, 0, -30, '#ffffff', '#d4cdee'), () => {
-    g.moveTo(6.8, -38.4);
-    g.quadraticCurveTo(8.8, -35, 7.2, -30.6);
-    g.lineTo(3.8, -30);
-    g.lineTo(2.4, -36.6);
-    g.lineTo(6.8, -38.4);
-    g.closePath();
-  }, 1.6);
-  // A thin belt in her team's colour at the hip, and an amethyst on the buckle.
-  outlined(g, o.color, () => g.roundRect(-6.6, -22, 13.2, 2.6, 1), 1.4);
-  outlined(g, '#c79cff', () => {
-    g.moveTo(0, -23.4);
-    g.lineTo(2, -20.7);
-    g.lineTo(0, -18);
-    g.lineTo(-2, -20.7);
-    g.closePath();
-  }, 1);
-
-  // The arm that holds the gun, or reaches out when her power is on.
-  limb(g, '#fff0e6', 3, 5.4, -35, 9, -27, 7 + lift * 3, -18 - lift * 3);
-  outlined(g, '#2a1248', () => g.roundRect(6.8, -30.4, 4, 3, 1), 0.9);
-
-  // A slim neck and a small, fine-boned face.
-  outlined(g, '#f3dfd2', () => g.roundRect(-1.2, -41, 4.4, 4.6, 1.6), 1.2);
-  outlined(g, fade(g, -7, -56, 9, -38, '#fff2e9', '#f2d6c6'), () => {
-    g.moveTo(-7.6, -48);
-    g.quadraticCurveTo(-7.6, -55.4, 1, -55.6);
-    g.quadraticCurveTo(10, -55.4, 10, -47.4);
-    g.quadraticCurveTo(9.8, -42.6, 5.2, -39.4);
-    g.quadraticCurveTo(2.8, -37.8, 1, -38);
-    g.quadraticCurveTo(-1.4, -38.4, -3, -40.4);
-    g.quadraticCurveTo(-7.4, -43.6, -7.6, -48);
-    g.closePath();
-  }, 2);
-  eyes(g, -48, 2);
-
-  // White hair over the crown, parted to one side, with one long lock down the front.
-  outlined(g, fade(g, -6, -60, 8, -44, '#ffffff', '#eeeaf9', '#c4b8e8'), () => {
-    g.moveTo(-9.4, -42);
-    g.bezierCurveTo(-13, -54, -5, -61, 2, -60.4);
-    g.bezierCurveTo(10, -60, 13, -54, 11, -47);
-    g.quadraticCurveTo(9.6, -52, 5.6, -53.6);
-    g.quadraticCurveTo(1.6, -49.6, -3, -49.6);
-    g.quadraticCurveTo(-5, -47, -5, -38);
-    g.quadraticCurveTo(-8, -38, -9.4, -42);
-    g.closePath();
-  }, 2);
-  line(g, 'rgba(126,104,196,.6)', 0.9, -5, -56, -2, -51.4);
-  line(g, 'rgba(126,104,196,.6)', 0.9, 1, -58, 4.4, -54);
-  outlined(g, fade(g, 0, -40, 0, -24, '#ffffff', '#c4b8e8'), () => {
-    g.moveTo(-5.6, -44);
-    g.quadraticCurveTo(-8.4, -35, -6, -26);
-    g.quadraticCurveTo(-3.4, -32, -3.4, -41);
-    g.closePath();
-  }, 1.3);
-  // A gold circlet with an amethyst.
-  line(g, GOLD, 1.3, -8.4, -51, 1.6, -54.6, 10.6, -51.6);
-  outlined(g, '#a860ff', () => {
-    g.moveTo(1.6, -57.6);
-    g.lineTo(3.8, -54.6);
-    g.lineTo(1.6, -51.6);
-    g.lineTo(-0.6, -54.6);
-    g.closePath();
-  }, 1);
-
-  // Her power: light gathered in both hands, and small stones lifted around her.
-  if (power) {
-    for (const [x, y] of [[-18, -30], [10, -21]]) {
-      spot(g, 'rgba(190,120,255,.35)', x, y, 8);
-      outlined(g, '#e6c9ff', () => g.arc(x, y, 3.6, 0, Math.PI * 2), 1.2);
-      spot(g, '#fff', x - 0.8, y - 0.8, 1.2);
-    }
-    for (const [x, y, r] of [[-30, -18, 3], [18, -46, 2.6], [24, -28, 2.2], [-22, -6, 2.4]]) {
-      outlined(g, '#6a4fa0', () => {
-        g.moveTo(x - r, y);
-        g.lineTo(x - r * 0.3, y - r);
-        g.lineTo(x + r, y - r * 0.3);
-        g.lineTo(x + r * 0.5, y + r);
-        g.closePath();
-      }, 1);
-    }
-  }
-  g.restore();
+  viBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
-
 // ---------- Mae the Canopy: a kunoichi (Adrian, Nov 15: look D from https://claude.ai/artifact/S545vSP1oT3nFEjcPqCG56, red bow, option 1) ----------
 // Red hair in a high plait tied with a red bow, a black wrap crop top, bare waist, a red obi, shorts, a kunai on the thigh, arm guards,
 // shin wraps, a scarf in her team's colour. The shared pistol in her hand; her wagasa slung on her back like a sword.
@@ -2315,97 +1850,9 @@ function bourbon(g, o, bob, swing, air) {
   mossBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
+// Rime, redrawn on the Sniper's body (rime.js, Dec 12). Portraits and films; fights stamp her in stampHero.
 function rime(g, o, bob, swing, air) {
-  const flow = Math.sin(o.t * 0.006);
-  feet(g, fade(g, 0, -14, 0, 0, '#3a6480', '#1f3e54'), fade(g, 0, -6, 0, 0, '#ffffff', '#c8d8e4'), swing, air, 6.2, 4.6, -11, '#7a95a8');
-  // Fur at the top of the boots.
-  for (const [x, s, up] of [[-4.6, swing * 0.75, air ? 3 : 0], [4.6, -swing * 0.75, 0]]) outlined(g, '#f2f7fb', () => g.roundRect(x + s - 4.6, -8.4 - up, 9.2, 3.2, 1.6), 1.1);
-  g.save();
-  g.translate(0, bob);
-  // A long dark braid over the shoulder, tied with ice beads.
-  limb(g, fade(g, -10, -36, -18, -12, '#27505c', '#112e38'), 4, -8, -36, -15 + flow, -28, -17 + flow, -14);
-  g.strokeStyle = 'rgba(160,220,235,.5)';
-  g.lineWidth = 0.8;
-  g.beginPath();
-  for (const y of [-32, -27, -22, -18]) {
-    g.moveTo(-18 + flow, y);
-    g.lineTo(-13 + flow, y + 2);
-  }
-  g.stroke();
-  outlined(g, '#9fe4f2', () => g.arc(-17 + flow, -11.6, 2.6, 0, Math.PI * 2), 1.2);
-  limb(g, fade(g, 0, -30, 0, -14, '#56c0dc', '#2a8aa8'), 6, -10, -28, -14, -20, -12, -14);
-  outlined(g, '#f2f7fb', () => g.arc(-12, -12.4, 3.2, 0, Math.PI * 2), 1.3);
-  // A long frost-blue parka, or white while her storm rolls, with fur at the hem and down the front.
-  outlined(g, o.skin ? fade(g, 0, -32, 0, -6, '#ffffff', '#c4e8f2') : fade(g, 0, -32, 0, -6, '#5ec8e4', '#2288a8'), () => {
-    g.moveTo(-10, -32);
-    g.quadraticCurveTo(0, -35, 10, -32);
-    g.lineTo(15, -7);
-    g.lineTo(-15, -7);
-    g.closePath();
-  });
-  outlined(g, fade(g, 0, -12, 0, -4, '#ffffff', '#c8d8e4'), () => g.roundRect(-16.4, -11, 32.8, 6.4, 3), 1.7);
-  outlined(g, '#f2f7fb', () => g.roundRect(-2, -32, 5, 22, 1.4), 1.1);
-  g.strokeStyle = 'rgba(120,170,190,.7)';
-  g.lineWidth = 0.7;
-  g.beginPath();
-  for (const y of [-29, -25, -21, -17, -13]) {
-    g.moveTo(-1, y);
-    g.lineTo(2, y);
-  }
-  g.stroke();
-  // A snowflake stitched on the chest, and a compass on a cord.
-  g.strokeStyle = '#ffffff';
-  g.lineWidth = 1;
-  g.lineCap = 'round';
-  g.beginPath();
-  for (let i = 0; i < 3; i++) {
-    const a = (i * Math.PI) / 3;
-    g.moveTo(-6.6 + Math.cos(a) * 3.2, -24 + Math.sin(a) * 3.2);
-    g.lineTo(-6.6 - Math.cos(a) * 3.2, -24 - Math.sin(a) * 3.2);
-  }
-  g.stroke();
-  g.lineCap = 'butt';
-  outlined(g, fade(g, 0, -28, 0, -20, '#fff1b8', '#b67c1e'), () => g.arc(7.4, -23.4, 2.8, 0, Math.PI * 2), 1.1);
-  line(g, '#d8261c', 0.9, 7.4, -25.6, 7.4, -21.6);
-  outlined(g, o.color, () => g.roundRect(-11.4, -19, 22.8, 3.8, 1.4), 1.6);
-  limb(g, fade(g, 0, -30, 0, -14, '#6ad0ea', '#2a8aa8'), 6, 10, -28, 13, -21, 8, -17);
-  outlined(g, '#f2f7fb', () => g.arc(7.2, -16.4, 3, 0, Math.PI * 2), 1.3);
-  // A thick ring of fur around the face, shaggy at the edge.
-  outlined(g, fade(g, 0, -55, 0, -24, '#ffffff', '#d4e0ea'), () => {
-    for (let i = 0; i < 18; i++) {
-      const a = (i * Math.PI) / 9;
-      const r = i % 2 ? 16.4 : 14.6;
-      g.lineTo(1.4 + Math.cos(a) * r, -39 + Math.sin(a) * r);
-    }
-    g.closePath();
-  }, 2);
-  outlined(g, fade(g, -8, -48, 8, -30, '#ffe6d0', '#f0c8a8'), () => g.arc(2, -39, 10.2, 0, Math.PI * 2), 1.8);
-  // Her fringe, and snow goggles pushed up on the hood.
-  outlined(g, fade(g, 0, -50, 0, -42, '#27505c', '#112e38'), () => {
-    g.moveTo(-8.2, -40);
-    g.quadraticCurveTo(-7, -50, 2, -49.6);
-    g.quadraticCurveTo(11, -50, 12, -41);
-    g.quadraticCurveTo(7, -46, 3, -45);
-    g.quadraticCurveTo(-3, -44.6, -8.2, -40);
-    g.closePath();
-  }, 1.4);
-  eyes(g, -41, 3.4);
-  outlined(g, fade(g, 0, -56, 0, -50, '#9df0ff', '#2fb4dc'), () => g.roundRect(-5, -55, 14, 5, 2.2), 1.5);
-  line(g, 'rgba(255,255,255,.8)', 0.9, -3, -51.4, -1, -54);
-  // A crystal on the hood. It goes when the storm starts.
-  if (!o.skin) {
-    outlined(g, fade(g, -3, -64, 5, -54, '#e6fbff', '#6fcce4'), () => {
-      g.moveTo(2, -69);
-      g.lineTo(7, -60);
-      g.lineTo(2, -55);
-      g.lineTo(-3, -60);
-      g.closePath();
-    }, 1.6);
-    line(g, 'rgba(255,255,255,.9)', 0.9, 1, -65, -1, -60.4);
-  } else {
-    for (const [x, y, r] of [[-22, -50, 3], [22, -44, 2.4], [-26, -30, 2.2], [24, -20, 2.6]]) star(g, x, y, r, '#e6fbff');
-  }
-  g.restore();
+  rimeBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
 function tether(g, o, bob, swing, air) {
@@ -2973,42 +2420,60 @@ const heavySprite = () =>
     outlined(g, '#6f7684', () => g.roundRect(1, -5, 11, 6, 2), 2);
   });
 
-// Aquilles' guard: the shield comes off his back and up in front of him.
-const guardSprite = () => sprite('guard', [-2, -50, 54, 54], (g) => bronzeShield(g, 25, -23, 23));
-
-// ...and the spear swings forward, with a gun's grip and barrel opening out of its shaft.
-const spearGunSprite = () => sprite('speargun', [-14, -20, 104, 34], spearGun);
+// The Bronze Guard: the shield comes off the back and up in front, painted in the holder's colour (aquilles.js `aspis`).
+const guardSprite = (color) => sprite(`guard|${color}`, [-2, -50, 54, 54], (g) => aspis(g, 25, -23, 23, color));
 
 // Mae's wagasa, open in the ground or folded. One picture for every side (it carries no team colour).
 export const brollySprite = (color, open) => sprite(`brolly|${open ? 1 : 0}`, open ? [-46, -84, 92, 90] : [-8, -61, 16, 66], (g) => drawBrolly(g, color, open));
 
 // The gun in hand at height y, its muzzle flash, or (throws) the thing thrown instead.
 function heldGun(g, o, gun, y, throws) {
-  // Whoever raises the Bronze Guard swings its spear, Aquilles or anyone carrying his gear.
-  const speared = o.guard && gun === PISTOL;
-  if (throws && o.throwing > 0) {
+  // A gear's cast on the older bodies: the thing in hand rides the swing (casts.js).
+  if (throws && o.cast && oldBodyProp(g, o.cast, y, o.t)) {
+    // drawn
+  } else if (throws && o.throwing > 0) {
     g.save();
     g.translate(0, y - 7);
     g.rotate(-2.6 + (1 - o.throwing) * 2.8);
     outlined(g, '#c9a27e', () => g.roundRect(0, -3, 22, 6, 3), 2);
     g.restore();
   } else if (!o.noGun) {
-    stamp(g, speared ? spearGunSprite() : gunSprite(gun), 0, y);
-    if (o.golden) star(g, speared ? SPEAR_MUZZLE : MUZZLE[gun], y, 5 + Math.sin(o.t * 0.02) * 2, GOLD);
+    stamp(g, gunSprite(gun), 0, y);
+    if (o.golden) star(g, MUZZLE[gun], y, 5 + Math.sin(o.t * 0.02) * 2, GOLD);
   }
   if (o.flash > 0) {
     const big = o.flashGun === SNIPER_GUN || o.flashGun === SHOTGUN || o.flashGun === ROCKET;
-    const at = speared && o.flashGun === PISTOL ? SPEAR_MUZZLE : MUZZLE[o.flashGun];
+    const at = MUZZLE[o.flashGun];
     star(g, at, y, big ? 16 : 9, CREAM);
     star(g, at, y, big ? 8 : 4, '#ff9a2e');
   }
+}
+
+// Shrink (Dec 12): the draught first, then down in three jolts, not at once.
+function shrunk(o) {
+  if (o.cast?.g !== SHIFTER) return 0.5;
+  const k = clamp((o.cast.u - 0.55) / 0.35, 0, 1) * 3;
+  return 1 - 0.5 * ((Math.floor(k) + smoothstep(k % 1)) / 3);
+}
+const smoothstep = (t) => t * t * (3 - 2 * t);
+// The Bronze Guard swung round off the back with the arm (casts.js), then held.
+function guardUp(g, o) {
+  if (!o.guard) return;
+  const e = o.cast?.g === AQUILLES ? smoothstep(clamp(o.cast.u / 0.45, 0, 1)) : 1;
+  if (e >= 1) return stamp(g, guardSprite(o.color));
+  g.save();
+  g.translate(0, -30);
+  g.rotate(-(1 - e) * 2.7);
+  g.globalAlpha *= 0.4 + 0.6 * e;
+  stamp(g, guardSprite(o.color), 0, 30);
+  g.restore();
 }
 
 // In-match drawing: the same picture as drawHero below, stamped from sprites.
 export function stampHero(g, o) {
   const fr = frameOf(o);
   // Area 1's brute is drawn his size (sim.js BRUTE_K).
-  const size = o.small ? 0.5 : o.giant ? 2 : o.brute ? BRUTE_K : 1;
+  const size = o.small ? shrunk(o) : o.giant ? 2 : o.brute ? BRUTE_K : 1;
   const gun = o.gun || 0;
   const struggle = o.netted ? Math.sin(o.t / 35) * 0.09 : 0;
   const lean = clamp(o.vx * o.f * 0.012, -0.2, 0.2) + struggle;
@@ -3032,85 +2497,98 @@ export function stampHero(g, o) {
     // The reworked Sniper (sniper.js) leans, flips and holds the gun himself; the gun goes in his hand.
     if (o.heavy) stamp(g, heavySprite());
     stampSniper(g, o, sniperLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === TRAPPER || o.hero === KEN_BOY) {
     if (o.heavy) stamp(g, heavySprite());
     stampKen(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false), o.hero === KEN_BOY);
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === LOOKOUT && o.soldier) {
     // A road foe dressed as one of Parcademy's soldiers (campaign.js foe `soldier`).
     if (o.heavy) stamp(g, heavySprite());
     stampSoldier(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === MAFIA) {
     if (o.heavy) stamp(g, heavySprite());
     (o.brute ? stampBrute : o.boss ? stampBoss : stampMafia)(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === POACHER || o.hero === EMMAN_BOY) {
     if (o.heavy) stamp(g, heavySprite());
     stampEmman(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false), o.hero === EMMAN_BOY);
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === ILLUSIONIST) {
     if (o.heavy) stamp(g, heavySprite());
     stampEuan(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === DUSK) {
     if (o.heavy) stamp(g, heavySprite());
     stampDusk(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === SHADE) {
     if (o.heavy) stamp(g, heavySprite());
     stampShade(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === BOURBON) {
     if (o.heavy) stamp(g, heavySprite());
     stampMoss(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === ANGLER) {
     if (o.heavy) stamp(g, heavySprite());
     stampRods(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === HANDLER) {
     if (o.heavy) stamp(g, heavySprite());
     stampWilliam(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === NINJA || o.hero === MASKED) {
     if (o.heavy) stamp(g, heavySprite());
     stampKalpe(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false), o.hero === MASKED);
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
+    g.restore();
+  } else if (o.hero === SANTA || o.hero === VI || o.hero === RIME || o.hero === AQUILLES) {
+    if (o.heavy) stamp(g, heavySprite());
+    ({ [SANTA]: stampSanta, [VI]: stampVi, [RIME]: stampRime, [AQUILLES]: stampAquilles })[o.hero](g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
+    // Aquilles holds his own up on his far arm, under the gun (aquilles.js); anyone else carrying his gear gets it stamped in front.
+    if (o.hero !== AQUILLES) guardUp(g, o);
     g.restore();
   } else if (o.hero === MAE || o.hero === FAN_GUARD) {
     if (o.heavy) stamp(g, heavySprite());
     (o.hero === MAE ? stampMae : stampGuard)(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     g.restore();
   } else {
-    if (lean) g.rotate(lean);
+    const [cl, cd] = o.cast ? castLean(o.cast) : [0, 0];
+    if (cd) {
+      // Down into the cast about the feet, squashed a little.
+      g.translate(0, cd * 0.3);
+      g.scale(1 + cd * 0.012, 1 - cd * 0.02);
+    }
+    if (lean || cl) g.rotate(lean + cl);
     if (o.heavy) stamp(g, heavySprite());
     stamp(g, bodySprite(o, fr));
-    if (o.guard) stamp(g, guardSprite());
+    guardUp(g, o);
     heldGun(g, o, gun, -17 + fr.bob, true);
     g.restore();
   }
+  // The guard's ring: braced all round (Dec 12, bronze and thinner, the shield itself says the rest).
   if (o.guard) {
     g.beginPath();
     g.arc(o.x, o.y - 26, 38, 0, Math.PI * 2);
     g.strokeStyle = INK;
-    g.lineWidth = 5;
+    g.lineWidth = 3.6;
     g.stroke();
-    g.strokeStyle = GOLD;
-    g.lineWidth = 2.5;
+    g.strokeStyle = '#e0a85a';
+    g.lineWidth = 1.6;
     g.stroke();
   }
   if (o.shield > 0) {

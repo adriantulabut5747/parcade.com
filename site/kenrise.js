@@ -2240,7 +2240,11 @@ export function drawRiseWall(g, w, x, y, t, away = false) {
   const most = w.mh ?? WALL_HP;
   const stage = w.hp > most * 0.66 ? 0 : w.hp > most * 0.33 ? 1 : 2;
   // `ru`: how many steps it takes to come up (Bourbon's Last Stone walls come slower); `h`: a shorter wall stands further down in the floor.
-  const rise = Math.min(1, ((w.full ?? WALL_STEPS) - w.t + 1) / (w.ru ?? 5));
+  // Dec 12 (casting, Adrian): a cast wall waits the 3 steps its crack runs (fx.js 'wallup'), then shoves up over 12 with a small heave
+  // past the top; Bourbon's own (`ru`) keep their old ease.
+  const age = (w.full ?? WALL_STEPS) - w.t + 1;
+  const r0 = Math.min(1, Math.max(0, (age - 3) / 12));
+  const rise = w.ru ? Math.min(1, age / w.ru) : Math.sqrt(Math.max(0, 1 - (1 - r0) ** 3 + Math.sin(r0 * Math.PI) * 0.04));
   const low = WALL_H - (w.h ?? WALL_H);
   const lit = (paint) => (c) => {
     c.translate(-px, -py);

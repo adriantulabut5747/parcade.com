@@ -8,10 +8,12 @@ import { GUNS, KEY, KNOCK_UP, PH, PISTOL, PW, RIFLE, WALL_H, WALL_W, push } from
 import { createGarage, deckFrom, roomTop } from './garagerun.js';
 import {
   BENCH, CEIL, CREAK, KNOCK, LIP, RIDERS, RIDER_VX, FREE, GREG_AT, HALL, HATCHES, LAMP_EVERY, LAMPS, RACK_GO, SHELVES, lampFoot, PITCH, ROCKET, ROOF, SHAFT, SILL, SLAM, TOP, TRAIN, TUNNEL, WALL, WINDOW, carX, prog, BAY, BAY_FLOORS, BAY_WALLS, BAY_PACK, BAY_CHASE,
-  BED, CAR_TOPS, CATWALK, CONSIST, COACHES, FRONT_K, GUN, LOOSE, LOOP, ONCOMING, RIDER_DOWN, loopLook, looseDrift,
+  BED, CAR_TOPS, CATWALK, CONSIST, COACHES, FRONT_K, GUN, LOOSE, LOOP, ONCOMING, RIDER_DOWN, BITE_T, loopLook, looseDrift,
 } from './clockmap.js';
 
 const HUMAN = 0;
+// dog.js's DOG.GROWL: the frame a dog on you is drawn in.
+const DOG_GROWL = 7;
 const FALL_AT = 700;
 // Dec 9 (the freight's decks sit low): below every car's top, between two cars, the line has you.
 const LOST = BED - 12;
@@ -132,6 +134,8 @@ export function createClock({ game, me, floors, keys }) {
   let nextId = 5000;
   let queue = [];
   let grace = 0;
+  // A dog has you (Dec 11): { t steps held, d the dog, s the side it came from, train }; null free.
+  let bit = null;
   let wasG = true;
   let held = 0;
   let closes = 0;
@@ -277,6 +281,8 @@ export function createClock({ game, me, floors, keys }) {
     dogs = [];
     queue = [];
     grace = GRACE;
+    bit = null;
+    me.ro = 0;
     me.zp = 0;
     slamT = null;
     rkT = -1;
@@ -409,9 +415,11 @@ export function createClock({ game, me, floors, keys }) {
   const WINDOW_CLEAR = WINDOW.ahead * 0.7;
   // How far behind you the first of those after you is put back (about a car).
   const CATCH_BACK = 420;
-  function trainCatch() {
+  function trainCatch(bitten = false) {
+    bit = null;
+    me.ro = 0;
     if (knockT !== null) return 'caught';
-    fx('caught', me.x, Math.min(me.y, BED) - PH / 2, me.f);
+    if (!bitten) fx('caught', me.x, Math.min(me.y, BED) - PH / 2, me.f);
     let k = landK ?? carOf(me.x);
     if (loose(k)) k = LOOSE.k + 1;
     k = Math.max(0, Math.min(TRAIN.n - 1, k));
@@ -1262,12 +1270,40 @@ export function createClock({ game, me, floors, keys }) {
     moveRocket();
     const ride = moveRide();
     if (ride) return ride;
+    if (bit) return holdBite();
     // A dog on the train has you (Dec 9): caught, back on your car.
-    if (knockT === null && onTrain() && dogs.some((d) => !d.bay && !d.lost && bite(d))) return trainCatch();
+    const onCar = knockT === null && onTrain() && dogs.find((d) => !d.bay && !d.lost && bite(d));
+    if (onCar) return startBite(onCar);
     const out = moveBay();
     if (out) return out;
-    if (knockT === null && !onTrain() && !done && dogs.some(bite)) return 'caught';
+    const inRoom = knockT === null && !onTrain() && !done && dogs.find(bite);
+    if (inRoom) return startBite(inRoom);
     return null;
+  }
+
+  // Bitten (Dec 11, Adrian: "it feels like a bug, there's no information that he caught me"): knocked flat away from the dog, no keys,
+  // it on you worrying at you for BITE_T, then back to the flag (or your car on the train). Nothing else lands on you meanwhile.
+  function startBite(d) {
+    const s = Math.sign(d.x - me.x) || -me.f;
+    bit = { t: 0, d, s, train: onTrain() };
+    Object.assign(me, { vx: 0, vy: 0, ro: 3 });
+    fx('mauled', me.x, Math.min(me.y, BED) - PH / 2, -s);
+    return null;
+  }
+  function holdBite() {
+    const { d, s } = bit;
+    bit.t++;
+    grace = Math.max(grace, 2);
+    game.bullets = game.bullets.filter((b) => b.o === HUMAN);
+    Object.assign(me, { vx: 0, vy: 0 });
+    // Over your middle, facing your head, shaking you.
+    Object.assign(d, { x: me.x - s * 14 + (bit.t & 2 ? 2 : -2), y: me.y, vx: 0, vy: 0, g: true, f: -s });
+    if (bit.t % 10 === 0) fx('bite', me.x - s * 22, me.y - 8, -s);
+    if (bit.t < BITE_T) return null;
+    if (bit.train) return trainCatch(true);
+    bit = null;
+    me.ro = 0;
+    return 'caught';
   }
 
   // J works here now: the door you've just come through, still open.
@@ -1280,7 +1316,7 @@ export function createClock({ game, me, floors, keys }) {
     reset,
     knock: knockOff,
     // The keys the game gets (none on a garage cable: J lets go there).
-    keys: (k) => garage.keys(k),
+    keys: (k) => (bit ? 0 : garage.keys(k)),
     // Dev (`&cage=garage`): the train stopped at room 6's window, you in at the stair's foot; where to put you.
     toGarage() {
       rideT = WINDOW.after + 1;
@@ -1329,7 +1365,7 @@ export function createClock({ game, me, floors, keys }) {
     // blasts [x, y, t], wl the west wall (steps since it blew), rn the train [cars' offset, cars gone by, steps since you landed, the
     // window's x], dn through it, j what J works.
     camp() {
-      const out = dogs.filter((d) => !d.lost).map((d) => [Math.round(d.x), Math.round(d.y), d.f, d.look, 0, +(!d.g && !d.out), +(Math.abs(d.vx) > 1), d.id, 0, d.kind, 0, +!!d.flee, d.out]);
+      const out = dogs.filter((d) => !d.lost).map((d) => [Math.round(d.x), Math.round(d.y), d.f, d.look, 0, +(!d.g && !d.out), +(Math.abs(d.vx) > 1), d.id, d === bit?.d ? DOG_GROWL : 0, d.kind, 0, +!!d.flee, d.out]);
       return {
         dg: out,
         ru: null,
@@ -1355,6 +1391,8 @@ export function createClock({ game, me, floors, keys }) {
           // Room 6, the Garage (Dec 9): garagerun.js's (null till you're in).
           gr: garage.camp(),
           j: jSpot(),
+          // A dog has you (Dec 11): [steps held, your turn flat ×100] (client.js lays you down as the Garage's catch).
+          bt: bit && [bit.t, Math.round(-bit.s * 157)],
           sg: shelfGo,
           lr: lampRel,
           lh: [...lampHit],

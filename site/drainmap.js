@@ -35,8 +35,11 @@ export const GAP = [1170, 1280];
 // The culvert's cover (risers, low enough to jump): the foot of a fallen rib, the crate he lost off his trolley. [x, height].
 export const COVER = [[900, 56], [590, 52]];
 // The smuggler at the culvert's far end, his trolley on its rail behind him, the sump past it.
-export const SMUGGLER = { x: 262, y: 420 };
-export const TROLLEY = 236;
+export const SMUGGLER = { x: 232, y: 420 };
+// His trolley stands in front of him (toward you): he fires from behind it.
+export const TROLLEY = 292;
+// Further off than this a shot of yours glances off his trolley (sim.js `cover`): you have to close in.
+export const COVER_REACH = 300;
 export const SUMP = [120, 210];
 // The culvert: the pipe proper, where its rings start and stop.
 export const PIPE = [180, 1200];

@@ -8,6 +8,7 @@
 // to the tide (Flood Tide), the line whipped up and hanging off it one-handed (The Swing, the near fist over his head, `swingGrip`), the net thrown overhand (Gill Net). Every pose, colour,
 // size and timing here is mine, unconfirmed.
 import { O, STATES, SCARF, SCARF_DARK, WARM, WARMC, TAU, PI, INK, clamp, lerp, smooth, win, add, rot, stand, inked, limb, hand, tube, headPath, drawFace, angOf, stampSniper, sniperBody } from './sniper.js';
+import { ANGLER } from './sim.js';
 
 export const BUFF = 1.1;
 const ell = (g, fill, x, y, a, b, r = 0) => {
@@ -235,6 +236,8 @@ function rodsState(o) {
     if (kit.k === 'swing') return ['rohang', 2];
     if (kit.k === 'gill') return ['rogill', Math.min(5, Math.floor(kit.u * 6))];
   }
+  // His own rod's whip for his Reel In (the shared casts.js move is for anyone else's hand).
+  if (o.cast?.g === ANGLER && o.cast.u < 0.6) return ['rocast', Math.min(5, Math.floor((o.cast.u / 0.6) * 6))];
   if (o.throwing > 0) return ['rocast', Math.min(5, Math.floor((1 - o.throwing) * 6))];
   if (o.reeling && !o.dash) return ['rocast', 5];
   return null;

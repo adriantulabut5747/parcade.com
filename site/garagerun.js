@@ -546,7 +546,7 @@ export function createGarage({ game, me, keys }) {
     if (down || end || px === null) return null;
     if (on >= 0) Object.assign(me, { ro: 0 }), (on = -1);
     down = { k, t: 0, ph: k === 'fork' ? 'pin' : 'flat', v: fork.v, b: null, a: 0 };
-    fx(k === 'dog' ? 'caught' : 'gpinned', me.x, me.y - PH / 2, me.f, HUMAN);
+    fx(k === 'dog' ? 'mauled' : 'gpinned', me.x, me.y - PH / 2, me.f, HUMAN);
     if (k !== 'fork') {
       const floor = Y(roomTop(me.x - px, decks, junk.map((o) => o.dead === null)));
       Object.assign(me, { vx: 0, vy: 0, ds: 0, ro: 3, y: Math.max(me.y, Math.min(floor, me.y + 400)) });

@@ -845,6 +845,12 @@ const NADE_HIT_Y = 18;
 const GUARD_KNOCK = 17;
 export const GUARD_TOUCH = 30;
 const GUARD_AGAIN = 15;
+// The Bronze Guard's feel (Dec 12, Adrian's picks): the shield slams down and throws back anyone GUARD_SLAM in front; a round into its face
+// glances back along its line, GLANCE_K as hard, and can hit whoever fired it; braced behind it nothing shoves him and he walks at
+// GUARD_PACE. Numbers mine.
+export const GUARD_SLAM = 60;
+export const GLANCE_K = 0.6;
+export const GUARD_PACE = 0.7;
 const BLOCK_FX_GAP = 6;
 const CLONE_THINK = 12;
 const CLONE_FIRE = 18;
@@ -865,7 +871,7 @@ const DOG_BITE_GAP = secs(1.5);
 const DOG_KNOCK = 17;
 const WALL_GAP = 44;
 const STORM_SPEED = 4;
-const STORM_LIFE = secs(4);
+export const STORM_LIFE = secs(4);
 export const STORM_RADIUS = 70;
 const STORM_KNOCK = 14;
 const STORM_AGAIN = 20;
@@ -881,7 +887,7 @@ const SLIDE_STEPS = 14;
 const GRIP_SLIDE = 0.93;
 export const ROCKET_RADIUS = 230;
 const WAVE_SPEED = 13;
-const WAVE_LIFE = 60;
+export const WAVE_LIFE = 60;
 export const WAVE_HEIGHT = 220;
 export const METEOR_RADIUS = 11;
 const METEOR_KNOCK = 22;
@@ -1340,7 +1346,7 @@ export function movePlayer(p, keys, walls = [], falls = []) {
   const netted = p.n > 0 || p.jw > 0 || stunned;
   if (p.n > 0) p.n--;
   const dir = netted ? 0 : wanted;
-  const pace = (p.sp > 0 ? SPEED_BOOST : 1) * (p.gh > 0 ? GHOST_RUSH : 1) * (p.sm > 0 ? SHRINK_RUSH : 1) * (p.bl > 0 ? BLIND_SLOW : 1) * (p.tr > 0 ? TRAP_SLOW : 1) * (p.fz > 0 ? FREEZE_SLOW : 1) * (p.bk > 0 ? BIKE_RUSH : 1) * (p.ss > 0 ? SOFT_SLOW : 1) * (p.ls > 0 ? LIGHT_SLOW : 1) * (p.mech ? MECH_PACE : 1) * (towing ? CART_PACE : 1);
+  const pace = (p.sp > 0 ? SPEED_BOOST : 1) * (p.gh > 0 ? GHOST_RUSH : 1) * (p.sm > 0 ? SHRINK_RUSH : 1) * (p.bl > 0 ? BLIND_SLOW : 1) * (p.tr > 0 ? TRAP_SLOW : 1) * (p.fz > 0 ? FREEZE_SLOW : 1) * (p.bk > 0 ? BIKE_RUSH : 1) * (p.ss > 0 ? SOFT_SLOW : 1) * (p.ls > 0 ? LIGHT_SLOW : 1) * (p.mech ? MECH_PACE : 1) * (towing ? CART_PACE : 1) * (p.gd > 0 ? GUARD_PACE : 1);
   const top = MAX_RUN * pace;
   // Everyone's dash. It wipes out any knockback you're carrying, but it can't break a net.
   // While it lasts, everything passes through you: shots, nets, hooks, traps, blasts (Adrian, Nov 6). Respawn safety (`i`) already does exactly that.
@@ -1433,12 +1439,13 @@ function trigger(p, keys, stunned) {
 
 // A raised guard or a crate shield stops whatever was coming. Returns true if one did.
 function blocked(s, p, dir) {
-  const say = () => s.fx.push({ k: 'block', id: p.id, x: p.x, y: p.y - bodySize(p).h / 2, f: dir || 1 });
+  // gd: on the Bronze Guard's bronze, not a crate's bubble (fx.js draws them apart).
+  const say = (gd) => s.fx.push({ k: 'block', id: p.id, x: p.x, y: p.y - bodySize(p).h / 2, f: dir || 1, ...(gd && { gd: 1 }) });
   if (p.gd > 0) {
     // A minigun mustn't turn the guard into 15 shouts a second.
     if (s.tick - p.lb > BLOCK_FX_GAP) {
       p.lb = s.tick;
-      say();
+      say(1);
     }
     return true;
   }
@@ -1463,6 +1470,15 @@ function credit(s, p, by) {
 // full (Dec 9, the barrels): in stage 3 the mech takes this one in full, not halved.
 export function push(s, p, vx, vy, by, dmg = MECH_HIT, full = false) {
   if (blocked(s, p, Math.sign(vx))) return false;
+  // `cover` (Dec 11, Area 1's Old Drain: the smuggler behind his trolley): from further off than this, a hit glances off what he's
+  // behind and doesn't move him; up close it does. Campaign only (no PvP player has it).
+  if (p.cover) {
+    const shooter = s.players.find((o) => o.id === by);
+    if (shooter && Math.abs(shooter.x - p.x) > p.cover) {
+      s.fx.push({ k: 'glance', id: p.id, x: p.x + Math.sign(shooter.x - p.x) * 30, y: p.y - PH * 0.6, f: Math.sign(vx) || 1 });
+      return false;
+    }
+  }
   // Mech William on the hoist or in Meltdown (Dec 9, `ms`): his shield takes it, nothing gets through.
   if (p.ms) {
     if (s.tick - (p.lb ?? -99) > BLOCK_FX_GAP) {
@@ -1682,7 +1698,15 @@ function act(s, p, did, fromX, fromY) {
     s.gifts.push({ id: s.nextId++, x: p.x + p.f * 14, y: y - 8, vx: p.f * LOB_X, vy: LOB_Y, o: p.id, t: GIFT_FUSE });
     say('lob');
   }
-  if (did & DID.GUARD) say('guard');
+  if (did & DID.GUARD) {
+    say('guard');
+    for (const o of hittable(s)) {
+      const ahead = (o.x - p.x) * p.f;
+      if (o.id === p.id || o.i > 0 || ahead < 0 || ahead > GUARD_SLAM || Math.abs(o.y - p.y) > PH) continue;
+      o.ck = GUARD_AGAIN;
+      if (push(s, o, p.f * GUARD_KNOCK, KNOCK_UP, p.id)) s.fx.push({ k: 'hitbig', id: o.id, x: o.x, y: o.y - PH / 2, f: p.f });
+    }
+  }
   if (did & DID.CLONES) {
     for (const dir of [-1, 1]) s.clones.push({ id: s.nextId++, o: p.id, h: p.hero, gun: p.gun, x: p.x, y: p.y, vx: 0, vy: 0, g: p.g, f: dir, d: dir, w: CLONE_THINK, t: CLONE_STEPS, sh: 8, aim: 0 });
     say('clones');
@@ -1881,6 +1905,12 @@ function moveBullets(s, playing) {
           if (b.g === ROCKET) blast(s, x, b.y, ROCKET_RADIUS, b.k, p.id, false, b.o);
           else if (b.g !== FLAME) s.fx.push({ k: 'handguard', id: p.id, x, y: b.y, f: Math.sign(b.vx) });
           return false;
+        }
+        // Into the Bronze Guard's face: the round glances back the way it came, weaker, now his.
+        if (p.gd > 0 && Math.sign(b.vx) === -p.f && b.g !== ROCKET && b.g !== FLAME && !(s.pierce && b.g === SNIPER_GUN)) {
+          Object.assign(b, { vx: -b.vx, vy: -b.vy, k: b.k * GLANCE_K, o: p.id, x: p.x + p.f * reach, t: GUNS[b.g].life });
+          s.fx.push({ k: 'glance', id: p.id, x: b.x, y: b.y, f: p.f });
+          return true;
         }
         if (b.g === ROCKET) {
           // On the near side of the body: a fast rocket can be past its target by the end of the step, and a blast behind them would throw them at the shooter.

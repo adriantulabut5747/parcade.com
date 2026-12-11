@@ -39,6 +39,8 @@
     ['lurk', 1000, (t) => ({ ground: true, vx: 0, kit: { k: 'lurk', u: Math.min(1, t / 1000) } })],
     ['snuff', 1000, (t) => ({ ground: true, vx: 0, kit: { k: 'snuff', u: Math.min(0.75, t / 1000) } })],
     ['hidden', 1400, () => ({ ground: true, vx: RUN, skin: true, alpha: 0.42 })],
+    // The Bronze Guard up (Aquilles, Dec 12): the shield off his back and in front, braced, walking.
+    ['guard', 1200, () => ({ ground: true, vx: 2, skin: true, guard: true })],
     ['call', 1000, (t) => ({ ground: true, vx: 0, kit: { k: 'call', u: Math.min(1, t / 1000) } })],
   ];
   // ?m=stand,run shows only those; ?px=600 draws each that big on the page.
@@ -61,6 +63,7 @@
         const s = at(t);
         o.kit = null;
         o.skin = false;
+        o.guard = false;
         Object.assign(o, s);
         if (o.ground) o.vy = 0;
         o.x += o.vx * 30 * 0.016;

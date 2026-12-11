@@ -117,6 +117,7 @@ const AREAS = [
       ['rodsfight', 'Riptide', 'From your coming up at your boat, his card, his fight, into Area 13. The sea’s 3+3+2 on drums, the hook on horns like a shanty, a ship’s bell; a breakdown with the calm theme on a far horn; the answer with voices.'],
       ['sprung', 'Sprung', 'Area 13’s catch: crossfaded in from Low Tide as the trap takes you, out under the cage’s slam. Low cellos, strings trembling and climbing E to B over a quickening heart, a glass F pressing on the E.'],
       ['caged', 'Iron', 'Area 13’s catch, from the lamps till the dart. A low E, an iron toll, a heart-slow pulse, a glass note rubbing over it; a cello walks in with William, low strings and a far drum under the talk.'],
+      ['kennel', 'The Kennel', 'Area 13’s cell, under the talk till the cage bursts. Iron’s world with no drum: a felt-low E, a slow cello, a far bell, a soft heartbeat, a glass note now and then.'],
     ],
   },
   {

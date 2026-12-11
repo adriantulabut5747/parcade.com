@@ -3521,7 +3521,8 @@ export function drawRoadBack(g, back, view, road) {
   // Area 1's train (Nov 28): its own night, moving past (train.js); nothing under the cars but the track.
   // Area 13 (Nov 29): the Fishery and the drains draw their own water (huntart.js), the run from the cage its own (clockart.js).
   // Area 14 (Nov 29): its own (drownway.js).
-  if (road.larch || road.root || road.pit || road.sunk || road.train || road.hunt || road.drown) {
+  // Area 1's Old Drain (Dec 11): its own, Area 14's (olddrain.js).
+  if (road.larch || road.root || road.pit || road.sunk || road.train || road.hunt || road.drown || road.drain) {
     theme = road.pit ? THEMES[KILL_PIT] : RIVER_THEME;
     split = null;
     pitMix = 1;
@@ -15163,7 +15164,7 @@ export function drawRoad(g, road, view, camp, tick, mix, now) {
     // Area 11's floors (`sk`) are sunkart.js's.
     // Area 13's Fishery floors are in the Fishery's picture, its drains' are huntart.js's (`fish`, `ht`).
     // Area 16's factory floors (`fac`) are homeart.js's.
-    if (pl.fac || pl.fish || pl.ht || road.snow || pl.ck || pl.lf || pl.rw || pl.pit || pl.sk || pl.hall || pl.club !== undefined || pl.bank || pl.crumble || pl.way || pl.hatch || pl.step || pl.sky || pl.deck || pl.drv || pl.x + pl.w < l || pl.x > right || (pl.ledge && (road.arena === HUSH_MAP || road.arena === BAY_MAP || road.arena === WORK_MAP || road.arena === EAVES_MAP)) || (road.town && !pl.ledge) || pl.bs || pl.sink) continue;
+    if (pl.fac || pl.fish || pl.ht || road.snow || pl.ck || pl.lf || pl.rw || pl.pit || pl.sk || pl.hall || pl.club !== undefined || pl.bank || pl.crumble || pl.way || pl.hatch || pl.step || pl.sky || pl.deck || pl.drv || pl.dr || pl.x + pl.w < l || pl.x > right || (pl.ledge && (road.arena === HUSH_MAP || road.arena === BAY_MAP || road.arena === WORK_MAP || road.arena === EAVES_MAP)) || (road.town && !pl.ledge) || pl.bs || pl.sink) continue;
     if (!pl.rise) {
       // William's catwalks are 2.5D blocks.
       if (isCatwalk(road, pl)) drawDeck(g, pl, (l + right) / 2);

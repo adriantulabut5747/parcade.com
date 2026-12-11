@@ -51,6 +51,55 @@ Otto and William to find who's inside, takes the case for Number One and leaves 
 Otto and William run out the left doorway, where you go. **His:** all of that, the second door "more on the left", nothing blocked.
 **Mine, unseen:** Calli's three lines and Otto's "That's my furnace.", every position, timing, shot and sound below.
 
+**Dec 12 rewrite (Adrian: "too much character ... idk who's talking", the talk unclear, the portal bad).** The table below this one is
+the old Dec 9 talk, kept for its history; this one plays now. cage.js `N` names each line's place in campaign.js `talk`.
+**His:** Otto silent, a guard by the table (no lines; the hammer on his shoulder from the boom); the open: the blinks stay on you, then
+the pan to The Boss, Kalpe walks to him slowly, and only then "For the last time, what is the code to the case!"; Calli out of her door
+alone, the door shut, she walks over; "Where's Mae?" / "Oh, wait."; a door across the ceiling, Mae drops out, funny on a serious matter;
+Mae talks on with the rest. **Mine, from drafts he took (rated 9 as words, unseen on screen):** William's cable house line, Mae's two
+lines after the fall, the laugh moved before "So it was you.", Kalpe's shooter line, Calli's "go and find them", Mae taking Calli's
+case line, "Floor, this time.", The Boss's "They're personal." (his "This is personal." changed). Mine, unseen: the fall (feet first,
+tips back, flat on her back, up after 0.6 s), the ceiling door's look, every position, shot and sound.
+
+| # | Who | Line | What's happening |
+|---|-----|------|------------------|
+| 0 | | | (beat) Blinks on you in the cage; 1.45 s after the last one opens a 1.8 s pan down to The Boss; Kalpe walks in from -470 to -300 at 55 px/s. 4.6 s. |
+| 1 | Kalpe | For the last time, what is the code to the case! | Behind the chair, spinning the dial. Otto by the table, hammer head down, still the whole film till the boom. |
+| 2 | The Boss | I’ve spent half my life trying to open that case, and I never could. | He spits blood into the drain. (Dec 12, later: his idea, my wording.) |
+| 3 | Kalpe | Then I’m done asking. | The knife on his throat. |
+| 4 | William | Number One still wants him alive, Kalpe. | Hosing; Kalpe takes the knife away. |
+| 5-6 | | Tell me who sent the one in the cage. / Never seen him before in my life. | |
+| 7 | William | He chased you all the way to the cable house. | Drops the hose, takes The Boss's jaw. |
+| 8 | Calli | Has he talked yet? | Words wait 4.5 s: Calli's door opens at -505, stands empty 2 s, she steps out alone, it shuts, she walks to -435; Kalpe turns to her. (Dec 12, later, Adrian: Calli starts the talk once she's out.) |
+| 9 | Kalpe | Only lies. | Two-shot. |
+| 10 | Calli | Mae has been tracking whoever is hunting us. | Why Mae's coming: so her naming you means something (mine). |
+| 11 | Kalpe | Where's Mae? | |
+| 12 | Calli | Oh, wait. | Close on her. |
+| 13 | | | (beat, 2.7 s) A flat ink door under the ceiling's beam (-276) over -380, a faint blue cone down from it; Mae drops out feet first, tips back, lands flat on her back at Otto's boots (thud, dust), lies there, gets up. |
+| 14 | Mae | You forgot me again. | Facing Calli (Dec 12, later, Adrian: she jokes with Calli first). |
+| 15 | Calli | You were very quiet in there. | |
+| 16 | Mae | Next time, put the door on the floor. | |
+| 17 | Mae | That's him, the one I've been tracking. | Wide, she turns up to you. |
+| 18 | Mae | He beat Ken, Emman, Bourbon and Harry. | Kalpe walks to your cage. |
+| 19 | | | (laugh) The Boss laughs; Kalpe hops onto the kennel under you. |
+| 20 | Kalpe | So it was you. | At your bars. |
+| 21 | Kalpe | Whoever shot our men at the cable house can't save you now. | Push in; the knife drawn back. |
+| 22-24 | | (boom, Speaker x2) | |
+| 25 | Calli | Otto, William, go and find them. | |
+| 26 | Mae | If they came for the case, it can't stay here. | Kalpe takes the case. |
+| 27 | Calli | We take it to Number One ourselves. | Her second door opens on the floor at -540. |
+| 28 | Mae | Floor, this time. | She walks into it. |
+| 29 | Kalpe | I'll finish you when I get back. | In with the case, Calli last. William to the rack, takes your pistol. |
+| 30 | William | Greg, stay. | Then Otto and William out the doorway. |
+| 31-35 | | (gone, then you and The Boss as Dec 9; his last now "That was business, kid. They're personal.") | |
+
+Every open ink door lights what it faces, over the room's light (Dec 12, later, Adrian: "a subtle bluish glow, magical"; cage.js
+`portalLight`): the ceiling one a faint cone down and a pool on the tiles; the standing ones a soft spill round them and a pool at their
+foot. The case on the table is drawn before the people now (it was drawn over everyone at the table). Line 5 is now "Tell me who sent the
+one in the cage." (mine).
+
+The Dec 9 talk (superseded):
+
 | # | Who | Line | What's happening |
 |---|-----|------|------------------|
 | 0 | | | Black: three clicks of the dial, a slap, a dog growls. 1.2 s. |
@@ -122,3 +171,50 @@ the tell, the blow at 1.42 s; your dash (the game's own dive) at him from 1.04 s
 streaks off the strike. Rules: only men on the hall floor within a leap of the shaft (520) jump it; the blast throws whoever is on the
 lip within 90 of you (`KNOCK.aoe`); one landing after it, or out of its reach, jumps down after you on his own (`jumpMan`, no tumble);
 the katanas out of the shaft's mouth make up the rest of the two.
+
+## Dec 12, later: the room comes alive (Adrian: the sword cheap, the blast unreal, only the lamp swung and too much, the radio from nowhere, no sfx)
+
+**His calls:** a better katana; a real-feeling blast; everything hung sways, only slightly; a visible source for the radio lines; sound
+through the whole film. **Mine, rated from stills (/rate):**
+- **Katana** (cage.js `blade`): cord-wrapped hilt with a gold cap, his fist on it, an oval gold guard and collar, a curved blade (dark
+  spine, flat steel, bright edge, soft temper line, angled point), to scale. 9.
+  **Redone the same day** (Adrian: "doesn't feel like it belongs to the game ... overly sharp", "doesn't look like Kalpe is holding the
+  sword", "make sure it's smooth"): now drawn as his own kit draws his blade (kalpe.js `heldBlade`: round ink strokes, dark hilt behind
+  the fist, small gold guard, one smooth curved steel shape); Kalpe is drawn live (`drawHero` with `reach`) with both hands on the hilt,
+  so it comes out of his fist; his back scabbard shows empty (heroes.js `kenLook` passes `drawn`); the hold eases between lines (`grip`,
+  `stepGrip`, 0.17 s) instead of snapping. Stills: throat, up at you, held low, on the kennel: all read as held.
+- **The blast** (far off, west): a warm flash through the left doorway; the lights cut, stutter and come back (`flick`, the room dims
+  with the chair lamp); a smaller jolt (shake 7); everyone ducks a moment; thin grit streams sift from the ceiling with a few bits of
+  mortar (`drawDust`, over the light). No smoke. 8.5.
+- **Sway** (`kick`/`sway`): one shared set of shocks (the blast 0.07 rad, each tank hit 0.03-0.04), dying in about 2 s; the lamp, the
+  three hung men and the chair bay's two hook chains (now live, not baked: clockart.js passes `hooks: []`) each on their own period and
+  lag. The lamp's old swing was about 1.2 rad; now about 4°. Seen only in numbers, not in motion.
+- **The speaker** (`drawSpeaker`, `speakerWaves`): a horn on a bracket high on the alarm lamp's pier, aimed down at the room; on the
+  Speaker's lines it buzzes and cream rings go out of its mouth; it keys up with a relay clack and hum (audio.js `paon`), the squelch,
+  the hiss. The first line's shot frames it. 9.
+- **Sound:** a footstep per stride for everyone who walks (panned, each their own weight; silent in the dev jump), the room's own
+  sounds every few seconds (dog snoring while they sleep, the drip, a groan, a rope creak while things sway), William's grab, the door
+  shutting, Mae's whoosh and body fall, the blast's bulb pop, dust (audio.js `dustfall`), pebbles, rope creak, the pistol holstered.
+  Unheard: rated 8 as a list, not by ear.
+
+**Dec 12, later again (Adrian):** Mae's ceiling door now does what Calli's does: it opens behind (left of) Calli at -515, stands open
+and empty a second, then Mae drops (`FALL.drop` 1450 ms; the beat 3.6 s); she lands facing Calli, gets up and walks over to her on "You
+forgot me again.", Calli turned to her while they bicker, then steps forward past Calli on "That's him". The doors' light a little
+brighter (still subtle). William's hose and its water gone ("looks like he is peeing"). Whoever talks moves (his rule for this film):
+William walks over beside Kalpe on "Number One still wants him alive", Calli is still walking as she speaks first, Kalpe steps toward
+Calli on "Where's Mae?". Mine: every place and timing. Stills: door open and empty, Mae mid-fall, down, William walked over.
+
+**Dec 12, last pass (Adrian: the door "really too high", no portal sound, subtle music, Mae "stands up so fast", then /rate it all):**
+the ceiling door down to 125 over the floor; Area 4's door sounds on every door (`whoomph` + `inkrise` open, `inkcrash` shut); The
+Kennel (audio.js `kennel`, docs/music.md) in over 4 s from the talk; Mae lies winded, sits up leaning back, a breath, then rises off a
+crouch (`FALL.sit/sat/rise/stood`, about 2.1 s from landing to standing, was 0.5 s); a cold fill light low on the left bay
+(kennel.js `kennelLights`), where Calli and Mae stood in the dark. /rate from 26 stills (motion, sound and music not checkable from
+stills): opening 8, staging 8, animation 7, doors 8.5, Mae's fall 8, katana 8.5, blast 8, speaker 9, sway unseen, camera 8, light 7.5,
+sound 7.5 unheard, music unheard, subtitles 9; overall 7.5.
+
+**Dec 12, casting (Adrian: Calli "should face behind when summoning the portal and should have casting animation too", "same with
+leaving"; Otto "should look at Calli too like Kalpe did"):** on "Oh, wait." she turns round at 0.6 s and thrusts both hands out at chest
+height toward the ceiling door (`castOf`, drawn live with `reach`), held while it opens and Mae drops, lowered once Mae's out; on "We take
+it to Number One ourselves." she turns left and casts the way out, which opens 0.65 s in (`CAST.door`), then walks to it. Her hands glow
+cold and ink motes drift off them to the door (`castLight`); a whisper as she starts each cast. Otto turns to Calli when her first door
+opens and keeps watching that side. Mine: the poses, timings and effects. Stills: both casts and Otto's turn read.

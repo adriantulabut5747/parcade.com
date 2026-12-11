@@ -639,6 +639,15 @@ export async function playerCard(name) {
 export const befriend = (name, keep) => (profile ? call('befriend', { n: name, keep }) : Promise.resolve(null));
 // [{ name, title, last_seen, points }], most recently seen first.
 export const myFriends = () => (profile ? call('my_friends', {}) : Promise.resolve(null));
+// A heart (1) or a broken heart (-1) on their card, once, forever (Dec 12, Adrian); the one that stands, or null.
+export const react = (name, kind) => (profile ? call('react', { n: name, k: kind }) : Promise.resolve(null));
+// The Lobby's news from Supabase's news table (Dec 12): [{ at, tag, title, body, area }], newest first; null offline or before the SQL.
+export async function news() {
+  await clientReady;
+  if (!sb) return null;
+  const { data, error } = await sb.from('news').select('at, tag, title, body, area').eq('live', true).order('at', { ascending: false }).order('id', { ascending: false }).limit(8);
+  return error ? null : data;
+}
 export const myName = () => profile?.name ?? null;
 export const myTitle = () => profile?.title ?? null;
 // Your title on your card ('Recruit' ... 'Crimson', schema.sql's list); false when it didn't save.

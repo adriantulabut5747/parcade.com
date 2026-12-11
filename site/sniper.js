@@ -4,6 +4,7 @@
 // Timings, effects and the new faces are mine, unconfirmed. Facing right, feet at 0, y down, game pixels.
 import { drawGun, sprite } from './heroes.js';
 import { SNIPER_GUN } from './sim.js';
+import { castProp, castState } from './casts.js';
 
 export const TAU = Math.PI * 2;
 export const PI = Math.PI;
@@ -2509,6 +2510,9 @@ function stateOf(o, L, C) {
   if (roll) return roll;
   if (L.tumbling) return ['tumble', 0];
   if (hitAgo < 480) return ['hit', Math.min(5, Math.floor(hitAgo / 80))];
+  // A gear's cast (casts.js), on the ground or in the air.
+  const cast = castState(o);
+  if (cast) return cast;
   if (!o.ground) {
     const since = t - L.flipAt;
     if (since < DJ_MS) return ['jump2', Math.min(7, Math.floor((since / DJ_MS) * 8))];
@@ -2588,7 +2592,8 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   const [state, i] = stateOf(o, L, C);
   const F = frameOf(state, i);
   const { P, r } = F;
-  const held = !o.noGun;
+  // A cast with the gun hand (the horn, the whistle) holsters it.
+  const held = !o.noGun && !P.noGun;
   const slung = o.gun !== SNIPER_GUN;
   const holster = o.gun !== 0 || !held;
   const wk = look.warm ? 1 : 0;
@@ -2692,10 +2697,12 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   if (puff >= 0 && puff < 220) footPuff(g, ((L.stepX - (o.x ?? 0)) * (o.f || 1)) - 3, puff / 220);
   if (state === 'turn') dust(g, -10, t);
   if (state === 'land' && L.landLv === 2) dust(g, 8, t);
+  if (o.cast && state.startsWith('cast')) castProp(g, o.cast, r, t, true);
   draw(0, 1);
   if ((o.hitAgo ?? 1e9) < 70) draw(0, 0.85, '#fff8e6');
   if (o.absorb) draw(0, 0.22 + 0.12 * Math.sin(t * 0.012), GOLD);
   if (state === 'cast') castRing(g, r, 1 - (o.throwing ?? 0));
+  else if (o.cast && state.startsWith('cast')) castProp(g, o.cast, r, t);
   if (P.sweat) sweat(g, r, t);
   g.restore();
 }

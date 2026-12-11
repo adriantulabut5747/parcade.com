@@ -682,6 +682,8 @@ export function kennelLights() {
     { x: X(-470), y: F - 170, r: 150, ry: 120, rgb: '140,165,210', a: 0.5 },
     { x: X(0), y: F - 125, r: 140, ry: 110, rgb: '255,186,126', a: 0.42 },
     { x: X(-440), y: F - 160, r: 120, ry: 90, rgb: '130,155,200', a: 0.32 },
+    // Dec 12 (/rate: Calli and Mae stood in the room's darkest corner, hard to see): a cold fill low on the left bay's floor.
+    { x: X(-475), y: F - 50, r: 150, ry: 80, rgb: '140,160,205', a: 0.42 },
     { x: X(240), y: F - 170, r: 130, ry: 110, rgb: '255,180,120', a: 0.25 },
   ];
 }

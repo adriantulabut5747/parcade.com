@@ -11,7 +11,7 @@ export const GEAR = [
   ['Shifter', 'The Shrinking Draught', 'Shrink', '20 s', ['Dodge'], 'Shrink and run a little faster for 5 s. Shots fired from your own floor fly over your head.', 'One sip. Less to hit.'],
   ['Santa', 'The Last Gift', 'Gift Bomb', '15 s', ['Push'], 'Toss a gift in front of you. After 1.1 s it bursts with a huge sideways shove on every enemy near it.', 'Open it from a distance.'],
   ['Calli', 'The Ink Well', 'Ink Tide', '25 s', ['Control'], 'A tall ink wave that slows and nearly blinds for 3 s. Landing it makes you a fast shadow for 3 s.', 'One drop darkens a room.'],
-  ['Aquilles', 'The Bronze Guard', 'Bronze Guard', '20 s', ['Guard', 'Gun'], 'Raise the shield for 4 s and fire the spear as a gun. Bullets, blasts, nets and hooks stop. Touching you shoves back.', 'Nothing passes.'],
+  ['Aquilles', 'The Bronze Guard', 'Bronze Guard', '20 s', ['Guard', 'Push'], 'Slam the shield down for 4 s: anyone in front is thrown back. Everything stops; shots into its face glance back. Nothing shoves you; you walk.', 'Nothing passes.'],
   ['Illusionist', 'The Half Mask', 'Double Trouble', '20 s', ['Decoy'], 'Two copies of you run around firing weak shots for 5 s. One hit from anything and a copy vanishes.', 'Which one is real?'],
   ['Emman the Poacher', 'The Iron Jaw', 'Bear Trap', '15 s', ['Trap'], 'Toss a trap onto a platform. It holds the first enemy for 0.8 s, then slows them. Up to 3 stay out.', 'It has waited longer than you.'],
   ['Harry the Angler', 'The Angler’s Reel', 'Reel In', '20 s', ['Pull'], 'A fast, long hook drags the first enemy to just behind you and stuns them for 0.8 s.', 'Everything comes to the line.'],

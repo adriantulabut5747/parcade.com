@@ -2,6 +2,52 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 12, then: **the areas' thumbnails back** (Adrian: "I wanna keep the area thumbnail images"). **Mine, unseen:** every List row and
+  both Card peeks show the area's still (trail.js `setThumb`); a reached boss with no still yet drawn small on it (`paintThumbs`, once,
+  when showing); a locked one a lock, no picture. A phone's rows drop the Boss / Road word so names fit.
+- Dec 12, last: **Play's areas rebuilt** (Adrian: "a really full reconstruction, a more professional one ... easy to understand, not
+  overwhelming, accessible, UI/UX friendly", /game-ui-design; my three layouts pitched, his: "do all 3, and the player can switch").
+  **Mine, unseen:** one solid modal: the head (the chapter tabs, "18 of 30 cleared" on one thin bar, a List / Card / Path switch, L cycles
+  it, the pick kept in localStorage `parcade-areas-view`, Back); List (a row per area: a tick, a play mark or a lock, number, name,
+  Boss / Road, your medal; a side quest's row under its stop; Up / Down), Card (the details big, the neighbours peeking either side;
+  Left / Right), Path (thirty stops in three winding rows, a corner mark per state; the arrows walk it); one details panel (the area's
+  still with the boss on it, "Area N · kind · state", the name (a locked one only "Area N", "Clear Area M to open it"), one line, what
+  you win or what L is locked to, your best medal, a side quest's key, one main key only when there's something to do). Removed: the gear
+  cells and VS, the segmented bar, A / D, tile silhouettes and flags. trail.js `select`, `setMode`, `stepPick`, `pathStep`, `focusPicked`;
+  client.js `navKey`, `.as-browse`; ink.css "Play's areas, rebuilt". The old Lobby poster / tile CSS (`.lb-*`, `.lobby-tiles`) is dead now,
+  left in place. Stills at 1600 x 900 and 844 x 390.
+- Dec 12, after: **the modals stand off what's behind them** (Adrian: "the play modal is too small, unclear too ... a contrast that
+  separates the modal and the background behind"). **Mine, unseen:** every modal's backdrop 90% dark (no blur: the fight behind draws every
+  frame), each box a thin pale line outside its ink edge and a deep shadow; Play's areas (and Chapter 2) 1440 x 790, a heavier ink wash
+  over the still inside, shadowed words, the foot bar solid (ink.css, the last block). Stills at 1600 x 900 and 844 x 390.
+- Dec 12, latest: **every box a modal of its own size** (Adrian: the card "moves when I switch tabs ... should have a size on its own";
+  then "apply that change on all the modals ... I don't want them taking fullscreen, none should, including the play button"). **Mine,
+  unseen:** Play's areas, Friends, PvP, Practice and Chapter 2 open as modals over the Lobby (trail.js `setView`: data-view stays
+  'lobby', data-pane names the open one, the Lobby behind inert and dimmed (`.hub-dim`, a click on it goes back), the chapter tabs moved
+  into the areas' and Chapter 2's modal, the areas' modal wearing the picked area's still (`setStill`, `--still`)); client.js's menu keys
+  skip anything inert. Fixed sizes (ink.css, the last block): areas and Chapter 2 1280 x 720, the bag 1240 x 700 (no longer full screen),
+  the pre-fight's card 1240 x 600 with its keys under it, the player card 1040 x 600, Settings 1040 x 640, the difficulty 1100 x 560, an
+  account 880 x 600, the gear box 900 x 560, Friends 700 x 560, Practice 700 x 460, PvP 640 x 440, your name 560 x 340; on a phone each
+  fills the screen inside its margins; heads and tabs stay put, content scrolls. Stills at 1600 x 900 and 844 x 390.
+- Dec 12, later: **the player card when you stalk someone, "2 online", news from Supabase, the small fixes.** **His:** "2 online" on
+  the Friends key; boss faces in the card's medal cells; news posted from a Supabase table; phone tile names on two lines, fewer "Open"
+  rows, art for locked road tiles; more on someone's card: activity and playtime by mode, social, "all their loadouts"; "a heart react on
+  the profile ... like or dislike it, only once, forever"; global chat next. **Mine, unseen:** the card in three tabs (Overview: four
+  numbers, "On Area N · name · last progress", a campaign / PvP / practice bar, every boss's face lit when beaten, a dark shape until, his
+  medal and area; Collection: all gear with five level pips, what they wear by part, every piece and rune found, the carried rune ringed,
+  chests and coins; Social: who added them, whom they added, hearts, friends you share as chips that open their cards), a heart and a
+  broken heart by the name with counts (once, then both stay as left; the server refuses a second: no update or delete granted), "Added
+  you" on the stage; trail.js `paintStance` (tiles and card faces), `paintFlag` (road tiles: the road flag, gold once reached, dark while
+  locked), `countOnline` (the Friends key's tag), news from account.js `news()` with news.js as the fallback, five quiet board rows.
+  supabase/schema.sql's last part rewritten before he ran any of it: player_card's new fields, `reactions` + `react`, `news` (seeded with
+  news.js's four). **Not run yet in Supabase: he pastes it.** Checked with faked Supabase answers at 1600 x 900 and 844 x 390.
+- Dec 12: **the home's last open flaws.** **His:** "check them, based on our plan, what else". **Mine, unseen:** the fight behind the
+  Lobby drew P1-P4 over its fighters (client.js `nameOf` label, now off while `attract` runs; call-outs off in fx.js `shout`); Play's J
+  cap to its top right corner on a PC so "Mech William" isn't cut; the areas' foot without your name and rank (top left already); a word
+  under each left key on a phone; tiles with no still now styled (the boss, or his dark shape while locked: `lb-tile-art` had no CSS);
+  a card still loading hides its title and "seen" line (`#pcard.partial`). Still open: the card and friends SQL (schema.sql's last part)
+  isn't run in Supabase yet (player_card answers 404), so other players' cards show only the board's line and Friends says it opens soon;
+  phone tile names still cut ("Mechanic ..."). Stills taken at 1600 x 900 and 844 x 390.
 - Dec 11, last: **the Lobby's new pieces styled.** The last save brought the news card, player cards, Friends, the shop's "Coming
   soon", the red dots and the board's rows as buttons (markup and scripts), but none of their CSS: the news showed as a white strip, the
   board's rows as white boxes, and the card and the shop opened as nothing while the Lobby behind went dead (inert), so only a reload got
@@ -1091,6 +1137,32 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   and aimed by drop.js before the glide), a minute before the tunnel; a rail goes down once its men are out of the room, dead or not
   (campaign.js `moveRails`; a man thrown onto a roof alive held it before); a lesson can wait for the ground (`ground: true`, the
   saloon's Dash); offtrain.js drops the chair shot and the study's open side: a slow push from play to over his shoulder, then on as before.
+- **Dec 11: The Old Drain** (Adrian: the sewer between the get-off and the depot made gameplay, short, right to left, up to the shaft;
+  the film going in and the climb out kept; the jump taught (the one we had) and the dash; Harrow on the radio as you walk; "go big",
+  "really detailed and texturized", Area 14's water, "natural look of textures", blue "cuz its a snow area", snow at the mouth and drifted
+  in, like the hidden cave; art first). Plan page https://claude.ai/artifact/QbdHtFxCj6QGyDAPzu7zDZ. **His:** pick B (a smuggler fires
+  down the culvert, you dash through his rounds), every radio line as I drafted them, time held at the first volley till Shift, the slow
+  motion at the collapse's jump, a chest behind falling water, "I said don't touch them." if you shoot his crates, the name. **Mine,
+  unseen:** the route (mouth, channel with stepping stones, the crate stack, the gallery back right, the valve box, the iron main left,
+  the broken pier, the collapse, the culvert, the sump, the shaft; campaign-test walks it and checks nothing skips the U-turn), every
+  number (drainmap.js), every look (olddrain.js, built on drownway.js's way: Area 13's far wall, piers, the vault with street grates,
+  mossart.js blocks with sunkart.js brick, Area 14's water; every bake turned to the night's blue (`cool`), snow by `snowAt`, frost,
+  icicles in clusters; the portal's headwall and the night bank outside, the cut grate leaning in the snow; the fallen arch; the
+  culvert's barrel, rails, the trolley; the shaft and its ladder; the War Room's light map, moonlight down the grates, the two lanterns
+  small and warm), where each line triggers. Rated 7.5 after three passes (/rate, stills): not at his 9 yet. Wired: offtrain.js's end
+  plays sewer.js 'in', its black goes to the drain; a skip lands on the drain; the drain's shaft plays sewer.js 'ladder' (the ladder
+  clip from its start, then the climb, the manhole, the depot). The old walk and collapse clips are kept, unhooked (sewer.js `at` null).
+  Dec 11, the gameplay pass (Adrian: "go build the gameplay now"): the smuggler (campaign.js `volley`, `VOLLEY_ON`/`VOLLEY_OFF`) wakes
+  when you're on his row inside 900 ("!", his lantern knocked off the trolley, rolling toward you, olddrain.js `lanternAt`), holds a
+  beat, then fires his carbine (the rifle's rate) in volleys of three with a 1.6 s pause, so one dash (0.27 s) goes through a volley;
+  from further than 300 your hits glance off his trolley (sim.js `cover`, new rule, sim-test checks it), so you close in. His first
+  round near you raises the room's `dv` and the Dash card comes then (lesson `on` 'volley'; time holds on it; only Shift closes it,
+  and the press makes the dash, client.js `dash` cards); first time through only. The jump over the collapse slows to 40% at its top
+  for 0.8 s, first time only (client.js `drainSlow`). Landing past the gap drops the brink's broken end into the channel (`dk`,
+  olddrain.js `drawBrinkEnd`). "How do you know that?" gets the radio's hiss 1.5 s in (story line `sound`). Shooting his crates brings
+  "I said don't touch them." (event `dt`). Mine: every number (wake 900, cover 300, volleys 11 on / 48 off, the slow's shape), the
+  lantern's fall and roll, the slab's fall. campaign-test's Old Drain blocks check the volleys, the wake, `dv` and the cover. Not seen
+  in a browser past the cards (the Dash card needs a key press headless can't give).
 - **Dec 11: the call on car 6 made smooth** (Adrian: it lagged, the background changed instantly, it stuttered; "camera zooms, i
   kneel, background slowly transitions ... while talkin to harrow"; and no Dash tip on the train for now, he'll say where it goes).
   **His:** the ask, the Dash tip out. **Mine, unseen:** the cliff, hotel, fog and prop bakes moved to the train's first (held) frame
@@ -7276,6 +7348,21 @@ numbers mine.
 - Also mine: the bay camera sits 40 lower (client.js `BAY_DROP`), so the pit shows. Set it to 0 for the old frame.
 - Rated 8 against Ken's Rise: the mottling still hints at ovals, the veins are flat lines with no crust edge, and the far part in the holes is dark.
 
+### Area 13: the cell talk rewritten, Otto silent, Mae out of the ceiling (Dec 12)
+
+- Adrian: the talk was unclear and had too many speakers; the portal entrance was bad. His: Otto silent (a guard); the blinks on you,
+  the pan to The Boss, Kalpe's slow walk, then "For the last time, what is the code to the case!"; Calli out alone, "Where's Mae?",
+  "Oh, wait.", Mae falling out of a ceiling door. Mine, from drafts he took after a /rate of the words (9): every other new or changed
+  line, and all the staging. Line by line in docs/kennel.md "Dec 12 rewrite". cage.js `N` names the lines' places (was raw numbers).
+  Unseen. Later the same day (his): Calli speaks first once out, Mae jokes with her before naming you, a subtle blue light from every open
+  ink door the way it faces, the case no longer drawn over people. Mine: Calli's "Has he talked yet?" / "Mae has been tracking whoever
+  is hunting us.", Kalpe's "Only lies.", the banter lines, the door moved up under the ceiling's beam (stills: it floated on the brick).
+  Later again (his asks; mine how): the katana redrawn, the blast (doorway flash, lights flicker, grit, a duck), all hung things sway
+  slightly off shared shocks (hook chains made live), a wall loudspeaker with sound rings for the radio lines, footsteps and room
+  sounds through the film. /rate from stills: sword 9, speaker 9, blast 8.5, sway unseen in motion, sound 8 unheard. docs/kennel.md.
+  Last pass (his asks; mine how): the ceiling door lower, Area 4's door sounds, a new song The Kennel, Mae's get-up in stages, a
+  fill light on the left bay; whole-scene /rate 7.5 (animation and light lowest). docs/kennel.md.
+
 ### Area 13: the cell film with Otto and Calli, and Otto's one blow on the lip (Dec 9)
 
 **Adrian's calls:** Shade out of the cell film, Otto and Calli (Dusk) in; Mae and Calli come out of Calli's ink door (Area 4's) instead
@@ -7834,3 +7921,56 @@ number, the plate's hinge and fall, his roof steps and kneel spot (X0 moved 10 n
 into the corner on the duck, the new body frames (pace, stamp, drop, deep landing), the stamp flashes, the hook moved to CX + 110 so the
 pendulum lands you on the loft by itself. /rate: round 1 **8** (plate unreadable, stamps in the black, the ride showed his body, the
 strike's disc covered your gun arm); fixed; round 2 **8.5**: motion 8.5, physics 9, readability 8, light 8, framing 8, fits 8.5.
+
+## Area 13: a dog's bite you can see (Dec 11)
+
+Adrian's call: in rooms 1-3 and on the train, Greg's catch "feels like a bug, there's no information that he caught me"; add a bite
+before the reset, on every dog. Built (clockrun.js `startBite`/`holdBite`, clockmap.js `BITE_T`): the dog that has you knocks you flat
+away from it (`me.ro` 3, drawn as the Garage's catch, client.js; camp `ck.bt`), stands over your middle in its growl frame shaking you,
+bites every third of a second (fx `bite`), no keys, nothing else lands on you; after 1.2 s back to the flag, or on the train to your car.
+Found while doing it: fx.js's CAUGHT pop-up never played (an earlier `'caught'` branch, the collapse's rumble, took it first), so a catch
+was only a rumble. The dog's version is now its own fx `mauled` (here and the Garage's pack); the collapse and falls off the train keep
+the rumble. Mine, unseen: the 1.2 s, the dog over your middle, the bite every 10 steps.
+
+## Casting for every gear (Dec 12)
+
+Adrian's: a cast animation for every gear, things growing in instead of popping, every skill texture revamped (the smoke bomb and the
+hook named), /rate on all of it; my 22 pitched moves ("all looks good"); looks only, my recommendation. Everything else mine, unseen,
+rated 6.5 overall (details and the flaws left: docs/heroes.md "Casting").
+
+## Santa, VI and Rime redrawn (Dec 12)
+
+Adrian's: the three left on the old bodies in PvP (Santa, VI, "that ice lady" Rime) brought up to Mae's, Kalpe's and Harry's standard (the
+look, physics like Harry's lamp, the skill effects, the animations), all three at once, /rate on every piece; from my questions he picked
+"classic, redrawn" for Santa and "keep her, redrawn" for VI and Rime, and looks only (no rule or number changes, no Worker deploy). Everything
+else mine, unseen: the bodies (santa.js, vi.js, rime.js on sniper.js), their springs (springs.js, shared), the gift, its burst, the gusts
+and flurry in the blizzard, the vortex's inner swirl and stones. Rated after three rounds: Santa 8, VI 8, Rime 8.5, the gift 8.5, its
+burst 7.5, Whiteout 8, Mind Vortex 8 (details and what's left: docs/heroes.md "Santa, VI, Rime").
+
+## Dusk and the Illusionist: old looks kept, refined (Dec 12)
+
+- **His:** asked to rebuild both ("make dusk really beautiful and attractive", the Illusionist "more intimidating"); picked the ink
+  scholar with long hair and glasses, and the faceless dealer. Built, then rejected on sight: "revert dusks old look, just enhance the
+  anatomy and texture, i hate how she looks rn, same with illusioner, i prefer the old intimidating mask and dark one". Both files went
+  back to their Nov 15 versions.
+- **Mine, unseen:** on the old looks only. Dusk: the skirt an A-line over both legs (it was a tube round each thigh), folds and a rim of
+  light on the coat, an elbow crease on both sleeves, a sheen down the near stocking, finer strands and a second gloss in the bob; her coat
+  tails and three ink drops on springs (springs.js), live in a fight (`duskUnder`). The Illusionist: worked bone on the mask (hollowed
+  cheek, light along the brow, a hairline crack), folds and a rim of light on the coat, a trouser crease; his split tails (smoke still
+  curling off them) and three cards on springs (`euanUnder`). Both tails trail on a run, lift when falling, slap down on landing. client.js
+  gives each Illusionist copy its own id, so copies don't share one set of springs or the body's watch (every hero's copies). Rated from
+  stills: Dusk 7.5 (her grimoire with its gold chain still reads as a dotted box at the hip; the skirt is dark on dark), the Illusionist 8.
+  Skill looks (ink wave, copies) untouched: the other session's Dec 12 revamp stands.
+
+## Aquilles redrawn as a Spartan (Dec 12)
+
+Adrian's: the ask (Achilles as the reference, intimidating, every asset rebuilt, /rate), and the picks: closed bronze helm with a crest,
+bronze cuirass and cloak, the shield in team colour, looks plus a new feel, three rules (shield slam, glancing rounds, braced stance), the
+spear no longer a gun. Mine, unseen: everything else, every number (`GUARD_SLAM` 60, `GLANCE_K` 0.6, `GUARD_PACE` 0.7), the Λ, the
+crimson cloak, the black crest, the sounds, the skill text (gear.js, client.js). Details: docs/heroes.md "Aquilles". Rules in sim.js:
+live PvP needs `cd worker && npx wrangler deploy`.
+- **Later, Dec 12. His:** "keep their faces, i like how euan looks rn same with dusk, maybe you could change dusks bangs, revamp or
+  enhance but same idea, intimidating". **Mine, unseen:** the Illusionist left as he is. Dusk's bangs recut (dusk.js `BOB`): a heavier
+  fringe in sharp spikes, a long one outside each eye and one between them where her old lock was, short teeth over the lenses, a pointed
+  lock down each side of her face, a deeper shadow under it; the strands follow the spikes. Her grimoire's chain drawn as gold links (it
+  read as loose dots), the book's page edge showing under its cover.

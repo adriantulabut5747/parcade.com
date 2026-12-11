@@ -564,11 +564,12 @@ const spaceArt = (s) =>
     const w = s.x1 - s.x0;
     if (isCell(s)) {
       // The Kennel Block's vault: raw rock with a brick arcade cut into it (kennel.js).
+      // Dec 12: no baked hooks; cage.js draws the chair bay's two chains live so they sway with the room.
       vaultWall(g, s, (h, x, y, ww, hh) => {
         h.globalAlpha = 0.55;
         for (let xx = Math.floor(x / T) * T; xx < x + ww; xx += T) for (let yy = Math.floor(y / T) * T; yy < y + hh; yy += T) put(h, rockAt(xx, yy), xx, yy);
         h.globalAlpha = 1;
-      });
+      }, { hooks: [] });
       return;
     }
     if (s.lining === 'bunker') {

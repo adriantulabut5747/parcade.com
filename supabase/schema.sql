@@ -233,15 +233,14 @@ revoke execute on function public.set_recovery(text), public.recovery_made(), pu
 grant execute on function public.set_recovery(text), public.recovery_made() to authenticated;
 grant execute on function public.reset_with_code(text, text, text) to anon, authenticated;
 
--- ---------- Player cards and friends (Dec 11, Adrian: "we can stalk other players as well") ----------
--- Paste this part into the SQL Editor once; the game works without it (cards then show only what the leaderboard knows).
--- Anyone's card by name shows what any player may see of another: never an email, an id or the raw save.
--- last_seen: the game ticks it once a minute while it's open (touch), so friends see who's online. title: picked on your own card.
+-- ---------- Player cards, friends, reactions and news (Dec 11-12, Adrian: "we can stalk other players as well") ----------
+-- Paste this part into the SQL Editor; safe to run again. The game works without it (cards then show only the leaderboard's line, the
+-- news comes from site/news.js). A card shows what any player may see of another: never an email, an id or the raw save.
+-- last_seen: the game ticks it once a minute while open (touch). title: picked on your own card, from the list below.
 alter table public.profiles add column if not exists last_seen timestamptz;
 alter table public.profiles add column if not exists title text;
 alter table public.profiles drop constraint if exists profiles_title_check;
 alter table public.profiles add constraint profiles_title_check check (title is null or title in ('Recruit', 'Runner', 'Hunter', 'Veteran', 'Extreme', 'Crimson'));
--- Your own title through the client (your own row's policy covers it).
 
 -- A save's JSON, or null when it doesn't parse.
 create or replace function public.save_json(d text) returns jsonb language plpgsql immutable set search_path = '' as $$
@@ -255,6 +254,7 @@ create or replace function public.touch() returns void language sql security def
   update public.profiles set last_seen = now() where id = auth.uid();
 $$;
 
+-- Friends: one way (you add them; they see "added you" on your card). At most 200.
 create table if not exists public.friends (
   id uuid not null references auth.users on delete cascade,
   friend uuid not null references auth.users on delete cascade,
@@ -269,7 +269,6 @@ drop policy if exists "own friends drop" on public.friends;
 create policy "own friends read" on public.friends for select to authenticated using (id = auth.uid());
 create policy "own friends drop" on public.friends for delete to authenticated using (id = auth.uid());
 
--- Add or drop a friend by name; true when they're your friend after it. At most 200 friends.
 create or replace function public.befriend(n text, keep boolean) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -287,18 +286,54 @@ begin
   return true;
 end $$;
 
--- One player's card. place: their rank on the Medals board (null with no points). secs: playtime, no day over 24 hours.
-create or replace function public.player_card(n text) returns table(
+-- Reactions (Adrian, Dec 12): a heart or a broken heart on someone's card, once, forever: no change and no take-back (no update or
+-- delete is granted). kind 1 or -1.
+create table if not exists public.reactions (
+  id uuid not null references auth.users on delete cascade,
+  target uuid not null references auth.users on delete cascade,
+  kind smallint not null check (kind in (-1, 1)),
+  made timestamptz not null default now(),
+  primary key (id, target),
+  check (id <> target)
+);
+alter table public.reactions enable row level security;
+revoke all on public.reactions from anon, authenticated;
+
+-- Your reaction to their card: the one that stands after the call (the first one ever, if you'd already reacted).
+create or replace function public.react(n text, k int) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  them uuid;
+  had int;
+begin
+  if auth.uid() is null or k not in (-1, 1) then return 0; end if;
+  select p.id into them from public.profiles p where lower(p.name) = lower(n);
+  if them is null or them = auth.uid() then return 0; end if;
+  select r.kind into had from public.reactions r where r.id = auth.uid() and r.target = them;
+  if had is not null then return had; end if;
+  insert into public.reactions (id, target, kind) values (auth.uid(), them, k::smallint);
+  return k;
+end $$;
+
+-- One player's card. place: their rank on the Medals board. secs and the three by mode: playtime, no day over 24 hours. extra: the
+-- save's public part (clothes found, rune, gear levels, chests and finds, coins). saved: when their save last changed (their last
+-- progress). followers / following, follows_me, mutual (friends you share, up to 8), likes / dislikes and your own reaction (my_react).
+drop function if exists public.player_card(text);
+create function public.player_card(n text) returns table(
   name text, title text, joined timestamptz, last_seen timestamptz, medals jsonb, done int, wear jsonb, gear_k int, gear int,
-  diff text, points int, place int, secs int, friend boolean, me boolean)
+  diff text, points int, place int, secs int, secs_campaign int, secs_pvp int, secs_practice int, extra jsonb, saved timestamptz,
+  followers int, following int, follows_me boolean, mutual text[], likes int, dislikes int, my_react int, friend boolean, me boolean)
 language sql stable security definer set search_path = '' as $$
   with p as (
     select pr.* from public.profiles pr where lower(pr.name) = lower(n) limit 1
   ), s as (
-    select public.save_json(sv.data) as j, coalesce(public.medal_points(sv.data), 0) as pts
+    select public.save_json(sv.data) as j, coalesce(public.medal_points(sv.data), 0) as pts, sv.updated_at
     from public.saves sv where sv.id = (select p.id from p)
   ), days as (
-    select least(sum(t.secs), 86400) as secs from public.playtime t where t.id = (select p.id from p) group by t.day
+    select t.day, t.mode, sum(t.secs) as secs from public.playtime t where t.id = (select p.id from p) group by t.day, t.mode
+  ), capped as (
+    -- A day over 24 hours is scaled down across its modes.
+    select d.mode, d.secs * least(1.0, 86400.0 / greatest(1, sum(d.secs) over (partition by d.day))) as secs from days d
   )
   select p.name, p.title, p.created_at, p.last_seen,
     coalesce(s.j -> 'medals', '{}'::jsonb),
@@ -311,13 +346,28 @@ language sql stable security definer set search_path = '' as $$
     case when coalesce(s.pts, 0) > 0 then (
       select count(*)::int + 1 from public.saves o where coalesce(public.medal_points(o.data), 0) > s.pts
     ) end,
-    coalesce((select sum(d.secs) from days d), 0)::int,
+    coalesce((select sum(c.secs) from capped c), 0)::int,
+    coalesce((select sum(c.secs) from capped c where c.mode = 'campaign'), 0)::int,
+    coalesce((select sum(c.secs) from capped c where c.mode = 'pvp'), 0)::int,
+    coalesce((select sum(c.secs) from capped c where c.mode = 'practice'), 0)::int,
+    jsonb_build_object('closet', s.j -> 'closet', 'rune', s.j -> 'rune', 'lv', s.j -> 'lv', 'opened', s.j -> 'opened', 'coins', s.j -> 'coins'),
+    s.updated_at,
+    (select count(*)::int from public.friends f where f.friend = p.id),
+    (select count(*)::int from public.friends f where f.id = p.id),
+    exists (select 1 from public.friends f where f.id = p.id and f.friend = auth.uid()),
+    array(
+      select q.name from public.friends a join public.friends b on b.friend = a.friend join public.profiles q on q.id = a.friend
+      where a.id = auth.uid() and b.id = p.id order by lower(q.name) limit 8
+    ),
+    (select count(*)::int from public.reactions r where r.target = p.id and r.kind = 1),
+    (select count(*)::int from public.reactions r where r.target = p.id and r.kind = -1),
+    coalesce((select r.kind::int from public.reactions r where r.id = auth.uid() and r.target = p.id), 0),
     exists (select 1 from public.friends f where f.id = auth.uid() and f.friend = p.id),
     p.id is not distinct from auth.uid()
   from p left join s on true;
 $$;
 
--- Your friends, most recently seen first: name, title, when they were last in the game, their medal points.
+-- Your friends, most recently seen first.
 create or replace function public.my_friends() returns table(name text, title text, last_seen timestamptz, points int)
 language sql stable security definer set search_path = '' as $$
   select p.name, p.title, p.last_seen, coalesce(public.medal_points(sv.data), 0)::int
@@ -326,6 +376,31 @@ language sql stable security definer set search_path = '' as $$
   order by p.last_seen desc nulls last, lower(p.name);
 $$;
 
-revoke execute on function public.save_json(text), public.touch(), public.befriend(text, boolean), public.player_card(text), public.my_friends() from public;
+revoke execute on function public.save_json(text), public.touch(), public.befriend(text, boolean), public.react(text, int), public.player_card(text), public.my_friends() from public;
 grant execute on function public.player_card(text) to anon, authenticated;
-grant execute on function public.touch(), public.befriend(text, boolean), public.my_friends() to authenticated;
+grant execute on function public.touch(), public.befriend(text, boolean), public.react(text, int), public.my_friends() to authenticated;
+
+-- ---------- News (Dec 12, Adrian: post news without uploading the site) ----------
+-- Add a row in the Table Editor (news): at (the day), tag (one short word: New, Open, Music...), title, body, area (optional: a click
+-- opens that area), live (untick to hide it). The Lobby shows the newest 8 live rows; with none, site/news.js.
+create table if not exists public.news (
+  id bigint generated always as identity primary key,
+  at date not null default current_date,
+  tag text not null check (char_length(tag) between 1 and 12),
+  title text not null check (char_length(title) between 1 and 48),
+  body text not null check (char_length(body) between 1 and 140),
+  area int,
+  live boolean not null default true
+);
+alter table public.news enable row level security;
+grant select on public.news to anon, authenticated;
+drop policy if exists "news read" on public.news;
+create policy "news read" on public.news for select to anon, authenticated using (live);
+insert into public.news (at, tag, title, body, area)
+select v.at::date, v.tag, v.title, v.body, v.area from (values
+  ('2026-12-08', 'Ranks', 'Five difficulties', 'Each boss counts its best medal, Bronze to Crimson.', null),
+  ('2026-12-11', 'Music', 'Three songs for the Lobby', 'A different one each time you come back.', null),
+  ('2026-12-11', 'Open', 'Area 19 · Mech William', 'William has built himself a suit. The Search leads to his bay.', 19),
+  ('2026-12-12', 'New', 'Player cards', 'Pick any name on the leaderboard to see their card. React, add them, see what they own.', null)
+) as v(at, tag, title, body, area)
+where not exists (select 1 from public.news);

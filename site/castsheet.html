@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- Dev (Dec 12): every gear's cast for /rate. Per gear: the body through its move (casts.js), then what it makes coming in (fx.js), each
+     still a moment later. ?g=12,1 picks gears (hero ids), ?h=0 the body (any hero id), ?k=4 the sprite scale. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Cast sheet</title>
+<style>
+  body { margin: 0; background: #0b0b0c; color: #c9b98a; font: 600 13px Sora, system-ui, sans-serif; padding: 8px; }
+  figure { margin: 0 0 8px; background: #3a4048; border: 2px solid #26262b; }
+  figcaption { padding: 3px 8px; background: #141416; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as S from './sim.js';
+  import { stampHero, setSpriteScale } from './heroes.js';
+  import * as Fx from './fx.js';
+  import { castMs } from './casts.js';
+  import { GEAR } from './gear.js';
+  const q = new URLSearchParams(location.search);
+  const ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 26];
+  const gears = q.get('g') ? q.get('g').split(',').map(Number) : ALL;
+  const body = q.has('h') ? +q.get('h') : null;
+  setSpriteScale(+(q.get('k') ?? 3));
+  const US = [0.04, 0.16, 0.3, 0.45, 0.62, 0.85];
+  const W = 1500;
+  const row = (name, h) => {
+    const fig = document.createElement('figure');
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = h;
+    c.style.width = W / 1.5 + 'px';
+    fig.append(c);
+    fig.insertAdjacentHTML('beforeend', `<figcaption>${name}</figcaption>`);
+    document.body.append(fig);
+    return c.getContext('2d');
+  };
+  const floor = (g, y) => {
+    g.fillStyle = '#545a62';
+    g.fillRect(0, y, W, 3);
+  };
+  let id = 50;
+  // Effects run on the page clock: fire one, draw it at dt, then run the list dry before the next.
+  const fxAt = (g, f, dt, k, x, y) => {
+    const now = performance.now();
+    Fx.trigger(f);
+    g.save();
+    g.setTransform(k, 0, 0, k, x - f.x * k, y - f.y * k);
+    for (let i = 0; i < 3; i++) Fx.drawEffects(g, now + dt - 32 + i * 16);
+    g.restore();
+    const scrap = document.createElement('canvas').getContext('2d');
+    for (let i = 0; i < 240; i++) Fx.drawEffects(scrap, now + 60000);
+  };
+  for (const gear of gears) {
+    const hero = body ?? (gear === 26 ? 0 : gear);
+    const name = GEAR[gear]?.[2] ?? gear;
+    // The body: six moments through the cast.
+    const g = row(`${gear} · ${name} · ${castMs(gear)} ms · body ${hero}`, 300);
+    floor(g, 250);
+    US.forEach((u, i) => {
+      const o = { id: id++, hero, color: '#d8453a', f: 1, x: 0, y: 0, vx: 0, vy: 0, ground: true, gun: S.PISTOL, alpha: 1, t: 0, j: 2, label: '', cast: null };
+      for (let t = 0; t <= 600; t += 16) {
+        o.t = t;
+        o.cast = t > 400 ? { g: gear, u } : null;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(i * 240, 0, 240, 250);
+        g.setTransform(3.6, 0, 0, 3.6, 120 + i * 240, 250);
+        stampHero(g, { ...o });
+      }
+    });
+    // What it makes, at its own ages.
+    const s = row(`${gear} · ${name} · coming in`, 300);
+    floor(s, 240);
+    const at = (i) => 125 + i * 250;
+    const put = (i, k, draw, y = 240) => {
+      s.save();
+      s.setTransform(k, 0, 0, k, at(i), y);
+      draw(s);
+      s.restore();
+    };
+    const T = 100000;
+    if (gear === S.BOURBON) [0, 3, 5, 8, 11, 16].forEach((a, i) => put(i, 2, (g) => Fx.drawWall(g, { id: i, hp: 10, mh: 10, t: 300 - a, full: 300 }, 0, 0, T)));
+    if (gear === S.TRAPPER) [0, 1.5, 2.5, 3.5, 4.5, 7].forEach((a, i) => put(i, 2.5, (g) => {
+      const n = { id: 900 + i, t: 20, vx: 32 };
+      Fx.drawNet(g, n, 0, -40, null, T);
+      Fx.drawNet(g, n, 0, -40, null, T + a * 33.4);
+    }));
+    if (gear === S.ANGLER) [0, 1, 2].forEach((a, i) => put(i * 2, 4, (g) => Fx.drawHook(g, { f: 1 }, 20 + a * 4, -30, { x: -30, y: 0, hero: 0 })));
+    if (gear === S.NINJA) [0, 2, 4, 6, 9, 14].forEach((a, i) => put(i, 2, (g) => Fx.drawDecoy(g, { x: 0, y: 0, st: 200 - a, full: 200, hero: S.NINJA, f: 1 }, T)));
+    if (gear === S.HANDLER) [0, 3, 6, 9, 12].forEach((a, i) => put(i, 2.4, (g) => Fx.drawDog(g, { t: S.DOG_STEPS - a, hp: 5, mh: 5, f: 1, g: true, vx: 4 }, 0, 0, T)));
+    if (gear === S.RIME) [0, 3, 6, 9, 12].forEach((a, i) => put(i, 1.2, (g) => Fx.drawStorm(g, { t: S.STORM_LIFE - a, vx: 3 }, 0, -100, T)));
+    if (gear === S.DUSK) [0, 2, 4, 6, 9].forEach((a, i) => put(i, 1, (g) => Fx.drawWave(g, { t: S.WAVE_LIFE - a, vx: 8, y: -18 }, 0, T)));
+    if (gear === S.MAE) [0, 40, 80, 130, 260].forEach((a, i) => put(i, 2, (g) => {
+      const u = { id: 700 + i, g: true, r: 0 };
+      Fx.drawUmbrella(g, u, 0, 0, '#d8453a', T);
+      Fx.drawUmbrella(g, u, 0, 0, '#d8453a', T + a);
+    }));
+    if (gear === S.SEEDEA) [0, 3, 6, 9, 14].forEach((a, i) => put(i, 0.5, (g) => {
+      g.translate(0, -470);
+      Fx.drawFall(g, { t: S.FALL_STEPS - a, x: 0 }, 0, T);
+    }));
+    const eff = { [S.SHADE]: 'vanish', [S.ILLUSIONIST]: 'clones', [S.SNIPER]: 'equip', [S.SPRINTER]: 'speed', [S.SHIFTER]: 'shrink', [S.AQUILLES]: 'guard', [S.TETHER]: 'zip', [S.CASSIO]: 'mount', [S.DEXTAR]: 'knife', [S.SANTA]: 'lob', [S.POACHER]: 'lob', [S.VI]: 'lob', [26]: 'lob' }[gear];
+    if (eff || gear === S.BOURBON) {
+      const e = row(`${gear} · ${name} · effect`, 300);
+      floor(e, 240);
+      const k = gear === S.BOURBON ? 'wallup' : eff;
+      [40, 150, 300, 600, 1200, 2200].forEach((dt, i) => {
+        Fx.noteHero(1, gear === S.BOURBON ? -60 : 0, 0, 1, hero);
+        fxAt(e, { k, id: 1, x: 0, y: gear === S.BOURBON ? 18 : 0, f: 1 }, dt, 1.6, at(i), 210);
+      });
+    }
+  }
+  document.title = 'ready';
+</script>
+</body>
+</html>

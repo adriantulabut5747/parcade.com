@@ -28,6 +28,8 @@ import { fanSprite, silhouetteSprite } from './heroes.js';
 import { bruteBody } from './boss.js';
 import { stand } from './sniper.js';
 import { DOG, DOG_COATS, drawHound } from './dog.js';
+import { propSprite } from './casts.js';
+import { DOG_STEPS, STORM_LIFE, WAVE_LIFE } from './sim.js';
 export { DOG, DOG_COATS, drawHound };
 import { CREAM, GOLD, INK, drawBike, drawHero, drawItemIcon, drawKnife, outlined, sprite, stamp, star, brollySprite } from './heroes.js';
 
@@ -233,41 +235,75 @@ export function drawBullet(g, b, x) {
   outlined(g, CREAM, () => g.roundRect(x - 5, b.y - 3, 10, 6, 3), 1.5);
 }
 
+// Dec 12 revamp (Adrian: every skill's look "outdated"): a cast net, not a wheel of spokes (that read as a web, Tether's). A diamond mesh
+// of cream cord bellied out a little at its middle, a heavier rope round its rim, lead weights hung on the rim, the throwing line's
+// ring at the top. Mine.
 export function netShape(g, r, spin) {
+  if (r < 1) return;
   g.save();
   g.rotate(spin);
-  const pass = (color, width) => {
-    g.strokeStyle = color;
-    g.lineWidth = width;
+  const rim = (k) => {
     g.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      g.moveTo(0, 0);
-      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    for (let i = 0; i <= 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const w = r * k * (1 + 0.05 * Math.sin(a * 3));
+      (i ? g.lineTo : g.moveTo).call(g, Math.cos(a) * w, Math.sin(a) * w);
     }
-    for (const part of [0.5, 1]) {
-      for (let i = 0; i <= 8; i++) {
-        const a = (i * Math.PI) / 4;
-        const px = Math.cos(a) * r * part;
-        const py = Math.sin(a) * r * part;
-        if (i) g.lineTo(px, py);
-        else g.moveTo(px, py);
+    g.closePath();
+  };
+  g.save();
+  rim(1);
+  g.clip();
+  g.fillStyle = 'rgba(40,30,18,.12)';
+  g.fill();
+  // The mesh: two sets of cords crossing on the diagonal, spaced so a full net has about five meshes across, bowed out from the hub.
+  const cell = Math.max(5, r / 2.6);
+  g.beginPath();
+  for (let d = -2 * r; d <= 2 * r; d += cell) {
+    for (const s of [1, -1]) {
+      for (let t = -r * 1.3; t <= r * 1.3; t += r / 5) {
+        const x = (d + t) / Math.SQRT2;
+        const y = (s * (t - d)) / Math.SQRT2;
+        const bow = 1 + 0.12 * (1 - Math.min(1, Math.hypot(x, y) / r));
+        (t === -r * 1.3 ? g.moveTo : g.lineTo).call(g, x * bow, y * bow);
       }
     }
-    g.stroke();
-  };
-  pass(INK, 3.5);
-  pass('#f3e1b0', 1.6);
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2 + Math.PI / 8;
-    outlined(g, GOLD, () => g.arc(Math.cos(a) * r, Math.sin(a) * r, 3.2, 0, Math.PI * 2), 1.6);
+  }
+  g.lineJoin = 'round';
+  g.strokeStyle = INK;
+  g.lineWidth = 2.6;
+  g.stroke();
+  g.strokeStyle = '#e6d4a0';
+  g.lineWidth = 1.2;
+  g.stroke();
+  g.restore();
+  rim(1);
+  g.strokeStyle = INK;
+  g.lineWidth = 4;
+  g.stroke();
+  g.strokeStyle = '#c8a868';
+  g.lineWidth = 2;
+  g.stroke();
+  g.setLineDash([1.5, 2.5]);
+  g.strokeStyle = 'rgba(90,60,24,.7)';
+  g.lineWidth = 1;
+  g.stroke();
+  g.setLineDash([]);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.2;
+    const w = r * 1.04 * (1 + 0.05 * Math.sin(a * 3));
+    const x = Math.cos(a) * w;
+    const y = Math.sin(a) * w;
+    outlined(g, '#565b63', () => g.ellipse(x, y, 2.6, 2, a, 0, Math.PI * 2), 1.2);
+    g.fillStyle = 'rgba(220,226,234,.55)';
+    g.fillRect(x - 1.2, y - 1.4, 1, 1);
   }
   g.restore();
 }
 
 // The net opens as it flies, spinning, on a rope back to the thrower's hand.
 export function drawNet(g, n, x, y, from, t) {
-  const open = clamp((28 - n.t) / 3, 0.35, 1);
+  const open = 1;
   if (from) {
     const midX = (from.x + x) / 2;
     const midY = Math.max(from.y - 18, y) + 26;
@@ -283,11 +319,30 @@ export function drawNet(g, n, x, y, from, t) {
       g.stroke();
     }
   }
+  // Dec 12: still rolled for its first two steps out of the hand, tumbling, then it opens wide with a little overshoot.
+  const st = sinceSeen(n.id, t) / (1000 / STEPS_PER_SEC);
   g.save();
   g.translate(x, y);
+  if (st < 2) {
+    g.rotate(t * 0.03);
+    g.scale(1.6, 1.6);
+    stamp(g, propSprite('netroll'));
+    g.restore();
+    return;
+  }
+  const u = clamp((st - 2) / 4, 0, 1);
   g.scale(1, 0.82);
-  netShape(g, 26 * open, t * 0.016);
+  netShape(g, 26 * Math.min(open, 0.3 + 0.7 * (1 - (1 - u) ** 3) + Math.sin(u * Math.PI) * 0.08), t * 0.016);
   g.restore();
+}
+// When this page first drew a thing by id (a thrown net, a landed umbrella): its age on screen.
+const firstSeen = new Map();
+function sinceSeen(id, now) {
+  if (!firstSeen.has(id)) {
+    if (firstSeen.size > 200) firstSeen.clear();
+    firstSeen.set(id, now);
+  }
+  return now - firstSeen.get(id);
 }
 
 // Wrapped up (Dec 8, netwrap.js): Ken's net comes down over the man and hangs from his head and shoulders to a weighted hem round his
@@ -403,7 +458,19 @@ export function drawDecoy(g, o, t) {
   if (o.r) reachRing(g, o.x, o.y, o.r);
   const urgent = left < 0.3;
   const { x, y } = o;
-  shadowFigure(g, o.hero ?? NINJA, x, y, o.f ?? 1, t, o.seed ?? 0);
+  // Dec 12: it comes up out of a pool of shadow spreading at the feet, over its first third of a second.
+  const age = (o.full ?? DECOY_STEPS) - o.st;
+  if (age < 12) {
+    const e = clamp(age / 10, 0, 1);
+    shadowPool(g, x, y, 10 + 22 * Math.min(1, age / 4), 0.85);
+    g.save();
+    g.beginPath();
+    g.rect(x - 70, y - 140, 140, 141);
+    g.clip();
+    g.translate(0, (1 - e * e * (3 - 2 * e)) * 60);
+    shadowFigure(g, o.hero ?? NINJA, x, y, o.f ?? 1, t, o.seed ?? 0);
+    g.restore();
+  } else shadowFigure(g, o.hero ?? NINJA, x, y, o.f ?? 1, t, o.seed ?? 0);
   g.strokeStyle = INK;
   g.lineWidth = 6;
   g.beginPath();
@@ -414,25 +481,76 @@ export function drawDecoy(g, o, t) {
   g.stroke();
 }
 
-const giftSprite = (lit) =>
-  sprite(`gift${lit ? 1 : 0}`, [-13, -18, 26, 30], (g) => {
-    outlined(g, lit ? '#ff6a4d' : '#d8301f', () => g.roundRect(-9, -8, 18, 17, 3), 2.5);
-    g.fillStyle = GOLD;
-    g.fillRect(-2, -8, 4, 17);
-    g.fillRect(-9, -2, 18, 4);
-    outlined(g, GOLD, () => g.ellipse(-5, -11, 5, 3, 0.4, 0, Math.PI * 2), 2);
-    outlined(g, GOLD, () => g.ellipse(5, -11, 5, 3, -0.4, 0, Math.PI * 2), 2);
+// Santa's gift (Dec 12, redrawn with him): a box in 2.5D (its front, its top seen), red paper, a gold ribbon both ways; the lid apart so it
+// can hop on a short fuse, a bow with two loops on it. lit: the fuse's flash.
+const giftBody = (lit) =>
+  sprite(`giftb${lit ? 1 : 0}`, [-12, -10, 24, 22], (g) => {
+    outlined(g, lit ? '#ff6a4d' : '#d0301f', () => g.roundRect(-9, -6, 18, 15, 2), 2.2);
+    g.fillStyle = 'rgba(0,0,0,.22)';
+    g.fillRect(4, -5, 4, 13);
+    g.fillStyle = 'rgba(255,255,255,.18)';
+    g.fillRect(-7.5, -5, 3, 13);
+    outlined(g, GOLD, () => g.rect(-1.8, -6, 3.6, 15), 1);
   });
+const giftLid = (lit) =>
+  sprite(`giftl${lit ? 1 : 0}`, [-14, -20, 28, 16], (g) => {
+    outlined(g, lit ? '#ff8a6a' : '#e8452f', () => {
+      g.moveTo(-10.5, -6);
+      g.lineTo(-7, -10);
+      g.lineTo(11, -10);
+      g.lineTo(10.5, -6);
+      g.closePath();
+    }, 1.8);
+    outlined(g, lit ? '#ff6a4d' : '#c02818', () => g.roundRect(-10.5, -6.5, 21, 4, 1), 1.8);
+    outlined(g, GOLD, () => g.rect(-1.8, -6.5, 3.6, 4), 0.9);
+    // The bow: two loops and the knot.
+    outlined(g, GOLD, () => g.ellipse(-4.2, -13, 4.4, 2.6, 0.45, 0, Math.PI * 2), 1.6);
+    outlined(g, GOLD, () => g.ellipse(4.6, -13, 4.4, 2.6, -0.45, 0, Math.PI * 2), 1.6);
+    g.fillStyle = 'rgba(150,100,20,.5)';
+    g.beginPath();
+    g.ellipse(-4.2, -12.6, 1.8, 0.9, 0.45, 0, Math.PI * 2);
+    g.ellipse(4.6, -12.6, 1.8, 0.9, -0.45, 0, Math.PI * 2);
+    g.fill();
+    outlined(g, '#ffe48a', () => g.arc(0.2, -11.4, 1.9, 0, Math.PI * 2), 1.2);
+  });
+// Its turn per gift: it tumbles with its speed in the air and along the floor, and rights itself when it stops.
+const giftTurn = new Map();
 
-// A wrapped present, tumbling in the air and flashing faster as the fuse runs out.
+// A wrapped present, tumbling in the air, the lid hopping and light leaking out as the fuse runs out.
 export function drawGift(g, n, x, y, t) {
   // Big Juno's grenades ride the gifts (Nov 29, powder.js).
   if (n.nd) return drawNade(g, n, x, y, t);
+  let a = giftTurn.get(n.id) ?? 0;
+  if (Math.abs(n.vx) > 0.4 || Math.abs(n.vy) > 1.5) a += n.vx * 0.06;
+  else a = ((((a + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * 0.8;
+  giftTurn.set(n.id, a);
+  if (giftTurn.size > 32) giftTurn.delete(giftTurn.keys().next().value);
   const hot = n.t < 15;
+  const k = hot ? 1 - n.t / 15 : 0;
+  const lit = Math.floor(t / (hot ? 60 : 200)) % 2;
+  const hop = hot ? Math.abs(Math.sin(t * 0.03)) * (1 + 4 * k) : 0;
   g.save();
-  g.translate(x, y - 9);
-  g.rotate(Math.sin(t * 0.012) * 0.25);
-  stamp(g, giftSprite(Math.floor(t / (hot ? 60 : 200)) % 2));
+  g.translate(x, y - 3);
+  g.rotate(a + (hot ? Math.sin(t * 0.08) * 0.1 * k : 0));
+  stamp(g, giftBody(lit));
+  // Gold light out of the gap under the lifted lid.
+  if (hop > 0.6) {
+    g.fillStyle = `rgba(255,226,140,${0.5 + 0.4 * k})`;
+    g.fillRect(-9, -6.5 - hop, 18, hop + 0.5);
+  }
+  g.translate(0, -hop);
+  stamp(g, giftLid(lit));
+  // The bow's two ribbon tails, loose: they flutter.
+  g.strokeStyle = GOLD;
+  g.lineWidth = 1.6;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const s of [-1, 1]) {
+    const w = Math.sin(t * 0.02 + s) * 1.6;
+    g.moveTo(0.2, -11.4);
+    g.quadraticCurveTo(s * 3, -8 + w, s * 6 + w, -6.5);
+  }
+  g.stroke();
   g.restore();
 }
 
@@ -470,12 +588,14 @@ export function drawTrap(g, n, x, y, mine, t) {
   }
 }
 
+// Dec 12 revamp (the white diamonds read as stickers): the soft cold body, then gusts as tapered crescents and real six-armed flakes riding
+// them, ink-edged. Baked; turned live.
 const stormSprite = (layer) =>
-  sprite(`storm${layer}`, [-92, -92, 184, 184], (g) => {
+  sprite(`storm2${layer}`, [-92, -92, 184, 184], (g) => {
     if (layer === 0) {
       const soft = g.createRadialGradient(0, 0, 10, 0, 0, 90);
-      soft.addColorStop(0, 'rgba(226,246,255,.62)');
-      soft.addColorStop(0.7, 'rgba(190,232,250,.34)');
+      soft.addColorStop(0, 'rgba(226,246,255,.55)');
+      soft.addColorStop(0.7, 'rgba(190,232,250,.28)');
       soft.addColorStop(1, 'rgba(190,232,250,0)');
       g.fillStyle = soft;
       g.beginPath();
@@ -483,33 +603,85 @@ const stormSprite = (layer) =>
       g.fill();
       return;
     }
-    // Curved blades of snow, then ice shards among them.
+    const reach = layer === 1 ? 64 : 40;
     for (let i = 0; i < 5; i++) {
       const a = (i * Math.PI * 2) / 5 + layer;
-      const reach = layer === 1 ? 66 : 42;
-      g.strokeStyle = layer === 1 ? 'rgba(255,255,255,.8)' : 'rgba(159,228,242,.9)';
-      g.lineWidth = 4;
-      g.lineCap = 'round';
-      g.beginPath();
-      g.arc(0, 0, reach, a, a + 0.9);
-      g.stroke();
-      const sx = Math.cos(a + 0.9) * reach;
-      const sy = Math.sin(a + 0.9) * reach;
-      outlined(g, '#e6f8ff', () => {
-        g.moveTo(sx, sy - 6);
-        g.lineTo(sx + 4, sy);
-        g.lineTo(sx, sy + 6);
-        g.lineTo(sx - 4, sy);
+      // A gust: thick in its middle, to a point at both ends.
+      const gust = () => {
+        g.beginPath();
+        g.arc(0, 0, reach, a, a + 1);
+        g.arc(0, 0, reach - (layer === 1 ? 7 : 5), a + 0.86, a + 0.12, true);
         g.closePath();
-      }, 1.5);
+      };
+      gust();
+      g.strokeStyle = 'rgba(11,10,10,.5)';
+      g.lineWidth = 1.6;
+      g.stroke();
+      g.fillStyle = layer === 1 ? 'rgba(255,255,255,.88)' : 'rgba(176,232,246,.9)';
+      g.fill();
+      // A flake riding its tail.
+      const fx = Math.cos(a + 1.05) * (reach - 3);
+      const fy = Math.sin(a + 1.05) * (reach - 3);
+      const fr = layer === 1 ? 5 : 3.6;
+      for (const [c, w] of [[INK, 2.6], ['#f2fbff', 1.1]]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const b = a + (k * Math.PI) / 3;
+          g.moveTo(fx - Math.cos(b) * fr, fy - Math.sin(b) * fr);
+          g.lineTo(fx + Math.cos(b) * fr, fy + Math.sin(b) * fr);
+        }
+        g.stroke();
+      }
+    }
+    g.lineCap = 'butt';
+  });
+
+// A gust in Rime's blizzard: a long white streak, a thin blue one under it.
+const gustSprite = () =>
+  sprite('gust', [-28, -6, 56, 12], (g) => {
+    g.lineCap = 'round';
+    g.strokeStyle = 'rgba(255,255,255,.8)';
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(-25, 1);
+    g.quadraticCurveTo(0, -4, 25, 0);
+    g.stroke();
+    g.strokeStyle = 'rgba(159,228,242,.65)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(-15, 3.4);
+    g.lineTo(15, 2.6);
+    g.stroke();
+  });
+
+// The blizzard's flurry: flakes of three sizes scattered through a disc, more toward its heart (a fixed scatter, baked once).
+const flurrySprite = () =>
+  sprite('flurry', [-90, -90, 180, 180], (g) => {
+    let r = 7;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < 70; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = Math.sqrt(rnd()) * 84;
+      const s = i % 7 ? 1 + rnd() * 1.4 : 2.6;
+      g.fillStyle = i % 3 ? 'rgba(255,255,255,.95)' : 'rgba(205,240,250,.9)';
+      g.beginPath();
+      g.arc(Math.cos(a) * d, Math.sin(a) * d * 0.85, s, 0, Math.PI * 2);
+      g.fill();
     }
   });
 
-// Rime's blizzard, stamped in three turning layers.
+// Rime's blizzard, stamped in three turning layers, gusts streaking through it the way it rolls (Dec 12).
 export function drawStorm(g, w, x, y, t) {
   const fade = Math.min(1, w.t / 15);
+  // Dec 12: out of the horn small and dense, full size by 0.4 s.
+  const u = clamp((STORM_LIFE - w.t) / 12, 0, 1);
+  const grow = 0.25 + 0.75 * (1 - (1 - u) ** 3);
   g.save();
   g.translate(x, y);
+  if (grow < 1) g.scale(grow, grow);
   g.globalAlpha = fade;
   stamp(g, stormSprite(0));
   g.rotate(t * 0.005);
@@ -517,6 +689,27 @@ export function drawStorm(g, w, x, y, t) {
   g.rotate(-t * 0.012);
   stamp(g, stormSprite(2));
   g.restore();
+  const dir = Math.sign(w.vx) || 1;
+  // Two flurries driven the way it rolls at two speeds, each sliding through and wrapping round, so the snow streams rather than spins.
+  for (const [sp, sc, k0] of [[0.05, 1, 0], [0.09, 0.7, 0.5]]) {
+    const u = ((t * sp * 0.01 + k0) % 1) - 0.5;
+    g.globalAlpha = fade * (1 - Math.abs(u) * 1.6);
+    g.save();
+    g.translate(x + dir * u * 60, y + Math.sin(t * 0.002 + k0 * 6) * 6);
+    g.rotate(dir * t * 0.0012);
+    g.scale(sc, sc);
+    stamp(g, flurrySprite());
+    g.restore();
+  }
+  for (let k = 0; k < 6; k++) {
+    const ph = (t * 0.0016 + k * 0.37) % 1;
+    g.globalAlpha = fade * Math.sin(ph * Math.PI) * 0.9;
+    g.save();
+    g.translate(x + dir * (ph * 170 - 85), y - 58 + ((k * 47) % 116));
+    g.scale(dir * (0.7 + (k % 3) * 0.2), 1);
+    stamp(g, gustSprite());
+    g.restore();
+  }
   g.globalAlpha = 1;
   if (Math.random() < 0.6) bit(x + rand(-70, 70), y + rand(-60, 60), w.vx * 0.5 + rand(-1, 1), rand(0.5, 2.2), '#ffffff', rand(2, 4), 20);
 }
@@ -570,28 +763,88 @@ const frostSprite = () =>
   });
 export const drawFrost = (g, x, y) => stamp(g, frostSprite(), x, y);
 
-const puffSprite = (purple) =>
-  sprite(purple ? 'puffp' : 'puff', [-34, -34, 68, 68], (g) => {
-    const soft = g.createRadialGradient(0, 0, 4, 0, 0, 32);
-    soft.addColorStop(0, purple ? 'rgba(150,92,214,.95)' : 'rgba(150,158,170,.95)');
-    soft.addColorStop(0.65, purple ? 'rgba(96,52,150,.8)' : 'rgba(112,120,132,.8)');
-    soft.addColorStop(1, purple ? 'rgba(96,52,150,0)' : 'rgba(112,120,132,0)');
-    g.fillStyle = soft;
-    g.beginPath();
-    g.arc(0, 0, 32, 0, Math.PI * 2);
-    g.fill();
+// Dec 12 revamp (Adrian: Shade's smoke bomb "so outdated"): painted smoke, not grey balls. Each puff three or four soft lobes of a dark
+// body, a lit cap up and to the left of each and a darker heart low, so the cloud has volume; baked once, stamped turning and growing.
+// Shade's is cold slate; the Illusionist's a warm dark with gold dust (no purple: VI's alone). Mine.
+const SMOKE_INKS = { shade: ['24,27,34', '78,86,100', '8,9,12'], mask: ['34,29,22', '104,88,58', '12,10,8'] };
+const LOBES = [
+  [[0, 4, 26], [-12, -2, 18], [12, -4, 17], [2, -12, 15]],
+  [[0, 2, 24], [-14, 4, 16], [10, -8, 18]],
+  [[-4, 4, 22], [10, 2, 20], [0, -10, 16], [-14, -8, 12]],
+];
+const puffSprite = (kind, v) =>
+  sprite(`puff2${kind}${v}`, [-40, -40, 80, 80], (g) => {
+    const [body, cap, core] = SMOKE_INKS[kind];
+    const blob = (x, y, r, c, a) => {
+      const f = g.createRadialGradient(x, y, r * 0.3, x, y, r);
+      f.addColorStop(0, `rgba(${c},${a})`);
+      f.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = f;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    };
+    for (const [x, y, r] of LOBES[v]) blob(x, y, r, body, 0.95);
+    for (const [x, y, r] of LOBES[v]) blob(x - r * 0.25, y - r * 0.32, r * 0.62, cap, 0.5);
+    blob(3, 9, 15, core, 0.55);
   });
 
-// Shade's and the Illusionist's smoke hangs where they were for 3 s. Only a few stamped puffs, so it's cheap to draw.
-function smokeCloud(x, y, purple = false) {
-  const puffs = Array.from({ length: 7 }, (_, i) => ({ a: (i * Math.PI * 2) / 7, r: i % 2 ? 26 : 40, s: rand(0.0008, 0.0016) * (i % 2 ? 1 : -1) }));
-  effect(3000, (g, p) => {
-    const age = p * 3000;
-    g.globalAlpha = Math.min(1, age / 120, (1 - p) / 0.3);
-    for (const q of puffs) stamp(g, puffSprite(purple), x + Math.cos(q.a + age * q.s) * q.r, y + Math.sin(q.a + age * q.s) * q.r * 0.75 - p * 16);
+// The bomb goes: a flat ring and glass along the floor, a low roll of smoke out both ways, a column up over where they stood, two
+// wisps curling off the top. It hangs 3 s and thins. kind 'shade' or 'mask' (the Illusionist's copies).
+function smokeCloud(x, y, kind = 'shade') {
+  const fy = y + 18;
+  effect(300, (g, p) => {
+    g.globalAlpha = (1 - p) * 0.8;
+    g.strokeStyle = kind === 'mask' ? '#f2dca0' : '#dfe4ec';
+    g.lineWidth = 2.4 * (1 - p) + 0.5;
+    g.beginPath();
+    g.ellipse(x, fy - 1, 8 + p * 70, 2 + p * 9, 0, 0, Math.PI * 2);
+    g.stroke();
     g.globalAlpha = 1;
   });
+  burst(x, fy - 4, 10, 5, kind === 'mask' ? ['#f2dca0', GOLD, CREAM] : ['#dfe4ec', '#9aa3b0', '#ffffff'], 2.2, 14, 0.28);
+  const puffs = [];
+  for (let i = 0; i < 6; i++) {
+    const d = i % 2 ? 1 : -1;
+    puffs.push({ x0: d * 4, y0: 13, x1: d * (24 + i * 8), y1: 7 - (i % 3) * 4, s0: 0.3, s1: 0.72 + (i % 3) * 0.12, v: i % 3, d: i * 0.02, rise: 5 + i * 1.5, spin: d });
+  }
+  for (let i = 0; i < 5; i++) puffs.push({ x0: (i - 2) * 3, y0: 8, x1: (i - 2) * 10 + rand(-4, 4), y1: -10 - i * 9, s0: 0.3, s1: 0.8 + (i % 2) * 0.2, v: (i + 1) % 3, d: 0.03 + i * 0.025, rise: 9, spin: 1 });
+  const wisps = [rand(-14, -4), rand(4, 14)];
+  effect(3000, (g, p) => {
+    const sec = p * 3;
+    const life = Math.min(1, sec / 0.09, (1 - p) / 0.35);
+    for (const q of puffs) {
+      const u = clamp((sec - q.d) / 0.45, 0, 1);
+      if (u <= 0) continue;
+      const e = 1 - (1 - u) ** 3;
+      const sc = lerpN(q.s0, q.s1, e) * (1 + sec * 0.12);
+      g.globalAlpha = life;
+      g.save();
+      g.translate(x + lerpN(q.x0, q.x1, e) + Math.sin(sec * 1.3 + q.v) * 3, y + lerpN(q.y0, q.y1, e) - sec * q.rise);
+      g.rotate(sec * 0.15 * q.spin);
+      g.scale(sc, sc * 0.9);
+      stamp(g, puffSprite(kind, q.v));
+      g.restore();
+    }
+    // Wisps curling up off the top as it settles.
+    g.globalAlpha = life * 0.3 * clamp(sec / 0.4, 0, 1);
+    g.strokeStyle = kind === 'mask' ? '#8a7650' : '#6a7282';
+    g.lineWidth = 2.2;
+    g.lineCap = 'round';
+    for (const wx of wisps) {
+      const top = y - 50 - sec * 14;
+      g.beginPath();
+      g.moveTo(x + wx, y - 36 - sec * 8);
+      g.bezierCurveTo(x + wx + 10 * Math.sin(sec * 1.6 + wx), top + 14, x + wx - 12, top + 6, x + wx + 4 * Math.sin(sec * 2 + wx), top);
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+    g.globalAlpha = 1;
+  });
+  // A few flecks drifting up out of it: ash for her, gold dust for his.
+  for (let i = 0; i < 8; i++) bit(x + rand(-30, 30), y + rand(-30, 10), rand(-0.3, 0.3), -rand(0.3, 0.9), kind === 'mask' ? (i % 2 ? GOLD : CREAM) : '#c8ccd4', rand(1.4, 2.2), rand(40, 80), -0.002);
 }
+const lerpN = (a, b, k) => a + (b - a) * k;
 
 // Lantern Row's vanish (Dec 12, mine): leaves (or her petals) thrown out on a spiral, turning as they fall, with a dark flick and a faint ring.
 // Each leaf its own speed and spin, drawn as a pointed lens; no soft puffs.
@@ -740,40 +993,91 @@ export function drawStun(g, x, y, t) {
   }
 }
 
-// A line from the thrower's hand to a barbed hook.
-export function drawHook(g, k, x, y, from) {
-  if (from) {
-    for (const [color, width] of [
-      [INK, 3.5],
-      ['#dfe6ee', 1.5],
-    ]) {
-      g.strokeStyle = color;
-      g.lineWidth = width;
+// Dec 12 revamp (Adrian: "rods hooks ... so outdated"): a forged steel J-hook. Its eye at the origin, tied on, the shank down, the bend
+// round and up to a barbed point; lit down its left, an ink edge, a lead shot pinched on the line just above. Drawn curling back toward
+// the thrower so the point catches as it comes home. Mine.
+const hookSprite = () =>
+  sprite('hook2', [-8, -8, 22, 32], (g) => {
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    const bend = () => {
       g.beginPath();
-      // The reworked Rods casts from his rod's tip (rods.js).
-      const [tx, ty] = from.hero === ANGLER ? rodTip() : [10, -24];
-      g.moveTo(from.x + k.f * tx, from.y + ty);
-      g.lineTo(x, y);
+      g.moveTo(0, 2);
+      g.lineTo(0, 15);
+      g.arc(4, 15, 4, Math.PI, 0, true);
+      g.lineTo(8, 11);
+    };
+    for (const [c, w] of [[INK, 4.6], ['#9aa5b2', 2.4]]) {
+      bend();
+      g.strokeStyle = c;
+      g.lineWidth = w;
       g.stroke();
     }
-  }
-  g.save();
-  g.translate(x, y);
-  g.scale(k.f, 1);
-  g.lineCap = 'round';
-  for (const [color, width] of [
-    [INK, 6.5],
-    ['#c9d4e2', 3],
-  ]) {
-    g.strokeStyle = color;
-    g.lineWidth = width;
+    // The light down the shank and round the bend's outside.
+    g.strokeStyle = 'rgba(240,246,252,.85)';
+    g.lineWidth = 0.8;
     g.beginPath();
-    g.arc(3, 4, 7, -Math.PI * 0.55, Math.PI * 0.75);
-    g.moveTo(-2, 8);
-    g.lineTo(-5, 3);
+    g.moveTo(-0.6, 3);
+    g.lineTo(-0.6, 15);
+    g.arc(4, 15, 4.6, Math.PI, Math.PI * 0.62, true);
+    g.stroke();
+    // The point and its barb.
+    // The point, leaning in toward the shank, and its barb.
+    outlined(g, '#b6c0cc', () => {
+      g.moveTo(6.8, 11.5);
+      g.lineTo(6.6, 5.6);
+      g.lineTo(9.2, 11.5);
+      g.closePath();
+    }, 1.1);
+    outlined(g, '#9aa5b2', () => {
+      g.moveTo(8.2, 12.5);
+      g.lineTo(10.6, 8.6);
+      g.lineTo(8.6, 10);
+      g.closePath();
+    }, 1);
+    // The eye, and the knot on it.
+    g.strokeStyle = INK;
+    g.lineWidth = 2.6;
+    g.beginPath();
+    g.arc(0, 0, 2.2, 0, Math.PI * 2);
+    g.stroke();
+    g.strokeStyle = '#c9a24a';
+    g.lineWidth = 1.1;
+    g.stroke();
+    outlined(g, '#e6e0d0', () => g.ellipse(0, -3, 1.4, 1.9, 0, 0, Math.PI * 2), 0.8);
+  });
+function fishLine(g, x0, y0, x1, y1, sag) {
+  const mx = (x0 + x1) / 2;
+  const my = (y0 + y1) / 2 + sag;
+  for (const [c, w] of [[INK, 2.8], ['#e4e9ef', 1.1]]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(mx, my, x1, y1);
     g.stroke();
   }
-  g.lineCap = 'butt';
+}
+// A line from the thrower's hand (Rods: his rod's tip) to the hook, a little slack in it while it flies, two streaks behind.
+export function drawHook(g, k, x, y, from) {
+  if (from) {
+    const [tx, ty] = from.hero === ANGLER ? rodTip() : [10, -24];
+    const x0 = from.x + k.f * tx;
+    const y0 = from.y + ty;
+    fishLine(g, x0, y0, x, y - 3, Math.min(10, Math.abs(x - x0) * 0.04));
+    // The lead shot on the line, just above the eye.
+    const d = Math.hypot(x - x0, y - 3 - y0) || 1;
+    outlined(g, '#5a5f68', () => g.arc(x - ((x - x0) / d) * 9, y - 3 - ((y - 3 - y0) / d) * 9, 1.9, 0, Math.PI * 2), 1);
+  }
+  g.globalAlpha = 0.35;
+  g.fillStyle = '#e4e9ef';
+  g.fillRect(k.f > 0 ? x - 34 : x + 10, y + 6, 24, 1.2);
+  g.fillRect(k.f > 0 ? x - 24 : x + 6, y + 11, 16, 1);
+  g.globalAlpha = 1;
+  g.save();
+  g.translate(x, y - 3);
+  g.scale(-k.f, 1);
+  stamp(g, hookSprite());
   g.restore();
 }
 
@@ -785,17 +1089,7 @@ export function drawHookLine(g, ln, from) {
   const [, x, y, hold] = ln;
   const f = Math.sign(x - from.x) || 1;
   if (!hold) return drawHook(g, { f }, x, y, from);
-  for (const [color, width] of [
-    [INK, 4],
-    ['#dfe6ee', 1.8],
-  ]) {
-    g.strokeStyle = color;
-    g.lineWidth = width;
-    g.beginPath();
-    g.moveTo(from.x, from.y - 34);
-    g.lineTo(x, y + 8);
-    g.stroke();
-  }
+  fishLine(g, from.x, from.y - 34, x, y + 8, 0);
 }
 
 // What the hook will take if you press now (Adrian, Nov 7: no aiming, it lights up). Gold corner brackets that breathe, and over them a plaque with the
@@ -919,7 +1213,15 @@ export const GREG_SIZE = 1.05;
 
 export function drawDog(g, d, x, y, t) {
   if (d.t < 45 && Math.floor(t / 110) % 2) g.globalAlpha = 0.5;
-  drawHound(g, x, y, d.f, !d.g ? 3 : Math.abs(d.vx) > 1 ? 0 : 2, 0, 1, 1, t);
+  // Dec 12: he comes running in from behind the whistle over his first third of a second, kicking up dirt, not popped in.
+  const age = DOG_STEPS - d.t;
+  if (age < 10) {
+    const e = age / 10;
+    x -= d.f * (1 - e * (2 - e)) * 48;
+    g.globalAlpha *= 0.35 + 0.65 * e;
+    if (Math.random() < 0.6) kickBack(x, y, d.f, 1);
+  }
+  drawHound(g, x, y, d.f, !d.g ? 3 : Math.abs(d.vx) > 1 || age < 10 ? 0 : 2, 0, 1, 1, t);
   g.globalAlpha = 1;
   // One pip per shot it can still take.
   const left = Math.ceil(d.hp);
@@ -3941,37 +4243,73 @@ export function drawSnuff(g, d, mix, b, a, myId) {
 }
 
 // A tall wave of ink rolling sideways, with a pale crest on its leading edge.
+// Dec 12 revamp (the jagged cyan edge and a gradient made every frame): three flat bands of ink deepening to the front, a smooth face
+// that rolls, a lip curling over at the crest, a pale line of light down the face and ink spray off the lip.
 export function drawWave(g, w, x, t) {
   const dir = Math.sign(w.vx);
-  const top = w.y - 110;
-  const bottom = w.y + 110;
+  // Dec 12: it rears up off the floor out of the ink pool over its first quarter second, then stands its full height.
+  const u = clamp((WAVE_LIFE - w.t) / 8, 0, 1);
+  const e = 1 - (1 - u) ** 3;
+  const floor = w.y + 18;
+  const top = floor - (floor - (w.y - 110)) * e;
+  const bottom = floor + 10 + (w.y + 100 - floor) * e;
   const fade = Math.min(1, w.t / 10);
+  const face = (y) => Math.sin(y * 0.045 + t * 0.01) * 7 + Math.sin(y * 0.11 - t * 0.017) * 3;
+  const edge = (back) => {
+    const n = 12;
+    for (let i = 0; i <= n; i++) {
+      const y = top + ((bottom - top) * i) / n;
+      // The face leans forward toward its top.
+      const lean = (1 - (y - top) / Math.max(1, bottom - top)) * 10;
+      const px = x + dir * (face(y) + lean - back);
+      if (i) g.lineTo(px, y);
+      else g.lineTo(px, y);
+    }
+  };
   g.save();
-  g.globalAlpha = 0.9 * fade;
-  const body = g.createLinearGradient(x, 0, x - dir * 84, 0);
-  body.addColorStop(0, '#0c0f2c');
-  body.addColorStop(0.55, 'rgba(24,18,70,.85)');
-  body.addColorStop(1, 'rgba(24,18,70,0)');
-  g.fillStyle = body;
-  g.beginPath();
-  g.moveTo(x - dir * 84, top - 14);
-  for (let y = top; y <= bottom; y += 14) {
-    const curl = Math.sin(y * 0.05 + t * 0.012) * 9 + Math.sin(y * 0.13 - t * 0.02) * 5;
-    g.lineTo(x + dir * curl, y);
+  g.globalAlpha = fade;
+  // Five bands, each a rolling face of its own a step further back, so the ink thins out behind with no hard edge.
+  for (const [back, a] of [[96, 0.12], [74, 0.16], [52, 0.22], [32, 0.32], [14, 0.9]]) {
+    g.fillStyle = `rgba(12,17,44,${a})`;
+    g.beginPath();
+    g.moveTo(x - dir * (back + 20), bottom + 12);
+    for (let i = 12; i >= 0; i--) {
+      const y = top + ((bottom - top) * i) / 12;
+      g.lineTo(x - dir * (back + 20 + Math.sin(y * 0.05 - t * 0.008 + back) * 6), y + 8);
+    }
+    edge(back * 0.5);
+    g.closePath();
+    g.fill();
   }
-  g.lineTo(x - dir * 84, bottom + 14);
+  // The lip, curling over ahead of the face.
+  const lx = x + dir * (face(top) + 10);
+  g.fillStyle = '#0c112c';
+  g.beginPath();
+  g.moveTo(lx - dir * 26, top + 4);
+  g.quadraticCurveTo(lx - dir * 6, top - 12, lx + dir * 12, top + 2);
+  g.quadraticCurveTo(lx + dir * 6, top + 6, lx + dir * 2, top + 12);
+  g.quadraticCurveTo(lx - dir * 6, top + 4, lx - dir * 14, top + 14);
   g.closePath();
   g.fill();
-  g.strokeStyle = '#7fe0ff';
-  g.lineWidth = 2.5;
-  g.beginPath();
-  for (let y = top; y <= bottom; y += 14) {
-    const curl = Math.sin(y * 0.05 + t * 0.012) * 9 + Math.sin(y * 0.13 - t * 0.02) * 5;
-    g.lineTo(x + dir * curl, y);
+  // Light down the face, on an ink edge.
+  for (const [c, wd] of [[INK, 3.4], ['#7fe0ff', 1.5]]) {
+    g.strokeStyle = c;
+    g.lineWidth = wd;
+    g.beginPath();
+    g.moveTo(lx - dir * 26, top + 4);
+    g.quadraticCurveTo(lx - dir * 6, top - 12, lx + dir * 12, top + 2);
+    g.moveTo(lx, top + 10);
+    edge(0);
+    g.stroke();
   }
+  g.globalAlpha = fade * 0.35;
+  g.strokeStyle = '#7fe0ff';
+  g.lineWidth = 1;
+  g.beginPath();
+  edge(18);
   g.stroke();
   g.restore();
-  if (Math.random() < 0.6) bit(x, rand(top, bottom), -dir * rand(1, 3), rand(-1, 1), '#7fe0ff', 2.4, 16);
+  if (Math.random() < 0.6) bit(lx + dir * rand(0, 10), top + rand(-4, 6), dir * rand(0.5, 2), rand(-1.5, 0.5), Math.random() < 0.5 ? '#7fe0ff' : '#1a2350', rand(2, 3.4), 16, 0.12);
 }
 
 function chuteSprite(rare) {
@@ -4125,7 +4463,8 @@ const bubbleSprite = () =>
 export function drawFall(g, f, top, t) {
   const age = FALL_STEPS - f.t;
   const bottom = LAVA_Y + 6;
-  const grow = Math.min(1, (age + 1) / 8);
+  // Dec 12: a boil at the surface for its first 4 steps, then up over 10 with a foaming crest.
+  const grow = age < 4 ? 0.04 * (age + 1) : Math.min(1, 0.16 + 0.84 * (1 - (1 - (age - 4) / 10) ** 2));
   const shrink = Math.min(1, f.t / 8);
   const high = bottom - (bottom - top) * grow;
   g.save();
@@ -4142,6 +4481,14 @@ export function drawFall(g, f, top, t) {
     stamp(g, bubble, f.x + Math.sin(t * 0.004 + i * 2.1) * 15, bottom - rise);
   }
   g.restore();
+  if (grow < 1) {
+    // The crest: white water rolling over at the top as it climbs.
+    for (let i = 0; i < 5; i++) {
+      const wob = Math.sin(t * 0.02 + i * 1.9) * 2.5;
+      outlined(g, i % 2 ? '#ffffff' : '#d8fbff', () => g.ellipse(f.x - 22 + i * 11, high + 2 + wob, 9, 6, 0, 0, Math.PI * 2), 1.6);
+    }
+    if (Math.random() < 0.7) bit(f.x + rand(-24, 24), high, rand(-2, 2), rand(-2.5, -0.5), '#d8fbff', rand(2, 3.5), 14, 0.2);
+  }
   // Foam where it leaves the surface.
   g.globalAlpha = shrink;
   for (let i = 0; i < 4; i++) {
@@ -4223,7 +4570,17 @@ function waterSplash(x, big, top = LAVA_Y) {
 export function drawUmbrella(g, u, x, y, color, t) {
   if (u.g) {
     if (u.r) reachRing(g, x, y, u.r);
-    return stamp(g, brollySprite(color, true), x, y);
+    // Dec 12: it plants shut, then the canopy snaps open over 0.22 s with a little overshoot.
+    const k = clamp(sinceSeen(`b${u.id}`, t) / 220, 0, 1);
+    if (k >= 1) return stamp(g, brollySprite(color, true), x, y);
+    if (k < 0.3) stamp(g, brollySprite(color, false), x, y);
+    const e = Math.max(0, (k - 0.2) / 0.8);
+    g.save();
+    g.translate(x, y);
+    g.scale(Math.max(0.05, e * (1 + Math.sin(e * Math.PI) * 0.12)), 0.7 + 0.3 * e);
+    stamp(g, brollySprite(color, true));
+    g.restore();
+    return;
   }
   g.save();
   g.translate(x, y - 6);
@@ -4353,6 +4710,12 @@ export function drawVac(g, v, x, y, t) {
     g.rotate(t * 0.02);
     stamp(g, grenadeSprite());
     g.restore();
+    // Its charge, pulsing round it.
+    g.strokeStyle = `rgba(199,156,255,${0.45 + Math.sin(t * 0.02) * 0.25})`;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(x, y, 12 + Math.sin(t * 0.02) * 2, 0, Math.PI * 2);
+    g.stroke();
     return;
   }
   const age = 1 - v.t / VAC_STEPS;
@@ -4365,7 +4728,31 @@ export function drawVac(g, v, x, y, t) {
   stamp(g, vortexSprite(0));
   g.rotate(t * 0.009);
   stamp(g, vortexSprite(1));
+  // The inner swirl, half the size, turning the other way and faster (Dec 12).
+  g.rotate(-t * 0.031);
+  g.scale(0.5, 0.5);
+  stamp(g, vortexSprite(1));
   g.restore();
+  // Small stones, like the ones round her, spiralling in to the heart.
+  for (let k = 0; k < 6; k++) {
+    const ph = (t * 0.0007 + k / 6) % 1;
+    const rr = VAC_RADIUS * (1 - ph) * 0.92 * size;
+    const a = k * 1.05 + ph * 5 + t * 0.002;
+    const sx = x + Math.cos(a) * rr;
+    const sy = y + Math.sin(a) * rr * 0.8;
+    const s = 2 + 4.5 * (1 - ph);
+    g.globalAlpha = Math.min(1, (1 - ph) * 4, ph * 6);
+    outlined(g, '#4e4662', () => {
+      g.moveTo(sx - s, sy + s * 0.3);
+      g.lineTo(sx - s * 0.4, sy - s);
+      g.lineTo(sx + s, sy - s * 0.3);
+      g.lineTo(sx + s * 0.4, sy + s);
+      g.closePath();
+    }, 1);
+    g.fillStyle = '#d6b8ff';
+    g.fillRect(sx - s * 0.4, sy - s * 0.75, s * 0.8, 0.8);
+  }
+  g.globalAlpha = 1;
   g.globalAlpha = 1;
   // The rim of the reach, then a hard bright core.
   g.strokeStyle = INK;
@@ -4695,6 +5082,23 @@ function effect(dur, draw) {
   effects.push({ start: performance.now(), dur, draw });
 }
 
+// A cast's ring (Dec 12): thin, in its colour on an ink edge, fading; flat (squash < 1) when it runs along the floor.
+function inkRing(x, y, from, to, color, dur, squash = 1) {
+  effect(dur, (g, p) => {
+    const e = 1 - (1 - p) ** 2;
+    const r = from + (to - from) * e;
+    g.globalAlpha = (1 - p) * 0.9;
+    g.beginPath();
+    g.ellipse(x, y, r, r * squash, 0, 0, Math.PI * 2);
+    g.strokeStyle = INK;
+    g.lineWidth = 3.2 * (1 - p) + 1;
+    g.stroke();
+    g.strokeStyle = color;
+    g.lineWidth = 1.4 * (1 - p) + 0.4;
+    g.stroke();
+    g.globalAlpha = 1;
+  });
+}
 function ring(x, y, from, to, color, dur, width = 4) {
   effect(dur, (g, p) => {
     g.globalAlpha = 1 - p;
@@ -4957,33 +5361,32 @@ export function trigger(f) {
     shout('BOOM', x, y - 54, GOLD, 26);
     addShake(11);
   } else if (f.k === 'equip') {
-    // Sniper: a scope sight snaps down onto the hero, then the rifle glints.
+    // Long Shot (Dec 12 revamp: the big gold ring read as a sticker): a thin reticle closes on him as the rifle comes round, two
+    // crossing ticks lock, and a glint runs down the scope.
     play('equip');
-    effect(650, (g, p) => {
+    effect(520, (g, p) => {
       const at = positionOf(f.id) || f;
-      const snap = Math.min(1, p * 2.6);
-      const r = 80 - 52 * (1 - (1 - snap) ** 3);
+      const k = Math.min(1, p / 0.45);
+      const e = 1 - (1 - k) ** 3;
+      const r = 48 - 28 * e;
       g.save();
       g.translate(at.x, at.y - 28);
-      g.rotate((1 - snap) * 1.6);
-      g.globalAlpha = p > 0.65 ? (1 - p) / 0.35 : 1;
-      for (const [color, width] of [
-        [INK, 5],
-        [GOLD, 2.5],
-      ]) {
-        g.strokeStyle = color;
-        g.lineWidth = width;
+      g.rotate((1 - e) * 0.8);
+      g.globalAlpha = p > 0.6 ? (1 - p) / 0.4 : 0.9;
+      for (const [c, w] of [[INK, 3], [CREAM, 1.2]]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
         g.beginPath();
         g.arc(0, 0, r, 0, Math.PI * 2);
         for (let i = 0; i < 4; i++) {
           const a = (i * Math.PI) / 2;
-          g.moveTo(Math.cos(a) * (r - 10), Math.sin(a) * (r - 10));
-          g.lineTo(Math.cos(a) * (r + 12), Math.sin(a) * (r + 12));
+          g.moveTo(Math.cos(a) * (r - 6), Math.sin(a) * (r - 6));
+          g.lineTo(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7));
         }
         g.stroke();
       }
       g.restore();
-      if (p > 0.35 && p < 0.7) star(g, at.x + at.f * 24, at.y - 30, 26 * (1 - Math.abs(p - 0.52) * 5), CREAM);
+      if (p > 0.4 && p < 0.75) star(g, at.x + at.f * (14 + (p - 0.4) * 50), at.y - 33, 9 * Math.sin(((p - 0.4) / 0.35) * Math.PI), CREAM);
     });
     shout('5 ROUNDS', x, y - 70, GOLD, 22);
   } else if (f.k === 'throw') {
@@ -5053,24 +5456,31 @@ export function trigger(f) {
   } else if (f.k === 'speed') {
     // Sprinter: a jolt of lightning and a ring blown outward.
     play('speed');
-    ring(x, y, 12, 72, '#ffd92e', 320, 6);
+    inkRing(x, y, 12, 64, '#ffd92e', 320);
+    // Dec 12 revamp: forks of lightning off the coil, ink-edged with a cream core, gone in a flicker.
     for (let i = 0; i < 3; i++) {
       const a = rand(0, Math.PI * 2);
-      const kink = Array.from({ length: 4 }, () => [rand(-8, 8), rand(-8, 8)]);
-      effect(240, (g, p) => {
-        g.strokeStyle = `rgba(255,235,90,${1 - p})`;
-        g.lineWidth = 3;
-        g.beginPath();
-        g.moveTo(x, y);
-        kink.forEach(([kx, ky], n) => g.lineTo(x + Math.cos(a) * 16 * (n + 1) + kx, y + Math.sin(a) * 16 * (n + 1) + ky));
-        g.stroke();
+      const kink = Array.from({ length: 4 }, () => [rand(-6, 6), rand(-6, 6)]);
+      effect(200, (g, p) => {
+        const n = Math.ceil((1 - (1 - Math.min(1, p * 3)) ** 2) * 4);
+        g.globalAlpha = 1 - p;
+        g.lineJoin = 'round';
+        for (const [c, w] of [[INK, 3.4], ['#ffd92e', 2], ['#fff8d6', 0.8]]) {
+          g.strokeStyle = c;
+          g.lineWidth = w;
+          g.beginPath();
+          g.moveTo(x, y);
+          for (let k = 0; k < n; k++) g.lineTo(x + Math.cos(a) * 14 * (k + 1) + kink[k][0], y + Math.sin(a) * 14 * (k + 1) + kink[k][1]);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
       });
     }
     shout('OVERDRIVE', x, y - 66, '#ffd92e', 22);
   } else if (f.k === 'shrink') {
     // Shifter: the blob squashes down with a burst of bubbles.
     play('shrink');
-    ring(x, y + 8, 46, 8, '#2ec4a6', 260, 7);
+    inkRing(x, y + 8, 40, 8, '#8df0d8', 260);
     for (let i = 0; i < 14; i++) bit(x + rand(-16, 16), y + rand(-6, 16), rand(-2.4, 2.4), rand(-3.6, -0.8), '#8df0d8', rand(3, 6), rand(16, 30), -0.02, 'smoke');
   } else if (f.k === 'lob') {
     play('throw');
@@ -5094,8 +5504,27 @@ export function trigger(f) {
   } else if (f.k === 'blast') {
     // A gift or rocket going off: flash, shockwave, fire and thrown debris. A gift throws wrapping paper too.
     play('blast');
-    if (f.gift) burst(x, y, 26, 11, ['#d8301f', GOLD, '#2e9c44', '#fff6e6'], 6, 44, 0.22);
     const r = f.r;
+    if (f.gift) {
+      // Santa's gift (Dec 12): a cream flash, a ring out to the shove's reach, the box's paper and ribbon flung out to flutter down, gold sparks.
+      effect(150, (g, p) => glowAt(g, '255,246,222', x, y, r * (0.3 + p * 0.35), (1 - p) * 1.2));
+      ring(x, y, r * 0.2, r, CREAM, 320, 7);
+      ring(x, y, r * 0.1, r * 0.72, GOLD, 220, 3);
+      const paper = ['#d8301f', '#e8452f', GOLD, '#2e8c42', '#fff6e6'];
+      for (let i = 0; i < 34; i++) {
+        const a = -Math.PI * rand(0.04, 0.96);
+        const v = rand(4, 11);
+        bit(x, y - 6, Math.cos(a) * v, Math.sin(a) * v, paper[i % 5], rand(5, 8), rand(45, 80), 0.14, 'paper');
+      }
+      // Its ribbon: a few long gold strips, slower to fall.
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI * rand(0.15, 0.85);
+        bit(x, y - 8, Math.cos(a) * rand(3, 7), Math.sin(a) * rand(5, 9), GOLD, rand(9, 12), rand(60, 90), 0.1, 'paper');
+      }
+      burst(x, y, 14, 9, [GOLD, CREAM], 3, 22, 0.2);
+      addShake(10);
+      return;
+    }
     if (f.soft) {
       // Big Juno's grenades (Nov 29, /rate: the flat disc read as a sticker): a soft white core, a gold-orange ball rising off it, smoke.
       // Nov 29, later (Adrian: bigger, faster): it pops at once to full size and is gone in a third of a second; a hard white flash,
@@ -5143,7 +5572,7 @@ export function trigger(f) {
   } else if (f.k === 'wave') {
     // Dusk: the air darkens around her as the wave rises.
     play('wave');
-    ring(x, y, 8, 70, '#7fe0ff', 300, 5);
+    inkRing(x, y + 18, 8, 60, '#7fe0ff', 300, 0.24);
     smoke(x, y + 16, 12, 1.8, ['#141a44', '#0c0f2c']);
   } else if (f.k === 'blinded') {
     play('blind');
@@ -5170,6 +5599,17 @@ export function trigger(f) {
       }
     });
     addShake(3);
+  } else if (f.k === 'block' && f.gd) {
+    // On the Bronze Guard (Dec 12): bronze chips and a ring off the shield's face, no bubble, no shout.
+    play('bronze');
+    const sx = x - f.f * 26;
+    burst(sx, y, 9, 5, ['#e0a85a', '#ffe1a0', CREAM], 2.4, 14, 0.12, -f.f);
+    inkRing(sx, y, 6, 20, '#e0a85a', 180, 1.6);
+  } else if (f.k === 'glance') {
+    // A round glancing back off the bronze: a hot spark spray thrown back the way it came.
+    play('ricochet');
+    burst(x, y, 12, 7, ['#ffe1a0', '#ff9a2e', CREAM], 2.2, 12, 0.1, f.f);
+    inkRing(x, y, 4, 16, '#ffd35c', 160, 1.8);
   } else if (f.k === 'block') {
     play('block');
     ring(x, y, 20, 62, '#8ad0ff', 300, 7);
@@ -5187,7 +5627,7 @@ export function trigger(f) {
   } else if (f.k === 'storm') {
     // Rime: a burst of cold, and the blizzard starts to roll.
     play('wave');
-    ring(x, y, 10, 74, '#e6f8ff', 320, 6);
+    inkRing(x, y, 10, 64, '#e6f8ff', 320);
     burst(x, y, 16, 6, ['#ffffff', '#9fe4f2'], 3, 20, 0.05);
   } else if (f.k === 'chill') {
     play('hit');
@@ -5226,7 +5666,6 @@ export function trigger(f) {
     // Shade: the smoke goes off and stays where she stood (Dec 9: her own breath in, not the masked men's bomb).
     play(positionOf(f.id)?.hero === SHADE ? 'shadegone' : 'smokebomb');
     smokeCloud(x, y);
-    ring(x, y + 12, 6, 52, '#a7b1bf', 300, 5);
   } else if (f.k === 'fallup') {
     // Seedea: the water bursts out of the surface and climbs the whole screen.
     play('water');
@@ -5247,7 +5686,7 @@ export function trigger(f) {
     // Cassio: a kick of exhaust, and the bike is under him.
     play('engine');
     smoke(x, y + 14, 12, 1.8, ['#6d6f78', '#3a3c44']);
-    ring(x, y + 12, 8, 60, '#ff7a33', 260, 5);
+    inkRing(x, y + 16, 8, 54, '#ff9a5a', 260, 0.24);
     burst(x, y + 12, 12, 7, [GOLD, '#ff7a33'], 3, 16, 0.2);
     shout('RIDE', x, y - 66, '#ff7a33', 24);
     addShake(5);
@@ -5268,7 +5707,7 @@ export function trigger(f) {
     burst(x, y, 10, 6, [CREAM, '#c9d0da'], 2.6, 14, 0.25, -f.f);
   } else if (f.k === 'knife') {
     play('knife');
-    ring(x, y, 6, 32, '#ff3a50', 180, 4);
+    inkRing(x, y, 6, 28, '#ff8a96', 180);
   } else if (f.k === 'marked') {
     play('marked');
     ring(x, y, 46, 12, '#ff3a50', 260, 6);
@@ -5339,16 +5778,17 @@ export function trigger(f) {
     smoke(f.fromX, f.fromY, 8, 1.2, ['#b9a98f', '#6e5f4a']);
     smoke(x, y, 8, 1.2, ['#b9a98f', '#6e5f4a']);
   } else if (f.k === 'guard') {
-    // Aquilles: the shield slams into place with a gold ring.
-    play('equip');
-    ring(x, y, 60, 30, GOLD, 240, 7);
-    burst(x, y, 12, 6, [GOLD, CREAM], 3, 18, 0.05);
-    shout('GUARD', x, y - 66, GOLD, 22);
+    // The Bronze Guard (Dec 12): the shield slams down in front of him, a bronze ring, dust thrown both ways along the floor, a jolt.
+    play('shieldslam');
+    const sx = x + f.f * 26;
+    inkRing(sx, y, 30, 46, '#e0a85a', 260, 1.2);
+    landBurst(sx, y + PH / 2, 30);
+    burst(sx, y + PH / 2 - 4, 10, 5, ['#e0a85a', CREAM], 2.4, 16, 0.2);
+    shout('GUARD', x, y - 66, '#e0a85a', 22);
   } else if (f.k === 'clones') {
     // Illusionist: purple smoke that hangs like Shade's, with no shout, so nothing says who is real.
     play('smokebomb');
-    smokeCloud(x, y, true);
-    ring(x, y, 6, 56, '#c79cff', 300, 5);
+    smokeCloud(x, y, 'mask');
   } else if (f.k === 'trapback') {
     // Emman picks his own trap back up off a road (Area 5).
     play('clank');
@@ -5366,8 +5806,8 @@ export function trigger(f) {
     play('creak');
   } else if (f.k === 'poof') {
     play('fade');
-    smoke(x, y, 12, 1.4, ['#8a4fd0', '#4c2a78']);
-    burst(x, y, 10, 4, ['#c79cff', CREAM], 3, 18, 0.05);
+    smoke(x, y, 12, 1.4, ['#6a6e78', '#3a3d44']);
+    burst(x, y, 10, 4, ['#c8ccd4', CREAM], 3, 18, 0.05);
   } else if (f.k === 'brollyset') {
     // Mae's umbrella digs in and snaps open.
     play('snap');
@@ -6050,11 +6490,32 @@ export function trigger(f) {
     smoke(x, y - 6, 5, 1.2, ['#4f8a3a', '#2f6b2a']);
     burst(x, y - 8, 10, 2.6, MOSS, 2.6, 22, 0.15);
   } else if (f.k === 'wallup') {
-    // Bourbon: the ground heaves and the wall shoves its way up.
+    // Bourbon (Dec 12): a crack runs along the floor from the fist to the spot, the floor heaves, then the wall shoves up through it over
+    // 0.4 s (kenrise.js), clods thrown off both sides and earth sliding off its face.
     play('rumble');
-    smoke(x, y - 6, 12, 2, ['#8a6a44', '#5c4429']);
-    burst(x, y - 6, 16, 7, ['#6b4a2b', '#4f8a3a', '#8f6a41'], 4, 22, 0.35);
-    addShake(6);
+    const from = positionOf(f.id)?.x ?? x;
+    const pts = [];
+    const n = Math.max(3, Math.round(Math.abs(x - from) / 12));
+    for (let i = 0; i <= n; i++) pts.push([from + ((x - from) * i) / n, y + rand(-1.2, 1.2)]);
+    effect(700, (g, p) => {
+      const run = Math.min(1, p / 0.18);
+      const m = Math.max(1, Math.round(n * run));
+      g.globalAlpha = p < 0.6 ? 1 : (1 - p) / 0.4;
+      for (const [c, w] of [['rgba(255,226,170,.35)', 3.2], ['#1a120a', 1.6]]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        for (let i = 0; i <= m; i++) (i ? g.lineTo : g.moveTo).call(g, pts[i][0], pts[i][1] - (c === '#1a120a' ? 0 : 0.8));
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    });
+    setTimeout(() => {
+      smoke(x, y - 4, 12, 2.2, ['#8a6a44', '#5c4429']);
+      burst(x, y - 6, 18, 7, ['#6b4a2b', '#4f8a3a', '#8f6a41'], 4, 26, 0.35);
+      for (let i = 0; i < 10; i++) bit(x + rand(-12, 12), y - rand(20, 70), rand(-0.6, 0.6), rand(0, 1.2), i % 2 ? '#6b4a2b' : '#8f6a41', rand(2, 3.6), rand(14, 22), 0.3);
+      addShake(6);
+    }, 120);
   } else if (f.k === 'wallhit') {
     // A round that goes on through (the campaign's rifle, Nov 30) keeps its tracer.
     if (f.g === SNIPER_GUN && lastTracer && !f.thru) lastTracer.end = x;
@@ -6714,8 +7175,8 @@ export function trigger(f) {
     ring(x, y - 22, 6, 130, CREAM, 460, 6);
     burst(x, y - 22, 46, 11, [GOLD, CREAM, '#ffffff'], 6, 40, 0.1);
     addShake(16);
-  } else if (f.k === 'caught') {
-    // Area 9: a dog got you. Back to the flag.
+  } else if (f.k === 'mauled') {
+    // A dog got you (Area 13; Dec 11 its own name: under 'caught' it never got past the collapse's rumble above).
     play('snarl');
     play('bite');
     burst(x, y - 18, 16, 6, ['#4a2a15', '#1e1d22', CREAM], 3, 20, 0.25);
@@ -7163,6 +7624,12 @@ export function drawEffects(g, now) {
       g.beginPath();
       g.arc(b.x, b.y, b.size * (1.5 - left * 0.5), 0, Math.PI * 2);
       g.fill();
+    } else if (b.kind === 'paper') {
+      b.vx *= 0.93;
+      if (b.vy > 1.3) b.vy = 1.3;
+      b.x += Math.sin(b.life * 0.22) * 0.9;
+      const w = b.size * Math.abs(Math.cos(b.life * 0.18)) + 0.6;
+      g.fillRect(b.x - w / 2, b.y - b.size * 0.35, w, b.size * 0.7);
     } else {
       g.fillRect(b.x - b.size / 2, b.y - b.size / 2, b.size, b.size);
     }

@@ -395,30 +395,48 @@
         <!-- Home: The Lobby (Ink, Dec 10, Adrian's pick of three; it replaces the Deck). One poster for the picked area fills the pane: its
              ground, its boss in his stance, the number and name; its foot is the face-off (you and your kit against him, the reward,
              Fight). Under it the chapter's areas as tiles, the picked one in the middle (A/D or a click), then the chapter's progress. -->
-        <div class="hub-pane hub-map" data-pane="map">
-          <div id="lobby" class="lobby box">
-            <div class="lb-poster">
-              <div class="lb-words">
-                <span id="lb-stamp" class="lb-stamp"></span>
-                <b id="lb-no" class="num"></b>
-                <h2 id="trail-name" class="lb-name"></h2>
-                <p id="trail-text" class="lb-text"></p>
-                <span id="lb-win" class="lb-win"><span id="lb-win-art" class="lb-win-art"></span><span class="lb-win-words"><small id="trail-who-label"></small><b id="trail-who-name"></b></span></span>
+        <!-- Play's areas (Dec 12, Adrian: "a really full reconstruction ... easy to understand, not overwhelming, accessible"; "do all 3, and
+             the player can switch"). One modal: the chapter and its progress on the head, a List / Card / Path switch (L cycles it, the
+             pick kept), the chapter in that view, and one details panel for the picked area: its picture, number, kind, name, one line,
+             reward, your best, one main button. trail.js `select`, `setMode`. -->
+        <div class="hub-pane hub-map as" data-pane="map" data-mode="list">
+          <header class="as-head">
+            <div class="as-prog"><b id="as-count"></b><span class="as-bar" aria-hidden="true"><i id="as-bar"></i></span></div>
+            <span class="ink-gap"></span>
+            <div id="as-modes" class="as-modes" role="tablist" aria-label="How to show the areas">
+              <button type="button" role="tab" data-mode="list">List</button>
+              <button type="button" role="tab" data-mode="card">Card</button>
+              <button type="button" role="tab" data-mode="path">Path</button>
+              <kbd>L</kbd>
+            </div>
+            <button id="lb-back" class="key has-k hub-back-btn" type="button">Back</button>
+          </header>
+          <div class="as-body">
+            <ol id="as-list" class="as-list as-browse" aria-label="Areas"></ol>
+            <div id="as-path" class="as-path as-browse" role="group" aria-label="Areas"></div>
+            <button id="as-prev" class="as-peek as-browse" type="button"></button>
+            <section id="as-detail" class="as-detail" aria-live="polite">
+              <div id="as-art" class="as-art">
+                <canvas id="as-boss" aria-hidden="true"></canvas>
+                <span id="as-lock" class="as-lock" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" /><path d="M17 22v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="4" /></svg></span>
               </div>
-              <canvas id="lb-boss" aria-hidden="true"></canvas>
-              <span id="lb-lock" class="lb-lock" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" /><path d="M17 22v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="4" /></svg></span>
-            </div>
-            <div class="lb-foot">
-              <button id="lb-back" class="key has-k hub-back-btn" type="button">Back</button>
-              <span class="lb-you"><b id="lb-you-name"></b><span class="lb-rank"><i id="lb-you-gem"></i><b id="lb-you-rank"></b></span></span>
-              <span id="lb-kit" class="lb-kit"></span>
-              <span id="lb-vs" class="lb-vs">VS</span>
-              <span class="lb-foe"><b id="lb-foe-name"></b><span id="lb-foe-sub"></span></span>
-              <button id="trail-go" class="key key-gold key-big" type="button"></button>
-            </div>
+              <div class="as-words">
+                <p class="as-kicker"><b id="as-no"></b><span id="as-kind"></span><span id="as-stamp" class="as-stamp"></span></p>
+                <h2 id="trail-name" class="as-name"></h2>
+                <p id="trail-text" class="as-text"></p>
+                <div class="as-facts">
+                  <span id="as-win" class="as-fact"><span id="as-win-art" class="as-fact-art"></span><span class="as-fact-words"><small id="as-win-label"></small><b id="as-win-name"></b></span></span>
+                  <span id="as-best" class="as-fact"><span class="as-fact-art"><i id="as-best-gem" class="lb-gem"></i></span><span class="as-fact-words"><small>Your best</small><b id="as-best-name"></b></span></span>
+                </div>
+                <div class="as-acts">
+                  <button id="as-side" class="key as-side" type="button" hidden></button>
+                  <span class="ink-gap"></span>
+                  <button id="trail-go" class="key key-gold key-big as-go" type="button"></button>
+                </div>
+              </div>
+            </section>
+            <button id="as-next" class="as-peek as-browse" type="button"></button>
           </div>
-          <div id="lobby-tiles" class="lobby-tiles" role="group" aria-label="Areas"></div>
-          <div class="lobby-progress"><span id="lb-progress-text"></span><div id="lb-bar" class="lb-bar"></div><kbd>A</kbd><kbd>D</kbd></div>
         </div>
         <div class="hub-pane hub-panel" data-pane="ch2" hidden>
           <div class="ink-mode box">
@@ -501,23 +519,64 @@
         <div class="pc-panel box">
           <div class="pc-stage">
             <span id="pc-online" class="pc-online"></span>
+            <span id="pc-follows" class="pc-follows" hidden>Added you</span>
             <canvas id="pc-you" aria-hidden="true"></canvas>
           </div>
           <div class="pc-body">
-            <p id="pc-title" class="pc-title"></p>
-            <h2 id="pc-name" class="pc-name"></h2>
-            <p class="pc-rank"><i id="pc-gem" class="lb-gem"></i><b id="pc-rank"></b><span id="pc-points"></span><span id="pc-place" class="pc-place"></span></p>
-            <dl class="pc-stats">
-              <div><dt>Areas cleared</dt><dd id="pc-done"></dd></div>
-              <div><dt>Playtime</dt><dd id="pc-time"></dd></div>
-              <div><dt>Difficulty</dt><dd id="pc-diff"></dd></div>
-              <div><dt>Joined</dt><dd id="pc-joined"></dd></div>
-            </dl>
-            <div class="pc-row-head"><small>Bosses</small><span id="pc-medal-count"></span></div>
-            <div id="pc-medals" class="pc-medals"></div>
-            <div class="pc-row-head"><small>Gear</small><span id="pc-kit-name"></span></div>
-            <div id="pc-kit" class="pc-kit"></div>
-            <div id="pc-titles" class="pc-titles" role="group" aria-label="Your title" hidden></div>
+            <div class="pc-head">
+              <div class="pc-head-words">
+                <p id="pc-title" class="pc-title"></p>
+                <h2 id="pc-name" class="pc-name"></h2>
+                <p class="pc-rank"><i id="pc-gem" class="lb-gem"></i><b id="pc-rank"></b><span id="pc-points"></span><span id="pc-place" class="pc-place"></span></p>
+              </div>
+              <div class="pc-react" role="group" aria-label="React to this card, once">
+                <button id="pc-like" class="pc-react-key" type="button" aria-label="Give a heart"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20 3.2 11.4A5 5 0 0 1 12 4.6a5 5 0 0 1 8.8 6.8Z" /></svg><b id="pc-likes">0</b></button>
+                <button id="pc-dislike" class="pc-react-key bad" type="button" aria-label="Give a broken heart"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20 3.2 11.4A5 5 0 0 1 11 4.4l1.6 4.4-2.4 3 2.6 3.2Z" /><path d="M13.6 19.2 15.4 15l-2.4-3 2.2-3.2-1-3.9a5 5 0 0 1 6.6 6.5Z" /></svg><b id="pc-dislikes">0</b></button>
+              </div>
+            </div>
+            <div id="pc-tabs" class="pc-tabs" role="tablist" aria-label="Card">
+              <button class="pc-tab on" type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+              <button class="pc-tab" type="button" role="tab" data-tab="collection" aria-selected="false">Collection</button>
+              <button class="pc-tab" type="button" role="tab" data-tab="social" aria-selected="false">Social</button>
+            </div>
+            <section class="pc-page" data-tab="overview">
+              <dl class="pc-stats">
+                <div><dt>Areas cleared</dt><dd id="pc-done"></dd></div>
+                <div><dt>Playtime</dt><dd id="pc-time"></dd></div>
+                <div><dt>Difficulty</dt><dd id="pc-diff"></dd></div>
+                <div><dt>Joined</dt><dd id="pc-joined"></dd></div>
+              </dl>
+              <p id="pc-activity" class="pc-activity"></p>
+              <div id="pc-split" class="pc-split" hidden></div>
+              <div class="pc-row-head"><small>Bosses</small><span id="pc-medal-count"></span></div>
+              <div id="pc-medals" class="pc-medals"></div>
+              <div class="pc-row-head"><small>Gear on</small><span id="pc-kit-name"></span></div>
+              <div id="pc-kit" class="pc-kit"></div>
+              <div id="pc-titles" class="pc-titles" role="group" aria-label="Your title" hidden></div>
+            </section>
+            <section class="pc-page" data-tab="collection" hidden>
+              <div class="pc-row-head"><small>All gear</small><span id="pc-gear-count"></span></div>
+              <div id="pc-gear-all" class="pc-grid"></div>
+              <div class="pc-row-head"><small>Wearing</small></div>
+              <dl id="pc-wear" class="pc-wear"></dl>
+              <div class="pc-row-head"><small>Clothes found</small><span id="pc-cloth-count"></span></div>
+              <div id="pc-closet" class="pc-grid"></div>
+              <div class="pc-row-head"><small>Runes</small><span id="pc-rune-count"></span></div>
+              <div id="pc-runes" class="pc-grid"></div>
+              <dl class="pc-stats pc-finds">
+                <div><dt>Chests found</dt><dd id="pc-chests"></dd></div>
+                <div><dt>Coins</dt><dd id="pc-coins"></dd></div>
+              </dl>
+            </section>
+            <section class="pc-page" data-tab="social" hidden>
+              <dl class="pc-stats pc-social">
+                <div><dt>Added by</dt><dd id="pc-followers"></dd></div>
+                <div><dt>Has added</dt><dd id="pc-following"></dd></div>
+                <div><dt>Hearts</dt><dd id="pc-hearts"></dd></div>
+              </dl>
+              <div class="pc-row-head"><small>Friends you share</small><span id="pc-mutual-count"></span></div>
+              <div id="pc-mutual" class="pc-mutual"></div>
+            </section>
             <p id="pc-note" class="pc-note"></p>
           </div>
         </div>

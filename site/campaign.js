@@ -1206,7 +1206,8 @@ export const DRAIN_ROAD = {
   fallLine: null,
   logs: [],
   rollers: [],
-  foes: [{ ...MAFIA_MAN, kind: 'guard', x: DR.SMUGGLER.x, y: DR.SMUGGLER.y, see: 900, f: 1, hold: true }],
+  // The smuggler: his carbine, his volleys, his trolley's cover (a far shot glances off it; inside COVER_REACH you move him).
+  foes: [{ ...MAFIA_MAN, kind: 'guard', x: DR.SMUGGLER.x, y: DR.SMUGGLER.y, see: 900, f: 1, hold: true, gun: RIFLE, volley: true, cover: DR.COVER_REACH }],
   props: [],
   story: [
     { x: 3330, l: true, text: 'The grate’s been cut.', mine: true },
@@ -1217,12 +1218,16 @@ export const DRAIN_ROAD = {
     { x: 2440, l: true, text: 'His crates, down here.', mine: true },
     { x: 2420, l: true, who: HARROW, radio: true, text: 'Don’t touch them.', mine: true },
     { x: 1560, l: true, who: HARROW, radio: true, text: 'There’s a man ahead of you.', mine: true },
-    { x: 1540, l: true, text: 'How do you know that?', mine: true },
+    // No answer: the radio's hiss (Adrian picked it, Dec 11).
+    { x: 1540, l: true, text: 'How do you know that?', mine: true, sound: 'radiohiss', soundAt: 1500 },
   ],
-  events: [],
+  // Dec 11 (his pick of my extra line): shoot the Boss's crates and Harrow hears it.
+  events: [{ on: 'dt', at: 1, lines: [{ who: HARROW, radio: true, text: 'I said don’t touch them.', mine: true }] }],
   lessons: [
     { x: 1420, l: true, title: 'Jump', text: 'Jump the gap. Fall and you start back at the last flag.', keys: ['W', 'Space'], touch: 'Push up on the left control', show: ['stick', 'pad'] },
-    { x: 1100, l: true, title: 'Dash', text: 'For a moment nothing touches you. Go through his rounds.', keys: ['Shift'], touch: 'Tap the dash button', show: ['dash'], ground: true },
+    // Dec 11 (Adrian: time holds at his first volley till you dash, once): the card comes when his first round is about to hit you
+    // (`on` 'volley', the room's `dv`), and Shift closes it with the dash (client.js `dash` cards).
+    { x: 1100, l: true, on: 'volley', dash: true, title: 'Dash', text: 'For a moment nothing touches you. Go through his rounds.', keys: ['Shift'], touch: 'Tap the dash button', show: ['dash'] },
   ],
   start: DR.START,
   goal: DR.GOAL,
@@ -1635,29 +1640,47 @@ const CAGE_ROAD = {
   // The talk you wake up to, the Kennel Block's (Dec 8, docs/kennel.md): every line Adrian's pick, one at a time, from my drafts. They have
   // The Boss in the chair for the case's code he never knew; he covers for you. `who` is the speaker (Speaker: the base's loudspeaker, a
   // radio subtitle); `do` is a beat with no line (cage.js BEAT). Dec 9 (Adrian): Shade out, Otto and Calli in; Calli's four lines and
-  // Otto's second are mine. What each of them does on each line is cage.js's (`PLAN`), by its place here.
+  // Otto's second are mine. What each of them does on each line is cage.js's, by its place here (cage.js `N`: keep the two in step).
+  // Dec 12 (Adrian: "too much character ... idk who's talking"; the talk was unclear): Otto silent, a guard; the open is a blink on you,
+  // the pan to The Boss and Kalpe's slow walk to him before his first line (his words); Calli out of her door alone, Kalpe's "Where's
+  // Mae?", her "Oh, wait." and Mae falling out of a door in the ceiling (all his). Mine, from my drafts he took: William's cable house
+  // line, Mae's two after the fall, the laugh moved before "So it was you.", Kalpe's shooter line, Calli's "go and find them", Mae taking
+  // Calli's case line, "Floor, this time.", The Boss's "They're personal.".
   talk: [
-    { who: 'Kalpe', text: 'What’s the code to the case?' },
-    { who: 'The Boss', text: 'I never had it, and I never opened it.' },
-    { who: 'Kalpe', text: 'Then you’re no use to us.' },
-    { who: 'William', text: 'Number One wants him breathing, Kalpe.' },
-    { who: 'Kalpe', text: 'Tell me who sent this one after us.' },
+    { do: 'walk' },
+    { who: 'Kalpe', text: 'For the last time, what is the code to the case!' },
+    // Dec 12, later (Adrian's idea, my wording): he's tried to open it for years too; Kalpe's and William's from my draft A, his pick.
+    { who: 'The Boss', text: 'I’ve spent half my life trying to open that case, and I never could.' },
+    { who: 'Kalpe', text: 'Then I’m done asking.' },
+    { who: 'William', text: 'Number One still wants him alive, Kalpe.' },
+    { who: 'Kalpe', text: 'Tell me who sent the one in the cage.' },
     { who: 'The Boss', text: 'Never seen him before in my life.' },
-    { who: 'Otto', text: 'He’s lying.' },
-    { who: 'William', text: 'He had a gun on you at the cable house.' },
-    { who: 'Mae', text: 'Four of our names are crossed off his list.' },
-    { who: 'Kalpe', text: 'So it was you.' },
+    { who: 'William', text: 'He chased you all the way to the cable house.' },
+    // Dec 12, later (Adrian: Calli starts the talk once she's out; Mae jokes with her before anything else): Calli says why Mae is
+    // coming (she's been tracking the hunter), so Mae naming you means something. Mine, unseen.
+    { who: 'Calli', text: 'Has he talked yet?' },
+    { who: 'Kalpe', text: 'Only lies.' },
+    { who: 'Calli', text: 'Mae has been tracking whoever is hunting us.' },
+    { who: 'Kalpe', text: 'Where’s Mae?' },
+    { who: 'Calli', text: 'Oh, wait.' },
+    { do: 'fall' },
+    { who: 'Mae', text: 'You forgot me again.' },
+    { who: 'Calli', text: 'You were very quiet in there.' },
+    { who: 'Mae', text: 'Next time, put the door on the floor.' },
+    { who: 'Mae', text: 'That’s him, the one I’ve been tracking.' },
+    { who: 'Mae', text: 'He beat Ken, Emman, Bourbon and Harry.' },
     // Dec 9 (Adrian: his "they never leave a job half done" was nonsense here): no line, he only laughs (cage.js BEAT).
     { do: 'laugh' },
-    { who: 'Kalpe', text: 'Your friend across the gorge isn’t here to save you this time.' },
+    { who: 'Kalpe', text: 'So it was you.' },
+    { who: 'Kalpe', text: 'Whoever shot our men at the cable house can’t save you now.' },
     { do: 'boom' },
     { who: 'Speaker', text: 'Fire in the furnace hall!' },
     { who: 'Speaker', text: 'Somebody’s inside!' },
-    { who: 'Calli', text: 'Otto, William, find out who’s inside.' },
-    { who: 'Calli', text: 'If they’re here for the case, it can’t stay here.' },
+    { who: 'Calli', text: 'Otto, William, go and find them.' },
+    { who: 'Mae', text: 'If they came for the case, it can’t stay here.' },
     { who: 'Calli', text: 'We take it to Number One ourselves.' },
+    { who: 'Mae', text: 'Floor, this time.' },
     { who: 'Kalpe', text: 'I’ll finish you when I get back.' },
-    { who: 'Otto', text: 'That’s my furnace.' },
     { who: 'William', text: 'Greg, stay.' },
     // Your lines have no `who`: cage.js shows your name (Adrian, Dec 9: never "Sniper").
     // Dec 9 (Adrian, his pick B): you and The Boss, two lines each, a window for Otto and William to get ahead; first a beat, no words,
@@ -1666,7 +1689,7 @@ const CAGE_ROAD = {
     { who: '', text: 'Why did you cover for me?' },
     { who: 'The Boss', text: 'Because you can still hurt them, and I can’t.' },
     { who: '', text: 'You tried to kill me at the Speakeasy.' },
-    { who: 'The Boss', text: 'That was business, kid. This is personal.' },
+    { who: 'The Boss', text: 'That was business, kid. They’re personal.' },
   ],
   // Dec 9 (Adrian): nobody tells you about the swing; his tip, in play, only if the cage hasn't hit the tank 7 s after the talk (cage.js).
   swingTip: 'Swing into the tank, kid.',
@@ -5689,6 +5712,9 @@ const FIRE_EVERY = 55;
 const TOWER_FIRE = 44;
 // Emman's men (Area 5) shoot twice as often as a lookout, and the ones who chase you shoot on the run (Adrian, Nov 6: more challenge on a long road).
 const TRAPPER_FIRE = 33;
+// The Old Drain's smuggler (Dec 11): each volley held this many steps (his carbine's three rounds, 5 apart), then this long a pause.
+export const VOLLEY_ON = 11;
+export const VOLLEY_OFF = 48;
 const FIRE_REACH = 560;
 const RUN_SEE = 380;
 const SPRINT_AT = 140;
@@ -5928,6 +5954,9 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       // Area 14 (Nov 30, Adrian): Parcademy's soldiers (`so`, soldier.js's look), some with a rifle that never runs dry.
       if (foe.soldier) p.so = 1;
       if (foe.gun) Object.assign(p, { gun: foe.gun, ammo: 1e6 });
+      // Area 1's Old Drain (Dec 11): the smuggler fires in volleys (`volley`), and from behind his trolley a far shot glances (sim.js `cover`).
+      if (foe.volley) Object.assign(p, { volley: 1, vs: 0, vt: 0, rq: 0 });
+      if (foe.cover) p.cover = foe.cover;
       // The Way Down's two (Nov 30): out of sight and out of reach behind the woodpile until they stand up (`wayStep`).
       if (foe.hid) Object.assign(p, { hid: 1, i: 1e9 });
     }
@@ -6023,6 +6052,27 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   let poked = 0;
   // Any of the road's men hit at all (Area 1's two at the tent stop talking).
   let hitMen = 0;
+  // Area 1's Old Drain (Dec 11): his first volley close to you (dv, the page holds time there with the Dash card), when he dropped his
+  // lantern (dl, the step), rounds of yours into the Boss's crates (dt), when the brink's broken end went (dk, the step).
+  const drn = road.drain ? { dv: 0, dl: 0, dt: 0, dk: 0 } : null;
+  function drainBefore() {
+    // A round of yours that goes into his stack this step.
+    for (const b of game.bullets) {
+      if (b.o !== HUMAN || b.dr) continue;
+      const nx = b.x + b.vx;
+      if (DR.STACK.some(([x, w, n]) => nx > x && nx < x + w && b.y > 420 - DR.CH * n && b.y < 420)) {
+        b.dr = 1;
+        drn.dt++;
+      }
+    }
+  }
+  function drainStep() {
+    const sm = game.players.find((p) => p.volley);
+    if (sm?.vs && !drn.dl) drn.dl = game.tick;
+    if (!drn.dv && sm && me.i === 0 && game.bullets.some((b) => b.o === sm.id && Math.abs(b.x - me.x) < 150 && Math.abs(b.y - me.y) < 80)) drn.dv = 1;
+    // Landed past the gap: the end you jumped from goes into the channel.
+    if (!drn.dk && me.g && me.y === DR.CULVERT[2] && me.x < DR.GAP[0]) drn.dk = game.tick;
+  }
   // Area 1's tower: where the men who fell a storey lie, [x, y, facing, id].
   const bodies = [];
   // Area 1's accident board: men knocked off so far.
@@ -6543,6 +6593,23 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       // Area 1's smokers hear you coming even from a step up or down (Nov 27, Adrian: near them, "!" and they shoot).
       if (far <= p.see && (level || (p.bz === 'smoke' && Math.abs(me.y - p.y) < 100))) wake(p);
       else return busyKeys(p);
+    }
+    // Area 1's Old Drain (Dec 11, Adrian's pick B): the smuggler. He hears you on his row ("!"), drops his lantern, then fires down the
+    // culvert in volleys of three with a pause between (a dash, 0.27 s, goes through one volley). Holds his spot by the sump.
+    if (p.kind === 'guard' && p.volley) {
+      if (!p.vs) {
+        if (!level || far > p.see) return 0;
+        p.vs = 1;
+        p.rq = SHOCK;
+        game.fx.push({ k: 'heard', id: p.id, x: p.x, y: p.y, f: p.f });
+      }
+      p.f = Math.sign(dx) || p.f;
+      if (p.rq > 0) {
+        p.rq--;
+        return 0;
+      }
+      const t = p.vt++ % (VOLLEY_ON + VOLLEY_OFF);
+      return level && t < VOLLEY_ON ? KEY.SHOOT : 0;
     }
     // They hold their spot at the edge and fire whenever you're level (Adrian: "they won't move that much").
     if (p.kind === 'guard' && p.hold) {
@@ -7735,6 +7802,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       const onPlates = game.traps.filter((t) => t.g && plates.some((p) => onPlate(p, t.x, t.y)));
       if (phase === 'road') club?.before();
       if (phase === 'road') bank?.before();
+      if (drn) drainBefore();
       step(game, (id) => {
         if (id === HUMAN) return mine;
         return foeKeys(game.players.find((p) => p.id === id));
@@ -7747,6 +7815,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         aimed = aim();
       }
       if (hang) moveRope();
+      if (drn) drainStep();
       club?.after();
       bank?.after();
       // Each slot by the gear in it: K is the Sniper's, L the boss you beat.
@@ -7903,7 +7972,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         if (road.drop) startDrop();
         else phase = 'goal';
       }
-      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, at, lg: logs, br: barrels, ...(side ? { sd: side.at.map((v) => +(v >= 0)) } : {}), ...(road.train ? { rl: railsDown } : {}), op: open(), fl: falls, rk: rocks, bx: +boxed, go: +armed, fn: flown, fy: flyers, ...(rope ? { hw: hang ? [hang.low ? 2 : 1, Math.round(hang.len), Math.round(hang.th * 1000), hang.at] : [0] } : {}), pk: poked, hm: hitMen, kd: downs, ...(bodies.length ? { kb: bodies } : {}), oa: risen, cs: chests, cv: shown, cn: chest, ...(lift ? { lv: +atLift, dn: +rode } : {}), ...(road.shop ? { sh: +atShop, jn: +atJen, in: +inShop } : {}), ...(road.notice ? { nb: +atBoard } : {}), ...(road.shops ? { vd: +atSmith, an: +atAnvil } : {}), ...(sk ? { vd: +atSmith, ho: +atHole, ...sk.camp() } : {}), ...(hunt ? hunt.camp() : {}), ...(store ? { ...store.camp(), cj: storeJ } : {}), ...(drive ? drive.camp() : {}), bb: babies.map((b) => [Math.round(b.x), Math.round(b.y), b.f, b.st]), sq: squashed, ...(masked ? { md: maskDown, mo: maskOut, gd: gregCalls, tz: teaseT } : {}), ...(blades ? blades.camp() : {}), ...(root ? root.camp() : {}), ...(moss ? moss.camp() : {}), ...(club ? club.camp() : {}), ...(bank ? bank.camp() : {}), ...(road.lifts?.some((l) => l.hoist) ? { hs: lifts.map((f) => f.y) } : {}), ...(plates.length ? { pz: { p: down, g: gates.map((v) => Math.round(v * 100) / 100), l: lifts.map((f) => f.y) }, gc: shutOnYou, le: wentEmpty, gs: sprang } : {}), ...(crumbles.length || road.drop ? { cr: cracks, dp: dropAt, ms: mastT } : {}), ...(blasts.length ? { bl: blasts.map((B) => B.bt), ms: mastT } : {}), ...(dips.length ? { dq: dips.filter((p) => Math.round(p.dy)).map((p) => [p.x, Math.round(p.dy)]) } : {}), ...(chase ? { fr: front === null ? null : Math.round(front) } : {}), ...(grab ? { hc: crates.map((c) => [Math.round(c.x), Math.round(c.y)]), hr: rafts.map((f) => Math.round(f.x)), hb: ripped, ...(kegs.length ? { kg: kegs.map((s) => [s.st, s.t, Math.round(s.mx), Math.round(s.my)]) } : {}), ln: line && [line.k, Math.round(line.x), Math.round(line.y), +!!line.hold], ht: aimed && [aimed.k, Math.round(aimed.x), Math.round(aimed.y)], yk: yanked, cw: soaked, rp: ripped.filter(Boolean).length } : {}), ...(cage ? { ...clock?.camp(), pt: phaseT, lt: +looted } : {}), ...(stealth ? { sv: { w: watchers.map((s) => [Math.round(s.x), Math.round(s.a * 100) / 100, Math.round((s.heat / CAM_SEE) * 100) / 100, +s.sees]), b: beams.map((s) => [Math.round(s.x), +s.on]), v: vaultT, by: spotter && [Math.round(spotter.x), Math.round(spotter.y)] }, dg: hounds.map((h, i) => [Math.round(h.x), h.y, h.f, h.look, 0, 0, +(!h.awake && road.hounds[i].from !== undefined), h.id, h.awake ? 0 : houndPose(road.hounds[i])]), al: alarms, lk: vaultT.filter(Boolean).length, pt: phaseT } : {}), ...(fac ? { ...fac.camp(), hl: lever, lj: +liftJ, tj: +topJ } : {}) } })));
+      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, at, lg: logs, br: barrels, ...(side ? { sd: side.at.map((v) => +(v >= 0)) } : {}), ...(road.train ? { rl: railsDown } : {}), op: open(), fl: falls, rk: rocks, bx: +boxed, go: +armed, fn: flown, fy: flyers, ...(rope ? { hw: hang ? [hang.low ? 2 : 1, Math.round(hang.len), Math.round(hang.th * 1000), hang.at] : [0] } : {}), pk: poked, hm: hitMen, kd: downs, ...(bodies.length ? { kb: bodies } : {}), oa: risen, cs: chests, cv: shown, cn: chest, ...(lift ? { lv: +atLift, dn: +rode } : {}), ...(road.shop ? { sh: +atShop, jn: +atJen, in: +inShop } : {}), ...(road.notice ? { nb: +atBoard } : {}), ...(road.shops ? { vd: +atSmith, an: +atAnvil } : {}), ...(sk ? { vd: +atSmith, ho: +atHole, ...sk.camp() } : {}), ...(hunt ? hunt.camp() : {}), ...(store ? { ...store.camp(), cj: storeJ } : {}), ...(drive ? drive.camp() : {}), bb: babies.map((b) => [Math.round(b.x), Math.round(b.y), b.f, b.st]), sq: squashed, ...(masked ? { md: maskDown, mo: maskOut, gd: gregCalls, tz: teaseT } : {}), ...(blades ? blades.camp() : {}), ...(root ? root.camp() : {}), ...(moss ? moss.camp() : {}), ...(club ? club.camp() : {}), ...(bank ? bank.camp() : {}), ...(road.lifts?.some((l) => l.hoist) ? { hs: lifts.map((f) => f.y) } : {}), ...(plates.length ? { pz: { p: down, g: gates.map((v) => Math.round(v * 100) / 100), l: lifts.map((f) => f.y) }, gc: shutOnYou, le: wentEmpty, gs: sprang } : {}), ...(crumbles.length || road.drop ? { cr: cracks, dp: dropAt, ms: mastT } : {}), ...(blasts.length ? { bl: blasts.map((B) => B.bt), ms: mastT } : {}), ...(dips.length ? { dq: dips.filter((p) => Math.round(p.dy)).map((p) => [p.x, Math.round(p.dy)]) } : {}), ...(chase ? { fr: front === null ? null : Math.round(front) } : {}), ...(grab ? { hc: crates.map((c) => [Math.round(c.x), Math.round(c.y)]), hr: rafts.map((f) => Math.round(f.x)), hb: ripped, ...(kegs.length ? { kg: kegs.map((s) => [s.st, s.t, Math.round(s.mx), Math.round(s.my)]) } : {}), ln: line && [line.k, Math.round(line.x), Math.round(line.y), +!!line.hold], ht: aimed && [aimed.k, Math.round(aimed.x), Math.round(aimed.y)], yk: yanked, cw: soaked, rp: ripped.filter(Boolean).length } : {}), ...(cage ? { ...clock?.camp(), pt: phaseT, lt: +looted } : {}), ...(stealth ? { sv: { w: watchers.map((s) => [Math.round(s.x), Math.round(s.a * 100) / 100, Math.round((s.heat / CAM_SEE) * 100) / 100, +s.sees]), b: beams.map((s) => [Math.round(s.x), +s.on]), v: vaultT, by: spotter && [Math.round(spotter.x), Math.round(spotter.y)] }, dg: hounds.map((h, i) => [Math.round(h.x), h.y, h.f, h.look, 0, 0, +(!h.awake && road.hounds[i].from !== undefined), h.id, h.awake ? 0 : houndPose(road.hounds[i])]), al: alarms, lk: vaultT.filter(Boolean).length, pt: phaseT } : {}), ...(fac ? { ...fac.camp(), hl: lever, lj: +liftJ, tj: +topJ } : {}), ...(drn ?? {}) } })));
       game.fx = [];
     },
   };

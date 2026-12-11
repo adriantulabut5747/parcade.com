@@ -160,6 +160,8 @@ export const RIDERS = [
 export const RIDER_VX = -7;
 // Dec 9 (Adrian: they chased him the moment they dropped): a katana down on the cars lies there this long (1 s), then gets up after you.
 export const RIDER_DOWN = 30;
+// Dec 11 (Adrian: a catch felt like a bug, nothing said a dog had you): bitten, you're held flat under it this long (1.2 s) before the flag.
+export const BITE_T = 36;
 // The hall's gallery (Dec 7, Adrian: the stone wall over the tiles a balcony with railings and doors, the way on toward Parker, where the
 // rocket man comes from; later: lower): scenery, out of reach, its deck 140 over the hall floor; it stops short of the stair so you never
 // stand level with it on the landing. The booking office is built in under it. Doors on its back wall at `doors` (the last one his).

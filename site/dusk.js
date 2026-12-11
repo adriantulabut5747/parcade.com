@@ -5,7 +5,12 @@
 // ink at the hem; a cream shirt collar with a ribbon tie in team colour, gold buttons, a chained grimoire on the back hip, a big calligraphy
 // brush slung across her back, ink drops hanging in the air round her. After her ink connects (`skin`) she's a shadow: the whole of her goes
 // black and only the lenses glow. Every colour, size and detail here is mine, unconfirmed.
+// Dec 12 (Adrian: "revert dusk's old look, just enhance the anatomy and texture"; a redesign the same day was rejected): the same look,
+// with the skirt a real A-line over the legs (it was a tube round each thigh), folds and light on the coat, sleeves, skirt and hair, and
+// the coat's tails and the hanging ink drops on springs (springs.js): the tails trail on a run, lift in the air and slap down on a landing,
+// the drops lag and swing past when she stops. Live in a fight (`duskUnder`); portraits and films draw them still (`STAMP`).
 import { O, SCARF, SCARF_DARK, WARM, WARMC, TAU, INK, clamp, lerp, add, inked, limb, hand, shoe, tube, headPath, drawFace, torsoPath, angOf, stampSniper, sniperBody } from './sniper.js';
+import { swayer } from './springs.js';
 
 export const BUFF = 1.08;
 const ell = (g, fill, x, y, a, b, r = 0) => {
@@ -44,6 +49,7 @@ const init = () => {
   LEG_W = O.limbW + 0.6;
   HAND = O.handR * 1.04;
 };
+let STAMP = false;
 
 // ---------- Head ----------
 // Heavy lids over drawFace's eyes: skin over their tops and a lid line slanting down toward the nose, a lash flick at the outer end.
@@ -130,9 +136,12 @@ function glasses(g, face, look, dark) {
 // bangs swept across the brow (the long lock between the eyes), into the far strand's inner edge.
 const BOB = [
   ['M', 0.88, 0.92], ['Q', 1.08, 0.3, 1.0, -0.45], ['C', 0.8, -1.06, -0.4, -1.18, -0.86, -0.84], ['Q', -1.14, -0.42, -1.1, 0.5],
-  ['L', -1.06, 0.95], ['L', -0.92, 0.85], ['L', -0.78, 0.97], ['L', -0.66, 0.85], ['L', -0.56, 0.94], ['Q', -0.5, 0.5, -0.52, 0.0],
-  ['L', -0.34, 0.12], ['L', -0.2, -0.16], ['L', 0.14, 0.34], ['L', 0.26, -0.14], ['L', 0.44, 0.1], ['L', 0.58, -0.16], ['L', 0.74, 0.08],
-  ['Q', 0.8, 0.55, 0.74, 0.96],
+  ['L', -1.06, 0.95], ['L', -0.92, 0.85], ['L', -0.78, 0.97], ['L', -0.66, 0.85], ['L', -0.56, 0.94], ['Q', -0.48, 0.6, -0.5, 0.1],
+  // Dec 12 (Adrian: "change dusks bangs... same idea, intimidating"): the far side lock to a point at the cheek, then a heavy fringe cut
+  // in sharp spikes: a long one outside each eye and one between them (where her old lock was), short teeth over the lenses; the near lock
+  // down past the jaw to a point.
+  ['L', -0.5, 0.62], ['L', -0.42, 0.0], ['Q', -0.36, 0.2, -0.3, 0.42], ['L', -0.2, 0.02], ['L', -0.06, 0.2], ['L', 0.06, -0.02],
+  ['Q', 0.14, 0.2, 0.2, 0.44], ['L', 0.32, 0.02], ['L', 0.46, 0.2], ['L', 0.58, 0.0], ['Q', 0.66, 0.22, 0.74, 0.46], ['Q', 0.86, 0.7, 0.7, 1.12],
 ];
 function bob(g, rx, ry) {
   for (const [k, ...v] of BOB) {
@@ -157,7 +166,7 @@ function duskHead(g, face, blink, look, skin) {
   g.save();
   g.clip();
   // The hair's shadow down the face under the bangs.
-  ell(g, skin ? 'rgba(0,0,0,.3)' : 'rgba(40,44,70,.16)', rx * 0.3, ry * 0.05, rx * 0.8, ry * 0.3);
+  ell(g, skin ? 'rgba(0,0,0,.3)' : 'rgba(30,34,60,.24)', rx * 0.22, ry * 0.18, rx * 0.86, ry * 0.26);
   if (WARM) ell(g, WARMC + '.28)', 0, ry * 1.04, rx * 0.78, ry * 0.24);
   g.restore();
   g.beginPath();
@@ -175,12 +184,27 @@ function duskHead(g, face, blink, look, skin) {
   g.strokeStyle = 'rgba(0,0,0,.45)';
   g.lineWidth = 0.8;
   g.beginPath();
-  for (const [x0, y0, cx, cy, x1, y1] of [[-0.6, -0.78, -0.98, -0.3, -0.9, 0.82], [-0.2, -0.95, -0.66, -0.4, -0.7, 0.8], [0.4, -0.9, 0.3, -0.5, 0.18, 0.28], [0.8, -0.55, 0.9, 0.0, 0.84, 0.8]]) {
+  for (const [x0, y0, cx, cy, x1, y1] of [[-0.6, -0.78, -0.98, -0.3, -0.9, 0.82], [-0.2, -0.95, -0.66, -0.4, -0.7, 0.8], [0.8, -0.55, 0.9, 0.0, 0.8, 0.86], [-0.14, -0.9, -0.26, -0.3, -0.3, 0.34], [0.26, -0.92, 0.2, -0.3, 0.2, 0.36], [0.66, -0.76, 0.72, -0.2, 0.72, 0.38]]) {
     g.moveTo(x0 * rx, y0 * ry);
     g.quadraticCurveTo(cx * rx, cy * ry, x1 * rx, y1 * ry);
   }
   g.stroke();
   for (const [x0, y0, x1, y1] of [[-0.66, -0.66, -0.46, -0.82], [-0.32, -0.9, -0.12, -0.95], [0.04, -0.96, 0.18, -0.95], [0.34, -0.9, 0.4, -0.88]]) line(g, C.shine, 1.3, x0 * rx, y0 * ry, x1 * rx, y1 * ry);
+  // Finer strands through the fall, and a soft second gloss lower down the back of the bob.
+  g.strokeStyle = 'rgba(0,0,0,.3)';
+  g.lineWidth = 0.45;
+  g.beginPath();
+  for (const [x0, y0, cx, cy, x1, y1] of [[-0.4, -0.86, -0.84, -0.2, -0.8, 0.86], [-0.84, -0.4, -1.04, 0.2, -0.98, 0.9], [0.6, -0.74, 0.74, -0.2, 0.66, 0.5]]) {
+    g.moveTo(x0 * rx, y0 * ry);
+    g.quadraticCurveTo(cx * rx, cy * ry, x1 * rx, y1 * ry);
+  }
+  g.stroke();
+  g.strokeStyle = skin ? 'rgba(120,140,170,.18)' : 'rgba(170,190,220,.32)';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.moveTo(-rx * 1.0, ry * 0.1);
+  g.quadraticCurveTo(-rx * 0.96, ry * 0.5, -rx * 0.84, ry * 0.7);
+  g.stroke();
   glasses(g, face, look, skin);
 }
 
@@ -212,9 +236,7 @@ function drop(g, x, y, r, fill) {
   if (fill !== '#000') ell(g, 'rgba(160,190,255,.45)', x - r * 0.35, y - r * 0.2, r * 0.25, r * 0.45);
 }
 // The long coat's tails from the waist, behind the legs, blown back with speed, the hem ragged and dripping ink.
-function coatTails(g, P, r, C) {
-  const s = clamp((P.vx || 0) * 0.035, 0, 8);
-  const lift = P.air ? 4 : 0;
+function coatTails(g, P, r, C, s = clamp((P.vx || 0) * 0.035, 0, 8), lift = P.air ? 4 : 0) {
   const B = add(r.hip, r.R(-O.bot - 0.5, -2));
   const A = add(r.hip, r.R(O.bot - 0.5, -2));
   const len = O.hipH - 4;
@@ -272,6 +294,17 @@ function duskTorso(g, P, r, look, C) {
   g.clip();
   ell(g, 'rgba(0,0,0,.3)', -O.bot, -T * 0.45, 3.5, T * 0.8);
   ell(g, 'rgba(255,255,255,.08)', O.top * 0.5, -T * 0.75, 2.2, 3.4, 0.3);
+  // Folds pulled in at the waist, a rim of light down the front edge.
+  g.strokeStyle = 'rgba(0,0,0,.35)';
+  g.lineWidth = 0.6;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-2.6, -T + 4);
+  g.quadraticCurveTo(-1.6, -T * 0.45, -2.2, -2.6);
+  g.moveTo(-4.6, -T * 0.55);
+  g.quadraticCurveTo(-3.4, -T * 0.3, -3.8, -2.8);
+  g.stroke();
+  line(g, 'rgba(150,175,230,.22)', 0.8, O.top + 0.6, -T + 2, O.bot - 0.4, -2.5);
   if (WARM) ell(g, WARMC + '.24)', 0, 1.5, 8, 2.5);
   g.restore();
   g.beginPath();
@@ -285,17 +318,19 @@ function duskTorso(g, P, r, look, C) {
   // The belt, a gold buckle, the grimoire chained at the back hip.
   inked(g, '#1a1410', () => g.roundRect(-O.bot - 0.6, -3.2, O.bot * 2 + 1.2, 2.6, 0.9), 1.1);
   inked(g, C.trim, () => g.roundRect(1.8, -3.5, 2.8, 3.2, 0.6), 0.7);
-  g.fillStyle = C.trim;
+  g.strokeStyle = C.trim;
+  g.lineWidth = 0.45;
   for (let k = 0; k < 4; k++) {
     g.beginPath();
-    g.arc(-3 - k * 0.9, -1 + k * 1.1, 0.45, 0, TAU);
-    g.fill();
+    g.ellipse(-3 - k * 0.9, -1 + k * 1.1, 0.7, 0.4, k % 2 ? 0.9 : -0.6, 0, TAU);
+    g.stroke();
   }
   g.save();
   g.translate(-O.bot + 0.2, 3.6);
   g.rotate(0.18);
+  inked(g, '#e6dcc4', () => g.roundRect(-2.4, -2, 6, 7, 0.6), 0.8);
   inked(g, C.book, () => g.roundRect(-3, -2.6, 6, 7, 0.8), 1);
-  inked(g, '#e6dcc4', () => g.rect(2.2, -2, 0.9, 5.8), 0.5);
+  line(g, 'rgba(255,255,255,.12)', 0.6, -2.2, -2, 2.2, -2);
   for (const [x, y] of [[-3, -2.6], [3, -2.6], [-3, 4.4], [3, 4.4]]) ell(g, C.trim, x, y, 0.8, 0.8);
   ell(g, C.trim, 0, 0.9, 1.1, 1.1);
   g.restore();
@@ -346,25 +381,63 @@ function duskLeg(g, P, r, i, C) {
   const L = r.legs[i];
   const near = i === 0;
   limb(g, LEG_W, [r.hips[i], L.j, L.e], near);
-  // The dark skirt to just over the knee.
-  tube(g, r.hips[i], L.j, 6.2, near ? C.skirt : C.far, 2.8);
+  // A soft sheen down the near stocking.
+  if (near) line(g, 'rgba(150,170,220,.22)', 0.7, lerp(L.j[0], L.e[0], 0.12) + 0.9, lerp(L.j[1], L.e[1], 0.12), lerp(L.j[0], L.e[0], 0.72) + 0.9, lerp(L.j[1], L.e[1], 0.72));
   shoe(g, L.e, P.feet[i].ang || 0, near);
+}
+// The dark skirt over both legs to just over the knee: an A-line from the waist, its hem following the knees, pleats down it.
+function skirt(g, P, r, C) {
+  const h = [0, 1].map((i) => [lerp(r.hips[i][0], r.legs[i].j[0], 0.86), lerp(r.hips[i][1], r.legs[i].j[1], 0.86)]);
+  const [a, b] = h[0][0] < h[1][0] ? [h[0], h[1]] : [h[1], h[0]];
+  const tl = add(r.hip, r.R(-O.bot - 0.2, -2));
+  const tr = add(r.hip, r.R(O.bot + 0.2, -2));
+  const lo = Math.max(a[1], b[1]);
+  inked(g, grad(g, 0, tl[1], 0, lo + 2, C.skirt, C.far), () => {
+    g.moveTo(tl[0], tl[1]);
+    g.quadraticCurveTo(tl[0] - 1.6, lerp(tl[1], a[1], 0.6), a[0] - 3, a[1] + 1);
+    g.quadraticCurveTo((a[0] + b[0]) / 2, lo + 2.6, b[0] + 3, b[1] + 1);
+    g.quadraticCurveTo(tr[0] + 1.6, lerp(tr[1], b[1], 0.6), tr[0], tr[1]);
+    g.closePath();
+  }, 1.4);
+  g.strokeStyle = 'rgba(0,0,0,.4)';
+  g.lineWidth = 0.6;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const u of [0.3, 0.55, 0.8]) {
+    g.moveTo(lerp(tl[0], tr[0], u), tl[1] + 2);
+    g.lineTo(lerp(a[0] - 3, b[0] + 3, u), lerp(a[1], b[1], u) + 1.4);
+  }
+  g.stroke();
+  line(g, 'rgba(160,180,220,.16)', 0.8, a[0] - 2, a[1] + 0.6, b[0] + 2, b[1] + 0.6);
 }
 function duskBack(g, P, r, t, look) {
   const C = LOOK[!!look.skin];
-  // Ink drops hanging in the air beside her.
-  const w = Math.sin(t * 2.2) * 1.5;
-  for (const [x, y, s] of [[-13, -4, 1.5], [-10, 10 + w, 1.1], [12, 2 - w, 1.2]]) drop(g, r.sh[0] + x, r.sh[1] + y, s, look.skin ? '#000' : INKY);
-  coatTails(g, P, r, C);
+  if (!STAMP) {
+    drops(g, r, t, [0, 0], look.skin);
+    coatTails(g, P, r, C);
+  }
   const hs = P.hands || [];
   limb(g, ARM_W, [r.fS, r.farArm.j, r.farArm.e], false);
   tube(g, r.fS, r.farArm.j, 5, C.far, 2.4);
   band(g, r.farArm, 0.6, 0.86, ARM_W, C.far);
   band(g, r.farArm, 0.86, 0.95, ARM_W, look.skin ? C.far : '#b8ad98');
+  crease(g, r.farArm);
   hand(g, r.farArm.e, HAND * 0.94, hs[1] || 'fist', angOf(r.farArm.j, r.farArm.e), false);
   duskLeg(g, P, r, 1, C);
   duskLeg(g, P, r, 0, C);
+  skirt(g, P, r, C);
   duskTorso(g, P, r, look, C);
+}
+// Ink drops hanging in the air beside her, each lagging by its share of lag (springs).
+function drops(g, r, t, lag, dark) {
+  const w = Math.sin(t * 2.2) * 1.5;
+  for (const [x, y, s, k] of [[-13, -4, 1.5, 0.8], [-10, 10 + w, 1.1, 1.2], [12, 2 - w, 1.2, 1]]) drop(g, r.sh[0] + x + lag[0] * k, r.sh[1] + y + lag[1] * k, s, dark ? '#000' : INKY);
+}
+// A crease across the sleeve at the elbow.
+function crease(g, L) {
+  const a = angOf(L.j, L.e) + Math.PI / 2;
+  const c = [lerp(L.j[0], L.e[0], 0.12), lerp(L.j[1], L.e[1], 0.12)];
+  line(g, 'rgba(0,0,0,.4)', 0.55, c[0] - Math.cos(a) * 1.6, c[1] - Math.sin(a) * 1.6, c[0] + Math.cos(a) * 1.2, c[1] + Math.sin(a) * 1.2);
 }
 // The near arm: the coat sleeve to the wrist and a cream cuff (the front sprite isn't told about `skin`, so its sleeve is the dark one).
 function duskFront(g, r, shape) {
@@ -372,17 +445,41 @@ function duskFront(g, r, shape) {
   tube(g, r.nS, r.nearArm.j, 5, '#232b42', 2.4);
   band(g, r.nearArm, 0.5, 0.86, ARM_W, '#232b42');
   band(g, r.nearArm, 0.86, 0.95, ARM_W, '#d8ccb4');
+  crease(g, r.nearArm);
   hand(g, r.nearArm.e, HAND, shape, angOf(r.nearArm.j, r.nearArm.e), true);
 }
 
-const DUSK_C = { id: 'du', back: duskBack, front: duskFront, head: duskHead };
+// The tails' swing (back with her speed, up when falling, slapped down on a landing) and the drops' lag (two springs).
+const sway = swayer([], [
+  [150, 10, (vx, vy, ax, ay, f) => clamp(vx * f * 0.03 + ax * f * 0.0015, -1.5, 8), -2, 9],
+  [110, 7, (vx, vy) => clamp(vy * 0.012, -2, 6), -3, 7],
+  [45, 4.6, (vx) => -vx * 0.03, -10, 10],
+  [45, 4.6, (vx, vy) => -vy * 0.018, -8, 8],
+]);
+// Behind her baked back (sniper.js C.under): the drops and the tails, live.
+function duskUnder(g, P, r, o, dx) {
+  const S = sway(o);
+  const f = o.f || 1;
+  g.save();
+  g.translate(dx, 0);
+  drops(g, r, (o.t ?? 0) / 1000, [(S.s[2] * f) / BUFF, S.s[3] / BUFF], o.skin);
+  coatTails(g, P, r, LOOK[!!o.skin], S.s[0], S.s[1]);
+  g.restore();
+}
+
+const DUSK_C = { id: 'du', back: duskBack, front: duskFront, head: duskHead, under: duskUnder };
 // In a fight, stamped from sprites like the Sniper, BUFF times his size. look: { color, warm }.
 export function stampDusk(g, o, look, gun) {
   init();
   g.save();
   g.scale(BUFF, BUFF);
-  stampSniper(g, o, { ...look, cape: 'none' }, gun, DUSK_C);
-  g.restore();
+  STAMP = true;
+  try {
+    stampSniper(g, o, { ...look, cape: 'none' }, gun, DUSK_C);
+  } finally {
+    STAMP = false;
+    g.restore();
+  }
 }
 // Portraits and films. A film's reach points are world points, so they're scaled back to land where the film put them (her cup at tea).
 export function duskBody(g, o, bob, swing, air, look, reach, gun, draw) {

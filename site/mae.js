@@ -105,7 +105,7 @@ export function addMaeStates() {
 function maeState(o, L) {
   if (o.kit?.k === 'call') return ['maecall', Math.min(5, Math.floor(o.kit.u * 6))];
   const t = o.t ?? 0;
-  if (!o.ground || Math.abs(o.vx ?? 0) > 1 || o.dash || o.teeter || (o.hitAgo ?? 1e9) < 480 || o.throwing > 0) return null;
+  if (!o.ground || Math.abs(o.vx ?? 0) > 1 || o.dash || o.teeter || (o.hitAgo ?? 1e9) < 480 || o.throwing > 0 || o.cast) return null;
   if (L && (t - L.landAt < 330 || t - L.turnAt < 270 || t - L.brakeAt < 430 || t - L.dashAt < 900)) return null;
   return ['maeidle', Math.floor((((t / 8000) % 1) + 1) % 1 * 24)];
 }

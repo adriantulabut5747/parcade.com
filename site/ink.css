@@ -4082,7 +4082,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 }
 
 /* ----- The areas (Play): the poster's words and boss on the still, the tiles, the face-off bar along the foot ----- */
-#trail.hub[data-view='areas'] .lobby {
+#trail.hub[data-pane='areas'] .lobby {
   display: contents;
 }
 
@@ -8882,4 +8882,1777 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 .list-slot.picked:focus-visible {
   outline: 2px solid var(--ink-cream);
   outline-offset: 2px;
+}
+
+/* ===================== Dec 12, the /rate's flaws still open after the Lobby's pieces were styled ===================== */
+/* Flaw 1: Play's J cap moves to its top right corner on a PC, so the boss's name has the width and isn't cut ("Mech Willia..."). */
+:root:not(.touch) #trail.hub .hub-play {
+  position: relative;
+}
+
+:root:not(.touch) #trail.hub .hub-play:not(:disabled)::after {
+  position: absolute;
+  right: calc(10 * var(--u));
+  top: calc(10 * var(--u));
+}
+
+:root:not(.touch) #trail.hub .hub-play-words {
+  min-width: 0;
+  flex: 1;
+}
+
+:root:not(.touch) #trail.hub #hub-play-name {
+  font-size: calc(19 * var(--u));
+}
+
+:root:not(.touch) #trail.hub .hub-play-go {
+  margin-right: calc(24 * var(--u));
+}
+
+/* Flaw 14: your name and rank are top left; the areas' foot shows only your kit. */
+#trail.hub .lb-foot .lb-you {
+  display: none;
+}
+
+/* Flaws 16-17: on a phone a word under each of your things, and the board and difficulty chips say what they are. */
+:root.touch #trail.hub[data-view='lobby'] .hub-side-key {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: calc(var(--hk) + 18px);
+  height: calc(var(--hk) + 14px);
+  padding: 0;
+}
+
+:root.touch #trail.hub[data-view='lobby'] .hub-side-key span {
+  display: block;
+  flex: none;
+  font: 700 11px / 1 Sora, sans-serif;
+}
+
+:root.touch #trail.hub[data-view='lobby'] .hub-side-key svg {
+  width: calc(var(--hk) - 16px);
+  height: calc(var(--hk) - 16px);
+  padding: 4px;
+}
+
+/* A card still loading (or before the SQL is run): no title or "seen" claim about someone we don't know yet. */
+#pcard.partial :is(.pc-title, .pc-online) {
+  visibility: hidden;
+}
+
+/* Flaws 10-11: a tile with no still holds the boss (or his dark shape while locked), standing on the tile's foot behind its words. */
+#trail.hub .lb-tile-art {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  translate: -50% 0;
+  height: 76%;
+  aspect-ratio: 0.85;
+  pointer-events: none;
+}
+
+#trail.hub .lb-tile-art[hidden] {
+  display: none;
+}
+
+#trail.hub .lb-tile :is(.lb-tile-words, .lb-tile-lock, .lb-tile-medal) {
+  z-index: 1;
+}
+
+#trail.hub .lb-tile.locked.has-art .lb-tile-lock {
+  place-items: start end;
+  padding: calc(8 * var(--u));
+}
+
+#trail.hub .lb-tile.locked.has-art .lb-tile-lock svg {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+
+/* ===================== Dec 12 (Adrian: "2 online" on Friends, boss faces on the card, news from Supabase, the small fixes; more on a
+   card "when you stalk them": activity and playtime by mode, social, all their loadouts, a heart react once, forever). Mine. ===== */
+
+/* ----- The card's medal cells: the boss's face (lit once beaten, a dark shape until), his medal top right, his area bottom left ----- */
+#pcard .pc-medal {
+  position: relative;
+  display: block;
+  width: calc(56 * var(--u));
+  height: calc(64 * var(--u));
+  overflow: hidden;
+}
+
+#pcard .pc-medal-face {
+  position: absolute;
+  left: 50%;
+  bottom: calc(4 * var(--u));
+  translate: -50% 0;
+  height: 86%;
+  aspect-ratio: 0.85;
+}
+
+#pcard .pc-medal i,
+#pcard .pc-medal.won i {
+  position: absolute;
+  right: calc(3 * var(--u));
+  top: calc(3 * var(--u));
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  border: 0;
+}
+
+#pcard .pc-medal:not(.won) i {
+  display: none;
+}
+
+#pcard .pc-medal b {
+  position: absolute;
+  left: calc(5 * var(--u));
+  bottom: calc(3 * var(--u));
+  text-shadow: 0 1px 0 var(--ink);
+}
+
+#pcard .pc-medal.won {
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1.5px rgba(255, 211, 92, 0.35);
+}
+
+/* ----- The card's head: the words, and the heart and broken heart to the right ----- */
+#pcard .pc-head {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(16 * var(--u));
+}
+
+#pcard .pc-head-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+}
+
+#pcard .pc-react {
+  flex: none;
+  display: flex;
+  gap: calc(8 * var(--u));
+}
+
+#pcard .pc-react-key {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  min-height: 44px;
+  padding: 0 calc(12 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: #2a241b;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+  color: var(--ink-text);
+  font: italic 800 calc(18 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  cursor: pointer;
+}
+
+#pcard .pc-react-key svg {
+  width: calc(22 * var(--u));
+  height: calc(20 * var(--u));
+  fill: none;
+  stroke: var(--ink-cream);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+#pcard .pc-react-key:hover:where(:root:not(.touch) *):not(:disabled) {
+  background: #332c21;
+}
+
+#pcard .pc-react-key:disabled {
+  cursor: default;
+  box-shadow: 0 2px 0 var(--ink);
+  translate: 0 2px;
+}
+
+#pcard .pc-react-key:disabled:not(.chosen) {
+  color: var(--ink-dim);
+}
+
+#pcard .pc-react-key:disabled:not(.chosen) svg {
+  stroke: var(--ink-dim);
+}
+
+#pcard .pc-react-key.chosen svg {
+  fill: var(--ink-red);
+  stroke: var(--ink);
+}
+
+#pcard .pc-react-key.bad.chosen svg {
+  fill: #8f8572;
+}
+
+/* "Added you", under the online line on the stage. */
+#pcard .pc-follows {
+  position: absolute;
+  left: calc(16 * var(--u));
+  top: calc(52 * var(--u));
+  z-index: 1;
+  padding: calc(4 * var(--u)) calc(10 * var(--u));
+  border: 2px solid var(--ink-gold);
+  border-radius: calc(8 * var(--u));
+  background: rgba(6, 7, 8, 0.6);
+  font: 700 max(12px, calc(13 * var(--u))) Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#pcard .pc-follows[hidden] {
+  display: none;
+}
+
+/* ----- The card's tabs: a sunk well, the picked one cream (the kit's tabs) ----- */
+#pcard .pc-tabs {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #2c261d;
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-well);
+}
+
+#pcard .pc-tab {
+  min-height: 40px;
+  padding: 0 calc(16 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  cursor: pointer;
+}
+
+#pcard .pc-tab.on {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#pcard .pc-page {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+}
+
+#pcard .pc-page[hidden] {
+  display: none;
+}
+
+/* ----- Overview: where they are, their playtime by mode ----- */
+#pcard .pc-activity {
+  margin: 0;
+  font: 600 max(13px, calc(14 * var(--u))) / 1.3 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#pcard .pc-activity:empty {
+  display: none;
+}
+
+#pcard .pc-split {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+}
+
+#pcard .pc-split[hidden] {
+  display: none;
+}
+
+#pcard .pc-split-bar {
+  display: flex;
+  gap: 2px;
+  height: calc(10 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+#pcard .pc-split-bar i {
+  flex: 1 1 0;
+  min-width: 4px;
+}
+
+#pcard :is(.pc-split-bar, .pc-split-keys) .m0,
+#pcard .pc-split-keys .m0 i {
+  background: var(--ink-gold);
+}
+
+#pcard :is(.pc-split-bar, .pc-split-keys) .m1,
+#pcard .pc-split-keys .m1 i {
+  background: var(--ink-cream);
+}
+
+#pcard :is(.pc-split-bar, .pc-split-keys) .m2,
+#pcard .pc-split-keys .m2 i {
+  background: #8f8572;
+}
+
+#pcard .pc-split-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(14 * var(--u));
+  font: 600 max(12px, calc(13 * var(--u))) Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#pcard .pc-split-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  background: none !important;
+}
+
+#pcard .pc-split-keys i {
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+
+/* ----- Collection: every piece in a sunk cell; gear with its level as five pips ----- */
+#pcard .pc-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--u));
+}
+
+#pcard .pc-grid:empty::before {
+  content: 'None yet.';
+  font: 500 max(12px, calc(13 * var(--u))) Sora, sans-serif;
+  color: #6f6858;
+}
+
+#pcard .pc-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(54 * var(--u));
+  height: calc(54 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#pcard .pc-item :is(svg, canvas) {
+  width: 70%;
+  height: 70%;
+}
+
+#pcard .pc-item.carried {
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1.5px rgba(255, 211, 92, 0.45);
+}
+
+#pcard .pc-pips {
+  position: absolute;
+  left: 50%;
+  bottom: calc(4 * var(--u));
+  translate: -50% 0;
+  display: flex;
+  gap: 2px;
+}
+
+#pcard .pc-pips i {
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+  border-radius: 50%;
+  background: #3a3226;
+}
+
+#pcard .pc-pips i.on {
+  background: var(--ink-gold);
+}
+
+#pcard .pc-wear {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(6 * var(--u)) calc(12 * var(--u));
+  margin: 0;
+}
+
+#pcard .pc-wear div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#pcard .pc-wear dt {
+  font: 600 max(11px, calc(12 * var(--u))) Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#pcard .pc-wear dd {
+  margin: 0;
+  overflow: hidden;
+  font: 700 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#pcard .pc-finds,
+#pcard .pc-social {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ----- Social: the friends you share, each a chip that opens their card ----- */
+#pcard .pc-mutual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--u));
+}
+
+#pcard .pc-chip {
+  min-height: 40px;
+  padding: 0 calc(14 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(10 * var(--u));
+  background: #2a241b;
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--ink-cream);
+  font: italic 800 calc(16 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  cursor: pointer;
+}
+
+#pcard .pc-quiet {
+  margin: 0;
+  font: 500 max(12px, calc(13 * var(--u))) Sora, sans-serif;
+  color: #8f8572;
+}
+
+#pcard .pc-quiet:empty {
+  display: none;
+}
+
+/* ----- Phone: the card's head stacks, the cells a size down ----- */
+:root.touch #pcard .pc-head {
+  flex-wrap: wrap;
+  gap: calc(8 * var(--u));
+}
+
+:root.touch #pcard .pc-react-key {
+  font-size: calc(15 * var(--u));
+}
+
+:root.touch #pcard .pc-medal {
+  width: calc(40 * var(--u));
+  height: calc(46 * var(--u));
+}
+
+:root.touch #pcard .pc-item {
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+}
+
+:root.touch #pcard .pc-wear {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:root.touch #pcard .pc-follows {
+  left: calc(8 * var(--u));
+  top: calc(40 * var(--u));
+}
+
+/* ----- "2 online" on the Friends key ----- */
+#trail.hub .hub-online {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  margin-left: auto;
+  padding: calc(3 * var(--u)) calc(8 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: var(--ink-well);
+  font: 700 max(11px, calc(12 * var(--u))) Sora, sans-serif;
+  color: #8fd6a6;
+}
+
+#trail.hub .hub-online::before {
+  content: '';
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  border-radius: 50%;
+  background: #5fd38a;
+}
+
+#trail.hub .hub-online[hidden] {
+  display: none;
+}
+
+/* On a phone the key is small: just the dot and the number, on its corner. */
+:root.touch #trail.hub .hub-online {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  margin: 0;
+  padding: 1px 5px;
+  font-size: 10px;
+}
+
+/* ----- Road tiles: the flag stands on the tile's foot; its lock top right while locked ----- */
+#trail.hub .lb-tile.flag-art .lb-tile-art {
+  height: 70%;
+  aspect-ratio: 0.6;
+}
+
+/* ----- Phone tile names on two short lines, never cut ----- */
+:root.touch #trail.hub .lb-tile-words span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.1;
+}
+
+#trail.hub .hub-side-key {
+  position: relative;
+}
+
+/* Dec 12 (Adrian: "the modal box moves when I switch tabs ... it should have a size on its own"): the card is one fixed size, centred;
+   its head (title, name, rank, hearts) and the tabs stay put, and only the open tab's page scrolls inside. A phone's card fills the
+   screen above its keys. Numbers mine. */
+#pcard:not([hidden]) {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#pcard .pc-panel {
+  flex: none;
+  height: min(calc(600 * var(--u)), calc(100% - 78 * var(--u)));
+  max-height: none;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+#pcard .ink-foot {
+  flex: none;
+}
+
+#pcard .pc-body {
+  overflow: hidden;
+}
+
+#pcard .pc-page {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: calc(6 * var(--u));
+  scrollbar-width: thin;
+  scrollbar-color: #4a4234 transparent;
+}
+
+#pcard .pc-page > * {
+  flex: none;
+}
+
+#pcard .pc-note:not(:empty) {
+  flex: none;
+}
+
+:root.touch #pcard:not([hidden]) {
+  gap: 10px;
+}
+
+:root.touch #pcard .pc-panel {
+  height: calc(100% - 54px);
+}
+
+/* A phone's head on one line with the hearts; the title rides over the name. */
+:root.touch #pcard .pc-head {
+  flex-wrap: nowrap;
+}
+
+:root.touch #pcard .pc-head-words {
+  gap: 2px;
+}
+
+:root.touch #pcard .pc-react-key {
+  min-height: 36px;
+  padding: 0 8px;
+}
+
+:root.touch #pcard .pc-tab {
+  min-height: 34px;
+  padding: 0 calc(12 * var(--u));
+}
+
+/* A phone shows the four numbers in one row, so more of the page fits its window. */
+:root.touch #pcard .pc-page > .pc-stats:not(.pc-finds, .pc-social) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* ===================== Dec 12 (Adrian: "apply that change on all the modals ... I don't want them taking fullscreen, none should,
+   including the play button"). Every box opened from the home is one fixed size, centred over the Lobby dimmed behind it; its head stays
+   put and only its content scrolls. Play's areas, Friends, PvP, Practice and Chapter 2 open as modals over the Lobby (trail.js: data-pane;
+   the Lobby keeps its layout and sleeps behind). Sizes mine: the areas and Chapter 2 1280 x 720 (one size, so switching chapters doesn't
+   move it), the bag 1240 x 700, the pre-fight 1240 x 600 with its keys under it, Settings 1040 x 640, the difficulty 1100 x 560, an
+   account 880 x 600, the gear box 900 x 560, Friends 700 x 560, Practice 700 x 460, PvP 640 x 440, your name 560 x 340. A phone's fill
+   the screen inside its margins. ===== */
+
+/* ----- The dim behind a view's modal, a click on it goes back ----- */
+#trail.hub .hub-dim {
+  display: none;
+}
+
+#trail.hub[data-pane] .hub-dim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: rgba(8, 7, 6, 0.8);
+}
+
+#trail.hub[data-pane] .hub-pane:not([hidden]) {
+  --mw: calc(700 * var(--u));
+  --mh: calc(560 * var(--u));
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(var(--mw), calc(100vw - var(--ml) - var(--mr)));
+  height: min(var(--mh), calc(100dvh - var(--mt) - var(--mb)));
+  flex: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+:root.touch #trail.hub[data-pane] .hub-pane:not([hidden]) {
+  width: calc(100vw - var(--ml) - var(--mr));
+  height: calc(100dvh - var(--mt) - var(--mb));
+}
+
+#trail.hub[data-pane='areas'] .hub-map:not([hidden]),
+#trail.hub[data-pane='ch2'] .hub-pane[data-pane='ch2']:not([hidden]) {
+  --mw: calc(1280 * var(--u));
+  --mh: calc(720 * var(--u));
+}
+
+#trail.hub[data-pane='practice'] .hub-pane[data-pane='practice'] {
+  --mh: calc(460 * var(--u));
+}
+
+#trail.hub[data-pane='pvp'] .hub-pane[data-pane='pvp'] {
+  --mw: calc(640 * var(--u));
+  --mh: calc(440 * var(--u));
+}
+
+/* ----- Play's areas: a framed panel wearing the picked area's still; the chapter tabs on its head ----- */
+#trail.hub[data-pane='areas'] .hub-map {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--u));
+  padding: calc(18 * var(--u)) calc(22 * var(--u)) calc(20 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(16 * var(--u));
+  background:
+    linear-gradient(90deg, rgba(8, 7, 6, 0.9), rgba(8, 7, 6, 0.45) 55%, rgba(8, 7, 6, 0.7)),
+    linear-gradient(transparent 45%, rgba(8, 7, 6, 0.92) 78%),
+    var(--still, none) center / cover,
+    var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+#trail.hub[data-pane='areas'] .hub-map.still-dark {
+  background:
+    linear-gradient(rgba(8, 7, 6, 0.86), rgba(8, 7, 6, 0.94)),
+    var(--still, none) center / cover,
+    var(--ink-pan);
+}
+
+#trail.hub .hub-pane .hub-tabs {
+  order: 0;
+  flex: none;
+  align-self: flex-start;
+  display: inline-flex;
+  visibility: visible;
+  margin: 0;
+}
+
+:root.touch #trail.hub .hub-pane .hub-tabs {
+  display: inline-flex;
+}
+
+#trail.hub[data-pane='areas'] .lb-poster {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+#trail.hub[data-pane='areas'] .lobby-tiles {
+  flex: 0 0 calc(128 * var(--u));
+}
+
+#trail.hub[data-pane='areas'] .lb-foot {
+  flex: none;
+}
+
+:root.touch #trail.hub[data-pane='areas'] .hub-map {
+  gap: calc(6 * var(--u));
+  padding: calc(8 * var(--u)) calc(10 * var(--u));
+}
+
+:root.touch #trail.hub[data-pane='areas'] .lobby-tiles {
+  flex-basis: calc(62 * var(--u));
+}
+
+/* ----- Friends, PvP, Practice, Chapter 2: the panel fills its modal; Back sits on its foot; the lists scroll ----- */
+#trail.hub[data-pane] .hub-panel:not([hidden]) {
+  display: flex;
+}
+
+#trail.hub[data-pane] .hub-panel:not([hidden]) > .ink-mode {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#trail.hub[data-pane] .ink-mode > .home-row {
+  margin-top: auto;
+}
+
+#trail.hub[data-pane] .friend-rows {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+}
+
+#trail.hub[data-pane='practice'] #practice-setup {
+  flex: 1 1 0;
+}
+
+#trail.hub[data-pane='practice'] #practice-setup .home-row {
+  margin-top: auto;
+}
+
+#trail.hub[data-pane='ch2'] .ink-mode {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+/* ----- Every other box over the home: centred, one size, its content scrolling inside ----- */
+:is(#settings, #account, #diff, #name-box, #pf-pop, #squad, #prefight):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(18 * var(--u));
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  overflow: hidden;
+}
+
+:is(#settings .settings-panel, #account .account-panel, #diff .diff-panel, #name-box .name-panel, #pf-pop .pf-pop-panel, #squad .squad-panel) {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+#settings .settings-panel {
+  width: calc(1040 * var(--u));
+  height: calc(640 * var(--u));
+}
+
+#settings .set-part:not([hidden]) {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#account .account-panel {
+  width: calc(880 * var(--u));
+  height: calc(600 * var(--u));
+}
+
+#account .account-part:not([hidden]) {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#diff .diff-panel {
+  width: calc(1100 * var(--u));
+  height: calc(560 * var(--u));
+  justify-content: center;
+}
+
+#name-box .name-panel {
+  width: calc(560 * var(--u));
+  height: calc(340 * var(--u));
+  justify-content: center;
+}
+
+#pf-pop .pf-pop-panel {
+  width: calc(900 * var(--u));
+  height: calc(560 * var(--u));
+}
+
+#pf-pop #pf-pop-items {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#squad:not([hidden]),
+#squad.loadout:not([hidden]) {
+  background: rgba(8, 7, 6, 0.86);
+}
+
+#squad .squad-panel,
+#squad.loadout .squad-panel {
+  width: calc(1240 * var(--u));
+  height: calc(700 * var(--u));
+  max-width: 100%;
+  max-height: 100%;
+  padding: calc(20 * var(--u)) calc(26 * var(--u)) calc(22 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(16 * var(--u));
+  background: radial-gradient(80% 90% at 40% 30%, #1d1913, #0f0d0a);
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 18px 40px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+}
+
+#squad.loadout .squad-body {
+  grid-template-columns: calc(400 * var(--u)) minmax(0, 1fr) calc(360 * var(--u));
+  gap: calc(10 * var(--u)) calc(26 * var(--u));
+}
+
+#squad.loadout .squad-head {
+  margin-bottom: calc(14 * var(--u));
+}
+
+#squad .squad-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#squad :is(#squad-roster, #squad-parts) {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#prefight .ink-card {
+  flex: none;
+  width: min(calc(1240 * var(--u)), 100%);
+  height: min(calc(600 * var(--u)), calc(100% - 78 * var(--u)));
+  max-height: none;
+}
+
+#prefight .ink-foot {
+  flex: none;
+  width: min(calc(1240 * var(--u)), 100%);
+}
+
+/* A phone's boxes fill the screen inside its margins (its keys under the pre-fight's card). */
+:root.touch :is(#settings .settings-panel, #account .account-panel, #diff .diff-panel, #pf-pop .pf-pop-panel, #squad .squad-panel, #squad.loadout .squad-panel) {
+  width: 100%;
+  height: 100%;
+}
+
+:root.touch #name-box .name-panel {
+  width: min(100%, calc(520 * var(--u)));
+  height: min(100%, calc(250 * var(--u)));
+}
+
+:root.touch #prefight .ink-card {
+  width: 100%;
+  height: calc(100% - 54px);
+}
+
+:root.touch #prefight .ink-foot {
+  width: 100%;
+}
+
+/* ===================== Dec 12 (Adrian: "the play modal is too small, unclear too ... a contrast that separates the modal and the
+   background behind, things are hard to read"). Every modal over the home: the world behind sinks further (no blur: the fight behind
+   draws every frame), each box wears a thin pale line just outside its ink edge and a deep shadow, so its edge reads at a glance. Play's
+   areas grow to 1440 x 790 (Chapter 2 with them), the still inside them sits under a heavier ink wash and their words carry a shadow. ===== */
+#trail.hub[data-pane] .hub-dim,
+:is(#settings, #account, #diff, #name-box, #pf-pop, #squad, #squad.loadout, #prefight, #pcard, #shop-soon):not([hidden]) {
+  background: rgba(5, 5, 6, 0.9);
+}
+
+:is(
+    #trail.hub[data-pane='areas'] .hub-map,
+    #trail.hub[data-pane] .hub-panel > .ink-mode,
+    #pcard .pc-panel,
+    #settings .settings-panel,
+    #account .account-panel,
+    #diff .diff-panel,
+    #name-box .name-panel,
+    #pf-pop .pf-pop-panel,
+    #squad .squad-panel,
+    #squad.loadout .squad-panel,
+    #prefight .ink-card,
+    #shop-soon .shop-panel
+  ) {
+  box-shadow:
+    0 0 0 1.5px rgba(255, 241, 184, 0.22),
+    0 5px 0 var(--ink),
+    0 26px 70px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 241, 184, 0.12);
+}
+
+#trail.hub[data-pane='areas'] .hub-map:not([hidden]),
+#trail.hub[data-pane='ch2'] .hub-pane[data-pane='ch2']:not([hidden]) {
+  --mw: calc(1440 * var(--u));
+  --mh: calc(790 * var(--u));
+}
+
+#trail.hub[data-pane='areas'] .hub-map {
+  padding: calc(22 * var(--u)) calc(26 * var(--u)) calc(22 * var(--u));
+  background:
+    linear-gradient(90deg, rgba(10, 9, 7, 0.96) 0%, rgba(10, 9, 7, 0.78) 38%, rgba(10, 9, 7, 0.55) 62%, rgba(10, 9, 7, 0.8) 100%),
+    linear-gradient(rgba(10, 9, 7, 0.35), transparent 30%, transparent 50%, rgba(10, 9, 7, 0.97) 76%),
+    var(--still, none) center / cover,
+    var(--ink-pan);
+}
+
+#trail.hub[data-pane='areas'] .lb-words :is(.lb-text, #trail-who-label, #trail-who-name, .lb-stamp) {
+  text-shadow: 0 2px 0 var(--ink), 0 0 12px rgba(0, 0, 0, 0.9);
+}
+
+#trail.hub[data-pane='areas'] .lobby-progress {
+  color: var(--ink-text);
+}
+
+#trail.hub[data-pane='areas'] .lobby-tiles {
+  flex-basis: calc(150 * var(--u));
+}
+
+#trail.hub[data-pane='areas'] .lb-foot {
+  background: var(--ink-pan);
+}
+
+/* ===================== Play's areas, rebuilt (Dec 12, Adrian: "a really full reconstruction ... easy to understand, not overwhelming,
+   accessible, UI/UX friendly"; "do all 3, the player can switch"). One solid panel: the head (chapters, progress, the view switch, Back),
+   then List, Card or Path with one details panel. State never by colour alone: every row and stop carries its icon (a tick, a play
+   mark, a lock). Numbers mine. ===== */
+#trail.hub[data-pane='areas'] .hub-map.as {
+  display: flex;
+  flex-direction: column;
+  gap: calc(16 * var(--u));
+  padding: calc(18 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u));
+  background: var(--ink-pan);
+}
+
+/* ----- The head ----- */
+#trail.hub .as-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  padding-bottom: calc(14 * var(--u));
+  border-bottom: 2px solid #2c261d;
+}
+
+#trail.hub .as-head .hub-tabs {
+  order: -1;
+}
+
+#trail.hub .as-prog {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+
+#trail.hub #as-count {
+  font: 700 max(13px, calc(15 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-text);
+  white-space: nowrap;
+}
+
+#trail.hub .as-bar {
+  width: calc(180 * var(--u));
+  height: calc(10 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: #2a241b;
+  overflow: hidden;
+}
+
+#trail.hub #as-bar {
+  display: block;
+  height: 100%;
+  background: var(--ink-gold);
+}
+
+#trail.hub .as-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #2c261d;
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-well);
+}
+
+#trail.hub .as-modes button {
+  min-height: 40px;
+  padding: 0 calc(16 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  cursor: pointer;
+}
+
+#trail.hub .as-modes button.on {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#trail.hub .as-modes kbd {
+  margin: 0 calc(6 * var(--u)) 0 calc(4 * var(--u));
+}
+
+/* ----- The body: List | details, Card (peeks round the details), Path over the details ----- */
+#trail.hub .as-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  gap: calc(22 * var(--u));
+}
+
+#trail.hub .hub-map.as[data-mode='list'] .as-body {
+  grid-template-columns: calc(470 * var(--u)) minmax(0, 1fr);
+}
+
+#trail.hub .hub-map.as[data-mode='card'] .as-body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(820 * var(--u))) minmax(0, 1fr);
+  align-items: center;
+}
+
+#trail.hub .hub-map.as[data-mode='path'] .as-body {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+#trail.hub .hub-map.as:not([data-mode='list']) .as-list,
+#trail.hub .hub-map.as:not([data-mode='path']) .as-path,
+#trail.hub .hub-map.as:not([data-mode='card']) .as-peek {
+  display: none;
+}
+
+/* ----- List: a row per area ----- */
+#trail.hub .as-list {
+  min-height: 0;
+  margin: 0;
+  padding: 4px 8px 4px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  scrollbar-width: thin;
+  scrollbar-color: #4a4234 transparent;
+}
+
+#trail.hub .as-row {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  width: 100%;
+  min-height: max(44px, calc(52 * var(--u)));
+  padding: 0 calc(14 * var(--u));
+  border: 0;
+  border-radius: calc(10 * var(--u));
+  background: none;
+  color: var(--ink-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+#trail.hub .as-row:hover:where(:root:not(.touch) *) {
+  background: #1f1b15;
+}
+
+#trail.hub .as-row.picked {
+  background: #2a241b;
+  box-shadow: inset 0 0 0 2px rgba(255, 211, 92, 0.6);
+}
+
+#trail.hub .as-row:focus-visible {
+  outline: none !important;
+  box-shadow: inset 0 0 0 2px var(--ink-cream);
+}
+
+#trail.hub .as-state {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  border-radius: 50%;
+  color: var(--ink-dim);
+}
+
+#trail.hub .as-state svg {
+  width: 72%;
+  height: 72%;
+}
+
+#trail.hub .as-row.done .as-state {
+  background: #3a3226;
+  color: var(--ink-gold);
+}
+
+#trail.hub .as-row.next .as-state {
+  background: var(--ink-gold);
+  color: var(--ink);
+}
+
+#trail.hub .as-num {
+  flex: none;
+  width: calc(34 * var(--u));
+  font: italic 800 calc(20 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-gold);
+}
+
+#trail.hub .as-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 700 max(14px, calc(16 * var(--u))) / 1.2 Sora, sans-serif;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#trail.hub .as-row-kind {
+  flex: none;
+  font: 600 max(12px, calc(13 * var(--u))) Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#trail.hub .as-row-gem {
+  flex: none;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+
+#trail.hub .as-row-gem[hidden] {
+  display: none;
+}
+
+#trail.hub .as-row:is(.locked, .soon) :is(.as-num, .as-row-name) {
+  color: #6f6858;
+}
+
+#trail.hub .as-sub .as-row {
+  min-height: 44px;
+  padding-left: calc(52 * var(--u));
+}
+
+#trail.hub .as-sub .as-row-name {
+  font-size: max(13px, calc(14 * var(--u)));
+}
+
+/* ----- Path: thirty stops on a winding line ----- */
+#trail.hub .as-path {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  align-items: center;
+  justify-items: center;
+  padding: calc(8 * var(--u)) calc(10 * var(--u)) calc(4 * var(--u));
+}
+
+#trail.hub .as-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(54 * var(--u)));
+  height: max(44px, calc(54 * var(--u)));
+  margin: calc(4 * var(--u)) 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #1c1813;
+  color: #6f6858;
+  cursor: pointer;
+  z-index: 1;
+}
+
+/* A row's line: from the first stop's middle to the last's, behind them. */
+#trail.hub .as-track {
+  grid-column: 1 / -1;
+  align-self: center;
+  justify-self: stretch;
+  height: calc(6 * var(--u));
+  margin: 0 5%;
+  border-radius: 3px;
+  background: #2c261d;
+}
+
+#trail.hub .as-node .num {
+  font: italic 800 calc(20 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+}
+
+#trail.hub .as-node .as-state {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  border: 2px solid var(--ink);
+  background: #2a241b;
+}
+
+#trail.hub .as-node .as-state:empty {
+  display: none;
+}
+
+#trail.hub .as-node.done {
+  background: #3a3226;
+  color: var(--ink-gold);
+}
+
+#trail.hub .as-node.done .as-state {
+  color: var(--ink-gold);
+}
+
+#trail.hub .as-node.next {
+  background: var(--ink-gold);
+  color: var(--ink);
+}
+
+#trail.hub .as-node.next .as-state {
+  background: var(--ink-cream);
+  color: var(--ink);
+}
+
+#trail.hub .as-node.picked {
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 6px var(--ink-cream);
+}
+
+#trail.hub .as-node:focus-visible {
+  outline: 2px solid var(--ink-gold) !important;
+  outline-offset: 4px !important;
+}
+
+#trail.hub .as-bend {
+  justify-self: center;
+  width: calc(6 * var(--u));
+  height: calc(34 * var(--u));
+  margin: calc(-8 * var(--u)) 0;
+  background: #2c261d;
+}
+
+/* ----- Card: the neighbours peeking at the sides ----- */
+#trail.hub .as-peek {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  width: min(100%, calc(170 * var(--u)));
+  height: calc(240 * var(--u));
+  justify-self: center;
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: #1c1813;
+  color: var(--ink-text);
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+#trail.hub .as-peek:hover:where(:root:not(.touch) *) {
+  opacity: 1;
+}
+
+#trail.hub .as-peek[hidden] {
+  visibility: hidden;
+}
+
+#trail.hub .as-peek .num {
+  font: italic 800 calc(40 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-gold);
+}
+
+#trail.hub .as-peek span {
+  padding: 0 calc(10 * var(--u));
+  font: 700 max(13px, calc(14 * var(--u))) / 1.2 Sora, sans-serif;
+  text-align: center;
+}
+
+#trail.hub .as-peek.locked .num,
+#trail.hub .as-peek.locked span {
+  color: #6f6858;
+}
+
+#trail.hub .as-peek::before {
+  content: '';
+  display: block;
+  width: calc(12 * var(--u));
+  height: calc(12 * var(--u));
+  border: solid var(--ink-dim);
+  border-width: 3px 3px 0 0;
+}
+
+#trail.hub .as-peek.prev::before {
+  rotate: -135deg;
+}
+
+#trail.hub .as-peek.next::before {
+  rotate: 45deg;
+}
+
+/* ----- The details ----- */
+#trail.hub .as-detail {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(16 * var(--u));
+}
+
+#trail.hub .hub-map.as[data-mode='card'] .as-detail {
+  height: 100%;
+}
+
+#trail.hub .hub-map.as[data-mode='path'] .as-detail {
+  flex-direction: row;
+  gap: calc(24 * var(--u));
+}
+
+#trail.hub .as-art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: calc(160 * var(--u));
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: #0f0d0a center / cover no-repeat;
+  box-shadow: inset 0 -80px 60px -40px rgba(0, 0, 0, 0.6);
+}
+
+#trail.hub .hub-map.as[data-mode='path'] .as-art {
+  flex: 0 0 44%;
+}
+
+#trail.hub #as-boss {
+  position: absolute;
+  right: 6%;
+  bottom: 4%;
+  height: 92%;
+  aspect-ratio: 0.85;
+  filter: drop-shadow(0 6px 0 rgba(6, 7, 8, 0.5));
+}
+
+#trail.hub #as-boss[hidden] {
+  display: none;
+}
+
+#trail.hub .as-art.locked {
+  background-image: none !important;
+  background-color: #14110d;
+  box-shadow: none;
+}
+
+#trail.hub .as-lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #4a4234;
+}
+
+#trail.hub .as-lock[hidden] {
+  display: none;
+}
+
+#trail.hub .as-lock svg {
+  width: calc(64 * var(--u));
+  height: calc(64 * var(--u));
+}
+
+#trail.hub .as-words {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  min-width: 0;
+}
+
+#trail.hub .hub-map.as[data-mode='path'] .as-words {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+#trail.hub .as-kicker {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin: 0;
+  font: 600 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#trail.hub #as-no {
+  font-weight: 800;
+  color: var(--ink-gold);
+}
+
+#trail.hub .as-stamp {
+  padding: calc(2 * var(--u)) calc(8 * var(--u));
+  border: 2px solid currentColor;
+  border-radius: calc(6 * var(--u));
+  font: 800 max(11px, calc(12 * var(--u))) / 1.1 'Barlow Condensed', Sora, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#trail.hub .as-stamp.next {
+  color: var(--ink-gold);
+}
+
+#trail.hub .as-stamp.done {
+  color: var(--ink-cream);
+}
+
+#trail.hub .as-stamp:is(.locked, .soon) {
+  color: #8f8572;
+}
+
+#trail.hub .hub-map.as #trail-name {
+  margin: 0;
+  overflow: hidden;
+  font: italic 800 calc(46 * var(--u)) / 1.05 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#trail.hub .hub-map.as #trail-text {
+  max-width: 62ch;
+  margin: 0;
+  font: 500 max(14px, calc(16 * var(--u))) / 1.45 Sora, sans-serif;
+  color: var(--ink-text);
+  text-shadow: none;
+}
+
+#trail.hub .as-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(10 * var(--u));
+}
+
+#trail.hub .as-facts:not(:has(.as-fact:not([hidden]))) {
+  display: none;
+}
+
+#trail.hub .as-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#trail.hub .as-fact[hidden] {
+  display: none;
+}
+
+#trail.hub .as-fact-art {
+  display: grid;
+  place-items: center;
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+}
+
+#trail.hub .as-fact-art :is(svg, .lb-gem) {
+  width: 80%;
+  height: 80%;
+}
+
+#trail.hub .as-fact-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#trail.hub .as-fact-words small {
+  font: 600 max(11px, calc(12 * var(--u))) Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#trail.hub .as-fact-words b {
+  font: 700 max(14px, calc(15 * var(--u))) Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#trail.hub .as-acts {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  margin-top: calc(6 * var(--u));
+}
+
+#trail.hub .as-acts [hidden] {
+  display: none;
+}
+
+#trail.hub .as-go {
+  min-width: calc(200 * var(--u));
+}
+
+/* ----- A phone: the same three, a size down; Path keeps its stops and the details' words ----- */
+:root.touch #trail.hub[data-pane='areas'] .hub-map.as {
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+
+:root.touch #trail.hub .as-head {
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+:root.touch #trail.hub .as-bar {
+  width: calc(90 * var(--u));
+}
+
+:root.touch #trail.hub .as-modes button {
+  min-height: 34px;
+  padding: 0 calc(10 * var(--u));
+}
+
+:root.touch #trail.hub .hub-map.as[data-mode='list'] .as-body {
+  grid-template-columns: calc(300 * var(--u)) minmax(0, 1fr);
+  gap: 12px;
+}
+
+:root.touch #trail.hub .hub-map.as[data-mode='card'] .as-body {
+  grid-template-columns: calc(96 * var(--u)) minmax(0, 1fr) calc(96 * var(--u));
+  gap: 10px;
+}
+
+:root.touch #trail.hub .as-peek {
+  height: calc(150 * var(--u));
+}
+
+:root.touch #trail.hub .as-peek .num {
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch #trail.hub .as-detail {
+  gap: 8px;
+}
+
+:root.touch #trail.hub .as-art {
+  min-height: calc(70 * var(--u));
+}
+
+:root.touch #trail.hub .hub-map.as[data-mode='path'] .as-art {
+  display: none;
+}
+
+:root.touch #trail.hub .hub-map.as[data-mode='path'] .as-body {
+  gap: 6px;
+}
+
+:root.touch #trail.hub .as-path {
+  padding: 2px 4px;
+}
+
+:root.touch #trail.hub .as-node {
+  margin: 1px 0;
+}
+
+:root.touch #trail.hub .as-words {
+  gap: 4px;
+}
+
+:root.touch #trail.hub .hub-map.as #trail-name {
+  font-size: calc(24 * var(--u));
+}
+
+:root.touch #trail.hub .hub-map.as #trail-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+:root.touch #trail.hub .as-fact {
+  padding: 3px 10px 3px 3px;
+}
+
+:root.touch #trail.hub .as-fact-art {
+  width: 28px;
+  height: 28px;
+}
+
+:root.touch #trail.hub .as-row {
+  gap: 8px;
+  padding: 0 8px;
+}
+
+/* The head's one row on a phone; List and Path drop the picture so the name and the main key fit. */
+:root.touch #trail.hub .hub-map.as:is([data-mode='list'], [data-mode='path']) .as-art {
+  display: none;
+}
+
+:root.touch #trail.hub .hub-map.as[data-mode='list'] .as-detail {
+  justify-content: center;
+}
+
+:root.touch #trail.hub .hub-map.as[data-mode='path'] :is(#trail-text, .as-facts) {
+  display: none;
+}
+
+:root.touch #trail.hub .hub-map.as[data-mode='path'] .as-detail {
+  flex-direction: row;
+  align-items: center;
+}
+
+:root.touch #trail.hub .hub-map.as[data-mode='path'] .as-words {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+:root.touch #trail.hub .hub-map.as[data-mode='path'] .as-acts {
+  margin: 0 0 0 auto;
+}
+
+:root.touch #trail.hub .as-bend {
+  height: 14px;
+  margin: -4px 0;
+}
+
+:root.touch #trail.hub .as-head .hub-tabs .hub-tab {
+  min-height: 34px;
+}
+
+:root.touch #trail.hub .as-go {
+  min-width: 120px;
+}
+
+/* ----- The areas' thumbnails (Dec 12, Adrian: "keep the area thumbnail images"): in every row and on the card's peeks; a reached boss
+   with no still yet drawn small; a locked one a lock ----- */
+#trail.hub .as-thumb {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(80 * var(--u));
+  height: calc(46 * var(--u));
+  overflow: hidden;
+  border-radius: calc(7 * var(--u));
+  background: #0f0d0a center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(6, 7, 8, 0.8);
+  color: #4a4234;
+}
+
+#trail.hub .as-thumb svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+#trail.hub .as-thumb.locked {
+  background-color: #17140f;
+}
+
+#trail.hub .as-thumb-boss {
+  position: absolute;
+  bottom: 2px;
+  height: 92%;
+  aspect-ratio: 0.85;
+}
+
+#trail.hub .as-row.picked .as-thumb {
+  box-shadow: inset 0 0 0 2px rgba(255, 211, 92, 0.7);
+}
+
+#trail.hub .as-sub .as-thumb {
+  width: calc(64 * var(--u));
+  height: calc(36 * var(--u));
+}
+
+/* The peeks: the picture on top, the number and name under it; the arrow at the foot. */
+#trail.hub .as-peek {
+  position: relative;
+  justify-content: flex-start;
+  padding: calc(8 * var(--u)) calc(8 * var(--u)) calc(34 * var(--u));
+  gap: calc(6 * var(--u));
+  overflow: hidden;
+}
+
+#trail.hub .as-peek .as-thumb {
+  width: 100%;
+  height: auto;
+  flex: 0 0 48%;
+  padding: 0;
+}
+
+#trail.hub .as-peek .as-peek-name {
+  padding: 0 calc(6 * var(--u));
+  font: 700 max(13px, calc(14 * var(--u))) / 1.2 Sora, sans-serif;
+  text-align: center;
+}
+
+#trail.hub .as-peek.locked .as-peek-name {
+  color: #6f6858;
+}
+
+#trail.hub .as-peek::before {
+  position: absolute;
+  bottom: calc(14 * var(--u));
+  left: 50%;
+  translate: -50% 0;
+}
+
+:root.touch #trail.hub .as-row .as-thumb {
+  width: 52px;
+  height: 30px;
+}
+
+:root.touch #trail.hub .as-peek {
+  padding: 5px 5px 24px;
+}
+
+:root.touch #trail.hub .as-peek::before {
+  bottom: 8px;
+}
+
+/* A phone's rows give the name the room: no Boss / Road word (the details say it). */
+:root.touch #trail.hub .as-row .as-row-kind {
+  display: none;
 }

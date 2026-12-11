@@ -6,7 +6,13 @@
 // waistcoat with bone buttons and a silver watch chain; a cravat in team colour with a bone pin; white cuffs on black hands; white spats.
 // Three black cards with bone edges hang in the air behind him. During Double Trouble (`skin`: him and his copies) the hat is gone and the
 // slicked hair shows. Every colour, size and detail here is mine, unconfirmed.
+// Dec 12 (Adrian: keep "the old intimidating mask and dark one"; a faceless redesign the same day was rejected): the same look, with
+// worked bone on the mask (a shadow under the brim's edge, the carved cheek deeper), folds and light on the coat, a crease down the
+// trousers, and the coat's split tails and the three cards on springs (springs.js): the tails trail on a run, lift in the air and slap down
+// on a landing, smoke curling off them; the cards lag and swing past when he stops. Live in a fight (`euanUnder`); portraits and films draw
+// them still (`STAMP`).
 import { O, SCARF, SCARF_DARK, WARM, WARMC, TAU, INK, clamp, lerp, add, inked, limb, hand, shoe, tube, headPath, drawFace, torsoPath, angOf, stampSniper, sniperBody } from './sniper.js';
+import { swayer } from './springs.js';
 
 export const BUFF = 1.12;
 const ell = (g, fill, x, y, a, b, r = 0) => {
@@ -46,6 +52,7 @@ const init = () => {
   LEG_W = O.limbW + 0.4;
   HAND = O.handR * 1.04;
 };
+let STAMP = false;
 
 // ---------- Head ----------
 // The half mask over the front of the face, from the brow to the cheek, with the front eye's hole; in the hole a cold gold slit.
@@ -70,6 +77,16 @@ function mask(g, face, blink, look) {
   // A thin crack down from the eyehole, and a carved line along the cheek.
   line(g, 'rgba(60,50,40,.55)', 0.5, ex + rx * 0.08, ey + 2.2, ex + rx * 0.02, ey + 4.6);
   line(g, 'rgba(60,50,40,.3)', 0.5, rx * 0.36 + lx, ry * 0.66, rx * 0.86, ry * 0.8);
+  // Worked bone: the cheek hollowed under the carved line, a hard light along the brow, a hairline crack across the far edge.
+  ell(g, 'rgba(120,104,84,.22)', rx * 0.7 + lx, ry * 0.74, rx * 0.26, ry * 0.08, -0.2);
+  line(g, 'rgba(255,252,240,.7)', 0.7, rx * 0.3 + lx, -ry * 0.3, rx * 0.9, -ry * 0.32);
+  g.strokeStyle = 'rgba(60,50,40,.35)';
+  g.lineWidth = 0.4;
+  g.beginPath();
+  g.moveTo(rx * 0.22 + lx, ry * 0.1);
+  g.lineTo(rx * 0.3 + lx, ry * 0.2);
+  g.lineTo(rx * 0.26 + lx, ry * 0.32);
+  g.stroke();
   g.restore();
   // The hole: dark, slanting down to the nose.
   g.fillStyle = '#0c0a0e';
@@ -219,9 +236,7 @@ function card(g, x, y, a, s) {
   g.restore();
 }
 // The frock coat's split tails behind the legs, blown back with speed, fraying into black smoke at the hem.
-function coatTails(g, P, r) {
-  const s = clamp((P.vx || 0) * 0.035, 0, 8);
-  const lift = P.air ? 4 : 0;
+function coatTails(g, P, r, s = clamp((P.vx || 0) * 0.035, 0, 8), lift = P.air ? 4 : 0) {
   const B = add(r.hip, r.R(-O.bot - 0.5, -2));
   const A = add(r.hip, r.R(O.bot - 0.5, -2));
   const len = O.hipH + 1;
@@ -259,6 +274,17 @@ function euanTorso(g, P, r, look) {
   g.save();
   g.clip();
   ell(g, 'rgba(0,0,0,.35)', -O.bot, -T * 0.45, 3.5, T * 0.8);
+  // Folds pulled toward the belt at the back, a cold rim of light down the shoulder.
+  g.strokeStyle = 'rgba(0,0,0,.45)';
+  g.lineWidth = 0.6;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-3, -T + 3);
+  g.quadraticCurveTo(-2, -T * 0.5, -2.8, -2.6);
+  g.moveTo(-5.2, -T * 0.6);
+  g.quadraticCurveTo(-4, -T * 0.32, -4.4, -2.8);
+  g.stroke();
+  line(g, 'rgba(190,195,215,.16)', 0.9, -O.top + 0.4, -T + 0.6, -O.bot + 0.8, -T * 0.4);
   // The waistcoat showing down the open front.
   inked(g, grad(g, 0, -T, 0, 0, ...VEST), () => {
     g.moveTo(0.6, -T - 1);
@@ -321,17 +347,16 @@ function euanLeg(g, P, r, i) {
   const near = i === 0;
   limb(g, LEG_W, [r.hips[i], L.j, L.e], near);
   tube(g, r.hips[i], L.j, 4.5, near ? '#1a191e' : FAR, 2.2);
+  if (near) line(g, 'rgba(200,205,220,.16)', 0.55, lerp(r.hips[i][0], L.j[0], 0.1) + 0.8, lerp(r.hips[i][1], L.j[1], 0.1), lerp(L.j[0], L.e[0], 0.7) + 0.8, lerp(L.j[1], L.e[1], 0.7));
   shoe(g, L.e, P.feet[i].ang || 0, near);
   // White spats over the shoe tops.
   band(g, L, 0.8, 0.95, LEG_W - 0.2, near ? BONE : BONE_DARK);
 }
 function euanBack(g, P, r, t, look) {
-  // Three black cards hanging in the air behind him.
-  const w = Math.sin(t * 1.8) * 1.4;
-  card(g, r.sh[0] - 14, r.sh[1] - 6 + w, -0.35, 1);
-  card(g, r.sh[0] - 18, r.sh[1] + 7 - w, 0.25, 0.85);
-  card(g, r.sh[0] - 9, r.sh[1] + 16 + w * 0.6, -0.1, 0.75);
-  coatTails(g, P, r);
+  if (!STAMP) {
+    cards(g, r, t, [0, 0]);
+    coatTails(g, P, r);
+  }
   const hs = P.hands || [];
   limb(g, ARM_W, [r.fS, r.farArm.j, r.farArm.e], false);
   tube(g, r.fS, r.farArm.j, 5, FAR, 2.4);
@@ -351,14 +376,44 @@ function euanFront(g, r, shape) {
   hand(g, r.nearArm.e, HAND, shape, angOf(r.nearArm.j, r.nearArm.e), true);
 }
 
-const EUAN_C = { id: 'eu', back: euanBack, front: euanFront, head: euanHead };
+// Three black cards hanging in the air behind him, each lagging by its share of lag (springs).
+function cards(g, r, t, lag) {
+  const w = Math.sin(t * 1.8) * 1.4;
+  card(g, r.sh[0] - 14 + lag[0] * 0.8, r.sh[1] - 6 + w + lag[1] * 0.8, -0.35 + lag[0] * 0.02, 1);
+  card(g, r.sh[0] - 18 + lag[0] * 1.2, r.sh[1] + 7 - w + lag[1] * 1.2, 0.25 + lag[0] * 0.03, 0.85);
+  card(g, r.sh[0] - 9 + lag[0], r.sh[1] + 16 + w * 0.6 + lag[1], -0.1 + lag[0] * 0.025, 0.75);
+}
+// The tails' swing (back with his speed, up when falling, slapped down on a landing) and the cards' lag (two springs).
+const sway = swayer([], [
+  [140, 9.5, (vx, vy, ax, ay, f) => clamp(vx * f * 0.03 + ax * f * 0.0015, -1.5, 8), -2, 9],
+  [100, 7, (vx, vy) => clamp(vy * 0.012, -2, 6), -3, 7],
+  [40, 4.2, (vx) => -vx * 0.035, -12, 12],
+  [40, 4.2, (vx, vy) => -vy * 0.02, -9, 9],
+]);
+// Behind his baked back (sniper.js C.under): the cards and the tails, live. Each copy has its own (client.js gives each its own id).
+function euanUnder(g, P, r, o, dx) {
+  const S = sway(o);
+  const f = o.f || 1;
+  g.save();
+  g.translate(dx, 0);
+  cards(g, r, (o.t ?? 0) / 1000, [(S.s[2] * f) / BUFF, S.s[3] / BUFF]);
+  coatTails(g, P, r, S.s[0], S.s[1]);
+  g.restore();
+}
+
+const EUAN_C = { id: 'eu', back: euanBack, front: euanFront, head: euanHead, under: euanUnder };
 // In a fight, stamped from sprites like the Sniper, BUFF times his size. look: { color, warm }.
 export function stampEuan(g, o, look, gun) {
   init();
   g.save();
   g.scale(BUFF, BUFF);
-  stampSniper(g, o, { ...look, cape: 'none' }, gun, EUAN_C);
-  g.restore();
+  STAMP = true;
+  try {
+    stampSniper(g, o, { ...look, cape: 'none' }, gun, EUAN_C);
+  } finally {
+    STAMP = false;
+    g.restore();
+  }
 }
 // Portraits and films. A film's reach points are world points, so they're scaled back to land where the film put them (his cup at tea).
 export function euanBody(g, o, bob, swing, air, look, reach, gun, draw) {

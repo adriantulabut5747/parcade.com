@@ -1740,6 +1740,22 @@ Object.assign(SOUNDS, {
     tone(f, f * 0.45, 0.36, 'sine', 0.05);
     noise(0.03, 0.18, 4200, 0, 'highpass');
   },
+  // The Bronze Guard (Dec 12, mine): a round stopped on the bronze, a dull knock and a short low ring; the shield slammed down, a heavy
+  // thud into the floor, the bronze ringing over it, grit.
+  bronze: () => {
+    const f = pitch(1150, 1350);
+    tone(150, 70, 0.08, 'sine', 0.16);
+    tone(f, f * 0.97, 0.38, 'triangle', 0.05);
+    tone(f * 2.76, f * 2.7, 0.22, 'sine', 0.02);
+    noise(0.04, 0.12, 5200, 0, 'highpass');
+  },
+  shieldslam: () => {
+    tone(120, 42, 0.28, 'sine', 0.42);
+    noise(0.12, 0.34, 420, 0, 'lowpass');
+    tone(880, 860, 0.7, 'triangle', 0.07, 0.02);
+    tone(2430, 2400, 0.45, 'sine', 0.025, 0.02);
+    noise(0.18, 0.08, 2600, 0.04, 'bandpass', 1.2);
+  },
   // The rifle close up: the bolt lifted and drawn back, one round pressed in, the bolt run home and locked.
   boltup: () => (click(0, 0.42), tone(900, 700, 0.03, 'square', 0.04)),
   boltback: () => (noise(0.14, 0.2, 3000, 0, 'bandpass', 2), click(0.12, 0.45)),
@@ -4241,9 +4257,26 @@ function sprung(chord, s, when, step, bar) {
 }
 SONGS.rodscalm = { bpm: 64, brass: 0, trim: 1.25, chords: RT_CALM.chords, backing: lowTide };
 SONGS.rodsfight = { bpm: 132, brass: 0, trim: 1.25, chords: RT_FIGHT.chords, backing: riptide };
+// `kennel`, "The Kennel" (Dec 12, Adrian: "add a bg music here too, just subtle ones"): under the Kennel Block's talk, from your eyes
+// opening till the cage bursts. Iron's world with no drum: an E held so low it's more felt than heard, a slow cello line that rarely moves,
+// a far bell every fourth bar, a soft double pulse like a heart, a glass note rubbing a half step over it now and then. Twelve bars at 50
+// bpm (about 58 s) so it never loops audibly under the talk; it sits well under the voices and the room. Mine, unheard.
+const KENNEL_CELLO = lineOf([40, 16, 41, 12, 40, 4, 40, 16, 43, 8, 41, 8, 40, 16, 36, 12, 38, 4, 40, 16, 41, 16, 40, 8, 39, 8, 40, 16, 40, 16], 16);
+function kennelBed(chord, s, when, step, bar) {
+  const r = low(chord);
+  if (s === 0) {
+    ground(r, when, step * 16, 0.011);
+    if (bar % 4 === 0) seaBell(52, when, 0.03, -0.3);
+    if (bar % 3 === 2) rubbed(chord === RT.F ? 77 : 76, step * 14, when, 0.007);
+  }
+  if (s === 0 || s === 3) boom(41.2, s ? 0.04 : 0.06, when);
+  const c = KENNEL_CELLO[bar * 16 + s];
+  if (c) cello(c[0], c[1] * step * 0.95, when, 0.022);
+}
 SONGS.caged = { bpm: 56, brass: 0, trim: 1.2, chords: [RT.Em, RT.Em, RT.F, RT.Em, RT.C, RT.B, RT.Em, RT.F], backing: iron };
 SONGS.sprung = { bpm: 100, brass: 0, trim: 1, chords: [RT.Em, RT.Em], backing: sprung };
-for (const name of ['rodscalm', 'rodsfight', 'caged', 'sprung']) {
+SONGS.kennel = { bpm: 50, brass: 0, trim: 0.9, chords: [RT.Em, RT.Em, RT.F, RT.Em, RT.C, RT.Em, RT.F, RT.Em, RT.C, RT.B, RT.Em, RT.Em], backing: kennelBed };
+for (const name of ['rodscalm', 'rodsfight', 'caged', 'sprung', 'kennel']) {
   SONGS[name].notes = {};
   SONGS[name].steps = SONGS[name].chords.length * 16;
 }
@@ -5032,6 +5065,14 @@ Object.assign(SOUNDS, {
   matgive: () => ([0, 0.05, 0.11].forEach((d, i) => click(d, 0.3 - i * 0.06)), noise(0.18, 0.3, 2400, 0, 'bandpass', 1.2), noise(0.5, 0.18, 4200, 0.05, 'highpass'), tone(180, 80, 0.2, 'sine', 0.12, 0.04)),
 });
 Object.assign(GAP, { bonerattle: 0.25, chuteride: 1, matgive: 0.3 });
+// The Kennel Block (Dec 12, Adrian: "the whole film lacks all sfx"; mine, unheard). `paon`: the wall loudspeaker keying up before the
+// voice (a relay's clack, mains hum through the horn, a short ring of feedback). `dustfall`: grit and mortar sifting off the vault after
+// the far blast, a soft hiss with grains ticking on the tiles.
+Object.assign(SOUNDS, {
+  paon: () => inHall(0.35, () => (click(0, 0.3), tone(60, 60, 0.5, 'square', 0.03), tone(120, 120, 0.5, 'sawtooth', 0.015), tone(1480, 1460, 0.35, 'sine', 0.025, 0.08), noise(0.4, 0.03, 2600, 0.02, 'bandpass', 0.8))),
+  dustfall: () => inHall(0.25, () => (noise(1.6, 0.05, 5200, 0, 'highpass'), noise(1.4, 0.04, 1800, 0.1, 'bandpass', 0.7), [0.15, 0.3, 0.42, 0.6, 0.77, 0.95, 1.2].forEach((d, i) => click(d, 0.1 - i * 0.01)))),
+});
+Object.assign(GAP, { paon: 0.4, dustfall: 0.8 });
 
 // ---------- Lantern Row's four (Dec 11, Adrian: the town calm, Mae, Kalpe, and Mae & Kalpe together "the most epic one, most highest
 // note"; "analyze the map, their personality and skills"). Mine, unheard: every note and level. docs/music.md "Lantern Row's four". ----------

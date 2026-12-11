@@ -5,7 +5,7 @@
 // 3. Waking up: your eyes blink open on the Kennel Block, the talk already going: they have The Boss in a steel chair over the drain for the
 //    Black Case's code he never knew (Adrian, Dec 8). Every line his pick, one at a time (campaign.js `talk`); every line is played over
 //    something being done (`goal`, `TIMED`, `drawBoss`): Kalpe at him with the dial and his knife, William hosing the blood to the drain, The
-//    Boss covering for you, Otto by the table, Mae and Calli out of Calli's ink door (Area 4's, raid.js), Kalpe up on the kennel at your
+//    Boss covering for you, Otto silent by the table, Calli out of her ink door (Area 4's, raid.js) and Mae out of one in the ceiling (Dec 12), Kalpe up on the kennel at your
 //    bars, the boom (Parker's, unseen), Calli's orders, her second door taking Mae, Kalpe and the case to Number One, Otto and William
 //    out the left doorway, the way you'll go; Greg stays; The Boss tells you the tank. (Dec 9, Adrian: Shade, the stair, the bag and the
 //    list gone; Otto and Calli in.)
@@ -17,13 +17,13 @@
 // Also here: you in the drain cart (`hero`), ducked or lifted.
 // Later on the road: the gate slamming shut behind you (dogs piling into the bars, Greg barking through them), and the trophy wall, where your
 // things fly back to you. Movie bars on every scene, as on every cutscene (Adrian's rule). My calls: every timing, the camera, every action.
-import { stamp, stampHero, INK, CREAM, GOLD, KALPE_RED } from './heroes.js';
+import { stamp, stampHero, drawHero, INK, CREAM, GOLD, KALPE_RED } from './heroes.js';
 import { HANDLER, MAE, MAFIA, NINJA, DUSK, PISTOL } from './sim.js';
 import { drawBubble } from './art.js';
 import { drawSubtitle } from './rescue.js';
 import { drawHound, DOG_SIZE, GREG_SIZE } from './fx.js';
 import * as Fx from './fx.js';
-import { play } from './audio.js';
+import { play, playAt, setSong, setSongLevel } from './audio.js';
 import { CATCH_MS, createCatch } from './catch.js';
 import { GEAR, GREG_AT } from './clockmap.js';
 import { PACK, PACK_BY_GREG, PACK_LOOKS } from './clockrun.js';
@@ -35,6 +35,7 @@ import { caseArt } from './lastcall.js';
 import { bossBody, bossGrip, seatedPose } from './boss.js';
 import { DOG } from './dog.js';
 import { KB, UNDER, TOPS, TOP_DOGS, underFront } from './kennel.js';
+import { INKD } from './clockwh.js';
 import { inkDoor, doorStir, portalPut } from './raid.js';
 import { drawLens } from './filmfx.js';
 import { lampBeam } from './hotel.js';
@@ -59,12 +60,33 @@ const BLINKS = [
 const TALK_AT = 6250 + LATER;
 // How fast the gate scene's dogs trot up to the bars, in px a ms (a running dog is about 0.17).
 const GATE_TROT_MS = 0.12;
-// The one beat with no line: the boom, the room going mad before the speaker.
-// gone (Dec 9): Otto and William running out the doorway before you speak.
-const BEAT = { boom: 1300, gone: 1500, laugh: 1900 };
+// Each line of campaign.js's `talk` by name, in its order (Dec 12 rewrite; keep the two in step: campaign-test checks the beats' places).
+// N.name is a line's place; SHOT_AT below gives each its shot by the same name.
+const ORDER = [
+  'walk', 'code', 'never', 'noUse', 'breathing', 'who', 'lie', 'chased',
+  'talked', 'lies', 'tracking', 'wheres', 'wait', 'fall', 'forgot', 'quiet', 'nextTime', 'thatsHim', 'beat', 'laugh', 'soIt', 'shooter',
+  'boom', 'fire', 'inside', 'orders', 'keep', 'ourselves', 'floor', 'finish', 'greg', 'gone', 'why', 'because', 'tried', 'personal',
+];
+const N = Object.fromEntries(ORDER.map((k, i) => [k, i]));
+// The beats with no line: Kalpe's slow walk to The Boss after the pan (Dec 12, Adrian); Mae out of the ceiling door; the laugh; the
+// boom, the room going mad before the speaker; gone (Dec 9): Otto and William running out the doorway before you speak.
+const BEAT = { walk: 4600, fall: 4500, boom: 1300, gone: 1500, laugh: 1900 };
 // Dec 9 (Adrian: "put a portal first, delay it, don't make them come out ... like 2 sec of nothing when it's open, then they come"): ms
-// before a line's words show, while what it waits on plays. Mae's: Calli's door opens (0.7 s) and stands open and empty 2 s first.
-const LEAD = { 8: 2700 };
+// before a line's words show, while what it waits on plays. Dec 12: Calli's door opens (0.7 s), stands empty 2 s, she steps out alone,
+// it shuts, she walks over; then she speaks first (Adrian, later that day).
+const CALLI_OUT = 2700;
+// Dec 12, later (Adrian: whoever talks moves): Calli starts speaking while she's still walking over.
+const LEAD = { [N.talked]: CALLI_OUT + 700 };
+// Mae's fall (Dec 12, Adrian): the ceiling door over where she lands, ms into the beat: it opens, she drops out, lands, lies there, gets up.
+// Dec 12, later (Adrian: "do the same thing as Calli, portal first, then after 1 sec she fell"; "behind Calli so it's clear"): the door
+// opens over the floor behind (left of) Calli, stands open and empty a second, then Mae drops; she lands facing Calli.
+// Calli's cast (Dec 12): her hands up over this span of "Oh, wait." (ms); the way out opens this far into "ourselves", hands up.
+const CAST = { up: [700, 1100], door: 650 };
+const MAE_DROP_X = -515;
+const MAE_X = -470;
+// Dec 12, again (Adrian: the door "really too high"; she "stands up so fast ... unrealistic"): lower, and she gets up in stages: lies
+// winded, rolls up to sitting (`sit` to `sat`), a breath, then up off a crouch (`rise` to `stood`).
+const FALL = { open: 450, drop: 1450, land: 2050, sit: 2760, sat: 3260, rise: 3510, stood: 4160, shut: 2200 };
 const lead = (i) => LEAD[i] ?? 0;
 const READ_BASE = 1100;
 const READ_CHAR = 65;
@@ -91,41 +113,54 @@ const COLOR = { william: '#c9a24a', kalpe: KALPE_RED, mae: '#e04a3a', calli: '#2
 const DUST = ['#5a4a3c', '#7a6a58', '#3a3028'];
 // Each shot of the talk, by the line's place: [x from the cell, y from the floor, zoom]. A new kind each line (two-shot, close-up, reveal,
 // over a shoulder, a push-in, wide); glided to on the spring, fixed while they talk; handheld only after the boom. Mine.
-const SHOTS = [
-  [-282, -62, 1.8], // Kalpe at him, the table: a two-shot
-  [-244, -50, 2.05], // The Boss, still and close
-  [-268, -54, 1.95], // the knife at his throat
-  [-196, -72, 1.42], // William hosing, the three of them
-  [-140, -120, 1.18], // up to you: a reveal
-  [-112, -100, 1.42], // past your cage down at him
-  [-318, -70, 1.55], // Otto by the table
-  [-232, -58, 1.74], // William at him
-  [-436, -74, 1.6], // Calli's door: Mae out of it, Calli behind
-  [-70, -102, 1.66], // Kalpe up at your bars
-  [-150, -96, 1.3], // wide: The Boss low, you and Kalpe high
-  [-56, -112, 1.85], // push in on Kalpe
-  [-110, -128, 1.14], // the boom: out wide
-  [-150, -122, 1.2],
-  [-300, -92, 1.3], // the room up on its feet
-  [-372, -78, 1.42], // Calli's orders
-  [-352, -70, 1.55], // Kalpe takes the case
-  [-458, -78, 1.55], // her second door, Mae into it
-  [-300, -104, 1.3], // Kalpe at the door, you up there
-  [-392, -74, 1.55], // Otto
-  [-200, -86, 1.3], // William at the rack, Greg under you
+const SHOT_AT = {
+  walk: [-360, -70, 1.5], // Dec 12: The Boss in his chair, Kalpe walking in slowly from the left
+  code: [-282, -62, 1.8], // Kalpe at him, the table: a two-shot
+  never: [-244, -50, 2.05], // The Boss, still and close
+  noUse: [-268, -54, 1.95], // the knife at his throat
+  breathing: [-196, -72, 1.42], // William hosing, the three of them
+  who: [-140, -120, 1.18], // up to you: a reveal
+  lie: [-112, -100, 1.42], // past your cage down at him
+  chased: [-232, -58, 1.74], // William at him
+  talked: [-410, -80, 1.45], // Calli's door: she steps out alone and walks over; Kalpe turns to her
+  lies: [-366, -70, 1.6], // Kalpe and Calli, a two-shot
+  tracking: [-430, -72, 1.75], // Calli
+  wheres: [-322, -64, 1.8], // Kalpe
+  wait: [-430, -76, 1.9], // Calli, close: "Oh, wait."
+  fall: [-400, -124, 1.35], // floor to ceiling: the door up there, Mae out of it onto the tiles
+  forgot: [-414, -66, 1.85], // Mae getting up, Calli beside her
+  quiet: [-424, -70, 1.9], // Calli
+  nextTime: [-404, -64, 1.9], // Mae
+  thatsHim: [-250, -100, 1.15], // Mae looking up at you, wide
+  beat: [-190, -104, 1.22], // Kalpe walking to your cage
+  laugh: [-232, -58, 1.9], // The Boss laughing
+  soIt: [-70, -102, 1.66], // Kalpe up at your bars
+  shooter: [-56, -112, 1.85], // push in on Kalpe
+  boom: [-110, -128, 1.14], // the boom: out wide
+  fire: [-176, -150, 1.4], // the speaker on the pier and the room under it (Dec 12)
+  inside: [-300, -92, 1.3], // the room up on its feet
+  orders: [-372, -78, 1.42], // Calli's orders
+  keep: [-352, -70, 1.55], // Mae; Kalpe takes the case
+  ourselves: [-458, -78, 1.55], // her second door
+  floor: [-470, -72, 1.7], // Mae into it, on the floor this time
+  finish: [-300, -104, 1.3], // Kalpe at the door, you up there
+  greg: [-200, -86, 1.3], // William at the rack, Greg under you
   // Dec 9 (Adrian's B, shots mine): Otto and William out the doorway, then you and The Boss.
-  [-262, -90, 1.3], // a drift left after them: the doorway's dark at the edge
-  [-20, -98, 1.8], // close on you in the cage
-  [-238, -56, 1.92], // The Boss looking up, close
-  [-130, -100, 1.45], // past your cage down at him
-  [-90, -124, 1.26], // out wide: him, you, the tank, into the swing's wide
-];
+  gone: [-262, -90, 1.3], // a drift left after them: the doorway's dark at the edge
+  why: [-20, -98, 1.8], // close on you in the cage
+  because: [-238, -56, 1.92], // The Boss looking up, close
+  tried: [-130, -100, 1.45], // past your cage down at him
+  personal: [-90, -124, 1.26], // out wide: him, you, the tank, into the swing's wide
+};
+const SHOTS = ORDER.map((k) => SHOT_AT[k]);
 // What's heard on each line, [line, ms into it, sound]. Mine.
 const TIMED = [
-  [0, 0, 'water'], [0, 150, 'tick'], [0, 420, 'tick'], [0, 700, 'tick'], [0, 980, 'tick'], [1, 350, 'cough'], [2, 0, 'knife'],
-  [3, 500, 'water'], [4, 0, 'creak'], [4, 300, 'growl'], [6, 150, 'heave'], [7, 0, 'splash'], [8, 3200, 'growl'], [9, 700, 'growl'],
-  [10, 500, 'cough'], [11, 1400, 'knife'], [12, 350, 'bark'], [12, 600, 'alarm'], [12, 900, 'bark'], [12, 1100, 'chain'], [18, 300, 'knife'],
-  [20, 900, 'growl'], [22, 0, 'creak'], [23, 300, 'cough'], [25, 3000, 'groan'],
+  [N.code, 150, 'tick'], [N.code, 420, 'tick'], [N.code, 700, 'tick'], [N.code, 980, 'tick'], [N.never, 350, 'cough'],
+  [N.noUse, 0, 'knife'], [N.who, 0, 'creak'], [N.who, 300, 'growl'], [N.chased, 250, 'grab'],
+  [N.talked, CALLI_OUT, 'growl'], [N.wait, CAST.up[0], 'whisper'], [N.ourselves, CAST.door - 400, 'whisper'], [N.fall, 0, 'whoomph'], [N.fall, 0, 'inkrise'], [N.fall, FALL.shut, 'inkcrash'], [N.fall, FALL.drop, 'whoosh'], [N.fall, FALL.land, 'bodyfall'], [N.fall, FALL.land + 40, 'thud'],
+  [N.fall, FALL.sit, 'cloth'], [N.fall, FALL.rise, 'grit'], [N.fall, FALL.rise + 200, 'cloth'], [N.laugh, 500, 'cough'], [N.soIt, 700, 'growl'], [N.shooter, 1400, 'knife'], [N.boom, 350, 'bark'],
+  [N.boom, 60, 'bulb'], [N.boom, 200, 'dustfall'], [N.boom, 450, 'pebbles'], [N.boom, 700, 'ropecreak'], [N.boom, 600, 'alarm'], [N.boom, 900, 'bark'], [N.boom, 1100, 'chain'], [N.fire, 300, 'heave'], [N.finish, 300, 'knife'],
+  [N.greg, 900, 'growl'], [N.why, 0, 'creak'], [N.because, 300, 'cough'], [N.personal, 3000, 'groan'],
 ];
 // Dec 9 (Adrian): how long after the talk, with no hit on the tank, The Boss gives his tip (5 s, then 7 s, his call).
 const TIP_AFTER = 7000;
@@ -217,21 +252,29 @@ export function createCage(road, hooks) {
       return;
     }
     if (s.do === 'boom') {
-      // Parker's, far off in the furnace hall (Chapter 2's); nobody here knows whose.
+      // Parker's, far off in the furnace hall (Chapter 2's); nobody here knows whose. Dec 12 (Adrian: "so bad, unreal"): far off, so no
+      // fire here: the vault takes the shock. A hard jolt, the lights cut out and stutter back, everything hung sways a little, and grit
+      // sifts off the vault in thin streams with a few bits of mortar.
       play('farboom');
       play('rumble');
-      Fx.addShake(10);
-      lampV += 0.0042;
-      rig?.shove(22, -6);
+      Fx.addShake(7);
+      kick(now, 0.07);
+      rig?.shove(14, -4);
       hangKick = now;
-      for (const dx of [-330, -150, 40, 260, 470]) rubble(X(dx), F - 246, 14, DUST, 1);
+      for (const dx of [-470, -340, -215, -60, 120, 300, 470]) {
+        const x = X(dx) + (Math.random() - 0.5) * 30;
+        dusts.push({ x, at: now + Math.random() * 350, dur: 1300 + Math.random() * 1000 });
+        rubble(x, F + CEIL, 2, DUST, 0.4);
+      }
       return;
     }
     if (s.do) return;
-    // Dec 9: your lines: you shift your weight and the cage sways a little; it creaks on line 5, and Kalpe grabs its bars on 9.
+    // Dec 9: your lines: you shift your weight and the cage sways a little; it creaks as The Boss lies, and Kalpe grabs its bars.
     if (!s.who) rig?.shove(10 * (line % 4 ? 1 : -1), 0);
-    if (line === 5 || line === 9) rig?.shove(line === 9 ? -16 : 12, 0);
-    play(s.who === 'Speaker' ? 'squelch' : 'browse');
+    if (line === N.lie || line === N.soIt) rig?.shove(line === N.soIt ? -16 : 12, 0);
+    // The wall speaker keys up before its voice (Dec 12).
+    if (s.who === 'Speaker') play('paon'), play('squelch'), play('radiohiss');
+    else play('browse');
   }
 
   // The rig (cagegear.js): the tank's face is a wall to it, the floor under it.
@@ -249,7 +292,7 @@ export function createCage(road, hooks) {
     play('gearhit');
     play(hits === 1 ? 'clank' : 'chainsnap');
     play('bark');
-    lampV += 0.0012 * hits;
+    kick(now, 0.02 + 0.008 * hits);
     dents.push({ y: Math.max(cell.y + TANK.top + 30, Math.min(cell.y + TANK.bot - 20, y)), at: now });
     play('splash');
     rubble(TX, y, 10, ['#c8dce4', '#9ab8c4', '#e8f2f4'], 4);
@@ -386,7 +429,8 @@ export function createCage(road, hooks) {
   const UNDER_TOP = F - 2 - UNDER.h - 4;
   const person0 = (hero, color, dx, f, a = 1) => ({ hero, color, x: X(dx), y: F, f, a, vx: 0, hop: null, perch: null, gone: false, p: 0, pAt: null, door: 0, d: 0, run: false });
   const crew = {
-    kalpe: person0(NINJA, COLOR.kalpe, -278, 1),
+    // Dec 12: Kalpe starts off to the left and walks slowly to The Boss once the camera's on him.
+    kalpe: person0(NINJA, COLOR.kalpe, -470, 1),
     william: { ...person0(HANDLER, COLOR.william, -122, -1), skin: true },
     otto: { ...person0(null, null, -352, 1), otto: true },
     mae: { ...person0(MAE, COLOR.mae, IN_X, 1, 0), p: 1 },
@@ -398,60 +442,93 @@ export function createCage(road, hooks) {
   function goal(k, i) {
     const g = (dx, f, v = 80, y = null) => ({ x: X(dx), f, v, y });
     if (k === 'kalpe') {
-      if (i < 2) return g(-300, 1);
-      if (i < 4) return g(-283, 1, 60);
-      if (i < 8) return g(-300, 1, 40);
-      if (i === 8) return { ...g(-128, 1, 100), wait: 1400 + lead(8) };
-      if (i < 12) return g(KB.under + 4, 1, 100, UNDER_TOP);
-      if (i < 16) return g(-136, -1, 90, F);
-      if (i === 16) return { ...g(-306, -1, 150), wait: 400 };
-      if (i === 17) return g(OUT_X + 18, -1, 120);
-      if (i === 18) return { ...g(OUT_X + 18, 1, 120), into: 1900 };
+      if (i === N.walk) return { ...g(-300, 1, 55), wait: 1100 };
+      if (i < N.noUse) return g(-300, 1);
+      if (i < N.who) return g(-283, 1, 60);
+      if (i < N.talked) return g(-300, 1, 40);
+      // Turned to Calli as she walks over, and to Mae on the floor.
+      if (i < N.wheres) return g(-300, -1, 40);
+      // He walks a few steps toward Calli as he asks for Mae (whoever talks moves).
+      if (i < N.beat) return g(-324, -1, 45);
+      if (i === N.beat) return { ...g(-128, 1, 100), wait: 1200 };
+      if (i < N.boom) return g(KB.under + 4, 1, 100, UNDER_TOP);
+      if (i < N.keep) return g(-136, -1, 90, F);
+      if (i === N.keep) return { ...g(-306, -1, 150), wait: 400 };
+      if (i < N.finish) return g(OUT_X + 18, -1, 120);
+      if (i === N.finish) return { ...g(OUT_X + 18, 1, 120), into: 1900 };
       return { gone: true };
     }
     if (k === 'william') {
-      if (i < 7) return g(-122, -1);
-      if (i < 13) return g(-212, -1, 95);
-      if (i < 19) return g(-226, -1, 90);
-      if (i === 19) return g(KB.rack + 8, -1, 150);
-      if (i === 20) return g(KB.rack + 8, 1, 150);
+      // Dec 12, later (Adrian): on "Number One still wants him alive" he walks over to Kalpe; no hose now.
+      if (i < N.breathing) return g(-122, -1);
+      if (i === N.breathing) return { ...g(-214, -1, 70), wait: 150 };
+      if (i < N.fire) return g(-212, -1, 95);
+      if (i < N.finish) return g(-226, -1, 90);
+      if (i === N.finish) return g(KB.rack + 8, -1, 150);
+      if (i === N.greg) return g(KB.rack + 8, 1, 150);
       return { ...g(EXIT, -1, 190), out: true };
     }
+    // Dec 12 (Adrian): Otto says nothing; he stands by the table like a guard, then goes with William.
     if (k === 'otto') {
-      if (i < 15) return g(-352, 1);
-      if (i < 19) return g(-352, -1);
-      if (i < 21) return g(-424, -1, 55);
+      // Dec 12 (Adrian): he turns to look at Calli when her door opens, as Kalpe does, and keeps watching that side.
+      if (i < N.talked) return g(-352, 1);
+      if (i < N.finish) return g(-352, -1);
+      if (i < N.gone) return g(-424, -1, 55);
       return { ...g(EXIT, -1, 175), out: true, wait: 200 };
     }
     if (k === 'mae') {
-      if (i < 8) return { ...g(IN_X, 1), hide: true };
-      if (i === 8) return { ...g(-440, 1, 90), from: lead(8) };
-      if (i < 15) return g(-440, 1);
-      if (i < 17) return g(-440, -1);
-      if (i === 17) return { ...g(OUT_X + 12, -1, 130), into: 1300 };
+      if (i < N.fall) return { ...g(MAE_DROP_X, 1), hide: true };
+      if (i === N.fall) return { ...g(MAE_DROP_X, 1), fall: true };
+      // Up off the floor and over to Calli as she complains, facing her while they bicker; then forward past her, up at you.
+      if (i < N.thatsHim) return { ...g(MAE_X, 1, 60), wait: 150 };
+      if (i === N.thatsHim) return g(-392, 1, 70);
+      if (i < N.orders) return g(-392, 1);
+      if (i < N.floor) return g(-392, -1);
+      if (i === N.floor) return { ...g(OUT_X + 12, -1, 130), into: 1300 };
       return { gone: true };
     }
-    if (i < 8) return { ...g(IN_X, 1), hide: true };
-    if (i === 8) return { ...g(-485, 1, 70), from: lead(8) + 850 };
-    if (i < 17) return g(-485, 1);
-    if (i === 17) return g(OUT_X + 34, -1, 70);
-    if (i === 18) return { ...g(OUT_X + 34, -1, 70), into: 2500 };
+    if (i < N.talked) return { ...g(IN_X, 1), hide: true };
+    if (i === N.talked) return { ...g(-428, 1, 45), from: CALLI_OUT };
+    // Dec 12 (Adrian: she "should face behind when summoning the portal and should have casting animation too"; "same with leaving"):
+    // on "Oh, wait." she turns round to where Mae's door will open and casts it (`castOf`), faces Mae while they bicker; on "We take it
+    // to Number One ourselves." she turns to the left and casts the way out, then walks to it.
+    if (i === N.wait) return { ...g(-428, -1), wait: 600 };
+    if (i >= N.fall && i <= N.nextTime) return g(-428, -1);
+    if (i < N.ourselves) return g(-428, 1);
+    if (i === N.ourselves) return g(-428, -1);
+    if (i < N.finish) return g(OUT_X + 34, -1, 70);
+    if (i === N.finish) return { ...g(OUT_X + 34, -1, 70), into: 2500 };
     return { gone: true };
+  }
+  // Each one's step and how loud (Dec 12): Kalpe and Calli light, Mae lighter, William's boots, Otto heaviest. Panned by where they
+  // stand in the shot. `simming`: the dev jump runs the crew ahead silently.
+  const STEPS = { kalpe: ['hushstep', 0.8], calli: ['hushstep', 0.6], mae: ['step', 0.45], william: ['bootstep', 0.5], otto: ['bootstep', 0.85] };
+  let simming = false;
+  function stepSound(k, c) {
+    const [name, vol] = STEPS[k];
+    playAt(name, ((c.x - (lensAt?.x ?? c.x)) / 450), vol * c.a * (c.run ? 1.2 : 1));
   }
   function stepCrew(now, dt) {
     const i = L();
     if (i < 0) return;
     const age = now - lineAt;
-    // The doors: the first opens on Mae's line and shuts once Calli's through; the second opens on her third line and shuts behind her.
+    // The doors: the first opens before Calli's first line and shuts once Calli's through; the second opens on her "ourselves" and
+    // shuts behind her.
     const [d0, d1] = doors;
-    if (i >= 8 && d0.at === null) (d0.at = now), play('inkrise');
-    if (d0.at !== null && d0.shut === null && (i > 8 || age > lead(8) + 850 + STEP + 500)) d0.shut = now;
-    if ((i > 17 || (i === 17 && age > 300)) && d1.at === null) (d1.at = now), play('inkrise');
+    if (i >= N.talked && d0.at === null) (d0.at = now), play('whoomph'), play('inkrise');
+    if (d0.at !== null && d0.shut === null && (i > N.talked || age > CALLI_OUT + STEP + 300)) (d0.shut = now), play('inkcrash');
+    if ((i > N.ourselves || (i === N.ourselves && age > CAST.door)) && d1.at === null) (d1.at = now), play('whoomph'), play('inkrise');
     if (d1.at !== null && d1.shut === null && crew.calli.gone) (d1.shut = now), play('inkcrash');
     for (const [k, c] of Object.entries(crew)) {
       const G = goal(k, i);
       if (G.hide) {
         Object.assign(c, { a: 0, p: 1, x: G.x, y: F, vx: 0 });
+        continue;
+      }
+      // Mae out of the ceiling door: drawn by drawMaeFall; here she's only put where she lands.
+      if (G.fall) {
+        Object.assign(c, { a: 1, p: 0, x: G.x, y: F, vx: 0, f: 1 });
+        if (age >= FALL.land) once('maeland', () => (rubble(G.x, F - 2, 12, DUST, 2), Fx.addShake(3)));
         continue;
       }
       if (G.gone) {
@@ -518,6 +595,11 @@ export function createCage(road, hooks) {
       const step = Math.min(Math.abs(d), (G.v * dt) / 1000);
       c.x += Math.sign(d) * step;
       c.d += step;
+      // A footstep each stride, from where they are on screen (Dec 12: the film had none).
+      if (!simming && step > 0 && c.a > 0.2) {
+        const n = Math.floor(c.d / (G.v > 120 ? 30 : 21));
+        if (n !== c.sn) (c.sn = n), stepSound(k, c);
+      }
       c.run = G.v > 120;
       if (!onPerch) c.y = F;
       c.vx = Math.abs(d) > 1 ? Math.sign(d) * (G.v > 120 ? 6 : 3.5) : 0;
@@ -531,10 +613,10 @@ export function createCage(road, hooks) {
   function drawPerson(g, c, now) {
     if (c.a <= 0.01) return;
     if (c.otto) {
-      // Otto: the hammer's head down by the table till his line, then on his shoulder; walking, then running out.
+      // Otto: the hammer's head down by the table, a guard, till the boom, then on his shoulder; walking, then running out.
       const moving = Math.abs(c.vx) > 0;
       const S = OTTO_STRIDE[c.run ? 'run' : 'walk'];
-      const kind = moving ? (c.run ? 'run' : 'walk') : L() >= 6 ? 'carry' : 'rest';
+      const kind = moving ? (c.run ? 'run' : 'walk') : L() >= N.boom ? 'carry' : 'rest';
       const fr = moving ? Math.floor(c.d / (S / 8)) % 8 : 0;
       g.save();
       g.globalAlpha = c.a;
@@ -542,7 +624,111 @@ export function createCage(road, hooks) {
       g.restore();
       return;
     }
+    // Kalpe with his katana out: drawn live with both hands on its hilt (the near one at `grip`, the far one just behind it), so the blade
+    // comes out of his own fist (Dec 12, Adrian: it didn't look like he was holding it); his legs still walk.
+    const cast = c === crew.calli ? castOf(now) : null;
+    if (cast && cast.k > 0.01) {
+      drawHero(g, { hero: c.hero, color: c.color, x: c.x, y: c.y, f: c.f, vx: 0, ground: true, t: now, gun: PISTOL, noGun: true, alpha: c.a, label: '', reach: cast.reach });
+      return;
+    }
+    if (c === crew.kalpe && grip.on) {
+      const ca = Math.cos(grip.a);
+      const sa = Math.sin(grip.a);
+      drawHero(g, { hero: c.hero, color: c.color, x: c.x, y: c.y, f: c.f, vx: c.vx, ground: !c.hop, t: now, gun: PISTOL, noGun: true, alpha: c.a, label: '', drawn: true, swing: Math.abs(c.vx) > 0 ? Math.sin(c.d * 0.28) : 0, reach: [[grip.x - ca * 4.5, grip.y - sa * 4.5], [grip.x, grip.y]] });
+      return;
+    }
     stampHero(g, { hero: c.hero, color: c.color, x: c.x, y: c.y, f: c.f, vx: c.vx, ground: !c.hop, t: now, gun: PISTOL, noGun: true, alpha: c.a, label: '', skin: !!c.skin, small: false, giant: false, spin: 0, flash: 0 });
+  }
+  // Dec 12 (Adrian: Calli forgot her; "quite funny on a serious matter"): Mae drops feet first out of a door Calli draws flat across the
+  // ceiling, tips back as she falls, lands flat on her back, lies there a beat, and gets up. Turned about a point that sinks to the floor
+  // as she goes flat, so lying she rests on the tiles.
+  // Under the ceiling's beam (stills, Dec 12: at -222 it floated on the brick below it).
+  const CEIL_Y = -125;
+  // How open the ceiling door is, ms into the fall's beat.
+  const ceilK = (age) => ease(span(age, 0, FALL.open)) * (1 - ease(span(age, FALL.shut, FALL.shut + 600)));
+  // Dec 12 (Adrian: "a subtle bluish glow, magical", the way the door faces): over the room's light, each open door lights what it faces.
+  // The ceiling one shines down in a soft cone onto the tiles; the standing ones spill round their face and pool on the floor at their foot.
+  function portalLight(g, now) {
+    const i = L();
+    if (i === N.fall) {
+      const k = ceilK(now - lineAt);
+      if (k > 0.01) {
+        const x = X(MAE_DROP_X);
+        const top = F + CEIL_Y;
+        lampBeam(g, x, top + 4, F - top - 4, 0.15 * k, now, 0, 0.3, '110,140,235', '170,195,255');
+        glow(g, '100,130,230', x, F - 2, 74, 0.17 * k, 10);
+        glow(g, '120,150,240', x, top + 6, 56, 0.16 * k, 16);
+      }
+    }
+    doors.forEach((d) => {
+      const k = doorK(d, now);
+      if (k <= 0.01) return;
+      const x = X(d.x);
+      glow(g, '100,130,230', x, F - 34, 66, 0.13 * k, 54);
+      glow(g, '100,130,230', x, F - 1, 82, 0.16 * k, 9);
+    });
+  }
+  function drawMaeFall(g, c, age, now) {
+    const x = c.x;
+    const top = F + CEIL_Y;
+    if (age >= FALL.drop) {
+      const t = Math.min(age, FALL.land) - FALL.drop;
+      const feet = Math.min(F, top - 40 + 0.00045 * t * t);
+      let rot;
+      let piv;
+      let sq = 1;
+      // Facing right (Calli), so tipping back is turning left (negative).
+      if (age < FALL.land) (rot = -1.3 * ease(clamp01(t / (FALL.land - FALL.drop)))), (piv = feet - 26);
+      else {
+        const flat = Math.PI / 2;
+        const lie = mix(-1.3, -flat, clamp01((age - FALL.land) / 80));
+        // Winded flat, a twitch; rolled up to sitting (leaning back on a hand); a breath; up off a crouch, the last bit slower.
+        const sit = ease(span(age, FALL.sit, FALL.sat));
+        const rise = span(age, FALL.rise, FALL.stood);
+        const r2 = 1 - (1 - rise) * (1 - rise);
+        rot = mix(mix(lie, -0.42, sit), 0, r2) + (age < FALL.sit ? Math.sin((age - FALL.land) / 90) * 0.02 * (1 - span(age, FALL.land, FALL.land + 500)) : 0);
+        piv = F - mix(mix(8, 15, sit), 26, r2);
+        sq = mix(mix(1, 0.8, sit), 1, ease(rise));
+      }
+      g.save();
+      // Out of the door's ink: nothing of her above it, nor below the tiles (her hair hangs when she lies flat).
+      g.beginPath();
+      g.rect(x - 120, top, 240, F - top + 2);
+      g.clip();
+      g.translate(x, piv);
+      g.rotate(rot);
+      // Crouched while she sits and rises: squashed from her feet.
+      g.translate(0, 26);
+      g.scale(1 / Math.sqrt(sq), sq);
+      g.translate(0, -26);
+      stampHero(g, { hero: c.hero, color: c.color, x: 0, y: 26, f: 1, vx: 0, ground: age >= FALL.land, t: now, gun: PISTOL, noGun: true, alpha: 1, label: '', skin: false, small: false, giant: false, spin: 0, flash: 0 });
+      g.restore();
+    }
+    // The door: a flat ragged oval of ink on the ceiling, a cold lit rim (it's black on a dark ceiling otherwise), a few drips. Its light
+    // down onto the floor is portalLight's, over the room's light.
+    const k = ceilK(age);
+    if (k <= 0.01) return;
+    const rx = 34 * k;
+    const ry = 8 * k;
+    glow(g, '90,120,210', x, top + 4, rx * 1.6, 0.35 * k, 16);
+    g.beginPath();
+    for (let n = 0; n <= 40; n++) {
+      const a = (n / 40) * Math.PI * 2;
+      const rr = 1 + 0.08 * Math.sin(a * 5 + now / 260) + 0.05 * Math.sin(a * 11 - now / 410);
+      const px = x + Math.cos(a) * rx * rr;
+      const py = top + Math.sin(a) * ry * rr;
+      n ? g.lineTo(px, py) : g.moveTo(px, py);
+    }
+    g.closePath();
+    g.fillStyle = '#03040a';
+    g.fill();
+    g.strokeStyle = 'rgba(110,140,220,.45)';
+    g.lineWidth = 0.8;
+    g.stroke();
+    for (let n = 0; n < 4; n++) {
+      const u = (now / 700 + n * 0.27) % 1;
+      oval(g, '#05060c', x + (n - 1.5) * rx * 0.45, top + ry + u * u * 60, 0.6, 1);
+    }
   }
   // Someone part way through a door: drawn into a layer of their own (with what they carry), then laid through the ink (raid.js).
   const FIGS = new Map();
@@ -589,29 +775,29 @@ export function createCage(road, hooks) {
   function bossTarget(now) {
     const i = L();
     const age = now - lineAt;
-    if (i === 0) return [0.04, 0.04, 'grit'];
-    if (i === 1) {
+    if (i === N.code) return [0.04, 0.04, 'grit'];
+    if (i === N.never) {
       const s = Math.sin(Math.PI * span(age, 250, 900));
       return [0.05 + 0.22 * s, -0.12 + 0.24 * s, 'grit'];
     }
-    if (i === 2 || i === 3) return [-0.08, -0.34, 'grit'];
-    if (i === 5) {
+    if (i === N.noUse || i === N.breathing) return [-0.08, -0.34, 'grit'];
+    if (i === N.lie) {
       const up = ease(span(age, 100, 650)) * (1 - ease(span(age, 1500, 2100)));
       return [mix(0.1, -0.02, up), mix(0.18, -0.42, up), 'cold'];
     }
-    if (i === 7) return [-0.02, -0.18, 'grit'];
-    if (i === 10) return [0.16, 0.3, 'shut'];
+    if (i === N.chased) return [-0.02, -0.18, 'grit'];
+    if (i === N.laugh) return [0.16, 0.3, 'shut'];
     // Dec 9: your question lifts his head; he answers up at you, looks off on yours, up again, then lolls.
-    if (i === 22) return [0.14, mix(0.4, 0.12, ease(span(age, 600, 1400))), 'hurt'];
-    if (i === 23) return [-0.02, -0.4, 'cold'];
-    if (i === 24) return [0.12, 0.16, 'grit'];
-    if (i === 25) {
+    if (i === N.why) return [0.14, mix(0.4, 0.12, ease(span(age, 600, 1400))), 'hurt'];
+    if (i === N.because) return [-0.02, -0.4, 'cold'];
+    if (i === N.tried) return [0.12, 0.16, 'grit'];
+    if (i === N.personal) {
       const down = ease(span(age, 2800, 3700));
       return [mix(-0.02, 0.2, down), mix(-0.4, 0.42, down), down > 0.5 ? 'hurt' : 'cold'];
     }
     // His tip, if it comes: up at you while he says it.
     if (tipAt !== null && now - tipAt < readMs(road.swingTip) + 300) return [-0.02, -0.36, 'cold'];
-    if (i >= 21 || mode === 'swing' || mode === 'done') return [0.2, 0.42, 'hurt'];
+    if (i >= N.gone || mode === 'swing' || mode === 'done') return [0.2, 0.42, 'hurt'];
     return [0.12, 0.22, 'hurt'];
   }
   function drawBoss(g, now) {
@@ -620,8 +806,8 @@ export function createCage(road, hooks) {
     const seat = seatedPose();
     let lean = boss.lean;
     // The laugh that turns into a cough, the boom's jolt: on top of where he's eased to.
-    if (i === 10) lean += Math.sin(age / 70) * 0.035 * (1 - span(age, 500, 1900));
-    if (i === 12) lean += Math.sin(age / 40) * 0.07 * (1 - span(age, 0, 700));
+    if (i === N.laugh) lean += Math.sin(age / 70) * 0.035 * (1 - span(age, 500, 1900));
+    if (i === N.boom) lean += Math.sin(age / 40) * 0.07 * (1 - span(age, 0, 700));
     g.save();
     g.translate(X(KB.chair) + 2, F - 2);
     bossBody(g, { t: now, bare: true, hat: false, hurt: true, pose: { ...seat, lean, tilt: boss.tilt, face: bossFace }, reach: [[6, -15.5], bossGrip(0)] });
@@ -651,7 +837,7 @@ export function createCage(road, hooks) {
       g.fillRect(X(KB.chair) + 9, F - 27 + (u / 0.36) ** 2 * 24, 1.6, 3);
     }
     // The spit: off his lips down into the drain.
-    if (i === 1) {
+    if (i === N.never) {
       const s = span(age, 520, 980);
       if (s > 0 && s < 1) {
         g.fillStyle = '#7a1010';
@@ -668,37 +854,69 @@ export function createCage(road, hooks) {
   function drawCase(g, x, y) {
     caseArt(g, x, y - 7, 0, 1.3);
   }
-  function blade(g, x, y, ang, len = 30) {
-    g.strokeStyle = '#0c0b0a';
-    g.lineWidth = 4;
+  // Kalpe's katana (Dec 12; redrawn the same day, Adrian: the first "doesn't feel like it belongs to the game ... overly sharp"): drawn the
+  // way his own kit draws his blade (kalpe.js `heldBlade`): round ink strokes, a dark wrapped hilt out behind his fist, long enough for both
+  // hands, a small gold guard, one smooth curved steel shape with a soft highlight. x, y is his near hand; ang runs along the blade. In his
+  // body's units (BUFF 1.1).
+  function blade(g, x, y, ang) {
+    const c = Math.cos(ang);
+    const s = Math.sin(ang);
+    // The curve always rises away from the floor, whichever way it points.
+    const up = c < 0 ? -1 : 1;
+    const S = 1.1;
+    const p = (d, k = 0) => [x + (c * d - s * k * up) * S, y + (s * d + c * k * up) * S];
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (const [col, w] of [[INK, 3.4], ['#26222a', 1.9]]) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(...p(-8.5));
+      g.lineTo(...p(-1));
+      g.stroke();
+    }
     g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    g.moveTo(...p(2.2, -0.95));
+    g.quadraticCurveTo(...p(14, -1.7), ...p(25, -1.4));
+    g.quadraticCurveTo(...p(14, 0.5), ...p(2.2, 0.95));
+    g.closePath();
+    g.fillStyle = '#d6dae0';
+    g.fill();
+    g.strokeStyle = INK;
+    g.lineWidth = 1.1;
     g.stroke();
-    g.strokeStyle = '#d8dde2';
-    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(255,255,255,.8)';
+    g.lineWidth = 0.55;
     g.beginPath();
-    g.moveTo(x + Math.cos(ang) * 6, y + Math.sin(ang) * 6);
-    g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    g.moveTo(...p(4, -0.55));
+    g.quadraticCurveTo(...p(13, -1.05), ...p(21.5, -1.15));
+    g.stroke();
+    g.lineCap = 'butt';
+    const [gx, gy] = p(1.3);
+    g.beginPath();
+    g.ellipse(gx, gy, 0.95 * S, 2.5 * S, ang, 0, Math.PI * 2);
+    g.fillStyle = GOLD;
+    g.fill();
+    g.strokeStyle = INK;
+    g.lineWidth = 0.8;
     g.stroke();
   }
   function things(now) {
     const i = L();
     const w = crew.william;
     const k = crew.kalpe;
-    if (caseWith === 'table' && i >= 16 && i < 99 && Math.abs(k.x - X(-306)) < 10) (caseWith = 'kalpe'), play('cup');
+    if (caseWith === 'table' && i >= N.keep && i < 99 && Math.abs(k.x - X(-306)) < 10) (caseWith = 'kalpe'), play('cup');
     if (caseWith === 'kalpe' && k.gone) caseWith = 'gone';
-    if (gunWith === 'rack' && i >= 19 && i < 99 && Math.abs(w.x - X(KB.rack + 8)) < 6) (gunWith = 'william'), play('rack');
+    if (gunWith === 'rack' && i >= N.finish && i < 99 && Math.abs(w.x - X(KB.rack + 8)) < 6) (gunWith = 'william'), play('rack'), play('holster');
   }
   function drawThings(g, now) {
     const i = L();
     const age = now - lineAt;
     const w = crew.william;
     const k = crew.kalpe;
-    const tableTop = F - 38;
     // The case: on the table by the drill bits, then in Kalpe's hand by the handle, then through Calli's door with him (throughDoor).
-    if (caseWith === 'table') drawCase(g, X(KB.table) - 8, tableTop);
-    else if (caseWith === 'kalpe' && k.a > 0.05 && k.p <= 0) drawCase(g, k.x + k.f * 8, k.y - 12);
+    // (On the table it's drawn before the people: drawKennel. Dec 12: it was drawn over everyone walking past the table.)
+    if (caseWith === 'kalpe' && k.a > 0.05 && k.p <= 0) drawCase(g, k.x + k.f * 8, k.y - 12);
     // Your pistol on the rack's pegs, till William takes it off them.
     if (gunWith === 'rack') {
       g.fillStyle = '#121212';
@@ -710,60 +928,86 @@ export function createCage(road, hooks) {
       g.fillRect(w.x + w.f * 8 - 4, F - 26, 9, 4);
       g.globalAlpha = 1;
     }
-    // The hose: off its reel to William's hand, the water out of it to the drain; dropped, it thrashes and lies there running.
-    const reel = [X(KB.reel), F - 78];
-    const end = i < 7 || i < 0 ? [w.x + w.f * 10, F - 24] : [X(-150), F - 2];
-    g.strokeStyle = '#120c08';
-    g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(reel[0], reel[1] + 10);
-    g.quadraticCurveTo(mix(reel[0], end[0], 0.5), F + 2, end[0], end[1]);
-    g.stroke();
-    g.strokeStyle = '#6a2218';
-    g.lineWidth = 2.4;
-    g.stroke();
-    const spraying = i < 7 && i >= 0;
-    const dropped = i === 7 ? 1 - span(age, 0, 900) : 0;
-    if (spraying || dropped > 0) {
-      const tx = spraying ? X(KB.drain) + 4 : end[0] - 30 + Math.sin(now / 60) * 14;
-      const ty = F - 1;
-      const sx = spraying ? end[0] - 2 : end[0] - 4;
-      const sy = spraying ? end[1] : end[1] - 2;
-      const a = spraying ? 1 : dropped;
-      for (const [c, lw] of [['rgba(170,195,205,.35)', 3.2], ['rgba(225,238,242,.55)', 1.2]]) {
-        g.strokeStyle = c;
-        g.lineWidth = lw;
-        g.globalAlpha = a;
-        g.beginPath();
-        g.moveTo(sx, sy);
-        g.quadraticCurveTo(mix(sx, tx, 0.45), sy - (spraying ? 10 : 18), tx, ty);
-        g.stroke();
-      }
-      for (let n = 0; n < 6; n++) {
-        const u = ((now / 260 + n / 6) % 1 + 1) % 1;
-        g.fillStyle = `rgba(220,234,240,${(0.6 * (1 - u)).toFixed(3)})`;
-        g.fillRect(tx + (n - 2.5) * 3 * u * 2, ty - Math.sin(u * Math.PI) * 7 - 1, 1.6, 1.6);
-      }
+    // Dec 12, later (Adrian: William with the hose "looks like he is peeing"): no hose; the reel stays on the wall.
+    // Kalpe's katana, out of his own fist (his hand is put there by drawPerson, `grip`).
+    if (grip.on && k.a > 0.05 && k.p <= 0) {
+      g.globalAlpha = k.a;
+      blade(g, k.x + k.f * grip.x, k.y + grip.y, k.f > 0 ? grip.a : Math.PI - grip.a);
       g.globalAlpha = 1;
     }
-    // Kalpe's knife: at The Boss's throat, up at you, held low, drawn back at your bars, up at you again from Calli's door.
-    if (k.a > 0.05 && !k.hop && k.p <= 0) {
-      const hx = k.x + k.f * 9;
-      const hy = k.y - 28;
-      const toward = (tx, ty) => Math.atan2(ty - hy, tx - hx);
-      let ang = null;
-      if (i === 2 || i === 3) ang = toward(X(KB.chair) + 8, F - 27);
-      else if (i >= 4 && i <= 7) ang = toward(cell.x, F - 110);
-      else if (i === 9 || i === 10) ang = k.f > 0 ? 0.9 : Math.PI - 0.9;
-      else if (i === 11) ang = mix(k.f > 0 ? 0.9 : Math.PI - 0.9, k.f > 0 ? -2.5 : -0.64, ease(span(age, 1200, 1700)));
-      else if (i === 18) ang = k.f > 0 ? -0.75 : Math.PI + 0.75;
-      else if (i >= 0 && i < 12) ang = k.f > 0 ? 1.2 : Math.PI - 1.2;
-      if (ang !== null) {
-        g.globalAlpha = k.a;
-        blade(g, hx, hy, ang, 26);
-        g.globalAlpha = 1;
+  }
+  // Where Kalpe holds his katana, in his own units (facing right, feet at 0): his near hand and the blade's angle; his far hand on the hilt
+  // behind it, two-handed. At The Boss's throat, up at you, held low, raised back at your bars, up at you again from Calli's door.
+  // Eased toward each line's hold (Dec 12, Adrian: "make sure it's smooth"; it snapped line to line), never stretched past an arm.
+  const grip = { on: false, x: 10, y: -19, a: 1.15, t: 0 };
+  function gripTarget(now) {
+    const i = L();
+    const k = crew.kalpe;
+    if (k.a <= 0.05 || k.p > 0 || k.hop || i < 0 || i >= N.boom && i !== N.finish) return null;
+    const toward = (hx, hy, tx, ty) => Math.atan2(ty - (k.y + hy), (tx - k.x) * k.f - hx);
+    if (i === N.noUse || i === N.breathing) return [13, -25, toward(13, -25, X(KB.chair) + 8, F - 27)];
+    if (i >= N.who && i <= N.chased) return [11, -29, toward(11, -29, cell.x, F - 110)];
+    if (i === N.laugh || i === N.soIt) return [10, -21, 0.9];
+    if (i === N.shooter) {
+      const u = ease(span(now - lineAt, 1200, 1700));
+      return [mix(10, 5, u), mix(-21, -35, u), mix(0.9, -2.3, u)];
+    }
+    if (i === N.finish) return [11, -29, -0.75];
+    return [9, -19, 1.15];
+  }
+  // Calli casting a door (Dec 12): how far her hands are up (k), where they are (reach, her own units: far hand, near hand), a little
+  // tremble while she holds it. Mae's: from 0.7 s into "Oh, wait." (turned round at 0.6 s), held while the door opens and Mae drops,
+  // lowered once she's out; aimed up and back at the ceiling door. The way out: up as she turns on "ourselves", the door opening at
+  // CAST.door, down as she sets off; aimed low ahead at it.
+  function castOf(now) {
+    const i = L();
+    const age = now - lineAt;
+    const c = crew.calli;
+    if (c.a <= 0.05 || c.p > 0) return null;
+    let k = 0;
+    let up = true;
+    if (i === N.wait) k = ease(span(age, CAST.up[0], CAST.up[1]));
+    else if (i === N.fall) k = 1 - ease(span(age, FALL.drop + 300, FALL.drop + 800));
+    else if (i === N.ourselves) (k = ease(span(age, 150, 550)) * (1 - ease(span(age, CAST.door + 900, CAST.door + 1400)))), (up = false);
+    if (k <= 0) return null;
+    const rest = [[-10, -15], [7.4, -16.6]];
+    // At full reach out in front of her chest, below her big round head, so they read as hands thrust at the door (stills: any higher
+    // and they sat on her face).
+    const aim = up ? [[15, -29], [17, -26]] : [[15, -22], [17, -19]];
+    const w = Math.sin(now / 55) * 0.6 * k;
+    const reach = rest.map(([x, y], n) => [mix(x, aim[n][0], k) + w * (n ? 1 : -1), mix(y, aim[n][1], k) + w]);
+    return { k, reach, up };
+  }
+  // Her hands lit cold while she casts, and ink motes drawn off them toward the door.
+  function castLight(g, now) {
+    const cast = castOf(now);
+    if (!cast) return;
+    const c = crew.calli;
+    const to = cast.up ? [X(MAE_DROP_X), F + CEIL_Y] : [X(OUT_X), F - 34];
+    for (const [hx, hy] of cast.reach) {
+      const x = c.x + c.f * hx;
+      const y = c.y + hy;
+      glow(g, '120,150,240', x, y, 6, 0.55 * cast.k);
+      for (let n = 0; n < 4; n++) {
+        const u = ((now / 700 + n / 4 + hx * 0.01) % 1 + 1) % 1;
+        g.fillStyle = `rgba(150,180,255,${(0.55 * cast.k * Math.sin(u * Math.PI)).toFixed(3)})`;
+        g.beginPath();
+        g.arc(mix(x, to[0], u) + Math.sin(u * 9 + n) * 3, mix(y, to[1], u) - Math.sin(u * Math.PI) * 10, 1.1, 0, Math.PI * 2);
+        g.fill();
       }
     }
+  }
+  function stepGrip(now) {
+    const want = gripTarget(now);
+    const dt = Math.min(60, Math.max(0, now - grip.t));
+    grip.t = now;
+    if (!want) return void (grip.on = false);
+    if (!grip.on) [grip.x, grip.y, grip.a] = want;
+    const e = 1 - Math.exp(-dt / 170);
+    grip.x += (want[0] - grip.x) * e;
+    grip.y += (want[1] - grip.y) * e;
+    grip.a += Math.atan2(Math.sin(want[2] - grip.a), Math.cos(want[2] - grip.a)) * e;
+    grip.on = true;
   }
 
   // ---------- Greg (Dec 9, Adrian: on "Greg, stay" walk him to the right of your cage, by the tank; when you smash it he reacts) ----------
@@ -774,7 +1018,7 @@ export function createCage(road, hooks) {
   function stepGreg(now, dt) {
     const i = L();
     if (crashAt !== null) return;
-    const to = X(hits > 0 ? GREG.far : i >= 20 ? GREG.by : GREG.sit);
+    const to = X(hits > 0 ? GREG.far : i >= N.greg ? GREG.by : GREG.sit);
     const d = to - greg.x;
     // A hop on a hit holds him where he is for its length.
     if (now - hitAt < 300) return;
@@ -782,7 +1026,7 @@ export function createCage(road, hooks) {
     if (greg.moving) {
       greg.x += Math.sign(d) * Math.min(Math.abs(d), (hits > 0 ? 0.34 : 0.1) * dt);
       greg.f = Math.sign(d);
-    } else if (i >= 20) greg.f = -1;
+    } else if (i >= N.greg) greg.f = -1;
   }
   function drawGreg(g, now) {
     const i = L();
@@ -796,9 +1040,9 @@ export function createCage(road, hooks) {
     else if (greg.moving) frame = hits > 0 ? DOG.RUN : DOG.TROT;
     else if (hits > 0 && now - hitAt < 1800) frame = DOG.BARK;
     else if (near || hits > 0) frame = DOG.GROWL;
-    else if (i >= 20) frame = DOG.SIT;
-    else frame = i >= 9 && i <= 11 ? DOG.GROWL : i === 12 ? DOG.BARK : DOG.SIT;
-    const f = i >= 9 && i <= 11 && !greg.moving ? -1 : greg.f;
+    else if (i >= N.greg) frame = DOG.SIT;
+    else frame = i >= N.laugh && i <= N.shooter ? DOG.GROWL : i === N.boom ? DOG.BARK : DOG.SIT;
+    const f = i >= N.laugh && i <= N.shooter && !greg.moving ? -1 : greg.f;
     drawHound(g, greg.x, floor - hop, f, frame, 0, GREG_SIZE, 1, now);
     // The "!" over him on each hit: popped big, settling, gone.
     const t = now - hitAt;
@@ -822,14 +1066,183 @@ export function createCage(road, hooks) {
 
   // ---------- The dogs: on the kennels, in the one under you; the men hung by their feet; the lamp ----------
   let hangKick = -1e9;
+  // When the room next makes one of its own sounds (tick).
+  let roomAt = 0;
   let lampA = 0;
-  let lampV = 0;
+  // Everything hung in the room sways off the same shocks (Dec 12, Adrian: only the lamp swung, far too much; "just slightly"): each kick
+  // a small push (radians) dying away in a few seconds; each hung thing its own period and a lag, so they don't move as one.
+  const kicks = [];
+  const kick = (now, amp) => kicks.push({ at: now, amp });
+  function sway(now, period, lag = 0) {
+    let a = 0;
+    for (const k of kicks) {
+      const t = now - k.at - lag;
+      if (t > 0 && t < 8000) a += k.amp * Math.exp(-t / 1900) * Math.sin((t / period) * Math.PI * 2);
+    }
+    return a;
+  }
+  // The lights after the blast (Dec 12): out, back, out, half, out, back, over the first half second (1 = full).
+  function flick(now) {
+    const t = now - hangKick;
+    if (t < 0 || t > 640) return 1;
+    return t < 70 ? 0.12 : t < 150 ? 1 : t < 260 ? 0.08 : t < 420 ? 0.55 : t < 520 ? 0.15 : 1;
+  }
+  // The grit off the vault after the blast: thin streams from the ceiling, each its own place, start and length.
+  const CEIL = -276;
+  const dusts = [];
+  function drawDust(g, now) {
+    for (const d of dusts) {
+      const t = now - d.at;
+      if (t < 0 || t > d.dur + 900) continue;
+      const top = F + CEIL;
+      const fade = 1 - clamp01((t - d.dur) / 900);
+      // A faint column where it pours, then the grains in it, speeding up as they fall.
+      g.fillStyle = `rgba(140,126,104,${(0.06 * fade * clamp01(t / 300)).toFixed(3)})`;
+      g.fillRect(d.x - 1.2, top, 2.4, (F - top) * clamp01(t / 700));
+      g.fillStyle = `rgba(150,136,112,${(0.55 * fade).toFixed(3)})`;
+      for (let i = 0; i < 9; i++) {
+        const born = (i / 9) * 700;
+        const u = ((t - born) % 700) / 700;
+        if (t < born || t - born > d.dur) continue;
+        g.fillRect(d.x + Math.sin(i * 2.3 + t / 300) * 1.6, top + (F - top) * u * u, 1.4, 2.2);
+      }
+      // A little settling where it lands.
+      g.fillStyle = `rgba(120,104,84,${(0.18 * fade * clamp01(t / 900)).toFixed(3)})`;
+      g.beginPath();
+      g.ellipse(d.x, F - 1, 7, 1.4, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  // The two chains with hooks in the chair's bay (Dec 12: baked till now, so they never moved; clockart.js bakes none for the cell).
+  function drawChains(g, now) {
+    for (const [dx, len] of [[-330, 66], [-296, 92]]) {
+      g.save();
+      g.translate(X(dx), F - 226);
+      g.rotate(sway(now, 1000 + len * 5, 40 + len) * 1.3 + Math.sin(now / (2300 + len * 7)) * 0.008);
+      for (let y = 0, k = 0; y < len; y += 6, k++) {
+        g.strokeStyle = INKD;
+        g.lineWidth = 3.2;
+        g.beginPath();
+        g.ellipse(0, y + 3, k % 2 ? 2.4 : 0.6, 3.8, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.strokeStyle = '#6e665c';
+        g.lineWidth = 1.3;
+        g.stroke();
+      }
+      g.strokeStyle = INKD;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(3, len + 5, 5, Math.PI * 0.9, Math.PI * 2.4);
+      g.stroke();
+      g.strokeStyle = '#8a8278';
+      g.lineWidth = 1.4;
+      g.stroke();
+      g.restore();
+    }
+  }
+  // The wall loudspeaker (Dec 12, Adrian: the radio lines came from nowhere): a horn on a bracket high on the alarm lamp's pier, aimed down
+  // at the room. While it talks it buzzes and rings of sound go out of its mouth (front: `speakerWaves`).
+  const SPK = { dx: KB.beacon + 4, y: -244, ang: Math.PI - 0.42 };
+  const speaking = (now) => {
+    const s = shown();
+    if (mode !== 'talk' || s?.who !== 'Speaker') return 0;
+    const age = now - lineAt;
+    return clamp01(age / 120) * (1 - span(age, readMs(s.text), readMs(s.text) + 300));
+  };
+  function drawSpeaker(g, now) {
+    const x = X(SPK.dx);
+    const y = F + SPK.y;
+    const on = speaking(now);
+    g.save();
+    g.translate(x, y);
+    g.scale(1.35, 1.35);
+    g.translate(-x, -y);
+    // The bracket off the pier: a plate, an arm out, the horn's yoke.
+    g.fillStyle = INKD;
+    g.fillRect(x + 6, y - 12, 8, 16);
+    g.fillStyle = '#4a4642';
+    g.fillRect(x + 7, y - 11, 6, 14);
+    g.fillStyle = '#8a8278';
+    for (const yy of [y - 9, y + 0]) g.fillRect(x + 9.4, yy, 1.4, 1.4);
+    g.strokeStyle = INKD;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(x + 7, y - 3);
+    g.lineTo(x + 1, y - 3);
+    g.stroke();
+    g.save();
+    g.translate(x + Math.sin(now / 19) * 0.5 * on, y);
+    g.rotate(SPK.ang);
+    // Pointing along +x now: the driver's can at the back, the horn flaring out to a lipped mouth.
+    g.fillStyle = INKD;
+    g.beginPath();
+    g.roundRect(-9, -5.5, 9, 11, 2.5);
+    g.fill();
+    g.fillStyle = '#5a5650';
+    g.beginPath();
+    g.roundRect(-8, -4.5, 7, 9, 2);
+    g.fill();
+    g.fillStyle = INKD;
+    g.beginPath();
+    g.moveTo(-1, -3.4);
+    g.lineTo(17, -9.6);
+    g.lineTo(17, 9.6);
+    g.lineTo(-1, 3.4);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#6a655d';
+    g.beginPath();
+    g.moveTo(0, -2.4);
+    g.lineTo(16, -8.2);
+    g.lineTo(16, 8.2);
+    g.lineTo(0, 2.4);
+    g.closePath();
+    g.fill();
+    // Its top lit by the room (turned past a half turn, its top is +y here), the mouth's dark inside, the rolled lip.
+    g.fillStyle = 'rgba(255,236,206,.16)';
+    g.beginPath();
+    g.moveTo(0, 2.4);
+    g.lineTo(16, 8.2);
+    g.lineTo(16, 5);
+    g.lineTo(0, 1);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#16140f';
+    g.beginPath();
+    g.ellipse(16.4, 0, 2.2, 8.2, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = INKD;
+    g.lineWidth = 2.2;
+    g.stroke();
+    g.strokeStyle = '#8a847a';
+    g.lineWidth = 0.9;
+    g.stroke();
+    g.restore();
+    g.restore();
+  }
+  // Rings of sound out of its mouth while it talks: cream arcs going out and fading, over the room's light so they read.
+  function speakerWaves(g, now) {
+    const on = speaking(now);
+    if (on <= 0.01) return;
+    const mx = X(SPK.dx) + Math.cos(SPK.ang) * 17 * 1.35;
+    const my = F + SPK.y + Math.sin(SPK.ang) * 17 * 1.35;
+    g.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const u = ((now / 650 + i / 3) % 1 + 1) % 1;
+      g.strokeStyle = `rgba(240,228,200,${(0.5 * (1 - u) * on).toFixed(3)})`;
+      g.lineWidth = 1.5 - u * 0.6;
+      g.beginPath();
+      g.arc(mx, my, 6 + u * 34, SPK.ang - 0.55, SPK.ang + 0.55);
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+  }
   function dogFrame(i, now, near) {
     if (mode === 'swing' && hitAt && now - hitAt < 900) return DOG.BARK;
     if (crashAt !== null) return now - crashAt < 4000 ? DOG.BARK : near ? DOG.BARK : DOG.SIT;
-    if (i < 0 || i < 4) return DOG.SLEEP;
-    if (i >= 12 && i <= 14) return DOG.BARK;
-    if (i >= 15 && i <= 20) return DOG.GROWL;
+    if (i < N.who) return DOG.SLEEP;
+    if (i >= N.boom && i <= N.inside) return DOG.BARK;
+    if (i >= N.orders && i <= N.greg) return DOG.GROWL;
     return DOG.SIT;
   }
   function drawDogs(g, now) {
@@ -850,18 +1263,17 @@ export function createCage(road, hooks) {
     });
     // The one in the kennel under you: asleep, then up at Kalpe's boots, then at everything.
     const ux = X(KB.under);
-    const uf = i >= 9 && i <= 11 ? 1 : -1;
-    const ufr = i >= 9 && i <= 14 ? DOG.BARK : i >= 15 || mode !== 'talk' ? DOG.GROWL : dogFrame(i, now, false);
-    drawHound(g, ux + (i === 9 ? Math.sin(Math.min(1, (now - lineAt) / 300) * Math.PI) * 6 : 0), F - 4, uf, ufr, 2, DOG_SIZE * 0.66, 1, now);
+    const uf = i >= N.laugh && i <= N.shooter ? 1 : -1;
+    const ufr = i >= N.laugh && i <= N.inside ? DOG.BARK : i >= N.orders || mode !== 'talk' ? DOG.GROWL : dogFrame(i, now, false);
+    drawHound(g, ux + (i === N.laugh ? Math.sin(Math.min(1, (now - lineAt) / 300) * Math.PI) * 6 : 0), F - 4, uf, ufr, 2, DOG_SIZE * 0.66, 1, now);
     underFront(g);
   }
   function drawHung(g, now) {
-    const kick = Math.max(0, 1 - (now - hangKick) / 4000);
     KB.hang.forEach((dx, n) => {
       const x0 = X(dx);
       const top = F + KB.rail;
       const ankle = F - 184;
-      const th = Math.sin(now / (1700 + n * 230) + n * 2) * 0.035 + Math.sin((now - hangKick) / 260 + n) * 0.12 * kick;
+      const th = Math.sin(now / (1700 + n * 230) + n * 2) * 0.02 + sway(now, 1500 + n * 170, 60 + n * 90);
       const ax = x0 + Math.sin(th) * (ankle - top);
       // The rope from the rail's trolley to his ankles.
       g.fillStyle = '#3a3632';
@@ -902,7 +1314,7 @@ export function createCage(road, hooks) {
       }
     });
   }
-  function drawLamp(g) {
+  function drawLamp(g, now) {
     const px = X(KB.chair);
     const py = F - 268;
     const len = KB.lampY + 268;
@@ -933,7 +1345,7 @@ export function createCage(road, hooks) {
     g.lineTo(-10.6, 0);
     g.closePath();
     g.fill();
-    oval(g, '#fff0c8', 0, 2, 4, 2.6);
+    oval(g, flick(now) > 0.5 ? '#fff0c8' : '#5a5244', 0, 2, 4, 2.6);
     g.restore();
     return [bx, by];
   }
@@ -1302,17 +1714,33 @@ export function createCage(road, hooks) {
   // Everything of the Kennel Block that moves, in the room's light: the men hung up, the dogs, The Boss, the crew and what they carry.
   function drawKennel(g, now) {
     if (caughtAt === null || now - caughtAt < C.CELL) return;
+    drawSpeaker(g, now);
+    drawChains(g, now);
     drawHung(g, now);
     drawDogs(g, now);
-    drawLamp(g);
+    drawLamp(g, now);
+    // The case on the table, behind whoever stands at it.
+    if (caseWith === 'table') drawCase(g, X(KB.table) - 8, F - 38);
     drawBoss(g, now);
     drawDoors(g, now);
+    stepGrip(now);
+    // The blast makes everyone flinch: a quick duck from the feet, back up (Dec 12).
+    const duck = hangKick > -1e8 ? Math.sin(span(now - hangKick, 0, 420) * Math.PI) * 0.07 : 0;
     for (const k of ['otto', 'calli', 'mae', 'william', 'kalpe']) {
       const c = crew[k];
-      if (c.p > 0 && c.p < 1) throughDoor(g, k, c, now);
-      else if (c.p <= 0) drawPerson(g, c, now);
+      if (k === 'mae' && L() === N.fall) drawMaeFall(g, c, now - lineAt, now);
+      else if (c.p > 0 && c.p < 1) throughDoor(g, k, c, now);
+      else if (c.p <= 0 && duck > 0.002) {
+        g.save();
+        g.translate(c.x, c.y);
+        g.scale(1 + duck * 0.4, 1 - duck);
+        g.translate(-c.x, -c.y);
+        drawPerson(g, c, now);
+        g.restore();
+      } else if (c.p <= 0) drawPerson(g, c, now);
     }
     drawThings(g, now);
+
     // Greg: under your cage through the talk, by the tank from "Greg, stay" (drawGreg); off right as the cage bursts (Dec 3, Adrian: Greg
     // on the right, chasing you), where the run's Greg starts (clockmap.js `GREG_AT`).
     if (!sentFree) {
@@ -1457,16 +1885,28 @@ export function createCage(road, hooks) {
         if (t >= TALK_AT && mode === 'capture') {
           mode = 'talk';
           line = -1;
+          // Dec 12 (Adrian: "add a bg music here too, just subtle ones"): The Kennel fades in under the talk, on till the cage bursts
+          // (client.js cuts to No Way Out there).
+          setSongLevel(1, 0.3);
+          setSong('kennel', 0, 4);
           nextLine(now);
           // Dev stills: straight to a line, the room set as it would be by then.
           if (devLine !== null) {
             let tt = now - 300000;
             lineAt = tt;
             while (line < devLine && mode === 'talk') {
+              simming = true;
               for (let n = 0; n < 120; n++) (tt += 50), stepCrew(tt, 50), things(tt);
+              simming = false;
               nextLine(tt);
             }
+            // The blast's sway, flicker and dust happened in the sim's time: move them to the line's own, so a still past the boom shows
+            // them where they'd be (Dec 12).
+            const shift = now - devAge - lineAt;
             lineAt = now - devAge;
+            if (hangKick > -1e8) hangKick += shift;
+            for (const k of kicks) k.at += shift;
+            for (const d of dusts) d.at += shift;
           }
         }
       }
@@ -1476,9 +1916,27 @@ export function createCage(road, hooks) {
         for (const [n, at, k] of TIMED) if (n === line && age >= at) once(`t${n}.${at}.${k}`, () => play(k));
         // Gaps (docs/kennel.md): 0.3 s between lines; the boom has its own beat.
         if (s && !devHold && age > (s.do ? BEAT[s.do] : lead(line) + readMs(s.text) + 300)) nextLine(now);
-        if (devHold && s) lineAt = now - devAge;
+        // &hold freezes the line, and the blast's sway, flicker and dust with it (Dec 12).
+        if (devHold && s) {
+          const d = now - devAge - lineAt;
+          lineAt += d;
+          if (hangKick > -1e8) hangKick += d;
+          for (const k of kicks) k.at += d;
+          for (const q of dusts) q.at += d;
+        }
       }
       if (caughtAt !== null && now - caughtAt >= C.CELL && !sentFree) {
+        // The room under the talk (Dec 12): every few seconds one of its sounds, quiet and placed: a dog snoring while they sleep, the drip
+        // into the bucket, a hung man groaning, a rope creaking while they sway.
+        if (now >= roomAt) {
+          roomAt = now + 2400 + Math.random() * 2600;
+          const r = Math.random();
+          const i = L();
+          if (i < N.who && r < 0.45) playAt('dogsnore', 0.35, 0.35);
+          else if (r < 0.7) playAt('drip', -0.05, 0.3);
+          else if (r < 0.85) playAt('groan', -0.45, 0.22);
+          else if (Math.abs(sway(now, 1500)) > 0.01) playAt('ropecreak', -0.4, 0.35);
+        }
         stepCrew(now, dt);
         stepGreg(now, dt);
         things(now);
@@ -1488,8 +1946,7 @@ export function createCage(road, hooks) {
         boss.tilt += (ti - boss.tilt) * e;
         bossFace = face;
         // The chair lamp on its cord: knocked by the boom, by the gear's hits.
-        lampV += -0.000012 * lampA * dt - 0.0012 * lampV * (dt / 16.7);
-        lampA += lampV * dt;
+        lampA = sway(now, 2100) + Math.sin(now / 2900) * 0.006;
       }
       // His last line, once you're down and past his chair.
       if (sentFree && byeAt === null && caughtAt !== null && now - caughtAt < 600000) {
@@ -1700,12 +2157,23 @@ export function createCage(road, hooks) {
     front(g, now) {
       if (catching(now)) film.front(g, now);
       if (caughtAt !== null && now - caughtAt >= C.CELL && (!sentFree || now - crashAt < drop.out + 4000)) {
+        portalLight(g, now);
+        castLight(g, now);
         const px = X(KB.chair);
         const len = KB.lampY + 268;
         const bx = px + Math.sin(lampA) * len;
         const by = F - 268 + Math.cos(lampA) * len;
-        lampBeam(g, bx, by + 2, F - by - 2, 0.16, now, -lampA, 0.42);
-        glow(g, '255,214,150', bx, by + 3, 16, 0.5);
+        const lit = flick(now);
+        lampBeam(g, bx, by + 2, F - by - 2, 0.16 * lit, now, -lampA, 0.42);
+        glow(g, '255,214,150', bx, by + 3, 16, 0.5 * lit);
+        speakerWaves(g, now);
+        // Over the room's light, or the grit was lost in the dark (stills, Dec 12).
+        drawDust(g, now);
+        // Where it came from (Dec 12): the furnace hall is west, so a warm flash through the left doorway, gone in half a second.
+        if (hangKick > -1e8 && now - hangKick < 900) {
+          const u = 1 - span(now - hangKick, 40, 900);
+          glow(g, '255,150,70', X(-575), F - 46, 150, 0.32 * u * u, 70);
+        }
         // The alarm lamp over the reel, turning from the boom on: its beam sweeping the room, its glass lit.
         if (hangKick > -1e8) {
           const on = ease(span(now - hangKick, 300, 900));
@@ -1762,6 +2230,11 @@ export function createCage(road, hooks) {
           g.drawImage(DARK, a0, view.t - 40, a1 - a0, view.h + 80);
         }
         g.globalAlpha = 1;
+      }
+      // The lights cutting out after the blast: the room drops toward dark with the chair lamp.
+      if (t >= C.CELL && !sentFree && flick(now) < 1) {
+        g.fillStyle = `rgba(0,0,0,${(0.45 * (1 - flick(now))).toFixed(3)})`;
+        g.fillRect(view.l - 40, view.t - 40, view.w + 80, view.h + 80);
       }
       if (t >= C.CELL) {
         const k = barsAmt(now);
@@ -1844,9 +2317,10 @@ export function createCage(road, hooks) {
         return { ...c, x: Math.max(X(-740) + half, Math.min(X(650) - half, c.x)) };
       };
       if (mode === 'capture') return inCage;
-      // Out of the cage's dark into the room, then each line its own shot.
+      // Out of the cage's dark into the room, then each line its own shot. Dec 12 (Adrian): the blinks stay on you; once your eyes are
+      // open, a slow pan down to The Boss while Kalpe walks in.
       const talkCam = () => {
-        const into = ease(span(now - caughtAt, TALK_AT - 600, TALK_AT + 900));
+        const into = ease(span(now - caughtAt, BLINKS[1][1] + 300, BLINKS[1][1] + 2100));
         if (into < 1) {
           lensAt = null;
           lensT = now;
@@ -1854,7 +2328,7 @@ export function createCage(road, hooks) {
         }
         const c = easeLens(shotOf(line), now);
         // Handheld only after the boom, while the room goes mad (the speaker's two lines), dying away.
-        if (line >= 12 && line <= 14) {
+        if (line >= N.boom && line <= N.inside) {
           const amp = 2.4 * (1 - span(now - hangKick, 1500, 5200));
           c.x += Math.sin(now / 310) * amp + Math.sin(now / 127) * amp * 0.4;
           c.y += Math.cos(now / 270) * amp * 0.7;

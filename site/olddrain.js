@@ -15,6 +15,7 @@ import { WATER_Y as SUNK_WATER } from './sunkmap.js';
 import { paintDrainWall } from './huntart.js';
 import { drownRoof } from './drownart.js';
 import * as M from './drainmap.js';
+import { play } from './audio.js';
 
 const { rgb, blend, ell, seg, fillPts, curve } = J;
 const D = 2 * DZ;
@@ -92,48 +93,58 @@ function frost(g, xa, xb, ya, yb, seed, k = 1) {
 // Icicles off an edge from a to b: clusters, each its own length, leaning a little, a lit side; more where the snow is.
 function icicles(g, a, b, at, seed, k = 1) {
   const r = seeded(seed);
-  for (let x = a + r() * 10; x < b; x += 3 + r() * 9) {
-    const s = snowAt(x) * k;
-    if (r() > s * 1.3) continue;
+  for (let x = a + r() * 10; x < b; x += 3 + r() * 7) {
+    const s = Math.min(1, snowAt(x) * k);
+    // Only in clusters, where the drip runs: a smooth field picks them, never an even fringe.
+    const c = vn(x / 55, seed % 71);
+    if (c < 0.66 - s * 0.12 || r() > s * 0.9) continue;
     const y = at(x);
-    const len = 3 + r() * 18 * (0.4 + s);
-    const w = 1 + r() * 2.2;
-    fillPts(g, `${ICE}${(0.5 + r() * 0.3).toFixed(2)})`, [[x - w, y], [x + w, y], [x + (r() - 0.5) * 2, y + len]]);
-    seg(g, 'rgba(244,250,255,.7)', 0.6, [[x - w * 0.4, y + 0.6], [x, y + len * 0.7]]);
+    const len = (3 + r() * 16) * (0.5 + s) * (0.6 + (c - 0.5));
+    const w = 0.9 + r() * 1.8;
+    fillPts(g, `${ICE}${(0.45 + r() * 0.3).toFixed(2)})`, [[x - w, y], [x + w, y], [x + (r() - 0.5) * 2, y + len]]);
+    seg(g, 'rgba(244,250,255,.6)', 0.6, [[x - w * 0.4, y + 0.6], [x, y + len * 0.7]]);
   }
 }
-// Snow lying on a top seen from above (local to a piece's top: x along, 0 at its back edge to D at its front), by snowAt.
+// Snow lying on a top seen from above (local to a piece's top: x along, 0 at its back edge to D at its front), by snowAt: drifts banked
+// against the back in lumps with gaps, a dusting over the trodden middle, a broken rim along the front lip. Never a sheet.
 function snowTop(g, a, b, T, seed) {
   const r = seeded(seed);
-  for (let x = a - 6; x < b + 6; x += 5) {
+  const lump = (x) => vn(x / 46, seed % 97) * 0.65 + vn(x / 14, seed % 89) * 0.35;
+  // The dusting: barely there, so the stone or brick reads through.
+  for (let x = a - 4; x < b + 4; x += 6) {
     const s = snowAt(x);
-    if (s < 0.04) continue;
-    // Drifts: heaped against the back, thinning to the front edge, broken by the trodden middle.
-    const lump = vn(x / 40, seed % 97) * 0.6 + vn(x / 13, seed % 89) * 0.4;
-    const deep = s * (0.5 + lump);
-    const back = T * Math.min(1, 0.25 + deep * 0.9);
-    g.fillStyle = `rgba(226,234,246,${Math.min(0.92, 0.35 + deep * 0.6).toFixed(3)})`;
-    g.fillRect(x, 0, 5.4, back);
-    if (deep > 0.7) {
-      g.fillStyle = `rgba(232,240,250,${(0.5 * (deep - 0.6)).toFixed(3)})`;
-      g.fillRect(x, back, 5.4, T - back);
-    }
+    if (s < 0.05) continue;
+    g.fillStyle = `rgba(220,230,244,${(0.1 + 0.16 * s * vn(x / 23, seed % 61)).toFixed(3)})`;
+    g.fillRect(x, 0, 6.4, T);
   }
-  // The crest of each drift lit, its foot in blue shade, and a few loose crystals.
+  // The drifts at the back: a lumpy edge, lit on top, a blue shade at their foot.
+  const depth = (x) => T * 0.5 * snowAt(x) * clamp01((lump(x) - 0.32) / 0.5);
+  g.fillStyle = vgrad(g, 0, T * 0.5, [[0, 'rgba(240,246,252,.95)'], [0.7, 'rgba(206,220,240,.9)'], [1, 'rgba(150,172,206,.7)']]);
+  g.beginPath();
+  g.moveTo(a - 4, 0);
+  for (let x = a - 4; x <= b + 4; x += 3) g.lineTo(x, depth(x));
+  g.lineTo(b + 4, 0);
+  g.closePath();
+  g.fill();
+  for (let x = a; x < b; x += 3) {
+    const d = depth(x);
+    if (d < 1.5) continue;
+    g.fillStyle = 'rgba(90,116,160,.3)';
+    g.fillRect(x, d - 0.4, 3, 1.6);
+  }
+  // A rim along the front lip, in patches.
   for (let x = a; x < b; x += 3) {
     const s = snowAt(x);
-    if (s < 0.2) continue;
-    const lump = vn(x / 40, seed % 97) * 0.6 + vn(x / 13, seed % 89) * 0.4;
-    const back = T * Math.min(1, 0.25 + s * (0.5 + lump) * 0.9);
-    g.fillStyle = 'rgba(120,146,186,.28)';
-    g.fillRect(x, back - 1.6, 3, 1.6);
-    g.fillStyle = 'rgba(255,255,255,.5)';
-    g.fillRect(x, 1, 3, 1.2);
+    const v = vn(x / 30, seed % 53);
+    if (s < 0.15 || v < 0.55) continue;
+    const h = 2 + 4 * s * (v - 0.5);
+    g.fillStyle = 'rgba(232,240,250,.85)';
+    g.fillRect(x, T - h, 3.2, h);
   }
   for (let i = 0; i < (b - a) / 9; i++) {
     const x = a + r() * (b - a);
     if (r() > snowAt(x)) continue;
-    ell(g, 'rgba(255,255,255,.75)', x, r() * T, 0.7, 0.5);
+    ell(g, 'rgba(255,255,255,.7)', x, r() * T, 0.7, 0.5);
   }
 }
 // Snow on a front's lip: a pillowed shoulder that curls over, its shade under it, by snowAt.
@@ -143,7 +154,9 @@ function snowLip(g, a, b, at, seed) {
     const s = snowAt(x);
     if (s < 0.08) continue;
     const y = at(x);
-    const h = s * (2.2 + 3.6 * vn(x / 22, seed % 83) + 1.4 * vn(x / 6, seed % 79));
+    // Pillows where it caught, a gap where it didn't: the shoulder swells and dies away along the lip.
+    const h = s * (2.2 + 3.6 * vn(x / 22, seed % 83) + 1.4 * vn(x / 6, seed % 79)) * clamp01((vn(x / 34, seed % 67) - 0.3) / 0.35);
+    if (h < 0.6) continue;
     g.fillStyle = vgrad(g, y - 1, y + h + 2, [[0, rgb([240, 246, 252], 0.95)], [0.55, rgb([196, 212, 232], 0.9)], [1, rgb([120, 140, 176], 0.6)]]);
     g.fillRect(x, y - 1, 2.4, h + 3);
     g.fillStyle = 'rgba(30,44,70,.22)';
@@ -173,6 +186,26 @@ const wallTile = (i) =>
     }
     g.fillStyle = vgrad(g, -300, 640, [[0, 'rgba(2,4,8,.62)'], [0.55, 'rgba(6,10,18,.3)'], [1, 'rgba(2,4,8,.66)']]);
     g.fillRect(x0, -560, BWT + 4, 1360);
+  }, sharp(0.75));
+
+// The far wall's end at the mouth: dressed stone quoins, long and short, its edge frosted, so it stops on its own stones, not a line.
+const wallEndArt = () =>
+  baked('od-wallend', [M.MOUTH - 40, -560, 60, 1360], (g) => {
+    const x = M.MOUTH;
+    for (let y = -560, n = 0; y < WATER + 120; y += 24, n++) {
+      const ww = n % 2 ? 22 : 36;
+      g.fillStyle = rgb(blend(STONE.dark, STONE.mid, 0.25 + h2(n, 5) * 0.35));
+      g.fillRect(x - ww, y + 1, ww, 22);
+      g.fillStyle = 'rgba(220,232,246,.14)';
+      g.fillRect(x - ww, y + 1, ww, 1.4);
+      g.fillStyle = 'rgba(2,3,6,.35)';
+      g.fillRect(x - ww, y + 20, ww, 2);
+    }
+    g.fillStyle = hgrad(g, x - 40, x, [[0, 'rgba(2,4,8,.5)'], [0.6, 'rgba(2,4,8,.15)'], [1, 'rgba(190,206,230,.12)']]);
+    g.fillRect(x - 40, -560, 40, 1360);
+    g.fillStyle = vgrad(g, -560, WATER + 120, [[0, 'rgba(2,4,8,.9)'], [0.55, 'rgba(2,4,8,.3)'], [1, 'rgba(2,4,8,.7)']]);
+    g.fillRect(x - 40, -560, 40, 1360);
+    frost(g, x - 40, x, 0, WATER - 20, 717, 1.6);
   }, sharp(0.75));
 
 // ---------- Piers at the middle depth: the vault's ribs, brick, standing in the water ----------
@@ -339,7 +372,7 @@ const outsideArt = () =>
     g.fill();
     for (let x = x0; x < x0 + 1400; x += 7) if (vn(x / 30, 10) > 0.55) ell(g, 'rgba(190,208,232,.35)', x, -330 + Math.sin(x / 170) * 60 + vn(x / 40, 9) * 50 + (x - x0) * -0.12 + 10, 6, 1.6);
     // The bank: snow in long soft swells down to the water's edge, the moon on its crests.
-    const bank = (x) => 250 + Math.sin(x / 210) * 26 + vn(x / 70, 11) * 24 - (x - M.MOUTH) * 0.05;
+    const bank = (x) => 470 + Math.sin(x / 210) * 18 + vn(x / 70, 11) * 20 - (x - M.MOUTH) * 0.16;
     g.fillStyle = vgrad(g, 160, 520, [[0, '#9fb2cc'], [0.35, '#6e83a4'], [1, '#2a3650']]);
     g.beginPath();
     g.moveTo(x0, 700);
@@ -362,112 +395,95 @@ const outsideArt = () =>
     }
     soften(g, 1.2);
   }, sharp(0.6));
-// The portal: its jamb's inner face, carried from the vault's plane to the far wall's, in old cut stone with snow on its ledges.
-function drawJamb(g, vx, road) {
-  const x = M.MOUTH;
-  const top = roof(road, x) - 70;
-  const bot = WATER + 40;
-  const zs = [VZ, WZ];
-  const a = pr(vx, x, top, zs[0]);
-  const b = pr(vx, x, top, zs[1]);
-  const c = pr(vx, x, bot, zs[1]);
-  const d = pr(vx, x, bot, zs[0]);
-  // The inner face shows only from inside (the camera left of the mouth).
-  if (vx < x) {
-    g.save();
-    g.beginPath();
-    g.moveTo(...a);
-    g.lineTo(...b);
-    g.lineTo(...c);
-    g.lineTo(...d);
-    g.closePath();
-    g.clip();
-    g.fillStyle = hgrad(g, a[0], b[0], [[0, '#3c4350'], [1, '#141820']]);
-    g.fill();
-    // Its courses foreshortened into the depth.
-    for (let y = top, n = 0; y < bot; y += 22, n++) {
-      const p0 = pr(vx, x, y, zs[0]);
-      const p1 = pr(vx, x, y, zs[1]);
-      seg(g, 'rgba(10,12,16,.7)', 1.2, [p0, p1]);
-      for (let k = 1; k < 4; k++) {
-        const z = mix(zs[0], zs[1], (k + (n % 2) * 0.5) / 4);
-        seg(g, 'rgba(10,12,16,.5)', 1, [pr(vx, x, y, z), pr(vx, x, y + 22, z)]);
-      }
-    }
-    // Snow blown up against its foot.
-    g.fillStyle = 'rgba(214,226,242,.85)';
-    g.beginPath();
-    g.moveTo(...pr(vx, x, M.SILL[2], zs[0]));
-    for (let k = 0; k <= 10; k++) g.lineTo(...pr(vx, x, M.SILL[2] - 26 + Math.sin(k * 1.3) * 5 + k * 1.2, mix(zs[0], zs[1], k / 10)));
-    g.lineTo(...pr(vx, x, M.SILL[2], zs[1]));
-    g.closePath();
-    g.fill();
-    g.restore();
-  }
-}
-// Its face toward you: the portal's arch ring and the wall round it, on the vault's plane, the night through the opening.
+// The portal from inside (Dec 11): the vault ends in the cliff's headwall, old cut stone over the opening, its arch ring along the soffit,
+// icicles off it where the mouth's drip freezes. The night shows under it. Its left end fades into the vault's brick, so no seam.
 const portalArt = (road) => {
   const x = M.MOUTH;
   const top = roof(road, x - 10);
-  return baked('od-portal', [x - 60, top - 340, 180, WATER + 80 - top + 340], (g) => {
-    // The wall over the opening and down its right side, then the ring.
+  const R = 460;
+  const sof = (px) => top - 4 - 16 * clamp01((px - x) / 220) + (vn(px / 30, 7) - 0.5) * 2;
+  return baked('od-portal', [x - 50, -900, R + 50, top + 940], (g) => {
     g.save();
     g.beginPath();
-    g.moveTo(x - 60, top - 340);
-    g.lineTo(x + 120, top - 340);
-    g.lineTo(x + 120, WATER + 80);
-    g.lineTo(x + 70, WATER + 80);
-    g.lineTo(x + 70, top + 40);
-    g.quadraticCurveTo(x + 40, top - 46, x - 10, top - 50);
-    g.lineTo(x - 60, top - 50);
+    g.moveTo(x - 50, -900);
+    g.lineTo(x + R, -900);
+    for (let px = x + R; px >= x - 50; px -= 6) g.lineTo(px, sof(px));
     g.closePath();
     g.clip();
-    ashlar(g, x - 60, x + 120, top - 340, WATER + 80, 311, STONE, false);
-    frost(g, x - 60, x + 120, top - 300, WATER, 313, 1.4);
-    cool(g, x - 60, top - 340, 180, WATER + 420 - top, 0.5);
-    g.fillStyle = hgrad(g, x - 60, x + 120, [[0, 'rgba(2,3,6,.6)'], [0.5, 'rgba(2,3,6,.15)'], [1, 'rgba(2,3,6,.5)']]);
-    g.fillRect(x - 60, top - 340, 180, WATER + 420 - top);
+    ashlar(g, x - 50, x + R, -900, top + 20, 311, STONE, false);
+    frost(g, x - 50, x + R, top - 260, top, 313, 1.4);
+    g.fillStyle = vgrad(g, -900, top, [[0, 'rgba(2,3,6,.96)'], [0.7, 'rgba(2,3,6,.5)'], [1, 'rgba(2,3,6,.12)']]);
+    g.fillRect(x - 50, -900, R + 50, top + 940);
+    cool(g, x - 50, -900, R + 50, top + 940, 0.45);
     g.restore();
-    // The ring's voussoirs, a keystone, snow on the ring's crown.
-    for (let a = 0; a < 9; a++) {
-      const t0 = a / 9;
-      const t1 = (a + 0.92) / 9;
-      const ring = (t, rr) => [x + 70 - rr * Math.cos((t * Math.PI) / 2) * 0.9 - 80 * (1 - Math.cos((t * Math.PI) / 2)), top + 40 - rr * Math.sin((t * Math.PI) / 2) - (1 - Math.cos((t * Math.PI) / 2)) * 0];
-      const c = rgb(blend(STONE.dark, STONE.lit, 0.25 + h2(a, 7) * 0.4));
-      fillPts(g, c, [ring(t0, 0), ring(t1, 0), ring(t1, 18 + (a === 8 ? 4 : 0)), ring(t0, 18 + (a === 8 ? 4 : 0))]);
+    // The ring's voussoirs along the soffit, a keystone proud over the opening's middle.
+    for (let px = x - 40, k = 0; px < x + R; px += 22, k++) {
+      const h = k === 6 ? 24 : 18;
+      fillPts(g, rgb(blend(STONE.dark, STONE.lit, 0.2 + h2(k, 7) * 0.4)), [[px + 1, sof(px) - h], [px + 21, sof(px + 22) - h], [px + 21, sof(px + 22)], [px + 1, sof(px)]]);
+      seg(g, 'rgba(220,232,246,.22)', 0.8, [[px + 1, sof(px) - 0.8], [px + 21, sof(px + 22) - 0.8]]);
     }
-    snowLip(g, x - 60, x + 120, () => top - 50, 317);
+    icicles(g, x - 30, x + R, (px) => sof(px) + 1, 319, 2.2);
+    // Its left end into the vault: faded out over the first 50.
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = hgrad(g, x - 50, x, [[0, '#000'], [1, 'rgba(0,0,0,0)']]);
+    g.fillRect(x - 50, -900, 50, top + 940);
+    g.globalCompositeOperation = 'source-over';
   }, sharp(0.8));
 };
-// The grate, cut through and swung out on its hinge (the bright cut ends: Parker's, docs/story.md's ledger).
-function drawGrate(g, vx) {
-  const x = M.MOUTH + 6;
-  const y0 = M.SILL[2] - 150;
-  const y1 = M.SILL[2] + 2;
-  // Hinged at the jamb's near edge, swung out toward us: its free edge further toward the camera's side.
-  const z0 = VZ + 2;
-  const z1 = VZ - 70;
-  const p = (u, y) => pr(vx, x + 30 * u, y, mix(z0, z1, u));
-  g.lineCap = 'round';
-  for (let k = 0; k <= 8; k++) {
-    const u = k / 8;
-    const cut = k > 2 && k < 7;
-    const [ax, ay] = p(u, y0);
-    const [bx, by] = p(u, cut ? y1 - 30 - h2(k, 3) * 20 : y1);
-    seg(g, IRON[1], 3.2, [[ax, ay], [bx, by]]);
-    seg(g, 'rgba(150,170,196,.4)', 0.9, [[ax + 0.8, ay], [bx + 0.8, by]]);
-    if (cut) ell(g, 'rgba(236,240,248,.9)', bx, by, 1.6, 1.2);
-  }
-  for (const y of [y0 + 4, y0 + 60, y1 - 4]) {
-    const [ax, ay] = p(0, y);
-    const [bx, by] = p(1, y);
-    if (y === y1 - 4) continue;
-    seg(g, IRON[1], 3.6, [[ax, ay], [bx, by]]);
-    seg(g, 'rgba(236,244,252,.7)', 1.4, [[ax, ay - 1.6], [bx, by - 1.6]]);
-  }
-  for (const y of [y0 + 20, y1 - 30]) ell(g, IRON[3], ...p(0, y), 3, 4);
-  g.lineCap = 'butt';
-}
+// The bank outside the mouth, at the sill's height: snow from the portal's foot on out, its near face falling away in shade.
+const apronArt = () =>
+  baked('od-apron', [M.MOUTH - 10, 300, 600, WATER + 120 - 300], (g) => {
+    const x0 = M.MOUTH - 10;
+    const top = (px) => M.SILL[2] + 2 - Math.max(0, px - M.MOUTH) * 0.07 - vn(px / 60, 21) * 8 - vn(px / 17, 22) * 3;
+    g.fillStyle = vgrad(g, 330, WATER + 120, [[0, '#c4d4e8'], [0.12, '#8396b4'], [0.5, '#2c3850'], [1, '#0c111a']]);
+    g.beginPath();
+    g.moveTo(x0, WATER + 120);
+    for (let px = x0; px <= x0 + 600; px += 6) g.lineTo(px, top(px));
+    g.lineTo(x0 + 600, WATER + 120);
+    g.closePath();
+    g.fill();
+    for (let px = x0; px < x0 + 600; px += 3) seg(g, 'rgba(240,246,252,.7)', 1.4, [[px, top(px)], [px + 3, top(px + 3)]]);
+    // Dead stems and a bush through it, a rime on each.
+    const r = seeded(1213);
+    for (let k = 0; k < 7; k++) {
+      const px = M.MOUTH + 60 + r() * 480;
+      for (let s = 0; s < 5; s++) seg(g, '#141a24', 1.1, [[px + (r() - 0.5) * 8, top(px) + 2], [px + (r() - 0.5) * 22, top(px) - 12 - r() * 24]]);
+    }
+    soften(g, 0.6);
+  }, sharp(0.8));
+// The grate, cut through and wrenched off, leaning on the bank outside the mouth half in the snow (the bright cut ends: Parker's,
+// docs/story.md's ledger). Baked; on the bank's plane.
+const grateArt = () =>
+  baked('od-grate', [-60, -170, 120, 180], (g) => {
+    g.save();
+    g.rotate(-0.32);
+    const w = 70;
+    const h = 150;
+    g.lineCap = 'round';
+    for (let k = 0; k <= 7; k++) {
+      const x = -w / 2 + (k * w) / 7;
+      const cut = k > 1 && k < 6;
+      const y1 = cut ? -30 - h2(k, 3) * 24 : 0;
+      seg(g, IRON[1], 3.4, [[x, -h], [x, y1]]);
+      seg(g, 'rgba(150,170,196,.4)', 0.9, [[x + 0.9, -h], [x + 0.9, y1]]);
+      if (cut) ell(g, 'rgba(236,242,250,.95)', x, y1, 1.7, 1.2);
+    }
+    for (const y of [-h + 4, -h + 64]) {
+      seg(g, IRON[1], 4, [[-w / 2 - 2, y], [w / 2 + 2, y]]);
+      seg(g, 'rgba(236,244,252,.75)', 1.4, [[-w / 2, y - 1.8], [w / 2, y - 1.8]]);
+    }
+    for (const y of [-h + 20, -h + 110]) {
+      g.fillStyle = IRON[2];
+      g.fillRect(-w / 2 - 8, y - 4, 10, 8);
+    }
+    g.restore();
+    // The snow it's sunk in, drifted against its foot.
+    g.fillStyle = 'rgba(206,220,240,.95)';
+    g.beginPath();
+    g.ellipse(4, 2, 46, 10, 0, Math.PI, 0);
+    g.fill();
+    seg(g, 'rgba(250,252,255,.8)', 1.2, [[-38, -1], [44, -1]]);
+  });
 
 // ---------- The floors: mossart.js blocks, the drains' brick, the mouth's old stone, stepping stones, the Boss's crates ----------
 const nearMouth = (p) => p.x1 > M.SNOW_TO;
@@ -476,12 +492,12 @@ function walkFace(g, p, xa, xb, foot) {
   frost(g, xa, xb, p.y + 10, WATER - 10, p.x0 + 1, 1);
   g.fillStyle = vgrad(g, WATER - 60, WATER + 4, [[0, 'rgba(10,16,22,0)'], [0.3, 'rgba(10,16,22,.5)'], [1, 'rgba(6,10,14,.85)']]);
   g.fillRect(xa, WATER - 60, xb - xa, foot - WATER + 66);
-  cool(g, xa, p.y - 20, xb - xa, foot - p.y + 30, 0.6);
+  cool(g, xa, p.y - 14, xb - xa, foot - p.y + 20, 0.6);
   snowLip(g, xa, xb, () => p.y + 1, p.x0 + 9);
 }
 function walkTop(g, p) {
   brickTop(g, p);
-  cool(g, p.x0 - 2, 0, p.w + 4, D, 0.58);
+  cool(g, p.x0, 0, p.w, D, 0.58);
   snowTop(g, p.x0 - 2, p.x1 + 2, D, p.x0 + 13);
 }
 // The mouth's sill and the stepping stones: older cut stone, worn round.
@@ -572,7 +588,7 @@ function crateFace(g, p, xa, xb, foot) {
       g.fill();
     }
   }
-  cool(g, xa, y - 6, xb - xa, foot - y + 10, 0.45);
+  cool(g, xa, y - 4, xb - xa, foot - y + 6, 0.45);
   g.fillStyle = vgrad(g, y, foot, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(2,3,6,.35)']]);
   g.fillRect(xa, y, xb - xa, foot - y);
 }
@@ -637,43 +653,17 @@ function slab(g, vx, x0, x1, y, dz, h, topFill, frontFill) {
   if (vx > x1) g4(g, [b, c, pr(vx, x1, y + h, dz), e], 'rgba(8,10,14,.9)');
   if (vx < x0) g4(g, [a, d, pr(vx, x0, y + h, dz), f], 'rgba(8,10,14,.9)');
 }
-function drawGallery(g, vx, road) {
+// The gallery's front (its bracing under, the channel iron, rivets with rust bled from each, icicles), and the rail at its back: baked.
+const galleryFront = () => {
   const [x0, x1, y] = M.GALLERY;
-  const dz = DUCT_DZ;
-  // Hanger rods up into the vault, and the cross-bracing under the grating.
-  for (let x = x0 + 40; x < x1; x += 150) {
-    const top = roof(road, x) - 6;
-    for (const z of [-dz + 1, dz - 1]) {
-      const [ax, ay] = pr(vx, x, top, z);
-      const [bx, by] = pr(vx, x, y, z);
-      seg(g, IRON[1], 2.2, [[ax, ay], [bx, by]]);
-      seg(g, 'rgba(160,180,206,.22)', 0.6, [[ax + 0.7, ay], [bx + 0.7, by]]);
-    }
-  }
-  onPlane(g, vx, -dz, () => {
+  return baked('od-galf', [x0 - 4, y - 4, x1 - x0 + 8, 60], (g) => {
     for (let x = x0 + 20; x < x1 - 30; x += 75) {
       seg(g, IRON[1], 2, [[x, y + 8], [x + 37, y + 24]]);
       seg(g, IRON[1], 2, [[x + 37, y + 24], [x + 75, y + 8]]);
     }
     seg(g, IRON[2], 3, [[x0 + 4, y + 24], [x1 - 4, y + 24]]);
-  });
-  // The grating: a mesh of flat bars, the light through it, snow caught where a grate's above.
-  slab(g, vx, x0, x1, y, dz, 8, '#1c2128', '#262d36');
-  {
-    const n = Math.ceil((x1 - x0) / 6);
-    for (let i = 0; i <= n; i++) {
-      const x = x0 + i * 6;
-      seg(g, 'rgba(120,140,166,.35)', 0.7, [pr(vx, x, y, -dz), pr(vx, x, y, dz)]);
-    }
-    for (const z of [-dz + 0.5, 0, dz - 0.5]) seg(g, 'rgba(150,168,192,.45)', 0.8, [pr(vx, x0, y, z), pr(vx, x1, y, z)]);
-    for (let x = x0; x < x1; x += 4) {
-      const s = snowAt(x);
-      if (s < 0.15) continue;
-      seg(g, `rgba(226,236,248,${(s * 0.8).toFixed(3)})`, 2.2, [pr(vx, x, y - 0.5, -dz + 1), pr(vx, x + 4, y - 0.5, -dz + 1)]);
-    }
-  }
-  onPlane(g, vx, -dz, () => {
-    // Its front: a channel iron with rivets, rust bleeding from each.
+    g.fillStyle = vgrad(g, y, y + 8, [[0, '#3a434e'], [1, '#161a20']]);
+    g.fillRect(x0, y, x1 - x0, 8);
     for (let x = x0 + 8; x < x1; x += 22) {
       ell(g, IRON[4], x, y + 4, 1.1, 1.1);
       g.fillStyle = vgrad(g, y + 5, y + 20, [[0, 'rgba(110,60,32,.4)'], [1, 'rgba(110,60,32,0)']]);
@@ -682,8 +672,10 @@ function drawGallery(g, vx, road) {
     seg(g, 'rgba(190,206,226,.35)', 1, [[x0, y + 0.6], [x1, y + 0.6]]);
     icicles(g, x0, x1, () => y + 8, 4401, 1.2);
   });
-  // The rail at its back: posts, two rails, sagging a hair between posts.
-  onPlane(g, vx, dz - 1, () => {
+};
+const galleryRail = () => {
+  const [x0, x1, y] = M.GALLERY;
+  return baked('od-galr', [x0 - 4, y - 36, x1 - x0 + 8, 40], (g) => {
     for (let x = x0 + 6; x <= x1 - 4; x += 58) {
       seg(g, IRON[1], 2.4, [[x, y], [x, y - 30]]);
       seg(g, 'rgba(160,180,206,.25)', 0.6, [[x + 0.8, y], [x + 0.8, y - 29]]);
@@ -699,37 +691,39 @@ function drawGallery(g, vx, road) {
       g.stroke();
     }
   });
+};
+function drawGallery(g, vx, road) {
+  const [x0, x1, y] = M.GALLERY;
+  const dz = DUCT_DZ;
+  // Hanger rods up into the vault.
+  for (let x = x0 + 40; x < x1; x += 150) {
+    const top = roof(road, x) - 6;
+    for (const z of [-dz + 1, dz - 1]) {
+      const [ax, ay] = pr(vx, x, top, z);
+      const [bx, by] = pr(vx, x, y, z);
+      seg(g, IRON[1], 2.2, [[ax, ay], [bx, by]]);
+    }
+  }
+  onPlane(g, vx, dz - 1, () => put(g, galleryRail()));
+  // The grating: flat bars across, three long bars along, snow caught where a grate's above.
+  slab(g, vx, x0, x1, y, dz, 8, '#1c2128', '#262d36');
+  for (let x = x0; x <= x1; x += 9) seg(g, 'rgba(120,140,166,.32)', 0.7, [pr(vx, x, y, -dz), pr(vx, x, y, dz)]);
+  for (const z of [-dz + 0.5, 0, dz - 0.5]) seg(g, 'rgba(150,168,192,.45)', 0.8, [pr(vx, x0, y, z), pr(vx, x1, y, z)]);
+  for (let x = x0; x < x1; x += 8) {
+    const s = snowAt(x);
+    if (s > 0.15) seg(g, `rgba(226,236,248,${(s * 0.8).toFixed(3)})`, 2.2, [pr(vx, x, y - 0.5, -dz + 1), pr(vx, x + 8, y - 0.5, -dz + 1)]);
+  }
+  onPlane(g, vx, -dz, () => put(g, galleryFront()));
 }
-// The valve housing: a riveted iron box on the gallery, its wheel on the front, a riser pipe up into the main behind it.
-function drawBox(g, vx) {
+// The valve housing: a riveted iron box on the gallery, its wheel on the front, a riser pipe up into the main behind it. Faces baked.
+const boxFront = () => {
   const [x0, x1, y] = M.BOX;
   const foot = M.GALLERY[2];
-  const z0 = -10;
-  const z1 = 10;
-  // The riser up to the main, at the box's back.
-  onPlane(g, vx, z1 - 2, () => {
-    const px = (x0 + x1) / 2;
-    g.fillStyle = hgrad(g, px - 9, px + 9, [[0, IRON[1]], [0.4, IRON[3]], [1, IRON[0]]]);
-    g.fillRect(px - 9, M.MAIN[2] + 30, 18, y - M.MAIN[2] - 28);
-    for (const fy of [M.MAIN[2] + 40, y - 8]) {
-      g.fillStyle = IRON[2];
-      g.fillRect(px - 12, fy, 24, 6);
-    }
-  });
-  // Its top seen, its end facing the middle, its front.
-  const a = pr(vx, x0, y, z0);
-  const b = pr(vx, x1, y, z0);
-  const c = pr(vx, x1, y, z1);
-  const d = pr(vx, x0, y, z1);
-  g4(g, [a, b, c, d], '#38404a');
-  if (vx > x1) g4(g, [b, c, pr(vx, x1, foot, z1), pr(vx, x1, foot, z0)], '#151a20');
-  if (vx < x0) g4(g, [a, d, pr(vx, x0, foot, z1), pr(vx, x0, foot, z0)], '#151a20');
-  onPlane(g, vx, z0, () => {
+  return baked('od-boxf', [x0 - 4, y - 4, x1 - x0 + 8, foot - y + 8], (g) => {
     g.fillStyle = vgrad(g, y, foot, [[0, '#3a424c'], [0.5, '#262c34'], [1, '#14181e']]);
     g.fillRect(x0, y, x1 - x0, foot - y);
     seg(g, 'rgba(200,214,232,.4)', 1, [[x0, y + 0.6], [x1, y + 0.6]]);
     for (const yy of [y + 6, foot - 6]) for (let x = x0 + 5; x < x1; x += 10) ell(g, IRON[4], x, yy, 1, 1);
-    // The wheel.
     const cx = (x0 + x1) / 2;
     const cy = y + 36;
     g.strokeStyle = RUST[1];
@@ -748,26 +742,43 @@ function drawBox(g, vx) {
     g.fillRect(x0 + 4, y + 40, x1 - x0 - 8, foot - y - 40);
     icicles(g, x0, x1, () => y + 1, 4411, 1);
   });
+};
+const riserArt = () => {
+  const [x0, x1, y] = M.BOX;
+  const px = (x0 + x1) / 2;
+  const top = M.MAIN[2] + 28;
+  return baked('od-riser', [px - 14, top, 28, y - top + 4], (g) => {
+    g.fillStyle = hgrad(g, px - 9, px + 9, [[0, IRON[1]], [0.4, IRON[3]], [1, IRON[0]]]);
+    g.fillRect(px - 9, top + 2, 18, y - top);
+    for (const fy of [top + 10, y - 8]) {
+      g.fillStyle = IRON[2];
+      g.fillRect(px - 12, fy, 24, 6);
+    }
+  });
+};
+function drawBox(g, vx) {
+  const [x0, x1, y] = M.BOX;
+  const foot = M.GALLERY[2];
+  const z0 = -10;
+  const z1 = 10;
+  onPlane(g, vx, z1 - 2, () => put(g, riserArt()));
+  const a = pr(vx, x0, y, z0);
+  const b = pr(vx, x1, y, z0);
+  const c = pr(vx, x1, y, z1);
+  const d = pr(vx, x0, y, z1);
+  g4(g, [a, b, c, d], '#38404a');
+  if (vx > x1) g4(g, [b, c, pr(vx, x1, foot, z1), pr(vx, x1, foot, z0)], '#151a20');
+  if (vx < x0) g4(g, [a, d, pr(vx, x0, foot, z1), pr(vx, x0, foot, z0)], '#151a20');
+  onPlane(g, vx, z0, () => put(g, boxFront()));
 }
-// The old main: a riveted iron pipe a metre round, flanged every length, strapped to the vault; you walk along its top.
+// The old main: a riveted iron pipe a metre round, flanged every length, strapped to the vault; you walk along its top. Its body baked.
 const MAIN_R = 18;
-function drawMain(g, vx, road) {
+const mainArt = () => {
   const [x0, x1, y] = M.MAIN;
   const cy = y + MAIN_R;
-  // Straps up to the vault, every few lengths.
-  for (let x = x0 + 60; x < x1; x += 260) {
-    const top = roof(road, x) - 4;
-    onPlane(g, vx, DUCT_DZ - 1, () => {
-      seg(g, IRON[1], 4, [[x, top], [x, cy]]);
-      seg(g, 'rgba(160,180,206,.2)', 1, [[x + 1.2, top], [x + 1.2, cy - MAIN_R]]);
-    });
-  }
-  // Its top seen from above: a lit band along the crown, then the body turning away below.
-  g4(g, [pr(vx, x0, y, -DUCT_DZ), pr(vx, x1, y, -DUCT_DZ), pr(vx, x1, y, DUCT_DZ), pr(vx, x0, y, DUCT_DZ)], '#46505c');
-  onPlane(g, vx, -DUCT_DZ, () => {
+  return baked('od-main', [x0 - 8, y - 6, x1 - x0 + 16, 2 * MAIN_R + 40], (g) => {
     g.fillStyle = vgrad(g, y, cy + MAIN_R, [[0, '#56606c'], [0.18, '#3a434e'], [0.55, '#1e242c'], [1, '#0a0d12']]);
     g.fillRect(x0, y, x1 - x0, 2 * MAIN_R);
-    // Rust in long blooms down its belly, rivet seams round it, the flanged joints.
     const r = seeded(9091);
     for (let x = x0 + r() * 40; x < x1; x += 20 + r() * 50) glow(g, r() < 0.6 ? '110,58,30' : '60,40,30', x, cy + 6, 10 + r() * 22, 0.35, 8);
     for (let x = x0 + 30; x < x1; x += 60) {
@@ -781,21 +792,34 @@ function drawMain(g, vx, road) {
     for (let x = x0 + 120; x < x1; x += 240) {
       g.fillStyle = hgrad(g, x - 5, x + 5, [[0, '#2b323b'], [0.4, '#5a6470'], [1, '#14181e']]);
       g.fillRect(x - 5, y - 3, 10, 2 * MAIN_R + 6);
-      for (let k = 0; k < 5; k++) ell(g, '#8a94a0', x, y + k * (2 * MAIN_R / 4), 1.2, 1.2);
+      for (let k = 0; k < 5; k++) ell(g, '#8a94a0', x, y + k * ((2 * MAIN_R) / 4), 1.2, 1.2);
     }
-    // Its broken end at the left: torn plate, the dark inside, ragged.
+    // Its torn end at the left: the dark inside, the plate ragged round it.
     g.fillStyle = '#05070a';
     g.beginPath();
     g.ellipse(x0 + 2, cy, 5, MAIN_R - 2, 0, 0, TAU);
     g.fill();
+    for (let k = 0; k < 7; k++) fillPts(g, '#2a3038', [[x0 - 1, y + k * 5], [x0 - 5 - h2(k, 3) * 4, y + k * 5 + 2], [x0 - 1, y + k * 5 + 5]]);
     seg(g, 'rgba(200,214,232,.45)', 1, [[x0, y + 1], [x1, y + 1]]);
-    // Frost along its crown where the grates' cold falls, icicles off its belly.
     for (let x = x0; x < x1; x += 4) {
       const s = snowAt(x);
       if (s > 0.12) seg(g, `rgba(226,236,248,${(s * 0.85).toFixed(3)})`, 2.6, [[x, y + 0.4], [x + 4, y + 0.4]]);
     }
     icicles(g, x0, x1, () => cy + MAIN_R - 1, 4421, 1.3);
   });
+};
+function drawMain(g, vx, road) {
+  const [x0, x1, y] = M.MAIN;
+  const cy = y + MAIN_R;
+  for (let x = x0 + 60; x < x1; x += 260) {
+    const top = roof(road, x) - 4;
+    onPlane(g, vx, DUCT_DZ - 1, () => {
+      seg(g, IRON[1], 4, [[x, top], [x, cy]]);
+      seg(g, 'rgba(160,180,206,.2)', 1, [[x + 1.2, top], [x + 1.2, cy - MAIN_R]]);
+    });
+  }
+  g4(g, [pr(vx, x0, y, -DUCT_DZ), pr(vx, x1, y, -DUCT_DZ), pr(vx, x1, y, DUCT_DZ), pr(vx, x0, y, DUCT_DZ)], '#46505c');
+  onPlane(g, vx, -DUCT_DZ, () => put(g, mainArt()));
 }
 // The ledge: a broken pier's head under the main's torn end, the way down to the brink.
 // (A brick block through the pieces, its top broken back: drawn as a piece.)
@@ -809,7 +833,7 @@ const rubbleArt = () => {
     const base = WATER + 6;
     const heap = (x) => {
       const u = clamp01((x - a) / (b - a));
-      return base - (260 * Math.sin(Math.PI * u) ** 0.8 + 30 * vn(x / 40, 3) + 14 * vn(x / 12, 4));
+      return base - (200 * Math.sin(Math.PI * u) ** 0.8 + 30 * vn(x / 40, 3) + 14 * vn(x / 12, 4));
     };
     // The heap's body: dark, then slabs of vault lying in it every way, brick showing on each.
     g.fillStyle = '#15120f';
@@ -829,18 +853,25 @@ const rubbleArt = () => {
       g.save();
       g.translate(x, y);
       g.rotate(rot);
+      // A broken chunk: an irregular outline (one side the old face, the others torn), bricks still in their courses.
+      const j = (q) => (h2(q, v * 97) - 0.5) * 0.5;
       g.beginPath();
-      g.rect(-w / 2, -h / 2, w, h);
+      g.moveTo(-w / 2, -h / 2 + h * j(1));
+      g.lineTo(w * (0.1 + j(2)), -h / 2);
+      g.lineTo(w / 2, -h / 2 + h * (0.3 + j(3)));
+      g.lineTo(w / 2 - w * (0.15 + j(4) * 0.4), h / 2);
+      g.lineTo(-w / 2 + w * (0.2 + j(5) * 0.4), h / 2 - h * 0.1);
+      g.closePath();
       g.clip();
       brickWall(g, -w / 2 - 30, w / 2 + 30, -h / 2 - 10, h / 2 + 10, Math.floor(v * 900), { bw: 22, bh: 9, render: 0 });
-      g.fillStyle = vgrad(g, -h / 2, h / 2, [[0, 'rgba(220,230,244,.14)'], [0.3, 'rgba(0,0,0,0)'], [1, 'rgba(2,3,6,.55)']]);
+      g.fillStyle = vgrad(g, -h / 2, h / 2, [[0, 'rgba(200,214,232,.08)'], [0.3, 'rgba(0,0,0,.15)'], [1, 'rgba(2,3,6,.7)']]);
       g.fillRect(-w / 2, -h / 2, w, h);
       g.restore();
     }
     // The rib's arc, broken in three, lying across the top of it.
     g.lineCap = 'butt';
     for (const [sx, sy, ex, ey, cx, cy] of [[a + 60, heap(a + 60) + 30, a + 210, heap(a + 210) - 10, a + 120, heap(a + 130) - 50], [a + 230, heap(a + 230) - 6, a + 330, heap(a + 330) + 8, a + 290, heap(a + 290) - 40]]) {
-      for (const [w, col] of [[22, '#241c17'], [18, '#5a4434'], [3, 'rgba(220,226,236,.3)']]) {
+      for (const [w, col] of [[22, '#1c1612'], [18, '#41322a']]) {
         g.strokeStyle = col;
         g.lineWidth = w;
         g.beginPath();
@@ -867,12 +898,21 @@ const rubbleArt = () => {
       ell(g, rgb(blend([40, 30, 24], [120, 90, 70], r() * 0.6)), x, y, 2 + r() * 5, 1.5 + r() * 3);
     }
     for (let x = a - 30; x < b + 30; x += 5) if (vn(x / 15, 8) > 0.4) ell(g, 'rgba(206,220,236,.4)', x, base - 2 + Math.sin(x) * 1.5, 5, 1.4);
+    g.save();
+    g.beginPath();
+    g.moveTo(a - 40, base + 40);
+    for (let x = a - 40; x <= b + 40; x += 6) g.lineTo(x, Math.min(base + 6, heap(x) + (x < a || x > b ? 200 : 0)) - 30);
+    g.lineTo(b + 40, base + 40);
+    g.closePath();
+    g.clip();
     cool(g, a - 60, 160, b - a + 120, WATER + 60 - 160, 0.55);
+    g.restore();
     // Snow that fell through the hole, on the heap's top.
-    for (let x = a; x < b; x += 3) {
-      const u = Math.exp(-(((x - (a + b) / 2 - 40) / 110) ** 2));
-      if (u < 0.1) continue;
-      seg(g, `rgba(226,236,248,${(0.85 * u).toFixed(3)})`, 3 + 4 * u, [[x, heap(x) + 2], [x + 3, heap(x + 3) + 2]]);
+    // Snow that fell through the hole, lying in the hollows of the heap's top: soft, a few places, never a row.
+    for (let k = 0; k < 9; k++) {
+      const x = (a + b) / 2 + 40 + (h2(k, 21) - 0.5) * 220;
+      const u = Math.exp(-(((x - (a + b) / 2 - 40) / 120) ** 2));
+      glow(g, '214,226,242', x, heap(x) + 10 + h2(k, 22) * 20, 10 + 14 * u, 0.45 * u, 3 + 3 * u);
     }
     soften(g, 0.6);
   }, sharp(0.8));
@@ -898,6 +938,72 @@ const brinkEndArt = () =>
     fillPts(g, '#3a2e26', [[-2, 0], [14, 2], [8, 22], [-6, 30]]);
     for (let k = 0; k < 20; k++) ell(g, 'rgba(60,46,36,.8)', -10 + r() * 20, 30 + r() * (WATER - M.BRINK[2] - 30), 1 + r(), 1 + r());
   });
+// The brink's broken end (Dec 11): a slab of it hangs on over the gap until you've crossed, then it goes into the channel, turning,
+// and the water takes it. Gone for good after (the room's `dk`, so a restart from the flag keeps it gone).
+function drawBrinkEnd(g, vx, now) {
+  const e = S.dk === null ? -1 : (now - S.dk) / 1000;
+  if (e > 1.8) return;
+  const x = M.BRINK[0];
+  const y = M.BRINK[2];
+  onPlane(g, vx, -DZ, () => stamp(g, brinkEndArt(), x, y));
+  if (e < 0) {
+    onPlane(g, vx, 0, () => put(g, slabArt()));
+    return;
+  }
+  // Falling: a beat of creak (it sags), then down under gravity, turning about its middle; spray where it goes in.
+  const f = Math.max(0, e - 0.25);
+  const dy = 320 * f * f;
+  const hit = WATER - y;
+  onPlane(g, vx, 0, () => {
+    if (dy < hit + 30) {
+      g.save();
+      g.translate(x + 10 - f * 24, y + 10 + Math.min(dy, hit + 30));
+      g.rotate(-Math.min(1.3, 0.1 * Math.sin(e * 30) * (e < 0.25 ? 1 : 0) + f * 2.2));
+      g.translate(-x - 10, -y - 10);
+      put(g, slabArt());
+      g.restore();
+    }
+    const th = Math.sqrt(hit / 320) + 0.25;
+    if (e > th) {
+      const u = (e - th) / 1.2;
+      for (let k = 0; k < 14; k++) {
+        const vxk = (h2(k, 3) - 0.5) * 80;
+        const vy = 60 + h2(k, 4) * 90;
+        const t2 = u * 1.2;
+        const yy = WATER - (vy * t2 - 220 * t2 * t2);
+        if (yy > WATER + 2) continue;
+        ell(g, `rgba(214,226,242,${(0.7 * (1 - u)).toFixed(3)})`, x - 8 + vxk * t2, yy, 1.4, 1.4);
+      }
+      g.strokeStyle = `rgba(200,216,236,${(0.5 * (1 - u)).toFixed(3)})`;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.ellipse(x - 8, WATER + 2, 6 + u * 30, 1.5 + u * 5, 0, 0, TAU);
+      g.stroke();
+    }
+  });
+}
+// The slab itself: brick in its courses, a coping on top with its snow, its broken faces dark.
+const slabArt = () =>
+  baked('od-slab', [M.BRINK[0] - 6, M.BRINK[2] - 6, 34, 46], (g) => {
+    const x = M.BRINK[0];
+    const y = M.BRINK[2];
+    g.save();
+    g.beginPath();
+    g.moveTo(x - 4, y);
+    g.lineTo(x + 26, y);
+    g.lineTo(x + 24, y + 30);
+    g.lineTo(x + 8, y + 38);
+    g.lineTo(x - 2, y + 22);
+    g.closePath();
+    g.clip();
+    brickWall(g, x - 10, x + 34, y - 6, y + 44, 911, { bw: 22, bh: 9, render: 0 });
+    g.fillStyle = vgrad(g, y, y + 40, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(2,3,6,.6)']]);
+    g.fillRect(x - 6, y, 34, 42);
+    cool(g, x - 6, y - 6, 34, 50, 0.6);
+    g.restore();
+    fillPts(g, rgb(COPE.mid), [[x - 4, y - 3], [x + 26, y - 3], [x + 26, y + 2], [x - 4, y + 2]]);
+    seg(g, 'rgba(236,244,252,.6)', 1, [[x - 4, y - 2.6], [x + 26, y - 2.6]]);
+  });
 // The culvert: a lower barrel of its own over the long floor, its back wall closing the channel off, rings every length.
 const CUL_Z = DZ + 6;
 const CROWN = 196;
@@ -911,9 +1017,9 @@ const culvertBack = () => {
     g.fillRect(a - 20, top, b - a + 40, M.CULVERT[2] + 70 - top);
     // Rings: a course of headers every 150, proud a little, lit on top.
     for (let x = a + 40; x < b; x += 150) {
-      g.fillStyle = 'rgba(160,120,90,.22)';
+      g.fillStyle = 'rgba(160,120,90,.1)';
       g.fillRect(x - 7, top, 14, M.CULVERT[2] + 30 - top);
-      g.fillStyle = 'rgba(2,3,6,.35)';
+      g.fillStyle = 'rgba(2,3,6,.18)';
       g.fillRect(x + 7, top, 4, M.CULVERT[2] + 30 - top);
     }
     // Damp in sheets, slime at the foot, a dark tide line.
@@ -922,56 +1028,44 @@ const culvertBack = () => {
     g.fillStyle = vgrad(g, M.CULVERT[2] - 30, M.CULVERT[2] + 4, [[0, 'rgba(24,36,30,0)'], [1, 'rgba(24,36,30,.7)']]);
     g.fillRect(a - 20, M.CULVERT[2] - 30, b - a + 40, 40);
     cool(g, a - 20, top, b - a + 40, M.CULVERT[2] + 70 - top, 0.62);
+    // Its top dies away into the vault's dark (never a ruled edge), and its two ends too.
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = vgrad(g, top, top + 90, [[0, '#000'], [1, 'rgba(0,0,0,0)']]);
+    g.fillRect(a - 20, top, b - a + 40, 90);
+    for (const [x0, x1] of [[a - 20, a + 40], [b + 20, b - 40]]) {
+      g.fillStyle = hgrad(g, x0, x1, [[0, '#000'], [1, 'rgba(0,0,0,0)']]);
+      g.fillRect(Math.min(x0, x1), top, 60, M.CULVERT[2] + 80 - top);
+    }
+    g.globalCompositeOperation = 'source-over';
     soften(g, 0.8);
   }, sharp(0.8));
 };
-// Its mouth: the ring of the culvert's head, carried round from the vault's plane to the back wall's.
+// Its mouth: the culvert's headwall seen from the gap (flat tones, live), and the arch ring of its head on the vault's plane (baked).
 function drawCulvertMouth(g, vx, road) {
   const x = M.PIPE[1];
   const top = roof(road, x + 30) - 30;
   const bot = WATER + 40;
-  const za = VZ;
-  const zb = CUL_Z;
-  // The headwall's face toward the gap (seen from its right), its edge a ring of voussoirs.
   if (vx > x) {
-    const q = [pr(vx, x, top, za), pr(vx, x, top, zb), pr(vx, x, bot, zb), pr(vx, x, bot, za)];
-    g.save();
-    g.beginPath();
-    q.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p)));
-    g.closePath();
-    g.clip();
-    g.fillStyle = hgrad(g, q[0][0], q[1][0], [[0, '#4a3a30'], [1, '#1c1612']]);
-    g.fill();
-    for (let y = top; y < bot; y += 10) seg(g, 'rgba(10,8,6,.6)', 1, [pr(vx, x, y, za), pr(vx, x, y, zb)]);
-    g.fillStyle = 'rgba(30,50,80,.35)';
-    g.fill();
-    g.restore();
+    const q = [pr(vx, x, top, VZ), pr(vx, x, top, CUL_Z), pr(vx, x, bot, CUL_Z), pr(vx, x, bot, VZ)];
+    fillPts(g, '#1d1a1c', q);
+    for (let y = top; y < bot; y += 10) seg(g, 'rgba(6,6,8,.55)', 1, [pr(vx, x, y, VZ), pr(vx, x, y, CUL_Z)]);
+    seg(g, 'rgba(200,214,236,.2)', 1, [q[0], q[3]]);
   }
-  // The arch ring on the vault's plane over the culvert's head.
-  onPlane(g, vx, za, () => {
-    for (let k = 0; k < 11; k++) {
-      const y0 = CROWN - 12 + k * 22;
-      if (y0 > M.CULVERT[2]) break;
-      g.fillStyle = rgb(blend(STONE.dark, STONE.mid, 0.3 + h2(k, 8) * 0.4));
-      g.fillRect(x - 8, y0, 16 + (k % 2) * 6, 20);
-      seg(g, 'rgba(220,230,244,.18)', 0.8, [[x - 8, y0 + 0.6], [x + 8 + (k % 2) * 6, y0 + 0.6]]);
-    }
-  });
 }
-// The rails along the culvert floor, the trolley on them, its crate and the lantern post.
+// The rails along the culvert floor, its sleepers.
 function drawRails(g, vx) {
   const [a, b, y] = M.CULVERT;
   for (const z of [-7, 7]) {
     seg(g, IRON[0], 2.4, [pr(vx, a + 20, y - 0.6, z), pr(vx, b - 60, y - 0.6, z)]);
-    seg(g, 'rgba(170,186,206,.45)', 0.8, [pr(vx, a + 20, y - 1.6, z), pr(vx, b - 60, y - 1.6, z)]);
+    seg(g, 'rgba(170,186,206,.22)', 0.7, [pr(vx, a + 20, y - 1.6, z), pr(vx, b - 60, y - 1.6, z)]);
   }
-  for (let x = a + 30; x < b - 60; x += 18) seg(g, 'rgba(30,24,20,.7)', 2, [pr(vx, x, y - 0.3, -10), pr(vx, x, y - 0.3, 10)]);
+  for (let x = a + 30; x < b - 60; x += 26) seg(g, 'rgba(20,18,16,.32)', 2.2, [pr(vx, x, y - 0.3, -10), pr(vx, x, y - 0.3, 10)]);
 }
-function drawTrolley(g, vx) {
+// The smuggler's trolley: its bed on four wheels, a post for his lantern at its front. Baked.
+const trolleyArt = () => {
   const x = M.TROLLEY;
   const y = M.CULVERT[2];
-  onPlane(g, vx, 4, () => {
-    // Its bed on four wheels, the crate on it, a post for the lantern at its front.
+  return baked('od-trolley', [x - 44, y - 50, 80, 52], (g) => {
     for (const wx of [x - 26, x + 14]) {
       ell(g, IRON[1], wx, y - 5, 6, 6);
       ell(g, IRON[3], wx, y - 5, 2, 2);
@@ -982,6 +1076,9 @@ function drawTrolley(g, vx) {
     seg(g, IRON[1], 2.6, [[x + 24, y - 16], [x + 24, y - 42]]);
     seg(g, IRON[1], 2, [[x + 24, y - 42], [x + 16, y - 42]]);
   });
+};
+function drawTrolley(g, vx) {
+  onPlane(g, vx, 4, () => put(g, trolleyArt()));
 }
 const coverArt = (k) =>
   sprite(`od-cover${k}`, [-40, -70, 80, 74], (g) => {
@@ -1018,11 +1115,18 @@ const SH_X = [M.SHAFT[0] + 10, M.SHAFT[0] + 92];
 const endArt = (road) =>
   baked('od-end', [M.LEFT - 60, -700, M.SHAFT[0] - M.LEFT + 80, WATER + 760], (g) => {
     const x1 = M.SHAFT[0] - 4;
+    // Whole bricks run ragged past the range they're given: kept inside the wall's own edge.
+    g.beginPath();
+    g.rect(M.LEFT - 60, -700, x1 + 6 - M.LEFT + 60, WATER + 760);
+    g.clip();
     brickWall(g, M.LEFT - 60, x1 + 6, -700, WATER + 60, 811, { bw: 26, bh: 10, render: 0 });
     g.fillStyle = hgrad(g, M.LEFT - 60, x1, [[0, 'rgba(2,3,6,.85)'], [1, 'rgba(2,3,6,.3)']]);
     g.fillRect(M.LEFT - 60, -700, x1 - M.LEFT + 60, WATER + 760);
-    cool(g, M.LEFT - 60, -700, x1 - M.LEFT + 66, WATER + 760, 0.6);
+    cool(g, M.LEFT - 60, -700, x1 - M.LEFT + 66, WATER + 760, 0.68);
+    g.fillStyle = vgrad(g, -700, WATER + 60, [[0, 'rgba(2,3,6,.9)'], [0.6, 'rgba(2,3,6,.45)'], [1, 'rgba(2,3,6,.7)']]);
+    g.fillRect(M.LEFT - 60, -700, x1 - M.LEFT + 66, WATER + 760);
     frost(g, M.LEFT, x1, 100, WATER - 20, 813, 0.6);
+    soften(g, 1);
     void road;
   }, sharp(0.7));
 const shaftArt = (road) => {
@@ -1038,10 +1142,10 @@ const shaftArt = (road) => {
     g.fillStyle = vgrad(g, -760, top + 30, [[0, 'rgba(255,200,140,.25)'], [0.18, 'rgba(2,3,6,.6)'], [0.7, 'rgba(2,3,6,.5)'], [1, 'rgba(2,3,6,.2)']]);
     g.fillRect(a, -760, b - a, top + 790);
     for (const [x, d] of [[a, 1], [b, -1]]) {
-      g.fillStyle = hgrad(g, x, x + d * 18, [[0, 'rgba(2,3,6,.85)'], [1, 'rgba(2,3,6,0)']]);
-      g.fillRect(Math.min(x, x + d * 18), -760, 18, top + 790);
+      g.fillStyle = hgrad(g, x, x + d * 30, [[0, 'rgba(2,3,6,.95)'], [0.5, 'rgba(2,3,6,.5)'], [1, 'rgba(2,3,6,0)']]);
+      g.fillRect(Math.min(x, x + d * 30), -760, 30, top + 790);
     }
-    cool(g, a, -760, b - a, top + 790, 0.45);
+    cool(g, a, -760, b - a, top + 790, 0.7);
     g.restore();
     // The ladder: two stringers, rungs, the street's light on their tops.
     const lx = (a + b) / 2;
@@ -1073,6 +1177,41 @@ function lantern(g, x, y, lit) {
   if (lit) ell(g, '#fff6e0', x, y - 3, 1.4, 3);
 }
 
+// ---------- What the room tells the picture (Dec 11): his lantern dropped (camp `dl`), the brink's end gone (`dk`) ----------
+const S = { dl: null, dk: null, dlStep: 0, dkStep: 0 };
+function live(camp, now) {
+  if (!camp) return;
+  if (camp.dl && camp.dl !== S.dlStep) {
+    S.dlStep = camp.dl;
+    S.dl = now;
+    play('clank');
+    setTimeout(() => play('glass'), 380);
+  }
+  if (!camp.dl) S.dl = null;
+  if (camp.dk && camp.dk !== S.dkStep) {
+    S.dkStep = camp.dk;
+    S.dk = now;
+    play('crumble');
+    setTimeout(() => play('splash'), 900);
+  }
+  if (!camp.dk) S.dk = null;
+}
+// His lantern: on its post at the trolley's front; when he hears you it's knocked off, drops to the floor and rolls toward you, rocking.
+function lanternAt(now) {
+  const x0 = M.LANTERNS[1][0] + 24;
+  const y0 = M.LANTERNS[1][1] - 46;
+  if (S.dl === null) return [x0, y0, 0];
+  const e = (now - S.dl) / 1000;
+  const floor = M.CULVERT[2] - 8;
+  if (e < 0.32) {
+    const u = e / 0.32;
+    return [x0 + 10 * u, y0 + (floor - y0) * u * u, 1.2 * u];
+  }
+  const r = Math.min(1, (e - 0.32) / 1.4);
+  const roll = 70 * (1 - (1 - r) * (1 - r));
+  return [x0 + 10 + roll, floor, 1.57 + Math.sin(e * 9) * 0.2 * (1 - r)];
+}
+
 // ---------- What the page calls ----------
 const sky = () =>
   sprite('od-sky', [0, 0, 4, 540], (g) => {
@@ -1080,14 +1219,13 @@ const sky = () =>
     g.fillRect(0, 0, 4, 540);
   });
 let ahead = 0;
-let LIVE_ROAD = null;
 // Behind everyone. seen: the camera's box in the world.
-export function drawDrainBack(g, road, seen, now) {
+export function drawDrainBack(g, road, seen, now, camp) {
+  live(camp, now);
   const l = seen.l;
   const right = seen.l + seen.w;
   const vx = (l + right) / 2;
   Q = g.getTransform().a || 1;
-  LIVE_ROAD = road;
   pieceFrame(g, l, right);
   evict(l, right);
   g.drawImage(sky(), l - 20, seen.t - 40, seen.w + 40, seen.h + 80);
@@ -1102,6 +1240,7 @@ export function drawDrainBack(g, road, seen, now) {
     g.clip();
     for (let i = Math.max(-2, a); i <= Math.min(b, lastT); i++) put(g, wallTile(i));
     g.restore();
+    if (right > M.MOUTH - 300) put(g, wallEndArt());
   });
   g.save();
   g.beginPath();
@@ -1125,12 +1264,8 @@ export function drawDrainBack(g, road, seen, now) {
   // The vault nearest you, up to the mouth; the portal's ring and the shaft's hole in it.
   onPlane(g, vx, VZ, () => {
     const [a, b] = tiles(vx, l, right, VZ, 40);
+    // The shaft's hole: everything up to the mouth but its column.
     g.save();
-    g.beginPath();
-    g.rect(-1e5, -2000, 1e5 + M.MOUTH, 4000);
-    g.rect(SH_X[0], -2000, SH_X[1] - SH_X[0], 0);
-    g.clip();
-    // The shaft's hole: everything but its column.
     g.beginPath();
     g.rect(-1e5, -2000, 1e5 + SH_X[0], 4000);
     g.rect(SH_X[1], -2000, M.MOUTH - SH_X[1], 4000);
@@ -1140,7 +1275,15 @@ export function drawDrainBack(g, road, seen, now) {
     g.restore();
     if (right > M.MOUTH - 200) put(g, portalArt(road));
   });
-  if (right > M.MOUTH - 200) drawJamb(g, vx, road);
+  if (right > M.MOUTH - 200) {
+    onPlane(g, vx, 0, () => put(g, apronArt()));
+    onPlane(g, vx, 8, () => {
+      g.save();
+      g.translate(M.MOUTH + 90, M.SILL[2] - 6);
+      put(g, grateArt());
+      g.restore();
+    });
+  }
   if (l < M.PIPE[1] + 200 && right > M.PIPE[1] - 200) drawCulvertMouth(g, vx, road);
   // Up in the crate bay: the main, the gallery and its box.
   if (right > M.MAIN[0] - 100 && l < M.MAIN[1] + 100) drawMain(g, vx, road);
@@ -1161,7 +1304,7 @@ export function drawDrainBack(g, road, seen, now) {
     drawPieceAt(g, vx, p, 0, false, l, right);
     if (!p.crate && !p.stone && p.w > 200 && p.pl.dr === 'walk') onPlane(g, vx, DZ - 2, () => put(g, railArt(p)));
   }
-  if (l < M.BRINK[0] + 60 && right > M.BRINK[0] - 60) onPlane(g, vx, -DZ, () => stamp(g, brinkEndArt(), M.BRINK[0], M.BRINK[2]));
+  if (l < M.BRINK[0] + 60 && right > M.BRINK[0] - 60) drawBrinkEnd(g, vx, now);
   // The culvert's rails and what's on its floor: the cover, the trolley, his lantern.
   if (l < M.CULVERT[1] && right > M.CULVERT[0]) {
     drawRails(g, vx);
@@ -1169,7 +1312,14 @@ export function drawDrainBack(g, road, seen, now) {
       if (x + 60 > l && x - 60 < right) onPlane(g, vx, 0, () => stamp(g, coverArt(k), x + 15, M.CULVERT[2]));
     });
     drawTrolley(g, vx);
-    onPlane(g, vx, 4, () => lantern(g, M.LANTERNS[1][0] + 24, M.LANTERNS[1][1] - 46, true));
+    const [lx, ly, la] = lanternAt(now);
+    onPlane(g, vx, 4, () => {
+      g.save();
+      g.translate(lx, ly);
+      g.rotate(la);
+      lantern(g, 0, 0, true);
+      g.restore();
+    });
   }
   // The alcove's side pipe, its water falling past the chest onto the walk.
   if (Math.abs(M.ALCOVE - vx) < seen.w) drawAlcove(g, vx, now);
@@ -1196,16 +1346,23 @@ const stream = () =>
     g.fillRect(0, 0, PW, 600);
     g.globalCompositeOperation = 'source-over';
   });
+// The pipe out of the wall behind the chest, its lip iced: baked.
+const pipeArt = () => {
+  const x = M.ALCOVE + 20;
+  const top = M.WALK_B[2] - 112;
+  return baked('od-pipe', [x - 16, top - 44, 32, 60], (g) => {
+    g.fillStyle = hgrad(g, x - 12, x + 12, [[0, IRON[0]], [0.4, IRON[3]], [1, IRON[0]]]);
+    g.fillRect(x - 12, top - 40, 24, 32);
+    ell(g, '#05070a', x, top - 8, 11, 4);
+    icicles(g, x - 12, x + 12, () => top - 6, 991, 2);
+  });
+};
 function drawAlcove(g, vx, now) {
   const x = M.ALCOVE + 20;
   const y = M.WALK_B[2];
   const top = y - 112;
   onPlane(g, vx, DZ + 2, () => {
-    // The pipe out of the wall, its lip iced.
-    g.fillStyle = hgrad(g, x - 12, x + 12, [[0, IRON[0]], [0.4, IRON[3]], [1, IRON[0]]]);
-    g.fillRect(x - 12, top - 40, 24, 32);
-    ell(g, '#05070a', x, top - 8, 11, 4);
-    icicles(g, x - 12, x + 12, () => top - 6, 991, 2);
+    put(g, pipeArt());
     const off = (now * 0.24) % 200;
     g.save();
     g.beginPath();
@@ -1218,7 +1375,6 @@ function drawAlcove(g, vx, now) {
     g.drawImage(stream(), x - PW / 2 - 1, top - 200 + off, PW + 2, 600);
     g.restore();
     glow(g, '180,200,226', x, (top + y) / 2, 14, 0.12, (y - top) / 2);
-    // Where it lands: a frozen spill, a splash.
     ell(g, 'rgba(206,224,244,.55)', x, y - 1, 18, 3);
     for (let k = 0; k < 4; k++) {
       const u = (((now / 520 + k * 0.25) % 1) + 1) % 1;
@@ -1239,22 +1395,13 @@ function warm(vx, l0, r0, road) {
   for (const x of M.RIBS) if (x > l && x < right && done(pierArt(road, x))) return;
   if (right > M.FALLEN[0] && l < M.FALLEN[1] && done(rubbleArt())) return;
   if (l < M.PIPE[1] && right > M.PIPE[0] && done(culvertBack())) return;
-  if (right > M.MOUTH - 600 && (done(outsideArt()) || done(portalArt(road)))) return;
+  if (right > M.MOUTH - 600 && (done(outsideArt()) || done(portalArt(road)) || done(apronArt()))) return;
   if (l < 400 && (done(endArt(road)) || done(shaftArt(road)))) return;
   for (const p of pieces(road)) {
     if (p.x1 + 160 < l || p.x0 - 160 > right) continue;
     if (bakeAhead(p, vx, false, l, right)) return;
   }
 }
-// Everything baked before the road's first frame shows (client.js startStop's hold covers it).
-export function warmDrain(road) {
-  LIVE_ROAD = road;
-  for (let i = -2; i <= Math.floor((M.MOUTH - 1) / BWT); i++) {
-    wallTile(i);
-    roofTile(road, i);
-  }
-}
-
 // ---------- Life: rats on the walks that bolt, drips, ice drifting, snow blown in at the mouth ----------
 const RATS = [[3150, 420], [2880, 420], [2330, 420], [1450, 420], [980, 420]];
 function rat(g, x, y, f, run, now) {
@@ -1318,14 +1465,15 @@ function lightMap(road) {
   // Ambient: night blue, darker up in the vault and down at the water; the culvert closed and darker.
   for (let x = bx; x < bx + bw; x += 16) {
     const top = roof(road, x);
-    const shut = x > M.PIPE[0] - 40 && x < M.PIPE[1] + 20 ? 0.62 : 1;
+    const shut = x > M.PIPE[0] - 40 && x < M.PIPE[1] + 20 ? 0.84 : 1;
     const c = (v) => rgb(v.map((n) => Math.round(n * shut)));
     m.fillStyle = vgrad(m, by, by + bh, [
       [0, c([18, 22, 34])],
       [at(top - 30), c([40, 48, 70])],
       [at(top + 120), c([122, 138, 172])],
       [at(380), c([150, 166, 200])],
-      [at(WATER + 10), c([70, 82, 108])],
+      [at(WATER - 10), c([136, 152, 186])],
+      [at(WATER + 30), c([96, 112, 146])],
       [1, c([20, 24, 34])],
     ]);
     m.fillRect(x, by, 17, bh);
@@ -1393,7 +1541,8 @@ function lightMap(road) {
 }
 let MB = null;
 // Over everyone: the near water, the light, the lanterns' flicker, snow and motes in the grates' light, drips, mist, the corners down.
-export function drawDrainOver(g, road, seen, now) {
+export function drawDrainOver(g, road, seen, now, camp) {
+  live(camp, now);
   const l = seen.l;
   const right = seen.l + seen.w;
   const vx = (l + right) / 2;
@@ -1435,9 +1584,11 @@ export function drawDrainOver(g, road, seen, now) {
   g.globalCompositeOperation = 'lighter';
   g.drawImage(L.A, (l - bx) * LK, (seen.t - by) * LK, w, h, l, seen.t, w / LK, h / LK);
   // The lanterns' flames, their light broken on the water under them.
-  for (const [x, y] of [M.LANTERNS[0], [M.LANTERNS[1][0] + 24, M.LANTERNS[1][1] - 46]]) {
+  for (const [x, y] of [M.LANTERNS[0], lanternAt(now)]) {
     if (x < l - 80 || x > right + 80) continue;
     const k = 0.75 + 0.25 * Math.sin(now / 83 + x) * Math.sin(now / 31 + y);
+    // His, rolling: its light swings with it down the pipe.
+    if (y !== M.LANTERNS[0][1]) glow(g, '255,190,110', x, y - 10, 110, 0.12 * k, 70);
     glow(g, '255,170,80', x, y - 3, 22, 0.3 * k);
     for (let i = 0; i < 8; i++) {
       const dy = 4 + h2(i, x) * 60;
@@ -1497,8 +1648,6 @@ export function drawDrainOver(g, road, seen, now) {
     const x = n * 170 + Math.sin(now / 2600 + n * 1.7) * 40;
     glow(g, '150,170,200', x, WATER + 3, 130, 0.08 + 0.04 * Math.sin(now / 1900 + n), 13);
   }
-  // The grate swung out at the mouth goes over everything there (it's nearer than the sill).
-  if (right > M.MOUTH - 100) drawGrate(g, vx);
   g.drawImage(vignette(), l - 4, seen.t - 4, seen.w + 8, seen.h + 8);
 }
 let VIG = null;
@@ -1514,4 +1663,3 @@ function vignette() {
   g.fillRect(0, 0, 240, 135);
   return VIG;
 }
-export const drainLive = () => LIVE_ROAD;

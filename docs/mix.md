@@ -155,7 +155,7 @@ raid.js (the "Music" block after the `wind` cue), descent.js (the `tunnel`/`larc
 | The trap taking you (Dec 9, his: "when the cage trap triggers, music should change"; then "feels like a cut ... no cuts or stutters") | Low Tide crossfades into Sprung (`sprung`) over 1.6 s from the film's first frame; no slow-down on the dash beat (re-booking at half speed stumbled) | 1 |
 | The cage's slam | Sprung out over 0.8 s under the slam (was a dead cut); the bars ring on (`cagering`) | |
 | The lamps to William's dart | Iron (`caged`), in over 1.2 s, out over 2.4 s; 8 bars, so it never loops in the scene | 1 |
-| The cell | silent | |
+| The cell | The Kennel (`kennel`), in over 4 s from the talk's start (Dec 12, Adrian: subtle bg music; was silent) | |
 | Out of the cage: the run, the hall, Otto's lip, the train, room 6 (Dec 9, his: first "Cable Run's beats, synced"; then "so repetitive ... enemies are mad I escaped ... I really need to get out", his pick of my three: Pursuit layers) | No Way Out (`cagerun`), cut in as the cage bursts; its layers follow the chase, the run's moments jump it or hit on top (below) | 1 |
 
 Area 13's run, No Way Out (Dec 9; every note, number and cue mine, unheard). Layers (client.js `cageHeat`, every frame, `setSongLayers`):

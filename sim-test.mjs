@@ -57,6 +57,9 @@ import {
   AQUILLES,
   DOG_HP,
   GUARD_STEPS,
+  GUARD_PACE,
+  GLANCE_K,
+  GUARD_SLAM,
   HANDLER,
   HOOK_STUN,
   ILLUSIONIST,
@@ -1020,6 +1023,38 @@ assert.ok(Math.abs(b.vx) < 1, 'no shove without the guard up');
 a.gd = 1;
 movePlayer(a, 0);
 assert.equal(a.gd, 0);
+
+// Dec 12 (Adrian's picks): the slam throws back whoever is just in front, never whoever is behind.
+[s, a, b] = match(AQUILLES, SNIPER, SNIPER);
+onMain(a, 400);
+a.f = 1;
+onMain(b, 400 + GUARD_SLAM - 10);
+const slamBack = onMain(s.players[2], 400 - 40);
+run(s, 1, skill(0));
+assert.ok(b.vx > 15, `the slam throws you back, got ${b.vx}`);
+assert.ok(Math.abs(slamBack.vx) < 1, `nothing behind him, got ${slamBack.vx}`);
+// A round into its face glances back at the one who fired it, weaker; one from behind is only stopped.
+[s, a, b] = match(AQUILLES, SNIPER);
+onMain(a, 400);
+onMain(b, 700);
+a.f = 1;
+a.gd = GUARD_STEPS;
+s.bullets.push({ id: 952, x: 450, y: a.y - 18, vx: -18, vy: 0, o: 1, t: 30, k: 17, g: PISTOL });
+run(s, 4);
+assert.ok(Math.abs(a.vx) < 1, `braced, got ${a.vx}`);
+assert.equal(s.bullets[0]?.o, 0, 'the glanced round is his');
+assert.ok(s.bullets[0].vx > 0 && Math.abs(s.bullets[0].k - 17 * GLANCE_K) < 1e-9, 'it flies back, weaker');
+run(s, 20);
+assert.ok(b.vx > 3, `it can hit the shooter, got ${b.vx}`);
+s.bullets.push({ id: 953, x: 350, y: a.y - 18, vx: 18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
+run(s, 4);
+assert.equal(s.bullets.length, 0, 'from behind it is only stopped');
+// Braced, he walks at GUARD_PACE.
+[s, a] = match(AQUILLES, SNIPER);
+onMain(a, 400);
+a.gd = GUARD_STEPS;
+for (let i = 0; i < 40; i++) movePlayer(a, KEY.RIGHT);
+assert.ok(Math.abs(a.vx - MAX_RUN * GUARD_PACE) < 0.01, `guard pace, got ${a.vx}`);
 
 // Illusionist: 2 clones for 5 s, on a 20 s cooldown. Any hit removes one, and they don't hurt or collect anything.
 [s, a, b] = match(ILLUSIONIST, SNIPER);
@@ -4431,6 +4466,21 @@ for (const [name, tune] of Object.entries(SONGS)) assert.equal(tune.steps, tune.
     S.step(g, () => 0);
     assert.equal(g.fx.some((f) => f.k === 'ko'), ko, `outY ${outY}`);
   }
+}
+
+// Dec 11, Area 1's Old Drain: `cover` shrugs off a hit from further than its reach and takes one from inside it.
+{
+  const g = newGame();
+  const a = addPlayer(g, 0);
+  const b = addPlayer(g, 1);
+  Object.assign(b, { x: 300, y: 420, vx: 0, vy: 0, g: true, cover: 280 });
+  Object.assign(a, { x: 900, y: 420 });
+  assert.equal(push(g, b, -6, -3, a.id), false, 'from far off it glances');
+  assert.equal(b.vx, 0, 'and he stays put');
+  assert.ok(g.fx.some((f) => f.k === 'glance'), 'a glance shows');
+  a.x = 500;
+  assert.equal(push(g, b, -6, -3, a.id), true, 'up close it moves him');
+  assert.ok(b.vx < 0, 'shoved');
 }
 
 console.log('game sim ok');

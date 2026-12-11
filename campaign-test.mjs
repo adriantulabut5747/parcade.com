@@ -8,7 +8,7 @@ import * as HM from './site/homemap.js';
 import * as MH from './site/mechhook.js';
 import { prog as ckProg } from './site/clockmap.js';
 import { behindCab, blocked, hiddenAt, moverAt, underLine } from './site/homerun.js';
-import { PH, PW, RIFLE, RESPAWN_SAFE, DASH_CD, EMMAN_BOY, MASKED, WALL_H, WALL_W, MAFIA as MAFIA_ID, rampY, BRIDGE_Y, SPLIT_LAG, GROVE_FORMS, GROVE_WARN, GROVE_END, startShift, RISE_SQ } from './site/sim.js';
+import { PH, PW, RIFLE, push, RESPAWN_SAFE, DASH_CD, EMMAN_BOY, MASKED, WALL_H, WALL_W, MAFIA as MAFIA_ID, rampY, BRIDGE_Y, SPLIT_LAG, GROVE_FORMS, GROVE_WARN, GROVE_END, startShift, RISE_SQ } from './site/sim.js';
 import { PIT_STAIR, PIT_STEP, PIT_LIP } from './site/mossmap.js';
 import { CARS as TRAIN_CARS, CRATES as TRAIN_CRATES, HATCH_W, hatchOf, BIGS, MEET_MS, BEAT_MS } from './site/trainmap.js';
 import { CLIMBS as SK_CLIMBS, FLUE as SK_FLUE, HEAD as SK_HEAD, HIDDEN_CLIMBS as SK_HIDDEN_CLIMBS, HOLE as SK_HOLE, SMITH as SK_SMITH, SURGE as SK_SURGE, WATER_Y as SK_WATER_Y, HALL_AT as SK_HALL } from './site/sunkmap.js';
@@ -3266,10 +3266,12 @@ function fight(hero = SNIPER, talk = false) {
   assert.equal(lockedKeys(road, 8000, { ph: 'road', lt: 1 }) & gun, 0, 'and everything back after the chest');
   // Dec 8 (Adrian's Kennel Block talk, picked line by line, docs/kennel.md): who speaks, in order, the boom, and his last line in play.
   // Dec 9 (Adrian): Shade out, Otto and Calli in.
-  assert.deepEqual(road.talk.filter((l) => l.who).map((l) => l.who), ['Kalpe', 'The Boss', 'Kalpe', 'William', 'Kalpe', 'The Boss', 'Otto', 'William', 'Mae', 'Kalpe', 'Kalpe', 'Speaker', 'Speaker', 'Calli', 'Calli', 'Calli', 'Kalpe', 'Otto', 'William', 'The Boss', 'The Boss'], 'the talk, in order (Dec 9: his "so it was you" answer cut, he only laughs)');
-  assert.ok(road.talk.some((l) => l.do === 'laugh'), 'he laughs instead');
-  assert.equal(road.talk.findIndex((l) => l.do === 'boom'), 12, 'the boom after "Your friend across the gorge"');
-  assert.ok(road.talk.some((l) => l.text === 'What’s the code to the case?' || l.text === "What's the code to the case?") && road.swingTip === 'Swing into the tank, kid.', 'his lines as he gave them');
+  // Dec 12 (Adrian): Otto silent, Calli alone first, Mae out of the ceiling; the beats sit where cage.js's `N` expects them.
+  assert.deepEqual(road.talk.filter((l) => l.who).map((l) => l.who), ['Kalpe', 'The Boss', 'Kalpe', 'William', 'Kalpe', 'The Boss', 'William', 'Calli', 'Kalpe', 'Calli', 'Kalpe', 'Calli', 'Mae', 'Calli', 'Mae', 'Mae', 'Mae', 'Kalpe', 'Kalpe', 'Speaker', 'Speaker', 'Calli', 'Mae', 'Calli', 'Mae', 'Kalpe', 'William', 'The Boss', 'The Boss'], 'the talk, in order (Dec 12)');
+  assert.ok(!road.talk.some((l) => l.who === 'Otto'), 'Otto says nothing');
+  assert.deepEqual(['walk', 'fall', 'laugh', 'boom', 'gone'].map((d) => road.talk.findIndex((l) => l.do === d)), [0, 13, 19, 22, 31], 'the beats where cage.js stages them');
+  assert.equal(road.talk.length, 36, 'as many places as cage.js ORDER names');
+  assert.ok(road.talk[1].text === 'For the last time, what is the code to the case!' && road.talk[12].text === 'Oh, wait.' && road.swingTip === 'Swing into the tank, kid.', 'his lines as he gave them');
   assert.equal(road.bossBye, 'Go on, kid, I never saw you.', 'and The Boss’s last, in play');
   // Every hop of the walk out and of the jailbreak is a real jump: Rods for the walk out, the Sniper after.
   // The run from the cage (`ck`) is clockrun.js's to check, as the generic road check above leaves it.
@@ -4001,7 +4003,11 @@ function fight(hero = SNIPER, talk = false) {
     const k = u.S().landK ?? u.S().pieces.findIndex((ps) => ps.some((q) => u.me.x >= q.x && u.me.x <= q.x + q.w));
     Object.assign(dogs[0], { x: u.me.x, y: u.me.y, g: true, out: 0 });
     u.me.i = 0;
-    assert.equal(u.steps(1), 'fall6', 'a bite on the train: caught');
+    // (Dec 11: held flat under it first, no keys, then back.)
+    assert.equal(u.steps(1), null, 'a bite on the train holds you first');
+    assert.ok(u.me.ro === 3 && u.c.keys(KEY.RIGHT) === 0 && u.fxs('mauled').length === 1, 'flat, no keys, and it says so');
+    assert.equal(u.steps(K.BITE_T), 'fall6', 'then caught');
+    assert.equal(u.me.ro, 0, 'up again');
     assert.ok(u.S().pieces[k].some((q) => u.me.x >= q.x && u.me.x <= q.x + q.w), 'back on your car');
     assert.ok([...dogs, ...riders].every((m) => m.x < u.me.x - 300), 'those after you put back behind you');
   }
@@ -6755,5 +6761,40 @@ console.log('Lantern Row ok');
   };
   assert.ok(!without('crate') && !without('box'), 'The Old Drain: the way is the crates, the gallery, the box and the main');
   for (const c of road.checks) for (const f of road.foes) assert.ok(Math.abs(f.x - c.x) > 720 || Math.abs(f.y - c.y) > 40, 'The Old Drain: the flag is clear of the smuggler');
+  useMap(0);
+}
+
+// The Old Drain's smuggler (Dec 11): he wakes when you're on his row, holds his fire a beat ("!", the lantern), then volleys of three
+// with a pause; his first close round raises `dv` (the Dash card); from far off your hits glance off his trolley, up close they move him.
+{
+  const { DRAIN_ROAD: road, VOLLEY_ON, VOLLEY_OFF } = await import('./site/campaign.js');
+  let last = null;
+  const room = createRoad({ ...STOPS[0], road }, SNIPER, (m) => (last = typeof m === 'string' ? JSON.parse(m) : m), 'medium');
+  const me = room.game.players[0];
+  const sm = room.game.players.find((p) => p.volley);
+  assert.ok(sm && sm.gun === RIFLE && sm.cover > 0, 'The Old Drain: the smuggler has his carbine and his cover');
+  for (let t = 0; t < 5; t++) room.tick();
+  room.send(JSON.stringify({ tp: [1100, 420] }));
+  const fired = [];
+  for (let t = 0; t < 200; t++) {
+    Object.assign(me, { x: 1100, y: 420, vx: 0, vy: 0, g: true, i: 0 });
+    const before = room.game.bullets.filter((b) => b.o === sm.id).length;
+    room.tick();
+    if (room.game.bullets.filter((b) => b.o === sm.id).length > before) fired.push(room.game.tick);
+  }
+  assert.ok(last.camp.dl > 0, 'The Old Drain: he heard you (the lantern drops)');
+  assert.ok(fired.length >= 6, `The Old Drain: he fires (${fired.length})`);
+  const gaps = fired.slice(1).map((t, i) => t - fired[i]);
+  assert.ok(gaps.some((g) => g <= 6) && gaps.some((g) => g >= VOLLEY_OFF - 8), `The Old Drain: in volleys with pauses (${gaps})`);
+  assert.ok(gaps.filter((g) => g <= 6).length / gaps.length > 0.5 && VOLLEY_ON < VOLLEY_OFF, 'mostly three close together, then a long pause');
+  // His rounds reach you and say so; nothing pushes you through it (you stood still and were hit, as the card would hold you).
+  for (let t = 0; t < 120 && !last.camp.dv; t++) {
+    Object.assign(me, { x: 700, y: 420, vx: 0, vy: 0, g: true, i: 0 });
+    room.tick();
+  }
+  assert.equal(last.camp.dv, 1, 'The Old Drain: his first round close to you raises the Dash card');
+  assert.equal(push(room.game, sm, 6, -2, me.id), false, 'from 700 off, your hit glances off his trolley');
+  me.x = sm.x + 200;
+  assert.equal(push(room.game, sm, 6, -2, me.id), true, 'up close it moves him');
   useMap(0);
 }

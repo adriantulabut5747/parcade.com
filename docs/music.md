@@ -162,6 +162,7 @@ mine, unheard. E minor; one theme (four bars) and its answer.
 | (cut) | | Area 13's catch: Low Tide dips at the creak and dies on the cage's slam |
 | Sprung | `sprung` | Area 13's catch, crossfaded in from Low Tide over 1.6 s as the trap takes you, out over 0.8 s under the cage's slam. 100 bpm, 2 bars: low cellos on E and F, strings trembling in sixteenths and climbing a half step every eighth E to B over a quickening heart, a glass F over the E (Dec 9) |
 | Iron | `caged` | From the hall's lamps snapping on till William's dart (out over 2.4 s); the cell is silent. 56 bpm, 8 bars (Dec 9, was 4): a low E, an iron toll every other bar, a slow pulse like a heart, a glass note rubbing a half step over it; a cello walk from bar 1 (William coming in), low strings in eighths and a far drum from bar 5 (the talk) |
+| The Kennel | `kennel` | Area 13's cell (Dec 12, Adrian: "just subtle ones"): fades in over 4 s as the talk starts, on through the swing, cut by No Way Out as the cage bursts. 50 bpm, 12 bars (about 58 s): a felt-low E, a slow cello, a far bell every fourth bar, a soft double pulse, a glass note now and then; no drum. Mine, unheard |
 
 ## Areas 14-15 · Shade
 

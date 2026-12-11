@@ -2036,6 +2036,8 @@ function shotAt(t, me, h, upU) {
 
 // name: yours (no lines yet). done(skipped): once, at the black or on a skip past the climb. at: 'climb' starts on the ladder (a skip
 // from the train's film lands there).
+// at (Dec 11, the Old Drain played between them): 'in' only the walk in, ending on its black at the mouth; 'ladder' the ladder clip from its
+// start (out of the drain's arch), then the climb; 'climb' straight to the climb; null the old whole film (kept, unhooked).
 export function createSewer(name, done, at = null) {
   const K = filmKit();
   let start = null;
@@ -2052,7 +2054,7 @@ export function createSewer(name, done, at = null) {
   let rungs = 0;
   // The jump across the gap is yours: when the film began waiting on it, whether you've jumped, the keys a frame ago (a fresh press).
   let hold = null;
-  let jumped = at === 'climb';
+  let jumped = at === 'climb' || at === 'ladder';
   let prevK = 0;
   // A skip's frame: sounds whose time has passed stay quiet, and the camera starts on the new shot.
   let quiet = false;
@@ -2520,6 +2522,7 @@ export function createSewer(name, done, at = null) {
       if (start === null) {
         start = now;
         if (at === 'climb') toClimb(now);
+        else if (at === 'ladder') start = now - T.LAD[0];
       }
       // Dev stills: `&lad=ms` starts that far into the ladder clip (past the jump); `&hold` keeps it there; `&h=n` puts him n up the
       // played climb (with a lad past the clip's end).
@@ -2538,7 +2541,9 @@ export function createSewer(name, done, at = null) {
       if (wantSkip && skipAt === null) {
         wantSkip = false;
         // A skip lands on the next part you play: before the jump, on the jump; before the climb, on it (a dissolve); past it, the end.
-        if (playFrom === null) {
+        // The walk in alone ends: the drain is the next part you play.
+        if (at === 'in') skipAt = now;
+        else if (playFrom === null) {
           cut(g);
           snapAt = now;
           quiet = resnap = true;
@@ -2561,6 +2566,8 @@ export function createSewer(name, done, at = null) {
         if (keys & 4 & ~prevK) jumped = true;
       }
       prevK = keys;
+      // Its black is down by then: leave the last frame (black) on the canvas for the drain to come up out of.
+      if (at === 'in' && t >= T.IN[1]) return void end(false);
       K.setup(g, view, q);
       const px = Math.min(2, K.px);
       bakes(px);
