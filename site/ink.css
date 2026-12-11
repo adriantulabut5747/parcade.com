@@ -8655,3 +8655,67 @@ body[data-screen='map'] #trail.hub:not([hidden]) {
 :root.touch #trail.hub:is([data-view='lobby'], [data-view='pvp'], [data-view='practice'], [data-view='friends']) .hub-meta {
   margin-left: auto;
 }
+
+/* Dec 11, phones and tablets (Adrian: "Buttons arent the same sizes, they all should be equals and perfectly aligned ... too big on
+   phones?"): one button size on touch, --hk, 44 px on a phone (the smallest target) and scaled with --u on a tablet. The top bar's
+   icon chips, the side keys and PvP / Practice are all --hk tall, the icon ones square; Coins and Shop --hk tall; Play stays the main
+   button, a size up. Side keys were 56 x 52 and Play 64 on a phone; the difficulty chip fell to 35 on a small phone. Numbers mine. */
+:root.touch #trail.hub {
+  --hk: max(44px, calc(44 * var(--u)));
+}
+
+:root.touch #trail.hub .hub-meta {
+  gap: calc(10 * var(--u));
+  align-items: center;
+}
+
+:root.touch #trail.hub .hub-meta > .hub-chip,
+:root.touch #trail.hub .hub-meta #trail-diff {
+  box-sizing: border-box;
+  height: var(--hk);
+  min-height: var(--hk);
+  padding: 0 calc(12 * var(--u));
+}
+
+:root.touch #trail.hub .hub-meta > :is(.hub-phone, #trail-diff, .hub-sq) {
+  width: var(--hk);
+  min-width: var(--hk);
+  padding: 0;
+  justify-content: center;
+}
+
+:root.touch #trail.hub .hub-meta .hub-chip svg {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+:root.touch #trail.hub .hub-side {
+  gap: calc(10 * var(--u));
+}
+
+:root.touch #trail.hub .hub-side-key {
+  box-sizing: border-box;
+  width: var(--hk);
+  height: var(--hk);
+  min-height: var(--hk);
+  padding: 0;
+  justify-content: center;
+}
+
+:root.touch #trail.hub .hub-side-key svg {
+  width: calc(var(--hk) - 12px);
+  height: calc(var(--hk) - 12px);
+  padding: calc(6 * var(--u));
+}
+
+:root.touch #trail.hub .hub-mode {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  height: var(--hk);
+  min-height: var(--hk);
+}
+
+:root.touch #trail.hub .hub-play {
+  box-sizing: border-box;
+  min-height: calc(var(--hk) + 12 * var(--u));
+}

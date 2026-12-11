@@ -20,6 +20,12 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   chip rule (44 px) no longer catches the side Bag key, which drew narrower than the others. Measured in headless Chrome at 667 x 320,
   740 x 360, 844 x 390, 915 x 412, 1024 x 768, 1180 x 820 and 1366 x 1024 (page width = screen width, the right margin kept); portrait
   shows the turn-sideways screen as before. Not on a real phone or tablet.
+- Dec 11, after that: **one button size on phones and tablets** (Adrian: "Buttons arent the same sizes, they all should be equals and
+  perfectly aligned ... too big on phones?"). The home's buttons on touch ran 52 to 64 tall on a phone (side keys 56 x 52, top chips 44,
+  PvP / Practice 44, Play 64) and the difficulty chip fell to 35 on a small phone. **Mine, unseen by him:** ink.css's block "one button
+  size on touch": `--hk`, 44 px on a phone and 44 x `--u` on a tablet (53 at 1024 x 768, 66 at 1366 x 1024); the side keys, the top bar's
+  icon chips and PvP / Practice are all --hk, the icon ones square, Coins and Shop --hk tall, gaps 10 x --u; Play stays the main button,
+  12 x --u taller. Measured at 667 x 320, 844 x 390, 1024 x 768 and 1366 x 1024; the PC is unchanged.
 - Dec 11, latest: **the board see-through, slim highlights, menu sounds everywhere.** **His:** the Lobby's leaderboard "a bit" lower
   in opacity; the highlighted buttons were "so big and unprofessional"; tiny subtle sounds for moving and pressing, on every screen,
   in game too. **Mine, unheard and unseen:** the board at 84% (ink.css, the file's last block); one focus frame everywhere, 2px hugging
