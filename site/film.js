@@ -309,26 +309,28 @@ export function prompt(g, view, items, a = 1, y = null) {
   if (a <= 0) return;
   promptSeen.at = performance.now();
   g.save();
-  g.font = '600 12px Sora, system-ui, sans-serif';
+  g.font = '700 12px Sora, system-ui, sans-serif';
   const gap = 22;
-  const parts = items.map(([k, words]) => ({ k: PHONE ? null : k, words: PHONE ? words : words, w: (PHONE ? 0 : (k.length > 1 ? 14 + k.length * 7 : 20) + 8) + g.measureText(words).width }));
+  const parts = items.map(([k, words]) => ({ k: PHONE ? null : k, words: PHONE ? words : words, w: (PHONE || !k ? 0 : (k.length > 1 ? 14 + k.length * 7 : 20) + 8) + g.measureText(words).width }));
   const total = parts.reduce((s, p) => s + p.w, 0) + gap * (parts.length - 1) + 28;
   const cx = view.l + view.w / 2;
   const cy = y ?? view.t + view.h - view.h * 0.1 - 26;
   g.globalAlpha = a;
-  // The plaque: dark slate, a bronze inlay line, a dark 2px edge.
-  g.fillStyle = 'rgba(16,15,14,.86)';
+  // Dec 11 (Adrian: match the updated UI): ink.css's `#prompt.box`: a near-black panel, a 3px ink edge on its own drop, a faint top light.
+  const px = cx - total / 2;
+  g.fillStyle = '#060708';
   g.beginPath();
-  g.roundRect(cx - total / 2, cy - 17, total, 34, 3);
+  g.roundRect(px - 1.5, cy - 17, total + 3, 38.5, 9);
   g.fill();
-  g.strokeStyle = '#050505';
-  g.lineWidth = 2;
-  g.stroke();
-  g.strokeStyle = 'rgba(176,132,74,.6)';
-  g.lineWidth = 1;
+  g.fillStyle = '#17140f';
   g.beginPath();
-  g.roundRect(cx - total / 2 + 3, cy - 14, total - 6, 28, 2);
+  g.roundRect(px, cy - 17, total, 34, 8);
+  g.fill();
+  g.strokeStyle = '#060708';
+  g.lineWidth = 3;
   g.stroke();
+  g.fillStyle = 'rgba(255,241,184,.1)';
+  g.fillRect(px + 8, cy - 14.5, total - 16, 1);
   let x = cx - total / 2 + 14;
   for (const p of parts) {
     if (p.k) {
@@ -337,10 +339,10 @@ export function prompt(g, view, items, a = 1, y = null) {
       x += kw + 8;
     }
     g.globalAlpha = a;
-    g.fillStyle = '#efe4c6';
+    g.fillStyle = '#efe6cf';
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    g.font = '600 12px Sora, system-ui, sans-serif';
+    g.font = '700 12px Sora, system-ui, sans-serif';
     g.fillText(p.words, x, cy + 0.5);
     x += g.measureText(p.words).width + gap;
   }

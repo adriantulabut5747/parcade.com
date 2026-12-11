@@ -61,6 +61,7 @@ import {
   HALL_AT as SK_HALL,
 } from './sunkmap.js';
 import { createSunk } from './sunkrun.js';
+import * as DR from './drainmap.js';
 import { createHunt } from './huntrun.js';
 import { createStore } from './storerun.js';
 import { CRANE_KEYS, createCrane } from './driverun.js';
@@ -1147,7 +1148,8 @@ export const TRAIN_ROAD = {
     { x: T_FLAT.x + 20, title: 'Shoot', text: 'Hold to fire. Hits shove, there is no health. Knock them off the train.', keys: ['J'], touch: 'Hold the target button', show: ['shoot'], reveal: 'shoot' },
     { x: T_DINING.x + 30, title: 'Down', text: 'Stand on the hatch and press Down.', keys: ['S'], touch: 'Push down on the left control', show: ['stick', 'pad'] },
     { x: T_DINING.x + T_DINING.w - 90, title: 'Double jump', text: 'Jump again in the air to go higher. The next roof needs it.', keys: ['W', 'Space'], touch: 'Push up again in the air', show: ['stick', 'pad'] },
-    { x: T_SALOON.x + 120, title: 'Dash', text: 'A quick burst. It also cancels a shove.', keys: ['Shift'], touch: 'Tap the dash button', show: ['dash'], reveal: 'dash', ground: true },
+    // Dec 11 (Adrian): no Dash tip on the train for now; he'll say where it goes. It was:
+    // { x: T_SALOON.x + 120, title: 'Dash', text: 'A quick burst. It also cancels a shove.', keys: ['Shift'], touch: 'Tap the dash button', show: ['dash'], reveal: 'dash', ground: true },
   ],
   // Where the knife drop's film leaves you: risen just behind the lookout (drop.js), on the open car behind the van (Nov 28, later).
   start: { x: T_DROP.x + 255, y: TRAIN_DECK },
@@ -1181,6 +1183,69 @@ export const TRAIN_ROAD = {
   // Nov 28, latest (Adrian): a chest in the second room with the airdrop's rifle in it, yours till it's empty. Every run (not saved).
   // Mine: its spot, by the parlour's back wall, left of where you drop in.
   chests: [{ x: T_PARLOUR.x + 70, y: TRAIN_DECK, gun: 'rifle', id: 'train-rifle', what: 'take the rifle' }],
+};
+// Area 1, The Old Drain (Dec 11, Adrian; drainmap.js, olddrain.js; plan https://claude.ai/artifact/QbdHtFxCj6QGyDAPzu7zDZ): the get-off's
+// film into the mouth (sewer.js 'in'), this road right to left, then the ladder film (sewer.js 'ladder'), the manhole, the depot. Part
+// 'drain' of Area 1 (client.js startStop). His: played, right to left, the jump and the dash, Harrow on the radio as you walk, every line
+// as I drafted them, the smuggler (pick B), the chest, the name. Mine, unseen: the layout, where each line comes, the smuggler's spot.
+// This pass is the picture; the smuggler's volleys, the held first dash, the collapse's slow jump and its crumbling edge come next.
+const DR_FLOOR = (f, k = {}) => ({ x: f[0], y: f[2], w: f[1] - f[0], dr: f[3], ...k });
+const DR_CRATES = DR.STACK.map(([x, w, n]) => ({ x, y: 420 - DR.CH * n, w, dr: 'crate', solid: true }));
+const HARROW = 'General Harrow';
+export const DRAIN_ROAD = {
+  name: 'The Old Drain',
+  map: 0,
+  drain: true,
+  gate: null,
+  noSkill: true,
+  // Going left: you stand right of the middle, seeing what's ahead.
+  lookAhead: 0.62,
+  left: DR.LEFT,
+  end: DR.END,
+  tip: 'Through the drain to the shaft.',
+  fallLine: null,
+  logs: [],
+  rollers: [],
+  foes: [{ ...MAFIA_MAN, kind: 'guard', x: DR.SMUGGLER.x, y: DR.SMUGGLER.y, see: 900, f: 1, hold: true }],
+  props: [],
+  story: [
+    { x: 3330, l: true, text: 'The grate’s been cut.', mine: true },
+    { x: 3300, l: true, who: HARROW, radio: true, text: 'The Boss’s men use these drains.', mine: true },
+    { x: 3000, l: true, who: HARROW, radio: true, text: 'This drain comes up by his truck depot.', mine: true },
+    { x: 2960, l: true, text: 'And then?', mine: true },
+    { x: 2930, l: true, who: HARROW, radio: true, text: 'Call me when you’re out.', mine: true },
+    { x: 2440, l: true, text: 'His crates, down here.', mine: true },
+    { x: 2420, l: true, who: HARROW, radio: true, text: 'Don’t touch them.', mine: true },
+    { x: 1560, l: true, who: HARROW, radio: true, text: 'There’s a man ahead of you.', mine: true },
+    { x: 1540, l: true, text: 'How do you know that?', mine: true },
+  ],
+  events: [],
+  lessons: [
+    { x: 1420, l: true, title: 'Jump', text: 'Jump the gap. Fall and you start back at the last flag.', keys: ['W', 'Space'], touch: 'Push up on the left control', show: ['stick', 'pad'] },
+    { x: 1100, l: true, title: 'Dash', text: 'For a moment nothing touches you. Go through his rounds.', keys: ['Shift'], touch: 'Tap the dash button', show: ['dash'], ground: true },
+  ],
+  start: DR.START,
+  goal: DR.GOAL,
+  // The shaft's back wall and the mouth's grate: nothing past either.
+  blocks: [DR.SHAFT[0] - 10, DR.MOUTH],
+  platforms: [
+    ...[DR.SILL, DR.WALK_A, ...DR.STONES, DR.WALK_B, DR.BRINK, DR.CULVERT, DR.STEP, DR.SHAFT].map((f) => DR_FLOOR(f)),
+    ...DR_CRATES,
+    DR_FLOOR(DR.GALLERY),
+    DR_FLOOR(DR.BOX, { solid: true }),
+    DR_FLOOR(DR.MAIN),
+    DR_FLOOR(DR.LEDGE),
+  ],
+  // The crates' faces (you climb them, never walk in), the box's on the gallery, the culvert's cover.
+  risers: [
+    ...faceOf(DR.STACK[1][0] + DR.STACK[1][1] - WALL_W, 420 - DR.CH),
+    ...faceOf(DR.STACK[0][0] + DR.STACK[0][1] - WALL_W, 420 - 2 * DR.CH, 420 - DR.CH),
+    ...faceOf(DR.BOX[0], DR.BOX[2], DR.GALLERY[2]),
+    ...DR.COVER.map(([x, h]) => ({ x, y: 420, h })),
+  ],
+  checks: DR.FLAGS,
+  traps: [],
+  chests: [{ x: DR.ALCOVE, y: 420, coins: 30, id: 'coins1drain', what: 'open the chest' }],
 };
 export const DROP_ROAD = {
   name: 'The Drop',
@@ -1989,7 +2054,9 @@ const TOWN_HOUSES = [
   // Inn Row: the tallest street in town, and the bathhouse; up a step past a little garden, two more.
   // Nov 15 (Adrian): the first inn and the bathhouse are gone; the outfitter stands in their place, one wide house you can walk into
   // (`shop` below; the inside isn't built yet). Same width, so the tall inn and its climb keep their place.
-  ...terrace(6050, [['armory', 666, 'armory', 4, 'armory'], ['inn', 380, 'balcony', 6, 'inn']]),
+  // Dec 11 (Adrian): the tall inn is the swordsmith's now, a forge you go into (`SMITHY`); its balcony climb and the chest on its ridge
+  // moved into the smithy's hidden loft.
+  ...terrace(6050, [['armory', 666, 'armory', 4, 'armory'], ['forge', 380, 'forge', 2, 'smithy']]),
   ...terrace(7230, [['sweets', 260, 'rooms', 3], ['inn', 340, 'balcony', 4, 'inn']]),
   // The empty end: shutters coming down, an empty lot with the cherry in it.
   ...terrace(7910, [['home', 200, 'rooms', 3, 'machiya', true]]),
@@ -2044,14 +2111,20 @@ const townStreets = () => {
   });
   return out;
 };
-// Area 16's secret (Adrian, Nov 15): the tallest inn's balconies hold you, a double jump apart, up to its top ridge and the chest on it.
-// Already in the picture (town.js `balcony`, `roofAt`, the inn's upper `tiledRoof`), so `off`: not drawn again. Mine: which inn, the way up.
-const INN = TOWN_HOUSES.find((h) => h.kind === 'inn' && h.floors === 6);
-const INN_CLIMB = [
-  // Dec 12: `balcony`, so town.js draws each as a deck you stand on (painted on the inn's face they sat 6-9 px off your feet).
-  ...[1, 2, 3, 4, 5].map((i) => ({ x: INN.x - 6, y: WALK_Y - 20 - 90 * i + INN.dy, w: INN.w + 12, off: true, balcony: true })),
-  { x: INN.x + INN.w * 0.15 + 18, y: WALK_Y - 90 * 6 - 66 + INN.dy, w: INN.w * 0.7 - 36, off: true },
-];
+// The swordsmith's (Dec 11, Adrian: the tall inn made a blacksmith's you go into, something entertaining inside; his picks: you strike
+// with the master, gear levels for it, a hidden upper floor with a wardrobe piece and coins that only explorers find, the bellows and
+// chimney breathing on the street). The room is far left of the town like the outfitter's (smithy.js draws it). Spots from its left,
+// floor 0: the door, the shrine shelf, the box bellows and his apprentice at them, the hearth, where you stand to strike, the anvil sunk
+// low, the master on his heels beside it, the quench trough, the blade rack. Dec 11, later (Adrian: no second floor; the chest on top of a
+// cabinet you jump up to): the tall iron-bound cabinet in the right corner (`cabinet`), a double jump off the floor, the chests on it.
+// Every place and size mine, unseen.
+export const SMITHY = {
+  x: -6200, w: 800, ceil: 240, door: 70, shrine: 128, bellows: 170, boy: 236, hearth: 310, striker: 378, anvil: 420, master: 462, trough: 552,
+  cabinet: { x: 680, y: 292, w: 74 },
+};
+// The smithy's front door on the street, in the house's right bay.
+const SMITHY_HOUSE = TOWN_HOUSES.find((h) => h.kind === 'smithy');
+const SMITHY_DOOR = SMITHY_HOUSE.x + Math.round(SMITHY_HOUSE.w * 0.78);
 // Dec 12 (Adrian's pick, "Over the balconies"; the plan and numbers mine, unseen): the third bridge's gate is shut for the night, a cart
 // jammed against it. Its watch tower is a wall from the deck to `top`, too tall for a double jump off the street or the fish house's
 // walkway (310). The way over is a U-turn: up onto that walkway, back left along it to the drying deck on the house's gable (`dry`), up
@@ -2103,7 +2176,12 @@ const TOWN_ROAD = {
   // Nov 15 (Adrian): the outfitter's door; J there goes inside. The inside (`room`) is far left of the town, so its lines and foes never
   // reach it: the door moves you there (`inside`) and back. `counter`: where you stand to talk to Jen (outfit.js draws the room and her).
   // tagUp (Dec 12): its J tag in the lit doorway, not on the gable's crest under the eave.
-  shop: { x: 6383, y: 420, tagUp: 30, room: { x: -4000, w: 1100 }, inside: -3890, counter: -3280 },
+  // Dec 11: two doors now (`shops`, `pickShop`): the outfitter's, and the swordsmith's (`SMITHY`): `smith`, where J at the master opens
+  // the forge panel; `anvil`, where you stand to strike with him (smithy.js plays it).
+  shops: [
+    { x: 6383, y: 420, tagUp: 30, room: { x: -4000, w: 1100 }, inside: -3890, counter: -3280 },
+    { x: SMITHY_DOOR, y: 420, room: { x: SMITHY.x, w: SMITHY.w, y: 420 }, inside: SMITHY.x + SMITHY.door, smithy: true, smith: SMITHY.x + SMITHY.master + 52, anvil: SMITHY.x + SMITHY.striker },
+  ],
   town: { from: 1030, roofs: 8740, stair: 12780, houses: TOWN_HOUSES, canals: TOWN_CANALS, districts: TOWN_DISTRICTS, steps: townSteps() },
   // The town's stone steps are walls: you stand on each and can't walk into it (town.js draws them). So are the valley stair's (art.js draws those).
   // The bridge gate's tower (`GATE`): one wall `h` tall.
@@ -2223,7 +2301,9 @@ const TOWN_ROAD = {
     // His yard and the town's street at its heights (`TOWN_GROUND`), broken only by the canals and joined by stone steps (`risers`).
     // It's drawn in tiles, so its length costs nothing.
     ...townStreets(),
-    ...INN_CLIMB,
+    // The swordsmith's room (`SMITHY`): its floor, then the way up to the loft in its dark corner, all drawn by smithy.js.
+    { x: SMITHY.x, y: 420, w: SMITHY.w, room: true, off: true },
+    { ...SMITHY.cabinet, x: SMITHY.x + SMITHY.cabinet.x, off: true },
     ...GATE_CLIMB,
     // Three canals, three bridges: a hop up onto the deck, then down the far side.
     { x: 4320, y: 376, w: 260, bridge: true },
@@ -2269,6 +2349,7 @@ const TOWN_ROAD = {
 };
 
 // Everyone and everything on the street stands at its height there (`TOWN_GROUND`): written at 420, raised here.
+TOWN_ROAD.shop = TOWN_ROAD.shops[0];
 for (const o of [...TOWN_ROAD.vendors, ...TOWN_ROAD.props]) if (o.y === 420 && o.x < TOWN_ROAD.town.roofs) o.y = townGround(o.x);
 for (const l of TOWN_ROAD.story) if (l.at && l.at.y === 340 && l.at.x < TOWN_ROAD.town.roofs) l.at.y = townGround(l.at.x) - 80;
 
@@ -3356,7 +3437,13 @@ const CHESTS = {
   // Area 16 (Adrian, Nov 15): on top of the tallest inn, up its balconies (`INN_CLIMB`). Kalpe's Iron Shadow armour.
   // Dec 7 (the Lantern Basin, unhooked later that day): the armour under the cherry at Inn Hill's dark end; 40 on the net loft's balcony,
   // 50 on the Drowned Shrine's ledge (BASIN_CHESTS, kept for when it's hooked again).
-  20: [{ x: INN_CLIMB.at(-1).x + INN_CLIMB.at(-1).w / 2, y: INN_CLIMB.at(-1).y, cloth: ['top3', 'bot3'], name: 'Iron Shadow armour' }],
+  // Dec 11 (Adrian: the inn became the swordsmith's, "move the secret"; later: on top of a cabinet you jump up to): both on the
+  // smithy's tall cabinet under the moon's shaft: the armour in a black lacquered chest, 80 coins in the money box beside it (`own`:
+  // smithy.js draws both). Spots and the sum mine.
+  20: [
+    { x: SMITHY.x + SMITHY.cabinet.x + 28, y: SMITHY.cabinet.y, cloth: ['top3', 'bot3'], name: 'Iron Shadow armour', own: true },
+    { x: SMITHY.x + SMITHY.cabinet.x + 60, y: SMITHY.cabinet.y, coins: 80, id: 'coins20loft', own: true },
+  ],
 };
 // The Lantern Basin's chests (Dec 7, places mine), for when BASIN_ROAD is hooked in again.
 export const BASIN_CHESTS = [
@@ -5223,11 +5310,13 @@ export function mechKit(game, stop, level) {
   };
 }
 
-// A boss's `moves` kit, whichever it is (null for none, or The Boss's, which is `hotel` in createFight). The home page's fight uses it too.
+// A boss's `moves` kit, whichever it is (null for none, or The Boss's, which is `hotel` in createFight).
 export const movesKit = (game, stop) =>
   stop.moves && !stop.moves.gun ? (stop.moves.bear ? emmanKit : stop.moves.lash ? mossKit : stop.moves.flood ? rodsKit : stop.moves.lurk ? shadeKit : stop.moves.lantern ? maeKit : stop.moves.hawk ? kalpeKit : kenKit)(game, stop) : null;
 
-// The home page's fight (Dec 10, Adrian): bosses on their own arenas with their kits, no barks. Not Mae, Kalpe or Mech William (spoilers).
+
+// The home page's fight (Dec 10, Adrian; removed Dec 11 for lag, back Dec 11 later at his word: "put back the 4 free for all"): bosses on
+// their own arenas with their kits, no barks. Not Mae, Kalpe or Mech William (spoilers).
 export const SHOW_FIGHTS = [TRAPPER, POACHER, BOURBON, ANGLER, SHADE, HANDLER].map((hero) => ({ ...BUILT_FIGHTS.get(hero), hero, barks: {} }));
 
 // gear: what you carry on L (null before your first absorb). k: what's on K, the rifle unless you chose otherwise. You always look like the Sniper.
@@ -5901,6 +5990,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   pickShop(road, road.start.x);
   // Area 5: at Vador's stool in the blacksmith's.
   let atSmith = false;
+  // Lantern Row: by the swordsmith's anvil.
+  let atAnvil = false;
   // Area 11: standing on the hole's lip (J goes into the hidden cave).
   let atHole = false;
   // Area 16: down the lift yet. From then on a fall puts you back at its foot.
@@ -7434,6 +7525,11 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         if (me) me.lv = yourLevels();
       }
       if (m.bye && phase === 'jen') phase = 'road';
+      // Lantern Row: the strike with the master is over (the page saved whatever it gave).
+      if (m.struck && phase === 'strike') {
+        phase = 'road';
+        if (me) me.lv = yourLevels();
+      }
       // Area 1: the page played the cellar's blast; the wall's a hole now.
       if (m.blasted && phase === 'blast') {
         club.blast();
@@ -7545,6 +7641,16 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         mine &= ~KEY.SHOOT;
         if (keys & KEY.SHOOT && !(held & KEY.SHOOT)) {
           phase = atJen ? 'jen' : 'shop';
+          mine = 0;
+          me.vx = 0;
+        }
+      }
+      // Lantern Row's swordsmith (Dec 11): where you stand by the anvil, J strikes with the master (the page plays it, then sends `struck`).
+      atAnvil = !!shop?.anvil && inShop && phase === 'road' && me.g && me.y === shop.room.y && Math.abs(me.x - shop.anvil) < 30;
+      if (atAnvil) {
+        mine &= ~KEY.SHOOT;
+        if (keys & KEY.SHOOT && !(held & KEY.SHOOT)) {
+          phase = 'strike';
           mine = 0;
           me.vx = 0;
         }
@@ -7797,7 +7903,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         if (road.drop) startDrop();
         else phase = 'goal';
       }
-      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, at, lg: logs, br: barrels, ...(side ? { sd: side.at.map((v) => +(v >= 0)) } : {}), ...(road.train ? { rl: railsDown } : {}), op: open(), fl: falls, rk: rocks, bx: +boxed, go: +armed, fn: flown, fy: flyers, ...(rope ? { hw: hang ? [hang.low ? 2 : 1, Math.round(hang.len), Math.round(hang.th * 1000), hang.at] : [0] } : {}), pk: poked, hm: hitMen, kd: downs, ...(bodies.length ? { kb: bodies } : {}), oa: risen, cs: chests, cv: shown, cn: chest, ...(lift ? { lv: +atLift, dn: +rode } : {}), ...(road.shop ? { sh: +atShop, jn: +atJen, in: +inShop } : {}), ...(road.notice ? { nb: +atBoard } : {}), ...(road.shops ? { vd: +atSmith } : {}), ...(sk ? { vd: +atSmith, ho: +atHole, ...sk.camp() } : {}), ...(hunt ? hunt.camp() : {}), ...(store ? { ...store.camp(), cj: storeJ } : {}), ...(drive ? drive.camp() : {}), bb: babies.map((b) => [Math.round(b.x), Math.round(b.y), b.f, b.st]), sq: squashed, ...(masked ? { md: maskDown, mo: maskOut, gd: gregCalls, tz: teaseT } : {}), ...(blades ? blades.camp() : {}), ...(root ? root.camp() : {}), ...(moss ? moss.camp() : {}), ...(club ? club.camp() : {}), ...(bank ? bank.camp() : {}), ...(road.lifts?.some((l) => l.hoist) ? { hs: lifts.map((f) => f.y) } : {}), ...(plates.length ? { pz: { p: down, g: gates.map((v) => Math.round(v * 100) / 100), l: lifts.map((f) => f.y) }, gc: shutOnYou, le: wentEmpty, gs: sprang } : {}), ...(crumbles.length || road.drop ? { cr: cracks, dp: dropAt, ms: mastT } : {}), ...(blasts.length ? { bl: blasts.map((B) => B.bt), ms: mastT } : {}), ...(dips.length ? { dq: dips.filter((p) => Math.round(p.dy)).map((p) => [p.x, Math.round(p.dy)]) } : {}), ...(chase ? { fr: front === null ? null : Math.round(front) } : {}), ...(grab ? { hc: crates.map((c) => [Math.round(c.x), Math.round(c.y)]), hr: rafts.map((f) => Math.round(f.x)), hb: ripped, ...(kegs.length ? { kg: kegs.map((s) => [s.st, s.t, Math.round(s.mx), Math.round(s.my)]) } : {}), ln: line && [line.k, Math.round(line.x), Math.round(line.y), +!!line.hold], ht: aimed && [aimed.k, Math.round(aimed.x), Math.round(aimed.y)], yk: yanked, cw: soaked, rp: ripped.filter(Boolean).length } : {}), ...(cage ? { ...clock?.camp(), pt: phaseT, lt: +looted } : {}), ...(stealth ? { sv: { w: watchers.map((s) => [Math.round(s.x), Math.round(s.a * 100) / 100, Math.round((s.heat / CAM_SEE) * 100) / 100, +s.sees]), b: beams.map((s) => [Math.round(s.x), +s.on]), v: vaultT, by: spotter && [Math.round(spotter.x), Math.round(spotter.y)] }, dg: hounds.map((h, i) => [Math.round(h.x), h.y, h.f, h.look, 0, 0, +(!h.awake && road.hounds[i].from !== undefined), h.id, h.awake ? 0 : houndPose(road.hounds[i])]), al: alarms, lk: vaultT.filter(Boolean).length, pt: phaseT } : {}), ...(fac ? { ...fac.camp(), hl: lever, lj: +liftJ, tj: +topJ } : {}) } })));
+      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, at, lg: logs, br: barrels, ...(side ? { sd: side.at.map((v) => +(v >= 0)) } : {}), ...(road.train ? { rl: railsDown } : {}), op: open(), fl: falls, rk: rocks, bx: +boxed, go: +armed, fn: flown, fy: flyers, ...(rope ? { hw: hang ? [hang.low ? 2 : 1, Math.round(hang.len), Math.round(hang.th * 1000), hang.at] : [0] } : {}), pk: poked, hm: hitMen, kd: downs, ...(bodies.length ? { kb: bodies } : {}), oa: risen, cs: chests, cv: shown, cn: chest, ...(lift ? { lv: +atLift, dn: +rode } : {}), ...(road.shop ? { sh: +atShop, jn: +atJen, in: +inShop } : {}), ...(road.notice ? { nb: +atBoard } : {}), ...(road.shops ? { vd: +atSmith, an: +atAnvil } : {}), ...(sk ? { vd: +atSmith, ho: +atHole, ...sk.camp() } : {}), ...(hunt ? hunt.camp() : {}), ...(store ? { ...store.camp(), cj: storeJ } : {}), ...(drive ? drive.camp() : {}), bb: babies.map((b) => [Math.round(b.x), Math.round(b.y), b.f, b.st]), sq: squashed, ...(masked ? { md: maskDown, mo: maskOut, gd: gregCalls, tz: teaseT } : {}), ...(blades ? blades.camp() : {}), ...(root ? root.camp() : {}), ...(moss ? moss.camp() : {}), ...(club ? club.camp() : {}), ...(bank ? bank.camp() : {}), ...(road.lifts?.some((l) => l.hoist) ? { hs: lifts.map((f) => f.y) } : {}), ...(plates.length ? { pz: { p: down, g: gates.map((v) => Math.round(v * 100) / 100), l: lifts.map((f) => f.y) }, gc: shutOnYou, le: wentEmpty, gs: sprang } : {}), ...(crumbles.length || road.drop ? { cr: cracks, dp: dropAt, ms: mastT } : {}), ...(blasts.length ? { bl: blasts.map((B) => B.bt), ms: mastT } : {}), ...(dips.length ? { dq: dips.filter((p) => Math.round(p.dy)).map((p) => [p.x, Math.round(p.dy)]) } : {}), ...(chase ? { fr: front === null ? null : Math.round(front) } : {}), ...(grab ? { hc: crates.map((c) => [Math.round(c.x), Math.round(c.y)]), hr: rafts.map((f) => Math.round(f.x)), hb: ripped, ...(kegs.length ? { kg: kegs.map((s) => [s.st, s.t, Math.round(s.mx), Math.round(s.my)]) } : {}), ln: line && [line.k, Math.round(line.x), Math.round(line.y), +!!line.hold], ht: aimed && [aimed.k, Math.round(aimed.x), Math.round(aimed.y)], yk: yanked, cw: soaked, rp: ripped.filter(Boolean).length } : {}), ...(cage ? { ...clock?.camp(), pt: phaseT, lt: +looted } : {}), ...(stealth ? { sv: { w: watchers.map((s) => [Math.round(s.x), Math.round(s.a * 100) / 100, Math.round((s.heat / CAM_SEE) * 100) / 100, +s.sees]), b: beams.map((s) => [Math.round(s.x), +s.on]), v: vaultT, by: spotter && [Math.round(spotter.x), Math.round(spotter.y)] }, dg: hounds.map((h, i) => [Math.round(h.x), h.y, h.f, h.look, 0, 0, +(!h.awake && road.hounds[i].from !== undefined), h.id, h.awake ? 0 : houndPose(road.hounds[i])]), al: alarms, lk: vaultT.filter(Boolean).length, pt: phaseT } : {}), ...(fac ? { ...fac.camp(), hl: lever, lj: +liftJ, tj: +topJ } : {}) } })));
       game.fx = [];
     },
   };

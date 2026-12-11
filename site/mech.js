@@ -862,6 +862,8 @@ function poseNow(p, mc, now) {
   // Dec 9: Ken's net on him: he strains, then saws out of it (mechnet.js).
   const net = netPose(p, mc, now);
   if (net) return net;
+  // Dec 11: a film can hand him a pose frame outright (hoistfilm.js: the pace on the roof, the stamp, the drop, the deep landing).
+  if (mc?.pose) return mc.pose;
   // Dec 9: the Angler's hook in his minigun: hauling on the line, hand over hand, harder as he wins.
   if (mc?.tug) return ['haul', Math.floor(now / (mc.tug.v < 0.5 ? 120 : 170)) % 4];
   // The disc first: it cuts into the planted moves and the magnet.
@@ -1005,7 +1007,9 @@ export function drawMech(g, p, x, y, now, mc, team) {
     : pose === 'walk' ? 0.035 : 0;
   live.tiltV = (live.tiltV ?? 0) + ((tiltWant - (live.tilt ?? 0)) * 70 - (live.tiltV ?? 0) * 11) * tdt;
   live.tilt = (live.tilt ?? 0) + live.tiltV * tdt;
-  const tilt = live.tilt;
+  // Dec 11: a film's own lean on top (his body answering the arm's swing, a braking descent), turned the same way as his own tilt so the
+  // visor and core land on the body.
+  const tilt = live.tilt + (mc?.lean ?? 0);
   if (Math.abs(tilt) > 0.002) {
     g.translate(0, -TILT_Y);
     g.rotate(tilt);
@@ -1065,7 +1069,8 @@ export function drawMech(g, p, x, y, now, mc, team) {
     const sn = Math.sin(tilt);
     return [x + (px * c - (py + TILT_Y) * sn) * p.f, y - TILT_Y + px * sn + (py + TILT_Y) * c];
   };
-  live.glow = { visor: [W2(v0x, v0y), W2(v1x, v1y)], vis, core: W2(cx, cy), coreA: clamp(Math.max(pulse, charge, firing ? 1 : 0), 0, 1), white };
+  const gk = mc?.glowK ?? 1;
+  live.glow = { visor: [W2(v0x, v0y), W2(v1x, v1y)], vis: vis * gk, core: W2(cx, cy), coreA: clamp(Math.max(pulse, charge, firing ? 1 : 0), 0, 1) * gk, white };
   // Its housing, so it reads as a lamp set in the cowl, not a bar stuck on.
   b.strokeStyle = INK;
   b.lineWidth = 7;
@@ -1133,7 +1138,8 @@ export function drawMech(g, p, x, y, now, mc, team) {
   const fast = mc?.rv >= 0 || pose === 'swing' || pose === 'saw';
   // Dec 9 (Adrian: the grinder transforms into the beam): its blades fold back as the barrel runs out of the hub; aimed along the beam.
   const aim = pose === 'fire' && mc.beam ? mc.beam.a * 0.7 : 0;
-  const muzzle = drawArmWeapon(b, dx, dy, aim, now, (k) => stampAt(b, discSprite(k)), fast);
+  // Dec 11: a film that carries the disc on its own ram (hoistfilm.js) takes it off his arm (`noDisc`).
+  const muzzle = drawArmWeapon(b, dx, dy, aim, now, (k) => mc?.noDisc || stampAt(b, discSprite(k)), fast);
   live.muzzle = muzzle ? (([mx, my]) => ({ x: mx, y: my, at: now }))(W2(muzzle[0], muzzle[1])) : null;
   // Dec 9: while it charges, the lens is the mark (sim.js counts hits on it).
   live.lens = muzzle && mc?.mv === 'beam' && mc.mt < T.charge && mc.lens >= 0 ? { x: live.muzzle.x - 6 * p.f, y: live.muzzle.y, n: mc.lens, at: now } : null;

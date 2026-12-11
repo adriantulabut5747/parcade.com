@@ -2003,15 +2003,7 @@ function sounds(camp, now) {
     S.level = mix(S.level, want, 0.06);
     setSongLevel(S.level);
   }
-  if (now < S.next) return;
-  const dry = (camp?.ms?.dn ?? 0) > 0;
-  if (c < 0.5) {
-    S.next = now + 1500 + Math.random() * 3200;
-    play(Math.random() < 0.62 ? 'chirp' : Math.random() < 0.5 ? 'rustle' : 'squawk');
-  } else {
-    S.next = now + 700 + Math.random() * 1500;
-    if (!dry) play('drip');
-  }
+  // Random ambient chirps/drips with no source on screen removed (Adrian, Dec 11: read as stray sfx).
 }
 export const riverAt = (x) => ramp(x, 9380, 9640) * (1 - ramp(x, 10240, 10480));
 

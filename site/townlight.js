@@ -7,6 +7,7 @@
 import { canvas, glow } from './paint.js';
 import { LAVA_Y } from './art.js';
 import { isMarket, marketLights } from './townhouse.js';
+import { isOnsen, onsenLights, ONSEN_LAMPS } from './onsen.js';
 
 const LK = 0.25;
 // The whole road past the lift (the Mech Bay keeps its own look: the map fades in over FADE).
@@ -56,8 +57,8 @@ function lightsOf(road, L) {
     a.push(['255,176,96', cx, 384 + dy, h.w * 0.42, 0.07, 56]);
     // Every storey's paper windows, warm on the plaster round them and on the eave under them.
     // The market's six say where their lit windows are (townhouse.js, Dec 11).
-    if (isMarket(h)) {
-      for (const [x, y, w, hh] of marketLights(h)) {
+    if (isMarket(h) || isOnsen(h)) {
+      for (const [x, y, w, hh] of isMarket(h) ? marketLights(h) : onsenLights(h)) {
         m.push(['150,118,64', h.x + x, y + dy, Math.max(w, 30) * 0.75, 0.9, Math.max(hh, 24) * 0.8]);
         a.push(['255,200,130', h.x + x, y + dy, w * 0.5, 0.07, hh * 0.5]);
       }
@@ -95,6 +96,13 @@ function lightsOf(road, L) {
       a.push(['255,196,120', p.x, p.y - 46, 26, 0.22, 22]);
     }
     if (p.k === 'lamp') m.push(['170,130,70', p.x, p.y - 100, 120, 0.7, 110]);
+  }
+  // The onsen street's gas lamps (onsen.js).
+  for (const x of ONSEN_LAMPS) {
+    const y = gy(x) ?? 420;
+    m.push(['172,128,66', x, y - 96, 96, 0.75, 90]);
+    m.push(['140,104,50', x, y + 4, 80, 0.5, 18]);
+    a.push(['255,200,120', x, y - 96, 34, 0.2, 34]);
   }
   // The boats' lanterns in the canals' mouths, under the bridges.
   for (const bt of L.boats) {

@@ -2,6 +2,39 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 11, latest: **the board see-through, slim highlights, menu sounds everywhere.** **His:** the Lobby's leaderboard "a bit" lower
+  in opacity; the highlighted buttons were "so big and unprofessional"; tiny subtle sounds for moving and pressing, on every screen,
+  in game too. **Mine, unheard and unseen:** the board at 84% (ink.css, the file's last block); one focus frame everywhere, 2px hugging
+  the button (`:focus-visible` with !important over every screen's 3-4px ring), nothing moves on hover; audio.js `tick` (the highlight
+  moves: keys, pad, the mouse onto a button), `pick` (a press) and `back` (Back, Close), soft sines and a breath of noise, peaks about
+  -25 dBFS (the shot's -2), one shared 70 ms gap so a press isn't doubled; client.js plays them for every button from one listener
+  (`silentKey`: the fight's touch controls stay quiet; a move onto a tile or hero ticks, `browsingClick`). The old square-wave `pick` and
+  `browse` are those soft ones now; the road flag keeps the old chime as `flag`.
+- Dec 11, later: **the Lobby over its fight again.** **His:** remove the Sniper standing in the middle, put back the four-bot
+  free-for-all behind the home (client.js `runAttract`, campaign.js `SHOW_FIGHTS`, restored from commit 3e95470 as it was: Extreme bots,
+  a boss with his kit on his own arena, a new arena every minute, 2 on phones), the leaderboard the whole left side, everything on the
+  left moved to the right. **Mine, unseen:** the PC grid (ink.css "The Lobby over its fight": the board 400 wide top to bottom; down the
+  right the chips, you, your four things two by two, PvP / Practice, Play), the area's still hidden on the Lobby so the fight shows, the
+  edges only lightly darkened, and the fight drawn at 30 frames a second (its steps still every frame) against the lag he removed it
+  for. Phones keep their own layout with the fight behind it; not checked on a phone. Then, his: "revert it back the layouts, keep the
+  background 4 hard bots": the board and your things back where they were (the PC grid deleted); the fight, the see-through Lobby and
+  the empty middle stay.
+- Dec 11, **the home rebuilt as a game lobby, and three Lobby songs.** **His:** he hated the home ("looks like a website", the boss
+  on empty black, "maybe the posters are bad"); make it "like a real video game home", a mobile shooter's lobby as the reference: press
+  a button first, then the lobby; the leaderboard right and scrollable, buttons on the top and right, things on the left; his picks from
+  my layout: a start screen once per page load, you standing in the middle, the still of the area you're up to behind it, Bag /
+  Clothes / Runes / Account down the left, the board right, PvP / Practice / Play bottom right, Play opens the areas; "no more fight on
+  the background of my screen, it's so laggy" (the Dec 10 bot fight behind the home, client.js `runAttract`, deleted with
+  `SHOW_FIGHTS`); "follow our theme, the ink thingy ... use it properly and don't make it look cheap" (the Valorant / Hollow Knight
+  trial looks, lobby-looks.css, deleted). Music: the area's song carrying into the Lobby is dropped; three calm, smooth, "kinda fun"
+  songs of its own, a different one each visit (docs/music.md, Menus; docs/mix.md). **Mine, unseen and unheard by him:** every
+  layout number and word (ink.css "The Lobby, rebuilt"; trail.js `setView`, `setBack`, the start screen's `lift`), the round plinth
+  under you and under the boss on the areas screen, your figure drawn once standing (bosscard.js `drawStance` `stand`) with a CSS
+  breath, the area's name big and cream on the areas screen, Back (K) bottom left of each view, the first key on the start screen
+  only lifting it; all three songs' notes, and the hand-on to the next song after two plays. Stills for Areas 18 (taken) and 19 (not:
+  practice needs the local Worker) in site/shots; later areas show the last still behind them. /rate as UI (mine): PC 8 (the left column ends halfway, the board mostly empty with few players, your figure plain on its plinth), phone 7.5.
+  Not checked: a real phone, the pad's flow through the views, the sign-in card on a first visit opening over the start screen.
+
 - Dec 11, **Kalpe's Gorge Rig (map 13) rebuilt: platforms, textures, background, light.** New bake in `site/rigart.js`; rig.js keeps the
   live layer, the bell and the old painters for Area 18's road. **His:** keep the layout and physics, revamp textures, light and
   background; War Room-style light and shadow; triple A; Lantern Row's platforms as the 3D bar; no intro work yet; /rate before
@@ -1014,6 +1047,12 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   and aimed by drop.js before the glide), a minute before the tunnel; a rail goes down once its men are out of the room, dead or not
   (campaign.js `moveRails`; a man thrown onto a roof alive held it before); a lesson can wait for the ground (`ground: true`, the
   saloon's Dash); offtrain.js drops the chair shot and the study's open side: a slow push from play to over his shoulder, then on as before.
+- **Dec 11: the call on car 6 made smooth** (Adrian: it lagged, the background changed instantly, it stuttered; "camera zooms, i
+  kneel, background slowly transitions ... while talkin to harrow"; and no Dash tip on the train for now, he'll say where it goes).
+  **His:** the ask, the Dash tip out. **Mine, unseen:** the cliff, hotel, fog and prop bakes moved to the train's first (held) frame
+  (hotelcliff.js `warmCliff`); over the gorge the land no longer jumps as the film opens: it runs on, the cliff unseen, and under
+  Harrow's line (shot still, hand at the ear) it dissolves over 2.2 s to the slopes (offtrain.js `T.SWAP`, client.js `melt`); their
+  train and fog stay until the glide ahead; the push in slower (2.4 s, the kneel and lines 0.2-0.5 s later).
 - **Dec 6: the tunnel removed** (Adrian: not a fan; it fought the transition when he drops onto the cliff from inside it). **His:** the
   tunnel goes. **Mine, unseen:** the route is now forest 0, valley 14, viaduct 36, falls 48, slopes 60, loop 92 s (trainland.js `SEG`);
   the mountain, tunnel wall, portals and the dark with its lamps are deleted from train.js; offtrain.js `NO_BANK` keeps only the viaduct.
@@ -1706,6 +1745,22 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   chimney caps weathered slabs (`capSlab`: rounded corners, wandering arris, stains, a shadow cast on the brick); the catwalk's snow thin
   drifts that rise from nothing (`snowDrift`); mine on top: a clay pot on the chimney with its warm ring and soot. /rate 9 (texture 9,
   3D 9, shape 9, joins 9, light 9, fits 9).
+
+### Dec 11: Juno's radio record
+
+**His:** in "Face-Off", the music as the camera goes to his radio: the first second "so bad", "fun, but not this fun"; keep the old one
+(`junoradioold`), a new one. (A first try changed the fight song `juno` instead; he had it reverted.) **Mine, unheard:** "Dust" (audio.js
+`dustBeat`): the old opened on the electric piano's high riff alone, a music box through the radio's small speaker; now a chopped
+string-and-horn stab on the chord from the first beat (mids, so the speaker carries it), a round bass, a dark low piano answering, a dry
+kick and snare, no clap. D minor, 100 bpm, trim 1.35, measured level with the old (-28.5). Rated 8: the fight's hook on FIGHT! is still
+the old record's, so the radio and the fight are no longer one record.
+
+### Dec 11: the roof's prompts, dash steps, the floating snow
+
+Adrian's asks: the roof's tooltips gone, one guide "Place the explosives" (climb.js, its J cap only by the glass); no footsteps through a
+dash (`stepped` quiet 650 ms after `dashAt`); the prompts in the Ink look (film.js `prompt`, so every film's prompt plaque changed: the
+`#prompt.box` panel); the floating snow off the roof's left end (factory.js `deckBand`'s marks clipped to the deck). "Get clear of the
+glass" with one A D cap, the 650 ms and the panel's numbers mine.
 
 ## Rootwater (Area 7)
 
@@ -2424,6 +2479,8 @@ backdrop's bottom "all black", glitching; then: the zoom out near the croc "like
 
 ## Out of the Pit (Area 9): the green shelf and the Mosscave
 
+- Dec 11 (Adrian): the random ambient sounds are gone (outside the cave a bird chirp, rustle or squawk every 1.5-4.7 s; inside it a drip every 0.7-2.2 s). Nothing on screen made them, so they sounded like stray effects (mosslife.js `sounds`). The falls bed and the song dipping in the cave stay.
+
 - **Dec 8: its song** (campaign.js, the stop's `song`). **His:** after the absorb the music went "messy and actiony"; it should be
   Rootwater's calm one. The road had no song, so it fell back to `'fight'`; now `'rootwater'`. The Mosscave inside still plays `mossglass`.
 - **Nov 26: the plate-to-gate lines** (mossart.js `drawRopes`). **His:** the rope to the gate "looks unreal and off". **Mine, unseen:**
@@ -2818,6 +2875,13 @@ backdrop's bottom "all black", glitching; then: the zoom out near the croc "like
   (client.js `run.mossRing`, mosscall.js `ring`): chirps, "Harrow is calling.", his two hails as radio subtitles. Stepping onto the deck
   starts the film; a hail still on is carried over, then the kneel. Never rung first (a teleport onto the deck), it rings in the film as
   before. The handset's red blink shows only once the film has you.
+  Dec 11 (Adrian: the ringing's subtitles blocked the middle of the screen; a sound and red blinks on the pack instead; the stand-still
+  then drop onto the knee on the bridge looked childish, my fix asked for): **his:** no subtitles, a sound, red blinks on the pack.
+  **Mine, unseen:** "Harrow is calling." and both hails cut (and their crackles); a new trill `radioring` every 1.4 s (it was the bird
+  `chirp`, the same sound as the random ambience); the pack's side pouch blinks with each trill (mosscall.js `packBlink`, client.js passes
+  you); the film no longer holds you standing 1.1 s or more: you carry your speed into a stop (at most 40 px, stride by distance), the
+  near hand goes back to the pouch and pulls the radio as you sink onto the knee, and it's answered as it reaches your ear; at the end it
+  goes back in the pouch.
 - **The fox and the lift** (his): it trails you about 11 steps behind, so it was still on the raft when the lift went back down, then leapt
   300 px or popped up at 620 px. Now (mosslife.js `stepFox`) it runs and hops on with you, rides, steps off at the top as soon as you have,
   and if it's left below it waits at the foot for the next trip.
@@ -7631,7 +7695,26 @@ shape 5, fits Japan 5, entertainment 4, wow 4: **4.5** (the Dec 12 middle's 8 wa
 copy-pasted (same lanterns and futons), flat fronts with painted rails and no sides, app icons on signs and banners, rainbow bunting, the
 same placeholder shop box on every house, ruled eave bands and gold beam stripes, ball pyramids on the ridges, the shut house a grey slab
 over a plank wall, one palette everywhere, none of a Japanese street's marks (degoshi, mushiko-mado, udatsu, inuyari, noren, kote-e),
-nothing alive on them. Revamp direction waits for his pick.
+nothing alive on them.
+
+**Built (his pick A, "Onsen street", modelled on Ginzan and Shibu Onsen; everything else mine, unseen):** site/onsen.js, the four as
+one baked sprite each, hooked into town.js like the market's six. The tall inn: dark oiled timber for three storeys, white plaster above,
+glass doors, paper screens, one open room, a quilt aired over a kneewall, a different carved transom each storey, a long vertical board
+with the inn's crest (steam over a bowl) on its corner post, a cusped gable on the roof with a koi going up a fall in coloured plaster,
+a drying deck on the ridge with a rail and a towel, where the chest already sat (the climb's floors unchanged). The sweets house: white
+plaster, clay-barred windows, a painted gallery, the moon rabbit pounding rice cakes in its front gable, the shop's glass case of sweets,
+a carved rabbit board swinging at the corner, a persimmon curtain. The glass inn: plaster in a timber frame, two glass galleries, little
+pine reliefs, a small gable, the bath's vent breathing a thin wisp. The shut house: silver weathered boards, rain doors drawn, torn paper,
+ivy, a loose bamboo gutter, slipped tiles, grass on the ridge; its shop's rain doors slide across leaf by leaf as you come (the old
+shutters' timing). Two gas lamps at 7166 and 7872. Gone from these four: the lantern cords across Inn Row, the rainbow bunting (all of
+Inn Row), the icon flags and plaques (the draws kept so nothing else moves), the gold on the decks' fronts (rafter ends instead).
+Life: curtains swing as you pass, a chime on the third deck, a room's lamp goes out now and then, and on the tall inn a dark room's lamp
+is lit when you land on its deck, out again 9 s after you leave.
+
+/rate after (in-game stills, two rounds): texture 8, realism 8, depth 7, colours and light 8.5, joins 8, shape 8, fits Japan 8.5,
+entertainment 7, wow 7.5: **7.5** (4.5 before). What stops 9: the fronts are still flat planes (the painted galleries aren't blocks like
+the climb's decks), the tall inn's six storeys still read as a stack, the stalls' candy stripes stand in front (a stalls matter), the
+shut house is drab up close, its ivy reads as blobs.
 
 Then (same day) he took my pick, the mix ("lets go with your pick, i like it too, do /rate for your outputs too"). Built in
 `site/townhouse.js`; every shape, colour and which house is which is mine, unseen by him:
@@ -7655,3 +7738,55 @@ Then (same day) he took my pick, the mix ("lets go with your pick, i like it too
   louder than the houses now; the willow at 4220 still hides most of the home's front; the storehouse's right demon tile sits behind
   the lantern house's wall; life is small (no one on the balconies, no steam from the noodle shop's roof).
 
+## Lantern Row: the swordsmith's (Dec 11)
+
+Adrian: revamp the building behind the fortune stall, give it a purpose, ask him. His picks: a blacksmith (there's none in town), something
+entertaining inside you can enter, "strike with the master", gear levels, a wardrobe piece and coins, an upper floor that's "kinda a
+secret or hidden, visible but only explorers that seek places can know it", "move the secret" (the inn's balcony climb), on the street
+"bellows and chimney"; /rate the interior and every asset.
+Built, every look, line, name and number mine, unseen:
+- The tall six-storey inn at 6722 is the swordsmith's: two storeys (townhouse.js `forge`), the forge open in its middle with the hearth's
+  glow, his lattice door and an indigo curtain with a hammer crest in the right bay (`SMITHY_DOOR`), a board with the blade, a clay flue on
+  the roof. On the street the glow swells with each bellows push and the flue breathes embers (`forgeLife`). The fortune stall moved to
+  6750 (town.js) so it no longer hides the forge's mouth.
+- Inside (smithy.js, `SMITHY`): the door, a shrine shelf with its rope and paper, the box bellows and the apprentice pumping, the clay
+  hearth and hood, the low anvil, Ikkan (white robe, black cap of his craft) on his block, the quench trough, a tool wall, finished blades
+  in plain wood, a floor lamp, the rack, charcoal bales in the dark corner. J at the anvil: the strike. J at Ikkan: his forge panel (Vador's,
+  under his name and lines).
+- The strike: J pumps the bellows to bring the steel to gold and hold it; six rounds of his two taps and your strike on the third (the
+  gold ring fills to the beat); J plunges it when it reddens. Scored clean / good / scrap; the first clean blade gets one level free.
+- The loft over the rack, up the bales and the rack's top one jump at a time, out of reach from the floor: the Iron Shadow armour (moved
+  from the inn's ridge, `INN_CLIMB` gone) and 80 coins (`coins20loft`), half hidden by straw coats, lit by the moon through a vent.
+- /rate, three rounds: round 1 the room too dark, his cap over his face, both tags "Forge", the stall hiding the forge's mouth, chests
+  missing in the loft; round 2 chests at road size, him sitting on air; round 3: texture 6.5, lighting 7, realism 7, material 6.5, shading
+  6.5, life 7.5: **7**. The front 7.5. What stops 9: one brown wash over the whole room (clay, wood and steel too close in tone), the hood
+  and the box bellows still plain shapes, no cast shadows from the fire, the loft's moonlight weak, the striking pose stiff. Untested by
+  me: the clean-blade path into the free-level panel, a phone's J in the strike, campaign-test's Lantern Row block (the file stops at
+  the turret check on line 2271 first).
+- Dec 11, later: Adrian on the room ("no creativity, not 2.5D"; fix the five flaws; no second floor, the chest on a cabinet you jump up
+  to, a good chest that fits). Redone, all mine, unseen: the room a cut-away box in 2.5D (back wall deep at z 64, the floor's top to its
+  cut front, both side walls carried back with the street door in the left, every prop a block with its top and its side); materials
+  apart (cool grey plaster, dark timber, red-ochre clay, blue-grey steel, grey earth, the fire the one warm thing); the hood a clay
+  block banded in iron with a sacred rope and paper zigzags across its mouth; the box bellows with its rod to the boy; the coal bed seen
+  from above, glowing between dark lumps; the fire throwing everyone's shadow; the cat asleep on the bellows' lid, startled by a strike;
+  a blade's five stages on a board; the moon from a high window down onto the cabinet; the swing winding up over his two taps, down hard
+  on J, rebounding. The loft is gone: a tall iron-bound cabinet in the corner (`SMITHY.cabinet`, 128 up, a double jump) holds the Iron
+  Shadow armour in a black lacquered chest with brass corners and a red cord, and 80 coins in an iron-bound money box (`own`, drawn by
+  smithy.js). Zoom 1.6 to 1.35 so the room shows whole. /rate, three rounds: texture 7.5, 3D 8, shape 7.5, joins 7.5, light 7.5, fits
+  8.5, life 8: **7.5**. What stops 9: every prop is a rectangular box (hearth, bellows, trough, cabinet); the plaster's upper half is
+  wide and empty; the cat is small and dark; the street door is a sliver on the foreshortened left wall; nobody catches the fire's light
+  on their edge; the strike's close shot crops the cabinet.
+
+
+## Mech William: "Freight" made real (Dec 11)
+
+**Adrian's:** the film felt unreal, its physics and animation cheap (the disc's swings, the ram's extension, the falling lift: "I should
+see [you] kinda levitating because of the gravity"; he "jumped like a kid" onto the lift); fix all 19 flaws I listed; his picks: (1) B,
+he's on the roof from the start of the ride, unseen, no jump; (2) A, keep the extending ram, made smooth and realistic and clearly an
+extension; (3) the fall as pitched: float, the safeties slam you down, his kick floats you up to the hole. Then /rate and fix.
+**Mine, unseen by him:** everything in docs/longbay.md "Freight made real": the stepped physics (the car on cables, the disc on a
+three-stage ram with mass and steel that stops it, the fall at game gravity with three bites, a real pendulum for the swing), every
+number, the plate's hinge and fall, his roof steps and kneel spot (X0 moved 10 nearer the hole so the arm clears the rim), you turning
+into the corner on the duck, the new body frames (pace, stamp, drop, deep landing), the stamp flashes, the hook moved to CX + 110 so the
+pendulum lands you on the loft by itself. /rate: round 1 **8** (plate unreadable, stamps in the black, the ride showed his body, the
+strike's disc covered your gun arm); fixed; round 2 **8.5**: motion 8.5, physics 9, readability 8, light 8, framing 8, fits 8.5.

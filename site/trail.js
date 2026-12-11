@@ -2,7 +2,9 @@
 // The world is a canvas under plain buttons, so scrolling is the browser's own and costs nothing per frame.
 import { CLOTHES, CREAM, clothReady, GOLD, INK, clothesIcon, setWear } from './heroes.js';
 import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalPoints, ownedGear, ownsCloth, rankOf, unlockedHeroes } from './campaign.js';
-import { board, onAccountChange, signedIn } from './account.js';
+import { board, cardsMissing, myFriends, onAccountChange, signedIn } from './account.js';
+import { createCard, isOnline, seenText } from './playercard.js';
+import { NEWS } from './news.js';
 import { RUNES, chestsFound, ownsRune, runeOf } from './campaign.js';
 import { runeIcon } from './runes.js';
 import { LIVES, MAFIA, MAPS, SNIPER } from './sim.js';
@@ -1026,8 +1028,9 @@ export function createTrail(tools) {
   // kit against him, the reward, Fight), the chapter's areas as tiles under it with the picked one in the middle, the progress bar.
   // A side quest (Area 11's hidden cave) has no tile of its own: a chip on its stop's tile picks it. Layout and words mine, from the mockup.
   const KIND = { fight: 'Boss', road: 'Road', side: 'Side quest' };
-  const SHOTS = 17;
+  const SHOTS = 18;
   const LOCK_SVG = lockIcon();
+  const hub = $('trail');
   const tilesBox = $('lobby-tiles');
   const nameOf = (stop) => (stop.kind === 'fight' ? (stop.name ?? MAPS[stop.map]?.name ?? heroOf(stop.hero).name) : (stop.name ?? stop.road?.name ?? 'The road'));
   const sideOf = (n) => map.sides.find((x) => x.of === n);
@@ -1067,6 +1070,31 @@ export function createTrail(tools) {
       n.tile.classList.toggle('picked', n.i === picked && !pickedSide);
       n.sideChip?.classList.toggle('picked', n.i === picked && pickedSide);
     });
+    map.nodes.forEach((n) => !n.tile.hidden && paintTile(n));
+  }
+
+  // A tile with no still (Dec 11, the /rate's flaws 10-11): the boss in his stance once you've reached him, his dark shape while he's
+  // locked. Drawn once per state, only while showing (drawStance sizes to the box on screen).
+  function paintTile(n) {
+    const stop = STOPS[n.i];
+    const seen = beat(n.i) || n.i === save.done;
+    const still = seen && stop.area <= SHOTS;
+    const fight = stop.kind === 'fight' && stop.hero != null && !(n.i === picked && pickedSide);
+    let c = n.tile.querySelector('.lb-tile-art');
+    const key = fight && !still ? (seen ? 'seen' : 'shape') : '';
+    n.tile.classList.toggle('has-art', !!key);
+    if (!key) return c && (c.hidden = true);
+    if (!c) n.tile.append((c = Object.assign(document.createElement('canvas'), { className: 'lb-tile-art' })));
+    c.hidden = false;
+    if (c.dataset.key === key || !c.getClientRects().length) return;
+    c.dataset.key = key;
+    drawStance(c, stop.hero, { mech: !!stop.mech, flip: !cardFlip(stop.hero) });
+    if (seen) return;
+    const g = c.getContext('2d');
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#2e281e';
+    g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over';
   }
 
   // The poster's boss, drawn once per pick (and again when the screen changes size).
@@ -1127,11 +1155,8 @@ export function createTrail(tools) {
             : fight
               ? `Defeat ${boss.full} and absorb the power of ${boss.skill}.`
               : `${stop.road.tip}${stop.road.checks.length ? ' Reach the gate at the far end.' : ''}`;
-    // The still, once reached and there is one (site/shots); dark and locked till then.
-    const shot = known && stop.area <= SHOTS ? `shots/area-${stop.area}.jpg` : '';
-    const still = $('lb-still');
-    still.hidden = !shot;
-    if (shot && !still.src.endsWith(shot)) still.src = shot;
+    // The still behind the whole screen, once reached (site/shots); a locked area keeps the last one, darker.
+    if (hub.dataset.view === 'areas') setBack(known ? stop.area : null);
     $('lb-lock').hidden = known;
     $('lobby').classList.toggle('locked', !known);
     posterHero = fight && seen ? { hero: stop.hero, mech: !!stop.mech } : null;
@@ -1171,7 +1196,7 @@ export function createTrail(tools) {
   function refresh() {
     const diff = save.diff ?? 'medium';
     $('trail-diff').className = `hub-chip medal-${diff}`;
-    $('trail-diff').innerHTML = `<i class="lb-gem"></i><span>${DIFFICULTIES[diff].label}</span>`;
+    $('trail-diff').innerHTML = `<i class="lb-gem"></i><span class="hub-chip-words"><small>Difficulty</small><b>${DIFFICULTIES[diff].label}</b></span>`;
     drawAvatar();
     $('hub-coins').innerHTML = `<i class="lb-coin"></i>${(save.coins ?? 0).toLocaleString('en')}`;
     $('hub-dev').hidden = !isDev(save);
@@ -1182,6 +1207,15 @@ export function createTrail(tools) {
     const r = rankOf(points);
     $('lb-you-gem').className = `lb-gem${r ? ` medal-${r.tier}` : ''}`;
     $('lb-you-rank').textContent = `${r ? r.label : 'Unranked'} · ${points} pt${points === 1 ? '' : 's'}`;
+    $('hub-rank-gem').className = $('lb-you-gem').className;
+    $('hub-rank').textContent = $('lb-you-rank').textContent;
+    $('hub-you-name').textContent = save.name || 'You';
+    $('hub-you-name').classList.toggle('ink-kv', misreads(save.name || 'You'));
+    // Play names where you're up to: the furthest area, or the chapter done.
+    const next = STOPS[save.done];
+    $('hub-play-area').textContent = next ? `Area ${next.area}` : 'Chapter 1';
+    $('hub-play-name').textContent = next ? nameOf(next) : 'Cleared';
+    $('hub-play-name').classList.toggle('ink-kv', misreads($('hub-play-name').textContent));
     fillLobbyKit();
     // The tiles: the still once reached, the boss beaten greyed with his medal's gem, the rest dark under a lock.
     for (const n of map.nodes) {
@@ -1206,44 +1240,250 @@ export function createTrail(tools) {
     }
     const doneCount = Math.min(save.done, STOPS.length);
     $('lb-progress-text').textContent = `Chapter 1 · ${doneCount} of ${STOPS.length}`;
+    $('hub-progress').textContent = `Chapter 1 · ${doneCount} of ${STOPS.length} cleared`;
+    refreshDots();
     bar.forEach((t, k) => {
       const i = map.nodes[k].i;
       t.className = beat(i) ? 'd' : i === save.done ? 'c' : '';
     });
   }
 
-  // The modes along the top. The map is the Chapter 1 pane; PvP and Practice have their own.
-  const hub = $('trail');
-  for (const tab of hub.querySelectorAll('.hub-tab')) {
-    tab.addEventListener('click', () => {
-      for (const t of hub.querySelectorAll('.hub-tab')) {
-        t.classList.toggle('on', t === tab);
-        t.setAttribute('aria-selected', String(t === tab));
-      }
-      for (const p of hub.querySelectorAll('.hub-pane')) p.hidden = p.dataset.pane !== tab.dataset.pane;
-      if (tab.dataset.pane === 'map') fit();
-    });
+  // ---------- The Lobby's views (Dec 11, Adrian: "like a real video game home"; Ink) ----------
+  // 'lobby': you in the middle, your things left, the board and the modes right. 'areas' (Play): the chapter's areas, the poster and
+  // Fight. 'ch2', 'pvp', 'practice': their panel. Back (K) goes home to the lobby. The still behind is the area you're up to, or on
+  // 'areas' the picked one. Layout and words mine, from his picks.
+  function setBack(area) {
+    const img = $('hub-back');
+    hub.classList.toggle('back-dark', area === null);
+    if (area === null) return;
+    // shortcut: stills stop at Area 17 (site/shots); later areas show the last one till theirs are taken (browser-tests/area-cards.mjs).
+    const shot = `shots/area-${Math.min(area, SHOTS)}.jpg`;
+    img.hidden = false;
+    if (!img.src.endsWith(shot)) img.src = shot;
   }
+  const hereArea = () => STOPS[Math.min(save.done, STOPS.length - 1)].area;
+  // You, standing, drawn once at the size on screen (a slow breath is CSS's, so nothing redraws per frame).
+  const drawLobbyYou = () => {
+    const c = $('hub-you');
+    if (save && c.getClientRects().length) drawStance(c, SNIPER, { stand: true });
+  };
+  function setView(v) {
+    hub.dataset.view = v;
+    const pane = v === 'lobby' ? null : v === 'areas' ? 'map' : v;
+    for (const p of hub.querySelectorAll('.hub-pane')) p.hidden = p.dataset.pane !== pane;
+    for (const t of hub.querySelectorAll('.hub-tab')) {
+      const on = t.dataset.pane === pane;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-selected', String(on));
+    }
+    hub.classList.remove('show-board');
+    if (v === 'areas') {
+      select(picked, pickedSide);
+      fit();
+      hub.querySelector('.lb-tile.picked')?.focus({ preventScroll: true });
+    } else {
+      setBack(hereArea());
+      if (v === 'lobby') (drawLobbyYou(), showNews(newsAt), $('hub-play').focus({ preventScroll: true }));
+      if (v === 'friends') fillFriends();
+      else hub.querySelector(`.hub-pane[data-pane='${v}'] :is(input, .key-gold, .hub-go, button)`)?.focus({ preventScroll: true });
+    }
+  }
+  for (const tab of hub.querySelectorAll('.hub-tab')) tab.addEventListener('click', () => setView(tab.dataset.pane === 'map' ? 'areas' : tab.dataset.pane));
+  for (const b of hub.querySelectorAll('.hub-mode')) b.addEventListener('click', () => (onBrowse(), setView(b.dataset.view)));
+  for (const b of hub.querySelectorAll('.hub-back-btn')) b.addEventListener('click', () => setView('lobby'));
+  $('hub-play').addEventListener('click', () => {
+    onBrowse();
+    select(Math.min(save.done, STOPS.length - 1));
+    setView('areas');
+  });
+  $('hub-clothes').addEventListener('click', () => (openSquad(false), setTab('clothes'), focusRoster()));
+  $('hub-runes').addEventListener('click', () => (openSquad(false), setTab('runes'), focusRoster()));
+
+  // ---------- Your card and theirs (Dec 11, playercard.js): your plate opens yours, a board row theirs ----------
+  const card = createCard({
+    getSave: () => save,
+    setBehind,
+    onRename: () => $('trail-you').click(),
+    onAccount: () => $('account-open').click(),
+    onFriends: () => hub.dataset.view === 'friends' && fillFriends(),
+  });
+  $('hub-card-open').addEventListener('click', () => card.open(null));
+
+  // ---------- Friends (Dec 11, his pick): who you've added, who's online, Invite; find anyone's card by name ----------
+  const ROOM_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const touchScreen = () => document.documentElement.classList.contains('touch');
+  // Invite: a new room's link to your clipboard (a phone's share sheet), then into that room to wait for them.
+  async function invite(btn) {
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => ROOM_LETTERS[n % ROOM_LETTERS.length]).join('');
+    const url = `${location.origin}${location.pathname}?room=${code}`;
+    try {
+      if (touchScreen() && navigator.share) await navigator.share({ title: 'Parcade', text: `Join my Parcade room: ${code}`, url });
+      else await navigator.clipboard.writeText(url);
+      btn.textContent = 'Link copied';
+    } catch {
+      btn.textContent = `Room ${code}`;
+    }
+    setTimeout(() => (location.href = url), 900);
+  }
+  async function fillFriends() {
+    const rows = $('friend-rows');
+    const note = $('friend-note');
+    rows.replaceChildren();
+    if (!signedIn()) {
+      note.textContent = 'Sign in to keep a friends list.';
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'key key-gold', textContent: 'Sign in' });
+      b.addEventListener('click', () => $('account-open').click());
+      const li = document.createElement('li');
+      li.className = 'friend-empty';
+      li.append(b);
+      return rows.append(li);
+    }
+    note.textContent = 'Loading your friends.';
+    const list = await myFriends();
+    if (hub.dataset.view !== 'friends') return;
+    if (!list) return void (note.textContent = cardsMissing() ? 'Friends open soon.' : 'Your friends could not be loaded. Check your connection.');
+    note.textContent = list.length ? '' : 'No friends yet. Open a card from the leaderboard and add them.';
+    rows.replaceChildren(
+      ...list.map((f) => {
+        const li = document.createElement('li');
+        const on = isOnline(f.last_seen);
+        li.classList.toggle('online', on);
+        const r = rankOf(f.points);
+        li.innerHTML = `<i class="friend-dot"></i><span class="friend-words"><b></b><small></small></span><i class="rank-badge${r ? ` medal-${r.tier}` : ''}"></i><em class="num"></em>`;
+        li.querySelector('b').textContent = f.name;
+        li.querySelector('small').textContent = [f.title, seenText(f.last_seen)].filter(Boolean).join(' · ');
+        li.querySelector('em').textContent = `${f.points} pts`;
+        const view = Object.assign(document.createElement('button'), { type: 'button', className: 'key key-small', textContent: 'Card' });
+        view.addEventListener('click', () => card.open(f.name));
+        li.append(view);
+        if (on) {
+          const inv = Object.assign(document.createElement('button'), { type: 'button', className: 'key key-small key-gold', textContent: 'Invite' });
+          inv.addEventListener('click', () => invite(inv));
+          li.append(inv);
+        }
+        return li;
+      }),
+    );
+  }
+  $('hub-friends').addEventListener('click', () => (onBrowse(), setView('friends')));
+  $('find-player').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('find-name').value.trim();
+    if (name) card.open(name);
+  });
+
+  // ---------- The shop (Dec 11, his: real money later): greyed, "Coming soon" ----------
+  const shop = $('shop-soon');
+  $('hub-shop').addEventListener('click', () => {
+    setBehind(true);
+    shop.hidden = false;
+    $('shop-back').focus({ preventScroll: true });
+  });
+  const closeShop = () => {
+    shop.hidden = true;
+    setBehind(false);
+    $('hub-shop').focus({ preventScroll: true });
+  };
+  $('shop-back').addEventListener('click', closeShop);
+  shop.addEventListener('click', (e) => e.target === shop && closeShop());
+
+  // ---------- News (Dec 11, his pick; news.js): one item at a time, the next every 8 s unless you're on it; a dot until the newest is seen ----------
+  const NEWS_SEEN = 'parcade-news-seen';
+  let newsAt = 0;
+  const newsDots = NEWS.map((n, i) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'hub-news-pip' });
+    b.setAttribute('aria-label', n.title);
+    b.addEventListener('click', () => showNews(i));
+    return b;
+  });
+  $('hub-news-dots').append(...newsDots);
+  $('hub-news').hidden = !NEWS.length;
+  function showNews(i) {
+    if (!NEWS.length) return;
+    newsAt = (i + NEWS.length) % NEWS.length;
+    const n = NEWS[newsAt];
+    const seen = localStorage.getItem(NEWS_SEEN) ?? '';
+    $('hub-news-tag').textContent = n.tag;
+    $('hub-news-at').textContent = new Date(`${n.at}T12:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' });
+    $('hub-news-title').textContent = n.title;
+    $('hub-news-text').textContent = n.text;
+    $('hub-news-card').querySelector('.hub-dot').hidden = n.at <= seen;
+    $('hub-news-card').classList.toggle('go', n.area != null);
+    const card = $('hub-news-card');
+    card.classList.remove('turn');
+    void card.offsetWidth;
+    card.classList.add('turn');
+    newsDots.forEach((b, k) => b.classList.toggle('on', k === newsAt));
+    // Shown once, it's seen: the dot doesn't come back next visit.
+    if (n.at > seen) localStorage.setItem(NEWS_SEEN, n.at);
+  }
+  setInterval(() => {
+    if (hub.dataset.view === 'lobby' && !hub.hidden && !document.hidden && !$('hub-news').matches(':hover, :focus-within')) showNews(newsAt + 1);
+  }, 8000);
+  $('hub-news-card').addEventListener('click', () => {
+    const n = NEWS[newsAt];
+    const i = n.area == null ? -1 : STOPS.findIndex((s) => s.area === n.area);
+    if (i < 0 || !seenAt(i)) return;
+    select(i);
+    setView('areas');
+  });
+
+  // ---------- Red dots (Dec 11, his pick): something in Bag, Clothes or Runes you haven't looked at yet ----------
+  // Per device. The first time, everything you already own counts as seen (no dots for old things).
+  const SEEN = 'parcade-seen';
+  const ownedNow = {
+    gear: () => ownedGear(save.done).map(String),
+    clothes: () => [...(save.closet ?? [])],
+    runes: () => Object.keys(RUNES).filter((id) => ownsRune(save, id)),
+  };
+  const DOT_KEY = { gear: 'trail-bag', clothes: 'hub-clothes', runes: 'hub-runes' };
+  const readSeen = () => {
+    try {
+      return JSON.parse(localStorage.getItem(SEEN));
+    } catch {
+      return null;
+    }
+  };
+  function refreshDots() {
+    let seen = readSeen();
+    if (!seen) {
+      seen = Object.fromEntries(Object.entries(ownedNow).map(([k, f]) => [k, f()]));
+      localStorage.setItem(SEEN, JSON.stringify(seen));
+    }
+    for (const k in ownedNow) {
+      const fresh = ownedNow[k]().some((x) => !seen[k]?.includes(x));
+      $(DOT_KEY[k]).querySelector('.hub-dot').hidden = !fresh;
+      const tabBtn = $(`squad-tab-${k}`);
+      let dot = tabBtn.querySelector('.hub-dot');
+      if (!dot) tabBtn.append((dot = Object.assign(document.createElement('i'), { className: 'hub-dot' })));
+      dot.hidden = !fresh;
+    }
+  }
+  function markSeen(k) {
+    const seen = readSeen() ?? {};
+    seen[k] = ownedNow[k]();
+    localStorage.setItem(SEEN, JSON.stringify(seen));
+    refreshDots();
+  }
+
+  // The start screen, once a page load (his): the logo over the still, "Press any key". The first key, click or tap only lifts it.
+  const title = $('hub-title');
+  function lift(e) {
+    if (title.hidden) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    title.hidden = true;
+    onBrowse();
+    $('hub-play').focus({ preventScroll: true });
+  }
+  addEventListener('keydown', lift, true);
+  addEventListener('pointerdown', lift, true);
   // On a phone the leaderboard and the bag open as panels from the top bar.
   for (const b of hub.querySelectorAll('.hub-phone')) b.addEventListener('click', () => hub.classList.toggle(`show-${b.dataset.show}`));
   $('hub-dev-open').addEventListener('click', () => {
     const menu = $('hub-dev-menu');
     menu.hidden = !menu.hidden;
     $('hub-dev-open').setAttribute('aria-expanded', String(!menu.hidden));
-  });
-  // The home page's look, Valorant / Hollow Knight / the old Ink (Dec 10, his two to choose from; lobby-looks.css).
-  const LOOKS = { v: 'Valorant', hk: 'Hollow Knight', ink: 'Ink' };
-  const lookLabel = () => ($('trail-look').textContent = `Look: ${LOOKS[document.documentElement.dataset.look]}`);
-  lookLabel();
-  $('trail-look').addEventListener('click', () => {
-    const keys = Object.keys(LOOKS);
-    const look = keys[(keys.indexOf(document.documentElement.dataset.look) + 1) % keys.length];
-    document.documentElement.dataset.look = look;
-    try {
-      localStorage.setItem('parcade-look', look);
-    } catch {}
-    lookLabel();
-    drawPosterBoss();
   });
 
   // ---------- Your bag (Adrian, Nov 8): opened by Fight, by E, or by the Bag button ----------
@@ -1468,6 +1708,7 @@ export function createTrail(tools) {
 
   function setTab(t) {
     tab = t;
+    if (save && !ingame) markSeen(t);
     for (const k of ['gear', 'clothes', 'runes']) {
       $(`squad-tab-${k}`).classList.toggle('on', t === k);
       $(`squad-tab-${k}`).setAttribute('aria-selected', String(t === k));
@@ -1527,6 +1768,7 @@ export function createTrail(tools) {
     squad.hidden = true;
     setBehind(false);
     drawAvatar();
+    drawLobbyYou();
     // Area 7's end opens it over black (client.js); the map comes back with it closed.
     document.body.classList.remove('bag-dark');
     if (!ingame) return;
@@ -1843,15 +2085,17 @@ export function createTrail(tools) {
   });
   $('squad-back').addEventListener('click', () => {
     closeSquad();
-    $('trail-go').focus();
+    (hub.dataset.view === 'areas' ? $('trail-go') : $('hub-play')).focus();
   });
   squad.addEventListener('click', (e) => {
     if (e.target === squad) $('squad-back').click();
   });
 
-  // A new screen size redraws the poster's boss at it.
+  // A new screen size redraws the poster's boss and you at it.
   function fit() {
-    if (save) drawPosterBoss();
+    if (!save) return;
+    drawPosterBoss();
+    drawLobbyYou();
   }
 
   // Roads lock L to the boss you just beat, and with less than two pieces of gear there's nothing to choose: both skip the bag.
@@ -1917,11 +2161,21 @@ export function createTrail(tools) {
           const li = document.createElement('li');
           li.classList.toggle('me', r.me);
           if (r.place <= 3) li.dataset.top = r.place;
-          li.append(cell('span', r.place), kind === 'medals' ? rankBadge(r.score) : document.createElement('i'), cell('b', r.name), cell('em', scoreText(kind, r.score)));
+          const b = Object.assign(document.createElement('button'), { type: 'button', className: 'hub-row' });
+          b.setAttribute('aria-label', `${r.name}'s card`);
+          b.append(cell('span', r.place), kind === 'medals' ? rankBadge(r.score) : document.createElement('i'), cell('b', r.name), cell('em', scoreText(kind, r.score)));
+          b.addEventListener('click', () => card.open(r.me ? null : r.name, r));
+          li.append(b);
           return li;
         }),
     );
-    if (rows && !rows.some((r) => r.place <= 50)) boardRows.append(Object.assign(cell('li', 'No one ranked yet.'), { className: 'empty' }));
+    // The places still open, quiet, so a short board reads as a board and not an empty box.
+    const filled = boardRows.children.length;
+    for (let k = filled; rows && k < 10; k++) {
+      const li = Object.assign(document.createElement('li'), { className: 'ghost' });
+      li.append(cell('span', k + 1), Object.assign(document.createElement('i'), { className: 'rank-badge' }), cell('b', 'Open'), cell('em', ''));
+      boardRows.append(li);
+    }
     boardNote.textContent = !rows ? 'Rankings need a connection.' : !signedIn() ? 'Sign in to be ranked.' : kind === 'medals' ? 'Each boss’s best medal: Bronze 1 to Crimson 5.' : 'Time in fights, roads and films.';
   }
 
@@ -1935,26 +2189,29 @@ export function createTrail(tools) {
       fillBoard();
     }),
   );
-  onAccountChange(fillBoard);
+  onAccountChange(() => (fillBoard(), hub.dataset.view === 'friends' && fillFriends()));
+  you.addEventListener('click', () => card.open(null));
 
   return {
     fit,
     // at: the stop to open on, when it isn't your furthest one (straight after a road, replayed or not).
-    open(next, at) {
+    // first: the page's own first open, which shows the start screen.
+    open(next, at, first = false) {
       save = next;
-      if (at === undefined) {
+      const after = at !== undefined;
+      if (!after) {
         let last = NaN;
         try {
           last = +localStorage.getItem(DEV_AT);
         } catch {}
         at = isDev(save) ? (Number.isInteger(last) ? last : 0) : save.done;
       }
-      fit();
       refresh();
       fillBoard();
       closeSquad();
-      const target = Math.min(at, STOPS.length - 1);
-      select(target);
+      select(Math.min(at, STOPS.length - 1));
+      setView(after ? 'areas' : 'lobby');
+      if (first) title.hidden = false;
     },
     play,
     // The end screen's Change gear (Dec 8): the pre-fight of the stop open() just picked.

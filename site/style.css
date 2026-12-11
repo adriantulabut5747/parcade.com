@@ -7745,7 +7745,7 @@ kbd.pad {
   min-width: 92px;
 }
 
-/* The home page's fight (Dec 10): a slow fade between arenas (client.js runAttract). */
+/* The home page's fight (Dec 10; back Dec 11 at Adrian's word): a slow fade between arenas (client.js runAttract). */
 body[data-screen='map'] #game {
   transition: opacity 0.7s;
 }

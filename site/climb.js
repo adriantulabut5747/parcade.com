@@ -3897,7 +3897,8 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
   // Feet: the walk cycle's distance, a step sound, prints in the snow on the deck.
   function stepped(d) {
     me.walkD += d;
-    if (!me.ground) return;
+    // Dec 11 (Adrian: tons of footsteps in a dash): no steps through the dive and handspring (~650 ms), the dash has its own sound.
+    if (!me.ground || clock - (me.dashAt ?? -1e9) < 650) return void (me.stepD = 0);
     me.stepD += d;
     if (me.stepD < 26) return;
     me.stepD = 0;
@@ -3923,6 +3924,7 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
     const maxX = ph === 'back' ? Math.min(BAR_R, HATCH_C[0] + FAR) : BAR_R;
     const did = game.step(me, dt, keys, pressed, minX, maxX);
     if (did & DID.DASH) {
+      me.dashAt = clock;
       play('dash');
       for (let j = 0; j < 5; j++) fx.puff({ x: me.x - me.f * j * 4, y: me.y - 3, vx: -me.f * 0.03, vy: -0.01, r: 4, grow: 0.015, a: 0.4, rgb: '230,238,250', life: 600 });
     }
@@ -4379,10 +4381,9 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       // What to press, on a plaque.
       const pa = ease(clamp01(inPh() / 400));
       const top = view.t + view.h * 0.16;
-      if (ph === 'walk') {
-        const first = inPh() < 7000;
-        prompt(g, view, PHONE ? [['', nearGlass() ? 'Tap to set the charges' : 'Walk to the glass']] : nearGlass() ? [['J', 'Set charges']] : first ? [['A D', 'Move'], ['Space', 'Jump'], ['Shift', 'Dash'], ['J', 'Shoot']] : [['A D', 'Walk to the glass']], pa, top);
-      } else if (ph === 'back') prompt(g, view, PHONE ? [['', 'Get clear of the glass']] : [['A', ''], ['D', 'Stand back from the glass']], pa, top);
+      // Dec 11 (Adrian): one guide on the roof, nothing else; its J shows only by the glass.
+      if (ph === 'walk') prompt(g, view, [[!PHONE && nearGlass() ? 'J' : '', 'Place the explosives']], pa, top);
+      else if (ph === 'back') prompt(g, view, PHONE ? [['', 'Get clear of the glass']] : [['A D', 'Get clear of the glass']], pa, top);
       else if (ph === 'ready' && inPh() > 650) prompt(g, view, PHONE ? [['', 'Tap to detonate']] : [['J', 'Detonate']], ease(clamp01((inPh() - 650) / 300)), top);
       // Dec 5 (Adrian: "should be similar to Rods' prompts" in the shark film): the dodge asks in a ring (paint.js `ringPrompt`) that fills
       // as your time runs out; made, it pops; missed, it shakes red, the screen flashes red and a card says what to do.

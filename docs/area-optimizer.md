@@ -295,3 +295,11 @@ Files: client.js `heroFrame`; browser-tests/film-perf.mjs (`v: 12` save, `TOTAL=
 - Left as is: the people still on screen (`litHero` about 10% of a frame at 4x per person: its layer, tint and rim), the back (about 10%),
   the over layer (about 9%), the boys' first-sight sprite bakes (125 in the first 9 s at the far end, once per page load).
 
+
+**Areas 1-10 pass, started Dec 11.** His: "no stutter or freeze ... a loading screen if we need time ... smooth audio ... test on each CPU
+and GPU". New: browser-tests/stop-sweep.mjs (from the first frame; film-perf's 2.5 s settle hid every start freeze). Fixed so far: the
+mark ended on empty frames before a fight had its map (his black screen), a page that never started showed nothing (index.html boot mark,
+auto reload), films start under a mark that fades in after 0.25 s, sniper.js `footPuff` threw on a negative radius (a frame drawn half).
+Area 1 measured (headless, his GTX 1660 Ti, 34-44 other sessions' game tabs running): every part 55-60 fps at 1x, starts 230-620 ms under
+the mark; 4x: depot road and Juno's fight step quality down to 1.00, 43-48 fps; phone (844x390, 4x) 53 fps; no GPU (software) 7 fps,
+quality stuck at its PC floor of 1 (his call: lower the floor, or accept).

@@ -1,4 +1,4 @@
-// The map's hover-card stills (Dec 7, Adrian: Areas 1-17 for now): one 960x540 shot per area into site/shots/area-N.jpg,
+// The map's hover-card stills (Dec 7, Adrian: Areas 1-17 for now; 18-19 Dec 11): one 960x540 shot per area into site/shots/area-N.jpg,
 // HUD hidden. Fights from Practice on their arena, roads and films from their dev entry. Needs the page server on 8766 and
 // headless Chrome on 9333 (CLAUDE.md, Gotchas).  node browser-tests/area-cards.mjs [area ...]
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -25,9 +25,13 @@ const JOBS = [
   [15, 'bots=1&level=easy&map=9', 4000, 'j'],
   [16, 'campaign=1&home=1&tp=3985,432', 9000],
   [17, 'bots=1&level=easy&map=10', 4000, 'j'],
+  // Dec 11 (the Lobby's tiles and backdrop): the store bay at Area 18's start, Mech William's bay.
+  [18, 'campaign=1&store=1', 9000],
+  [19, 'bots=1&level=easy&map=11', 9000, 'j'],
 ];
 const only = process.argv.slice(2).map(Number);
-const HIDE = `#hud,#gear-row,#corner,#area-tag,#feed,#banner,#boss-card,#scene-skip,#scene-pause,#line-skip,#status,#prompt,#talk-keys,#rounds{display:none!important}`;
+// Everything over the canvas (Dec 11: the Ink HUD's plates and cells had new names the old list missed), and every screen outside the stage.
+const HIDE = `#stage > :not(#game), body > :not(#stage){display:none!important}`;
 for (const [area, query, wait, keys = ''] of JOBS.filter(([a]) => !only.length || only.includes(a))) {
   const t = await (await fetch('http://127.0.0.1:9333/json/new?about:blank', { method: 'PUT' })).json();
   const ws = new WebSocket(t.webSocketDebuggerUrl);

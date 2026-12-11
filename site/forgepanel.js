@@ -22,6 +22,14 @@ const LINES = {
   max: 'Nothing left to teach that one.',
   poor: 'Steel costs coin. Come back with more.',
 };
+// Dec 11: other smiths use the same panel (Lantern Row's swordsmith): their title, their lines, and levels they forge free (`free`, a
+// count; the caller's buy pays nothing for those). Vador's when nothing's given.
+let opts = {};
+const line = (k) => opts.lines?.[k] ?? LINES[k];
+const costOf = (h) => {
+  const c = forgeCost(save, h);
+  return c !== null && opts.free > 0 ? 0 : c;
+};
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 const COLS = 5;
 // When each part of a level plays, in ms from the press.
@@ -172,7 +180,7 @@ function choose() {
   fillAnvil();
   hints();
   once($('.fg-piece'), 'fg-laid');
-  say(levelIn(save, h) === 5 ? LINES.max : LINES.hello);
+  say(levelIn(save, h) === 5 ? line('max') : line('hello'));
 }
 function back() {
   if (busy) return;
@@ -235,7 +243,7 @@ function fillAnvil() {
       return `<tr><th>${name}</th>${TUNE[h][key].map((v, i) => `<td${col(i)}>${fmt(v)}${unit.trim() ? `<small>${unit.trim()}</small>` : ''}</td>`).join('')}</tr>`;
     })
     .join('');
-  const cost = forgeCost(save, h);
+  const cost = costOf(h);
   const bill = $('.fg-bill');
   const btn = $('.fg-buy');
   if (cost === null) {
@@ -300,13 +308,13 @@ function roll(el, a, b, ms, unit) {
 function ask() {
   if (busy || root.hidden || view !== 'anvil') return;
   const h = list()[pick];
-  const cost = forgeCost(save, h);
-  if (cost === null) return say(LINES.max);
+  const cost = costOf(h);
+  if (cost === null) return say(line('max'));
   if (save.coins < cost) {
     play('block');
     once($('.fg-purse'), 'fg-shake');
     once($('.fg-bill .fg-need') ?? $('.fg-bill'), 'fg-shake');
-    return say(LINES.poor);
+    return say(line('poor'));
   }
   const lv = levelIn(save, h);
   $('.fg-askicon').innerHTML = gearIcon(h);
@@ -335,17 +343,18 @@ function confirmForge() {
 function strike() {
   if (busy || root.hidden || view !== 'anvil') return;
   const h = list()[pick];
-  const cost = forgeCost(save, h);
-  if (cost === null) return say(LINES.max);
+  const cost = costOf(h);
+  if (cost === null) return say(line('max'));
   if (save.coins < cost) {
     play('block');
     once($('.fg-purse'), 'fg-shake');
     once($('.fg-bill .fg-need') ?? $('.fg-bill'), 'fg-shake');
-    return say(LINES.poor);
+    return say(line('poor'));
   }
   const was = save;
-  const next = buy(h);
+  const next = buy(h, cost === 0);
   if (!next) return;
+  if (cost === 0) opts.free--;
   save = next;
   busy = true;
   root.classList.add('fg-busy');
@@ -519,8 +528,10 @@ function close() {
 }
 
 // state: the campaign save; onBuy(hero): pays for one level and returns the new save (or null); onClose: back to the room.
-export function openForgePanel(state, onBuy, onClose) {
+export function openForgePanel(state, onBuy, onClose, o = {}) {
   if (!root) build();
+  opts = { ...o };
+  $('.fg-title').textContent = opts.title ?? 'Vador’s Forge';
   save = state;
   buy = onBuy;
   done = onClose;
@@ -529,7 +540,7 @@ export function openForgePanel(state, onBuy, onClose) {
   $('.fg-bench').classList.remove('fg-hot', 'fg-blow', 'fg-raise');
   $('.fg-fx').textContent = '';
   showRack();
-  say(LINES.hello);
+  say(line('hello'));
   $('.fg-confirm').hidden = true;
   root.hidden = false;
   once(root, 'fg-in');

@@ -11,7 +11,8 @@ import { shopGoods, townLanternSprite } from './art.js';
 
 // The first canal's near bank: every house before it (they start at the Night Market, 2150).
 const MARKET_TO = 4350;
-export const isMarket = (h) => h.x > 2000 && h.x < MARKET_TO && LOOK[h.shop] && h.kind !== 'kura' && h.kind !== 'armory';
+// And the swordsmith's (Dec 11), the old tall inn past the kimono house: the same kit.
+export const isMarket = (h) => (h.kind === 'smithy' || (h.x > 2000 && h.x < MARKET_TO)) && LOOK[h.shop] && h.kind !== 'kura' && h.kind !== 'armory';
 
 const SHOP = 310;
 const STOREY = 90;
@@ -28,6 +29,9 @@ const LOOK = {
   sweets: { bengara: true, roof: 'hira', udatsu: true, storeys: ['mushiLattice', 'lattice', 'attic'], ground: 'sweets' },
   tea: { roof: 'teaRoof', storeys: ['round', 'screens|bal'], ground: 'tea' },
   home: { roof: 'gable', peak: 96, storeys: ['mushi', 'shoji|bal', 'pair'], ground: 'home' },
+  // The swordsmith's (Dec 11): soot-dark plaster, the forge open to the street on the left, his door on the right, his workers' rooms
+  // upstairs, a tall clay flue on the roof.
+  forge: { roof: 'hira', chimney: true, soot: true, storeys: ['mushi', 'pair'], ground: 'forge' },
 };
 
 const vf = (g, y0, y1, ...c) => {
@@ -115,6 +119,42 @@ function frameWall(g, w, y0, y1, posts, r, { pw = 8, nuki = true } = {}) {
   timber(g, 0, y1 - 7, w, 7);
   timber(g, 0, y0, w, 6);
   for (const x of xs) timber(g, x, y0, pw, y1 - y0);
+}
+
+// The forge's flue: clay over a timber frame, banded, stepping in toward its hooded top, soot down its face.
+export const CHIMNEY_AT = 0.27;
+export const CHIMNEY_UP = 128;
+function chimney(g, cx, base, r) {
+  const top = base - CHIMNEY_UP;
+  outlined(g, vf(g, top, base, '#6a5a48', '#4a3e32', '#2e2620'), () => {
+    g.moveTo(cx - 20, base - 20);
+    g.lineTo(cx - 15, top + 16);
+    g.lineTo(cx + 15, top + 16);
+    g.lineTo(cx + 20, base - 20);
+    g.closePath();
+  }, 1.5);
+  for (let y = top + 30; y < base - 24; y += 18) {
+    const k = (y - top) / CHIMNEY_UP;
+    timber(g, cx - 15 - k * 5, y, 30 + k * 10, 3.4);
+  }
+  g.fillStyle = vf(g, top + 16, top + 70, 'rgba(14,10,8,.7)', 'rgba(14,10,8,0)');
+  g.fillRect(cx - 16, top + 16, 32, 54);
+  g.fillStyle = 'rgba(255,236,200,.1)';
+  g.fillRect(cx + 11, top + 18, 2, CHIMNEY_UP - 40);
+  // Its little roof, lifted on posts over the mouth.
+  for (const x of [cx - 13, cx + 10]) timber(g, x, top + 4, 3, 13);
+  outlined(g, vf(g, top - 8, top + 5, TILE[0], TILE[2]), () => {
+    g.moveTo(cx - 26, top + 5);
+    g.quadraticCurveTo(cx - 16, top + 2, cx - 12, top - 7);
+    g.lineTo(cx + 12, top - 7);
+    g.quadraticCurveTo(cx + 16, top + 2, cx + 26, top + 5);
+    g.closePath();
+  }, 1.3);
+  ln(g, 'rgba(180,196,226,.4)', 1, cx - 11, top - 6.4, cx + 11, top - 6.4);
+  g.fillStyle = '#1a0c06';
+  g.fillRect(cx - 12, top + 5, 24, 11);
+  g.fillStyle = 'rgba(255,140,60,.55)';
+  g.fillRect(cx - 10, top + 12, 20, 4);
 }
 
 // A pent roof (or any eave) at y along x0-x1: tiles seen from below sweeping up at the ends, round tile ends, the dark soffit with its
@@ -941,6 +981,7 @@ function ground(g, h, look, r, K) {
     kanban(g, w / 2, top + 32, 84, 24, shop, K);
     return;
   }
+  if (look.ground === 'forge') return forgeFront(g, h, r, K);
   // Posts and the beam; what stands in each bay.
   const bays = {
     noodle: [['koshi', 0.3], ['open', 0.42], ['door', 0.28]],
@@ -995,6 +1036,89 @@ function ground(g, h, look, r, K) {
   }
 }
 
+// The swordsmith's street front: the forge open on the left (the hearth's glow inside, the hood, the anvil and the racked tools dark
+// against it), his lattice door on the right under a short curtain with the hammer's crest, the board over it.
+// Dec 11: the fortune stall stands at the house's left end (town.js), so the forge's mouth is in its middle, clear of it.
+export const FORGE_MOUTH = [0.25, 0.62];
+function forgeFront(g, h, r, K) {
+  const { w } = h;
+  const top = SHOP;
+  const [a, b] = FORGE_MOUTH.map((f) => w * f);
+  // Inside: the dark, the hearth's glow low in it.
+  g.fillStyle = vf(g, top, 420, '#1a0e08', '#2a160c');
+  g.fillRect(a, top, b - a, 420 - top);
+  const hx = a + (b - a) * 0.42;
+  const p = g.createRadialGradient(hx, 382, 4, hx, 372, (b - a) * 0.55);
+  p.addColorStop(0, 'rgba(255,190,100,.95)');
+  p.addColorStop(0.35, 'rgba(230,110,40,.6)');
+  p.addColorStop(1, 'rgba(120,40,10,0)');
+  g.fillStyle = p;
+  g.fillRect(a, top, b - a, 420 - top);
+  // The hood and its flue, the hearth's lip, the anvil, a rack of tongs: dark shapes on the glow.
+  g.fillStyle = '#120a06';
+  g.beginPath();
+  g.moveTo(hx - 38, 360);
+  g.lineTo(hx + 38, 360);
+  g.lineTo(hx + 14, 332);
+  g.lineTo(hx + 14, top);
+  g.lineTo(hx - 14, top);
+  g.lineTo(hx - 14, 332);
+  g.closePath();
+  g.fill();
+  g.beginPath();
+  g.roundRect(hx - 44, 392, 88, 28, 5);
+  g.fill();
+  g.fillStyle = '#ffcf7a';
+  g.fillRect(hx - 32, 391, 64, 2);
+  g.fillStyle = '#120a06';
+  g.fillRect(b - 70, 398, 28, 22);
+  g.fillRect(b - 74, 392, 36, 8);
+  for (let k = 0; k < 6; k++) {
+    const x = a + 14 + k * 9;
+    g.fillRect(x, 330, 2, 30 + (k % 2) * 8);
+  }
+  W.lights.push([hx, 380, b - a, 70]);
+  // Its timbers: posts, a heavy lintel scorched along its foot.
+  // The left bay: plaster, a lattice window over the dog fence.
+  g.fillStyle = W.wall;
+  g.fillRect(0, top + 6, a, 412 - top - 6);
+  koshi(g, 14, top + 34, a - 10, 372, r, { thick: true });
+  inuyarai(g, 12, a - 8, 412, 22);
+  timber(g, 0, top, 10, 412 - top);
+  timber(g, a - 10, top, 12, 412 - top);
+  timber(g, b - 2, top, 12, 412 - top);
+  timber(g, -4, top, w + 8, 12);
+  g.fillStyle = 'rgba(20,10,6,.5)';
+  g.fillRect(a, top + 12, b - a, 6);
+  // The door's bay: a thick lattice door, its threshold stone, a lattice window either side.
+  const d0 = w * 0.66;
+  const d1 = w * 0.9;
+  g.fillStyle = W.wall;
+  g.fillRect(b + 10, top + 12, w - b - 14, 412 - top - 12);
+  koshi(g, d0, top + 26, d1, 404, r, { thick: true, out: false });
+  timber(g, (d0 + d1) / 2 - 2, top + 24, 4, 380 - top);
+  outlined(g, vf(g, 404, 412, '#8a8a8e', '#4a4a50'), () => g.rect(d0 + 4, 404, d1 - d0 - 8, 8), 1);
+  koshi(g, d1 + 8, top + 40, w - 8, 372, r, { thick: true });
+  timber(g, d0 - 8, top + 12, 8, 400 - top);
+  timber(g, d1, top + 12, 8, 400 - top);
+  timber(g, w - 8, top, 8, 412 - top);
+  footing(g, w, r);
+  // A short curtain over the door: indigo, the hammer's crest in a ring.
+  const n0 = d0 + 2;
+  const nw = d1 - d0 - 4;
+  ln(g, TIM[2], 2.4, n0 - 4, top + 16, n0 + nw + 4, top + 16);
+  for (let k = 0; k < 2; k++) outlined(g, vf(g, top + 16, top + 50, '#34507a', '#1e3050'), () => g.rect(n0 + (k * nw) / 2 + 1, top + 17, nw / 2 - 2, 32), 1.1);
+  outlined(g, '#e6dfcc', () => g.arc(n0 + nw / 2, top + 32, 8, 0, Math.PI * 2), 0.9);
+  ln(g, '#1e3050', 2, n0 + nw / 2 - 4, top + 36, n0 + nw / 2 + 3, top + 28);
+  g.fillStyle = '#1e3050';
+  g.fillRect(n0 + nw / 2 + 1, top + 25, 5, 4);
+  // The dark under the walkway's deck.
+  g.fillStyle = vf(g, top + 10, top + 40, 'rgba(6,6,12,.6)', 'rgba(6,6,12,0)');
+  g.fillRect(0, top + 10, w, 30);
+  kanban(g, (d0 + d1) / 2, top + 52, 70, 20, 'blade', K);
+  W.door = [d0, d1 - d0];
+}
+
 // ---------- The house ----------
 
 function paintHouse(g, h, K) {
@@ -1004,7 +1128,9 @@ function paintHouse(g, h, K) {
   W = {
     wall: look.kura
       ? vf(g, base - 40, 420, '#1c1e24', '#2a2c34', '#3a3c44')
-      : look.bengara
+      : look.soot
+        ? vf(g, -140, 330, '#26252a', '#3e3b38', '#6a6258', '#8e8470')
+        : look.bengara
         ? vf(g, -140, 330, '#3a2e2a', '#5e4c40', '#8e7460', '#b89a7c')
         : vf(g, -140, 330, '#34353d', '#5a5852', '#8a8274', '#b8aa8e'),
     lights: [],
@@ -1027,6 +1153,7 @@ function paintHouse(g, h, K) {
     gable(g, 0, w, base, look.peak, r);
   } else if (look.roof === 'hira') {
     hiraRoof(g, 0, w, base, 40, r);
+    if (look.chimney) chimney(g, w * CHIMNEY_AT, base, r);
     if (look.udatsu) {
       // Firewalls at both ends of the first pent roof, each with a little roof of its own.
       const ub = SHOP - STOREY + 34;
@@ -1084,7 +1211,7 @@ function paintHouse(g, h, K) {
 const boxOf = (h) => {
   const look = LOOK[h.shop];
   const base = SHOP - STOREY * h.floors;
-  const up = look.tower ? 250 : look.kura ? 200 : look.roof === 'gable' ? look.peak + 30 : 140;
+  const up = look.tower ? 250 : look.kura ? 200 : look.chimney ? CHIMNEY_UP + 30 : look.roof === 'gable' ? look.peak + 30 : 140;
   return [-90, base - up, h.w + 180, 436 - (base - up)];
 };
 // town.js hands over its shop pictures (shopIcon, SHOPS) once it has loaded.
@@ -1141,6 +1268,7 @@ const hsh = (n) => {
   return v - Math.floor(v);
 };
 export function drawMarketLife(g, h, now) {
+  if (LOOK[h.shop]?.ground === 'forge') forgeLife(g, h, now);
   const papers = marketLights(h).filter((l) => l[4] === 'paper');
   if (!papers.length) return;
   for (let k = 0; k < Math.min(2, papers.length); k++) {
@@ -1175,5 +1303,49 @@ export function drawMarketLife(g, h, now) {
     const a = Math.min(1, u / 0.03, (0.3 - u) / 0.04);
     g.fillStyle = `rgba(28,22,18,${(0.72 * a).toFixed(3)})`;
     g.fillRect(h.x + cx - w / 2, cy - ph / 2 + h.dy, w, ph);
+  }
+}
+
+// The swordsmith's on the street (Dec 11, Adrian's pick): the forge's glow swells with each push of the bellows inside, and the flue
+// breathes out embers on it. The same rhythm as the room's apprentice (smithy.js).
+function forgeLife(g, h, now) {
+  const pumping = Math.sin(now / 520) > 0.2;
+  const u = (now / 900) % 1;
+  const push = pumping ? Math.max(0, Math.sin(u * Math.PI * 2)) : 0;
+  const [a, b] = FORGE_MOUTH.map((f) => h.x + h.w * f);
+  const hx = a + (b - a) * 0.42;
+  const y = 380 + h.dy;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.beginPath();
+  g.rect(a, SHOP + h.dy, b - a, 420 - SHOP);
+  g.clip();
+  const k = 0.12 + push * 0.32 + 0.04 * Math.sin(now / 90);
+  const p = g.createRadialGradient(hx, y, 2, hx, y, (b - a) * 0.5);
+  p.addColorStop(0, `rgba(255,170,80,${k.toFixed(3)})`);
+  p.addColorStop(1, 'rgba(255,120,40,0)');
+  g.fillStyle = p;
+  g.fillRect(a, SHOP + h.dy, b - a, 420 - SHOP);
+  g.restore();
+  // Embers off the flue's mouth: each a short life, more while he pumps.
+  const base = SHOP - STOREY * h.floors + h.dy;
+  const cx = h.x + h.w * CHIMNEY_AT;
+  const top = base - CHIMNEY_UP + 10;
+  for (let i = 0; i < 14; i++) {
+    const life = 1600 + hsh(i) * 1400;
+    const t = ((now + hsh(i + 3) * life) % life) / life;
+    if (!pumping && hsh(i + 7) < 0.6) continue;
+    const x = cx + (hsh(i + 1) - 0.5) * 16 + Math.sin(t * 6 + i) * 6 + t * 18;
+    const yy = top - t * 70;
+    g.fillStyle = `rgba(255,${150 + Math.round(hsh(i + 2) * 80)},70,${((1 - t) * 0.9).toFixed(2)})`;
+    g.fillRect(x, yy, 1.8, 1.8);
+  }
+  // A breath of smoke on each push, thin.
+  for (let i = 0; i < 4; i++) {
+    const t = (now / 3200 + i / 4) % 1;
+    g.fillStyle = `rgba(60,56,58,${(0.14 * Math.sin(t * Math.PI) * (pumping ? 1 : 0.5)).toFixed(3)})`;
+    g.beginPath();
+    g.arc(cx + t * 26 + Math.sin(i * 2 + t * 3) * 4, top - 8 - t * 60, 6 + t * 14, 0, Math.PI * 2);
+    g.fill();
   }
 }

@@ -36,10 +36,13 @@ const span = (t, a, b) => clamp01((t - a) / (b - a));
 const HARROW = 'General Harrow';
 // His lines (Adrian, Nov 28); Dec 6 he took my two changes (one sentence a subtitle, no "Copy"/"Roger" echo).
 const LINES = ['He’s not aboard.', 'Copy that, proceed to plan B.', 'On my way.'];
-const T = { BARS: 900, IN: [0, 1700], EAR: [500, 1100], Y1: 1500 };
+const T = { BARS: 900, IN: [0, 2400], EAR: [700, 1500], Y1: 2000 };
 T.Y1E = T.Y1 + readMs(LINES[0]);
 T.H1 = T.Y1E + 700;
 T.H1E = T.H1 + readMs(LINES[1]);
+// The land's dissolve, if it needs one: Harrow's subtitle typed and the hand at the ear, done before the glide ahead.
+T.SWAP = T.H1 + 300;
+const SWAP_MS = 2200;
 T.BRAKE = [T.H1 + 600, T.H1E + 2600];
 T.AHEAD = [T.H1E + 150, T.H1E + 1250];
 T.Y2 = T.H1E + 1050;
@@ -105,8 +108,9 @@ const vignette = () =>
     g.fillRect(0, 0, 256, 144);
   });
 
-// you: your player id; name: yours, for your subtitles; done(skipped): once, at the black.
-export function createOffTrain(you, name, done) {
+// you: your player id; name: yours, for your subtitles; done(skipped): once, at the black; keep(ms): the page holds the frame on screen
+// and dissolves it away over ms.
+export function createOffTrain(you, name, done, keep) {
   let start = null;
   let skipAt = null;
   let ended = false;
@@ -148,22 +152,24 @@ export function createOffTrain(you, name, done) {
     return false;
   };
   let C = plan(base);
-  // Over the gorge: the film opens on a dissolve (the page keeps the last frame) to a later stretch of the slopes.
+  // Over the gorge there's no bank to land on. Dec 11 (Adrian: the background changed instantly as the film began): the land goes on as
+  // it was; under Harrow's line, the shot held still, it dissolves slowly to a later stretch of the slopes (T.SWAP).
   const cut = bad(C);
-  if (cut) {
-    base += SAFE_AT - secs(C.a - SPUR_W - 400);
-    C = plan(base);
-  }
+  const skipS = cut ? SAFE_AT - secs(C.a - SPUR_W - 400) : 0;
   // The train world's projection centre this frame (the middle of what it draws, not the camera's middle): everything put on a plane
   // here uses it, so he and the halt and the hotel sit where the world draws them.
   let vxT = null;
+  // Over the gorge the cliff waits for the swap (it would stand in the gorge till then).
+  const none = () => cut && !fired.has('swap');
   trainDev.cliff = {
     back: (g, view, x, s) => {
       vxT = x;
-      drawCliffBack(g, view, x, s, C);
+      if (!none()) drawCliffBack(g, view, x, s, C);
     },
-    near: (g, view, x, s) => drawCliffNear(g, view, x, s, C),
-    hides: (R) => inCliff(C, R),
+    near: (g, view, x, s) => none() || drawCliffNear(g, view, x, s, C),
+    hides: (R) => !none() && inCliff(C, R),
+    // Their train and its fog stay till the glide ahead turns away from them.
+    side: () => fired.has('ahead'),
   };
   const sNow = () => V * (trainDev.at ?? performance.now() / 1000 + trainDev.shift);
 
@@ -262,7 +268,15 @@ export function createOffTrain(you, name, done) {
       // The land follows the film's clock: braked, and held to the film's time.
       if (!ended) trainDev.at = routeAt(t);
       if (t >= T.TOUCH && sTouch === null) sTouch = sAt(T.TOUCH);
+      once('swap', T.SWAP, t, () => {
+        if (!cut) return;
+        keep?.(SWAP_MS);
+        base += skipS;
+        C = plan(base);
+        trainDev.at = routeAt(t);
+      });
       once('ear', T.EAR[0] + 300, t, () => play('squelch'));
+      once('ahead', T.AHEAD[0], t, () => {});
       once('y1', T.Y1E, t, () => play('squelch'));
       once('h1', T.H1 - 120, t, () => (play('squelch'), play('radiohiss')));
       once('h1e', T.H1E, t, () => play('squelch'));

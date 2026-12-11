@@ -466,6 +466,7 @@ async function arrive() {
   const { data, error } = await sb.from('profiles').select().eq('id', user.id).maybeSingle();
   if (error) return;
   profile = data;
+  touch();
   // A new password account brings its name from the form.
   if (!profile && pending) {
     try {
@@ -616,6 +617,41 @@ export async function board(kind) {
   return error ? null : data;
 }
 
+// ---------- Player cards and friends (Dec 11, Adrian: "we can stalk other players as well"; supabase/schema.sql, its last part) ----------
+// Each resolves to null offline, signed out where it needs you, or before that SQL has been run (`missing` then says so).
+let missing = false;
+export const cardsMissing = () => missing;
+const call = async (fn, args) => {
+  await clientReady;
+  if (!sb) return null;
+  await sb.auth.getSession();
+  const { data, error } = await sb.rpc(fn, args);
+  // PGRST202: no such function yet (the SQL hasn't been run).
+  if (error?.code === 'PGRST202' || /function .* does not exist|Could not find the function/i.test(error?.message ?? '')) missing = true;
+  return error ? null : data;
+};
+// Anyone's card by name: { name, title, joined, last_seen, medals, done, wear, gear_k, gear, diff, points, place, secs, friend, me }.
+export async function playerCard(name) {
+  const rows = await call('player_card', { n: name });
+  return rows?.[0] ?? null;
+}
+// Add (keep) or drop a friend; their state after it, or null when it couldn't be done.
+export const befriend = (name, keep) => (profile ? call('befriend', { n: name, keep }) : Promise.resolve(null));
+// [{ name, title, last_seen, points }], most recently seen first.
+export const myFriends = () => (profile ? call('my_friends', {}) : Promise.resolve(null));
+export const myName = () => profile?.name ?? null;
+export const myTitle = () => profile?.title ?? null;
+// Your title on your card ('Recruit' ... 'Crimson', schema.sql's list); false when it didn't save.
+export async function setTitle(title) {
+  if (!profile) return false;
+  const { error } = await sb.from('profiles').update({ title }).eq('id', user.id);
+  if (error) return false;
+  profile = { ...profile, title };
+  return true;
+}
+// Online: the game ticks your last_seen once a minute while it's open and showing.
+const touch = () => profile && !document.hidden && !missing && sb.rpc('touch').then(({ error }) => error?.code === 'PGRST202' && (missing = true));
+
 // `onName(name)`: the account's name, for the campaign save. Only on the home page and the campaign: never mid-room.
 export async function startAccount(setName) {
   onName = setName;
@@ -646,4 +682,6 @@ export async function startAccount(setName) {
   });
   addEventListener('pagehide', () => readSync().dirty && push());
   setInterval(pushTime, 60000);
+  setInterval(touch, 60000);
+  addEventListener('visibilitychange', touch);
 }

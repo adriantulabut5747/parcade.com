@@ -31,20 +31,26 @@
         };
         fit();
         addEventListener('resize', fit);
-        // The Lobby's look (Dec 10, two to choose from; lobby-looks.css): ?look=v|hk|ink, else the last one picked, else v.
-        let look = new URLSearchParams(location.search).get('look');
-        try {
-          if (look) localStorage.setItem('parcade-look', look);
-          else look = localStorage.getItem('parcade-look');
-        } catch {}
-        root.dataset.look = ['v', 'hk', 'ink'].includes(look) ? look : 'v';
       })();
+      // Dec 11 (Adrian: a black screen with only the two top keys, no sign of loading): a game that never started (a script that failed to
+      // load or threw while starting) showed nothing. "Loading" shows from the first paint (#loading-mark), client.js sets `booted`; a
+      // failure before that reloads the page, twice at most, then says so.
+      addEventListener(
+        'error',
+        (e) => {
+          if (window.booted || !(e instanceof ErrorEvent || e.target?.tagName === 'SCRIPT')) return;
+          const n = +(sessionStorage.getItem('parcade-boot') || 0);
+          if (n < 2) return sessionStorage.setItem('parcade-boot', n + 1), setTimeout(() => location.reload(), 1200);
+          const m = document.getElementById('loading-mark');
+          if (m) m.textContent = "Couldn't load. Refresh the page.";
+        },
+        true,
+      );
     </script>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="hub.css" />
     <link rel="stylesheet" href="tape.css" />
     <link rel="stylesheet" href="ink.css" />
-    <link rel="stylesheet" href="lobby-looks.css" />
   </head>
   <body data-screen="">
     <main id="stage">
@@ -70,7 +76,7 @@
       </div>
       <div id="area-tag" hidden></div>
       <!-- Dec 10: shown while the next area builds its pictures (client.js `loadInto`). -->
-      <div id="loading-mark" hidden>Loading</div>
+      <div id="loading-mark">Loading</div>
       <div id="feed" aria-live="polite"></div>
       <div id="banner" hidden></div>
       <div id="boss-card" hidden><span id="bc-tag"></span><b id="bc-name"></b><span id="bc-title"></span></div>
@@ -319,25 +325,35 @@
 
     <!-- The home page (Dec 7, Adrian: the campaign map is home; Tale of the Tape, Topo ground). Three layers for a pad: modes on
          top, the map with the leaderboard pinned right, your whole bag docked below. trail.js draws the map, card, minimap and dock. -->
-    <section id="trail" class="overlay hub" aria-label="Home">
+    <section id="trail" class="overlay hub" aria-label="Home" data-view="lobby">
+      <!-- The Lobby (Dec 11, Adrian: "like a real video game home", after the mobile shooters' lobbies; Ink, done properly). The still of
+           the area you're up to behind it all, dimmed; the start screen once per page load; then you in the middle, your things down the
+           left, the board and the modes down the right. Play opens the areas (data-view 'areas'); PvP and Practice open their panels. -->
+      <div class="hub-back" aria-hidden="true"><img id="hub-back" alt="" decoding="async" hidden /></div>
       <header class="hub-top">
-        <span class="hub-logo">Parcade</span>
-        <nav class="hub-tabs" role="tablist" aria-label="Modes">
+        <!-- You (Dec 8, Adrian): your face, your name, your rank, the account under it. Top left since Dec 11. -->
+        <div class="hub-profile">
+          <button id="hub-card-open" class="hub-card-open" type="button" aria-label="Your player card"></button>
+          <canvas id="hub-avatar" width="72" height="72" aria-hidden="true"></canvas>
+          <div class="hub-profile-text">
+            <button id="trail-you" type="button" aria-label="Change your name"></button>
+            <span class="hub-rank"><i id="hub-rank-gem" class="lb-gem"></i><b id="hub-rank"></b></span>
+            <button id="account-open" type="button">Guest · Sign in</button>
+          </div>
+        </div>
+        <nav class="hub-tabs" role="tablist" aria-label="Chapters">
           <button class="hub-tab on" type="button" role="tab" data-pane="map" aria-selected="true"><span class="t-long">Chapter</span><span class="t-short">Ch</span> 1</button>
           <button class="hub-tab hub-locked" type="button" role="tab" data-pane="ch2" aria-selected="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" /><path d="M17 22v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="4" /></svg><span class="t-long">Chapter</span><span class="t-short">Ch</span> 2</button>
-          <button class="hub-tab" type="button" role="tab" data-pane="pvp" aria-selected="false">PvP</button>
-          <button class="hub-tab" type="button" role="tab" data-pane="practice" aria-selected="false">Practice</button>
         </nav>
         <div class="hub-meta">
           <button class="hub-chip hub-phone" type="button" data-show="board" aria-label="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-6h4v6M10 20V9h4v11M15 20v-8h4v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></button>
-          <button id="trail-bag" class="hub-chip" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14v-3a7 7 0 0 1 14 0v3M9 14h30l-2 26H11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M18 24h12" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg>Bag <kbd>E</kbd></button>
           <button id="trail-diff" class="hub-chip" type="button" aria-label="Difficulty"></button>
           <span id="hub-coins" class="hub-chip" role="img" aria-label="Coins"></span>
+          <button id="hub-shop" class="hub-chip hub-shop" type="button" aria-label="Shop, coming soon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h32l-3 22H11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M17 18c0-5 3-9 7-9s7 4 7 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" /><circle cx="24" cy="29" r="4" fill="currentColor" /></svg><span>Shop</span><small class="hub-soon">Soon</small></button>
           <button class="hub-chip hub-sq settings-open" type="button" aria-label="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 5h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" /><circle cx="24" cy="24" r="6" fill="none" stroke="currentColor" stroke-width="3.5" /></svg></button>
           <div id="hub-dev" class="hub-dev" hidden>
             <button id="hub-dev-open" class="hub-chip" type="button" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14 7 24l10 10M31 14l10 10-10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg>Dev</button>
             <div id="hub-dev-menu" class="hub-dev-menu" hidden>
-              <button id="trail-look" type="button" aria-label="Switch the home page's look"></button>
               <button id="trail-levels" type="button">Gear levels</button>
               <button id="trail-depot" type="button" aria-label="Go to Area 1's truck depot">Depot</button>
               <a id="trail-music" href="music.html" target="_blank" aria-label="Listen to every song">Music</a>
@@ -348,40 +364,56 @@
               <button id="trail-reset" type="button" aria-label="Forget who you've met">Reset</button>
             </div>
           </div>
-          <!-- You, at the bar's far right (Dec 8, Adrian): your Sniper's face, your name, the account under it. -->
-          <div class="hub-profile">
-            <canvas id="hub-avatar" width="72" height="72" aria-hidden="true"></canvas>
-            <div class="hub-profile-text">
-              <button id="trail-you" type="button" aria-label="Change your name"></button>
-              <button id="account-open" type="button">Guest · Sign in</button>
-            </div>
-          </div>
         </div>
       </header>
       <div class="hub-mid">
+        <nav class="hub-side" aria-label="Your things">
+          <button id="trail-bag" class="hub-side-key" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14v-3a7 7 0 0 1 14 0v3M9 14h30l-2 26H11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M18 24h12" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg><span>Bag</span><kbd>E</kbd><i class="hub-dot" hidden></i></button>
+          <button id="hub-clothes" class="hub-side-key" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 7 8 12l-3 11 7 3v15h24V26l7-3-3-11-10-5c-1 4-3 6-6 6s-5-2-6-6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /></svg><span>Clothes</span><i class="hub-dot" hidden></i></button>
+          <button id="hub-runes" class="hub-side-key" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 14v20L24 44 8 34V14z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M24 14v20M17 20l7 5 7-5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg><span>Runes</span><i class="hub-dot" hidden></i></button>
+          <button id="hub-friends" class="hub-side-key" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="7" fill="none" stroke="currentColor" stroke-width="4" /><path d="M5 40c1-8 6-12 13-12s12 4 13 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" /><path d="M31 11a7 7 0 0 1 0 13M36 29c4 2 6 6 7 11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg><span>Friends</span></button>
+        </nav>
+        <aside id="hub-news" class="hub-news" aria-label="News">
+          <button id="hub-news-card" class="hub-news-card" type="button">
+            <span class="hub-news-head"><b id="hub-news-tag" class="hub-news-tag"></b><span id="hub-news-at"></span><i class="hub-dot" hidden></i></span>
+            <b id="hub-news-title" class="hub-news-title"></b>
+            <span id="hub-news-text" class="hub-news-text"></span>
+          </button>
+          <span id="hub-news-dots" class="hub-news-dots" role="group" aria-label="News"></span>
+        </aside>
+        <figure class="hub-stage">
+          <canvas id="hub-you" aria-hidden="true"></canvas>
+          <figcaption><b id="hub-you-name"></b><span id="hub-progress"></span></figcaption>
+        </figure>
+        <div class="hub-modes">
+          <div class="hub-modes-row">
+            <button class="key hub-mode" type="button" data-view="pvp">PvP</button>
+            <button class="key hub-mode" type="button" data-view="practice">Practice</button>
+          </div>
+          <button id="hub-play" class="key key-gold hub-play" type="button"><span class="hub-play-words"><small id="hub-play-area"></small><b id="hub-play-name"></b></span><span class="hub-play-go">Play</span></button>
+        </div>
         <!-- Home: The Lobby (Ink, Dec 10, Adrian's pick of three; it replaces the Deck). One poster for the picked area fills the pane: its
              ground, its boss in his stance, the number and name; its foot is the face-off (you and your kit against him, the reward,
              Fight). Under it the chapter's areas as tiles, the picked one in the middle (A/D or a click), then the chapter's progress. -->
         <div class="hub-pane hub-map" data-pane="map">
           <div id="lobby" class="lobby box">
             <div class="lb-poster">
-              <img id="lb-still" alt="" decoding="async" hidden />
-              <i class="lb-fade"></i>
               <div class="lb-words">
                 <span id="lb-stamp" class="lb-stamp"></span>
                 <b id="lb-no" class="num"></b>
                 <h2 id="trail-name" class="lb-name"></h2>
                 <p id="trail-text" class="lb-text"></p>
+                <span id="lb-win" class="lb-win"><span id="lb-win-art" class="lb-win-art"></span><span class="lb-win-words"><small id="trail-who-label"></small><b id="trail-who-name"></b></span></span>
               </div>
               <canvas id="lb-boss" aria-hidden="true"></canvas>
               <span id="lb-lock" class="lb-lock" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" /><path d="M17 22v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="4" /></svg></span>
             </div>
             <div class="lb-foot">
+              <button id="lb-back" class="key has-k hub-back-btn" type="button">Back</button>
               <span class="lb-you"><b id="lb-you-name"></b><span class="lb-rank"><i id="lb-you-gem"></i><b id="lb-you-rank"></b></span></span>
               <span id="lb-kit" class="lb-kit"></span>
               <span id="lb-vs" class="lb-vs">VS</span>
               <span class="lb-foe"><b id="lb-foe-name"></b><span id="lb-foe-sub"></span></span>
-              <span id="lb-win" class="lb-win"><span id="lb-win-art" class="lb-win-art"></span><span class="lb-win-words"><small id="trail-who-label"></small><b id="trail-who-name"></b></span></span>
               <button id="trail-go" class="key key-gold key-big" type="button"></button>
             </div>
           </div>
@@ -392,6 +424,20 @@
           <div class="ink-mode box">
             <h2 class="hub-panel-title">Chapter 2</h2>
             <p class="hub-panel-text">Opens once Chapter 1 is done.</p>
+            <div class="home-row"><button class="key has-k hub-back-btn" type="button">Back</button></div>
+          </div>
+        </div>
+        <div class="hub-pane hub-panel" data-pane="friends" hidden>
+          <div class="ink-mode box hub-friends">
+            <h2 class="hub-panel-title">Friends</h2>
+            <form id="find-player" class="find-player">
+              <label for="find-name" class="sr-only">A player's name</label>
+              <span class="well join-well"><input id="find-name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Find a player by name" /></span>
+              <button class="key" type="submit">View card</button>
+            </form>
+            <ol id="friend-rows" class="friend-rows"></ol>
+            <p id="friend-note" class="hub-panel-text friend-note"></p>
+            <div class="home-row"><button class="key has-k hub-back-btn" type="button">Back</button></div>
           </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="pvp" hidden>
@@ -408,6 +454,7 @@
             <button class="hub-btn" type="submit">Join</button>
           </form>
           <p id="join-error" role="alert"></p>
+          <div class="home-row"><button class="key has-k hub-back-btn" type="button">Back</button></div>
           </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="practice" hidden>
@@ -423,6 +470,7 @@
             <p id="level-blurb" class="hub-panel-text"></p>
             <div class="home-row">
               <button id="practice-back" class="key" type="button" hidden>Back</button>
+              <button class="key has-k hub-back-btn" type="button">Back</button>
               <button class="hub-go key-gold" type="submit">Start practice</button>
             </div>
           </form>
@@ -436,11 +484,66 @@
           <div class="hub-board-tabs" role="tablist"><button class="on" type="button" role="tab" aria-selected="true">Medals</button><button type="button" role="tab" aria-selected="false">Playtime</button></div>
           <!-- trail.js fills these: the top 50 and you (Dec 8). -->
           <ol class="hub-board-rows"></ol>
-          <div class="hub-board-you"><span>You</span><b>Unranked</b><em id="hub-you-medals"></em></div>
+          <button class="hub-board-you" type="button" aria-label="Your player card"><span>You</span><b>Unranked</b><em id="hub-you-medals"></em></button>
           <p class="hub-board-note"></p>
-          <p class="hub-board-note">© 2026 Adrian Tulabut. All rights reserved.</p>
         </aside>
       </div>
+
+      <div id="hub-title" class="hub-title" hidden>
+        <b class="hub-title-logo">Parcade</b>
+        <i class="hub-title-rule" aria-hidden="true"></i>
+        <p class="hub-title-press"><span class="t-long">Press any key</span><span class="t-short">Tap to start</span></p>
+        <p class="hub-title-foot">© 2026 Adrian Tulabut. All rights reserved.</p>
+      </div>
+
+      <!-- A player card (Dec 11, playercard.js): yours from your plate, anyone's from the board or your friends. -->
+      <section id="pcard" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pc-name" hidden>
+        <div class="pc-panel box">
+          <div class="pc-stage">
+            <span id="pc-online" class="pc-online"></span>
+            <canvas id="pc-you" aria-hidden="true"></canvas>
+          </div>
+          <div class="pc-body">
+            <p id="pc-title" class="pc-title"></p>
+            <h2 id="pc-name" class="pc-name"></h2>
+            <p class="pc-rank"><i id="pc-gem" class="lb-gem"></i><b id="pc-rank"></b><span id="pc-points"></span><span id="pc-place" class="pc-place"></span></p>
+            <dl class="pc-stats">
+              <div><dt>Areas cleared</dt><dd id="pc-done"></dd></div>
+              <div><dt>Playtime</dt><dd id="pc-time"></dd></div>
+              <div><dt>Difficulty</dt><dd id="pc-diff"></dd></div>
+              <div><dt>Joined</dt><dd id="pc-joined"></dd></div>
+            </dl>
+            <div class="pc-row-head"><small>Bosses</small><span id="pc-medal-count"></span></div>
+            <div id="pc-medals" class="pc-medals"></div>
+            <div class="pc-row-head"><small>Gear</small><span id="pc-kit-name"></span></div>
+            <div id="pc-kit" class="pc-kit"></div>
+            <div id="pc-titles" class="pc-titles" role="group" aria-label="Your title" hidden></div>
+            <p id="pc-note" class="pc-note"></p>
+          </div>
+        </div>
+        <div class="ink-foot">
+          <button id="pc-back" class="key has-k" type="button">Back</button>
+          <button id="pc-rename" class="key" type="button">Change name</button>
+          <button id="pc-account" class="key" type="button">Account</button>
+          <span class="ink-gap"></span>
+          <button id="pc-friend" class="key key-gold key-big" type="button">Add friend</button>
+        </div>
+      </section>
+
+      <!-- The shop (Adrian, Dec 11: coming with real money later): greyed, what it will hold. -->
+      <section id="shop-soon" class="overlay" role="dialog" aria-modal="true" aria-labelledby="shop-title" hidden>
+        <div class="shop-panel box">
+          <p class="shop-stamp">Coming soon</p>
+          <h2 id="shop-title" class="title shop-title">Shop</h2>
+          <p class="shop-text">Outfits, titles and plinths for your card. Looks only: nothing you buy changes a fight.</p>
+          <div class="shop-grid" aria-hidden="true">
+            <span class="shop-item"><i></i><b>Outfits</b></span>
+            <span class="shop-item"><i></i><b>Titles</b></span>
+            <span class="shop-item"><i></i><b>Plinths</b></span>
+          </div>
+          <div class="home-row"><button id="shop-back" class="key has-k" type="button">Back</button></div>
+        </div>
+      </section>
 
       <section id="squad" class="overlay" role="dialog" aria-modal="true" aria-labelledby="squad-title" hidden>
         <div class="squad-panel box">

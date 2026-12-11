@@ -54,14 +54,15 @@ const THROAT = -40;
 // The ride: where the floor starts and how fast it goes down (units per ms).
 const RIDE0 = -1500;
 const RIDE_V = 0.02;
-// The fall (units per ms²): Dec 10, about 1 g at the game's 30 units a metre (9.8 m/s² is 0.000294; it was 0.0007, 2.4 g, and fell
-// like a dropped stone in a cartoon); the safeties skating on worn rails take next to nothing off it, they judder. The bay floor, how
-// much the cage crushes on it.
-const GS = 0.0003;
+// Gravity (units per ms²): Dec 11, the game's own (sim.js GRAVITY 1.6 a step at 30 steps a second), the one you, every piece and every
+// body in the film fall by; the car fell at a fifth of it and sank like it was under water while you stood on its floor. The bay floor,
+// how much the cage crushes on it.
+const G = 0.00144;
 const FLOOR_Y = 420;
 const CRUSH = 70;
 // The short yellow hook (this film's only: you can't reach it in the fight): beside the throat, off the crane runway on a short chain.
-const YHX = CX + 150;
+// Dec 11: nearer the throat, so the swing off it lands you on the loft by its own physics (the line's length and angle decide it).
+const YHX = CX + 110;
 const YHTOP = -10;
 const YHY = YHTOP + 44;
 // Where the fight starts: you on the welding loft, him on the floor piece between the scaffold and the planks (campaign.js stop `start`).
@@ -70,14 +71,18 @@ const [YX, YY] = FREIGHT_START.you;
 const [BX, BY] = FREIGHT_START.boss;
 
 // ---------- Times (film ms) ----------
-const T = { GRIT: 2700, FALLS: 2950, THUD: 3600, UP: 4300, REV: 4750, CUT: 5300, CUT_END: 6750, PLATE: 6800, LOOK: 7150, ASK1: 7700 };
+// Dec 11 (Adrian's pick B): he's on the roof from the start of the ride, unseen; GRIT he shifts his weight, two heavy steps across the
+// roof (STEP1, STEP2) bend it over your head, THUD he drops onto one knee over the left. No jump.
+const T = { GRIT: 2700, STEP1: 2950, STEP2: 3280, THUD: 3600, UP: 4300, REV: 4750, CUT: 5300, CUT_END: 6750, PLATE: 6800, LOOK: 7150, ASK1: 7700 };
 // After each pass: when the next ask starts; after the fast taps, the burst, the dead arm out, his roar, the stamps, the cables, the fall.
 const NEXT = [1250, 1200, 700];
 const BRK = { SAG: 300, PULL: 900, OUT: 1300, ROAR: 1500, STAMP1: 2050, STAMP2: 2500, SNAP: [2080, 2330, 2560], FALL: 2620 };
-// After the hook (story ms): it bites, the swing, you let go, you land.
-const H = { BITE: 130, SWING: 160, LET: 1000, LAND: 1450 };
-// After the crash (story ms): his jets, the drop, the landing, standing, his card.
-const E = { JETS: 700, DROP: 1000, LAND: 2300, STAND: 2800, CARD: 3200, OFF: 4700, DONE: 5400 };
+// After the hook (story ms): the line flies, bites; the world's speed comes back over RAMP (the swing, the let-go and the landing are
+// worked out by the pendulum, `lineOf`).
+const H = { BITE: 130, SWING: 160, RAMP: 450 };
+// After you're down on the loft and the cage is down (story ms): his jets up the bay, he lets himself fall, brakes on them (the landing
+// time is the descent's own, `DESC`), stands, his card.
+const E = { JETS: 700, DROP: 1000, STAND: 900, CARD: 1300, OFF: 2800, DONE: 3500 };
 
 // The asks: each 0.8 s (Adrian: "hard enough"); the fast taps 12 in 3 s. The film slows while one asks; a miss plays its death (3 s at
 // most), then goes back to try again.
@@ -120,6 +125,103 @@ function integrate(knots, s) {
   }
   return w;
 }
+
+// A table sampled every `dt` ms: the value at `ms`, straight between samples, held past either end.
+function sample(arr, dt, ms) {
+  const i = Math.max(0, Math.min(arr.length - 1.0001, ms / dt));
+  const k = Math.floor(i);
+  return mix(arr[k], arr[Math.min(arr.length - 1, k + 1)], i - k);
+}
+
+// ---------- His descent up the bay (Dec 11, Adrian: "he jumped like a kid") ----------
+// From his jets in the dark he lets himself fall on low thrust (0.6 g down) till he's coming fast, then brakes on full thrust (0.9 g up)
+// so he meets the floor still moving, a quarter unit a ms, and his knees take the rest. Across, his way over the bay bleeds off evenly to
+// nothing at the floor. Worked out once (the numbers are fixed).
+const DESC = (() => {
+  const top = [560, -170];
+  const v0 = 0.05;
+  const vT = 0.25;
+  const a1 = 0.6 * G;
+  const a2 = 0.9 * G;
+  const span0 = BY - top[1];
+  // The switch speed: the low-thrust fall and the braking add up to the whole height.
+  const v1 = Math.sqrt((span0 + (v0 * v0) / (2 * a1) + (vT * vT) / (2 * a2)) / (1 / (2 * a1) + 1 / (2 * a2)));
+  const t1 = (v1 - v0) / a1;
+  const t2 = (v1 - vT) / a2;
+  const ys = [];
+  const brake = [];
+  const dur = t1 + t2;
+  for (let s = 0; s <= dur + 4; s += 4) {
+    const t = Math.min(s, dur);
+    ys.push(t < t1 ? top[1] + v0 * t + 0.5 * a1 * t * t : top[1] + v0 * t1 + 0.5 * a1 * t1 * t1 + v1 * (t - t1) - 0.5 * a2 * (t - t1) * (t - t1));
+    brake.push(t < t1 ? 0 : 1);
+  }
+  return { top, dur, t1, ys, brake };
+})();
+
+// ---------- The cut plate (Dec 11: it vanished in one frame) ----------
+// Still held by the last tab at the cut's right end, it swings down on it (a plank on a hinge: its angle's acceleration 3g/2L cos θ),
+// the tab tears at 66°, and it drops free, turning as it went, lands on its edge, slaps flat with a bounce or two and lies at the back.
+// Story ms from T.PLATE; x, y (its middle, from the car's middle and the roof's underside), and its turn.
+const PLATE_PATH = (() => {
+  const Lp = HOLE * 2;
+  const out = [];
+  let th = 0;
+  let w = 0;
+  let free = null;
+  let tearAt = null;
+  let landAt = null;
+  for (let s = 0; s <= 2200; s += 2) {
+    if (!free) {
+      w += ((3 * G) / (2 * Lp)) * Math.cos(th) * 2;
+      th += w * 2;
+      // The hinge at the right end (x HOLE), the plate hanging down-left from it.
+      const cx = HOLE - (Lp / 2) * Math.cos(th);
+      const cy = (Lp / 2) * Math.sin(th);
+      if (th >= 1.15) {
+        tearAt = s;
+        // Torn free: the tab drags as it gives, so it keeps a third of the swing's speed and turn.
+        free = { x: cx, y: cy, vx: 0.33 * (Lp / 2) * Math.sin(th) * w, vy: 0.33 * (Lp / 2) * Math.cos(th) * w, a: th, va: 0.33 * w };
+      }
+      out.push([cx, cy, th]);
+      continue;
+    }
+    const f = free;
+    f.vy += G * 2;
+    f.x += f.vx * 2;
+    f.y += f.vy * 2;
+    f.a += f.va * 2;
+    // The car's walls (it's as long as the car is half wide).
+    const reach = (Lp / 2) * Math.abs(Math.cos(f.a)) + 2;
+    if (Math.abs(f.x) > CW - reach) (f.x = Math.sign(f.x) * (CW - reach)), (f.vx *= -0.3);
+    // Its lowest point against the floor's tread (CH below the roof's underside).
+    const half = (Lp / 2) * Math.abs(Math.sin(f.a)) + 3;
+    const floor = CH - 3;
+    if (f.y + half > floor) {
+      f.y = floor - half;
+      if (f.vy > 0.15) {
+        landAt ??= s;
+        f.vy *= -0.22;
+        f.vx *= 0.55;
+        // The edge that strikes first throws it toward flat.
+        f.va = -Math.sign(Math.sin(f.a) * Math.cos(f.a)) * 0.006 * (1 + Math.abs(f.va) * 50);
+      } else {
+        f.vy = 0;
+        f.vx *= 0.9;
+        // Lying: it settles toward flat (a turn of π is flat too), a little proud on the debris.
+        const flat = Math.round(f.a / Math.PI) * Math.PI + 0.06;
+        f.va = (f.va + (flat - f.a) * 0.03) * 0.72;
+      }
+    }
+    out.push([f.x, f.y, f.a]);
+  }
+  return { out, tearAt, landAt };
+})();
+const plateAt = (ms) => {
+  const o = PLATE_PATH.out;
+  const i = Math.max(0, Math.min(o.length - 1, Math.floor(ms / 2)));
+  return o[i];
+};
 
 // ---------- Baked pieces (fixed size, small) ----------
 let BAKED = null;
@@ -311,15 +413,471 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     return a;
   };
   const BK = () => P(3) + BRK.FALL;
-  // The cage's floor when the cables go.
+  // The first four (the rig needs them; the fifth needs the fall, which needs the rig).
+  const ASK4 = () => [T.ASK1, P(0) + NEXT[0], P(1) + NEXT[1], P(2) + NEXT[2]];
+  const bump = (d, w) => {
+    const u = d / w;
+    return u <= -1 || u >= 1 ? 0 : (1 - u * u) ** 2;
+  };
+  const mj = (u) => {
+    u = clamp01(u);
+    return u * u * u * (10 + u * (6 * u - 15));
+  };
+  const hitIn = (u) => {
+    u = clamp01(u);
+    return (u * u * (3 - u)) / 2;
+  };
+  const ring = (dt, amp) => (dt < 0 ? 0 : amp * Math.exp(-dt / 70) * Math.sin(dt / 16));
+
+  // ---------- Him, before the cables go (no height: that's the roof under him, from the rig) ----------
+  // Dec 11 (Adrian's pick B): on the roof from the first frame, unseen in the dark; only the car's list says something heavy rides it.
+  // His lamps wake as he moves; he shifts, takes two slow steps left across the roof (the walk's own frames, the body carried over each
+  // planted foot), turns and drops onto one knee over the left side, facing the middle where he'll cut.
+  // Knelt at the cut's left lip (his arm's hub over the hole, so the arm can swing both ways through it); the stamps and the ride over
+  // the crosshead at the roof's left end.
+  const X0 = CX - 56;
+  const XS = CX - 64;
+  function himPose(t) {
+    const glowK = sm(t, 2300, 3000);
+    const p3 = P(3);
+    if (t < T.GRIT + 250) return { x: CX + 24, f: -1, mc: { pose: ['idle', Math.floor(t / 420) % 4], glowK } };
+    if (t < T.STEP1) {
+      const u = span(t, T.GRIT + 250, T.STEP1);
+      return { x: mix(CX + 24, CX - 12, mj(u)), f: -1, mc: { pose: ['pace', Math.min(2, Math.floor(u * 3))], glowK } };
+    }
+    if (t < T.STEP2) {
+      const u = span(t, T.STEP1 + 40, T.STEP2);
+      return { x: mix(CX - 12, CX - 44, mj(u)), f: -1, mc: { pose: ['pace', 3 + Math.min(2, Math.floor(u * 3))], glowK } };
+    }
+    if (t < T.THUD) {
+      // A pivot on the planted foot: he turns to the middle as he sinks.
+      const u = span(t, T.STEP2 + 60, T.THUD);
+      return { x: mix(CX - 44, X0, mj(u)), f: u < 0.45 ? -1 : 1, mc: { pose: ['crouch', 0], glowK } };
+    }
+    // Down on the knee: the deep end of it, then easing up out of it; up on his feet, the disc spun up on his raised arm; knelt to cut.
+    if (t < T.THUD + 260) return { x: X0, f: 1, mc: { pose: ['land', 1] } };
+    if (t < T.THUD + 560) return { x: X0, f: 1, mc: { pose: ['land', 0] } };
+    if (t < T.UP) return { x: X0, f: 1, mc: { pose: ['crouch', 0] } };
+    if (t < T.REV) return { x: X0, f: 1, mc: { pose: ['idle', Math.floor(t / 420) % 4] } };
+    if (t < T.CUT - 300) return { x: X0, f: 1, mc: { rv: 0 } };
+    // (From here till the arm's torn out the disc rides the ram, drawBoom; his own is off his arm.)
+    if (t < p3 + BRK.OUT) return { x: X0, f: 1, mc: { pose: ['crouch', 0], noDisc: true } };
+    if (t < p3 + BRK.STAMP1 - 280) return { x: mix(X0, XS, mj(span(t, p3 + BRK.ROAR + 300, p3 + BRK.STAMP1 - 300))), f: 1, mc: t > p3 + BRK.ROAR && t < p3 + BRK.ROAR + 500 ? { mv: 'stagger' } : { pose: ['idle', 0] } };
+    // The stamps on the crosshead: the near foot lifted high, then driven down with all his weight behind it.
+    for (const at of [p3 + BRK.STAMP1, p3 + BRK.STAMP2]) {
+      if (t >= at - 280 && t < at) return { x: XS, f: 1, mc: { pose: ['stamp', 0] } };
+      if (t >= at && t < at + 230) return { x: XS, f: 1, mc: { pose: ['stamp', 1] } };
+    }
+    return { x: XS, f: 1, mc: { pose: ['crouch', 0] } };
+  }
+  // The arm's hub, turned with his lean the way mech.js turns his body (about a point 80 up from his feet).
+  const hubOf = (h) => {
+    const a = h.lean ?? 0;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    return [h.x + h.f * (40 * c - 52 * s), h.y + 40 * s + 52 * c - 80];
+  };
+  const ramPoint = (h, b) => {
+    const [hx, hy] = hubOf(h);
+    return [mix(hx, b[0], 0.62), mix(hy, b[1], 0.62)];
+  };
+
+  // ---------- The rig (Dec 11, Adrian: "the physics and animation are kinda cheap": the swings, the disc's extension) ----------
+  // Before the cables go, everything with weight is stepped here every RS ms of story time from the start, and kept; worked out again
+  // whenever an ask is passed (the anchors move, and nothing before them changes). The car hangs on cables (it bounces on them, slowly
+  // damped, at every blow and brake slip) and lists in its guides under his load. The disc hangs off his arm's hub on a three-stage ram:
+  // it has mass (it lags where he aims it, overshoots, carries through a blow that misses), the ram runs in and out no faster than a
+  // ram, and steel stops it: the car's posts and floor plate and the cut's rim. Where it bites, its speed into the steel is lost, it rings,
+  // and the blow comes back up the arm into him and into the car. It spins up, bogs in the cut and on the floor, and stalls in the jam.
+  // His body leans into his reach and rocks against the arm's swings.
+  const RS = 4;
+  // The ram's shortest (barrel and fork, every stage in) and longest (every stage out): drawBoom's BARREL and STAGE.
+  const LMIN = 52;
+  const LMAX = 190;
+  const RAM_V = 0.9;
+  const DR = 22;
+  let RIG = null;
+  const roofAtS = (cy, dentK) => cy - CH - 6 + dentK;
+  function slips() {
+    return [[T.STEP1, 2], [T.STEP2, 3], [T.THUD, 16], [5600, 5], [T.PLATE + (PLATE_PATH.tearAt ?? 300), 4], [P(0) + 600, 6], [P(1) + 450, 6], [P(2) + NEXT[2] + 300, 4], [P(3) + BRK.STAMP1, 10], [P(3) + BRK.STAMP2, 12]].filter((s) => s[0] < 1e8);
+  }
+  function rigBase(t, sl) {
+    let y = RIDE0 + RIDE_V * Math.min(t, T.THUD);
+    for (const [at, amp] of sl) if (t > at) y += amp * ease(clamp01((t - at) / 120));
+    return y;
+  }
+  // The roof's dents (px down) at x: under each step, deep under his knee, his live weight where he stands (dentPre: before the break,
+  // all the rig may ask); and his kick off it in the fall.
+  function dentPre(t, x, hx) {
+    let d = 2.2 * bump(x - hx, 46);
+    if (t >= T.STEP1) d += 1.5 * bump(x - (CX - 12), 30) * ease(clamp01((t - T.STEP1) / 80));
+    if (t >= T.STEP2) d += 2.5 * bump(x - (CX - 44), 32) * ease(clamp01((t - T.STEP2) / 80));
+    if (t >= T.THUD) d += 6 * bump(x - X0, 40) * ease(clamp01((t - T.THUD) / 90));
+    return d;
+  }
+  function dentAt(t, x) {
+    if (t < BK()) return dentPre(t, x, himPose(t).x);
+    const w = wOf(t);
+    if (w >= W_BOOST()) return dentPre(t, x, -1e4) + 6 * bump(x - (XS + 6), 44) * ease(clamp01((w - W_BOOST()) / 60));
+    return dentPre(t, x, XS);
+  }
+  // From p0 to p1 round the hub at fraction u (angle and reach each mixed); `sag` draws the reach in mid-swing.
+  function arcH(hub, p0, p1, u, sag = 0) {
+    const [hx, hy] = hub;
+    const a0 = Math.atan2(p0[0] - hx, p0[1] - hy);
+    const a1 = Math.atan2(p1[0] - hx, p1[1] - hy);
+    const L = mix(Math.hypot(p0[0] - hx, p0[1] - hy), Math.hypot(p1[0] - hx, p1[1] - hy), u) - sag * Math.sin(Math.PI * clamp01(u));
+    const a = mix(a0, a1, u);
+    return [hx + Math.sin(a) * L, hy + Math.cos(a) * L];
+  }
+  const STROKE1 = 420;
+  const STROKE2 = 360;
+  // Where he aims the disc at story time t (the rig's mass follows it), or null while it's on his arm. `w`, `z`: how stiff and how damped
+  // the arm is about it (a hard pull, a lazy wind-up); `lock` when the steel holds it (the cut, the jam).
+  function aimAt(t, cy, roof, hub, jam) {
+    const A = ASK4();
+    const p = passed;
+    if (t < T.CUT - 300) return null;
+    if (t < T.CUT) return { p: [CX - HOLE + 5, mix(roof - 30, roof + 3, hitIn(span(t, T.CUT - 300, T.CUT)))], w: 0.06, z: 0.9 };
+    if (t < T.CUT_END) {
+      // Bogging in the plate and surging free: its way along the cut stutters.
+      const u = span(t, T.CUT, T.CUT_END);
+      const v = clamp01(mj(u) + 0.03 * Math.sin(u * 37) * Math.sin(Math.PI * u));
+      return { p: [mix(CX - HOLE + 5, CX + HOLE - 5, v), roof + 3], w: 0.06, z: 0.9, cut: true };
+    }
+    // Out of the cut and rested over the hole while the plate drops; then drawn up and back, the threat, held cocked through the ask.
+    if (t < A[0] - 450) return { p: [CX + 4, roof - 12], w: 0.024, z: 0.7 };
+    if (p[0] === null || t < p[0] + 40) {
+      const j = t > A[0] ? Math.sin(t / 19) * 1.3 : 0;
+      return { p: [CX - 6 + j, roof - 36 + j * 0.5], w: 0.026, z: 0.55 };
+    }
+    // Ducked: he strikes where you were. The blow goes on through the space you left and bites the floor plate a hand from your back.
+    const p0 = p[0];
+    if (t < p0 + 400) {
+      const u = hitIn(span(t, p0 + 40, p0 + 240));
+      return { p: [mix(CX - 6, CX - 20, u), mix(roof - 36, cy + 40, u)], w: 0.034, z: 0.45 };
+    }
+    // Wrenched up out of the floor, up under the roof, then wound back toward the right wall for the flat swing.
+    const top = [CX + 6, cy - CH + 30];
+    if (t < p0 + 700) return { p: top, w: 0.03, z: 0.75 };
+    if (t < A[1]) return { p: [CX + 58, cy - 32], w: 0.022, z: 0.55 };
+    // The flat swing across into your corner, building speed all the way, aimed through the corner post (the post stops it).
+    const E1 = [CX - 104, cy - 30];
+    const S1 = [CX + 58, cy - 32];
+    const hold1 = Math.max(P(1) + 600, A[1] + STROKE1 + 420);
+    if (t < A[1] + STROKE1) return { p: arcH(hub, S1, E1, hitIn(span(t, A[1], A[1] + STROKE1)), 18), w: 0.036, z: 0.4 };
+    if (t < hold1) return { p: E1, w: 0.036, z: 0.4 };
+    // Down to the floor in the corner, pulled back against the post: cocked for the sweep.
+    if (t < A[2]) return { p: [CX - 74, cy - 6], w: 0.024, z: 0.7 };
+    // Along the floor at your shins, pressed into the plate (it rides it, sparking), aimed through the right post.
+    if (!jam) {
+      const u = hitIn(span(t, A[2], A[2] + STROKE2));
+      return { p: arcH(hub, [CX - 62, cy - 8], [CX + 112, cy - 6], u, 0), w: 0.036, z: 0.4 };
+    }
+    return { p: jam, lock: true };
+  }
+  function rigFresh() {
+    return { t: 0, sl: slips(), dy: 0, dyv: 0, tilt: 0, tiltv: 0, lean: 0, leanv: 0, d: null, rot: 0, spin: 0, jamT: null, jamP: null, last: {}, imp: [], ext: [], cy: [], tl: [], dx: [], ddy: [], rt: [], sp: [], ln: [], tc: [], L: [] };
+  }
+  function rigStep(R) {
+    const t = R.t;
+    const A = ASK4();
+    const dt = RS;
+    const hp = himPose(t);
+    const onRoof = t < BK();
+    const cyBase = rigBase(t, R.sl);
+    const cy = cyBase + R.dy;
+    const roof = roofAtS(cy, dentPre(t, CX, hp.x));
+    const hroof = roofAtS(cy, dentPre(t, hp.x, hp.x));
+    const him = { x: hp.x, y: hroof, f: hp.f, lean: R.lean };
+    const hub = hubOf(him);
+    // Kicks at their moments (the brake slipping: the car drops on its cables and bounces).
+    for (const [at, amp] of R.sl) if (at >= t && at < t + dt) R.dyv += amp * 0.0024;
+    for (const [at, k] of [[T.STEP1, 1], [T.STEP2, 1.3], [T.THUD, 2.6]]) if (at >= t && at < t + dt) R.tiltv += -0.00018 * k;
+    // The car on its cables (2.5 a second, slow to settle) and in its guides (his load lists it toward him).
+    const K = 0.016;
+    R.dyv += (-K * K * R.dy - 2 * 0.16 * K * R.dyv) * dt;
+    R.dy += R.dyv * dt;
+    const tiltRest = onRoof ? Math.max(-0.016, Math.min(0.016, (hp.x - CX) * 0.00018)) : 0;
+    const KT = 0.022;
+    R.tiltv += (KT * KT * (tiltRest - R.tilt) - 2 * 0.3 * KT * R.tiltv) * dt;
+    R.tilt = Math.max(-0.03, Math.min(0.03, R.tilt + R.tiltv * dt));
+    // His wrench on the jammed disc: hauls back, again and again.
+    if (t >= A[3] && t < P(3) && Math.floor(t / 140) !== Math.floor((t - dt) / 140)) {
+      R.leanv -= 0.0003;
+      R.tiltv -= 0.00008;
+    }
+    // The disc.
+    const tgt = aimAt(t, cy, roof, hub, R.jamP);
+    const p3 = P(3);
+    let touch = '';
+    if (t >= p3 + BRK.OUT) R.d = null;
+    else if (tgt || (R.d && t >= p3)) {
+      if (!R.d) {
+        const dx = tgt.p[0] - hub[0];
+        const dy = tgt.p[1] - hub[1];
+        R.d = { a: Math.atan2(dx, dy), av: 0, L: Math.max(LMIN, Math.min(LMAX, Math.hypot(dx, dy))), lv: 0 };
+      }
+      const D = R.d;
+      // Burst: stopped dead and sagging where it was jammed, then torn up out of the hole.
+      let aim = tgt;
+      if (t >= p3) {
+        const jp = R.jamP ?? [hub[0] + Math.sin(D.a) * D.L, hub[1] + Math.cos(D.a) * D.L];
+        if (t < p3 + BRK.PULL) aim = { p: [jp[0], jp[1] + 3 * mj(span(t, p3, p3 + BRK.SAG))], lock: true };
+        else aim = { p: [mix(jp[0], CX, mj(span(t, p3 + BRK.PULL, p3 + BRK.OUT))), mix(jp[1] + 3, roof - 44, mj(span(t, p3 + BRK.PULL, p3 + BRK.OUT)))], w: 0.03, z: 0.8 };
+      } else if (R.jamP) {
+        // Jammed: the post holds it; it rings, then grinds loose toward your feet as he wrenches.
+        const u = t >= A[3] ? span(t, A[3], A[3] + SAY[3].ms * SAY[3].slow) : 0;
+        const r = ring(t - R.jamT, 4);
+        aim = { p: [R.jamP[0] - r - 21 * u + (t >= A[3] ? Math.sin(t / 23) * 1.4 : 0), R.jamP[1] + (t >= A[3] ? Math.sin(t / 31) * 0.8 : 0)], lock: true };
+      }
+      const dx = aim.p[0] - hub[0];
+      const dy = aim.p[1] - hub[1];
+      const aT = Math.atan2(dx, dy);
+      const LT = Math.max(LMIN, Math.min(LMAX, Math.hypot(dx, dy)));
+      const av0 = D.av;
+      if (aim.lock) {
+        D.av = (aT - D.a) / dt;
+        D.lv = (LT - D.L) / dt;
+        D.a = aT;
+        D.L = LT;
+      } else {
+        const w = aim.w ?? 0.028;
+        const z = aim.z ?? 0.5;
+        D.av += (w * w * (aT - D.a) - 2 * z * w * D.av) * dt;
+        D.a += D.av * dt;
+        const wl = 0.035;
+        D.lv += (wl * wl * (LT - D.L) - 2 * 0.85 * wl * D.lv) * dt;
+        D.lv = Math.max(-RAM_V, Math.min(RAM_V, D.lv));
+        D.L = Math.max(LMIN, Math.min(LMAX, D.L + D.lv * dt));
+      }
+      // The ram running out hard: a hiss of oil each time it starts.
+      if (D.lv > 0.32 && !(R.last.lv > 0.32)) R.ext.push(t);
+      R.last.lv = D.lv;
+      // Its swing's angular push comes back into his body.
+      R.leanv -= ((D.av - av0) / dt) * D.L * 0.008 * dt;
+      // Steel: the posts, the floor plate, the roof's underside outside the hole, and the cut's rim against the arm.
+      let x = hub[0] + Math.sin(D.a) * D.L;
+      let y = hub[1] + Math.cos(D.a) * D.L;
+      let vx = Math.sin(D.a) * D.lv + Math.cos(D.a) * D.L * D.av;
+      let vy = Math.cos(D.a) * D.lv - Math.sin(D.a) * D.L * D.av;
+      const hits = [];
+      if (t >= T.PLATE && y > roof + 10 && !aim.lock) {
+        const lo = CX - CW + DR - 4;
+        const hi = CX + CW - DR + 4;
+        const fl = cy - 13;
+        if (x < lo) (hits.push(['post', -vx, x, y]), (x = lo), (vx = Math.max(0, vx)));
+        if (x > hi) (hits.push(['post', vx, x, y]), (x = hi), (vx = Math.min(0, vx)));
+        if (y > fl) (hits.push(['floor', vy, x, y]), (y = fl), (vy = Math.min(0, vy)));
+        const under = roof + 7 + DR - 6;
+        if (Math.abs(x - CX) > HOLE - 6 && y < under) (hits.push(['roof', -vy, x, y]), (y = under), (vy = Math.max(0, vy)));
+        // The arm through the hole: where it crosses the roof's line must stay inside the cut, or it bears on the rim.
+        const xc = hub[0] + ((roof - hub[1]) * (x - hub[0])) / Math.max(1, y - hub[1]);
+        const lim = HOLE - 9;
+        if (Math.abs(xc - CX) > lim) {
+          const side = Math.sign(xc - CX);
+          const a2 = Math.atan2(CX + side * lim - hub[0], roof - hub[1]);
+          const Lc = Math.hypot(x - hub[0], y - hub[1]);
+          hits.push(['rim', Math.abs(D.L * D.av), CX + side * HOLE, roof + 3]);
+          x = hub[0] + Math.sin(a2) * Lc;
+          y = hub[1] + Math.cos(a2) * Lc;
+          vx = 0;
+          vy = Math.max(0, vy);
+        }
+        if (hits.length) {
+          D.a = Math.atan2(x - hub[0], y - hub[1]);
+          D.L = Math.max(LMIN, Math.min(LMAX, Math.hypot(x - hub[0], y - hub[1])));
+          D.lv = vx * Math.sin(D.a) + vy * Math.cos(D.a);
+          D.av = (vx * Math.cos(D.a) - vy * Math.sin(D.a)) / Math.max(1, D.L);
+        }
+      }
+      for (const [k, v, hx2, hy2] of hits) {
+        touch = touch || k;
+        // A blow (not the grind that follows): kept for the film's sparks and sounds, and felt up the arm and in the car.
+        const quiet = R.last[k] !== undefined && t - R.last[k] < 140;
+        R.last[k] = t;
+        if (v > 0.05 && !quiet) {
+          R.imp.push({ t, k, x: hx2, y: hy2, v });
+          R.leanv -= 0.0003 * v * Math.sign(hx2 - hub[0]);
+          R.dyv += (k === 'floor' ? 0.016 : 0.006) * v;
+          R.tiltv += 0.0004 * v * Math.sign(hx2 - CX);
+        }
+      }
+      // The sweep's bite into the right post holds it: the jam.
+      if (!R.jamP && passed[2] !== null && t >= A[2] && hits.some((h) => h[0] === 'post' && h[2] > CX)) {
+        R.jamT = t;
+        R.jamP = [x, y];
+      }
+      if (tgt?.cut) touch = 'cut';
+    } else R.d = null;
+    // The spin: up to speed on a whine, bogging in what it cuts, dead in the jam and once the ram's burst.
+    const want = t < T.REV || t >= p3 || R.jamP ? 0 : touch ? 0.03 : 0.05;
+    const tau = want > R.spin ? 260 : R.jamP ? 50 : touch ? 70 : 420;
+    R.spin = t >= p3 ? 0 : R.spin + (want - R.spin) * Math.min(1, dt / tau);
+    R.rot += R.spin * dt;
+    // His lean: into his reach, against every blow, settling slowly (a heavy body on bent knees).
+    const leanRest = R.d ? 0.07 * clamp01((R.d.L - 60) / 120) + (t >= T.CUT && t < T.CUT_END ? 0.05 : 0) : 0;
+    const KL = 0.018;
+    R.leanv += (KL * KL * (leanRest - R.lean) - 2 * 0.35 * KL * R.leanv) * dt;
+    R.lean = Math.max(-0.14, Math.min(0.14, R.lean + R.leanv * dt));
+    // Kept.
+    R.cy.push(cy);
+    R.tl.push(R.tilt);
+    R.ln.push(R.lean);
+    R.rt.push(R.rot);
+    R.sp.push(R.spin);
+    R.tc.push(touch);
+    if (R.d) {
+      R.dx.push(hub[0] + Math.sin(R.d.a) * R.d.L);
+      R.ddy.push(hub[1] + Math.cos(R.d.a) * R.d.L);
+      R.L.push(R.d.L);
+    } else {
+      R.dx.push(NaN);
+      R.ddy.push(NaN);
+      R.L.push(NaN);
+    }
+    R.t += dt;
+  }
+  function rig(t) {
+    const sig = passed.slice(0, 4).join(',');
+    if (!RIG || RIG.sig !== sig) {
+      RIG = rigFresh();
+      RIG.sig = sig;
+    }
+    const end = Math.min(Math.max(0, t), BK(), 200000);
+    while (RIG.t <= end + RS) rigStep(RIG);
+    return RIG;
+  }
+  // The rig at story time t (held at the break past it).
+  function rigAt(t) {
+    const R = rig(t);
+    const i = Math.max(0, Math.min(R.cy.length - 1.0001, Math.min(t, BK()) / RS));
+    const k = Math.floor(i);
+    const f = i - k;
+    const n = Math.min(R.cy.length - 1, k + 1);
+    const lerp = (a) => mix(a[k], a[n], f);
+    const has = !Number.isNaN(R.dx[k]) && !Number.isNaN(R.dx[n]);
+    return { cy: lerp(R.cy), tilt: lerp(R.tl), lean: lerp(R.ln), rot: lerp(R.rt), spin: R.sp[k], touch: R.tc[k], disc: has ? [lerp(R.dx), lerp(R.ddy)] : null, L: has ? lerp(R.L) : 0 };
+  }
+  // When the sweep bit into the post and stuck (1e9 till then).
+  const JAMT = () => {
+    if (passed[2] === null) return 1e9;
+    const R = rig(Math.min(BK(), passed[2] + 1500));
+    return R.jamT ?? 1e9;
+  };
+  const preY = (t) => rigAt(Math.min(t, BK())).cy;
   const yBreak = () => preY(BK());
-  // World time after the fall starts: real until the boost, then slow; after the hook slower still until you land, then back to full.
+
+  // ---------- The fall (Dec 11, Adrian: "I should see [you] kinda levitating because of the gravity") ----------
+  // Stepped in world time from the break. The car drops at the game's gravity; the overspeed safeties bite the rails three times, hard
+  // (3 g, the car slammed to a crawl, the shoes sparking), and let go; out of the throat his kick off the roof drives it down harder
+  // still. Everything loose inside (you, the cut plate, the chips) moves with the car's falling, not with the floor: in the free fall it
+  // all floats where it was, drifting up off the floor with the push the snap gave it; each bite slams it back down onto the plate
+  // (knees take it, it bounces a little and floats again); his kick throws it all up at the roof. You keep a hand on the mesh (an arm's
+  // reach of rise) till the kick, then you're thrown up to the hole and grab its rim. The plate can't fit back through its own hole;
+  // chips under the hole fly out of it.
+  const BITES = [[430, 140], [950, 140], [1480, 140]];
+  const KICK = 0.75;
+  let FALL = null;
+  function fall() {
+    const yb = yBreak();
+    if (FALL && FALL.yb === yb) return FALL;
+    const D = 2;
+    const F = { yb, D, y: [], v: [], bite: [], hy: [], hv: [], pl: [], pa: [], ch: [], slams: [], kick: null, crash: null, at225: null, sw: null };
+    const pl0 = plateAt(99999);
+    const mk = (h, v, e, cap, a, va, x) => ({ h, v, e, cap, a, va, x });
+    const you0 = mk(0, 0.07, 0.1, 44, 0, 0, CX + 45);
+    const plate = mk(Math.max(0, CH - 3 - pl0[1] - 3), 0.06, 0.25, CH - 18, pl0[2], 0.0012, pl0[0]);
+    const chipsB = [];
+    for (let i = 0; i < 9; i++) {
+      const x = CX - CW + 12 + hash(i * 7.3) * (CW * 2 - 24);
+      chipsB.push(mk(0, 0.05 + 0.05 * hash(i * 3.1), 0.35, Math.abs(x - CX) < HOLE - 6 ? 9999 : CH - 10, hash(i) * TAU, (hash(i * 5.7) - 0.5) * 0.02, x));
+    }
+    const bodies = [you0, plate, ...chipsB];
+    let y = yb;
+    let v = 0.05;
+    for (let w = 0; w < 12000; w += D) {
+      const onRails = y < THROAT + CH + 20;
+      const biting = onRails && BITES.some(([a, b]) => w >= a && w < a + b);
+      if (F.kick === null && y >= 20) {
+        F.kick = w;
+        v += KICK;
+        for (const b of bodies) b.v += KICK * (b === you0 ? 1 : 0.8 + 0.4 * hash(b.x));
+        you0.cap = CH + 6 - 50;
+      }
+      // The bite letting go: the body that was pressed into the plate springs back off it (legs unloading), the rest jumps.
+      if (!biting && F.bite.length && F.bite[F.bite.length - 1]) for (const b of bodies) if (b.h < 0.6) b.v += b === you0 ? 0.12 : 0.05 + 0.08 * hash(b.x + w);
+      const acc = biting ? G - 3 * G : G;
+      v += acc * D;
+      y += v * D;
+      if (F.sw === null && y >= -560) F.sw = w;
+      if (F.at225 === null && y >= 225) F.at225 = w;
+      let crashNow = false;
+      if (y >= FLOOR_Y) {
+        y = FLOOR_Y;
+        if (F.crash === null) (F.crash = w), (crashNow = true);
+        v = 0;
+      }
+      const arel = crashNow ? 0 : acc - G;
+      for (const b of bodies) {
+        b.v += arel * D;
+        if (crashNow) b.v -= 1.2;
+        b.h += b.v * D;
+        b.a += b.va * D;
+        // The plate's low end on the floor as it turns (its middle no lower than half its length times the turn's sine).
+        const low = b === plate ? HOLE * Math.abs(Math.sin(b.a)) : 0;
+        if (b.h < low) {
+          if (b === you0 && b.v < -0.05) F.slams.push([w, -b.v]);
+          // A plate landing on an end tips back toward flat.
+          if (b === plate) b.va -= Math.sin(2 * b.a) * 0.002;
+          if (b.v < -0.05) b.va = -b.va * 0.5 + (hash(w + b.x) - 0.5) * 0.004;
+          b.h = low;
+          b.v = b.v < -0.05 ? -b.v * b.e : 0;
+          if (b.v === 0) b.va *= 0.9;
+        }
+        if (b.h > b.cap) {
+          b.h = b.cap;
+          b.v = b === you0 ? 0 : -Math.abs(b.v) * 0.3;
+        }
+      }
+      F.y.push(y);
+      F.v.push(v);
+      F.bite.push(biting ? 1 : 0);
+      F.hy.push(you0.h);
+      F.hv.push(you0.v);
+      F.pl.push(plate.h);
+      F.pa.push(plate.a);
+      F.ch.push(chipsB.map((b) => [b.h, b.a]));
+      if (F.crash !== null && w > F.crash + 200) break;
+    }
+    F.chipX = chipsB.map((b) => b.x);
+    F.plX = plate.x;
+    F.crash ??= 1e9;
+    F.at225 ??= F.crash;
+    F.sw ??= 0;
+    F.kick ??= F.crash;
+    FALL = F;
+    return F;
+  }
+  function fallAt(w) {
+    const F = fall();
+    const i = Math.max(0, Math.min(F.y.length - 1, Math.floor(w / F.D)));
+    let slam = null;
+    for (const s of F.slams) if (s[0] <= w) slam = s;
+    return { y: sample(F.y, F.D, w), v: F.v[i], biting: F.bite[i], h: sample(F.hy, F.D, w), hv: F.hv[i], ph: F.pl[i], pa: F.pa[i], ch: F.ch[i], slam: slam && { age: w - slam[0], v: slam[1] } };
+  }
+  const W_BOOST = () => fall().kick;
+  const W_CRASH = () => fall().crash;
+  const W_SWITCH = () => fall().sw;
+  // World time after the fall starts: real until the boost, then slow; on the hook the world holds slow while the line bites, then its
+  // speed comes back, you swinging in it (Dec 11: you were moving at full speed in a world at 0.06).
+  const SLOW = () => W_BOOST() - 100;
   function knots() {
     const k = [[0, 1], [SLOW(), 1], [SLOW() + 200, 0.15]];
     const h = passed[4];
     if (h !== null) {
       const s = h - BK();
-      k.push([s, 0.15], [s + 60, 0.06], [s + H.LAND, 0.06], [s + H.LAND + 300, 1]);
+      k.push([s, 0.15], [s + H.BITE, 0.15], [s + H.BITE + H.RAMP, 1]);
     } else if (caught?.k === 4) {
       const s = caught.t - BK();
       k.push([s, 0.15], [s + 400, 1]);
@@ -338,22 +896,19 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     }
     return hi;
   }
-  const fallY = (w) => yBreak() + 0.5 * GS * w * w;
-  // The story ms after the break where the world starts to slow: just before he kicks off the roof (story and world agree till then).
-  const SLOW = () => W_BOOST() - 100;
-  const W_BOOST = () => Math.sqrt((2 * (20 - yBreak())) / GS);
-  const W_CRASH = () => Math.sqrt((2 * (FLOOR_Y - yBreak())) / GS);
-  // The story time of ask 5: the cage's floor at 200 (out of the throat, under the yellow hook).
+  // The story time of ask 5: the cage's floor at 225 (out of the throat, under the yellow hook).
   function askS5() {
-    const w = Math.sqrt((2 * (200 - yBreak())) / GS);
+    const w = fall().at225;
     // Before any hook the knots end at rate 0.15 from SLOW() + 200 (where the world stands at SLOW() + 115).
-    return SLOW() + 200 + (w - SLOW() - 115) / 0.15;
+    return SLOW() + 200 + Math.max(0, w - SLOW() - 115) / 0.15;
   }
   const CRASH = () => (passed[4] === null && caught?.k !== 4 ? 1e9 : sOfW(W_CRASH()));
-  const DONE = () => (passed[4] === null ? 1e9 : CRASH() + E.DONE);
-  // The world time the cage passes y -560: the shaft gives way to the bay.
-  const W_SWITCH = () => Math.sqrt((2 * (-560 - yBreak())) / GS);
   const SWITCH = () => (BK() >= 1e9 ? 1e9 : sOfW(W_SWITCH()));
+  // You down on the loft (story), the cage down, and the beats after them: his jets, his landing, the end.
+  const LANDT = () => (passed[4] === null ? 1e9 : (lineOf(), line.landS));
+  const AFTER = () => Math.max(CRASH(), LANDT() + 250);
+  const HL = () => AFTER() + E.DROP + DESC.dur;
+  const DONE = () => (passed[4] === null ? 1e9 : HL() + E.DONE);
   const restart = (k) => [T.ASK1 - 900, P(0) + 500, P(1) + 600, Math.max(P(2) + 300, JAMT() + 100), BK() + SLOW() + 200][k];
   const current = () => passed.findIndex((d) => d === null);
   const asking = (now, k) => {
@@ -362,31 +917,21 @@ export function freightEntrance(stop, you, boss, card, met, name) {
   };
 
   // ---------- Where everything is at film time t ----------
-  // The cage's floor before the fall: the ride, his landing and the brake slipping under him.
-  function preY(t) {
-    let y = RIDE0 + RIDE_V * Math.min(t, T.THUD);
-    y += jolt(t, T.THUD, 16) + jolt(t, 5600, 5) + jolt(t, T.PLATE, 4) + jolt(t, P(0) + 600, 6) + jolt(t, P(1) + 450, 6) + jolt(t, P(2) + NEXT[2] + 300, 4);
-    y += jolt(t, P(3) + BRK.STAMP1, 10) + jolt(t, P(3) + BRK.STAMP2, 12);
-    return y;
-  }
   function cageY(t) {
     const w = wOf(t);
     if (w === null) return preY(t);
-    const y = Math.min(FLOOR_Y, fallY(w));
-    // Stick-slip while the safeties bite the rails: they grab and let go many times a second, the car stuttering in its fall.
-    return y < THROAT + CH + 20 ? y - 2.6 * Math.abs(Math.sin(w / 19)) * (0.55 + 0.45 * Math.sin(w / 71)) * clamp01(w / 150) : y;
+    return Math.min(FLOOR_Y, fallAt(w).y);
   }
-  // The roof's dent from his landing (its middle, px) and the hole (0 shut, 1 open).
-  const sagOf = (t) => 5 * ease(clamp01((t - T.THUD) / 90));
   const holeOpen = (t) => t >= T.PLATE;
-  const roofAt = (t, cy, x = CX) => cy - CH - 6 + sagOf(t) * (1 - ((x - CX) / (CW + 6)) ** 2);
-  // The cage tilting a little as it falls free, and as he kicks off it.
+  const roofAt = (t, cy, x = CX) => cy - CH - 6 + dentAt(t, x);
+  // The car's list in its guides: his load and every blow before the break; in the fall the safeties grip unevenly (one rail takes more),
+  // a jerk at every bite; his kick tips it.
   function tiltOf(t) {
     const w = wOf(t);
-    if (w === null) return 0;
+    if (w === null) return rigAt(t).tilt;
     const b = W_BOOST();
-    // The safeties grip unevenly (one rail takes more than the other), so the car tips and twists a little as it goes, and shudders.
-    return (0.022 * Math.sin(w / 260) + 0.006 * Math.sin(w / 37)) * clamp01(w / 300) + (w > b ? 0.05 * easeOut(clamp01((w - b) / 220)) : 0);
+    const F = fallAt(w);
+    return rigAt(BK()).tilt * Math.exp(-w / 600) + (0.016 * Math.sin(w / 260) + 0.004 * Math.sin(w / 37)) * clamp01(w / 300) + (F.biting ? 0.012 * Math.sin(w / 23) : 0) + (w > b ? 0.05 * easeOut(clamp01((w - b) / 220)) : 0);
   }
   // How hot the roof is from his jets (0-1), and the bulb (lit, swing).
   const roofHot = (t) => {
@@ -399,219 +944,155 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     if (w !== null && w > W_BOOST()) return 0.5 + 0.45 * hash(Math.floor(now / 60));
     if (t > T.THUD - 40 && t < T.THUD + 380) return Math.floor(now / 37) % 2 ? 0.15 : 1;
     if (t > T.CUT && t < T.CUT_END && hash(Math.floor(now / 70)) < 0.12) return 0.4;
-    if (w !== null && Math.floor(now / 55) % 3 === 0) return 0.3;
+    if (w !== null && (fallAt(w).biting || Math.floor(now / 55) % 3 === 0)) return 0.3;
     return 1;
   }
   const bulbA = (t) => {
     let a = 0.05 * Math.sin(t / 900);
-    // In the fall the bulb floats up on its cord and swings with every judder.
+    // In the fall the bulb floats up on its cord between bites and swings with every one.
     const w = wOf(t);
     if (w !== null) a += (0.35 * Math.sin(w / 170) + 0.12 * Math.sin(w / 41)) * clamp01(w / 400);
-    for (const [at, amp] of [[T.THUD, 0.4], [T.PLATE, 0.15], [P(0) + 600, 0.2], [P(1) + 450, 0.2], [P(3) + BRK.STAMP1, 0.3], [P(3) + BRK.STAMP2, 0.35]]) if (t > at) a += amp * Math.exp(-(t - at) / 1300) * Math.sin(((t - at) / 600) * TAU);
+    for (const [at, amp] of [[T.STEP1, 0.18], [T.STEP2, 0.24], [T.THUD, 0.4], [T.PLATE, 0.15], [P(0) + 600, 0.2], [P(1) + 450, 0.2], [P(3) + BRK.STAMP1, 0.3], [P(3) + BRK.STAMP2, 0.35]]) if (t > at) a += amp * Math.exp(-(t - at) / 1300) * Math.sin(((t - at) / 600) * TAU);
     return a;
   };
 
-  // The disc's middle (world), or null while it's on his arm. Each ask's own path before it's passed; after, it carries on from there.
-  // Dec 10 (Adrian: "the physics ... most importantly those swings of the arm disks"): every move is an arc round his arm's hub, the
-  // boom drawing in or out along it, not a straight slide. Speeds: minimum jerk (Hogan) where the arm starts and stops at rest; a
-  // stroke builds speed all the way and still has it when it meets something (`hitIn`); a wind-up overshoots back before a swing
-  // (anticipation); every impact (the rim, the corner post, the jam) rings back along the line it came in on (a damped recoil).
-  const STOP1 = (cy) => [CX - 54, cy - 56];
-  const JAMX = CX + 66;
-  const S1 = (cy) => [CX + 57, cy - 30];
-  const E1 = (cy) => [CX - 69, cy - 30];
-  const S2 = (cy) => [CX - 60, cy - 13];
-  const STROKE1 = 420;
-  const STROKE2 = 360;
-  // When the floor sweep bites into the post (and stops spinning).
-  const JAMT = () => (passed[2] === null ? 1e9 : ASKS()[2] + STROKE2);
-  const mj = (u) => {
-    u = clamp01(u);
-    return u * u * u * (10 + u * (6 * u - 15));
-  };
-  const hitIn = (u) => {
-    u = clamp01(u);
-    return (u * u * (3 - u)) / 2;
-  };
-  const windUp = (u, k) => mj(u) + k * Math.sin(Math.PI * clamp01(u)) * u * u;
-  const ring = (dt, amp) => (dt < 0 ? 0 : amp * Math.exp(-dt / 70) * Math.sin(dt / 16));
-  const hubAt = (t) => {
-    const h = himAt(t, 0);
-    return h ? hubOf(h) : [CX - 26, roofAt(t, cageY(t)) - 28];
-  };
-  // From p0 to p1 round the hub at fraction u (angle and reach each mixed); `sag` draws the boom in mid-swing; `floor` keeps the
-  // disc on the floor plate (it rides it, sparking).
-  function arc(t, p0, p1, u, sag = 0, floor = Infinity) {
-    const [hx, hy] = hubAt(t);
-    const a0 = Math.atan2(p0[0] - hx, p0[1] - hy);
-    const a1 = Math.atan2(p1[0] - hx, p1[1] - hy);
-    const L = mix(Math.hypot(p0[0] - hx, p0[1] - hy), Math.hypot(p1[0] - hx, p1[1] - hy), u) - sag * Math.sin(Math.PI * clamp01(u));
-    const a = mix(a0, a1, u);
-    return [hx + Math.sin(a) * L, Math.min(floor, hy + Math.cos(a) * L)];
-  }
-  // An impact at `at`: the disc rings back along the line from `from` to `p`.
-  function struck(t, at, from, p, amp) {
-    const dx = p[0] - from[0];
-    const dy = p[1] - from[1];
-    const n = Math.hypot(dx, dy) || 1;
-    const r = ring(t - at, amp);
-    return [p[0] - (dx / n) * r, p[1] - (dy / n) * r];
-  }
-  function before(k, t, cy) {
-    const a = ASKS()[k];
-    const roof = roofAt(t, cy);
-    if (k === 0) {
-      // Drawn up a hand's width into the hole, then down through it at your head, still speeding up as it gets there (a + 220).
-      const up = [CX - 4, roof - 6];
-      if (t < a - 250) return arc(t, [CX - 6, roof + 6], up, mj(span(t, a - 500, a - 250)));
-      return arc(t, up, [CX - 36, cy - 56], hitIn(span(t, a - 250, a + 220)));
-    }
-    if (k === 1) {
-      // Flat across the car from the right wall into your corner: an arc round his hub, the boom drawn in through the middle.
-      return arc(t, S1(cy), E1(cy), hitIn(span(t, a, a + STROKE1)), 19);
-    }
-    if (k === 2) {
-      // Along the floor at your shins into the right post, riding the plate.
-      return arc(t, S2(cy), [JAMX, cy - 13], hitIn(span(t, a, a + STROKE2)), 0, cy - 13);
-    }
-    // Jammed in the post, ground loose toward your feet as he wrenches.
-    const u = span(t, a, a + SAY[3].ms * SAY[3].slow);
-    return [JAMX - 21 * u + Math.sin(t / 23) * 1.4, cy - 13 + Math.sin(t / 31) * 0.8];
-  }
-  function bladeAt(t, cy) {
-    const roof = roofAt(t, cy);
-    const A = ASKS();
-    if (t < T.CUT - 300) return null;
-    if (t < T.CUT) return arc(t, [CX - HOLE, roof - 40], [CX - HOLE, roof + 1], hitIn(span(t, T.CUT - 300, T.CUT)));
-    if (t < T.CUT_END) return [mix(CX - HOLE, CX + HOLE, mj(span(t, T.CUT, T.CUT_END))), roof + 1];
-    if (t < A[0] - 500) return arc(t, [CX + HOLE, roof + 1], [CX - 6, roof + 6], mj(span(t, T.CUT_END, A[0] - 500)), 8);
-    const p = passed;
-    if (p[0] === null || t < p[0]) return before(0, t, cy);
-    // Ducked: he follows you down into the corner till his boom's at full stretch, just over your back, and it rings there; then drawn up,
-    // and wound back past the right wall's corner before the swing.
-    const b0 = before(0, p[0], cy);
-    const hit0 = p[0] + 160;
-    if (t < hit0) return arc(t, b0, STOP1(cy), hitIn(span(t, p[0], hit0)));
-    if (t < p[0] + 520) {
-      const q = struck(t, hit0, b0, STOP1(cy), 5);
-      return [q[0] + Math.sin(t / 19) * 1.2, q[1] + Math.sin(t / 27)];
-    }
-    const top = [CX + 6, cy - CH + 4];
-    if (t < p[0] + 820) return arc(t, STOP1(cy), top, mj(span(t, p[0] + 520, p[0] + 820)), -10);
-    if (t < A[1]) return arc(t, top, S1(cy), windUp(span(t, p[0] + 820, A[1]), 0.35));
-    if (p[1] === null || t < p[1]) return before(1, t, cy);
-    // Dived: the swing carries on into the corner post, rings and grinds there; then down to the floor, drawn back to the left wall.
-    const hit1 = A[1] + STROKE1;
-    if (t < hit1) return before(1, t, cy);
-    if (t < Math.max(p[1] + 600, hit1 + 420)) {
-      const q = struck(t, hit1, S1(cy), E1(cy), 6);
-      return [q[0] + Math.sin(t / 21), q[1]];
-    }
-    if (t < A[2]) return arc(t, E1(cy), S2(cy), windUp(span(t, Math.max(p[1] + 600, hit1 + 420), A[2]), 0.3));
-    if (p[2] === null || t < p[2]) return before(2, t, cy);
-    // Jumped: on into the right post; it bites in and jams, ringing.
-    const jt = JAMT();
-    if (t < jt) return before(2, t, cy);
-    if (t < A[3]) {
-      const q = struck(t, jt, S2(cy), [JAMX, cy - 13], 4);
-      return [q[0] + Math.sin(t / 23) * 1.4, q[1]];
-    }
-    if (p[3] === null || t < p[3]) return before(3, t, cy);
-    // The ram burst: the disc stops dead, the arm sags; then he tears it up out of the hole.
-    const b3 = before(3, p[3], cy);
-    if (t < p[3] + BRK.PULL) return [b3[0], b3[1] + 3 * mj(span(t, p[3], p[3] + BRK.SAG))];
-    if (t < p[3] + BRK.OUT) return arc(t, [b3[0], b3[1] + 3], [CX, roof - 40], mj(span(t, p[3] + BRK.PULL, p[3] + BRK.OUT)));
-    return null;
-  }
-  // Is it spinning (it stops jammed and once the ram's gone)?
-  const spinning = (t) => !(t >= JAMT() && t < P(3)) && t < P(3);
+  // The disc's middle (world), or null while it's on his arm (the rig's).
+  const bladeAt = (t) => rigAt(t).disc;
+  // Is it spinning (it stalls jammed and once the ram's gone)?
+  const spinning = (t) => t < BK() && rigAt(t).spin > 0.008;
 
   // Him: x, feet, facing, his mech state for mech.js, standing or not; null while he's off the picture.
   function himAt(t, now) {
+    if (t < BK()) {
+      const hp = himPose(t);
+      const r = rigAt(t);
+      const y = roofAt(t, r.cy, hp.x);
+      return { x: hp.x, y, f: hp.f, g: true, lean: r.lean, mc: { ...hp.mc, lean: r.lean } };
+    }
     const cy = cageY(t);
-    const roof = roofAt(t, cy);
-    const x0 = CX - 66;
-    if (t < T.THUD - 650) return null;
-    // Down from above, out of the dark of the shaft: falling, not flying.
-    if (t < T.THUD) {
-      const u = span(t, T.THUD - 650, T.THUD);
-      return { x: mix(CX - 135, x0, u), y: roof - 760 * (1 - u * u) - 0, f: 1, g: false, mc: { mv: 'slam', mt: 999 } };
-    }
-    if (t < T.UP) return { x: x0, y: roof, f: 1, g: true, mc: { mv: 'slam', mt: 999 } };
-    if (t < T.REV) return { x: x0, y: roof, f: 1, g: true, mc: {} };
-    if (t < T.CUT - 300) return { x: x0, y: roof, f: 1, g: true, mc: { rv: 0 } };
-    const p3 = P(3);
-    // Knelt over the hole working the arm; wrenching at the jammed disc, the whole body jerks.
-    if (t < p3 + BRK.OUT) {
-      const wr = t >= ASKS()[3] && t < p3 ? Math.sin(t / 60) * 4 * (0.5 + 0.5 * Math.sin(t / 170)) : 0;
-      return { x: x0 + wr, y: roof, f: 1, g: true, mc: { mv: 'slam', mt: 0 } };
-    }
-    if (t < p3 + BRK.STAMP1 - 250) return { x: x0, y: roof, f: 1, g: true, mc: t > p3 + BRK.ROAR && t < p3 + BRK.ROAR + 500 ? { mv: 'stagger' } : {} };
-    // The stamps on the crosshead: a lift of the foot, then down with his weight.
-    const stamp = (at) => (t >= at - 250 && t < at ? -10 * Math.sin((Math.PI * (t - at + 250)) / 250) : 0);
-    const bk = BK();
-    if (t < bk) return { x: x0 + 10, y: roof + stamp(p3 + BRK.STAMP1) + stamp(p3 + BRK.STAMP2), f: 1, g: true, mc: { mv: 'slam', mt: 999 } };
-    // Riding the falling cage, crouched, his jets coughing; then he kicks off it.
+    // Riding the falling cage, crouched, his jets coughing; loading his legs; then he kicks off it (legs and jets: up and away, slowing).
     const w = wOf(t);
     const b = W_BOOST();
-    if (w < b) return { x: x0 + 10, y: roof, f: 1, g: true, mc: { mv: 'slam', mt: 0, jt: w > b - 300 ? 1 : 0 } };
-    const d = w - b;
-    const by = roofAt(sOfW(b), fallY(b));
-    if (d < 700) return { x: x0 + 10 - d * 0.35, y: by - d * 0.55 - d * d * 0.0004, f: -1, g: false, mc: { jt: 2 } };
-    // Gone (nobody sees where) until his jets show up the bay.
-    const cr = CRASH();
-    if (t < cr + E.JETS) return null;
-    const hi = { x: 560, y: -170 };
-    if (t < cr + E.DROP) return { ...hi, y: hi.y + 20 * sm(t, cr + E.JETS, cr + E.DROP), f: 1, g: false, mc: { jt: 2 } };
-    if (t < cr + E.LAND) {
-      const u = span(t, cr + E.DROP, cr + E.LAND);
-      // Braking hard all the way down: bursts, not a hover.
-      const burst = Math.floor((t - cr) / 170) % 2 ? 2 : 1;
-      return { x: mix(hi.x, BX, ease(u)), y: mix(hi.y + 20, BY, u * u * (1.6 - 0.6 * u)), f: 1, g: false, mc: { jt: u > 0.85 ? 2 : burst } };
+    if (w < b) {
+      const load = w > b - 140;
+      return { x: XS, y: roofAt(t, cy, XS), f: 1, g: true, lean: 0, mc: { pose: [load ? 'land' : 'crouch', 0], jt: w > b - 300 ? 1 : 0 } };
     }
-    if (t < cr + E.STAND) return { x: BX, y: BY, f: 1, g: true, mc: { mv: 'slam', mt: 999 } };
-    return { x: BX, y: BY, f: 1, g: true, mc: {} };
+    const d = w - b;
+    const by = roofAt(sOfW(b), fallAt(b).y, XS);
+    if (d < 700) return { x: XS - d * 0.25, y: by - d * 0.75 + 0.5 * 0.15 * G * d * d, f: -1, g: false, lean: -0.08, mc: { pose: ['drop', 0], jt: 2, lean: -0.08 } };
+    // Gone (nobody sees where) until his jets show up the bay.
+    const af = AFTER();
+    if (t < af + E.JETS) return null;
+    const [tx, ty] = DESC.top;
+    if (t < af + E.DROP) {
+      const u = span(t, af + E.JETS, af + E.DROP);
+      return { x: tx, y: ty - 6 * Math.sin(Math.PI * u), f: 1, g: false, lean: -0.03, mc: { pose: ['drop', 0], jt: 2, lean: -0.03 } };
+    }
+    const s = t - af - E.DROP;
+    if (s < DESC.dur) {
+      const u = s / DESC.dur;
+      const brk = sample(DESC.brake, 4, s) > 0.5;
+      // Braking: the jets thrown forward against his way across, so he sits back on them.
+      const ln = brk ? -0.09 * Math.sin(Math.PI * clamp01((s - DESC.t1) / (DESC.dur - DESC.t1))) : 0.02;
+      return { x: mix(tx, BX, 1 - (1 - u) * (1 - u)), y: sample(DESC.ys, 4, s), f: 1, g: false, lean: ln, mc: { pose: ['drop', 0], jt: brk ? 2 : 1, lean: ln } };
+    }
+    // Down: the knees take it to the deep end, the fist to the floor, the body's forward pitch rocking out; then up out of it.
+    const a = s - DESC.dur;
+    const ln = 0.08 * Math.exp(-a / 220) * Math.sin(a / 70 + 0.3);
+    if (a < 300) return { x: BX, y: BY, f: 1, g: true, lean: ln, mc: { pose: ['land', 1], lean: ln } };
+    if (a < 560) return { x: BX, y: BY, f: 1, g: true, lean: ln, mc: { pose: ['land', 0], lean: ln } };
+    if (a < E.STAND) return { x: BX, y: BY, f: 1, g: true, lean: ln, mc: { pose: ['crouch', 0], lean: ln } };
+    return { x: BX, y: BY, f: 1, g: true, lean: 0, mc: {} };
   }
 
-  // The swing on Rods' line from the yellow hook: the line's length and the angle you start at, fixed when it bites.
+  // The swing on Rods' line from the yellow hook (Dec 11: a real pendulum, worked out when the line bites). Most of your fall's speed goes
+  // into the line's stretch and your arms (the bite jolts you); what's left starts the swing, gravity does the rest. You let go at the
+  // moment your fall from there lands you on the loft, and fly the arc to it, turning upright.
   let line = null;
   function lineOf() {
     if (line || passed[4] === null) return line;
-    const h = passed[4];
-    const cy = cageY(h);
-    const hx = CX + 33;
-    const hy = roofAt(h, cy) + 4;
+    const tb = passed[4] + H.BITE;
+    const fy0 = fallYou(tb, 0);
+    const roofB = roofAt(tb, cageY(tb), fy0.x);
+    const hx = fy0.x + 4;
+    const hy = Math.max(roofB + 2, fy0.y - 58);
     const L = Math.hypot(hx - YHX, hy - YHY);
-    line = { L, th0: Math.atan2(hx - YHX, hy - YHY), th1: 0.9 };
+    const th0 = Math.atan2(hx - YHX, hy - YHY);
+    const Lb = L + 26;
+    const Lf = L + 46;
+    const wb = wOf(tb);
+    const F = fallAt(wb);
+    const vDown = F.v - F.hv;
+    let th = th0;
+    let om = (0.2 * vDown * -Math.sin(th0)) / Lb;
+    const ths = [th];
+    let rel = null;
+    const releaseAt = (s) => {
+      const fx = YHX + Math.sin(th) * Lf;
+      const fy = YHY + Math.cos(th) * Lf;
+      const vx = Math.cos(th) * om * Lf;
+      const vy = -Math.sin(th) * om * Lf;
+      const tl = (-vy + Math.sqrt(Math.max(0, vy * vy - 2 * G * (fy - YY)))) / G;
+      return { s, fx, fy, vx, vy, tl, th };
+    };
+    for (let s = 2; s < 6000; s += 2) {
+      om += -(G / Lb) * Math.sin(th) * 2;
+      th += om * 2;
+      ths.push(th);
+      if (om > 0 && th > -0.4) {
+        const r = releaseAt(s);
+        if (r.fx + r.vx * r.tl >= YX) {
+          rel = r;
+          break;
+        }
+      }
+      if (om <= 0 && s > 120) {
+        rel = releaseAt(s);
+        break;
+      }
+    }
+    rel ??= releaseAt(ths.length * 2);
+    rel.dx = YX - (rel.fx + rel.vx * rel.tl);
+    line = { L, th0, ths, rel, wb, Lf, letS: sOfW(wb + rel.s), landS: sOfW(wb + rel.s + rel.tl) };
     return line;
   }
   const lineAt = (th, L) => [YHX + Math.sin(th) * L, YHY + Math.cos(th) * L];
 
+  // You in the falling car (the fall's own stepping): hand on the mesh, floating off the floor, slammed down at each bite; after his kick
+  // thrown up to the hole, hands up to its rim.
+  function fallYou(t, now) {
+    const cy = cageY(t);
+    const w = wOf(t);
+    const F = fallAt(w);
+    const up = w > W_BOOST() ? clamp01((F.h - 40) / 44) : 0;
+    return { x: mix(CX + 45, CX + 30, up), y: cy - F.h, f: 1, fall: F, w, reachUp: up };
+  }
+
   // You: x, feet, facing, and how you're drawn.
   function youAt(t, now) {
     const cy = cageY(t);
-    const A = ASKS();
     const p = passed;
     const lean = CX - CW + 13;
     const you0 = CX - 36;
     const idle = (x, f) => ({ x, y: cy, f, cs: 'idle', ci: Math.floor(now / 110) % 24 });
     if (t < T.GRIT) return { x: lean, y: cy, f: 1, cs: 'idle', ci: Math.floor(now / 110) % 24, tilt: -0.13 };
+    // Off the wall at the creak overhead, a step in, eyes up; the steps overhead, the knee.
     if (t < T.THUD) {
       const u = sm(t, T.GRIT, T.GRIT + 700);
       return { x: mix(lean, you0, u), y: cy, f: 1, cs: u > 0.1 && u < 0.95 ? 'walk' : 'idle', ci: u < 0.95 ? Math.floor(u * 11) % 12 : Math.floor(now / 110) % 24, tilt: -0.13 * (1 - sm(t, T.GRIT, T.GRIT + 260)) };
     }
     if (t < T.THUD + 330) return { x: you0, y: cy, f: 1, cs: 'land', ci: Math.min(11, Math.floor(((t - T.THUD) / 330) * 12)) };
-    // Down low under the sparks while he cuts, up as the plate falls: a hop back off it.
-    // (Dec 10: crouch frame 6-7 is the crouch's risen end, nearly standing: `kneel` drives the crouch from standing, 0, to on one knee,
-    // 1, drawn whole in drawYou.)
+    // Down low under the sparks while he cuts; up and back as the plate swings down at you.
     if (t < T.PLATE) return { x: you0, y: cy, f: 1, kneel: 0.85 * mj((t - T.THUD - 330) / 260) };
     if (t < T.PLATE + 260) return { x: you0 - 4 * sm(t, T.PLATE, T.PLATE + 260), y: cy - Math.sin(Math.PI * span(t, T.PLATE, T.PLATE + 260)) * 8, f: 1, cs: 'air', ci: 3 };
     if (p[0] === null || t < p[0]) return idle(you0 - 4, 1);
-    // Ducked: a lunge into the corner under the roof that's left, dropping onto one knee on the way, head down (minimum jerk, 260 ms);
-    // held there, flinching as the disc rings over your back.
+    // Ducked: a lunge into the corner under the roof that's left, onto one knee on the way, head down; flinching at the bite beside you.
     if (p[1] === null || t < p[1]) {
       const u = mj((t - p[0]) / 260);
-      return { x: mix(you0 - 4, CX - 69, u), y: cy, f: 1, kneel: u, tuck: u, flinch: ring(t - p[0] - 160, 1) };
+      let fl = 0;
+      for (const im of RIG?.imp ?? []) if (im.k === 'floor' && im.t > p[0] && im.t < p[0] + 500) fl = Math.max(fl, ring(t - im.t, 1));
+      // Turned into the corner as you go: your back to the blow.
+      return { x: mix(you0 - 4, CX - 69, u), y: cy, f: u > 0.3 ? -1 : 1, kneel: u, tuck: u, flinch: fl };
     }
     // The dive through under the swing: the game's own dash (dive, front handspring, landing), fast off the mark and slowing.
     const u1 = (t - p[1]) / 430;
@@ -627,41 +1108,41 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     // On the ram: the gun up at it, point blank.
     if (p[3] === null || t < p[3] + 500) return { x: CX - 21, y: cy, f: 1, aimRam: true };
     const bk = BK();
-    // Braced low under his stamps.
-    if (t < bk) return t > p[3] + BRK.STAMP1 - 300 ? { x: CX - 21, y: cy, f: 1, kneel: 0.6 * mj((t - p[3] - BRK.STAMP1 + 300) / 220) } : { x: CX - 21, y: cy, f: 1, cs: 'idle', ci: Math.floor(now / 110) % 24 };
-    // Falling: a hand on the mesh, floating up off the floor; then, the world slowed, pushed up to the hole in the roof.
-    const w = wOf(t);
-    if (p[4] === null || t < p[4]) {
-      const s = t - bk;
-      const float = 8 * clamp01(s / 600);
-      if (s < SLOW() + 200) return { x: CX + 45, y: cy - float, f: 1, hold: true, float: s > 200 };
-      const u = sm(t, bk + SLOW() + 200, A[4]);
-      return { x: mix(CX + 45, CX + 30, u), y: mix(cy - float, roofAt(t, cy) + 50, u), f: 1, reachUp: u };
+    // Braced low under his stamps, then over to the mesh as the cables go.
+    if (t < bk) {
+      if (t > p[3] + BRK.SNAP[0]) {
+        const u = span(t, p[3] + BRK.SNAP[0], bk - 60);
+        return u < 1 ? { x: mix(CX - 21, CX + 45, mj(u)), y: cy, f: 1, cs: 'walk', ci: Math.floor(u * 11) % 12 } : { x: CX + 45, y: cy, f: 1, cs: 'idle', ci: 0 };
+      }
+      return t > p[3] + BRK.STAMP1 - 300 ? { x: CX - 21, y: cy, f: 1, kneel: 0.6 * mj((t - p[3] - BRK.STAMP1 + 300) / 220) } : { x: CX - 21, y: cy, f: 1, cs: 'idle', ci: Math.floor(now / 110) % 24 };
     }
-    // On Rods' line: hands up it, the body hanging under them; one swing, let go, down onto the loft.
-    const h = p[4];
+    if (p[4] === null || t < p[4] + H.BITE) return fallYou(t, now);
+    // On Rods' line (world time from the bite): hands up it, the body hanging under them; one swing, let go, the arc onto the loft.
     const L = lineOf();
-    if (t < h + H.LET) {
-      const u = span(t, h + H.SWING, h + H.LET);
-      const th = mix(L.th0, L.th1, ease(u));
-      const [hx, hy] = lineAt(th, t < h + H.SWING ? L.L : L.L);
+    const tau = wOf(t) - L.wb;
+    if (tau < L.rel.s) {
+      const th = sample(L.ths, 2, tau);
+      // The bite: the line stretches and gives you back, a jolt through your arms.
+      const Lst = L.L * (1 + 0.07 * Math.exp(-tau / 110) * Math.sin(Math.min(Math.PI, tau / 45)));
+      const [hx, hy] = lineAt(th, Lst);
       return { hang: true, hx, hy, th, x: hx + Math.sin(th) * 46, y: hy + Math.cos(th) * 46, f: 1 };
     }
-    const [rx, ry] = lineAt(L.th1, L.L);
-    const fx = rx + Math.sin(L.th1) * 46;
-    const fy = ry + Math.cos(L.th1) * 46;
-    const u = span(t, h + H.LET, h + H.LAND);
-    if (u < 1) return { x: mix(fx, YX, u), y: mix(fy, YY, u) - Math.sin(Math.PI * u) * 34, f: 1, cs: 'air', ci: Math.min(6, Math.floor(u * 7)) };
-    const l = (t - h - H.LAND) / 330;
+    const r = L.rel;
+    const u = tau - r.s;
+    if (u < r.tl) {
+      const k = u / r.tl;
+      return { x: r.fx + r.vx * u + r.dx * k, y: r.fy + r.vy * u + 0.5 * G * u * u, f: 1, cs: 'air', ci: Math.min(6, Math.floor(k * 7)), up: r.vy + G * u < 0, rot: -r.th * (1 - ease(k)) * 0.8 };
+    }
+    const l = (u - r.tl) / 330;
     if (l < 1) return { x: YX, y: YY, f: 1, cs: 'land', ci: Math.min(11, Math.floor(l * 12)) };
     // Turned to the wreck, then to him.
     return { x: YX, y: YY, f: -1, cs: 'idle', ci: Math.floor(now / 110) % 24 };
   }
 
   // ---------- One-shot moments: [name, film ms, what] (times are read fresh: the anchors move them) ----------
+  // Dec 11: the disc's blows, the ram's runs, the safeties' bites and your slams come from the physics (the rig and the fall), not a list.
   const EV = () => {
     const A = ASKS();
-    const p = passed;
     const p3 = P(3);
     const bk = BK();
     const h = P(4);
@@ -671,44 +1152,71 @@ export function freightEntrance(stop, you, boss, card, met, name) {
       ['joint1', 900, () => play('coupling')],
       ['cw', 1700, () => play('swoosh')],
       ['joint2', 2400, () => play('coupling')],
-      ['grit', T.GRIT, () => (play('creak'), grit())],
-      ['falls', T.FALLS, () => play('whoosh')],
+      ['grit', T.GRIT, () => (play('creak'), play('cranegroan'), grit(CX + 24))],
+      ['step1', T.STEP1, () => (play('mechstep'), play('clank'), play('creak'), Fx.addShake(3), (trauma = Math.max(trauma, 0.3)), roofKnock(CX - 12, 0.6))],
+      ['step2', T.STEP2, () => (play('mechstep'), play('clank'), play('creak'), Fx.addShake(4), (trauma = Math.max(trauma, 0.4)), roofKnock(CX - 44, 0.8))],
       ['thud', T.THUD, () => (play('roofboom'), play('heavyland'), play('cranegroan'), play('brakes'), Fx.addShake(9), (trauma = 0.85), (holdUntil = NOW + 130), thudHit())],
       ['up', T.UP, () => (play('hiss'), play('mechstep'))],
       ['rev', T.REV, () => (play('discwhine'), setSong('mechfight', 0, 0.08), setSongLevel(1, 0.3), setMechTier(1))],
       ['cut', T.CUT, () => (play('sawcut'), play('discgrind'), (trauma = Math.max(trauma, 0.3)))],
       ['slip', 5600, () => play('cranegroan')],
-      ['plate', T.PLATE, () => (play('clank'), play('debris'), (trauma = Math.max(trauma, 0.35)))],
-      ['plateland', T.PLATE + 300, () => (play('clank'), chips(CX, cageY(T.PLATE + 300), 6))],
+      ['plate', T.PLATE, () => (play('creak'), play('scrape'))],
+      ['tear', T.PLATE + (PLATE_PATH.tearAt ?? 300), () => (play('tear'), play('clank'), (trauma = Math.max(trauma, 0.35)))],
+      ['plateland', T.PLATE + (PLATE_PATH.landAt ?? 600), () => (play('clank'), play('debris'), Fx.addShake(3), chips(CX + plateAt(PLATE_PATH.landAt ?? 600)[0], cageY(T.PLATE + (PLATE_PATH.landAt ?? 600)) - 4, 8))],
       ['look', T.LOOK, () => play('corewhine')],
       ['in1', A[0] - 500, () => (play('sawup'), play('discgrind'))],
-      ['rim', P(0) + 160, () => (play('scrape'), play('sawcut'))],
       ['slip2', P(0) + 600, () => play('cranegroan')],
       ['wind', P(0) + 820, () => play('discwhine')],
-      ['post1', passed[1] === null ? 1e9 : ASKS()[1] + STROKE1, () => (play('clank'), play('sawcut'), Fx.addShake(3), sparks(CX - 78, cageY(ASKS()[1] + STROKE1) - 30, 16, 1, -1.5, 4))],
       ['low', P(1) + 700, () => play('discgrind')],
-      ['jam', JAMT(), () => (play('slamboom'), play('scrape'), play('snap'), Fx.addShake(5), (trauma = 0.6), sparks(JAMX + 8, cageY(JAMT()) - 13, 22, -1, -2, 5))],
+      ['jam', JAMT(), () => (play('slamboom'), play('scrape'), play('snap'), Fx.addShake(5), (trauma = 0.6), RIG?.jamP && sparks(RIG.jamP[0] + 8, RIG.jamP[1], 22, -1, -2, 5))],
       ['wrench', A[3], () => (play('groan'), play('creak'))],
       ['burst', p3, () => (play('presshiss'), play('steam'), play('tear'), (trauma = 0.55), (holdUntil = NOW + 120), burstRam(p3))],
       ['pull', p3 + BRK.PULL, () => play('scrape')],
       ['roar', p3 + BRK.ROAR, () => (play('chargeroar'), play('roar'))],
-      ['stamp1', p3 + BRK.STAMP1, () => (play('slamboom'), play('cranegroan'), Fx.addShake(7), (trauma = 0.7))],
-      ['stamp2', p3 + BRK.STAMP2, () => (play('slamboom'), play('cranegroan'), Fx.addShake(9), (trauma = 0.8))],
+      ['stamp1', p3 + BRK.STAMP1, () => (play('slamboom'), play('cranegroan'), Fx.addShake(7), (trauma = 0.7), roofKnock(XS + 12, 1))],
+      ['stamp2', p3 + BRK.STAMP2, () => (play('slamboom'), play('cranegroan'), Fx.addShake(9), (trauma = 0.8), roofKnock(XS + 12, 1.2))],
       ...BRK.SNAP.map((s, i) => [`snap${i}`, p3 + s, () => (play('chainsnap'), play('twang'), (trauma = Math.max(trauma, 0.5)))]),
-      ['fall', bk, () => (play('gale'), play('brakes'), play('whip'))],
+      ['fall', bk, () => (play('gale'), play('whip'))],
       ['whip', SWITCH() - 120, () => play('swoosh')],
       ['boost', sOfW(W_BOOST()), () => (play('chargeroar'), play('flame'), play('whoosh'), play('glass'), Fx.addShake(8), (trauma = 0.8), (holdUntil = NOW + 110), boostHit())],
       ['hook', h, () => play('hookfly')],
       ['bite', h + H.BITE, () => (play('hookbite'), play('ropecreak'), (trauma = Math.max(trauma, 0.4)))],
-      ['let', h + H.LET, () => play('whoosh')],
-      ['land', h + H.LAND, () => (play('gritland'), play('woodstep'))],
+      ['let', h < 1e8 ? (lineOf(), line.letS) : 1e9, () => play('whoosh')],
+      ['land', LANDT(), () => (play('gritland'), play('woodstep'))],
       ['crash', cr, () => crashHit(cr, false)],
-      ['jets', cr + E.JETS, () => play('chargeroar')],
-      ['hland', cr + E.LAND, () => (play('heavyland'), play('slamboom'), play('debris'), play('mechstep'), Fx.addShake(10), hallShock(BX, BY, 1), (trauma = 0.9), (holdUntil = NOW + 130), landHit())],
-      ['stand', cr + E.STAND + 200, () => (play('hiss'), play('clank'))],
-      ['card', cr + E.CARD, () => (play('slam'), card(true))],
-      ['cardoff', cr + E.OFF, () => card(false)],
+      ['jets', AFTER() + E.JETS, () => play('chargeroar')],
+      ['hland', HL(), () => (play('heavyland'), play('slamboom'), play('debris'), play('mechstep'), Fx.addShake(10), hallShock(BX, BY, 1), (trauma = 0.9), (holdUntil = NOW + 130), landHit())],
+      ['stand', HL() + E.STAND + 200, () => (play('hiss'), play('clank'))],
+      ['card', HL() + E.CARD, () => (play('slam'), card(true))],
+      ['cardoff', HL() + E.OFF, () => card(false)],
     ];
+    // The disc's blows on the steel, as the rig found them: each its own ring, sparks thrown off the bite, a knock on the camera.
+    for (const im of RIG?.imp ?? []) {
+      if (im.t >= bk) continue;
+      out.push([`imp:${im.k}:${im.t}`, im.t, () => {
+        const v = Math.min(1, im.v / 0.5);
+        if (im.k === 'rim') play('scrape');
+        else (play('clank'), play('sawcut'));
+        if (v > 0.4) play('slamboom');
+        Fx.addShake(2 + 6 * v);
+        trauma = Math.max(trauma, 0.25 + 0.45 * v);
+        sparks(im.x, im.y, Math.round(8 + 22 * v), im.k === 'post' ? (im.x > CX ? -1.5 : 1.5) : 0, im.k === 'floor' ? -2.6 : -1.5, 4 + 3 * v);
+        flashes.push({ x: im.x, y: im.y, at: im.t, ms: 120, r: 70 + 60 * v, a: 0.7, c: '255,210,140' });
+        if (im.k === 'floor') chips(im.x, im.y + 10, 5, -2);
+      }]);
+    }
+    // The ram running out: oil through its seals.
+    for (const at of RIG?.ext ?? []) if (at < bk) out.push([`ext:${at}`, at, () => play('presshiss')]);
+    if (bk < 1e8) {
+      // The safeties biting the rails: the brake's shriek, the car slammed, a shower off the shoes.
+      for (const [w0] of BITES) {
+        if (w0 >= W_BOOST()) continue;
+        const at = sOfW(w0);
+        out.push([`bite:${w0}`, at, () => (play('brakes'), play('clank'), Fx.addShake(6), (trauma = Math.max(trauma, 0.6)))]);
+      }
+      // You hitting the floor plate in the fall.
+      for (const [w0, v] of fall().slams) if (v > 0.12) out.push([`slam:${w0}`, sOfW(w0), () => (play('gritland'), play('clank'))]);
+    }
     return out.filter((e) => e[1] < 1e8);
   };
 
@@ -725,19 +1233,33 @@ export function freightEntrance(stop, you, boss, card, met, name) {
       bits.push({ k: 'dust', x: x + d * R() * spread, y: y - R() * 6, vx: d * (0.8 + R() * 2.4), vy: -0.15 - R() * 0.4, life: 40 + R() * 40, max: 80, s: s * (0.7 + R() * 0.6) });
     }
   }
-  function grit() {
-    for (let i = 0; i < 10; i++) bits.push({ k: 'chip', x: CX - 90 + R() * 180, y: cageY(T.GRIT) - CH - 140 - R() * 80, vx: (R() - 0.5) * 0.3, vy: 0.4 + R(), life: 70, max: 70, s: 0.7 + R() * 0.8, a: R() * TAU, va: 0.1 });
+  // Grit off the roof's underside where his weight moves on it: it sifts down through the car's light.
+  function grit(x, n = 10) {
+    const cy = cageY(lastT);
+    for (let i = 0; i < n; i++) bits.push({ k: 'chip', x: x + (R() - 0.5) * 60, y: cy - CH + 4 + R() * 4, vx: (R() - 0.5) * 0.3, vy: 0.3 + R() * 0.8, life: 80, max: 80, s: 0.6 + R() * 0.7, a: R() * TAU, va: 0.1 });
   }
+  // A step on the roof, from under it: grit and a breath of dust out of the plate's seams over the foot, a fleck or two of rust. A stamp
+  // (k 1 or more) strikes sparks off the crosshead under his foot, and their flash shows him for a moment.
+  function roofKnock(x, k) {
+    const cy = cageY(lastT);
+    if (k >= 1 && lastT > T.UP) {
+      const roof = roofAt(lastT, cy, x);
+      sparks(x, roof - 2, 14, 0, -1.8, 4);
+      flashes.push({ x, y: roof - 6, at: lastT, ms: 220, r: 150, a: 0.85, c: '255,210,150' });
+    }
+    grit(x, Math.round(10 * k));
+    for (let i = 0; i < 6 * k; i++) bits.push({ k: 'dust', x: x + (R() - 0.5) * 50, y: cy - CH + 2, vx: (R() - 0.5) * 0.6, vy: 0.15 + R() * 0.3, life: 60 + R() * 40, max: 100, s: 4 + R() * 4 });
+  }
+  // Down on his knee over the left: the roof bows, the dust comes off it inside, sparks where his knee plate grinds the steel above.
   function thudHit() {
     const cy = cageY(T.THUD);
-    const roof = roofAt(T.THUD, cy);
-    sparks(CX - 66, roof, 14, 0, -1.5, 5, 0.7);
-    chips(CX - 66, roof, 8, -1.5);
-    dust(CX - 66, roof, 10, 50, 5);
-    flashes.push({ x: CX - 66, y: roof, at: T.THUD, ms: 160, r: 160, a: 0.7, c: '255,214,150' });
+    const roof = roofAt(T.THUD, cy, X0);
+    roofKnock(XS, 1.6);
+    sparks(X0 + 20, roof, 10, 0, -1.2, 4, 0.6);
+    flashes.push({ x: X0 + 20, y: roof, at: T.THUD, ms: 140, r: 120, a: 0.55, c: '255,214,150' });
   }
   function burstRam(at) {
-    const b = before(3, at, cageY(at));
+    const b = bladeAt(at) ?? [CX + 40, cageY(at) - 20];
     const h = himAt(at, 0);
     const [rx, ry] = ramPoint(h, b);
     for (let i = 0; i < 26; i++) bits.push({ k: 'oil', x: rx, y: ry, vx: (R() - 0.3) * 4, vy: -1.5 - R() * 3, life: 50 + R() * 30, max: 80, s: 1 + R() * 1.6 });
@@ -785,13 +1307,6 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     chips(BX + 40, BY - 4, 10, -2);
     sparks(BX, BY - 2, 14, 0, -1.4, 5, 0.6);
   }
-
-  // Where your rounds hit his arm's ram: two thirds of the way from his hub to the disc.
-  const hubOf = (h) => [h.x + 40 * h.f, h.y - 28];
-  const ramPoint = (h, b) => {
-    const [hx, hy] = hubOf(h);
-    return [mix(hx, b[0], 0.62), mix(hy, b[1], 0.62)];
-  };
 
   // ---------- Jumps, misses, retries ----------
   // Jump the film to `to` (a dev start or a Skip): earlier moments counted as done, nothing replays.
@@ -1147,7 +1662,8 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     }
     g.restore();
   }
-  // The floor plate, its tread, the cut the floor sweep left; the roof plate he cut out, lying on it.
+  // The floor plate, its tread, the cut the floor sweep left; the roof plate he cut out (hinged down, torn free, fallen, lying at the
+  // back; floating up off the floor in the fall) and the loose chips that float with it.
   function drawFloor(g, t) {
     const cy = cageY(t);
     g.save();
@@ -1161,41 +1677,63 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     for (let k = 4; k < CW * 2 - 2; k += 6) g.fillRect(-CW + k, -2.4, 2.4, 0.9);
     g.fillStyle = '#17181b';
     g.fillRect(-CW, PLATE - 1.5, CW * 2, 1.5);
+    // Where the strike bit the plate: a bright gouge, cooling.
+    for (const im of RIG?.imp ?? []) {
+      if (im.k !== 'floor' || t < im.t) continue;
+      const k = 1 - span(t, im.t, im.t + 2400);
+      g.fillStyle = `rgba(255,${Math.round(120 + 110 * k)},${Math.round(40 + 120 * k)},${(0.3 + 0.6 * k).toFixed(3)})`;
+      g.fillRect(im.x - CX - 9, -2.6, 18, 1.8);
+      g.fillStyle = 'rgba(12,12,14,.6)';
+      g.fillRect(im.x - CX - 7, -1, 14, 1);
+    }
     // The floor sweep's slit, white-hot to dark red, cooling.
     const A = ASKS();
     if (t >= A[2]) {
-      const b = bladeAt(Math.min(t, JAMT()), cy);
-      const x1 = b ? b[0] - CX : JAMX - CX;
-      const k = 1 - span(t, Math.min(t, JAMT()), Math.min(t, JAMT()) + 2600);
+      const jt = Math.min(t, JAMT());
+      const b = bladeAt(jt);
+      const x1 = b ? b[0] - CX : CW - DR;
+      const k = 1 - span(t, jt, jt + 2600);
       g.fillStyle = `rgba(255,${Math.round(120 + 110 * k)},${Math.round(40 + 120 * k)},${(0.35 + 0.65 * k).toFixed(3)})`;
       g.fillRect(-60, -2.2, Math.max(0, x1 + 60), 1.6);
     }
-    // The cut plate: off the roof, down, a bounce, lying tilted at the back.
+    const w = wOf(t);
+    const F = w === null ? null : fallAt(w);
+    // The cut plate.
     if (t >= T.PLATE) {
-      const u = (t - T.PLATE) / 300;
-      const top = -CH - 3;
-      let y;
-      let rot;
-      if (u < 1) {
-        y = mix(top, -3, u * u);
-        rot = 0.6 * u;
-      } else {
-        const v = (t - T.PLATE - 300) / 260;
-        y = -3 - (v < 1 ? Math.sin(Math.PI * v) * 6 : 0);
-        rot = 0.6 + (v < 1 ? -0.45 * v : -0.45);
-      }
+      const [px, py, pa] = plateAt(t - T.PLATE);
+      const lift = F ? F.ph : 0;
+      const turn = F ? F.pa : pa;
       g.save();
-      g.translate(-4, y);
-      g.rotate(rot);
-      g.fillStyle = '#2c2e33';
+      g.translate(px, -CH + py - lift);
+      g.rotate(-turn);
+      // Painted like the roof it came out of (the same plate), its face lit by the bulb so it reads against the mesh.
+      g.fillStyle = '#3a3d44';
       g.fillRect(-HOLE, -3, HOLE * 2, 6);
-      g.fillStyle = '#5a5d64';
-      g.fillRect(-HOLE, -3, HOLE * 2, 1.4);
+      g.fillStyle = '#8a8e96';
+      g.fillRect(-HOLE, -3, HOLE * 2, 1.6);
+      g.fillStyle = '#121316';
+      g.fillRect(-HOLE, 2, HOLE * 2, 1.2);
+      g.fillStyle = 'rgba(10,10,12,.55)';
+      for (const rx of [-HOLE + 8, 0, HOLE - 8]) g.fillRect(rx - 0.8, -1.2, 1.6, 1.6);
+      // Its cut edges, red as they cool; the torn tab bright where it gave.
       const k = 1 - span(t, T.PLATE, T.PLATE + 2400);
       g.fillStyle = `rgba(255,${Math.round(140 + 90 * k)},60,${(0.8 * k).toFixed(3)})`;
       g.fillRect(-HOLE, -3, 1.6, 6);
       g.fillRect(HOLE - 1.6, -3, 1.6, 6);
       g.restore();
+    }
+    // In the fall: the chips and grit lying on the plate float up with everything else.
+    if (F) {
+      const FT = fall();
+      g.fillStyle = 'rgba(40,40,44,.95)';
+      for (let i = 0; i < FT.chipX.length; i++) {
+        const [hh, a] = F.ch[i];
+        g.save();
+        g.translate(FT.chipX[i] - CX, -2 - hh);
+        g.rotate(a);
+        g.fillRect(-1.6 - (i % 3), -0.8, 3.2 + (i % 3) * 2, 1.6);
+        g.restore();
+      }
     }
     g.restore();
   }
@@ -1207,8 +1745,8 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     g.translate(CX, cy);
     g.rotate(tiltOf(t));
     // The roof plate: two pieces either side of the hole once it's cut, dipped where he landed; sooted and glowing after his jets.
-    const sag = sagOf(t);
-    const yAt = (x) => roofT + sag * (1 - (x / (CW + 6)) ** 2);
+    // Dented where he stepped and knelt, bowed under him where he stands.
+    const yAt = (x) => roofT + dentAt(t, CX + x);
     const piece = (a, b) => {
       g.beginPath();
       g.moveTo(a, yAt(a));
@@ -1237,7 +1775,7 @@ export function freightEntrance(stop, you, boss, card, met, name) {
       piece(-CW - 6, CW + 6);
       // The ring being cut: a white-hot line along the plate behind the disc.
       if (t >= T.CUT) {
-        const bx = mix(-HOLE, HOLE, ease(span(t, T.CUT, T.CUT_END)));
+        const bx = Math.min(HOLE, (bladeAt(t)?.[0] ?? CX + HOLE) - CX);
         g.fillStyle = 'rgba(255,226,170,.9)';
         g.fillRect(-HOLE, yAt(0) + 2.5, bx + HOLE, 1.6);
       }
@@ -1245,7 +1783,7 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     const hot = roofHot(t);
     if (hot > 0.02) {
       g.fillStyle = `rgba(255,${Math.round(120 + 80 * hot)},40,${(0.75 * hot).toFixed(3)})`;
-      g.fillRect(-CW - 6, roofT + sag * 0.5 - 1, CW * 2 + 12, 8);
+      g.fillRect(-CW - 6, roofT - 1, CW * 2 + 12, 8);
     }
     const w = wOf(t);
     if (w !== null && w > W_BOOST()) {
@@ -1312,6 +1850,7 @@ export function freightEntrance(stop, you, boss, card, met, name) {
   }
 
   // ---------- You ----------
+  const F_AIR = (p) => p.fall.h >= 0.6;
   const baseOf = (o) => ({ ...o, alpha: 1, label: '' });
   function drawYou(g, o, t, now) {
     if (caught && caught.k < 4) return drawDeath(g, o, t, now);
@@ -1341,29 +1880,42 @@ export function freightEntrance(stop, you, boss, card, met, name) {
       g.restore();
       return;
     }
-    if (p.aimRam || p.hold || p.reachUp !== undefined) {
-      // Drawn whole (the camera's close): the gun up at his ram, a hand on the mesh, or up at the hole's rim.
-      const h = himAt(t, now) ?? { x: CX - 66, y: p.y - 100, f: 1 };
-      const b = bladeAt(t, cageY(t));
+    if (p.aimRam || p.fall) {
+      // Drawn whole (the camera's close): the gun up at his ram; or in the fall, a hand on the mesh, then both up at the hole's rim.
+      const h = himAt(t, now) ?? { x: X0, y: p.y - 100, f: 1 };
+      const b = bladeAt(t);
       const recoil = shots.some((s) => t >= s && t < s + 90) ? -0.18 : 0;
-      let pose = STATES[p.float || p.reachUp !== undefined ? 'air' : 'idle'][1](p.float ? 3 : 0);
+      let pose = STATES.idle[1](0);
       let aim = 0;
       let reach;
+      let turn = tiltOf(t);
       if (p.aimRam && b) {
         const [rx, ry] = ramPoint(h, b);
         aim = Math.atan2(ry - (p.y - 30), rx - p.x) + recoil;
         reach = [[-6, -30], [13 + 3 * Math.cos(aim), -31 + 6 * Math.sin(aim)]];
-      } else if (p.hold) {
-        pose = STATES[p.float ? 'air' : 'crouch'][1](p.float ? 3 : 2);
-        reach = [[CX + CW - 4 - p.x, cageY(t) - CH * 0.62 - p.y], [8, -30]];
-      } else {
-        const ry = roofAt(t, cageY(t)) + 2 - p.y;
-        reach = [[mix(-6, 4, p.reachUp), mix(-30, ry, p.reachUp)], [10, mix(-30, ry + 4, p.reachUp)]];
+      } else if (p.fall) {
+        const F = p.fall;
+        // On the plate just after a slam: the knees take it (deeper the harder), and come back up.
+        const sl = F.slam;
+        const onFloor = F.h < 0.6;
+        const kneel = onFloor && sl && sl.age < 420 ? clamp01(sl.v / 0.3) * 0.85 * (sl.age < 80 ? mj(sl.age / 80) : 1 - mj((sl.age - 80) / 340)) : 0;
+        if (kneel > 0.02) pose = STATES.crouch[1](7 * (1 - kneel));
+        else if (onFloor) pose = STATES.idle[1](0);
+        else {
+          // Afloat: the jump's own top frame, legs loose; a slow turn about the hips with the drift (nothing to stand on).
+          pose = STATES.air[1](F.hv > 0.03 ? 2 : F.hv < -0.03 ? 4 : 3);
+          turn += 0.1 * clamp01(F.h / 30) * Math.sin(p.w / 260) - 0.25 * F.hv;
+        }
+        const meshY = cageY(t) - CH * 0.62 - p.y;
+        const up = p.reachUp;
+        const ry = roofAt(t, cageY(t), p.x) + 2 - p.y;
+        // The near hand keeps the mesh till it's thrown up to the rim; the far one goes up first.
+        reach = [[mix(CX + CW - 4 - p.x, -4, up), mix(meshY, ry, up)], [mix(8, 10, up), mix(-30, ry + 4, up)]];
       }
       g.save();
-      g.translate(p.x, p.y);
-      g.rotate(tiltOf(t));
-      g.translate(-p.x, -p.y);
+      g.translate(p.x, p.y - (p.fall && F_AIR(p) ? 26 : 0));
+      g.rotate(turn);
+      g.translate(-p.x, -(p.y - (p.fall && F_AIR(p) ? 26 : 0)));
       drawHero(g, { ...base, x: p.x, y: p.y, f: p.f, pose, aim, reach, noGun: !p.aimRam });
       g.restore();
       // The hook thrown: from your hand out of the hole up to the yellow hook.
@@ -1454,22 +2006,15 @@ export function freightEntrance(stop, you, boss, card, met, name) {
   }
   function deathBlade0(k, t, age) {
     const cy = cageY(caught.t);
+    const s = bladeAt(caught.t) ?? [CX - 6, cy - CH - 30];
+    // Each from where the disc was when the ask ran out, on along its blow at the speed it had.
     if (k === 0) {
-      // On down through you to the floor.
-      const s = before(0, caught.t, cy);
-      const u = ease(clamp01(age / 420));
+      const u = hitIn(clamp01(age / 180));
       return [mix(s[0], CX - 39, u), mix(s[1], cy - 14, u)];
     }
-    if (k === 1) {
-      const u = span(caught.t, ASKS()[1], ASKS()[1] + 420);
-      return before(1, mix(ASKS()[1] + u * 420, ASKS()[1] + 420, clamp01(age / 200)), cy);
-    }
-    if (k === 2) {
-      const u = span(caught.t, ASKS()[2], ASKS()[2] + 380);
-      return before(2, mix(ASKS()[2] + u * 380, ASKS()[2] + 380, clamp01(age / 220)), cy);
-    }
+    if (k === 1) return [mix(s[0], CX - CW + DR - 4, ease(clamp01(age / 200))), mix(s[1], cy - 30, ease(clamp01(age / 200)))];
+    if (k === 2) return [mix(s[0], CX + CW - DR + 4, ease(clamp01(age / 220))), mix(s[1], cy - 13, ease(clamp01(age / 220)))];
     // Ripped free and whipped up across the cage.
-    const s = before(3, caught.t, cy);
     const u = ease(clamp01((age - 120) / 260));
     return [mix(s[0], CX - 15, u), mix(s[1], cy - 80, u)];
   }
@@ -1492,11 +2037,11 @@ export function freightEntrance(stop, you, boss, card, met, name) {
       // Crouched in the corner, the flat swing takes you: cut across, the top thrown into the mesh, the legs slumped.
       const x = CX - 66;
       const cutAt = 120;
-      if (age < cutAt) return stampHero(g, { ...base, x, y: cy, f: 1, ground: true, vx: 0, vy: 0, cs: 'crouch', ci: 0 });
+      if (age < cutAt) return stampHero(g, { ...base, x, y: cy, f: -1, ground: true, vx: 0, vy: 0, cs: 'crouch', ci: 0 });
       const s = (age - cutAt) / 1000;
       const hit = Math.min(1, s / 0.12);
       const top = s < 0.12 ? { dx: -14 * hit, dy: -4 * hit, rot: -0.8 * hit } : { dx: -14, dy: Math.min(20, -4 + 0.5 * 1500 * (s - 0.12) ** 2), rot: -0.8 - Math.min(0.6, (s - 0.12) * 2) };
-      halves(g, base, x, cy, 1, ['crouch', 0], 0.1, [0, -16], top, { dx: 2, dy: 0, rot: Math.min(0.3, s) }, hot);
+      halves(g, base, x, cy, -1, ['crouch', 0], 0.1, [0, -16], top, { dx: 2, dy: 0, rot: Math.min(0.3, s) }, hot);
       return;
     }
     if (k === 2) {
@@ -1521,58 +2066,142 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     halves(g, base, x0 + fx, cy + fy, 1, ['air', 3], 0.6, [0, -26], { dx: 12 * s, dy: -6 * s, rot: 4 * s }, { dx: -6 * s, dy: 10 * s, rot: 2.5 * s }, hot);
   }
 
-  // The disc's boom while it works: a housing over his arm's hub (it covers the disc at rest there), a two-stage ram down to a fork, and
-  // the blade turning in it, bigger than his fight one (it's the cut, close). Painted like his body: steel lit from above.
+  // The disc's boom while it works (Dec 11, Adrian: "should be clear that it's an extension"): a hydraulic ram, three stages and a barrel,
+  // each a fixed length. The barrel is bolted to a housing on his arm's hub (it hides his disc at rest there); the stages run out of it
+  // biggest first, each from the mouth of the one before, a gland collar at every mouth; chrome where they've come out, a film of oil on
+  // it, two hoses from the housing to the barrel's head. Your rounds dent whichever stage is where they hit.
+  const BARREL = [-22, 40];
+  const STAGE = 46;
+  const STAGES = [[13, '#9ea2a9', '#e6e8ec', '#555960'], [10, '#a9adb4', '#f0f1f3', '#5e6269'], [7, '#b3b7bd', '#f6f7f8', '#686c73']];
   function drawBoom(g, t, now) {
     const h = himAt(t, now);
     if (!h) return;
-    const cy = cageY(caught && caught.k < 4 ? caught.t : t);
-    const b = caught && caught.k < 4 ? deathBlade(caught.k, t, now - caught.at) : bladeAt(t, cy);
+    const dying = caught && caught.k < 4;
+    const b = dying ? deathBlade(caught.k, t, now - caught.at) : bladeAt(t);
     if (!b) return;
     const [hx, hy] = hubOf(h);
     const L = Math.hypot(b[0] - hx, b[1] - hy);
     const dead = t >= P(3);
+    // How far each stage is out (the fork at the end takes 10).
+    const ext = Math.max(0, L - BARREL[1] - 10);
+    const e = [0, 1, 2].map((i) => Math.max(0, Math.min(STAGE, ext - i * STAGE)));
     g.save();
     g.translate(hx, hy);
     g.rotate(Math.atan2(b[1] - hy, b[0] - hx));
-    const bar = (x0, x1, w, base, lit, dark) => {
+    const tube = (x0, x1, w, base, lit, dark) => {
+      if (x1 <= x0) return;
       g.fillStyle = base;
       g.fillRect(x0, -w / 2, x1 - x0, w);
       g.fillStyle = lit;
-      g.fillRect(x0, -w / 2, x1 - x0, w * 0.28);
+      g.fillRect(x0, -w / 2 + w * 0.14, x1 - x0, w * 0.2);
       g.fillStyle = dark;
-      g.fillRect(x0, w / 2 - w * 0.22, x1 - x0, w * 0.22);
+      g.fillRect(x0, w / 2 - w * 0.26, x1 - x0, w * 0.26);
     };
-    // The inner stage (the ram you shoot): bright steel, dented by your rounds, split and black with oil once it's burst.
-    bar(L * 0.5, L - 9, 7, dead ? '#3a3533' : '#9a9da4', dead ? '#5a5048' : '#e2e4e8', '#55585e');
-    for (const s of shots) {
-      if (t < s) continue;
-      const dx = L * 0.62 + ((s * 7) % 9) - 4;
+    // The hoses first (behind the barrel): from the housing's back to the barrel's head, sagging, lit along their tops.
+    for (const [side, sag] of [[-1, 7], [1, 5]]) {
+      g.strokeStyle = '#111214';
+      g.lineWidth = 3.4;
+      g.beginPath();
+      g.moveTo(-6, side * 11);
+      g.quadraticCurveTo(BARREL[1] * 0.45, side * (11 + sag), BARREL[1] - 5, side * 9);
+      g.stroke();
+      g.strokeStyle = 'rgba(150,150,156,.35)';
+      g.lineWidth = 1;
+      g.stroke();
+    }
+    // The barrel: dark steel, a brass band and the gland nut at its mouth.
+    tube(BARREL[0], BARREL[1], 18, '#33363d', '#6d717a', '#1b1c20');
+    // Its rear cap and the head flange, a brass band, weld seams.
+    g.fillStyle = '#25272c';
+    g.fillRect(BARREL[0] - 3, -8, 4, 16);
+    g.fillStyle = '#c9a24a';
+    g.fillRect(BARREL[1] - 15, -9, 2.5, 18);
+    g.fillStyle = 'rgba(10,10,12,.5)';
+    g.fillRect(BARREL[0] + 12, -9, 1, 18);
+    // The stages, each from the mouth of the one before.
+    let x = BARREL[1];
+    for (let i = 0; i < 3; i++) {
+      const [w, base, lit, dark] = STAGES[i];
+      const ex = e[i];
+      tube(x, x + ex + 4, w, dead && i === 2 ? '#3a3533' : base, dead && i === 2 ? '#5a5048' : lit, dark);
+      // The oil film: a darker streak riding the chrome, thinner toward its tip.
+      if (ex > 6) {
+        g.fillStyle = 'rgba(40,34,26,.28)';
+        g.fillRect(x + 2, -w / 2 + w * 0.42, ex * 0.7, w * 0.12);
+      }
+      // The gland nut at this mouth, wider than the stage coming out of it: dark steel, a lit top, a brass wiper ring.
+      g.fillStyle = '#1f2125';
+      g.fillRect(x - 4, -w / 2 - 3, 6, w + 6);
+      g.fillStyle = '#7b7f87';
+      g.fillRect(x - 4, -w / 2 - 3, 6, 1.4);
+      g.fillStyle = '#b8913e';
+      g.fillRect(x + 1.2, -w / 2 - 1.2, 1.3, w + 2.4);
+      x += ex;
+    }
+    // Your rounds' dents, on whatever stage sits at the ram point (0.62 of the way out).
+    const rp = L * 0.62;
+    for (const sh of shots) {
+      if (t < sh) continue;
       g.fillStyle = 'rgba(30,30,34,.8)';
       g.beginPath();
-      g.arc(dx, -1 + ((s * 3) % 4) - 2, 1.4, 0, TAU);
+      g.arc(rp + ((sh * 7) % 9) - 4, -1 + ((sh * 3) % 4) - 2, 1.4, 0, TAU);
       g.fill();
     }
-    bar(0, L * 0.58, 13, '#3a3d44', '#71757e', '#1c1d21');
-    g.fillStyle = '#c9a24a';
-    g.fillRect(L * 0.58 - 3, -8, 3, 16);
+    // Burst: the last stage split, oil black down it.
+    if (dead) {
+      g.fillStyle = '#0d0c0b';
+      g.fillRect(rp - 6, -4, 12, 8);
+    }
+    // The fork round the disc's axle.
     g.fillStyle = '#25272b';
-    g.fillRect(L * 0.58, -8, 7, 16);
-    g.fillRect(L - 11, -9, 11, 3);
-    g.fillRect(L - 11, 6, 11, 3);
-    g.fillStyle = '#2c2e33';
+    g.fillRect(L - 12, -9, 12, 3);
+    g.fillRect(L - 12, 6, 12, 3);
+    g.fillRect(L - 14, -6, 4, 12);
+    // The trunnion on the end of his arm the barrel turns on: two cheek plates either side of it and the pin through them, a brass cap.
+    g.fillStyle = '#26282d';
     g.beginPath();
-    // Big enough to hide his own disc at rest on the hub (mech.js draws it there).
-    g.roundRect(-23, -23, 46, 46, 8);
+    g.roundRect(-9, -13, 18, 26, 4);
     g.fill();
-    g.fillStyle = '#5c6068';
-    g.fillRect(-20, -22, 40, 4);
+    g.fillStyle = '#4e525a';
+    g.fillRect(-8, -12, 16, 2);
+    g.fillStyle = '#17181b';
+    g.beginPath();
+    g.arc(0, 0, 6.5, 0, TAU);
+    g.fill();
+    g.fillStyle = '#c9a24a';
+    g.beginPath();
+    g.arc(0, 0, 4.2, 0, TAU);
+    g.fill();
+    g.fillStyle = '#f0d48a';
+    g.beginPath();
+    g.arc(-1.2, -1.2, 1.4, 0, TAU);
+    g.fill();
     g.restore();
+    // The disc, turned by its own spin (up on a whine, bogged in the cut, dead in the jam); fast, its teeth blur into a ring.
+    const r = rigAt(dying ? caught.t : t);
+    const rot = dying ? r.rot + (now - caught.at) * 0.04 : r.rot;
+    const spin = dying ? 0.04 : r.spin;
     g.save();
     g.translate(b[0], b[1]);
     g.scale(1.35, 1.35);
-    g.rotate(spinning(t) || caught ? now / 22 : 0.3);
+    g.rotate(rot);
     paintDisc(g, 0.55);
+    if (spin > 0.015) {
+      const k = clamp01((spin - 0.015) / 0.03);
+      g.globalAlpha = 0.35 * k;
+      for (const dr of [0.09, 0.18]) {
+        g.rotate(-dr);
+        paintDisc(g, 0.55);
+        g.rotate(dr);
+      }
+      g.globalAlpha = 0.5 * k;
+      g.strokeStyle = 'rgba(205,210,216,.8)';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(0, 0, 17.5, 0, TAU);
+      g.stroke();
+      g.globalAlpha = 1;
+    }
     g.restore();
   }
   function drawHim(g, o, t, now) {
@@ -1580,7 +2209,7 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     if (!h) return;
     // Kicked off the roof and gone: only his jets show (drawJetsLit) until he comes down the bay.
     const w = wOf(t);
-    if (w !== null && w > W_BOOST() && t < CRASH() + E.JETS) return;
+    if (w !== null && w > W_BOOST() && t < AFTER() + E.JETS) return;
     Mech.drawMech(g, { id: boss, mech: true, ar: MECH_ARMOUR, lives: 5, f: h.f, g: !!h.g, vx: 0, vy: 0 }, h.x, h.y, now, h.mc, o.color);
   }
 
@@ -1626,7 +2255,10 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     }
     // The safeties biting the rails: a hot glow at each shoe while they drag.
     const w = wOf(tc);
-    if (w !== null && cy < THROAT + CH + 20 && !downSet) for (const sx of [-COL + 9, COL - 9]) glow(l, '255,170,90', CX + sx, cy - 6, 70, 0.35 + 0.25 * hash(Math.floor(now / 40) + sx));
+    if (w !== null && cy < THROAT + CH + 20 && !downSet) {
+      const bite = fallAt(w).biting;
+      for (const sx of [-COL + 9, COL - 9]) glow(l, '255,170,90', CX + sx, cy - 6, bite ? 110 : 50, (bite ? 0.6 : 0.15) + 0.25 * hash(Math.floor(now / 40) + sx));
+    }
     // The roof burning after his jets.
     const hot = roofHot(tc);
     if (hot > 0.02 && !downSet) glow(l, '255,140,60', CX, roofAt(tc, cy) - 4, 160, 0.6 * hot);
@@ -1739,7 +2371,8 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     const tc = caught?.k === 4 && t >= CRASH() ? CRASH() : t;
     const cy = cageY(tc);
     const roof = roofAt(tc, cy);
-    let d = { k: 0.94, x: CX, y: cy - CH * 0.5, rx: CW * 2.4, ry: CH * 1.4 };
+    // Dec 11 (pick B): till his disc comes through, the black over the roof is all but whole (only his lamps burn through it).
+    let d = { k: t < T.CUT - 300 ? 0.985 : 0.94, x: CX, y: cy - CH * 0.5, rx: CW * 2.4, ry: CH * 1.4 };
     const w = wOf(tc);
     if (w === null || w <= W_BOOST()) return d;
     // He's gone: the light opens to the yellow hook as the world slows.
@@ -1755,9 +2388,10 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     const cr = CRASH();
     if (t < cr) return d;
     const o = sm(t, cr, cr + 700);
+    const af = AFTER();
     d = { ...d, x: mix(d.x, (yo.x + CX) / 2, o), y: mix(d.y, FLOOR_Y - 90, o), rx: mix(d.rx, 340, o), ry: mix(d.ry, 260, o) };
     // His jets in the near black up the bay; the hall's lights back the moment he lands.
-    d.k = mix(0.94, 0.975, sm(t, cr + E.JETS - 200, cr + E.JETS + 200)) * (1 - ease(span(t, cr + E.LAND, cr + E.LAND + 350)));
+    d.k = mix(0.94, 0.975, sm(t, af + E.JETS - 200, af + E.JETS + 200)) * (1 - ease(span(t, HL(), HL() + 350)));
     return d;
   }
   // One soft buffer (160 px wide, so every edge is blurred again as it scales up): black, the light's hole cut out of it, and over the
@@ -1792,7 +2426,7 @@ export function freightEntrance(stop, you, boss, card, met, name) {
         for (const f of flashes) if (t >= f.at && t - f.at < f.ms) fk = Math.max(fk, f.a * (1 - (t - f.at) / f.ms) * clamp01(1 - Math.abs(f.x - CX) / 260));
         const L = eye.l - 40;
         const R2 = eye.l + eye.w + 40;
-        const top = roof - 55;
+        const top = roof - (t < T.CUT - 300 ? 16 : 55);
         c.globalCompositeOperation = 'source-over';
         c.globalAlpha = 1 - 0.55 * fk;
         if (top > eye.t - 40) {
@@ -1846,8 +2480,9 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     // The ride: wide on the cage coming down the tower, then low under its floor at the drop, then up to the roof as grit sifts.
     if (t < 1800) return { x: CX + 15, y: cy - CH * 0.5 - 10, z: mix(1.12, 1.26, sm(t, 0, 1800)), tau: 1400 };
     if (t < T.GRIT) return { x: CX + 24, y: cy + 60, z: 1.32, tau: 1700 };
-    if (t < T.THUD) return { x: CX - 9, y: roof - 30, z: 1.42, tau: 1300 };
-    // He drops into a still frame; then out to both of you, him on the roof and you under it.
+    // Up at the roof from under it as his weight moves on it: the plate bowing at each step, the black over it, his lamps crossing it.
+    if (t < T.THUD) return { x: CX - 15, y: roof - 12, z: 1.42, tau: 1300 };
+    // Down on his knee into a still frame; then out to both of you, him on the roof and you under it.
     if (t < T.THUD + 120) return { x: CX - 9, y: roof - 30, z: 1.42, tau: 2000, hand: 0.3 };
     if (t < T.REV) return { x: CX - 27, y: cy - 170, z: 1.0, tau: 650, hand: 0.4 };
     if (t < T.CUT) return { x: CX - 45, y: roof - 100, z: 1.5, tau: 1400 };
@@ -1869,13 +2504,17 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     if (p[4] === null) return { x: CX - 15, y: cy - 60, z: mix(1.15, 1.42, sm(t, sOfW(W_BOOST()) + 200, A[4])), tau: 500, hand: 0.3 };
     // The hook and the swing: wide enough for the hook, the loft and the cage dropping away.
     const h = p[4];
-    if (t < h + H.LAND) return { x: mix(CX + 60, (YHX + YX) / 2, sm(t, h, h + H.LAND)), y: mix(cy - 40, 150, sm(t, h, h + H.LAND)), z: mix(1.3, 1.08, sm(t, h, h + 800)), tau: 600 };
+    // The hook and the swing: wide enough for the hook, the loft and the cage dropping away under you (it hits the floor as you swing).
+    const ld = LANDT();
+    if (t < ld) return { x: mix(CX + 60, (YHX + YX) / 2, sm(t, h, ld)), y: mix(cy - 40, 170, sm(t, h, ld)), z: mix(1.3, 1.08, sm(t, h, h + 800)), tau: 600 };
     // From behind you on the loft down to the wreck, then up the bay for his jets, down with him.
     const cr = CRASH();
-    if (t < cr + E.JETS) return { x: (YX + CX) / 2 + 30, y: 300, z: 1.18, tau: 800, hand: t > cr ? 0.5 : 0 };
-    if (t < cr + E.STAND) {
+    const af = AFTER();
+    const hl = HL();
+    if (t < af + E.JETS) return { x: (YX + CX) / 2 + 30, y: 300, z: 1.18, tau: 800, hand: t > cr && t < cr + 900 ? 0.5 : 0 };
+    if (t < hl + E.STAND) {
       const hh = himAt(t, now);
-      return { x: mix((YX + CX) / 2, (hh?.x ?? BX) + 80, sm(t, cr + E.JETS, cr + E.DROP)), y: hh ? Math.max(hh.y - 90, 60) : 200, z: 1.08, tau: 900, hand: t > cr + E.LAND ? 0.6 : 0 };
+      return { x: mix((YX + CX) / 2, (hh?.x ?? BX) + 80, sm(t, af + E.JETS, af + E.DROP)), y: hh ? Math.max(hh.y - 90, 60) : 200, z: 1.08, tau: 900, hand: t > hl && t < hl + 700 ? 0.6 : 0 };
     }
     // Settle onto the fight's own frame (client.js bayCam): the middle between you, the floor where the arena keeps it.
     const z = PHONE ? 1.12 : 1;
@@ -1920,6 +2559,8 @@ export function freightEntrance(stop, you, boss, card, met, name) {
       const t = ft(now);
       const dt = Math.max(0, Math.min(50, t - lastT));
       lastT = t;
+      // The rig stepped up to now first, so its blows are known to the moments below.
+      rig(t);
       if (!caught || caught.k === 4) for (const [n, at, fn] of EV()) if (t >= at && !fired.has(n)) (fired.add(n), fn());
       // The death in the fall: the crash with you in it.
       if (caught?.k === 4 && t >= CRASH() && !fired.has('deathcrash')) (fired.add('deathcrash'), crashHit(CRASH(), true));
@@ -1930,22 +2571,29 @@ export function freightEntrance(stop, you, boss, card, met, name) {
       const fs = wdt / 16.7;
       const cy = cageY(t);
       // Sparks where the blade bites: the roof as it cuts, the rim, the posts, the floor, the jam.
-      const b = caught ? null : bladeAt(t, cy);
+      const b = caught ? null : bladeAt(t);
       if (b && dt > 0 && spinning(t)) {
-        const roof = roofAt(t, cy);
-        const bites = (t >= T.CUT && t < T.CUT_END) || (t >= P(0) && t < P(0) + 520) || (t >= ASKS()[2] && t < JAMT()) || Math.abs(b[1] - roof) < 8;
-        if (bites && R() < 0.8 * (dt / 16.7) * 2) sparks(b[0], b[1] + (t < T.CUT_END ? 0 : 8), 2, (R() - 0.5) * 2, t < T.CUT_END ? 1.5 : -2.2, 3);
-        if (bites && R() < 0.2 * (dt / 16.7)) flashes.push({ x: b[0], y: b[1], at: t, ms: 90, r: 60, a: 0.6, c: '255,210,140' });
-        if (t >= P(0) && t < P(0) + 520 && R() < 0.5) sparks(CX - HOLE, roofAt(t, cy) + 4, 1, -1, -1, 2.5);
+        // Wherever the rig has it against steel (the cut, the floor, a post, the rim), the spinning teeth throw a stream.
+        const touch = rigAt(t).touch;
+        if (touch) {
+          const cut = touch === 'cut';
+          const at = touch === 'floor' ? [b[0], b[1] + DR - 4] : touch === 'post' ? [b[0] + Math.sign(b[0] - CX) * (DR - 4), b[1]] : touch === 'rim' ? [b[0] < CX ? CX - HOLE : CX + HOLE, roofAt(t, cy) + 4] : [b[0], b[1]];
+          if (R() < 1.6 * (dt / 16.7)) sparks(at[0], at[1], 2, (R() - 0.5) * 2 + (touch === 'post' ? -Math.sign(b[0] - CX) * 1.5 : 0), cut ? 1.5 : -2.2, 3);
+          if (R() < 0.2 * (dt / 16.7)) flashes.push({ x: at[0], y: at[1], at: t, ms: 90, r: 60, a: 0.6, c: '255,210,140' });
+        }
       }
       if (caught && caught.k < 4 && now - caught.at < 700 && R() < 0.6) {
         const db = deathBlade(caught.k, t, now - caught.at);
         sparks(db[0] + (R() - 0.5) * 24, db[1] + (R() - 0.5) * 24, 1, (R() - 0.5) * 3, -1.5, 4);
       }
       // The jammed disc fighting the post as he wrenches.
-      if (t >= ASKS()[3] && t < P(3) && !caught && R() < 0.4) sparks(JAMX + 6, cy - 13, 1, -1.5, -1.6, 3);
+      if (t >= ASKS()[3] && t < P(3) && !caught && RIG?.jamP && R() < 0.4) sparks(RIG.jamP[0] + 14, RIG.jamP[1], 1, -1.5, -1.6, 3);
       // The safeties dragging down the rails in the fall.
-      if (w !== null && w < W_SWITCH() + 500 && cy < THROAT + CH + 20 && wdt > 0) for (const sx of [-COL + 9, COL - 9]) if (R() < 0.9) sparks(CX + sx, cy - 6, 2, 0, -3.5, 2);
+      // The safeties on the rails in the fall: a shower off both shoes while they bite, a few as they skate between.
+      if (w !== null && cy < THROAT + CH + 20 && wdt > 0) {
+        const bite = fallAt(w).biting;
+        for (const sx of [-COL + 9, COL - 9]) if (R() < (bite ? 1 : 0.18)) sparks(CX + sx, cy - 6, bite ? 4 : 1, 0, -3.5, bite ? 3 : 2);
+      }
       // Smoke wisping in through the hole after his jets, a few.
       if (roofHot(t) > 0.2 && R() < 0.25 * fs) bits.push({ k: 'smoke', x: CX + (R() - 0.5) * 60, y: roofAt(t, cy) + 10, vx: (R() - 0.5) * 0.4, vy: 0.2 + R() * 0.3, life: 50, max: 50, s: 3 + R() * 3 });
       // Embers off the wreck.
@@ -2168,7 +2816,9 @@ export function freightEntrance(stop, you, boss, card, met, name) {
     },
     gone: (now) => barsOut !== null && now - barsOut > 900,
     probe: (t) => ({ T, asks: ASKS(), bk: BK(), crash: CRASH(), done: DONE(), you: youAt(t, 0), him: himAt(t, 0), cage: cageY(t), w: wOf(t) }),
-    // Test hook (node runs): pass an ask now as if its key came.
+    // Test hooks (node runs): the physics as worked out; pass an ask now as if its key came.
+    debug: () => ({ rig: RIG, fall: FALL, line, jamT: JAMT(), boost: W_BOOST(), land: LANDT(), after: AFTER(), hl: HL() }),
+    // pass:
     pass(k, t) {
       passed[k] = t;
     },

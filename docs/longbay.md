@@ -390,6 +390,29 @@ Later Dec 10, Adrian: the beam didn't come out of the barrel. Cause: the muzzle,
 tilt (and the stage 3 sweep's turn), so they missed the barrel as drawn, worst at the beam's recoil. mech.js `W2` now carries both turns
 and every live point goes through it. Checked on stills of the shot's first frames.
 
+## Dec 11: "Freight" made real (physics, not tweens)
+
+Adrian: unreal, cheap physics and animation; his picks B (on the roof from the start), A (keep the ram, clearly an extension), the fall
+as pitched. docs/campaign.md "Freight made real" has whose calls. Built in site/hoistfilm.js (mech.js: `mc.pose`, `mc.lean`, `mc.glowK`,
+`mc.noDisc`; mechbody.js poses `pace`, `stamp` 0/1, `drop`, `land` 1):
+- **The rig** (`rig`, `rigStep`, `rigAt`): stepped every 4 ms of story time from 0, redone when an ask is passed. The car bounces on its
+  cables (2.5 Hz, slow to settle) at every brake slip and blow and lists in its guides under his load. The disc hangs off his arm's hub
+  (`hubOf`, turned with his lean the way mech.js turns him) on a ram: angle on a damped spring about where he aims it (`aimAt`), reach
+  at a ram's speed (0.9 a ms) between `LMIN` 52 and `LMAX` 190; the posts, floor plate, roof underside and the cut's rim stop it
+  (blows in `imp`: sparks, sound, a kick into him and the car). Spin up on REV, bogged in contact, dead in the jam. The duck's strike
+  carries on through where you were and bites the floor; the sweep's bite into the right post is the jam (`jamT`).
+- **The ram** (`drawBoom`): barrel `[-22, 40]` on a trunnion pin at his arm's end (his own disc off, `noDisc`), three stages of 46 that
+  run out biggest first, gland nuts with brass wipers, chrome with an oil film, two hoses; the disc's teeth blur at speed.
+- **The fall** (`fall`, `fallAt`): world time, the game's gravity `G`; the safeties bite at 430, 950, 1480 ms (3 g, 140 ms); his kick at
+  floor 20 adds 0.75 down. You, the plate and nine chips float with the car's fall: a push off the floor at the snap and each bite's
+  release, slammed down by each bite (`slams`), thrown up by the kick (you grab the rim at 94; chips under the hole fly out).
+- **The swing** (`lineOf`): a pendulum off the yellow hook (now `CX + 110`), 80% of your speed lost in the line's stretch (a jolt),
+  let go the moment your fall lands you on the loft (correction under 1 px). The world's slow motion ends over `H.RAMP` after the bite,
+  so you swing at full speed while the cage hits the floor under you. His beats run from `AFTER()` (cage down and you landed).
+- **His descent** (`DESC`): low thrust till fast, braking on full to meet the floor at 0.25 a ms, deep landing frame, rise.
+- **The plate** (`PLATE_PATH`): hinged on the cut's last tab, tears at 66°, keeps a third of its swing, walls stop it, flat by 1.2 s.
+- Dev: `debug()` on the entrance gives the rig, fall and line (node probes). Test: `node browser-tests/freight-run.mjs`.
+
 ## Dec 10, latest: "Freight" in the dark, the car 1.5x
 
 Adrian: the elevator bigger, "a deep deep vignette" on it, "we don't know it's a mech" till the end: curiosity. His answers: 1.5x;

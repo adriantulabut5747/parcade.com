@@ -17,6 +17,7 @@ import { canvas, clamp01, glow, light, mix, seeded, vgrad, hgrad } from './paint
 import { DZ, VY, drawTop, onPlane, pr, sOf, sides } from './depth.js';
 import { CARS, CRATES, CRATE_H, DECK, RAIL, SALOON, ROOMS, HATCH_W, hatchOf, carOf, BIGS, RAILED, railX, CARD_X, ROOM_MEN } from './trainmap.js';
 import * as Side from './sidetrain.js';
+import { warmCliff } from './hotelcliff.js';
 import { MAFIA, STEPS_PER_SEC } from './sim.js';
 import { play } from './audio.js';
 import { V, fract, smooth, L, segR, segEnd, wrap, weightAt, drawClouds, drawSkyLife, drawSearchlights, drawFireworks, drawTown, drawRival,
@@ -4908,6 +4909,7 @@ export function drawTrainWorld(g, view, camp, now, mix = 0) {
   if (!warmed) {
     warmed = true;
     warmLand();
+    warmCliff();
     Side.usePainter({ piece: (h, x, w, y, hh, k) => paintPiece(h, x, w, y, hh, k, Math.round(x)), lacquer, snowLip });
     Side.usePieces(bigKindAt);
   }
@@ -5026,7 +5028,7 @@ export function drawTrainWorld(g, view, camp, now, mix = 0) {
   // train, heaviest at the train's height (the bright snow band, the near pines), lighter up the sky and over the bank in front.
   g.drawImage(veilSprite(), l - 30, VEIL_Y[0], view.w + 60, VEIL_Y[1] - VEIL_Y[0]);
   // Their train and its fog are long gone by the get-off's cliff (and its fog would hide the wall).
-  if (!trainDev.cliff) Side.drawSideTrain(g, view, vx, t, now);
+  if (!trainDev.cliff?.side()) Side.drawSideTrain(g, view, vx, t, now);
   // The cars, the one furthest from the screen's middle first, so nearer ends lap over.
   const order = CARS.filter((c) => c.x + c.w + 120 > l && c.x - 120 < right).sort((a, b) => Math.abs(b.x + b.w / 2 - vx) - Math.abs(a.x + a.w / 2 - vx));
   for (const c of order) drawCar(g, vx, c, t, now, view);

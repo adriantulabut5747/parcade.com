@@ -2,9 +2,9 @@
 // them against the server. Other players are drawn slightly in the past so they move smoothly.
 import * as Art from './art.js';
 import { ffRate, finishTyping, promptSeen, stopFF, takeSkip } from './paint.js';
-import { isMusicOn, isMuted, play, setMusicOn, setMuted, setQuiet, setSong, setSongLevel, setUnderwater, sting, unlockAudio, pauseAudio, musicAhead, cueSong, CAGE_CUE, musicHit, musicRise, setSongLayers } from './audio.js';
+import { isMusicOn, isMuted, play, setMusicOn, setMuted, setQuiet, setSong, setSongLevel, setUnderwater, sting, unlockAudio, pauseAudio, musicAhead, cueSong, CAGE_CUE, musicHit, musicRise, setSongLayers, songNow, lobbySong, LOBBY_SONGS } from './audio.js';
 import { LEVELS, botKeys as brainKeys, newBrain } from './bot.js';
-import { KEG, kegAt, BAG_AT, BOSS_INFO, ABSORB_STEPS, ROAD_HOOK_CD, ROAD_VANISH_CD, LOCK_REACH, DIFFICULTIES, DROP_SHAKE, LIST_STEPS, FLY_STEPS, GROVE, HOLLOW, ROAD_COOL, ROSTER, STOPS, canPlay, cleanName, isDev, createFight, createRoad, finishStop, flyerAt, forge, foughtAs, loadSave, nextLine, passed, openingLines, ownedGear, storeSave, lockedKeys, stripped, unlockedHeroes } from './campaign.js';
+import { KEG, kegAt, BAG_AT, BOSS_INFO, ABSORB_STEPS, ROAD_HOOK_CD, ROAD_VANISH_CD, LOCK_REACH, DIFFICULTIES, DROP_SHAKE, LIST_STEPS, FLY_STEPS, GROVE, HOLLOW, ROAD_COOL, ROSTER, STOPS, canPlay, cleanName, isDev, createFight, createRoad, finishStop, flyerAt, forge, forgeCost, foughtAs, loadSave, nextLine, passed, openingLines, ownedGear, storeSave, lockedKeys, stripped, unlockedHeroes } from './campaign.js';
 import * as Fx from './fx.js';
 import * as Mech from './mech.js';
 import * as HookArt from './hookart.js';
@@ -70,6 +70,7 @@ import { setMafiaCold } from './boss.js';
 import { drawDenRoom, LEATHER_ROOM, LEATHER_ZOOM } from './den.js';
 import { drawForgeOver, drawForgeRoom, FORGE_CEIL, FORGE_ZOOM } from './forge.js';
 import { openForgePanel } from './forgepanel.js';
+import { drawSmithyRoom, drawSmithyOver, smithyCam, createStrike, MASTER } from './smithy.js';
 import { openNoticeBoard } from './noticeboard.js';
 import * as Vow from './vow.js';
 import * as Hotel from './hotel.js';
@@ -350,6 +351,8 @@ let keepSong = false;
 // Dec 6 (Adrian: Bourbon's fight into Area 11, Ken's and Emman's too, "the bg music continues without cut"): the next area's song comes
 // in under the boss's over a long crossfade instead of a cut. Set right before startStop; the next 'play' uses it once (docs/mix.md).
 let carrySong = false;
+// Set on leaving the map or the Lobby: the next stop's song fades in over the one playing there (setScreen, Dec 11).
+let leftLobby = false;
 const CARRY_FADE = 8;
 // Dec 6 (Adrian): the music stops as Area 11's floor caves in; the gear chooser between keeps that silence into Rods' film.
 let seaCarry = false;
@@ -381,11 +384,13 @@ let fastWindows = 0;
 let steppedUpAt = -1e9;
 let noStepUp = false;
 let currentMap = 0;
+let attract = null;
+let attractAt = 0;
+let attractDrawn = 0;
 let pickTab = 'heroes';
 let thumbsDrawn = false;
 let resultsSig = '';
 const lastKo = new Map();
-let attract = null;
 // The opening scene while it plays, a phone tap waiting to be read, and what its prompt says.
 let scene = null;
 let sceneTap = 0;
@@ -411,7 +416,6 @@ function syncFreeze() {
   }
   if (campaignPage) pauseAudio(on);
 }
-let attractAt = 0;
 
 function say(text, ...extras) {
   $('status').replaceChildren(text, ...extras);
@@ -1159,7 +1163,8 @@ function cloneFrame(c, x, y, now) {
   o.t = now + c.id * 137;
   o.gun = c.gun;
   o.alpha = mine ? 0.55 : 1;
-  o.label = mine ? '' : `P${c.o + 1}`;
+  // The home's fight behind the Lobby shows no labels (Dec 11, the /rate's flaw 8).
+  o.label = mine || attract ? '' : `P${c.o + 1}`;
   o.isMe = false;
   o.tag = run || practice ? KALPE_RED : null;
   stampHero(ctx, o);
@@ -1556,6 +1561,8 @@ function drawHookOver(road, now) {
   }
   // Area 5's blacksmith's (Nov 22, later): its light map over the room and everyone in it, then the fire, the lantern, the near dark.
   else if (road.larch && road.shop?.forge) drawForgeOver(ctx, road, view, now);
+  // Lantern Row's swordsmith's: its light over the room and everyone in it, the fire, the near dark.
+  if (road.town && road.shop?.smithy && Outfit.inShop(road, view)) drawSmithyOver(ctx, road, view, now);
   // Area 13 from the cage on: its light over the world and everyone in it, sleeping dogs, Greg on your boot.
   if (road.clock && seen.l + seen.w > road.clock.from) {
     const cc = snaps[snaps.length - 1]?.camp;
@@ -1601,10 +1608,12 @@ function drawHookOver(road, now) {
     const spots = Outfit.shopSpots(road);
     if (camp.in) {
       // Area 3's den (`den`) has no counter, and its door is where you come in.
-      Fx.drawGrabTag(ctx, ['out', road.shop.den || road.shop.leather || road.shop.forge ? road.shop.inside : spots.door, (road.shop.room.y ?? road.shop.y) - 62], !!camp.sh, key, now);
+      Fx.drawGrabTag(ctx, ['out', road.shop.den || road.shop.leather || road.shop.forge || road.shop.smithy ? road.shop.inside : spots.door, (road.shop.room.y ?? road.shop.y) - 62], !!camp.sh, key, now);
       if (road.shop.counter) Fx.drawGrabTag(ctx, ['talk', spots.jen, road.shop.y - 74], !!camp.jn, key, now);
       // Area 5: Vador on his stool.
       if (road.shop.smith) Fx.drawGrabTag(ctx, ['forge', road.shop.smith, road.shop.room.y - 70], !!camp.vd, key, now);
+      // Lantern Row: the striker's place by the anvil.
+      if (road.shop.anvil) Fx.drawGrabTag(ctx, ['strike', road.shop.anvil, road.shop.room.y - 74], !!camp.an, key, now);
     } else if (Math.abs(me.x - road.shop.x) < 520) Fx.drawGrabTag(ctx, ['door', road.shop.x, road.shop.y - (road.shop.tagUp ?? 62)], !!camp.sh, key, now);
   }
   // Area 5: the village board, marked once it's near.
@@ -1841,10 +1850,22 @@ canvas.addEventListener('pointerdown', (e) => {
 // Later the same day (Adrian: zoom out a bit): 920 wide, the whole floor (240-790) and a little of both gaps.
 const SPEAK_FRAME = { x: 515, y: 330, w: 920 };
 const speakCam = () => (!run?.road && currentMap === SPEAK_MAP && arena ? { x: SPEAK_FRAME.x, y: SPEAK_FRAME.y, z: Math.max(1, view.w / SPEAK_FRAME.w) } : null);
-const shopCam = () => (run?.road && me && Outfit.inShop(run.road, view) ? (run.road.shop.leather ? leatherCam(run.road) : run.road.shop.forge ? forgeCam(run.road) : Outfit.shopCam(run.road, view, ownPosition(Math.min(1, stepClock / STEP_MS))[0])) : null);
+const shopCam = () => (run?.road && me && Outfit.inShop(run.road, view) ? (run.road.shop.leather ? leatherCam(run.road) : run.road.shop.forge ? forgeCam(run.road) : run.road.shop.smithy ? smithyCam(run.road) : Outfit.shopCam(run.road, view, ownPosition(Math.min(1, stepClock / STEP_MS))[0])) : null);
 // Area 5's leather shop (an interior: the bars on, CLAUDE.md): held still on the whole room, floor to ceiling between the bars.
 const leatherCam = (road) => ({ x: road.shop.room.x + road.shop.room.w / 2, y: (road.shop.room.y ?? road.shop.y) - LEATHER_ROOM.ceil / 2 + 4, z: LEATHER_ZOOM });
 // Area 5's blacksmith's (Nov 22), the same way.
+// Lantern Row's swordsmith (Dec 11): his panel's name and lines, and the free level a clean blade earns (`SMITH_FREE` in the save's
+// `opened`). A level bought free costs nothing: forge() is handed its price first.
+const SMITH_FREE = 'smith20free';
+const IKKAN_PANEL = { title: `${MASTER}’s Forge`, lines: { hello: 'Lay it on the anvil. Let me see it.', max: 'That one is finished. Leave it be.', poor: 'Steel is not free. Bring coin.' } };
+function smithBuy(hero, free) {
+  const next = forge(free ? { ...save, coins: save.coins + (forgeCost(save, hero) ?? 0) } : save, hero);
+  if (next) {
+    save = next;
+    storeSave(save);
+  }
+  return next;
+}
 const forgeCam = (road) => ({ x: road.shop.room.x + road.shop.room.w / 2, y: road.shop.room.y - FORGE_CEIL / 2 + 4, z: FORGE_ZOOM });
 
 function drawRoadWorld(road, now) {
@@ -1861,6 +1882,8 @@ function drawRoadWorld(road, now) {
     if (road.shop.den || road.shop.leather) return drawDenRoom(ctx, road, view, now, quality, last?.camp);
     // Area 5: the blacksmith's, Vador on his stool (forge.js).
     if (road.shop.forge) return drawForgeRoom(ctx, road, view, now, quality, !!last?.camp?.vd, me ? ownPosition(Math.min(1, stepClock / STEP_MS)) : null);
+    // Lantern Row: the swordsmith's (smithy.js).
+    if (road.shop.smithy) return drawSmithyRoom(ctx, road, view, now, quality, last?.camp, me ? ownPosition(Math.min(1, stepClock / STEP_MS)) : null);
     Outfit.drawShopRoom(ctx, road, view, now, me ? ownPosition(Math.min(1, stepClock / STEP_MS))[0] : 0, quality);
     return;
   }
@@ -2561,8 +2584,8 @@ function escapeInput() {
   escapeHeld = keys;
   // A talk at a counter just ends on K; a film asks first.
   if (pressed & BACK) run.entrance?.quick ? run.entrance.skip(cineNow(performance.now())) : skipEscape();
-  // Area 17's escape has a talk in it: J moves it on.
-  else if (pressed & KEY.SHOOT) skipLineJ(run.entrance, cineNow(performance.now()));
+  // Area 17's escape has a talk in it: J moves it on. A played one (`takesJ`, the smithy's strike) gets every J, typing or not.
+  else if (pressed & KEY.SHOOT) run.entrance?.takesJ ? run.entrance.next(cineNow(performance.now())) : skipLineJ(run.entrance, cineNow(performance.now()));
 }
 // J in a film skips the line on screen (Adrian, Nov 20): the film's own way if it has one (next), else its clock (cineNow) moves on past it.
 function skipLineJ(ent, now) {
@@ -3095,11 +3118,12 @@ function drawWorld(now) {
   // Indoor flags' lit lanterns through the room's dark (art.js).
   if (road) Art.drawFlagLamps(ctx, now);
   ent?.front?.(ctx, cn);
-  // Area 9's call ringing before the film has you: its chirps and hails.
+  // Area 9's call ringing before the film has you: the ring, and the red blink on your pack.
   if (!ent && run?.mossRing && !run.calledMoss && screen === 'play') {
     run.mossRing.tick(cn);
     ctx.setTransform(q, 0, 0, q, -view.l * q, -view.t * q);
-    run.mossRing.over(ctx, cn, view);
+    const [px, py] = me ? ownPosition(Math.min(1, stepClock / STEP_MS)) : [];
+    run.mossRing.over(ctx, cn, view, me && { x: px, y: py, f: me.f });
   }
   if (ent) {
     ctx.setTransform(q, 0, 0, q, -view.l * q, -view.t * q);
@@ -3216,7 +3240,7 @@ function frame(now) {
   // 11 blinked black for half a second after each step down).
   if (nextQuality) applyQuality(nextQuality), (nextQuality = 0);
   if (inGame) runSteps();
-  // The home page's fight (Dec 10) runs only while the home page shows; anything else stops it.
+  // The home page's fight (Dec 10; back Dec 11 at Adrian's word) runs only while the home page shows; anything else stops it.
   else if (!campaignPage || screen === 'map') runAttract(now);
   updateScreen();
   // On a phone, the moments you play inside a film get the controls back: the scene's own `pad`, or Area 9's cage swing.
@@ -3235,9 +3259,18 @@ function frame(now) {
   }
   // A scene you play in like an area has no Skip (Adrian, Nov 16: the War Room), except for the dev name (Nov 18: skip the chase).
   document.body.classList.toggle('scene-play', screen === 'scene' && !!scene?.playing?.() && !isDev(save));
-  // The home page is see-through over its fight (Dec 10); nothing else is drawn under it.
+  // The home page is see-through over its fight; nothing else is drawn under it. Dec 11 (Adrian had it removed as "so laggy", then
+  // asked for it back): it's drawn at 30 frames a second, its steps still run every frame's worth, so it moves the same.
   if (upright.matches || (screen === 'map' && !attract)) return;
-  if (loading && holdForLoad(now, gap)) return;
+  if (screen === 'map') {
+    if (now - attractDrawn < 32) return;
+    attractDrawn = now;
+  }
+  // A fight before its room's first snapshot brings the map has nothing to draw: the canvas showed the stage's bare colour with only the
+  // menu keys, as those empty frames were quick enough to end the hold, then the map's first frame froze on it (Dec 11, Adrian's screenshot).
+  const empty = screen === 'play' && !!run && !run.road && !arena;
+  if (empty && !loading) startLoading();
+  if (loading && holdForLoad(now, gap, empty)) return;
   if (screen === 'scene') {
     drawScene(now);
     if (handoff) drawHandoff(now);
@@ -3248,6 +3281,7 @@ function frame(now) {
   if (screen === 'play') {
     drawWorld(now);
     if (handoff) drawHandoff(now);
+    if (melt) drawMelt(now);
     watchSpeed(gap);
     return;
   }
@@ -3411,8 +3445,11 @@ function fit() {
 
 function setScreen(name) {
   if (screen === name) return;
+  const from = screen;
   screen = name;
   document.body.dataset.screen = name;
+  // A film's first frames build its pictures: the last picture held under the mark (Dec 11: the run's end into the climb froze 0.6 s bare).
+  if (name === 'scene' && !loading) startLoading(true);
   // A fight can bring its own music (Mae's night).
   if (name === 'map' || name === 'home') dropBeat = false;
   const ride = dropBeat && name !== 'pick' && name !== 'lost';
@@ -3425,7 +3462,20 @@ function setScreen(name) {
   // Area 7 into 8 (Dec 7): Rootwater's song rides the black, the bag and the hand-off; the film takes it from there (perch.js).
   const keep = keepSong && name !== 'home';
   if (name === 'play' || name === 'home') keepSong = false;
-  if (!(name === 'wait' && run) && !holdSong && !keep) setSong(ride ? rideSong() : sea ? 'none' : name === 'play' ? playSong() : name === 'scene' ? 'none' : 'menu', 0, carrySong && name === 'play' ? CARRY_FADE : 0);
+  // Dec 11, later (Adrian): the Lobby has its own three songs (audio.js `lobbySong`), not the area's: back on it, one of them crossfades in
+  // over 4 s; the menus off it (pick, practice) keep it; the next stop fades in over it, never a cut.
+  const lobby = name === 'map' || name === 'home';
+  // Through the blink of 'wait' too (a road: map, wait, play).
+  if (from === 'map' || from === 'home') leftLobby = true;
+  if (lobby && !ride && !sea && !holdSong && !keep) {
+    setSong(lobbySong(), 0, 4);
+  } else if (!(name === 'wait' && run) && !holdSong && !keep) {
+    // Dec 11: a fight with an entrance leaves the music to it (its first frame picks the song): starting the fight's song here played a
+    // split second of it before the entrance's (Ken's, Bourbon's). A film fades the last song out rather than cutting it.
+    const ent = name === 'play' && run?.entrance && !run.road;
+    setSong(ride ? rideSong() : sea ? 'none' : ent ? 'none' : name === 'play' ? playSong() : name === 'scene' ? 'none' : LOBBY_SONGS.includes(songNow()) ? songNow() : 'menu', 0, carrySong && name === 'play' ? CARRY_FADE : leftLobby ? 2 : ent || name === 'scene' ? 1.5 : 0);
+  }
+  if (name !== 'wait') leftLobby = false;
   if (name !== 'wait') carrySong = false;
   pickSig = '';
   releaseControls();
@@ -3977,7 +4027,7 @@ function setMenu(open) {
 
 // ---------- The keyboard in menus ----------
 // W A S D or the arrows move between buttons, J or Enter presses, K goes back, Escape opens the menu. These are the keys a controller will send too.
-const MENU_LAYERS = ['settings', 'account', 'found', 'bag-lesson', 'menu', 'stop-end', 'status', 'pick', 'name-box', 'diff', 'pf-pop', 'prefight', 'squad', 'trail', 'home'];
+const MENU_LAYERS = ['settings', 'account', 'found', 'bag-lesson', 'menu', 'stop-end', 'status', 'pick', 'name-box', 'diff', 'pf-pop', 'prefight', 'squad', 'pcard', 'shop-soon', 'trail', 'home'];
 const NAV_KEYS = { [KEY.LEFT]: [-1, 0], [KEY.RIGHT]: [1, 0], [KEY.JUMP]: [0, -1], [KEY.DOWN]: [0, 1] };
 const CARD_KEYS = new Set(['KeyJ', 'KeyX', 'Enter', 'Space']);
 const onScreen = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -4049,7 +4099,12 @@ function focusOn(el) {
   const onMap = el.closest('#lobby-tiles');
   if (!onMap) el.scrollIntoView({ block: 'nearest', inline: 'center' });
   // Landing on a hero or a stop shows it, the way a click does. Choosing it is J. In the bag, landing on gear only shows it (its focus does that).
-  if ((el.matches('.tile, .gear-tile') && !el.matches('.squad-hero, .squad-cloth, .pf-item')) || onMap) el.click();
+  if ((el.matches('.tile, .gear-tile') && !el.matches('.squad-hero, .squad-cloth, .pf-item')) || onMap) {
+    // Only showing it: the move's tick, not a press's sound.
+    browsingClick = true;
+    el.click();
+    browsingClick = false;
+  }
 }
 
 function pressFocused(layer) {
@@ -4063,9 +4118,28 @@ function pressFocused(layer) {
   else el.click();
 }
 
+// The menus' sounds (Dec 11, Adrian: tiny, subtle, every screen, in game too; audio.js `tick`, `pick`, `back`): a press on any button,
+// Back and Close lower; the mouse onto a button ticks. The fight's own touch controls stay silent. After the button's own handler, so
+// one that already played a sound (a gear equipped) isn't doubled (audio.js's shared gap).
+let browsingClick = false;
+const silentKey = (b) => /^(shoot|jump|dash|skill|skill2|bag-key)$/.test(b.id) || !!b.closest('#pad, #stick');
+const backKey = (b) => b.matches('.has-k, .hub-back-btn, #leave, #menu-close') || /-(back|close)$/.test(b.id);
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('button, a[href]');
+  if (b && !b.disabled && !silentKey(b)) play(browsingClick ? 'tick' : backKey(b) ? 'back' : 'pick');
+});
+let hoverKey = null;
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const b = e.target.closest?.('button, a[href]');
+  if (b === hoverKey) return;
+  hoverKey = b;
+  if (b && !b.disabled && !silentKey(b)) play('tick');
+});
+
 function menuBack(layer) {
   if (layer.el.id === 'pick') return setPickTab('heroes');
-  const back = { settings: $('settings-close'), account: $('account-back'), menu: campaignPage ? $('leave') : $('menu-close'), 'stop-end': $('end-map'), 'pf-pop': $('pf-pop-back'), prefight: $('pf-back'), 'name-box': $('name-back'), diff: $('diff-back'), squad: $('squad-back'), trail: document.querySelector('.trail-top a'), home: $('practice-back') }[layer.el.id];
+  const back = { settings: $('settings-close'), account: $('account-back'), menu: campaignPage ? $('leave') : $('menu-close'), 'stop-end': $('end-map'), 'pf-pop': $('pf-pop-back'), prefight: $('pf-back'), 'name-box': $('name-back'), diff: $('diff-back'), squad: $('squad-back'), pcard: $('pc-back'), 'shop-soon': $('shop-back'), trail: [...$('trail').querySelectorAll('.hub-back-btn')].find(onScreen), home: $('practice-back') }[layer.el.id];
   if (back && onScreen(back)) back.click();
 }
 
@@ -4078,7 +4152,11 @@ function menuKey(e) {
   if (e.code === 'Space') return true;
   e.preventDefault();
   const key = KEYS[e.code];
-  if (key in NAV_KEYS) moveFocus(layer, NAV_KEYS[key]);
+  if (key in NAV_KEYS) {
+    const was = document.activeElement;
+    moveFocus(layer, NAV_KEYS[key]);
+    if (document.activeElement !== was) play('tick');
+  }
   else if (e.repeat) return true;
   // The bag (Adrian, Nov 8): K and L pick that slot and put the gear you're on into it. Esc is Back here.
   else if (layer.el.id === 'squad' && (key === KEY.SKILL || key === KEY.SKILL2)) {
@@ -5096,7 +5174,7 @@ function updatePrompt(c, mine) {
   const range = run.road?.box && !run.road.mine && c.go && !c.op && !run.card;
   const beat = run.talk?.lines[run.talk.i]?.beat;
   const cine = run.entrance?.need?.(cineNow(performance.now())) || (run.entrance?.dodging?.(cineNow(performance.now())) ? 'dodge' : '');
-  const need = cine ? cine : run.talk?.i >= 0 ? (beat ? (run.entrance?.waiting?.(cineNow(performance.now())) ? 'dodge' : '') : 'talk') : range ? (mine.gun === SNIPER_GUN ? 'fire' : mine.cd > 0 ? `wait${skillWait(mine.hero, mine.cd)}` : 'ult') : c.cn >= 0 ? 'chest' : c.lv ? 'lift' : c.sh ? (c.in ? 'leave' : 'shop') : c.jn ? 'jen' : c.nb ? 'board' : c.bk?.at ? `bank${c.bk.at}` : c.cj ? `cart${c.cj}` : c.kj ? `crane${c.kj}` : '';
+  const need = cine ? cine : run.talk?.i >= 0 ? (beat ? (run.entrance?.waiting?.(cineNow(performance.now())) ? 'dodge' : '') : 'talk') : range ? (mine.gun === SNIPER_GUN ? 'fire' : mine.cd > 0 ? `wait${skillWait(mine.hero, mine.cd)}` : 'ult') : c.cn >= 0 ? 'chest' : c.lv ? 'lift' : c.sh ? (c.in ? 'leave' : 'shop') : c.jn ? 'jen' : c.an ? 'anvil' : c.nb ? 'board' : c.bk?.at ? `bank${c.bk.at}` : c.cj ? `cart${c.cj}` : c.kj ? `crane${c.kj}` : '';
   if (need === promptSig) return;
   promptSig = need;
   const el = $('prompt');
@@ -5163,8 +5241,8 @@ function updatePrompt(c, mine) {
     else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'J' }), ` to ${what}`);
     return;
   }
-  if (need === 'shop' || need === 'leave' || need === 'jen' || need === 'board') {
-    const what = need === 'shop' ? 'go in' : need === 'leave' ? 'go out' : need === 'board' ? 'read the board' : 'talk';
+  if (need === 'shop' || need === 'leave' || need === 'jen' || need === 'board' || need === 'anvil') {
+    const what = need === 'shop' ? 'go in' : need === 'leave' ? 'go out' : need === 'board' ? 'read the board' : need === 'anvil' ? 'strike with the master' : 'talk';
     if (isTouch) el.textContent = `Tap the target button to ${what}`;
     else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'J' }), ` to ${what}`);
     return;
@@ -5372,22 +5450,25 @@ function onCamp(c, mine) {
     });
   } else if (c.ph === 'forge') {
     // Area 5: Vador's forge (forgepanel.js). Each level is paid for and saved as it's bought; leaving gives you back the room.
+    // Lantern Row's swordsmith uses it too, under his own name (Dec 11).
     const at = run;
-    openForgePanel(
-      save,
-      (hero) => {
-        const next = forge(save, hero);
-        if (next) {
-          save = next;
-          storeSave(save);
-        }
-        return next;
-      },
-      () => {
-        if (run !== at) return;
-        ws.send('{"forged":1}');
-      },
-    );
+    openForgePanel(save, smithBuy, () => run === at && ws.send('{"forged":1}'), run.road?.shop?.smithy ? IKKAN_PANEL : {});
+  } else if (c.ph === 'strike') {
+    // Lantern Row's swordsmith (Dec 11, smithy.js): the strike with the master. The first clean blade earns a level he forges free:
+    // his panel opens with it (the save's `opened` keeps that it's been given). Then the room's yours again.
+    const at = run;
+    escapeHeld = keys;
+    const free = !save.opened?.includes(SMITH_FREE);
+    run.entrance = createStrike(run.road, myId, free, (res) => {
+      if (run !== at) return;
+      document.body.classList.remove('cinema', 'escape', 'hud-out');
+      if (res.kind === 'clean' && free) {
+        save = { ...save, opened: [...(save.opened ?? []), SMITH_FREE] };
+        storeSave(save);
+        openForgePanel(save, smithBuy, () => run === at && ws.send('{"struck":1}'), { ...IKKAN_PANEL, free: 1 });
+      } else ws.send('{"struck":1}');
+    });
+    document.body.classList.add('cinema', 'escape');
   } else if (c.ph === 'jen') {
     // Talking to Jen (pitch C): the camera goes in close on her, the lines as subtitles. J moves them on, K walks away.
     const at = run;
@@ -5651,9 +5732,10 @@ function onCamp(c, mine) {
       keepFrame();
       // A skip lands on the next part you play: the sewer's ladder (Nov 28, latest).
       playSewer(at.i, skipped ? 'climb' : null);
+    }, (ms) => {
+      // Over the gorge there's no bank to land on: under Harrow's line the land dissolves slowly to the slopes (Dec 11).
+      if (run === at) melt = { img: snapCanvas(), ms };
     });
-    // Over the gorge or in the tunnel there's no bank to land on: the film opens on a dissolve to the slopes.
-    if (run.entrance.cut) keepFrame();
     document.body.classList.add('cinema', 'escape');
   } else if (c.ph === 'goal' && run.road.brute) {
     faceOff();
@@ -6122,7 +6204,8 @@ else if (campaignPage) {
       setScreen('scene');
     } else if (k === 'through') playThrough(2); else playLastCall(['out', 'chase', 'ledge', 'cover', 'raid', 'descent'].includes(k) ? k : 'chase', () => toMap());
   }
-  else trail.open(save);
+  // The page's own first open: the start screen (Dec 11).
+  else trail.open(save, undefined, true);
 }
 // Accounts (Nov 30): only on the home page and the campaign, so a save from another device never lands mid-room.
 if (!practice && !hasRoom) startAccount(accountName);
@@ -6215,6 +6298,18 @@ function drawHandoff(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = a * a;
   ctx.drawImage(handoff.img, 0, 0, canvas.width, canvas.height);
+  ctx.globalAlpha = 1;
+}
+// A dissolve inside a film (the train's call, Dec 11): the held frame eases out over its ms; unlike handoff it moves no camera.
+let melt = null;
+function drawMelt(now) {
+  melt.t = (melt.t ?? 0) + Math.min(50, Math.max(0, now - (melt.last ?? now)));
+  melt.last = now;
+  const u = Math.min(1, melt.t / melt.ms);
+  if (u >= 1 || screen !== 'play') return void (melt = null);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1 - u * u * (3 - 2 * u);
+  ctx.drawImage(melt.img, 0, 0, canvas.width, canvas.height);
   ctx.globalAlpha = 1;
 }
 
@@ -6545,7 +6640,9 @@ function playLastCall(part, done, last = 'descent') {
 // sat frozen and a road's first frames showed the wrong place. Now any startStop raises a small "Loading" (#loading-mark) and the loop
 // draws nothing for two frames (the mark paints over the last picture, still on the canvas), and on a road until you're in (its camera
 // needs you: Area 7 showed stone); then it draws, slow; the mark goes after four smooth frames. 6 s at most.
-function startLoading() {
+// late: a film starting (setScreen 'scene', Dec 11): the mark fades in only after 0.25 s (tape.css `.late`, an opacity animation the
+// compositor runs even while the build holds the page), so a quick start never flashes it.
+function startLoading(late = false) {
   // From a menu or the map the canvas holds an old picture: black instead.
   if (screen !== 'play' && screen !== 'scene') {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -6554,6 +6651,7 @@ function startLoading() {
   }
   loading = { at: performance.now(), held: 0, smooth: 0 };
   $('loading-mark').hidden = false;
+  $('loading-mark').classList.toggle('late', late);
   // The song is booked 3 s ahead while the first frames hold the main thread (Dec 10, Adrian: it came 2 s late).
   musicAhead(3);
 }
@@ -6569,10 +6667,11 @@ function startStopSoon(i, part = 0) {
   if (screen === 'map' || screen === 'home') document.body.dataset.screen = 'wait';
   requestAnimationFrame(() => setTimeout(() => startStop(i, part)));
 }
-function holdForLoad(now, gap) {
+function holdForLoad(now, gap, empty) {
   const L = loading;
   // A road holds until you're in, on 'wait' too: drawing then baked the world under the arena's camera before the song started (Dec 10).
-  if (L.held < 2 || ((screen === 'play' || screen === 'wait') && run?.road && !me && now - L.at < 1500)) return ++L.held;
+  // A fight holds for as long as it has no map (`empty`): those frames draw nothing, so they never count as smooth.
+  if (L.held < 2 || empty || ((screen === 'play' || screen === 'wait') && run?.road && !me && now - L.at < 1500)) return ++L.held;
   L.smooth = gap < 40 ? L.smooth + 1 : 0;
   if (L.smooth >= 4 || now - L.at > 6000) {
     loading = null;
@@ -6581,12 +6680,15 @@ function holdForLoad(now, gap) {
   }
   return false;
 }
-function keepFrame() {
+function snapCanvas() {
   const c = document.createElement('canvas');
   c.width = canvas.width;
   c.height = canvas.height;
   c.getContext('2d').drawImage(canvas, 0, 0);
-  handoff = { img: c, at: performance.now() };
+  return c;
+}
+function keepFrame() {
+  handoff = { img: snapCanvas(), at: performance.now() };
 }
 
 // 'all' shows the move control and the shoot button over a film, 'move' only the move control (style.css `data-act`).
@@ -6697,4 +6799,9 @@ setInterval(() => {
 }, 5000);
 requestAnimationFrame(frame);
 
-globalThis.__arena = { scene: () => !!scene, film: () => scene, run: () => run, cage: () => run?.entrance?.state?.() ?? null, talk: () => run?.talk?.lines[run.talk.i]?.text ?? null, line: () => run?.line?.text ?? null, screams: () => run?.screams, startStop, startStopSoon, toMap, save: () => save, room: () => ws, me: () => me, latest: () => snaps[snaps.length - 1], ping: () => ping, setKeys: (k) => (keys = k), pick: sendHero, map: sendMap, screen: () => screen, view: () => ({ ...view, quality, scale }), lens: () => lastLens };
+globalThis.__arena = { scene: () => !!scene, film: () => scene, run: () => run, cage: () => run?.entrance?.state?.() ?? null, talk: () => run?.talk?.lines[run.talk.i]?.text ?? null, line: () => run?.line?.text ?? null, screams: () => run?.screams, startStop, startStopSoon, playDrop, toMap, save: () => save, room: () => ws, me: () => me, latest: () => snaps[snaps.length - 1], ping: () => ping, setKeys: (k) => (keys = k), pick: sendHero, map: sendMap, screen: () => screen, view: () => ({ ...view, quality, scale }), lens: () => lastLens };
+
+// The page's boot mark (index.html, Dec 11): the game started; "Loading" stays only if a stop is already building.
+window.booted = true;
+sessionStorage.removeItem('parcade-boot');
+if (!loading) $('loading-mark').hidden = true;

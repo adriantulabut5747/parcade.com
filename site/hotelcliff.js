@@ -12,7 +12,7 @@ import { sprite, stamp } from './heroes.js';
 import { canvas, glow, light, seeded, vgrad, PHONE } from './paint.js';
 import { onPlane, pr, sOf, VY } from './depth.js';
 import { FACADE_W } from './factory.js';
-import { frontSprite, drawFrontLive, AXIS } from './hotelfront.js';
+import { frontSprite, drawFrontLive, beamSprite, AXIS } from './hotelfront.js';
 
 const TAU = Math.PI * 2;
 const GROUND_Y = 464;
@@ -1117,6 +1117,14 @@ export function drawCliffFront(g, vx, s, c, now, fog, blind = null) {
   g.globalAlpha = 1;
   const [nx, ny] = at(AXIS, -680);
   light(g, '255,190,100', nx, ny, 300 * k, 0.12 * (1 - f * 0.5), 140 * k);
+}
+// Dec 11 (Adrian: the call on car 6 stuttered): every bake the get-off draws, done with the train's first frame (a held one), not the film's.
+export function warmCliff() {
+  tile ??= cliffTile();
+  snow ??= snowTile();
+  snowL ??= snowEnd(snow);
+  [frontSprite, beamSprite, drainSprite, haltSprite, fogSprite, PROPS.post].forEach((f) => f());
+  for (let v = 0; v < 4; v++) [PROPS.rock, PROPS.tuft, PROPS.fir, PROPS.bush].forEach((f) => f(v % (f === PROPS.bush ? 3 : 4)));
 }
 // Where offtrain.js's camera aims for the hotel: a thing on a plane is in the frame's middle when the camera stands at its own x, so x is
 // the front's own (no projection centre needed); y is where the world draws it.

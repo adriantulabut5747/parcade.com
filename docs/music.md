@@ -17,7 +17,7 @@ In play order.
 | Low Ride | `ridelow` | The bare beat: the Boss's train till Parcademy's comes up; low through the get-off, sewer, manhole; the depot road to Juno |
 | Side by Side | `dropride` | The plane's beat without engines, from Parcademy's train coming up to the get-off; low under Harrow's call |
 | (Sting) | `sting()` | Not a song: horns lifting over Low Ride / Side by Side when the hotel is shown and on the depot's title |
-| Juno's Radio | `junoradio` | "Face-Off": the verse out of his radio, mixing in over 4.5 s |
+| Dust | `junoradio` | "Face-Off": his radio's record, mixing in over 4.5 s as the camera goes to it (Dec 11, replaced Juno's Radio) |
 | The Card | `junobuild` | One bar under Juno's card, snare roll into silence. Also on a retry |
 | **Big Juno** (the chorus) | `juno` | On FIGHT!: chorus, verse, back to the chorus. His fight and the run to the climb |
 | Under Fire | `junofire` | "The Rocket": from the needle off his record till the launcher. Also the climb film's door kick |
@@ -226,8 +226,16 @@ festival band and the old chamber trio (research, Dec 11): festival flute with g
 
 ## Menus
 
-Procession (`menu`): title, menus, campaign map, the cage room's lit part.
+The Lobby's three songs (Dec 11, Adrian: calm, smooth, "kinda fun", not rocky; three so a visit doesn't hear the same one again and again). Mine, every note, unheard by him. Each is 32 bars: four bars of bed alone so a visit starts soft, the groove from bar 5, the tune from bar 9, the drums out again for the last four so the loop breathes. `lobbySong()` picks one that isn't the last visit's (localStorage `parcade-lobby-song`); after two plays the next crossfades in over 6 s (`lobbyTurn`). Back on the Lobby from anywhere it crossfades in over 4 s; pick and practice keep it.
+
+| Name | Key | What |
+| --- | --- | --- |
+| Gold Hour | `lobby1` | 82 bpm, F, 94 s: electric piano comping, upright bass, brushes and a side stick, a vibraphone tune (bars 9-24), a cello line under the last eight. RMS -32.4 at the tune, trim 1.3 |
+| Long Table | `lobby2` | 96 bpm, G, 80 s, the brighter one: a lute's running eighths, a frame drum and a soft clap, a horn on the tune, the cello an octave down after. -32.0, trim 1.3 |
+| Lamplight | `lobby3` | 70 bpm, E flat, 110 s, the slowest: rubbed glass, a harp up each chord, a low drum on the one, the cello's tune, then high glass. -33.0, trim 1.35 |
+
+Procession (`menu`): menus after a fight, the cage room's lit part; the title, menus and map until Dec 11.
 
 ## Written, not in the game
 
-`chase` Beasts Loose (the old run out of the cage, off Dec 9), `sides` Brass on the Rails (old side by side), `dropbuild` Gear Up Build, `brute` Champion's Walk (Juno's first fight music), `climb` / `climbhold` The Old Climb, `elegy` The Limp, `intro` Nocturne (unhooked intro).
+`chase` Beasts Loose (the old run out of the cage, off Dec 9), `sides` Brass on the Rails (old side by side), `dropbuild` Gear Up Build, `junoradioold` Juno's Radio (his radio until Dec 11, Adrian: the first second bad, too fun; kept), `brute` Champion's Walk (Juno's first fight music), `climb` / `climbhold` The Old Climb, `elegy` The Limp, `intro` Nocturne (unhooked intro).

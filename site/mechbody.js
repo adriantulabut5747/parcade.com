@@ -58,7 +58,8 @@ export function bodyPose(pose, i) {
   if (pose === 'idle') {
     P.bob = [0, 0.8, 1.4, 0.8][i];
     P.disc = [56, -50 + [0, 1, 2, 1][i]];
-  } else if (pose === 'walk') {
+  } else if (pose === 'walk' || pose === 'pace') {
+    // 'pace' is the walk's own frames under another name, so a film can step him without the fight's footstep (dust, shake, sound).
     const a = (i / 6) * Math.PI * 2;
     P.feet = [[Math.sin(a) * 13, Math.max(0, Math.cos(a)) * 9], [-Math.sin(a) * 13, Math.max(0, -Math.cos(a)) * 9]];
     P.bob = i === 2 || i === 5 ? 3 : i === 0 || i === 3 ? -1 : 1;
@@ -67,7 +68,13 @@ export function bodyPose(pose, i) {
     P.gun = Math.sin(a) * 0.05;
   } else if (pose === 'crouch') Object.assign(P, { sq: 0.86, bob: 6, knee: 9, feet: [[-4, 0], [4, 0]], disc: [40, -24], lean: 0.12 });
   else if (pose === 'air') Object.assign(P, { sq: 1.06, feet: [[-4, 10], [6, 12]], disc: [50, -60], gun: -0.15 });
-  else if (pose === 'land') Object.assign(P, { sq: 0.82, bob: 8, knee: 12, feet: [[-10, 0], [10, 0]], disc: [42, -20], lean: 0.14 });
+  // Dec 11 (Adrian: he "jumped like a kid"): i 1 is the deep end of a heavy landing, the knees taking it all, the grinder fist down on
+  // the floor beside him (three points); i 0 the way back up.
+  else if (pose === 'land') Object.assign(P, i === 1 ? { sq: 0.74, bob: 13, knee: 16, feet: [[-15, 0], [13, 0]], disc: [58, -6], lean: 0.3, gun: 0.35 } : { sq: 0.82, bob: 8, knee: 12, feet: [[-10, 0], [10, 0]], disc: [42, -20], lean: 0.14 });
+  // Dec 11: coming down on his jets: legs reaching long for the floor, not tucked; the arms out a little for balance.
+  else if (pose === 'drop') Object.assign(P, { sq: 1.03, bob: -3, knee: 2, feet: [[-7, 2], [6, 0]], disc: [62, -58], gun: -0.3, lean: -0.02 });
+  // Dec 11: a stamp: the near foot lifted high with the knee up (i 0), then driven down with his weight (i 1).
+  else if (pose === 'stamp') Object.assign(P, i === 0 ? { sq: 1.02, bob: -1, knee: 7, feet: [[-8, 0], [10, 22]], disc: [50, -62], gun: -0.2, lean: -0.06 } : { sq: 0.86, bob: 7, knee: 10, feet: [[-10, 0], [12, 0]], disc: [46, -26], gun: 0.2, lean: 0.2 });
   else if (pose === 'plant') Object.assign(P, { sq: 0.92, bob: 4, knee: 7, feet: [[-14, 0], [12, 0]], stacks: 1, pod: i, disc: [44, -30], lean: 0.02 });
   else if (pose === 'brace') Object.assign(P, { sq: 0.9, bob: 6, knee: 10, feet: [[-14, 0], [8, 0]], lean: 0.32, disc: [58, -52], gun: 0.2 });
   else if (pose === 'run') {

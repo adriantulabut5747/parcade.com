@@ -938,7 +938,7 @@ for (const [n, road] of ROADS.entries()) {
   const road = TRAIN_ROAD;
   assert.equal(STOPS[0].road.first, road, 'Area 1 starts on the train');
   assert.ok(road.train && road.noSkill && !road.snow, 'the train, no rifle yet');
-  assert.deepEqual(road.lessons.map((l) => l.title), ['Move', 'Jump', 'Shoot', 'Down', 'Double jump', 'Dash'], 'a control a car');
+  assert.deepEqual(road.lessons.map((l) => l.title), ['Move', 'Jump', 'Shoot', 'Down', 'Double jump'], 'a control a car (no Dash tip for now, Adrian Dec 11)');
   const P = road.platforms;
   const at = (x, y) => P.find((p) => p.y === y && x >= p.x && x <= p.x + p.w);
   assert.ok(at(road.start.x, road.start.y) && road.start.y === 420 && road.start.x > TRAIN_CARS[1].x && road.start.x < TRAIN_CARS[1].x + TRAIN_CARS[1].w, 'you start on the open car behind the van');
@@ -5697,6 +5697,19 @@ console.log('campaign tests passed');
     assert.equal(m.camp.in, 1, 'into the room');
     assert.equal(you.y, shop.y);
   }
+  // Dec 11: the swordsmith's (campaign.js SMITHY): a second door, its room walled, its tall cabinet a double jump off the floor (not a
+  // single), the armour and the coins on it.
+  {
+    const SM = C.SMITHY;
+    const smithy = road.shops.find((o) => o.smithy);
+    assert.ok(smithy && road.shops[0].counter, 'two doors: the outfitter first, then the swordsmith');
+    const cab = road.platforms.find((f) => f.x === SM.x + SM.cabinet.x && f.y === SM.cabinet.y);
+    assert.ok(cab, 'the cabinet is a floor');
+    assert.ok(420 - cab.y > 88 && 420 - cab.y < 150, 'a double jump up, not a single');
+    assert.ok(cab.x + cab.w <= SM.x + SM.w - 40, 'inside the room’s right wall');
+    for (const ch of road.chests) assert.ok(ch.y === cab.y && ch.x > cab.x && ch.x < cab.x + cab.w, 'the cabinet holds its chests');
+    assert.ok(Math.abs(smithy.anvil - smithy.smith) > 2 * 30 + 10, 'the anvil and the master are two places');
+  }
 }
 
 console.log('Lantern Row ok');
@@ -6672,4 +6685,75 @@ console.log('Lantern Row ok');
   }
   // Nov 23, later (Adrian): no trap or snare on a flag.
   for (const [x, y] of [...RW_TRAPS, ...RW_SNARES]) for (const [fx] of RW_FLAGS) assert.ok(Math.abs(x - fx) >= TRAP_CLEAR, `Rootwater: the trap at ${x},${y} is clear of the flag at ${fx}`);
+}
+
+// Area 1, The Old Drain (Dec 11): right to left, every way off every floor (walk off, Down, a jump, the second jump, a dash): the shaft
+// is reached from the mouth, only through the crates and the box (the gallery's U-turn); the main is out of reach from the gallery and
+// the walks, the brink out of reach from the crate bay. The flag is safe from the smuggler.
+{
+  const { DRAIN_ROAD: road } = await import('./site/campaign.js');
+  const fl = road.platforms;
+  const reach = (list) => {
+    usePlatforms(list);
+    const on = (p) => list.findIndex((f) => p.x > f.x && p.x < f.x + f.w && Math.abs(p.y - f.y) < 0.5);
+    const edges = list.map(() => new Set());
+    list.forEach((a, ai) => {
+      for (const x of [a.x + 6, a.x + a.w / 2, a.x + a.w - 6])
+        for (const dir of [-1, 1])
+          for (let second = -3; second < 26; second++)
+            for (const dash of [-1, 0, 6, 14, 22]) {
+              const p = fresh(SNIPER, a, list);
+              usePlatforms(list);
+              Object.assign(p, { x, y: a.y, vx: dir * 6.5, f: dir, dc: 0, ds: 0 });
+              for (let t = 0; t < 110; t++) {
+                const keys = (dir < 0 ? KEY.LEFT : KEY.RIGHT) | (second === -2 && t < 3 ? KEY.DOWN : 0) | (second >= -1 && (t === 0 || t === second + 2) ? KEY.JUMP : 0) | (t === dash ? KEY.DASH : 0);
+                movePlayer(p, keys);
+                if (p.y > H) break;
+                const n = p.g && t > 1 ? on(p) : -1;
+                if (n >= 0 && n !== ai) {
+                  edges[ai].add(n);
+                  break;
+                }
+              }
+            }
+    });
+    return edges;
+  };
+  const kind = (k) => fl.filter((f) => f.dr === k);
+  const idx = (f) => fl.indexOf(f);
+  const edges = reach(fl);
+  const from = (set) => {
+    const seen = new Set(set);
+    const todo = [...set];
+    while (todo.length) for (const n of edges[todo.pop()]) if (!seen.has(n)) seen.add(n), todo.push(n);
+    return seen;
+  };
+  const startF = fl.findIndex((f) => road.start.x > f.x && road.start.x < f.x + f.w && f.y === road.start.y);
+  const goalF = fl.findIndex((f) => road.goal.x > f.x && road.goal.x < f.x + f.w && f.y === road.goal.y);
+  assert.ok(from([startF]).has(goalF), 'The Old Drain: the shaft is reached from the mouth');
+  const lowWay = [startF, ...fl.flatMap((f, i) => (f.y >= 420 && f.x > 2000 ? [i] : []))];
+  const [gallery] = kind('gallery');
+  const [main] = kind('main');
+  const [box] = kind('box');
+  const bay = [...kind('crate'), gallery, box].map(idx);
+  for (const i of lowWay) assert.ok(!edges[i].has(idx(gallery)) && !edges[i].has(idx(main)), `The Old Drain: no way up to the gallery from ${fl[i].x},${fl[i].y}`);
+  assert.ok(!edges[idx(gallery)].has(idx(main)), 'The Old Drain: the main only off the box');
+  assert.ok(edges[idx(box)].has(idx(main)), 'The Old Drain: the box reaches the main');
+  const brink = fl.find((f) => f.dr === 'walk' && f.x === 1280);
+  const ledge = kind('ledge')[0];
+  for (const i of bay) assert.ok(!edges[i].has(idx(brink)) && !edges[i].has(idx(ledge)), `The Old Drain: the crate bay never skips the main (${fl[i].x},${fl[i].y})`);
+  for (const i of lowWay) assert.ok(!edges[i].has(idx(brink)), `The Old Drain: the fallen arch can't be jumped (${fl[i].x},${fl[i].y})`);
+  // Without the crates, or without the box, there's no way through.
+  const without = (k) => {
+    const list = fl.filter((f) => f.dr !== k);
+    const e = reach(list);
+    const s = list.findIndex((f) => f === fl[startF]);
+    const seen = new Set([s]);
+    const todo = [s];
+    while (todo.length) for (const n of e[todo.pop()]) if (!seen.has(n)) seen.add(n), todo.push(n);
+    return seen.has(list.indexOf(fl[goalF]));
+  };
+  assert.ok(!without('crate') && !without('box'), 'The Old Drain: the way is the crates, the gallery, the box and the main');
+  for (const c of road.checks) for (const f of road.foes) assert.ok(Math.abs(f.x - c.x) > 720 || Math.abs(f.y - c.y) > 40, 'The Old Drain: the flag is clear of the smuggler');
+  useMap(0);
 }

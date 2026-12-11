@@ -313,7 +313,7 @@ function lantern(g, r) {
 }
 
 // The beam, baked once pointing along +x from the lens: three nested cones so its edges are soft, fading out along its length.
-const beamSprite = () =>
+export const beamSprite = () =>
   sprite('hf-beam', [0, -110, 1000, 220], (g) => {
     for (const [w, a] of [[1, 0.35], [0.66, 0.45], [0.34, 0.6]]) {
       const f = g.createLinearGradient(0, 0, 1000, 0);

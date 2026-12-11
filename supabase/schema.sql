@@ -232,3 +232,100 @@ end $$;
 revoke execute on function public.set_recovery(text), public.recovery_made(), public.reset_with_code(text, text, text) from public;
 grant execute on function public.set_recovery(text), public.recovery_made() to authenticated;
 grant execute on function public.reset_with_code(text, text, text) to anon, authenticated;
+
+-- ---------- Player cards and friends (Dec 11, Adrian: "we can stalk other players as well") ----------
+-- Paste this part into the SQL Editor once; the game works without it (cards then show only what the leaderboard knows).
+-- Anyone's card by name shows what any player may see of another: never an email, an id or the raw save.
+-- last_seen: the game ticks it once a minute while it's open (touch), so friends see who's online. title: picked on your own card.
+alter table public.profiles add column if not exists last_seen timestamptz;
+alter table public.profiles add column if not exists title text;
+alter table public.profiles drop constraint if exists profiles_title_check;
+alter table public.profiles add constraint profiles_title_check check (title is null or title in ('Recruit', 'Runner', 'Hunter', 'Veteran', 'Extreme', 'Crimson'));
+-- Your own title through the client (your own row's policy covers it).
+
+-- A save's JSON, or null when it doesn't parse.
+create or replace function public.save_json(d text) returns jsonb language plpgsql immutable set search_path = '' as $$
+begin
+  return d::jsonb;
+exception when others then
+  return null;
+end $$;
+
+create or replace function public.touch() returns void language sql security definer set search_path = '' as $$
+  update public.profiles set last_seen = now() where id = auth.uid();
+$$;
+
+create table if not exists public.friends (
+  id uuid not null references auth.users on delete cascade,
+  friend uuid not null references auth.users on delete cascade,
+  made timestamptz not null default now(),
+  primary key (id, friend),
+  check (id <> friend)
+);
+alter table public.friends enable row level security;
+grant select, delete on public.friends to authenticated;
+drop policy if exists "own friends read" on public.friends;
+drop policy if exists "own friends drop" on public.friends;
+create policy "own friends read" on public.friends for select to authenticated using (id = auth.uid());
+create policy "own friends drop" on public.friends for delete to authenticated using (id = auth.uid());
+
+-- Add or drop a friend by name; true when they're your friend after it. At most 200 friends.
+create or replace function public.befriend(n text, keep boolean) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  them uuid;
+begin
+  if auth.uid() is null then return false; end if;
+  select p.id into them from public.profiles p where lower(p.name) = lower(n);
+  if them is null or them = auth.uid() then return false; end if;
+  if not keep then
+    delete from public.friends where id = auth.uid() and friend = them;
+    return false;
+  end if;
+  if (select count(*) from public.friends where id = auth.uid()) >= 200 then return false; end if;
+  insert into public.friends (id, friend) values (auth.uid(), them) on conflict do nothing;
+  return true;
+end $$;
+
+-- One player's card. place: their rank on the Medals board (null with no points). secs: playtime, no day over 24 hours.
+create or replace function public.player_card(n text) returns table(
+  name text, title text, joined timestamptz, last_seen timestamptz, medals jsonb, done int, wear jsonb, gear_k int, gear int,
+  diff text, points int, place int, secs int, friend boolean, me boolean)
+language sql stable security definer set search_path = '' as $$
+  with p as (
+    select pr.* from public.profiles pr where lower(pr.name) = lower(n) limit 1
+  ), s as (
+    select public.save_json(sv.data) as j, coalesce(public.medal_points(sv.data), 0) as pts
+    from public.saves sv where sv.id = (select p.id from p)
+  ), days as (
+    select least(sum(t.secs), 86400) as secs from public.playtime t where t.id = (select p.id from p) group by t.day
+  )
+  select p.name, p.title, p.created_at, p.last_seen,
+    coalesce(s.j -> 'medals', '{}'::jsonb),
+    case when jsonb_typeof(s.j -> 'done') = 'number' then (s.j ->> 'done')::numeric::int else 0 end,
+    case when jsonb_typeof(s.j -> 'wear') = 'object' then s.j -> 'wear' else null end,
+    case when jsonb_typeof(s.j -> 'gearK') = 'number' then (s.j ->> 'gearK')::numeric::int else null end,
+    case when jsonb_typeof(s.j -> 'gear') = 'number' then (s.j ->> 'gear')::numeric::int else null end,
+    case when jsonb_typeof(s.j -> 'diff') = 'string' then s.j ->> 'diff' else null end,
+    coalesce(s.pts, 0)::int,
+    case when coalesce(s.pts, 0) > 0 then (
+      select count(*)::int + 1 from public.saves o where coalesce(public.medal_points(o.data), 0) > s.pts
+    ) end,
+    coalesce((select sum(d.secs) from days d), 0)::int,
+    exists (select 1 from public.friends f where f.id = auth.uid() and f.friend = p.id),
+    p.id is not distinct from auth.uid()
+  from p left join s on true;
+$$;
+
+-- Your friends, most recently seen first: name, title, when they were last in the game, their medal points.
+create or replace function public.my_friends() returns table(name text, title text, last_seen timestamptz, points int)
+language sql stable security definer set search_path = '' as $$
+  select p.name, p.title, p.last_seen, coalesce(public.medal_points(sv.data), 0)::int
+  from public.friends f join public.profiles p on p.id = f.friend left join public.saves sv on sv.id = p.id
+  where f.id = auth.uid()
+  order by p.last_seen desc nulls last, lower(p.name);
+$$;
+
+revoke execute on function public.save_json(text), public.touch(), public.befriend(text, boolean), public.player_card(text), public.my_friends() from public;
+grant execute on function public.player_card(text) to anon, authenticated;
+grant execute on function public.touch(), public.befriend(text, boolean), public.my_friends() to authenticated;

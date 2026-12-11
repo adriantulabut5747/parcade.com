@@ -57,8 +57,9 @@ export function fillBossCard(card, hero, { dead = false, mech = false, color = '
 }
 
 // Him in his stance, feet on the canvas's foot, filling its height; sized to the canvas's box on screen (it must be showing), at most 2
-// backing pixels a CSS pixel. flip turns him round (the card wants him facing in; the home's poster, facing you).
-export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = false } = {}) {
+// backing pixels a CSS pixel. flip turns him round (the card wants him facing in; the home's poster, facing you). stand: the plain standing
+// figure, not the poster stance (the Lobby's you, Dec 11).
+export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = false, stand = false } = {}) {
   c.style.transform = flip ? 'scaleX(-1)' : '';
   const r = c.getBoundingClientRect();
   const dpr = Math.min(2, devicePixelRatio || 1);
@@ -68,7 +69,7 @@ export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = fa
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   if (mech) return mechPortrait(g, color);
-  const top = posterTop(hero);
+  const top = !stand && posterTop(hero);
   const feet = c.height * 0.985;
   if (top) {
     // The stance fills the box from its feet to its highest point (Ken's lasso); your kneeling shot is long (the rifle), so it's sized

@@ -38,8 +38,10 @@ export function pauseAudio(on) {
 }
 
 // Browsers only allow sound after a tap or key press.
+let unlockedAt = 0;
 export function unlockAudio() {
   if (!ac) {
+    unlockedAt = performance.now();
     ac = new (window.AudioContext || window.webkitAudioContext)();
     const squash = ac.createDynamicsCompressor();
     squash.threshold.value = -14;
@@ -238,10 +240,17 @@ const SOUNDS = {
   absorb: () => (tone(90, 720, 2.1, 'sawtooth', 0.14), tone(180, 1440, 2.1, 'sine', 0.2), noise(2.1, 0.12, 2400, 0, 'bandpass', 0.7)),
   become: () => (tone(110, 40, 0.5, 'sine', 0.7), noise(0.35, 0.4, 1800), [262, 392, 523, 784].forEach((f) => tone(f, f, 0.9, 'triangle', 0.2, 0.02))),
   lose: () => [392, 330, 262].forEach((f, i) => tone(f, f * 0.97, 0.26, 'triangle', 0.4, i * 0.17)),
-  pick: () => tone(660, 990, 0.1, 'square', 0.2),
+  // The menus (Dec 11, Adrian: "those tiny sfx sounds, just subtle but adds a lot of professionalism", every screen, in game too):
+  // `tick` as the highlight moves (keys, pad, the mouse onto a button), `pick` a press (J, Enter, a click), `back` for Back and Close.
+  // Sines and a breath of noise, well under everything; client.js plays them for every button. Mine, unheard.
+  tick: () => (tone(2350, 2150, 0.028, 'sine', 0.02), noise(0.012, 0.028, 4600, 0, 'bandpass', 1.6)),
+  pick: () => (tone(700, 1050, 0.045, 'sine', 0.06), tone(1400, 1400, 0.09, 'sine', 0.02, 0.03), noise(0.014, 0.05, 3200, 0, 'bandpass', 1.3)),
+  back: () => (tone(940, 620, 0.06, 'sine', 0.055), noise(0.014, 0.045, 2400, 0, 'bandpass', 1.3)),
+  // A road flag reached: the old menu chime, kept for it alone.
+  flag: () => tone(660, 990, 0.1, 'square', 0.2),
   // A man leaving the mountain: one long rising whistle.
   launch: () => tone(320, 2100, 1.1, 'sine', 0.22),
-  browse: () => tone(520, 620, 0.05, 'square', 0.1),
+  browse: () => SOUNDS.tick(),
   blast: () => (noise(0.05, 0.6, 2000, 0, 'bandpass', 0.6), tone(170, 28, 0.5, 'sine', 0.8), noise(0.5, 0.36, 900)),
   speed: () => (tone(300, 1500, 0.22, 'sawtooth', 0.2), noise(0.12, 0.2, 5000)),
   shrink: () => tone(900, 170, 0.2, 'triangle', 0.4),
@@ -509,10 +518,18 @@ const SOUNDS = {
 const GAP = { lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
 const lastPlayed = {};
 
+// The menu sounds share one gap: a press whose handler already played one (a gear equipped) doesn't get a second from the click.
+const UI = new Set(['tick', 'pick', 'back', 'browse']);
+let uiAt = -1;
 export function play(name) {
-  if (muted || quiet || !ac || ac.state !== 'running' || live > MAX_LIVE) return;
+  // `quiet` hushes the fight behind the home, never the menu's own sounds over it (Dec 11: they were silent on the Lobby).
+  if (muted || (quiet && !UI.has(name)) || !ac || ac.state !== 'running' || live > MAX_LIVE) return;
   const now = ac.currentTime;
   if (now - (lastPlayed[name] ?? -1) < (GAP[name] ?? 0.04)) return;
+  if (UI.has(name)) {
+    if (now - uiAt < 0.07) return;
+    uiAt = now;
+  }
   lastPlayed[name] = now;
   SOUNDS[name]();
 }
@@ -622,6 +639,10 @@ export function cueSong(step, now = false) {
 }
 export function setSong(name, mix = 0, fade = 0) {
   if (name === song) return;
+  // Every song change, for the tests (Dec 11: a song that plays for a split second before the scene's own). The last 40.
+  const log = (globalThis.__songs ??= []);
+  log.push([Math.round(performance.now()), name, mix || fade]);
+  if (log.length > 40) log.shift();
   jump = null;
   // Slow motion never outlives the song it slowed (a film left mid-dodge).
   if (musicRate !== 1) {
@@ -1211,6 +1232,7 @@ function scheduleMusic() {
     }
     fadeIn = 0;
   }
+  if (lobbyTurn()) return;
   book(SONGS[song]);
   if (prev) bookPrev();
 }
@@ -1993,7 +2015,9 @@ for (const name of ['kalpe', 'ashes', 'vow', 'tavern', 'larch', 'rootwater']) {
 // ---------- The intro, "Let Him Come" (docs/story.md, Nov 9): his lodge at night, then you at the cave. Mine, unconfirmed ----------
 // A slow D minor nocturne: a bowed cello carries a few long notes over held low strings, a soft harp and a far kettle drum. Well under the lines.
 
-export const audioReady = () => !!ac && ac.state === 'running';
+// Films hold on black until the sound can start with them. Dec 11: never longer than 1.5 s after the unlock: a context left suspended
+// (Windows' output asleep, a resume that never lands) held them on black for good with nothing on screen.
+export const audioReady = () => !!ac && (ac.state === 'running' || performance.now() - unlockedAt > 1500);
 
 // A bowed low string: two voices a hair apart, the bow biting in slowly, vibrato growing as the note is held.
 function cello(n, dur, when, vol) {
@@ -2091,6 +2115,8 @@ Object.assign(SOUNDS, {
   // Harrow's radio (docs/story.md): the squelch as it opens and shuts, and the hiss under his voice.
   squelch: () => (noise(0.09, 0.14, 2600, 0, 'bandpass', 0.7), tone(1700, 1100, 0.05, 'square', 0.025), click(0, 0.1)),
   radiohiss: () => (noise(1.8, 0.03, 3000, 0, 'bandpass', 0.6), noise(1.8, 0.012, 900, 0, 'bandpass', 2)),
+  // A field radio's ring (Dec 11, Area 9's call): one short two-note trill, from the pack.
+  radioring: () => [0, 0.06, 0.12, 0.18, 0.26, 0.32, 0.38, 0.44].forEach((d, i) => tone(i % 2 ? 1180 : 1560, i % 2 ? 1172 : 1552, 0.05, 'square', 0.016, d)),
   // The rifle under its lamp.
   reveal: () => (swell(146.8, 3.2, 0.05, 'triangle'), swell(220, 3.2, 0.028, 'sine', 0.25), swell(587.3, 2.6, 0.01, 'sine', 0.7)),
   // Into the lit window.
@@ -2669,7 +2695,8 @@ Object.assign(SOUNDS, {
   // The needle dragged off the record when the shooting starts (The Rocket): a fast falling scrape and a thump.
   needle: () => (noise(0.22, 0.12, 2600, 0, 'bandpass', 2.5), tone(900, 120, 0.22, 'sawtooth', 0.04), tone(110, 50, 0.12, 'sine', 0.2, 0.18)),
 });
-SONGS.junoradio = {
+// His radio's record until Dec 11 (kept, not in the game; Adrian: the first second "so bad", too fun and childish).
+SONGS.junoradioold = {
   bpm: 100,
   brass: 0,
   chords: [...JUNO_CHORDS, ...JUNO_CHORDS, ...JUNO_CHORDS, ...JUNO_CHORDS],
@@ -2798,7 +2825,56 @@ SONGS.juno = {
     }
   },
 };
-for (const name of ['junoradio', 'junobuild', 'juno', 'junofire']) {
+// Dec 11, his radio's record, "Dust" (Adrian, "Face-Off": the camera to his radio; the old one's first second "so bad", "fun, but not
+// this fun"). The old one opened on the electric piano's high riff alone, and through the radio's small speaker (no lows) that left only
+// the tines: a music box. This one is a grimy boom-bap record, low and cool: a chopped string-and-horn stab on the chord (all mids, so the
+// small speaker carries it from the first beat), a round bass under it, a dark low piano answering every other bar, a dry kick and snare
+// that nod rather than bounce (no clap, a hair of swing). D minor, 100 bpm (his card's bar). Mine, every note and level.
+const RD = [38, 50, 53, 57, 60];
+const RGm = [43, 50, 55, 58, 62];
+const RBb = [46, 50, 53, 57, 62];
+const RA = [45, 49, 52, 55, 57];
+// The stab: a chopped sample, strings and a horn together, short, its top dulled like an old record.
+function dustStab(chord, when, dur, vol) {
+  for (const n of chord.slice(1)) {
+    musicNote(n, dur, when, { vol, cut: 2300, attack: 0.006, release: 0.09, detune: 6 });
+    musicNote(n, dur, when, { type: 'square', vol: vol * 0.35, cut: 1700, attack: 0.006, release: 0.07, detune: -6 });
+  }
+}
+// The piano's answer, low and dark: [step, note] pairs over each odd bar.
+const DUST_ANSWER = [[[10, 65], [12, 64], [14, 62]], [[10, 60], [12, 62], [14, 57]], [[10, 62], [12, 58], [14, 55]], [[10, 61], [12, 64], [14, 57]]];
+function dustBeat(chord, s, when, step, bar) {
+  const root = low(chord);
+  const odd = bar % 2 === 1;
+  crackle(s, when, step);
+  // The chop on 1 and the "and" of 3, a ghost of it before 3 on even bars.
+  if (s === 0) dustStab(chord, when, step * 2.2, 0.014);
+  if (s === 10) dustStab(chord, when, step * 1.4, 0.011);
+  if (!odd && s === 7) dustStab(chord, when, step * 0.7, 0.006);
+  // The bass: round, on the root, walking to the next chord at the end of each odd bar.
+  if (s === 0 || s === 10) musicNote(root + 12, step * (s ? 5 : 8), when, { type: 'triangle', vol: 0.04, cut: 600, attack: 0.008, release: 0.12 });
+  if (odd && s === 14) musicNote(root + 14, step * 1.6, when, { type: 'triangle', vol: 0.035, cut: 600, attack: 0.008, release: 0.1 });
+  if (s === 0) eight(root, when, step * 6, 0.05);
+  // The piano answering over every odd bar, in the low middle.
+  if (odd) for (const [at, n] of DUST_ANSWER[Math.floor(bar / 2) % 4]) if (s === at) ep(n, when, step * 1.8, 0.03);
+  // One bar of the chop and the bass alone; then the drums.
+  if (bar === 0) return;
+  const kicks = odd ? [0, 3, 10] : [0, 10];
+  if (kicks.includes(s)) kick(when, s === 0 ? 0.24 : 0.19);
+  if (s === 4 || s === 12) crack(when, 0.12);
+  if (odd && s === 15) crack(when, 0.03);
+  if (s % 2 === 0) hat(when + (s % 4 === 2 ? step * 0.06 : 0), s % 4 === 2 ? 0.012 : 0.008);
+}
+SONGS.junoradio = {
+  bpm: 100,
+  brass: 0,
+  // Level with the old record (-28.6, docs/mix.md).
+  trim: 1.35,
+  chords: [RD, RD, RGm, RA, RD, RD, RBb, RA],
+  melody: [0, 128],
+  backing: dustBeat,
+};
+for (const name of ['junoradio', 'junoradioold', 'junobuild', 'juno', 'junofire']) {
   const tune = SONGS[name];
   tune.notes = {};
   tune.steps = 0;
@@ -5250,3 +5326,216 @@ function vowFight(chord, s, when, step, bar) {
 }
 const VW_R = riteChords(IN);
 SONGS.vowfight = { bpm: 144, brass: 0, trim: 1, chords: [...VW_R, ...VW_R, ...riteSlow(VW_R, 4), ...riteChords(YO, 2)], backing: vowFight, notes: {}, steps: 32 * 16 };
+
+
+// ---------- The Lobby's three songs (Dec 11, Adrian: "calm, smooth, best for picking maps or staying on the lobby ... not that rocky, but
+// kinda fun to listen to"; three, so a visit doesn't play the same one again and again). Mine, every note, unheard by him.
+// Each is 32 bars: four bars of bed alone (no drums, no tune) so a visit starts soft, the groove from bar 5, the tune from bar 9, and
+// the drums out again for the last four, so the loop back to the start breathes instead of restarting. `lobbySong` picks one that
+// isn't the last visit's; after two plays the next one crossfades in (scheduleMusic), so a long stay never hears one loop for long.
+// I: Gold Hour, 82 bpm in F: electric piano comping, upright bass, brushes and a side stick, a vibraphone tune.
+const GH = {
+  F: [41, 57, 60, 64], Am: [45, 55, 60, 64], Bb: [46, 57, 62, 65], Bbm: [46, 55, 61, 65],
+  Dm: [50, 53, 60, 64], Gm: [43, 58, 65, 69], C: [48, 58, 62, 65],
+};
+const GH_P = [GH.F, GH.Am, GH.Bb, GH.Bbm, GH.Am, GH.Dm, GH.Gm, GH.C];
+const GH_Q = [GH.Dm, GH.Gm, GH.C, GH.F, GH.Bb, GH.Am, GH.Gm, GH.C];
+const GH_TUNE = lineOf([
+  0, 4, 69, 2, 72, 2, 76, 6, 74, 2,
+  72, 4, 0, 2, 67, 2, 69, 8,
+  0, 2, 65, 2, 69, 2, 74, 6, 72, 4,
+  73, 6, 72, 2, 70, 4, 67, 4,
+  69, 8, 0, 4, 76, 2, 74, 2,
+  72, 3, 74, 1, 76, 4, 77, 4, 76, 4,
+  74, 6, 70, 2, 69, 4, 65, 4,
+  67, 12, 0, 4,
+  0, 2, 69, 2, 74, 2, 77, 4, 76, 2, 74, 4,
+  77, 4, 74, 4, 81, 8,
+  79, 3, 77, 1, 74, 4, 72, 8,
+  69, 12, 0, 4,
+  0, 2, 74, 2, 77, 2, 81, 6, 79, 4,
+  76, 6, 72, 2, 69, 8,
+  70, 3, 74, 1, 77, 4, 81, 4, 79, 4,
+  77, 6, 74, 2, 72, 8,
+], 128);
+// The cello's slow line under the last eight bars, and the vibraphone's two answers over it.
+const GH_CELLO = lineOf([57, 16, 55, 8, 52, 8, 53, 16, 61, 8, 58, 8, 60, 16, 57, 8, 53, 8, 62, 8, 58, 8, 58, 8, 55, 8], 384);
+const GH_ANSWER = { ...lineOf([0, 8, 81, 2, 79, 2, 76, 4], 400), ...lineOf([0, 8, 77, 2, 76, 2, 72, 4], 464) };
+const brush = (when, vol, pan = 0) => brSkin(brSide(pan), 'bandpass', 5200, 0.09, vol, when, 0.6);
+const sideStick = (when, vol) => (brSkin(brSide(0.15), 'bandpass', 1700, 0.045, vol, when, 2.2), brTone(brSide(0.15), 900, 620, 560, 0.04, vol * 0.35, when));
+const nextRoot = (chords, bar) => low(chords[(bar + 1) % chords.length]);
+function goldHour(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  const r = low(chord);
+  const groove = bar >= 4 && bar < 28;
+  const sw = swung(s, when, step);
+  if (s === 0) for (const n of chord.slice(1)) musicNote(n, step * 16, when, { vol: 0.0045, cut: 1100, attack: 1.2, release: 1.4, detune: n % 2 ? 6 : -6 });
+  // The piano: the chord on the one, pushed again on the "and" of 2 (bars 0-3 just the one, held).
+  if (s === 0) for (const n of chord.slice(1)) ep(n, when, step * (groove ? 5.5 : 15), groove ? 0.014 : 0.011);
+  if (groove && s === 6) for (const n of chord.slice(1)) ep(n + (bar % 2 ? 0 : 12), sw, step * 3.5, 0.008);
+  if (groove && bar % 4 === 3 && s === 11) for (const n of chord.slice(2)) ep(n, sw, step * 2, 0.007);
+  // The bass from bar 3: root, a fifth, the octave, and a step into the next chord.
+  if (bar >= 2) {
+    if (s === 0) upright(r, when, step, 0.085);
+    if (groove && s === 6) upright(r + 7, sw, step, 0.05);
+    if (groove && s === 10) upright(r + 12, when, step, 0.045);
+    if (bar >= 3 && s === 14) upright(nextRoot(SONGS.lobby1.chords, bar) - 1, sw, step, 0.045);
+  }
+  if (groove) {
+    if (s === 0 || s === 10) kick(when, s ? 0.05 : 0.08);
+    if (s === 4 || s === 12) sideStick(when, 0.05);
+    if (s % 2 === 0) brush(sw, s % 4 ? 0.012 : 0.018, s % 8 < 4 ? -0.35 : 0.35);
+  }
+  if (bar === 27 && s === 8) brush(when, 0.02, 0.2);
+  const t = GH_TUNE[i];
+  if (t) (glass(t[0], when, 0.036, 2.4, -0.15), ep(t[0] - 12, when, t[1] * step * 0.9, 0.004));
+  const c = GH_CELLO[i];
+  if (c) cello(c[0], c[1] * step * 0.95, when, 0.011);
+  const a = GH_ANSWER[i];
+  if (a) glass(a[0], when, 0.018, 1.8, 0.35);
+}
+SONGS.lobby1 = { bpm: 82, brass: 0, trim: 1.3, chords: [...GH_P, ...GH_P, ...GH_Q, ...GH_P], backing: goldHour, notes: {}, steps: 32 * 16 };
+
+// II: Long Table, 96 bpm in G, the brighter one: a lute's running eighths, a frame drum and a soft clap, a horn singing the tune, then
+// the cello taking it an octave down.
+const LT = {
+  G: [43, 59, 62, 66], Em9: [40, 55, 62, 66], C: [48, 55, 59, 64], Ds: [50, 55, 57, 64], D: [50, 54, 57, 62],
+  Bm: [47, 57, 62, 66], Em: [40, 55, 59, 62], Am: [45, 55, 60, 64], D7: [50, 55, 60, 64],
+};
+const LT_P = [LT.G, LT.Em9, LT.C, LT.Ds, LT.Bm, LT.Em, LT.Am, LT.D7];
+const LT_Q = [LT.C, LT.D, LT.Bm, LT.Em, LT.Am, LT.Bm, LT.C, LT.D7];
+const LT_LINE = [
+  74, 3, 71, 1, 74, 4, 78, 6, 76, 2,
+  74, 4, 71, 4, 67, 2, 69, 2, 71, 4,
+  76, 3, 74, 1, 76, 4, 79, 6, 76, 2,
+  74, 12, 0, 4,
+  0, 2, 71, 2, 74, 2, 78, 6, 76, 4,
+  74, 6, 71, 2, 67, 8,
+  72, 3, 71, 1, 72, 4, 76, 4, 79, 4,
+  69, 4, 72, 4, 74, 8,
+];
+const LT_TUNE = {
+  ...lineOf(LT_LINE, 128),
+  ...lineOf([
+    79, 6, 76, 2, 72, 4, 74, 4,
+    78, 6, 76, 2, 74, 4, 69, 4,
+    71, 4, 74, 4, 78, 4, 81, 4,
+    79, 12, 0, 4,
+    76, 3, 74, 1, 72, 4, 69, 4, 72, 4,
+    74, 3, 71, 1, 74, 4, 78, 4, 76, 4,
+    76, 6, 74, 2, 72, 4, 71, 4,
+    69, 8, 0, 8,
+  ], 256),
+};
+const LT_CELLO = lineOf(LT_LINE.slice(0, 34).map((v, k) => (k % 2 || !v ? v : v - 12)), 384);
+// The lute's figure through each bar: chord notes by index, an octave up from the voicing.
+const LT_ARP = [1, 2, 3, 2, 1, 2, 3, 2];
+function longTable(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  const r = low(chord);
+  const groove = bar >= 4 && bar < 28;
+  if (s === 0) for (const n of chord.slice(1)) musicNote(n, step * 16, when, { vol: 0.004, cut: 900, attack: 1, release: 1.2, detune: n % 2 ? 7 : -7 });
+  // The lute alone for the first two bars: quarter notes; then the eighths.
+  if (bar < 2 ? s % 4 === 0 : s % 2 === 0) {
+    const k = LT_ARP[(s >> 1) % 8];
+    pluck(chord[k] + 12, when, (s % 4 ? 0.022 : 0.032) * (bar < 4 ? 0.8 : 1), { decay: 1.1, bright: 3000, body: 0.4 });
+  }
+  if (groove && bar % 2 === 1 && s === 15) pluck(chord[3] + 24, when, 0.014, { decay: 0.6, bright: 4200 });
+  if (bar >= 2) {
+    if (s === 0) upright(r, when, step, 0.085);
+    if (groove && s === 8) upright(r + 7, when, step, 0.055);
+    if (groove && s === 14) upright(nextRoot(SONGS.lobby2.chords, bar) - 2, when, step, 0.04);
+  }
+  if (groove) {
+    // The frame drum: low on the one and the "and" of 3, a light slap on 2 and 4 with a soft clap under it.
+    if (s === 0 || s === 10) brTone(brSide(-0.1), 150, 95, 85, 0.3, s ? 0.09 : 0.13, when);
+    if (s === 4 || s === 12) (brSkin(brSide(0.2), 'bandpass', 900, 0.08, 0.05, when, 1.4), clap(when, 0.03));
+    if (s % 2 === 1) brSkin(brSide(s % 4 === 1 ? 0.45 : -0.45), 'highpass', 7000, 0.03, 0.009, when, 0.7);
+  }
+  if (bar === 27 && s === 12) brTone(brSide(0), 150, 95, 85, 0.5, 0.1, when);
+  const t = LT_TUNE[i];
+  if (t) horn(t[0], t[1] * step * 0.94, when, 0.026);
+  const c = LT_CELLO[i];
+  if (c) cello(c[0], c[1] * step * 0.94, when, 0.016);
+}
+SONGS.lobby2 = { bpm: 96, brass: 0, trim: 1.3, chords: [...LT_P, ...LT_P, ...LT_Q, ...LT_P], backing: longTable, notes: {}, steps: 32 * 16 };
+
+// III: Lamplight, 70 bpm in E flat, the slowest: rubbed glass, a harp rippling up each chord, a soft low drum on the one, the cello's
+// tune, then the glass taking it high.
+const LL = {
+  Eb: [51, 55, 58, 62], Cm: [48, 51, 58, 62], Ab: [44, 55, 60, 63], Bbs: [46, 55, 63, 65], Bb: [46, 53, 58, 62],
+  Gm: [43, 53, 58, 62], Cm7: [48, 55, 58, 63], Fm: [41, 56, 60, 63], Bb7: [46, 56, 60, 63],
+};
+const LL_P = [LL.Eb, LL.Cm, LL.Ab, LL.Bbs, LL.Gm, LL.Cm7, LL.Fm, LL.Bb7];
+const LL_Q = [LL.Ab, LL.Bb, LL.Gm, LL.Cm7, LL.Fm, LL.Gm, LL.Ab, LL.Bb7];
+const LL_LINE = [
+  55, 4, 58, 4, 62, 8,
+  63, 6, 62, 2, 60, 8,
+  60, 4, 63, 4, 67, 8,
+  65, 12, 0, 4,
+  62, 4, 65, 4, 70, 8,
+  67, 6, 65, 2, 63, 8,
+  56, 4, 60, 4, 63, 4, 67, 4,
+  65, 8, 63, 8,
+];
+const LL_CELLO = { ...lineOf(LL_LINE, 128), ...lineOf(LL_LINE.slice(0, 22), 384) };
+const LL_GLASS = lineOf([
+  72, 4, 75, 4, 79, 8,
+  77, 6, 74, 2, 70, 8,
+  74, 4, 77, 4, 82, 8,
+  79, 12, 0, 4,
+  80, 6, 79, 2, 77, 4, 72, 4,
+  82, 6, 77, 2, 74, 8,
+  75, 6, 79, 2, 72, 8,
+  75, 8, 77, 8,
+], 256);
+function lamplight(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  const r = low(chord);
+  const groove = bar >= 4 && bar < 28;
+  if (s === 0) {
+    for (const n of chord.slice(1)) rubbed(n + 12, step * 15, when, 0.006);
+    musicNote(r + 12, step * 16, when, { type: 'triangle', vol: 0.03, cut: 420, attack: 0.6, release: 1.2 });
+  }
+  // The harp: up the chord on the one, a single note answering on the "and" of 3.
+  if (s === 0) chord.slice(1).forEach((n, k) => pluck(n + 12, when + k * step * 0.5, 0.024 - k * 0.003, { decay: 2.4, bright: 2200, body: 0.6 }));
+  if (s === 10 && bar % 2) pluck(chord[3] + 24, when, 0.014, { decay: 2, bright: 2600 });
+  if (s === 8 && bar >= 2) pluck(chord[2] + 12, when, 0.012, { decay: 1.8, bright: 1800 });
+  if (groove) {
+    if (s === 0) brTone(brSide(0), 110, 70, 62, 0.6, 0.07, when);
+    if (s === 9) brTone(brSide(0), 110, 70, 62, 0.4, 0.05, when);
+    if (s === 4 || s === 12) brSkin(brSide(s === 4 ? -0.3 : 0.3), 'bandpass', 6000, 0.12, 0.01, when, 0.5);
+    if (s % 2 === 0) brSkin(brSide(s % 4 ? 0.4 : -0.4), 'highpass', 8000, 0.025, 0.005, when, 0.7);
+  }
+  const c = LL_CELLO[i];
+  if (c) cello(c[0], c[1] * step * 0.95, when, 0.017);
+  const g = LL_GLASS[i];
+  if (g) (glass(g[0], when, 0.018, 2.8, 0.2), glass(g[0] - 12, when, 0.006, 2, -0.2));
+}
+SONGS.lobby3 = { bpm: 70, brass: 0, trim: 1.35, chords: [...LL_P, ...LL_P, ...LL_Q, ...LL_P], backing: lamplight, notes: {}, steps: 32 * 16 };
+
+export const LOBBY_SONGS = ['lobby1', 'lobby2', 'lobby3'];
+// One of the three, never the one heard last (kept across visits).
+export function lobbySong() {
+  if (LOBBY_SONGS.includes(song)) return song;
+  let last = null;
+  try {
+    last = localStorage.getItem('parcade-lobby-song');
+  } catch {}
+  const pool = LOBBY_SONGS.filter((n) => n !== last);
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  try {
+    localStorage.setItem('parcade-lobby-song', pick);
+  } catch {}
+  return pick;
+}
+// After two plays a lobby song hands on to the next of the three over 6 s.
+function lobbyTurn() {
+  if (prev || !LOBBY_SONGS.includes(song) || stepNo < SONGS[song].steps * 2) return false;
+  const next = LOBBY_SONGS[(LOBBY_SONGS.indexOf(song) + 1) % 3];
+  try {
+    localStorage.setItem('parcade-lobby-song', next);
+  } catch {}
+  setSong(next, 0, 6);
+  return true;
+}

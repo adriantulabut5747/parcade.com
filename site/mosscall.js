@@ -2,8 +2,9 @@
 // the raid's call after the Boss, the camera widens and swings across to the gate of Bourbon's ground while he talks, then back to you;
 // short; super cinematic). Second pass the same day (Adrian: no cuts, no stutters, no frame drops, one connected move like a real film;
 // a slow drift in on you first). About 17 s over the running road (nothing on the deck can reach you; your keys are held while it plays).
-//  0 The ring   (Nov 26, third pass) the handset at your hip blinks red and chirps; "Harrow is calling."
-//  1 The call   the camera drifts slowly in from exactly where play left it; the squelch; down on one knee, the handset up to your ear.
+//  0 The ring   (Dec 11) in play from the lift up: the radio in your pack trills and its light blinks red on the pack; no subtitles.
+//  1 The call   the camera drifts slowly in from exactly where play left it; your run eases to a stop as the near hand pulls the radio
+//               from the pack, down on one knee as it comes to your ear; the squelch.
 //  2 The hill   on Harrow's first line one unbroken crane move: up and back off you as it widens, across the falls, down onto the hill
 //               and its iron gate. The zoom eases in log steps, so it never lurches.
 //  3 The gate   a slow push in to the gate between his lines, then still for the second.
@@ -14,13 +15,13 @@
 // was baked ahead as you walked up (mosslife.js `warmFilm`), so nothing is baked mid-move. K or Skip asks first and lands you standing.
 // Lines: Harrow's two and yours (mine). Every pose, timing and shot mine, unseen by Adrian.
 import { play, setSongLevel } from './audio.js';
-import { stand } from './sniper.js';
+import { stand, runPose, walkPose } from './sniper.js';
 import { hero } from './climb.js';
 import { mixPose, ST } from './lastcall.js';
 import { GATES } from './mossmap.js';
 import { lockSharp, warmFilm } from './mosslife.js';
 import { sprite, stamp } from './heroes.js';
-import { PHONE, TAU, lerpP, readMs, subtitle } from './film.js';
+import { PHONE, TAU, lerpP, light, readMs, subtitle } from './film.js';
 
 const ease = (u) => u * u * (3 - 2 * u);
 // Smoother at both ends than ease: no jerk where a move starts or lands.
@@ -31,21 +32,30 @@ const span = (t, a, b) => clamp01((t - a) / (b - a));
 
 const HARROW = 'General Harrow';
 const LINES = ['Bourbon is under that hill.', 'We sent a team in last spring, and none of them came out.', 'You didn’t send me.'];
-// It rings first (Adrian, Nov 26, third pass, as the raid's first call): the handset at your hip, its red lights blinking in bursts with
-// a chirp each, and "Harrow is calling." (his words, near enough) while the camera starts its drift in; then the call as before.
-const CALLING = 'Harrow is calling.';
-// Dec 9 (Adrian: sound and a radio subtitle before he answers, as if Harrow is calling): his voice through the static while it rings
-// (lines mine), each under a crackle and a hiss; the song drops to the radio level (docs/mix.md, 0.15) once you pick up.
-// Your name in them, never "Sniper" (Adrian, Dec 9); timed for the longest name (12 letters, index.html's name inputs).
-const hail = (n) => [`${n}. Come in.`, `${n}, pick up.`];
-const HAIL = hail('M'.repeat(12));
-const HAIL_AT = [300 + readMs(CALLING) + 150];
-HAIL_AT.push(HAIL_AT[0] + readMs(HAIL[0]) + 250);
-const RING = HAIL_AT[1] + readMs(HAIL[1]) + 150;
-const BURST = 800;
-// Ms from the film's start; RING is how long it still rings once the film has you (Dec 10: it may have rung for a while in play).
-function times(RING) {
-  const T = { BARS: 900, RING, KNEEL: [RING + 450, RING + 1150], EAR: [RING + 850, RING + 1450], DRIFT: RING + 1700, H1: RING + 1700 };
+// Dec 11 (Adrian: the ringing's subtitles blocked the middle of the screen; a sound instead, red blinks on the pack): no "Harrow is
+// calling." and no hails any more; the radio in the pack's side pouch rings (audio.js `radioring`) and blinks red with each trill.
+// Unanswered from a teleport onto the deck, it rings RING in the film before you pick up.
+const RING = 1600;
+const BURST = 1400;
+const TRILL = 520;
+// Its red light on the pack's side pouch (sniper.js `backpack`: hip [0, -15.9], pouch about 12 behind and 9 above): x, y your feet.
+function packBlink(g, x, y, f, t) {
+  if (t % BURST >= TRILL || Math.floor(t / 65) % 2) return;
+  const px = x - f * 12;
+  const py = y - 25;
+  light(g, '255,60,40', px, py, 6, 0.55);
+  g.fillStyle = '#ff5a3a';
+  g.fillRect(px - 0.8, py - 0.8, 1.6, 1.6);
+}
+// Ms from the film's start. ring: the least it still rings once the film has you (0 when it rang in play). D: how long you take to
+// stop from the speed you came on at (Dec 11, Adrian: no standing still in the middle of the bridge then dropping; the run eases to a
+// stop, the near hand goes back to the pack and pulls the radio, and you sink onto the knee as it comes up to your ear, one motion).
+function times(ring, D) {
+  const k0 = D ? D * 0.45 : 120;
+  const T = { BARS: 900, REACH: [0, 380], PULL: 430, KNEEL: [k0, k0 + 700] };
+  T.EAR = [T.PULL, T.KNEEL[1] + 100];
+  T.RING = Math.max(ring, T.EAR[1] + 80);
+  T.H1 = T.DRIFT = T.RING + 500;
   T.H1E = T.H1 + readMs(LINES[0]);
   // The crane to the hill runs most of his first line and lands well before he finishes.
   T.HILL = [T.DRIFT, T.H1 + 2300];
@@ -56,6 +66,7 @@ function times(RING) {
   T.Y = T.BACK[1] + 150;
   T.YE = T.Y + readMs(LINES[2]);
   T.STAND = [T.YE + 100, T.YE + 800];
+  T.STOW = T.STAND[0] + 450;
   T.OUT = [T.STAND[0] + 200, T.STAND[1] + 700];
   T.DONE = T.OUT[1];
   return T;
@@ -85,13 +96,19 @@ const vignette = () =>
 // starts the ringing while you still play (client.js calls tick and over before the film has you); the film itself starts when you
 // step onto the deck, carries on whatever hail is still on, then you kneel and answer. Never rung first, it rings in the film as before.
 export function createMossCall(you, name) {
-  const said = hail(name);
-  let T = times(RING);
+  let T = times(RING, 0);
   let rang = null;
-  let chirps = 0;
+  let rings = 0;
   let start = null;
   let skipAt = null;
+  // at0: where the film took you; at: where you come to a stop (dist on from at0, over D ms, from speed v0).
+  let at0 = null;
   let at = null;
+  let v0 = 0;
+  let dist = 0;
+  let D = 0;
+  // Your speed while it rings in play, px/s along x, smoothed (from over's p).
+  let track = null;
   let from = null;
   const fired = new Set();
   const once = (k, when, t, fn) => {
@@ -102,24 +119,33 @@ export function createMossCall(you, name) {
   };
   let hand = null;
 
-  // You at t: standing, down on a knee, the handset from your belt to your ear, to your mouth for your line, then away and up.
+  // You at t: the run easing to a stop, the near hand back to the pack's pouch for the radio, down on a knee as it comes up to your
+  // ear, to your mouth for your line, then up and the radio back in the pouch.
   function youAt(t, clock, rig) {
     const br = Math.sin(clock / 800) * 0.5;
+    const u = D ? clamp01(t / D) : 1;
+    // Slowing evenly to a stop: the legs keep their stride by distance (no skating) as they settle.
+    const s = dist * (2 * u - u * u);
+    const base = D ? mixPose(v0 > 130 ? runPose(s) : walkPose(s), stand(br), ease(u)) : stand(br);
     const down = ease(span(t, ...T.KNEEL)) * (1 - ease(span(t, ...T.STAND)));
-    const P = { ...mixPose(stand(br), ST('kneel', 0), down), face: 'cold' };
+    const P = { ...mixPose(base, ST('kneel', 0), down), face: 'cold' };
     const talk = t >= T.Y && t < T.YE;
     P.tilt = (t > T.H1 && t < T.BACK[1] ? 0.14 : 0) * down;
     const head = rig ? rig.head : [3, -30];
     const belt = [5, -15];
+    const pouch = [P.hx - 11, P.hy - 8];
     const ear = [head[0] + 11.5, head[1] + 14.5];
     const mouth = [head[0] + 12, head[1] + 13];
-    const up = ease(span(t, ...T.EAR)) * (1 - ease(span(t, T.STAND[0], T.STAND[0] + 450)));
-    const want = lerpP(belt, talk ? mouth : ear, up);
+    const rest = lerpP(belt, pouch, ease(span(t, ...T.REACH)));
+    const up = ease(span(t, ...T.EAR)) * (1 - ease(span(t, T.STAND[0], T.STOW)));
+    const want = t < T.STOW ? lerpP(rest, talk ? mouth : ear, up) : lerpP(pouch, belt, ease(span(t, T.STOW, T.STOW + 350)));
     hand = hand ? lerpP(hand, want, 0.22) : want;
     const far = lerpP([-1, -15], [7, -12], down);
-    // Ringing: lit in bursts until he answers.
-    const ring = t < T.RING && t % BURST < 420 && Math.floor(t / 140) % 2 === 0;
-    return { x: at[0], y: at[1], f: 1, P, reach: [far, hand], held: 'radio', led: talk || ring, radioA: talk ? -0.3 : -0.15 };
+    // Ringing: lit with each trill until he answers.
+    const rt = clock - rang;
+    const ring = t < T.RING && rt % BURST < TRILL && Math.floor(rt / 65) % 2 === 0;
+    const held = t >= T.PULL && t < T.STOW ? 'radio' : null;
+    return { x: at0[0] + s, y: at0[1], f: 1, P, reach: [far, hand], held, led: talk || ring, radioA: talk ? -0.3 : -0.15, t };
   }
 
   // The camera at t, one continuous path.
@@ -148,17 +174,16 @@ export function createMossCall(you, name) {
     },
     tick(now) {
       if (rang !== null) {
-        // The ringing: a burst each BURST till you pick up, his hails over it.
+        // The ringing: a trill each BURST till you pick up.
         const rt = now - rang;
         const up = start !== null && now - start >= T.RING - 300;
-        if (!up && skipAt === null && Math.floor(rt / BURST) >= chirps) (chirps = Math.floor(rt / BURST) + 1, play('chirp'), play('beep'));
-        HAIL_AT.forEach((h, i) => once(`hail${i}`, h - 120, rt, () => (play('crackle'), play('radiohiss'))));
+        if (!up && skipAt === null && Math.floor(rt / BURST) >= rings) (rings = Math.floor(rt / BURST) + 1, play('radioring'));
       }
       if (!at) return;
       if (start === null) {
         start = now;
-        // Rung already: on to the answer, after any hail still on.
-        T = times(rang === null ? RING : Math.max(700, RING - (now - rang)));
+        // Rung already: answered as soon as the radio is at your ear.
+        T = times(rang === null ? RING : 0, D);
         rang ??= now;
         lockSharp(true);
       }
@@ -187,16 +212,25 @@ export function createMossCall(you, name) {
     // You're drawn by the film all through, where you stood when the call came.
     hero(g, o, id, now) {
       if (id !== you) return false;
-      at ??= [o.x, o.y];
+      if (!at0) {
+        at0 = [o.x, o.y];
+        // Coming on moving right (the way the deck is crossed): you take a stride or two to stop, at most 40 on.
+        v0 = track && track.v > 20 ? Math.min(track.v, 260) : 0;
+        dist = Math.min(40, v0 * 0.3);
+        D = v0 ? ((2 * dist) / v0) * 1000 : 0;
+        at = [at0[0] + dist, at0[1]];
+      }
       if (start === null) return false;
       const t = now - start;
+      const o2 = youAt(t, now, this.rig);
       g.fillStyle = 'rgba(4,8,6,.32)';
       g.beginPath();
-      g.ellipse(at[0], at[1] + 1, 15, 3, 0, 0, TAU);
+      g.ellipse(o2.x, o2.y + 1, 15, 3, 0, 0, TAU);
       g.fill();
-      const o2 = youAt(t, now, this.rig);
       const r = hero(g, o2.x, o2.y, { f: o2.f, P: o2.P, reach: o2.reach, held: o2.held, led: o2.led, radioA: o2.radioA, st: KIT }, now);
       if (r) this.rig = r;
+      // Still in the pouch: its light blinks there.
+      if (!o2.held && t < T.RING) packBlink(g, o2.x, o2.y, 1, now - rang);
       return true;
     },
     // lens: what the road's camera showed last frame, so the film starts exactly there.
@@ -211,12 +245,16 @@ export function createMossCall(you, name) {
       const t = now - start;
       return soft(span(t, 0, T.BARS)) * (1 - soft(span(t, ...T.OUT)));
     },
-    over(g, now, v) {
-      // His hails while it rings, before and after the film has you (a radio subtitle; "Harrow is calling." plain).
-      if (rang !== null && skipAt === null) {
-        const rt = now - rang;
-        subtitle(g, v, '', CALLING, rt - 300, HAIL_AT[0] - 450);
-        said.forEach((h, i) => subtitle(g, v, HARROW, h, rt - HAIL_AT[i], readMs(HAIL[i]), true));
+    // p (in play, while it rings): you, { x, y, f } at your feet, drawn this frame; the pack blinks on you and your speed is kept for
+    // the stop.
+    over(g, now, v, p) {
+      if (start === null && p && rang !== null) {
+        if (track && now > track.t) {
+          const vx = ((p.x - track.x) / (now - track.t)) * 1000;
+          track.v = mix(track.v, vx, 0.3);
+        }
+        track = { x: p.x, t: now, v: track?.v ?? 0 };
+        packBlink(g, p.x, p.y, p.f, now - rang);
       }
       if (start === null) return;
       const t = now - start;

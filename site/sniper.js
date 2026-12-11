@@ -2687,7 +2687,9 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
     const step = Math.floor(((o.x ?? 0) * (o.f || 1)) / (STRIDE.run / 2));
     if (step !== L.step) Object.assign(L, { step, stepAt: t, stepX: o.x ?? 0 });
   }
-  if (t - (L.stepAt ?? -1e9) < 220) footPuff(g, ((L.stepX - (o.x ?? 0)) * (o.f || 1)) - 3, (t - L.stepAt) / 220);
+  // Not before its step: a body drawn on a clock behind the one that stamped it (a film's and the game's) threw on a negative radius (Dec 11).
+  const puff = t - (L.stepAt ?? -1e9);
+  if (puff >= 0 && puff < 220) footPuff(g, ((L.stepX - (o.x ?? 0)) * (o.f || 1)) - 3, puff / 220);
   if (state === 'turn') dust(g, -10, t);
   if (state === 'land' && L.landLv === 2) dust(g, 8, t);
   draw(0, 1);

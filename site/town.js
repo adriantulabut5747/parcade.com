@@ -17,6 +17,7 @@ import { drawTreeline, drawLeavesBehind, drawLeavesStreet, drawLeavesQuay, mass 
 import { drawRoofHouse, drawRoofLanes, drawRoofLife, drawRoofSky, drawStairGlow, drawStairWorld, drawValley, drawWavingCloth } from './townroofs.js';
 import { DZ, OVER, onPlane, pr, drawTop, sOf } from './depth.js';
 import { isMarket, marketHouse, marketDoor, paintMarketSide, setMarketKit, drawMarketLife } from './townhouse.js';
+import { isOnsen, onsenHouse, paintOnsenSide, drawOnsenLife, drawOnsenShut, onsenLanterns, onsenSteam, ONSEN_LAMPS, drawOnsenLamp } from './onsen.js';
 import { drawTownShadow, BANNER_TOP, LAVA_Y, NOREN, clanClothSprite, clanPoleSprite, clanSignSprite, norenMark, shopGoods, tiledRoof, townLanternSprite, townShoji, upstairs } from './art.js';
 
 // The shop storey's top: 110 over the street, three people high. Each storey above it is 90.
@@ -3177,7 +3178,7 @@ function life(road) {
   const r = seeded(1515);
   const gy = (x) => groundAt(road, x);
   const stalls = [
-    ['skewer', 2220], ['goldfish', 2790], ['fruit', 3430], ['fortune', 6850], ['masks', 7310], ['sweets', 7650],
+    ['skewer', 2220], ['goldfish', 2790], ['fruit', 3430], ['fortune', 6750], ['masks', 7310], ['sweets', 7650],
   ].map(([k, x]) => ({ k, x, y: gy(x), brush: -1e9 }));
   const taken = [...road.vendors.map((v) => v.x), ...stalls.map((s) => s.x)];
   const crowd = [];
@@ -3232,6 +3233,11 @@ function life(road) {
       lanterns.push(...gofukuLanterns(h, GROUND + 8 + h.dy));
       continue;
     }
+    // The onsen street's (onsen.js, Dec 12): a pair at an inn's door, one at the sweets shop, dark at the shut inn.
+    if (isOnsen(h)) {
+      lanterns.push(...onsenLanterns(h, GROUND + 8 + h.dy));
+      continue;
+    }
     // Clear of the hanging sign at its corner.
     for (let x = h.x + 34; x < h.x + h.w - 20; x += 86) if (!SHOPS[h.shop] || x - h.x > 40) lanterns.push({ x, y: GROUND + 8 + h.dy, pale: Math.floor(x / 86) % 3 === 0, red: RED_SHOPS.has(h.shop) && Math.floor(x / 86) % 3 !== 0, dark: !!h.shut, glow: !h.shut, back: true });
   }
@@ -3251,7 +3257,7 @@ function life(road) {
   // Across the market, up over the second storey.
   for (let x = 1920; x < 3640; x += 300 + r() * 60) hang(x, 196 + r() * 20, x + 280 + r() * 40, 196 + r() * 20, 34, 4);
   // Not across the outfitter's front: its sign and cloth are there.
-  for (let x = 6730; x < 7730; x += 330) hang(x, 200, x + 300, 196, 30, 4);
+  // Dec 12: none across Inn Row either: its four are the onsen street now (onsen.js), lit by their own windows and gas lamps.
   // Pennants higher up, across every stretch of the market and Inn Row (none at the empty end).
   const bunting = [];
   for (const p of road.platforms) {
@@ -3262,17 +3268,20 @@ function life(road) {
     for (let x = p.x + 10; x + BUNT_W < p.x + p.w; x += BUNT_W + 300 + r() * 200) {
       const b = { x, y: p.y - 300 + r() * 24, v: Math.floor(r() * 4) };
       // Dec 11: none over the Night Market's houses (rainbow pennants read as a fair, not a Japanese street).
-      if (d !== 'market') bunting.push(b);
+      // Dec 12: none over Inn Row (the onsen street) either.
+      if (d !== 'market' && d !== 'inn') bunting.push(b);
     }
   }
   // Tall flags by the doors, at the stalls and round the lots.
   const flags = [];
   const flag = (x, c, icon) => flags.push({ x, y: gy(x), c, icon });
-  for (const h of t.houses) if (SHOPS[h.shop] && !h.shut && r() < 0.75) flag(h.x + 30, SHOPS[h.shop].c, SHOPS[h.shop].icon);
-  for (const s of stalls) if (r() < 0.6) flag(s.x - 82, STALLS[s.k].cloth[0], STALLS[s.k].icon);
+  // (The draw stays for the onsen street's four, so every other flag keeps its place; they fly none: their boards say what they are.)
+  for (const h of t.houses) if (SHOPS[h.shop] && !h.shut && r() < 0.75 && !isOnsen(h)) flag(h.x + 30, SHOPS[h.shop].c, SHOPS[h.shop].icon);
+  // (None over the onsen street's fronts, Dec 12: the draw stays so the rest keep their places.)
+  for (const s of stalls) if (r() < 0.6 && !(s.x - 82 > 6700 && s.x - 82 < 8200)) flag(s.x - 82, STALLS[s.k].cloth[0], STALLS[s.k].icon);
   for (const [x, c, icon] of [[1915, 'red', 'lantern'], [2135, 'saffron', 'fan'], [3790, 'moss', 'cup']]) flag(x, c, icon);
   // Hanging signs at a corner of each shop.
-  const plaques = t.houses.filter((h) => SHOPS[h.shop] && !h.shut && h.kind !== 'inn').map((h) => ({ x: h.x + 4, y: GROUND - 34 + h.dy, shop: h.shop, brush: -1e9, wood: isMarket(h) }));
+  const plaques = t.houses.filter((h) => SHOPS[h.shop] && !h.shut && h.kind !== 'inn' && !isOnsen(h)).map((h) => ({ x: h.x + 4, y: GROUND - 34 + h.dy, shop: h.shop, brush: -1e9, wood: isMarket(h) }));
   // Goods out in front of shops and stalls.
   const piles = [];
   for (const h of t.houses) if (SHOPS[h.shop] && !h.shut && r() < 0.55) piles.push({ x: h.x + 46 + r() * 30, n: Math.floor(r() * PILES) });
@@ -3316,6 +3325,7 @@ function life(road) {
       ...t.houses.filter((h) => h.shop === 'noodle').map((h) => [h.x + h.w / 2 - 21, 374 + h.dy]),
       ...t.houses.filter((h) => h.kind === 'bath').map(chimneyOf),
       ...t.houses.filter((h) => h.up === 'kiln').map((h) => [h.x + h.w * 0.7 + 8, roofAt(h) + h.dy - 62]),
+      ...t.houses.flatMap(onsenSteam),
       ...stalls.filter((s) => s.k === 'skewer').map((s) => [s.x, s.y - 42]),
     ],
     open: t.houses.map(openSides),
@@ -3397,9 +3407,10 @@ function drawValleyMist(g, view, near, now) {
 const SIDE_D = 70;
 const sideSprite = (h, side) => {
   const top = roofAt(h) - 12;
-  const key = `tside|${h.kind}|${h.floors}|${h.shop}|${side}${isMarket(h) ? `|m${h.x}` : ''}`;
+  const key = `tside|${h.kind}|${h.floors}|${h.shop}|${side}${isMarket(h) ? `|m${h.x}` : isOnsen(h) ? `|o${h.x}` : ''}`;
   return sprite(key, [0, top, SIDE_D, 422 - top], (g) => {
     if (isMarket(h)) return paintMarketSide(g, h, side, SIDE_D, top);
+    if (isOnsen(h)) return paintOnsenSide(g, h, side, SIDE_D, top);
     const r = seeded(seedOf(key));
     const D = SIDE_D;
     const wood = h.kind === 'inn' || h.kind === 'armory';
@@ -3576,13 +3587,23 @@ const deckFrontSprite = (pl) =>
     g.fillRect(pl.x - 3, 0, pl.w + 6, 9);
     g.fillStyle = 'rgba(255,230,190,.16)';
     g.fillRect(pl.x - 3, 0, pl.w + 6, 1.1);
-    g.fillStyle = TRIM;
-    g.fillRect(pl.x - 3, 6.2, pl.w + 6, 0.9);
-    for (const x of [pl.x - 3, pl.x + pl.w - 5]) {
+    // Dec 12: no gold on the onsen street's decks (a gold rule read as an interface line, not timber): rafter ends instead.
+    if (pl.x + pl.w > 6700 && pl.x < 8200) {
+      for (let x = pl.x + 6; x < pl.x + pl.w - 4; x += 22) {
+        g.fillStyle = 'rgba(0,0,0,.35)';
+        g.fillRect(x, 1.6, 0.9, 7);
+      }
+      g.fillStyle = 'rgba(0,0,0,.4)';
+      g.fillRect(pl.x - 3, 7.4, pl.w + 6, 1.4);
+    } else {
       g.fillStyle = TRIM;
-      g.fillRect(x, 0.5, 8, 6);
-      g.fillStyle = 'rgba(0,0,0,.3)';
-      g.fillRect(x, 5, 8, 1.4);
+      g.fillRect(pl.x - 3, 6.2, pl.w + 6, 0.9);
+      for (const x of [pl.x - 3, pl.x + pl.w - 5]) {
+        g.fillStyle = TRIM;
+        g.fillRect(x, 0.5, 8, 6);
+        g.fillStyle = 'rgba(0,0,0,.3)';
+        g.fillRect(x, 5, 8, 1.4);
+      }
     }
   });
 function drawWalk(g, pl, vy, vx) {
@@ -3817,6 +3838,10 @@ export function drawTownWorld(g, road, view, l, right, now) {
     if (isMarket(h)) {
       stamp(g, marketHouse(h), h.x, h.dy);
       drawMarketLife(g, h, now);
+    } else if (isOnsen(h)) {
+      // The onsen street's four (Dec 12, onsen.js): each one sprite, street to roof; its curtain, signs and chime live.
+      stamp(g, onsenHouse(h), h.x, h.dy);
+      drawOnsenLife(g, h, now, seen);
     } else {
       stamp(g, groundSprite(h), h.x, h.dy);
       const floors = h.kind === 'kura' ? 1 : h.floors;
@@ -3828,7 +3853,7 @@ export function drawTownWorld(g, road, view, l, right, now) {
       if (roofAt(h) + h.dy + 20 > view.t) stamp(g, roofSprite(h), h.x, roofAt(h) + h.dy);
     }
     // The curtain swings when you brush through it.
-    if (NOREN_SHOPS.has(h.shop) && !h.shut) {
+    if (NOREN_SHOPS.has(h.shop) && !h.shut && !isOnsen(h)) {
       if (seen.moving && Math.abs(seen.y - 420 - h.dy) < 40 && seen.x > h.x + 16 && seen.x < h.x + h.w - 16 && now - L.brush[i] > 900) L.brush[i] = now;
       const a = now - L.brush[i];
       const swing = a < 2000 ? Math.sin(a / 110) * Math.exp(-a / 600) * 0.32 : 0;
@@ -3845,7 +3870,9 @@ export function drawTownWorld(g, road, view, l, right, now) {
         play('door');
       }
       const p = L.shut[i] ? clamp((now - L.shut[i]) / 900, 0, 1) : 0;
-      if (p > 0) {
+      // The onsen street's shut inn: its rain doors slide across out of their box, leaf after leaf.
+      if (isOnsen(h)) drawOnsenShut(g, h, p);
+      else if (p > 0) {
         const c = shutterSprite(h.w);
         const hv = p * 110;
         const k = c.width / c.box[2];
@@ -3945,6 +3972,8 @@ export function drawTownWorld(g, road, view, l, right, now) {
   for (const o of L.piles) if (vis(o.x, 50)) B(o.x, () => stamp(g, pileSprite(o.n), o.x, o.y), DZ - 5);
   // The kimono house's bench, sign, buckets and bonsai, and the cat on the bench (gofuku.js).
   for (const h of t.houses) if (h.kind === 'armory' && vis(h.x + h.w / 2, h.w / 2)) B(h.x + h.w / 2, () => drawGofukuStreet(g, h, now), DZ - 5);
+  // The onsen street's gas lamps (onsen.js, Dec 12).
+  for (const x of ONSEN_LAMPS) if (vis(x, 40)) B(x, () => drawOnsenLamp(g, x, groundAt(road, x), now), DZ - 5);
   drawSigns(g, L, vis, now, B);
 
   // Stalls: back, keeper, front.

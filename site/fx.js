@@ -800,8 +800,8 @@ export function drawHookLine(g, ln, from) {
 
 // What the hook will take if you press now (Adrian, Nov 7: no aiming, it lights up). Gold corner brackets that breathe, and over them a plaque with the
 // verb and, on a PC, the key: the same cream keycap on a dark ledge as every key hint. Dim while the hook is still coming back.
-const GRAB_VERB = { ring: 'SWING', crate: 'REEL', raft: 'REEL IN', bar: 'RIP', keg: 'THROW', foe: 'HOOK', lock: 'TRY LOCK', lift: 'TAKE LIFT', door: 'ENTER', out: 'LEAVE', talk: 'TALK', read: 'READ', glass: 'GO IN', hatch: 'ROPE DOWN', charge: 'SET CHARGES', forge: 'FORGE' };
-const GRAB_SIZE = { ring: 22, crate: 24, raft: 34, bar: 46, keg: 22, foe: 30, lock: 40, lift: 62, door: 58, out: 58, talk: 40, read: 56, glass: 46, hatch: 34, charge: 44, forge: 40 };
+const GRAB_VERB = { ring: 'SWING', crate: 'REEL', raft: 'REEL IN', bar: 'RIP', keg: 'THROW', foe: 'HOOK', lock: 'TRY LOCK', lift: 'TAKE LIFT', door: 'ENTER', out: 'LEAVE', talk: 'TALK', read: 'READ', glass: 'GO IN', hatch: 'ROPE DOWN', charge: 'SET CHARGES', forge: 'FORGE', strike: 'STRIKE' };
+const GRAB_SIZE = { ring: 22, crate: 24, raft: 34, bar: 46, keg: 22, foe: 30, lock: 40, lift: 62, door: 58, out: 58, talk: 40, read: 56, glass: 46, hatch: 34, charge: 44, forge: 40, strike: 44 };
 const grabTagSprite = (verb, key) =>
   sprite(`grabtag${verb}${key}`, [-70, -18, 140, 36], (g) => {
     g.font = '800 13px Sora, sans-serif';
@@ -4776,6 +4776,8 @@ export function shieldBlock(x, y, dir, k = 1) {
 
 // Ink (Dec 10): the kit's display face with an ink edge and an ink drop under it; `tilt` turns it (KO! leans back).
 function shout(text, x, y, color, size = 32, tilt = 0) {
+  // Never over the Lobby: the home's fight (it sets noShake) shows no call-outs behind the menus (Dec 11).
+  if (noShake) return;
   if (text !== 'KO!' && text === text.toUpperCase()) text = text[0] + text.slice(1).toLowerCase(); // sentence case, as the mockup's "Stunned"
   effect(800, (g, p) => {
     const pop = Math.min(1, p * 7);
@@ -6687,7 +6689,7 @@ export function trigger(f) {
     // No map dust here (it read as green bubbles on the drains' brick): the road raises its own plume (sunkart.js).
     addShake(10);
   } else if (f.k === 'flag') {
-    play('pick');
+    play('flag');
     ring(x, y - 60, 8, 60, GOLD, 360, 4);
     burst(x, y - 92, 12, 4, [GOLD, CREAM], 3, 20, -0.02);
     shout('CHECKPOINT', x, y - 86, CREAM, 18);

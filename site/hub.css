@@ -16,8 +16,8 @@
   gap: 0;
   align-items: stretch;
   justify-content: stretch;
-  /* See-through over the fight behind it (Dec 10, client.js runAttract). */
-  background: rgba(12, 12, 14, 0.38);
+  /* Opaque: nothing is drawn behind the home since Dec 11 (the fight behind it went); ink.css puts the area's still under it. */
+  background: #060708;
   color: var(--h-text);
   font-family: 'Sora', sans-serif;
 }

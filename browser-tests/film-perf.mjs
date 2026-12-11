@@ -8,7 +8,9 @@
 //   The last lines say where you ended, the quality, and every frame over 40 ms (docs/area-optimizer.md).
 const [query, dur = '6000', thr = '1'] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const t = await (await fetch('http://127.0.0.1:9333/json/new?about:blank', { method: 'PUT' })).json();
+// PORT=n: another headless Chrome (Dec 11: the shared 9333 often holds other sessions' tabs).
+const PORT = process.env.PORT ?? 9333;
+const t = await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: 'PUT' })).json();
 const ws = new WebSocket(t.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
 let n = 0;
@@ -28,7 +30,7 @@ const ev = async (expression) => {
 // A failed run closes its tab too (Dec 5: left open, each kept running the game and skewed every later measurement).
 process.on('uncaughtException', async (e) => {
   console.log('FAILED', e.message);
-  await fetch(`http://127.0.0.1:9333/json/close/${t.id}`).catch(() => {});
+  await fetch(`http://127.0.0.1:${PORT}/json/close/${t.id}`).catch(() => {});
   process.exit(1);
 });
 process.on('unhandledRejection', (e) => process.emit('uncaughtException', e));
@@ -146,5 +148,5 @@ console.log(`end at ${await ev('JSON.stringify([Math.round(__arena?.me()?.x), Ma
 // AFTER=js: print what it returns at the end (a probe's log).
 if (process.env.AFTER) console.log(await ev(process.env.AFTER));
 if (errs.length) console.log('ERRORS', JSON.stringify(errs.slice(0, 3)));
-await fetch(`http://127.0.0.1:9333/json/close/${t.id}`);
+await fetch(`http://127.0.0.1:${PORT}/json/close/${t.id}`);
 process.exit(0);

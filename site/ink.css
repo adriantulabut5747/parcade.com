@@ -2691,23 +2691,8 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   background: #211d16;
 }
 
-#lb-still {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 
-.lb-fade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(8, 7, 6, 0.92), rgba(8, 7, 6, 0.2) 55%, rgba(8, 7, 6, 0));
-}
 
-.lobby.locked .lb-fade {
-  background: linear-gradient(90deg, rgba(8, 7, 6, 0.95), rgba(8, 7, 6, 0.7));
-}
 
 .lb-words {
   position: absolute;
@@ -3718,6 +3703,713 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 
 :root.touch #trail.hub .t-short {
   display: inline;
+}
+
+/* ===================== The Lobby, rebuilt (Dec 11, Adrian: "like a real video game home", the mobile shooters' lobby as the
+   reference; "follow our theme, the ink thingy, but use it properly and don't make it look cheap"). One screen, nothing boxed in a box:
+   the still of the area you're up to fills it, dimmed; you stand in the middle on a plinth; your things down the left as ink keys; the
+   board and the modes down the right, Play the big cream key bottom right. Play opens the areas (data-view 'areas'): the same still,
+   the poster's words and boss straight on it, the tiles, the face-off as one ink bar along the foot with Back at its left. Mine. ===== */
+
+#trail.hub {
+  background: var(--ink);
+}
+
+/* The still behind everything, soft and dark; the edges sink into ink so the keys always read. */
+#trail.hub .hub-back {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#hub-back {
+  position: absolute;
+  inset: calc(-12 * var(--u));
+  width: calc(100% + 24 * var(--u));
+  height: calc(100% + 24 * var(--u));
+  object-fit: cover;
+  filter: blur(calc(3 * var(--u))) brightness(0.62) saturate(0.85);
+}
+
+#trail.hub .hub-back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 55%, transparent 40%, rgba(6, 7, 8, 0.55) 100%),
+    linear-gradient(90deg, rgba(6, 7, 8, 0.7), transparent 24%, transparent 70%, rgba(6, 7, 8, 0.6)),
+    linear-gradient(rgba(6, 7, 8, 0.55), transparent 18%, transparent 62%, rgba(6, 7, 8, 0.85));
+}
+
+/* Off the Lobby the still sits further back; a locked area's goes darker still. */
+#trail.hub:not([data-view='lobby']) #hub-back {
+  filter: blur(calc(2 * var(--u))) brightness(0.5) saturate(0.8);
+}
+
+#trail.hub.back-dark #hub-back {
+  filter: blur(calc(6 * var(--u))) brightness(0.25) saturate(0.4);
+}
+
+#trail.hub > :is(.hub-top, .hub-mid) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ----- The top: you on the left, the chapters in the middle (the areas only), the chips on the right. No bar: they stand on the still. ----- */
+#trail.hub .hub-top {
+  min-height: 0;
+  padding: var(--mt) var(--mr) 0 var(--ml);
+  gap: calc(20 * var(--u));
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+#trail.hub .hub-logo {
+  display: none;
+}
+
+#trail.hub .hub-profile {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  height: calc(76 * var(--u));
+  padding: 0 calc(22 * var(--u)) 0 calc(10 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(40 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)) calc(40 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+}
+
+#trail.hub #hub-avatar {
+  width: calc(54 * var(--u));
+  height: calc(54 * var(--u));
+  border: 3px solid var(--ink-gold);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--ink);
+  background: #2a241b;
+}
+
+#trail.hub .hub-profile-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(3 * var(--u));
+}
+
+#trail.hub #trail-you {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: italic 800 calc(24 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+#trail.hub .hub-rank {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+}
+
+#trail.hub .hub-rank .lb-gem {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+#trail.hub #hub-rank {
+  font: 700 max(12px, calc(14 * var(--u))) / 1.1 Sora, sans-serif;
+  color: var(--ink-gold);
+  white-space: nowrap;
+}
+
+#trail.hub #account-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 max(11px, calc(12 * var(--u))) / 1.1 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#trail.hub #account-open:hover,
+#trail.hub #trail-you:hover {
+  color: var(--ink-cream);
+}
+
+#trail.hub .hub-tabs {
+  margin: 0 auto;
+  padding: 4px;
+  gap: 2px;
+  border: 2px solid #2c261d;
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#trail.hub .hub-tab {
+  min-height: 44px;
+  padding: 0 calc(22 * var(--u));
+  border-radius: calc(9 * var(--u));
+  color: var(--ink-dim);
+}
+
+#trail.hub .hub-tab.on {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#trail.hub .hub-tab.on::after {
+  display: none;
+}
+
+#trail.hub .hub-tab:focus-visible {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 2px;
+}
+
+#trail.hub:is([data-view='lobby'], [data-view='pvp'], [data-view='practice']) .hub-tabs {
+  visibility: hidden;
+}
+
+#trail.hub .hub-meta {
+  margin-left: auto;
+  gap: calc(14 * var(--u));
+}
+
+#trail.hub .hub-tabs + .hub-meta {
+  margin-left: 0;
+}
+
+/* ----- The Lobby: your things | you | the board over the modes ----- */
+#trail.hub .hub-mid {
+  gap: calc(28 * var(--u));
+  padding: calc(26 * var(--u)) var(--mr) var(--mb) var(--ml);
+}
+
+#trail.hub[data-view='lobby'] .hub-mid {
+  display: grid;
+  grid-template-columns: calc(232 * var(--u)) minmax(0, 1fr) calc(390 * var(--u));
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'side stage board'
+    'side stage modes';
+}
+
+#trail.hub:not([data-view='lobby']) :is(.hub-side, .hub-stage, .hub-modes, .hub-board) {
+  display: none;
+}
+
+#trail.hub .hub-side {
+  grid-area: side;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+}
+
+#trail.hub .hub-side-key {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  height: calc(66 * var(--u));
+  padding: 0 calc(14 * var(--u)) 0 calc(9 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.1);
+  color: var(--ink-text);
+  font: 700 max(14px, calc(18 * var(--u))) / 1 Sora, sans-serif;
+  text-align: left;
+}
+
+#trail.hub .hub-side-key svg {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  padding: calc(9 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+  color: var(--ink-cream);
+}
+
+#trail.hub .hub-side-key span {
+  flex: 1;
+}
+
+#trail.hub .hub-side-key:hover {
+  background: var(--ink-pan2);
+}
+
+#trail.hub .hub-side-key:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+#trail.hub .hub-side-key:focus-visible {
+  outline: none;
+  border-color: var(--ink-cream);
+}
+
+/* You, on a round plinth (the game's 2.5D floors: a top face with its ink edge, its side below), your name and the chapter under you. */
+#trail.hub .hub-stage {
+  grid-area: stage;
+  position: relative;
+  min-height: 0;
+  margin: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+}
+
+#trail.hub .hub-stage::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(66 * var(--u));
+  translate: -50% 0;
+  width: min(80%, calc(380 * var(--u)));
+  height: calc(64 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #3a3226, #241f17 70%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 241, 184, 0.16),
+    0 calc(16 * var(--u)) 0 -3px #15120d,
+    0 calc(16 * var(--u)) 0 0 var(--ink),
+    0 calc(30 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+#hub-you {
+  position: relative;
+  align-self: end;
+  height: min(100%, calc(560 * var(--u)));
+  aspect-ratio: 0.95;
+  margin-bottom: calc(26 * var(--u));
+  transform-origin: 50% 100%;
+  animation: hub-breath 4s ease-in-out infinite;
+  filter: drop-shadow(0 calc(6 * var(--u)) 0 rgba(6, 7, 8, 0.45));
+}
+
+@keyframes hub-breath {
+  50% {
+    transform: scale(1.006, 1.014);
+  }
+}
+
+#trail.hub .hub-stage figcaption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(4 * var(--u));
+}
+
+#hub-you-name {
+  font: italic 800 calc(34 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+#hub-progress {
+  font: 600 max(12px, calc(14 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#trail.hub[data-view='lobby'] .hub-board {
+  grid-area: board;
+  width: auto;
+  min-height: 0;
+}
+
+#trail.hub .hub-modes {
+  grid-area: modes;
+  display: flex;
+  flex-direction: column;
+  gap: calc(16 * var(--u));
+}
+
+#trail.hub .hub-modes-row {
+  display: flex;
+  gap: calc(14 * var(--u));
+}
+
+#trail.hub .hub-mode {
+  flex: 1;
+  min-height: calc(54 * var(--u));
+}
+
+#trail.hub .hub-play {
+  justify-content: space-between;
+  gap: calc(16 * var(--u));
+  min-height: calc(98 * var(--u));
+  padding: 0 calc(26 * var(--u));
+  border-radius: calc(16 * var(--u));
+  text-align: left;
+}
+
+#trail.hub .hub-play-words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  min-width: 0;
+}
+
+#hub-play-area {
+  font: 700 max(12px, calc(13 * var(--u))) / 1.1 Sora, sans-serif;
+  color: #6b5f48;
+}
+
+#hub-play-name {
+  overflow: hidden;
+  font: italic 800 calc(21 * var(--u)) / 1.05 Tourney, Sora, sans-serif;
+  color: var(--ink-pan);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#trail.hub .hub-play-go {
+  font: italic 800 calc(38 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-pan);
+}
+
+/* ----- The areas (Play): the poster's words and boss on the still, the tiles, the face-off bar along the foot ----- */
+#trail.hub[data-view='areas'] .lobby {
+  display: contents;
+}
+
+#trail.hub .hub-map {
+  gap: calc(16 * var(--u));
+}
+
+#trail.hub .lb-poster {
+  order: 1;
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+
+#trail.hub .lobby-progress {
+  order: 2;
+}
+
+#trail.hub .lobby-tiles {
+  order: 3;
+  flex-basis: calc(150 * var(--u));
+}
+
+#trail.hub .lb-foot {
+  order: 4;
+  height: calc(82 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(16 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+}
+
+#trail.hub .lb-words {
+  left: 0;
+  top: calc(10 * var(--u));
+}
+
+#trail.hub #trail-name {
+  margin: calc(4 * var(--u)) 0 calc(6 * var(--u));
+  font: italic 800 calc(64 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 4px 0 var(--ink);
+}
+
+/* The boss on the same plinth you stand on in the Lobby. */
+#trail.hub .lb-poster::before {
+  content: '';
+  position: absolute;
+  right: calc(110 * var(--u));
+  bottom: calc(14 * var(--u));
+  width: calc(300 * var(--u));
+  height: calc(56 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #3a3226, #241f17 70%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 241, 184, 0.16),
+    0 calc(14 * var(--u)) 0 -3px #15120d,
+    0 calc(14 * var(--u)) 0 0 var(--ink),
+    0 calc(26 * var(--u)) calc(26 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+#trail.hub .lobby.locked .lb-poster::before {
+  display: none;
+}
+
+#trail.hub .lb-text {
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+#trail.hub #lb-boss {
+  right: calc(60 * var(--u));
+  bottom: calc(42 * var(--u));
+  width: calc(400 * var(--u));
+  height: calc(100% - 42 * var(--u));
+  filter: drop-shadow(0 calc(8 * var(--u)) 0 rgba(6, 7, 8, 0.5));
+}
+
+#trail.hub .lb-tile {
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+#trail.hub .lb-tile.picked {
+  border-color: var(--ink-gold);
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 0 0 3px var(--ink);
+}
+
+/* The mode panels (PvP, Practice, Chapter 2) stand on the still; their Back bottom left in the panel. */
+#trail.hub .hub-panel .home-row {
+  display: flex;
+  gap: calc(12 * var(--u));
+}
+
+/* ----- The start screen: the logo on the still, a gold rule, "Press any key" breathing under it ----- */
+#trail.hub .hub-title {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(22 * var(--u));
+  background: radial-gradient(ellipse at 50% 50%, rgba(6, 7, 8, 0.25), rgba(6, 7, 8, 0.8) 75%);
+  cursor: pointer;
+}
+
+#trail.hub .hub-title[hidden] {
+  display: none;
+}
+
+#trail.hub:has(.hub-title:not([hidden])) > :is(.hub-top, .hub-mid) {
+  visibility: hidden;
+}
+
+#trail.hub .hub-title-logo {
+  font: italic 800 calc(190 * var(--u)) / 0.9 Tourney, Sora, sans-serif;
+  color: var(--ink-gold);
+  -webkit-text-stroke: calc(7 * var(--u)) var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 calc(10 * var(--u)) 0 var(--ink);
+}
+
+#trail.hub .hub-title-rule {
+  width: calc(420 * var(--u));
+  height: calc(8 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(4 * var(--u));
+  background: var(--ink-gold);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+#trail.hub .hub-title-press {
+  margin: calc(18 * var(--u)) 0 0;
+  font: 700 max(15px, calc(22 * var(--u))) / 1 Sora, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-cream);
+  text-shadow: 0 2px 0 var(--ink);
+  animation: hub-press 2.6s ease-in-out infinite;
+}
+
+@keyframes hub-press {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hub-you,
+  #trail.hub .hub-title-press {
+    animation: none;
+  }
+}
+
+/* ----- A phone: icons down the left, you in the middle, the modes right; the board from the bar's key ----- */
+:root.touch #trail.hub .hub-profile {
+  height: calc(50 * var(--u));
+  gap: calc(8 * var(--u));
+  padding: 0 calc(14 * var(--u)) 0 calc(6 * var(--u));
+}
+
+:root.touch #trail.hub #hub-avatar {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+
+:root.touch #trail.hub .hub-profile-text {
+  display: flex;
+  gap: 0;
+}
+
+:root.touch #trail.hub #trail-you {
+  font-size: calc(16 * var(--u));
+}
+
+:root.touch #trail.hub #account-open {
+  display: none;
+}
+
+:root.touch #trail.hub .hub-tab {
+  padding: 0 calc(14 * var(--u));
+}
+
+:root.touch #trail.hub .hub-mid {
+  gap: calc(16 * var(--u));
+  padding-top: calc(12 * var(--u));
+}
+
+:root.touch #trail.hub[data-view='lobby'] .hub-mid {
+  grid-template-columns: calc(56 * var(--u)) minmax(0, 1fr) calc(250 * var(--u));
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'side stage modes';
+}
+
+:root.touch #trail.hub[data-view='lobby'] .hub-board {
+  display: none;
+}
+
+:root.touch #trail.hub[data-view='lobby'].show-board .hub-board {
+  display: flex;
+}
+
+:root.touch #trail.hub .hub-side {
+  gap: calc(10 * var(--u));
+}
+
+:root.touch #trail.hub .hub-side-key {
+  justify-content: center;
+  width: calc(56 * var(--u));
+  height: calc(52 * var(--u));
+  padding: 0;
+}
+
+:root.touch #trail.hub .hub-side-key :is(span, kbd) {
+  display: none;
+}
+
+:root.touch #trail.hub .hub-side-key svg {
+  width: calc(38 * var(--u));
+  height: calc(38 * var(--u));
+  padding: calc(7 * var(--u));
+}
+
+:root.touch #trail.hub .hub-stage::before {
+  bottom: calc(40 * var(--u));
+  height: calc(36 * var(--u));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 241, 184, 0.16),
+    0 calc(9 * var(--u)) 0 -3px #15120d,
+    0 calc(9 * var(--u)) 0 0 var(--ink),
+    0 calc(16 * var(--u)) calc(16 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+:root.touch #hub-you {
+  margin-bottom: calc(14 * var(--u));
+}
+
+:root.touch #hub-you-name {
+  font-size: calc(20 * var(--u));
+}
+
+:root.touch #hub-progress {
+  font-size: max(10px, calc(11 * var(--u)));
+}
+
+:root.touch #trail.hub .hub-modes {
+  align-self: end;
+  gap: calc(10 * var(--u));
+}
+
+:root.touch #trail.hub .hub-modes-row {
+  gap: calc(10 * var(--u));
+}
+
+:root.touch #trail.hub .hub-mode {
+  min-height: 44px;
+}
+
+:root.touch #trail.hub .hub-play {
+  min-height: calc(64 * var(--u));
+  padding: 0 calc(16 * var(--u));
+}
+
+:root.touch #hub-play-name {
+  font-size: calc(17 * var(--u));
+}
+
+:root.touch #trail.hub .hub-play-go {
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch #trail.hub .lobby-tiles {
+  flex-basis: calc(70 * var(--u));
+}
+
+:root.touch #trail.hub .lb-foot {
+  height: calc(52 * var(--u));
+  padding: 0 calc(8 * var(--u));
+}
+
+:root.touch #trail.hub #lb-boss {
+  right: calc(30 * var(--u));
+  bottom: calc(22 * var(--u));
+  width: calc(150 * var(--u));
+  height: calc(100% - 22 * var(--u));
+}
+
+:root.touch #trail.hub .lb-poster::before {
+  right: calc(45 * var(--u));
+  bottom: calc(8 * var(--u));
+  width: calc(120 * var(--u));
+  height: calc(28 * var(--u));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 241, 184, 0.16),
+    0 calc(7 * var(--u)) 0 -3px #15120d,
+    0 calc(7 * var(--u)) 0 0 var(--ink);
+}
+
+:root.touch #trail.hub #trail-name {
+  font-size: calc(28 * var(--u));
+}
+
+/* The poster is short on a phone: the line under the name would run under the tiles (the foot says who and what). */
+:root.touch #trail.hub .lb-text {
+  display: none;
+}
+
+:root.touch #trail.hub .hub-title-logo {
+  font-size: calc(96 * var(--u));
+  -webkit-text-stroke-width: calc(4 * var(--u));
+  text-shadow: 0 calc(6 * var(--u)) 0 var(--ink);
+}
+
+:root.touch #trail.hub .hub-title-rule {
+  width: calc(240 * var(--u));
+  height: calc(6 * var(--u));
+}
+
+:root.touch #trail.hub .hub-title-press {
+  font-size: max(12px, calc(15 * var(--u)));
 }
 
 /* ----- The bag, full screen (E on the map): your slots and pieces left, you in your stance in the middle, the piece right ----- */
@@ -6883,4 +7575,132 @@ body.escape[data-screen='play'] #scene-pause {
   display: flex;
   justify-content: center;
   gap: calc(12 * var(--u));
+}
+
+/* ===================== The Lobby over its fight (Dec 11, later; Adrian: "remove this sniper in the center", "put back the 4 free for
+   all"; the layout kept as it was, his call after trying the board down the left). The figure on its plinth is gone and the area's still
+   with it: the bots' free-for-all (client.js runAttract) shows through the middle. ===================== */
+#trail.hub[data-view='lobby'] {
+  background: rgba(6, 7, 8, 0.22);
+}
+
+#trail.hub[data-view='lobby'] #hub-back,
+#trail.hub[data-view='lobby'] .hub-stage {
+  display: none;
+}
+
+/* Only the edges sink a little, so the keys and the board read over the fight. */
+#trail.hub[data-view='lobby'] .hub-back::after {
+  background:
+    linear-gradient(90deg, rgba(6, 7, 8, 0.45), transparent 30%, transparent 68%, rgba(6, 7, 8, 0.5)),
+    linear-gradient(rgba(6, 7, 8, 0.35), transparent 16%, transparent 80%, rgba(6, 7, 8, 0.5));
+}
+
+/* Dec 11, later (Adrian: the things on the right "too thick, a bit thinner"): the right column narrower (390 to 350), PvP / Practice
+   54 to 46 tall, Play 98 to 84; on a PC (phones keep theirs). Numbers mine. */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-mid {
+  grid-template-columns: calc(232 * var(--u)) minmax(0, 1fr) calc(350 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-mode {
+  min-height: calc(46 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-play {
+  min-height: calc(84 * var(--u));
+}
+
+/* Dec 11, later (Adrian: "compress stuffs on the leaderboard, move the filtering maybe above and more compressed"): on a PC the Medals /
+   Playtime switch sits on the title's line, small; rows 42 to 34, the "You" row 48 to 38, the title, numbers and notes a size down,
+   the panel's padding and gaps tighter. Phones keep theirs. Numbers mine. */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  align-content: stretch;
+  gap: calc(8 * var(--u));
+  padding: calc(12 * var(--u)) calc(12 * var(--u)) calc(10 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board > :not(.hub-board-head, .hub-board-tabs) {
+  grid-column: 1 / -1;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-head {
+  align-self: center;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-head h2 {
+  font-size: calc(21 * var(--u));
+  white-space: nowrap;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-tabs {
+  align-self: center;
+  /* hub.css's old margin (10 over, 16 each side) pushed it down and in: the title's line and the rows' right edge (Adrian, Dec 11). */
+  margin: 0;
+  padding: 2px;
+  border-radius: calc(9 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-tabs button {
+  min-width: 0;
+  min-height: 0;
+  height: calc(28 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  border-radius: calc(7 * var(--u));
+  font-size: max(12px, calc(13 * var(--u)));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-rows li {
+  height: calc(34 * var(--u));
+  gap: calc(8 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  font-size: max(12px, calc(14 * var(--u)));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-rows li span,
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-rows em,
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-you em {
+  font-size: calc(17 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-rows b {
+  font-size: calc(14 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board .rank-badge {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-you {
+  height: calc(38 * var(--u));
+  padding: 0 calc(10 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-note {
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+/* ===================== Dec 11, Adrian: "fix all the highlighted buttons, they're so big and unprofessional" =====================
+   One slim frame for whatever the keys or pad are on, everywhere: 2px, hugging the button (it was 3-4px, up to 3px off it). Wins over
+   every screen's own ring, so it's !important; rules that use no outline (a border turning cream) keep theirs. Nothing moves on
+   hover any more (the old pick tiles rose, the old home keys slid). */
+:root :focus-visible {
+  outline-width: 2px !important;
+  outline-offset: 2px !important;
+}
+
+:root :is(.tile, .home-key):hover {
+  transform: none;
+}
+
+/* The Lobby's board a little see-through, the still behind it showing faintly (his). */
+#trail.hub[data-view='lobby'] .hub-board {
+  background: rgba(23, 20, 15, 0.84);
+}
+
+#trail.hub[data-view='lobby'] .hub-board-rows li:nth-child(odd) {
+  background: rgba(0, 0, 0, 0.22);
 }

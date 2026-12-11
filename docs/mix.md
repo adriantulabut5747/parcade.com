@@ -75,6 +75,8 @@ levels every frame; leave them as they are.
 
 ## Sound effects
 
+- **Menus** (his, Dec 11: "tiny sfx sounds, just subtle", every screen, in game too): `tick` as the highlight moves, `pick` on a
+  press, `back` on Back and Close, all from client.js's one listener; peaks about -25 dBFS. A new screen needs nothing: any button gets them.
 - Every sound is synthesised in audio.js `SOUNDS` (`play(name)`, `playAt(name, pan, vol)`); a sound's loudness is in its own line there.
   Change it there, never by calling it twice.
 - Gunshots, hits and impacts sit over everything; music goes under them.
@@ -301,3 +303,25 @@ Dec 9, Mech William's molten pit (longbay.js, unheard, not measured): the `lava`
 - Hear a song alone: `music.html` (dev name: the campaign map's Music button). Its levels there are always 1.
 - In a scene: play it with the dev URL from `docs/files.md`. Nothing in a headless test hears anything; say what's unheard.
 - When Adrian rates the mix, put his words and the new numbers in this file.
+
+## The map and the Lobby keep the song (Dec 11, his)
+
+**His:** quitting to the map or the Lobby never switches the song: "when I'm on Area 5 and quit back to the map, the song continues".
+Mine: the Lobby's own song (`menu`) comes in only out of silence (a film's 'none'), over 2.5 s; the next stop's song fades in over whatever
+plays there over 2 s (client.js `setScreen`, `leftLobby`, which carries through the road's blink of 'wait'). Unheard by him.
+
+## The Lobby's own songs (Dec 11, later, his)
+
+**His:** the area's song carrying into the Lobby (above) is dropped: "I didn't like it". The Lobby plays one of three calm songs of its own
+(docs/music.md, Menus), a different one from the last visit, the next after two plays. **Mine, unheard:** back on the Lobby or the map the
+Lobby song crossfades in over 4 s over whatever plays; pick and practice keep it (client.js `setScreen`); a stop fades in over it over 2 s
+as before. Levels -32 to -33 RMS at their tunes, -40 over their first four bars.
+
+## No split second of the wrong song (Dec 11)
+
+**His:** "when I join an area there's a split second of audio that isn't the area's theme, same after a cutscene's intro". Found with the
+song log (audio.js `__songs`, browser-tests/stop-sweep.mjs): a fight with an entrance started the fight's song on 'play', then the
+entrance's first frame replaced it 55 ms later (Ken's `kenfight` under `kenrise`, Bourbon's `mossfight` before his silence), and the 3 s
+of notes booked ahead while loading rang on under the fade. Now `setScreen` leaves the music to the entrance (fades to 'none'), and a film
+starting fades the last song over 1.5 s instead of cutting it (Juno's record into the climb was a cut). Measured on Ken, Emman, Bourbon:
+no other song between the Lobby's and the entrance's. Mine, unheard.

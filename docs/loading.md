@@ -49,3 +49,17 @@ song was even picked (2.4 s in).
 - Songs book 3 s ahead while loading (audio.js `musicAhead`), 0.5 s after, so a 2 s frame can't leave a gap.
 
 After: the mark at once, Rootwater's song 0.56 s after the click, Emman's fight on screen at 0.24 s. Mine, unseen by him.
+
+## Dec 11 (Adrian's screenshot: "a black screen with the 2 buttons top right, no indicator")
+
+The screen was the stage's own colour (#0c0b09): the canvas empty, on 'play'. A fight draws nothing until its room's first snapshot brings the
+map (`arena` null), and those empty frames were fast enough to count as the four smooth ones, so the mark went; then the map's first frame
+built for 1-6 s on the empty canvas. Now a fight with no map holds the mark (`empty` in the frame loop, `holdForLoad(now, gap, empty)`)
+and raises it if nothing had. Films that wait on black for the sound (`audioReady`, ten films) wait 1.5 s after the unlock at most.
+Measured: every start of Areas 1-10 from the Lobby, no empty or black frame without the mark. Mine, unseen by him.
+
+Later Dec 11: the screenshot matched a page whose game never started too (#hud is only hidden by a screen name, and the body's is empty
+until client.js runs). Seen live: other sessions mid-edit (trail.js threw at load) and the page server restarting (every request refused).
+Now "Loading" shows from the first paint (index.html: `#loading-mark` starts shown); client.js's last lines set `booted` and hide it unless
+a stop is building; a script that fails to load or throws before then reloads the page (twice, `sessionStorage` 'parcade-boot'), then the
+mark says "Couldn't load. Refresh the page." Tested with trail.js blocked. Mine, unseen.

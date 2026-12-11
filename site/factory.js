@@ -1420,6 +1420,9 @@ function deckBand(g, r) {
   g.strokeStyle = INK;
   g.lineWidth = 1.2;
   g.stroke();
+  // Dec 11 (Adrian: floating snow off the roof's left end): the marks stay on the deck, inside its slanted ends.
+  g.save();
+  g.clip();
   // Nov 30 (rate: the seams ran the whole roof as ruled lines): the snow's wind ripples instead, short soft crescents, each lit on its
   // crest and blue in its lee, smaller toward the back; a few scoured patches where the tar shows through, long and faint.
   for (let k = 0; k < 140; k++) {
@@ -1448,6 +1451,7 @@ function deckBand(g, r) {
   }
   for (let x = 10; x < FACADE_W; x += 22 + r() * 30) ell(g, 'rgba(255,255,255,.5)', x, top - 6 - r() * 18, 8 + r() * 14, 0.9);
   for (let x = 10; x < FACADE_W; x += 60 + r() * 40) ell(g, 'rgba(255,255,255,.6)', x, top - 3, 14 + r() * 20, 1.4);
+  g.restore();
 }
 // A drift banked against the foot of something standing on the deck.
 function drift(g, x0, x1, r) {

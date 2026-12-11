@@ -14,7 +14,7 @@ const AREAS = [
       ['dropfall', 'Free Fall', 'Out of the plane and under the canopy: the riff heavier, open chords, crashes. Stops on the knife landing.'],
       ['ridelow', 'Low Ride', 'The bare beat. On the Boss’s train till Parcademy’s comes up, then low through the get-off, the sewer and the manhole, then the depot road up to Juno.'],
       ['dropride', 'Side by Side', 'The plane’s beat without the engines, from Parcademy’s train coming up beside you to the get-off. Drops low under Harrow’s call.'],
-      ['junoradio', 'Juno’s Radio', '“Face-Off”: the verse out of his radio, mixing in from a small speaker. Play Low Ride first to hear the 4.5 s mix.'],
+      ['junoradio', 'Dust', 'Dec 11, “Face-Off”: his radio’s record, mixing in from a small speaker as the camera goes to it. A chopped string-and-horn stab, a round bass, a dark low piano, a dry kick and snare. Play Low Ride first to hear the 4.5 s mix.'],
       ['junobuild', 'The Card', 'One bar under Juno’s card: the drums gone, a snare roll and a riser into silence. Also when you retry his fight.'],
       ['juno', 'Big Juno', 'The chorus on FIGHT!: brass, choir, timpani, then the verse and a roll back into the chorus. His fight, and on through the run to the climb.'],
       ['junofire', 'Under Fire', '“The Rocket”: from the needle dragged off his record till the launcher fires. Also the climb film, when the door is kicked in.'],
@@ -161,7 +161,12 @@ const AREAS = [
   },
   {
     title: 'Menus',
-    songs: [['menu', 'Procession', 'The title, every menu, the campaign map. Also the cage room’s lit part.']],
+    songs: [
+      ['lobby1', 'Gold Hour', 'The Lobby, one of three (Dec 11): electric piano, upright bass, brushes, a vibraphone tune. 82 bpm, F, 94 s.'],
+      ['lobby2', 'Long Table', 'The Lobby, one of three: a lute’s eighths, a frame drum, a horn on the tune, the cello after. 96 bpm, G, 80 s.'],
+      ['lobby3', 'Lamplight', 'The Lobby, one of three: rubbed glass, a harp, the cello’s tune, then high glass. 70 bpm, E flat, 110 s.'],
+      ['menu', 'Procession', 'Menus after a fight (results). Also the cage room’s lit part. The Lobby’s until Dec 11.'],
+    ],
   },
   {
     title: 'Written, not in the game',
@@ -169,6 +174,7 @@ const AREAS = [
     songs: [
       ['sides', 'Brass on the Rails', 'Area 1’s side by side before Dec 6: a brass march. Side by Side replaced it.'],
       ['dropbuild', 'Gear Up Build', 'The plane’s old three-bar build into Gear Up.'],
+      ['junoradioold', 'Juno’s Radio', 'His radio’s record until Dec 11: the electric piano’s riff, then the verse. Adrian: the first second bad, too fun. Kept.'],
       ['brute', 'Champion’s Walk', 'Juno’s first fight music (Nov 26): war drums and low brass. Big Juno replaced it.'],
       ['climb', 'The Old Climb', 'The climb film before Juno’s record.'],
       ['climbhold', 'The Old Climb, Held', 'Its pulse before the roof went.'],

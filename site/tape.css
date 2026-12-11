@@ -484,3 +484,14 @@ body:not([data-mode='road'], [data-mode='fight']) #bag-key {
   color: var(--tape-gold);
   pointer-events: none;
 }
+
+/* A film starting (Dec 11): only if its build takes a while; opacity runs on the compositor, so it shows while the page is held. */
+#loading-mark.late {
+  animation: mark-late 0.15s linear 0.25s both;
+}
+
+@keyframes mark-late {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!-- Dev page: Lantern Row's onsen street (onsen.js), the four houses past the kimono house alone, at 2x (Dec 12, for /rate stills).
+     ?h=tall|sweets|glass|shut shows one house; ?p=0.6 how far the shut house's rain doors have slid. -->
+<html><body style="margin:0;background:#0b1424">
+<canvas id="c" width="3000" height="1700"></canvas>
+<script type="module">
+import { onsenHouse, drawOnsenLife, drawOnsenShut, drawOnsenLamp } from './onsen.js';
+import { stamp } from './heroes.js';
+const q = new URLSearchParams(location.search);
+const HOUSES = {
+  tall: { x: 6722, w: 380, floors: 6, shop: 'inn', kind: 'inn', dy: 0 },
+  sweets: { x: 7230, w: 260, floors: 3, shop: 'sweets', kind: 'machiya', dy: 0 },
+  glass: { x: 7496, w: 340, floors: 4, shop: 'inn', kind: 'inn', dy: 0 },
+  shut: { x: 7910, w: 200, floors: 3, shop: 'home', kind: 'machiya', shut: true, dy: 0 },
+};
+const one = q.get('h');
+const list = one ? [HOUSES[one]] : Object.values(HOUSES);
+const S = +(q.get('s') ?? (one ? 2 : 1.2));
+const c = document.getElementById('c');
+const g = c.getContext('2d');
+const frame = (now) => {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#0b1424';
+  g.fillRect(0, 0, c.width, c.height);
+  let ox = 60;
+  for (const h of list) {
+    g.setTransform(S, 0, 0, S, ox - h.x * S, 370 * S);
+    g.fillStyle = '#3a3c42';
+    g.fillRect(h.x - 60, 420, h.w + 120, 30);
+    stamp(g, onsenHouse(h), h.x, 0);
+    drawOnsenLife(g, h, now, null);
+    if (h.shut) drawOnsenShut(g, h, +(q.get('p') ?? 0.5));
+    ox += (h.w + 140) * S;
+  }
+  if (!one) {
+    g.setTransform(S, 0, 0, S, 60 - 6722 * S, 400 * S);
+  }
+  requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+</script></body></html>
