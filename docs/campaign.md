@@ -2,6 +2,16 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 11, last: **the Lobby's new pieces styled.** The last save brought the news card, player cards, Friends, the shop's "Coming
+  soon", the red dots and the board's rows as buttons (markup and scripts), but none of their CSS: the news showed as a white strip, the
+  board's rows as white boxes, and the card and the shop opened as nothing while the Lobby behind went dead (inert), so only a reload got
+  you out. **Mine, unseen by him:** ink.css's last blocks ("the Lobby's new pieces, styled"): your plate one button for your card (name and
+  account line still their own), the difficulty chip's label over its value, the shop's "Soon" tag, red dots on a key's corner, the news
+  card bottom left under your things (on a phone over the modes, right) with its pips, the board rows as full-row buttons and the empty
+  places quiet, Friends (find by name, rows with an online dot, Card and Invite), the player card (you on the plinth left, title, name,
+  rank, four stats, every boss's medal, gear, titles; the foot's keys) and the shop panel; the modes keep to the foot; Friends hides the
+  chapter tabs. trail.js: names with K or V on the board and in Friends in Sora (`misreads`); a row is "you" only when the server says so.
+  Checked in headless Chrome at 1600 x 900 and 844 x 390 with a stand-in account (board, card, friends); not on a real phone.
 - Dec 11, latest: **the board see-through, slim highlights, menu sounds everywhere.** **His:** the Lobby's leaderboard "a bit" lower
   in opacity; the highlighted buttons were "so big and unprofessional"; tiny subtle sounds for moving and pressing, on every screen,
   in game too. **Mine, unheard and unseen:** the board at 84% (ink.css, the file's last block); one focus frame everywhere, 2px hugging
