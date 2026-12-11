@@ -2,6 +2,50 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 11, last: **the Lobby's new pieces styled.** The last save brought the news card, player cards, Friends, the shop's "Coming
+  soon", the red dots and the board's rows as buttons (markup and scripts), but none of their CSS: the news showed as a white strip, the
+  board's rows as white boxes, and the card and the shop opened as nothing while the Lobby behind went dead (inert), so only a reload got
+  you out. **Mine, unseen by him:** ink.css's last blocks ("the Lobby's new pieces, styled"): your plate one button for your card (name and
+  account line still their own), the difficulty chip's label over its value, the shop's "Soon" tag, red dots on a key's corner, the news
+  card bottom left under your things (on a phone over the modes, right) with its pips, the board rows as full-row buttons and the empty
+  places quiet, Friends (find by name, rows with an online dot, Card and Invite), the player card (you on the plinth left, title, name,
+  rank, four stats, every boss's medal, gear, titles; the foot's keys) and the shop panel; the modes keep to the foot; Friends hides the
+  chapter tabs. trail.js: names with K or V on the board and in Friends in Sora (`misreads`); a row is "you" only when the server says so.
+  Checked in headless Chrome at 1600 x 900 and 844 x 390 with a stand-in account (board, card, friends); not on a real phone.
+- Dec 11, after: **the home's right side on phones and tablets** (Adrian: "Mobile looks so bad on the right side", "Same on the tablet").
+  The home was wider than the screen (#trail.hub's grid had no column size, so its widest row set the width): the top chips, the news and
+  Play ran off the right edge or lost their margin, and the chapter tabs, hidden in the Lobby, still took room. **Mine, unseen by him:**
+  ink.css's block "phones and tablets: the right side kept on the screen": one column `minmax(0, 1fr)`, the top bar and middle may shrink,
+  on touch the tabs are taken out (`display: none`) in the Lobby, PvP, Practice and Friends and the chips pushed right; the old top-bar Bag
+  chip rule (44 px) no longer catches the side Bag key, which drew narrower than the others. Measured in headless Chrome at 667 x 320,
+  740 x 360, 844 x 390, 915 x 412, 1024 x 768, 1180 x 820 and 1366 x 1024 (page width = screen width, the right margin kept); portrait
+  shows the turn-sideways screen as before. Not on a real phone or tablet.
+- Dec 11, after that: **one button size on phones and tablets** (Adrian: "Buttons arent the same sizes, they all should be equals and
+  perfectly aligned ... too big on phones?"). The home's buttons on touch ran 52 to 64 tall on a phone (side keys 56 x 52, top chips 44,
+  PvP / Practice 44, Play 64) and the difficulty chip fell to 35 on a small phone. **Mine, unseen by him:** ink.css's block "one button
+  size on touch": `--hk`, 44 px on a phone and 44 x `--u` on a tablet (53 at 1024 x 768, 66 at 1366 x 1024); the side keys, the top bar's
+  icon chips and PvP / Practice are all --hk, the icon ones square, Coins and Shop --hk tall, gaps 10 x --u; Play stays the main button,
+  12 x --u taller. Measured at 667 x 320, 844 x 390, 1024 x 768 and 1366 x 1024; the PC is unchanged.
+- Dec 11, then: **no hover on phones and tablets, and the sunk icon well on the top bar** (Adrian: "Remove the hovering on mobile mode";
+  "I love that button design sunken vibe you did on the left side, apply it too on the rest on some of those buttons"). **Mine, unseen
+  by him:** every `:hover` in ink.css, style.css and hub.css now ends in `:where(:root:not(.touch) *)`, so a tap leaves no hover look
+  behind on touch (whole game, no specificity change; the PC keeps its hovers); the news card no longer stops turning after a tap (trail.js:
+  it pauses on hover only on a PC). The side keys' sunk icon well now also on the top bar's leaderboard, difficulty gem, Shop icon and
+  Settings, on touch only. Left alone: Coins (not a button), PvP and Practice (no icon), Play (the cream main button).
+- Dec 11, last of the day: **after Play and the popups** (Adrian: "fix the stuffs when i click play and the modal popups fix everything,
+  simplified"). **Mine, unseen by him:** the pre-fight, its Clothes / Runes box, the difficulty, a player card, the shop, the name box
+  and Settings opened with the home still showing through their dim backing (the pre-fight's foot over the areas' foot: a ghost "The
+  Boss", the K / L caps, a grey Fight round its buttons); the home's top bar and middle now step out while one is open, the fight behind
+  still dimly there. The difficulty's main button bottom right, Back bottom left; it and Settings keep the kit's margin (Settings ran to
+  the screen's edge on a phone). On a phone the areas' poster puts the number beside the name, so the reward line no longer runs under
+  the tiles. The bag's K and L slots wrap a long name to two lines. Not changed: the pre-fight, bag, clothes box and name box layouts,
+  which already fit at 844 x 390, 1024 x 768 and 1600 x 900.
+- Dec 11, night: **the yellow frames thinned, no keycaps on touch** (Adrian: "dont like that yellow borders, its too big ... i prefer
+  more professional and simplier"; "On mobile mode there shouldnt be indicators eg J K L, those are for desktops only"). **Mine, unseen
+  by him:** what's picked (area tile, difficulty card, bag slot and worn gear, clothes, pick screen, forge, results winner, your board
+  row, your avatar ring) loses its 3-4px bright gold frame for its dark ink edge with a thin pale-gold line inside (`--ink-sel`); focus
+  rings everywhere 2px cream, close (Play's too); the picked difficulty no longer lifts. On touch every `kbd` is hidden (Settings and the
+  layout editor keep theirs) and the bag's K / L tile badges and the forge's key row go. Badges (Equipped, New, the stamps) unchanged.
 - Dec 11, latest: **the board see-through, slim highlights, menu sounds everywhere.** **His:** the Lobby's leaderboard "a bit" lower
   in opacity; the highlighted buttons were "so big and unprofessional"; tiny subtle sounds for moving and pressing, on every screen,
   in game too. **Mine, unheard and unseen:** the board at 84% (ink.css, the file's last block); one focus frame everywhere, 2px hugging

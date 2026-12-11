@@ -1351,6 +1351,7 @@ export function createTrail(tools) {
         const r = rankOf(f.points);
         li.innerHTML = `<i class="friend-dot"></i><span class="friend-words"><b></b><small></small></span><i class="rank-badge${r ? ` medal-${r.tier}` : ''}"></i><em class="num"></em>`;
         li.querySelector('b').textContent = f.name;
+        li.querySelector('b').classList.toggle('ink-kv', misreads(f.name));
         li.querySelector('small').textContent = [f.title, seenText(f.last_seen)].filter(Boolean).join(' · ');
         li.querySelector('em').textContent = `${f.points} pts`;
         const view = Object.assign(document.createElement('button'), { type: 'button', className: 'key key-small', textContent: 'Card' });
@@ -1418,7 +1419,7 @@ export function createTrail(tools) {
     if (n.at > seen) localStorage.setItem(NEWS_SEEN, n.at);
   }
   setInterval(() => {
-    if (hub.dataset.view === 'lobby' && !hub.hidden && !document.hidden && !$('hub-news').matches(':hover, :focus-within')) showNews(newsAt + 1);
+    if (hub.dataset.view === 'lobby' && !hub.hidden && !document.hidden && !$('hub-news').matches(touchScreen() ? ':focus-within' : ':hover, :focus-within')) showNews(newsAt + 1);
   }, 8000);
   $('hub-news-card').addEventListener('click', () => {
     const n = NEWS[newsAt];
@@ -2159,11 +2160,13 @@ export function createTrail(tools) {
         .filter((r) => r.place <= 50)
         .map((r) => {
           const li = document.createElement('li');
-          li.classList.toggle('me', r.me);
+          li.classList.toggle('me', !!r.me);
           if (r.place <= 3) li.dataset.top = r.place;
           const b = Object.assign(document.createElement('button'), { type: 'button', className: 'hub-row' });
           b.setAttribute('aria-label', `${r.name}'s card`);
           b.append(cell('span', r.place), kind === 'medals' ? rankBadge(r.score) : document.createElement('i'), cell('b', r.name), cell('em', scoreText(kind, r.score)));
+          // Tourney's K and V misread: such a name in Sora (CLAUDE.md).
+          b.querySelector('b').classList.toggle('ink-kv', misreads(r.name));
           b.addEventListener('click', () => card.open(r.me ? null : r.name, r));
           li.append(b);
           return li;
