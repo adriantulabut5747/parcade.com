@@ -4435,13 +4435,7 @@ const fallSprite = () =>
       g.stroke();
     }
     g.lineCap = 'butt';
-    // The dark edge every solid thing in the game has.
-    g.fillStyle = INK;
-    g.fillRect(-half - 2, 0, 2.5, FALL_TILE);
-    g.fillRect(half - 0.5, 0, 2.5, FALL_TILE);
-    g.fillStyle = '#d8fbff';
-    g.fillRect(-half + 0.5, 0, 1.5, FALL_TILE);
-    g.fillRect(half - 2, 0, 1.5, FALL_TILE);
+    // Its edges are drawn live, wavering (drawFall, Dec 12), not baked straight.
   });
 
 const bubbleSprite = () =>
@@ -4459,17 +4453,53 @@ const bubbleSprite = () =>
     g.fill();
   });
 
-// Water climbing from the hazard to the top of the screen, with bubbles racing up it.
+// Water climbing from the hazard to the top of the screen, with bubbles racing up it. Reworked Dec 12 (Adrian: Seedea and her skill "so
+// cartoonish"): the sides waver as water does, it spreads a pool with rings at its foot, and the foam is soft white water and spray, not
+// inked balls. Its size and timing are the sim's, as before.
+const fallEdge = (f, y, side, t) => f.x + side * (FALL_W / 2) + Math.sin(y * 0.055 + t * 0.006 * side + side) * 2 + Math.sin(y * 0.13 - t * 0.011) * 1;
+function fallSide(g, f, high, bottom, side, t, move) {
+  for (let y = high; y <= bottom; y += 6) {
+    const x = fallEdge(f, Math.min(y, bottom), side, t);
+    if (move && y === high) g.moveTo(x, y);
+    else g.lineTo(x, Math.min(y, bottom));
+  }
+}
 export function drawFall(g, f, top, t) {
   const age = FALL_STEPS - f.t;
   const bottom = LAVA_Y + 6;
   // Dec 12: a boil at the surface for its first 4 steps, then up over 10 with a foaming crest.
-  const grow = age < 4 ? 0.04 * (age + 1) : Math.min(1, 0.16 + 0.84 * (1 - (1 - (age - 4) / 10) ** 2));
+  // Its climb held at the top once done (Dec 12 fix: unclamped, the curve came back down and the water was gone in under a second).
+  const grow = age < 4 ? 0.04 * (age + 1) : 0.16 + 0.84 * (1 - (1 - Math.min(1, (age - 4) / 10)) ** 2);
   const shrink = Math.min(1, f.t / 8);
   const high = bottom - (bottom - top) * grow;
+  // The pool at its foot: spreading over its first second, ringed, gone with it.
+  const spread = Math.min(1, age / 30);
+  g.save();
+  g.globalAlpha = shrink;
+  const pw = FALL_W / 2 + 10 + 34 * spread;
+  // Flat fills, no gradient made per frame (CLAUDE.md).
+  for (const [k, c] of [[1, 'rgba(62,194,232,.22)'], [0.75, 'rgba(110,214,240,.3)'], [0.45, 'rgba(170,240,252,.4)']]) {
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(f.x, bottom - 4, pw * k, 7 * k + 1, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.lineWidth = 1.2;
+  for (let i = 0; i < 3; i++) {
+    const k = (t * 0.0011 + i / 3) % 1;
+    g.strokeStyle = `rgba(230,252,255,${(1 - k) * 0.7})`;
+    g.beginPath();
+    g.ellipse(f.x, bottom - 4, FALL_W / 2 + k * pw * 0.9, 2.5 + k * 3.5, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.restore();
+  // The water, clipped to its wavering sides.
   g.save();
   g.beginPath();
-  g.rect(f.x - FALL_W / 2 - 4, high, FALL_W + 8, bottom - high);
+  fallSide(g, f, high, bottom, -1, t, true);
+  for (let y = bottom; y >= high; y -= 6) g.lineTo(fallEdge(f, y, 1, t), y);
+  g.lineTo(fallEdge(f, high, 1, t), high);
+  g.closePath();
   g.clip();
   g.globalAlpha = shrink;
   const tile = fallSprite();
@@ -4481,19 +4511,48 @@ export function drawFall(g, f, top, t) {
     stamp(g, bubble, f.x + Math.sin(t * 0.004 + i * 2.1) * 15, bottom - rise);
   }
   g.restore();
+  // Its edges: the game's dark line, and a pale one just inside it, both wavering.
+  g.save();
+  g.globalAlpha = shrink;
+  g.lineJoin = 'round';
+  for (const side of [-1, 1]) {
+    for (const [c, w, inset] of [[INK, 2.6, 0], ['rgba(216,251,255,.9)', 1.4, 1.8]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      for (let y = high; y <= bottom; y += 6) {
+        const x = fallEdge(f, y, side, t) - side * inset;
+        if (y === high) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+  }
+  g.restore();
   if (grow < 1) {
-    // The crest: white water rolling over at the top as it climbs.
-    for (let i = 0; i < 5; i++) {
+    // The crest: white water rolling over at the top as it climbs, soft-edged.
+    for (let i = 0; i < 6; i++) {
       const wob = Math.sin(t * 0.02 + i * 1.9) * 2.5;
-      outlined(g, i % 2 ? '#ffffff' : '#d8fbff', () => g.ellipse(f.x - 22 + i * 11, high + 2 + wob, 9, 6, 0, 0, Math.PI * 2), 1.6);
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,.9)' : 'rgba(216,251,255,.85)';
+      g.beginPath();
+      g.ellipse(f.x - 25 + i * 10, high + 2 + wob, 8, 5, 0, 0, Math.PI * 2);
+      g.fill();
     }
     if (Math.random() < 0.7) bit(f.x + rand(-24, 24), high, rand(-2, 2), rand(-2.5, -0.5), '#d8fbff', rand(2, 3.5), 14, 0.2);
   }
-  // Foam where it leaves the surface.
+  // White water where it leaves the surface, and spray off its sides.
   g.globalAlpha = shrink;
-  for (let i = 0; i < 4; i++) {
-    const wob = Math.sin(t * 0.009 + i * 1.7) * 3;
-    outlined(g, i % 2 ? '#d8fbff' : '#8fe6f4', () => g.ellipse(f.x - 24 + i * 16, bottom - 6 + wob, 12, 6, 0, 0, Math.PI * 2), 1.8);
+  for (let i = 0; i < 6; i++) {
+    const wob = Math.sin(t * 0.009 + i * 1.7) * 2.4;
+    const puff = 0.85 + 0.15 * Math.sin(t * 0.013 + i * 2.3);
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,.8)' : 'rgba(200,244,252,.75)';
+    g.beginPath();
+    g.ellipse(f.x - 27 + i * 10.8, bottom - 7 + wob, 9 * puff, 5 * puff, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  if (shrink > 0.5 && Math.random() < 0.35) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    bit(f.x + side * (FALL_W / 2 + 2), bottom - rand(4, 14), side * rand(0.6, 2), -rand(1, 2.6), '#d8fbff', rand(1.5, 2.6), 16, 0.18);
   }
   g.globalAlpha = 1;
 }
@@ -4501,9 +4560,11 @@ export function drawFall(g, f, top, t) {
 // Whoever the water is carrying rides up inside a big bubble.
 export function drawRideBubble(g, x, y, t) {
   const r = 32 + Math.sin(t * 0.012) * 1.5;
+  // Dec 12: it wobbles as it rises, wider then taller, the way a real one does.
+  const w = Math.sin(t * 0.017) * 0.05;
   g.fillStyle = 'rgba(190,244,255,.2)';
   g.beginPath();
-  g.ellipse(x, y - 25, r, r + 3, 0, 0, Math.PI * 2);
+  g.ellipse(x, y - 25, r * (1 + w), (r + 3) * (1 - w), 0, 0, Math.PI * 2);
   g.fill();
   g.strokeStyle = INK;
   g.lineWidth = 4;
@@ -5294,6 +5355,54 @@ const heroAt = new Map();
 export const noteHero = (id, x, y, f, hero) => heroAt.set(id, { x, y, f, hero });
 export const positionOf = (id) => heroAt.get(id);
 
+// The Sprinter's arc gun (Dec 12): a jagged bolt of lightning, not a beam. Two shapes of it made once per shot and flicked between, a fork
+// or two off it, gold glow round a white core, and sparks where it stops. Where it hits is the sim's; this is only its look.
+function boltJag(x0, x1, y, amp) {
+  const n = Math.max(2, Math.round(Math.abs(x1 - x0) / 22));
+  const pts = [[x0, y]];
+  for (let i = 1; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n + rand(-5, 5), y + rand(-amp, amp)]);
+  pts.push([x1, y]);
+  return pts;
+}
+function arcBolt(start, stop, y) {
+  const shapes = [boltJag(start, stop, y, 8), boltJag(start, stop, y, 8)];
+  const forks = shapes.map((pts) =>
+    pts.filter((_, i) => i > 0 && i < pts.length - 1 && Math.random() < 0.3).map(([x, yy]) => {
+      const d = Math.sign(stop - start);
+      return [[x, yy], [x + d * rand(8, 14), yy + rand(-12, 12)], [x + d * rand(16, 26), yy + rand(-18, 18)]];
+    }),
+  );
+  const path = (g, pts) => {
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  };
+  effect(260, (g, p) => {
+    const fade = 1 - p;
+    const k = Math.floor(p * 9) % 2;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    for (const [color, width] of [
+      [`rgba(255,190,50,${fade * 0.45})`, 9 * fade + 2],
+      [INK, 3.2 * fade + 1.4],
+      [`rgba(255,226,90,${fade})`, 2.2 * fade + 1],
+      [`rgba(255,252,230,${fade})`, 0.9 * fade + 0.4],
+    ]) {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      path(g, shapes[k]);
+      g.stroke();
+      if (p < 0.6) for (const f of forks[k]) {
+        g.lineWidth = width * 0.6;
+        path(g, f);
+        g.stroke();
+      }
+    }
+    g.lineCap = 'butt';
+  });
+  burst(stop, y, 8, 5, ['#fff6c8', GOLD, '#ffd23a'], 2.4, 14, 0.06, Math.sign(start - stop));
+}
+
 function shotEffect(f) {
   const { x, y, g: gun } = f;
   if (gun === SNIPER_GUN) {
@@ -5324,13 +5433,16 @@ function shotEffect(f) {
     play('laser');
     const start = x + f.f * 40;
     const stop = f.to ?? start + f.f * 1300;
-    // The Sprinter's arc gun fires a thinner gold bolt.
-    const arc = gun === ARC;
+    if (gun === ARC) {
+      arcBolt(start, stop, y);
+      addShake(4);
+      return;
+    }
     effect(240, (g, p) => {
       const fade = 1 - p;
       for (const [color, width] of [
-        [arc ? `rgba(255,190,50,${fade * 0.5})` : `rgba(70,200,255,${fade * 0.5})`, (arc ? 10 : 16) * fade + 1],
-        [arc ? `rgba(255,246,200,${fade})` : `rgba(220,250,255,${fade})`, (arc ? 3 : 5) * fade + 1],
+        [`rgba(70,200,255,${fade * 0.5})`, 16 * fade + 1],
+        [`rgba(220,250,255,${fade})`, 5 * fade + 1],
       ]) {
         g.strokeStyle = color;
         g.lineWidth = width;
@@ -5758,6 +5870,11 @@ export function trigger(f) {
     play('splash');
     ring(x, y, 12, 62, '#d8fbff', 280, 6);
     burst(x, y, 18, 9, ['#d8fbff', '#8fe6f4', '#ffffff'], 3.6, 22, 0.18);
+    // The ride's bubble pops: its skin goes in drops all round (Dec 12).
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      bit(x + Math.cos(a) * 30, y + Math.sin(a) * 32, Math.cos(a) * rand(2, 4), Math.sin(a) * rand(2, 4) - 1, i % 2 ? '#ffffff' : '#d8fbff', rand(1.6, 2.8), rand(14, 22), 0.22);
+    }
   } else if (f.k === 'mount') {
     // Cassio: a kick of exhaust, and the bike is under him.
     play('engine');

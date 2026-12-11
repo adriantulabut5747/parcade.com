@@ -158,7 +158,7 @@ import { setPack, setRig } from './sniper.js';
 import { BANDS as CLUB_BANDS, FLOOR as CLUB_FLOOR, BLAST_AT } from './club.js';
 import { createTrail } from './trail.js';
 import { GEAR, chainIcon, gearIcon, installGear, lockIcon } from './gear.js';
-import { BIKE_STEPS, BLIND_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, inFall, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
+import { BIKE_STEPS, BLIND_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, inFall, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
 import { levelsOpen, openLevels } from './levels.js';
 // Last, so it can't change the order the art and film modules load in (it reaches scene.js and mech.js).
 import { fillBossCard } from './bosscard.js';
@@ -994,6 +994,9 @@ function heroFrame(p, x, y, now, snap) {
   }
   // William in his own fights and films (Areas 13 and 14): Greg is always out beside him, so never also under his arm (Adrian, Nov 8).
   o.skin = skillShowing(p, snap) || (p.hero === HANDLER && p.id !== myId && run?.stop?.hero === HANDLER);
+  // The Sprinter's coil drains as Overdrive runs out, and his arc gun's coils show his shots left (sprinter.js, heroes.js).
+  o.od = p.sp > 0 ? p.sp / SPEED_STEPS : 0;
+  o.ammo = p.ammo;
   o.blind = p.bl > 0;
   o.small = p.sm > 0;
   o.giant = p.gi > 0;

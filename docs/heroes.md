@@ -120,6 +120,29 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
     physics 7.5, animations 8, skill 7.5: 7.5. Short of 9: at play size Shifter's jelly detail is small, Dextar's rapier guard hides
     behind the gun hand, and neither has been seen moving in a real fight.
 
+- **Sprinter and Seedea (Dec 12; Adrian: "reconstruct both of them and their abilities too, specially seedea, its so cartoonish and just
+  bad"; all ten ideas taken; the Shifter lesson the same day, "it doesnt feel like it belonged": both on the shared body, head, face,
+  legs, outline and palette. Every shape, colour and number is mine, unseen):**
+  - Rated before (stills, Dextar and Aquilles beside them): Sprinter 3 (texture 3.5, physics 2, animations 3, skill 5), Seedea 3.5
+    (texture 4.5, physics 2.5, animations 3, skill 6). Both old flat bodies.
+  - Sprinter (sprinter.js) on the Sniper's body: flame hair swept back into points (gold under Overdrive), a wide racing lens up on the
+    brow that drops over his eyes under Overdrive, a yellow top with blue sides and a red bolt, navy tights with a gold stripe, red spikes.
+    His team colour is a scarf whose two tails stream on springs. The Overdrive Coil on his back lights its four rings at the cast's chest
+    slam and goes dark ring by ring as the six seconds run out (client `o.od`). Gold afterimages behind him at speed under Overdrive
+    (sniper.js costume `trail`). The cape and the sparkle stars are gone.
+  - Seedea (seedea.js) on the Sniper's body, a grounded tide keeper: dark teal hair in three wet clumps on springs that drip, floating
+    back under Rising Tide; a scallop clip; a fitted teal tunic with a foam trim, its back hem on a spring; a team-colour sash; a pearl
+    strand; leggings and sandal wraps; the Tide Shell on its cord at her hip on a spring. The water-spirit drawing is gone.
+  - The arc gun (heroes.js `arcGun`): royal blue, five coils that light for each shot left (`o.ammo`, a sprite per count), copper
+    prongs. Its shot is a jagged bolt with forks and sparks (fx.js `arcBolt`), not a straight line. Hits unchanged.
+  - Rising Tide (fx.js `drawFall`): wavering sides drawn live (the tile no longer bakes straight ink edges), a pool with rings at its
+    foot, soft white water and spray in place of inked foam balls; the ride's bubble wobbles and pops into drops at the launch. Rules
+    unchanged. Fixed on the way: the climb's curve wasn't clamped, so the water sank and vanished in under a second.
+  - What each skill does is unchanged: Overdrive is still speed plus the arc gun for six seconds; Rising Tide still the fall that lifts.
+  - Rated after (stills only, not yet in a live game): Sprinter texture 7.5, physics 7.5, animations 7.5, skill 7.5: 7.5. Seedea texture
+    7.5, physics 7.5, animations 7.5, skill 7.5: 7.5. Short of 9: neither has been seen moving in a real fight, Sprinter's coil and
+    Seedea's conch are small at play size.
+
 - **Santa, VI, Rime (Dec 12; Adrian picked "classic, redrawn" / "keep her, redrawn" x2 and looks only; the rest mine, unseen):** on the
   Sniper's body, each its own file. Their loose parts are springs (springs.js `swayer`: pendulums and damped springs per player, reading
   the body's point as Harry's do), live in a fight (C.under / C.over), still in portraits and films (`STAMP`). **Santa** (santa.js,
