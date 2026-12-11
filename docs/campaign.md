@@ -32,6 +32,14 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   behind on touch (whole game, no specificity change; the PC keeps its hovers); the news card no longer stops turning after a tap (trail.js:
   it pauses on hover only on a PC). The side keys' sunk icon well now also on the top bar's leaderboard, difficulty gem, Shop icon and
   Settings, on touch only. Left alone: Coins (not a button), PvP and Practice (no icon), Play (the cream main button).
+- Dec 11, last of the day: **after Play and the popups** (Adrian: "fix the stuffs when i click play and the modal popups fix everything,
+  simplified"). **Mine, unseen by him:** the pre-fight, its Clothes / Runes box, the difficulty, a player card, the shop, the name box
+  and Settings opened with the home still showing through their dim backing (the pre-fight's foot over the areas' foot: a ghost "The
+  Boss", the K / L caps, a grey Fight round its buttons); the home's top bar and middle now step out while one is open, the fight behind
+  still dimly there. The difficulty's main button bottom right, Back bottom left; it and Settings keep the kit's margin (Settings ran to
+  the screen's edge on a phone). On a phone the areas' poster puts the number beside the name, so the reward line no longer runs under
+  the tiles. The bag's K and L slots wrap a long name to two lines. Not changed: the pre-fight, bag, clothes box and name box layouts,
+  which already fit at 844 x 390, 1024 x 768 and 1600 x 900.
 - Dec 11, latest: **the board see-through, slim highlights, menu sounds everywhere.** **His:** the Lobby's leaderboard "a bit" lower
   in opacity; the highlighted buttons were "so big and unprofessional"; tiny subtle sounds for moving and pressing, on every screen,
   in game too. **Mine, unheard and unseen:** the board at 84% (ink.css, the file's last block); one focus frame everywhere, 2px hugging

@@ -8745,3 +8745,64 @@ body[data-screen='map'] #trail.hub:not([hidden]) {
 :root.touch #trail.hub .hub-meta > #hub-shop {
   padding: 0 calc(12 * var(--u)) 0 3px;
 }
+
+/* Dec 11, after Play and the popups (Adrian: "fix the stuffs when i click play and the modal popups, fix everything, simplified").
+   The pre-fight, its Clothes / Runes box, the difficulty, a player card, the shop and the name box opened over the home with the home
+   still showing through their dim backing: the pre-fight's own foot sat over the areas' foot, so a ghost "The Boss", the K / L keycaps
+   and a grey Fight peeked round its buttons. The home's top bar and middle now step out while one is open; the fight behind still
+   shows, dimmed. Mine. */
+#trail.hub:has(> :is(#prefight, #pf-pop, #diff, #pcard, #shop-soon, #name-box):not([hidden])) > :is(.hub-top, .hub-mid) {
+  visibility: hidden;
+}
+
+/* The difficulty: its main button bottom right, Back bottom left, as every Ink screen. */
+#diff .diff-foot {
+  align-self: stretch;
+  justify-content: flex-end;
+}
+
+#diff .diff-foot #diff-back {
+  margin-right: auto;
+}
+
+/* The areas' poster on a phone: the number beside the name, so the reward line clears the tiles under it. */
+:root.touch #trail.hub .lb-words {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: calc(10 * var(--u));
+  row-gap: calc(4 * var(--u));
+}
+
+:root.touch #trail.hub .lb-words > :not(#lb-no, #trail-name) {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+:root.touch #trail.hub .lb-words #trail-name {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The difficulty and Settings keep the kit's one margin round their panel, centred; Settings over the home hides the home too. */
+#diff:not([hidden]),
+#settings:not([hidden]) {
+  justify-content: center;
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+}
+
+body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
+  visibility: hidden;
+}
+
+/* The bag's K and L slots: a long gear name takes two lines rather than "Parker's L…". */
+#squad .squad-slot .slot-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  text-overflow: clip;
+}
