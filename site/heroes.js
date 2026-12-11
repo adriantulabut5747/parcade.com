@@ -1008,9 +1008,9 @@ function sprinter(g, o, bob, swing, air) {
   g.restore();
 }
 
-// Shifter, rebuilt as live jelly (shifter.js, Dec 12). Portraits and films; fights stamp him in stampHero.
-function shifter(g, o, bob) {
-  shifterBody(g, o, bob, o.sniperGun, drawGun);
+// Shifter on the Sniper's body, a starfish while Shrink is on (shifter.js, Dec 12). Portraits and films; fights stamp him in stampHero.
+function shifter(g, o, bob, swing, air) {
+  shifterBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
 // Santa, redrawn on the Sniper's body (santa.js, Dec 12). Portraits and films; fights stamp him in stampHero.
@@ -2347,9 +2347,9 @@ export function stampHero(g, o) {
     if (o.hero !== AQUILLES) guardUp(g, o);
     g.restore();
   } else if (o.hero === SHIFTER) {
-    // Live jelly on springs (shifter.js): his own squash, lean, arm and gun.
+    // On the Sniper's body, a live starfish while Shrink is on (shifter.js).
     if (o.heavy) stamp(g, heavySprite());
-    stampShifter(g, o, o.color, () => heldGun(g, o, gun, 0, false), size);
+    stampShifter(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === MAE || o.hero === FAN_GUARD) {

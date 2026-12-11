@@ -112,6 +112,9 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   - Rated before (stills, Harry, Aquilles and Mae as the bar): Shifter 2.5 (texture 4, physics 2, animations 2, skill 4), Dextar 3
     (texture 4.5, physics 2, animations 3, skill 4.5). Both old flat bodies: every move the same drawing, the dash only a slide.
   - Shifter (shifter.js): see docs/files.md. Shrink's burst is jelly beads (fx.js particle kind `drop`) and a puddle that sinks away.
+  - Later on Dec 12 Adrian passed on the jelly, then on a pink starfish ("doesnt feel like it belonged to the game"), and asked to try
+    two: the starfish on the shared kit (branch shifter-kit) and a shapeshifting human (this branch, shifter-human: a boy who turns
+    into the pink starfish only while Shrink is on). Mine, unseen: every shape, colour and number.
   - Dextar (dextar.js) on the Sniper's body, so he gets its run, dive, handspring, land squash and the overhand throw from casts.js.
     The cravat, ace and playing cards are gone. The thrown knife has a baked tapering streak (`knifeTrailSprite`), not two rectangles;
     the mark is a beating sigil of three knives round a diamond with a red arc for the time left (`drawMark`, `MARK_STEPS`); the blink
