@@ -6,7 +6,7 @@ import { BIG_FOLLOW, BIG_LAND, BIG_LIE, BIG_R, BIG_WIND, SLIDE_WARN } from './si
 import { BEAR, BEAR_H, BEAR_HP, BEAR_ROAR, CAGE_HANG, CAGE_W, CAGE_WARN, DRIVE_LIVE, DRIVE_WARN, PH, PLATFORMS, SNARE_HOLD, SNARE_LIFT, SNARE_R, SNARE_WARN } from './sim.js';
 import { ARC, DECOY_STEPS, DOG_HP, FALL_STEPS, FALL_W, FLAME, H, ITEMS, LASER, MINIGUN, NET_STEPS, RIFLE, ROCKET, SHOTGUN, SHURIKEN, SNIPER_GUN, SNUFF, VAC_RADIUS, VAC_STEPS, W, WALL_H, WALL_HP, WALL_STEPS, WALL_W } from './sim.js';
 import { play, playAt } from './audio.js';
-import { SHADE } from './sim.js';
+import { MARK_STEPS, SHADE } from './sim.js';
 import { HUSH_CANDLES, LAVA_Y, babySprite, groveSlab, setCandles } from './art.js';
 import { HAWK_FOLLOW, HAWK_DROP, HAWK_R, HAWK_UP, NINJA, RIDE_AIM, RIDE_HAND, RIDE_WARN, SINK_DOWN, SINK_R, SINK_RISE, SUB_SEAL, SUB_TWITCH, SUB_WAIT, TLOG_A, TLOG_H, TLOG_PASS, TLOG_W, TLOG_WARN, logAngle, logAt } from './sim.js';
 import { LURK_R, LURK_UP, LURK_WARN, SNUFF_DARK, SNUFF_LIGHT, SNUFF_WARN, VEIL_LIFE, VEIL_W, VEIL_WARN } from './sim.js';
@@ -4606,50 +4606,102 @@ export function drawSpin(g, x, y, left) {
 // ---------- Dextar's knife and his mark ----------
 
 const flyingKnifeSprite = () => sprite('flyingknife', [-62, -22, 124, 44], (g) => drawKnife(g, 2));
+// The streak behind a thrown knife (Dec 12): a long blade of light that tapers to nothing, crimson at its edges, white down the middle.
+// Baked once; its gradients are made in the bake, never per frame.
+const knifeTrailSprite = () =>
+  sprite('knifetrail', [-130, -8, 132, 16], (g) => {
+    const edge = g.createLinearGradient(-130, 0, 0, 0);
+    edge.addColorStop(0, 'rgba(255,60,90,0)');
+    edge.addColorStop(0.7, 'rgba(255,60,90,.35)');
+    edge.addColorStop(1, 'rgba(255,90,110,.6)');
+    g.fillStyle = edge;
+    g.beginPath();
+    g.moveTo(-130, 0);
+    g.quadraticCurveTo(-40, -6.4, 0, -5);
+    g.lineTo(2, 0);
+    g.lineTo(0, 5);
+    g.quadraticCurveTo(-40, 6.4, -130, 0);
+    g.fill();
+    const core = g.createLinearGradient(-80, 0, 0, 0);
+    core.addColorStop(0, 'rgba(255,245,245,0)');
+    core.addColorStop(1, 'rgba(255,250,250,.9)');
+    g.fillStyle = core;
+    g.beginPath();
+    g.moveTo(-80, 0);
+    g.quadraticCurveTo(-24, -2.2, 0, -1.8);
+    g.lineTo(1, 0);
+    g.lineTo(0, 1.8);
+    g.quadraticCurveTo(-24, 2.2, -80, 0);
+    g.fill();
+  });
 
 export function drawFlyingKnife(g, n, x, y) {
-  const dir = Math.sign(n.vx);
-  // A pale slash behind it, so it can be seen coming from across the map.
-  g.fillStyle = 'rgba(255,90,110,.32)';
-  g.fillRect(dir > 0 ? x - 110 : x + 30, y - 2.5, 80, 5);
-  g.fillStyle = 'rgba(255,240,240,.75)';
-  g.fillRect(dir > 0 ? x - 60 : x + 30, y - 1, 30, 2);
+  const dir = Math.sign(n.vx) || 1;
   g.save();
   g.translate(x, y);
   g.scale(dir, 1);
-  stamp(g, flyingKnifeSprite());
+  // The streak, so it can be seen coming from across the map.
+  stamp(g, knifeTrailSprite(), -26, 0);
+  const c = flyingKnifeSprite();
+  // A hair of a wobble in flight.
+  g.rotate(Math.sin(x * 0.09) * 0.04);
+  stamp(g, c);
   g.restore();
 }
 
+// The mark's sigil (Dec 12): three knives pointing in at a crimson diamond, inside a thin ring. Baked once.
 const markSprite = () =>
-  sprite('mark', [-22, -22, 44, 44], (g) => {
+  sprite('mark2', [-34, -34, 68, 68], (g) => {
     g.strokeStyle = INK;
-    g.lineWidth = 5;
+    g.lineWidth = 4;
     g.beginPath();
-    g.arc(0, 0, 15, 0, Math.PI * 2);
+    g.arc(0, 0, 13, 0, Math.PI * 2);
     g.stroke();
     g.strokeStyle = '#ff3a50';
-    g.lineWidth = 2.4;
+    g.lineWidth = 1.8;
     g.stroke();
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       g.save();
-      g.rotate((i * Math.PI) / 2);
-      outlined(g, '#fff1f1', () => {
-        g.moveTo(-3.4, -21);
-        g.lineTo(3.4, -21);
-        g.lineTo(0, -9);
-        g.closePath();
-      }, 1.6);
+      g.rotate((i * Math.PI * 2) / 3 - Math.PI / 2);
+      g.translate(-24, 0);
+      g.scale(0.46, 0.46);
+      drawKnife(g, 1, true);
       g.restore();
     }
+    outlined(g, '#ff3a50', () => {
+      g.moveTo(0, -6);
+      g.lineTo(4.4, 0);
+      g.lineTo(0, 6);
+      g.lineTo(-4.4, 0);
+      g.closePath();
+    }, 1.8);
+    g.fillStyle = 'rgba(255,240,240,.85)';
+    g.beginPath();
+    g.moveTo(0, -4);
+    g.lineTo(1.6, -0.6);
+    g.lineTo(-1.2, -0.6);
+    g.closePath();
+    g.fill();
   });
 
-// A turning sigil over whoever Dextar has marked. Everyone can see it.
+// A turning, beating sigil over whoever Dextar has marked, and how long the mark has left as a red arc round it. Everyone can see it.
 export function drawMark(g, x, y, t, left) {
   if (left < 30 && Math.floor(t / 110) % 2) return;
   g.save();
   g.translate(x, y - 84);
-  g.rotate(t * 0.004);
+  const beat = 1 + 0.09 * Math.max(0, Math.sin(t * 0.012)) ** 4;
+  g.scale(beat, beat);
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(11,10,10,.7)';
+  g.lineWidth = 3.6;
+  g.beginPath();
+  g.arc(0, 0, 31, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, left / MARK_STEPS));
+  g.stroke();
+  g.strokeStyle = '#ff5a6e';
+  g.lineWidth = 1.8;
+  g.stroke();
+  g.lineCap = 'butt';
+  g.rotate(t * 0.0025);
   stamp(g, markSprite());
   g.restore();
 }
@@ -5478,10 +5530,34 @@ export function trigger(f) {
     }
     shout('OVERDRIVE', x, y - 66, '#ffd92e', 22);
   } else if (f.k === 'shrink') {
-    // Shifter: the blob squashes down with a burst of bubbles.
+    // Shifter (Dec 12): the flask goes down and he sheds jelly: beads thrown off him and a puddle left that sinks away. Anyone else
+    // carrying Shrink gets the same burst.
     play('shrink');
-    inkRing(x, y + 8, 40, 8, '#8df0d8', 260);
-    for (let i = 0; i < 14; i++) bit(x + rand(-16, 16), y + rand(-6, 16), rand(-2.4, 2.4), rand(-3.6, -0.8), '#8df0d8', rand(3, 6), rand(16, 30), -0.02, 'smoke');
+    inkRing(x, y + 8, 34, 6, '#8df0d8', 220);
+    for (let i = 0; i < 12; i++) {
+      const a = -Math.PI / 2 + rand(-1.2, 1.2);
+      const v = rand(2.2, 4.6);
+      bit(x + rand(-12, 12), y + rand(-14, 4), Math.cos(a) * v, Math.sin(a) * v, i % 3 ? '#3fd4b6' : '#8df0d8', rand(2.2, 3.8), rand(22, 34), 0.28, 'drop');
+    }
+    const fx0 = x;
+    const fy0 = y + 22;
+    effect(900, (g, p) => {
+      const w = 26 * (1 - p * 0.5);
+      g.globalAlpha = 1 - p;
+      g.fillStyle = INK;
+      g.beginPath();
+      g.ellipse(fx0, fy0, w + 1.4, 3.4, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#3fd4b6';
+      g.beginPath();
+      g.ellipse(fx0, fy0 - 0.3, w, 2.2, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(235,255,250,.7)';
+      g.beginPath();
+      g.ellipse(fx0 - w * 0.3, fy0 - 0.9, w * 0.3, 0.6, 0, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 1;
+    });
   } else if (f.k === 'lob') {
     play('throw');
   } else if (f.k === 'nadepin') {
@@ -5708,6 +5784,7 @@ export function trigger(f) {
   } else if (f.k === 'knife') {
     play('knife');
     inkRing(x, y, 6, 28, '#ff8a96', 180);
+    burst(x, y, 6, 5, ['#fff1f1', '#ff5a6e'], 2.2, 10, 0.1, f.f);
   } else if (f.k === 'marked') {
     play('marked');
     ring(x, y, 46, 12, '#ff3a50', 260, 6);
@@ -5715,40 +5792,46 @@ export function trigger(f) {
     shout('MARKED', x, y - 62, '#ff5a6e', 24);
     addShake(3);
   } else if (f.k === 'blink') {
-    // Dextar: cards and red smoke where he was, and he's already behind you.
+    // Dextar (Dec 12): red smoke where he was, a thin red line where he went, and a duelist's slash cut in the air behind you as he lands.
     play('blink');
     const { fromX, fromY } = f;
-    smoke(fromX, fromY, 14, 1.4, ['#a81a30', '#3a0a14']);
-    smoke(x, y, 10, 1.4, ['#a81a30', '#3a0a14']);
-    effect(240, (g, p) => {
-      const fadeOut = 1 - p;
-      for (let i = 0; i < 5; i++) {
-        const off = -18 + i * 9;
-        g.strokeStyle = `rgba(255,${i % 2 ? 58 : 220},${i % 2 ? 80 : 220},${fadeOut * 0.8})`;
-        g.lineWidth = 2;
-        g.beginPath();
-        g.moveTo(fromX + (x - fromX) * p * 0.8, fromY + off + (y - fromY) * p * 0.8);
-        g.lineTo(x, y + off);
-        g.stroke();
-      }
+    const d = Math.sign(x - fromX) || 1;
+    smoke(fromX, fromY, 12, 1.4, ['#a81a30', '#3a0a14']);
+    smoke(x, y, 8, 1.2, ['#a81a30', '#3a0a14']);
+    effect(220, (g, p) => {
+      g.strokeStyle = `rgba(255,70,96,${(1 - p) * 0.7})`;
+      g.lineWidth = 2.4 * (1 - p);
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(fromX + (x - fromX) * p, fromY - 18 + (y - fromY) * p);
+      g.lineTo(x, y - 18);
+      g.stroke();
+      g.lineCap = 'butt';
     });
-    for (let i = 0; i < 8; i++) {
-      const dx = rand(-4, 4);
-      const dy = rand(-5, -1);
-      const spin = rand(-0.03, 0.03);
-      effect(620, (g, p) => {
-        g.save();
-        g.translate(fromX + dx * p * 16, fromY + dy * p * 14 + p * p * 40);
-        g.rotate(spin * p * 400);
-        g.globalAlpha = 1 - p;
-        outlined(g, '#fffdf4', () => g.roundRect(-4, -5.6, 8, 11.2, 1.4), 1.2);
-        g.fillStyle = '#c81e36';
+    effect(380, (g, p) => {
+      // A crescent cut from high behind to low in front, swept on over the first third, then thinning and fading.
+      const on = Math.min(1, p * 3);
+      const fade = p < 0.34 ? 1 : 1 - (p - 0.34) / 0.66;
+      g.save();
+      g.translate(x + d * 4, y - 20);
+      g.scale(d, 1);
+      g.rotate(0.75);
+      g.globalAlpha *= fade;
+      const a0 = -2.5;
+      const a1 = a0 + 2.6 * on;
+      for (const [c, k] of [[INK, 1], ['#ff3a50', 0.66], ['#fff4f4', 0.28]]) {
+        const th = 7 * k * (0.4 + 0.6 * fade);
+        g.fillStyle = c;
         g.beginPath();
-        g.arc(0, 0, 1.8, 0, Math.PI * 2);
+        g.arc(0, 0, 30 + th / 2, a0, a1);
+        g.quadraticCurveTo(Math.cos(a1) * 31, Math.sin(a1) * 31, Math.cos(a1) * (30 - th / 2), Math.sin(a1) * (30 - th / 2));
+        g.arc(0, th * 0.4, 30 - th / 2, a1, a0, true);
+        g.closePath();
         g.fill();
-        g.restore();
-      });
-    }
+      }
+      g.restore();
+    });
+    burst(x, y - 20, 8, 5, ['#ff3a50', '#fff1f1'], 2.4, 12, 0.1, -d);
     addShake(5);
   } else if (f.k === 'stunned') {
     play('hitbig');
@@ -7623,6 +7706,17 @@ export function drawEffects(g, now) {
     if (b.kind === 'smoke') {
       g.beginPath();
       g.arc(b.x, b.y, b.size * (1.5 - left * 0.5), 0, Math.PI * 2);
+      g.fill();
+    } else if (b.kind === 'drop') {
+      // A bead of Shifter's jelly (Dec 12): an ink edge, stretched a little along its fall.
+      const st = Math.min(1.6, Math.abs(b.vy) * 0.25);
+      g.fillStyle = INK;
+      g.beginPath();
+      g.ellipse(b.x, b.y, b.size / 2 + 0.9, b.size / 2 + 0.9 + st, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = b.color;
+      g.beginPath();
+      g.ellipse(b.x, b.y, b.size / 2, b.size / 2 + st, 0, 0, Math.PI * 2);
       g.fill();
     } else if (b.kind === 'paper') {
       b.vx *= 0.93;
