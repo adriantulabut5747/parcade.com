@@ -204,8 +204,8 @@ body[data-screen='map'] #trail.hub:not([hidden]) {
   color: var(--h-muted);
 }
 
-#trail-you:hover,
-#account-open:hover {
+#trail-you:hover:where(:root:not(.touch) *),
+#account-open:hover:where(:root:not(.touch) *) {
   text-decoration: underline;
 }
 
@@ -243,7 +243,7 @@ body[data-screen='map'] #trail.hub:not([hidden]) {
   text-decoration: none;
 }
 
-.hub-dev-menu > *:hover,
+.hub-dev-menu > *:hover:where(:root:not(.touch) *),
 .hub-dev-menu > *:focus-visible {
   background: #1b1b1e;
   outline: none;

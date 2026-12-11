@@ -1419,7 +1419,7 @@ export function createTrail(tools) {
     if (n.at > seen) localStorage.setItem(NEWS_SEEN, n.at);
   }
   setInterval(() => {
-    if (hub.dataset.view === 'lobby' && !hub.hidden && !document.hidden && !$('hub-news').matches(':hover, :focus-within')) showNews(newsAt + 1);
+    if (hub.dataset.view === 'lobby' && !hub.hidden && !document.hidden && !$('hub-news').matches(touchScreen() ? ':focus-within' : ':hover, :focus-within')) showNews(newsAt + 1);
   }, 8000);
   $('hub-news-card').addEventListener('click', () => {
     const n = NEWS[newsAt];

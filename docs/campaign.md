@@ -26,6 +26,12 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   size on touch": `--hk`, 44 px on a phone and 44 x `--u` on a tablet (53 at 1024 x 768, 66 at 1366 x 1024); the side keys, the top bar's
   icon chips and PvP / Practice are all --hk, the icon ones square, Coins and Shop --hk tall, gaps 10 x --u; Play stays the main button,
   12 x --u taller. Measured at 667 x 320, 844 x 390, 1024 x 768 and 1366 x 1024; the PC is unchanged.
+- Dec 11, then: **no hover on phones and tablets, and the sunk icon well on the top bar** (Adrian: "Remove the hovering on mobile mode";
+  "I love that button design sunken vibe you did on the left side, apply it too on the rest on some of those buttons"). **Mine, unseen
+  by him:** every `:hover` in ink.css, style.css and hub.css now ends in `:where(:root:not(.touch) *)`, so a tap leaves no hover look
+  behind on touch (whole game, no specificity change; the PC keeps its hovers); the news card no longer stops turning after a tap (trail.js:
+  it pauses on hover only on a PC). The side keys' sunk icon well now also on the top bar's leaderboard, difficulty gem, Shop icon and
+  Settings, on touch only. Left alone: Coins (not a button), PvP and Practice (no icon), Play (the cream main button).
 - Dec 11, latest: **the board see-through, slim highlights, menu sounds everywhere.** **His:** the Lobby's leaderboard "a bit" lower
   in opacity; the highlighted buttons were "so big and unprofessional"; tiny subtle sounds for moving and pressing, on every screen,
   in game too. **Mine, unheard and unseen:** the board at 84% (ink.css, the file's last block); one focus frame everywhere, 2px hugging

@@ -858,7 +858,7 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   filter: none;
 }
 
-:root .key:hover {
+:root .key:hover:where(:root:not(.touch) *) {
   background: #332c21;
   filter: none;
 }
@@ -880,7 +880,7 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
     inset 0 -3px 0 #cfc4a8;
 }
 
-:root .key-gold:hover {
+:root .key-gold:hover:where(:root:not(.touch) *) {
   background: #fff6dc;
 }
 
@@ -2093,7 +2093,7 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   cursor: pointer;
 }
 
-#prefight .pf-card:hover {
+#prefight .pf-card:hover:where(:root:not(.touch) *) {
   background: #262119;
 }
 
@@ -2298,7 +2298,7 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
 }
 
 #pf-pop .gear-tile:focus-visible,
-#pf-pop .gear-tile:hover {
+#pf-pop .gear-tile:hover:where(:root:not(.touch) *) {
   outline: none;
   box-shadow:
     0 0 0 3px var(--ink),
@@ -2563,7 +2563,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   font: 700 max(13px, calc(15 * var(--u))) / 1 Sora, sans-serif;
 }
 
-#trail.hub .hub-chip:hover {
+#trail.hub .hub-chip:hover:where(:root:not(.touch) *) {
   background: #332c21;
 }
 
@@ -2649,7 +2649,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   color: var(--ink-text);
 }
 
-#trail.hub .hub-dev-menu > *:hover,
+#trail.hub .hub-dev-menu > *:hover:where(:root:not(.touch) *),
 #trail.hub .hub-dev-menu > *:focus-visible {
   background: #2a241b;
 }
@@ -3835,8 +3835,8 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   color: var(--ink-dim);
 }
 
-#trail.hub #account-open:hover,
-#trail.hub #trail-you:hover {
+#trail.hub #account-open:hover:where(:root:not(.touch) *),
+#trail.hub #trail-you:hover:where(:root:not(.touch) *) {
   color: var(--ink-cream);
 }
 
@@ -3945,7 +3945,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   flex: 1;
 }
 
-#trail.hub .hub-side-key:hover {
+#trail.hub .hub-side-key:hover:where(:root:not(.touch) *) {
   background: var(--ink-pan2);
 }
 
@@ -5302,7 +5302,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   display: none;
 }
 
-#pick #roster .tile:hover {
+#pick #roster .tile:hover:where(:root:not(.touch) *) {
   background: rgba(255, 241, 184, 0.06);
 }
 
@@ -5470,7 +5470,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   opacity: 0.35;
 }
 
-#pick #bag .gear-tile:is(:hover, :focus-visible) {
+#pick #bag .gear-tile:is(:hover:where(:root:not(.touch) *), :focus-visible) {
   outline: 3px solid var(--ink-cream);
   outline-offset: 2px;
 }
@@ -5834,7 +5834,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   color: var(--ink-text);
 }
 
-#settings .set-slot:is(:hover, :focus-visible) {
+#settings .set-slot:is(:hover:where(:root:not(.touch) *), :focus-visible) {
   outline: 2px solid var(--ink-cream);
   outline-offset: -4px;
   border-radius: calc(8 * var(--u));
@@ -6023,7 +6023,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   cursor: pointer;
 }
 
-#account .acct-close:hover {
+#account .acct-close:hover:where(:root:not(.touch) *) {
   color: var(--ink-text);
 }
 
@@ -6220,7 +6220,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   cursor: pointer;
 }
 
-#account .acct-link:hover {
+#account .acct-link:hover:where(:root:not(.touch) *) {
   text-decoration-color: var(--ink-gold);
 }
 
@@ -6637,7 +6637,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   border-radius: calc(12 * var(--u));
 }
 
-#account .acct-tag:hover,
+#account .acct-tag:hover:where(:root:not(.touch) *),
 #account .acct-tag:focus-visible {
   outline-color: var(--ink-text);
 }
@@ -7492,7 +7492,7 @@ body.escape[data-screen='play'] #scene-pause {
   filter: none;
 }
 
-#pick .map-card:not(:disabled):hover {
+#pick .map-card:not(:disabled):hover:where(:root:not(.touch) *) {
   filter: none;
   border-color: #4a4033;
 }
@@ -7692,7 +7692,7 @@ body.escape[data-screen='play'] #scene-pause {
   outline-offset: 2px !important;
 }
 
-:root :is(.tile, .home-key):hover {
+:root :is(.tile, .home-key):hover:where(:root:not(.touch) *) {
   transform: none;
 }
 
@@ -7726,7 +7726,7 @@ body.escape[data-screen='play'] #scene-pause {
   cursor: pointer;
 }
 
-#trail.hub .hub-card-open:hover {
+#trail.hub .hub-card-open:hover:where(:root:not(.touch) *) {
   background: rgba(255, 241, 184, 0.05);
 }
 
@@ -7845,7 +7845,7 @@ body.escape[data-screen='play'] #scene-pause {
   cursor: pointer;
 }
 
-#trail.hub .hub-news-card.go:hover {
+#trail.hub .hub-news-card.go:hover:where(:root:not(.touch) *) {
   background: rgba(31, 27, 21, 0.94);
 }
 
@@ -8006,7 +8006,7 @@ body.escape[data-screen='play'] #scene-pause {
   padding: 0 calc(8 * var(--u));
 }
 
-#trail.hub .hub-row:hover {
+#trail.hub .hub-row:hover:where(:root:not(.touch) *) {
   background: rgba(255, 241, 184, 0.06);
 }
 
@@ -8718,4 +8718,30 @@ body[data-screen='map'] #trail.hub:not([hidden]) {
 :root.touch #trail.hub .hub-play {
   box-sizing: border-box;
   min-height: calc(var(--hk) + 12 * var(--u));
+}
+
+/* Dec 11, phones and tablets (Adrian: "I love that button design sunken vibe you did on the left side, apply it too on the rest on some
+   of those buttons"): the side keys' sunk well round the icon, on the top bar's buttons too: the leaderboard, difficulty (its gem), Shop
+   (icon well, then its word) and Settings. Coins isn't a button and keeps its plain chip; PvP and Practice have no icon; Play stays the
+   cream main button. Mine. */
+:root.touch #trail.hub .hub-meta > :is(.hub-phone, .hub-sq) svg,
+:root.touch #trail.hub #hub-shop svg,
+:root.touch #trail.hub #trail-diff .lb-gem {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--hk) - 12px);
+  height: calc(var(--hk) - 12px);
+  padding: calc(7 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background-color: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+  color: var(--ink-cream);
+}
+
+:root.touch #trail.hub #trail-diff .lb-gem {
+  background: var(--medal-img, url('ranks/gem-1.png')) center / 62% no-repeat, var(--ink-well);
+}
+
+:root.touch #trail.hub .hub-meta > #hub-shop {
+  padding: 0 calc(12 * var(--u)) 0 3px;
 }
