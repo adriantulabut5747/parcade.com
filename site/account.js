@@ -3,7 +3,8 @@
 // never waits on the network and plays on offline; a signed-in save goes up a moment after each storeSave.
 // His calls: names unique; a backup email is optional and only a note (nothing is ever sent, he recovers accounts by hand); a password
 // account can link Google as its backup way in; when this device's save and the account's differ, the player picks; settings stay per device.
-import { SAVE_KEY, cleanName, loadSave, medalPoints, onStore, rankOf } from './campaign.js';
+import { SAVE_KEY, STOPS, cleanName, loadSave, medalPoints, onStore, rankOf } from './campaign.js';
+import { SNIPER } from './sim.js';
 
 const BASE = 'https://ymqahywiioykocwwhfcw.supabase.co';
 // Public by design: Row Level Security keeps every player inside their own rows. The secret key never goes in this repo.
@@ -14,6 +15,8 @@ const HIDDEN = '@players.parcade.invalid';
 const SYNC = 'parcade-sync';
 // Seconds played on this device, per account, day and mode, and this device's number.
 const TIME = 'parcade-time';
+// Set once "Play as guest" is picked on the Card: this device doesn't ask again until someone signs in here.
+const GUEST = 'parcade-guest';
 
 const $ = (id) => document.getElementById(id);
 let sb = null;
@@ -59,23 +62,124 @@ function sums(json) {
 
 // ---------- The panel ----------
 
+// Ink (Dec 10): one screen at a time in one panel; its error line moves into the screen's own slot, above its main button.
+const TITLES = { start: '', out: 'Sign in', make: 'Create an account', name: 'Your name', in: 'Your account', pick: 'Keep which save?', delete: 'Delete account', recovery: 'Your recovery code', welcome: '', forgot: 'New password' };
+let shown = '';
 function show(part) {
+  shown = part;
   for (const el of document.querySelectorAll('.account-part')) el.hidden = el.dataset.part !== part;
-  $('account-title').textContent = { out: 'Sign in', make: 'New account', name: 'Your name', in: 'Account', pick: 'Keep which save?', delete: 'Delete account' }[part];
-  // A new account must pick a name, and two saves must be settled: no Back on those.
-  $('account-back').hidden = part === 'name' || part === 'pick';
+  $('account-title').textContent = TITLES[part];
+  $('account-title').hidden = !TITLES[part];
+  $('account').querySelector('.account-panel').dataset.part = part;
+  // A new account must pick a name, a new code must be seen, two saves must be settled: no Close on those.
+  $('account-back').hidden = ['name', 'pick', 'recovery', 'welcome'].includes(part);
   say('');
+  const slot = document.querySelector(`[data-part="${part}"] .acct-err-slot`);
+  if (slot) slot.append($('account-error'));
   $('account').hidden = false;
   if (part === 'in') {
     $('account-who').textContent = `Signed in as ${profile.name}${hasGoogle() ? ' with Google' : ''}.`;
+    $('acct-me-name').textContent = $('acct-name-v').textContent = profile.name;
     $('acct-name').value = profile.name;
     $('account-backup-email').value = profile.backup_email ?? '';
+    $('acct-email-v').textContent = profile.backup_email || 'Not set';
+    $('acct-email-do').textContent = profile.backup_email ? 'Change' : 'Add';
     $('acct-pass-old').value = $('acct-pass-new').value = '';
-    $('acct-password').hidden = !hasPassword();
+    $('acct-pass-row').hidden = !hasPassword();
+    $('acct-google-v').textContent = hasGoogle() ? 'Linked' : 'Not linked';
     $('account-link').hidden = hasGoogle();
+    for (const f of document.querySelectorAll('.acct-edit')) f.hidden = true;
+    const face = $('acct-face');
+    const g = face.getContext('2d');
+    g.clearRect(0, 0, face.width, face.height);
+    if ($('hub-avatar')) g.drawImage($('hub-avatar'), 0, 0, face.width, face.height);
+    $('acct-code-v').textContent = '–';
+    sb.rpc('recovery_made').then(({ data }) => ($('acct-code-v').textContent = data ? `Made ${new Date(data).toLocaleDateString('en', { month: 'short', day: 'numeric' })}` : 'Not made'));
     stats();
   }
   if (part === 'delete') $('acct-delete-name').value = '';
+  if (part === 'make') fillMake();
+  if (part === 'welcome') fillWelcome();
+  $('account').querySelector(`[data-part="${part}"] input:not([type="checkbox"]), [data-part="${part}"] .key-gold`)?.focus({ preventScroll: true });
+}
+
+// ---------- Create an account: the live checks (Adrian's picks, Dec 10) ----------
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const tell = (el, text, tone = '') => {
+  el.textContent = text;
+  el.className = `acct-says${tone ? ` ${tone}` : ''}`;
+};
+// Four steps, a password of anything 8 or more long (his call: no rules), scored by length and mix.
+function strength(el, pw) {
+  const mix = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z\d]/].filter((r) => r.test(pw)).length;
+  const n = !pw ? 0 : pw.length < 8 ? 1 : Math.min(4, 1 + (pw.length >= 12) + (mix >= 2) + (mix >= 3 || pw.length >= 16));
+  el.dataset.n = n;
+  el.querySelector('small').textContent = ['', 'Weak', 'Fair', 'Good', 'Strong'][n];
+}
+const matchSays = (el, a, b) => (b ? tell(el, a === b ? 'Passwords match.' : 'Passwords don’t match.', a === b ? 'ok' : 'bad') : tell(el, ''));
+// The guest save that comes with a new account, said plainly.
+function fillMake() {
+  const save = loadSave();
+  const area = STOPS[Math.min(save.done ?? 0, STOPS.length - 1)]?.area;
+  const bosses = Object.keys(save.medals ?? {}).length;
+  $('make-guest').hidden = !save.done;
+  $('make-guest').querySelector('span').innerHTML = `Your guest save comes with you: <b>Area ${area}</b>, ${bosses} ${bosses === 1 ? 'boss' : 'bosses'} beaten.`;
+}
+let nameAsk = 0;
+function checkName() {
+  const raw = $('account-make-name').value;
+  $('make-count').textContent = `${raw.length} / 12`;
+  const name = cleanName(raw);
+  const ask = ++nameAsk;
+  if (!raw) return tell($('make-name-says'), '');
+  if (name.length < 3) return tell($('make-name-says'), '3 to 12 letters.', 'bad');
+  setTimeout(async () => {
+    if (ask !== nameAsk || !sb) return;
+    const { data: free } = await sb.rpc('name_free', { n: name });
+    if (ask === nameAsk) tell($('make-name-says'), free ? 'This name is free.' : 'That name is taken.', free ? 'ok' : 'bad');
+  }, 350);
+}
+function checkPasswords(pass, pass2, says, meter, match) {
+  const pw = pass.value;
+  if (meter) strength(meter, pw);
+  if (says) tell(says, !pw || pw.length >= 8 ? '8 or more characters.' : `${8 - pw.length} more character${8 - pw.length === 1 ? '' : 's'} needed.`, pw && pw.length < 8 ? 'bad' : '');
+  matchSays(match, pw, pass2.value);
+}
+
+// ---------- The recovery code: 16 letters and digits with no look-alikes, shown in fours ----------
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let code = '';
+let afterCode = 'welcome';
+async function newCode(then) {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const fresh = [...bytes].map((b) => CODE_ABC[b % CODE_ABC.length]).join('');
+  const { error } = await sb.rpc('set_recovery', { code: fresh });
+  if (error) throw new Error(error.message);
+  code = fresh;
+  afterCode = then;
+  const parts = code.match(/.{4}/g);
+  $('rec-code').innerHTML = parts.map((g) => `<b>${g}</b>`).join('<i>-</i>');
+  $('rec-saved').checked = false;
+  $('rec-go').disabled = true;
+  show('recovery');
+}
+const dashed = () => code.match(/.{4}/g).join('-');
+
+function fillWelcome() {
+  const save = loadSave();
+  const points = medalPoints(save);
+  const rank = rankOf(points);
+  $('welcome-name').textContent = profile.name;
+  // A long name (up to 12) shrinks to fit the column instead of running off it.
+  $('welcome-name').style.setProperty('--n', Math.max(5, profile.name.length));
+  $('welcome-gem').className = `lb-gem${rank ? ` medal-${rank.tier}` : ''}`;
+  $('welcome-rank').textContent = rank ? `${rank.label} · ${points} pts` : 'Unranked for now';
+  $('welcome-rank-text').textContent = rank ? 'Your place on the board counts from today.' : 'Beat a boss on any difficulty to get your place on the board.';
+  const area = STOPS[Math.min(save.done ?? 0, STOPS.length - 1)]?.area;
+  const bosses = Object.keys(save.medals ?? {}).length;
+  $('welcome-save').textContent = save.done ? `Area ${area}, ${bosses} ${bosses === 1 ? 'boss' : 'bosses'}. Sign in on any device and carry on.` : 'Sign in on any device and carry on.';
+  // Loaded on demand: a static import here would change the order the art modules load in.
+  import('./bosscard.js').then(({ drawStance }) => requestAnimationFrame(() => drawStance($('welcome-art'), SNIPER)));
 }
 
 // Your stats (Dec 8): rank and points from this device's save (the same one the account holds once synced), place and playtime from the board.
@@ -106,6 +210,8 @@ function label() {
 async function busy(btn, job) {
   btn.disabled = true;
   try {
+    // The Card shows before the account client has loaded.
+    await clientReady;
     await job();
   } catch (e) {
     // A fetch that never reached Supabase (offline, or the project paused) says so in plain words.
@@ -118,14 +224,88 @@ async function busy(btn, job) {
 // Supabase's own words for the few errors a player can cause, in ours.
 function words(error) {
   if (error.code === '23505') return /backup_email/.test(error.message) ? 'That email is on another account.' : 'That name is taken.';
-  if (/Invalid login/i.test(error.message)) return 'Wrong name or password.';
+  if (/Invalid login/i.test(error.message)) return 'That name and password don’t match.';
   return error.message;
 }
 
 function wire() {
-  $('account-open').addEventListener('click', () => show(profile ? 'in' : user ? 'name' : 'out'));
+  $('account-open').addEventListener('click', () => show(profile ? 'in' : user ? 'name' : 'start'));
   // Back from the delete check is back to the account, not out of the panel.
-  $('account-back').addEventListener('click', () => (!document.querySelector('[data-part="delete"]').hidden ? show('in') : close()));
+  const showing = (part) => !document.querySelector(`[data-part="${part}"]`).hidden;
+  $('account-back').addEventListener('click', () => (showing('delete') ? show('in') : showing('forgot') ? show('out') : close()));
+  $('account-to-forgot').addEventListener('click', () => show('forgot'));
+  $('account-make-google').addEventListener('click', () => $('account-google').click());
+  // An eye on each password shows it; Caps Lock says so while a password field has the keys.
+  for (const eye of document.querySelectorAll('#account .acct-eye'))
+    eye.addEventListener('click', () => {
+      const input = eye.previousElementSibling;
+      input.type = input.type === 'password' ? 'text' : 'password';
+      eye.classList.toggle('on', input.type === 'text');
+      eye.setAttribute('aria-label', input.type === 'text' ? 'Hide the password' : 'Show the password');
+    });
+  for (const input of document.querySelectorAll('#account .acct-pw input'))
+    for (const type of ['keydown', 'keyup'])
+      input.addEventListener(type, (e) => {
+        const caps = e.getModifierState?.('CapsLock');
+        const note = input.closest('.account-part')?.querySelector('.acct-caps');
+        if (note && caps !== undefined) note.hidden = !caps;
+      });
+  $('account-make-name').addEventListener('input', checkName);
+  $('account-make-email').addEventListener('blur', () => {
+    const v = $('account-make-email').value.trim();
+    tell($('make-email-says'), v && !EMAIL.test(v) ? 'That isn’t an email address.' : 'Only used to prove the account is yours.', v && !EMAIL.test(v) ? 'bad' : '');
+  });
+  for (const id of ['account-make-pass', 'account-make-pass2']) $(id).addEventListener('input', () => checkPasswords($('account-make-pass'), $('account-make-pass2'), $('make-pass-says'), $('make-strength'), $('make-match')));
+  for (const id of ['forgot-pass', 'forgot-pass2']) $(id).addEventListener('input', () => checkPasswords($('forgot-pass'), $('forgot-pass2'), null, $('forgot-strength'), $('forgot-match')));
+  // Your account's rows: a small action opens the row's field under it.
+  for (const b of document.querySelectorAll('#account [data-edit]'))
+    b.addEventListener('click', () => {
+      const form = $(b.dataset.edit);
+      const open = form.hidden;
+      for (const f of document.querySelectorAll('.acct-edit')) f.hidden = true;
+      form.hidden = !open;
+      if (open) form.querySelector('input')?.focus();
+    });
+  $('acct-newcode').addEventListener('click', (e) => busy(e.currentTarget, () => newCode('in')));
+  $('rec-saved').addEventListener('change', () => ($('rec-go').disabled = !$('rec-saved').checked));
+  $('rec-go').addEventListener('click', () => (afterCode === 'in' ? show('in') : show('welcome')));
+  $('rec-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(dashed());
+      say('Copied.');
+    } catch {
+      say('Copy it by hand: select the code above.');
+    }
+  });
+  $('rec-file').addEventListener('click', () => {
+    const a = Object.assign(document.createElement('a'), {
+      href: URL.createObjectURL(new Blob([`Parcade recovery code for ${profile?.name ?? 'your account'}: ${dashed()}\nWith your name, it sets a new password if you lose yours.\n`], { type: 'text/plain' })),
+      download: 'parcade-recovery-code.txt',
+    });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('welcome-go').addEventListener('click', close);
+  $('welcome-acct').addEventListener('click', () => show('in'));
+  $('forgot-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    busy(e.submitter, async () => {
+      const handle = cleanName($('forgot-name').value);
+      const typed = $('forgot-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const password = $('forgot-pass').value;
+      if (!handle || typed.length !== 16) throw new Error('Type your name and the 16 letters of your code.');
+      if (password.length < 8) throw new Error('Eight characters or more for the password.');
+      if (password !== $('forgot-pass2').value) throw new Error('The two passwords don’t match.');
+      const { data: ok, error } = await sb.rpc('reset_with_code', { handle, code: typed, password });
+      if (error) throw new Error(error.message);
+      if (!ok) throw new Error('That name and code don’t match.');
+      const { data: email } = await sb.rpc('login_email', { handle });
+      const { error: e2 } = await sb.auth.signInWithPassword({ email, password });
+      if (e2) throw new Error(words(e2));
+    });
+  });
+  $('account-to-name').addEventListener('click', () => show('out'));
+  $('account-guest').addEventListener('click', () => (localStorage.setItem(GUEST, '1'), close()));
   $('account-to-make').addEventListener('click', () => show('make'));
   $('account-to-out').addEventListener('click', () => show('out'));
   $('account-google').addEventListener('click', (e) =>
@@ -148,7 +328,7 @@ function wire() {
       if (!handle || !password) throw new Error('Type your name and password.');
       const { data: email, error: e1 } = await sb.rpc('login_email', { handle });
       if (e1) throw e1;
-      if (!email) throw new Error('Wrong name or password.');
+      if (!email) throw new Error('That name and password don’t match.');
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw new Error(words(error));
       // onAuthStateChange takes it from here.
@@ -160,12 +340,14 @@ function wire() {
       const name = cleanName($('account-make-name').value);
       const password = $('account-make-pass').value;
       const backup = $('account-make-email').value.trim() || null;
-      if (!name) throw new Error('Type a name first.');
-      if (password.length < 6) throw new Error('Six characters or more for the password.');
+      if (name.length < 3) throw new Error('A name of 3 to 12 letters.');
+      if (backup && !EMAIL.test(backup)) throw new Error('That isn’t an email address.');
+      if (password.length < 8) throw new Error('Eight characters or more for the password.');
+      if (password !== $('account-make-pass2').value) throw new Error('The two passwords don’t match.');
       const { data: free, error: e1 } = await sb.rpc('name_free', { n: name });
       if (e1) throw e1;
       if (!free) throw new Error('That name is taken.');
-      pending = { name, backup_email: backup };
+      pending = { name, backup_email: backup, made: true };
       const { error } = await sb.auth.signUp({ email: crypto.randomUUID() + HIDDEN, password });
       if (error) throw new Error(words(error));
     });
@@ -185,6 +367,7 @@ function wire() {
       const { error } = await sb.from('profiles').update({ backup_email }).eq('id', user.id);
       if (error) throw new Error(words(error));
       profile = { ...profile, backup_email };
+      show('in');
       say('Saved.');
     });
   });
@@ -208,13 +391,14 @@ function wire() {
       const old = $('acct-pass-old').value;
       const password = $('acct-pass-new').value;
       if (!old) throw new Error('Type your current password.');
-      if (password.length < 6) throw new Error('Six characters or more for the new password.');
+      if (password.length < 8) throw new Error('Eight characters or more for the new password.');
       // The current password first, so a device left signed in can't have its password changed by whoever picks it up.
       const { error: e1 } = await sb.auth.signInWithPassword({ email: user.email, password: old });
       if (e1) throw new Error(/Invalid login/i.test(e1.message) ? 'That current password is wrong.' : e1.message);
       const { error } = await sb.auth.updateUser({ password });
       if (error) throw new Error(words(error));
       $('acct-pass-old').value = $('acct-pass-new').value = '';
+      $('acct-password').hidden = true;
       say('Password changed.');
     });
   });
@@ -261,12 +445,20 @@ async function signOut() {
 
 // ---------- Name and save ----------
 
-async function makeProfile(p) {
+// made: a password account just made on Create, which gets its recovery code and the welcome next (Ink, Dec 10).
+async function makeProfile({ made = false, ...p }) {
   const { data, error } = await sb.from('profiles').insert({ id: user.id, ...p }).select().single();
   if (error) throw new Error(words(error));
   profile = data;
   pending = null;
   await ready();
+  if (!made || deciding) return;
+  // Before supabase/schema.sql's recovery code is on the server, the account is still made: the welcome comes straight after.
+  try {
+    await newCode('welcome');
+  } catch {
+    show('welcome');
+  }
 }
 
 // Signed in: find the profile (or ask for a name), then settle the save.
@@ -293,6 +485,7 @@ async function arrive() {
 }
 
 async function ready() {
+  localStorage.removeItem(GUEST);
   label();
   close();
   await sync();
@@ -428,6 +621,10 @@ export async function startAccount(setName) {
   onName = setName;
   wire();
   onStore(stored);
+  // The Card (Dec 8): on the plain home page, to a visitor with no stored session (Supabase keeps it under sb-…) who hasn't picked guest.
+  // Not on dev links, and not on the way back from Google (?code=).
+  const fresh = ['', '?campaign=1'].includes(location.search) && !location.hash.includes('access_token') && !localStorage.getItem(GUEST) && !Object.keys(localStorage).some((k) => k.startsWith('sb-'));
+  if (fresh) show('start');
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     sb = createClient(BASE, KEY);
@@ -435,6 +632,7 @@ export async function startAccount(setName) {
   } catch {
     // No network or no CDN: guest only, as before accounts.
     $('account-open').hidden = true;
+    close();
     clientLoaded();
     return;
   }

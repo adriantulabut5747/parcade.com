@@ -15,7 +15,7 @@ import { stand, STATES } from './sniper.js';
 import { CE, TB } from './cellar.js';
 import { lampBeam } from './hotel.js';
 import { DW, DH, PHONE, TAU, clamp01, ease, easeIO, mix, span, glow, light, line, oval, readMs, gameYou } from './film.js';
-import { LR, PIN_N, bakeTally, relightTally, drawTallyLamps, drawTallyRail, drawTallyAir, drawChest, drawVault, tallyFloors } from './tally.js';
+import { LR, PIN_N, bakeTally, relightTally, drawTallyLamps, drawTallyRail, drawTallyFront, drawTallyAir, drawChest, drawVault, tallyFloors } from './tally.js';
 
 const MEN_LOOK = { color: '#c8423a', warm: false };
 // The two from the cart: where they stand, which man (boss.js MEN by id) and his hair under the hat.
@@ -626,9 +626,12 @@ export function createTallyRoom(opts) {
       for (const m of guards) man(g, m, now);
       drawSplashes(g);
     },
-    // Over you, under the light: the gallery's rail. Then winery.js multiplies the light maps (`relight`) over the room and everyone in it.
-    drawRail(g) {
-      if (room) drawTallyRail(g);
+    // Over you, under the light: the gallery's front posts, the crate while you're below its top (Dec 8), the rail. Then winery.js
+    // multiplies the light maps (`relight`) over the room and everyone in it. you: your body ({ y }, feet).
+    drawRail(g, you) {
+      if (!room) return;
+      drawTallyFront(g, you?.y ?? 0);
+      drawTallyRail(g);
     },
     relight(g) {
       if (room) relightTally(g);

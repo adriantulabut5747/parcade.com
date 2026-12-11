@@ -1441,6 +1441,62 @@ function bossHead(o) {
     else if (o.crown) headCrown(g, rx, ry);
   };
 }
+// Dec 8, Area 13's Kennel Block (cage.js): beaten for the Black Case's code. His near eye swollen shut, a cut over the far brow bleeding
+// down his face, a split lip, a bruise; hair pulled out of place. Drawn over his own head, facing right. Mine, unseen.
+function hurtHead(head) {
+  return (g, face, blink, lk) => {
+    head(g, face, blink, lk);
+    const ry = O.headRy;
+    const e = [O.headRx * 0.46, ry * 0.42];
+    g.fillStyle = 'rgba(110,40,36,.26)';
+    g.beginPath();
+    g.ellipse(e[0] + 0.6, e[1] + 1.2, 4.6, 3.8, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = '#5c2420';
+    g.beginPath();
+    g.ellipse(e[0], e[1], 2.8, 2.2, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(255,196,176,.28)';
+    g.beginPath();
+    g.ellipse(e[0] - 0.5, e[1] - 1, 1.6, 0.8, 0, 0, TAU);
+    g.fill();
+    g.strokeStyle = INK;
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(e[0] - 1.8, e[1] + 0.3);
+    g.lineTo(e[0] + 1.8, e[1] + 0.5);
+    g.stroke();
+    g.strokeStyle = '#6a0c0a';
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.moveTo(-2.6, ry * 0.14);
+    g.lineTo(1.8, ry * 0.06);
+    g.stroke();
+    g.strokeStyle = '#7e1210';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(0.2, ry * 0.15);
+    g.quadraticCurveTo(-0.6, ry * 0.5, 1.4, ry * 0.95);
+    g.stroke();
+    g.fillStyle = '#7e1210';
+    g.beginPath();
+    g.ellipse(8.4, ry * 0.88, 1.3, 0.9, 0, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.moveTo(8, ry * 0.9);
+    g.lineTo(8.6, ry * 1.08);
+    g.lineTo(9.1, ry * 0.9);
+    g.fill();
+    g.strokeStyle = '#16120f';
+    g.lineWidth = 0.9;
+    for (const [a, b] of [[[-6, -ry * 0.78], [-9.5, -ry * 1.08]], [[-3, -ry * 0.88], [-4.5, -ry * 1.16]], [[-8.6, -ry * 0.5], [-12, -ry * 0.62]]]) {
+      g.beginPath();
+      g.moveTo(...a);
+      g.lineTo(...b);
+      g.stroke();
+    }
+  };
+}
 // Fine diagonal weave and a soft light down the lit side, inside whatever path is current (the cloth's own shape).
 function weave(h, x0, y0, w, hgt, a = 0.05) {
   h.save();
@@ -1575,9 +1631,9 @@ export const bossCrownAt = () => {
 
 // The Boss seated facing right, feet on the floor at 0, in body units. lift 0-1 brings the cigar hand to his mouth (the film draws the
 // cigar). hat false: off (knocked off; lost for good once `bare`, Area 3 on); without it the crown shows on his head unless `bare`.
-export function bossBody(g, { lift = 0, t = 0, bare = false, hat = !bare, pose = null, reach = null }) {
+export function bossBody(g, { lift = 0, t = 0, bare = false, hat = !bare, pose = null, reach = null, hurt = false }) {
   const C = {
-    id: `boss${bare ? 'N' : ''}${hat ? '' : 'h'}`,
+    id: `boss${bare ? 'N' : ''}${hat ? '' : 'h'}${hurt ? 'w' : ''}`,
     maxK: SHARP,
     back: (h, P, r) => {
       arm(h, r.fS, r.farArm, COAT_D, false, 'fist');
@@ -1595,7 +1651,7 @@ export function bossBody(g, { lift = 0, t = 0, bare = false, hat = !bare, pose =
       bossSuit(h, P, r, 4, GOLD);
     },
     front: (h, r) => bossArm(h, r, 'grip'),
-    head: bossHead({ hat, crown: !bare }),
+    head: hurt ? hurtHead(bossHead({ hat, crown: !bare })) : bossHead({ hat, crown: !bare }),
   };
   sniperBody(g, { t, pose: pose ?? seated() }, 0, 0, false, LOOK, reach ?? [FAR_REST, bossGrip(lift)], null, null, C);
 }

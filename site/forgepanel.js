@@ -10,18 +10,15 @@
 // (the panel reads the controller itself: the D-pad or left stick moves; the hints switch to ✕/○ once it's touched).
 // A level: the coins fly from the purse to the anvil, the piece heats, three blows with sparks, the quench, the new level stamped, the
 // numbers turn over, what changed listed on the stage. Every look, line, timing and sound mine, unseen.
-import { TUNE } from './sim.js';
+import { SNIPER, TUNE } from './sim.js';
 import { ROWS } from './levels.js';
 import { GEAR, gearIcon } from './gear.js';
 import { FORGE_COST, forgeCost, forgeGear, levelIn } from './campaign.js';
 import { play } from './audio.js';
 
+// Dec 8 (Adrian): Vador keeps three lines, the greeting and the two that say why nothing happens.
 const LINES = {
   hello: 'Sit. Show me what you carry.',
-  again: 'Back again. Show me.',
-  pick: ['Let me look at it.', 'I know this kind.', 'Good iron, badly kept.'],
-  done: ['That will hold.', 'Better than it was.', 'Now it is worth carrying.'],
-  top: 'That is as far as steel goes.',
   max: 'Nothing left to teach that one.',
   poor: 'Steel costs coin. Come back with more.',
 };
@@ -53,9 +50,6 @@ let peek = 1;
 // 'keys' or 'pad': which glyphs the hints show.
 let glyphs = 'keys';
 let busy = false;
-let met = false;
-let said = 0;
-let looked = 0;
 let timers = [];
 const $ = (sel) => root.querySelector(sel);
 const $$ = (sel) => [...root.querySelectorAll(sel)];
@@ -151,9 +145,9 @@ function fillRack() {
   $('.fg-coins').textContent = save.coins;
   $('.fg-rack').innerHTML = gear
     .map((h, i) => {
-      const [, who, skill] = rowOf(h);
       const lv = levelIn(save, h);
-      return `<div class="fg-card${i === pick ? ' on' : ''}${lv === 5 ? ' fg-maxed' : ''}" data-i="${i}" role="option" aria-selected="${i === pick}"><i class="fg-hook"></i><span class="fg-icon">${gearIcon(h)}</span><b>${skill}</b><small>${who}</small><span class="fg-studs">${studs(lv)}</span><small class="fg-cardlv">Level ${ROMAN[lv - 1]}</small>${lv === 5 ? '<span class="fg-tag">Mastered</span>' : ''}</div>`;
+      // Ink (Dec 10, the mockup's): the piece's own name; whose it was waits for the anvil (and never says Sniper).
+      return `<div class="fg-card${i === pick ? ' on' : ''}${lv === 5 ? ' fg-maxed' : ''}" data-i="${i}" role="option" aria-selected="${i === pick}"><i class="fg-hook"></i><span class="fg-icon">${gearIcon(h)}</span><b>${GEAR[h][1]}</b><span class="fg-studs">${studs(lv)}</span><small class="fg-cardlv">Level ${ROMAN[lv - 1]}</small>${lv === 5 ? '<span class="fg-tag">Mastered</span>' : ''}</div>`;
     })
     .join('');
 }
@@ -178,7 +172,7 @@ function choose() {
   fillAnvil();
   hints();
   once($('.fg-piece'), 'fg-laid');
-  say(levelIn(save, h) === 5 ? LINES.max : LINES.pick[looked++ % LINES.pick.length]);
+  say(levelIn(save, h) === 5 ? LINES.max : LINES.hello);
 }
 function back() {
   if (busy) return;
@@ -209,7 +203,8 @@ function fillAnvil() {
   $('.fg-piece').innerHTML = gearIcon(h);
   $('.fg-gearname').textContent = gearName;
   $('.fg-skill').textContent = skill;
-  $('.fg-who').textContent = `${who} · ${roles.join(' · ')}`;
+  // Never "Sniper" on screen (Adrian, Dec 9): the rifle is Parker's.
+  $('.fg-who').textContent = `${h === SNIPER ? 'Parker’s own' : who} · ${roles.join(' · ')}`;
   $('.fg-what').textContent = what;
   $('.fg-track').innerHTML = ROMAN.map((r, i) => `<span class="fg-lv${i < lv ? ' on' : ''}${view2 && i === view2 - 1 ? ' fg-nextlv' : view2 && i >= lv && i < view2 ? ' fg-ahead' : ''}">${r}</span>`).join('<i></i>');
   $('.fg-peekprev').disabled = !next || peek <= next;
@@ -416,7 +411,6 @@ function strike() {
     res.innerHTML = `<h4>${rowOf(h)[2]} · Level ${ROMAN[lv - 1]}</h4><ul>${changed.join('')}</ul>`;
     res.hidden = false;
     once(res, 'fg-shown');
-    say(lv === 5 ? LINES.top : LINES.done[said++ % LINES.done.length]);
   });
   at(T.free, () => {
     busy = false;
@@ -535,8 +529,7 @@ export function openForgePanel(state, onBuy, onClose) {
   $('.fg-bench').classList.remove('fg-hot', 'fg-blow', 'fg-raise');
   $('.fg-fx').textContent = '';
   showRack();
-  say(met ? LINES.again : LINES.hello);
-  met = true;
+  say(LINES.hello);
   $('.fg-confirm').hidden = true;
   root.hidden = false;
   once(root, 'fg-in');

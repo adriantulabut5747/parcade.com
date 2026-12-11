@@ -45,7 +45,8 @@ const view = { l: 0, t: 0, w: 960, h: 540 };
 const tap = (t, every) => (t % every < 16 ? KEY.SHOOT : 0);
 function keysFor(name, t, sc) {
   if (name === 'warroom') {
-    if (!sc.playing()) return tap(t, 300);
+    // Dec 8: the choice is K (kill) or L (spare); L here.
+    if (!sc.playing()) return tap(t, 300) | (t % 900 < 16 ? KEY.SKILL2 : 0);
     return (Math.floor(t / 7000) % 2 ? KEY.RIGHT : KEY.LEFT) | tap(t, 500);
   }
   return (sc.playing() ? KEY.RIGHT : 0) | tap(t, 700);

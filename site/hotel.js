@@ -1856,6 +1856,20 @@ export function bakeWall(px, box, ductY) {
 export const CAR_F = 91;
 // The car's floor is shallower than a room's (Nov 28, Adrian: it looked too thick): CAR_D of the room depth each way, a thin sill.
 const CAR_D = 0.6;
+// One stile of the car's frame (car roof at y), its guide shoes top and bottom. vent.js draws the left one again over whoever walks
+// through the doors, so it reads as the near post (Adrian, Dec 8).
+export function carStile(g, y, sx = RAILS[0]) {
+  const fTop = y + ROOM_BACK - 10;
+  const fBot = y + CAR_F + ROOM_FRONT * CAR_D + 7;
+  ink(g, '#24262b', () => g.rect(sx - 3, fTop, 6, fBot - fTop), 1);
+  g.fillStyle = 'rgba(200,206,216,.12)';
+  g.fillRect(sx - 2, fTop + 2, 1, fBot - fTop - 4);
+  for (const sy of [fTop - 3, fBot - 6]) {
+    ink(g, '#141518', () => g.rect(sx - 5, sy, 10, 9), 0.9);
+    g.fillStyle = 'rgba(200,206,216,.2)';
+    g.fillRect(sx - 4, sy + 1, 8, 0.8);
+  }
+}
 export function drawCar(g, y, inside = 1, hatchOpen = 0) {
   const x0 = SHAFT.x0 + 16;
   const x1 = SHAFT.x1 - 16;
@@ -1867,16 +1881,7 @@ export function drawCar(g, y, inside = 1, hatchOpen = 0) {
   // the roof by the crosshead and under the floor by the plank, guide shoes clamped round the rails at top and bottom.
   const fTop = rb - 10;
   const fBot = fl + ROOM_FRONT * CAR_D + 7;
-  for (const sx of RAILS) {
-    ink(g, '#24262b', () => g.rect(sx - 3, fTop, 6, fBot - fTop), 1);
-    g.fillStyle = 'rgba(200,206,216,.12)';
-    g.fillRect(sx - 2, fTop + 2, 1, fBot - fTop - 4);
-    for (const sy of [fTop - 3, fBot - 6]) {
-      ink(g, '#141518', () => g.rect(sx - 5, sy, 10, 9), 0.9);
-      g.fillStyle = 'rgba(200,206,216,.2)';
-      g.fillRect(sx - 4, sy + 1, 8, 0.8);
-    }
-  }
+  for (const sx of RAILS) carStile(g, y, sx);
   ink(g, '#2c2f35', () => g.rect(RAILS[0] - 3, fBot - 6, RAILS[1] - RAILS[0] + 6, 6), 1);
   ink(g, '#2c2f35', () => poly(g, [[x0 + 2, rb], [x1 - 2, rb], [x1, rf], [x0, rf]]), 1.2);
   g.fillStyle = 'rgba(0,0,0,.32)';

@@ -94,7 +94,7 @@ async function play(p, tag) {
   assert.equal(await p.ev(`document.getElementById('trail-go').textContent`), 'Run');
   assert.equal(await p.ev(`document.querySelectorAll('.stop-fight').length`), 20);
   assert.equal(await p.ev(`document.querySelectorAll('.stop.locked').length`), 39, 'everything past the first stop is locked');
-  assert.equal(await p.ev(`document.getElementById('trail-who-name').textContent`), 'Sniper', 'starts as the Sniper');
+  assert.equal(await p.ev(`document.getElementById('trail-who-name').textContent`), (await p.ev(`__arena.save()`)).name || 'You', 'starts as you, by name');
   assert.equal(await p.ev(`document.querySelectorAll('#trail-list .list-slot').length`), 20, 'a slot on the list for every name');
   const end = await p.ev(`(() => { const s = document.getElementById('trail-scroll'); s.scrollLeft = 1e6; return s.scrollLeft; })()`);
   assert.ok(end > 2000, `the trail is long, scrolled to ${end}`);
@@ -269,7 +269,7 @@ async function play(p, tag) {
   await p.shot(`${tag}-8-unlocked`);
   assert.deepEqual(await p.ev(`__arena.save()`), { done: 2, hero: 1, fresh: [1], diff: 'medium', medals: { 1: 'medium' }, met: [1, 9, 12], name: 'Kay' }, 'saved, you are the Trapper, he is new, and you earned the medal');
   assert.deepEqual(JSON.parse(await p.ev(`localStorage.getItem('parcade-campaign')`)), { done: 2, hero: 1, fresh: [1], diff: 'medium', medals: { 1: 'medium' }, met: [1, 9, 12], name: 'Kay', v: 2 });
-  assert.match(await p.ev(`document.getElementById('end-title').textContent`), /Ken unlocked/);
+  assert.match(await p.ev(`document.getElementById('end-them-name').textContent`), /Ken/);
 
   // The road.
   await p.ev(`document.getElementById('end-next').click()`);
@@ -487,7 +487,7 @@ const order = await pc.ev(`[...document.querySelectorAll('#roster .tile-name')].
 assert.deepEqual(order, ['Sniper', 'Ken', 'Emman', 'Bourbon', 'Rods', 'William', 'Shade', 'Ninja', 'Mae', 'Sprinter', 'Aquilles', 'Santa', 'Shifter', 'Illusionist', 'Dusk', 'Seedea', 'Rime', 'Tether', 'Cassio', 'Dextar', 'VI']);
 await pc.ev(`document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit3', bubbles: true }))`);
 await sleep(80);
-assert.equal(await pc.ev(`document.getElementById('detail-name').textContent`), 'Emman the Poacher', 'key 3 is the third tile');
+assert.equal(await pc.ev(`document.getElementById('detail-name').textContent`), 'Emman', 'key 3 is the third tile');
 await pc.shot('pc-E-pick-ethan');
 
 // Left open, these pile up run after run and slow the whole browser.

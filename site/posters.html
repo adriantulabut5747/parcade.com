@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Dev (Dec 9): the Area end's poster stances (poster.js) big, beside the old standing pose. ?h=0,7 picks hero ids. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Posters</title>
+<style>
+  body { margin: 0; background: #0b0b0c; color: #c9b98a; font: 600 14px Sora, system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 18px; padding: 18px; }
+  figure { margin: 0; background: #141416; border: 2px solid #26262b; }
+  figcaption { padding: 6px 10px; }
+  canvas { display: block; width: 360px; height: 450px; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { SNIPER, TRAPPER, ANGLER, SNIPER_GUN, PISTOL } from './sim.js';
+  import { drawHero } from './heroes.js';
+  import { drawPoster, posterTop, HARRY_POSTERS } from './poster.js';
+  const ids = (new URLSearchParams(location.search).get('h') ?? `${SNIPER},${TRAPPER}`).split(',').map(Number);
+  const GOLD = '#ffc94d';
+  // ?k=3 bakes each canvas three times finer, for close stills (with url-shot's DPR).
+  const K = +(new URLSearchParams(location.search).get('k') ?? 1);
+  for (const hero of ids) {
+    // Harry's tries side by side, each under its letter.
+    const tries = hero === ANGLER ? Object.entries(HARRY_POSTERS) : [['poster', undefined]];
+    for (const [label, entry] of [['old', null], ...tries]) {
+      const poster = entry !== null;
+      const fig = document.createElement('figure');
+      const c = document.createElement('canvas');
+      c.width = 720 * K;
+      c.height = 900 * K;
+      // A boss's poster faces you, as the end screen mirrors his side (tape.css .end-them canvas).
+      if (poster && hero !== SNIPER) c.style.transform = 'scaleX(-1)';
+      fig.append(c);
+      fig.insertAdjacentHTML('beforeend', `<figcaption>${hero} · ${label}</figcaption>`);
+      document.body.append(fig);
+      const g = c.getContext('2d');
+      // As client.js portrait(), at the end screen's frame.
+      const gun = hero === SNIPER ? SNIPER_GUN : PISTOL;
+      let size = Math.min(c.width, c.height * 1.05) / 80;
+      const top = poster && posterTop(hero, entry);
+      if (top) size = Math.min(size, (c.height * 0.48) / (-top - 34));
+      const x = c.width / 2 - size * (gun === SNIPER_GUN ? 14 : 2);
+      const y = Math.min(c.height * 0.95, c.height / 2 + size * 34);
+      g.fillStyle = '#26262b';
+      g.fillRect(c.width * 0.12, y, c.width * 0.76, 10);
+      if (!poster || !drawPoster(g, { hero, color: GOLD, x, y, scale: size }, entry)) drawHero(g, { hero, color: GOLD, x, y, f: 1, vx: 0, ground: true, t: 0, scale: size, preview: true, gun });
+    }
+  }
+</script>
+</body>
+</html>

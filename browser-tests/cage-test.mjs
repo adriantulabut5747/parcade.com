@@ -214,7 +214,7 @@ while (Date.now() < end) {
 }
 await sleep(1200);
 await p.shot('c9-23-end');
-const fin = await p.ev(`(() => ({ ph: __arena.latest().camp.ph, fl: __arena.latest().camp.fl, end: !document.getElementById('stop-end').hidden, title: document.getElementById('end-title').textContent }))()`);
+const fin = await p.ev(`(() => ({ ph: __arena.latest().camp.ph, fl: __arena.latest().camp.fl, end: !document.getElementById('stop-end').hidden, title: document.getElementById('end-you-big').textContent }))()`);
 console.log('finished', JSON.stringify(fin), 'caught or fell', fin.fl - startFalls);
 console.log('errors', errors.length ? errors : 'none');
 console.log('caught near', catches.join(' '));

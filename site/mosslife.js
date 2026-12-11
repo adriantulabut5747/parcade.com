@@ -8,11 +8,11 @@ import { TAU, clamp01, hgrad, mix, seeded, vgrad } from './paint.js';
 import { DZ, onPlane, sOf, yAt } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
 import { babySprite } from './art.js';
-import { play, setSongLevel } from './audio.js';
+import { play, setBeds, setSongLevel } from './audio.js';
 import { trapSprite } from './fx.js';
 import { CLIMB_FR, CLIMB_STRIDE, MK, WALK_FR, WALK_STRIDE, monkeySprite } from './monkeys.js';
 import { BOBS, CAVE_X, DECK, FLOORS, FOX, GATES, GOLD, LIFTS, TORTOISE, MONKEY, TROOP, PEB, PEBBLES, PLATES, SLAB, WATERS, bobY } from './mossmap.js';
-import { backFoot, fishSprite, keepMoss, lockSharp, warmMoss, cushion, slabs, CAVE_MOSS, HOLE, LAMPS, RIB_LAMPS, RIB_Z, MOSS_LIGHTS, PIECES, SHAFTS, SLOPE, Y, boulder, caveAt, ceilAt, drawLight, drawMossNear, drawMossWorld, h2, ramp, smooth, vn, worldMotes } from './mossart.js';
+import { backFoot, fishSprite, keepMoss, lockSharp, warmMoss, cushion, slabs, CAVE_MOSS, HOLE, LAMPS, RIB_LAMPS, RIB_Z, MOSS_LIGHTS, PIECES, SHAFTS, SLOPE, Y, boulder, caveAt, ceilAt, drawLight, drawLiftPost, drawMossNear, drawMossWorld, h2, ramp, smooth, vn, worldMotes } from './mossart.js';
 
 const { rgb, blend, ell, seg, fillPts, curve, puff, MOSS, BARK, LEAF } = J;
 const INK = '#140f0b';
@@ -404,12 +404,33 @@ function stepFox(camp, now, dt) {
     if (go(FOX.stop, 150)) f.d = 1;
     return f;
   }
+  const L = LIFTS[0];
+  const onRaft = raft !== undefined && me.g && me.x > L.x - 4 && me.x < L.x + L.w + 4 && Math.abs(me.y - raft) < 4;
+  // The lift (Dec 10, Adrian: it was left below, or rode the raft back down, then popped up by you): it runs and hops on with you, rides
+  // it, and steps off at the top the moment you have; left below, it waits at the foot for the raft's next trip up.
+  if (f.mode === 'follow' && raft !== undefined) {
+    const inR = (x) => Math.max(L.x + 12, Math.min(L.x + L.w - 12, x));
+    const atEnd = (y) => Math.abs(raft - y) < 2;
+    if (f.ride) {
+      Object.assign(f, { x: inR(f.x), y: raft, path: [], v: 0 });
+      if (!onRaft && atEnd(L.high) && me.y <= L.high + 4) foxHop(f, L.x + L.w + 26, L.high, false);
+      else if (!onRaft && atEnd(L.low) && me.y > L.high + 40) foxHop(f, me.x < f.x ? L.x - 26 : L.x + L.w + 26, L.low, false);
+      return f;
+    }
+    const up = onRaft || (me.g && me.y <= L.high + 4 && me.x > L.x - 4 && me.x < DECK[1]);
+    if (up && f.y > L.high + 40 && Math.abs(f.x - (L.x + L.w / 2)) < 420) {
+      f.path = [];
+      const left = f.x < L.x + L.w / 2;
+      // Near the bottom it hops on (the hop follows the raft); further up it waits for the next trip.
+      if (raft > L.low - 50 && go(left ? L.x - 8 : L.x + L.w + 8, 420)) foxHop(f, inR(left ? L.x + 22 : L.x + L.w - 22), raft, true);
+      else if (raft <= L.low - 50) go(left ? L.x - 30 : L.x + L.w + 30, 260) && (f.d = left ? 1 : -1);
+      return f;
+    }
+  }
   // Behind you, over the ground you walked, a moment later (Nov 26, third pass, Adrian: it floated up the lift's shaft and fell slowly
   // along your jumps). Where you jumped it leaps to where you landed at the game's own gravity; the raft is ground: it hops on and rides,
   // or leaps up to it however high it is.
   if (Math.abs(me.x - f.x) > 620 || Math.abs(me.y - f.y) > 420) Object.assign(f, { x: me.x - 150, y: ground(me.x - 150, me.y) ?? me.y, path: [], ride: false });
-  const L = LIFTS[0];
-  const onRaft = raft !== undefined && me.g && me.x > L.x - 4 && me.x < L.x + L.w + 4 && Math.abs(me.y - raft) < 4;
   const last = f.path.at(-1);
   if (!last || Math.hypot(me.x - last[0], me.y - last[1]) > 5) f.path.push([me.x, me.y, me.g, onRaft]);
   if (f.mode !== 'follow' && f.mode !== 'plate') return f;
@@ -1973,6 +1994,8 @@ function drawLampCores(g, vx, l, right, now) {
 }
 function sounds(camp, now) {
   if (!me) return;
+  // The falls at the cut (x 5110): William's garden fall bed, at his level, fading out 150-700 off (Adrian, Dec 9: reuse it here).
+  setBeds({ fall: 0.4 * (1 - clamp01((Math.abs(me.x - 5110) - 150) / 550)) });
   const c = caveAt(me.x);
   // The song thins in the cave.
   const want = 1 - 0.5 * c;
@@ -1988,10 +2011,6 @@ function sounds(camp, now) {
   } else {
     S.next = now + 700 + Math.random() * 1500;
     if (!dry) play('drip');
-  }
-  if (me.x > 4700 && me.x < 5400) {
-    play('gust');
-    S.next = now + 900;
   }
 }
 export const riverAt = (x) => ramp(x, 9380, 9640) * (1 - ramp(x, 10240, 10480));
@@ -2062,6 +2081,7 @@ export function drawMossOver(g, v, camp, now) {
   const vx = (l + right) / 2;
   const c = caveAt(vx + 60);
   drawMossNear(g, v);
+  drawLiftPost(g, l, right, me);
   drawLight(g, v);
   g.globalCompositeOperation = 'lighter';
   // The sun through the canopy, each shaft breathing; the Garden's.

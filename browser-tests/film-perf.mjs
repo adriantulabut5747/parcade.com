@@ -69,7 +69,7 @@ else await send('Page.addScriptToEvaluateOnNewDocument', { source: `
 await send('Page.navigate', { url: 'http://127.0.0.1:8766/?nocache=' + Date.now() });
 await sleep(1200);
 // KEEPSAVE=1: keep the profile's own save (a road you can teleport on needs one that got there).
-if (!process.env.KEEPSAVE) await ev(`localStorage.setItem('parcade-campaign', JSON.stringify({ v: 10, done: 1, name: 'Tester', diff: 'medium', met: [], medals: {} }))`);
+if (!process.env.KEEPSAVE) await ev(`localStorage.setItem('parcade-campaign', JSON.stringify({ v: 12, done: 1, name: 'Tester', diff: 'medium', met: [], medals: {} }))`);
 await send('Page.navigate', { url: `http://127.0.0.1:8766/?${query}&nocache=${Date.now()}` });
 for (let i = 0; i < 250 && !(await ev('!!globalThis.__arena').catch(() => false)); i++) await sleep(200);
 await sleep(400);
@@ -126,6 +126,22 @@ for (let i = 0; i < prof.samples.length; i++) {
 }
 const total = [...self.values()].reduce((a, b) => a + b, 0);
 for (const [k, v] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 22)) console.log(`${((v / total) * 100).toFixed(1).padStart(5)}%  ${k}`);
+// TOTAL=1: the top functions by total time (self plus everything they called), to find which painter a slow leaf belongs to.
+if (process.env.TOTAL) {
+  const up = new Map();
+  for (const x of prof.nodes) for (const c of x.children || []) up.set(c, x.id);
+  const tot = new Map();
+  for (let i = 0; i < prof.samples.length; i++) {
+    const seen = new Set();
+    for (let id = prof.samples[i]; id != null; id = up.get(id)) {
+      const cf = byId.get(id).callFrame;
+      const k = `${cf.functionName || '(anon)'} ${cf.url.split('/').pop().split('?')[0]}:${cf.lineNumber + 1}`;
+      if (!seen.has(k)) seen.add(k), tot.set(k, (tot.get(k) || 0) + (dt[i] || 0));
+    }
+  }
+  console.log('-- by total time');
+  for (const [k, v] of [...tot].sort((a, b) => b[1] - a[1]).slice(0, Number(process.env.TOTAL) > 1 ? Number(process.env.TOTAL) : 40)) console.log(`${((v / total) * 100).toFixed(1).padStart(5)}%  ${k}`);
+}
 console.log(`end at ${await ev('JSON.stringify([Math.round(__arena?.me()?.x), Math.round(__arena?.me()?.y)])').catch(() => '?')}, quality ${await ev('__arena?.view().quality.toFixed(2)').catch(() => '?')}, frames over 40 ms: ${JSON.stringify(ft.slice(1).map((v, i) => Math.round(v - ft[i])).filter((f) => f > 40))}`);
 // AFTER=js: print what it returns at the end (a probe's log).
 if (process.env.AFTER) console.log(await ev(process.env.AFTER));

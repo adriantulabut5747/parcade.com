@@ -175,3 +175,60 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke execute on function public.delete_account() from public, anon;
 grant execute on function public.delete_account() to authenticated;
+
+-- ---------- Recovery code (Dec 10, Adrian's pick for the new account screens) ----------
+-- A code shown once when an account is made, and again whenever New code makes another. With your name it sets a new password when
+-- you've lost yours (Forgot your password?). Only its bcrypt hash is kept, in a table no player can read; ten wrong tries lock it for
+-- an hour. The code arrives without its dashes, in capitals (account.js).
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.recovery (
+  id uuid primary key references auth.users on delete cascade,
+  hash text not null,
+  made timestamptz not null default now(),
+  tries integer not null default 0,
+  locked_until timestamptz
+);
+alter table public.recovery enable row level security;
+revoke all on public.recovery from anon, authenticated;
+
+create or replace function public.set_recovery(code text) returns timestamptz
+language plpgsql security definer set search_path = '' as $$
+declare t timestamptz := now();
+begin
+  if auth.uid() is null or char_length(code) <> 16 then raise exception 'That code can''t be used.'; end if;
+  insert into public.recovery (id, hash, made) values (auth.uid(), extensions.crypt(upper(code), extensions.gen_salt('bf')), t)
+  on conflict (id) do update set hash = excluded.hash, made = t, tries = 0, locked_until = null;
+  return t;
+end $$;
+
+create or replace function public.recovery_made() returns timestamptz
+language sql stable security definer set search_path = '' as $$
+  select r.made from public.recovery r where r.id = auth.uid();
+$$;
+
+-- True when the name and code match and the password is set; false for a wrong name or code (the two look the same on purpose).
+create or replace function public.reset_with_code(handle text, code text, password text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid;
+  r public.recovery;
+begin
+  if char_length(password) < 8 then raise exception 'Eight characters or more for the password.'; end if;
+  select p.id into uid from public.profiles p where lower(p.name) = lower(trim(handle));
+  if uid is null then return false; end if;
+  select * into r from public.recovery where id = uid;
+  if r.id is null then return false; end if;
+  if r.locked_until is not null and r.locked_until > now() then raise exception 'Too many tries. Try again in an hour.'; end if;
+  if r.hash <> extensions.crypt(upper(replace(code, '-', '')), r.hash) then
+    update public.recovery set tries = r.tries + 1, locked_until = case when r.tries + 1 >= 10 then now() + interval '1 hour' end where id = uid;
+    return false;
+  end if;
+  update auth.users set encrypted_password = extensions.crypt(password, extensions.gen_salt('bf')), updated_at = now() where id = uid;
+  update public.recovery set tries = 0, locked_until = null where id = uid;
+  return true;
+end $$;
+
+revoke execute on function public.set_recovery(text), public.recovery_made(), public.reset_with_code(text, text, text) from public;
+grant execute on function public.set_recovery(text), public.recovery_made() to authenticated;
+grant execute on function public.reset_with_code(text, text, text) to anon, authenticated;

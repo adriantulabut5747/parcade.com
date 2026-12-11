@@ -97,7 +97,7 @@ Approved shape (Adrian picked this short version over a longer one):
    Messenger: "The vault! Under the hotel. One o'clock, he counts it himself."
 5. Sniper: **"Way down."**
    Messenger: "The lifts are locked..." **His eyes go to the vent.** (That's how the player finds the vent.)
-6. **The choice: "J Fire · K Let him go."** No timer, no music, only the wind.
+6. **The choice: "K Kill · L Spare."** (Adrian, Dec 8; was J Fire · K Let him go.) No timer, no music, only the wind.
    - **J:** the shot, a cut to black, back on the empty window.
    - **K:** he lowers the gun. The Messenger runs. He says nothing.
 

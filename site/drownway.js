@@ -662,7 +662,7 @@ const pierArt = (road, x) => {
   }, sharp(0.75));
 };
 
-// ---------- The start: the back wall of the first walk, with the door you came through from Area 13 ----------
+// ---------- The start: the back wall of the first walk; the shaft in the roof you drop in from (Dec 10, later) ----------
 const HEAD = [-320, 650];
 const headArt = (road) => {
   const top = Math.min(drownRoof(road, HEAD[0]), drownRoof(road, HEAD[1])) - 40;
@@ -728,43 +728,8 @@ const headArt = (road) => {
     }
     g.stroke();
     for (const px of [300, 372]) ell(g, '#2a2018', px, y - 120, 3, 3);
-    // The door: a brick arch, its iron frame bolted in, the leaf swung back against the wall, Area 13's warm light in the doorway.
-    const dw = 30;
-    const dh = 112;
-    for (let q = 0; q < 13; q++) {
-      const a0 = Math.PI + (q / 13) * Math.PI;
-      const a1 = Math.PI + ((q + 0.86) / 13) * Math.PI;
-      const R = dw + 4;
-      fillPts(g, rgb(blend(BR[2], COPE.mid, 0.3 + h2(q, 7) * 0.25)), [[x + Math.cos(a0) * R, y - dh + dw + Math.sin(a0) * R], [x + Math.cos(a1) * R, y - dh + dw + Math.sin(a1) * R], [x + Math.cos(a1) * (R + 13), y - dh + dw + Math.sin(a1) * (R + 13)], [x + Math.cos(a0) * (R + 13), y - dh + dw + Math.sin(a0) * (R + 13)]]);
-    }
-    g.fillStyle = vgrad(g, y - dh, y, [[0, '#3a2414'], [0.55, '#8a5426'], [1, '#c98a44']]);
-    g.beginPath();
-    g.moveTo(x - dw, y);
-    g.lineTo(x - dw, y - dh + dw);
-    g.arc(x, y - dh + dw, dw, Math.PI, 0);
-    g.lineTo(x + dw, y);
-    g.fill();
-    // What's through it: the far side's steps going up, and its light.
-    for (let s = 0; s < 5; s++) {
-      g.fillStyle = `rgba(40,22,10,${(0.25 + s * 0.08).toFixed(2)})`;
-      g.fillRect(x - dw, y - 8 - s * 7, dw * 2, 3);
-    }
-    glow(g, '255,200,130', x, y - 30, 40, 0.5, 50);
-    for (const d of [-1, 1]) {
-      g.fillStyle = hgrad(g, x + d * dw - 4, x + d * dw + 4, [[0, IRON[1]], [0.5, IRON[3]], [1, IRON[1]]]);
-      g.fillRect(x + d * dw - 4, y - dh + dw, 8, dh - dw);
-      for (let ry = y - dh + dw + 6; ry < y; ry += 14) ell(g, IRON[4], x + d * dw, ry, 1.3, 1.3);
-    }
-    // The leaf, open, flat to the wall on the right.
-    g.fillStyle = hgrad(g, x + dw + 4, x + dw + 22, [[0, '#2c2a28'], [0.5, '#4e4a44'], [1, '#26231f']]);
-    g.fillRect(x + dw + 4, y - dh + 10, 18, dh - 10);
-    for (let ry = y - dh + 16; ry < y; ry += 16) ell(g, IRON[4], x + dw + 13, ry, 1.2, 1.2);
-    g.fillStyle = 'rgba(130,64,28,.4)';
-    g.fillRect(x + dw + 6, y - 12, 14, 8);
-    // His lamp over it.
-    fillPts(g, IRON[1], [[x - 8, y - dh - 22], [x + 8, y - dh - 22], [x + 6, y - dh - 8], [x - 6, y - dh - 8]]);
-    ell(g, '#ffe2a2', x, y - dh - 15, 4, 5);
-    seg(g, IRON[1], 2, [[x, y - dh - 22], [x, y - dh - 30]]);
+    // (Dec 10, later, Adrian: you come in from the ceiling now, down the Garage's floor grate: the door that stood here is gone; the
+    // shaft is `shaftArt`, over the roof.)
     // The end wall at the left, where the drain was bricked up: it carries on down into the water.
     g.fillStyle = vgrad(g, WATER - 50, WATER + 4, [[0, 'rgba(16,24,14,0)'], [0.3, 'rgba(16,24,14,.6)'], [1, 'rgba(10,14,10,.8)']]);
     g.fillRect(a, WATER - 50, b - a, 110);
@@ -790,6 +755,41 @@ const headArt = (road) => {
     g.fillRect(b - 90, top, 90, WATER + 60 - top);
     g.globalCompositeOperation = 'source-over';
   }, sharp(1));
+};
+
+// The shaft you drop in from, out of the Garage's floor grate (Dec 10, later, Adrian's pick): a square mouth in the roof over the start,
+// iron framed, its grate hung open on one hinge, the Garage's warm light down it. Mine, every look.
+const SHAFT = { x: 520, w: 56 };
+const shaftArt = (road) => {
+  const r = drownRoof(road, SHAFT.x);
+  const { x, w } = SHAFT;
+  return baked('dk-shaft', [x - w, r - 80, w * 2 + 40, 200], (g) => {
+    // The light down it, then its mouth: black at the back, the frame's iron round it.
+    g.fillStyle = vgrad(g, r - 70, r + 110, [[0, 'rgba(255,200,130,.32)'], [1, 'rgba(255,200,130,0)']]);
+    g.beginPath();
+    g.moveTo(x - w / 2 + 4, r);
+    g.lineTo(x + w / 2 - 4, r);
+    g.lineTo(x + w / 2 + 18, r + 110);
+    g.lineTo(x - w / 2 - 18, r + 110);
+    g.closePath();
+    g.fill();
+    fillPts(g, IRON[0], [[x - w / 2 - 5, r - 22], [x + w / 2 + 5, r - 22], [x + w / 2 + 5, r + 6], [x - w / 2 - 5, r + 6]]);
+    g.fillStyle = vgrad(g, r - 20, r + 4, [[0, '#4a2c14'], [1, '#08070a']]);
+    g.fillRect(x - w / 2, r - 18, w, 22);
+    for (const [y0, y1] of [[r - 22, r - 18], [r + 2, r + 6]]) {
+      g.fillStyle = IRON[3];
+      g.fillRect(x - w / 2 - 5, y0, w + 10, y1 - y0);
+    }
+    for (const bx of [x - w / 2 - 2, x + w / 2 + 2]) ell(g, IRON[4], bx, r + 4, 1.4, 1.4);
+    // The grate, hung open from its far hinge: bars down at a slant.
+    g.save();
+    g.translate(x + w / 2, r + 4);
+    g.rotate(1.25);
+    fillPts(g, IRON[1], [[0, -2], [w, -2], [w, 3], [0, 3]]);
+    for (let k = 0; k <= 6; k++) seg(g, IRON[3], 2, [[k * (w / 6), -2], [k * (w / 6), 3]]);
+    seg(g, IRON[4], 1, [[0, -2], [w, -2]]);
+    g.restore();
+  });
 };
 
 // ---------- The floors: 2.5D blocks, higher ones further back. Rods' half brick, the lookouts' bank sooted, hers cut stone ----------
@@ -868,8 +868,7 @@ function pieces(road) {
   piecesOf_ = road;
   const spots = [...road.checks, ...(road.gates ?? []), ...(road.foes ?? []), ...LAMPS.map(([x, y]) => ({ x, y })), ...CANDLES.map(([x, y]) => ({ x, y }))];
   PIECES = road.platforms
-    // The Sluice's gantry is iron, art.js's catwalk (`gantry`).
-    .filter((pl) => !pl.crumble && !pl.gantry)
+    .filter((pl) => !pl.crumble)
     .map((pl) => {
       const stone = pl.x >= STONE_FROM;
       const ink = stone ? 1 : inkAt(pl.x + pl.w / 2) * 0.48;
@@ -953,12 +952,12 @@ export function drawDrownBack(g, road, seen, now) {
     if (px + 200 > l && px - 200 < right) onPlane(g, vx, RIB_Z, () => put(g, pierArt(road, x)));
   }
   drawPours(g, road, vx, l, right, now);
-  drawSluiceFall(g, road, vx, l, right, now);
   if (l < HEAD[1] + 100) onPlane(g, vx, DZ + 4, () => put(g, headArt(road)));
   onPlane(g, vx, -DZ - 4, () => {
     const [a, b] = tiles(vx, l, right, -DZ - 4, 40);
     for (let i = Math.max(-2, a); i <= Math.min(b, last); i++) put(g, roofTile(road, i));
   });
+  if (l < SHAFT.x + 200 && right > SHAFT.x - 200) onPlane(g, vx, -DZ - 4, () => put(g, shaftArt(road)));
   // The floors, higher (further back) first.
   const list = pieces(road);
   const order = list.filter((p) => p.x1 + 160 > l && p.x0 - 160 < right).sort((m, n) => m.y - n.y || m.x0 - n.x0);
@@ -972,15 +971,6 @@ export function drawDrownBack(g, road, seen, now) {
   for (const [x, y] of CANDLES) if (x > l - 40 && x < right + 40) onPlane(g, vx, DZ - 5, () => stamp(g, candles(x), x, y));
   candleFlames(g, vx, l, right, now);
   for (const p of road.snuff ?? []) if (p.x > l - 60 && p.x < right + 60) snuffPost(g, vx, p.x, p.y);
-  drawWheel(g, road, vx, l, right, now);
-  // The Sluice's water, up over the floors it has taken (before the fighters; its near sheet goes over them in drawDrownOver).
-  const fy = floodY();
-  if (fy !== null) {
-    g.save();
-    g.translate(0, DROP + fy - WATER);
-    drawWater(g, l, right, now);
-    g.restore();
-  }
   // The end: her wall with the Veiled Gate in it, over the floor's back half; the vault stays in front of it.
   const gx = road.goal.x;
   if (right > gx + EW.l - 120) {
@@ -1032,6 +1022,143 @@ function gaps(road) {
 }
 // Rats: [x, floor y, which way it faces].
 const RATS = [[360, 345, 1], [1240, 345, -1], [2470, 345, 1], [3880, 420, -1], [4060, 420, 1], [4790, 420, -1]];
+// Easter egg (Dec 10, Adrian's idea, after GTA VI's): behind the start, four plain pond turtles round an open pizza box and a rat.
+// No masks, no weapons, no names: if you know, you know. Adrian, later: real turtles, walking about, not scared; the rat stays and
+// stands up on its hind legs as you come near. Paths, looks and numbers mine.
+const PIZZA = 132;
+const EGG_Y = 345;
+const EGG_RAT = 64;
+// Each turtle: circling the box (R wide, r deep, P seconds a lap, which way) or pacing (c, A, P).
+const TURTLES = [
+  { o: 'circle', R: 30, r: 7, P: 26, dir: 1, ph: 0.4 },
+  { o: 'circle', R: 44, r: 9, P: 34, dir: -1, ph: 2.6 },
+  { o: 'pace', c: 96, A: 13, P: 12, ph: 1, z: 13 },
+  { o: 'pace', c: 184, A: 15, P: 14, ph: 4, z: -3 },
+];
+const SHELL = '#4b3f26';
+const SCUTE = '#64563a';
+const SKIN = '#6e6c46';
+const STRIPE = '#c9b34a';
+function turtle(g, x, y, f, w, now) {
+  const bob = Math.sin(w * 2) * 0.35;
+  const leg = (lx, ph, c) => {
+    const lift = Math.max(0, Math.sin(w + ph)) * 1.3;
+    const sw = Math.cos(w + ph) * 1.5 * f;
+    ell(g, c, x + lx + sw, y - 1.7 - lift, 2.3, 2.4);
+    for (const t of [-1, 0, 1]) ell(g, '#2c2a1c', x + lx + sw + f * 1.4 + t * 0.8, y - 0.2 - lift, 0.45, 0.4);
+  };
+  ell(g, 'rgba(0,0,0,.38)', x, y + 0.6, 12, 1.8);
+  leg(f * 4.5, Math.PI, '#4e4c32');
+  leg(-f * 7, 0, '#4e4c32');
+  fillPts(g, SKIN, [[x - f * 9, y - 3.4], [x - f * 13.5, y - 1.8], [x - f * 9, y - 1.6]]);
+  // Neck and head, striped yellow like a slider's.
+  g.lineCap = 'round';
+  seg(g, SKIN, 3.4, [[x + f * 7, y - 3.8], [x + f * 11.6, y - 5.4 + bob]]);
+  seg(g, STRIPE, 0.7, [[x + f * 7.4, y - 3.4], [x + f * 11.4, y - 4.8 + bob]]);
+  ell(g, SKIN, x + f * 13.2, y - 5.8 + bob, 3.3, 2.3);
+  fillPts(g, SKIN, [[x + f * 15, y - 7], [x + f * 17.2, y - 5.6 + bob], [x + f * 15, y - 4.4 + bob]]);
+  seg(g, STRIPE, 0.8, [[x + f * 10.8, y - 6 + bob], [x + f * 13.2, y - 5.2 + bob]]);
+  seg(g, '#2c2a1c', 0.6, [[x + f * 13.8, y - 4.6 + bob], [x + f * 16.8, y - 5.4 + bob]]);
+  ell(g, '#14100c', x + f * 14.4, y - 6.5 + bob, 0.8, 0.8);
+  ell(g, '#efe6cf', x + f * 14.6, y - 6.8 + bob, 0.28, 0.28);
+  // Belly plate, near legs, then the domed shell over them.
+  ell(g, '#b8a066', x, y - 2.4, 10, 1.6);
+  leg(f * 6, 0, SKIN);
+  leg(-f * 5.5, Math.PI, SKIN);
+  const dome = (rx, ry, cy, lean) => {
+    const p = [];
+    for (let k = 0; k <= 14; k++) {
+      const a = (Math.PI * k) / 14;
+      p.push([x + rx * Math.cos(a) + f * lean * Math.sin(a), cy - ry * Math.sin(a)]);
+    }
+    return p;
+  };
+  ell(g, '#33291a', x, y - 3, 11, 1.7);
+  for (let t = -9; t <= 9; t += 3) seg(g, '#221a10', 0.6, [[x + t, y - 4.3], [x + t, y - 1.6]]);
+  fillPts(g, SHELL, dome(10.4, 7.6, y - 3.2, 1.2));
+  fillPts(g, SCUTE, dome(7.2, 5.4, y - 3.9, 1));
+  // The plates: three down the spine, the side ones fanning to the rim.
+  for (const a of [0.45, 1.05, 2.09, 2.69]) {
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    seg(g, '#2a2114', 0.75, [[x + 7.2 * c + f * s, y - 3.9 - 5.4 * s], [x + 10.4 * c + f * 1.2 * s, y - 3.2 - 7.6 * s]]);
+  }
+  for (const a of [1.25, 1.89]) seg(g, '#2a2114', 0.75, [[x + 4.2 * Math.cos(a) + f, y - 5.6], [x + 7.2 * Math.cos(a) + f, y - 3.9 - 5.4 * Math.sin(a)]]);
+  seg(g, '#2a2114', 0.75, dome(7.2, 5.4, y - 3.9, 1).slice(2, 13));
+  seg(g, 'rgba(236,214,160,.28)', 0.9, dome(8.6, 6.6, y - 3.4, 1.1).slice(5, 11));
+}
+function turtleAt(t, s) {
+  if (t.o === 'circle') {
+    const a = t.ph + (t.dir * s * Math.PI * 2) / t.P;
+    return { x: PIZZA + t.R * Math.cos(a), z: 4 + t.r * Math.sin(a), f: -Math.sin(a) * t.dir < 0 ? -1 : 1, w: a * t.dir * t.R * 0.45 };
+  }
+  const a = t.ph + (s * Math.PI * 2) / t.P;
+  const x = t.c + t.A * Math.sin(a);
+  return { x, z: t.z, f: Math.cos(a) < 0 ? -1 : 1, w: x * 0.45 * (Math.cos(a) < 0 ? -1 : 1) };
+}
+// A rat that rises onto its hind legs (up 0 to 1) and sniffs at you.
+function standingRat(g, x, y, f, up, now) {
+  const a = up * 1.25;
+  const px = x - f * 2;
+  const py = y - 2.6;
+  const dx = f * Math.cos(a);
+  const dy = -Math.sin(a);
+  const rot = (k) => Math.atan2(-Math.sin(a * k), f * Math.cos(a * k));
+  const oval = (c, cx, cy, rx, ry, r) => {
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(cx, cy, rx, ry, r, 0, TAU);
+    g.fill();
+  };
+  ell(g, 'rgba(0,0,0,.35)', x, y + 0.5, 7 - up * 2, 1.4);
+  curve(g, '#4a3a32', 1, x - f * 4, y - 1.6, x - f * 10, y - 0.4, x - f * 16, y - 0.6 + Math.sin(now / 260) * 1.2);
+  ell(g, '#2a221c', x - f * 0.6, y - 0.6, 3, 0.9);
+  oval('#2e2620', px + dx * 3.6, py + dy * 3.6, 6.6, 3.6, rot(1));
+  oval('#4a3e34', px + dx * 4.2 + f * 1.2 * Math.sin(a), py + dy * 4.2 + Math.cos(a) * 0.8, 4.4 * up + 0.01, 2.2, rot(1));
+  const sniff = Math.sin(now / 90) * 0.45 * up + Math.sin(now / 160) * 0.5 * (1 - up);
+  const hr = rot(0.5);
+  const hx = Math.cos(hr);
+  const hy = Math.sin(hr);
+  const ux = f * hy;
+  const uy = -f * hx;
+  const H = [px + dx * 9.2 + f * up * 1.2 + hx * sniff, py + dy * 9.2 + hy * sniff];
+  oval('#3e342c', H[0], H[1], 3.6, 2.5, hr);
+  ell(g, '#5a4a40', H[0] - hx * 1.1 + ux * 2.3, H[1] - hy * 1.1 + uy * 2.3, 1.3, 1.5);
+  ell(g, '#c88c84', H[0] + hx * 3.6, H[1] + hy * 3.6, 0.7, 0.6);
+  ell(g, '#0c0a08', H[0] + hx * 1.2 + ux * 0.8, H[1] + hy * 1.2 + uy * 0.8, 0.65, 0.65);
+  ell(g, '#e8d8c0', H[0] + hx * 1.4 + ux * 1, H[1] + hy * 1.4 + uy * 1, 0.22, 0.22);
+  // Front paws: on the ground, or held up at its chest.
+  const cx = px + dx * 6.2 + f * 2.2;
+  const cy = py + dy * 6.2 + 1.2;
+  const fx = x + f * 4.5 + (cx - x - f * 4.5) * up;
+  const fy = y - 0.4 + (cy - y + 0.4) * up;
+  seg(g, '#2a221c', 1, [[px + dx * 5.4, py + dy * 5.4], [fx, fy]]);
+  ell(g, '#c88c84', fx + f * 0.4, fy, 0.9, 0.7);
+}
+function pizza(g, x, y) {
+  ell(g, 'rgba(0,0,0,.35)', x, y + 0.5, 9, 1.4);
+  fillPts(g, '#8e6e46', [[x - 8, y - 2.4], [x + 8, y - 2.4], [x + 6.4, y - 15], [x - 6.4, y - 15]]);
+  fillPts(g, '#c4a476', [[x - 6.6, y - 3.4], [x + 6.6, y - 3.4], [x + 5.4, y - 13.8], [x - 5.4, y - 13.8]]);
+  fillPts(g, '#a4825a', [[x - 8.6, y], [x + 8.6, y], [x + 8, y - 2.6], [x - 8, y - 2.6]]);
+  ell(g, '#d89a42', x, y - 3, 6.6, 1.5);
+  ell(g, '#e6b85a', x + 0.6, y - 3.2, 5.2, 1);
+  for (const [dx, dy] of [[-3.2, 0.1], [0.4, -0.3], [3.4, 0.2], [-1.2, 0.5]]) ell(g, '#a83a26', x + dx, y - 3 + dy, 0.9, 0.4);
+  fillPts(g, '#a4825a', [[x + 2, y - 2.6], [x + 6.6, y - 2.6], [x + 5.6, y - 4]]); // one slice gone
+}
+function drawHideout(g, vx, now) {
+  const s = now / 1000;
+  const up = ease(clamp01((300 - Math.abs(vx - EGG_RAT)) / 140));
+  const all = [
+    { z: 4, draw: () => pizza(g, PIZZA, EGG_Y) },
+    { z: 4.5, draw: () => standingRat(g, EGG_RAT, EGG_Y, 1, up, now) },
+    ...TURTLES.map((t) => {
+      const p = turtleAt(t, s);
+      return { z: p.z, draw: () => turtle(g, p.x, EGG_Y, p.f, p.w, now) };
+    }),
+  ];
+  // Back to front, so they walk behind and in front of the box.
+  for (const it of all.sort((a, b) => b.z - a.z)) onPlane(g, vx, it.z, it.draw);
+}
 const BATS = [1240, 2330, 3200, 3480, 4020];
 const fled = new Map();
 const flown = new Map();
@@ -1059,6 +1186,7 @@ function bat(g, x, y, flap, hang) {
 function drawLife(g, road, vx, l, right, now) {
   const cx = vx;
   // Rats bolt from you along the walk, off its end, and in.
+  if (l < 260) drawHideout(g, vx, now);
   onPlane(g, vx, DZ - 6, () => {
     for (const [i, [x, y, f0]] of RATS.entries()) {
       if (x < l - 400 || x > right + 400) {
@@ -1251,71 +1379,6 @@ const mouthArt = (x, y) =>
     ell(g, 'rgba(170,176,150,.3)', 0, 5.6, R - 2, 1.2);
     soften(g, 0.5);
   });
-// ---------- The Sluice (Dec 5, Adrian picked it): the room's water level and state, its mouth, its torrent, its wheel ----------
-// [level, st] while it's anything but waiting (client.js `setSluice` from the room's `sl`/`ss`); st 1 rising, 2 draining, 3 drained.
-let SL = null;
-export const setSluice = (c) => (SL = c?.ss ? [c.sl, c.ss] : null);
-// The level while it's above the canal, else null.
-const floodY = () => (SL && SL[0] < WATER - 0.5 ? SL[0] : null);
-// In the far wall right of the gantry's end, high over the shaft, nearly three times an outfall: the sluice itself, seen the whole ride.
-const SLX = 3130;
-const SLY = -90;
-const SLK = 2.8;
-function drawSluiceFall(g, road, vx, l, right, now) {
-  if (!road.sluice || SLX < l - 360 || SLX > right + 360) return;
-  onPlane(g, vx, WZ - 2, () => {
-    g.save();
-    g.translate(SLX, SLY);
-    g.scale(SLK, SLK);
-    stamp(g, mouthArt(SLX, SLY), 0, 0);
-    g.restore();
-    if (SL?.[1] !== 1) return;
-    // Open: the whole culvert running, out over the sill and straight down into the shaft.
-    const top = SLY + 5 * SLK;
-    const off = (now * 0.5) % 200;
-    const w = 11 * SLK;
-    g.save();
-    g.beginPath();
-    g.moveTo(SLX - w, top);
-    g.lineTo(SLX + w, top);
-    g.quadraticCurveTo(SLX + w + 8, top + 16, SLX + w + 6, top + 50);
-    g.lineTo(SLX + w + 8, WATER);
-    g.lineTo(SLX - w - 8, WATER);
-    g.lineTo(SLX - w - 6, top + 50);
-    g.quadraticCurveTo(SLX - w - 8, top + 16, SLX - w, top);
-    g.closePath();
-    g.clip();
-    for (let k = 0; k < 2; k++) g.drawImage(stream(), SLX - w - 9 + k * 4, top - 200 + ((off + k * 90) % 200), w * 2 + 18, 600);
-    g.restore();
-    glow(g, '190,184,156', SLX, top + 140, 40, 0.16, 150);
-  });
-}
-// The wheel at the gantry's end: an iron handwheel on a post at the back of the walk, spun shut while the water goes down.
-const wheelArt = () =>
-  sprite('dk-wheel', [-20, -64, 40, 66], (g) => {
-    fillPts(g, '#0f0d0b', [[-5, 0], [5, 0], [4, -42], [-4, -42]]);
-    fillPts(g, '#3a342e', [[-3.5, -1], [3.5, -1], [2.6, -41], [-2.6, -41]]);
-    fillPts(g, '#1c1916', [[-9, 1], [9, 1], [7, -5], [-7, -5]]);
-  });
-function drawWheel(g, road, vx, l, right, now) {
-  const w = road.sluice?.wheel;
-  if (!w || w.x < l - 40 || w.x > right + 40) return;
-  const t = SL?.[1] === 2 ? now / 90 : SL?.[1] === 3 ? 0.4 : 0;
-  onPlane(g, vx, DZ - 5, () => {
-    stamp(g, wheelArt(), w.x, w.y);
-    const cy = w.y - 46;
-    ell(g, IRON[0], w.x, cy, 15, 15);
-    ell(g, IRON[2], w.x, cy, 13, 13);
-    ell(g, IRON[0], w.x, cy, 10.5, 10.5);
-    for (let a = 0; a < 5; a++) {
-      const r = t + (a * TAU) / 5;
-      seg(g, IRON[3], 2.2, [[w.x + Math.cos(r) * 2.5, cy + Math.sin(r) * 2.5], [w.x + Math.cos(r) * 12, cy + Math.sin(r) * 12]]);
-    }
-    ell(g, BRASS_HUB, w.x, cy, 3.4, 3.4);
-    seg(g, 'rgba(255,236,206,.25)', 1, [[w.x - 10, cy - 8], [w.x - 2, cy - 13]]);
-  });
-}
-const BRASS_HUB = '#c49a46';
 function drawPours(g, road, vx, l, right, now) {
   for (const [x, y] of POURS) {
     if (x < l - 100 || x > right + 100 || inkAt(x) > 0.5) continue;
@@ -1562,7 +1625,7 @@ export function drawDrownOver(g, road, seen, now) {
   const right = seen.l + seen.w;
   drawGateHoods(g, road, (l + right) / 2, l, right);
   // The near water, its edge broken by the swell, lapping the walls' feet.
-  const near = yAt(floodY() ?? WATER, -DZ);
+  const near = yAt(WATER, -DZ);
   const deep = Math.max(325, yAt(WATER, -DZ) + 330 - near);
   g.save();
   g.beginPath();

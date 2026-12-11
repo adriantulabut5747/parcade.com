@@ -93,7 +93,7 @@ function layY(g, c, Y, n) {
 }
 // A block's end facing the middle, painted as its front carried round the corner (docs/2.5d.md "Making a platform"): the front's own
 // painter run on past the corner by 2 DZ, laid on the end, darker going back.
-function endFace(g, X, dir, y0, y1, front, dz = DZ) {
+function endFace(g, X, dir, y0, y1, front, dz = DZ, shade = [0.22, 0.55]) {
   if (dir > 0 ? VX <= X : VX >= X) return;
   const c = tex(-dz, y0, 2 * dz, y1 - y0, (t) => {
     t.save();
@@ -101,7 +101,8 @@ function endFace(g, X, dir, y0, y1, front, dz = DZ) {
     t.transform(dir, 0, 0, 1, -dir * X - dz, 0);
     front(t, dir > 0 ? X : X - 2 * dz, dir > 0 ? X + 2 * dz : X);
     t.restore();
-    t.fillStyle = hgrad(t, -dz, dz, [[0, 'rgba(6,5,5,.22)'], [1, 'rgba(6,5,5,.55)']]);
+    // shade: its dark at the front corner and at the back.
+    t.fillStyle = hgrad(t, -dz, dz, [[0, `rgba(6,5,5,${shade[0]})`], [1, `rgba(6,5,5,${shade[1]})`]]);
     t.fillRect(-dz, y0, 2 * dz, y1 - y0);
     // A soft bevel where it turns, never a ruled corner.
     t.fillStyle = hgrad(t, -dz, -dz + 3, [[0, 'rgba(255,240,214,.12)'], [1, 'rgba(255,240,214,0)']]);
@@ -1815,13 +1816,13 @@ function bakeGuard() {
 // and legs flung out, the torn neck red. One per team colour, baked once. Its middle at (0, 0), the neck at (0, -32).
 const BODY = new Map();
 // Dec 6 (Adrian: too big, smaller): drawn at 0.55 of the baked size, about a fighter's own.
-const BODY_S = 0.55;
-const BLOOD = ['#d8222a', '#b0121a', '#7a0a10'];
+export const BODY_S = 0.55;
+export const BLOOD = ['#d8222a', '#b0121a', '#7a0a10'];
 function limb(t, list, w, c) {
   seg(t, '#0b0a0a', w + 3, list);
   seg(t, c, w, list);
 }
-function bodySprite(col) {
+export function bodySprite(col) {
   let c = BODY.get(col);
   if (c) return c;
   c = canvas(280, 280);
@@ -1971,7 +1972,8 @@ function jawPlate(g, p0, p1, side) {
 const takes = [];
 // A fall into the bed in his fight (client.js calls it on a knockout at the bottom): the nearest machine jams, and the rest plays over
 // the guard (drawGrindFront).
-export function grindKo(f, now, col = '#c9a06a') {
+// `tag`: which copy of the bed it fell into (Area 18's Drive Room draws it in three places, Dec 8); each copy draws only its own takes.
+export function grindKo(f, now, col = '#c9a06a', tag = 0) {
   const x = Math.max(-500, Math.min(1780, f.x));
   let best = MACH[0];
   let bd = Infinity;
@@ -1982,8 +1984,8 @@ export function grindKo(f, now, col = '#c9a06a') {
   best.jam = now + 700;
   const r = seeded((Math.floor(now) % 99991) + 7);
   const list = (n) => Array.from({ length: n }, () => [r() * 2 - 1, r(), r()]);
-  takes.push({ x, at: now, col, spin: r() < 0.5 ? -1 : 1, bits: list(28), gush: list(90), stain: list(14), said: 0 });
-  play('gearhit');
+  takes.push({ tag, x, at: now, col, spin: r() < 0.5 ? -1 : 1, bits: list(28), gush: list(90), stain: list(14), said: 0 });
+  play('gore');
 }
 const SPARK = ['#fff1c8', '#ffd35c', '#ff9a3a'];
 const once = (k, bit, t, at, sound) => {
@@ -1992,11 +1994,20 @@ const once = (k, bit, t, at, sound) => {
     play(sound);
   }
 };
-export function drawGrindFront(g, view, now) {
+// `clipY` (Dec 9, Area 18's Sorting Line): [top, bottom] of the guard to draw, so a copy hung mid-air shows only its lip, not a slab.
+export function drawGrindFront(g, view, now, tag = 0, clipY = null) {
   if (!GUARD) bakeGuard();
+  if (clipY) {
+    g.save();
+    g.beginPath();
+    g.rect(-1e4, clipY[0], 2e4, clipY[1] - clipY[0]);
+    g.clip();
+  }
   g.drawImage(GUARD, -800, GUARD_Y - 26);
+  if (clipY) g.restore();
   for (let i = takes.length - 1; i >= 0; i--) {
     const k = takes[i];
+    if (k.tag !== tag) continue;
     const t = now - k.at;
     if (t > 5200) {
       takes.splice(i, 1);
@@ -2006,7 +2017,6 @@ export function drawGrindFront(g, view, now) {
     once(k, 1, t, 160, 'tear');
     once(k, 2, t, 380, 'steam');
     once(k, 4, t, 700, 'clank');
-    once(k, 8, t, 1500, 'clank');
     // Sparks off the teeth.
     if (t < 520) {
       const u = t / 520;
@@ -2084,7 +2094,8 @@ export function drawGrindFront(g, view, now) {
 const LK = 0.25;
 // Out to Area 18's store bay at the hall's left end (Dec 7).
 // Dec 7, latest: from -2000, Area 18's store room moved left with its wall out of the fight's view.
-const BOX = [-2000, -800, 4060, 1700];
+// Dec 9: from -2500, the store room runs on 800 left behind its blockade (storeroom.js).
+const BOX = [-2500, -800, 4560, 1700];
 // Each floor's depth under its top, for where its shadow starts (the flasks reach the pit).
 const THICK = [22, 12, 140, 17, 17, 17, 17];
 // A lamp's cone: its half width d below the shade.

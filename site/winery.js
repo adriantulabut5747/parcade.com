@@ -1660,7 +1660,7 @@ export function createWinery(name, onDone, from = 0, freeze = false, away = null
     if (!under) inkw.drawFloor(g, me, ph === 'play' || ph === 'clear' ? (h) => game.draw(h, me, clock, tallyR.hitAgo()) : null);
     if (cutAt && !under) cutRope(g);
     youDraw(g);
-    if (roomSeen) tallyR.drawRail(g);
+    if (roomSeen) tallyR.drawRail(g, me);
     // The light (Nov 22, Adrian: the War Room's): the maps multiplied over the rooms and everyone in them; the lamps after, untouched.
     relightCellar(g);
     if (roomSeen) tallyR.relight(g);

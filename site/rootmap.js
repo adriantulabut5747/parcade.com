@@ -81,12 +81,14 @@ export const CLIFF4 = { x0: CLIFF3.x1 + DROP_GAP, x1: 3070 + WIDE, y: CLIFF3.y +
 // 5, "The Last Pond": a small step, then a pond across the way (the croc), its far bank, then the Mire's.
 // Dec 6 (Adrian: the slope "looks weird", straighten it; a crocodile at the pond, you can't get near or he eats you): flat now, ending
 // over the pond on its own rock face; the pond's two stones gone, so it's a jump down onto the far bank (`low`, where the slope used to end,
-// flush with the Mire's first bank). The croc lies in it (rootrun.js `CROC`, cliffs.js `drawCroc`).
+// flush with the Mire's first bank). Dec 8, later: the pond gone, a jump down off cliff 5's face onto the bank (`low`).
 const C5_Y = CLIFF4.y + CLIFF4.ramp + 13;
-export const CLIFF5 = { x0: CLIFF4.x1 + DROP_GAP, x1: 3420 + WIDE, y: C5_Y, low: C5_Y + 62, pond: [3420 + WIDE, 3540 + WIDE], far: [3540 + WIDE, 3610 + WIDE] };
-export const POND_Y = CLIFF5.low + 8;
-// What the croc reaches: anything over the pond lower than `up` over the water, or on either lip within `lip` of it. Mine, unseen.
-export const CROC = { up: 40, lip: 18 };
+export const CLIFF5 = { x0: CLIFF4.x1 + DROP_GAP, x1: 3420 + WIDE, y: C5_Y, low: C5_Y + 62 };
+// Dec 8, later (Adrian: "duplicate the croc we have on the 1st one and just make it smaller", and he roams this whole platform): the bank
+// past the pond and the Mire's first bank, one floor, are the second roaming croc's (rootrun.js `roamer`), at s the first's size (mine).
+// Later (Adrian: "I don't want that water thingy", the bank all the way to cliff 5's face, the croc roaming from there to just before
+// the trap): the pond and its far rock gone; the Mire's first bank starts tucked under cliff 5's end. His ground ends 10 short of the trap.
+export const CROC5 = { x0: CLIFF5.x1 + 20, x1: RX(1470) - 10, y: CLIFF5.low, s: 0.77 };
 // A floor's play line at x, for the cliffs (ramps are straight).
 export const cliffAt = (c, x) => c.y + (c.ramp ?? 0) * Math.max(0, Math.min(1, (x - c.x0) / (c.x1 - c.x0)));
 // The snapped spruce across cliff 3's split: a floor of its own (campaign.js adds it; cliffs.js draws it).
@@ -107,7 +109,7 @@ export const CLIFF_PLANKS = [];
 // [x0, x1, y, ramp]. Numbers mine, unseen.
 const CRAG_TOP = 270 - RISE_LIFT;
 export const CRAG = [[1066, 1330, 0, 20], [1330, 1900, 20, 100], [1900, 2520, 120, 170]].map(([a, b, d, rp]) => [a, b, CRAG_TOP + d, rp]);
-export const CLIFF_END = CLIFF5.far[1];
+export const CLIFF_END = CLIFF5.x1;
 
 // Ken's Rise, as you left it (its own art, kenrise.js `drawRiseFar`, is drawn at the road's origin), lifted.
 export const RISE = MAPS[KEN_RISE].platforms.map((p) => ({ ...p, y: p.y - RISE_LIFT }));
@@ -125,7 +127,6 @@ const STONES = [
   [CLIFF3.x0, CLIFF3.x1, CLIFF3.y, 'boulder'],
   [CLIFF4.x0, CLIFF4.x1, CLIFF4.y, 'boulder', CLIFF4.ramp],
   [CLIFF5.x0, CLIFF5.x1, CLIFF5.y, 'boulder'],
-  [CLIFF5.far[0], CLIFF5.far[1], CLIFF5.low, 'boulder'],
 ];
 // Nov 23, third look (Adrian: water always kills): the wade is gone; a boardwalk on stilts from a jump past the root to the lodge's deck.
 // The Green rebuilt (Adrian: a hole in the camp his men get shot into, the far side a little higher, then slanted ground and rises like
@@ -134,7 +135,7 @@ const STONES = [
 export const GROUND = [
   ...STONES,
   ...[
-    [1240, 1540, 445, 'bank'],
+    [980, 1540, 445, 'bank'],
     [1650, 1730, 445, 'root'],
     [1800, 1970, 445, 'walk'],
     [1970, 2170, 445, 'deck'],
@@ -221,14 +222,13 @@ export const LOG_H = 22;
 // Nov 23, third look (Adrian): the one on the dam and the one on the high walk's plank gone; the Green's moved with its new ground.
 export const TRAPS = [
   ...[[1470, 445], [1700, 445], [2200, 445], [3930, 420], [5380, 215], [5520, 215], [5960, 215], [6200, 170]].map(([x, y]) => [RX(x), RY(y)]),
-  [TX(6520), 380], [TX(6640), 380], [TX(6760), 380], [TX(7010), 380],
   // Nov 30: Emman's first, on cliff 4's slope (4d), so you learn his rag before the Mire.
   [2990 + WIDE, cliffAt(CLIFF4, 2990 + WIDE)],
 ];
 // No trap or snare nearer a flag than this.
 export const TRAP_CLEAR = 120;
 // Green rags tied on trees, one knot per trap ahead: [x, y (the floor), knots].
-export const RAGS = [[1430, 445, 1], [3800, 420, 1], [5330, 215, 2], [5900, 215, 1]].map(([x, y, n]) => [RX(x), RY(y), n]).concat([[TX(6385), 380, 4], [2940 + WIDE, cliffAt(CLIFF4, 2940 + WIDE), 1]]);
+export const RAGS = [[1430, 445, 1], [3800, 420, 1], [5330, 215, 2], [5900, 215, 1]].map(([x, y, n]) => [RX(x), RY(y), n]).concat([[2940 + WIDE, cliffAt(CLIFF4, 2940 + WIDE), 1]]);
 // Snare saplings: a sapling bent over the path holding a noose. Under one, it whips you up by the ankle (held like a trap).
 export const SNARES = [[5440, 215], [6000, 215], [6300, 170]].map(([x, y]) => [RX(x), RY(y)]);
 
@@ -236,15 +236,20 @@ export const SNARES = [[5440, 215], [6000, 215], [6300, 170]].map(([x, y]) => [R
 // Nov 23, third look (Adrian: water kills, so the Mire's caiman is only to watch): it swims the channel by the lodge (`CAIMAN`, drawn).
 export const BEASTS = [
   { k: 'caiman', x: RX(2860), y: CAUSEWAY.y, f: -1, drained: true },
-  { k: 'jaguar', x: TX(6630), y: 380, f: -1, bough: 304 },
-  { k: 'boar', x: TX(7080), y: 380, f: -1 },
+  // Dec 8, later (Adrian): the Green's jaguar and boar gone, crocs there instead (`GREEN_CROCS`).
   // Dec 6 (Adrian: the two bears too alike; one smaller, a little more texture): the second is a moon bear, 0.8 the size (fx.js `MOON_C`).
   ...[{ k: 'bear', x: 5560, y: 215, f: -1 }, { k: 'bear', x: 6330, y: 170, f: -1, look: 'moon', s: 0.8 }].map((b) => ({ ...b, x: RX(b.x), y: RY(b.y) })),
 ];
 export const CAIMAN = { x0: RX(1735), x1: RX(1795) + 140 };
 // The drive: a horn, then a herd of peccaries pours along the low way from `from`, back up the camp's slopes and into the pit, once,
 // when you're down there.
-export const DRIVE = { at: TX(6450), from: TX(7200), y: GREEN_Y, n: 6 };
+// Dec 8, later (Adrian: "those capybara kinda thingy", remove them): no drive, no herd (rootrun.js skips it while null).
+export const DRIVE = null;
+// Dec 8, later (Adrian: the jaguar, the boar and the herd out, "add 5 croc, lots of em", the traps below gone, "make it all croc", same
+// rules as the two earlier): the Green's low floor under the nest tree is five roaming crocs' (rootrun.js `roamer`), each its own size,
+// spread along it, kept from walking through each other. Sizes and spacing mine. The high way (plank, rings, bridge, bough) stays clear.
+export const GREEN_CROC = { x0: TX(6370), x1: TX(7240), y: GREEN_Y };
+export const GREEN_CROCS = [[6460, 0.85], [6630, 0.65], [6800, 0.9], [6970, 0.7], [7150, 0.8]].map(([x, s]) => ({ at: TX(x), s }));
 // The hornets' nest (Nov 23, third look, Adrian: only to look at, high up, on a real tree): hung from the nest tree's high limb.
 export const NEST_TREE = { x: TX(6715), y: GREEN_Y };
 export const NEST = { x: TX(6770), y: 118 };
@@ -260,7 +265,8 @@ export const MEN = [
   { x: TX(7165), y: 290, swing: 3 },
   // Nov 30, the cliffs: out of the fog on cliff 3 (3b). Dec 1, later: a step from the gap on his right (`DROP_GAP`), so a shot knocks him in.
   // Dec 6 (Adrian): cliff 4's man in his hide removed.
-  { x: CLIFF3.x1 - 45, y: CLIFF3.y },
+  // Dec 8, later (Adrian): he holds his fire while the man at cliff 2's end (id 7, the next line's) is alive (campaign.js `after`).
+  { x: CLIFF3.x1 - 45, y: CLIFF3.y, after: 7 },
   // Dec 6, later (Adrian): one at cliff 2's end; shot off, he drops into the croc pool and the croc takes him. Dec 8: onto cliff 3, the croc's.
   { x: CLIFF2.x1 - 125, y: CLIFF2.y },
 ];
@@ -271,12 +277,14 @@ export const MEN = [
 // Nov 30: one on the way down (not by the cave: a flag flies Parcademy's banner, and theirs is cut down there). Dec 1: on cliff 2, past the
 // spring, where nobody stands level with it.
 // Dec 6, later (his pick): cliff 2's flag moved up to the eagle ledge on the Rise (the trapper at cliff 2's end stood beside it).
-export const FLAGS = [[790, 270 - RISE_LIFT]].concat([[1290, 445], [3040, 445]].map(([x, y]) => [RX(x), RY(y)])).concat([[TX(4385), 380], [TX(6010), 284], [TX(7445), 160]], [[5790, 215]].map(([x, y]) => [RX(x), RY(y)]));
+// Dec 8, later (Adrian): the flag that stood on the croc's bank is up on cliff 5's end, left of his pond.
+export const FLAGS = [[790, 270 - RISE_LIFT], [CLIFF5.x1 - 70, CLIFF5.y]].concat([[3040, 445]].map(([x, y]) => [RX(x), RY(y)])).concat([[TX(4385), 380], [TX(6010), 284], [TX(7445), 160]], [[5790, 215]].map(([x, y]) => [RX(x), RY(y)]));
 export const START = { x: 480, y: 420 - RISE_LIFT };
 export const GOAL = { x: RX(6610), y: RY(170) };
 // The stilt lodge (the old road's lodge, kept): its door, its room (den.js), its chest. The cages you can open (shoot the latch).
 export const LODGE = { x: RX(1985), w: 132, door: RX(2030) };
-export const CAGES = [{ x: 2100, y: 445, k: 'macaw' }, { x: 3070, y: 445, k: 'otter' }, { x: 4470, y: 420, k: 'ocelot' }].map((c) => ({ ...c, x: RX(c.x), y: RY(c.y) }));
+// Dec 8, later (Adrian: the ocelots out of the Green): the ocelot's cage at the nest tree's foot gone.
+export const CAGES = [{ x: 2100, y: 445, k: 'macaw' }, { x: 3070, y: 445, k: 'otter' }].map((c) => ({ ...c, x: RX(c.x), y: RY(c.y) }));
 // The empty bear cage on its cart, door bent outward.
 export const BEAR_CAGE = { x: RX(5900), y: RY(215) };
 // Nov 23, fifth look: on the flat, clear of the slope (its roots sat on it).

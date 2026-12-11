@@ -8,7 +8,7 @@ Built so far:
 | --- | --- | --- | --- |
 | 2 | Ken the Trapper | Rockslide (a row), Big Throw (a circle) | `kenKit`, `moves` on his fight |
 | 4 | Emman the Poacher | Loose the Catch (a summon), Snare Line (zones), The Drive (a field) | `emmanKit`, `moves` on his fight |
-| 6 | Bourbon | Groundswell (a field), Standing Stone (a zone, then a fence), The Little Ones (a summon) | `mossKit`, `moves` on his fight |
+| 10 | Bourbon | Sinking Slab (his slabs), Root Lash (a lane), The Little Ones (a summon), the Shift; ultimate The Last Stone (Dec 9, once on his last life) | `mossKit`, `moves` on his fight, sim.js `sinkSlab`/`startLash`/`startLastStone` |
 | 8 | Rods the Angler | Flood Tide (a fill), The Swing (a lane, him on his line), Gill Net (a fence) | `rodsKit`, `moves` on his fight |
 | 11 | Shade | Behind You (a zone), The Veils (a fence), Snuff (a prop: the dark); ultimate The Procession (Nov 30, once on her last heart) | `shadeKit`, `moves` and `proc` on her fight, sim.js `startProcession` |
 | 13 | William the Mechanic | Turret (a summon), Laser (3 rows) | `williamKit`, `kit` on his fight |
@@ -215,3 +215,38 @@ Start with rule 1. Write down their trade, their home and their story in three l
 - [ ] Colours of the place, no glows, sprites, nothing heavy per frame (rule 9)
 - [ ] One bark, first time only, flagged as a proposal (rule 10)
 - [ ] Pitched, picked by Adrian, sim-test checks added, CLAUDE.md line written
+
+---
+
+## Bourbon's redo (Dec 9, built, unseen by Adrian)
+
+**Adrian's calls:** Standing Stone goes (the 2D stone out of nowhere). New: **Sinking Slab** (his mark on the slab you stand on, 1.5 s later it sinks into the drop, rises back later; jump to another) and **Root Lash** (roots whip out of the hall's wall along one row, one after another; jump or dash). His last life gets an ultimate, **A. The floor goes** (sketch: https://claude.ai/artifact/6tsaXQPY9eyBKcHVrwfwvw), with his own protection on top:
+
+- On his last life he goes to the top slab and raises **two of his walls** (his skill, the 2.5D rock wall), at the slab's far left and far right, a gap between each wall and him wide enough to land in. **Shorter** than his normal wall so a double jump from the slab below clears them.
+- Then the slabs sink pair by pair from the outside in, until only a route to him is left.
+- He **stands still** inside the walls: no shots, no other moves. The danger is the floor.
+- **Any shot that lands** on him ends it: the walls go down and every sunk slab rises back to its place. The fight goes on, his last life, no second ultimate.
+- **The rifle goes through** these walls like any other (a reward for saving its rounds).
+- A **real ultimate**: earthquake, grit and pebbles falling from the roof, a low steady screen shake, him raising both hands, an aura round him (in his stone and moss: dust and pebbles lifting round him, his moss runes; no coloured glow).
+
+**Mine, unseen:**
+- Starts like Shade's Procession (`boss.lives === 1`, grounded, not netted), once. The grove is sent home to formation A first (`startShift(game, BOSS, 0)`): formation C's top slab is 80 wide, too narrow for two walls and a gap.
+- The numbers: top slab x 400-560; walls 30 wide at 402-432 and 528-558, about 56 tall (normal is 76); him at 480; each gap about 36 (you are 24). From the slab below the wall's top is about 131 up (a double jump is about 156).
+- The kept route (formation A): bottom middle (350,420), middle left (320,270), upper left (230,195), top. Sinking order: the outer pair (100 and 780 at 270), then 660/345 and 600/195, then 190/345 and 510/270, one pair every 2.5 s, each with 1.5 s of cream marks. Shot through the gap from above or the side counts; walls take no damage while it runs.
+- Sounds: their own (a long rising stone groan for the wind-up, a grind per sinking pair, a deep crack when the walls drop and the slabs rise).
+
+**Adrian, Dec 9, later:** Groundswell goes too; the Little Ones stay. His kit: Sinking Slab, Root Lash, The Little Ones, the Shift, and the ultimate, named **The Last Stone**. Sounds: his kit first, the other bosses one at a time later.
+
+**Built Dec 9 (mine, unseen):** Sinking Slab first at 15 s then every 28 (warning 1.5 s, sinks 1 s, under 6 s, rises 1.2 s; never his
+own slab; a slab under the drop is no floor, so bots stop counting on it and a respawn over it moves to the nearest slab up); Root Lash
+first at 25 s then every 30, from the wall on his side along your row (warning 1.5 s, runs the arena in 1.2 s, push 40, a jump of 26
+clears it), drawn from the screen's edge, sagging into the row's gaps with its shadow on the slabs; the Little Ones at 32 s; barks
+"Nothing here holds you up.", "The roots were here first.", "Then I'll be the last stone." (proposals). The Last Stone: 2 s rise in an
+arc to the top slab, walls 56 tall 22 in from its ends (gap 31, you are 24; their broken foot drawn at 0.6 so it stays on the stone),
+pairs every 2.5 s from 1 s after the walls, the hall quaking (`quake`: low shake, grit off the roof) all through, you respawn over the
+upper left slab. Sounds all new (audio.js `sinkcall`... `lastend`). Dev `?campaign=1&moss10=1&bk=sink|lash|little|last`.
+/rate Dec 9, two rounds: 8.5 each. Fixed: the root hole floating at x 960 (now the screen's edge), roots like rattan/barbed wire
+(tapered, braided, grain, sag, shadow), the aura's square pebbles then pale bubbles (rough lit chips, off his face), the walls' foot
+hanging off the slab, dust clouds piling up through the quake, a respawn over a sunk slab dying again and again. Left: the roots come
+out of the off-screen dark, not a wall you see; nothing of his (roots, chips) takes the hall's lamp light; the moss on the roots is
+evenly spaced dots; Sinking Slab's mark is a plain rounded box; the HUD's spine sits close over the top slab's walls.

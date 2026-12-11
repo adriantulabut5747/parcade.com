@@ -84,8 +84,13 @@ cut or shot), ask whether it's Parker's. If it is, write it in the ledger below 
   takes it by the handle and leaves with it; the card knocks
   the Boss's own little crown off and it rolls down the drain (mine). Lines changed: lastcall.js `L3`/`L4`/`L10`, Through's `L6`,
   vent.js's "the case is ours". Dec 6, later: Area 13's cell film hands over the shut Black Case (cage.js), and Harrow's call names it.
+- **The Boss is a spy, a secret agent** (Adrian, Dec 8). That's why, tortured in Area 13's Kennel Block for the Black Case's code
+  he never knew, he won't give up either brother: he lies that he's never seen the Sniper (docs/kennel.md). Open: whose agent he is,
+  and when it comes out. Parcademy knows Parker isn't dead (his, Dec 8; Kalpe's "Nobody kills Parker." stands); the Sniper still thinks
+  he is. Parcademy took The Boss at Area 4's raid because Number One wants him alive (Calli's line).
 - **Otto, the Foreman** (Adrian picked him, Nov 30, of my three: Otto, Silas the Warden, Marta the Sapper): a new hero, one of
-  Numbers 10-1, Chapter 2's fight in Area 13's base. The man who dug the base: a slow, quiet giant, riveted iron apron, scorched
+  Numbers 10-1, Chapter 2's fight in Area 13's base (built as a body Dec 8, otto.js; first seen in Chapter 1 on the armoury's lip, Area 13,
+  throwing you down the shaft with his hammer, then walking west after William and Shade). The man who dug the base: a slow, quiet giant, riveted iron apron, scorched
   gloves, welding visor up on a bald head, a sledgehammer with a furnace-hot head. His furnace hall is on the base's far west (left),
   not below. Kit (mine, unpicked): Ground Strike (a shockwave along the floor), Furnace Door (a wall of fire down the hall), Pillar
   (a roof prop smashed, rock down). Your shots knock him back but never stop him walking; Parker beats him by shooting the crucible's
@@ -176,11 +181,13 @@ fix its row.
 | 9 | Dust and pebbles falling from the cave roof while you open the gates; swiftlets scatter before you reach them | Parker crossing above you the whole time (**his**: he's above you) |
 | 10 | Bourbon's boulder (**his**, built); his lines hint at it, never name him: "That plate was set for someone else.", "He put me through stone", last words "You're not... the only one." (**his** picks, Dec 5) | Parker's fault, the same fight or the next (**his**) |
 | 11 | The statue's head already down; the surge; the cave-in on the way on | Parker toppled the head, opened a sluice upstream, blew the passage behind him |
-| 13 | A boom off to the west ends the cell talk; William and Shade run to it; past the stair hole the west corridor ends at a barred gate, dogs and guards behind it, a red glow beyond; the camera stops there and you go down (**his**, Nov 30) | **His:** Parker fights Otto in the furnace hall, William and Shade with Otto; Parker beats Otto only, then walks the top corridor left to right, past your broken cage, out the door on its right |
+| 13 | A boom off to the west ends the cell talk; William and Shade run to it; past the stair hole the west corridor ends at a barred gate, dogs and guards behind it, a red glow beyond; the camera stops there and you go down (**his**, Nov 30) | **His:** Parker fights Otto in the furnace hall, William and Shade with Otto; Parker beats Otto only, then walks the top corridor left to right, past your broken cage, out the door on its right. Dec 8 (**his**): in Chapter 1 you see the three of them heading there: William and Shade run the armoury's gallery west, Otto throws you off the lip and walks after them |
 | Mae | The crane falls and makes a bridge (rescue.js) | Parker crosses it later and sees it broken (**his**) |
 | 17 | The hangar's smoke and the orange flicker behind the ridge (workbench.js, Dec 5); in "The Smoke" William sits on his walkway watching it through a spyglass, doesn't know what it is (entrance.js, Dec 6, built) | **His:** Parker's fight at the hangar has just ended (the Ch 2 arena of Area 18's redo); nobody says so |
 | 18 | The wreck at Every Blade's start (blades.js) | Parker's fight there, hours earlier |
 | 4 | The list from the Boss's coat has its top ten names (10 to 1) torn off; in the tunnel: "Someone else is still holding those." (descent.js, Dec 6) | Mine, unconfirmed: Parker has the top half (his targets are 10 to 1); how he got it before the Boss's coat reached the Sniper is open |
+| 18 | William's hangar wrecked (hangart.js, built Dec 9): the end wall into it torn open, a riveted plate driven through it; the lining ripped off the back wall to the rock, a plate wedged there; a strut bent at its knuckle, a snapped drive chain, a ribbed cowling, a burnt-out furnace drum, scorch, cut floors, the high gantry's end torn and hanging, a deck that gives way. Nobody, no body, nothing that reads as a dragon | Parker killed a Parcademy number there that night: the rider of a metal, mechanical dragon (**his**, Dec 5; number and power undecided). The hangar is Chapter 2's arena for that fight (**his**) |
+| 18 | The store bay runs on past a rack wedged across it, boards nailed over it (storeroom.js, built Dec 9, unseen): a round hole cut through the ceiling slab, its plug in two on the floor, a knotted rope down from it, a lantern left lit on a crate, a coal sack split and boot prints through the dust going on left into the dark. Nobody there, no way past | **His (Dec 9):** Parker was there, the room is Chapter 2's (his pick of three, "his way in"). Mine: he came down the rope through the hole and went on left; what he came for, where the room leads and who barred it are open |
 
 Dropped Nov 29 (his routes below): Big Juno's crate (Parker never takes the Sniper's long way in Area 1; the drain grate came back Dec 5, his: Parker cut it),
 Larchfall's notice and blade, Rootwater's sprung trap (Parker isn't in Areas 4-9's places).

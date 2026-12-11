@@ -13,8 +13,13 @@ import { cone, lampBeam } from './hotel.js';
 import { PISTOL, RIFLE } from './sim.js';
 import { STATES, stand } from './sniper.js';
 import { soldierBody, BUFF as SB } from './soldier.js';
+import { ottoBody, OTTO_K, sledgeReach, sledgeHead } from './otto.js';
+import { williamBody } from './william.js';
+import { shadeBody } from './shade.js';
 import { BARRELS, CART, CEIL, CELL, DARK, GEAR, DOORS, FLOORS, FORK, GATE, HURDLES, LEFT, MESS, O, PARTS, RIGHT, ROOF_DROP, ROOMS, SOLDIERS, SPACES, SUMP, TRICK, TRICKS, TROPHY, VENTS, WEST, ZIP, barrelY } from './clockmap.js';
 import { TAU, INKD, ell, poly, seg, box, panel, rivet, contact, wear, crate, drum, keg, forklift, hang, banner, planks, stones, moss, sackPile, PROP, duct } from './clockwh.js';
+// Dec 8: the cell is the Kennel Block (kennel.js paints it, docs/kennel.md).
+import { vaultWall, kennelWall, kennelFloor, kennelProps, PROPS_BOX, KENNEL_FACE, kennelLights } from './kennel.js';
 
 const STEP_MS = 1000 / 30;
 const clamp = (u) => Math.max(0, Math.min(1, u));
@@ -25,9 +30,6 @@ const h2 = (a, b = 0) => {
   return v - Math.floor(v);
 };
 const at = (dx) => O + dx;
-const LOFT = 112;
-// The caged lamp on the wall under William's loft.
-const CELL_LAMP = { x: CELL.x - 362, y: CELL.y - 74 };
 const SOLDIER_LOOK = { color: '#8a1c1c', warm: false };
 const wob = (x, k = 0) => Math.sin(x * 0.013 + k) * 12 + Math.sin(x * 0.037 + k * 2.1 + 1) * 7;
 
@@ -74,15 +76,16 @@ function drawKatana(g, gun, y) {
   ell(g, '#c9a24a', 1, y, 1, 2.9);
 }
 const SOLDIERS_C = new Map();
-function soldier(kind, i = 0) {
-  const key = `${kind}${i}`;
+// v: which of soldier.js's LOOKS (Dec 9: every man his own look); each look's frames baked once.
+function soldier(kind, i = 0, v = 0) {
+  const key = `${kind}${i}|${v}`;
   let c = SOLDIERS_C.get(key);
   if (c) return c;
   c = canvas(240, 200);
   const g = c.getContext('2d');
   g.scale(2, 2);
   g.translate(52, 86);
-  const o = { t: 0, pose: undefined, walkD: null, aim: null };
+  const o = { t: 0, pose: undefined, walkD: null, aim: null, v };
   let reach = null;
   let gun = null;
   o.pose = kind === 'run' || kind === 'blade' || kind === 'prun' ? STATES.run[1](i) : stand();
@@ -135,6 +138,22 @@ function soldier(kind, i = 0) {
     o.aim = i ? -0.18 : 0;
     reach = [[8 + k, -26], [15 + k, -27]];
   }
+  // Dec 8 (Adrian's pick: the lip's guard boots you off): a front kick, the katana held back low. i 0 the knee chambered, 1 the heel
+  // driven out at chest height, his weight back over the planted foot.
+  if (kind === 'kick') {
+    const out = i === 1;
+    o.pose = {
+      ...stand(),
+      hy: -16.5 + (out ? 0.8 : 0),
+      feet: [out ? { x: 17, y: -13, ang: -1.35, st: false } : { x: 7, y: -9, ang: 0.6, st: false }, { x: -4, y: 0, ang: 0, st: true }],
+      lean: out ? -0.22 : -0.08,
+    };
+    gun = 'katana';
+    reach = out ? [[-6, -26], [-9, -22]] : [[-3, -24], [-6, -21]];
+    o.aim = 2.6;
+  }
+  // Dec 10, later (the Garage): limp, the forklift's had him: arms and legs loose, no gun (thrown, on its forks, run over).
+  if (kind === 'limp') o.pose = { ...STATES.tumble[1](0), face: 'hurt' };
   // The cook: an arm back to throw.
   if (kind === 'cook') reach = i ? [[16, -30], [8, -18]] : [[-14, -40], [8, -18]];
   // Up from behind cover, arms on the top of it.
@@ -143,8 +162,96 @@ function soldier(kind, i = 0) {
   SOLDIERS_C.set(key, c);
   return c;
 }
-export function stampSoldier(g, kind, i, x, y, f = 1, size = 1) {
-  const c = soldier(kind, i);
+// ---------- Otto, the Foreman (Dec 8, Adrian's pick: he replaces the armoury's katana guard; otto.js his body) ----------
+// His poses, facing right, feet at 0, his own units (stamped OTTO_K up): `grip` his near hand on the haft's knob, `a` the haft's angle.
+// rest: the head down on the stone in front, his hands stacked on the knob. up 0-1: the hammer coming up, then held back over his head
+// (the tell). swing: coming through. slam: the head on the stone, his weight down over it. carry: on his shoulder; i 1 looking down.
+// walk i 0-7: carrying it, a slow step.
+const OTTO_P = {
+  rest: () => ({ P: { ...stand(), feet: [{ x: 5, y: 0, ang: 0, st: true }, { x: -4, y: 0, ang: 0, st: true }], lean: 0.04, face: 'menace' }, grip: [12, -24], a: 0.94 }),
+  up: (i) =>
+    i === 0
+      ? { P: { ...stand(), lean: -0.06, feet: [{ x: 6, y: 0, ang: 0, st: true }, { x: -5, y: 0, ang: 0, st: true }], face: 'focus' }, grip: [9, -34], a: -1.45, farOn: 1.5 }
+      : { P: { ...stand(), hy: -15, lean: -0.15, feet: [{ x: 7, y: 0, ang: 0, st: true }, { x: -6, y: 0, ang: 0.1, st: true }], face: 'effort' }, grip: [1, -42], a: -2.35, farOn: 1.5 },
+  swing: () => ({ P: { ...stand(), hy: -14.5, lean: 0.2, feet: [{ x: 8, y: 0, ang: 0, st: true }, { x: -7, y: 0, ang: 0.1, st: true }], face: 'effort' }, grip: [12, -32], a: -0.5 }),
+  slam: () => ({ P: { ...stand(), hy: -11, lean: 0.45, feet: [{ x: 10, y: 0, ang: 0, st: true }, { x: -9, y: 0, ang: 0.15, st: true }], face: 'effort' }, grip: [11, -17], a: 0.55 }),
+  // Dec 8, latest (Adrian: two swings you dodge before the big one): wind the hammer drawn back high; sweep through at your chest; windlow
+  // drawn back low; low swept through at your shins.
+  wind: () => ({ P: { ...stand(), lean: -0.12, feet: [{ x: 7, y: 0, ang: 0, st: true }, { x: -6, y: 0, ang: 0.1, st: true }], face: 'effort' }, grip: [-2, -31], a: Math.PI + 0.12, farOn: 4 }),
+  sweep: () => ({ P: { ...stand(), hy: -15.4, lean: 0.15, feet: [{ x: 9, y: 0, ang: 0, st: true }, { x: -7, y: 0, ang: 0.15, st: true }], face: 'effort' }, grip: [14, -28], a: -0.1, farOn: 3.5 }),
+  windlow: () => ({ P: { ...stand(), hy: -14, lean: 0.2, feet: [{ x: 8, y: 0, ang: 0, st: true }, { x: -7, y: 0, ang: 0.1, st: true }], face: 'effort' }, grip: [-1, -22], a: Math.PI - 0.35, farOn: 4 }),
+  low: () => ({ P: { ...stand(), hy: -13, lean: 0.35, feet: [{ x: 10, y: 0, ang: 0, st: true }, { x: -8, y: 0, ang: 0.15, st: true }], face: 'effort' }, grip: [12, -18], a: 0.25 }),
+  carry: (i) => ({ P: { ...stand(), lean: 0.03, tilt: i ? 0.3 : 0, face: 'menace' }, grip: [7, -27], a: -2.75, far: [-3, -15] }),
+  walk: (i) => ({ walkD: (i / 8) * 25, grip: [7, -27], a: -2.75, far: [-3, -15] }),
+  // Dec 9 (Adrian: he runs out of the cell with William, and along the armoury's gallery): a sprint, the hammer on his shoulder.
+  run: (i) => ({ walkD: (i / 8) * (24 / 0.35), run: true, grip: [7, -27], a: -2.75, far: [-3, -15] }),
+};
+// World units one run or walk cycle of his covers (his body's own, times his size): frame = distance / (this / 8).
+export const OTTO_STRIDE = { walk: 25 * OTTO_K, run: (24 / 0.35) * OTTO_K };
+// Where his hammer's head is (world), last stamped: station.js lights it, hot, over the room's light. gal: [x, time] where he is on the
+// armoury's gallery (station.js), for knock.js to leap from.
+export const OTTO = { glow: null, away: null, gal: null };
+const OTTO_C = new Map();
+// Baked at world size: 130 x 124 round his feet, 2 pixels a unit (wide for the hammer drawn back behind him).
+function ottoSprite(kind, i) {
+  const key = `${kind}${i}`;
+  let c = OTTO_C.get(key);
+  if (c) return c;
+  c = canvas(260, 248);
+  const g = c.getContext('2d');
+  g.scale(2, 2);
+  g.translate(56, 110);
+  g.scale(OTTO_K, OTTO_K);
+  const p = OTTO_P[kind](i);
+  // Lifting it over his head both hands are together at the knob (Dec 8, /rate: the far glove showed by his ear like a muff).
+  const reach = p.far ? [p.far, p.grip] : sledgeReach(p.grip, p.a, p.farOn);
+  ottoBody(g, { t: 0, pose: p.P, walkD: p.walkD ?? null, run: !!p.run }, reach, p.a);
+  OTTO_C.set(key, c);
+  return c;
+}
+// Where his hammer's head is in one of his frames, from his feet (world units, facing right).
+export const ottoHeadAt = (kind, i) => {
+  const p = OTTO_P[kind](i);
+  const h = sledgeHead(p.grip, p.a);
+  return [h[0] * OTTO_K, h[1] * OTTO_K];
+};
+// Stamped like the soldiers; returns where the hammer's head is.
+export function stampOtto(g, kind, i, x, y, f = 1) {
+  const c = ottoSprite(kind, i);
+  g.save();
+  g.translate(x, y);
+  g.scale(f, 1);
+  g.drawImage(c, -56, -110, 130, 124);
+  g.restore();
+  const p = OTTO_P[kind](i);
+  const h = sledgeHead(p.grip, p.a);
+  OTTO.glow = [x + f * h[0] * OTTO_K, y + h[1] * OTTO_K, performance.now()];
+  return OTTO.glow;
+}
+// William and Shade on the run (Dec 8, Adrian: across the armoury's gallery, right to left, before the lip): baked frames of their run.
+const RUNNERS = new Map();
+export function stampRunner(g, who, i, x, y, f = 1, alpha = 1) {
+  const key = `${who}${i}`;
+  let c = RUNNERS.get(key);
+  if (!c) {
+    c = canvas(240, 200);
+    const h = c.getContext('2d');
+    h.scale(2, 2);
+    h.translate(52, 86);
+    // A sprint's cycle is 24 / 0.35 of their units (sniper.js gait); eight frames round it.
+    const o = { t: 0, walkD: (i / 8) * (24 / 0.35), run: true, skin: true };
+    (who === 'will' ? williamBody : shadeBody)(h, o, 0, 0, false, { color: '#8a1c1c', warm: false }, null, null, null);
+    RUNNERS.set(key, c);
+  }
+  g.save();
+  g.globalAlpha = alpha;
+  g.translate(x, y);
+  g.scale(f, 1);
+  g.drawImage(c, -52, -86, 120, 100);
+  g.restore();
+}
+export function stampSoldier(g, kind, i, x, y, f = 1, size = 1, v = 0) {
+  const c = soldier(kind, i, v);
   g.save();
   g.translate(x, y);
   g.scale(f * size, size);
@@ -215,8 +322,11 @@ export const rockAt = (x, y) => rockTile(((Math.floor(x / T) * 7 + Math.floor(y 
 // ---------- The dug spaces ----------
 const top = (s) => s.y - s.h;
 // The ceiling lamps of a space, where their light is (the light map) and where their fittings hang (the picture).
+// The cell's own space (the Kennel Block lights itself: kennel.js `kennelLights`, cage.js swings the chair's lamp).
+const isCell = (s) => s.y === CELL.y && s.x0 < CELL.x && s.x1 > CELL.x;
 function lampsOf(s) {
   const t = top(s);
+  if (isCell(s)) return [];
   if (s.lining === 'bunker') {
     // The War Room's pendants, each on a rod from a rib; y is the bulb, fy where its light lands (on William's loft for the two over it).
     const out = [];
@@ -228,7 +338,7 @@ function lampsOf(s) {
       // Dec 8: the workshop's hang 20 lower, clear of the duct along its wall.
       const y = t + Math.min(54, s.h * 0.3) + (s.x0 < CELL.x && s.x1 > CELL.x ? 20 : 0);
       if (s.y === CELL.y && x > GEAR.x - GEAR.r - 40 && x < GEAR.x + GEAR.r + 160) continue;
-      const fy = s.y === CELL.y && x > CELL.x - 600 && x < CELL.x - 44 ? CELL.y - LOFT : s.y;
+      const fy = s.y;
       out.push({ x, y, fy, beam: fy - y - 6, pend: true });
     }
     return out;
@@ -255,6 +365,7 @@ const alarmY = (s) => top(s) + (s.x0 < CELL.x && s.x1 > CELL.x ? 72 : 37);
 // The alarm's caged lamps in a bunker space; the one that would sit on William's shelves moves past them.
 function alarmsOf(s) {
   const out = [];
+  if (isCell(s)) return out;
   for (let x = s.x0 + 260; x < s.x1 - 60; x += 560) {
     if (s.y === CELL.y && x > GEAR.x - GEAR.r - 40 && x < GEAR.x + GEAR.r + 160) continue;
     out.push(s.y === CELL.y && x > CELL.x - 420 && x < CELL.x - 220 ? CELL.x - 100 : x);
@@ -451,6 +562,15 @@ const spaceArt = (s) =>
   baked(`space${s.x0},${s.x1},${s.y},${s.h}`, [s.x0 - 12, top(s) - 12, s.x1 - s.x0 + 24, s.h + 50], (g) => {
     const t = top(s);
     const w = s.x1 - s.x0;
+    if (isCell(s)) {
+      // The Kennel Block's vault: raw rock with a brick arcade cut into it (kennel.js).
+      vaultWall(g, s, (h, x, y, ww, hh) => {
+        h.globalAlpha = 0.55;
+        for (let xx = Math.floor(x / T) * T; xx < x + ww; xx += T) for (let yy = Math.floor(y / T) * T; yy < y + hh; yy += T) put(h, rockAt(xx, yy), xx, yy);
+        h.globalAlpha = 1;
+      });
+      return;
+    }
     if (s.lining === 'bunker') {
       bunkerWall(g, s.x0, t, w, s.h + 28, s.x0 % 977);
       // The ceiling: the slab's soffit, a pipe with its brackets; a skirting strip along the floor.
@@ -574,7 +694,7 @@ const spaceArt = (s) =>
 const FACE = {
   tile: ['#7b8083', '#3c4043'], slab: ['#8a8070', '#4a443c'], grate: ['#7d858a', '#363b3f'], scaffold: ['#93714a', '#3a3f43'],
   planks: ['#9a7746', '#5a4226'], rock: ['#6a5e50', '#30291f'], jetty: ['#8c6a40', '#4a3820'], boards: ['#86603c', '#4e3620'],
-  moss: ['#66734f', '#38402e'], table: ['#9a7348', '#5e4428'], crates: ['#9a7446', '#4e3620'],
+  moss: ['#66734f', '#38402e'], table: ['#9a7348', '#5e4428'], crates: ['#9a7446', '#4e3620'], kennel: KENNEL_FACE,
 };
 // Every floor here is indoors, so it has the rooms' depth (depth.js ROOM_BACK, ROOM_FRONT): its top seen from its back edge to its front
 // edge, fighters on its middle line; a rounded shoulder at the front; its face; the end facing the middle of the screen drawn live.
@@ -716,6 +836,7 @@ const floorArt = (f) =>
       for (let x = f.x + 60 + h2(f.x, 1) * 40; x < f.x + f.w - 10; x += 90 + h2(x, 2) * 50) seg(g, 'rgba(30,18,8,.4)', 1.2, [[x, yb(x) + 1], [x, yf(x) - 1]]);
     }
     if (k === 'grate') for (let x = f.x + 6; x < f.x + f.w; x += 9) seg(g, 'rgba(0,0,0,.3)', 1, [[x + 2, yb(x)], [x, yf(x)]]);
+    if (k === 'kennel') kennelFloor(g, f, yb, yf);
     // Worn into the stone along the walk: a few long smears where feet go, a crack or two; never spots.
     if (k === 'rock') {
       for (let x = f.x + 40 + h2(f.x, 3) * 80; x < f.x + f.w - 60; x += 210 + h2(x, 3) * 200) {
@@ -964,157 +1085,10 @@ function workbench(g, cx, fy) {
   poly(g, '#a8a08a', [[cx + 16, y], [cx + 20, y - 3], [cx + 28, y - 2.4], [cx + 31, y]]);
 }
 const INSIDE = {
-  cell(g, r) {
-    // William's loft: the platform the talk is up on (cage.js LOFT_H), its rail, the stairs down at its far end, his shelves.
-    // Nov 30, later (Adrian: textures to triple A): a real timber frame, painted lit for the light map. The deck with its top seen and a
-    // fascia, posts on steel shoes with knee braces, a rail, the stair on its stringer; his shelves over the bench; the tool board,
-    // drawers and caged lamp on the wall under it, and the dark under the deck baked here.
-    const loft = r.y - LOFT;
-    const x0 = r.x0;
-    const x1 = CELL.x - 44;
-    const fy = r.y + BACK;
-    const WOOD = '#8a6440';
-    // On the wall under the deck: the tool board (wrench, hammer, saw, a coil of cable), the drawers, the caged lamp.
-    const tb = x0 + 250;
-    // Dec 8 (Adrian: the hammer was nearly his size): the board 0.42 about its foot, hung over a workbench at a man's height.
-    workbench(g, tb + 75, fy);
-    g.save();
-    g.translate(tb + 75, fy - 32);
-    g.scale(0.42, 0.42);
-    g.translate(-(tb + 75), -(r.y - 42));
-    panel(g, tb, r.y - 100, 150, 58, '#7a6444', 2);
-    for (let y = r.y - 92; y < r.y - 46; y += 9) for (let x = tb + 8; x < tb + 146; x += 9) ell(g, 'rgba(30,20,10,.35)', x, y, 0.9, 0.9);
-    seg(g, INKD, 5, [[tb + 20, r.y - 88], [tb + 24, r.y - 52]]);
-    seg(g, '#9a9ea0', 3, [[tb + 20, r.y - 88], [tb + 24, r.y - 52]]);
-    g.strokeStyle = '#9a9ea0';
-    g.lineWidth = 2.6;
-    g.beginPath();
-    g.arc(tb + 19.5, r.y - 91, 4.5, 0.5, TAU - 0.7);
-    g.stroke();
-    seg(g, INKD, 5, [[tb + 44, r.y - 84], [tb + 44, r.y - 50]]);
-    seg(g, '#9a6a3a', 3, [[tb + 44, r.y - 84], [tb + 44, r.y - 50]]);
-    panel(g, tb + 36, r.y - 90, 18, 7, '#5a5e62', 1);
-    poly(g, INKD, [[tb + 64, r.y - 90], [tb + 104, r.y - 86], [tb + 104, r.y - 72], [tb + 64, r.y - 80]]);
-    poly(g, '#a8acae', [[tb + 65, r.y - 89], [tb + 103, r.y - 85.4], [tb + 103, r.y - 73.4], [tb + 65, r.y - 81]]);
-    for (let x = tb + 67; x < tb + 103; x += 3) seg(g, 'rgba(40,40,40,.5)', 0.8, [[x, r.y - 80.6 + (x - tb - 65) * 0.2], [x + 1.5, r.y - 78 + (x - tb - 65) * 0.2]]);
-    panel(g, tb + 104, r.y - 90, 12, 18, '#6a3e22', 3);
-    for (const [rr, c] of [[11, INKD], [9.4, '#7a3a24'], [6, '#7a6444']]) ell(g, c, tb + 132, r.y - 66, rr, rr);
-    g.restore();
-    contact(g, x0 + 460, fy, 44, 0.7);
-    g.save();
-    g.translate(x0 + 460, fy);
-    g.scale(0.62, 0.62);
-    g.translate(-(x0 + 460), -fy);
-    panel(g, x0 + 428, fy - 46, 64, 46, '#5d6b60', 2);
-    for (let k = 0; k < 3; k++) {
-      panel(g, x0 + 433, fy - 42 + k * 14, 54, 11, '#66766a', 1, 0.6);
-      panel(g, x0 + 454, fy - 38 + k * 14, 12, 3, '#c9a24a', 1);
-    }
-    g.restore();
-    panel(g, CELL_LAMP.x - 3, CELL_LAMP.y - 16, 6, 8, '#3a3c3e', 1);
-    ell(g, INKD, CELL_LAMP.x, CELL_LAMP.y, 9, 8);
-    ell(g, '#ffe2a8', CELL_LAMP.x, CELL_LAMP.y, 7.2, 6.2);
-    ell(g, '#fff6dc', CELL_LAMP.x - 1.5, CELL_LAMP.y - 1.5, 3, 2.4);
-    for (const dx of [-4, 0, 4]) seg(g, '#2a2a28', 1.3, [[CELL_LAMP.x + dx, CELL_LAMP.y - 7.5], [CELL_LAMP.x + dx * 1.2, CELL_LAMP.y + 7.5]]);
-    seg(g, '#2a2a28', 1.3, [[CELL_LAMP.x - 8.5, CELL_LAMP.y], [CELL_LAMP.x + 8.5, CELL_LAMP.y]]);
-    // The dark under the deck: deepest against it, easing toward the floor (light comes from above).
-    g.fillStyle = vgrad(g, loft + 10, fy, [[0, 'rgba(6,4,3,.62)'], [0.35, 'rgba(6,4,3,.32)'], [1, 'rgba(6,4,3,.12)']]);
-    g.fillRect(x0, loft + 10, x1 - x0 + 6, fy - loft - 10);
-    // The posts on their shoes, a knee brace either side into the bearer.
-    for (let x = x0 + 40; x < x1; x += 160) {
-      for (const d of [-1, 1]) {
-        const bx = x + 6 + d * 34;
-        if (bx < x0 + 4 || bx > x1 - 4) continue;
-        seg(g, INKD, 7, [[x + 6, loft + 54], [bx, loft + 20]]);
-        seg(g, '#6e4e30', 4.6, [[x + 6, loft + 54], [bx, loft + 20]]);
-      }
-      panel(g, x, loft + 14, 12, fy - loft - 14, '#76563a', 2);
-      panel(g, x - 4, fy - 9, 20, 9, '#55595c', 1);
-    }
-    panel(g, x0, loft + 12, x1 - x0, 8, '#5a3e26', 1);
-    // The deck: its top seen back to front, then the fascia, the crest the brightest line; bolts along it; the end carried round.
-    poly(g, '#a07a4c', [[x0, loft - 11], [x1, loft - 11], [x1, loft - 3], [x0, loft - 3]]);
-    g.fillStyle = vgrad(g, loft - 11, loft - 3, [[0, 'rgba(0,0,0,.3)'], [1, 'rgba(255,240,210,.12)']]);
-    g.fillRect(x0, loft - 11, x1 - x0, 8);
-    seg(g, 'rgba(40,24,10,.35)', 0.8, [[x0, loft - 7], [x1, loft - 7]]);
-    planks(g, x0, loft - 3, x1 - x0, 15, 7, ['#7e5836', '#74502f', '#88623e'], 7);
-    g.fillStyle = vgrad(g, loft - 3, loft + 12, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.35)']]);
-    g.fillRect(x0, loft - 3, x1 - x0, 15);
-    seg(g, 'rgba(255,236,200,.7)', 1.4, [[x0 + 1, loft - 3], [x1 - 1, loft - 3]]);
-    for (let x = x0 + 30; x < x1 - 10; x += 64) rivet(g, x, loft + 5, 1.3);
-    poly(g, INKD, [[x1, loft - 12], [x1 + 6, loft - 9], [x1 + 6, loft + 14], [x1, loft + 13]]);
-    poly(g, '#5e4228', [[x1, loft - 11], [x1 + 5, loft - 8.5], [x1 + 5, loft + 12.5], [x1, loft + 12]]);
-    // The rail: posts, a top rail lit along its top, a mid rail.
-    for (let x = x0 + 150; x < x1; x += 120) panel(g, x, loft - 42, 5, 32, '#76563a', 1);
-    panel(g, x0 + 148, loft - 45, x1 - x0 - 146, 5, WOOD, 2);
-    // The stair: the stringer under it, treads with their nosings lit and a shade under each, a newel and handrail.
-    seg(g, INKD, 13, [[x0 + 22, loft + 10], [x0 + 142, r.y - 6]]);
-    seg(g, '#5e4228', 10, [[x0 + 22, loft + 10], [x0 + 142, r.y - 6]]);
-    // Dec 8: twelve treads at a real rise (six at 18 were knee-high steps for him).
-    for (let i = 0; i < 12; i++) {
-      const tx = x0 + 22 + i * 10;
-      const ty = loft + 4 + i * 9.5;
-      g.fillStyle = 'rgba(0,0,0,.35)';
-      g.fillRect(tx + 2, ty + 4, 18, 3);
-      panel(g, tx, ty, 20, 4, WOOD, 1);
-    }
-    seg(g, INKD, 9, [[x0 + 50, loft + 12], [x0 + 170, r.y - 6]]);
-    seg(g, '#6a4a2c', 6.4, [[x0 + 50, loft + 12], [x0 + 170, r.y - 6]]);
-    panel(g, x0 + 162, fy - 50, 8, 50, '#76563a', 1);
-    seg(g, INKD, 5.4, [[x0 + 166, fy - 50], [x0 + 26, loft - 32]]);
-    seg(g, WOOD, 3, [[x0 + 166, fy - 50], [x0 + 26, loft - 32]]);
-    panel(g, x0 + 21, loft - 38, 7, 28, '#76563a', 1);
-    // His shelves over the bench, on steel brackets: tins, jars, a coil of wire, a gear, a box, a bottle, never two alike in a row.
-    // Dec 8: the shelves and their jars 0.6 (a jar was half his head).
-    g.save();
-    g.translate(x0 + 253, loft - 70);
-    g.scale(0.6, 0.6);
-    g.translate(-(x0 + 253), -(loft - 70));
-    for (const [y, sd] of [[loft - 124, 1], [loft - 84, 2]]) {
-      for (const bx of [x0 + 204, x0 + 298]) {
-        poly(g, INKD, [[bx - 1, y + 5], [bx + 9, y + 5], [bx - 1, y + 15]]);
-        poly(g, '#7a7c7e', [[bx, y + 5.5], [bx + 7, y + 5.5], [bx, y + 13]]);
-      }
-      const rr = seeded(sd * 31);
-      for (let x = x0 + 196, k = sd; x < x0 + 312; k++) {
-        const kind = k % 6;
-        const c = ['#c9a24a', '#8a8e92', '#6a3a24', '#b8902e', '#5a6a5e'][Math.floor(rr() * 5)];
-        if (kind === 0) {
-          panel(g, x, y - 16, 12, 16, c, 2);
-          box(g, 'rgba(240,226,190,.8)', x + 1, y - 11, 10, 5, 1);
-          x += 16;
-        } else if (kind === 1) {
-          box(g, INKD, x - 0.5, y - 19, 13, 19, 4);
-          box(g, 'rgba(150,110,50,.85)', x + 1, y - 14, 10, 13, 3);
-          box(g, '#c9a24a', x + 1, y - 18, 10, 4, 1);
-          box(g, 'rgba(255,244,214,.35)', x + 2.5, y - 12, 2, 8, 1);
-          x += 16;
-        } else if (kind === 2) {
-          for (const [rd, cc] of [[8, INKD], [6.8, '#b0642a'], [3.4, '#3a2a1c']]) ell(g, cc, x + 8, y - 7.5, rd, rd * 0.95);
-          x += 19;
-        } else if (kind === 3) {
-          for (let a = 0; a < 8; a++) ell(g, '#8a8e92', x + 9 + Math.cos((a / 8) * TAU) * 8, y - 9 + Math.sin((a / 8) * TAU) * 8, 2, 2);
-          for (const [rd, cc] of [[7.5, INKD], [6.2, '#8a8e92'], [2.4, '#3a3c3e']]) ell(g, cc, x + 9, y - 9, rd, rd);
-          x += 21;
-        } else if (kind === 4) {
-          panel(g, x, y - 12, 22, 12, '#6e5032', 1);
-          panel(g, x + 8, y - 9, 6, 3, '#c9a24a', 1);
-          x += 26;
-        } else {
-          box(g, INKD, x + 1.5, y - 22, 9, 22, 3);
-          box(g, '#2a3a24', x + 3, y - 15, 6, 14, 2);
-          box(g, '#2a3a24', x + 4.5, y - 21, 3, 7, 1);
-          box(g, 'rgba(220,240,210,.25)', x + 4, y - 13, 1.4, 9, 1);
-          x += 14;
-        }
-      }
-      panel(g, x0 + 190, y, 126, 6, '#7a5232', 1);
-    }
-    g.restore();
-    // The pulley's beam over the cage.
-    panel(g, CELL.x - 90, CELL.y - 312, 180, 12, '#4a4e52', 2);
-    // Dec 8 (Adrian: vents to fill the bare wall up high): a duct from past his shelves to the far wall, registers over the floor.
-    duct(g, x0 + 330, r.x1, r.y - 253, 17, { t: r.y - 270, regs: [x0 + 520, CELL.x + 200, CELL.x + 470], capL: true, pipe: false });
+  cell(g) {
+    // Dec 8: the Kennel Block's back wall (kennel.js): tiles and shackles behind the chair, the stair to the doorway, the rack, the reel,
+    // the alarm lamp, the kennel stacks with what's in them, the rail the men hang from. William's loft, shelves and gramophone are gone.
+    kennelWall(g);
   },
   barracks(g, r) {
     // A bunk hall caught mid-alarm, on the spoils of the Boss's train: bunks on his crown crates, winery cases for stools, a keg for a
@@ -1952,6 +1926,8 @@ export function drawClockWorld(g, road, camp, l, right, now) {
     floorEnd(g, f, vx);
   }
   for (const j of JOINS) if (seen(j.x - 10, j.x + 10)) sill(g, j);
+  // The Kennel Block's chairs, table, tray, bucket and the kennel under the cage, on the floor (kennel.js).
+  if (seen(PROPS_BOX[0], PROPS_BOX[0] + PROPS_BOX[2])) put(g, baked('kprops', PROPS_BOX, kennelProps));
   const near = doorBodies(camp);
   for (const p of PARTS) {
     if (p.gate || !seen(p.x - 60, p.x + 60)) continue;
@@ -2018,7 +1994,7 @@ export function drawClockWorld(g, road, camp, l, right, now) {
       g.save();
       g.translate(x + k * 26 * FORK.dir, FORK.y - 4 - Math.sin(k * Math.PI) * 26);
       g.rotate(ease(k) * 1.32 * FORK.dir);
-      forklift(g, 0, 0, FORK.dir, 4, wreck ? 0 : x / 14, (q) => stampSoldier(q, 'aim', 0, -6, -24, 1, 0.85));
+      forklift(g, 0, 0, FORK.dir, 4, wreck ? 0 : x / 14, (q) => stampSoldier(q, 'aim', 0, -6, -24, 1, 0.85, 1));
       // The crown crate it carries.
       if (!wreck) crate(g, FORK.dir * 64 - 22, -64, 44, 40, 4, '#6e4c28');
       g.restore();
@@ -2057,26 +2033,27 @@ export function drawClockWorld(g, road, camp, l, right, now) {
     const wait = !s;
     // Waiting: the hidden ones down behind their cover, the droppers up on their ledge, the cook at his hatch.
     if (wait && camp?.ph === 'road') {
-      if (q.mode === 'hide') stampSoldier(g, 'crouch', 0, q.x, q.y + 18, Math.sign(meX - q.x) || -1);
-      if (q.mode === 'drop') stampSoldier(g, 'aim', 0, q.x, q.y - q.drop, Math.sign(meX - q.x) || -1);
-      if (q.mode === 'throw') stampSoldier(g, 'cook', 1, q.x, q.y, Math.sign(meX - q.x) || -1);
-      if (q.mode === 'run' && Math.abs(meX - q.x) < q.trig + 500) for (let k = 0; k < q.count; k++) stampSoldier(g, 'aim', 0, q.x + k * 26 * (meX > q.x ? -1 : 1), q.y, Math.sign(meX - q.x) || -1);
+      if (q.mode === 'hide') stampSoldier(g, 'crouch', 0, q.x, q.y + 18, Math.sign(meX - q.x) || -1, 1, i % 6);
+      if (q.mode === 'drop') stampSoldier(g, 'aim', 0, q.x, q.y - q.drop, Math.sign(meX - q.x) || -1, 1, i % 6);
+      if (q.mode === 'throw') stampSoldier(g, 'cook', 1, q.x, q.y, Math.sign(meX - q.x) || -1, 1, i % 6);
+      if (q.mode === 'run' && Math.abs(meX - q.x) < q.trig + 500) for (let k = 0; k < q.count; k++) stampSoldier(g, 'aim', 0, q.x + k * 26 * (meX > q.x ? -1 : 1), q.y, Math.sign(meX - q.x) || -1, 1, (i + k) % 6);
     }
     if (s) {
       const [, steps, f, men] = s;
-      for (const [x, y, upMan, gnd, mf = f, shot = 99] of men) {
+      for (const [m, [x, y, upMan, gnd, mf = f, shot = 99]] of men.entries()) {
+        const v = (i + m) % 6;
         if (!upMan) {
-          if (q.mode === 'hide') stampSoldier(g, 'crouch', 0, x, q.y + 18, f);
+          if (q.mode === 'hide') stampSoldier(g, 'crouch', 0, x, q.y + 18, f, 1, v);
           continue;
         }
-        if (q.mode === 'throw') stampSoldier(g, 'cook', Math.floor(steps / 8) % 2, x, y, mf);
-        else if (q.mode === 'hide' && steps < 14) stampSoldier(g, 'crouch', 0, x, y + mix(18, 0, clamp(steps / 14)), mf);
+        if (q.mode === 'throw') stampSoldier(g, 'cook', Math.floor(steps / 8) % 2, x, y, mf, 1, v);
+        else if (q.mode === 'hide' && steps < 14) stampSoldier(g, 'crouch', 0, x, y + mix(18, 0, clamp(steps / 14)), mf, 1, v);
         else if (!gnd) {
           contact(g, x, floorUnder(x, y), 30, 0.3);
-          stampSoldier(g, 'run', 3, x, y, mf);
+          stampSoldier(g, 'run', 3, x, y, mf, 1, v);
         } else {
           contact(g, x, y - 1, 30, 0.8);
-          stampSoldier(g, 'fire', +(shot < 3), x, y, mf);
+          stampSoldier(g, 'fire', +(shot < 3), x, y, mf, 1, v);
           // The muzzle flash, the step the round leaves.
           if (shot < 2) {
             g.fillStyle = 'rgba(255,241,184,.9)';
@@ -2144,8 +2121,8 @@ function lights() {
       continue;
     }
     if (r.k === 'cell') {
-      // The ceiling's pendants light it (lampsOf); under the loft only its caged wall lamp, so the dark under the deck stays.
-      L.push({ x: CELL_LAMP.x, y: CELL_LAMP.y, r: 170, ry: 96, rgb: '255,196,130', a: 0.75, beam: 0 });
+      // Dec 8: the Kennel Block's own lamps (kennel.js): the chair's warm one, cold ones by the stair and the men, a little on the cage.
+      L.push(...kennelLights());
       continue;
     }
     L.push({ x: (r.x0 + r.x1) / 2, y: r.y - r.h * 0.65, r: Math.max(170, (r.x1 - r.x0) * 0.6), ry: Math.max(110, r.h * 0.95), rgb: r.k === 'kalpe' ? '255,170,110' : r.k === 'rods' ? '170,210,205' : '255,206,150', a: 0.95 });
@@ -2222,15 +2199,6 @@ const lightArt = (n, add) =>
     }
   }, LQ);
 
-// A close call slows the world for a breath: client.js runs the room's clock at this.
-let closes = 0;
-let closeAt = -1e9;
-export function clockSlow(camp, now) {
-  const c = camp?.ck?.c ?? 0;
-  if (c > closes) closeAt = now;
-  closes = c;
-  return now - closeAt < 420 ? 0.4 : 1;
-}
 let VIG = null;
 function vignette() {
   if (VIG) return VIG;

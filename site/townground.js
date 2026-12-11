@@ -8,7 +8,7 @@
 //    William's yard in setts, leaves at the empty end;
 //  - the ends that face the screen's middle, live: the wall carried round the corner (at the canals and the steps);
 //  - the canals: the water running back between the banks to a culvert under the back lane;
-//  - the bridges: a lacquered deck on posts (planks across, the rail at its back), an arch rib and legs into the water, front and back.
+//  - the bridges: stone arches in the quay wall (Dec 12), flags on top, the lacquered rail at the back.
 // Houses still stand on the play line (stage 2 puts them on the top's back edge). Every shape, colour and number here is mine, unseen.
 // Dec 8 (Adrian picked it after the mud was dropped: "back to stone", clean, a Japanese village): the raised stretches stand on a wall of
 // fitted rough stones (bigger toward the foot, long-and-short dressed corner stones at every drop) set on the town's dressed quay wall;
@@ -16,12 +16,17 @@
 import { canvas, seeded } from './paint.js';
 import { DZ, OVER, sOf, pr, onPlane, drawTop } from './depth.js';
 import { LAVA_Y } from './art.js';
+import { canalSwells } from './townwater.js';
 import { WALL_W } from './sim.js';
 
 const TILE = 512;
 const PAD = 3;
 const FOOT = () => LAVA_Y + 40;
 const ROW0 = 392;
+// The valley stair's steps (campaign.js `STAIR_STEP`).
+const STAIR_STEP = 25;
+// Where the town's stone runs to: past the valley stair's last terrace.
+const STONE_TO = 14300;
 const hash = (x, k = 0) => {
   const v = Math.sin(x * 12.9898 + k * 78.233) * 43758.5453;
   return v - Math.floor(v);
@@ -71,6 +76,32 @@ function layoutOf(road) {
       f.x1 = Math.max(f.x1, s.x + WALL_W);
     } else floors.push({ x0: s.x, x1: s.x + WALL_W, y: s.top });
   }
+  // The valley stair (Dec 11, the deep clean): its terraces and their steps in the town's own stone, not art.js's square blocks. A
+  // terrace ends where the steps up from it start; each step but the last (the next terrace's own edge) is its own little floor.
+  const st = road.platforms.filter((p) => p.stair).sort((a, b) => a.x - b.x);
+  st.forEach((p, i) => {
+    const up = st[i + 1];
+    const n = up ? Math.round((p.y - up.y) / STAIR_STEP) : 0;
+    floors.push({ x0: p.x, x1: up ? up.x - (n - 1) * WALL_W : p.x + p.w, y: p.y, stair: true });
+    for (let k = 0; k < n - 1; k++) floors.push({ x0: up.x - (n - 1 - k) * WALL_W, x1: up.x - (n - 2 - k) * WALL_W, y: p.y - ((k + 1) * (p.y - up.y)) / n, stair: true });
+  });
+  // Dec 12 (Adrian: the bridges "so bad", the gate tower in the middle of its span unrealistic): each bridge is a stretch of the town's
+  // own stone, its face the quay wall carried over the canal on arches (`arches`, cut in frontTile), its ends raised blocks like the
+  // terraces', the street trimmed back to them. The gate's bridge has two arches and a pier under the tower. Mine, unseen.
+  for (const p of road.platforms.filter((o) => o.bridge)) {
+    const [x0, x1] = [p.x, p.x + p.w];
+    const c = t.canals.find(([a, b]) => a > x0 && b < x1);
+    if (!c) continue;
+    for (const f of floors) {
+      if (f.x1 > x0 && f.x0 < x0) f.x1 = x0;
+      if (f.x0 < x1 && f.x1 > x1) f.x0 = x1;
+    }
+    const G = road.bridgeGate;
+    const pier = G && G.x > x0 && G.x < x1 ? [G.x + 15 - G.w / 2 - 4, G.x + 15 + G.w / 2 + 4] : null;
+    // The gate's two are water gates under the tower: narrow and tall, springing under the water like the big one.
+    const arches = pier ? [{ a: c[0], b: pier[0], spring: 500, crown: 430 }, { a: pier[1], b: c[1], spring: 500, crown: 430 }] : [{ a: c[0], b: c[1], spring: 500, crown: 404 }];
+    floors.push({ x0, x1, y: p.y, bridge: true, arches, pier });
+  }
   floors.forEach((f, n) => {
     f.n = n;
     f.vy = f.y - OVER;
@@ -104,7 +135,7 @@ function layoutOf(road) {
   }
   for (const row of rows) {
     const js = [];
-    for (let x = 900 + rr() * 60; x < 9200; ) {
+    for (let x = 900 + rr() * 60; x < STONE_TO; ) {
       const w = rr() < 0.12 ? 112 + rr() * 50 : 34 + rr() * 64;
       js.push([x, x + w, rr()]);
       x += w;
@@ -117,7 +148,7 @@ function layoutOf(road) {
   const rq = seeded(7307);
   for (let y = 226; y < RAISE; ) {
     const h = Math.min(RAISE - y, 8 + ((y - 226) / (RAISE - 226)) * 9 + rq() * 9);
-    for (let x = 900 + rq() * 30; x < 9200; ) {
+    for (let x = 900 + rq() * 30; x < STONE_TO; ) {
       const w = h * (0.8 + rq() * 1.9);
       const j = () => (rq() - 0.5) * 6;
       rough.push({ x, y, w, h, t: rq(), pts: [[x + 1.4 + j(), y + 1.4 + j()], [x + w * (0.4 + rq() * 0.2), y + 1.2 + j() * 0.6], [x + w - 1.4 + j(), y + 1.4 + j()], [x + w - 1.2 + j() * 0.6, y + h * (0.4 + rq() * 0.2)], [x + w - 1.4 + j(), y + h - 1.4 + j()], [x + w * (0.4 + rq() * 0.2), y + h - 1.2 + j() * 0.6], [x + 1.4 + j(), y + h - 1.4 + j()], [x + 1.2 + j() * 0.6, y + h * (0.4 + rq() * 0.2)]] });
@@ -153,9 +184,9 @@ function course(g, js, y0, y1, x0, x1, dir = 0) {
     g.fillStyle = rgb(base, tint);
     g.fillRect(a + 0.7, y0 + 0.7, b - a - 1.4, y1 - y0 - 1.4);
     // Lit along the top, shade along the foot.
-    g.fillStyle = rgb(base, tint + 20);
+    g.fillStyle = rgb(base, tint + 9);
     g.fillRect(a + 0.7, y0 + 0.7, b - a - 1.4, 1.2);
-    g.fillStyle = rgb(base, tint - 16);
+    g.fillStyle = rgb(base, tint - 9);
     g.fillRect(a + 0.7, y1 - 2.6, b - a - 1.4, 1.9);
     // Now and then a chipped corner.
     if (t > 0.86) {
@@ -193,27 +224,28 @@ function coping(g, stones, y, x0, x1) {
 }
 // A raised stretch's retaining wall stands on the quay wall: rough stones down to RAISE, the quay's courses below.
 const RAISE = 430;
-const ROUGH = [112, 110, 108];
+// Dec 11 (the deep clean): darker and closer in tone, so the terrace walls stop competing with the street's top (the brightest line).
+const ROUGH = [96, 96, 98];
 // One fitted stone: its outline, a lit top and moon side, a shaded foot.
 function roughStone(g, o, tint) {
-  const c = mixc(ROUGH, [66, 66, 70], clamp01((o.y - 230) / 220));
+  const c = mixc(ROUGH, [56, 58, 64], clamp01((o.y - 230) / 220));
   const path = () => {
     g.beginPath();
     o.pts.forEach(([px, py], k) => (k ? g.lineTo(px, py) : g.moveTo(px, py)));
     g.closePath();
   };
-  const hue = o.t < 0.15 ? mixc(c, [122, 106, 90], 0.45) : o.t > 0.88 ? mixc(c, [92, 100, 110], 0.4) : c;
-  g.fillStyle = rgb(hue, (o.t - 0.5) * 34 + tint);
+  const hue = o.t < 0.15 ? mixc(c, [112, 100, 88], 0.28) : o.t > 0.88 ? mixc(c, [86, 94, 104], 0.25) : c;
+  g.fillStyle = rgb(hue, (o.t - 0.5) * 18 + tint);
   path();
   g.fill();
   g.save();
   path();
   g.clip();
-  g.fillStyle = rgb(c, 30 + tint, 0.55);
-  g.fillRect(o.x, o.y, o.w, 2.2);
-  g.fillStyle = rgb(c, 16 + tint, 0.5);
+  g.fillStyle = rgb(c, 18 + tint, 0.5);
+  g.fillRect(o.x, o.y, o.w, 1.8);
+  g.fillStyle = rgb(c, 10 + tint, 0.4);
   g.fillRect(o.x + o.w - 3.4, o.y, 2.2, o.h);
-  g.fillStyle = 'rgba(0,0,0,.32)';
+  g.fillStyle = 'rgba(0,0,0,.22)';
   g.fillRect(o.x, o.y + o.h - 3.4, o.w, 3.4);
   // A soft facet across the face, where it was split.
   if (o.t > 0.6) {
@@ -233,7 +265,7 @@ function roughWall(g, L, f, x0, x1) {
   g.beginPath();
   g.rect(x0, y + 6, x1 - x0, RAISE - y - 6);
   g.clip();
-  g.fillStyle = '#121318';
+  g.fillStyle = '#26282e';
   g.fillRect(x0, y + 6, x1 - x0, RAISE - y - 6);
   for (const o of L.rough) if (o.x < x1 && o.x + o.w > x0 && o.y + o.h > y + 6) roughStone(g, o, 0);
   // Small stones wedged in the wider gaps.
@@ -245,13 +277,14 @@ function roughWall(g, L, f, x0, x1) {
   }
   // At a drop, the corner in dressed stones laid long and short in turn.
   for (const [cx, dir, kind] of [[f.x0, 1, f.endL], [f.x1, -1, f.endR]]) {
-    if (kind !== 'drop' || cx < x0 - 50 || cx > x1 + 50) continue;
+    // Not on a single step: its two corners side by side read as a column of little stones.
+    if (kind !== 'drop' || cx < x0 - 50 || cx > x1 + 50 || f.x1 - f.x0 < 70) continue;
     let k = 0;
     for (let yy = y + 8; yy < RAISE; k++) {
       const h = Math.min(RAISE - yy, 15 + (k % 2) * 2);
       const w = k % 2 ? 18 : 32;
       const a = dir > 0 ? cx : cx - w;
-      g.fillStyle = '#121318';
+      g.fillStyle = '#26282e';
       g.fillRect(a, yy, w, h);
       const tone = mixc(ROUGH, [70, 70, 74], clamp01((yy - 230) / 220));
       g.fillStyle = rgb(tone, 8 + (dir < 0 ? 8 : -4));
@@ -262,6 +295,28 @@ function roughWall(g, L, f, x0, x1) {
       g.fillRect(a + 0.8, yy + h - 2.4, w - 1.6, 1.6);
       yy += h;
     }
+  }
+  // Big shapes over the stones: the coping's shade under the top, darker toward the foot, and moss where the damp holds, in soft patches.
+  const top = g.createLinearGradient(0, y + 6, 0, y + 40);
+  top.addColorStop(0, 'rgba(6,8,14,.45)');
+  top.addColorStop(1, 'rgba(6,8,14,0)');
+  g.fillStyle = top;
+  g.fillRect(x0, y + 6, x1 - x0, 34);
+  const foot = g.createLinearGradient(0, y + 40, 0, RAISE);
+  foot.addColorStop(0, 'rgba(6,8,14,0)');
+  foot.addColorStop(1, 'rgba(6,8,14,.3)');
+  g.fillStyle = foot;
+  g.fillRect(x0, y + 40, x1 - x0, RAISE - y - 40);
+  for (let mx = Math.floor(x0 / 170) * 170 - 170; mx < x1 + 170; mx += 170) {
+    if (hash(mx, 11) < 0.45) continue;
+    const cx = mx + hash(mx, 12) * 120;
+    const cy = RAISE - 20 - hash(mx, 13) * 60;
+    const rr = 30 + hash(mx, 14) * 40;
+    const mg = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+    mg.addColorStop(0, 'rgba(52,74,50,.28)');
+    mg.addColorStop(1, 'rgba(52,74,50,0)');
+    g.fillStyle = mg;
+    g.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
   }
   g.restore();
   // Its foot on the quay's coping line.
@@ -353,16 +408,16 @@ function wall(g, L, f, x0, x1) {
   sh.addColorStop(1, 'rgba(10,14,30,.38)');
   g.fillStyle = sh;
   g.fillRect(x0, y + 10, x1 - x0, LAVA_Y - y - 10);
-  g.fillStyle = 'rgba(12,20,22,.55)';
+  g.fillStyle = 'rgba(14,24,30,.3)';
   g.beginPath();
   g.moveTo(x0, FOOT());
-  for (let x = x0; x <= x1 + 6; x += 6) g.lineTo(x, LAVA_Y - 16 - hash(Math.floor(x / 6), 3) * 7 - Math.sin(x / 37) * 3);
+  for (let x = x0; x <= x1 + 6; x += 6) g.lineTo(x, LAVA_Y - 10 - hash(Math.floor(x / 6), 3) * 6 - Math.sin(x / 37) * 3);
   g.lineTo(x1 + 6, FOOT());
   g.fill();
-  g.fillStyle = 'rgba(40,70,52,.5)';
+  g.fillStyle = 'rgba(46,76,60,.42)';
   g.beginPath();
   g.moveTo(x0, FOOT());
-  for (let x = x0; x <= x1 + 4; x += 4) g.lineTo(x, LAVA_Y - 6 - hash(Math.floor(x / 4), 5) * 6);
+  for (let x = x0; x <= x1 + 4; x += 4) g.lineTo(x, LAVA_Y - 2 - hash(Math.floor(x / 4), 5) * 4);
   g.lineTo(x1 + 4, FOOT());
   g.fill();
   coping(g, f.cope, y, x0, x1);
@@ -377,7 +432,77 @@ function frontTile(L, f, i, q) {
   return baked(`tgf${f.n}_${i}`, x1 - x0, FOOT() - top, q, (g) => {
     g.translate(-x0, -top);
     wall(g, L, f, x0, x1);
+    if (f.arches) bridgeArches(g, f);
   });
+}
+
+// A bridge's arches, cut through its wall: a ring of dressed voussoirs (the keystone longer), the opening cut out so the canal and its
+// culvert show through, the shade under the bridge over them, deep at the crown and thinning to the water.
+const VOUSSOIR = [94, 98, 108];
+function bridgeArches(g, f) {
+  const RING = 13;
+  for (const A of f.arches) {
+    const mid = (A.a + A.b) / 2;
+    const half = (A.b - A.a) / 2;
+    const rise = A.spring - A.crown;
+    const at = (t, grow) => [mid + (half + grow) * Math.cos(t), A.spring - (rise + grow) * Math.sin(t)];
+    const open = (grow) => {
+      g.beginPath();
+      g.moveTo(mid - half - grow, FOOT());
+      for (let k = 0; k <= 48; k++) g.lineTo(...at(Math.PI - (k / 48) * Math.PI, grow));
+      g.lineTo(mid + half + grow, FOOT());
+      g.closePath();
+    };
+    // The ring, above the wet band (the wall's weed stays at the water).
+    g.save();
+    g.beginPath();
+    g.rect(A.a - RING - 2, 0, A.b - A.a + 2 * RING + 4, LAVA_Y - 8);
+    g.clip();
+    g.fillStyle = MORTAR;
+    open(RING + 1);
+    g.fill();
+    const n = Math.max(9, Math.round((Math.PI * (half + rise)) / 2 / 11)) | 1;
+    for (let k = 0; k < n; k++) {
+      const key = k === (n - 1) / 2;
+      const t0 = Math.PI - (k / n) * Math.PI + 0.012;
+      const t1 = Math.PI - ((k + 1) / n) * Math.PI - 0.012;
+      const out = RING + (key ? 3 : (hash(k + 7, A.a) - 0.5) * 1.2);
+      const p = [at(t0, 0), at(t0, out), at(t1, out), at(t1, 0)];
+      const tint = (hash(k, A.a) - 0.5) * 16 + (Math.cos((t0 + t1) / 2) > 0 ? 6 : -4);
+      g.fillStyle = rgb(VOUSSOIR, tint);
+      g.beginPath();
+      p.forEach(([x, y], j) => (j ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.fill();
+      // Lit along its back (the extrados), dark along the soffit's arris.
+      g.strokeStyle = rgb(VOUSSOIR, tint + 26);
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(...at(t0 - 0.01, out - 0.8));
+      g.lineTo(...at(t1 + 0.01, out - 0.8));
+      g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.35)';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(...at(t0, 1));
+      g.lineTo(...at(t1, 1));
+      g.stroke();
+    }
+    g.restore();
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    open(0);
+    g.fill();
+    g.restore();
+    const sh = g.createLinearGradient(0, A.crown, 0, FOOT());
+    sh.addColorStop(0, 'rgba(3,4,9,.9)');
+    sh.addColorStop(clamp01((LAVA_Y - 10 - A.crown) / (FOOT() - A.crown)), 'rgba(4,6,12,.55)');
+    sh.addColorStop(1, 'rgba(4,6,12,.3)');
+    g.fillStyle = sh;
+    open(0);
+    g.fill();
+  }
+
 }
 
 // An end: the same wall carried round the corner, u from the front (0) to the back (2 * DZ). Facing the moon (right) a little lit.
@@ -429,14 +554,24 @@ function endTile(L, f, side, q) {
     fg.addColorStop(1, `rgba(8,10,20,${side === 'R' ? 0.25 : 0.4})`);
     g.fillStyle = fg;
     g.fillRect(0, f.y, 2 * DZ, FOOT() - f.y);
-    g.fillStyle = 'rgba(12,20,22,.55)';
-    g.fillRect(0, LAVA_Y - 18, 2 * DZ, FOOT() - LAVA_Y + 18);
-    g.fillStyle = 'rgba(40,70,52,.5)';
-    g.fillRect(0, LAVA_Y - 8, 2 * DZ, FOOT() - LAVA_Y + 8);
+    g.fillStyle = 'rgba(14,24,30,.3)';
+    g.fillRect(0, LAVA_Y - 12, 2 * DZ, FOOT() - LAVA_Y + 12);
+    g.fillStyle = 'rgba(46,76,60,.42)';
+    g.fillRect(0, LAVA_Y - 4, 2 * DZ, FOOT() - LAVA_Y + 4);
     coping(g, [[-1, 2 * DZ + 1, 0.6, 0.4]], f.y, 0, 2 * DZ);
-    // The corner's arris at the front: a lit edge facing the moon, a dark one away from it.
-    g.fillStyle = side === 'R' ? 'rgba(220,214,196,.35)' : 'rgba(0,0,0,.4)';
-    g.fillRect(0, f.y + 4, 1.3, FOOT() - f.y - 4);
+    // The corner's arris at the front: a soft bevel, lit toward the moon or dark away from it, fading going down (Dec 12: a solid
+    // line the wall's height read as a ruled seam at every step and canal bank).
+    const ar = g.createLinearGradient(0, f.y + 4, 0, LAVA_Y);
+    const ac = side === 'R' ? '220,214,196' : '0,0,0';
+    ar.addColorStop(0, `rgba(${ac},${side === 'R' ? 0.22 : 0.26})`);
+    ar.addColorStop(1, `rgba(${ac},0)`);
+    // Not on a single step: there the arris read as a lit strip at every riser.
+    for (const [u, k] of f.x1 - f.x0 < 70 ? [] : [[0, 1], [1.1, 0.55], [2.2, 0.25]]) {
+      g.globalAlpha = k;
+      g.fillStyle = ar;
+      g.fillRect(u, f.y + 4, 1.1, LAVA_Y - f.y - 4);
+    }
+    g.globalAlpha = 1;
   });
 }
 // Lay an end on its face: clipped to the true outline, mapped by its front-top, back-top and front-bottom corners.
@@ -476,7 +611,7 @@ function topTile(L, f, i, q) {
     const d = L.districts.find((o) => (x0 + x1) / 2 >= o.from && (x0 + x1) / 2 < o.to)?.k ?? 'market';
     const yard = d === 'yard';
     const gutter = !f.raised && (d === 'market' || d === 'inn' || d === 'empty');
-    const gravel = f.raised;
+    const gravel = f.raised && !f.bridge;
     g.fillStyle = '#34363c';
     g.fillRect(x0, 0, w, D);
     // Rows of flags (setts in the yard), each row laid from the floor's start so the tiles meet.
@@ -622,13 +757,46 @@ function culvert(L, c, q) {
       g.stroke();
     }
     const dg = g.createLinearGradient(0, crown, 0, LAVA_Y);
-    dg.addColorStop(0, '#05060a');
-    dg.addColorStop(1, '#1c1a16');
+    dg.addColorStop(0, '#0c0e14');
+    dg.addColorStop(1, '#22231f');
     g.fillStyle = dg;
     path();
     g.fill();
+    // Dec 12 (it read as a dark box): the tunnel going back. A second ring of stones further in, smaller and dimmer, the far end's warm
+    // light low over the water, and the water inside catching it in short broken lines.
+    g.save();
+    path();
+    g.clip();
+    const inner = (k) => {
+      g.beginPath();
+      g.moveTo(mid - half * k, LAVA_Y + 4);
+      g.lineTo(mid - half * k, spring + (1 - k) * 18);
+      g.quadraticCurveTo(mid - half * k, crown + (1 - k) * 22, mid, crown + (1 - k) * 22);
+      g.quadraticCurveTo(mid + half * k, crown + (1 - k) * 22, mid + half * k, spring + (1 - k) * 18);
+      g.lineTo(mid + half * k, LAVA_Y + 4);
+    };
+    g.strokeStyle = 'rgba(70,74,84,.55)';
+    g.lineWidth = 4;
+    inner(0.62);
+    g.stroke();
+    g.fillStyle = 'rgba(4,5,9,.55)';
+    inner(0.56);
+    g.fill();
+    const far = g.createRadialGradient(mid, LAVA_Y - 4, 2, mid, LAVA_Y - 4, half * 0.5);
+    far.addColorStop(0, 'rgba(255,190,120,.32)');
+    far.addColorStop(1, 'rgba(255,190,120,0)');
+    g.fillStyle = far;
+    g.fillRect(mid - half * 0.6, crown, half * 1.2, LAVA_Y - crown + 4);
+    g.restore();
     g.fillStyle = 'rgba(255,196,120,.28)';
     g.fillRect(mid - half * 0.6, LAVA_Y - 2, half * 1.2, 1.4);
+    const rw = seeded(c.a);
+    for (let k = 0; k < 7; k++) {
+      const y = LAVA_Y - 6 + k * 1.8;
+      const w = 6 + rw() * 14;
+      g.fillStyle = `rgba(${k % 2 ? '214,224,240' : '255,200,140'},${(0.12 + rw() * 0.12).toFixed(2)})`;
+      g.fillRect(mid - half * 0.7 + rw() * half * 1.3, y, w, 1);
+    }
   });
 }
 function drawCanal(g, L, c, vx, q) {
@@ -651,110 +819,13 @@ function drawCanal(g, L, c, vx, q) {
     const [ax, ay] = pr(vx, c.a + 30 + hash(k, c.a) * 60, LAVA_Y, z, vy);
     g.fillRect(ax, ay, 26 + hash(k + 3, c.a) * 40, 1);
   }
+  // The quay's swells running in at the mouth and dying back under the bridge, ripples drifting (townwater.js).
+  canalSwells(g, c, performance.now(), vx, (x, y, z) => pr(vx, x, y, z, vy));
 }
 
-// ---------- The bridges: lacquer on posts, an arch rib and legs into the water, front and back; planks across; the rail at the back ----------
+// ---------- The bridges: the rail along the back (the stone is each bridge's floor) ----------
 const LACQ = ['#4a3528', '#2a1c14', '#120b07'];
 const GOLD_TRIM = '#c9a24a';
-function ribPicture(b, dark, q) {
-  const { canal: c, x0, x1, y } = b;
-  return baked(`tgr${x0}${dark ? 'b' : 'f'}`, x1 - x0 + 20, FOOT() - y, q, (g) => {
-    g.translate(-(x0 - 10), -y);
-    // Legs into the water, the end posts down to the street.
-    for (const x of [c.a + 26, c.b - 26]) {
-      g.fillStyle = LACQ[2];
-      g.fillRect(x - 6, y + 8, 12, LAVA_Y + 14 - y);
-      g.fillStyle = LACQ[1];
-      g.fillRect(x - 4.5, y + 8, 9, LAVA_Y + 14 - y);
-      g.fillStyle = 'rgba(255,220,170,.12)';
-      g.fillRect(x - 4.5, y + 8, 2.2, LAVA_Y + 14 - y);
-    }
-    for (const x of [x0 + 7, x1 - 7]) {
-      g.fillStyle = LACQ[2];
-      g.fillRect(x - 5.5, y + 8, 11, 420 - y - 8);
-      g.fillStyle = LACQ[1];
-      g.fillRect(x - 4, y + 8, 8, 420 - y - 8);
-    }
-    if (dark) {
-      g.globalCompositeOperation = 'source-atop';
-      g.fillStyle = 'rgba(4,6,14,.55)';
-      g.fillRect(x0 - 10, y, x1 - x0 + 20, FOOT() - y);
-      return;
-    }
-    // The arch rib from bank to bank (it springs from their ends, inside the canal), short struts up to the deck.
-    g.beginPath();
-    g.rect(c.a, y, c.b - c.a, FOOT() - y);
-    g.clip();
-    const ribY = (x) => {
-      const u = (x - (c.a - 2)) / (c.b - c.a + 4);
-      return 444 - Math.sin(u * Math.PI) * 50;
-    };
-    for (let x = c.a + 40; x < c.b - 30; x += 24) {
-      g.fillStyle = LACQ[2];
-      g.fillRect(x - 2.5, y + 8, 5, ribY(x) - y - 8);
-    }
-    g.lineCap = 'round';
-    g.strokeStyle = '#0b0807';
-    g.lineWidth = 12;
-    g.beginPath();
-    for (let x = c.a - 2; x <= c.b + 2; x += 6) g.lineTo(x, ribY(x));
-    g.stroke();
-    g.strokeStyle = LACQ[0];
-    g.lineWidth = 8;
-    g.stroke();
-    g.strokeStyle = GOLD_TRIM;
-    g.lineWidth = 1.1;
-    g.beginPath();
-    for (let x = c.a + 2; x <= c.b - 2; x += 6) g.lineTo(x, ribY(x) - 3);
-    g.stroke();
-  });
-}
-function fasciaPicture(b, q) {
-  const { x0, x1, y } = b;
-  return baked(`tgd${x0}`, x1 - x0 + 6, 14, q, (g) => {
-    g.translate(-(x0 - 3), -y);
-    g.fillStyle = '#0b0807';
-    g.fillRect(x0 - 3, y, x1 - x0 + 6, 11);
-    g.fillStyle = LACQ[0];
-    g.fillRect(x0 - 2, y + 1, x1 - x0 + 4, 8);
-    g.fillStyle = LACQ[1];
-    g.fillRect(x0 - 2, y + 6, x1 - x0 + 4, 3);
-    g.fillStyle = GOLD_TRIM;
-    g.fillRect(x0 - 2, y + 1, x1 - x0 + 4, 1.1);
-    // Gold caps on the beam's ends and over the legs.
-    for (const x of [x0 - 2, x1 - 4, b.canal.a + 22, b.canal.b - 30]) {
-      g.fillStyle = GOLD_TRIM;
-      g.fillRect(x, y + 1, 7, 8);
-      g.fillStyle = 'rgba(0,0,0,.35)';
-      g.fillRect(x + 5, y + 1, 2, 8);
-    }
-  });
-}
-function deckTopTile(b, q) {
-  const { x0, x1 } = b;
-  const w = x1 - x0;
-  const c = baked(`tgk${x0}`, w, 2 * DZ, q, (g) => {
-    g.translate(-x0, 0);
-    const r = seeded(x0);
-    g.fillStyle = '#140d09';
-    g.fillRect(x0, 0, w, 2 * DZ);
-    // Planks across the bridge, front to back, each its own tone; worn paler down the middle.
-    for (let x = x0; x < x1; x += 9) {
-      const t = r();
-      g.fillStyle = rgb([104, 72, 50], (t - 0.5) * 22);
-      g.fillRect(x + 0.6, 0, 7.8, 2 * DZ);
-      g.fillStyle = 'rgba(0,0,0,.4)';
-      g.fillRect(x + 1.8, 3.5, 1, 1);
-      g.fillRect(x + 6.2, 2 * DZ - 4.5, 1, 1);
-    }
-    g.fillStyle = 'rgba(240,214,170,.1)';
-    g.fillRect(x0, DZ - 7, w, 14);
-    g.fillStyle = 'rgba(255,230,190,.22)';
-    g.fillRect(x0, 2 * DZ - 1.8, w, 1.8);
-  });
-  c.box = [x0, 0, w, 2 * DZ];
-  return c;
-}
 function railPicture(b, q) {
   const { x0, x1, y } = b;
   return baked(`tgl${x0}`, x1 - x0 + 8, 52, q, (g) => {
@@ -790,13 +861,47 @@ function railPicture(b, q) {
   });
 }
 function drawBridge(g, b, vx, q) {
-  const vy = b.y - OVER;
-  const w = b.x1 - b.x0;
-  onPlane(g, vx, 11, () => g.drawImage(ribPicture(b, true, q), b.x0 - 10, b.y, w + 20, FOOT() - b.y), vy);
-  onPlane(g, vx, -11, () => g.drawImage(ribPicture(b, false, q), b.x0 - 10, b.y, w + 20, FOOT() - b.y), vy);
-  onPlane(g, vx, -DZ, () => g.drawImage(fasciaPicture(b, q), b.x0 - 3, b.y, w + 6, 14), vy);
-  drawTop(g, vx, deckTopTile(b, q), b.y, 8, vy);
-  onPlane(g, vx, DZ - 2, () => g.drawImage(railPicture(b, q), b.x0 - 4, b.y - 46, w + 8, 52), vy);
+  // The stone (face, arches, top, ends) is the bridge's own floor (layoutOf); here only the rail along its back.
+  onPlane(g, vx, DZ - 2, () => g.drawImage(railPicture(b, q), b.x0 - 4, b.y - 46, b.x1 - b.x0 + 8, 52), b.y - OVER);
+}
+
+// A raised end's foot on the street below it, across the top's whole depth: its shade on the flags, fading out from the wall; grit,
+// a few pebbles and a crease of moss along the join. `dir` -1: the street lies left of X, 1: right.
+function wallFoot(g, X, y, dir, vx) {
+  const vy = y - OVER;
+  const W = 22;
+  const a = pr(vx, X, y, -DZ, vy);
+  const b = pr(vx, X + dir * W, y, -DZ, vy);
+  const c = pr(vx, X + dir * W, y, DZ, vy);
+  const d = pr(vx, X, y, DZ, vy);
+  const sh = g.createLinearGradient(a[0], 0, b[0], 0);
+  sh.addColorStop(0, 'rgba(8,10,20,.42)');
+  sh.addColorStop(0.45, 'rgba(8,10,20,.14)');
+  sh.addColorStop(1, 'rgba(8,10,20,0)');
+  g.fillStyle = sh;
+  g.beginPath();
+  g.moveTo(a[0], a[1]);
+  g.lineTo(b[0], b[1]);
+  g.lineTo(c[0], c[1]);
+  g.lineTo(d[0], d[1]);
+  g.closePath();
+  g.fill();
+  for (let k = 0; k < 11; k++) {
+    const z = -DZ + 2 + hash(k, X) * (2 * DZ - 4);
+    const u = Math.pow(hash(k + 5, X), 1.8) * 14;
+    const [px, py] = pr(vx, X + dir * (1.5 + u), y, z, vy);
+    const s = 0.8 + hash(k + 9, X) * 1.6;
+    ell(g, k % 3 ? 'rgba(78,80,86,.9)' : 'rgba(52,62,44,.85)', px, py - s * 0.4, s * 1.3, s * 0.7);
+    if (k % 3) ell(g, 'rgba(160,160,164,.35)', px - s * 0.3, py - s * 0.7, s * 0.6, s * 0.3);
+  }
+  // Moss in the crease, swelling and thinning along it.
+  g.fillStyle = 'rgba(46,62,40,.55)';
+  for (let k = 0; k < 9; k++) {
+    const z = -DZ + (k + 0.5) * ((2 * DZ) / 9);
+    const [px, py] = pr(vx, X + dir * 1.2, y, z, vy);
+    const s = 1.2 + hash(k + 21, X) * 2.4;
+    ell(g, 'rgba(46,62,40,.55)', px, py - 0.6, s, 1.1);
+  }
 }
 
 // ---------- All of it, in town.js's world pass, before the houses ----------
@@ -823,11 +928,23 @@ export function drawTownGround(g, road, view) {
       // A stretch's last tile laps a hair over the next stretch's front, so two never meet on a hairline.
       const lap = x0 + w >= f.x1 && f.endR !== 'water' ? 1.5 : 0;
       onPlane(g, vx, -DZ, () => g.drawImage(fr, x0, f.y - 2, w + lap, FOOT() - f.y + 2), f.vy);
-      drawTop(g, vx, topTile(L, f, i, q), f.y, 8, f.vy);
+      drawTop(g, vx, topTile(L, f, i, q), f.y, 24, f.vy);
     }
   }
   for (const b of L.bridges) if (b.x1 > l && b.x0 < r && b.canal) drawBridge(g, b, vx, q);
+  // Where a raised stretch's end stands on the street below, its foot (Dec 12, docs/2.5d.md "no wall meets a floor on a line").
+  // (Not the valley stair's: the right side's session has it.)
+  for (const f of L.floors) {
+    if (f.stair) continue;
+    if (f.endL === 'drop' && f.x0 > l && f.x0 < r) wallFoot(g, f.x0, f.lowL, -1, vx);
+    if (f.endR === 'drop' && f.x1 > l && f.x1 < r) wallFoot(g, f.x1, f.lowR, 1, vx);
+  }
   evict();
 }
 // For tests: the floors as drawn (merged with their steps).
 export const townFloors = (road) => layoutOf(road).floors;
+// The wall's marks (drains, rings, damp): townbank.js keeps its piers off the drains.
+export const townMarks = (road) => layoutOf(road).marks;
+// The town's wall as it is at [x0, x1] under a top at y, no coping (townbank.js paints the stairs' cheek walls with it, so their stones
+// are the wall's own, joint for joint).
+export const wallPicture = (g, road, y, x0, x1) => wall(g, layoutOf(road), { y, raised: y < 420, x0: x0 - 999, x1: x1 + 999, endL: 'hid', endR: 'hid', cope: [] }, x0, x1);

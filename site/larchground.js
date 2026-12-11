@@ -23,7 +23,9 @@ export const TB = ROOM_BACK;
 export const TF = ROOM_FRONT;
 export const zOff = (z) => OVER * (sOf(z) - 1);
 // How far an end's back edge slides toward the view's middle, per unit of distance from it.
-const KS = 1 - sOf(DZ) / sOf(-DZ);
+// Dec 9 (Adrian: the sides "appear and disappear so quickly, it feels like they're teleporting", thinner and subtler): drawn at 0.4
+// of the true slide, so they hint at depth without catching the eye.
+const KS = (1 - sOf(DZ) / sOf(-DZ)) * 0.4;
 const BOT = 640;
 
 export const hash = (x, k) => {
@@ -35,7 +37,7 @@ const smooth = (t) => {
   return u * u * (3 - 2 * u);
 };
 // Value noise on a grid, smooth between its points (patches with soft, wandering edges).
-function vnoise(x, y, k) {
+export function vnoise(x, y, k) {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   const sx = smooth(x - xi);
@@ -73,10 +75,17 @@ function ell(g, color, x, y, rx, ry, rot = 0) {
 // A band between two offsets under a profile; offsets numbers or functions of x.
 function ribbon(g, P, off0, off1, fill) {
   const o = (f, x) => (typeof f === 'function' ? f(x) : f);
+  // Dec 9, later: one piece per side of a cliff (a profile steps more than 60 there): one band through the step closed on itself and its
+  // zero-wide sliver drew a hairline down the whole cliff.
   g.beginPath();
-  P.forEach(([x, y], i) => (i ? g.lineTo(x, y + o(off0, x)) : g.moveTo(x, y + o(off0, x))));
-  for (let i = P.length - 1; i >= 0; i--) g.lineTo(P[i][0], P[i][1] + o(off1, P[i][0]));
-  g.closePath();
+  for (let s0 = 0; s0 < P.length; ) {
+    let s1 = s0 + 1;
+    while (s1 < P.length && Math.abs(P[s1][1] - P[s1 - 1][1]) <= 60) s1++;
+    for (let i = s0; i < s1; i++) (i > s0 ? g.lineTo : g.moveTo).call(g, P[i][0], P[i][1] + o(off0, P[i][0]));
+    for (let i = s1 - 1; i >= s0; i--) g.lineTo(P[i][0], P[i][1] + o(off1, P[i][0]));
+    g.closePath();
+    s0 = s1;
+  }
   g.fillStyle = fill;
   g.fill();
 }
@@ -92,7 +101,7 @@ function profIn(run, a, b) {
 // the last of it in the shade at the back by 2250. Roofs, trees, wires and flakes read the same number.
 export const snowAt = (x) => smooth((2250 - x) / 760);
 // Trodden earth: how much of the turf is worn through, by place (the square and the forge's yard most, the trap yard, the training pit).
-const DIRT = [[0, 0.15], [900, 0.2], [1300, 0.5], [2000, 0.74], [2600, 0.72], [3100, 0.4], [4500, 0.38], [5300, 0.3], [5900, 0.7], [6800, 0.68], [7100, 0.42], [7550, 0.76], [7900, 0.42], [9600, 0.4], [10100, 0.3]];
+const DIRT = [[0, 0.15], [900, 0.2], [1300, 0.5], [2000, 0.74], [2600, 0.72], [3100, 0.4], [4500, 0.38], [5300, 0.3], [5900, 0.7], [6800, 0.68], [7100, 0.42], [7350, 0.42], [8460, 0.4], [8960, 0.3]];
 export function dirtAt(x) {
   if (x <= DIRT[0][0]) return DIRT[0][1];
   for (let i = 1; i < DIRT.length; i++) {
@@ -147,6 +156,10 @@ const lipWob = memo((x) => (vnoise(x / 17, 2.5, 11) - 0.5) * 2.4);
 export const earthFoot = (x) => TF + lipWob(x) + Math.max(earthDepth(x), shoulder(x) + 1);
 
 // Turf, back (sunnier) to front, and its patches.
+// A rounded end's corner (Dec 9): how far along the side its top reaches (the rest rounds off), and how far in the top's back edge bends.
+const ROUND_T = 0.6;
+const ROUND_H = (TF - TB) * (1 - ROUND_T);
+const ROUND_R = 20;
 const GRASS = ['#7b8c41', '#748740', '#6c823c', '#647d38', '#5c7735', '#557133', '#4e6b31', '#47662f'];
 const EARTH = [107, 85, 59];
 const FLAT = 0.42;
@@ -160,12 +173,26 @@ export function groundTop(g, run, xa, xb, busy, trees) {
   const Y = (x) => profY(run, x);
   const P = profIn(run, a, b);
   const at = (x, z) => Y(x) + zOff(z);
+  // Dec 9 (Adrian, the Way Down: "sharp squarish platforms"): an end over a hole has its back corner rounded off (`run.roundA/B`): the
+  // back edge comes down over the last ROUND_R to where the live side's shortened top ends (drawGroundEnds), its swells gone there.
+  const rh = (x) => Math.max(run.roundA ? 1 - smooth((x - run.a) / ROUND_R) : 0, run.roundB ? 1 - smooth((run.b - x) / ROUND_R) : 0);
+  const backAt = (x) => {
+    const h = rh(x);
+    return TB + h * ROUND_H - backHump(x) * (1 - h);
+  };
   g.save();
   // Clip to the top itself (its humped back edge to its near edge) so nothing spills over either.
+  // Dec 9, later: one piece per side of each cliff (one outline through a cliff's step closed on itself there, and the zero-wide
+  // sliver it left drew a bright hairline down the whole cliff).
   g.beginPath();
-  P.forEach(([x, y], i) => (i ? g.lineTo(x, y + TB - backHump(x)) : g.moveTo(x, y + TB - backHump(x))));
-  for (let i = P.length - 1; i >= 0; i--) g.lineTo(P[i][0], P[i][1] + TF + lipWob(P[i][0]));
-  g.closePath();
+  for (let s0 = 0; s0 < P.length; ) {
+    let s1 = s0 + 1;
+    while (s1 < P.length && Math.abs(P[s1][1] - P[s1 - 1][1]) <= 60) s1++;
+    for (let i = s0; i < s1; i++) (i > s0 ? g.lineTo : g.moveTo).call(g, P[i][0], P[i][1] + backAt(P[i][0]));
+    for (let i = s1 - 1; i >= s0; i--) g.lineTo(P[i][0], P[i][1] + TF + lipWob(P[i][0]));
+    g.closePath();
+    s0 = s1;
+  }
   g.clip();
   // 1. The turf in rows, back to front (the first row fills the swells over the back edge).
   const rows = GRASS.length;
@@ -304,7 +331,7 @@ export function groundTop(g, run, xa, xb, busy, trees) {
     g.beginPath();
     for (let x = Math.ceil(a / 3) * 3 + k0 * 1.5; x < b - 1; x += 3) {
       if (snowCover(x, 15) > 0.5 || earthAt(x, 15) > 0.5) continue;
-      const y = Y(x) + TB - backHump(x) + 1;
+      const y = Y(x) + backAt(x) + 1;
       const h = 2 + hash(x, 180 + k0) * 5;
       g.moveTo(x, y);
       g.lineTo(x + (hash(x, 182) - 0.5) * 3, y - h);
@@ -314,9 +341,10 @@ export function groundTop(g, run, xa, xb, busy, trees) {
   g.strokeStyle = 'rgba(255,214,150,.45)';
   g.lineWidth = 0.8;
   g.beginPath();
+  // Dec 9, later: broken at a cliff (drawn on across its step it stood as a warm line down the cliff).
   for (let x = a; x <= b; x += 4) {
-    const y = Y(x) + TB - backHump(x) + 0.4;
-    if (x === a) g.moveTo(x, y);
+    const y = Y(x) + backAt(x) + 0.4;
+    if (x === a || Math.abs(Y(x) - Y(x - 4)) > 60) g.moveTo(x, y);
     else g.lineTo(x, y);
   }
   g.stroke();
@@ -579,6 +607,14 @@ export function groundLip(g, run, xa, xb, ivy) {
   const foot = (x) => ft(x) + (vnoise(x / 6, 9.7, 44) - 0.5) * 3 + hash(Math.round(x / 5), 1) * 1.2;
   const eat = (f) => (x) => mix(lip(x) + SH(x) * 0.6, foot(x), f);
   const inRun = (x, m) => x > run.a + m && x < run.b - m;
+  // Dec 9, later: a piece from x to x1 stops short of a cliff's step (one across it stood the shoulder's snow and its bright line down
+  // the whole cliff as a thin slanted band).
+  const upTo = (x, x1) => {
+    if (Math.abs(Y(x1) - Y(x)) <= 60) return x1;
+    let u = x;
+    while (u + 0.5 < x1 && Math.abs(Y(u + 0.5) - Y(x)) <= 60) u += 0.5;
+    return u;
+  };
   // 1. The earth: in the shoulder's shade at the top, warm in the middle, a seam of paler subsoil, a dark undercut at its foot.
   ribbon(g, P, (x) => lip(x) + 1, foot, '#4a3524');
   ribbon(g, P, eat(0), eat(0.4), 'rgba(18,10,4,.5)');
@@ -671,7 +707,7 @@ export function groundLip(g, run, xa, xb, ivy) {
   ribbon(g, P, (x) => lip(x) + SH(x) - 1, (x) => lip(x) + SH(x) + 7, 'rgba(10,6,2,.18)');
   for (let x = a; x < b; x += 3) {
     // Each column overlaps the next a little, so no seams show.
-    const x1 = Math.min(b, x + 3.6);
+    const x1 = upTo(x, Math.min(b, x + 3.6));
     const sn = clamp01((snowCover(x + 1.5, -15) - 0.42) * 6);
     const ea = clamp01((earthAt(x + 1.5, -14) - 0.5) * 5) * (1 - sn);
     for (let i = 0; i < 4; i++) {
@@ -706,7 +742,7 @@ export function groundLip(g, run, xa, xb, ivy) {
   }
   // The line itself, its colour by what's there (turf, trodden earth, snow).
   for (let x = a; x < b; x += 8) {
-    const x1 = Math.min(b, x + 8);
+    const x1 = upTo(x, Math.min(b, x + 8));
     const sn = clamp01((snowCover(x + 4, -15) - 0.42) * 6);
     const ea = clamp01((earthAt(x + 4, -14) - 0.5) * 5) * (1 - sn);
     const col = [mix(mix(226, 236, ea), 255, sn), mix(mix(238, 206, ea), 252, sn), mix(mix(168, 160, ea), 246, sn)];
@@ -1136,6 +1172,103 @@ function carry(g, clip, ch, x0, k) {
   g.drawImage(ch[0], ch[1], ch[2], ch[3], ch[4]);
   g.restore();
 }
+// Dec 9 (Adrian, the Way Down: the sides "no 3D, it pops, cuts into nothing, it should fade like real POV"): a side over a hole or down a
+// cliff is the front itself carried round the corner. The chunk's own pixels (rock, snow shoulder, icicles, the light baked on them) in
+// rows down the front's curved edge, each row's last few units mirrored across the edge and squeezed into the side's width w; the whole
+// side clipped once to its outline (the edge's curve and that curve carried back with the top), shaded a little going back. No pixel of it
+// is drawn flat, so it grows out of the corner from nothing as you walk past. Learned: sheared up the side's slant, the front's level
+// grain turned into a steep hatch; a clip per row left a hairline at every row; all 32 units squeezed in aliased into stripes.
+const BAND = 5;
+function carrySide(g, e, w, ch, a, k = 1) {
+  const [img, cx0, cy0, cw] = ch;
+  const sc = img.width / cw;
+  const S = 12;
+  const dy = (TB - TF) * k;
+  const T = g.getTransform();
+  const vTop = -T.f / T.d;
+  const vBot = (g.canvas.height - T.f) / T.d;
+  const yf = e.y + TF;
+  const y0 = Math.max(yf, vTop - 20);
+  const y1 = Math.min(e.wet, vBot + 4);
+  if (y1 <= y0) return;
+  const at = (y) => [e.x + e.side(y), y];
+  const N = [];
+  for (let y = y0; y < y1; y += BAND) N.push(at(y));
+  N.push(at(y1));
+  // Its back edge: the front edge's outer envelope over the top's slant, carried back (the edge itself, carried back 23 up, crossed
+  // the front edge wherever it wandered more than the side is wide, and the side twisted like a ribbon).
+  // Dec 9, later (Adrian, the Way Down: "some too straight"): the front edge itself carried back w (a prism's side). The old envelope's
+  // back edge stood as a ruled line at the corner wherever the edge wandered in, and smoothing it reached over the snow beside a cliff.
+  const far = N.map(([x, y]) => [x + w, y + dy]);
+  const back = (f) => N.map(([x, y], i) => [mix(x, far[i][0], f), mix(y, far[i][1], f)]);
+  // Only what faces the camera (mossart.js `side`, Area 9's): where the edge cuts back in going down, the side carried back from it
+  // is an overhang's underside, hidden from above (drawn, its carried rows filled the hollow as a flight of stairs).
+  const runs = [];
+  for (let i = 0; i + 1 < N.length; i++) {
+    const ex = N[i + 1][0] - N[i][0];
+    const ey = N[i + 1][1] - N[i][1];
+    if ((ex * dy - ey * w) * w >= 0) continue;
+    const r = runs[runs.length - 1];
+    if (r && r[1] === i) r[1] = i + 1;
+    else runs.push([i, i + 1]);
+  }
+  if (!runs.length) return;
+  const sides = (f0, f1) => {
+    g.beginPath();
+    const A0 = back(f0);
+    const A1 = back(f1);
+    for (const [s0, s1] of runs) {
+      g.moveTo(A0[s0][0], A0[s0][1]);
+      for (let i = s0 + 1; i <= s1; i++) g.lineTo(A0[i][0], A0[i][1]);
+      for (let i = s1; i >= s0; i--) g.lineTo(A1[i][0], A1[i][1]);
+      g.closePath();
+    }
+  };
+  g.save();
+  g.globalAlpha = a;
+  g.imageSmoothingQuality = 'high';
+  g.save();
+  sides(0, 1);
+  g.clip();
+  // Dec 9, later: each band mapped the way Area 9's `side` maps its strip (mossart.js): O its front top, E carried back (w, dy), F its
+  // front foot, so it follows the edge between rows. Each row used to read its own column with no shear, and wherever the edge slanted
+  // the rows stepped like stairs.
+  const d = e.d;
+  for (let i = 0; i + 1 < N.length; i++) {
+    const [ox, oy] = N[i];
+    const [fx, fy] = N[i + 1];
+    const h = fy - oy;
+    if (h <= 0) continue;
+    // From 2 in from the edge, so none of what's behind it comes along.
+    const xm = ox - d * 2;
+    const ca = (fx - ox) / h;
+    const a0 = (-d * w) / S;
+    const b0 = (-d * dy) / S;
+    g.save();
+    g.transform(a0, b0, ca, 1, ox + d * xm * (w / S) - oy * ca, oy + d * xm * (dy / S) - oy);
+    const sx = d > 0 ? xm - S : xm;
+    g.drawImage(img, (sx - cx0) * sc, (oy - cy0) * sc, S * sc, (h + 0.7) * sc, sx, oy, S, h + 0.7);
+    g.restore();
+  }
+  g.restore();
+  {
+
+    // Shade: the side away from the sun bluer and darker, either side a little darker toward its back edge.
+    // Dec 9: softer (subtle sides, Adrian).
+    // Dec 9, later (Adrian: Area 9's shadowing): the shaded side darker, nearer Area 9's (mossart.js `side`: .42 and .22).
+    sides(0, 1);
+    g.fillStyle = lit(e) ? 'rgba(255,196,140,.04)' : 'rgba(10,14,30,.28)';
+    g.fill();
+    sides(0.55, 1);
+    g.fillStyle = 'rgba(8,10,24,.13)';
+    g.fill();
+    // The corner: a soft lit (or dark) edge down the front's curve, gone within a man's height or so.
+    const n = Math.min(N.length, 24);
+    for (let i = 0; i + 1 < n; i++) seg(g, lit(e) ? `rgba(255,222,184,${(0.16 * (1 - i / n)).toFixed(3)})` : `rgba(6,6,14,${(0.18 * (1 - i / n)).toFixed(3)})`, 1, [N[i], N[i + 1]]);
+  }
+  g.restore();
+}
+const lit = (e) => e.d > 0;
 // chunkOf(x): the baked chunk under x, as `carry` takes it (larchfall.js), or nothing.
 export function drawGroundEnds(g, ends, l, r, q, chunkOf) {
   const vx = (l + r) / 2;
@@ -1148,6 +1281,23 @@ export function drawGroundEnds(g, ends, l, r, q, chunkOf) {
     const lit = e.d > 0;
     // The top's corner: the top carried round to its back edge (Dec 6: the top itself, mirrored; flat only if its chunk isn't baked yet).
     const ch = chunkOf?.(e.x - e.d * 2);
+    // Dec 9: the Way Down's sides fade in over their first few pixels of width (they popped in and out at the middle of the screen).
+    if (e.snow && ch) {
+      // Dec 9: eased in over 6 px of width, so it grows in as you walk instead of switching on.
+      const a = smooth(Math.abs(w) / 6);
+      // A rounded corner (Dec 9): the side reaches ROUND_T of the way back, its top meeting the top's bent-in back edge at yA.
+      const t = e.round ? ROUND_T : 1;
+      const w2 = w * t;
+      const yA = mix(yf, yb, t);
+      const corner = e.round ? [[e.x, yf], [e.x + w2, yA], [e.x + w2 * 0.5, yA - 0.6], [e.x, yA]] : [[e.x, yf], [e.x + w, yb], [e.x, yb]];
+      g.save();
+      g.globalAlpha = a;
+      carry(g, corner, ch, e.x, 0);
+      g.restore();
+      carrySide(g, e, w2, ch, a, t);
+      seg(g, `rgba(255,252,246,${(0.5 * a).toFixed(3)})`, 1, corner.slice(0, e.round ? 4 : 2).map(([x, y]) => [x, y - 0.3]));
+      continue;
+    }
     const tri = [[e.x, yf], [e.x + w, yb], [e.x, yb]];
     if (ch) carry(g, tri, ch, e.x, 0);
     else shape(g, tri, sn ? (lit ? '#efe9e0' : '#b4c0d6') : lit ? '#6c853a' : '#4e6236');

@@ -11,8 +11,9 @@ import { TAU, mix, seeded, vgrad } from './paint.js';
 import { onPlane } from './depth.js';
 import { rockFace } from './larchground.js';
 import { RISE_DX, RISE_DY } from './larchmap.js';
-import { CLIFF1, CLIFF2, CLIFF3, CLIFF4, CLIFF5, CLIFF_END, WIDE, POND_Y, RISE_RIM, RISE_WATER, RW_DZ as DZ, WATER, cliffAt } from './rootmap.js';
+import { CLIFF1, CLIFF2, CLIFF3, CLIFF4, CLIFF5, CLIFF_END, CROC5, GREEN_CROC, GREEN_CROCS, WIDE, RISE_RIM, RISE_WATER, RW_DZ as DZ, WATER, cliffAt } from './rootmap.js';
 import { play } from './audio.js';
+import { netLife, stampNet } from './netwrap.js';
 import { RISE_SQ } from './sim.js';
 
 // The river's last stretch runs on behind the play line past its lip (nobody can stand there) and falls between FALL[0] and FALL[1].
@@ -664,108 +665,13 @@ const roots4 = () =>
       g.stroke();
     }
   });
-// The last pond (5): water across the way under cliff 5's end, lily pads, reeds; the croc lying in it (`drawCroc`).
-const pondFront = () => pondFrontOf('clfpondf', C5.pond[0], C5.pond[1], POND_Y, 9251);
-// Dec 6, later: the croc pool at cliff 3's start has the same water and near lip.
-function pondFrontOf(key, a, b, POND_Y, seed) {
-  return sprite(key, [a - 44, POND_Y - 12, b - a + 88, WATER + 24 - POND_Y], (g) => {
-    const r = seeded(seed);
-    // The surface going back, dark under the far bank, light where the sky lies in it.
-    g.fillStyle = vgrad(g, POND_Y - 9, POND_Y + 4, [[0, '#1e3436'], [0.5, '#3c6a6a'], [1, '#4f7f7e']]);
-    g.beginPath();
-    g.moveTo(a - 4, POND_Y + 4);
-    g.lineTo(a, POND_Y - 9);
-    g.lineTo(b, POND_Y - 9);
-    g.lineTo(b + 4, POND_Y + 4);
-    g.closePath();
-    g.fill();
-    g.fillStyle = 'rgba(255,220,170,.18)';
-    g.fillRect(a + 10, POND_Y - 3, b - a - 20, 1);
-    // The near lip: the terrace's own rock carried across in front of the water, down to the valley.
-    const lip = [];
-    for (let x = a - 36; x <= b + 36; x += 6) lip.push([x, POND_Y + 4 + (Math.max(0, a - 8 - x) ** 1.5 + Math.max(0, x - b - 8) ** 1.5) * 0.12 + (r() - 0.5) * 2.4]);
-    const end = (x0, dir) => {
-      const out = [];
-      for (let d = 4; d <= WATER + 20 - POND_Y; d += 10) out.push([x0 + dir * (Math.min(1, d / 30) * 9 + Math.sin(d / 13 + x0) * 2.4), POND_Y + 4 + d]);
-      return out;
-    };
-    const body = [...lip, ...end(b + 36, -1), ...end(a - 36, 1).reverse()];
-    stone(g, body, a - 40, b + 40, POND_Y + 4);
-    g.save();
-    poly(g, body);
-    g.clip();
-    g.fillStyle = vgrad(g, POND_Y, WATER + 20, [[0, 'rgba(8,14,12,.2)'], [0.2, 'rgba(8,14,12,0)'], [1, 'rgba(8,14,12,.4)']]);
-    g.fillRect(a - 40, POND_Y, b - a + 80, WATER + 20 - POND_Y);
-    // Shade where it meets cliff 5's end and the far bank, fading out.
-    for (const [x, dir] of [[a - 36, 1], [b + 36, -1]]) {
-      const sh = g.createLinearGradient(x, 0, x + dir * 16, 0);
-      sh.addColorStop(0, 'rgba(8,12,10,.45)');
-      sh.addColorStop(1, 'rgba(8,12,10,0)');
-      g.fillStyle = sh;
-      g.fillRect(Math.min(x, x + dir * 16), POND_Y, 16, WATER + 20 - POND_Y);
-    }
-    g.restore();
-    g.strokeStyle = 'rgba(214,236,224,.4)';
-    g.lineWidth = 1;
-    g.beginPath();
-    lip.forEach(([x, y], i) => (i ? g.lineTo(x, y - 0.6) : g.moveTo(x, y - 0.6)));
-    g.stroke();
-    g.strokeStyle = 'rgb(86,128,58)';
-    g.lineWidth = 1.2;
-    for (const [x, y] of lip) if (r() < 0.6) {
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + (r() - 0.5) * 3, y + 3 + r() * 5);
-      g.stroke();
-    }
-  });
-}
-function drawPondWater(g, camp, now, me) {
-  const [a, b] = C5.pond;
-  stamp(g, pondFront());
-  // 5c: a felled trunk lying across the back of the pond, rounded, its cut end showing its rings, Emman's net hanging off it.
-  const t0 = a + 6;
-  const t1 = b - 24;
-  const ty = POND_Y - 10;
-  g.fillStyle = '#4a3426';
-  g.beginPath();
-  g.moveTo(t0, ty - 2.6);
-  g.lineTo(t1, ty - 2.2);
-  g.quadraticCurveTo(t1 + 3, ty, t1, ty + 2.4);
-  g.lineTo(t0, ty + 2.6);
-  g.closePath();
-  g.fill();
-  g.fillStyle = 'rgba(255,214,170,.22)';
-  g.fillRect(t0 + 3, ty - 2.4, t1 - t0 - 6, 1);
-  ell(g, 'rgba(98,138,62,.8)', t0 + 30, ty - 2.4, 12, 1.2);
-  ell(g, '#c9a06a', t0, ty, 2.4, 2.6);
-  ell(g, '#8a6a44', t0, ty, 1.2, 1.4);
-  g.strokeStyle = 'rgba(214,200,160,.6)';
-  g.lineWidth = 0.7;
-  for (let i = 0; i < 7; i++) {
-    const x = a + 40 + i * 5;
-    g.beginPath();
-    g.moveTo(x, POND_Y - 8);
-    g.lineTo(x - 3 + Math.sin(now / 1200 + i) * 0.8, POND_Y - 1);
-    g.stroke();
-  }
-  for (const [x, w] of [[a + 8, 9], [a + 58, 7], [b - 14, 8]]) ell(g, '#5f8a3c', x, POND_Y + 1, w, 2.4);
-  g.strokeStyle = '#5f8a3c';
-  g.lineWidth = 1.3;
-  for (let i = 0; i < 6; i++) {
-    g.beginPath();
-    g.moveTo(b - 4 + i * 3, POND_Y + 1);
-    g.lineTo(b - 3 + i * 3 + Math.sin(now / 900 + i), POND_Y - 12 - (i % 3) * 4);
-    g.stroke();
-  }
-  drawCroc(g, camp, me, now);
-}
+// The last pond (5) and its water: gone Dec 8, later (Adrian: no water there, the bank runs to cliff 5's face).
 // The croc (Dec 6, Adrian: "add a crocodile there, you can't get near cuz he will eat you"; rootrun.js `moveCroc`): lying in the pond,
 // most of him under: the scute rows of his back and tail, his long head flat on the water with its eye knobs and nostrils up, the teeth
 // a crocodile shows with his mouth shut. He faces you and his head follows you along the pond. When he takes someone he bursts up out of
 // the water, jaws wide, snaps, and sinks back in a boil of spray and rings. Inked like the forest's other animals. Mine, unseen.
-const CROC_BITE = 42; // rootrun.js secs(1.4)
-const CR = { back: '#435030', dark: '#262e1c', lit: '#75834c', belly: '#cfc196', ink: '#0b0a0a', eye: '#dcbc44', mouth: '#b4685a', throat: '#5a2420', tooth: '#efe6d2' };
+export const CROC_BITE = 42; // rootrun.js secs(1.4)
+export const CR = { back: '#435030', dark: '#262e1c', lit: '#75834c', belly: '#cfc196', ink: '#0b0a0a', eye: '#dcbc44', mouth: '#b4685a', throat: '#5a2420', tooth: '#efe6d2' };
 function inkFill(g, fill, path, w = 1.4) {
   g.beginPath();
   path();
@@ -825,20 +731,17 @@ function crocJaw(g, top, open) {
   }
   g.restore();
 }
-function drawCroc(g, camp, me, now) {
-  const [a, b] = C5.pond;
-  const [hx, bite] = camp?.rw?.cr ?? [(a + b) / 2, 0];
-  crocIn(g, a, b, POND_Y, hx, bite, me, now, -1);
-}
 // One croc lying in water from a to b, its surface at PY, his head at hx. `take`: seconds into eating a man (cliffs.js `drawPool`), or -1.
-function crocIn(g, a, b, PY, hx, bite, me, now, take, S = 1.35) {
+// wc: the water over his lower half ({ fill, line }; the Kill Pit's wallow is browner than this pond, killpit.js).
+export function crocIn(g, a, b, PY, hx, bite, me, now, take, S = 1.35, wc = null) {
   const eating = take >= 0 && take < 2.2;
   const f = eating ? -1 : me && me.x > hx ? 1 : -1;
   const u = bite > 0 ? 1 - bite / CROC_BITE : 1;
-  let up = bite > 0 ? (u < 0.18 ? u / 0.18 : u < 0.38 ? 1 : Math.max(0, 1 - (u - 0.38) / 0.4)) : 0;
+  // wc.alert (the Kill Pit, Dec 9): his head held a little up, watching; wc.sleep: eyes shut, no gape.
+  let up = Math.max(wc?.alert ?? 0, bite > 0 ? (u < 0.18 ? u / 0.18 : u < 0.38 ? 1 : Math.max(0, 1 - (u - 0.38) / 0.4)) : 0);
   // Now and then he lifts his head and gapes, as they do basking, so you see what's in the pond.
   const gp = (now % 7000) / 1800;
-  const gape = gp < 1 && !eating ? Math.sin(gp * Math.PI) : 0;
+  const gape = gp < 1 && !eating && !wc?.sleep ? Math.sin(gp * Math.PI) : 0;
   let open = bite > 0 ? (u < 0.16 ? u / 0.16 : u < 0.26 ? 1 - (u - 0.16) / 0.1 : 0) : 0.04 + 0.04 * Math.sin(now / 1300) + gape * 0.5;
   // The take (Dec 6, later: Area 17's way, big and red): up out of the water jaws wide as the man drops in, the snap, two death rolls
   // with him held across the jaws, then down under, his boots last.
@@ -907,12 +810,15 @@ function crocIn(g, a, b, PY, hx, bite, me, now, take, S = 1.35) {
   }
   // The head on its neck, raised and turned up as he lunges.
   g.save();
-  g.translate(-6, -2 - up * 26 - gape * 2);
-  g.rotate(-up * (eating ? 0.35 : 0.95) - gape * 0.12);
+  // wc.flat (the Kill Pit's film, Dec 9): a lunge forward along the water, low, not up the bank.
+  const fl = wc?.flat ?? 0;
+  if (fl && !eating) open *= 1 - 0.45 * fl;
+  g.translate(-6 + up * 22 * fl, -2 - up * 26 * (1 - 0.8 * fl) - gape * 2);
+  g.rotate(-up * (eating ? 0.35 : 0.95) * (1 - 0.8 * fl) - gape * 0.12);
   // The back of his skull, running on into the neck (no seam when he's down).
   g.fillStyle = belly ? CR.belly : CR.back;
   g.beginPath();
-  g.moveTo(-24, 3 + up * 24);
+  g.moveTo(-24, 3 + up * 24 * (1 - 0.8 * fl));
   g.quadraticCurveTo(-12, -4.4, 0, -4.6);
   g.lineTo(6, -3.4);
   g.lineTo(6, 3);
@@ -929,7 +835,7 @@ function crocIn(g, a, b, PY, hx, bite, me, now, take, S = 1.35) {
   if (eating) heldMan(g, take, now);
   crocJaw(g, true, open);
   // The eye knob: up off the skull, a gold eye with a slit, a lid that blinks now and then.
-  const blink = now % 5200 < 140 || (eating && take > 0.15);
+  const blink = wc?.sleep || now % 5200 < 140 || (eating && take > 0.15);
   g.save();
   g.rotate(-open * 0.85);
   inkFill(g, CR.back, () => g.ellipse(6, -5, 3.6, 2.8, 0, 0, TAU), 1.1);
@@ -942,14 +848,20 @@ function crocIn(g, a, b, PY, hx, bite, me, now, take, S = 1.35) {
   g.restore();
   g.restore();
   // The surface over his lower half: the pond's own water, and its lit line along him.
-  g.fillStyle = 'rgba(52,96,98,.72)';
+  g.fillStyle = wc?.fill ?? 'rgba(52,96,98,.72)';
   g.beginPath();
-  g.moveTo(-124, 8);
-  for (let x = -124; x <= 44; x += 6) g.lineTo(x, 1.4 + Math.sin(x / 7 + now / 700) * 0.5);
-  g.lineTo(44, 8);
+  if (wc) {
+    // The Kill Pit's wallow (Dec 9): no square ends; the murk thins to nothing at his snout and his tail, a lens round him.
+    for (let x = -130; x <= 50; x += 6) g.lineTo(x, 1.4 + Math.sin(x / 7 + now / 700) * 0.5 - 1.2 * Math.sin(((x + 130) / 180) * Math.PI));
+    for (let x = 50; x >= -130; x -= 6) g.lineTo(x, 1.4 + 7.5 * Math.sin(((x + 130) / 180) * Math.PI) ** 0.7);
+  } else {
+    g.moveTo(-124, 8);
+    for (let x = -124; x <= 44; x += 6) g.lineTo(x, 1.4 + Math.sin(x / 7 + now / 700) * 0.5);
+    g.lineTo(44, 8);
+  }
   g.closePath();
   g.fill();
-  g.strokeStyle = 'rgba(214,236,236,.35)';
+  g.strokeStyle = wc?.line ?? 'rgba(214,236,236,.35)';
   g.lineWidth = 0.6;
   g.beginPath();
   for (let x = -110; x <= 36; x += 6) (x === -110 ? g.moveTo : g.lineTo).call(g, x, 1.4 + Math.sin(x / 7 + now / 700) * 0.5);
@@ -967,13 +879,24 @@ function crocIn(g, a, b, PY, hx, bite, me, now, take, S = 1.35) {
   }
   if (bite > 0 && !eating) {
     const k = Math.min(1, u / 0.6);
-    for (let i = 0; i < 14; i++) {
-      const ang = -0.4 - (i / 13) * 2.3;
-      const d = 6 + k * (18 + (i % 4) * 7);
+    // Uneven streaks along their flight, not a ring of even dots.
+    g.strokeStyle = `rgba(226,240,236,${(0.75 * (1 - k)).toFixed(3)})`;
+    g.lineCap = 'round';
+    for (let i = 0; i < 11; i++) {
+      const j = ((i * 37) % 11) / 11;
+      const ang = -0.35 - (i / 10) * 2.4 + (j - 0.5) * 0.3;
+      const d = 4 + k * (12 + j * 30);
       const dx = Math.cos(ang) * d;
       const dy = Math.sin(ang) * d * 1.4 + k * k * 30;
       if (dy > 4) continue;
-      ell(g, `rgba(226,240,236,${(0.8 * (1 - k)).toFixed(3)})`, cx + dx, PY - 2 + dy, 1.6 - k * 0.6, 1.6 - k * 0.6);
+      const vx = Math.cos(ang);
+      const vy = Math.sin(ang) * 1.4 + k * 2;
+      const L = (2 + j * 4) * (1 - k * 0.5);
+      g.lineWidth = (0.7 + ((i * 5) % 3) * 0.45) * (1 - k * 0.4);
+      g.beginPath();
+      g.moveTo(cx + dx, PY - 2 + dy);
+      g.lineTo(cx + dx - vx * L, PY - 2 + dy - vy * L);
+      g.stroke();
     }
     g.strokeStyle = `rgba(226,240,236,${(0.7 * (1 - u)).toFixed(3)})`;
     g.lineWidth = 1.2;
@@ -1042,7 +965,11 @@ function seg(g, c, w, pts) {
 // make him roam around that whole platform", "a croc here that can walk, does good animation", "that kills people, even me"): cliff 3 is
 // one floor and he walks all of it (rootrun.js `moveCroc3`). His habitat lies along its back: a mud wallow the brook runs into, slides
 // where he hauls out, his nest mound with eggs, a deer's skull and ribs, a sunk log, reeds; the basker and the pool are gone. Mine, unseen.
-const CR3_S = 1.3;
+// The croc being drawn: his scale and ground (cliff 3's, or the bank past cliff 5's pond, `drawRoamer`). The man he eats stays a
+// man's size (`VIC_S`).
+let CR3_S = 1.3;
+const VIC_S = 1.3;
+let CY = CLIFF3.y;
 const habitat = () =>
   sprite('clfcroc3hab', [C3.x0 - 20, C3.y - 70, C3.x1 - C3.x0 + 40, 74], (g) => {
     const r = seeded(9281);
@@ -1094,15 +1021,17 @@ const habitat = () =>
 // The croc on land, in his own frame (facing +x, his feet on y 0, his skull's hinge at x 0): a high walk, belly off the ground, legs in
 // diagonal pairs, each foot planted while the body passes over it, then lifted and swung forward; the tail swaying behind and dragging
 // its tip; the head bobbing with the steps. Far legs darker, behind him. `ph` the walk's phase, `low` how far his belly is down (a lunge
-// slides it), `open` his jaws, `roll` the death roll's squash (negative shows his belly).
-function crocLeg(g, hx, ph, far, splay, hind = false) {
+// slides it), `open` his jaws. Dec 8, later (Adrian: "a good running animation... scarier"): `run` 0-1 lifts him higher on longer
+// strides, the feet high off the ground, the tail held up and lashing; `rear` lifts his front and `lift` tips his head back (the hiss,
+// the swallow); `bulgeS`/`bulgeH` a lump going down his throat. The death roll is gone (it flipped him to his pale belly, all white).
+function crocLeg(g, hx, ph, far, splay, hind = false, reach = 4.5, hipY = -10) {
   const s = Math.sin(ph);
-  const lift = Math.max(0, -s) * 4.5;
+  const lift = Math.max(0, -s) * reach;
   const fx = hx + 8 * Math.cos(ph) * splay;
-  const hip = [hx, -10];
+  const hip = [hx, hipY];
   const foot = [fx, -lift];
   // Elbows out and back on the front legs, knees forward on the hind, as a high walk carries them.
-  const knee = [(hip[0] + fx) / 2 + (hind ? 4 : -4), -5 - lift * 0.4];
+  const knee = [(hip[0] + fx) / 2 + (hind ? 4 : -4), (hipY - lift) / 2];
   const fill = far ? CR.dark : CR.back;
   g.lineCap = 'round';
   g.lineJoin = 'round';
@@ -1152,99 +1081,106 @@ const crTh = (s, k) => {
   return CR_T.at(-1)[k];
 };
 const CR_N = 44;
-function crocSpine(ph, low, sway, bob, walking) {
+// How much of `rear` reaches s along him: all of it at the neck, none past the front legs' hips.
+const front = (s) => Math.max(0, 1 - s / 0.42) ** 2;
+function crocSpine(ph, { low = 0, sway = 0, bob = 0, walking = true, rear = 0, run = 0, bulgeS = -1, bulgeH = 0 }) {
   const pts = [];
   for (let i = 0; i <= CR_N; i++) {
     const s = i / CR_N;
     const x = -4 - 132 * s;
-    // The centre line: level along the body, the tail sloping down to the ground; the wave grows toward the tip.
+    // The centre line: level along the body, the tail sloping down to the ground (held higher on the run); the wave grows toward the tip.
     const tail = Math.max(0, (s - 0.36) / 0.64);
-    const wave = (walking ? 1.8 : 0.8) * Math.sin(ph * (walking ? 1 : 0) + sway * 0.4 - s * 7) * tail;
-    const y = -12.5 + low * 0.5 * (1 - tail) + bob * (1 - s * 2.5 > 0 ? 1 - s * 2.5 : 0) + tail * tail * 10 + wave;
-    pts.push([x, y, crTh(s, 1), crTh(s, 2)]);
+    const wave = (walking ? 1.8 + run * 1.8 : 0.8) * Math.sin(ph * (walking ? 1 : 0) + sway * 0.4 - s * 7) * tail;
+    const y = -12.5 + low * 0.5 * (1 - tail) + bob * Math.max(0, 1 - s * 2.5) + tail * tail * 10 * (1 - 0.4 * run) + wave - rear * front(s);
+    // The lump: what he swallowed, going down.
+    const lump = bulgeS >= 0 ? bulgeH * Math.exp(-(((s - bulgeS) / 0.06) ** 2)) : 0;
+    pts.push([x, y, crTh(s, 1) + lump * 0.35, crTh(s, 2) + lump]);
   }
   return pts;
 }
-function crocLand(g, ph, now, { low = 0, open = 0, roll = 1, sway = 0, bob = 0, held = -1, walking = true }) {
-  const belly = roll < 0;
+// The head's hinge in his frame and its turn: down with the lunge (`dip`), up with `rear`, tipped back by `lift`.
+const headOf = (o) => ({ x: -2, y: -9 + (o.bob ?? 0) + (o.low ?? 0) * 0.4 - (o.rear ?? 0) + (o.dip ?? 0), a: -(o.open ?? 0) * 0.15 - (o.lift ?? 0) });
+// Where his jaws close on a man's legs, in the head's frame, and in his.
+const GRIP = [24, 0.6];
+const gripOf = (H) => [H.x + Math.cos(H.a) * GRIP[0] - Math.sin(H.a) * GRIP[1], H.y + Math.sin(H.a) * GRIP[0] + Math.cos(H.a) * GRIP[1]];
+// His skull and jaws closed, in the head's frame: what's of a man inside it isn't drawn.
+const HULL = [[-12, -7], [6, -7.5], [34, -3.5], [37.5, 0], [34, 4], [6, 6.5], [-12, 6]];
+export function crocLand(g, ph, now, o) {
+  const { low = 0, open = 0, walking = true, run = 0, rear = 0, gore = 0, between = null } = o;
+  const reach = 4.5 + run * 4;
+  const splay = 1 + run * 0.4;
   const B = -8 + low;
+  // The hips ride with the body: the front ones up with `rear`.
+  const hipF = -10 + low * 0.3 - rear * 0.8;
+  const hipH = -10 + low * 0.3;
   // His far legs, behind him.
-  if (!belly) {
-    crocLeg(g, -24, ph + Math.PI, true, 1);
-    crocLeg(g, -63, ph, true, 1, true);
-  }
-  g.save();
-  g.translate(0, B);
-  g.scale(1, Math.abs(roll));
-  g.translate(0, -B);
-  const sp = crocSpine(ph, low, sway, bob, walking);
+  crocLeg(g, -24, ph + Math.PI, true, splay, false, reach, hipF);
+  crocLeg(g, -63, ph, true, splay, true, reach, hipH);
+  const sp = crocSpine(ph, o);
   const top = sp.map(([x, y, t]) => [x, y - t]);
   const bot = sp.map(([x, y, , b]) => [x, y + b]);
   const along = (P, a, b, dy = 0) => P.slice(Math.round(a * CR_N), Math.round(b * CR_N) + 1).map(([x, y]) => [x, y + dy]);
   // The whole body in one outline: back, round the tip, belly, round the chest under the head.
-  inkFill(g, belly ? CR.belly : CR.back, () => {
+  inkFill(g, CR.back, () => {
     g.moveTo(top[0][0] + 2, top[0][1] + 1);
     for (const [x, y] of top) g.lineTo(x, y);
     for (let k = bot.length - 1; k >= 0; k--) g.lineTo(bot[k][0], bot[k][1]);
     g.quadraticCurveTo(bot[0][0] + 5, bot[0][1] - 1, top[0][0] + 2, top[0][1] + 1);
     g.closePath();
   }, 1.5);
-  if (!belly) {
-    // The flank's shade and the pale belly under it, each along the outline.
-    const band = (a, b, f0, f1, fill) => {
-      const P = sp.slice(Math.round(a * CR_N), Math.round(b * CR_N) + 1);
-      g.fillStyle = fill;
-      g.beginPath();
-      P.forEach(([x, y, , bb], k) => (k ? g.lineTo(x, y + bb * f0) : g.moveTo(x, y + bb * f0)));
-      for (let k = P.length - 1; k >= 0; k--) g.lineTo(P[k][0], P[k][1] + P[k][3] * f1);
-      g.closePath();
-      g.fill();
-    };
-    band(0.02, 0.92, 0.05, 0.62, 'rgba(20,26,14,.32)');
-    band(0.03, 0.5, 0.55, 0.95, CR.belly);
-    band(0.5, 0.8, 0.6, 0.95, 'rgba(207,193,150,.55)');
-    // The back's light along its crest.
-    seg(g, 'rgba(255,240,200,.32)', 1.6, along(top, 0.03, 0.78, 1.4));
-    // Cross bands down the tail and flank, the croc's own pattern, each bending with the body.
-    for (let k = 0; k < 9; k++) {
-      const s0 = 0.18 + k * 0.085;
-      const i = Math.round(s0 * CR_N);
-      const [x, y, t, b] = sp[i];
-      seg(g, 'rgba(20,26,14,.42)', 1.4 + (k > 4 ? 0.4 : 0), [[x + 1, y - t + 0.6], [x - 1.2, y + b * (k > 3 ? 0.9 : 0.5)]]);
-    }
-    // Knobs along the flank (osteoderms), a row under the crest.
-    for (let s0 = 0.06; s0 < 0.55; s0 += 0.045) {
-      const [x, y, t] = sp[Math.round(s0 * CR_N)];
-      ell(g, CR.dark, x, y - t * 0.25, 1.3, 0.9);
-      ell(g, 'rgba(255,240,200,.16)', x - 0.3, y - t * 0.25 - 0.5, 0.7, 0.35);
-    }
-    // The scutes on the crest: two rows over the body, one tall crest down the tail, shrinking to the tip, lit and dark in turn.
-    for (let i = 1; i < CR_N - 2; i += 2) {
-      const s0 = i / CR_N;
-      const [x, y] = top[i];
-      const h = s0 < 0.42 ? 2.2 : 3.2 * (1 - (s0 - 0.42) / 0.62) + 0.6;
-      const ang = Math.atan2(top[i + 1][1] - top[i - 1][1], top[i + 1][0] - top[i - 1][0]);
-      g.save();
-      g.translate(x, y + 0.6);
-      g.rotate(ang + Math.PI);
-      for (const dz of s0 < 0.42 ? [-0.8, 0.8] : [0]) {
-        g.fillStyle = (i >> 1) % 2 ? CR.dark : CR.lit;
-        g.beginPath();
-        g.moveTo(-2.2 + dz, 0);
-        g.quadraticCurveTo(dz, -h * 1.3, 2.2 + dz, 0);
-        g.fill();
-      }
-      g.restore();
-    }
-  } else for (let k = 0; k < 12; k++) {
-    const [x, y, t, b] = sp[Math.round((0.05 + k * 0.07) * CR_N)];
-    seg(g, 'rgba(120,104,70,.5)', 0.6, [[x, y - t + 1], [x, y + b - 1]]);
+  // The flank's shade and the pale belly under it, each along the outline.
+  const band = (a, b, f0, f1, fill) => {
+    const P = sp.slice(Math.round(a * CR_N), Math.round(b * CR_N) + 1);
+    g.fillStyle = fill;
+    g.beginPath();
+    P.forEach(([x, y, , bb], k) => (k ? g.lineTo(x, y + bb * f0) : g.moveTo(x, y + bb * f0)));
+    for (let k = P.length - 1; k >= 0; k--) g.lineTo(P[k][0], P[k][1] + P[k][3] * f1);
+    g.closePath();
+    g.fill();
+  };
+  band(0.02, 0.92, 0.05, 0.62, 'rgba(20,26,14,.32)');
+  band(0.03, 0.5, 0.55, 0.95, CR.belly);
+  band(0.5, 0.8, 0.6, 0.95, 'rgba(207,193,150,.55)');
+  // The back's light along its crest.
+  seg(g, 'rgba(255,240,200,.32)', 1.6, along(top, 0.03, 0.78, 1.4));
+  // Cross bands down the tail and flank, the croc's own pattern, each bending with the body.
+  for (let k = 0; k < 9; k++) {
+    const s0 = 0.18 + k * 0.085;
+    const i = Math.round(s0 * CR_N);
+    const [x, y, t, b] = sp[i];
+    seg(g, 'rgba(20,26,14,.42)', 1.4 + (k > 4 ? 0.4 : 0), [[x + 1, y - t + 0.6], [x - 1.2, y + b * (k > 3 ? 0.9 : 0.5)]]);
   }
-  // The head: the skull running on from the neck, the jaws, the eye knob.
+  // Knobs along the flank (osteoderms), a row under the crest.
+  for (let s0 = 0.06; s0 < 0.55; s0 += 0.045) {
+    const [x, y, t] = sp[Math.round(s0 * CR_N)];
+    ell(g, CR.dark, x, y - t * 0.25, 1.3, 0.9);
+    ell(g, 'rgba(255,240,200,.16)', x - 0.3, y - t * 0.25 - 0.5, 0.7, 0.35);
+  }
+  // The scutes on the crest: two rows over the body, one tall crest down the tail, shrinking to the tip, lit and dark in turn.
+  for (let i = 1; i < CR_N - 2; i += 2) {
+    const s0 = i / CR_N;
+    const [x, y] = top[i];
+    const h = s0 < 0.42 ? 2.2 : 3.2 * (1 - (s0 - 0.42) / 0.62) + 0.6;
+    const ang = Math.atan2(top[i + 1][1] - top[i - 1][1], top[i + 1][0] - top[i - 1][0]);
+    g.save();
+    g.translate(x, y + 0.6);
+    g.rotate(ang + Math.PI);
+    for (const dz of s0 < 0.42 ? [-0.8, 0.8] : [0]) {
+      g.fillStyle = (i >> 1) % 2 ? CR.dark : CR.lit;
+      g.beginPath();
+      g.moveTo(-2.2 + dz, 0);
+      g.quadraticCurveTo(dz, -h * 1.3, 2.2 + dz, 0);
+      g.fill();
+    }
+    g.restore();
+  }
+  // The head: the skull running on from the neck, the jaws, the eye knob. Tipped back, the neck under the skull fills in.
+  const H = headOf(o);
+  if (H.a < -0.05) ell(g, CR.back, H.x - 5, H.y + 1, 8, 6);
   g.save();
-  g.translate(-2, -9 + bob + low * 0.4);
-  g.rotate(-open * 0.15);
-  g.fillStyle = belly ? CR.belly : CR.back;
+  g.translate(H.x, H.y);
+  g.rotate(H.a);
+  g.fillStyle = CR.back;
   g.beginPath();
   g.moveTo(-12, -6.6);
   g.quadraticCurveTo(-4, -6.4, 2, -5);
@@ -1254,16 +1190,23 @@ function crocLand(g, ph, now, { low = 0, open = 0, roll = 1, sway = 0, bob = 0, 
   g.closePath();
   g.fill();
   crocJaw(g, false, open);
-  if (held >= 0) {
-    g.save();
-    g.translate(18, -1);
-    g.scale(1.5, 1.5);
-    g.translate(-18, 1);
-    heldMan(g, held, now);
-    g.restore();
-  }
+  g.restore();
+  // Whatever's in his jaws goes between them.
+  between?.(H);
+  g.save();
+  g.translate(H.x, H.y);
+  g.rotate(H.a);
   crocJaw(g, true, open);
-  const blink = now % 5200 < 140;
+  // Blood on his lips after a kill, drying off.
+  if (gore > 0) {
+    g.globalAlpha = gore;
+    seg(g, 'rgba(122,10,16,.75)', 1.6, [[9, 0.6], [20, 0.9], [30, 0.6]]);
+    seg(g, BLOOD[2], 0.9, [[16, 0.8], [16.3, 3]]);
+    seg(g, BLOOD[2], 0.8, [[25, 0.7], [25.2, 2.2]]);
+    g.globalAlpha = 1;
+  }
+  // o.sleep (the Kill Pit's, Dec 9): eyes shut.
+  const blink = o.sleep || now % 5200 < 140;
   g.save();
   g.rotate(-open * 0.85);
   inkFill(g, CR.back, () => g.ellipse(6, -5, 3.6, 2.8, 0, 0, TAU), 1.1);
@@ -1274,86 +1217,483 @@ function crocLand(g, ph, now, { low = 0, open = 0, roll = 1, sway = 0, bob = 0, 
   } else ell(g, CR.dark, 6.6, -5.6, 1.9, 0.6);
   g.restore();
   g.restore();
-  g.restore();
   // His near legs, over him.
-  if (!belly) {
-    crocLeg(g, -15, ph, false, 1);
-    crocLeg(g, -53, ph + Math.PI, false, 1, true);
+  crocLeg(g, -15, ph, false, splay, false, reach, hipF);
+  crocLeg(g, -53, ph + Math.PI, false, splay, true, reach, hipH);
+}
+
+// His netted pose, still, baked once: the net's outline is read off it (netwrap.js).
+const crocHeld = () => sprite('clfcrocheld', [-150, -34, 200, 44], (g) => crocLand(g, 0, 0, { open: 0, low: 2, lift: 0, rear: 0, dip: 0, bob: 0, sway: 0, walking: false, run: 0 }));
+
+// The kill (Dec 8, later, Adrian: "a good animation when he eats... he bites the legs thingy and the trapper crumbles then he eats all of
+// it", smooth, no cuts, nothing stretched; the same for you). In seconds from the take (rootrun.js EAT_GONE, EAT_END): he strikes low at
+// the legs and the jaws shut on the shins (strike); he wrenches back, shaking, the legs go out from under the man and he goes down on his
+// back (crumple); hauled back along the ground and shaken (drag); the head comes up and the man hangs from the jaws (lift); three tosses of
+// the head, each taking more of him in, the last his head (gulps); the jaws shut (gone); the head comes down and the lump goes down his
+// throat (end). Every body part keeps its length; the man is drawn from the bite out, and what's in the jaws isn't drawn. Mine, unseen.
+const EAT = { strike: 0.3, crumple: 0.95, drag: 1.55, lift: 2.05, gulps: [2.1, 2.55, 3.0], gone: 3.3, end: 3.9 };
+const JAWX = 29; // rootrun.js CRV.jaw: from his x to the bite, at the strike
+const ease = (u) => {
+  const v = clamp01(u);
+  return v * v * (3 - 2 * v);
+};
+const span = (t, a, b) => clamp01((t - a) / (b - a));
+// His pose at t into the kill. E: { sx where he was, ex where the man stood, to where he ends, f his facing }.
+function eatPose(t, E) {
+  const strikeX = E.ex - E.f * JAWX;
+  const x = t < EAT.strike ? mix(E.sx, strikeX, 1 - (1 - t / EAT.strike) ** 2) : mix(strikeX, E.to, ease(span(t, EAT.crumple, EAT.drag)));
+  // The wrench side to side, from the bite to the end of the drag, dying at both ends.
+  const sh = t > EAT.strike && t < EAT.drag ? Math.sin((t - EAT.strike) * 16) * Math.sin(Math.PI * span(t, EAT.strike, EAT.drag)) : 0;
+  let open = t < 0.2 ? 0.72 : t < EAT.strike ? 0.72 - 0.57 * ease(span(t, 0.2, EAT.strike)) : t < EAT.gone ? 0.15 : mix(0.15, 0.03, span(t, EAT.gone, EAT.gone + 0.15));
+  let lift = 0.55 * ease(span(t, EAT.drag, EAT.lift)) * (1 - ease(span(t, EAT.gone, EAT.end)));
+  let gulp = 0;
+  for (const tg of EAT.gulps) {
+    const u = span(t, tg, tg + 0.3);
+    if (u > 0 && u < 1) {
+      open = Math.max(open, 0.15 + 0.22 * Math.sin(Math.PI * Math.min(1, u / 0.6)));
+      lift += 0.2 * Math.sin(Math.PI * u);
+    }
+    gulp += ease(span(t, tg + 0.06, tg + 0.24)) / 3;
+  }
+  const first = EAT.gulps[0];
+  return {
+    x: x - E.f * sh * 1.6,
+    open,
+    lift: lift + sh * 0.1,
+    low: t < EAT.strike ? 4 * Math.min(1, t / 0.12) : mix(4, 0, ease(span(t, EAT.strike, 1.3))),
+    dip: 0,
+    rear: 8 * ease(span(t, EAT.drag, EAT.lift)) * (1 - ease(span(t, EAT.gone, EAT.end))),
+    gulp,
+    sh,
+    bulgeS: t > first ? mix(0, 0.34, span(t, first + 0.15, 4.5)) : -1,
+    bulgeH: t > first ? 3.4 * Math.min(1, gulp * 1.5) * (1 - span(t, 4.1, 4.7)) : 0,
+  };
+}
+// The bite in the world at t (the blood flies from where it was).
+function gripAt(t, E) {
+  const p = eatPose(t, E);
+  const [bx, by] = gripOf(headOf(p));
+  return [p.x + E.f * CR3_S * bx, CY + CR3_S * by];
+}
+// The man's angles at t: shin above the bite, thigh, torso, neck to head; and each arm's upper and fore. 0 points away from the croc
+// along the ground, -π/2 up, π/2 down. Standing, then falling back with the legs taken out (the torso and head last, quickening, a
+// bounce), lying, then hanging from the jaws and swinging with each toss.
+const HP = Math.PI / 2;
+function vicPose(t, sh) {
+  const fall = [ease(span(t, 0.3, 0.66)), ease(span(t, 0.31, 0.72)), span(t, 0.32, 0.78) ** 2, span(t, 0.33, 0.8) ** 2];
+  const land = t > 0.78 ? Math.exp(-(t - 0.78) * 8) * Math.sin((t - 0.78) * 20) * 0.18 : 0;
+  const hang = [0, 1, 2, 3].map((k) => ease(span(t, EAT.drag + k * 0.06, EAT.drag + 0.32 + k * 0.08)));
+  const toss = (k) => {
+    let v = 0;
+    for (const tg of EAT.gulps) if (t > tg) v += 0.32 * Math.exp(-(t - tg) * 4.5) * Math.sin((t - tg) * 12 - k * 0.7) * (0.5 + k * 0.3);
+    return v;
+  };
+  const a = [0, 1, 2, 3].map((k) => mix(mix(-HP, 0.3, fall[k]), HP, hang[k]) - (k >= 2 ? land * (k === 3 ? 1.6 : 1) : 0) + toss(k) + (k === 3 ? sh * 0.3 : 0));
+  // Arms: at his sides; thrown up as he's struck, flailing as he goes down; trailing behind him on the ground; hanging.
+  const startle = ease(span(t, 0.06, 0.26));
+  const settle = ease(span(t, 0.5, 0.85));
+  const arms = [0, 1].map((i) => {
+    const rest = [HP - 0.2 - i * 0.15, HP - 0.05];
+    // Flung out and back as he goes over, clawing at the air (never across his face).
+    const fl = [-0.55 - i * 0.35 + Math.sin(t * 26 + i * 2) * 0.45, -0.25 - i * 0.3 + Math.sin(t * 31 + i * 3) * 0.6];
+    const lie = [0.4 + i * 0.3, 0.6];
+    const dn = [HP + 0.1 - i * 0.2, HP + 0.05];
+    const pick = (q, r, u) => [mix(q[0], r[0], u), mix(q[1], r[1], u)];
+    const [b1, b2] = pick(t < EAT.strike ? pick(rest, fl, startle) : pick(fl, lie, settle), dn, hang[3]);
+    return [b1 + toss(3) * 1.4, b2 + toss(3) * 1.6];
+  });
+  return { a, arms };
+}
+// [from, to] along him from the bite (shin's top, the knee, the hip, the neck, the head's centre), and each part's half thickness, in
+// the croc's units (x1.3): the game's round-head build (a head half his height, a stout body), about 50 tall standing.
+const VSEG = [[0, 3.5, 2.6], [3.5, 8.5, 2.6], [8.5, 15.5, 5.2], [15.5, 25.5, 9]];
+const V_LEN = 35;
+const VLOOK = {
+  man: { legs: '#4a4030', far: '#3a3226', shirt: '#6a5e3e', vest: '#5a4a30', boot: '#1a1814', skin: '#b4805a', hat: '#4f5a38', band: '#2e3622', hood: null, belt: '#3a2a1c', buckle: '#a08048' },
+  you: { legs: '#25252a', far: '#18181c', shirt: '#2c2c32', vest: '#1e1e24', boot: '#111113', skin: '#b4805a', hat: null, band: null, hood: '#17171b', belt: '#141416', buckle: '#d8b048' },
+};
+// The page's own sprite for whoever he takes (client.js sets it): it holds through the strike, then hands over to the body here under the
+// bite's burst, so the take isn't a swap of pictures.
+let crocHero = null;
+export const setCrocHero = (fn) => (crocHero = fn);
+function limb(g, pts, w, c) {
+  if (pts.length < 2) return;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  seg(g, CR.ink, w + 1.8, pts);
+  seg(g, c, w, pts);
+}
+// The man, in the world. A: the bite (his shins where he stood, then the jaws); hull: the croc's closed head in the world.
+function drawVictim(g, t, E, grip, p, hull, look) {
+  const S = VIC_S;
+  const f = E.f;
+  const GY = CY;
+  const dir = (a, L) => [f * Math.cos(a) * L, Math.sin(a) * L];
+  const add = (q, d) => [q[0] + d[0], q[1] + d[1]];
+  const vp = vicPose(t, p.sh);
+  const k = ease(span(t, 0.22, 0.34));
+  const A = [mix(E.ex, grip[0], k), mix(GY - 4 * S, grip[1], k)];
+  const Ls = p.gulp * V_LEN;
+  if (Ls >= V_LEN - 0.5) return;
+  // Each part from where the last ends, kept off the ground (laid on it, not through it); what's swallowed is gone from the bite end.
+  const vis = [[Math.max(0, Ls), A]];
+  const ang = [];
+  let cur = A;
+  for (let i = 0; i < 4; i++) {
+    const [s0, s1, r] = VSEG[i];
+    const from = Math.max(Ls, s0);
+    if (s1 <= Ls) {
+      ang.push(vp.a[i]);
+      continue;
+    }
+    const len = (s1 - from) * S;
+    const a = Math.min(vp.a[i], Math.asin(Math.max(-1, Math.min(1, (GY - r * S - cur[1]) / len))));
+    ang.push(a);
+    cur = add(cur, dir(a, len));
+    vis.push([s1, cur]);
+  }
+  const posAt = (s) => {
+    for (let i = 1; i < vis.length; i++) {
+      const [s0, q0] = vis[i - 1];
+      const [s1, q1] = vis[i];
+      if (s <= s1) {
+        const u = (s - s0) / (s1 - s0 || 1);
+        return [mix(q0[0], q1[0], u), mix(q0[1], q1[1], u)];
+      }
+    }
+    return vis.at(-1)[1];
+  };
+  const upTo = (s) => vis.filter(([q]) => q < s).map(([, q]) => q).concat([posAt(s)]);
+  g.save();
+  if (t >= EAT.strike - 0.05) {
+    g.beginPath();
+    g.rect(A[0] - 600, GY - 600, 1200, 1200);
+    hull.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.clip('evenodd');
+  }
+  const sa = crocHero ? 1 - span(t, EAT.strike, EAT.strike + 0.1) : 0;
+  if (sa > 0) crocHero(g, E.id, E.ex, GY, -f, sa);
+  if (sa >= 1) {
+    g.restore();
+    return;
+  }
+  g.globalAlpha = 1 - sa;
+  // Arms from the shoulder, kept off the ground too.
+  const arm = (i) => {
+    if (Ls >= 14.5) return null;
+    const sh = posAt(14.5);
+    const [b1, b2] = vp.arms[i];
+    const L = 5 * S;
+    const lim = (q, r) => Math.asin(Math.max(-1, Math.min(1, (GY - r - q[1]) / L)));
+    const e = add(sh, dir(Math.min(b1, lim(sh, 1.6)), L));
+    return [sh, e, add(e, dir(Math.min(b2, lim(e, 1.6)), L))];
+  };
+  const far = [f * 1.6, -0.9];
+  const a1 = arm(1);
+  if (a1) limb(g, a1.map((q) => add(q, far)), 4, look.vest);
+  // Legs: both taken at the shins, the far one a touch behind; boots below the bite until they're in the jaws.
+  const legs = Ls < 8.5 ? upTo(8.5) : [];
+  const boot = Ls <= 0 ? add(A, dir(ang[0] + Math.PI, 2.5 * S)) : null;
+  for (const [o, c] of [[far, look.far], [[0, 0], look.legs]]) {
+    const pts = (boot ? [boot, ...legs] : legs).map((q) => add(q, o));
+    limb(g, pts, 5.6, c);
+    // The lit edge, as on the sprites' shaded fills.
+    if (pts.length > 1) seg(g, 'rgba(255,240,210,.14)', 1.6, pts.map(([x, y]) => [x - f * 1, y - 1]));
+    if (boot) inkFill(g, look.boot, () => g.ellipse(boot[0] + o[0] - f * 1.4, boot[1] + o[1] + 0.4, 4, 2.4, 0, 0, TAU), 1);
+  }
+  // Torn where the teeth went in.
+  if (t > EAT.strike && Ls <= 2) ell(g, BLOOD[1], A[0], A[1], 3.4, 2.6);
+  // Torso: shirt, the vest over it.
+  if (Ls < 15.5) {
+    const body = [posAt(Math.max(Ls, 8.5)), posAt(15.5)];
+    limb(g, body, 13, look.shirt);
+    seg(g, look.vest, 9, body);
+    // Its lit side, the belt at the hip and its buckle.
+    seg(g, 'rgba(255,240,210,.16)', 2.4, body.map(([x, y]) => [x - f * 1.4, y - 1.2]));
+    if (Ls < 9.5) {
+      const hip = posAt(9.5);
+      const [dx, dy] = [body[1][0] - body[0][0], body[1][1] - body[0][1]];
+      const n = Math.hypot(dx, dy) || 1;
+      const px = (-dy / n) * 6.2;
+      const py = (dx / n) * 6.2;
+      seg(g, look.belt, 2.6, [[hip[0] - px, hip[1] - py], [hip[0] + px, hip[1] + py]]);
+      ell(g, look.buckle, hip[0] - px * 0.2, hip[1] - py * 0.2, 1.6, 1.6);
+    }
+  }
+  // Head: on past the neck, or, as it goes in, back up into the jaws.
+  if (Ls < 34.5) {
+    const u = [f * Math.cos(ang[3]), Math.sin(ang[3])];
+    const C = Ls <= 25.5 ? posAt(25.5) : add(A, [u[0] * (25.5 - Ls) * S, u[1] * (25.5 - Ls) * S]);
+    const R = 9 * S;
+    g.save();
+    g.translate(C[0], C[1]);
+    g.rotate(Math.atan2(u[1], u[0]) + HP);
+    // Your black beanie over the brow; his helmet's still on as he's struck.
+    inkFill(g, look.skin, () => g.arc(0, 0, R, 0, TAU), 1.4);
+    if (look.hood) {
+      inkFill(g, look.hood, () => g.arc(0, 0, R, Math.PI + 0.12, TAU - 0.12), 1.2);
+      seg(g, '#2c2c32', 2.2, [[-R * 0.98, -R * 0.2], [R * 0.98, -R * 0.2]]);
+      // His scope's gold ring over one eye.
+      g.strokeStyle = '#d8b048';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.arc(3.4, 1.4, 3, 0, TAU);
+      g.stroke();
+    }
+    // Under the helmet, once it's off: cropped dark hair.
+    if (look.hat && t >= 0.42) inkFill(g, '#3a2a1c', () => g.arc(0, 0, R, Math.PI + 0.35, TAU - 0.35), 1);
+    if (look.hat && t < 0.42) {
+      inkFill(g, look.hat, () => g.ellipse(0, -2, R * 1.08, R * 0.95, 0, Math.PI, TAU), 1.2);
+      seg(g, look.band, 1.4, [[-R, -2], [R, -2]]);
+    }
+    // Eyes wide as he's struck, then spiral (the house rule for anyone stunned).
+    for (const ex of [-3.4, 3.4]) {
+      if (t < EAT.strike + 0.05) {
+        ell(g, '#f4ecd8', ex, 1.4, 2.2, 2.5);
+        ell(g, CR.ink, ex, 1.6, 1, 1.1);
+      } else {
+        g.strokeStyle = CR.ink;
+        g.lineWidth = 0.6;
+        g.beginPath();
+        for (let q = 0; q < TAU * 1.6; q += 0.5) (q ? g.lineTo : g.moveTo).call(g, ex + Math.cos(q + t * 9) * q * 0.2, 1.4 + Math.sin(q + t * 9) * q * 0.2);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+  const a0 = arm(0);
+  if (a0) {
+    limb(g, a0, 4, look.shirt);
+    seg(g, 'rgba(255,240,210,.16)', 1.2, a0.slice(0, 2).map(([x, y]) => [x - f * 0.7, y - 0.8]));
+    inkFill(g, look.skin, () => g.arc(a0[2][0], a0[2][1], 2.2, 0, TAU), 0.9);
+  }
+  g.restore();
+}
+// The blood: a burst at the bite, one at each wrench of the drag, more with each toss, drips while he hangs; each drop flies, falls and
+// lies where it lands, soaking in after a few seconds. A smear along the ground where he was hauled. [t, drops, force]
+const CUES = [[0.3, 16, 1.4], [0.62, 6, 1], [1.0, 8, 1], [1.22, 6, 0.9], [1.42, 6, 0.8], [2.14, 7, 0.8], [2.59, 7, 0.8], [3.04, 6, 0.7]];
+const DROP_G = 700;
+function eachDrop(E, fn) {
+  CUES.forEach(([tc, n, k], ci) => {
+    const [gx, gy] = gripAt(tc, E);
+    const r = seeded(ci * 977 + E.ex);
+    // The first burst carries bits of him and his clothes.
+    for (let i = 0; i < n; i++) fn(tc, gx, gy, E.f * (-50 + r() * 190) * k, -(50 + r() * 170) * k, ci === 0 && i < 4 ? 2 + r() * 0.8 : 1 + r() * 1.2, i);
+  });
+  for (let i = 0; EAT.lift + i * 0.07 < EAT.gone; i++) {
+    const tc = EAT.lift + i * 0.07;
+    const [gx, gy] = gripAt(tc, E);
+    const r = seeded(5003 + i * 31 + E.ex);
+    fn(tc, gx + (r() - 0.5) * 5, gy + 6 + r() * 10, (r() - 0.5) * 24, 8, 0.8 + r() * 0.6, i);
   }
 }
-let crocHeard = -1;
-function drawCroc3(g, camp, me, now) {
-  const [x, f, st, eat, ex, , snap] = camp?.rw?.cp ?? [(C3.x0 + C3.x1) / 2, -1, 0, -1, 0, 0, 999];
-  const t = st === 4 ? eat / 30 : -1;
-  if (snap === 0 && crocHeard !== now) {
-    crocHeard = now;
+const landOf = (gy, vy) => (-vy + Math.sqrt(vy * vy + 2 * DROP_G * Math.max(0, CY - gy))) / DROP_G;
+function drawBloodGround(g, t, E) {
+  const fade = 1 - span(t, 7, 10);
+  if (fade <= 0) return;
+  // The smear where he was dragged, and the pool where he went down.
+  const [x0] = gripAt(EAT.strike, E);
+  const [x1] = gripAt(Math.min(t, EAT.drag), E);
+  if (t > EAT.strike) {
+    for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x += 4) ell(g, `rgba(122,10,16,${(0.55 * fade).toFixed(3)})`, x, CY + 0.4, 4, 1.1);
+    const k = span(t, EAT.strike, 1.2);
+    ell(g, `rgba(122,10,16,${(0.7 * fade).toFixed(3)})`, E.ex, CY + 0.5, 5 + k * 12, 1.2 + k * 1.6);
+  }
+  eachDrop(E, (tc, gx, gy, vx, vy, s, i) => {
+    const tl = landOf(gy, vy);
+    if (t < tc + tl) return;
+    ell(g, `rgba(${i % 3 ? 122 : 176},${i % 3 ? 10 : 18},${i % 3 ? 16 : 26},${(0.85 * fade).toFixed(3)})`, gx + vx * tl, CY + 0.5, s * 2, s * 0.5);
+  });
+  // What he dropped: his gun, and the trapper's helmet, rolling to a stop.
+  drawDropped(g, t, E, fade);
+}
+function drawBloodAir(g, t, E) {
+  if (t > 6) return;
+  eachDrop(E, (tc, gx, gy, vx, vy, s, i) => {
+    const d = t - tc;
+    if (d < 0 || d > landOf(gy, vy)) return;
+    ell(g, BLOOD[i % 3], gx + vx * d, gy + vy * d + 0.5 * DROP_G * d * d, s, s);
+  });
+}
+function drawDropped(g, t, E, fade) {
+  const f = E.f;
+  const fly = (t0, x0, y0, vx, vy, rest) => {
+    const d = Math.max(0, t - t0);
+    const tl = (-vy + Math.sqrt(vy * vy + 2 * DROP_G * (CY - rest - y0))) / DROP_G;
+    if (d < tl) return [x0 + vx * d, y0 + vy * d + 0.5 * DROP_G * d * d, d * 9];
+    const roll = 1 - Math.exp(-(d - tl) * 5);
+    return [x0 + vx * tl + vx * 0.15 * roll, CY - rest, tl * 9 + roll * 2];
+  };
+  if (t < 0.36) return;
+  g.globalAlpha = fade;
+  const [gx, gy, ga] = fly(0.36, E.ex + f * 8, CY - 26, f * 40, -60, 1.2);
+  g.save();
+  g.translate(gx, gy);
+  g.rotate(f * Math.min(ga, Math.PI * 2 + 0.2));
+  inkFill(g, '#2a2a2e', () => {
+    g.rect(-5, -1.4, 10, 2.8);
+    g.rect(-4.6, 0, 2.6, 4);
+  }, 0.8);
+  g.restore();
+  if (E.look === 'man' && t > 0.42) {
+    const [hx, hy, ha] = fly(0.42, E.ex + f * 16, CY - 40, f * 90, -110, 3);
+    g.save();
+    g.translate(hx, hy);
+    g.rotate(f * ha);
+    inkFill(g, VLOOK.man.hat, () => g.ellipse(0, 0, 7.6, 6.6, 0, Math.PI, TAU), 1);
+    seg(g, VLOOK.man.band, 1, [[-7.4, 0], [7.4, 0]]);
+    g.restore();
+  }
+  g.globalAlpha = 1;
+}
+// The kill's sounds, each once as the clock passes it.
+const EAT_SOUNDS = [[0.28, ['bite', 'tear']], [0.8, ['thud']], [1.0, ['tear']], [1.25, ['tear']], [1.6, ['growl']], [2.14, ['snap']], [2.59, ['snap']], [3.04, ['snap']], [3.3, ['thud']]];
+// What the page keeps between frames: his x and facing eased (the room moves him 30 times a second, and a turn is a turn, not a flip),
+// the walk's phase by distance, his pose eased between states, the kill's clock, what was heard.
+const crsOf = () => ({ x: null, f: -1, f0: -1, ft: -1e9, ph: 0, at: 0, run: 0, st: -1, hit: 999, hitAt: -1e9, snap: 999, eat0: 0, heard: -1, p: { open: 0, low: 0, lift: 0, rear: 0, dip: 0 } });
+// k 0: cliff 3's croc (camp cp); k 1: the smaller one on the bank past cliff 5 (camp cq, rootmap.js CROC5, Dec 8, later); k 2-6: the
+// Green's five (camp cg, rootmap.js GREEN_CROCS, Dec 8, later).
+const ROAMERS = [{ F: C3, s: 1 }, { F: CROC5, s: CROC5.s }, ...GREEN_CROCS.map((c) => ({ F: GREEN_CROC, s: c.s, at: c.at }))];
+const CRSS = ROAMERS.map(crsOf);
+let CRS = CRSS[0];
+function drawRoamer(g, cp, me, now, k) {
+  const { F, s, at } = ROAMERS[k];
+  CR3_S = 1.3 * s;
+  CY = F.y;
+  CRS = CRSS[k];
+  const [x, f, st, eat, ex, id, snap, sx, hit] = cp ?? [at ?? (F.x0 + F.x1) / 2, -1, 0, -1, 0, 0, 999, 0, 999];
+  const dt = Math.min(0.05, Math.max(0, (now - CRS.at) / 1000));
+  CRS.at = now;
+  if (st !== CRS.st) {
+    if (st === 5) {
+      play('hiss');
+      play('growl');
+    }
+    CRS.st = st;
+  }
+  if (hit < CRS.hit) CRS.hitAt = now;
+  CRS.hit = hit;
+  if (snap < CRS.snap && st !== 4) {
     play('snap');
     play('tear');
   }
-  stamp(g, habitat());
-  // The brook off the mountain into the wallow.
-  const bx = BROOK.x;
-  const bw = BROOK.w;
-  g.fillStyle = 'rgba(86,128,136,.9)';
-  g.beginPath();
-  g.moveTo(bx - 2, C3.y - 24);
-  g.lineTo(bx + bw + 2, C3.y - 24);
-  g.lineTo(bx + bw + 6, C3.y - 4);
-  g.lineTo(bx - 6, C3.y - 4);
-  g.closePath();
-  g.fill();
-  for (let i = 0; i < 4; i++) {
-    const u = (now / 900 + i / 4) % 1;
-    g.fillStyle = 'rgba(226,240,236,.55)';
-    g.fillRect(bx + 1 + i * 2.4, C3.y - 24 + u * 15, 1.2, 3);
+  CRS.snap = snap;
+  // The kill's clock, run on the page's time and kept to the room's.
+  let t = -1;
+  if (eat >= 0 && eat < 999) {
+    const te = eat / 30;
+    t = (now - CRS.eat0) / 1000;
+    if (Math.abs(t - te) > 0.12) {
+      CRS.eat0 = now - te * 1000;
+      t = te;
+      if (te < 0.2) CRS.heard = -1;
+    }
   }
-  // His pose from his state: walking, hunting (head up, jaws parted), the lunge (belly down, jaws wide), the snap, resting with a gape, the
-  // take (up off the ground with the man across his jaws, two death rolls, the man gone).
+  const E = { sx, ex, to: x, f, id, look: id === 0 ? 'you' : 'man' };
+  const eating = st === 4 && t >= 0 && t < EAT.end;
+  if (eating) for (const [tc, names] of EAT_SOUNDS) if (CRS.heard < tc && t >= tc) for (const n of names) play(n);
+  if (t >= 0) CRS.heard = t;
+  const ep = eating ? eatPose(t, E) : null;
+  // Facing: a turn takes him a fifth of a second.
+  if (f !== CRS.f) Object.assign(CRS, { f0: CRS.ft < 0 ? f : mix(CRS.f0, CRS.f, ease((now - CRS.ft) / 200)), f, ft: now });
+  const fs = mix(CRS.f0, f, ease((now - CRS.ft) / 200));
+  // Where he is, eased; the kill places him itself.
+  const tx = ep ? ep.x : x;
+  const was = CRS.x ?? tx;
+  CRS.x = CRS.x === null || Math.abs(tx - CRS.x) > 300 ? tx : CRS.x + (tx - CRS.x) * (1 - Math.exp(-dt * (ep ? 60 : 14)));
+  CRS.run += ((st === 1 || st === 2 ? 1 : 0) - CRS.run) * (1 - Math.exp(-dt * 6));
+  const run = CRS.run;
+  CRS.ph += (Math.abs(CRS.x - was) / CR3_S / mix(26, 44, run)) * TAU;
+  const ph = CRS.ph;
+  // His pose for what he's doing: walking (a lazy gape now and then), running (raised, jaws parted), the lunge (belly down, jaws wide),
+  // after a snap, rearing to hiss, the kill.
   const sn = snap / 30;
   const gp = (now % 8000) / 1800;
   const gape = gp < 1 && st === 0 ? Math.sin(gp * Math.PI) * 0.45 : 0;
-  let open = st === 1 ? 0.18 + 0.05 * Math.sin(now / 160) : st === 2 ? 1 : st === 3 ? (sn < 0.12 ? 1 - sn / 0.12 : 0.05 + Math.min(0.3, (sn - 0.12) * 0.6)) : 0.04 + gape;
-  let low = st === 2 ? 4 : st === 1 ? -1 : 0;
-  let roll = 1;
-  let held = -1;
-  let up = 0;
-  if (t >= 0) {
-    held = t;
-    open = t < 0.12 ? 1 : t < 0.18 ? 1 - ((t - 0.12) / 0.06) * 0.85 : 0.15;
-    up = t < 0.12 ? t / 0.12 : t < 1.3 ? 1 : Math.max(0, 1 - (t - 1.3) / 0.4);
-    if (t > 0.25 && t < 1.3) {
-      const c = Math.cos(((t - 0.25) / 1.05) * TAU * 2);
-      roll = (c < 0 ? -1 : 1) * (0.55 + 0.45 * Math.abs(c));
+  const want = ep ?? (st === 1 ? { open: 0.22 + 0.06 * Math.sin(now / 140), low: -3, lift: -0.06, rear: 1.5, dip: 0 } : st === 2 ? { open: 0.72, low: 4, lift: 0.08, rear: 0, dip: 0 } : st === 3 ? { open: sn < 0.12 ? 0.72 * (1 - sn / 0.12) : 0.05 + Math.min(0.3, (sn - 0.12) * 0.6), low: 0, lift: 0, rear: 0, dip: 0 } : st === 5 ? { open: 0.75, low: -2, lift: 0.3, rear: 6, dip: 0 } : st === 6 ? { open: 0, low: 2, lift: 0, rear: 0, dip: 0 } : { open: 0.04 + gape, low: 0, lift: 0, rear: 0, dip: 0 });
+  for (const k of Object.keys(CRS.p)) CRS.p[k] += (want[k] - CRS.p[k]) * (1 - Math.exp(-dt * (ep ? 60 : k === 'open' ? 30 : 10)));
+  // A round off his hide: he flinches back, jaws snapping open.
+  const fl = Math.max(0, 1 - (now - CRS.hitAt) / 380);
+  const pose = { ...CRS.p, open: Math.max(CRS.p.open, 0.6 * Math.sin(fl * Math.PI)), lift: CRS.p.lift + 0.12 * fl * fl };
+  const X = CRS.x - fs * 4 * fl * fl;
+  const walking = st <= 2;
+  // Netted (st 6): he thrashes against it in bursts.
+  const sway = Math.sin(now / 900) * 2 + (walking ? Math.sin(ph) * (2.4 + run * 1.6) : 0) + (st === 6 ? Math.sin(now / 140) * 2.5 * Math.max(0, Math.sin(now / 520)) : 0);
+  const bob = walking ? Math.sin(ph * 2) * (0.6 + run * 1.2) : 0;
+  const gore = t >= EAT.strike ? 1 - span(t, 6, 9) : 0;
+
+  if (!k) {
+    stamp(g, habitat());
+    // The brook off the mountain into the wallow.
+    const bx = BROOK.x;
+    const bw = BROOK.w;
+    g.fillStyle = 'rgba(86,128,136,.9)';
+    g.beginPath();
+    g.moveTo(bx - 2, CY - 24);
+    g.lineTo(bx + bw + 2, CY - 24);
+    g.lineTo(bx + bw + 6, CY - 4);
+    g.lineTo(bx - 6, CY - 4);
+    g.closePath();
+    g.fill();
+    for (let i = 0; i < 4; i++) {
+      const u = (now / 900 + i / 4) % 1;
+      g.fillStyle = 'rgba(226,240,236,.55)';
+      g.fillRect(bx + 1 + i * 2.4, CY - 24 + u * 15, 1.2, 3);
     }
-    if (t > 1.6) held = -1;
   }
-  const ph = (x / CR3_S / 26) * TAU;
-  const walking = st <= 1;
-  const sway = Math.sin(now / 900) * 2 + (walking ? Math.sin(ph) * 2.4 : 0);
-  const bob = walking ? Math.sin(ph * 2) * 0.6 : 0;
-  // Blood on the ground where he took someone, spreading, then soaking in.
-  if (st >= 3 && sn < 6) {
-    const k = Math.min(1, sn / 0.8);
-    const a = sn < 4 ? 0.8 : 0.8 * (1 - (sn - 4) / 2);
-    const bx2 = (t >= 0 ? ex : x + f * 40 * CR3_S);
-    ell(g, `rgba(122,10,16,${a.toFixed(3)})`, bx2, C3.y + 0.5, 6 + k * 22, 1.4 + k * 2.4);
-    ell(g, `rgba(176,18,26,${(a * 0.8).toFixed(3)})`, bx2 - 3, C3.y, 3 + k * 12, 0.8 + k * 1.2);
+  if (t >= 0) drawBloodGround(g, t, E);
+  ell(g, 'rgba(10,8,6,.42)', X - fs * 46 * CR3_S, CY + 0.6, 74 * CR3_S, 3.8);
+  // Dust kicked up behind him on the run, and where he struck.
+  if (run > 0.3) {
+    for (const k of [0, 0.5]) {
+      const age = (ph / TAU + k) % 1;
+      ell(g, `rgba(150,130,100,${(0.32 * (1 - age) * run).toFixed(3)})`, X - fs * CR3_S * (58 + age * 16), CY - 1 - age * 7, 3 + age * 7, 1.6 + age * 3);
+    }
   }
-  ell(g, 'rgba(10,8,6,.42)', x - f * 46 * CR3_S, C3.y + 0.6, 74 * CR3_S, 3.8);
+  if (ep && t < 0.7) {
+    const sx2 = E.ex - f * JAWX;
+    for (let i = 0; i < 5; i++) {
+      const u = span(t, 0.05 + i * 0.03, 0.7);
+      ell(g, `rgba(150,130,100,${(0.4 * (1 - u)).toFixed(3)})`, sx2 - f * (10 + i * 9) + (i - 2) * u * 8, CY - 1 - u * 8, 3 + u * 9, 1.4 + u * 3.4);
+    }
+  }
+  const M = g.getTransform();
   g.save();
-  g.translate(x, C3.y - up * 6);
-  g.scale(f * CR3_S, CR3_S);
-  if (up) g.rotate(-up * 0.12);
-  crocLand(g, ph, now, { low, open, roll, sway, bob, held, walking });
+  g.translate(X, CY);
+  g.scale(fs * CR3_S, CR3_S);
+  const toWorld = ([bx2, by]) => [X + fs * CR3_S * bx2, CY + CR3_S * by];
+  const between = ep && t < EAT.gone + 0.05 ? (H) => {
+    const hull = HULL.map(([hx, hy]) => toWorld([H.x + Math.cos(H.a) * hx - Math.sin(H.a) * hy, H.y + Math.sin(H.a) * hx + Math.cos(H.a) * hy]));
+    g.save();
+    g.setTransform(M);
+    drawVictim(g, t, E, toWorld(gripOf(H)), ep, hull, VLOOK[E.look]);
+    g.restore();
+  } : null;
+  crocLand(g, ph, now, { ...pose, bob, sway, walking, run, gore, bulgeS: ep?.bulgeS ?? -1, bulgeH: ep?.bulgeH ?? 0, between });
+  // Ken's net over him (Dec 8, netwrap.js), laid on his netted pose's outline.
+  stampNet(g, 'croc3', crocHeld(), { mode: 'drape', cell: 10, R: 6, cap: 5, ground: 0.6, lift: 0.8 }, now, netLife(`croc${k}`, st === 6, now));
+  // His eye through the mesh, still watching you.
+  if (st === 6 && now % 5200 >= 140) {
+    const H = headOf({ ...pose, bob });
+    g.save();
+    g.translate(H.x, H.y);
+    g.rotate(H.a - pose.open * 0.85);
+    ell(g, CR.eye, 6.6, -5.6, 1.9, 1.4);
+    ell(g, CR.ink, 6.8, -5.6, 0.45, 1.3);
+    ell(g, 'rgba(255,255,240,.8)', 7.4, -6.3, 0.5, 0.4);
+    g.restore();
+  }
   g.restore();
-  // The snap's burst: drops thrown off the jaws.
-  if (st === 3 && sn < 0.5 && t < 0) {
+  if (t >= 0) drawBloodAir(g, t, E);
+  // The snap on nothing: spit and mud off the jaws.
+  if (st === 3 && sn < 0.5 && !(t >= 0 && t < EAT.end + 1)) {
     const k = sn / 0.5;
-    const jx = x + f * 36 * CR3_S;
+    const jx = X + f * 36 * CR3_S;
     for (let i = 0; i < 12; i++) {
       const ang = -0.3 - (i / 11) * 2.5;
       const d = 4 + k * (14 + (i % 4) * 6);
-      ell(g, `rgba(${i % 3 ? 176 : 216},${i % 3 ? 18 : 34},${i % 3 ? 26 : 42},${(0.9 * (1 - k)).toFixed(3)})`, jx + Math.cos(ang) * d * f, C3.y - 14 + Math.sin(ang) * d + k * k * 18, 1.6, 1.6);
+      ell(g, `rgba(${i % 3 ? 200 : 120},${i % 3 ? 206 : 100},${i % 3 ? 190 : 70},${(0.8 * (1 - k)).toFixed(3)})`, jx + Math.cos(ang) * d * f, CY - 14 + Math.sin(ang) * d + k * k * 18, 1.4, 1.4);
     }
   }
 }
@@ -1450,6 +1790,17 @@ function drawMacaws(g, me, now) {
   }
 }
 
+// Every croc wherever the view is: cliff 3's, the bank's and the Green's five (rootwater.js drawRootOver, over everything).
+export function drawCrocs(g, l, right, now, camp, me) {
+  if (l < C3.x1 + 160 && right > C3.x0 - 160) drawRoamer(g, camp?.rw?.cp, me, now, 0);
+  const near = (cp, k) => {
+    const x = cp?.[0] ?? ROAMERS[k].at ?? ROAMERS[k].F.x0;
+    return x > l - 260 && x < right + 260;
+  };
+  if (near(camp?.rw?.cq, 1)) drawRoamer(g, camp?.rw?.cq, me, now, 1);
+  for (let i = 2; i < ROAMERS.length; i++) if (near(camp?.rw?.cg?.[i - 2], i)) drawRoamer(g, camp?.rw?.cg?.[i - 2], me, now, i);
+}
+
 export function drawCliffLive(g, l, right, now, camp, me) {
   if (right < FACE_L || l > CLIFF_END + 200) return;
   const vx = (l + right) / 2;
@@ -1463,8 +1814,7 @@ export function drawCliffLive(g, l, right, now, camp, me) {
       ell(g, `rgba(226,240,236,${((0.12 + 0.26 * k) * Math.min(1, on)).toFixed(3)})`, x, RISE_RIM - 2 - k + Math.sin(x / 37) * 1.6, 3 + k * 3, 0.9);
     }
   }
-  // Cliff 3: the croc's ground (Dec 8); Parker's rope.
-  if (l < C3.x1 + 160 && right > C3.x0 - 160) drawCroc3(g, camp, me, now);
+  // Cliff 3: Parker's rope (its croc is drawCrocs', over everything).
   if (l < ROPE_X + 40 && right > STAKE_X - 20) drawRope(g, now);
   // Cliff 1.
   if (NEST.x + 30 > l && NEST.x - 30 < right && !once.dive) nest(g, now);
@@ -1490,8 +1840,6 @@ export function drawCliffLive(g, l, right, now, camp, me) {
   if (C4.x1 + 60 > l && C4.x0 - 60 < right) {
     stamp(g, roots4());
   }
-  // Cliff 5's pond and its croc.
-  if (C5.pond[1] + 40 > l && C5.pond[0] - 40 < right) drawPondWater(g, camp, now, me);
   if (right > C2.x1 - 200 && l < C2.x1 + 220) drawCondors(g, now);
   drawButterflies(g, l, right, now);
 }

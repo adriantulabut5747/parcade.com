@@ -619,6 +619,20 @@ body[data-screen='wait'] #hud {
   animation: banner-rule 0.9s 0.25s ease-out both;
 }
 
+/* A line under the rule (the hidden cave's side-quest note): Sora, cream, small. */
+#banner p {
+  max-width: 30em;
+  margin: 0.9em auto 0;
+  font-family: 'Sora', system-ui, sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: max(13px, 0.2em);
+  line-height: 1.5;
+  color: #e6dcc0;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 2px #050505;
+}
+
 @keyframes banner-in {
   from {
     opacity: 0;
@@ -672,7 +686,8 @@ body[data-screen='wait'] #hud {
 /* While an entrance and its face-off play, the screen is a film: no HUD or controls until FIGHT. */
 /* Ken's net lesson: the dash key shows through the cutscene while it waits for you. */
 body.cinema.dodge-now #dash,
-body.cinema.grab-now #shoot {
+body.cinema.grab-now #shoot,
+body.cinema.hook-now #skill2 {
   visibility: visible;
 }
 
@@ -688,6 +703,13 @@ body.cinema #dash,
 body.no-shoot #rounds,
 body.cinema #rounds {
   visibility: hidden;
+}
+
+/* Area 13's cage films (Dec 9): the HUD fades out with the bars coming in before the film look hides it (client.js cageHooks). Not the
+   touch controls. */
+:where(:root:not(.touch)) body.hud-out :is(#hud, #buffs, #rounds, #corner, #area-tag, #gear-row) {
+  opacity: 0;
+  transition: opacity 0.45s;
 }
 
 #boss-card.high {
@@ -4313,6 +4335,36 @@ body[data-screen='scene'] #banner {
   0% { background: #fff1b8; transform: none; }
   100% { transform: translateY(4px) rotate(14deg); opacity: 0.4; }
 }
+/* Welded back on (Dec 9, stage 2's mend): it drops into place white-hot and cools to gold. */
+.armour i.mend {
+  animation: plate-on 0.6s ease-out;
+}
+@keyframes plate-on {
+  0% { background: #fffbe8; transform: translateY(-5px); }
+  40% { background: #ffd35c; transform: none; }
+}
+/* His mend coming (Dec 9, Adrian): a light runs along the plates over and over, and the empty plates the mend will fill pulse gold. */
+.armour.heal::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 0 40%, rgba(255, 251, 232, 0.9) 50%, transparent 60% 100%) no-repeat;
+  background-size: 50% 100%;
+  animation: armour-shine 0.9s linear infinite;
+}
+@keyframes armour-shine {
+  0% { background-position: -100% 0; }
+  100% { background-position: 200% 0; }
+}
+.armour i.due {
+  animation: plate-due 0.6s ease-in-out infinite alternate;
+}
+@keyframes plate-due {
+  0% { background: #26292d; }
+  100% { background: #9a7428; }
+}
 /* The half-way notch: stage 2 starts here. */
 .armour::after {
   content: '';
@@ -7195,17 +7247,17 @@ body:not([data-screen='play']) #rune-chip {
   display: none;
 }
 
-/* ---------- Phone controls (Adrian, Nov 23): light grey and see-through; five equal keys on the right, two rows ---------- */
+/* ---------- Phone controls (Adrian, Nov 23): ink (Dec 10: was light grey), see-through; five equal keys on the right, two rows ---------- */
 :where(:root.touch) .arrow,
 :where(:root.touch) #shoot,
 :where(:root.touch) #jump,
 :where(:root.touch) .skill-btn,
 :where(:root.touch) #dash {
-  color: rgba(255, 255, 255, 0.92);
-  border: 2px solid rgba(10, 11, 13, 0.5);
-  background: rgba(222, 224, 228, 0.24);
+  color: rgba(239, 230, 207, 0.95);
+  border: 2px solid rgba(6, 7, 8, 0.85);
+  background: rgba(21, 19, 15, 0.62);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 1px 0 rgba(239, 230, 207, 0.14),
     0 2px 0 rgba(10, 11, 13, 0.35);
 }
 
@@ -7214,29 +7266,29 @@ body:not([data-screen='play']) #rune-chip {
 :where(:root.touch) #jump.on,
 :where(:root.touch) .skill-btn.on,
 :where(:root.touch) #dash.on {
-  background: rgba(232, 234, 237, 0.48);
+  background: rgba(58, 51, 40, 0.75);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 1px 0 rgba(239, 230, 207, 0.14),
     0 1px 0 rgba(10, 11, 13, 0.35);
 }
 
 :where(:root.touch) .arrow::after {
-  border-bottom-color: rgba(255, 255, 255, 0.9);
+  border-bottom-color: rgba(239, 230, 207, 0.92);
 }
 
 :where(:root.touch) .skill-btn::before {
-  border-color: rgba(235, 237, 240, 0.7);
+  border-color: rgba(239, 230, 207, 0.7);
 }
 
 :where(:root.touch) #stick {
-  border: 2px solid rgba(10, 11, 13, 0.5);
-  background: rgba(222, 224, 228, 0.14);
+  border: 2px solid rgba(6, 7, 8, 0.85);
+  background: rgba(21, 19, 15, 0.42);
 }
 
 :where(:root.touch) #knob {
-  border: 2px solid rgba(10, 11, 13, 0.5);
-  background: rgba(232, 234, 237, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  border: 2px solid rgba(6, 7, 8, 0.85);
+  background: rgba(58, 51, 40, 0.8);
+  box-shadow: inset 0 1px 0 rgba(239, 230, 207, 0.14);
 }
 
 /* The diagonals sit in the pad's corners, only while a thumb is on it (client.js bindPad's `held`). */
@@ -7426,11 +7478,11 @@ body:not([data-screen='play']) #rune-chip {
   align-self: flex-start;
 }
 
-/* Area 7 into 8 (Dec 7): the bag opens over the black you pushed into the ferns on, not over the map. */
-body.bag-dark #trail > :not(#squad) {
+/* Area 7 into 8 (Dec 7), Area 5 into 6 (Dec 9): the bag or the pre-fight opens over black, not over the map. */
+body.bag-dark #trail > :not(#squad, #prefight, #pf-pop) {
   visibility: hidden;
 }
-body.bag-dark #squad {
+body.bag-dark :is(#squad, #prefight) {
   background: #000;
 }
 
@@ -7691,4 +7743,13 @@ kbd.pad {
 
 #te-name {
   min-width: 92px;
+}
+
+/* The home page's fight (Dec 10): a slow fade between arenas (client.js runAttract). */
+body[data-screen='map'] #game {
+  transition: opacity 0.7s;
+}
+
+#game.show-out {
+  opacity: 0;
 }

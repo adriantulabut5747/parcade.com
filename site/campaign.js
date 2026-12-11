@@ -3,22 +3,23 @@
 import { LEVELS, botKeys, newBrain } from './bot.js';
 import {
   ANGLER, AQUILLES, CASSIO, KEN_RISE, KILL_PIT, MOSS_HALL, DEXTAR, DUSK, EMMAN_BOY, H, HANDLER, ILLUSIONIST, KEN_BOY, KEY, LOOKOUT, MAE, MAPS, BOURBON, NET_STEPS, NINJA, PH, POACHER, PW, RIME, SANTA, SEEDEA, SHADE, SHIFTER, SNIPER, SNIPER_GUN, SPRINTER, STEPS_PER_SEC, TETHER, TRAPPER, TRAP_HOLD, TRAP_LIFE, VI, W, WALL_H, WALL_W,
-  LASER_OVER, addPlayer, gearOf, clearWorld, fireLasers, laserRows, newGame, push, snapshotOf, spawn, startRound, step, throwTurret, usePlatforms,
+  LASER_OVER, addPlayer, gearOf, hasGear, skillCd, clearWorld, fireLasers, laserRows, newGame, push, snapshotOf, spawn, startRound, step, throwTurret, throwGuard, HAND_UP, HAND_FOLD, usePlatforms,
 } from './sim.js';
-import { BIG_WIND, startSlide, throwBigNet } from './sim.js';
+import { BIG_WIND, RESPAWN_SAFE, startSlide, throwBigNet } from './sim.js';
 import { BEAR, CAGE_WARN, DRIVE_WARN, looseBear, setSnares, startDrive } from './sim.js';
-import { GROVE_END, GROVE_FORMS, LITTLE, LITTLE_WARN, SWELL_LEAP, SWELL_WARN, dropLittles, startShift, startStone, startSwell } from './sim.js';
+import { GROVE_END, GROVE_FORMS, LASH_WARN, LITTLE, LITTLE_WARN, dropLittles, sinkSlab, startLash, startLastStone, startShift } from './sim.js';
 import { castGills, startFlood, startSwing } from './sim.js';
 import { LURK_WARN, SNUFF_WARN, VEIL_WARN, cutVeils, startLurk, startProcession, startSnuff } from './sim.js';
 import { GLIDE_WARN, LANTERN_WARN, PLATFORMS, TWIRL_END, TWIRL_R, dropLanterns, startGlide, startSoar, startTwirl } from './sim.js';
-import { BEAM_STEPS, HEAT_BURN, HEAT_COOL, HEAT_WARN, MAGNET_STEPS, MECH_ARMOUR, SWEEP_STEPS, fireBeam, mechStage, mechStep, newMech, slamWave } from './sim.js';
-import { CHARGE_SPEED, DISC_HIGH, DISC_REACH, MECH_GUN_Y, bodySize, launchRocket, lobShell, miniRound, startCharge, startVent, swingDisc, twoWakes } from './sim.js';
+import { BEAM_STEPS, HEAT_BURN, HEAT_COOL, HEAT_WARN, LENS_HITS, MAGNET_STEPS, MECH_ARMOUR, SWEEP_STEPS, fireBeam, mechStage, mechStep, meltBlocks, newMech, slamWave } from './sim.js';
+import { CHARGE_SPEED, DISC_HIGH, DISC_REACH, HOOK_PULL, MECH_GUN_Y, bodySize, launchRocket, lobShell, miniRound, reelIn, startCharge, startVent, swingDisc, twoWakes } from './sim.js';
 import { mechKeys, newMechBrain } from './bot.js';
 import { FAN_GUARD, FOE_LEVEL, MAFIA, MASKED, TUNE } from './sim.js';
 import { TLOG_CUT, startHawk, startLog, startRide, startSink, startSub } from './sim.js';
 import { GUNS, RIFLE, VOW_CLIMB, movePlayer, useMap } from './sim.js';
 import { BRIDGE_Y, cutSteps, cutsOf, rampY } from './sim.js';
 import { SPRAY_SWEEP, SPRAY_WARN, startSpray } from './sim.js';
+import { createHooks } from './mechhook.js';
 import { BRUTE_MAP, boomAt, throwNade } from './sim.js';
 import { OUT_MARGIN, carrySlab } from './sim.js';
 import { createBlades } from './blades.js';
@@ -61,11 +62,12 @@ import {
 } from './sunkmap.js';
 import { createSunk } from './sunkrun.js';
 import { createHunt } from './huntrun.js';
-import { createSluice } from './sluicerun.js';
 import { createStore } from './storerun.js';
+import { CRANE_KEYS, createCrane } from './driverun.js';
+import { DECK_X, EXIT, HANG, HANG_CHEST, HANG_FALL, HANG_FLOORS, HANG_X, LAND, PLATE, PLAT_A, PLAT_B, SILL, SORT_FELL, SORT_STEP, SORT_X, TORN } from './drivemap.js';
 import * as BS from './basinmap.js';
 import { createClock } from './clockrun.js';
-import { LIP as CK_LIP, CELL as CK_CELL, CHECKS as CK_CHECKS, DOOR as CK_DOOR, END as CK_END, FLOORS as CK_FLOORS, FREE as CK_FREE, GATE as CK_GATE, HALL as CK_HALL, O as CK_O, ROOF as CK_ROOF, RUN_L as CK_RUN_L, SLAM as CK_SLAM, STATION_FLOORS as CK_STATION, TOP as CK_TOP, TROPHY as CK_TROPHY } from './clockmap.js';
+import { LIP as CK_LIP, CELL as CK_CELL, CHECKS as CK_CHECKS, DOOR as CK_DOOR, END as CK_END, FLOORS as CK_FLOORS, FREE as CK_FREE, GATE as CK_GATE, HALL as CK_HALL, O as CK_O, RUN_L as CK_RUN_L, SLAM as CK_SLAM, STATION_FLOORS as CK_STATION, TOP as CK_TOP, TROPHY as CK_TROPHY } from './clockmap.js';
 import { CATCH as HUNT_CATCH, FISH_FLOORS as HUNT_FISH, FLOORS as HUNT_FLOORS, HALL as HUNT_HALL, START as HUNT_START } from './huntmap.js';
 import { CARS as TRAIN_CARS, CRATES as TRAIN_CRATES, CRATE_H, DECK as TRAIN_DECK, HATCH_W, TRAIN_END, hatchOf, BIGS, MEET_MS, BEAT_MS, RAILED, railX, ROOM_MEN, ROOM_STAND } from './trainmap.js';
 
@@ -115,31 +117,17 @@ export const FORGE_ROOM = { x: -9000, w: 600, vador: 470 };
 // Larchfall's overheard talk: [road x it plays at, who, where he stands, the line].
 const LF_TAVERN = LF_HOUSES.find((h) => h.style === 'tavern');
 const LF_BAY = (LF_TAVERN.w - 20) / 4;
+// Dec 8 (Adrian): the village keeps three lines, the smith's and the boy's two.
 const LF_TALK = [
-  // Dec 5 (Adrian): the woodcutter says nothing now; the smoker's answer to him went with it.
   [2400, 'Smith', 2514, 'Forty snares for Emman, and he wants them by the new moon.'],
-  [2700, 'Old man', 2808, 'The river’s down a hand since last week.'],
-  [2700, 'Old man', 2850, 'Something upstream is holding it back.'],
-  [3300, 'Washerwoman', 3404, 'The palace was lit all night again.'],
-  [3300, 'Tanner', 3748, 'Then King Henry has company.'],
-  [3300, 'Washerwoman', 3404, 'Nobody comes down off that hill once he does.'],
   [3950, 'Village boy', 4078, 'I’m Number Eleven, and this whole valley is mine!'],
   [3950, 'Village boy', 4106, 'Then I’m coming for you next.'],
-  // The beacons light as the palace comes into view (larchfall.js `BEACON_X`): your own line.
-  [4350, null, null, 'Fires on the far ridges. Someone’s passing word.'],
-  [LF_TAVERN.x - 60, 'Drinker', LF_TAVERN.x + 3 * LF_BAY + 34, 'The fires ran all the way to the King’s hill.'],
-  [LF_TAVERN.x - 60, 'Barman', LF_TAVERN.x + 4 * LF_BAY - 16, 'Then Henry knows there’s a stranger in the valley.'],
 ].map(([x, who, at, text]) => ({ x, chat: !!who, ...(who && { who, at: { x: at, y: (lfGround(at) ?? 395) - 84 } }), text, mine: true }));
 // The Way Down (Nov 30): your three lines (Dec 6, his pick of my drafts, the Black Case pass: they were the old stairs' film's); the
 // hunters' two are mine (Dec 6: the first hunter as the trail comes in sight of him, the camp as you reach its lip). `of`: his place in `foes`.
 const WAY_HUNT = WAY.HUNTERS;
-const WAY_TALK = [
-  { x: WAY.L, text: 'Ken is first.' },
-  { x: WAY.L, text: 'He’ll be expecting me.' },
-  { x: WAY.L, text: 'He’ll talk, or he’ll fall.' },
-  { x: -3860, chat: true, who: 'Hunter', at: { x: WAY_HUNT[0].x, y: WAY_HUNT[0].y - 84 }, of: LF_BOYS.length + 1, text: 'Ken said you’d come this way.', mine: true },
-  { x: -1150, chat: true, who: 'Hunter', at: { x: WAY_HUNT[3].x, y: WAY_HUNT[3].y - 84 }, of: LF_BOYS.length + 4, text: 'Take him!', mine: true },
-];
+// Dec 8 (Adrian): one line on The Way Down.
+const WAY_TALK = [{ x: WAY.L, text: 'He’ll talk, or he’ll fall.' }];
 const LARCH_ROAD = {
   name: 'Larchfall',
   map: EAVES,
@@ -162,6 +150,8 @@ const LARCH_ROAD = {
   // Nov 30 (Adrian: teach the rifle; say why it doesn't run out). Words mine.
   lessons: [
     { x: WAY.L, title: 'Raise the rifle', text: 'K raises Parker’s rifle, J fires. It comes back 5 seconds after it runs dry.', keys: ['K', 'J'], touch: 'Tap the skill button, then the target button', show: ['skill', 'shoot'] },
+    // Dec 10 (Adrian): Two skills comes with the rifle, now you have both; it was the gear lesson's page. Words as they were.
+    { x: WAY.L, title: 'Two skills', text: 'K is your rifle. L is the gear you took. Each one has its own wait.', keys: ['K', 'L'], touch: 'One skill button is your rifle, the other the gear you took', show: ['skill', 'skill2'] },
     { x: -2960, title: 'It goes through', text: 'The round goes through everything on its line: ice, rock and men. Line them up.', keys: ['J'], touch: 'Tap the target button', show: ['shoot'] },
   ],
   // The river under the range: going under it is a fall (`sunk`).
@@ -219,7 +209,7 @@ export const REGIONS = [
   // Nov 20 (Adrian): Area 5 is Larchfall, Ken's village, before his fight; every area after moved up one again (save v11): Ken is Area 6.
   { name: 'The High Pass', look: 'peak', stops: [road(SNIPER), road(SNIPER, { name: 'The Grand Hotel', hotel: true }), fight(MAFIA, { name: 'The Boss' }), road(SNIPER, { name: 'The Cable House', films: CABLE_FILMS }), road(SNIPER, { name: 'Larchfall', use: LARCH_ROAD, song: 'larch' })] },
   // Dec 8 (Adrian): five areas a region, so the home page's list reads 1-5, 6-10... Only trail.js reads the grouping; play order is unchanged.
-  { name: 'The Hunting Wood', look: 'wood', stops: [fight(TRAPPER), road(TRAPPER, { song: 'rootwater' }), fight(POACHER), road(POACHER), fight(BOURBON)] },
+  { name: 'The Hunting Wood', look: 'wood', stops: [fight(TRAPPER), road(TRAPPER, { song: 'rootwater' }), fight(POACHER), road(POACHER, { song: 'rootwater' }), fight(BOURBON)] },
   { name: 'The Drowned Caves', look: 'cave', stops: [road(BOURBON), fight(ANGLER), road(ANGLER), road(ANGLER), fight(SHADE)] },
   { name: 'The Workshop', look: 'workshop', stops: [road(SHADE), fight(HANDLER), road(SNIPER, { own: true }), fight(HANDLER, { name: 'Mech William', phase: 2 }), road(HANDLER)] },
   { name: 'The Hidden Valley', look: 'dojo', stops: [fight(MAE), road(SNIPER, { own: true, song: 'ashes' }), fight(NINJA), fight(MAE, { also: NINJA, name: 'Mae & Kalpe' }), road(MAE, { also: NINJA })] },
@@ -350,23 +340,16 @@ const BUILT_FIGHTS = new Map([
       level: { ...LEVELS.hard, think: 9, react: 13, notice: 0.35, noise: 45, fire: 0.32, skill: 0.2 },
       // Nov 24 (Adrian): the Kill Pit, Hunter's Hollow's floors in a pit he dug past Rootwater (killpit.js), nothing floating.
       map: KILL_PIT,
-      // Nov 30 (Adrian): the two grassy pillars of the third row: you drop onto the left one off the lip, he onto the right one (perch.js).
-      start: { you: [180, 270], boss: [780, 270] },
-      // Adrian, Nov 6: in his entrance he throws a trap onto each of the three bottom floors, one by one. They're real, his, and stay their full 70 s from the start
-      // (unless you step in one). They don't count toward his 3, so his own throws in the fight never remove them.
-      traps: [
-        [175, 420],
-        [480, 420],
-        [785, 420],
-      ],
-      // Dec 6 (Adrian: colder lines; mine, for him to change): the face-off after "Already There" (perch.js has the film's own lines),
-      // over the traps he just showed you on every bottom floor.
-      intro: [
-        { text: 'Every floor below you is set.' },
-        { by: 'you', text: 'I’m not going down there.' },
-        { text: 'Everybody goes down there.' },
-        { by: 'you', text: 'You first.' },
-      ],
+      // Dec 9 (Adrian, "The Wallow"): you come up out of the croc chase onto the bottom row's left bank, he waits on the top right stand.
+      start: { you: [175, 420], boss: [655, 195] },
+      // Dec 9 (Adrian: "no more traps. he only throws one on the cutscene and it's on the middle one only", the very bottom middle; it stays):
+      // the one he throws in his entrance, real and his, its full 70 s from the start. It doesn't count toward his 3.
+      traps: [[480, 420]],
+      // Dec 9: the talk is in the film now (perch.js, Adrian's lines), so no face-off after it, first time or rematch.
+      intro: null,
+      again: [],
+      // So the page still plays his film (client.js runs an entrance only inside a talk): an empty talk, FIGHT! when the film ends.
+      filmTalk: true,
       // Dec 6: his film plays The Pit and The Hunt (perch.js); his own song drops on FIGHT! (client.js `endTalk`) and on a retry.
       song: 'poacher',
       goSong: 'poacher',
@@ -375,7 +358,6 @@ const BUILT_FIGHTS = new Map([
       // Adrian, Nov 24: his traps hold you 1.5 s here (Area 7's road holds 2 s), at every difficulty.
       trapHold: 1.5,
       barks: { bear: 'He hasn’t eaten since spring.', snare: 'Every path here is mine.', drive: 'Run. They all run.' },
-      again: ['They always come back to the bait.', 'Still want my boots? They still fit me.', 'Watch your step. No, really.'],
       // Pays off on the road after, at the fox with the bandaged leg.
       last: 'Feed the fox...',
     },
@@ -402,11 +384,12 @@ const BUILT_FIGHTS = new Map([
       song: 'mossfight',
       goSong: 'mossfight',
       goFade: 0.8,
-      // Adrian, Nov 8: these three moves (mossKit). Timings [first at, then every] in s, `apart` and the barks are mine, unconfirmed.
-      // The grove's shift (Adrian, Nov 15): every 30 s, first at 30, a bubble every time. `shift` lines are by the formation it goes to
-      // (A, B, C), mine, unconfirmed. Dec 6 (Adrian): the first shift at 20 s, then every 30 as before.
-      moves: { swell: [12, 30], stone: [20, 26], little: [30, 40], shift: [20, 30], apart: 6 },
-      barks: { swell: 'The ground answers to me.', stone: 'You picked a bad place to stand.', little: 'Mind the little ones.', shift: ['As it was. For now.', 'Stone remembers where it lay.', 'Fewer places to stand.'] },
+      // His moves (mossKit). Dec 9 (Adrian): Groundswell and Standing Stone gone; Sinking Slab, Root Lash and, once on his last life, The
+      // Last Stone in; the little ones stay. Timings [first at, then every] in s, `apart` and the barks are mine, unconfirmed.
+      // The grove's shift (Adrian, Nov 15): every 30 s, a bubble every time. `shift` lines are by the formation it goes to (A, B, C), mine,
+      // unconfirmed. Dec 6 (Adrian): the first shift at 20 s, then every 30 as before.
+      moves: { sink: [15, 28], lash: [25, 30], little: [32, 40], shift: [20, 30], apart: 6, last: true },
+      barks: { sink: 'Nothing here holds you up.', lash: 'The roots were here first.', little: 'Mind the little ones.', last: 'Then I’ll be the last stone.', shift: ['As it was. For now.', 'Stone remembers where it lay.', 'Fewer places to stand.'] },
       // Dec 5 (Adrian picked both, and the last words, of my drafts): the fight upstairs before he fell.
       again: ['I’ve been fighting all night, and you’re still the easy one.', 'He put me through stone, and you can’t even move me.'],
       last: 'You’re not... the only one.',
@@ -419,7 +402,7 @@ const BUILT_FIGHTS = new Map([
       level: { ...LEVELS.hard, skill: 0.16 },
       map: GROTTO,
       // Nov 28 (Adrian): you drop onto the water onto the left boat, he's in the right one; the water sinks and they settle (fishery.js).
-      start: { you: [165, 420], boss: [795, 420] },
+      start: { you: [220, 420], boss: [770, 420] },
       // Adrian, Nov 8: these three moves (rodsKit), and the flood's timings: first at 30 s, then every 40 s, the water up 7 s.
       // The swing's and the net's timings, `apart` and the barks are mine, unconfirmed.
       moves: { swing: [12, 28], gill: [20, 32], flood: [30, 40], apart: 6 },
@@ -447,6 +430,11 @@ const BUILT_FIGHTS = new Map([
     {
       level: { ...LEVELS.hard, skill: 0.2 },
       map: HUSH,
+      // Dec 9 (Adrian: the spookiest but calmest): the Drowned Way's "Lanterns Out" carries on under her face-off, "The Shroud" fades in
+      // on FIGHT! (audio.js). shroud.js takes it all but away while she's unseen.
+      song: 'shadeway',
+      goSong: 'shadefight',
+      goFade: 2.5,
       // Adrian, Nov 7: you on the far left ledge, her up on the high shelf in the middle.
       start: { you: [82, 270], boss: [480, 200] },
       // Adrian, Nov 7: she vanishes the moment the fight starts and holds her fire 5 s, so you don't know where she is.
@@ -483,8 +471,12 @@ const BUILT_FIGHTS = new Map([
       // Adrian, Nov 7: on top of Greg (his normal skill) he has a turret and a laser. Same on every difficulty.
       // turret: thrown at his feet every 30 s. first: when the first one comes (mine). laser: three beams every 50 s; laserFirst: the first (Adrian, Dec 6: at 0:30, it came too late at 0:50); the clock runs on through lost lives.
       // greg: he calls Greg the moment the fight starts, so the dog from his entrance is in it (mine).
-      kit: { turret: 30, first: 10, laser: 50, laserFirst: 30, beams: 3 },
+      // shield (Adrian, Dec 9): his shield from Areas 2 and 4 thrown just in front of him, facing you, every 16 s (sim.js throwGuard);
+      // shieldFirst and the 16 s mine.
+      kit: { turret: 30, first: 10, laser: 50, laserFirst: 30, beams: 3, shield: 16, shieldFirst: 6 },
       greg: true,
+      // Dec 9 (Adrian: "a techy genius vibe", the music changing with his kit): "Proof of Concept" (audio.js), from his turn in "The Smoke".
+      song: 'williamfight',
       // Adrian, Nov 7: beaten here, he gets away ("The Shutter", escape.js). No absorb, no unlock, no medal: Area 14 has those.
       flees: true,
       // Mine, unconfirmed: he watched you through Area 12 on his cameras.
@@ -517,8 +509,8 @@ const BUILT_FIGHTS = new Map([
       // docs/mae-escape.md). Like Area 13: no absorb, no unlock, no medal here.
       flees: 'rescue',
       barks: { lantern: 'We hung these for the wedding.', twirl: 'Come closer.', glide: 'Off our bridge.', soar: 'Keep up.', rally: 'Again. All of you.' },
-      // Her own night music for this fight (mine): the same tournament, played slower under the stars.
-      song: 'eaves',
+      // Her fight's song (Dec 11, mine): the rite in yo, her 3+3+2 twirl, the glide, the lanterns (audio.js "Lantern Row's four").
+      song: 'maefight',
       // Mine, unconfirmed: their home, Kalpe out, and she asked to go first.
       intro: [
         { text: 'Kalpe built that bridge. Mind the rail.' },
@@ -546,7 +538,7 @@ const BUILT_FIGHTS = new Map([
       // Adrian, Nov 15: Shadow Step (`sink`). Its timing and bark are mine.
       moves: { ride: [4, 26], log: [10, 24], sink: [17, 26], sub: [24, 28], hawk: [32, 30], apart: 5 },
       barks: { log: 'Low.', ride: 'Hold still.', sub: 'Which one?', hawk: 'Look up.', sink: 'Under you.' },
-      song: 'kalpe',
+      song: 'kalpefight',
       // His entrance, "The Duel" (duel.js, Adrian, Nov 14), holds the whole talk as subtitles, so the face-off after its card is one word.
       // Mine, unconfirmed, all of it.
       intro: [{ text: 'Draw.' }],
@@ -637,37 +629,32 @@ const NAMED_FIGHTS = new Map([
       level: { ...LEVELS.hard },
       map: MECH_BAY,
       meet: MECH_MEET,
-      // His own music, which builds by stage (audio.js); the page moves it on to mech2 and mech3.
-      song: 'mech1',
-      // You walk in from the left past the tarp to his bench on the right; the tarp stands up behind you, where the mech was docked (MECH_SPOT, mine: about x 300).
-      // Dec 7 (the long bay): you right of the middle, him by Two on the left. Mine.
-      start: { you: [1400, 420], boss: [700, 420] },
-      // turret / turretFirst: Greg drops one from the basket every 30 s, the first at 10 s (Adrian). furnaceFirst: the first Furnace Floor this long after stage 2 starts, then about every 45 s (mine).
+      // Dec 10 (Adrian: one hip-hop boss theme, Juno's for reference, that builds by stage): 'mechfight', in from the disc in his entrance
+      // (hoistfilm.js), its layers by stage (audio.js setMechTier, mech.js mechMusic). goSong puts it back to full on FIGHT!.
+      song: 'mechfight',
+      goSong: 'mechfight',
+      // Dec 10, "Freight" rebuilt (hoistfilm.js FREIGHT_START, kept the same by hand: this file runs in node too): you swing off the
+      // yellow hook onto the welding loft, he comes down on his jets onto the floor piece between the scaffold and the planks. Mine.
+      start: { you: [1310, 270], boss: [665, 420] },
+      // Dec 10 (Adrian): the turrets gone. furnaceFirst: the first Furnace Floor this long after stage 2 starts, then about every 45 s (mine).
       // spot: the docking cradle he plants his feet in for Furnace Floor.
-      mech: { turret: 30, turretFirst: 10, furnaceFirst: 6, spot: { x: 1078, y: 420 } },
-      // Adrian: "all of them are good, keep them all". The face-off plays after the reveal; the reveal session plays it.
+      // Dec 9 (Adrian's picks; places mine): barrels [x, bottom, hung from a crane hook]; the sockets his cables run to on the hoist,
+      // two into stage 2, three into stage 3 [x, ledge top].
+      mech: {
+        furnaceFirst: 6, spot: { x: 1078, y: 420 },
+        // Dec 10 (Adrian): the two hung ones gone; their hooks are for swinging now (mechhook.js).
+        barrels: [[240, 420], [740, 345], [1145, 420], [1470, 345]],
+        sockets: { 2: [[530, 270], [1360, 270]], 3: [[65, 270], [945, 195], [1695, 270]] },
+      },
+      // Dec 10: after "Freight" (his old four began "You walked right past her.", which no longer fits: Adrian had me draft new ones).
+      // Mine, for Adrian to change. His `again` lines stay. "Suit Up" and its `suit` talk are gone.
       intro: [
-        { text: 'You walked right past her.' },
-        { by: 'you', text: 'That’s what the blueprint was for.' },
-        { text: 'Six years of nights. Greg held the bolts.' },
+        { text: 'That was my lift.' },
+        { by: 'you', text: 'You cut the floor out of it.' },
+        { text: 'Six years of nights on her. Greg held the bolts.' },
         { by: 'you', text: 'Then I’ll take her apart.' },
       ],
       again: ['She’s patched. Are you?', 'Greg tightened everything.', 'She remembers you.'],
-      // "Suit Up" (Adrian, Nov 8: you drop in through the skylight, he didn't expect you, he accepts it, the claw builds her onto him).
-      // Said every time, before the `suit` beat; then `intro` or an `again` line. Mine, for Adrian to change: every line.
-      suit: [
-        { text: 'The door was locked.' },
-        { by: 'you', text: 'I didn’t use it.' },
-        { text: 'That glass was older than you.' },
-        { by: 'you', text: 'So was your bridge. It didn’t hold either.' },
-        { text: 'You crossed that? On those planks?' },
-        { by: 'you', text: 'Greg chews better rope.' },
-        { text: 'Nobody gets in here.' },
-        { by: 'you', text: 'Then lock the roof next time.' },
-        { text: 'Fine. You came this far. You’ve earned a look at her.' },
-        { by: 'you', text: 'Your turrets didn’t last. She won’t either.' },
-        { text: 'Greg. Wake her up.' },
-      ],
       // Said by William during the fight.
       // Dec 7: his new kit and what he does to your gear, each said the first time. Mine, for Adrian to change (the first six are his).
       lines: {
@@ -688,6 +675,12 @@ const NAMED_FIGHTS = new Map([
         trap: 'Tin.',
         swat: 'Keep it.',
         wall: 'Dirt.',
+        // Dec 9, mine: the hoist, the lens, the heal, Meltdown.
+        hoist: 'Hold still. Rewiring.',
+        unplug: 'Leave those.',
+        lens: 'Not the glass.',
+        mend: 'Patched.',
+        melt: 'Find something thick.',
       },
       last: 'Should’ve... built two.',
     },
@@ -710,8 +703,8 @@ const NAMED_FIGHTS = new Map([
       // `by: 'also'` is Kalpe. Mine, unconfirmed.
       intro: [{ text: 'Kalpe.' }, { by: 'also', text: 'I know.' }],
       again: [[{ text: 'Kalpe.' }, { by: 'also', text: 'I know.' }]],
-      // Mine: their home's song while there's nothing of its own.
-      song: 'eaves',
+      // Dec 11, mine: their own, the most epic of Lantern Row's four, up a step at the end to the highest note.
+      song: 'vowfight',
       // Placeholder until the ending is built: no absorb, no unlock, no medal.
       flees: 'vow',
     },
@@ -1512,13 +1505,18 @@ const PASS_ROAD = {
 // workshop, station.js the rest, cage.js the cell). His picks are in clockmap.js's head; every number mine.
 const CAGE_ROAD = {
   indoor: true,
+  // Dec 8 (Adrian): no flags seen anywhere in Area 13; the checkpoints still work (art.js, huntart.js).
+  noFlags: true,
   name: 'The Cage',
   map: GROTTO,
   arena: GROTTO,
   hunt: { to: HUNT_HALL.x1 + 40 },
   // Dec 7 (Adrian: "the start of area 13 should be similar to the camera lock of area 12"): the fight's frame held in the basin and on
-  // his ledge, let go from 800 to 1400 as you jump for the first walk (art.js `roadCamera`).
-  fightFrame: [800, 1400],
+  // his ledge, let go as you jump for the first walk (art.js `roadCamera`). Dec 8 (Adrian: "on this platform or the wooden platform below me
+  // I should see the next platform"): let go from 700 to 800, so up on the net rack (730) or the lamp gantry (800) it has panned right to
+  // the first walk (1210); the basin and the shed still hold the fight's frame. Dec 10: the Fishery squeezed in (sim.js), so it lets go
+  // across the net rack (640 to 740) and the first walk starts at 990 (huntmap.js).
+  fightFrame: [640, 740],
   // Shooting and skills are off from the cage to the chest (`stripped`); the walk out and after the chest you have them.
   bare: true,
   // Adrian, Nov 7: the dash recharges twice as fast here, since it's all you have.
@@ -1527,7 +1525,9 @@ const CAGE_ROAD = {
   // Dec 6: the dogs gone (Adrian), the shark shows off instead (huntmap.js BEATS); tip and lines below mine.
   tip: 'Harry’s shark came through the culvert after you. Keep to the walks.',
   // Where the cage drops on you (the pump hall's middle), the spot in the workshop it hangs over, and where you land when it crashes.
-  capture: { x: HUNT_CATCH.x, y: HUNT_CATCH.y },
+  // `at`: where the trap takes you (Dec 9, Adrian: "move it more on the left, so that I can still walk"): 300 short, and the film walks
+  // you on under it (catch.js `walkX`).
+  capture: { x: HUNT_CATCH.x, y: HUNT_CATCH.y, at: HUNT_CATCH.x - 300 },
   // Where the run from the cage starts and ends (clockmap.js); `station`: station.js draws it past the workshop.
   clock: { from: CK_RUN_L - 200 },
   station: true,
@@ -1543,25 +1543,14 @@ const CAGE_ROAD = {
   // The Fishery and the drains are huntart.js's pictures, the run from the cage clockart.js's: no props of art.js's on either.
   props: [],
   story: [
-    // The drains (Nov 29, mine, unseen): what he makes of the hunt as it closes on him.
-    { x: 1260, text: 'Harry kept a back door.' },
-    { x: 1820, text: 'Paw prints. Fresh ones.' },
+    // Dec 8 (Adrian): one line only.
     { x: 2640, text: 'Something big is down here.' },
-    { x: 4060, text: 'It followed me in.' },
-    { x: 4880, text: 'No way back.' },
-    { x: 5300, text: 'Greg.' },
-    { x: 5420, text: 'So William is close.' },
-    { x: 6780, text: 'A dead end.' },
-    // From the cage on (Dec 1, sixth build: the station). Placeholders, mine, until Adrian's lines.
-    { x: CK_O - 1460, y: CK_TOP, l: true, text: 'They sleep in the waiting room.' },
-    { x: CK_O - 2480, y: CK_HALL, l: true, text: 'No way out but down.' },
-    { x: CK_O - 2900, y: CK_ROOF, text: 'The Boss’s train. They kept it running.' },
   ],
   events: [],
   lessons: [
     { x: CK_FREE.x, y: CK_FREE.y, l: true, on: 'free', title: 'Run', text: 'No gun. No skill. One bite and you’re back at the flag. Their rounds only knock you: jump them, dash through them, keep off the edges.' },
     { x: CK_SLAM.to, y: CK_SLAM.y, l: true, title: 'Slam It', text: 'Press J right after you go through a door to slam it on the dogs. It won’t hold them long.' },
-    { x: CK_O - 3200, y: CK_ROOF, title: 'The Roof', text: 'Keep off the gaps: their rounds can knock you down one. A window is coming. Double jump into it, or jump and dash.' },
+    // Dec 9 (Adrian): The Roof tip cut, "useless".
   ],
   start: HUNT_START,
   // Where the road ends for the page: the hall's west end, over the shaft (the end itself is clockrun.js's: through room 6's window).
@@ -1578,34 +1567,46 @@ const CAGE_ROAD = {
   ],
   checks: CK_CHECKS,
   traps: [],
-  // The talk you wake up to (Nov 30, Adrian: "Kalpe wants you dead", shortened, simple clear business on every line, a real reason they
-  // leave you; his lines: "They came with our names." and "They killed eight of us today."; the rest my drafts he let build). `who` is the
-  // speaker (Speaker: the base's loudspeaker, a radio subtitle); `do` is what happens before the line (cage.js BEAT).
+  // The talk you wake up to, the Kennel Block's (Dec 8, docs/kennel.md): every line Adrian's pick, one at a time, from my drafts. They have
+  // The Boss in the chair for the case's code he never knew; he covers for you. `who` is the speaker (Speaker: the base's loudspeaker, a
+  // radio subtitle); `do` is a beat with no line (cage.js BEAT). Dec 9 (Adrian): Shade out, Otto and Calli in; Calli's four lines and
+  // Otto's second are mine. What each of them does on each line is cage.js's (`PLAN`), by its place here.
   talk: [
-    { who: 'Kalpe', text: 'Wake up, I want you to see it.' },
-    { who: 'William', text: 'Nobody bleeds in my house.' },
-    { who: 'Kalpe', text: 'Then give me the key.' },
-    { who: 'William', text: 'Greg has the key.' },
-    { do: 'mae' },
-    { who: 'Mae', text: 'They came with our names.' },
-    { who: 'William', text: 'They killed eight of us today.' },
-    { who: 'Kalpe', text: 'Then he pays for all eight.' },
-    { do: 'shade' },
-    { who: 'Shade', text: 'Wait.' },
-    { who: 'Shade', text: 'I know that face.' },
-    { who: 'Shade', text: 'He’s Parker’s brother.' },
+    { who: 'Kalpe', text: 'What’s the code to the case?' },
+    { who: 'The Boss', text: 'I never had it, and I never opened it.' },
+    { who: 'Kalpe', text: 'Then you’re no use to us.' },
+    { who: 'William', text: 'Number One wants him breathing, Kalpe.' },
+    { who: 'Kalpe', text: 'Tell me who sent this one after us.' },
+    { who: 'The Boss', text: 'Never seen him before in my life.' },
+    { who: 'Otto', text: 'He’s lying.' },
+    { who: 'William', text: 'He had a gun on you at the cable house.' },
+    { who: 'Mae', text: 'Four of our names are crossed off his list.' },
+    { who: 'Kalpe', text: 'So it was you.' },
+    // Dec 9 (Adrian: his "they never leave a job half done" was nonsense here): no line, he only laughs (cage.js BEAT).
+    { do: 'laugh' },
+    { who: 'Kalpe', text: 'Your friend across the gorge isn’t here to save you this time.' },
     { do: 'boom' },
     { who: 'Speaker', text: 'Fire in the furnace hall!' },
     { who: 'Speaker', text: 'Somebody’s inside!' },
-    { do: 'hand' },
-    { who: 'William', text: 'Get this to Number One.' },
-    { who: 'Mae', text: 'Keep him breathing until we’re back.' },
-    { do: 'leave' },
-    { do: 'throw' },
-    { who: 'Kalpe', text: 'I’ll come back for my knife.' },
-    { do: 'run' },
+    { who: 'Calli', text: 'Otto, William, find out who’s inside.' },
+    { who: 'Calli', text: 'If they’re here for the case, it can’t stay here.' },
+    { who: 'Calli', text: 'We take it to Number One ourselves.' },
+    { who: 'Kalpe', text: 'I’ll finish you when I get back.' },
+    { who: 'Otto', text: 'That’s my furnace.' },
     { who: 'William', text: 'Greg, stay.' },
+    // Your lines have no `who`: cage.js shows your name (Adrian, Dec 9: never "Sniper").
+    // Dec 9 (Adrian, his pick B): you and The Boss, two lines each, a window for Otto and William to get ahead; first a beat, no words,
+    // while they run out (mine).
+    { do: 'gone' },
+    { who: '', text: 'Why did you cover for me?' },
+    { who: 'The Boss', text: 'Because you can still hurt them, and I can’t.' },
+    { who: '', text: 'You tried to kill me at the Speakeasy.' },
+    { who: 'The Boss', text: 'That was business, kid. This is personal.' },
   ],
+  // Dec 9 (Adrian): nobody tells you about the swing; his tip, in play, only if the cage hasn't hit the tank 7 s after the talk (cage.js).
+  swingTip: 'Swing into the tank, kid.',
+  // His last, in play, as you pass his chair on your way out (cage.js).
+  bossBye: 'Go on, kid, I never saw you.',
 };
 // Area 10, The Drowned Way (Adrian's plan, Nov 7): played as Rods, built around his hook, because Area 9 never let you use him. Out the back of William's
 // workshop and down through the flooded caves to Shade. Adrian's calls: you hook foes, iron rings to swing across water too wide to jump, his catch crates
@@ -1615,7 +1616,6 @@ const CAGE_ROAD = {
 // then carries you back. bars: plank walls that one hook tears down. `grab` floors are reached only with the hook. My calls: the name, the layout, every
 // line and number, and that a ring costs no wait, so swinging from one ring to the next flows.
 const HOOK_ROAD = {
-  indoor: true,
   name: 'The Drowned Way',
   map: GROTTO,
   // Its picture is drownway.js's (Nov 29, Adrian: Rods' brick like Areas 11-13, then Shade's black). It starts on the far side of the
@@ -1649,44 +1649,27 @@ const HOOK_ROAD = {
     { kind: 'lookout', soldier: true, label: 'Soldier', x: 4940, y: 420 },
     // Up top with the plates.
     { kind: 'guard', soldier: true, gun: RIFLE, x: 5410, y: 195 },
-    // The Sluice (Dec 5): the man who opens it, on the gantry by its wheel: a guard, so he comes at you along it (seen coming, and
-    // over your shoulder off its near end; a rifle there shot you off the moment you landed). And one on a shelf over the first walk,
-    // a lookout who fires as the raft comes up past him. Mine.
-    { kind: 'guard', soldier: true, label: 'Soldier', x: 2985, y: -140 },
-    { kind: 'lookout', soldier: true, label: 'Soldier', x: 2690, y: 200 },
   ],
   rings: [
     // Shade's dark at the end has two more, at 7760 and 8830.
     { x: 1190, y: 225 },
-    // The hall's three are dark while the Sluice runs (`dry`): they'd only lead you into its water.
-    { x: 3060, y: 200, dry: true },
-    { x: 3340, y: 165, dry: true },
-    { x: 3620, y: 200, dry: true },
+    { x: 3060, y: 200 },
+    { x: 3340, y: 165 },
+    { x: 3620, y: 200 },
     { x: 5200, y: 125 },
     { x: 7760, y: 180 },
     { x: 8830, y: 200 },
-    // The Sluice's two, up the shaft: each lights only once you're above its `above` (the hook reaches 520, so from the walk they'd let
-    // you skip the raft). Up and to the left, then further left, under the gantry's end.
-    { x: 2760, y: -40, above: 260, top: -129 },
-    { x: 2530, y: -160, above: 110 },
   ],
   crates: [
     { x: 1870, y: 120 },
+    { x: 2290, y: 195 },
+    { x: 2480, y: 345 },
     // The lookouts' own, between them on the bank.
     { x: 4880, y: 420 },
     { x: 5470, y: 420 },
   ],
   // Low, so it floats on the water: a step down onto it from the bank, a jump up off it at the far one.
-  rafts: [
-    { home: 4570, to: 4150, y: 480, w: 120 },
-    // The Sluice's: moored out in the shaft, reeled in to the walk's end, then it rides the water up (`float`, sluicerun.js).
-    { home: 2950, to: 2880, y: 480, w: 140, float: true },
-  ],
-  // Dec 5 (Adrian picked "The Sluice" of my three): past gate 1 a soldier opens Harry's sluice and the water comes up the shaft; you
-  // ride his raft up on it, hook two rings up and back left, cross the gantry to the wheel and shut it, then drop right into the ring
-  // hall. Gate 2 and its plate went for it (his call). at: the step that starts it; from/to: where the water drowns you (to the
-  // guard's floor, so the hall's rings are no way round it); foes: where it drowns them (the shaft only: the guard further on stays); cap: how high it comes; rise/drain: px a step; wheel: where you stand to shut it. Every number mine.
-  sluice: { at: 2450, from: 0, to: 4200, foes: 3100, cap: 50, rise: 1, drain: 3, wheel: { x: 3025, y: -140 } },
+  rafts: [{ home: 4570, to: 4150, y: 480, w: 120 }],
   // Rods' old boat, half sunk under the rings. Only scenery: it sits in the water, so nobody mistakes it for a floor.
   wrecks: [{ x: 3260, tilt: -0.22 }],
   bars: [{ x: 6320, y: 345 }],
@@ -1695,10 +1678,13 @@ const HOOK_ROAD = {
   kegs: [{ x: 6040, y: 270, bar: 0 }],
   gates: [
     { id: 'g1', x: 2050, y: 345 },
+    { id: 'g2', x: 2790, y: 345 },
     { id: 'g3', x: 5650, y: 195 },
   ],
   plates: [
     { x: 1720, y: 345, w: 90, opens: 'g1' },
+    // Nov 30 (Adrian): one plate here, its right one (2600) gone; both crates kept.
+    { x: 2350, y: 345, w: 90, opens: 'g2' },
     { x: 5280, y: 195, w: 90, opens: 'g3' },
     // Nov 29 (Adrian: "plate is too close on the gate"): moved from 5560, clear of the gate's back pier.
     { x: 5470, y: 195, w: 90, opens: 'g3' },
@@ -1751,9 +1737,8 @@ const HOOK_ROAD = {
     { x: 560, who: 'Guard', at: { x: 1260, y: 300 }, of: 1, text: 'Hey! That’s Harry’s coat!' },
     { x: 690, text: 'Too far to jump. Not too far to reel.' },
     { x: 1560, text: 'His catch crates. Heavy enough for a plate.' },
-    { x: 2450, who: 'Soldier', at: { x: 2985, y: -185 }, of: 6, text: 'Open the sluice. Let him swim.' },
-    { x: 2470, text: 'Water’s coming. His raft.' },
-    { x: 3060, text: 'Rings in the roof. Don’t look down.' },
+    { x: 2240, text: 'Two plates. He liked his locks.' },
+    { x: 2860, text: 'Rings in the roof. Don’t look down.' },
     { x: 3720, who: 'Guard', at: { x: 3900, y: 375 }, of: 2, text: 'Nobody crosses Harry’s water!' },
     { x: 4060, text: 'His raft. Tied up on the wrong side.' },
     { x: 4300, text: 'Lookouts on the far bank. Reel them in.' },
@@ -1779,15 +1764,17 @@ const HOOK_ROAD = {
     { on: 'yk', at: 4, lines: [{ text: 'They keep biting.' }] },
     { on: 'cw', at: 1, lines: [{ text: 'Wrong way. Back to the plate, then reel.' }] },
     { on: 'rp', at: 1, lines: [{ text: 'Knock knock.' }] },
-    { on: 'ss', at: 2, lines: [{ text: 'Shut. Back down you go.' }] },
   ],
   lessons: [
     { x: 380, title: 'Hook', text: 'Foes, rings, crates: anything in reach lights up. Hook it. 2 second wait here.', keys: ['L'], touch: 'Tap the hook button', show: ['skill2'] },
     { x: 760, title: 'Swing', text: 'Hook a ring to swing up to it. Jump to let go, or hook the next ring.', keys: ['L', 'W'], touch: 'Hook button to hook, up on the left control to let go', show: ['skill2', 'stick', 'pad'] },
     { x: 1650, title: 'Reel', text: 'What you reel lands behind you. Back to the plate, then hook the crate.' },
   ],
-  // In the doorway, where Area 9 ended.
+  // On the first walk, under the shaft (Dec 10, later; it was the doorway, where Area 9 ended).
   start: { x: 520, y: 345 },
+  // Dec 10, later (Adrian): you come in from its ceiling, down the shaft from the Garage's floor grate: you start this high over the start,
+  // falling (drownway.js `shaftArt` draws its mouth).
+  dropIn: 210,
   goal: { x: 9300, y: 270 },
   end: 9600,
   platforms: [
@@ -1799,10 +1786,9 @@ const HOOK_ROAD = {
     // Nov 29: each gate's floor runs on past its far post, so the whole gate stands on it (Adrian: they "doesnt even look connected").
     { x: 1540, y: 345, w: 590 },
     { x: 1820, y: 120, w: 100, side: true, shelf: true },
-    // The Sluice (Dec 5): the walk the water takes, the soldier's shelf over it, the gantry across the top of the shaft.
+    // Gate 2: one plate (Nov 30), a crate on a shelf and one on the floor.
     { x: 2190, y: 345, w: 680 },
-    { x: 2640, y: 200, w: 100, side: true, shelf: true },
-    { x: 2640, y: -140, w: 430, side: true, gantry: true },
+    { x: 2240, y: 195, w: 90, side: true, shelf: true },
     // Three rings over the flooded hall, then the guard's floor.
     { x: 3700, y: 420, w: 440, grab: true },
     // The raft crossing, to the lookouts' bank.
@@ -1904,7 +1890,7 @@ const HOME_ROAD = {
     { x: 3660, title: 'Cover', text: 'Leaves and steam hide you from his cameras too. His machines don’t care: time them.' },
     { x: 5640, title: 'Levers', text: 'Press J at a lever. This one stops his shop for a few seconds.', keys: ['J'], touch: 'Tap shoot at the lever' },
     { x: 2820, y: HM.L3, title: 'Beams', text: 'Touch a beam while you can be seen and the alarm goes. A dash passes through.', keys: ['Shift'], touch: 'Dash through', show: ['dash'] },
-    { x: 3520, y: HM.L3, title: 'Across', text: 'No bridge up here. Double jump and dash to his lamps; a double jump does the rest.', keys: ['Space', 'Shift'], touch: 'Jump twice, then dash', show: ['pad', 'dash'] },
+    // Dec 9 (Adrian): Across cut, "useless".
     // Dec 5 (Adrian: the laser run, "the hardest one"). Words mine.
     { x: 4770, y: HM.L3, title: 'Lasers', text: 'His lasers move together. Walk in a gap and keep its pace. No dash or vanish gets you through.' },
   ],
@@ -2062,8 +2048,21 @@ const townStreets = () => {
 // Already in the picture (town.js `balcony`, `roofAt`, the inn's upper `tiledRoof`), so `off`: not drawn again. Mine: which inn, the way up.
 const INN = TOWN_HOUSES.find((h) => h.kind === 'inn' && h.floors === 6);
 const INN_CLIMB = [
-  ...[1, 2, 3, 4, 5].map((i) => ({ x: INN.x - 6, y: WALK_Y - 20 - 90 * i + INN.dy, w: INN.w + 12, off: true })),
+  // Dec 12: `balcony`, so town.js draws each as a deck you stand on (painted on the inn's face they sat 6-9 px off your feet).
+  ...[1, 2, 3, 4, 5].map((i) => ({ x: INN.x - 6, y: WALK_Y - 20 - 90 * i + INN.dy, w: INN.w + 12, off: true, balcony: true })),
   { x: INN.x + INN.w * 0.15 + 18, y: WALK_Y - 90 * 6 - 66 + INN.dy, w: INN.w * 0.7 - 36, off: true },
+];
+// Dec 12 (Adrian's pick, "Over the balconies"; the plan and numbers mine, unseen): the third bridge's gate is shut for the night, a cart
+// jammed against it. Its watch tower is a wall from the deck to `top`, too tall for a double jump off the street or the fish house's
+// walkway (310). The way over is a U-turn: up onto that walkway, back left along it to the drying deck on the house's gable (`dry`), up
+// onto its roof ridge, right along it, down onto the tower's lookout (a watchman on it) and across the lantern cord to the outfitter.
+// towngate.js draws all of it; the ridge is the roof town.js already draws.
+export const GATE = { x: 5735, deck: 376, top: 130, w: 76, dry: { x: 5262, y: 200, w: 110 }, ridge: { x: 5372, y: 80, w: 250 }, cord: { x: 5788, w: 262 } };
+const GATE_CLIMB = [
+  { ...GATE.dry, off: true },
+  { ...GATE.ridge, off: true },
+  { x: GATE.x + 15 - GATE.w / 2, y: GATE.top, w: GATE.w, off: true },
+  { x: GATE.cord.x, y: GATE.top, w: GATE.cord.w, off: true },
 ];
 // The stair up to the valley's gate: terraces 50 apart.
 const TOWN_STAIR = [
@@ -2073,8 +2072,17 @@ const TOWN_STAIR = [
   { x: 13510, y: 270, w: 560, stair: true },
 ];
 // Adrian, Nov 13: its steps were only painted, so you walked under a terrace into the water. Now each rise is solid steps of STAIR_STEP, one
-// wall wide, the last one the terrace's own face; art.js draws them from the same numbers (`townStairSprite`).
+// wall wide, the last one the terrace's own face; townground.js draws them from the same numbers (Dec 11, in the town's stone).
 const STAIR_STEP = 25;
+// Dec 12 (Adrian: "fix all of it", the roofs must not run plain left to right): the fire tower's roof. Its firewall (three risers, top 72)
+// stops the run at the roof's end; the way over is back to the fire tower, up its three landings, along the drying deck on its posts and
+// over the wall. The tower stands more than a dash-and-jump (about 446) past the high roof before it, so nothing skips it. Mine, unseen.
+export const FIRE = { roof: 11260, x: 11360, w: 70, lands: [230, 160, 100], hoshi: { x: 11470, w: 230, y: 100 }, wall: 11720, top: 72, bell: [11395, 62] };
+const FIRE_WALL = [300, 224, 148].map((y) => ({ x: FIRE.wall, y }));
+const FIRE_CLIMB = [
+  ...FIRE.lands.map((y) => ({ x: FIRE.x, y, w: FIRE.w, tw: true, tower: true })),
+  { x: FIRE.hoshi.x, y: FIRE.hoshi.y, w: FIRE.hoshi.w, tw: true, hoshi: true },
+];
 const stairSteps = () =>
   TOWN_STAIR.slice(1).flatMap((pl, i) => {
     const below = TOWN_STAIR[i].y;
@@ -2094,28 +2102,36 @@ const TOWN_ROAD = {
   lift: { x: 895, y: 345, foot: { x: 1190, y: 420 }, walls: [1000, 1130], left: 1110 },
   // Nov 15 (Adrian): the outfitter's door; J there goes inside. The inside (`room`) is far left of the town, so its lines and foes never
   // reach it: the door moves you there (`inside`) and back. `counter`: where you stand to talk to Jen (outfit.js draws the room and her).
-  shop: { x: 6383, y: 420, room: { x: -4000, w: 1100 }, inside: -3890, counter: -3280 },
+  // tagUp (Dec 12): its J tag in the lit doorway, not on the gable's crest under the eave.
+  shop: { x: 6383, y: 420, tagUp: 30, room: { x: -4000, w: 1100 }, inside: -3890, counter: -3280 },
   town: { from: 1030, roofs: 8740, stair: 12780, houses: TOWN_HOUSES, canals: TOWN_CANALS, districts: TOWN_DISTRICTS, steps: townSteps() },
   // The town's stone steps are walls: you stand on each and can't walk into it (town.js draws them). So are the valley stair's (art.js draws those).
-  risers: [...townSteps().map((o) => ({ x: o.x, y: o.top + WALL_H })), ...stairSteps()],
+  // The bridge gate's tower (`GATE`): one wall `h` tall.
+  risers: [...townSteps().map((o) => ({ x: o.x, y: o.top + WALL_H })), ...stairSteps(), ...FIRE_WALL, { x: GATE.x, y: GATE.deck, h: GATE.deck - GATE.top }],
   gate: 'valley',
   tip: 'You’re William here. The skill calls Greg. Mind the canals.',
   // Masked men on the roofs: at most 3 at once, a group of 3 let loose at each x in `groups`. Past `to` the last of them are gone.
   masked: { from: 8740, to: 12740, groups: [8750, 9730, 11080, 12220], each: 3 },
+  // Dec 12 (mine): the fire tower over the roofs, its bell, its drying deck and its firewall (`FIRE`).
+  fire: FIRE,
+  // Dec 12 (Adrian's pick): the third bridge's gate and the way over it (`GATE`, towngate.js).
+  bridgeGate: GATE,
   // Kalpe and Mae, never named (Adrian: mysterious, not obvious, and they keep away from you). Only drawn, except that the masked men stop and look
   // while one is showing. show: where it's first drawn. x: where it goes (or, for the moon, when it crosses). still: no reaction, it's just there.
   teases: [
     { k: 'decoy', show: 9350, x: 10010, at: { x: 10310, y: 195 } },
     { k: 'moon', x: 10770 },
-    { k: 'star', still: true, show: 10850, x: 99999, at: { x: 11270, y: 270 } },
-    { k: 'brolly', show: 11750, x: 12130, at: { x: 12390, y: 270 } },
+    { k: 'star', still: true, show: 10850, x: 99999, at: { x: 11600, y: 300 } },
+    { k: 'brolly', show: 12150, x: 12400, at: { x: 12500, y: 270 } },
   ],
   logs: [],
   rollers: [],
   // The town's watch: two men posted by the canals. They know Greg's collar, and they know you're not William.
   foes: [
-    { kind: 'lookout', label: 'Watchman', x: 4650, y: 420 },
-    { kind: 'lookout', label: 'Watchman', x: 5760, y: 376 },
+    // Dec 12: moved from 4650, 520 from the flag at 4130 on the same street (flags are always safe, 720 at least).
+    { kind: 'lookout', label: 'Watchman', x: 4920, y: 420 },
+    // Dec 12: on the bridge gate's lookout (`GATE`), off the deck he stood on: he fires once you're up level with him.
+    { kind: 'lookout', label: 'Watchman', x: GATE.x + 15, y: GATE.top },
   ],
   // Standing at the shop fronts, on the street. They know Greg's collar on your belt, so they talk to you as his friend (Adrian, Nov 8: you look like yourself now, they notice the gear).
   vendors: [
@@ -2126,7 +2142,7 @@ const TOWN_ROAD = {
     { k: 'sweets', x: 3280, y: 420 },
     { k: 'tea', x: 3590, y: 420 },
     { k: 'lantern', x: 4130, y: 420 },
-    { k: 'blade', x: 4860, y: 420 },
+    { k: 'blade', x: 4790, y: 420 },
     { k: 'bath', x: 6560, y: 420 },
   ],
   props: [
@@ -2135,13 +2151,14 @@ const TOWN_ROAD = {
     // The lift cage waiting in the shutter's doorway, and where it comes down: a steel tower against the cliff, in his yard.
     { k: 'liftcage', x: 895, y: 345 },
     { k: 'liftfoot', x: 1190, y: 420 },
-    // His scrap yard, past the lift.
-    { k: 'crates', x: 1300, y: 420 },
-    { k: 'drum', x: 1370, y: 420 },
-    { k: 'gearpile', x: 1440, y: 420 },
-    { k: 'lamp', x: 1510, y: 420 },
+    // His scrap yard, past the lift. Dec 12: grouped unevenly and at different depths in the back half (`z`, art.js), they stood 70
+    // apart on one line, a row.
+    { k: 'crates', x: 1290, y: 420, z: 13 },
+    { k: 'drum', x: 1342, y: 420, z: 6 },
+    { k: 'gearpile', x: 1432, y: 420, z: 9 },
+    { k: 'lamp', x: 1500, y: 420, z: 12 },
     // Town things: stone lanterns, carts, barrels, the two cups.
-    { k: 'toro', x: 1560, y: 420 },
+    { k: 'toro', x: 1578, y: 420, z: 5 },
     { k: 'cart', x: 2100, y: 420 },
     { k: 'cups', x: 3700, y: 420 },
     { k: 'barrels', x: 4260, y: 420 },
@@ -2150,13 +2167,8 @@ const TOWN_ROAD = {
     // The climb: crates stacked on the storehouse's walkway, under the first roof.
     { k: 'climb', x: 8700, y: 345 },
     // A post on a roof, with a throwing star in it and nobody near.
-    { k: 'post', x: 11270, y: 270 },
-    // The stair: stone lanterns and pines up to the valley, and a cherry by the gate.
-    { k: 'toro', x: 12870, y: 420 },
-    { k: 'pine', x: 13050, y: 420 },
-    { k: 'toro', x: 13550, y: 270 },
-    { k: 'pine', x: 13710, y: 270 },
-    { k: 'toro', x: 13930, y: 270 },
+    { k: 'post', x: 11600, y: 300 },
+    // The stair's lanterns and pines are townroofs.js's own (Dec 11): three kinds, lit one by one as you climb.
   ],
   // `mine` marks the lines added on Nov 8 for the new districts: suggestions, Adrian writes the final ones.
   story: [
@@ -2175,8 +2187,9 @@ const TOWN_ROAD = {
     { x: 3490, who: 'Tea seller', at: { x: 3590, y: 340 }, text: 'His friends left an hour ago.' },
     { x: 3660, text: 'Two cups. Still warm.' },
     { x: 4030, who: 'Lantern maker', at: { x: 4130, y: 340 }, text: 'Valley road’s shut at night. Mind the water.' },
-    { x: 4550, who: 'Watchman', at: { x: 4650, y: 340 }, of: 1, text: 'Greg doesn’t walk with strangers.' },
-    { x: 4770, who: 'Blade polisher', at: { x: 4860, y: 340 }, text: 'Nobody goes up the valley after dark.' },
+    { x: 4700, who: 'Blade polisher', at: { x: 4790, y: 340 }, text: 'Nobody goes up the valley after dark.' },
+    { x: 4830, who: 'Watchman', at: { x: 4920, y: 340 }, of: 1, text: 'Greg doesn’t walk with strangers.' },
+    { x: 5590, text: 'The bridge gate. Barred for the night.', mine: true },
     { x: 6470, who: 'Outfitter', at: { x: 6560, y: 340 }, text: 'Roofs are loud tonight.' },
     { x: 7850, text: 'Shutters. All at once.', mine: true },
     { x: 8230, text: 'They knew before I did.', mine: true },
@@ -2185,8 +2198,9 @@ const TOWN_ROAD = {
     { x: 9450, text: 'Someone on the far roof.' },
     { x: 10050, text: 'Smoke. It was never there.' },
     { x: 10830, text: 'Something crossed the moon.' },
-    { x: 11190, text: 'Not their kind of star.' },
-    { x: 12190, text: 'Gone again.' },
+    { x: 11480, text: 'Not their kind of star.' },
+    { x: 11640, text: 'The fire tower is the only way over.', mine: true },
+    { x: 12420, text: 'Gone again.' },
     { x: 12850, text: 'They weren’t trying to stop me.' },
     { x: 13200, text: 'They were keeping me from someone.' },
     { x: 13650, text: 'The valley.' },
@@ -2210,6 +2224,7 @@ const TOWN_ROAD = {
     // It's drawn in tiles, so its length costs nothing.
     ...townStreets(),
     ...INN_CLIMB,
+    ...GATE_CLIMB,
     // Three canals, three bridges: a hop up onto the deck, then down the far side.
     { x: 4320, y: 376, w: 260, bridge: true },
     { x: 4970, y: 376, w: 260, bridge: true },
@@ -2230,11 +2245,15 @@ const TOWN_ROAD = {
     { x: 9680, y: 195, w: 260, roof: true },
     { x: 10100, y: 195, w: 340, roof: true },
     { x: 10590, y: 120, w: 300, roof: true },
-    { x: 11050, y: 270, w: 300, roof: true },
-    { x: 11490, y: 195, w: 240, roof: true },
-    { x: 11860, y: 195, w: 220, roof: true },
-    { x: 12170, y: 270, w: 300, roof: true },
-    { x: 12580, y: 345, w: 200, roof: true },
+    // Dec 12 (mine): a low drying roof with the third flag, then the fire tower's roof (`FIRE`): its firewall stops you, the tower and
+    // the drying deck take you over it onto the high roof past it (`tw`: walked its own way in campaign-test).
+    { x: 10980, y: 345, w: 200, roof: true },
+    { x: FIRE.roof, y: 300, w: FIRE.wall + WALL_W - FIRE.roof, roof: true, fire: true },
+    ...FIRE_CLIMB,
+    { x: 11850, y: 100, w: 170, roof: true, tw: true },
+    { x: 12090, y: 195, w: 200, roof: true },
+    { x: 12380, y: 270, w: 180, roof: true },
+    { x: 12620, y: 345, w: 160, roof: true },
     // Down to the street and up the stair to the valley's gate (its steps are `risers`).
     ...TOWN_STAIR,
   ],
@@ -2243,8 +2262,8 @@ const TOWN_ROAD = {
     { x: 4130, y: 420 },
     { x: 8550, y: 345 },
     { x: 9730, y: 195 },
-    { x: 11080, y: 270 },
-    { x: 12220, y: 270 },
+    { x: 11080, y: 345 },
+    { x: 12220, y: 195 },
   ],
   traps: [],
 };
@@ -2444,6 +2463,72 @@ export const SEARCH_OLD = {
   traps: [],
 };
 
+// Area 18's Drive Room (Dec 8; docs/area18.md), the store bay's part 1 (`then`): out of the coal chute film's landing (ductrun.js) on the
+// deck. Adrian's: "The Crane" (no standing on gears, hands-on like the trolley); Dec 8, latest, his: one crate and two control platforms;
+// hang the crate in mid-gap, jump on it and across, take the crane again from the far platform, move it on and the same to the way out,
+// far right and high. No soldiers. Mine, unseen: every number, the live cable in the first gap, the loading door (driverun.js).
+// Dec 9 (Adrian): the Sorting Line goes on through its torn end wall into the Hangar (drivemap.js HANG), Chapter 2's arena; no hatch.
+// Three of Parcademy's soldiers there (mine: who stands where), a coin chest at the runway's end. Dec 9, later (Adrian): an arena, his
+// pick "Hung freight" (drivemap.js): across it, out of the mouth onto the runway, up the crane tower, back left along the crane's bridge
+// over the arena, a jump onto the raised tool loft, the way on (its elevator door to come; for now it ends the road). One flag, the way
+// in. Every soldier has a fall behind him: the right drop, a hole under the engine, the arena under the bridge (`fatalDrop`). Its falls
+// are a long drop (`pit`), not the grinder.
+export const DRIVE_ROAD = {
+  indoor: true,
+  name: 'The Search',
+  map: WORKBENCH,
+  arena: WORKBENCH,
+  drive: true,
+  gate: null,
+  left: 760,
+  // Dec 8 (Adrian: the loading door isn't the end): on through the far wall into the Sorting Line (drivemap.js SORT_X).
+  // Dec 9: on through its torn end wall into the Hangar, to the runway's end.
+  end: HANG_X[1],
+  // How far over the arena's top the camera may rise: the room's roof, no more.
+  roof: 140,
+  // The Sorting Line's end wall, down to the torn hole's head (Dec 9): landing 1 still runs into it; under it the step goes on out.
+  blocks: [[SORT_X[1] - 16, TORN.head]],
+  // Dec 9: a soldier knocked off the high gantry or the tower stays down where he lands.
+  fatalDrop: HANG_FALL,
+  // Dec 8, later: the Sorting Line's rows go deeper than the usual fall line, so there a fall is judged lower.
+  fellAt: (x) => (x > SORT_X[0] ? SORT_FELL : FELL_AT),
+  // The game's own out line under that (sim.js `outY`), so its bottom row isn't counted out.
+  outY: SORT_FELL + 120,
+  tip: 'Hang the crate in the gap and jump across on it.',
+  logs: [],
+  rollers: [],
+  // Dec 9, later, the Hangar's three (mine): on the main floor's right piece by the right drop, a rifle on the engine block, on the bridge.
+  foes: [
+    { kind: 'guard', soldier: true, x: HANG.P3.x1 - 20, y: HANG.P3.y },
+    { kind: 'guard', soldier: true, gun: RIFLE, x: HANG.ENGINE.x1 - 20, y: HANG.ENGINE.y },
+    { kind: 'guard', soldier: true, x: 5560, y: HANG.HIGH.y },
+  ],
+  props: [],
+  story: [],
+  events: [],
+  start: { x: 1180, y: 420 },
+  // Dec 9, later (Adrian): the raised tool loft, off the high gantry; its elevator to the boss comes later.
+  goal: { x: (HANG.LOFT.x0 + HANG.LOFT.x1) / 2, y: HANG.LOFT.y, r: (HANG.LOFT.x1 - HANG.LOFT.x0) / 2 },
+  platforms: [
+    { x: DECK_X[0], y: 420, w: DECK_X[1] - DECK_X[0], drv: 1 },
+    { x: PLAT_A.x0, y: PLAT_A.y, w: PLAT_A.x1 - PLAT_A.x0, drv: 1 },
+    { x: PLAT_B.x0, y: PLAT_B.y, w: PLAT_B.x1 - PLAT_B.x0, drv: 1 },
+    { x: EXIT.x0, y: EXIT.y, w: EXIT.x1 - EXIT.x0, drv: 1 },
+    // The Sorting Line (its belts are sortrun.js's): the sill through the wall, the two landings, the step. Down never drops through.
+    ...[SILL, ...LAND, SORT_STEP].map((f) => ({ x: f.x0, y: f.y, w: f.x1 - f.x0, drv: 1, solid: 1 })),
+    // Dec 9: over the plate in the torn wall, and the Hangar (drivemap.js HANG; hangart.js draws them).
+    ...PLATE.map(([x, y, w, ramp]) => ({ x, y, w, ramp, drv: 1 })),
+    ...HANG_FLOORS.map((f) => ({ x: f.x0, y: f.y, w: f.x1 - f.x0, drv: 1 })),
+  ],
+  // Dec 8, later (Adrian): none on platform A; platform B's on its left end, where you land off the crate (was its right). Then each of
+  // the Sorting Line's landings (reached going left: `l`).
+  // Dec 9 (Adrian): platform B's moved onto the exit ledge, past its crates; landing 2's in off its edge (at 3450 it stood over the gap).
+  // Dec 9: the Hangar's way in (no soldier on its row within 720). Dec 9, later (Adrian): the only one in the Hangar, it's an arena.
+  checks: [{ x: EXIT.x0 + 160, y: EXIT.y }, { x: 4470, y: LAND[0].y, l: true }, { x: 3392, y: LAND[1].y, l: true }, { x: HANG.E.x0 + 40, y: HANG.E.y }],
+  chests: [{ x: HANG_CHEST.x, y: HANG_CHEST.y, coins: 50, id: 'coins18hangar' }],
+  traps: [],
+};
+
 // Area 18 (Dec 7, Adrian; docs/area18.md): out of the Workbench, dark since "Lights Out", to the left into his store bay at the hall's
 // end. A trolley on wheels: J takes hold of it, A and D walk it along, J lets go and it stays (storerun.js). The vent, the way out, is high
 // in the back wall, out of reach from the floor: push the trolley under it, climb on, J goes in (ventin.js). The yellow arrow is over the
@@ -2464,25 +2549,30 @@ export const SEARCH_ROAD = {
   // corner showed), the grinder's pit open from there to his bench as in the fight. Jump, double jump and dash reach it.
   // Dec 7, last (Adrian: the box too big, too wide): the trolley 84 x 50 (was 108 x 76), under his shoulders; the vent down the same 26 so
   // its sill stays 39 over the trolley's top, the climb's reach (ventclimb.js).
-  store: { dock: [-1580, -148], cart: { x: -1140, w: 84, h: 50 }, track: [-1568, -730], vent: { x: -1514, y: 326, w: 46, h: 32 }, door: -540, ceil: 120, zoom: 1.3 },
+  // Dec 8 (Adrian: the vent too like Area 2's): a coal door now, 56 x 40, its sill where the vent's was (ventin.js, ductrun.js).
+  // Dec 9: its track's left end -1560 (was -1568): further left its back corner went into the end wall's face.
+  // Dec 9, later (Adrian: run the room on to the left for Chapter 2, Parker's been there; a blockade, seen past, never reached): the dock
+  // and the room run on to -2380; a rack wedged floor to ceiling across it at `blockade` [x0, x1] (storeroom.js), the hidden wall at
+  // -1667 the end of where you go now (was -1595).
+  store: { dock: [-2380, -148], cart: { x: -1140, w: 84, h: 50 }, track: [-1560, -730], vent: { x: -1514, y: 322, w: 56, h: 40 }, door: -540, ceil: 120, zoom: 1.3, blockade: [-1740, -1672] },
   gate: null,
-  // The camera: no further left than the bay's end wall, no further right than the arch.
-  left: -1680,
+  // The camera: no further left than the room's far end wall, no further right than the arch.
+  left: -2420,
   end: 1100,
   // Dec 7, later (Adrian's rule for an area that starts in a fight's arena; "Lights Out" ends on this frame): Area 17's frame held at the
   // start, let go as you walk left by 25, then centred on you (`lookAhead` 0.5, as the arena's centring had it).
   fightFrame: [425, 25],
   lookAhead: 0.5,
   // The bay's end wall: nobody walks off the dock's far end.
-  blocks: [-1595],
-  tip: 'J takes hold of the trolley and lets it go. Push it under the vent and climb it.',
+  blocks: [-1667],
+  tip: 'J takes hold of the trolley and lets it go. Push it under the coal door and climb it.',
   logs: [],
   rollers: [],
   foes: [],
   props: [],
   story: [
     { x: 330, l: true, text: 'The shutter is dead with the rest of his lights.' },
-    { x: -670, l: true, text: 'That vent is too high to reach from the floor.' },
+    { x: -670, l: true, text: 'That coal door is too high to reach from the floor.' },
   ],
   events: [],
   start: { x: 425, y: 420 },
@@ -2493,10 +2583,12 @@ export const SEARCH_ROAD = {
     ...MAPS[WORKBENCH].platforms.slice(0, 6).map((p) => ({ ...p, ledge: true })),
     // The store bay's dock: oak blocks on a plate face, from the end wall to over the grinder's feed.
     // `side`: the road check's left-to-right walk skips it; you reach it going left from his bench (its own check).
-    { x: -1580, y: 420, w: 1432, ledge: true, dock: true, side: true },
+    { x: -2380, y: 420, w: 2232, ledge: true, dock: true, side: true },
   ],
   checks: [{ x: -630, y: 420, l: true }],
   traps: [],
+  // Down the coal chute (ductrun.js) into the Drive Room, its part 1.
+  then: DRIVE_ROAD,
 };
 
 // ---------- Area 18, Every Blade (Adrian, Nov 14; docs/crossing.md) ----------
@@ -2688,24 +2780,15 @@ const PIT_ROAD = {
   plates: MS_PLATES,
   gates: MS_GATES,
   lifts: MS_LIFTS,
-  // Nov 26 (Adrian): no talk here but a few small bubbles at the moments that matter, six words at most; the notes don't speak.
-  story: [
-    { x: 2830, text: 'A trap holds the gate.' },
-    { x: 3640, text: 'The plate runs the lift.' },
-    { x: 5520, text: 'One plate is down there.' },
-    { x: 9500, text: 'Wait for the stones.' },
-    { x: 11160, text: 'One more gate.' },
-  ],
-  // fd: the fox is fed. fp: it's on gate 1's plate. fo: it stops at the cave. mk: the monkey has your trap. rd: on the lookout (Harrow's
-  // call, a film since Nov 26: mosscall.js, its lines there). sd: the rock has landed. sp: a little one sprang a trap. gc: a gate shut on you.
+  // Nov 26 (Adrian): no talk here but a few small bubbles at the moments that matter, six words at most; the notes don't speak. Dec 10
+  // (Adrian: most were useless): the walk-up hints all cut; only the fox's two and his "Put it down." stay.
+  story: [],
+  // fd: the fox is fed. mk: the monkey has your trap. fo: it stops at the cave. rd: on the lookout (Harrow's call, a film since Nov 26:
+  // mosscall.js, its lines there).
   events: [
     { on: 'fd', at: 1, lines: [{ text: 'Eat, he isn’t coming back.' }] },
-    { on: 'fp', at: 1, lines: [{ text: 'You’re too light.' }] },
-    { on: 'gc', at: 1, lines: [{ text: 'It needs weight on it.' }] },
     { on: 'mk', at: 1, lines: [{ text: 'Put it down.' }] },
     { on: 'fo', at: 1, lines: [{ text: 'Stay here.' }] },
-    { on: 'sd', at: 1, lines: [{ text: 'My way up.' }] },
-    { on: 'sp', at: 1, lines: [{ text: 'Clear the little one first.' }] },
   ],
   traps: [],
   start: { x: 480, y: 420 },
@@ -2912,6 +2995,8 @@ const sunkFloors = (list, climbs, needs) => {
 export const HIDDEN_ROAD = {
   indoor: true,
   name: 'The Hidden Cave',
+  // Dec 10 (Adrian): a line under its card saying it's a side quest. Wording mine, unseen.
+  sub: 'A side quest. Turn back any time; the way on doesn’t need it.',
   map: GROVE,
   arena: GROVE,
   hidden: true,
@@ -2925,13 +3010,8 @@ export const HIDDEN_ROAD = {
   props: [],
   traps: [],
   babies: SK_HIDDEN_BABIES,
-  story: [
-    { x: 980, text: 'They walk on water, of course they do.' },
-    { x: 2780, text: 'The stones drop on a beat.' },
-    { x: 3840, text: 'His wall won’t stand on this shale.' },
-    { x: 4100, text: 'One drops from that crack every few seconds.' },
-    { x: 4640, text: 'The big ones won’t stop for a wall.' },
-  ],
+  // Dec 8 (Adrian): no bubbles in the hidden cave.
+  story: [],
   events: [],
   start: SK_HIDDEN_START,
   left: 0,
@@ -2955,25 +3035,12 @@ export const SUNK_ROAD = {
   props: [],
   traps: [],
   babies: SK_BABIES,
+  // Dec 8 (Adrian): only these two lines on the road.
   story: [
-    { x: 1960, text: 'Too high. His wall makes a good step.' },
-    { x: 2860, text: 'Rocks rolling. A wall stops them.' },
-    { x: 4040, text: 'Moss nests. He raised every one of these.' },
-    { x: 4140, who: 'Little one', at: { x: 4250, y: 380 }, text: 'Dad?' },
-    { x: 4140, text: 'Long story.' },
     { x: 4260, text: 'There’s light coming from up there.' },
-    { x: 6780, text: 'They sink. Don’t stand still.' },
-    { x: 7940, text: 'Brick. Somebody built down here.' },
-    { x: 8560, text: 'The water comes through in waves.' },
     { x: 10040, who: 'The old smith', at: { x: SK_SMITH.x, y: SK_SMITH.y - 70 }, text: 'Mind the sparks.' },
-    { x: 10700, text: 'It’s filling up. Climb.' },
-    { x: 12760, text: 'Steps going down. Must be close.' },
   ],
-  // sq: how many little ones you've flattened.
-  events: [
-    { on: 'sq', at: 1, lines: [{ text: 'Sorry, little guy.' }] },
-    { on: 'sq', at: 12, lines: [{ text: 'How many kids did he have?' }] },
-  ],
+  events: [],
   start: SK_START,
   // Out of the hidden cave, back on the hole's lip, with the hatchery's flag as yours.
   back: { start: SK_HOLE, at: SK_FLAGS.findIndex(([x]) => x === 4060) },
@@ -3202,22 +3269,13 @@ export const ROADS = [
     logs: [],
     rollers: [],
     // Emman's men (his trappers' look), at their posts. Their order is rootmap.js MEN's (the swingman's id is his place + 1).
-    foes: RW_MEN.map(({ x, y }) => ({ kind: 'trapper', hold: true, x, y })),
+    foes: RW_MEN.map(({ x, y, after }) => ({ kind: 'trapper', hold: true, x, y, after })),
     props: [],
+    // Dec 8 (Adrian): two lines only.
     story: [
       { x: 560, text: 'One down.' },
-      ...[{ x: 1380, text: 'His traps don’t kill, they hold you for whoever’s coming.' },
-      { x: 1990, text: 'He sells everything he catches.' },
-      { x: 2650, text: 'He flooded the forest to fish it.' },
-      { x: 2690, text: 'Two pins hold that gate.' },
-      { x: 3400, text: 'It’s too wide to jump, so the logs will have to do.' },
-      { x: 3820, text: 'Each knot on a rag is a trap ahead.' },
-      { x: 5860, text: 'Something walked out of that cage.' },
-      { x: 6420, text: 'That’s his horn.' },
-      ].map((l) => ({ ...l, x: RW_X(l.x) })),
-      // Nov 23, later: his camp in the Green (mine, unseen).
-      { x: RW_CAMP[0] + 120, text: 'His camp. The fire’s still warm.' },
-    ].sort((a, b) => a.x - b.x),
+      { x: RW_X(5860), text: 'Something walked out of that cage.' },
+    ],
     traps: [],
     start: RW_START,
     // Nov 29 (Adrian: it opened further right than Ken's fight left it): you stand in the middle of the view at the start, as the fight
@@ -3324,6 +3382,19 @@ export const ownsRune = (save, id) => !!RUNES[id] && (isDev(save) || save.opened
 // The rune you carry into a room: the one on, if you still own it.
 export const runeOf = (save) => (save.rune && ownsRune(save, save.rune) ? save.rune : null);
 
+// The home card's counts (Dec 8, Adrian): chests found of all, coins found of all, for a stop, or with `side` for its side quest
+// (the hidden cave). The rifle, the fox and the spyglass aren't finds. Area 2's two are the tally room's (tallyroom.js: its coin
+// chest and the vault; their coins are client.js `wineryRoom`'s), not road chests.
+export function chestsFound(stop, save, side = false) {
+  const finds = !side && stop.hotel ? [{ ids: ['winery-chest'], coins: 50 }, { ids: ['winery-vault'], coins: 150 }] : [];
+  for (let r = side ? stop.road?.then : stop.road; r && (side || !r.hidden); r = r.then)
+    for (const c of r.chests ?? []) if (!c.fed && !c.gun && !c.spy) finds.push({ ids: [c.cloth ?? c.id].flat(), coins: c.coins ?? 0 });
+  const have = new Set([...save.closet, ...save.opened]);
+  const found = finds.filter((f) => f.ids.every((id) => have.has(id)));
+  const sum = (list) => list.reduce((t, f) => t + f.coins, 0);
+  return { got: found.length, all: finds.length, coins: sum(found), coinsAll: sum(finds) };
+}
+
 export const CHEST_REACH = 40;
 // The outfitter's door is wide: anywhere in it. Jen's counter too.
 const SHOP_REACH = 56;
@@ -3355,7 +3426,9 @@ export const SAVE_KEY = 'parcade-campaign';
 // account.js listens here to send each save up. A hook, so this file stays loadable in node tests.
 let afterStore = () => {};
 export const onStore = (f) => (afterStore = f);
-const SAVE_VERSION = 12;
+// 13 (Dec 10): gear on K, the rifle on L. 14 (Dec 10, later, Adrian: "it should be always L"): back again, the rifle on K and your
+// gear on L; a v13 save has the two the other way round.
+const SAVE_VERSION = 14;
 
 export function loadSave() {
   try {
@@ -3386,17 +3459,19 @@ export function loadSave() {
     if (Number.isInteger(done) && done >= 0 && done <= STOPS.length) {
       const have = unlockedHeroes(done);
       // A save from before NEW tags existed counts only its latest unlock as new.
-      // bagSeen: the gear lesson after Ken has been shown.
+      // bagSeen: the gear lesson has been shown (after Big Juno since Dec 10, after Ken before).
       const save = { done, gearK: SNIPER, gear: null, bagSeen: bagSeen === true, fresh: Array.isArray(fresh) ? fresh.filter((h) => h !== SNIPER && have.includes(h)) : have.slice(1).slice(-1), diff: TIERS.includes(tierOf(diff)) ? tierOf(diff) : null, medals: {}, met: Array.isArray(met) ? met.filter(Number.isInteger) : [], name: cleanName(name) };
       // A boss beaten before medals existed has no medal: we don't know how it was won.
       for (const h of have) if (TIERS.includes(tierOf(medals?.[h]))) save.medals[h] = tierOf(medals[h]);
       // The dev name opens every built stop, now and later. The real progress stays in the save under it (`real`).
       if (isDev(save)) Object.assign(save, { real: done, done: STOPS.length });
-      // `gear` is what sits on L. Saves from before gear kept the hero you chose instead (`hero`), and that hero's gear is the one to keep.
-      // `gearK`: what sits on K (Adrian, Nov 8: K swaps too, roads included). The rifle unless you chose other gear you own. L is never the same as K.
+      // `gear` is what sits on L, your gear (Adrian: the newest you took; null before the first). Saves from before gear kept the hero you
+      // chose instead (`hero`), and that hero's gear is the one to keep. `gearK`: what sits on K (Adrian, Nov 8: K swaps too, roads
+      // included), the rifle unless you chose other gear you own. L is never the same as K. A v13 save (Dec 10) had the two swapped.
+      const [onK, onL] = v === 13 ? [gear, gearK] : [gearK, gear];
       const owned = unlockedHeroes(save.done);
-      if (owned.includes(gearK)) save.gearK = gearK;
-      const kept = gear !== undefined ? gear : hero === SNIPER ? null : hero;
+      if (owned.includes(onK)) save.gearK = onK;
+      const kept = onL !== undefined ? onL : hero === SNIPER ? null : hero;
       if (owned.includes(kept) && kept !== save.gearK) save.gear = kept;
       // A save past Area 1 from before Juno's grenades (Nov 29): they go on an empty L.
       if (save.gear === null && owned.includes(MAFIA) && save.gearK !== MAFIA) save.gear = MAFIA;
@@ -3480,7 +3555,7 @@ export function finishStop(save, i) {
   // A boss who got away (`flees`) gives nothing yet: no hero, no medal.
   const won = stop.kind === 'fight' && !stop.flees;
   const unlocks = won && i === save.done;
-  // Absorbing a boss puts their gear straight on L.
+  // Absorbing a boss puts their gear straight on L (Adrian; K for a few hours on Dec 10); what was there goes back in the bag.
   // A rematch with his gear already on K leaves both slots as they are.
   const next = { ...save, done: Math.max(save.done, i + 1), gear: won && save.gearK !== stop.hero ? stop.hero : save.gear, fresh: unlocks ? [...save.fresh, stop.hero] : save.fresh };
   // Area 1 done: Juno's grenades on L, if L is empty (Nov 29).
@@ -3508,6 +3583,20 @@ const loadout = (l, k, lockL = false) => {
   const h2 = l === undefined || l === null || l === (h1 ?? SNIPER) ? null : l;
   // Your gear levels (the blacksmith's, or the PARCORE panel's if higher); everyone else in a campaign room takes the difficulty's.
   return { hero: SNIPER, h1, h2, lv: yourLevels() };
+};
+// The in-fight bag (Dec 10, Adrian): gear changed mid-fight or mid-road comes in on its full cooldown.
+const swapGear = (me, next) => {
+  for (const [slot, key, cd] of [[0, 'h1', 'cd'], [1, 'h2', 'cd2']]) {
+    if (me[key] === next[key]) continue;
+    me[key] = next[key];
+    const kind = gearOf(me, slot);
+    me[cd] = kind === null || kind === undefined ? 0 : skillCd(me, kind);
+  }
+  // A second press still waiting (the log, the bike, the mark, the umbrella) goes with its gear, so swapping it back can't skip the cooldown.
+  if (!hasGear(me, NINJA)) me.st = 0;
+  if (!hasGear(me, CASSIO)) me.bk = 0;
+  if (!hasGear(me, DEXTAR)) Object.assign(me, { mr: 0, mk: -1 });
+  if (!hasGear(me, MAE)) me.ub = 0;
 };
 export const canPlay = (i, done) => !!STOPS[i]?.open && i <= done;
 
@@ -3585,7 +3674,8 @@ export function williamKit(game, { kit, map }) {
   let fought = 0;
   let turretAt = kit.first * STEPS_PER_SEC;
   let laserAt = (kit.laserFirst ?? kit.laser) * STEPS_PER_SEC;
-  const ride = map === WORKBENCH ? walkRide(game, map) : null;
+  let shieldAt = (kit.shieldFirst ?? kit.shield) * STEPS_PER_SEC;
+  const ride =map === WORKBENCH ? walkRide(game, map) : null;
   const tick = () => {
     fought++;
     ride?.(fought);
@@ -3594,6 +3684,12 @@ export function williamKit(game, { kit, map }) {
     if (fought >= turretAt && boss.g) {
       throwTurret(game, boss);
       turretAt = fought + kit.turret * STEPS_PER_SEC;
+    }
+    // One shield at a time; it waits while he's in the air.
+    if (kit.shield && fought >= shieldAt && boss.g && !game.guards.length) {
+      const you = game.players[HUMAN];
+      throwGuard(game, boss, you && you.x < boss.x ? -1 : 1);
+      shieldAt = fought + kit.shield * STEPS_PER_SEC;
     }
     if (fought >= laserAt) {
       laserAt += kit.laser * STEPS_PER_SEC;
@@ -3943,12 +4039,19 @@ export function emmanKit(game, { moves, barks = {} }) {
 export function mossKit(game, { moves, barks = {} }) {
   const sec = STEPS_PER_SEC;
   const say = (text) => text && game.fx.push({ k: 'mechsay', id: BOSS, x: 0, y: 0, f: 1, text });
-  const at = { swell: moves.swell[0] * sec, stone: moves.stone[0] * sec, little: moves.little[0] * sec, shift: moves.shift ? moves.shift[0] * sec : Infinity };
-  const used = { swell: 0, stone: 0, little: 0 };
+  const at = { sink: moves.sink[0] * sec, lash: moves.lash[0] * sec, little: moves.little[0] * sec, shift: moves.shift ? moves.shift[0] * sec : Infinity };
+  const used = { sink: 0, lash: 0, little: 0 };
+  // Dev `&bk=sink|lash|little`: that move 2 s in and every 10 s, no shifts; `&bk=last`: his last life from the start. For stills.
+  const dev = typeof location !== 'undefined' && new URLSearchParams(location.search).get('bk');
+  if (dev && dev in used) {
+    moves = { ...moves, [dev]: [2, 10] };
+    Object.assign(at, { [dev]: 2 * sec, shift: Infinity });
+  }
   let fought = 0;
   let last = -Infinity;
   let still = 0;
-  let leap = -1;
+  // The Last Stone: 0 not yet, 1 sending the grove home first, 2 running, 3 done.
+  let ult = 0;
   const done = (k, hold) => {
     if (!used[k]++) say(barks[k]);
     still = hold;
@@ -3961,9 +4064,32 @@ export function mossKit(game, { moves, barks = {} }) {
       const boss = game.players[BOSS];
       const you = game.players[HUMAN];
       if (!boss || boss.lives <= 0 || game.over || !you || you.lives <= 0) return;
+      if (dev === 'last' && boss.lives > 1) boss.lives = 1;
+      const grove = game.grove;
+      if (ult === 2) {
+        if (!grove?.ls) ult = 3;
+        return;
+      }
       if (!boss.g || boss.n > 0) return;
-      // The grove moves on its own clock, ahead of everything, little ones about or not; the rest wait `apart` after it.
-      if (fought >= at.shift) {
+      const moving = grove && grove.t < GROVE_END;
+      // His last life: the grove home to A if it isn't there, then The Last Stone once nothing is sinking.
+      if (moves.last && ult < 2 && boss.lives === 1) {
+        if (moving) return;
+        if (grove && grove.to !== 0 && ult === 0) {
+          ult = 1;
+          startShift(game, BOSS, 0);
+          still = GROVE_END;
+          return;
+        }
+        if (!game.sinks.length && startLastStone(game, BOSS)) {
+          ult = 2;
+          say(barks.last);
+        }
+        return;
+      }
+      // The grove moves on its own clock, ahead of everything, little ones about or not; the rest wait `apart` after it. Never while a
+      // slab is sinking.
+      if (fought >= at.shift && !moving && !game.sinks.length) {
         boss.f = Math.sign(you.x - boss.x) || boss.f;
         say(barks.shift?.[startShift(game, BOSS)]);
         still = GROVE_END;
@@ -3971,25 +4097,23 @@ export function mossKit(game, { moves, barks = {} }) {
         at.shift = fought + moves.shift[1] * sec;
         return;
       }
-      if (fought - last < moves.apart * sec || game.littles.some((b) => b.st < LITTLE.FLAT)) return;
+      if (moving || fought - last < moves.apart * sec || game.littles.some((b) => b.st < LITTLE.FLAT)) return;
       boss.f = Math.sign(you.x - boss.x) || boss.f;
-      if (fought >= at.swell) {
-        startSwell(game, BOSS);
-        done('swell', SWELL_WARN + 4);
-        leap = SWELL_WARN - SWELL_LEAP;
-      } else if (fought >= at.stone) {
-        startStone(game, BOSS, you);
-        done('stone', 20);
+      if (fought >= at.sink && you.g) {
+        // Not his own slab: he waits for you to be on another.
+        if (sinkSlab(game, BOSS, you) >= 0) done('sink', 12);
+      } else if (fought >= at.lash) {
+        startLash(game, BOSS, you);
+        done('lash', LASH_WARN);
       } else if (fought >= at.little) {
         dropLittles(game, BOSS, you);
         done('little', LITTLE_WARN);
       }
     },
-    // Standing through every wind-up; one jump straight up, timed to land on the heave.
+    // Standing through every wind-up, and the whole of The Last Stone.
     keys(k) {
       if (still > 0) still--;
-      if (leap >= 0 && leap-- === 0) return KEY.JUMP;
-      return still > 0 ? 0 : k;
+      return still > 0 || ult === 2 ? 0 : k;
     },
   };
 }
@@ -4240,16 +4364,46 @@ export const MECH_TIMES = {
   discUp: secsOf(1.0),
   discNear: secsOf(0.3),
   discAfter: secsOf(0.45),
-  scanAt: secsOf(2.5),
-  scanUp: secsOf(0.5),
-  scanHold: secsOf(2),
+  // Dec 9 (Adrian: don't get caught fast; inside the scanner's radius you're outlined, he knows and you know he knows; far off it
+  // loses you; it lasts until it finds you): the mast up 1 s after you vanish, the lock filling over 4 s inside its reach.
+  scanAt: secsOf(1),
+  scanUp: secsOf(0.8),
+  scanHold: secsOf(1.5),
+  lock: secsOf(4),
   plug: secsOf(1.4),
   twoArm: secsOf(0.6),
   twoSweep: secsOf(0.8),
   twoShot: secsOf(2.4),
   // The jets (Dec 7, Adrian: no walking on air; the Charge flies): lit before he leaves the floor.
   jetUp: secsOf(0.35),
+  // Dec 9 (Adrian's picks, numbers mine). Overheated after the beam, the Charge and the minigun; longer after the lens backfires, longest
+  // after Meltdown.
+  hot: secsOf(2.2),
+  hotLens: secsOf(3),
+  hotMelt: secsOf(4.5),
+  // The hoist at a stage change: the hook down onto his back, then up he goes.
+  hookDown: secsOf(0.8),
+  lift: secsOf(1.4),
+  hangShot: secsOf(4.5),
+  // Meltdown: up to the bay's far end, the warning (the light shows where it can't reach), the burn, down.
+  meltFly: secsOf(1.6),
+  meltWarn: secsOf(3),
+  meltFire: secsOf(4),
+  // Stage 2's mend (Adrian: no hits for 5 s and he gets two bars back): the torch shows this long before.
+  mendTell: secsOf(3.5),
+  mend: secsOf(5),
 };
+// Dec 9: where he hangs from the crane (feet), where Meltdown holds him (feet), how far in from the floor's end; two bars of armour (the
+// bar has 10); how near a socket J pulls it. Mine.
+const HANG_Y = 228;
+const MELT_Y = 190;
+const MELT_IN = 70;
+const MEND = 14;
+const SOCKET_REACH = 30;
+// The scanner's reach round him (Dec 9, mine): inside it a hidden foe is lit and the lock fills; outside it drains twice as fast.
+export const SCAN_R = 380;
+// The ring's centre: his chest, this far over his feet.
+export const SCAN_Y = 60;
 // His jet hop over a hole: how high its arc, how fast across, how far onto the far piece he sets down, how soon he'll hop again. And how
 // close to a lip his front foot goes before he stops. The Charge flies this high over the floor. Mine.
 const JET_HIGH = 70;
@@ -4258,9 +4412,13 @@ const JET_LAND = 48;
 const JET_GAP = secsOf(1.6);
 const JET_FOOT = 34;
 const CHARGE_HOVER = 30;
+const CHARGE_ACC = 1.1;
+const CHARGE_BRAKE = 0.9;
 // Mine: the gap before a move can come again, and the first time each can come (from the fight's start, or from stage 2 for the stage 2
 // moves). Never two big moves at once, a breath between; the disc is its own clock.
 const MECH_GAPS = { slam: secsOf(9), beam: secsOf(12), mortar: secsOf(13), charge: secsOf(15), spin: secsOf(13), rockets: secsOf(19), magnet: secsOf(18), vent: secsOf(11), furnace: secsOf(45) };
+// His hand shield (Dec 9): 3 hits inside 2.5 s raise it; it can come again 20 s after it went up (it stands 1.4 s opening + 3 s).
+const HAND = { hits: 3, window: 2.5, gap: 20 };
 const MECH_FIRST = { slam: secsOf(4), beam: secsOf(9), mortar: secsOf(2.5), charge: secsOf(6), spin: secsOf(12), rockets: secsOf(3), magnet: secsOf(9), vent: secsOf(6), furnace: Infinity };
 const STAGE2 = ['rockets', 'magnet', 'vent', 'furnace'];
 const MECH_BREATH = secsOf(1.0);
@@ -4296,7 +4454,6 @@ export function mechKit(game, stop, level) {
   let hold = 0;
   let stage = 1;
   let lives = null;
-  let turretAt = secsOf(cfg.turretFirst);
   let burstAt = secsOf(2);
   let burst = 0;
   let near = 0;
@@ -4304,13 +4461,30 @@ export function mechKit(game, stop, level) {
   let discReady = 0;
   let hidFor = 0;
   let scan = -1;
+  let lock = 0;
+  let lit = false;
+  let unhid = 0;
+  let seenX = null;
   let netWas = 0;
   let twoDone = false;
   let jet = null;
   let jetWant = 0;
   let jetReady = 0;
+  // Dec 9: the stage his hoist is owed (0 none), the last step his armour went down, the mend's torch lit, J last step.
+  let hoistDue = 0;
+  let unplugged = false;
+  let hurtAt = 0;
+  let arWas = null;
+  let tell = false;
+  let jWas = 0;
+  // His hand shield (Dec 9, Adrian: up when you hurt him, a long cooldown since it's strong): hits since, when it may come again.
+  const hurts = [];
+  let hurtSeen = m.hurt ?? 0;
+  let handReady = 0;
   const boss = () => game.players[BOSS];
   const foe = () => game.players[HUMAN];
+  // Dec 10: the crane hooks you swing on (mechhook.js).
+  const hooks = createHooks(game, foe());
   const say = (text) => text && game.fx.push({ k: 'mechsay', id: BOSS, x: 0, y: 0, f: 1, text });
   // A line the first time something happens, never again.
   const once = (key) => {
@@ -4330,6 +4504,10 @@ export function mechKit(game, stop, level) {
     move.sub = name;
     move.s0 = move.t;
   };
+  // Ken's net on him while he stands (Dec 9, mine): whatever he was doing waits where it was (the move, the disc's spin-up, the
+  // minigun) while he saws out of it (1 s) (mech.js draws that), then carries on. In the air (a Charge, the hoist) it runs on. The same
+  // through the hook's tug of war (`tugStep`): both hands on the line.
+  const held = (b) => (b.n > 0 && b.g) || !!m.tug;
   const end = () => {
     if (move.k in MECH_GAPS) ready[move.k] = fought + MECH_GAPS[move.k];
     move = null;
@@ -4372,6 +4550,8 @@ export function mechKit(game, stop, level) {
     jetReady = fought + JET_GAP;
     fx('jetland');
   }
+  // He can't see you: hidden, and not lit by his scanner.
+  const blind = (f) => (f.iv > 0 || f.vr > 0) && !lit;
   // In the disc's reach: in front of him or just behind, up to the ledge over his head.
   const inReach = (b, f) => Math.abs(f.x - b.x) < DISC_REACH + 6 && f.y > b.y - DISC_HIGH && f.y < b.y + 10;
   // Where to drop a shell or a rocket on you: where you stand, a little either side.
@@ -4379,7 +4559,9 @@ export function mechKit(game, stop, level) {
   const floorUnder = (x, y) => plats.filter((l) => l.y >= y - 2 && x > l.x && x < l.x + l.w).reduce((lo, l) => Math.min(lo, l.y), floor.y);
 
   function pick(b, f) {
-    if (fought - lastEnd < MECH_BREATH || fought % Math.max(2, level.think) || !b.g || b.n > 0 || b.hk > 0 || b.jw > 0 || f.lives <= 0 || rev >= 0) return;
+    if (fought - lastEnd < MECH_BREATH || fought % Math.max(2, level.think) || !b.g || b.n > 0 || b.hk > 0 || b.jw > 0 || f.lives <= 0 || rev >= 0 || m.tug || haul >= 0) return;
+    // Hidden and out of the scanner's reach: he can't see you, so nothing aimed at you (Dec 9).
+    if (blind(f)) return;
     const st = mechStage(b);
     const dx = f.x - b.x;
     const adx = Math.abs(dx);
@@ -4395,13 +4577,19 @@ export function mechKit(game, stop, level) {
     if (can('spin') && adx > 160 && adx < 900) opts.push(['spin', 3]);
     if (can('magnet') && (adx > 300 || !youFloor)) opts.push(['magnet', 2.5]);
     if (can('vent') && adx < 280) opts.push(['vent', 3]);
+    // Dev (stills of one move): ?mv=beam makes it his only move, ready every time.
+    const only = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mv');
+    if (only) opts.splice(0, opts.length, [only, 1]);
     if (!opts.length) return;
-    const best = opts.map(([k, w]) => [k, w + (Math.random() * level.noise) / 12]).sort((a, z) => z[1] - a[1])[0][0];
+    // A move kept waiting gains a point every 6 s past ready (up to 3), so the light ones (the beam) still get their turn on Very hard
+    // and Extreme, where there's no noise and the heaviest ready move always won.
+    const best = opts.map(([k, w]) => [k, w + Math.min(3, Math.max(0, fought - (ready[k] ?? fought)) / secsOf(6)) + (Math.random() * level.noise) / 12]).sort((a, z) => z[1] - a[1])[0][0];
     if (best !== 'furnace') face(b, f);
     // The hop lands about 80 on (one jump at his pace): straight up if that's over a hole.
     if (best === 'slam') start('slam', { dir: adx > 50 && overFloor(b.x + Math.sign(dx) * 80) && overFloor(b.x + Math.sign(dx) * 100) ? Math.sign(dx) : 0 });
     else if (best === 'beam') {
       start('beam', { sweep: st === 3 });
+      m.lens = 0;
       fx('beamcharge', { sweep: st === 3 });
     } else if (best === 'magnet') {
       start('magnet');
@@ -4450,7 +4638,30 @@ export function mechKit(game, stop, level) {
       const dur = move.sweep ? SWEEP_STEPS : BEAM_STEPS;
       if (t === T.charge) fireBeam(game, b, move.sweep);
       if (t === T.charge + dur) fx('beamvent');
-      if (t >= T.charge + dur + T.vent) end();
+      // The lens (Dec 9): shots on it while it charges; enough and it blows back in his face.
+      if (t < T.charge && m.lens >= LENS_HITS) {
+        m.lens = -1;
+        fx('backfire', { x: b.x + b.f * 90, y: b.y - 28 });
+        push(game, b, -b.f * 24, -6, HUMAN, 5);
+        once('lens');
+        end();
+        return hot(b, T.hotLens);
+      }
+      if (t === T.charge) m.lens = -1;
+      if (t >= T.charge + dur + T.vent) {
+        end();
+        return hot(b, T.hot);
+      }
+    } else if (move.k === 'hot') {
+      if (t % secsOf(0.5) === 0) fx('hotpuff');
+      if (t >= move.n) {
+        b.oh = 0;
+        end();
+      }
+    } else if (move.k === 'hoist') {
+      hoistStep(b, move.t - move.s0);
+    } else if (move.k === 'melt') {
+      meltStep(b, move.t - move.s0);
     } else if (move.k === 'magnet') {
       if (t === T.hum) {
         m.pull = MAGNET_STEPS;
@@ -4490,7 +4701,12 @@ export function mechKit(game, stop, level) {
       if (t >= T.chargeUp && !move.crashed) {
         const half = bodySize(b).w / 2;
         const stop = move.d > 0 ? floor.x + floor.w - half - 6 : floor.x + half + 6;
-        b.x += move.d * CHARGE_SPEED;
+        // Dec 10 (Adrian: "unreal, corny"): he builds speed off the brace and brakes into the stop, no full speed in one step.
+        const left = Math.max(0, (stop - b.x) * move.d);
+        const was = move.v ?? 3;
+        move.v = Math.min(was + CHARGE_ACC, CHARGE_SPEED * 1.25, 2 + Math.sqrt(2 * CHARGE_BRAKE * left));
+        move.brake = move.v < was;
+        b.x += move.d * move.v;
         b.vx = 0;
         b.vy = 0;
         const lift = Math.min(1, (t - T.chargeUp) / 6, Math.max(0, (stop - b.x) * move.d) / (CHARGE_SPEED * 6));
@@ -4506,7 +4722,10 @@ export function mechKit(game, stop, level) {
           game.smash?.(b.x + move.d * 60, b.y - 80, 120);
         }
       }
-      if (move.crashed && t >= move.crashed + T.crash) end();
+      if (move.crashed && t >= move.crashed + T.crash) {
+        end();
+        return hot(b, T.hot);
+      }
     } else if (move.k === 'spin') {
       if (t === 0) move.a = aimAt(b, f);
       if (t >= T.spinUp && t < T.spinUp + T.spin) {
@@ -4515,9 +4734,12 @@ export function mechKit(game, stop, level) {
         move.a += Math.max(-0.02, Math.min(0.02, want - move.a));
         if (t % 2 === 0) miniRound(game, b, move.a + (Math.random() - 0.5) * 0.05);
       }
-      if (t >= T.spinUp + T.spin + T.recover) end();
+      if (t >= T.spinUp + T.spin + T.recover) {
+        end();
+        return hot(b, T.hot);
+      }
     } else if (move.k === 'stagger') {
-      if (t >= T.stagger) end();
+      if (t >= (move.n ?? T.stagger)) end();
     } else if (move.k === 'two') {
       if (t === T.plug) {
         twoWakes(game, b, { ...TWO_ARM, at: T.twoArm, len: T.twoSweep }, { ...TWO_SHOT, at: T.twoShot });
@@ -4561,9 +4783,232 @@ export function mechKit(game, stop, level) {
     if (move) move.t++;
   }
 
+  // Overheated (Dec 9, Adrian's pick 1): down on a knee, his vents open, the core bare; hits wear him three times over and in stage 3
+  // move him in full (sim.js `oh`).
+  function hot(b, n) {
+    // A stage change is waiting: the hoist comes first.
+    if (hoistDue) return;
+    start('hot', { n });
+    b.oh = 1;
+    fx('overheat');
+  }
+
+  // The hoist at a stage change (Dec 9, Adrian's picks 5 and 7): the crane's hook takes him up off the floor behind his shield, cables
+  // from his back to sockets on the ledges; walk to each and pull it out with J. The last one out drops him.
+  function startHoist(b, st) {
+    hoistDue = 0;
+    Object.assign(m, { beam: null, charge: null, disc: null, pull: 0 });
+    if (m.tug) endTug(foe());
+    haul = -1;
+    m.lens = -1;
+    rev = -1;
+    burst = 0;
+    b.oh = 0;
+    move = null;
+    start('hoist', { st, x: b.x, y0: b.y, sockets: cfg.sockets[st].map(([x, y]) => ({ x, y, out: 0 })), shot: T.hookDown + T.lift + secsOf(1.5) });
+    sub('hook');
+    say(lines.hoist);
+    fx('hookdown');
+  }
+  function hoistStep(b, into) {
+    b.vx = 0;
+    if (move.sub === 'hook') {
+      if (into >= T.hookDown) {
+        sub('lift');
+        fx('hooklatch');
+      }
+      return;
+    }
+    if (move.sub === 'lift' || move.sub === 'hang') {
+      const u = move.sub === 'lift' ? Math.min(1, into / T.lift) : 1;
+      b.x = move.x;
+      b.y = move.y0 + (HANG_Y - move.y0) * u * u * (3 - 2 * u);
+      b.vy = 0;
+      b.g = false;
+      if (move.sub === 'lift' && u >= 1) sub('hang');
+      // Hung, he still fights: the minigun (bursts) and a pair of rockets now and then.
+      if (move.sub === 'hang' && move.t >= move.shot) {
+        move.shot = move.t + T.hangShot;
+        for (let i = 0; i < 2; i++) launchRocket(game, b, i + 1);
+        fx('rocketsgo');
+      }
+      return;
+    }
+    // 'drop': let go, he falls to the floor under him and lands hard; into stage 3, Meltdown straight after.
+    if (b.g) {
+      slamWave(game, b);
+      fx('hoistcrash');
+      hurtAt = fought;
+      // Stage 2's moves count from here, not from the break.
+      if (move.st === 2) {
+        ready.furnace = fought + secsOf(cfg.furnaceFirst);
+        for (const k of ['rockets', 'magnet', 'vent']) ready[k] = Math.max(ready[k], fought + MECH_FIRST[k]);
+      }
+      end();
+      if (move?.k !== 'melt' && mechStage(b) === 3) startMelt(b);
+    }
+  }
+  function socketNear(f) {
+    if (move?.k !== 'hoist' || move.sub !== 'hang' || !f.g || f.lives <= 0) return null;
+    return move.sockets.find((o) => !o.out && f.y === o.y && Math.abs(f.x - o.x) < SOCKET_REACH) ?? null;
+  }
+  function unplug(o) {
+    o.out = 1;
+    game.fx.push({ k: 'socketpull', id: HUMAN, x: o.x, y: o.y, f: 1 });
+    once('unplug');
+    if (move.sockets.some((q) => !q.out)) return;
+    // Adrian, Dec 9: the cables are his repairs; with them all out he never mends again.
+    unplugged = true;
+    boss().ms = 0;
+    sub('drop');
+    fx('hooklet');
+  }
+
+  // Meltdown (Dec 9, Adrian's pick 6, at stage 3's start): up on his jets to the bay's far end from you, a warning while the light shows
+  // where it can't reach, then a beam that fills the bay; only a solid piece between you and him keeps it off (sim.js `shaded`). Then he
+  // comes down spent.
+  function startMelt(b) {
+    const f = foe();
+    const right = f.x < floor.x + floor.w / 2;
+    const hx = right ? floor.x + floor.w - MELT_IN : floor.x + MELT_IN;
+    b.ms = 1;
+    start('melt', { x0: b.x, y0: b.y, hx, d: right ? -1 : 1 });
+    sub('fly');
+    fx('jetup', { f: right ? 1 : -1 });
+  }
+  function meltStep(b, into) {
+    b.vx = 0;
+    if (move.sub === 'fly' || move.sub === 'warn' || move.sub === 'fire') {
+      const u = move.sub === 'fly' ? Math.min(1, into / T.meltFly) : 1;
+      const e = u * u * (3 - 2 * u);
+      b.x = move.x0 + (move.hx - move.x0) * e;
+      b.y = move.y0 + (MELT_Y - move.y0) * e - 60 * Math.sin(Math.PI * u);
+      b.vy = 0;
+      b.g = false;
+      b.f = u < 0.7 ? Math.sign(move.hx - move.x0) || b.f : move.d;
+    }
+    if (move.sub === 'fly' && into >= T.meltFly) {
+      sub('warn');
+      b.f = move.d;
+      // The light comes out of his chest; what stands between is fixed now.
+      m.melt = { x: b.x + move.d * 20, y: MELT_Y - 64, f: move.d, on: false, hit: [], bl: meltBlocks() };
+      say(lines.melt);
+      fx('meltwarn');
+    } else if (move.sub === 'warn' && into >= T.meltWarn) {
+      sub('fire');
+      m.melt.on = true;
+      fx('meltfire');
+    } else if (move.sub === 'fire' && into >= T.meltFire) {
+      m.melt = null;
+      // What burned is scarred for good: every breakable piece takes a blow.
+      for (const l of plats) if (l.brk) game.smash?.(l.x + l.w / 2, l.y + 8, 20);
+      b.ms = 0;
+      sub('drop');
+      fx('meltend');
+    } else if (move.sub === 'drop' && b.g) {
+      fx('jetland');
+      end();
+      hot(b, T.hotMelt);
+    }
+  }
+
+  // Stage 2's mend (Dec 9, Adrian): leave him alone 5 s and he welds two bars back on, never past the half (stage 1 never comes back).
+  function mend(b, st) {
+    if (arWas !== null && b.ar < arWas) {
+      hurtAt = fought;
+      tell = false;
+    }
+    arWas = b.ar;
+    if (st !== 2 || unplugged || b.ms || hoistDue || move?.k === 'hoist' || b.ar >= MECH_ARMOUR / 2 || f0().lives <= 0) {
+      hurtAt = fought;
+      tell = false;
+      return;
+    }
+    const quiet = fought - hurtAt;
+    if (quiet >= T.mendTell && !tell) {
+      tell = true;
+      fx('mendtell');
+    }
+    if (quiet >= T.mend) {
+      b.ar = Math.min(MECH_ARMOUR / 2, b.ar + MEND);
+      arWas = b.ar;
+      hurtAt = fought;
+      tell = false;
+      fx('mend');
+      once('mend');
+    }
+  }
+  const f0 = () => foe();
+
+  // HAND: hits inside `window` s raise it; it waits `gap` s from raising before it can come again. Numbers mine.
+  function hand(b) {
+    if (m.hs >= 0 && (b.ms || ++m.hs >= HAND_UP + HAND_FOLD)) m.hs = -1;
+    for (; hurtSeen < (m.hurt ?? 0); hurtSeen++) hurts.push(fought);
+    while (hurts.length && fought - hurts[0] > secsOf(HAND.window)) hurts.shift();
+    // Not while the hook's snap has him off balance (Dec 9): that window is yours.
+    if (m.hs >= 0 || b.ms || b.lives <= 0 || fought < handReady || hurts.length < HAND.hits || move?.k === 'stagger') return;
+    m.hs = 0;
+    handReady = fought + secsOf(HAND.gap);
+    hurts.length = 0;
+    fx('handup');
+  }
+
+  // The Angler's hook (Dec 9, Adrian's picks: a tug of war; hold away and tap J; win and the line snaps and he staggers 1.5 s; lose and
+  // he reels you in and the disc swings at once; his pull stronger by difficulty). sim.js starts it (`m.tug`: v 0 his end, 1 yours)
+  // and holds you; `you` reads your keys; here he hauls. Mine: every number. TUG_PULL: seconds his pull alone takes from the middle.
+  const TUG_PULL = { 16: 3, 12: 2.4, 6: 1.9, 4: 1.5, 2: 1.2 }[level.think] ?? 1.9;
+  const TUG_TAP = 0.07;
+  const TUG_AWAY = 0.45;
+  const TUG_MAX = secsOf(4);
+  const TUG_SLIDE = 60;
+  let tugTaps = 0;
+  let tugAway = false;
+  // Steps until a reeled-in thrower reaches his feet (-1: none).
+  let haul = -1;
+  function tugStep(b, f) {
+    if (haul >= 0 && --haul < 0 && f.lives > 0) {
+      // At his feet: the disc, all but at once.
+      face(b, f);
+      rev = Math.max(0, T.discUp - secsOf(0.25));
+      fx('discup');
+    }
+    const tg = m.tug;
+    if (!tg) return;
+    if (f.lives <= 0 || f.id !== tg.o || b.lives <= 0) return endTug(f);
+    tg.t++;
+    tg.v = Math.min(1, tg.v + tugTaps * TUG_TAP - (0.5 / secsOf(TUG_PULL)) * (tugAway ? TUG_AWAY : 1));
+    tg.a = tugAway ? 1 : 0;
+    tugTaps = 0;
+    // Losing, you're dragged toward him, heels skidding.
+    Object.assign(f, { jw: 2, vx: 0, x: tg.x0 - tg.d * Math.max(0, 0.5 - tg.v) * 2 * TUG_SLIDE });
+    if (tg.v >= 1) {
+      // It snaps: you stumble back free, he rocks back off balance, open.
+      endTug(f);
+      Object.assign(f, { vx: tg.d * 4, vy: -5, g: false });
+      if (move) end();
+      rev = -1;
+      burst = 0;
+      start('stagger', { n: secsOf(1.5) });
+      fx('tugsnap', { x: (b.x + f.x) / 2, y: b.y - 60 });
+    } else if (tg.v <= 0 || tg.t >= TUG_MAX) {
+      endTug(f);
+      reelIn(game, b, f);
+      haul = HOOK_PULL;
+      fx('tughaul');
+      once('hook');
+    }
+  }
+  function endTug(f) {
+    m.tug = null;
+    tugTaps = 0;
+    if (f) f.jw = 0;
+  }
+
   // The disc (Adrian: near him means a huge push, but never at once): stay in its reach and it spins up, then he swings.
   function disc(b, f) {
     if (rev >= 0) {
+      // Netted on his feet: the spin-up waits (Dec 9, `held`).
+      if (held(b)) return;
       rev++;
       // He keeps turning to you while it spins up; the swing goes where you are then.
       if (rev < T.discUp) face(b, f);
@@ -4588,12 +5033,14 @@ export function mechKit(game, stop, level) {
 
   // His minigun between moves: short bursts at you when he can see you.
   function bursts(b, f) {
+    if (held(b)) return;
     if (burst > 0) {
       if ((burstAt - fought) % BURST_GAP === 0) miniRound(game, b, aimAt(b, f) + (Math.random() - 0.5) * 0.07);
       if (--burst === 0) burstAt = fought + BURST_EVERY[0] + Math.floor(Math.random() * (BURST_EVERY[1] - BURST_EVERY[0]));
       return;
     }
-    if (move || rev >= 0 || fought < burstAt || !b.g || f.lives <= 0 || f.iv > 0 || f.vr > 0 || Math.abs(f.x - b.x) > 900) return;
+    const hanging = move?.k === 'hoist' && move.sub === 'hang';
+    if ((move && !hanging) || rev >= 0 || fought < burstAt || (!b.g && !hanging) || f.lives <= 0 || blind(f) || Math.abs(f.x - b.x) > 900) return;
     face(b, f);
     burst = BURST * BURST_GAP;
     burstAt = fought + burst;
@@ -4601,29 +5048,42 @@ export function mechKit(game, stop, level) {
   }
 
   // What he does to the gear you carry (Adrian, Dec 7). Shade's cloak: 2.5 s in, a scanner mast up out of his back, its red light finds you.
+  // Dec 9 (Adrian): hidden, you're seen only inside the scanner's reach (`lit`); there a lock fills, out of it it drains twice as fast,
+  // and full it breaks your cloak. The mast stays up as long as you're hidden, and a moment after.
   function counters(b, f) {
     const hid = f.iv > 0 || f.vr > 0;
     hidFor = hid ? hidFor + 1 : 0;
     if (scan < 0 && hidFor >= T.scanAt) {
       scan = 0;
+      lock = 0;
       fx('scanup');
     }
+    const was = lit;
+    lit = false;
     if (scan >= 0) {
       scan++;
-      if (scan === T.scanUp || (scan > T.scanUp && hid && scan % secsOf(0.6) === 0)) {
-        fx('scanflash');
-        if (hid) {
-          Object.assign(f, { iv: 0, vr: 0, vb: 0, fk: 0 });
-          hidFor = 0;
-          game.fx.push({ k: 'scanned', id: HUMAN, x: f.x, y: f.y - 30, f: 1 });
-          once('scan');
-        }
+      unhid = hid ? 0 : unhid + 1;
+      lit = hid && scan >= T.scanUp && f.lives > 0 && Math.hypot(f.x - b.x, f.y - 20 - (b.y - SCAN_Y)) < SCAN_R;
+      lock = lit ? lock + 1 : Math.max(0, lock - 2);
+      if (lit && !was) game.fx.push({ k: 'scanlit', id: HUMAN, x: f.x, y: f.y - 30, f: 1 });
+      else if (!lit && was && hid) game.fx.push({ k: 'scanlost', id: HUMAN, x: f.x, y: f.y - 30, f: 1 });
+      // Its sweep pings, faster as the lock fills.
+      if (scan >= T.scanUp && hid && scan % Math.max(4, Math.round(secsOf(0.9) * (1 - 0.7 * lock / T.lock))) === 0) fx('scanflash', { lk: lock / T.lock });
+      if (lock >= T.lock && hid) {
+        Object.assign(f, { iv: 0, vr: 0, vb: 0, fk: 0 });
+        hidFor = 0;
+        lock = 0;
+        lit = false;
+        game.fx.push({ k: 'scanned', id: HUMAN, x: f.x, y: f.y - 30, f: 1 });
+        once('scan');
       }
-      if (scan >= T.scanUp + T.scanHold && !hid) {
+      if (unhid >= T.scanHold) {
         scan = -1;
+        lock = 0;
         fx('scandown');
       }
     }
+    if (!hid || lit) seenX = f.x;
     // Ken's net: torn off (sim.js MECH_NET); a word the first time.
     if (netWas > 0 && !(b.n > 0)) {
       fx('netrip');
@@ -4631,7 +5091,11 @@ export function mechKit(game, stop, level) {
     }
     netWas = b.n ?? 0;
     for (const e of game.fx) {
-      if (e.k === 'hookcatch') once('hook');
+      // The hook caught (Dec 9): a beat of hit-stop so you see it, and he turns to you on the line ('Mine now.' if he wins the tug).
+      if (e.k === 'hookcatch') {
+        hold = Math.max(hold, 4);
+        face(b, f);
+      }
       else if (e.k === 'trapcrush') once('trap');
       else if (e.k === 'swat') once('swat');
       else if (e.k === 'wallsmash') once('wall');
@@ -4650,11 +5114,31 @@ export function mechKit(game, stop, level) {
       if (!b || jet) return 0;
       return lip(b, this.walk(b));
     },
+    // Your keys (Dec 9): at a socket while he hangs, J pulls it out and never fires.
+    you(k) {
+      const fresh = k & KEY.SHOOT && !(jWas & KEY.SHOOT);
+      jWas = k;
+      // On his line (the tug): holding away from him and each J are all your keys do; no gun, no step, no skill.
+      if (m.tug) {
+        tugAway = !!(k & (m.tug.d > 0 ? KEY.RIGHT : KEY.LEFT));
+        if (fresh) tugTaps++;
+        return 0;
+      }
+      // A hook: J in the air near one catches it; on it, J lets go, Space jumps off. A J it took never reaches a socket.
+      const mine = hooks.you(k);
+      if (hooks.on() >= 0 || (k & KEY.SHOOT && !(mine & KEY.SHOOT))) return mine;
+      const o = socketNear(foe());
+      if (!o) return mine;
+      if (fresh) unplug(o);
+      return mine & ~KEY.SHOOT;
+    },
     walk(b) {
       // His own gun is the kit's (bursts, the spin): never the key.
       const k = mechKeys(game, b, foe(), brain) & ~(KEY.JUMP | KEY.DASH | KEY.SKILL | KEY.SHOOT);
       // Spinning up the disc: he plants his feet.
       if (rev >= 0) return 0;
+      // Blind (Dec 9): he walks to where he last saw you, the scanner up, and waits there.
+      if (!move && blind(foe()) && seenX !== null) return dirKey(Math.abs(seenX - b.x) > 40 ? Math.sign(seenX - b.x) : 0);
       if (!move) return burst > 0 ? 0 : k;
       if (move.k === 'slam') {
         if (move.t < T.crouch) return 0;
@@ -4671,6 +5155,7 @@ export function mechKit(game, stop, level) {
       fought++;
       const b = boss();
       const f = foe();
+      hooks.step(!b || game.over || b.lives <= 0);
       if (!b || game.over) return;
       if (lives === null) lives = b.lives;
       // Lost a life: whatever he was doing stops, and the burn goes out.
@@ -4680,7 +5165,10 @@ export function mechKit(game, stop, level) {
         rev = -1;
         burst = 0;
         lastEnd = fought;
-        Object.assign(m, { heat: 0, pull: 0, beam: null, charge: null, disc: null });
+        Object.assign(m, { heat: 0, pull: 0, beam: null, charge: null, disc: null, melt: null, lens: -1, hs: -1 });
+        if (m.tug) endTug(f);
+        haul = -1;
+        b.oh = 0;
         jet = null;
         if (b.lives > 0) say(lines.life);
       }
@@ -4693,21 +5181,17 @@ export function mechKit(game, stop, level) {
           ready.furnace = fought + secsOf(cfg.furnaceFirst);
           for (const k of ['rockets', 'magnet', 'vent']) ready[k] = Math.max(ready[k], fought + MECH_FIRST[k]);
         }
-        if (!move || !['furnace', 'charge'].includes(move.k)) {
-          move = null;
-          start('stagger');
-        }
+        // Dec 9: shielded at once, the hoist as soon as he's on his feet (a Charge or the jets finish first). Furnace Floor goes out.
+        b.ms = 1;
+        b.oh = 0;
+        hoistDue = st;
+        if (move?.k === 'furnace') m.heat = 0;
+        if (!move || !['charge'].includes(move.k)) move = null;
       }
-      // Turrets out of a hatch on his back (Greg sits this one out, Adrian, Dec 7).
-      if (fought === turretAt - T.bark) fx('hatch');
-      if (fought >= turretAt && b.lives > 0) {
-        throwTurret(game, b);
-        // Back off his shoulder, unless a hole's behind him (Dec 7): then straight down at his feet.
-        const back = overFloor(b.x - b.f * 60);
-        Object.assign(game.turrets[game.turrets.length - 1], { x: b.x - b.f * (back ? 20 : 0), y: b.y - 100, vx: back ? -b.f * 1.5 : 0 });
-        turretAt = fought + secsOf(cfg.turret);
-      }
+      if (hoistDue && !move && !jet && b.g && onFloor(b)) startHoist(b, hoistDue);
+      // Dec 10 (Adrian: too strong): no more turrets out of his back hatch.
       if (b.lives <= 0 || b.y > H) return;
+      hand(b);
       counters(b, f);
       if (jet) return jetStep(b);
       const want = jetWant;
@@ -4717,24 +5201,34 @@ export function mechKit(game, stop, level) {
         if (jet) return;
       }
       // His last life: Two wakes, once, the first time he's on his feet with nothing in hand.
-      if (b.lives === 1 && !twoDone && !move && b.g && rev < 0) {
+      if (b.lives === 1 && !twoDone && !move && !hoistDue && b.g && rev < 0) {
         twoDone = true;
         start('two');
         say(lines.two);
         fx('plug');
       }
-      disc(b, f);
-      if (move) advance(b, f);
-      else pick(b, f);
+      mend(b, st);
+      tugStep(b, f);
+      if (!hoistDue) disc(b, f);
+      if (move) {
+        if (!held(b)) advance(b, f);
+      } else if (!hoistDue) pick(b, f);
       bursts(b, f);
     },
     // What the page needs to draw him: the move and how far into it, the furnace, the waves, the beam, the shells and rockets, the
     // vent, the disc, the charge, Two, the scanner.
     camp() {
-      return { mc: { ...m, mv: move?.k ?? '', mt: move?.t ?? 0, sub: move?.sub ?? '', ms: move ? move.t - move.s0 : 0, sw: !!move?.sweep, dir: move?.dir ?? move?.d ?? 0, hd: hold, burn: move?.burn ?? 0, pl: !!move && PLANTED.has(move.k) && move.sub !== 'walk', rv: rev, sa: move?.k === 'spin' ? move.a : 0, sc: scan, bu: burst, jt: jet ? (jet.t <= T.jetUp ? 1 : 2) : move?.k === 'charge' && !move.crashed ? (move.t < T.chargeUp ? 1 : 2) : 0 } };
+      return { mc: { ...m, mv: move?.k ?? '', mt: move?.t ?? 0, sub: move?.sub ?? '', ms: move ? move.t - move.s0 : 0, sw: !!move?.sweep, dir: move?.dir ?? move?.d ?? 0, hd: hold, cv: move?.k === 'charge' && !move.crashed ? (move.v ?? 0) / CHARGE_SPEED : 0, cb: !!move?.brake, burn: move?.burn ?? 0, pl: !!move && PLANTED.has(move.k) && move.sub !== 'walk', rv: rev, sa: move?.k === 'spin' ? move.a : 0, sc: scan, lk: Math.min(1, lock / T.lock), lt: lit ? 1 : 0, bu: burst, fr: move?.fired ?? 0, jt: jet ? (jet.t <= T.jetUp ? 1 : 2) : move?.k === 'charge' && !move.crashed ? (move.t < T.chargeUp ? 1 : 2) : move?.k === 'melt' && !boss()?.g ? 2 : 0, oh: boss()?.oh ? 1 : 0, sh: boss()?.ms ? 1 : 0, so: move?.k === 'hoist' ? move.sockets : null, hx: move?.k === 'hoist' ? move.x : 0, ht: tell ? fought - hurtAt : 0, at: !!socketNear(foe()), hk: hooks.camp() } };
     },
   };
 }
+
+// A boss's `moves` kit, whichever it is (null for none, or The Boss's, which is `hotel` in createFight). The home page's fight uses it too.
+export const movesKit = (game, stop) =>
+  stop.moves && !stop.moves.gun ? (stop.moves.bear ? emmanKit : stop.moves.lash ? mossKit : stop.moves.flood ? rodsKit : stop.moves.lurk ? shadeKit : stop.moves.lantern ? maeKit : stop.moves.hawk ? kalpeKit : kenKit)(game, stop) : null;
+
+// The home page's fight (Dec 10, Adrian): bosses on their own arenas with their kits, no barks. Not Mae, Kalpe or Mech William (spoilers).
+export const SHOW_FIGHTS = [TRAPPER, POACHER, BOURBON, ANGLER, SHADE, HANDLER].map((hero) => ({ ...BUILT_FIGHTS.get(hero), hero, barks: {} }));
 
 // gear: what you carry on L (null before your first absorb). k: what's on K, the rifle unless you chose otherwise. You always look like the Sniper.
 // rune: the rune you carry (runeOf), or null.
@@ -4774,8 +5268,11 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
   }
   // Mech William: twice your size, armour on top of his 5 lives, and his own moves.
   if (stop.mech) {
-    Object.assign(game.players[BOSS], { mech: true, ar: MECH_ARMOUR });
+    // Dev (Dec 9): `&ar=N` starts him with N armour (35 is straight to the first hoist, 0 the second and Meltdown).
+    const devAr = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ar');
+    Object.assign(game.players[BOSS], { mech: true, ar: devAr ? Math.max(0, Math.min(MECH_ARMOUR, +devAr)) : MECH_ARMOUR });
     game.mech = newMech();
+    game.mech.barrels = (stop.mech.barrels ?? []).map(([x, y, h], i) => ({ i, x, y, h: h ? 1 : 0 }));
   }
   // The long bay's breakable pieces (Dec 7): his moves call `game.smash`.
   const bay = stop.mech && bayFloors(game, MAPS[stop.map].platforms);
@@ -4795,7 +5292,7 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
   }
   const kit = stop.kit && williamKit(game, stop);
   // The Boss's kit (Area 2) is `hotel` below.
-  const ken = stop.moves && !stop.moves.gun && (stop.moves.bear ? emmanKit : stop.moves.swell ? mossKit : stop.moves.flood ? rodsKit : stop.moves.lurk ? shadeKit : stop.moves.lantern ? maeKit : stop.moves.hawk ? kalpeKit : kenKit)(game, stop);
+  const ken = movesKit(game, stop);
   if (ken) {
     const plain = bossKeys;
     bossKeys = () => ken.keys(plain());
@@ -4884,6 +5381,9 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
     game.drop = stop.noCrates ? Infinity : drop;
     // The traps the boss set in his entrance become real the moment the fight starts.
     for (const [x, y] of stop.traps ?? []) game.traps.push({ id: game.nextId++, x, y, vx: 0, vy: 0, o: BOSS, t: TRAP_LIFE, g: true, pre: true });
+    // Dec 10, Adrian (Juno's start the model): everyone starts the fight in the respawn's ward, so nobody is shot on the first frame.
+    // The face-off steps the room, so the ward spawn() gave ran out under it.
+    for (const p of game.players) if (p.lives > 0) p.i = RESPAWN_SAFE;
     go('fight');
   }
   // Only your feet work on the way in, and nothing else in the room moves.
@@ -4930,18 +5430,16 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
   let plateY = 0;
   let plateForm = null;
   let plateSlot = -1;
+  // Dec 10 (Adrian: the old ending deleted, a new one to pitch): no wreck film for now. His beams, heat and waves stop, and it's the
+  // usual knockout: William thrown onto the bay floor piece nearest where the mech went down, then the hit list and the absorb.
   function wrecked(boss) {
-    // The nearer end of the bay floor (Dec 7: the long bay; later, in pieces: its whole run).
     const bigs = MAPS[stop.map].platforms.filter((l) => l.big);
-    const x0 = Math.min(...bigs.map((l) => l.x));
-    const fl = { x: x0, y: bigs[0].y, w: Math.max(...bigs.map((l) => l.x + l.w)) - x0 };
-    const west = boss.x < fl.x + fl.w / 2;
-    wreck = { wx: west ? fl.x : fl.x + fl.w, wf: west ? -1 : 1, wy: fl.y };
-    // William crawls out onto the floor a little in from the edge the mech went over.
-    spot = { x: west ? fl.x + 90 : fl.x + fl.w - 90, y: fl.y };
-    Object.assign(game, { over: 0, win: null, bullets: [], turrets: [], lasers: [] });
+    const off = (l) => Math.max(0, l.x - boss.x, boss.x - l.x - l.w);
+    const on = bigs.reduce((a, l) => (off(l) < off(a) ? l : a));
+    spot = { x: Math.max(on.x + 40, Math.min(on.x + on.w - 40, boss.x)), y: on.y };
+    Object.assign(game, { bullets: [], turrets: [], lasers: [] });
     Object.assign(game.mech, { heat: 0, pull: 0, beam: null, waves: [], gears: [] });
-    go('wreck');
+    bossDown(boss);
   }
 
   function become() {
@@ -4965,6 +5463,7 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
       if (m.dodge && phase === 'intro') me.x += DODGE_X * Math.sign(me.f || 1);
       // Dev (Dec 7, the long bay's stills): `&tp=x,y` puts you there.
       if (m.tp && phase === 'fight') Object.assign(me, { x: m.tp[0], y: m.tp[1], vx: 0, vy: 0, g: false });
+      if (m.gear) swapGear(me, loadout(m.gear.l, m.gear.k));
       if (m.go && phase === 'climb') told = true;
       // Dev (client.js `&rocket=1`): the boss down at once, you on his spot.
       if (m.devWin && phase === 'fight') {
@@ -4995,7 +5494,9 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
       const held = phase === 'absorb' || phase === 'list' || phase === 'flee' || phase === 'settle' || phase === 'plate' || talking ? 0 : keys;
       // The mech's hit-stop and his wreck film hold the whole room still.
       const still = phase === 'wreck' || (mk && phase === 'fight' && mk.frozen());
-      if (!still) step(game, (id) => (id === HUMAN ? held : talking ? 0 : keysFor(id)));
+      // Mech William (Dec 9): J at a socket pulls it instead of firing.
+      const mine = mk && phase === 'fight' && !still ? mk.you(held) : held;
+      if (!still) step(game, (id) => (id === HUMAN ? mine : talking ? 0 : keysFor(id)));
       // A guard who's out is gone for good. With guards up, the fight ends on you or her, not on who's left standing.
       if (guards.length) game.players = game.players.filter((p) => p.kind !== 'guard' || p.lives > 0);
       // Two bosses: both have to go, and the room's own count would carry on with the pair of them left.
@@ -5074,6 +5575,9 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
 const FELL_AT = H + 40;
 const TRAP_X = 22;
 const GOAL_X = 26;
+// Area 18 (Dec 8): how long a fall into the grinder bed holds you before the flag: the take's body flung up and back into the teeth.
+// Dec 8, later (Adrian: "the delay of respawning is too much"): 0.6 s (was 2.1).
+const GRIND_HOLD = Math.round(STEPS_PER_SEC * 0.6);
 const RETURN_SAFE = 30;
 const LOG_PIVOT = -120;
 const LOG_ABOVE = 20;
@@ -5308,6 +5812,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   const shown = (road.chests ?? []).map((c, i) => chests[i] || !c.foes);
   const game = newGame();
   game.lv = FOE_LEVEL[difficulty];
+  if (road.outY) game.outY = road.outY;
   // The rifle's round goes through everyone in the campaign (Nov 18, Adrian; sim.js moveBullets). PvP keeps it stopping.
   game.pierce = true;
   game.map = road.map ?? HOLLOW;
@@ -5318,7 +5823,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   const addFoes = (list, base = 0) => {
     for (const [n, foe] of list.entries()) {
       const p = addPlayer(game, base + n + 1);
-      Object.assign(p, { hero: foe.mafia ? MAFIA : foe.boy ? KEN_BOY : foe.kind === 'trapper' ? EMMAN_BOY : LOOKOUT, kind: foe.kind, hold: !!foe.hold, tower: foe.tower ?? null, home: foe.x, homeY: foe.y, see: foe.see ?? RUN_SEE, x: foe.x, y: foe.y, vy: 0, g: true, j: 2, i: 0, f: foe.f ?? -1, bump: 0 });
+      Object.assign(p, { hero: foe.mafia ? MAFIA : foe.boy ? KEN_BOY : foe.kind === 'trapper' ? EMMAN_BOY : LOOKOUT, kind: foe.kind, hold: !!foe.hold, tower: foe.tower ?? null, home: foe.x, homeY: foe.y, see: foe.see ?? RUN_SEE, after: foe.after ?? 0, x: foe.x, y: foe.y, vy: 0, g: true, j: 2, i: 0, f: foe.f ?? -1, bump: 0 });
       // Area 1's club: which floor he's on, what he's busy with, and whether he's afraid of you.
       // Area 2's counting house too (bank.js): busy until they see you.
       if (foe.club !== undefined || foe.kind === 'bank') Object.assign(p, { club: foe.club, act: foe.act, fear: foe.fear ?? 0, al: -1, f: foe.f ?? -1 });
@@ -5360,7 +5865,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     }
   }
   // Area 12's rock faces at the top of a stair: one wall each, drawn as the rock it stands for.
-  for (const r of road.risers ?? []) game.walls.push({ id: -4000 - game.walls.length, o: -1, x: r.x + WALL_W / 2, y: r.y, hp: 1e9, t: 1e9, full: 1e9, riser: 1, ...(r.out && { out: r.out }), ...(r.foe && { foe: 1 }) });
+  for (const r of road.risers ?? []) game.walls.push({ id: -4000 - game.walls.length, o: -1, x: r.x + WALL_W / 2, y: r.y, hp: 1e9, t: 1e9, full: 1e9, riser: 1, ...(r.h && { h: r.h }), ...(r.out && { out: r.out }), ...(r.foe && { foe: 1 }) });
   // Area 1's train (Nov 28, latest, Adrian): a brass rail right of each royal car's hatch, three rows high so no jump clears it, until
   // that room's men are out (moveRails). No top to stand on (sim.js `rail`).
   if (road.train) for (const [i, c] of RAILED.entries()) for (let k = 0; k < 3; k++) game.walls.push({ id: -9000 - i * 4 - k, o: -1, x: railX(c), y: c.top - k * WALL_H, hp: 1e9, t: 1e9, full: 1e9, riser: 1, rail: i + 1 });
@@ -5377,8 +5882,10 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   });
   // Hidden walls that end a stretch, from under the floors to far out of reach. Nothing draws them.
   // Nov 30: 20 high, since The Way Down's top row is at -405.
-  (road.blocks ?? []).forEach((x, i) => {
-    for (let k = 0; k < 20; k++) game.walls.push({ id: -7000 - i * 16 - k, o: -1, x, y: 440 - k * WALL_H, hp: 1e9, t: 1e9, full: 1e9, lift: 1 });
+  // Dec 8, later: a block may be [x, its bottom] where the floors go deeper than 440 (the Sorting Line's rows).
+  (road.blocks ?? []).forEach((b, i) => {
+    const [x, y0] = Array.isArray(b) ? b : [b, 440];
+    for (let k = 0; k < 20; k++) game.walls.push({ id: -7000 - i * 16 - k, o: -1, x, y: y0 - k * WALL_H, hp: 1e9, t: 1e9, full: 1e9, lift: 1 });
   });
   // The Way Down's ice (Nov 30): each fall a stack of one-shot walls (`ice`: which fall); one round through any of it brings it all down.
   (road.way?.ICE ?? []).forEach(([x, y, n], i) => {
@@ -5448,6 +5955,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   let phaseT = 0;
   // Area 9: everything's back, and the door at the end of the room is open.
   let looted = false;
+  // What the cell took off you (Area 13), for the Garage's chest.
+  let kitTaken = null;
   // Area 10. line: the hook in flight or reeling (`out` while flying, `hold` once you hang from a ring). aimed: what's lit up right now.
   const grab = !!road.grab;
   const rings = road.rings ?? [];
@@ -5496,6 +6005,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   }
   // Area 1's second half (Nov 27) puts you on the arena's floor first; a fall goes back to `start`, its first slab.
   place(road.enter ?? road.start, 0);
+  if (road.dropIn) Object.assign(me, { y: me.y - road.dropIn, g: false, vy: 2 });
   // Area 1's collapse behind you (Nov 29, `road.chase`): its front, and how long it's been coming. null once you've reached the flag.
   const chase = road.chase;
   let front = null;
@@ -5537,10 +6047,37 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   const sk = road.sunk ? createSunk({ game, me, floors, babies: () => babies, cfg: road.sunk }) : null;
   // Area 13 up to the cage (Nov 29): the dogs, the sluice and the hunt's own flags (huntrun.js), only while you walk.
   const hunt = road.hunt ? createHunt({ game, me, floors, place, cfg: road.hunt }) : null;
-  // Area 14's Sluice (Dec 5): the water up the shaft, the raft on it, the wheel (sluicerun.js).
   // Area 18's store bay (Dec 7): the trolley and the vent (storerun.js).
   const store = road.store ? createStore({ game, me, cfg: road.store, floors, PW }) : null;
-  const sluice = road.sluice ? createSluice({ game, me, cfg: road.sluice, rafts, defs: road.rafts, PW, HUMAN }) : null;
+  // Its Drive Room (Dec 8, later): the crane, its castings, the live cable (driverun.js).
+  // Its Sorting Line past the exit ledge (Dec 8): a press that lands on you is back to the flag (sortrun.js).
+  // Steps held in the grinder bed before the flag (the take's body is back down in the teeth by then).
+  let grinding = 0;
+  let grindY = 0;
+  // Under a press (Dec 8, later): where you're held, hidden, while the page plays the squash; null in the grinder.
+  let pressedAt = null;
+  const drive = road.drive
+    ? createCrane({
+        game,
+        me,
+        floors,
+        stepMs: 1000 / STEPS_PER_SEC,
+        crushed: (kind, at) => {
+          if (grinding) return;
+          // A press (Dec 8, later, Adrian): the grinder's hold and take, squashed flat where it came down; you're hidden till the flag.
+          // The grinder under belt 2's gap (Dec 9): its take, as a fall into any grinder; held hidden there the same.
+          if (kind === 'press' || kind === 'grind') {
+            game.fx.push(kind === 'press' ? { k: 'squish', id: HUMAN, x: Math.round(at[0]), y: at[1], f: me.f } : { k: 'grind', id: HUMAN, x: Math.round(at[0]), y: at[1], f: me.f });
+            grinding = GRIND_HOLD;
+            pressedAt = [me.x, me.y];
+            me.hid = 1;
+            return;
+          }
+          game.fx.push({ k: 'hitbig', id: HUMAN, x: me.x, y: me.y - PH / 2, f: me.f });
+          fell('caught');
+        },
+      })
+    : null;
   const clock = road.clock ? createClock({ game, me, floors, keys: () => keys }) : null;
   let maskOut = 0;
   let maskDown = 0;
@@ -5569,6 +6106,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
 
   function moveMasked() {
     if (teaseT > 0) teaseT--;
+    ringBell();
     teases.forEach((t, i) => {
       if (teased[i] || t.still || me.x < t.x) return;
       teased[i] = 1;
@@ -5578,7 +6116,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     if (!masked || me.x < masked.from) return;
     // Area 20 (Dec 7): only over the roofs (`top`); down in a lane they go the way they came, and come back when you're up again.
     if (masked.top !== undefined && me.y > masked.top) {
-      for (const p of game.players) if (p.kind === 'masked') game.fx.push({ k: 'vanish', id: p.id, x: p.x, y: p.y - 18, f: p.f });
+      for (const p of game.players) if (p.kind === 'masked') game.fx.push({ k: 'vanish', id: p.id, x: p.x, y: p.y - 18, f: p.f, ...(road.town && { town: 1 }) });
       maskOut -= game.players.filter((p) => p.kind === 'masked').length;
       game.players = game.players.filter((p) => p.kind !== 'masked');
       return;
@@ -5590,7 +6128,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     }
     // Past the roofs they're gone, the way they came: they keep away from the valley road.
     if (me.x >= masked.to) {
-      for (const p of game.players) if (p.kind === 'masked') game.fx.push({ k: 'vanish', id: p.id, x: p.x, y: p.y - 18, f: p.f });
+      for (const p of game.players) if (p.kind === 'masked') game.fx.push({ k: 'vanish', id: p.id, x: p.x, y: p.y - 18, f: p.f, ...(road.town && { town: 1 }) });
       game.players = game.players.filter((p) => p.kind !== 'masked');
       return;
     }
@@ -5599,25 +6137,52 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     const allowed = masked.groups.filter((x) => me.x >= x).length * masked.each;
     const id = [1, 2, 3].find((n) => !game.players.some((p) => p.id === n));
     if (alive >= 3 || maskOut >= allowed || id === undefined) return;
-    // Every third one comes from behind you.
-    const behind = maskNo % 3 === 2;
+    // Every third one comes from behind you. Dec 12 (mine): each group its own way in, so no wave reads like the last: the first drops
+    // from the sky, the second leaps up out of the lanes beside the roofs, the third all come from behind, the fourth drops again.
+    const wave = Math.max(0, masked.groups.filter((x) => me.x >= x).length - 1);
+    const behind = wave === 2 || maskNo % 3 === 2;
     const spot = dropSpot(behind) ?? dropSpot(!behind);
     if (!spot) return;
     // Not through addPlayer: a second player there would open the pick screen and clear the world, Greg included.
     const p = { id, f: Math.sign(me.x - spot.x) || -1, b: 0, lives: 1, wins: 0, hero: MASKED, ready: true, cd: 0, st: 0, sx: 0, sy: 0, lg: 0, kos: 0, hits: 0, falls: 0 };
     spawn(p);
-    Object.assign(p, { kind: 'masked', crew: 1, oj: 1, x: spot.x, y: spot.y - MASK_DROP, vx: 0, vy: 0, g: false, j: 1, i: 0, home: spot.x, homeY: spot.y });
+    const rise = wave === 1 && road.town ? riseSpot(spot) : null;
+    Object.assign(p, { kind: 'masked', crew: 1, oj: 1, x: spot.x, y: spot.y - MASK_DROP, vx: 0, vy: 0, g: false, j: 1, i: 0, home: spot.x, homeY: spot.y }, rise ?? {});
     game.players.push(p);
     maskBrain.set(id, newBrain(id, maskLevel));
     maskOut++;
     maskNo++;
     maskWait = MASK_GAP;
-    game.fx.push({ k: 'vanish', id, x: p.x, y: p.y - 18, f: p.f });
+    if (!rise) game.fx.push({ k: 'vanish', id, x: p.x, y: p.y - 18, f: p.f, ...(road.town && { town: 1 }) });
+  }
+  // Up out of the lane beside the roof he lands on: from under its nearer end, thrown up past its edge (a jump no one could make: he
+  // climbed the wall unseen; the first you see is him in the air).
+  function riseSpot(spot) {
+    const pl = floors.find((o) => o.roof && spot.x >= o.x && spot.x <= o.x + o.w);
+    if (!pl) return null;
+    const left = Math.abs(spot.x - pl.x) < Math.abs(pl.x + pl.w - spot.x);
+    const x = left ? pl.x - 14 : pl.x + pl.w + 14;
+    return { x, y: pl.y + 150, vy: -23, vx: left ? 2.6 : -2.6, f: left ? 1 : -1 };
+  }
+  // Dec 12 (mine): the fire tower's alarm bell. A shot that rings it makes them stop and look, as the teases do.
+  function ringBell() {
+    if (!road.fire || teaseT > 0) return;
+    const [bx, by] = road.fire.bell;
+    // The whole step's path, not just where the round is now (the rifle's round is fast).
+    const near = (b) => {
+      const ax = b.x - b.vx;
+      const t = b.vx ? Math.max(0, Math.min(1, (bx - ax) / b.vx)) : 1;
+      return Math.abs(ax + b.vx * t - bx) < 14 && Math.abs(b.y - b.vy * (1 - t) - by) < 16;
+    };
+    if (!game.bullets.some((b) => b.o === HUMAN && near(b))) return;
+    teaseT = TEASE_STEPS;
+    teaseX = bx;
+    game.fx.push({ k: 'bell', id: HUMAN, x: bx, y: by, f: 1 });
   }
 
   // Larchfall's river (Nov 23): under its surface is a fall, well before the bottom of the world.
-  const sunk = (p) => (!!road.river && p.x > road.river.x && p.y > road.river.y + 12) || (moss?.sunk(p) ?? sk?.sunk(p) ?? hunt?.sunk(p) ?? root?.sunk(p) ?? sluice?.sunk(p) ?? null) !== null;
-  const riverFx = (p) => (sunk(p) ? { sy: root?.sunk(p) ?? road.river?.y ?? moss?.sunk(p) ?? sk?.sunk(p) ?? hunt?.sunk(p) ?? sluice.sunk(p) } : {});
+  const sunk = (p) => (!!road.river && p.x > road.river.x && p.y > road.river.y + 12) || (moss?.sunk(p) ?? sk?.sunk(p) ?? hunt?.sunk(p) ?? root?.sunk(p) ?? null) !== null;
+  const riverFx = (p) => (sunk(p) ? { sy: root?.sunk(p) ?? road.river?.y ?? moss?.sunk(p) ?? sk?.sunk(p) ?? hunt.sunk(p) } : {});
   function fell(how = 'fell') {
     falls++;
     if (masked) {
@@ -5628,7 +6193,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     // William's cave is dry: a fall there is into the canyon, not the water.
     if (how === 'fell' && road.home && me.x > road.home.to) how = 'pit';
     // Area 14: past his workshop it's the cloud sea under you, not his pit.
-    game.fx.push({ k: how, id: HUMAN, x: me.x, y: Math.min(H, me.y), f: me.f, ...(misty(me.x) ? { mist: 1 } : road.mine || road.bank ? { dark: 1 } : {}), ...riverFx(me) });
+    // Area 7's croc swallowed you (cliffs.js drew it): no splash.
+    game.fx.push({ k: how, id: HUMAN, x: me.x, y: Math.min(H, me.y), f: me.f, ...(misty(me.x) ? { mist: 1 } : road.mine || road.bank ? { dark: 1 } : {}), ...riverFx(me), ...(root?.quiet?.(me) && { quiet: 1 }) });
     place(road.checks[at] ?? home());
     if (chase && at < 0) startFront(home().x);
     // Missed the swing: back on the rope's end.
@@ -5644,8 +6210,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     moss?.fell();
     sk?.fell();
     if (phase === 'walk') hunt?.fell();
-    sluice?.fell();
     store?.fell();
+    drive?.fell();
     // The little ones still standing waddle back too. Flattened ones stay flat.
     for (const b of babies) if (b.st === 0) Object.assign(b, { x: b.home, f: b.start, bump: 0 });
     // Area 1's arena floors (`once`, Nov 27) stay gone.
@@ -5861,7 +6427,15 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     // Netted or in a jaw: out of action, but a shot can still knock them off.
     if (!p.g || p.n > 0 || p.jw > 0) return 0;
     if (p.kind === 'trapper') {
-      const fire = level && far < FIRE_REACH && game.tick % TRAPPER_FIRE === (p.id * 7) % TRAPPER_FIRE ? KEY.SHOOT : 0;
+      // `after`: he holds his fire while that man is still up (Area 7's cliff 3, Dec 8).
+      const waits = p.after && game.players.some((o) => o.id === p.after);
+      // Dec 8, later (Adrian): once that man's gone (the croc took him), he turns on the croc and fires on him, not you, till it has him.
+      const croc = p.after && !waits ? root?.crocAt?.(p) ?? null : null;
+      if (croc !== null) {
+        p.f = Math.sign(croc - p.x) || p.f;
+        return game.tick % TRAPPER_FIRE === (p.id * 7) % TRAPPER_FIRE ? KEY.SHOOT : 0;
+      }
+      const fire = !waits && level && far < FIRE_REACH && game.tick % TRAPPER_FIRE === (p.id * 7) % TRAPPER_FIRE ? KEY.SHOOT : 0;
       if (!level || far > p.see) {
         const back = p.home - p.x;
         return p.hold && Math.abs(back) > 6 ? (back < 0 ? KEY.LEFT : KEY.RIGHT) : 0;
@@ -6102,7 +6676,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         }
         p.ly = p.y;
       }
-      if (p.y > FELL_AT || sunk(p)) {
+      // Dec 9: a road with its own fall line (Area 18's Sorting Line and Hangar, floors at 740) judges its men by it too.
+      if (p.y > (road.fellAt ? road.fellAt(p.x) : FELL_AT) || sunk(p)) {
         downs++;
         if (p.kind === 'masked') maskDown++;
         game.fx.push({ k: 'fell', id: p.id, x: p.x, y: Math.min(H, p.y), f: p.f, ...(misty(p.x) ? { mist: 1 } : road.mine || road.bank ? { dark: 1 } : {}), ...riverFx(p), ...(root?.quiet?.(p) && { quiet: 1 }) });
@@ -6319,6 +6894,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   }
 
   // The goal of a `drop` road: you stop, the floor shakes, and it caves in.
+  let fromY = 0;
   function startDrop() {
     phase = 'drop';
     keys = 0;
@@ -6344,7 +6920,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   function hookables() {
     const list = [];
     // A ring you're already at isn't offered: standing under it, or hanging from it.
-    rings.forEach((r, i) => (line?.hold && line.i === i) || Math.hypot(r.x - me.x, r.y + RING_HANG - me.y) < RING_NEAR || (sluice && !sluice.reach(r)) || list.push({ k: 'ring', i, x: r.x, y: r.y }));
+    rings.forEach((r, i) => (line?.hold && line.i === i) || Math.hypot(r.x - me.x, r.y + RING_HANG - me.y) < RING_NEAR || list.push({ k: 'ring', i, x: r.x, y: r.y }));
     crates.forEach((c, i) => !c.reel && !(c.g && plates.some((p) => onPlate(p, c.x, c.y))) && list.push({ k: 'crate', i, x: c.x, y: c.y - CRATE / 2 }));
     rafts.forEach((f, i) => raftAt[i] === 'home' && list.push({ k: 'raft', i, x: f.x + f.w / 2, y: f.y - 6 }));
     // A barricade with a keg for it isn't hooked itself (Area 14): the keg is.
@@ -6546,7 +7122,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     }
     aimed = aim();
     if (aimed) {
-      // Rods' hook is your L gear on his road.
+      // Rods' hook is your L gear on his road (the road's lock).
       if (tap(KEY.SKILL2) && (aimed.k === 'ring' || me.cd2 === 0)) cast(aimed);
       mine &= ~KEY.SKILL2;
     }
@@ -6578,8 +7154,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     (road.rafts ?? []).forEach((def, i) => {
       const f = rafts[i];
       const on = (o) => o.g && o.y === f.y && o.x > f.x - PW / 2 && o.x < f.x + f.w + PW / 2;
-      // A raft that floats on the Sluice (Area 14) goes up, not across.
-      if (raftAt[i] === 'near' && on(me) && !def.float) raftAt[i] = 'ride';
+      if (raftAt[i] === 'near' && on(me)) raftAt[i] = 'ride';
       const to = raftAt[i] === 'reel' ? def.to : raftAt[i] === 'ride' ? def.home : null;
       if (to === null) return;
       const dx = Math.max(-(raftAt[i] === 'reel' ? RAFT_REEL : RAFT_SPEED), Math.min(raftAt[i] === 'reel' ? RAFT_REEL : RAFT_SPEED, to - f.x));
@@ -6768,7 +7343,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       keys = 0;
       Object.assign(me, { vx: 0 });
       game.fx.push({ k: 'trophy', id: HUMAN, x: road.trophy.x, y: road.trophy.y, f: 1 });
-    } else if (phase === 'walk' && me.g && me.y === road.capture.y && me.x >= road.capture.x) {
+    } else if (phase === 'walk' && me.g && me.y === road.capture.y && me.x >= (road.capture.at ?? road.capture.x)) {
       phase = 'caught';
       keys = 0;
       Object.assign(me, { vx: 0 });
@@ -6782,7 +7357,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     if (m.cell && phase === 'caught') {
       phase = 'cell';
       place(road.cell);
-      // Stripped of the gear you took, on both slots.
+      // Stripped of the gear you took, on both slots (kept for the Garage's chest, Dec 10, later).
+      kitTaken = { h1: me.h1, h2: me.h2 };
       Object.assign(me, { h1: null, h2: null });
       at = -1;
     }
@@ -6804,9 +7380,13 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         ack = m.s;
       }
       if (m.go) arm();
+      // K stays locked to the road's gear unless the stop lets you bring your own; The Pass keeps him plain.
+      if (m.gear && gear !== SNIPER) swapGear(me, loadout(stop.own ? m.gear.l : gear, m.gear.k, true));
       // The dev name (PARCORE) clicks anywhere to be there: you drop onto whatever is under the point.
       if (Array.isArray(m.tp) && m.tp.every(Number.isFinite) && (phase === 'road' || phase === 'walk')) {
         place({ x: m.tp[0], y: m.tp[1] }, 0);
+        // A teleport is no drop (Area 18's cracked deck counts only a fall from the high gantry).
+        fromY = m.tp[1];
         // Past the lift's foot counts as having ridden it: a fall then puts you at its foot, and its tag goes.
         if (road.lift && m.tp[0] > road.lift.walls[1]) rode = true;
         pickShop(road, m.tp[0]);
@@ -6826,8 +7406,12 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
           clock.reset(road.checks[at]);
         }
       }
+      // Dev (`&cage=garage`): in room 6, the Garage.
+      if (m.garage && clock) place(clock.toGarage());
+      // Dev (`&cage=train&car=k`, Dec 9): landed, stood on car k, nobody after you (`&calm=0` keeps them).
+      if (Number.isFinite(m.train) && clock) place(clock.toTrain(m.train, m.calm));
       // Dev (`&cage=catch`): stood where the cage drops.
-      if (m.catch && cage && phase === 'walk') place(road.capture);
+      if (m.catch && cage && phase === 'walk') place({ x: road.capture.at ?? road.capture.x, y: road.capture.y });
       // Area 13's knock (Dec 7): 1 he knocks you off the lip (you fall from there), 2 the film is over, the road is yours again.
       if ((m.kn === 1 || m.kn === 2) && clock && phase === 'knock') {
         clock.knock(m.kn);
@@ -6932,6 +7516,17 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
           me.vx = 0;
         }
       }
+      // Area 18's Drive Room (Dec 8, later): J at the pendant, at the hook, or letting go; holding either, the crane has your keys.
+      if (grinding) mine = 0;
+      const craneJ = drive && phase === 'road' && !grinding ? drive.what() : '';
+      if (craneJ) {
+        mine &= ~KEY.SHOOT;
+        if (keys & KEY.SHOOT && !(held & KEY.SHOOT)) drive.press();
+      }
+      if (drive?.holding()) {
+        drive.drive(keys);
+        mine &= ~CRANE_KEYS;
+      }
       const topJ = !!fac && phase === 'road' && open() && fac.topReady();
       if (topJ) {
         mine &= ~KEY.SHOOT;
@@ -6990,6 +7585,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       // Put somewhere else (a respawn past the swing, a test), you're off the rope.
       if (hang && !me.ro) hang = null;
       if (hang) mine = ropeKeys(mine);
+      // Area 13's garage (Dec 9): on a cable the game gets no keys; J lets go (garagerun.js).
+      if (clock) mine = clock.keys(mine);
       // Area 1's cellar: at its back wall with the cellar clear, J sets the charges and the page plays the blast.
       if (club?.atCharge() && phase === 'road') {
         mine &= ~KEY.SHOOT;
@@ -7021,7 +7618,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         usePlatforms(floors);
       }
       // Area 18's trolley is one of the room's floors too.
-      if (store) usePlatforms(floors);
+      if (store || drive) usePlatforms(floors);
+      drive?.before();
       blades?.before();
       root?.before();
       moss?.before();
@@ -7090,8 +7688,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       moss?.after();
       sk?.after();
       if (phase === 'walk') hunt?.after();
-      sluice?.after();
       store?.after();
+      drive?.after();
       if (moss?.ending() && phase === 'road') {
         // The last plate is down: nothing you press matters now.
         keys = 0;
@@ -7101,8 +7699,16 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       if (cage) {
         const did = phase === 'road' || phase === 'knock' ? clock?.after() : null;
         if (did === 'caught') caught();
-        // Through room 6's window (Dec 1): the train stops, and the road ends there for now (room 6 is for later). Dec 7 (mine): no bag back
-        // here (the gun's rounds and your gear flashed up in room 6 with nothing to take them from); Area 14 starts you with it.
+        // The garage's forklift had you (Dec 9): a fall, and you're back on its office's roof (the room's own checkpoint, garagerun.js).
+        // Caught on the train, the same (Dec 9, Adrian): back on the car you last landed on, the ride going on (clockrun.js `trainCatch`).
+        if (did === 'fall6') falls++;
+        // The reward room's chest (Dec 10, later, Adrian): your gear back, the rifle and K again.
+        if (did === 'loot') {
+          looted = true;
+          if (kitTaken) Object.assign(me, kitTaken);
+          game.fx.push({ k: 'become', id: HUMAN, x: me.x, y: me.y });
+        }
+        // Down the reward room's grate (Dec 10, later, Adrian; till then the garage door ended the road): into Area 14.
         if (did === 'done') {
           phase = 'goal';
           keys = 0;
@@ -7113,6 +7719,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
           phase = 'knock';
           keys = 0;
         }
+        // The rules handed you back on their own (the page's word never came, Dec 8): the road's keys again.
+        else if (phase === 'knock' && clock.state().knockT === null) phase = 'road';
         if (did === 'gate') {
           phase = 'gate';
           phaseT = 0;
@@ -7146,10 +7754,33 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         at = next;
         game.fx.push({ k: 'flag', id: HUMAN, x: road.checks[at].x, y: road.checks[at].y, f: 1 });
       }
-      if (me.y > FELL_AT || sunk(me)) {
+      const fellY = road.fellAt ? road.fellAt(me.x) : FELL_AT;
+      // The last floor you stood on off the goal: a goal with `fall` (Area 18's cracked deck, Dec 9) counts only a drop from that high.
+      const atGoal = me.g && me.y === road.goal.y && Math.abs(me.x - road.goal.x) < (road.goal.r ?? GOAL_X);
+      if (me.g && !atGoal) fromY = me.y;
+      // Area 18's Drive Room and Sorting Line (Dec 8, Adrian: "I wanna see my body and blood before I get respawned"): into the grinder
+      // bed; you're held under its guard while the page plays Area 17's take (driveroad.js), then back to the flag. Dec 8, later (Adrian:
+      // after a death he couldn't move): the hold counts down every step wherever you are; it used to count only while you were under the
+      // fall line, so anything that moved you (the game's own out line) left it counting forever and your keys off.
+      // Its start in his hall (Dec 8, Adrian: grinder only, no orange liquid) the same, in the fight's own bed.
+      if ((drive || store) && grinding) {
+        Object.assign(me, pressedAt ? { x: pressedAt[0], y: pressedAt[1], vx: 0, vy: 0 } : { y: grindY + 60, vx: 0, vy: 0 });
+        if (--grinding === 0) {
+          me.hid = 0;
+          pressedAt = null;
+          fell('grinddone');
+        }
+      } else if (me.y > fellY || sunk(me)) {
         // Falling through the caved-in floor is the way on, not a fall.
         if (phase === 'drop') phase = 'goal';
-        else fell();
+        // Dec 9: past the Sorting Line's end wall it's the Hangar: no grinder, a long fall.
+        else if (drive && me.x > SORT_X[1]) fell('pit');
+        else if (drive || store) {
+          grinding = GRIND_HOLD;
+          grindY = fellY;
+          game.fx.push({ k: 'grind', id: HUMAN, x: Math.round(me.x), y: fellY, f: me.f });
+          Object.assign(me, { y: fellY + 60, vx: 0, vy: 0 });
+        } else fell();
       } else if (front !== null && me.x < front) {
         // Caught by the collapse.
         game.fx.push({ k: 'caught', id: HUMAN, x: me.x, y: me.y, f: 1 });
@@ -7162,11 +7793,11 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       } else if (sk?.crushed()) {
         // The hidden cave's big ones: flattened is back to the flag.
         fell();
-      } else if (!cage && !fac && !store && open() && (!road.clear || game.players.length === 1) && me.g && me.y === road.goal.y && Math.abs(me.x - road.goal.x) < (road.goal.r ?? GOAL_X)) {
+      } else if (!cage && !fac && !store && open() && (!road.clear || game.players.length === 1) && atGoal && (!road.goal.fall || me.y - fromY >= road.goal.fall)) {
         if (road.drop) startDrop();
         else phase = 'goal';
       }
-      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, at, lg: logs, br: barrels, ...(side ? { sd: side.at.map((v) => +(v >= 0)) } : {}), ...(road.train ? { rl: railsDown } : {}), op: open(), fl: falls, rk: rocks, bx: +boxed, go: +armed, fn: flown, fy: flyers, ...(rope ? { hw: hang ? [hang.low ? 2 : 1, Math.round(hang.len), Math.round(hang.th * 1000), hang.at] : [0] } : {}), pk: poked, hm: hitMen, kd: downs, ...(bodies.length ? { kb: bodies } : {}), oa: risen, cs: chests, cv: shown, cn: chest, ...(lift ? { lv: +atLift, dn: +rode } : {}), ...(road.shop ? { sh: +atShop, jn: +atJen, in: +inShop } : {}), ...(road.notice ? { nb: +atBoard } : {}), ...(road.shops ? { vd: +atSmith } : {}), ...(sk ? { vd: +atSmith, ho: +atHole, ...sk.camp() } : {}), ...(hunt ? hunt.camp() : {}), ...(sluice ? sluice.camp() : {}), ...(store ? { ...store.camp(), cj: storeJ } : {}), bb: babies.map((b) => [Math.round(b.x), Math.round(b.y), b.f, b.st]), sq: squashed, ...(masked ? { md: maskDown, mo: maskOut, gd: gregCalls, tz: teaseT } : {}), ...(blades ? blades.camp() : {}), ...(root ? root.camp() : {}), ...(moss ? moss.camp() : {}), ...(club ? club.camp() : {}), ...(bank ? bank.camp() : {}), ...(road.lifts?.some((l) => l.hoist) ? { hs: lifts.map((f) => f.y) } : {}), ...(plates.length ? { pz: { p: down, g: gates.map((v) => Math.round(v * 100) / 100), l: lifts.map((f) => f.y) }, gc: shutOnYou, le: wentEmpty, gs: sprang } : {}), ...(crumbles.length || road.drop ? { cr: cracks, dp: dropAt, ms: mastT } : {}), ...(blasts.length ? { bl: blasts.map((B) => B.bt), ms: mastT } : {}), ...(dips.length ? { dq: dips.filter((p) => Math.round(p.dy)).map((p) => [p.x, Math.round(p.dy)]) } : {}), ...(chase ? { fr: front === null ? null : Math.round(front) } : {}), ...(grab ? { hc: crates.map((c) => [Math.round(c.x), Math.round(c.y)]), hr: rafts.map((f) => Math.round(f.x)), hy: rafts.map((f) => Math.round(f.y)), hb: ripped, ...(kegs.length ? { kg: kegs.map((s) => [s.st, s.t, Math.round(s.mx), Math.round(s.my)]) } : {}), ln: line && [line.k, Math.round(line.x), Math.round(line.y), +!!line.hold], ht: aimed && [aimed.k, Math.round(aimed.x), Math.round(aimed.y)], yk: yanked, cw: soaked, rp: ripped.filter(Boolean).length } : {}), ...(cage ? { ...clock?.camp(), pt: phaseT, lt: +looted } : {}), ...(stealth ? { sv: { w: watchers.map((s) => [Math.round(s.x), Math.round(s.a * 100) / 100, Math.round((s.heat / CAM_SEE) * 100) / 100, +s.sees]), b: beams.map((s) => [Math.round(s.x), +s.on]), v: vaultT, by: spotter && [Math.round(spotter.x), Math.round(spotter.y)] }, dg: hounds.map((h, i) => [Math.round(h.x), h.y, h.f, h.look, 0, 0, +(!h.awake && road.hounds[i].from !== undefined), h.id, h.awake ? 0 : houndPose(road.hounds[i])]), al: alarms, lk: vaultT.filter(Boolean).length, pt: phaseT } : {}), ...(fac ? { ...fac.camp(), hl: lever, lj: +liftJ, tj: +topJ } : {}) } })));
+      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, at, lg: logs, br: barrels, ...(side ? { sd: side.at.map((v) => +(v >= 0)) } : {}), ...(road.train ? { rl: railsDown } : {}), op: open(), fl: falls, rk: rocks, bx: +boxed, go: +armed, fn: flown, fy: flyers, ...(rope ? { hw: hang ? [hang.low ? 2 : 1, Math.round(hang.len), Math.round(hang.th * 1000), hang.at] : [0] } : {}), pk: poked, hm: hitMen, kd: downs, ...(bodies.length ? { kb: bodies } : {}), oa: risen, cs: chests, cv: shown, cn: chest, ...(lift ? { lv: +atLift, dn: +rode } : {}), ...(road.shop ? { sh: +atShop, jn: +atJen, in: +inShop } : {}), ...(road.notice ? { nb: +atBoard } : {}), ...(road.shops ? { vd: +atSmith } : {}), ...(sk ? { vd: +atSmith, ho: +atHole, ...sk.camp() } : {}), ...(hunt ? hunt.camp() : {}), ...(store ? { ...store.camp(), cj: storeJ } : {}), ...(drive ? drive.camp() : {}), bb: babies.map((b) => [Math.round(b.x), Math.round(b.y), b.f, b.st]), sq: squashed, ...(masked ? { md: maskDown, mo: maskOut, gd: gregCalls, tz: teaseT } : {}), ...(blades ? blades.camp() : {}), ...(root ? root.camp() : {}), ...(moss ? moss.camp() : {}), ...(club ? club.camp() : {}), ...(bank ? bank.camp() : {}), ...(road.lifts?.some((l) => l.hoist) ? { hs: lifts.map((f) => f.y) } : {}), ...(plates.length ? { pz: { p: down, g: gates.map((v) => Math.round(v * 100) / 100), l: lifts.map((f) => f.y) }, gc: shutOnYou, le: wentEmpty, gs: sprang } : {}), ...(crumbles.length || road.drop ? { cr: cracks, dp: dropAt, ms: mastT } : {}), ...(blasts.length ? { bl: blasts.map((B) => B.bt), ms: mastT } : {}), ...(dips.length ? { dq: dips.filter((p) => Math.round(p.dy)).map((p) => [p.x, Math.round(p.dy)]) } : {}), ...(chase ? { fr: front === null ? null : Math.round(front) } : {}), ...(grab ? { hc: crates.map((c) => [Math.round(c.x), Math.round(c.y)]), hr: rafts.map((f) => Math.round(f.x)), hb: ripped, ...(kegs.length ? { kg: kegs.map((s) => [s.st, s.t, Math.round(s.mx), Math.round(s.my)]) } : {}), ln: line && [line.k, Math.round(line.x), Math.round(line.y), +!!line.hold], ht: aimed && [aimed.k, Math.round(aimed.x), Math.round(aimed.y)], yk: yanked, cw: soaked, rp: ripped.filter(Boolean).length } : {}), ...(cage ? { ...clock?.camp(), pt: phaseT, lt: +looted } : {}), ...(stealth ? { sv: { w: watchers.map((s) => [Math.round(s.x), Math.round(s.a * 100) / 100, Math.round((s.heat / CAM_SEE) * 100) / 100, +s.sees]), b: beams.map((s) => [Math.round(s.x), +s.on]), v: vaultT, by: spotter && [Math.round(spotter.x), Math.round(spotter.y)] }, dg: hounds.map((h, i) => [Math.round(h.x), h.y, h.f, h.look, 0, 0, +(!h.awake && road.hounds[i].from !== undefined), h.id, h.awake ? 0 : houndPose(road.hounds[i])]), al: alarms, lk: vaultT.filter(Boolean).length, pt: phaseT } : {}), ...(fac ? { ...fac.camp(), hl: lever, lj: +liftJ, tj: +topJ } : {}) } })));
       game.fx = [];
     },
   };

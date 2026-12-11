@@ -110,6 +110,9 @@ import {
   step,
   stickKeys,
   throwTurret,
+  throwGuard,
+  GUARD_OPEN,
+  GUARD_BULGE,
   fireLasers,
   startSpray,
   SPRAY_WARN,
@@ -149,19 +152,30 @@ import {
   DRIVE_WARN,
   DRIVE_LIVE,
   DRIVE_PUSH,
-  startSwell,
-  startStone,
+  sinkSlab,
+  startLash,
+  startLastStone,
+  spawn,
+  wallH,
+  W,
   startShift,
   endShift,
   GROVE_WARN,
   GROVE_FORMS,
   GROVE_END,
   dropLittles,
-  SWELL_WARN,
-  SWELL_SPEED,
-  STONE_WARN,
-  STONE_R,
-  STONE_LIFE,
+  SLAB_WARN,
+  SLAB_DROP,
+  SLAB_UNDER,
+  SLAB_RISE,
+  LASH_WARN,
+  LASH_RUN,
+  LASH_H,
+  LAST_RISE,
+  LAST_FIRST,
+  LAST_PAIR_EVERY,
+  LAST_PAIRS,
+  LAST_WALL_H,
   LITTLE,
   LITTLE_WARN,
   LITTLE_GAP,
@@ -1249,6 +1263,25 @@ s.turrets[0].t = 2;
 run(s, 3);
 assert.equal(s.turrets.length, 0, 'gone when its time is up');
 
+// William's shield (Dec 9 revamp): a round at its face stops, even one fired from inside the dome; his own and rounds from behind pass.
+[s, a, b] = match(HANDLER, SNIPER);
+onMain(a, 300);
+throwGuard(s, a, 1);
+for (let i = 0; i < 60 && !s.guards[0].g; i++) run(s, 1);
+const gd = s.guards[0];
+gd.t = GUARD_OPEN;
+Object.assign(b, { x: 900, y: 100, i: 1e9 });
+const shotAt = (x, vx, o = 1) => {
+  s.bullets = [{ id: 7000, x, y: gd.y - 30, vx, vy: 0, o, t: 30, k: 17, g: PISTOL }];
+  const had = s.fx.filter((f) => f.k === 'guardhit').length;
+  run(s, 8);
+  return s.fx.filter((f) => f.k === 'guardhit').length > had;
+};
+assert.ok(shotAt(gd.x + 120, -18), 'stops a round at its face');
+assert.ok(shotAt(gd.x + GUARD_BULGE / 2, -18), 'stops a round fired inside the dome');
+assert.ok(!shotAt(gd.x - 120, 18), 'nothing from behind');
+assert.ok(!shotAt(gd.x + 120, -18, 0), 'his own go through');
+
 // William's laser: three beams one after another. Each warns 1.5 s, then throws anyone at that height but him hard toward the nearer side.
 [s, a, b] = match(HANDLER, SNIPER);
 const beamY = PLATFORMS[0].y - 18;
@@ -1515,106 +1548,118 @@ assert.ok(DRIVE_PUSH < 6.5 / 2, 'walking against it wins');
 run(s, DRIVE_LIVE);
 assert.equal(s.drives.length, 0);
 
-// Bourbon's groundswell: nothing while it builds; then a crest runs out from him along the floors and throws whoever it reaches
-// with their feet down, away from him. In the air as it reaches you, or dashing, and it passes under you. Never him.
 const holdMoss = () => (onMain(a, 300), onMain(b, 600));
 const did = (k, id) => s.fx.some((f) => f.k === k && (id === undefined || f.id === id));
-[s, a, b] = match(BOURBON, SNIPER);
-holdMoss();
-startSwell(s, 0);
-for (let i = 0; i < SWELL_WARN; i++) {
-  holdMoss();
-  run(s, 1);
-}
-assert.ok(!did('swellhit') && b.vx === 0, 'only a warning yet');
-let crest = 0;
-for (; crest < 60 && !did('swellhit'); crest++) {
-  holdMoss();
-  run(s, 1);
-}
-assert.ok(Math.abs(crest - 300 / SWELL_SPEED) <= 2, `it took the crest ${crest} steps to run 300 px`);
-assert.ok(b.vx > 20 && b.vy < 0, `thrown up and away from him, got ${b.vx}, ${b.vy}`);
-assert.ok(!did('swellhit', 0), 'never Bourbon');
-run(s, 200);
-assert.equal(s.swells.length, 0, 'gone once it has run off the floors');
-// In the air as it passes: nothing, and landing after it has passed is nothing too.
-[s, a, b] = match(BOURBON, SNIPER);
-holdMoss();
-startSwell(s, 0);
-for (let i = 0; i < SWELL_WARN + 40; i++) {
-  onMain(a, 300);
-  Object.assign(b, { x: 600, y: PLATFORMS[0].y - 40, vx: 0, vy: 0, g: false });
-  run(s, 1);
-}
-assert.ok(!did('swellhit'), 'jumped it');
-for (let i = 0; i < 30; i++) {
-  holdMoss();
-  run(s, 1);
-}
-assert.ok(!did('swellhit'), 'it has passed');
-[s, a, b] = match(BOURBON, SNIPER);
-startSwell(s, 0);
-for (let i = 0; i < SWELL_WARN + 40; i++) {
-  holdMoss();
-  b.i = 5;
-  run(s, 1);
-}
-assert.ok(!did('swellhit'), 'dashed through');
+const A0 = GROVE_FORMS[0];
+const put = (p, pl, dx) => Object.assign(p, { x: pl.x + dx, y: pl.y, vx: 0, vy: 0, g: true, j: 2, i: 0 });
 
-// Bourbon's standing stone: a ring under you, harmless, then a stone bursts up there and throws you straight up. It stands as a wall, then goes.
+// Bourbon's Sinking Slab (Dec 9): the slab under you shudders through the warning, then sinks and takes you under, and later comes back to
+// its place. Off it in time and you're free. Never the slab he stands on.
 [s, a, b] = match(BOURBON, SNIPER);
-holdMoss();
-const stoneAt = startStone(s, 0, b);
-assert.deepEqual(stoneAt, { x: 600, y: PLATFORMS[0].y }, 'right under you');
-for (let i = 0; i < STONE_WARN - 1; i++) {
-  holdMoss();
-  run(s, 1);
-}
-assert.ok(!did('stonehit') && s.walls.length === 0, 'only the ring yet');
-holdMoss();
-run(s, 1);
-assert.equal(s.walls.length, 1);
-assert.ok(s.walls[0].stone && s.walls[0].x === 600, 'a stone, where the ring was');
-assert.ok(b.vy < -15, `thrown up, got ${b.vy}`);
-assert.ok(b.vx > 50, `thrown hard toward the nearer side, got ${b.vx}`);
-assert.ok(!did('stonehit', 0), 'never him');
-// A shot at it stops on it.
-s.bullets.push({ id: s.nextId++, o: 1, x: 640, y: PLATFORMS[0].y - 30, vx: -20, vy: 0, t: 30, k: 21, g: 0 });
-run(s, 4);
-assert.equal(s.walls[0].hp, WALL_HP - 1, 'it takes the shot');
-run(s, STONE_LIFE);
-assert.equal(s.walls.length, 0, 'it goes after its time');
-assert.ok(did('stonedown'));
-// Off the ring in time, or dashing: free.
+put(a, A0[0], 130);
+put(b, A0[4], 60);
+assert.equal(sinkSlab(s, 0, b), 4, 'the slab under you');
+run(s, SLAB_WARN - 1);
+assert.equal(s.grove.slots[4].y, A0[4].y, 'still up through the warning');
+let bLives = b.lives;
+run(s, SLAB_DROP + 30);
+assert.ok(did('ko', 1) && b.lives === bLives - 1, 'rode it under');
+run(s, SLAB_UNDER + SLAB_RISE);
+assert.equal(s.grove.slots[4].y, A0[4].y, 'back in its place');
+assert.equal(s.sinks.length, 0);
 [s, a, b] = match(BOURBON, SNIPER);
-holdMoss();
-startStone(s, 0, b);
+put(a, A0[0], 130);
+put(b, A0[4], 60);
+sinkSlab(s, 0, b);
 run(s, 10);
-for (let i = 0; i < STONE_WARN; i++) {
-  onMain(a, 300);
-  onMain(b, 600 + STONE_R + 4);
-  run(s, 1);
-}
-assert.ok(!did('stonehit'), 'stepped off the ring');
+put(b, A0[5], 60);
+bLives = b.lives;
+run(s, SLAB_WARN + SLAB_DROP + 10);
+assert.equal(b.lives, bLives, 'stepped off in time');
+[s, a, b] = match(BOURBON, SNIPER);
+put(a, A0[0], 30);
+put(b, A0[0], 200);
+assert.equal(sinkSlab(s, 0, b), -1, 'never his own slab');
+// While a slab is under it's no floor, and whoever would come back over it comes back over one that's up.
+[s, a, b] = match(BOURBON, SNIPER);
+put(a, A0[0], 130);
+put(b, A0[6], 40);
+sinkSlab(s, 0, b);
+run(s, SLAB_WARN + SLAB_DROP + 5);
+assert.ok(!PLATFORMS.includes(s.grove.slots[6]), 'no floor while under');
+spawn(b);
+assert.ok(PLATFORMS.some((pl) => b.x > pl.x && b.x < pl.x + pl.w), `comes back over a floor, at ${b.x}`);
+run(s, SLAB_UNDER + SLAB_RISE);
+assert.equal(PLATFORMS.length, 10, 'a floor again once it is back');
+
+// Bourbon's Root Lash (Dec 9): a warning, then roots run along your row from the wall on his side; feet on the row as the front reaches you
+// and you're shoved on, away from him. Over it (a jump) or dashing, it passes. Never him.
 [s, a, b] = match(BOURBON, SNIPER);
 holdMoss();
-startStone(s, 0, b);
-for (let i = 0; i < STONE_WARN + 2; i++) {
+assert.deepEqual(startLash(s, 0, b), { y: PLATFORMS[0].y, d: 1 }, 'your row, from his side');
+for (let i = 0; i < LASH_WARN; i++) {
+  holdMoss();
+  run(s, 1);
+}
+assert.ok(!did('lashhit') && b.vx === 0, 'only a warning yet');
+let front = 0;
+for (; front < 60 && !did('lashhit'); front++) {
+  holdMoss();
+  run(s, 1);
+}
+assert.ok(Math.abs(front - (600 / W) * LASH_RUN) <= 2, `the roots took ${front} steps to reach 600`);
+assert.ok(b.vx > 20 && b.vy < 0, `shoved on, away from him, got ${b.vx}, ${b.vy}`);
+assert.ok(!did('lashhit', 0), 'never Bourbon');
+run(s, 60);
+assert.equal(s.lashes.length, 0, 'gone');
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+startLash(s, 0, b);
+for (let i = 0; i < LASH_WARN + LASH_RUN + 2; i++) {
+  onMain(a, 300);
+  Object.assign(b, { x: 600, y: PLATFORMS[0].y - LASH_H - 6, vx: 0, vy: 0, g: false });
+  run(s, 1);
+}
+assert.ok(!did('lashhit'), 'jumped it');
+[s, a, b] = match(BOURBON, SNIPER);
+holdMoss();
+startLash(s, 0, b);
+for (let i = 0; i < LASH_WARN + LASH_RUN + 2; i++) {
   holdMoss();
   b.i = 5;
   run(s, 1);
 }
-assert.ok(!did('stonehit'), 'dashed through');
+assert.ok(!did('lashhit'), 'dashed through');
 
-// Adrian, Nov 15: a stone's hit is surely dead, even from the middle and steering back the whole way.
+// The Last Stone (Dec 9): he goes up to the top slab and raises two short walls at its ends, a gap each side of him to land in; the slabs
+// sink in pairs from the outside in, leaving the way up (0, 4, 7, 9); you come back on that way; a shot that lands on him ends it, the
+// walls go and every slab comes back.
 [s, a, b] = match(BOURBON, SNIPER);
-onMain(a, 300);
-onMain(b, 500);
-startStone(s, 0, b);
-run(s, STONE_WARN);
-assert.ok(did('stonehit'));
-run(s, 120, (id) => (id === 1 ? KEY.LEFT : 0));
-assert.ok(did('ko', 1), 'off the side');
+put(a, A0[5], 60);
+put(b, A0[0], 40);
+assert.ok(startLastStone(s, 0));
+assert.ok(!startLastStone(s, 0), 'once at a time');
+run(s, LAST_RISE);
+assert.ok(a.x === 480 && Math.abs(a.y - A0[9].y) < 1, `on the top slab, at ${a.x}, ${a.y}`);
+const lastWalls = s.walls.filter((w) => w.last);
+assert.deepEqual(lastWalls.map((w) => [w.x, w.y, wallH(w)]), [[A0[9].x + 22, A0[9].y, LAST_WALL_H], [A0[9].x + A0[9].w - 22, A0[9].y, LAST_WALL_H]], 'at the far ends, short');
+assert.ok(a.x - PW / 2 - (lastWalls[0].x + WALL_W / 2) >= PW + 6, 'room to land beside him (bodies pass through each other)');
+assert.ok(A0[7].y - (A0[9].y - LAST_WALL_H) < 150, 'a double jump from the slab below clears a wall');
+run(s, LAST_FIRST + LAST_PAIR_EVERY * (LAST_PAIRS.length - 1) + SLAB_WARN + SLAB_DROP + 2);
+for (const i of LAST_PAIRS.flat()) assert.ok(s.grove.slots[i].y > H, `slab ${i} under`);
+for (const i of [0, 4, 7, 9]) assert.equal(s.grove.slots[i].y, A0[i].y, `slab ${i} kept`);
+spawn(b);
+assert.equal(b.x, 295, 'you come back over the way up');
+put(b, A0[0], 40);
+run(s, 60);
+assert.ok(s.grove.ls, 'it holds until he is hit');
+s.bullets.push({ id: s.nextId++, o: 1, x: a.x - 30, y: a.y - 18, vx: 20, vy: 0, t: 30, k: 21, g: 0 });
+run(s, 3);
+assert.ok(!s.grove.ls && did('lastend'), 'a shot that lands ends it');
+run(s, SLAB_RISE + 4);
+assert.equal(s.walls.filter((w) => w.last).length, 0, 'the walls are gone');
+for (const [i, pl] of A0.entries()) assert.equal(s.grove.slots[i].y, pl.y, `slab ${i} back`);
+assert.equal(s.sinks.length, 0);
 
 // Bourbon's Shifting Grove: A → B → C → A. Every slab of every formation is on the bots' map; a gliding slab carries whoever stands on it,
 // a sinking one takes its rider under, and he hovers through the move and comes down on the new formation.
@@ -1891,8 +1936,8 @@ const fishery = () => {
   return out;
 };
 [s, a, b] = fishery();
-stand(a, 795, 420);
-stand(b, 165, 420);
+stand(a, boats[1].x + boats[1].w / 2, 420);
+stand(b, boats[0].x + boats[0].w / 2, 420);
 startFlood(s, 0);
 assert.equal(floodTop(s), 406);
 run(s, FLOOD_WARN);
@@ -1901,7 +1946,7 @@ run(s, FLOOD_RISE + 30);
 assert.ok(s.boats && b.g && Math.abs(b.y - (406 - BOAT_FREE)) <= 2, `afloat, and you on it at ${b.y}`);
 assert.ok(a.g && a.y < 406 && a.lives === lives, 'Rods rides his own boat');
 assert.equal(snapshotOf(s).bt.length, 2, 'the page is told where the boats are');
-stand(b, 305, 420);
+stand(b, boats[0].x + boats[0].w + 15, 420);
 run(s, 1);
 assert.equal(b.lives, lives - 1, 'between the boats is under water');
 run(s, FLOOD_HOLD + FLOOD_DRAIN + FLOOD_AFTER);
@@ -3399,6 +3444,61 @@ assert.deepEqual(MAPS.find((m) => m.name === 'Bourbon’s Hall').spawn, MAPS.fin
   mech.f = 1;
   assert.ok(Math.abs(shotAt(s, mech, mech.y - M.MECH_CORE_Y) - plain * 0.5) < 0.01, 'not from behind');
 
+  // Dec 9: overheated, a hit wears him three times over and stage 3 takes it in full; his shield (`ms`) takes everything.
+  stand(mech, 400);
+  mech.ar = 30;
+  mech.oh = 1;
+  M.push(s, mech, 30, -6, 0);
+  assert.equal(mech.ar, 30 - 3 * 3, 'overheated: three times the wear');
+  stand(mech, 400);
+  mech.ar = 0;
+  assert.ok(Math.abs(shotAt(s, mech, mech.y - 90) - plain) < 0.01, 'overheated in stage 3: in full');
+  mech.oh = 0;
+  stand(mech, 400);
+  Object.assign(mech, { ar: 30, ms: 1 });
+  assert.equal(M.push(s, mech, 30, -6, 0), false);
+  assert.equal(mech.ar, 30, 'the shield takes it');
+  mech.ms = 0;
+  // A barrel you shoot (Adrian: booms hard, 5 bullets' worth; stage 3 in full): it wears him, throws him in stage 3, throws you too if
+  // you stand by it, and catches the next barrel.
+  {
+    [s, you, mech] = mechMatch();
+    stand(you, 100);
+    stand(mech, 500);
+    s.mech.barrels = [{ i: 0, x: 560, y: 420, h: 0 }, { i: 1, x: 640, y: 420, h: 0 }];
+    s.bullets.push({ id: s.nextId++, x: 520, y: 405, vx: 30, vy: 0, o: you.id, t: 20, k: 10, g: M.PISTOL });
+    run(s, 1);
+    assert.ok(s.mech.barrels[0].gone && mech.ar === M.MECH_ARMOUR - M.BARREL_WEAR && mech.vx === 0, 'a barrel: 5 armour, no move in stage 1');
+    for (let k = 0; k < 8; k++) {
+      run(s, 1);
+      M.mechStep(s);
+    }
+    assert.ok(s.mech.barrels[1].gone, 'the next barrel goes with it');
+    [s, you, mech] = mechMatch();
+    stand(you, 100);
+    stand(mech, 500);
+    mech.ar = 0;
+    s.mech.barrels = [{ i: 0, x: 440, y: 420, h: 0 }];
+    s.bullets.push({ id: s.nextId++, x: 400, y: 405, vx: 30, vy: 0, o: you.id, t: 20, k: 10, g: M.PISTOL });
+    run(s, 1);
+    assert.ok(mech.vx > 20, 'stage 3: a barrel throws him in full');
+  }
+  // His shells burst where your shot meets them, and throw him if they're near.
+  {
+    [s, you, mech] = mechMatch();
+    stand(you, 100);
+    stand(mech, 500);
+    M.lobShell(s, mech, 200, 420);
+    const sh = s.mech.shells[0];
+    s.bullets.push({ id: s.nextId++, x: sh.x - 20, y: sh.y, vx: 30, vy: 0, o: you.id, t: 5, k: 10, g: M.PISTOL });
+    run(s, 1);
+    assert.ok(!s.mech.shells.length && mech.ar < M.MECH_ARMOUR, 'shot down over his back: it bursts on him');
+  }
+  // Meltdown's shade: a block between the light and you keeps it off; nothing between, it reaches you.
+  assert.ok(M.shaded([[100, 300, 50, 100]], 0, 350, 300, 350), 'behind a block');
+  assert.ok(!M.shaded([[100, 300, 50, 100]], 0, 350, 300, 100), 'over it');
+  assert.ok(!M.shaded([[100, 300, 50, 100]], 0, 350, 80, 350), 'short of it');
+
   // Losing a life never gives armour back.
   [s, you, mech] = mechMatch();
   mech.ar = 12;
@@ -3408,7 +3508,8 @@ assert.deepEqual(MAPS.find((m) => m.name === 'Bourbon’s Hall').spawn, MAPS.fin
   assert.equal(mech.lives, lives - 1);
   assert.equal(mech.ar, 12, 'the armour stays broken through a lost life');
 
-  // Rods' hook (Dec 7, Adrian): he catches it in every stage and reels its thrower in to his feet; he never moves.
+  // Rods' hook (Dec 7, Adrian): he catches it in every stage; Dec 9: its thrower is held for the tug of war (campaign.js), and if he
+  // wins it he reels you in to his feet (`reelIn`); he never moves.
   for (const ar of [M.MECH_ARMOUR, 10, 0]) {
     [s, you, mech] = mechMatch(M.ANGLER);
     stand(you, 150);
@@ -3416,7 +3517,11 @@ assert.deepEqual(MAPS.find((m) => m.name === 'Bourbon’s Hall').spawn, MAPS.fin
     mech.ar = ar;
     s.hooks.push({ id: s.nextId++, x: mech.x - 60, y: mech.y - 30, vx: 48, f: 1, o: 0, t: 22 });
     run(s, 1);
-    assert.ok(!(mech.hk > 0) && you.hk > 0, `caught at armour ${ar}`);
+    assert.ok(!(mech.hk > 0) && you.jw > 0 && !s.hooks.length, `caught at armour ${ar}, you held`);
+    assert.ok(!s.mech || (s.mech.tug.o === you.id && s.mech.tug.d === -1), `the tug starts at armour ${ar}`);
+    run(s, 10);
+    assert.equal(you.x, 150, `held where you stand at armour ${ar}`);
+    M.reelIn(s, mech, you);
     run(s, 20);
     assert.ok(Math.abs(you.x - mech.x) < 90 && mech.x === 400, `reeled in to him at armour ${ar}`);
   }
@@ -3428,7 +3533,7 @@ assert.deepEqual(MAPS.find((m) => m.name === 'Bourbon’s Hall').spawn, MAPS.fin
     mech.ar = ar;
     s.nets.push({ id: s.nextId++, x: mech.x - 40, y: mech.y - 30, vx: 32, vy: 0, o: 0, t: 28 });
     run(s, 1);
-    assert.ok(mech.n > 0 && mech.n <= M.MECH_NET, `net at armour ${ar}, half a second at most (Dec 7)`);
+    assert.ok(mech.n > 0 && mech.n <= M.MECH_NET, `net at armour ${ar}, 1 s at most (Dec 9)`);
   }
 
   // He only ever stands on a `hot` ledge: he drops through a rack that would hold you.
@@ -4309,6 +4414,23 @@ for (const [name, tune] of Object.entries(SONGS)) assert.equal(tune.steps, tune.
   for (let t = 0; t < 40; t++) S.movePlayer(p, t % 2 ? S.KEY.LEFT | S.KEY.JUMP | S.KEY.DASH | S.KEY.SHOOT : S.KEY.LEFT);
   assert.ok(p.g && p.y === 420 && p.ds === 0 && p.c === 0, 'no jump, dash or shot while holding it');
   assert.ok(p.f === 1 && Math.abs(p.vx + S.MAX_RUN * S.CART_PACE) < 0.01, 'facing it, at the trolley pace');
+}
+
+// Dec 8: a road's `outY` puts the out line lower (Area 18's Sorting Line stands below H + OUT_MARGIN); without it, the usual line.
+{
+  const S = await import('./site/sim.js');
+  for (const [outY, ko] of [[undefined, true], [900, false]]) {
+    const g = S.newGame();
+    S.addPlayer(g, 0);
+    S.startRound(g);
+    const p = g.players[0];
+    g.floors = [{ x: 0, y: 740, w: 2000 }];
+    if (outY) g.outY = outY;
+    Object.assign(p, { x: 1000, y: 740, vx: 0, vy: 0, g: true, i: 0 });
+    g.fx = [];
+    S.step(g, () => 0);
+    assert.equal(g.fx.some((f) => f.k === 'ko'), ko, `outY ${outY}`);
+  }
 }
 
 console.log('game sim ok');

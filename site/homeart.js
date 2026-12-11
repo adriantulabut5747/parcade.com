@@ -17,6 +17,7 @@ import * as GD from './garden.js';
 import * as FL from './homefall.js';
 import * as SV from './servers.js';
 import * as FO from './foundry.js';
+import * as MS from './machineshop.js';
 import { CAR, carRopes, carShaft, drawCar } from './worklift.js';
 
 const { rgb, blend, ell, seg, fillPts, curve } = J;
@@ -86,7 +87,7 @@ const STACK = 5585;
 // His lamps: [x, y, colour, strength]. The pendants hang a little under each ceiling.
 const LAMPS = [
   [1760, L1 - 220, 'warm', 0.7], [2200, L1 - 220, 'cold', 0.9], [2620, L1 - 220, 'cold', 0.9], [3050, L1 - 220, 'warm', 0.8], [3420, L1 - 220, 'warm', 0.8],
-  [4950, L1 - 220, 'warm', 0.6], [5380, L1 - 220, 'warm', 0.6], [5900, L1 - 220, 'cold', 1], [6380, L1 - 220, 'cold', 1], [6632, L2 - 170, 'warm', 0.7],
+  [4950, L1 - 220, 'warm', 0.6], [5380, L1 - 220, 'warm', 0.6], [5900, L1 - 220, 'warm', 1.4], [6380, L1 - 220, 'warm', 1.4], [6632, L2 - 170, 'warm', 0.7],
   [5880, L2 - 220, 'warm', 1], [6330, L2 - 220, 'warm', 0.9], [4930, L2 - 220, 'warm', 0.8], [5420, L2 - 220, 'warm', 0.6],
   // Dec 5: the control room's two, warm (it's the works, not an office) and up under its ceiling, clear of the tube cabinet.
   [2960, L2 - 252, 'warm', 0.8], [3370, L2 - 252, 'warm', 0.8], [2560, L3 - 120, 'warm', 0.6],
@@ -986,6 +987,7 @@ function fanRing(g, x, y) {
 // Dec 4: and one in the left stairwell, between its flights, for the pendant that hung through its upper flight.
 const SCONCES = [[6712, 252], [6968, 160], [2640, -104]];
 const PIC = { x: 2655, y: -440, w: 96, h: 64 };
+const SOLDIER = { x: 2692, y: -122, w: 52, h: 68 };
 const PICTURES = {
   // Greg: dark brown, white chest, muzzle and paws, his red collar, a white tip on his tail; sitting, oils on a dark ground.
   dog(g, x, y, w, h) {
@@ -1092,6 +1094,73 @@ const PICTURES = {
     g.arc(x + w * 0.745, y + h * 0.67, h * 0.045, 0, TAU);
     g.stroke();
     for (const [u, s] of [[0.06, 1], [0.1, 0.8], [0.9, 1.1], [0.95, 0.9]]) fillPts(g, '#121610', [[x + w * u - 3 * s, y + h * 0.77], [x + w * u, y + h * (0.77 - 0.16 * s)], [x + w * u + 3 * s, y + h * 0.77]]);
+  },
+  // Dec 9 (Adrian's pose, eyepatch and hair; the man is no one named): an old soldier in William's oils, aiming his pistol two-handed
+  // at you, long hair swept back off his face, a patch over his right eye, a grey greatcoat collar up. Loose strokes, signed "W".
+  soldier(g, x, y, w, h) {
+    const P = (pts) => pts.map(([u, v]) => [x + u * w, y + v * h]);
+    const X = (u) => x + u * w;
+    const Y = (v) => y + v * h;
+    g.fillStyle = vgrad(g, y, y + h, [[0, '#4a4234'], [0.55, '#2e2a22'], [1, '#1a1814']]);
+    g.fillRect(x, y, w, h);
+    glow(g, '230,196,140', X(0.3), Y(0.3), w * 0.55, 0.28);
+    // His loose background strokes, the brush dragged on the diagonal.
+    for (const [u, v, l, c] of [[0.05, 0.12, 0.3, 'rgba(200,176,130,.22)'], [0.62, 0.08, 0.34, 'rgba(170,150,110,.18)'], [0.7, 0.62, 0.3, 'rgba(120,110,90,.2)'], [0.02, 0.5, 0.22, 'rgba(190,160,110,.16)']]) {
+      seg(g, c, w * 0.05, [[X(u), Y(v + 0.06)], [X(u + l), Y(v)]]);
+    }
+    // The greatcoat: broad shoulders, collar turned up, his far arm along to the grip.
+    fillPts(g, '#3e423c', P([[0, 1], [0.02, 0.74], [0.16, 0.62], [0.34, 0.58], [0.56, 0.6], [0.76, 0.66], [1, 0.74], [1, 1]]));
+    fillPts(g, '#565a50', P([[0.16, 0.62], [0.3, 0.52], [0.36, 0.64], [0.24, 0.76]]));
+    fillPts(g, '#4a4e46', P([[0.6, 0.52], [0.54, 0.62], [0.62, 0.7], [0.68, 0.6]]));
+    // His near arm comes at you, foreshortened, the sleeve lit on top.
+    fillPts(g, '#4c5048', P([[0.46, 0.74], [0.6, 0.6], [0.74, 0.52], [0.84, 0.56], [0.76, 0.68], [0.6, 0.82]]));
+    seg(g, 'rgba(220,200,160,.3)', w * 0.03, [[X(0.52), Y(0.7)], [X(0.76), Y(0.54)]]);
+    for (const [u, v] of [[0.08, 0.86], [0.3, 0.9]]) seg(g, 'rgba(0,0,0,.25)', w * 0.025, [[X(u), Y(v)], [X(u + 0.12), Y(v - 0.08)]]);
+    // Neck, then his head, a square jaw tipped a little down along the sights.
+    fillPts(g, '#6e4a36', P([[0.36, 0.48], [0.5, 0.48], [0.5, 0.6], [0.36, 0.6]]));
+    const HEAD = P([[0.3, 0.2], [0.54, 0.19], [0.58, 0.33], [0.56, 0.45], [0.48, 0.53], [0.38, 0.53], [0.31, 0.46], [0.28, 0.33]]);
+    fillPts(g, '#9c6c52', HEAD);
+    // The shadow side of his face, the cheek's hollow, the jaw dark with stubble.
+    g.save();
+    g.beginPath();
+    HEAD.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b)));
+    g.clip();
+    fillPts(g, 'rgba(60,36,26,.6)', P([[0.47, 0.18], [0.62, 0.18], [0.62, 0.56], [0.44, 0.56], [0.5, 0.42], [0.47, 0.3]]));
+    fillPts(g, 'rgba(46,34,28,.55)', P([[0.28, 0.44], [0.6, 0.42], [0.6, 0.56], [0.28, 0.56]]));
+    g.restore();
+    // The hair: long, parted, swept back off the brow, falling past his jaw on both sides and streaming out behind.
+    fillPts(g, '#251b14', P([[0.31, 0.52], [0.24, 0.4], [0.23, 0.24], [0.3, 0.13], [0.44, 0.09], [0.56, 0.12], [0.63, 0.22], [0.62, 0.4], [0.58, 0.5], [0.56, 0.3], [0.5, 0.2], [0.42, 0.2], [0.34, 0.24], [0.3, 0.36]]));
+    fillPts(g, '#221811', P([[0.58, 0.14], [0.76, 0.1], [0.92, 0.15], [0.8, 0.2], [0.96, 0.27], [0.78, 0.28], [0.9, 0.36], [0.64, 0.34]]));
+    for (const [a, b, c, d, e, f] of [[0.6, 0.16, 0.78, 0.08, 0.97, 0.1], [0.62, 0.28, 0.8, 0.26, 0.98, 0.34], [0.62, 0.22, 0.78, 0.18, 0.93, 0.22], [0.26, 0.3, 0.2, 0.4, 0.24, 0.5]]) {
+      curve(g, 'rgba(84,62,44,.85)', w * 0.016, X(a), Y(b), X(c), Y(d), X(e), Y(f));
+    }
+    // Two loose locks fallen over his brow.
+    for (const [a, b, c, d, e, f] of [[0.4, 0.17, 0.35, 0.25, 0.37, 0.31], [0.45, 0.17, 0.47, 0.24, 0.44, 0.29]]) {
+      curve(g, '#2e2218', w * 0.02, X(a), Y(b), X(c), Y(d), X(e), Y(f));
+    }
+    curve(g, 'rgba(210,170,120,.4)', w * 0.014, X(0.3), Y(0.16), X(0.4), Y(0.1), X(0.54), Y(0.13));
+    // The patch over his right eye (your left), its strap up across the brow into the hair and back to the temple.
+    seg(g, '#100e0c', w * 0.02, [[X(0.29), Y(0.31)], [X(0.36), Y(0.33)], [X(0.57), Y(0.21)]]);
+    ell(g, '#120f0c', X(0.36), Y(0.345), w * 0.06, h * 0.035, -0.25);
+    ell(g, 'rgba(210,190,160,.3)', X(0.345), Y(0.335), w * 0.022, h * 0.008, -0.25);
+    // His left eye narrowed down the barrel under a hard brow; the nose's shadow; the mouth a flat line.
+    seg(g, '#24180f', w * 0.03, [[X(0.44), Y(0.315)], [X(0.53), Y(0.335)]]);
+    ell(g, '#120c08', X(0.485), Y(0.35), w * 0.03, h * 0.011, 0.1);
+    ell(g, 'rgba(230,220,200,.6)', X(0.478), Y(0.348), w * 0.007, h * 0.004);
+    seg(g, 'rgba(50,30,22,.7)', w * 0.014, [[X(0.43), Y(0.36)], [X(0.42), Y(0.42)], [X(0.45), Y(0.43)]]);
+    seg(g, 'rgba(36,22,16,.85)', w * 0.016, [[X(0.37), Y(0.47)], [X(0.46), Y(0.475)]]);
+    // Gloved hands round the grip, the pistol pointed at you: the slide end-on, its muzzle a black hole.
+    ell(g, '#1e1a15', X(0.7), Y(0.56), w * 0.12, h * 0.07, -0.4);
+    ell(g, '#2a241c', X(0.64), Y(0.6), w * 0.08, h * 0.05, -0.3);
+    seg(g, 'rgba(160,140,110,.35)', w * 0.012, [[X(0.62), Y(0.53)], [X(0.74), Y(0.5)]]);
+    fillPts(g, '#46484c', P([[0.66, 0.5], [0.78, 0.41], [0.9, 0.43], [0.86, 0.52], [0.72, 0.56]]));
+    fillPts(g, '#74767a', P([[0.66, 0.5], [0.78, 0.41], [0.9, 0.43], [0.78, 0.47]]));
+    ell(g, '#5e6064', X(0.87), Y(0.47), w * 0.07, h * 0.05);
+    ell(g, '#060608', X(0.87), Y(0.47), w * 0.035, h * 0.025);
+    seg(g, 'rgba(240,220,180,.5)', w * 0.012, [[X(0.8), Y(0.425)], [X(0.89), Y(0.435)]]);
+    // The light he gave it: gold on the lit cheek and brow; his initial bottom right.
+    glow(g, '240,200,140', X(0.38), Y(0.3), w * 0.13, 0.2);
+    seg(g, 'rgba(200,160,90,.75)', w * 0.012, [[X(0.83), Y(0.9)], [X(0.85), Y(0.95)], [X(0.87), Y(0.92)], [X(0.89), Y(0.95)], [X(0.91), Y(0.9)]]);
   },
 };
 // A picture on his wall centred at (x, y): the wire to its hook, its shadow, the frame (gilt, oak or black) bevelled lit top-left, the
@@ -1213,6 +1282,14 @@ function hallPictures(g) {
   g.fillRect(PIC.x - 22, py - 2, 44, 5);
   seg(g, 'rgba(255,244,214,.9)', 1, [[PIC.x - 20, py + 3.4], [PIC.x + 20, py + 3.4]]);
   glow(g, '255,230,180', PIC.x, py + 18, 50, 0.22, 24);
+  // Dec 9: his old soldier between the flights, right of the sconce, in its own picture light.
+  painting(g, SOLDIER.x, SOLDIER.y, SOLDIER.w, SOLDIER.h, 'soldier');
+  const sy = SOLDIER.y - SOLDIER.h / 2 - 6;
+  seg(g, rgb(BR[1]), 1.2, [[SOLDIER.x, sy - 6], [SOLDIER.x, sy]]);
+  g.fillStyle = vgrad(g, sy - 2, sy + 3, [[0, rgb(BR[3])], [0.5, rgb(BR[2])], [1, rgb(BR[0])]]);
+  g.fillRect(SOLDIER.x - 16, sy - 2, 32, 4);
+  seg(g, 'rgba(255,244,214,.9)', 0.9, [[SOLDIER.x - 14, sy + 2.4], [SOLDIER.x + 14, sy + 2.4]]);
+  glow(g, '255,230,180', SOLDIER.x, sy + 16, 36, 0.24, 22);
 }
 function paintWall(g, R) {
   const { x0, x1 } = R;
@@ -1360,6 +1437,8 @@ function paintWall(g, R) {
   }
   // Dec 5 (Adrian): the turret bench is his control room now (servers.js; industrial, not servers).
   if (R.k === 'range') return SV.paintServerWall(g, R, ceil, { plates, girder, rivets });
+  // Dec 9 (Adrian: upgrade the machine shop): its own wall, machineshop.js; its columns stand on the floor, drawn live.
+  if (R.k === 'shop') return MS.paintShopWall(g, R, ceil, { girder, cables, toolBoard, small });
   // The works: riveted plate, columns, girder, pipes, his cables.
   plates(g, x0 - 30, x1 + 30, yt, yb, R.k === 'lock' ? [[30, 32, 36], [60, 63, 68], [84, 88, 92], [116, 120, 124], [160, 164, 166]] : R.k === 'lab' ? [[22, 26, 28], [44, 50, 54], [64, 72, 76], [100, 110, 112], [150, 160, 160]] : R.k === 'range' || R.k === 'stair' ? CO : ST, x0 + R.y, R.k === 'range' ? 70 : 110);
   girder(g, x0 - 30, x1 + 30, ceil);
@@ -1512,23 +1591,6 @@ function paintWall(g, R) {
         g.fillRect(px - 6, R.y - 4, 12, 4);
       }
     }
-  } else if (R.k === 'shop') {
-    small(g, 6420, R.y - 110, 0.5, (c) => toolBoard(c, 0, 0, 140, 80, 71));
-    // His welding bay: a curtain of amber strips on a rail, the bottles chained to the wall behind it.
-    for (const [x, c] of [[6250, [26, 28, 30]], [6272, [92, 72, 34]]]) {
-      g.fillStyle = hgrad(g, x - 8, x + 8, [[0, rgb(blend(c, [0, 0, 0], 0.5))], [0.35, rgb(blend(c, [255, 240, 210], 0.25))], [1, rgb(blend(c, [0, 0, 0], 0.6))]]);
-      g.fillRect(x - 8, R.y - 96, 16, 96);
-      ell(g, rgb(blend(c, [255, 240, 210], 0.15)), x, R.y - 96, 8, 5);
-      g.fillStyle = rgb(BR[2]);
-      g.fillRect(x - 3, R.y - 108, 6, 10);
-    }
-    seg(g, '#1a1a1a', 1.4, [[6244, R.y - 70], [6278, R.y - 70]]);
-    seg(g, rgb(ST[3]), 4, [[6205, R.y - 212], [6435, R.y - 212]]);
-    for (let x = 6208, k = 0; x < 6430; x += 15, k++) {
-      g.fillStyle = hgrad(g, x, x + 14, [[0, 'rgba(120,70,20,.5)'], [0.4, 'rgba(200,130,50,.42)'], [1, 'rgba(90,50,16,.55)']]);
-      g.fillRect(x, R.y - 208 + (k % 3), 14, 198 - (k % 3));
-      seg(g, 'rgba(255,214,150,.18)', 1, [[x + 4, R.y - 206], [x + 4, R.y - 12]]);
-    }
   } else if (R.k === 'stair') {
     for (const px of [x0 + 40, x0 + 52]) pipe(g, px - 3, px + 3, ceil, 3, [120, 84, 46], px);
     for (const px of [x0 + 40, x0 + 52]) {
@@ -1620,6 +1682,8 @@ function steelTop(g, p) {
   g.fillStyle = vgrad(g, T * 0.35, T * 0.7, [[0, 'rgba(220,214,200,0)'], [0.5, 'rgba(220,214,200,.1)'], [1, 'rgba(220,214,200,0)']]);
   g.fillRect(p.x0, T * 0.35, p.w, T * 0.35);
   for (let x = p.x0 + 80; x < p.x1; x += 160) seg(g, rgb(ST[0], 0.7), 1, [[x, 0], [x, T]]);
+  // Dec 9: gold and black along the gear pit's edges, worn where he steps over.
+  for (const [a, b] of [[MS.PIT.x0 - 12, MS.PIT.x0], [MS.PIT.x1, MS.PIT.x1 + 12]]) if (p.y === L1 && a < p.x1 && b > p.x0) MS.hazard(g, a, 0, b - a, T, 4, 0.7);
   g.fillStyle = vgrad(g, T - 5, T, [[0, 'rgba(255,236,200,0)'], [1, 'rgba(255,236,200,.28)']]);
   g.fillRect(p.x0 - 2, T - 5, p.w + 4, 5);
 }
@@ -1685,12 +1749,58 @@ function builtFace(g, p, xa, xb, foot) {
     seg(g, rgb(ST[4], 0.3), 1, [[xa, sb + 0.5], [xb, sb + 0.5]]);
     return;
   }
-  // A ground floor: the poured foundation going down into the dark, stained by water from above, its forms' lines faint.
+  // A ground floor (Dec 9, the machine shop's pass: a poured face down into the dark read as one empty slab): a poured footing, its
+  // pour line and form ties, rust run down from the nosing's bolts, set on his mountain's rock (it's a cave), the rock dying into
+  // the dark. The rock is laid on one grid for the whole storey, so two floors' fronts (and the pit's) meet with no seam.
   const r = seeded(p.x0 + 3);
-  g.fillStyle = vgrad(g, p.y + 6, foot, [[0, rgb(CO[2])], [0.2, rgb(CO[1])], [1, '#040404']]);
-  g.fillRect(xa, p.y + 6, xb - xa, foot - p.y - 6);
-  for (let y = p.y + 34; y < foot - 20; y += 30 + r() * 10) seg(g, 'rgba(0,0,0,.14)', 1, [[xa, y], [xb, y + (r() - 0.5) * 2]]);
-  for (let x = xa + r() * 90; x < xb; x += 90 + r() * 140) glow(g, '0,0,0', x, p.y + 60, 20 + r() * 20, 0.25, 50);
+  const fy = p.y + 46;
+  const wob = (x) => 2.4 * Math.sin(x / 37 + 1.3) + 1.6 * Math.sin(x / 13.7);
+  g.fillStyle = vgrad(g, fy - 8, foot, [[0, rgb(ROCK[2])], [0.25, rgb(ROCK[1])], [1, '#030303']]);
+  g.fillRect(xa, fy - 8, xb - xa, foot - fy + 8);
+  g.save();
+  g.beginPath();
+  g.rect(xa, fy - 8, xb - xa, foot - fy + 8);
+  g.clip();
+  for (let cx = Math.floor((xa - 90) / 76); cx * 76 < xb + 90; cx++) {
+    for (let cy = 0; cy < 4; cy++) {
+      const x = cx * 76 + h2(cx, cy * 7 + 1) * 60;
+      const y = L1 + 60 + cy * 52 + h2(cx, cy * 7 + 2) * 30;
+      if (y < fy - 10) continue;
+      mass(g, x, y, 70 + h2(cx, cy * 7 + 3) * 70, 40 + h2(cx, cy * 7 + 4) * 34, blend(ROCK[1], ROCK[3], h2(cx, cy * 7 + 5) * 0.55 * (1 - cy / 4)), seeded(cx * 31 + cy * 7 + 11), 0.1);
+    }
+  }
+  g.fillStyle = vgrad(g, fy, foot, [[0, 'rgba(3,3,3,0)'], [0.35, 'rgba(3,3,3,.45)'], [1, 'rgba(3,3,3,1)']]);
+  g.fillRect(xa, fy, xb - xa, foot - fy);
+  g.restore();
+  // The footing: its foot wanders where it was poured onto the rock, the shade under it.
+  g.fillStyle = 'rgba(0,0,0,.55)';
+  g.beginPath();
+  g.moveTo(xa, fy);
+  for (let x = xa; x <= xb + 4; x += 4) g.lineTo(x, fy + 5 + wob(x));
+  g.lineTo(xb, fy);
+  g.fill();
+  g.fillStyle = vgrad(g, p.y + 6, fy + 4, [[0, rgb(CO[2])], [0.6, rgb(CO[1])], [1, rgb(blend(CO[1], CO[0], 0.6))]]);
+  g.beginPath();
+  g.moveTo(xa, p.y + 6);
+  g.lineTo(xb, p.y + 6);
+  for (let x = xb; x >= xa - 4; x -= 4) g.lineTo(x, fy + wob(x));
+  g.fill();
+  seg(g, 'rgba(0,0,0,.18)', 1, [[xa, p.y + 26], [xb, p.y + 26.5]]);
+  seg(g, 'rgba(210,204,190,.06)', 1, [[xa, p.y + 27.5], [xb, p.y + 28]]);
+  for (let x = xa + 18 + r() * 30; x < xb - 6; x += 52 + r() * 16) {
+    ell(g, 'rgba(0,0,0,.45)', x, p.y + 36, 1.7, 1.7);
+    ell(g, 'rgba(210,204,190,.07)', x + 0.5, p.y + 37.4, 1.5, 0.7);
+  }
+  for (let x = xa + 30 + r() * 80; x < xb; x += 110 + r() * 120) {
+    const len = 16 + r() * 22;
+    g.fillStyle = vgrad(g, p.y + 6, p.y + 6 + len, [[0, 'rgba(96,52,24,.32)'], [1, 'rgba(96,52,24,0)']]);
+    g.beginPath();
+    g.moveTo(x - 2, p.y + 6);
+    g.lineTo(x + 2, p.y + 6);
+    g.lineTo(x + 0.6, p.y + 6 + len);
+    g.lineTo(x - 0.6, p.y + 6 + len);
+    g.fill();
+  }
   g.fillStyle = vgrad(g, p.y + 6, p.y + 16, [[0, 'rgba(0,0,0,.5)'], [1, 'rgba(0,0,0,0)']]);
   g.fillRect(xa, p.y + 6, xb - xa, 10);
 }
@@ -2216,7 +2326,9 @@ const PROPS = [
   [2080, L1, 'drum'], [2140, L1, 'tyres'], [2600, L1, 'bench'], [2760, L1, 'hoist'], [3020, L1, 'crates'],
   // Dec 1, the kitchen garden (garden.js): his hens' coop, a drum cut into a bed, his can, the pole by the cistern, his shed.
   [3706, LAWN, 'coop'], [3885, LAWN, 'drumbed'], [3948, LAWN, 'can'], [4040, LAWN, 'pole'], [4600, LAWN, 'shed'],
-  [4790, L1, 'anvil'], [5500, L1, 'quench'], [5600, L1, 'crucibles'], [5760, L1, 'lathe'], [6150, L1, 'drill'], [6480, L1, 'press'],
+  [4790, L1, 'anvil'], [5500, L1, 'quench'], [5600, L1, 'crucibles'],
+  // Dec 9: the machine shop's (machineshop.js), the drill off the pit.
+  ...MS.MACHINES.map(([x, k]) => [x, L1, k]),
   // Dec 5, the pattern shop (was his kitchen): his band saw, the finished patterns waiting by the wall, shavings under the bench.
   [6280, L2, 'bandsaw'], [6480, L2, 'patterns'], [6125, L2, 'shavings'], [5860, L2, 'bed'], [5720, L2, 'radio'],
   // Dec 1 (Adrian: a genius's house): books piled on the floor, his globe, the chess he plays himself, the bin of crumpled tries.
@@ -2262,13 +2374,14 @@ function paintProp(g, k) {
     return GD.paintGardenProp(g, k);
   }
   if (FO.PROPS[k]) return FO.PROPS[k](g);
+  if (MS.MACHINES.some((m) => m[1] === k)) return MS.paintMachine(g, k);
   const r = seeded(k.length * 13);
   // Dec 1: his study's things drawn at your size (you stand about 52), so a pile of books is knee high, not as tall as you.
   // Same day ("continue"): his stove, icebox and armchair were about twice your scale; now yours too.
   // Then (Adrian: zoom in, everything smaller, like an interior): the rest of his house too, machines and all.
   const k0 = {
     stack: 0.4, globe: 0.55, chess: 0.7, bin: 0.55, armchair: 0.6, bandsaw: 1.35,
-    drum: 0.75, tyres: 0.8, bench: 0.7, hoist: 0.65, crates: 0.8, liftcrates: 0.8, lathe: 0.8, drill: 0.6, press: 0.7,
+    drum: 0.75, tyres: 0.8, bench: 0.7, hoist: 0.65, crates: 0.8, liftcrates: 0.8,
     generator: 0.75, pump: 0.8, ext: 0.5, radio: 0.6, stand: 0.8, panel: 0.6,
   }[k];
   if (k0) {
@@ -2591,60 +2704,7 @@ function paintProp(g, k) {
     g.fillStyle = rgb([60, 80, 40]);
     g.fillRect(-36, -30, 72, 6);
   }
-  else if (k === 'lathe' || k === 'drill' || k === 'press') {
-    // His machines in cast iron (Nov 30, redrawn round): each body lit from the lamps above, a bright edge on its top, oil and brass
-    // fittings, a machine's shadow under it. Belts from the line shaft are live.
-    const IRON = [[22, 28, 26], [44, 54, 50], [70, 84, 78], [110, 124, 116]];
-    const body = (x, y, w, h, rr = 3) => {
-      g.fillStyle = vgrad(g, y, y + h, [[0, rgb(IRON[3])], [0.12, rgb(IRON[2])], [0.6, rgb(IRON[1])], [1, rgb(IRON[0])]]);
-      g.beginPath();
-      g.roundRect(x, y, w, h, rr);
-      g.fill();
-      seg(g, 'rgba(230,236,226,.35)', 1, [[x + rr, y + 0.6], [x + w - rr, y + 0.6]]);
-      g.fillStyle = hgrad(g, x, x + w, [[0, 'rgba(0,0,0,.25)'], [0.3, 'rgba(0,0,0,0)'], [0.8, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.35)']]);
-      g.fillRect(x, y, w, h);
-    };
-    ell(g, 'rgba(0,0,0,.45)', 0, 0, 60, 5);
-    ell(g, 'rgba(20,16,10,.5)', 10, -1, 22, 3);
-    if (k === 'lathe') {
-      body(-46, -24, 10, 24, 2);
-      body(36, -24, 10, 24, 2);
-      body(-54, -38, 108, 14, 3);
-      // Ways along the bed, the headstock, the chuck, the tailstock, a carriage with its handwheel.
-      seg(g, rgb(ST[4], 0.7), 1.2, [[-50, -33], [50, -33]]);
-      body(-54, -66, 32, 28, 4);
-      g.fillStyle = hgrad(g, -22, -10, [[0, rgb(ST[2])], [0.5, rgb(ST[4])], [1, rgb(ST[1])]]);
-      g.fillRect(-22, -58, 12, 16);
-      body(28, -54, 20, 16, 3);
-      body(-4, -48, 20, 10, 2);
-      ell(g, rgb(BR[2]), 6, -32, 6, 6);
-      ell(g, rgb(BR[0]), 6, -32, 2.4, 2.4);
-      seg(g, rgb(ST[4]), 1.4, [[-10, -50], [28, -50]]);
-      ell(g, rgb(BR[3]), -38, -60, 3, 3);
-    } else if (k === 'drill') {
-      body(-26, -6, 52, 6, 2);
-      g.fillStyle = hgrad(g, -6, 6, [[0, rgb(ST[1])], [0.4, rgb(ST[4])], [1, rgb(ST[0])]]);
-      g.fillRect(-6, -112, 12, 106);
-      body(-24, -50, 40, 8, 2);
-      body(-26, -122, 46, 34, 5);
-      g.fillStyle = hgrad(g, -3, 3, [[0, rgb(ST[2])], [0.5, rgb(ST[4])], [1, rgb(ST[1])]]);
-      g.fillRect(-3, -88, 6, 24);
-      for (const a0 of [0.4, 2.5, 4.6]) seg(g, rgb(ST[3]), 2, [[14, -100], [14 + Math.cos(a0) * 14, -100 + Math.sin(a0) * 14]]);
-      for (const a0 of [0.4, 2.5, 4.6]) ell(g, rgb(BR[2]), 14 + Math.cos(a0) * 14, -100 + Math.sin(a0) * 14, 2.4, 2.4);
-      ell(g, rgb(RED), -16, -110, 2.4, 2.4);
-    } else {
-      body(-34, -96, 68, 22, 4);
-      body(-34, -74, 12, 74, 2);
-      body(22, -74, 12, 74, 2);
-      body(-22, -34, 44, 10, 2);
-      g.fillStyle = hgrad(g, -6, 6, [[0, rgb(ST[1])], [0.5, rgb(ST[4])], [1, rgb(ST[0])]]);
-      g.fillRect(-6, -74, 12, 30);
-      body(-16, -46, 32, 10, 2);
-      g.fillStyle = rgb(BR[2]);
-      g.fillRect(-30, -92, 60, 3);
-      ell(g, rgb(ST[1]), 0, -85, 12, 6);
-    }
-  } else if (k === 'generator') {
+  else if (k === 'generator') {
     // His generator (Nov 30, Adrian's pick of power): a diesel set on skids, louvred housing, fuel tank, exhaust up into the rock.
     ell(g, 'rgba(0,0,0,.5)', 0, 0, 74, 6);
     g.fillStyle = rgb(ST[0]);
@@ -2966,8 +3026,9 @@ export function drawHomeBack(g, road, seen, camp, now, you) {
   if (l < HM.POND[1] + 100 && right > HM.POND[0] - 100) GD.drawCistern(g, vx, now, () => {
     for (const pl of HM.FLOORS) if (pl.look === 'stone') stamp(g, oddArt(pl));
   });
-  // The gear pit under his shop's sliding bed.
-  if (l < 6300 && right > 5800) drawGearPit(g, vx, camp, now);
+  // The gear pit under his shop's sliding bed (Dec 9: its walls, rails and meshed gears, machineshop.js).
+  if (l < 6300 && right > 5800) MS.drawPit(g, vx, camp?.hm?.st ?? now / 33);
+  if (l < 6300 && right > 5800) onPlane(g, vx, -DZ, () => put(g, pitFace()));
   // His garden's trees, his things at the back of their floors, and the garden's lamp posts.
   if (l < HM.GARDEN[1] + 300 && right > HM.GARDEN[0] - 300) onPlane(g, vx, PROP_Z + 2, () => {
     // Never through the outside walls.
@@ -2980,6 +3041,8 @@ export function drawHomeBack(g, road, seen, camp, now, you) {
     SV.drawServerBack(g, l, right, now, you);
     for (const [x, y, k] of PROPS) if (x > l - 140 && x < right + 140) stamp(g, propArt(k), x, y);
   });
+  // The machine shop's columns, on its floor (Dec 9).
+  if (l < 6300 && right > 5800) MS.drawColumns(g, vx, l, right);
   // His hens on the left lawn (Dec 1), out of your way when you come near.
   if (l < 4100 && right > 3600) onPlane(g, vx, 4, () => GD.drawHens(g, now, you));
   // The pump's pipe (Nov 30): along the gutter, up the cavern's far wall, across under the roof and down into his tank.
@@ -3007,32 +3070,8 @@ export function drawHomeBack(g, road, seen, camp, now, you) {
   for (const d of camp?.dg ?? []) if (d[0] > l - 40 && d[0] < right + 40) footShadow(g, d[0], d[1], 22);
 }
 
-function drawGearPit(g, vx, camp, now) {
-  const st = camp?.hm?.st ?? now / 33;
-  onPlane(g, vx, 0, () => {
-    g.fillStyle = '#050505';
-    g.fillRect(5900, HM.L1 + 4, 300, 160);
-    for (const [x, y, rad, d] of [[5970, 480, 46, 1], [6080, 500, 38, -1.2], [6160, 470, 30, 1.5]]) {
-      g.save();
-      g.translate(x, y);
-      g.rotate((st * 0.04 * d) % TAU);
-      g.fillStyle = rgb(ST[2]);
-      g.beginPath();
-      for (let k = 0; k < 24; k++) {
-        const a0 = (k / 24) * TAU;
-        const rr = k % 2 ? rad : rad + 7;
-        g.lineTo(Math.cos(a0) * rr, Math.sin(a0) * rr);
-      }
-      g.fill();
-      ell(g, rgb(ST[0]), 0, 0, rad * 0.45, rad * 0.45);
-      ell(g, rgb(BR[2]), 0, 0, 5, 5);
-      g.restore();
-    }
-    g.fillStyle = vgrad(g, HM.L1, HM.L1 + 120, [[0, 'rgba(0,0,0,.2)'], [1, 'rgba(0,0,0,.85)']]);
-    g.fillRect(5900, HM.L1, 300, 140);
-  });
-}
-
+// Under the gear pit its floor's front, the same footing on the same rock as the floors either side (Dec 9).
+const pitFace = () => baked('hw-pitface', [MS.PIT.x0, MS.PIT.bot - 2, MS.PIT.x1 - MS.PIT.x0, FOOT - MS.PIT.bot + 4], (g) => builtFace(g, { x0: MS.PIT.x0, x1: MS.PIT.x1, w: MS.PIT.x1 - MS.PIT.x0, y: MS.PIT.bot, look: 'concrete' }, MS.PIT.x0, MS.PIT.x1, FOOT));
 // ---------- Live: what moves ----------
 // His lift's height as the room last sent it (Dec 5): it moves on J, not on the clock.
 let liftY = L1;
@@ -3046,7 +3085,7 @@ function drawLive(g, vx, l, right, camp, now, you) {
   for (const m of HM.MOVERS) {
     const at = moverNow(m, t, st);
     if (at.x + m.w + 80 < l || at.x - 80 > right) continue;
-    onPlane(g, vx, 0, () => drawMover(g, m, at, now));
+    onPlane(g, vx, 0, () => drawMover(g, m, at, now, vx));
   }
   // J in his lift, while it'll go (Dec 5): the keycap over its call panel.
   if (camp?.lj && HM.LIFT_X < right + 60) keycap(g, HM.LIFT_X + 26, liftY - 98 + Math.sin(now / 260) * 1.5);
@@ -3059,7 +3098,7 @@ function drawLive(g, vx, l, right, camp, now, you) {
     for (const hx of [5700, 6000, 6300, 6560]) seg(g, rgb(ST[2]), 2.4, [[hx, ceilOver(y)], [hx, y]]);
     seg(g, rgb(ST[3]), 5, [[5660, y], [6600, y]]);
     // Dec 1: down to the pulleys of the machines as scaled to you (paintProp k0).
-    for (const [x, to] of [[5760, -32], [6150, -60], [6480, -59]]) {
+    for (const [x, to] of MS.BELTS) {
       const a = (st * 0.18) % TAU;
       ell(g, rgb(ST[2]), x, y, 12, 12);
       seg(g, rgb(BR[2]), 2, [[x + Math.cos(a) * 10, y + Math.sin(a) * 10], [x - Math.cos(a) * 10, y - Math.sin(a) * 10]]);
@@ -3077,26 +3116,7 @@ function drawLive(g, vx, l, right, camp, now, you) {
     if (s.x < l - 60 || s.x > right + 60) continue;
     const c = cycle(s, st);
     const up = c.on ? 1 : c.warn;
-    onPlane(g, vx, 0, () => {
-      g.save();
-      g.beginPath();
-      g.rect(s.x - 40, s.y - 60, 80, 60);
-      g.clip();
-      g.translate(s.x, s.y + 22 - up * 26);
-      g.rotate((now / 40) % TAU);
-      g.fillStyle = rgb(ST[4]);
-      g.beginPath();
-      for (let k = 0; k < 32; k++) {
-        const a0 = (k / 32) * TAU;
-        const rr = k % 2 ? 22 : 26;
-        g.lineTo(Math.cos(a0) * rr, Math.sin(a0) * rr);
-      }
-      g.fill();
-      ell(g, rgb(ST[1]), 0, 0, 6, 6);
-      g.restore();
-      g.fillStyle = rgb(ST[0]);
-      g.fillRect(s.x - 30, s.y - 3, 60, 5);
-    });
+    onPlane(g, vx, 0, () => MS.drawSaw(g, vx, s, up, now));
   }
   // The forge's launder, the iron running, the pour and the moulds (Dec 5 revamp, foundry.js; the ladle is a line item, lineItem).
   FO.drawForgeLive(g, vx, t, now, l, right, WALL_Z);
@@ -3224,6 +3244,17 @@ function drawLive(g, vx, l, right, camp, now, you) {
     const floor = L.y > L2 ? L1 : L2;
     const ry = L.y - L.h - 26;
     onPlane(g, vx, 0, () => {
+      // Dec 9: never on the air over the gear pit, only on its bed.
+      const pit = L.shop && L.y > L2;
+      if (pit) {
+        const bed = moverNow(HM.MOVERS.find((m) => m.look === 'bed'), t, st);
+        g.save();
+        g.beginPath();
+        g.rect(l - 200, floor - 20, MS.PIT.x0 - l + 200, 40);
+        g.rect(bed.x, floor - 20, 110, 40);
+        g.rect(MS.PIT.x1, floor - 20, right - MS.PIT.x1 + 200, 40);
+        g.clip();
+      }
       for (const ix of items) {
         if (ix + L.w < L.x0 - 2 || ix > L.x1 + 2) continue;
         const a = Math.max(L.x0, ix);
@@ -3234,6 +3265,7 @@ function drawLive(g, vx, l, right, camp, now, you) {
         g.ellipse((a + b) / 2, floor, (b - a) / 2, 5, 0, 0, TAU);
         g.fill();
       }
+      if (pit) g.restore();
     });
     onPlane(g, vx, 0, () => {
       for (let hx = L.x0 + 60; hx < L.x1; hx += 240) seg(g, rgb(ST[2]), 2, [[hx, ceilOver(ry)], [hx, ry]]);
@@ -3418,7 +3450,7 @@ function keycap(g, x, y) {
   g.textBaseline = 'middle';
   g.fillText('J', x, y);
 }
-function drawMover(g, m, at, now) {
+function drawMover(g, m, at, now, vx) {
   if (m.look === 'lift') return drawLift(g, m, at);
   if (m.look === 'car') {
     // Dec 2 (Adrian: the post stood up past the car, "remove it", fix the textures): a pit lift, no posts. Two rams up out of the
@@ -3469,12 +3501,7 @@ function drawMover(g, m, at, now) {
     for (let x = at.x, k = 0; x < at.x + m.w; x += 8, k++) fillPts(g, k % 2 ? rgb(BR[2]) : '#121212', [[x, at.y + 9], [x + 8, at.y + 9], [x + 5, at.y + 14], [x - 3, at.y + 14]]);
     return;
   }
-  if (m.look === 'bed') {
-    g.fillStyle = vgrad(g, at.y, at.y + 16, [[0, rgb(ST[4])], [0.3, rgb(ST[2])], [1, rgb(ST[0])]]);
-    g.fillRect(at.x, at.y, m.w, 16);
-    for (let x = at.x + 12; x < at.x + m.w; x += 22) seg(g, rgb(ST[0]), 2, [[x, at.y + 2], [x, at.y + 14]]);
-    return;
-  }
+  if (m.look === 'bed') return MS.drawBed(g, vx, at, m.w);
   // The bridge's middle span, sliding back under the rest.
   g.fillStyle = vgrad(g, at.y, at.y + 12, [[0, rgb(ST[4])], [1, rgb(ST[1])]]);
   g.fillRect(at.x, at.y, m.w, 12);
@@ -3881,6 +3908,7 @@ function lightMap() {
     glow(m, '255,214,160', x, y, 34, 0.6, 30);
   }
   glow(m, '255,214,160', PIC.x, PIC.y, 80, 0.5, 52);
+  glow(m, '255,220,170', SOLDIER.x, SOLDIER.y, 56, 0.6, 46);
   glow(m, '255,196,140', 6790, 170, 240, 0.22, 240);
   // Dec 6: his lift's roof lamp at the balcony's end, the car warm in the dark round it.
   glow(m, '255,200,140', HM.TOP_LIFT.x + CAR.w / 2, L3 - 60, 140, 1, 90);
@@ -3921,6 +3949,10 @@ function lightMap() {
   glow(m, '255,220,170', 1760, L1 - 50, 120, 0.7, 80);
   // Enough to see a fighter by on every floor.
   for (const f of HM.FLOORS) for (let x = f.x + 20; x < f.x + f.w; x += 80) glow(m, '150,148,150', x, f.y - 22, 70, 0.3, 40);
+  // Dec 9, the machine shop: its own lamps, then its shade multiplied (columns, machines, the ceiling, the pit's depth).
+  MS.lightShop(m);
+  m.globalCompositeOperation = 'multiply';
+  MS.shadeShop(m);
   // Shade's cave to the left: untouched (white), fading into his light.
   m.globalCompositeOperation = 'source-over';
   m.fillStyle = hgrad(m, bx, FROM + 260, [[0, 'rgb(255,255,255)'], [0.4, 'rgba(255,255,255,1)'], [1, 'rgba(255,255,255,0)']]);
@@ -3948,6 +3980,7 @@ function lightMap() {
   // Dec 5: the laser run's red, faint over its floor (the lasers themselves are drawn live).
   glow(a, '255,60,40', (HM.LASERS.x0 + HM.LASERS.x1) / 2, L3 - 40, 380, 0.07, 60);
   SV.glowServers(a);
+  MS.glowShop(a);
   glow(a, '255,236,200', 3990, L3 + 46, 80, 0.3, 30);
   a.fillStyle = vgrad(a, L3 + 46, L2, [[0, 'rgba(255,236,200,.12)'], [1, 'rgba(255,236,200,0)']]);
   a.beginPath();

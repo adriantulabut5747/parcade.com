@@ -45,6 +45,13 @@ A stutter is almost always one long frame, not a slow average. Look for these fi
    **Don't cut it:** cutting it changes the look. Report it with the numbers and who draws what (`WHO=1`).
 6. **Eviction margins.** Caches dropped some way behind you get rebaked when you double back. Report it; bake-ahead covers most of it.
 7. **CPU per frame** (save/restore, a few hundred drawImage calls) is usually 3-5 ms and not the problem. Say so if it isn't.
+8. **A film's zoom raises the bakes' sharpness** (Dec 9, Area 13's catch). Caches keyed on the transform's scale (`Q = getTransform().a`)
+   want sharper pictures as a film pushes in, so every tile on screen rebakes mid-move, two or three a frame, and again on the next push.
+   **Fix:** near the film's spot, bake ahead at the closest shot's sharpness (huntart.js `warm`: `Q = keep * 3.1`).
+9. **A scratch canvas sized to the view** (`if (M.width !== w) M = canvas(w, h)`) is remade every frame of a zoom. **Fix:** only grow
+   it and draw from its corner (huntart.js's light map). drownway.js and homeart.js (`MC`, `LOS`) still have the old line.
+10. **Web Audio nodes made per sound.** A `ConvolverNode`'s buffer costs 10-17 ms on the main thread to set. Share one, made at start
+   (audio.js `hallIn`).
 
 ## Step 1: find the area's drawing
 
@@ -219,8 +226,27 @@ Plain words, worst first:
 - Canvas state carries from one painter to the next. A clip needs `save`/`restore`, which resets fill and stroke styles. Check that
   the next painter doesn't read leftovers (Larchfall's don't: carrying them over was tried, changed nothing, and was taken out).
 - A teleport over a pit drops you back in; pick a spot on solid ground.
+- **Check the test Chrome first** (Dec 9). Test scripts killed by a timeout, and the 13 of 27 that never close their tab, leave game tabs
+  running at 60 fps. 37 of them used ~92% of a core of Adrian's Ryzen 3 2200G (4 cores) plus the GPU while he played, which was most of
+  "Larchfall so laggy". Count them (`curl -s http://127.0.0.1:9333/json/list`) and close the ones nobody holds: a tab still listing
+  `webSocketDebuggerUrl` has no test attached. `.claude/hooks/sweep-tabs.mjs` does that before and after any browser-test command, once
+  it's registered in `.claude/settings.json`.
+- film-perf's own save must carry the current save version (`v: 12` since Dec 8); an older one fails to open the road.
 
 ## Log
+
+**Area 13, the cage's start (Dec 9).** Files: huntart.js, audio.js, catch.js, client.js, style.css. His: "it stutters and lags ... no
+cuts or stutters".
+
+| Cause | Before | After |
+|---|---|---|
+| A convolver per hall sound (mine, earlier Dec 9) | 9-17 ms each, 10 in the film's first seconds | one shared, made at start |
+| Light map scratch remade every zoom step | a new canvas a frame for the whole film | only grows |
+| Tiles rebaked as the camera pushed in | 9 bakes, 2-3 a frame, at the start and again | baked ahead at the film's sharpness near the hall |
+
+- Normal speed, walking into the trap: worst frame 67-117 ms before, 17 ms after (12 s of the film at 60 fps).
+- 4x: the quality step's own rebakes remain (by design); the film's start one 67 ms frame.
+- A 1760 px teleport into the hall: 100 ms (everything new on screen), then 50, 33, 33 while the warm-up bakes; a walk spreads them.
 
 **Area 9, past the Kill Pit (Dec 5).** Files: heroes.js, killpit.js, mossart.js, mosslife.js.
 
@@ -254,3 +280,18 @@ bake-profile.mjs is new.
 - Pixel diff of every chunk, old against new: within about 0.1% of pixels, nearly all by 8 levels or less.
 - Fill about 11 screens a frame, left as is: sky, six parallax layers 3.6, two sun glows 1.5, fog 1, vignette 1, chunks 1.6.
 - Found on the way, not touched: a hard vertical light edge where the Way Down's mouth meets the first yard (old code too).
+
+**Area 5, Larchfall again (Dec 9).** His: "so laggy and it stutters a lot ... find the real culprit, I'm ready to drop some stuff".
+Files: client.js `heroFrame`; browser-tests/film-perf.mjs (`v: 12` save, `TOTAL=n` prints the top functions by total time);
+.claude/hooks/sweep-tabs.mjs.
+
+| Cause | Before | After |
+|---|---|---|
+| 37 leftover test tabs running the game | ~92% of a core nonstop, plus GPU | closed (0%) |
+| Every road foe drawn and lit every frame wherever he stood | `litHero` 23% of time at 4x by x 6000 | skipped beyond 300 off the screen's sides (roads, no film) |
+
+- Normal speed, headless on his own GTX 1660 Ti at 1920x1080: 60 fps, p99 17 ms everywhere, before and after (it was never the drawing).
+- 4x, x 6000 right: 41 fps, quality down to 1.12 → 55 fps, quality held at 1.75. x 9600: 32 → 41-44 fps.
+- Left as is: the people still on screen (`litHero` about 10% of a frame at 4x per person: its layer, tint and rim), the back (about 10%),
+  the over layer (about 9%), the boys' first-sight sprite bakes (125 in the first 9 s at the far end, once per page load).
+

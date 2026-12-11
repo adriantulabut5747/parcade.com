@@ -244,3 +244,324 @@ export function drawFire(g, x, y, ms, now, seed = 0, w = 26, s = 1) {
   }
   g.globalAlpha = 1;
 }
+
+// ---------- Area 13's club (Dec 9, Adrian: "revamp that rocket launcher, the rocket, and smokes, particles and the way it goes boom, add
+// cinematography") ----------
+// The rocket man's launcher, his rockets, their smoke and the blasts indoors (the officers' club, station.js `drawRocketMan`). Area 1's
+// rocket above is left as he saw it. Glows are paint.js's cached sprites; nothing makes a gradient per frame. Every look and number mine.
+const INK0 = '#0b0b0e';
+function tube(g, x0, x1, r, fill) {
+  g.beginPath();
+  g.roundRect(x0, -r, x1 - x0, r * 2, Math.min(r, 2));
+  g.fillStyle = fill;
+  g.fill();
+  g.strokeStyle = INK0;
+  g.lineWidth = 0.9;
+  g.stroke();
+}
+// The launcher, held at its grip, pointing +x (the caller turns and flips it). kick 0-1: the recoil just after a shot (it rides back and
+// up); loaded: a warhead in its mouth. Original: a long olive tube flared at the back into a sooty venturi, a box sight with a gold-rimmed
+// lens, a pistol grip and a fore-grip under it, a rubber shoulder pad, Parcademy's gold band near the mouth, a sling hanging.
+export function drawLauncher(g, kick = 0, loaded = true) {
+  g.save();
+  g.translate(-kick * 4, 0);
+  g.rotate(-kick * 0.12);
+  // The sling, sagging under it.
+  g.strokeStyle = '#2a2418';
+  g.lineWidth = 1.3;
+  g.beginPath();
+  g.moveTo(-14, 3.6);
+  g.quadraticCurveTo(2, 15, 16, 3.6);
+  g.stroke();
+  // The venturi: a flared cone at the back, its throat black with soot.
+  shape(g, '#3b4030', [[-24, -4], [-31, -6.6], [-31, 6.6], [-24, 4]], 0.9);
+  shape(g, '#16161a', [[-30.2, -5.4], [-31.4, -5.8], [-31.4, 5.8], [-30.2, 5.4]], 0.4);
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  g.fillRect(-30, -5.6, 3, 11.2);
+  // The tube, lit along its top, shade along its belly; two darker straps.
+  tube(g, -25, 24, 4.2, '#4b5236');
+  g.fillStyle = 'rgba(232,236,200,.32)';
+  g.fillRect(-23, -3.4, 45, 1.1);
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  g.fillRect(-23, 1.8, 45, 2);
+  for (const sx of [-17, 9]) {
+    g.fillStyle = '#383d29';
+    g.fillRect(sx, -4.2, 3, 8.4);
+    g.strokeStyle = 'rgba(0,0,0,.5)';
+    g.lineWidth = 0.5;
+    g.strokeRect(sx, -4.2, 3, 8.4);
+  }
+  // Parcademy's band near the mouth, and the mouth's ring.
+  g.fillStyle = '#c9a24a';
+  g.fillRect(17, -4.2, 2.2, 8.4);
+  tube(g, 23, 26, 4.9, '#353a28');
+  // The shoulder pad.
+  shape(g, '#1e1d1f', [[-12, 4.2], [-4, 4.2], [-4, 7.6], [-11, 7.6]], 0.6);
+  // The pistol grip and its guard, the fore-grip.
+  shape(g, '#26241f', [[-2, 4], [3, 4], [1.6, 12], [-3, 11.4]], 0.7);
+  g.strokeStyle = INK0;
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.arc(3.4, 6.4, 2.6, -0.2, Math.PI * 0.95);
+  g.stroke();
+  shape(g, '#26241f', [[12, 4], [15.4, 4], [14.6, 10], [11.6, 9.6]], 0.7);
+  // The box sight: a dark block on a rail, a gold-rimmed lens with a cold glint.
+  shape(g, '#2a2c2e', [[-6, -4.4], [6, -4.4], [6, -9.6], [-6, -9.6]], 0.8);
+  g.fillStyle = 'rgba(255,255,255,.12)';
+  g.fillRect(-5, -9, 10, 1);
+  g.beginPath();
+  g.arc(6.4, -7, 2.3, 0, TAU);
+  g.fillStyle = '#c9a24a';
+  g.fill();
+  g.beginPath();
+  g.arc(6.4, -7, 1.5, 0, TAU);
+  g.fillStyle = '#5a7088';
+  g.fill();
+  g.fillStyle = 'rgba(220,236,255,.85)';
+  g.fillRect(6.6, -8, 0.8, 0.8);
+  // The warhead in its mouth.
+  if (loaded) {
+    g.beginPath();
+    g.moveTo(25.5, -3.8);
+    g.quadraticCurveTo(31, -4.2, 35, -1.2);
+    g.lineTo(36.4, 0);
+    g.lineTo(35, 1.2);
+    g.quadraticCurveTo(31, 4.2, 25.5, 3.8);
+    g.closePath();
+    g.fillStyle = '#556040';
+    g.fill();
+    g.strokeStyle = INK0;
+    g.lineWidth = 0.8;
+    g.stroke();
+    g.fillStyle = 'rgba(236,240,200,.35)';
+    g.fillRect(27, -2.8, 6, 0.9);
+    g.fillStyle = '#c9a24a';
+    g.fillRect(28, -3.9, 1.2, 7.8);
+  }
+  g.restore();
+}
+
+// A rocket in flight indoors, ms since it left the tube. The first ~90 ms it coasts out on the kick charge, motor dark; then the motor
+// lights with a flare and burns: a long plume with bright shock diamonds in it, a white-hot throat, sparks spat back; the body spins (its
+// stripe runs round it). This is the thing itself; station.js lights the room round it.
+export function drawHallRocket(g, x, y, a, now, ms) {
+  const lit = ms > 90;
+  const flare = lit ? Math.max(0, 1 - (ms - 90) / 140) : 0;
+  const f = 0.8 + 0.14 * Math.sin(now / 11) + 0.06 * Math.sin(now / 4.7);
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.scale(1.25, 1.25);
+  if (lit) {
+    // The plume: orange, a yellow cone, three shock diamonds fading back, the throat; bigger as it lights.
+    const L = 1 + flare * 0.8;
+    glow(g, '255,110,36', -34 * L, 0, 30 * f * L, 0.5, 6 * f);
+    glow(g, '255,190,80', -24, 0, 15 * f * L, 0.9, 3.6);
+    for (let k = 0; k < 3; k++) glow(g, '255,236,190', -21 - k * 7.5, 0, 3.2 - k * 0.6, 0.9 - k * 0.25, 2.2 - k * 0.4);
+    glow(g, '255,253,240', -16, 0, 5.5, 1, 2.6);
+    // Sparks spat back out of the nozzle.
+    for (let i = 0; i < 5; i++) {
+      const u = ((now / 70 + i * 0.37 + hash(i)) % 1);
+      g.fillStyle = `rgba(255,${200 + Math.floor(40 * (1 - u))},120,${(1 - u).toFixed(2)})`;
+      g.fillRect(-18 - u * 30, (hash(i + 3) - 0.5) * u * 10, 1.6, 1);
+    }
+  } else glow(g, '230,226,220', -14, 0, 6, 0.4, 4);
+  // Fins: the near pair swept back, the far one edge-on.
+  shape(g, '#2b2e33', [[-12, -0.6], [-17, -1], [-17, 1], [-12, 0.6]], 0.6);
+  for (const s of [-1, 1]) shape(g, s < 0 ? '#3d4148' : '#2a2d33', [[-9, s * 1.4], [-15.5, s * 6], [-17, s * 6], [-14, s * 1.4]], 0.6);
+  // The motor tube and its nozzle; a spinning stripe.
+  shape(g, '#3a3e45', [[-14, -1.9], [-2, -1.9], [-2, 1.9], [-14, 1.9]], 0.7);
+  g.fillStyle = 'rgba(214,222,236,.55)';
+  g.fillRect(-13, -1.5, 10, 0.7);
+  const sp = (now / 30) % 1;
+  g.fillStyle = 'rgba(0,0,0,.4)';
+  g.fillRect(-13 + sp * 9, -1.9, 1.4, 3.8);
+  shape(g, '#1c1e22', [[-15.6, -2.4], [-14, -2.2], [-14, 2.2], [-15.6, 2.4]], 0.5);
+  // The warhead: olive ogive, lit shoulder, gold band, fuse.
+  g.beginPath();
+  g.moveTo(-2.5, -3.6);
+  g.quadraticCurveTo(4, -4.6, 8.5, -1.7);
+  g.lineTo(11, -0.8);
+  g.lineTo(11, 0.8);
+  g.lineTo(8.5, 1.7);
+  g.quadraticCurveTo(4, 4.6, -2.5, 3.6);
+  g.closePath();
+  g.fillStyle = '#556040';
+  g.fill();
+  g.strokeStyle = INK0;
+  g.lineWidth = 0.9;
+  g.stroke();
+  g.fillStyle = 'rgba(236,240,200,.4)';
+  g.fillRect(-1, -3.1, 8, 1);
+  g.fillStyle = '#c9a24a';
+  g.fillRect(1, -4.2, 1.5, 8.4);
+  shape(g, '#9aa1ab', [[11, -0.9], [13.6, -0.4], [13.6, 0.4], [11, 0.9]], 0.5);
+  if (flare > 0) glow(g, '255,240,200', -16, 0, 26 * flare, 0.8 * flare, 18 * flare);
+  g.restore();
+}
+
+// The smoke a rocket leaves, kept by the page after it's gone (Dec 9: the trail used to vanish with the rocket). Each trail is a list of
+// points [x, y, born ms]; puffs swell, rise and drift, lit orange off the motor while fresh, then grey, hanging in the room a while.
+export const HALL_TRAIL_LIFE = 3600;
+export function drawHallTrail(g, pts, now) {
+  for (let i = 0; i < pts.length; i++) {
+    const [px, py, born] = pts[i];
+    const age = now - born;
+    if (age > HALL_TRAIL_LIFE || age < 0) continue;
+    const u = age / HALL_TRAIL_LIFE;
+    const j = hash(i * 1.7 + px * 0.01);
+    const r = 4 + age * 0.006 + j * 4;
+    const x = px + (j - 0.5) * age * 0.012;
+    const y = py - age * 0.009 - hash(i + 1) * age * 0.005;
+    const a = (1 - u) ** 1.5;
+    if (age < 160) glow(g, '255,170,90', x, y, r + 5, 0.75 * (1 - age / 160));
+    glow(g, age < 700 ? '200,198,196' : '120,118,122', x, y, r * 1.6, 0.42 * a);
+    glow(g, '232,230,226', x - r * 0.25, y - r * 0.3, r * 0.8, 0.22 * a);
+  }
+}
+
+// A blast indoors at (x, y), y the floor or surface it meets; ms since; seed its own; layer 'world' (debris, smoke, dust: lit by the
+// room's light) or 'glow' (the flash, fireball, sparks and embers, added over the light). ceil: the ceiling the smoke rolls along;
+// pit: [x0, x1] where the floor has gone (debris falls on down there).
+export const HALL_BLAST_MS = 9000;
+export function drawHallBlast(g, x, y, ms, seed, layer, ceil, pit = null, k = 1) {
+  if (ms < 0 || ms > HALL_BLAST_MS) return;
+  const e = ms / 1000;
+  if (layer === 'glow') {
+    // The flash, then the fireball: lobes swelling out and up, white to gold to orange, a dark red edge, gone into the smoke by 1.1 s.
+    if (ms < 140) glow(g, '255,250,236', x, y - 24 * k, 150 * k, 1 - ms / 140, 110 * k);
+    if (ms < 1100) {
+      const u = ms / 1100;
+      for (let i = 0; i < 8; i++) {
+        const ang = -Math.PI / 2 + (hash(seed + i) - 0.5) * 2.8;
+        const d = (12 + 40 * hash(seed + i + 9)) * (1 - Math.exp(-ms / 140)) * k;
+        const lx = x + Math.cos(ang) * d;
+        const ly = y - 14 * k + Math.sin(ang) * d * 0.75 - u * 46 * k;
+        const r = (18 + 18 * hash(seed + i + 4)) * (0.6 + 0.6 * Math.sqrt(u)) * k;
+        const a = (1 - u) ** 1.4;
+        glow(g, '190,60,24', lx, ly, r * 1.3, 0.55 * a * Math.min(1, u * 3));
+        glow(g, '255,140,44', lx, ly, r, 0.85 * a);
+        glow(g, '255,220,130', lx, ly + r * 0.1, r * 0.6, a * (1 - u));
+        if (u < 0.3) glow(g, '255,252,238', lx, ly, r * 0.4, 1 - u / 0.3);
+      }
+    }
+    // Sparks: streaks flying out and falling, gone in a second.
+    if (e < 1.1) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.lineWidth = 1.3;
+      for (let i = 0; i < 26; i++) {
+        const ang = -Math.PI / 2 + (hash(seed + i * 5.3 + 90) - 0.5) * 3.1;
+        const v = (240 + 420 * hash(seed + i + 91)) * k;
+        const vx = Math.cos(ang) * v;
+        const vy = Math.sin(ang) * v + 900 * e;
+        const px = x + Math.cos(ang) * v * e;
+        const py = y - 10 + Math.sin(ang) * v * e + 450 * e * e;
+        g.globalAlpha = Math.max(0, 1 - e / 1.1);
+        g.strokeStyle = i % 3 ? '#ffd35c' : '#fff1c4';
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(px - vx * 0.03, py - vy * 0.03);
+        g.stroke();
+      }
+      g.restore();
+    }
+    // Embers: drifting down slow, flickering, for three seconds.
+    if (e < 3.4) for (let i = 0; i < 16; i++) {
+      const h1 = hash(seed + i * 2.3 + 200);
+      const born = 0.15 + h1 * 0.4;
+      const age = e - born;
+      if (age < 0) continue;
+      const px = x + (hash(seed + i + 201) - 0.5) * 160 * k + Math.sin(age * 3 + i) * 8;
+      const py = y - (60 + 80 * hash(seed + i + 202)) * k + age * age * 14 + age * 10;
+      const fl = 0.6 + 0.4 * Math.sin(ms / 50 + i * 3);
+      glow(g, '255,150,60', px, Math.min(py, y - 2), 2.2, fl * Math.max(0, 1 - age / 3));
+    }
+    return;
+  }
+  // The smoke: billows born over the first 0.8 s, rising to the ceiling and rolling out along it, lit from under while it burns.
+  for (let i = 0; i < 12; i++) {
+    const born = 40 + i * 65;
+    const age = (ms - born) / 1000;
+    if (age < 0) continue;
+    const h1 = hash(seed + i * 7.1);
+    const h2 = hash(seed + i * 3.7 + 1);
+    const rise = (50 + 160 * h1) * (1 - Math.exp(-age * 1.2)) + age * (12 + 10 * h2);
+    let py = y - (16 + rise) * k;
+    const roof = ceil + 26 + h2 * 30;
+    let px = x + (h2 - 0.5) * 60 * k + age * 8 * (h1 - 0.4);
+    // Along the ceiling once it gets there.
+    if (py < roof) {
+      px += (h1 < 0.5 ? -1 : 1) * (roof - py) * 0.9;
+      py = roof;
+    }
+    const r = (16 + 14 * h1 + age * 12) * k;
+    const a = Math.min(1, age * 3) * Math.max(0, Math.min(1, 1 - (age - 3) / 5));
+    glow(g, '40,36,38', px, py, r * 1.25, 0.6 * a);
+    glow(g, '92,88,90', px - r * 0.25, py - r * 0.3, r * 0.72, 0.3 * a);
+    if (age < 1.4) glow(g, '255,130,50', px, py + r * 0.35, r * 0.85, 0.42 * (1 - age / 1.4) * a);
+  }
+  // Dust kicked along the floor both ways.
+  const dust = Math.min(1, e * 5) * Math.max(0, 1 - (e - 1.2) / 3);
+  for (const d of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const reach = (40 + i * 40) * (1 - Math.exp(-e * 2.2)) * k;
+    glow(g, '150,132,112', x + d * reach, y - 8 - i * 3, (26 + i * 10) * k, 0.4 * dust * (1 - i * 0.2), (12 + i * 4) * k);
+  }
+  // The shock ring flat on the floor.
+  if (ms < 300) {
+    const u = ms / 300;
+    g.save();
+    g.globalAlpha = (1 - u) * 0.6;
+    g.strokeStyle = '#f2e6d0';
+    g.lineWidth = 3 * (1 - u) + 1;
+    g.beginPath();
+    g.ellipse(x, y - 1, (20 + 170 * u) * k, (5 + 14 * u) * k, 0, 0, TAU);
+    g.stroke();
+    g.restore();
+  }
+  // Debris: splinters of board, chunks of plaster and parquet, thrown up and out, tumbling, coming down onto the floor (or on down into
+  // the hole where the floor's gone), lying a moment, then gone.
+  if (e < 2.6) {
+    g.save();
+    for (let i = 0; i < 30; i++) {
+      const h1 = hash(seed + i * 1.3 + 40);
+      const h2 = hash(seed + i * 2.9 + 41);
+      const vx = (h1 - 0.5) * 460 * k;
+      const vy = -(220 + 440 * h2) * k;
+      let px = x + vx * e;
+      let py = y - 8 + vy * e + 0.5 * 980 * e * e;
+      const over = pit && px > pit[0] && px < pit[1];
+      let rot = e * (5 + 12 * h1);
+      if (!over && py > y - 2) {
+        // Landed: where it came down, lying.
+        const tl = (-vy + Math.sqrt(vy * vy + 2 * 980 * 6)) / 980;
+        px = x + vx * tl;
+        py = y - 2;
+        rot = tl * (5 + 12 * h1);
+      }
+      g.globalAlpha = Math.max(0, Math.min(1, 1 - (e - 1.8) / 0.8));
+      const kind = i % 3;
+      g.save();
+      g.translate(px, py);
+      g.rotate(rot);
+      if (kind === 0) {
+        g.fillStyle = INK0;
+        g.fillRect(-5.5 * k, -1.4, 11 * k, 2.8);
+        g.fillStyle = h2 < 0.5 ? '#8a6038' : '#b08654';
+        g.fillRect(-5 * k, -0.9, 10 * k, 1.8);
+      } else if (kind === 1) {
+        g.fillStyle = INK0;
+        g.fillRect(-2.6 * k, -2.2 * k, 5.2 * k, 4.4 * k);
+        g.fillStyle = h2 < 0.5 ? '#9a8a72' : '#7a6c5a';
+        g.fillRect(-2 * k, -1.6 * k, 4 * k, 3.2 * k);
+      } else {
+        g.fillStyle = INK0;
+        g.fillRect(-3.4 * k, -1.8, 6.8 * k, 3.6);
+        g.fillStyle = '#6a4428';
+        g.fillRect(-2.8 * k, -1.2, 5.6 * k, 2.4);
+      }
+      g.restore();
+    }
+    g.restore();
+  }
+}

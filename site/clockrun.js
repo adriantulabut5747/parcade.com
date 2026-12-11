@@ -1,16 +1,20 @@
 // Area 13's run from the cage (Dec 1, sixth build: "The Old Station"; layout clockmap.js, art station.js). What campaign.js's createRoad
 // can't do itself. It calls `start` when the cage opens, `before` ahead of each step (the train's cars), `after` it (dogs, the hatch, the
 // door, soldiers, the rocket man, the train ride, the window), `reset` at a respawn and `camp` for the page. `after` says 'caught' (back to
-// the flag) or 'done' (you're through room 6's window).
+// the flag) or 'done' (through room 6's garage door, Dec 9; it was room 6's window).
 // Adrian's: the dogs (a bite is the flag), soldiers whose rounds only knock you (on the train they knock you off), the rocket opening the
 // hole, the train under it, the window you jump into, the train stopping once you're in. Every rule and number mine, unseen.
-import { GUNS, KEY, KNOCK_UP, PH, PISTOL, PW, RIFLE, WALL_H, push } from './sim.js';
+import { GUNS, KEY, KNOCK_UP, PH, PISTOL, PW, RIFLE, WALL_H, WALL_W, push } from './sim.js';
+import { createGarage, deckFrom, roomTop } from './garagerun.js';
 import {
-  BENCH, CEIL, CREAK, KNOCK, LIP, RIDERS, RIDER_VX, FREE, GREG_AT, HALL, HATCHES, LAMP_EVERY, LAMPS, RACK_GO, SHELVES, lampFoot, PITCH, ROCKET, ROOF, SHAFT, SILL, SLAM, TOP, TRAIN, TUNNEL, WALL, WINDOW, carX, prog,
+  BENCH, CEIL, CREAK, KNOCK, LIP, RIDERS, RIDER_VX, FREE, GREG_AT, HALL, HATCHES, LAMP_EVERY, LAMPS, RACK_GO, SHELVES, lampFoot, PITCH, ROCKET, ROOF, SHAFT, SILL, SLAM, TOP, TRAIN, TUNNEL, WALL, WINDOW, carX, prog, BAY, BAY_FLOORS, BAY_WALLS, BAY_PACK, BAY_CHASE,
+  BED, CAR_TOPS, CATWALK, CONSIST, COACHES, FRONT_K, GUN, LOOSE, LOOP, ONCOMING, RIDER_DOWN, loopLook, looseDrift,
 } from './clockmap.js';
 
 const HUMAN = 0;
 const FALL_AT = 700;
+// Dec 9 (the freight's decks sit low): below every car's top, between two cars, the line has you.
+const LOST = BED - 12;
 // The dogs. You run 6.5 a step, so even a yapper only catches you if you stop or slip. w, h: the body; leap: off an edge; up: up a row.
 export const KINDS = [
   { k: 'hound', run: 5.6, w: 23, h: 20, leap: -15, up: -17, carry: 1.3 },
@@ -69,7 +73,8 @@ const MAN_GAP = 34;
 // you're still there), he recovers till `CUT_END`, then again no sooner than `SWING_EVERY` from the last.
 const GUARD_NEAR = 90;
 const GUARD_FAR = 320;
-const GUARD_NEAR_RUN = 2.6;
+// Dec 9 (Adrian: too slow close up; a little faster, still a little slower than you): Greg's and the Garage pack's close pace.
+const GUARD_NEAR_RUN = 5.2;
 const GUARD_FAR_RUN = 8.4;
 const GUARD_UNDER = 1.4;
 const CUT_START = 40;
@@ -108,9 +113,20 @@ export const FORK_FRONT = 46;
 
 export function createClock({ game, me, floors, keys }) {
   // The train's cars, and room 6's floor (off the map until its window comes): floors the room moves itself.
-  const cars = Array.from({ length: TRAIN.n }, (_, k) => ({ x: carX(k), y: ROOF, w: TRAIN.car, kind: 'car', ck: true, car: k }));
-  const room6 = { x: 1e6, y: SILL, w: WINDOW.w, kind: 'room6', ck: true };
-  floors.push(...cars, room6);
+  // Dec 9: each car's tops (clockmap.js CAR_TOPS): one for a coach, more for the freight; `cars` holds each car's first. Before you land
+  // they're all coaches running round (`laid` false); once you're on, the freight's own (it's well off the screen ahead then).
+  // The cycling cars (Dec 9) take any of LOOP's looks, crate loads among them, so each has room for the most tops any of those has.
+  const most = Math.max(...LOOP.map((l) => (CAR_TOPS[l] ?? CAR_TOPS.coach).length));
+  const pieces = Array.from({ length: TRAIN.n }, (_, k) => Array.from({ length: k < COACHES ? most : (CAR_TOPS[CONSIST[k]] ?? CAR_TOPS.coach).length }, () => ({ x: 1e6, y: ROOF, w: TRAIN.car, kind: 'car', ck: true, car: k })));
+  const cars = pieces.map((p) => p[0]);
+  const bits = pieces.flat();
+  let laid = false;
+  // Dec 9: room 6 is the Garage (clockmap.js `BAY`, rules garagerun.js): its sill under the window and its floors ride in with the window,
+  // and stand once you're in.
+  const room6 = { x: 1e6, y: SILL, w: BAY.stair[0] + 20, kind: 'room6', ck: true, solid: true };
+  const bay = BAY_FLOORS.map((f) => ({ x: 1e6, y: SILL + f.y, w: f.x1 - f.x0, kind: 'bay', ck: true, f, ...(f.ramp ? { ramp: f.ramp } : {}), ...(f.solid ? { solid: true } : {}) }));
+  floors.push(...bits, room6, ...bay);
+  const garage = createGarage({ game, me, keys });
   let tick = 0;
   let dogs = [];
   let nextId = 5000;
@@ -136,6 +152,15 @@ export function createClock({ game, me, floors, keys }) {
   let shift = 0;
   let rideT = null;
   let portal = null;
+  // Dec 9: steps since the coupling went (null: whole), the oncoming train ({ x, t } once it's come), the whistle, the rocket gunner.
+  let looseT = null;
+  let onc = null;
+  let horn = false;
+  let gun = null;
+  // The car you last landed on (null till you have).
+  let landK = null;
+  // Dev (`toTrain` calm): the window held off, for stills of the cars.
+  let still = false;
   let glass = false;
   let done = false;
   let flagAt = 0;
@@ -149,6 +174,13 @@ export function createClock({ game, me, floors, keys }) {
   let hold = null;
   let knocked = false;
   let riderQ = [];
+  // When the rocket man last fired.
+  let lastShot = -999;
+  // Room 6 (Dec 9): the pack still to come through the window after you, how many are in so far (each one's place in the line), and the
+  // road's own floors taken out of play while you're in the Garage (the station's rooms stand over it in the world: Adrian walked on air).
+  let bayQ = [];
+  let bayN = 0;
+  let stash = null;
 
   const newDog = (x, y, f, kind, more = {}) => ({ id: nextId++, x, y, vx: 0, vy: 0, f, g: true, kind, look: kind < 0 ? 0 : 1 + (nextId % 4), t: 0, near: 0, wake: 0, out: 0, ...more });
   const spec = (d) => d.spec ?? (d.kind < 0 ? GREG : KINDS[d.kind]);
@@ -176,6 +208,15 @@ export function createClock({ game, me, floors, keys }) {
 
   // Walls the page doesn't draw: the hall's west wall till the rocket, the shaft's far side, the door you slammed (till it bursts).
   const wall = (id, x, y, more) => ({ id, o: -1, x, y, hp: 1e9, t: 1e9, full: 1e9, riser: 1, block: 1, ...more });
+  // Dec 8, very last (Adrian: before the last swing two of the soldiers jump at you too, his hammer throws them as well, all three land on
+  // the train): when they jump (steps into the beat), and the most steps they're in the air.
+  const LEAP_AT = 16;
+  const LEAP_MAX = 20;
+  // The lip's beat (knock.js), in steps: the page's strike is due by KNOCK_LATE, the whole beat over by KNOCK_GIVE_UP.
+  const KNOCK_LATE = 60;
+  const KNOCK_GIVE_UP = 240;
+  // The armoury's loading door: its head this far over the lip (station.js ARMS_HEAD).
+  const DOOR_HEAD = 108;
   function setWalls() {
     game.walls = game.walls.filter((w) => !w.ck9);
     const stack = (id, x, y, n) => {
@@ -185,14 +226,46 @@ export function createClock({ game, me, floors, keys }) {
     // Only while you're still coming down it: once you're on the train the shaft is gone behind you. Dec 8: four high, its top just under
     // the armoury's floor (six stood 146 over it and stopped the jump to the lip).
     if (rideT === null) stack(-620, SHAFT.x0, ROOF - 40, 4);
-    if (slamT !== null && slamT < SLAM.hold) stack(-640, SLAM.x, SLAM.y, 3);
+    if (slamT !== null && slamT < SLAM.hold && !done) stack(-640, SLAM.x, SLAM.y, 3);
+    // The armoury's wall over its loading door (Dec 8): you come in under the door's head or not at all (no flying over its guard).
+    // Its face is just inside the lip (station.js `armsWall`), so the whole lip is clear to land on from above.
+    if (rideT === null) stack(-660, SHAFT.x0 - 23, LIP.y - DOOR_HEAD, 4);
+  }
+
+  // Room 6's floors where the window is now (off the map with no window).
+  function placeBay(px) {
+    room6.x = px ?? 1e6;
+    for (const b of bay) {
+      b.x = px === null ? 1e6 : px + b.f.x0;
+      b.y = SILL + b.f.y;
+    }
+  }
+  // Its walls, once you're in (before that you come through the window over the left one): the office, the truck, its ends.
+  function bayWalls() {
+    game.walls = game.walls.filter((w) => !w.bay9);
+    if (!done) return;
+    BAY_WALLS.forEach((w, i) => game.walls.push(wall(-700 - i, portal + w.x, SILL + w.y, { h: w.h, bay9: 1 })));
   }
 
   function resetTrain() {
     rideT = null;
     portal = null;
+    laid = false;
+    looseT = null;
+    onc = null;
+    horn = false;
+    gun = { t: -1, fired: 0, x: null };
+    landK = null;
+    still = false;
     glass = false;
-    room6.x = 1e6;
+    done = false;
+    garage.leave();
+    placeBay(null);
+    bayWalls();
+    if (stash) floors.push(...stash);
+    stash = null;
+    bayQ = [];
+    bayN = 0;
     sols = sols.filter((s) => !s.roof);
     HATCHES.forEach((h, i) => sols.push({ roof: true, i, x: h.x, y: ROOF, chase: h.chase, t: -1, f: -1, vx: 0, vy: 0, g: true, aim: 0, shot: FIRE_EVERY, shove: 0, gone: false }));
   }
@@ -212,6 +285,7 @@ export function createClock({ game, me, floors, keys }) {
     fired = 0;
     // What the rocket blew stays blown.
     if (wallT !== null) wallT = 999;
+    lastShot = -999;
     // Back in the hall, they're already up and after you (held while your grace lasts).
     const stand = (x, sit) => ({ roof: false, x, y: TOP, chase: false, sit, t: hall ? UP_STEPS : -1, f: -1, vx: 0, vy: 0, g: true, aim: 0, shot: SWING_EVERY, shove: 0, gone: false, spec: GUARD, near: 0, wake: 0, out: 0 });
     sols = [stand(SLAM.x - 400, true), stand(SLAM.x - 830, false)];
@@ -238,6 +312,47 @@ export function createClock({ game, me, floors, keys }) {
   }
 
   // ---------- The train ----------
+  // Where each car's tops are: the train's run (`off`), the loose cars falling back.
+  const loose = (k) => looseT !== null && k <= LOOSE.k;
+  function placeCars() {
+    const d = looseT === null ? 0 : looseDrift(looseT);
+    pieces.forEach((ps, k) => {
+      const t = (laid && k >= COACHES ? CAR_TOPS[CONSIST[k]] : CAR_TOPS[loopLook(k, shift)]) ?? CAR_TOPS.coach;
+      const x = carX(k, off) - (loose(k) ? d : 0);
+      ps.forEach((p, i) => {
+        const q = t[i];
+        if (!q) return void (p.x = 1e6);
+        Object.assign(p, { x: x + q[0], w: q[1], y: ROOF + q[2] });
+        if (q[3]) p.ramp = q[3];
+        else delete p.ramp;
+      });
+    });
+    stepWalls();
+  }
+  // Dec 10 (Adrian: walking along a car into its load you fell through it): a riser at each step up between a car's tops, its face on the
+  // seam and its top the higher top, so you walk into the load and jump onto it. Not `block`: the chasers jump the steps (`aimLeap`).
+  function stepWalls() {
+    game.walls = game.walls.filter((w) => !w.car9);
+    let id = -900;
+    for (const ps of pieces)
+      for (let i = 0; i + 1 < ps.length; i++) {
+        const [a, b] = [ps[i], ps[i + 1]];
+        if (b.x > 1e5 || Math.abs(a.x + a.w - b.x) > 2) continue;
+        const [ya, yb] = [topAt(a, a.x + a.w), topAt(b, b.x)];
+        if (Math.abs(ya - yb) <= 14) continue;
+        game.walls.push(wall(id--, b.x + (Math.sign(ya - yb) * WALL_W) / 2, Math.max(ya, yb), { h: Math.abs(ya - yb), block: 0, car9: 1 }));
+      }
+  }
+  // Which car x is over (its span and the gap ahead of it), the train standing.
+  const carOf = (x) => Math.floor((x - carX(0, off)) / PITCH);
+  // The gunner on the catwalk: `gun.x` is in the tunnel's own frame, which runs back past the standing train.
+  const gunAt = () => [gun.x - rideT * TRAIN.v, CATWALK];
+  // The coupling goes: everything from the boxcar back runs loose and falls back down the tunnel.
+  function breakLoose() {
+    if (looseT !== null) return;
+    looseT = 0;
+    fx('coupling', carX(LOOSE.k + 1, off) - TRAIN.gap / 2, ROOF + 60, -1, -1);
+  }
   function before() {
     tick++;
     if (rideT === null) {
@@ -245,17 +360,17 @@ export function createClock({ game, me, floors, keys }) {
       const run = TRAIN.v * tick;
       off = run % PITCH;
       shift = Math.floor(run / PITCH);
-      cars.forEach((c, k) => (c.x = carX(k, off)));
+      placeCars();
       // You're coming down onto them: they stop under you (from here on the tunnel runs past instead). Never down a gap as you land.
       if (inTunnel(me.x) && me.vy > 0 && me.y < ROOF && me.y + me.vy + 2 >= ROOF && me.x < SHAFT.x1 + 200) {
         rideT = 0;
-        const c = cars.reduce((a, b) => (Math.abs(b.x + b.w / 2 - me.x) < Math.abs(a.x + a.w / 2 - me.x) ? b : a));
-        if (me.x < c.x + 16) me.x = c.x + 16;
-        if (me.x > c.x + c.w - 16) me.x = c.x + c.w - 16;
+        // The car's whole length (a crate load's first top is only part of it); you come down onto whichever top is under you.
+        const c = Math.max(0, Math.min(TRAIN.n - 1, Math.round((me.x - carX(0, off) - TRAIN.car / 2) / PITCH)));
+        me.x = Math.max(carX(c, off) + 16, Math.min(carX(c, off) + TRAIN.car - 16, me.x));
         // Planted (Dec 7): the run down the hall doesn't carry on along the roof, so a jump at a gap you land beside carries you over.
         me.vx = 0;
         // Dropped straight down the shaft, no film (Dec 8, Adrian): play just goes on, and the three jump down after you a beat later.
-        if (knockT === null) riderQ = RIDERS.map((r) => ({ ...r, dt: r.dt + DROP_WAIT }));
+        if (knockT === null) riderQ = ridersDue(DROP_WAIT);
         fx('trainland', me.x, ROOF);
         // The dogs stay up in the station (Dec 7): they chased your x back through rooms the ride hides and fell onto the cars.
         dogs = [];
@@ -266,42 +381,231 @@ export function createClock({ game, me, floors, keys }) {
         setWalls();
         // The men under the hatches ride the cars where they stopped.
         for (const m of sols) if (m.roof) m.x += off;
+        // The freight's own tops from here on.
+        laid = true;
+        placeCars();
       }
+    } else if (looseT !== null && !done) {
+      // The loose cars fall back; whoever stands on one goes with it (you too, if you're still on it).
+      const on = (m) => m.g && bits.some((p) => loose(p.car) && m.x >= p.x - 4 && m.x <= p.x + p.w + 4 && Math.abs(topAt(p, m.x) - m.y) < 3);
+      const riding = [me, ...sols.filter((m) => !m.gone), ...dogs].filter(on);
+      const d0 = looseDrift(looseT);
+      looseT++;
+      const dd = looseDrift(looseT) - d0;
+      placeCars();
+      for (const m of riding) m.x -= dd;
+      if (looseDrift(looseT) > 1400) for (const m of sols) if (!m.gone && !m.rider && loose(carOf(m.x + looseDrift(looseT)))) m.gone = true;
     }
     if (portal !== null && !done) {
       portal -= TRAIN.v;
-      room6.x = portal;
+      placeBay(portal);
     }
+  }
+
+  // Caught on the train (Dec 9, Adrian: back where you last landed, not all the way to the start; and never with the window on top of
+  // you): the ride goes on and you're back on that car (the first car still on the engine if yours ran loose); the window, if it's come
+  // within WINDOW_CLEAR of you, is pushed back out to its full distance, so you always get its whole approach again. Not during the lip's
+  // film (that hands back to the flag as before).
+  const WINDOW_CLEAR = WINDOW.ahead * 0.7;
+  // How far behind you the first of those after you is put back (about a car).
+  const CATCH_BACK = 420;
+  function trainCatch() {
+    if (knockT !== null) return 'caught';
+    fx('caught', me.x, Math.min(me.y, BED) - PH / 2, me.f);
+    let k = landK ?? carOf(me.x);
+    if (loose(k)) k = LOOSE.k + 1;
+    k = Math.max(0, Math.min(TRAIN.n - 1, k));
+    const p = pieces[k].reduce((a, b) => (b.x < 1e5 && b.w > a.w ? b : a), pieces[k][0]);
+    const x = p.x + p.w / 2;
+    Object.assign(me, { x, y: topAt(p, x), vx: 0, vy: 0, g: true, j: 0 });
+    landK = k;
+    if (portal !== null && portal - x < WINDOW_CLEAR) {
+      portal = x + WINDOW.ahead;
+      placeBay(portal);
+    }
+    glass = false;
+    rockets = [];
+    blasts = [];
+    grace = GRACE;
+    game.bullets = game.bullets.filter((b) => b.o === HUMAN);
+    // Whoever is after you on the cars is put back in a line behind you (as the Garage does), so a bite or a cut isn't waiting there.
+    [...sols.filter((m) => m.rider && !m.gone && !m.bay && !m.fly && !m.lip), ...dogs.filter((d) => d.rider && !d.bay)].forEach((m, n) => {
+      const cx = ontoCar(x - CATCH_BACK - n * 46);
+      const top = bits.filter((p) => cx >= p.x && cx <= p.x + p.w).sort((a, b) => a.y - b.y)[0];
+      Object.assign(m, { x: cx, y: top ? topAt(top, cx) : ROOF, vx: 0, vy: 0, g: true, f: 1, thrown: false, jumped: false, out: 0, wake: 0, lost: false });
+    });
+    // campaign.js counts it as a fall and leaves the road as it is (the Garage's catch says the same).
+    return 'fall6';
   }
 
   function moveRide() {
     if (!onTrain()) return null;
     rideT++;
     if (rideT % 14 === 0) fx('trainchuff', me.x, ROOF, 1, -1);
-    if (rideT === WINDOW.warn) fx('trainhorn', me.x, ROOF, 1, -1);
-    if (rideT === WINDOW.after) {
-      portal = me.x + WINDOW.ahead;
-      room6.x = portal;
+    // Dec 9: the whistle a car before the front coaches, the window once you're on them (or both on the clock, wherever you are).
+    const k = carOf(me.x);
+    if (!horn && (rideT >= WINDOW.warn || (k >= FRONT_K - 1 && me.y <= ROOF + 4))) {
+      horn = true;
+      fx('trainhorn', me.x, ROOF, 1, -1);
     }
-    // Down between two cars: the line has you.
-    if (me.y > ROOF + 30) return 'caught';
+    if (portal === null && !still && (rideT >= WINDOW.after || (k >= FRONT_K && me.g))) {
+      portal = me.x + WINDOW.ahead;
+      placeBay(portal);
+    }
+    // The oncoming train on the far line, once you reach the tank wagon; its engine's rush as it passes you.
+    if (!onc && k >= ONCOMING.k) {
+      onc = { x: me.x + ONCOMING.ahead, t: rideT, by: false };
+      fx('oncoming', me.x, ROOF, 1, -1);
+    }
+    if (onc && !onc.by && onc.x - ONCOMING.v * (rideT - onc.t) <= me.x) {
+      onc.by = true;
+      fx('oncomingby', me.x, ROOF, 1, -1);
+    }
+    moveGunner();
+    // The car you last stood on: a catch puts you back there.
+    const under = me.g && bits.find((p) => me.x >= p.x - 4 && me.x <= p.x + p.w + 4 && Math.abs(topAt(p, me.x) - me.y) < 3);
+    if (under) landK = under.car;
+    // Down between two cars: the line has you. Left behind on the loose cars: so does the dark.
+    if (me.y > LOST) return trainCatch();
+    if (looseT !== null && looseDrift(looseT) > 900 && loose(carOf(me.x + looseDrift(looseT)))) return trainCatch();
     if (portal === null) return null;
     // The window reaches you: in the air over its sill, you're through the glass; lower, it's the wall over the small bore.
     if (me.x + PW / 2 > portal && !glass) {
       if (me.y > LOW + 1) {
         fx('swept', me.x, me.y - PH / 2, -1);
-        return 'caught';
+        return trainCatch();
       }
       glass = true;
       fx('glass', portal, SILL - 50, 1);
       closes++;
+      // Dec 9 (Adrian): every man still up on the train comes through the window after you, and keeps coming.
+      for (const m of sols) if (!m.gone && (m.roof || m.rider) && m.t >= 0) Object.assign(m, { follow: true, chase: true, t: Math.max(m.t, UP_STEPS) });
     }
-    if (glass && me.g && me.y === SILL && me.x >= room6.x) {
+    // Down on room 6's landing or its stair: the train stops, the room stands, and you play on in it (Dec 9; it used to end the road here).
+    if (glass && me.g && me.y <= SILL && me.x >= room6.x) {
       done = true;
       fx('trainstop', me.x, SILL, 1, -1);
-      return 'done';
+      bayWalls();
+      garage.enter(portal);
+      intoBay();
     }
     return null;
+  }
+
+  // ---------- Room 6, the Garage (Dec 9): garagerun.js ----------
+  // In: the road's floors over the room out of play (the station's rooms stand over it in the world), the slammed door's wall gone, the
+  // pack set to come through the window after you.
+  function intoBay() {
+    stash = floors.filter((p) => p.ck !== true && p.x < portal + BAY.door.x + BAY.beyond + 40 && p.x + p.w > portal - 40);
+    for (const p of stash) floors.splice(floors.indexOf(p), 1);
+    bayQ = BAY_PACK.map((q) => ({ ...q }));
+    setWalls();
+  }
+  // Up through the window from the roofs (the sill is 80 over them), and from here on after you on the room's top.
+  function inBay(m, wait = 0) {
+    Object.assign(m, { bay: true, n: bayN++, wake: wait, out: 0 });
+    if (!wait && m.y > SILL - 4) Object.assign(m, { vy: BAY_CHASE.leap, vx: 6, g: false, f: 1 });
+  }
+  // On the roof outside the window, waiting `wait` steps, then the jump in (it lands about 30 in).
+  function atWindow(m, k, wait) {
+    Object.assign(m, { x: portal - 40 - k * 34, y: ROOF, vx: 0, vy: 0, g: true, f: 1 });
+    inBay(m, wait);
+  }
+  function letPack() {
+    for (const q of bayQ) {
+      if (q.at-- > 0) continue;
+      const m =
+        q.k === 'katana'
+          ? { roof: false, rider: 1, x: 0, y: ROOF, f: 1, vx: 0, vy: 0, g: true, aim: 0, shot: SWING_EVERY, shove: 0, gone: false, t: UP_STEPS, sit: false, spec: GUARD, near: 0 }
+          : newDog(0, ROOF, 1, KINDS.findIndex((k) => k.k === q.k));
+      (q.k === 'katana' ? sols : dogs).push(m);
+      atWindow(m, 0, 1);
+      if (q.k !== 'katana') fx('bark', m.x, ROOF, 1, -1);
+      q.done = true;
+    }
+    bayQ = bayQ.filter((q) => !q.done);
+  }
+  // After a catch: everyone in back out on the roof by the window, in again one by one (you're back on the office's roof).
+  function packBack() {
+    grace = GRACE;
+    bayN = 0;
+    [...sols.filter((m) => m.bay && !m.gone), ...dogs.filter((d) => d.bay)].forEach((m, k) => atWindow(m, k, GRACE + k * 12));
+  }
+  // Everyone after you in the Garage (Dec 9, Adrian: "they should never stop following me"): they run your way on the room's top
+  // (garagerun.js `roomTop`): up the stair, over its head, down, over the truck, on along the floor; a step up in one jump, off an edge
+  // falling. Each keeps his place in the line behind you, the first at your heels; eased like Greg, slower than you close up.
+  function chaseIn(d) {
+    const s = d.roof ? GUARD : spec(d);
+    // Dec 10: the dock, the boxes still standing and the stacks still up (garagerun.js `roomTop`).
+    const gs = garage.state();
+    const top = (x) => SILL + roomTop(Math.max(0, x - portal), gs.decks, gs.junk.map((o) => o.dead === null));
+    // Caught (Dec 10): everyone on his feet holds where he is till the retry.
+    if (gs.down && d.g) return void (d.vx = 0);
+    d.t++;
+    if (d.wake > 0) {
+      if (--d.wake === 0) Object.assign(d, { vy: BAY_CHASE.leap, vx: (portal + 30 - d.x) / 14, g: false, f: 1 });
+      return;
+    }
+    if (!d.g) {
+      d.vy = Math.min(d.vy + 1.6, 20);
+      d.x = Math.min(portal + BAY.door.x - 30, d.x + d.vx);
+      d.y += d.vy;
+      if (d.x >= portal && d.vy >= 0 && d.y >= top(d.x)) Object.assign(d, { y: top(d.x), vy: 0, g: true });
+      return;
+    }
+    const dx = me.x - d.x;
+    const level = me.y > d.y - SOLDIER_H && me.y - PH < d.y;
+    // A katana: the cut, planted through it; a gun: he stops to fire when he has you.
+    if (d.spec) {
+      d.shot++;
+      if (d.shot === CUT_HIT && grace <= 0 && level && dx * d.f > -8 && Math.abs(dx) < CUT_REACH) hitMe(d.f);
+      if (d.shot < CUT_END) return void (d.vx = 0);
+      if (me.i === 0 && level && Math.abs(dx) < CUT_START && d.shot >= SWING_EVERY) {
+        d.shot = 0;
+        d.f = Math.sign(dx) || d.f;
+        fx('swish', d.x, d.y - 30, d.f, -1);
+        return void (d.vx = 0);
+      }
+    // (Never at you on a cable, as the Garage's own guards.)
+    } else if (d.roof && garage.state().on < 0 && fireAt(d) && Math.abs(dx) < CHASE_STOP) return void (d.vx = 0);
+    const side = d.x <= me.x ? -1 : 1;
+    // Dec 9, latest (Adrian: "always behind the forklift"): once it's after you and behind you, their line starts behind its back.
+    const back = garage.behind();
+    const to = me.x + side * d.n * BAY_CHASE.gap;
+    const want = (back !== null && back < me.x ? Math.min(to, back - 30 - d.n * BAY_CHASE.gap) : to) - d.x;
+    const dir = Math.abs(want) < 4 ? 0 : Math.sign(want);
+    const gap = Math.abs(dx) + Math.abs(me.y - d.y);
+    const run = BAY_CHASE.near + (BAY_CHASE.far - BAY_CHASE.near) * Math.max(0, Math.min(1, (gap - BAY_CHASE.nearAt) / (BAY_CHASE.farAt - BAY_CHASE.nearAt)));
+    d.f = dir || Math.sign(dx) || d.f;
+    // Under you on a cable: the dogs bark up at you.
+    if (!dir && !d.spec && !d.roof && !me.g && d.t % 40 === 0) fx('bark', d.x, d.y, d.f, -1);
+    // Dec 10, latest (Adrian: they got into the end garage): never past the end door; they pile up against it, each a little short.
+    const nx = Math.min(portal + BAY.door.x - 30 - d.n * 18, Math.max(portal + 10, d.x + dir * Math.min(run, Math.abs(want))));
+    const rise = d.y - top(nx + dir * (s.w / 2));
+    d.vx = nx - d.x;
+    if (rise > 20) {
+      // Up onto the next step in one jump; one too high for a jump, he waits under it.
+      if (rise > BAY_CHASE.climb) return void (d.vx = 0);
+      Object.assign(d, { vy: -Math.sqrt(3.2 * (rise + 26)), vx: dir * run, g: false });
+    } else if (rise < -20) Object.assign(d, { x: nx, g: false, vy: 0 });
+    else Object.assign(d, { x: nx, y: top(nx) });
+  }
+  function moveBay() {
+    if (!done) return null;
+    if (!garage.state().down) letPack();
+    let out = garage.after();
+    // On a cable they only bark up at you (the swing's back end passes low over the stair's head).
+    const gs = garage.state();
+    if (!out && gs.on < 0 && !gs.down && dogs.some((d) => d.bay && !d.wake && bite(d))) out = garage.caught();
+    // Dec 10, later: a rack's top shrinks from its left as each bay breaks loose behind you (garagerun.js `deckFrom`).
+    for (const b of bay) {
+      if (b.f.deck === undefined) continue;
+      const from = portal === null ? null : deckFrom(b.f.deck, gs.decks);
+      Object.assign(b, from === null ? { x: 1e6 } : { x: portal + from, w: b.f.x1 - from });
+    }
+    // Dec 10 (Adrian): after the Game Over a free try from the stairs, everyone back out on the roof by the window.
+    if (out === 'retry6') packBack();
+    return out;
   }
 
   // ---------- Dogs ----------
@@ -337,9 +641,14 @@ export function createClock({ game, me, floors, keys }) {
       const top = floorAt(d.x, d.y);
       if (top?.ramp) d.y = topAt(top, d.x);
       const ahead = d.x + dir * (s.w / 2 + 6);
-      if (dir && !floorAt(ahead, d.y) && !floors.some((p) => p.ramp && ahead >= p.x && ahead <= p.x + p.w && Math.abs(topAt(p, ahead) - d.y) < 14)) Object.assign(d, { vy: s.leap, vx: dir * run * s.carry, g: false });
+      // On the cars (Dec 9, Adrian: they all jumped and died) the chasers aim every jump (`aimLeap`); elsewhere as ever.
+      const cars = d.rider && onTrain();
+      if (dir && !floorAt(ahead, d.y) && !floors.some((p) => p.ramp && ahead >= p.x && ahead <= p.x + p.w && Math.abs(topAt(p, ahead) - d.y) < 14)) {
+        if (cars) aimLeap(d, dir);
+        else Object.assign(d, { vy: s.leap, vx: dir * run * s.carry, g: false });
+      }
       // Up to a row you're standing on. Never at you in the air, or jumping over one would never work.
-      else if (me.g && me.y < d.y - 40 && me.y > d.y - 170 && Math.abs(me.x - d.x) < 170) Object.assign(d, { vy: s.up, g: false });
+      else if (!cars && me.g && me.y < d.y - 40 && me.y > d.y - 170 && Math.abs(me.x - d.x) < 170) Object.assign(d, { vy: s.up, g: false });
     } else d.vy = Math.min(d.vy + 1.6, 20);
     const was = d.y;
     if (game.walls.some((w) => w.block && Math.abs(d.x + d.vx - w.x) < 15 + s.w / 2 && d.y > w.y - WALL_H && d.y - s.h < w.y)) {
@@ -351,6 +660,56 @@ export function createClock({ game, me, floors, keys }) {
     const pl = d.vy >= 0 && landOn(d.x, was, d.y);
     if (pl) Object.assign(d, { y: topAt(pl, d.x), vy: 0, g: true });
     else d.g = !!(d.g && floorAt(d.x, d.y));
+  }
+
+  // A chaser's jump on the cars: never blind. The nearest top ahead it can land on (LEAP_IN onto it, no further than LEAP_X, no higher
+  // than LEAP_UP), and a throw onto it under everyone's pull (1.6 a step) over an arc a little higher than it needs; none in reach, it
+  // waits at the edge. Its run's pace doesn't matter here (close to you it ran slow, and short of the gap).
+  const LEAP_IN = 28;
+  const LEAP_X = 260;
+  const LEAP_UP = 110;
+  function aimLeap(d, dir) {
+    const on = floorAt(d.x, d.y);
+    let best = null;
+    for (const p of bits) {
+      if (p === on || p.x > 1e5) continue;
+      const tx = dir > 0 ? Math.max(p.x + LEAP_IN, d.x + 30) : Math.min(p.x + p.w - LEAP_IN, d.x - 30);
+      if (tx < p.x + 10 || tx > p.x + p.w - 10) continue;
+      const dist = (tx - d.x) * dir;
+      const ty = topAt(p, tx);
+      if (dist <= 0 || dist > LEAP_X || d.y - ty > LEAP_UP) continue;
+      if (!best || dist < best.dist) best = { tx, ty, dist };
+    }
+    if (!best) return void (d.vx = 0);
+    const dy = best.ty - d.y;
+    const h = Math.max(24, 26 - dy);
+    const vy = -Math.sqrt(2 * 1.6 * h);
+    const T = -vy / 1.6 + Math.sqrt((2 * (h + dy)) / 1.6);
+    Object.assign(d, { vy, vx: (best.tx - d.x) / T, g: false, f: dir });
+  }
+  // One of those after you fell between the cars, was left on the loose ones or swept by the window (Dec 9, Adrian: they should chase
+  // you all the time; fallen, back somewhere behind you off the screen): out of play (`lost`) till a car's top BACK_OFF behind you is
+  // free of the loose cars, then there, and on after you.
+  // Dec 10 (Adrian: once fallen they never came back): with the loose cars or the train's end less than BACK_OFF behind you, as near as
+  // BACK_MIN, on the first car still coupled; they come up out of the gap (`HOP` under its top, jumping), not out of nowhere.
+  const BACK_OFF = 900;
+  const BACK_MIN = 320;
+  const HOP = [36, -14];
+  function backSpot() {
+    const x = ontoCar(me.x - BACK_OFF);
+    if (me.x - x < BACK_MIN || loose(carOf(x))) return null;
+    const top = bits.filter((p) => x >= p.x && x <= p.x + p.w).sort((a, b) => a.y - b.y)[0];
+    return top ? { x, y: topAt(top, x) + HOP[0] } : null;
+  }
+  function refall() {
+    if (!onTrain()) return;
+    const drift = looseT === null ? 0 : looseDrift(looseT);
+    for (const m of [...sols.filter((q) => q.rider && !q.gone && !q.bay && !q.fly && !q.lip), ...dogs.filter((q) => q.rider && !q.bay)]) {
+      if (!m.lost && (m.y > LOST || (drift > 900 && loose(carOf(m.x + drift))))) m.lost = true;
+      if (!m.lost) continue;
+      const at = backSpot();
+      if (at) Object.assign(m, at, { lost: false, vx: 0, vy: HOP[1], g: false, f: 1, thrown: false, jumped: false, out: 0, wake: 0, down: m.down ?? 0 });
+    }
   }
 
   function bite(d) {
@@ -462,7 +821,13 @@ export function createClock({ game, me, floors, keys }) {
   }
   function moveSoldiers() {
     for (const m of sols) {
-      if (m.gone || m.t === -2) continue;
+      if (m.gone || m.t === -2 || m.lost) continue;
+      if (m.bay) {
+        chaseIn(m);
+        continue;
+      }
+      // In the Garage only those coming after you move (the station's stand where they are).
+      if (done && !m.follow) continue;
       if (m.t === -1) {
         if (m.roof) {
           if (!onTrain() || rideT < 20) continue;
@@ -478,6 +843,10 @@ export function createClock({ game, me, floors, keys }) {
       if (m.t < UP_STEPS) continue;
       // The window sweeps the roofs clear as it comes.
       if (m.roof && portal !== null && m.x > portal - 10) {
+        if (m.follow) {
+          inBay(m);
+          continue;
+        }
         m.gone = true;
         fx('yelp', m.x, m.y - 30, 1, -1);
         continue;
@@ -489,7 +858,7 @@ export function createClock({ game, me, floors, keys }) {
         m.x += m.vx;
         const pl = landOn(m.x, was, m.y);
         if (pl) Object.assign(m, { y: pl.y, vy: 0, g: true, vx: 0 });
-        if (m.y > ROOF + 60) m.gone = true;
+        if (m.y > LOST) m.gone = true;
         continue;
       }
       if (!m.roof) {
@@ -511,18 +880,37 @@ export function createClock({ game, me, floors, keys }) {
   }
   // A guard: off once you're on the train; held while your grace lasts; otherwise after you on the dogs' feet, the katana when you're in reach.
   function moveGuard(m) {
+    if (m.fly || m.lip) return;
+    if ((m.thrown || m.jumped) && m.g) m.thrown = m.jumped = false;
+    // Dec 9 (Adrian: they were after him the moment they dropped): down on the cars the first time, he lies there a second, then gets up.
+    if (m.rider && m.g && m.down === undefined) {
+      m.down = RIDER_DOWN;
+      fx('thud', m.x, m.y, m.f, -1);
+    }
+    if (m.down > 0) {
+      m.down--;
+      m.vx = 0;
+      return;
+    }
+    // Thrown, the air slows them across as it does you (the men's own run has no drag: they flew clean over the shaft into the hall); low
+    // in the shaft they come down onto your car just behind you, never into a gap between the cars (they did, and were gone).
+    if (m.thrown || m.jumped) m.vx *= 0.93;
+    // Dec 8, final (Adrian: apart from you when you land, to your left, not far): about 70 and 110 behind you.
+    if ((m.thrown || m.jumped) && !m.g && m.y > ROOF - 260) m.x += (ontoCar(me.x - 70 - (m.k ?? 0) * 40) - m.x) * 0.35;
     // The two who jumped after you (`rider`) stay; off the cars and down, they're gone.
-    if (onTrain() && !m.rider) {
-      m.gone = true;
+    // Dec 8 (Adrian: the one following you vanished): once you're on the train they stand where they are, at the hall's edge, looking down.
+    if (onTrain() && !m.rider && m.g) {
+      m.vx = 0;
+      m.f = Math.sign(me.x - m.x) || m.f;
       return;
     }
-    if (m.rider && m.y > ROOF + 60) {
-      m.gone = true;
-      return;
-    }
-    // The window sweeps them off as it does the hatch men.
+    // Fallen or swept off: back behind you (`refall`).
+    if (m.lost) return;
+    if (m.rider && m.y > LOST) return void (m.lost = true);
+    // The window sweeps them off as it does the hatch men; they come back behind you.
     if (m.rider && portal !== null && m.x > portal - 10) {
-      m.gone = true;
+      if (m.follow) return inBay(m);
+      m.lost = true;
       fx('yelp', m.x, m.y - 30, 1, -1);
       return;
     }
@@ -533,13 +921,15 @@ export function createClock({ game, me, floors, keys }) {
     m.shot++;
     const dx = me.x - m.x;
     const level = me.y > m.y - SOLDIER_H && me.y - PH < m.y;
-    if (m.shot === CUT_HIT && grace <= 0 && level && dx * m.f > -8 && Math.abs(dx) < CUT_REACH) hitMe(m.f);
+    if (m.shot === CUT_HIT && grace <= 0 && knockT === null && level && dx * m.f > -8 && Math.abs(dx) < CUT_REACH) hitMe(m.f);
     // Planted through the cut.
     if (m.shot < CUT_END) {
       m.vx = 0;
       return;
     }
     moveDog(m);
+    // The hall's men never run off its edge into the shaft: they pull up at it.
+    if (!m.rider && m.y >= HALL - 4 && m.x < WALL.x + 14) Object.assign(m, { x: WALL.x + 14, vx: 0 });
     if (me.i === 0 && level && Math.abs(dx) < CUT_START && m.g && m.shot >= SWING_EVERY) {
       m.shot = 0;
       m.f = Math.sign(dx) || m.f;
@@ -564,7 +954,7 @@ export function createClock({ game, me, floors, keys }) {
         continue;
       }
       for (const d of dogs) {
-        if (d.out) continue;
+        if (d.out || d.bay) continue;
         const s = spec(d);
         if (d.x + s.w / 2 > lo && d.x - s.w / 2 < hi && b.y > d.y - s.h - 4 && b.y < d.y + 2) {
           knock(d, d.y, b.x - b.vx * 3);
@@ -578,8 +968,8 @@ export function createClock({ game, me, floors, keys }) {
   // ---------- The rocket man ----------
   function blast(x, y) {
     blasts.push({ x, y, t: 0 });
+    // Dec 9: the page draws the whole blast itself (rocket.js `drawHallBlast`); fx.js's 'boom' burst of dots is left out.
     fx('rockethit', x, y, 1, -1);
-    fx('boom', x, y, 1, -1);
     for (const d of dogs) if (!d.out && Math.abs(d.x - x) < BLAST_R && Math.abs(d.y - y) < BLAST_R) knock(d, d.y, x);
     if (me.i === 0 && Math.abs(me.x - x) < BLAST_R && me.y > y - BLAST_R && me.y - PH < y + 20) {
       const dir = Math.sign(me.x - x) || -1;
@@ -602,6 +992,17 @@ export function createClock({ game, me, floors, keys }) {
       if (me.i === 0 && Math.abs(r.x - me.x) < ROCKET_R + PW / 2 && r.y > me.y - PH && r.y < me.y + 4) {
         r.hit = true;
         blast(r.x, r.y);
+        if (r.first) breakLoose();
+        continue;
+      }
+      // The gunner's on the train (Dec 9): it goes off where it was aimed (where you were), on a car's top, or spent.
+      if (r.train) {
+        const top = bits.some((p) => r.x >= p.x && r.x <= p.x + p.w && r.y >= topAt(p, r.x) && r.y < topAt(p, r.x) + 40);
+        if ((r.tx - r.x) * Math.sign(r.vx) <= 0 || top || r.t > 120) {
+          r.hit = true;
+          blast(r.x, r.y);
+          if (r.first) breakLoose();
+        }
         continue;
       }
       // Into the west wall (the first one blows it in), out through the hole against the shaft's far side, or the floor.
@@ -613,25 +1014,26 @@ export function createClock({ game, me, floors, keys }) {
         setWalls();
         continue;
       }
-      if (r.x <= SHAFT.x0 + 10 || r.y >= HALL - 2 && r.x > WALL.x || r.t > 120) {
+      if (r.x <= SHAFT.x0 + 10 || (r.y >= HALL - 2 && r.x > WALL.x) || r.t > 120) {
         r.hit = true;
         blast(Math.max(r.x, SHAFT.x0 + 10), Math.min(r.y, r.x > WALL.x ? HALL - 4 : r.y));
       }
     }
     rockets = rockets.filter((r) => !r.hit);
-    const inHall = me.x < ROCKET.x - 40 && me.x > SHAFT.x0 && me.y <= HALL + 4 && me.y > HALL - 200;
+    const inHall = me.x < ROCKET.trig && me.x > SHAFT.x0 && me.y <= HALL + 4 && me.y > HALL - 200;
     if (rkT < 0) {
-      if (inHall && me.x <= ROCKET.trig) {
+      if (inHall) {
         rkT = 0;
         fx('halt', ROCKET.x, ROCKET.y, -1, -1);
       }
       return;
     }
     rkT++;
-    // The first at the west wall, over your head; the rest at you while you're still in here.
+    // Not while Otto's beat plays on the lip (Dec 8, very last, /rate: a rocket through the middle of it was noise): he waits.
+    if (rkT < ROCKET.kneel || knockT !== null) return;
+    // The first at the west wall, over your head; the rest at you while you're still in here, never straight down under his rail (`steep`).
     const first = wallT === null && fired === 0;
-    const due = first ? rkT === ROCKET.kneel : rkT > ROCKET.kneel && (rkT - ROCKET.kneel) % ROCKET.every === 0;
-    if (!due || (!first && !inHall)) return;
+    if (!first && !(inHall && tick - lastShot >= ROCKET.every && Math.abs(me.x - ROCKET.x) > ROCKET.steep)) return;
     const x0 = ROCKET.x - ROCKET.tube;
     const y0 = ROCKET.y - 32;
     const [tx, ty] = first ? [WALL.x, HALL - 80] : [me.x, me.y - 18];
@@ -639,6 +1041,30 @@ export function createClock({ game, me, floors, keys }) {
     const len = Math.hypot(tx - x0, ty - y0) || 1;
     rockets.push({ x: x0, y: y0, vx: ((tx - x0) / len) * v, vy: ((ty - y0) / len) * v, t: 0, near: false, hit: false, n: fired });
     fired++;
+    lastShot = tick;
+    fx('rocketfire', x0, y0, -1, -1);
+  }
+
+  // The rocket gunner (Dec 9; moved off the hopper onto the catwalk the same day, Adrian: so he's no trouble after his first round): he
+  // comes in ahead of you, out of sight, once you're on the boxcar, fires his one round at its front end as the tunnel brings him near, and
+  // the tunnel carries him off behind you.
+  function moveGunner() {
+    if (!gun || done || gun.fired) return;
+    if (gun.x === null) {
+      if (gun.calm || me.x < carX(LOOSE.k, off) + GUN.trig) return;
+      gun.x = me.x + GUN.ahead + rideT * TRAIN.v;
+      gun.t = 0;
+    }
+    gun.t++;
+    const [gx, gy] = gunAt();
+    if (gx - me.x > GUN.fire) return;
+    const x0 = gx - 32;
+    const y0 = gy - 32;
+    const [tx, ty] = [carX(LOOSE.k, off) + TRAIN.car - 8, ROOF + 26];
+    const len = Math.hypot(tx - x0, ty - y0) || 1;
+    rockets.push({ x: x0, y: y0, vx: ((tx - x0) / len) * GUN.v, vy: ((ty - y0) / len) * GUN.v, t: 0, near: false, hit: false, n: fired, train: true, first: true, tx });
+    fired++;
+    gun.fired++;
     fx('rocketfire', x0, y0, -1, -1);
   }
 
@@ -657,15 +1083,20 @@ export function createClock({ game, me, floors, keys }) {
     queue = [];
     rockets = [];
     blasts = [];
-    for (const m of sols) if (!m.roof) m.gone = true;
+    // Dec 8 (Adrian: the katana man following you vanished): the men after you stay; they come on to the hall's edge and stop there.
     Object.assign(me, { vx: 0, vy: 0 });
   }
   function knockOff(n) {
     if (knockT === null) return;
     if (n === 1 && !knocked) {
       knocked = true;
-      // Off his lip, shoved out over the shaft.
-      Object.assign(me, { x: KNOCK.from, y: LIP.y - 2, vx: KNOCK.vx, vy: KNOCK.vy, g: false });
+      // His hammer's shock: out over the shaft from where you stood (Dec 8: no more teleport to the lip's edge).
+      Object.assign(me, { y: Math.min(me.y, LIP.y) - 2, vx: KNOCK.vx, vy: KNOCK.vy, g: false });
+      // Dec 9 (Adrian: one blow, its blast all round; "it always depends"): whoever followed you onto the lip and stands in its reach goes
+      // down the shaft with you; one on the lip out of it, or still in the air (he lands after the blow, flyOn), jumps down after you on
+      // his own. On the roofs they're the katanas after you.
+      sols.filter((m) => m.lip && Math.abs(m.x - hold.x) < KNOCK.aoe).forEach((m, k) => throwMan(m, k));
+      sols.filter((m) => m.lip).forEach((m) => jumpMan(m, 1));
       return;
     }
     if (n !== 2) return;
@@ -675,7 +1106,7 @@ export function createClock({ game, me, floors, keys }) {
     knockT = null;
     hold = null;
     grace = Math.max(grace, 12);
-    riderQ = RIDERS.map((r) => ({ ...r }));
+    riderQ = ridersDue(0);
   }
   // After a plain drop, how long before the first of them jumps (the film's own length stands in for it after the lip).
   const DROP_WAIT = 24;
@@ -691,22 +1122,81 @@ export function createClock({ game, me, floors, keys }) {
     let best = x;
     let d = Infinity;
     for (const c of cars) {
+      // Never onto the loose cars falling back (Dec 10: whoever came back or jumped down onto them fell, and stayed gone).
+      if (loose(c.car)) continue;
       const v = Math.max(c.x + 30, Math.min(c.x + c.w - 30, x));
       if (Math.abs(v - x) < d) (d = Math.abs(v - x)), (best = v);
     }
     return best;
   };
-  // The three, out of the shaft's mouth as the tunnel carries it off behind you: a katana, the pistol, a katana.
+  // The katanas from the hall who were after you jump the shaft to the lip: the two nearest its edge, if they're on the hall's floor
+  // within a leap of it (Dec 9, Adrian: "it always depends"; before, two always came, a far one fetched up to its end). Whoever doesn't
+  // comes down after you from the shaft's mouth instead (`ridersDue`).
+  function leapIn() {
+    const near = sols.filter((m) => !m.roof && !m.rider && !m.gone && m.t >= UP_STEPS && Math.abs(m.y - HALL) <= 4 && Math.abs(m.x - WALL.x) < LEAP_MAX * 26).sort((a, b) => Math.abs(a.x - WALL.x) - Math.abs(b.x - WALL.x));
+    const men = near.slice(0, 2);
+    men.forEach((m, k) => {
+      const tx = Math.min(LIP.x + LIP.out - 2 - k * 4, hold.x + 12 + k * 9);
+      const N = Math.max(12, Math.min(LEAP_MAX, Math.round((m.x - tx) / 26))) + k * 3;
+      m.fly = { n: 0, N, x0: m.x, y0: m.y, tx, ty: LIP.y };
+      Object.assign(m, { g: false, f: -1, leapt: true, sit: false });
+      fx('swish', m.x, m.y - 30, -1, -1);
+    });
+  }
+  // Their arc: straight across, up and down under the same pull as everyone's (1.6 a step), landing on the lip by you.
+  function flyOn(m) {
+    const F = m.fly;
+    F.n++;
+    const u = F.n / F.N;
+    const vy0 = -0.8 * (F.N - 1);
+    m.x = F.x0 + (F.tx - F.x0) * u;
+    m.y = F.y0 + (F.ty - F.y0) * u + vy0 * F.n + 0.8 * F.n * (F.n - 1);
+    m.vx = (F.tx - F.x0) / F.N;
+    if (F.n >= F.N) {
+      Object.assign(m, { fly: null, lip: true, x: F.tx, y: F.ty, g: true, vx: 0, vy: 0 });
+      // Too late for the blow: off the lip after you on his own.
+      if (knocked) jumpMan(m, 1);
+    }
+  }
+  // Off the lip on his own, after you: a jump out over the shaft, not a throw (no tumble); hard enough to clear the lip from wherever he
+  // stands (10 steps up and back down to the stone at vy -8).
+  function jumpMan(m, k) {
+    const vx = Math.max(KNOCK.vx * 0.6, (LIP.x + LIP.out + 24 - m.x) / 10);
+    Object.assign(m, { k, fly: null, lip: false, g: false, y: Math.min(m.y, LIP.y) - 2, vx, vy: -8, rider: 1, jumped: true, f: 1, shot: SWING_EVERY });
+    fx('swish', m.x, m.y - 30, 1, -1);
+  }
+  // Off the lip by his hammer's shock, a little short of you; on the roofs they're the katanas after you.
+  function throwMan(m, k) {
+    Object.assign(m, { k, fly: null, lip: false, g: false, y: Math.min(m.y, LIP.y) - 2, vx: KNOCK.vx * (0.86 + k * 0.08), vy: KNOCK.vy - 1 + k, rider: 1, thrown: true, f: -1, shot: SWING_EVERY });
+  }
+  // Who's still to jump down after you: a katana for each of the two chasers who didn't come over to the lip, then the dogs.
+  const ridersDue = (wait) => {
+    let n = 2 - sols.filter((m) => m.leapt).length;
+    return RIDERS.filter((r) => r.dog || n-- > 0).map((r) => ({ ...r, dt: r.dt + wait }));
+  };
   function letRiders() {
     if (!onTrain() || !riderQ.length) return;
     for (const r of riderQ) {
       if (r.dt-- > 0) continue;
       // They jump for a roof, never a gap: where the drift would put them, carried onto the nearest car.
       const x = ontoCar((SHAFT.x0 + SHAFT.x1) / 2 - TRAIN.v * rideT + r.dx + RIDER_VX * FALL_N) - RIDER_VX * FALL_N;
-      const base = { x, y: CEIL + 20, f: 1, vx: RIDER_VX, vy: 2, g: false, aim: 0, shove: 0, gone: false, rider: r.kind, t: UP_STEPS, sit: false };
-      sols.push(r.kind === 2 ? { ...base, roof: true, chase: true, shot: PISTOL_EVERY, gun: PISTOL } : { ...base, roof: false, chase: false, shot: SWING_EVERY, spec: GUARD, near: 0, wake: 0, out: 0 });
-      fx('thud', x, CEIL + 20, 1, -1);
       r.done = true;
+      fx('thud', x, CEIL + 20, 1, -1);
+      if (r.dog) {
+        const kind = r.dog === 'greg' ? -1 : KINDS.findIndex((k) => k.k === r.dog);
+        dogs.push(newDog(x, CEIL + 20, 1, kind, { vx: RIDER_VX, vy: 2, g: false, rider: true, ...(r.look != null && { look: r.look }) }));
+        fx('bark', x, ROOF, 1, -1);
+        continue;
+      }
+      const base = { x, y: CEIL + 20, f: 1, vx: RIDER_VX, vy: 2, g: false, aim: 0, shove: 0, gone: false, rider: r.kind, t: UP_STEPS, sit: false };
+      sols.push({ ...base, roof: false, chase: false, shot: SWING_EVERY, spec: GUARD, near: 0, wake: 0, out: 0 });
+      // Dec 8, latest (Adrian's pick): the katanas who jump are the two who chased you through the hall: off its edge after you, gone
+      // from up there (a fresh man only if one of them isn't left).
+      if (r.kind === 1) {
+        // The one nearest the hole first (not one still up in the waiting room).
+        const up = sols.filter((m) => !m.roof && !m.rider && !m.gone).sort((a, b) => Math.abs(a.x - WALL.x) - Math.abs(b.x - WALL.x))[0];
+        if (up) up.gone = true;
+      }
     }
     riderQ = riderQ.filter((r) => !r.done);
   }
@@ -716,14 +1206,29 @@ export function createClock({ game, me, floors, keys }) {
     const press = k & KEY.SHOOT && !(held & KEY.SHOOT);
     held = k;
     if (grace > 0) grace--;
-    if (knockT === null && rideT === null && wallT !== null && me.g && me.x < LIP.x + LIP.out + 1 && Math.abs(me.y - LIP.y) < 4) {
+    // On the lip, or coming in through the door at him (the door's head keeps you under it): his kick.
+    const onLip = me.g && me.x < LIP.x + LIP.out + 1 && Math.abs(me.y - LIP.y) < 4;
+    const atHim = me.x < LIP.x - 4 && me.y <= LIP.y + 2 && me.y > LIP.y - DOOR_HEAD;
+    if (knockT === null && rideT === null && wallT !== null && (onLip || atHim)) {
       startKnock();
       return 'knock';
     }
     if (knockT !== null) {
       knockT++;
-      if (!knocked) Object.assign(me, { x: hold.x, y: hold.y, vx: 0, vy: 0 });
-      return onTrain() ? moveRide() : null;
+      // Dec 8 (Adrian: the game froze on the lip): the beat never waits on the page alone. Its strike lands at ~37 steps; if that word never
+      // comes the rules kick you themselves, and past KNOCK_GIVE_UP they hand you back (campaign.js puts the road's keys back).
+      if (!knocked && knockT > KNOCK_LATE) knockOff(1);
+      if (knockT > KNOCK_GIVE_UP) knockOff(2);
+      // Held where you came in (Dec 8, Adrian: "froze levitating"): only across; in the air you come down onto the stone under you.
+      if (knockT !== null && !knocked) Object.assign(me, { x: hold.x, vx: 0 }, me.g ? { vy: 0 } : {});
+      // Thrown but come down short, on the lip or the shaft wall's top (Dec 8: you stuck there, the keys off): thrown again.
+      if (knockT !== null && knocked && me.g && !onTrain()) Object.assign(me, { y: me.y - 2, vx: KNOCK.vx, vy: KNOCK.vy, g: false });
+      // Dec 8, latest (Adrian: "everything freezes; I want it to go on no matter what"): the whole station runs on as ever through it (the
+      // men to the hall's edge, the dogs, the rocket man, the train); only you can't be touched (everything passes through you, sim.js `i`)
+      // till it hands you back.
+      me.i = Math.max(me.i ?? 0, 2);
+      if (knockT === LEAP_AT && !knocked) leapIn();
+      for (const m of sols) if (m.fly) flyOn(m);
     }
     letRiders();
     wasG = me.g;
@@ -742,14 +1247,26 @@ export function createClock({ game, me, floors, keys }) {
     }
     letOut();
     moveRacks();
-    for (const d of dogs) moveDog(d);
-    dogs = dogs.filter((d) => d.y < FALL_AT);
+    for (const d of dogs) {
+      // The dogs on the train (Dec 9): at the window, after you through it if you're in; otherwise it sweeps them off.
+      if (d.rider && !d.bay && portal !== null && d.x > portal - 10) {
+        if (glass) inBay(d);
+        else (d.lost = true), fx('yelp', d.x, d.y - 20, 1, -1);
+      }
+      if (!d.gone && !d.lost) (d.bay ? chaseIn(d) : moveDog(d));
+    }
+    dogs = dogs.filter((d) => (d.lost || d.y < FALL_AT) && !d.gone);
     moveSoldiers();
+    refall();
     moveRounds();
     moveRocket();
     const ride = moveRide();
     if (ride) return ride;
-    if (!onTrain() && dogs.some(bite)) return 'caught';
+    // A dog on the train has you (Dec 9): caught, back on your car.
+    if (knockT === null && onTrain() && dogs.some((d) => !d.bay && !d.lost && bite(d))) return trainCatch();
+    const out = moveBay();
+    if (out) return out;
+    if (knockT === null && !onTrain() && !done && dogs.some(bite)) return 'caught';
     return null;
   }
 
@@ -762,6 +1279,44 @@ export function createClock({ game, me, floors, keys }) {
     after,
     reset,
     knock: knockOff,
+    // The keys the game gets (none on a garage cable: J lets go there).
+    keys: (k) => garage.keys(k),
+    // Dev (`&cage=garage`): the train stopped at room 6's window, you in at the stair's foot; where to put you.
+    toGarage() {
+      rideT = WINDOW.after + 1;
+      portal = SHAFT.x0 + 120 + WINDOW.ahead;
+      glass = true;
+      done = true;
+      dogs = [];
+      queue = [];
+      placeBay(portal);
+      setWalls();
+      bayWalls();
+      garage.enter(portal);
+      intoBay();
+      return { x: portal + 24, y: SILL };
+    },
+    // Dev (`&cage=train&car=k`, Dec 9): landed on the train and stood on car k; `calm`: the hatch men and riders left out.
+    toTrain(k, calm = true) {
+      if (rideT === null) {
+        rideT = 0;
+        laid = true;
+        placeCars();
+        dogs = [];
+        queue = [];
+        setWalls();
+      }
+      if (calm) {
+        riderQ = [];
+        for (const m of sols) m.gone = true;
+        gun.calm = true;
+        still = true;
+      }
+      grace = 9999;
+      const p = pieces[Math.max(0, Math.min(TRAIN.n - 1, k))];
+      const top = p.reduce((a, b) => (b.x < 1e5 && b.w > a.w ? b : a), p[0]);
+      return { x: top.x + top.w / 2, y: top.y };
+    },
     // The cage is open: Greg, out on your right, comes after you; the alarm goes up.
     start(at) {
       wallT = null;
@@ -774,7 +1329,7 @@ export function createClock({ game, me, floors, keys }) {
     // blasts [x, y, t], wl the west wall (steps since it blew), rn the train [cars' offset, cars gone by, steps since you landed, the
     // window's x], dn through it, j what J works.
     camp() {
-      const out = dogs.map((d) => [Math.round(d.x), Math.round(d.y), d.f, d.look, 0, +(!d.g && !d.out), +(Math.abs(d.vx) > 1), d.id, 0, d.kind, 0, +!!d.flee, d.out]);
+      const out = dogs.filter((d) => !d.lost).map((d) => [Math.round(d.x), Math.round(d.y), d.f, d.look, 0, +(!d.g && !d.out), +(Math.abs(d.vx) > 1), d.id, 0, d.kind, 0, +!!d.flee, d.out]);
       return {
         dg: out,
         ru: null,
@@ -786,14 +1341,19 @@ export function createClock({ game, me, floors, keys }) {
           al: 1,
           h: -2,
           sl: slamT,
-          so: sols.filter((m) => !m.gone && m.t !== -2).map((m) => [Math.round(m.x), Math.round(m.y), m.t < 0 ? 0 : Math.min(1, m.t / UP_STEPS), +m.g, m.f, Math.min(m.shot, 99), +m.roof, +!!m.sit, m.t, +(Math.abs(m.vx) > 0.5), m.rider ?? 0]),
+          so: sols.filter((m) => !m.gone && !m.lost && m.t !== -2).map((m) => [Math.round(m.x), Math.round(m.y), m.t < 0 ? 0 : Math.min(1, m.t / UP_STEPS), +m.g, m.f, Math.min(m.shot, 99), +m.roof, +!!m.sit, m.t, +(Math.abs(m.vx) > 0.5), m.rider ?? 0, m.fly ? 1 : m.lip ? 3 : m.thrown ? 2 : m.down > 6 ? 4 : m.down > 0 ? 5 : 0, sols.indexOf(m)]),
           kn: knockT === null ? null : [knockT, +knocked],
           rk: rkT,
-          rr: rockets.map((r) => [Math.round(r.x), Math.round(r.y), r.vx, r.vy, r.t]),
+          rr: rockets.map((r) => [Math.round(r.x), Math.round(r.y), r.vx, r.vy, r.t, r.n]),
           bl: blasts.map((b) => [Math.round(b.x), Math.round(b.y), b.t]),
           wl: wallT,
-          rn: [Math.round(off), shift, rideT, portal === null ? null : Math.round(portal)],
+          // Dec 9: [4] steps since the coupling went (null), [5] [6] the oncoming train's x and the ride's step when it came, [7] the whistle.
+          rn: [Math.round(off), shift, rideT, portal === null ? null : Math.round(portal), looseT, onc ? Math.round(onc.x) : null, onc ? onc.t : null, +horn],
+          // The rocket gunner on the catwalk: [x in the tunnel's frame (the page takes off its run), y, steps since he came].
+          tg: rideT === null || !gun || gun.x === null ? null : [Math.round(gun.x), CATWALK, gun.t],
           dn: +done,
+          // Room 6, the Garage (Dec 9): garagerun.js's (null till you're in).
+          gr: garage.camp(),
           j: jSpot(),
           sg: shelfGo,
           lr: lampRel,
@@ -803,6 +1363,6 @@ export function createClock({ game, me, floors, keys }) {
       };
     },
     // For tests.
-    state: () => ({ knockT, knocked, riderQ, shelfGo, lampRel, lampHit, tick, dogs, sols, rockets, wallT, rideT, portal, done, slamT, cars, room6, flagAt, ceil: CEIL, free: FREE }),
+    state: () => ({ looseT, onc, horn, gun, landK, pieces, laid, garage: garage.state(), knockT, knocked, riderQ, shelfGo, lampRel, lampHit, tick, dogs, sols, rockets, wallT, rideT, portal, done, slamT, cars, room6, flagAt, ceil: CEIL, free: FREE }),
   };
 }

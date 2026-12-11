@@ -31,7 +31,7 @@ import { mafiaBody, seatedPose, bossStandBody, drawFedora, LIFT_HAT } from './bo
 import { euanBody } from './euan.js';
 import { williamBody } from './william.js';
 import { duskBody } from './dusk.js';
-import { CAR_F, DUCT, DUCT_H, ROOM_F, SHAFT, STOREY, bakeDuct, bakeShaft, bakeWall, drawArmchair, drawCar, drawRoomFront, ductFloor, footShadow, lampBeam } from './hotel.js';
+import { CAR_F, DUCT, DUCT_H, ROOM_F, SHAFT, STOREY, bakeDuct, bakeShaft, bakeWall, carStile, drawArmchair, drawCar, drawRoomFront, ductFloor, footShadow, lampBeam } from './hotel.js';
 import * as Counting from './counting.js';
 import { SW, bakeStair, bakeStairFront, bakeCellar, drawStairLive } from './cellar.js';
 import { drawBubble } from './art.js';
@@ -1251,11 +1251,14 @@ export function createVent(name, onDone, from) {
     g.fillRect(x + 2, fy - 64, 0.8, 62);
     const sb = fy + ROOM_BACK * 0.6;
     const sf = fy + ROOM_FRONT * 0.6;
-    g.fillStyle = '#2a2c31';
+    // Dec 8: the hall's sill (dark steel, brass nosing), not a pale grey slab.
+    g.fillStyle = '#17181b';
     g.fillRect(x - 3, sb, SHAFT.x0 + 16 - x + 3, sf - sb);
-    g.fillStyle = 'rgba(220,226,236,.45)';
-    g.fillRect(x - 3, sf - 0.7, SHAFT.x0 + 16 - x + 3, 0.7);
-    ink(g, '#141518', () => g.rect(x - 3, sf, SHAFT.x0 + 16 - x + 3, 3), 0.6);
+    g.fillStyle = 'rgba(0,0,0,.4)';
+    g.fillRect(x - 3, sb, SHAFT.x0 + 16 - x + 3, 1.6);
+    g.fillStyle = BRASS_EDGE;
+    g.fillRect(x - 3, sf - 0.9, SHAFT.x0 + 16 - x + 3, 0.9);
+    ink(g, '#0e0f11', () => g.rect(x - 3, sf, SHAFT.x0 + 16 - x + 3, 3), 0.6);
     g.globalAlpha = 1;
   }
   // ---------- The lobby's back hall (Dec 6, Adrian: a really dark one, only some of it, never Parker) ----------
@@ -1263,7 +1266,10 @@ export function createVent(name, onDone, from) {
   // walnut wainscot with gold-lined panels, a picture rail, a parquet floor with a runner seen from above, one brass sconce, a closed
   // door; it goes to black toward the far end, where the rounds come from. Baked once; its dark multiplied over whoever is in it.
   // Coordinates: x world, y from the lobby floor (fl). Look and layout mine.
-  const HALL = { x0: -236, x1: -76, top: -130, bot: 26, sconce: -132, door: [-196, -168] };
+  // Dec 8 (Adrian: the red wall met the lift on a grey band): its wall runs on to the car's own wall (x1); its floor stops at the
+  // shaft's wall line (FLOOR_X1), where the landing's sill takes over.
+  const HALL = { x0: -236, x1: SHAFT.x0 + 16, top: -130, bot: 26, sconce: -132, door: [-196, -168] };
+  const FLOOR_X1 = SHAFT.x0 - 6;
   let hallPic = null;
   function bakeHall() {
     const k = Math.min(K.px, 2.2);
@@ -1331,24 +1337,25 @@ export function createVent(name, onDone, from) {
       g.closePath();
     }, 0.6);
     // The floor seen from above: dark parquet, a runner with a gold border, its near edge and the cut under it.
+    const fw = FLOOR_X1 - HALL.x0;
     g.fillStyle = '#22140a';
-    g.fillRect(HALL.x0, FB, w, FF - FB);
+    g.fillRect(HALL.x0, FB, fw, FF - FB);
     g.strokeStyle = 'rgba(0,0,0,.35)';
     g.lineWidth = 0.5;
-    for (let x = HALL.x0 + 3; x < HALL.x1; x += 7) {
+    for (let x = HALL.x0 + 3; x < FLOOR_X1 - 2; x += 7) {
       g.beginPath();
       g.moveTo(x, FB);
       g.lineTo(x + 2, FF);
       g.stroke();
     }
     g.fillStyle = '#4a1513';
-    g.fillRect(HALL.x0, FB + 5, w, FF - FB - 9);
+    g.fillRect(HALL.x0, FB + 5, fw, FF - FB - 9);
     g.fillStyle = 'rgba(201,162,74,.55)';
-    g.fillRect(HALL.x0, FB + 6.5, w, 0.6);
-    g.fillRect(HALL.x0, FF - 5.6, w, 0.6);
+    g.fillRect(HALL.x0, FB + 6.5, fw, 0.6);
+    g.fillRect(HALL.x0, FF - 5.6, fw, 0.6);
     g.fillStyle = 'rgba(255,214,170,.12)';
-    g.fillRect(HALL.x0, FF - 1, w, 1);
-    ink(g, '#120b06', () => g.rect(HALL.x0, FF, w, 5), 0.8);
+    g.fillRect(HALL.x0, FF - 1, fw, 1);
+    ink(g, '#120b06', () => g.rect(HALL.x0, FF, fw, 5), 0.8);
     // The light: a cool dark, the sconce's pool on the wall and floor, the lift's warm spill out of the doors onto the runner.
     const [lc, lg] = mk();
     lg.fillStyle = 'rgb(96,86,90)';
@@ -1358,6 +1365,13 @@ export function createVent(name, onDone, from) {
     glow(lg, '255,190,120', HALL.sconce + 4, 2, 40, 0.3, 12);
     glow(lg, '255,206,150', HALL.x1, -30, 70, 0.6, 50);
     glow(lg, '255,206,150', HALL.x1 - 10, 2, 60, 0.45, 14);
+    // White (no change) toward the car, so its dark never stops on a line through a man in the doorway (Dec 8).
+    lg.globalCompositeOperation = 'source-over';
+    const rgr = lg.createLinearGradient(HALL.x1 - 50, 0, HALL.x1, 0);
+    rgr.addColorStop(0, 'rgba(255,255,255,0)');
+    rgr.addColorStop(1, '#fff');
+    lg.fillStyle = rgr;
+    lg.fillRect(HALL.x1 - 50, HALL.top, 50, h);
     // The fade: to black down the hall (where the rifle is), at the ceiling, and under the floor's cut.
     const [fc, fg] = mk();
     const band = (x0, y0, x1, y1, stops) => {
@@ -1396,13 +1410,17 @@ export function createVent(name, onDone, from) {
     g.globalAlpha = open;
     const sb = fl + ROOM_BACK * 0.6;
     const sf = fl + ROOM_FRONT * 0.6;
-    g.fillStyle = '#2a2c31';
+    // Dec 8: dark steel with a brass nosing (it was a pale grey slab between the runner and the car's carpet).
+    g.fillStyle = '#17181b';
     g.fillRect(x - 3, sb, SHAFT.x0 + 16 - x + 3, sf - sb);
-    g.fillStyle = 'rgba(220,226,236,.45)';
-    g.fillRect(x - 3, sf - 0.7, SHAFT.x0 + 16 - x + 3, 0.7);
-    ink(g, '#141518', () => g.rect(x - 3, sf, SHAFT.x0 + 16 - x + 3, 3), 0.6);
+    g.fillStyle = 'rgba(0,0,0,.4)';
+    g.fillRect(x - 3, sb, SHAFT.x0 + 16 - x + 3, 1.6);
+    g.fillStyle = BRASS_EDGE;
+    g.fillRect(x - 3, sf - 0.9, SHAFT.x0 + 16 - x + 3, 0.9);
+    ink(g, '#0e0f11', () => g.rect(x - 3, sf, SHAFT.x0 + 16 - x + 3, 3), 0.6);
     g.globalAlpha = 1;
   }
+  const BRASS_EDGE = 'rgba(201,162,74,.7)';
   // Over the men in it: the hall's dark (multiplied), the fade, the jamb they pass in front of, the sconce's bulb.
   function hallOver(g, fl, open) {
     const P = hallPic ?? bakeHall();
@@ -1916,6 +1934,8 @@ export function createVent(name, onDone, from) {
       }
       g.restore();
       if (door2 > 0) hallOver(g, fl, door2);
+      // Dec 8 (Adrian): the car frame's near stile over the men and the cart as they pass the doors, so they go behind it (2.5D).
+      if (door > 0) carStile(g, cy);
       if (M.shot) drawFire(g, t, fl);
     }
   }

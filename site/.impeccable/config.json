@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "site/ink.css"
+        ],
+        "createdAt": "2026-12-10T12:23:30.630Z",
+        "reason": "Claude: the flagged lines are the main button's 3px bottom bevel (inset 0 -3px 0 #cfc4a8), copied from the Ink mockup's .b.g button that Adrian approved, not a side accent stripe"
+      }
+    ]
+  }
+}

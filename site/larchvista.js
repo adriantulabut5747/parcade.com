@@ -637,6 +637,89 @@ export function bakeVista(px) {
   };
 }
 
+// Easter egg (Dec 10, Adrian's pick, after a famous film): a little clapboard house carried by a bunch of balloons, drifting across
+// the Great Falls and rising as it goes. No names, no people: if you know, you know. Its look, path and timing mine, unseen.
+// Dec 10 later (Adrian: "I barely saw it"): it starts hidden behind the palace and leaves off screen to the right. Baked once at 2.8x (2x at its drawn size, near its layer's sharpness) (origin: the house's foot), pivoting under the balloons so it swings like a pendulum.
+// K: drawn this much bigger than the cliff towns' houses, so it reads up in the sky (Adrian: "I barely saw it").
+const UP = { S: 2.8, K: 1.4, L: 24, T: 66, W: 48, H: 70, PY: -46 };
+let upSprite = null;
+function bakeUp() {
+  const { S, L, T, W, H } = UP;
+  const c = canvas(W * S, H * S);
+  const g = c.getContext('2d');
+  g.scale(S, S);
+  g.translate(L, T);
+  const r = seeded(6417);
+  // The balloons: back ones shaded first, then the front, each with the low sun on its right.
+  const cols = ['#d4685a', '#e0b048', '#6a98cc', '#78b468', '#d8869a', '#e08a3e', '#86b6c6', '#c8be66', '#e6d8c0'];
+  const bal = [];
+  for (let i = 0; i < 96; i++) {
+    const a = r() * TAU;
+    const d = Math.sqrt(r());
+    bal.push({ x: Math.cos(a) * d * 17, y: -46 + Math.sin(a) * d * 14, c: cols[Math.floor(r() * cols.length)], back: i < 44 });
+  }
+  // The strings, gathered to the chimney.
+  g.strokeStyle = 'rgba(40,36,48,.45)';
+  g.lineWidth = 0.3;
+  g.beginPath();
+  for (const b of bal) if (b.y > -50 || r() < 0.3) { g.moveTo(b.x, b.y + 3); g.lineTo(3.4, -21); }
+  g.stroke();
+  for (const b of bal.sort((p, q) => p.back - q.back ? q.back - p.back : p.y - q.y)) {
+    ell(g, b.c, b.x, b.y, 2.7, 3.2);
+    if (b.back) ell(g, 'rgba(20,26,56,.34)', b.x, b.y, 2.7, 3.2);
+    else ell(g, 'rgba(20,26,56,.22)', b.x - 0.9, b.y + 0.6, 1.8, 2.4);
+    ell(g, 'rgba(255,222,170,.4)', b.x + 1.1, b.y - 1.1, 0.8, 1);
+    shape(g, [[b.x - 0.6, b.y + 3.5], [b.x + 0.6, b.y + 3.5], [b.x, b.y + 2.9]], b.c);
+  }
+  // The house: one storey and an attic, a porch on the left, a chimney.
+  const wall = '#b49a7a';
+  shape(g, [[-8, 0], [-8, -10], [8, -10], [8, 0]], wall);
+  shape(g, [[-8, 0], [-8, -10], [-3, -10], [-3, 0]], 'rgba(16,20,44,.3)');
+  g.fillStyle = 'rgba(90,70,60,.3)';
+  for (let y = -8.5; y < 0; y += 2) g.fillRect(-8, y, 16, 0.4);
+  shape(g, [[-10, -9.4], [-4.5, -19], [-1, -19], [10, -9.4]], '#6a4a3a');
+  shape(g, [[-1.2, -19], [10, -9.4], [1, -9.4]], 'rgba(255,204,140,.28)');
+  shape(g, [[-3, -10], [0, -16], [3, -10]], '#d8c8a8');
+  g.fillStyle = '#5c565a';
+  g.fillRect(2.4, -21, 2, 6);
+  g.fillStyle = '#ffd078';
+  g.fillRect(-0.8, -14.6, 1.6, 2);
+  g.fillRect(3.4, -7.6, 2.4, 3);
+  g.fillStyle = '#2c2a34';
+  g.fillRect(-1.6, -7.4, 2.2, 7.4);
+  shape(g, [[-12, -5.6], [-8, -6.6], [-8, -5.6]], '#5a3e30');
+  g.fillStyle = '#8a7a64';
+  g.fillRect(-11.6, -5.6, 0.6, 5.6);
+  g.fillRect(-12, -0.6, 4, 0.8);
+  // The same fog as the falls behind it.
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(146,164,200,.4)';
+  g.fillRect(-L, -T, W, H);
+  return c;
+}
+const UP_LAP = 100000;
+const UP_RIDE = 90000;
+// ox, oy: the falls' layer tile; l, r the screen's sides.
+export function drawUp(g, ox, oy, l, r, now) {
+  const u = (now % UP_LAP) / UP_RIDE;
+  if (u >= 1) return;
+  const x = ox + 1210 + 1090 * u;
+  // Out from behind the palace (drawn over it), then up and right over the open sky above the right-hand town.
+  // Behind the palace's body at first (its foot at 100), it rises fast out over the roof, then eases.
+  const y = oy + 100 - 190 * (1 - (1 - u) ** 3) + 2 * Math.sin(now / 1400);
+  if (x + 40 < l || x - 40 > r) return;
+  upSprite ||= bakeUp();
+  const was = g.globalAlpha;
+  g.globalAlpha = was * Math.min(1, u * 30, (1 - u) * 30);
+  g.save();
+  g.translate(x, y + UP.PY * UP.K);
+  g.scale(UP.K, UP.K);
+  g.rotate(0.05 * Math.sin(now / 1900));
+  g.drawImage(upSprite, -UP.L, -UP.T - UP.PY, UP.W, UP.H);
+  g.restore();
+  g.globalAlpha = was;
+}
+
 // The water falling: short pale streaks sliding down each fall in view and the spray breathing at its foot. ox, oy: where the layer's
 // tile starts in the world; l, r the screen's sides.
 export function drawFalls(g, list, ox, oy, l, r, now) {

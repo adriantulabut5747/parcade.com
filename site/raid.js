@@ -245,6 +245,7 @@ const RF = (() => {
   T.PSHOT2 = T.HIT2 - 160;
   // William's call; everyone down; his shield thrown to plant right of you facing the gorge; her door behind the Boss; then all of them
   // at once for it, shouting, no delays: Ken first with the Boss by the collar, William last. A third round rings off the shield.
+  // Stays "Sniper" (Adrian, Dec 9: the one exception to his never-"Sniper" rule).
   L.say('W1', 'William', 'Sniper! Get down!', 250);
   T.DUCK = T.W1;
   T.SHIELD = T.W1 + 380;
@@ -471,7 +472,7 @@ function playCard(g, x, y, a, flip, s = 1) {
   g.restore();
 }
 // Dusk's door: a tall ragged oval of ink standing on the snow, dark through, a cold light in it, ink dripping off its lip. k 0-1 open.
-function inkDoor(g, cx, cy, k, t) {
+export function inkDoor(g, cx, cy, k, t, fy = LY) {
   if (k <= 0.01) return;
   const rx = 14 * k;
   const ry = 34 * Math.min(1, k * 1.3);
@@ -501,12 +502,12 @@ function inkDoor(g, cx, cy, k, t) {
   // Ink running off its rim into a pool on the snow.
   g.fillStyle = 'rgba(4,5,12,.85)';
   g.beginPath();
-  g.ellipse(cx, LY - 0.4, rx * 1.5, 1.4 * k, 0, 0, TAU);
+  g.ellipse(cx, fy - 0.4, rx * 1.5, 1.4 * k, 0, 0, TAU);
   g.fill();
   for (let i = 0; i < 4; i++) {
     const u = (t / 900 + i * 0.27) % 1;
     const dx = (i - 1.5) * rx * 0.45;
-    oval(g, '#05060c', cx + dx, mix(cy + ry * 0.8, LY - 1, u * u), 0.55, 0.9);
+    oval(g, '#05060c', cx + dx, mix(cy + ry * 0.8, fy - 1, u * u), 0.55, 0.9);
   }
 }
 // The Boss's drag mark from a to b (Dec 5, Adrian: the two ruled lines under the door looked bad): a shallow trough that wanders a little
@@ -538,7 +539,7 @@ function furrow(g, a, b) {
 // The door's surface stirred by whoever is going through it (ps: each one's p, 0-1): rings running out over the ink, a swell of its cold
 // light. Drawn over the door, before the bodies.
 // ps: [p, dir] each, dir the side they go in from (+1 from the left).
-function doorStir(g, ps, t, D = DOOR) {
+export function doorStir(g, ps, t, D = DOOR) {
   const [cx, cy] = D;
   const live = ps.filter(([p]) => p > 0 && p < 1);
   if (!live.length) return;
@@ -562,7 +563,7 @@ function doorStir(g, ps, t, D = DOOR) {
 // A body through the door (Nov 20, Adrian: really going in, not fading): p 0 out, 1 gone. Ink creeps over it from the door's side and
 // strands of it reach out from the rim; what's outside the oval stays as it is; what's in it is seen through the surface, dark and going
 // away; the whole of it is drawn in toward the door's heart as it goes, until it's a dark shape deep in the ink.
-function portalPut(g, F, p, D = DOOR, dir = 1) {
+export function portalPut(g, F, p, D = DOOR, dir = 1) {
   if (p >= 1 || !F.W) return;
   if (p <= 0) return putFig(g, F);
   const [cx, cy] = D;
@@ -1416,7 +1417,7 @@ export function createRaid(name, onDone) {
     else if (k === 'will') williamBody(h, { ...bo, skin: true }, 0, 0, false, PARCADEMY, o.reach ?? null, null, null);
     else if (k === 'dusk') duskBody(h, bo, 0, 0, false, PARCADEMY, o.reach ?? null, null, null);
     else if (k === 'euan') euanBody(h, bo, 0, 0, false, PARCADEMY, o.reach ?? null, null, null);
-    else if (k === 's1' || k === 's2') soldierBody(h, bo, 0, 0, false, PARCADEMY, o.reach ?? null, gun, draw);
+    else if (k === 's1' || k === 's2') soldierBody(h, { ...bo, v: k === 's1' ? 0 : 2 }, 0, 0, false, PARCADEMY, o.reach ?? null, gun, draw);
     h.restore();
   }
   const R0 = () => Math.max(1.6, Math.min(PHONE ? 2.6 : 4, S.K.B.a * (S.camNow?.z ?? 2)));

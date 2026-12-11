@@ -23,7 +23,10 @@ const { rgb, blend, ell, seg, fillPts, curve, puff } = J;
 const MAP = MAPS.find((m) => m.name === 'Harry’s Grotto');
 const PL = MAP.platforms;
 export const BOATS = PL.filter((p) => p.boat);
-const [JETTY, STALL, CAGES, RACK, GANTRY, HOIST, JIB] = PL.slice(2);
+const [JETTY, STALL, CAGES, RACK, HOIST] = PL.slice(2);
+// Dec 10: the gantry and the jib are no longer floors (sim.js); only their lamps stay, on the walls, so the light is unchanged.
+const GANTRY = { x: 800, y: 195, w: 140 };
+const JIB = { x: 20, y: 195, w: 140 };
 export const WATER_Y = 492;
 // Where the film's water stood when you dropped in (fishfilm.js): everything under it is wet and slimed.
 export { HIGH };
@@ -471,7 +474,7 @@ function drawJetty(g, vx, q) {
 function jettyRail(g, vx) {
   const { x, y, w } = JETTY;
   onPlane(g, vx, DZ - 2, () => {
-    const posts = [x + 8, x + 60, STALL.x - 2, STALL.x + STALL.w + 2, x + w - 60, x + w - 8];
+    const posts = [x + 8, (x + STALL.x) / 2 + 3, STALL.x - 2, STALL.x + STALL.w + 2, (STALL.x + STALL.w + x + w) / 2 - 3, x + w - 8];
     for (const px of posts) {
       g.fillStyle = rgb(TB[0]);
       g.fillRect(px - 3, y - 31, 6, 31);
@@ -745,10 +748,12 @@ function rackNets(g, vx) {
   });
 }
 // The wall crane: its mast in the water against the left wall, the jib out from it, a brace under, the stay over, the block at its tip.
-function drawJib(g, vx, q) {
+// Dec 10: the jib is no floor now; only the mast and its lamp are drawn (`arm` keeps the old picture).
+function drawJib(g, vx, q, arm = false) {
   const { x, y, w } = JIB;
   const mx = x - 12;
   post(g, vx, q, mx, 14, y - 50, WATER_Y + 30, 0, 61);
+  if (!arm) return onPlane(g, vx, 10, () => lanternBody(g, mx + 4, y - 40));
   onPlane(g, vx, -2, () => {
     seg(g, rgb(TB[0]), 6, [[mx + 4, y + 110], [x + 70, y + 12]]);
     seg(g, rgb(TB[2]), 3.6, [[mx + 4, y + 109], [x + 70, y + 11]]);
@@ -802,6 +807,12 @@ function drawGantry(g, vx, q, to = GANTRY.x + GANTRY.w) {
   });
   }
   onPlane(g, vx, 12, () => {
+    // With no ledge under it (Dec 10), its post stands on an iron bracket out of the wall.
+    if (to <= x) {
+      const px = x + GANTRY.w - 10;
+      seg(g, rgb(IRON[1]), 3, [[px - 16, y], [px + 6, y]]);
+      seg(g, rgb(IRON[1]), 2.2, [[px + 4, y + 22], [px - 12, y + 1]]);
+    }
     seg(g, rgb(IRON[1]), 3, [[x + GANTRY.w - 10, y], [x + GANTRY.w - 10, y - 46]]);
     curve(g, rgb(IRON[1]), 2.2, x + GANTRY.w - 10, y - 46, x + GANTRY.w - 10, y - 56, x + GANTRY.w - 22, y - 56);
     lanternBody(g, x + GANTRY.w - 22, y - 50);
@@ -967,7 +978,7 @@ export function bakeFishery(g0, view, left, top, wide, tall, o = {}) {
   stagingBack(g, vx, q, CAGES, 81);
   stagingBack(g, vx, q, RACK, 91);
   rackNets(g, vx);
-  drawGantry(g, vx, q, o.ledgeTo);
+  drawGantry(g, vx, q, o.ledgeTo ?? GANTRY.x);
   drawJib(g, vx, q);
   hoistBeam(g, vx, q);
   stagingDeck(g, vx, q, CAGES, 83);

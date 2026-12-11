@@ -13,7 +13,7 @@
 // line skip's fast-forward. While it plays the stretch's bakes keep the sharpness play had (mossart.js `lockSharp`), and that stretch
 // was baked ahead as you walked up (mosslife.js `warmFilm`), so nothing is baked mid-move. K or Skip asks first and lands you standing.
 // Lines: Harrow's two and yours (mine). Every pose, timing and shot mine, unseen by Adrian.
-import { play } from './audio.js';
+import { play, setSongLevel } from './audio.js';
 import { stand } from './sniper.js';
 import { hero } from './climb.js';
 import { mixPose, ST } from './lastcall.js';
@@ -34,22 +34,32 @@ const LINES = ['Bourbon is under that hill.', 'We sent a team in last spring, an
 // It rings first (Adrian, Nov 26, third pass, as the raid's first call): the handset at your hip, its red lights blinking in bursts with
 // a chirp each, and "Harrow is calling." (his words, near enough) while the camera starts its drift in; then the call as before.
 const CALLING = 'Harrow is calling.';
-const RING = 300 + readMs(CALLING) + 150;
+// Dec 9 (Adrian: sound and a radio subtitle before he answers, as if Harrow is calling): his voice through the static while it rings
+// (lines mine), each under a crackle and a hiss; the song drops to the radio level (docs/mix.md, 0.15) once you pick up.
+// Your name in them, never "Sniper" (Adrian, Dec 9); timed for the longest name (12 letters, index.html's name inputs).
+const hail = (n) => [`${n}. Come in.`, `${n}, pick up.`];
+const HAIL = hail('M'.repeat(12));
+const HAIL_AT = [300 + readMs(CALLING) + 150];
+HAIL_AT.push(HAIL_AT[0] + readMs(HAIL[0]) + 250);
+const RING = HAIL_AT[1] + readMs(HAIL[1]) + 150;
 const BURST = 800;
-// Ms from the start.
-const T = { BARS: 900, RING, KNEEL: [RING + 450, RING + 1150], EAR: [RING + 850, RING + 1450], DRIFT: RING + 1700, H1: RING + 1700 };
-T.H1E = T.H1 + readMs(LINES[0]);
-// The crane to the hill runs most of his first line and lands well before he finishes.
-T.HILL = [T.DRIFT, T.H1 + 2300];
-T.H2 = T.H1E + 250;
-T.GATE = [T.H1E - 200, T.H2 + 700];
-T.H2E = T.H2 + readMs(LINES[1]);
-T.BACK = [T.H2E + 100, T.H2E + 2500];
-T.Y = T.BACK[1] + 150;
-T.YE = T.Y + readMs(LINES[2]);
-T.STAND = [T.YE + 100, T.YE + 800];
-T.OUT = [T.STAND[0] + 200, T.STAND[1] + 700];
-T.DONE = T.OUT[1];
+// Ms from the film's start; RING is how long it still rings once the film has you (Dec 10: it may have rung for a while in play).
+function times(RING) {
+  const T = { BARS: 900, RING, KNEEL: [RING + 450, RING + 1150], EAR: [RING + 850, RING + 1450], DRIFT: RING + 1700, H1: RING + 1700 };
+  T.H1E = T.H1 + readMs(LINES[0]);
+  // The crane to the hill runs most of his first line and lands well before he finishes.
+  T.HILL = [T.DRIFT, T.H1 + 2300];
+  T.H2 = T.H1E + 250;
+  T.GATE = [T.H1E - 200, T.H2 + 700];
+  T.H2E = T.H2 + readMs(LINES[1]);
+  T.BACK = [T.H2E + 100, T.H2E + 2500];
+  T.Y = T.BACK[1] + 150;
+  T.YE = T.Y + readMs(LINES[2]);
+  T.STAND = [T.YE + 100, T.YE + 800];
+  T.OUT = [T.STAND[0] + 200, T.STAND[1] + 700];
+  T.DONE = T.OUT[1];
+  return T;
+}
 const GATE = GATES.find((q) => q.iron);
 const KIT = { pistol: false, pouch: 0, det: false, holster: true, launcherIn: true, bag: 0.4, slung: true };
 
@@ -71,7 +81,14 @@ const vignette = () =>
   });
 
 // you: your player id; name: yours, for your subtitle.
+// Dec 10 (Adrian: it rings before the bridge, and on the bridge you kneel and answer, not a stop in the middle of nowhere): `ring(now)`
+// starts the ringing while you still play (client.js calls tick and over before the film has you); the film itself starts when you
+// step onto the deck, carries on whatever hail is still on, then you kneel and answer. Never rung first, it rings in the film as before.
 export function createMossCall(you, name) {
+  const said = hail(name);
+  let T = times(RING);
+  let rang = null;
+  let chirps = 0;
   let start = null;
   let skipAt = null;
   let at = null;
@@ -126,24 +143,36 @@ export function createMossCall(you, name) {
     escape: true,
     // drawStory keeps quiet while this plays.
     lift: true,
+    ring(now) {
+      rang ??= now;
+    },
     tick(now) {
+      if (rang !== null) {
+        // The ringing: a burst each BURST till you pick up, his hails over it.
+        const rt = now - rang;
+        const up = start !== null && now - start >= T.RING - 300;
+        if (!up && skipAt === null && Math.floor(rt / BURST) >= chirps) (chirps = Math.floor(rt / BURST) + 1, play('chirp'), play('beep'));
+        HAIL_AT.forEach((h, i) => once(`hail${i}`, h - 120, rt, () => (play('crackle'), play('radiohiss'))));
+      }
       if (!at) return;
       if (start === null) {
         start = now;
+        // Rung already: on to the answer, after any hail still on.
+        T = times(rang === null ? RING : Math.max(700, RING - (now - rang)));
+        rang ??= now;
         lockSharp(true);
       }
       const t = now - start;
       // Anything of the stretch not baked yet, quickly while the camera is still close on you.
       if (t < T.DRIFT) warmFilm(null, null, undefined, now, true);
-      for (let i = 0; i * BURST < T.RING - 300; i++) once(`ring${i}`, i * BURST, t, () => (play('chirp'), play('beep')));
-      once('sq', T.RING - 250, t, () => (play('squelch'), play('radiohiss')));
+      once('sq', T.RING - 250, t, () => (play('squelch'), play('radiohiss'), setSongLevel(0.15, 0.7)));
       once('knee', T.KNEEL[0], t, () => play('cloth'));
       once('ear', T.EAR[0] + 200, t, () => play('cloth'));
       once('h1', T.H1 - 120, t, () => (play('squelch'), play('radiohiss')));
       once('h2', T.H2 - 120, t, () => (play('squelch'), play('radiohiss')));
       once('cut', T.H2E, t, () => play('squelch'));
       once('y', T.Y - 150, t, () => play('cloth'));
-      once('up', T.STAND[0], t, () => play('cloth'));
+      once('up', T.STAND[0], t, () => (play('cloth'), setSongLevel(1, 0.7)));
     },
     done: (now) => start !== null && now - start >= T.DONE,
     // Lands you standing on the deck, under a black that fades off the road's framing.
@@ -151,9 +180,10 @@ export function createMossCall(you, name) {
       if (skipAt !== null || start === null) return;
       skipAt = now;
       start = Math.min(start, now - (T.DONE - 500));
+      setSongLevel(1, 0.7);
     },
     back() {},
-    leave() {},
+    leave: () => setSongLevel(1, 0.7),
     // You're drawn by the film all through, where you stood when the call came.
     hero(g, o, id, now) {
       if (id !== you) return false;
@@ -182,6 +212,12 @@ export function createMossCall(you, name) {
       return soft(span(t, 0, T.BARS)) * (1 - soft(span(t, ...T.OUT)));
     },
     over(g, now, v) {
+      // His hails while it rings, before and after the film has you (a radio subtitle; "Harrow is calling." plain).
+      if (rang !== null && skipAt === null) {
+        const rt = now - rang;
+        subtitle(g, v, '', CALLING, rt - 300, HAIL_AT[0] - 450);
+        said.forEach((h, i) => subtitle(g, v, HARROW, h, rt - HAIL_AT[i], readMs(HAIL[i]), true));
+      }
       if (start === null) return;
       const t = now - start;
       // Soft corners while it plays, in and out with the bars.
@@ -196,7 +232,6 @@ export function createMossCall(you, name) {
         g.globalAlpha = 1;
       }
       if (skipAt === null) {
-        subtitle(g, v, '', CALLING, t - 300, T.RING - 450);
         subtitle(g, v, HARROW, LINES[0], t - T.H1, T.H1E - T.H1, true);
         subtitle(g, v, HARROW, LINES[1], t - T.H2, T.H2E - T.H2, true);
         subtitle(g, v, name, LINES[2], t - T.Y, T.YE - T.Y, false);

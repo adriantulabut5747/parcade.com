@@ -3,21 +3,29 @@
 // The town is drawn here; its floors, bridges, roofs and stair still come from art.js. Everything is stamped from sprites built once:
 // a house is a shop storey, its storeys above and a roof, each cached by kind and width so houses share them.
 // Live, per frame: the crowd, its animals, curtains that swing as you pass, shutters coming down at the empty end, lanterns swaying,
-// leaves falling, steam, smoke, fireflies, and a front layer of branches and grass that slides past faster than the street.
+// leaves falling, steam, smoke and fireflies.
 // Every picture, place, count and reaction here is mine, unconfirmed.
 import { GOLD, INK, outlined, sprite, stamp, folkSprite } from './heroes.js';
+import { CAST, VENDOR, KEEPER, TENT, POOLS, isKid } from './townfolk.js';
 import { play } from './audio.js';
 import { drawTownGround } from './townground.js';
-import { BANNER_TOP, LAVA_Y, NOREN, clanClothSprite, clanPoleSprite, clanSignSprite, norenMark, shopGoods, tiledRoof, townLanternSprite, townRoofSprite, townShoji, townStairSprite, upstairs } from './art.js';
+import { drawTownBank } from './townbank.js';
+import { drawTownLight } from './townlight.js';
+import { drawTownGate } from './towngate.js';
+import { drawGofuku, drawGofukuStreet, gofukuLanterns, monLanternSprite } from './gofuku.js';
+import { drawTreeline, drawLeavesBehind, drawLeavesStreet, drawLeavesQuay, mass } from './townleaves.js';
+import { drawRoofHouse, drawRoofLanes, drawRoofLife, drawRoofSky, drawStairGlow, drawStairWorld, drawValley, drawWavingCloth } from './townroofs.js';
+import { DZ, OVER, onPlane, pr, drawTop, sOf } from './depth.js';
+import { isMarket, marketHouse, marketDoor, paintMarketSide, setMarketKit, drawMarketLife } from './townhouse.js';
+import { drawTownShadow, BANNER_TOP, LAVA_Y, NOREN, clanClothSprite, clanPoleSprite, clanSignSprite, norenMark, shopGoods, tiledRoof, townLanternSprite, townShoji, upstairs } from './art.js';
 
 // The shop storey's top: 110 over the street, three people high. Each storey above it is 90.
 export const GROUND = 310;
 const STOREY = 90;
 // The storehouse at the end keeps the old, squat proportions: its walkway is the way up to the roofs.
 const KURA_TOP = 255;
-// The back row slides at 55% of the camera's speed, the front layer 28% faster than the street.
+// The back row slides at 55% of the camera's speed.
 const BACK_P = 0.45;
-const FRONT_P = 0.28;
 const BACK_TILE = 640;
 // Their board at the foot of the valley stair, and their banners on its terraces [x, feet]. Mine, unconfirmed: the spots.
 const CLAN_SIGN = 12950;
@@ -176,27 +184,29 @@ function sudare(g, x, y, w, h) {
   ln(g, TRIM, 0.8, x + w / 2, y + h, x + w / 2, y + h + 4);
 }
 
-// A guest kneeling behind the paper: only a shadow.
-function guestShadow(g, x, y) {
-  g.fillStyle = 'rgba(60,32,12,.45)';
-  g.beginPath();
-  g.ellipse(x, y + 30, 8, 12, 0, 0, Math.PI * 2);
-  g.ellipse(x, y + 14, 5.4, 5.4, 0, 0, Math.PI * 2);
-  g.fill();
-}
-
-// Balconies: lit paper behind a lacquered railing, lanterns along the top, a pot or two.
-function balcony(g, w, r, inn) {
+// Balconies: lit paper behind a lacquered railing (no guests' shadows in it: Adrian, Dec 12, as in the Basin), lanterns along the top, a pot or two.
+// An inn's storey `v` (1-4) has its own look: 1 as it was, 2 futons aired over the rail, 3 rain shutters drawn over some bays and
+// the blinds down, 4 fewer lanterns and plants along the rail (Dec 12, mine).
+function balcony(g, w, r, inn, v = 1) {
   const bays = Math.max(2, Math.round(w / 100));
   const bw = (w - 16) / bays;
+  const style = inn ? v : 1;
   for (let k = 0; k < bays; k++) {
     const x = 8 + k * bw + 4;
+    if (style === 3 && (k + bays) % 3 === 0) {
+      // Amado: the night's rain shutters, dark boards in their track.
+      outlined(g, vf(g, 12, 64, '#3a2c20', '#1c140e'), () => g.rect(x, 12, bw - 8, 52), 1.2);
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      for (let bx = x + 9; bx < x + bw - 10; bx += 9) g.fillRect(bx, 13, 1, 50);
+      g.fillStyle = 'rgba(255,214,160,.10)';
+      g.fillRect(x + 1, 13, bw - 10, 2);
+      continue;
+    }
     const lit = r() < 0.78;
     townShoji(g, x, 12, bw - 8, 52, lit);
-    if (inn && lit && r() < 0.45) guestShadow(g, x + (bw - 8) * (0.3 + r() * 0.4), 14);
-    if (r() < 0.35) sudare(g, x, 12, bw - 8, 16 + r() * 22);
+    if (style === 3 || r() < 0.35) sudare(g, x, 12, bw - 8, style === 3 ? 26 + r() * 14 : 16 + r() * 22);
   }
-  for (let k = 0; k <= bays; k++) stamp(g, townLanternSprite(k % 2 === 0), 8 + k * bw, 2);
+  for (let k = 0; k <= bays; k++) if (style !== 4 || k % 2 === 0) stamp(g, townLanternSprite(k % 2 === 0), 8 + k * bw, 2);
   // The floor juts out, then the railing.
   outlined(g, vf(g, 70, 76, LAC[0], LAC[2]), () => g.rect(-6, 70, w + 12, 6), 1.4);
   for (const y of [54, 62]) outlined(g, LAC[1], () => g.rect(-4, y, w + 8, 3), 1);
@@ -204,7 +214,25 @@ function balcony(g, w, r, inn) {
     outlined(g, LAC[2], () => g.rect(x - 2, 50, 4, 20), 1);
     outlined(g, TRIM, () => g.arc(x, 49, 2.4, 0, Math.PI * 2), 0.8);
   }
-  for (let k = 0; k < 2; k++) if (r() < 0.6) pot(g, 20 + r() * (w - 40), 70, r);
+  for (let k = 0; k < (style === 4 ? 4 : 2); k++) if (r() < 0.6 || style === 4) pot(g, 20 + r() * (w - 40), 70, r);
+  // Futons aired over the rail: quilted, in plain dyes, folded over the top rail.
+  if (style === 2) {
+    for (let x = 14 + r() * 30; x < w - 50; x += 70 + r() * 60) {
+      const fw = 34 + r() * 14;
+      const c = [['#e8e0cc', '#c4b89c'], ['#5a6e8e', '#3c4e6c'], ['#b8704e', '#8a4e34'], ['#d8c89a', '#ae9e72']][Math.floor(r() * 4)];
+      outlined(g, vf(g, 50, 78, c[0], c[1]), () => g.roundRect(x, 50, fw, 26 + r() * 6, 3), 1.2);
+      g.strokeStyle = 'rgba(0,0,0,.18)';
+      g.lineWidth = 0.8;
+      for (let qx = x + 8; qx < x + fw - 4; qx += 9) {
+        g.beginPath();
+        g.moveTo(qx, 56);
+        g.lineTo(qx, 74);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(255,255,255,.14)';
+      g.fillRect(x + 2, 51, fw - 4, 2);
+    }
+  }
   // Laundry over the rail of a merchant's home; never an inn's.
   if (!inn && r() < 0.3) {
     // Laundry over the rail.
@@ -520,7 +548,7 @@ const redLanternSprite = () =>
     outlined(g, '#1a1410', () => g.roundRect(-4.4, 4.4, 8.8, 2.6, 0.8), 1);
     outlined(g, '#1a1410', () => g.roundRect(-4.4, 25.6, 8.8, 2.6, 0.8), 1);
   });
-const lanternOf = (n) => (n.dark ? darkLanternSprite() : n.red ? redLanternSprite() : townLanternSprite(n.pale));
+const lanternOf = (n) => (n.mon ? monLanternSprite() : n.dark ? darkLanternSprite() : n.red ? redLanternSprite() : townLanternSprite(n.pale));
 
 // A tall flag on a pole by a door or a stall, its picture near the top. The flag hangs apart from the pole so it can sway.
 const NOBORI_H = 168;
@@ -557,6 +585,27 @@ const plaqueSprite = (shop) =>
     outlined(g, dyeFill(g, c, 10, 44), () => g.roundRect(-16, 10, 32, 32, 6), 1.8);
     outlined(g, vf(g, 12, 40, DYE.cream[0], '#d8c8a0'), () => g.arc(0, 26, 11.6, 0, Math.PI * 2), 0.9);
     shopIcon(g, SHOPS[shop].icon, 0, 26, 8.4, DYE[c][1], DYE.cream[0]);
+  });
+
+// The market houses' sign (Dec 11): a dark board hung lengthwise from the arm, the picture in gold on it, a little roof over it.
+const woodPlaqueSprite = (shop) =>
+  sprite(`tplaquew${shop}`, [-22, -12, 44, 66], (g) => {
+    ln(g, '#1a1410', 2.4, -18, 0, 18, 0);
+    blob(g, '#1a1410', 18, 0, 2.6, 2.6);
+    ln(g, '#2a2420', 0.9, -7, 1, -7, 8);
+    ln(g, '#2a2420', 0.9, 7, 1, 7, 8);
+    outlined(g, vf(g, 8, 52, '#4a3020', '#22140a'), () => g.rect(-11, 8, 22, 44), 1.6);
+    outlined(g, vf(g, 11, 49, '#3a2416', '#1a0e06'), () => g.rect(-8, 11, 16, 38), 0.7);
+    shopIcon(g, SHOPS[shop].icon, 0, 24, 6, '#d9b45e', '#2a1a0e');
+    g.fillStyle = '#d9b45e';
+    for (const y of [36, 40, 44]) g.fillRect(-3.4, y, 6.8, 1.6);
+    outlined(g, vf(g, 2, 9, TILE[0], TILE[2]), () => {
+      g.moveTo(-16, 9);
+      g.quadraticCurveTo(-10, 7, -9, 2);
+      g.lineTo(9, 2);
+      g.quadraticCurveTo(10, 7, 16, 9);
+      g.closePath();
+    }, 1.1);
   });
 
 // Pennants on a cord across the street, 300 long, sagging 34.
@@ -615,35 +664,75 @@ const tentSprite = (v) =>
       if (r() < 0.5) outlined(g, c, () => g.arc(x, -40, 4, 0, Math.PI * 2), 0.9);
       else outlined(g, c, () => g.rect(x - 4, -44, 8, 8), 0.9);
     }
-    // The peaked roof in wedges from its top.
+    // The peaked roof (Dec 12: it was ten flat wedges with a lit one on the shaded side): cloth panels between ribs that curve out to a
+    // flared skirt, each panel sagging between its ribs, seams along the ribs, the moon on the right, the far side in shade.
     const apex = -196;
     const n = 10;
+    const ribX = (k) => -100 + (200 * k) / n;
+    const rib = (k, back = false) => {
+      const x = ribX(k);
+      const cx = x * 0.34;
+      const cy = -150 + Math.abs(x) * 0.06;
+      if (back) g.quadraticCurveTo(cx, cy, 0, apex);
+      else g.quadraticCurveTo(cx, cy, x, -116);
+    };
+    const roof = () => {
+      g.beginPath();
+      g.moveTo(0, apex);
+      rib(0);
+      for (let k = 0; k < n; k++) g.quadraticCurveTo((ribX(k) + ribX(k + 1)) / 2, -112.5, ribX(k + 1), -116);
+      g.quadraticCurveTo(ribX(n) * 0.34, -150 + ribX(n) * 0.06, 0, apex);
+      g.closePath();
+    };
     for (let k = 0; k < n; k++) {
-      const x0 = -100 + (200 * k) / n;
-      const x1 = -100 + (200 * (k + 1)) / n;
       g.fillStyle = dyeFill(g, k % 2 ? b : a, apex, -118);
       g.beginPath();
       g.moveTo(0, apex);
-      g.lineTo(x0, -116);
-      g.lineTo(x1, -116);
+      rib(k);
+      g.quadraticCurveTo((ribX(k) + ribX(k + 1)) / 2, -112.5, ribX(k + 1), -116);
+      // Back up the next rib to the apex.
+      g.quadraticCurveTo(ribX(k + 1) * 0.34, -150 + Math.abs(ribX(k + 1)) * 0.06, 0, apex);
       g.closePath();
       g.fill();
     }
+    g.save();
+    roof();
+    g.clip();
+    // Each panel's sag: darker down its middle, where the cloth hangs away from the light.
+    for (let k = 0; k < n; k++) {
+      const mx = (ribX(k) + ribX(k + 1)) / 2;
+      g.fillStyle = 'rgba(20,10,16,.14)';
+      g.beginPath();
+      g.moveTo(0, apex + 6);
+      g.quadraticCurveTo(mx * 0.34, -146, mx, -114);
+      g.quadraticCurveTo(mx * 0.34 + 4, -146, 0, apex + 6);
+      g.fill();
+    }
+    // The moon from the right, the left in shade; warm from inside along the skirt.
+    g.fillStyle = hf(g, -100, 100, 'rgba(10,10,26,.42)', 'rgba(255,236,200,.1)');
+    g.fillRect(-104, apex - 2, 208, 84);
+    g.fillStyle = vf(g, -134, -114, 'rgba(255,200,130,0)', 'rgba(255,200,130,.18)');
+    g.fillRect(-104, -134, 208, 22);
+    // Seams along the ribs: a dark stitch line with a lit lip beside it.
+    for (let k = 1; k < n; k++) {
+      g.strokeStyle = 'rgba(30,14,14,.35)';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(0, apex);
+      rib(k);
+      g.stroke();
+      g.strokeStyle = 'rgba(255,240,220,.12)';
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(0.8, apex + 1);
+      g.quadraticCurveTo(ribX(k) * 0.34 + 1.2, -150 + Math.abs(ribX(k)) * 0.06, ribX(k) + 1.2, -116);
+      g.stroke();
+    }
+    g.restore();
     g.strokeStyle = INK;
     g.lineWidth = 1.8;
-    g.beginPath();
-    g.moveTo(0, apex);
-    g.lineTo(-100, -116);
-    g.lineTo(100, -116);
-    g.closePath();
+    roof();
     g.stroke();
-    g.fillStyle = 'rgba(255,240,210,.14)';
-    g.beginPath();
-    g.moveTo(0, apex);
-    g.lineTo(-100, -116);
-    g.lineTo(-60, -116);
-    g.closePath();
-    g.fill();
     striped(g, -102, 102, -118, 12, b, a, 12);
     // A pennant on top.
     ln(g, '#2a1c12', 2.2, 0, apex, 0, apex - 34);
@@ -802,7 +891,7 @@ function paintStorey(g, h, i, v, r) {
     g.translate(0, -255);
     upstairs(g, h, r);
     g.restore();
-  } else if (kind === 'merchant' || kind === 'inn') balcony(g, w, r, kind === 'inn');
+  } else if (kind === 'merchant' || kind === 'inn') balcony(g, w, r, kind === 'inn', v);
   else if (kind === 'theatre') banners(g, w, r);
   else if (kind === 'tea' && v === 1) {
     // A round window with a lattice, paper either side.
@@ -878,9 +967,18 @@ function paintStorey(g, h, i, v, r) {
 }
 
 const storeySprite = (h, i) => {
-  const v = i === 0 ? 0 : 1 + ((i + Math.floor(h.x / 7)) % 2);
+  // An inn's storeys each their own (Dec 12: four to six identical balconies stacked read as wallpaper).
+  const v = i === 0 ? 0 : h.kind === 'inn' ? 1 + ((i + Math.floor(h.x / 7)) % 4) : 1 + ((i + Math.floor(h.x / 7)) % 2);
   const key = `ts|${h.kind}|${h.w}|${i === 0 ? `${h.up}|${h.shop}` : 'u'}|${v}`;
-  return sprite(key, [-16, -6, h.w + 32, 106], (g) => paintStorey(g, h, i, v, seeded(seedOf(key))));
+  // Dec 12: the empty end's shut houses have their lights out too (lit windows over shutters read as anything but empty).
+  return sprite(key + (h.shut ? '|shut' : ''), [-16, -6, h.w + 32, 106], (g) => {
+    paintStorey(g, h, i, v, seeded(seedOf(key)));
+    if (!h.shut) return;
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(8,12,26,.52)';
+    g.fillRect(-16, -6, h.w + 32, 106);
+    g.globalCompositeOperation = 'source-over';
+  });
 };
 
 // Shelves at the back of a shop: jars, boxes and bowls, warm in the lamplight.
@@ -1007,13 +1105,15 @@ const groundSprite = (h) => {
 
 // The curtain in the doorway, apart from the shop so it can swing as you pass through it.
 const norenSprite = (h) =>
-  sprite(`tn|${h.shop}|${h.w}`, [0, GROUND, h.w, 60], (g) => {
+  sprite(`tn|${h.shop}|${h.w}${isMarket(h) ? '|m' : ''}`, [0, GROUND, h.w, 60], (g) => {
     const mark = NOREN[h.shop]?.[1];
     const c = SHOPS[h.shop]?.c ?? 'indigo';
     const big = h.shop === 'inn' || h.shop === 'bath';
     const panels = big ? 3 : 4;
-    const x0 = big ? h.w * 0.3 : 20;
-    const ww = big ? h.w * 0.4 : h.w - 40;
+    // A market house's curtain hangs in its open bay only (townhouse.js).
+    const bay = isMarket(h) ? marketDoor(h) : null;
+    const x0 = bay ? bay[0] + 4 : big ? h.w * 0.3 : 20;
+    const ww = bay ? bay[1] - 8 : big ? h.w * 0.4 : h.w - 40;
     const pw = ww / panels;
     const bottom = GROUND + (big ? 52 : 40);
     ln(g, LAC[2], 2.4, x0 - 4, GROUND + 4, x0 + ww + 4, GROUND + 4);
@@ -1113,6 +1213,8 @@ function paintRoof(g, h, r) {
   const span = kind === 'inn' || kind === 'theatre' ? [w * 0.25, w * 0.75] : [20, w - 20];
   // Moss on the old tiles.
   if (kind === 'machiya' || kind === 'kura') for (let k = 0; k < 22; k++) blob(g, r() < 0.5 ? 'rgba(80,110,70,.55)' : 'rgba(110,130,80,.4)', 10 + r() * (w - 20), ridge + 6 + r() * (-ridge - 10), 2 + r() * 3, 1.2 + r());
+  // The storehouse's ridge is the first roof's wall: nothing stands on it (Dec 11).
+  if (kind === 'kura') return;
   const extra = r();
   const x = span[0] + r() * (span[1] - span[0]);
   if (extra < 0.25) {
@@ -1149,22 +1251,9 @@ const roofSprite = (h) => {
 const chimneyOf = (h) => [h.x + h.w * 0.72 + 9, roofAt(h) + h.dy - 122];
 
 // ---------- The outfitter (Nov 15, Adrian: an armour and clothes shop you can walk into, big, unmissable, made to make you curious) ----------
-// One wide house where the first inn and the bathhouse stood. A curved gable over an open door with the light pouring out and something gold
-// at the back; display windows dressed with armour, coats, cloaks, hats and boots; cloth hung down its front; a three-tier roof with a gold
-// crest on top that you see from far down the street. Baked in three sprites (ground, front, roof). Live: the light out of the door, motes in
-// it, glints on the gold, two tall banners swaying, a tailor's shadow upstairs. Every picture and place here is mine, unconfirmed.
-const ARM_W = 666;
-// The doorway, house-local.
-const DOOR_A = 258;
-const DOOR_B = 408;
-const ARM_CX = ARM_W / 2;
-// The signboard over the gable, house-local [x0, y0, x1, y1].
-const ARM_SIGN = [186, 224, 480, 262];
-// Gold things that catch the light in turn, house-local.
-const ARM_GLINTS = [[ARM_CX, -297], [ARM_CX, 243], [228, 340], [438, 340], [ARM_CX, 294], [ARM_CX, 343], [206, -10], [460, -10], [ARM_CX, 82]];
-// The tall banners hang off the pillars between the wings and the middle bay.
-const ARM_BANNERS = [206, 460];
-const ARM_BANNER_TOP = -40;
+// Its front is gofuku.js's since Dec 12 (a kimono house). What stays here: the pictures its inside uses (outfit.js, OUTFIT_KIT) and the
+// door's light on the paving.
+const ARM_CX = 666 / 2;
 
 // A suit of armour on its stand, feet at base, s its scale. lace is the lacing's dye. Faceless: a dark mask under the helmet.
 function armourSuit(g, x, base, s, lace) {
@@ -1383,425 +1472,6 @@ function crestMark(g, x, y, s, ink) {
   g.restore();
 }
 
-// A display window: warm light, a lattice over the top, shelves at the back, a raised floor, glass glints. fill paints what's in it.
-function displayWindow(g, x0, x1, r, fill) {
-  outlined(g, vf(g, 312, 420, '#ffe2a4', '#e6a85a', '#8a5222'), () => g.rect(x0, 312, x1 - x0, 108), 2);
-  g.save();
-  g.beginPath();
-  g.rect(x0, 312, x1 - x0, 108);
-  g.clip();
-  // The back wall: shelves of folded cloth and hats on pegs, warm and soft.
-  g.fillStyle = 'rgba(120,70,30,.28)';
-  g.fillRect(x0, 324, x1 - x0, 40);
-  outlined(g, LAC[1], () => g.rect(x0 + 4, 346, x1 - x0 - 8, 3), 1);
-  for (let x = x0 + 16; x < x1 - 10; x += 28) {
-    if (r() < 0.55) stack(g, x, 346, 2 + Math.floor(r() * 3), r);
-    else hat(g, x, 344, Math.floor(r() * 3), 0.7);
-  }
-  fill();
-  // The floor they stand on, gold-edged.
-  outlined(g, vf(g, 400, 420, LAC[0], LAC[2]), () => g.rect(x0 - 2, 400, x1 - x0 + 4, 22), 1.4);
-  ln(g, TRIM, 1.2, x0, 401, x1, 401);
-  // Glass: two pale streaks.
-  g.fillStyle = 'rgba(255,255,255,.12)';
-  for (const u of [0.18, 0.62]) {
-    const sx = x0 + (x1 - x0) * u;
-    g.beginPath();
-    g.moveTo(sx, 324);
-    g.lineTo(sx + 14, 324);
-    g.lineTo(sx - 16, 398);
-    g.lineTo(sx - 30, 398);
-    g.closePath();
-    g.fill();
-  }
-  g.restore();
-  // The lattice over the top of the glass.
-  outlined(g, LAC[2], () => g.rect(x0, 312, x1 - x0, 12), 1.4);
-  g.strokeStyle = TRIM;
-  g.lineWidth = 0.8;
-  g.beginPath();
-  for (let x = x0 + 6; x < x1; x += 10) {
-    g.moveTo(x, 313);
-    g.lineTo(x + 5, 323);
-    g.moveTo(x + 5, 313);
-    g.lineTo(x, 323);
-  }
-  g.stroke();
-}
-
-// The shop storey: two display windows either side of the open door, the street props in front.
-function paintArmoryGround(g, r) {
-  const W = ARM_W;
-  g.fillStyle = vf(g, 304, 420, '#4a2c16', '#24160a');
-  g.fillRect(6, 304, W - 12, 116);
-  // Left: armour, a long coat, a hooded cloak.
-  displayWindow(g, 16, DOOR_A - 14, r, () => {
-    armourSuit(g, 64, 400, 0.95, 'red');
-    form(g, 134, 400, 326);
-    coat(g, 134, 336, 56, 'indigo', 'saffron', 'red');
-    form(g, 200, 400, 330);
-    cloak(g, 200, 344, 54, 'moss');
-  });
-  // Right: a rail of coats, boots under it, a helmet on a stand, a tall mirror.
-  displayWindow(g, DOOR_B + 14, W - 16, r, () => {
-    ln(g, LAC[2], 2.4, 432, 330, 574, 330);
-    ['red', 'teal', 'saffron', 'indigo', 'rose', 'persimmon', 'cream'].forEach((c, k) => {
-      const x = 442 + k * 21;
-      ln(g, INK, 1, x, 330, x, 336);
-      coat(g, x, 338, 40 + (k % 3) * 5, c, c === 'cream' ? 'red' : 'cream');
-    });
-    for (let k = 0; k < 6; k++) boots(g, 434 + k * 23, 400, ['#5a3a22', '#2a2420', '#6a2a1a'][k % 3]);
-    outlined(g, LAC[1], () => g.rect(596, 352, 4, 48), 1);
-    outlined(g, vf(g, 396, 400, LAC[0], LAC[2]), () => g.rect(588, 396, 20, 4), 1);
-    armourHelmet(g, 598, 352);
-    // The mirror: a gold oval on legs, a cold glint in it.
-    outlined(g, vf(g, 330, 396, '#fff0b0', GOLD, '#8a6414'), () => g.ellipse(632, 362, 12, 26, 0, 0, Math.PI * 2), 1.6);
-    outlined(g, vf(g, 338, 388, '#c8d4dc', '#6a7a86'), () => g.ellipse(632, 362, 8.6, 22, 0, 0, Math.PI * 2), 1);
-    ln(g, 'rgba(255,255,255,.7)', 1.6, 628, 350, 634, 340);
-    for (const sd of [-1, 1]) ln(g, LAC[2], 2, 632 + sd * 6, 386, 632 + sd * 10, 400);
-  });
-  // The doorway: warm and deep, a red runner in, and at the back, lit on its own, the best suit in the house.
-  outlined(g, '#1c1008', () => g.rect(DOOR_A, 312, DOOR_B - DOOR_A, 108), 2);
-  const inside = g.createRadialGradient(ARM_CX, 372, 6, ARM_CX, 372, 92);
-  inside.addColorStop(0, '#ffe2a0');
-  inside.addColorStop(0.45, '#c47a34');
-  inside.addColorStop(1, '#2a160a');
-  g.fillStyle = inside;
-  g.fillRect(DOOR_A + 2, 314, DOOR_B - DOOR_A - 4, 106);
-  // Racks along the inside walls, in silhouette.
-  g.fillStyle = 'rgba(40,20,8,.55)';
-  for (let k = 0; k < 4; k++) {
-    for (const sd of [-1, 1]) {
-      const x = ARM_CX + sd * (40 + k * 9);
-      g.fillRect(x - 4, 340 + k * 2, 8, 30 + k * 4);
-    }
-  }
-  // The pedestal and the suit on it, small with distance; a gold glint on its crest (live).
-  outlined(g, vf(g, 390, 398, LAC[0], LAC[2]), () => g.rect(ARM_CX - 18, 390, 36, 8), 1.2);
-  armourSuit(g, ARM_CX, 391, 0.56, 'saffron');
-  // The runner and the stone step.
-  g.fillStyle = dyeFill(g, 'red', 396, 420);
-  g.beginPath();
-  g.moveTo(ARM_CX - 14, 396);
-  g.lineTo(ARM_CX + 14, 396);
-  g.lineTo(ARM_CX + 40, 414);
-  g.lineTo(ARM_CX - 40, 414);
-  g.closePath();
-  g.fill();
-  ln(g, TRIM, 0.8, ARM_CX - 37, 412, ARM_CX + 37, 412);
-  outlined(g, vf(g, 412, 420, '#8a8478', '#4a463e'), () => g.rect(DOOR_A + 6, 413, DOOR_B - DOOR_A - 12, 7), 1.2);
-  // The doors, swung wide: heavy boards, iron bands, gold studs.
-  for (const [x0, x1] of [[DOOR_A, DOOR_A + 20], [DOOR_B - 20, DOOR_B]]) {
-    outlined(g, hf(g, x0, x1, BOARD[0], BOARD[2]), () => g.rect(x0, 314, x1 - x0, 106), 1.6);
-    for (const y of [326, 366, 404]) {
-      outlined(g, vf(g, y, y + 6, '#5a5650', '#26241f'), () => g.rect(x0, y, x1 - x0, 6), 0.9);
-      for (const x of [x0 + 5, x1 - 5]) outlined(g, GOLD, () => g.arc(x, y + 3, 1.4, 0, Math.PI * 2), 0.5);
-    }
-  }
-  // A short curtain over the top of the door, deep red, the crest on it.
-  ln(g, LAC[2], 2.4, DOOR_A + 18, 316, DOOR_B - 18, 316);
-  const pw = (DOOR_B - DOOR_A - 40) / 3;
-  for (let k = 0; k < 3; k++) outlined(g, dyeFill(g, 'red', 316, 334), () => g.rect(DOOR_A + 20 + k * pw + 1, 317, pw - 2, 16), 1.2);
-  crestMark(g, ARM_CX, 327, 0.62, DYE.cream[0]);
-  // Pillars: the corners plain, the two at the door thick with gold bands.
-  for (const x of [0, W - 7]) post(g, x, 302, 420);
-  for (const x of [DOOR_A - 14, DOOR_B]) {
-    outlined(g, hf(g, x, x + 14, LAC[0], LAC[2]), () => g.rect(x, 304, 14, 116), 1.6);
-    for (const y of [322, 396]) outlined(g, vf(g, y, y + 5, '#fff0b0', GOLD, '#8a6414'), () => g.rect(x - 1, y, 16, 5), 0.8);
-    outlined(g, vf(g, 410, 420, '#8a8478', '#4a463e'), () => g.rect(x - 3, 410, 20, 10), 1.2);
-  }
-  outlined(g, vf(g, 302, 312, LAC[0], LAC[2]), () => g.rect(-4, 302, W + 8, 10), 1.4);
-  ln(g, TRIM, 1, -2, 311, W + 2, 311);
-  // Out on the street: two suits guarding the door, a hat stand, a basket of scarves, pines in pots.
-  armourSuit(g, 228, 420, 1, 'red');
-  armourSuit(g, 438, 420, 1, 'indigo');
-  outlined(g, LAC[1], () => g.rect(30, 350, 4, 66), 1);
-  outlined(g, vf(g, 414, 420, LAC[0], LAC[2]), () => g.rect(20, 414, 24, 6), 1);
-  for (const [dy, k] of [[372, 0], [362, 0], [352, 1]]) hat(g, 32, dy, k, 0.9);
-  outlined(g, vf(g, 400, 420, '#a8844a', '#5a4220'), () => g.roundRect(612, 400, 32, 20, 4), 1.2);
-  g.strokeStyle = 'rgba(60,40,10,.5)';
-  g.lineWidth = 0.8;
-  g.beginPath();
-  for (let x = 616; x < 642; x += 4) {
-    g.moveTo(x, 401);
-    g.lineTo(x, 419);
-  }
-  g.stroke();
-  for (const [dx, c] of [[-8, 'red'], [-2, 'saffron'], [5, 'teal'], [10, 'rose']]) {
-    outlined(g, dyeFill(g, c, 388, 404), () => g.ellipse(628 + dx, 400, 5, 7, dx * 0.04, 0, Math.PI * 2), 0.9);
-    ln(g, DYE[c][0], 2, 628 + dx, 402, 626 + dx * 1.4, 414);
-  }
-  for (const x of [8, W - 8]) pot(g, x, 420, () => 0.1);
-}
-
-// The helmet alone, on a stand top at y.
-function armourHelmet(g, x, y) {
-  g.save();
-  g.translate(x, y + 60);
-  armourHead(g);
-  g.restore();
-}
-function armourHead(g) {
-  outlined(g, vf(g, -70, -58, '#3a3632', '#141210'), () => {
-    g.moveTo(-10, -70);
-    g.lineTo(10, -70);
-    g.lineTo(17, -59);
-    g.lineTo(-17, -59);
-    g.closePath();
-  }, 1.4);
-  outlined(g, hf(g, -11, 11, '#5a544c', '#2a2622', '#121010'), () => g.ellipse(0, -72, 11, 8.6, 0, Math.PI, 0), 1.6);
-  outlined(g, vf(g, -96, -78, '#fff0b0', GOLD, '#a87818'), () => {
-    g.arc(0, -78, 17, Math.PI * 1.12, Math.PI * 1.88);
-    g.arc(0, -73, 14, Math.PI * 1.86, Math.PI * 1.14, true);
-    g.closePath();
-  }, 1.2);
-}
-
-// Everything above the shop: four storeys, dark board wings either side of a pale middle bay, the sign, the cloth, the gable over the door.
-function paintArmoryFront(g, r) {
-  const W = ARM_W;
-  const mid = [213, 453];
-  g.fillStyle = vf(g, -52, 312, BOARD[0], BOARD[1], BOARD[2]);
-  g.fillRect(0, -52, W, 362);
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  for (let x = 4; x < W; x += 9) g.fillRect(x, -52, 1.2, 362);
-  g.fillStyle = vf(g, -52, 216, WHITE[0], WHITE[1], WHITE[2]);
-  g.fillRect(mid[0], -52, mid[1] - mid[0], 268);
-  // Storey D (-50 to 40): little lit windows along the wings, a pair of tall ones in the middle.
-  for (const [a, b] of [[10, 200], [466, 656]]) for (let x = a + 6; x < b - 30; x += 46) townShoji(g, x, -34, 34, 30, r() < 0.8);
-  for (const x of [ARM_CX - 44, ARM_CX + 8]) townShoji(g, x, -38, 36, 64, true);
-  // Storey C (40 to 130): a drying balcony on the wings, dyed cloth over its rail; a round crest hung in the middle.
-  for (const [a, b] of [[8, 205], [461, 658]]) {
-    for (let x = a + 4; x < b - 40; x += 48) townShoji(g, x, 52, 42, 46, r() < 0.85);
-    ln(g, LAC[2], 2.4, a, 56, b, 56);
-    for (let x = a + 10; x < b - 10; x += 17 + r() * 6) {
-      const c = BRIGHT[Math.floor(r() * BRIGHT.length)];
-      const len = 40 + r() * 34;
-      outlined(g, dyeFill(g, c, 56, 56 + len), () => g.rect(x, 56, 12, len), 1);
-      g.fillStyle = 'rgba(255,240,210,.18)';
-      g.fillRect(x + 1, 57, 1.4, len - 2);
-      if (r() < 0.4) norenMark(g, ['ring', 'wave', 'diamond', 'dots'][Math.floor(r() * 4)], x + 6, 70);
-    }
-    for (const y of [104, 112]) outlined(g, LAC[1], () => g.rect(a - 2, y, b - a + 4, 3), 1);
-    for (let x = a; x <= b; x += 33) {
-      outlined(g, LAC[2], () => g.rect(x - 2, 100, 4, 22), 1);
-      outlined(g, TRIM, () => g.arc(x, 99, 2.2, 0, Math.PI * 2), 0.8);
-    }
-  }
-  townShoji(g, ARM_CX - 92, 50, 52, 60, true);
-  townShoji(g, ARM_CX + 40, 50, 52, 60, true);
-  outlined(g, vf(g, 52, 112, '#fff0b0', GOLD, '#8a6414'), () => g.arc(ARM_CX, 82, 30, 0, Math.PI * 2), 2);
-  outlined(g, dyeFill(g, 'red', 56, 108), () => g.arc(ARM_CX, 82, 25, 0, Math.PI * 2), 1.2);
-  crestMark(g, ARM_CX, 86, 1.4, DYE.cream[0]);
-  // Storey B (130 to 220): tall lit windows with coats hanging behind the paper; a round window in the middle with a helmet in silhouette.
-  for (const [a, b] of [[12, 204], [462, 654]]) {
-    for (let k = 0; k < 3; k++) {
-      const x = a + 4 + k * ((b - a) / 3);
-      const w = (b - a) / 3 - 10;
-      townShoji(g, x, 144, w, 56, true);
-      // Coats on a rail behind the paper.
-      g.fillStyle = 'rgba(70,36,12,.42)';
-      for (let cx = x + 10; cx < x + w - 6; cx += 15) {
-        g.beginPath();
-        g.moveTo(cx - 5, 152);
-        g.lineTo(cx + 5, 152);
-        g.lineTo(cx + 8, 158);
-        g.lineTo(cx + 5, 158);
-        g.lineTo(cx + 5, 184 + (cx % 3) * 3);
-        g.lineTo(cx - 5, 184 + (cx % 3) * 3);
-        g.lineTo(cx - 5, 158);
-        g.lineTo(cx - 8, 158);
-        g.closePath();
-        g.fill();
-      }
-      windowBox(g, x + 2, 202, w - 4, r);
-    }
-  }
-  outlined(g, vf(g, 136, 206, LIT[0], LIT[1]), () => g.arc(ARM_CX, 172, 34, 0, Math.PI * 2), 2.4);
-  g.save();
-  g.beginPath();
-  g.arc(ARM_CX, 172, 33, 0, Math.PI * 2);
-  g.clip();
-  g.globalAlpha = 0.55;
-  g.fillStyle = '#3a1e0a';
-  g.translate(ARM_CX, 238);
-  g.scale(0.9, 0.9);
-  g.beginPath();
-  g.ellipse(0, -72, 11, 8.6, 0, Math.PI, 0);
-  g.moveTo(-10, -70);
-  g.lineTo(10, -70);
-  g.lineTo(17, -59);
-  g.lineTo(-17, -59);
-  g.closePath();
-  g.arc(0, -78, 17, Math.PI * 1.12, Math.PI * 1.88);
-  g.arc(0, -73, 14, Math.PI * 1.86, Math.PI * 1.14, true);
-  g.fill();
-  g.fillRect(-2, -58, 4, 40);
-  g.restore();
-  g.strokeStyle = 'rgba(40,24,10,.7)';
-  g.lineWidth = 1;
-  g.beginPath();
-  for (const d of [-16, 0, 16]) {
-    g.moveTo(ARM_CX + d, 138);
-    g.lineTo(ARM_CX + d, 206);
-    g.moveTo(ARM_CX - 34, 172 + d);
-    g.lineTo(ARM_CX + 34, 172 + d);
-  }
-  g.stroke();
-  ln(g, TRIM, 1.4, ARM_CX - 37, 210, ARM_CX + 37, 210);
-  // Storey A (220 to 310): cloth hung down both sides on a rod, the big sign in the middle, the walkway's railing.
-  for (const [a, b] of [[10, 178], [488, 656]]) {
-    ln(g, LAC[2], 2.6, a - 2, 228, b + 2, 228);
-    for (const x of [a - 2, b + 2]) outlined(g, GOLD, () => g.arc(x, 228, 2.6, 0, Math.PI * 2), 0.8);
-    for (let x = a + 2, k = 0; x < b - 18; x += 22, k++) {
-      const c = BRIGHT[(k * 5 + Math.floor(a / 100)) % BRIGHT.length];
-      const len = 54 + ((k * 7) % 3) * 6;
-      outlined(g, dyeFill(g, c, 229, 229 + len), () => g.rect(x, 229, 19, len), 1.2);
-      g.fillStyle = DYE.cream[0];
-      g.fillRect(x + 1, 230, 17, 3);
-      if (k % 2) striped(g, x + 1, x + 18, 229 + len - 14, 6, c === 'cream' ? 'red' : 'cream', c, 4);
-      else norenMark(g, ['ring', 'wave', 'diamond', 'leaf'][k % 4], x + 9.5, 246);
-      g.fillStyle = 'rgba(255,240,200,.14)';
-      g.fillRect(x + 1, 233, 1.4, len - 6);
-    }
-  }
-  // The sign: a gold frame, a red field, the crest big in the middle, a coat and a straw hat either side, studs, chains up to the eave.
-  const [sx0, sy0, sx1, sy1] = ARM_SIGN;
-  for (const x of [sx0 + 30, sx1 - 30]) ln(g, '#8a6414', 1.6, x, 214, x, sy0);
-  outlined(g, vf(g, sy0 - 4, sy1 + 4, '#fff0b0', GOLD, '#8a6414'), () => g.roundRect(sx0 - 4, sy0 - 4, sx1 - sx0 + 8, sy1 - sy0 + 8, 5), 2.2);
-  outlined(g, vf(g, sy0, sy1, DYE.red[0], DYE.red[1]), () => g.roundRect(sx0 + 2, sy0 + 2, sx1 - sx0 - 4, sy1 - sy0 - 4, 3), 1.2);
-  ln(g, 'rgba(255,220,150,.5)', 1, sx0 + 8, sy0 + 6, sx1 - 8, sy0 + 6);
-  crestMark(g, ARM_CX, 247, 1.25, DYE.cream[0]);
-  shopIcon(g, 'robe', ARM_CX - 92, 243, 10, DYE.cream[0], DYE.red[1]);
-  hat(g, ARM_CX + 92, 250, 0, 0.85);
-  for (const d of [-50, 50]) outlined(g, GOLD, () => g.arc(ARM_CX + d, 243, 2.6, 0, Math.PI * 2), 0.8);
-  for (const x of [sx0 + 8, sx1 - 8]) for (const y of [sy0 + 8, sy1 - 8]) outlined(g, GOLD, () => g.arc(x, y, 2, 0, Math.PI * 2), 0.6);
-  // The walkway's railing.
-  for (const y of [288, 296]) outlined(g, LAC[1], () => g.rect(-4, y, W + 8, 3), 1);
-  for (let x = 2; x <= W - 2; x += 37) {
-    outlined(g, LAC[2], () => g.rect(x - 2, 284, 4, 22), 1);
-    outlined(g, TRIM, () => g.arc(x, 283, 2.4, 0, Math.PI * 2), 0.8);
-  }
-  // Pillars the full height, the eave skirt between each storey.
-  for (const x of [0, W - 7, mid[0] - 7, mid[1]]) post(g, x, -52, 308);
-  for (const y of [36, 126, 216, 306]) {
-    g.save();
-    g.translate(0, y - 86);
-    eaveStrip(g, W, 86);
-    g.restore();
-  }
-  // The curved gable over the door, standing out over the shop's eave: board face, a heavy tiled edge, gold trim, the crest in gold.
-  const ga = DOOR_A - 30;
-  const gb = DOOR_B + 30;
-  const curve = () => {
-    g.moveTo(ga, 314);
-    g.bezierCurveTo(ga + 30, 314, ga + 58, 302, ga + 70, 286);
-    g.quadraticCurveTo(ARM_CX - 26, 268, ARM_CX, 266);
-    g.quadraticCurveTo(ARM_CX + 26, 268, gb - 70, 286);
-    g.bezierCurveTo(gb - 58, 302, gb - 30, 314, gb, 314);
-  };
-  outlined(g, vf(g, 266, 316, LAC[0], LAC[2]), () => {
-    curve();
-    g.closePath();
-  }, 1.6);
-  g.fillStyle = 'rgba(0,0,0,.3)';
-  for (let x = ga + 40; x < gb - 40; x += 8) g.fillRect(x, 280, 1.2, 34);
-  for (const [w, c] of [[11, INK], [7, TILE[0]], [1.4, TRIM]]) {
-    g.strokeStyle = c;
-    g.lineWidth = w;
-    g.beginPath();
-    curve();
-    g.stroke();
-  }
-  outlined(g, vf(g, 280, 308, '#fff0b0', GOLD, '#8a6414'), () => g.arc(ARM_CX, 294, 14, 0, Math.PI * 2), 1.6);
-  outlined(g, dyeFill(g, 'red', 282, 306), () => g.arc(ARM_CX, 294, 10.6, 0, Math.PI * 2), 0.8);
-  crestMark(g, ARM_CX, 297, 0.66, DYE.cream[0]);
-  // Gold caps at the gable's ends, a red tassel under each.
-  for (const x of [ga, gb]) {
-    outlined(g, GOLD, () => g.arc(x, 314, 3.4, 0, Math.PI * 2), 1);
-    ln(g, DYE.red[1], 3, x, 317, x, 334);
-    ln(g, DYE.red[0], 1.6, x, 317, x, 334);
-  }
-}
-
-// Three tiers of roof, each smaller, the top one with gold curls at its ends and the crest standing over its ridge.
-function paintArmoryRoof(g, r) {
-  const W = ARM_W;
-  tiledRoof(g, 0, W, -50, -86, r);
-  g.fillStyle = vf(g, -122, -84, PLASTER[1], PLASTER[2]);
-  g.fillRect(122, -122, W - 244, 40);
-  for (let x = 140; x < W - 150; x += 30) {
-    g.fillStyle = r() < 0.75 ? 'rgba(255,214,140,.7)' : 'rgba(255,214,140,.15)';
-    g.fillRect(x, -112, 12, 14);
-  }
-  tiledRoof(g, 112, W - 112, -118, -150, r);
-  g.fillStyle = vf(g, -192, -148, WHITE[1], WHITE[2]);
-  g.fillRect(ARM_CX - 74, -192, 148, 46);
-  for (const x of [ARM_CX - 60, ARM_CX - 16, ARM_CX + 28]) townShoji(g, x, -184, 32, 30, true);
-  for (const x of [ARM_CX - 76, ARM_CX + 70]) post(g, x, -194, -146, 6);
-  ln(g, TRIM, 1.2, ARM_CX - 76, -150, ARM_CX + 76, -150);
-  tiledRoof(g, ARM_CX - 92, ARM_CX + 92, -188, -220, r);
-  // The ridge's gold curls.
-  for (const sd of [-1, 1]) {
-    const x = ARM_CX + sd * 72;
-    outlined(g, vf(g, -246, -218, '#fff0b0', GOLD, '#8a6414'), () => {
-      g.moveTo(x, -220);
-      g.quadraticCurveTo(x + sd * 12, -226, x + sd * 6, -240);
-      g.quadraticCurveTo(x - sd * 2, -232, x - sd * 4, -220);
-      g.closePath();
-    }, 1.2);
-  }
-  // The crest over the ridge: a post, a gold disc, the big crescent.
-  outlined(g, LAC[1], () => g.rect(ARM_CX - 2.4, -246, 4.8, 28), 1);
-  outlined(g, vf(g, -264, -236, '#fff0b0', GOLD, '#8a6414'), () => g.arc(ARM_CX, -250, 13, 0, Math.PI * 2), 1.6);
-  outlined(g, dyeFill(g, 'red', -262, -238), () => g.arc(ARM_CX, -250, 9.6, 0, Math.PI * 2), 0.8);
-  crestMark(g, ARM_CX, -248, 0.6, DYE.cream[0]);
-  outlined(g, vf(g, -300, -262, '#fff0b0', GOLD, '#a87818'), () => {
-    g.arc(ARM_CX, -262, 40, Math.PI * 1.12, Math.PI * 1.88);
-    g.arc(ARM_CX, -252, 34, Math.PI * 1.86, Math.PI * 1.14, true);
-    g.closePath();
-  }, 1.8);
-  // Lanterns under the low eave.
-  for (let x = 30; x < W - 20; x += 64) stamp(g, townLanternSprite(Math.round(x / 64) % 2 === 0), x, -46);
-}
-
-const armorySprite = (part) =>
-  part === 'ground'
-    ? sprite('armground', [-30, 296, ARM_W + 60, 140], (g) => paintArmoryGround(g, seeded(seedOf('armground'))))
-    : part === 'front'
-      ? sprite('armfront', [-40, -60, ARM_W + 80, 400], (g) => paintArmoryFront(g, seeded(seedOf('armfront'))))
-      : sprite('armroof', [-40, -306, ARM_W + 80, 300], (g) => paintArmoryRoof(g, seeded(seedOf('armroof'))));
-
-// A tall banner off a pillar: deep red, a gold edge, the crest, an indigo hem with a fringe.
-const armBannerSprite = () =>
-  sprite('armbanner', [-20, -4, 40, 176], (g) => {
-    outlined(g, vf(g, -2, 4, '#fff0b0', GOLD, '#8a6414'), () => g.rect(-19, -2, 38, 5), 1);
-    outlined(g, dyeFill(g, 'red', 3, 150), () => g.rect(-15, 3, 30, 148), 1.4);
-    g.strokeStyle = TRIM;
-    g.lineWidth = 1;
-    g.strokeRect(-12, 7, 24, 140);
-    outlined(g, vf(g, 14, 44, '#fff0b0', GOLD, '#8a6414'), () => g.arc(0, 30, 11, 0, Math.PI * 2), 1.2);
-    crestMark(g, 0, 33, 0.55, DYE.red[1]);
-    for (const [y, kind] of [[66, 'diamond'], [88, 'ring'], [110, 'diamond']]) norenMark(g, kind, 0, y);
-    outlined(g, dyeFill(g, 'indigo', 128, 152), () => g.rect(-15, 130, 30, 22), 1.2);
-    g.fillStyle = GOLD;
-    for (let x = -13; x < 14; x += 3.4) g.fillRect(x, 152, 1.4, 8);
-  });
-
-// A four-point twinkle for the gold.
-const twinkleSprite = () =>
-  sprite('armtwinkle', [-12, -12, 24, 24], (g) => {
-    g.fillStyle = '#fff8dc';
-    g.beginPath();
-    g.moveTo(0, -11);
-    g.quadraticCurveTo(0.8, -0.8, 11, 0);
-    g.quadraticCurveTo(0.8, 0.8, 0, 11);
-    g.quadraticCurveTo(-0.8, 0.8, -11, 0);
-    g.quadraticCurveTo(-0.8, -0.8, 0, -11);
-    g.fill();
-    blob(g, '#ffffff', 0, 0, 2.2, 2.2);
-  });
-
 // The light out of the door on the street, baked; drawn after the street so it lies on the paving.
 const doorPoolSprite = () =>
   sprite('armpool', [-130, -60, 260, 92], (g) => {
@@ -1819,78 +1489,6 @@ const doorPoolSprite = () =>
     g.fillStyle = up;
     g.fillRect(-90, -60, 180, 60);
   });
-
-// The outfitter, and what moves on it.
-function drawArmory(g, h, view, now) {
-  const x = h.x;
-  const dy = h.dy;
-  stamp(g, armorySprite('ground'), x, dy);
-  stamp(g, armorySprite('front'), x, dy);
-  if (dy - 6 > view.t) stamp(g, armorySprite('roof'), x, dy);
-  // The tall banners sway from their tops.
-  ARM_BANNERS.forEach((bx, k) => {
-    g.save();
-    g.translate(x + bx, ARM_BANNER_TOP + dy);
-    g.transform(1, 0, Math.sin(now * 0.0015 + k * 2.1) * 0.05, 1, 0, 0);
-    stamp(g, armBannerSprite());
-    g.restore();
-  });
-  // A tailor walks the left wing's windows upstairs, holding a coat up to the light now and then.
-  g.save();
-  g.beginPath();
-  for (let k = 0; k < 3; k++) g.rect(x + 16 + k * 64, 144 + dy, 54, 56);
-  g.clip();
-  const u = 0.5 - 0.5 * Math.cos(now / 4200);
-  const tx = x + 26 + u * 170;
-  const hold = Math.sin(now / 4200) > 0.85;
-  g.fillStyle = 'rgba(60,30,10,.5)';
-  g.beginPath();
-  g.arc(tx, 166 + dy, 7, 0, Math.PI * 2);
-  g.rect(tx - 9, 174 + dy, 18, 30);
-  if (hold) g.rect(tx + 10, 158 + dy, 18, 40);
-  g.fill();
-  g.restore();
-  // Motes drifting up in the door's light.
-  g.fillStyle = '#ffe6a8';
-  for (let k = 0; k < 9; k++) {
-    const v = (now / (5200 + hash(k) * 3000) + hash(k + 9)) % 1;
-    g.globalAlpha = Math.sin(v * Math.PI) * 0.8;
-    g.fillRect(x + DOOR_A + 20 + hash(k * 3.3) * (DOOR_B - DOOR_A - 40) + Math.sin(now / 900 + k) * 4, 414 + dy - v * 96, 1.8, 1.8);
-  }
-  g.globalAlpha = 1;
-  // A gleam runs across the sign every few seconds.
-  const sweep = (now % 4800) / 700;
-  if (sweep < 1) {
-    const [sx0, sy0, sx1, sy1] = ARM_SIGN;
-    g.save();
-    g.beginPath();
-    g.rect(x + sx0 - 4, sy0 - 4 + dy, sx1 - sx0 + 8, sy1 - sy0 + 8);
-    g.clip();
-    const gx = x + sx0 - 40 + sweep * (sx1 - sx0 + 80);
-    g.fillStyle = 'rgba(255,248,220,.35)';
-    g.beginPath();
-    g.moveTo(gx, sy0 - 4 + dy);
-    g.lineTo(gx + 16, sy0 - 4 + dy);
-    g.lineTo(gx - 8, sy1 + 4 + dy);
-    g.lineTo(gx - 24, sy1 + 4 + dy);
-    g.closePath();
-    g.fill();
-    g.restore();
-  }
-  // The gold catches the light, one piece after another.
-  const i = Math.floor(now / 700) % ARM_GLINTS.length;
-  const p = (now % 700) / 700;
-  const [gx, gy] = ARM_GLINTS[i];
-  const s = Math.sin(p * Math.PI);
-  if (s > 0.05) {
-    g.save();
-    g.translate(x + gx, gy + dy);
-    g.rotate(p * 1.2);
-    g.scale(s, s);
-    stamp(g, twinkleSprite());
-    g.restore();
-  }
-}
 
 // After the street: the door's light on the paving, breathing.
 function drawArmoryPool(g, t, vis, now) {
@@ -1935,8 +1533,29 @@ const gateSprite = () =>
   sprite('tgate', [-200, 60, 400, 364], (g) => {
     const r = seeded(911);
     for (const x of [-132, 110]) {
-      outlined(g, vf(g, 404, 420, '#6a6a66', '#2e2f32'), () => g.rect(x - 8, 400, 38, 20), 1.6);
-      outlined(g, hf(g, x, x + 22, LAC[0], LAC[2]), () => g.rect(x, 136, 22, 266), 2);
+      // Dec 12: its plinth a dressed stone, battered, its top seen from above, the moon on its right, moss at its foot (it was a flat
+      // grey box with a ruled lit edge).
+      outlined(g, hf(g, x - 10, x + 32, '#2c2d31', '#6e7076'), () => {
+        g.moveTo(x - 7, 401);
+        g.lineTo(x + 29, 401);
+        g.quadraticCurveTo(x + 31, 410, x + 33, 420);
+        g.lineTo(x - 11, 420);
+        g.quadraticCurveTo(x - 9, 410, x - 7, 401);
+        g.closePath();
+      }, 1.4);
+      g.fillStyle = '#7e8086';
+      g.beginPath();
+      g.roundRect(x - 6, 396.5, 34, 5, 2);
+      g.fill();
+      g.fillStyle = 'rgba(214,220,232,.35)';
+      g.beginPath();
+      g.roundRect(x - 4, 396.8, 30, 1.4, 0.7);
+      g.fill();
+      for (let k = 0; k < 7; k++) blob(g, k % 2 ? 'rgba(52,72,44,.7)' : 'rgba(84,104,58,.55)', x - 8 + r() * 40, 418.5 - r() * 2, 2 + r() * 3, 1.2);
+      outlined(g, hf(g, x, x + 22, LAC[0], LAC[2]), () => g.rect(x, 136, 22, 263), 2);
+      // An iron collar where the post goes into its stone.
+      outlined(g, '#1a1816', () => g.rect(x - 1.5, 391, 25, 7), 1);
+      ln(g, 'rgba(200,170,110,.35)', 0.9, x, 392.2, x + 21.5, 392.2);
       for (const y of [170, 380]) outlined(g, TRIM, () => g.rect(x - 1, y, 24, 4), 0.8);
       stamp(g, townLanternSprite(true), x + 11, 250);
     }
@@ -2052,21 +1671,84 @@ function trunk(g, x, base, top, w, lean, dark = false) {
   }, 1.8);
 }
 
-// A crown of leaves: many overlapping blobs, darker underneath, light on top.
-// size: how big each clump is; many small clumps read as leaves, a few big ones as coins.
-function crown(g, r, cx, cy, rx, ry, colors, n = 34, size = 1) {
-  for (let k = 0; k < n; k++) {
+// Foliage in the painted style (Dec 11, the deep clean: the old crowns were hundreds of outlined ovals, each over its own shadow, and read
+// as stacks of coins). One dark mass, then fewer, bigger clumps lit toward the moon (up and right), a few bright ones on the crest, and loose
+// flecks at the rim so the outline breaks up. No outlines.
+function clump(g, r, x, y, rad, color, k = 5, flat = 1) {
+  g.fillStyle = color;
+  g.beginPath();
+  for (let i = 0; i < k; i++) {
     const a = r() * Math.PI * 2;
-    const d = Math.sqrt(r());
-    const x = cx + Math.cos(a) * rx * d;
-    const y = cy + Math.sin(a) * ry * d;
-    const shade = clamp((y - (cy - ry)) / (ry * 2), 0, 0.999);
-    const c = colors[Math.floor((1 - shade) * colors.length)];
-    const w = (8 + r() * 8) * size;
-    const h = (5 + r() * 4) * size;
-    blob(g, 'rgba(6,7,8,.55)', x, y + 1.4, w + 1, h + 1);
-    blob(g, c, x, y, w, h);
+    const d = r() * rad * 0.55;
+    const cr = rad * (0.45 + r() * 0.3);
+    const px = x + Math.cos(a) * d;
+    const py = y + Math.sin(a) * d * flat;
+    g.moveTo(px + cr, py);
+    g.ellipse(px, py, cr, cr * flat, 0, 0, Math.PI * 2);
   }
+  g.fill();
+}
+// Dec 12: every crown is townleaves.js's one-mass painter (the clumps below read as a stack of coins); the old body kept, unused.
+const crown = (g, r, cx, cy, rx, ry, colors) => mass(g, r, cx, cy, rx, ry, colors);
+function crownOld(g, r, cx, cy, rx, ry, colors, flecks = 40) {
+  const at = (u, v) => [cx + u * rx, cy + v * ry];
+  const inside = (up = 0, right = 0) => {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r()) * 0.82;
+    return [Math.cos(a) * d + right, Math.sin(a) * d - up];
+  };
+  const m = Math.min(rx, ry);
+  // The mass, its underside the darkest.
+  for (let k = 0; k < 16; k++) {
+    const [u, v] = inside();
+    const [x, y] = at(u, v);
+    clump(g, r, x, y + m * 0.08, m * (0.55 + r() * 0.25), colors[0], 3);
+  }
+  for (let k = 0; k < 9; k++) {
+    const [u, v] = inside(0.12, 0.04);
+    const [x, y] = at(u * 0.92, v * 0.92);
+    clump(g, r, x, y, m * (0.36 + r() * 0.14), colors[1], 4);
+  }
+  for (let k = 0; k < 7; k++) {
+    const [u, v] = inside(0.3, 0.14);
+    const [x, y] = at(u * 0.8, v * 0.75);
+    clump(g, r, x, y, m * (0.2 + r() * 0.08), colors[2], 5);
+  }
+  for (let k = 0; k < 4; k++) {
+    const [u, v] = inside(0.5, 0.25);
+    const [x, y] = at(u * 0.6, v * 0.5);
+    clump(g, r, x, y, m * (0.09 + r() * 0.05), colors[3] ?? colors[2], 4);
+  }
+  // Loose flecks round the rim.
+  for (let k = 0; k < flecks; k++) {
+    const a = r() * Math.PI * 2;
+    const d = 0.9 + r() * 0.22;
+    const [x, y] = at(Math.cos(a) * d, Math.sin(a) * d);
+    const c = colors[Math.sin(a) < 0 ? 2 : 1];
+    blob(g, c, x, y, 1.6 + r() * 1.6, 1.2 + r() * 1.2);
+  }
+}
+// A Japanese pine's pad: a flat cloud of needles on its branch, dark under, lit along its top.
+function pad(g, r, x, y, w) {
+  const h = w * 0.36;
+  clump(g, r, x, y + h * 0.15, w * 0.6, '#10201a', 6, 0.4);
+  for (let k = 0; k < 4; k++) clump(g, r, x - w * 0.55 + (k + 0.5) * w * 0.28, y, w * 0.34, '#1e3628', 3, 0.42);
+  for (let k = 0; k < 3; k++) clump(g, r, x - w * 0.4 + (k + 0.6) * w * 0.27, y - h * 0.3, w * 0.24, '#2e4c34', 3, 0.4);
+  clump(g, r, x + w * 0.1, y - h * 0.5, w * 0.16, '#44664a', 3, 0.4);
+}
+// A pine: a crooked trunk, limbs out to its pads.
+export function pine(g, r, x, base, top, pads) {
+  outlined(g, hf(g, x - 8, x + 8, '#4a3626', '#1e140c'), () => {
+    g.moveTo(x - 7, base);
+    g.quadraticCurveTo(x - 14, (base + top) / 2 + 20, x + 6, (base + top) / 2);
+    g.quadraticCurveTo(x + 22, top + (base - top) * 0.25, x + 2, top);
+    g.lineTo(x + 10, top);
+    g.quadraticCurveTo(x + 30, top + (base - top) * 0.25, x + 14, (base + top) / 2);
+    g.quadraticCurveTo(x - 2, (base + top) / 2 + 24, x + 7, base);
+    g.closePath();
+  }, 1.4);
+  for (const [px, py] of pads) ln(g, '#2a1c12', 3.4, x + 8, py + 16, px, py + 4);
+  for (const [px, py, w] of pads) pad(g, r, px, py, w);
 }
 
 const TREES = {
@@ -2074,7 +1756,7 @@ const TREES = {
     const r = seeded(6060);
     trunk(g, 0, 420, 230, 26, -6);
     for (const [ex, ey] of [[-110, 120], [100, 110], [-40, 70], [50, 60], [-150, 190], [150, 180]]) ln(g, '#2a1c12', 7, 0, 250, ex * 0.5, ey + 60, ex, ey);
-    crown(g, r, 0, 140, 200, 110, ['#7a5218', '#a8782a', '#c8982e', '#e0b844', '#f0cc5a'], 420, 0.62);
+    crown(g, r, 0, 140, 200, 110, ['#6a4614', '#9a6c22', '#c8982e', '#ecc454'], 70);
     // The rope round its trunk, and its paper zigzags.
     g.strokeStyle = '#c8b48a';
     g.lineWidth = 4;
@@ -2095,29 +1777,54 @@ const TREES = {
   }],
   willow: [[-90, 150, 180, 274], (g) => {
     const r = seeded(808);
+    // Its shade on the flags and the roots flaring into them (Dec 12: the trunk stopped on the street like a post).
+    blob(g, 'rgba(6,8,14,.32)', 4, 420, 30, 4);
+    blob(g, 'rgba(6,8,14,.3)', 2, 419, 15, 2.6);
     trunk(g, 0, 420, 210, 9, 14, true);
-    crown(g, r, 14, 196, 54, 30, ['#2a3a22', '#3e5230', '#5a6e3a'], 60, 0.6);
+    for (const [dx, w] of [[-13, 5], [-6, 4], [8, 4.5], [15, 4]]) {
+      g.fillStyle = '#1c130c';
+      g.beginPath();
+      g.moveTo(dx * 0.3 - w * 0.4, 404);
+      g.quadraticCurveTo(dx * 0.6, 414, dx, 420);
+      g.lineTo(dx + Math.sign(dx) * w, 420);
+      g.quadraticCurveTo(dx * 0.6 + Math.sign(dx) * 2, 412, dx * 0.3 + w * 0.4, 404);
+      g.fill();
+    }
+    crown(g, r, 14, 200, 50, 26, ['#1e2c1a', '#33462a', '#4e6436', '#6a8046'], 24);
   }],
   plum: [[-84, 210, 168, 214], (g) => {
     const r = seeded(4040);
     trunk(g, 0, 420, 320, 8, 10, true);
-    for (const [ex, ey] of [[-60, 250], [56, 240], [10, 222], [-30, 290], [64, 300]]) ln(g, '#24180e', 3, 6, 330, ex * 0.6, (ey + 330) / 2, ex, ey);
-    for (let k = 0; k < 120; k++) {
-      const a = r() * Math.PI * 2;
-      const d = Math.sqrt(r());
-      blob(g, r() < 0.8 ? '#efe6d2' : '#d8c8a8', Math.cos(a) * 70 * d, 270 + Math.sin(a) * 50 * d, 2.4, 2.4);
+    // Crooked twigs, the blossom along them in little clusters, not a disc of dots.
+    const twigs = [];
+    for (const [ex, ey] of [[-62, 252], [58, 242], [12, 222], [-34, 292], [66, 300], [-12, 236]]) {
+      const mx = ex * 0.45 + (r() - 0.5) * 16;
+      const my = (ey + 330) / 2 + (r() - 0.5) * 14;
+      ln(g, '#24180e', 2.6, 6, 330, mx, my);
+      ln(g, '#24180e', 1.6, mx, my, ex, ey);
+      twigs.push([6, 330, mx, my], [mx, my, ex, ey]);
+    }
+    for (const [ax, ay, bx, by] of twigs) {
+      for (let k = 0; k < 7; k++) {
+        const u = 0.25 + r() * 0.85;
+        const x = ax + (bx - ax) * u + (r() - 0.5) * 8;
+        const y = ay + (by - ay) * u + (r() - 0.5) * 8;
+        for (let j = 0; j < 3; j++) blob(g, r() < 0.75 ? '#efe6d2' : '#d8c8a8', x + (r() - 0.5) * 6, y + (r() - 0.5) * 5, 1.9, 1.9);
+        blob(g, '#c86a6a', x, y, 0.8, 0.8);
+      }
     }
   }],
-  maple: [[-96, 150, 192, 274], (g) => {
+  maple: [[-130, 120, 260, 304], (g) => {
     const r = seeded(5151);
     trunk(g, 0, 420, 270, 9, -8, true);
-    crown(g, r, -4, 230, 84, 64, ['#5a2e1a', '#7a4428', '#a8643e', '#c88a4a'], 200, 0.6);
+    for (const [ex, ey] of [[-60, 220], [56, 210], [0, 190]]) ln(g, '#24180e', 4, 0, 290, ex, ey);
+    crown(g, r, -4, 226, 84, 60, ['#4a2414', '#76381e', '#a85a2e', '#cc8040'], 50);
   }],
-  cherry: [[-140, 110, 280, 314], (g) => {
+  cherry: [[-180, 76, 360, 348], (g) => {
     const r = seeded(1234);
     trunk(g, 0, 420, 270, 12, 8, true);
     for (const [ex, ey] of [[-110, 200], [110, 190], [-50, 150], [60, 140]]) ln(g, '#24180e', 5, 4, 280, ex * 0.5, (ey + 280) / 2, ex, ey);
-    crown(g, r, 0, 200, 124, 78, ['#a86a78', '#c88a96', '#e8b4be', '#f6d8dc'], 300, 0.6);
+    crown(g, r, 0, 196, 124, 74, ['#6e3440', '#b4606e', '#eaa8b4', '#f6d2d8'], 90);
     for (let k = 0; k < 80; k++) blob(g, ['#f2c4cc', '#e8b4be'][k % 2], (r() - 0.5) * 220, 416 + r() * 5, 2, 1);
   }],
   bamboo: [[-56, 50, 112, 374], (g) => {
@@ -2139,144 +1846,1078 @@ const TREES = {
     }
   }],
   bigpine: [[-120, 130, 240, 294], (g) => {
-    const r = seeded(7707);
-    outlined(g, hf(g, -10, 10, '#5a4030', '#2a1c12'), () => {
-      g.moveTo(-10, 420);
-      g.quadraticCurveTo(-18, 330, 10, 260);
-      g.quadraticCurveTo(30, 210, 6, 160);
-      g.lineTo(18, 160);
-      g.quadraticCurveTo(42, 210, 22, 262);
-      g.quadraticCurveTo(-2, 330, 10, 420);
-      g.closePath();
-    }, 1.8);
-    for (const [x, y, w] of [[-60, 250, 64], [50, 210, 56], [0, 160, 46], [70, 290, 40], [-40, 196, 40]]) {
-      outlined(g, vf(g, y - 16, y + 10, '#2e4a36', '#12241a'), () => g.ellipse(x, y, w, 15, 0, 0, Math.PI * 2), 1.6);
-      g.fillStyle = 'rgba(200,220,180,.12)';
-      g.fillRect(x - w * 0.6, y - 12, w * 1.2, 1.6);
-      for (let k = 0; k < 8; k++) ln(g, 'rgba(10,20,14,.5)', 1, x - w * 0.7 + r() * w * 1.4, y - 8, x - w * 0.7 + r() * w * 1.4, y + 8);
-    }
+    pine(g, seeded(7707), 0, 420, 160, [[-62, 252, 66], [54, 212, 60], [6, 166, 48], [74, 292, 42], [-44, 198, 44]]);
   }],
 };
 const treeSprite = (k) => sprite(`ttree${k}`, TREES[k][0], TREES[k][1]);
 
 // A willow's fronds hang apart from its trunk, so they can sway.
 const frondSprite = () =>
-  sprite('tfronds', [-80, 0, 160, 230], (g) => {
+  sprite('tfronds', [-100, -14, 200, 250], (g) => {
     const r = seeded(4242);
-    for (let k = 0; k < 46; k++) {
-      const x = -60 + r() * 130;
-      const len = 120 + r() * 100;
-      g.strokeStyle = r() < 0.5 ? 'rgba(110,130,70,.85)' : 'rgba(70,96,50,.9)';
-      g.lineWidth = 1.4;
+    // Dec 12: a weeping fountain, not curtains. Strands rise off the crown's dome, arch out and fall, longest down the middle and
+    // shorter round the shoulders, the hem ragged; a soft veil laid along the same curves (the old dark ellipses read as an oval halo,
+    // the old straight strands as a comb). Lighter toward the moon (right) and in front.
+    const strands = [];
+    for (let k = 0; k < 86; k++) {
+      const th = (r() * 2 - 1) * 1.15;
+      const sx = Math.sin(th) * (34 + r() * 22);
+      const sy = 14 - Math.cos(th) * 22 + r() * 6;
+      const side = Math.sign(th) || 1;
+      const len = 96 + Math.cos(th) * 96 + r() * 54 - (r() < 0.2 ? 50 : 0);
+      const out = side * (1 + Math.abs(sx) * 0.5) + (r() - 0.5) * 8;
+      strands.push({ sx, sy, cx: sx + out, cy: sy - 4 - r() * 6, ex: sx + out * 1.25 + (r() - 0.5) * 10, ey: sy + len, th, layer: r() });
+    }
+    strands.sort((a, b) => a.layer - b.layer);
+    const path = (s, w) => {
       g.beginPath();
-      g.moveTo(x, r() * 20);
-      g.quadraticCurveTo(x + 6, len * 0.5, x + 2, len);
+      g.moveTo(s.sx - w, s.sy);
+      g.bezierCurveTo(s.cx - w, s.cy, s.ex - w * 0.4, s.sy + (s.ey - s.sy) * 0.25, s.ex, s.ey);
+      g.bezierCurveTo(s.ex + w * 0.4, s.sy + (s.ey - s.sy) * 0.25, s.cx + w, s.cy, s.sx + w, s.sy);
+    };
+    // The veil: wide, faint strokes down the inner strands, so the mass is dense up top and thins toward the hem.
+    g.lineCap = 'round';
+    for (const s of strands) {
+      if (s.layer > 0.55) continue;
+      const f = g.createLinearGradient(0, s.sy, 0, s.ey);
+      f.addColorStop(0, 'rgba(22,34,20,.32)');
+      f.addColorStop(1, 'rgba(22,34,20,0)');
+      g.strokeStyle = f;
+      g.lineWidth = 9;
+      g.beginPath();
+      g.moveTo(s.sx, s.sy);
+      g.bezierCurveTo(s.cx, s.cy, s.ex, s.sy + (s.ey - s.sy) * 0.25, s.ex, s.ey);
       g.stroke();
-      for (let y = 20; y < len; y += 10) blob(g, 'rgba(120,146,80,.7)', x + 3 + Math.sin(y) * 1.4, y, 1.6, 3);
+    }
+    for (const s of strands) {
+      const lit = Math.max(0, Math.min(1, 0.35 + s.th * 0.35 + s.layer * 0.4));
+      const c = [36 + 84 * lit, 52 + 92 * lit, 30 + 50 * lit].map(Math.round);
+      const f = g.createLinearGradient(0, s.sy, 0, s.ey);
+      f.addColorStop(0, `rgba(${c},.95)`);
+      f.addColorStop(0.7, `rgba(${c},.8)`);
+      f.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = f;
+      path(s, 1.1 + (1 - s.layer) * 0.5);
+      g.fill();
+    }
+    // Leaves catching the light along the outer strands, a few.
+    for (const s of strands) {
+      if (s.layer < 0.7) continue;
+      for (let k = 0; k < 5; k++) {
+        const u = 0.15 + k * 0.15 + r() * 0.08;
+        const x = s.sx + (s.ex - s.sx) * u + (s.cx - s.sx) * (1 - u) * (1 - u) * 0.8;
+        const y = s.sy + (s.ey - s.sy) * u;
+        blob(g, 'rgba(150,170,96,.55)', x, y, 1.2, 2.4);
+      }
     }
   });
 
 // ---------- Stalls ----------
-
-// Each stall's roof: two dyes in stripes (Nov 9; they were near black).
+// Dec 11 (Adrian: "revamp those stalls, surprise me"; every picture and choice here mine, unseen): each stall its own yatai, a block in
+// 2.5D on the street. Its back wall on ST_BZ, the end facing the middle carried round (layBack), the keeper behind the counter (ST_KZ), the
+// counter's top and front, the front posts on ST_FZ, the roof's top seen from above (`slab`), the valance off its eave. What hangs swings
+// when you brush past or shoot near. All baked; live are only the swings, the grill's embers, the goldfish and the pinwheels.
+const ST_W = 68;
+// Dec 12 (Adrian: "why am I stepping on them"): the stalls spanned the street (z -13 to 13) round the play line, so you walked inside them
+// and were drawn over their counters. Now the whole block stands behind the play line, on the street's back half; only the roof's front
+// edge reaches over it, above your head, and you walk the street in front of the counters.
+const ST_FZ = 4;
+const ST_BZ = 15;
+const ST_RF = -2;
+const ST_RB = 16;
+const ST_KZ = 12;
+const ROOF_V = 40;
+// frame: what the posts are made of; roof: boards with a ridge at z `ridge`, or canvas in one slope up to the back; the counter's top at
+// cy, from z cz to cb. cloth[0] also colours the stall's flag (life).
 const STALLS = {
-  skewer: { cloth: ['red', 'cream'], keeper: 'griller', icon: 'bowl' },
-  fruit: { cloth: ['moss', 'cream'], keeper: 'fruit', icon: 'vase' },
-  toys: { cloth: ['saffron', 'indigo'], keeper: 'toyman', icon: 'fan' },
-  goldfish: { cloth: ['sky', 'cream'], keeper: 'scoop', icon: 'fish' },
-  masks: { cloth: ['indigo', 'saffron'], keeper: 'masker', icon: 'fan' },
-  fortune: { cloth: ['rose', 'cream'], keeper: 'fortune', icon: 'lantern' },
+  // Goro's cart: a shingled roof on wheels, a split indigo curtain, the charcoal grill.
+  skewer: { cloth: ['indigo', 'cream'], keeper: 'griller', icon: 'bowl', frame: 'wood', roof: 'board', eave: 318, top: 305, ridge: 8, cy: 396, cz: 6, cb: 10, red: true },
+  // Aki's: a wide tub of goldfish under sky canvas, fish in bags off the eave.
+  goldfish: { cloth: ['sky', 'cream'], keeper: 'scoop', icon: 'fish', frame: 'bamboo', roof: 'cloth', eave: 322, top: 310, cy: 406, cz: 2, cb: 10 },
+  // Natsu's: baskets of fruit, a cut melon, persimmons drying on strings.
+  fruit: { cloth: ['moss', 'cream'], keeper: 'fruit', icon: 'vase', frame: 'bamboo', roof: 'cloth', eave: 320, top: 309, cy: 394, cz: 5, cb: 10 },
+  // Kei's (Natsu's son): candy apples, dango in a jar, a straw bale bristling with sweets and pinwheels.
+  sweets: { cloth: ['rose', 'cream'], keeper: 'fruit', icon: 'dango', frame: 'bamboo', roof: 'cloth', eave: 320, top: 308, cy: 394, cz: 6, cb: 10, red: true },
+  // Old Sae's: a little vermilion booth under a shingled roof, prayer plaques, fortunes tied on a cord.
+  fortune: { cloth: ['red', 'cream'], keeper: 'fortune', icon: 'lantern', frame: 'vermilion', roof: 'board', eave: 316, top: 303, ridge: 8, cy: 400, cz: 6, cb: 10, red: true },
+  // Ryo's: a straw board of masks, every face different, two swinging off the eave.
+  masks: { cloth: ['indigo', 'saffron'], keeper: 'masker', icon: 'fan', frame: 'bamboo', roof: 'cloth', eave: 320, top: 307, cy: 394, cz: 6, cb: 10 },
+};
+// The roof's height at depth z.
+const stRoofY = (st, z) => {
+  const zt = st.ridge ?? ST_RB;
+  return z <= zt ? st.eave + ((st.top - st.eave) * (z - ST_RF)) / (zt - ST_RF) : st.top + ((st.eave - st.top) * (z - zt)) / (ST_RB - zt);
 };
 
-// The back of a stall: posts, a scalloped awning, what hangs at the back. The keeper stands in front of this, behind the counter.
+// A picture laid on a face running back from zF (height yF) to zB (height yB): a counter's top, a roof's slope. Row 0 is the back. In
+// strips, each scaled for its depth (depth.js drawTop, with a slope).
+function slab(g, c, vx, vy, x, yF, yB, zF, zB, n) {
+  const [bx, , bw, bh] = c.box;
+  const k = c.height / bh;
+  for (let j = 0; j < n; j++) {
+    const t0 = (j * bh) / n;
+    const t1 = ((j + 1) * bh) / n;
+    const za = zB + ((zF - zB) * t0) / bh;
+    const zb = zB + ((zF - zB) * t1) / bh;
+    const y0 = vy + (yB + ((yF - yB) * t0) / bh - vy) * sOf(za);
+    const y1 = vy + (yB + ((yF - yB) * t1) / bh - vy) * sOf(zb);
+    const s = sOf((za + zb) / 2);
+    g.drawImage(c, 0, t0 * k, c.width, (t1 - t0) * k, vx + (x + bx - vx) * s, y0, bw * s, y1 - y0 + (j < n - 1 ? 0.5 : 0));
+  }
+}
+
+// A stall's post: bamboo with its nodes, plain lacquered wood, or vermilion on a black foot.
+function stallPost(g, st, x, y0, y1, w) {
+  if (st.frame === 'bamboo') {
+    outlined(g, hf(g, x, x + w, '#cdb87e', '#97804a', '#5e4c2a'), () => g.roundRect(x, y0, w, y1 - y0, 1.4), 1);
+    for (let y = y0 + 12; y < y1 - 8; y += 23) {
+      ln(g, 'rgba(70,52,24,.8)', 1, x + 0.6, y, x + w - 0.6, y);
+      ln(g, 'rgba(255,244,210,.35)', 0.7, x + 0.6, y + 1.3, x + w - 0.6, y + 1.3);
+    }
+  } else if (st.frame === 'vermilion') {
+    outlined(g, hf(g, x, x + w, '#e2603c', '#b23a22', '#6e1c10'), () => g.rect(x, y0, w, y1 - y0), 1.2);
+    outlined(g, '#1a1210', () => g.rect(x - 0.6, y1 - 12, w + 1.2, 12), 1);
+    g.fillStyle = TRIM;
+    g.fillRect(x - 0.6, y1 - 13.4, w + 1.2, 1.4);
+  } else post(g, x, y0, y1, w);
+}
+
+// A festival mask, about 10 wide and 13 tall round x, y: each kind its own face (folk masks, painted plain).
+const MASKS = ['fox', 'oni', 'okame', 'crow', 'cat', 'lion', 'puff', 'ao'];
+function mask(g, kind, x, y, s = 1, rot = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.scale(s, s);
+  const face = (fill, path) => outlined(g, fill, path, 0.9);
+  const oval = (rx, ry, cy = 0) => () => g.ellipse(0, cy, rx, ry, 0, 0, Math.PI * 2);
+  const both = (fn) => [-1, 1].forEach(fn);
+  if (kind === 'fox' || kind === 'cat') {
+    face('#f4eee0', () => {
+      g.moveTo(-5, -2);
+      g.lineTo(-5.4, -8.4);
+      g.lineTo(-2, -4.6);
+      g.lineTo(2, -4.6);
+      g.lineTo(5.4, -8.4);
+      g.lineTo(5, -2);
+      g.quadraticCurveTo(4.8, kind === 'fox' ? 3 : 4.6, 0, kind === 'fox' ? 6.8 : 5.4);
+      g.quadraticCurveTo(kind === 'fox' ? -4.8 : -4.8, kind === 'fox' ? 3 : 4.6, -5, -2);
+    });
+    both((d) => blob(g, '#e8a0a0', d * 4.1, -5.8, 0.7, 1.3));
+    if (kind === 'fox') {
+      // Red sweeps over the eyes, slit eyes, a red mouth.
+      both((d) => ln(g, '#c4442e', 1.2, d * 4.6, -1.4, d * 1.6, -3.4));
+      both((d) => ln(g, INK, 1.1, d * 1.2, 0, d * 3.6, -0.9));
+      blob(g, '#c4442e', 0, 5, 1, 0.6);
+    } else {
+      // Gold eyes with a slit, a pink nose, whiskers, a red spot on the brow.
+      both((d) => {
+        blob(g, '#e8c040', d * 2.3, -0.4, 1.4, 1.1);
+        g.fillStyle = INK;
+        g.fillRect(d * 2.3 - 0.3, -1.4, 0.6, 2);
+        ln(g, 'rgba(40,28,20,.7)', 0.5, d * 1.8, 2.6, d * 5.4, 2, d * 1.8, 3.2, d * 5.4, 3.6);
+      });
+      blob(g, '#e08a8a', 0, 1.8, 0.8, 0.6);
+      blob(g, '#c4442e', 0, -3.2, 0.8, 0.8);
+    }
+  } else if (kind === 'oni' || kind === 'ao') {
+    const skin = kind === 'oni' ? '#c4442e' : '#3a62aa';
+    // Horns first, behind the face: two on the red, one on the blue.
+    const horn = (hx, lean) => face('#efe6d2', () => {
+      g.moveTo(hx - 1.6, -4);
+      g.lineTo(hx + lean, -9.4);
+      g.lineTo(hx + 1.6, -4);
+      g.closePath();
+    });
+    if (kind === 'oni') both((d) => horn(d * 2.8, d * 1.6));
+    else horn(0, 0);
+    face(skin, oval(5, 5.8, 0.4));
+    both((d) => {
+      ln(g, INK, 1.4, d * 4.2, -2.8, d * 1, -1.4);
+      blob(g, '#f2c444', d * 2.2, 0, 1, 0.8);
+    });
+    ln(g, '#1a0c08', 1.8, -2.8, 3.4, 2.8, 3.4);
+    both((d) => face('#f6efe2', () => {
+      g.moveTo(d * 2.4, 3.2);
+      g.lineTo(d * 1.6, 1.4);
+      g.lineTo(d * 0.9, 3.2);
+      g.closePath();
+    }));
+  } else if (kind === 'okame') {
+    face('#f6efe2', oval(5.3, 5.6));
+    blob(g, '#1a1614', 0, -4.8, 4, 1.4);
+    both((d) => {
+      blob(g, INK, d * 2, -2.6, 0.8, 0.5);
+      g.strokeStyle = INK;
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.arc(d * 2.1, 0.2, 1.2, Math.PI * 1.1, Math.PI * 1.9);
+      g.stroke();
+      blob(g, '#ec8a84', d * 3.3, 1.8, 1.4, 1);
+    });
+    blob(g, '#c4442e', 0, 3.6, 0.9, 0.7);
+  } else if (kind === 'crow') {
+    face('#2e3238', oval(4.8, 5.4, -0.6));
+    both((d) => {
+      ln(g, '#5a606a', 1, d * 4.4, -3.6, d * 1.2, -2.4);
+      blob(g, '#c4442e', d * 2.2, -1.2, 1.3, 1.3);
+      blob(g, INK, d * 2.2, -1.2, 0.6, 0.6);
+    });
+    face('#e0a83c', () => {
+      g.moveTo(-2.2, 0.8);
+      g.lineTo(2.2, 0.8);
+      g.lineTo(0, 7.6);
+      g.closePath();
+    });
+  } else if (kind === 'lion') {
+    for (let a = 0; a < 10; a++) {
+      const t = (a / 10) * Math.PI * 2;
+      blob(g, a % 2 ? '#8a2416' : '#a83020', Math.cos(t) * 5.6, Math.sin(t) * 6 + 0.4, 2.4, 2.4);
+    }
+    face('#e0a840', oval(4.8, 5.2, 0.4));
+    both((d) => {
+      blob(g, '#f6efe2', d * 2.1, -0.8, 1.5, 1.4);
+      blob(g, INK, d * 2.1, -0.6, 0.7, 0.8);
+      ln(g, '#3a6a3a', 1.1, d * 3.6, -3, d * 0.9, -2.6);
+    });
+    face('#3a120a', () => g.ellipse(0, 3.6, 2.8, 1.4, 0, 0, Math.PI * 2));
+    ln(g, '#f6efe2', 0.8, -2, 3, 2, 3);
+  } else {
+    // A comic one: a towel round the brow, one eye bigger, the mouth pursed off to one side.
+    face('#e8c8a0', oval(5, 5.6));
+    face('#3a62aa', () => g.rect(-5.4, -5.2, 10.8, 2.6));
+    blob(g, INK, -2.2, -0.4, 1.2, 1.2);
+    blob(g, INK, 2.2, -0.2, 0.7, 0.7);
+    g.strokeStyle = INK;
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.arc(2.4, 3.2, 1.3, 0, Math.PI * 2);
+    g.stroke();
+  }
+  // A lit edge up its left side and the cord's knot.
+  blob(g, 'rgba(255,248,230,.25)', -3, -2, 1, 2.6);
+  g.restore();
+}
+
+// The back: posts, the back wall lit from the lamp under the roof, and what the stall shows on it.
 const stallBackSprite = (k) =>
-  sprite(`tsb${k}`, [-76, 294, 152, 130], (g) => {
-    const r = seeded(k.length * 91);
-    const cloth = STALLS[k].cloth;
-    for (const x of [-56, 52]) post(g, x, 334, 420, 4);
-    if (k === 'masks') {
-      for (let row = 0; row < 2; row++) {
-        for (let x = -44; x <= 44; x += 16) {
-          outlined(g, vf(g, 350 + row * 22, 366 + row * 22, '#f2ece0', '#bfb59c'), () => g.ellipse(x, 358 + row * 22, 6, 8, 0, 0, Math.PI * 2), 1);
-          g.fillStyle = INK;
-          g.fillRect(x - 3.4, 356 + row * 22, 2.2, 1.4);
-          g.fillRect(x + 1.2, 356 + row * 22, 2.2, 1.4);
+  sprite(`tsb${k}`, [-ST_W, 280, 2 * ST_W, 140], (g) => {
+    const st = STALLS[k];
+    const r = seeded(k.length * 91 + 3);
+    const top = stRoofY(st, ST_BZ);
+    const x0 = -ST_W + 5;
+    const x1 = ST_W - 5;
+    const H = 420 - top;
+    if (k === 'sweets') {
+      for (let x = x0, i = 0; x < x1; x += 16, i++) {
+        g.fillStyle = vf(g, top, 420, DYE[i % 2 ? 'cream' : 'rose'][0], DYE[i % 2 ? 'cream' : 'rose'][1]);
+        g.fillRect(x, top, Math.min(16.5, x1 - x), H);
+      }
+    } else {
+      const wall = { goldfish: ['#3e6e92', '#1e3a52'], fortune: ['#5e4232', '#26180e'], masks: ['#b09a62', '#5a4a2e'] }[k] ?? ['#5a4634', '#2a2018'];
+      g.fillStyle = vf(g, top, 420, wall[0], wall[1]);
+      g.fillRect(x0, top, x1 - x0, H);
+      if (k === 'masks') for (let y = top + 2; y < 418; y += 2.6) ln(g, r() < 0.5 ? 'rgba(255,236,180,.12)' : 'rgba(40,30,14,.2)', 0.8, x0, y, x1, y + r() - 0.5);
+      else for (let x = x0 + 9 + r() * 6; x < x1 - 4; x += 11 + r() * 6) ln(g, 'rgba(0,0,0,.28)', 0.8, x, top, x, 420);
+    }
+    if (k === 'skewer') {
+      // A shelf of sake bottles and a jar; a towel and two ladles on hooks.
+      outlined(g, LAC[1], () => g.rect(-60, 362, 52, 3), 0.8);
+      for (const x of [-54, -44, -34]) {
+        outlined(g, vf(g, 348, 362, '#efe6d2', '#a89a78'), () => {
+          g.moveTo(x - 1.4, 348);
+          g.lineTo(x + 1.4, 348);
+          g.quadraticCurveTo(x + 5, 356, x + 3.4, 362);
+          g.lineTo(x - 3.4, 362);
+          g.quadraticCurveTo(x - 5, 356, x - 1.4, 348);
+        }, 0.8);
+        ln(g, '#3a62aa', 1, x - 3.6, 357, x + 3.6, 357);
+      }
+      outlined(g, vf(g, 350, 362, '#7a4a2a', '#3a2014'), () => g.roundRect(-24, 350, 12, 12, 3), 0.8);
+      outlined(g, vf(g, 346, 366, '#efe6d2', '#a89a78'), () => g.rect(26, 346, 9, 20), 0.8);
+      ln(g, '#3a62aa', 1.2, 26, 352, 35, 352);
+      for (const x of [44, 52]) {
+        ln(g, '#8a7a5a', 1, x, 344, x, 362);
+        outlined(g, '#5a4430', () => g.ellipse(x, 364, 3, 2, 0, 0, Math.PI * 2), 0.8);
+      }
+    } else if (k === 'goldfish') {
+      // Waves painted on the boards, and a shelf of glass bowls, a fish in each.
+      g.strokeStyle = 'rgba(220,236,250,.22)';
+      g.lineWidth = 0.8;
+      for (let y = top + 6, row = 0; y < 420; y += 6, row++) {
+        for (let x = x0 + (row % 2) * 6; x < x1; x += 12) {
+          g.beginPath();
+          g.arc(x, y, 6, Math.PI, 0);
+          g.stroke();
         }
       }
-    } else if (k === 'fortune') {
-      for (const y of [356, 372]) {
-        ln(g, 'rgba(20,14,8,.8)', 0.8, -50, y, 50, y);
-        for (let x = -46; x < 48; x += 7 + r() * 5) outlined(g, '#f2ece0', () => g.rect(x, y, 3, 7), 0.5);
+      outlined(g, LAC[1], () => g.rect(x0 + 2, 370, x1 - x0 - 4, 3), 0.8);
+    } else if (k === 'fruit') {
+      // Persimmons drying on strings; a shelf of melons.
+      for (const x of [-54, -42]) {
+        ln(g, 'rgba(30,20,10,.8)', 0.6, x, top, x, 392);
+        for (let y = 344; y < 392; y += 6.4) {
+          blob(g, '#7a3414', x + 0.4, y + 0.6, 2.8, 3);
+          blob(g, '#d4702c', x, y, 2.5, 2.7);
+        }
       }
-    } else if (k === 'skewer') {
-      outlined(g, vf(g, 350, 372, '#3a3632', '#141210'), () => g.rect(-30, 352, 60, 18), 1.4);
-    } else if (k === 'toys') {
-      ln(g, LAC[1], 3, -50, 364, 50, 364);
-      for (let x = -40; x <= 40; x += 20) outlined(g, ['#e6dfcc', '#d8a04a', '#3d5d86'][Math.abs(x / 20) % 3], () => g.arc(x, 376, 6, 0, Math.PI * 2), 1);
+      outlined(g, LAC[1], () => g.rect(20, 374, 42, 3), 0.8);
+      for (const x of [27, 40, 53]) {
+        outlined(g, hf(g, x - 6, x + 6, '#6e9e40', '#2a4418'), () => g.arc(x, 368, 6, 0, Math.PI * 2), 0.8);
+        for (const d of [-3, 0, 3]) ln(g, 'rgba(20,40,10,.7)', 0.8, x + d, 362.4, x + d * 1.2, 373.6);
+      }
+    } else if (k === 'sweets') {
+      // Two straw bales on posts: candy apples stuck in one, skewered sweets in the other (the pinwheels are live).
+      for (const bx of [-38, 36]) {
+        ln(g, LAC[1], 2.4, bx, 390, bx, 420);
+        outlined(g, vf(g, 358, 392, '#dcc070', '#8a7034'), () => g.roundRect(bx - 11, 358, 22, 34, 6), 1);
+        for (let y = 362; y < 390; y += 3) ln(g, 'rgba(90,70,30,.35)', 0.7, bx - 9, y, bx + 9, y + r() - 0.5);
+        ln(g, '#c4442e', 1.4, bx - 11, 372, bx + 11, 372);
+      }
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI * (0.1 + (i / 8) * 0.8);
+        const [sx, sy] = [-38 + Math.cos(a) * 8, 366 + Math.sin(a) * 6];
+        const [ex, ey] = [-38 + Math.cos(a) * 15, 366 + Math.sin(a) * 12];
+        ln(g, '#e6d8b0', 0.8, sx, sy, ex, ey);
+        outlined(g, '#c4202a', () => g.arc(ex, ey, 2.6, 0, Math.PI * 2), 0.7);
+        blob(g, 'rgba(255,255,255,.6)', ex - 0.8, ey - 0.9, 0.7, 0.7);
+      }
+      for (let i = 0; i < 5; i++) {
+        const x = 30 + i * 3;
+        ln(g, '#e6d8b0', 0.8, x, 372, x - 2 + i, 352);
+        ['#f2a8b8', '#f6efe2', '#8ab860'].forEach((c, j) => blob(g, c, x - 2 + i + (x - 2 + i - x) * -j * 0.15, 354 + j * 3.4, 1.7, 1.7));
+      }
+    } else if (k === 'fortune') {
+      // Prayer plaques hung thick and uneven on three sagging rails of different lengths: new pale wood over old grey, big and small,
+      // overlapping, bunched and gapped, some on longer cords. Each a little wooden house with a painted mark.
+      const woods = ['#e6c88c', '#d8b070', '#c49660', '#b0a088', '#8e826e'];
+      const plaque = (x, y, s, rot, tone, mark, back) => {
+        g.save();
+        g.translate(x, y);
+        g.rotate(rot);
+        g.scale(s, s);
+        const house = () => {
+          g.moveTo(-3.4, 2);
+          g.lineTo(0, 0);
+          g.lineTo(3.4, 2);
+          g.lineTo(3.4, 8);
+          g.lineTo(-3.4, 8);
+          g.closePath();
+        };
+        outlined(g, tone, house, 0.6);
+        g.fillStyle = 'rgba(255,248,225,.3)';
+        g.fillRect(-3, 2.2, 6, 0.8);
+        if (mark === 0) blob(g, '#c4442e', 0, 5, 1.3, 1.3);
+        else if (mark === 1) ln(g, INK, 0.6, -1.8, 3.6, 1.4, 4, -1.6, 5.4, 1.6, 5.6, -1.2, 7, 0.8, 7);
+        else if (mark === 2) {
+          g.fillStyle = '#b8321e';
+          g.fillRect(0.4, 5.2, 2, 2);
+          ln(g, INK, 0.6, -2, 3.6, -1.6, 7);
+        }
+        if (back) {
+          g.fillStyle = 'rgba(20,12,8,.32)';
+          g.beginPath();
+          house();
+          g.fill();
+        }
+        g.restore();
+      };
+      for (const [a, b, y, sag] of [[x0 + 3, x1 - 12, 350, 2.6], [x0 + 12, x1 - 3, 369, 3.6], [x0 + 22, x1 - 34, 387, 1.8]]) {
+        const yAt = (x) => y + sag * (1 - ((2 * x - a - b) / (b - a)) ** 2);
+        ln(g, '#1a1210', 1, a, y, (a * 3 + b) / 4, yAt((a * 3 + b) / 4), (a + b) / 2, y + sag, (a + 3 * b) / 4, yAt((a + 3 * b) / 4), b, y);
+        const hung = [];
+        for (let x = a + 3 + r() * 3; x < b - 3; x += 2.6 + r() * 6.4) {
+          if (r() < 0.1) x += 5 + r() * 6;
+          const drop = r() < 0.22 ? 2 + r() * 5 : 0;
+          const old = r() < 0.35;
+          hung.push({ x, drop, back: r() < 0.38, s: 0.78 + r() * 0.6, rot: (r() - 0.5) * 0.5, tone: woods[old ? 3 + Math.floor(r() * 2) : Math.floor(r() * 3)], mark: Math.floor(r() * 4) });
+        }
+        for (const p of [...hung.filter((p) => p.back), ...hung.filter((p) => !p.back)]) {
+          const top = yAt(p.x) + 0.6;
+          if (p.drop) ln(g, 'rgba(40,24,14,.8)', 0.5, p.x, top - 0.6, p.x, top + p.drop);
+          plaque(p.x, top + p.drop - (p.back ? 1.2 : 0), p.s, p.rot, p.tone, p.mark, p.back);
+        }
+      }
+    } else if (k === 'masks') {
+      for (const [row, y] of [[0, 359], [1, 380]]) {
+        for (let i = 0, x = -54; x <= 54; x += 18, i++) {
+          ln(g, 'rgba(30,20,10,.6)', 0.6, x, y - 8, x, y - 6);
+          mask(g, MASKS[(i * 3 + row * 5) % MASKS.length], x, y, 1.05);
+        }
+      }
     }
-    // The awning in stripes, a little peaked roof over it, a red lantern at the corner.
-    striped(g, -66, 66, 324, 16, cloth[0], cloth[1], 11);
-    outlined(g, dyeFill(g, cloth[0], 302, 324), () => {
-      g.moveTo(-70, 324);
-      g.lineTo(-40, 304);
-      g.lineTo(40, 304);
-      g.lineTo(70, 324);
-      g.closePath();
-    }, 1.4);
-    g.fillStyle = 'rgba(255,240,210,.16)';
-    g.fillRect(-40, 305, 80, 1.6);
-    outlined(g, LAC[2], () => g.rect(-72, 321, 144, 5), 1.2);
-    outlined(g, DYE.cream[0], () => g.arc(0, 313, 8, 0, Math.PI * 2), 1);
-    shopIcon(g, STALLS[k].icon, 0, 313, 5.6, DYE[cloth[0]][1], DYE.cream[0]);
-    stamp(g, redLanternSprite(), 62, 342);
+    // The lamp's warmth at the top, falling dark to the street.
+    g.fillStyle = vf(g, top, 420, 'rgba(255,196,120,.22)', 'rgba(255,196,120,0)', 'rgba(0,0,0,.38)');
+    g.fillRect(x0, top, x1 - x0, H);
+    g.strokeStyle = INK;
+    g.lineWidth = 1.2;
+    g.strokeRect(x0, top, x1 - x0, H);
+    stallPost(g, st, -ST_W, top - 2, 420, 5);
+    stallPost(g, st, ST_W - 5, top - 2, 420, 5);
   });
 
-const stallFrontSprite = (k) =>
-  sprite(`tsf${k}`, [-64, 372, 128, 52], (g) => {
-    const r = seeded(k.length * 57);
-    if (k === 'goldfish') {
-      outlined(g, vf(g, 390, 420, '#5e5e5a', '#2a2a28'), () => g.roundRect(-52, 396, 104, 24, 4), 1.6);
-      blob(g, '#1a2c46', 0, 398, 48, 4);
-      for (let i = 0; i < 9; i++) blob(g, i % 3 ? '#e0a040' : '#f2ece0', -40 + r() * 80, 398 + (r() - 0.5) * 3, 3.4, 1.4);
+// The end facing the middle, u running back from the roof's front edge (z ST_RF): the posts' sides, the counter's end, and the roof's end
+// (a gable of boards, or the canvas and its scalloped hem carried round the corner).
+const stallSideSprite = (k) =>
+  sprite(`tss${k}`, [0, 280, ST_RB - ST_RF, 140], (g) => {
+    const st = STALLS[k];
+    const D = ST_RB - ST_RF;
+    const top = (u) => stRoofY(st, u + ST_RF);
+    // The end closed in, so it reads as a face and not two sticks: the booth's boarded side, the cart's side curtain, or a reed blind
+    // let half down.
+    const [uF, uB] = [ST_FZ - ST_RF, ST_BZ - ST_RF];
+    const under = (y1) => {
+      g.beginPath();
+      g.moveTo(uF, top(uF));
+      g.lineTo(uB, top(uB));
+      g.lineTo(uB, y1);
+      g.lineTo(uF, y1);
+      g.closePath();
+    };
+    if (k === 'fortune') {
+      outlined(g, vf(g, st.top, st.cy, '#9a3420', '#4e1408'), () => under(st.cy), 1);
+      for (let u = uF + 3.4; u < uB; u += 3.6) ln(g, 'rgba(0,0,0,.3)', 0.7, u, top(u), u, st.cy);
+      g.fillStyle = TRIM;
+      g.fillRect(uF, st.cy - 14, uB - uF, 1);
+      outlined(g, '#f8e8b8', () => g.arc((uF + uB) / 2, st.eave + 16, 5, 0, Math.PI * 2), 0.8);
+      ln(g, INK, 0.6, (uF + uB) / 2, st.eave + 11, (uF + uB) / 2, st.eave + 21);
+    } else if (k === 'skewer') {
+      const y0 = st.eave + 3;
+      outlined(g, vf(g, y0, y0 + 24, DYE.indigo[0], DYE.indigo[1]), () => {
+        g.moveTo(uF, y0);
+        g.lineTo(uB, y0);
+        for (let u = uB; u >= uF - 0.01; u -= (uB - uF) / 12) g.lineTo(u, y0 + 23 - Math.cos(((u - uF) / (uB - uF)) * Math.PI * 4) * 1.2);
+        g.closePath();
+      }, 1);
+      for (let u = uF; u < uB; u += 0.5) {
+        const f = -Math.cos(((u - uF) / (uB - uF)) * Math.PI * 4);
+        g.fillStyle = f > 0 ? `rgba(255,238,205,${(0.16 * f).toFixed(3)})` : `rgba(4,6,16,${(-0.36 * f).toFixed(3)})`;
+        g.fillRect(u, y0, 0.6, 22);
+      }
+      ln(g, '#c8b47a', 2.4, uF - 1, y0 + 0.6, uB + 1, y0 + 0.6);
+    } else {
+      const y1 = st.eave + 30;
+      g.save();
+      under(y1);
+      g.fillStyle = vf(g, st.top, y1, '#cdb478', '#8e7444');
+      g.fill();
+      g.clip();
+      for (let y = st.top; y < y1; y += 1.5) ln(g, 'rgba(70,50,20,.38)', 0.5, uF, y, uB, y);
+      g.restore();
+      g.strokeStyle = INK;
+      g.lineWidth = 1;
+      under(y1);
+      g.stroke();
+      // The rolled foot, and the two cords that hold it.
+      outlined(g, vf(g, y1 - 2, y1 + 3, '#dcc488', '#7a6038'), () => g.roundRect(uF - 0.5, y1 - 2, uB - uF + 1, 5, 2.4), 0.9);
+      for (const u of [uF + (uB - uF) * 0.25, uB - (uB - uF) * 0.25]) ln(g, '#e6d8b0', 0.8, u, top(u), u, y1 + 3.5);
+    }
+    for (const z of [ST_FZ, ST_BZ]) {
+      const u = z - ST_RF;
+      stallPost(g, st, u - 2.5, top(u), 420, 5);
+      g.fillStyle = 'rgba(0,0,0,.22)';
+      g.fillRect(u - 2.5, top(u), 5, 420 - top(u));
+    }
+    const ua = st.cz - ST_RF;
+    const ub = st.cb - ST_RF;
+    const end = { goldfish: ['#3a7aae', '#1a3a5a'], fortune: ['#a83a22', '#4e1408'], masks: [DYE.indigo[1], '#0e1630'], sweets: ['#b8aa88', '#6a5a3e'] }[k] ?? ['#4a3828', '#1a120a'];
+    outlined(g, vf(g, st.cy, 420, end[0], end[1]), () => g.rect(ua, st.cy, ub - ua, 420 - st.cy), 1);
+    g.fillStyle = 'rgba(255,230,190,.2)';
+    g.fillRect(ua, st.cy, ub - ua, 1.2);
+    if (st.ridge !== undefined) {
+      const uR = st.ridge - ST_RF;
+      const base = st.eave + 5;
+      g.save();
+      g.beginPath();
+      g.moveTo(0, top(0));
+      g.lineTo(uR, top(uR));
+      g.lineTo(D, top(D));
+      g.lineTo(D, base);
+      g.lineTo(0, base);
+      g.closePath();
+      g.fillStyle = vf(g, st.top, base, st.frame === 'vermilion' ? '#8a2a18' : '#4a3828', st.frame === 'vermilion' ? '#4a1208' : '#20160e');
+      g.fill();
+      g.clip();
+      for (let u = 3.5; u < D; u += 4) ln(g, 'rgba(0,0,0,.3)', 0.7, u, st.top, u, base);
+      g.restore();
+      ln(g, INK, 4.4, 0, top(0) + 1, uR, top(uR) + 1, D, top(D) + 1);
+      ln(g, st.frame === 'vermilion' ? '#c8482c' : '#6a5038', 2.4, 0, top(0) + 0.6, uR, top(uR) + 0.6, D, top(D) + 0.6);
+      if (st.frame === 'vermilion') blob(g, TRIM, uR, top(uR) - 0.6, 1.6, 1.6);
+    } else {
+      g.save();
+      g.beginPath();
+      g.moveTo(0, top(0));
+      g.lineTo(D, top(D));
+      g.lineTo(D, top(D) + 12);
+      for (let u = D; u > 0.1; u -= 8) {
+        const u2 = Math.max(0, u - 8);
+        g.quadraticCurveTo((u + u2) / 2, (top(u) + top(u2)) / 2 + 18, u2, top(u2) + 12);
+      }
+      g.closePath();
+      g.save();
+      g.clip();
+      for (let u = 0, i = 0; u < D; u += 8, i++) {
+        g.fillStyle = vf(g, st.top, st.eave + 20, DYE[st.cloth[i % 2]][0], DYE[st.cloth[i % 2]][1]);
+        g.fillRect(u, st.top - 4, 8.5, st.eave - st.top + 30);
+      }
+      g.fillStyle = 'rgba(0,0,0,.2)';
+      g.fillRect(0, st.top - 4, D, st.eave - st.top + 30);
+      g.restore();
+      g.strokeStyle = INK;
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.restore();
+      ln(g, DYE[st.cloth[0]][0], 2, 0, top(0), D, top(D));
+    }
+  });
+
+// The roof's top, seen from above, row 0 its back (or ridge), the last its front edge: shingles, or canvas in stripes down the slope
+// sagging between its poles.
+const stallRoofSprite = (k) =>
+  sprite(`tsr${k}`, [-ST_W, 0, 2 * ST_W, ROOF_V], (g) => {
+    const st = STALLS[k];
+    const r = seeded(k.length * 313 + 7);
+    const [x0, x1, V] = [-ST_W, ST_W, ROOF_V];
+    if (st.roof === 'cloth') {
+      for (let x = x0, i = 0; x < x1; x += 12, i++) {
+        g.fillStyle = DYE[st.cloth[i % 2]][0];
+        g.fillRect(x, 0, 12.5, V);
+      }
+      const ribs = [x0, -ST_W / 3, ST_W / 3, x1];
+      for (let i = 0; i < 3; i++) {
+        g.fillStyle = hf(g, ribs[i], ribs[i + 1], 'rgba(255,240,210,.16)', 'rgba(20,12,8,.3)', 'rgba(255,240,210,.12)');
+        g.fillRect(ribs[i], 0, ribs[i + 1] - ribs[i], V);
+      }
+      for (const x of [-ST_W / 3, ST_W / 3]) {
+        g.fillStyle = 'rgba(255,240,210,.16)';
+        g.fillRect(x - 1, 0, 2, V - 4);
+      }
+      // The front roll, lit, and the ropes tying the corners down.
+      g.fillStyle = 'rgba(255,236,200,.35)';
+      g.fillRect(x0, V - 4.4, x1 - x0, 1.6);
+      for (const x of [x0 + 3, x1 - 3]) ln(g, '#d8c8a0', 1, x, V - 3, x, 2);
+    } else {
+      const wood = st.frame === 'vermilion' ? [70, 54, 44] : [92, 72, 52];
+      g.fillStyle = rgbOf(wood, -34);
+      g.fillRect(x0, 0, x1 - x0, V);
+      for (let v = 4; v < V - 2; v += 4) {
+        for (let x = x0 - r() * 14; x < x1; ) {
+          const w = 7 + r() * 9;
+          g.fillStyle = rgbOf(wood, (r() - 0.5) * 12 - (1 - v / V) * 18);
+          g.fillRect(x, v, w + 0.4, 4);
+          g.fillStyle = 'rgba(20,12,8,.22)';
+          g.fillRect(x, v + 0.6, 0.6, 2.6);
+          x += w;
+        }
+        // Each course's lip lit, its shadow on the one in front.
+        g.fillStyle = 'rgba(255,236,200,.14)';
+        g.fillRect(x0, v + 3, x1 - x0, 0.9);
+        g.fillStyle = 'rgba(10,6,4,.3)';
+        g.fillRect(x0, v + 3.9, x1 - x0, 0.8);
+      }
+      // The ridge cap along the back; soot over the grill.
+      outlined(g, vf(g, 0, 5, '#3a3430', '#16120e'), () => g.rect(x0, 0, x1 - x0, 4.6), 0.8);
+      if (st.frame === 'vermilion') for (const x of [x0 + 4, x1 - 4]) blob(g, TRIM, x, 2.3, 2, 2);
+      if (k === 'skewer') {
+        const soot = g.createRadialGradient(0, V * 0.55, 2, 0, V * 0.55, 46);
+        soot.addColorStop(0, 'rgba(10,8,6,.45)');
+        soot.addColorStop(1, 'rgba(10,8,6,0)');
+        g.fillStyle = soot;
+        g.fillRect(x0, 0, x1 - x0, V);
+      }
+      g.fillStyle = 'rgba(255,230,190,.28)';
+      g.fillRect(x0, V - 2.4, x1 - x0, 1.2);
+    }
+    // Darker toward the back, under the houses' eaves.
+    g.fillStyle = vf(g, 0, V, 'rgba(8,8,14,.42)', 'rgba(8,8,14,.06)', 'rgba(0,0,0,0)');
+    g.fillRect(x0, 0, x1 - x0, V);
+    g.strokeStyle = INK;
+    g.lineWidth = 1.2;
+    g.strokeRect(x0 + 0.6, 0.6, x1 - x0 - 1.2, V - 1.2);
+  });
+
+// What hangs off the roof's front edge: a scalloped hem with the stall's crest, or (the cart) a split curtain on a bamboo rod.
+const stallValanceSprite = (k) => {
+  const st = STALLS[k];
+  return sprite(`tsv${k}`, [-ST_W - 2, st.eave - 4, 2 * ST_W + 4, 40], (g) => {
+    if (st.roof === 'board') {
+      outlined(g, vf(g, st.eave - 1, st.eave + 4, st.frame === 'vermilion' ? '#b8402a' : '#4a3828', '#1a120a'), () => g.rect(-ST_W, st.eave - 1, 2 * ST_W, 4.4), 0.9);
+      g.fillStyle = 'rgba(255,230,190,.25)';
+      g.fillRect(-ST_W, st.eave - 0.6, 2 * ST_W, 0.9);
+    }
+    if (k === 'skewer') {
+      // Five panels, each hanging in two deep folds: lit ridges, dark valleys, the hem lower under each ridge, the panels parting a
+      // little toward the hem.
+      const n = 5;
+      const pw = (2 * ST_W - 8) / n;
+      const y0 = st.eave + 3;
+      const H = 23;
+      const fold = (u) => -Math.cos(u * Math.PI * 4);
+      for (let i = 0; i < n; i++) {
+        const a = -ST_W + 4 + i * pw + 0.8;
+        const b = a + pw - 1.6;
+        const bx = (u) => a + 0.9 + (b - a - 1.8) * u;
+        const hem = (u) => y0 + H + fold(u) * 1.3;
+        const path = () => {
+          g.moveTo(a, y0);
+          g.lineTo(b, y0);
+          for (let u = 1; u >= -0.001; u -= 1 / 16) g.lineTo(bx(u), hem(u));
+          g.closePath();
+        };
+        outlined(g, vf(g, y0, y0 + H, DYE.indigo[0], DYE.indigo[1]), path, 1);
+        g.save();
+        g.beginPath();
+        path();
+        g.clip();
+        for (let x = a; x < b; x += 0.5) {
+          const f = fold((x - a) / (b - a));
+          g.fillStyle = f > 0 ? `rgba(255,238,205,${(0.2 * f).toFixed(3)})` : `rgba(4,6,16,${(-0.42 * f).toFixed(3)})`;
+          g.fillRect(x, y0, 0.6, H + 3);
+        }
+        // The crease in each valley, the rod's shadow across the top.
+        ln(g, 'rgba(0,0,10,.45)', 0.7, (a + b) / 2, y0 + 3, (a + b) / 2, hem(0.5) - 1);
+        g.fillStyle = 'rgba(0,0,10,.35)';
+        g.fillRect(a, y0, b - a, 2.4);
+        g.restore();
+        g.strokeStyle = 'rgba(255,238,205,.3)';
+        g.lineWidth = 0.9;
+        g.beginPath();
+        for (let u = 0; u <= 1.001; u += 1 / 16) g.lineTo(bx(u), hem(u) - 0.8);
+        g.stroke();
+      }
+      shopIcon(g, st.icon, 0, st.eave + 13, 6, DYE.cream[0], DYE.indigo[1]);
+      ln(g, '#c8b47a', 2.4, -ST_W - 1, st.eave + 3.6, ST_W + 1, st.eave + 3.6);
       return;
     }
-    outlined(g, vf(g, 394, 420, LAC[0], LAC[2]), () => g.rect(-54, 394, 108, 26), 1.6);
-    g.fillStyle = 'rgba(255,230,180,.12)';
-    g.fillRect(-53, 395, 106, 1.4);
-    if (k === 'skewer') {
-      outlined(g, '#1a1816', () => g.rect(-40, 386, 80, 9), 1.4);
-      g.fillStyle = vf(g, 386, 394, '#ffb050', '#a84a10');
-      g.fillRect(-37, 388, 74, 5);
-      for (let x = -34; x < 36; x += 8) {
-        ln(g, '#c8b48a', 1, x, 384, x + 6, 380);
-        blob(g, '#8a4a24', x + 2, 383, 2.6, 1.8);
-      }
-    } else if (k === 'fruit') {
-      for (const [cx, c] of [[-30, '#e0a040'], [0, '#c8b048'], [30, '#a8643e']]) {
-        outlined(g, '#6e5634', () => g.ellipse(cx, 392, 15, 4, 0, 0, Math.PI * 2), 1);
-        for (const [dx, dy] of [[-8, 0], [0, 0], [8, 0], [-4, -6], [4, -6], [0, -12]]) outlined(g, c, () => g.arc(cx + dx, 388 + dy, 4, 0, Math.PI * 2), 0.9);
-      }
-    } else if (k === 'toys') {
-      for (let x = -40; x <= 40; x += 16) outlined(g, ['#e6dfcc', '#d8a04a', '#3d5d86', '#a8643e'][Math.abs(x) % 4], () => {
-        g.moveTo(x - 5, 392);
-        g.lineTo(x + 5, 392);
-        g.lineTo(x, 384);
-        g.closePath();
-      }, 0.9);
-    } else if (k === 'masks') {
-      for (const x of [-30, 0, 30]) {
-        outlined(g, '#efe6d2', () => g.ellipse(x, 389, 7, 5, 0, 0, Math.PI * 2), 1);
-        g.fillStyle = INK;
-        g.fillRect(x - 4, 388, 2.4, 1.4);
-        g.fillRect(x + 1.6, 388, 2.4, 1.4);
-      }
-    } else if (k === 'fortune') {
-      outlined(g, LAC[1], () => g.rect(-20, 382, 40, 12), 1.2);
-      for (let x = -16; x < 18; x += 3) ln(g, '#d8c08a', 0.9, x, 382, x + (r() - 0.5) * 2, 374);
+    striped(g, -ST_W, ST_W, st.eave, 12, st.cloth[0], st.cloth[1], 11);
+    if (k === 'fortune') {
+      // A twisted straw rope over the hem, paper zigzags off it.
+      ln(g, '#c8b070', 2.6, -ST_W, st.eave + 1, ST_W, st.eave + 1);
+      for (let x = -ST_W + 4; x < ST_W; x += 5) ln(g, 'rgba(90,70,30,.6)', 0.7, x, st.eave - 0.4, x + 2.4, st.eave + 2.4);
+      for (const x of [-46, 46]) ln(g, '#f6efe2', 1.6, x, st.eave + 2, x + 2, st.eave + 6, x - 1, st.eave + 9, x + 1.6, st.eave + 13);
     }
+    outlined(g, DYE.cream[0], () => g.arc(0, st.eave + 8, 8.5, 0, Math.PI * 2), 1);
+    shopIcon(g, st.icon, 0, st.eave + 8, 5.4, DYE[st.cloth[0]][1], DYE.cream[0]);
+  });
+};
+
+// The front posts, and the cart's shafts.
+const stallFrontSprite = (k) =>
+  sprite(`tsf${k}`, [-ST_W - 2, 280, 2 * ST_W + 4, 142], (g) => {
+    const st = STALLS[k];
+    const top = stRoofY(st, ST_FZ) - 1;
+    const foot = k === 'skewer' ? st.cy + 2 : 420;
+    stallPost(g, st, -ST_W, top, foot, 5);
+    stallPost(g, st, ST_W - 5, top, foot, 5);
   });
 
-// A paper windmill, spinning on the toy stall.
+// The counter's top, row 0 its back: boards, lacquer, cloth, or the goldfish tub's water between its rims.
+const stallTopSprite = (k) =>
+  sprite(`tst${k}`, [-ST_W + 5, 0, 2 * ST_W - 10, 16], (g) => {
+    const r = seeded(k.length * 71 + 1);
+    const [x0, x1] = [-ST_W + 5, ST_W - 5];
+    if (k === 'goldfish') {
+      // The tub's water, narrower than the stall: dark at the back, the stones of its floor showing toward the front, the lamp's
+      // reflection, rings where fish rose.
+      const [w0, w1] = [-ST_W + 9, ST_W - 9];
+      g.fillStyle = vf(g, 0, 16, '#0e2a3e', '#1e5070', '#2e6e8e');
+      g.fillRect(w0, 0, w1 - w0, 16);
+      for (let i = 0; i < 26; i++) blob(g, 'rgba(10,30,44,.35)', w0 + 4 + r() * (w1 - w0 - 8), 6 + r() * 8, 1.6 + r() * 2, 0.7 + r() * 0.6);
+      g.fillStyle = 'rgba(255,214,150,.22)';
+      g.fillRect(ST_W - 26, 3, 14, 1);
+      g.fillRect(ST_W - 23, 5, 9, 0.8);
+      for (let i = 0; i < 10; i++) {
+        g.strokeStyle = 'rgba(190,226,244,.26)';
+        g.lineWidth = 0.6;
+        g.beginPath();
+        g.ellipse(w0 + 6 + r() * (w1 - w0 - 12), 3 + r() * 10, 2.4 + r() * 4, 0.7 + r() * 0.8, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      outlined(g, '#b8d4e6', () => g.rect(w0, 0, w1 - w0, 2), 0.6);
+      outlined(g, '#e2eef6', () => g.rect(w0 - 1, 13.6, w1 - w0 + 2, 2.4), 0.6);
+      return;
+    }
+    const tone = { fortune: [176, 62, 40], masks: [44, 70, 130], sweets: [200, 184, 150] }[k] ?? [96, 74, 52];
+    g.fillStyle = rgbOf(tone, -20);
+    g.fillRect(x0, 0, x1 - x0, 16);
+    if (k === 'masks') {
+      for (let x = x0; x < x1; x += 9) {
+        g.fillStyle = (x / 9) % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.12)';
+        g.fillRect(x, 0, 9, 16);
+      }
+    } else {
+      for (let v = 0; v < 16; v += 4) {
+        for (let x = x0 - r() * 40; x < x1; ) {
+          const w = 30 + r() * 40;
+          g.fillStyle = rgbOf(tone, (r() - 0.5) * 14 - (1 - v / 16) * 12);
+          g.fillRect(x + 0.5, v + 0.4, w - 1, 3.4);
+          x += w;
+        }
+      }
+    }
+    if (k === 'sweets') {
+      g.fillStyle = '#efe4c8';
+      g.fillRect(x0 + 10, 3, x1 - x0 - 20, 10);
+    }
+    g.fillStyle = k === 'fortune' ? TRIM : 'rgba(255,230,190,.3)';
+    g.fillRect(x0, 14.4, x1 - x0, 1.2);
+  });
+
+// The counter's front: the cart on its wheels, the tub, crates, a cream counter with a rose hem, vermilion and gold, an indigo drape.
+function counterBox(g, cy, top, bot, plank) {
+  outlined(g, vf(g, cy, 420, top, bot), () => g.rect(-ST_W + 5, cy, 2 * ST_W - 10, 420 - cy), 1.4);
+  if (plank) for (let x = -ST_W + 5 + plank; x < ST_W - 6; x += plank) ln(g, 'rgba(0,0,0,.3)', 0.8, x, cy + 3, x, 419);
+  g.fillStyle = 'rgba(255,230,190,.22)';
+  g.fillRect(-ST_W + 5.5, cy + 0.6, 2 * ST_W - 11, 1.4);
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  g.fillRect(-ST_W + 5.5, 414, 2 * ST_W - 11, 5.4);
+}
+const stallCounterSprite = (k) => {
+  const st = STALLS[k];
+  return sprite(`tsc${k}`, [-ST_W, st.cy - 4, 2 * ST_W, 424 - st.cy + 4], (g) => {
+    const cy = st.cy;
+    if (k === 'skewer') {
+      counterBox(g, cy, '#5a4634', '#241a12', 14);
+      for (const x of [-ST_W + 19, ST_W - 19]) {
+        outlined(g, '#4a3626', () => {
+          g.arc(x, 405, 14.6, 0, Math.PI * 2);
+          g.arc(x, 405, 11.4, 0, Math.PI * 2, true);
+        }, 1.2);
+        for (let a = 0; a < 8; a++) {
+          const t = (a / 8) * Math.PI * 2 + 0.2;
+          ln(g, '#5a4430', 1.6, x, 405, x + Math.cos(t) * 11.4, 405 + Math.sin(t) * 11.4);
+        }
+        outlined(g, '#2a1e14', () => g.arc(x, 405, 3, 0, Math.PI * 2), 1);
+        g.strokeStyle = 'rgba(255,230,190,.22)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.arc(x, 405, 13, Math.PI * 1.1, Math.PI * 1.6);
+        g.stroke();
+      }
+    } else if (k === 'goldfish') {
+      // A low wide tub on the stones, out in front of the posts, so you look down into its water.
+      outlined(g, vf(g, cy, 420, '#5aa0d4', '#24507a'), () => g.roundRect(-ST_W + 9, cy, 2 * ST_W - 18, 420 - cy, 2.4), 1.4);
+      g.strokeStyle = 'rgba(240,248,255,.6)';
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let x = -ST_W + 11; x <= ST_W - 11; x += 2) g.lineTo(x, 413 + Math.sin(x * 0.25) * 1.2);
+      g.stroke();
+      g.fillStyle = 'rgba(0,0,0,.3)';
+      g.fillRect(-ST_W + 10, 417, 2 * ST_W - 20, 2.4);
+      outlined(g, '#e2eef6', () => g.rect(-ST_W + 8, cy - 1.4, 2 * ST_W - 16, 3), 0.8);
+    } else if (k === 'fruit') {
+      counterBox(g, cy, '#8a6c46', '#3a2a18', 6);
+      for (const x of [-22, 22]) ln(g, INK, 1.2, x, cy, x, 420);
+      for (const x of [-44, 0, 44]) {
+        outlined(g, '#efe4c8', () => g.rect(x - 5, 401, 10, 6), 0.7);
+        blob(g, '#c4442e', x + 2, 404, 1.2, 1.2);
+      }
+    } else if (k === 'sweets') {
+      counterBox(g, cy, '#e8dcc0', '#8a7a5a', 12);
+      striped(g, -ST_W + 5, ST_W - 5, cy, 6, 'rose', 'cream', 9);
+    } else if (k === 'fortune') {
+      counterBox(g, cy, '#c8482c', '#5e1a0e', 0);
+      outlined(g, '#1a1210', () => g.rect(-ST_W + 5, 408, 2 * ST_W - 10, 12), 1);
+      g.fillStyle = TRIM;
+      g.fillRect(-ST_W + 5, cy + 3, 2 * ST_W - 10, 1);
+      g.fillRect(-ST_W + 5, 407, 2 * ST_W - 10, 1);
+      outlined(g, TRIM, () => g.arc(0, 400, 5.6, 0, Math.PI * 2), 0.8);
+      shopIcon(g, st.icon, 0, 400, 3.6, '#5e1a0e', TRIM);
+    } else {
+      outlined(g, vf(g, cy, 416, DYE.indigo[0], DYE.indigo[1]), () => {
+        g.moveTo(-ST_W + 4, cy);
+        g.lineTo(ST_W - 4, cy);
+        g.lineTo(ST_W - 4, 414);
+        for (let x = ST_W - 4; x > -ST_W + 4.1; x -= 12) g.quadraticCurveTo(x - 6, 419, Math.max(-ST_W + 4, x - 12), 414);
+        g.closePath();
+      }, 1.4);
+      for (let x = -ST_W + 10; x < ST_W - 6; x += 12) {
+        ln(g, 'rgba(255,255,255,.1)', 1.4, x, cy + 4, x, 414);
+        ln(g, 'rgba(0,0,0,.2)', 1.4, x + 6, cy + 4, x + 6, 416);
+      }
+      outlined(g, DYE.saffron[0], () => g.rect(-ST_W + 4, cy, 2 * ST_W - 8, 3.4), 0.8);
+    }
+  });
+};
+
+// What stands on the counter.
+const stallGoodsSprite = (k) => {
+  const st = STALLS[k];
+  return sprite(`tsg${k}`, [-ST_W, st.cy - 50, 2 * ST_W, 52], (g) => {
+    const cy = st.cy;
+    const r = seeded(k.length * 53 + 9);
+    if (k === 'skewer') {
+      // The grill: an iron trough of coals, skewers of meat and leek across it; the sauce pot, a fan, plates.
+      outlined(g, vf(g, cy - 9, cy, '#3a3632', '#141210'), () => g.rect(-34, cy - 9, 60, 9), 1.2);
+      for (let x = -31; x < 24; x += 3.4) blob(g, r() < 0.4 ? '#c4501a' : '#5a1a0c', x, cy - 7.4, 2, 1.2);
+      for (let x = -30; x < 22; x += 6.6) {
+        ln(g, '#d8c08a', 0.9, x, cy - 6, x + 4.6, cy - 12);
+        for (let j = 0; j < 3; j++) {
+          const [mx, my] = [x + 1 + j * 1.4, cy - 7.8 - j * 1.6];
+          blob(g, j === 1 ? '#e6e2c0' : '#7a3c1e', mx, my, 1.9, 1.4);
+          blob(g, j === 1 ? '#6a9a40' : 'rgba(220,140,80,.6)', mx - 0.4, my - 0.6, 1, 0.6);
+        }
+      }
+      outlined(g, vf(g, cy - 14, cy, '#5a3420', '#24140c'), () => g.roundRect(32, cy - 14, 12, 14, 3), 1);
+      ln(g, '#c8b48a', 1, 39, cy - 13, 43, cy - 22);
+      ln(g, '#c8b48a', 1.2, -52, cy, -48, cy - 14);
+      outlined(g, '#e6dfcc', () => g.arc(-47, cy - 20, 6.4, 0, Math.PI * 2), 0.9);
+      blob(g, '#c4442e', -47, cy - 20, 2.8, 2.8);
+      for (let j = 0; j < 3; j++) outlined(g, '#efe6d2', () => g.ellipse(54, cy - 1.4 - j * 2.2, 7, 1.8, 0, 0, Math.PI * 2), 0.7);
+    } else if (k === 'goldfish') {
+      // Paper scoops in a box, bowls stacked by the rim.
+      outlined(g, '#8a6a40', () => g.rect(46, cy - 8, 14, 8), 0.9);
+      for (let i = 0; i < 4; i++) {
+        ln(g, '#d8c08a', 0.9, 48 + i * 3, cy - 6, 48 + i * 3 - 1, cy - 14);
+        g.strokeStyle = '#f6efe2';
+        g.lineWidth = 0.9;
+        g.beginPath();
+        g.ellipse(48 + i * 3 - 1, cy - 17, 2.6, 3, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      for (let j = 0; j < 4; j++) outlined(g, j % 2 ? '#efe6d2' : '#62a6dc', () => g.ellipse(-54, cy - 1.6 - j * 2.4, 6, 2, 0, 0, Math.PI * 2), 0.7);
+    } else if (k === 'fruit') {
+      // Shallow baskets of persimmons, mandarins and pears, a tag in each; half a melon cut open.
+      for (const [cx, c] of [[-46, '#e07a2e'], [-16, '#f0a030'], [16, '#d8c070']]) {
+        outlined(g, '#8a6a3e', () => {
+          g.moveTo(cx - 13, cy - 6);
+          g.lineTo(cx + 13, cy - 6);
+          g.lineTo(cx + 10, cy);
+          g.lineTo(cx - 10, cy);
+          g.closePath();
+        }, 0.9);
+        for (let x = cx - 10; x < cx + 10; x += 3) ln(g, 'rgba(60,40,20,.5)', 0.6, x, cy - 6, x + 0.6, cy);
+        for (const [dx, dy] of [[-7, 0], [0, 0], [7, 0], [-3.5, -5], [3.5, -5], [0, -10]]) {
+          outlined(g, c, () => g.arc(cx + dx, cy - 9 + dy, 3.6, 0, Math.PI * 2), 0.8);
+          blob(g, 'rgba(255,250,230,.35)', cx + dx - 1.2, cy - 10.2 + dy, 1, 0.8);
+        }
+        outlined(g, '#efe4c8', () => g.rect(cx + 8, cy - 15, 6, 4), 0.6);
+        ln(g, '#d8c08a', 0.6, cx + 11, cy - 11, cx + 10, cy - 6);
+      }
+      outlined(g, '#2a4a1c', () => g.arc(46, cy - 1, 11, Math.PI, 0), 1);
+      outlined(g, '#d8443a', () => g.arc(46, cy - 1, 9, Math.PI, 0), 0.6);
+      for (let i = 0; i < 6; i++) blob(g, '#1a1210', 40 + i * 2.4, cy - 4 - ((i * 7) % 4), 0.5, 0.8);
+      ln(g, '#e8e0b0', 0.8, 37, cy - 1, 55, cy - 1);
+    } else if (k === 'sweets') {
+      // A tray of candy apples on sticks; dango in a jar; a jar of rock sugar.
+      outlined(g, LAC[1], () => g.rect(-56, cy - 3, 48, 3), 0.8);
+      for (let row = 0; row < 2; row++) {
+        for (let i = 0; i < 5; i++) {
+          const [x, y] = [-50 + i * 9 + row * 4.5, cy - 9 - row * 5];
+          ln(g, '#e6d8b0', 0.8, x, y - 4, x, y - 11);
+          outlined(g, '#c4202a', () => g.arc(x, y, 3.8, 0, Math.PI * 2), 0.8);
+          blob(g, 'rgba(255,255,255,.65)', x - 1.2, y - 1.4, 0.9, 1.1);
+        }
+      }
+      outlined(g, 'rgba(170,200,210,.35)', () => g.roundRect(30, cy - 12, 12, 12, 2), 0.9);
+      for (let i = 0; i < 4; i++) {
+        const x = 32 + i * 2.6;
+        ln(g, '#e6d8b0', 0.8, x, cy - 6, x + (i - 1.5) * 1.4, cy - 26);
+        ['#8ab860', '#f6efe2', '#f2a8b8'].forEach((c, j) => blob(g, c, x + (i - 1.5) * 1.4 * (0.6 + j * 0.13), cy - 17 - j * 3.2, 1.6, 1.6));
+      }
+      outlined(g, 'rgba(170,200,210,.35)', () => g.roundRect(48, cy - 10, 10, 10, 2), 0.9);
+      for (let i = 0; i < 8; i++) blob(g, BLOOMS[i], 50 + (i % 3) * 3, cy - 2 - Math.floor(i / 3) * 2.6, 1.2, 1.1);
+    } else if (k === 'fortune') {
+      // The six-sided box you shake for a stick, a brass bowl, folded fortunes, a paper lamp.
+      outlined(g, '#2a1a10', () => g.rect(-48, cy - 20, 4, 20), 0.8);
+      outlined(g, vf(g, cy - 20, cy, '#5a3a24', '#2a1a10'), () => g.rect(-44, cy - 20, 10, 20), 0.9);
+      outlined(g, '#1e120a', () => g.rect(-34, cy - 20, 4, 20), 0.8);
+      g.fillStyle = TRIM;
+      g.fillRect(-48, cy - 20, 18, 1);
+      g.fillRect(-48, cy - 3, 18, 1);
+      ln(g, '#d8c08a', 1.2, -39, cy - 20, -38, cy - 27);
+      outlined(g, hf(g, -24, -12, '#e0b050', '#8a6020'), () => g.ellipse(-18, cy - 3, 6, 3, 0, 0, Math.PI * 2), 0.8);
+      for (let j = 0; j < 4; j++) outlined(g, '#f6efe2', () => g.rect(18 + (j % 2), cy - 3 - j * 2.4, 12, 2.4), 0.6);
+      outlined(g, '#f8e8b8', () => g.rect(42, cy - 18, 12, 18), 1);
+      g.fillStyle = 'rgba(255,190,90,.5)';
+      g.fillRect(43.5, cy - 16.5, 9, 15);
+      ln(g, INK, 0.7, 48, cy - 18, 48, cy);
+      ln(g, INK, 0.7, 42, cy - 9, 54, cy - 9);
+    } else {
+      // Masks laid on the cloth, a stack of folding fans.
+      for (const [m, x, rot] of [['fox', -46, -0.35], ['cat', -26, 0.25], ['oni', 28, -0.2]]) {
+        g.save();
+        g.translate(x, cy - 3);
+        g.scale(1, 0.45);
+        mask(g, m, 0, 0, 0.95, rot);
+        g.restore();
+      }
+      for (let j = 0; j < 3; j++) {
+        outlined(g, DYE[['saffron', 'indigo', 'red'][j]][0], () => {
+          g.moveTo(50, cy - 1 - j * 2.4);
+          g.arc(50, cy - 1 - j * 2.4, 8, Math.PI * 1.15, Math.PI * 1.85);
+          g.closePath();
+        }, 0.7);
+      }
+    }
+  });
+};
+
+const stallShadowSprite = () =>
+  sprite('tsshadow', [-ST_W - 26, -10, 2 * ST_W + 52, 20], (g) => {
+    g.save();
+    g.scale(1, 0.12);
+    const p = g.createRadialGradient(0, 0, 4, 0, 0, ST_W + 26);
+    p.addColorStop(0, 'rgba(0,0,0,.55)');
+    p.addColorStop(0.7, 'rgba(0,0,0,.3)');
+    p.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = p;
+    g.fillRect(-ST_W - 26, -84, 2 * ST_W + 52, 168);
+    g.restore();
+  });
+const emberSprite = () =>
+  sprite('tsember', [-36, -10, 72, 20], (g) => {
+    g.save();
+    g.scale(1, 0.3);
+    const p = g.createRadialGradient(0, 0, 2, 0, 0, 34);
+    p.addColorStop(0, 'rgba(255,170,70,.85)');
+    p.addColorStop(0.5, 'rgba(255,110,40,.35)');
+    p.addColorStop(1, 'rgba(255,110,40,0)');
+    g.fillStyle = p;
+    g.fillRect(-36, -34, 72, 68);
+    g.restore();
+  });
+const fishBagSprite = () =>
+  sprite('tsfishbag', [-5, -1, 10, 20], (g) => {
+    ln(g, '#e6dfcc', 0.7, 0, 0, 0, 6);
+    outlined(g, 'rgba(150,200,230,.4)', () => {
+      g.moveTo(-1.4, 6);
+      g.lineTo(1.4, 6);
+      g.quadraticCurveTo(5, 10, 3.8, 16);
+      g.quadraticCurveTo(0, 19.4, -3.8, 16);
+      g.quadraticCurveTo(-5, 10, -1.4, 6);
+    }, 0.7);
+    blob(g, 'rgba(70,140,200,.4)', 0, 15, 3.6, 2.6);
+    blob(g, '#e8862c', 0.6, 13.4, 1.8, 1);
+    blob(g, 'rgba(255,255,255,.6)', -2, 10, 0.6, 1.6);
+  });
+const slipSprite = () =>
+  sprite('tsslip', [-2, -1, 4, 10], (g) => {
+    outlined(g, '#f6efe2', () => {
+      g.moveTo(-1.2, 0);
+      g.lineTo(1.2, 0);
+      g.lineTo(1.6, 8.4);
+      g.lineTo(-1.6, 8.4);
+      g.closePath();
+    }, 0.5);
+    ln(g, 'rgba(40,30,20,.6)', 0.5, -1.2, 1.6, 1.2, 1.6);
+  });
+
+// A stall, in two passes: the back and its end before the keeper, everything in front of the keeper after.
+function drawStall(g, s, vx, now, front) {
+  const st = STALLS[s.k];
+  const vy = s.y - OVER;
+  const dy = s.y - 420;
+  const at = (z, fn) => onPlane(g, vx, z, fn, vy);
+  if (!front) {
+    at((ST_FZ + ST_BZ) / 2, () => stamp(g, stallShadowSprite(), s.x, s.y));
+    at(ST_BZ, () => {
+      stamp(g, stallBackSprite(s.k), s.x, dy);
+      if (s.k === 'sweets') {
+        for (const [px, py, k] of [[28, 356, 0], [41, 352, 1], [47, 364, 2]]) {
+          g.save();
+          g.translate(s.x + px, py + dy);
+          g.rotate(now * (0.004 + k * 0.0013));
+          stamp(g, windmillSprite());
+          g.restore();
+        }
+      }
+    });
+    // The end facing the middle of the screen.
+    const X = vx > s.x + ST_W + 2 ? s.x + ST_W : vx < s.x - ST_W - 2 ? s.x - ST_W : null;
+    if (X !== null) {
+      const c = stallSideSprite(s.k);
+      layBack(g, c, vx, vy, X, c.box[1] + dy, ST_RF, ST_RB, 10);
+    }
+    return;
+  }
+  // You brushing past, or a shot close by, sets what hangs swinging.
+  if (((seen.moving && Math.abs(seen.x - s.x) < ST_W && Math.abs(seen.y - s.y) < 60) || shotNear(s.x, ST_W)) && now - s.brush > 900) s.brush = now;
+  const a = now - s.brush;
+  const kick = a < 2400 ? Math.sin(a / 120) * Math.exp(-a / 700) : 0;
+  const sway = (i) => Math.sin(now * 0.0016 + i * 1.7 + s.x) * 0.05 + kick * (0.5 + (i % 3) * 0.15);
+  slab(g, stallTopSprite(s.k), vx, vy, s.x, st.cy + dy, st.cy + dy, st.cz, st.cb, 10);
+  if (s.k === 'goldfish') {
+    // The fish, each on its own loop round the tub, turning at the ends.
+    for (let i = 0; i < 11; i++) {
+      const w = 0.0005 + hash(i) * 0.0005;
+      const ph = now * w + i * 2.1;
+      const x = s.x + Math.sin(ph) * (ST_W - 22);
+      const z = st.cz + 3 + (st.cb - st.cz - 6) * (0.5 + 0.45 * Math.sin(ph * 1.7 + i));
+      const [px, py] = pr(vx, x, st.cy + dy, z, vy);
+      const dir = Math.cos(ph) >= 0 ? 1 : -1;
+      const flick = Math.sin(now * 0.02 + i * 3) * 0.6;
+      // Its shadow on the tub's floor, the body, the fanned tail, a lit back.
+      blob(g, 'rgba(4,16,26,.35)', px + 1.2, py + 1.8, 3.4, 1.2);
+      blob(g, i % 4 === 3 ? '#1a1614' : i % 3 ? '#ec842a' : '#f2ece0', px, py, 3.6, 1.6);
+      if (i % 3 === 0 && i % 4 !== 3) blob(g, '#e0502a', px + dir * 0.8, py - 0.3, 1.6, 0.9);
+      blob(g, i % 4 === 3 ? '#2a2420' : i % 3 ? '#c4501a' : '#e6d6bc', px - dir * 3.8, py + flick, 1.8, 1.4);
+      blob(g, 'rgba(255,246,220,.5)', px + dir * 0.8, py - 0.8, 1.6, 0.4);
+    }
+  }
+  const mid = s.k === 'goldfish' ? st.cb : (st.cz + st.cb) / 2;
+  at(mid, () => {
+    stamp(g, stallGoodsSprite(s.k), s.x, dy);
+    if (s.k === 'skewer') {
+      // The coals breathing, sparks going up off them.
+      g.globalAlpha = 0.55 + Math.sin(now * 0.013) * 0.2 + Math.sin(now * 0.031) * 0.12;
+      stamp(g, emberSprite(), s.x - 4, st.cy - 7 + dy);
+      g.globalAlpha = 1;
+      g.fillStyle = '#ffc070';
+      for (let i = 0; i < 6; i++) {
+        const u = (now / 1100 + i / 6) % 1;
+        g.globalAlpha = 1 - u;
+        g.fillRect(s.x - 30 + hash(i + Math.floor(now / 1100 + i / 6)) * 54 + Math.sin(u * 6 + i) * 4, st.cy - 8 + dy - u * 46, 1.3, 1.3);
+      }
+      g.globalAlpha = 1;
+    }
+  });
+  at(st.cz, () => stamp(g, stallCounterSprite(s.k), s.x, dy));
+  at(ST_FZ, () => stamp(g, stallFrontSprite(s.k), s.x, dy));
+  slab(g, stallRoofSprite(s.k), vx, vy, s.x, st.eave + dy, st.top + dy, ST_RF, st.ridge ?? ST_RB, 30);
+  at(ST_RF, () => {
+    g.save();
+    g.translate(s.x, st.eave + dy);
+    g.transform(1, 0, kick * (s.k === 'skewer' ? 0.3 : 0.12), 1, 0, 0);
+    stamp(g, stallValanceSprite(s.k), 0, -st.eave);
+    g.restore();
+  });
+  at(ST_FZ + 1, () => {
+    const hang = (c, x, y, i) => {
+      g.save();
+      g.translate(s.x + x, y + dy);
+      g.rotate(sway(i));
+      stamp(g, c);
+      g.restore();
+    };
+    if (s.k === 'goldfish') [-54, -42, 30, 41].forEach((x, i) => hang(fishBagSprite(), x, st.eave + 13 + (i % 2) * 3, i));
+    if (s.k === 'fortune') {
+      // A cord across the front, fortunes knotted along it.
+      const [ax, bx, y] = [s.x - ST_W + 6, s.x + ST_W - 24, st.eave + 18 + dy];
+      ln(g, 'rgba(30,20,10,.8)', 0.7, ax, y, (ax + bx) / 2, y + 4, bx, y);
+      for (let i = 0; i < 7; i++) {
+        const u = (i + 0.3 + hash(i * 5.3) * 0.5) / 7;
+        g.save();
+        g.translate(ax + (bx - ax) * u, y + Math.sin(u * Math.PI) * 4 - 0.6);
+        g.rotate(sway(i) * 1.4 + (hash(i) - 0.5) * 0.4);
+        g.scale(1, 0.55 + hash(i * 2.7) * 0.6);
+        stamp(g, slipSprite());
+        g.restore();
+      }
+    }
+    // The lamp at the corner, and its warmth.
+    const lx = s.x + ST_W - 12;
+    const ly = st.eave + 3 + dy;
+    g.save();
+    g.translate(lx, ly);
+    g.rotate(sway(7) * 0.8);
+    stamp(g, st.red ? redLanternSprite() : townLanternSprite(true));
+    g.restore();
+    stamp(g, glowSprite(), lx, ly);
+  });
+}
+
+// A paper windmill, spinning on the sweets stall's straw bale.
 const windmillSprite = () =>
   sprite('twindmill', [-9, -9, 18, 18], (g) => {
     for (let n = 0; n < 4; n++) {
@@ -2440,9 +3081,10 @@ const puffSprite = () =>
     g.fillRect(-16, -16, 32, 32);
   });
 
-// ---------- The back row and the front layer ----------
+// ---------- The back row ----------
 
-// Tall houses behind the street, dark against the sky, a few windows lit. Four tiles, picked by place.
+// Tall houses behind the street, dark against the sky, a few windows lit. Four tiles, picked by place. Dec 11 (the deep clean): no grid of
+// lit squares; each house a few storeys under tiled eaves, a window here and there of its own width, soft, and the trees one dark mass.
 const backTileSprite = (n) =>
   lowSprite(`tback${n}`, [0, 40, BACK_TILE, 400], (g) => {
     const r = seeded(9100 + n * 37);
@@ -2450,10 +3092,11 @@ const backTileSprite = (n) =>
     while (x < BACK_TILE) {
       const w = 90 + r() * 110;
       const top = 120 + r() * 140;
-      g.fillStyle = r() < 0.5 ? NIGHT : '#0e1a2c';
+      const body = r() < 0.5 ? '#0b1322' : '#0d1828';
+      g.fillStyle = body;
       g.fillRect(x, top, w, 440 - top);
-      // Its roof, with a thin edge of moonlight.
-      g.fillStyle = '#08101d';
+      // Its roof: a low hip with upturned ends, a thin edge of moonlight along the ridge.
+      g.fillStyle = '#070d18';
       g.beginPath();
       g.moveTo(x - 14, top + 6);
       g.quadraticCurveTo(x + w * 0.15, top + 2, x + w * 0.28, top - 12);
@@ -2461,113 +3104,53 @@ const backTileSprite = (n) =>
       g.quadraticCurveTo(x + w * 0.85, top + 2, x + w + 14, top + 6);
       g.closePath();
       g.fill();
-      g.strokeStyle = 'rgba(214,222,236,.18)';
+      g.strokeStyle = 'rgba(214,222,236,.14)';
       g.lineWidth = 1.2;
       g.beginPath();
       g.moveTo(x + w * 0.28, top - 12);
       g.lineTo(x + w * 0.72, top - 12);
       g.stroke();
-      for (let y = top + 18; y < 420; y += 30) {
-        g.fillStyle = 'rgba(0,0,0,.35)';
-        g.fillRect(x - 4, y + 18, w + 8, 3);
-        for (let wx = x + 8; wx < x + w - 10; wx += 16) {
-          if (r() < 0.22) {
-            g.fillStyle = r() < 0.6 ? 'rgba(255,214,140,.55)' : 'rgba(255,190,110,.32)';
-            g.fillRect(wx, y, 8, 9);
-          }
+      // Storeys under eaves of their own height; on each, at most two lit windows of their own width, soft-edged.
+      for (let y = top + 44 + r() * 14; y < 420; y += 52 + r() * 22) {
+        g.fillStyle = '#070d18';
+        g.beginPath();
+        g.moveTo(x - 8, y + 4);
+        g.lineTo(x + w + 8, y + 4);
+        g.lineTo(x + w, y - 2);
+        g.lineTo(x, y - 2);
+        g.closePath();
+        g.fill();
+        const lit = r() < 0.55 ? (r() < 0.4 ? 2 : 1) : 0;
+        for (let k = 0; k < lit; k++) {
+          const ww = 14 + r() * 26;
+          const wx = x + 8 + r() * Math.max(4, w - ww - 16);
+          const wy = y + 12 + r() * 6;
+          const wh = 11 + r() * 7;
+          g.fillStyle = 'rgba(255,196,120,.07)';
+          g.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
+          g.fillStyle = r() < 0.6 ? 'rgba(255,212,140,.34)' : 'rgba(255,186,110,.22)';
+          g.fillRect(wx, wy, ww, wh);
+          g.fillStyle = 'rgba(7,13,24,.55)';
+          for (let px = wx + 6 + r() * 3; px < wx + ww - 3; px += 7 + r() * 3) g.fillRect(px, wy, 1, wh);
         }
       }
       if (r() < 0.25) {
-        // A tree between them.
-        for (let k = 0; k < 6; k++) blob(g, '#0a1610', x + w + r() * 20, top + 40 + r() * 40, 22 + r() * 12, 16 + r() * 8);
+        // A tree between them: one dark mass.
+        const tx = x + w + r() * 20;
+        const ty = top + 40 + r() * 40;
+        clump(g, r, tx, ty, 30, '#132332', 6, 0.55);
+        g.fillRect(tx - 2, ty + 10, 4, 440 - ty);
       }
       x += w + r() * 14;
     }
   });
 
-// The front layer: dark leaves and grass at the bottom edge, branches and lantern strings from the top. Never over the street you stand on.
-const FRONT = {
-  grass: [[-120, -110, 240, 120], (g) => {
-    const r = seeded(31);
-    g.strokeStyle = '#05080a';
-    for (let k = 0; k < 60; k++) {
-      const x = -110 + r() * 220;
-      const hgt = 30 + r() * 80;
-      g.lineWidth = 2 + r() * 3;
-      g.beginPath();
-      g.moveTo(x, 10);
-      g.quadraticCurveTo(x + (r() - 0.5) * 20, -hgt * 0.5, x + (r() - 0.5) * 40, -hgt);
-      g.stroke();
-    }
-  }],
-  fence: [[-160, -90, 320, 100], (g) => {
-    for (let x = -150; x < 150; x += 13) {
-      g.fillStyle = '#06090c';
-      g.fillRect(x, -70 + Math.sin(x) * 6, 9, 80);
-      g.fillStyle = 'rgba(214,222,236,.08)';
-      g.fillRect(x + 1, -70 + Math.sin(x) * 6, 1.4, 80);
-    }
-    g.fillStyle = '#06090c';
-    g.fillRect(-160, -40, 320, 6);
-    g.fillRect(-160, -10, 320, 6);
-  }],
-  stone: [[-60, -100, 120, 110], (g) => {
-    g.fillStyle = '#05080a';
-    g.fillRect(-14, -60, 28, 70);
-    g.beginPath();
-    g.moveTo(-40, -60);
-    g.quadraticCurveTo(-14, -70, 0, -96);
-    g.quadraticCurveTo(14, -70, 40, -60);
-    g.closePath();
-    g.fill();
-    g.fillStyle = 'rgba(255,200,120,.55)';
-    g.fillRect(-8, -54, 16, 14);
-  }],
-  pine: [[-220, -10, 440, 150], (g) => {
-    const r = seeded(77);
-    ln(g, '#05080a', 6, -220, 8, -60, 34, 120, 26, 220, 44);
-    for (let k = 0; k < 7; k++) blob(g, '#06100a', -170 + k * 56 + r() * 20, 40 + r() * 34, 30, 10);
-  }],
-  ginkgo: [[-220, -10, 440, 160], (g) => {
-    const r = seeded(78);
-    ln(g, '#0a0806', 8, -220, 4, -40, 50, 220, 20);
-    for (let k = 0; k < 140; k++) blob(g, ['#3a2a0e', '#5a420e', '#2a1e0a'][k % 3], -200 + r() * 400, 26 + r() * 70, 6 + r() * 5, 4 + r() * 2);
-  }],
-  cherry: [[-220, -10, 440, 160], (g) => {
-    const r = seeded(79);
-    ln(g, '#0a0606', 8, -220, 6, -30, 44, 220, 16);
-    for (let k = 0; k < 140; k++) blob(g, ['#3a2228', '#52303a', '#2a181e'][k % 3], -200 + r() * 400, 26 + r() * 70, 6 + r() * 5, 4 + r() * 2);
-
-  }],
-  lanterns: [[-260, -10, 520, 120], (g) => {
-    g.strokeStyle = '#05080a';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(-260, 0);
-    g.quadraticCurveTo(0, 100, 260, 0);
-    g.stroke();
-    for (let k = 1; k < 8; k++) {
-      const u = k / 8;
-      const x = -260 + u * 520;
-      const y = 2 * u * (1 - u) * 100;
-      ln(g, '#05080a', 1.4, x, y, x, y + 8);
-      outlined(g, hf(g, x - 12, x + 12, LIT[2], LIT[0], LIT[1]), () => g.ellipse(x, y + 24, 11, 15, 0, 0, Math.PI * 2), 1.6);
-    }
-  }],
-};
-const frontSprite = (k) => lowSprite(`tfront${k}`, FRONT[k][0], FRONT[k][1]);
 
 // ---------- What lives where: built once from the road's districts, then kept on it ----------
 
-const CROWD_KINDS = {
-  market: ['lady', 'porter', 'kid2', 'kid3', 'elder', 'mother', 'sweeper', 'drunk', 'lady', 'porter', 'guest'],
-  square: ['elder', 'kid', 'kid2', 'kid3', 'lady', 'mother', 'porter', 'kid2'],
-  temple: ['monk', 'elder', 'lady'],
-  canal: ['fisher', 'porter', 'lady', 'elder'],
-  inn: ['guest', 'drunk', 'lady', 'porter', 'guest'],
-};
-const CROWD_GAP = { market: 105, square: 90, temple: 360, canal: 230, inn: 140 };
-const KIDS = new Set(['kid', 'kid2', 'kid3']);
+// Everyone is their own person (Dec 11, townfolk.js): each district's crowd is drawn from its pool in turn, never the same one twice.
+// Dec 12: the canal quarter's 230 left two of its eight people out.
+const CROWD_GAP = { market: 105, square: 90, temple: 360, canal: 175, inn: 140 };
 
 // The street's height at x (campaign.js's `TOWN_GROUND`): a step's tread on the stairs, else the street there. 420 off the street.
 function groundAt(road, x) {
@@ -2594,33 +3177,49 @@ function life(road) {
   const r = seeded(1515);
   const gy = (x) => groundAt(road, x);
   const stalls = [
-    ['skewer', 2220], ['goldfish', 2790], ['fruit', 3430], ['fortune', 6850], ['masks', 7310], ['fruit', 7650],
-  ].map(([k, x]) => ({ k, x, y: gy(x) }));
+    ['skewer', 2220], ['goldfish', 2790], ['fruit', 3430], ['fortune', 6850], ['masks', 7310], ['sweets', 7650],
+  ].map(([k, x]) => ({ k, x, y: gy(x), brush: -1e9 }));
   const taken = [...road.vendors.map((v) => v.x), ...stalls.map((s) => s.x)];
   const crowd = [];
   // A few at the festival tent and in the garden.
-  crowd.push({ k: 'kid3', x: 1960, f: 1 }, { k: 'lady', x: 2080, f: -1 }, { k: 'mother', x: 3830, f: 1 }, { k: 'kid2', x: 3900, f: -1 });
-  for (const s of stalls) crowd.push({ k: STALLS[s.k].keeper, x: s.x, f: -1, keeper: true });
+  crowd.push(...[[1960, 1], [2080, -1], [3830, 1], [3900, -1]].map(([x, f], i) => ({ k: TENT[i], x, f })));
+  const next = (by, k) => {
+    by.n ??= {};
+    by.n[k] = (by.n[k] ?? 0) + 1;
+    return by[k]?.[by.n[k] - 1];
+  };
+  const keepers = { ...KEEPER };
+  for (const s of stalls) crowd.push({ k: next(keepers, STALLS[s.k].keeper), x: s.x, f: -1, keeper: true });
+  const vendors = { ...VENDOR };
+  t.vend = road.vendors.map((v) => next(vendors, v.k) ?? v.k);
+  const pools = Object.fromEntries(Object.entries(POOLS).map(([d, a]) => [d, [...a]]));
   for (const d of t.districts) {
     const gap = CROWD_GAP[d.k];
     if (!gap) continue;
-    for (let x = d.from + 40 + r() * gap; x < d.to - 40; x += gap * (0.6 + r() * 0.8)) {
+    for (let x0 = d.from + 40 + r() * gap; x0 < d.to - 40; x0 += gap * (0.6 + r() * 0.8)) {
+      // Nobody stands across a stall's counter (Dec 11, the stalls made wide): a spot there moves to the stall's nearer end.
+      const at = stalls.find((s) => Math.abs(s.x - x0) < ST_W + 14);
+      const x = at ? at.x + (x0 < at.x ? -1 : 1) * (ST_W + 26) : x0;
       // Everyone stands on a stretch of street, off the steps and clear of the banks.
       const seg = road.platforms.find((p) => p.street && x > p.x + 30 && x < p.x + p.w - 30);
       if (!seg || taken.some((v) => Math.abs(v - x) < 40)) continue;
-      const kinds = CROWD_KINDS[d.k];
-      const k = kinds[Math.floor(r() * kinds.length)];
+      // (The draw that picked a kind stays, so everyone keeps the spot they had.)
+      r();
+      const k = pools[d.k]?.shift();
       const walk = r() < 0.45;
       // A walker keeps to its own stretch: no stairs, no bridges.
       const a = Math.max(x - 40 - r() * 120, d.from, seg.x + 30);
       const b = Math.min(x + 40 + r() * 120, d.to, seg.x + seg.w - 30);
-      crowd.push({ k, x, f: r() < 0.5 ? -1 : 1, ...(walk && b - a > 60 && { walk: true, a, b, sp: 22 + r() * 22 }) });
+      const f = r() < 0.5 ? -1 : 1;
+      if (k) crowd.push({ k, x, f, ...(walk && b - a > 60 && { walk: true, a, b, sp: (22 + r() * 22) * (CAST[k].lean > 0.1 ? 0.6 : 1) }) });
     }
   }
   const trees = [
     ['bigpine', 1480], ['plum', 3930],
     // The willows stand back from the bridges, so their fronds never hide the deck.
-    ['willow', 4220], ['willow', 4680], ['willow', 4880], ['willow', 5310], ['willow', 5530], ['willow', 5960],
+    // Dec 12: not six willows in pairs, one module three times: willows by two canals, a plum between, the fish house's bank open.
+    // The plum by the watchman (4920): its blossom is over head height, a willow's fronds hid him.
+    ['willow', 4220], ['willow', 4660], ['plum', 4880], ['willow', 5960],
     ['plum', 7122], ['cherry', 8220], ['maple', 13210], ['cherry', 14000],
     // On the stair a tree stands on the terrace under it (the maple floated off the low one, Adrian, Nov 13).
   ].map(([k, x]) => ({ k, x, y: x > t.stair ? (road.platforms.find((p) => p.stair && x >= p.x && x < p.x + p.w)?.y ?? 420) : gy(x) }));
@@ -2628,22 +3227,25 @@ function life(road) {
   const lanterns = [];
   for (const h of t.houses) {
     if (h.kind === 'kura') continue;
-    // The outfitter's go red and gold, clear of its hat stand and its gable.
+    // The kimono house's (gofuku.js, Dec 12): its two big crested ones at the door, a small one at each end.
     if (h.kind === 'armory') {
-      for (let x = h.x + 120; x < h.x + h.w - 20; x += 86) if (x - h.x < DOOR_A - 40 || x - h.x > DOOR_B + 40) lanterns.push({ x, y: GROUND + 8 + h.dy, red: Math.floor(x / 86) % 2 === 0, glow: true });
+      lanterns.push(...gofukuLanterns(h, GROUND + 8 + h.dy));
       continue;
     }
     // Clear of the hanging sign at its corner.
-    for (let x = h.x + 34; x < h.x + h.w - 20; x += 86) if (!SHOPS[h.shop] || x - h.x > 40) lanterns.push({ x, y: GROUND + 8 + h.dy, pale: Math.floor(x / 86) % 3 === 0, red: RED_SHOPS.has(h.shop) && Math.floor(x / 86) % 3 !== 0, dark: !!h.shut, glow: !h.shut });
+    for (let x = h.x + 34; x < h.x + h.w - 20; x += 86) if (!SHOPS[h.shop] || x - h.x > 40) lanterns.push({ x, y: GROUND + 8 + h.dy, pale: Math.floor(x / 86) % 3 === 0, red: RED_SHOPS.has(h.shop) && Math.floor(x / 86) % 3 !== 0, dark: !!h.shut, glow: !h.shut, back: true });
   }
   const cords = [];
-  const hang = (ax, ay, bx, by, sag, n) => {
-    ay += gy(ax) - 420;
-    by += gy(bx) - 420;
-    cords.push({ ax, ay, bx, by, sag });
+  // back: strung between houses, on their plane (the roofs' are on the play line).
+  const hang = (ax, ay, bx, by, sag, n, back = true) => {
+    if (back) {
+      ay += gy(ax) - 420;
+      by += gy(bx) - 420;
+    }
+    cords.push({ ax, ay, bx, by, sag, back });
     for (let k = 1; k <= n; k++) {
       const u = k / (n + 1);
-      lanterns.push({ x: ax + (bx - ax) * u, y: ay + (by - ay) * u + Math.sin(u * Math.PI) * sag * 0.95, pale: k % 3 === 0, red: k % 3 === 1 });
+      lanterns.push({ x: ax + (bx - ax) * u, y: ay + (by - ay) * u + Math.sin(u * Math.PI) * sag * 0.95, pale: k % 3 === 0, red: k % 3 === 1, back, roofY: ay - 48 });
     }
   };
   // Across the market, up over the second storey.
@@ -2656,7 +3258,12 @@ function life(road) {
     if (!p.street) continue;
     const d = t.districts.find((o) => p.x + 40 >= o.from && p.x + 40 < o.to)?.k;
     if (d !== 'market' && d !== 'square' && d !== 'inn') continue;
-    for (let x = p.x + 10; x + BUNT_W < p.x + p.w; x += BUNT_W + 40 + r() * 80) bunting.push({ x, y: p.y - 300 + r() * 24, v: Math.floor(r() * 4) });
+    // Dec 11: half as many strings (a string over every gap read as clutter).
+    for (let x = p.x + 10; x + BUNT_W < p.x + p.w; x += BUNT_W + 300 + r() * 200) {
+      const b = { x, y: p.y - 300 + r() * 24, v: Math.floor(r() * 4) };
+      // Dec 11: none over the Night Market's houses (rainbow pennants read as a fair, not a Japanese street).
+      if (d !== 'market') bunting.push(b);
+    }
   }
   // Tall flags by the doors, at the stalls and round the lots.
   const flags = [];
@@ -2665,30 +3272,36 @@ function life(road) {
   for (const s of stalls) if (r() < 0.6) flag(s.x - 82, STALLS[s.k].cloth[0], STALLS[s.k].icon);
   for (const [x, c, icon] of [[1915, 'red', 'lantern'], [2135, 'saffron', 'fan'], [3790, 'moss', 'cup']]) flag(x, c, icon);
   // Hanging signs at a corner of each shop.
-  const plaques = t.houses.filter((h) => SHOPS[h.shop] && !h.shut && h.kind !== 'inn').map((h) => ({ x: h.x + 4, y: GROUND - 34 + h.dy, shop: h.shop, brush: -1e9 }));
+  const plaques = t.houses.filter((h) => SHOPS[h.shop] && !h.shut && h.kind !== 'inn').map((h) => ({ x: h.x + 4, y: GROUND - 34 + h.dy, shop: h.shop, brush: -1e9, wood: isMarket(h) }));
   // Goods out in front of shops and stalls.
   const piles = [];
   for (const h of t.houses) if (SHOPS[h.shop] && !h.shut && r() < 0.55) piles.push({ x: h.x + 46 + r() * 30, n: Math.floor(r() * PILES) });
   for (const s of stalls) if (r() < 0.7) piles.push({ x: s.x + 96, n: Math.floor(r() * PILES) });
   for (const p of piles) p.y = gy(p.x);
   const roofs = road.platforms.filter((p) => p.roof).sort((a, b) => a.x - b.x);
-  for (let i = 1; i < roofs.length; i++) hang(roofs[i - 1].x + roofs[i - 1].w - 6, roofs[i - 1].y + 48, roofs[i].x + 6, roofs[i].y + 48, 30, 3);
-  // The front layer, placed by where the camera is when each is in the middle of the screen.
-  const front = [];
-  const near = (x) => t.districts.find((d) => x >= d.from && x < d.to)?.k;
-  for (let cx = 1700; cx < t.roofs - 400; cx += 520 + r() * 420) {
-    const d = near(cx + 400);
-    const top = d === 'temple' ? 'pine' : d === 'square' ? 'ginkgo' : d === 'empty' ? 'cherry' : d === 'market' || d === 'inn' ? 'lanterns' : 'pine';
-    if (r() < 0.38) front.push({ k: top, cx, top: true });
-    if (r() < 0.6) front.push({ k: d === 'temple' ? 'stone' : d === 'canal' ? 'grass' : r() < 0.5 ? 'fence' : 'grass', cx: cx + 200 + r() * 200 });
-  }
+  for (let i = 1; i < roofs.length; i++) hang(roofs[i - 1].x + roofs[i - 1].w - 6, roofs[i - 1].y + 48, roofs[i].x + 6, roofs[i].y + 48, 30, 3, false);
+  // No front layer since Dec 11 (the deep clean): black fences and grass along the screen's foot hung over the water with nothing under
+  // them, and branches from the top sat across the moon as dark coins (docs/2.5d.md: near occluders over a void read as floating).
+  // A row's open ends (Dec 11): null where a house stands against it, else how wide a lane shows beside it (stopping at a canal, a drop
+  // or the next house).
+  const onFloor = (x, y) => road.platforms.some((p) => p.street && x >= p.x && x < p.x + p.w) && gy(x) === y;
+  const openSides = (h) => {
+    const y = 420 + h.dy;
+    const side = (dir) => {
+      const X = dir > 0 ? h.x + h.w : h.x;
+      if (t.houses.some((o) => o !== h && (dir > 0 ? Math.abs(o.x - X) <= 8 : Math.abs(o.x + o.w - X) <= 8))) return null;
+      let w = 0;
+      while (w < 80 && onFloor(X + dir * (w + 4), y)) w += 4;
+      return w;
+    };
+    return { L: side(-1), R: side(1) };
+  };
   t.life = {
     stalls,
     crowd: crowd.map((p) => ({ ...p, home: p.x, st: { x: p.x, dir: p.f, cower: 0, shove: -1e9, sd: 0 } })),
     trees,
     lanterns,
     cords,
-    front,
     bunting,
     flags,
     plaques,
@@ -2697,13 +3310,16 @@ function life(road) {
     cats: [2150, 5250, 6790, 7950].map((x) => ({ x, home: x, run: 0, gone: 0, dir: 1 })),
     pigeons: [3020, 6870].map((x) => ({ x, fly: 0, dir: 1 })),
     dogs: [{ x: 3300, bark: 0 }],
-    boats: t.canals.map(([a, b]) => ({ x: (a + b) / 2 + 10 })),
+    // One canal's boat is out (Dec 12: the same boat in the same spot under all three bridges); another lies to one side.
+    boats: t.canals.filter((c, i) => i === 0).map(([a, b], i) => ({ x: (a + b) / 2 + (i ? -34 : 10) })),
     steam: [
       ...t.houses.filter((h) => h.shop === 'noodle').map((h) => [h.x + h.w / 2 - 21, 374 + h.dy]),
       ...t.houses.filter((h) => h.kind === 'bath').map(chimneyOf),
       ...t.houses.filter((h) => h.up === 'kiln').map((h) => [h.x + h.w * 0.7 + 8, roofAt(h) + h.dy - 62]),
       ...stalls.filter((s) => s.k === 'skewer').map((s) => [s.x, s.y - 42]),
     ],
+    open: t.houses.map(openSides),
+    floors: [...road.platforms.filter((p) => p.walk || p.balcony), ...road.platforms.filter((p) => p.roof).sort((a, b) => a.y - b.y)],
     brush: t.houses.map(() => -1e9),
     shut: t.houses.map(() => 0),
   };
@@ -2728,6 +3344,9 @@ let lastNow = 0;
 // Behind the bay: the back row and the pagoda. Called before the bay's world sprite, so the bay covers them while you're in it.
 export function drawTownBack(g, road, view) {
   const t = road.town;
+  // The far sky over the roofs and the valley past the gate (townroofs.js, Dec 11).
+  drawRoofSky(g, road, view, performance.now());
+  drawValley(g, road, view);
   const from = Math.floor((view.l * (1 - BACK_P) - BACK_TILE) / BACK_TILE);
   const to = Math.ceil(((view.l + view.w) * (1 - BACK_P)) / BACK_TILE);
   // The back row ends at the stair, and slides off to the left as you climb.
@@ -2737,6 +3356,8 @@ export function drawTownBack(g, road, view) {
   const temple = 3600;
   const px = temple - (temple - view.w / 2) * BACK_P + view.l * BACK_P;
   if (px > view.l - 160 && px < view.l + view.w + 160) stamp(g, pagodaSprite(), px, 0);
+  // The far treeline in front of the back row (townleaves.js, Dec 12).
+  drawTreeline(g, road, view);
   // Near the valley's gate the back row is gone: mist drifts along the hills there, so the far roofs stand in it (Adrian, Nov 13).
   const near = clamp((view.l + view.w - (t.stair - 300)) / 700, 0, 1);
   if (near > 0) drawValleyMist(g, view, near, performance.now());
@@ -2759,13 +3380,390 @@ function drawValleyMist(g, view, near, now) {
   const span = view.w + 640;
   for (let k = 0; k < 8; k++) {
     const x = view.l - 320 + ((hash(k + 31) * span + (now / 1000) * (5 + (k % 4) * 3)) % span);
-    const y = 228 + (k % 4) * 20 + Math.sin(now / 3200 + k) * 4;
-    const s = 1 + (k % 3) * 0.45;
+    // Each wisp its own height, size and thickness, never one band (Dec 11).
+    const y = 196 + hash(k + 7) * 120 + Math.sin(now / 3200 + k) * 6;
+    const s = 0.6 + hash(k + 13) * 1.3;
     g.globalAlpha = near * (0.45 + 0.3 * Math.sin(now / 4100 + k * 1.7));
-    g.drawImage(c, x - 160 * s, y - 34 * s, 320 * s, 68 * s);
+    const sy = s * (0.6 + hash(k + 19) * 0.9);
+    g.drawImage(c, x - 160 * s, y - 34 * sy, 320 * s, 68 * sy);
   }
   g.globalAlpha = 1;
 }
+
+// ---------- 2.5D houses (Dec 11, the deep clean: stage 2 of Adrian's Dec 7 plan, every house its own block) ----------
+// Every house stands on the street's back edge (the plane DZ), so the street is a whole floor in front of it. Where a row ends and its end
+// faces the screen's middle, its side runs back SIDE_D: the storeys, their eaves and the shop's boards carried round the corner, on a strip
+// of lane behind the street. The first storeys' walkways are balconies out over the street, decks you stand on (z -DZ to DZ).
+const SIDE_D = 70;
+const sideSprite = (h, side) => {
+  const top = roofAt(h) - 12;
+  const key = `tside|${h.kind}|${h.floors}|${h.shop}|${side}${isMarket(h) ? `|m${h.x}` : ''}`;
+  return sprite(key, [0, top, SIDE_D, 422 - top], (g) => {
+    if (isMarket(h)) return paintMarketSide(g, h, side, SIDE_D, top);
+    const r = seeded(seedOf(key));
+    const D = SIDE_D;
+    const wood = h.kind === 'inn' || h.kind === 'armory';
+    // The shop storey: dark boards on a stone footing.
+    g.fillStyle = vf(g, GROUND, 420, '#3c2c1e', '#1e150d');
+    g.fillRect(0, GROUND, D, 422 - GROUND);
+    for (let x = 3 + r() * 4; x < D; x += 6 + r() * 4) {
+      g.fillStyle = 'rgba(0,0,0,.3)';
+      g.fillRect(x, GROUND + 6, 1.1, 400 - GROUND);
+    }
+    g.fillStyle = '#45464a';
+    g.fillRect(0, 409, D, 13);
+    g.fillStyle = 'rgba(220,214,196,.16)';
+    g.fillRect(0, 409, D, 1.2);
+    for (let x = 0; x < D; x += 14 + r() * 10) {
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      g.fillRect(x, 410, 1, 12);
+    }
+    // The storeys: plaster in a timber frame (boards on the inns), a small barred window now and then.
+    for (let s = 0; s < h.floors; s++) {
+      const y0 = storeyTop(h, s);
+      g.fillStyle = wood ? vf(g, y0, y0 + STOREY, BOARD[0], BOARD[1]) : vf(g, y0, y0 + STOREY, PLASTER[1], PLASTER[2]);
+      g.fillRect(0, y0, D, STOREY);
+      if (wood) {
+        for (let x = 3 + r() * 3; x < D; x += 6 + r() * 3) {
+          g.fillStyle = 'rgba(0,0,0,.22)';
+          g.fillRect(x, y0 + 12, 1, STOREY - 18);
+        }
+      }
+      g.fillStyle = LAC[1];
+      g.fillRect(0, y0 + STOREY - 9, D, 6);
+      const mid = D * (0.48 + r() * 0.14);
+      for (const [x, w] of [[0, 4], [mid, 5], [D - 4, 4]]) {
+        g.fillStyle = LAC[1];
+        g.fillRect(x, y0, w, STOREY);
+        g.fillStyle = 'rgba(255,230,190,.07)';
+        g.fillRect(x, y0, 1, STOREY);
+      }
+      if (r() < 0.6) {
+        const wx = 9 + r() * (mid - 34);
+        const lit = r() < 0.55;
+        g.fillStyle = LAC[2];
+        g.fillRect(wx - 2, y0 + 24, 22, 30);
+        g.fillStyle = lit ? vf(g, y0 + 26, y0 + 52, LIT[0], LIT[2]) : '#1a1a1e';
+        g.fillRect(wx, y0 + 26, 18, 26);
+        g.fillStyle = LAC[2];
+        for (let x = wx + 3; x < wx + 18; x += 4) g.fillRect(x, y0 + 26, 1.6, 26);
+      }
+    }
+    // The eaves carried round: one over the shop, one over every storey, the roof's own.
+    for (let s = 0; s <= h.floors; s++) {
+      const y = GROUND - STOREY * s - 8;
+      g.fillStyle = vf(g, y, y + 12, TILE[0], TILE[2]);
+      g.fillRect(0, y, D, 12);
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      for (let x = 2; x < D; x += 6) g.fillRect(x, y + 1, 1.1, 10);
+      g.fillStyle = 'rgba(190,200,215,.14)';
+      g.fillRect(0, y, D, 1.2);
+      g.fillStyle = 'rgba(0,0,0,.45)';
+      g.fillRect(0, y + 12, D, 4);
+    }
+    // Turning away from the street: darker toward the back, the side away from the moon darker still.
+    const fade = g.createLinearGradient(0, 0, D, 0);
+    fade.addColorStop(0, `rgba(8,10,22,${side === 'R' ? 0.08 : 0.28})`);
+    fade.addColorStop(1, `rgba(8,10,22,${side === 'R' ? 0.42 : 0.6})`);
+    g.fillStyle = fade;
+    g.fillRect(0, top, D, 422 - top);
+    // The corner post's arris, lit toward the moon.
+    g.fillStyle = side === 'R' ? 'rgba(230,220,196,.22)' : 'rgba(0,0,0,.35)';
+    g.fillRect(0, top + 10, 1.2, 412 - top);
+  });
+};
+// The lane behind the street, beside a house's side: stone going back into the dark, softly to nothing away from the house.
+const laneSprite = (side) =>
+  sprite(`tlane${side}`, [0, 0, 80, SIDE_D], (g) => {
+    g.fillStyle = '#2a2c32';
+    g.fillRect(0, 0, 80, SIDE_D);
+    for (let v = 3; v < SIDE_D; v += 9) {
+      g.fillStyle = 'rgba(0,0,0,.25)';
+      g.fillRect(0, v, 80, 1);
+    }
+    const away = g.createLinearGradient(side === 'R' ? 0 : 80, 0, side === 'R' ? 80 : 0, 0);
+    away.addColorStop(0, 'rgba(8,10,16,.25)');
+    away.addColorStop(1, 'rgba(8,10,16,1)');
+    g.fillStyle = away;
+    g.fillRect(0, 0, 80, SIDE_D);
+    const back = g.createLinearGradient(0, SIDE_D, 0, 0);
+    back.addColorStop(0, 'rgba(8,10,16,0)');
+    back.addColorStop(1, 'rgba(8,10,16,.85)');
+    g.fillStyle = back;
+    g.fillRect(0, 0, 80, SIDE_D);
+  });
+// A picture on a face that runs back from z0 to z1 at x, laid in thin strips (perspective, not one skew) and clipped to its true outline.
+// `flat`: the picture lies on the ground at y (u across x from x, v back in z) instead of standing at x.
+function layBack(g, c, vx, vy, x, y0, z0, z1, n, flat = 0) {
+  const [, , bw, bh] = c.box;
+  const k = c.width / bw;
+  g.save();
+  g.beginPath();
+  if (flat) {
+    const q = [pr(vx, x, y0, z0, vy), pr(vx, x + flat, y0, z0, vy), pr(vx, x + flat, y0, z1, vy), pr(vx, x, y0, z1, vy)];
+    q.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
+  } else {
+    const q = [pr(vx, x, y0, z0, vy), pr(vx, x, y0, z1, vy), pr(vx, x, y0 + bh, z1, vy), pr(vx, x, y0 + bh, z0, vy)];
+    q.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
+  }
+  g.closePath();
+  g.clip();
+  for (let i = 0; i < n; i++) {
+    const za = z0 + ((z1 - z0) * i) / n;
+    const zb = z0 + ((z1 - z0) * (i + 1)) / n;
+    if (flat) {
+      // A strip across x at its depth; the picture's first row is the far end (z1), its last the near (z0).
+      const nl = pr(vx, x, y0, za, vy);
+      const nr = pr(vx, x + flat, y0, za, vy);
+      const far = pr(vx, x, y0, zb, vy)[1];
+      const v0 = ((z1 - zb) / (z1 - z0)) * bh;
+      const v1 = ((z1 - za) / (z1 - z0)) * bh;
+      g.drawImage(c, 0, v0 * k, c.width, (v1 - v0) * k, nl[0], far - 0.4, nr[0] - nl[0], nl[1] - far + 0.8);
+    } else {
+      const ft = pr(vx, x, y0, za, vy);
+      const bt = pr(vx, x, y0, zb, vy);
+      const fb = pr(vx, x, y0 + bh, za, vy);
+      const u0 = ((za - z0) / (z1 - z0)) * bw;
+      const u1 = ((zb - z0) / (z1 - z0)) * bw;
+      g.save();
+      g.transform((bt[0] - ft[0]) / (u1 - u0), (bt[1] - ft[1]) / (u1 - u0), 0, (fb[1] - ft[1]) / bh, ft[0], ft[1]);
+      // A hair wider than its strip, so the next one covers the join.
+      g.drawImage(c, u0 * k, 0, Math.min((u1 - u0 + 0.6) * k, c.width - u0 * k), c.height, 0, 0, u1 - u0 + 0.6, bh);
+      g.restore();
+    }
+  }
+  g.restore();
+}
+function drawHouseSide(g, h, side, vx, lw) {
+  const X = side === 'R' ? h.x + h.w : h.x;
+  if (side === 'R' ? vx <= X + 2 : vx >= X - 2) return;
+  const vy = 420 + h.dy - OVER;
+  if (lw > 6) layBack(g, laneSprite(side), vx, vy, side === 'R' ? X : X - lw, 420 + h.dy, DZ, DZ + SIDE_D, 10, lw);
+  const c = sideSprite(h, side);
+  layBack(g, c, vx, vy, X, c.box[1] + h.dy, DZ, DZ + SIDE_D, 14);
+}
+// A walkway's deck: lacquered boards running along it, the house's shade at the back, a worn middle, the nosing lit.
+const deckTopSprite = (pl) =>
+  sprite(`twdeck${pl.x},${pl.w}`, [pl.x, 0, pl.w, 2 * DZ], (g) => {
+    const D = 2 * DZ;
+    g.fillStyle = '#3a2a1e';
+    g.fillRect(pl.x, 0, pl.w, D);
+    const r = seeded(4400 + pl.x);
+    for (let v = 0, row = 0; v < D; v += 6.4, row++) {
+      for (let x = pl.x - r() * 60; x < pl.x + pl.w; ) {
+        const w = 50 + r() * 70;
+        g.fillStyle = rgbOf([74, 54, 38], (r() - 0.5) * 16 - (1 - v / D) * 14);
+        g.fillRect(x + 0.6, v + 0.5, w - 1.2, 5.4);
+        g.fillStyle = 'rgba(255,230,190,.06)';
+        g.fillRect(x + 0.6, v + 0.5, w - 1.2, 0.8);
+        x += w;
+      }
+    }
+    const sh = g.createLinearGradient(0, 0, 0, D);
+    sh.addColorStop(0, 'rgba(6,6,10,.55)');
+    sh.addColorStop(0.45, 'rgba(6,6,10,.1)');
+    sh.addColorStop(1, 'rgba(6,6,10,0)');
+    g.fillStyle = sh;
+    g.fillRect(pl.x, 0, pl.w, D);
+    g.fillStyle = 'rgba(255,230,190,.06)';
+    g.fillRect(pl.x, D / 2 - 5, pl.w, 10);
+    g.fillStyle = 'rgba(255,226,180,.3)';
+    g.fillRect(pl.x, D - 1.6, pl.w, 1.6);
+  });
+const deckFrontSprite = (pl) =>
+  sprite(`twfront${pl.x},${pl.w}`, [pl.x - 3, 0, pl.w + 6, 10], (g) => {
+    g.fillStyle = vf(g, 0, 9, LAC[0], LAC[2]);
+    g.fillRect(pl.x - 3, 0, pl.w + 6, 9);
+    g.fillStyle = 'rgba(255,230,190,.16)';
+    g.fillRect(pl.x - 3, 0, pl.w + 6, 1.1);
+    g.fillStyle = TRIM;
+    g.fillRect(pl.x - 3, 6.2, pl.w + 6, 0.9);
+    for (const x of [pl.x - 3, pl.x + pl.w - 5]) {
+      g.fillStyle = TRIM;
+      g.fillRect(x, 0.5, 8, 6);
+      g.fillStyle = 'rgba(0,0,0,.3)';
+      g.fillRect(x, 5, 8, 1.4);
+    }
+  });
+function drawWalk(g, pl, vy, vx) {
+  // Brackets from the house wall out to the deck's front beam.
+  for (let x = pl.x + 26; x < pl.x + pl.w - 10; x += 120) {
+    const a = pr(vx, x, pl.y + 8, -DZ + 5, vy);
+    const b = pr(vx, x, pl.y + 34, DZ, vy);
+    ln(g, LAC[2], 3.4, a[0], a[1], b[0], b[1]);
+    ln(g, 'rgba(255,230,190,.1)', 1, a[0] - 1, a[1], b[0] - 1, b[1]);
+  }
+  drawTop(g, vx, deckTopSprite(pl), pl.y, 8, vy);
+  // The end facing the middle: the beam's end grain.
+  for (const X of [pl.x, pl.x + pl.w]) {
+    if (X === pl.x ? vx <= X : vx >= X) continue;
+    const q = [pr(vx, X, pl.y, -DZ, vy), pr(vx, X, pl.y, DZ, vy), pr(vx, X, pl.y + 9, DZ, vy), pr(vx, X, pl.y + 9, -DZ, vy)];
+    g.fillStyle = '#21160e';
+    g.beginPath();
+    q.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
+    g.fill();
+  }
+  onPlane(g, vx, -DZ, () => stamp(g, deckFrontSprite(pl), 0, pl.y), vy);
+}
+// ---------- The roofs (Dec 11, stage 3 of the Dec 7 plan: the roof fight on flat roof decks) ----------
+// Each roof is a block like the street: its front on the plane -DZ (the house's storeys under a tiled skirt), its top a drying deck of
+// weathered boards you run on, a tiled ridge along its back, and its ends carried round where they face the middle.
+function roofWindow(g, x, y, w, h, r) {
+  const k = r();
+  if (k < 0.08) return;
+  if (k < 0.36) return townShoji(g, x, y, w, h, true);
+  if (k < 0.5) return townShoji(g, x, y, w, h, false);
+  outlined(g, LAC[2], () => g.rect(x - 1, y - 1, w + 2, h + 2), 1.4);
+  if (k < 0.68) {
+    // A lattice front, warm and dim behind the bars.
+    g.fillStyle = vf(g, y, y + h, 'rgba(240,170,90,.55)', 'rgba(120,70,30,.5)');
+    g.fillRect(x, y, w, h);
+    g.fillStyle = LAC[1];
+    for (let bx = x + 2; bx < x + w - 1; bx += 3.6) g.fillRect(bx, y, 1.6, h);
+    g.fillRect(x, y + h * 0.3, w, 1.4);
+  } else if (k < 0.85) {
+    // Shuttered: board doors.
+    g.fillStyle = vf(g, y, y + h, BOARD[0], BOARD[2]);
+    g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    for (let bx = x + 5 + r() * 3; bx < x + w - 2; bx += 6 + r() * 3) g.fillRect(bx, y, 1, h);
+    g.fillStyle = LAC[1];
+    g.fillRect(x, y + h / 2 - 1.5, w, 3);
+  } else {
+    // A bamboo blind half down over a lit screen.
+    townShoji(g, x, y, w, h, true);
+    const bh = h * (0.45 + r() * 0.3);
+    g.fillStyle = vf(g, y, y + bh, '#8a7448', '#5a4a2c');
+    g.fillRect(x, y, w, bh);
+    g.fillStyle = 'rgba(30,20,10,.35)';
+    for (let by = y + 2; by < y + bh; by += 2.4) g.fillRect(x, by, w, 0.7);
+  }
+}
+const roofFrontSprite = (pl) =>
+  sprite(`trf${pl.x}`, [pl.x - 58, pl.y - 2, pl.w + 116, LAVA_Y + 48 - pl.y], (g) => {
+    const r = seeded(7300 + pl.x);
+    const x0 = pl.x;
+    const x1 = pl.x + pl.w;
+    const eave = pl.y + 34;
+    g.fillStyle = vf(g, eave, LAVA_Y + 46, PLASTER[1], PLASTER[2], '#0c0d10');
+    g.fillRect(x0 + 6, eave - 4, pl.w - 12, LAVA_Y + 50 - eave);
+    for (let y = eave + 14; y < LAVA_Y - 30; y += 62) {
+      const bays = Math.max(2, Math.round(pl.w / (80 + r() * 30)));
+      const bw = (pl.w - 28) / bays;
+      for (let k = 0; k < bays; k++) roofWindow(g, x0 + 14 + k * bw + 6, y, bw - 12, 34, r);
+      outlined(g, LAC[1], () => g.rect(x0 + 2, y + 42, pl.w - 4, 5), 1.2);
+      g.fillStyle = TRIM;
+      g.fillRect(x0 + 4, y + 45.6, pl.w - 8, 0.8);
+    }
+    for (const x of [x0 + 4, x1 - 11]) outlined(g, hf(g, x, x + 7, LAC[0], LAC[2]), () => g.rect(x, eave - 4, 7, LAVA_Y + 50 - eave), 1.2);
+    g.fillStyle = vf(g, 420, LAVA_Y + 46, 'rgba(3,6,13,0)', 'rgba(3,6,13,.85)');
+    g.fillRect(x0 - 30, 420, pl.w + 60, LAVA_Y + 46 - 420);
+    // The tiled skirt from the deck's edge down to the eave, its eave flaring out past the walls.
+    tiledRoof(g, x0 - 18, x1 + 18, eave, pl.y + 6, r);
+    // The deck's front beam along the top of the tiles.
+    g.fillStyle = vf(g, pl.y - 1, pl.y + 7, '#4c3e30', '#1e160f');
+    g.fillRect(x0, pl.y - 1, pl.w, 8);
+    g.fillStyle = 'rgba(255,236,206,.3)';
+    g.fillRect(x0, pl.y - 1, pl.w, 1.3);
+  });
+// The drying deck: weathered boards running along it, joints staggered, gaps dark, a worn middle, the back in the ridge's shade.
+const roofDeckSprite = (pl) =>
+  sprite(`trd${pl.x}`, [pl.x, 0, pl.w, 2 * DZ], (g) => {
+    const D = 2 * DZ;
+    const r = seeded(7700 + pl.x);
+    g.fillStyle = '#16130f';
+    g.fillRect(pl.x, 0, pl.w, D);
+    for (let v = 0.4; v < D; v += 5.3) {
+      for (let x = pl.x - r() * 70; x < pl.x + pl.w; ) {
+        const w = 60 + r() * 90;
+        g.fillStyle = rgbOf([96, 88, 76], (r() - 0.5) * 18 - (1 - v / D) * 10);
+        g.fillRect(x + 0.5, v, w - 1, 4.4);
+        g.fillStyle = 'rgba(220,226,240,.07)';
+        g.fillRect(x + 0.5, v, w - 1, 0.8);
+        if (r() < 0.3) {
+          g.fillStyle = 'rgba(20,16,12,.6)';
+          g.fillRect(x + w * r(), v + 1.4, 1.6, 1.6);
+        }
+        x += w;
+      }
+    }
+    const sh = g.createLinearGradient(0, 0, 0, D);
+    sh.addColorStop(0, 'rgba(6,8,14,.5)');
+    sh.addColorStop(0.4, 'rgba(6,8,14,.08)');
+    sh.addColorStop(1, 'rgba(6,8,14,0)');
+    g.fillStyle = sh;
+    g.fillRect(pl.x, 0, pl.w, D);
+    g.fillStyle = 'rgba(230,226,214,.06)';
+    g.fillRect(pl.x, D / 2 - 5, pl.w, 10);
+    g.fillStyle = 'rgba(255,240,214,.34)';
+    g.fillRect(pl.x, D - 1.4, pl.w, 1.4);
+  });
+// The ridge along the back: a tiled cap with a lit crest and a turned-up tile at each end.
+const roofRidgeSprite = (pl) =>
+  sprite(`trr${pl.x}`, [pl.x - 6, pl.y - 16, pl.w + 12, 18], (g) => {
+    g.fillStyle = vf(g, pl.y - 10, pl.y + 1, '#4a5262', TILE[2]);
+    g.fillRect(pl.x + 4, pl.y - 9, pl.w - 8, 10);
+    g.fillStyle = 'rgba(0,0,0,.4)';
+    for (let x = pl.x + 9; x < pl.x + pl.w - 6; x += 9) g.fillRect(x, pl.y - 7, 1, 7);
+    g.fillStyle = 'rgba(230,232,240,.32)';
+    g.fillRect(pl.x + 4, pl.y - 9, pl.w - 8, 1.3);
+    for (const [x, d] of [[pl.x + 4, -1], [pl.x + pl.w - 4, 1]]) {
+      g.fillStyle = TILE[1];
+      g.beginPath();
+      g.moveTo(x, pl.y + 1);
+      g.lineTo(x, pl.y - 10);
+      g.quadraticCurveTo(x + d * 4, pl.y - 12, x + d * 6, pl.y - 15);
+      g.lineTo(x + d * 6, pl.y - 6);
+      g.closePath();
+      g.fill();
+    }
+  });
+// An end of the roof's block: the beam, the tiles' end and the storeys, carried round.
+const roofEndSprite = (pl, side) =>
+  sprite(`tre${pl.x}${side}`, [0, pl.y - 2, 2 * DZ, LAVA_Y + 48 - pl.y], (g) => {
+    const D = 2 * DZ;
+    const eave = pl.y + 34;
+    g.fillStyle = vf(g, eave, LAVA_Y + 46, PLASTER[1], PLASTER[2], '#0c0d10');
+    g.fillRect(0, pl.y, D, LAVA_Y + 48 - pl.y);
+    for (let y = eave + 14; y < LAVA_Y - 30; y += 62) {
+      g.fillStyle = LAC[1];
+      g.fillRect(0, y + 42, D, 5);
+      g.fillStyle = LAC[2];
+      g.fillRect(D * 0.4, y - 4, 16, 38);
+      g.fillStyle = 'rgba(240,170,90,.3)';
+      g.fillRect(D * 0.4 + 2, y - 2, 12, 34);
+      g.fillStyle = LAC[2];
+      for (let bx = D * 0.4 + 4; bx < D * 0.4 + 14; bx += 3.6) g.fillRect(bx, y - 2, 1.4, 34);
+    }
+    g.fillStyle = LAC[1];
+    g.fillRect(0, eave - 4, 5, LAVA_Y + 50 - eave);
+    g.fillStyle = vf(g, pl.y + 6, eave + 2, TILE[1], TILE[2]);
+    g.fillRect(0, pl.y + 6, D, eave - pl.y - 4);
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    for (let y = pl.y + 10; y < eave; y += 6) g.fillRect(0, y, D, 1);
+    g.fillStyle = vf(g, pl.y - 1, pl.y + 7, '#4c3e30', '#1e160f');
+    g.fillRect(0, pl.y - 1, D, 8);
+    g.fillStyle = vf(g, 420, LAVA_Y + 46, 'rgba(3,6,13,0)', 'rgba(3,6,13,.85)');
+    g.fillRect(0, 420, D, LAVA_Y + 46 - 420);
+    const fade = g.createLinearGradient(0, 0, D, 0);
+    fade.addColorStop(0, `rgba(8,10,22,${side === 'R' ? 0.1 : 0.32})`);
+    fade.addColorStop(1, `rgba(8,10,22,${side === 'R' ? 0.4 : 0.6})`);
+    g.fillStyle = fade;
+    g.fillRect(0, pl.y - 2, D, LAVA_Y + 48 - pl.y);
+  });
+function drawRoof(g, pl, vx) {
+  const vy = pl.y - OVER;
+  for (const side of ['L', 'R']) {
+    const X = side === 'R' ? pl.x + pl.w : pl.x;
+    if (side === 'R' ? vx <= X : vx >= X) continue;
+    const c = roofEndSprite(pl, side);
+    layBack(g, c, vx, vy, X, c.box[1], -DZ, DZ, 6);
+  }
+  onPlane(g, vx, -DZ, () => stamp(g, roofFrontSprite(pl)), vy);
+  drawTop(g, vx, roofDeckSprite(pl), pl.y, 8, vy);
+  onPlane(g, vx, DZ - 2, () => stamp(g, roofRidgeSprite(pl)), vy);
+}
+const rgbOf = (c, d = 0) => `rgb(${c.map((v) => Math.round(clamp(v + d, 0, 255))).join(',')})`;
 
 export function drawTownWorld(g, road, view, l, right, now) {
   const t = road.town;
@@ -2773,44 +3771,62 @@ export function drawTownWorld(g, road, view, l, right, now) {
   const dt = clamp(now - lastNow, 0, 60);
   lastNow = now;
   const vis = (x, half) => x + half > l && x - half < right;
+  const vx = view.l + view.w / 2;
+  // On the street's back edge (z DZ, or z), seen from over the floor at x (each floor its own eye height, as townground.js).
+  const B = (x, fn, z = DZ) => onPlane(g, vx, z, fn, groundAt(road, x) - OVER);
   // The street, its steps, the canals and the bridges in 2.5D (Dec 7, townground.js), under everything standing on them.
   drawTownGround(g, road, view);
+  // The market's embankment over it: buttresses, the stairs' cheek walls (Dec 12, townbank.js).
+  drawTownBank(g, road, view);
 
-  // The Lantern Gate: behind everything else in the street.
+  // The Lantern Gate: behind everything else in the street, its feet at the back of the step.
   if (vis(1760, 210)) {
-    const gdy = groundAt(road, 1760) - 420;
-    stamp(g, gateSprite(), 1760, gdy);
-    g.save();
-    g.translate(1760, 166 + gdy);
-    g.rotate(Math.sin(now * 0.0009) * 0.025);
-    stamp(g, gateLanternSprite());
-    g.restore();
+    B(1760, () => {
+      const gdy = groundAt(road, 1760) - 420;
+      stamp(g, gateSprite(), 1760, gdy);
+      g.save();
+      g.translate(1760, 166 + gdy);
+      g.rotate(Math.sin(now * 0.0009) * 0.025);
+      stamp(g, gateLanternSprite());
+      g.restore();
+    }, DZ - 4);
   }
   // Trees that stand behind the houses' line: the ginkgo, the bamboo, the big pines.
   for (const tr of L.trees) {
     if ((tr.k === 'ginkgo' || tr.k === 'bamboo' || tr.k === 'bigpine') && vis(tr.x, 240)) {
-      if (tr.k === 'bamboo') {
-        g.save();
-        g.translate(tr.x, tr.y);
-        g.transform(1, 0, Math.sin(now * 0.0012 + tr.x) * 0.03, 1, 0, 0);
-        stamp(g, treeSprite('bamboo'), 0, -420 + 0);
-        g.restore();
-      } else stamp(g, treeSprite(tr.k), tr.x, tr.y - 420);
+      B(tr.x, () => {
+        if (tr.k === 'bamboo') {
+          g.save();
+          g.translate(tr.x, tr.y);
+          g.transform(1, 0, Math.sin(now * 0.0012 + tr.x) * 0.03, 1, 0, 0);
+          stamp(g, treeSprite('bamboo'), 0, -420 + 0);
+          g.restore();
+        } else stamp(g, treeSprite(tr.k), tr.x, tr.y - 420);
+      }, DZ + 12);
     }
   }
 
-  // The houses: shop storey, the storeys above from the bottom up (each one's eave over the one below), then the roof.
-  t.houses.forEach((h, i) => {
-    if (!vis(h.x + h.w / 2, h.w / 2 + 50)) return;
-    if (h.kind === 'armory') return drawArmory(g, h, view, now);
-    stamp(g, groundSprite(h), h.x, h.dy);
-    const floors = h.kind === 'kura' ? 1 : h.floors;
-    for (let s = 0; s < floors; s++) {
-      const y = storeyTop(h, s) + h.dy;
-      if (y + 100 < view.t) break;
-      stamp(g, storeySprite(h, s), h.x, y);
+  // Big trees just behind the street's line, before the houses (townleaves.js, Dec 12).
+  drawLeavesBehind(g, road, view, l, right, vx);
+
+  // The houses: shop storey, the storeys above from the bottom up (each one's eave over the one below), then the roof. Each on the
+  // street's back edge with its open sides first; the storehouse stays on the play line, its walkway and roof are floors you stand on.
+  const house = (h, i) => {
+    if (h.kind === 'armory') return drawGofuku(g, h, view, now, seen);
+    // The market's six (Dec 11, townhouse.js): each one sprite, street to roof.
+    if (isMarket(h)) {
+      stamp(g, marketHouse(h), h.x, h.dy);
+      drawMarketLife(g, h, now);
+    } else {
+      stamp(g, groundSprite(h), h.x, h.dy);
+      const floors = h.kind === 'kura' ? 1 : h.floors;
+      for (let s = 0; s < floors; s++) {
+        const y = storeyTop(h, s) + h.dy;
+        if (y + 100 < view.t) break;
+        stamp(g, storeySprite(h, s), h.x, y);
+      }
+      if (roofAt(h) + h.dy + 20 > view.t) stamp(g, roofSprite(h), h.x, roofAt(h) + h.dy);
     }
-    if (roofAt(h) + h.dy + 20 > view.t) stamp(g, roofSprite(h), h.x, roofAt(h) + h.dy);
     // The curtain swings when you brush through it.
     if (NOREN_SHOPS.has(h.shop) && !h.shut) {
       if (seen.moving && Math.abs(seen.y - 420 - h.dy) < 40 && seen.x > h.x + 16 && seen.x < h.x + h.w - 16 && now - L.brush[i] > 900) L.brush[i] = now;
@@ -2836,86 +3852,105 @@ export function drawTownWorld(g, road, view, l, right, now) {
         g.drawImage(c, 0, (110 - hv) * k, c.width, hv * k, h.x + 6, GROUND + 4, h.w - 12, hv);
       }
     }
+  };
+  t.houses.forEach((h, i) => {
+    if (!vis(h.x + h.w / 2, h.w / 2 + 140)) return;
+    if (h.kind === 'kura') return house(h, i);
+    for (const side of ['L', 'R']) if (L.open[i][side] !== null) drawHouseSide(g, h, side, vx, L.open[i][side]);
+    onPlane(g, vx, DZ, () => house(h, i), 420 + h.dy - OVER);
   });
 
-  // Cords, then lanterns swaying, then the warm pool under each lit one.
+  // Cords, then lanterns swaying, then the warm pool under each lit one. Those on the houses on the houses' plane.
   g.strokeStyle = 'rgba(10,8,6,.9)';
   g.lineWidth = 1.2;
-  g.beginPath();
   for (const c of L.cords) {
     if (c.bx < l || c.ax > right) continue;
-    g.moveTo(c.ax, c.ay);
-    g.quadraticCurveTo((c.ax + c.bx) / 2, (c.ay + c.by) / 2 + c.sag * 1.9, c.bx, c.by);
+    const cord = () => {
+      g.beginPath();
+      g.moveTo(c.ax, c.ay);
+      g.quadraticCurveTo((c.ax + c.bx) / 2, (c.ay + c.by) / 2 + c.sag * 1.9, c.bx, c.by);
+      g.stroke();
+    };
+    if (c.back) B(c.ax, cord);
+    else onPlane(g, vx, -DZ, cord, c.ay - 48 - OVER);
   }
-  g.stroke();
-  drawBunting(g, L, l, right, now);
+  drawBunting(g, L, l, right, now, B);
   for (const n of L.lanterns) {
     if (n.x < l || n.x > right || n.y < view.t - 40) continue;
-    g.save();
-    g.translate(n.x, n.y);
-    g.rotate(Math.sin(now * 0.0014 + n.x * 0.013) * 0.07);
-    stamp(g, lanternOf(n));
-    g.restore();
+    const hang = () => {
+      g.save();
+      g.translate(n.x, n.y);
+      g.rotate(Math.sin(now * 0.0014 + n.x * 0.013) * 0.07);
+      stamp(g, lanternOf(n));
+      g.restore();
+    };
+    if (n.back) B(n.x, hang);
+    else onPlane(g, vx, -DZ, hang, n.roofY - OVER);
   }
 
-  // Floors: walkways, roofs and the stair (the street and the bridges are townground.js's, drawn first).
-  const stairs = road.platforms.filter((p) => p.stair);
-  for (const pl of road.platforms) {
-    if (pl.ledge || pl.x + pl.w + 60 < l || pl.x - 60 > right) continue;
-    if (pl.walk) stamp(g, walkSprite(pl));
-    else if (pl.roof) stamp(g, townRoofSprite(pl));
-    else if (pl.stair) {
-      const i = stairs.indexOf(pl);
-      stamp(g, townStairSprite(pl, i > 0 ? stairs[i - 1].y : null));
-    }
+  // Floors: walkways and roofs (the street, the bridges and the valley stair are townground.js's, drawn first).
+  // Higher roofs stand further back: drawn first.
+  drawRoofLanes(g, road, view, vx);
+  for (const pl of L.floors) {
+    if (pl.x + pl.w + 80 < l || pl.x - 80 > right) continue;
+    if (pl.walk || pl.balcony) drawWalk(g, pl, groundAt(road, pl.x + pl.w / 2) - OVER, vx);
+    else drawRoofHouse(g, road, pl, vx, now);
   }
-  for (const n of L.lanterns) if (n.glow && n.x > l && n.x < right) stamp(g, glowSprite(), n.x, n.y);
+  drawRoofLife(g, road, view, vx, seen.x, seen.y, now);
+  for (const n of L.lanterns) {
+    if (!n.glow || n.x < l || n.x > right) continue;
+    if (n.back) B(n.x, () => stamp(g, glowSprite(), n.x, n.y));
+    else onPlane(g, vx, -DZ, () => stamp(g, glowSprite(), n.x, n.y), n.roofY - OVER);
+  }
   drawArmoryPool(g, t, vis, now);
-  drawLots(g, L, vis, now);
+  for (const o of L.lots) if (vis(o.x, 130)) B(o.x, () => drawLot(g, o, now), DZ - 2);
 
 
   // Mae and Kalpe's ground starts at the stair (Adrian, Nov 13): their board at its foot, their banners up the terraces, the cloth stirring.
-  if (vis(CLAN_SIGN, 50)) stamp(g, clanSignSprite(), CLAN_SIGN, 420);
+  // At the back of their terraces (Dec 11).
+  if (vis(CLAN_SIGN, 50)) onPlane(g, vx, DZ - 4, () => stamp(g, clanSignSprite(), CLAN_SIGN, 420), 420 - OVER);
   for (const [x, y] of CLAN_BANNERS) {
     if (!vis(x + 12, 40)) continue;
-    stamp(g, clanPoleSprite(), x, y);
-    g.save();
-    g.translate(x + 2, y + BANNER_TOP + 4);
-    g.scale(0.93 + 0.07 * Math.sin(now * 0.0021 + x), 1);
-    stamp(g, clanClothSprite());
-    g.restore();
+    onPlane(g, vx, DZ - 4, () => {
+      stamp(g, clanPoleSprite(), x, y);
+      g.save();
+      g.restore();
+      // The cloth in strips, the wind running down it (townroofs.js, Dec 11).
+      drawWavingCloth(g, clanClothSprite(), x + 2, y + BANNER_TOP + 4, now);
+    }, y - OVER);
   }
 
-  // Trees along the street, in front of the houses.
+  // Planting at the back of the floor and ivy on the quay walls (townleaves.js, Dec 12), under the street's trees.
+  drawLeavesStreet(g, road, view, l, right, vx);
+  drawLeavesQuay(g, road, view, l, right, vx);
+  // Trees along the street, in front of the houses, at the back of the floor (on the stair, of their terrace).
   for (const tr of L.trees) {
-    if (tr.k === 'ginkgo' || tr.k === 'bamboo' || tr.k === 'bigpine' || !vis(tr.x, 150)) continue;
-    stamp(g, treeSprite(tr.k), tr.x, tr.y - 420);
-    if (tr.k === 'willow') {
-      g.save();
-      g.translate(tr.x + 14, tr.y - 236);
-      g.transform(1, 0, Math.sin(now * 0.0011 + tr.x) * 0.07, 1, 0, 0);
-      stamp(g, frondSprite());
-      g.restore();
-    }
+    if (tr.k === 'ginkgo' || tr.k === 'bamboo' || tr.k === 'bigpine' || tr.x > t.stair || !vis(tr.x, 150)) continue;
+    onPlane(g, vx, DZ - 4, () => {
+      stamp(g, treeSprite(tr.k), tr.x, tr.y - 420);
+      if (tr.k === 'willow') {
+        g.save();
+        g.translate(tr.x + 14, tr.y - 236);
+        g.transform(1, 0, Math.sin(now * 0.0011 + tr.x) * 0.07, 1, 0, 0);
+        stamp(g, frondSprite());
+        g.restore();
+      }
+    }, tr.y - OVER);
   }
+  // The third bridge's gate, the drying deck and the lantern cord: the way over (towngate.js, Dec 12).
+  drawTownGate(g, road, view, now);
+  // The valley stair's lanterns, pines, maple and cherry, the fox, her on the gate (townroofs.js, Dec 11).
+  drawStairWorld(g, road, view, vx, seen.x, seen.y, now, (c, x, y) => drawTownShadow(c, 20, x, y, -1, 1));
   // Goods out front, then the tall flags and the hanging signs, both swinging when you pass or shoot near them.
-  for (const o of L.piles) if (vis(o.x, 50)) stamp(g, pileSprite(o.n), o.x, o.y);
-  drawSigns(g, L, vis, now);
+  for (const o of L.piles) if (vis(o.x, 50)) B(o.x, () => stamp(g, pileSprite(o.n), o.x, o.y), DZ - 5);
+  // The kimono house's bench, sign, buckets and bonsai, and the cat on the bench (gofuku.js).
+  for (const h of t.houses) if (h.kind === 'armory' && vis(h.x + h.w / 2, h.w / 2)) B(h.x + h.w / 2, () => drawGofukuStreet(g, h, now), DZ - 5);
+  drawSigns(g, L, vis, now, B);
 
   // Stalls: back, keeper, front.
-  for (const s of L.stalls) if (vis(s.x, 80)) stamp(g, stallBackSprite(s.k), s.x, s.y - 420);
-  drawCrowd(g, road, L, l, right, now, dt, true);
-  for (const s of L.stalls) {
-    if (!vis(s.x, 80)) continue;
-    stamp(g, stallFrontSprite(s.k), s.x, s.y - 420);
-    if (s.k === 'toys') for (let k = 0; k < 3; k++) {
-      g.save();
-      g.translate(s.x - 30 + k * 30, s.y - 68);
-      g.rotate(now * (0.004 + k * 0.0013));
-      stamp(g, windmillSprite());
-      g.restore();
-    }
-  }
+  for (const s of L.stalls) if (vis(s.x, 110)) drawStall(g, s, vx, now, false);
+  drawCrowd(g, road, L, l, right, now, dt, true, vx);
+  for (const s of L.stalls) if (vis(s.x, 110)) drawStall(g, s, vx, now, true);
   drawCrowd(g, road, L, l, right, now, dt, false);
   drawAnimals(g, road, L, l, right, now, dt);
 
@@ -2923,12 +3958,14 @@ export function drawTownWorld(g, road, view, l, right, now) {
   const puff = puffSprite();
   for (const [sx, sy] of L.steam) {
     if (sx < l - 40 || sx > right + 40 || sy < view.t - 80) continue;
-    for (let k = 0; k < 4; k++) {
-      const u = (now / 2400 + k / 4 + sx * 0.001) % 1;
-      const s = 0.6 + u * 1.5;
-      g.globalAlpha = (1 - u) * 0.5;
-      g.drawImage(puff, sx + Math.sin(u * 4 + k) * 7 + u * 12 - 16 * s, sy - u * 70 - 16 * s, 32 * s, 32 * s);
-    }
+    B(sx, () => {
+      for (let k = 0; k < 4; k++) {
+        const u = (now / 2400 + k / 4 + sx * 0.001) % 1;
+        const s = 0.6 + u * 1.5;
+        g.globalAlpha = (1 - u) * 0.5;
+        g.drawImage(puff, sx + Math.sin(u * 4 + k) * 7 + u * 12 - 16 * s, sy - u * 70 - 16 * s, 32 * s, 32 * s);
+      }
+    });
   }
   g.globalAlpha = 1;
   for (const tr of L.trees) {
@@ -2949,17 +3986,11 @@ export function drawTownWorld(g, road, view, l, right, now) {
 }
 
 // What stands in the open lots: a festival tent (or one half struck at the empty end), a garden, the dyer's cloths swaying.
-function drawLots(g, L, vis, now) {
-  for (const o of L.lots) {
-    if (!vis(o.x, 130)) continue;
+function drawLot(g, o, now) {
+  {
     if (o.k === 'tent' && !o.struck) stamp(g, tentSprite(o.v), o.x, o.y);
     else if (o.k === 'tent') {
       // Half struck: the frame up, the roof cloth down over one pole, a flag lying in the street.
-      g.save();
-      g.globalAlpha = 0.85;
-      g.translate(o.x, o.y);
-      for (const x of [-82, 78]) post(g, x, x < 0 ? -126 : -70, 0, 5);
-      g.restore();
       stamp(g, struckSprite(), o.x, o.y);
     } else if (o.k === 'garden') stamp(g, gardenSprite(o.w), o.x, o.y);
     else if (o.k === 'cloths') {
@@ -2976,40 +4007,69 @@ function drawLots(g, L, vis, now) {
   }
 }
 
-// A half-struck tent's cloth, faded, slumped over its frame. Feet at 0.
+// A half-struck tent (Dec 11, redrawn: it was one brown ribbon): the frame still up, the roof's striped cloth pulled off and thrown over
+// the ridge pole, hanging in folds to a ragged hem, the rest folded on the stones with a rope. Feet at 0.
 const struckSprite = () =>
   sprite('tstruck', [-110, -134, 220, 138], (g) => {
-    g.fillStyle = vf(g, -126, 0, '#7a5a40', '#3a2a1c');
+    const r = seeded(7171);
+    for (const x of [-84, 80]) post(g, x, -118, 0, 5);
+    ln(g, LAC[2], 4, -86, -116, 86, -112);
+    // The cloth over the pole: faded stripes in folds, darker in each fold's valley.
+    const hem = (x) => -44 + Math.sin(x / 9) * 4 + Math.sin(x / 23) * 6 + (x > 20 ? (x - 20) * 0.5 : 0);
+    g.save();
     g.beginPath();
-    g.moveTo(-84, -126);
-    g.quadraticCurveTo(-20, -96, 40, -74);
-    g.quadraticCurveTo(86, -60, 98, -4);
-    g.lineTo(60, 0);
-    g.quadraticCurveTo(40, -40, -10, -60);
-    g.quadraticCurveTo(-60, -80, -80, -110);
+    g.moveTo(-70, -118);
+    g.lineTo(52, -114);
+    for (let x = 52; x >= -70; x -= 4) g.lineTo(x, hem(x));
+    g.closePath();
+    g.clip();
+    for (let x = -72; x < 56; x += 14) {
+      g.fillStyle = (Math.floor((x + 72) / 14) % 2) ? '#8a4a3a' : '#b8a888';
+      g.fillRect(x, -120, 14, 90);
+    }
+    for (let x = -70; x < 56; x += 11 + r() * 6) {
+      const fg = g.createLinearGradient(x, 0, x + 10, 0);
+      fg.addColorStop(0, 'rgba(10,8,12,0)');
+      fg.addColorStop(0.5, 'rgba(10,8,12,.38)');
+      fg.addColorStop(1, 'rgba(10,8,12,0)');
+      g.fillStyle = fg;
+      g.fillRect(x, -118, 10, 90);
+    }
+    g.fillStyle = vf(g, -118, -40, 'rgba(255,240,220,.1)', 'rgba(8,8,14,.4)');
+    g.fillRect(-72, -120, 130, 90);
+    g.restore();
+    // The rest folded on the stones, a coil of rope.
+    g.fillStyle = vf(g, -16, 0, '#9a8a6c', '#4a3a2a');
+    g.beginPath();
+    g.moveTo(-58, 0);
+    g.quadraticCurveTo(-56, -16, -30, -15);
+    g.lineTo(14, -13);
+    g.quadraticCurveTo(30, -10, 32, 0);
     g.closePath();
     g.fill();
-    g.strokeStyle = INK;
-    g.lineWidth = 1.4;
-    g.stroke();
-    g.fillStyle = 'rgba(210,190,150,.18)';
-    for (let k = 0; k < 6; k++) g.fillRect(-70 + k * 26, -112 + k * 9, 12, 3);
-    // A flag on the stones, its pole beside it.
-    ln(g, '#2a1c12', 3, -100, -2, -10, -2);
-    outlined(g, vf(g, -10, 0, '#6a4a3a', '#3a261c'), () => g.rect(-80, -10, 60, 9), 1);
+    for (const y of [-10, -5]) ln(g, 'rgba(20,14,10,.5)', 1.2, -54, y, 28, y + 1);
+    g.strokeStyle = '#8a7a56';
+    g.lineWidth = 2;
+    for (const rr of [9, 6]) {
+      g.beginPath();
+      g.ellipse(52, -3, rr, rr * 0.35, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
   });
 
 // The tall flags sway; the hanging signs swing hard when you pass under them or shoot near them, and sway a little always.
-function drawSigns(g, L, vis, now) {
+function drawSigns(g, L, vis, now, B) {
   const pole = poleSprite();
   for (const f of L.flags) {
     if (!vis(f.x, 40)) continue;
-    stamp(g, pole, f.x, f.y);
-    g.save();
-    g.translate(f.x + 2, f.y - NOBORI_H + 4);
-    g.transform(1, 0, Math.sin(now * 0.0016 + f.x * 0.01) * 0.07, 1, 0, 0);
-    stamp(g, flagSprite(f.c, f.icon));
-    g.restore();
+    B(f.x, () => {
+      stamp(g, pole, f.x, f.y);
+      g.save();
+      g.translate(f.x + 2, f.y - NOBORI_H + 4);
+      g.transform(1, 0, Math.sin(now * 0.0016 + f.x * 0.01) * 0.07, 1, 0, 0);
+      stamp(g, flagSprite(f.c, f.icon));
+      g.restore();
+    }, DZ - 4);
   }
   for (const s of L.plaques) {
     if (!vis(s.x, 30)) continue;
@@ -3019,23 +4079,27 @@ function drawSigns(g, L, vis, now) {
     }
     const a = now - s.brush;
     const swing = (a < 2400 ? Math.sin(a / 140) * Math.exp(-a / 700) * 0.5 : 0) + Math.sin(now * 0.0012 + s.x) * 0.03;
-    g.save();
-    g.translate(s.x, s.y);
-    g.rotate(swing);
-    stamp(g, plaqueSprite(s.shop));
-    g.restore();
+    B(s.x, () => {
+      g.save();
+      g.translate(s.x, s.y);
+      g.rotate(swing);
+      stamp(g, s.wood ? woodPlaqueSprite(s.shop) : plaqueSprite(s.shop));
+      g.restore();
+    });
   }
 }
 
 // Pennant strings over the street, swaying a little.
-function drawBunting(g, L, l, right, now) {
+function drawBunting(g, L, l, right, now, B) {
   for (const b of L.bunting) {
     if (b.x + BUNT_W < l || b.x > right) continue;
-    g.save();
-    g.translate(b.x, b.y);
-    g.transform(1, Math.sin(now * 0.0009 + b.x) * 0.006, 0, 1, 0, 0);
-    stamp(g, buntingSprite(b.v));
-    g.restore();
+    B(b.x + BUNT_W / 2, () => {
+      g.save();
+      g.translate(b.x, b.y);
+      g.transform(1, Math.sin(now * 0.0009 + b.x) * 0.006, 0, 1, 0, 0);
+      stamp(g, buntingSprite(b.v));
+      g.restore();
+    });
   }
 }
 
@@ -3049,7 +4113,7 @@ const walkSprite = (pl) =>
   });
 
 // The crowd. keepers: the stall keepers (drawn between a stall's back and its counter), then everyone else.
-function drawCrowd(g, road, L, l, right, now, dt, keepers) {
+function drawCrowd(g, road, L, l, right, now, dt, keepers, vx) {
   const greg = seen.greg;
   for (let i = 0; i < L.crowd.length; i++) {
     const p = L.crowd[i];
@@ -3068,7 +4132,7 @@ function drawCrowd(g, road, L, l, right, now, dt, keepers) {
     let pose = p.sit ? 'sit' : 'stand';
     let f = p.f;
     let fr = Math.floor((now + i * 397) / 700) % 2;
-    const wantGreg = greg !== null && KIDS.has(p.k) && Math.abs(greg - st.x) < 320;
+    const wantGreg = greg !== null && isKid(p.k) && Math.abs(greg - st.x) < 320;
     if (!cowering && wantGreg) {
       // Kids go after Greg.
       const target = greg - 34 * Math.sign(greg - st.x || 1);
@@ -3079,7 +4143,7 @@ function drawCrowd(g, road, L, l, right, now, dt, keepers) {
         fr = Math.floor(now / 160) % 2;
       }
       f = Math.sign(greg - st.x) || f;
-    } else if (!cowering && KIDS.has(p.k) && !p.walk && Math.abs(st.x - p.home) > 4) {
+    } else if (!cowering && isKid(p.k) && !p.walk && Math.abs(st.x - p.home) > 4) {
       // And back to where they were.
       st.x += Math.sign(p.home - st.x) * Math.min(Math.abs(p.home - st.x), (50 * dt) / 1000);
       pose = 'walk';
@@ -3101,7 +4165,10 @@ function drawCrowd(g, road, L, l, right, now, dt, keepers) {
     const a = now - st.shove;
     const ox = st.sd * 28 * (a < 250 ? a / 250 : Math.max(0, 1 - (a - 250) / 1800));
     if (st.x + ox < l - 40 || st.x + ox > right + 40) continue;
-    stamp(g, folkSprite(p.k, pose === 'cower' ? 0 : fr, f < 0 ? -1 : 1, pose), st.x + ox, gy);
+    const draw = () => stamp(g, folkSprite(p.k, pose === 'cower' ? 0 : fr, f < 0 ? -1 : 1, pose), st.x + ox, gy);
+    // A keeper stands in his stall, behind the counter; everyone else on the play line.
+    if (p.keeper) onPlane(g, vx, ST_KZ, draw, gy - OVER);
+    else draw();
   }
   if (keepers) return;
   // The ones who talk, at their shop fronts: they turn to you as you come.
@@ -3109,7 +4176,7 @@ function drawCrowd(g, road, L, l, right, now, dt, keepers) {
     if (v.x < l - 40 || v.x > right + 40) return;
     const cower = shotNear(v.x, 160);
     const f = Math.abs(seen.x - v.x) < 300 ? Math.sign(seen.x - v.x) || -1 : -1;
-    stamp(g, folkSprite(v.k, cower ? 0 : Math.floor((now + i * 397) / 700) % 2, f, cower ? 'cower' : 'stand'), v.x, v.y);
+    stamp(g, folkSprite(road.town.vend?.[i] ?? v.k, cower ? 0 : Math.floor((now + i * 397) / 700) % 2, f, cower ? 'cower' : 'stand'), v.x, v.y);
   });
 }
 
@@ -3181,36 +4248,12 @@ function drawAnimals(g, road, L, l, right, now, dt) {
   }
 }
 
-// Over everything, in client.js after the players: fireflies over the canals and the temple, rings where fish rise, then the front layer.
+// Over everything, in client.js after the players: fireflies over the canals and the temple, rings where fish rise, boats.
 export function drawTownFront(g, road, view, now) {
   const t = road.town;
   const L = life(road);
   const l = view.l - 60;
   const right = view.l + view.w + 60;
-  g.fillStyle = '#ffe08a';
-  for (const [a, b] of t.canals) {
-    if (b < l || a > right) continue;
-    for (let k = 0; k < 10; k++) {
-      const x = a + hash(k + a) * (b - a) + Math.sin(now * 0.0007 + k * 1.7) * 30;
-      const y = 400 + Math.sin(now * 0.0011 + k * 2.3) * 40 + hash(k * 5 + a) * 60;
-      g.globalAlpha = 0.35 + 0.45 * Math.max(0, Math.sin(now * 0.003 + k * 1.3));
-      g.fillRect(x, y, 2.2, 2.2);
-    }
-  }
-  g.globalAlpha = 1;
-  g.strokeStyle = 'rgba(214,222,236,.3)';
-  g.lineWidth = 1;
-  g.beginPath();
-  for (const [a, b] of t.canals) {
-    if (b < l || a > right) continue;
-    for (let k = 0; k < 3; k++) {
-      const u = (now / 2600 + k / 3) % 1;
-      const x = a + 30 + hash(k + Math.floor(now / 2600 + k / 3) * 3.3 + a) * (b - a - 60);
-      g.moveTo(x + 4 + u * 22, LAVA_Y + 8);
-      g.ellipse(x, LAVA_Y + 8, 4 + u * 22, 1 + u * 4, 0, 0, Math.PI * 2);
-    }
-  }
-  g.stroke();
   // Boats bobbing in the canals: drawn over the water, cut off at the waterline.
   for (const b of L.boats) {
     if (b.x + 70 < l || b.x - 70 > right) continue;
@@ -3223,12 +4266,35 @@ export function drawTownFront(g, road, view, now) {
     stamp(g, boatSprite());
     g.restore();
   }
-  for (const it of L.front) {
-    const sx = view.w / 2 - (view.l - it.cx) * (1 + FRONT_P);
-    if (sx < -300 || sx > view.w + 300) continue;
-    const c = frontSprite(it.k);
-    stamp(g, c, view.l + sx, it.top ? view.t : view.t + view.h + 6);
+  // The night's light over the world and everyone in it (Dec 12, townlight.js); the fireflies and rings glow over it.
+  drawTownLight(g, road, view, L);
+  drawStairGlow(g, road, view, now);
+  g.fillStyle = '#ffe08a';
+  for (const [a, b] of t.canals) {
+    if (b < l || a > right) continue;
+    for (let k = 0; k < 10; k++) {
+      const x = a + hash(k + a) * (b - a) + Math.sin(now * 0.0007 + k * 1.7) * 30;
+      const y = 400 + Math.sin(now * 0.0011 + k * 2.3) * 40 + hash(k * 5 + a) * 60;
+      g.globalAlpha = 0.35 + 0.45 * Math.max(0, Math.sin(now * 0.003 + k * 1.3));
+      g.fillRect(x, y, 2.2, 2.2);
+    }
   }
+  g.globalAlpha = 1;
+  // Rings opening on the canals, fading as they spread (Dec 8: they held their strength to the end and read as chain).
+  g.strokeStyle = 'rgb(214,222,236)';
+  g.lineWidth = 1;
+  for (const [a, b] of t.canals) {
+    if (b < l || a > right) continue;
+    for (let k = 0; k < 3; k++) {
+      const u = (now / 2600 + k / 3) % 1;
+      const x = a + 30 + hash(k + Math.floor(now / 2600 + k / 3) * 3.3 + a) * (b - a - 60);
+      g.globalAlpha = 0.35 * (1 - u);
+      g.beginPath();
+      g.ellipse(x, LAVA_Y + 8, 4 + u * 22, 1 + u * 4, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
   townSounds(road, now);
 }
 
@@ -3259,3 +4325,4 @@ function townSounds(road, now) {
 
 // The outfitter's pictures, for its inside (outfit.js).
 export const OUTFIT_KIT = { armourSuit, form, coat, cloak, hat, boots, stack, crestMark, pot, bigLantern, redLanternSprite, vf, hf, ln, blob, dyeFill, DYE, BRIGHT, LAC, TRIM, BOARD, LIT, seeded, seedOf };
+setMarketKit({ shopIcon, SHOPS });

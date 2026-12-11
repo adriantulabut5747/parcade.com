@@ -886,7 +886,8 @@ export function createEscape(c, you, color, end) {
     // The room draws you where you stood, unless you rode the walkway, or once you raise the rifle.
     hero(g, o, id, now) {
       if (id !== you) return false;
-      youO = o;
+      // Always the rifle here, whatever you fought him with (Adrian, Dec 8).
+      youO = { ...o, gun: SNIPER_GUN };
       if (!you0) {
         you0 = floorUnder(o.x, o.y);
         onWalk = you0.y === WALK.y && you0.x >= WALK.x + dx0 - 4 && you0.x <= WALK.x + WALK.w + dx0 + 4;
@@ -896,7 +897,7 @@ export function createEscape(c, you, color, end) {
       const t = now - start;
       if (t >= S.AIM[0]) return true;
       const me = youAt(t);
-      stampHero(g, { ...o, x: me.x, y: me.y, ground: !me.air, vx: 0, vy: 0, label: '', alpha: 1, flash: 0, throwing: 0, t: now });
+      stampHero(g, { ...youO, x: me.x, y: me.y, ground: !me.air, vx: 0, vy: 0, label: '', alpha: 1, flash: 0, throwing: 0, t: now });
       return true;
     },
     front(g, now) {

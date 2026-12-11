@@ -8,7 +8,7 @@
 //  CUT    Five down: the knife, the rope cut at his boots, a backflip off it (Adrian), a crouched landing on the table. The card.
 //  ROAM   The room is yours (Adrian): A D walk, Space jumps. The Messenger sits against the window. J at him: the interrogation.
 //  TALK   Film. The window is shut until your warning shot takes the pane by his head (Adrian): only then the cold and the snow come in,
-//         and he shivers. J Fire / K Let him go: fired, he goes back out through the pane and the camera watches him fall (Adrian: don't
+//         and he shivers. K Kill / L Spare (Dec 8): fired, he goes back out through the pane and the camera watches him fall (Adrian: don't
 //         hide it); spared, you lower the gun and walk away, and he stays sitting there shivering (Adrian).
 //  LIFT   His private lift at the far left. J: it buzzes and he says "Locked." (Adrian, Nov 28: no film). Only then does the vent show up as the way (Adrian: no hints before).
 //  VENT   J at the vent (Dec 7, Adrian: Area 18's way in, ventclimb.js): a step beside it, the grille ripped off and flung onto the floor,
@@ -16,7 +16,7 @@
 //
 // Adrian's: all of the above's shape. Shots, timings, poses, lines' wording (but "Way down."), the laser, the near miss, the lift's lock,
 // the screws: mine, unconfirmed.
-// onDone(spared): true if you let him go. Only the `now` it's given (cineNow). K is the choice's, never skip (client asks `wantsBack`).
+// onDone(spared): true if you let him go. Only the `now` it's given (cineNow). K and L are the choice's, never skip (client asks `wantsBack`).
 import { ffRate } from './paint.js';
 import { audioReady, play, setSong, setSongLevel } from './audio.js';
 import { drawGun } from './heroes.js';
@@ -107,6 +107,8 @@ export function createWarRoom(name, onDone, from = 0) {
   // Dec 7: `hotel=1&wrvent=ms` the climb into the vent that far in (from 330, right of it); `&hold` freezes it.
   const devVent = devQ?.has('wrvent') ? Number(devQ.get('wrvent')) || 0 : null;
   const devHold = (devCut !== null || devVent !== null) && devQ.has('hold');
+  // Dec 8: `hotel=1&wrtalk=beat` starts Seddy's talk at that beat (where, lie, wait1, window, count, way, lifts, knows, choice).
+  const devTalk = devQ?.get('wrtalk') ?? null;
   let wt = 0;
   let speed = 1;
   let stopAt = 0;
@@ -732,7 +734,7 @@ export function createWarRoom(name, onDone, from = 0) {
     { k: 'way', line: ['you', 'How do I get down there.', 200] },
     { k: 'lifts', line: [MSG, 'The lift’s l-locked. Only he opens it. There’s no other way!', 200] },
     { k: 'knows', line: [MSG, 'He’ll k-kill me for this. You know that, right?', 400] },
-    { k: 'choice', wait: 'JK' },
+    { k: 'choice', wait: 'KL' },
     { k: 'fire', ms: 2600 },
     { k: 'spare', ms: 3200 },
   ];
@@ -773,11 +775,14 @@ export function createWarRoom(name, onDone, from = 0) {
     bits.burst('puff', x, y, 3, { v: 40, g: 0, life: 900, s: 0.5, c: '#2a2a30' });
   }
   // Where he and the Messenger are in a beat, and where the camera wants to be. Returns { you, cam }.
+  // Dec 8 (Adrian: the camera moved too much while they talk): one fixed two-shot from the end of the walk to the choice, no drift,
+  // no handheld; only the walk in and the spared walk away move it.
+  const TWO = { x: (TALK_X + MSG_X) / 2, y: -50, z: 2.6, tau: 900 };
   function talkScene(b, t) {
     const S = stand(Math.sin(clock / 700));
     const you = { x: TALK_X, y: 0, f: 1, P: { ...S, face: 'focus' }, aim: 0.55, gun: true };
     const [mhx, mhy] = msgHead();
-    let c = { x: 1168, y: -52, z: 2.2 };
+    let c = TWO;
     msg.face = 'worried';
     msg.scared = msg.cold > 0.5 ? 0 : 1;
     msg.point = 0;
@@ -790,51 +795,40 @@ export function createWarRoom(name, onDone, from = 0) {
       if (w >= 1) you.f = 1;
       you.aim = 0.5;
       msg.scared = ease(clamp01(t / 500));
-      c = { x: mix(you.x, MSG_X, 0.55), y: -54, z: mix(1.7, 2.1, ease(clamp01(t / (walkMs + 600)))), tau: 500 };
+      c = { x: mix(you.x, MSG_X, 0.5), y: mix(-54, TWO.y, ease(clamp01(t / walkMs))), z: mix(1.7, TWO.z, ease(clamp01(t / (walkMs + 600)))), tau: 600 };
     } else if (b.k === 'where') {
       you.aim = aimAt(mhx, mhy, TALK_X);
-      c = { x: TALK_X + 10, y: -50, z: 3.1 + t / 30000, tau: 380 };
     } else if (b.k === 'lie') {
       you.aim = aimAt(mhx, mhy, TALK_X);
       msg.face = 'surprised';
-      c = { x: MSG_X - 18, y: -40, z: 3.2, tau: 380 };
     } else if (b.k === 'look') {
       // He looks out of the window past him: the car still in the snow below (POV through the closed glass), then back.
       you.aim = aimAt(mhx, mhy, TALK_X);
       you.look = t < 3200 ? 0.6 * ease(clamp01(t / 500)) : 0;
       you.tilt = t < 3200 ? 0.12 : 0;
-      c = t < 3200 ? { x: 1196, y: -76, z: 2.7, tau: 450 } : { x: TALK_X + 8, y: -52, z: 3.3, tau: 380 };
     } else if (b.k === 'still') {
       you.aim = aimAt(mhx, mhy, TALK_X);
-      c = { x: TALK_X + 6, y: -54, z: 3.5, tau: 380 };
     } else if (b.k === 'wait1') {
       // The gun comes up off his face onto the crown of his hat (Adrian, Nov 17: a clear move up), and holds there for J.
       const [hx, hy] = hatPt();
       you.aim = mix(aimAt(mhx, mhy, TALK_X), aimAt(hx, hy - 3, TALK_X), easeIO(clamp01((t - 200) / 900)));
-      c = { x: 1176, y: -56, z: 2.4 + Math.sin(clock / 3000) * 0.03, tau: 500 };
     } else if (b.k === 'window') {
       you.aim = aimAt(...hatPt(), TALK_X) + (t < 300 ? 0 : mix(0, -0.05, clamp01((t - 300) / 200)));
       msg.face = t < 1200 ? 'surprised' : 'worried';
       msg.scared = 0;
-      c = t < 120 ? { x: TALK_X + 20, y: -48, z: 3.0, tau: 120 } : { x: MSG_X - 30, y: -54, z: mix(2.4, 3.0, ease(clamp01((t - 400) / 2400))), tau: 220 };
     } else if (b.k === 'count') {
       you.aim = aimAt(mhx, mhy, TALK_X);
-      c = { x: MSG_X - 14, y: -40, z: 3.3, tau: 420 };
     } else if (b.k === 'way') {
       you.aim = aimAt(mhx, mhy, TALK_X);
       you.P = { ...S, face: 'angry' };
-      c = { x: TALK_X + 6, y: -54, z: 3.7, tau: 380 };
     } else if (b.k === 'lifts') {
       you.aim = aimAt(mhx, mhy, TALK_X);
       msg.point = ease(clamp01((t - 300) / 500)) * (1 - ease(clamp01((t - 3000) / 500)));
-      c = { x: mix(MSG_X - 30, MSG_X - 60, ease(clamp01(t / 4000))), y: -46, z: 2.6, tau: 500 };
     } else if (b.k === 'knows') {
       you.aim = aimAt(mhx, mhy, TALK_X);
-      c = { x: MSG_X - 12, y: -38, z: mix(3.0, 3.8, ease(clamp01(t / 4000))), tau: 500 };
     } else if (b.k === 'choice') {
       you.aim = aimAt(mhx, mhy, TALK_X);
       you.P = { ...S, face: 'angry' };
-      c = { x: 1170, y: -52, z: 2.3 + Math.min(0.4, t / 20000), tau: 600 };
     } else if (b.k === 'fire') {
       // Adrian, Nov 28: one shot and he falls out; you stay put and the camera holds where the choice left it, no following him down.
       if (msg.mode === 'sit') fireAim = aimAt(mhx, mhy, TALK_X);
@@ -851,7 +845,8 @@ export function createWarRoom(name, onDone, from = 0) {
         you.walkD = TALK_X - you.x;
         you.P = w > 0 && w < 1 ? undefined : you.P;
       }
-      c = { x: mix(1170, 1150, ease(clamp01(t / 3200))), y: mix(-52, -70, ease(clamp01(t / 3200))), z: mix(2.4, 1.9, ease(clamp01(t / 3200))), tau: 600 };
+      const out = ease(clamp01((t - 900) / 3000));
+      c = { x: mix(TWO.x, 1150, out), y: mix(TWO.y, -70, out), z: mix(TWO.z, 1.9, out), tau: 900 };
     }
     return { you, cam: c };
   }
@@ -1348,12 +1343,12 @@ export function createWarRoom(name, onDone, from = 0) {
       if (b.k === 'fire' && bt > 1200) once('fireafter', () => play('wind'));
       if (b.k === 'spare' && bt > 1000) once('holster', () => play('holster'));
       if (b.k === 'choice' && Math.floor(bt / 2600) !== Math.floor((bt - dt) / 2600)) play('wind');
-      // Waits: J moves on; the choice takes J or K.
+      // Waits: J moves on; the choice takes K (kill) or L (spare) (Adrian, Dec 8; was J fire, K let him go).
       if (b.wait === 'J' && pressed & KEY.SHOOT) {
         bi++;
         bt = 0;
-      } else if (b.wait === 'JK' && pressed & (KEY.SHOOT | KEY.SKILL)) {
-        spared = !(pressed & KEY.SHOOT);
+      } else if (b.wait === 'KL' && pressed & (KEY.SKILL | KEY.SKILL2)) {
+        spared = !(pressed & KEY.SKILL);
         bi = TALK.findIndex((x) => x.k === (spared ? 'spare' : 'fire'));
         bt = 0;
         sub = null;
@@ -1401,7 +1396,7 @@ export function createWarRoom(name, onDone, from = 0) {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#000';
     g.fillRect(0, 0, g.canvas.width, g.canvas.height);
-    K.camera(g, cam, clock, ph === 'clear' ? 0.8 : ph === 'roam' ? 0 : 0.6);
+    K.camera(g, cam, clock, ph === 'clear' ? 0.8 : ph === 'roam' || ph === 'talk' ? 0 : 0.6);
     drawRoom(g);
     bits.draw(g, ['paper', 'chip', 'puff', 'drop']);
     if (ph === 'roam' || ph === 'talk' || ph === 'vent' || ph === 'card') ropeEnd(g);
@@ -1493,7 +1488,7 @@ export function createWarRoom(name, onDone, from = 0) {
     // The talk's two waits show their keys (Adrian, Nov 17: the J for the warning shot wasn't on screen), once the gun is up.
     const wb = ph === 'talk' && beat();
     if (wb?.wait === 'J') prompt(g, view, [['J', 'Fire']], clamp01((bt - 900) / 300));
-    else if (wb?.wait === 'JK') prompt(g, view, [['J', 'Fire'], ['K', 'Let him go']], clamp01(bt / 300));
+    else if (wb?.wait === 'KL') prompt(g, view, [['K', 'Kill'], ['L', 'Spare']], clamp01(bt / 300));
     if (sub) subtitle(g, view, sub.who === 'you' ? name || 'You' : sub.who, sub.text, clock - sub.at, readMs(sub.text) + (beat()?.wait ? 2400 : 0));
     return 'play';
   }
@@ -1696,6 +1691,12 @@ export function createWarRoom(name, onDone, from = 0) {
     pt = devVent;
     black = 0;
   }
+  if (devTalk !== null) {
+    toRoom();
+    startTalk();
+    bi = Math.max(0, TALK.findIndex((x) => x.k === devTalk));
+    bt = 0;
+  }
   return {
     frame,
     skip() {
@@ -1717,8 +1718,8 @@ export function createWarRoom(name, onDone, from = 0) {
         endTalk();
       } else finish();
     },
-    // K is "let him go" while the choice is up: the page must not ask to skip then.
-    wantsBack: () => ph === 'talk' && beat()?.wait === 'JK',
+    // K is "Kill" while the choice is up: the page must not ask to skip then.
+    wantsBack: () => ph === 'talk' && beat()?.wait === 'KL',
     // A phone shows its controls while you act: the clear, the talk's waits, and in the room the game's own (move, shoot, dash).
     pad: () => (ph === 'roam' ? 'game' : ph === 'clear' || (ph === 'talk' && !!beat()?.wait)),
     // The room is played, not watched (Adrian, second pass): no Skip, K doesn't ask (client.js).

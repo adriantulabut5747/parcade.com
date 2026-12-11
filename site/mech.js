@@ -2,18 +2,26 @@
 // particle cap (fx.js); Furnace Floor fades the map's own baked hot plates in; his knockout is a short film. No rules here: the room decides
 // everything (sim.js mechStep, campaign.js mechKit), this only shows it. Mine, unconfirmed: all of the art, timings of the film, and the HUD words.
 import * as Art from './art.js';
-import { play, setSong } from './audio.js';
-import { MECH_TIMES, WRECK_STEPS } from './campaign.js';
+import { play, setMechTier, setSong } from './audio.js';
+import { MECH_TIMES, SCAN_R, SCAN_Y, WRECK_STEPS } from './campaign.js';
 import { addShake, drawHound, fxBit, fxBurst, fxEffect, fxRing, fxShout, fxSmoke } from './fx.js';
 import { CREAM, GOLD, INK, drawHero, outlined, star } from './heroes.js';
 import { BEAM_STEPS, HANDLER, HEAT_BURN, HEAT_COOL, HEAT_WARN, MECH_ARMOUR, MECH_K, PLATFORMS, STEPS_PER_SEC, SWEEP_STEPS, W, mechStage } from './sim.js';
-import { bayKickLong, setBayHeatLong } from './longbay.js';
-import { drawKitBack, drawKitFront, kitTrigger } from './mechfx.js';
+import { BAY_W, bayKickLong, bayBeat, bayVX, hallShock, setBayHeatLong, setBayOut, setBayRed } from './longbay.js';
+import { drawBlastOver, drawBlastUnder, resetBlasts } from './mechblast.js';
+import { drawArmWeapon, drawBackParts, drawPods, drawRam, drawVents, partKick, partState, resetParts, stepParts } from './mechparts.js';
+import { HOLES } from './bayhall.js';
+import { drawKitBack, drawKitFront, drawKitGlow, drawRigBack, drawRigFront, drawRigGlow, drawTug, kitTrigger, rigTrigger, tugYank } from './mechfx.js';
+export { tugLean } from './mechfx.js';
+import { glow, keycap, yellowArrow } from './paint.js';
 import { BODY_BOX, bodyPose, paintBarrels, paintDisc, paintHood, paintRobot, partAt } from './mechbody.js';
 import { GREG_SEAT } from './longbay.js';
+import { drawMechNets, netPose } from './mechnet.js';
 // Dec 7: his new body's live points (mechbody.js), in world units: the core, the stacks' tops, the visor, the gun's muzzle.
 const LIVE_CORE = [16, -51];
 const LIVE_STACKS = [[-44, -138], [-28, -134]];
+// Where his Charge tilt turns him: about his middle (Dec 10).
+const TILT_Y = 80;
 // Dec 7 (Adrian): 3x your size; his frames were drawn for 2x.
 const MS = MECH_K / 2;
 
@@ -68,6 +76,22 @@ function baked(key, box, paint) {
     cache.set(key, c);
   }
   return c;
+}
+// Dec 9: the frame and his live parts, composed fresh each frame (drawMech) and stamped once.
+const COMP = [-140, -220, 290, 238];
+let comp = null;
+function compStart() {
+  const w = Math.ceil(COMP[2] * scale);
+  const h = Math.ceil(COMP[3] * scale);
+  if (!comp || comp.width !== w || comp.height !== h) {
+    const make = () => Object.assign(document.createElement('canvas'), { width: w, height: h, box: COMP });
+    comp = make();
+  }
+  const b = comp.getContext('2d');
+  b.setTransform(1, 0, 0, 1, 0, 0);
+  b.clearRect(0, 0, w, h);
+  b.setTransform(scale, 0, 0, scale, -COMP[0] * scale, -COMP[1] * scale);
+  return b;
 }
 const stampAt = (g, c, x = 0, y = 0) => g.drawImage(c, x + c.box[0], y + c.box[1], c.box[2], c.box[3]);
 function dropStage(keep) {
@@ -647,15 +671,27 @@ const MUZZLE = [37, 20];
 
 // Bright parts stamped live over the frame: the core's fire (tight, no halo), the lamp light, a goggle glint.
 const coreSprite = (white) =>
+  // Dec 9 (rated: a fuzzy blob in his belly): a hot disc seen through its grille bars, a thin halo round it.
   baked(`core|${white ? 1 : 0}`, [-14, -14, 28, 28], (g) => {
-    const f = g.createRadialGradient(0, 0, 0, 0, 0, 13);
-    f.addColorStop(0, white ? 'rgba(255,255,255,1)' : 'rgba(255,241,184,.95)');
-    f.addColorStop(0.55, white ? 'rgba(255,250,230,.75)' : 'rgba(255,200,80,.6)');
-    f.addColorStop(1, 'rgba(255,190,70,0)');
-    g.fillStyle = f;
+    g.fillStyle = white ? 'rgba(255,214,120,.3)' : 'rgba(255,150,40,.22)';
     g.beginPath();
-    g.arc(0, 0, 13, 0, Math.PI * 2);
+    g.arc(0, 0, 11.5, 0, Math.PI * 2);
     g.fill();
+    g.fillStyle = white ? '#ffd27a' : '#f08a24';
+    g.beginPath();
+    g.arc(0, 0, 8, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = white ? '#fff6dc' : '#ffc45a';
+    g.beginPath();
+    g.arc(-1, -1, 4.5, 0, Math.PI * 2);
+    g.fill();
+    g.save();
+    g.beginPath();
+    g.arc(0, 0, 8, 0, Math.PI * 2);
+    g.clip();
+    g.fillStyle = white ? 'rgba(90,40,8,.55)' : 'rgba(40,16,4,.75)';
+    for (let k = -2; k <= 2; k++) g.fillRect(k * 3.6 - 0.8, -9, 1.6, 18);
+    g.restore();
   });
 const lampSprite = () =>
   baked('lamp', [0, -9, 70, 18], (g) => {
@@ -789,7 +825,7 @@ export function mechPortrait(g, team) {
 
 // ---------- Live state on the page (looks only) ----------
 
-const live = { stage: 0, walkI: -1, air: false, hurtTo: 0, lastHurt: 0, recoil: -1e9, chargeAt: -1e9, barkAt: -1e9, plantAt: -1e9, nextPuff: 0, nextLeak: 0, nextRoll: 0, nextScorch: 0, nextJet: 0 };
+const live = { stage: 0, walkI: -1, air: false, hurtTo: 0, lastHurt: 0, recoil: -1e9, chargeAt: -1e9, barkAt: -1e9, plantAt: -1e9, nextPuff: 0, nextLeak: 0, nextRoll: 0, nextScorch: 0, nextJet: 0, nextBack: 0 };
 let loose = [];
 let debris = [];
 let marks = [];
@@ -800,6 +836,16 @@ let view = { l: 0, t: 0, w: W, h: 540 };
 // A fresh fight: bolts lying about the bay floor, nothing flying.
 export function resetMech() {
   live.glow = null;
+  live.sil = null;
+  live.muzzle = null;
+  live.comp = null;
+  live.scan = null;
+  live.me = null;
+  live.scanA = 0;
+  Object.assign(live, { rig: null, lens: null, out: 0, kit: null, you: null, klax: 0 });
+  setBayOut(0);
+  resetBlasts();
+  resetParts();
   Object.assign(live, { stage: 0, walkI: -1, air: false, hurtTo: 0, recoil: -1e9, chargeAt: -1e9, barkAt: -1e9, plantAt: -1e9 });
   loose = Array.from({ length: 16 }, () => ({ x: [rand(170, 450), rand(590, 840), rand(995, 1160), rand(1290, 1590)][Math.floor(Math.random() * 4)], y: FLOOR_Y, vx: 0, vy: 0, a: rand(0, 6), k: 'bolt', rest: true }));
   debris = [];
@@ -813,6 +859,11 @@ const wearOf = (p, st) => (st === 1 ? clamp(Math.floor(((MECH_ARMOUR - p.ar) / (
 function poseNow(p, mc, now) {
   const mv = mc?.mv ?? '';
   const t = mc?.mt ?? 0;
+  // Dec 9: Ken's net on him: he strains, then saws out of it (mechnet.js).
+  const net = netPose(p, mc, now);
+  if (net) return net;
+  // Dec 9: the Angler's hook in his minigun: hauling on the line, hand over hand, harder as he wins.
+  if (mc?.tug) return ['haul', Math.floor(now / (mc.tug.v < 0.5 ? 120 : 170)) % 4];
   // The disc first: it cuts into the planted moves and the magnet.
   if (mc?.rv >= 0) return mc.rv < T.discUp ? ['rev', Math.floor(now / 90) % 2] : ['swing', 0];
   if (mv === 'slam') return t < T.crouch ? ['crouch', 0] : !p.g ? ['air', 0] : ['land', 0];
@@ -828,6 +879,10 @@ function poseNow(p, mc, now) {
   if (mv === 'charge') return t < T.chargeUp ? ['brace', 0] : mc.charge ? ['air', 0] : ['crash', 0];
   if (mv === 'spin') return ['aim', 0];
   if (mv === 'two') return ['plug', 0];
+  // Dec 9: overheated, down on his haunches; hung on the hoist and flown in Meltdown, legs loose; braced through its burn.
+  if (mv === 'hot') return ['land', 0];
+  if (mv === 'hoist') return mc.sub === 'hook' ? ['crouch', 0] : !p.g ? ['air', 0] : ['land', 0];
+  if (mv === 'melt') return mc.sub === 'warn' ? ['charge', Math.min(2, Math.floor((mc.ms / T.meltWarn) * 3))] : mc.sub === 'fire' ? ['brace', 0] : !p.g ? ['air', 0] : ['land', 0];
   if (mv === 'stagger' || now < live.hurtTo) return ['hurt', 0];
   if (mv === 'furnace' && mc.sub !== 'walk') return ['plant', 0];
   // His jets lighting for a hop over a hole.
@@ -852,6 +907,7 @@ function puffStacks(x, y, f, dark, n = 2) {
 
 function footstep(x, y, f, st) {
   play('mechstep');
+  hallShock(x, y, 0.22);
   addShake(2.4);
   fxBurst(x, y - 2, 6, 3, DUST, 3, 22, 0.12);
   if (Math.random() < 0.5) puffStacks(x - f * 6, y, f, false, 1);
@@ -908,12 +964,55 @@ export function drawMech(g, p, x, y, now, mc, team) {
     puffStacks(x, y, p.f, true, 4);
   }
   live.air = pose === 'air';
+  // Each yank on the Angler's line (Dec 9): steam out of his stacks, a wave down the rope, sparks where the hook bites.
+  if (pose === 'haul' && i === 2 && live.haulI !== 2) {
+    play('chuff');
+    puffStacks(x, y, p.f, false, 2);
+    addShake(1.5);
+    if (live.hookAt) tugYank(live.hookAt, now);
+  }
+  live.haulI = pose === 'haul' ? i : -1;
   ambient(p, x, y, now, mc);
   // Dec 7: his new body (mechbody.js), baked per frame and stamped, at his full size.
-  const frame = baked(`r|${st}|${wear}|${pose}|${i}|${team}`, BODY_BOX, (c) => paintRobot(c, { stage: st, wear, pose, i, team }));
+  const key = `r|${st}|${wear}|${pose}|${i}|${team}`;
+  const frame = baked(key, BODY_BOX, (c) => paintRobot(c, { stage: st, wear, pose, i, team }));
+  // Dec 9: his shadow on the floor under him (smaller and fainter the higher his jets carry him; none over a hole), and this frame kept
+  // for the shadow the lamps throw of him on the wall (drawMechWallShadow, next frame, behind the pieces).
+  const lift = FLOOR_Y - y;
+  if (lift > -4 && lift < 200 && !HOLES.some(([a, b]) => x > a + 10 && x < b - 10)) {
+    const k = clamp(1 - lift / 200, 0.2, 1);
+    g.globalAlpha = 0.9 * k;
+    Art.drawFootShadow(g, x, FLOOR_Y, 120 * (0.6 + 0.4 * k));
+    g.globalAlpha = 1;
+  }
+  live.sil = { key, frame, x, y, f: p.f, at: now };
   g.save();
   g.translate(x, y);
   g.scale(p.f, 1);
+  // Dec 10 (Adrian: the Charge looked unreal, then "all his animation movements"): one damped spring round his middle carries his body
+  // language. The Charge: nose down hard as the burst bites, easing at cruise, flared back to brake. In the air he leans the way his jets
+  // carry him; the beam and the minigun push him back; a stride leans into it. Blows kick it (mechTrigger `KICK`): a rock as he lands.
+  const tdt = Math.min(0.05, (now - (live.tiltAt ?? now)) / 1000);
+  live.tiltAt = now;
+  if (tdt > 0) live.vxs = (live.vxs ?? 0) + (((x - (live.lastX ?? x)) / tdt) - (live.vxs ?? 0)) * Math.min(1, tdt * 10);
+  live.lastX = x;
+  const charging = mc?.mv === 'charge' && mc.cv > 0;
+  const gunning = mc?.bu > 0 || (mc?.mv === 'spin' && mc.mt >= T.spinUp);
+  const tiltWant = charging ? (mc.cb ? -0.3 : 0.2 + 0.16 * clamp(1.25 - mc.cv, 0, 1))
+    : pose === 'air' ? clamp(((live.vxs ?? 0) * p.f) / 1100, -0.2, 0.2)
+    : pose === 'fire' ? -0.07
+    : gunning ? -0.035 + (Math.random() - 0.5) * 0.02
+    : pose === 'walk' ? 0.035 : 0;
+  live.tiltV = (live.tiltV ?? 0) + ((tiltWant - (live.tilt ?? 0)) * 70 - (live.tiltV ?? 0) * 11) * tdt;
+  live.tilt = (live.tilt ?? 0) + live.tiltV * tdt;
+  const tilt = live.tilt;
+  if (Math.abs(tilt) > 0.002) {
+    g.translate(0, -TILT_Y);
+    g.rotate(tilt);
+    g.translate(0, TILT_Y);
+  }
+  // The back jets help his boot jets in any flight (a hop, the hoist, Meltdown), harder in the Charge.
+  backJets(g, P, now, x, y, p.f, tilt, mc?.mv !== 'charge' ? (mc?.jt === 2 ? 0.55 : mc?.jt === 1 ? 0.25 : 0) : mc.mt < T.chargeUp ? 0.25 : charging ? (mc.cb ? 1.15 : mc.cv < 1.2 ? 1 : 0.7) : 0);
   if (mc?.jt) jets(g, P, mc.jt, now, x, y, p.f, mc.mv === 'charge');
   if (mc?.mv === 'furnace' && mc.sub !== 'walk') cables(g, clamp((now - live.plantAt) / 450, 0, 1));
   if (pose === 'fire' && mc.beam?.da) {
@@ -921,23 +1020,30 @@ export function drawMech(g, p, x, y, now, mc, team) {
     g.rotate(mc.beam.a * 0.3);
     g.translate(0, 40);
   }
-  // The hurt flash: a beat of white over the plates.
-  stampAt(g, frame);
+  // Dec 9: his working parts (mechparts.js): the mortar battery and the scanner mast come out of his back, behind him.
+  const { fired } = stepParts(mc, now);
+  const at = (px, py) => partAt(P, px, py);
+  // Dec 9: his body and every working part composed on one canvas, so the rim light over the bay's light (drawMechGlow) runs round
+  // all of it as one machine.
+  const b = compStart();
+  const dish = drawBackParts(b, at, mc, now);
+  drawPods(b, at, fired, now);
+  live.scan = mc?.sc >= 0 ? { x, y, f: p.f, sc: mc.sc, lk: mc.lk ?? 0, lt: mc.lt ?? 0, dish: dish && [x + dish[0] * p.f, y + dish[1], dish[2]], at: now } : null;
+  stampAt(b, frame);
+  drawVents(b, at, now);
   // The core: a slow pulse, white through a charge and a shot; stage 3 runs hot all the time.
   const charge = mc?.mv === 'beam' ? clamp(mc.mt / T.charge, 0, 1) : 0;
   const firing = pose === 'fire';
   const pulse = st === 3 ? 0.65 + 0.25 * Math.sin(now / 160) : 0.3 + 0.15 * Math.sin(now / 520);
   const [cx, cy] = partAt(P, LIVE_CORE[0], LIVE_CORE[1]);
-  g.globalAlpha = clamp(Math.max(pulse, charge, firing ? 1 : 0), 0, 1);
-  stampAt(g, coreSprite(false), cx, cy);
+  b.globalAlpha = clamp(Math.max(pulse, charge, firing ? 1 : 0), 0, 1);
+  stampAt(b, coreSprite(false), cx, cy);
   const white = firing ? 0.85 + 0.15 * Math.sin(now / 30) : charge * charge;
   if (white > 0.02) {
-    g.globalAlpha = white;
-    stampAt(g, coreSprite(true), cx, cy);
-    const [lx, ly] = partAt(P, 26, -27);
-    stampAt(g, coreSprite(true), lx, ly);
+    b.globalAlpha = white;
+    stampAt(b, coreSprite(true), cx, cy);
   }
-  g.globalAlpha = 1;
+  b.globalAlpha = 1;
   // The visor slit: hot, brighter while he winds up anything, flickering in stage 3.
   const busy = !!mc?.mv || mc?.rv >= 0;
   const vis = st === 3 && Math.random() < 0.06 ? 0.3 : busy ? 1 : 0.75 + 0.15 * Math.sin(now / 300);
@@ -945,51 +1051,99 @@ export function drawMech(g, p, x, y, now, mc, team) {
   const [v0x, v0y] = partAt(P, 26, -100.5);
   const [v1x, v1y] = partAt(P, 44, -100.5);
   // Over the hall's light too (drawMechGlow): what burns on him isn't darkened by the room.
-  const W2 = (px, py) => [x + px * p.f, y + py];
+  // Turned with his tilt, so the glow stays on the visor and core.
+  // Dec 10: and with the beam's sweep turn after it (drawMech's two rotations, in the same order), so every live point (visor, core,
+  // muzzle, lens, hook) lands where the body is drawn. The beam came out ahead of the barrel without it.
+  const sweepRot = pose === 'fire' && mc.beam?.da ? mc.beam.a * 0.3 : 0;
+  const W2 = (px, py) => {
+    if (sweepRot) {
+      const c = Math.cos(sweepRot);
+      const sn = Math.sin(sweepRot);
+      [px, py] = [px * c - (py + 40) * sn, px * sn + (py + 40) * c - 40];
+    }
+    const c = Math.cos(tilt);
+    const sn = Math.sin(tilt);
+    return [x + (px * c - (py + TILT_Y) * sn) * p.f, y - TILT_Y + px * sn + (py + TILT_Y) * c];
+  };
   live.glow = { visor: [W2(v0x, v0y), W2(v1x, v1y)], vis, core: W2(cx, cy), coreA: clamp(Math.max(pulse, charge, firing ? 1 : 0), 0, 1), white };
   // Its housing, so it reads as a lamp set in the cowl, not a bar stuck on.
-  g.strokeStyle = INK;
-  g.lineWidth = 7;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(v0x, v0y);
-  g.lineTo(v1x, v1y);
-  g.stroke();
-  g.globalAlpha = vis;
-  g.strokeStyle = HOT[2];
-  g.lineWidth = 3.4;
-  g.beginPath();
-  g.moveTo(v0x, v0y);
-  g.lineTo(v1x, v1y);
-  g.stroke();
-  g.strokeStyle = HOT[0];
-  g.lineWidth = 1.6;
-  g.stroke();
-  g.globalAlpha = 1;
+  b.strokeStyle = INK;
+  b.lineWidth = 7;
+  b.lineCap = 'round';
+  b.beginPath();
+  b.moveTo(v0x, v0y);
+  b.lineTo(v1x, v1y);
+  b.stroke();
+  b.globalAlpha = vis;
+  b.strokeStyle = HOT[2];
+  b.lineWidth = 3.4;
+  b.beginPath();
+  b.moveTo(v0x, v0y);
+  b.lineTo(v1x, v1y);
+  b.stroke();
+  b.strokeStyle = HOT[0];
+  b.lineWidth = 1.6;
+  b.stroke();
+  b.globalAlpha = 1;
   // The minigun's barrels, turning while he fires.
   const [gx, gy] = partAt(P, 66, -46);
   const firingGun = mc?.bu > 0 || (mc?.mv === 'spin' && mc.mt >= T.spinUp);
   const spinning = firingGun || (mc?.mv === 'spin');
-  g.save();
-  g.translate(gx, gy);
-  g.rotate(P.gun + P.lean);
-  if (mc?.mv === 'spin') g.rotate((mc.sa ?? 0) - P.gun - P.lean);
-  stampAt(g, barrelSprite(spinning ? Math.floor(now / 30) % 3 : 0));
-  if (firingGun && Math.floor(now / 45) % 2) {
-    star(g, 40, 0, 9, CREAM);
-    star(g, 40, 0, 4.5, '#ff9a2e');
+  b.save();
+  b.translate(gx, gy);
+  b.rotate(P.gun + P.lean);
+  if (mc?.mv === 'spin') b.rotate((mc.sa ?? 0) - P.gun - P.lean);
+  // Dec 9: the barrels run out of the housing before they turn (stowed, half their length), and glow from the muzzle back as they heat.
+  const PS = partState();
+  const out = 0.55 + 0.45 * clamp(PS.gun, 0, 1);
+  b.save();
+  b.scale(out, 1);
+  stampAt(b, barrelSprite(spinning ? Math.floor(now / 30) % 3 : 0));
+  b.restore();
+  if (PS.gunHeat > 0.04) {
+    b.globalAlpha = PS.gunHeat * 0.75;
+    b.fillStyle = HOT[3];
+    b.fillRect(36 * out * 0.45, -5, 36 * out * 0.55, 10);
+    b.fillStyle = HOT[2];
+    b.fillRect(36 * out * 0.75, -3, 36 * out * 0.25, 6);
+    b.globalAlpha = 1;
   }
-  g.restore();
+  if (firingGun && Math.floor(now / 45) % 2) {
+    star(b, 40 * out, 0, 11, CREAM);
+    star(b, 40 * out, 0, 5.5, '#ff9a2e');
+  }
+  b.restore();
+  // Dec 9: the minigun's muzzle, where the Angler's hook bites in the tug (mechfx.js drawTug).
+  const ga = P.gun + P.lean;
+  live.hookAt = W2(gx + Math.cos(ga) * 40 * out, gy + Math.sin(ga) * 40 * out);
+  // Dec 10: firing, brass spills out of the drum's side, a wisp off the barrels, the flash lit over the bay's light (drawMechGlow).
+  if (firingGun) {
+    const [mx, my] = W2(gx + Math.cos(ga) * 40 * out, gy + Math.sin(ga) * 40 * out);
+    live.flash = { x: mx, y: my, at: now };
+    if (now > (live.nextCase ?? 0)) {
+      live.nextCase = now + 75;
+      const [cx0, cy0] = W2(gx - 4, gy - 6);
+      loose.push({ x: cx0, y: cy0, vx: -p.f * rand(1.2, 3), vy: -rand(2.5, 4.5), a: rand(0, 6), k: 'casing', mini: 1, rest: false });
+      if (loose.length > 40) loose.splice(loose.findIndex((o) => o.k === 'casing'), 1);
+      if (Math.random() < 0.35) fxSmoke(mx, my - 4, 1, 0.5, ['#8f8a84', '#5e5a55']);
+    }
+  }
   // The grinder: turning slow at rest, a blur while it spins up and swings.
   const [dx, dy] = partAt(P, P.disc[0], P.disc[1]);
-  const fast = mc?.rv >= 0 || pose === 'swing';
-  g.save();
-  g.translate(dx, dy);
-  g.rotate(now / (fast ? 18 : 260));
-  stampAt(g, discSprite(fast ? 1 : 0));
-  g.restore();
+  const fast = mc?.rv >= 0 || pose === 'swing' || pose === 'saw';
+  // Dec 9 (Adrian: the grinder transforms into the beam): its blades fold back as the barrel runs out of the hub; aimed along the beam.
+  const aim = pose === 'fire' && mc.beam ? mc.beam.a * 0.7 : 0;
+  const muzzle = drawArmWeapon(b, dx, dy, aim, now, (k) => stampAt(b, discSprite(k)), fast);
+  live.muzzle = muzzle ? (([mx, my]) => ({ x: mx, y: my, at: now }))(W2(muzzle[0], muzzle[1])) : null;
+  // Dec 9: while it charges, the lens is the mark (sim.js counts hits on it).
+  live.lens = muzzle && mc?.mv === 'beam' && mc.mt < T.charge && mc.lens >= 0 ? { x: live.muzzle.x - 6 * p.f, y: live.muzzle.y, n: mc.lens, at: now } : null;
+  drawRam(b, at);
+  stampAt(g, comp);
+  live.comp = { x, y, f: p.f, rot: (pose === 'fire' && mc.beam?.da ? mc.beam.a * 0.3 : 0) + tilt, at: now };
   if (fast && Math.random() < 0.7) fxBurst(x + dx * p.f, y + dy + 22, 2, 5, [CREAM, GOLD, '#ff9a2e'], 2, 12, 0.2, p.f);
   g.restore();
+  // Dec 9: Ken's net over him, and its pieces once he's cut out and thrown them (mechnet.js), laid over his idle outline.
+  drawMechNets(g, p, x, y, now, P, [x + dx * p.f, y + dy], `mech|${st}|${wear}`, () => baked(`r|${st}|${wear}|idle|0|${team}`, BODY_BOX, (c) => paintRobot(c, { stage: st, wear, pose: 'idle', i: 0, team })));
 }
 // His boot jets (Dec 7, Adrian: no walking on air; the Charge flies): a flame out of each sole, short while they light, long in flight,
 // swept back in the Charge. Layered flat fills, no gradients; soot and sparks shed behind.
@@ -1003,17 +1157,7 @@ function jets(g, P, jt, now, wx, wy, f, fast) {
     g.save();
     g.translate(fx, fy - 2);
     g.rotate(lean);
-    for (let k = 0; k < 3; k++) {
-      const w = [11, 7.5, 4][k];
-      const l = L * [1, 0.72, 0.42][k];
-      g.fillStyle = JET_COLS[k];
-      g.beginPath();
-      g.moveTo(-w, 0);
-      g.quadraticCurveTo(-w * 0.8, l * 0.55, 0, l);
-      g.quadraticCurveTo(w * 0.8, l * 0.55, w, 0);
-      g.closePath();
-      g.fill();
-    }
+    flame(g, L, 1);
     g.restore();
   }
   if (jt === 2 && now > live.nextJet) {
@@ -1023,10 +1167,107 @@ function jets(g, P, jt, now, wx, wy, f, fast) {
     fxBit(wx + fx * f, wy + fy + L * 0.6, rand(-0.6, 0.6) - (fast ? f * 1.5 : 0), rand(1, 2.4), Math.random() < 0.5 ? CREAM : GOLD, rand(1.2, 2), 14);
   }
 }
+// One jet flame along +y from 0,0: three layered flat fills, w its width.
+function flame(g, L, w) {
+  for (let k = 0; k < 3; k++) {
+    const r = [11, 7.5, 4][k] * w;
+    const l = L * [1, 0.72, 0.42][k];
+    g.fillStyle = JET_COLS[k];
+    g.beginPath();
+    g.moveTo(-r, 0);
+    g.quadraticCurveTo(-r * 0.8, l * 0.55, 0, l);
+    g.quadraticCurveTo(r * 0.8, l * 0.55, r, 0);
+    g.closePath();
+    g.fill();
+  }
+}
+// Dec 10 (Adrian: "a lil bit of jet boosts on his back"): two thruster bells under his back tank (mechbody.js pack), angled down and
+// back. Cold when idle; in the Charge they cough on through the brace, roar while he builds speed and brakes, ease off at cruise.
+// Behind his body, so only the bells' mouths and the flames show. power 0 to 1.15.
+const BACK_JETS = [[-58, -90], [-53, -80]];
+function backJets(g, P, now, wx, wy, f, tilt, power) {
+  const flick = 0.82 + 0.18 * Math.sin(now / 19) + 0.1 * Math.sin(now / 7);
+  for (const [bx, by] of BACK_JETS) {
+    const [nx, ny] = partAt(P, bx, by);
+    g.save();
+    g.translate(nx, ny);
+    g.rotate(0.55);
+    // The bell: a short flared iron cone, its mouth dark (hot at full power).
+    g.fillStyle = '#3e4146';
+    g.strokeStyle = INK;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(-3.5, -6);
+    g.lineTo(3.5, -6);
+    g.lineTo(6, 4);
+    g.lineTo(-6, 4);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = power > 0.5 ? HOT[1] : '#121314';
+    g.beginPath();
+    g.ellipse(0, 4, 5.4, 1.6, 0, 0, TAU);
+    g.fill();
+    if (power > 0) {
+      g.translate(0, 4);
+      flame(g, (power < 0.3 ? 12 + 10 * Math.random() : 54 * power) * flick, 0.6);
+    }
+    g.restore();
+  }
+  if (power > 0.5 && now > live.nextBack) {
+    live.nextBack = now + 70;
+    // The wash behind him, turned with the bells: soot and the odd spark.
+    const a = 0.55 + tilt;
+    const [nx, ny] = partAt(P, BACK_JETS[0][0], BACK_JETS[0][1]);
+    const c = Math.cos(tilt);
+    const s = Math.sin(tilt);
+    const rx = nx * c - (ny + TILT_Y) * s;
+    const ry = nx * s + (ny + TILT_Y) * c - TILT_Y;
+    fxSmoke(wx + (rx - Math.sin(a) * 40) * f, wy + ry + Math.cos(a) * 40, 1, 0.6, SOOT);
+    if (Math.random() < 0.5) fxBit(wx + rx * f, wy + ry, -Math.sin(a) * 2.2 * f, Math.cos(a) * 2.2, Math.random() < 0.5 ? CREAM : GOLD, rand(1.2, 2), 12);
+  }
+}
 const discSprite = (k) => baked(`disc|${k}`, [-34, -34, 68, 68], (g) => paintDisc(g, k));
 const hoodSprite = (team) => baked(`hood|${team}`, [-36, -30, 72, 46], (g) => paintHood(g, team));
 // His visor and core over the long bay's light map (client.js, after longbay.js drawBayOver): burning things stay bright in the dark.
-export function drawMechGlow(g) {
+export function drawMechGlow(g, now = performance.now()) {
+  // Dec 9: the blasts' fire and light, then the shells, rockets, their marks (mechblast.js, mechfx.js): what burns, over the light.
+  const vx = bayVX();
+  if (live.kit) drawKitGlow(g, live.kit.mc, live.kit.mix, now, vx, live.you, 0);
+  drawBlastOver(g, now, vx);
+  if (live.kit) drawKitGlow(g, live.kit.mc, live.kit.mix, now, vx, live.you, 1);
+  drawScanGlow(g, now);
+  if (live.beam && now - live.beam.at < 100) beam(g, live.beam.m, now);
+  // Dec 10: the minigun's flash lights the air round the muzzle.
+  if (live.flash && now - live.flash.at < 60) glow(g, '255,190,90', live.flash.x, live.flash.y, 46, 0.55 + 0.25 * Math.random());
+  // Dec 9: his shield, the mend's torch, Meltdown's light (mechfx.js); the lens's mark while the beam charges.
+  if (live.rig) drawRigGlow(g, live.rig.mc, live.rig.at, now, { l: -600, t: -700, w: 3000, h: 1500 });
+  const lz = live.lens;
+  if (lz && now - lz.at < 100) {
+    g.save();
+    g.translate(lz.x, lz.y);
+    g.globalAlpha = 0.85;
+    g.strokeStyle = GOLD;
+    g.lineWidth = 1.6;
+    g.rotate(now / 400);
+    for (let k = 0; k < 4; k++) {
+      g.rotate(Math.PI / 2);
+      g.beginPath();
+      g.arc(0, 0, 15, 0.25, 1.2);
+      g.stroke();
+    }
+    g.rotate(-now / 400);
+    // The hits that count, one pip each.
+    for (let k = 0; k < 3; k++) {
+      g.fillStyle = k < lz.n ? CREAM : 'rgba(0,0,0,.5)';
+      g.beginPath();
+      g.arc(-8 + k * 8, -23, 2.6, 0, TAU);
+      g.fill();
+    }
+    g.restore();
+  }
+  // Dec 9: no rim light or second stamp of him over the light any more (Adrian: out of place); the room's light map lights him like
+  // everyone else, and only what burns on him (visor, core) is drawn over it.
   const L = live.glow;
   if (!L) return;
   const [[ax, ay], [bx, by]] = L.visor;
@@ -1040,11 +1281,203 @@ export function drawMechGlow(g) {
   g.strokeStyle = HOT[0];
   g.lineWidth = 1.4;
   g.stroke();
-  g.globalAlpha = L.coreA * 0.85;
+  g.globalAlpha = L.coreA * 0.75;
   stampAt(g, coreSprite(L.white > 0.3), L.core[0], L.core[1]);
   g.globalAlpha = 1;
+  // Dec 9: only for the frame drawMech drew him in; kept, his visor hung lit in the air over the wreck and wherever he wasn't drawn.
+  live.glow = null;
+}
+// His shadow on the long bay's back wall (Dec 9, Adrian: shadows like the War Room's): each lamp near him lays his outline on the wall
+// just behind him, pushed away from it and a little down, fainter the further off it hangs; soft (two passes). lamps: [x, y, on].
+export function drawMechWallShadow(g, lamps, now = performance.now()) {
+  const S = live.sil;
+  if (!S || now - S.at > 120) return;
+  const sil = baked(`s|${S.key}`, BODY_BOX, (c) => {
+    c.drawImage(S.frame, BODY_BOX[0], BODY_BOX[1], BODY_BOX[2], BODY_BOX[3]);
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = 'rgb(6,6,9)';
+    c.fillRect(BODY_BOX[0], BODY_BOX[1], BODY_BOX[2], BODY_BOX[3]);
+  });
+  for (const [lx, ly, on] of lamps) {
+    const d = Math.abs(S.x - lx);
+    if (d > 560) continue;
+    const a = 0.42 * (1 - d / 560) * on;
+    const ox = (S.x - lx) * 0.14;
+    const oy = 6 + Math.max(0, S.y - 60 - ly) * 0.03;
+    for (const [dx, k, sc] of [[0, 0.6, 1.04], [3, 0.4, 1.1]]) {
+      g.save();
+      g.globalAlpha = a * k;
+      g.translate(S.x + ox + dx * Math.sign(ox || 1), S.y + oy);
+      g.scale(S.f * sc, sc);
+      stampAt(g, sil);
+      g.restore();
+    }
+  }
 }
 const barrelSprite = (k) => baked(`bar|${k}`, [-2, -9, 40, 18], (g) => paintBarrels(g, k));
+
+// ---------- His scanner, over the bay's light (Dec 9) ----------
+// Adrian: cloaked, you aren't caught fast. Inside its reach you're outlined (he knows, and you know he knows); far off, the outline goes
+// and he's lost you; it stays up until it finds you; epic, and everyone can see you're being scanned. The rules: campaign.js mechKit
+// (SCAN_R, the lock). Mine: its looks. Its reach is a red ring round his chest with a sweep turning in it from the dish; while it has you,
+// a line from the dish to you, your outline in red and a lock ring round you filling, brackets closing in.
+const SCAN_RED = '#ff4a3a';
+const TAU = Math.PI * 2;
+const SG = 2;
+const SBOX = [-60, -110, 120, 130];
+let scanMask = null;
+let scanEdge = null;
+// You, cloaked, as a flat mask (client.js, the frame you're drawn in): draw(g) stamps you at your place.
+export function scanGrab(o, draw) {
+  if (!scanMask) {
+    scanMask = document.createElement('canvas');
+    scanMask.width = SBOX[2] * SG;
+    scanMask.height = SBOX[3] * SG;
+    scanEdge = document.createElement('canvas');
+    scanEdge.width = scanMask.width;
+    scanEdge.height = scanMask.height;
+  }
+  const m = scanMask.getContext('2d');
+  m.setTransform(1, 0, 0, 1, 0, 0);
+  m.clearRect(0, 0, scanMask.width, scanMask.height);
+  m.setTransform(SG, 0, 0, SG, -(o.x + SBOX[0]) * SG, -(o.y + SBOX[1]) * SG);
+  draw(m);
+  m.setTransform(1, 0, 0, 1, 0, 0);
+  m.globalCompositeOperation = 'source-in';
+  m.fillStyle = SCAN_RED;
+  m.fillRect(0, 0, scanMask.width, scanMask.height);
+  m.globalCompositeOperation = 'source-over';
+  // The edge: the mask spread 2 units every way, its inside cut back out.
+  const e = scanEdge.getContext('2d');
+  e.clearRect(0, 0, scanEdge.width, scanEdge.height);
+  for (let k = 0; k < 8; k++) e.drawImage(scanMask, Math.round(Math.cos((k * TAU) / 8) * 2 * SG), Math.round(Math.sin((k * TAU) / 8) * 2 * SG));
+  e.globalCompositeOperation = 'destination-out';
+  e.drawImage(scanMask, 0, 0);
+  e.globalCompositeOperation = 'source-over';
+  live.me = { x: o.x, y: o.y, at: performance.now() };
+}
+function drawScanGlow(g, now) {
+  const S = live.scan;
+  const fresh = S && now - S.at < 150;
+  // The outline fades in fast when it has you and out slowly when it's lost you.
+  const want = fresh && S.lt ? 1 : 0;
+  live.scanA = (live.scanA ?? 0) + (want - (live.scanA ?? 0)) * (want ? 0.25 : 0.06);
+  if (!fresh) return;
+  const u = clamp(S.sc / T.scanUp, 0, 1);
+  const cx = S.x;
+  const cy = S.y - SCAN_Y;
+  const R = SCAN_R * (1 - Math.pow(1 - u, 3));
+  const lit = S.lt > 0;
+  g.save();
+  // Its reach: a faint red floor of light inside, a dashed ring turning, a second solid one just inside.
+  g.globalAlpha = 0.05 + (lit ? 0.03 : 0);
+  g.fillStyle = SCAN_RED;
+  g.beginPath();
+  g.arc(cx, cy, R, 0, TAU);
+  g.fill();
+  g.globalAlpha = 0.55;
+  g.strokeStyle = SCAN_RED;
+  g.lineWidth = 2.2;
+  g.setLineDash([14, 10]);
+  g.lineDashOffset = -now * 0.03;
+  g.stroke();
+  g.setLineDash([]);
+  g.globalAlpha = 0.2;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.arc(cx, cy, R - 7, 0, TAU);
+  g.stroke();
+  // The sweep: a wedge turning from his chest, brightest on its leading edge, a short fading tail behind.
+  if (u >= 1) {
+    const a = (now / 900) % TAU;
+    for (let k = 0; k < 4; k++) {
+      g.globalAlpha = 0.09 - k * 0.018;
+      g.fillStyle = SCAN_RED;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.arc(cx, cy, R, a - 0.18 - k * 0.16, a);
+      g.closePath();
+      g.fill();
+    }
+    g.globalAlpha = 0.7;
+    g.strokeStyle = '#ff7a60';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+    g.stroke();
+  }
+  // The dish's lamp glowing.
+  if (S.dish && S.dish[2] > 0.3) {
+    g.globalAlpha = 0.35 + 0.25 * Math.sin(now / (lit ? 60 : 160));
+    g.fillStyle = SCAN_RED;
+    g.beginPath();
+    g.arc(S.dish[0], S.dish[1] - 5, 9, 0, TAU);
+    g.fill();
+  }
+  const me = live.me && now - live.me.at < 150 ? live.me : null;
+  const A = live.scanA;
+  if (me && A > 0.02) {
+    const px = me.x;
+    const py = me.y - 22;
+    // The line from the dish to you, pulsing, a little ragged while the lock is low.
+    if (S.dish) {
+      g.globalAlpha = A * (0.35 + 0.2 * Math.sin(now / 70));
+      g.strokeStyle = SCAN_RED;
+      g.lineWidth = 1.4;
+      g.setLineDash([6, 5]);
+      g.lineDashOffset = -now * 0.12;
+      g.beginPath();
+      g.moveTo(S.dish[0], S.dish[1] - 5);
+      g.lineTo(px, py);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    // Your outline, breathing.
+    g.globalAlpha = A * (0.75 + 0.25 * Math.sin(now / 110));
+    g.drawImage(scanEdge, me.x + SBOX[0], me.y + SBOX[1], SBOX[2], SBOX[3]);
+    g.globalAlpha = A * 0.16;
+    g.drawImage(scanMask, me.x + SBOX[0], me.y + SBOX[1], SBOX[2], SBOX[3]);
+    // The lock ring: dark track, red fill clockwise from the top, flashing white past three quarters; four brackets closing in.
+    const lk = S.lk;
+    const r = 34;
+    g.globalAlpha = A * 0.6;
+    g.strokeStyle = INK;
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(px, py, r, 0, TAU);
+    g.stroke();
+    const hot = lk > 0.75 && Math.floor(now / 90) % 2 === 0;
+    g.globalAlpha = A;
+    g.strokeStyle = hot ? '#fff1e8' : SCAN_RED;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(px, py, r, -Math.PI / 2, -Math.PI / 2 + TAU * lk);
+    g.stroke();
+    for (let k = 0; k < 12; k++) {
+      const t = (k * TAU) / 12 - Math.PI / 2;
+      g.globalAlpha = A * (k / 12 <= lk ? 0.9 : 0.3);
+      g.strokeStyle = SCAN_RED;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(px + Math.cos(t) * (r + 4), py + Math.sin(t) * (r + 4));
+      g.lineTo(px + Math.cos(t) * (r + 8), py + Math.sin(t) * (r + 8));
+      g.stroke();
+    }
+    const d = 52 - 20 * lk;
+    g.globalAlpha = A * 0.9;
+    g.strokeStyle = SCAN_RED;
+    g.lineWidth = 2;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      g.beginPath();
+      g.moveTo(px + sx * d, py + sy * (d - 10));
+      g.lineTo(px + sx * d, py + sy * d);
+      g.lineTo(px + sx * (d - 10), py + sy * d);
+      g.stroke();
+    }
+  }
+  g.restore();
+}
 
 function cables(g, e) {
   for (const [sx, ex] of [[-12, -30], [-6, -20], [6, 20], [12, 30]]) {
@@ -1095,11 +1528,35 @@ function heatOf(mc) {
 export function drawMechBack(g, b, a, mix, now, v, q) {
   view = v;
   const mc = b.camp?.mc;
+  live.rig = null;
+  live.kit = null;
+  // Dec 9: the blasts' scorch, dust and smoke, under the bay's light (mechblast.js); their fire goes over it (drawMechGlow).
+  drawBlastUnder(g, now, bayVX());
   if (!mc) return;
   const boss = b.p.find((p) => p.mech);
+  live.kit = { mc, mix };
+  // Dec 9 (Adrian: core broken, stage 3, every light red, not too red, a subtle blink): the hall on its red emergency lamps (longbay.js),
+  // a low klaxon well under the music every few seconds, the lamps' blink running down the bay on it.
+  const red = !!boss && mechStage(boss) === 3;
+  setBayRed(red, now);
+  if (!red) live.klax = 0;
+  else if (!live.klax) live.klax = now + 950;
+  else if (now > live.klax && b.camp.ph !== 'wreck') {
+    play('klaxon');
+    bayBeat(now);
+    live.klax = now + 4800;
+  }
   // Dec 7: the long bay glows its own iron (longbay.js); the new kit's marks on the floor (mechfx.js).
   setBayHeatLong(heatOf(mc));
   drawKitBack(g, mc, boss, mix, now);
+  // Dec 9: the barrels, the hoist and its cables (mechfx.js), drawn where he is this frame. Meltdown puts the hall's lamps out.
+  const was = boss && a.p.find((p) => p.mech);
+  const at = boss && { x: was ? lerp(was.x, boss.x, mix) : boss.x, y: was ? lerp(was.y, boss.y, mix) : boss.y, f: boss.f };
+  drawRigBack(g, mc, at, now, a.camp?.mc?.hk, mix);
+  live.rig = { mc, at };
+  const out = mc.mv !== 'melt' ? 0 : mc.sub === 'fly' ? 0.2 : mc.sub === 'warn' ? Math.min(1, 0.3 + mc.ms / (1.2 * STEPS_PER_SEC)) : mc.sub === 'fire' ? 1 : 0.6;
+  live.out = lerp(live.out ?? 0, out, out > (live.out ?? 0) ? 0.12 : 0.04);
+  setBayOut(live.out);
   // Cracks from a slam and scorch where the beam crossed, fading.
   marks = marks.filter((m) => now - m.at < m.dur);
   for (const m of marks) {
@@ -1185,7 +1642,7 @@ export function drawMechBack(g, b, a, mix, now, v, q) {
       const floor = o.vy > 0 && PLATFORMS.find((l) => oldY <= l.y && o.y >= l.y && o.x > l.x && o.x < l.x + l.w);
       if (floor) {
         o.y = floor.y;
-        if (o.vy > 1.4 && o.k === 'casing') play('casing');
+        if (o.vy > 1.4 && o.k === 'casing' && (!o.mini || Math.random() < 0.2)) play('casing');
         o.vy *= -0.35;
         o.vx *= 0.7;
         if (Math.abs(o.vy) < 0.7 && Math.abs(o.vx) < 0.15) Object.assign(o, { vy: 0, vx: 0, rest: true });
@@ -1205,12 +1662,16 @@ export function drawMechBack(g, b, a, mix, now, v, q) {
 // ---------- Over the fighters: the beam, the magnet's field, smoke off scorched boots, plates flying off ----------
 
 export function drawMechFront(g, b, a, mix, now, meAt) {
+  live.you = meAt;
   const mc = b.camp?.mc;
   if (mc) {
     const boss = b.p.find((p) => p.mech);
     drawKitFront(g, mc, boss, mix, now);
-    if (mc.beam) beam(g, mc.beam, now);
+    drawRigFront(g, mc, now, keycap, yellowArrow);
+    // Dec 10: the beam burns over the bay's light (drawMechGlow); under it, it read as a dull stripe.
+    live.beam = mc.beam ? { m: mc.beam, at: now } : null;
     if (mc.pull > 0 && boss) field(g, boss, now, meAt);
+    if (mc.tug && meAt && live.hookAt) drawTug(g, mc.tug, meAt, live.hookAt, now, keycap);
   }
   // Smoke trailing off your boots for a second after the hot metal throws you.
   if (now > (smoking.get('you') ?? 0)) smoking.delete('you');
@@ -1246,31 +1707,81 @@ export function drawMechFront(g, b, a, mix, now, meAt) {
   });
 }
 
-// A white-hot centre, a gold edge, a slight wobble. Sparks where it meets the far wall, scorch where it crosses a ledge.
+// Dec 10 (Adrian: enhance his skills): a beam of energy, not a stripe. A gold sheath and a cream body whose edges ripple (a polyline
+// off two sines that run down it, so no edge is ever a ruled line), a white core, bright knots of charge running out along it, a bloom
+// at the muzzle, a flare where it strikes. Over the bay's light; flat fills and cached glows, nothing made per frame.
+function beamEdge(g, len, half, now, ph) {
+  const n = Math.max(2, Math.ceil(len / 18));
+  g.beginPath();
+  for (let k = 0; k <= n; k++) {
+    const d = (k / n) * len;
+    // Pinched at the muzzle, full by 40 out.
+    const w = half * Math.min(1, 0.35 + d / 60) + Math.sin(d / 23 - now / 40 + ph) * half * 0.16 + Math.sin(d / 9 + now / 17) * half * 0.07;
+    if (k) g.lineTo(d, -w);
+    else g.moveTo(d, -w);
+  }
+  for (let k = n; k >= 0; k--) {
+    const d = (k / n) * len;
+    const w = half * Math.min(1, 0.35 + d / 60) + Math.sin(d / 21 - now / 37 + ph + 2) * half * 0.16 + Math.sin(d / 8 - now / 19) * half * 0.07;
+    g.lineTo(d, w);
+  }
+  g.closePath();
+}
 function beam(g, m, now) {
   const left = m.t;
   const into = m.full - m.t;
   const alpha = clamp(Math.min(into / 2, left / 3), 0, 1);
-  const end = m.f > 0 ? view.l + view.w + 40 : view.l - 40;
-  const len = Math.abs(end - m.x) / Math.max(0.3, Math.cos(m.a));
-  const wob = Math.sin(now / 28) * 1.6 + Math.sin(now / 11) * 0.8;
+  // Dec 9: out of the cannon the grinder turned into (its muzzle, when drawn this frame), to the bay's end wall (was the screen's edge,
+  // wrong under the long bay's camera).
+  const mz = !m.two && live.muzzle && now - live.muzzle.at < 100 ? live.muzzle : null;
+  const x0 = mz ? mz.x : m.x;
+  const y0 = mz ? mz.y : m.y;
+  const end = m.f > 0 ? BAY_W + 6 : -6;
+  const len = Math.max(10, Math.abs(end - x0) / Math.max(0.3, Math.cos(m.a)));
+  const swell = 1 + 0.12 * Math.sin(now / 45) + (into < 4 ? (4 - into) * 0.25 : 0);
   g.save();
-  g.translate(m.x, m.y);
+  g.translate(x0, y0);
   g.scale(m.f, 1);
   g.rotate(m.a);
-  g.globalAlpha = alpha * 0.5;
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = alpha * 0.28;
+  g.fillStyle = '#ff9a2e';
+  beamEdge(g, len, 17 * swell, now, 0);
+  g.fill();
+  g.globalAlpha = alpha * 0.6;
   g.fillStyle = GOLD;
-  g.fillRect(0, -9 - wob * 0.5, len, 18 + wob);
+  beamEdge(g, len, 10 * swell, now, 1.3);
+  g.fill();
+  g.globalCompositeOperation = 'source-over';
   g.globalAlpha = alpha;
   g.fillStyle = '#ffe9a6';
-  g.fillRect(0, -5 - wob * 0.3, len, 10 + wob * 0.6);
+  beamEdge(g, len, 5.5 * swell, now, 2.1);
+  g.fill();
   g.fillStyle = '#ffffff';
-  g.fillRect(0, -2, len, 4);
+  beamEdge(g, len, 2.2 * swell, now, 3);
+  g.fill();
+  // Knots of charge running out along it.
+  g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < Math.ceil(len / 140); k++) {
+    const d = ((now * 1.6 + k * 140) % len);
+    glow(g, '255,236,190', d, 0, 34, alpha * 0.55, 10);
+  }
+  // The bloom at the muzzle, breathing.
+  glow(g, '255,200,110', 0, 0, 60 * swell, alpha * 0.8);
+  glow(g, '255,250,230', 0, 0, 22 * swell, alpha);
+  g.globalCompositeOperation = 'source-over';
   g.globalAlpha = 1;
   g.restore();
-  const ex = m.x + Math.cos(m.a) * m.f * len;
-  const ey = m.y + Math.sin(m.a) * len;
-  fxBurst(clamp(ex, 10, W - 10), ey, 3, 7, [CREAM, GOLD, '#ff9a2e'], 2.6, 16, 0.18, -m.f);
+  const ex = x0 + Math.cos(m.a) * m.f * len;
+  const ey = y0 + Math.sin(m.a) * len;
+  fxBurst(ex, ey, 3, 7, [CREAM, GOLD, '#ff9a2e'], 2.6, 16, 0.18, -m.f);
+  g.globalCompositeOperation = 'lighter';
+  glow(g, '255,190,90', ex, ey, 70 + 10 * Math.sin(now / 30), alpha * 0.7);
+  g.globalCompositeOperation = 'source-over';
+  g.save();
+  g.globalAlpha = alpha;
+  star(g, ex, ey, 16 + 5 * Math.sin(now / 23), '#fff6d8');
+  g.restore();
   // Scorch on any ledge top the beam is crossing now.
   if (Math.abs(m.a) > 0.02 && now > live.nextScorch) {
     live.nextScorch = now + 70;
@@ -1285,20 +1796,33 @@ function beam(g, m, now) {
   }
 }
 
-// Field lines crawling inward to the core: dashed rings, animated by their offset. Sparks drawn in; dust streaking off your boots.
+// Field lines crawling inward to the core. Dec 10 (Adrian: enhance): not dashed rings round him but curved lines of force swirling in
+// from all round to the core, their dashes flowing in, brighter as they close; sparks drawn in; dust streaking off your boots.
 function field(g, boss, now, meAt) {
   const cx = boss.x + LIVE_CORE[0] * boss.f;
   const cy = boss.y + LIVE_CORE[1];
-  g.setLineDash([7, 9]);
-  g.lineDashOffset = -now * 0.06;
-  for (let k = 0; k < 4; k++) {
-    const r = 30 + ((k * 52 - now * 0.11) % 210 + 210) % 210;
-    g.globalAlpha = clamp(1 - r / 240, 0, 1) * 0.7;
+  g.setLineDash([9, 11]);
+  g.lineDashOffset = now * 0.09;
+  g.lineWidth = 2;
+  for (let k = 0; k < 10; k++) {
+    const a0 = (k / 10) * Math.PI * 2 + now / 2600;
     g.strokeStyle = k % 2 ? GOLD : CREAM;
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(cx, cy, r, 0, Math.PI * 2);
-    g.stroke();
+    for (let seg = 0; seg < 3; seg++) {
+      // Three pieces per line, fainter outward.
+      const r0 = 230 - seg * 70;
+      const r1 = r0 - 70;
+      g.globalAlpha = (0.18 + seg * 0.22) * (0.8 + 0.2 * Math.sin(now / 90 + k));
+      g.beginPath();
+      for (let st = 0; st <= 6; st++) {
+        const r = r0 + (r1 - r0) * (st / 6);
+        const a = a0 + (1 - r / 230) * 1.1;
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r * 0.8;
+        if (st) g.lineTo(px, py);
+        else g.moveTo(px, py);
+      }
+      g.stroke();
+    }
   }
   g.setLineDash([]);
   g.globalAlpha = 1;
@@ -1315,8 +1839,19 @@ function field(g, boss, now, meAt) {
 const HANDLED = new Set(['clank', 'mechstage', 'crouch', 'slam', 'beamcharge', 'beamfire', 'beamvent', 'beamhit', 'magnethum', 'magnetpull', 'gearreach', 'gearthrow', 'gearhop', 'gearsink', 'scorch', 'bark', 'plant', 'heatwarn', 'heatburn', 'heatcool']);
 
 // Returns true if this was his and it's been shown, so fx.js doesn't show it too.
+// How hard each of his blows shakes the long bay (Dec 9, Adrian: the map moves with him): lamps, hooks, chains, grit (bayhall.js).
+// How hard his blows rock him on his tilt spring (Dec 10): + pitches him forward, - back.
+const KICK = { land: 1.8, jetland: 2.2, slam: 2.8, chargecrash: 3, beamfire: -2.6, mortar: -0.9, rocketup: -0.4, spinburst: -0.6, discswing: 1.6, jetup: -0.8 };
+const SHOCK = { barrelboom: 1.3, shellpop: 0.6, backfire: 0.8, hoistcrash: 1.2, hooklatch: 0.4, meltfire: 1.2, socketpull: 0.2, land: 0.6, slam: 1, jetland: 0.7, jetup: 0.2, chargego: 0.4, chargecrash: 1.15, chargehit: 0.6, dischit: 0.5, discswing: 0.3, shellboom: 0.95, rocketboom: 1, gasboom: 1.1, baybreak: 0.65, twowake: 0.6, twoshot: 0.9, mechstage: 1.3, beamfire: 0.5, vent: 0.45, mortar: 0.3, hatch: 0.15 };
 export function mechTrigger(f, now, bossId) {
-  // Dec 7: the new kit's events (mechfx.js).
+  if (SHOCK[f.k] && (f.k !== 'land' || f.id === bossId)) hallShock(f.x, f.y, SHOCK[f.k], now);
+  if (f.k === 'mortar' || f.k === 'rocketup' || f.k === 'beamfire') partKick(f.k, now);
+  if (KICK[f.k] && f.id === bossId) live.tiltV = (live.tiltV ?? 0) + KICK[f.k];
+  // Dec 9: his shells and rockets go off through sim.js's shared blast too; its generic flash and shock rings doubled mechblast.js's
+  // (a ring round every blast, the look Adrian turned down). His own blast is drawn once, by mechblast.js.
+  if (f.k === 'blast' && f.id === bossId) return true;
+  // Dec 7: the new kit's events (mechfx.js); Dec 9 the barrels, hoist, lens, mend, Meltdown.
+  if (rigTrigger(f)) return true;
   if (kitTrigger(f, now)) return true;
   if (f.id === bossId && f.k === 'shot') {
     // The cannon: a kick, a flash, a brass casing kicked out of the breech.
@@ -1369,7 +1904,8 @@ export function mechTrigger(f, now, bossId) {
     case 'crouch':
       play('hiss');
       play('lever');
-      for (const s of [-1, 1]) fxSmoke(x + s * 12, y - 6, f.nav ? 1 : 3, 1.3, STEAM);
+      // Dec 10: steam jets out low each side, not puffs.
+      for (const s of [-1, 1]) fxBurst(x + s * 14, y - 6, f.nav ? 2 : 7, 3.6, STEAM, 3.4, 18, -0.02, s);
       break;
     case 'slam':
       play('slamboom');
@@ -1379,7 +1915,6 @@ export function mechTrigger(f, now, bossId) {
       fxBurst(x, y - 3, 16, 8, ['#5b616a', '#3e434a', DUST[0]], 4, 32, 0.4);
       fxBurst(x, y - 3, 18, 9, [CREAM, GOLD], 2.6, 20, 0.2);
       fxRing(x, y - 6, 8, 70, CREAM, 300, 4);
-      for (let k = 0; k < 10; k++) fxBit(x + rand(-200, 200), view.t + rand(30, 90), rand(-0.3, 0.3), rand(0.8, 2), DUST[k % 2], rand(1.6, 3), 80, 0.03);
       marks.push({ k: 'crack', x, y, at: now, dur: 2000, seed: Math.floor(rand(1, 99)) });
       for (const b of loose) if (Math.abs(b.y - y) < 4) Object.assign(b, { vy: -rand(2.5, 5), vx: rand(-1.5, 1.5), rest: false });
       break;
@@ -1461,7 +1996,8 @@ export function mechTrigger(f, now, bossId) {
 // Called every snapshot of his fight. setSong ignores a song that's already playing.
 export function mechMusic(c, boss) {
   if (!c) return;
-  if (c.ph === 'fight' && boss) setSong(`mech${mechStage(boss)}`);
+  // Dec 10 (Adrian): one theme from his entrance's disc to the knockout, its layers by stage (audio.js 'mechfight').
+  if (c.ph === 'fight' && boss) (setSong('mechfight'), setMechTier(mechStage(boss)));
   else if (c.ph === 'wreck') setSong(c.t < WRECK.QUIET * STEPS_PER_SEC ? 'none' : 'mechend');
 }
 
@@ -1469,8 +2005,10 @@ export function mechMusic(c, boss) {
 
 const SEGS = 10;
 let hudShown = -1;
-export function armourHud(plates, boss) {
-  const plate = boss && plates.children[boss.id];
+// mc: the fight's live state; while his mend is coming (`ht`, Dec 9, Adrian: "shimmer on his hp ... about to heal") a light runs
+// along the bar and the plates the mend will weld back on (two, never past the half) pulse.
+export function armourHud(plates, boss, mc) {
+  const plate = boss && plates.querySelector(`.plate[data-id="${boss.id}"]`);
   if (!plate) return;
   let bar = plate.querySelector('.armour');
   if (!bar) {
@@ -1480,12 +2018,19 @@ export function armourHud(plates, boss) {
     for (let i = 0; i < SEGS; i++) bar.append(document.createElement('i'));
     (plate.querySelector('.plate-words') ?? plate).append(bar);
     hudShown = -1;
+    hudHeal = false;
   }
   const left = Math.ceil((boss.ar / MECH_ARMOUR) * SEGS);
   if (left !== hudShown) {
     [...bar.children].forEach((seg, i) => {
       const off = i >= left;
       if (off && !seg.classList.contains('off') && hudShown >= 0) seg.classList.add('crack');
+      // Dec 9: welded back on in stage 2.
+      if (!off && seg.classList.contains('off') && hudShown >= 0) {
+        seg.classList.remove('crack', 'mend');
+        void seg.offsetWidth;
+        seg.classList.add('mend');
+      }
       seg.classList.toggle('off', off);
     });
     if (hudShown >= 0 && left < hudShown) {
@@ -1496,7 +2041,18 @@ export function armourHud(plates, boss) {
     bar.classList.toggle('bare', left === 0);
     hudShown = left;
   }
+  const heal = mc?.ht > 0;
+  if (heal !== hudHeal || (heal && left !== hudHealAt)) {
+    hudHeal = heal;
+    hudHealAt = left;
+    bar.classList.toggle('heal', heal);
+    [...bar.children].forEach((seg, i) => seg.classList.toggle('due', heal && i >= left && i < Math.min(left + MEND_SEGS, SEGS / 2)));
+  }
 }
+let hudHeal = false;
+let hudHealAt = -1;
+// campaign.js MEND (14) of MECH_ARMOUR (70): two plates.
+const MEND_SEGS = 2;
 
 // ---------- The knockout, its own little film ----------
 // Seconds: the slow tip with seams popping (0-2), the dome blowing off and Greg leaping clear (2), the fall into the metal and the steam (2.8-4.4),

@@ -82,6 +82,8 @@ levels every frame; leave them as they are.
 - Ambient loops (the duct's `hum` every 3 s, the fan's `fanchop` on its blades, `wind` through a broken pane) only where their cause is on
   screen, and they stop when you leave it.
 - Under talk, keep sound sparse: one sound per beat of action, not a bed of noises.
+- A machine that runs on (Area 18's hall, Dec 9) is a bed: audio.js `setBeds({ name: level })` every frame, built once, fading out by
+  itself when no frame asks (so a screen change needs no clear). Its one-shots come from what makes them, by distance (sortart.js `earOf`).
 
 ## Area 2, as built (the worked example)
 
@@ -147,11 +149,40 @@ raid.js (the "Music" block after the `wind` cue), descent.js (the `tunnel`/`larc
 | Up at your boat, the snap, the drain | Riptide (`rodsfight`), 2.5 s crossfade, the water opening over 0.9 s | 1 |
 | His card, the face-off | Riptide | 0.8 |
 | His fight | Riptide (FIGHT!: 1.5 s fade if a Skip went past) | 1 |
-| Area 13's walk | Riptide carried, Low Tide in over 8 s (`carrySong`); the shark's two leaps on top, from their side and back (`playAt`, 0.32-0.45) | 1 |
-| The creak over the catch | Low Tide | 0.55 |
-| The cage's slam | cut dead (a cut on action) | |
-| The lamps to William's dart | Iron (`caged`), in over 1.2 s, out over 2.4 s | 1 |
+| Area 13's walk | Riptide carried, Low Tide in over 8 s (`carrySong`); the shark's leaps on top, from their side and back (`playAt`: `sharkbreach` 0.7, `sharksnap` 0.9, `sharkreentry` 0.55, Dec 9) | 1 |
+| The trap taking you (Dec 9, his: "when the cage trap triggers, music should change"; then "feels like a cut ... no cuts or stutters") | Low Tide crossfades into Sprung (`sprung`) over 1.6 s from the film's first frame; no slow-down on the dash beat (re-booking at half speed stumbled) | 1 |
+| The cage's slam | Sprung out over 0.8 s under the slam (was a dead cut); the bars ring on (`cagering`) | |
+| The lamps to William's dart | Iron (`caged`), in over 1.2 s, out over 2.4 s; 8 bars, so it never loops in the scene | 1 |
 | The cell | silent | |
+| Out of the cage: the run, the hall, Otto's lip, the train, room 6 (Dec 9, his: first "Cable Run's beats, synced"; then "so repetitive ... enemies are mad I escaped ... I really need to get out", his pick of my three: Pursuit layers) | No Way Out (`cagerun`), cut in as the cage bursts; its layers follow the chase, the run's moments jump it or hit on top (below) | 1 |
+
+Area 13's run, No Way Out (Dec 9; every note, number and cue mine, unheard). Layers (client.js `cageHeat`, every frame, `setSongLayers`):
+`near` 2 a dog or a man within 280 or the Garage's forklift awake (war drums, a stab every bar, the strings an octave up), 1 within 760,
+on the train or the rocket man up (kick and snare driving), 0 nobody close (a lighter beat, still running); it rises at once and falls
+only after 2 s. `fire` a rocket out or a round in the last half second (brass shouts on the offbeats). Measured (`song-meter.mjs`,
+`cagerun#near=2,fire`): near 2 with fire -25.7 dB, near 1 -26.0 (Cable Run -25.9), near 0 -31.5 (was -34.6 with the drums out: /rate,
+"don't drop into something boring"), the half time -27.5, the build -26.6; 2-7% over 1 kHz.
+
+Moments: `cueSong(step, now)` jumps it (`now` at once under a hit, else on the next bar line); `musicHit()` a braam now (a huge low brass
+chord blooming open on D, a deep war drum, the choir's breath); `musicRise(sec)` strings and air rising from now, `sec` long, cut at its
+end. Dec 9, his: the snare rolls and the boom-crash-honk hits were "childish", "no epicness, no adrenaline"; keep the song. So: no snare
+rolls or fills anywhere, the backbeat a war drum under a softer snare, the build war drums and swelling brass with a rise over its last
+two bars, a braam into each section, low brass under the chase, the choir in the lifted part, the shouts a power chord. Measured: the
+hit over the song -20.0 loudest 5% (the song -22.9; Juno, the fight ceiling, -21.3; the sniper -15.8), the build -26.2.
+
+| Moment | What | Where |
+| --- | --- | --- |
+| The first rocket leaves the tube | a rise over its flight (0.97 s) | client.js `cageCues` |
+| It blows the hall's west wall | the hit, the song lifted a half step (C, bar 16) | client.js `cageCues` |
+| You land on Otto's lip | the half time (D, bar 24) | knock.js |
+| His heave | the music to 0.1: the slam plays on its own | knock.js |
+| The slam throws you | level back, a 1 s rise over the fall | knock.js |
+| Onto the train's roof | the hit, the chase line on horns (B, bar 8) | client.js `cageCues` |
+| The horn (`WINDOW.warn`) | the build's last two bars, on the next bar line | client.js `cageCues` |
+| Through room 6's window | the hit, lifted again (C) | client.js `cageCues` |
+
+Left alone on purpose: the slammed door, the later rockets (the `fire` layer has them), Otto's two swings, the Garage's machines. The wall's
+slow motion doesn't slow the music (re-booking at half speed would kill the hit just played).
 
 Sounds measured Dec 6 (`!name`, loudest 5%): the swim's `stroke` -44.5, `kick` -47.7 (was -54.4, lost under everything), `lap` -49.9,
 `bubble` -45.3; the cave-in's `stonegroan` -37.5, `pebbles` -48 (was -51.8), `stonesplit` -19.4, `cavein` -12.3 (the music is out by
@@ -160,8 +191,53 @@ then); the flood's `pour` -39.3, `floodrush` -17.7; `bigsplash` -12.7 on its own
 Area 11's smithy and surge (Dec 6, played by distance, `playAt`): `smithtap` -37.6 alone, at most 0.55 (Vador's `anvil` is -26.6);
 `triphammer` -29.5 at 0.39; `surgewave` -26.1 at 0.6; `spill` -38.7 at 0.5.
 
+Area 13's catch and shark, sounds (Dec 9, his ask: the leap "looks so unreal", "all the ... sfx that would fit"; every sound mine, unheard).
+All in audio.js's "Area 13" block, most through `inHall` (a share sent into a small brick echo, carried by playAt's gain). Loudest 5%
+alone, the shot -15.6: `sharkbreach` -20.1 (×0.7 in play, was `bigsplash` -12.5 ×0.32), `sharksnap` -29.9 (was `jaws` -18.1: a take
+with a splash, wrong in the air), `sharkreentry` -15.7 (×0.55, the loudest of the three); the catch: `ropecreak` -32.5 (was `creak`
+-37.5, a sawtooth), `leverthrow` -25.7, `cageswing` -33.3 (was `whip`), `ropecut` -30.8 (was `chop` + `snap`), `cagering` -20.6 under
+`slam` -11.4, `lampon` -28.9 (was `tick` + `clank`), `rack` for the rifles (was `equip`'s ding), `bootstep` -35.4 (was `step` -40.5),
+`barsrattle` -32.1 (was `chain`), `holster` for the draw, `padlockping` -27.3 (was `gearhit`), `dartfire` -28.3 (was `whip`),
+`knockout` -34.5 (the shock's crackle as long as its arcs, then the heart slowing; was `laser`). Songs: Sprung -30.8 (Low Tide -34.4),
+Iron -28.6 at the lamps, -30.9 under the talk (was -32.8).
+
 Code: fishfilm.js (the music lines after `lastT = t` in `tick`), catch.js (the `m-` cues, always fired, even past a Skip), client.js
 (`caveSong`, `playSong`, `seaCarry`, `setScreen` clears the water).
+
+## Areas 14-15, Shade, as built (Dec 9)
+
+| Part | Song | Level |
+| --- | --- | --- |
+| The Drowned Way up to her gate (g3, x 5650) | Arena, as before | 1 |
+| Past her gate, her dark, the goal | Lanterns Out (`shadeway`), 3 s crossfade on the line | 1 |
+| Her entrance (entrance.js `shadeEntrance`; Dec 9, his: "it should be all this one") | Lanterns Out, carried; was silence, then Arena from the bats | 0.55 under the candles and heartbeats, 1 from the bat burst |
+| Her face-off | Lanterns Out, carried (her fight's `song` is the same, so nothing restarts) | 1 |
+| FIGHT! | The Shroud (`shadefight`), 2.5 s crossfade | 1, thinner as she loses lives (shroud.js `AMB`: 1 to 0.52) |
+| **She's unseen** (Adrian: "silent, really muted"): her vanish and its flickers between bolts (`iv` or `vr`) | The Shroud | 0.06 of the above, down in about 0.4 s; only her steps (`hushstep`, panned), her landing grit and your heart are left |
+| She shows | The Shroud, back up over about 1.5 s under `shadeout` (not when she comes out of a curl or a figure: those have `shadelunge` and her Procession's own) | as above |
+| Her body down to the absorb | as every boss (client.js), shroud.js holds off | 0.2 |
+| Into Area 16, her hall (Dec 9, his: the same in the Mechanic Cave before William's house) | The Shroud carried, Lanterns Out in over 8 s (`carrySong`) | 1 |
+| Area 16 from William's back door (homemap.js `HOUSE`, x 1500) on (Dec 9, his: "very very techy") | Clockwork House (`williamhouse`), 3 s crossfade at the door, carried up his lift | 1 |
+| "The Smoke" (William's entrance) | silence over 2.5 s (was a cut), Proof of Concept (`williamfight`) from his turn | 1 |
+| His fight (Dec 9, his: changing with his kit) | Proof of Concept; layers by williamsound.js `noteBench` (Greg, turret, laser charging) | 1 |
+
+Code: client.js `caveSong` (the `drown` and `factory` lines), the crossing in `drawWorld` and the `carrySong` into Area 16; entrance.js `shadeEntrance`; campaign.js her fight's `song`/`goSong`/`goFade`; shroud.js
+`note` (the `fought` lines).
+
+Her sounds (fx.js, shroud.js). Measured Dec 9, loudest 5% / peak, the sniper shot -15.6 / -1.6, `hitbig` -23.0 / -6.7:
+
+| Sound | When | Loudest 5% / peak | Was |
+| --- | --- | --- | --- |
+| `shadegone` | Her vanish (fx `vanish` when its owner is Shade; everyone else's keeps `smokebomb`) | -20.5 / -11.0 | `smokebomb`, the masked men's bomb |
+| `shadeout` | She shows (shroud.js) and steps out of her figure (`procout`) | -21.1 / -9.6 | nothing; `vanish` for the figure |
+| `snuffbolt` | Her bolt | -27.6 / -12.8 | the candle's `snuff`: the bolt's own sound had the same name and was overwritten since Nov 30 |
+| `shadebehind` | Behind You marks you (`lurkmark`) | -19.4 / -11.9 | `whisper` + `dread` (-15.1, louder than the shot's body; dread stays for Rods' film) |
+| `shadelunge` | Out of the curl (`lurkout`) | -24.1 / -11.8 | `vanish` + `swoosh` |
+| `shadecaught` | Shot in her curl (`lurkbreak`) | -24.2 / -7.2 | the candle's `snuff`, -41.6 |
+| `veilcut` / `veilfall` | The Veils cut, then down | -31.7 / -14, -28.5 / -15.5 | `tear` (78% hiss), `flap` |
+| `snuffcall` / `darkfall` | Snuff's call, the dark | -30.3 / -17.9, -22.8 / -12.8 | `drone` (49 Hz, -69, unheard on a laptop) / `snuff` |
+| `procrise` | The Procession's call, with `shroudfall` and `whisper` | -21.0 / -14.5 | `drone` |
+| `hushstep` | Her unseen steps | -42 / -25, centre 62 to about 130 Hz | all under 400 Hz: nothing on a phone |
 
 ## Measuring
 
@@ -186,6 +262,39 @@ the rest gets a `trim` on its `SONGS` entry (a fixed gain on its own bus), never
 | Low Tide (`rodscalm`) | -36.3 | -34.7 | 398 Hz | trim 1.25. Was -30.2 at 147 Hz (the deep swell and the drone swamping the harp): swell down to a third, the harp an octave up and brighter. Bars 5-8 (`@64`) -33.4; under water (`@64~`) -35.3 at 242 Hz, nothing over 1 kHz |
 | Iron (`caged`) | -36.6 | -32.8 | 311 Hz | trim 1.2 |
 | The Drowned Temple (`temple`) | -37.8 | -35.1 | 343 Hz | Dec 7, trim 0.95. Was -34.6 at the start and -30.3 at the answer (peak -16.6, near the shot) with trim 1.3: trim down, the full-chord voices, horn and cello lowered. Mossglass beside it -37.9 at the start; bar 9 (`@128`) -34.4, the answer (`@200`) -35.7, peak -21.8 |
+
+| Lanterns Out (`shadeway`) | -37.6 | -34.4 | 461 Hz | Dec 9, trim 1.5. Was -31.8 at 86 Hz (a sine an octave under the drone swamping it): sub cut to under a third. Bars 9-12 (`@128`) -35.6, the lullaby's return (`@200`) -36.7, peak -20.4 |
+| The Shroud (`shadefight`) | -33.9 | -31.9 | 639 Hz | Dec 9, trim 1.3: a calm fight, under every other fight and over Low Tide. Same sub fix (was -30.3 at 166 Hz) |
+
+William (Dec 9, mine, unheard). Songs (`song-meter.mjs`, layers held on with a copy that calls `setSongLayers` every 100 ms):
+
+| Song | RMS | Loudest 5% | Centroid | Note |
+| --- | --- | --- | --- | --- |
+| Clockwork House (`williamhouse`) | -37.9 | -34.2 | 326 Hz | trim 1.6, level with Lanterns Out (-38.4) |
+| Proof of Concept (`williamfight`) | -26.8 | -21.5 | 490 Hz | trim 3.2 (was -37.2). Horns (`@128`) -23.9 / -21.1; breakdown (`@256`) -25.1 (was -48 before its cello, glass and sequencer went up) |
+| + Greg / + turret / + laser | -24.5 / -23.6 / -25.5 | -20.8 / -20.9 / -21.3 | 549 / 618 / 509 Hz | measured before the turret's ping and Greg's drums were trimmed |
+
+Lantern Row's four (Dec 11, mine, unheard; docs/music.md). Three rounds: the town 1.5 dB over the other calm songs (trim 0.85);
+Mae's big drum spiking 6.3 dB over her RMS (drums down, pads up, trim 1.4) and her lantern hit peaking -8.1 (down); Kalpe 1% over 1 kHz
+(the shakuhachi opened, shamisen and rope brighter, his answer's horns up an octave out of the mud).
+
+| Song | RMS | Loudest 5% | Peak | Centroid | Note |
+| --- | --- | --- | --- | --- | --- |
+| Lantern Row (`lantern`) | -36.0 | -32.9 | -20.2 | 430 Hz | trim 0.85, level with Low Tide (-36.2). Bar 17 (`@256`) -35.1 |
+| Five Eaves Dance (`maefight`) | -27.9 | -22.8 | -11.1 | 564 Hz | trim 1.4. The glide (`@128`) -29.9; the lanterns (`@256`) -26.4 / peak -9.2 |
+| The Aura (`kalpefight`) | -27.9 | -21.8 | -11.8 | 302 Hz | trim 1. The answer (`@128`) -26.7 at 343 Hz; the shadow (`@256`) -31.0; the hawk (`@384`) -25.0 |
+| The Vow (`vowfight`) | -24.6 | -21.1 | -10.0 | 314 Hz | trim 1, the loudest of the four, level with Bedrock (-24.2). Both (`@128`) -24.5; the vow (`@256`) -27.7; the lift (`@384`) -23.6 / peak -9.1 |
+
+His sounds, loudest 5% / peak (the shot -15.6 / -1.9, the pistol -26.5 / -8.6, `hitbig` -23.6 / -7.9): `gregcall` -27.3 / -10.7,
+`gregbite` -27.3 / -5.9, `gregout` -33.2, `turretdeploy` -25.6, `turretlock` -32.8 (96% over 1 kHz: a tell over the music; was -43.8),
+`turretfire` -26.9, `turretding` -32.1, `turretdie` -22.8, `wremote` -33.1 (was -43.9), `lasercharge` -28.9 (was -21.4, mostly 62 Hz),
+`laserbeam` -20.1 / -4.9, 10% over 1 kHz (was -16.3 / -1.2 and 2%: level with the shot and all sub), `lasersear` -32, `dogbark` -27.0.
+The house's one-shots (then scaled by distance, earOf): `camfocus` -32.5, `camservo` -36.5, `beamon` -40.7, `pant` -41, `claws` -45.9,
+`dogsnore` -42.5 (18% over 1 kHz; the old `snore` 5%), `sawup` -35.1, `sawcut` -36.2, `moltenpour` -32.7. Beds at level 1 (setBeds,
+then scaled): `relaybank` -45 (×0.8), `fall` -36.4 (×0.4, so about -44: "subtle only"), `furnace` -41.2 (×0.7), `chainline` -42.9 (×0.6),
+`lasers` -42.4 (×0.8), `housemotor` -42.5 (×0.7). Later Dec 9: `liftgo` -32.0, `liftstop` -28.2 (was -23.6), `elevator` bed -39.8 (×0.9, 27% over 1 kHz), `laserout` -43.2 and `laserin` -44.5 (was -50: lost under the hum).
+
+Dec 9, Mech William's molten pit (longbay.js, unheard, not measured): the `lava` bed at 0.7 while the pit is drawn; `lavapop` (min gap 0.15 s) per bubble that bursts on screen, panned to its side, 0.35 to 0.8 by nearness.
 
 ## Checking it
 

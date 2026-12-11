@@ -1,7 +1,7 @@
 // Area 18's store bay (Dec 7, Adrian): left out of the Workbench, a trolley on wheels. J at either end takes hold of it, A and D walk it
 // along (sim.js `ct`: slower, facing it, no jump), J again lets go and it stays. Climb onto it to reach the vent high in the back wall,
 // the only way out; J standing on it under the vent goes in (the room's goal; client.js plays ventin.js). Numbers mine.
-// Driven by campaign.js createRoad like sluicerun.js: `keys` before the step, `after` it, `fell`, `camp`. cfg is SEARCH_ROAD's `store`.
+// Driven by campaign.js createRoad like huntrun.js: `keys` before the step, `after` it, `fell`, `camp`. cfg is SEARCH_ROAD's `store`.
 import { KEY, WALL_H, WALL_W } from './sim.js';
 
 // How close to its end you must stand to take hold, and to the vent to climb in.

@@ -1,0 +1,174 @@
+<!doctype html>
+<!-- Dev (Dec 10, later): Area 13's Garage frame by frame, for /rate on what moves (the forklift, the racks, the junk, the men, a catch,
+     the reward room). The real rules (garagerun.js) run with you moved by a script at full run; the room is drawn every 1/60 s (so the
+     debris and the easing run as in play) and the frames asked for are laid out in a grid with their times.
+     ?from=4000 where you start (the room's x, on the floor)   &fork=-700 the forklift's start from you   &v=4 its speed
+     &stop=110 the step you stop at (you stand)   &at=180 the first frame's step   &n=12 frames   &every=100 ms between them
+     &dx=120 the camera's lead   &zoom=1   &w=640&h=360 each frame   &cols=3   &end=1 straight to the room past the door   &loot=1 the
+     chest opened   &grate=1 J at the grate   &jump=4300,4560 steps where you jump (Space)   &cy=-120 the camera's height over the floor -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Garage sheet</title>
+<style>
+  body { margin: 0; background: #0b0b0c; color: #c9b98a; font: 600 12px Sora, system-ui, sans-serif; padding: 8px; }
+  #grid { display: grid; gap: 6px; }
+  figure { margin: 0; background: #000; border: 2px solid #26262b; }
+  figcaption { padding: 3px 6px; background: #141416; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<div id="grid"></div>
+<!-- The game's own entry first, so its modules load in play's order (a page that imports garage.js straight off reaches killpit.js
+     before sim.js's maps are made); its own start fails here with no page round it, which is fine. -->
+<script type="module" src="client.js"></script>
+<script type="module">
+  const { KEY, PH } = await import('./sim.js');
+  const { createGarage, roomTop } = await import('./garagerun.js');
+  const { SILL, BAY, GFORK } = await import('./clockmap.js');
+  const { drawGarageBack, drawGarageFront, drawGarageLight } = await import('./garage.js');
+  const { hero } = await import('./climb.js');
+  const { STATES } = await import('./sniper.js');
+  const q = new URLSearchParams(location.search);
+  const num = (k, d) => (q.has(k) ? +q.get(k) : d);
+  const W = num('w', 640);
+  const H = num('h', 360);
+  const zoom = num('zoom', 1);
+  const cols = num('cols', 3);
+  const n = num('n', 12);
+  const every = num('every', 100);
+  const at = num('at', 0);
+  const stop = num('stop', 1e9);
+  const jumps = (q.get('jump') ?? '').split(',').filter(Boolean).map(Number);
+  document.getElementById('grid').style.gridTemplateColumns = `repeat(${cols}, ${W}px)`;
+  const game = { fx: [], walls: [], bullets: [], nextId: 1 };
+  const me = { x: num('from', 4000), y: SILL, g: true, vx: 0, vy: 0, f: 1, ds: 0 };
+  const PX = 0;
+  let pressed = 0;
+  const gar = createGarage({ game, me, keys: () => pressed });
+  gar.enter(PX);
+  const S = () => gar.state();
+  Object.assign(S().fork, { x: me.x + num('fork', -700), v: num('v', 4), wait: 0 });
+  // The room woken (as if you'd stepped down onto its floor), the forklift where asked.
+  {
+    const was = { x: me.x, y: me.y };
+    Object.assign(me, { x: BAY.office[1] + 40, y: SILL, g: true });
+    gar.after();
+    Object.assign(me, was);
+    Object.assign(S().fork, { x: was.x + num('fork', -700), v: num('v', 4), wait: 0 });
+  }
+  // &end=1: the end film run (its throw, the shutter), then you in the reward room with it yours, the forklift against the door.
+  if (q.has('end')) {
+    Object.assign(me, { x: BAY.throwBy + 2, y: SILL, g: true });
+    gar.after();
+    Object.assign(me, { x: BAY.door.x + 120, y: SILL });
+    Object.assign(S().fork, { x: GFORK.max, v: 0 });
+    for (let k = 0; k < 80; k++) gar.after();
+    S().end.over = true;
+  }
+  // &chest=step, &grate=step: J at the chest, then at the grate, at those steps (you walk to each first).
+  const chestAt = num('chest', -1);
+  const grateAt = num('grate', -1);
+  // You by script: full run (or the end film's keys), a jump where asked, gravity onto the room's floors.
+  let vy = 0;
+  let jumpT = -1;
+  function moveYou(t) {
+    const k = gar.keys(KEY.RIGHT);
+    const down = S().down;
+    if (down) return;
+    let vx = 0;
+    if (S().end && !S().end.over) vx = k & KEY.RIGHT ? 6.5 : 0;
+    else if (!q.has('end') && t < stop) vx = 6.5;
+    if (me.ds > 0) {
+      vx = 22;
+      me.ds--;
+    }
+    if (q.has('end')) vx = 0;
+    const floor = SILL + roomTop(me.x - PX, S().decks, S().junk.map((o) => o.dead === null));
+    if ((jumps.includes(t) || k & KEY.JUMP) && me.g) [vy, me.g] = [-16.8, false];
+    me.x += vx;
+    if (!me.g) {
+      vy += 1.6;
+      me.y += vy;
+      const f2 = SILL + roomTop(me.x - PX, S().decks, S().junk.map((o) => o.dead === null));
+      if (me.y >= f2 && vy > 0) [me.y, me.g, vy] = [f2, true, 0];
+    } else {
+      if (floor > me.y + 2) me.g = false;
+      else me.y = floor;
+    }
+  }
+  // The frames.
+  const main = document.createElement('canvas');
+  main.width = W;
+  main.height = H;
+  const g = main.getContext('2d');
+  const shots = Array.from({ length: n }, (_, i) => at * (1000 / 30) + i * every);
+  const last = shots.at(-1);
+  let step = 0;
+  let camX = me.x;
+  let camY = SILL + num('cy', -120);
+  const seen = () => true;
+  const youWas = [];
+  for (let ms = 0, si = 0; ms <= last + 1; ms += 1000 / 60) {
+    while (step * (1000 / 30) <= ms) {
+      youWas[0] = { x: me.x, y: me.y };
+      moveYou(step);
+      if (chestAt >= 0 && step >= chestAt - 30 && step < chestAt) me.x += Math.sign(BAY.chest - me.x) * Math.min(6.5, Math.abs(BAY.chest - me.x));
+      if (grateAt >= 0 && step >= grateAt - 40 && step < grateAt && !me.hid) me.x += Math.sign(BAY.grate - me.x) * Math.min(6.5, Math.abs(BAY.grate - me.x));
+      pressed = step === chestAt || step === grateAt ? KEY.SHOOT : 0;
+      gar.after();
+      step++;
+    }
+    const u = ((ms % (1000 / 30)) / (1000 / 30));
+    if (ms + 1000 / 60 < shots[si]) {
+      // Drawn anyway (the debris and easing run on the frame's clock), not kept.
+      draw(ms, u);
+      continue;
+    }
+    draw(ms, u);
+    const fig = document.createElement('figure');
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    c.getContext('2d').drawImage(main, 0, 0);
+    const cap = document.createElement('figcaption');
+    const f = S().fork;
+    cap.textContent = `${Math.round(ms)} ms · step ${step} · you ${Math.round(me.x)} · fork tips ${Math.round(f.x + GFORK.forks[1])} v ${f.v.toFixed(1)} p ${f.p.toFixed(2)}${S().down ? ' · caught ' + S().down.ph : ''}`;
+    fig.append(c, cap);
+    document.getElementById('grid').append(fig);
+    if (++si >= shots.length) break;
+  }
+  function draw(ms, u) {
+    const now = ms + 10000;
+    const gr = gar.camp();
+    const yx = youWas[0] ? youWas[0].x + (me.x - youWas[0].x) * u : me.x;
+    const yy = youWas[0] ? youWas[0].y + (me.y - youWas[0].y) * u : me.y;
+    camX += (yx + num('dx', 120) - camX) * 0.12;
+    const view = { l: camX - W / 2 / zoom, t: camY - (H / 2) / zoom, w: W / zoom, h: H / zoom };
+    g.setTransform(zoom, 0, 0, zoom, -view.l * zoom, -view.t * zoom);
+    g.fillStyle = '#0a0a0e';
+    g.fillRect(view.l, view.t, view.w, view.h);
+    drawGarageBack(g, PX, seen);
+    drawGarageFront(g, PX, gr, seen, now);
+    // You (the game's own figure, turned when caught).
+    if (!me.hid) {
+      g.save();
+      const dn = gr?.dn;
+      if (dn && dn[0] === 'fork') {
+        g.translate(yx, yy - PH / 2);
+        g.rotate(dn[2] / 100);
+        g.translate(-yx, -(yy - PH / 2));
+      }
+      const P = !me.g ? STATES.air[1](3) : ms / 1000 < stop / 30 ? STATES.run[1](Math.floor(ms / 50) % 12) : STATES.idle[1](0);
+      hero(g, yx, yy, { f: 1, P }, now);
+      g.restore();
+    }
+    drawGarageLight(g, PX, gr, view, now, null);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  document.title = 'ready';
+</script>
+</body>
+</html>

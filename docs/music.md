@@ -86,9 +86,10 @@ frame; client.js `endTalk` hands over to the fight's song on FIGHT! (the stop's 
 
 | Name | Key | Where |
 | --- | --- | --- |
-| The Pit | `pitstalk` | "Already There": cut in from black, the walk along the lip, the look across, the way down; fades out over 2.2 s as your dot comes |
-| (silence) | | The dot on him and both talks: a held breath (heartbeats, his breath) |
-| The Hunt | `pithunt` | From his rise out of the ferns (1.6 s fade in): his drop, the cord, the traps, the card; 0.8 under his last line and the face-off |
+| The Pit | `pitstalk` | "The Wallow" (Dec 9): in from Area 7's song (3 s), the walk along the lip, the look down, the way down; out over 1.4 s as you land in the mud |
+| (silence) | | In the mud: the croc's eye opening, a heartbeat, a hiss |
+| The Chase | `pitchase` | Dec 9, the run (in over 0.3 s): 140 bpm, D minor, kick on every beat, booms, a pluck ostinato, horn stabs, a crash every 4 bars; till just after the landing |
+| The Hunt | `pithunt` | From the landing (2.6 s crossfade): the bush, his rise, the talk (0.8 under it), the throw, the rifle, the card |
 | The Poacher | `poacher` | His fight, on FIGHT!. 24 bars, 50 s: the hook, a lift, a breakdown and build |
 
 ## Area 7 · Rootwater
@@ -159,23 +160,69 @@ mine, unheard. E minor; one theme (four bars) and its answer.
 | Low Tide | `rodscalm` | Area 11 from the drains' brick (sunkmap.js `SEAM`, 3 s crossfade off Mossglass) until the floor cracks (stopped there; silent through the gear chooser and down the shaft, Dec 6); back in over 3 s just after the plunge, **under the water muffled** (audio.js `setUnderwater`) until the gasp at your boat; Area 13's walk up to the cage. 64 bpm, 16 bars, 60 s: a harp rolling up and down the chord like a swell, surf washing in every two bars, a bell buoy, deep water under it (1-4); the theme on a cello (5-8); a far horn calling and sinking, a rubbed glass (9-12); the answer on the cello over low voices (13-16). No drums |
 | Riptide | `rodsfight` | From your coming up at your boat (2.5 s crossfade), the drain, his card (0.8 under the face-off), his fight (FIGHT! brings it in over 1.5 s after a Skip), carried into Area 13 under Low Tide. 132 bpm, 32 bars, 58 s: the sea's 3+3+2 on a big drum and two middle drums, low strings running it, a ship's bell on each part; the hook on horns like a shanty (1-8), into A minor with the voices (9-16); a breakdown, the harp rolling, the calm theme on a far horn at the calm song's pace (17-22), a build (23-24); the answer on horns and voices (25-32) |
 | (cut) | | Area 13's catch: Low Tide dips at the creak and dies on the cage's slam |
-| Iron | `caged` | From the hall's lamps snapping on till William's dart (out over 2.4 s); the cell is silent. 56 bpm, 4 bars: a low E, an iron toll every other bar, a slow pulse like a heart, a glass note rubbing a half step over it |
+| Sprung | `sprung` | Area 13's catch, crossfaded in from Low Tide over 1.6 s as the trap takes you, out over 0.8 s under the cage's slam. 100 bpm, 2 bars: low cellos on E and F, strings trembling in sixteenths and climbing a half step every eighth E to B over a quickening heart, a glass F over the E (Dec 9) |
+| Iron | `caged` | From the hall's lamps snapping on till William's dart (out over 2.4 s); the cell is silent. 56 bpm, 8 bars (Dec 9, was 4): a low E, an iron toll every other bar, a slow pulse like a heart, a glass note rubbing a half step over it; a cello walk from bar 1 (William coming in), low strings in eighths and a far drum from bar 5 (the talk) |
 
-## Area 6 on
+## Areas 14-15 · Shade
 
-Every fight and road without its own song plays **Arena** (`fight`), as do PvP and Practice (Bourbon has his own since Dec 6; Areas 9 and 11 play Mossglass in the big cave; Areas 11-13 and Rods have Low Tide and Riptide). With their own:
+Dec 9, Adrian: the Drowned Way after her gate "very very spooky", her fight "the spookiest but calmest", the music "silent, really muted"
+while she's invisible, then back as she comes out with a sound that reveals her; good sounds for her kit. No pitches this time (he asked
+straight for it). Every note, sound and level mine, unheard. D minor, one theme: her lullaby on a music box, its fourth note up the wrong
+one (G sharp, the tritone off D); every sound of hers rings on the songs' two cold notes (high D and E flat).
 
 | Name | Key | Where |
 | --- | --- | --- |
-| Beasts Loose | `chase` | The run out of the cage (Area 13) |
-| Iron Procession I, II, III | `mech1` `mech2` `mech3` | Mech William by stage |
-| Cooling Plates | `mechend` | After his knockout |
-| Lantern Row | `lantern` | The town and the stair |
+| Lanterns Out | `shadeway` | The Drowned Way from her gate (its last, x 5650, client.js `caveSong`: a 3 s crossfade over the line), on through her entrance (lower under the dark) and her face-off (her fight's `song`), and again in Area 16 from her hall up to William's back door (Dec 9, his). 50 bpm, 16 bars, 77 s, no beat: a low D held, two cold glass notes a semitone apart rubbing, breaths left and right (1-4); a slow heartbeat, the lullaby far off on the music box (5-8); voices sliding down a semitone, a cello (9-12); the lullaby again stopping on its G sharp, a far door (13-16) |
+| The Shroud | `shadefight` | Her fight: fades in over 2.5 s on FIGHT! (`goSong`, `goFade`). 60 bpm, 16 bars, 64 s: a heartbeat twice a bar, her voices humming the chord, a low bowl every four bars, the lullaby slowed to half on rubbed glass (1-8); the music box over a trembling string (9-12); the answer on the glass, a cello (13-16). In the fight shroud.js takes it down to 6% while she's unseen |
+
+## Areas 16-17 · William
+
+Dec 9, Adrian: his house "very very techy", his fight "a techy genius vibe", the music changing while Greg, his turret or his laser is
+out. Every note mine, unheard. B minor, one idea: his blueprint, five notes (F sharp, B, C sharp, A, F sharp).
+
+| Name | Key | Where |
+| --- | --- | --- |
+| Clockwork House | `williamhouse` | Area 16 from his back door (homemap.js `HOUSE`, a 3 s crossfade off Lanterns Out) to his lift, on up the lift, out over 2.5 s as "The Smoke" starts. 84 bpm, 16 bars, 46 s, no lead, no drums: an escapement ticking left and right on the eighths, a soft pulse on the beat, a sequencer cycling the chord with its filter opening and shutting over eight bars, relays clicking in the walls, two data blips, the idea far off on glass; a cello under 9-16 |
+| Proof of Concept | `williamfight` | His fight, from his turn in "The Smoke" (campaign.js `song`). 128 bpm, 24 bars, 45 s: hats, a plucked bass, the sequencer bright, strings; the idea on a bright pluck (1-8), on horns opened out (9-16); a breakdown on glass and cello (17-20); a snare-roll build (21-24). **Layers** (williamsound.js → `setSongLayers`): Greg loose, the bass and two low drums gallop; a turret up, a radar ping and a counter-sequence from its side; a laser charging, the kick out, the bass on the root in sixteenths, the snare rolling up |
+
+## Area 6 on
+
+Every fight and road without its own song plays **Arena** (`fight`), as do PvP and Practice (Bourbon has his own since Dec 6; William since Dec 9; Areas 9 and 11 play Mossglass in the big cave; Areas 11-13 and Rods have Low Tide and Riptide; Shade has hers since Dec 9). With their own:
+
+| Name | Key | Where |
+| --- | --- | --- |
+| No Way Out | `cagerun` | The run out of the cage (Area 13), Dec 9: 132 bpm, 32 bars (58 s), D with its flat second; a string ostinato, the chase line on horns, lifted a half step, half time and a build; layers by how close they are and who's firing, cued to the run's moments (docs/mix.md "Area 13's run") |
+| Iron Lungs | `mechfight` | Mech William, Dec 10: from the disc in his entrance "Freight" to the knockout, one hip-hop theme (92 bpm half time, Juno's kit, an anvil and servo ticks, a low brass riff, the hook every 16 bars) that grows by stage (`setMechTier`: sixteenth hats, strings and toms in 2; a choir, timpani and trumpets in 3) |
+| Iron Procession I, II, III | `mech1` `mech2` `mech3` | Off since Dec 10 (kept) |
+| Cooling Plates | `mechend` | Off since Dec 10 with the old ending (kept) |
+| Lantern Row | `lantern` | The town and the stair (Dec 11, "Lantern Row's four" below); a 3 s crossfade to and from The Roofs |
 | The Roofs | `roofs` | Its roofs, the masked men |
-| Five Eaves Night | `eaves` | Mae's fight, Mae & Kalpe's |
-| Kalpe | `kalpe` | His fight, "The Duel" after the freeze, the rescue's bridge talk |
+| Five Eaves Dance | `maefight` | Mae's fight (Dec 11) |
+| The Aura | `kalpefight` | Kalpe's fight (Dec 11) |
+| The Vow | `vowfight` | Mae & Kalpe's fight (Dec 11) |
+| Five Eaves Night | `eaves` | Mae's fight and Mae & Kalpe's until Dec 11; kept, off |
+| Lantern Row (old) | `lanternold` | The town until Dec 11; kept, off |
+| Kalpe | `kalpe` | "The Duel" after the freeze, the rescue's bridge talk (his fight until Dec 11) |
 | Ashes | `ashes` | After the crane, "The Duel" before the freeze, the Hidden Valley road |
 | The Tea | `vow` | "The Tea's Hot" |
+
+## Lantern Row's four
+
+Dec 11, Adrian: four songs, one theme: the town calm, Mae, Kalpe ("different but same theme"), and the two of them "the most epic one,
+most highest note"; "analyze the map, their personality and skills". No pitches (he asked straight for it). Every note and level mine,
+unheard. One eight-bar theme, **the rite** (a call and its answer), written in steps of a five-note scale (audio.js `RITE`, `riteLine`)
+so each song sings it in its own: the town and Mae in **yo** (D E G A B, warm), Kalpe in **in** (D Eb G A Bb, cold: the half steps,
+the tritone on the V), the pair in in until their last eight bars lift a whole step into yo. The chords are written the same way and
+turn with the scale. Highest notes: the town and Mae E6, Kalpe Eb6, the pair F#6 (checked by script). Instruments from the Japanese
+festival band and the old chamber trio (research, Dec 11): festival flute with graces (`fue`), shakuhachi bending up into each note
+(`shaku`), shamisen slaps (`snap`), shime-daiko (`shime`), the zither, the big and middle drums, the voices.
+
+| Name | Key | Where |
+| --- | --- | --- |
+| Lantern Row | `lantern` | The town and the stair. 72 bpm, 24 bars, 80 s, no beat: the rite on the flute, low, over the zither in quarters (1-8); the zither takes it, a festival a few streets off (its little drum and bell, far right) (9-16); the flute an octave up, a cello (17-24). Water every two bars, wind bells, the temple bell every eight |
+| Five Eaves Dance | `maefight` | Mae's fight. 120 bpm, 24 bars, 48 s, yo: her 3+3+2 (the Twirl) on the bass, zither and little drum, her fans snapping on the backbeat, a zither run every fourth bar (1-8); the glide: drums away, the rite at half speed over held strings, a cello, glass bells drifting up, air under the umbrella (9-16); the lanterns: both big drums and a rush of air, the rite with a horn under it, a roll back (17-24) |
+| The Aura | `kalpefight` | Kalpe's fight. 138 bpm in half time, 32 bars, 56 s, in: a low brass hit, then one heavy drum a bar and the rest held back (his ego, the space round him), his shadow steps (middle drums off the beat, either side), the rope in low sixteenths on the half step, shamisen slaps; the rite at half speed on the shakuhachi (1-8); the answer on horns, his men's voices (9-16); his shadow: a heartbeat, the rite at full speed on the shamisen, smoke (17-24); a zipline rise into the Falling Hawk: everything, the rite on shakuhachi and horns, a flute's cry diving (25-32) |
+| The Vow | `vowfight` | Mae & Kalpe. 144 bpm, 32 bars, 53 s: his half, the rite on horns over his rope and the full drum section, the voices (1-8); both: her flute an octave up and his shakuhachi half a bar behind (a canon), her 3+3+2 over his rope (9-16); their vow: a heartbeat, the zither, the answer at half speed on his shakuhachi with her flute two steps over it, the drums gathering, a rise (17-24); up a whole step into yo, everyone, voices full, the flute to F#6 and ending held on the high E (25-32). The loop drops back a step to D under a brass hit |
 
 ## Menus
 
@@ -183,4 +230,4 @@ Procession (`menu`): title, menus, campaign map, the cage room's lit part.
 
 ## Written, not in the game
 
-`sides` Brass on the Rails (old side by side), `dropbuild` Gear Up Build, `brute` Champion's Walk (Juno's first fight music), `climb` / `climbhold` The Old Climb, `elegy` The Limp, `intro` Nocturne (unhooked intro).
+`chase` Beasts Loose (the old run out of the cage, off Dec 9), `sides` Brass on the Rails (old side by side), `dropbuild` Gear Up Build, `brute` Champion's Walk (Juno's first fight music), `climb` / `climbhold` The Old Climb, `elegy` The Limp, `intro` Nocturne (unhooked intro).

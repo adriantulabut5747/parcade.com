@@ -9,7 +9,7 @@
 // behind them. Daylight only at the mouth and down the Garden's hole; the rest is Emman's lamps and dim moss.
 // Adrian's: the cave's look is its own, floating stones only there, the last hall looks like any other part of it. Every shape, colour and
 // number mine, unseen.
-import { sprite, stamp } from './heroes.js';
+import { CREAM, labelSprite, sprite, stamp } from './heroes.js';
 import { TAU, canvas, clamp01, glow, mix, seeded, vgrad, hgrad } from './paint.js';
 import { DZ, VY, onPlane, pr, sOf, yAt } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
@@ -1602,7 +1602,7 @@ function deckSprite(x0, x1, y, kind) {
 const frameSprite = () => {
   const L = LIFTS[0];
   return sprite('msframe', [L.x - 40, L.high - 170, L.w + 80, 520], (g) => {
-    for (const x of [L.x - 10, L.x + L.w + 10]) logV(g, x, L.high - 136, L.low - 4, 11, 0);
+    logV(g, L.x - 10, L.high - 136, L.low - 4, 11, 0);
     beam(g, L.x - 26, L.high - 132, L.x + L.w + 26, L.high - 130, 12, [112, 80, 50]);
     beam(g, L.x - 8, L.high - 96, L.x + 18, L.high - 124, 5, [96, 68, 44]);
     beam(g, L.x + L.w + 8, L.high - 96, L.x + L.w - 18, L.high - 124, 5, [96, 68, 44]);
@@ -1612,9 +1612,32 @@ const frameSprite = () => {
       ell(g, '#c69a5c', x + 1, L.high - 119, 4, 4);
       ell(g, '#1a120b', x, L.high - 118, 1.8, 1.8);
     }
-    for (const x of [L.x - 10, L.x + L.w + 10]) for (let k = 0; k < 4; k++) seg(g, '#b59a66', 1.6, [[x - 8, L.high - 128 + k * 3], [x + 8, L.high - 130 + k * 3]]);
+    for (let k = 0; k < 4; k++) seg(g, '#b59a66', 1.6, [[L.x - 18, L.high - 128 + k * 3], [L.x - 2, L.high - 130 + k * 3]]);
   });
 };
+// Its right post, with its lashing, stands nearer than you (Dec 10, Adrian: it overlays you, so you go in through the frame); drawn over
+// everyone by mosslife.js `drawMossOver`.
+const nearPost = () => {
+  const L = LIFTS[0];
+  const x = L.x + L.w + 10;
+  return sprite('msframepost', [x - 20, L.high - 170, 40, 520], (g) => {
+    // Planted on the floor's near half, lower than your feet, as a nearer thing stands.
+    ell(g, 'rgba(6,8,6,.5)', x + 1, L.low + 10, 11, 3);
+    logV(g, x, L.high - 136, L.low + 10, 11, 0);
+    for (let k = 0; k < 4; k++) seg(g, '#b59a66', 1.6, [[x - 8, L.high - 128 + k * 3], [x + 8, L.high - 130 + k * 3]]);
+    // Turf grown up round its foot.
+    for (let k = 0; k < 9; k++) {
+      const bx = x - 9 + k * 2.3;
+      seg(g, rgb(blend(MOSS[0], MOSS[1], (k % 3) / 2)), 1.4, [[bx, L.low + 11], [bx + (k % 2 ? 2.5 : -2), L.low + 3 - (k % 4) * 1.8]]);
+    }
+  });
+};
+// you: your position and name tag, stamped again over it (heroes.js puts it 66 over your feet), so the post never cuts it.
+export function drawLiftPost(g, l, right, you) {
+  if (LIFTS[0].x + 160 > l && LIFTS[0].x - 80 < right) stamp(g, nearPost());
+  const x = LIFTS[0].x + LIFTS[0].w + 10;
+  if (you?.label && Math.abs(you.x - x) < 70) stamp(g, labelSprite(you.label, CREAM), you.x, you.y - 66);
+}
 const raftSprite = () =>
   sprite('msraft', [-52, -12, 104, 34], (g) => {
     // Pine logs side by side seen a little from above, their cut ends to you.

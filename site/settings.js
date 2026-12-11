@@ -147,7 +147,7 @@ const CONTROLS = [
   ['skill2', 'Skill 2'],
   ['dash', 'Dash'],
 ];
-const STORE = 'parcade-touch-layout';
+const STORE = 'parcade-touch-layout-2'; // -2 since Ink's layout A (Dec 10): old offsets were from the old spots
 let layout = {};
 try {
   layout = JSON.parse(localStorage.getItem(STORE)) ?? {};

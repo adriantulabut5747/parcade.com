@@ -5,6 +5,7 @@ import { stampSoldier } from './soldier.js';
 import { heldRifle, setOutfit, sniperBody, sniperReach as newSniperReach, stampSniper } from './sniper.js';
 import { kenBody, stampKen } from './ken.js';
 import { folkBody } from './folk.js';
+import { CAST, TOWN_ITEMS, townItem } from './townfolk.js';
 import { emmanBody, stampEmman } from './emman.js';
 import { mossBody, stampMoss } from './moss.js';
 import { rodsBody, stampRods } from './rods.js';
@@ -25,7 +26,7 @@ export const KALPE_RED = '#ff5a4d';
 // Speakers on the other side (Adrian, Nov 18): their name on a bubble or subtitle is red, everyone else's gold.
 const FOES = new Set(['the boss', 'boss', 'big juno', 'vic', 'mafia man', 'glen', 'dale', 'sam', 'lou', 'ron', 'illusionist', 'the illusionist', 'euan',
   'soldier', 'ken', 'ken’s boy', 'trapper', 'emman', 'bourbon', 'little one', 'rods', 'guard', 'shade', 'william', 'mech william', 'watchman', 'greg',
-  'mae', 'kalpe', 'masked man', 'dusk', 'calli', 'aquilles', 'vi']);
+  'mae', 'kalpe', 'masked man', 'dusk', 'calli', 'otto', 'aquilles', 'vi']);
 // Harrow's name in blue (Adrian, Nov 20).
 const BLUES = new Set(['harrow', 'general harrow']);
 export const nameInk = (who) => {
@@ -2794,8 +2795,11 @@ function folkItem(g, k, fr) {
 }
 
 // pose: 'stand', 'walk' (fr is the step), 'sit' (on the square's bench), 'cower' (someone shot near them). On the reworked body (folk.js, Nov 15).
+// k may be one of Lantern Row's cast (townfolk.js CAST, Dec 11): their own look and what they hold.
 function townsfolk(g, k, fr, pose = 'stand') {
-  folkBody(g, k, FOLK[k], fr, pose, folkItem);
+  const look = CAST[k];
+  if (!look) return folkBody(g, k, FOLK[k], fr, pose, folkItem);
+  folkBody(g, k, look, fr, pose, (h, ik, f) => (TOWN_ITEMS.has(ik) ? townItem(h, ik, f, look) : folkItem(h, ik, f)));
 }
 
 // Stamped, never drawn per frame. f: -1 faces left, toward you as you come up the street.
@@ -2942,7 +2946,7 @@ function bodySprite(o, fr) {
 
 const gunSprite = (gun) => sprite(`g${gun}`, GUN_BOX, (g) => drawGun(g, gun, 0, 400));
 
-const labelSprite = (text, color) =>
+export const labelSprite = (text, color) =>
   sprite(`l${text}|${color}`, [-60, -12, 120, 18], (g) => {
     g.textAlign = 'center';
     g.font = '800 12px Sora, system-ui, sans-serif';
@@ -3123,9 +3127,29 @@ export function stampHero(g, o) {
 }
 // The name tag (and the blind tag) over a hero; Area 5 draws the body lit (larchfall.js `litHero`) and the tag after it, unlit.
 export function stampLabel(g, o) {
-  const labelY = o.y - (o.giant ? 124 : o.brute ? 90 : o.small ? 40 : 66);
-  if (o.label) stamp(g, labelSprite(o.label, o.isMe ? CREAM : o.tag ?? o.color), o.x, labelY);
+  let labelY = o.y - (o.giant ? 124 : o.brute ? 90 : o.small ? 40 : 66);
+  if (o.label) {
+    const c = labelSprite(o.label, o.isMe ? CREAM : o.tag ?? o.color);
+    // The text's own width (12 px Sora caps, about 8.4 a letter), not the sprite's fixed box.
+    const tw = Math.min(120, o.label.length * 8.4 + 6);
+    labelY = clearOfTags(o.x, labelY, [-tw / 2, c.box[1], tw, 14]);
+    stamp(g, c, o.x, labelY);
+  }
   if (o.blind) stamp(g, blindTagSprite(), o.x, labelY - 15);
+}
+// Two tags never print over each other (Dec 12: a watchman's tag on yours read "WAYOUMAN"): one landing on a tag already stamped this
+// frame goes up over it. The list empties once the frame's drawing is done.
+const tagsNow = [];
+function clearOfTags(x, y, box) {
+  if (!tagsNow.length) queueMicrotask(() => (tagsNow.length = 0));
+  const [bx, by, bw, bh] = box;
+  for (let k = 0; k < 4; k++) {
+    const hit = tagsNow.find((t) => Math.abs(t.x + t.bx + t.bw / 2 - (x + bx + bw / 2)) < (t.bw + bw) / 2 && Math.abs(t.y - y) < bh);
+    if (!hit) break;
+    y = hit.y - bh - 1;
+  }
+  tagsNow.push({ x, y, bx, bw });
+  return y;
 }
 
 // ---------- Mae's kit poses (Area 17): under her open umbrella. Mine, unconfirmed. Baked once per pose, frame and colour, like every body. ----------

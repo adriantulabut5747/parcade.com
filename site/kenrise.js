@@ -1078,6 +1078,9 @@ function kenRig(g, x, y, f) {
 }
 // The cliffs: trees well back on their tops, then the rock.
 function paintCliffs(g) {
+  withRiseVX(CLIFF_VX, () => paintCliffsAt(g));
+}
+function paintCliffsAt(g) {
   // Dec 6, later (Adrian: too boring and flat; lots of trees, rocks, ferns, bushes; the rocks he pulls down): a stand of trees on the
   // knoll, more at the back, bushes and rocks along the top, his rock-fall by the lip; ferns in the face's cracks, bushes on its ledges,
   // ivy down from the lip, a rowan out of the rock. Places and sizes mine. Dec 6, later still: every height read off the ground (`profAt`),
@@ -1112,6 +1115,7 @@ function paintCliffs(g) {
   for (const [k, x, , sc, z] of [['pine', 1236, 0, 1.05, 70], ['pine', 1188, 0, 1.3, 64], ['larch', 1150, 0, 1.0, 66], ['pine', 1112, 0, 0.95, 58], ['birch', 1210, 0, 0.85, 40], ['larch', 1090, 0, 0.8, 44], ['pine', 1046, 0, 0.75, 60], ['pine', 1244, 0, 0.7, 20], ['pine', 1300, 0, 0.9, 50],
     ['pine', 1372, 0, 1.25, 66], ['larch', 1420, 0, 1.05, 58], ['pine', 1470, 0, 1.4, 70], ['birch', 1512, 0, 0.9, 44], ['pine', 1556, 0, 1.15, 62], ['larch', 1604, 0, 0.95, 52], ['pine', 1652, 0, 1.3, 68], ['pine', 1688, 0, 0.8, 30], ['pine', 1440, 0, 0.75, 24], ['pine', 992, 0, 0.9, 72], ['birch', 1022, 0, 0.75, 76], ['pine', 1064, 0, 0.7, 70], ...backTrees]) tree([k, x, 0, sc, z]);
   for (const b of CLIFFS) rockBlock(g, b);
+  if (!LIVE_END) drawCliffEnd(g, 480, false);
   const slope = (x) => Math.atan((profAt(x + 6) - profAt(x - 6)) / 12);
   // Bare patches on the top, worn earth and grit with a few pebbles, so it isn't one carpet of turf.
   for (let x = 1096 + fr() * 50; x < END; x += 60 + fr() * 120) {
@@ -1212,95 +1216,129 @@ function paintCliffs(g) {
 }
 let CLIFF_PICS = null;
 let CLIFF_ROAD = null;
-// Area 7's road (Dec 8, Adrian: the shoulder's end turns as you walk, this cliff's "doesn't have that feature", a still slab that looked
-// like a bug): its bake leaves out the left end (`SKIP_END`), drawn live instead (`drawCliffEnd`).
-let SKIP_END = false;
+// The cliff's left end (Dec 8, Adrian, Area 7: the shoulder's end turns as you walk, this one "doesn't have that feature", then "so
+// fast", "too thick", then from the Rise a flat ribbon of ladder lines that shrank as he walked): it takes END_K of the perspective's
+// turn, the same everywhere, as Area 7's shoulder below it (rootwater.js `SH_K`). The whole cliff is baked from the camera that turn
+// gives the fight's (CLIFF_VX), so its top's corner meets the end, and the fight and the road show the same end at 480. Its faces are
+// never drawn by rockBlock (`isEnd`); in the fight and Larchfall's far view the end is baked with the rest, on Area 7's road it's live
+// (`LIVE_END`, `drawCliffEnd`).
+const END_K = 0.4;
+const endVX = (vx) => CLIFF_R.x0 + (vx - CLIFF_R.x0) * END_K;
+const CLIFF_VX = endVX(480);
+let LIVE_END = false;
+const SKIP_END = true;
 const isEnd = (f) => f.nx < -0.3 && Math.max(f.a[0], f.b[0]) < 1045;
-const bakeCliffs = (skip) =>
+const bakeCliffs = (live) =>
   CLIFF_BOX.map(([x, y, w, h]) => {
     const q = PHONE ? 1 : 1.5;
     const c = canvas(Math.round(w * q), Math.round(h * q));
     const fg = c.getContext('2d');
     fg.setTransform(q, 0, 0, q, -x * q, -y * q);
-    SKIP_END = skip;
+    LIVE_END = live;
     try {
       withRiseVX(480, () => {
         paintCliffs(fg);
         lightWorld(c, q, x, y);
       });
     } finally {
-      SKIP_END = false;
+      LIVE_END = false;
     }
     return c;
   });
-// Baked once from the fight's camera, lit, for the pictures whose Rise bake leaves them out (they stand far enough out not to turn).
+// Baked once, lit, for the pictures whose Rise bake leaves them out.
 function drawCliffs(g, road = false) {
   const pics = road ? (CLIFF_ROAD ??= bakeCliffs(true)) : (CLIFF_PICS ??= bakeCliffs(false));
   CLIFF_BOX.forEach(([x, y, w, h], i) => g.drawImage(pics[i], x, y, w, h));
 }
-// How much of the turn the cliff's end takes from the road's camera: all of it at the fight's own (480), so the road opens on his
-// fight's picture, easing to 0.4 by 760, as Area 7's shoulder below it (Dec 8, Adrian: its side "so fast", "too thick").
-const endK = (vx) => {
-  const t = clamp01((vx - 480) / 280);
-  return 1 - 0.6 * t * t * (3 - 2 * t);
-};
-// The camera the end is seen from: its turn scaled by endK about the end itself.
-const endVX = (vx) => CLIFF_R.x0 + (vx - CLIFF_R.x0) * endK(vx);
-// The left end live (one band down the whole end: its outline leans out over the valley, so face by face most of it was turned away and
-// what showed was a column of black diamonds): from endVX, every point of the end pushed back to z1, never past the front (once the
-// camera is right of it there's no end to see); the cliff's shaded rock, beds running back along it, darker deep in, then the turf
-// carried down its corner, and the top's corner where the bake's own (from 480) stops short of it.
+// The end as one band (its outline leans out over the valley, so face by face most of it was turned away and what showed was a column
+// of black diamonds): every point of the end pushed back to z1, never past the front (with the camera right of it there's no end to
+// see), sideways only below the corner (the true lift, up toward VY, ran the band along the leaning outline and pinched it shut), the
+// lift held at the top so the corner meets the top's back. Laid in the cliff's own rock: beds of uneven height, each cut into blocks
+// by staggered joints, each block its own shade, a lit lip on each bed and a dark joint under it, darker going back and down; then the
+// turf and its earth carried round the corner. The light map's shade over it when live (the bake lights its own).
 const END_PTS = (() => {
   const P = CLIFFS[0].pts;
   return [...P.slice(P.findIndex(([x, y]) => x === 1040 && y === BOT)), P[0]];
 })();
-function drawCliffEnd(g, vx) {
+// The end's x at height y (END_PTS run bottom to top).
+const endXAt = (y) => {
+  const L = END_PTS;
+  for (let k = 1; k < L.length; k++) if (y >= L[k][1]) return mix(L[k - 1][0], L[k][0], (y - L[k - 1][1]) / (L[k][1] - L[k - 1][1] || 1));
+  return L.at(-1)[0];
+};
+const END_BEDS = (() => {
+  const out = [];
+  let y = CLIFF_R.y + 13;
+  for (let k = 0; y < BOT; k++) {
+    const h = 14 + hash(k, 21) * 22;
+    const joints = [0];
+    for (let u = 0.16 + hash(k, 22) * 0.3; u < 0.86; u += 0.28 + hash(k + u, 23) * 0.3) joints.push(u);
+    joints.push(1);
+    out.push({ y, h, joints, shade: joints.map((_, n) => hash(k * 7 + n, 24)) });
+    y += h;
+  }
+  return out;
+})();
+const END_TONES = ['#5c544e', '#544c48', '#4c4644', '#60574f'];
+function drawCliffEnd(g, vx, live = true) {
   const b = CLIFFS[0];
   const x0 = CLIFF_R.x0;
   const T = CLIFF_R.y;
   withRiseVX(endVX(vx), () => {
-    const [xb, yb] = pr(x0, T, b.z1);
-    const [xk] = withRiseVX(480, () => pr(x0, T, b.z1));
-    if (xb < xk) shape(g, [[x0, T], [xb, yb], [xk, yb]], '#56702f');
-    // Pushed back sideways only below the corner (the true lift, up toward VY, ran the band along the leaning outline and pinched it
-    // shut at every lean); the lift held at the top so the corner meets the top's back.
     const lift = (y) => clamp01(1 - (y - T) / 30);
-    const back = END_PTS.map(([x, y]) => {
+    // A point of the end: at height y, u of the way back.
+    const P = (y, u) => {
+      const x = endXAt(y);
       const [bx, by] = pr(x, y, b.z1);
-      return [Math.min(bx, x), y + (by - y) * lift(y)];
-    });
+      return [mix(x, Math.min(bx, x), u), y + (by - y) * lift(y) * u];
+    };
+    const [xb, yb] = pr(x0, T, b.z1);
+    const [xk] = withRiseVX(CLIFF_VX, () => pr(x0, T, b.z1));
+    if (xb < xk - 0.3) shape(g, [[x0, T], [xb, yb], [xk, yb]], '#56702f');
+    const back = END_PTS.map(([, y]) => P(y, 1));
     if (!back.some(([bx], k) => bx < END_PTS[k][0] - 0.3)) return;
     const band = [...END_PTS, ...[...back].reverse()];
     g.save();
-    shape(g, band, '#4a4442');
+    shape(g, band, END_TONES[2]);
     g.clip();
-    // Beds: each height's front point to its back point, wavering a little.
-    // The end's x at height y (END_PTS run bottom to top).
-    const xAt = (L, y) => {
-      for (let k = 1; k < L.length; k++) if (y >= L[k][1]) return mix(L[k - 1][0], L[k][0], (y - L[k - 1][1]) / (L[k][1] - L[k - 1][1] || 1));
-      return L.at(-1)[0];
+    const yAt = (y0, y1, n) => Array.from({ length: n + 1 }, (_, i) => mix(y0, y1, i / n));
+    const quadAt = (y0, y1, u0, u1) => {
+      const ys = yAt(y0, y1, 3);
+      return [...ys.map((y) => P(y, u0)), ...[...ys].reverse().map((y) => P(y, u1))];
     };
-    for (let y = T + 14; y < BOT; y += 13 + hash(y, 2) * 9) {
-      const w = (hash(y, 3) - 0.5) * 4;
-      const [bx] = pr(xAt(END_PTS, y), y, b.z1);
-      const by = y;
-      const f = [xAt(END_PTS, y), y + w];
-      seg(g, 'rgba(14,10,14,.5)', 1.1, [f, [bx, by - w * 0.4]]);
-      seg(g, 'rgba(226,200,170,.13)', 0.8, [[f[0], f[1] + 1.6], [bx, by + 1.2]]);
+    for (const bed of END_BEDS) {
+      const y0 = bed.y;
+      const y1 = Math.min(BOT, bed.y + bed.h);
+      for (let n = 0; n + 1 < bed.joints.length; n++) {
+        const u0 = bed.joints[n];
+        const u1 = bed.joints[n + 1];
+        shape(g, quadAt(y0, y1, u0, u1), END_TONES[Math.floor(bed.shade[n] * END_TONES.length)]);
+        if (n) seg(g, 'rgba(14,10,14,.5)', 1, [P(y0 + 1, u0), P(y1 - 1, u0)]);
+      }
+      // The bed's lit lip and the dark joint under it.
+      seg(g, 'rgba(226,204,176,.2)', 1, [P(y0 + 1.2, 0), P(y0 + 1.2, 1)]);
+      seg(g, 'rgba(14,10,14,.55)', 1.2, [P(y0, 0), P(y0, 1)]);
+      // A crack now and then.
+      if (hash(y0, 25) < 0.35) {
+        const u = 0.2 + hash(y0, 26) * 0.6;
+        seg(g, 'rgba(14,10,14,.35)', 0.8, [P(y0 + 2, u), P(y0 + bed.h * 0.5, u + 0.08), P(y1 - 1, u - 0.04)]);
+      }
     }
-    // Darker going back and down, a lit rim along the front corner.
-    g.fillStyle = vgrad(g, T, BOT, [[0, 'rgba(10,8,16,0)'], [1, 'rgba(10,8,16,.42)']]);
+    // Darker deep in and going down toward the valley's shade.
+    shape(g, [...END_PTS.map(([, y]) => P(y, 0.55)), ...[...back].reverse()], 'rgba(10,8,16,.2)');
+    g.fillStyle = vgrad(g, T, BOT, [[0, 'rgba(10,8,16,0)'], [1, 'rgba(10,8,16,.38)']]);
     g.fillRect(x0 - 140, T - 80, 260, BOT - T + 100);
-    seg(g, 'rgba(8,6,12,.45)', 1.4, back);
-    seg(g, 'rgba(236,210,176,.1)', 1, END_PTS.map(([x, y]) => [x - 0.6, y]));
+    if (live) {
+      // The light the bake's lightWorld gives it: warm up high, cool and dim lower.
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = vgrad(g, T, BOT, [[0, '#e8d8c8'], [0.5, '#b4aeb4'], [1, '#8e8e9c']]);
+      g.fillRect(x0 - 140, T - 80, 260, BOT - T + 100);
+      g.globalCompositeOperation = 'source-over';
+    }
+    seg(g, 'rgba(8,6,12,.5)', 1.2, back);
     // The turf and its earth carried round the corner, back along the end's top.
-    const zs = [0, 0.25, 0.5, 0.75, 1].map((u) => u * b.z1);
-    const at = (d, z) => {
-      const x = xAt(END_PTS, T + d);
-      const [px, py] = pr(x, T + d, z);
-      return [Math.min(px, x), T + d + (py - T - d) * lift(T + d)];
-    };
-    const strip = (d0, d1, fill) => shape(g, [...zs.map((z) => at(d0, z)), ...[...zs].reverse().map((z) => at(d1, z))], fill);
+    const us = [0, 0.25, 0.5, 0.75, 1];
+    const strip = (d0, d1, fill) => shape(g, [...us.map((u) => P(T + d0, u)), ...[...us].reverse().map((u) => P(T + d1, u))], fill);
     strip(0, 13, '#5a4430');
     strip(5, 8, 'rgba(18,10,4,.35)');
     strip(0, 5, '#5c7434');
@@ -1308,13 +1346,13 @@ function drawCliffEnd(g, vx) {
     g.restore();
   });
 }
-// Where the bake's top runs past the end's turn, cut away (its corner from 480 stood out over air once the side narrowed).
+// Where the bake's top runs past the end's turn, cut away (its corner from CLIFF_VX stood out over air once the camera was right of it).
 function cutCorner(g, vx) {
   const x0 = CLIFF_R.x0;
   const T = CLIFF_R.y;
   const z1 = CLIFFS[0].z1;
   const [xb, yb] = withRiseVX(endVX(vx), () => pr(x0, T, z1));
-  const [xk] = withRiseVX(480, () => pr(x0, T, z1));
+  const [xk] = withRiseVX(CLIFF_VX, () => pr(x0, T, z1));
   if (xb <= xk + 0.5) return;
   g.beginPath();
   g.rect(x0 - 200, yb - 400, 2600, 1800);
@@ -1996,42 +2034,7 @@ export function drawRiseOver(g, seen, now) {
       glow(g, '236,236,240', l - 200 + u * (w + 400), WATER - 14 - Math.sin(i * 1.7) * 8, 140, 0.18 * (1.2 - wd * 0.5), 26);
     }
   }
-  // The sun's rays slanting in from the right over everything, slowly breathing, and a warm bloom toward it.
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  glow(g, '255,170,100', sunX, sunY + 30, w * 0.38, 0.1 + 0.02 * Math.sin(now / 3000), h * 0.42);
-  g.fillStyle = rayFill(g);
-  for (let i = 0; i < 5; i++) {
-    const a = 0.32 + i * 0.09 + Math.sin(now / 5200 + i * 1.3) * 0.015;
-    const wd2 = 26 + i * 14;
-    g.save();
-    g.translate(sunX, sunY);
-    g.rotate(PI / 2 + a);
-    g.globalAlpha = 0.03 + 0.012 * Math.sin(now / 2700 + i * 2);
-    g.beginPath();
-    g.moveTo(-3, 0);
-    g.lineTo(3, 0);
-    g.lineTo(wd2, 1000);
-    g.lineTo(-wd2, 1000);
-    g.fill();
-    g.restore();
-  }
-  g.restore();
-  // The lanterns, the festoon and the fire flickering over the light.
-  for (const [ax, ly] of LANTERNS) {
-    const lx = riseX(ax);
-    const f = 0.85 + 0.15 * Math.sin(now / 130 + lx) * Math.sin(now / 47 + lx);
-    light(g, '255,206,140', lx, ly - 2, 8 * f, 0.7);
-    glow(g, '255,180,100', lx, ly, 46, 0.14 * f);
-  }
-  for (const [ax, by, on] of FEST.bulbs) {
-    if (!on) continue;
-    const bx = riseX(ax);
-    const f = 0.82 + 0.18 * Math.sin(now / 170 + bx) * Math.sin(now / 61 + bx * 0.3);
-    light(g, '255,214,150', bx, by + 5, 4 * f, 0.8);
-  }
-  const ff = 0.8 + 0.2 * Math.sin(now / 70) * Math.sin(now / 190);
-  glow(g, '255,140,60', riseX(FIRE.x), FIRE.y - 12, 70 * ff, 0.16);
+  riseLight(g, w, h, now);
   // Motes in the sun and larch needles in the wind, gold where the sun has them.
   for (let i = 0; i < 46; i++) {
     const fx = (i * 0.618034) % 1;
@@ -2058,6 +2061,59 @@ export function drawRiseOver(g, seen, now) {
   const ox = -((((l * (k - 1)) % FRONT_W) + FRONT_W) % FRONT_W);
   for (let x = l + ox - FRONT_W; x < l + w; x += FRONT_W) g.drawImage(frontSprite(), x, t + h - 62, FRONT_W, 120);
   g.drawImage(vigSprite(w, h), l, t, w, h);
+}
+// Dec 10 (Adrian: Ken's film, his fight and Area 7's start each looked different): the fight's light and corners, also laid over Area 7's
+// lifted Rise (rootwater.js, `a` its share as you walk off, `sx`/`sy` where its drifting sky has the sun).
+export function drawRiseLightAt(g, seen, now, vx, a, sx, sy) {
+  if (a <= 0.004) return;
+  g.save();
+  g.globalAlpha = a;
+  withRiseVX(vx, () => riseLight(g, seen.w, seen.h, now, a, sx, sy));
+  g.restore();
+}
+export const drawRiseVig = (g, { l, t, w, h }, a) => {
+  if (a <= 0.004) return;
+  g.globalAlpha = a;
+  g.drawImage(vigSprite(w, h), l, t, w, h);
+  g.globalAlpha = 1;
+};
+// The sun's rays slanting in from the right over everything, slowly breathing, a warm bloom toward it; the lamps and fire flickering.
+function riseLight(g, w, h, now, k = 1, sx = sunX, sy = sunY) {
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  glow(g, '255,170,100', sx, sy + 30, w * 0.38, 0.1 + 0.02 * Math.sin(now / 3000), h * 0.42);
+  g.fillStyle = rayFill(g);
+  for (let i = 0; i < 5; i++) {
+    const a = 0.32 + i * 0.09 + Math.sin(now / 5200 + i * 1.3) * 0.015;
+    const wd2 = 26 + i * 14;
+    g.save();
+    g.translate(sx, sy);
+    g.rotate(PI / 2 + a);
+    g.globalAlpha = k * (0.03 + 0.012 * Math.sin(now / 2700 + i * 2));
+    g.beginPath();
+    g.moveTo(-3, 0);
+    g.lineTo(3, 0);
+    g.lineTo(wd2, 1000);
+    g.lineTo(-wd2, 1000);
+    g.fill();
+    g.restore();
+  }
+  g.restore();
+  // The lanterns, the festoon and the fire flickering over the light.
+  for (const [ax, ly] of LANTERNS) {
+    const lx = riseX(ax);
+    const f = 0.85 + 0.15 * Math.sin(now / 130 + lx) * Math.sin(now / 47 + lx);
+    light(g, '255,206,140', lx, ly - 2, 8 * f, 0.7);
+    glow(g, '255,180,100', lx, ly, 46, 0.14 * f);
+  }
+  for (const [ax, by, on] of FEST.bulbs) {
+    if (!on) continue;
+    const bx = riseX(ax);
+    const f = 0.82 + 0.18 * Math.sin(now / 170 + bx) * Math.sin(now / 61 + bx * 0.3);
+    light(g, '255,214,150', bx, by + 5, 4 * f, 0.8);
+  }
+  const ff = 0.8 + 0.2 * Math.sin(now / 70) * Math.sin(now / 190);
+  glow(g, '255,140,60', riseX(FIRE.x), FIRE.y - 12, 70 * ff, 0.16);
 }
 
 // ---------- The earth wall, in the Rise's 2.5D ----------
@@ -2183,7 +2239,9 @@ export function drawRiseWall(g, w, x, y, t, away = false) {
   const key = away ? 'a' : '';
   const most = w.mh ?? WALL_HP;
   const stage = w.hp > most * 0.66 ? 0 : w.hp > most * 0.33 ? 1 : 2;
-  const rise = Math.min(1, ((w.full ?? WALL_STEPS) - w.t + 1) / 5);
+  // `ru`: how many steps it takes to come up (Bourbon's Last Stone walls come slower); `h`: a shorter wall stands further down in the floor.
+  const rise = Math.min(1, ((w.full ?? WALL_STEPS) - w.t + 1) / (w.ru ?? 5));
+  const low = WALL_H - (w.h ?? WALL_H);
   const lit = (paint) => (c) => {
     c.translate(-px, -py);
     paint(c);
@@ -2195,15 +2253,23 @@ export function drawRiseWall(g, w, x, y, t, away = false) {
     if (w.t < 45 && Math.floor(t / 120) % 2) g.globalAlpha = 0.55;
     g.save();
     g.translate(x - bx, 0);
-    stamp(g, sprite(`risewallb${key}${px},${py}`, wallBox, lit((c) => wallBehind(c, px, py))), bx, y);
+    // `foot`: its broken foot drawn narrower (Bourbon's Last Stone walls, near a slab's end).
+    const foot = (paint) => {
+      g.save();
+      g.translate(bx, y);
+      g.scale(w.foot ?? 1, 1);
+      stamp(g, paint, 0, 0);
+      g.restore();
+    };
+    foot(sprite(`risewallb${key}${px},${py}`, wallBox, lit((c) => wallBehind(c, px, py))));
     // Up out of the floor: cut off at the floor's front edge, so it comes up through it.
     g.save();
     g.beginPath();
     g.rect(bx - 60, y - WALL_H - 60, 120, y + pr(px, py, -ZW)[1] - py + 1 - (y - WALL_H - 60));
     g.clip();
-    stamp(g, sprite(`risewall${key}${stage},${px},${py}`, wallBox, lit((c) => wallRock(c, px, py, stage))), bx, y + (1 - rise * rise) * (WALL_H + 14));
+    stamp(g, sprite(`risewall${key}${stage},${px},${py}`, wallBox, lit((c) => wallRock(c, px, py, stage))), bx, y + low + (1 - rise * rise) * (WALL_H + 14));
     g.restore();
-    stamp(g, sprite(`risewallf${key}${px},${py}`, wallBox, lit((c) => wallFront(c, px, py))), bx, y);
+    foot(sprite(`risewallf${key}${px},${py}`, wallBox, lit((c) => wallFront(c, px, py))));
     g.restore();
     g.globalAlpha = 1;
   } finally {

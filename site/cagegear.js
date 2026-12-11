@@ -209,97 +209,350 @@ export function drawRig(g, gear, spin, jolt, now) {
   }
 }
 
-// ---------- The chain: points hung between the pulley and the cage, so it sags, jerks and whips ----------
-export function makeChain(from, to, n = 16) {
-  const pts = Array.from({ length: n }, (_, i) => {
-    const x = from.x + ((to.x - from.x) * i) / (n - 1);
-    const y = from.y + ((to.y - from.y) * i) / (n - 1);
-    return { x, y, px: x, py: y };
-  });
-  const seg = (Math.hypot(to.x - from.x, to.y - from.y) / (n - 1)) * 1.012;
-  // Per 1/120 s substep: gravity (about 900 px/s², the game's feel more than the real 300) and a little air drag.
-  const G = 900 / 120 / 120;
-  const DAMP = 0.996;
-  let last = null;
-  // Links can't stretch: pull each pair back to its length, the pulley's end (and the cage's while it holds) never moving.
-  function relax(pinEnd) {
-    for (let it = 0; it < 16; it++) {
-      for (let i = 1; i < n; i++) {
-        const a = pts[i - 1];
-        const b = pts[i];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const d = Math.hypot(dx, dy) || 1;
-        if (d <= seg) continue;
-        const off = (d - seg) / d;
-        const ap = i === 1 ? 0 : 1;
-        const bp = i === n - 1 && pinEnd ? 0 : 1;
-        const w = ap + bp;
-        if (!w) continue;
-        a.x += (dx * off * ap) / w;
-        a.y += (dy * off * ap) / w;
-        b.x -= (dx * off * bp) / w;
-        b.y -= (dy * off * bp) / w;
-      }
+
+// ---------- The rig (Dec 9, Adrian: "you should see my character really walking on the cage and try to rock it, use physics; the chain
+// physics looks bad, unreal"): one system, not a rigid pendulum with a chain drawn after it. The chain's links, the cage (a rigid box on
+// its ring, free to tip on it) and you (a weight on its floor, walking against it with your feet's friction) are particles under one
+// gravity, solved together (position based dynamics, Müller et al. 2007). What makes a loaded chain read as real: it can't stretch (a
+// long range limit from the pulley to the ring, so the heavy cage never pulls the light links apart), it goes taut under the load and
+// only waves when the load lets it go slack, and it bends only at its links. Small fixed steps (1/240 s) rather than many passes keep a
+// heavy cage on light links steady; the picture is drawn between the last two steps, so it never judders at any frame rate. Rocking it
+// is your own weight: walking pushes the cage the other way, the cage tips toward the side you stand on, and running into its bars
+// hands it your momentum; done in time with the swing, that pumps it. Every number mine.
+const H = 1 / 240;
+const GRAV = 900;
+// Masses (kept within ten times of each other: the solver's weak spot is a heavy body on light links).
+const M_LINK = 0.6;
+const M_RING = 1.5;
+const M_CORNER = 2;
+const M_YOU = 5;
+// Your feet: how fast you walk across the floor, how hard they can push (friction), how far your middle stays off the bars.
+const WALK = 92;
+const MU = 0.95;
+const BODY = 11;
+// The leg drive (px/s²): walking with the swing pushes it on. Walking alone inside a hung box barely pumps it (under 5° in a minute, the
+// self-check), so the push your legs give counts for more than the bare physics would: the game's one assist. Dec 9 (Adrian: "so hard
+// to swing"): it pumps up against the bars too (it did nothing while you were pinned there, so holding one key never got there), and the
+// cage no longer tumbles on its ring (`tipLimit`), which ate the swing: any pressing that goes with it, even holding D, gets the three
+// hits in about 9 s, a swing apart, the first in about 4 (self-check in the scratch notes: with the swing, late, hold D, mashing, wall to wall).
+const PUMP = 240;
+// Air and the pulley's friction, a second.
+const DRAG = 0.06;
+// The tank's iron and the floor: how much of an impact comes back.
+const BOUNCE = 0.32;
+// How far the cage may tip off the chain's line (rad).
+const TIP = 0.3;
+const FLOOR_BOUNCE = 0.18;
+
+export function makeRig({ pulley, len, w, h, ring, n = 14 }) {
+  // The cage's own frame: x along its floor from its front face's middle, y down from its foot. Its corners stand round the ring's x (the
+  // ring sits at the box's middle depth), so it hangs level when empty.
+  const rx = ring[0];
+  const ry = ring[1];
+  const P = (x, y, m) => ({ x, y, px: x, py: y, vx: 0, vy: 0, w: m ? 1 / m : 0, lx: x, ly: y });
+  const top = { x: pulley.x, y: pulley.y };
+  const ringAt = { x: pulley.x, y: pulley.y + len };
+  const ox = ringAt.x - rx;
+  const oy = ringAt.y - ry;
+  const links = Array.from({ length: n }, (_, i) => P(pulley.x, pulley.y + (len * i) / (n - 1), i === 0 ? 0 : i === n - 1 ? M_RING : M_LINK));
+  const R = links[n - 1];
+  const BL = P(ox + rx - w / 2, oy, M_CORNER);
+  const BR = P(ox + rx + w / 2, oy, M_CORNER);
+  const TR = P(ox + rx + w / 2, oy - h, M_CORNER);
+  const TL = P(ox + rx - w / 2, oy - h, M_CORNER);
+  const body = [BL, BR, TR, TL, R];
+  const you = P(ox, oy - 4, M_YOU);
+  const all = [...links, BL, BR, TR, TL, you];
+  const seg = len / (n - 1);
+  // Every pair of the body's points held at its length: a box that can't fold, the ring a fixed part of it.
+  const rigid = [];
+  for (let i = 0; i < body.length; i++) for (let j = i + 1; j < body.length; j++) rigid.push([body[i], body[j], Math.hypot(body[j].x - body[i].x, body[j].y - body[i].y)]);
+  let hung = true;
+  let onFloor = true;
+  let wall = null;
+  let floor = null;
+  let acc = 0;
+  let dir = 0;
+  const events = [];
+  // Your foot's place on the floor, in the cage's frame, and how fast you're going across it.
+  let s = 0;
+  let sv = 0;
+  let pressing = 0;
+
+  // The cage's frame from its two feet: origin (its front face's foot middle), along (u), down (v).
+  const frame = (bl = BL, br = BR) => {
+    const dx = br.x - bl.x;
+    const dy = br.y - bl.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const u = [dx / d, dy / d];
+    const o = [(bl.x + br.x) / 2 - u[0] * rx, (bl.y + br.y) / 2 - u[1] * rx];
+    return { o, u, v: [-u[1], u[0]] };
+  };
+  // Pull a pair of points to a length (`max`: only if they're further apart, a chain link).
+  function dist(a, b, L, max) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const d = Math.hypot(dx, dy) || 1e-6;
+    if (max && d <= L) return;
+    const W = a.w + b.w;
+    if (!W) return;
+    const k = (d - L) / d / W;
+    a.x += dx * k * a.w;
+    a.y += dy * k * a.w;
+    b.x -= dx * k * b.w;
+    b.y -= dy * k * b.w;
+  }
+  // Your feet held on the floor between the bars; the cage takes the push back, shared between its two feet by where you stand.
+  function feet() {
+    const f = frame();
+    const lo = -w / 2 + BODY;
+    const hi = w / 2 - BODY;
+    const ds = (you.x - f.o[0]) * f.u[0] + (you.y - f.o[1]) * f.u[1];
+    const sc = Math.max(lo, Math.min(hi, ds));
+    const tx = f.o[0] + f.u[0] * sc - f.v[0] * 4;
+    const ty = f.o[1] + f.u[1] * sc - f.v[1] * 4;
+    const t = (sc - (rx - w / 2)) / w;
+    const W = you.w + (1 - t) * (1 - t) * BL.w + t * t * BR.w;
+    const ex = tx - you.x;
+    const ey = ty - you.y;
+    you.x += (ex * you.w) / W;
+    you.y += (ey * you.w) / W;
+    BL.x -= (ex * (1 - t) * BL.w) / W;
+    BL.y -= (ey * (1 - t) * BL.w) / W;
+    BR.x -= (ex * t * BR.w) / W;
+    BR.y -= (ey * t * BR.w) / W;
+    return t;
+  }
+  // Dec 9 (Adrian: "cage bugging"): the box tumbled on its ring, up to 85° (on its side). It hangs from the ring now and tips with the
+  // chain, never more than TIP off the chain's line: turned back about the ring, you with it.
+  function tipLimit() {
+    // The chain's line from the pulley (its last link flips about when the chain goes slack); a little at a time, never a jump.
+    const chain = Math.atan2(R.x - top.x, R.y - top.y);
+    const rot = Math.atan2(BR.y - BL.y, BR.x - BL.x);
+    const dev = Math.atan2(Math.sin(rot + chain), Math.cos(rot + chain));
+    const over = Math.max(-0.02, Math.min(0.02, dev - Math.max(-TIP, Math.min(TIP, dev))));
+    if (Math.abs(over) < 1e-5) return;
+    const c = Math.cos(-over);
+    const sn = Math.sin(-over);
+    for (const p of [BL, BR, TR, TL, ...(onFloor ? [you] : [])]) {
+      const dx = p.x - R.x;
+      const dy = p.y - R.y;
+      p.x = R.x + dx * c - dy * sn;
+      p.y = R.y + dx * sn + dy * c;
     }
   }
-  return {
-    pts,
-    // A sideways knock at the middle of the chain.
-    whip(v) {
-      for (let i = 1; i < n - 1; i++) pts[i].px -= v * Math.sin((i / (n - 1)) * Math.PI);
-    },
-    // to: the cage's end, or null once it's torn off (the chain swings free). k: steps of 1/60 s, run as fixed 1/120 s Verlet substeps
-    // (Dec 3, Adrian: it wasn't realistic; the old step scaled the velocity by k, so it moved as if in syrup). The pinned end is moved
-    // through its substeps, so when the cage tears away the end keeps the speed it had and swings on.
-    step(to, k) {
-      const subs = Math.max(1, Math.min(8, Math.round(k * 2)));
-      const was = last ?? to;
-      for (let s = 1; s <= subs; s++) {
-        for (let i = 1; i < n; i++) {
-          const p = pts[i];
-          if (i === n - 1 && to) continue;
-          const vx = (p.x - p.px) * DAMP;
-          const vy = (p.y - p.py) * DAMP;
-          p.px = p.x;
-          p.py = p.y;
-          p.x += vx;
-          p.y += vy + G;
-        }
-        pts[0].x = pts[0].px = from.x;
-        pts[0].y = pts[0].py = from.y;
-        if (to) {
-          const e = pts[n - 1];
-          e.px = e.x;
-          e.py = e.y;
-          e.x = was.x + ((to.x - was.x) * s) / subs;
-          e.y = was.y + ((to.y - was.y) * s) / subs;
-        }
-        relax(!!to);
+  function substep() {
+    for (const p of all) {
+      p.lx = p.x;
+      p.ly = p.y;
+      if (!p.w) continue;
+      p.vy += GRAV * H;
+      const d = 1 - DRAG * H;
+      p.vx *= d;
+      p.vy *= d;
+      p.px = p.x;
+      p.py = p.y;
+      // Its speed going in, for how hard it hits what stops it.
+      p.ivx = p.vx;
+      p.ivy = p.vy;
+      p.x += p.vx * H;
+      p.y += p.vy * H;
+    }
+    links[0].x = links[0].px = top.x;
+    links[0].y = links[0].py = top.y;
+    // Only while you're walking (pinned on the bars, holding a key does nothing), and only the way the chain is already swinging.
+    if (hung && onFloor && dir && Math.abs(R.x - top.x) < len * 0.72 && (Math.sign(R.vx) === dir || Math.abs(R.vx) < 12)) for (const p of [...body, you]) p.x += dir * PUMP * H * H;
+    let t = 0.5;
+    const hitWall = new Set();
+    const hitFloor = new Set();
+    for (let it = 0; it < 4; it++) {
+      if (hung) {
+        for (let i = 1; i < n; i++) dist(links[i - 1], links[i], seg, true);
+        // The long range limit: the ring never further from the pulley than the chain is long.
+        const dx = R.x - top.x;
+        const dy = R.y - top.y;
+        const d = Math.hypot(dx, dy);
+        if (d > len) (R.x = top.x + (dx / d) * len), (R.y = top.y + (dy / d) * len);
+      } else for (let i = 1; i < n - 1; i++) dist(links[i - 1], links[i], seg, true);
+      for (const [a, b, L] of rigid) dist(a, b, L, false);
+      if (hung) tipLimit();
+      if (onFloor) t = feet();
+      // The tank's face: nothing of the cage goes into it.
+      if (wall)
+        for (const p of body)
+          if (p.x > wall.x && p.y > wall.top && p.y < wall.bot) (p.x = wall.x), hitWall.add(p);
+      if (floor !== null) {
+        for (const p of [...body, ...links.slice(1)])
+          if (p.y > floor) (p.y = floor), hitFloor.add(p);
+        if (!onFloor && you.y > floor) (you.y = floor), hitFloor.add(you);
       }
-      last = to ? { x: to.x, y: to.y } : null;
+    }
+    for (const p of all) {
+      if (!p.w) continue;
+      p.vx = (p.x - p.px) / H;
+      p.vy = (p.y - p.py) / H;
+    }
+    // The bounce off the tank, and how hard it was hit (the fastest corner going in).
+    let hit = 0;
+    let hy = 0;
+    for (const p of hitWall) {
+      if (p.ivx > hit) (hit = p.ivx), (hy = p.y);
+      p.vx = -Math.max(0, p.ivx) * BOUNCE;
+    }
+    if (hit > 0) events.push({ k: 'wall', v: hit, y: hy });
+    // On the floor: a little bounce, and it scrapes to a stop.
+    let thud = 0;
+    for (const p of hitFloor) {
+      if (p.ivy > thud) thud = p.ivy;
+      p.vy = -Math.max(0, p.ivy) * FLOOR_BOUNCE;
+      p.vx *= 0.55;
+    }
+    if (thud > 120) events.push({ k: 'floor', v: thud, you: hitFloor.has(you) });
+    // Your feet against the floor, a velocity pass: walking is friction pushing you one way and the cage the other.
+    if (onFloor) {
+      const f = frame();
+      const fvx = (1 - t) * BL.vx + t * BR.vx;
+      const fvy = (1 - t) * BL.vy + t * BR.vy;
+      const rel = (you.vx - fvx) * f.u[0] + (you.vy - fvy) * f.u[1];
+      const ds = (you.x - f.o[0]) * f.u[0] + (you.y - f.o[1]) * f.u[1];
+      // Up against the bars, still pushing that way: a shove, not a walk.
+      const atBars = (dir > 0 && ds >= w / 2 - BODY - 0.5) || (dir < 0 && ds <= -w / 2 + BODY + 0.5);
+      const want = atBars ? rel : dir * WALK;
+      const most = MU * GRAV * H;
+      const dv = Math.max(-most, Math.min(most, want - rel));
+      const W = you.w + (1 - t) * (1 - t) * BL.w + t * t * BR.w;
+      const J = dv / W;
+      you.vx += f.u[0] * J * you.w;
+      you.vy += f.u[1] * J * you.w;
+      BL.vx -= f.u[0] * J * BL.w * (1 - t);
+      BL.vy -= f.u[1] * J * BL.w * (1 - t);
+      BR.vx -= f.u[0] * J * BR.w * t;
+      BR.vy -= f.u[1] * J * BR.w * t;
+      // How hard you met the bars this step (for the brace and the sound).
+      if (Math.abs(ds) >= w / 2 - BODY - 0.5 && Math.abs(sv) > 40 && Math.sign(sv) === Math.sign(ds)) events.push({ k: 'bars', v: Math.abs(sv), side: Math.sign(ds) });
+      s = ds;
+      sv = rel;
+      pressing = atBars ? dir : 0;
+    }
+  }
+  // A pose between the last two steps.
+  const at = (p, a) => [p.lx + (p.x - p.lx) * a, p.ly + (p.y - p.ly) * a];
+
+  return {
+    // dt in ms; walk -1, 0 or 1. Returns what happened in it (hits on the tank and the floor, you meeting the bars).
+    step(dt, walk) {
+      dir = walk;
+      events.length = 0;
+      acc += Math.min(0.1, dt / 1000);
+      while (acc >= H) {
+        substep();
+        acc -= H;
+      }
+      return events;
     },
-    // Iron links, every other one turned edge on.
+    setWall(x, top, bot) {
+      wall = { x, top, bot };
+    },
+    setFloor(y) {
+      floor = y;
+    },
+    // The shackle gives: the cage and you fall; the chain swings on free.
+    snap() {
+      hung = false;
+      R.w = 1 / M_RING;
+      const kink = links[n - 2];
+      kink.vx -= 60;
+    },
+    // You, off the floor (out of the burst cage): a free weight from here, going this fast (the cage has just stopped dead under you).
+    release(vx, vy) {
+      onFloor = false;
+      you.vx = vx;
+      you.vy = vy;
+    },
+    // An impact that eats the motion: the cage's and yours times k.
+    damp(k) {
+      for (const p of [...body, you]) (p.vx *= k), (p.vy *= k);
+    },
+    // A turn on the cage about its middle, rad/s (clockwise on screen positive).
+    spin(w) {
+      const cx = (BL.x + BR.x + TR.x + TL.x) / 4;
+      const cy = (BL.y + BR.y + TR.y + TL.y) / 4;
+      for (const p of onFloor ? [...body, you] : body) (p.vx += -(p.y - cy) * w), (p.vy += (p.x - cx) * w);
+    },
+    // A push on the whole cage (the water out of the split), px/s.
+    shove(vx, vy) {
+      for (const p of body) (p.vx += vx), (p.vy += vy);
+      if (onFloor) (you.vx += vx), (you.vy += vy);
+    },
+    // Where it all is, between steps: the cage's frame (foot middle, turn), its ring, you (feet, how far across, how fast, pushing).
+    pose() {
+      const a = acc / H;
+      const bl = at(BL, a);
+      const br = at(BR, a);
+      const f = frame({ x: bl[0], y: bl[1] }, { x: br[0], y: br[1] });
+      const yp = at(you, a);
+      return {
+        x: f.o[0],
+        y: f.o[1],
+        rot: Math.atan2(f.u[1], f.u[0]),
+        ring: at(R, a),
+        you: { x: yp[0], y: yp[1], s, v: sv, push: pressing, down: !onFloor },
+        vx: (BL.vx + BR.vx) / 2,
+        vy: (BL.vy + BR.vy) / 2,
+        rvx: R.vx,
+        swing: Math.atan2(R.x - top.x, R.y - top.y),
+      };
+    },
+    // Straight to a pose: the cage hung at this chain angle, still (the run's dev link).
+    setSwing(th) {
+      const dx = Math.sin(th) * len;
+      const dy = Math.cos(th) * len - len;
+      links.forEach((p, i) => {
+        const u = i / (n - 1);
+        p.x = p.px = p.lx = pulley.x + Math.sin(th) * len * u;
+        p.y = p.py = p.ly = pulley.y + Math.cos(th) * len * u;
+        p.vx = p.vy = 0;
+      });
+      for (const p of [BL, BR, TR, TL, you]) {
+        p.x = p.px = p.lx = p.x + dx;
+        p.y = p.py = p.ly = p.y + dy;
+        p.vx = p.vy = 0;
+      }
+    },
+    // Iron links between the last two steps, every other one turned edge on; each link a rigid piece, bending only where they join.
     draw(g) {
-      for (let i = 1; i < n; i++) {
-        const a = pts[i - 1];
-        const b = pts[i];
-        const ang = Math.atan2(b.y - a.y, b.x - a.x);
-        const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const a = acc / H;
+      const last = hung ? n : n - 1;
+      let q = at(links[0], a);
+      for (let i = 1; i < last; i++) {
+        const b = at(links[i], a);
+        const ang = Math.atan2(b[1] - q[1], b[0] - q[0]);
+        const L = Math.hypot(b[0] - q[0], b[1] - q[1]);
         g.save();
-        g.translate((a.x + b.x) / 2, (a.y + b.y) / 2);
+        g.translate((q[0] + b[0]) / 2, (q[1] + b[1]) / 2);
         g.rotate(ang);
         const flat = i % 2;
+        // Its shadow side under, the iron, a lit edge along the top.
         g.strokeStyle = '#0c0b0a';
-        g.lineWidth = flat ? 4.6 : 5.6;
+        g.lineWidth = flat ? 4.4 : 5.4;
         g.beginPath();
-        g.ellipse(0, 0, len * 0.68, flat ? 3.6 : 0.8, 0, 0, TAU);
+        g.ellipse(0, 0, L * 0.66, flat ? 3.4 : 0.9, 0, 0, TAU);
         g.stroke();
-        g.strokeStyle = flat ? '#8d867a' : '#a8a093';
+        g.strokeStyle = flat ? '#7d776c' : '#9a9286';
         g.lineWidth = flat ? 1.8 : 2.4;
         g.stroke();
+        if (flat) {
+          g.strokeStyle = 'rgba(255,236,206,.35)';
+          g.lineWidth = 0.8;
+          g.beginPath();
+          g.ellipse(0, -0.6, L * 0.6, 2.6, 0, Math.PI * 1.1, Math.PI * 1.9);
+          g.stroke();
+        }
         g.restore();
+        q = b;
       }
     },
+    // For the self-check.
+    _: { links, body, you, top },
   };
 }

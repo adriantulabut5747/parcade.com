@@ -61,8 +61,9 @@ export function bakeTally(px) {
   const r = seeded(4417);
   const x0 = LR.L;
   const x1 = LR.DIV[0];
+  // Dec 8 (Adrian: a black square by the vault): the dark stops at the dividing wall's face; past it the cellar shows, not a black bar.
   g.fillStyle = '#060404';
-  g.fillRect(box[0], box[1], box[2], box[3]);
+  g.fillRect(box[0], box[1], LR.DIV[1] - box[0], box[3]);
   // The back wall, its bays and piers (the cellar's build, so the two read as one cellar).
   brickWall(g, r, x0, CE.CEIL - 40, x1, 0);
   weather(g, r, x0, x1, CE.CEIL - 40, 0);
@@ -233,8 +234,9 @@ function standing(g, r) {
     g.fillStyle = 'rgba(0,0,0,.35)';
     g.fillRect(px - 3.5, y + TB + 4, 7, BACK_FOOT - 9 - y - TB - 4);
   }
-  // The deck's shadow on the flags under it.
-  g.fillStyle = 'rgba(0,0,0,.3)';
+  // The deck's shadow on the flags under it, soft at both ends (Dec 8: it stopped on a ruled line at the arch).
+  const fe = 40 / (b - a);
+  g.fillStyle = hgrad(g, a, b, [[0, 'rgba(0,0,0,0)'], [fe, 'rgba(0,0,0,.3)'], [1 - fe, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,0)']]);
   g.fillRect(a, TB, b - a, TF - TB);
   void r;
   for (const [x, w] of [[-170, 22], [-150, 18]]) {
@@ -246,26 +248,8 @@ function standing(g, r) {
   contact(g, LR.GAP + 40, 24, 0.5);
   cask(g, r, LR.GAP + 40, -20, 19, 'X');
   for (let i = 0; i < 14; i++) line(g, 'rgba(210,180,100,.5)', 0.6, [[LR.GAP + 64 + r() * 50, -1 + (r() - 0.5) * 12], [LR.GAP + 62 + r() * 54, -3 - r() * 4 + (r() - 0.5) * 12]]);
-  // The crate you climb to the gallery: a block standing on the middle line, its slatted top seen from above (you land on its middle),
-  // its front face down to the floor's near edge.
-  const [c0, c1, ch] = LR.CRATE;
-  const ct = -ch;
-  contact(g, (c0 + c1) / 2, 34);
-  g.fillStyle = vgrad(g, ct + TB, ct + TF, [[0, '#2e2014'], [1, '#5a4028']]);
-  g.fillRect(c0, ct + TB, c1 - c0, TF - TB);
-  for (let k = 1; k < 4; k++) line(g, 'rgba(0,0,0,.5)', 0.6, [[c0, ct + TB + ((TF - TB) * k) / 4], [c1, ct + TB + ((TF - TB) * k) / 4]]);
-  for (const sx of [c0 + 2, c1 - 4]) ink(g, '#3a2818', () => g.rect(sx, ct + TB, 2, TF - TB), 0.4);
-  g.fillStyle = 'rgba(255,224,176,.6)';
-  g.fillRect(c0, ct + TF - 1, c1 - c0, 1);
-  ink(g, '#4a3420', () => g.rect(c0, ct + TF, c1 - c0, ch), 1);
-  for (let k = 1; k < 4; k++) line(g, 'rgba(0,0,0,.4)', 0.7, [[c0 + 2, ct + TF + (ch * k) / 4], [c1 - 2, ct + TF + (ch * k) / 4]]);
-  line(g, '#3a2818', 2.4, [[c0 + 3, ct + TF + 2], [c1 - 3, TF - 2]]);
-  g.fillStyle = 'rgba(232,214,160,.45)';
-  g.font = FONT(4, 900);
-  g.textAlign = 'center';
-  g.fillText('WINERY', (c0 + c1) / 2, ct + TF + ch / 2 + 1.5);
-  g.fillStyle = 'rgba(255,214,160,.14)';
-  g.fillRect(c0, ct + TF, c1 - c0, 0.8);
+  contact(g, (LR.CRATE[0] + LR.CRATE[1]) / 2, 34);
+  climbCrate(g);
 }
 // The gallery's wall: panelled oak to the rail height, the brick over it, the books, the vault's frame in dressed stone, the lamp's bracket.
 // Drawn before the floor, so the deck's top (gallery) covers their feet.
@@ -334,15 +318,7 @@ function gallery(g, r) {
   boardTop(g, r, a, b, y);
   readingChair(g, LR.CHAIR, y);
   desk(g, r, y);
-  for (const px of LR.POSTS) {
-    ink(g, '#4a4438', () => g.rect(px - 7, POST_FOOT - 12, 14, 12), 1);
-    g.fillStyle = 'rgba(255,240,210,.1)';
-    g.fillRect(px - 7, POST_FOOT - 12, 14, 1.2);
-    ink(g, OAK, () => g.rect(px - 4.5, fa + 10, 9, POST_FOOT - 12 - fa - 10), 1.1);
-    g.fillStyle = hgrad(g, px - 4.5, px + 4.5, [[0, 'rgba(255,214,160,.14)'], [0.4, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.4)']]);
-    g.fillRect(px - 4.5, fa + 10, 9, POST_FOOT - 12 - fa - 10);
-    for (const s of [-1, 1]) line(g, OAK_D, 3, [[px + s * 4, fa + 34], [px + s * 24, fa + 11]]);
-  }
+  frontPosts(g);
   // The fascia (Nov 28): a moulded oak beam, its cap rounded into the light, a bead under it, the face in long boards with their grain,
   // a drip shadow at its foot; lit where the lamps are, worn along its crest, never one ruled bright bar.
   g.fillStyle = vgrad(g, fa, fa + 11, [[0, '#5a3a20'], [0.22, '#3e2614'], [0.3, '#2a180c'], [0.38, '#4a2e18'], [1, '#2e1c10']]);
@@ -475,18 +451,32 @@ function divider(g, r) {
   // The arch stones: the soffit seen edge on, a row of dressed blocks, the keystone a touch proud.
   // Nov 22, second pass (they read as three loose blocks): the arch's soffit as one dressed lintel course flush with the wall, its joints
   // faint, only its underside catching the cellar's light.
-  g.fillStyle = '#3a342a';
-  g.fillRect(a, crown - 2, b - a, 12);
-  for (let x = a + 12; x < b; x += 12) line(g, 'rgba(0,0,0,.35)', 0.5, [[x, crown - 2], [x, crown + 10]]);
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(a, crown - 2, b - a, 3);
-  g.fillStyle = 'rgba(255,230,190,.2)';
-  g.fillRect(a, crown + 9, b - a, 1);
+  // Dec 8 (Adrian: it looked unfinished, a flat grey slab): three dressed stones, each its own tone, a lit top arris and a soft shade
+  // at its foot, hairline joints, the middle one a keystone standing a touch proud; the brick over it shaded where it sits.
+  g.fillStyle = vgrad(g, crown - 10, crown - 2, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.4)']]);
+  g.fillRect(a, crown - 10, b - a, 8);
+  const sw = (b - a) / 3;
+  ['#5a5144', '#665c4c', '#544b3f'].forEach((tone, i) => {
+    const k = i === 1 ? 1.5 : 0;
+    const x = a + i * sw + 0.4;
+    const w = sw - 0.8;
+    g.fillStyle = vgrad(g, crown - 2 - k, crown + 10 + k, [[0, tone], [0.7, tone], [1, '#2e2820']]);
+    g.fillRect(x, crown - 2 - k, w, 12 + 2 * k);
+    g.fillStyle = 'rgba(255,236,206,.16)';
+    g.fillRect(x, crown - 2 - k, w, 0.8);
+    g.fillStyle = 'rgba(0,0,0,.25)';
+    g.fillRect(x + w - 1, crown - 2 - k, 1, 12 + 2 * k);
+  });
+  g.fillStyle = 'rgba(255,230,190,.22)';
+  g.fillRect(a, crown + 9.2, b - a, 0.8);
   line(g, INK, 1.4, [[a, CE.CEIL - 40], [a, crown + 10]]);
   line(g, INK, 1.4, [[b, CE.CEIL - 40], [b, crown + 10]]);
   // Under it, the passage's far side: dark brick, a draught of the cellar's warmer light.
   brickWall(g, r, a, crown + 10, b, TB, 5, 12);
   g.fillStyle = vgrad(g, crown + 10, TB, [[0, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,.08)']]);
+  g.fillRect(a, crown + 10, b - a, TB - crown - 10);
+  // The passage's reveals in shade either side, so its far wall reads set back behind the opening (Dec 8).
+  g.fillStyle = hgrad(g, a, b, [[0, 'rgba(0,0,0,.5)'], [0.3, 'rgba(0,0,0,0)'], [0.75, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.3)']]);
   g.fillRect(a, crown + 10, b - a, TB - crown - 10);
   glow(g, '255,200,130', b, -50, 40, 0.18);
 }
@@ -509,8 +499,20 @@ export function bakeTallyLight() {
   g.fillRect(LR.GAP, TF, box[0] + box[2] - LR.GAP, 60);
   g.fillStyle = vgrad(g, 0, LR.WATER, [[0, 'rgba(0,0,0,.2)'], [1, 'rgba(0,0,0,.8)']]);
   g.fillRect(LR.L, 0, LR.GAP - LR.L, LR.WATER + 20);
-  g.fillStyle = vgrad(g, LR.GAL[2] + TF + 8, LR.GAL[2] + TF + 70, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
-  g.fillRect(LR.GAL[0] - 20, LR.GAL[2] + TF + 8, LR.GAL[1] - LR.GAL[0] + 20, 70);
+  // Under the deck: one sheet, faded out over its last 40 to the arch (Dec 8: it stopped on a ruled edge there).
+  {
+    const [u0, u1, uy] = [LR.GAL[0] - 20, LR.GAL[1], LR.GAL[2] + TF + 8];
+    const sh = canvas((u1 - u0) * k, 70 * k);
+    const sg = sh.getContext('2d');
+    sg.scale(k, k);
+    sg.translate(-u0, -uy);
+    sg.fillStyle = vgrad(sg, uy, uy + 70, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
+    sg.fillRect(u0, uy, u1 - u0, 70);
+    sg.globalCompositeOperation = 'destination-out';
+    sg.fillStyle = hgrad(sg, u1 - 40, u1, [[0, 'rgba(0,0,0,0)'], [1, '#000']]);
+    sg.fillRect(u1 - 40, uy, 40, 70);
+    g.drawImage(sh, u0, uy, u1 - u0, 70);
+  }
   g.globalCompositeOperation = 'lighter';
   // The play line lifted a little, so the guards' dark coats read against the wall (Nov 28).
   g.fillStyle = vgrad(g, -80, TF, [[0, 'rgba(60,52,44,0)'], [0.5, 'rgba(60,52,44,.6)'], [1, 'rgba(60,52,44,.3)']]);
@@ -599,6 +601,47 @@ export function drawTallyLamps(g, now, sway) {
   oval(g, '#ffe9b8', vx, vy + 5.6, 2.4, 1.6);
   light(g, '255,214,160', vx, vy + 6, 18, 0.45 * b);
   return [lx, ly];
+}
+// The gallery's front posts (z -12) on their plinths, with their knee braces: nearer than the play line, so drawn again over you.
+function frontPosts(g) {
+  const fa = LR.GAL[2] + TF;
+  for (const px of LR.POSTS) {
+    ink(g, '#4a4438', () => g.rect(px - 7, POST_FOOT - 12, 14, 12), 1);
+    g.fillStyle = 'rgba(255,240,210,.1)';
+    g.fillRect(px - 7, POST_FOOT - 12, 14, 1.2);
+    ink(g, OAK, () => g.rect(px - 4.5, fa + 10, 9, POST_FOOT - 12 - fa - 10), 1.1);
+    g.fillStyle = hgrad(g, px - 4.5, px + 4.5, [[0, 'rgba(255,214,160,.14)'], [0.4, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.4)']]);
+    g.fillRect(px - 4.5, fa + 10, 9, POST_FOOT - 12 - fa - 10);
+    for (const s of [-1, 1]) line(g, OAK_D, 3, [[px + s * 4, fa + 34], [px + s * 24, fa + 11]]);
+  }
+}
+// The crate you climb, standing on the middle line: drawn again over you while your feet are below its top (Adrian, Dec 8: walking past
+// it you looked to be stepping on it).
+function climbCrate(g) {
+  const [c0, c1, ch] = LR.CRATE;
+  const ct = -ch;
+  g.fillStyle = vgrad(g, ct + TB, ct + TF, [[0, '#2e2014'], [1, '#5a4028']]);
+  g.fillRect(c0, ct + TB, c1 - c0, TF - TB);
+  for (let k = 1; k < 4; k++) line(g, 'rgba(0,0,0,.5)', 0.6, [[c0, ct + TB + ((TF - TB) * k) / 4], [c1, ct + TB + ((TF - TB) * k) / 4]]);
+  for (const sx of [c0 + 2, c1 - 4]) ink(g, '#3a2818', () => g.rect(sx, ct + TB, 2, TF - TB), 0.4);
+  g.fillStyle = 'rgba(255,224,176,.6)';
+  g.fillRect(c0, ct + TF - 1, c1 - c0, 1);
+  ink(g, '#4a3420', () => g.rect(c0, ct + TF, c1 - c0, ch), 1);
+  for (let k = 1; k < 4; k++) line(g, 'rgba(0,0,0,.4)', 0.7, [[c0 + 2, ct + TF + (ch * k) / 4], [c1 - 2, ct + TF + (ch * k) / 4]]);
+  line(g, '#3a2818', 2.4, [[c0 + 3, ct + TF + 2], [c1 - 3, TF - 2]]);
+  g.fillStyle = 'rgba(232,214,160,.45)';
+  g.font = FONT(4, 900);
+  g.textAlign = 'center';
+  g.fillText('WINERY', (c0 + c1) / 2, ct + TF + ch / 2 + 1.5);
+  g.fillStyle = 'rgba(255,214,160,.14)';
+  g.fillRect(c0, ct + TF, c1 - c0, 0.8);
+}
+// Over you and the men, under the light (tallyroom.js drawRail): the front posts always, the crate while you (y: your feet) are below its top.
+export function drawTallyFront(g, y) {
+  g.save();
+  frontPosts(g);
+  if (y > -LR.CRATE[2] + 1) climbCrate(g);
+  g.restore();
 }
 // The gallery's balustrade, over anyone up there: an oak rail on turned balusters, a newel at each end.
 export function drawTallyRail(g) {

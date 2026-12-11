@@ -7,7 +7,7 @@
 // reworked body) tinted by the light where it stands and cached by pose; the live things (instruments' lines, the stag, the rod, the
 // table, the chess) are a few shapes. Every look, pose, spot, timing and line here is mine, unseen by Adrian.
 import { sprite, stamp } from './heroes.js';
-import { folkBody } from './folk.js';
+import { wearBody } from './larchwear.js';
 import { STRIDE } from './sniper.js';
 import { TAVERN, HERB, sunAt, hen, bridgeLoad, bridgeDip, shakeBridge, BRIDGE_SPAN, gust, startMill, resetMill, barrel, plank, beam, logV } from './larchfall.js';
 import { groundAt, LF_LAVA, PROPS } from './larchmap.js';
@@ -56,43 +56,113 @@ const inkLine = (g, c, w, pts) => {
   seg(g, c, w, pts);
 };
 
-// ---------- Looks: robe [light, dark], sash, apron, hair (folk.js kinds: kid, bald, bun, cloth, straw, band, shaved), long, small ----------
-const LOOKS = {
-  horn1: { robe: ['#8a3b2b', '#5e2418'], sash: '#c9a24a', hair: 'kid' },
-  horn2: { robe: ['#3e5878', '#26384e'], sash: '#c9a24a', hair: 'bald' },
-  drum: { robe: ['#6a5a3a', '#463a24'], sash: '#8a3b2b', hair: 'cloth' },
-  danceM: { robe: ['#4a6a3a', '#2e4426'], sash: '#e6dcc4', hair: 'kid' },
-  danceF: { robe: ['#b08a3e', '#7a5e28'], sash: '#8a3b2b', hair: 'bun', long: true, apron: '#e6dcc4' },
-  drinkA: { robe: ['#7a5a3a', '#4e3a24'], sash: '#3e5878', hair: 'straw' },
-  drinkB: { robe: ['#5a5a4a', '#3a3a2e'], sash: '#8a3b2b', hair: 'bald' },
-  barman: { robe: ['#7a6a54', '#4e4234'], sash: '#5a3a22', hair: 'bald', apron: '#e6dcc4' },
-  regular: { robe: ['#5d6f8a', '#3a4a60'], sash: '#b08a3e', hair: 'cloth' },
-  keeper: { robe: ['#7a4a3a', '#4e2e24'], sash: '#e6dcc4', hair: 'bun', long: true, apron: '#6a4428' },
-  oldman: { robe: ['#5a5048', '#3a342e'], sash: '#7a3328', hair: 'bald', long: true },
-  // Vador, the old blacksmith (Nov 22): a slate-blue robe (it reads against the room's brown), a tan leather apron, a dull red sash.
-  vador: { robe: ['#5e6c80', '#3c4656'], sash: '#8a3328', hair: 'bald', long: true, apron: '#a87a4e' },
-  boy1: { robe: ['#6a5038', '#45331f'], sash: '#4a6a3a', hair: 'band' },
-  boy2: { robe: ['#5a6a3a', '#3a4626'], sash: '#4a6a3a', hair: 'band' },
-  boy3: { robe: ['#7a5a3a', '#4e3a24'], sash: '#4a6a3a', hair: 'band' },
-  woodman: { robe: ['#5a6a3a', '#3a4626'], sash: '#6a4a30', hair: 'kid' },
-  smoker: { robe: ['#6a5a4a', '#463a2e'], sash: '#3a2a1e', hair: 'bald', apron: '#8a7a5a' },
-  smith: { robe: ['#3a3430', '#24201c'], sash: '#2a2420', hair: 'shaved', apron: '#6a4a30' },
-  miller: { robe: ['#c8bca0', '#9a8e74'], sash: '#8a7a5a', hair: 'cloth' },
-  fisher: { robe: ['#4e5a5a', '#323c3c'], sash: '#8a6a3a', hair: 'straw' },
-  chessA: { robe: ['#4a5a6a', '#2e3a46'], sash: '#c9a24a', hair: 'bald', long: true },
-  chessB: { robe: ['#7a5a3a', '#4e3a24'], sash: '#4a6a3a', hair: 'cloth', long: true, glasses: true },
-  washer: { robe: ['#8a6a5a', '#5a4438'], sash: '#3e5878', hair: 'bun', long: true, apron: '#e6dcc4' },
-  tanner: { robe: ['#6a4a30', '#45301e'], sash: '#2a2420', hair: 'kid', apron: '#4a3422' },
-  kidA: { robe: ['#8a3b2b', '#5e2418'], sash: '#e6dcc4', hair: 'kid', small: true },
-  kidB: { robe: ['#3e5878', '#26384e'], sash: '#e6dcc4', hair: 'kid', small: true },
-  kidC: { robe: ['#b08a3e', '#7a5e28'], sash: '#8a3b2b', hair: 'bun', small: true, long: true },
-  pip: { robe: ['#4a6a3a', '#2e4426'], sash: '#8a3b2b', hair: 'kid', small: true },
-  water: { robe: ['#5d6f8a', '#3a4a60'], sash: '#8a3b2b', hair: 'cloth', long: true, apron: '#e6dcc4' },
-  hunterA: { robe: ['#6a5038', '#45331f'], sash: '#4a6a3a', hair: 'straw' },
-  hunterB: { robe: ['#5a5a3a', '#3a3a26'], sash: '#8a3b2b', hair: 'cloth' },
-  // Nov 23: Hessa the herbalist at her counter, the girl who feeds the rabbits.
-  hessa: { robe: ['#5a6a4a', '#3a4630'], sash: '#b08a3e', hair: 'bun', long: true, apron: '#d8ccb0' },
-  rabbitkid: { robe: ['#8a6a3a', '#5e4626'], sash: '#3e5878', hair: 'bun', small: true, long: true },
+// ---------- Looks (Dec 11, Adrian: everyone unique, detailed, their own clothes, bags and nets on some): larchwear.js reads them. Each is
+// one person: a build, a skin, hair, a face of their own (beard, brows, lines, freckles), clothes that fit the job, and what they carry.
+// Mine, unseen by Adrian. Colours stay village-dull (madder, ochre, moss, slate, pine), nothing purple. ----------
+const SK = {
+  fair: ['#f4d2b4', '#d8a888'], light: ['#eec29c', '#cc9a74'], ruddy: ['#ecb496', '#c88a6c'], olive: ['#d8a878', '#b08050'],
+  tan: ['#c89468', '#a06a44'], brown: ['#a8724c', '#80522f'], deep: ['#7a4e32', '#5a3620'], aged: ['#ecceb6', '#c8a48a'],
+};
+const CREAM = '#e6dcc4';
+const LINEN = '#d8ccb0';
+const KEN_RED = '#8a3328';
+export const LOOKS = {
+  // The band. Teodor on the first trumpet: the showman, curls under a feathered hat, a red waistcoat with brass buttons.
+  horn1: { skin: SK.light, hair: 'curl', hc: '#7a4424', hat: 'felt', hatc: '#36342c', band: '#8a3b2b', feather: '#d8c8a0', brow: 'kind', rosy: true,
+    top: 'vest', c1: '#8a3b2b', c2: CREAM, btn: '#d8b060', sleeve: 'rolled', low: 'breeches', lc: '#2e2a26', sock: CREAM, belt: '#3a2618', gear: ['pouch'] },
+  // Old Brann on the gallery's trumpet: an old soldier's navy coat with gold braid, bald, a grey walrus moustache, proud and round.
+  horn2: { skin: SK.ruddy, hair: 'ring', hc: '#b4aea4', beard: 'mous', bcol: '#d8d2c8', brow: 'bushy', browc: '#d8d2c8', old: 1, belly: 1.14, h: 0.98,
+    top: 'coat', c1: '#2e3e58', c2: CREAM, btn: '#c9a24a', trim: '#c9a24a', low: 'trousers', lc: '#34302c', belt: '#1e1a16' },
+  // The drummer: lanky and shy, black shag under a moss knit cap, a striped scarf, leg wraps.
+  drum: { skin: SK.tan, hair: 'shag', hc: '#1c1714', hat: 'knit', hatc: '#5a6a3a', h: 1.07, brow: 'flat',
+    top: 'tunic', c1: '#6a5a3a', trim: '#8a3b2b', low: 'trousers', lc: '#3e3a30', boots: 'wrap', bc: '#9a8a6a', belt: '#2a1e14', scarf: '#b08a3e' },
+  // The dancers. Him: a white shirt open at the neck, an embroidered hem, a mustard sash, his hair tied back, a claw on a cord.
+  danceM: { skin: SK.olive, hair: 'tail', hc: '#3a2618', tie: '#8a3b2b', brow: 'kind', top: 'tunic', c1: '#ece4d0', trim: '#4a6a3a',
+    low: 'breeches', lc: '#4a3a2a', sock: CREAM, sash: '#c09a40', gear: ['pendant'] },
+  // Her: a forest bodice laced over a white blouse, a rust skirt with a gold hem, a lace apron, an auburn braid with a flower in it.
+  danceF: { skin: SK.fair, hair: 'braid', hc: '#8a3a1e', tie: '#c9a24a', flower: '#efe6d2', brow: 'kind', rosy: true,
+    top: 'bodice', c1: '#3e5636', c2: '#efe6d2', sleeve: 'puff', low: 'skirt', lc: '#9a5232', len: 0.72, trim: '#c9a24a', apron: '#efe6d2', apronK: 'waist', lace: 1, sock: '#efe6d2' },
+  // At the table. Big Osk: jolly, a full brown beard, a flat cap, a checked shirt and braces over a belly, a red nose.
+  drinkA: { skin: SK.ruddy, hair: 'crop', hc: '#5a3a22', beard: 'full', bcol: '#6a4428', hat: 'flat', hatc: '#5a4a36', brow: 'kind', rosy: 'rgba(210,80,60,.42)',
+    belly: 1.22, h: 1.03, top: 'tunic', c1: '#7a5a3a', pat: 'check', sleeve: 'rolled', braces: '#3a2618', low: 'trousers', lc: '#3a3430' },
+  // Old Ferro across from him: gaunt and sour, bald, grey stubble, hard brows, a patched coat and a red scarf.
+  drinkB: { skin: SK.aged, hair: 'bald', beard: 'stub', stub: 'rgba(120,116,110,.42)', brow: 'stern', browc: '#8a847c', old: 1, stoop: 0.08, h: 0.97,
+    top: 'coat', c1: '#4a4a40', c2: LINEN, patch: [-4.5, -8, '#6a5a44'], scarf: '#7a3328', low: 'trousers', lc: '#2e2a26' },
+  // The barman: broad, hair parted and slick, a dark waistcoat, sleeves rolled, a long white apron, his keys at the belt.
+  barman: { skin: SK.brown, hair: 'side', hc: '#1c1714', brow: 'flat', belly: 1.12, top: 'vest', c1: '#34302c', c2: CREAM, btn: '#a8a094', sleeve: 'rolled',
+    low: 'trousers', lc: '#2e2a26', apron: CREAM, apronK: 'waist', belt: '#1e1a16', gear: ['keys'] },
+  // The regular who watches you: a wiry trapper, fur cap, a scar, stubble, a fur collar on a leather jerkin, a knife.
+  regular: { skin: SK.tan, hair: 'crop', hc: '#3a2618', hat: 'fur', hatc: '#5a4030', furc: '#9a7a56', beard: 'stub', scar: 1, brow: 'stern',
+    top: 'jerkin', c1: '#6a4a30', c2: '#3e5878', mantle: '#7a5e40', low: 'trousers', lc: '#4a4034', boots: 'tall', bc: '#2e2218', belt: '#2a1e14', gear: ['knife'] },
+  // The leather shop's keeper (den.js): her own tooled bodice over an ochre blouse, a leather apron, a pinned bun, a pouch and a charm.
+  keeper: { skin: SK.olive, hair: 'bun', hc: '#3a2618', pin: '#c9a24a', brow: 'kind', top: 'bodice', c1: '#7a4a2a', c2: '#c8a464', sleeve: 'rolled',
+    low: 'skirt', lc: '#4a3a2e', len: 0.8, apron: '#6a4428', apronK: 'leather', gear: ['pouch', 'pendant'] },
+  // The old lookout with the telescope: hooded and furred against the wind, a long white beard, white brows, bent.
+  oldman: { skin: SK.aged, hair: 'none', hat: 'hood', hatc: '#6a645a', hoodFur: '#c8b8a0', beard: 'long', bcol: '#ece8e0', brow: 'bushy', browc: '#ece8e0',
+    old: 1, stoop: 0.1, h: 0.95, top: 'coat', c1: '#5a5048', c2: '#c8bca0', mantle: '#b8a888', sleeve: 'fur', furc: '#b8a888', low: 'trousers', lc: '#3a342e' },
+  // Vador, the old blacksmith (Nov 22; his slate blue kept so he reads on the room's brown): bald, a big grey beard, a burn scar, soot,
+  // a leather apron over a slate shirt with the sleeves rolled, tall boots.
+  vador: { skin: SK.ruddy, hair: 'ring', hc: '#a8a29a', beard: 'full', bcol: '#c8c2b8', brow: 'bushy', browc: '#c8c2b8', old: 1, scar: 1, soot: 1, belly: 1.1,
+    top: 'tunic', c1: '#5e6c80', sleeve: 'rolled', apron: '#a87a4e', apronK: 'leather', low: 'trousers', lc: '#3a342e', boots: 'tall', bc: '#2e2218' },
+  // The three boys you knocked off the Rise, Ken's red sash on each: the hothead with his head bandaged, the quiet one with a cheek plaster,
+  // the sulker with a plaster across his brow and a coil of rope.
+  boy1: { skin: SK.light, hair: 'shag', hc: '#7a4424', hat: 'band', brow: 'stern', freckles: 1, top: 'jerkin', c1: '#5a4030', c2: '#c8bca0',
+    sash: KEN_RED, low: 'trousers', lc: '#4a4034', boots: 'wrap', bc: '#8a7a5e', gear: ['pendant'] },
+  boy2: { skin: SK.brown, hair: 'crop', hc: '#1c1714', hat: 'knit', hatc: '#3e5878', plaster: 'cheek', brow: 'kind', top: 'tunic', c1: '#5a6a3a',
+    sash: KEN_RED, low: 'trousers', lc: '#3a3430', boots: 'tall', bc: '#3a2a1e' },
+  boy3: { skin: SK.olive, hair: 'tail', hc: '#2a1e16', plaster: 'brow', brow: 'flat', top: 'tunic', c1: '#7a5a3a', pat: 'stripe',
+    sash: KEN_RED, low: 'breeches', lc: '#4a3a2a', sock: '#8a7a5e', gear: ['coil'] },
+  // The lower village. The woodcutter: the biggest man in it, ginger beard, a red knit cap, braces, sleeves rolled, leg wraps, a flask.
+  woodman: { skin: SK.ruddy, hair: 'crop', hc: '#b0622a', beard: 'full', bcol: '#b0622a', hat: 'knit', hatc: '#7a3328', brow: 'flat', h: 1.08, belly: 1.08,
+    top: 'tunic', c1: '#4e5a36', sleeve: 'rolled', braces: '#4a2e1a', low: 'breeches', lc: '#5a4632', boots: 'wrap', bc: '#8a7a5e', gear: ['flask'] },
+  // The smokehouse man: small and squinting, a pipe always in, grey stubble, a sooty smock, a flat cap.
+  smoker: { skin: SK.tan, hair: 'crop', hc: '#6e6a64', hat: 'flat', hatc: '#4a4038', pipe: 1, beard: 'stub', stub: 'rgba(110,106,100,.42)', brow: 'bushy',
+    browc: '#6e6a64', old: 1, stoop: 0.06, h: 0.93, soot: 1, top: 'smock', c1: '#8a8270', low: 'trousers', lc: '#3a342e' },
+  // The young smith at his anvil: a sweat cloth, a black goatee, soot, a heavy leather apron, tall boots.
+  smith: { skin: SK.deep, hair: 'none', hat: 'rag', hatc: '#b08a3e', beard: 'chin', bcol: '#1c1714', brow: 'stern', soot: 1, h: 1.05,
+    top: 'tunic', c1: '#3a3430', sleeve: 'rolled', apron: '#5a3a22', apronK: 'leather', low: 'trousers', lc: '#2e2a26', boots: 'tall', bc: '#241a12' },
+  // The miller: round and pink, floured from his cap to his brows, a pale smock.
+  miller: { skin: SK.fair, hair: 'crop', hc: '#b8945a', hat: 'coif', hatc: '#ece6d8', flour: 1, rosy: true, brow: 'kind', browc: '#e0d6c4', belly: 1.18,
+    top: 'smock', c1: '#d8ceb8', low: 'trousers', lc: '#9a8e74' },
+  // The chess players. The old one: bald, white bushy brows, a pipe, a moss coat and a mustard scarf, thinking with his whole back.
+  chessA: { skin: SK.brown, hair: 'ring', hc: '#d8d2c8', pipe: 1, brow: 'bushy', browc: '#e4e0d8', old: 1, stoop: 0.06, h: 0.96,
+    top: 'coat', c1: '#4a5a3a', c2: '#c8bca0', scarf: '#c09a40', low: 'trousers', lc: '#3a342e' },
+  // The one in glasses (Nov 21, Adrian): a checked flat cap, a knitted waistcoat, kind brows going grey.
+  chessB: { skin: SK.fair, hair: 'side', hc: '#7a7068', hat: 'flat', hatc: '#6a6a5a', hatpat: 1, glasses: true, brow: 'kind', old: 1,
+    top: 'vest', c1: '#5a4a3a', c2: LINEN, btn: '#3a2a1e', low: 'trousers', lc: '#4a4034' },
+  // The man fishing the race: a soft wide-brimmed hat, a waxed teal coat, tall boots, his net rolled on his back.
+  fisher: { skin: SK.tan, hat: 'brim', hatc: '#8a7a56', band: '#2e4a3e', hair: 'crop', hc: '#6e6a64', beard: 'stub', stub: 'rgba(100,96,90,.4)', brow: 'flat', old: 1,
+    top: 'coat', c1: '#2e4a46', c2: '#c8bca0', low: 'trousers', lc: '#3a3430', boots: 'tall', bc: '#1e1a16', gear: ['net', 'flask'] },
+  // The bench. The washerwoman: sturdy, a blue spotted kerchief, sleeves up, a striped skirt, red cheeks.
+  washer: { skin: SK.ruddy, hair: 'crop', hc: '#5a3a22', hat: 'kerchief', hatc: '#3e5878', rosy: true, brow: 'flat', belly: 1.1, h: 0.97,
+    top: 'bodice', c1: '#6a4a3a', c2: CREAM, sleeve: 'rolled', low: 'skirt', lc: '#7a6a54', lpat: 'stripe', len: 0.7, apron: CREAM, apronK: 'waist' },
+  // The tanner: long black hair tied back under a leather cap, hard brows, a stained apron, a knife.
+  tanner: { skin: SK.olive, hair: 'tail', hc: '#1c1714', hat: 'leather', hatc: '#5a3a22', brow: 'stern', h: 1.04,
+    top: 'tunic', c1: '#5a4a36', sleeve: 'rolled', apron: '#3a2618', apronK: 'leather', low: 'trousers', lc: '#3a3024', boots: 'tall', bc: '#2a2018', gear: ['knife'] },
+  // The kids. A cowlick and freckles in a patched red tunic; curls and a mustard scarf; a girl with two blonde braids.
+  kidA: { skin: SK.light, hair: 'cowlick', hc: '#5a3a22', freckles: 1, rosy: true, small: true, top: 'tunic', c1: '#8a3b2b', patch: [-3.5, -8, '#6a5a44'],
+    low: 'breeches', lc: '#5a4a36', sock: '#8a7a5e' },
+  kidB: { skin: SK.brown, hair: 'curl', hc: '#1c1714', small: true, top: 'tunic', c1: '#3e5878', sleeve: 'rolled', scarf: '#c09a40', low: 'trousers', lc: '#4a4034' },
+  kidC: { skin: SK.fair, hair: 'braids2', hc: '#d4b878', tie: '#8a3b2b', freckles: 1, rosy: true, small: true,
+    top: 'bodice', c1: '#8a3b2b', c2: '#efe6d2', sleeve: 'puff', low: 'skirt', lc: '#b08a3e', len: 0.5, sock: '#efe6d2' },
+  // Pip, the dare: shaggy, cocky brows, a moss jerkin with the sleeves pushed up, red socks, a pouch of stones.
+  pip: { skin: SK.olive, hair: 'shag', hc: '#3a2618', brow: 'stern', small: true, top: 'jerkin', c1: '#4e5a36', c2: '#c8bca0', sleeve: 'rolled',
+    low: 'breeches', lc: '#5a4632', sock: '#8a3b2b', gear: ['pouch'] },
+  // The water carrier: tall and straight under the yoke, an ochre kerchief, a shawl crossed and tied, a gold hem.
+  water: { skin: SK.deep, hair: 'crop', hc: '#1c1714', hat: 'kerchief', hatc: '#b08a3e', dots: 'rgba(90,50,20,.5)', brow: 'kind', h: 1.02,
+    top: 'bodice', c1: '#3e5878', c2: LINEN, sleeve: 'rolled', shawl: '#7a5232', low: 'skirt', lc: '#4a3a2e', len: 0.68, trim: '#b08a3e', apron: LINEN, apronK: 'waist' },
+  // The hunters home with the stag (their nets are drawn on their backs by drawHunters). The lead: a feathered felt hat, a scar, stubble,
+  // a fur collar on a long coat, a horn and a knife. The second: a fur cap, a black beard, fur cuffs, a satchel and a flask.
+  hunterA: { skin: SK.tan, hat: 'felt', hatc: '#4a4030', band: '#6a2a22', feather: '#7a6a54', hair: 'crop', hc: '#3a2618', beard: 'stub', scar: 1, brow: 'stern', h: 1.04,
+    top: 'coat', c1: '#6a5038', c2: '#c8bca0', mantle: '#6a5a46', low: 'trousers', lc: '#4a4034', boots: 'tall', bc: '#2e2218', belt: '#2a1e14', gear: ['horn', 'knife'] },
+  hunterB: { skin: SK.brown, hat: 'fur', hatc: '#3a3028', furc: '#a08060', hair: 'crop', hc: '#1c1714', beard: 'full', bcol: '#1c1714', brow: 'flat', h: 0.98,
+    top: 'jerkin', c1: '#4a4a3a', c2: '#5a6a3a', sleeve: 'fur', furc: '#a08060', low: 'trousers', lc: '#3a3430', boots: 'wrap', bc: '#8a7a5e', belt: '#2a1e14', gear: ['satchel', 'flask'] },
+  // Hessa the herbalist (Nov 23): silver bun with sprigs in it, a moss bodice, a russet shawl, a bib apron with herbs in its pocket.
+  hessa: { skin: SK.light, hair: 'bun', hc: '#b4aea4', herbsHair: 1, brow: 'kind', browc: '#b4aea4', old: 1, rosy: 'rgba(210,110,90,.22)',
+    top: 'bodice', c1: '#4e5a3a', c2: LINEN, sleeve: 'rolled', shawl: '#9a6a3a', low: 'skirt', lc: '#5a4632', len: 0.8, apron: LINEN, apronK: 'bib', gear: ['herbs', 'pouch'] },
+  // The girl who feeds the rabbits: a mustard knit cap with a bobble, a little red-brown coat with white fur cuffs, green socks.
+  rabbitkid: { skin: SK.deep, hair: 'bun', hc: '#1c1714', hat: 'knit', hatc: '#c09a40', pom: CREAM, small: true, brow: 'kind',
+    top: 'coat', c1: '#7a4a3a', c2: CREAM, sleeve: 'fur', furc: CREAM, low: 'breeches', lc: '#4a3a2e', sock: '#5a6a3a' },
 };
 
 // ---------- Hands, [far, near], facing right, feet at 0 (an arm reaches about 16 from the shoulder at 2, -33) ----------
@@ -335,7 +405,7 @@ function tintAt(x, y, inside) {
 }
 function paintBody(g, P, st, item, tint) {
   CUR = st;
-  folkBody(g, `lf:${P.look}:${item}`, LOOKS[P.look], st.fr ? 1 : 0, st.pose, drawItem, { hands: st.hands ?? REST, walk: st.walk, face: st.face, lean: st.lean });
+  wearBody(g, `lf:${P.look}:${item}`, LOOKS[P.look], st.fr ? 1 : 0, st.pose, drawItem, { hands: st.hands ?? REST, walk: st.walk, face: st.face, lean: st.lean });
   g.globalCompositeOperation = 'source-atop';
   if (tint === 'i') {
     g.fillStyle = 'rgba(40,24,30,.3)';

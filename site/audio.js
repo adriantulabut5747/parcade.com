@@ -137,6 +137,39 @@ function bandSweep(dur, vol, f0, f1, delay = 0, q = 1) {
   src.stop(t + dur);
 }
 
+// A motor under load (Areas 17 and 18's grinder, Dec 8): a buzzing tone whose pitch follows `path` ([seconds, Hz], linear between), so it
+// can bog down when the teeth catch and rev back up.
+function motor(path, vol, type = 'sawtooth', delay = 0, cut = 1400) {
+  const o = ac.createOscillator();
+  const f = ac.createBiquadFilter();
+  const v = ac.createGain();
+  const t = ac.currentTime + delay;
+  const end = path[path.length - 1][0];
+  o.type = type;
+  o.frequency.setValueAtTime(path[0][1], t);
+  for (const [d, hz] of path.slice(1)) o.frequency.linearRampToValueAtTime(hz, t + d);
+  f.type = 'lowpass';
+  f.frequency.value = cut;
+  v.gain.setValueAtTime(0.0001, t);
+  v.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+  v.gain.setValueAtTime(vol, t + end * 0.7);
+  v.gain.exponentialRampToValueAtTime(0.0001, t + end);
+  o.connect(f).connect(v).connect(out ?? sfx);
+  track(o);
+  o.start(t);
+  o.stop(t + end);
+}
+// The grinder's teeth chewing: `n` short gritty bites `rate` a second from `delay`, loudest in the middle, a bone cracking every few.
+const chew = (n, rate, vol, delay = 0) => {
+  for (let i = 0; i < n; i++) {
+    const d = delay + i / rate;
+    const k = vol * Math.sin(Math.PI * (0.15 + 0.85 * (i / n)));
+    noise(0.028, k, i % 2 ? 1100 : 1800, d, 'bandpass', 3);
+    if (i % 3 === 0) click(d, k * 0.6);
+    if (i % 5 === 2) noise(0.045, k * 1.3, 2600, d + 0.01, 'bandpass', 5);
+  }
+};
+
 // A metal click, for slides and bolts.
 const click = (delay, vol = 0.12) => (noise(0.018, vol, 3800, delay, 'bandpass', 3), tone(1900, 1200, 0.012, 'square', vol * 0.25, delay));
 
@@ -251,6 +284,22 @@ const SOUNDS = {
   mew: () => (tone(620, 980, 0.1, 'triangle', 0.05), tone(980, 560, 0.28, 'triangle', 0.05, 0.09), tone(1960, 1120, 0.26, 'sine', 0.012, 0.09)),
   groan: () => (tone(95, 70, 1.1, 'sawtooth', 0.07), tone(190, 150, 0.9, 'triangle', 0.05, 0.15), noise(1, 0.14, 380, 0, 'bandpass', 4)),
   heavyland: () => (tone(120, 38, 0.4, 'sine', 0.75), noise(0.3, 0.5, 700), click(0.02, 0.3)),
+  // Area 18's machines (Dec 9, Adrian: "subtle ... good sfx only"; mine, unheard). Played by distance (driveroad.js, sortart.js `playAt`).
+  // `chuff`: the beam engine's cylinder exhausting at each end of its stroke. `whoom`: the flywheel's spokes going round, once a turn.
+  // `cog`: a gear tooth meshing. `beep` / `pendon` / `pendoff`: the crane's travel warning and its pendant taken and let go.
+  // `stamp`: a press's die landing (was `thud`); `presshiss`: its air letting go as it rises; `warn`: its tremble's beep.
+  // `boxdrop`: a crate out of the feed onto belt 3, or set down by the crane; `splinter`: one going into the grinder.
+  chuff: () => (noise(0.3, 0.13, 1500, 0, 'bandpass', 0.6), noise(0.2, 0.06, 4200, 0.02, 'highpass'), tone(78, 52, 0.12, 'sine', 0.16), click(0, 0.05)),
+  whoom: () => (bandSweep(0.8, 0.05, 170, 110, 0, 2.2), swell(58, 0.8, 0.06)),
+  cog: () => (click(0, 0.045), tone(360, 320, 0.03, 'triangle', 0.02)),
+  beep: () => tone(1760, 1758, 0.08, 'sine', 0.03),
+  pendon: () => (tone(1320, 1318, 0.06, 'sine', 0.035), tone(1760, 1758, 0.08, 'sine', 0.035, 0.08)),
+  pendoff: () => (tone(1760, 1758, 0.06, 'sine', 0.03), tone(1320, 1318, 0.08, 'sine', 0.03, 0.08)),
+  stamp: () => (tone(120, 40, 0.22, 'sine', 0.38), noise(0.06, 0.28, 2400, 0, 'bandpass', 1.2), tone(540, 500, 0.3, 'triangle', 0.035), click(0, 0.18)),
+  presshiss: () => (noise(0.32, 0.06, 3600, 0, 'highpass'), noise(0.26, 0.04, 1200, 0.03, 'bandpass', 0.8)),
+  warn: () => tone(1320, 1318, 0.05, 'sine', 0.022),
+  boxdrop: () => (tone(170, 72, 0.12, 'triangle', 0.22), noise(0.08, 0.2, 900), click(0.01, 0.08)),
+  splinter: () => (click(0, 0.2), tone(110, 50, 0.25, 'sine', 0.3), motor([[0, 140], [0.06, 80], [0.4, 70]], 0.05), chew(5, 22, 0.25, 0.02)),
   slam: () => (tone(90, 45, 0.5, 'sawtooth', 0.32), noise(0.18, 0.55, 1600), tone(784, 784, 0.25, 'triangle', 0.14, 0.04)),
   // Area 5's puzzles and Emman's entrance (Nov 6): a stone plate going down, a log gate hauled up or dropping, a lift's ropes, boughs shaken off, a chain.
   // B3's reader asleep under his paper (winery.js): a slow, low snore; the snort as the shouting wakes him.
@@ -304,12 +353,28 @@ const SOUNDS = {
   shiftcall: () => (swell(36.7, 2.1, 0.5), bandSweep(2.1, 0.3, 140, 420, 0, 1.4), tone(73.4, 55, 1.9, 'sawtooth', 0.05, 0.15), [0.2, 0.7, 1.08, 1.36, 1.58, 1.75, 1.89].forEach((d, i) => noise(0.06, 0.1 + i * 0.025, 700 + i * 60, d, 'bandpass', 2))),
   shiftgo: () => (click(0, 0.5), noise(0.14, 0.55, 2000, 0, 'bandpass', 0.9), tone(105, 36, 0.6, 'sine', 0.8), bandSweep(1.45, 0.32, 230, 520, 0.05, 2.2), tone(47, 43, 1.4, 'sawtooth', 0.045, 0.05), [0.35, 0.75, 1.1].forEach((d, i) => noise(0.08, 0.14 - i * 0.02, 900, d, 'bandpass', 1.6))),
   shiftlock: () => (tone(64, 25, 1.1, 'sine', 0.95), noise(0.18, 0.5, 520), bandSweep(0.7, 0.2, 400, 160, 0.02, 1.6), [0.14, 0.26, 0.37, 0.55].forEach((d, i) => noise(0.03, 0.14 - i * 0.025, 2600, d, 'bandpass', 2.5))),
+  // Bourbon's kit, Dec 9 (all mine): Sinking Slab: the stamp and crack, then a grind rising under the slab's warning; it tearing loose and
+  // sliding down into the dark; the grind back up and a lock.
+  sinkcall: () => (tone(80, 40, 0.35, 'sine', 0.7), click(0, 0.3), noise(0.12, 0.35, 1800, 0.02, 'bandpass', 1.2), bandSweep(1.4, 0.16, 180, 340, 0.1, 2)),
+  sinkgo: () => (click(0, 0.5), noise(0.2, 0.5, 900), tone(110, 30, 1, 'sine', 0.8), bandSweep(1, 0.25, 420, 120, 0.05, 1.8), [0.15, 0.3, 0.5, 0.7].forEach((d, i) => click(d, 0.12 - i * 0.02))),
+  sinkrise: () => (bandSweep(1.1, 0.22, 140, 380, 0, 1.6), tone(50, 70, 1.1, 'sawtooth', 0.04), tone(70, 30, 0.5, 'sine', 0.6, 1.05), noise(0.15, 0.3, 600, 1.05)),
+  // Root Lash: wood creaking in the wall and soil trickling; three whip cracks running across with a swish; a thwack on a hit.
+  lashcall: () => (tone(180, 140, 0.5, 'sawtooth', 0.05), tone(240, 190, 0.4, 'triangle', 0.04, 0.3), noise(0.8, 0.2, 500, 0.1), [0.2, 0.45, 0.7, 1, 1.25].forEach((d, i) => noise(0.05, 0.1, 1200 + i * 100, d, 'bandpass', 1.5))),
+  lashgo: () => (noise(0.25, 0.4, 700), [0, 0.1, 0.2].forEach((d) => (noise(0.03, 0.5, 3200, d, 'highpass', 0.7), tone(1400, 300, 0.06, 'triangle', 0.08, d))), bandSweep(1.2, 0.2, 300, 900, 0, 1.4)),
+  lashhit: () => (tone(140, 60, 0.18, 'sine', 0.6), noise(0.08, 0.5, 2400, 0, 'bandpass', 1)),
+  // The Last Stone: a long low groan rising out of the hall with a rumble under it and pebbles ticking down; each wall a heavy slam; on the
+  // hit a deep crack, the walls crumbling, the slabs grinding back.
+  laststone: () => (swell(36.7, 3.5, 0.5), swell(55, 3.2, 0.18, 'triangle', 0.3), bandSweep(3.2, 0.3, 90, 260, 0, 1.2), noise(3, 0.25, 220), tone(73.4, 110, 2, 'sawtooth', 0.05, 0.2), Array.from({ length: 14 }, (_, i) => click(0.3 + i * 0.2 + (i % 3) * 0.05, 0.05 + (i % 4) * 0.02))),
+  lastwall: () => (tone(60, 24, 1, 'sine', 1), noise(0.5, 0.55, 380), click(0, 0.45), noise(0.3, 0.3, 1800, 0.02, 'bandpass', 1), tone(120, 40, 0.5, 'triangle', 0.3)),
+  lastend: () => (click(0, 0.6), noise(0.15, 0.6, 3000, 0, 'bandpass', 0.8), tone(90, 25, 1.4, 'sine', 0.9), noise(1.2, 0.35, 500, 0.1), [0.2, 0.35, 0.5, 0.7, 0.9].forEach((d) => click(d, 0.15)), bandSweep(1.4, 0.2, 400, 150, 0.4, 1.8)),
   peep: () => [0, 0.09, 0.2].forEach((d, i) => tone(880 + i * 140, 1250 + i * 160, 0.07, 'sine', 0.07, d)),
   bonk: () => (tone(260, 520, 0.1, 'triangle', 0.25), noise(0.06, 0.2, 900)),
   // Area 9 (Nov 25, mine): monkeys chattering; a shot ringing on down the cave.
   monkey: () => [0, 0.08, 0.15, 0.24, 0.36, 0.43].forEach((d, i) => (tone(760 + (i % 3) * 260, 1200 + (i % 2) * 300, 0.06, 'triangle', 0.05, d), noise(0.04, 0.05, 2400, d, 'bandpass', 3))),
   caveshot: () => [0.12, 0.3, 0.52, 0.8].forEach((d, i) => (noise(0.3, 0.16 / (i + 1), 900 - i * 160, d, 'bandpass', 0.8), tone(150 - i * 20, 70, 0.3, 'sine', 0.12 / (i + 1), d))),
   squeak: () => (tone(1300, 700, 0.14, 'sine', 0.09), tone(1500, 900, 0.1, 'triangle', 0.05, 0.05)),
+  // Area 13's bats off the tunnel's crown (Dec 9): two thin chirps, high and quiet.
+  bat: () => (tone(3400, 2600, 0.05, 'sine', 0.035), tone(3900, 3000, 0.04, 'sine', 0.025, 0.09), tone(3600, 2800, 0.04, 'sine', 0.02, 0.2)),
   pickup: () => [660, 880].forEach((f, i) => tone(f, f, 0.08, 'square', 0.2, i * 0.07)),
   rare: () => [660, 880, 1100, 1320].forEach((f, i) => tone(f, f, 0.1, 'square', 0.22, i * 0.07)),
   // Rods' cave (Nov 6): stone starting to split under you, a slab giving way, and the floor caving in for the fall into his grotto.
@@ -325,9 +390,13 @@ const SOUNDS = {
   whisper: () => [0, 0.2, 0.46].forEach((d, i) => noise(0.42, 0.11 - i * 0.025, 3000 + i * 500, d, 'bandpass', 2.4)),
   // Area 15, the Shroud Hall (Nov 30): her step in soft boots, grit off the stone where she lands, and the sting as her eyes open at
   // your back (Behind You). Mine.
-  hushstep: () => (noise(0.07, 0.1, 380, 0, 'lowpass'), tone(92, 58, 0.07, 'sine', 0.07), noise(0.03, 0.02, 2400, 0.02, 'bandpass', 2)),
+  // Dec 9: a soft scuff in the mids added, so a phone or a laptop hears it too (it was all under 400 Hz, and it's the tell once her music goes).
+  hushstep: () => (noise(0.07, 0.1, 380, 0, 'lowpass'), tone(92, 58, 0.07, 'sine', 0.07), noise(0.05, 0.1, 900, 0.005, 'bandpass', 1.2), noise(0.03, 0.02, 2400, 0.02, 'bandpass', 2)),
   grit: () => ([0, 0.05, 0.12, 0.2, 0.31, 0.45].forEach((d, i) => noise(0.03, 0.06 - i * 0.008, 2600 + i * 300, d, 'bandpass', 2.2)), noise(0.4, 0.035, 700, 0.03)),
   dread: () => (tone(58, 34, 1.1, 'sine', 0.55), noise(0.5, 0.06, 4200, 0, 'highpass'), swell(1175, 1.3, 0.016, 'sawtooth'), swell(1245, 1.3, 0.014, 'sawtooth', 0.03), swell(1661, 1.1, 0.008, 'triangle', 0.06)),
+  // Dec 8 (Adrian: after "Someone wants your head.", a low threat that I'm coming): a deep swell rising under the still room, a thin
+  // cold tone high over it, and three muffled thumps through a wall, each nearer and heavier (lastcall.js THUMPS: 0.9, 1.9, 2.7 s). Mine.
+  approach: () => (swell(41.2, 4.4, 0.3), swell(61.7, 4.2, 0.07, 'triangle', 0.5), swell(1568, 3.2, 0.005, 'sine', 0.9), [0.9, 1.9, 2.7].forEach((d, i) => (tone(66, 36, 0.24, 'sine', 0.2 + i * 0.12, d), noise(0.2, 0.05 + i * 0.03, 240, d, 'lowpass', 0.7)))),
   // Every shroud in the Shroud Hall dropping off its rod at once (her Procession): a long heavy swish of cloth and the rods' rings.
   shroudfall: () => (noise(0.9, 0.3, 520, 0, 'lowpass'), noise(0.6, 0.12, 1400, 0.05, 'bandpass', 0.7), [0.02, 0.09, 0.14, 0.22, 0.3].forEach((d) => click(d, 0.06))),
   relight: () => (noise(0.45, 0.42, 1300, 0, 'bandpass', 0.6), tone(90, 280, 0.4, 'sine', 0.32)),
@@ -353,6 +422,29 @@ const SOUNDS = {
   // The blacksmith's (Nov 22, mine): a hammer on the anvil, the bite of it and the ring after.
   anvil: () => (noise(0.05, 0.5, 3200, 0, 'bandpass', 1.2), tone(1960, 1940, 0.9, 'triangle', 0.11), tone(2780, 2760, 0.6, 'sine', 0.05), tone(4150, 4120, 0.4, 'sine', 0.025), tone(160, 80, 0.12, 'triangle', 0.3)),
   gearhit: () => (tone(520, 470, 0.4, 'triangle', 0.2), tone(1040, 980, 0.3, 'sine', 0.08), click(0, 0.35), noise(0.1, 0.25, 3000)),
+  // Areas 17 and 18's deaths (Dec 8, Adrian: "satisfying", then "like how the grinder works"; mine, unheard). `gore`: into the grinder:
+  // the teeth bite with a thump and a wet burst, the motor bogs down under the load while the teeth chew fast through bone, once, when you
+  // go in (not again as the body falls back: Adrian, it double-triggered). `squash`: a press
+  // slamming shut on you: the die's clang, the crunch, the blood squirting out the sides.
+  gore: () => {
+    click(0, 0.55);
+    tone(95, 30, 0.6, 'sine', 0.85);
+    noise(0.24, 0.55, 1100, 0.01);
+    noise(0.12, 0.35, 2200, 0.02, 'bandpass', 1.4);
+    // The motor catching and bogging down, the teeth's fast chew: short (Adrian, Dec 8: "too long ... annoying"; the first moment is the one).
+    // Then "a lil longer": about 0.7 s.
+    motor([[0, 150], [0.08, 64], [0.7, 52]], 0.13);
+    motor([[0, 300], [0.08, 128], [0.7, 104]], 0.05, 'square', 0, 900);
+    chew(17, 26, 0.5, 0.03);
+  },
+  squash: () => {
+    noise(0.06, 0.7, 2600, 0, 'bandpass', 0.7);
+    tone(140, 36, 0.45, 'sine', 0.9);
+    tone(620, 560, 0.35, 'triangle', 0.09);
+    [0.01, 0.04, 0.075, 0.11].forEach((d, i) => noise(0.03, 0.42 - i * 0.07, 1400 + i * 350, d, 'bandpass', 4));
+    noise(0.3, 0.45, 900, 0.02);
+    bandSweep(0.4, 0.26, 2400, 700, 0.04, 1.2);
+  },
   // Area 12, William's house: the alarm when you're seen, the puff back to the flag, his two locks.
   alarm: () => [0, 0.22, 0.44].forEach((d) => (tone(880, 620, 0.2, 'sawtooth', 0.1, d), tone(1320, 930, 0.2, 'triangle', 0.05, d))),
   fall: () => (noise(0.45, 0.22, 900, 0, 'bandpass', 0.7), tone(520, 140, 0.4, 'sine', 0.05)),
@@ -414,7 +506,7 @@ const SOUNDS = {
 };
 
 // A gun firing 30 times a second mustn't stack into a roar, so each sound has a minimum gap.
-const GAP = { flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
+const GAP = { lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
 const lastPlayed = {};
 
 export function play(name) {
@@ -520,8 +612,17 @@ export function setMusicRate(r) {
 // fade (s, Dec 6, Adrian: Area 2's songs rise and fall, never cut): the old song plays on while it fades out over `fade`, the new one
 // (or silence) fades in over the same.
 let fadeIn = 0;
+// Music that follows the action (Dec 9, Adrian, Area 13's run: "sync the music to it"): jump the playing song to `step`, at once (`now`, on
+// a blast, a slam, a landing: the cut hides under the hit) or on its next bar line. clockrun's moments call it (client.js `cageCues`).
+let jump = null;
+export function cueSong(step, now = false) {
+  if (!SONGS[song] || !ac) return;
+  if (now) return void ((jump = null), seekSong(step));
+  jump = step;
+}
 export function setSong(name, mix = 0, fade = 0) {
   if (name === song) return;
+  jump = null;
   // Slow motion never outlives the song it slowed (a film left mid-dodge).
   if (musicRate !== 1) {
     musicRate = 1;
@@ -574,17 +675,26 @@ function dropPrev() {
   old.gain.setTargetAtTime(0, ac.currentTime, 0.12);
   setTimeout(() => old.disconnect(), 1000);
 }
-// Books `tune`'s steps up to 0.5 s ahead on songBus from stepNo/nextStep.
+// How far ahead songs are booked. Dec 10 (Adrian: the music came 2 s late into an area): 3 s while a stop builds (client.js
+// startLoading), as its first frames hold the main thread for up to 2 s and this timer can't run under them.
+let ahead = 0.5;
+export function musicAhead(s) {
+  ahead = s;
+  if (ac) scheduleMusic();
+}
+// Books `tune`'s steps up to `ahead` s ahead on songBus from stepNo/nextStep.
 function book(tune) {
   const stepLen = 60 / tune.bpm / 4 / musicRate;
   if (nextStep < ac.currentTime) nextStep = ac.currentTime + 0.05;
   // 0.5 s ahead (was 0.2): a heavy frame (a film's drawing, a bake) longer than that left gaps where the music cut out. A song change
   // fades the old bus, so notes queued this far ahead don't ring on.
-  while (nextStep < ac.currentTime + 0.5) {
+  while (nextStep < ac.currentTime + ahead) {
     const i = stepNo % tune.steps;
     const bar = Math.floor(i / 16);
     tune.backing(tune.chords[bar], i % 16, nextStep, stepLen, bar);
     const note = tune.notes[i];
+    // A queued cue (`cueSong`) takes over on the bar line: this step was already counted, so the jump starts on the next one.
+    if (jump !== null && tune === SONGS[song] && (stepNo + 1) % 16 === 0) (stepNo = jump - 1, (jump = null));
     if (note) (tune.lead ?? trumpets)(note[0], note[1] * stepLen * 0.92, nextStep, tune.brass);
     stepNo++;
     nextStep += stepLen;
@@ -640,6 +750,11 @@ function startMusicBus() {
   const hallLevel = ac.createGain();
   hallLevel.gain.value = 0.32;
   slowTone.connect(hall).connect(hallLevel).connect(master);
+  // Sounds that ring in a hall send into this one (`inHall`): a ConvolverNode's buffer costs 10-17 ms on the main thread to set (Dec 9,
+  // measured), so none is ever made during play.
+  hallIn = ac.createGain();
+  hallIn.gain.value = 1 / 0.32;
+  hallIn.connect(hall);
 }
 
 // Under water (Dec 6, Adrian: Rods' film, "the music continues but kind like it was playing from underwater" until you come up): the
@@ -682,6 +797,83 @@ export function setUnderwater(on) {
   }
   waterBed.gain.setTargetAtTime(on ? 0.04 : 0, t, on ? 0.08 : 0.35);
   waterSwell.gain.setTargetAtTime(on ? 0.025 : 0, t, on ? 0.08 : 0.35);
+}
+
+// ---------- Beds: machine sounds that run on (Area 18's hall, Dec 9; mine, unheard) ----------
+// Each bed is built once, the first time it's wanted, and runs on silent after. `setBeds({ name: 0..1 })` every frame sets their levels;
+// a bed left out goes to 0, and if no frame calls it for 0.25 s (another screen, the road left) they all fade out by themselves.
+function bedOsc(to, type, hz, cut, k) {
+  const o = ac.createOscillator();
+  const f = ac.createBiquadFilter();
+  const v = ac.createGain();
+  o.type = type;
+  o.frequency.value = hz;
+  f.frequency.value = cut;
+  v.gain.value = k;
+  o.connect(f).connect(v).connect(to);
+  o.start();
+}
+// Noise through a band; `wob` pulses it that many times a second (rollers, chain links).
+function bedHiss(to, hz, q, k, wob = 0) {
+  const src = ac.createBufferSource();
+  src.buffer = noiseData;
+  src.loop = true;
+  const f = ac.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.value = hz;
+  f.Q.value = q;
+  const v = ac.createGain();
+  v.gain.value = k;
+  src.connect(f).connect(v).connect(to);
+  src.start();
+  if (!wob) return;
+  const l = ac.createOscillator();
+  const d = ac.createGain();
+  l.frequency.value = wob;
+  d.gain.value = k * 0.7;
+  l.connect(d).connect(v.gain);
+  l.start();
+}
+const BEDS = {
+  // The hall's drive: the mains hum of its motors, the shafting's low rumble, a 100 Hz edge so a small speaker hears it.
+  works: (to) => (bedOsc(to, 'sawtooth', 50, 150, 0.02), bedOsc(to, 'triangle', 100, 400, 0.008), bedHiss(to, 120, 0.9, 0.09)),
+  // The crane's carriage motor running along its rail, a faint gear whine over it.
+  crane: (to) => (bedOsc(to, 'sawtooth', 92, 700, 0.022), bedOsc(to, 'square', 184, 500, 0.005), bedOsc(to, 'sine', 740, 2000, 0.003)),
+  // The hoist winding: a higher motor and the chain's links over the drum.
+  hoist: (to) => (bedOsc(to, 'sawtooth', 132, 800, 0.02), bedHiss(to, 3000, 4, 0.05, 15)),
+  // The belts: the rollers' low rumble pulsing, the slats' chatter.
+  belt: (to) => (bedHiss(to, 220, 1.2, 0.12, 11), bedHiss(to, 1400, 2, 0.02)),
+  // Area 18's Hangar (Dec 9): the night's draft through its open mouth, in slow gusts; little else (his pick: silence on entry).
+  draft: (to) => (bedHiss(to, 420, 0.7, 0.07, 0.13), bedHiss(to, 1700, 1.4, 0.01, 0.31)),
+  // Mech William's molten pit (Dec 9, Adrian: "this kinda bubbling sound"): a deep slow heave, a thick boil pulsing under it, a faint
+  // simmer on top. Its pops are `lavapop`, one per bubble that bursts on screen (longbay.js). Mine, unheard.
+  lava: (to) => (bedHiss(to, 85, 0.8, 0.14, 0.35), bedHiss(to, 260, 1.3, 0.05, 2.3), bedHiss(to, 900, 2.5, 0.012, 5.5)),
+};
+const bedGain = {};
+let bedSeen = 0;
+export function setBeds(levels) {
+  if (!ac || ac.state !== 'running') return;
+  const t = ac.currentTime;
+  bedSeen = t;
+  for (const name in BEDS) {
+    const k = muted || quiet ? 0 : Math.max(0, Math.min(1, levels[name] ?? 0));
+    let g = bedGain[name];
+    if (!g && !k) continue;
+    if (!g) {
+      g = bedGain[name] = ac.createGain();
+      g.gain.value = 0;
+      g.k = 0;
+      g.connect(sfx);
+      BEDS[name](g);
+    }
+    if (Math.abs(g.k - k) < 0.01) continue;
+    g.k = k;
+    g.gain.setTargetAtTime(k, t, 0.15);
+  }
+}
+function quietBeds() {
+  if (ac.currentTime - bedSeen < 0.25) return;
+  for (const g of Object.values(bedGain)) if (g.k) (g.k = 0), g.gain.setTargetAtTime(0, ac.currentTime, 0.3);
 }
 
 // Chords in D minor, lowest note first, one per bar. MIDI note numbers.
@@ -972,6 +1164,7 @@ function boom(hz, vol, when) {
 
 // Looks a little ahead on a slow timer and books the notes, so a busy frame can't make the music stumble.
 function scheduleMusic() {
+  if (ac) quietBeds();
   // A name with no song, like the opening scene's 'none', is silence.
   if (!ac || ac.state !== 'running' || muted || !musicOn || document.hidden || !SONGS[song]) {
     // Fading out into silence: the old song is still booked till it's gone.
@@ -1045,6 +1238,28 @@ Object.assign(SOUNDS, {
   hiss: () => (noise(0.55, 0.22, 5200, 0, 'highpass'), noise(0.4, 0.1, 2200, 0.05, 'bandpass', 0.8)),
   // Stacks blasting as he leaves the ground.
   chuff: () => (noise(0.35, 0.4, 420), tone(70, 48, 0.3, 'sawtooth', 0.12)),
+  // Area 13's train (Dec 9): the coupling torn apart, iron on iron, the cars banging apart.
+  coupling: () => {
+    tone(220, 60, 0.5, 'sawtooth', 0.12);
+    noise(0.5, 0.35, 900);
+    [0, 0.09, 0.2, 0.42].forEach((d, i) => click(d, 0.3 - i * 0.05));
+    tone(1400, 900, 0.3, 'triangle', 0.04, 0.05);
+  },
+  // The oncoming train on the far line: its roar building, its horn falling as it passes (the pitch drops), the rush, wheels clattering
+  // past, dying off down the tunnel. About 5 s.
+  oncoming: () => {
+    for (let i = 0; i < 18; i++) {
+      const u = i / 17;
+      const near = u < 0.38 ? u / 0.38 : 1 - (u - 0.38) / 0.62;
+      noise(0.5, 0.05 + 0.3 * near * near, 300 + 900 * near, i * 0.28, 'lowpass');
+      noise(0.4, 0.04 + 0.12 * near, 2600, i * 0.28 + 0.1, 'bandpass', 1.2);
+    }
+    swell(392, 1.1, 0.045, 'triangle', 0.9);
+    swell(494, 1.1, 0.04, 'triangle', 0.9);
+    tone(392, 300, 1.4, 'triangle', 0.05, 1.95);
+    tone(494, 380, 1.4, 'triangle', 0.045, 1.95);
+    for (let i = 0; i < 20; i++) click(2 + i * 0.13 + (i % 2) * 0.04, 0.1);
+  },
   // Area 13's station (Dec 1): the Boss's train whistling for the narrow bore, three notes together.
   trainhorn: () => (swell(466, 1.3, 0.05, 'triangle'), swell(587, 1.3, 0.05, 'triangle'), swell(698, 1.3, 0.035, 'sawtooth'), noise(1.3, 0.05, 1800, 0, 'bandpass', 2)),
   slamboom: () => {
@@ -1109,6 +1324,9 @@ Object.assign(SOUNDS, {
   mortar: () => (tone(110, 38, 0.32, 'sine', 0.55), noise(0.22, 0.34, 700), tone(900, 420, 0.9, 'sine', 0.03, 0.2)),
   shellboom: () => (noise(0.05, 0.6, 2200, 0, 'bandpass', 0.6), tone(120, 24, 0.7, 'sine', 0.8), noise(0.7, 0.45, 900), noise(0.4, 0.2, 3000, 0.05, 'bandpass', 0.7)),
   rocketboom: () => (noise(0.06, 0.7, 2400, 0, 'bandpass', 0.6), tone(140, 20, 0.85, 'sine', 0.85), noise(0.85, 0.5, 800), noise(0.5, 0.25, 3600, 0.04, 'bandpass', 0.7)),
+  // Dec 9 (Adrian's pick): stage 3's emergency klaxon, low and slow, well under the music; and metal bits raining after a blast.
+  klaxon: () => (swell(196, 1.1, 0.045, 'triangle'), swell(98, 1.1, 0.03, 'sine'), swell(147, 1.3, 0.045, 'triangle', 1.05), swell(73.5, 1.3, 0.03, 'sine', 1.05), swell(147, 2.2, 0.008, 'sawtooth')),
+  debris: () => ([0.22, 0.36, 0.5, 0.7, 0.95].forEach((d, i) => tone(pitch(1700, 3100), pitch(900, 1400), 0.07, 'triangle', 0.035 - i * 0.005, d)), noise(0.7, 0.1, 1100, 0.18)),
   rocketgo: () => (noise(0.6, 0.3, 2600, 0, 'bandpass', 1.2), tone(220, 520, 0.5, 'sawtooth', 0.05), click(0, 0.25)),
   lockbeep: () => (tone(1320, 1320, 0.07, 'square', 0.07), tone(1760, 1760, 0.09, 'square', 0.07, 0.1)),
   ventblast: () => (noise(1.0, 0.36, 5200, 0, 'highpass'), noise(0.6, 0.3, 900), tone(90, 50, 0.6, 'sine', 0.3)),
@@ -1375,7 +1593,7 @@ for (let i = 0, at = 16 * 16; i < KOTO_LINE.length; i += 2) {
   at += KOTO_LINE[i + 1];
 }
 
-SONGS.lantern = {
+SONGS.lanternold = {
   bpm: 76,
   brass: 0.075,
   lead: flute,
@@ -1466,7 +1684,7 @@ SONGS.roofs = {
   },
 };
 
-for (const name of ['lantern', 'roofs']) {
+for (const name of ['lanternold', 'roofs']) {
   const tune = SONGS[name];
   tune.notes = {};
   tune.steps = 0;
@@ -1487,6 +1705,14 @@ Object.assign(SOUNDS, {
   gunsup: () => [0, 0.05, 0.1, 0.16, 0.21, 0.27].forEach((d) => (click(d, 0.24), noise(0.05, 0.1, 2600, d + 0.02, 'bandpass', 2))),
   // A pistol round into packed earth, and one through the gap whining past.
   thunk: () => (noise(0.07, 0.36, pitch(480, 820)), tone(pitch(110, 150), 60, 0.08, 'sine', 0.3)),
+  // A round stopped on William's shield (Dec 9): a dull knock into the glass, a bright glassy ring over it, a hiss of sparks.
+  shieldblock: () => {
+    const f = pitch(2900, 3400);
+    tone(170, 80, 0.09, 'sine', 0.14);
+    tone(f, f * 0.94, 0.32, 'sine', 0.05);
+    tone(f * 0.5, f * 0.48, 0.26, 'triangle', 0.035);
+    noise(0.05, 0.14, 6500, 0, 'highpass');
+  },
   ricochet: () => {
     const f = pitch(1800, 2600);
     tone(f, f * 0.45, 0.36, 'sine', 0.05);
@@ -2582,6 +2808,114 @@ for (const name of ['junoradio', 'junobuild', 'juno', 'junofire']) {
   }
 }
 
+// ---------- Mech William's theme (Dec 10, Adrian: one hip-hop boss theme, Juno's for reference, building with the fight) ----------
+// 'mechfight', from the disc in his entrance (hoistfilm.js) to the knockout, one song that grows by stage (`setMechTier`, mech.js
+// mechMusic) and never changes. Juno's kit (kick, 808, crack and clap, swung hats) at 92, half time, so it walks like the mech: the snare
+// on 3, the 808 under the kicks with slides. His own sound on top: an anvil struck on the off beats (his foundry), servo ticks in the gaps,
+// a low brass riff stabbing the chord, and a hook on the horns every sixteen bars, its D against E flat (his menace). Stage 2: sixteenth
+// hats with rolls, the answer on the brass, low strings driving, war toms into each fourth bar. Stage 3 (the red lights): the snare on 2
+// and 4 too, a choir, timpani, the hook on trumpets doubled an octave down, triplet rolls. His: hip-hop, beats, the one theme, building
+// by stage, Juno's for reference. Mine, unheard by him: every note, sound and level.
+let mechTier = 1;
+export const setMechTier = (n) => (mechTier = Math.max(1, Math.min(3, n | 0)));
+const MF_CHORDS = [Dm, Dm, Bb, A, Gm, Gm, Eb, A, Dm, Dm, Bb, C, Gm, Bb, A, A];
+const MF_HOOK = [
+  62, 3, 62, 1, 65, 2, 62, 2, 69, 4, 67, 2, 65, 2,
+  63, 6, 62, 2, 0, 8,
+  70, 3, 69, 1, 67, 2, 65, 2, 67, 4, 62, 4,
+  61, 8, 0, 8,
+  74, 3, 74, 1, 77, 2, 74, 2, 81, 4, 79, 2, 77, 2,
+  75, 6, 74, 2, 0, 8,
+  70, 3, 72, 1, 74, 2, 77, 2, 76, 4, 73, 4,
+  74, 8, 0, 8,
+];
+// An anvil: two clangs that don't agree (an iron bar's partials), quick to die, a tick of the hammer on it.
+function anvil(when, vol) {
+  for (const [hz, k, d] of [[1180, 1, 0.22], [1730, 0.6, 0.16], [2650, 0.3, 0.09]]) {
+    const o = ac.createOscillator();
+    const v = ac.createGain();
+    o.type = 'triangle';
+    o.frequency.value = hz;
+    v.gain.setValueAtTime(0, when);
+    v.gain.linearRampToValueAtTime(vol * k, when + 0.002);
+    v.gain.exponentialRampToValueAtTime(0.0001, when + d);
+    o.connect(v).connect(songBus);
+    o.start(when);
+    o.stop(when + d + 0.02);
+  }
+  drumNoise('bandpass', 3600, 0.03, vol * 0.8, when);
+}
+function mechBeat(chord, s, when, step, bar) {
+  const k = mechTier;
+  const root = low(chord);
+  const odd = bar % 2 === 1;
+  const fourth = bar % 4 === 3;
+  // Each phrase opens on a hit: crash, a low boom, the brass on the chord.
+  if (s === 0 && bar % 8 === 0) {
+    crash(when, 0.05);
+    boom(noteHz(root), 0.14, when);
+    for (const n of chord.slice(1)) musicNote(n - 12, step * 3, when, { vol: 0.014, cut: 1100, attack: 0.01, release: 0.25, detune: 6 });
+  }
+  // Half time: kicks with the 808 under them; the snare and clap on 3 (and 2 and 4 in stage 3).
+  const kicks = odd ? [0, 3, 10] : k >= 2 ? [0, 10, 14] : [0, 10];
+  if (kicks.includes(s)) {
+    kick(when, s === 0 ? 0.28 : 0.22);
+    eight(s === 14 ? root + 7 : root, when, step * (s === 0 ? 7 : s === 3 ? 2.5 : 3.5), k >= 2 ? 0.13 : 0.11, s === 10 && odd ? root + 12 : s === 14 ? root : root);
+  }
+  if (s === 8) (crack(when, 0.15), clap(when, 0.06));
+  if (k >= 3 && (s === 4 || s === 12)) crack(when, 0.07);
+  if (odd && s === 15) crack(when, 0.035);
+  // The anvil on the off beats.
+  if (s === 6 || s === 14) anvil(when, s === 6 ? 0.022 : 0.016);
+  if (k >= 2 && s === 3 && fourth) anvil(when, 0.014);
+  // Hats: swung eighths; sixteenths and rolls from stage 2; triplet rolls in stage 3.
+  if (k === 1) {
+    if (s % 2 === 0) hat(swung(s, when, step), s % 4 === 2 ? 0.014 : 0.009, s === 14 && !odd);
+  } else {
+    hat(swung(s, when, step), s % 4 === 2 ? 0.016 : s % 2 ? 0.006 : 0.01, s === 14 && !odd);
+    if (odd && s >= 12) hat(when + step / 2, 0.007);
+    if (k >= 3 && fourth && s >= 12) for (const q of [1, 2]) hat(when + (step * q) / 3, 0.008);
+  }
+  // The low brass riff: the root stabbed on 1, the "a" of 1 and the "and" of 2; the fifth answering in stage 2.
+  if (s === 0 || s === 3 || s === 6) trumpets(root + 12, step * (s === 6 ? 2.2 : 1.3), when, s === 0 ? 0.02 : 0.015);
+  if (k >= 2 && (s === 10 || s === 11)) trumpets(root + 19, step * (s === 11 ? 2 : 0.9), when, 0.014);
+  // Servo ticks in the gaps: the chord, high and dry.
+  if (s % 4 === 1 || s === 15) musicNote(chord[1 + ((bar + s) % 3)] + 24, step * 0.35, when, { type: 'square', vol: 0.0045, cut: 2600, attack: 0.002, release: 0.03 });
+  // Stage 2: low strings driving sixteenths on the root, the flat second on the off accents; war toms into each fourth bar.
+  if (k >= 2) {
+    musicNote(root + 12 + (s % 8 === 7 ? 1 : 0), step * 0.6, when, { vol: s % 4 === 0 ? 0.02 : 0.011, cut: 1100, attack: 0.004, release: 0.05, detune: 3 });
+    if (fourth && s >= 12) boom(noteHz(root + 12 - (s - 12) * 2), 0.08, when);
+  }
+  // Stage 3: the choir on the chord, timpani on 1 and 3.
+  if (k >= 3) {
+    if (s === 0) for (const [n, p] of [[chord[1], -0.4], [chord[2], 0.4], [chord[3], 0]]) choir(n, step * 15, when, 0.012, p);
+    if (s === 0 || s === 8) boom(noteHz(root) * 0.5, 0.16, when);
+  }
+}
+SONGS.mechfight = {
+  bpm: 92,
+  brass: 0.034,
+  // The hook: low and muted in stage 1, the horns in 2, trumpets doubled an octave down in 3.
+  lead(n, dur, when, vol) {
+    if (mechTier === 1) return musicNote(n - 12, dur, when, { vol: vol * 0.5, cut: 900, attack: 0.03, release: 0.2, detune: 4 });
+    if (mechTier === 2) return horn(n, dur, when, vol * 0.45);
+    trumpets(n, dur, when, vol);
+    musicNote(n - 12, dur, when + 0.006, { vol: vol * 0.55, cut: 1300, attack: 0.03, release: 0.18 });
+  },
+  chords: MF_CHORDS,
+  melody: [...MF_HOOK, 0, 128],
+  backing: mechBeat,
+};
+{
+  const tune = SONGS.mechfight;
+  tune.notes = {};
+  tune.steps = 0;
+  for (let i = 0; i < tune.melody.length; i += 2) {
+    if (tune.melody[i]) tune.notes[tune.steps] = [tune.melody[i], tune.melody[i + 1]];
+    tune.steps += tune.melody[i + 1];
+  }
+}
+
 // ---------- The climb film on Juno's record (Dec 6, Adrian: the same theme, but different, connected; beats when things happen) ----------
 // His: the climb, Euan and William shown, the men firing and Parcademy striking (those two the chorus), the dodge slowing the music, then
 // chill for the climb on and the charges. Mine, unheard: every part below. One record all the way through: the riff, the four chords, the
@@ -3002,7 +3336,28 @@ SONGS.poacher = {
     }
   },
 };
-for (const name of ['pitstalk', 'pithunt', 'poacher']) {
+// The Chase (Dec 9): under the run through the wallow in "The Wallow" (perch.js), from the croc waking to your landing on the bank. 140 bpm,
+// the hunt's D minor: the kick on every beat, low drums galloping between, the pluck running an ostinato, low horn stabs off the beat, a
+// crash every four bars, the last bar cracking into the loop. No lead (it sits under the jaws and the splashes). Mine, unheard.
+SONGS.pitchase = {
+  bpm: 140,
+  brass: 0,
+  chords: [Dm, Dm, Eb, Eb, Dm, Dm, Gm, A],
+  melody: [0, 128],
+  backing(chord, s, when, step, bar) {
+    const r = low(chord);
+    if (s === 0 && bar % 4 === 0) crash(when, 0.04);
+    if (s % 4 === 0) (kick(when, 0.22), boom(noteHz(r), 0.09, when));
+    if (s === 4 || s === 12) drumNoise('bandpass', 900, 0.06, 0.055, when);
+    if ([2, 3, 6, 10, 11, 14].includes(s)) boom(noteHz(r + 7), 0.04, when);
+    drumNoise('highpass', 6500, 0.02, s % 2 ? 0.004 : 0.008, when);
+    pluck(r + 12 + [0, 12, 7, 12][s % 4], when, s % 4 === 0 ? 0.022 : 0.014, { decay: 0.35, bright: 1400 });
+    if (s === 6 || s === 14) horn(chord[1] + 12, step * 2, when, 0.012);
+    if (s === 0) musicNote(r, step * 16, when, { vol: 0.028, cut: 400, attack: 0.04, release: 0.3 });
+    if (bar === 7 && s >= 8) crack(when, 0.04 + (s - 8) * 0.012);
+  },
+};
+for (const name of ['pitstalk', 'pithunt', 'poacher', 'pitchase']) {
   const tune = SONGS[name];
   tune.notes = {};
   tune.steps = 0;
@@ -3772,22 +4127,47 @@ function riptide(chord, s, when, step, bar) {
   const f = RT_FIGHT.far[i];
   if (f) seaCall(f[0], f[1] * step * 0.95, when, 0.036);
 }
-// `caged`, "Iron" (Dec 6, Adrian: the cage "cut music, or give me better beats here"): the calm song cut dead on the cage's slam, then
-// this from the lamps on: an E held low, a slow iron toll, a low pulse like a heart, a glass note rubbing a half step over it. Mine.
+// `caged`, "Iron" (Dec 6, Adrian: the cage "cut music, or give me better beats here"): from the lamps on: an E held low, a slow iron
+// toll, a low pulse like a heart, a glass note rubbing a half step over it. Dec 9 (Adrian: "all the background music ... that would fit on
+// every single one of that scene"): eight bars, not four, so it never loops under the scene (lamps to dart about 26 s, the song 34 s). Bar 0
+// the lamps; from bar 1, as William comes round the corner, a cello walks under it (his walk, unhurried); from bar 4, under the talk, low
+// strings pulse in eighths and a far drum keeps the bar; bar 5 leans on B. Mine.
+const IRON_CELLO = lineOf([52, 8, 55, 4, 54, 4, 53, 12, 52, 4, 52, 16, 48, 8, 50, 4, 52, 4, 51, 12, 47, 4, 52, 16, 53, 8, 52, 8], 16);
 function iron(chord, s, when, step, bar) {
   const r = low(chord);
   if (s === 0) {
     ground(r, when, step * 16, 0.014);
     if (bar % 2 === 0) seaBell(52, when, 0.05, -0.2);
-    rubbed(bar === 2 ? 77 : 76, step * 15, when, 0.012);
-    if (bar === 3) cello(r + 12, step * 15, when, 0.024);
+    rubbed(chord === RT.F ? 77 : chord === RT.B ? 75 : 76, step * 15, when, 0.012);
+    if (bar >= 4) odaiko(when, 0.1, 0);
   }
   if (s === 0 || s === 3) boom(41.2, s ? 0.08 : 0.12, when);
+  if (bar >= 4 && s % 2 === 0) musicNote(r + 12, step * 0.8, when, { vol: s % 8 ? 0.012 : 0.018, cut: 600, attack: 0.02, release: 0.1, detune: -3 });
+  const c = IRON_CELLO[bar * 16 + s];
+  if (c) cello(c[0], c[1] * step * 0.95, when, 0.03);
+}
+// `sprung`, "Sprung" (Dec 9, Adrian: "when the cage trap triggers, music should change too"): crossfaded in from Low Tide as the trap
+// takes you (catch.js), till the slam: low cellos on E and F swelling under it, the strings trembling in sixteenths and climbing a half
+// step every eighth from E to B over a quickening heart, a glass F pressing on the E; then it holds at the top. Faded out under the slam.
+// Mine.
+function sprung(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  if (i === 0) {
+    cello(40, step * 14, when, 0.05);
+    cello(41, step * 14, when, 0.03);
+  }
+  const n = bar ? 47 : 40 + Math.floor(s / 2);
+  const k = bar ? 1 : 0.4 + (0.6 * s) / 15;
+  musicNote(n + 12, step * 0.85, when, { vol: 0.03 * k, cut: 900 + 900 * k, attack: 0.012, release: 0.06, detune: -4 });
+  musicNote(n, step * 0.85, when, { vol: 0.022 * k, cut: 700, attack: 0.012, release: 0.06, detune: 5 });
+  if (i && s % (bar ? 2 : 4) === 0) boom(46, 0.07 * k, when);
+  if (i === 4) rubbed(77, step * 28, when, 0.012);
 }
 SONGS.rodscalm = { bpm: 64, brass: 0, trim: 1.25, chords: RT_CALM.chords, backing: lowTide };
 SONGS.rodsfight = { bpm: 132, brass: 0, trim: 1.25, chords: RT_FIGHT.chords, backing: riptide };
-SONGS.caged = { bpm: 56, brass: 0, trim: 1.2, chords: [RT.Em, RT.Em, RT.F, RT.Em], backing: iron };
-for (const name of ['rodscalm', 'rodsfight', 'caged']) {
+SONGS.caged = { bpm: 56, brass: 0, trim: 1.2, chords: [RT.Em, RT.Em, RT.F, RT.Em, RT.C, RT.B, RT.Em, RT.F], backing: iron };
+SONGS.sprung = { bpm: 100, brass: 0, trim: 1, chords: [RT.Em, RT.Em], backing: sprung };
+for (const name of ['rodscalm', 'rodsfight', 'caged', 'sprung']) {
   SONGS[name].notes = {};
   SONGS[name].steps = SONGS[name].chords.length * 16;
 }
@@ -3796,6 +4176,8 @@ Object.assign(SOUNDS, {
   // Into the water from high up: a deep muffled whump, the rush of it closing over you, the air going up.
   plunge: () => (tone(90, 32, 0.7, 'sine', 0.5), noise(0.9, 0.3, 420), bandSweep(0.8, 0.14, 300, 900, 0.05, 1.2), [0.08, 0.17, 0.26, 0.33, 0.45, 0.58].forEach((d, k) => tone(260 + k * 40, 700 + k * 90, 0.07, 'sine', 0.05, d))),
   // One bubble off your mouth, and a smaller one after it.
+  // A thick bubble of molten metal bursting: a low blorp, the skin's snap, a short spit (the pit, longbay.js).
+  lavapop: () => (tone(150, 70, 0.14, 'sine', 0.07), tone(300, 600, 0.04, 'sine', 0.02, 0.09), noise(0.06, 0.03, 700, 0.08)),
   bubble: () => (tone(340, 880, 0.08, 'sine', 0.045), tone(520, 1200, 0.05, 'sine', 0.025, 0.11)),
   // A round going into the water: a hiss that dies in a few feet.
   waterzip: () => (noise(0.3, 0.22, 1600, 0.03, 'bandpass', 2), tone(1300, 260, 0.3, 'sine', 0.04, 0.03)),
@@ -3810,6 +4192,134 @@ Object.assign(SOUNDS, {
   jaws: () => (bandSweep(0.4, 0.3, 280, 1400, 0, 0.9), click(0.3, 0.5), noise(0.14, 0.5, 1700, 0.3, 'bandpass', 1), tone(170, 48, 0.42, 'sawtooth', 0.26, 0.3), tone(110, 36, 0.6, 'sine', 0.45, 0.3), noise(1, 0.34, 900, 0.42)),
 });
 GAP.bubble = 0.9;
+// Area 13 (Dec 9, Adrian: the shark's leap "looks so unreal"; the catch "give me all the ... sfx that would fit"). Mine, every number.
+// The drains and the pump hall are brick: these ring in the music's stone hall (`inHall`: a share sent wet into it, scaled by playAt's
+// gain so a far one is far in the echo too; the echo itself isn't panned).
+let hallIn = null;
+function inHall(wet, fn) {
+  const to = out ?? sfx;
+  const dry = ac.createGain();
+  dry.connect(to);
+  if (hallIn) {
+    const send = ac.createGain();
+    send.gain.value = wet * (to === sfx ? 1 : to.gain.value);
+    dry.connect(send).connect(hallIn);
+  }
+  out = dry;
+  fn();
+  out = to === sfx ? null : to;
+}
+// One drop back into the water: a tiny rising plink (a bubble ringing as it forms) and the tick of it landing.
+const plink = (d, hz, vol) => (tone(hz, hz * 1.3, 0.03, 'sine', vol, d), noise(0.012, vol * 0.7, hz * 1.8, d, 'bandpass', 2));
+// `n` drops scattered from `from` over `over` seconds, thickest first, the way spray rains back down.
+const spray = (n, from, over, vol) => {
+  for (let k = 0; k < n; k++) {
+    const u = Math.random() ** 1.6;
+    plink(from + u * over, pitch(900, 3200), vol * pitch(0.3, 1) * (1 - u * 0.7));
+  }
+};
+// A creak under load: stick and slip, a run of short grinding pulses that bunch up and spread out again (a rope on its pulley, iron on iron).
+const creakRun = (d, n, hz, vol) => {
+  let t = d;
+  for (let k = 0; k < n; k++) {
+    const u = k / (n - 1);
+    noise(0.022, vol * Math.sin(Math.PI * (0.1 + 0.8 * u)), hz * (0.9 + 0.25 * u), t, 'bandpass', 5);
+    t += 0.028 + 0.03 * Math.abs(u - 0.45);
+  }
+};
+Object.assign(SOUNDS, {
+  // The shark tearing up out of the channel: the surface breaking, the water dragged up after it, the sheet off its back, spray falling.
+  sharkbreach: () => inHall(0.35, () => {
+    noise(0.07, 0.5, 1800, 0, 'bandpass', 0.6);
+    bandSweep(0.55, 0.42, 300, 2600, 0, 0.7);
+    tone(85, 50, 0.45, 'sine', 0.35);
+    noise(0.9, 0.2, 5200, 0.05, 'highpass');
+    bandSweep(1, 0.1, 2200, 900, 0.2, 1.2);
+    spray(26, 0.15, 1.1, 0.05);
+  }),
+  // Its jaws shutting at the top of the arc, in the air: two hard bony knocks, a wet gnash, water flung off its teeth.
+  sharksnap: () => inHall(0.3, () => {
+    noise(0.03, 0.45, 1200, 0, 'bandpass', 1.5);
+    tone(160, 60, 0.12, 'triangle', 0.3);
+    click(0, 0.3);
+    noise(0.025, 0.35, 1500, 0.07, 'bandpass', 1.5);
+    click(0.07, 0.22);
+    noise(0.12, 0.12, 2400, 0.08, 'bandpass', 1);
+    spray(8, 0.05, 0.4, 0.04);
+  }),
+  // Back in: the slap of its belly on the water, the deep thump of the body going under, the hole closing, the spray raining back down,
+  // the wake slopping against the walks and back off the brick.
+  sharkreentry: () => inHall(0.4, () => {
+    noise(0.05, 0.7, 2400, 0, 'bandpass', 0.5);
+    click(0, 0.25);
+    tone(120, 38, 0.6, 'sine', 0.6);
+    noise(0.5, 0.4, 700, 0.01);
+    tone(260, 95, 0.16, 'sine', 0.18, 0.12);
+    noise(1.2, 0.16, 4500, 0.04, 'highpass');
+    spray(40, 0.08, 1.5, 0.055);
+    bandSweep(1.4, 0.14, 260, 800, 0.35, 0.8);
+    bandSweep(0.8, 0.07, 500, 300, 1.1, 1.2);
+  }),
+  // The catch. The hoist's rope taking the cage's weight overhead.
+  ropecreak: () => inHall(0.3, () => (creakRun(0, 14, 700, 0.22), creakRun(0.05, 9, 340, 0.12), tone(62, 50, 0.6, 'sine', 0.08))),
+  // The crewman's lever: a ratchet let go, then the big iron clunk.
+  leverthrow: () => inHall(0.3, () => {
+    [0, 0.05, 0.1].forEach((d) => click(d, 0.22));
+    tone(90, 50, 0.22, 'triangle', 0.35, 0.16);
+    noise(0.12, 0.35, 1200, 0.16, 'bandpass', 1);
+    click(0.16, 0.4);
+  }),
+  // The cage coming over your head on its rope: a heavy low rush, its bars knocking in their frame.
+  cageswing: () => inHall(0.25, () => {
+    bandSweep(0.7, 0.55, 180, 600, 0, 0.8);
+    [0.1, 0.22, 0.31, 0.45].forEach((d, i) => tone(620 + i * 90, 560, 0.05, 'triangle', 0.1, d));
+  }),
+  // A blade through a rope under load: the fibres going in a quick ragged tear, then the rest letting go with a twang.
+  ropecut: () => {
+    for (let k = 0; k < 7; k++) noise(0.012, 0.3 - k * 0.025, 2600 + k * 200, k * 0.011, 'bandpass', 3);
+    tone(180, 90, 0.25, 'triangle', 0.18, 0.07);
+    noise(0.1, 0.2, 1800, 0.07, 'bandpass', 1);
+  },
+  // The cage's bars ringing after the slam: iron partials, not a bell's, the low ones ringing on, the hall carrying them.
+  cagering: () => inHall(0.5, () => {
+    for (const [hz, v, d] of [[310, 0.05, 2.2], [547, 0.04, 1.8], [781, 0.03, 1.4], [1123, 0.02, 1], [1609, 0.012, 0.7]]) tone(hz, hz * 0.995, d, 'triangle', v);
+    tone(55, 38, 0.8, 'sine', 0.3);
+  }),
+  // A big hall lamp thrown on: the relay's chunk, the arc catching with a buzz, then its hum settling.
+  lampon: () => inHall(0.35, () => {
+    tone(120, 60, 0.1, 'sine', 0.3);
+    click(0, 0.3);
+    tone(100, 100, 0.25, 'sawtooth', 0.035, 0.02);
+    noise(0.08, 0.1, 3000, 0.02, 'bandpass', 2);
+    tone(200, 200, 0.6, 'sine', 0.01, 0.1);
+  }),
+  // Boots on wet brick: the heel, the sole, the hall.
+  bootstep: () => inHall(0.3, () => (noise(0.03, 0.22, 1800, 0, 'bandpass', 2), tone(110, 70, 0.06, 'sine', 0.18), noise(0.05, 0.08, 700, 0.03))),
+  // You shaking the bars: iron knocking in its frame, never in time.
+  barsrattle: () => inHall(0.3, () => [0, 0.07, 0.11, 0.2, 0.26, 0.37].forEach((d, i) => (tone(pitch(600, 1400), 500, 0.07, 'triangle', 0.22 - i * 0.02, d), noise(0.03, 0.3, 900, d, 'bandpass', 2)))),
+  // The round on the padlock: iron struck hard, the round whining off, the lock swinging back on its hasp.
+  padlockping: () => inHall(0.35, () => {
+    tone(1800, 1700, 0.25, 'triangle', 0.2);
+    tone(2900, 2800, 0.15, 'sine', 0.08);
+    noise(0.03, 0.3, 4200, 0, 'highpass');
+    tone(2400, 900, 0.35, 'sine', 0.09, 0.03);
+    click(0.22, 0.14);
+    click(0.4, 0.1);
+  }),
+  // William's dart gun: a hard puff of air.
+  dartfire: () => (noise(0.08, 0.4, 3000, 0, 'highpass'), tone(160, 90, 0.08, 'sine', 0.2), click(0, 0.18)),
+  // The shock dart taking: its knock, the charge crawling over you in a crackle and a buzz for as long as the arcs show (catch.js, 0.9 s),
+  // then going under: your heart slowing, a ring left in your ears.
+  knockout: () => {
+    noise(0.02, 0.3, 2000, 0, 'bandpass', 2);
+    for (let k = 0; k < 22; k++) noise(0.012, pitch(0.2, 0.45) * (1 - k / 26), pitch(2500, 6000), k * 0.04 + pitch(0, 0.03), 'bandpass', 3);
+    tone(120, 110, 0.85, 'sawtooth', 0.08);
+    [0.95, 1.5, 2.25].forEach((d, i) => tone(58, 40, 0.3, 'sine', 0.4 - i * 0.1, d));
+    swell(2600, 2.4, 0.008, 'sine', 0.8);
+    bandSweep(1.8, 0.08, 900, 160, 0.8, 0.8);
+  },
+});
+GAP.cagering = 1;
 // Area 11's cave-in (Dec 6, Adrian: "better sound effects, eg cracking"): the floor straining, grit running off it, the stone splitting,
 // and the floor going. Mine.
 Object.assign(SOUNDS, {
@@ -3847,3 +4357,896 @@ Object.assign(SOUNDS, {
   pour: () => (bandSweep(2.6, 0.2, 260, 1300, 0, 0.6), noise(2.4, 0.14, 500, 0.3), [0.5, 0.9, 1.3, 1.8, 2.2].forEach((d) => tone(380, 820, 0.07, 'sine', 0.03, d))),
   floodrush: () => (bandSweep(1.3, 0.34, 200, 950, 0, 0.7), tone(82, 40, 1, 'sine', 0.4), noise(0.9, 0.2, 2600, 0.15, 'bandpass', 0.6)),
 });
+
+// ---------- Shade (Dec 9, Adrian: Area 14 past her gate "very very spooky", her fight "the spookiest but calmest", the music gone while
+// she's invisible and back when she shows, good sounds for her kit). Mine, unheard: every note, sound and level.
+// One theme, her lullaby: a music box in D minor whose fourth note up is the wrong one (G sharp, the tritone off D).
+// `shadeway`, "Lanterns Out": no beat. A low D held, two cold glass notes a semitone apart rubbing against each other, breaths in the
+// dark (1-4); a slow heartbeat, the lullaby far off on the music box (5-8); voices sliding down a semitone, a cello under (9-12); the
+// lullaby again with its last note missing, a far door (13-16). 50 bpm, 77 s.
+// `shadefight`, "The Shroud": the same dark kept calm. A heartbeat twice a bar, her voices humming the chord, the lullaby slowed on
+// rubbed glass (1-8), the music box takes it over a trembling string (9-12), its answer on the glass (13-16). 60 bpm, 64 s.
+const SD = {
+  Dm: [38, 57, 62, 65],
+  Eb: [38, 58, 63, 67],
+  Bb: [34, 58, 62, 65],
+  Gs: [38, 56, 62, 65],
+  A: [33, 57, 61, 64],
+};
+const SD_LULL = [69, 4, 74, 4, 77, 4, 76, 4, 74, 6, 73, 2, 74, 8, 70, 4, 69, 4, 68, 4, 69, 4, 65, 8, 0, 8];
+// The second time it stops a note early, on the G sharp.
+const SD_LULL_CUT = [69, 4, 74, 4, 77, 4, 76, 4, 74, 6, 73, 2, 74, 8, 70, 4, 69, 4, 68, 8, 0, 24];
+const SD_ANSWER = [77, 8, 76, 8, 74, 8, 70, 8, 69, 4, 68, 4, 69, 8, 62, 16];
+// A breath in the dark: a whisper's band sliding down, swelling and gone.
+function breath(when, dur, vol, pan = 0) {
+  const src = ac.createBufferSource();
+  src.buffer = noiseData;
+  src.loop = true;
+  const f = ac.createBiquadFilter();
+  f.type = 'bandpass';
+  f.Q.value = 2.6;
+  f.frequency.setValueAtTime(2700, when);
+  f.frequency.exponentialRampToValueAtTime(1300, when + dur);
+  const v = ac.createGain();
+  v.gain.setValueAtTime(0.0001, when);
+  v.gain.exponentialRampToValueAtTime(vol, when + dur * 0.3);
+  v.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  src.connect(f).connect(v).connect(brSide(pan));
+  src.start(when, Math.random() * 0.5);
+  src.stop(when + dur + 0.05);
+}
+// A voice with no one behind it: a pure tone swelling in, trembling, sliding from one note to the next.
+function moan(from, to, dur, when, vol, pan = 0) {
+  const o = ac.createOscillator();
+  const v = ac.createGain();
+  const lfo = ac.createOscillator();
+  const depth = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(noteHz(from), when);
+  o.frequency.setValueAtTime(noteHz(from), when + dur * 0.4);
+  o.frequency.exponentialRampToValueAtTime(noteHz(to), when + dur * 0.9);
+  lfo.frequency.value = 4.2;
+  depth.gain.value = noteHz(from) * 0.008;
+  lfo.connect(depth).connect(o.frequency);
+  v.gain.setValueAtTime(0.0001, when);
+  v.gain.exponentialRampToValueAtTime(vol, when + dur * 0.35);
+  v.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(v).connect(brSide(pan));
+  lfo.start(when);
+  o.start(when);
+  lfo.stop(when + dur + 0.05);
+  o.stop(when + dur + 0.05);
+}
+// The music box: a glass note with the comb's tick on top.
+function boxNote(n, when, vol, pan = 0) {
+  glass(n, when, vol, 1.4, pan);
+  glass(n + 24, when, vol * 0.18, 0.12, pan);
+}
+const SD_WAY = { chords: [SD.Dm, SD.Dm, SD.Eb, SD.Dm, SD.Dm, SD.Gs, SD.Eb, SD.Dm, SD.Bb, SD.Bb, SD.Gs, SD.A, SD.Dm, SD.Eb, SD.Gs, SD.Dm], box: { ...lineOf(SD_LULL, 4 * 16), ...lineOf(SD_LULL_CUT, 12 * 16) } };
+function shadeWay(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  const r = low(chord);
+  const tail = bar === 15;
+  if (s === 0) {
+    ground(r, when, step * 16, 0.009);
+    musicNote(r - 12, step * 16, when, { type: 'sine', vol: 0.014, cut: 300, attack: 1.2, release: 1.4 });
+    // The cold pair: the chord's top note and the semitone over it, beating.
+    if (!tail && (bar < 4 || bar >= 12)) (rubbed(chord[3] + 12, step * 15, when, 0.011), rubbed(chord[3] + 13, step * 15, when + step * 2, 0.007));
+    if (bar >= 8 && bar < 12) cello(r + 12, step * 15, when, 0.013);
+  }
+  // Her heartbeat (5-12), slow.
+  if (bar >= 4 && bar < 12 && (s === 0 || s === 2)) boom(noteHz(38), s ? 0.035 : 0.055, when);
+  if ((bar % 3 === 1 && s === 6) || (bar % 5 === 3 && s === 11)) breath(when, step * 7, 0.035, bar % 2 ? -0.7 : 0.7);
+  if (bar >= 8 && bar < 12 && s === 4 && bar % 2 === 0) moan(chord[2] + 12, chord[2] + 11, step * 12, when, 0.02, bar === 8 ? -0.6 : 0.6);
+  if (bar === 10 && s === 8) moan(chord[3] + 12, chord[3] + 11, step * 8, when, 0.01, 0.2);
+  // A door far off.
+  if ((bar === 7 && s === 12) || (bar === 14 && s === 4)) boom(41, 0.07, when);
+  if (bar % 4 === 2 && s === 9) drip(chord[3] + 24, when, 0.012, 0.6);
+  const b = SD_WAY.box[i];
+  if (b) boxNote(b[0], when, 0.024, -0.45);
+}
+const SD_FIGHT = {
+  chords: [SD.Dm, SD.Dm, SD.Eb, SD.Dm, SD.Bb, SD.Gs, SD.Eb, SD.A, SD.Dm, SD.Dm, SD.Eb, SD.Dm, SD.Bb, SD.Gs, SD.A, SD.A],
+  glass: { ...lineOf(twice(SD_LULL)), ...lineOf(SD_ANSWER, 12 * 16) },
+  box: lineOf(SD_LULL, 8 * 16),
+};
+function shadeFight(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  const r = low(chord);
+  const shiver = bar >= 8 && bar < 12;
+  if (s === 0) {
+    ground(r, when, step * 16, 0.012);
+    musicNote(r - 12, step * 16, when, { type: 'sine', vol: 0.014, cut: 300, attack: 0.8, release: 1.2 });
+    // Her voices on the chord, low.
+    for (const [k, n] of brVoices(chord).entries()) choir(n, step * 15.5, when, 0.045 * (k ? 0.75 : 1), k === 1 ? -0.4 : k === 2 ? 0.4 : 0);
+    if (bar % 4 === 0) bowl(when, 0.035);
+  }
+  // The heartbeat: lub-dub twice a bar, the second softer.
+  if (s === 0 || s === 2) boom(noteHz(38), s ? 0.05 : 0.08, when);
+  if (s === 8 || s === 10) boom(noteHz(38), s === 10 ? 0.03 : 0.05, when);
+  // The trembling string (9-12): the chord's top two notes in quiet sixteenths.
+  if (shiver) musicNote(chord[s % 2 ? 3 : 2] + 12, step * 0.8, when, { type: 'triangle', vol: 0.006, cut: 1800, attack: 0.01, release: 0.05 });
+  if ((bar % 3 === 2 && s === 10) || (bar % 4 === 1 && s === 5)) breath(when, step * 6, 0.03, bar % 2 ? 0.75 : -0.75);
+  if (bar >= 12 && s === 0) cello(r + 12, step * 15, when, 0.012);
+  const g = SD_FIGHT.glass[i];
+  if (g) rubbed(g[0], g[1] * step * 0.96, when, 0.026);
+  const b = SD_FIGHT.box[i];
+  if (b) boxNote(b[0], when, 0.026, 0.4);
+}
+SONGS.shadeway = { bpm: 50, brass: 0, trim: 1.5, chords: SD_WAY.chords, backing: shadeWay, notes: {}, steps: SD_WAY.chords.length * 16 };
+SONGS.shadefight = { bpm: 60, brass: 0, trim: 1.3, chords: SD_FIGHT.chords, backing: shadeFight, notes: {}, steps: SD_FIGHT.chords.length * 16 };
+// Her kit (fx.js, shroud.js). The two cold notes are the songs' (D and E flat, high), so every sound of hers is in their key.
+Object.assign(SOUNDS, {
+  // Gone: a cold breath drawn in, the air closing where she stood, a low drop, the cold pair dying away.
+  shadegone: () => (bandSweep(0.55, 0.22, 500, 2600, 0, 1.4), noise(0.45, 0.08, 600, 0.05), tone(98, 41, 0.7, 'sine', 0.32, 0.1), swell(1175, 1.1, 0.012, 'sine', 0.15), swell(1245, 1.1, 0.009, 'sine', 0.18)),
+  // Out: the breath let go close by, a soft low knock as she's there, the cold pair struck once over a low D.
+  shadeout: () => (bandSweep(0.6, 0.2, 2400, 420, 0, 1.2), tone(82, 44, 0.32, 'sine', 0.42, 0.04), noise(0.1, 0.12, 380, 0.04), tone(1175, 1170, 0.9, 'sine', 0.035, 0.06), tone(1245, 1240, 0.8, 'sine', 0.025, 0.07), tone(587, 585, 1.2, 'sine', 0.03, 0.06)),
+  // Her bolt: a hard puff like a flame blown out, the wick's hiss after it, a low fall. (It was 'snuff', which the candle's pinch, defined
+  // later under the same name, had been playing over since Nov 30.)
+  snuffbolt: () => (noise(0.09, 0.32, 1100, 0, 'bandpass', 1.1), bandSweep(0.22, 0.12, 2600, 900, 0.01, 2), tone(330, 120, 0.24, 'sine', 0.22), tone(660, 600, 0.05, 'triangle', 0.04)),
+  // Behind You: a whisper at your ear, twice, the floor dropping under it, the cold pair bowed close.
+  shadebehind: () => ([0, 0.18].forEach((d, i) => bandSweep(0.42, 0.13 - i * 0.05, 3200, 1800, d, 3)), tone(62, 36, 1.1, 'sine', 0.3), swell(1175, 1.2, 0.014, 'triangle', 0.1), swell(1245, 1.2, 0.012, 'triangle', 0.13)),
+  // Out of the curl at you: her cloak tearing the air, a breath out, weight behind it.
+  shadelunge: () => (bandSweep(0.32, 0.36, 400, 1800, 0, 0.9), noise(0.18, 0.16, 700, 0.12), tone(160, 55, 0.3, 'sine', 0.3, 0.05)),
+  // Shot standing in her curl: a caught breath, the cloth snapping, the cold note cracking down.
+  shadecaught: () => (bandSweep(0.18, 0.3, 900, 2600, 0, 2), noise(0.08, 0.42, 1100, 0.05, 'bandpass', 0.9), click(0.05, 0.16), tone(150, 60, 0.22, 'sine', 0.34, 0.05), tone(1245, 620, 0.35, 'sine', 0.05, 0.05)),
+  // The veils: a blade drawn through heavy cloth; then the cloth coming down and its rings ringing on the rod.
+  veilcut: () => (bandSweep(0.2, 0.3, 3200, 1100, 0, 1.4), noise(0.26, 0.36, 650, 0.05, 'bandpass', 0.8), tone(150, 80, 0.12, 'sine', 0.14, 0.05)),
+  veilfall: () => (noise(0.6, 0.42, 480), tone(120, 60, 0.35, 'sine', 0.16, 0.2), bandSweep(0.5, 0.14, 700, 1500, 0, 0.8), [0.03, 0.11, 0.2].forEach((d, i) => tone(1568 - i * 90, 1560 - i * 90, 0.25, 'triangle', 0.022, d))),
+  // Snuff: a long draw of air across the hall as every flame leans, the low drone under it.
+  snuffcall: () => (bandSweep(1.4, 0.45, 300, 1200, 0, 0.7), swell(98, 3, 0.1, 'triangle'), swell(49, 5.5, 0.26), swell(73.4, 5.5, 0.07, 'triangle', 0.4)),
+  // Every flame out on one breath, and the floor of the sound dropping away.
+  darkfall: () => (noise(0.3, 0.24, 900, 0, 'bandpass', 0.7), tone(110, 30, 1.4, 'sine', 0.18), tone(220, 70, 0.9, 'sine', 0.07), noise(1, 0.06, 240, 0.05)),
+  // The Procession: breaths rising all round, the cold pair low and grinding as every shroud stands. (Its call played 'drone', all 49 Hz.)
+  procrise: () => ([0, 0.25, 0.5, 0.8].forEach((d, i) => bandSweep(0.9, 0.08, 1500 + i * 400, 2800, d, 3)), swell(147, 2.4, 0.12, 'triangle'), swell(156, 2.4, 0.09, 'triangle', 0.1), swell(587, 2.2, 0.02, 'sine', 0.4), tone(73, 37, 1.8, 'sine', 0.22)),
+});
+Object.assign(GAP, { shadegone: 0.3, shadeout: 0.3, snuffbolt: 0.06 });
+
+// ---------- William (Dec 9, Adrian: his house "very very techy", with his cameras, dogs, the falls "subtle only" and the rest; his fight "a
+// techy genius vibe", the music changing while Greg, his turret or his laser is out; new turret and laser sounds, good sounds for his
+// whole kit). Mine, unheard: every note, sound and level.
+// B minor. One idea, his blueprint: F sharp up to B, the ninth, down through the chord (five notes, on glass). Every sound of his that
+// powers up ends on that fourth (F sharp to B).
+// `williamhouse`, "Clockwork House": no lead, no drums. An escapement ticking left and right on the eighths, a soft pulse on the beat, a
+// sequencer cycling the chord whose filter opens and shuts over eight bars (the house thinking), relays clicking over in the walls, two
+// data blips now and then, his idea far off on glass; a cello under the second half. 84 bpm, 16 bars, 46 s.
+// `williamfight`, "Proof of Concept": the same machine wound up. The ticks become hats, the pulse a plucked bass, the sequencer bright;
+// strings hold the chord. The idea on a bright pluck (1-8), on horns, opened out (9-16); a breakdown, only the sequencer, a cello and the
+// idea on glass (17-20); a build on a snare roll (21-24). 128 bpm, 24 bars, 45 s.
+// Its layers follow his kit (client.js through williamsound.js, `setSongLayers`): Greg loose turns the bass and two low drums into a
+// gallop; a turret up adds a radar ping and a high counter-sequence from its side; a laser charging pulls the kick out, pedals the bass on
+// the root in sixteenths and rolls the snare up to the beam.
+const WM = {
+  Bm: [47, 59, 62, 66],
+  G: [43, 59, 62, 66],
+  Em: [40, 59, 62, 67],
+  Fs: [42, 58, 61, 66],
+  D: [38, 57, 62, 66],
+  A: [45, 57, 61, 64],
+};
+const WM_IDEA = [78, 2, 83, 2, 85, 4, 81, 2, 78, 6];
+// Over F sharp major the A is an A sharp.
+const WM_IDEA_FS = [78, 2, 82, 2, 85, 4, 82, 2, 78, 6];
+const WM_ARP = [0, 1, 2, 3, 1, 2, 3, 2, 0, 1, 2, 3, 2, 1, 3, 2];
+const wmArp = (chord) => [chord[1], chord[2], chord[3], chord[1] + 12];
+// A note from a machine: a saw through a filter that snaps shut, the way a step sequencer plucks.
+function seqNote(n, when, vol, cut = 2400, decay = 0.16, pan = 0, type = 'sawtooth') {
+  const o = ac.createOscillator();
+  const f = ac.createBiquadFilter();
+  const v = ac.createGain();
+  o.type = type;
+  o.frequency.value = noteHz(n);
+  f.type = 'lowpass';
+  f.Q.value = 3;
+  f.frequency.setValueAtTime(cut, when);
+  f.frequency.exponentialRampToValueAtTime(Math.max(150, noteHz(n) * 1.3), when + decay);
+  v.gain.setValueAtTime(0, when);
+  v.gain.linearRampToValueAtTime(vol, when + 0.003);
+  v.gain.exponentialRampToValueAtTime(0.0001, when + decay * 1.6);
+  o.connect(f).connect(v).connect(brSide(pan));
+  o.start(when);
+  o.stop(when + decay * 1.6 + 0.02);
+}
+// The escapement's tick (in the fight, the hats).
+const tock = (when, vol, pan = 0) => brSkin(brSide(pan), 'highpass', 6200, 0.028, vol, when, 0.9);
+// A relay closing in a cabinet: a dry metal click with a tiny ring.
+const relay = (when, vol, pan = 0) => (brSkin(brSide(pan), 'bandpass', 3000, 0.018, vol, when, 3), brTone(brSide(pan), 2400, 2350, 2300, 0.05, vol * 0.15, when));
+const wmSnare = (when, vol) => (drumNoise('bandpass', 1900, 0.13, vol, when), brTone(brSide(0), 330, 210, 190, 0.09, vol * 0.6, when));
+const WM_HOUSE = {
+  chords: [WM.Bm, WM.Bm, WM.G, WM.G, WM.Em, WM.Em, WM.Fs, WM.Fs, WM.Bm, WM.Bm, WM.D, WM.D, WM.G, WM.Em, WM.Fs, WM.Fs],
+  idea: { ...lineOf(WM_IDEA, 8), ...lineOf(WM_IDEA, 72), ...lineOf(WM_IDEA, 136), ...lineOf(WM_IDEA, 168) },
+};
+function williamHouse(chord, s, when, step, bar) {
+  const r = low(chord);
+  const i = bar * 16 + s;
+  const think = 0.5 - 0.5 * Math.cos((i / 128) * 2 * Math.PI);
+  if (s === 0) {
+    ground(r + 12, when, step * 16, 0.008);
+    if (bar >= 8) cello(r + 12, step * 15, when, 0.008);
+  }
+  if (s % 2 === 0) tock(when, s % 4 ? 0.014 : 0.02, s % 4 ? 0.4 : -0.4);
+  if (s % 4 === 0) musicNote(r + 12, step * 1.5, when, { type: 'triangle', vol: s ? 0.018 : 0.026, cut: 380, attack: 0.01, release: 0.15 });
+  seqNote(wmArp(chord)[WM_ARP[s]], when, 0.01 + 0.006 * think, 700 + 1800 * think, 0.14, s % 2 ? 0.3 : -0.3);
+  if ((bar % 3 === 0 && s === 7) || (bar % 4 === 2 && s === 13) || (bar % 5 === 4 && s === 3)) relay(when, 0.03, bar % 2 ? 0.6 : -0.6);
+  if (bar % 4 === 1 && s === 10) [0, 1].forEach((k) => glass(chord[3] + 24 + k * 5, when + k * step * 0.5, 0.007, 0.22, 0.5));
+  const n = WM_HOUSE.idea[i];
+  if (n) glass(n[0], when, 0.015, 1.6, -0.4);
+}
+SONGS.williamhouse = { bpm: 84, brass: 0, trim: 1.6, chords: WM_HOUSE.chords, backing: williamHouse, notes: {}, steps: WM_HOUSE.chords.length * 16 };
+
+// What his kit is doing (client.js via williamsound.js, every frame of his fight). Stale after 0.5 s: off his fight, no layers.
+let wmLayers = {};
+let wmAt = -1;
+export function setSongLayers(layers) {
+  wmLayers = layers;
+  wmAt = ac?.currentTime ?? 0;
+}
+const wmNow = () => (ac.currentTime - wmAt < 0.5 ? wmLayers : {});
+// The horns' line over 9-16, the idea opened out.
+const WM_HORNS = [
+  66, 2, 71, 2, 73, 4, 74, 8,
+  73, 3, 71, 1, 69, 4, 64, 8,
+  66, 2, 69, 2, 74, 4, 78, 8,
+  76, 3, 74, 1, 73, 4, 71, 8,
+  67, 2, 71, 2, 74, 4, 76, 8,
+  74, 3, 71, 1, 67, 4, 64, 8,
+  66, 4, 70, 4, 73, 8,
+  73, 6, 70, 2, 66, 8,
+];
+const WM_FIGHT = {
+  chords: [
+    WM.Bm, WM.Bm, WM.G, WM.A, WM.Bm, WM.Bm, WM.Em, WM.Fs,
+    WM.G, WM.A, WM.D, WM.Bm, WM.G, WM.Em, WM.Fs, WM.Fs,
+    WM.Bm, WM.G, WM.Em, WM.Fs,
+    WM.G, WM.G, WM.Fs, WM.Fs,
+  ],
+  hook: { ...lineOf(WM_IDEA, 0), ...lineOf(WM_IDEA, 32), ...lineOf(WM_IDEA, 64), ...lineOf(WM_IDEA_FS, 112) },
+  glass: { ...lineOf(WM_IDEA, 256), ...lineOf(WM_IDEA, 288 + 8), ...lineOf(WM_IDEA_FS, 304 + 8) },
+};
+function williamFight(chord, s, when, step, bar) {
+  const r = low(chord);
+  const i = bar * 16 + s;
+  const L = wmNow();
+  const brk = bar >= 16 && bar < 20;
+  const build = bar >= 20;
+  const big = bar >= 8 && bar < 16;
+  const charge = !!L.laser;
+  if (s === 0) {
+    for (const n of chord) musicNote(n, step * 16, when, { vol: brk ? 0.014 : 0.011, cut: 1400, attack: 0.3, release: 0.5 });
+    if (bar % 8 === 0 && !brk) drumNoise('highpass', 5000, 0.9, 0.032, when);
+    if (brk) cello(r + 12, step * 15, when, 0.03);
+  }
+  // Hats: sixteenths, the off ones softer; only eighths in the breakdown.
+  if (!brk || s % 2 === 0) tock(when, s % 4 === 2 ? 0.024 : s % 2 ? 0.011 : 0.017, s % 2 ? 0.25 : -0.25);
+  // The kick, the and-of-two pushing it; only the one while a laser charges or in the breakdown.
+  if (charge || brk ? s === 0 && (!brk || bar % 2 === 0) : s === 0 || s === 6 || s === 8 || (big && s === 11)) boom(noteHz(r), s ? 0.1 : 0.13, when);
+  if (!brk && !charge && !build && (s === 4 || s === 12)) wmSnare(when, 0.055);
+  // The build, and a laser charging: the snare rolls up.
+  if (build && s % (bar < 22 ? 2 : 1) === 0) wmSnare(when, 0.012 + 0.05 * ((i - 320) / 64));
+  if (charge) wmSnare(when, 0.01 + 0.035 * (s / 15));
+  // The bass: plucked eighths with the octave on the offbeat; Greg loose, a gallop; a laser charging, the root in sixteenths.
+  if (!brk) {
+    const on = charge ? true : L.dog ? GALLOP[s] : s % 2 === 0;
+    if (on) seqNote(r + 12 + (!charge && !L.dog && s % 4 === 2 ? 12 : 0), when, 0.05, charge ? 700 + 50 * s : 900, 0.12, 0, 'sawtooth');
+  }
+  // Greg: two low drums running with him.
+  if (L.dog && !brk && GALLOP[s]) okedo(when, s % 4 === 0 ? 0.04 : 0.025, s % 8 < 4 ? -0.3 : 0.3);
+  // The sequencer, brighter as the song goes, climbing an octave while a laser charges.
+  const cut = brk ? 900 + 1500 * ((i - 256) / 64) : big ? 2800 : 2000;
+  seqNote(wmArp(chord)[WM_ARP[s]] + (charge ? 12 : 0), when, brk ? 0.03 : 0.012, cut, 0.12, s % 2 ? 0.35 : -0.35);
+  // A turret up: a radar ping on its side, and a counter-sequence a fifth over, from where it stands.
+  if (L.turret) {
+    const pan = Math.max(-0.8, Math.min(0.8, L.tx ?? 0));
+    if (s === 0 || s === 8) glass(r + 60, when, 0.007, 0.5, pan);
+    if (s % 2 === 1) seqNote(wmArp(chord)[WM_ARP[(s + 5) % 16]] + 19, when, 0.004, 3200, 0.06, pan, 'triangle');
+  }
+  const h = WM_FIGHT.hook[i];
+  if (h) (seqNote(h[0], when, 0.022, 3600, 0.3, -0.15), glass(h[0], when, 0.01, 0.8, 0.15));
+  const g = WM_FIGHT.glass[i];
+  if (g) glass(g[0], when, 0.05, 1.6, -0.3);
+  // The build's riser: a noise swelling up its last two bars.
+  if (bar === 22 && s === 0) {
+    const src = ac.createBufferSource();
+    src.buffer = noiseData;
+    src.loop = true;
+    const f = ac.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 1.4;
+    f.frequency.setValueAtTime(500, when);
+    f.frequency.exponentialRampToValueAtTime(6000, when + step * 32);
+    const v = ac.createGain();
+    v.gain.setValueAtTime(0.0001, when);
+    v.gain.exponentialRampToValueAtTime(0.03, when + step * 31);
+    v.gain.exponentialRampToValueAtTime(0.0001, when + step * 32.5);
+    src.connect(f).connect(v).connect(songBus);
+    src.start(when);
+    src.stop(when + step * 33);
+  }
+}
+SONGS.williamfight = { bpm: 128, brass: 0.032, trim: 3.2, chords: WM_FIGHT.chords, backing: williamFight, notes: lineOf(WM_HORNS, 128), steps: WM_FIGHT.chords.length * 16 };
+
+// ---------- Area 13's run out of the cage (Dec 9, Adrian: Cable Run was "so repetitive"; "enemies are mad I escaped ... oh no we need to
+// chase this ... I really need to get out"; his pick of my three: Pursuit layers). Mine, unheard: every note and level. ----------
+// `cagerun`, "No Way Out": 132 bpm, 32 bars, 58 s. D with its flat second (E flat), Parcademy's colour. Under everything a string ostinato
+// in sixteenths grinding on the root and the half step over it, a low drone. A (0-7) the ostinato and a cello growling D-E flat; B (8-15)
+// the chase line on horns; C (16-23) all of it a half step up, the line on trumpets doubled low; D (24-31) half time, then a build.
+// Its layers follow the run (client.js `cageHeat`, `setSongLayers`): `near` 0 nobody close (drums out, the strings hushed: a held
+// breath), 1 chased (kick and snare driving), 2 on your heels (war drums galloping, a stab every bar); `fire` someone shooting (brass
+// shouts on the offbeats, the root and the half step together). The run's moments jump it (`CAGE_CUE`, `cueSong`) or hit on top of it
+// (`musicHit`, `musicRise`).
+const up1 = (c) => c.map((n) => n + 1);
+const NW = [Dm, Dm, Eb, Dm, Dm, Dm, Bb, A, Dm, Eb, Bb, A, Dm, Eb, C, A];
+const NW_CHORDS = [...NW, ...NW.slice(8).map(up1), Dm, Dm, Bb, Bb, Eb, Eb, A, A];
+// The ostinato, semitones over the root: it keeps falling back onto the root and leaning on the half step.
+const NW_OST = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 1, 0, -2];
+// The chase line (B), and a half step up on trumpets (C).
+const NW_LINE = [62, 8, 65, 8, 63, 12, 62, 4, 58, 8, 57, 8, 61, 16, 62, 8, 65, 8, 67, 8, 68, 8, 70, 12, 69, 4, 69, 16];
+const NW_HORN = lineOf(NW_LINE, 128);
+const NW_TRUMP = lineOf(NW_LINE.map((v, i) => (i % 2 || !v ? v : v + 1)), 256);
+// One voice (two detuned ones were most of the song's notes: sixteenths all the way).
+const bow = (n, when, dur, vol) => musicNote(n, dur, when, { vol: vol * 1.5, cut: 1700, attack: 0.006, release: 0.05, detune: 4 });
+// The brass when they shout (Dec 9, his "childish": a short trumpet cluster honked): a low power chord, root, fifth, octave, held a beat.
+const shout = (r, when, step, vol) => { for (const n of [r + 12, r + 19, r + 24]) trumpets(n, step * 3, when, vol); };
+// A braam (Dec 9, his: the hits had "no epicness"): a huge low brass chord blooming open and dying away, the film-trailer hit. D: its root.
+function braam(n, when, dur, vol) {
+  for (const [m, k] of [[n, 1], [n + 12, 0.8], [n + 19, 0.55], [n + 24, 0.4]]) {
+    for (const d of [-9, 9]) {
+      const o = ac.createOscillator();
+      const f = ac.createBiquadFilter();
+      const v = ac.createGain();
+      o.type = 'sawtooth';
+      o.frequency.value = noteHz(m);
+      o.detune.value = d;
+      f.type = 'lowpass';
+      f.Q.value = 1.4;
+      f.frequency.setValueAtTime(160, when);
+      f.frequency.exponentialRampToValueAtTime(1100, when + 0.22);
+      f.frequency.exponentialRampToValueAtTime(240, when + dur);
+      v.gain.setValueAtTime(0.0001, when);
+      v.gain.exponentialRampToValueAtTime(vol * k, when + 0.05);
+      v.gain.exponentialRampToValueAtTime(vol * k * 0.35, when + 0.9);
+      v.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+      o.connect(f).connect(v).connect(songBus);
+      o.start(when);
+      o.stop(when + dur + 0.05);
+    }
+  }
+}
+// Strings and air rising into a moment, `dur` long, cut dead at its end (the hit takes over): no drums.
+function rise(when, dur, vol) {
+  for (const [n, k] of [[50, 1], [57, 0.75], [62, 0.6]]) {
+    for (const d of [-8, 8]) {
+      const o = ac.createOscillator();
+      const f = ac.createBiquadFilter();
+      const v = ac.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(noteHz(n), when);
+      o.frequency.exponentialRampToValueAtTime(noteHz(n + 12), when + dur);
+      o.detune.value = d;
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(500, when);
+      f.frequency.exponentialRampToValueAtTime(3200, when + dur);
+      v.gain.setValueAtTime(0.0001, when);
+      v.gain.exponentialRampToValueAtTime(vol * k, when + dur);
+      v.gain.linearRampToValueAtTime(0, when + dur + 0.04);
+      o.connect(f).connect(v).connect(songBus);
+      o.start(when);
+      o.stop(when + dur + 0.06);
+    }
+  }
+  const src = ac.createBufferSource();
+  src.buffer = noiseData;
+  src.loop = true;
+  const f = ac.createBiquadFilter();
+  f.type = 'bandpass';
+  f.Q.value = 1.3;
+  f.frequency.setValueAtTime(400, when);
+  f.frequency.exponentialRampToValueAtTime(5200, when + dur);
+  const v = ac.createGain();
+  v.gain.setValueAtTime(0.0001, when);
+  v.gain.exponentialRampToValueAtTime(vol * 1.4, when + dur);
+  v.gain.linearRampToValueAtTime(0, when + dur + 0.04);
+  src.connect(f).connect(v).connect(songBus);
+  src.start(when);
+  src.stop(when + dur + 0.06);
+}
+// The backbeat (Dec 9, his: "tons of snare"): a war drum's body under a softer snare, weight instead of snap.
+const backbeat = (when, vol) => (okedo(when, vol * 0.45), crack(when, vol * 0.55));
+function noWayOut(chord, s, when, step, bar) {
+  const r = low(chord);
+  const i = bar * 16 + s;
+  const L = wmNow();
+  const near = L.near ?? 1;
+  const brk = bar >= 24 && bar < 28;
+  const build = bar >= 28;
+  const lifted = bar >= 16 && bar < 24;
+  const big = bar >= 8 && bar < 24;
+  // The floor: a low drone, and the ostinato (an octave up on your heels and in the build; softer when nobody's close).
+  if (s === 0) musicNote(r, step * 16, when, { vol: 0.014, cut: 320, attack: 0.2, release: 0.6 });
+  const ov = near === 0 && !build ? 0.0055 : 0.0075;
+  bow(r + 24 + NW_OST[s] + (near === 2 || build ? 12 : 0), when, step * 0.8, ov);
+  // Weight under the chase (B, C): low brass holding the root in octaves; in C (lifted) the choir on the chord too.
+  if (s === 0 && big) {
+    horn(r + 12, step * 16, when, 0.022);
+    horn(r + 24, step * 16, when, 0.012);
+    if (lifted && bar % 2 === 0) for (const n of brVoices(chord)) choir(n, step * 30, when, 0.03);
+  }
+  // Each section in on a braam (a soft cymbal under it), not a crash.
+  if (s === 0 && (bar === 8 || bar === 16 || bar === 24)) (braam(r + 12 > 45 ? r : r + 12, when, step * 20, 0.03), odaiko(when, 0.14), crash(when, 0.025));
+  else if (s === 0 && bar % 4 === 0 && !(near === 0 && !lifted)) crash(when, 0.03);
+  if (bar < 8 && bar % 4 >= 2 && (s === 0 || s === 8)) cello(r + 12 + (s ? 1 : 0), step * 7, when, 0.026);
+  const h = NW_HORN[i];
+  if (h) (horn(h[0], h[1] * step * 0.95, when, 0.03), horn(h[0] - 12, h[1] * step * 0.95, when, 0.018));
+  const tr = NW_TRUMP[i];
+  if (tr) (trumpets(tr[0], tr[1] * step * 0.92, when, 0.03), musicNote(tr[0] - 12, tr[1] * step * 0.92, when + 0.006, { vol: 0.017, cut: 1300, attack: 0.03, release: 0.18 }));
+  if (brk) {
+    // Half time: one heavy hit a bar, a war drum on three, low horns holding the chord: they're regrouping.
+    if (s === 0) (kick(when, 0.3), eight(r, when, step * 10, 0.12), odaiko(when, 0.11), horn(r + 12, step * 15, when, 0.022), horn(r + 19, step * 15, when, 0.016));
+    if (s === 8) odaiko(when, 0.08);
+    if (s % 4 === 0) hat(when, 0.008);
+    return;
+  }
+  if (build) {
+    // Four bars climbing (Dec 9: no snare roll): war drums in quarters, then eighths; the brass swelling a little more each bar; the
+    // strings and air rising over the last two.
+    const fast = bar >= 30;
+    if (s % 4 === 0) (kick(when, 0.26), eight(r, when, step * 2, 0.09));
+    if (s % (fast ? 2 : 4) === 0) okedo(when, 0.045 + (bar - 28) * 0.012, s % 4 ? 0.3 : -0.3);
+    if (s === 0) odaiko(when, 0.1);
+    hat(when, 0.008);
+    if (s === 0) for (const n of chord.slice(1)) horn(n + 12, step * 15, when, 0.018 + (bar - 28) * 0.008);
+    if (s === 0) horn(r + 12, step * 16, when, 0.024);
+    if (bar === 30 && s === 0) rise(when, step * 32, 0.022);
+    return;
+  }
+  // The drums by how close they are. Nobody close: still running, lighter (Dec 9, /rate: a pulse and a tick dropped it 9 dB, his "don't
+  // drop into something boring"). Chased: kick and a war-drum backbeat driving. On your heels: the war drums galloping too.
+  if (near === 0) {
+    if (s === 0 || s === 8) (kick(when, 0.2), eight(r, when, step * 3, 0.08));
+    if (s === 4 || s === 12) backbeat(when, 0.12);
+    if (s % 2 === 0) hat(when, s % 4 === 2 ? 0.011 : 0.006);
+  } else {
+    if (s === 0 || s === 3 || s === 8 || s === 11) (kick(when, s % 8 ? 0.24 : 0.3), eight(r, when, step * 2.5, 0.11));
+    if (s === 4 || s === 12) backbeat(when, 0.18);
+    hat(when, s % 4 === 2 ? 0.014 : s % 2 ? 0.005 : 0.009, false);
+  }
+  if (near === 2) {
+    // A 3-3-2 gallop (cheaper than every GALLOP step: this layer doubled the song's notes, Dec 9).
+    if (s % 8 === 0 || s % 8 === 3 || s % 8 === 6) okedo(when, s % 8 === 0 ? 0.05 : 0.032, s % 8 < 4 ? -0.35 : 0.35);
+    if (s === 0 || s === 8) odaiko(when, s ? 0.08 : 0.12);
+    if (s === 0 && bar % 2 === 0) shout(r, when, step, 0.012);
+  }
+  // Someone shooting: the brass shouting back on the offbeat.
+  if (L.fire && s === 6) shout(r, when, step, 0.016);
+}
+SONGS.cagerun = { bpm: 132, brass: 0, trim: 1.1, chords: NW_CHORDS, backing: noWayOut, notes: {}, steps: NW_CHORDS.length * 16 };
+// Where the run's moments jump it: A, the chase line (B), lifted (C), the half time (D), the build's last two bars.
+export const CAGE_CUE = { riff: 0, chase: 128, lift: 256, down: 384, build: 480 };
+// A hit now, on top of whatever's playing (a blast, a landing; Dec 9, his "childish": was a boom, a crash and a honk): a braam on D, a
+// deep war drum, the choir's breath on D and A.
+export function musicHit() {
+  if (!songBus || SONGS[song]?.backing !== noWayOut) return;
+  const t = ac.currentTime + 0.02;
+  braam(38, t, 2.8, 0.06);
+  odaiko(t, 0.26);
+  boom(41, 0.16, t);
+  for (const n of [50, 57]) choir(n, 1.2, t, 0.035);
+}
+// Strings and air rising from now, `sec` long, into where the hit will come (the rocket's flight, the fall off Otto's lip). Was a snare
+// roll (Dec 9, his: "tons of snare ... sounds childish").
+export function musicRise(sec) {
+  if (!songBus || SONGS[song]?.backing !== noWayOut) return;
+  rise(ac.currentTime + 0.02, sec, 0.026);
+}
+
+// His kit (fx.js) and his house (williamsound.js).
+// A bark: a voice snapping up and falling, through a dog's mouth (three resonances), breath on it. Greg's, and his house's dogs'.
+function woof(d = 0, k = 1) {
+  const t = ac.currentTime + d;
+  const v = ac.createGain();
+  v.gain.setValueAtTime(0.0001, t);
+  v.gain.exponentialRampToValueAtTime(0.9 * k, t + 0.012);
+  v.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+  v.connect(out ?? sfx);
+  const mouth = [[650, 2.5, 1], [1500, 4, 0.55], [2800, 5, 0.18]].map(([hz, q, g]) => {
+    const f = ac.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(hz * 0.8, t);
+    f.frequency.linearRampToValueAtTime(hz, t + 0.04);
+    f.Q.value = q;
+    const gg = ac.createGain();
+    gg.gain.value = g;
+    f.connect(gg).connect(v);
+    return f;
+  });
+  const o = ac.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(300, t);
+  o.frequency.linearRampToValueAtTime(540, t + 0.03);
+  o.frequency.exponentialRampToValueAtTime(250, t + 0.16);
+  const src = ac.createBufferSource();
+  src.buffer = noiseData;
+  const nv = ac.createGain();
+  nv.gain.value = 0.45;
+  src.connect(nv);
+  for (const f of mouth) (o.connect(f), nv.connect(f));
+  track(o);
+  o.start(t);
+  o.stop(t + 0.18);
+  src.start(t, Math.random() * 0.8, 0.18);
+  // The chest under it.
+  tone(170, 90, 0.1, 'sine', 0.2 * k, d);
+}
+Object.assign(SOUNDS, {
+  // His whistle, F sharp up to B, and Greg's answer.
+  gregcall: () => (tone(1480, 1490, 0.09, 'sine', 0.14), tone(1976, 1990, 0.17, 'sine', 0.15, 0.1), woof(0.34, 0.75), woof(0.52, 0.5)),
+  // A short growl, the jaws snapping shut, the shove.
+  gregbite: () => (tone(110, 90, 0.16, 'sawtooth', 0.08), noise(0.16, 0.14, 380, 0, 'bandpass', 3), click(0.15, 0.45), noise(0.05, 0.4, 2600, 0.15, 'bandpass', 1.2), tone(190, 70, 0.12, 'triangle', 0.4, 0.15)),
+  // Greg gone: a small whine, the puff.
+  gregout: () => (tone(900, 1300, 0.18, 'sine', 0.09), tone(1300, 760, 0.3, 'sine', 0.09, 0.16), noise(0.4, 0.2, 700, 0.1)),
+  // The turret thrown: the swing, its case rattling as it turns over.
+  turrettoss: () => (noise(0.25, 0.18, 900), tone(200, 520, 0.22, 'sine', 0.16), [0.05, 0.11, 0.17, 0.23].forEach((d, i) => click(d, 0.14 - i * 0.02))),
+  // It lands, unfolds on a servo with its latches catching one by one, and comes up on his fourth.
+  turretdeploy: () => (tone(130, 48, 0.2, 'sine', 0.32), noise(0.1, 0.32, 900), motor([[0, 180], [0.45, 640]], 0.035, 'sawtooth', 0.08, 1600), [0.12, 0.2, 0.29, 0.38, 0.46].forEach((d, i) => (click(d, 0.2), tone(900 + i * 140, 950 + i * 140, 0.03, 'triangle', 0.05, d))), tone(740, 740, 0.12, 'sine', 0.06, 0.58), tone(988, 988, 0.24, 'sine', 0.07, 0.7)),
+  // 0.3 s before each shot: it has you.
+  turretlock: () => (tone(1976, 1976, 0.045, 'sine', 0.2), tone(2960, 2960, 0.06, 'sine', 0.17, 0.07)),
+  // Its shot: a hard electric snap, not a gun's bang, and the slide clacking back.
+  turretfire: () => (click(0, 0.4), noise(0.03, 0.5, 3400, 0, 'bandpass', 1), tone(2600, 520, 0.09, 'sine', 0.2), tone(180, 60, 0.1, 'triangle', 0.4), noise(0.12, 0.08, 1400, 0.03), click(0.07, 0.18)),
+  // A round off its armour: a plate ringing.
+  turretding: () => (tone(1760, 1700, 0.18, 'triangle', 0.16), tone(2790, 2760, 0.12, 'sine', 0.06), click(0, 0.25), noise(0.04, 0.2, 4200, 0, 'bandpass', 2)),
+  // Broken: it shorts out crackling, powers down, and drops in a heap.
+  turretdie: () => ([0, 0.05, 0.09, 0.16, 0.2, 0.31].forEach((d, i) => (click(d, 0.25 - i * 0.025), noise(0.03, 0.2, 3000 + i * 300, d, 'bandpass', 2))), tone(988, 60, 0.7, 'sawtooth', 0.06, 0.05), tone(200, 40, 0.35, 'sine', 0.32, 0.3), noise(0.3, 0.28, 1400, 0.3)),
+  // His remote: the button, and three blips going out.
+  wremote: () => (click(0, 0.5), [0.06, 0.1, 0.14].forEach((d, i) => tone(1480 + i * 500, 1480 + i * 500, 0.035, 'sine', 0.18, d))),
+  // The laser charging for its 1.5 s: a capacitor's whine climbing, a hum swelling under it.
+  lasercharge: () => (motor([[0, 220], [1.45, 1760]], 0.03, 'sawtooth', 0, 4200), motor([[0, 440], [1.45, 3520]], 0.03, 'sine', 0, 6000), swell(62, 1.5, 0.07), bandSweep(1.45, 0.07, 900, 4200, 0, 2)),
+  // The beam: a crack, a bright fall, its buzz for its moment, and the floor shaking under it.
+  laserbeam: () => (noise(0.06, 0.6, 2600, 0, 'bandpass', 0.8), noise(0.3, 0.16, 1400, 0.02, 'bandpass', 2.5), tone(3200, 400, 0.22, 'sine', 0.24), motor([[0, 110], [0.3, 104]], 0.09, 'sawtooth', 0, 2400), motor([[0, 440], [0.3, 430]], 0.035, 'square', 0, 3000), tone(90, 36, 0.5, 'sine', 0.3), noise(0.3, 0.12, 5000, 0.04, 'highpass')),
+  // Caught in it: the sizzle over the hit.
+  lasersear: () => (noise(0.35, 0.3, 3200, 0, 'bandpass', 1), tone(1200, 300, 0.3, 'sine', 0.06)),
+  // His house. A camera making you out: the lens racking in, one beep.
+  camfocus: () => (motor([[0, 900], [0.18, 1400]], 0.04, 'square', 0, 2400), tone(1760, 1760, 0.07, 'sine', 0.14, 0.2)),
+  // A camera turning back at the end of its sweep.
+  camservo: () => (motor([[0, 300], [0.12, 420], [0.3, 380]], 0.035, 'sawtooth', 0, 1400), click(0.3, 0.1)),
+  // A beam in the beam hall coming on.
+  beamon: () => (tone(120, 120, 0.12, 'square', 0.05), noise(0.05, 0.14, 2400, 0, 'bandpass', 2)),
+  // A dog on his beat: panting, its claws on the concrete.
+  pant: () => [0, 0.16].forEach((d) => noise(0.11, 0.24, 1500, d, 'bandpass', 1.2)),
+  claws: () => [0, 0.07].forEach((d) => click(d, 0.2)),
+  // A saw coming up out of the bench, spinning up; then cutting.
+  sawup: () => (motor([[0, 120], [0.55, 1400]], 0.04, 'sawtooth', 0, 2600), noise(0.5, 0.05, 2000, 0.1, 'bandpass', 2)),
+  sawcut: () => (tone(1400, 1380, 0.9, 'sawtooth', 0.05), noise(0.9, 0.14, 3600, 0, 'bandpass', 3)),
+  // The ladle pouring: metal hissing on sand, a glug or two.
+  moltenpour: () => (noise(1, 0.16, 600), noise(0.8, 0.08, 4000, 0.1, 'highpass'), [0.15, 0.4, 0.62, 0.85].forEach((d) => tone(300, 140, 0.08, 'sine', 0.05, d))),
+  // His lift (Dec 9, Adrian: "add a elevator sound"). Going: the call button's chime on his fourth (F sharp, B), the motor kicking in
+  // under load. Then the bed `elevator` while it travels.
+  liftgo: () => (tone(1480, 1480, 0.1, 'sine', 0.1), tone(1976, 1976, 0.18, 'sine', 0.1, 0.11), tone(55, 82, 0.45, 'sawtooth', 0.14, 0.3), noise(0.2, 0.22, 500, 0.3), click(0.3, 0.2)),
+  // Arriving: the brake biting, the car settling on its cable, one bell note (B).
+  liftstop: () => (noise(0.16, 0.18, 700), tone(110, 50, 0.25, 'sine', 0.2), click(0, 0.22), [0.12, 0.2].forEach((d, i) => click(d, 0.12 - i * 0.05)), tone(988, 986, 1.1, 'sine', 0.05, 0.3), tone(1976, 1972, 0.6, 'sine', 0.03, 0.3), tone(2964, 2960, 0.3, 'sine', 0.01, 0.3)),
+  // The laser run (Dec 9, Adrian: "subtle ones for the laser"): a beam leaving its housing, a thin zip up; going into the far one, down.
+  laserout: () => (bandSweep(0.14, 0.13, 1200, 3200, 0, 6), tone(2400, 3600, 0.07, 'sine', 0.06)),
+  laserin: () => (tone(3400, 1800, 0.09, 'sine', 0.045), noise(0.04, 0.1, 3000, 0, 'bandpass', 4)),
+  // A guard dog that's found you: two barks.
+  dogbark: () => (woof(0, 0.8), woof(0.2, 0.7)),
+  // A dog asleep: a slow snore through the nose, low and a little whistling, so a phone hears it too.
+  dogsnore: () => (noise(0.9, 0.14, 260, 0, 'bandpass', 3), tone(92, 78, 0.8, 'sawtooth', 0.03), bandSweep(0.8, 0.14, 700, 1100, 0.05, 4)),
+});
+Object.assign(GAP, { laserout: 0.12, laserin: 0.12, liftgo: 0.5, liftstop: 0.5, turretfire: 0.05, turretlock: 0.1, laserbeam: 0.1, lasercharge: 0.3, camservo: 0.2, claws: 0.2, pant: 0.3, dogsnore: 1 });
+Object.assign(BEDS, {
+  // His control room: the cabinets' mains hum and the thin whine of his valve sets.
+  relaybank: (to) => (bedOsc(to, 'sawtooth', 50, 220, 0.012), bedOsc(to, 'sine', 3150, 4000, 0.0025), bedHiss(to, 900, 3, 0.012, 2.3)),
+  // His garden's fall, kept low: a soft rush, the splash at its foot.
+  fall: (to) => (bedHiss(to, 420, 0.6, 0.12), bedHiss(to, 1300, 0.9, 0.025)),
+  // The forge's furnace breathing.
+  furnace: (to) => (bedHiss(to, 160, 0.8, 0.1, 0.4), bedOsc(to, 'sawtooth', 41, 160, 0.015)),
+  // His overhead lines: the chain's links over the sprockets.
+  chainline: (to) => bedHiss(to, 2600, 5, 0.07, 9),
+  // Something of his moving (his car's lift, the ladder, the bed, the ladle's crane, his lift): a motor and its gears' whine.
+  housemotor: (to) => (bedOsc(to, 'sawtooth', 140, 1800, 0.016), bedOsc(to, 'square', 560, 2400, 0.004), bedHiss(to, 1600, 3, 0.03, 6)),
+  // His lift travelling: the motor, the cable running over its pulley, a faint gear whine.
+  elevator: (to) => (bedOsc(to, 'sawtooth', 82, 500, 0.02), bedOsc(to, 'sawtooth', 164, 900, 0.006), bedHiss(to, 900, 2, 0.035, 6), bedOsc(to, 'sine', 1240, 3000, 0.007)),
+  // The laser run: the emitters humming, a thin high tone over them.
+  lasers: (to) => (bedOsc(to, 'sawtooth', 120, 900, 0.013), bedOsc(to, 'sine', 1760, 3000, 0.007)),
+});
+// Emman's feeding chute (Area 8's entrance, Dec 10): the bones on cords at its mouth knocking together, the ride down the hollow log
+// (a rush with the knocks of its joints going past), the leaf mat over its top giving under a boot.
+Object.assign(SOUNDS, {
+  bonerattle: () => [0, 0.035, 0.07, 0.12, 0.15, 0.21, 0.26, 0.34, 0.41, 0.5].forEach((d, i) => (click(d + Math.random() * 0.015, 0.14 - i * 0.01), noise(0.025, 0.09, 1300 + (i % 4) * 380, d, 'bandpass', 3), tone(620 + (i % 3) * 170, 560, 0.04, 'triangle', 0.03, d))),
+  chuteride: () => (noise(1.3, 0.16, 240), bandSweep(1.3, 0.1, 300, 160, 0, 1.2), [0.1, 0.32, 0.5, 0.78, 1.0, 1.18].forEach((d, i) => (tone(120 - i * 6, 70, 0.09, 'sine', 0.16, d), click(d, 0.12)))),
+  matgive: () => ([0, 0.05, 0.11].forEach((d, i) => click(d, 0.3 - i * 0.06)), noise(0.18, 0.3, 2400, 0, 'bandpass', 1.2), noise(0.5, 0.18, 4200, 0.05, 'highpass'), tone(180, 80, 0.2, 'sine', 0.12, 0.04)),
+});
+Object.assign(GAP, { bonerattle: 0.25, chuteride: 1, matgive: 0.3 });
+
+// ---------- Lantern Row's four (Dec 11, Adrian: the town calm, Mae, Kalpe, and Mae & Kalpe together "the most epic one, most highest
+// note"; "analyze the map, their personality and skills"). Mine, unheard: every note and level. docs/music.md "Lantern Row's four". ----------
+// One theme, the rite: eight bars, a call and its answer, written in steps of a five-note scale so each song sings it in its own. The town
+// and Mae in yo (D E G A B, warm), Kalpe in in (D Eb G A Bb, cold: its half steps and the tritone), the pair in in until their last eight
+// bars lift a whole step into yo, the flute on the highest note of the four (F#6). The chords are written the same way and turn with it.
+const YO = [0, 2, 5, 7, 9];
+const IN = [0, 1, 5, 7, 8];
+const degNote = (scale, root, k) => root + 12 * Math.floor(k / 5) + scale[((k % 5) + 5) % 5];
+// [step of the scale (null a rest), sixteenths], a line a bar.
+const RITE = [
+  3, 3, 4, 1, 5, 8, 4, 2, 3, 2,
+  2, 4, 1, 4, 0, 8,
+  0, 2, 1, 2, 2, 4, 3, 6, 4, 2,
+  3, 12, null, 4,
+  5, 6, 6, 2, 5, 4, 4, 4,
+  3, 4, 2, 4, 1, 8,
+  0, 4, 1, 2, 2, 2, 3, 4, 2, 4,
+  0, 14, null, 2,
+];
+const RITE_A = RITE.slice(0, 30);
+const RITE_B = RITE.slice(30);
+// The pair's last time through ends up on the high D of the scale instead of coming home.
+const RITE_HIGH = [...RITE.slice(0, 54), 5, 16];
+// A line from steps of the scale: { sixteenth: [note, length, the scale's note above it (a grace)] }. k 2: half speed. shift: steps up.
+function riteLine(scale, root, from = 0, k = 1, pairs = RITE, shift = 0) {
+  const out = {};
+  for (let i = 0, at = from; i < pairs.length; i += 2) {
+    const d = pairs[i];
+    if (d !== null) out[at] = [degNote(scale, root, d + shift), pairs[i + 1] * k, degNote(scale, root, d + shift + 1)];
+    at += pairs[i + 1] * k;
+  }
+  return out;
+}
+// One chord a bar under the theme: I, IV, VI, V, II, V, IV, I in the scale's own notes (in turns the IV minor and the V's top a tritone).
+const RITE_CHORDS = [[0, 3, 5, 8], [-3, 2, 4, 7], [-1, 4, 5, 6], [-2, 3, 6, 8], [1, 4, 6, 8], [-2, 3, 6, 8], [-3, 2, 4, 7], [0, 3, 5, 8]];
+const riteChords = (scale, up = 0) => RITE_CHORDS.map((c) => c.map((k) => degNote(scale, 50 + up, k)));
+// The chords at half speed, four of them from `from`, two bars each (under a half-speed line).
+const riteSlow = (R, from) => [0, 0, 1, 1, 2, 2, 3, 3].map((k) => R[from + k]);
+// The scale's next note above n (root: the scale's D, or E once lifted).
+const stepUp = (scale, n, root = 50) => {
+  for (let d = 1; d < 5; d++) if (scale.includes((((n + d - root) % 12) + 12) % 12)) return n + d;
+  return n + 2;
+};
+const TWIRL = [0, 3, 6, 8, 11, 14];
+// His rope: the low strings' sixteenths, 1 being the scale's next note (on D and A the half step), 12 the octave.
+const KP_ROPE = [0, 0, 12, 0, 1, 0, 12, 0, 0, 0, 12, 1, 0, 12, 1, 0];
+
+// The festival flute (shinobue): a quick touch of the note above before a long note, its ornament.
+function fue(n, dur, when, vol, grace) {
+  if (grace && dur > 0.4) flute(grace, 0.04, Math.max(ac.currentTime, when - 0.07), vol * 0.55);
+  flute(n, dur, when, vol);
+}
+// The long bamboo flute (shakuhachi), Kalpe's: it comes up into each note from a half step under (meri to kari), a hard breath on the
+// start (muraiki), the vibrato only late in a long note, a swell at its end.
+function shaku(n, dur, when, vol) {
+  const hz = noteHz(n);
+  const end = when + Math.max(dur, 0.12);
+  const o = ac.createOscillator();
+  const f = ac.createBiquadFilter();
+  const v = ac.createGain();
+  const lfo = ac.createOscillator();
+  const depth = ac.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(hz * 0.944, when);
+  o.frequency.setTargetAtTime(hz, when + 0.03, 0.07);
+  lfo.frequency.value = 4.3;
+  depth.gain.setValueAtTime(0, when);
+  depth.gain.setValueAtTime(0, when + Math.min(dur * 0.5, 0.6));
+  depth.gain.linearRampToValueAtTime(hz * 0.016, end);
+  lfo.connect(depth).connect(o.frequency);
+  f.type = 'lowpass';
+  f.Q.value = 1.2;
+  f.frequency.value = Math.min(hz * 3, 4200);
+  v.gain.setValueAtTime(0, when);
+  v.gain.linearRampToValueAtTime(vol, when + 0.06);
+  v.gain.linearRampToValueAtTime(vol * 0.7, when + Math.min(dur * 0.4, 0.4));
+  if (dur > 0.6) v.gain.linearRampToValueAtTime(vol * 1.05, end - 0.05);
+  v.gain.exponentialRampToValueAtTime(0.0001, end + 0.32);
+  o.connect(f).connect(v).connect(songBus);
+  o.start(when);
+  lfo.start(when);
+  o.stop(end + 0.35);
+  lfo.stop(end + 0.35);
+  drumNoise('bandpass', Math.min(hz * 2.4, 4400), 0.14, vol * 0.85, when);
+  drumNoise('bandpass', Math.min(hz * 1.8, 4000), Math.min(dur, 0.9), vol * 0.22, when + 0.04);
+}
+// The shamisen: a short bright string and the plectrum slapping the skin.
+const snap = (n, when, vol, pan = 0) => (pluck(n, when, vol, { decay: 0.5, bright: 7000, bend: 0.03, body: 0.2 }), brSkin(brSide(pan), 'bandpass', 2600, 0.035, vol * 0.8, when, 1.5));
+// The small tight drum of a festival band (shime-daiko): high, dry, short.
+function shime(when, vol, pan = 0) {
+  if (!vol) return;
+  const to = brSide(pan);
+  brTone(to, 560, 400, 360, 0.11, vol, when);
+  brSkin(to, 'bandpass', 3400, 0.03, vol * 0.55, when, 1.4);
+}
+// A run up the zither's strings in the scale (Mae's twirl, the town's phrase ends).
+const riteSweep = (scale, root, when, vol, gap = 0.032) => {
+  for (let k = 0; k < 9; k++) pluck(degNote(scale, root, k), when + k * gap, vol * (0.6 + k * 0.05), { decay: 1.1, bright: 4400 });
+};
+// The Falling Hawk: a flute's cry dropping from high, the air rushing under it.
+function hawkDive(when, vol) {
+  const o = ac.createOscillator();
+  const f = ac.createBiquadFilter();
+  const v = ac.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(noteHz(86), when);
+  o.frequency.exponentialRampToValueAtTime(noteHz(62), when + 0.7);
+  f.type = 'lowpass';
+  f.frequency.value = 3600;
+  v.gain.setValueAtTime(0, when);
+  v.gain.linearRampToValueAtTime(vol, when + 0.03);
+  v.gain.exponentialRampToValueAtTime(0.0001, when + 0.8);
+  o.connect(f).connect(v).connect(songBus);
+  o.start(when);
+  o.stop(when + 0.85);
+  wash(when, 0.8, vol * 0.8);
+}
+const choirChord = (chord, when, dur, vol) => {
+  for (const [k, n] of brVoices(chord).entries()) choir(n, dur, when, vol * (k ? 0.8 : 1), k === 1 ? -0.3 : k === 2 ? 0.3 : 0);
+};
+
+// Lantern Row: the town at night, lanterns over the canals, a festival somewhere a few streets off. 72 bpm, 24 bars, 80 s, no beat but
+// a far drum. The flute with the rite, low and soft, over the zither in quarters (1-8); the zither takes it, the festival's little drum
+// and bell come in far to one side (9-16); the flute an octave up, a cello under (17-24). Water every two bars, wind bells, the temple bell.
+const LR_FLUTE = { ...riteLine(YO, 62, 0), ...riteLine(YO, 74, 256) };
+const LR_KOTO = riteLine(YO, 74, 128);
+const FEST = { 0: 1, 3: 0.6, 6: 0.7, 10: 0.6, 12: 0.9 };
+function lanternRow(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  const part = bar >> 3;
+  if (s === 0) {
+    drone(chord, step * 16, when, 0.006);
+    pluck(chord[0], when, 0.06, { decay: 3, bright: 1200 });
+    if (bar % 4 === 0) boom(noteHz(38), 0.07, when);
+    if (bar % 8 === 0) templeBell(when);
+    if (bar % 2 === 0) wash(when, step * 28, 0.01, bar % 4 ? 0.5 : -0.5);
+    if (part === 2) cello(chord[0] + 12, step * 15, when, 0.012);
+  }
+  if (part === 0 ? s % 4 === 0 : s % 2 === 0) pluck(chord[KOTO[(part === 0 ? s / 4 + (bar % 2) * 4 : s / 2) % 8]] + 12, when, part === 1 ? 0.018 : 0.03, { decay: 1.6, bright: 3200 });
+  const k = LR_KOTO[i];
+  if (k) {
+    pluck(k[0], when, 0.065, { decay: 2, bright: 4400 });
+    if (k[1] >= 8) pluck(k[0], when + (k[1] / 2) * step, 0.03, { decay: 1.4, bright: 3400 });
+  }
+  const f = LR_FLUTE[i];
+  if (f) fue(f[0], f[1] * step * 0.92, when, 0.05, f[2]);
+  if (part > 0 && FEST[s] && bar % 8 < 6) shime(when, 0.022 * FEST[s], 0.65);
+  if (part > 0 && (s === 4 || s === 12) && bar % 2 === 0) kane(when, 0.005);
+  if (bar % 2 === 1 && s === 10) glass(degNote(YO, 74, (bar * 3) % 5), when, 0.006, 2.6, -0.4);
+  if (bar % 8 === 7 && s === 8) riteSweep(YO, 62, when, 0.022);
+}
+const LR_R = riteChords(YO);
+SONGS.lantern = { bpm: 72, brass: 0, trim: 0.85, chords: [...LR_R, ...LR_R, ...LR_R], backing: lanternRow, notes: {}, steps: 24 * 16 };
+
+// Mae, the Five Eaves: a dance under the stars. 120 bpm, 24 bars, 48 s, yo. Her 3+3+2 (the twirl) on the bass, the zither and the little
+// drum, her fans snapping open on the backbeat, the rite on the festival flute with its graces, a zither run every fourth bar (1-8); the
+// glide: the drums drop away, the rite at half speed floating over held strings, a cello, glass bells drifting up, air under the umbrella
+// (9-16); the lanterns: both sides' big drums and a rush of air on the downbeat, the rite with a horn an octave under, a roll back (17-24).
+const MAE_LEAD = { ...riteLine(YO, 74, 0), ...riteLine(YO, 74, 128, 2, RITE_A), ...riteLine(YO, 74, 256) };
+const MAE_HORN = riteLine(YO, 62, 256);
+function maeFight(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  const glide = bar >= 8 && bar < 16;
+  const lit = bar >= 16;
+  const t = TWIRL.indexOf(s);
+  if (s === 0) {
+    for (const n of chord.slice(1)) musicNote(n, step * 16, when, { vol: glide ? 0.016 : 0.012, cut: 1800, attack: glide ? 0.6 : 0.2, release: 0.6 });
+    if (glide) cello(chord[0] + 12, step * 15, when, 0.02);
+    if (bar === 16) (odaiko(when, 0.36, -0.5), odaiko(when + 0.015, 0.36, 0.5), wash(when, step * 12, 0.03));
+    if (bar % 8 === 0) templeBell(when);
+  }
+  if (t >= 0) {
+    if (!glide || s === 0) pluck(chord[0], when, s === 0 ? 0.08 : 0.05, { decay: glide ? 2.4 : 0.9, bright: 1400 });
+    if (!glide) pluck(chord[[1, 2, 3, 3, 2, 1][t]] + 12, when, 0.034, { decay: 0.9, bright: 4200 });
+    shime(when, glide ? (s % 8 === 0 ? 0.035 : 0) : s % 8 === 0 ? 0.07 : 0.05, t % 2 ? 0.4 : -0.4);
+  }
+  if (!glide) {
+    if (s === 0) odaiko(when, lit ? 0.3 : 0.24);
+    if (s === 8) odaiko(when, 0.15, 0.15);
+    if (s === 4 || s === 12) knock(when, 0.05);
+    if (bar % 4 === 3 && s === 12) riteSweep(YO, 62, when, 0.024, 0.022);
+    if (bar === 23 && s >= 8 && s % 2 === 0) okedo(when, 0.08 + (s - 8) * 0.02, s % 4 ? 0.5 : -0.5);
+  } else if (s % 2 === 0) {
+    glass(chord[1 + ((s / 2) % 3)] + 12, when, 0.016, 1.6, ((s / 2) % 3) * 0.6 - 0.6);
+    if (s === 0 && bar % 2 === 0) wash(when, step * 30, 0.014, bar % 4 ? 0.6 : -0.6);
+  }
+  const f = MAE_LEAD[i];
+  if (f) fue(f[0], f[1] * step * 0.92, when, glide ? 0.05 : 0.055, glide ? 0 : f[2]);
+  const h = MAE_HORN[i];
+  if (h) horn(h[0], h[1] * step * 0.92, when, 0.03);
+}
+const MAE_R = riteChords(YO);
+SONGS.maefight = { bpm: 120, brass: 0, trim: 1.4, chords: [...MAE_R, ...riteSlow(MAE_R, 0), ...MAE_R], backing: maeFight, notes: {}, steps: 24 * 16 };
+
+// Kalpe, the Gorge Rig at dawn: the aura. 138 bpm in half time, 32 bars, 56 s, in. A low brass hit and both big drums on the first beat,
+// then one heavy drum a bar and the rest held back; his shadow steps (middle drums off the beat from either side), the rope in low
+// sixteenths grinding on the half step, the shamisen slapping off the beat; the rite at half speed on the shakuhachi (1-8); the answer
+// on horns (D4 up, low brass an octave under), his men's voices (9-16); his shadow: only a heartbeat, the rite at full speed on the shamisen, smoke
+// swelling past (17-24); a zipline rise into the Falling Hawk: everything, the rite on the shakuhachi doubled by the horns, a dive (25-32).
+const KP_SHAKU = { ...riteLine(IN, 62, 0, 2, RITE_A), ...riteLine(IN, 62, 384) };
+const KP_HORN = { ...riteLine(IN, 62, 128, 2, RITE_B), ...riteLine(IN, 62, 384) };
+const KP_SNAP = riteLine(IN, 74, 256);
+function kalpeFight(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  const r = low(chord);
+  const shadow = bar >= 16 && bar < 24;
+  const hawk = bar >= 24;
+  const up = stepUp(IN, r + 12);
+  if (s === 0) {
+    if (bar === 0 || bar === 24) (braam(38, when, 3, 0.05), odaiko(when, 0.4, -0.6), odaiko(when + 0.015, 0.4, 0.6));
+    musicNote(r, step * 16, when, { vol: shadow ? 0.02 : 0.04, cut: 380, attack: 0.05, release: 0.3 });
+    if (bar >= 8 && !shadow) choirChord(chord, when, step * 15.5, hawk ? 0.12 : 0.09);
+    if (bar % 8 === 0) templeBell(when);
+    odaiko(when, shadow ? 0.34 : 0.44);
+  }
+  if (shadow) {
+    if (s === 6) odaiko(when, 0.18, 0.2);
+    if (s % 4 === 0) musicNote(r + 12, step * 2, when, { vol: 0.026, cut: 600, attack: 0.01, release: 0.1 });
+    if ((bar === 19 || bar === 23) && s === 8) wash(when, step * 8, 0.03, bar === 19 ? -0.7 : 0.7);
+  } else {
+    if (s === 8) (okedo(when, 0.3), drumNoise('bandpass', 1900, 0.12, 0.05, when));
+    if (s === 3 || s === 11) okedo(when, 0.11, -0.6);
+    if (s === 6 || s === 14) okedo(when, 0.11, 0.6);
+    if (bar % 4 === 3 && s >= 12) okedo(when, 0.1 + (s - 12) * 0.03, s % 2 ? 0.5 : -0.5);
+    if (hawk && s % 2 === 1) shime(when, 0.03, s % 4 === 1 ? -0.5 : 0.5);
+    const o = KP_ROPE[s];
+    musicNote(o === 1 ? up : r + 12 + o, step * 0.8, when, { vol: s % 4 === 0 ? 0.042 : 0.026, cut: 1300, attack: 0.004, release: 0.04 });
+    if (s === 2 || s === 7 || s === 10) snap(s === 7 ? up + 12 : chord[2] + 12, when, 0.06, s === 7 ? 0.3 : -0.3);
+  }
+  if (bar === 23 && s === 8) rise(when, step * 8, 0.022);
+  if (bar === 28 && s === 0) hawkDive(when, 0.035);
+  const sh = KP_SHAKU[i];
+  if (sh) shaku(sh[0], sh[1] * step * 0.92, when, 0.06);
+  const h = KP_HORN[i];
+  if (h) (horn(h[0], h[1] * step * 0.92, when, 0.038), trumpets(h[0] - 12, h[1] * step * 0.88, when, hawk ? 0.014 : 0.01));
+  const sn = KP_SNAP[i];
+  if (sn) snap(sn[0], when, 0.09, 0);
+}
+const KP_R = riteChords(IN);
+SONGS.kalpefight = { bpm: 138, brass: 0, trim: 1, chords: [...riteSlow(KP_R, 0), ...riteSlow(KP_R, 4), ...KP_R, ...KP_R], backing: kalpeFight, notes: {}, steps: 32 * 16 };
+
+// Mae & Kalpe, the burning shrine: the two of them, and their end. 144 bpm, 32 bars, 53 s. His half: a low brass hit, his rope, the full
+// drum section, his men's voices, the rite on horns with low brass (1-8); both: her flute takes it an octave up and his shakuhachi follows
+// it half a bar behind (a canon), her 3+3+2 on the zither and the little drum over his rope, her fans (9-16); their vow: a heartbeat, the
+// zither, the answer at half speed on his shakuhachi with her flute two steps over it, the drums gathering, a rise (17-24); the lift: a
+// whole step up into yo, everyone, the voices full, the rite on horns and the flute an octave over them, up to F#6 and ending held on the
+// high E instead of coming home (25-32).
+const VW_HORN = { ...riteLine(IN, 62, 0), ...riteLine(YO, 64, 384) };
+const VW_FUE = { ...riteLine(IN, 74, 128), ...riteLine(IN, 62, 256, 2, RITE_B, 2), ...riteLine(YO, 76, 384, 1, RITE_HIGH) };
+const VW_SHAKU = { ...riteLine(IN, 62, 136), ...riteLine(IN, 62, 256, 2, RITE_B) };
+function vowFight(chord, s, when, step, bar) {
+  const i = bar * 16 + s;
+  const r = low(chord);
+  const vow = bar >= 16 && bar < 24;
+  const last = bar >= 24;
+  const both = bar >= 8 && !vow;
+  const t = TWIRL.indexOf(s);
+  if (s === 0) {
+    if (bar === 0) braam(38, when, 3.2, 0.055);
+    if (bar === 24) (braam(40, when, 3.6, 0.065), odaiko(when, 0.5, -0.6), odaiko(when + 0.015, 0.5, 0.6));
+    musicNote(r, step * 16, when, { vol: vow ? 0.022 : 0.045, cut: 420, attack: 0.04, release: 0.3 });
+    choirChord(chord, when, step * 15.5, vow ? 0.08 : last ? 0.17 : 0.13);
+    if (bar % 8 === 0) drumNoise('highpass', 4800, 0.9, 0.035, when);
+    if (vow || last) for (const n of chord.slice(1)) musicNote(n + 12, step * 16, when, { vol: 0.007, cut: 2400, attack: 0.4, release: 0.6, detune: 5 });
+  }
+  if (vow) {
+    if (s === 0) odaiko(when, 0.28);
+    if (s === 3) odaiko(when, 0.16, 0.1);
+    if (s % 4 === 0) pluck(chord[1 + ((s / 4) % 3)] + 12, when, 0.035, { decay: 1.8, bright: 3200 });
+    if (bar >= 22 && s % 2 === 0) okedo(when, 0.05 + ((bar - 22) * 16 + s) * 0.006, s % 4 ? 0.5 : -0.5);
+    if (bar === 23 && s === 0) rise(when, step * 16, 0.024);
+  } else {
+    if (s === 0) odaiko(when, last ? 0.48 : 0.42);
+    if (s === 6) odaiko(when, 0.3, 0.1);
+    for (const [at, k, side] of BR_DRIVE) if (s === at) okedo(when, 0.2 * k, side);
+    if (bar % 4 === 3 && s >= 8 && s % 2 === 1) okedo(when, 0.1 + (s - 8) * 0.014, s % 4 === 1 ? -0.5 : 0.5);
+    const o = KP_ROPE[s];
+    musicNote(o === 1 ? stepUp(last ? YO : IN, r + 12, last ? 52 : 50) : r + 12 + o, step * 0.8, when, { vol: s % 4 === 0 ? 0.04 : 0.025, cut: 1100, attack: 0.004, release: 0.04 });
+    if (both && t >= 0) {
+      pluck(chord[[1, 2, 3, 3, 2, 1][t]] + 12, when, 0.03, { decay: 0.9, bright: 4400 });
+      shime(when, s % 8 === 0 ? 0.07 : 0.045, t % 2 ? 0.4 : -0.4);
+    }
+    if (both && (s === 4 || s === 12)) knock(when, 0.04);
+  }
+  const h = VW_HORN[i];
+  if (h) (horn(h[0], h[1] * step * 0.94, when, last ? 0.046 : 0.042), trumpets(h[0] - 12, h[1] * step * 0.9, when, last ? 0.016 : 0.012));
+  const f = VW_FUE[i];
+  if (f) fue(f[0], f[1] * step * 0.92, when, last ? 0.065 : 0.055, vow ? 0 : f[2]);
+  const sh = VW_SHAKU[i];
+  if (sh) shaku(sh[0], sh[1] * step * 0.92, when, 0.055);
+}
+const VW_R = riteChords(IN);
+SONGS.vowfight = { bpm: 144, brass: 0, trim: 1, chords: [...VW_R, ...VW_R, ...riteSlow(VW_R, 4), ...riteChords(YO, 2)], backing: vowFight, notes: {}, steps: 32 * 16 };

@@ -3,7 +3,7 @@
 // the cage comes down off its rope and slams over you; the hall's lamps snap on one by one: the other crewman with his net launcher in
 // the arch behind you, William's iron door opening, Greg out first. You shoot the padlock; it holds. The net through the bars, then
 // William's dart. cage.js plays this up to the black and then carries on into the cell (cage.js's own). Every shot, timing, pose and line
-// mine, unseen ("Right where Greg said you'd be." is the other session's placeholder for Adrian's coming lines).
+// mine, unseen (the lines are Adrian's, Dec 8).
 import { drawGun, stamp } from './heroes.js';
 import { PISTOL, RIFLE } from './sim.js';
 import { STATES, stand } from './sniper.js';
@@ -23,11 +23,12 @@ const PARCADEMY = { color: '#8a1c1c', warm: false };
 const ST = (k, i = 0) => STATES[k][1](i);
 const readMs = (s) => Math.max(1600, 900 + s.length * 62);
 const LINES = [
-  ['L1', 'William', 'Right where Greg said you’d be.'],
-  ['L2', 'William', 'I built that cage for Greg.'],
-  ['L3', null, 'Open it.'],
-  ['L4', 'William', 'Not tonight.'],
-  ['L5', 'William', 'Get some sleep, you’ve got a big morning.'],
+  // Dec 8 (Adrian): his lines.
+  ['L1', 'William', 'Four of us, and you wander into my drains like a beggar.'],
+  ['L2', 'William', 'We ran you all night, and you ran exactly where I wanted.'],
+  ['L3', null, 'You needed a whole pack for one man.'],
+  ['L4', 'William', 'I needed one dog. The rest came to watch.'],
+  ['L5', 'William', 'Get comfortable. Kalpe’s on his way with his knife.'],
 ];
 
 // Nov 29, later (Adrian: "hide the cage, don't show it in the middle ... it swings slantedly from the top right, then the rope cuts, it
@@ -56,7 +57,11 @@ T.HIT = T.CUT + 250;
 const ASK_MS = 600;
 const ASK_K = 0.3;
 const DASH_MS = 340;
-const DASH_DX = 90;
+// Dec 9 (Adrian: "if I dashed, somewhere middle right ish"): 110 on from the middle (was 90).
+const DASH_DX = 110;
+// Dec 9 (Adrian: "I'm still walking ... not just standing there"): the trap takes you short of the spot (campaign.js `capture.at`) and
+// you walk on under it at the pace you came in, slowing to a stop on the spot as DASH comes up (`walkX`). Run speed, px a film ms.
+const COME_IN = 0.195;
 T.ASK = T.CUT - 330;
 T.CALL = T.HIT + 500;
 // The lamps snap on and the ambush is up behind its crates, rifles on you.
@@ -108,6 +113,7 @@ export function createCatch(road, hooks) {
   const clock = (t) => filmT(t - Math.max(0, Math.min(t - T.ASK, askLen ?? ASK_MS)) * (1 - ASK_K));
   const asking = (t) => askLen === null && t >= T.ASK && t < T.ASK + ASK_MS;
   let cam = null;
+  let c0 = null;
   let camAt = 0;
   let trauma = 0;
   let film = 0;
@@ -125,9 +131,9 @@ export function createCatch(road, hooks) {
   function start() {
     if (x0 !== null) return;
     const me = hooks.me();
-    x0 = me?.x ?? CATCH.x;
-    // Room to dive on and still leave William his place short of the crates.
-    cx = spot = Math.max(7100, Math.min(7200, x0));
+    x0 = Math.min(me?.x ?? CATCH.x, CATCH.x);
+    // The middle of the floor: room to dive on and still leave William his place short of the crates.
+    cx = spot = CATCH.x;
     FILM.cageGone = true;
   }
 
@@ -138,6 +144,18 @@ export function createCatch(road, hooks) {
   // Where its foot comes down: the box is 10 deep (huntart.js CDY), so its front rail sits in front of your feet and you stand mid-floor,
   // boots behind the rail even crouched (Dec 5, Adrian: they showed under it as if you'd glitched out).
   const DOWN = Y + 6;
+  // You on from where the trap took you to the spot, from your pace coming in to a stop as DASH comes up: a cubic with that slope at the
+  // start and none at the end (the slope's held under 2.5, so it never runs past the spot).
+  const onBy = (d, t) => {
+    if (d <= 3) return d;
+    const u = clamp01(t / T.ASK);
+    const m = Math.min(2.5, (COME_IN * T.ASK) / d);
+    return d * (m * (u * u * u - 2 * u * u + u) + 3 * u * u - 2 * u * u * u);
+  };
+  const walkX = (t) => x0 + onBy(spot - x0, t);
+  // The camera rides on at your pace but stops sooner (60% of your way, at most 180), so you walk on into the middle of the frame as it
+  // comes, and the frame never looks past the hall's end wall (the dark beyond it showed at the top right).
+  const camOn = (t) => onBy(Math.min(180, (spot - x0) * 0.6), t);
   function cageAt(t) {
     if (t < T.SWING) return { ...hangAt(PARKED), hung: true };
     if (t < T.CUT) return { ...hangAt(swingA(t - T.SWING)), hung: true };
@@ -158,14 +176,14 @@ export function createCatch(road, hooks) {
   // up again, at the bars, the pistol, then the net and the dart.
   function youAt(t, now) {
     const br = Math.sin(now / 700) * 0.4;
-    const walk = Math.abs(spot - x0) / WALK;
     const dashU = dashAt === null ? -1 : span(t, dashAt, dashAt + DASH_MS);
-    const x = dashU < 0 ? mix(x0, spot, ease(span(t, 0, Math.max(1, walk)))) : mix(spot, cx, easeOut(dashU));
+    const x = dashU < 0 ? walkX(t) : mix(spot, cx, easeOut(dashU));
     const f = 1;
     let P;
     let face = 'cold';
     let extra = {};
-    if (Math.abs(spot - x0) > 3 && t < walk) return { x, f, walkD: Math.abs(x - x0), face };
+    // The game's own rule for the gait (climb.js): running over 130 px/s, walking under it. walkD from the world x, as the road's run had it.
+    if (spot - x0 > 3 && t < T.ASK) return { x, f, walkD: x, run: walkX(t + 16) - walkX(t) > 0.13 * 16, face };
     if (dashU >= 0 && dashU < 1) {
       // The game's own dash (sniper.js: the dive and the front handspring), turned about his middle and kept off the floor.
       const [n, pose] = STATES.dash;
@@ -178,8 +196,9 @@ export function createCatch(road, hooks) {
     if (t < T.CREAK) P = stand(br);
     else if (t < T.HIT) {
       // On it at the first creak: head up, weight down, ready. Missed the ask: too late, arms up as it comes.
-      const look = ease(span(t, T.CREAK, T.CREAK + 160));
-      const ready = 0.35 * ease(span(t, T.CREAK + 60, T.CREAK + 360));
+      // Dec 9: you walk on through the creak and the swing; the look up comes as you stop, with DASH.
+      const look = ease(span(t, T.ASK, T.ASK + 160));
+      const ready = 0.35 * ease(span(t, T.ASK + 40, T.ASK + 300));
       const brace = dashAt === null ? ease(span(t, T.ASK + ASK_MS * ASK_K, T.HIT - 60)) : 0;
       P = { ...mixPose(stand(br), ST('crouch'), Math.max(ready, brace)), tilt: -0.42 * look * (1 - brace) };
       face = 'focus';
@@ -322,6 +341,8 @@ export function createCatch(road, hooks) {
   }
 
   // ---------- Drawing ----------
+  // A man with his look (null stays null: he isn't drawn).
+  const as = (o, v) => o && { ...o, v };
   function body(g, kind, o, now) {
     // Nobody off the screen is drawn (they're the dearest thing in a film).
     if (!o || Math.abs(o.x - lens.x) > 520 / lens.z + 60) return;
@@ -329,7 +350,8 @@ export function createCatch(road, hooks) {
     g.translate(o.x, o.y ?? Y);
     g.scale(o.f, 1);
     g.globalAlpha = o.alpha ?? 1;
-    const bo = { t: now, pose: o.P ? { ...o.P, face: o.face ?? o.P.face ?? 'cold' } : undefined, walkD: o.walkD ?? null, aim: o.aim ?? null };
+    // v: which of soldier.js's looks (Dec 9: every man his own).
+    const bo = { t: now, pose: o.P ? { ...o.P, face: o.face ?? o.P.face ?? 'cold' } : undefined, walkD: o.walkD ?? null, aim: o.aim ?? null, v: o.v ?? 0 };
     if (o.P === undefined && o.walkD == null) bo.pose = stand();
     const draw = o.gun != null ? drawGun : null;
     if (kind === 'will') williamBody(g, { ...bo, skin: true }, 0, 0, false, PARCADEMY, o.reach ?? null, o.gun ?? null, draw);
@@ -402,11 +424,9 @@ export function createCatch(road, hooks) {
 
   // ---------- The camera ----------
   // Where it wants to be at film time t; it gets there on a critically damped spring, so no shot ever cuts.
+  // Before DASH there are no shots: the camera rides along with you (`camera`). Dec 9 (Adrian: "no zooms, you can see the cage falling,
+  // then the prompt shift appears, from there you can zoom"): the push in on you starts with DASH and carries the drop.
   function shot(t) {
-    if (t < T.CREAK + 250) return { x: cx - 10, y: Y - 52, z: 1.75 };
-    // Up into the dark at the top right where the creak came from; wide as it swings down and across; in on you as it falls.
-    if (t < T.SWING + 350) return { x: cx + 110, y: Y - 190, z: 1.3 };
-    if (t < T.CUT - 280) return { x: cx + 10, y: Y - 150, z: 1.2 };
     if (t < T.HIT + 500) return { x: cx, y: Y - 66, z: 1.6 };
     // Out wide as the lamps come on: both platforms and the floor, every crate with a rifle over it.
     if (t < T.GREG + 900) return { x: cx + 20, y: Y - 140, z: 1.02 };
@@ -423,7 +443,7 @@ export function createCatch(road, hooks) {
     return { x: cx + 6, y: Y - 34, z: 3.1 };
   }
   // How fast the spring is: quick for the drop only; every move after it slow (about 1.5 s to settle).
-  const omega = (t) => (t > T.CUT - 300 && t < T.HIT + 500 ? 10 : t > T.CREAK && t < T.CUT ? 5 : 3);
+  const omega = (t) => (t >= T.ASK && t < T.HIT + 500 ? 6 : 3);
 
   // ---------- The scene ----------
   function lights(t) {
@@ -444,33 +464,38 @@ export function createCatch(road, hooks) {
       real = t;
       film = clock(t);
       lights(film);
-      // Music (Dec 6, Adrian: "cut music, or give me better beats here"): Low Tide dips at the creak, dies on the slam (a cut on action),
-      // "Iron" (audio.js `caged`) comes up with the lamps and goes out under the dart. Mine.
-      once('creak', T.CREAK, () => play('creak'));
-      once('m-dip', T.CREAK, () => setSongLevel(0.55, 0.4), true);
-      once('m-cut', T.HIT, () => setSong('none'), true);
-      once('m-iron', T.LAMPS, () => (setSongLevel(1, 0.05), setSong('caged', 0, 1.2)), true);
+      // Music (Dec 6, Adrian: "cut music, or give me better beats here"; Dec 9: "when the cage trap triggers, music should change too, bg
+      // music should cut", then "feels like a cut ... no cuts or stutters"): the moment you stop, Low Tide crossfades into "Sprung"
+      // (audio.js `sprung`) over 1.6 s, its climb carrying the swing; it fades out under the slam (0.8 s, the slam over its start, the bars
+      // ringing on); "Iron" (`caged`) comes up with the lamps, William's cello under his walk, and goes out under the dart. No slow-down on
+      // the dash beat any more: re-booking the song at half speed stumbled. Mine.
+      once('m-cut', 0, () => (setSongLevel(1, 0.3), setSong('sprung', 0, 1.6)), true);
+      once('m-hit', T.HIT, () => setSong('none', 0, 0.8), true);
+      once('m-iron', T.LAMPS, () => setSong('caged', 0, 1.2), true);
       once('m-out', T.DART, () => setSong('none', 0, 2.4), true);
-      once('lever', T.LEVER, () => (play('clank'), play('plate')));
-      once('creak2', T.SWING + 80, () => play('creak'));
-      once('whoosh', T.CUT - 320, () => play('whip'));
-      AMB.forEach((_, k) => once(`rise${k}`, T.RISE + k * 170 + 200, () => play('equip')));
-      once('cut', T.CUT - 20, () => (play('chop'), play('snap')));
+      // Sounds (Dec 9, the same ask): each its own (audio.js "Area 13"), in the brick hall's echo. Mine.
+      once('creak', T.CREAK, () => play('ropecreak'));
+      once('lever', T.LEVER, () => play('leverthrow'));
+      once('creak2', T.SWING + 80, () => play('ropecreak'));
+      once('whoosh', T.CUT - 320, () => play('cageswing'));
+      AMB.forEach((_, k) => once(`rise${k}`, T.RISE + k * 170 + 200, () => play('rack')));
+      once('cut', T.CUT - 20, () => play('ropecut'));
       once('hit', T.HIT, () => {
         play('slam');
         play('crash');
         play('whoomph');
+        play('cagering');
         trauma = 1;
       });
-      HALL_LAMPS.forEach((_, i) => once(`lamp${i}`, T.LAMPS + i * 230, () => (play('tick'), play('clank'))));
+      HALL_LAMPS.forEach((_, i) => once(`lamp${i}`, T.LAMPS + i * 230, () => play('lampon')));
       once('greg', T.GREG, () => play('bark'));
-      for (let k = 0; k < 6; k++) once(`walk${k}`, T.WILL + 300 + k * 620, () => play('step'));
-      once('rattle', T.RATTLE, () => (play('chain'), play('growl')));
-      once('rattle2', T.RATTLE + 380, () => play('chain'));
-      once('draw', T.DRAW, () => play('equip'));
+      for (let k = 0; k < 6; k++) once(`walk${k}`, T.WILL + 300 + k * 620, () => play('bootstep'));
+      once('rattle', T.RATTLE, () => (play('barsrattle'), play('growl')));
+      once('rattle2', T.RATTLE + 380, () => play('barsrattle'));
+      once('draw', T.DRAW, () => play('holster'));
       once('shot', T.SHOT, () => {
         play('shot');
-        play('gearhit');
+        play('padlockping');
         play('bark');
         trauma = Math.max(trauma, 0.5);
       });
@@ -479,9 +504,9 @@ export function createCatch(road, hooks) {
         play('thud');
         trauma = Math.max(trauma, 0.35);
       });
-      once('dart', T.DART, () => play('whip'));
+      once('dart', T.DART, () => play('dartfire'));
       once('zap', T.ZAP, () => {
-        play('laser');
+        play('knockout');
         play('blind');
         trauma = Math.max(trauma, 0.45);
       });
@@ -495,7 +520,7 @@ export function createCatch(road, hooks) {
       const h = hoistAt(t, now);
       onPlane(g, vx, DZ + 16, () => {
         lever(g, h.pull);
-        body(g, 's', { ...h, y: CATCH.galleryY }, now);
+        body(g, 's', as(h && { ...h, y: CATCH.galleryY }, 4), now);
         // His hatchet, for the rope.
         if (h.axe) {
           g.save();
@@ -511,7 +536,7 @@ export function createCatch(road, hooks) {
           g.fillRect(16, -6.5, 2.2, 11);
           g.restore();
         }
-        AMB.forEach((a, k) => a.y !== Y && body(g, 's', ambusherAt(a, k, t, now), now));
+        AMB.forEach((a, k) => a.y !== Y && body(g, 's', as(ambusherAt(a, k, t, now), [0, 1, 5, 2][k % 4]), now));
         // The rail in front of him.
         g.strokeStyle = '#57514a';
         g.lineWidth = 1.8;
@@ -537,11 +562,11 @@ export function createCatch(road, hooks) {
         rope(g, top[0], top[1], mix(PIVOT.x, top[0] + 30, over), mix(PIVOT.y, top[1] - 40, over), 10);
       } else rope(g, c.x - 34, c.y - CAGE_H - 4, c.x + 40, c.y - CAGE_H - 1, -4);
       // The floor's ambush, then every crate over the men behind them.
-      AMB.forEach((a, k) => a.y === Y && body(g, 's', ambusherAt(a, k, t, now), now));
+      AMB.forEach((a, k) => a.y === Y && body(g, 's', as(ambusherAt(a, k, t, now), [0, 1, 5, 2][k % 4]), now));
       drawCrates(g, vx);
-      for (const i of [0, 1]) body(g, 's', riflemanAt(i, t, now), now);
+      for (const i of [0, 1]) body(g, 's', as(riflemanAt(i, t, now), [2, 5][i]), now);
       const n = netmanAt(t, now);
-      body(g, 's', n, now);
+      body(g, 's', as(n, 3), now);
       launcher(g, n, t);
       const w = williamAt(t, now);
       // Those from the right come round the end wall's corner: nothing of them shows past it.
@@ -549,7 +574,7 @@ export function createCatch(road, hooks) {
       g.beginPath();
       g.rect(HALL.x0 - 400, -600, HALL.x1 - 4 - HALL.x0 + 400, 1400);
       g.clip();
-      for (const i of [2, 3]) body(g, 's', riflemanAt(i, t, now), now);
+      for (const i of [2, 3]) body(g, 's', as(riflemanAt(i, t, now), [1, 0][i - 2]), now);
       body(g, 'will', w, now);
       g.restore();
       // His shadow and everyone's on the floor.
@@ -557,7 +582,7 @@ export function createCatch(road, hooks) {
       if (c.falling) glow(g, '0,0,0', cx, Y - 1, 20 + 30 * c.u, 0.6 * c.u, 6);
       drawCage(g, c, 0);
       const p = youAt(t, now);
-      you(g, p.x, Y + (p.dy ?? 0), { rot: p.rot, f: p.f, P: p.P, face: p.face, tilt: p.P?.tilt, walkD: p.walkD, gun: p.gun, aim: p.aim, reach: p.reach, st: { pouch: 0, det: false, launcherIn: false } }, now);
+      you(g, p.x, Y + (p.dy ?? 0), { rot: p.rot, f: p.f, P: p.P, face: p.face, tilt: p.P?.tilt, walkD: p.walkD, run: p.run, gun: p.gun, aim: p.aim, reach: p.reach, st: { pouch: 0, det: false, launcherIn: false } }, now);
       if (t > T.NETHIT) {
         const u = clamp01((t - T.NETHIT) / 200);
         const sag = 4 + 3 * Math.sin(t / 90) * (1 - span(t, T.L5, T.L5 + 900));
@@ -746,12 +771,16 @@ export function createCatch(road, hooks) {
       play('whoosh');
       return true;
     },
-    camera(now) {
+    camera(now, view) {
       if (x0 === null) return null;
       const want = shot(film);
-      if (!cam) {
-        const me = hooks.me();
-        cam = { x: (me?.x ?? cx) + 60, y: Y - 120, z: 1, vx: 0, vy: 0, vz: 0 };
+      // Till DASH: the road's own frame as the trap took you (`c0`), carried on at your pace and easing to a stop (`camOn`), at 1x; its speed kept
+      // in the spring so the push in starts from the move, not from a stop.
+      if (!c0 && view) c0 = { x: view.l + view.w / 2, y: view.t + view.h / 2 };
+      if (film < T.ASK || !cam) {
+        const at = Math.min(film, T.ASK);
+        const v = film < T.ASK ? ((camOn(at + 16) - camOn(at)) / 16) * 1000 : 0;
+        cam = { x: (c0?.x ?? cx) + camOn(at), y: c0?.y ?? Y - 120, z: 1, vx: v, vy: 0, vz: 0 };
         camAt = now;
       }
       let dt = Math.min(0.1, Math.max(0, (now - camAt) / 1000));
@@ -770,7 +799,9 @@ export function createCatch(road, hooks) {
       const sh = trauma * trauma;
       lens.x = cam.x;
       lens.z = cam.z;
-      return { x: cam.x + Math.sin(now / 23) * 7 * sh, y: cam.y + Math.sin(now / 17 + 2) * 6 * sh, z: cam.z, up: true, high: 320, low: 160, roll: Math.sin(now / 31) * 0.012 * sh };
+      // The road's view stays where the trap took you, so the lens may look past its right edge (`wide`) as you walk on.
+      const wide = view ? Math.max(0, cam.x + view.w / (2 * cam.z) - view.l - view.w + 20) : 0;
+      return { x: cam.x + Math.sin(now / 23) * 7 * sh, y: cam.y + Math.sin(now / 17 + 2) * 6 * sh, z: cam.z, up: true, high: 320, low: 160, wide, roll: Math.sin(now / 31) * 0.012 * sh };
     },
     // J: the rest of the line on screen (cage.js moves its clock on by what this returns).
     skipLine() {

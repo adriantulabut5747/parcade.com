@@ -115,8 +115,14 @@ function spruce(g, x, y, h, col, rim) {
   poly(g, [...side(1), ...side(-1).reverse()], col);
   poly(g, side(1), rim);
 }
-function forest(g, l, r_, y0, amp, seed, col, rim, tree, gold) {
-  const top = (x) => y0 + Math.sin(x / 173 + seed) * amp + Math.sin(x / 67 + seed * 2.3) * amp * 0.4 + Math.sin(x / 23 + seed * 5) * 3.2 + Math.sin(x / 9.7 + seed) * 1.4;
+// gap: [a, b], where the ridge rolls down into the valley on both sides (a shoulder, not a cut), its trees thinning down the slope.
+function forest(g, l, r_, y0, amp, seed, col, rim, tree, gold, gap) {
+  const fall = (x) => {
+    if (!gap || x <= gap[0] || x >= gap[1]) return 0;
+    const u = Math.min(1, Math.min(x - gap[0], gap[1] - x) / 120);
+    return 190 * u * u;
+  };
+  const top = (x) => y0 + Math.sin(x / 173 + seed) * amp + Math.sin(x / 67 + seed * 2.3) * amp * 0.4 + Math.sin(x / 23 + seed * 5) * 3.2 + Math.sin(x / 9.7 + seed) * 1.4 + fall(x);
   const pts = [[l, 640]];
   for (let x = l; x <= r_ + 4; x += 4) pts.push([x, top(x)]);
   pts.push([r_ + 4, 640]);
@@ -127,8 +133,9 @@ function forest(g, l, r_, y0, amp, seed, col, rim, tree, gold) {
     t();
     const x = k * 7 + t() * 9;
     const clump = 0.55 + 0.45 * Math.sin(x / 41 + seed) * Math.sin(x / 97 + seed * 1.7);
-    const h = tree * clump * (0.6 + t() * 0.9);
+    const h = tree * clump * (0.6 + t() * 0.9) * (1 - 0.55 * Math.min(1, fall(x) / 70));
     const deep = t();
+    if (fall(x) > 110) continue;
     if (gold && t() < 0.09) {
       spruce(g, x, top(x) + 8 + deep * 16, h * 0.95, gold, 'rgba(255,214,140,.45)');
       continue;
@@ -326,13 +333,9 @@ function paintLand(g, l, t, w, h, alone) {
   g.fill();
   glow(g, '255,230,170', SUN.x - 20, 418, 90, 0.7, 14);
   // The nearest woods, dark, standing either side of the river's way.
-  g.save();
-  g.beginPath();
-  g.rect(l, t, SUN.x - 190 - l, h);
-  g.rect(SUN.x + 90, t, r_ - SUN.x - 90, h);
-  g.clip();
-  forest(g, l, r_, 452, 16, 133, '#1d3c42', 'rgba(255,170,90,.3)', 34, '#6c5a2a');
-  g.restore();
+  // Dec 8, later (Adrian: "that cropped looking cliff on the background"): they were clipped to a box either side of the river, a straight
+  // cut down their ends; now each rolls down to the valley floor in a shoulder (`gap`), trees thinning on the slope.
+  forest(g, l, r_, 452, 16, 133, '#1d3c42', 'rgba(255,170,90,.3)', 34, '#6c5a2a', [SUN.x - 230, SUN.x + 130]);
   // The far fall: a rounded crag of the second ridge with the water dropping off it in a narrow ribbon (its streaks move live).
   const fr = seeded(661);
   const lip = crag(fr, [[FALL.x - 66, 432], [FALL.x - 40, FALL.y + 14], [FALL.x - 22, FALL.y - 8], [FALL.x - 3, FALL.y - 2], [FALL.x + 3, FALL.y - 2], [FALL.x + 18, FALL.y - 5], [FALL.x + 34, FALL.y + 20], [FALL.x + 62, 432]], 9, 3);
@@ -483,6 +486,8 @@ const road = {};
 // exactly as his fight bakes it while the camera is on the fight's frame (the middle at x 480, the top at 540 less the screen's height),
 // drifting a twelfth of the camera's moves (far land). Without it (Larchfall's end), FRAME fitted to the screen.
 const DRIFT = 1 / 12;
+// How far the Rise's sky sits from the fight's on a road (`rise`): it drifts a twelfth with the camera.
+export const riseDrift = (seen) => [(seen.l + seen.w / 2 - 480) * (1 - DRIFT), (seen.t - (540 - seen.h)) * (1 - DRIFT)];
 export function drawSunriseRoad(g, seen, now, k, part, rise = false) {
   if (k <= 0.01) return;
   if (!road[part]) {
@@ -497,7 +502,7 @@ export function drawSunriseRoad(g, seen, now, k, part, rise = false) {
   const q = road[part].width / BIG.w;
   g.save();
   if (rise) {
-    g.translate((seen.l + seen.w / 2 - 480) * (1 - DRIFT), (seen.t - (540 - seen.h)) * (1 - DRIFT));
+    g.translate(...riseDrift(seen));
     // Above the bake, the sky's own top colour.
     if (part === 'sky' && seen.t < BIG.t + 4) {
       g.globalAlpha = u;

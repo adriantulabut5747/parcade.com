@@ -174,20 +174,20 @@ const BED = 479;
 const E2 = [RB[0] - 14, 160];
 const B2 = [RB[0] - 8, 484];
 // The old anchor lying on its side on the jetty (a weight he keeps there; it doesn't move now).
-const A0 = [604, 335];
+const A0 = [JETTY.x + JETTY.w - 16, 335];
 // His third: in at E3, hung on its sinker just left of you (HANG3); you shift along the bed into it (LEAVE3); dragged up toward E3.
 const E3 = [DB[0] - 18, 160];
 const LEAVE3 = [DB[0] - 22, 468];
 const HANG3 = [LEAVE3[0] + 4, LEAVE3[1] - 30];
 const DRAG_TO = [DB[0] - 14, 300];
-// Under your boat's hull, in its shadow; holding its far end as the water goes; where you kneel once in.
-const HULL = [178, 232];
-const HOLD_X = 50;
-const IN_X = 96;
-// Rods on his bow, then at the sluice chain at his stern.
-const R0 = 732;
-const R1 = 818;
-const CHAIN_X = 836;
+// Under your boat's hull, in its shadow; holding its far end as the water goes. You kneel, once in, where the fight starts you (`mx`).
+// Dec 10: from the boats, since the Fishery was squeezed in (sim.js).
+const HULL = [BOATS[0].x + 45, 232];
+const HOLD_X = BOATS[0].x - 10;
+// Rods on his bow, then at the sluice chain at his stern, which is where the fight starts him (campaign.js `start.boss`).
+const R0 = BOATS[1].x + 107;
+const R1 = BOATS[1].x + 145;
+const CHAIN_X = R1 + 18;
 const RIM = '#bfe6dc';
 const INKC = '#0b0a0a';
 const RUSTC = '#7a4a2c';
@@ -1650,6 +1650,8 @@ export function fisheryEntrance(stop, you, boss, card) {
     Math.sin(x * 0.19 + now * 0.0061) * 0.3 +
     wave(x, t);
   const landAt = (b) => timeOfLevel(b.y + BOAT_FREE);
+  // Over your stern and along the boards on your knees to where the fight starts you (Dec 10: further in than before, so it takes longer).
+  const crawl = (t) => mix(HOLD_X + 4, mx, ease(span(t, mix(T.HAUL[0], T.HAUL[1], 0.55), Math.min(T.UP[0], T.HAUL[1] + 400))));
   // The boats on it: afloat by the vault, then down onto their cradles. His bow dips as he heaves the anchor; yours as you come over its end.
   function boatsAt(t, now) {
     const L = level(t);
@@ -1810,14 +1812,13 @@ export function fisheryEntrance(stop, you, boss, card) {
       else if (t < T.HAUL[1]) {
         const u = span(t, ...T.HAUL);
         if (u < 0.55) return { x: HOLD_X + 8 * u, y: mix(deck + 40, deck + 6, ease(u / 0.55)), f: 1, cs: 'hang', ci: Math.floor((u / 0.55) * 8) % 8, wet: true };
-        return { x: mix(HOLD_X + 4, IN_X, ease(span(u, 0.55, 1))), y: deck, f: 1, cs: 'crouch', ci: 0, ground: true, wet: true };
-      } else if (t < T.UP[0]) return { x: IN_X, y: deck, f: 1, cs: 'crouch', ci: 0, ground: true, wet: true };
+        return { x: crawl(t), y: deck, f: 1, cs: 'crouch', ci: 0, ground: true, wet: true };
+      } else if (t < T.UP[0]) return { x: crawl(t), y: deck, f: 1, cs: 'crouch', ci: 0, ground: true, wet: true };
       else {
         const u = span(t, ...T.UP);
-        if (u < 1) return { x: IN_X, y: deck, f: 1, cs: 'crouch', ci: Math.min(7, Math.floor(u * 8)), ground: true, wet: true };
-        const w = ease(span(t, ...T.WALK));
-        const walking = t > T.WALK[0] && t < T.WALK[1];
-        return { x: mix(IN_X, mx, w), y: deck, f: walking ? (mx >= IN_X ? 1 : -1) : 1, ground: true, vx: walking ? 2 * (mx >= IN_X ? 1 : -1) : 0, wet: t < T.WALK[1] };
+        if (u < 1) return { x: mx, y: deck, f: 1, cs: 'crouch', ci: Math.min(7, Math.floor(u * 8)), ground: true, wet: true };
+        // Dec 10 (Adrian: walking to your spots at the face-off "looks unreal"): you got up where you stand; no walk.
+        return { x: mx, y: deck, f: 1, ground: true, wet: t < T.WALK[1] };
       }
     }
     // A miss: what took you drags you off your line, a twist and you tear free (a hook), or you're knocked tumbling (the shark).
@@ -1885,8 +1886,8 @@ export function fisheryEntrance(stop, you, boss, card) {
       return { ...at, x: mix(R0, R1, ease(span(t, ...T.STEP))), f: 1, ...(walking ? { vx: 2 } : { cs: 'rorest', ci: 0 }) };
     }
     if (t < T.WALK[0]) return { ...at, x: R1, f: 1, cs: 'rohaul', ci: t < T.YANK ? 0 : t < T.YANK + 120 ? 1 : 2 };
-    const walking = t > T.WALK[0] && t < T.WALK[1];
-    return { ...at, x: mix(R1, hx, ease(span(t, ...T.WALK))), f: -1, ...(walking ? { vx: -2 } : { cs: 'rorest', ci: 0 }) };
+    // Dec 10: he turns to you where he stands (his spot is the chain's, R1); no walk.
+    return { ...at, x: hx, f: -1, cs: 'rorest', ci: 0 };
   }
   // His oar (Dec 5): in his fists through its thole on the gunwale behind him while he rows; after, left in the thole, handle up.
   // [handle, blade end].
@@ -3311,6 +3312,16 @@ export function fisheryEntrance(stop, you, boss, card) {
       bits.length = 0;
       rings.length = 0;
       sheets.length = 0;
+      // Dec 10 (Adrian: after a skip "there are still some things happening"): nothing of the film stays over the fight. Every ask
+      // done (no ring), no miss card or hook on you, no shake, and the camera on the fight's frame at once (a fresh follower starts
+      // on its target) instead of gliding out from the last shot while the fight runs.
+      for (let k = 0; k < passed.length; k++) passed[k] ??= -1e9;
+      caught = null;
+      lastMiss = null;
+      cutP = null;
+      trauma = 0;
+      punch = 0;
+      cam = follower();
       card(false, true);
     },
     fishYs: (now) => (start === null ? BOATS.map(() => START - BOAT_FREE) : boatsAt(ft(now), now)),
@@ -3655,8 +3666,8 @@ export function fisheryEntrance(stop, you, boss, card) {
       } else if (t < T.SWEEP2[0]) [target, tau] = on(1.5, null, 0, 700);
       else if (t < T.HOLD[0]) [target, tau] = [{ x: mix(HULL[0], R0, 0.5), y: mix(yAt(HULL[1] - 30, ZS), deckR - 50, 0.5), z: 0.98 }, 1100];
       // Your stern as you come over it, and what comes up after you.
-      else if (t < T.SNAP + 1300) [target, tau] = [{ x: 130, y: boatsAt(t, now)[0] - 14, z: 1.5 }, 1000];
-      else if (t < T.CLUNK + 300) [target, tau] = [{ x: 790, y: 92, z: 1.7 }, 1100];
+      else if (t < T.SNAP + 1300) [target, tau] = [{ x: BOATS[0].x + 70, y: boatsAt(t, now)[0] - 14, z: 1.5 }, 1000];
+      else if (t < T.CLUNK + 300) [target, tau] = [{ x: CHAIN_X - 46, y: 92, z: 1.7 }, 1100];
       else if (t < T.WALK[0]) {
         const u = ease(span(t, T.CLUNK + 300, T.UP[0]));
         [target, tau] = [{ x: 480, y: mix(170, 300, u), z: mix(1.3, 1.08, u) }, 1400];

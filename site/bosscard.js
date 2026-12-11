@@ -1,0 +1,85 @@
+// The boss card (Ink, Dec 10; the Ink mockup's pre-fight and Area end): the card's left side is a lit stage with the boss standing on it
+// in his poster stance (poster.js), large, breaking over the card's top on a PC. Ken's Rise at sunset, Emman's Kill Pit by its fire,
+// Bourbon's hall under its shaft of light; a boss with no poster yet stands in his game body as a stand-in (Adrian, Dec 10), on a plain
+// warm stage. Greyed under a red STRUCK once he's beaten. The look is the mockup's (mine, his OK to build); ink.css styles it.
+import { BOURBON, MAFIA, POACHER, SNIPER, TRAPPER } from './sim.js';
+import { drawHero } from './heroes.js';
+import { drawPoster, posterTop } from './poster.js';
+import { mechPortrait } from './mech.js';
+import { LIST, listNo } from './scene.js';
+
+const STAGE = { [TRAPPER]: 'sun', [POACHER]: 'pit', [BOURBON]: 'hall' };
+// The figure's box, as the mockup sizes it: [PC width, PC height, phone width, phone height], STRUCK's height on him (%), and whether the
+// picture is turned to face into the card (Ken's stance faces away from it).
+const SIZE = {
+  [TRAPPER]: [430, 630, 250, 262, 60, true],
+  [POACHER]: [430, 552, 258, 262, 76, false],
+  [BOURBON]: [490, 520, 262, 258, 66, false],
+};
+const STAND_IN = [380, 540, 236, 262, 52, false];
+
+// "20 on the list", or '' for anyone not on Parcademy's list.
+export function rankLine(hero) {
+  const at = LIST.findIndex((l) => l[2] === hero);
+  return at < 0 ? '' : `${Number(listNo(at))} on the list`;
+}
+
+// Dust motes (gold), embers (the pit) or grit falling (the hall), placed by a fixed seed so the stage looks the same every time.
+function motes() {
+  let html = '';
+  for (let i = 0; i < 16; i++) {
+    const r = (n) => Math.abs((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1);
+    html += `<i class="mote" style="left:${(6 + r(1) * 66).toFixed(1)}%;top:${(30 + r(2) * 65).toFixed(1)}%;--s:${(2 + r(3) * 3).toFixed(1)};--d:${(6 + r(3) * 5).toFixed(1)}s;--w:-${(r(1) * 9).toFixed(1)}s;--x:${Math.round((r(2) - 0.5) * 60)}"></i>`;
+  }
+  return html;
+}
+
+// card: the element holding .bc-stage and .bc-pose (with its canvas and .bc-stamp). Sets its size and stage, then draws him once.
+// dead: greyed and STRUCK. mech: Mech William shows the suit.
+export function fillBossCard(card, hero, { dead = false, mech = false, color = '#ffc94d' } = {}) {
+  const [pw, ph, qw, qh, struck, flip] = mech ? STAND_IN : SIZE[hero] ?? STAND_IN;
+  card.style.setProperty('--pw', pw);
+  card.style.setProperty('--ph', ph);
+  card.style.setProperty('--qw', qw);
+  card.style.setProperty('--qh', qh);
+  card.style.setProperty('--struck', `${struck}%`);
+  const kind = mech ? 'plain' : STAGE[hero] ?? 'plain';
+  const stage = card.querySelector('.bc-stage');
+  if (stage.dataset.kind !== kind) {
+    stage.dataset.kind = kind;
+    stage.className = `bc-stage ${kind}`;
+    stage.innerHTML = `${kind === 'pit' ? '<i class="shafts"></i><i class="flick"></i>' : kind === 'hall' ? '<i class="beam"></i>' : kind === 'sun' ? '<i class="rays"></i>' : ''}${motes()}<i class="sweep"></i><i class="foot"></i><i class="edge"></i>`;
+  }
+  card.classList.toggle('dead', dead);
+  const pose = card.querySelector('.bc-pose');
+  pose.className = `bc-pose ${kind}`;
+  drawStance(pose.querySelector('canvas'), hero, { mech, color, flip });
+}
+
+// Him in his stance, feet on the canvas's foot, filling its height; sized to the canvas's box on screen (it must be showing), at most 2
+// backing pixels a CSS pixel. flip turns him round (the card wants him facing in; the home's poster, facing you).
+export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = false } = {}) {
+  c.style.transform = flip ? 'scaleX(-1)' : '';
+  const r = c.getBoundingClientRect();
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = Math.max(1, Math.round(r.width * dpr));
+  c.height = Math.max(1, Math.round(r.height * dpr));
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, c.width, c.height);
+  if (mech) return mechPortrait(g, color);
+  const top = posterTop(hero);
+  const feet = c.height * 0.985;
+  if (top) {
+    // The stance fills the box from its feet to its highest point (Ken's lasso); your kneeling shot is long (the rifle), so it's sized
+    // by its width and stands back a little to stay centred.
+    const long = hero === SNIPER;
+    const scale = Math.min((c.height * 0.97) / -top, c.width / (long ? 96 : 52));
+    if (drawPoster(g, { hero, color, x: c.width / 2 - (long ? scale * 14 : 0), y: feet, scale, t: 0 })) return;
+  }
+  const scale = Math.min((c.height * 0.86) / 64, c.width / 40);
+  drawHero(g, { hero, color, x: c.width / 2, y: feet, f: 1, vx: 0, ground: true, t: 0, scale, preview: true, boss: hero === MAFIA });
+}
+
+// True when his stance must be turned to face into the card (the home's poster wants the other way).
+export const cardFlip = (hero) => !!(SIZE[hero] ?? STAND_IN)[5];

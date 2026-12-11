@@ -9,18 +9,42 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Parcade</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Tourney:ital,wght@1,700..900&family=Sora:wght@400;600;800&family=Special+Elite&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Tourney:ital,wdth,wght@1,75..125,700..900&family=Sora:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&family=Special+Elite&display=swap" rel="stylesheet" />
     <!-- Touch controls on a phone or tablet (Nov 23): some tablets report a fine pointer (an S Pen, an iPad's trackpad or keyboard), so any
          touch screen that isn't a Windows or ChromeOS laptop counts too. style.css reads :root.touch, the scripts read the same class. -->
     <script>
       document.documentElement.classList.toggle('touch', matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !/Windows|CrOS/.test(navigator.userAgent)));
+      // Ink (Dec 10): every UI size is the mockup's number times --u. A PC is its 1600 x 900 screen scaled to fit, a phone or
+      // tablet its 844 x 390 phone screen; ink.css reads it.
+      (() => {
+        const root = document.documentElement;
+        const fit = () => {
+          const touch = root.classList.contains('touch');
+          const s = touch ? Math.min(innerWidth / 844, innerHeight / 390) : Math.min(innerWidth / 1600, innerHeight / 900);
+          root.style.setProperty('--u', `${Math.max(touch ? 0.8 : 0.62, Math.min(touch ? 1.5 : 1.6, s)).toFixed(3)}px`);
+        };
+        fit();
+        addEventListener('resize', fit);
+        // The Lobby's look (Dec 10, two to choose from; lobby-looks.css): ?look=v|hk|ink, else the last one picked, else v.
+        let look = new URLSearchParams(location.search).get('look');
+        try {
+          if (look) localStorage.setItem('parcade-look', look);
+          else look = localStorage.getItem('parcade-look');
+        } catch {}
+        root.dataset.look = ['v', 'hk', 'ink'].includes(look) ? look : 'v';
+      })();
     </script>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="hub.css" />
+    <link rel="stylesheet" href="tape.css" />
+    <link rel="stylesheet" href="ink.css" />
+    <link rel="stylesheet" href="lobby-looks.css" />
   </head>
   <body data-screen="">
     <main id="stage">
@@ -45,6 +69,8 @@
         <div id="buffs"></div>
       </div>
       <div id="area-tag" hidden></div>
+      <!-- Dec 10: shown while the next area builds its pictures (client.js `loadInto`). -->
+      <div id="loading-mark" hidden>Loading</div>
       <div id="feed" aria-live="polite"></div>
       <div id="banner" hidden></div>
       <div id="boss-card" hidden><span id="bc-tag"></span><b id="bc-name"></b><span id="bc-title"></span></div>
@@ -89,6 +115,12 @@
         <span class="skill-name"></span>
         <kbd>L</kbd>
       </button>
+      <!-- Your bag mid-fight (Dec 10, Adrian): campaign only, left of dash; client.js `openGameBag`. -->
+      <button id="bag-key" class="skill-btn ready" type="button" aria-label="Your bag">
+        <span class="skill-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14v-3a7 7 0 0 1 14 0v3M9 14h30l-2 26H11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M18 24h12" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg></span>
+        <span class="skill-name">Bag</span>
+        <kbd>E</kbd>
+      </button>
       <button id="dash" type="button" aria-label="Dash">
         <span id="dash-sweep"></span>
         <span id="dash-icon"></span>
@@ -97,7 +129,7 @@
         <kbd>Shift</kbd>
       </button>
       <!-- The pistol's magazine (Adrian, Nov 22): a round per pip, a bar filling while it reloads. Right of the circles on a PC. -->
-      <div id="rounds" hidden aria-hidden="true"><span id="rounds-pips"></span><span id="rounds-bar"><i></i></span></div>
+      <div id="rounds" hidden aria-hidden="true"><span id="rounds-num"><b class="num"></b><small></small></span><span id="rounds-pips"></span><span id="rounds-bar"><i></i></span></div>
       <!-- The rune you carry (Dec 1): a placeholder until the HUD's rebuilt. -->
       <span id="rune-chip" hidden></span>
       </div>
@@ -130,6 +162,8 @@
     <section id="card" aria-live="polite" hidden>
       <div class="card-panel box">
         <h2 id="card-title" class="title"></h2>
+        <!-- Ink (Dec 10): the move itself, recorded from the game (site/tips, client.js tipClip); keyboard, controller or phone. -->
+        <video id="card-clip" class="tip-clip" muted loop playsinline preload="none" hidden></video>
         <p id="card-text"></p>
         <p id="card-keys"></p>
         <button id="card-ok" class="key key-gold" type="button">Got it</button>
@@ -137,11 +171,14 @@
     </section>
 
     <section id="menu" class="overlay" aria-label="Menu" hidden>
+      <div class="menu-pair">
       <div class="menu-panel box">
+        <div class="menu-top">
         <h2 class="title menu-title">Menu</h2>
         <div id="menu-room" class="menu-room">
           <span class="well room-chip">Room <b id="room-code"></b></span>
           <button class="key key-small copy-link" type="button">Copy invite link</button>
+        </div>
         </div>
         <div class="menu-grid">
           <button id="change-hero" class="key" type="button" hidden>Change hero</button>
@@ -151,6 +188,13 @@
           <button class="key fullscreen-toggle fullscreen-word" type="button">Fullscreen</button>
           <button class="key settings-open" type="button">Settings</button>
         </div>
+        <div class="menu-actions">
+          <a id="leave" class="key key-small" href="./">Leave room</a>
+          <button id="menu-close" class="key key-gold" type="button">Back to the fight</button>
+        </div>
+      </div>
+      <aside class="menu-keys box">
+        <span class="menu-keys-label">Controls</span>
         <dl id="hint" aria-label="Keyboard controls">
           <div><dt>Move</dt><dd><kbd>A</kbd><kbd>D</kbd></dd></div>
           <div><dt>Jump, twice</dt><dd><kbd>W</kbd><kbd>Space</kbd></dd></div>
@@ -163,51 +207,56 @@
           <div><dt>Menus</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>move</span> <kbd>J</kbd> <span>choose</span> <kbd>K</kbd> <span>back</span></dd></div>
         </dl>
         <p class="hint-arrows">Arrow keys move and jump too.</p>
-        <div class="menu-actions">
-          <a id="leave" class="key key-small" href="./">Leave room</a>
-          <button id="menu-close" class="key key-gold" type="button">Back to the fight</button>
-        </div>
+      </aside>
       </div>
     </section>
 
+    <!-- Choose your hero (Ink, Dec 10, the mockup's): the title, the tabs and the clock on one line; the heroes in a row; your hero and K
+         in the left panel, any other hero's gear for L in the right one, VS between; Leave and the controls bottom left, Lock in bottom right. -->
     <section id="pick" class="overlay" aria-label="Choose your hero">
       <div class="pick-head">
         <h1 class="title">Choose your hero</h1>
+        <div id="pick-tabs" class="well" role="tablist" aria-label="Choose a hero or a map">
+          <button id="tab-heroes" class="tab" type="button" role="tab">Heroes</button>
+          <button id="tab-map" class="tab" type="button" role="tab">Map: Random</button>
+        </div>
         <span id="pick-clock" class="clock" hidden></span>
-      </div>
-      <div id="pick-tabs" class="well" role="tablist" aria-label="Choose a hero or a map">
-        <button id="tab-heroes" class="tab" type="button" role="tab">Heroes</button>
-        <button id="tab-map" class="tab" type="button" role="tab">Map: Random</button>
       </div>
       <div class="map-body">
         <div id="map-cards"></div>
         <p id="map-note"></p>
       </div>
-      <!-- An inventory (Adrian, Nov 8): heroes on the left, your loadout in the middle, the gear bag on the right. -->
       <div class="pick-body">
         <div id="roster" role="group" aria-label="Heroes"></div>
-        <div id="detail" class="box">
-          <canvas id="detail-art"></canvas>
-          <div class="detail-words">
-            <h2 id="detail-name"></h2>
-            <div class="loadout">
-              <button id="slot-k" class="slot" type="button"><span class="slot-icon"></span><span class="slot-words"><b class="slot-name"></b><small class="slot-skill"></small></span><kbd>K</kbd></button>
-              <button id="slot-l" class="slot" type="button"><span class="slot-icon"></span><span class="slot-words"><b class="slot-name"></b><small class="slot-skill"></small></span><kbd>L</kbd></button>
+        <div class="pick-pair">
+          <div class="pick-k box">
+            <p class="pick-label"><kbd>K</kbd>Your hero and their gear</p>
+            <div class="pick-who">
+              <span class="pick-face"><canvas id="detail-art"></canvas></span>
+              <div class="pick-who-words"><h2 id="detail-name"></h2><p id="detail-sub"></p></div>
+              <span id="pick-k-gear" class="pick-gear-cell" aria-hidden="true"></span>
             </div>
-            <p id="detail-skill"></p>
-            <p id="detail-text"></p>
-            <p id="detail-cd"></p>
-            <button id="lock" class="key key-gold" type="button"></button>
+            <div id="pick-rows"></div>
+          </div>
+          <div class="pick-vs" aria-hidden="true">VS</div>
+          <div class="pick-l box">
+            <p class="pick-label"><kbd>L</kbd>Any other hero’s gear</p>
+            <div id="bag" role="group" aria-label="Gear bag: pick one for L"></div>
+            <div class="pick-l-about">
+              <h2 id="l-name"></h2>
+              <p id="l-sub"></p>
+              <p id="l-text"></p>
+            </div>
           </div>
         </div>
-        <div id="bag" role="group" aria-label="Gear bag: pick one for L"></div>
       </div>
       <div class="pick-foot">
-        <p id="pick-note"></p>
+        <a id="pick-leave" class="key has-k" href="./" hidden>Leave practice</a>
+        <button class="key copy-link" type="button">Copy invite link</button>
+        <button class="key controls-toggle" type="button"></button>
         <span id="pick-room" class="well room-chip"></span>
-        <a id="pick-leave" class="key key-small" href="./" hidden>Leave practice</a>
-        <button class="key key-small copy-link" type="button">Copy invite link</button>
-        <button class="key key-small controls-toggle" type="button"></button>
+        <p id="pick-note"></p>
+        <button id="lock" class="key key-gold key-big" type="button"></button>
       </div>
     </section>
 
@@ -217,18 +266,30 @@
       <p id="results-next"></p>
     </section>
 
-    <section id="stop-end" class="overlay" aria-label="Area finished" hidden>
-      <div class="end-panel box">
-        <canvas id="end-face" width="180" height="180"></canvas>
-        <span id="end-gear" class="end-gear" hidden></span>
-        <div class="end-words">
-          <h2 id="end-title" class="title"></h2>
-          <p id="end-text"></p>
-          <div class="end-actions">
-            <button id="end-map" class="key" type="button">Map</button>
-            <button id="end-next" class="key key-gold" type="button"></button>
+    <!-- Area end, Tale of the Tape (Dec 8): you left of the spine, the boss (or who's next) right, the facts in rows across it. -->
+    <!-- Dec 8, later (Adrian: "not a fan of this defeated screen ... go crazy"): the verdict on top, the loser's side greyed and struck,
+         the facts in rows with a bar each, a tip on a loss, the HUD hidden. Dec 9 revamp: the fighters big either side, one middle column between them (tape.css). -->
+    <!-- The Area end (Ink, Dec 10, the mockup's "one result card"): the boss on a lit stage on the card's left (greyed, STRUCK on a
+         win), the verdict, three tiles, the reward or a tip on its right; Map bottom left, the main button bottom right. -->
+    <section id="stop-end" class="overlay" aria-labelledby="end-verdict" hidden>
+      <div class="ink-card box">
+        <div class="bc-stage"></div>
+        <div class="bc-pose"><canvas id="end-them-art" width="480" height="600"></canvas><span class="bc-stamp">STRUCK</span></div>
+        <div class="bc-body">
+          <div class="bc-head">
+            <p class="bc-area"><span class="bc-area-word">Area</span><b id="end-area" class="num"></b><span id="end-place"></span><span id="end-diff" class="end-diff"><i></i><span></span></span></p>
+            <h1 id="end-verdict" class="bc-big"></h1>
+            <p id="end-line" class="bc-line"></p>
           </div>
+          <div id="end-tiles" class="bc-tiles"></div>
+          <div id="end-text" class="ink-tip"><i class="end-tip-label"></i><span id="end-reward" class="ink-tip-art" hidden></span><span id="end-tip"></span></div>
         </div>
+      </div>
+      <div class="ink-foot">
+        <button id="end-map" class="key has-k" type="button">Map</button>
+        <button id="end-gear" class="key" type="button" hidden>Change gear</button>
+        <span class="ink-gap"></span>
+        <button id="end-next" class="key key-gold key-big" type="button"></button>
       </div>
     </section>
 
@@ -236,6 +297,7 @@
     <section id="bag-lesson" class="overlay" role="dialog" aria-modal="true" aria-labelledby="lesson-title" hidden>
       <div class="lesson-panel box">
         <div id="lesson-art" class="lesson-art" aria-hidden="true"></div>
+        <video id="lesson-clip" class="tip-clip" muted loop playsinline preload="none" hidden></video>
         <h2 id="lesson-title" class="title"></h2>
         <p id="lesson-text"></p>
         <div id="lesson-dots" class="lesson-dots" aria-hidden="true"></div>
@@ -261,13 +323,13 @@
       <header class="hub-top">
         <span class="hub-logo">Parcade</span>
         <nav class="hub-tabs" role="tablist" aria-label="Modes">
-          <button class="hub-tab on" type="button" role="tab" data-pane="map" aria-selected="true">Chapter 1</button>
-          <button class="hub-tab hub-locked" type="button" role="tab" data-pane="ch2" aria-selected="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" /><path d="M17 22v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="4" /></svg>Chapter 2</button>
+          <button class="hub-tab on" type="button" role="tab" data-pane="map" aria-selected="true"><span class="t-long">Chapter</span><span class="t-short">Ch</span> 1</button>
+          <button class="hub-tab hub-locked" type="button" role="tab" data-pane="ch2" aria-selected="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" /><path d="M17 22v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="4" /></svg><span class="t-long">Chapter</span><span class="t-short">Ch</span> 2</button>
           <button class="hub-tab" type="button" role="tab" data-pane="pvp" aria-selected="false">PvP</button>
           <button class="hub-tab" type="button" role="tab" data-pane="practice" aria-selected="false">Practice</button>
         </nav>
         <div class="hub-meta">
-          <button class="hub-chip hub-phone" type="button" data-show="board">Leaderboard</button>
+          <button class="hub-chip hub-phone" type="button" data-show="board" aria-label="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-6h4v6M10 20V9h4v11M15 20v-8h4v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></button>
           <button id="trail-bag" class="hub-chip" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14v-3a7 7 0 0 1 14 0v3M9 14h30l-2 26H11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M18 24h12" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg>Bag <kbd>E</kbd></button>
           <button id="trail-diff" class="hub-chip" type="button" aria-label="Difficulty"></button>
           <span id="hub-coins" class="hub-chip" role="img" aria-label="Coins"></span>
@@ -275,10 +337,14 @@
           <div id="hub-dev" class="hub-dev" hidden>
             <button id="hub-dev-open" class="hub-chip" type="button" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14 7 24l10 10M31 14l10 10-10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg>Dev</button>
             <div id="hub-dev-menu" class="hub-dev-menu" hidden>
+              <button id="trail-look" type="button" aria-label="Switch the home page's look"></button>
               <button id="trail-levels" type="button">Gear levels</button>
               <button id="trail-depot" type="button" aria-label="Go to Area 1's truck depot">Depot</button>
               <a id="trail-music" href="music.html" target="_blank" aria-label="Listen to every song">Music</a>
               <button id="trail-cage" type="button" aria-label="Go to Area 13's run out of the cage">Cage</button>
+              <button id="trail-train" type="button" aria-label="Go to Area 13's train ride">Train</button>
+              <button id="trail-garage" type="button" aria-label="Go to Area 13's Garage and its hooks">Garage</button>
+              <button id="trail-hangar" type="button" aria-label="Go to Area 18's Hangar">Hangar</button>
               <button id="trail-reset" type="button" aria-label="Forget who you've met">Reset</button>
             </div>
           </div>
@@ -293,51 +359,59 @@
         </div>
       </header>
       <div class="hub-mid">
+        <!-- Home: The Lobby (Ink, Dec 10, Adrian's pick of three; it replaces the Deck). One poster for the picked area fills the pane: its
+             ground, its boss in his stance, the number and name; its foot is the face-off (you and your kit against him, the reward,
+             Fight). Under it the chapter's areas as tiles, the picked one in the middle (A/D or a click), then the chapter's progress. -->
         <div class="hub-pane hub-map" data-pane="map">
-          <div id="trail-scroll">
-            <div id="trail-world">
-              <article id="trail-card" class="hub-card" hidden>
-                <div class="hub-card-body">
-                  <p class="hub-card-area"><span id="trail-status"></span> · <span id="trail-area"></span></p>
-                  <h2 id="trail-name"></h2>
-                  <p id="trail-text"></p>
-                  <div id="trail-facts"></div>
-                  <div class="hub-card-who">
-                    <div id="trail-who" class="well"><canvas id="trail-who-art" width="160" height="160"></canvas></div>
-                    <span id="trail-who-label"></span>
-                    <b id="trail-who-name"></b>
-                  </div>
-                  <button id="trail-go" class="hub-go" type="button"></button>
-                </div>
-              </article>
+          <div id="lobby" class="lobby box">
+            <div class="lb-poster">
+              <img id="lb-still" alt="" decoding="async" hidden />
+              <i class="lb-fade"></i>
+              <div class="lb-words">
+                <span id="lb-stamp" class="lb-stamp"></span>
+                <b id="lb-no" class="num"></b>
+                <h2 id="trail-name" class="lb-name"></h2>
+                <p id="trail-text" class="lb-text"></p>
+              </div>
+              <canvas id="lb-boss" aria-hidden="true"></canvas>
+              <span id="lb-lock" class="lb-lock" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" /><path d="M17 22v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="4" /></svg></span>
+            </div>
+            <div class="lb-foot">
+              <span class="lb-you"><b id="lb-you-name"></b><span class="lb-rank"><i id="lb-you-gem"></i><b id="lb-you-rank"></b></span></span>
+              <span id="lb-kit" class="lb-kit"></span>
+              <span id="lb-vs" class="lb-vs">VS</span>
+              <span class="lb-foe"><b id="lb-foe-name"></b><span id="lb-foe-sub"></span></span>
+              <span id="lb-win" class="lb-win"><span id="lb-win-art" class="lb-win-art"></span><span class="lb-win-words"><small id="trail-who-label"></small><b id="trail-who-name"></b></span></span>
+              <button id="trail-go" class="key key-gold key-big" type="button"></button>
             </div>
           </div>
-          <button id="hub-edge" class="hub-edge" type="button" hidden></button>
-          <div id="hub-mini" class="hub-mini" role="img" aria-label="Where you are on Chapter 1"><div class="hub-mini-track"></div><i class="hub-mini-win"></i></div>
-          <div id="trail-rows"><div class="rows-side"><div id="rows-pic" class="rows-pic"><img alt="" hidden /><canvas width="256" height="144" hidden></canvas><b></b></div></div></div>
-          <div id="trail-board"><div class="board-foot"></div></div>
-          <div id="trail-view" class="hub-view" role="group" aria-label="View"><button type="button" data-view="cards">Cards</button><button type="button" data-view="list">List</button><button type="button" data-view="board">Board</button><kbd>L</kbd></div>
-          <p id="hub-legend" class="hub-legend"><kbd>A</kbd><kbd>D</kbd> move <kbd>J</kbd> open <kbd>E</kbd> bag</p>
-          <div id="trail-list" hidden></div>
+          <div id="lobby-tiles" class="lobby-tiles" role="group" aria-label="Areas"></div>
+          <div class="lobby-progress"><span id="lb-progress-text"></span><div id="lb-bar" class="lb-bar"></div><kbd>A</kbd><kbd>D</kbd></div>
         </div>
         <div class="hub-pane hub-panel" data-pane="ch2" hidden>
-          <h2 class="hub-panel-title">Chapter 2</h2>
-          <p class="hub-panel-text">Opens once Chapter 1 is done.</p>
+          <div class="ink-mode box">
+            <h2 class="hub-panel-title">Chapter 2</h2>
+            <p class="hub-panel-text">Opens once Chapter 1 is done.</p>
+          </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="pvp" hidden>
+          <div class="ink-mode box">
           <h2 class="hub-panel-title">PvP</h2>
           <p class="hub-panel-text">Up to four players online. Make a room and send the code, or type a friend's.</p>
           <button id="create" class="hub-go" type="button">Make a room</button>
+          <span class="ink-or">or</span>
           <form id="join">
             <label for="join-code" class="sr-only">Room code</label>
             <span class="well join-well">
-              <input id="join-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ROOM CODE" />
+              <input id="join-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Room code" />
             </span>
             <button class="hub-btn" type="submit">Join</button>
           </form>
           <p id="join-error" role="alert"></p>
+          </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="practice" hidden>
+          <div class="ink-mode box">
           <h2 class="hub-panel-title">Practice</h2>
           <form id="practice-setup">
             <div class="setup-rows">
@@ -349,14 +423,15 @@
             <p id="level-blurb" class="hub-panel-text"></p>
             <div class="home-row">
               <button id="practice-back" class="key" type="button" hidden>Back</button>
-              <button class="hub-go" type="submit">Start practice</button>
+              <button class="hub-go key-gold" type="submit">Start practice</button>
             </div>
           </form>
+          </div>
         </div>
         <aside class="hub-board" aria-label="Leaderboard">
           <div class="hub-board-head">
             <h2>Leaderboard</h2>
-            <button class="hub-x hub-phone" type="button" data-show="board" aria-label="Close the leaderboard">×</button>
+            <button class="hub-x hub-phone" type="button" data-show="board" aria-label="Close the leaderboard">Close</button>
           </div>
           <div class="hub-board-tabs" role="tablist"><button class="on" type="button" role="tab" aria-selected="true">Medals</button><button type="button" role="tab" aria-selected="false">Playtime</button></div>
           <!-- trail.js fills these: the top 50 and you (Dec 8). -->
@@ -382,7 +457,10 @@
             </div>
           </div>
           <div class="squad-body">
+            <!-- Clothes (Ink, Dec 10, the mockup's): the parts down the left with what you wear in each; the picked part's pieces beside them. -->
+            <div id="squad-parts" role="group" aria-label="Parts" hidden></div>
             <div id="squad-roster" role="group" aria-label="Your gear: pick one for L"></div>
+            <div id="squad-rune-card" class="box" hidden><small>Rune</small><span class="squad-rune-well"><canvas width="96" height="96"></canvas></span><b></b><p></p></div>
             <div class="squad-side">
               <div class="squad-vs">
                 <figure id="squad-you-box" class="squad-fighter">
@@ -410,12 +488,52 @@
         </div>
       </section>
 
+      <!-- The pre-fight (Ink, Dec 10, the mockup's): the same card as the Area end. The boss on his stage on the left; his name big in red,
+           his title, his lives; your gear as three tiles that are the buttons (J on K or L opens its modal). Back, Clothes and Runes
+           bottom left, Fight bottom right. His gear stays hidden (Adrian). -->
+      <section id="prefight" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pf-foe-name" hidden>
+        <div class="ink-card box">
+          <div class="bc-stage"></div>
+          <div class="bc-pose"><canvas id="pf-foe" width="240" height="300"></canvas><span class="bc-stamp">STRUCK</span></div>
+          <div class="bc-body">
+            <div class="bc-head">
+              <p class="bc-area"><span class="bc-area-word">Area</span><b id="pf-area" class="num"></b><span id="pf-place"></span><span id="pf-diff" class="end-diff"><i></i><span></span></span></p>
+              <h2 id="pf-foe-name" class="bc-big"></h2>
+              <p id="pf-foe-sub" class="bc-line"></p>
+              <p class="pf-lives"><span id="pf-foe-lives" class="ink-hearts"></span><span id="pf-lives-n"></span></p>
+            </div>
+            <div class="pf-gear"><small class="pf-gear-label">Your gear</small><div id="pf-mine" class="pf-mine"></div></div>
+          </div>
+        </div>
+        <div class="ink-foot">
+          <button id="pf-back" class="key has-k" type="button">Back</button>
+          <button id="pf-clothes" class="key" type="button">Clothes</button>
+          <button id="pf-runes" class="key" type="button">Runes</button>
+          <span class="ink-gap"></span>
+          <button id="pf-go" class="key key-gold key-big" type="button">Fight</button>
+        </div>
+      </section>
+
+      <!-- Its modal (Dec 10, Adrian's rules): every piece; the one on this slot Equipped, the other slot's greyed "On K" and blocked (no
+           swap). K closes, J equips. Clothes and Runes open the same modal. -->
+      <section id="pf-pop" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pf-pop-title" hidden>
+        <div class="pf-pop-panel box">
+          <div class="pf-pop-head"><h2 id="pf-pop-title" class="title"></h2><kbd id="pf-pop-key" hidden></kbd><span id="pf-pop-note"></span><span class="ink-gap"></span><button id="pf-pop-back" class="key key-small has-k" type="button">Close</button></div>
+          <div id="pf-pop-slots" role="group"></div>
+          <div id="pf-pop-items" role="group"></div>
+          <div class="pf-pop-about">
+            <div class="pf-pop-words"><p id="pf-pop-name"></p><p id="pf-pop-text"></p><p id="pf-pop-why"></p></div>
+            <button id="pf-pop-equip" class="key key-gold key-big" type="button">Equip</button>
+          </div>
+        </div>
+      </section>
+
       <section id="diff" class="overlay" role="dialog" aria-modal="true" aria-labelledby="diff-title" hidden>
         <div class="diff-panel box">
           <h2 id="diff-title" class="title">Choose your difficulty</h2>
           <div id="diff-cards"></div>
           <p class="diff-note">Beat a boss to earn its medal. You can change this on the map at any time.</p>
-          <button id="diff-back" class="key key-small" type="button" hidden>Back</button>
+          <div class="diff-foot"><button id="diff-back" class="key has-k" type="button" hidden>Back</button><button id="diff-go" class="key key-gold" type="button">Medium</button></div>
         </div>
       </section>
 
@@ -445,96 +563,187 @@
     </section>
 
     <!-- Accounts (Nov 30, account.js). One panel, one part showing at a time. -->
+    <!-- Accounts (Ink, Dec 10, the mockup's account screens; Adrian's picks: one plain column, labels above fields, Confirm password, an
+         eye on each password, a live name check, name 3-12 letters, a password of 8 or more of anything with a four-step strength bar,
+         a Caps Lock warning, the privacy line, a recovery code AND a backup email, a welcome; Google as a link on Create). Words and the
+         Forgot screen mine. account.js runs it; supabase/schema.sql holds the recovery code (set_recovery, reset_with_code). -->
     <section id="account" class="overlay" role="dialog" aria-modal="true" aria-labelledby="account-title" hidden>
-      <div class="account-panel">
-        <h2 id="account-title" class="title">Sign in</h2>
-        <div class="account-part" data-part="out">
-          <button id="account-google" class="hub-go" type="button">Continue with Google</button>
-          <p class="acct-note">Or your Parcade name and password.</p>
+      <div class="account-panel box">
+        <div class="acct-head"><h2 id="account-title" class="title">Sign in</h2><button id="account-back" class="acct-close has-k" type="button">Close</button></div>
+        <!-- The first card: the crest, one line, Google, your name, guest as a link. -->
+        <div class="account-part acct-start" data-part="start" hidden>
+          <img class="acct-crest" src="apple-touch-icon.png" alt="" />
+          <div class="acct-word" aria-hidden="true">PARCADE</div>
+          <p class="acct-lead">Keep your progress on every device and get your place on the leaderboard.</p>
+          <button id="account-google" class="acct-google" type="button">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+              </svg>
+              Continue with Google
+          </button>
+          <button id="account-to-name" class="key acct-wide" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2.4" /><path d="M5.6 16.4c.8-1.5 2-2.3 3.4-2.3s2.6.8 3.4 2.3M14.5 10h4M14.5 13.5h3" /></svg>Sign in with your name</button>
+          <button id="account-guest" class="acct-link" type="button">Play as guest</button>
+          <p class="acct-fine">A guest's progress stays on this device.</p>
+        </div>
+        <!-- Sign in with your name. -->
+        <div class="account-part" data-part="out" hidden>
           <form id="account-login" class="account-form" autocomplete="on">
-            <input id="account-handle" class="account-input" maxlength="254" autocomplete="username" spellcheck="false" autocapitalize="off" placeholder="NAME OR EMAIL" aria-label="Name or email" />
-            <input id="account-pass" class="account-input" type="password" autocomplete="current-password" placeholder="PASSWORD" aria-label="Password" />
-            <div class="home-row">
-              <button id="account-to-make" class="hub-btn" type="button">New account</button>
-              <button class="hub-go" type="submit">Sign in</button>
-            </div>
+            <label class="acct-label" for="account-handle">Name</label>
+            <input id="account-handle" class="account-input" maxlength="254" autocomplete="username" spellcheck="false" autocapitalize="off" />
+            <label class="acct-label" for="account-pass">Password</label>
+            <span class="acct-pw"><input id="account-pass" class="account-input" type="password" autocomplete="current-password" /><button class="acct-eye" type="button" aria-label="Show the password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button></span>
+            <p class="acct-caps" hidden>Caps Lock is on.</p>
+            <span class="acct-err-slot"></span>
+            <button class="key key-gold key-big acct-wide" type="submit">Sign in</button>
+            <p class="acct-links"><span>New here?</span><button id="account-to-make" class="acct-link" type="button">Make an account</button></p>
+            <p class="acct-links"><button id="account-to-forgot" class="acct-link" type="button">Forgot your password?</button></p>
           </form>
         </div>
+        <!-- Create an account. -->
         <form id="account-make" class="account-part account-form" data-part="make" autocomplete="on" hidden>
-          <p class="acct-note">Your name is yours alone. The email is a backup, if you want one.</p>
-          <input id="account-make-name" class="account-input" maxlength="12" autocomplete="username" spellcheck="false" placeholder="NAME" aria-label="Name" />
-          <input id="account-make-pass" class="account-input" type="password" autocomplete="new-password" placeholder="PASSWORD" aria-label="Password" />
-          <input id="account-make-email" class="account-input" type="email" maxlength="254" autocomplete="email" placeholder="BACKUP EMAIL (OPTIONAL)" aria-label="Backup email, optional" />
-          <div class="home-row">
-            <button id="account-to-out" class="hub-btn" type="button">Back</button>
-            <button class="hub-go" type="submit">Make it</button>
+          <p id="make-guest" class="acct-guest" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z" /></svg><span></span></p>
+          <div class="acct-pair acct-pair-ph">
+            <div>
+              <span class="acct-label"><label for="account-make-name">Name</label><small id="make-count">0 / 12</small></span>
+              <input id="account-make-name" class="account-input" maxlength="12" autocomplete="username" spellcheck="false" />
+              <p id="make-name-says" class="acct-says"></p>
+            </div>
+            <div>
+              <span class="acct-label"><label for="account-make-email">Backup email</label><small>Optional</small></span>
+              <input id="account-make-email" class="account-input" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" />
+              <p id="make-email-says" class="acct-says">Only used to prove the account is yours.</p>
+            </div>
           </div>
+          <div class="acct-pair">
+            <div>
+              <label class="acct-label" for="account-make-pass">Password</label>
+              <span class="acct-pw"><input id="account-make-pass" class="account-input" type="password" autocomplete="new-password" /><button class="acct-eye" type="button" aria-label="Show the password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button></span>
+              <span id="make-strength" class="acct-strength"><i></i><i></i><i></i><i></i><small></small></span>
+            </div>
+            <div>
+              <label class="acct-label" for="account-make-pass2">Confirm password</label>
+              <span class="acct-pw"><input id="account-make-pass2" class="account-input" type="password" autocomplete="new-password" /><button class="acct-eye" type="button" aria-label="Show the password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button></span>
+              <p id="make-match" class="acct-says"></p>
+            </div>
+          </div>
+          <p id="make-pass-says" class="acct-says">8 or more characters.</p>
+          <p class="acct-caps" hidden>Caps Lock is on.</p>
+          <span class="acct-err-slot"></span>
+          <button class="key key-gold key-big acct-wide" type="submit">Create account</button>
+          <p class="acct-links"><span>Have an account?</span><button id="account-to-out" class="acct-link" type="button">Sign in</button><i class="acct-bar"></i><button id="account-make-google" class="acct-link acct-g" type="button"><svg viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+              </svg>Continue with Google</button></p>
+          <p class="acct-privacy">Parcade stores only your player name, campaign progress and playtime. They are never shared or sold, and we never email you.</p>
         </form>
+        <!-- After Google: pick the name everyone sees. -->
         <form id="account-name" class="account-part account-form" data-part="name" hidden>
           <p class="acct-note">Pick the name everyone sees. Nobody else can have it.</p>
-          <input id="account-name-input" class="account-input" maxlength="12" spellcheck="false" placeholder="NAME" aria-label="Name" />
-          <input id="account-name-email" class="account-input" type="email" maxlength="254" autocomplete="email" placeholder="BACKUP EMAIL (OPTIONAL)" aria-label="Backup email, optional" />
-          <div class="home-row">
-            <button id="account-name-out" class="hub-btn" type="button">Sign out</button>
-            <button class="hub-go" type="submit">Done</button>
-          </div>
+          <label class="acct-label" for="account-name-input">Name</label>
+          <input id="account-name-input" class="account-input" maxlength="12" spellcheck="false" />
+          <span class="acct-label"><label for="account-name-email">Backup email</label><small>Optional</small></span>
+          <input id="account-name-email" class="account-input" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" />
+          <span class="acct-err-slot"></span>
+          <div class="acct-foot"><button id="account-name-out" class="key" type="button">Sign out</button><button class="key key-gold" type="submit">Done</button></div>
         </form>
-        <!-- Signed in (Dec 8, Adrian's four: your stats, rename, change password, delete): stats left, settings right. -->
+        <!-- Your recovery code: shown once. -->
+        <div class="account-part" data-part="recovery" hidden>
+          <p class="acct-note">Keep it somewhere safe. If you ever lose your password, this code and your backup email prove the account is yours.</p>
+          <p id="rec-code" class="acct-code"></p>
+          <div class="acct-pair"><button id="rec-copy" class="key" type="button">Copy</button><button id="rec-file" class="key" type="button">Save as a file</button></div>
+          <label class="acct-check"><input id="rec-saved" type="checkbox" /><span>I’ve saved my recovery code.</span></label>
+          <span class="acct-err-slot"></span>
+          <button id="rec-go" class="key key-gold acct-wide" type="button" disabled>Continue</button>
+          <p class="acct-fine">It’s shown only this once. Lost it? Make a new one from Your account.</p>
+        </div>
+        <!-- Welcome, after an account is made. -->
+        <div class="account-part acct-welcome" data-part="welcome" hidden>
+          <canvas id="welcome-art" aria-hidden="true"></canvas>
+          <div class="acct-welcome-words">
+            <span class="acct-stamp">Account made</span>
+            <p class="acct-hi">Welcome,</p>
+            <b id="welcome-name"></b>
+            <i class="acct-rule"></i>
+            <div class="acct-cards">
+              <div><i id="welcome-gem" class="lb-gem"></i><span><b id="welcome-rank"></b><small id="welcome-rank-text"></small></span></div>
+              <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z" /></svg><span><b>Your save is on your account</b><small id="welcome-save"></small></span></div>
+              <div><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 5h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2z" /><circle cx="24" cy="24" r="6" /></svg><span><b>Settings stay on each device</b><small>Controls and sound are kept per device, as before.</small></span></div>
+            </div>
+            <div class="acct-foot"><button id="welcome-acct" class="key" type="button">Your account</button><button id="welcome-go" class="key key-gold key-big" type="button">Continue</button></div>
+          </div>
+        </div>
+        <!-- Forgot your password: your name and recovery code set a new one. -->
+        <form id="forgot-form" class="account-part account-form" data-part="forgot" hidden>
+          <p class="acct-note">Your name and recovery code prove the account is yours.</p>
+          <label class="acct-label" for="forgot-name">Name</label>
+          <input id="forgot-name" class="account-input" maxlength="12" autocomplete="username" spellcheck="false" />
+          <label class="acct-label" for="forgot-code">Recovery code</label>
+          <input id="forgot-code" class="account-input" maxlength="19" spellcheck="false" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX" />
+          <span class="acct-label"><label for="forgot-pass">New password</label><small>8 or more characters</small></span>
+          <span class="acct-pw"><input id="forgot-pass" class="account-input" type="password" autocomplete="new-password" /><button class="acct-eye" type="button" aria-label="Show the password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button></span>
+          <span id="forgot-strength" class="acct-strength"><i></i><i></i><i></i><i></i><small></small></span>
+          <label class="acct-label" for="forgot-pass2">Confirm new password</label>
+          <span class="acct-pw"><input id="forgot-pass2" class="account-input" type="password" autocomplete="new-password" /><button class="acct-eye" type="button" aria-label="Show the password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button></span>
+          <p id="forgot-match" class="acct-says"></p>
+          <span class="acct-err-slot"></span>
+          <button class="key key-gold key-big acct-wide" type="submit">Set the new password</button>
+          <p class="acct-fine">Lost the code too? Contact us from your backup email.</p>
+        </form>
+        <!-- Your account: you on the left, a row per setting on the right, each with a small action. -->
         <div class="account-part acct-in" data-part="in" hidden>
-          <div class="acct-stats">
-            <span id="acct-badge" class="acct-badge"></span>
-            <b id="acct-rank">Unranked</b>
+          <div class="acct-me">
+            <canvas id="acct-face" width="96" height="96" aria-hidden="true"></canvas>
+            <b id="acct-me-name"></b>
+            <span class="acct-me-rank"><i id="acct-badge" class="lb-gem"></i><b id="acct-rank">Unranked</b></span>
             <dl>
-              <div><dt>Points</dt><dd id="acct-points">0</dd></div>
-              <div><dt>Place</dt><dd id="acct-place">–</dd></div>
-              <div><dt>Bosses</dt><dd id="acct-bosses">0</dd></div>
-              <div><dt>Played</dt><dd id="acct-time">–</dd></div>
+              <div><dd id="acct-place">–</dd><dt>Place</dt></div>
+              <div><dd id="acct-bosses">0</dd><dt>Bosses</dt></div>
+              <div><dd id="acct-time">–</dd><dt>Played</dt></div>
+              <div><dd id="acct-points">0</dd><dt>Points</dt></div>
             </dl>
-            <p id="account-who"></p>
+            <p id="account-who" hidden></p>
           </div>
           <div class="acct-rows">
-            <form id="acct-rename" class="acct-row">
-              <label for="acct-name">Name</label>
-              <input id="acct-name" class="account-input" maxlength="12" spellcheck="false" autocapitalize="off" aria-label="Name" />
-              <button class="hub-btn" type="submit">Rename</button>
-            </form>
-            <form id="account-backup" class="acct-row">
-              <label for="account-backup-email">Backup email</label>
-              <input id="account-backup-email" class="account-input" type="email" maxlength="254" autocomplete="email" placeholder="Optional" />
-              <button class="hub-btn" type="submit">Save</button>
-            </form>
-            <form id="acct-password" class="acct-row acct-pass">
-              <label for="acct-pass-old">Password</label>
-              <input id="acct-pass-old" class="account-input" type="password" autocomplete="current-password" placeholder="Current" aria-label="Current password" />
-              <input id="acct-pass-new" class="account-input" type="password" autocomplete="new-password" placeholder="New" aria-label="New password" />
-              <button class="hub-btn" type="submit">Change</button>
-            </form>
-            <div class="acct-foot">
-              <button id="account-link" class="hub-btn" type="button">Link Google</button>
-              <button id="account-out" class="hub-btn" type="button">Sign out</button>
-              <button id="acct-delete" class="hub-btn acct-quiet" type="button">Delete account</button>
-            </div>
+            <div class="acct-row"><span>Name</span><b id="acct-name-v"></b><button class="acct-tag" type="button" data-edit="acct-rename">Rename</button></div>
+            <form id="acct-rename" class="acct-edit" hidden><input id="acct-name" class="account-input" maxlength="12" spellcheck="false" autocapitalize="off" aria-label="Name" /><button class="key key-small" type="submit">Save</button></form>
+            <div class="acct-row"><span>Backup email</span><b id="acct-email-v"></b><button id="acct-email-do" class="acct-tag" type="button" data-edit="account-backup">Add</button></div>
+            <form id="account-backup" class="acct-edit" hidden><input id="account-backup-email" class="account-input" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" aria-label="Backup email" /><button class="key key-small" type="submit">Save</button></form>
+            <div id="acct-pass-row" class="acct-row"><span>Password</span><b>••••••••</b><button class="acct-tag" type="button" data-edit="acct-password">Change</button></div>
+            <form id="acct-password" class="acct-edit" hidden><span class="acct-pw"><input id="acct-pass-old" class="account-input" type="password" autocomplete="current-password" placeholder="Current" aria-label="Current password" /><button class="acct-eye" type="button" aria-label="Show the password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button></span><span class="acct-pw"><input id="acct-pass-new" class="account-input" type="password" autocomplete="new-password" placeholder="New, 8 or more" aria-label="New password" /><button class="acct-eye" type="button" aria-label="Show the password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button></span><button class="key key-small" type="submit">Save</button></form>
+            <div class="acct-row"><span>Recovery code</span><b id="acct-code-v"></b><button id="acct-newcode" class="acct-tag" type="button">New code</button></div>
+            <div class="acct-row"><span>Google</span><b id="acct-google-v"></b><button id="account-link" class="acct-tag acct-g" type="button"><svg viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+              </svg>Link</button></div>
+            <span class="acct-err-slot"></span>
+            <div class="acct-foot"><button id="account-out" class="key" type="button">Sign out</button><button id="acct-delete" class="acct-link acct-red" type="button">Delete account</button></div>
           </div>
         </div>
         <div class="account-part" data-part="delete" hidden>
           <p class="acct-note">Your name, your account's save, your playtime and your place on the board go for good. This device keeps its save as a guest save.</p>
           <form id="acct-delete-form" class="account-form">
-            <input id="acct-delete-name" class="account-input" maxlength="12" spellcheck="false" autocapitalize="off" placeholder="Type your name to confirm" aria-label="Type your name to confirm" />
-            <div class="home-row">
-              <button id="acct-delete-back" class="hub-btn" type="button">Keep it</button>
-              <button class="hub-btn acct-danger" type="submit">Delete for good</button>
-            </div>
+            <label class="acct-label" for="acct-delete-name">Type your name to confirm</label>
+            <input id="acct-delete-name" class="account-input" maxlength="12" spellcheck="false" autocapitalize="off" />
+            <span class="acct-err-slot"></span>
+            <div class="acct-foot"><button id="acct-delete-back" class="key" type="button">Keep it</button><button class="key acct-danger" type="submit">Delete for good</button></div>
           </form>
         </div>
         <div class="account-part" data-part="pick" hidden>
           <p class="acct-note">This device and your account have different saves. The one you don't keep is gone.</p>
-          <div class="home-row">
-            <button id="account-keep-here" class="hub-btn acct-save" type="button"><span class="home-key-words"><b>This device</b><small></small></span></button>
-            <button id="account-keep-cloud" class="hub-go acct-save" type="button"><span class="home-key-words"><b>Your account</b><small></small></span></button>
+          <div class="acct-pair">
+            <button id="account-keep-here" class="key acct-save" type="button"><span class="home-key-words"><b>This device</b><small></small></span></button>
+            <button id="account-keep-cloud" class="key key-gold acct-save" type="button"><span class="home-key-words"><b>Your account</b><small></small></span></button>
           </div>
+          <span class="acct-err-slot"></span>
         </div>
         <p id="account-error" role="alert"></p>
-        <button id="account-back" class="hub-btn acct-back" type="button">Close <kbd>K</kbd></button>
       </div>
     </section>
 

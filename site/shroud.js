@@ -11,10 +11,10 @@
 // everyone and her eyes at your back (Behind You) over that.
 import { sprite, stamp } from './heroes.js';
 import { canvas, clamp01, ease, glow, hgrad, mix, seeded, vgrad } from './paint.js';
-import { DZ, VY, onPlane, pr, sOf, yAt } from './depth.js';
+import { DZ, onPlane, pr, sOf, yAt } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
 import { LURK_WARN, MAPS, PROC_WARN, SHADE, STEPS_PER_SEC, W } from './sim.js';
-import { HUSH_CANDLES, LAVA_Y, candleLit, hushStructure, setCandleLook } from './art.js';
+import { HUSH_CANDLES, LAVA_Y, candleLit, candleWax, hushSlab, hushStructure, setCandleLook } from './art.js';
 import { BWT, GR, GS, GSTAND, SH, drawGateLight, gateArt, gatePath, shadeWall, snuffLight, snuffPost } from './drownway.js';
 import { ashlar } from './sunkart.js';
 import { h2, vn } from './mossart.js';
@@ -333,8 +333,7 @@ function sideWall(g, X, dir, top, left, wide) {
     g.beginPath();
     const foot = LAVA_Y + 60;
     g.rect(xa, yTop, xb - xa, foot - yTop);
-    if (dir < 0) doorPath(g);
-    g.clip('evenodd');
+    g.clip();
     ashlar(g, xa, xb, yTop, foot, 300 + dir, SH, false);
     g.fillStyle = hgrad(g, xa, xb, dir < 0 ? [[0, 'rgba(2,3,4,.7)'], [1, 'rgba(2,3,4,.15)']] : [[0, 'rgba(2,3,4,.15)'], [1, 'rgba(2,3,4,.7)']]);
     g.fillRect(xa, yTop, xb - xa, foot - yTop);
@@ -355,10 +354,88 @@ function sideWall(g, X, dir, top, left, wide) {
     });
   }
 }
-// The way in from Area 14 is the Veiled Gate (Dec 1, the same door as Area 14's end, drownway.js), in the left wall's front face; you walk
-// out of it along the left ledge (entrance.js `youX` starts at its middle).
-function doorPath(g) {
-  gatePath(g, 0, GATE15.x, GATE15.foot, 2);
+// The way in from Area 14 is the Veiled Gate (Dec 1, the same door as Area 14's end, drownway.js); you walk out of it along the left
+// ledge (entrance.js `youX` starts at its middle). Dec 9 (Adrian: flat on the wall's front it "doesn't look real"; the Way Down's
+// tunnel headwall, larchfall.js PORTAL, his reference for the angle, the gate's look and size kept, the ledge fitted to it): the left
+// wall's corner is cut by a face from the front line (z -DZ) back to the wall's inner face, at the tunnel's slant (SL_M x per z), its
+// foot crossing the play line at x 0, just short of the ledge's end, so the door opens onto the ledge. The face is painted in its own
+// units u (the gate's x as it was) and laid on that plane: in strips for the bake, one transform at the door for what moves. Under the
+// ledge's top the wall stays square; the cut corner's floor is the ledge's stone. Numbers mine.
+const GATE_X = 12;
+const SL_M = 2.67;
+const SL = { ua: GATE_X - 75, ub: GATE_X + 75, xa: -SL_M * DZ, xb: WALL_L, zb: WALL_L / SL_M };
+const slantP = (u, y) => {
+  const t = (u - SL.ua) / (SL.ub - SL.ua);
+  return P(mix(SL.xa, SL.xb, t), y, mix(-DZ, SL.zb, t));
+};
+// The face round u as one transform, exact at height y0 (pr keeps x at every height, so uprights stay upright).
+function slantM(u, y0) {
+  const p = slantP(u, y0);
+  const pu = slantP(u + 1, y0);
+  const d = p[1] - slantP(u, y0 - 1)[1];
+  const a = pu[0] - p[0];
+  const b = pu[1] - p[1];
+  return [a, b, 0, d, p[0] - a * u, p[1] - b * u - d * y0];
+}
+function onSlant(g, fn, n = 1) {
+  for (let i = 0; i < n; i++) {
+    const a = mix(SL.ua, SL.ub, i / n);
+    const b = mix(SL.ua, SL.ub, (i + 1) / n);
+    g.save();
+    g.transform(...slantM(n > 1 ? (a + b) / 2 : GATE_X, LEFT.y));
+    if (n > 1) {
+      g.beginPath();
+      g.rect(a - 0.3, -3000, b - a + 0.6, 6000);
+      g.clip();
+    }
+    fn();
+    g.restore();
+  }
+}
+// Someone on the play line in the face's units, so the door's cloth parts for them.
+const toSlant = (o) => {
+  const [a, b, , d, e, f] = slantM(GATE_X, LEFT.y);
+  const u = (o.x - e) / a;
+  return { x: u, y: (o.y - f - b * u) / d };
+};
+// The face: her stone, quoins down its front corner (never a ruled line against the front face), darker going back, the gate on it.
+function slantFace(g, top) {
+  const { ua, ub } = SL;
+  const yTop = top - 60;
+  const foot = LEFT.y + 2;
+  g.save();
+  g.beginPath();
+  g.rect(ua, yTop, ub - ua, foot - yTop);
+  g.clip();
+  ashlar(g, ua - 4, ub + 4, yTop, foot, 305, SH, false);
+  g.fillStyle = hgrad(g, ua, ub, [[0, 'rgba(2,3,4,.3)'], [1, 'rgba(2,3,4,.55)']]);
+  g.fillRect(ua, yTop, ub - ua, foot - yTop);
+  g.restore();
+  for (let y = yTop, n = 0; y < foot; y += 22, n++) {
+    const w = n % 2 ? 13 : 24;
+    const y1 = Math.min(foot, y + 21);
+    fillPts(g, rgb(blend(SH.mid, SH.lit, 0.25 + h2(n, 77) * 0.35)), [[ua, y + 1], [ua + w, y + 1 + (h2(n, 3) - 0.5) * 1.2], [ua + w, y1], [ua, y1 + (h2(n, 4) - 0.5) * 1.2]]);
+    g.fillStyle = rgb(SH.sun, 0.14);
+    g.fillRect(ua, y + 1, w, 1.3);
+  }
+  stamp(g, gateArt(), GATE_X, LEFT.y);
+}
+// The cut corner's floor: the ledge's own stone and shading carried back to the face's foot (the ledge draws over its part), a joint or
+// two, the face's shade along its foot.
+function slantSill(g) {
+  const y = LEFT.y;
+  // Dec 9 (Adrian: the floor and then the platform's side "should be the same"): the ledge itself carried on to the wall's front, its
+  // top, front and coping drawn by the ledge's own code (art.js `hushSlab`); the cut corner's floor behind it in the ledge's gradient;
+  // the face's shade only a thin line at its foot.
+  g.save();
+  g.beginPath();
+  for (const [px, py] of [P(SL.xa, y, -DZ), P(SL.xb, y, SL.zb), P(WALL_L, y, -DZ)]) g.lineTo(px, py);
+  g.clip();
+  g.fillStyle = vgrad(g, yAt(y, DZ), yAt(y, -DZ), [[0, '#30383a'], [0.55, '#4f5859'], [1, '#646d6c']]);
+  g.fill();
+  g.restore();
+  hushSlab(g, { x: SL.xa, y, w: LEFT.x - SL.xa + 12 }, seeded(4219), 20);
+  fillPts(g, 'rgba(2,3,4,.25)', [P(SL.xa, y, -DZ), P(SL.xb, y, SL.zb), P(SL.xb, y, SL.zb - 2.5), P(SL.xa + 6, y, -DZ)]);
 }
 
 export function bakeShroud(g, view, left, top, wide, tall) {
@@ -381,12 +458,15 @@ export function bakeShroud(g, view, left, top, wide, tall) {
   hallFront(g, view.t, PL);
 }
 // What stands in front of her hall's back: the rings, the floors (art.js's, Area 15's since Nov 28; the left ledge runs into the door, so
-// its wall end has no chains) and the Veiled Gate over the left ledge's end, so its step and stands sit on the ledge's front.
+// its wall end has no chains) and the Veiled Gate on its turned face over the left ledge's end, its step and stands on the ledge's top.
 function hallFront(g, top, floors) {
+  slantSill(g);
   crown(g, 0);
   crown(g, 1);
   hushStructure(g, seeded(4217 + HUSH_MAP * 991), top - 40, floors, true, true);
-  onPlane(g, VX, -DZ, () => stamp(g, gateArt(), GATE15.x, GATE15.foot));
+  onSlant(g, () => slantFace(g, top), 12);
+  // The ledge's candle stands in front of the face: drawn again over it.
+  candleWax(g, ...HUSH_CANDLES[6]);
 }
 
 // ---------- Area 16 (Dec 5): the hall at the start of William's road, open into her stone past it ----------
@@ -814,9 +894,9 @@ export function drawShrouds(g, list, view, who, now, fixed = null) {
 
 // ---------- The Veiled Gate's shroud (the stone and candles are drownway.js's, on both sides of the door) ----------
 // The cloth hangs from a rod just over the impost, clipped to the opening; it parts for whoever walks through and the stands' flames lean
-// as it swings. `foot` the gate's foot, `x` its middle; Area 14's on the play line, the hall's in its left wall's front face (-DZ).
+// as it swings. `foot` the gate's foot, `x` its middle; Area 14's on the play line, the hall's on its turned face (`onSlant`).
 export const gateCloth = (id, x, foot) => ({ x, foot, top: foot + GS - 8, s: { x, w: 2 * GR - 14, on: { y: foot }, dent: false, i: `gate-${id}`, seed: 1471, hem: foot - 4, part: 0, sim: null } });
-const GATE15 = gateCloth('hall', 12, LEFT.y);
+const GATE15 = gateCloth('hall', GATE_X, LEFT.y);
 // Her entrance's walk out of it (entrance.js): the film draws you, not the room, so it says where you are.
 let walker = null;
 export const gateWalker = (x, y) => (walker = { x, y, at: performance.now() });
@@ -839,9 +919,8 @@ export function drawGateGlow(g, gate, who, now) {
   for (const b of who) near = Math.min(near, Math.hypot(b.x - gate.x, b.y - gate.foot));
   drawGateLight(g, gate.x, gate.foot, Math.max(-2.5, Math.min(2.5, lean * 0.4)), clamp01(1 - (near - 60) / 240), now);
 }
-// The hall's gate is in the -DZ plane: everyone's feet moved onto it.
+// The hall's gate is on its turned face: everyone's feet moved onto it (`toSlant`).
 let gateWho = [];
-const toFront = (b) => ({ x: VX + (b.x - VX) / sOf(-DZ), y: VY + (b.y - VY) / sOf(-DZ) });
 
 // The hall's front arch, nearest you, over the tops of the near shrouds.
 const ringSprite = (view) =>
@@ -882,6 +961,7 @@ let lost = 0;
 const smokes = [];
 const grit = [];
 let her = { g: true, x: 0, y: 0, dist: 0, beat: 0 };
+let wasDark = false;
 // Her Procession: the figures where the view has them, and when the shrouds came down (they stay down for the rest of the fight).
 let procs = [];
 let procAt = 0;
@@ -911,6 +991,7 @@ export function off() {
   grit.length = 0;
   procs = [];
   procAt = 0;
+  wasDark = false;
 }
 
 export function note(b, a, mix01, myId, now) {
@@ -927,7 +1008,7 @@ export function note(b, a, mix01, myId, now) {
     const x = at ? at.x : mix(q.x, p.x, mix01);
     const y = at ? at.y : mix(q.y, p.y, mix01);
     bodies.push({ x, y });
-    if (p.hero === SHADE && p.id !== myId) shade = { x, y, g: p.g, hid: p.iv > 0 && !(p.wu > 0), lives: p.lives };
+    if (p.hero === SHADE && p.id !== myId) shade = { x, y, g: p.g, hid: p.iv > 0 && !(p.wu > 0), dark: p.iv > 0 || p.vr > 0, lives: p.lives };
   }
   lurks = b.lk ?? [];
   lurkMix = mix01;
@@ -961,7 +1042,13 @@ export function note(b, a, mix01, myId, now) {
   }
   const me = positionOf(myId);
   // Her body down: client.js holds the song silent until the absorb.
-  if (!/^(settle|death|list|claim)$/.test(b.camp?.ph)) setSongLevel(AMB[lost] * (shade?.hid ? 0.6 : 1));
+  // Dec 9 (Adrian): while she's unseen the music all but goes (her flickers between bolts count as unseen), so her steps and your heart
+  // are all there is; when she's out it comes back up over 1.5 s under her reveal. Mine: 0.06, the speeds.
+  const fought = !/^(settle|death|list|claim)$/.test(b.camp?.ph);
+  if (fought) setSongLevel(AMB[lost] * (shade?.dark ? 0.06 : 1), shade?.dark ? 0.12 : 0.5);
+  // Her reveal, unless she came out of a curl or a figure (those have their own sounds in fx.js).
+  if (fought && wasDark && shade && !shade.dark && !b.x?.some((f) => /^(lurkout|lurkbreak|procout)$/.test(f.k))) play('shadeout');
+  wasDark = !!shade?.dark;
   if (!shade?.hid || !me) {
     her = { g: shade?.g ?? true, x: shade?.x ?? 0, y: shade?.y ?? 0, dist: 0, beat: her.beat };
     return;
@@ -1056,9 +1143,9 @@ export function drawShroudLive(g, view, now) {
   const top = Math.floor((view.t - 8) / 48) * 48;
   const fall = procAt ? (now - procAt) / FALL_MS : 0;
   if (fall < 1) for (const s of NEAR) drawNear(g, s, top, now, fall);
-  gateWho = bodies.map(toFront);
-  if (walker && performance.now() - walker.at < 200) gateWho.push(toFront(walker));
-  onPlane(g, VX, -DZ, () => drawGateCloth(g, GATE15, gateWho, now));
+  gateWho = bodies.map(toSlant);
+  if (walker && performance.now() - walker.at < 200) gateWho.push(toSlant(walker));
+  onSlant(g, () => drawGateCloth(g, GATE15, gateWho, now));
   stamp(g, ringSprite(view), 0, 0);
   // A thread of smoke off each candle just put out for good.
   for (let i = smokes.length - 1; i >= 0; i--) {
@@ -1165,7 +1252,7 @@ export function drawShroudOver(g, eye, now) {
   }
   // The Veiled Gate's two candle stands, never put out.
   for (const side of [-1, 1]) {
-    const [x, y] = P(GATE15.x + side * GSTAND, GATE15.foot - 78, -DZ);
+    const [x, y] = slantP(GATE_X + side * GSTAND, LEFT.y - 78);
     lamps.push([x, y, 1]);
     glow(m, '232,208,170', x, y + 16, 120, 0.4, 100);
     glow(a, '255,150,70', x, y + 10, 90, 0.1, 80);
@@ -1181,7 +1268,7 @@ export function drawShroudOver(g, eye, now) {
     g.drawImage(A, 0, 0, w, h, eye.l, eye.t, w / LK, h / LK);
   }
   g.globalCompositeOperation = 'source-over';
-  onPlane(g, VX, -DZ, () => drawGateGlow(g, GATE15, gateWho, now));
+  onSlant(g, () => drawGateGlow(g, GATE15, gateWho, now));
   // Every figure's eyes, the same, so they tell you nothing.
   for (const f of procs) {
     const e = ease(clamp01((f.t - PROC_WARN * 0.6) / (PROC_WARN * 0.4)));
@@ -1263,7 +1350,7 @@ export function drawHallOver(g, road, eye, now) {
   }
   // Both doors' candle stands.
   for (const side of [-1, 1]) {
-    const [x, y] = P(GATE15.x + side * GSTAND, GATE15.foot - 78, -DZ);
+    const [x, y] = slantP(GATE_X + side * GSTAND, LEFT.y - 78);
     if (near(x + hx, 140)) warm(x + hx, y, 1, 120);
   }
   for (const [x, y] of road.lanterns ?? []) if (near(x, 220)) warm(x + 19, y - 102, 1 + Math.sin(now / 140 + x) * 0.04, 190);

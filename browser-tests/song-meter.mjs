@@ -38,6 +38,7 @@ await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Shift', code: 'Shift
 await ev(`(async () => { window.A = await import('./audio.js'); A.unlockAudio?.(); A.setMusicOn?.(true); A.setMuted?.(false); return 1; })()`);
 await sleep(500);
 const measure = (ms) => ev(`(async () => {
+  if (document.hidden) return { db: NaN, loud95: NaN, peak: NaN, cen: NaN, hi: NaN, hidden: 1 };
   const an = window.__an; if (!an) return null;
   const sr = an.context.sampleRate;
   const td = new Float32Array(an.fftSize), fd = new Float32Array(an.frequencyBinCount);
@@ -58,6 +59,8 @@ const measure = (ms) => ev(`(async () => {
   return { db: 10 * Math.log10(ms + 1e-12), loud95: 20 * Math.log10(sorted[Math.floor(sorted.length * 0.95)] + 1e-9), peak: 20 * Math.log10(out.peak + 1e-9), cen: avg(out.cen), hi: avg(out.hi) };
 })()`);
 for (const name of names) {
+  // Chrome on 9333 is shared with other sessions' tabs (Dec 9): a hidden page stops the music (audio.js), so this tab comes first each time.
+  await send('Page.bringToFront');
   if (name.startsWith('!')) {
     await ev(`A.setSong('none'); 1`);
     await sleep(1200);
@@ -66,11 +69,17 @@ for (const name of names) {
     console.log(name.padEnd(14), r && `rms ${r.db.toFixed(1)}  loud95 ${r.loud95.toFixed(1)}  peak ${r.peak.toFixed(1)} dBFS  centroid ${r.cen.toFixed(0)} Hz  >1kHz ${(r.hi * 100).toFixed(0)}%`);
     continue;
   }
-  // name@step starts from that sixteenth (a later part); a trailing ~ measures it under water (setUnderwater).
-  const [, song, at, wet] = name.match(/^([^@~]+)(?:@(\d+))?(~)?$/);
+  // name@step starts from that sixteenth (a later part); a trailing ~ measures it under water (setUnderwater); #near=2,fire holds those
+  // song layers on (setSongLayers, Dec 9: No Way Out's).
+  // +fn calls that export of audio.js once the song's going (Dec 9: `cagerun+musicHit`, measured over 1.5 s from the hit).
+  const [base, fn] = name.split('+');
+  const [, song, at, wet, lay] = base.match(/^([^@~#]+)(?:@(\d+))?(~)?(?:#(.+))?$/);
+  const layers = Object.fromEntries((lay ?? '').split(',').filter(Boolean).map((kv) => [kv.split('=')[0], kv.includes('=') ? Number(kv.split('=')[1]) : true]));
+  await ev(`clearInterval(window.__lay); window.__lay = setInterval(() => A.setSongLayers?.(${JSON.stringify(layers)}), 100); A.setSongLayers?.(${JSON.stringify(layers)}); 1`);
   await ev(`A.setUnderwater?.(${!!wet}); A.setSongLevel?.(1, 0.01); ${at ? `A.seekSong(${at}, ${JSON.stringify(song)})` : `A.setSong(${JSON.stringify(song)})`}; 1`);
   await sleep(300);
-  const r = await measure(Number(secs) * 1000);
+  if (fn) (await sleep(1500), await ev(`A[${JSON.stringify(fn)}]?.(1); 1`));
+  const r = await measure(fn ? 1500 : Number(secs) * 1000);
   console.log(name.padEnd(14), r && `rms ${r.db.toFixed(1)}  loud95 ${r.loud95.toFixed(1)}  peak ${r.peak.toFixed(1)} dBFS  centroid ${r.cen.toFixed(0)} Hz  >1kHz ${(r.hi * 100).toFixed(0)}%`);
 }
 await ev(`A.setSong('none'); 1`);

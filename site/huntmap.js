@@ -10,10 +10,11 @@ export const WATER_Y = 466;
 // `off`: not on the way out (the jetty, the net rack, the lamp gantry are).
 // Dec 5 (Adrian: "it should be the same as Area 12, just copy it"): his lamp ledge (index 6, [800, 940] at 195) is back as in the
 // fight, the drains' first walk starts where it ends.
-export const FISH_FLOORS = MAPS.find((m) => m.name === 'Harry’s Grotto').platforms.map((p, i) => ({ ...p, fish: true, off: ![2, 5, 6, 8].includes(i), i })).map(({ i, ...p }) => p);
+// Dec 10: the fight lost its lamp ledge and jib (sim.js), so the way out is the jetty and the net rack.
+export const FISH_FLOORS = MAPS.find((m) => m.name === 'Harry’s Grotto').platforms.map((p, i) => ({ ...p, fish: true, off: ![2, 5].includes(i), i })).map(({ i, ...p }) => p);
 // The Fishery's right wall: its picture left of here, the drains right (a band of dark between, as Area 11's hall meets its cave).
 export const FISH_SEAM = 990;
-// You start on his jetty, the whole basin round you, and leave off his lamp ledge's end (940, 195).
+// You start on his jetty, the whole basin round you, and leave off the net rack's end (740, 270).
 export const START = { x: 470, y: 345, f: 1 };
 
 // [x0, x1, y, kind]: 'culvert' the outfall tunnel out of the basin (low brick vault), 'walk' a brick walkway with its coping, 'hall' the
@@ -21,8 +22,9 @@ export const START = { x: 470, y: 345, f: 1 };
 // Dec 7 (Adrian: "area 12 doesn't have that wall on the right or the extra platform"): the culvert walk that ran on from his ledge is
 // gone. The first walk starts a row down, one long running double jump (270) past the ledge's end, out of the fight's frame, so from the
 // basin it's the same picture as Area 12 and the way on shows only once you head right.
+// Dec 10: the Fishery squeezed in and its ledge gone, so the first walk starts a running double jump (250) past the net rack's end (740).
 export const FLOORS = [
-  [1210, 1640, 270, 'walk'],
+  [990, 1640, 270, 'walk'],
   [1700, 2320, 345, 'walk'],
   [2400, 2760, 420, 'walk'],
   [2850, 3120, 420, 'walk'],

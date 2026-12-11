@@ -11,7 +11,7 @@ import { sprite, stamp } from './heroes.js';
 import { TAU, canvas, clamp01, glow, mix, seeded, vgrad, hgrad } from './paint.js';
 import { DZ, VY, onPlane, pr, sOf } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
-import { GROVE_FORMS, GROVE_END, GROVE_MOVE, GROVE_WARN, slabAt } from './sim.js';
+import { GROVE_FORMS, GROVE_END, GROVE_MOVE, GROVE_WARN, SLAB_WARN, slabAt, slabY } from './sim.js';
 import { D, CAVE_MOSS, RC, RIB_LAMPS, RIB_Z, boulder, cushion, drawMossNear, drawMossWorld, h2, lip, mushroom, openHall, paintTop, slabs, smooth, stalagmite, trimTop, vn, worldMotes } from './mossart.js';
 
 const { rgb, blend, ell, seg, fillPts, curve, puff } = J;
@@ -628,9 +628,30 @@ export function drawHallSlabs(g, view, gv, t, now) {
   const u = clamp01((t - GROVE_WARN) / GROVE_MOVE);
   const flying = u > 0 && u < 1;
   const list = [];
+  // Sinking Slab and The Last Stone (Dec 9): a slab sinking on its own clock, half a step behind the room like the rest.
+  const half = t - gv.t;
+  const marked = [];
   for (let i = 0; i < SLOTS.length; i++) {
-    const at = slabAt(gv.f, gv.to, i, t);
+    let at = slabAt(gv.f, gv.to, i, t);
     if (!at) continue;
+    const sk = gv.sk?.find((k) => k[0] === i);
+    if (sk) {
+      const st = Math.max(0, sk[1] + half);
+      const y = slabY(st, sk[2], at.y);
+      if (st < SLAB_WARN) marked.push([at, st / SLAB_WARN]);
+      // Shuddering in the warning, the grit off its underside thickening.
+      const shake = st < SLAB_WARN ? Math.sin(now / 16 + i * 1.7) * 2.2 * Math.min(1, (st / SLAB_WARN) * 1.5) : 0;
+      if (st < SLAB_WARN + 10 || y !== at.y) {
+        for (let k = 0; k < 4; k++) {
+          const v = ((now / 600 + k / 4 + i * 0.37) % 1 + 1) % 1;
+          g.fillStyle = `rgba(150,136,104,${(0.6 * (1 - v)).toFixed(3)})`;
+          g.fillRect(at.x + 10 + h2(k, i) * (at.w - 20), y + 24 + v * 70, 1.6, 1.6);
+        }
+      }
+      at = { ...at, x: at.x + shake, y };
+      list.push([i, at.x, y, { rot: 0, alpha: 1 - clamp01((y - 440) / 150) }]);
+      continue;
+    }
     const from = GROVE_FORMS[gv.f][i];
     const to = GROVE_FORMS[gv.to][i];
     const goes = t < GROVE_END && from && (!to || to.x !== from.x || to.y !== from.y);
@@ -649,6 +670,19 @@ export function drawHallSlabs(g, view, gv, t, now) {
     }
   }
   drawSlabs(g, vx, list, liveQ);
+  // Its mark: the slab outlined in cream, pulsing faster as it comes.
+  if (marked.length) {
+    g.save();
+    g.strokeStyle = CREAM;
+    g.lineWidth = 2;
+    for (const [at, w] of marked) {
+      g.globalAlpha = (0.5 + 0.4 * Math.sin(now / (120 - w * 70))) * Math.min(1, w * 4);
+      g.beginPath();
+      g.roundRect(at.x - 3, at.y - 2, at.w + 6, 26, 5);
+      g.stroke();
+    }
+    g.restore();
+  }
   if (t >= GROVE_END) return list;
   const show = warn ? Math.min(1, warn * 3) : 1 - u;
   g.save();

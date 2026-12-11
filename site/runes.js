@@ -1,6 +1,7 @@
 // Runes (Dec 1, Adrian: "a majestic chest, make it feel so magical"): the rune chest at the hidden cave's end, drawn live over a baked
 // chest (art.js drawRoad's chests), and each rune's stone for the found card and the bag. Look and timings mine.
 import { CREAM, GOLD, INK, outlined, sprite, stamp } from './heroes.js';
+import { RUNE_ICONS } from './inkicons.js';
 
 const TAU = Math.PI * 2;
 const GOLDS = ['#ffe9a0', '#e8b84a', '#8a5c16'];
@@ -27,15 +28,21 @@ const GLYPHS = {
     g.lineTo(4, 1);
     g.lineTo(-4, 13);
   },
-  // A round falling on a bar.
+  // A round on its side, struck hard (Dec 10: the old round-on-a-bar read as a download arrow).
   heavy: (g) => {
-    g.moveTo(0, -13);
-    g.lineTo(0, 2);
-    g.moveTo(-6, -4);
-    g.lineTo(0, 3);
-    g.lineTo(6, -4);
-    g.moveTo(-11, 10);
-    g.lineTo(11, 10);
+    g.moveTo(-13, -5);
+    g.lineTo(2, -5);
+    g.quadraticCurveTo(9, 0, 2, 5);
+    g.lineTo(-13, 5);
+    g.closePath();
+    g.moveTo(-7, -5);
+    g.lineTo(-7, 5);
+    g.moveTo(9, -9);
+    g.lineTo(13, -12);
+    g.moveTo(11, 0);
+    g.lineTo(15, 0);
+    g.moveTo(9, 9);
+    g.lineTo(13, 12);
   },
   // A cut stone with a crack across it.
   glass: (g) => {
@@ -49,14 +56,14 @@ const GLYPHS = {
     g.lineTo(-2, 3);
     g.lineTo(5, 7);
   },
-  // A post driven in, a bar across.
+  // A flag planted (Dec 10: the old post and bar read as a grave's cross).
   stand: (g) => {
-    g.moveTo(0, -13);
-    g.lineTo(0, 13);
-    g.moveTo(-9, -5);
-    g.lineTo(9, -5);
     g.moveTo(-6, 13);
-    g.lineTo(6, 13);
+    g.lineTo(-6, -13);
+    g.lineTo(10, -8);
+    g.lineTo(-6, -3);
+    g.moveTo(-12, 13);
+    g.lineTo(12, 13);
   },
   // Two arrowheads, one through the other.
   breaker: (g) => {
@@ -132,15 +139,16 @@ function paintStone(g, id) {
 
 export const runeStoneSprite = (id) => sprite(`runestone-${id}`, [-24, -30, 48, 58], (g) => paintStone(g, id));
 
-// The found card and the bag: the stone, centred, filling the canvas.
+// The found card and the bag: the rune's Ink Stamp icon (inkicons.js), centred, filling the canvas. It draws once the image decodes.
 export function runeIcon(canvas, id) {
-  const g = canvas.getContext('2d');
-  const s = Math.min(canvas.width, canvas.height) / 64;
-  g.save();
-  g.translate(canvas.width / 2, canvas.height / 2);
-  g.scale(s, s);
-  paintStone(g, id);
-  g.restore();
+  const img = new Image();
+  img.onload = () => {
+    const g = canvas.getContext('2d');
+    const s = Math.min(canvas.width, canvas.height);
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(img, (canvas.width - s) / 2, (canvas.height - s) / 2, s, s);
+  };
+  img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${RUNE_ICONS[id] ?? ''}</svg>`);
 }
 
 // The chest on its plinth. Shut: a domed lid banded in gold, the rune's mark on its lock plate. Open: the lid tipped back, cold light

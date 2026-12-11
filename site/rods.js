@@ -435,29 +435,35 @@ function rod(g, p, a, len = ROD_LEN, bend = 0) {
 // lantern's swing (a pendulum in the world, so it keeps hanging down through flips and rolls).
 const SWAY = new Map();
 const GRAV = 900;
-function swayOf(o, r) {
+const SWING = 1.25;
+function swayOf(o) {
   const id = o.id ?? -1;
   const t = o.t ?? 0;
   const f = o.f || 1;
-  const x = (o.x ?? 0) + r.hip[0] * BUFF * f;
-  const y = (o.y ?? 0) + r.hip[1] * BUFF;
+  // The body's own point, not the hip: the hip jumps side to side on every turn and pose change, which read as huge jolts and threw
+  // the lantern over the top (Dec 10, Adrian's still: upside down on the rod).
+  const x = o.x ?? 0;
+  const y = o.y ?? 0;
   let S = SWAY.get(id);
   const dt0 = S ? (t - S.t) / 1000 : 0;
   // New, or back after a gap or a respawn: start at rest.
   if (!S || dt0 < 0 || dt0 > 0.5 || Math.hypot(x - S.x, y - S.y) > 120) {
-    S = { t, x, y, vx: 0, vy: 0, b: -0.1, bv: 0, th: 0, tv: 0 };
+    S = { t, x, y, vx: 0, vy: 0, ax: 0, ay: 0, b: -0.1, bv: 0, th: 0, tv: 0 };
     SWAY.set(id, S);
     if (SWAY.size > 32) SWAY.delete(SWAY.keys().next().value);
     return S;
   }
   if (dt0 === 0) return S;
   const dt = Math.min(dt0, 0.05);
-  const k = 1 - Math.exp(-dt / 0.03);
+  // Positions come in room steps between drawn frames: speed and its change are both smoothed over ~60 ms, so a step isn't a jolt.
+  const k = 1 - Math.exp(-dt0 / 0.06);
   const vx = S.vx + ((x - S.x) / dt0 - S.vx) * k;
   const vy = S.vy + ((y - S.y) / dt0 - S.vy) * k;
-  const ax = clamp((vx - S.vx) / dt, -4000, 4000);
-  const ay = clamp((vy - S.vy) / dt, -4000, 4000);
-  Object.assign(S, { t, x, y, vx, vy });
+  const ax = S.ax + (clamp((vx - S.vx) / dt0, -2500, 2500) - S.ax) * k;
+  const ay = S.ay + (clamp((vy - S.vy) / dt0, -2500, 2500) - S.ay) * k;
+  Object.assign(S, { t, x, y, vx, vy, ax, ay });
+  // The cord only ever pulls the lantern down from the tip, a little even in free fall: it never stands up on it.
+  const gy = Math.max(GRAV * 0.35, GRAV - ay);
   // Where the rod would settle now: sagged under its weight, straight in free fall, back on a push forward and against the air.
   const beq = clamp(0.00011 * (ay - GRAV) - 0.00009 * ax * f - 0.00018 * vx * f, -0.7, 0.35);
   const n = Math.ceil(dt / (1 / 240));
@@ -466,8 +472,15 @@ function swayOf(o, r) {
     S.bv += (267 * (beq - S.b) - 5.8 * S.bv) * h;
     S.b += S.bv * h;
     // The air pushes the lantern back as if he were always speeding up: it trails on a sprint.
-    S.tv += ((-(GRAV - ay) * Math.sin(S.th) - (ax + 1.2 * vx) * Math.cos(S.th)) / 24 - 1.3 * S.tv) * h;
-    S.th = clamp(S.th + S.tv * h, -2.6, 2.6);
+    // A heavy oil lamp: a turn's jolt swings it only half as hard as a free bob, and it settles quickly.
+    const cush = Math.max(0, Math.abs(S.th) - 0.8);
+    S.tv += ((-gy * Math.sin(S.th) - (0.5 * ax + 1.2 * vx) * Math.cos(S.th)) / 24 - 1.9 * S.tv - Math.sign(S.th) * cush * cush * 400) * h;
+    S.th += S.tv * h;
+    // Past the cushion, as far as a hung lamp goes: it stops there rather than wrapping over the rod.
+    if (Math.abs(S.th) > SWING) {
+      S.th = Math.sign(S.th) * SWING;
+      if (S.tv * S.th > 0) S.tv = 0;
+    }
   }
   S.b = clamp(S.b, -0.9, 0.5);
   return S;
@@ -475,7 +488,7 @@ function swayOf(o, r) {
 // Drawn live under his baked back each frame (sniper.js stampSniper, C.under), the frame already mirrored, flipped or rolled.
 function rodsUnder(g, P, r, o, dx) {
   if (P.rod !== undefined) return;
-  const S = swayOf(o, r);
+  const S = swayOf(o);
   // The world's down, swung by the pendulum, carried into this frame.
   const m = g.getTransform();
   const det = m.a * m.d - m.b * m.c || 1;
@@ -976,7 +989,7 @@ function rodsBack(g, P, r, t, look) {
   rodsTorso(g, P, r, look);
 }
 // The near arm in its oilskin sleeve, a patch at the elbow.
-function rodsFront(g, r, shape) {
+function rodsFront(g, r, shape, P) {
   limb(g, ARM_W, [r.nS, r.nearArm.j, r.nearArm.e], true);
   sleeve(g, r.nS, r.nearArm.j, r.nearArm.e, OIL.mid, true);
   g.save();
@@ -986,7 +999,8 @@ function rodsFront(g, r, shape) {
   line(g, '#e8d8b0', 0.4, -1.6, -1.8, -0.8, -1.8);
   line(g, '#e8d8b0', 0.4, 0.8, 1.8, 1.6, 1.8);
   g.restore();
-  hand(g, r.nearArm.e, FIST, shape, angOf(r.nearArm.j, r.nearArm.e), true);
+  // nearHand: a poster's own shape for the empty near hand (poster.js).
+  hand(g, r.nearArm.e, FIST, P?.nearHand ?? shape, angOf(r.nearArm.j, r.nearArm.e), true);
 }
 
 const RODS_C = { id: 'ro', back: rodsBack, front: rodsFront, head: rodsHead, state: rodsState, under: rodsUnder };

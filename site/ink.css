@@ -1,0 +1,6886 @@
+/* ---------- Ink (Adrian, Dec 10: "put these in game, as the artifact looks") ----------
+   The Ink mockup ("Parcade in Ink: every screen", https://claude.ai/artifact/M2fsDpEDLhpQJ44tmEVksw) built into the game,
+   one group of screens at a time. Loaded last: it restyles the DOM style.css, hub.css and tape.css already lay out.
+   Every size is the mockup's own number times --u, set in index.html's head from the screen: a PC is drawn as the mockup's
+   1600 x 900 screen scaled to fit (laptops smaller, big monitors bigger), a phone or tablet as its 844 x 390 phone screen.
+   Selectors start at #stage (or another id) so they outrank the older layers without !important. */
+
+:root {
+  --u: 1px;
+  --ink: #060708;
+  --ink-pan: #17140f;
+  --ink-pan2: #1f1b15;
+  --ink-well: #0f0d0a;
+  --ink-cream: #fff1b8;
+  --ink-text: #efe6cf;
+  --ink-dim: #a29882;
+  --ink-gold: #ffd35c;
+  --ink-red: #e8453a;
+  --ink-foe: #ff8a7f;
+  /* the one margin: PC 40 all round; a phone 24 top and bottom, 42 at the sides (its notch) */
+  --ml: max(calc(40 * var(--u)), calc(var(--safe-l) + 12px));
+  --mr: max(calc(40 * var(--u)), calc(var(--safe-r) + 12px));
+  --mt: max(calc(40 * var(--u)), var(--safe-t));
+  --mb: max(calc(40 * var(--u)), var(--safe-b));
+  --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath d='M8 13 1.6 6.8A3.6 3.6 0 0 1 8 2.4a3.6 3.6 0 0 1 6.4 4.4Z'/%3E%3C/svg%3E");
+  --heart-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.2 -1.2 18.4 16.4'%3E%3Cpath d='M8 13 1.6 6.8A3.6 3.6 0 0 1 8 2.4a3.6 3.6 0 0 1 6.4 4.4Z' stroke='%23000' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:root.touch {
+  --ml: max(calc(42 * var(--u)), calc(var(--safe-l) + 12px));
+  --mr: max(calc(42 * var(--u)), calc(var(--safe-r) + 12px));
+  --mt: max(calc(24 * var(--u)), var(--safe-t));
+  --mb: max(calc(24 * var(--u)), var(--safe-b));
+}
+
+/* Tourney's K and V read as H and U: the mockup sets those words in Barlow Condensed. */
+.ink-kv {
+  font-family: 'Barlow Condensed', Sora, sans-serif !important;
+  font-stretch: normal !important;
+}
+
+/* ===================== Stage 1: the fight HUD ===================== */
+
+#stage #hud {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  display: block;
+}
+
+/* ----- Top middle: your plate | the spine | theirs ----- */
+#stage #hud #plates {
+  top: 0;
+  left: calc(120 * var(--u));
+  right: calc(120 * var(--u));
+  grid-template-columns: minmax(0, 1fr) calc(132 * var(--u)) minmax(0, 1fr);
+}
+
+#stage #plates .side {
+  gap: calc(10 * var(--u));
+  align-items: flex-start;
+  padding-top: max(calc(14 * var(--u)), var(--safe-t));
+}
+
+#stage #plates .side.you {
+  padding-right: calc(10 * var(--u));
+}
+
+#stage #plates .side.them {
+  padding-left: calc(10 * var(--u));
+}
+
+#stage #plates .spine {
+  height: calc(86 * var(--u) + var(--safe-t));
+  padding: var(--safe-t) 0 calc(12 * var(--u));
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14 * var(--u)), 50% 100%, 0 calc(100% - 14 * var(--u)));
+}
+
+#stage #plates .spine small {
+  font: 700 calc(14 * var(--u)) / 1.2 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#stage #plates .spine .num {
+  font: italic 800 calc(34 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-gold);
+}
+
+/* "VS" alone: Barlow, so it can't read "US", a size up. */
+#stage #plates .spine .num:only-child {
+  font-family: 'Barlow Condensed', Sora, sans-serif;
+  font-stretch: normal;
+  font-size: calc(38 * var(--u));
+}
+
+#stage #plates .plate,
+#stage #plates .plate.mine {
+  height: calc(50 * var(--u));
+  gap: calc(12 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+  color: var(--ink-cream);
+  white-space: nowrap;
+}
+
+#stage #plates .plate .bar,
+#stage #plates .plate.mine .bar {
+  width: calc(8 * var(--u));
+  margin: calc(8 * var(--u)) 0;
+  border: 2px solid var(--ink);
+  border-radius: calc(4 * var(--u));
+  background: var(--team);
+}
+
+#stage #plates .plate-words {
+  gap: calc(12 * var(--u));
+}
+
+#stage #plates .plate-name {
+  font: italic 800 calc(18 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+}
+
+#stage #plates .plate-name.ink-kv {
+  font-weight: 800;
+}
+
+/* A foe in the campaign: his name in red. */
+body[data-mode='fight'] #stage #plates .them .plate-name {
+  color: var(--ink-foe);
+}
+
+#stage #plates .lives {
+  display: inline-flex;
+  gap: calc(3 * var(--u));
+}
+
+#stage #plates .lives i,
+#stage #plates .plate.mine .lives i {
+  position: relative;
+  width: calc(16 * var(--u));
+  height: calc(14 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  box-shadow: none;
+  transform: none;
+  -webkit-mask: var(--heart-edge) center / contain no-repeat;
+  mask: var(--heart-edge) center / contain no-repeat;
+}
+
+#stage #plates .lives i::after {
+  content: '';
+  position: absolute;
+  inset: 13%;
+  background: #2a241b;
+  -webkit-mask: var(--heart) center / contain no-repeat;
+  mask: var(--heart) center / contain no-repeat;
+}
+
+#stage #plates .lives i.on::after {
+  background: var(--ink-red);
+}
+
+#stage #plates .lives-num {
+  font: italic 800 calc(34 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+/* Three or four players: the others a size down. */
+#stage #plates .side.them.many .plate {
+  height: calc(42 * var(--u));
+  gap: calc(9 * var(--u));
+  padding: 0 calc(12 * var(--u));
+}
+
+#stage #plates .side.them.many .plate-name {
+  font-size: calc(14 * var(--u));
+}
+
+#stage #plates .side.them.many .lives-num {
+  font-size: calc(27 * var(--u));
+}
+
+/* A road: its place stands in the foe's spot, a gold bar on its end. */
+#stage #plates .plate.place {
+  --team: var(--ink-gold);
+}
+
+#stage #plates .plate.place::before {
+  content: '';
+  width: calc(8 * var(--u));
+  align-self: stretch;
+  margin: calc(8 * var(--u)) 0;
+  border: 2px solid var(--ink);
+  border-radius: calc(4 * var(--u));
+  background: var(--ink-gold);
+}
+
+#stage #plates .plate.place .plate-name {
+  font-size: calc(18 * var(--u));
+}
+
+/* Mech William's armour bar under his plate's words. */
+#stage #plates .plate:has(.armour) {
+  height: auto;
+  min-height: calc(50 * var(--u));
+  padding-top: calc(5 * var(--u));
+  padding-bottom: calc(5 * var(--u));
+}
+
+/* ----- Top right: fullscreen and the menu, level with the plates ----- */
+#stage #hud-right {
+  position: absolute;
+  top: max(calc(14 * var(--u)), var(--safe-t));
+  right: var(--mr);
+  gap: calc(10 * var(--u));
+}
+
+#stage #hud .round-key {
+  width: calc(50 * var(--u));
+  height: calc(50 * var(--u));
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 3px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+  color: var(--ink-text);
+}
+
+#stage #hud .round-key svg {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+
+#stage #hud .round-key:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+#stage #ping {
+  font: 600 calc(13 * var(--u)) Sora, sans-serif;
+  color: var(--ink-dim);
+  text-shadow: 0 1px 2px #000;
+}
+
+/* ----- The feed hangs under the keys ----- */
+#stage #feed {
+  top: calc(var(--mt) + 58 * var(--u));
+  right: var(--mr);
+  gap: calc(6 * var(--u));
+}
+
+#stage .feed-row {
+  padding: calc(4 * var(--u)) calc(10 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(8 * var(--u));
+  background: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+  font: 600 max(13px, calc(14 * var(--u))) / 1.3 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+/* ----- Bottom left: the objective, a line of type on a fade with a thin gold mark; what's on you above it ----- */
+:root:not(.touch) #stage #corner {
+  left: var(--ml);
+  top: auto;
+  bottom: calc(var(--mb) + 22 * var(--u));
+  max-width: 34%;
+  gap: calc(16 * var(--u));
+}
+
+#stage #objective,
+#stage #area-tag {
+  padding: calc(5 * var(--u)) calc(30 * var(--u)) calc(5 * var(--u)) calc(11 * var(--u));
+  border: 0;
+  border-left: 2px solid #c9a24a;
+  border-radius: 0;
+  background: linear-gradient(90deg, rgba(6, 7, 8, 0.62), rgba(6, 7, 8, 0));
+  box-shadow: none;
+  font: 600 max(14px, calc(15 * var(--u))) / 1.3 Sora, sans-serif;
+  letter-spacing: 0;
+  color: #e4dac0;
+  text-shadow: 0 1px 2px #000;
+  -webkit-text-stroke: 0;
+  white-space: nowrap;
+}
+
+#stage #area-tag {
+  right: var(--mr);
+  bottom: calc(var(--mb) + 22 * var(--u));
+  padding: calc(5 * var(--u)) calc(11 * var(--u)) calc(5 * var(--u)) calc(30 * var(--u));
+  border-left: 0;
+  border-right: 2px solid #c9a24a;
+  background: linear-gradient(270deg, rgba(6, 7, 8, 0.62), rgba(6, 7, 8, 0));
+  color: #b9ae94;
+}
+
+#stage #corner .buff {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  height: calc(38 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+  box-shadow: inset 0 1px 0 rgba(255, 241, 184, 0.06);
+  font: 700 max(13px, calc(14 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#stage #corner .buff::before {
+  content: '◆';
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-gold);
+}
+
+#stage #corner .buff.bad::before {
+  color: #ff6e61;
+}
+
+#stage #corner #buffs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(8 * var(--u));
+}
+
+/* ----- Bottom middle on a PC: square cells, the key hanging under each ----- */
+:root:not(.touch) #stage #gear-row {
+  bottom: calc(var(--mb) + 14 * var(--u));
+  gap: calc(12 * var(--u));
+  align-items: flex-end;
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn,
+:root:not(.touch) #stage #gear-row #dash {
+  width: calc(64 * var(--u));
+  height: calc(64 * var(--u));
+  margin: 0;
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+  overflow: visible;
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn.lit {
+  border-color: var(--ink-gold);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 0 0 2px var(--ink);
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn.on,
+:root:not(.touch) #stage #gear-row #dash.on {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn .skill-icon,
+:root:not(.touch) #stage #gear-row #dash #dash-icon {
+  inset: 14%;
+  left: 14%;
+  top: 14%;
+  width: auto;
+  height: auto;
+  padding: 0;
+  transform: none;
+  opacity: 1;
+}
+
+:root:not(.touch) #stage #gear-row #dash #dash-icon {
+  inset: 18%;
+  color: var(--ink-text);
+}
+
+/* Cooling: the icon stays, a dark sweep runs off it, the seconds over it. */
+:root:not(.touch) #stage #gear-row .skill-btn.cooling,
+:root:not(.touch) #stage #gear-row #dash.cooling {
+  background: var(--ink-pan);
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn.cooling .skill-icon,
+:root:not(.touch) #stage #gear-row #dash.cooling #dash-icon {
+  opacity: 1;
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn .skill-sweep,
+:root:not(.touch) #stage #gear-row #dash #dash-sweep {
+  inset: 0;
+  z-index: 1;
+  border-radius: calc(9 * var(--u));
+  background: conic-gradient(rgba(6, 7, 8, 0.76) calc(var(--left, 0) * 360deg), transparent 0);
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn.cooling .skill-sweep,
+:root:not(.touch) #stage #gear-row #dash.cooling #dash-sweep {
+  display: block;
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn.armed .skill-sweep {
+  display: block;
+  inset: auto auto 0 0;
+  width: calc(var(--left) * 100%);
+  height: 4px;
+  border-radius: 0 0 0 calc(9 * var(--u));
+  background: var(--ink-gold);
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn .skill-num,
+:root:not(.touch) #stage #gear-row #dash #dash-num {
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  font: italic 800 calc(30 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+  text-shadow:
+    0 0 3px var(--ink),
+    0 2px 0 var(--ink);
+  -webkit-text-stroke: 0;
+}
+
+:root:not(.touch) #stage #gear-row .skill-btn kbd,
+:root:not(.touch) #stage #gear-row #dash kbd {
+  top: auto;
+  left: 50%;
+  right: auto;
+  bottom: calc(-14 * var(--u));
+  z-index: 3;
+  transform: translateX(-50%);
+}
+
+/* The keycap: cream, dark Sora letter, raised. */
+#stage kbd,
+#stage #gear-row kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  padding: 0 calc(6 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(6 * var(--u));
+  background: var(--ink-cream);
+  color: #1b1710;
+  box-shadow: 0 2px 0 var(--ink);
+  font: 800 calc(13 * var(--u)) / 1 Sora, sans-serif;
+}
+
+/* The rounds: "9 / 12" right of the cells. */
+:root:not(.touch) #stage #gear-row #rounds {
+  height: calc(64 * var(--u));
+  margin: 0;
+  padding: 0 0 0 calc(6 * var(--u));
+  align-self: flex-end;
+  align-content: center;
+}
+
+:root:not(.touch) #stage #rounds-num {
+  gap: calc(6 * var(--u));
+  align-items: baseline;
+}
+
+#stage #rounds-num .num {
+  font: italic 800 calc(40 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+#stage #rounds-num small {
+  font: italic 800 calc(20 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: #cfc4a6;
+}
+
+:root:not(.touch) #stage #rounds-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: #2a241b;
+}
+
+/* The rune: a chip beside the rounds. */
+#stage #rune-chip {
+  height: calc(44 * var(--u));
+  margin: 0 0 calc(10 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+  box-shadow: inset 0 1px 0 rgba(255, 241, 184, 0.06);
+  font: 700 max(13px, calc(14 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#stage #rune-chip[hidden] {
+  display: none;
+}
+
+/* The prompt over the cells: an ink panel. */
+#prompt.box,
+#status.box {
+  padding: calc(12 * var(--u)) calc(18 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+  font: 700 calc(17 * var(--u)) / 1.3 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#prompt kbd,
+#status kbd {
+  min-width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  padding: 0 calc(6 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(6 * var(--u));
+  background: var(--ink-cream);
+  color: #1b1710;
+  box-shadow: 0 2px 0 var(--ink);
+  font: 800 calc(13 * var(--u)) / 1 Sora, sans-serif;
+}
+
+#stage #loading-mark {
+  right: var(--mr);
+  bottom: calc(var(--mb) + 22 * var(--u));
+  padding: calc(5 * var(--u)) calc(11 * var(--u)) calc(5 * var(--u)) calc(30 * var(--u));
+  border: 0;
+  border-right: 2px solid #c9a24a;
+  background: linear-gradient(270deg, rgba(6, 7, 8, 0.62), rgba(6, 7, 8, 0));
+  box-shadow: none;
+  font: 600 max(14px, calc(15 * var(--u))) / 1.3 Sora, sans-serif;
+  color: var(--ink-gold);
+  text-shadow: 0 1px 2px #000;
+}
+
+/* ----- A phone: the same top a size down, the objective top left, the arrows and the right thumb (layout A, his pick) ----- */
+:root.touch #stage #hud #plates {
+  left: calc(92 * var(--u));
+  right: calc(92 * var(--u));
+  grid-template-columns: minmax(0, 1fr) calc(98 * var(--u)) minmax(0, 1fr);
+}
+
+:root.touch #stage #plates .side {
+  gap: calc(6 * var(--u));
+}
+
+:root.touch #stage #plates .side.you {
+  padding-right: calc(6 * var(--u));
+}
+
+:root.touch #stage #plates .side.them {
+  padding-left: calc(6 * var(--u));
+}
+
+:root.touch #stage #plates .spine {
+  height: calc(64 * var(--u) + var(--safe-t));
+}
+
+:root.touch #stage #plates .spine small {
+  font-size: calc(12 * var(--u));
+}
+
+:root.touch #stage #plates .spine .num {
+  font-size: calc(22 * var(--u));
+}
+
+:root.touch #stage #plates .spine .num:only-child {
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch #stage #plates .plate,
+:root.touch #stage #plates .plate.mine {
+  height: calc(36 * var(--u));
+  gap: calc(7 * var(--u));
+  padding: 0 calc(9 * var(--u));
+  border-radius: calc(9 * var(--u));
+  box-shadow:
+    0 2px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+}
+
+:root.touch #stage #plates .plate-words {
+  gap: calc(7 * var(--u));
+}
+
+:root.touch #stage #plates .plate .bar,
+:root.touch #stage #plates .plate.place::before {
+  width: calc(6 * var(--u));
+  margin: calc(6 * var(--u)) 0;
+}
+
+:root.touch #stage #plates .plate-name {
+  font-size: calc(14 * var(--u));
+}
+
+:root.touch #stage #plates .lives-num {
+  font-size: calc(22 * var(--u));
+}
+
+:root.touch #stage #plates .lives i {
+  width: calc(12 * var(--u));
+  height: calc(11 * var(--u));
+}
+
+/* Three or four players on a phone: the others drop their hearts. */
+:root.touch #stage #plates .side.them.many .lives {
+  display: none;
+}
+
+:root.touch #stage #plates .side.them.many .plate {
+  height: calc(36 * var(--u));
+}
+
+:root.touch #stage #hud-right {
+  gap: calc(8 * var(--u));
+}
+
+:root.touch #stage #hud .round-key {
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  box-shadow:
+    0 2px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+}
+
+:root.touch #stage #hud .round-key svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+:root.touch #stage #feed {
+  top: calc(var(--mt) + 46 * var(--u));
+}
+
+:root.touch #stage .feed-row {
+  padding: calc(2 * var(--u)) calc(7 * var(--u));
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+:root.touch #stage #corner {
+  left: var(--ml);
+  top: calc(58 * var(--u) + var(--safe-t));
+  bottom: auto;
+}
+
+:root.touch #stage #objective {
+  padding: calc(4 * var(--u)) calc(22 * var(--u)) calc(4 * var(--u)) calc(8 * var(--u));
+  font-size: max(11px, calc(13 * var(--u)));
+}
+
+:root.touch #stage #corner .buff {
+  height: calc(30 * var(--u));
+  font-size: calc(12 * var(--u));
+}
+
+/* The arrows: four keys in a 128 box, bottom left on the margins. */
+:root.touch #stage #pad {
+  left: var(--ml);
+  bottom: var(--mb);
+  width: calc(128 * var(--u));
+  height: calc(128 * var(--u));
+}
+
+:root.touch #stage .arrow {
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  border-width: 1.5px;
+  border-radius: calc(10 * var(--u));
+}
+
+:root.touch #stage .arrow::after {
+  border-width: 0 calc(7 * var(--u)) calc(10 * var(--u));
+}
+
+:root.touch #stage .arrow.up,
+:root.touch #stage .arrow.down {
+  left: calc(42 * var(--u));
+}
+
+:root.touch #stage .arrow.left,
+:root.touch #stage .arrow.right {
+  top: calc(42 * var(--u));
+}
+
+:root.touch #stage .arrow.corner {
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border-radius: calc(9 * var(--u));
+}
+
+/* The right thumb, layout A: fire the biggest, pulled in off the corner; jump, dash, K and L on one arc round it. Each key's
+   centre is measured in from the right and bottom margins (the mockup's PHONE_KEYS.A); the bag (campaign only) past K. */
+:root.touch #stage #shoot,
+:root.touch #stage #jump,
+:root.touch #stage .skill-btn,
+:root.touch #stage #dash {
+  --d: 46;
+  width: calc(var(--d) * var(--u));
+  height: calc(var(--d) * var(--u));
+  right: calc(var(--mr) + (var(--cx) - var(--d) / 2) * var(--u));
+  bottom: calc(var(--mb) + (var(--cy) - var(--d) / 2) * var(--u));
+  border-width: 1.5px;
+}
+
+:root.touch #stage #shoot {
+  --d: 78;
+  --cx: 70;
+  --cy: 56;
+  padding: calc(18 * var(--u));
+}
+
+:root.touch #stage #jump {
+  --cx: 148;
+  --cy: 40;
+  padding: calc(12 * var(--u));
+}
+
+:root.touch #stage #dash {
+  --cx: 140;
+  --cy: 94;
+}
+
+:root.touch #stage #skill {
+  --cx: 106;
+  --cy: 132;
+}
+
+:root.touch #stage #skill2 {
+  --cx: 56;
+  --cy: 142;
+}
+
+:root.touch #stage #bag-key {
+  --d: 40;
+  --cx: 162;
+  --cy: 152;
+}
+
+:root.touch #stage .skill-icon {
+  width: 56%;
+  height: 56%;
+}
+
+:root.touch #stage #dash-icon {
+  inset: 25%;
+}
+
+:root.touch #stage .skill-num,
+:root.touch #stage #dash-num {
+  font: italic 800 calc(22 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 0 #000;
+}
+
+/* The rounds over the fire key: "9 / 12", no pips. */
+:root.touch #stage #rounds {
+  left: auto;
+  right: calc(var(--mr) + 70 * var(--u));
+  bottom: calc(var(--mb) + 99 * var(--u));
+  transform: translateX(50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root.touch #stage #rounds-pips {
+  display: none;
+}
+
+:root.touch #stage #rounds-num {
+  display: flex;
+  gap: calc(3 * var(--u));
+  align-items: baseline;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+
+:root.touch #stage #rounds-num .num {
+  font-size: calc(18 * var(--u));
+}
+
+:root.touch #stage #rounds-num small {
+  font-size: calc(13 * var(--u));
+}
+
+:root.touch #stage #rounds-bar {
+  height: 2px;
+  margin-top: calc(2 * var(--u));
+}
+
+/* ----- Call-outs over the fight (the banner keeps his War Room card; only KO! and the rest take the kit's face) ----- */
+
+/* No keycaps or old rings on a phone's keys. */
+:root.touch #stage #gear-row kbd,
+:root.touch #stage .skill-btn kbd,
+:root.touch #stage #dash kbd {
+  display: none;
+}
+
+:root.touch #stage .skill-btn::before {
+  content: none;
+}
+
+/* ===================== The kit: buttons, panels, wells, titles (every screen that hasn't its own rules) ===================== */
+:root .key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  min-height: calc(48 * var(--u));
+  padding: 0 calc(20 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: #2a241b;
+  color: var(--ink-text);
+  font: 700 max(14px, calc(17 * var(--u))) / 1.1 Sora, sans-serif;
+  letter-spacing: 0;
+  text-decoration: none;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.14);
+  filter: none;
+}
+
+:root .key:hover {
+  background: #332c21;
+  filter: none;
+}
+
+:root .key:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.14);
+}
+
+/* The main action: a cream face, ink words. Focus turns a frame cream (the gold one keeps its ink edge). */
+:root .key-gold {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 #fffaf0,
+    inset 0 -3px 0 #cfc4a8;
+}
+
+:root .key-gold:hover {
+  background: #fff6dc;
+}
+
+:root .key:focus-visible {
+  outline: none;
+  border-color: var(--ink-text);
+}
+
+:root .key-gold:focus-visible {
+  outline: 3px solid var(--ink-text);
+  outline-offset: 3px;
+  border-color: var(--ink);
+}
+
+:root .key-small {
+  min-height: calc(44 * var(--u));
+  min-width: calc(44 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border-radius: calc(10 * var(--u));
+  font-size: max(13px, calc(15 * var(--u)));
+}
+
+:root .key-big {
+  min-height: calc(58 * var(--u));
+  padding: 0 calc(30 * var(--u));
+  border-radius: calc(14 * var(--u));
+  font-size: max(16px, calc(21 * var(--u)));
+}
+
+:root.touch .key {
+  min-height: calc(44 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  font-size: max(12px, calc(15 * var(--u)));
+}
+
+:root.touch .key-big {
+  min-height: calc(50 * var(--u));
+  padding: 0 calc(22 * var(--u));
+  font-size: max(14px, calc(17 * var(--u)));
+}
+
+/* No keycaps on a phone's buttons. */
+:root.touch .key kbd {
+  display: none;
+}
+
+:root kbd {
+  min-width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  padding: 0 calc(6 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(6 * var(--u));
+  background: var(--ink-cream);
+  color: #1b1710;
+  box-shadow: 0 2px 0 var(--ink);
+  font: 800 max(11px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+}
+
+:root.touch kbd {
+  min-width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+  padding: 0 calc(4 * var(--u));
+  font-size: max(10px, calc(11 * var(--u)));
+}
+
+/* A panel: near-black, a 3px ink edge, raised on its own shadow. No studs, no bronze inlay. */
+:root .box,
+:root .menu-panel {
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+}
+
+/* A well: sunk, frameless. */
+:root .well {
+  border: 2px solid transparent;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* A title: Tourney italic, cream, an ink drop, sentence case. */
+:root .title {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: Tourney, Sora, sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  color: var(--ink-cream);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 3px 0 var(--ink);
+  line-height: 1;
+}
+
+:root .overlay {
+  background: rgba(8, 7, 6, 0.72);
+}
+
+/* ===================== The pause menu: one panel of buttons, the controls card beside it on a PC ===================== */
+#menu .menu-pair {
+  display: flex;
+  align-items: stretch;
+  gap: calc(20 * var(--u));
+  max-width: 100%;
+}
+
+#menu .menu-panel {
+  width: calc(560 * var(--u));
+  max-width: 100%;
+  gap: calc(14 * var(--u));
+  padding: calc(22 * var(--u)) calc(26 * var(--u)) calc(24 * var(--u));
+}
+
+#menu .menu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(12 * var(--u));
+}
+
+#menu .menu-title {
+  margin: 0;
+  font-size: calc(44 * var(--u));
+  text-align: left;
+}
+
+#menu .menu-title::after {
+  content: none;
+}
+
+#menu .menu-room {
+  flex-wrap: nowrap;
+  gap: calc(10 * var(--u));
+  padding: calc(6 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#menu .menu-room[hidden] {
+  display: none;
+}
+
+#menu .room-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(10 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#menu .room-chip b {
+  font: italic 800 calc(24 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  letter-spacing: 0.06em;
+  color: var(--ink-cream);
+}
+
+#menu .menu-grid {
+  gap: calc(12 * var(--u));
+}
+
+#menu .menu-grid .key {
+  width: 100%;
+}
+
+#menu .menu-actions {
+  flex-wrap: nowrap;
+  gap: calc(12 * var(--u));
+  padding-top: calc(4 * var(--u));
+}
+
+#menu .menu-actions .key {
+  max-width: none;
+  min-height: calc(48 * var(--u));
+  padding: 0 calc(20 * var(--u));
+  border-radius: calc(12 * var(--u));
+  font-size: max(14px, calc(17 * var(--u)));
+}
+
+#menu .menu-actions #leave {
+  flex: 1 1 0;
+}
+
+#menu .menu-actions #menu-close {
+  flex: 1.4 1 0;
+}
+
+#menu .menu-keys {
+  width: calc(380 * var(--u));
+  display: flex;
+  flex-direction: column;
+  padding: calc(22 * var(--u)) calc(24 * var(--u));
+}
+
+#menu .menu-keys-label {
+  margin-bottom: calc(8 * var(--u));
+  font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#menu #hint {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: max(13px, calc(15 * var(--u)));
+}
+
+#menu #hint div {
+  min-height: calc(40 * var(--u));
+  border-bottom: 2px solid var(--ink-pan2);
+}
+
+#menu #hint dt {
+  color: var(--ink-text);
+  font-weight: 400;
+}
+
+#menu #hint dd {
+  gap: calc(5 * var(--u));
+}
+
+/* The last row (menus): the hint line under the list. */
+#menu #hint div:last-child {
+  justify-content: flex-start;
+  min-height: 0;
+  margin-top: calc(12 * var(--u));
+  border: 0;
+  font-size: max(13px, calc(14 * var(--u)));
+  color: #a89e88;
+}
+
+#menu #hint div:last-child dt {
+  display: none;
+}
+
+#menu #hint kbd {
+  min-width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  padding: 0 calc(6 * var(--u));
+  font: 800 max(11px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#menu .hint-arrows {
+  display: none;
+}
+
+/* A phone: the buttons alone, a size down. */
+:root.touch #menu .menu-keys {
+  display: none;
+}
+
+:root.touch #menu .menu-panel {
+  width: calc(520 * var(--u));
+  gap: calc(8 * var(--u));
+  padding: calc(12 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u));
+}
+
+:root.touch #menu .menu-title {
+  font-size: calc(30 * var(--u));
+}
+
+:root.touch #menu .menu-room {
+  padding: calc(3 * var(--u)) calc(3 * var(--u)) calc(3 * var(--u)) calc(10 * var(--u));
+}
+
+:root.touch #menu .room-chip b {
+  font-size: calc(18 * var(--u));
+}
+
+:root.touch #menu .menu-grid {
+  gap: calc(8 * var(--u));
+}
+
+:root.touch #menu .menu-actions {
+  gap: calc(8 * var(--u));
+  padding-top: 0;
+}
+
+:root.touch #menu .menu-actions .key,
+:root.touch #menu .menu-grid .key {
+  min-height: calc(44 * var(--u));
+  font-size: max(12px, calc(15 * var(--u)));
+}
+
+/* The J / K / Esc cap a main button carries on a PC (style.css draws it as ::after): the kit's keycap. */
+:root:not(.touch) .key-gold:not(:disabled)::after,
+:root:not(.touch) .has-k::after,
+:root:not(.touch) .has-esc::after {
+  min-width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  margin-left: 0;
+  padding: 0 calc(6 * var(--u));
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: calc(6 * var(--u));
+  background: var(--ink-cream);
+  color: #1b1710;
+  box-shadow: 0 2px 0 var(--ink);
+  font: 800 max(11px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+}
+
+/* ===================== Call-outs: "P3 · Last life", "P2 · Double KO" as the title slab, a gold rule drawing under ===================== */
+#stage #banner.call {
+  top: calc(150 * var(--u));
+  font: italic 800 calc(38 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+#stage #banner.call::after {
+  content: '';
+  display: block;
+  width: calc(140 * var(--u));
+  height: 3px;
+  margin: calc(10 * var(--u)) auto 0;
+  border-radius: 2px;
+  background: var(--ink-gold);
+  box-shadow: 0 0 0 1.5px var(--ink);
+  animation: ink-rule 0.5s 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+:root.touch #stage #banner.call {
+  top: calc(70 * var(--u));
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch #stage #banner.call::after {
+  width: calc(90 * var(--u));
+  margin-top: calc(6 * var(--u));
+}
+
+@keyframes ink-rule {
+  from {
+    scale: 0 1;
+  }
+}
+
+/* The prompt sits above the cells, an ink panel (the mockup's road HUD). */
+#prompt.box {
+  top: auto;
+  bottom: calc(var(--mb) + 110 * var(--u));
+  min-height: calc(50 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: 0 calc(18 * var(--u));
+}
+
+#prompt.box[hidden] {
+  display: none;
+}
+
+:root.touch #prompt.box {
+  bottom: calc(140 * var(--u) + var(--safe-b));
+  min-height: calc(38 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  font-size: max(12px, calc(13 * var(--u)));
+}
+
+/* ===================== Stage 2: the boss card (pre-fight and Area end) ===================== */
+#stop-end:not([hidden]),
+#prefight:not([hidden]) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: 100%;
+  justify-items: center;
+  align-items: center;
+  gap: calc(20 * var(--u));
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  overflow: hidden;
+}
+
+#stop-end {
+  background: rgba(8, 7, 6, 0.9);
+}
+
+#prefight {
+  background: rgba(8, 7, 6, 0.86);
+}
+
+.ink-card {
+  position: relative;
+  width: calc(1180 * var(--u));
+  max-width: 100%;
+  height: calc(560 * var(--u));
+  /* room for a stance taller than the card to break over its top */
+  margin-top: calc(max(0, var(--ph, 560) - 560) * var(--u));
+  animation: ink-rise 0.45s 0.15s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.ink-card.box {
+  background: var(--ink-pan);
+}
+
+/* The lit stage on the card's left, cut on a slant, a gold edge down the cut. */
+.bc-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: calc((var(--pw) + 36) * var(--u));
+  overflow: hidden;
+  border-radius: calc(11 * var(--u)) 0 0 calc(11 * var(--u));
+  clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%);
+  pointer-events: none;
+  animation: ink-fade 0.6s 0.2s both;
+}
+
+.bc-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(58% 52% at 48% 40%, rgba(255, 178, 86, 0.34), rgba(255, 138, 58, 0.1) 55%, transparent 78%),
+    linear-gradient(180deg, #261c10, #110e0a);
+}
+
+.bc-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 110% at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.6));
+}
+
+.bc-stage.plain::before {
+  background:
+    radial-gradient(60% 50% at 50% 46%, rgba(255, 196, 120, 0.2), transparent 75%),
+    linear-gradient(180deg, #1f1a12, #0f0d0a);
+}
+
+.bc-stage.pit::before {
+  background:
+    radial-gradient(80% 58% at 30% 78%, rgba(255, 138, 52, 0.6), rgba(214, 90, 38, 0.22) 50%, transparent 86%),
+    radial-gradient(70% 45% at 62% 6%, rgba(132, 160, 96, 0.13), transparent 70%),
+    linear-gradient(180deg, #141a10, #0b0c08);
+}
+
+.bc-stage.hall::before {
+  background:
+    radial-gradient(48% 62% at 52% -4%, rgba(156, 206, 176, 0.34), rgba(110, 160, 130, 0.1) 55%, transparent 78%),
+    linear-gradient(180deg, #101a16, #070a09);
+}
+
+.bc-stage > i {
+  position: absolute;
+}
+
+.bc-stage .rays {
+  left: 48%;
+  top: 40%;
+  width: 240%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(rgba(255, 228, 168, 0.075) 0 5deg, transparent 5deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, #000 8%, transparent 72%);
+  mask: radial-gradient(closest-side, #000 8%, transparent 72%);
+  animation: ink-spin 120s linear infinite;
+}
+
+.bc-stage .shafts {
+  inset: -10% -30% 0;
+  background: repeating-linear-gradient(104deg, transparent 0, rgba(214, 232, 172, 0.12) 5%, rgba(214, 232, 172, 0.12) 7%, transparent 12%, transparent 19%);
+  -webkit-mask: linear-gradient(180deg, #000 10%, transparent 72%);
+  mask: linear-gradient(180deg, #000 10%, transparent 72%);
+  animation: ink-breathe 7s ease-in-out infinite alternate;
+}
+
+.bc-stage .flick {
+  inset: 0;
+  background: radial-gradient(60% 42% at 30% 80%, rgba(255, 180, 90, 0.34), transparent 78%);
+  animation: ink-flick 2.8s linear infinite;
+}
+
+.bc-stage .beam {
+  left: 24%;
+  width: 56%;
+  top: -5%;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(196, 234, 208, 0.13) 35%, rgba(196, 234, 208, 0.13) 65%, transparent);
+  -webkit-mask: linear-gradient(180deg, #000, transparent 80%);
+  mask: linear-gradient(180deg, #000, transparent 80%);
+  rotate: 6deg;
+  animation: ink-breathe 6s ease-in-out infinite alternate;
+}
+
+.bc-stage .mote {
+  width: calc(var(--s) * var(--u));
+  height: calc(var(--s) * var(--u));
+  border-radius: 50%;
+  background: #ffe3a6;
+  opacity: 0;
+  animation: ink-mote var(--d) var(--w) linear infinite;
+}
+
+.bc-stage.pit .mote {
+  background: #ffad62;
+}
+
+.bc-stage.hall .mote {
+  background: #d6ead0;
+  animation-name: ink-fall;
+}
+
+.bc-stage .sweep {
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 236, 190, 0.16) 45%, rgba(255, 236, 190, 0.05) 60%, transparent);
+  rotate: 12deg;
+  translate: -120% 0;
+  animation: ink-sweep 1.4s 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.bc-stage .foot {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38%;
+  background: linear-gradient(transparent, rgba(6, 7, 8, 0.8));
+}
+
+/* The gold edge down the cut: 100% 0 to 78% 100%. */
+.bc-stage .edge {
+  inset: 0;
+  clip-path: polygon(calc(100% - 4px) 0, 100% 0, 78% 100%, calc(78% - 4px) 100%);
+  background: #c9a24a;
+}
+
+.ink-card.dead .bc-stage {
+  filter: grayscale(1) brightness(0.75);
+}
+
+.bc-pose {
+  position: absolute;
+  left: calc(30 * var(--u));
+  bottom: 0;
+  z-index: 3;
+  width: calc(var(--pw) * var(--u));
+  height: calc(var(--ph) * var(--u));
+  pointer-events: none;
+  animation: ink-in-l 0.6s 0.25s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.bc-pose canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 calc(16 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.6));
+}
+
+.bc-pose.pit canvas {
+  filter: drop-shadow(-3px 1px 0 rgba(255, 150, 70, 0.45)) drop-shadow(0 calc(16 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.6));
+}
+
+.bc-pose.hall canvas {
+  filter: drop-shadow(0 -3px 0 rgba(206, 240, 216, 0.55)) drop-shadow(0 calc(16 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.6));
+}
+
+.ink-card.dead .bc-pose canvas {
+  filter: grayscale(1) brightness(0.6);
+  animation: ink-grey 0.5s 1s both;
+}
+
+.bc-stamp {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: var(--struck, 55%);
+  translate: -50% -50%;
+  rotate: -12deg;
+  padding: calc(4 * var(--u)) calc(18 * var(--u));
+  border: calc(4 * var(--u)) solid currentColor;
+  border-radius: calc(5 * var(--u));
+  background: rgba(6, 7, 8, 0.6);
+  color: #ff5a4d;
+  font: 800 calc(48 * var(--u)) / 1 'Barlow Condensed', Sora, sans-serif;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.ink-card.dead .bc-stamp {
+  display: block;
+  animation: ink-stamp 0.4s 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+/* A road's end with no boss after it: the words take the card. */
+.ink-card.no-boss :is(.bc-stage, .bc-pose) {
+  display: none;
+}
+
+.bc-body {
+  position: absolute;
+  left: calc((30 + var(--pw) + 20) * var(--u));
+  right: calc(40 * var(--u));
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(24 * var(--u));
+  font-size: max(14px, calc(18 * var(--u)));
+  color: var(--ink-text);
+}
+
+.ink-card.no-boss .bc-body {
+  left: calc(40 * var(--u));
+}
+
+.bc-head {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+}
+
+.bc-area {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  margin: 0;
+  font: 700 max(12px, calc(14 * var(--u))) / 1 Sora, sans-serif;
+  letter-spacing: 0.06em;
+  color: #a89e88;
+}
+
+.bc-area-word {
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+}
+
+.bc-area .num {
+  font: italic 800 calc(24 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  letter-spacing: 0;
+  color: var(--ink-gold);
+}
+
+.bc-area .end-diff {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #a89e88;
+  font: inherit;
+}
+
+.bc-area .end-diff i,
+.bc-tile .medal {
+  display: inline-block;
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: var(--medal-img) center / contain no-repeat;
+  box-shadow: none;
+}
+
+.bc-big {
+  margin: 0;
+  font: italic 800 calc(124 * var(--u)) / 1.02 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  -webkit-text-stroke: calc(5 * var(--u)) var(--ink);
+  paint-order: stroke fill;
+  text-shadow: none;
+  white-space: nowrap;
+  animation: ink-slam 0.55s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+#stop-end.won .bc-big {
+  color: var(--ink-gold);
+}
+
+#stop-end.lost .bc-big,
+#prefight .bc-big {
+  color: #ff6e61;
+}
+
+#stop-end.road .bc-big {
+  color: var(--ink-cream);
+}
+
+.bc-line {
+  margin: 0;
+  font: 700 calc(24 * var(--u)) / 1.25 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+.bc-line .lab,
+.bc-line span {
+  font-size: max(13px, calc(15 * var(--u)));
+  font-weight: 600;
+  color: #a89e88;
+}
+
+.bc-tiles {
+  display: flex;
+  align-items: stretch;
+  gap: calc(12 * var(--u));
+}
+
+.bc-tile {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  padding: calc(18 * var(--u)) calc(20 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+  box-shadow: inset 0 1px 0 rgba(255, 241, 184, 0.06);
+  animation: ink-rise 0.35s 0.5s both;
+}
+
+.bc-tile:nth-child(2) {
+  animation-delay: 0.6s;
+}
+
+.bc-tile:nth-child(3) {
+  animation-delay: 0.7s;
+}
+
+.bc-tile small {
+  font: 700 max(12px, calc(14 * var(--u))) / 1.1 Sora, sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #a89e88;
+}
+
+.bc-tile > div {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  min-height: calc(44 * var(--u));
+}
+
+.bc-tile .num {
+  font: italic 800 calc(44 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-text);
+}
+
+.bc-tile .num.gold,
+.ink-card .gold {
+  color: var(--ink-gold);
+}
+
+.bc-tile .num.red {
+  color: #ff6e61;
+}
+
+.bc-of {
+  font-size: max(13px, calc(16 * var(--u)));
+  color: #a89e88;
+}
+
+.bc-tile .medal {
+  width: calc(42 * var(--u));
+  height: calc(42 * var(--u));
+}
+
+.bc-medal {
+  font-size: max(14px, calc(20 * var(--u)));
+  white-space: nowrap;
+}
+
+.bc-medal span {
+  font-weight: 600;
+  font-size: 0.75em;
+  color: #a89e88;
+}
+
+/* Hearts anywhere outside the HUD's plates. */
+.ink-hearts {
+  display: inline-flex;
+  gap: calc(3 * var(--u));
+}
+
+.ink-hearts i {
+  position: relative;
+  width: calc(16 * var(--u));
+  height: calc(14 * var(--u));
+  background: var(--ink);
+  -webkit-mask: var(--heart-edge) center / contain no-repeat;
+  mask: var(--heart-edge) center / contain no-repeat;
+}
+
+.ink-hearts i::after {
+  content: '';
+  position: absolute;
+  inset: 13%;
+  background: #2a241b;
+  -webkit-mask: var(--heart) center / contain no-repeat;
+  mask: var(--heart) center / contain no-repeat;
+}
+
+.ink-hearts i.on::after {
+  background: var(--ink-red);
+}
+
+/* The tip box: a panel with a gold tab on its top edge. */
+.ink-tip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  padding: calc(18 * var(--u)) calc(20 * var(--u)) calc(16 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+  font: 400 max(14px, calc(16 * var(--u))) / 1.35 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+.ink-tip > i:first-child {
+  position: absolute;
+  left: calc(16 * var(--u));
+  top: calc(-15 * var(--u));
+  padding: calc(3 * var(--u)) calc(10 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(8 * var(--u));
+  background: var(--ink-gold);
+  box-shadow: 0 2px 0 var(--ink);
+  color: #1a1408;
+  font: italic 800 max(13px, calc(15 * var(--u))) / 1 'Barlow Condensed', Sora, sans-serif;
+}
+
+.ink-tip > i:first-child:empty {
+  display: none;
+}
+
+.ink-tip-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.ink-tip-art svg,
+.ink-tip-art canvas {
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+}
+
+/* The buttons along the foot, outside the card: back left, the main one bottom right. */
+.ink-foot {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  width: 100%;
+}
+
+.ink-foot .ink-gap {
+  flex: 1;
+}
+
+/* ----- A phone: the card a size down, the stance inside it ----- */
+:root.touch .ink-card {
+  width: calc(760 * var(--u));
+  height: calc(268 * var(--u));
+  margin-top: 0;
+}
+
+:root.touch .bc-stage {
+  width: calc((var(--qw) + 8) * var(--u));
+}
+
+:root.touch .bc-pose {
+  left: calc(12 * var(--u));
+  bottom: calc(2 * var(--u));
+  width: calc(var(--qw) * var(--u));
+  height: calc(var(--qh) * var(--u));
+}
+
+:root.touch .bc-stamp {
+  padding: calc(2 * var(--u)) calc(10 * var(--u));
+  border-width: calc(2.5 * var(--u));
+  font-size: calc(22 * var(--u));
+}
+
+:root.touch .bc-body {
+  left: calc((12 + var(--qw) + 10) * var(--u));
+  right: calc(16 * var(--u));
+  gap: calc(6 * var(--u));
+  font-size: max(11px, calc(13 * var(--u)));
+}
+
+:root.touch .ink-card.no-boss .bc-body {
+  left: calc(16 * var(--u));
+}
+
+:root.touch .bc-head {
+  gap: 0;
+}
+
+:root.touch .bc-area {
+  gap: calc(5 * var(--u));
+  font-size: max(10px, calc(12 * var(--u)));
+}
+
+:root.touch .bc-area .num {
+  font-size: calc(15 * var(--u));
+}
+
+:root.touch .bc-area .end-diff i {
+  width: calc(12 * var(--u));
+  height: calc(12 * var(--u));
+}
+
+:root.touch .bc-big {
+  font-size: calc(46 * var(--u));
+  -webkit-text-stroke-width: calc(3 * var(--u));
+}
+
+:root.touch .bc-line {
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+:root.touch .bc-line span {
+  font-size: max(10px, calc(12 * var(--u)));
+}
+
+:root.touch .bc-tiles {
+  gap: calc(6 * var(--u));
+}
+
+:root.touch .bc-tile {
+  gap: calc(2 * var(--u));
+  padding: calc(6 * var(--u)) calc(10 * var(--u));
+}
+
+:root.touch .bc-tile small {
+  font-size: max(10px, calc(12 * var(--u)));
+}
+
+:root.touch .bc-tile > div {
+  gap: calc(6 * var(--u));
+  min-height: calc(20 * var(--u));
+}
+
+:root.touch .bc-tile .num {
+  font-size: calc(20 * var(--u));
+}
+
+:root.touch .bc-of {
+  font-size: max(10px, calc(12 * var(--u)));
+}
+
+:root.touch .bc-tile .medal {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+:root.touch .bc-medal {
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+:root.touch .ink-hearts i {
+  width: calc(12 * var(--u));
+  height: calc(11 * var(--u));
+}
+
+:root.touch .ink-tip {
+  gap: calc(8 * var(--u));
+  padding: calc(14 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u));
+  font-size: max(11px, calc(14 * var(--u)));
+}
+
+:root.touch .ink-tip-art {
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+}
+
+:root.touch .ink-tip-art svg,
+:root.touch .ink-tip-art canvas {
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+}
+
+:root.touch .ink-foot {
+  gap: calc(8 * var(--u));
+}
+
+@keyframes ink-rise {
+  from {
+    opacity: 0;
+    translate: 0 calc(16 * var(--u));
+  }
+}
+
+@keyframes ink-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ink-slam {
+  0% {
+    opacity: 0;
+    scale: 1.45;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.96;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes ink-in-l {
+  from {
+    opacity: 0;
+    translate: calc(-60 * var(--u)) 0;
+  }
+}
+
+@keyframes ink-stamp {
+  0% {
+    opacity: 0;
+    scale: 1.8;
+  }
+  70% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes ink-grey {
+  from {
+    filter: none;
+  }
+}
+
+@keyframes ink-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes ink-sweep {
+  to {
+    translate: 320% 0;
+  }
+}
+
+@keyframes ink-breathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ink-flick {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  11% {
+    opacity: 0.72;
+  }
+  19% {
+    opacity: 0.94;
+  }
+  33% {
+    opacity: 0.6;
+  }
+  44% {
+    opacity: 1;
+  }
+  63% {
+    opacity: 0.8;
+  }
+  78% {
+    opacity: 0.56;
+  }
+  88% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes ink-mote {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    translate: calc(var(--x) * var(--u)) calc(-150 * var(--u));
+  }
+}
+
+@keyframes ink-fall {
+  0% {
+    opacity: 0;
+    translate: 0 calc(-120 * var(--u));
+  }
+  15% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+    translate: calc(var(--x) * var(--u)) calc(30 * var(--u));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-card,
+  .ink-card * {
+    animation: none !important;
+  }
+}
+
+/* ----- The pre-fight's own: his lives under his title, YOUR GEAR as three tiles that are the buttons ----- */
+#prefight .bc-body {
+  gap: calc(22 * var(--u));
+}
+
+#prefight .bc-head {
+  gap: calc(4 * var(--u));
+}
+
+.pf-lives {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin: calc(4 * var(--u)) 0 0;
+  font: 700 max(13px, calc(15 * var(--u))) / 1 Sora, sans-serif;
+  color: #a89e88;
+}
+
+.pf-gear {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+}
+
+.pf-gear-label {
+  font: 700 max(12px, calc(14 * var(--u))) / 1 Sora, sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #a89e88;
+}
+
+#prefight .pf-mine {
+  display: flex;
+  align-items: stretch;
+  gap: calc(12 * var(--u));
+}
+
+#prefight .pf-card {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(10 * var(--u));
+  min-width: 0;
+  padding: calc(16 * var(--u)) calc(18 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+  box-shadow: inset 0 1px 0 rgba(255, 241, 184, 0.06);
+  color: var(--ink-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#prefight .pf-card:hover {
+  background: #262119;
+}
+
+#prefight .pf-card:focus-visible {
+  outline: none;
+  border-color: var(--ink-text);
+  box-shadow: 0 0 0 2px var(--ink-text);
+}
+
+.pf-card-top {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
+
+.pf-card-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.pf-card-art :is(svg, canvas) {
+  width: calc(46 * var(--u));
+  height: calc(46 * var(--u));
+}
+
+.pf-card-name {
+  font: 700 max(14px, calc(17 * var(--u))) / 1.2 Sora, sans-serif;
+}
+
+.pf-card-skill {
+  font: 500 max(12px, calc(14 * var(--u))) / 1.3 Sora, sans-serif;
+  color: #a89e88;
+}
+
+#prefight .pf-card.empty .pf-card-art {
+  color: #6f6858;
+}
+
+/* A phone: the tiles in a row, icon, key, name. */
+:root.touch #prefight .bc-body {
+  gap: calc(6 * var(--u));
+}
+
+:root.touch #prefight .bc-head {
+  gap: calc(1 * var(--u));
+}
+
+:root.touch .pf-lives {
+  gap: calc(6 * var(--u));
+  margin-top: calc(1 * var(--u));
+  font-size: max(11px, calc(13 * var(--u)));
+}
+
+:root.touch .pf-gear {
+  gap: calc(4 * var(--u));
+}
+
+:root.touch .pf-gear-label {
+  font-size: max(10px, calc(12 * var(--u)));
+}
+
+:root.touch #prefight .pf-mine {
+  gap: calc(6 * var(--u));
+}
+
+:root.touch #prefight .pf-card {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  min-height: 44px;
+  padding: calc(4 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
+}
+
+:root.touch .pf-card-top {
+  gap: calc(6 * var(--u));
+}
+
+:root.touch .pf-card-art {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+}
+
+:root.touch .pf-card-art :is(svg, canvas) {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+
+:root.touch #prefight .pf-card-top kbd,
+:root.touch #trail .key kbd {
+  display: none;
+}
+
+:root.touch .pf-card-name {
+  font-size: max(11px, calc(12 * var(--u)));
+  line-height: 1.15;
+}
+
+:root.touch .pf-card-skill {
+  display: none;
+}
+
+/* ----- The gear modal (Clothes and Runes too): over the dimmed pre-fight ----- */
+#pf-pop:not([hidden]) {
+  display: flex;
+  background: rgba(6, 7, 8, 0.72);
+}
+
+#pf-pop .pf-pop-panel {
+  width: calc(860 * var(--u));
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(18 * var(--u));
+  padding: calc(24 * var(--u)) calc(28 * var(--u));
+  animation: ink-rise 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.pf-pop-head {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+
+.pf-pop-head .ink-gap {
+  flex: 1;
+}
+
+#pf-pop-title {
+  margin: 0;
+  font-size: calc(40 * var(--u));
+}
+
+#pf-pop-note {
+  font: 500 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#pf-pop-slots {
+  display: inline-flex;
+  align-self: flex-start;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #2c261d;
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-well);
+}
+
+#pf-pop .pf-slot {
+  min-width: 44px;
+  min-height: calc(44 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  cursor: pointer;
+}
+
+#pf-pop .pf-slot.on {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#pf-pop .pf-slot:focus-visible {
+  outline: 2px solid var(--ink-text);
+  outline-offset: 2px;
+}
+
+#pf-pop-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(16 * var(--u));
+  padding: calc(6 * var(--u)) 0 calc(14 * var(--u));
+}
+
+#pf-pop .gear-tile {
+  position: relative;
+  width: calc(96 * var(--u));
+  height: calc(96 * var(--u));
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+}
+
+#pf-pop .gear-tile.worn {
+  border-color: var(--ink-gold);
+}
+
+#pf-pop .gear-tile:focus-visible,
+#pf-pop .gear-tile:hover {
+  outline: none;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 6px var(--ink-text);
+}
+
+.pf-item-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.pf-item-art :is(svg, canvas) {
+  width: 70%;
+  height: 70%;
+}
+
+#pf-pop .gear-tile.locked .pf-item-art {
+  filter: grayscale(1) brightness(0.5);
+}
+
+#pf-pop .gear-tile .gear-lock {
+  position: absolute;
+  right: calc(6 * var(--u));
+  top: calc(6 * var(--u));
+  left: auto;
+  bottom: auto;
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #a29882;
+}
+
+#pf-pop .gear-tile .gear-lock svg {
+  width: 100%;
+  height: 100%;
+}
+
+.pf-tag {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-11 * var(--u));
+  translate: -50% 0;
+  padding: calc(2 * var(--u)) calc(7 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: #2a241b;
+  color: var(--ink-dim);
+  font: 800 max(11px, calc(14 * var(--u))) / 1 Sora, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pf-tag.on {
+  background: var(--ink-gold);
+  color: var(--ink-pan);
+}
+
+.pf-pop-about {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  padding: calc(16 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+}
+
+.pf-pop-words {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+}
+
+.pf-pop-words p {
+  margin: 0;
+}
+
+#pf-pop-name {
+  font: 700 max(15px, calc(22 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#pf-pop-name span {
+  font-size: max(13px, calc(15 * var(--u)));
+  color: var(--ink-gold);
+}
+
+#pf-pop-text {
+  font: 400 max(13px, calc(15 * var(--u))) / 1.45 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#pf-pop-why {
+  font: 700 max(12px, calc(14 * var(--u))) / 1.3 Sora, sans-serif;
+  color: var(--ink-foe);
+}
+
+#pf-pop-why:empty {
+  display: none;
+}
+
+#pf-pop-equip {
+  flex: none;
+}
+
+#pf-pop-equip:disabled {
+  opacity: 0.4;
+  filter: grayscale(1);
+  cursor: default;
+}
+
+:root.touch #pf-pop .pf-pop-panel {
+  width: calc(640 * var(--u));
+  gap: calc(8 * var(--u));
+  padding: calc(12 * var(--u)) calc(16 * var(--u));
+}
+
+:root.touch #pf-pop-title {
+  font-size: calc(24 * var(--u));
+}
+
+:root.touch #pf-pop-items {
+  gap: calc(10 * var(--u));
+  padding: calc(2 * var(--u)) 0 calc(10 * var(--u));
+}
+
+:root.touch #pf-pop .gear-tile {
+  width: calc(56 * var(--u));
+  height: calc(56 * var(--u));
+}
+
+:root.touch .pf-tag {
+  bottom: calc(-8 * var(--u));
+  padding: calc(1 * var(--u)) calc(5 * var(--u));
+  font-size: max(9px, calc(12 * var(--u)));
+}
+
+:root.touch .pf-pop-about {
+  gap: calc(10 * var(--u));
+  padding: calc(8 * var(--u));
+}
+
+:root.touch #pf-pop-name {
+  font-size: max(12px, calc(14 * var(--u)));
+}
+
+:root.touch #pf-pop-text,
+:root.touch #pf-pop-why {
+  font-size: max(11px, calc(13 * var(--u)));
+}
+
+/* The home's own keycaps take the kit's (hub.css drew smaller, softer ones). */
+#trail.hub kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  padding: 0 calc(6 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(6 * var(--u));
+  background: var(--ink-cream);
+  box-shadow: 0 2px 0 var(--ink);
+  color: #1b1710;
+  font: 800 max(11px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+}
+
+:root.touch #trail.hub kbd {
+  min-width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+  font-size: max(10px, calc(11 * var(--u)));
+}
+
+/* The home's view switch never shows over a screen opened on top of it. */
+body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
+  visibility: hidden;
+}
+
+/* ===================== Stage 3: the home (The Lobby), its top bar, the board, the mode panels ===================== */
+#trail.hub {
+  --h-text: var(--ink-text);
+  --h-gold: var(--ink-gold);
+}
+
+/* ----- The top bar: the logo, the modes, then bag, difficulty, coins, settings and you ----- */
+#trail.hub .hub-top {
+  gap: calc(22 * var(--u));
+  min-height: calc(72 * var(--u));
+  padding: 0 var(--mr) 0 var(--ml);
+  background: var(--ink-pan);
+  border-bottom: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  position: relative;
+  z-index: 5;
+}
+
+#trail.hub .hub-logo {
+  font: italic 800 calc(34 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-gold);
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+#trail.hub .hub-tabs {
+  gap: calc(20 * var(--u));
+}
+
+#trail.hub .hub-tab {
+  position: relative;
+  gap: calc(5 * var(--u));
+  min-height: 44px;
+  padding: 0;
+  font: 700 max(13px, calc(16 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+  box-shadow: none;
+}
+
+#trail.hub .hub-tab svg {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+}
+
+#trail.hub .hub-tab.on {
+  color: var(--ink-cream);
+  box-shadow: none;
+}
+
+#trail.hub .hub-tab.on::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(12 * var(--u));
+  height: 5px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background: var(--ink-gold);
+}
+
+#trail.hub .hub-meta {
+  gap: calc(22 * var(--u));
+}
+
+#trail.hub .hub-chip {
+  gap: calc(10 * var(--u));
+  height: calc(44 * var(--u));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 calc(16 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(10 * var(--u));
+  background: #2a241b;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.14);
+  color: var(--ink-text);
+  font: 700 max(13px, calc(15 * var(--u))) / 1 Sora, sans-serif;
+}
+
+#trail.hub .hub-chip:hover {
+  background: #332c21;
+}
+
+#trail.hub .hub-chip svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  color: var(--ink-text);
+}
+
+#trail.hub .hub-sq {
+  width: calc(54 * var(--u));
+  padding: 0;
+}
+
+#trail.hub #trail-diff,
+#trail.hub #hub-coins {
+  color: var(--ink-text);
+}
+
+.lb-gem {
+  display: inline-block;
+  flex: none;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  background: var(--medal-img, url('ranks/gem-1.png')) center / contain no-repeat;
+}
+
+.lb-coin {
+  display: inline-block;
+  flex: none;
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink-gold);
+  box-shadow: inset 0 0 0 2px #e2a93a;
+}
+
+#trail.hub .hub-profile {
+  gap: calc(10 * var(--u));
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#trail.hub #hub-avatar {
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  border: 3px solid var(--ink-gold);
+  box-shadow: 0 0 0 2px var(--ink);
+  background: #2a241b;
+}
+
+#trail.hub #trail-you {
+  font: 700 max(13px, calc(15 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#trail.hub #account-open {
+  font: 700 max(12px, calc(14 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#trail.hub .hub-dev-menu {
+  top: calc(100% + 10px);
+  min-width: calc(200 * var(--u));
+  padding: calc(6 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+#trail.hub .hub-dev-menu > * {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(14 * var(--u));
+  border-radius: calc(8 * var(--u));
+  font: 600 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#trail.hub .hub-dev-menu > *:hover,
+#trail.hub .hub-dev-menu > *:focus-visible {
+  background: #2a241b;
+}
+
+/* ----- The middle: the Lobby on the left, the board on the right ----- */
+#trail.hub .hub-mid {
+  gap: calc(30 * var(--u));
+  padding: calc(24 * var(--u)) var(--mr) var(--mb) var(--ml);
+}
+
+#trail.hub .hub-map {
+  display: flex;
+  flex-direction: column;
+  gap: calc(18 * var(--u));
+  overflow: visible;
+}
+
+#trail.hub .hub-map[hidden] {
+  display: none;
+}
+
+.lobby {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--u));
+  padding: calc(12 * var(--u));
+}
+
+/* The poster: the still, a fade from the left for the words, the boss standing on the right. */
+.lb-poster {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: calc(8 * var(--u));
+  background: #211d16;
+}
+
+#lb-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lb-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8, 7, 6, 0.92), rgba(8, 7, 6, 0.2) 55%, rgba(8, 7, 6, 0));
+}
+
+.lobby.locked .lb-fade {
+  background: linear-gradient(90deg, rgba(8, 7, 6, 0.95), rgba(8, 7, 6, 0.7));
+}
+
+.lb-words {
+  position: absolute;
+  left: calc(32 * var(--u));
+  top: calc(28 * var(--u));
+  right: 45%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(6 * var(--u));
+}
+
+.lb-stamp {
+  padding: calc(2 * var(--u)) calc(8 * var(--u));
+  border: 2px solid currentColor;
+  border-radius: calc(5 * var(--u));
+  font: 800 max(13px, calc(15 * var(--u))) / 1.1 'Barlow Condensed', Sora, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.lb-stamp.gold {
+  color: var(--ink-gold);
+}
+
+#lb-no {
+  font: italic 800 calc(110 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-gold);
+  -webkit-text-stroke: calc(4 * var(--u)) var(--ink);
+  paint-order: stroke fill;
+}
+
+.lb-name {
+  margin: 0;
+  font: italic 800 calc(60 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+.lb-text {
+  max-width: calc(380 * var(--u));
+  margin: 0;
+  font: 600 max(13px, calc(17 * var(--u))) / 1.35 Sora, sans-serif;
+  color: var(--ink-text);
+  text-shadow: 0 1px 2px #000;
+}
+
+#lb-boss {
+  position: absolute;
+  right: calc(96 * var(--u));
+  bottom: calc(24 * var(--u));
+  width: calc(300 * var(--u));
+  height: 88%;
+  filter: drop-shadow(0 calc(10 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.55));
+}
+
+#lb-boss[hidden] {
+  display: none;
+}
+
+.lb-lock {
+  position: absolute;
+  right: 18%;
+  top: 50%;
+  translate: 0 -50%;
+  width: calc(90 * var(--u));
+  height: calc(90 * var(--u));
+  color: #6f6858;
+}
+
+.lb-lock svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* The foot: the face-off. */
+.lb-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  height: calc(64 * var(--u));
+}
+
+.lb-you {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+}
+
+#lb-you-name,
+#lb-foe-name {
+  font: italic 800 calc(26 * var(--u)) / 1.05 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  white-space: nowrap;
+}
+
+#lb-foe-name {
+  font-size: calc(32 * var(--u));
+}
+
+#lb-foe-name.red {
+  color: #ff6e61;
+}
+
+.lb-rank {
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+}
+
+.lb-rank .lb-gem {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+#lb-you-rank {
+  font: 700 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: var(--ink-gold);
+  white-space: nowrap;
+}
+
+.lb-kit {
+  display: flex;
+  gap: calc(12 * var(--u));
+  margin-left: calc(8 * var(--u));
+}
+
+.lb-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(52 * var(--u));
+  height: calc(52 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+  color: #6f6858;
+}
+
+.lb-cell > :is(svg, canvas) {
+  width: 70%;
+  height: 70%;
+}
+
+#trail.hub .lb-cell kbd {
+  position: absolute;
+  left: -7px;
+  top: -7px;
+}
+
+.lb-vs {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  padding: 0 calc(16 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background: var(--ink);
+  font: italic 800 calc(24 * var(--u)) / 1 'Barlow Condensed', Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+.lb-foe {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#lb-foe-sub {
+  font: 500 max(12px, calc(14 * var(--u))) / 1.2 Sora, sans-serif;
+  color: #a89e88;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb-win {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+}
+
+.lb-win[hidden] {
+  display: none;
+}
+
+.lb-win-art {
+  display: grid;
+  place-items: center;
+  width: calc(52 * var(--u));
+  height: calc(52 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(9 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+}
+
+.lb-win-art svg {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+
+.lb-win-words {
+  display: flex;
+  flex-direction: column;
+}
+
+#trail.hub #trail-who-label {
+  font: 500 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#trail.hub #trail-who-name {
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: var(--ink-gold);
+  white-space: nowrap;
+}
+
+#trail.hub #trail-go:disabled {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: default;
+}
+
+/* ----- The tiles: the chapter's areas, the picked one wider in gold ----- */
+.lobby-tiles {
+  flex: 0 0 calc(172 * var(--u));
+  display: flex;
+  gap: calc(12 * var(--u));
+  min-height: 0;
+}
+
+.lb-tile {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.lb-tile[hidden] {
+  display: none;
+}
+
+.lb-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lb-tile.won img {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.lb-tile.picked {
+  flex-grow: 1.6;
+  border-color: var(--ink-gold);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.lb-tile:focus-visible {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 2px;
+}
+
+.lb-tile-lock {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  color: #8f8572;
+}
+
+.lb-tile.locked .lb-tile-lock {
+  display: grid;
+}
+
+.lb-tile-lock svg {
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+}
+
+.lb-tile-words {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: calc(6 * var(--u)) calc(10 * var(--u));
+  background: linear-gradient(transparent, rgba(6, 7, 8, 0.9));
+  text-align: left;
+}
+
+.lb-tile-words .num {
+  font: italic 800 calc(22 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-gold);
+}
+
+.lb-tile.locked .lb-tile-words .num {
+  color: #6f6858;
+}
+
+.lb-tile-words span {
+  font: 700 max(12px, calc(14 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.lb-tile-medal {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  background: var(--medal-img) center / contain no-repeat;
+}
+
+.lb-tile-medal:not([class*='medal-']) {
+  display: none;
+}
+
+/* A side quest's chip, beside its stop's tile. */
+#trail.hub .lb-side {
+  align-self: center;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  min-width: 44px;
+  padding: calc(10 * var(--u)) 0;
+  border: 2px solid #2c261d;
+  border-radius: calc(8 * var(--u));
+  background: var(--ink-pan2);
+  color: var(--ink-dim);
+  font: 700 max(11px, calc(13 * var(--u))) Sora, sans-serif;
+}
+
+#trail.hub .lb-side.picked {
+  border-color: var(--ink-gold);
+  color: var(--ink-gold);
+}
+
+#trail.hub .lb-side[hidden] {
+  display: none;
+}
+
+/* ----- The chapter's progress ----- */
+.lobby-progress {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+.lb-bar {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+}
+
+.lb-bar i {
+  flex: 1;
+  height: calc(10 * var(--u));
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background: #2a241b;
+}
+
+.lb-bar i.d {
+  background: var(--ink-gold);
+}
+
+.lb-bar i.c {
+  background: var(--ink-cream);
+}
+
+/* ----- The board: a column on the right ----- */
+#trail.hub .hub-board {
+  flex: none;
+  width: calc(330 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  padding: calc(16 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+}
+
+#trail.hub .hub-board-head {
+  padding: 0;
+  border: 0;
+}
+
+#trail.hub .hub-board-head h2 {
+  margin: 0;
+  font: italic 800 calc(30 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#trail.hub .hub-board-tabs {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #2c261d;
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-well);
+}
+
+#trail.hub .hub-board-tabs button {
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  padding: 0 calc(16 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  box-shadow: none;
+}
+
+#trail.hub .hub-board-tabs button.on {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#trail.hub .hub-board-rows {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+
+#trail.hub .hub-board-rows li {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  height: calc(42 * var(--u));
+  padding: 0 calc(10 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  font-size: max(13px, calc(15 * var(--u)));
+}
+
+#trail.hub .hub-board-rows li:nth-child(odd) {
+  background: #141210;
+}
+
+#trail.hub .hub-board-rows li span {
+  width: calc(28 * var(--u));
+  font: italic 800 calc(20 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-dim);
+}
+
+#trail.hub .hub-board-rows li[data-top='1'] span {
+  color: var(--ink-gold);
+}
+
+#trail.hub .hub-board-rows li[data-top='2'] span {
+  color: #d6dbe2;
+}
+
+#trail.hub .hub-board-rows li[data-top='3'] span {
+  color: #d08a4e;
+}
+
+#trail.hub .hub-board-rows b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: italic 800 calc(16 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#trail.hub .hub-board-rows em {
+  font: italic 800 calc(20 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+}
+
+#trail.hub .hub-board-rows li.me {
+  box-shadow: inset 0 0 0 2px var(--ink-gold);
+}
+
+#trail.hub .hub-board-rows li.empty {
+  justify-content: center;
+  color: var(--ink-dim);
+  font-size: max(13px, calc(14 * var(--u)));
+}
+
+#trail.hub .rank-badge {
+  flex: none;
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  background: var(--medal-img, url('ranks/gem-1.png')) center / contain no-repeat;
+  border: 0;
+  box-shadow: none;
+}
+
+#trail.hub .rank-badge:not([class*='medal-']) {
+  opacity: 0.35;
+}
+
+#trail.hub .hub-board-you {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  height: calc(48 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border: 2px solid var(--ink-gold);
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+}
+
+#trail.hub .hub-board-you span {
+  font: 700 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#trail.hub .hub-board-you b {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#trail.hub .hub-board-you em {
+  font: italic 800 calc(20 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+}
+
+#trail.hub .hub-board-note {
+  margin: 0;
+  font: 500 max(12px, calc(14 * var(--u))) / 1.35 Sora, sans-serif;
+  color: #a89e88;
+}
+
+#trail.hub .hub-board-note:last-child {
+  font-size: max(10px, calc(11 * var(--u)));
+  color: #6f6858;
+}
+
+/* ----- The mode panels: PvP, Practice, Chapter 2, each one panel in the middle ----- */
+#trail.hub .hub-panel {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+}
+
+#trail.hub .hub-panel > * {
+  width: min(100%, calc(600 * var(--u)));
+}
+
+#trail.hub .hub-panel:not([hidden]) {
+  display: flex;
+}
+
+#trail.hub .hub-panel {
+  --pane-w: calc(600 * var(--u));
+}
+
+#trail.hub .ink-mode {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+  width: min(100%, var(--pane-w));
+  padding: calc(26 * var(--u)) calc(30 * var(--u));
+}
+
+#trail.hub .hub-panel-title {
+  margin: 0;
+  font: italic 800 calc(44 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#trail.hub .hub-panel-text {
+  margin: 0;
+  font: 500 max(14px, calc(17 * var(--u))) / 1.4 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#trail.hub .hub-go,
+#trail.hub .hub-btn {
+  min-height: calc(48 * var(--u));
+  height: auto;
+  padding: 0 calc(20 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: #2a241b;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.14);
+  color: var(--ink-text);
+  font: 700 max(14px, calc(17 * var(--u))) / 1 Sora, sans-serif;
+}
+
+#trail.hub .hub-go {
+  min-height: calc(58 * var(--u));
+  font-size: max(16px, calc(21 * var(--u)));
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 #fffaf0,
+    inset 0 -3px 0 #cfc4a8;
+}
+
+#trail.hub .ink-or {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  font: 500 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#trail.hub .ink-or::before,
+#trail.hub .ink-or::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: #2c261d;
+}
+
+#trail.hub #join {
+  display: flex;
+  gap: calc(12 * var(--u));
+}
+
+#trail.hub .join-well {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: calc(52 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+#trail.hub .join-well:focus-within {
+  border-color: var(--ink-text);
+}
+
+#trail.hub #join-code {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink-cream);
+  font: 600 max(16px, calc(17 * var(--u))) Sora, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  outline: none;
+}
+
+#trail.hub #join-code::placeholder {
+  color: #6f6858;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#trail.hub #join-error {
+  margin: 0;
+  min-height: 1.3em;
+  font: 600 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: #ff6e61;
+}
+
+#trail.hub #practice-setup {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+}
+
+#trail.hub .setup-rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: calc(14 * var(--u)) calc(16 * var(--u));
+}
+
+#trail.hub .setup-label {
+  font: 500 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#trail.hub .setup-rows .tabs {
+  justify-self: start;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #2c261d;
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-well);
+  box-shadow: none;
+}
+
+#trail.hub .setup-rows .tabs button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 calc(16 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  box-shadow: none;
+}
+
+#trail.hub .setup-rows .tabs button:is(.on, [aria-pressed='true']) {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#trail.hub #practice-setup .home-row {
+  justify-content: space-between;
+}
+
+#trail.hub #practice-setup .home-row .hub-go {
+  margin-left: auto;
+}
+
+/* ----- A phone: the bar a size down, the Lobby the whole width, the board opened from the bar ----- */
+:root.touch #trail.hub .hub-top {
+  gap: calc(10 * var(--u));
+  min-height: calc(50 * var(--u));
+}
+
+:root.touch #trail.hub .hub-logo {
+  display: block;
+  font-size: calc(22 * var(--u));
+}
+
+:root.touch #trail.hub .hub-tabs {
+  gap: calc(10 * var(--u));
+}
+
+:root.touch #trail.hub .hub-tab {
+  font-size: max(12px, calc(13 * var(--u)));
+}
+
+:root.touch #trail.hub .hub-tab.on::after {
+  bottom: calc(7 * var(--u));
+}
+
+:root.touch #trail.hub .hub-meta {
+  gap: calc(10 * var(--u));
+}
+
+:root.touch #trail.hub .hub-chip {
+  padding: 0 calc(12 * var(--u));
+}
+
+:root.touch #trail.hub #trail-bag,
+:root.touch #trail.hub #trail-diff,
+:root.touch #trail.hub .hub-phone {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+  font-size: 0;
+}
+
+:root.touch #trail.hub #trail-diff span {
+  display: none;
+}
+
+:root.touch #trail.hub .hub-profile-text {
+  display: none;
+}
+
+:root.touch #trail.hub #hub-avatar {
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+}
+
+:root.touch #trail.hub .hub-mid {
+  padding: calc(10 * var(--u)) var(--mr) var(--mb) var(--ml);
+}
+
+:root.touch #trail.hub .hub-map {
+  gap: calc(10 * var(--u));
+}
+
+:root.touch .lobby {
+  gap: calc(6 * var(--u));
+  padding: calc(6 * var(--u));
+}
+
+:root.touch .lb-words {
+  left: calc(14 * var(--u));
+  top: calc(10 * var(--u));
+  right: 40%;
+  gap: calc(1 * var(--u));
+}
+
+:root.touch .lb-stamp {
+  font-size: max(11px, calc(13 * var(--u)));
+}
+
+:root.touch #lb-no {
+  font-size: calc(44 * var(--u));
+  -webkit-text-stroke-width: calc(2.5 * var(--u));
+}
+
+:root.touch .lb-name {
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch .lb-text {
+  font-size: max(11px, calc(12 * var(--u)));
+  max-width: calc(230 * var(--u));
+}
+
+:root.touch #lb-boss {
+  right: calc(40 * var(--u));
+  bottom: calc(8 * var(--u));
+  width: calc(120 * var(--u));
+}
+
+:root.touch .lb-foot {
+  gap: calc(10 * var(--u));
+  height: calc(44 * var(--u));
+}
+
+:root.touch .lb-you {
+  display: none;
+}
+
+:root.touch .lb-kit {
+  gap: calc(8 * var(--u));
+  margin-left: calc(4 * var(--u));
+}
+
+:root.touch .lb-cell,
+:root.touch .lb-win-art {
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+}
+
+:root.touch .lb-win-art {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+
+:root.touch .lb-win-art svg {
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+}
+
+:root.touch .lb-vs {
+  padding: 0 calc(10 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+
+:root.touch #lb-foe-name {
+  font-size: calc(18 * var(--u));
+}
+
+:root.touch .lobby-tiles {
+  flex-basis: calc(76 * var(--u));
+  gap: calc(6 * var(--u));
+}
+
+:root.touch .lb-tile-words {
+  padding: calc(3 * var(--u)) calc(6 * var(--u));
+}
+
+:root.touch .lb-tile-words .num {
+  font-size: calc(14 * var(--u));
+}
+
+:root.touch .lb-tile-words span {
+  font-size: max(10px, calc(12 * var(--u)));
+}
+
+:root.touch .lb-tile-lock svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+:root.touch .lb-tile-medal {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+
+:root.touch .lobby-progress {
+  display: none;
+}
+
+/* The board on a phone: opened full from the bar's board key. */
+:root.touch #trail.hub .hub-board {
+  display: none;
+}
+
+:root.touch #trail.hub.show-board .hub-board {
+  display: flex;
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  top: calc(66 * var(--u));
+  bottom: var(--mb);
+  translate: -50% 0;
+  width: min(calc(760 * var(--u)), calc(100vw - var(--ml) - var(--mr)));
+  padding: calc(10 * var(--u)) calc(14 * var(--u));
+  gap: calc(5 * var(--u));
+}
+
+:root.touch #trail.hub .hub-board-head h2 {
+  font-size: calc(24 * var(--u));
+}
+
+:root.touch #trail.hub .hub-board-rows li {
+  height: calc(34 * var(--u));
+}
+
+:root.touch #trail.hub .hub-board-rows li span,
+:root.touch #trail.hub .hub-board-rows em {
+  font-size: calc(16 * var(--u));
+}
+
+:root.touch #trail.hub .hub-board-rows b {
+  font-size: calc(14 * var(--u));
+}
+
+:root.touch #trail.hub .hub-board-you {
+  height: calc(38 * var(--u));
+}
+
+:root.touch #trail.hub .hub-x {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  border: 3px solid var(--ink);
+  border-radius: calc(10 * var(--u));
+  background: #2a241b;
+  box-shadow: 0 4px 0 var(--ink);
+  color: var(--ink-text);
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+}
+
+:root.touch #trail.hub .ink-mode {
+  gap: calc(7 * var(--u));
+  padding: calc(14 * var(--u)) calc(18 * var(--u));
+}
+
+:root.touch #trail.hub .hub-panel-title {
+  font-size: calc(28 * var(--u));
+}
+
+:root.touch #trail.hub .hub-panel-text {
+  font-size: max(12px, calc(14 * var(--u)));
+}
+
+:root.touch #trail.hub .hub-go {
+  min-height: calc(50 * var(--u));
+  font-size: max(14px, calc(17 * var(--u)));
+}
+
+#trail.hub .t-short,
+:root.touch #trail.hub .t-long {
+  display: none;
+}
+
+:root.touch #trail.hub .t-short {
+  display: inline;
+}
+
+/* ----- The bag, full screen (E on the map): your slots and pieces left, you in your stance in the middle, the piece right ----- */
+#squad.loadout:not([hidden]) {
+  background: rgba(11, 10, 8, 0.97);
+}
+
+#squad.loadout .squad-panel {
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  background: radial-gradient(80% 90% at 40% 30%, #1d1913, #0b0a08);
+}
+
+#squad .squad-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  margin-bottom: calc(26 * var(--u));
+}
+
+#squad .squad-head > .key {
+  justify-self: start;
+}
+
+#squad #squad-title {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin: 0;
+  font-size: calc(38 * var(--u));
+}
+
+#squad #squad-title::after {
+  content: '';
+  display: block;
+  width: calc(140 * var(--u));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ink-gold);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+#squad .squad-right {
+  justify-self: end;
+}
+
+#squad #squad-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #2c261d;
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-well);
+  box-shadow: none;
+}
+
+#squad #squad-tabs .tab {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 calc(16 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  box-shadow: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+}
+
+#squad #squad-tabs .tab.on {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#squad.loadout .squad-body {
+  grid-template-columns: calc(470 * var(--u)) minmax(0, 1fr) calc(430 * var(--u));
+  gap: calc(12 * var(--u)) calc(40 * var(--u));
+}
+
+#squad .squad-slots {
+  display: flex;
+  gap: calc(12 * var(--u));
+}
+
+#squad .squad-slot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  min-height: 44px;
+  padding: calc(8 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+  box-shadow: inset 0 1px 0 rgba(255, 241, 184, 0.06);
+  color: var(--ink-text);
+}
+
+#squad .squad-slot.picking {
+  border-color: var(--ink-gold);
+}
+
+#squad .squad-slot .slot-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(48 * var(--u));
+  height: calc(48 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#squad .squad-slot .slot-icon svg {
+  width: 75%;
+  height: 75%;
+}
+
+#squad .squad-slot .slot-name {
+  flex: 1;
+  font: 700 max(12px, calc(14 * var(--u))) / 1.2 Sora, sans-serif;
+  text-align: left;
+}
+
+#squad #squad-roster {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-content: start;
+  gap: calc(12 * var(--u));
+  padding: calc(14 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#squad.dressing #squad-roster {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+#squad #squad-roster .gear-tile {
+  width: 100%;
+  height: calc(76 * var(--u));
+  aspect-ratio: auto;
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+}
+
+#squad #squad-roster .gear-tile :is(svg, canvas) {
+  width: 70%;
+  height: 70%;
+}
+
+#squad #squad-roster .gear-tile:is(.on-k, .on-l, .worn) {
+  border-color: var(--ink-gold);
+  opacity: 1;
+}
+
+#squad #squad-roster .gear-tile:is(.browsing, :focus-visible) {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 3px;
+}
+
+#squad.loadout #squad-you-box {
+  border: 0;
+  background: none;
+}
+
+#squad .squad-fighter figcaption {
+  font: italic 800 calc(30 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+#squad .squad-words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#squad #squad-skill {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  margin: 0;
+}
+
+#squad #squad-skill .card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(86 * var(--u));
+  height: calc(86 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#squad #squad-skill .card-icon svg {
+  width: calc(64 * var(--u));
+  height: calc(64 * var(--u));
+}
+
+.squad-skill-words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+}
+
+.squad-skill-words b {
+  font: italic 800 calc(32 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+}
+
+.squad-skill-words small {
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#squad #squad-text {
+  margin: 0;
+  font: 400 max(14px, calc(17 * var(--u))) / 1.45 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#squad #squad-cd {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  margin: 0;
+  font: 500 max(13px, calc(14 * var(--u))) / 1.4 Sora, sans-serif;
+  color: #a89e88;
+}
+
+#squad #squad-go {
+  justify-self: end;
+  align-self: end;
+}
+
+:root.touch #squad .squad-head {
+  margin-bottom: calc(10 * var(--u));
+}
+
+:root.touch #squad #squad-title {
+  font-size: calc(26 * var(--u));
+  gap: calc(6 * var(--u));
+}
+
+:root.touch #squad #squad-title::after {
+  width: calc(90 * var(--u));
+}
+
+:root.touch #squad.loadout .squad-body {
+  grid-template-columns: calc(300 * var(--u)) minmax(0, 1fr) calc(250 * var(--u));
+  gap: calc(6 * var(--u)) calc(16 * var(--u));
+}
+
+:root.touch #squad #squad-roster {
+  gap: calc(6 * var(--u));
+  padding: calc(8 * var(--u));
+}
+
+:root.touch #squad #squad-roster .gear-tile {
+  height: calc(50 * var(--u));
+}
+
+:root.touch #squad .squad-slot .slot-icon {
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+}
+
+:root.touch #squad #squad-skill .card-icon {
+  width: calc(48 * var(--u));
+  height: calc(48 * var(--u));
+}
+
+:root.touch #squad #squad-skill .card-icon svg {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+
+:root.touch .squad-skill-words b {
+  font-size: calc(20 * var(--u));
+}
+
+:root.touch #squad #squad-text {
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+:root.touch #squad #squad-cd {
+  display: none;
+}
+
+:root.touch #squad .squad-fighter figcaption {
+  font-size: calc(20 * var(--u));
+}
+
+#squad #squad-cd {
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#squad #squad-roster {
+  align-self: start;
+}
+
+#squad #squad-roster .ink-empty {
+  display: grid;
+  place-items: center;
+  height: calc(76 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-pan);
+  opacity: 0.45;
+  color: #6f6858;
+}
+
+#squad #squad-roster .ink-empty svg {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+:root.touch #squad #squad-roster .ink-empty {
+  height: calc(50 * var(--u));
+}
+
+:root.touch #squad kbd {
+  display: none;
+}
+
+/* ----- Choose your difficulty: five cards, the gem, its medal and points in gold; the picked one raised in gold ----- */
+#diff .diff-panel {
+  width: calc(1240 * var(--u));
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  padding: calc(24 * var(--u)) calc(26 * var(--u));
+}
+
+#diff #diff-title {
+  margin: 0;
+  font-size: calc(42 * var(--u));
+}
+
+#diff #diff-title::after {
+  content: none;
+}
+
+#diff #diff-cards {
+  display: flex;
+  gap: calc(14 * var(--u));
+  align-items: stretch;
+}
+
+#diff .diff-card {
+  position: relative;
+  width: calc(220 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  padding: calc(16 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+  box-shadow: inset 0 1px 0 rgba(255, 241, 184, 0.06);
+  color: var(--ink-text);
+  text-align: center;
+  transform: none;
+}
+
+#diff .diff-card.picked {
+  background: #2a241b;
+  border-color: var(--ink-gold);
+  box-shadow: 0 4px 0 #8a6a1c;
+  transform: translateY(calc(-6 * var(--u)));
+}
+
+#diff .diff-card:focus-visible {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 3px;
+}
+
+#diff .diff-medal {
+  width: calc(74 * var(--u));
+  height: calc(74 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: var(--medal-img) center / contain no-repeat;
+  box-shadow: none;
+}
+
+#diff .diff-card b {
+  font: italic 800 calc(28 * var(--u)) / 1.05 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+#diff .diff-card small {
+  font: 700 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#diff .diff-blurb {
+  font: 400 max(12px, calc(14 * var(--u))) / 1.35 Sora, sans-serif;
+  color: #cfc4a6;
+}
+
+#diff .diff-note {
+  margin: 0;
+  font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+:root.touch #diff .diff-panel {
+  width: calc(760 * var(--u));
+  gap: calc(8 * var(--u));
+  padding: calc(12 * var(--u)) calc(14 * var(--u));
+}
+
+:root.touch #diff #diff-title {
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch #diff #diff-cards {
+  gap: calc(8 * var(--u));
+}
+
+:root.touch #diff .diff-card {
+  width: calc(136 * var(--u));
+  gap: calc(4 * var(--u));
+  padding: calc(8 * var(--u));
+}
+
+:root.touch #diff .diff-medal {
+  width: calc(42 * var(--u));
+  height: calc(42 * var(--u));
+}
+
+:root.touch #diff .diff-card b {
+  font-size: calc(18 * var(--u));
+}
+
+:root.touch #diff .diff-blurb {
+  display: none;
+}
+
+/* Every big panel that wore the plaque's corner studs (style.css) takes the kit's panel. */
+:root :is(.menu-panel, .diff-panel, .skip-panel, .card-panel, .end-panel, #trail-info, #trail-action, #detail, #name-box > .box, #account > .box, #results > .box) {
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+}
+
+:root :is(.menu-title, .diff-panel .title, .skip-panel .title)::after {
+  content: none;
+}
+
+/* ----- Your name: one field, its rule, Begin bottom right ----- */
+#name-box .name-panel {
+  width: calc(560 * var(--u));
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  padding: calc(28 * var(--u)) calc(32 * var(--u));
+  text-align: center;
+}
+
+#name-box #name-title {
+  margin: 0;
+  font-size: calc(42 * var(--u));
+}
+
+#name-box .diff-note {
+  font: 500 max(13px, calc(14 * var(--u))) / 1.4 Sora, sans-serif;
+  color: #a89e88;
+}
+
+#name-box .join-well {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  min-height: calc(52 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+#name-box .join-well:focus-within {
+  border-color: var(--ink-text);
+}
+
+#name-box #name-input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: none;
+  color: var(--ink-cream);
+  font: 600 max(16px, calc(17 * var(--u))) Sora, sans-serif;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+#name-box #name-error {
+  margin: 0;
+  min-height: 1.2em;
+  font: 600 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #ff6e61;
+}
+
+#name-box .home-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: calc(12 * var(--u));
+}
+
+#name-box #name-go {
+  margin-left: auto;
+}
+
+:root.touch #name-box .name-panel {
+  width: calc(460 * var(--u));
+  gap: calc(7 * var(--u));
+  padding: calc(14 * var(--u)) calc(18 * var(--u));
+}
+
+:root.touch #name-box #name-title {
+  font-size: calc(28 * var(--u));
+}
+
+#trail.hub #create {
+  width: 100%;
+}
+
+#trail.hub #join-code {
+  text-align: left;
+}
+
+#trail.hub .setup-label {
+  justify-self: start;
+}
+
+#trail.hub #practice-setup .home-row {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+
+#trail.hub #practice-setup .home-row {
+  width: 100%;
+}
+
+#trail.hub .setup-rows .tabs button {
+  white-space: nowrap;
+}
+
+#trail.hub .hub-panel[data-pane='practice'] {
+  --pane-w: calc(700 * var(--u));
+}
+
+:root.touch #trail.hub .hub-x {
+  padding: 0 calc(14 * var(--u));
+}
+
+/* ----- The bag's Clothes tab: parts | pieces and their words | you | your rune ----- */
+#squad.loadout.dressing .squad-body {
+  grid-template-columns: calc(250 * var(--u)) calc(360 * var(--u)) minmax(0, 1fr) calc(300 * var(--u));
+}
+
+#squad.loadout.dressing #squad-parts {
+  grid-column: 1;
+  grid-row: 1 / 4;
+}
+
+#squad.loadout.dressing #squad-roster {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+#squad.loadout.dressing .squad-words {
+  grid-column: 2;
+  grid-row: 2 / 4;
+}
+
+#squad.loadout.dressing .squad-vs {
+  grid-column: 3;
+}
+
+#squad.loadout.dressing #squad-rune-card {
+  grid-column: 4;
+  grid-row: 1 / 3;
+  align-self: start;
+}
+
+#squad.loadout.dressing #squad-go {
+  grid-column: 4;
+}
+
+#squad-parts {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+}
+
+#squad .squad-part {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  min-height: max(44px, calc(62 * var(--u)));
+  padding: 0 calc(10 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+  color: var(--ink-text);
+  text-align: left;
+}
+
+#squad .squad-part.on {
+  border-color: var(--ink-gold);
+}
+
+#squad .squad-part:focus-visible {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 2px;
+}
+
+.squad-part-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.squad-part-art canvas {
+  width: 86%;
+  height: 86%;
+}
+
+.squad-part span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.squad-part small {
+  font: 500 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+.squad-part b {
+  font: 700 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+}
+
+#squad.dressing #squad-roster .gear-tile {
+  height: calc(92 * var(--u));
+}
+
+#squad.dressing #squad-skill {
+  font: 700 max(14px, calc(20 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#squad.dressing #squad-text {
+  font-size: max(13px, calc(14 * var(--u)));
+  color: #a89e88;
+}
+
+#squad-rune-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  padding: calc(14 * var(--u));
+  text-align: center;
+}
+
+#squad-rune-card[hidden] {
+  display: none;
+}
+
+#squad-rune-card small {
+  font: 500 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+.squad-rune-well {
+  display: grid;
+  place-items: center;
+  width: calc(100 * var(--u));
+  height: calc(100 * var(--u));
+  border-radius: 50%;
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.squad-rune-well canvas {
+  width: calc(80 * var(--u));
+  height: calc(80 * var(--u));
+}
+
+#squad-rune-card b {
+  font: 700 max(13px, calc(18 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#squad-rune-card p {
+  margin: 0;
+  font: 500 max(12px, calc(14 * var(--u))) / 1.35 Sora, sans-serif;
+  color: #a89e88;
+}
+
+:root.touch #squad.loadout.dressing .squad-body {
+  grid-template-columns: calc(170 * var(--u)) calc(210 * var(--u)) minmax(0, 1fr) calc(150 * var(--u));
+}
+
+:root.touch #squad .squad-part {
+  min-height: calc(38 * var(--u));
+}
+
+:root.touch .squad-part-art {
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+}
+
+:root.touch #squad.dressing #squad-roster .gear-tile {
+  height: calc(50 * var(--u));
+}
+
+:root.touch #squad-rune-card p {
+  display: none;
+}
+
+:root.touch .squad-rune-well {
+  width: calc(56 * var(--u));
+  height: calc(56 * var(--u));
+}
+
+:root.touch .squad-rune-well canvas {
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+}
+
+/* You stand mid-screen in the bag, your name under you (the mockup's). */
+#squad.loadout #squad-you-box {
+  justify-content: center;
+}
+
+#squad.loadout #squad-you-box canvas {
+  flex: 0 0 auto;
+  width: 100%;
+  height: min(100%, calc(470 * var(--u)));
+}
+
+/* ===================== Stage 4: Choose your hero (PvP, Practice) ===================== */
+#pick:not([hidden]) {
+  justify-content: flex-start;
+  gap: calc(16 * var(--u));
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  background: rgba(8, 7, 6, 0.72);
+}
+
+#pick .pick-head {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(16 * var(--u));
+  margin: 0;
+}
+
+#pick .pick-head .title {
+  margin: 0;
+  font-size: calc(44 * var(--u));
+  -webkit-text-stroke: 0;
+}
+
+#pick #pick-tabs {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #2c261d;
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-well);
+  box-shadow: none;
+}
+
+#pick #pick-tabs .tab {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 calc(16 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  box-shadow: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+}
+
+#pick #pick-tabs .tab:is(.on, [aria-selected='true']) {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#pick .clock {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: italic 800 calc(34 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+#pick .pick-body {
+  width: 100%;
+  height: auto;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(20 * var(--u));
+}
+
+#pick #roster {
+  flex: none;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: calc(6 * var(--u));
+}
+
+#pick #roster .tile {
+  flex: 0 0 calc(64 * var(--u));
+  height: calc(64 * var(--u));
+  border: 2px solid transparent;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  transform: none;
+}
+
+#pick #roster .tile-art {
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: calc(6 * var(--u));
+  background: none;
+}
+
+#pick #roster .tile-name,
+#pick #roster .tile kbd {
+  display: none;
+}
+
+#pick #roster .tile:hover {
+  background: rgba(255, 241, 184, 0.06);
+}
+
+#pick #roster .tile.browsing {
+  border-color: var(--ink-gold);
+  background: #2a241b;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+#pick #roster .tile:focus-visible {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 2px;
+}
+
+#pick .pick-pair {
+  width: calc(1270 * var(--u));
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(60 * var(--u)) minmax(0, 1fr);
+  gap: calc(12 * var(--u));
+  align-items: stretch;
+}
+
+#pick .pick-vs {
+  display: grid;
+  place-items: center;
+  border-radius: calc(8 * var(--u));
+  background: var(--ink);
+  font: italic 800 calc(26 * var(--u)) / 1 'Barlow Condensed', Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#pick :is(.pick-k, .pick-l) {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+  padding: calc(22 * var(--u)) calc(26 * var(--u));
+}
+
+#pick .pick-label {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin: 0;
+  font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#pick .pick-who {
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--u));
+}
+
+#pick .pick-face {
+  flex: none;
+  width: calc(110 * var(--u));
+  height: calc(110 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+#pick #detail-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+#pick .pick-who-words {
+  flex: 1;
+  min-width: 0;
+}
+
+#pick #detail-name {
+  margin: 0;
+  font: italic 800 calc(40 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+#pick #detail-sub {
+  margin: calc(4 * var(--u)) 0 0;
+  font: 500 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#pick .pick-gear-cell {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(64 * var(--u));
+  height: calc(64 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+}
+
+#pick .pick-gear-cell svg {
+  width: 72%;
+  height: 72%;
+}
+
+#pick #pick-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+#pick #pick-rows div {
+  display: grid;
+  grid-template-columns: calc(112 * var(--u)) 1fr;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  min-height: calc(44 * var(--u));
+  padding: calc(6 * var(--u)) 0;
+  border-top: 1px solid #2a241b;
+}
+
+#pick #pick-rows span {
+  font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#pick #pick-rows b {
+  font: 700 max(13px, calc(16 * var(--u))) / 1.35 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#pick #bag {
+  display: grid;
+  grid-template-columns: repeat(9, calc(52 * var(--u)));
+  gap: calc(8 * var(--u));
+}
+
+#pick #bag .gear-tile {
+  width: calc(52 * var(--u));
+  height: calc(52 * var(--u));
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: calc(9 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 3px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+}
+
+#pick #bag .gear-tile svg {
+  width: 76%;
+  height: 76%;
+}
+
+#pick #bag .gear-tile.on-l {
+  border-color: var(--ink-gold);
+}
+
+#pick #bag .gear-tile.on-k,
+#pick #bag .gear-tile:disabled {
+  opacity: 0.35;
+}
+
+#pick #bag .gear-tile:is(:hover, :focus-visible) {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 2px;
+}
+
+#pick .pick-l-about {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  padding-top: calc(16 * var(--u));
+  border-top: 1px solid #2a241b;
+}
+
+#pick #l-name {
+  margin: 0;
+  font: italic 800 calc(30 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+#pick #l-name:empty,
+#pick #l-sub:empty {
+  display: none;
+}
+
+#pick #l-sub {
+  margin: 0;
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#pick #l-text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(5 * var(--u));
+  margin: 0;
+  font: 400 max(13px, calc(16 * var(--u))) / 1.45 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+/* The foot: leave and the controls left, the note between, Lock in bottom right. */
+#pick .pick-foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  margin: 0;
+}
+
+#pick #pick-note {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font: 500 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#pick #lock {
+  margin-left: auto;
+}
+
+#pick .room-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(8 * var(--u));
+  padding: calc(8 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#pick .room-chip:empty {
+  display: none;
+}
+
+/* A phone: the heroes a size down, the two panels lower, no keycaps. */
+:root.touch #pick:not([hidden]) {
+  gap: calc(8 * var(--u));
+}
+
+:root.touch #pick .pick-head .title {
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch #pick .clock {
+  font-size: calc(24 * var(--u));
+}
+
+:root.touch #pick .pick-body {
+  gap: calc(8 * var(--u));
+}
+
+:root.touch #pick #roster .tile {
+  flex-basis: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+}
+
+:root.touch #pick .pick-pair {
+  grid-template-columns: minmax(0, 1fr) calc(36 * var(--u)) minmax(0, 1fr);
+  gap: calc(8 * var(--u));
+}
+
+:root.touch #pick :is(.pick-k, .pick-l) {
+  gap: calc(6 * var(--u));
+  padding: calc(10 * var(--u)) calc(12 * var(--u));
+}
+
+:root.touch #pick .pick-label kbd {
+  display: none;
+}
+
+:root.touch #pick .pick-face {
+  width: calc(50 * var(--u));
+  height: calc(50 * var(--u));
+}
+
+:root.touch #pick #detail-name {
+  font-size: calc(22 * var(--u));
+}
+
+:root.touch #pick .pick-gear-cell {
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+}
+
+:root.touch #pick #pick-rows div {
+  grid-template-columns: calc(70 * var(--u)) 1fr;
+  min-height: calc(26 * var(--u));
+  padding: calc(2 * var(--u)) 0;
+}
+
+:root.touch #pick #pick-rows b {
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+:root.touch #pick #pick-rows div:last-child {
+  display: none;
+}
+
+:root.touch #pick #bag {
+  grid-template-columns: repeat(7, calc(36 * var(--u)));
+  gap: calc(5 * var(--u));
+}
+
+:root.touch #pick #bag .gear-tile {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+
+:root.touch #pick .pick-l-about {
+  padding-top: calc(6 * var(--u));
+}
+
+:root.touch #pick #l-name {
+  font-size: calc(18 * var(--u));
+}
+
+:root.touch #pick #l-text {
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+:root.touch #pick #pick-note {
+  display: none;
+}
+
+#pick #bag {
+  flex: none;
+  grid-template-rows: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#pick .pick-body {
+  flex: 0 0 auto;
+}
+
+#pick .pick-foot {
+  margin-top: auto;
+}
+
+#pick #detail-name,
+#pick #l-name {
+  text-transform: none;
+}
+
+:root.touch #pick #pick-tabs {
+  position: static;
+  translate: none;
+}
+
+:root.touch #pick .pick-head {
+  justify-content: flex-start;
+}
+
+:root.touch #pick .clock {
+  margin-left: auto;
+}
+
+/* ===================== Stage 5: Settings and the phone layout editor ===================== */
+#settings .settings-panel {
+  width: calc(1080 * var(--u));
+  max-width: 100%;
+  max-height: calc(100vh - 2 * var(--mt));
+  gap: calc(18 * var(--u));
+  padding: calc(24 * var(--u)) calc(28 * var(--u));
+}
+
+#settings .settings-head {
+  gap: calc(20 * var(--u));
+}
+
+#settings .settings-head .title {
+  margin: 0;
+  font-size: calc(44 * var(--u));
+  -webkit-text-stroke: 0;
+}
+
+#settings .settings-head .tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #2c261d;
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-well);
+  box-shadow: none;
+  margin-right: auto;
+}
+
+#settings .set-tab {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 calc(16 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  box-shadow: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  outline: none;
+}
+
+#settings .set-tab.on {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#settings .set-tab:focus-visible {
+  outline: 2px solid var(--ink-cream);
+  outline-offset: 2px;
+}
+
+#settings .set-part {
+  gap: calc(14 * var(--u));
+}
+
+#settings .set-top {
+  min-height: calc(54 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+}
+
+#settings #pad-status {
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+/* Controller on/off as a switch: gold with the knob right when on. */
+#settings #pad-on {
+  position: relative;
+  min-height: 44px;
+  padding: 0 calc(76 * var(--u)) 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  opacity: 1;
+}
+
+#settings #pad-on::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: calc(58 * var(--u));
+  height: calc(32 * var(--u));
+  translate: 0 -50%;
+  border: 3px solid var(--ink);
+  border-radius: calc(16 * var(--u));
+  background: #2a241b;
+}
+
+#settings #pad-on::after {
+  content: '';
+  position: absolute;
+  right: calc(30 * var(--u));
+  top: 50%;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  translate: 0 -50%;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink-dim);
+  margin: 0;
+  box-shadow: none;
+  min-width: 0;
+  padding: 0;
+}
+
+#settings #pad-on[aria-pressed='true']::before {
+  background: var(--ink-gold);
+}
+
+#settings #pad-on[aria-pressed='true']::after {
+  right: calc(6 * var(--u));
+  background: var(--ink-cream);
+}
+
+#settings .pad-pic text {
+  fill: #a89e88;
+  font: 600 15px Sora, sans-serif;
+}
+
+#settings .pad-pic .pp-btn {
+  fill: var(--ink-text);
+}
+
+#settings .pp-body {
+  fill: #2a241b;
+  stroke: var(--ink);
+}
+
+#settings .set-binds {
+  gap: calc(6 * var(--u)) calc(16 * var(--u));
+  padding: calc(6 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+}
+
+#settings .set-row {
+  min-height: max(44px, calc(46 * var(--u)));
+  padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(4 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background: #141210;
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#settings .set-slot {
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  border: 0;
+  background: none;
+  color: var(--ink-text);
+}
+
+#settings .set-slot:is(:hover, :focus-visible) {
+  outline: 2px solid var(--ink-cream);
+  outline-offset: -4px;
+  border-radius: calc(8 * var(--u));
+}
+
+#settings .set-slot.waiting {
+  background: var(--ink-gold);
+  color: var(--ink-pan);
+  border-radius: calc(8 * var(--u));
+}
+
+#settings .set-slot kbd {
+  min-width: calc(26 * var(--u));
+  height: calc(24 * var(--u));
+  font-size: max(11px, calc(13 * var(--u)));
+}
+
+#settings .set-fixed {
+  font: 600 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#settings .set-note {
+  font: 500 max(13px, calc(14 * var(--u))) / 1.45 Sora, sans-serif;
+  color: #a89e88;
+}
+
+#settings .set-part[data-part='phone'] .set-note {
+  max-width: 62ch;
+  font-size: max(14px, calc(17 * var(--u)));
+  color: var(--ink-text);
+}
+
+#settings .set-part .home-row {
+  display: flex;
+  gap: calc(12 * var(--u));
+}
+
+:root.touch #settings .settings-panel {
+  width: calc(760 * var(--u));
+  gap: calc(8 * var(--u));
+  padding: calc(12 * var(--u)) calc(16 * var(--u));
+}
+
+:root.touch #settings .settings-head .title {
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch #settings .settings-head {
+  gap: calc(10 * var(--u));
+}
+
+/* The layout editor's bar: one ink panel along the top, sliders in gold with a cream knob. */
+#touch-edit .te-bar {
+  top: calc(var(--mt) + 2px);
+  gap: calc(14 * var(--u));
+  padding: calc(10 * var(--u)) calc(16 * var(--u));
+  font: 700 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+}
+
+#touch-edit #te-name {
+  min-width: calc(60 * var(--u));
+  color: var(--ink-gold);
+}
+
+#touch-edit .te-bar label {
+  color: var(--ink-text);
+}
+
+#touch-edit .te-bar input[type='range'] {
+  width: calc(90 * var(--u));
+  accent-color: var(--ink-gold);
+}
+
+#touch-edit #te-pick {
+  border: 3px dashed var(--ink-gold);
+  border-radius: 50%;
+}
+
+/* Editing the phone layout: #stage is fixed (its own stacking), so the controls inside it could never rise over body::before's dim.
+   The arena dims instead, the stage rises over the menus, and the fight menu hides while you edit. */
+:root.edit-touch body::before {
+  display: none;
+}
+
+:root.edit-touch #stage {
+  z-index: 59;
+}
+
+:root.edit-touch #game {
+  filter: brightness(0.3);
+}
+
+:root.edit-touch #menu {
+  visibility: hidden;
+}
+
+#settings .set-part .home-row {
+  justify-content: flex-start;
+}
+
+/* Turn your phone sideways (the mockup's): the ink ground, a cream phone outline turning, the title in Tourney. */
+@media (orientation: portrait) {
+  :root.touch #rotate {
+    gap: 16px;
+    background: radial-gradient(80% 60% at 50% 30%, #1d1913, #0b0a08);
+  }
+
+  :root.touch #rotate .rotate-title {
+    font-size: 32px;
+    -webkit-text-stroke: 0;
+    color: var(--ink-cream);
+    text-shadow: 0 3px 0 var(--ink);
+  }
+
+  :root.touch #rotate p {
+    font: 500 14px Sora, sans-serif;
+    color: #a89e88;
+  }
+
+  :root.touch #rotate .rotate-phone {
+    width: 80px;
+    height: 136px;
+    border: 5px solid var(--ink-cream);
+    border-radius: 18px;
+    box-shadow: 0 0 0 3px var(--ink);
+    margin-bottom: 24px;
+  }
+}
+
+/* ===================== Stage 6: accounts ===================== */
+#account:not([hidden]) {
+  display: flex;
+  z-index: 45;
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  background: rgba(8, 7, 6, 0.86);
+}
+
+#account .account-panel {
+  position: relative;
+  width: calc(640 * var(--u));
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+  padding: calc(28 * var(--u)) calc(40 * var(--u));
+  color: var(--ink-text);
+  font: 500 max(13px, calc(15 * var(--u))) / 1.45 Sora, sans-serif;
+}
+
+#account .account-panel[data-part='start'],
+#account .account-panel[data-part='out'] {
+  width: calc(520 * var(--u));
+}
+
+#account .account-panel[data-part='in'] {
+  width: calc(1000 * var(--u));
+}
+
+#account .acct-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(12 * var(--u));
+}
+
+#account #account-title {
+  margin: 0;
+  font-size: calc(40 * var(--u));
+  text-align: left;
+}
+
+#account .acct-close {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a89e88;
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  cursor: pointer;
+}
+
+#account .acct-close:hover {
+  color: var(--ink-text);
+}
+
+#account .account-part:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  width: 100%;
+}
+
+#account .account-form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  align-items: stretch;
+}
+
+#account .acct-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: calc(6 * var(--u));
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+  text-align: left;
+}
+
+#account .acct-label small {
+  font-weight: 500;
+  color: #a89e88;
+}
+
+#account .account-input {
+  width: 100%;
+  min-height: calc(52 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.55);
+  color: var(--ink-cream);
+  font: 600 max(16px, calc(17 * var(--u))) Sora, sans-serif;
+  text-align: left;
+  outline: none;
+}
+
+#account .account-input::placeholder {
+  color: #6f6858;
+  font-size: max(15px, calc(16 * var(--u)));
+  letter-spacing: 0;
+}
+
+#account .account-input:focus {
+  border-color: var(--ink-text);
+}
+
+#account .account-input.bad {
+  border-color: #c44a3e;
+}
+
+#account .acct-pw {
+  position: relative;
+  display: block;
+}
+
+#account .acct-pw .account-input {
+  padding-right: calc(52 * var(--u));
+}
+
+#account .acct-eye {
+  position: absolute;
+  right: calc(6 * var(--u));
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: #a89e88;
+  cursor: pointer;
+}
+
+#account .acct-eye svg {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+#account .acct-eye.on {
+  color: var(--ink-gold);
+}
+
+#account .acct-says,
+#account .acct-caps {
+  margin: 0;
+  min-height: 1.3em;
+  font: 600 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#account .acct-says.ok {
+  color: var(--ink-text);
+}
+
+#account .acct-says.ok::before {
+  content: '✓ ';
+  color: var(--ink-gold);
+}
+
+#account .acct-says.bad,
+#account #account-error {
+  color: #ff6e61;
+}
+
+#account .acct-caps::before {
+  content: '⇪ ';
+  color: var(--ink-gold);
+}
+
+#account #account-error {
+  margin: 0;
+  min-height: 0;
+  font: 600 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+}
+
+#account #account-error:empty {
+  display: none;
+}
+
+#account .acct-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(18 * var(--u));
+}
+
+#account .acct-pair > div {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+}
+
+#account .acct-strength {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+}
+
+#account .acct-strength i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: #2a241b;
+}
+
+#account .acct-strength small {
+  min-width: calc(50 * var(--u));
+  text-align: right;
+  font: 600 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#account .acct-strength[data-n='1'] i:nth-child(-n + 1) {
+  background: #e8453a;
+}
+
+#account .acct-strength[data-n='2'] i:nth-child(-n + 2),
+#account .acct-strength[data-n='3'] i:nth-child(-n + 3),
+#account .acct-strength[data-n='4'] i {
+  background: var(--ink-gold);
+}
+
+#account .acct-wide {
+  width: 100%;
+  margin-top: calc(6 * var(--u));
+}
+
+#account .acct-link {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-text);
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #6f6858;
+  cursor: pointer;
+}
+
+#account .acct-link:hover {
+  text-decoration-color: var(--ink-gold);
+}
+
+#account .acct-red {
+  color: #ff6e61;
+  text-decoration: none;
+}
+
+#account .acct-g svg,
+#account .acct-google svg {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+#account .acct-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 calc(10 * var(--u));
+  margin: 0;
+  color: #a89e88;
+  font-size: max(13px, calc(15 * var(--u)));
+}
+
+#account .acct-bar {
+  width: 1px;
+  height: calc(18 * var(--u));
+  margin: 0 calc(10 * var(--u));
+  background: #3a332a;
+}
+
+#account .acct-privacy,
+#account .acct-fine {
+  margin: 0;
+  padding-top: calc(12 * var(--u));
+  text-align: center;
+  font: 500 max(12px, calc(14 * var(--u))) / 1.5 Sora, sans-serif;
+  color: #a89e88;
+}
+
+#account .acct-privacy {
+  border-top: 2px solid #2a241b;
+}
+
+#account .acct-note {
+  margin: 0;
+  color: #a89e88;
+  text-align: left;
+}
+
+#account .acct-guest {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin: 0;
+  padding: calc(10 * var(--u)) calc(16 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  font-size: max(13px, calc(15 * var(--u)));
+}
+
+#account .acct-guest[hidden] {
+  display: none;
+}
+
+#account .acct-guest svg {
+  flex: none;
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+  fill: none;
+  stroke: var(--ink-gold);
+  stroke-width: 1.8;
+}
+
+#account .acct-guest b {
+  color: var(--ink-cream);
+}
+
+#account .acct-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(12 * var(--u));
+  margin-top: calc(6 * var(--u));
+}
+
+/* The first card: centred, the crest, the word, one line, Google white, your name, guest as a link. */
+#account .acct-start:not([hidden]) {
+  align-items: center;
+  text-align: center;
+  gap: calc(14 * var(--u));
+}
+
+#account .acct-crest {
+  width: calc(76 * var(--u));
+  height: calc(76 * var(--u));
+  border-radius: calc(16 * var(--u));
+}
+
+#account .acct-word {
+  font: italic 800 calc(40 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+#account .acct-lead {
+  margin: 0;
+  font-size: max(14px, calc(17 * var(--u)));
+  color: #cfc4a6;
+}
+
+#account .acct-google {
+  width: 100%;
+  min-height: calc(48 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: #fff;
+  color: #1f1f1f;
+  box-shadow: 0 4px 0 var(--ink);
+  font: 700 max(14px, calc(17 * var(--u))) Sora, sans-serif;
+  cursor: pointer;
+}
+
+#account .acct-google:focus-visible {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 3px;
+}
+
+#account #account-to-name svg {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+/* The recovery code: four fours, big, in a well. */
+#account .acct-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: calc(8 * var(--u)) 0;
+  padding: calc(14 * var(--u)) 0;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  user-select: all;
+}
+
+#account .acct-code b {
+  flex: 1;
+  text-align: center;
+  font: 800 calc(30 * var(--u)) / 1 Sora, sans-serif;
+  letter-spacing: 0.14em;
+  color: var(--ink-cream);
+}
+
+#account .acct-code i {
+  font-style: normal;
+  color: #6f6858;
+}
+
+#account .acct-check {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#account .acct-check input {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  accent-color: var(--ink-text);
+}
+
+#account #rec-go:disabled {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: default;
+}
+
+/* Welcome: you on the left in your stance, the words right. The panel goes full width for it. */
+#account .account-panel[data-part='welcome'] {
+  width: calc(1500 * var(--u));
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+#account .acct-welcome:not([hidden]) {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(40 * var(--u));
+}
+
+#account #welcome-art {
+  flex: 0 0 calc(620 * var(--u));
+  height: calc(460 * var(--u));
+}
+
+#account .acct-welcome-words {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(10 * var(--u));
+}
+
+#account .acct-stamp {
+  padding: calc(2 * var(--u)) calc(8 * var(--u));
+  border: 2px solid var(--ink-gold);
+  border-radius: calc(5 * var(--u));
+  font: 800 max(13px, calc(15 * var(--u))) 'Barlow Condensed', Sora, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+}
+
+#account .acct-hi {
+  margin: 0;
+  font: 700 calc(26 * var(--u)) Sora, sans-serif;
+  color: #cfc4a6;
+}
+
+#account #welcome-name {
+  font: italic 800 calc(110 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  -webkit-text-stroke: calc(4 * var(--u)) var(--ink);
+  paint-order: stroke fill;
+}
+
+#account .acct-rule {
+  width: calc(160 * var(--u));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ink-gold);
+}
+
+#account .acct-cards {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  width: 100%;
+  margin-top: calc(12 * var(--u));
+}
+
+#account .acct-cards > div {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  padding: calc(12 * var(--u)) calc(16 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+}
+
+#account .acct-cards > div > :first-child {
+  flex: none;
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+  padding: calc(8 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background: var(--ink-well);
+  fill: none;
+  stroke: var(--ink-gold);
+  stroke-width: 2.4;
+  box-sizing: border-box;
+  background-origin: content-box;
+}
+
+#account .acct-cards span {
+  display: flex;
+  flex-direction: column;
+}
+
+#account .acct-cards b {
+  font: 700 max(14px, calc(17 * var(--u))) Sora, sans-serif;
+}
+
+#account .acct-cards small {
+  font: 500 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#account .acct-welcome .acct-foot {
+  justify-content: flex-start;
+  margin-top: calc(20 * var(--u));
+}
+
+/* Your account: you on the left, a row per setting on the right. */
+#account .acct-in:not([hidden]) {
+  flex-direction: row;
+  gap: calc(60 * var(--u));
+}
+
+#account .acct-me {
+  flex: 0 0 calc(240 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(8 * var(--u));
+}
+
+#account #acct-face {
+  width: calc(120 * var(--u));
+  height: calc(120 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #2a241b;
+  box-shadow: 0 0 0 2px #3a332a;
+}
+
+#account #acct-me-name {
+  font: italic 800 calc(32 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#account .acct-me-rank {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  font-weight: 700;
+}
+
+#account .acct-me dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(12 * var(--u)) calc(24 * var(--u));
+  width: 100%;
+  margin: calc(16 * var(--u)) 0 0;
+}
+
+#account .acct-me dl div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#account .acct-me dd {
+  margin: 0;
+  font: italic 800 calc(28 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+}
+
+#account .acct-me dt {
+  font-size: max(12px, calc(14 * var(--u)));
+  color: #a89e88;
+}
+
+#account .acct-rows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+#account .acct-row {
+  display: grid;
+  grid-template-columns: calc(160 * var(--u)) 1fr auto;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  min-height: calc(60 * var(--u));
+  border-bottom: 2px solid #2a241b;
+}
+
+#account .acct-row:first-child {
+  border-top: 2px solid #2a241b;
+}
+
+#account .acct-row[hidden] {
+  display: none;
+}
+
+#account .acct-row > span {
+  color: #a89e88;
+  font-weight: 600;
+}
+
+#account .acct-row > b {
+  font: 600 max(14px, calc(17 * var(--u))) Sora, sans-serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#account .acct-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  min-height: 44px;
+  padding: 0 calc(12 * var(--u));
+  border: 0;
+  background: none;
+  color: var(--ink-text);
+  font: 700 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  cursor: pointer;
+}
+
+#account .acct-tag::before {
+  content: '';
+  position: absolute;
+}
+
+#account .acct-tag {
+  position: relative;
+  outline: 2px solid #3a332a;
+  outline-offset: -8px;
+  border-radius: calc(12 * var(--u));
+}
+
+#account .acct-tag:hover,
+#account .acct-tag:focus-visible {
+  outline-color: var(--ink-text);
+}
+
+#account .acct-edit:not([hidden]) {
+  display: flex;
+  gap: calc(10 * var(--u));
+  padding: calc(10 * var(--u)) 0;
+  border-bottom: 2px solid #2a241b;
+}
+
+#account .acct-edit .account-input {
+  min-height: 44px;
+}
+
+#account .acct-edit .acct-pw {
+  flex: 1;
+}
+
+#account .acct-rows .acct-foot {
+  margin-top: calc(18 * var(--u));
+}
+
+#account .acct-danger {
+  background: #3a1512;
+  color: #ffb3a8;
+}
+
+#account .acct-save .home-key-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+#account .acct-save small {
+  font-size: max(11px, calc(12 * var(--u)));
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+/* A phone: the same screens a size down; pairs side by side, the account page stacked. */
+:root.touch #account .account-panel {
+  width: calc(600 * var(--u));
+  gap: calc(6 * var(--u));
+  padding: calc(12 * var(--u)) calc(18 * var(--u));
+}
+
+:root.touch #account #account-title {
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch #account .account-input {
+  min-height: 44px;
+}
+
+:root.touch #account .account-form {
+  gap: calc(4 * var(--u));
+}
+
+:root.touch #account .acct-label {
+  margin-top: calc(2 * var(--u));
+}
+
+:root.touch #account .acct-code b {
+  font-size: calc(22 * var(--u));
+}
+
+:root.touch #account .account-panel[data-part='in'] {
+  width: calc(760 * var(--u));
+}
+
+:root.touch #account .acct-in:not([hidden]) {
+  gap: calc(20 * var(--u));
+}
+
+:root.touch #account .acct-me {
+  flex-basis: calc(150 * var(--u));
+}
+
+:root.touch #account #acct-face {
+  width: calc(64 * var(--u));
+  height: calc(64 * var(--u));
+}
+
+:root.touch #account .acct-me dl {
+  margin-top: calc(4 * var(--u));
+  gap: calc(6 * var(--u));
+}
+
+:root.touch #account .acct-row {
+  grid-template-columns: calc(110 * var(--u)) 1fr auto;
+  min-height: calc(44 * var(--u));
+}
+
+:root.touch #account #welcome-art {
+  flex-basis: calc(260 * var(--u));
+  height: calc(240 * var(--u));
+}
+
+:root.touch #account #welcome-name {
+  font-size: calc(48 * var(--u));
+}
+
+:root.touch #account .acct-cards > div:nth-child(3) {
+  display: none;
+}
+
+:root.touch #account .acct-start:not([hidden]) {
+  gap: calc(6 * var(--u));
+}
+
+:root.touch #account .acct-crest {
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+  border-radius: calc(9 * var(--u));
+}
+
+:root.touch #account .acct-word {
+  font-size: calc(24 * var(--u));
+}
+
+:root.touch #account .acct-lead {
+  font-size: max(12px, calc(13 * var(--u)));
+}
+
+:root.touch #account .acct-google {
+  min-height: 44px;
+}
+
+:root.touch #account .acct-fine,
+:root.touch #account .acct-privacy {
+  padding-top: calc(4 * var(--u));
+}
+
+/* Name and email stack on a PC, sit side by side on a phone (2 x 2 with the passwords). */
+#account .acct-pair-ph {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+}
+
+:root.touch #account .acct-pair-ph {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(14 * var(--u));
+}
+
+:root.touch #account #make-guest,
+:root.touch #account #make-pass-says {
+  display: none;
+}
+
+:root.touch #account .acct-says {
+  min-height: 0;
+}
+
+#account .account-part:not([hidden]):not(.acct-start) {
+  align-items: stretch;
+}
+
+#account .acct-cards > div > .lb-gem {
+  background: var(--medal-img, url('ranks/gem-1.png')) center / 72% no-repeat, var(--ink-well);
+}
+
+/* ===================== Stage 7: tips with their clip, the gear lesson, a found piece ===================== */
+#card:not([hidden]) {
+  align-items: center;
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  background: rgba(8, 7, 6, 0.74);
+}
+
+#card .card-panel {
+  width: calc(700 * var(--u));
+  max-width: 100%;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  padding: calc(24 * var(--u)) calc(30 * var(--u));
+  text-align: center;
+}
+
+#card #card-title,
+#bag-lesson #lesson-title,
+#found #found-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin: 0;
+  font-size: calc(38 * var(--u));
+  -webkit-text-stroke: 0;
+}
+
+#card #card-title::after,
+#bag-lesson #lesson-title::after {
+  content: '';
+  display: block;
+  width: calc(42 * var(--u));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ink-gold);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+.tip-clip {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border: 3px solid var(--ink);
+  border-radius: calc(10 * var(--u));
+  background: #0e141c;
+  object-fit: cover;
+}
+
+.tip-clip[hidden] {
+  display: none;
+}
+
+#card #card-text,
+#bag-lesson #lesson-text,
+#found #found-text {
+  margin: 0;
+  font: 500 max(14px, calc(17 * var(--u))) / 1.45 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#card #card-ok,
+#bag-lesson #lesson-next,
+#found #found-ok {
+  align-self: center;
+}
+
+#bag-lesson:not([hidden]),
+#found:not([hidden]) {
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  background: rgba(8, 7, 6, 0.72);
+}
+
+#bag-lesson .lesson-panel,
+#found .lesson-panel {
+  width: calc(560 * var(--u));
+  max-width: 100%;
+  gap: calc(12 * var(--u));
+  padding: calc(28 * var(--u)) calc(32 * var(--u));
+}
+
+#bag-lesson:has(#lesson-clip:not([hidden])) .lesson-panel {
+  width: calc(700 * var(--u));
+}
+
+#bag-lesson .lesson-art[hidden] {
+  display: none;
+}
+
+#bag-lesson .lesson-dots i {
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  border: 2px solid #3a332a;
+  background: none;
+}
+
+#bag-lesson .lesson-dots i.on {
+  width: calc(22 * var(--u));
+  border-color: var(--ink);
+  border-radius: 4px;
+  background: var(--ink-gold);
+}
+
+#found .found-kicker {
+  align-self: center;
+  margin: 0;
+  padding: calc(2 * var(--u)) calc(8 * var(--u));
+  border: 2px solid var(--ink-gold);
+  border-radius: calc(5 * var(--u));
+  font: 800 max(13px, calc(15 * var(--u))) 'Barlow Condensed', Sora, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+}
+
+#found .found-hint {
+  margin: 0;
+  font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#found .lesson-tile,
+#bag-lesson .lesson-tile {
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#bag-lesson .lesson-tile.on {
+  border-color: var(--ink-gold);
+}
+
+:root.touch #card .card-panel,
+:root.touch #bag-lesson .lesson-panel {
+  width: calc(560 * var(--u));
+  gap: calc(6 * var(--u));
+  padding: calc(10 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u));
+}
+
+:root.touch .tip-clip {
+  aspect-ratio: auto;
+  height: calc(170 * var(--u));
+}
+
+:root.touch #card #card-title,
+:root.touch #bag-lesson #lesson-title,
+:root.touch #found #found-title {
+  font-size: calc(24 * var(--u));
+  gap: calc(4 * var(--u));
+}
+
+:root.touch #card #card-text,
+:root.touch #bag-lesson #lesson-text {
+  font-size: max(12px, calc(13 * var(--u)));
+}
+
+/* ----- A film's controls (the mockup's): Skip K and pause as kit keys at the top right margin; the talk keys bottom right ----- */
+#scene-skip,
+#scene-pause,
+#line-skip {
+  top: max(var(--mt), var(--safe-t));
+}
+
+#scene-pause {
+  right: var(--mr);
+}
+
+#scene-skip {
+  right: calc(var(--mr) + 60 * var(--u));
+}
+
+#line-skip {
+  right: var(--mr);
+  top: calc(max(var(--mt), var(--safe-t)) + 60 * var(--u));
+}
+
+body[data-screen='scene'] #scene-skip,
+body.escape[data-screen='play'] #scene-skip {
+  display: inline-flex;
+}
+
+#scene-pause.round-key {
+  width: calc(50 * var(--u));
+  height: calc(50 * var(--u));
+  padding: 0;
+  place-items: center;
+  border: 3px solid var(--ink);
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 3px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+  color: var(--ink-text);
+}
+
+body[data-screen='scene'] #scene-pause,
+body.cinema[data-screen='play'] #scene-pause,
+body.escape[data-screen='play'] #scene-pause {
+  display: grid;
+}
+
+#scene-pause svg {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+
+#talk-keys {
+  right: var(--mr);
+  bottom: var(--mb);
+  gap: calc(10 * var(--u));
+}
+
+#scene-close {
+  bottom: var(--mb);
+}
+
+/* Skip the cutscene? The kit's dialog; Keep watching is the main one (the safe choice), so it's the cream key on the right. */
+#skip-ask .skip-panel {
+  width: calc(540 * var(--u));
+  max-width: 100%;
+  gap: calc(12 * var(--u));
+  padding: calc(28 * var(--u)) calc(32 * var(--u));
+  text-align: center;
+}
+
+#skip-ask #skip-ask-title {
+  margin: 0;
+  font-size: calc(38 * var(--u));
+  -webkit-text-stroke: 0;
+}
+
+#skip-ask #skip-ask-text {
+  margin: 0;
+  font: 500 max(14px, calc(17 * var(--u))) / 1.45 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+:root.touch #scene-pause.round-key {
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+}
+
+:root.touch #scene-skip {
+  right: calc(var(--mr) + 54 * var(--u));
+}
+
+/* ----- Vador's forge (the mockup's): full screen over the dimmed village, the header across the margins ----- */
+#forge {
+  background: rgba(8, 7, 6, 0.8);
+}
+
+#forge .fg-plaque {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  gap: calc(20 * var(--u));
+}
+
+#forge .fg-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+#forge .fg-keys {
+  justify-self: start;
+  font: 500 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#forge .fg-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin: 0;
+  font: italic 800 calc(38 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+  -webkit-text-stroke: 0;
+}
+
+#forge .fg-title::after {
+  width: calc(90 * var(--u));
+  height: 3px;
+  margin: 0;
+  border-radius: 2px;
+  background: var(--ink-gold);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+#forge .fg-purse {
+  justify-self: end;
+  gap: calc(8 * var(--u));
+  padding: calc(10 * var(--u)) calc(16 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+}
+
+#forge .fg-purse small {
+  font: 500 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#forge .fg-coins {
+  font: italic 800 calc(24 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+}
+
+#forge .fg-say {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(10 * var(--u)) calc(20 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-pan);
+  box-shadow: 0 4px 0 var(--ink);
+  font: 500 max(14px, calc(17 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#forge .fg-say b {
+  margin: 0;
+  font: 700 1em Sora, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-gold);
+}
+
+#forge .fg-rack-screen {
+  gap: calc(70 * var(--u));
+  grid-template-rows: auto auto 1fr;
+}
+
+#forge .fg-rack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(24 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#forge .fg-card {
+  width: calc(196 * var(--u));
+  gap: calc(12 * var(--u));
+  padding: calc(16 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+  transform: none;
+}
+
+#forge .fg-card.on {
+  border-color: var(--ink-gold);
+  box-shadow: 0 4px 0 #8a6a1c;
+  transform: translateY(calc(-4 * var(--u)));
+}
+
+#forge .fg-hook {
+  display: none;
+}
+
+#forge .fg-card .fg-icon {
+  display: grid;
+  place-items: center;
+  width: calc(110 * var(--u));
+  height: calc(110 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#forge .fg-card .fg-icon svg {
+  width: 72%;
+  height: 72%;
+}
+
+#forge .fg-card b {
+  font: 700 max(13px, calc(15 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#forge .fg-studs {
+  gap: calc(4 * var(--u));
+}
+
+#forge .fg-stud {
+  width: calc(24 * var(--u));
+  height: calc(8 * var(--u));
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background: #2a241b;
+  box-shadow: none;
+}
+
+#forge .fg-stud.on {
+  background: var(--ink-gold);
+}
+
+#forge .fg-card small {
+  font: 500 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#forge .fg-rack-screen > .fg-actions {
+  align-self: end;
+  justify-content: space-between;
+}
+
+#forge .fg-info .fg-actions {
+  justify-content: flex-end;
+  gap: calc(12 * var(--u));
+}
+
+/* The anvil: the stage as a lit panel on the left, the kit on the right. */
+#forge .fg-anvil-screen {
+  grid-template-columns: calc(760 * var(--u)) 1fr;
+  gap: calc(20 * var(--u));
+}
+
+#forge .fg-stage {
+  border: 0;
+  border-radius: calc(10 * var(--u));
+  background: radial-gradient(60% 50% at 50% 80%, #4a2a12, #0e0c09);
+}
+
+#forge .fg-stage .fg-say {
+  position: absolute;
+  left: calc(16 * var(--u));
+  top: calc(16 * var(--u));
+  justify-self: auto;
+}
+
+#forge .fg-skill {
+  font: italic 800 calc(38 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  -webkit-text-stroke: 0;
+}
+
+#forge .fg-gearname,
+#forge .fg-who {
+  font: 500 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#forge .fg-what {
+  font: 500 max(13px, calc(16 * var(--u))) / 1.45 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#forge .fg-lv {
+  border: 3px solid var(--ink);
+  border-radius: calc(8 * var(--u));
+  background: #2a241b;
+  font: italic 800 calc(24 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-dim);
+}
+
+#forge .fg-lv.on {
+  background: var(--ink-gold);
+  color: var(--ink);
+}
+
+#forge .fg-lv.fg-nextlv {
+  outline: 3px dashed var(--ink-gold);
+  outline-offset: 2px;
+  color: var(--ink-gold);
+}
+
+:root.touch #forge .fg-card {
+  width: calc(130 * var(--u));
+  padding: calc(8 * var(--u));
+  gap: calc(6 * var(--u));
+}
+
+:root.touch #forge .fg-card .fg-icon {
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+}
+
+:root.touch #forge .fg-rack-screen {
+  gap: calc(20 * var(--u));
+}
+
+:root.touch #forge .fg-anvil-screen {
+  grid-template-columns: calc(330 * var(--u)) 1fr;
+}
+
+:root.touch #forge .fg-title {
+  font-size: calc(26 * var(--u));
+}
+
+#forge {
+  background: rgba(8, 7, 6, 0.88);
+}
+
+#forge .fg-head {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  min-height: calc(60 * var(--u));
+}
+
+#forge .fg-title {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+}
+
+#forge .fg-keys {
+  max-width: 34%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+#forge .fg-card .fg-icon svg,
+#forge .fg-card .fg-icon .gear-svg {
+  display: block;
+  width: calc(80 * var(--u));
+  height: calc(80 * var(--u));
+}
+
+/* ----- Round results (PvP): the winner raised in gold, stats in sunk wells, the next round counted under ----- */
+#results:not([hidden]) {
+  gap: calc(28 * var(--u));
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  background: rgba(8, 7, 6, 0.8);
+}
+
+#results #results-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin: 0;
+  font-size: calc(38 * var(--u));
+  -webkit-text-stroke: 0;
+}
+
+#results #results-title::after {
+  content: '';
+  width: calc(76 * var(--u));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ink-gold);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+#results #results-cards {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(24 * var(--u));
+}
+
+#results .result-card {
+  width: calc(300 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(18 * var(--u));
+}
+
+#results .result-card.winner {
+  border-color: var(--ink-gold);
+  box-shadow: 0 4px 0 #8a6a1c;
+  transform: translateY(calc(-24 * var(--u)));
+}
+
+#results .result-card canvas {
+  width: calc(150 * var(--u));
+  height: calc(150 * var(--u));
+  border: 3px solid var(--team);
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: none;
+}
+
+#results .result-name {
+  margin: 0;
+  font: 700 max(14px, calc(18 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#results .result-stats {
+  display: flex;
+  gap: calc(8 * var(--u));
+}
+
+#results .result-stats .well {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(76 * var(--u));
+  padding: calc(6 * var(--u)) 0;
+  font: 500 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#results .result-stats b {
+  font: italic 800 calc(28 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+}
+
+#results .result-wins {
+  margin: 0;
+  font: 700 max(12px, calc(14 * var(--u))) Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#results #results-next {
+  font: 500 max(13px, calc(16 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+:root.touch #results .result-card {
+  width: calc(210 * var(--u));
+  padding: calc(10 * var(--u));
+}
+
+:root.touch #results .result-card canvas {
+  width: calc(80 * var(--u));
+  height: calc(80 * var(--u));
+}
+
+:root.touch #results .result-stats .well {
+  width: calc(54 * var(--u));
+}
+
+:root.touch #results .result-stats b {
+  font-size: calc(19 * var(--u));
+}
+
+#account #welcome-name {
+  font-size: min(calc(110 * var(--u)), calc(640 * var(--u) / var(--n, 5)));
+  white-space: nowrap;
+}
+
+:root.touch #account #welcome-name {
+  font-size: min(calc(48 * var(--u)), calc(300 * var(--u) / var(--n, 5)));
+}
+
+/* ----- The pick screen's Map tab (the mockup's): three across, each a still in a sunk well and its name, the picked one gold ----- */
+#pick .map-body {
+  width: calc(1180 * var(--u));
+  max-width: 100%;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#pick #map-cards {
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: auto;
+  gap: calc(30 * var(--u)) calc(30 * var(--u));
+  padding: calc(4 * var(--u));
+}
+
+#pick .map-card {
+  gap: calc(8 * var(--u));
+  padding: calc(10 * var(--u)) calc(10 * var(--u)) calc(12 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+  text-align: left;
+  filter: none;
+}
+
+#pick .map-card:not(:disabled):hover {
+  filter: none;
+  border-color: #4a4033;
+}
+
+#pick .map-card.picked {
+  border-color: var(--ink-gold);
+  box-shadow: 0 4px 0 #8a6a1c;
+}
+
+#pick .map-card:focus-visible {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 3px;
+}
+
+#pick .map-art {
+  flex: none;
+  aspect-ratio: 16 / 8.5;
+  border: 3px solid var(--ink);
+  border-radius: calc(8 * var(--u));
+  background: var(--ink-well);
+  overflow: hidden;
+}
+
+#pick .map-art canvas {
+  width: 100%;
+  height: 100%;
+}
+
+#pick .map-any {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: italic 800 calc(64 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-gold);
+  -webkit-text-stroke: 0;
+}
+
+#pick .map-name {
+  padding: 0 calc(4 * var(--u));
+  font: 700 max(14px, calc(18 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-text);
+  -webkit-text-stroke: 0;
+  text-transform: none;
+}
+
+#pick .map-blurb {
+  display: none;
+}
+
+:root.touch #pick #map-cards {
+  gap: calc(10 * var(--u));
+}
+
+:root.touch #pick .map-card {
+  padding: calc(5 * var(--u)) calc(5 * var(--u)) calc(6 * var(--u));
+  gap: calc(4 * var(--u));
+}
+
+:root.touch #pick .map-name {
+  font-size: max(11px, calc(13 * var(--u)));
+}
+
+#pick #map-cards {
+  grid-template-rows: none;
+  grid-auto-rows: max-content;
+  align-content: start;
+  overflow-y: auto;
+}
+
+#pick .map-card {
+  min-height: max-content;
+}
+
+:root.touch #pick #map-cards {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+#diff .diff-foot {
+  display: flex;
+  justify-content: center;
+  gap: calc(12 * var(--u));
+}

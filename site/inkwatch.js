@@ -12,21 +12,15 @@
 //     by one, and the Boss's crown on the 1921 tun has a wet black slash across it.
 // Every timing, place, sound and shape here is mine, unseen by him.
 import { CE } from './cellar.js';
-import { duskBody } from './dusk.js';
-import { stand } from './sniper.js';
+import { SB, SIL, bakeSil, tint, lensAt, drawLenses } from './calliink.js';
 import { play } from './audio.js';
 import { TAU, canvas, glow, light, line, oval, span } from './film.js';
 
-const LOOK = { color: '#c8423a', warm: false, skin: true };
 const P1 = CE.puddles[0];
 const P2 = CE.puddles[3];
 // Where she stands in the first puddle; where she floats (feet), just under the vault over the tun.
 const WAIT_X = P1[0] + 12;
 const ARCH = { x: 1110, y: -170 };
-// Her lenses from her feet, facing right: [x, y, half width, half height] (measured off duskBody); the head turns about HEADC.
-const LENSES = [[0.6, -38.2, 3.1, 2.2], [6.4, -38.2, 2.5, 2.2]];
-const HEADC = [0.5, -44];
-const GLOW = '#d7f4ff';
 const INKC = '#040304';
 // The beat's clock (ms from when it takes the keys).
 const T = { DROP: 1300, GONE: 1500, TURN1: 1900, TURN2: 4600, DARK: 5000, GATHER: 5600, EYES: 6200, TILT: 6900, BLINK: 8000, GO: 8600, DRAIN: 9300, PLAY: 9900, END: 10600 };
@@ -72,52 +66,6 @@ const RUNS = ORDER.map((bx, k) => {
   }
   return out;
 });
-// Her shape, drawn into its own canvas and filled flat (her sprite's colours never show): a world box round her feet at 3 px a unit.
-const SB = { x0: -26, y0: -64, w: 48, h: 72, s: 3 };
-let SIL = null;
-// She doesn't breathe: one held pose.
-let STILL = null;
-function bakeSil(now, f, tilt, reach) {
-  if (!SIL) SIL = canvas(SB.w * SB.s, SB.h * SB.s);
-  STILL ??= { ...stand(0), face: 'calm', look: 0 };
-  const h = SIL.getContext('2d');
-  h.setTransform(1, 0, 0, 1, 0, 0);
-  h.globalCompositeOperation = 'source-over';
-  h.clearRect(0, 0, SIL.width, SIL.height);
-  h.setTransform(SB.s * f, 0, 0, SB.s, -SB.x0 * SB.s, -SB.y0 * SB.s);
-  duskBody(h, { t: 0, skin: true, pose: { ...STILL, tilt } }, 0, 0, false, LOOK, reach, null, null);
-}
-// Darken her sprite to a shadow (source-atop keeps a little of its shapes: the hair's points, the coat, the brush).
-function tint(fill) {
-  const h = SIL.getContext('2d');
-  h.setTransform(1, 0, 0, 1, 0, 0);
-  h.globalCompositeOperation = 'source-atop';
-  h.fillStyle = fill;
-  h.fillRect(0, 0, SIL.width, SIL.height);
-  h.globalCompositeOperation = 'source-over';
-}
-// Her lenses in the world: feet at (x, y), facing f, the head turned by tilt.
-function lensAt(x, y, f, tilt) {
-  const c = Math.cos(tilt);
-  const s = Math.sin(tilt);
-  return LENSES.map(([lx, ly, w, h]) => {
-    const dx = lx - HEADC[0];
-    const dy = ly - HEADC[1];
-    return [x + f * (HEADC[0] + dx * c - dy * s), y + HEADC[1] + dx * s + dy * c, w, h];
-  });
-}
-function drawLenses(g, L, e) {
-  if (e <= 0.01) return;
-  g.globalAlpha = e;
-  g.fillStyle = GLOW;
-  for (const [x, y, w, h] of L) {
-    g.beginPath();
-    g.roundRect(x - w, y - h, w * 2, h * 2, h * 0.95);
-    g.fill();
-  }
-  g.globalAlpha = 1;
-  for (const [x, y] of L) light(g, '200,232,255', x, y, 7, 0.4 * e);
-}
 // The dark: the room multiplied down to a cool navy, a soft hole of light round you. Baked once, drawn over the view.
 let HOLE = null;
 const HOLE_PX = 1024;

@@ -24,6 +24,7 @@ import { drawTop } from './depth.js';
 import { groundTop, TF } from './larchground.js';
 import { RISE_DX, RISE_DY } from './larchmap.js';
 import { PIT_STAIR, PIT_STEP } from './mossmap.js';
+import { lyingCroc } from './pitcroc.js';
 
 const PI = Math.PI;
 const { rgb, blend, LEAF, MOSS, BARK } = J;
@@ -38,15 +39,30 @@ const DZ = 16;
 const ZB = DZ - 5;
 const ZF = -DZ + 5;
 export const sOf = (z) => FOC / (FOC + z);
+// Dec 9 (Adrian: the pit runs on a long way left for Emman's new entrance, "The Wallow"): left of XJ the lean stays the lean at XJ, so the
+// west stretch never skews however far it runs. The left bluff, its lip and its dressing are painted where they always were in true
+// perspective (`trueP`) and moved DXL left, which lands them on that same lean.
+const XJ = -50;
+let trueP = false;
 export const pr = (x, y, z) => {
   const s = sOf(z);
-  return [VX + (x - VX) * s, VY + (y - VY) * s];
+  return [x < XJ && !trueP ? x + (VX - XJ) * (1 - s) : VX + (x - VX) * s, VY + (y - VY) * s];
 };
 // Drawing in world units on the plane at depth z (scaled about the camera's point).
 function onPlane(g, z, fn) {
   const s = sOf(z);
   g.save();
   g.translate(VX * (1 - s), VY * (1 - s));
+  g.scale(s, s);
+  fn();
+  g.restore();
+}
+// One thing at x on the plane at depth z, scaled about its own place (onPlane's picture in the arena, the lean's past XJ).
+function onPlaneAt(g, z, x0, fn) {
+  const s = sOf(z);
+  const [px] = pr(x0, 0, z);
+  g.save();
+  g.translate(px - x0 * s, VY * (1 - s));
   g.scale(s, s);
   fn();
   g.restore();
@@ -62,6 +78,10 @@ export const RIM = 120;
 const FRIM = 330;
 export const LIP_L = -90;
 export const LIP_R = 1050;
+// Dec 9: the left bluff moved DXL left (its art drawn at LIP_L, shifted); LEFT is where the pit now ends on the left.
+// Dec 10 (Adrian: the run was too long; his "feeding chute" way in): 2600 to 1400.
+export const DXL = -1400;
+export const LEFT = LIP_L + DXL;
 const FAR = 190;
 const NEAR = -80;
 const BOT = 660;
@@ -638,8 +658,11 @@ function stump(g, pl, seed) {
   const B = (t, y) => P(t, y, K(t, y));
   const YS = Array.from({ length: 22 }, (_, i) => mix(pl.y, TRENCH + 2, i / 21));
   // Buttress fins behind the trunk, flaring out to each side, each a lit and a shaded face.
+  // Sized to the stump's height: the arena's middle one stands about 230 tall; the film's low one (WEST) gets low fins.
+  const fk = Math.min(1, (TRENCH - pl.y) / 230);
   onPlane(g, 0, () => {
-    for (const [d, reach, h] of [[-1, 60, 120], [1, 76, 130], [-1, 30, 80], [1, 42, 90]]) {
+    for (const [d, reach0, h0] of [[-1, 60, 120], [1, 76, 130], [-1, 30, 80], [1, 42, 90]]) {
+      const [reach, h] = [reach0 * Math.max(0.45, fk), h0 * fk];
       const fx = cx + d * rx * 0.55;
       const crest = Array.from({ length: 9 }, (_, i) => [mix(fx, cx + d * (rx + reach), i / 8), mix(TRENCH - h, TRENCH + 2, (i / 8) ** 0.55)]);
       shape(g, [[fx, TRENCH - h - 10], ...crest, [fx, TRENCH + 2]], rgb(d > 0 ? BARK[2] : BARK[0]));
@@ -974,11 +997,34 @@ function stand(g, pl, seed, o) {
   LANTERNS.push([ax + 12, ay]);
 }
 
-// ---------- The trench: its floor, the stakes, the crack ----------
-// Nov 25, second pass (Adrian: "I don't like the bottom of the pit"): it was one flat dark sheet with reed-like sticks on black ovals.
-// Now a mud floor seen from above going back: big wet and dry shapes lying along it, leaf drifts at the wall's foot, puddles holding the
-// light, roots across; the stakes in planted clusters with carved points; the crack gone (a sliver on screen, it read as a dark slab). Mine, unseen.
+// ---------- The trench: Emman's croc wallow ----------
+// Dec 9 (Adrian: "lots of crocs below the battle area... they will eat you"; his pick, black mud and shallow water): the stakes are gone.
+// The trench is a wallow the whole way, from where it now ends far on the left to past the right bluff: water along the far wall's foot
+// and the near edge, a pool where each croc lies, a mud spine down the middle (the way you run in his entrance), belly slides worn from
+// it into the water with claw prints beside them, scum and leaves on the water, sedge at its edges, logs half sunk, old bones. Mine, unseen.
 const MUDC = { wet: [54, 42, 30], mud: [94, 74, 52], clay: [136, 106, 72], dry: [164, 134, 94], leaf: [[132, 92, 44], [160, 120, 56], [110, 76, 40], [90, 104, 46], [178, 140, 66]] };
+const WAL = { wet: [30, 25, 19], mud: [48, 39, 28], slick: [70, 58, 42], water: [33, 37, 25] };
+// His crocs under the arena, lying in their pools (pitcroc.js): [x of the head, z, facing]. `watch`: awake, his head turning to whoever
+// is on the bottom row near him; the rest asleep. In front of the bottom row, or behind it, cut by the blocks in front (`behindFronts`).
+export const PIT_CROCS = [
+  { x: 40, z: -34, f: 1, ph: 0 },
+  { x: 262, z: 64, f: -1, ph: 2300, watch: true },
+  { x: 430, z: -38, f: 1, ph: 4100, watch: true },
+  { x: 700, z: 84, f: 1, ph: 900 },
+  { x: 610, z: -30, f: -1, ph: 5200 },
+  { x: 960, z: -36, f: -1, ph: 3300, watch: true },
+];
+// The west stretch's, Emman's entrance's (Dec 10, "The Wallow" redone; perch.js runs the ones with `chase`): 1 the one waiting by the
+// chute's mouth, who goes for you as you land and runs you down; 2 the one in the near water that lunges as you pass; 3 the far one
+// that lunges at the egrets. The rest lie there; the chute's bones lift their heads (perch.js).
+export const WEST_CROCS = [
+  { x: -1318, z: 26, f: 1, ph: 0, chase: 1 },
+  { x: -1040, z: -36, f: 1, ph: 800, chase: 2 },
+  { x: -880, z: 96, f: 1, ph: 2600, chase: 3 },
+  { x: -1210, z: 118, f: -1, ph: 1400 },
+  { x: -560, z: -40, f: -1, ph: 3100 },
+  { x: -420, z: 90, f: 1, ph: 5600 },
+];
 // An outline lying on the floor round (x, z): w wide, d deep (world), wobbling.
 function blob(x, z, w, d, r, n = 14) {
   const ph = r() * TAU;
@@ -988,90 +1034,118 @@ function blob(x, z, w, d, r, n = 14) {
     return pr(x + Math.cos(a) * w * 0.5 * k, TRENCH, z + Math.sin(a) * d * 0.5 * k);
   });
 }
-// A puddle: dark water, the canopy's light lying in it toward its far edge, the near lip of mud catching the light, a ripple.
-function puddle(g, x, z, w, r) {
-  const P = blob(x, z, w, w * 0.45, r);
+// A sheet of the wallow's water: a ring of slick mud round it, the water thick and dark, the canopy's light lying in it toward its far edge,
+// scum and a leaf or two on it, its near lip a dark line.
+function pool(g, x, z, w, d, r) {
+  const P = blob(x, z, w, d, r, 18);
   const ys = P.map((p) => p[1]);
   const y0 = Math.min(...ys);
   const y1 = Math.max(...ys);
-  // A ring of wet dark mud round it, so it lies in the floor (a lit rim made it read as a stone).
   const cx = P.reduce((a, p) => a + p[0], 0) / P.length;
   const cy = P.reduce((a, p) => a + p[1], 0) / P.length;
-  shape(g, P.map(([px, py]) => [cx + (px - cx) * 1.35, cy + (py - cy) * 1.5]), rgb(MUDC.wet, 0.45));
-  shape(g, P.map(([px, py]) => [cx + (px - cx) * 1.12, cy + (py - cy) * 1.2]), rgb(MUDC.wet, 0.7));
-  shape(g, P, 'rgb(40,52,48)');
+  shape(g, P.map(([px, py]) => [cx + (px - cx) * 1.14, cy + (py - cy) * 1.34]), rgb(WAL.slick, 0.45));
+  shape(g, P.map(([px, py]) => [cx + (px - cx) * 1.05, cy + (py - cy) * 1.12]), rgb(WAL.wet, 0.8));
+  shape(g, P, rgb(WAL.water));
   g.save();
   path(g, P);
   g.clip();
-  g.fillStyle = vgrad(g, y0, y1, [[0, 'rgba(176,206,170,.62)'], [0.5, 'rgba(120,152,130,.26)'], [1, 'rgba(10,14,12,0)']]);
-  g.fillRect(x - w, y0 - 1, w * 2 + 400, y1 - y0 + 2);
-  // A trunk's dark reflection across it, a fleck of sky.
-  const tx = mix(Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0])), 0.3 + r() * 0.4);
-  g.fillStyle = 'rgba(10,14,12,.4)';
-  g.fillRect(tx, y0, 3 + r() * 4, y1 - y0);
-  ell(g, 'rgba(210,230,200,.3)', tx + 12, y0 + (y1 - y0) * 0.3, w * 0.1, 0.7);
+  g.fillStyle = vgrad(g, y0, y1, [[0, 'rgba(150,162,118,.42)'], [0.45, 'rgba(104,116,84,.16)'], [1, 'rgba(10,12,8,0)']]);
+  g.fillRect(cx - w * 1.5, y0 - 1, w * 3, y1 - y0 + 2);
+  const s = sOf(z);
+  for (let k = 0; k < 3 + w / 40; k++) {
+    const sx = mix(cx - w * 0.4, cx + w * 0.4, r());
+    const sy = mix(y0, y1, r());
+    if (r() < 0.6) ell(g, 'rgba(96,108,58,.35)', sx, sy, (8 + r() * 22) * s, (0.8 + r()) * s);
+    else ell(g, rgb(MUDC.leaf[Math.floor(r() * 5)], 0.8), sx, sy, 2.6 * s, 1 * s, r() * 3);
+  }
+  ell(g, 'rgba(220,226,196,.18)', cx + w * 0.15, y0 + (y1 - y0) * 0.3, w * 0.18, 0.7);
   g.restore();
-  // The near lip a dark line.
-  seg(g, 'rgba(8,6,4,.45)', 0.8, P.slice(0, P.length / 2 + 1));
+  seg(g, 'rgba(6,5,3,.5)', 0.9, P.slice(0, P.length / 2 + 1));
+}
+// Sedge and reeds at a water's edge, stood up off the floor: [x, z], n blades.
+function sedge(g, x, z, n, r) {
+  const [bx, by] = pr(x, TRENCH, z);
+  const s = sOf(z);
+  for (let k = 0; k < n; k++) {
+    const dx = (r() - 0.5) * 22 * s;
+    const h = (10 + r() * 20) * s;
+    const bend = (r() - 0.4) * 7 * s;
+    seg(g, r() < 0.5 ? rgb([74, 96, 44]) : rgb([104, 118, 56]), 1.1 * s, [[bx + dx, by], [bx + dx + bend * 0.4, by - h * 0.6], [bx + dx + bend, by - h]]);
+    if (r() < 0.12) ell(g, rgb([78, 52, 30]), bx + dx + bend, by - h + 3 * s, 1.4 * s, 3.4 * s);
+  }
 }
 function trenchFloor(g) {
   const r = seeded(9091);
-  const L = -1400;
+  const L = LEFT - 900;
   const R = 2400;
+  const more = (LIP_R - LEFT) / (LIP_R - LIP_L);
   const q = [pr(L, TRENCH, FAR), pr(R, TRENCH, FAR), pr(R, TRENCH, NEAR), pr(L, TRENCH, NEAR)];
-  // Wet and dark at the wall's foot (its shade and its seep), drier toward the middle, darker again under the near banks.
-  g.fillStyle = vgrad(g, q[0][1], q[3][1], [[0, rgb(MUDC.wet)], [0.2, rgb(blend(MUDC.wet, MUDC.mud, 0.6))], [0.55, rgb(blend(MUDC.mud, MUDC.clay, 0.35))], [0.85, rgb(MUDC.mud)], [1, rgb(blend(MUDC.wet, MUDC.mud, 0.5))]]);
+  // Black and wet at the far wall's foot and the near edge, a slick spine of mud down the middle.
+  g.fillStyle = vgrad(g, q[0][1], q[3][1], [[0, rgb(WAL.wet)], [0.28, rgb(WAL.mud)], [0.62, rgb(blend(WAL.mud, WAL.slick, 0.55))], [0.86, rgb(WAL.mud)], [1, rgb(WAL.wet)]]);
   path(g, q);
   g.fill();
   g.save();
   path(g, q);
   g.clip();
-  // Big shapes: long patches of drier clay and wetter mud lying along the trench, flattened by the view.
-  for (let k = 0; k < 46; k++) {
+  // Big shapes: long slick and wetter patches lying along it, flattened by the view.
+  for (let k = 0; k < 46 * more; k++) {
     const z = mix(FAR - 10, NEAR + 6, r());
-    const x = mix(-900, 1900, r());
+    const x = mix(LEFT - 200, 1900, r());
     const w = 90 + r() * 280;
-    const dry = r() < 0.55;
-    shape(g, blob(x, z, w, 14 + r() * 26, r, 16), rgb(dry ? blend(MUDC.clay, MUDC.dry, r() * 0.5) : MUDC.wet, dry ? 0.5 : 0.55));
+    const slick = r() < 0.5;
+    shape(g, blob(x, z, w, 14 + r() * 26, r, 16), rgb(slick ? blend(WAL.slick, MUDC.mud, r() * 0.5) : WAL.wet, slick ? 0.5 : 0.6));
   }
-  // Moss where it stays damp, in big soft patches, more toward the wall.
-  for (let k = 0; k < 22; k++) {
+  // Moss and green slime where it stays damp.
+  for (let k = 0; k < 18 * more; k++) {
     const z = mix(FAR - 20, NEAR + 20, r() ** 0.7);
-    const x = mix(-900, 1900, r());
+    const x = mix(LEFT - 200, 1900, r());
     const w = 40 + r() * 120;
-    shape(g, blob(x, z, w, 10 + r() * 16, r, 14), rgb(blend(MOSS[0], MUDC.mud, 0.35), 0.55));
-    shape(g, blob(x - w * 0.1, z + 2, w * 0.6, 6 + r() * 8, r, 12), rgb(MOSS[1], 0.35));
+    shape(g, blob(x, z, w, 10 + r() * 16, r, 14), rgb(blend(MOSS[0], WAL.mud, 0.5), 0.5));
   }
-  // Medium: his boot prints and drag marks down the trench's middle, where he walks it.
-  for (let x = -600; x < 1700; x += 14 + r() * 10) {
-    const z = 30 + Math.sin(x / 140) * 12 + (r() - 0.5) * 6;
-    const [px, py] = pr(x, TRENCH, z);
-    const s = sOf(z);
-    ell(g, rgb(MUDC.wet, 0.45), px, py, 2.6 * s, 0.9 * s, 0.1);
-    ell(g, 'rgba(160,130,90,.18)', px + 0.5, py - 0.6, 2 * s, 0.4 * s, 0.1);
+  // The water: along the far wall's foot, along the near edge, and under each croc.
+  for (let x = LEFT - 300; x < 1800; x += 110 + r() * 150) pool(g, x, FAR - 14 - r() * 16, 200 + r() * 180, 24 + r() * 16, r);
+  for (let x = LEFT - 300; x < 1800; x += 130 + r() * 170) pool(g, x, NEAR + 6 + r() * 10, 220 + r() * 200, 20 + r() * 10, r);
+  for (const c of [...PIT_CROCS, ...WEST_CROCS]) if (!c.spine) pool(g, c.x - c.f * 70, c.z, 300, 36, r);
+  // Belly slides worn down from the spine into the water, claw prints either side of each.
+  for (let k = 0; k < 26 * more; k++) {
+    const x = mix(LEFT + 60, 1500, r());
+    const far = r() < 0.55;
+    const z0 = mix(-10, 20, r());
+    const z1 = far ? FAR - 24 : NEAR + 16;
+    const pts = [];
+    for (let i = 0; i <= 8; i++) {
+      const u = i / 8;
+      pts.push(pr(x + Math.sin(u * 3 + k) * 10, TRENCH, mix(z0, z1, u)));
+    }
+    const s = sOf(z0);
+    seg(g, rgb(WAL.wet, 0.55), 9 * s, pts);
+    seg(g, rgb(WAL.slick, 0.35), 2 * s, pts.map(([px, py]) => [px - 3 * s, py - 0.5]));
+    for (let i = 1; i < 8; i += 1) {
+      const [px, py] = pts[i];
+      for (const d of [-1, 1]) ell(g, 'rgba(14,10,6,.5)', px + d * 7 * s, py + (i % 2) * 1.2, 1.4 * s, 0.5 * s);
+    }
   }
-  // Leaf litter drifted at the wall's foot and in hollows; pebbles; twigs.
-  for (let k = 0; k < 900; k++) {
-    const atWall = r() < 0.45;
-    const z = atWall ? mix(FAR - 4, FAR - 40, r() ** 2) : mix(FAR - 10, NEAR, r());
-    const [px, py] = pr(mix(-900, 1900, r()), TRENCH, z);
+  // Leaf litter, twigs and stones on the mud.
+  for (let k = 0; k < 600 * more; k++) {
+    const z = mix(FAR - 10, NEAR, r());
+    const [px, py] = pr(mix(LEFT - 200, 1900, r()), TRENCH, z);
     const s = sOf(z);
     const t = r();
-    if (t < 0.7) ell(g, rgb(MUDC.leaf[Math.floor(r() * 5)], 0.9), px, py, (2.8 + r() * 2.2) * s, 1.1 * s, r() * 3);
-    else if (t < 0.85) seg(g, rgb(WOOD.mid, 0.7), 0.8 * s, [[px, py], [px + (3 + r() * 6) * s, py + (r() - 0.5) * 1.4]]);
+    if (t < 0.6) ell(g, rgb(MUDC.leaf[Math.floor(r() * 5)], 0.75), px, py, (2.6 + r() * 2) * s, 1 * s, r() * 3);
+    else if (t < 0.8) seg(g, rgb(WOOD.mid, 0.6), 0.8 * s, [[px, py], [px + (3 + r() * 6) * s, py + (r() - 0.5) * 1.4]]);
     else {
       const w = (2 + r() * 3.5) * s;
       ell(g, 'rgba(8,6,4,.4)', px + 0.8, py + 0.6, w * 1.1, w * 0.4);
       ell(g, rgb(blend(J.STONE[1], J.STONE[2], r())), px, py, w, w * 0.5);
-      ell(g, 'rgba(230,226,210,.25)', px - w * 0.2, py - w * 0.2, w * 0.45, w * 0.18);
+      ell(g, 'rgba(230,226,210,.2)', px - w * 0.2, py - w * 0.2, w * 0.45, w * 0.18);
     }
   }
   // Roots snaking out across the floor from the far wall.
-  for (let k = 0; k < 14; k++) {
-    const x = mix(-700, 1700, r());
+  for (let k = 0; k < 14 * more; k++) {
+    const x = mix(LEFT, 1700, r());
     const list = [];
     let xx = x;
-    for (let z = FAR - 4; z > FAR - 40 - r() * 80; z -= 10) {
+    for (let z = FAR - 4; z > FAR - 40 - r() * 60; z -= 10) {
       list.push(pr(xx, TRENCH, z));
       xx += (r() - 0.5) * 24;
     }
@@ -1079,11 +1153,34 @@ function trenchFloor(g) {
     seg(g, rgb(BARK[1]), 2.4, list);
     seg(g, rgb(BARK[3], 0.4), 0.7, list.map(([px, py]) => [px, py - 0.7]));
   }
-  // Puddles, a few and big enough to hold the light, in the hollows.
-  for (const [x, z, w] of [[250, 140, 50], [600, 60, 90], [880, 120, 60], [270, -40, 40], [690, -50, 56]]) puddle(g, x, z, w, r);
+  // Old bones on the mud: a deer's skull, ribs, a long bone (no gore, picked clean long ago).
+  for (const [x, z] of [[-2200, 30], [-1450, -16], [-720, 40], [150, 30], [860, 20]]) {
+    const [bx, by] = pr(x, TRENCH, z);
+    const s = sOf(z);
+    for (let k = 0; k < 5; k++) seg(g, '#c8bea4', 1.2 * s, [[bx + k * 4 * s, by], [bx + (k * 4 + 3) * s, by - (5 - Math.abs(k - 2)) * s], [bx + (k * 4 + 6) * s, by]]);
+    seg(g, '#bab094', 1.3 * s, [[bx - 2 * s, by - 0.5], [bx + 24 * s, by - 0.5]]);
+    ell(g, '#d2c8ae', bx - 8 * s, by - 2 * s, 4 * s, 2.6 * s);
+    ell(g, '#2a2218', bx - 9.4 * s, by - 2.4 * s, 1 * s, 0.8 * s);
+  }
   g.restore();
+  // Sedge along the water's edges.
+  for (let x = LEFT - 200; x < 1800; x += 40 + r() * 90) {
+    if (r() < 0.5) sedge(g, x, FAR - 40 - r() * 14, 5 + Math.floor(r() * 7), r);
+    if (r() < 0.35) sedge(g, x + 30, NEAR + 22 + r() * 8, 4 + Math.floor(r() * 6), r);
+  }
+  // Logs half sunk in the water, lit along their tops.
+  for (const [x, z, len, a] of [[-2140, 150, 120, 0.12], [-1180, 160, 90, -0.1], [-600, -60, 80, 0.2], [330, 150, 100, 0.06], [1300, 140, 120, -0.08]]) {
+    const [ax, ay] = pr(x, TRENCH, z);
+    const [bx2, by2] = pr(x + Math.cos(a) * len, TRENCH, z - Math.sin(a) * len);
+    const s = sOf(z);
+    seg(g, 'rgba(8,6,4,.5)', 9 * s, [[ax + 1, ay + 2], [bx2 + 1, by2 + 2]]);
+    seg(g, rgb([58, 42, 30]), 7 * s, [[ax, ay], [bx2, by2]]);
+    seg(g, rgb([112, 88, 60], 0.55), 1.6 * s, [[ax, ay - 2.4 * s], [bx2, by2 - 2.4 * s]]);
+    ell(g, rgb([132, 104, 70]), bx2, by2 - 0.6, 2.6 * s, 3.4 * s);
+    ell(g, 'rgba(220,226,196,.2)', (ax + bx2) / 2, (ay + by2) / 2 + 3.6 * s, len * 0.3 * s, 0.8);
+  }
   // Spoil heaped at the far wall's foot: mounds standing on the floor, lit on the sun's side, dark at the foot.
-  for (let x = -800; x < 1800; x += 50 + r() * 90) {
+  for (let x = LEFT - 100; x < 1800; x += 60 + r() * 110) {
     const [px, py] = pr(x, TRENCH, FAR - 8);
     const w = 18 + r() * 30;
     const h = 6 + r() * 7;
@@ -1102,57 +1199,21 @@ function trenchFloor(g) {
     g.restore();
   }
 }
-// Sharpened stakes, planted in clusters (a field of them, not a scatter): a bark shaft lit on the sun's side, the point carved in two
-// facets (a lit one and a shaded one), fire-blackened where the cut starts, a collar of mud at the foot. Drawn back to front in two
-// passes: behind the blocks (z over DZ) and in front of them.
-const STAKES = (() => {
-  const r = seeded(4242);
-  const list = [];
-  const cluster = (x, z, n, spread) => {
-    for (let i = 0; i < n; i++) {
-      const dx = (r() - 0.5) * spread;
-      list.push({ x: x + dx, z: z + (r() - 0.5) * 10, h: 24 + r() * 22, lean: dx / spread * 0.6 + (r() - 0.5) * 0.25, w: 2.4 + r() * 1.4 });
-    }
-  };
-  const gaps = [[LIP_L + 56, P1.x - 8], [P1.x + P1.w + 8, P0.x - 8], [P0.x + P0.w + 8, P2.x - 8], [P2.x + P2.w + 8, LIP_R - 56]];
-  for (const [a, b] of gaps) {
-    for (let x = a + 10 + r() * 20; x < b - 6; x += 30 + r() * 30) {
-      if (r() < 0.75) cluster(x, mix(40, 130, r()), 3 + Math.floor(r() * 4), 18);
-      if (r() < 0.55) cluster(x + 12, mix(-28, -60, r()), 2 + Math.floor(r() * 3), 14);
-    }
-  }
-  // A few under the banks' fronts, short, where they were driven in close.
-  for (let x = LIP_L + 60; x < LIP_R - 60; x += 60 + r() * 80) if (r() < 0.5) cluster(x, mix(-30, -64, r()), 2 + Math.floor(r() * 2), 12);
-  // None in front of where Bourbon's stair comes up (Area 9, watcher.js): the columns would cover stakes that stand nearer than them.
-  return list.filter((s) => s.z > 0 || !PIT_STAIR.some(([a, b]) => s.x > a - 14 && s.x < b + 14)).sort((p, q) => q.z - p.z);
-})();
-function stakeAt(g, s) {
-  const k = sOf(s.z);
-  const [bx, by] = pr(s.x, TRENCH, s.z);
-  const tx = bx + Math.sin(s.lean) * s.h * k;
-  const ty = by - Math.cos(s.lean) * s.h * k;
-  const w = s.w * k;
-  const at = (u, o) => [mix(bx, tx, u) + o * Math.cos(s.lean), mix(by, ty, u) + o * Math.sin(s.lean)];
-  const C = 0.7;
-  // Its shadow on the mud, thrown down-left away from the sun.
-  seg(g, 'rgba(6,4,2,.3)', w * 1.6, [[bx, by], [bx - s.h * k * 0.45, by + s.h * k * 0.08]]);
-  // The shaft: bark, its lit side, its dark side.
-  shape(g, [at(0, -w), at(0, w), at(C, w * 0.85), at(C, -w * 0.85)], rgb(BARK[1]));
-  shape(g, [at(0, w * 0.15), at(0, w), at(C, w * 0.85), at(C, w * 0.12)], rgb(BARK[2]));
-  seg(g, rgb(BARK[3], 0.6), Math.max(0.5, w * 0.3), [at(0.05, w * 0.6), at(C - 0.03, w * 0.5)]);
-  seg(g, 'rgba(10,6,4,.6)', Math.max(0.5, w * 0.3), [at(0, -w * 0.8), at(C, -w * 0.7)]);
-  // The point: two carved facets, charred at the cut and at the tip.
-  shape(g, [at(C, -w * 0.85), at(C, 0), at(1, 0)], rgb(WOOD.lite));
-  shape(g, [at(C, 0), at(C, w * 0.85), at(1, 0)], rgb(WOOD.cut));
-  seg(g, 'rgba(20,12,6,.85)', Math.max(0.6, w * 0.45), [at(C, -w * 0.9), at(C, w * 0.9)]);
-  shape(g, [at(0.92, -w * 0.12), at(0.92, w * 0.12), at(1, 0)], 'rgba(30,18,10,.8)');
-  // A collar of mud at the foot.
-  g.beginPath();
-  g.ellipse(bx, by + 0.4, w * 2.4, w * 0.9, 0, PI, TAU);
-  g.closePath();
-  g.fillStyle = rgb(MUDC.mud);
-  g.fill();
-  ell(g, 'rgba(160,130,90,.3)', bx + w * 0.5, by - w * 0.35, w * 1.1, w * 0.3);
+// The west stretch's floors (Dec 9, Adrian: "some platforms before you reach the pit, so that you are kinda parkouring"): one of his
+// crib banks, a drying stage, a felled stump: the way up out of the mud to the arena's left bank. Art only (the film's), not floors in
+// the fight. Painted as the arena's own are, about XJ in true perspective and moved to their place, which keeps the lean there.
+// Dec 10: only the stump the snapped tree's butt still rests on (`fallenTree`), the way up out of the mud.
+export const WEST = [{ x: -80, y: 462, w: 50, kind: 'stump' }];
+function westBlock(g, pl, seed) {
+  const v = { ...pl, x: XJ - pl.w / 2 };
+  g.save();
+  g.translate(pl.x - v.x, 0);
+  trueP = true;
+  if (pl.kind === 'bank') bank(g, v, seed);
+  else if (pl.kind === 'stage') stage(g, v, seed, 'fish');
+  else stump(g, v, seed);
+  trueP = false;
+  g.restore();
 }
 
 // ---------- The far wall and the lips: dug earth in relief ----------
@@ -1478,7 +1539,7 @@ const FAR_H = [0, 1.2, 3, 5.5, 9, 14, 20, 27, 35, 44, 52, 58, 61, 62, 62.6, 63.4
 const FAR_GUL = (() => {
   const r = seeded(5150);
   const out = [];
-  for (let x = LIP_L - 50 + r() * 40; x < LIP_R + 60; x += 52 + r() * 74) out.push([x, 9 + r() * 12, 5 + r() * 8]);
+  for (let x = LEFT - 50 + r() * 40; x < LIP_R + 60; x += 52 + r() * 74) out.push([x, 9 + r() * 12, 5 + r() * 8]);
   return out;
 })();
 const FAR_SLUMP = [[176, 30, 64, 9], [612, 28, 58, 8], [884, 34, 48, 7], [-20, 24, 40, 6]];
@@ -1496,7 +1557,7 @@ function farOff(u, h) {
 }
 // Below the bank the far wall stops where each bluff bends into it (`xCorner`), so the two meet on the same points, never on a seam.
 const RF = (h) => (40 + 10 * Math.sin(h / 24 + 1) + 5 * Math.sin(h / 9.7)) * smooth(FRIM - RIM, FRIM - RIM + 60, h);
-const xCorner = (side, h) => (side < 0 ? LIP_L : LIP_R) - side * RF(h);
+const xCorner = (side, h) => (side < 0 ? LEFT : LIP_R) - side * RF(h);
 // Area 9's picture without the right bluff (`paintWorld(g, 1)`) lets the far wall run on past it, under the road's own land.
 let openRight = false;
 const farPt = (u, h) => {
@@ -1504,11 +1565,385 @@ const farPt = (u, h) => {
   return [uu, FRIM + h, FAR - farOff(uu, h)];
 };
 const FAR_U = [];
-for (let u = LIP_L - 76; u <= LIP_R + 76; u += 8) FAR_U.push(u);
+for (let u = LEFT - 76; u <= LIP_R + 76; u += 8) FAR_U.push(u);
 // Without the right bluff the far wall and bank run on under the road's land (it is drawn over them), so no gap shows between.
 const FAR_UX = [...FAR_U];
 for (let u = FAR_U[FAR_U.length - 1] + 8; u <= LIP_R + 420; u += 8) FAR_UX.push(u);
 const farUs = () => (openRight ? FAR_UX : FAR_U);
+// The west stretch's far wall (Dec 9, Adrian: the wall over the croc chase read as one long band): landmarks along it, each its own,
+// none repeated, all of them his: roots hanging out of the rim, an old log culvert trickling into the wallow, croc skulls staked on the
+// far rim, a hide stretched to dry, a slumped bit shored with planks; a lantern on a peg at the culvert and at the shoring (light map).
+const WALL_Z = 172;
+const WEST_WALL = { roots: [-1390, -1010, -470], culvert: -1250, skulls: [-1460, -1130, -640], hide: -790, shore: -1060 };
+function westWall(g) {
+  const r = seeded(9091);
+  const ink = 'rgba(20,14,10,.9)';
+  // Roots: a curtain of them out of the rim, tapering, a few looping back up, the longest reaching the water.
+  for (const x of WEST_WALL.roots) {
+    onPlaneAt(g, WALL_Z, x, () => {
+      for (let k = 0; k < 9; k++) {
+        const x0 = x + (k - 4) * 10 + (r() - 0.5) * 8;
+        const len = 50 + r() * 110 + (k === 4 ? 40 : 0);
+        const sw = (r() - 0.5) * 30;
+        const y0 = FRIM + 2;
+        const pts = [];
+        for (let i = 0; i <= 12; i++) {
+          const u = i / 12;
+          pts.push([x0 + sw * u * u + Math.sin(u * 5 + k) * 3, y0 + len * u]);
+        }
+        for (let i = 0; i < 12; i++) {
+          const w = 4.6 * (1 - i / 12) + 0.8;
+          seg(g, rgb(blend(BARK[0], [30, 22, 16], 0.5)), w, [pts[i], pts[i + 1]]);
+          seg(g, rgb(BARK[2], 0.45), w * 0.35, [[pts[i][0] - w * 0.25, pts[i][1]], [pts[i + 1][0] - w * 0.25, pts[i + 1][1]]]);
+        }
+        if (k % 3 === 1) {
+          const [ex, ey] = pts[8];
+          curve(g, rgb(BARK[0]), 2, ex, ey, ex + 14, ey + 26, ex + 22, ey + 4);
+        }
+      }
+      // Where they come out: the turf torn back over them.
+      ell(g, 'rgba(18,14,10,.5)', x, FRIM + 6, 54, 7);
+    });
+  }
+  // The culvert: a hollow log run out through the wall, dark inside, a thread of water falling from its lip into the wallow, slime and
+  // a wet stain down the wall under it, and his lantern on a peg beside it.
+  onPlaneAt(g, WALL_Z, WEST_WALL.culvert, () => {
+    const x = WEST_WALL.culvert;
+    const y = 418;
+    shape(g, [[x - 12, y + 9], [x + 12, y + 9], [x + 26, TRENCH + 2], [x - 22, TRENCH + 2]], 'rgba(16,20,12,.5)');
+    shape(g, [[x - 6, y + 10], [x + 6, y + 10], [x + 10, TRENCH], [x - 8, TRENCH]], 'rgba(60,84,40,.45)');
+    shape(g, [[x - 14, y - 12], [x - 30, y - 9], [x - 30, y + 9], [x - 14, y + 12]], rgb(BARK[1]));
+    seg(g, rgb(BARK[2], 0.6), 1.2, [[x - 30, y - 7], [x - 15, y - 10]]);
+    ell(g, rgb(BARK[1]), x, y, 14, 12.5);
+    ell(g, rgb(WOOD.cut, 0.55), x - 1, y, 12.5, 11);
+    ell(g, '#0e0b08', x, y + 0.5, 9.5, 8.6);
+    g.strokeStyle = ink;
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.ellipse(x, y, 14, 12.5, 0, 0, TAU);
+    g.stroke();
+    seg(g, 'rgba(70,96,46,.8)', 2.2, [[x - 9, y + 7], [x, y + 9.6], [x + 9, y + 7]]);
+    curve(g, 'rgba(196,206,190,.55)', 1.6, x + 2, y + 9, x + 5, y + 40, x + 4, TRENCH - 4);
+    curve(g, 'rgba(230,236,226,.35)', 0.7, x + 1.4, y + 10, x + 4.3, y + 40, x + 3.4, TRENCH - 6);
+    g.strokeStyle = 'rgba(200,210,190,.35)';
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.ellipse(x + 4, TRENCH - 2, 9, 2, 0, 0, TAU);
+    g.stroke();
+    seg(g, rgb(WOOD.dark), 2.4, [[x + 30, y - 22], [x + 40, y - 24]]);
+  });
+  // Croc skulls staked along the far rim: his mark. A pole, the long skull lashed on, teeth, the sockets dark.
+  for (const x of WEST_WALL.skulls) {
+    onPlaneAt(g, FAR + 6, x, () => {
+      const y = FRIM - 44 - r() * 8;
+      seg(g, rgb(WOOD.dark), 3.4, [[x + 1, FRIM + 4], [x, y + 4]]);
+      seg(g, rgb(WOOD.mid, 0.7), 1.1, [[x - 0.6, FRIM + 2], [x - 1, y + 6]]);
+      const f = r() < 0.5 ? 1 : -1;
+      const P = [[-9, -5], [-4, -7], [4, -5.4], [14, -3.4], [24, -2], [27, 0], [24, 2.4], [12, 3.4], [2, 4.6], [-6, 6], [-10, 2]].map(([a, b]) => [x + a * f, y + b]);
+      shape(g, P, '#cfc4a6');
+      g.strokeStyle = ink;
+      g.lineWidth = 1;
+      path(g, P);
+      g.stroke();
+      ell(g, '#2a2219', x + 1 * f, y - 2.6, 2.6, 2);
+      ell(g, '#2a2219', x + 23 * f, y - 0.4, 1, 0.8);
+      for (let k = 0; k < 6; k++) seg(g, '#e8e0cc', 0.9, [[x + (6 + k * 3.2) * f, y + 2.6], [x + (6.6 + k * 3.2) * f, y + 4.6]]);
+      seg(g, 'rgba(60,44,30,.9)', 1.2, [[x - 2, y - 4], [x + 2, y + 5]]);
+      seg(g, 'rgba(60,44,30,.9)', 1, [[x + 2, y + 5], [x + 3, y + 14]]);
+      ell(g, 'rgba(232,222,196,.5)', x + 10 * f, y - 3.2, 6, 0.8);
+    });
+  }
+  // A croc hide stretched on a pole frame on the far rim, lashed at its corners.
+  onPlaneAt(g, FAR + 10, WEST_WALL.hide, () => {
+    const x = WEST_WALL.hide;
+    const top = FRIM - 66;
+    for (const dx of [-30, 30]) seg(g, rgb(WOOD.dark), 3.2, [[x + dx, FRIM + 3], [x + dx * 0.94, top - 6]]);
+    seg(g, rgb(WOOD.mid), 2.6, [[x - 34, top], [x + 34, top - 1]]);
+    seg(g, rgb(WOOD.mid), 2.2, [[x - 32, FRIM - 10], [x + 32, FRIM - 10]]);
+    const H = [[x - 20, top + 6], [x - 8, top + 4], [x + 8, top + 4], [x + 20, top + 6], [x + 22, top + 22], [x + 14, top + 34], [x + 6, top + 44], [x + 2, top + 54], [x - 2, top + 54], [x - 6, top + 44], [x - 14, top + 34], [x - 22, top + 22]];
+    shape(g, H, '#3d4a2c');
+    for (let k = 0; k < 7; k++) for (const dx of [-8, 0, 8]) if (k < 4 || dx === 0) ell(g, k % 2 ? '#56653d' : '#2e3922', x + dx * (1 - k / 9), top + 10 + k * 6, 2.6, 1.8);
+    g.strokeStyle = ink;
+    g.lineWidth = 1;
+    path(g, H);
+    g.stroke();
+    for (const [a, b, c, d] of [[x - 20, top + 6, x - 30, top], [x + 20, top + 6, x + 30, top], [x - 22, top + 22, x - 30, FRIM - 10], [x + 22, top + 22, x + 30, FRIM - 10]]) seg(g, 'rgba(150,120,80,.85)', 0.8, [[a, b], [c, d]]);
+  });
+  // The slump he shored: grey planks stood against the wall, two poles across, the soil spilling round their ends.
+  onPlaneAt(g, WALL_Z - 12, WEST_WALL.shore, () => {
+    const x = WEST_WALL.shore;
+    shape(g, [[x - 50, TRENCH + 2], [x - 40, 404], [x + 44, 398], [x + 56, TRENCH + 2]], 'rgba(20,16,12,.4)');
+    for (let k = 0; k < 7; k++) {
+      const px = x - 36 + k * 12 + (r() - 0.5) * 3;
+      const t0 = 396 + r() * 14;
+      shape(g, [[px - 5, t0], [px + 5, t0 + 1], [px + 6.5, TRENCH], [px - 4, TRENCH]], rgb(blend(WOOD.mid, [120, 116, 104], 0.45 + r() * 0.2)));
+      seg(g, rgb(WOOD.pale, 0.35), 0.9, [[px - 3.6, t0 + 3], [px - 2.6, TRENCH - 4]]);
+      seg(g, 'rgba(20,14,10,.5)', 0.8, [[px + 5, t0 + 1], [px + 6.4, TRENCH]]);
+    }
+    for (const y of [424, 474]) {
+      seg(g, rgb(WOOD.dark), 4.4, [[x - 46, y + 2], [x + 48, y - 2]]);
+      seg(g, rgb(WOOD.lite, 0.5), 1.2, [[x - 44, y], [x + 46, y - 4]]);
+      for (const dx of [-30, 24]) seg(g, 'rgba(160,130,90,.8)', 0.9, [[x + dx, y - 4], [x + dx + 3, y + 5]]);
+    }
+    for (let k = 0; k < 9; k++) ell(g, rgb(blend(EARTH.earth, EARTH.clay, r())), x - 58 + r() * 116, TRENCH - 2 - r() * 6, 5 + r() * 7, 3 + r() * 2);
+    seg(g, rgb(WOOD.dark), 2.4, [[x + 50, 438], [x + 60, 436]]);
+  });
+  // His lanterns on their pegs, by the culvert and the shoring (registered for the light map and the flicker).
+  for (const [x, y] of [[WEST_WALL.culvert + 40, 394], [WEST_WALL.shore + 60, 436]]) {
+    const [ax, ay] = pr(x, y + 18, WALL_Z - 14);
+    lantern(g, ax, ay, true);
+    LANTERNS.push([ax, ay]);
+  }
+}
+// His lantern on the west stretch (Dec 10): on a pole lashed to the stump the tree rests on, over the way up.
+function westLamps(g) {
+  const [W1] = WEST;
+  const [bx, by] = pr(W1.x + 8, TRENCH, ZB + 4);
+  const [tx, ty] = pr(W1.x + 4, W1.y - 58, ZB + 4);
+  seg(g, rgb(WOOD.dark), 3, [[bx, by], [tx, ty]]);
+  seg(g, rgb(WOOD.lite, 0.4), 1, [[bx - 1, by - 4], [tx - 1, ty + 4]]);
+  for (const y of [W1.y - 6, W1.y + 8]) {
+    const [lx, ly] = pr(W1.x + 7, y, ZB + 4);
+    seg(g, 'rgba(160,130,90,.85)', 1, [[lx - 3, ly - 2], [lx + 3, ly + 1]]);
+  }
+  seg(g, rgb(WOOD.dark), 2.2, [[tx, ty + 2], [tx + 15, ty + 4]]);
+  seg(g, '#2a2624', 0.8, [[tx + 13, ty + 4], [tx + 13, ty + 14]]);
+  lantern(g, tx + 13, ty + 30, true);
+  LANTERNS.push([tx + 13, ty + 30]);
+}
+// Emman's feeding chute (Dec 10, Adrian's way in for "The Wallow"): a hollow log run down through the left bluff from a hole on the lip
+// (a mat of leaves over it, perch.js) and out through the face over the wallow, where his crocs wait to be fed. Its mouth: the log's end
+// standing out of the face, black inside, slime on its lip, a wet streak down the face under it, earth packed round it, his lantern on
+// a peg beside it. Drawn in the left bluff's own perspective (inside its DXL move). Mine, unseen.
+export const CHUTE = { x: LEFT + 22, y: 446, r: 20 };
+function chuteMouth(g) {
+  const r = seeded(4242);
+  const cx = CHUTE.x - DXL;
+  const cy = CHUTE.y;
+  const R = CHUTE.r;
+  const xi = cx - 30;
+  const xo = cx + 4;
+  const ring = (x, k = 1, n = 28) => Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * TAU;
+    return pr(x, cy + R * k * Math.sin(t), R * k * Math.cos(t));
+  });
+  const ink = 'rgba(20,14,10,.9)';
+  // The wet streak down the face under it: slime green under the lip, dark and wet to the toe, a fan of it on the scree.
+  const [sx, sy] = pr(cx - 4, cy + R, 0);
+  const [bx, by] = pr(cx - 2, TRENCH + 2, 0);
+  shape(g, [[sx - 11, sy - 3], [sx + 8, sy - 3], [bx + 18, by], [bx - 16, by]], 'rgba(12,16,8,.42)');
+  shape(g, [[sx - 6, sy], [sx + 5, sy], [bx + 7, by - 4], [bx - 7, by - 4]], 'rgba(54,74,34,.5)');
+  seg(g, 'rgba(150,170,120,.22)', 0.8, [[sx - 1, sy + 2], [bx + 1, by - 6]]);
+  // A shadow the log throws on the face under it.
+  ell(g, 'rgba(10,8,6,.38)', cx - 10, cy + R + 4, 22, 6);
+  // The log's side: the hull of its two end rings, bark shaded round (lit on top, dark under), ridges along it.
+  const A = ring(xi);
+  const B = ring(xo);
+  const H = hull([...A, ...B]);
+  shape(g, H, rgb(BARK[1]));
+  g.save();
+  path(g, H);
+  g.clip();
+  const band = (t0, t1, c) => {
+    const P = [];
+    for (let i = 0; i <= 8; i++) P.push(pr(xi, cy + R * Math.sin(mix(t0, t1, i / 8)), R * Math.cos(mix(t0, t1, i / 8))));
+    for (let i = 8; i >= 0; i--) P.push(pr(xo, cy + R * Math.sin(mix(t0, t1, i / 8)), R * Math.cos(mix(t0, t1, i / 8))));
+    shape(g, P, c);
+  };
+  band(-2.2, -1.1, rgb(BARK[2], 0.8));
+  band(-1.9, -1.45, rgb(BARK[3], 0.35));
+  band(0.6, 1.9, rgb(BARK[0], 0.75));
+  for (let k = 0; k < 9; k++) {
+    const t = -2.4 + r() * 4.2;
+    const a = pr(xi + r() * 6, cy + R * Math.sin(t), R * Math.cos(t));
+    const b = pr(xo - r() * 6, cy + R * Math.sin(t + (r() - 0.5) * 0.3), R * Math.cos(t));
+    seg(g, rgb(r() < 0.5 ? BARK[0] : BARK[3], 0.5), 0.9, [a, b]);
+  }
+  // Moss along its top where the wet runs off the face.
+  for (let k = 0; k < 5; k++) {
+    const [mx, my] = pr(xi + 4 + r() * 22, cy - R + 1, (r() - 0.5) * R);
+    ell(g, rgb(blend(MOSS[0], MOSS[1], r()), 0.85), mx, my, 4 + r() * 4, 1.6 + r());
+  }
+  g.restore();
+  g.strokeStyle = ink;
+  g.lineWidth = 1.1;
+  path(g, H);
+  g.stroke();
+  // Earth packed round where it comes out, clods and stones on it, a root curling over.
+  for (let k = 0; k < 14; k++) {
+    const t = r() * TAU;
+    const [ex, ey] = pr(xi + 2, cy + (R + 3) * Math.sin(t), (R + 3) * Math.cos(t));
+    ell(g, rgb(blend(EARTH.dark, EARTH.earth, r())), ex, ey, 4 + r() * 4, 2.6 + r() * 2);
+  }
+  for (let k = 0; k < 4; k++) {
+    const t = -PI / 2 + (r() - 0.5) * 2;
+    const [ex, ey] = pr(xi + 4, cy + (R + 5) * Math.sin(t), (R + 5) * Math.cos(t));
+    const w = 3 + r() * 2.5;
+    drawStone(g, ex, ey, w, w * 0.65, blend(J.STONE[1], J.STONE[2], r()), r);
+  }
+  {
+    const [ax, ay] = pr(xi - 2, cy - R - 10, -4);
+    const [cx2, cy2] = pr(cx + 2, cy - R - 16, 0);
+    const [ex, ey] = pr(cx + 8, cy - R - 2, 2);
+    curve(g, rgb(blend(BARK[0], [30, 22, 16], 0.5)), 2.4, ax, ay, cx2, cy2, ex, ey);
+    curve(g, rgb(BARK[2], 0.4), 0.8, ax, ay - 1, cx2, cy2 - 1, ex, ey - 1);
+  }
+  // Its end: the cut ring (worn dark and slick), then the black inside, slime on the bottom lip and a drip off it.
+  shape(g, B, rgb(blend(WOOD.mid, [40, 34, 22], 0.35)));
+  shape(g, ring(xo, 0.86), rgb(blend(WOOD.dark, [30, 40, 20], 0.3)));
+  shape(g, ring(xo, 0.74), '#080605');
+  g.strokeStyle = ink;
+  g.lineWidth = 1;
+  path(g, B);
+  g.stroke();
+  const lip = Array.from({ length: 9 }, (_, i) => {
+    const t = PI / 2 - 0.9 + (i / 8) * 1.8;
+    return pr(xo + 0.5, cy + R * 0.8 * Math.sin(t), R * 0.8 * Math.cos(t));
+  });
+  seg(g, 'rgba(84,104,52,.85)', 2.2, lip);
+  seg(g, 'rgba(170,186,130,.35)', 0.7, lip.map(([x, y]) => [x, y - 0.8]));
+  const [dx, dy] = lip[4];
+  seg(g, 'rgba(110,128,80,.6)', 1.1, [[dx, dy], [dx + 0.6, dy + 7]]);
+  ell(g, 'rgba(120,140,90,.6)', dx + 0.6, dy + 8, 1.2, 1.5);
+  // His lantern on a peg in the face above it, so you see the mouth in the gloom (light map).
+  const [px, py] = pr(cx - 20, cy - R - 30, -6);
+  seg(g, rgb(WOOD.dark), 2.4, [[px - 6, py + 1], [px + 8, py - 1]]);
+  seg(g, '#2a2624', 0.8, [[px + 6, py], [px + 6, py + 8]]);
+  lantern(g, px + 6, py + 24, true);
+  LANTERNS.push([px + 6 + DXL, py + 24]);
+}
+// A tree snapped off at the stump by the near water's edge (Dec 10, "The Wallow"'s way up, Adrian's tree): its butt still on the stump,
+// its crown's end sunk in the mud to the left; you run up it out of the wallow and jump from its butt for the arena's left bank. Its
+// centre line from (x0, y0) to (x1, y1), r0 to r1 round. Bark shaded round as the jungle's trunks (lit on top, dark under), ridges along
+// it, moss on top in patches, broken branch stubs out of its sides and under it, the splintered butt end, the thin end in a ring of mud
+// with the crown's dead branches sticking out round it. Mine, unseen.
+export const TREE = { x0: -345, y0: 502, r0: 6, x1: -26, y1: 451, r1: 11 };
+// The trunk's top (where a boot goes) at x.
+export const treeTop = (x) => {
+  const u = clamp01((x - TREE.x0) / (TREE.x1 - TREE.x0));
+  return mix(TREE.y0, TREE.y1, u) - mix(TREE.r0, TREE.r1, u);
+};
+function fallenTree(g) {
+  const r = seeded(5151);
+  const { x0, y0, r0, x1, y1, r1 } = TREE;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const l = Math.hypot(dx, dy);
+  // Up off its axis (in the picture's plane), and along it.
+  const nx = dy / l;
+  const ny = -dx / l;
+  const ax = dx / l;
+  const ay = dy / l;
+  const Rof = (u) => mix(r0, r1, u) * (1 + 0.05 * Math.sin(u * 23) + 0.04 * Math.sin(u * 61));
+  // A point on its surface: u along it, t round it (0 on top, -PI/2 toward you, PI/2 away).
+  const P = (u, t, k = 1) => {
+    const R = Rof(u) * k;
+    return pr(mix(x0, x1, u) + nx * R * Math.cos(t), mix(y0, y1, u) + ny * R * Math.cos(t), R * Math.sin(t));
+  };
+  const ink = 'rgba(20,14,10,.9)';
+  // Its shadow on the mud under it (the light from high on the right), and on the stump's top.
+  const [s0x] = pr(x0 + 40, TRENCH, 0);
+  shape(g, [[s0x, TRENCH - 1], [x1 - 70, TRENCH - 3], [x1 - 40, TRENCH + 2], [s0x - 10, TRENCH + 3]], 'rgba(10,10,8,.28)');
+  ell(g, 'rgba(10,8,6,.3)', x1 - 12, WEST[0].y + 1, 16, 4);
+  // Stubs on the far side, behind the trunk.
+  const stub = (u, t, len, dirx, diry, w) => {
+    const [sx, sy] = P(u, t, 0.8);
+    const ex = sx + dirx * len;
+    const ey = sy + diry * len;
+    const qx = -diry * w;
+    const qy = dirx * w;
+    shape(g, [[sx + qx, sy + qy], [ex + qx * 0.45, ey + qy * 0.45], [ex - qx * 0.45, ey - qy * 0.45], [sx - qx, sy - qy]], rgb(BARK[1]));
+    seg(g, rgb(BARK[2], 0.6), w * 0.5, [[sx + qx * 0.4, sy + qy * 0.4], [ex + qx * 0.2, ey + qy * 0.2]]);
+    g.strokeStyle = ink;
+    g.lineWidth = 0.9;
+    path(g, [[sx + qx, sy + qy], [ex + qx * 0.45, ey + qy * 0.45], [ex - qx * 0.45, ey - qy * 0.45], [sx - qx, sy - qy]]);
+    g.stroke();
+    ell(g, rgb(WOOD.pale), ex, ey, w * 0.5, w * 0.35, Math.atan2(diry, dirx) + PI / 2);
+  };
+  stub(0.3, 1.3, 16, -0.5, -0.86, 2.6);
+  stub(0.62, 1.4, 13, 0.2, -0.98, 2.4);
+  // The body: the hull of rings along it.
+  const RINGS = [];
+  for (let i = 0; i <= 16; i++) for (let k = 0; k < 16; k++) RINGS.push(P(i / 16, (k / 16) * TAU));
+  const H = hull(RINGS);
+  shape(g, H, rgb(BARK[1]));
+  g.save();
+  path(g, H);
+  g.clip();
+  // Shaded round: one band each, the length of it (t0 to t1 round).
+  const band = (t0, t1, c) => {
+    const pts = [];
+    for (let i = 0; i <= 20; i++) pts.push(P(i / 20, t0));
+    for (let i = 20; i >= 0; i--) pts.push(P(i / 20, t1));
+    shape(g, pts, c);
+  };
+  band(-0.9, 0.5, rgb(BARK[2], 0.85));
+  band(-0.5, 0.15, rgb(BARK[3], 0.3));
+  band(-PI, -2.1, rgb(BARK[0], 0.8));
+  band(-PI, -2.6, 'rgba(14,10,8,.35)');
+  // Bark ridges along it, wandering and stopping.
+  for (let k = 0; k < 26; k++) {
+    const t = -2.8 + r() * 3.4;
+    const u0 = r() * 0.85;
+    const u1 = Math.min(1, u0 + 0.1 + r() * 0.3);
+    const pts = [];
+    for (let i = 0; i <= 6; i++) pts.push(P(mix(u0, u1, i / 6), t + Math.sin(i + k) * 0.08));
+    seg(g, rgb(r() < 0.55 ? BARK[0] : BARK[3], 0.45), 0.8 + r() * 0.5, pts);
+  }
+  // Knots: a dark eye with a lit rim.
+  for (const [u, t] of [[0.2, -1.2], [0.47, -0.7], [0.78, -1.5]]) {
+    const [kx, ky] = P(u, t);
+    ell(g, rgb(BARK[0]), kx, ky, 3, 1.8, Math.atan2(ay, ax));
+    ell(g, rgb(BARK[3], 0.5), kx - 0.4, ky - 0.8, 2, 0.6, Math.atan2(ay, ax));
+  }
+  // Moss in patches along its top, more toward the wet end.
+  for (let k = 0; k < 10; k++) {
+    const u = r() ** 1.4 * 0.9;
+    const [mx, my] = P(u, -0.3 + r() * 0.5);
+    ell(g, rgb(blend(MOSS[0], MOSS[1], r()), 0.8), mx, my, 4 + r() * 6, 1.4 + r() * 1.2, Math.atan2(ay, ax));
+  }
+  g.restore();
+  g.strokeStyle = ink;
+  g.lineWidth = 1.2;
+  path(g, H);
+  g.stroke();
+  // Stubs on the near side and under it, a broken one into the mud.
+  stub(0.42, -2.5, 12, -0.3, 0.95, 2.4);
+  stub(0.12, -2.9, 14, -0.15, 1, 2);
+  stub(0.7, -1.9, 9, 0.3, 0.95, 2.2);
+  // The butt end: the break's pale wood, its rings, splinters standing off it.
+  const E = Array.from({ length: 20 }, (_, k) => P(1, (k / 20) * TAU));
+  shape(g, E, rgb(WOOD.pale));
+  const [ex, ey] = P(1, 0, 0);
+  ell(g, rgb(WOOD.cut, 0.7), ex + 1, ey, 3, 6);
+  ell(g, rgb(WOOD.mid, 0.7), ex + 1, ey, 1.3, 2.4);
+  g.strokeStyle = ink;
+  g.lineWidth = 1;
+  path(g, E);
+  g.stroke();
+  for (let k = 0; k < 6; k++) {
+    const t = -2.6 + k * 0.75 + r() * 0.3;
+    const [sx, sy] = P(1, t, 0.85);
+    const len = 4 + r() * 8;
+    const tx = sx + ax * len + (r() - 0.5) * 3;
+    const ty = sy + ay * len + (r() - 0.5) * 3;
+    shape(g, [[sx - 1.4, sy], [tx, ty], [sx + 1.4, sy + 0.6]], rgb(k % 2 ? WOOD.pale : WOOD.cut));
+    seg(g, 'rgba(60,40,24,.6)', 0.6, [[sx, sy], [tx, ty]]);
+  }
+  // The thin end sunk in a ring of mud, the crown's dead branches standing out of the mud round it.
+  ell(g, rgb(EARTH.humus, 0.9), x0 + 2, TRENCH - 1, 18, 4);
+  ell(g, rgb(blend(EARTH.dark, MOSS[0], 0.3), 0.7), x0 + 6, TRENCH - 3, 12, 2.4);
+  for (const [bx, h, a] of [[-12, 30, -0.3], [-30, 22, 0.25], [8, 18, -0.6], [-44, 14, 0.4]]) {
+    const fx = x0 + bx;
+    const tx = fx + Math.sin(a) * h;
+    const ty = TRENCH - Math.cos(a) * h;
+    seg(g, rgb(BARK[1]), 2.4, [[fx, TRENCH], [tx, ty]]);
+    seg(g, rgb(BARK[2], 0.5), 0.8, [[fx + 0.6, TRENCH - 2], [tx + 0.5, ty]]);
+    seg(g, rgb(BARK[1]), 1.3, [[mix(fx, tx, 0.6), mix(TRENCH, ty, 0.6)], [mix(fx, tx, 0.6) + 8 * Math.sign(a || 1), mix(TRENCH, ty, 0.6) - 7]]);
+    ell(g, rgb(WOOD.pale, 0.8), tx, ty, 1.1, 0.8);
+  }
+  for (let k = 0; k < 6; k++) ell(g, rgb(blend(LEAF.deep, [120, 90, 50], r()), 0.75), x0 - 40 + r() * 70, TRENCH - 1 - r() * 3, 3 + r() * 3, 1.2);
+}
 function farWall(g) {
   const r = seeded(3131);
   relief(g, openRight ? 'farx' : 'far', farPt, farUs(), FAR_H, [0, 0, -1], earthCol, null, litterOn((c) => c.h > 150));
@@ -1517,28 +1952,29 @@ function farWall(g) {
     return pr(x, y, z);
   };
   const sAt = (u, h) => sOf(FAR - farOff(u, h));
-  facets(g, at, LIP_L + 50, LIP_R - 50, [16, 150], 44, r, 0.5, (u, h, w, t) => h + t < 56 || h - t > 72);
-  cobbles(g, (u, y) => at(u, y - FRIM), LIP_L + 34, LIP_R - 34, r, 0.8, 0.7);
+  const more = (LIP_R - LEFT) / (LIP_R - LIP_L);
+  facets(g, at, LEFT + 50, LIP_R - 50, [16, 150], Math.round(44 * more), r, 0.5, (u, h, w, t) => h + t < 56 || h - t > 72);
+  cobbles(g, (u, y) => at(u, y - FRIM), LEFT + 34, LIP_R - 34, r, 0.8, 0.7);
   // Stones and burrows in it.
-  for (let k = 0; k < 28; k++) {
-    const u = mix(LIP_L + 10, LIP_R - 10, r());
+  for (let k = 0; k < 28 * more; k++) {
+    const u = mix(LEFT + 10, LIP_R - 10, r());
     const h = mix(14, 165, Math.sqrt(r()));
     if (h > 56 && h < 70) continue;
     faceStone(g, at(u, h), sAt(u, h), r, 0.45, h);
   }
-  for (let k = 0; k < 7; k++) {
-    const u = mix(LIP_L + 10, LIP_R - 10, r());
+  for (let k = 0; k < 7 * more; k++) {
+    const u = mix(LEFT + 10, LIP_R - 10, r());
     const h = mix(12, 24, r());
     burrow(g, at(u, h), sAt(u, h), r);
   }
   // Roots: a mat hanging out of the rim, long ones down the face, a knot where a tree came down.
-  for (let u = LIP_L + 4; u < LIP_R - 4; u += 18 + r() * 34) hangRoot(g, at, u, 3, 8 + r() * (r() < 0.2 ? 52 : 22), 0.8 + r() * 1.8, r);
+  for (let u = LEFT + 4; u < LIP_R - 4; u += 18 + r() * 34) hangRoot(g, at, u, 3, 8 + r() * (r() < 0.2 ? 52 : 22), 0.8 + r() * 1.8, r);
   for (let k = 0; k < 6; k++) hangRoot(g, at, 226 + k * 9, 4, 30 + r() * 26, 2 + r() * 2, r);
   // Plants on the bench: ferns, tufts, a sapling's start; litter on its lip.
-  for (let u = LIP_L + 30; u < LIP_R - 30; u += 16 + r() * 40) {
+  for (let u = LEFT + 30; u < LIP_R - 30; u += 16 + r() * 40) {
     const z = FAR - farOff(u, 63.4) + 3;
     const t = r();
-    onPlane(g, z, () => {
+    onPlaneAt(g, z, u, () => {
       if (t < 0.4) J.fern(g, u, FRIM + 63.4, 9 + r() * 7, r);
       else if (t < 0.6) J.bush(g, u, FRIM + 64, 7 + r() * 5, r);
       else for (let i = 0; i < 4; i++) curve(g, rgb(blend(MOSS[1], LEAF.lite, r() * 0.5)), 1, u + i * 2, FRIM + 63.4, u + i * 2 + 1, FRIM + 59, u + i * 3 - 3, FRIM + 56 - r() * 4);
@@ -1553,7 +1989,7 @@ function farWall(g) {
     const z = FAR - farOff(u, 0) + 2.5;
     const t = r();
     const sz = r();
-    onPlane(g, z, () => {
+    onPlaneAt(g, z, u, () => {
       if (t < 0.32) J.fern(g, u, FRIM + 1, 8 + sz * 9, r);
       else if (t < 0.5) J.bush(g, u, FRIM + 2, 7 + sz * 6, r);
       else for (let i = 0; i < 7; i++) curve(g, rgb(blend(MOSS[1], LEAF.lite, r() * 0.5)), 1, u + i * 1.6, FRIM, u + i * 1.6 + (r() - 0.3) * 4, FRIM - 4 - sz * 3, u + i * 2.2 - 3 + r() * 5, FRIM + 3 + r() * 7);
@@ -1604,7 +2040,7 @@ function farWall(g) {
 // --- The far bank: the jungle floor beyond the pit, his spoil heaped on it ---
 const BACK = 340;
 // (With the right lip out of the picture its far bank runs on low: the hedge on the old height hung in the air, Nov 25.)
-const groundY = (x) => (x < LIP_L - 60 || (x > LIP_R + 60 && !openRight) ? RIM : FRIM);
+const groundY = (x) => (x < LEFT - 60 || (x > LIP_R + 60 && !openRight) ? RIM : FRIM);
 // A heap of spoil he threw up: fresh subsoil, lit on the sun's side, rills down it, grass creeping back over its crown, clods at its foot.
 function spoil(g, x, z, w, h, r) {
   const s = sOf(z);
@@ -1736,7 +2172,7 @@ function farBank(g) {
     const z = mix(FAR + 44, BACK - 24, r());
     const t = r();
     const sz = r();
-    items.push([z, () => onPlane(g, z, () => {
+    items.push([z, () => onPlaneAt(g, z, x, () => {
       const y = FRIM + 2;
       if (t < 0.34) J.bush(g, x, y, 14 + sz * 14, r);
       else if (t < 0.5) J.monstera(g, x, y, 18 + sz * 10, r);
@@ -1750,7 +2186,7 @@ function farBank(g) {
     const z = BACK - 6 - r() ** 2 * 34;
     const t = r();
     const sz = r();
-    items.push([z, () => onPlane(g, z, () => (t < 0.5 ? J.fern(g, x, FRIM + 2, 9 + sz * 10, r) : J.bush(g, x, FRIM + 3, 8 + sz * 9, r)))]);
+    items.push([z, () => onPlaneAt(g, z, x, () => (t < 0.5 ? J.fern(g, x, FRIM + 2, 9 + sz * 10, r) : J.bush(g, x, FRIM + 3, 8 + sz * 9, r)))]);
   }
   items.sort((a, b) => b[0] - a[0]);
   for (const [, fn] of items) fn();
@@ -1767,32 +2203,37 @@ function farBank(g) {
 // bluffs' ends the ground is theirs.
 function rimJungle(g) {
   const r = seeded(6161);
-  onPlane(g, BACK - 4, () => {
-    for (let x = -1600; x < 2600; x += 24 + r() * 30) J.bush(g, x, groundY(x) + 3, 20 + r() * 16, r);
-  });
-  onPlane(g, 300, () => {
-    for (let x = -1500; x < 2500; x += 120 + r() * 170) {
-      const y = groundY(x);
-      const k = r();
+  // (Dec 9: each thing on its own place, so the long west stretch keeps its lean.)
+  for (let x = LEFT - 1500; x < 2600; x += 24 + r() * 30) {
+    const w = 20 + r() * 16;
+    onPlaneAt(g, BACK - 4, x, () => J.bush(g, x, groundY(x) + 3, w, r));
+  }
+  for (let x = LEFT - 1400; x < 2500; x += 120 + r() * 170) {
+    const y = groundY(x);
+    const k = r();
+    onPlaneAt(g, 300, x, () => {
       if (k < 0.6) {
         const w = 22 + r() * 22;
         J.trunkBark(g, x, -700, y, w, r);
         J.mossOn(g, x, -700, y, w, r);
       } else if (k < 0.82) J.palm(g, x, y, 190 + r() * 90, r);
       else J.treefern(g, x, y, 80 + r() * 40, r);
-    }
-    for (let k = 0; k < 7; k++) J.liana(g, -1200 + r() * 3400, -300, 300 + r() * 240, r);
-  });
+    });
+  }
+  for (let k = 0; k < 13; k++) {
+    const x = LEFT - 400 + r() * (3400 - LEFT - 400);
+    onPlaneAt(g, 300, x, () => J.liana(g, x, -300, 300 + r() * 240, r));
+  }
   // The hedge's dark inside behind its bushes' feet (the sky showed through in slits under them).
-  onPlane(g, BACK - 2, () => {
-    const [a, b] = [LIP_L - 90, LIP_R + 420];
+  {
+    const [a, b] = [LEFT - 90, LIP_R + 420];
     g.beginPath();
-    g.moveTo(a, FRIM + 8);
-    for (let x = a; x <= b; x += 6) g.lineTo(x, FRIM - 9 - 4 * Math.sin(x / 19) - 3 * Math.sin(x / 7.3 + 1));
-    g.lineTo(b, FRIM + 8);
+    g.moveTo(...pr(a, FRIM + 8, BACK - 2));
+    for (let x = a; x <= b; x += 6) g.lineTo(...pr(x, FRIM - 9 - 4 * Math.sin(x / 19) - 3 * Math.sin(x / 7.3 + 1), BACK - 2));
+    g.lineTo(...pr(b, FRIM + 8, BACK - 2));
     g.fillStyle = rgb(blend(LEAF.dark, [0, 0, 0], 0.35));
     g.fill();
-  });
+  }
   farBank(g);
 }
 
@@ -1816,7 +2257,11 @@ const ENDS = new Map();
 const endAt = (side, h) => {
   const k = side * (h + 1);
   let e = ENDS.get(k);
-  if (!e) ENDS.set(k, (e = farPt(xCorner(side, h), h - BANK_H)));
+  if (!e) {
+    e = farPt(xCorner(side, h), h - BANK_H);
+    if (side < 0) e = [e[0] - DXL, e[1], e[2]];
+    ENDS.set(k, e);
+  }
   return e;
 };
 const zEnd = (side, h) => endAt(side, h)[2];
@@ -2180,12 +2625,13 @@ function lip(g, side) {
 }
 // What washed down and lies along the walls' feet (Nov 25: the scree met the floor on a clean edge): leaves, pebbles, clods and twigs
 // spilling past the toe onto the floor, grass and the odd fern in the damp, a fallen branch now and then.
-function toeDebris(g) {
-  const r = seeded(4545);
+// part: 0 the far wall's foot, -1 or 1 that bluff's.
+function toeDebris(g, part = 0) {
+  const r = seeded(4545 + part * 7);
   // Each toe point: a clump now and then, some of it up on the scree, more spilled out over the floor.
   const toes = [];
-  for (const u of FAR_U) if (u > LIP_L + 30 && u < (openRight ? LIP_R + 70 : LIP_R - 30)) toes.push([(h) => farPt(u, h - BANK_H), [0, 0, -1], 176 + BANK_H]);
-  for (const side of openRight ? [-1] : [-1, 1]) for (const z of SIDE_Z) if (z > NEAR + 6 && z < zEnd(side, PIT_H) - 4) toes.push([(h) => sidePt(side, z, h), [-side, 0, 0], PIT_H]);
+  if (!part) for (const u of FAR_U) if (u > LEFT + 30 && u < (openRight ? LIP_R + 70 : LIP_R - 30)) toes.push([(h) => farPt(u, h - BANK_H), [0, 0, -1], 176 + BANK_H]);
+  if (part) for (const z of SIDE_Z) if (z > NEAR + 6 && z < zEnd(part, PIT_H) - 4) toes.push([(h) => sidePt(part, z, h), [-part, 0, 0], PIT_H]);
   for (const [at, [dx, , dz], H] of toes) {
     if (r() < 0.45) continue;
     const n = 2 + Math.floor(r() * 7);
@@ -2216,7 +2662,7 @@ function toeDebris(g) {
       }
     }
   }
-  for (const [x, z, len, a] of [[60, 120, 40, 0.1], [700, 140, 54, -0.08], [LIP_L + 30, 20, 46, 1.3], [LIP_R - 26, 70, 38, 1.9]]) {
+  for (const [x, z, len, a] of part ? [] : [[60, 120, 40, 0.1], [700, 140, 54, -0.08], [LEFT + 30, 20, 46, 1.3], [LIP_R - 26, 70, 38, 1.9]]) {
     const [ax, ay] = pr(x, TRENCH, z);
     const [bx, by] = pr(x + Math.cos(a) * len, TRENCH, z - Math.sin(a) * len);
     seg(g, 'rgba(8,5,3,.45)', 3.2, [[ax + 1, ay + 1.2], [bx + 1, by + 1.2]]);
@@ -2437,22 +2883,34 @@ function paintWorld(g, side = 0) {
   rimJungle(g);
   trenchFloor(g);
   farWall(g);
-  for (const s of STAKES) if (s.z > DZ) stakeAt(g, s);
+  westWall(g);
   // Haze over the far wall and the trench's back (Nov 25): lower contrast and cooler, so the play floors stand off it.
   {
     const [, yt] = pr(0, FRIM, FAR);
     const [, yb] = pr(0, TRENCH, DZ + 10);
     // (Nov 25: faded out toward each bluff, which isn't hazed, so the two never meet on a line.)
-    const [xl] = pr(LIP_L, FRIM, FAR);
+    const [xl] = pr(LEFT, FRIM, FAR);
     const [xr] = pr(LIP_R, FRIM, FAR);
     fadedSheet(g, xl - 20, yt - 2, xr + (openRight ? 420 : 20), yb, 170, [[0, 'rgba(70,88,80,.4)'], [0.6, 'rgba(56,72,68,.42)'], [1, 'rgba(46,58,58,0)']]);
   }
+  // The left bluff, its lip, its camp and the ledge, painted where they always were and moved DXL left (Dec 9).
+  g.save();
+  g.translate(DXL, 0);
+  trueP = true;
   lip(g, -1);
-  if (!side) lip(g, 1);
-  toeDebris(g);
+  toeDebris(g, -1);
   lipDress(g);
+  chuteMouth(g);
+  trueP = false;
+  g.restore();
+  if (!side) lip(g, 1);
+  toeDebris(g, 0);
+  if (!side) toeDebris(g, 1);
   if (!side) lipDressR(g);
-  ledge(g, LEDGE);
+  westLamps(g);
+  WEST.forEach((pl, i) => westBlock(g, pl, 1701 + i * 100));
+  // (The fallen tree isn't in the picture: the fight shares it and showed the tree left of its bank on a wide screen. Emman's film draws it
+  // from `bakeTree`, Dec 10.)
   // The top row's stands (furthest back), their ladders down to the stages under them. (The right one's decoy frame went with "The
   // Perch", Nov 29: Emman stands there now.)
   stand(g, P8, 801, { ladder: P8.x - 8, ladderTo: P3.y, lantern: P8.x + P8.w - 18, hideAt: P8.x + 16 });
@@ -2477,7 +2935,6 @@ function paintWorld(g, side = 0) {
     J.trunkBark(g, 380, P0.y - 14, P0.y, 22, seeded(3));
     shape(g, [[369, P0.y - 15], [391, P0.y - 15], [390, P0.y - 12], [370, P0.y - 12]], rgb(WOOD.cut));
   });
-  for (const s of STAKES) if (s.z < -DZ) stakeAt(g, s);
 }
 // The fire basket on the middle bank's back (live flames, drawPitLive).
 const FIRE = { x: 610, y: 0 };
@@ -2488,7 +2945,8 @@ FIRE.sx = pr(FIRE.x, 0, ZB)[0];
 // Shafts through the canopy, slanting down to the left from high on the right: [x where the shaft is at y 0, width]. Where each lands
 // it leaves a pool.
 const SLOPE = 0.55;
-const SHAFTS = [[370, 44], [640, 58], [880, 46], [1080, 40], [130, 30]];
+// Dec 9: more over the west stretch, so the run goes in and out of the sun.
+const SHAFTS = [[370, 44], [640, 58], [880, 46], [1080, 40], [130, 30], [-260, 40], [-660, 54], [-1120, 44], [-1580, 62], [-2040, 46], [-2440, 52]];
 const shaftAt = (x, y) => {
   let s = 0;
   for (const [x0, w] of SHAFTS) {
@@ -2505,7 +2963,9 @@ export function pitSun(x, y) {
 }
 const LQ = 4;
 // tops: floors besides the pit's own whose tops take the sky (Area 9's stair, painted on its own layer).
-function lightWorld(W, q, l, t, tops = [...PLAT, LEDGE]) {
+// (Dec 9: the ledge stands with the left bluff, DXL left; the west stretch's floors take the sky too.)
+const LEDGE_AT = () => ({ ...LEDGE, x: LEDGE.x + DXL });
+function lightWorld(W, q, l, t, tops = [...PLAT, ...WEST]) {
   const lw = Math.ceil(W.width / q / LQ) + 1;
   const lh = Math.ceil(W.height / q / LQ) + 1;
   const M = canvas(lw, lh);
@@ -2528,15 +2988,15 @@ function lightWorld(W, q, l, t, tops = [...PLAT, LEDGE]) {
     mg.fill();
   }
   mg.fillStyle = vgrad(mg, pr(0, TRENCH, FAR)[1], pr(0, TRENCH, NEAR)[1], [[0, 'rgb(150,156,146)'], [0.5, 'rgb(186,184,166)'], [1, 'rgb(160,160,146)']]);
-  path(mg, [pr(-1400, TRENCH, FAR), pr(2400, TRENCH, FAR), pr(2400, TRENCH, NEAR), pr(-1400, TRENCH, NEAR)]);
+  path(mg, [pr(LEFT - 900, TRENCH, FAR), pr(2400, TRENCH, FAR), pr(2400, TRENCH, NEAR), pr(LEFT - 900, TRENCH, NEAR)]);
   mg.fill();
   // The far wall pushed back into the shade.
   mg.globalCompositeOperation = 'multiply';
   // (Nov 25: in slices fading out toward each bluff, so the shade never ends on a ruled line where the walls meet.)
-  fadedSheet(mg, pr(LIP_L, FRIM, FAR)[0] - 20, pr(0, FRIM, FAR + 26)[1], pr(LIP_R, FRIM, FAR)[0] + (openRight ? 420 : 20), pr(0, TRENCH, FAR)[1] + 14, 190, [[0, 'rgb(156,162,160)'], [0.75, 'rgb(104,114,120)'], [1, 'rgb(255,255,255)']]);
+  fadedSheet(mg, pr(LEFT, FRIM, FAR)[0] - 20, pr(0, FRIM, FAR + 26)[1], pr(LIP_R, FRIM, FAR)[0] + (openRight ? 420 : 20), pr(0, TRENCH, FAR)[1] + 14, 190, [[0, 'rgb(156,162,160)'], [0.75, 'rgb(104,114,120)'], [1, 'rgb(255,255,255)']]);
   // Occlusion: under every top's lip down its front, under the decks onto what's below, at the posts' and blocks' feet.
   const AO = '48,56,84';
-  for (const pl of [P0, P1, P2, P5, P7, LEDGE]) glow(mg, AO, ...pr(pl.x + pl.w / 2, pl.y + 26, -DZ), pl.w * 0.6, 0.45, 16);
+  for (const pl of [P0, P1, P2, P5, P7, ...WEST]) glow(mg, AO, ...pr(pl.x + pl.w / 2, pl.y + 26, -DZ), pl.w * 0.6, 0.45, 16);
   glow(mg, AO, ...pr(P6.x + P6.w / 2, P6.y + 40, -DZ), P6.w * 0.6, 0.4, 24);
   for (const pl of [P3, P4, P8, P9]) {
     glow(mg, AO, ...pr(pl.x + pl.w / 2, pl.y + 22, 0), pl.w * 0.66, 0.6, 18);
@@ -2544,10 +3004,10 @@ function lightWorld(W, q, l, t, tops = [...PLAT, LEDGE]) {
     const under = [P0, P1, P2, P3, P4, P5, P6, P7].filter((p) => p.y > pl.y + 20 && p.x < pl.x + pl.w - (p.y - pl.y) * SLOPE && p.x + p.w > pl.x - (p.y - pl.y) * SLOPE).sort((a, b) => a.y - b.y)[0];
     if (under) glow(mg, AO, ...pr(pl.x + pl.w / 2 - (under.y - pl.y) * SLOPE, under.y, 0), pl.w * 0.55, 0.5, 9);
   }
-  for (const pl of PLAT) glow(mg, AO, ...pr(pl.x + pl.w / 2, TRENCH, 0), pl.w * 0.7, 0.5, 14);
+  for (const pl of [...PLAT, ...WEST]) glow(mg, AO, ...pr(pl.x + pl.w / 2, TRENCH, 0), pl.w * 0.7, 0.5, 14);
   // The pit's inside corners, where the bluffs bend into the far wall, and along the scree at each bluff's foot.
   for (const side of [-1, 1]) {
-    const x = side < 0 ? LIP_L : LIP_R;
+    const x = side < 0 ? LEFT : LIP_R;
     glow(mg, AO, ...pr(x - side * 30, 440, FAR - 10), 90, 0.4, 60);
     glow(mg, AO, ...pr(x - side * 20, TRENCH - 20, 60), 120, 0.35, 30);
   }
@@ -2566,7 +3026,7 @@ function lightWorld(W, q, l, t, tops = [...PLAT, LEDGE]) {
   ag.fillStyle = '#000';
   ag.fillRect(W0, t - 40, WW, lh * LQ + 80);
   ag.globalCompositeOperation = 'lighter';
-  for (const pl of PLAT) {
+  for (const pl of [...PLAT, ...WEST]) {
     for (let x = pl.x; x <= pl.x + pl.w; x += 8) {
       const s = shaftAt(x, pl.y);
       if (s > 0.05) glow(ag, '255,200,120', ...pr(x, pl.y, 0), 14, 0.16 * s, 6);
@@ -2641,8 +3101,11 @@ export function bakeKillPit(g, view, left, top, wide, tall) {
 }
 // The film's picture: both lips and the whole pit as one bake from WIDE_L to WIDE_R (or the arena canvas's right edge if wider), higher
 // than the arena's (the sapling's top). Drawn over the arena's own picture while the film runs.
-export const WIDE_L = -900;
+// Dec 9: from past the far left's ferns (Emman's entrance walks in there now, "The Wallow").
+export const WIDE_L = LEFT - 1000;
 export const WIDE_T = -260;
+// Area 9's picture (and the fight's) starts here; the film draws the west stretch from its own bake (`bakePitWest`).
+const ROAD_L = -900;
 export const WIDE_R = 1400;
 export function bakePitWide(view, q, shake) {
   const left = WIDE_L;
@@ -2686,7 +3149,7 @@ export function drawPitRoad(g, road, eye, view, q, now) {
   if (roadB?.key !== key || roadB.q < bq) {
     const top = Math.min(-330, view.t - 80);
     // From the film's left edge: it looks over the left lip in this same picture.
-    const l0 = Math.min(WIDE_L, VX - view.w / 2 - 80);
+    const l0 = Math.min(ROAD_L, VX - view.w / 2 - 80);
     roadB = { key, q: bq, B: bakeSide(1, bq, l0, top, LIP_R + 140 - l0, 720 - top) };
   }
   g.save();
@@ -2700,6 +3163,33 @@ export function drawPitRoad(g, road, eye, view, q, now) {
   else drawGroundOf(g, road.land, 'pit', eye.l, eye.l + eye.w, now);
   PIT_ROAD.stair?.(g, eye, now, true);
   drawPitLive(g, now);
+}
+// The film's west stretch (Dec 9): the world from WIDE_L to WEST_END, no sky (drawn over the page's picture of the pit, which has it
+// live), its right end faded out over the road picture's start, so the two never meet on a line. q as Area 9's (its reliefs are kept).
+export const WEST_END = -560;
+export function bakePitWest(q) {
+  const bq = Math.min(q, 1.5);
+  const top = -330;
+  const B = bakeSide(1, bq, WIDE_L, top, WEST_END - WIDE_L, 720 - top);
+  const g = B.c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'destination-out';
+  const x0 = (WEST_END - 200 - WIDE_L) * bq;
+  g.fillStyle = hgrad(g, x0, B.c.width, [[0, 'rgba(0,0,0,0)'], [1, '#000']]);
+  g.fillRect(x0, 0, B.c.width - x0, B.c.height);
+  g.globalCompositeOperation = 'source-over';
+  return B;
+}
+// The fallen tree on its own layer, lit by the pit's light as if it were in the picture (Dec 10): Emman's film draws it after the crocs
+// behind it and before you. Returns { c, l, t, w, h } in world units.
+export function bakeTree(q) {
+  const [l, t, w, h] = [TREE.x0 - 90, TREE.y1 - 80, TREE.x1 - TREE.x0 + 130, TRENCH + 24 - (TREE.y1 - 80)];
+  const W = canvas(Math.max(1, Math.round(w * q)), Math.max(1, Math.round(h * q)));
+  const wg = W.getContext('2d');
+  wg.setTransform(q, 0, 0, q, -l * q, -t * q);
+  fallenTree(wg);
+  lightWorld(W, q, l, t);
+  return { c: W, l, t, w, h };
 }
 // Bourbon's stair (Area 9): each column as the pit's right pillar is painted (`pillar`), on its own layer, lit by the pit's own light
 // as if it stood there, cut off at the trench floor so it can come up out of it (watcher.js draws them risen as far as the film says).
@@ -2987,7 +3477,99 @@ export function hideoutDrawer(q) {
 
 // ---------- Live ----------
 // The fire's flames and smoke, the lanterns' flicker, the camp's fire on the lip (only the film sees it).
+// Who's in the pit for the crocs to watch (client.js sets it each frame from the room): [{ x, y }].
+let watched = [];
+export const setPitWatch = (list) => (watched = list);
+// The crocs under the arena (Dec 9), each on its plane: asleep, or, when someone is on the bottom row in front of him, eyes open and his
+// head eased up off the water, watching (he never turns round: a flip would pop).
+let crocAt = 0;
+// What stands in front of a croc lying behind it (Dec 9, Adrian: crocs showed over the cribs): each block's outline on screen, the hull
+// of its box's corners. Down to the trench for the cribs and the stump; the drying stage only its deck (a croc shows between its legs).
+function hull(P) {
+  P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [];
+  const up = [];
+  for (const p of P) {
+    while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
+    lo.push(p);
+  }
+  for (const p of P.slice().reverse()) {
+    while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop();
+    up.push(p);
+  }
+  return [...lo.slice(0, -1), ...up.slice(0, -1)];
+}
+const boxHull = (x0, x1, y0, y1) => hull([x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [-DZ - 2, DZ + 2].map((z) => pr(x, y, z)))));
+// A pole or a brace between two screen points, hw half its width.
+const strip = ([ax, ay], [bx, by], hw) => {
+  const l = Math.hypot(bx - ax, by - ay) || 1;
+  const [nx, ny] = [((by - ay) / l) * hw, (-(bx - ax) / l) * hw];
+  return [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]];
+};
+// A drying stage: its deck, four legs, the back's X brace, the front's knee braces (stage()'s own numbers).
+function stageFronts(pl) {
+  const xs = [pl.x + 7, pl.x + pl.w - 7];
+  const out = [boxHull(pl.x - 4, pl.x + pl.w + 4, pl.y - 6, pl.y + 14)];
+  for (const x of xs) for (const [z, w] of [[ZB, 6], [ZF, 7]]) out.push(strip(pr(x, pl.y, z), pr(x, TRENCH + 4, z), w / 2 + 1));
+  out.push(strip(pr(xs[0], pl.y + 14, ZB), pr(xs[1], TRENCH - 30, ZB), 2.4), strip(pr(xs[1], pl.y + 14, ZB), pr(xs[0], TRENCH - 30, ZB), 2.4));
+  for (const [x, d] of [[xs[0], 1], [xs[1], -1]]) out.push(strip(pr(x, pl.y + 36, ZF), pr(x + d * 26, pl.y + 9, ZF), 2.2));
+  return out;
+}
+// A stand on the top row: two legs on the back plane all the way down, an X brace in two tiers and a rail under each (stand()'s numbers).
+function standFronts(pl) {
+  const xs = [pl.x + 7, pl.x + pl.w - 7];
+  const mid = (pl.y + TRENCH) / 2;
+  const out = xs.map((x) => strip(pr(x, pl.y, ZB), pr(x, TRENCH + 4, ZB), 5));
+  for (const [ya, yb] of [[pl.y + 18, mid], [mid, TRENCH - 20]]) {
+    out.push(strip(pr(xs[0], ya, ZB), pr(xs[1], yb, ZB), 2.2), strip(pr(xs[1], ya, ZB), pr(xs[0], yb, ZB), 2.2));
+    out.push(strip(pr(xs[0], yb, ZB), pr(xs[1], yb, ZB), 2.1));
+  }
+  return out;
+}
+let fronts = null;
+const frontsOf = () =>
+  (fronts ??= [
+    ...PLAT.filter((p) => p.y >= 400).map((p) => boxHull(p.x - 4, p.x + p.w + 4, p.y - 6, TRENCH + 4)),
+    boxHull(P6.x - 26, P6.x + P6.w + 26, P6.y - 4, TRENCH + 4),
+    ...stageFronts(P3),
+    ...stageFronts(P4),
+    ...standFronts(P8),
+    ...standFronts(P9),
+    ...WEST.flatMap((p) => (p.kind === 'stage' ? stageFronts(p) : [boxHull(p.x - 4, p.x + p.w + 4, p.y - 6, TRENCH + 4)])),
+  ].map((H) => ({ H, l: Math.min(...H.map((p) => p[0])), r: Math.max(...H.map((p) => p[0])), t: Math.min(...H.map((p) => p[1])), b: Math.max(...H.map((p) => p[1])) })));
+// Runs draw with everything in front of a croc at depth z cut out of it (one clip per block, so blocks that overlap stay cut); box, the
+// croc's reach on screen [l, r, t, b], keeps it to the blocks near him.
+export function behindFronts(g, z, draw, box = null) {
+  if (z <= ZF) return draw();
+  const near = frontsOf().filter((f) => !box || (f.r > box[0] && f.l < box[1] && f.b > box[2] && f.t < box[3]));
+  if (!near.length) return draw();
+  g.save();
+  for (const { H } of near) {
+    g.beginPath();
+    g.rect(-1e5, -1e5, 2e5, 2e5);
+    H.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.clip('evenodd');
+  }
+  draw();
+  g.restore();
+}
+// A lying croc's reach on screen, for behindFronts.
+export const crocBox = (px, py, s) => [px - 340 * s, px + 340 * s, py - 90 * s, py + 20];
+export function drawPitCrocs(g, now) {
+  const dt = Math.min(100, Math.max(0, now - (crocAt || now)));
+  crocAt = now;
+  for (const c of PIT_CROCS) {
+    const [px, py] = pr(c.x, TRENCH, c.z);
+    let want = 0;
+    if (c.watch) for (const p of watched) if (p.y >= 380 && (p.x - c.x) * c.f > -40 && Math.abs(p.x - c.x) < 420) want = 0.16;
+    c.a = (c.a ?? 0) + (want - (c.a ?? 0)) * Math.min(1, dt / 600);
+    behindFronts(g, c.z, () => lyingCroc(g, px, py, sOf(c.z), c.x, TRENCH, { f: c.f, alert: c.a, sleep: c.a < 0.03, ph: c.ph }, now), crocBox(px, py, sOf(c.z)));
+  }
+}
 export function drawPitLive(g, now) {
+  drawPitCrocs(g, now);
   const fx = FIRE.sx;
   const fy = FIRE.y;
   for (let i = 0; i < 6; i++) {
@@ -2996,7 +3578,11 @@ export function drawPitLive(g, now) {
   }
   flames(g, fx, fy + 2, 1, now);
   // The camp's fire (Nov 30: was a full cartoon flame): he left it a while ago; embers breathing in the ash, a thread of smoke.
-  const [cx, cy] = pr(LIP.camp + 90, RIM - 5, 60);
+  // (Dec 9: with the left bluff, DXL left, in the perspective it's painted in.)
+  trueP = true;
+  const [cx0, cy] = pr(LIP.camp + 90, RIM - 5, 60);
+  trueP = false;
+  const cx = cx0 + DXL;
   const k = 0.6 + 0.4 * Math.sin(now / 700) * Math.sin(now / 263);
   light(g, '255,120,50', cx, cy, 9 * k, 0.5);
   for (const [dx, dy, s] of [[-3, 0.4, 1.4], [2, -0.3, 1.1], [5, 0.5, 0.9]]) light(g, '255,170,80', cx + dx, cy + dy, s * (0.7 + 0.3 * k), 0.85);

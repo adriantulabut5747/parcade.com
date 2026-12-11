@@ -14,13 +14,14 @@
 import { sprite, stamp } from './heroes.js';
 import { TAU, canvas, clamp01, glow, hgrad, mix, seeded, vgrad } from './paint.js';
 import { DUCT_DZ, VY, drawTop, onPlane, pr, quad, sides, sOf, yAt } from './depth.js';
-import { drawRiseRoad } from './kenrise.js';
-import { drawSunriseRoad } from './sunrise.js';
+import { drawRiseRoad, drawRiseLightAt, drawRiseVig, riseSunPos } from './kenrise.js';
+import { drawSunriseRoad, riseDrift } from './sunrise.js';
 import { RISE_DX, RISE_DY } from './larchmap.js';
 import { BASIN, BEAR_CAGE, BEASTS, CAGES, CAIMAN, CAMP, CAMP_PROPS, CAUSEWAY, DRAINED, GREEN_END, GREEN_Y, GROUND, HOLE, KAPOK, LODGE, LOGS, LOG_H, MIRE_END, MIRE_Y, NEST, NEST_TREE, PADS, RAGS, CLIFF1, CLIFF_END, CRAG, DESCENT, RISE_LIFT, RISE_RIM, RISE_WATER, RW_DZ as DZ, RW_END, RX, RY, SNARES, SOLID, TRAPS, UPPER, WATER, WEIR, groundAt, yOf } from './rootmap.js';
-import { RIVER_END, drawCliffLive, drawCliffOver, drawCliffWorld } from './cliffs.js';
+import { RIVER_END, drawCliffLive, drawCliffOver, drawCliffWorld, drawCrocs } from './cliffs.js';
 import { DRAIN, ST } from './rootrun.js';
 import { bearSprite, trapSprite } from './fx.js';
+import { netLife, stampNet } from './netwrap.js';
 import { rockFace } from './larchground.js';
 
 // ---------- Small helpers ----------
@@ -2851,7 +2852,6 @@ function drawLodge(g, vx) {
 const BACK_W = 800;
 // The forest floor behind the dry road (Nov 24, Adrian: things floated behind the end): the ground's own height, a gap bridged by its
 // banks, smoothed, so the trunks stand on it and a gap shows the far bank, not a drop into the forest.
-const ROCK_X = GROUND.find((q) => q[3] === 'boulder' && q[0] > MIRE_END)[0];
 const bankAt = (x) =>Math.min(groundAt(x), groundAt(x - 160), groundAt(x + 160));
 const backY = (x) => {
   let s = 0;
@@ -3060,26 +3060,23 @@ const backSprite = (i, z) => {
       const line = [];
       // It runs down into the water at the Mire's end, no cut.
       for (let x = a; x <= x1 + 120; x += 10) line.push([x, mix(WATER + 12, backY(x) + 2, ramp(x, MIRE_END, MIRE_END + 240))]);
-      // Earth, then the rock from where the road's floors turn to rock (Nov 24), faded across.
-      const stuff = g.createLinearGradient(ROCK_X - 160, 0, ROCK_X + 40, 0);
-      stuff.addColorStop(0, rgb(tint([40, 32, 22])));
-      stuff.addColorStop(1, rgb(tint([38, 38, 42])));
-      fillPts(g, stuff, [...line, [x1 + 120, 600], [a, 600]]);
+      // Dec 8 (Adrian: the gaps' grey rock "doesn't belong"): the floors' own earth the whole way (the grey stone and its lit ledge lines
+      // past ROCK_X gone), barely hazed so it matches the fronts, and sunk into the dark fast so a gap still reads as a gap.
+      const soil = (c) => blend(c, [110, 140, 120], haze * 0.35);
+      fillPts(g, rgb(soil([36, 29, 20])), [...line, [x1 + 120, 600], [a, 600]]);
       g.save();
       pts(g, [...line, [x1 + 120, 600], [a, 600]]);
       g.clip();
       for (let k = 0; k < 30; k++) {
         const x = a + r() * (x1 + 120 - a);
-        // Past the rock: ledges of it, a lit top line over a shade (not round clods).
-        if (x > ROCK_X) {
-          const ly = backY(x) + 20 + r() * 140;
-          const lw = 30 + r() * 60;
-          fillPts(g, rgb(tint([28, 28, 32]), 0.6), [[x - lw, ly], [x + lw, ly + 2], [x + lw * 0.8, ly + 10], [x - lw * 0.9, ly + 9]]);
-          seg(g, rgb(tint([84, 84, 88]), 0.5), 1.4, [[x - lw, ly], [x + lw, ly + 2]]);
-        } else ell(g, rgb(tint([58, 44, 28]), 0.5), x, backY(x) + 30 + r() * 120, 20 + r() * 30, 8 + r() * 10);
+        ell(g, rgb(soil([52, 40, 26]), 0.45), x, backY(x) + 24 + r() * 110, 14 + r() * 26, 6 + r() * 9);
       }
-      g.fillStyle = vgrad(g, 200, 600, [[0, 'rgba(6,8,6,0)'], [1, 'rgba(6,8,6,.7)']]);
-      g.fillRect(a, 200, x1 + 120 - a, 400);
+      // Its lip in shade under the litter, then black going down.
+      for (let x = a; x <= x1 + 120; x += 10) ell(g, 'rgba(8,6,4,.35)', x, backY(x) + 9, 9, 5);
+      g.fillStyle = vgrad(g, 220, 470, [[0, 'rgba(8,6,4,0)'], [1, 'rgba(8,6,4,.88)']]);
+      g.fillRect(a, 220, x1 + 120 - a, 250);
+      g.fillStyle = 'rgba(8,6,4,.88)';
+      g.fillRect(a, 470, x1 + 120 - a, 130);
       g.restore();
     }
     // The ground going back: the forest floor (litter, ferns).
@@ -3619,19 +3616,8 @@ function drawLogs(g, camp, l, right, now) {
     stamp(g, logSprite(i));
     // The hitches round the log.
     for (const ox of [-sep, sep]) for (let k = 0; k < 3; k++) seg(g, '#c8b48a', 1.2, [[ox - 1.5 + k * 1.5, -LOG_H / 2 - 1], [ox - 1.5 + k * 1.5, LOG_H / 2 + 1]]);
-    // Ken's net wrapped round it while it holds.
-    if (s[3]) {
-      g.strokeStyle = 'rgba(232,220,190,.85)';
-      g.lineWidth = 1;
-      for (let k = -d.w / 2; k < d.w / 2; k += 8) {
-        g.beginPath();
-        g.moveTo(k, -LOG_H / 2 - 2);
-        g.lineTo(k + 8, LOG_H / 2 + 2);
-        g.moveTo(k + 8, -LOG_H / 2 - 2);
-        g.lineTo(k, LOG_H / 2 + 2);
-        g.stroke();
-      }
-    }
+    // Ken's net bound round it while it holds (Dec 8, netwrap.js): over and under, gathered and knotted at both ends.
+    stampNet(g, `log${i}`, logSprite(i), { mode: 'wrap', cell: 8.5, R: 5, gather: 10, lift: 0.8 }, now, netLife(`log${i}`, !!s[3], now));
     g.restore();
     // The tripwire, until it's tripped: a thin line across the boardwalk at your ankle, a glint, its stake; the held log's tie rope.
     if (d.k === 'trip' && s[2] === 0) {
@@ -4043,7 +4029,17 @@ function drawBeasts(g, camp, l, right, now) {
     g.translate(x, y);
     // Emman's bear faces right as drawn; the others face left.
     g.scale((d.k === 'bear' ? f || 1 : -(f || 1)) * (d.s ?? 1), d.s ?? 1);
-    if (d.k === 'bear') {
+    // Ken's net over it (Dec 8, netwrap.js): it strains under the mesh, a shudder and a heave, the net drawn on its own outline.
+    const netted = st === ST.netted;
+    const life = netLife(`beast${i}`, netted, now);
+    if (netted) {
+      const w = Math.sin(now / 90 + i * 2) * Math.max(0, Math.sin(now / 420 + i));
+      g.translate(w * 1.1, 0);
+      g.rotate(w * 0.022);
+    }
+    const held = d.k === 'bear' ? bearSprite('g0', false, d.look) : d.k === 'boar' ? boarSprite('boar', 0) : d.k === 'jaguar' ? jaguarSprite('stand', 0) : null;
+    if (netted && held) stamp(g, held);
+    else if (d.k === 'bear') {
       const k = st === ST.rear ? (s[5] % 18 < 9 ? 'r2' : 'r3') : st === ST.fall ? 'air' : st === ST.stun ? 'skid' : st === ST.charge ? `g${frame}` : 'g0';
       stamp(g, bearSprite(k, false, d.look));
     } else if (d.k === 'boar') stamp(g, boarSprite('boar', st === ST.charge ? frame : 0));
@@ -4063,20 +4059,8 @@ function drawBeasts(g, camp, l, right, now) {
         stamp(g, jaguarSprite('lie', 0));
       } else stamp(g, jaguarSprite(st === ST.charge || st === ST.flee ? 'run' : 'stand', frame));
     }
+    if (held && st !== ST.bough) stampNet(g, `beast-${d.k}${d.look ?? ''}`, held, { mode: 'drape', cell: d.k === 'bear' ? 12 : 9.5, R: d.k === 'bear' ? 7 : 6, cap: 4, ground: 1, lift: 0.6 }, now, life);
     g.restore();
-    // Ken's net over it.
-    if (st === ST.netted) {
-      g.strokeStyle = 'rgba(232,220,190,.85)';
-      g.lineWidth = 1;
-      for (let k = -24; k < 24; k += 7) {
-        g.beginPath();
-        g.moveTo(x + k, y - 40);
-        g.lineTo(x + k + 10, y);
-        g.moveTo(x + k + 10, y - 40);
-        g.lineTo(x + k, y);
-        g.stroke();
-      }
-    }
   });
   // The herd.
   const hd = camp?.rw?.hd;
@@ -4543,7 +4527,7 @@ export function drawRootLive(g, road, camp, l, right, now) {
       puff(g, '120,116,104', p.x - 2 + a * a * 70 + Math.sin(now / 800 + i * 2) * 5, p.y - 40 - a * 240, 8 + a * 36, (1 - a) * 0.3 * Math.min(1, a * 8));
     }
   }
-  drawLogs(g, camp, l, right, now);
+  // The logs are drawn after the road's flags (drawRootLogs), the crocs over everything (drawRootOver), Dec 9, Adrian.
   drawBeasts(g, camp, l, right, now);
   drawBits(g, now, dt);
   // Held in a trap: the jaws shut on your boot, the chain taut.
@@ -4871,7 +4855,10 @@ const kapokFront = () =>
     g.globalCompositeOperation = 'source-over';
   });
 
-export function drawRootOver(g, road, view, now, me) {
+export function drawRootLogs(g, camp, l, right, now) {
+  drawLogs(g, camp, l, right, now);
+}
+export function drawRootOver(g, road, view, now, me, camp) {
   const vx = view.l + view.w / 2;
   // The kapok's front over you, on the play line, before the light so it's lit with everything.
   if (KAPOK.x + 140 > view.l && KAPOK.x - 140 < view.l + view.w) stamp(g, kapokFront());
@@ -4879,7 +4866,20 @@ export function drawRootOver(g, road, view, now, me) {
   if (END_FERNS + 160 > view.l && END_FERNS - 160 < view.l + view.w) onPlane(g, vx, -6, () => drawFernClump(g, END_FERNS, groundAt(END_FERNS), true, me ? fernLean(me.x, END_FERNS) : 0, now));
   drawPitRim(g, vx, view.l, view.l + view.w);
   drawCliffOver(g, view.l, view.l + view.w, me, now);
+  // Dec 9 (Adrian): the crocs always in front, over the trees, ferns and cloud; lit with everything.
+  drawCrocs(g, view.l, view.l + view.w, now, camp, me);
   drawLight(g, view);
+  // Dec 10 (Adrian: his fight and this start looked different): over the Rise the fight's own light (kenrise.js), its sun where the
+  // drifting sky has it, handing over to the jungle's as you walk off.
+  const ri = riseW(vx);
+  if (ri > 0.004) {
+    const [dx, dy] = riseDrift({ ...view, t: view.t + RISE_LIFT });
+    const sun = riseSunPos();
+    g.save();
+    g.translate(0, -RISE_LIFT);
+    drawRiseLightAt(g, view, now, vx, ri, sun.x + dx, sun.y + dy);
+    g.restore();
+  }
   g.globalCompositeOperation = 'lighter';
   // Dec 6 (Adrian: "particles don't follow the screen", Area 11 the reference): every mote, firefly, drop and drip has its own home in
   // the world (`motes`), so the camera moves past them; each only bobs round it or falls through its own cell.
@@ -4940,7 +4940,11 @@ export function drawRootOver(g, road, view, now, me) {
   }
   // Dec 6 (Adrian: the grass and reeds along the screen's bottom and the mist over everyone rode with the camera; "remove that"): the near
   // strips and the near fog are gone (the far fog behind the floors stays, fixed to the world).
+  // The corners: the fight's on the Rise, the jungle's past it.
+  g.globalAlpha = 1 - ri;
   g.drawImage(vigSprite(), view.l, view.t, view.w, view.h);
+  g.globalAlpha = 1;
+  drawRiseVig(g, view, ri);
   void road;
   void me;
 }

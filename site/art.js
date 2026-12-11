@@ -2,24 +2,28 @@
 // The platforms never move; a wider screen only shows more of the world around them.
 import { BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
 import { drawRuneChest } from './runes.js';
+import { babySprite } from './little.js';
+export { babySprite, paintBaby } from './little.js';
 import { CREAM, GOLD, INK, drawGun, nameInk, outlined, sprite, stamp, stampTyped, typedMs, typedRows } from './heroes.js';
 import { silhouetteSprite, star } from './heroes.js';
 import { bakeRig, bakeRigFar, drawRigLive } from './rig.js';
+import { drawRigMist } from './rigart.js';
 import { bakeVow, drawVowFront, drawVowLive } from './vow.js';
 import { bakeVault } from './hotel.js';
-import { canvas as mkCanvas, glow as softGlow, sawLine, waterRim, waterGlints } from './paint.js';
+import { canvas as mkCanvas, glow as softGlow, sawLine, typedWhole, waterRim, waterGlints } from './paint.js';
 import { hungTrap } from './trap.js';
 import { bakeSpeakeasy } from './speakeasy.js';
 import { bakeKenRise, drawRiseFar } from './kenrise.js';
 import { bakeKillPit } from './killpit.js';
 import { cliffPine, crossingFloor, drawCrossingBack, drawCrossingLive, drawWaterfall } from './crossing.js';
 import { drawLarchLive, drawLarchWorld } from './larchfall.js';
-import { drawRootFloors, drawRootLive, drawRootWorld } from './rootwater.js';
+import { drawRootFloors, drawRootLive, drawRootLogs, drawRootWorld } from './rootwater.js';
 // After rootwater.js and killpit.js (an import order the old clockart.js needed; kept).
 import { drawClockWorld } from './clockart.js';
 import { drawStationWorld, riding as stationRiding } from './station.js';
 import { drawLarchFolk } from './larchfolk.js';
-import { drawTownBack, drawTownWorld, townCastle } from './town.js';
+import { drawTownBack, drawTownWorld, townCastle, pine as townPine } from './town.js';
+import { drawTownWater } from './townwater.js';
 import { drawMineCart, drawMineLive, drawMineWorld, mineBackdrop, mineFloorSprite, mineRoofSprite } from './mine.js';
 import { drawSnowFloors, drawSnowLive, drawSnowWorld, snowBackdrop } from './snow.js';
 import { drawSnowBoulder } from './wires.js';
@@ -3509,6 +3513,7 @@ export function roadCamera(road, x, view) {
 }
 
 export function drawRoadBack(g, back, view, road) {
+  waterTown = null;
   // Area 5, Larchfall: the river's water, only where larchfall.js paints it (its gaps); the long water band stays off.
   // Area 7, Rootwater: the same; its water is rootwater.js's.
   // Area 9: the Kill Pit's (its stakes are in killpit.js's picture; past it, nothing under the land).
@@ -3522,9 +3527,10 @@ export function drawRoadBack(g, back, view, road) {
     pitMix = 1;
     return;
   }
-  // Area 18's store bay (Dec 7): the Workbench's own pit under its floors (storeroom.js draws the grinder).
-  if (road.store) {
-    theme = WORK_IRON;
+  // Area 18's store bay (Dec 7): the Workbench's own pit under its floors (storeroom.js draws the grinder). Its Drive Room (Dec 8) too:
+  // driveroad.js draws all of it. Dec 8 (Adrian: no orange liquid, grinder only): the fight's own theme, no band, no lava light.
+  if (road.store || road.drive) {
+    theme = THEMES[10];
     split = null;
     return;
   }
@@ -3537,6 +3543,8 @@ export function drawRoadBack(g, back, view, road) {
   // Switched once the bay is off the screen, so its lamps and chains never blink out in view.
   // Area 16: the bay's until the lift takes you down (the camera is then never left of the cliff).
   if (road.town || road.basin) theme = (road.lift ? view.l < road.lift.left - 5 && !(road.shop && view.l < road.shop.room.x + road.shop.room.w) : you < 1400) ? THEMES[BAY_MAP] : CANAL_THEME;
+  // Lantern Row's water is its own (townwater.js, Dec 8).
+  if (road.town) waterTown = road;
   // Area 15 walks out of the bay through the shutter that rose in the fight, over the right rack: its tools aren't hung there any more.
   BAY.open = !!(road.town || road.basin);
   // Area 14: his workshop's pit until you're out on the roofs, then the cloud sea.
@@ -4103,19 +4111,17 @@ const roomGlowSprite = () =>
   });
 // The lit lanterns the last drawRoad drew, for drawFlagLamps.
 const litLamps = [];
-// Over a room's light map (client.js, after the area's own over): a lit lantern shines through the dark, its glow added on.
-// water: a flood's top (Area 14's sluice); a lantern under it stays under it.
-export function drawFlagLamps(g, now, water = Infinity) {
+// Over a room's light map (client.js, after the area's own over): a lit lantern's glow added on. Only light: the lantern itself is never
+// stamped again here, or it covers whoever stands in front of the flag (Dec 8).
+export function drawFlagLamps(g, now) {
+  g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < litLamps.length; i += 2) {
     const [x, y] = [litLamps[i], litLamps[i + 1]];
-    if (y + ROOM_LAMP + 6 > water) continue;
-    g.globalCompositeOperation = 'lighter';
     g.globalAlpha = 0.8 + Math.sin(now * 0.011 + x) * 0.08 + Math.sin(now * 0.027) * 0.06;
     stamp(g, roomGlowSprite(), x, y + ROOM_LAMP + 1);
-    g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = 1;
-    stamp(g, roomLampSprite(true), x, y);
   }
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
 }
 export function drawFlag(g, x, y, lit, now, indoor = false) {
   if (indoor) {
@@ -6771,7 +6777,7 @@ const PROPS = {
   cups: [[-30, -34, 60, 36], paintCups],
   post: [[-14, -98, 42, 100], paintPost],
   pine: [[-60, -112, 116, 114], paintPine],
-  climb: [[-42, -104, 84, 106], paintClimb],
+  climb: [[-48, -110, 96, 116], paintClimb],
   // Area 7 (Nov 15): the drowned town's ruins and its drains (drains.js).
   ...DRAIN_PROPS,
   // Area 14 (Nov 29): Rods' catch crates stacked on a walk, a net, a basket (drownart.js).
@@ -6888,8 +6894,9 @@ function bubbleSprite(text, who) {
 }
 
 const measure = document.createElement('canvas').getContext('2d');
-const SAY_FONT = '500 14.5px Sora, system-ui, sans-serif';
-const SAY_NAME = '700 9.5px Sora, system-ui, sans-serif';
+// Ink (Dec 10, the mockup's bubble): bolder words and name at the same size (Adrian, Dec 5: not bigger), an ink card on its own drop.
+const SAY_FONT = '600 14.5px Sora, system-ui, sans-serif';
+const SAY_NAME = '800 9.5px Sora, system-ui, sans-serif';
 const SAY_WIDE = 260;
 const SAY_LINE = 19;
 const SAY_PAD = 12;
@@ -6917,10 +6924,15 @@ function bubbleShape(key, text, who) {
   const L = -w / 2;
   const T = -h - SAY_TAIL;
   const B = -SAY_TAIL;
-  const box = [L - 2, T - 2, w + 4, h + SAY_TAIL + 4];
+  const box = [L - 2, T - 2, w + 4, h + SAY_TAIL + 7];
   const ys = lines.map((_, i) => T + 34 + i * SAY_LINE);
   const card = sprite(`${key}|c`, box, (g) => {
-    const r = 5;
+    const r = 9;
+    // The ink drop under the card.
+    g.fillStyle = '#060708';
+    g.beginPath();
+    g.roundRect(L, T + 3, w, h, r);
+    g.fill();
     g.beginPath();
     g.moveTo(L + r, T);
     g.arcTo(-L, T, -L, B, r);
@@ -6929,11 +6941,11 @@ function bubbleShape(key, text, who) {
     g.arcTo(L, B, L, T, r);
     g.arcTo(L, T, -L, T, r);
     g.closePath();
-    g.fillStyle = 'rgba(20,18,15,.94)';
+    g.fillStyle = '#17140f';
     g.fill();
     g.lineJoin = 'round';
-    g.lineWidth = 2;
-    g.strokeStyle = '#050505';
+    g.lineWidth = 2.5;
+    g.strokeStyle = '#060708';
     g.stroke();
     g.textAlign = 'left';
     g.font = SAY_NAME;
@@ -6982,17 +6994,17 @@ export function drawBubble(g, text, who, x, y, view, alpha, age) {
   g.moveTo(atX + root - 6, atY + B - 1.5);
   g.lineTo(atX + tip, atY);
   g.lineTo(atX + root + 6, atY + B - 1.5);
-  g.fillStyle = 'rgb(20,18,15)';
+  g.fillStyle = '#17140f';
   g.fill();
   g.beginPath();
   g.moveTo(atX + root - 6, atY + B);
   g.lineTo(atX + tip, atY);
   g.lineTo(atX + root + 6, atY + B);
   g.lineJoin = 'round';
-  g.lineWidth = 2;
-  g.strokeStyle = '#050505';
+  g.lineWidth = 2.5;
+  g.strokeStyle = '#060708';
   g.stroke();
-  stampTyped(g, words, atX, atY, age);
+  stampTyped(g, words, atX, atY, age != null && typedWhole(text) ? Math.max(age, typedMs(text)) : age);
   g.restore();
   g.globalAlpha = 1;
 }
@@ -7027,83 +7039,7 @@ function smallEyes(g, x, y, flat) {
   }
 }
 
-// One of Bourbon's little ones, facing right: a pebble of a body, a moss cap with a sprout, twig nubs where his horns will be. frame 0 and 1 walk, 2 is flattened.
-export const babySprite = (frame) =>
-  sprite(`baby${frame}`, [-22, -42, 44, 44], (g) => {
-    if (frame === 2) {
-      const body = g.createLinearGradient(0, -10, 0, 0);
-      body.addColorStop(0, '#a59278');
-      body.addColorStop(1, '#4f4130');
-      outlined(g, body, () => g.ellipse(0, -4.6, 15.5, 4.8, 0, 0, Math.PI * 2), 1.8);
-      outlined(g, '#6fb84a', () => g.ellipse(0, -8.4, 12, 2.6, 0, 0, Math.PI * 2), 1.4);
-      inked(g, '#6fb84a', 1.4, () => {
-        g.moveTo(1, -10);
-        g.quadraticCurveTo(6, -14, 10, -11);
-      });
-      smallEyes(g, -2.4, -4.4, true);
-      // Seeing stars.
-      g.fillStyle = CREAM;
-      for (const [x, y] of [[-9, -19], [0, -23], [9, -19]]) {
-        g.beginPath();
-        g.moveTo(x, y - 3);
-        g.lineTo(x + 0.9, y - 0.9);
-        g.lineTo(x + 3, y);
-        g.lineTo(x + 0.9, y + 0.9);
-        g.lineTo(x, y + 3);
-        g.lineTo(x - 0.9, y + 0.9);
-        g.lineTo(x - 3, y);
-        g.lineTo(x - 0.9, y - 0.9);
-        g.closePath();
-        g.fill();
-      }
-      return;
-    }
-    const step = frame ? 2.2 : -2.2;
-    for (const [x, s] of [[-6, step], [5, -step]]) outlined(g, '#5a4a36', () => g.roundRect(x + s - 4, -6.5, 8.5, 6.5, 2.2), 1.6);
-    // Twig nubs, each with one leaf.
-    for (const dir of [-1, 1]) {
-      inked(g, '#a07a44', 1.9, () => {
-        g.moveTo(dir * 4.5, -23);
-        g.lineTo(dir * 9, -32);
-      });
-      outlined(g, '#6fb84a', () => g.ellipse(dir * 10.4, -33.6, 1.7, 3, dir * 0.6, 0, Math.PI * 2), 0.9);
-    }
-    const body = g.createLinearGradient(0, -26, 0, -3);
-    body.addColorStop(0, '#b6a389');
-    body.addColorStop(0.55, '#7d6b52');
-    body.addColorStop(1, '#4f4130');
-    outlined(g, body, () => g.ellipse(0, -14, 12.6, 11.6, 0, 0, Math.PI * 2), 1.8);
-    outlined(g, '#8a7860', () => g.roundRect(-10, -11, 6.4, 5, 1.6), 1.1);
-    outlined(g, '#6e5e48', () => g.roundRect(-6, -6.6, 7, 3.6, 1.4), 1);
-    const moss = g.createLinearGradient(0, -27, 0, -15);
-    moss.addColorStop(0, '#8ed45e');
-    moss.addColorStop(1, '#3f7a2e');
-    outlined(g, moss, () => {
-      g.moveTo(-11.8, -15.5);
-      g.quadraticCurveTo(-11, -26.6, 0, -27);
-      g.quadraticCurveTo(11, -26.6, 11.8, -15.5);
-      g.lineTo(8.4, -18);
-      g.lineTo(5, -14.8);
-      g.lineTo(1.6, -18);
-      g.lineTo(-2.4, -15);
-      g.lineTo(-6, -18);
-      g.lineTo(-9, -15.2);
-      g.closePath();
-    }, 1.6);
-    g.fillStyle = 'rgba(210,255,150,.55)';
-    g.beginPath();
-    g.ellipse(-3, -24, 4, 1.4, -0.3, 0, Math.PI * 2);
-    g.fill();
-    // His red mushroom, small.
-    outlined(g, '#d8341f', () => {
-      g.moveTo(-9, -22.5);
-      g.quadraticCurveTo(-6.2, -27.5, -3.4, -22.5);
-      g.closePath();
-    }, 1);
-    g.fillStyle = '#fff';
-    g.fillRect(-6.8, -24.6, 1.2, 1.2);
-    smallEyes(g, 2.6, -10.4, false);
-  });
+// Bourbon's little ones: little.js (Dec 10).
 
 // water: the line the wading ones swim at (Area 11 and its hidden cave), or undefined.
 function drawBabies(g, list, l, right, mix, now, water) {
@@ -7123,7 +7059,7 @@ function drawBabies(g, list, l, right, mix, now, water) {
     } else if (st === BABY_FLOWN) {
       g.translate(x, y - 14);
       g.rotate((now / 70) * f);
-      stamp(g, babySprite(0), 0, 14);
+      stamp(g, babySprite(3), 0, 14);
     } else if (st === BABY_FLAT) stamp(g, babySprite(2), x, y);
     else {
       // A little hop in every step, and the idle ones bounce in place.
@@ -8109,7 +8045,7 @@ function hushMask(g, x, y, s, tilt) {
 }
 
 // A candle's wax: a pale stub with drips down it and a pool at its foot. The flame is drawn live.
-function candleWax(g, x, foot, h) {
+export function candleWax(g, x, foot, h) {
   const w = h > 12 ? 6 : 5;
   g.fillStyle = 'rgba(232,222,196,.55)';
   g.beginPath();
@@ -8360,7 +8296,7 @@ function hushPost(g, r, px, top, bot, hw, dz, wet) {
 
 // A slab of old carved stone: a worn flagged top seen from above, a rounded coping on its front edge, a frieze along its face that turns
 // the corner onto the end facing the middle, cracks, and the candles' warm light on its top.
-function hushSlab(g, pl, r, thick) {
+export function hushSlab(g, pl, r, thick) {
   const { x, y, w } = pl;
   const x1 = x + w;
   const pts = [[x, y], [x1, y], [x1 - 5, y + thick], [x + 5, y + thick]];
@@ -13827,8 +13763,7 @@ function drawHookWorld(g, road, camp, l, right) {
     });
     g.restore();
   }
-  // `top`: a ring hung from under something nearer than the vault (Area 14's gantry, Dec 5).
-  for (const r of road.rings) if (r.x + 40 > l && r.x - 40 < right) stamp(g, ringSprite(Math.max(30, Math.round(r.y - (r.top ?? yAt(drownRoof(road, r.x), -DZ - 4)) + 4))), r.x, r.y);
+  for (const r of road.rings) if (r.x + 40 > l && r.x - 40 < right) stamp(g, ringSprite(Math.max(30, Math.round(r.y - yAt(drownRoof(road, r.x), -DZ - 4) + 4))), r.x, r.y);
   (road.bars ?? []).forEach((b, i) => {
     if (b.x + 100 < l || b.x - 100 > right) return;
     // Area 14 (Dec 5): a 2.5D gatehouse round the door, like its plate gates (drownart.js); its front pier goes over the fighters.
@@ -13854,9 +13789,7 @@ function drawHookWorld(g, road, camp, l, right) {
   });
   (road.rafts ?? []).forEach((def, i) => {
     const x = camp?.hr?.[i] ?? def.home;
-    // Area 14's Sluice raft rides the water up (Dec 5): its height from the room.
-    const y = camp?.hy?.[i] ?? def.y;
-    if (x + def.w + 40 > l && x - 40 < right) road.drown ? drownRaft(g, vx, x, y, def.w, now) : stamp(g, raftSprite(def.w), x, y);
+    if (x + def.w + 40 > l && x - 40 < right) road.drown ? drownRaft(g, vx, x, def.y, def.w, now) : stamp(g, raftSprite(def.w), x, def.y);
   });
   const crates = camp?.hc ?? road.crates.map((c) => [c.x, c.y]);
   for (const [x, y] of crates) if (x + 20 > l && x - 20 < right) road.drown ? drawDrownCrate(g, vx, x, y) : stamp(g, rodsCrateSprite(), x, y);
@@ -14270,65 +14203,6 @@ export function tiledRoof(g, x0, x1, eave, ridge, r) {
   }
 }
 
-// ---------- The roofs: the walkable ridge, the tiles under it, and the house going all the way down to the alley ----------
-
-export const townRoofSprite = (pl) =>
-  sprite(`roofhouse${pl.x}`, [pl.x - 34, pl.y - 26, pl.w + 68, LAVA_Y + 46 - pl.y + 26], (g) => {
-    const r = seeded(7300 + pl.x);
-    const x0 = pl.x;
-    const x1 = pl.x + pl.w;
-    const eave = pl.y + 34;
-    // The house front below the roof: storeys of plaster and timber, windows lit here and there, falling into the dark of the alley.
-    g.fillStyle = vfade(g, eave, LAVA_Y + 46, PLASTER[1], PLASTER[2], '#0c0d10');
-    g.fillRect(x0 + 6, eave - 4, pl.w - 12, LAVA_Y + 50 - eave);
-    for (let y = eave + 14; y < LAVA_Y - 30; y += 62) {
-      const bays = Math.max(2, Math.round(pl.w / 90));
-      const bw = (pl.w - 28) / bays;
-      for (let k = 0; k < bays; k++) townShoji(g, x0 + 14 + k * bw + 6, y, bw - 12, 34, r() < 0.55);
-      outlined(g, LACQ[1], () => g.rect(x0 + 2, y + 42, pl.w - 4, 5), 1.2);
-      tline(g, TRIM, 0.8, x0 + 4, y + 46, x1 - 4, y + 46);
-    }
-    for (const x of [x0 + 4, x1 - 11]) outlined(g, hfade(g, x, x + 7, LACQ[0], LACQ[2]), () => g.rect(x, eave - 4, 7, LAVA_Y + 50 - eave), 1.2);
-    // Dark toward the water, so the alley reads as a drop.
-    g.fillStyle = vfade(g, 420, LAVA_Y + 46, 'rgba(3,6,13,0)', 'rgba(3,6,13,.85)');
-    g.fillRect(x0 - 30, 420, pl.w + 60, LAVA_Y + 46 - 420);
-    tiledRoof(g, x0, x1, eave, pl.y + 6, r);
-    // The ridge you run on: flat, dark, a thin line of moonlight on top.
-    outlined(g, vfade(g, pl.y - 2, pl.y + 8, '#525a68', TILE[2]), () => g.rect(x0 + 2, pl.y - 1, pl.w - 4, 9), 1.8);
-    g.fillStyle = 'rgba(236,232,214,.3)';
-    g.fillRect(x0 + 3, pl.y, pl.w - 6, 1.4);
-  });
-
-// ---------- The stair to the valley: stone terraces ----------
-
-export const townStairSprite = (pl, below) =>
-  sprite(`stair${pl.x}`, [pl.x - 40, pl.y - 4, pl.w + 44, LAVA_Y + 46 - pl.y + 4], (g) => {
-    const r = seeded(8100 + pl.x);
-    for (let row = 0, y = pl.y + 10; y < LAVA_Y + 46; row++, y += 18) {
-      let x = pl.x + (row % 2 ? -12 : 0);
-      while (x < pl.x + pl.w) {
-        const w = 40 + r() * 26;
-        const v = 0.55 + r() * 0.2 - (y - pl.y) / 400;
-        g.fillStyle = `rgb(${Math.round(70 * v)},${Math.round(72 * v)},${Math.round(76 * v)})`;
-        g.fillRect(Math.max(pl.x, x) + 1, y + 1, Math.min(w, pl.x + pl.w - x) - 2, 16);
-        x += w;
-      }
-    }
-    g.fillStyle = vfade(g, pl.y - 2, pl.y + 10, '#8a8a84', '#3e3f42');
-    g.fillRect(pl.x, pl.y - 2, pl.w, 12);
-    g.fillStyle = INK;
-    g.fillRect(pl.x, pl.y + 9, pl.w, 1.6);
-    // Steps up from the terrace below, at this one's left edge: the solid ones (campaign.js `stairSteps`, 25 high, one wall wide), the last
-    // being this terrace's face.
-    if (below !== null) {
-      const n = Math.round((below - pl.y) / 25);
-      for (let k = 0; k < n - 1; k++) {
-        const y = below - ((k + 1) * (below - pl.y)) / n;
-        outlined(g, vfade(g, y, y + 10, '#8a8a84', '#3a3b3e'), () => g.rect(pl.x - (n - 1 - k) * WALL_W, y, (n - 1 - k) * WALL_W + 2, below - y + 2), 1.4);
-      }
-    }
-  });
-
 // ---------- Props of the town ----------
 
 function paintToro(g) {
@@ -14409,28 +14283,55 @@ function paintPost(g) {
 }
 
 function paintPine(g) {
-  outlined(g, hfade(g, -6, 6, '#5a4030', '#2a1c12'), () => {
-    g.moveTo(-6, 0);
-    g.quadraticCurveTo(-10, -40, 6, -70);
-    g.quadraticCurveTo(14, -80, 4, -96);
-    g.lineTo(10, -96);
-    g.quadraticCurveTo(20, -80, 12, -66);
-    g.quadraticCurveTo(0, -40, 6, 0);
-    g.closePath();
-  }, 1.6);
-  for (const [x, y, w] of [[-26, -60, 30], [20, -76, 26], [-6, -98, 22], [24, -40, 18]]) {
-    outlined(g, vfade(g, y - 10, y + 6, '#2e4a36', '#12241a'), () => g.ellipse(x, y, w, 9, 0, 0, Math.PI * 2), 1.4);
-    g.fillStyle = 'rgba(200,220,180,.12)';
-    g.fillRect(x - w * 0.6, y - 7, w * 1.2, 1.4);
-  }
+  // Dec 11: town.js's pine (pads, not outlined lenses), at prop size.
+  townPine(g, seeded(5511), -4, 0, -96, [[-26, -60, 32], [20, -76, 28], [-4, -98, 24], [26, -40, 20]]);
 }
 
+// Lantern Row's storehouse crates, the steps up its walkway (Dec 12: flat boxes with nothing under them). Each its shade on what it
+// stands on, a lit top seen from above, its moon side, frame boards round a braced face.
 function paintClimb(g) {
-  for (const [x, y, size] of [[-38, 0, 36], [0, 0, 34], [-20, -36, 34], [-6, -70, 30]]) {
-    outlined(g, vfade(g, y - size, y, '#8a6a44', '#4a3420'), () => g.rect(x, y - size, size, size), 1.6);
-    tline(g, 'rgba(30,18,8,.6)', 1.2, x + 3, y - size + 3, x + size - 3, y - 3);
-    tline(g, 'rgba(30,18,8,.6)', 1.2, x + size - 3, y - size + 3, x + 3, y - 3);
-  }
+  const crates = [[-38, 0, 36], [0, 0, 34], [-20, -36, 34], [-6, -70, 30]];
+  // On the deck: one soft shade under the bottom pair, darkest at their feet.
+  // The moon is up and right, so the shade leans left along the deck.
+  g.fillStyle = 'rgba(4,6,12,.42)';
+  g.beginPath();
+  g.ellipse(-8, 0.8, 46, 4, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = 'rgba(4,6,12,.4)';
+  g.fillRect(-39, -1.2, 74, 2.4);
+  crates.forEach(([x, y, size], i) => {
+    const top = y - size;
+    outlined(g, vfade(g, top, y, '#8a6a44', '#4a3420'), () => g.rect(x, top, size, size), 1.6);
+    // Frame boards round the face, the brace across it.
+    g.strokeStyle = 'rgba(40,24,10,.55)';
+    g.lineWidth = 1;
+    g.strokeRect(x + 3.5, top + 3.5, size - 7, size - 7);
+    tline(g, 'rgba(30,18,8,.6)', 1.2, x + 4, y - 4, x + size - 4, top + 4);
+    // The moon side: the right edge lit, the left in shade.
+    g.fillStyle = hfade(g, x, x + size * 0.55, 'rgba(8,8,18,.3)', 'rgba(8,8,18,0)');
+    g.fillRect(x + 0.8, top + 0.8, size * 0.55, size - 1.6);
+    g.fillStyle = 'rgba(232,214,180,.22)';
+    g.fillRect(x + size - 3, top + 1, 1.6, size - 2);
+    // Its top, seen from above, where nothing stands on it.
+    const covered = crates.some(([cx, cy, cs], j) => j > i && Math.abs(cy - top) < 4 && cx < x + 4 && cx + cs > x + size - 4);
+    if (!covered) {
+      g.fillStyle = '#9c7c52';
+      g.fillRect(x + 1, top - 3, size - 2, 3.2);
+      g.fillStyle = 'rgba(244,226,190,.35)';
+      g.fillRect(x + 2, top - 3, size - 4, 1);
+    }
+    // The shade of whatever stands on it, across its top.
+    for (const [cx, cy, cs] of crates.slice(i + 1)) {
+      if (Math.abs(cy - top) >= 4) continue;
+      const a = Math.max(x + 0.8, cx - 3);
+      const b = Math.min(x + size - 0.8, cx + cs + 3);
+      if (b <= a) continue;
+      g.fillStyle = 'rgba(8,6,10,.42)';
+      g.fillRect(a, top + 0.8, b - a, 3.5);
+      g.fillStyle = 'rgba(8,6,10,.18)';
+      g.fillRect(a, top + 4.3, b - a, 3);
+    }
+  });
 }
 
 // The shutter the bay's way out rises as: a steel frame with the shutter rolled up into its drum, the night town showing through.
@@ -15233,7 +15134,7 @@ export function drawRoad(g, road, view, camp, tick, mix, now) {
   const dress = road.arena === HOLLOW_MAP ? [...HOLLOW_DRESS, ...road.props] : road.props;
   for (const p of dress) {
     const box = PROPS[p.k][0];
-    if (!p.face && !onDeck(road, p) && p.x + box[0] + box[2] > l && p.x + box[0] < right) back(g, road, l, right, DZ - 5, () => stampProp(g, p));
+    if (!p.face && !onDeck(road, p) && p.x + box[0] + box[2] > l && p.x + box[0] < right) back(g, road, l, right, p.z ?? DZ - 5, () => stampProp(g, p));
   }
   // The door between Area 9 and Area 10: shut in Area 9 until the chest is opened, open on Area 10's side.
   // On the 2.5D catwalks it stands at the back of the deck, after the floors.
@@ -15262,10 +15163,10 @@ export function drawRoad(g, road, view, camp, tick, mix, now) {
     // Area 11's floors (`sk`) are sunkart.js's.
     // Area 13's Fishery floors are in the Fishery's picture, its drains' are huntart.js's (`fish`, `ht`).
     // Area 16's factory floors (`fac`) are homeart.js's.
-    if (pl.fac || pl.fish || pl.ht || road.snow || pl.ck || pl.lf || pl.rw || pl.pit || pl.sk || pl.hall || pl.club !== undefined || pl.bank || pl.crumble || pl.way || pl.hatch || pl.step || pl.sky || pl.deck || pl.x + pl.w < l || pl.x > right || (pl.ledge && (road.arena === HUSH_MAP || road.arena === BAY_MAP || road.arena === WORK_MAP || road.arena === EAVES_MAP)) || (road.town && !pl.ledge) || pl.bs || pl.sink) continue;
+    if (pl.fac || pl.fish || pl.ht || road.snow || pl.ck || pl.lf || pl.rw || pl.pit || pl.sk || pl.hall || pl.club !== undefined || pl.bank || pl.crumble || pl.way || pl.hatch || pl.step || pl.sky || pl.deck || pl.drv || pl.x + pl.w < l || pl.x > right || (pl.ledge && (road.arena === HUSH_MAP || road.arena === BAY_MAP || road.arena === WORK_MAP || road.arena === EAVES_MAP)) || (road.town && !pl.ledge) || pl.bs || pl.sink) continue;
     if (!pl.rise) {
-      // William's catwalks are 2.5D blocks. Area 14's Sluice gantry (Dec 5) is one too, iron over the shaft.
-      if (isCatwalk(road, pl) || pl.gantry) drawDeck(g, pl, (l + right) / 2);
+      // William's catwalks are 2.5D blocks.
+      if (isCatwalk(road, pl)) drawDeck(g, pl, (l + right) / 2);
       else if (road.workshop !== undefined && !pl.ledge && pl.x >= road.caveFrom) drawStone(g, pl, (l + right) / 2);
       else if (road.stealth) drawHomeBlock(g, road, pl, (l + right) / 2);
       else if (!road.drown) stamp(g, floorSprite(road, pl));
@@ -15325,14 +15226,17 @@ export function drawRoad(g, road, view, camp, tick, mix, now) {
   if (road.plates && !road.moss) drawPuzzles(g, road, camp?.pz, l, right);
   if (road.grab) drawHookWorld(g, road, camp, l, right);
   // Area 13's ride hides the rooms over the tunnel, and every flag of the run stands in one (Dec 7: the hall's floated in the rock).
-  const hideFlags = road.station && stationRiding(camp);
+  // `noFlags` (Dec 8, Adrian, Area 13): the checkpoints still work, their flags aren't drawn.
+  const hideFlags = road.noFlags || (road.station && stationRiding(camp));
   // `indoor`: true, or the x a road goes in from (campaign.js): there its flags are the indoor stand.
   const inside = (x) => road.indoor === true || x >= (road.indoor ?? Infinity);
   for (let i = 0; i < road.checks.length && !hideFlags; i++) {
     const c = road.checks[i];
     if (c.x > l - 30 && c.x < right + 30) drawFlag(g, c.x, c.y, i <= at, now, inside(c.x));
   }
-  for (const c of road.decoys ?? []) if (c.x > l - 30 && c.x < right + 30) drawFlag(g, c.x, c.y, false, now, inside(c.x));
+  for (const c of road.noFlags ? [] : road.decoys ?? []) if (c.x > l - 30 && c.x < right + 30) drawFlag(g, c.x, c.y, false, now, inside(c.x));
+  // Rootwater's swinging logs over its flags (Dec 9, Adrian).
+  if (road.root) drawRootLogs(g, camp, l, right, now);
   if (road.box && !road.mine && road.box.x > l && road.box.x < right) {
     stamp(g, brotherBoxSprite(!!camp?.bx), road.box.x, road.box.y);
     if (camp?.bx && !camp.go) stamp(g, hisRifleSprite(), road.box.x, road.box.y - 175 + Math.sin(now / 420) * 4);
@@ -15557,7 +15461,7 @@ const SEWER_THEME = { cave: true, calm: 0.5, stops: ['#7d8a5a', '#3c4a2c', '#182
 const SUMMIT_THEME = { clouds: true, fog: true, night: true, stops: ['#b4bfd6', '#6e7a98', '#2e3854', '#0c1222'], rim: '#cdd6e8', crust: 'rgba(255,255,255,.2)', bubble: '#b4bfd6', heat: '70,90,140', mote: '#c8d4ec' };
 const HAZARD_THUMB = THEMES.map((theme) => theme.stops[1]);
 // Dec 5 (Adrian: "a grinder!"): William's fight has no molten pit; the grinder bed under the floors is workbench.js's, live (`pit`:
-// no band, no lava light; cool `heat`, so no warm under-light). Area 18's start keeps the old iron (`WORK_IRON`) until it's rebuilt.
+// no band, no lava light; cool `heat`, so no warm under-light). Area 18 uses it too (Dec 8); the old iron (`WORK_IRON`) only on the old road.
 const WORK_IRON = THEMES[10];
 THEMES[10] = { ...WORK_IRON, pit: true, heat: '110,120,140' };
 // Slow River's water, for the end of Area 7 and Angler's own arena when it's built.
@@ -15572,6 +15476,7 @@ THEMES[KILL_PIT] = { pit: true, stops: ['#8a7254', '#4e3c2a', '#2a1e14', '#0e0a0
 THEMES[BRUTE_MAP] = SUMMIT_THEME;
 
 let theme = THEMES[0];
+let waterTown = null;
 // Whether what's below glows like lava or molten metal (orange heat, no clouds or water): the Sniper's warm under-light shows only then
 // (Adrian, Nov 15).
 export const lavaLit = () => !theme.clouds && !theme.cave && !theme.ghost && !theme.eaves && /^2\d\d,/.test(theme.heat) && Number(theme.heat.split(',')[2]) < 130;
@@ -16500,7 +16405,13 @@ export function drawFishWater(g, view, t, front) {
 
 function lavaBack(g, view, t) {
   if (pitMix >= 1 || theme.pit) return;
+  // Kalpe's rig (Dec 11, rebuilt): its own mist under the floors, no cloud strip, no heat band, no motes (rigart.js).
+  if (theme.rig) {
+    drawRigLive(g, view, t, quality === 'low');
+    return drawRigMist(g, view, t, true, quality === 'low');
+  }
   if (theme.dry) return drawHush(g, view, t, quality === 'low');
+  if (theme.eaves && EAVES_ART && !split) return EAVES_ART.back(g, view, t, quality === 'low', craneLit);
   fills(g);
   if (theme === THEMES[3]) drawDebris(g, t, quality === 'low');
   else if (theme === THEMES[4]) drawPetals(g, view, t, quality === 'low');
@@ -16525,22 +16436,26 @@ function lavaBack(g, view, t) {
   g.globalAlpha = 1;
 
   if (theme.fog && !theme.rig && !theme.night && !theme.gorge && !theme.vow) drawWoods(g, view, t);
-  if (theme.rig) drawRigLive(g, view, t, low);
   if (theme.vow) drawVowLive(g, view, t, low);
   if (theme.cave) drawDrips(g, view, t);
   if (theme.ghost) drawHush(g, view, t, low);
   if (theme.bay && !longBay) drawBay(g, view, t, low);
   if (theme.eaves) drawEavesSky(g, view, t, low);
   if (theme.clouds) return drawSky(g, view, t, true);
+  // Lantern Row's water is all in front (townwater.js): a flat fill here would cover the quay's foot.
+  if (theme === CANAL_THEME && waterTown) return;
   lavaPath(g, view, t * 0.8, 12, low ? 32 : 20);
   g.fillStyle = theme.stops[3];
   g.fill();
 }
 
 function lavaFront(g, view, t) {
+  if (theme === CANAL_THEME && waterTown) return drawTownWater(g, waterTown, view, t, quality === 'low');
+  if (theme.rig) return drawRigMist(g, view, t, false, quality === 'low');
   if (theme.vow) drawVowFront(g, view, t, quality === 'low');
   if (theme.clouds) return drawSky(g, view, t, false);
   if (pitMix >= 1 || theme.pit || theme.dry) return;
+  if (theme.eaves && EAVES_ART && !split) return EAVES_ART.front(g, view, t, quality === 'low', craneLit);
   fills(g);
   const low = quality === 'low';
   const stepX = low ? 32 : 20;
@@ -16610,7 +16525,11 @@ const mix = (a, b, u) => a + (b - a) * u;
 
 // bare: without the crane, its floors, lanterns and barrel, for Mae's escape (rescue.js), which draws and drops them itself.
 // part (Area 18's road, which walks out of here): 'back' is the sky and far shore alone, 'front' the hall, tree, rock and bridge alone.
+// The Five Eaves rebuilt (Dec 11): eaves.js paints the fight's arena, its pond and its moonlight; Area 18's road keeps the old parts below.
+let EAVES_ART = null;
+export const setEavesArt = (a) => (EAVES_ART = a);
 function eavesArena(g, view, r, left, top, wide, tall, platforms, bare = false, part = null) {
+  if (EAVES_ART && !part) return EAVES_ART.arena(g, view, left, top, wide, tall, platforms, bare);
   const [rock, deck, gate, ...rest] = platforms;
   const decks = rest.slice(0, 4);
   const hang = rest[4];
@@ -16875,6 +16794,7 @@ function eavesLight(WL, q, left, top, wide, tall, platforms, bare) {
 const clamp01e = (v) => Math.max(0, Math.min(1, v));
 export const isEavesMap = (m) => m === EAVES_MAP;
 export function eavesSun(x, y) {
+  if (EAVES_ART) return EAVES_ART.sun(x, y, craneLit);
   let s = 0.62 - clamp01e((y - 250) / 250) * 0.22 + (x < 500 ? 0.1 : 0);
   if (EAVES_MAP >= 0) for (const pl of MAPS[EAVES_MAP].platforms) if (x > pl.x - 4 && x < pl.x + pl.w + 4 && pl.y < y - 34 && pl.y > y - 110) s -= 0.28;
   if (craneLit) for (const l of EAVES_LANTERNS) s += Math.max(0, 1 - Math.hypot(x - l.x, y - l.y - 20) / 100) * 0.45;

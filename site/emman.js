@@ -459,7 +459,7 @@ function art(g, name, live) {
 // The angle that turns this frame's +y onto a direction d in it.
 const turnTo = (d) => Math.atan2(-d[0], d[1]);
 // The world's down swung by th, carried into the frame g draws in now (mirrored, flipped or rolled).
-function downIn(g, th) {
+export function downIn(g, th) {
   const m = g.getTransform();
   const det = m.a * m.d - m.b * m.c || 1;
   const wx = Math.sin(th);
@@ -1446,7 +1446,8 @@ function emmanFront(g, r, shape, P) {
     hatchet(g);
     g.restore();
   }
-  hand(g, r.nearArm.e, O.handR, shape, na, true);
+  // nearHand: a poster's own shape for the empty near hand (poster.js: a fist round the hatchet's haft).
+  hand(g, r.nearArm.e, O.handR, P?.nearHand ?? shape, na, true);
 }
 
 const EMMAN_C = { id: 'em', back: emmanBack, front: emmanFront, head: emmanHead, state: emmanState, under: (g, P, r, o, dx, head) => emmanUnder(g, P, r, o, dx, head, false), over: emmanOver };

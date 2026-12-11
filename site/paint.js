@@ -17,22 +17,37 @@ const lineNow = { left: 0, typing: 0, text: '', at: -1e9 };
 // Between a skipped line and the next one the film runs at FF_RATE (Adrian, Nov 23: no blanks, but no jump cuts either).
 const FF_RATE = 5;
 const ff = { text: null, until: 0 };
+// A line J finished typing (Adrian, Dec 10: every film): drawn whole from then on, whatever the film's own clock says. It lapses
+// once the line has been off screen half a second, so the same words said again later type on again.
+const typedOut = { text: null, at: 0 };
+export const typedWhole = (text) => text === typedOut.text && performance.now() - typedOut.at < 500;
 export const sawLine = (left, typing = 0, text = '') => {
   if (!(left > 0)) return;
-  Object.assign(lineNow, { left, typing, text, at: performance.now() });
+  const now = performance.now();
+  if (text === typedOut.text) {
+    typedOut.at = now;
+    typing = 0;
+  }
+  Object.assign(lineNow, { left, typing, text, at: now });
   if (ff.text !== null && text !== ff.text) ff.text = null;
+};
+// J on a line still typing fills it in at once (true, and the press is used). Call it before any film's own line skip.
+export const finishTyping = () => {
+  if (performance.now() - lineNow.at >= 150 || lineNow.typing <= 40) return false;
+  Object.assign(typedOut, { text: lineNow.text, at: performance.now() });
+  lineNow.at = -1e9;
+  return true;
 };
 export const takeLine = () => {
   const left = performance.now() - lineNow.at < 150 ? lineNow.left : 0;
   lineNow.at = -1e9;
   return left;
 };
-// J or a tap on a line (Adrian, Nov 23): while it types, the ms to its last letter; typed, the ms past its end, and the film fast-forwards
-// to the next line. 0 with no line on screen.
+// J or a tap on a line (Adrian, Nov 23; Dec 10): while it types, it's filled in and this gives 0; typed, the ms past its end, and the
+// film fast-forwards to the next line. 0 with no line on screen.
 export const takeSkip = () => {
-  if (performance.now() - lineNow.at >= 150) return 0;
+  if (finishTyping() || performance.now() - lineNow.at >= 150) return 0;
   lineNow.at = -1e9;
-  if (lineNow.typing > 40) return lineNow.typing;
   // 1.2 s of real time at most (6 s of film): a last line doesn't race the ending.
   Object.assign(ff, { text: lineNow.text, until: performance.now() + 1200 });
   return lineNow.left + 20;

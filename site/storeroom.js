@@ -1,10 +1,12 @@
 // Area 18's store bay (Dec 7, Adrian: left out of the Workbench, a store; a trolley on wheels you take hold of with J and walk with A and
 // D; the vent high in the wall is the way out, the yellow arrow on it the whole time). The rules are storerun.js's.
+// Dec 8 (Adrian: the vent too like Area 2's): the way out is a coal door now, the chute down to the Drive Room's boiler (ductrun.js);
+// the rules still call it the vent.
 // It is the Workbench's own hall carried on to its left end, in the dark "Lights Out" left (workbench.js `setBenchDark(1)`): one picture of
 // the hall and the bay together (`drawWorks`), with the hall's own painters, perspective and light. The bay: an oak-block dock on a plate
 // face over the grinder's feed, racks of his stock against the wall, drums and sacks, a chain hoist off the runway beam, the end wall, and
-// the vent's mouth in the wall with its duct running up into the roof; two caged bulkheads on the exit's circuit light it (workbench.js
-// `EXIT_LAMPS`). Live: the trolley (its front wheels turn as it rolls), the vent's grille, you holding the trolley, the arrow.
+// the coal door in the wall; two caged bulkheads on the exit's circuit light it (workbench.js `EXIT_LAMPS`). Live: the trolley (its
+// front wheels turn as it rolls), the coal door, you holding the trolley, the arrow.
 // Every shape, number and colour mine, unseen by him.
 import { SEARCH_ROAD } from './campaign.js';
 import * as WB from './workbench.js';
@@ -12,7 +14,7 @@ import { EXIT_LAMPS, DARK_PAINTERS, bakeWorkbench, drawBenchSky, drawGrindBack, 
 import { TAU, PHONE, canvas, glow, hgrad, vgrad, seeded, keycap, yellowArrow } from './paint.js';
 import { DZ, VY, onPlane, pr, sOf } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
-import { WR, cone, drawLamp, drawVentGrille, lampBeam } from './hotel.js';
+import { WR, cone, drawLamp, lampBeam } from './hotel.js';
 import { LAVA_Y } from './art.js';
 import { h2 } from './mossart.js';
 import { hero as sniperFig } from './climb.js';
@@ -34,7 +36,7 @@ export const CART_TOP = 420 - C.h;
 const VX = WB.VX;
 const P = WB.P;
 const { ST, CI, OAK, BRS, SAND, PLATE, LIT } = WB;
-// The grille's box [x0, x1, y0, y1] (hotel.js `drawVentGrille`).
+// The coal door's box [x0, x1, y0, y1] on the wall (its hinge along the foot, y1).
 export const GRILLE = [VENT.x - VENT.w / 2, VENT.x + VENT.w / 2, VENT.y - VENT.h / 2, VENT.y + VENT.h / 2];
 // Its top and lip as seen.
 export const SEEN_TOP = pr(WB.VX, 0, GRILLE[2], WB.WZ)[1];
@@ -48,13 +50,21 @@ const DOOR_X = S.door;
 const CEIL = S.ceil;
 const DECK = 64;
 const HEAD = 420 - 120;
-EXIT_LAMPS.push([VENT.x + 46, VENT.y - 22]);
+EXIT_LAMPS.push([VENT.x + 58, VENT.y - 22]);
 // Dec 7, later still (Adrian: the light bad; the War Room's shaders and lighting): three enamel lamps hang from the ceiling, the War
 // Room's own (hotel.js `drawLamp`, `lampBeam`), and the room has its own light map, painted into the hall's dark one (`roomLight`).
 const LAMPS = [-1380, -1060, -740];
 const ROD = 46;
 // The racks' ends.
 const RACKS = [[-1300, -1040], [-830, -650]];
+// Past the blockade (Dec 9): the rack across the room [BK0, BK1], the hole cut in the ceiling, his lantern on its crate.
+const [BK0, BK1] = S.blockade;
+const HOLE_X = -1900;
+// Near the slab's front, so the cut shows in its face as a notch.
+const HOLE_Z = -DZ + 3;
+const HOLE_R = 15;
+const LANTERN = [-1806, 420 - 24];
+const LANTERN_Z = 7;
 DARK_PAINTERS.push((m) => roomLight(m));
 // Where the grinder shows: right of the dock's end (its end face at the back, its front at the front plane).
 // (The oak top overhangs the dock's end by 3, workbench.js `floor`.)
@@ -102,8 +112,11 @@ export function drawGrind(g, view, now, front) {
 
 function bay(g, q) {
   // The back wall: two more H-columns, the vent's mouth and duct, the fire buckets on their rail, the racks' shade on the plate.
-  onPlane(g, VX, WB.WZ, () => {
-    for (const cx of [-940, -1360]) WB.hColumn(g, cx, WB.RUN_Y + 16, LAVA_Y + 60);
+  onPlane(g, EYE, WB.WZ, () => {
+    for (const cx of [-940, -1360, -1800, -2240]) WB.hColumn(g, cx, WB.RUN_Y + 16, LAVA_Y + 60);
+    // Past the blockade: the room's old fuse box, dead, its list gone yellow.
+    fuseBox(g, -2080, 222);
+    sheet(g, -2094, 268);
     // Dec 7, last (Adrian: more things, alive): a steam main and cables under the ceiling, behind the duct; his coat, apron and rope on
     // pegs; a stopped clock; a pegboard of tools, the saw gone from it; the room's fuse box; a list pinned up.
     WB.pipeRun(g, DOCK.x, DOOR_X, 182, 5, [96, 74, 50], 431);
@@ -127,6 +140,8 @@ function bay(g, q) {
   // hid their feet), each in depth between the wall and where you walk, left to right so each covers its neighbour's end.
   WB.floor(g, DOCK, dockFront, WB.oakTop(DOCK, 131, -1060, true), LAVA_Y + 188 - 420);
   litter(g);
+  beyond(g);
+  blockade(g);
   sacks(g, -1540, 420);
   drum(g, -1500, 420, [92, 40, 34], 8);
   stack(g, -1380, 420, 83, true, ['band', 'carton', 'case', 'carton']);
@@ -154,12 +169,50 @@ function ceiling(g) {
   const [, by] = pr(VX, a, top, WB.WZ);
   g.fillStyle = vgrad(g, by, fy, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(255,246,226,.08)']]);
   g.fillRect(fx0 - 40, by, pr(VX, b, top, -DZ)[0] - fx0 + 80, fy - by);
-  onPlane(g, VX, -DZ, () => {
-    concreteFace(g, { x: -1000, y: CEIL }, a - 40, b, top, CEIL);
+  // Past the blockade: the round hole cut through it, its rim the slab's own grey broken bright, the dark of the floor above in it.
+  const hole = (r, dz) => Array.from({ length: 24 }, (_, i) => {
+    const t = (i / 24) * TAU;
+    return Pz(HOLE_X + Math.cos(t) * r, top, HOLE_Z + Math.sin(t) * dz);
+  });
+  fillPts(g, rgb([150, 146, 138]), hole(HOLE_R + 2.5, 6.5));
+  fillPts(g, rgb([24, 26, 32]), hole(HOLE_R, 5));
+  onPlane(g, EYE, -DZ, () => {
+    concreteFace(g, { x: -1000, y: CEIL }, a - END_T, b, top, CEIL);
     // Its underside's edge, dark.
     g.fillStyle = vgrad(g, CEIL - 5, CEIL, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.7)']]);
-    g.fillRect(a - 40, CEIL - 5, b - a + 40, 5);
+    g.fillRect(a - END_T, CEIL - 5, b - a + END_T, 5);
+    // The hole's bite out of the face: ragged, the floor above's dark in it, a cold light down its back, two cut rebar ends.
+    const r = seeded(1907);
+    const w = HOLE_R * 0.9;
+    const edge = (s) => Array.from({ length: 9 }, (_, i) => [HOLE_X + s * (w + (r() - 0.5) * 3.5), top + (i * (CEIL - top)) / 8]);
+    const L = edge(-1);
+    const Rr = edge(1);
+    const bite = [...L, ...Rr.reverse()];
+    fillPts(g, rgb([150, 146, 138]), bite.map(([x, y]) => [x + Math.sign(x - HOLE_X) * 1.6, y]));
+    fillPts(g, '#0e1015', bite);
+    g.fillStyle = vgrad(g, top, CEIL, [[0, 'rgba(130,148,186,.3)'], [1, 'rgba(130,148,186,0)']]);
+    g.fillRect(HOLE_X - w * 0.5, top, w, CEIL - top);
+    for (const [x, y, dx] of [[HOLE_X - w - 1, top + 22, 6], [HOLE_X + w + 1, top + 40, -5]]) seg(g, 'rgb(112,64,40)', 1.3, [[x, y], [x + dx, y + 1]]);
   });
+  // The rope's top, up through the bite into the dark above.
+  onPlane(g, EYE, HOLE_Z, () => rope(g, top, CEIL));
+}
+// The rope out of the hole, y0 to y1: knotted every arm's length, swaying a hair out of true.
+const ropeX = (y) => HOLE_X + Math.sin((y - CEIL) / 70) * 2 + ((y - CEIL) / (420 - CEIL)) * 5;
+function rope(g, y0, y1) {
+  g.strokeStyle = 'rgb(128,104,66)';
+  g.lineWidth = 3;
+  g.beginPath();
+  for (let y = y0; y <= y1 + 0.1; y += 6) (y === y0 ? g.moveTo : g.lineTo).call(g, ropeX(y), y);
+  g.stroke();
+  g.strokeStyle = 'rgba(214,184,130,.4)';
+  g.lineWidth = 1;
+  g.stroke();
+  for (let y = CEIL + 40; y < 400; y += 34) {
+    if (y < y0 || y > y1) continue;
+    ell(g, 'rgb(104,84,54)', ropeX(y), y, 3.2, 2.6);
+    ell(g, 'rgba(220,190,140,.35)', ropeX(y) - 0.8, y - 1, 1.2, 0.9);
+  }
 }
 
 // The room's light map (the War Room's, hotel.js `bakeWarLight`), painted over the hall's dark map from the end wall to the room's wall:
@@ -183,7 +236,7 @@ function roomLight(m) {
     glow(m, '255,180,110', x, sy + 70, 200, 0.34, 140);
     glow(m, '255,206,150', x, 426, 150, 0.6, 30);
   }
-  glow(m, '255,196,136', VENT.x + 46, VENT.y - 2, 110, 0.5, 70);
+  glow(m, '255,196,136', VENT.x + 58, VENT.y - 2, 110, 0.5, 70);
   m.globalCompositeOperation = 'source-over';
   m.fillStyle = vgrad(m, CEIL - DECK, CEIL + 70, [[0, 'rgba(0,0,0,.25)'], [0.45, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]);
   m.fillRect(x0, CEIL - DECK, a - x0, DECK + 70);
@@ -196,6 +249,15 @@ function roomLight(m) {
   }
   m.fillStyle = vgrad(m, 436, y1, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.55)']]);
   m.fillRect(x0, 436, a - x0, y1 - 436);
+  // Past the blockade no lamp is on: darker from the rack on, then only his lantern and the cold of the floor above down the hole.
+  m.fillStyle = hgrad(m, BK1 + 60, BK0 - 120, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.38)']]);
+  m.fillRect(x0, y0, BK1 + 60 - x0, y1 - y0);
+  m.globalCompositeOperation = 'lighter';
+  glow(m, '255,176,104', LANTERN[0], LANTERN[1] - 8, 170, 0.5, 120);
+  glow(m, '255,206,150', LANTERN[0], 424, 110, 0.5, 22);
+  cone(m, '130,148,186', HOLE_X, CEIL, HOLE_R, 424, HOLE_R * 4, 0.7);
+  glow(m, '140,158,196', HOLE_X, 424, 90, 0.55, 20);
+  m.globalCompositeOperation = 'source-over';
 }
 // The lamps, live over the light map, each swinging a hair, its beam and the dust in it (the War Room's). Drawn by drawStoreOver.
 function drawLamps(g, now) {
@@ -223,7 +285,9 @@ function drawLamps(g, now) {
 const FZ = 3;
 const BZ = 15;
 const RZ = 4;
-const Pz = (x, y, z) => pr(VX, x, y, z);
+// EYE: the vanishing point the painters below use, the hall's VX but while the blockade draws (its own, as the trolley has).
+let EYE = VX;
+const Pz = (x, y, z) => pr(EYE, x, y, z);
 const darker = (c, k) => rgb(blend(c, [0, 0, 0], k));
 // A block from x0 to x1, y0 (its top) to y1 (its foot), zf to zb: its end the front's colour carried round, darker going back, the
 // front's seams carried round with it; its top lit, a bright front edge; front() paints the front on its own plane.
@@ -236,7 +300,7 @@ function block(g, x0, x1, y0, y1, zf, zb, c, front, seams = []) {
   g.fill();
   for (const y of seams) seg(g, 'rgba(20,10,4,.4)', 0.7, [Pz(x1, y, zf), Pz(x1, y, zb)]);
   fillPts(g, rgb(blend(c, LIT, 0.24)), [Pz(x0, y0, zf), Pz(x1, y0, zf), Pz(x1, y0, zb), Pz(x0, y0, zb)]);
-  onPlane(g, VX, zf, front);
+  onPlane(g, EYE, zf, front);
   seg(g, 'rgba(255,240,214,.24)', 0.8, [Pz(x0, y0, zf), Pz(x1, y0, zf)]);
   seg(g, 'rgba(255,240,214,.12)', 0.7, [Pz(x1, y0, zf), Pz(x1, y1, zf)]);
 }
@@ -318,13 +382,13 @@ function tarp(g, x, y, w, h) {
     g.closePath();
   };
   for (let z = BZ; z > FZ; z -= 1) {
-    onPlane(g, VX, z, () => {
+    onPlane(g, EYE, z, () => {
       g.fillStyle = rgb(blend(c, LIT, 0.08 + (0.1 * (BZ - z)) / (BZ - FZ)));
       shape();
       g.fill();
     });
   }
-  onPlane(g, VX, FZ, () => {
+  onPlane(g, EYE, FZ, () => {
     g.fillStyle = vgrad(g, y - h, y, [[0, rgb(blend(c, LIT, 0.16))], [0.6, rgb(c)], [1, darker(c, 0.4)]]);
     shape();
     g.fill();
@@ -357,6 +421,9 @@ function dockFront(g, x0, x1) {
 }
 
 // The hall's end wall: its face toward the bay on the end (the plate carried round), then its cut front, full height.
+// Dec 9 (Adrian: too thick, not 3D; the creative director's fix): the cut front END_T thick, the cutaway's black past it; the face
+// clear where it meets the back wall and darker toward you (a side wall turning toward you, not a second flat panel).
+const END_T = 32;
 function endWall(g) {
   const X = DOCK.x;
   const y0 = BOX[1];
@@ -366,9 +433,16 @@ function endWall(g) {
     t.fillStyle = 'rgba(0,0,0,.2)';
     t.fillRect(a, y0, b - a, y1 - y0);
   };
-  WB.endFace(g, X, 1, y0, y1, front, WB.WZ);
-  onPlane(g, VX, -DZ, () => {
-    front(g, BOX[0] - 40, X);
+  // On the face a is its front corner, b its back.
+  WB.endFace(g, X, 1, y0, y1, (t, a, b) => {
+    WB.plateWall(t, a, b, y0, y1, PLATE, 171, 70);
+    t.fillStyle = hgrad(t, a, b, [[0, 'rgba(0,0,0,.4)'], [1, 'rgba(0,0,0,0)']]);
+    t.fillRect(a, y0, b - a, y1 - y0);
+  }, WB.WZ, [0, 0]);
+  onPlane(g, EYE, -DZ, () => {
+    g.fillStyle = rgb([14, 13, 12]);
+    g.fillRect(BOX[0] - 40, y0, X - END_T - BOX[0] + 40, y1 - y0);
+    front(g, X - END_T, X);
     // The cut edge toward the bay, caught by the vent's lamp.
     g.fillStyle = hgrad(g, X - 6, X, [[0, 'rgba(255,214,160,0)'], [1, 'rgba(255,214,160,.22)']]);
     g.fillRect(X - 6, y0, 6, y1 - y0);
@@ -390,7 +464,7 @@ function rack(g, a, b, seed) {
     for (let y = top + 6; y < 418; y += 9) ell(g, 'rgba(0,0,0,.5)', x, y, 0.9, 1.4);
   };
   shade(g, a - 4, b + 4, zf, zb, 0.4);
-  onPlane(g, VX, zb, () => ups.forEach(post));
+  onPlane(g, EYE, zb, () => ups.forEach(post));
   // The right end: its back post seen past the front one, the braces zigzag between.
   for (let y = 414, k = 0; y > top + 10; y -= 26, k++) seg(g, rgb(ST[1]), 1.3, [Pz(b, y, k % 2 ? zf : zb), Pz(b, y - 26, k % 2 ? zb : zf)]);
   // Under the bottom shelf: what's too heavy to lift up there, a gap here and there; a smaller box on some.
@@ -407,7 +481,7 @@ function rack(g, a, b, seed) {
     x += w + 4 + r() * 8;
   }
   const zm = (zf + zb) / 2;
-  const flatOn = (fn) => onPlane(g, VX, zm, fn);
+  const flatOn = (fn) => onPlane(g, EYE, zm, fn);
   // His stock on a shelf: [width, draw at x] (Dec 7, last: every kind of box, and tins, jars, a lantern, rods, a toolbox, a gear).
   const item = (y) => {
     const k = r();
@@ -450,7 +524,7 @@ function rack(g, a, b, seed) {
       draw(x);
       x += w + 5 + r() * 9;
     }
-    onPlane(g, VX, zf, () => {
+    onPlane(g, EYE, zf, () => {
       g.fillStyle = vgrad(g, y, y + 7, [[0, rgb(blend(ST[3], [150, 96, 52], 0.35))], [0.3, rgb(blend(ST[2], [120, 70, 36], 0.3))], [1, rgb(ST[0])]]);
       g.fillRect(a - 3, y, b - a + 6, 7);
       seg(g, 'rgba(255,236,206,.18)', 0.8, [[a - 3, y + 0.5], [b + 3, y + 0.5]]);
@@ -458,7 +532,7 @@ function rack(g, a, b, seed) {
     // The beam's end round the right post.
     fillPts(g, rgb(ST[0]), [Pz(b + 3, y, zf), Pz(b + 3, y, zb), Pz(b + 3, y + 7, zb), Pz(b + 3, y + 7, zf)]);
   }
-  onPlane(g, VX, zf, () => ups.forEach(post));
+  onPlane(g, EYE, zf, () => ups.forEach(post));
 }
 // ---------- His stock: every kind of box ----------
 // Dec 7, last (Adrian: the boxes too plain, all alike; go wild, more things, make it alive): six kinds, picked by seed unless asked for:
@@ -1014,7 +1088,7 @@ function drum(g, x, y, c, z = 9) {
 // Sand sacks piled on the floor: a row at the back, one in front, two on top; rounded lumps, each in its own depth.
 function sacks(g, x, y) {
   shade(g, x - 30, x + 30, FZ, BZ, 0.55);
-  const lump = (dx, dy, w, h, z) => onPlane(g, VX, z, () => {
+  const lump = (dx, dy, w, h, z) => onPlane(g, EYE, z, () => {
     const cx = x + dx;
     const cy = y + dy - h / 2;
     ell(g, rgb(blend(SAND[1], [0, 0, 0], 0.25)), cx + 0.8, cy + 1, w * 0.55, h * 0.55);
@@ -1028,37 +1102,246 @@ function sacks(g, x, y) {
 // A broom leaning on the wall, its head on the floor.
 function broom(g, x, y) {
   seg(g, rgb(OAK[2]), 1.8, [Pz(x, y - 2, 12), Pz(x + 12, y - 52, WB.WZ - 1)]);
-  onPlane(g, VX, 12, () => fillPts(g, rgb(blend(SAND[2], OAK[1], 0.5)), [[x - 8, y], [x + 7, y], [x + 4, y - 9], [x - 3, y - 9]]));
+  onPlane(g, EYE, 12, () => fillPts(g, rgb(blend(SAND[2], OAK[1], 0.5)), [[x - 8, y], [x + 7, y], [x + 4, y - 9], [x - 3, y - 9]]));
 }
-// The vent: a riveted steel collar in the wall, the black of the duct in it, a lip; its duct up the wall into the roof.
+// ---------- Past the blockade (Dec 9): Chapter 2's, seen and never reached ----------
+// Adrian's: the room runs on to the left, a blockade like a shelf, the room past it in sight, no way there; Parker's been through (his
+// pick of three, "his way in"). Mine, unseen by him: a round hole cut through the ceiling slab, its plug fallen and broken under it, a
+// knotted rope from the hole to the floor, a lantern left lit on a crate, a coal sack split and boot prints through the dust, on left
+// into the dark. Nobody there.
+const flatOval = (g, cx, cz, w, d, fill) =>
+  fillPts(g, fill, Array.from({ length: 12 }, (_, i) => Pz(cx + (Math.cos((i / 12) * TAU) * w) / 2, 419.6, cz + (Math.sin((i / 12) * TAU) * d) / 2)));
+function beyond(g) {
+  const CON = [78, 76, 72];
+  const r = seeded(1931);
+  // On the floor first. The coal run out of the split sack across the floor, under the rope.
+  fillPts(g, 'rgba(14,12,11,.78)', [[-1990, -2], [-1966, -9], [-1934, -8], [-1906, -3], [-1912, 6], [-1948, 11], [-1984, 9]].map(([x, z]) => Pz(x, 419.6, z)));
+  for (let k = 0; k < 26; k++) {
+    const [lx, ly] = Pz(-1984 + r() * 70, 419, -7 + r() * 16);
+    ell(g, k % 3 ? '#151312' : '#2a2724', lx, ly, 1.2 + r() * 1.8, 0.9 + r() * 1.1);
+  }
+  // His boot prints out of the dust, two by two, on left past everything standing, fading as the dust wears off his soles.
+  for (let k = 0; k < 12; k++) {
+    const px = -2004 - k * 22;
+    const pz = -5 + (k % 2 ? 2.5 : -2.5);
+    const a = 0.62 * (1 - k / 12);
+    flatOval(g, px, pz, 8.5, 3.2, `rgba(16,14,12,${a})`);
+    flatOval(g, px + 7, pz, 3.6, 2.8, `rgba(16,14,12,${a})`);
+  }
+  for (let k = 0; k < 9; k++) {
+    const [cx, cy] = Pz(-1940 + r() * 70, 419.4, -9 + r() * 14);
+    ell(g, rgb(blend(CON, [0, 0, 0], r() * 0.4)), cx, cy, 1 + r() * 1.6, 0.8 + r());
+  }
+  // Then what stands, left to right: a rack of old stock on the back wall, two drums, a stack, the split sack.
+  rack(g, -2330, -2130, 73);
+  drum(g, -2096, 420, [60, 64, 70], 12);
+  drum(g, -2070, 420, [92, 40, 34], 10);
+  stack(g, -2010, 420, 97, false, ['case', 'slat', 'carton']);
+  const sx = -1952;
+  onPlane(g, EYE, 12, () => {
+    ell(g, 'rgb(54,46,36)', sx, 410, 17, 10);
+    ell(g, 'rgb(78,66,50)', sx - 2, 407, 14, 7.5);
+    ell(g, '#121110', sx + 12, 412, 6, 5);
+    seg(g, 'rgba(255,236,206,.14)', 0.8, [[sx - 14, 403], [sx + 2, 400]]);
+  });
+  // The plug out of the slab: in two on the floor under the hole.
+  for (const [x0, x1, h, zf, zb] of [[-1932, -1906, 15, -3, 9], [-1902, -1884, 11, -7, 3]]) {
+    shade(g, x0, x1, zf, zb, 0.5);
+    block(g, x0, x1, 420 - h, 420, zf, zb, CON, () => {
+      g.fillStyle = vgrad(g, 420 - h, 420, [[0, rgb(blend(CON, LIT, 0.12))], [1, darker(CON, 0.35)]]);
+      g.fillRect(x0, 420 - h, x1 - x0, h);
+      seg(g, 'rgba(0,0,0,.35)', 0.8, [[x0 + 4, 420 - h + 3], [x0 + 9, 420 - h / 2], [x0 + 6, 418]]);
+    });
+  }
+  // The rope: from the hole to the floor, knotted every arm's length, its tail coiled loose at the foot.
+  onPlane(g, EYE, HOLE_Z, () => {
+    rope(g, CEIL, 414);
+    g.strokeStyle = 'rgb(118,96,62)';
+    g.lineWidth = 2.6;
+    for (const [dx, rx] of [[2, 13], [8, 10], [-3, 9]]) {
+      g.beginPath();
+      g.ellipse(HOLE_X + 5 + dx, 416, rx, 3.4, 0, 0, TAU);
+      g.stroke();
+    }
+  });
+  // His lantern on a crate by the blockade, left burning (its flame is live, drawStoreOver).
+  crate(g, LANTERN[0], 420, 28, 24, 503, 2, 12, 'slat');
+  onPlane(g, EYE, LANTERN_Z, () => {
+    lantern(g, LANTERN[0], LANTERN[1]);
+    ell(g, 'rgba(255,196,120,.55)', LANTERN[0], LANTERN[1] - 8, 3.2, 4.8);
+  });
+}
+// The blockade: a heavy rack stood across the room, wedged from the floor into the ceiling slab, crammed with stock; boards nailed
+// across its end. The hidden wall just right of it (the road's `blocks`) is what stops you; this is what you see.
+function blockade(g) {
+  // Seen from its own vanishing point a little right of it, as the trolley is: through the hall's, ~2200 right, its end sheared into a
+  // slab some 270 wide (Dec 9, the end wall's fault too).
+  EYE = BK1 + 360;
+  const a = BK0;
+  const b = BK1;
+  const zf = -DZ + 1;
+  const zb = WB.WZ - 1;
+  const top = CEIL;
+  const levels = [360, 290, 222, 156];
+  const r = seeded(1667);
+  const post = (x) => {
+    g.fillStyle = hgrad(g, x - 4, x + 4, [[0, rgb(ST[0])], [0.4, rgb(ST[3])], [1, rgb(ST[1])]]);
+    g.fillRect(x - 4, top, 8, 420 - top);
+    for (let y = top + 6; y < 418; y += 9) ell(g, 'rgba(0,0,0,.5)', x, y, 1, 1.5);
+  };
+  shade(g, a - 8, b + 8, zf, zb, 0.65);
+  onPlane(g, EYE, zb, () => [a, b].forEach(post));
+  for (let y = 414, k = 0; y > top + 14; y -= 34, k++) seg(g, rgb(ST[1]), 1.6, [Pz(b, y, k % 2 ? zf : zb), Pz(b, y - 34, k % 2 ? zb : zf)]);
+  // Under the bottom shelf, then on each: what was there pushed in tight, to the shelf above.
+  const fill = (y0, room) => {
+    const k = r();
+    const s = 1 + Math.round(r() * 999);
+    if (k < 0.7) crate(g, (a + b) / 2 + (r() - 0.5) * 4, y0, b - a - 8 - r() * 8, room - 4 - r() * 10, s, zf + 1, zb - 1);
+    else {
+      crate(g, a + 18, y0, 30, room * 0.55, s, zf + 1, zb - 1);
+      crate(g, b - 16, y0, 24, room * 0.75, s + 1, zf + 2, zb - 2, 'case');
+    }
+  };
+  fill(420, 420 - levels[0] - 7);
+  levels.forEach((y, i) => {
+    fillPts(g, rgb(blend(ST[2], [120, 70, 36], 0.25)), [Pz(a - 3, y, zf), Pz(b + 3, y, zf), Pz(b + 3, y, zb), Pz(a - 3, y, zb)]);
+    const next = levels[i + 1] ?? top;
+    if (y - next > 30) fill(y, y - next - 7);
+    onPlane(g, EYE, zf, () => {
+      g.fillStyle = vgrad(g, y, y + 7, [[0, rgb(blend(ST[3], [150, 96, 52], 0.35))], [0.3, rgb(blend(ST[2], [120, 70, 36], 0.3))], [1, rgb(ST[0])]]);
+      g.fillRect(a - 3, y, b - a + 6, 7);
+    });
+    fillPts(g, rgb(ST[0]), [Pz(b + 3, y, zf), Pz(b + 3, y, zb), Pz(b + 3, y + 7, zb), Pz(b + 3, y + 7, zf)]);
+  });
+  onPlane(g, EYE, zf, () => [a, b].forEach(post));
+  // Boards nailed across its end, post to post, each at its own slant: shut.
+  for (const [y, dy] of [[392, -5], [318, 4], [250, -3], [186, 5]]) {
+    const x = b + 4;
+    const q = [Pz(x, y, zf - 1), Pz(x, y + dy, zb + 1), Pz(x, y + dy + 9, zb + 1), Pz(x, y + 9, zf - 1)];
+    fillPts(g, rgb(blend(OAK[1], [0, 0, 0], 0.15)), q);
+    seg(g, 'rgba(255,236,206,.2)', 0.8, [q[0], q[1]]);
+    seg(g, 'rgba(0,0,0,.4)', 0.8, [q[3], q[2]]);
+    for (const p of [Pz(x, y + 4.5, zf + 1), Pz(x, y + dy + 4.5, zb - 1)]) ell(g, rgb(ST[4]), p[0], p[1], 0.9, 0.9);
+  }
+  // And two across its face, post to post, crossed: nobody goes through.
+  onPlane(g, EYE, zf - 1, () => {
+    for (const [ya, yb] of [[402, 262], [266, 396]]) {
+      const ang = Math.atan2(yb - ya, b - a + 12);
+      const len = Math.hypot(b - a + 12, yb - ya);
+      g.save();
+      g.translate(a - 6, ya);
+      g.rotate(ang);
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      g.fillRect(0, 3, len, 9);
+      g.fillStyle = vgrad(g, -4.5, 4.5, [[0, rgb(blend(OAK[2], LIT, 0.1))], [1, rgb(blend(OAK[1], [0, 0, 0], 0.25))]]);
+      g.fillRect(0, -4.5, len, 9);
+      for (const u of [5, len - 5]) ell(g, rgb(ST[4]), u, 0, 1.1, 1.1);
+      g.restore();
+    }
+  });
+  EYE = VX;
+}
+// The coal door's mouth (Dec 8): a heavy cast-iron frame bolted in the wall, the chute's black behind it, its floor falling away inside;
+// soot round it, coal dust run down the wall under it, lumps fallen at the wall's foot. No duct: the chute goes down, behind the wall.
 function ventMouth(g) {
   const [a, b, t, bt] = GRILLE;
-  const cx = VENT.x;
-  const dw = VENT.w + 16;
-  // The duct: sheet metal in sections, a strap at each seam, from the collar's top into the dark under the beam.
-  const top = WB.RUN_Y + 20;
-  g.fillStyle = hgrad(g, cx - dw / 2, cx + dw / 2, [[0, rgb(ST[1])], [0.3, rgb(ST[3])], [0.6, rgb(ST[2])], [1, rgb(ST[0])]]);
-  g.fillRect(cx - dw / 2, top, dw, t - 8 - top);
-  for (let y = top + 30; y < t - 14; y += 44) {
-    g.fillStyle = rgb(ST[0]);
-    g.fillRect(cx - dw / 2 - 2, y, dw + 4, 5);
-    seg(g, 'rgba(255,240,214,.16)', 0.8, [[cx - dw / 2 - 2, y + 0.5], [cx + dw / 2 + 2, y + 0.5]]);
-    WB.rivets(g, cx - dw / 2, cx + dw / 2, y + 2.5, 9, 0.3);
+  const r = seeded(1809);
+  glow(g, '0,0,0', (a + b) / 2, (t + bt) / 2, (b - a) / 2 + 30, 0.45, (bt - t) / 2 + 26);
+  // The dust down the wall: soft dark runs from the sill to the floor.
+  for (let i = 0; i < 9; i++) {
+    const x = a + 2 + r() * (b - a - 4);
+    const w = 2 + r() * 6;
+    const len = 30 + r() * 60;
+    g.fillStyle = `rgba(8,7,6,${(0.12 + r() * 0.16).toFixed(3)})`;
+    g.beginPath();
+    g.moveTo(x - w / 2, bt + 9);
+    g.quadraticCurveTo(x - w * 0.7, bt + 9 + len * 0.6, x, bt + 9 + len);
+    g.quadraticCurveTo(x + w * 0.7, bt + 9 + len * 0.6, x + w / 2, bt + 9);
+    g.fill();
   }
-  // The collar round the mouth, bolted, a lip along its foot.
-  g.fillStyle = vgrad(g, t - 8, bt + 8, [[0, rgb(ST[3])], [0.5, rgb(ST[2])], [1, rgb(ST[1])]]);
+  // The frame: thick cast iron, its face lit from the bay, a bolt at each corner and rivets between.
+  g.fillStyle = vgrad(g, t - 10, bt + 10, [[0, rgb(CI[3])], [0.45, rgb(CI[2])], [1, rgb(CI[1])]]);
   g.beginPath();
-  g.roundRect(a - 8, t - 8, b - a + 16, bt - t + 16, 3);
+  g.roundRect(a - 10, t - 10, b - a + 20, bt - t + 20, 2.5);
   g.fill();
-  WB.rivets(g, a - 6, b + 6, t - 4, 8, 0.35);
-  WB.rivets(g, a - 6, b + 6, bt + 4, 8, 0.35);
-  // The black inside, a little of the duct's far wall showing at the top.
-  g.fillStyle = vgrad(g, t, bt, [[0, '#14161a'], [0.3, '#050506'], [1, '#020203']]);
+  g.strokeStyle = 'rgba(0,0,0,.75)';
+  g.lineWidth = 1.4;
+  g.stroke();
+  seg(g, 'rgba(255,240,214,.2)', 0.9, [[a - 9, t - 9], [b + 9, t - 9]]);
+  for (const [x, y] of [[a - 5, t - 5], [b + 5, t - 5], [a - 5, bt + 5], [b + 5, bt + 5]]) {
+    ell(g, rgb(CI[4]), x, y, 2.2, 2.2);
+    ell(g, rgb(CI[0]), x + 0.5, y + 0.6, 1.1, 1.1);
+  }
+  WB.rivets(g, a + 4, b - 4, t - 5, 8, 0.3);
+  WB.rivets(g, a + 4, b - 4, bt + 5, 8, 0.3);
+  // The black, and the chute's floor seen falling away under the sill.
+  g.fillStyle = '#030304';
   g.fillRect(a, t, b - a, bt - t);
-  seg(g, 'rgba(160,170,190,.12)', 1, [[a + 3, t + 3], [b - 3, t + 3]]);
-  g.fillStyle = vgrad(g, bt - 2, bt + 3, [[0, 'rgba(255,240,214,.3)'], [1, 'rgba(255,240,214,0)']]);
-  g.fillRect(a - 6, bt + 7, b - a + 12, 2);
-  glow(g, '0,0,0', cx, bt + 22, dw / 2 + 10, 0.4, 14);
+  fillPts(g, 'rgba(58,54,50,.55)', [[a, bt], [b, bt], [b - 9, bt - 11], [a + 9, bt - 11]]);
+  seg(g, 'rgba(0,0,0,.8)', 2, [[a, t + 1], [b, t + 1]]);
+  // The sill: a worn iron lip, bright where sacks have been dragged over it.
+  g.fillStyle = rgb(CI[2]);
+  g.fillRect(a - 3, bt - 1, b - a + 6, 4);
+  seg(g, 'rgba(255,240,214,.34)', 0.8, [[a + 4, bt - 0.5], [b - 4, bt - 0.5]]);
+  // Lumps fallen at the wall's foot.
+  for (let i = 0; i < 14; i++) {
+    const x = a - 10 + r() * (b - a + 20);
+    const s = 1.4 + r() * 3;
+    fillPts(g, rgb(CI[0]), [[x - s, 420], [x - s * 0.6, 420 - s * 1.1], [x + s * 0.5, 420 - s * 1.2], [x + s, 420]]);
+    ell(g, 'rgba(200,200,210,.18)', x - s * 0.2, 420 - s * 0.9, s * 0.3, s * 0.2);
+  }
+}
+// The coal door itself: a flap on a hinge along its sill that falls in, open by `a` (0 shut, PI / 2 flat in the chute, out of sight).
+// Drawn on the wall's plane. Flat fills only: it's drawn every frame.
+export function drawCoalDoor(g, a = 0) {
+  const [x0, x1, y0, y1] = GRILLE;
+  const h = y1 - y0;
+  const c = Math.cos(a);
+  // A touch narrower as it falls away from you.
+  const wx = -(x1 - x0) * 0.04 * Math.sin(a);
+  const Y = (p) => y1 - p * h * c;
+  const L = (p) => x0 - wx * p;
+  const R = (p) => x1 + wx * p;
+  const quad = (p0, p1, i0 = 0, i1 = 0) => [[L(p0) + i0, Y(p0)], [R(p0) - i0, Y(p0)], [R(p1) - i1, Y(p1)], [L(p1) + i1, Y(p1)]];
+  // The hinge knuckles along the sill, whatever the door does.
+  for (const kx of [x0 + 7, x1 - 7]) {
+    g.fillStyle = rgb(CI[3]);
+    g.fillRect(kx - 4, y1 - 2, 8, 4);
+  }
+  if (Math.abs(c) < 0.04) {
+    seg(g, rgb(CI[2]), 3, [[L(1), y1], [R(1), y1]]);
+    return;
+  }
+  if (c > 0) {
+    // Its outer face: cast iron, a raised border, two ribs, rivets, the drop latch over its top edge.
+    fillPts(g, rgb(CI[1]), quad(0, 1));
+    fillPts(g, rgb(CI[2]), quad(0.1, 0.9, 4, 4));
+    fillPts(g, rgb(CI[1]), quad(0.16, 0.84, 7, 7));
+    for (const p of [0.4, 0.6]) {
+      seg(g, 'rgba(0,0,0,.55)', 1.6, [[L(p) + 7, Y(p)], [R(p) - 7, Y(p)]]);
+      seg(g, 'rgba(255,240,214,.16)', 0.7, [[L(p) + 7, Y(p) - 1.2 * c], [R(p) - 7, Y(p) - 1.2 * c]]);
+    }
+    for (const p of [0.06, 0.94]) for (let x = L(p) + 4; x < R(p) - 2; x += 7) ell(g, rgb(CI[4]), x, Y(p), 0.9, 0.9 * c + 0.2);
+    seg(g, 'rgba(255,240,214,.24)', 0.8, [[L(1), Y(1) + 0.6], [R(1), Y(1) + 0.6]]);
+    const mx = (x0 + x1) / 2;
+    g.fillStyle = rgb(CI[3]);
+    g.fillRect(mx - 9, Y(1.04) - 1.5, 18, 3);
+    ell(g, rgb(CI[4]), mx + 10, Y(1.04), 2, 2);
+  } else {
+    // Its inside, hanging down: soot and coal dust, the free edge caught by the lamp.
+    fillPts(g, '#0d0d0e', quad(0, 1));
+    for (let i = 1; i < 6; i++) {
+      const x = x0 + ((x1 - x0) * i) / 6;
+      seg(g, 'rgba(46,42,36,.6)', 1.2, [[x, Y(0.08)], [x + (i % 2 ? 1 : -1), Y(0.9)]]);
+    }
+    seg(g, 'rgba(255,240,214,.22)', 0.9, [[L(1), Y(1) - 0.6], [R(1), Y(1) - 0.6]]);
+  }
+  g.strokeStyle = 'rgba(0,0,0,.85)';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  for (const [x, y] of quad(0, 1)) g.lineTo(x, y);
+  g.closePath();
+  g.stroke();
 }
 
 // ---------- The trolley ----------
@@ -1210,14 +1493,14 @@ function drawCart(g, x, rolled, q) {
 }
 
 // ---------- Live ----------
-// The film takes the grille off and draws it itself (ventin.js).
+// The film opens the coal door and draws it itself (ventin.js).
 let grilleFilm = false;
 export const setGrilleFilm = (on) => (grilleFilm = on);
 // held: your drawn x when you hold it (it goes with your drawn body, so the two never part), else null. camp: the room's.
 export function drawStoreLive(g, camp, youX, q) {
   const x = camp?.ch != null && youX !== null ? youX + camp.ch : camp?.cx ?? C.x;
   drawCart(g, x, camp?.cr ?? 0, q);
-  if (!grilleFilm) onPlane(g, VX, WB.WZ, () => drawVentGrille(g, 0, [0, 0, 0, 0], 0, GRILLE));
+  if (!grilleFilm) onPlane(g, EYE, WB.WZ, () => drawCoalDoor(g, 0));
 }
 // Over everyone: the hall's dark light (workbench.js), then the arrow on the vent and J once you can climb in.
 // The lens comes on as the camera goes in (0-1 by where the view's middle is): the room's lens, the War Room's vignette and grain, comes with it.
@@ -1225,9 +1508,16 @@ export function drawStoreOver(g, eye, camp, now, film) {
   // The grain and vignette are the hall's now (workbench.js `benchLens`, Dec 7), the same in and out of the room; over the lamps.
   drawWorkbenchOver(g, eye, now, false);
   if (eye.l < DOOR_X + 200) drawLamps(g, now);
+  // His lantern, past the blockade, still burning: its flame breathing.
+  if (eye.l < BK0) {
+    const [fx, fy] = Pz(LANTERN[0], LANTERN[1] - 9, LANTERN_Z);
+    const k = 0.75 + 0.25 * Math.sin(now / 130) * Math.sin(now / 317);
+    glow(g, '255,186,110', fx, fy, 16, 0.32 * k, 14);
+    ell(g, `rgba(255,226,160,${0.85 * k})`, fx, fy + 1, 1.6, 3 * k);
+  }
   benchLens(g, eye, now);
   if (film) return;
-  // Half again its usual size: the vent is high and small at this distance.
+  // Half again its usual size: the coal door is high and small at this distance.
   g.save();
   // Clear of your name when you stand under it on the trolley.
   g.translate(SEEN.x, SEEN_TOP - 34);

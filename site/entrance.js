@@ -20,9 +20,11 @@ import { DODGE_X } from './campaign.js';
 import * as Fx from './fx.js';
 import * as Shroud from './shroud.js';
 import * as Mech from './mech.js';
-import { play, setSong } from './audio.js';
+import { play, setBeds, setSong, setSongLevel } from './audio.js';
 // Last: loading it earlier pulled audio.js ahead of art.js and broke an import loop through rootwater.js.
 import { fisheryEntrance } from './fishfilm.js';
+import { freightEntrance } from './hoistfilm.js';
+export { drawJam } from './hoistfilm.js';
 
 const ease = (u) => u * u * (3 - 2 * u);
 const clamp01 = (u) => Math.max(0, Math.min(1, u));
@@ -71,7 +73,8 @@ const ENTRANCES = { [TRAPPER]: riseEntrance, [POACHER]: perchEntrance, [ANGLER]:
 export const hasEntrance = (hero) => !!ENTRANCES[hero];
 // met: you've faced this boss before, for a boss whose entrance has a short cut for rematches. name: what your subtitles say.
 // Mech William shares William's hero, so his own entrance goes by the stop.
-export const createEntrance = (stop, you, boss, card, met = false, name) => (stop.mech ? mechEntrance : ENTRANCES[stop.hero])(stop, you, boss, card, met, name);
+// Dec 10 (Adrian): "Suit Up" (mechEntrance below, unused) gave way to "Freight", the elevator he attacks (hoistfilm.js).
+export const createEntrance = (stop, you, boss, card, met = false, name) => (stop.mech ? freightEntrance : ENTRANCES[stop.hero])(stop, you, boss, card, met, name);
 
 // A fighter drawn standing at (x, feet), turned by rot about the middle of the body, squashed by sy.
 // reach: [far hand, near hand] from the feet, for a climber with no gun in hand. Drawn shape by shape, which is fine for one figure for a second.
@@ -1853,12 +1856,13 @@ function williamEntrance(stop, you, boss, card) {
     tick(now) {
       start ??= now - devAt();
       const t = now - start;
-      once('song', 0, t, () => setSong('none'));
+      once('song', 0, t, () => setSong('none', 0, 2.5));
       // The walkway's things as they are at t: the glass on the board once he's put it down, the bottle his boot knocks over.
       setWalkProps(t >= T.SET[1], clamp01((t - TIP_AT) / TIP_MS));
-      once('motor', 0, t, () => play('lift'));
+      // Dec 9: the lift's run carried from Area 16's ride up (liftup.js), the brake and its bell at the landing.
+      if (t < T.RISE[1] + 400) setBeds({ elevator: t < T.RISE[1] ? 1 : 0 });
       once('chain', 600, t, () => play('chain'));
-      once('stop', T.RISE[1], t, () => (play('clank'), Fx.addShake(3)));
+      once('stop', T.RISE[1], t, () => (play('liftstop'), Fx.addShake(3)));
       once('g0', T.GATE[0], t, () => play('mesh'));
       once('g1', T.GATE[0] + 380, t, () => play('mesh'));
       once('wind', T.PAN1[0] + 600, t, () => play('wind'));
@@ -1876,7 +1880,7 @@ function williamEntrance(stop, you, boss, card) {
       // Far below, in the grinder.
       once('smash', TIP_AT + TIP_MS + 250, t, () => play('glass'));
       once('draw', T.DRAW[0] + (T.DRAW[1] - T.DRAW[0]) * 0.42, t, () => play('holster'));
-      once('turn', T.TURN, t, () => (play('step'), setSong('fight')));
+      once('turn', T.TURN, t, () => (play('step'), setSong(stop.song ?? 'fight')));
       once('card', T.CARD, t, () => (play('slam'), card(true)));
       once('cardOff', T.DONE - 250, t, () => card(false));
       once('hop', T.HOP[0] + DROP_CROUCH, t, () => play('hop'));
@@ -1887,7 +1891,7 @@ function williamEntrance(stop, you, boss, card) {
     skip(now) {
       start = Math.min(start ?? now, now - T.DONE);
       for (const k of KEYS) fired.add(k);
-      setSong('fight');
+      setSong(stop.song ?? 'fight');
       card(false, true);
       setWalkProps(true, 1);
     },
@@ -2080,7 +2084,9 @@ function shadeEntrance(stop, you, boss, card) {
       const t = now - start;
       cur = t;
       setCandles(t >= S.SNUFF[0] && t < S.BURST + 200 ? level : null);
-      once('hush', 0, t, () => setSong('none'));
+      // Dec 9 (Adrian: "it should be all this one"): her own song (the fight's `song`, Lanterns Out) right through, lower under the dark;
+      // no Arena anywhere. It was silence here and Arena from the bats on.
+      once('hush', 0, t, () => (setSongLevel(0.55, 0.7), setSong(stop.song ?? 'none', 0, 2.5)));
       for (let i = 0; i < 4; i++) once(`step${i}`, S.WALK[0] + 200 + i * 480, t, () => play('step'));
       once('drone', S.GLANCE[1], t, () => play('drone'));
       order.forEach((i, rank) =>
@@ -2103,7 +2109,8 @@ function shadeEntrance(stop, you, boss, card) {
         play('relight');
         play('flock');
         burst();
-        setSong('fight');
+        setSongLevel(1, 0.7);
+        setSong(stop.song ?? 'fight', 0, 2.5);
       });
       once('reveal', S.REVEAL[0], t, () => Fx.trigger({ k: 'vanish', x: hx, y: hy - BODY }));
       once('card', S.CARD, t, () => (play('slam'), card(true)));
@@ -2136,7 +2143,8 @@ function shadeEntrance(stop, you, boss, card) {
       curls.length = 0;
       roosts.length = 0;
       setCandles(null);
-      setSong('fight');
+      setSongLevel(1, 0.7);
+      setSong(stop.song ?? 'fight', 0, 2.5);
       card(false, true);
     },
     // Behind the fighters: the bats still asleep.

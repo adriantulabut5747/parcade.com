@@ -3,7 +3,7 @@
 // `fell` when you go back to a flag, and `camp` for what the page draws (rootwater.js). Layout in rootmap.js. Adrian's: traps hold you 2 s
 // and don't restart you, logs on real ropes with real physics, animals you shoot and they fall. Every number here is mine, unseen.
 import { KEY, NET_STEPS, PH, PW, SNIPER_GUN, STEPS_PER_SEC, push, rampY } from './sim.js';
-import { BEASTS, CAUSEWAY, DRIVE, HOLE, LOGS, LOG_H, MEN, MIRE_Y, PADS, POND_Y, CLIFF3, CLIFF5, CROC, RISE_LIP, RISE_RIM, RISE_WATER, ROT, SNARES, TRAPS, WATER, WEIR } from './rootmap.js';
+import { BEASTS, CAUSEWAY, DRIVE, HOLE, LOGS, LOG_H, MEN, MIRE_Y, PADS, CLIFF3, CROC5, GREEN_CROC, GREEN_CROCS, RISE_LIP, RISE_RIM, RISE_WATER, ROT, SNARES, TRAPS, WATER, WEIR } from './rootmap.js';
 
 const HUMAN = 0;
 const secs = (s) => Math.round(s * STEPS_PER_SEC);
@@ -432,6 +432,7 @@ export function createRoot({ game, road, me, floors, unfloor, input }) {
   }
   // The drive: a horn, then the herd pours along the low way, up the camp's slopes and into its pit, once.
   function moveHerd() {
+    if (!DRIVE) return;
     if (!drove && me.g && me.y === DRIVE.y && me.x > DRIVE.at && me.x < DRIVE.from - 200) {
       drove = true;
       horn = 1;
@@ -472,88 +473,171 @@ export function createRoot({ game, road, me, floors, unfloor, input }) {
     }
     herd = herd.filter((h) => !h.gone);
   }
-  // Dec 6 (Adrian: a crocodile at the last pond, you can't get near or he eats you; it replaced Nov 30's caiman at the two stones, now
-  // gone): he lies in the pond, his head following you along it; anything over the water lower than CROC.up, or on a lip within CROC.lip
-  // of it, he takes under (a fall into the pond). Dashing doesn't save you. `bite` counts down the lunge the page draws.
-  const croc = { x: (CLIFF5.pond[0] + CLIFF5.pond[1]) / 2, bite: 0 };
-  const crocReach = (p) => p.x > CLIFF5.pond[0] - CROC.lip && p.x < CLIFF5.pond[1] + CROC.lip && p.y > POND_Y - CROC.up && p.y < POND_Y + 12;
-  const moveCroc = () => {
-    if (croc.bite > 0) croc.bite--;
-    const [a, b] = CLIFF5.pond;
-    croc.x += clamp(clamp(me.x, a + 44, b - 44) - croc.x, -1.2, 1.2);
-    if (croc.bite > 0 || !crocReach(me)) return;
-    croc.bite = secs(1.4);
-    croc.x = clamp(me.x, a + 44, b - 44);
-    game.fx.push({ k: 'hitbig', id: HUMAN, x: me.x, y: me.y - PH / 2, f: 1 });
-    // Taken under: into the pond, a fall.
-    Object.assign(me, { x: clamp(me.x, a + 6, b - 6), y: POND_Y + 20, vx: 0, vy: 0, g: false });
-  };
   // Dec 8 (Adrian: one croc, his habitat the whole platform, he roams it, "I should dodge him no matter what", he kills people, even
   // me): cliff 3 is his. He walks it end to end; anyone on it near him he turns on and comes for, then lunges; whoever he touches low (on
   // the ground or just off it) he takes: you're back at your flag, a man is gone in his jaws (the death roll, `eat`). Jump him (a jump
   // clears his reach) or dash through him. He leaves you alone in the flag's grace, and he only hunts while you're near (so the man on
   // his ground isn't taken before you come). Every number mine.
-  const CR3 = { a: CLIFF3.x0 + 70, b: CLIFF3.x1 - 70, y: CLIFF3.y };
-  const CRV = { walk: 0.8, hunt: 1.75, lunge: 5.2, near: 420, strike: 120, snout: 50, hips: 72, up: 30 };
-  // st: 0 walking, 1 hunting, 2 lunging, 3 resting (jaws open after a lunge or a take), 4 eating. snap: steps since his last snap.
-  const croc3 = { x: (CR3.a + CR3.b) / 2, f: -1, st: 0, t: 0, eat: -1, ex: 0, id: 0, snap: 999 };
-  const taken = new Set();
-  const onHis = (p) => Math.abs(p.y - CR3.y) < 70 && p.x > CLIFF3.x0 - 10 && p.x < CLIFF3.x1 + 10;
-  const inJaws = (p) => {
-    const lo = croc3.f > 0 ? croc3.x - CRV.hips : croc3.x - CRV.snout;
-    const hi = croc3.f > 0 ? croc3.x + CRV.snout : croc3.x + CRV.hips;
-    return p.x + PW / 2 > lo && p.x - PW / 2 < hi && p.y > CR3.y - CRV.up && p.y <= CR3.y + 6;
-  };
-  const moveCroc3 = () => {
-    const c = croc3;
-    if (c.eat >= 0 && c.eat < 999) c.eat++;
-    if (c.snap < 999) c.snap++;
-    const awake = Math.abs(me.x - c.x) < 900;
-    const prey = awake ? game.players.filter((p) => !taken.has(p.id) && onHis(p) && !(p === me && grace > 0)) : [];
-    const near = prey.sort((p, q) => Math.abs(p.x - c.x) - Math.abs(q.x - c.x))[0];
-    if (c.st === 4) {
-      if (c.eat > secs(2.2)) Object.assign(c, { st: 3, t: secs(0.8) });
-      return;
-    }
-    if (c.st === 3) {
-      if (--c.t <= 0) c.st = near ? 1 : 0;
-    } else if (c.st === 2) {
-      c.x += c.f * CRV.lunge;
-      if (--c.t <= 0 || c.x <= CR3.a || c.x >= CR3.b) Object.assign(c, { st: 3, t: secs(0.7), snap: 0 });
-    } else if (near && Math.abs(near.x - c.x) < CRV.near) {
-      c.st = 1;
-      const d = near.x - c.x;
-      // He turns slowly (a croc on land doesn't spin): a moment before he comes the other way.
-      if (Math.sign(d) !== c.f && Math.abs(d) > 20) {
-        c.t = (c.t || secs(0.35)) - 1;
-        if (c.t <= 0) Object.assign(c, { f: Math.sign(d), t: 0 });
-      } else {
-        c.t = 0;
-        c.x += c.f * CRV.hunt;
-        if (Math.abs(d) < CRV.strike && Math.abs(near.y - CR3.y) < 50) Object.assign(c, { st: 2, t: secs(0.3) });
+  // Dec 8, later (Adrian: the pond croc at cliff 5 "duplicate the croc we have on the 1st one and just make it smaller", roaming the whole
+  // platform past the pond): `roamer` is one such croc on floor F ({ x0, x1, y }) at size s; there are two (`crocs`). The pond's croc is gone.
+  // Dec 8, later (Adrian: scarier, a real run, a real kill): hunt 1.75 to 2.8; jaw: his x to the bite (cliffs.js `JAWX`); drag: how far
+  // he hauls the man back before he lifts him; hide: his body's reach for shots, tail to snout.
+  const CRV = { walk: 0.8, hunt: 2.8, lunge: 5.2, near: 420, strike: 120, snout: 50, hips: 72, up: 30, jaw: 29, drag: 34, tail: 110, top: 26 };
+  // The kill (cliffs.js `EAT`): the man is gone down his throat at EAT_GONE (you're back at your flag then), the take is over at EAT_END.
+  const MAD_RUN = 3;
+  const EAT_GONE = secs(3.3);
+  const EAT_END = secs(3.9);
+  // spare: [id, until]: he leaves that man be while the man `until` is still up (Dec 8, later, Adrian: cliff 3's croc eats the man shot off
+  // cliff 2 first; only then does the man on the right open fire on him, and he's next).
+  function roamer(F, s, spare = null, at = null) {
+    const R = { a: F.x0 + 70 * s, b: F.x1 - 70 * s, y: F.y };
+    const V = { ...CRV };
+    for (const k of ['strike', 'snout', 'hips', 'up', 'jaw', 'drag', 'tail', 'top']) V[k] = CRV[k] * s;
+    // st: 0 walking, 1 hunting (running), 2 lunging, 3 resting (jaws open after a lunge or a take), 4 eating, 5 rearing up and hissing
+    // at what he's seen, 6 netted (Ken's net). snap: steps since his last snap. sx: where he was when he took someone. hit: steps since a
+    // shot glanced off him.
+    const c = { x: at ?? (R.a + R.b) / 2, f: -1, st: 0, t: 0, eat: -1, ex: 0, id: 0, snap: 999, sx: 0, hit: 999 };
+    // Each his own steady dice (the room runs locally; seeded so a test sees the same croc twice).
+    let seed = Math.round(c.x * 7) % 233280;
+    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    Object.assign(c, { lie: secs(rnd() * 14), roam: secs(2 + rnd() * 6) });
+    const taken = new Set();
+    const onHis = (p) => Math.abs(p.y - R.y) < 70 && p.x > F.x0 - 10 && p.x < F.x1 + 10;
+    const inJaws = (p) => {
+      const lo = c.f > 0 ? c.x - V.hips : c.x - V.snout;
+      const hi = c.f > 0 ? c.x + V.snout : c.x + V.hips;
+      return p.x + PW / 2 > lo && p.x - PW / 2 < hi && p.y > R.y - V.up && p.y <= R.y + 6;
+    };
+    // Shots glance off his hide (Dec 8, later, Adrian: "bullet bounces on his skin"): any round through his body is gone in sparks where
+    // it struck; the rifle's beam goes on through (it pierces everything in the campaign) but still throws sparks off him.
+    const hide = () => {
+      const [lo, hi] = c.f > 0 ? [c.x - V.tail, c.x + V.snout] : [c.x - V.snout, c.x + V.tail];
+      const glance = (x, y, f) => {
+        game.fx.push({ k: 'hide', id: -1, x: Math.round(x), y: Math.round(y), f });
+        c.hit = 0;
+      };
+      for (const n of [...game.bullets]) {
+        if (n.y < R.y - V.top || n.y > R.y) continue;
+        const from = n.x - n.vx;
+        if (Math.max(n.x, from) < lo || Math.min(n.x, from) > hi) continue;
+        game.bullets = game.bullets.filter((q) => q !== n);
+        glance(n.vx > 0 ? Math.max(lo, from) : Math.min(hi, from), n.y, Math.sign(n.vx) || 1);
       }
-    } else {
-      c.st = 0;
-      c.x += c.f * CRV.walk;
-      if ((c.x <= CR3.a && c.f < 0) || (c.x >= CR3.b && c.f > 0)) c.f = -c.f;
-    }
-    c.x = clamp(c.x, CR3.a, CR3.b);
-    if (c.st > 2) return;
-    const p = prey.find((o) => !(o.i > 0) && inJaws(o));
-    if (!p) return;
-    taken.add(p.id);
-    if (p === me) {
-      game.fx.push({ k: 'hitbig', id: HUMAN, x: me.x, y: me.y - PH / 2, f: c.f });
-      Object.assign(c, { st: 3, t: secs(1.1), snap: 0 });
-    } else Object.assign(c, { st: 4, eat: 0, ex: Math.round(p.x), id: p.id, snap: 0 });
-  };
+      for (const b of beams()) if (b.y > R.y - V.top && b.y < R.y && beamHits(b, b.f > 0 ? lo : hi, R.y - V.top, R.y)) glance(b.f > 0 ? lo : hi, b.y, b.f);
+    };
+    const move = () => {
+      if (c.eat >= 0 && c.eat < 999) c.eat++;
+      if (c.snap < 999) c.snap++;
+      if (c.hit < 999) c.hit++;
+      hide();
+      // You in his jaws: held where he took you, nothing works, nothing touches you, until you're gone (then `sunk` puts you at your flag).
+      if (c.st === 4 && c.id === me.id && taken.has(me.id)) Object.assign(me, { x: c.ex, y: R.y, vx: 0, vy: 0, g: true, ds: 0, hk: Math.max(me.hk, 2), i: Math.max(me.i, 2) });
+      // Dec 8 (Adrian asked for a netted croc; the rule is mine): Ken's net over him holds him 3 s like the bear, jaws bound, no take.
+      if (c.st === 6) {
+        if (--c.t <= 0) Object.assign(c, { st: 3, t: secs(0.4), snap: 999 });
+        return;
+      }
+      if (c.st !== 4) {
+        const [lo, hi] = c.f > 0 ? [c.x - V.tail, c.x + V.snout] : [c.x - V.snout, c.x + V.tail];
+        const net = game.nets.find((n) => n.x > lo - 10 && n.x < hi + 10 && n.y > R.y - V.top - 20 && n.y < R.y + 6);
+        if (net) {
+          game.nets = game.nets.filter((n) => n !== net);
+          Object.assign(c, { st: 6, t: NET_STEPS * 2 });
+          game.fx.push({ k: 'snare', id: HUMAN, x: Math.round(c.x), y: Math.round(R.y - 12 * s), f: 1 });
+          return;
+        }
+      }
+      const awake = Math.abs(me.x - c.x) < 900;
+      // Dec 8, later (Adrian: "make the croc run really fast when he is getting shot"): for 2.5 s after a round glances off him he
+      // charges whoever's on his ground, however far, no rearing, no slow turn, at MAD_RUN his run (mine).
+      const mad = c.hit < secs(2.5);
+      const spared = spare && game.players.some((o) => o.id === spare[1]) ? spare[0] : -1;
+      const prey = awake ? game.players.filter((p) => !crocs.some((k) => k.taken.has(p.id)) && p.id !== spared && onHis(p) && !(p === me && grace > 0)) : [];
+      const near = prey.sort((p, q) => Math.abs(p.x - c.x) - Math.abs(q.x - c.x))[0];
+      if (c.st === 4) {
+        if (c.eat > EAT_END) Object.assign(c, { st: 3, t: secs(0.8) });
+        return;
+      }
+      const x0 = c.x;
+      if (c.st === 5) {
+        // Up on his legs, jaws wide, hissing; then he comes. Touch him now and he still has you.
+        if (--c.t <= 0) Object.assign(c, { st: 1, t: 0 });
+      } else if (c.st === 3) {
+        if (--c.t <= 0) c.st = near ? 1 : 0;
+      } else if (c.st === 2) {
+        c.x += c.f * V.lunge * (mad ? MAD_RUN : 1);
+        if (--c.t <= 0 || c.x <= F.x0 + V.snout || c.x >= F.x1 - V.snout) Object.assign(c, { st: 3, t: secs(0.7), snap: 0 });
+      } else if (near && (Math.abs(near.x - c.x) < V.near || mad)) {
+        const d = near.x - c.x;
+        // Seen from a walk: he rears and hisses first, turning as he goes up (the page turns him smoothly). Shot, he just comes.
+        if (c.st === 0 && !mad) Object.assign(c, { st: 5, t: secs(0.55), f: Math.sign(d) || c.f });
+        else if (mad && Math.sign(d) !== c.f && Math.abs(d) > 20) Object.assign(c, { st: 1, t: 0, f: Math.sign(d) });
+        else if (Math.sign(d) !== c.f && Math.abs(d) > 20) {
+          // He turns slowly (a croc on land doesn't spin): a moment before he comes the other way.
+          c.st = 1;
+          c.t = (c.t || secs(0.35)) - 1;
+          if (c.t <= 0) Object.assign(c, { f: Math.sign(d), t: 0 });
+        } else {
+          Object.assign(c, { st: 1, t: 0 });
+          c.x += c.f * V.hunt * (mad ? MAD_RUN : 1);
+          if (Math.abs(d) < V.strike && Math.abs(near.y - R.y) < 50) Object.assign(c, { st: 2, t: secs(0.3) });
+        }
+      } else {
+        c.st = 0;
+        // Dec 8, later (Adrian: "dont make em move all the time", sometimes they stay put a long while doing nothing): a few seconds'
+        // walk, then a long lie where he is (6-22 s, mine). Anyone coming near still wakes him.
+        if (c.lie > 0) c.lie--;
+        else {
+          c.x += c.f * V.walk;
+          if ((c.x <= R.a && c.f < 0) || (c.x >= R.b && c.f > 0)) c.f = -c.f;
+          if (--c.roam <= 0) Object.assign(c, { lie: secs(6 + rnd() * 16), roam: secs(3 + rnd() * 7) });
+        }
+      }
+      // A hunt or a lunge takes his snout to the floor's very edge (a man backed onto it is still his); his walk turns at R.
+      c.x = clamp(c.x, F.x0 + V.snout, F.x1 - V.snout);
+      // Dec 8, later: crocs sharing a floor (the Green's five) don't walk through each other: one meeting another stops, a walker turns.
+      if (crocs.some((k) => k.c !== c && k.F === F && Math.abs(k.c.x - c.x) < (V.snout + V.tail + k.V.snout + k.V.tail) / 2 && Math.sign(k.c.x - c.x) === Math.sign(c.x - x0))) {
+        c.x = x0;
+        if (c.st === 0) c.f = -c.f;
+      }
+      if (c.st === 3 || c.st === 4) return;
+      const p = prey.find((o) => !(o.i > 0) && inJaws(o));
+      if (!p) return;
+      taken.add(p.id);
+      // Everyone, you too, the same way (Dec 8, later, Adrian: "make it look like he ate me"): he turns on them, strikes their legs, hauls
+      // them back `drag` and swallows them where he ends up (cliffs.js plays it from `sx` to `x`).
+      const f = Math.sign(p.x - c.x) || c.f;
+      const to = clamp(p.x - f * (V.jaw + V.drag), R.a, R.b);
+      Object.assign(c, { st: 4, eat: 0, ex: Math.round(p.x), id: p.id, snap: 0, sx: Math.round(c.x), f, x: to });
+      if (p === me) Object.assign(me, { vx: 0, vy: 0, ds: 0 });
+    };
+    return {
+      taken,
+      move,
+      c,
+      F,
+      V,
+      // Gone: a man he takes at once (the page draws him in the jaws); you, once you're swallowed.
+      gone: (p) => taken.has(p.id) && (p !== me || c.id !== me.id || c.eat >= EAT_GONE),
+      y: R.y,
+      // Where he is, for a man on his ground (campaign.js: the man on cliff 3's right fires on him).
+      at: (p) => (onHis(p) && !taken.has(p.id) ? c.x : null),
+      // [x, facing, state, steps into the kill, where the man stood, his id, steps since a snap, where the croc was when he struck, steps
+      // since a shot glanced off him, 1 while the man he took is still in his jaws].
+      camp: () => [Math.round(c.x), c.f, c.st, c.eat, c.ex, c.id, c.snap, c.sx, c.hit, +taken.has(c.id)],
+    };
+  }
+  const right = MEN.findIndex((m) => m.after);
+  const crocs = [roamer(CLIFF3, 1, right >= 0 ? [right + 1, MEN[right].after] : null), roamer(CROC5, CROC5.s), ...GREEN_CROCS.map((k) => roamer(GREEN_CROC, k.s, null, k.at))];
   return {
     // Nov 30: the Rise's river is lifted over Rootwater (rootmap.js RISE_LIFT); under its surface, inside its lip, is a fall. Its
     // surface y, or null.
     // Nov 30, later: and the last cliff's pond (water kills, as everywhere here).
     // The croc pool's take has its own water and blood (cliffs.js `takeFx`): no stock splash over it.
-    quiet: (p) => taken.has(p.id),
-    sunk: (p) => (p.x < RISE_LIP && p.y > RISE_WATER + 12 && p.y < RISE_RIM + 60 ? RISE_WATER : p.x > CLIFF5.pond[0] && p.x < CLIFF5.pond[1] && p.y > POND_Y + 12 && p.y < POND_Y + 90 ? POND_Y : taken.has(p.id) ? CR3.y : null),
+    quiet: (p) => crocs.some((k) => k.taken.has(p.id)),
+    // The croc's x if p stands on his ground, or null.
+    crocAt: (p) => crocs.reduce((x, k) => x ?? k.at(p), null),
+    sunk: (p) => (p.x < RISE_LIP && p.y > RISE_WATER + 12 && p.y < RISE_RIM + 60 ? RISE_WATER : crocs.find((k) => k.gone(p))?.y ?? null),
     before() {
       moveLogs();
       movePads();
@@ -566,8 +650,7 @@ export function createRoot({ game, road, me, floors, unfloor, input }) {
       if (sm && sm.lt > 0 && !sm.g) sm.thru = 1;
       logHits();
       springTraps();
-      moveCroc();
-      moveCroc3();
+      for (const k of crocs) k.move();
       moveWeir();
       for (const b of beasts) moveBeast(b);
       moveHerd();
@@ -578,7 +661,7 @@ export function createRoot({ game, road, me, floors, unfloor, input }) {
       for (const t of traps) t.spent = 0;
       for (const b of beasts) if (!b.out) Object.assign(b, home(b.d));
       grace = GRACE;
-      taken.delete(me.id);
+      for (const k of crocs) k.taken.delete(me.id);
       if (rot < 0) {
         rot = 0;
         if (rotFloor && !floors.includes(rotFloor)) floors.push(rotFloor);
@@ -595,9 +678,10 @@ export function createRoot({ game, road, me, floors, unfloor, input }) {
           bs: beasts.map((b) => [Math.round(b.x), Math.round(b.y), b.f, b.st, b.st === ST.charge ? b.dir : 0, b.t]),
           hd: [horn, ...herd.filter((h) => !h.gone && h.t === 0).flatMap((h) => [Math.round(h.x), h.y])],
           hl: me.jw > 0 ? me.jw : 0,
-          // The croc: where his head is, and the lunge (cliffs.js draws him).
-          cr: [Math.round(croc.x), croc.bite],
-          cp: [Math.round(croc3.x), croc3.f, croc3.st, croc3.eat, croc3.ex, croc3.id, croc3.snap],
+          // The roaming crocs (cliffs.js draws them): cliff 3's, and the smaller one on the bank past cliff 5's pond (roamer's `camp`).
+          cp: crocs[0].camp(),
+          cq: crocs[1].camp(),
+          cg: crocs.slice(2).map((k) => k.camp()),
         },
       };
     },

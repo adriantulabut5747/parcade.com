@@ -2,20 +2,30 @@
 // Hidden Valley before sunrise (Adrian, Nov 14: still night at about 5:30, an orange band low down; the road in is about 5:15, `hour`). The ropes are only drawn; nothing you stand on moves.
 // bakeRig paints the still picture once; drawRigLive is the cheap live layer (stamped sprites and a few short paths, no gradients per frame).
 // Every number and every prop here is mine, unconfirmed.
+// Dec 11 (Adrian: "revamp the whole Kalpe battle arena"): the arena's picture is rigart.js now (2.5D, the War Room's light); what's left
+// here is the live layer on that picture, the bell, the watchers, and the old flat pieces Area 18's road still uses (`bakeRigFar`, `RIG_KIT`).
 import { H, MAPS } from './sim.js';
 import { GOLD, INK, outlined, sprite, stamp } from './heroes.js';
 import { KIT } from './art.js';
 import { play } from './audio.js';
+import { VY, pr, sOf } from './depth.js';
+import { HOLLOWS, LANTERNS, MAST_TOP, STONE, ZH, bakeRigArena, lineY, setRigArenaSky } from './rigart.js';
 
 export const RIG_MAP = MAPS.findIndex((m) => m.name === 'The Gorge Rig');
-const [SAG, CLIFF, PLANK, RISE, POST, BELL, MAST, BEAM] = MAPS[RIG_MAP].platforms;
+const [, , , , , BELL, , BEAM] = MAPS[RIG_MAP].platforms;
 
 const LAC = ['#4e3726', '#2c1e14', '#140d08'];
 const BRASS = ['#f0cf78', '#c9a24a', '#7a5a1e'];
 const ROPE = '#a08a66';
 const WOOD = ['#a3835c', '#6e5236', '#3a2a1a'];
+// The arena's props are painted like the rig: a fill, no ink edge (the old outlined() look clashed with it).
+function painted(g, fill, path) {
+  g.beginPath();
+  path();
+  g.fillStyle = fill;
+  g.fill();
+}
 
-const lerp = (a, b, t) => a + (b - a) * t;
 const quad = (a, c, b, t) => (1 - t) * (1 - t) * a + 2 * t * (1 - t) * c + t * t * b;
 const vfade = (g, y0, y1, ...stops) => {
   const f = g.createLinearGradient(0, y0, 0, y1);
@@ -27,24 +37,6 @@ const hfade = (g, x0, x1, ...stops) => {
   stops.forEach((c, i) => f.addColorStop(i / (stops.length - 1), c));
   return f;
 };
-
-// The great line, from the top of his mast to the old pine on the far cliff. Everything hung in the rig takes its rope from it.
-const LINE = { x0: MAST.x + 92, y0: 100, cx: 540, cy: 212, x1: 982, y1: 126 };
-function lineY(x) {
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 22; i++) {
-    const m = (lo + hi) / 2;
-    if (quad(LINE.x0, LINE.cx, LINE.x1, m) < x) lo = m;
-    else hi = m;
-  }
-  return quad(LINE.y0, LINE.cy, LINE.y1, lo);
-}
-// The two cables the long bridge rests on, from the short tower's foot to an iron ring in the far ledge.
-const CABLE = { x0: POST.x + 92, y0: 428, cx: 566, cy: 474, x1: CLIFF.x + 12, y1: 430 };
-const BELL_HOOK = { x: BELL.x + BELL.w / 2, y: BELL.y + 18 };
-const MAST_TOP = { x: LINE.x0, y: LINE.y0 };
-const LANTERN = { x: CLIFF.x + 70, y: CLIFF.y };
 
 // A twisted rope along a curve: a dark edge, the hemp, and the lay of the strands.
 function rope(g, x0, y0, cx, cy, x1, y1, w = 3, color = ROPE) {
@@ -73,7 +65,6 @@ function rope(g, x0, y0, cx, cy, x1, y1, w = 3, color = ROPE) {
   g.stroke();
   g.lineCap = 'butt';
 }
-const hang = (g, x, y0, y1, w = 1.8) => rope(g, x, y0, x, (y0 + y1) / 2, x, y1, w, '#8a7656');
 
 // Rope wound round a timber where two meet.
 function lashing(g, x, y, w, turns = 3) {
@@ -96,11 +87,15 @@ function timber(g, x, y, w, h, caps = false) {
 // 1 the rig itself (~5:30, Adrian, Nov 14: still night; a little more orange than the road, no sun showing).
 export const SKY = [
   ['#03071a', '#060e24', '#0c1630', '#16203a', '#2c2c3a', '#6a3c2c', '#a85a2c'],
-  ['#040a20', '#09132c', '#121e38', '#21293e', '#4b3737', '#955330', '#c8783e'],
+  // Dec 11: the rebuilt arena's (rigart.js SKY_STOPS), so the duel's cliff top still matches it.
+  ['#040817', '#0a142f', '#141f40', '#2a2b4c', '#553952', '#a2593f', '#de8d50'],
 ];
 // A scene can bake the rig under its own sky gradient (Area 19's entrance, duel.js: one sunrise from its cliff top down; Adrian, Nov 15).
 let skyFill = null;
-export const setRigSky = (f) => (skyFill = f);
+export const setRigSky = (f) => {
+  skyFill = f;
+  setRigArenaSky(f);
+};
 function sky(g, view, r, left, top, wide, tall, hour = 1) {
   g.fillStyle = skyFill ? skyFill(g) : vfade(g, top, H, ...SKY[hour]);
   g.fillRect(left, top, wide, tall);
@@ -206,140 +201,6 @@ function farRanges(g, view, r, left, wide) {
   }
 }
 
-// One wall of the gorge. `edge` is its inner outline from top to bottom; `side` is -1 for the left wall, 1 for the right.
-function gorgeWall(g, r, edge, side, left, wide) {
-  const outer = side < 0 ? left - 10 : left + wide + 10;
-  const pts = [];
-  edge.forEach(([x, y], i) => {
-    pts.push([x, y]);
-    const next = edge[i + 1];
-    if (!next) return;
-    const parts = Math.ceil(Math.hypot(next[0] - x, next[1] - y) / 22);
-    for (let k = 1; k < parts; k++) pts.push([lerp(x, next[0], k / parts) + (r() - 0.5) * 9, lerp(y, next[1], k / parts) + (r() - 0.5) * 6]);
-  });
-  const inner = side < 0 ? Math.max(...pts.map(([x]) => x)) : Math.min(...pts.map(([x]) => x));
-  const shape = () => {
-    g.beginPath();
-    g.moveTo(outer, pts[0][1]);
-    for (const [x, y] of pts) g.lineTo(x, y);
-    g.lineTo(outer, H + 30);
-    g.closePath();
-  };
-  shape();
-  g.fillStyle = hfade(g, outer, inner, '#070b10', '#141b24', side < 0 ? '#2e3540' : '#1c232d');
-  g.fill();
-  g.save();
-  g.clip();
-  // Strata dipping toward the gorge, broken faces, and cracks.
-  g.strokeStyle = 'rgba(2,4,8,.4)';
-  g.lineWidth = 1.8;
-  g.beginPath();
-  for (let y = pts[0][1] + 10; y < H + 30; y += 14 + r() * 18) {
-    let x = outer;
-    let at = y;
-    g.moveTo(x, at);
-    while ((inner - x) * -side > -12) {
-      const run = 18 + r() * 40;
-      x -= side * run;
-      at += run * 0.14 + (r() - 0.5) * 5;
-      if (r() < 0.22) g.moveTo(x, at);
-      else g.lineTo(x, at);
-    }
-  }
-  g.stroke();
-  for (let i = 0; i < 14; i++) {
-    const x = inner + side * r() * 110;
-    const y = pts[0][1] + 20 + r() * 380;
-    const w = 14 + r() * 30;
-    g.fillStyle = side < 0 ? `rgba(220,184,130,${0.05 + r() * 0.1})` : `rgba(150,160,170,${0.04 + r() * 0.06})`;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x - side * w, y + w * 0.7);
-    g.lineTo(x - side * w * 0.2, y + w * 1.6);
-    g.closePath();
-    g.fill();
-  }
-  // Mist rising up the foot of the wall.
-  g.fillStyle = vfade(g, 360, H, 'rgba(206,210,204,0)', 'rgba(206,210,204,.5)');
-  g.fillRect(left - 20, 360, wide + 40, H - 340);
-  g.restore();
-  // The dawn catches the rim: gold on the right wall's crest, where the light is behind it, and a pale edge down the left wall's face.
-  g.lineJoin = 'round';
-  g.strokeStyle = side < 0 ? 'rgba(214,180,128,.55)' : '#e6bf7c';
-  g.lineWidth = side < 0 ? 1.4 : 1.8;
-  g.beginPath();
-  pts.forEach(([x, y], i) => (side > 0 && y > 170 ? null : i ? g.lineTo(x, y) : g.moveTo(x, y)));
-  g.stroke();
-  return pts;
-}
-
-// The old pine on the far crest, holding the great line. Flat layers of needles, the way wind-trained pines grow.
-function crestPine(g, x, y) {
-  g.strokeStyle = INK;
-  g.lineWidth = 9;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(x, y);
-  g.quadraticCurveTo(x - 6, y - 30, x - 28, y - 52);
-  g.moveTo(x - 10, y - 26);
-  g.quadraticCurveTo(x - 34, y - 30, x - 58, y - 24);
-  g.stroke();
-  g.strokeStyle = '#2a1f18';
-  g.lineWidth = 6;
-  g.stroke();
-  g.lineCap = 'butt';
-  for (const [px, py, w] of [[x - 30, y - 58, 34], [x - 60, y - 30, 28], [x - 4, y - 42, 22], [x - 46, y - 44, 18]]) {
-    outlined(g, '#1a2620', () => g.ellipse(px, py, w, 7, -0.05, 0, Math.PI * 2), 1.6);
-    g.fillStyle = 'rgba(214,190,130,.35)';
-    g.beginPath();
-    g.ellipse(px + 3, py - 3, w * 0.8, 2.4, -0.05, 0, Math.PI * 2);
-    g.fill();
-  }
-}
-
-// A rock shelf jutting from a gorge wall: worn top, dark broken underside running back into the wall.
-function rockShelf(g, r, pl, toward, wallX) {
-  const { x, y, w } = pl;
-  const under = [];
-  const parts = Math.max(5, Math.round(w / 16));
-  for (let i = 0; i <= parts; i++) under.push([x + (w * i) / parts, y + 14 + r() * 18 + (toward < 0 ? 1 - i / parts : i / parts) * 40]);
-  const shape = () => {
-    g.moveTo(x, y);
-    g.lineTo(x + w, y);
-    if (toward > 0) g.lineTo(wallX, y + 30);
-    for (let i = parts; i >= 0; i--) g.lineTo(under[i][0], under[i][1]);
-    if (toward < 0) g.lineTo(wallX, y + 30);
-    g.closePath();
-  };
-  outlined(g, vfade(g, y, y + 70, '#b9aa8e', '#6a6560', '#2a3038', '#141920'), shape, 2);
-  g.save();
-  g.beginPath();
-  shape();
-  g.clip();
-  g.strokeStyle = 'rgba(8,10,14,.35)';
-  g.lineWidth = 1.4;
-  g.beginPath();
-  for (let i = 0; i < w / 14; i++) {
-    const cx = x + r() * w;
-    g.moveTo(cx, y + 6 + r() * 6);
-    g.lineTo(cx + (r() - 0.5) * 10, y + 18 + r() * 20);
-  }
-  g.stroke();
-  g.restore();
-  g.fillStyle = 'rgba(255,240,206,.55)';
-  g.fillRect(x + 2, y, w - 4, 1.6);
-  // Grey-green tufts at the lip.
-  g.fillStyle = '#5d6b55';
-  for (let i = 0; i < w / 22; i++) {
-    const tx = x + 6 + r() * (w - 12);
-    g.beginPath();
-    g.moveTo(tx - 3, y + 1);
-    g.lineTo(tx, y - 3 - r() * 2);
-    g.lineTo(tx + 3, y + 1);
-    g.fill();
-  }
-}
-
 // A timber tower: two uprights braced with crossed poles and lashed at every joint. foot[i] is where each upright ends.
 function tower(g, xs, topY, foot) {
   const w = 12;
@@ -407,140 +268,8 @@ function bridge(g, pl, rail = 34) {
   for (let sx = x; sx < x + w - 2; sx += 13) g.fillRect(sx + 1, y - 0.5, Math.min(9, x + w - sx - 2), 1);
 }
 
-// A rope ladder slung between two levels.
-function ladder(g, x0, y0, x1, y1) {
-  rope(g, x0 - 5, y0, (x0 + x1) / 2 - 5, (y0 + y1) / 2 + 4, x1 - 5, y1, 1.6);
-  rope(g, x0 + 5, y0, (x0 + x1) / 2 + 5, (y0 + y1) / 2 + 4, x1 + 5, y1, 1.6);
-  for (let t = 0.15; t < 0.95; t += 0.18) {
-    const x = lerp(x0, x1, t);
-    const yy = lerp(y0, y1, t) + Math.sin(t * Math.PI) * 4;
-    outlined(g, WOOD[1], () => g.rect(x - 6, yy - 1.2, 12, 2.6), 1);
-  }
-}
-
-// A straw target lashed to the tall tower, three of his stars still in it.
-function target(g, x, y) {
-  outlined(g, '#cdb57a', () => g.arc(x, y, 17, 0, Math.PI * 2), 1.8);
-  g.strokeStyle = 'rgba(90,64,24,.55)';
-  g.lineWidth = 1.2;
-  for (const rr of [12, 7]) {
-    g.beginPath();
-    g.arc(x, y, rr, 0, Math.PI * 2);
-    g.stroke();
-  }
-  outlined(g, '#8a3a22', () => g.arc(x, y, 2.6, 0, Math.PI * 2), 1);
-  for (const [dx, dy, a] of [[-4, -5, 0.3], [6, 2, 0.9], [-1, 9, 0.1]]) {
-    g.save();
-    g.translate(x + dx, y + dy);
-    g.rotate(a);
-    outlined(g, '#4a5058', () => {
-      for (let i = 0; i < 4; i++) {
-        const b = (i * Math.PI) / 2;
-        g.lineTo(Math.cos(b) * 5.5, Math.sin(b) * 5.5);
-        g.lineTo(Math.cos(b + Math.PI / 4) * 1.6, Math.sin(b + Math.PI / 4) * 1.6);
-      }
-      g.closePath();
-    }, 1);
-    g.fillStyle = 'rgba(240,226,190,.7)';
-    g.fillRect(-0.6, -5, 1.2, 2.4);
-    g.restore();
-  }
-}
-function stoneLantern(g, x, foot) {
-  const stone = hfade(g, x - 12, x + 12, '#3a3e44', '#7a7a74', '#2a2e34');
-  outlined(g, stone, () => g.rect(x - 9, foot - 6, 18, 6), 1.4);
-  outlined(g, stone, () => g.rect(x - 3.5, foot - 22, 7, 16), 1.4);
-  outlined(g, stone, () => g.rect(x - 8, foot - 26, 16, 4), 1.4);
-  outlined(g, stone, () => g.rect(x - 6, foot - 37, 12, 11), 1.4);
-  outlined(g, stone, () => {
-    g.moveTo(x - 13, foot - 37);
-    g.quadraticCurveTo(x - 6, foot - 41, x, foot - 46);
-    g.quadraticCurveTo(x + 6, foot - 41, x + 13, foot - 37);
-    g.closePath();
-  }, 1.4);
-  outlined(g, stone, () => g.arc(x, foot - 48, 2.6, 0, Math.PI * 2), 1.2);
-  g.fillStyle = '#1a1208';
-  g.fillRect(x - 3.5, foot - 35, 7, 7);
-}
-function ironRing(g, x, y) {
-  outlined(g, '#3a3c40', () => g.rect(x - 2, y - 8, 4, 10), 1.2);
-  g.strokeStyle = INK;
-  g.lineWidth = 3.4;
-  g.beginPath();
-  g.arc(x, y - 12, 5, 0, Math.PI * 2);
-  g.stroke();
-  g.strokeStyle = '#6c6e70';
-  g.lineWidth = 1.8;
-  g.stroke();
-}
-
-export function bakeRig(g, view, r, left, top, wide, tall) {
-  sky(g, view, r, left, top, wide, tall);
-  farRanges(g, view, r, left, wide);
-  const leftWall = gorgeWall(g, r, [[-6, top + 10], [10, 22], [26, 44], [14, 120], [22, 190], [8, 262], [20, 332], [10, 400], [26, 470], [16, H + 30]], -1, left, wide);
-  gorgeWall(g, r, [[1040, 44], [1004, 52], [990, 74], [976, 112], [960, 152], [968, 220], [952, 300], [960, 360], [946, 410], [952, 450], [938, 500], [946, H + 30]], 1, left, wide);
-  const { bentPine } = KIT;
-  bentPine(g, 16, 122, 22, '#0d141c');
-  bentPine(g, 12, 264, 18, '#0d141c');
-  bentPine(g, 958, 302, 18, '#0d141c');
-  crestPine(g, 986, 126);
-
-  // Cables under the long bridge first, then everything that hangs from the great line, so the timbers lie over their ropes.
-  for (const dy of [0, 4]) rope(g, CABLE.x0, CABLE.y0 + dy, CABLE.cx, CABLE.cy + dy, CABLE.x1, CABLE.y1 + dy, 3, dy ? '#7d6b4e' : ROPE);
-  for (let x = SAG.x + 14; x < SAG.x + SAG.w - 6; x += 26) {
-    const t = (x - CABLE.x0) / (CABLE.x1 - CABLE.x0);
-    hang(g, x, SAG.y + 6, quad(CABLE.y0, CABLE.cy, CABLE.y1, t) + 2, 1.2);
-  }
-  // A few cut ends and old lines dropping away into the mist.
-  for (const [x, y, len] of [[CABLE.x0 + 4, CABLE.y0 + 4, 70], [RISE.x + 30, RISE.y + 8, 90], [CLIFF.x + 30, CLIFF.y + 30, 50]]) rope(g, x, y, x + 6, y + len / 2, x - 4, y + len, 1.5, '#7d6b4e');
-
-  for (const [x, y] of [[PLANK.x + 10, PLANK.y], [RISE.x + 10, RISE.y], [RISE.x + RISE.w - 10, RISE.y], [BEAM.x + 8, BEAM.y], [BEAM.x + BEAM.w - 8, BEAM.y], [BELL.x + 8, BELL.y], [BELL.x + BELL.w - 8, BELL.y]]) hang(g, x, lineY(x), y + 6);
-  // The first plank's far end hangs from the high beam, not the line.
-  hang(g, PLANK.x + PLANK.w - 10, BEAM.y + 12, PLANK.y + 6);
-  rope(g, LINE.x0, LINE.y0, LINE.cx, LINE.cy, LINE.x1, LINE.y1, 4.4);
-  // Guy ropes from the tall tower back into the near wall, pinned with iron.
-  for (const [x, y, wy] of [[MAST.x + 8, MAST.y + 4, 150], [MAST_TOP.x, MAST_TOP.y + 6, 60]]) {
-    const wx = leftWall.reduce((best, p) => (Math.abs(p[1] - wy) < Math.abs(best[1] - wy) ? p : best))[0] - 4;
-    rope(g, x, y, (x + wx) / 2, (y + wy) / 2 + 10, wx, wy, 2);
-    outlined(g, '#4a4c50', () => g.rect(wx - 5, wy - 2, 7, 4), 1);
-  }
-
-  rockShelf(g, r, CLIFF, 1, 958);
-
-  // The tall tower and its mast; the short tower beside it.
-  const [a0, a1] = [MAST.x + 8, MAST.x + MAST.w - 8];
-  const [b0, b1] = [POST.x + 12, POST.x + POST.w - 12];
-  // No rock under the towers (Adrian, Nov 14: nowhere to stand at their foot): their legs run down into the mist.
-  tower(g, [a0, a1], MAST.y, [H + 30, H + 30]);
-  tower(g, [b0, b1], POST.y, [H + 30, H + 30]);
-  timber(g, MAST_TOP.x - 4, MAST_TOP.y - 4, 8, MAST.y - MAST_TOP.y + 6, true);
-  timber(g, MAST_TOP.x - 14, MAST_TOP.y + 6, 28, 5);
-  lashing(g, MAST_TOP.x, MAST_TOP.y + 12, 8);
-  target(g, (a0 + a1) / 2, MAST.y + 118);
-
-  for (const pl of [MAST, POST]) deck(g, pl, 14);
-  for (const x of [a0, a1]) lashing(g, x, MAST.y + 24, 12);
-  for (const x of [b0, b1]) lashing(g, x, POST.y + 24, 12);
-  ladder(g, POST.x + POST.w - 6, POST.y + 4, PLANK.x + 14, PLANK.y);
-  ladder(g, SAG.x + SAG.w - 8, SAG.y, RISE.x + 12, RISE.y + 4);
-  bridge(g, PLANK, 30);
-  bridge(g, RISE, 30);
-  bridge(g, SAG, 36);
-
-  // The high beam: a round log wrapped in rope, for balance work.
-  outlined(g, vfade(g, BEAM.y - 1, BEAM.y + 14, WOOD[0], WOOD[1], WOOD[2]), () => g.roundRect(BEAM.x, BEAM.y - 1, BEAM.w, 14, 6), 1.8);
-  for (let x = BEAM.x + 14; x < BEAM.x + BEAM.w - 8; x += 26) lashing(g, x, BEAM.y + 4, 4, 2);
-  g.fillStyle = 'rgba(255,238,200,.45)';
-  g.fillRect(BEAM.x + 4, BEAM.y, BEAM.w - 8, 1.2);
-
-  // The bell frame: heavy lacquer, gold bands, the hook the bell hangs from.
-  deck(g, BELL, 16);
-  outlined(g, vfade(g, BELL.y + 4, BELL.y + 20, BRASS[0], BRASS[2]), () => g.rect(BELL_HOOK.x - 8, BELL.y + 4, 16, 17), 1.4);
-  outlined(g, '#3a3c40', () => g.rect(BELL_HOOK.x - 2, BELL.y + 20, 4, 6), 1.2);
-
-  ironRing(g, CABLE.x1, CLIFF.y);
-  stoneLantern(g, LANTERN.x, LANTERN.y);
-}
+// The arena's picture (rigart.js).
+export const bakeRig = bakeRigArena;
 
 // ---------- The live layer ----------
 
@@ -553,7 +282,8 @@ export function setRigWatch(on) {
   watching = on;
   watchFrom = null;
 }
-const WATCHERS = [[1010, 96], [998, 182], [988, 262], [1004, 330], [982, 420], [994, 470], [-30, 150], [-24, 300], [-42, 410]];
+// In the dark hollows of the gorge's walls (rigart.js HOLLOWS, Dec 11).
+const WATCHERS = HOLLOWS;
 function drawWatchers(g, t) {
   if (!watching) return;
   watchFrom ??= t;
@@ -581,13 +311,13 @@ export function rigToll() {
 
 const bellSprite = () =>
   sprite('rigbell', [-22, -2, 44, 50], (g) => {
-    outlined(g, '#3a3c40', () => g.rect(-3, -2, 6, 6), 1.2);
+    painted(g, '#3a3c40', () => g.rect(-3, -2, 6, 6));
     const body = g.createLinearGradient(-18, 0, 18, 0);
     body.addColorStop(0, '#2a1e10');
     body.addColorStop(0.35, '#6e5426');
     body.addColorStop(0.55, '#a07c38');
     body.addColorStop(1, '#2a1e10');
-    outlined(g, body, () => {
+    painted(g, body, () => {
       g.moveTo(-11, 4);
       g.quadraticCurveTo(0, 0, 11, 4);
       g.lineTo(15, 38);
@@ -595,7 +325,15 @@ const bellSprite = () =>
       g.lineTo(-19, 44);
       g.quadraticCurveTo(-19, 42, -15, 38);
       g.closePath();
-    }, 2);
+    });
+    // The dawn behind it catches its right shoulder and lip.
+    g.strokeStyle = 'rgba(255,214,150,.55)';
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.moveTo(10, 5);
+    g.lineTo(14.4, 38);
+    g.quadraticCurveTo(18.4, 42, 18.6, 43.4);
+    g.stroke();
     // Raised bands and rows of knobs; the round pad where the log strikes.
     g.strokeStyle = 'rgba(20,14,6,.7)';
     g.lineWidth = 1.2;
@@ -609,28 +347,29 @@ const bellSprite = () =>
     g.stroke();
     g.fillStyle = 'rgba(240,206,120,.55)';
     for (const y of [13, 17, 21]) for (const x of [-9, -5, 4, 8]) g.fillRect(x, y, 1.6, 1.6);
-    outlined(g, '#8a6a2c', () => g.arc(-6, 31, 3.6, 0, Math.PI * 2), 1);
+    painted(g, '#8a6a2c', () => g.arc(-6, 31, 3.6, 0, Math.PI * 2));
     g.fillStyle = GOLD;
     g.fillRect(-18, 42.5, 36, 1.4);
   });
 
 const stripSprite = (pale) =>
   sprite(`rigstrip${pale}`, [-4, 0, 8, 30], (g) => {
-    outlined(g, pale ? '#e9dfc6' : '#39434e', () => {
+    painted(g, pale ? '#d9cdb2' : '#39434e', () => {
       g.moveTo(-3, 0);
       g.lineTo(3, 0);
       g.lineTo(3, 26);
       g.lineTo(0, 22);
       g.lineTo(-3, 26);
       g.closePath();
-    }, 1.1);
+    });
     g.fillStyle = pale ? 'rgba(160,120,50,.6)' : GOLD;
     g.fillRect(-3, 2, 6, 1.2);
   });
 
 const plateSprite = () =>
   sprite('rigplate', [-9, -9, 18, 18], (g) => {
-    outlined(g, '#7a5a38', () => g.arc(0, 0, 7.5, 0, Math.PI * 2), 1.4);
+    painted(g, '#5e4630', () => g.arc(0, 0, 7.5, 0, Math.PI * 2));
+    painted(g, '#7a5a38', () => g.arc(-0.6, -0.6, 6.6, 0, Math.PI * 2));
     g.strokeStyle = BRASS[1];
     g.lineWidth = 1.2;
     g.beginPath();
@@ -677,37 +416,24 @@ const craneSprite = (up) =>
     g.lineCap = 'butt';
   });
 
-const mistSprite = () =>
-  sprite('rigmist', [-180, -30, 360, 60], (g) => {
-    const m = g.createRadialGradient(0, 0, 4, 0, 0, 180);
-    m.addColorStop(0, 'rgba(226,228,222,.34)');
-    m.addColorStop(1, 'rgba(226,228,222,0)');
-    g.save();
-    g.scale(1, 30 / 180);
-    g.fillStyle = m;
-    g.fillRect(-180, -180, 360, 360);
-    g.restore();
-  });
-
-const shaftSprite = () =>
-  sprite('rigshaft', [-520, 0, 540, 520], (g) => {
-    const s = g.createLinearGradient(0, 0, -300, 480);
-    s.addColorStop(0, 'rgba(255,230,176,.16)');
-    s.addColorStop(1, 'rgba(255,230,176,0)');
-    g.fillStyle = s;
-    for (const [a, b] of [[-30, -110], [-150, -210], [-250, -280]]) {
-      g.beginPath();
-      g.moveTo(a, 0);
-      g.lineTo(b, 0);
-      g.lineTo(b - 300, 520);
-      g.lineTo(a - 240, 520);
-      g.closePath();
-      g.fill();
-    }
-  });
-
-const STRIPS = [212, 262, 470, 506, 676, 712, 868, 904].map((x, i) => [x, lineY(x), i % 2 === 0]);
+// Dec 11: the great line is on the rig's back plane (rigart.js ZH), so everything on it is placed through the same camera.
+const VX = 480;
+const onBack = (x, y) => pr(VX, x, y, ZH);
+const STRIPS = [206, 258, 470, 506, 606, 776, 868, 910].map((x, i) => [...onBack(x, lineY(x) + 2), i % 2 === 0]);
 const PLATES = [[BEAM.x + 26, 18], [BEAM.x + 55, 28], [BEAM.x + 84, 20]];
+const BELL_HOOK = { x: BELL.x + BELL.w / 2, y: BELL.y + 17 };
+// A lantern's flame breathing: a small warm glow laid over its paper, added.
+const flameSprite = () =>
+  sprite('rigflame', [-16, -16, 32, 32], (g) => {
+    const f = g.createRadialGradient(0, 0, 0, 0, 0, 16);
+    f.addColorStop(0, 'rgba(255,214,150,.7)');
+    f.addColorStop(0.4, 'rgba(255,160,80,.25)');
+    f.addColorStop(1, 'rgba(255,140,60,0)');
+    g.fillStyle = f;
+    g.beginPath();
+    g.arc(0, 0, 16, 0, Math.PI * 2);
+    g.fill();
+  });
 const GUST_EVERY = 13000;
 const GUST_LEN = 3200;
 const gustAt = (t) => {
@@ -717,8 +443,12 @@ const gustAt = (t) => {
 
 // The banner at the mast head, streaming down the gorge. A short path each frame, no gradient.
 function banner(g, t, gust) {
-  const x = MAST_TOP.x + 12;
-  const y = MAST_TOP.y + 7;
+  const s = sOf(ZH);
+  g.save();
+  g.translate(VX * (1 - s), VY * (1 - s));
+  g.scale(s, s);
+  const x = MAST_TOP.x + 4;
+  const y = MAST_TOP.y + 4;
   const len = 44 + gust * 8;
   const wave = (u) => Math.sin(u * 5 - t * (0.006 + gust * 0.006)) * (2 + u * 5) + u * (6 - gust * 5);
   g.beginPath();
@@ -728,9 +458,6 @@ function banner(g, t, gust) {
   g.closePath();
   g.fillStyle = '#2c343e';
   g.fill();
-  g.strokeStyle = INK;
-  g.lineWidth = 1.4;
-  g.stroke();
   g.strokeStyle = GOLD;
   g.lineWidth = 1;
   g.beginPath();
@@ -748,6 +475,7 @@ function banner(g, t, gust) {
     g.lineTo(mx + Math.cos(b + Math.PI / 4) * 1.2, my + Math.sin(b + Math.PI / 4) * 1.2);
   }
   g.fill();
+  g.restore();
 }
 
 function drawBell(g, t) {
@@ -770,7 +498,12 @@ function drawBell(g, t) {
   g.moveTo(BELL.x + 34, BELL.y + 20);
   g.lineTo(lx + 20, ly);
   g.stroke();
-  outlined(g, WOOD[1], () => g.roundRect(lx, ly - 3, 24, 7, 3), 1.4);
+  // The log: bark, a lit top from the dawn behind, its cut end.
+  painted(g, '#4a3826', () => g.roundRect(lx, ly - 3, 24, 7, 3.4));
+  painted(g, '#6e5236', () => g.roundRect(lx + 0.6, ly - 2.6, 22.8, 3.6, 1.8));
+  g.fillStyle = 'rgba(255,214,150,.4)';
+  g.fillRect(lx + 3, ly - 2.8, 18, 0.8);
+  painted(g, '#8a6c48', () => g.ellipse(lx + 23, ly + 0.5, 1.4, 3.2, 0, 0, Math.PI * 2));
   g.save();
   g.translate(BELL_HOOK.x, BELL_HOOK.y + 6);
   g.rotate(swing);
@@ -780,11 +513,6 @@ function drawBell(g, t) {
 
 export function drawRigLive(g, view, t, low) {
   const gust = gustAt(t);
-  if (!low) {
-    g.globalAlpha = 0.7 + Math.sin(t * 0.0004) * 0.3;
-    stamp(g, shaftSprite(), 1010, 40);
-    g.globalAlpha = 1;
-  }
   // A pair of cranes crossing far off, always together.
   const lap = 26000;
   const u = (t % lap) / 11000;
@@ -793,53 +521,56 @@ export function drawRigLive(g, view, t, low) {
     for (const [dx, dy, ph] of [[0, 0, 0], [-30, 9, 1.3]]) {
       const x = dir > 0 ? view.l - 40 + (view.w + 80) * u + dx : view.l + view.w + 40 - (view.w + 80) * u - dx;
       g.save();
-      g.translate(x, 70 + dy + Math.sin(u * 7 + ph) * 4);
-      g.scale(dir, 1);
+      g.translate(x, 40 + dy + Math.sin(u * 7 + ph) * 4);
+      g.scale(dir * 0.8, 0.8);
       stamp(g, craneSprite(Math.sin(t * 0.008 + ph) > 0));
       g.restore();
-    }
-  }
-  // Mist drifting through the gorge under the rig.
-  if (!low) {
-    const mist = mistSprite();
-    for (let i = 0; i < 5; i++) {
-      const span = view.w + 420;
-      const x = view.l - 210 + (((i * 290 + t * (0.01 + (i % 3) * 0.004)) % span) + span) % span;
-      stamp(g, mist, x, 466 + (i % 3) * 10);
     }
   }
   // Cloth strips on the great line, leaning down the gorge, flaring in a gust.
   for (let i = 0; i < (low ? 4 : STRIPS.length); i++) {
     const [x, y, pale] = STRIPS[low ? i * 2 : i];
     g.save();
-    g.translate(x, y + 2);
+    g.translate(x, y);
     g.rotate(-0.2 - Math.sin(t * 0.004 + i * 1.3) * 0.12 - gust * 0.45);
     stamp(g, stripSprite(pale));
     g.restore();
   }
   banner(g, t, gust);
-  // Practice plates under the high beam.
+  // Practice plates under the log.
   const plate = plateSprite();
-  g.strokeStyle = '#7d6b4e';
+  g.strokeStyle = '#6e5e46';
   g.lineWidth = 1;
   for (let i = 0; i < PLATES.length; i++) {
     const [x, len] = PLATES[i];
     const a = Math.sin(t * 0.0021 + i * 1.9) * 0.14 + gust * 0.2;
     const px = x + Math.sin(a) * len;
-    const py = BEAM.y + 13 + Math.cos(a) * len;
+    const py = BEAM.y + 11 + Math.cos(a) * len;
     g.beginPath();
-    g.moveTo(x, BEAM.y + 13);
+    g.moveTo(x, BEAM.y + 11);
     g.lineTo(px, py);
     g.stroke();
     stamp(g, plate, px, py + 6);
   }
   drawBell(g, t);
   drawWatchers(g, t);
-  // The stone lantern's flame, no halo.
-  g.fillStyle = `rgba(255,${200 + Math.round(Math.sin(t * 0.017) * 18)},120,${0.85 + Math.sin(t * 0.031) * 0.1})`;
-  g.fillRect(LANTERN.x - 2.5, LANTERN.y - 34, 5, 5);
-  // Needles and leaves on the wind.
-  g.fillStyle = '#3c4a3a';
+  // The lanterns breathing (their paper and their light are baked; this is the flame's flicker over them).
+  const flame = flameSprite();
+  g.globalCompositeOperation = 'lighter';
+  LANTERNS.forEach((l, i) => {
+    const [x, y] = pr(VX, l.x, l.y, l.z);
+    g.globalAlpha = 0.45 + Math.sin(t * 0.013 + i * 2.1) * 0.12 + Math.sin(t * 0.031 + i) * 0.08;
+    stamp(g, flame, x, y);
+  });
+  {
+    const [x, y] = pr(VX, STONE.x, STONE.y - 31.5, STONE.z);
+    g.globalAlpha = 0.35 + Math.sin(t * 0.017) * 0.1;
+    g.drawImage(flame, x - 7, y - 7, 14, 14);
+  }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  // Needles on the wind.
+  g.fillStyle = '#2c3430';
   for (let i = 0; i < (low ? 5 : 12); i++) {
     const span = view.w + 120;
     const x = view.l - 60 + ((i * 211 + t * (0.05 + (i % 4) * 0.012)) % span);

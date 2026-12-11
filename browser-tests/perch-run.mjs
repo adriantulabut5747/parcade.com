@@ -1,4 +1,4 @@
-// Area 8: bakes the Kill Pit (killpit.js) and runs its entrance "The Perch" (perch.js) start to end in Node on a stub canvas, the talk
+// Area 8: bakes the Kill Pit (killpit.js) and runs its entrance "The Wallow" (perch.js) start to end in Node on a stub canvas, the talk
 // moved on as it comes, plus a Skip halfway; reports the first error or bad camera number. Run: node browser-tests/perch-run.mjs
 const noop = () => {};
 const bad = (k, a) => {
@@ -28,6 +28,7 @@ const ctx = new Proxy({}, {
 const el = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx, addEventListener: noop, classList: { add: noop, remove: noop, toggle: noop }, appendChild: noop });
 globalThis.document = { createElement: el, getElementById: el, querySelector: el, querySelectorAll: () => [], addEventListener: noop, body: el(), fonts: { ready: Promise.resolve() } };
 globalThis.window = globalThis;
+globalThis.location ??= { search: process.env.Q ? '?' + process.env.Q : '', hash: '', href: '' };
 globalThis.localStorage = { getItem: () => null, setItem: noop };
 globalThis.matchMedia = () => ({ matches: false, addEventListener: noop });
 globalThis.addEventListener = noop;
@@ -35,7 +36,7 @@ globalThis.Image = class { set src(v) {} };
 
 // fx.js first, as the other film tests do: loaded from killpit.js the jungle kit's import cycle runs in the wrong order.
 await import('../site/fx.js');
-const { bakeKillPit, bakePitWide, drawPitLive, drawPitOver, pitSun } = await import('../site/killpit.js');
+const { bakeKillPit, bakePitWide, bakePitWest, drawPitLive, drawPitOver, pitSun } = await import('../site/killpit.js');
 const fail = (what, err) => {
   console.log(what, err.stack ?? err);
   process.exit(1);
@@ -45,6 +46,7 @@ try {
   for (const v of views) {
     bakeKillPit(ctx, v, v.l - 24, v.t - 24, v.w + 48, v.h + 48);
     bakePitWide(v, 1.5, 24);
+    bakePitWest(1.5);
     drawPitLive(ctx, 1234);
     drawPitOver(ctx, v, 1234);
   }
@@ -54,18 +56,53 @@ try {
 }
 console.log('kill pit baked');
 const { perchEntrance, PERCH_T } = await import('../site/perch.js');
+// T=1: print the film's table (the moments for its dev stills, &at=ms) and stop.
+if (process.env.T) (console.log(JSON.stringify(PERCH_T)), process.exit(0));
+// Dec 10: the asks are played (Shift, J x5, J, W). `misses` names the asks let run out once each (a croc takes you, it starts again from
+// the chute's mouth); the rest are pressed 400 ms into their ring. Skip at 2 s lands on the mouth ('held'); the whole skip at 9 s.
+const runs = [{ skipAt: null, misses: [] }, { skipAt: null, misses: ['dash', 'cut', 'net', 'up'] }, { skipAt: 2000, misses: [] }, { skipAt: 9000, whole: true, misses: [] }];
 for (const view of views) {
-  for (const skipAt of [null, 14000]) {
-    const e = perchEntrance({ traps: [[175, 420], [480, 420], [785, 420]] }, 0, 1, noop, false, 'Parcore');
+  for (const { skipAt, whole, misses } of runs) {
+    const e = perchEntrance({ traps: [[480, 420]] }, 0, 1, noop, false, 'Parcore');
     const you = { hero: 0, color: '#ff5a4d', x: 180, y: 270, f: 1, t: 0, gun: 0 };
+    const left = new Set(misses);
+    let askSince = null;
+    let restarts = 0;
+    let wasT = 0;
     let now = 1000;
-    for (; now < 160000; now += 16) {
+    for (; now < 200000; now += 16) {
       try {
         e.tick(now);
-        if (skipAt !== null && now - 1000 >= skipAt && now - 1000 < skipAt + 16) e.skip(now);
+        if (skipAt !== null && now - 1000 >= skipAt && now - 1000 < skipAt + 16) {
+          const r = e.skip(now, !!whole);
+          if (!whole && r !== 'held') throw new Error('skip before the asks should be held');
+        }
+        const k = e.asking();
+        if (k) {
+          askSince ??= now;
+          if (!left.has(k) && now - askSince > 400) {
+            if (k === 'dash') e.dash(now);
+            else if (k === 'cut') e.grab(now);
+            else if (k === 'net') e.grab(now);
+            e.hold(now, 0, 0, k === 'up' ? 1 : 0);
+          } else e.hold(now, 0, 0, 0);
+        } else {
+          askSince = null;
+          e.hold(now, 0, 0, 0);
+        }
+        const t = e.table();
+        if (t < wasT - 500) {
+          restarts++;
+          if (t !== PERCH_T.RE) throw new Error('restart went to ' + t);
+          for (const m of misses) if (left.has(m)) {
+            left.delete(m);
+            break;
+          }
+        }
+        wasT = t;
         if ((now / 16) % 40 === 0) e.next(now);
         const cam = e.camera(now, view);
-        if (cam) for (const k of ['x', 'y', 'z', 'roll', 'west', 'high']) if (!Number.isFinite(cam[k] ?? 0)) throw new Error('camera ' + k + ' = ' + cam[k]);
+        if (cam) for (const key of ['x', 'y', 'z', 'roll', 'west', 'high']) if (!Number.isFinite(cam[key] ?? 0)) throw new Error('camera ' + key + ' = ' + cam[key]);
         e.back(ctx, now);
         e.hero(ctx, you, 0, now);
         e.hero(ctx, you, 1, now);
@@ -77,23 +114,24 @@ for (const view of views) {
           break;
         }
       } catch (err) {
-        fail(`error (view.l ${view.l}, skip ${skipAt}) at ${now - 1000} ms:`, err);
+        fail(`error (view.l ${view.l}, skip ${skipAt}, misses ${misses}) at ${now - 1000} ms:`, err);
       }
     }
-    if (!e.done(now)) fail('never ended', `view.l ${view.l}`);
+    if (!e.done(now)) fail('never ended', `view.l ${view.l} misses ${misses} table ${e.table()} asking ${e.asking()}`);
+    if (restarts !== misses.length) fail('restarts', `${restarts} for ${misses.length} misses`);
     for (let k = 0; k < 120; k++, now += 16) {
       e.camera(now, view);
       e.back(ctx, now);
     }
     if (!e.gone(now)) fail('never gone', '');
-    console.log(`view.l ${view.l} skip ${skipAt}: ended at ${Math.round((now - 1000) / 1000)} s`);
+    console.log(`view.l ${view.l} skip ${skipAt}${whole ? ' whole' : ''} misses [${misses}]: ended at ${Math.round((now - 1000) / 1000)} s`);
   }
 }
 
 // Nobody jumps: the body's middle moves at most 30 px in 16 ms anywhere in the film (Nov 30: no cuts in it now), nobody turns
 // more than 0.6 rad. Hands stay within an arm's length of the shoulder (no stretchy arms).
 {
-  const e = perchEntrance({ traps: [[175, 420], [480, 420], [785, 420]] }, 0, 1, noop, false, 'Parcore');
+  const e = perchEntrance({ traps: [[480, 420]] }, 0, 1, noop, false, 'Parcore');
   const bad2 = [];
   let was = e.probe(0);
   const END = was.END;

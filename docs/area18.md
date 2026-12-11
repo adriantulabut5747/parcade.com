@@ -9,6 +9,33 @@ Room** (driveroom.js): the steam engine room under his hall, gears, belts, cut c
 the boiler's fire. **It replaces the Press Hall (place 2)** and the second vent in place 3; the order is now store bay, duct, Drive Room
 (a parkour road on the moving machines, next pass), Torn Balcony, Hangar, Down to the Bay. Its loot: coins on a dead-end gear.
 
+**Dec 8, later (Adrian: the peek and "the whole vent formation" too like Area 2's; he loves the slide):** no vent and no crawl. The
+store bay's high opening is a **coal door** (its flap falls in), and the way down is a **coal chute**: one long ride on your boots out of
+the Drive Room's end wall, high over the whole room, then the break, the flip and the landing as before. The slab, the grate and the
+cam shaft are gone; the room is open to its roof end to end. Details in docs/campaign.md "Area 18: the coal chute".
+
+**Dec 8 (Adrian):** the Drive Room has **no soldiers**, the machines only. Its route is being picked from three drawn options (A down the
+pit and up a paternoster, out the roof; B up the flywheel and beam, back left on the shaft, down the gears, out low; C the runaway engine,
+fetch the stop valve's wheel): https://claude.ai/artifact/T35FMycgbLSrXiXQqQCFkc (the routes and their pieces are mine).
+**Dec 8, later (Adrian):** route B was built and rejected (no standing on gears; he wants hands-on rooms like the trolley). **The Crane**
+is built instead as the store bay's part 1 (campaign.js `DRIVE_ROAD`). Dec 8, latest, his layout: land on the deck with two castings,
+jump the gap to the control platform, work the overhead crane from its pendant, stack the castings by the exit ledge on the coal floor,
+climb out the loading door far right. Dec 8, last (his): one crate and two control platforms: hang the crate in mid-gap, jump across on
+it, take the crane again from platform B, the same over the last gap to the door; then Mech William until the Torn Balcony is built. Details in docs/campaign.md "the Drive Room's road, The Crane".
+
+**Dec 9 (Adrian): the Hangar comes straight after the Sorting Line.** The Torn Balcony is dropped. No hatch exit and no drop
+entrance: the two are joined. His pick of three ways (A torn wall, B up the crate feed, C a jammed shutter): **A, the torn wall**. The
+night's fight punched a riveted plate through the Sorting Line's end wall; you climb over it and walk out onto the Hangar's low floor,
+with camera, light and music carried straight through. Layout: **A, the crane tower** (the Dec 5 plan below: in low on the left, up the
+fuel gantry to the crane tower, hard back left along the high gantry, down through the broken floor). Mine: the three connections, the
+plate's look.
+**Dec 9, later (Adrian):** holes in the low floor so it reads as an arena (falls back to the flag), one flag only, the cracked deck a hole;
+no drop exit: the tool loft raised so only a jump off the high gantry reaches it (in sight of Parker's locked fight camera), an elevator
+door there to the boss fight (his to build; for now the loft ends the road). Details in docs/campaign.md.
+**Dec 9, latest (Adrian: "that doesn't look like an arena at all"):** rebuilt as an arena, his pick A "Hung freight" of three: a main floor
+between a big drop either side, two holes, the floors over it loads the crane left hanging, the crane's bridge across the top to the tower
+outside the mouth, the loft a jump off the bridge's end. docs/campaign.md has the numbers.
+
 Adrian approved this plan on Dec 5. **Nothing is built yet.** Build it room by room, one stretch per pass: show it, `/rate` it, then do the next.
 Visual plan, with the route map and a still for each place: https://claude.ai/artifact/FJq21F2nqZ5MMSgmy8uuyh
 Dated notes are in docs/campaign.md, "Area 18 redo planned (Dec 5)".

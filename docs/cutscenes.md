@@ -162,3 +162,31 @@ in and out, a zero stretch for the hit-stop) integrated into `wt(t)`, and everyt
 the camera must catch has to happen where the room lets the camera look (client.js clamps film cameras): slow whatever carries it.
 Never tint figures toward a pale colour to show them in the dark: copies drawn one per body double where they overlap. Draw them as they
 are under the dark light map, and composite any extra pass for several bodies into one buffer first.
+
+- **Past a room's wall** (Dec 8, the Kennel Block): when a talk's shots need to look past the room's end and the next space is lit, cover
+  it in `over` (screen space, before the lens) with black and a soft baked fade, placed with `at()`; drawn in `front` the floor's lip
+  still shows over it. Give the camera `west`/`wide` too, or the page holds the lens inside the road's view round you.
+- **Dev stills of a talk** (Dec 8, cage.js): `&line=N` steps the staging through every earlier line on a fake clock (so walks, hops and
+  carried things are where they'd be), `&hold` freezes the line, `&age=ms` how far in. Any "has it happened" test must not assume the
+  clock is positive (the fake clock runs below zero).
+
+- A long chase across a place (Dec 9, "The Wallow"): build the runner's path as a table of runs and real arcs (`PATH`, `runAt`) and the
+  chaser's run once, as a plain chase law stepped at 10 ms (`CHASE`), so a Skip, a dev start and a held still all land on the same
+  frame. Frame it ahead of the runner, low enough for the floor he's on, and widen as the chase ends so the chaser's last try and the
+  landing share one shot. Check stills against the bars: a camera target must leave the body's head under the top bar and the feet over
+  the bottom one; a scene at an arena's bottom edge needs the page's `low` room (and nothing black under it).
+- A film that holds all its talk itself needs the page to still run it: a stop with no face-off lines gets `filmTalk` (client.js).
+- **From "Freight" (Dec 10, Mech William).** A film's `hero(g, o, id)` gets the client's one reused drawing object (client.js
+  `heroLook`): copy it per id as it comes (`{ ...o }`) before drawing two bodies in one call, or one gets the other's look. Measure a
+  giant against his drawing, not his hitbox (the mech's stacks stand 190 over his feet, twice his hitbox's 108 by eye). Stills on the
+  shared headless Chrome (9333, or any port another session found) come out blank or at the wrong moment when other tabs starve it or
+  steal focus (a held film's clock only absorbs 100 ms a frame): close only your own tabs after each still, wait 11 s, retry a blank.
+- **Adrenaline over calm** (Dec 9, "The Wallow"): he called the chase childish, a calm rework (a silent wade, one strike, a short run,
+  no chase cue) was built on a review's advice, and he threw it out: "this has no adrenaline". Fixing a film that reads childish keeps its
+  speed and danger; ask which beats bother him before cutting any.
+- **Played asks on one clock** (Dec 10, Emman's "feeding chute"): a film with asks keeps one story clock `u` that the asks drive: it
+  freezes while a ring fills on real time (a lunge or a closing jaw holds mid-strike), runs at half speed for an ask you answer on the
+  move, and stores where each ask was answered so the threat carries on from that exact point (no pop between the frozen frame and the
+  run). A miss jumps the clock back to a restart point under a black dip; cues fired before it stay fired, later ones fire again.
+  Put the ring ahead of the player on the side the threat isn't (a ring beside the player sat on the croc).
+

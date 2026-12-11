@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- Dev (Dec 11): Lantern Row's whole cast big (townfolk.js CAST), for /rate on their looks. ?pose=walk|sit|cower, ?f=-1 faces left,
+     ?only=gen,saba picks some, ?px=220 the size of each, ?bg=#3a4048. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Town sheet</title>
+<style>
+  body { margin: 0; background: #0b0b0c; color: #c9b98a; font: 600 12px Sora, system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; }
+  figure { margin: 0; border: 2px solid #26262b; }
+  figcaption { padding: 3px 6px; background: #141416; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { folkSprite, setSpriteScale, stamp } from './heroes.js';
+  import { CAST } from './townfolk.js';
+  const q = new URLSearchParams(location.search);
+  const pose = q.get('pose') ?? 'stand';
+  const f = +(q.get('f') ?? 1);
+  const px = +(q.get('px') ?? 220);
+  const ids = q.get('only')?.split(',') ?? Object.keys(CAST);
+  setSpriteScale(4);
+  for (const id of ids) {
+    const fig = document.createElement('figure');
+    fig.style.background = q.get('bg') ?? '#3a4048';
+    const c = document.createElement('canvas');
+    c.width = c.height = px * 2;
+    c.style.width = c.style.height = px + 'px';
+    fig.append(c);
+    fig.insertAdjacentHTML('beforeend', `<figcaption>${id} · ${CAST[id]?.item ?? ''}</figcaption>`);
+    document.body.append(fig);
+    const g = c.getContext('2d');
+    // Feet near the bottom, the figure about 90 world units tall across the box.
+    const k = (px * 2) / 100;
+    g.scale(k, k);
+    g.translate(50, 92);
+    stamp(g, folkSprite(id, 0, f, pose), 0, 0);
+  }
+  document.title = 'ready';
+</script>
+</body>
+</html>

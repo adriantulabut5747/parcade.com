@@ -1,180 +1,120 @@
-// Area 18's duct (Dec 7, Adrian: "add the vent itself now, similar to Area 2"; his picks: about 15 s, William's cat in it "animated
-// well", it leads down into the Drive Room, the duct breaks loose under you, "the falling looks great and epic", epic landing poses).
-// Played after the store bay's climb-in (ventin.js), in its black. Mine, unseen: every beat, timing, pose, shot and sound below.
+// Area 18's coal chute (Dec 8; was the duct, Dec 7). Adrian, Dec 8: the vent, the crawl and the peek were too like Area 2's; he loves the
+// slide, so the slide is the whole film now. Played after the store bay's coal door (ventin.js), out of its black. Dec 7, his picks kept:
+// William's cat in it once, "animated well"; the chute breaks loose under you, "the falling looks great and epic", epic landing poses.
+// Mine, unseen: every beat, timing, pose, shot and sound below.
 //
-//  CRAWL  black but the duct: D crawls (a phone: hold anywhere), A backs up. A drive shaft crosses the duct, its cam sweeping down to
-//         the floor once a turn: go between its sweeps or it shoves you back. Past the grate William's white cat is washing a paw; it
-//         sees you, bristles, and bolts down the duct out of sight (Dec 7, Adrian: the cat only once).
-//  PEEK   a grate in the floor: the camera dips through it onto gear 1 turning in its pit, the Drive Room's fire past it, and rises back.
-//  SLIDE  the duct leaves the ceiling and crosses the open engine hall on hangers; it tips down, the floor is oily, you slide.
-//  BREAK  the cat is cornered at the end of the last length, turned on you. The hangers groan; the far hanger snaps and you both
-//         fall (Adrian): the cat thrown off, rolled belly up, twisting back over, legs spread, onto its feet on the deck and away out of
-//         the room; you get your feet under you and ride the length down, boots spitting sparks, kick off its end, a front flip over the
-//         hall in slow motion, a three-point landing on the deck that rings the plate. The length tears off and crashes into the gear
-//         pit behind you; you don't look. You stand and look up at where you came from. The camera
-//         pulls back over the whole room moving, black, and the road goes on.
-import { audioReady, play, playAt, setSongLevel } from './audio.js';
-import { KEY } from './sim.js';
+//  RIDE   black, the scrape and his heels; out of the end wall's bore high over the Drive Room on his boots, crouched, sparks off his
+//         heels, the camera pulling wide off him onto the whole room moving below (the room's first sight; no peek). He ducks under a cut
+//         cable spitting over the chute. Far down at its open end over the deck William's white cat is washing; it hears, turns, freezes.
+//  SKID   the chute levels out: heels dug in, sparks, he stops on the last length a few steps from the cat. They look at each other.
+//  BREAK  the hangers groan; the far hanger snaps and you both fall (Adrian): the cat thrown off, rolled belly up, twisting back over, legs
+//         spread, onto its feet on the deck and away out of the room; you ride the length down on your boots, sparks spitting, kick off its
+//         end, a front flip over the hall in slow motion, a three-point landing on the deck that rings the plate. The length tears off and
+//         crashes into the gear pit behind you; you don't look. You stand and look up at where you came from. The camera pulls back over
+//         the whole room moving, black, and the road goes on.
+import { audioReady, play, playAt } from './audio.js';
 import { STATES, stand, O } from './sniper.js';
 import { hero } from './climb.js';
-import { crawlPose, crawlHands, mixPose } from './vent.js';
-import { paintCat, mixCat, CAT_SIT, CAT_STAND, CAT_STARTLE, CAT_GROOM, CAT_GLANCE } from './servers.js';
-import { DUCT_DZ, roomVY, yAt } from './depth.js';
-import { PHONE, TAU, GRAIN, canvas, clamp01, ease, easeIO, easeIn, filmKit, glow, line, makeBits, mix, oval, prompt, seeded, span, vgrad, INK, ffRate } from './film.js';
-import { DECK, OPEN, ROOF, GRATE, GEARS, CABLES, bakeDrive, cableEnd, drawDriveBack, drawDriveFront, lightDrive } from './driveroom.js';
+import { mixPose } from './vent.js';
+import { paintCat, mixCat, CAT_STAND, CAT_STARTLE, CAT_GROOM, CAT_GLANCE } from './servers.js';
+import { DUCT_BACK, DUCT_FRONT } from './depth.js';
+import { TAU, GRAIN, canvas, clamp01, ease, easeIO, filmKit, glow, line, makeBits, mix, oval, seeded, INK, ffRate } from './film.js';
+import { DECK, OPEN, ROOF, CABLES, CHUTE, chuteY, bakeDrive, cableEnd, drawCable, drawDriveBack, drawDriveFront, lightDrive } from './driveroom.js';
 
 const ST = (name, i) => STATES[name][1](i);
-const DUCT_H = 40;
-const CRAWL_V = 92;
-// The floor: flat to SLOPE[0], down DROP to SLOPE[1], flat after. The last length hangs from HINGE to FAR; the stub goes on to STUB.
-const SLOPE = [800, 900];
-const DROP = 44;
+// The chute's trough in section: its far wall's height over the floor, its face's depth under it.
+const WALL = 11;
+const FACE = 12;
+// The last length hangs from HINGE to FAR (flat, past the chute's easing); its far hanger snaps.
 const HINGE = 940;
 const LEN = 160;
 const FAR = HINGE + LEN;
-const STUB = 1190;
-// The cam shaft: its middle, how far down its lobe reaches, a turn.
-const CAM = { x: 280, y: -27, lobe: 25, T: 1500, shut: 0.72 };
-// Where the peek starts, and where the break does.
-const PEEK_AT = 425;
-const CAT_X = 640;
+// Where the ride starts (up the bore, in the black), where the heels go in, where he stops.
+const START = -40;
+const SKID_X = 860;
 const BREAK_AT = HINGE + 14;
+// The cable he ducks (driveroom.js draws it over him here), and where the cat hears him.
+const DUCK = CABLES[2];
+const HEAR_X = 430;
 // The length's swing when the far hanger goes (rad), the kick off its end (units/s), gravity.
 const SWING = 0.91;
 const KICK = [215, -195];
 const G = 900;
-const LAND_X_MIN = 1060;
-const dfl = (x) => (x <= SLOPE[0] ? 0 : x >= SLOPE[1] ? DROP : DROP * easeIO((x - SLOPE[0]) / (SLOPE[1] - SLOPE[0])));
-const DVY = roomVY(0);
+const LAND_X_MIN = 1150;
+// How long the film runs on after you land before the road (Dec 8, later: 800 ms, was 5,400).
+const LAND_HOLD = 800;
+const slopeAt = (x) => Math.atan((chuteY(x + 3) - chuteY(x - 3)) / 6);
 
-// ---------- The duct, baked ----------
-const DBOX = [-140, ROOF - 10, STUB + 60 + 140, DROP + 40 - ROOF];
-function bakeDuct(px) {
-  const k = Math.min(px, 4400 / DBOX[2]);
-  const c = canvas(DBOX[2] * k, DBOX[3] * k);
+// ---------- The chute, baked (its mouth to the hinge; the last length is live) ----------
+export const CBOX = [CHUTE.x0 - 10, ROOF + 20, HINGE + 30 - (CHUTE.x0 - 10), 140 - ROOF];
+// Between two edges along the chute, f0(x) and f1(x).
+function band(g, a, b, f0, f1, col) {
+  g.beginPath();
+  for (let x = a; x <= b; x += 4) g.lineTo(x, f0(x));
+  for (let x = b; x >= a; x -= 4) g.lineTo(x, f1(x));
+  g.closePath();
+  g.fillStyle = col;
+  g.fill();
+}
+function edge(g, a, b, f, w, col) {
+  g.beginPath();
+  for (let x = a; x <= b; x += 4) g.lineTo(x, f(x));
+  g.strokeStyle = col;
+  g.lineWidth = w;
+  g.stroke();
+}
+export function bakeChute(px) {
+  const k = Math.min(px, 4400 / CBOX[2]);
+  const c = canvas(CBOX[2] * k, CBOX[3] * k);
   const g = c.getContext('2d');
   g.scale(k, k);
-  g.translate(-DBOX[0], -DBOX[1]);
-  const r = seeded(1818);
-  // The store bay's wall in section at the mouth: brick, the bay's warm dark past it.
-  g.fillStyle = '#0d0907';
-  g.fillRect(-60, -DUCT_H - 70, 30, DUCT_H + 140);
-  for (let y = -DUCT_H - 70; y < 70; y += 7) line(g, 'rgba(255,200,150,.06)', 0.6, [[-60, y], [-30, y]]);
-  g.fillStyle = '#020203';
-  g.fillRect(-60, -DUCT_H - 1, 30, DUCT_H + 6);
-  // The duct's far wall seen from inside, from the mouth to the stub: black iron sheet, soot, seams with rivet rows, oil run down them.
-  const x0 = -60;
-  const xs = [];
-  for (let x = x0; x <= STUB; x += 4) if (x < HINGE || x > FAR) xs.push(x);
-  const strip = (x) => {
-    const y = dfl(x);
-    g.fillStyle = vgrad(g, y - DUCT_H, y, [[0, '#08090a'], [0.5, '#16171a'], [0.85, '#1e2024'], [1, '#101113']]);
-    g.fillRect(x, y - DUCT_H, 4.5, DUCT_H);
-  };
-  xs.forEach(strip);
-  for (let x = x0 + 30; x < STUB; x += 52) {
-    if (x > HINGE - 4 && x < FAR + 4) continue;
-    const y = dfl(x);
-    line(g, 'rgba(0,0,0,.7)', 1.4, [[x, y - DUCT_H], [x, y]]);
-    line(g, 'rgba(170,160,140,.1)', 0.6, [[x + 1.4, y - DUCT_H], [x + 1.4, y]]);
-    for (let yy = y - DUCT_H + 4; yy < y; yy += 6) oval(g, 'rgba(160,150,130,.22)', x + 3.2, yy, 0.7, 0.7);
-    g.fillStyle = vgrad(g, y - DUCT_H + 2, y - 4, [[0, 'rgba(30,22,12,.6)'], [1, 'rgba(30,22,12,0)']]);
-    g.fillRect(x + 1, y - DUCT_H + 2, 2 + r() * 2, DUCT_H - 6);
+  g.translate(-CBOX[0], -CBOX[1]);
+  const r = seeded(1808);
+  const a = CHUTE.x0 + 6;
+  const b = HINGE;
+  const y = chuteY;
+  // The hangers: rods from the trusses to the far wall's top, behind the trough; a strap under its face (the far one, at FAR, is live).
+  const HANG = [420, 700, HINGE + 2];
+  for (const hx of HANG) {
+    const top = y(hx) + DUCT_BACK - WALL;
+    line(g, '#0d0e10', 2.4, [[hx, ROOF + 30], [hx, top]]);
+    line(g, 'rgba(200,180,140,.15)', 0.6, [[hx + 1, ROOF + 30], [hx + 1, top]]);
   }
-  for (let i = 0; i < 120; i++) {
-    const x = x0 + r() * (STUB - x0);
-    if (x > HINGE && x < FAR) continue;
-    oval(g, r() < 0.6 ? 'rgba(0,0,0,.3)' : 'rgba(110,90,60,.08)', x, dfl(x) - 6 - r() * (DUCT_H - 10), 3 + r() * 10, 1.5 + r() * 3);
+  // The far wall: black iron sheet, its rim caught by the light.
+  band(g, a, b, (x) => y(x) + DUCT_BACK - WALL, (x) => y(x) + DUCT_BACK, '#1b1c20');
+  band(g, a, b, (x) => y(x) + DUCT_BACK - 3, (x) => y(x) + DUCT_BACK, 'rgba(0,0,0,.35)');
+  edge(g, a, b, (x) => y(x) + DUCT_BACK - WALL + 0.6, 1, 'rgba(220,200,160,.26)');
+  // The floor: soot black, polished down its middle where the coal runs (it catches the fire), grit in it.
+  band(g, a, b, (x) => y(x) + DUCT_BACK, (x) => y(x) + DUCT_FRONT, '#33353b');
+  band(g, a, b, (x) => y(x) - 0.7, (x) => y(x) + 0.7, 'rgba(200,190,170,.13)');
+  for (let i = 0; i < 160; i++) {
+    const x = a + r() * (b - a);
+    oval(g, r() < 0.7 ? 'rgba(0,0,0,.45)' : 'rgba(255,220,170,.12)', x, y(x) + DUCT_BACK + r() * (DUCT_FRONT - DUCT_BACK), 0.6 + r() * 1.4, 0.4 + r() * 0.5);
   }
-  // The cam shaft's hole in the far wall: its bearing collar.
-  oval(g, '#2a2c31', CAM.x, CAM.y, 12, 12);
-  oval(g, '#050506', CAM.x, CAM.y, 9, 9);
-  // The top plate and the floor plate's underside, in section: thick black iron lines following the floor.
-  const edge = (dy, w, col) => {
-    g.strokeStyle = col;
-    g.lineWidth = w;
-    for (const [a, b] of [[x0, HINGE], [FAR, STUB]]) {
-      g.beginPath();
-      for (let x = a; x <= b; x += 4) {
-        const y = dfl(x) + dy;
-        x === a ? g.moveTo(x, y) : g.lineTo(x, y);
-      }
-      g.stroke();
-    }
-  };
-  edge(-DUCT_H - 2, 4, '#1a1b1f');
-  edge(-DUCT_H - 4, 1, 'rgba(200,180,140,.18)');
-  edge(DUCT_DZ + 2, 3.5, '#0c0d0f');
-  // The floor's top in 2.5D (thin, DUCT_DZ each way; Adrian Nov 22): soot black, a worn track down the middle, oil sheen on the slope,
-  // a seam at each joint. The grate is cut in it.
-  const band = (a, b, z0, z1, col) => {
-    g.beginPath();
-    for (let x = a; x <= b; x += 4) g.lineTo(x, yAt(dfl(x), z0, DVY));
-    for (let x = b; x >= a; x -= 4) g.lineTo(x, yAt(dfl(x), z1, DVY));
-    g.closePath();
-    g.fillStyle = col;
-    g.fill();
-  };
-  for (const [a, b] of [[x0, GRATE[0]], [GRATE[1], HINGE], [FAR, STUB]]) {
-    band(a, b, DUCT_DZ, -DUCT_DZ, '#25272c');
-    band(a, b, DUCT_DZ, DUCT_DZ - 2.5, 'rgba(0,0,0,.45)');
-    band(a, b, 1.6, -1.6, 'rgba(0,0,0,.14)');
-    band(a, b, -DUCT_DZ + 1.2, -DUCT_DZ, 'rgba(190,180,160,.32)');
+  // The face under the near lip: riveted plate, darker as it goes down; the lip's rim bright.
+  band(g, a, b, (x) => y(x) + DUCT_FRONT, (x) => y(x) + DUCT_FRONT + FACE, '#18191c');
+  band(g, a, b, (x) => y(x) + DUCT_FRONT + FACE * 0.5, (x) => y(x) + DUCT_FRONT + FACE, '#0f1012');
+  edge(g, a, b, (x) => y(x) + DUCT_FRONT + 0.5, 1, 'rgba(205,195,175,.17)');
+  edge(g, a, b, (x) => y(x) + DUCT_FRONT + FACE, 1.6, INK);
+  edge(g, a, b, (x) => y(x) + DUCT_BACK - WALL, 1.4, INK);
+  // Its joints: a bolted flange proud of the face, a seam across the floor, the rivet row down it.
+  for (let x = a + 60; x < b - 10; x += 112) {
+    const yy = y(x);
+    g.fillStyle = '#26282d';
+    g.fillRect(x - 2, yy + DUCT_FRONT - 1, 4, FACE + 2.5);
+    line(g, INK, 1, [[x - 2, yy + DUCT_FRONT - 1], [x - 2, yy + DUCT_FRONT + FACE + 1.5]]);
+    line(g, 'rgba(220,200,160,.2)', 0.6, [[x + 1.5, yy + DUCT_FRONT], [x + 1.5, yy + DUCT_FRONT + FACE]]);
+    line(g, 'rgba(0,0,0,.55)', 0.8, [[x, yy + DUCT_BACK], [x, yy + DUCT_FRONT]]);
+    for (let d = 3; d < FACE; d += 4) oval(g, '#4a4d54', x, yy + DUCT_FRONT + d, 0.7, 0.7);
   }
-  band(SLOPE[0] - 40, HINGE, 2.4, -2.4, 'rgba(150,130,90,.22)');
-  band(SLOPE[0] - 10, SLOPE[1] + 20, 1, -1, 'rgba(230,210,160,.25)');
-  for (let x = x0 + 30; x < STUB; x += 52) {
-    if ((x > GRATE[0] - 4 && x < GRATE[1] + 4) || (x > HINGE - 4 && x < FAR + 4)) continue;
-    const y = dfl(x);
-    line(g, 'rgba(0,0,0,.6)', 1, [[x, yAt(y, DUCT_DZ, DVY)], [x, yAt(y, -DUCT_DZ, DVY)]]);
-  }
-  // The grate: bars across, black under, the pit's warmth coming up between them.
-  {
-    const [a, b] = GRATE;
-    const gb = yAt(0, DUCT_DZ - 0.8, DVY);
-    const gf = yAt(0, -DUCT_DZ + 0.8, DVY);
-    g.fillStyle = 'rgba(255,150,80,.45)';
-    g.fillRect(a, gb, b - a, gf - gb);
-    for (let x = a + 3; x < b; x += 6) line(g, '#1a1b1f', 2.2, [[x, gb - 0.5], [x, gf + 0.5]]);
-    line(g, '#2e3035', 1.6, [[a, gb], [b, gb]]);
-    line(g, '#2e3035', 1.6, [[a, gf], [b, gf]]);
-    // And down through it, the slab's hole: nothing baked there, the gear shows from below.
-    g.clearRect(a + 1, gf + 2, b - a - 2, 4);
-  }
-  // Out over the open hall: the hangers up to the trusses (the far one, at FAR, is drawn live: it snaps).
-  for (const hx of [OPEN + 40, HINGE + 2, STUB - 10]) {
-    line(g, '#0d0e10', 2.4, [[hx, ROOF + 30], [hx, dfl(hx) - DUCT_H - 3]]);
-    line(g, 'rgba(200,180,140,.15)', 0.6, [[hx + 1, ROOF + 30], [hx + 1, dfl(hx) - DUCT_H - 3]]);
-    oval(g, '#2a2c31', hx, dfl(hx) - DUCT_H - 3, 3, 2);
-  }
-  // The stub's end: it turns up into the roof in an elbow.
-  {
-    const y = DROP;
-    g.fillStyle = '#121316';
-    g.beginPath();
-    g.moveTo(STUB, y + 4);
-    g.quadraticCurveTo(STUB + 46, y + 4, STUB + 46, y - 44);
-    g.lineTo(STUB + 46, ROOF + 30);
-    g.lineTo(STUB + 2, ROOF + 30);
-    g.lineTo(STUB + 2, y - DUCT_H);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = INK;
-    g.lineWidth = 1.6;
-    g.stroke();
-    for (let yy = y - 60; yy > ROOF + 40; yy -= 52) line(g, 'rgba(0,0,0,.6)', 1.2, [[STUB + 2, yy], [STUB + 46, yy]]);
-    line(g, 'rgba(200,180,140,.14)', 1, [[STUB + 44, y - 44], [STUB + 44, ROOF + 30]]);
-  }
-  // The broken joint at the stub's near end (where the length tears from), ragged.
-  {
-    const y = DROP;
-    g.fillStyle = '#1a1b1f';
-    g.beginPath();
-    g.moveTo(FAR, y - DUCT_H - 3);
-    for (let i = 0; i <= 8; i++) g.lineTo(FAR + (i % 2 ? 3 : -1), y - DUCT_H + (i * (DUCT_H + 6)) / 8);
-    g.lineTo(FAR + 6, y + 6);
-    g.lineTo(FAR + 6, y - DUCT_H - 3);
-    g.fill();
+  for (let x = a + 6; x < b; x += 14) oval(g, 'rgba(150,150,160,.22)', x, y(x) + DUCT_FRONT + 3, 0.6, 0.6);
+  // The straps under it at the hangers.
+  for (const hx of HANG) {
+    const yy = y(hx) + DUCT_FRONT + FACE;
+    g.fillStyle = '#0d0e10';
+    g.fillRect(hx - 5, yy - 1, 10, 3);
+    oval(g, '#3a3d43', hx - 4, yy - 2, 1, 1);
+    oval(g, '#3a3d43', hx + 4, yy - 2, 1, 1);
   }
   return { c, px };
 }
@@ -214,31 +154,30 @@ function catGallop(ph) {
 }
 
 // ---------- The film ----------
+// from (dev stills): 'duck' starts out over the pit, 'break' stopped on the last length.
 export function createDuctRun(name, onDone, from = null) {
   const K = filmKit();
   const bits = makeBits(500);
-  let duct = null;
+  let chute = null;
   let started = false;
   let done = false;
   let last = null;
   let clock = 0;
-  // ph: crawl, peek, slide, break, air, land. pt: film ms in it.
-  let ph = 'crawl';
+  // ph: ride, skid, break, air, land. pt: film ms in it.
+  let ph = 'ride';
   let pt = 0;
-  let x = 18;
-  let vx = 0;
-  let step = 0;
-  let shoved = -1e9;
+  let x = START;
+  let v = 130;
+  let dec = 0;
   let black = 1;
-  let camT = 0;
-  // The camera on a critically damped spring (docs/cutscenes.md).
-  const cam = { x: 88, y: -20, z: 2.6, vx: 0, vy: 0, vz: 0 };
+  // The camera on a critically damped spring (docs/cutscenes.md), waiting on the bore's mouth.
+  const cam = { x: 300, y: -140, z: 2.3, vx: 0, vy: 0, vz: 0 };
   const spring = (want, w, dt) => {
     const s = dt / 1000;
     for (const k of ['x', 'y', 'z']) {
-      const v = 'v' + k;
-      cam[v] += (w * w * (want[k] - cam[k]) - 2 * w * cam[v]) * s;
-      cam[k] += cam[v] * s;
+      const vk = 'v' + k;
+      cam[vk] += (w * w * (want[k] - cam[k]) - 2 * w * cam[vk]) * s;
+      cam[k] += cam[vk] * s;
     }
   };
   // The length: its swing (rad), speed; once torn off, where it is and its turn.
@@ -252,79 +191,46 @@ export function createDuctRun(name, onDone, from = null) {
   const air = { x: 0, y: 0, vx: 0, vy: 0, t: 0 };
   let landX = 0;
   let landAt = -1;
-  // The cat: where, facing, what it's doing, its own clock.
-  // It waits past the grate (CAT_X), washing, till you come near; then once down the duct and it's not seen again till the end.
-  const cat = { x: CAT_X, y: 0, f: -1, mode: 'groom', t: 0, ph: 0, vx: 0, vy: 0, rot: 0, rot0: 0, roll: 1 };
+  const hingeY = chuteY(HINGE);
+  // The cat: at the chute's open end, washing, its back to you, till it hears you coming.
+  const cat = { x: FAR - 18, y: hingeY, f: 1, mode: 'groom', t: 0, ph: 0, vx: 0, vy: 0, rot: 0, rot0: 0, roll: 1 };
   const fired = new Set();
   const once = (k, fn) => !fired.has(k) && (fired.add(k), fn());
   const finish = () => {
     if (done) return;
     done = true;
-    setSongLevel(1, 1.5);
     onDone();
   };
-  const camAngle = () => (clock / CAM.T) * TAU;
-  // Shut while the lobe points within `shut` of straight down.
-  const camShut = (t = clock) => {
-    const a = ((((t / CAM.T) * TAU - Math.PI / 2) % TAU) + TAU) % TAU;
-    return Math.min(a, TAU - a) < CAM.shut;
-  };
-  const hingeY = dfl(HINGE);
   const onLength = (d, up = 0) => [HINGE + Math.cos(ang) * d + Math.sin(ang) * up, hingeY + Math.sin(ang) * d - Math.cos(ang) * up];
 
-  // Dev stills: `duct=peek|slide|break|land` start there.
-  if (from) fired.add('peeked').add('peek');
-  if (from === 'peek') (x = PEEK_AT - 4), fired.delete('peeked'), fired.delete('peek');
-  else if (from === 'slide') x = SLOPE[0] - 60;
-  else if (from === 'break') x = BREAK_AT - 2;
-  else if (from === 'land') x = BREAK_AT - 2;
-  if (from && from !== 'peek') {
-    cat.mode = 'cornered';
-    cat.x = FAR - 18;
-    cat.f = 1;
-  }
-  if (from) {
+  if (from === 'duck') {
+    x = DUCK[0] - 180;
+    v = 300;
     black = 0;
-    Object.assign(cam, { x: x + 70, y: dfl(x) - 20 });
+    Object.assign(cam, { x: x + 160, y: 60, z: 1.05 });
+  } else if (from === 'break' || from === 'land') {
+    x = BREAK_AT;
+    v = 0;
+    ph = 'break';
+    black = 0;
+    Object.assign(cat, { mode: 'cornered', f: -1, t: 400 });
+    Object.assign(cam, { x: (x + FAR) / 2, y: hingeY - 24, z: 1.9 });
   }
 
-  // The cat (Dec 7, Adrian: only once; it sees you and runs to the last length, and when you slide onto it you both fall).
   function stepCat(dt) {
     cat.t += dt;
     const sd = dt / 1000;
-    const head = x + 22;
-    if (cat.mode === 'groom') {
-      // Washing a paw past the grate, its back to you, till you're close: it turns, freezes, bristles.
-      cat.y = dfl(cat.x);
-      if (head > cat.x - 120) {
-        cat.mode = 'spot';
-        cat.t = 0;
-        play('mew');
-      }
-    } else if (cat.mode === 'spot') {
-      cat.f = mix(-1, 1, ease(clamp01((cat.t - 380) / 160)));
-      if (cat.t > 560) {
-        cat.mode = 'flee';
-        cat.t = 0;
-        play('swoosh');
-      }
-    } else if (cat.mode === 'flee') {
-      // Away down the duct, low and flat out, down the slope, to the end of the last length.
-      const v = Math.min(330, 120 + cat.t * 0.9);
-      cat.x = Math.min(FAR - 18, cat.x + v * sd);
-      cat.ph = (cat.ph + (v * sd) / 44) % 1;
-      cat.y = dfl(cat.x);
-      cat.f = 1;
-      if (cat.x >= FAR - 18) {
+    if (cat.mode === 'groom') cat.y = hingeY;
+    else if (cat.mode === 'spot') {
+      // It hears the scrape: a glance back, then round on you, bristling, the drop behind it.
+      cat.f = mix(1, -1, ease(clamp01((cat.t - 380) / 160)));
+      if (cat.t > 600) {
         cat.mode = 'cornered';
         cat.t = 0;
       }
     } else if (cat.mode === 'cornered') {
-      // Nowhere on: the stub's torn joint ahead, the drop below. It turns on you as you come sliding.
-      cat.y = ph === 'break' ? onLength(cat.x - HINGE)[1] : dfl(cat.x);
-      cat.f = ph === 'slide' || ph === 'break' ? mix(1, -1, ease(clamp01((cat.t - 200) / 200))) : 1;
-      if (ph === 'slide' || ph === 'break') cat.t = Math.max(cat.t, 1);
-      else cat.t = 0;
+      cat.y = ph === 'break' ? onLength(cat.x - HINGE)[1] : hingeY;
+      cat.f = -1;
     } else if (cat.mode === 'fall') stepCatFall(dt);
     else if (cat.mode === 'land') {
       cat.y = DECK;
@@ -334,9 +240,9 @@ export function createDuctRun(name, onDone, from = null) {
         cat.f = 1;
       }
     } else if (cat.mode === 'run') {
-      const v = Math.min(360, 120 + cat.t * 1.4);
-      cat.x += v * sd;
-      cat.ph = (cat.ph + (v * sd) / 46) % 1;
+      const vr = Math.min(360, 120 + cat.t * 1.4);
+      cat.x += vr * sd;
+      cat.ph = (cat.ph + (vr * sd) / 46) % 1;
       cat.y = DECK;
     }
   }
@@ -363,7 +269,7 @@ export function createDuctRun(name, onDone, from = null) {
     }
   }
   function catFall() {
-    if (cat.mode !== 'cornered') return;
+    if (cat.mode !== 'cornered' && cat.mode !== 'spot' && cat.mode !== 'groom') return;
     const [cx, cy] = onLength(cat.x - HINGE);
     // Its last spring off the falling sheet: out and a little up, away over the hall.
     Object.assign(cat, { mode: 'fall', t: 0, x: cx, y: cy, vx: 115, vy: -70, rot0: ang, rot: ang, roll: 1, f: 1 });
@@ -375,8 +281,8 @@ export function createDuctRun(name, onDone, from = null) {
     let sq = 1;
     if (cat.mode === 'groom') P = { ...CAT_GROOM };
     else if (cat.mode === 'spot') P = u < 380 ? mixCat(CAT_GROOM, CAT_GLANCE, ease(clamp01(u / 160))) : mixCat(CAT_GLANCE, CAT_STARTLE, ease(clamp01((u - 380) / 120)));
-    else if (cat.mode === 'flee' || cat.mode === 'run') P = catGallop(cat.ph);
-    else if (cat.mode === 'cornered') P = cat.t > 0 ? mixCat(CAT_STAND, CAT_STARTLE, ease(clamp01(cat.t / 300))) : mixCat(CAT_STAND, CAT_SIT, 0.6);
+    else if (cat.mode === 'run') P = catGallop(cat.ph);
+    else if (cat.mode === 'cornered') P = mixCat(CAT_STAND, CAT_STARTLE, 0.7 + 0.3 * ease(clamp01(u / 300)));
     else if (cat.mode === 'fall') {
       const t = u / 1000;
       // Clawing at nothing, then tucked through the twist, then spread for the deck.
@@ -396,8 +302,7 @@ export function createDuctRun(name, onDone, from = null) {
     if (cat.mode === 'gone' || (cat.mode === 'run' && cat.x > 1760)) return;
     const { P, sq } = catPose(now);
     const f = cat.f;
-    const onFloor = cat.mode !== 'fall';
-    if (onFloor) oval(g, 'rgba(0,0,0,.35)', cat.x, cat.y + 0.4, 9 * CS * 1.4, 1);
+    if (cat.mode !== 'fall') oval(g, 'rgba(0,0,0,.35)', cat.x, cat.y + 0.4, 9 * CS * 1.4, 1);
     else {
       // Its shadow on the deck, growing as it comes down.
       const k = clamp01(1 - (DECK - cat.y) / 260);
@@ -405,7 +310,6 @@ export function createDuctRun(name, onDone, from = null) {
     }
     g.save();
     g.translate(cat.x, cat.y);
-    if (cat.mode === 'flee') g.rotate(Math.atan((dfl(cat.x + 4) - dfl(cat.x - 4)) / 8));
     if (cat.mode === 'cornered' && ph === 'break') g.rotate(ang);
     if (cat.mode === 'fall') {
       // Turned about its middle, not its paws.
@@ -432,38 +336,45 @@ export function createDuctRun(name, onDone, from = null) {
     return P;
   };
   // The near fist planted ahead on the plate, the far arm flung up and back behind him.
-const THREE_HANDS = [[-12, -30], [15, -1]];
+  const THREE_HANDS = [[-12, -30], [15, -1]];
   const REST = [[6, -24], [8, -22]];
-  // Riding the length down on his boots, leaning back off it, arms out.
+  // Riding on his boots, crouched, leaning back off the slope, arms out for balance.
   const surf = () => {
     const P = ST('crouch', 2);
-    // Boots on the steep sheet: the front one lower down it, both soles along it.
     return { ...P, lean: -0.1, face: 'grit', tilt: -0.1, feet: [{ x: 7, y: 2.5, ang: 0.55, st: false }, { x: -6, y: -2, ang: 0.55, st: false }] };
   };
   const SURF_HANDS = [[-13, -27], [15, -25]];
+  // Under the cable: folded low over his knees, head down, hands in.
+  const duck = () => ({ ...surf(), hy: -O.hipH * 0.42, lean: 0.45, tilt: 0.2 });
+  const DUCK_HANDS = [[-6, -16], [12, -13]];
+  // The heels in: sat back hard on them, the front boot shoved out ahead.
+  const skid = () => ({ ...surf(), lean: -0.32, tilt: -0.18, feet: [{ x: 12, y: 1.5, ang: 0.2, st: false }, { x: -3, y: 0, ang: 0.4, st: false }] });
+  // Stopped, facing the cat: up out of the skid into a low ready crouch.
+  const ready = () => ({ ...ST('crouch', 4), face: 'grit' });
+  const mixHands = (a, b, u) => a.map((p, i) => [mix(p[0], b[i][0], u), mix(p[1], b[i][1], u)]);
   function drawYou(g, now) {
     let P;
     let reach = null;
     let rot = 0;
-    let at = [x, dfl(x)];
-    let slope = Math.atan((dfl(x + 6) - dfl(x - 6)) / 12);
-    if (ph === 'crawl' || ph === 'slide') {
-      const still = ph === 'crawl' && Math.abs(vx) < 5;
-      const u = still ? 0.25 : step;
-      P = crawlPose(u, ph === 'slide' ? 1 : 0);
-      reach = crawlHands(u, ph === 'slide' ? 1 : 0);
-      // Sliding: belly down, hands braced ahead on the oil.
-      if (ph === 'slide') reach = [[20, -2], [23, -2]];
-    } else if (ph === 'peek') {
-      P = { ...crawlPose(0.25, 1), tilt: 0.35 * ease(clamp01(pt / 500)) * (1 - ease(clamp01((pt - 2500) / 400))) };
-      reach = crawlHands(0.25, 1);
+    let at = [x, chuteY(x)];
+    let slope = slopeAt(x);
+    if (ph === 'ride') {
+      const kd = ease(1 - clamp01(Math.abs(x - DUCK[0] + 10) / 80));
+      P = mixPose(surf(), duck(), kd);
+      reach = mixHands(SURF_HANDS, DUCK_HANDS, kd);
+    } else if (ph === 'skid') {
+      const k = ease(clamp01(pt / 180));
+      P = mixPose(surf(), skid(), k);
+      reach = SURF_HANDS;
     } else if (ph === 'break') {
-      // Still on hands and knees as it groans; as it drops, up onto his boots and riding it.
+      // Stopped, he comes up ready; as it drops, onto his boots and riding it.
       at = onLength(s);
       slope = ang;
+      const up = ease(clamp01(pt / 450));
       const k = snapAt < 0 ? 0 : ease(clamp01((clock - snapAt) / 320));
-      P = k > 0 ? mixPose(crawlPose(0.25, 1), surf(), k) : { ...crawlPose(0.25, 1), tilt: -0.2 };
-      reach = k > 0 ? crawlHands(0.25, 1).map((h, i) => [mix(h[0], SURF_HANDS[i][0], k), mix(h[1], SURF_HANDS[i][1], k)]) : crawlHands(0.25, 1);
+      const still = mixPose(skid(), ready(), up);
+      P = k > 0 ? mixPose(still, surf(), k) : still;
+      reach = mixHands(mixHands(SURF_HANDS, REST, up), SURF_HANDS, k);
       slope = ang * (1 - k * 0.6);
     } else if (ph === 'air') {
       // Out of the kick, tucked round a full turn, opening out feet down for the deck.
@@ -489,6 +400,12 @@ const THREE_HANDS = [[-12, -30], [15, -1]];
     if (ph !== 'air' && ph !== 'land') oval(g, 'rgba(0,0,0,.4)', at[0] + 4, at[1] + 0.5, 20, 1.6);
     if (ph === 'land') oval(g, 'rgba(0,0,0,.45)', at[0], at[1] + 0.5, 22, 2);
     g.save();
+    // Out of the bore: only what's past the wall's face shows.
+    if (x < CHUTE.x0 + 60) {
+      g.beginPath();
+      g.rect(CHUTE.x0 + 8, ROOF - 200, 4000, 1200);
+      g.clip();
+    }
     if (rot) {
       g.translate(at[0], at[1] - O.hipH);
       g.rotate(rot);
@@ -501,15 +418,7 @@ const THREE_HANDS = [[-12, -30], [15, -1]];
     g.restore();
   }
 
-  // ---------- The length (live) ----------
-  function lengthPath(g) {
-    g.beginPath();
-    g.moveTo(0, -DUCT_H - 3);
-    g.lineTo(LEN, -DUCT_H - 3);
-    for (let i = 0; i <= 6; i++) g.lineTo(LEN + (i % 2 ? 3 : -1), -DUCT_H + (i * (DUCT_H + 8)) / 6);
-    g.lineTo(0, DUCT_DZ + 4);
-    g.closePath();
-  }
+  // ---------- The last length (live): the chute's trough in its own frame, turned on the hinge ----------
   function drawLength(g) {
     g.save();
     if (loose) {
@@ -519,100 +428,102 @@ const THREE_HANDS = [[-12, -30], [15, -1]];
       g.translate(HINGE, hingeY);
       g.rotate(ang);
     }
-    lengthPath(g);
-    g.fillStyle = '#16171a';
-    g.fill();
-    g.save();
-    g.clip();
-    g.fillStyle = 'rgba(0,0,0,.45)';
-    g.fillRect(0, -DUCT_H - 3, LEN + 4, 12);
-    for (let sx = 26; sx < LEN; sx += 52) {
-      line(g, 'rgba(0,0,0,.7)', 1.4, [[sx, -DUCT_H], [sx, 0]]);
-      for (let yy = -DUCT_H + 4; yy < 0; yy += 6) oval(g, 'rgba(160,150,130,.22)', sx + 3.2, yy, 0.7, 0.7);
-    }
-    g.fillStyle = '#25272c';
-    g.fillRect(0, -4.2, LEN + 2, 8.6);
-    g.fillStyle = 'rgba(150,130,90,.22)';
-    g.fillRect(0, -2.4, LEN, 4.8);
-    g.fillStyle = 'rgba(190,180,160,.32)';
-    g.fillRect(0, 3.2, LEN, 1.2);
-    g.restore();
-    lengthPath(g);
+    const top = DUCT_BACK - WALL;
+    const bot = DUCT_FRONT + FACE;
+    g.fillStyle = '#1b1c20';
+    g.fillRect(0, top, LEN, DUCT_BACK - top);
+    g.fillStyle = '#33353b';
+    g.fillRect(0, DUCT_BACK, LEN, DUCT_FRONT - DUCT_BACK);
+    g.fillStyle = 'rgba(200,190,170,.13)';
+    g.fillRect(0, -0.7, LEN, 1.4);
+    g.fillStyle = '#18191c';
+    g.fillRect(0, DUCT_FRONT, LEN, FACE * 0.5);
+    g.fillStyle = '#0f1012';
+    g.fillRect(0, DUCT_FRONT + FACE * 0.5, LEN, FACE * 0.5);
+    line(g, 'rgba(220,200,160,.26)', 1, [[0, top + 0.6], [LEN, top + 0.6]]);
+    line(g, 'rgba(205,195,175,.17)', 1, [[0, DUCT_FRONT + 0.5], [LEN, DUCT_FRONT + 0.5]]);
+    for (let d = 6; d < LEN; d += 14) oval(g, 'rgba(150,150,160,.22)', d, DUCT_FRONT + 3, 0.6, 0.6);
+    // Its flange at the hinge end, and its open end (the coal runs off it).
+    g.fillStyle = '#26282d';
+    g.fillRect(-1, DUCT_FRONT - 1, 4, FACE + 2.5);
     g.strokeStyle = INK;
     g.lineWidth = 1.5;
-    g.stroke();
-    line(g, '#1a1b1f', 4, [[0, -DUCT_H - 2], [LEN, -DUCT_H - 2]]);
+    g.strokeRect(0, top, LEN, bot - top);
+    line(g, 'rgba(0,0,0,.6)', 1, [[LEN - 1.5, top], [LEN - 1.5, bot]]);
     g.restore();
     // The far hanger: whole, then snapped, its lower half swinging from the truss.
-    const top = [FAR - 2, ROOF + 30];
-    if (snapAt < 0) line(g, '#0d0e10', 2.4, [top, [FAR - 2, onLength(LEN - 2, DUCT_H + 3)[1]]]);
+    const hang = [FAR - 2, ROOF + 30];
+    if (snapAt < 0) line(g, '#0d0e10', 2.4, [hang, [FAR - 2, onLength(LEN - 2, WALL - DUCT_BACK)[1]]]);
     else {
       const t = (clock - snapAt) / 1000;
       const sw = Math.sin(t * 5) * Math.exp(-t * 1.2) * 0.5;
-      const len = DROP + 30 - ROOF - 40;
-      line(g, '#0d0e10', 2.4, [top, [top[0] + Math.sin(sw) * len, top[1] + Math.cos(sw) * len]]);
+      const len = hingeY + 30 - ROOF - 40;
+      line(g, '#0d0e10', 2.4, [hang, [hang[0] + Math.sin(sw) * len, hang[1] + Math.cos(sw) * len]]);
     }
   }
 
   // ---------- Stepping ----------
-  function stepCrawl(dt, keys) {
-    black = Math.max(0, black - dt / 700);
-    const want = (keys & KEY.RIGHT ? 1 : 0) - (keys & KEY.LEFT ? 1 : 0);
-    vx += (want * CRAWL_V - vx) * Math.min(1, dt / 120);
-    if (clock - shoved < 350) vx = -140 * (1 - (clock - shoved) / 350);
-    const before = x;
-    x = Math.max(12, x + (vx * dt) / 1000);
-    const was = step;
-    step = (step + Math.abs(x - before) / 34) % 1;
-    if (Math.floor(was * 2) !== Math.floor(step * 2)) play('ductstep');
-    // The cam's sweep: in it as it comes down, and you're shoved back.
-    if (x + 26 > CAM.x - 8 && x - 14 < CAM.x + 8 && camShut() && clock - shoved > 600) {
-      shoved = clock;
-      play('clank');
-      K.kick(0.35);
-      bits.burst('spark', CAM.x + 6, -4, 8, { v: 160, g: 400, life: 450 });
+  const heelSparks = (n, v0) => {
+    const th = slopeAt(x);
+    bits.burst('spark', x - 6, chuteY(x) + 0.5, n, { v: v0, g: 420, life: 340, dir: Math.PI + th - 0.25, spread: 0.6 });
+  };
+  function stepRide(dt) {
+    const sd = dt / 1000;
+    const th = slopeAt(x);
+    // Down the iron on his boots: gravity along the slope, the grit's drag, held in a band so the shot can follow.
+    v = Math.min(250, Math.max(110, v + (620 * Math.sin(th) - 90) * sd));
+    x += v * Math.cos(th) * sd;
+    black = clamp01((CHUTE.x0 + 5 - x) / 60);
+    if (x > CHUTE.x0 && Math.random() < dt / 32) heelSparks(2, 150);
+    once('scrape0', () => (play('scrape'), playAt('rumble', 0, 0.5)));
+    if (x >= CHUTE.x0 + 4) once('out', () => (play('swoosh'), play('scrape'), K.kick(0.25)));
+    // The cut cable spits as he comes under it.
+    if (x > DUCK[0] - 70) once('spit', () => {
+      const [ex, ey] = cableEnd(DUCK, clock);
+      bits.burst('spark', ex, ey, 16, { v: 220, g: 500, life: 520 });
+      playAt('zap', 0, 0.7);
+    });
+    if (x > DUCK[0] - 12) once('ducked', () => play('cloth'));
+    if (x > HEAR_X && cat.mode === 'groom') {
+      cat.mode = 'spot';
+      cat.t = 0;
+      play('mew');
     }
-    if (x >= PEEK_AT && !fired.has('peek')) {
-      fired.add('peek');
-      ph = 'peek';
+    if (x >= SKID_X) {
+      ph = 'skid';
       pt = 0;
-      vx = 0;
-    }
-    if (x >= SLOPE[0] - 6) {
-      ph = 'slide';
-      pt = 0;
+      dec = (v * v) / (2 * Math.max(20, BREAK_AT - x));
       play('scrape');
+      play('clank');
     }
   }
-  function stepSlide(dt) {
-    // Down the oil: faster on the slope, carrying on along the flat onto the last length.
-    const a = x < SLOPE[1] ? 340 : -60;
-    vx = Math.min(250, Math.max(110, vx + (a * dt) / 1000));
-    x += (vx * dt) / 1000;
-    step = (step + (vx * dt) / 1000 / 60) % 1;
-    if (Math.random() < dt / 90) bits.burst('spark', x + 20, dfl(x) + 1, 1, { v: 60, g: 300, life: 250, dir: Math.PI, spread: 0.6, c: '#a89070' });
-    if (x >= BREAK_AT) {
+  function stepSkid(dt) {
+    const sd = dt / 1000;
+    v = Math.max(0, v - dec * sd);
+    x = Math.min(BREAK_AT, x + v * sd);
+    if (Math.random() < dt / 12) heelSparks(3, 120 + v * 0.6);
+    if (v < 4 || x >= BREAK_AT - 0.3) {
       x = BREAK_AT;
+      v = 0;
       ph = 'break';
       pt = 0;
       s = x - HINGE;
-      play('groan');
-      play('creak');
-      K.kick(0.2);
+      K.kick(0.12);
     }
   }
   function stepBreak(dt) {
-    // It groans and dips a little on its hinge; the cat bristles and goes; the far hanger snaps and the length swings down.
+    // A beat, eye to eye with the cat; then it groans and dips a little on its hinge; the far hanger snaps and the length swings down.
     if (snapAt < 0) {
-      ang = 0.05 * ease(clamp01(pt / 500)) + Math.sin(pt / 40) * 0.004;
-      if (pt > 950) {
+      if (pt > 650) once('groan', () => (play('groan'), play('creak'), K.kick(0.2)));
+      ang = pt < 650 ? 0 : 0.05 * ease(clamp01((pt - 650) / 500)) + Math.sin(pt / 40) * 0.004;
+      if (pt > 1550) {
         snapAt = clock;
         catFall();
         play('chainsnap');
         play('snap');
         play('crash');
         K.kick(0.55);
-        const [ex, ey] = onLength(LEN, DUCT_H);
+        const [ex, ey] = onLength(LEN, WALL);
         bits.burst('spark', ex, ey, 18, { v: 260, g: 600, life: 700 });
       }
       return;
@@ -658,7 +569,6 @@ const THREE_HANDS = [[-12, -30], [15, -1]];
       play('heavyland');
       play('thud');
       play('clank');
-      setSongLevel(1, 0.6);
       K.kick(0.65);
       bits.burst('puff', landX - 6, DECK - 1, 10, { v: 150, g: -10, life: 900, dir: Math.PI, spread: 0.5, w: 6, drag: 3.5, c: '#3a3634' });
       bits.burst('puff', landX + 10, DECK - 1, 10, { v: 150, g: -10, life: 900, dir: 0, spread: 0.5, w: 6, drag: 3.5, c: '#3a3634' });
@@ -694,20 +604,28 @@ const THREE_HANDS = [[-12, -30], [15, -1]];
       bits.burst('spark', ex, ey, 14, { v: 200, g: 500, life: 500 });
       playAt('zap', 0, 0.35);
     });
-    if (t > 5400) finish();
+    // Dec 8, later (Adrian: landing in the room "shouldn't have a delay"): the road takes over 0.8 s after you land (was 5.4 s), just as
+    // the length tears off; the room fades in from black on the road's side.
+    if (t > LAND_HOLD) finish();
   }
 
   // ---------- The camera ----------
+  const blend = (a, b, u) => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: Math.exp(mix(Math.log(a.z), Math.log(b.z), u)) });
   function camWant() {
-    if (ph === 'crawl') return [{ x: x + 70, y: dfl(x) - 20, z: 2.6 }, 6];
-    if (ph === 'peek') {
-      const home = { x: x + 70, y: -20, z: 2.6 };
-      if (pt < 500) return [{ x: x + 50, y: -12, z: 2.8 }, 6];
-      if (pt < 2500) return [{ x: 600, y: 170, z: 1.25 }, 2.6];
-      return [home, 3.2];
+    if (ph === 'ride') {
+      const y = chuteY(x);
+      // Held on the bore's mouth till he's out; off him, wide onto the whole room below (the reveal); then down the chute onto the cat.
+      const mouth = { x: 300, y: -140, z: 2.3 };
+      const near = { x: x + 70, y: y - 22, z: 2.1 };
+      const wide = { x: Math.max(760, x + 200), y: 70, z: 1.05 };
+      const cat2 = { x: (x + FAR) / 2 + 20, y: y - 14, z: 1.55 };
+      if (x < CHUTE.x0 + 20) return [mouth, 6];
+      let c = blend(near, wide, ease(clamp01((x - 250) / 200)));
+      c = blend(c, cat2, ease(clamp01((x - 680) / 180)));
+      return [c, 3.6];
     }
-    if (ph === 'slide') return [{ x: x + 110, y: dfl(x) - 10, z: 2.2 }, 5];
-    if (ph === 'break') return snapAt < 0 ? [{ x: HINGE + 50, y: 10, z: 1.9 }, 3] : [{ x: HINGE + 140, y: 150, z: 1.3 }, 3.4];
+    if (ph === 'skid') return [{ x: (x + FAR) / 2 + 10, y: hingeY - 26, z: 1.8 }, 3.5];
+    if (ph === 'break') return snapAt < 0 ? [{ x: HINGE + 70, y: hingeY - 20, z: 2 }, 3] : [{ x: HINGE + 140, y: 150, z: 1.3 }, 3.4];
     // In the air it leads him down toward the deck, so the landing is framed before he hits it.
     if (ph === 'air') return [{ x: air.x + 40, y: mix(air.y - 20, DECK - 70, ease(clamp01(air.t / air.T))), z: mix(1.55, 1.8, clamp01(air.t / air.T)) }, 5];
     const t = clock - landAt;
@@ -739,31 +657,20 @@ const THREE_HANDS = [[-12, -30], [15, -1]];
       if (ph === 'land' && clock - landAt < 150) dt *= 0.2;
       clock += dt;
       pt += dt;
-      camT += dt;
-      // Sneaking: the song low in the duct; back up on the landing (stepAir).
-      if (ph === 'crawl') setSongLevel(0.45, 0.7);
-      if (duct?.px !== K.px) duct = bakeDuct(K.px);
+      if (chute?.px !== K.px) chute = bakeChute(K.px);
       bakeDrive(K.px);
-      if (ph === 'crawl') stepCrawl(dt, keys);
-      else if (ph === 'peek') {
-        if (pt > 600) once('peekhum', () => playAt('rumble', 0, 0.5));
-        if (pt > 2900) {
-          fired.add('peeked');
-          ph = 'crawl';
-          pt = 5000;
-        }
-      } else if (ph === 'slide') stepSlide(dt);
+      if (ph === 'ride') stepRide(dt);
+      else if (ph === 'skid') stepSkid(dt);
       else if (ph === 'break') stepBreak(dt);
       else if (ph === 'air') stepAir(dt);
       else stepLand(dt);
       stepCat(dt);
       bits.step(dt);
       K.decay(dt);
-      // The room's engine, louder the nearer: a beat each stroke; the duct's own hum.
+      // The room's engine, louder the nearer: a beat each stroke; its hum.
       const near = clamp01(x / OPEN);
       if (Math.floor(clock / 1700) !== Math.floor((clock - dt) / 1700)) playAt('thud', 0, ph === 'land' ? 0.9 : 0.15 + 0.5 * near);
       if (ph !== 'land' && Math.floor(clock / 3000) !== Math.floor((clock - dt) / 3000)) play('hum');
-      if (ph === 'crawl' && Math.abs(x - CAM.x) < 200 && camShut() !== camShut(clock - dt) && camShut()) playAt('thud', 0, 0.4);
       const [want, w] = camWant();
       spring(want, w, dt);
       const c = { x: cam.x, y: cam.y, z: cam.z };
@@ -775,31 +682,14 @@ const THREE_HANDS = [[-12, -30], [15, -1]];
       drawDriveBack(g, clock, K.px, vis);
       if (loose?.hit) drawLength(g);
       drawDriveFront(g);
-      g.drawImage(duct.c, DBOX[0], DBOX[1], DBOX[2], DBOX[3]);
-      // The cam shaft: end on in the duct, its lobe sweeping round.
-      if (vis.l < CAM.x + 40 && vis.r > CAM.x - 40) {
-        g.save();
-        g.translate(CAM.x, CAM.y);
-        g.rotate(camAngle());
-        g.beginPath();
-        g.ellipse(CAM.lobe * 0.42, 0, CAM.lobe * 0.62, 9, 0, 0, TAU);
-        g.fillStyle = '#34363c';
-        g.fill();
-        g.strokeStyle = INK;
-        g.lineWidth = 1.2;
-        g.stroke();
-        line(g, 'rgba(220,200,160,.3)', 0.8, [[CAM.lobe * 0.42, -8], [CAM.lobe * 0.95, -3]]);
-        oval(g, '#2a2c31', 0, 0, 7, 7);
-        oval(g, '#111215', 0, 0, 2.4, 2.4);
-        g.restore();
-      }
+      g.drawImage(chute.c, CBOX[0], CBOX[1], CBOX[2], CBOX[3]);
       if (!loose?.hit) drawLength(g);
       drawCat(g, clock);
       drawYou(g, clock);
+      // The cable he ducks hangs in front of him.
+      drawCable(g, DUCK, clock);
       bits.draw(g);
       lightDrive(g, clock);
-      // The dark of the duct round him: a soft pool he's in.
-      if (ph === 'crawl' || ph === 'peek') glow(g, '120,130,150', x + 10, dfl(x) - 18, 90, 0.08, 40);
       // The landing's ring on the plate.
       if (ph === 'land') {
         const t = clock - landAt;
@@ -809,18 +699,16 @@ const THREE_HANDS = [[-12, -30], [15, -1]];
           g.globalCompositeOperation = 'source-over';
         }
       }
-      const fade = ph === 'land' ? ease(clamp01((clock - landAt - 4600) / 800)) : 0;
+      const fade = ph === 'land' ? ease(clamp01((clock - landAt - (LAND_HOLD - 350)) / 350)) : 0;
       K.post(g, view, { black: Math.max(black, fade), bars: 1, vig: 1, grain: GRAIN, glide: 900 });
-      if (ph === 'crawl' && pt < 5000) prompt(g, view, PHONE ? [['', 'Hold to crawl']] : [['D', 'Crawl'], ['A', 'Back']], Math.min(1, pt / 400, (5000 - pt) / 400), view.t + view.h * 0.2);
-      void easeIn;
       return 'play';
     },
     // Skip goes to the next part you play: the road past the room.
     skip: () => finish(),
-    playing: () => ph === 'crawl',
+    playing: () => false,
     phase: () => ph,
-    holdMoves: () => ph === 'crawl',
-    pad: () => ph === 'crawl',
+    holdMoves: () => false,
+    pad: () => false,
     close() {},
   };
 }

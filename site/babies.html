@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Dev (Dec 10): Bourbon's little one (art.js paintBaby) big, its frames, at play size beside the player, and wading. Delete when settled. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Little ones</title>
+<style>
+  body { margin: 0; background: #0b0b0c; }
+  canvas { display: block; width: 1600px; height: 820px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="3200" height="1640"></canvas>
+<script type="module">
+  const { paintBaby } = await import('./little.js').catch((e) => { document.body.prepend(Object.assign(document.createElement('pre'), { textContent: String(e.stack || e), style: 'color:#fff;font-size:30px' })); throw e; });
+  const { PISTOL } = await import('./sim.js');
+  const { drawHero } = await import('./heroes.js');
+  const g = document.getElementById('c').getContext('2d');
+  g.lineJoin = 'round';
+  const bg = g.createLinearGradient(0, 0, 0, 1640);
+  bg.addColorStop(0, '#1c2421');
+  bg.addColorStop(1, '#0e1311');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 3200, 1640);
+  const at = (x, y, k, f, fn) => {
+    g.save();
+    g.translate(x, y);
+    g.scale(k * f, k);
+    fn();
+    g.restore();
+  };
+  // Big, on a stone ledge.
+  g.fillStyle = '#3b3832';
+  g.fillRect(0, 1080, 1500, 560);
+  at(760, 1080, 22, 1, () => paintBaby(g, 0));
+  // Frames.
+  g.fillStyle = '#3b3832';
+  g.fillRect(1500, 1100, 1700, 540);
+  for (const [fr, x] of [[1, 1800], [2, 2350], [3, 2900]]) at(x, 1100, 9, 1, () => paintBaby(g, fr));
+  // Play size x3 beside the player.
+  g.fillStyle = '#4a463e';
+  g.fillRect(1500, 1500, 1700, 140);
+  at(0, 1500, 3, 1, () => {
+    drawHero(g, { hero: 0, color: '#d9a441', x: 560, y: 0, f: 1, vx: 0, ground: true, t: 0, scale: 1, preview: true, gun: PISTOL });
+    for (const [x, f, fr] of [[650, -1, 0], [730, 1, 1], [810, -1, 0]]) at(x, 0, 1, f, () => paintBaby(g, fr));
+  });
+  // Wading (x3): head and back above dark water.
+  g.fillStyle = '#0d1a1c';
+  g.fillRect(1500, 0, 1700, 620);
+  g.fillStyle = '#1d3436';
+  g.fillRect(1500, 380, 1700, 6);
+  for (const [x, f] of [[1900, 1], [2400, -1], [2850, 1]]) {
+    g.save();
+    g.beginPath();
+    g.rect(x - 120, 0, 240, 383);
+    g.clip();
+    at(x, 383 + 39, 3, f, () => paintBaby(g, 0));
+    g.restore();
+  }
+  document.title = 'ready';
+</script>
+</body>
+</html>

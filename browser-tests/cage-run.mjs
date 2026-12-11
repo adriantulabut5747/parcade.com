@@ -123,17 +123,23 @@ const frame = () => {
   cage.over(g, now, view(K.O, K.CELL.y - 150), (x, y) => [x, y]);
 };
 cage.phase('caught', now, snap.camp);
-for (let i = 0; i < 3000 && cage.state().mode !== 'swing'; i++) frame();
+for (let i = 0; i < 5000 && cage.state().mode !== 'swing'; i++) frame();
 if (cage.state().mode !== 'swing') throw new Error('never got to the swing: ' + JSON.stringify(cage.state()));
-// Lean the way it's going, as a player would.
+// Dec 9: no hint; hands off for 7 s and The Boss tells you, not before.
+if (cage.need(now) !== '') throw new Error('the swing shows a hint: ' + cage.need(now));
+for (let i = 0; i < 200; i++) frame();
+if (cage.state().tip) throw new Error('The Boss tips you before 7 s');
+for (let i = 0; i < 20; i++) frame();
+if (!cage.state().tip) throw new Error('no tip 7 s after the talk ' + JSON.stringify({ hits: cage.state().hits, a: cage.state().a, mode: cage.state().mode }));
+// Walk the way the chain is swinging, as a player would (va: the ring's speed, px/s).
 let pushes = 0;
 for (; pushes < 2000 && !cage.state().crashed; pushes++) {
   const s = cage.state();
-  keys = s.va > 0 || Math.abs(s.va) < 0.002 ? KEY.RIGHT : KEY.LEFT;
+  keys = s.va > 0 || Math.abs(s.va) < 12 ? KEY.RIGHT : KEY.LEFT;
   frame();
 }
 if (!cage.state().crashed) throw new Error('the swing never breaks the catch: ' + JSON.stringify(cage.state()));
-for (let i = 0; i < 120; i++) frame();
+for (let i = 0; i < 200 && !freed; i++) frame();
 if (!freed) throw new Error('never freed');
 // You in the cart, both ways.
 for (const r of [['cart', 10, [], 1, 0], ['cart', 10, [], 0, 1]]) {
@@ -144,4 +150,25 @@ cage.phase('gate', now, snap.camp);
 for (let i = 0; i < 90; i++) frame();
 cage.phase('trophy', now, snap.camp);
 for (let i = 0; i < 100; i++) frame();
+// The armoury's lip (knock.js): landed on it, his kick, the fall, the train, handed back; then in mid-air at him.
+const { createKnock } = await import('../site/knock.js');
+for (const air of [false, true]) {
+  const sent = [];
+  let rn = [0, 0, null, null];
+  const kn = createKnock(1, { send: (n) => sent.push(n), camp: () => ({ ck: { rn, kn: sent.includes(2) ? null : [1, +sent.includes(1)] } }), road: () => ({ x: K.LIP.x, y: K.HALL - 100, z: 1.3 }) });
+  const you = { ...hero, x: K.LIP.x + 14, y: air ? K.HALL - 30 : K.HALL, f: -1 };
+  let t = 5000;
+  for (let i = 0; i < 400 && !kn.gone(); i++) {
+    t += 33;
+    kn.hero(g, { ...you }, 1, t);
+    kn.tick(t);
+    kn.camera(t, view(K.LIP.x, K.HALL), null);
+    kn.back(g, t);
+    kn.front(g, t);
+    kn.over(g, t, view(K.LIP.x, K.HALL));
+    if (sent.includes(1)) you.y += 12;
+    if (sent.includes(1) && rn[2] === null && you.y > K.ROOF) rn = [0, 0, 1, null];
+  }
+  if (!kn.gone() || sent.join() !== '1,2') throw new Error('the lip beat never ends: ' + JSON.stringify({ ...kn.state(), sent, air }));
+}
 console.log(`cage run ok: ${shots} stretches drawn, the catch flew after ${(pushes / 30).toFixed(1)} s of swinging`);

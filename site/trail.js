@@ -3,12 +3,13 @@
 import { CLOTHES, CREAM, clothReady, GOLD, INK, clothesIcon, setWear } from './heroes.js';
 import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalPoints, ownedGear, ownsCloth, rankOf, unlockedHeroes } from './campaign.js';
 import { board, onAccountChange, signedIn } from './account.js';
-import { RUNES, ownsRune } from './campaign.js';
+import { RUNES, chestsFound, ownsRune, runeOf } from './campaign.js';
 import { runeIcon } from './runes.js';
 import { LIVES, MAFIA, MAPS, SNIPER } from './sim.js';
 import { GEAR, gearIcon, lockIcon } from './gear.js';
 import { KIT } from './art.js';
 import { mechPortrait } from './mech.js';
+import { cardFlip, drawStance, fillBossCard, rankLine } from './bosscard.js';
 
 const WORLD_H = 620;
 function seeded(n) {
@@ -982,7 +983,9 @@ function paintLand(canvas, map, done, unit) {
 
 const CAVE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20c0-8 4-14 9-14s9 6 9 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M9 20c0-4 1.4-7 3-7s3 3 3 7" fill="currentColor"/></svg>';
 const SHIELD_ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 9 11v11c0 10 6.5 17 15 20 8.5-3 15-10 15-20V11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>';
-const COIN_ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 15v18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+const TICK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10q0-5 9-5t9 5v9H3zM3 11h18M12 9v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+const COIN_ICON ='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 15v18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
 
 // tools: the client's portrait(), hero list and what to do on Play or on choosing the gear for L.
 export function createTrail(tools) {
@@ -990,11 +993,11 @@ export function createTrail(tools) {
   // The Boss (Area 2) isn't one of the heroes.
   const heroOf = (h) => (h !== MAFIA && HEROES[h]) || BOSS_INFO;
   const map = layout();
-  const scroller = $('trail-scroll');
-  const world = $('trail-world');
   const squad = $('squad');
   const diffBox = $('diff');
   let save = null;
+  // You go by your name, never "Sniper" (Adrian, Dec 9).
+  const whoName = (id) => (id === SNIPER ? save?.name || 'You' : heroOf(id).name);
   let picked = 0;
   let pickedSide = false;
   // An unbuilt stop is never cleared, and is seen only as the next one (the dev name has `done` past them all).
@@ -1018,309 +1021,78 @@ export function createTrail(tools) {
     }
   };
 
-  // The Deck (Dec 8, Adrian: "a card ... the picture a rectangle on it, not the whole one ... horizontal scroll showing maybe 5
-  // cards, the one in the middle the biggest ... real cards, 3D"): every area is a playing card, all of them in one row that turns
-  // like a carousel. The middle card faces you, biggest, tilting under the mouse with a foil shine; the rest turn away and step back.
-  // A card: its area's number in a medallion, the region, a still in a window, the boss standing out of it, a name plate, the words
-  // (the middle card holds #trail-card's words and Fight), a back with Parcademy's mark while it's locked.
+  // ---------- Home: The Lobby (Ink, Dec 10; Adrian's pick, it replaces the Deck and its List and Board views) ----------
+  // A poster for the picked area (its still, its boss in his stance, number, name, words), the face-off along its foot (you and your
+  // kit against him, the reward, Fight), the chapter's areas as tiles under it with the picked one in the middle, the progress bar.
+  // A side quest (Area 11's hidden cave) has no tile of its own: a chip on its stop's tile picks it. Layout and words mine, from the mockup.
   const KIND = { fight: 'Boss', road: 'Road', side: 'Side quest' };
-  // Dec 8, later (Adrian: "childish ... a mission paper, jittered edges, each one a little different, a few bricks on the sewer, a few
-  // rocks on Bourbon"): each card is a sheet of paper. Its torn edge, the photo's tilt, the tape and a few ink marks in a corner are
-  // seeded by the area, so every sheet differs a little and keeps its look.
-  const INK_MARKS = {
-    snow: '<path d="M20 12v16M13 16l14 8M13 24l14-8M62 26v10M57 28.5l10 5M57 33.5l10-5M4 54q30-9 56-2t36-2"/>',
-    bricks: '<path d="M6 34h26v10H6zM32 34h26v10H32zM19 44h26v10H19zM45 44h26v10H45zM58 24h26v10H58z"/>',
-    pines: '<path d="M18 52 28 14l10 38zM28 52v6M50 52l8-28 8 28zM58 52v6M74 52l6-20 6 20z"/>',
-    reeds: '<path d="M20 58q2-24-4-44M34 58q-1-20 6-38M60 58q1-16-3-30M4 58h86"/><ellipse cx="16" cy="12" rx="2.6" ry="7"/><ellipse cx="40" cy="18" rx="2.6" ry="7"/>',
-    leaves: '<path d="M14 40q10-22 30-24q-4 22-30 24zM14 40l30-24M56 52q6-16 22-18q-2 16-22 18zM56 52l22-18"/>',
-    rocks: '<path d="M6 54q2-16 14-18q12 0 16 18zM38 54q3-26 22-26q16 2 18 26zM74 54q2-8 10-9q8 2 8 9zM2 54h94"/>',
-    waves: '<path d="M4 22q8-7 16 0t16 0t16 0M24 38q8-7 16 0t16 0t16 0t16 0M8 54q8-7 16 0t16 0t16 0"/>',
-    gears: '<circle cx="28" cy="32" r="14" stroke-width="5" stroke-dasharray="4 4"/><circle cx="28" cy="32" r="6"/><circle cx="62" cy="46" r="9" stroke-width="4" stroke-dasharray="3 3"/><circle cx="62" cy="46" r="3.5"/>',
-    lanterns: '<path d="M10 4h80M26 4v8M64 4v12"/><rect x="19" y="12" width="14" height="20" rx="6"/><rect x="57" y="16" width="14" height="20" rx="6"/><path d="M26 32v6M64 36v6"/>',
-  };
-  // Areas in play order (docs: CLAUDE.md's table); 21 on take their region's.
-  const MARK_OF = [, 'snow', 'bricks', 'bricks', 'snow', 'pines', 'pines', 'reeds', 'leaves', 'rocks', 'rocks', 'waves', 'waves', 'bricks', 'waves', 'bricks', 'gears', 'gears', 'gears', 'gears', 'lanterns'];
-  const REGION_MARK = { dojo: 'leaves', academy: 'bricks' };
-  function paper(el, n) {
-    const area = STOPS[n.i].area;
-    const r = seeded(area * 97 + (n.kind === 'side' ? 41 : 7));
-    // The torn edge: points every few percent round the sheet, each nicked in a little.
-    const pts = [];
-    const edge = (x0, y0, x1, y1, nx, ny) => {
-      const k = 14 + Math.floor(r() * 8);
-      for (let j = 0; j < k; j++) {
-        const t = j / k;
-        const d = r() * (r() < 0.15 ? 1.4 : 0.7);
-        pts.push(`${(x0 + (x1 - x0) * t + nx * d).toFixed(2)}% ${(y0 + (y1 - y0) * t + ny * d * 0.7).toFixed(2)}%`);
-      }
-    };
-    edge(0, 0, 100, 0, 0, 1);
-    edge(100, 0, 100, 100, -1, 0);
-    edge(100, 100, 0, 100, 0, -1);
-    edge(0, 100, 0, 0, 1, 0);
-    el.style.setProperty('--edge', `polygon(${pts.join(',')})`);
-    el.style.setProperty('--tilt', `${((r() - 0.5) * 2.4).toFixed(2)}deg`);
-    el.style.setProperty('--tape', `${(12 + r() * 64).toFixed(1)}%`);
-    el.style.setProperty('--tape-turn', `${((r() - 0.5) * 8).toFixed(1)}deg`);
-    const mark = MARK_OF[area] ?? REGION_MARK[n.region.look] ?? 'rocks';
-    const flip = r() < 0.5 ? -1 : 1;
-    return `<i class="card-mark" aria-hidden="true"><svg viewBox="0 0 100 60" style="transform:scaleX(${flip})">${INK_MARKS[mark]}</svg></i>`;
-  }
-  const head = Object.assign(document.createElement('div'), { className: 'deck-head' });
-  scroller.append(head);
-  const card = (n, kind) => {
-    const el = Object.assign(document.createElement('div'), { className: `stop stop-${kind}` });
-    el.style.setProperty('--tint', hubTint(n.region.look)[1]);
-    el.innerHTML = `<button class="card-hit" type="button"></button>
-      <div class="card-face">
-        <header class="card-top"><span class="card-no"></span><span class="card-kind">${KIND[n.kind]}</span><span class="card-region">${n.region.name}</span></header>
-        <div class="card-art"><span class="ph-pic"></span><span class="ph-stamp"></span></div>
-        <div class="card-plate"><b class="stop-tag"></b><span class="stop-chev" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-        ${paper(el, n)}
-      </div>
-      <div class="card-back" aria-hidden="true"><span class="back-mark"></span><b class="back-no"></b></div>`;
-    n.el = el;
-    n.btn = el.querySelector('.card-hit');
-    n.pic = el.querySelector('.ph-pic');
-    n.tag = el.querySelector('.stop-tag');
-    n.no = el.querySelector('.card-no');
-    n.backNo = el.querySelector('.back-no');
-    n.stamp = el.querySelector('.ph-stamp');
-    n.btn.addEventListener('click', () => {
-      if (dragged) return;
-      onBrowse();
-      select(n.i, n.kind === 'side');
-      goTo(n, true);
-    });
-    return el;
-  };
-
-  // In play order. A side quest has no card of its own (Dec 8, Adrian: "move it with the sunken steps", every view): its stop's
-  // card, row and tile carry a small Hidden cave button (`sideChip`), shown once the stop is reached.
-  const deck = [];
-  for (const n of map.nodes) {
-    world.append(card(n, n.kind));
-    deck.push(n);
-  }
-  function sideChip(s) {
-    const chip = Object.assign(document.createElement('button'), { type: 'button', className: 'side-chip' });
-    chip.innerHTML = `${CAVE_ICON}<span></span>`;
-    chip.addEventListener('click', (e) => {
-      e.stopPropagation();
-      onBrowse();
-      select(s.i, true);
-      goTo(s.of);
-    });
-    (s.chips ??= []).push(chip);
-    return chip;
-  }
+  const SHOTS = 17;
+  const LOCK_SVG = lockIcon();
+  const tilesBox = $('lobby-tiles');
+  const nameOf = (stop) => (stop.kind === 'fight' ? (stop.name ?? MAPS[stop.map]?.name ?? heroOf(stop.hero).name) : (stop.name ?? stop.road?.name ?? 'The road'));
   const sideOf = (n) => map.sides.find((x) => x.of === n);
-  for (const s of map.sides) s.of.el.querySelector('.card-art').append(sideChip(s));
-
-  // The List (Dec 8, Adrian picked "The Contents" as an on/off view, the Deck staying the default): every area a row, grouped by
-  // region in two columns, the picked one's still and card beside them. The List button or L swaps the two; this browser remembers.
-  const pane = scroller.parentElement;
-  const rowsBox = $('trail-rows');
-  const rowsSide = rowsBox.querySelector('.rows-side');
-  const rowsPic = $('rows-pic');
-  const groups = map.spans.map((span) => {
-    const head = Object.assign(document.createElement('p'), { className: 'rows-head' });
-    head.innerHTML = `<b>${span.region.name}</b><small></small>`;
-    span.rowHead = head.lastElementChild;
-    const els = [head];
-    for (const n of deck.filter((d) => d.region === span.region)) {
-      const row = Object.assign(document.createElement('button'), { type: 'button', className: `row row-${n.kind}` });
-      row.innerHTML = '<b class="row-no"></b><span class="row-name"></span><small class="row-kind"></small><i class="row-medal"></i>';
-      row.addEventListener('click', () => {
-        onBrowse();
-        select(n.i);
-        goTo(n);
-      });
-      n.row = row;
-      const wrap = Object.assign(document.createElement('div'), { className: 'row-wrap' });
-      wrap.append(row);
-      if (sideOf(n)) wrap.append(sideChip(sideOf(n)));
-      els.push(wrap);
-    }
-    return els;
-  });
-  // The regions split between two columns, as even as whole regions allow.
-  const half = groups.flat().length / 2;
-  const cols = [document.createElement('div'), document.createElement('div')];
-  let filled = 0;
-  for (const g of groups) {
-    const c = filled + g.length / 2 <= half ? 0 : 1;
-    cols[c].append(...g);
-    if (!c) filled += g.length;
-  }
-  for (const c of cols) c.className = 'rows-col';
-  rowsBox.prepend(...cols);
-  // The Board (Dec 8, Adrian: "try adding the board too"): the third view, a column per region, every area a tile with its still,
-  // the picked one's still and card along the foot (the list's panel, moved there).
-  const boardBox = $('trail-board');
-  const boardFoot = boardBox.querySelector('.board-foot');
-  const boardCols = map.spans.map((span) => {
-    const col = Object.assign(document.createElement('div'), { className: 'board-col' });
-    col.innerHTML = `<p class="board-head"><b>${span.region.name}</b><small></small></p>`;
-    span.boardHead = col.querySelector('small');
-    for (const n of deck.filter((d) => d.region === span.region)) {
-      const tile = Object.assign(document.createElement('button'), { type: 'button', className: `board-tile board-${n.kind}` });
-      tile.innerHTML = '<img alt="" hidden><canvas width="256" height="144" hidden></canvas><b class="bt-no"></b><span class="bt-bar"><span class="bt-name"></span><small class="bt-kind"></small><i class="row-medal"></i></span><em class="bt-next">Next</em>';
-      tile.addEventListener('click', () => {
-        onBrowse();
-        select(n.i);
-        goTo(n);
-      });
-      n.tile = tile;
-      const wrap = Object.assign(document.createElement('div'), { className: 'tile-wrap' });
-      wrap.append(tile);
-      if (sideOf(n)) wrap.append(sideChip(sideOf(n)));
-      col.append(wrap);
-    }
-    return col;
-  });
-  boardBox.prepend(...boardCols);
-
-  const VIEW = 'parcade-home-view';
-  const VIEWS = ['cards', 'list', 'board'];
-  let view = 'cards';
-  try {
-    view = VIEWS.includes(localStorage.getItem(VIEW)) ? localStorage.getItem(VIEW) : 'cards';
-  } catch {}
-  // The list and the board both lay the picked area's card flat in a panel, not on a sheet of the Deck.
-  const flat = () => view !== 'cards';
-  const MOVE_KEYS = { cards: '<kbd>A</kbd><kbd>D</kbd>', list: '<kbd>W</kbd><kbd>S</kbd>', board: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>' };
-  function setView(v) {
-    view = v;
-    pane.classList.toggle('rows', v === 'list');
-    pane.classList.toggle('board', v === 'board');
-    for (const b of $('trail-view').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
-    $('hub-legend').innerHTML = `${MOVE_KEYS[v]} move <kbd>J</kbd> open <kbd>L</kbd> view <kbd>E</kbd> bag`;
-    (v === 'board' ? boardFoot : rowsBox).append(rowsSide);
-    try {
-      localStorage.setItem(VIEW, v);
-    } catch {}
-    if (!save) return;
-    const inPane = pane.contains(document.activeElement) || document.activeElement === document.body;
-    select(picked, pickedSide);
-    if (v === 'cards') arrange();
-    const on = pane.querySelector({ cards: '.card-hit.picked', list: '.row.picked', board: '.board-tile.picked' }[v]);
-    if (inPane) on?.focus({ preventScroll: true });
-  }
-  for (const b of $('trail-view').querySelectorAll('button')) b.addEventListener('click', () => setView(b.dataset.view));
-  setView(view);
-  // The still beside the list: the area's, or the boss (on a road the hero you're locked to) while there's none; dark till reached.
-  function showRowsPic(node, seen) {
-    const stop = STOPS[node.i];
-    const [img, can, no] = rowsPic.children;
-    const shot = seen && stop.area <= SHOTS ? `shots/area-${stop.area}.jpg` : '';
-    img.hidden = !shot;
-    if (shot && !img.src.endsWith(shot)) img.src = shot;
-    const blank = seen && !shot;
-    can.hidden = !blank;
-    if (blank) face(can, node.kind === 'fight' ? stop.hero : stop.as, false, undefined, node.kind === 'fight' && !!stop.mech);
-    no.textContent = seen ? '' : stop.area;
-  }
-
-  // The list along the top: one slot per name, grouped by region. A slot jumps the map to its stop.
-  let lastRegion = null;
   for (const n of map.nodes) {
-    if (n.kind !== 'fight') continue;
-    const slot = document.createElement('button');
-    slot.type = 'button';
-    slot.className = `list-slot${n.region === lastRegion ? '' : ' region-start'}`;
-    lastRegion = n.region;
-    n.slotArt = document.createElement('canvas');
-    n.slotArt.width = n.slotArt.height = 64;
-    slot.append(n.slotArt);
-    slot.addEventListener('click', () => {
+    const tile = Object.assign(document.createElement('button'), { type: 'button', className: `lb-tile lb-${n.kind}` });
+    tile.innerHTML = `<img alt="" decoding="async" loading="lazy" hidden><span class="lb-tile-lock">${LOCK_SVG}</span><span class="lb-tile-words"><b class="num"></b><span></span></span><i class="lb-tile-medal"></i>`;
+    tile.addEventListener('click', () => {
       onBrowse();
       select(n.i);
-      goTo(n, true);
     });
-    $('trail-list').append(slot);
-    n.slot = slot;
+    n.tile = tile;
+    const side = sideOf(n);
+    if (side) {
+      const chip = Object.assign(document.createElement('button'), { type: 'button', className: 'lb-side', textContent: side.name });
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onBrowse();
+        select(n.i, true);
+      });
+      side.chip = chip;
+      n.sideChip = chip;
+    }
+    tilesBox.append(tile);
+    if (n.sideChip) tilesBox.append(n.sideChip);
   }
+  const bar = map.nodes.map(() => document.createElement('i'));
+  $('lb-bar').append(...bar);
 
-  // The hero's colour on the card's reward row: on its box and the name beside it.
-  const whoTone = (t) => {
-    $('trail-who').className = `well tone-${t}`;
-    $('trail-who').parentElement.className = `hub-card-who tone-${t}`;
-  };
-
-  // A side quest's panel (Nov 27): its own name and tip, no progress, open once its stop is reached.
-  function showSide(i, node) {
-    const stop = STOPS[i];
-    const road = stop.road.then;
-    const can = canPlay(i, save.done);
-    const status = $('trail-status');
-    status.textContent = can ? 'Side quest' : 'Locked';
-    status.className = can ? 'status-next' : 'status-locked';
-    $('trail-area').textContent = `Area ${stop.area} · ${node.region.name}`;
-    $('trail-name').textContent = road.name;
-    $('trail-text').textContent = can ? road.tip : `Reach Area ${stop.area} to find it.`;
-    const facts = can ? ['Side quest', `${road.checks.length} flag${road.checks.length === 1 ? "" : "s"}`] : [];
-    $('trail-facts').replaceChildren(...facts.map((text) => Object.assign(document.createElement('span'), { className: 'well', textContent: text })));
-    const shown = stop.as;
-    face($('trail-who-art'), shown, !can, gunFor(shown));
-    whoTone(can ? toneOf(heroOf(shown)) : 'none');
-    $('trail-who-label').textContent = 'Locked to';
-    $('trail-who-name').textContent = can ? heroOf(shown).name : 'Unknown';
-    const go = $('trail-go');
-    go.disabled = !can;
-    go.textContent = can ? 'Run' : 'Locked';
-    go.insertAdjacentHTML('beforeend', ' <kbd>J</kbd>');
-    placeCard(node, can);
-  }
-
-  // The area's words and Fight (Dec 7) live in the picked card since Dec 8; an area you haven't reached shows none.
-  const SHOTS = 17;
-  function placeCard(node, show) {
-    const words = $('trail-card');
-    // The list always shows the card: a locked area's says so.
-    words.hidden = !show && !flat();
-    for (const n of deck) n.el.classList.toggle('open', show && n.el === node.el);
-    if (flat()) {
-      rowsSide.append(words);
-      showRowsPic(node, show);
-    } else if (show) node.el.querySelector('.card-face').append(words);
-  }
-
-  // The carousel: each card placed by how far it is from the middle one. Seven show; the rest wait, unpainted, off to the sides.
-  let focus = 0;
-  function arrange() {
-    const w = deck[focus]?.el.offsetWidth || 1;
-    const SLOT = [0, 0.96, 1.7, 2.3, 2.75];
-    deck.forEach((n, i) => {
-      const k = i - focus;
-      const a = Math.min(Math.abs(k), 4);
-      const side = Math.sign(k);
-      const el = n.el;
-      el.classList.toggle('far', a > 3);
-      el.style.zIndex = String(10 - a);
-      el.style.setProperty('--shade', String([0, 0.58, 0.74, 0.86, 1][a]));
-      el.style.transform = `translate(-50%, -50%) translateX(${side * SLOT[a] * w}px) translateZ(${-a * 150}px) rotateY(${-side * [0, 22, 30, 36, 40][a]}deg) scale(${[1, 0.84, 0.72, 0.62, 0.54][a]})`;
+  // Seven tiles show, the picked one in the middle where it can (so its neighbours always show for A and D).
+  function placeTiles() {
+    const at = map.nodes.findIndex((n) => n.i === picked);
+    const first = Math.max(0, Math.min(map.nodes.length - 7, at - 3));
+    map.nodes.forEach((n, k) => {
+      const show = k >= first && k < first + 7;
+      n.tile.hidden = !show;
+      if (n.sideChip) n.sideChip.hidden = !show || !canPlay(n.i, save.done);
+      n.tile.classList.toggle('picked', n.i === picked && !pickedSide);
+      n.sideChip?.classList.toggle('picked', n.i === picked && pickedSide);
     });
-    renderWindow();
   }
 
-  function goTo(node) {
-    const at = deck.findIndex((n) => n.el === node.el);
-    if (at < 0) return;
-    focus = at;
-    arrange();
+  // The poster's boss, drawn once per pick (and again when the screen changes size).
+  let posterHero = null;
+  function drawPosterBoss() {
+    const c = $('lb-boss');
+    c.hidden = posterHero === null;
+    if (posterHero === null || !c.getClientRects().length) return;
+    drawStance(c, posterHero.hero, { mech: posterHero.mech, flip: !cardFlip(posterHero.hero) });
   }
 
-  // One card along, as a click on it would.
-  function step(d) {
-    const n = deck[Math.max(0, Math.min(deck.length - 1, focus + d))];
-    if (n.el === deck[focus].el) return;
-    onBrowse();
-    select(n.i, n.kind === 'side');
-    goTo(n);
+  // Your kit's three cells along the foot: K, L and the rune, the key on each.
+  function fillLobbyKit() {
+    const cell = (art, key) => `<span class="lb-cell">${art}${key ? `<kbd>${key}</kbd>` : ''}</span>`;
+    const gear = (h) => (h === null || h === undefined ? lockIcon() : gearIcon(h));
+    const rune = runeOf(save);
+    $('lb-kit').innerHTML = cell(gear(save.gearK), 'K') + cell(gear(save.gear), 'L') + cell('', '');
+    const stone = $('lb-kit').lastElementChild;
+    if (rune) {
+      const c = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
+      runeIcon(c, rune);
+      stone.append(c);
+    } else stone.innerHTML = lockIcon();
   }
 
-  // side: the side quest's spur under stop i (Area 11's hidden cave) rather than the stop.
+  // The picked area on the poster and its foot. side: the side quest's spur under stop i (Area 11's hidden cave) rather than the stop.
   function select(i, side = false) {
     picked = i;
     pickedSide = side && map.sides.some((s) => s.i === i);
@@ -1328,63 +1100,60 @@ export function createTrail(tools) {
       try {
         localStorage.setItem(DEV_AT, i);
       } catch {}
-    let node = null;
-    for (const n of map.nodes) {
-      const on = n.i === i;
-      n.el.classList.toggle('picked', on && !pickedSide);
-      n.btn.classList.toggle('picked', on && !pickedSide);
-      n.row.classList.toggle('picked', on && !pickedSide);
-      n.tile.classList.toggle('picked', on && !pickedSide);
-      n.slot?.classList.toggle('picked', on);
-      if (on) node = n;
-    }
-    for (const s of map.sides) for (const c of s.chips) c.classList.toggle('picked', pickedSide && s.i === i);
-    node.slot?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (view === 'list') node.row.scrollIntoView({ block: 'nearest' });
-    if (view === 'board') node.tile.scrollIntoView({ block: 'nearest' });
-    const span = map.spans.find((x) => x.region === node.region);
-    head.style.setProperty('--tint', hubTint(node.region.look)[1]);
-    head.innerHTML = `<b>${node.region.name}</b><small>${span.countText ?? ''}</small>`;
-    world.style.setProperty('--tint', hubTint(node.region.look)[1]);
-    if (pickedSide) return showSide(i, node);
+    placeTiles();
     const stop = STOPS[i];
     const can = canPlay(i, save.done);
     const seen = seenAt(i);
-    const fight = stop.kind === 'fight';
+    const fight = stop.kind === 'fight' && !pickedSide;
     const boss = fight && seen ? heroOf(stop.hero) : null;
-
-    const status = $('trail-status');
-    const state = beat(i) ? 'Cleared' : !seen ? 'Locked' : !stop.open ? 'Soon' : 'Next';
-    const medal = fight && beat(i) ? save.medals[stop.hero] : null;
-    status.textContent = medal ? `${DIFFICULTIES[medal].medal}: cleared on ${DIFFICULTIES[medal].label}` : state;
-    status.className = medal ? `medal-${medal}` : `status-${state.toLowerCase()}`;
-    $('trail-area').textContent = `Area ${stop.area} · ${node.region.name}`;
-    $('trail-name').textContent = fight ? (boss ? (stop.name ?? boss.full) : 'Unknown') : (stop.name ?? stop.road?.name ?? 'The road');
-    $('trail-text').textContent = !seen
-      ? 'Clear the earlier areas to open this one.'
-      : !stop.open
-        ? 'This area is on the way.'
-        : fight && stop.also != null
-          ? `Walk to their shrine and defeat ${stop.name} together.`
-          : fight
-          ? `Defeat ${boss.full} and absorb the power of ${boss.skill}.`
-          : `${stop.road.tip}${stop.road.checks.length ? ' Reach the gate at the far end.' : ''}`;
-    const facts = !can ? [] : fight ? (stop.also != null ? ['1 v 2', `${stop.lives} lives each`, MAPS[stop.map].name] : ['1 v 1', `${LIVES} lives each`, MAPS[stop.map].name]) : stop.road.checks.length ? [`${stop.road.checks.length} flag${stop.road.checks.length === 1 ? "" : "s"}`, 'Fall: back to last flag'] : [];
-    $('trail-facts').replaceChildren(...facts.map((text) => Object.assign(document.createElement('span'), { className: 'well', textContent: text })));
-
-    // The right box: what you win at a fight, who you're locked to on a road.
+    const road = pickedSide ? stop.road.then : stop.road;
+    const state = pickedSide ? (can ? 'Side quest' : 'Locked') : beat(i) ? 'Cleared' : !seen ? 'Locked' : !stop.open ? 'Soon' : fight ? 'Next fight' : 'Next road';
+    $('lb-stamp').textContent = state;
+    $('lb-stamp').className = `lb-stamp${state.startsWith('Next') || state === 'Side quest' ? ' gold' : ''}`;
+    $('lb-no').textContent = stop.area;
+    const known = pickedSide ? can : seen;
+    $('trail-name').textContent = !known ? 'Locked' : pickedSide ? road.name : nameOf(stop);
+    $('trail-name').classList.toggle('ink-kv', misreads($('trail-name').textContent));
+    $('trail-text').textContent = pickedSide
+      ? can
+        ? road.tip
+        : `Reach Area ${stop.area} to find it.`
+      : !seen
+        ? 'Clear the earlier areas to open this one.'
+        : !stop.open
+          ? 'This area is on the way.'
+          : fight && stop.also != null
+            ? `Walk to their shrine and defeat ${stop.name} together.`
+            : fight
+              ? `Defeat ${boss.full} and absorb the power of ${boss.skill}.`
+              : `${stop.road.tip}${stop.road.checks.length ? ' Reach the gate at the far end.' : ''}`;
+    // The still, once reached and there is one (site/shots); dark and locked till then.
+    const shot = known && stop.area <= SHOTS ? `shots/area-${stop.area}.jpg` : '';
+    const still = $('lb-still');
+    still.hidden = !shot;
+    if (shot && !still.src.endsWith(shot)) still.src = shot;
+    $('lb-lock').hidden = known;
+    $('lobby').classList.toggle('locked', !known);
+    posterHero = fight && seen ? { hero: stop.hero, mech: !!stop.mech } : null;
+    drawPosterBoss();
+    // The foot: VS him on a fight; on a road, the road and who your K is locked to.
+    $('lb-vs').textContent = fight ? 'VS' : pickedSide ? 'Side' : 'Road';
+    const foe = $('lb-foe-name');
+    foe.textContent = !known ? 'Unknown' : fight ? (stop.mech ? `Mech ${boss.name}` : (stop.who ?? boss.name)) : road.name;
+    foe.classList.toggle('red', fight && known);
+    foe.classList.toggle('ink-kv', misreads(foe.textContent));
+    const rank = fight && known ? rankLine(stop.hero) : '';
+    $('lb-foe-sub').textContent = !known ? '' : fight ? [boss.title, rank].filter(Boolean).join(' · ') : road.checks?.length ? `${road.checks.length} flag${road.checks.length === 1 ? '' : 's'} · a fall puts you back at the last` : KIND[pickedSide ? 'side' : stop.kind];
     const shown = fight ? stop.hero : stop.as;
-    const known = fight ? seen : can;
-    face($('trail-who-art'), shown, !known, gunFor(shown));
-    whoTone(known ? toneOf(heroOf(shown)) : 'none');
-    $('trail-who-label').textContent = fight ? 'Reward' : stop.own ? 'Your own gear' : 'Locked to';
-    $('trail-who-name').textContent = !known ? 'Unknown' : fight ? heroOf(shown).skill : heroOf(shown).name;
-
+    $('lb-win').hidden = !known || shown == null;
+    if (known && shown != null) {
+      $('lb-win-art').innerHTML = gearIcon(shown);
+      $('trail-who-label').textContent = fight ? 'Win' : stop.own ? 'Your own gear' : 'K locked to';
+      $('trail-who-name').textContent = GEAR[shown][1];
+    }
     const go = $('trail-go');
     go.disabled = !can;
-    go.textContent = !can ? (seen ? 'Soon' : 'Locked') : fight ? (beat(i) ? 'Fight again' : 'Fight') : beat(i) ? 'Run again' : 'Run';
-    go.insertAdjacentHTML('beforeend', ' <kbd>J</kbd>');
-    placeCard(node, seen);
+    go.textContent = !can ? (seen ? 'Soon' : 'Locked') : fight ? (beat(i) ? 'Fight again' : 'Fight') : beat(i) && !pickedSide ? 'Run again' : 'Run';
   }
 
   // Your face at the top bar's far right, in what you wear.
@@ -1399,130 +1168,49 @@ export function createTrail(tools) {
     g.drawImage(avatarBody, 18, 17, 32, 32, 0, 0, c.width, c.height);
   };
 
-  // A row of the list and a tile of the board. shot: the still's path; face: who stands in for a still that isn't there yet.
-  function fillRow(n, area, name, kind, label, shot = '', face2 = null) {
-    const [no, nm, kd] = n.row.children;
-    no.textContent = area;
-    nm.textContent = name;
-    kd.textContent = kind;
-    n.row.setAttribute('aria-label', label);
-    const [img, can, tno, bar] = n.tile.children;
-    tno.textContent = area;
-    bar.children[0].textContent = name;
-    bar.children[1].textContent = kind;
-    n.tile.setAttribute('aria-label', label);
-    img.hidden = !shot;
-    if (shot && !img.src.endsWith(shot)) img.src = shot;
-    can.hidden = !face2;
-    if (face2) face(can, ...face2);
-  }
-
   function refresh() {
-    $('trail-diff').className = `hub-chip medal-${save.diff ?? 'medium'}`;
-    $('trail-diff').innerHTML = `${SHIELD_ICON}<small>Difficulty</small>${DIFFICULTIES[save.diff ?? 'medium'].label}`;
+    const diff = save.diff ?? 'medium';
+    $('trail-diff').className = `hub-chip medal-${diff}`;
+    $('trail-diff').innerHTML = `<i class="lb-gem"></i><span>${DIFFICULTIES[diff].label}</span>`;
     drawAvatar();
-    $('hub-coins').innerHTML = `${COIN_ICON}${(save.coins ?? 0).toLocaleString('en')}`;
+    $('hub-coins').innerHTML = `<i class="lb-coin"></i>${(save.coins ?? 0).toLocaleString('en')}`;
     $('hub-dev').hidden = !isDev(save);
-    renderMini();
+    // You along the foot: your name, your rank from your medals.
+    $('lb-you-name').textContent = save.name || 'You';
+    $('lb-you-name').classList.toggle('ink-kv', misreads(save.name || 'You'));
+    const points = medalPoints(save);
+    const r = rankOf(points);
+    $('lb-you-gem').className = `lb-gem${r ? ` medal-${r.tier}` : ''}`;
+    $('lb-you-rank').textContent = `${r ? r.label : 'Unranked'} · ${points} pt${points === 1 ? '' : 's'}`;
+    fillLobbyKit();
+    // The tiles: the still once reached, the boss beaten greyed with his medal's gem, the rest dark under a lock.
     for (const n of map.nodes) {
-      if (n.kind === 'camp') {
-        face(n.face, ROSTER[0]);
-        n.tag.textContent = HEROES[ROSTER[0]].name;
-        n.no.textContent = 'Start';
-      } else {
-        const stop = STOPS[n.i];
-        const beaten = beat(n.i);
-        const current = n.i === save.done;
-        for (const el of [n.el, n.slot, n.row, n.tile]) {
-          if (!el) continue;
-          el.classList.toggle('beaten', beaten);
-          el.classList.toggle('current', current);
-          el.classList.toggle('locked', !beaten && !current);
-          if (n.kind === 'fight') for (const tier of Object.keys(DIFFICULTIES)) el.classList.toggle(`medal-${tier}`, save.medals[stop.hero] === tier);
-        }
-        const seen = beaten || current;
-        // The still, once the area's been reached and there is one (site/shots); face down till then.
-        const shot = seen && stop.area <= SHOTS ? `shots/area-${stop.area}.jpg` : '';
-        let img = n.pic.querySelector('img');
-        if (shot && !img) img = n.pic.appendChild(Object.assign(document.createElement('img'), { alt: '', decoding: 'async', loading: 'lazy' }));
-        if (img) img.hidden = !shot;
-        if (shot && !img.src.endsWith(shot)) img.src = shot;
-        // Reached with no still yet: the boss, or on a road the hero you're locked to, stands in the frame instead.
-        const blank = seen && !shot;
-        n.el.classList.toggle('blank', blank);
-        if (blank) {
-          n.stand ??= n.pic.appendChild(Object.assign(document.createElement('canvas'), { width: 256, height: 144 }));
-          face(n.stand, n.kind === 'fight' ? stop.hero : stop.as, false, undefined, n.kind === 'fight' && !!stop.mech);
-        }
-        if (n.stand) n.stand.hidden = !blank;
-        n.no.textContent = n.backNo.textContent = stop.area;
-        if (n.kind === 'fight') {
-          face(n.slotArt, stop.hero, !seen, undefined, !!stop.mech);
-          const who = stop.name ?? heroOf(stop.hero).name;
-          n.tag.textContent = seen ? who : 'Unknown';
-          // A boss who gets away (Area 13) is never stamped down.
-          n.stamp.textContent = beaten ? (stop.flees ? 'Escaped' : 'Defeated') : '';
-          n.stamp.classList.toggle('away', !!stop.flees);
-          n.el.classList.toggle('struck', beaten && !stop.flees);
-          n.slot.setAttribute('aria-label', `${seen ? who : `Area ${stop.area}`}${beaten ? ', cleared' : current ? ', next' : ', locked'}`);
-        } else n.tag.textContent = seen ? (stop.name ?? stop.road?.name ?? 'The road') : 'Unknown';
-        n.btn.setAttribute('aria-label', `Area ${stop.area}: ${n.tag.textContent}${beaten ? ', cleared' : current ? ', next' : ', locked'}`);
-        fillRow(n, stop.area, seen ? n.tag.textContent : 'Locked', seen ? KIND[n.kind] : '', n.btn.getAttribute('aria-label'), shot, blank ? [n.kind === 'fight' ? stop.hero : stop.as, false, undefined, n.kind === 'fight' && !!stop.mech] : null);
-      }
+      const stop = STOPS[n.i];
+      const beaten = beat(n.i);
+      const current = n.i === save.done;
+      const seen = beaten || current;
+      const won = n.kind === 'fight' && beaten && !stop.flees;
+      const tile = n.tile;
+      tile.classList.toggle('won', won);
+      tile.classList.toggle('current', current);
+      tile.classList.toggle('locked', !seen);
+      const [img, , words, medal] = tile.children;
+      const shot = seen && stop.area <= SHOTS ? `shots/area-${stop.area}.jpg` : '';
+      img.hidden = !shot;
+      if (shot && !img.src.endsWith(shot)) img.src = shot;
+      words.children[0].textContent = stop.area;
+      words.children[1].textContent = seen ? nameOf(stop) : '';
+      const m = won ? save.medals[stop.hero] : null;
+      medal.className = `lb-tile-medal${DIFFICULTIES[m] ? ` medal-${m}` : ''}`;
+      tile.setAttribute('aria-label', `Area ${stop.area}: ${seen ? nameOf(stop) : 'locked'}${beaten ? ', cleared' : current ? ', next' : ''}`);
     }
-    for (const s of map.sides) {
-      const can = canPlay(s.i, save.done);
-      for (const c of s.chips) {
-        c.hidden = !can;
-        c.lastElementChild.textContent = s.name;
-        c.setAttribute('aria-label', `Side quest: ${s.name}`);
-      }
-    }
-    for (const s of map.spans) {
-      // A boss who got away (Area 13) hasn't fallen.
-      const fights = map.nodes.slice(s.first, s.last + 1).filter((n) => n.kind === 'fight' && !STOPS[n.i].flees);
-      // Every boss here gets away: no count, rather than "0 of 0 fallen".
-      s.countText = fights.length ? `${fights.filter((n) => beat(n.i)).length} of ${fights.length} fallen` : '';
-      s.rowHead.textContent = s.boardHead.textContent = s.countText;
-    }
-  }
-
-  // The strip along the map's foot: every area, the stretch in view, where you are.
-  const mini = $('hub-mini');
-  const ticks = STOPS.map((s) => {
-    const t = document.createElement('i');
-    if (s.kind === 'fight') t.className = 'f';
-    return t;
-  });
-  mini.firstElementChild.append(...ticks);
-  function renderMini() {
-    ticks.forEach((t, i) => {
-      t.classList.toggle('d', beat(i));
-      t.classList.toggle('c', i === save.done);
+    const doneCount = Math.min(save.done, STOPS.length);
+    $('lb-progress-text').textContent = `Chapter 1 · ${doneCount} of ${STOPS.length}`;
+    bar.forEach((t, k) => {
+      const i = map.nodes[k].i;
+      t.className = beat(i) ? 'd' : i === save.done ? 'c' : '';
     });
-    renderWindow();
   }
-  // The stretch of the strip in view, and a chip back to where you are when its card is out of sight.
-  function renderWindow() {
-    if (!save) return;
-    const win = mini.lastElementChild;
-    const at = deck[focus]?.i ?? 0;
-    win.style.left = `${(Math.max(0, at - 2) / STOPS.length) * 100}%`;
-    win.style.width = `${(5 / STOPS.length) * 100}%`;
-    const now = deck.findIndex((n) => n.kind !== 'side' && n.i === Math.min(save.done, STOPS.length - 1));
-    const edge = $('hub-edge');
-    const off = now < 0 ? '' : now < focus - 2 ? 'left' : now > focus + 2 ? 'right' : '';
-    edge.hidden = !off;
-    if (!off) return;
-    const stop = STOPS[deck[now].i];
-    edge.className = `hub-edge ${off}`;
-    edge.textContent = `Area ${stop.area} · ${stop.kind === 'fight' ? (stop.name ?? heroOf(stop.hero).name) : (stop.name ?? stop.road?.name ?? 'The road')}`;
-  }
-  $('hub-edge').addEventListener('click', () => {
-    const node = map.nodes.find((n) => n.i === Math.min(save.done, STOPS.length - 1));
-    select(node.i);
-    goTo(node, true);
-  });
 
   // The modes along the top. The map is the Chapter 1 pane; PvP and Practice have their own.
   const hub = $('trail');
@@ -1543,6 +1231,20 @@ export function createTrail(tools) {
     menu.hidden = !menu.hidden;
     $('hub-dev-open').setAttribute('aria-expanded', String(!menu.hidden));
   });
+  // The home page's look, Valorant / Hollow Knight / the old Ink (Dec 10, his two to choose from; lobby-looks.css).
+  const LOOKS = { v: 'Valorant', hk: 'Hollow Knight', ink: 'Ink' };
+  const lookLabel = () => ($('trail-look').textContent = `Look: ${LOOKS[document.documentElement.dataset.look]}`);
+  lookLabel();
+  $('trail-look').addEventListener('click', () => {
+    const keys = Object.keys(LOOKS);
+    const look = keys[(keys.indexOf(document.documentElement.dataset.look) + 1) % keys.length];
+    document.documentElement.dataset.look = look;
+    try {
+      localStorage.setItem('parcade-look', look);
+    } catch {}
+    lookLabel();
+    drawPosterBoss();
+  });
 
   // ---------- Your bag (Adrian, Nov 8): opened by Fight, by E, or by the Bag button ----------
   // You always look like the Sniper. The bag holds his rifle and the gear of every boss you've absorbed, and only that: gear you haven't taken stays out of sight.
@@ -1553,6 +1255,9 @@ export function createTrail(tools) {
   let slot = 'l';
   // Opened for a fight (Fight X) or just to look and swap (Done).
   let forFight = false;
+  // Opened mid-fight or mid-road (Dec 10, Adrian): `ingame` is the call back on close; `lockedL` the road's L when it's locked.
+  let ingame = null;
+  let lockedL = null;
 
   function fillSquadSlot(el, g, on) {
     el.classList.toggle('empty', g === null);
@@ -1563,25 +1268,38 @@ export function createTrail(tools) {
   }
 
   // The card under the slots describes `g`, the gear you're on.
+  // What each slot really holds: a road's locked L wins, and gear on K equal to it puts the rifle back on K (campaign.js `loadout`). The
+  // Pass (lockedL SNIPER) keeps the plain rifle on K and nothing on L.
+  const allLocked = () => lockedL === SNIPER;
+  const inK = () => (allLocked() || (lockedL !== null && save.gearK === lockedL) ? SNIPER : save.gearK);
+  const inL = () => (allLocked() ? null : lockedL ?? (save.gear === inK() ? null : save.gear));
   function showGear(g) {
-    fillSquadSlot($('squad-k'), save.gearK, slot === 'k');
-    fillSquadSlot($('squad-l'), save.gear, slot === 'l');
-    const shown = g ?? save.gearK;
-    const hero = heroOf(shown);
-    $('squad-skill').innerHTML = `<span class="card-icon">${gearIcon(shown)}</span>`;
-    $('squad-skill').append(GEAR[shown][1]);
-    $('squad-text').textContent = hero.text;
-    $('squad-cd').textContent = `${hero.skill} · ${hero.cd} · from ${hero.full}`;
+    fillSquadSlot($('squad-k'), inK(), slot === 'k');
+    fillSquadSlot($('squad-l'), inL(), slot === 'l');
+    $('squad-k').classList.toggle('locked', allLocked());
+    $('squad-l').classList.toggle('locked', lockedL !== null);
+    const shown = g ?? inK() ?? inL();
+    // The piece: its name in Tourney, its skill and wait in gold, what it does, its line, and whose it was (Ink, the mockup's).
+    const [, name, skill, cd, , text, line] = GEAR[shown];
+    $('squad-skill').innerHTML = `<span class="card-icon">${gearIcon(shown)}</span><span class="squad-skill-words"><b></b><small></small></span>`;
+    $('squad-skill').querySelector('b').textContent = name;
+    $('squad-skill').querySelector('small').textContent = `${skill} · ${cd}`;
+    $('squad-text').textContent = text;
+    // Whose it was and where: Big Juno's grenades come off his road fight in Area 1 (`brute`), every other piece off its boss's stop.
+    const from = shown === MAFIA ? STOPS.find((st) => st.road?.brute) : STOPS.find((st) => st.kind === 'fight' && st.hero === shown);
+    $('squad-cd').innerHTML = '';
+    $('squad-cd').append(Object.assign(document.createElement('i'), { textContent: line ?? '' }), ...(from && shown !== SNIPER ? [Object.assign(document.createElement('span'), { textContent: `From ${GEAR[shown][0]} · Area ${from.area}` })] : []));
     for (const tile of $('squad-roster').children) {
       const h = Number(tile.dataset.h);
       tile.classList.toggle('browsing', h === g);
-      tile.classList.toggle('on-k', h === save.gearK);
-      tile.classList.toggle('on-l', h === save.gear);
+      tile.classList.toggle('on-k', h === inK());
+      tile.classList.toggle('on-l', h === inL());
     }
   }
 
   // Gear into the picked slot. Already in the other one, the two swap; K is never left empty.
   function equip(h) {
+    if (allLocked() || h === lockedL) return (showGear(h), ($('squad-cd').textContent = allLocked() ? 'Gear stays as it is on this road.' : 'L stays locked on this road.'));
     const k = slot === 'k' ? h : save.gearK === h ? save.gear : save.gearK;
     const l = slot === 'l' ? h : save.gear === h ? save.gearK : save.gear;
     if (k === null || (k === save.gearK && l === save.gear)) return showGear(h);
@@ -1590,6 +1308,7 @@ export function createTrail(tools) {
   }
 
   function pickSlot(s) {
+    if (lockedL !== null && (s === 'l' || allLocked())) return ($('squad-cd').textContent = allLocked() ? 'Gear stays as it is on this road.' : 'L stays locked on this road.');
     slot = s;
     showGear(null);
   }
@@ -1600,7 +1319,7 @@ export function createTrail(tools) {
     forFight = fight;
     // Opened from the home page it's the Loadout (Dec 8, Adrian: no dock, the bag a full screen with the Sniper large in the middle).
     squad.classList.toggle('loadout', !fight);
-    slot = 'l';
+    slot = lockedL === null ? 'l' : 'k';
     const stop = STOPS[picked];
     const foe = fight ? heroOf(stop.hero) : null;
     $('squad-area').hidden = !fight;
@@ -1618,6 +1337,7 @@ export function createTrail(tools) {
     setTab('gear');
     setBehind(true);
     squad.hidden = false;
+    drawYou();
     focusRoster();
   }
 
@@ -1630,7 +1350,8 @@ export function createTrail(tools) {
   const hasCloth = (k, i) => clothReady(k, i) && (lendAll || isDev(save) || ownsCloth(save.closet, k, i));
   let tab = 'gear';
 
-  const drawYou = () => face($('squad-you'), SNIPER, false, gunFor(SNIPER));
+  // You in your poster stance (the kneeling shot, Ink Dec 10), in what you wear; drawn at its size on screen, so only while it shows.
+  const drawYou = () => !squad.hidden && drawStance($('squad-you'), SNIPER);
 
   function showCloth(k, i) {
     const item = CLOTHES[k][i];
@@ -1650,10 +1371,47 @@ export function createTrail(tools) {
   function wearCloth(k, i) {
     if (hasCloth(k, i) && save.wear[k] !== i) save = onWear({ ...save.wear, [k]: i });
     showCloth(k, i);
+    fillParts();
+  }
+
+  // The parts down the left (Ink, Dec 10): each with the piece you wear in it; one picked, its pieces in the grid.
+  const PART = { cap: 'Head', eyes: 'Eyes', top: 'Torso', bot: 'Legs', cape: 'Cape', back: 'Pack' };
+  let dressPart = 'cap';
+  function fillParts() {
+    $('squad-parts').replaceChildren(
+      ...Object.keys(CLOTHES).map((k) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: `squad-part${k === dressPart ? ' on' : ''}` });
+        b.dataset.k = k;
+        const art = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
+        const worn = save.wear[k];
+        if (worn !== undefined && worn !== null && CLOTHES[k][worn]) clothesIcon(art, k, worn);
+        const words = document.createElement('span');
+        words.append(Object.assign(document.createElement('small'), { textContent: PART[k] ?? SLOT_NAME[k] }), Object.assign(document.createElement('b'), { textContent: CLOTHES[k][worn]?.name ?? 'None' }));
+        b.append(Object.assign(document.createElement('span'), { className: 'squad-part-art' }), words);
+        b.firstChild.append(art);
+        b.addEventListener('click', () => {
+          dressPart = k;
+          fillParts();
+          $('squad-roster').replaceChildren(...clothTiles());
+          showCloth(k, save.wear[k] ?? 0);
+        });
+        return b;
+      }),
+    );
+  }
+  // Your rune on the right while you dress.
+  function fillRuneCard() {
+    const card = $('squad-rune-card');
+    const id = runeOf(save);
+    const can = card.querySelector('canvas');
+    can.getContext('2d').clearRect(0, 0, can.width, can.height);
+    if (id) runeIcon(can, id);
+    card.querySelector('b').textContent = id ? RUNES[id].name : 'None';
+    card.querySelector('p').textContent = id ? RUNES[id].line : 'Find one in a rune chest.';
   }
 
   function clothTiles() {
-    return Object.entries(CLOTHES).flatMap(([k, items]) =>
+    return Object.entries(CLOTHES).filter(([k]) => k === dressPart).flatMap(([k, items]) =>
       items.map((item, i) => {
         const mine = hasCloth(k, i);
         const tile = document.createElement('button');
@@ -1679,7 +1437,8 @@ export function createTrail(tools) {
     const mine = ownsRune(save, id);
     $('squad-skill').textContent = mine ? RUNES[id].name : 'Not found yet';
     $('squad-text').textContent = mine ? RUNES[id].line : 'Look for it in a rune chest.';
-    $('squad-cd').textContent = save.rune === id ? 'Rune · carrying' : 'Rune';
+    // Runes stay as they are in a fight or on a road (Dec 10, Adrian).
+    $('squad-cd').textContent = ingame ? 'Runes can only be changed on the map.' : save.rune === id ? 'Rune · carrying' : 'Rune';
     for (const tile of $('squad-roster').children) {
       tile.classList.toggle('browsing', tile.dataset.r === id);
       tile.classList.toggle('worn', tile.dataset.r === save.rune);
@@ -1700,7 +1459,7 @@ export function createTrail(tools) {
       if (!mine) tile.insertAdjacentHTML('beforeend', `<span class="gear-lock">${lockIcon()}</span>`);
       tile.addEventListener('focus', () => showRune(id));
       tile.addEventListener('click', () => {
-        if (mine) save = onRune(save.rune === id ? null : id);
+        if (mine && !ingame) save = onRune(save.rune === id ? null : id);
         showRune(id);
       });
       return tile;
@@ -1717,9 +1476,13 @@ export function createTrail(tools) {
     squad.querySelector('.squad-slots').hidden = t !== 'gear';
     $('squad-roster').setAttribute('aria-label', t === 'clothes' ? 'Your clothes: pick one to wear' : t === 'runes' ? 'Your runes: pick one to carry' : 'Your gear: pick one for L');
     drawYou();
+    $('squad-parts').hidden = t !== 'clothes';
+    $('squad-rune-card').hidden = t !== 'clothes';
     if (t === 'clothes') {
+      fillParts();
+      fillRuneCard();
       $('squad-roster').replaceChildren(...clothTiles());
-      showCloth('cape', save.wear.cape);
+      showCloth(dressPart, save.wear[dressPart] ?? 0);
     } else if (t === 'runes') {
       $('squad-roster').replaceChildren(...runeTiles());
       showRune(save.rune ?? Object.keys(RUNES)[0]);
@@ -1753,6 +1516,9 @@ export function createTrail(tools) {
         return tile;
       }),
     );
+    // Locked cells fill the well to three rows, as the mockup's (what's still to win, never named).
+    const left = Math.max(0, 15 - $('squad-roster').childElementCount);
+    for (let k = 0; k < left; k++) $('squad-roster').append(Object.assign(document.createElement('span'), { className: 'ink-empty', innerHTML: lockIcon() }));
     showGear(save.gear ?? save.gearK);
   }
 
@@ -1763,7 +1529,249 @@ export function createTrail(tools) {
     drawAvatar();
     // Area 7's end opens it over black (client.js); the map comes back with it closed.
     document.body.classList.remove('bag-dark');
+    if (!ingame) return;
+    const done = ingame;
+    ingame = null;
+    lockedL = null;
+    pf.before(squad);
+    done(save);
   }
+
+  // ---------- The pre-fight (Tale of the Tape, Dec 8) ----------
+  // Adrian's: you vs the boss, Gear / Clothes / Runes, Fight. Gear asks slot 1 or 2, then lists every piece; Clothes asks the part;
+  // Runes opens at once; in a pop-up A goes back a column (the slots sit left of the list, so the arrows do it). Rows and words mine.
+  const pf = $('prefight');
+  const pop = $('pf-pop');
+  // Tourney's K and V read as H and U: those names in Sora.
+  const misreads = (name) => /[KV]/.test(name);
+  const setName = (el, name) => {
+    el.textContent = name;
+    el.classList.toggle('ink-kv', misreads(name));
+  };
+  const gearName = (h) => (h === null || h === undefined ? 'Empty' : GEAR[h][1]);
+  let popKind = null;
+  let popAt = null;
+
+  function fillPrefight() {
+    const stop = STOPS[picked];
+    const foe = heroOf(stop.hero);
+    setName($('pf-foe-name'), stop.mech ? `Mech ${foe.name}` : foe.name);
+    // "the Trapper · 20 on the list"
+    const rank = rankLine(stop.hero);
+    $('pf-foe-sub').innerHTML = '';
+    $('pf-foe-sub').append(foe.title ?? '', ...(rank ? [Object.assign(document.createElement('span'), { textContent: ` · ${rank}` })] : []));
+    const diff = save.diff ?? 'medium';
+    $('pf-diff').className = `end-diff medal-${diff}`;
+    $('pf-diff').lastChild.textContent = DIFFICULTIES[diff].label;
+    fillKit();
+    $('pf-area').textContent = stop.area;
+    const place = stop.name ?? MAPS[stop.map]?.name;
+    $('pf-place').textContent = place ? `· ${place} ·` : '';
+    const lives = stop.lives ?? LIVES;
+    $('pf-foe-lives').innerHTML = '<i class="on"></i>'.repeat(lives);
+    $('pf-lives-n').textContent = `${lives} lives`;
+    if (!pf.hidden) fillBossCard(pf.querySelector('.ink-card'), stop.hero, { mech: !!stop.mech });
+  }
+
+  // A gear tile (Ink, Dec 10): the piece in a well with its key beside it, its name, its skill and wait; J or a click opens its modal.
+  function kitCard({ key, art, name, skill, empty = false, open }) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.addEventListener('click', open);
+    card.className = `pf-card${empty ? ' empty' : ''}`;
+    card.innerHTML = '<span class="pf-card-top"><span class="pf-card-art"></span></span><b class="pf-card-name"></b><small class="pf-card-skill"></small>';
+    const [top, words, line] = card.children;
+    const pic = top.firstChild;
+    if (key) top.insertAdjacentHTML('beforeend', `<kbd>${key}</kbd>`);
+    if (typeof art === 'string') pic.innerHTML = art;
+    else if (art) pic.append(art);
+    words.textContent = name;
+    line.textContent = skill ?? '';
+    return card;
+  }
+
+  function fillKit() {
+    const gearCard = (h, key, at) =>
+      h === null || h === undefined
+        ? kitCard({ key, art: lockIcon(), name: 'Empty', skill: 'Nothing on this slot', empty: true, open: () => openPop('gear', at) })
+        : kitCard({ key, art: gearIcon(h), name: GEAR[h][1], skill: `${GEAR[h][2]} · ${GEAR[h][3]}`, open: () => openPop('gear', at) });
+    const rune = runeOf(save);
+    let stone = null;
+    if (rune) {
+      stone = document.createElement('canvas');
+      stone.width = stone.height = 128;
+      runeIcon(stone, rune);
+    }
+    $('pf-mine').replaceChildren(
+      gearCard(save.gearK, 'K', 'k'),
+      gearCard(save.gear, 'L', 'l'),
+      rune
+        ? kitCard({ art: stone, name: RUNES[rune].name, skill: RUNES[rune].line, open: () => openPop('runes') })
+        : kitCard({ art: lockIcon(), name: 'No rune', skill: 'Find one in a rune chest.', empty: true, open: () => openPop('runes') }),
+    );
+  }
+
+  function openPrefight() {
+    setBehind(true);
+    pf.hidden = false;
+    fillPrefight();
+    $('pf-go').focus({ preventScroll: true });
+  }
+
+  function closePrefight() {
+    pf.hidden = true;
+    // Opened over black at an area's end (client.js, Areas 5 and 7): the map comes back with it closed.
+    document.body.classList.remove('bag-dark');
+    setBehind(false);
+    drawAvatar();
+  }
+
+  // The modal's parts row (clothes only): gear opens on its slot from the tile, runes have none.
+  function popSlots() {
+    const choices = popKind === 'clothes' ? Object.keys(CLOTHES).map((k) => [k, SLOT_NAME[k] ?? k]) : [];
+    $('pf-pop-slots').hidden = !choices.length;
+    $('pf-pop-slots').replaceChildren(
+      ...choices.map(([id, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `pf-slot${id === popAt ? ' on' : ''}`;
+        b.dataset.at = id;
+        b.textContent = label;
+        b.addEventListener('click', () => {
+          popAt = id;
+          popSlots();
+          popItems();
+          ($('pf-pop-items').querySelector('.worn') ?? $('pf-pop-items').firstElementChild)?.focus();
+        });
+        return b;
+      }),
+    );
+  }
+
+  // The piece the modal is showing; Equip (or J on its tile) puts it on.
+  let shown = null;
+  function showPiece(p) {
+    shown = p;
+    $('pf-pop-name').innerHTML = '';
+    $('pf-pop-name').append(p.name, ...(p.sub ? [Object.assign(document.createElement('span'), { textContent: ` ${p.sub}` })] : []));
+    $('pf-pop-text').textContent = p.text;
+    $('pf-pop-why').textContent = p.why ?? '';
+    const equip = $('pf-pop-equip');
+    equip.disabled = !!(p.locked || p.blocked || (p.worn && !p.again));
+    equip.textContent = p.worn ? (p.again ? 'Take off' : 'Equipped') : 'Equip';
+  }
+
+  // state: worn (this slot's), locked (not found), blocked (on the other slot: shown greyed, never swapped; Adrian, Dec 10).
+  function popTile(art, label, state, piece, use) {
+    const { worn = false, locked = false, blocked = '' } = state;
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = `gear-tile pf-item${worn ? ' worn' : ''}${locked || blocked ? ' locked' : ''}`;
+    tile.setAttribute('aria-label', label);
+    const box = Object.assign(document.createElement('span'), { className: 'pf-item-art' });
+    if (typeof art === 'string') box.innerHTML = art;
+    else box.append(art);
+    tile.append(box);
+    if (locked || blocked) tile.insertAdjacentHTML('beforeend', `<span class="gear-lock">${lockIcon()}</span>`);
+    if (worn || blocked) tile.insertAdjacentHTML('beforeend', `<span class="pf-tag${worn ? ' on' : ''}">${worn ? 'Equipped' : `On ${blocked}`}</span>`);
+    const p = { ...piece, worn, locked, blocked, use };
+    const show = () => showPiece(p);
+    tile.addEventListener('focus', show);
+    tile.addEventListener('pointerenter', show);
+    tile.addEventListener('click', () => {
+      show();
+      if (!$('pf-pop-equip').disabled) putOn(tile);
+    });
+    return tile;
+  }
+
+  function putOn(tile) {
+    if (!shown || $('pf-pop-equip').disabled) return;
+    const at = tile ? [...$('pf-pop-items').children].indexOf(tile) : [...$('pf-pop-items').children].findIndex((t) => t.matches(':focus, :hover'));
+    shown.use();
+    popSlots();
+    popItems();
+    const back = $('pf-pop-items').children[Math.max(0, at)];
+    back?.focus();
+    back?.dispatchEvent(new Event('pointerenter'));
+    fillPrefight();
+  }
+
+  function popItems() {
+    let tiles = [];
+    if (popKind === 'gear') {
+      const on = popAt === 'k' ? save.gearK : save.gear;
+      const other = popAt === 'k' ? save.gear : save.gearK;
+      const otherKey = popAt === 'k' ? 'L' : 'K';
+      tiles = [...ROSTER, MAFIA].filter(owned).map((h) => {
+        const [, name, skill, cd, , text] = GEAR[h];
+        const blocked = h === other && h !== on ? otherKey : '';
+        return popTile(gearIcon(h), `${name}: ${skill}`, { worn: h === on, blocked }, { name, sub: `${skill} · ${cd}`, text, why: blocked ? `It’s on ${otherKey}. Change ${otherKey} first.` : '' }, () => {
+          slot = popAt;
+          equip(h);
+        });
+      });
+    } else if (popKind === 'clothes') {
+      const k = popAt;
+      tiles = CLOTHES[k].map((item, i) => {
+        const mine = hasCloth(k, i);
+        const art = Object.assign(document.createElement('canvas'), { className: 'gear-svg', width: 96, height: 96 });
+        clothesIcon(art, k, i);
+        return popTile(art, mine ? `${SLOT_NAME[k]}: ${item.name}` : `${SLOT_NAME[k]}: not found yet`, { worn: save.wear[k] === i, locked: !mine }, { name: mine ? item.name : 'Not found yet', text: mine ? item.line : clothReady(k, i) ? 'Look for it in a chest.' : 'Being redrawn for his new look.' }, () => {
+          if (save.wear[k] !== i) save = onWear({ ...save.wear, [k]: i });
+        });
+      });
+    } else {
+      tiles = Object.keys(RUNES).map((id) => {
+        const mine = ownsRune(save, id);
+        const art = Object.assign(document.createElement('canvas'), { className: 'gear-svg', width: 96, height: 96 });
+        runeIcon(art, id);
+        return popTile(art, mine ? `Rune: ${RUNES[id].name}` : 'Rune: not found yet', { worn: save.rune === id, locked: !mine }, { name: mine ? RUNES[id].name : 'Not found yet', text: mine ? RUNES[id].line : 'Look for it in a rune chest.', again: true }, () => {
+          save = onRune(save.rune === id ? null : id);
+        });
+      });
+    }
+    $('pf-pop-items').replaceChildren(...tiles);
+    const first = $('pf-pop-items').querySelector('.worn') ?? $('pf-pop-items').firstElementChild;
+    first?.dispatchEvent(new Event('pointerenter'));
+  }
+
+  // at: the slot to open on (a gear tile's own); by default L.
+  function openPop(kind, at) {
+    popKind = kind;
+    popAt = at ?? (kind === 'gear' ? 'l' : kind === 'clothes' ? 'cape' : null);
+    const k = popAt === 'k';
+    $('pf-pop-title').textContent = kind === 'gear' ? `Skill ${k ? 1 : 2}` : { clothes: 'Clothes', runes: 'Runes' }[kind];
+    $('pf-pop-key').hidden = kind !== 'gear';
+    $('pf-pop-key').textContent = k ? 'K' : 'L';
+    $('pf-pop-note').textContent = kind === 'gear' ? (k ? 'Your first gear' : 'Your second gear') : kind === 'runes' ? 'One rune at a time' : '';
+    popSlots();
+    popItems();
+    pf.inert = true;
+    pop.hidden = false;
+    ($('pf-pop-items').querySelector('.worn') ?? $('pf-pop-items').firstElementChild)?.focus();
+  }
+
+  function closePop() {
+    pop.hidden = true;
+    pf.inert = false;
+    fillPrefight();
+    if (popKind === 'gear') $('pf-mine').children[popAt === 'k' ? 0 : 1]?.focus();
+    else $(`pf-${popKind}`).focus();
+  }
+
+  for (const kind of ['clothes', 'runes']) $(`pf-${kind}`).addEventListener('click', () => openPop(kind));
+  $('pf-pop-back').addEventListener('click', closePop);
+  $('pf-pop-equip').addEventListener('click', () => putOn(null));
+  pop.addEventListener('click', (e) => e.target === pop && closePop());
+  $('pf-go').addEventListener('click', () => {
+    closePrefight();
+    onPlay(picked);
+  });
+  $('pf-back').addEventListener('click', () => {
+    closePrefight();
+    $('trail-go').focus();
+  });
 
   // ---------- The difficulty, asked once and changeable from the chip ----------
 
@@ -1775,26 +1783,36 @@ export function createTrail(tools) {
     const medal = Object.assign(document.createElement('span'), { className: 'diff-medal' });
     const name = Object.assign(document.createElement('b'), { textContent: d.label });
     const text = Object.assign(document.createElement('span'), { className: 'diff-blurb', textContent: d.blurb });
-    const earns = Object.assign(document.createElement('small'), { textContent: `Earns ${d.medal.toLowerCase()} medals` });
-    card.append(medal, name, text, earns);
-    if (tier === 'medium') card.append(Object.assign(document.createElement('span'), { className: 'new-tag', textContent: 'Recommended' }));
-    card.addEventListener('click', () => {
-      save = onDiff(tier);
-      closeDiff();
-      refresh();
-      select(picked);
-      // Asked by a Play (the home page asks only when you first set off): carry on.
-      if (playAfterDiff) {
-        playAfterDiff = false;
-        play();
-      }
-    });
+    // Ink (Dec 10, the mockup's): the gem, the name, the medal and its points in gold, then what it's like.
+    const earns = Object.assign(document.createElement('small'), { textContent: `${d.medal} · ${d.pts} ${d.pts === 1 ? 'pt' : 'pts'}` });
+    card.append(medal, name, earns, text);
+    // Ink (Dec 10, the mockup's): landing on a card picks it and names it on the gold button; J (or a second click) confirms.
+    card.addEventListener('focus', () => pickDiff(tier));
+    card.addEventListener('click', () => (diffPick === tier ? setDiff(tier) : pickDiff(tier)));
     $('diff-cards').append(card);
   }
+  let diffPick = 'medium';
+  function pickDiff(tier) {
+    diffPick = tier;
+    for (const c of $('diff-cards').children) c.classList.toggle('picked', c.dataset.diff === tier);
+    $('diff-go').textContent = DIFFICULTIES[tier].label;
+  }
+  function setDiff(tier) {
+    save = onDiff(tier);
+    closeDiff();
+    refresh();
+    select(picked);
+    // Asked by a Play (the home page asks only when you first set off): carry on.
+    if (playAfterDiff) {
+      playAfterDiff = false;
+      play();
+    }
+  }
+  $('diff-go').addEventListener('click', () => setDiff(diffPick));
 
   function openDiff(first) {
     const now = save.diff ?? 'medium';
-    for (const card of $('diff-cards').children) card.classList.toggle('picked', card.dataset.diff === now);
+    pickDiff(now);
     $('diff-back').hidden = first;
     setBehind(true);
     diffBox.hidden = false;
@@ -1831,41 +1849,9 @@ export function createTrail(tools) {
     if (e.target === squad) $('squad-back').click();
   });
 
-  // The wheel, a held mouse or a finger turn the carousel a card at a time.
-  let dragged = false;
-  let grab = null;
-  let wheel = 0;
-  scroller.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault();
-      wheel += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (Math.abs(wheel) < 60) return;
-      step(Math.sign(wheel));
-      wheel = 0;
-    },
-    { passive: false },
-  );
-  scroller.addEventListener('pointerdown', (e) => {
-    grab = { x: e.clientX };
-    dragged = false;
-  });
-  addEventListener('pointermove', (e) => {
-    if (!grab) return;
-    const dx = e.clientX - grab.x;
-    if (Math.abs(dx) < 70) return;
-    dragged = true;
-    step(dx < 0 ? 1 : -1);
-    grab.x = e.clientX;
-  });
-  addEventListener('pointerup', () => {
-    grab = null;
-    // Lets the click that ends a drag see it, then clears.
-    setTimeout(() => (dragged = false));
-  });
-
+  // A new screen size redraws the poster's boss at it.
   function fit() {
-    if (scroller.clientHeight && save) arrange();
+    if (save) drawPosterBoss();
   }
 
   // Roads lock L to the boss you just beat, and with less than two pieces of gear there's nothing to choose: both skip the bag.
@@ -1877,7 +1863,8 @@ export function createTrail(tools) {
       return openDiff(true);
     }
     if (pickedSide) return onPlay(picked, 1);
-    if (STOPS[picked].kind === 'fight' && ownedGear(save.done).length > 1) openSquad(true);
+    // Every boss fight opens on the pre-fight (Dec 8); a road keeps its locked L and goes straight in.
+    if (STOPS[picked].kind === 'fight') openPrefight();
     else onPlay(picked);
   }
 
@@ -1968,18 +1955,29 @@ export function createTrail(tools) {
       closeSquad();
       const target = Math.min(at, STOPS.length - 1);
       select(target);
-      goTo(map.nodes.find((n) => n.i === target), false);
     },
     play,
-    // L: Cards, List, Board in turn. False when the bag, the difficulty or another mode's pane has it.
-    view() {
-      if (!squad.hidden || !diffBox.hidden || pane.hidden) return false;
-      setView(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]);
-      return true;
+    // The end screen's Change gear (Dec 8): the pre-fight of the stop open() just picked.
+    prefight() {
+      if (STOPS[picked]?.kind === 'fight') openPrefight();
     },
-    // E or the Bag button: look at your gear and swap what's on L.
+    // L once swapped the Deck's views (gone with the Lobby, Dec 10): never taken now.
+    view() {
+      return false;
+    },
+    // The in-fight bag (Dec 10, Adrian): E or its button in a fight or on a road. Gear and clothes change, runes don't; `done(save)` on close.
+    // lock: the road's L gear when it's locked, else null.
+    bagInGame(next, lock, done) {
+      if (ingame) return closeSquad();
+      save = next;
+      ingame = done;
+      lockedL = lock;
+      document.body.append(squad);
+      openSquad(false);
+    },
+    // E or the Bag button: look at your gear and swap what's on K or L.
     bag() {
-      if (!diffBox.hidden) return;
+      if (!diffBox.hidden || !pf.hidden) return;
       if (!squad.hidden) return $(`squad-tab-${{ gear: 'clothes', clothes: 'runes', runes: 'gear' }[tab]}`).click();
       openSquad(false);
     },

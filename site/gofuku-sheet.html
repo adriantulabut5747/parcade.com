@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Dev page: Lantern Row's kimono house (gofuku.js) alone, its whole front at 2x, roof and street props included (Dec 12, for /rate stills). -->
+<html><body style="margin:0;background:#0b1424">
+<canvas id="c" width="1600" height="1400"></canvas>
+<script type="module">
+import { drawGofuku, drawGofukuStreet, monLanternSprite } from './gofuku.js';
+import { stamp } from './heroes.js';
+const c = document.getElementById('c');
+const g = c.getContext('2d');
+const S = 2;
+const frame = (now) => {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#0b1424';
+  g.fillRect(0, 0, c.width, c.height);
+  g.setTransform(S, 0, 0, S, 60, 2 * 260);
+  g.fillStyle = '#3a3c42';
+  g.fillRect(-40, 420, 760, 40);
+  const h = { x: 0, dy: 0, w: 666 };
+  drawGofuku(g, h, { t: -400 }, now, { x: -999, y: 0, moving: false });
+  for (const x of [242, 424]) stamp(g, monLanternSprite(), x, 318);
+  drawGofukuStreet(g, h, now);
+  requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+</script></body></html>

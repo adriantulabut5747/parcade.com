@@ -13,7 +13,6 @@ import { bakeAhead, drawPieceAt, h2, nearWater, paintNow, pieceFrame, vn } from 
 import { brickFace, brickTop, brickWall, drainLamp, drawWater, railArt, soften, wetBand } from './sunkart.js';
 import * as Fish from './fishery.js';
 import { drawHound } from './fx.js';
-import { drawFlag } from './art.js';
 import { play, playAt } from './audio.js';
 import { drawShark, SHARK_SIZE } from './shark.js';
 import { BEATS, CATCH, CRATES, CULVERTS, DECKS, FISH_SEAM, FLAGS, GALLERY, GRATES, HALL, HALL_LAMPS, LAMPS, PRINTS, RIBS, SHADOW, SLUICE, WATER_Y } from './huntmap.js';
@@ -1890,12 +1889,23 @@ export function drawHuntBack(g, road, seen, camp, now, tickMix) {
       g.restore();
     }
   }
-  const at = camp?.hu?.f ?? -1;
-  FLAGS.forEach((c, i) => c.x > l - 30 && c.x < right + 30 && drawFlag(g, c.x, c.y, i <= at, now, true));
+  // Dec 8 (Adrian): no flags drawn in Area 13; the drains' checkpoints (FLAGS) still work.
   drawDogs(g, camp, tickMix, now);
 }
 function warm(vx, l0, r0, road) {
+  // Near the pump hall (Dec 9, Adrian: the cage's start "stutters and lags"): bake as sharp as the catch's closest shot will want (its
+  // camera goes to 3.1x play's), so its zooms never rebake a tile mid-move (its first shot remade every tile on screen, 2-3 a frame,
+  // and again as it pushed in).
   const was = made;
+  const keep = Q;
+  if (r0 > HALL.x0 - 1600 && l0 < HALL.x1 + 400) Q = keep * 3.1;
+  try {
+    warmAt(vx, l0, r0, road, was);
+  } finally {
+    Q = keep;
+  }
+}
+function warmAt(vx, l0, r0, road, was) {
   const done = (e) => made !== was && (paintNow(e.c), true);
   const l = l0 - 400;
   const right = r0 + 800;
@@ -2076,11 +2086,12 @@ function drawBreach(g, b, near, now, vx) {
   // Its sounds once each, keyed to this showing (a fall back to a flag earlier shows it again).
   const key = BT[b.bit];
   const heard = leapHeard[b.bit]?.key === key ? leapHeard[b.bit] : (leapHeard[b.bit] = { key, n: 0 });
-  // From its side and back behind the walk: bigsplash alone is one of the game's loudest sounds (song-meter, Dec 6).
+  // From its side and back behind the walk. Dec 9 (Adrian: "looks so unreal"): its own three (audio.js), each on the frame it happens:
+  // its middle breaks the surface at u 0.06, the jaws shut at 0.58 (they're open 0.34-0.6), its nose goes back in at about 0.88.
   const cue = (n, at, vol, ...k) => t >= at && heard.n < n && t < at + 400 && ((heard.n = n), k.forEach((s) => playAt(s, (b.at - vx) / 600, vol)));
-  cue(1, LEAP.wait, 0.32, 'bigsplash');
-  cue(2, LEAP.wait + LEAP.ms * 0.46, 0.45, 'jaws');
-  cue(3, LEAP.wait + LEAP.ms * 0.96, 0.4, 'bigsplash', 'whoomph');
+  cue(1, LEAP.wait + LEAP.ms * 0.05, 0.7, 'sharkbreach');
+  cue(2, LEAP.wait + LEAP.ms * 0.57, 0.9, 'sharksnap');
+  cue(3, LEAP.wait + LEAP.ms * 0.88, 0.55, 'sharkreentry');
   // A swell where it'll come up, the moment before.
   if (t < LEAP.wait + 80) {
     const k = clamp01(t / LEAP.wait);
@@ -2192,7 +2203,8 @@ export function drawHuntOver(g, road, seen, camp, now) {
   // The light: the baked map for what the camera shows, with what's burning now laid on it, multiplied over everything.
   const w = Math.ceil(seen.w * LK) + 2;
   const h = Math.ceil(seen.h * LK) + 2;
-  if (!M || M.width !== w || M.height !== h) M = canvas(w, h);
+  // Only ever grows (Dec 9: remade on every zoom step of the catch's camera, a new canvas a frame); everything below uses its 0,0,w,h corner.
+  if (!M || M.width < w || M.height < h) M = canvas(Math.max(w, M?.width ?? 0) * 1.2, Math.max(h, M?.height ?? 0) * 1.2);
   const m = M.getContext('2d');
   const L = lightMap(road);
   const [bx, by] = MAP_BOX;

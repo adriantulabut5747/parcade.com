@@ -1,0 +1,486 @@
+/* ---------- Tale of the Tape (Adrian, Dec 8): the fight HUD ----------
+   Built from the board "Broadcast B · Tale of the Tape" (https://claude.ai/artifact/UePDxqzaFz6WPPpVEaekmQ).
+   Black, gray and gold only, flat, a 2px black edge on every panel. One black centre spine hangs from the top:
+   your plate left of it, everyone else right of it (a road's place name stands there instead). Numbers Tourney at 75% width.
+   Loaded after style.css and hub.css; overrides the arena plaques' HUD. A phone keeps its arc of keys. */
+
+:root {
+  --tape-canvas: #101012;
+  --tape-corner: #19191c;
+  --tape-spine: #070708;
+  --tape-edge: #050506;
+  --tape-bone: #efe9de;
+  --tape-muted: #a39e95;
+  --tape-gold: #d9b04a;
+}
+
+.num {
+  font: italic 800 30px/1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----- Top middle: you | spine | them ----- */
+#hud #plates {
+  position: absolute;
+  top: calc(-8px - var(--safe-t));
+  left: 120px;
+  right: 120px;
+  transform: none;
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+  flex-wrap: nowrap;
+}
+
+#plates .side {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  padding-top: calc(10px + var(--safe-t));
+}
+
+#plates .side.you {
+  justify-content: flex-end;
+  padding-right: 4px;
+}
+
+#plates .side.them {
+  justify-content: flex-start;
+  padding-left: 4px;
+  flex-wrap: wrap;
+}
+
+#plates .spine {
+  height: calc(66px + var(--safe-t));
+  padding-top: var(--safe-t);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--tape-spine);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), 50% 100%, 0 calc(100% - 12px));
+}
+
+#plates .spine small {
+  font: 600 11px/1.2 Sora, sans-serif;
+  color: var(--tape-muted);
+}
+
+#plates .spine .num {
+  color: var(--tape-gold);
+}
+
+/* A plate: dark corner gray, the team colour as a thin bar on its outer end, name, hearts, then the lives in big numbers. */
+#plates .plate,
+#plates .plate.mine {
+  position: relative;
+  height: 46px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 2px solid var(--tape-edge);
+  border-radius: 0;
+  background: var(--tape-corner);
+  box-shadow: 0 2px 0 #000;
+  color: var(--tape-bone);
+}
+
+#plates .plate.mine {
+  flex-direction: row-reverse;
+}
+
+#plates .plate .bar {
+  flex: none;
+  width: 6px;
+  align-self: stretch;
+  margin: 0 0 0 -16px;
+  background: var(--team);
+}
+
+#plates .plate.mine .bar {
+  margin: 0 -16px 0 0;
+}
+
+#plates .plate-words {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#plates .plate.mine .plate-words {
+  flex-direction: row-reverse;
+}
+
+#plates .plate-name {
+  font: 600 14px/1 Sora, sans-serif;
+  white-space: nowrap;
+}
+
+#plates .lives {
+  gap: 3px;
+}
+
+#plates .lives i,
+#plates .plate.mine .lives i {
+  width: 14px;
+  height: 14px;
+}
+
+#plates .lives-num {
+  color: var(--tape-bone);
+}
+
+body[data-mode='road'] .lives-num {
+  display: none;
+}
+
+/* Three or four players: the others' plates a size down, so they fit beside each other. */
+#plates .side.them.many .plate {
+  height: 38px;
+  gap: 8px;
+  padding: 0 10px;
+}
+
+#plates .side.them.many .plate .bar {
+  margin-left: -10px;
+}
+
+#plates .side.them.many .plate-name {
+  font-size: 12px;
+}
+
+#plates .side.them.many .lives i {
+  width: 11px;
+  height: 11px;
+}
+
+#plates .side.them.many .lives-num {
+  font-size: 22px;
+}
+
+/* A road: where you are, in the foe's place. */
+#plates .plate.place .plate-name {
+  font: italic 800 18px/1 Tourney, Sora, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+/* Mech William's armour bar sits under his plate's words. */
+#plates .plate-words:has(.armour) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+#plates .plate:has(.armour) {
+  height: auto;
+  min-height: 46px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+/* Top right: square keys, flat. */
+#hud-right {
+  margin-left: auto;
+}
+
+#hud .round-key {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--tape-edge);
+  border-radius: 0;
+  background: var(--tape-corner);
+  box-shadow: 0 2px 0 #000;
+  color: var(--tape-bone);
+}
+
+#hud .round-key:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+#ping {
+  color: var(--tape-muted);
+}
+
+/* ----- Bottom left: the objective in a box, what's on you above it ----- */
+#objective {
+  padding: 9px 14px;
+  border: 2px solid var(--tape-edge);
+  background: var(--tape-corner);
+  box-shadow: 0 2px 0 #000;
+  font: 600 13px/1.2 Sora, sans-serif;
+  letter-spacing: 0;
+  color: var(--tape-bone);
+  -webkit-text-stroke: 0;
+}
+
+#corner .buff {
+  padding: 5px 10px 5px 8px;
+  border: 2px solid var(--tape-edge);
+  border-radius: 0;
+  background: var(--tape-corner);
+  box-shadow: 0 2px 0 #000;
+  color: var(--tape-bone);
+  font: 600 12px/1.2 Sora, sans-serif;
+}
+
+#corner .buff::before {
+  border-radius: 0;
+}
+
+#corner .buff.gun {
+  --dot: var(--tape-gold);
+}
+
+/* ----- Bottom right: where you are, in a box like the objective's (Dec 9, Adrian: roads show it too) ----- */
+#area-tag {
+  padding: 9px 14px;
+  border: 2px solid var(--tape-edge);
+  background: var(--tape-corner);
+  box-shadow: 0 2px 0 #000;
+  font: 600 13px/1.2 Sora, sans-serif;
+  letter-spacing: 0;
+  color: var(--tape-bone);
+  opacity: 1;
+  -webkit-text-stroke: 0;
+  bottom: calc(14px + var(--safe-b));
+}
+
+/* ----- Bottom middle on a PC: square cells, gold icon when ready, black with the seconds when cooling, the key hanging under ----- */
+:root:not(.touch) #gear-row {
+  gap: 6px;
+  align-items: flex-end;
+  bottom: calc(18px + var(--safe-b));
+}
+
+:root:not(.touch) #gear-row .skill-btn,
+:root:not(.touch) #gear-row #dash {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 0;
+  border: 2px solid var(--tape-edge);
+  border-radius: 0;
+  background: var(--tape-corner);
+  box-shadow: 0 2px 0 #000;
+}
+
+:root:not(.touch) #gear-row .skill-btn::before {
+  content: none;
+}
+
+:root:not(.touch) #gear-row .skill-btn.on,
+:root:not(.touch) #gear-row #dash.on {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+:root:not(.touch) #gear-row .skill-btn .skill-sweep,
+:root:not(.touch) #gear-row #dash #dash-sweep {
+  display: none;
+}
+
+/* A second press waiting (the swap log, the bike...): a gold bar along the bottom drains as its window runs out. */
+:root:not(.touch) #gear-row .skill-btn.armed .skill-sweep {
+  display: block;
+  inset: auto auto 0 0;
+  width: calc(var(--left) * 100%);
+  height: 3px;
+  border-radius: 0;
+  background: var(--tape-gold);
+}
+
+:root:not(.touch) #gear-row .skill-btn .skill-icon,
+:root:not(.touch) #gear-row #dash #dash-icon {
+  inset: 0;
+  padding: 11px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root:not(.touch) #gear-row #dash #dash-icon {
+  padding: 13px;
+  color: var(--tape-gold);
+}
+
+:root:not(.touch) #gear-row .skill-btn.cooling,
+:root:not(.touch) #gear-row #dash.cooling {
+  background: #0b0b0c;
+}
+
+:root:not(.touch) #gear-row .skill-btn.cooling .skill-icon,
+:root:not(.touch) #gear-row #dash.cooling #dash-icon {
+  opacity: 0;
+}
+
+:root:not(.touch) #gear-row .skill-btn .skill-num,
+:root:not(.touch) #gear-row #dash #dash-num {
+  font: italic 800 30px/1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--tape-bone);
+  -webkit-text-stroke: 0;
+}
+
+:root:not(.touch) #gear-row .skill-btn kbd,
+:root:not(.touch) #gear-row #dash kbd {
+  top: auto;
+  bottom: -12px;
+  height: 18px;
+  min-width: 18px;
+  font-size: 10px;
+}
+
+/* The pistol's rounds: "9 / 12" right of the cells, the reload bar under the number. A phone keeps its pips. */
+#rounds-num {
+  display: none;
+}
+
+:root:not(.touch) #gear-row #rounds {
+  align-self: flex-end;
+  margin: 0;
+  padding: 0 0 4px 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root:not(.touch) #rounds-pips {
+  display: none;
+}
+
+:root:not(.touch) #rounds-num {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--tape-bone);
+}
+
+:root:not(.touch) #rounds-num small {
+  font: 600 12px Sora, sans-serif;
+  color: var(--tape-muted);
+}
+
+:root:not(.touch) #rounds-bar {
+  border-radius: 0;
+  background: #26262a;
+}
+
+:root:not(.touch) #rounds-bar i {
+  background: var(--tape-gold);
+}
+
+#rune-chip {
+  align-self: flex-end;
+  margin: 0 0 6px;
+  border: 2px solid var(--tape-edge);
+  border-radius: 0;
+  background: var(--tape-corner);
+  box-shadow: 0 2px 0 #000;
+  color: var(--tape-bone);
+}
+
+/* ---------- Area end: rebuilt as the Ink result card (Dec 10), styled in ink.css. The HUD hides under it. ---------- */
+body:has(#stop-end:not([hidden])) :is(#hud, #corner, #area-tag, #feed, #banner, #boss-card, #gear-row, #stick, #pad, #shoot, #jump) {
+  visibility: hidden;
+}
+
+/* ---------- Pick (PvP and Practice): rebuilt as the Ink panels (Dec 10), styled in ink.css ---------- */
+
+/* ---------- The pre-fight and its pop-up: rebuilt as the Ink card and modal (Dec 10), styled in ink.css ---------- */
+
+/* ----- A phone: the same top, smaller ----- */
+:where(:root.touch) #hud #plates {
+  left: 96px;
+  right: 96px;
+  grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+}
+
+:where(:root.touch) #plates .spine {
+  height: calc(50px + var(--safe-t));
+}
+
+:where(:root.touch) #plates .spine .num {
+  font-size: 24px;
+}
+
+:where(:root.touch) #plates .side {
+  padding-top: calc(7px + var(--safe-t));
+}
+
+:where(:root.touch) #plates .plate,
+:where(:root.touch) #plates .plate.mine {
+  height: 36px;
+  gap: 8px;
+  padding: 0 10px;
+}
+
+:where(:root.touch) #plates .plate .bar {
+  margin-left: -10px;
+}
+
+:where(:root.touch) #plates .plate.mine .bar {
+  margin: 0 -10px 0 0;
+}
+
+:where(:root.touch) #plates .plate-name {
+  font-size: 12px;
+}
+
+:where(:root.touch) #plates .lives i,
+:where(:root.touch) #plates .plate.mine .lives i {
+  width: 11px;
+  height: 11px;
+}
+
+:where(:root.touch) #plates .lives-num {
+  font-size: 22px;
+}
+
+:where(:root.touch) #plates .plate.place .plate-name {
+  font-size: 15px;
+}
+
+/* ----- The in-fight bag key (Dec 10, Adrian): campaign fights and roads only, left of dash ----- */
+body:not([data-mode='road'], [data-mode='fight']) #bag-key {
+  display: none;
+}
+
+/* Dash leads the row (order -1), so the bag goes in front of it. */
+:root:not(.touch) #gear-row #bag-key {
+  order: -2;
+}
+
+:root:not(.touch) #gear-row #bag-key .skill-icon {
+  color: var(--tape-gold);
+}
+
+/* A phone: the top row's left end, Bag, K, L, Dash (style.css spaces the keys 62 apart). */
+:root.touch #bag-key {
+  right: calc(202px + var(--safe-r));
+  bottom: calc(76px + var(--safe-b));
+}
+
+/* A road's L, locked to the gear it teaches. */
+#squad-l.locked {
+  opacity: 0.45;
+}
+
+/* ----- Dec 10 (Adrian's pick): the next area building, over the held last picture; bottom right like the area tag, gold ----- */
+#loading-mark {
+  position: absolute;
+  z-index: 40;
+  right: calc(14px + var(--safe-r));
+  bottom: calc(14px + var(--safe-b));
+  padding: 9px 14px;
+  border: 2px solid var(--tape-edge);
+  background: var(--tape-corner);
+  box-shadow: 0 2px 0 #000;
+  font: 600 13px/1.2 Sora, sans-serif;
+  color: var(--tape-gold);
+  pointer-events: none;
+}

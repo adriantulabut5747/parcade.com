@@ -12,18 +12,28 @@
 import { INK, CREAM } from './heroes.js';
 import { folkBody } from './folk.js';
 import { drawSight, concreteFace } from './homeart.js';
-import { canvas, glow, vgrad, hgrad, seeded } from './paint.js';
+import { canvas, glow, vgrad, hgrad, seeded, yellowArrow } from './paint.js';
 import { ROOM_BACK, ROOM_FRONT } from './depth.js';
 import { cone, lampBeam } from './hotel.js';
-import { drawRocket, drawTrail, drawBlast, drawFire } from './rocket.js';
-import { stampSoldier, rockAt, T, pendant, rib } from './clockart.js';
+import { drawRocket, drawTrail, drawBlast, drawFire, drawLauncher, drawHallRocket, drawHallTrail, drawHallBlast, HALL_TRAIL_LIFE, HALL_BLAST_MS } from './rocket.js';
+import { stampSoldier, stampOtto, stampRunner, OTTO, OTTO_STRIDE, rockAt, T, pendant, rib } from './clockart.js';
+import { OTTO_K } from './otto.js';
+import { storeWall, storeGear, storeGearDown, storeBench, kennelFloor, KENNEL_FACE } from './kennel.js';
+import { handlersWall, cordBulb, bales, BULBS, STOVE } from './handlers.js';
+import { play } from './audio.js';
 import { HALL as PUMP_HALL } from './huntmap.js';
 import { LAMP_G, lampY } from './clockrun.js';
+import { drawGarageBack, drawGarageFront, drawGarageLight, GARAGE_LIT, garageEnd } from './garage.js';
+// Dec 10: the Garage's DASH and Game Over over the screen, for client.js (through here, so the page's module order stays as it was).
+export { drawGarageHud } from './garage.js';
 import { TAU, INKD, ell, poly, seg, box, panel, rivet, contact, wear, bricks, drum, banner, cageLamp, duct } from './clockwh.js';
 import {
   BED, CEIL, CREAK, FLOORS, HALL, HATCHES, LAMPS as RACK_LAMPS, SHELVES, SOOT, TILT, lampFoot, LEFT, O, PITCH, RIGHT, ROCKET, ROOF, RUN_L, RUN_R, SHAFT, SILL, SLAM, STATION, STATION_FLOORS,
-  TOP, TRAIN, TUNNEL, WALL, WINDOW, carX, WHEAD, CATWALK, CAR_S, SPACES, PARTS, DOOR_H, BALC, ARMS, LIP, BRIDGE,
+  TOP, TRAIN, TUNNEL, WALL, WINDOW, carX, WHEAD, CATWALK, CAR_S, SPACES, PARTS, DOOR_H, BALC, ARMS, LIP,
+  CONSIST, COACHES, LOOSE, LOOP, looseDrift,
 } from './clockmap.js';
+import { drawFreight, drawEngineRunning, drawOncoming, oncomingX, oncomingLen, FREIGHT, FAR_BED, FS as ONC_S, ONC_LAMP } from './freight.js';
+import { drawBats, calliTrain, calliTrainEyes, calliInkX } from './trainshow.js';
 
 const STEP_MS = 1000 / 30;
 const BACK = ROOM_BACK;
@@ -86,6 +96,8 @@ function ticks(ck, now) {
 }
 // On the train (and not through the window yet): the rooms are hidden, the tunnel runs.
 export const riding = (camp) => camp?.ck?.rn?.[2] !== null && camp?.ck?.rn?.[2] !== undefined;
+// How far the station has run back past you on the train (knock.js carries Otto and his marks with it).
+export const rideShift = (camp, now) => slide(camp?.ck, now);
 // How far the tunnel has run past the cars since you landed (smooth between steps), and the cars' own run before that.
 function slide(ck, now) {
   const tr = ck?.rn;
@@ -102,30 +114,6 @@ function carRun(ck, now) {
 }
 
 // ---------- Walls ----------
-// Whitewash over old brick: the brick shows where the lime has flaked, darker and sooty toward the ceiling.
-function limeBrick(g, x0, y0, w, h, seed) {
-  bricks(g, x0, y0, w, h, seed, ['#3e2a20', '#8a5a3e', '#7a4e36', '#93644a', '#6e4630'], 30, 12);
-  const r = seeded(seed + 11);
-  g.save();
-  g.beginPath();
-  g.rect(x0, y0, w, h);
-  g.clip();
-  // The lime, laid in broad soft coats, thinner high up where the lamps' smoke has eaten it.
-  for (let i = 0; i < (w * h) / 900; i++) {
-    const x = x0 + r() * w;
-    const y = y0 + r() * h;
-    const up = (y - y0) / h;
-    g.globalAlpha = 0.5 + up * 0.35;
-    ell(g, r() < 0.5 ? '#d8cfb8' : '#cfc5ab', x, y, 30 + r() * 46, 14 + r() * 20, (r() - 0.5) * 0.3);
-  }
-  g.globalAlpha = 1;
-  // Thin in places, the brick's warmth coming through it (soft, never a cut-out patch).
-  for (let i = 0; i < w / 160; i++) ell(g, 'rgba(140,84,56,.18)', x0 + r() * w, y0 + 60 + r() * (h - 120), 30 + r() * 40, 12 + r() * 16, (r() - 0.5) * 0.4);
-  // Soot from the lamps under the ceiling, a damp tide line low down.
-  g.fillStyle = vgrad(g, y0, y0 + h * 0.45, [[0, 'rgba(20,14,10,.55)'], [1, 'rgba(20,14,10,0)']]);
-  g.fillRect(x0, y0, w, h * 0.45);
-  g.restore();
-}
 // A dado painted to chair height: its top a hand-cut edge, its sheen high, scuffed dark low.
 function dado(g, x0, w, floorY, hgt, c, seed) {
   const dt = floorY - hgt;
@@ -167,73 +155,6 @@ function wainscot(g, x0, w, floorY, hgt, seed, pw = 62) {
   // The skirting.
   box(g, '#22140b', x0, floorY - sk, w, sk);
 }
-// Glazed tile: cream field, a green band, a brown base; each tile a soft square with its own sheen (painted, not a grid of lines).
-function glazed(g, x0, w, floorY, hgt, seed) {
-  const y0 = floorY - hgt;
-  box(g, '#cfc6ac', x0, y0, w, hgt + 20);
-  const r = seeded(seed);
-  const S = 16;
-  for (let y = y0; y < floorY; y += S) for (let x = x0 + ((y / S) % 2 ? 0 : 0); x < x0 + w; x += S) {
-    const c = y > floorY - 34 ? '#5a3a24' : y > y0 + 18 && y < y0 + 34 ? '#2f5a46' : r() < 0.06 ? '#c2b89c' : '#d6cdb2';
-    box(g, c, x + 0.6, y + 0.6, S - 1.2, S - 1.2, 2);
-    box(g, 'rgba(255,255,250,.22)', x + 2, y + 1.6, S - 6, 1.4, 1);
-  }
-  // Grime low down and a few cracked tiles.
-  g.fillStyle = vgrad(g, floorY - 60, floorY, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(30,20,10,.3)']]);
-  g.fillRect(x0, floorY - 60, w, 60);
-  for (let i = 0; i < w / 200; i++) {
-    const x = x0 + r() * w;
-    const y = y0 + 40 + r() * (hgt - 80);
-    seg(g, 'rgba(60,40,20,.45)', 0.8, [[x, y], [x + 5, y + 6], [x + 3, y + 12]]);
-  }
-  // The cap: a moulded tile, lit on top.
-  panel(g, x0 - 2, y0 - 8, w + 4, 10, '#2f5a46', 2, 0.8);
-}
-// Buff glazed brick over the tile, with blind arches between pilasters.
-function arcade(g, x0, w, y0, y1, seed) {
-  bricks(g, x0, y0, w, y1 - y0, seed, ['#6a5a40', '#c9b48a', '#bfa97c', '#d2bd94', '#b49d70'], 28, 11);
-  const r = seeded(seed + 5);
-  const bay = 220;
-  for (let x = x0 + 30; x < x0 + w - 120; x += bay) {
-    const aw = 130;
-    const ax = x + 30;
-    const ay = y0 + 56;
-    const ah = y1 - ay - 20;
-    // The recess: darker brick, its arch ring of voussoirs.
-    g.save();
-    g.beginPath();
-    g.moveTo(ax, ay + ah);
-    g.lineTo(ax, ay + aw / 2);
-    g.arc(ax + aw / 2, ay + aw / 2, aw / 2, Math.PI, 0);
-    g.lineTo(ax + aw, ay + ah);
-    g.closePath();
-    g.clip();
-    bricks(g, ax, ay, aw, ah, seed + x, ['#4a3e2c', '#8a7654', '#7e6a48', '#94805c'], 28, 11);
-    g.fillStyle = hgrad(g, ax, ax + aw, [[0, 'rgba(0,0,0,.4)'], [0.25, 'rgba(0,0,0,.1)'], [1, 'rgba(0,0,0,.3)']]);
-    g.fillRect(ax, ay, aw, ah);
-    g.restore();
-    for (let k = 0; k <= 12; k++) {
-      const a = Math.PI + (k / 12) * Math.PI;
-      const cx = ax + aw / 2;
-      const cy = ay + aw / 2;
-      const p = (rr, aa) => [cx + Math.cos(aa) * rr, cy + Math.sin(aa) * rr];
-      poly(g, k % 2 ? '#c4ad80' : '#b8a074', [p(aw / 2, a - 0.13), p(aw / 2 + 12, a - 0.12), p(aw / 2 + 12, a + 0.12), p(aw / 2, a + 0.13)]);
-    }
-    // A pilaster between bays.
-    const px = x + bay - 30;
-    if (px < x0 + w - 40) {
-      panel(g, px, y0 + 10, 26, y1 - y0 - 10, '#c2ab80', 2, 0.7);
-      panel(g, px - 4, y0 + 4, 34, 12, '#d2bd94', 2, 0.7);
-      g.fillStyle = hgrad(g, px + 26, px + 50, [[0, 'rgba(0,0,0,.24)'], [1, 'rgba(0,0,0,0)']]);
-      g.fillRect(px + 26, y0 + 10, 24, y1 - y0 - 10);
-    }
-    if (r() < 0.5) ell(g, 'rgba(40,30,20,.12)', x + r() * bay, y0 + r() * (y1 - y0), 40, 60);
-  }
-  // The frieze: a green band with a gold line, the cornice over it.
-  box(g, '#2f5a46', x0, y0 - 18, w, 18);
-  box(g, '#a8843f', x0, y0 - 11, w, 2);
-  panel(g, x0 - 2, y0 - 30, w + 4, 12, '#bfa97c', 2, 0.8);
-}
 // A vaulted ceiling: the soffit's band, an iron rib over each bay.
 function soffit(g, x0, w, t, deep, tone = '#3a3430') {
   box(g, tone, x0, t, w, deep);
@@ -241,7 +162,7 @@ function soffit(g, x0, w, t, deep, tone = '#3a3430') {
   g.fillRect(x0, t, w, deep + 30);
 }
 // The alarm's caged red domes on the walls (lit live in the over pass).
-const ALARMS = [at(-990), at(-1960), at(-2720), at(-3140)];
+const ALARMS = [at(-990), at(-2010), at(-2720), at(-3140)];
 function alarmLamp(g, x, y) {
   panel(g, x - 10, y - 12, 20, 5, '#3a3c3e', 1);
   ell(g, INKD, x, y, 9, 7);
@@ -251,51 +172,21 @@ function alarmLamp(g, x, y) {
 // Where the ceiling lamps hang (bulb y) in each room: the War Room's pendants.
 const LAMPS = [
   ...[-1170, -830].map((dx) => ({ x: at(dx), r: LAMP })),
-  ...[-2060, -1770, -1480].map((dx) => ({ x: at(dx), r: WAIT })),
+  ...BULBS.map((b) => ({ x: at(b.x), r: WAIT, bulb: true, cold: b.cold, y: TOP + b.y })),
   ...[-3260, -2960, -2660, -2400].map((dx) => ({ x: at(dx), r: HALLR })),
   ...[-4080, -3740].map((dx) => ({ x: at(dx), r: ARMSR })),
-].map((l) => ({ ...l, t: ctop(l.r), y: ctop(l.r) + (l.r === HALLR || l.r === ARMSR ? 85 : 70), fy: l.r.y }));
+].map((l) => ({ ...l, t: ctop(l.r), y: l.y ?? ctop(l.r) + (l.r === HALLR || l.r === ARMSR ? 85 : 70), fy: l.r.y }));
 
 // ---------- The rooms' back walls, baked ----------
+// Dec 8 (Adrian: the lamp room didn't fit; "an equipment room for dogs"): the kennel stores, the cell's vault carried on (kennel.js
+// `storeWall`); its racks still come down, loaded with the dogs' kit now. The alarm lamp kept.
 function lampRoom(g, r) {
   const t = ctop(r);
-  const w = r.x1 - r.x0;
-  limeBrick(g, r.x0, t, w, r.h + 20, 31);
-  dado(g, r.x0, w, r.y, 64, '#2a2016', 4);
-  soffit(g, r.x0, w, t, 14, '#2e2620');
-  // The lamp racks are live since they come down (`drawRacks`).
-  // The paraffin tank on its cradle, a can under its tap.
-  // Dec 7 (Adrian: everything here too big): the tank and the hand lamps 0.6 about their feet.
-  const px = at(-1220);
-  g.save();
-  g.translate(px, r.y);
-  g.scale(0.6, 0.6);
-  g.translate(-px, -r.y);
-  for (const d of [-26, 26]) panel(g, px + d - 4, r.y - 34, 8, 34, '#3a2a1c', 1);
-  box(g, INKD, px - 46, r.y - 80, 92, 46, 10);
-  box(g, '#4a3a30', px - 44, r.y - 78, 88, 42, 9);
-  g.fillStyle = vgrad(g, r.y - 78, r.y - 36, [[0, 'rgba(255,230,200,.2)'], [0.35, 'rgba(255,230,200,0)'], [1, 'rgba(0,0,0,.4)']]);
-  g.fillRect(px - 44, r.y - 78, 88, 42);
-  for (const d of [-30, 0, 30]) seg(g, 'rgba(0,0,0,.4)', 2, [[px + d, r.y - 77], [px + d, r.y - 37]]);
-  for (const d of [-38, 38]) for (const yy of [r.y - 70, r.y - 44]) ell(g, '#2a2420', px + d, yy, 1.4, 1.4);
-  panel(g, px - 8, r.y - 86, 16, 8, '#5a5e62', 1);
-  panel(g, px + 30, r.y - 52, 10, 6, '#8a8e92', 1);
-  drum(g, px + 30, r.y, 20, 26, '#6a5a2a', 3);
-  g.restore();
-  // Hand lamps on their pegs by the door.
-  for (let k = 0; k < 4; k++) {
-    const x = at(-640) + k * 12;
-    panel(g, x - 0.7, r.y - 82, 2, 7, '#3a2a1c', 1);
-    box(g, INKD, x - 4, r.y - 75, 9, 15, 2);
-    box(g, '#2e2e32', x - 3.3, r.y - 74.3, 7.6, 13.6, 1.5);
-    ell(g, '#d8b060', x + 0.5, r.y - 67, 2, 2);
-  }
-  // The pipe across under the soffit, dropping into the wall on elbows.
-  g.fillStyle = '#6a5a48';
-  g.fillRect(r.x0 + 40, t + 26, w - 120, 7);
-  g.fillStyle = 'rgba(255,230,200,.18)';
-  g.fillRect(r.x0 + 40, t + 26, w - 120, 1.6);
-  duct(g, r.x0, r.x1, t + 40, 37, { t: t + 14, regs: [at(-955)], pipe: false });
+  storeWall(g, r, (h, x, y, ww, hh) => {
+    h.globalAlpha = 0.55;
+    for (let xx = Math.floor(x / T) * T; xx < x + ww; xx += T) for (let yy = Math.floor(y / T) * T; yy < y + hh; yy += T) put(h, rockAt(xx, yy), xx, yy);
+    h.globalAlpha = 1;
+  });
   alarmLamp(g, at(-990), t + 80);
 }
 // The lamp racks (Dec 3, Adrian's pick: the racks come down; clockmap.js `SHELVES`, `LAMPS`, rules clockrun.js). A shelf still up, or
@@ -318,7 +209,8 @@ function drawRacks(g, ck, seen, t) {
     g.save();
     g.translate(sh.x0, sh.y + shake);
     g.rotate(a);
-    panel(g, 0, 0, sh.x1 - sh.x0, 6, '#5a3e26', 1);
+    panel(g, 0, 0, sh.x1 - sh.x0, 6, '#4a4d50', 1);
+    seg(g, 'rgba(255,240,215,.2)', 1, [[1, 0.8], [sh.x1 - sh.x0 - 1, 0.8]]);
     for (const so of SOOT) if (so.shelf === i) ell(g, 'rgba(0,0,0,.28)', so.x - sh.x0, -0.5, 8, 1.6);
     RACK_LAMPS.forEach((l, k) => {
       if (l.shelf !== i || (rel[k] !== null && rel[k] !== undefined && t >= rel[k])) return;
@@ -348,311 +240,27 @@ function drawFalling(g, ck, seen, t) {
     }
     // Down: glass and a bent body on the floor (a lamp that hit someone breaks there too; its pieces end up on the floor all the same).
     if (age < Math.sqrt((2 * (TOP - lampFoot(l))) / LAMP_G) - 1 && !hit.has(k)) return;
-    const pr = seeded(l.seed + 3);
-    for (let n = 0; n < 5; n++) {
-      const px = l.x + (pr() - 0.5) * 22;
-      poly(g, n % 2 ? 'rgba(220,214,190,.75)' : 'rgba(150,170,180,.6)', [[px, TOP - 1], [px + 3 + pr() * 3, TOP - 2.5], [px + 5, TOP - 0.5]]);
-    }
-    g.save();
-    g.translate(l.x + (pr() - 0.5) * 10, TOP - 1);
-    g.rotate(Math.PI / 2 * (l.seed % 2 ? 1 : -1));
-    g.scale(0.52, 0.52);
-    g.translate(-10, 0);
-    box(g, INKD, -9, -18, 18, 18, 3);
-    box(g, LAMP_BODY[l.seed % LAMP_BODY.length], -8, -17, 16, 16, 3);
-    g.restore();
+    storeGearDown(g, l.x, TOP, l.kind, l.seed, seeded(l.seed));
   });
 }
-// One lamp on a rack, its foot on the shelf at (x, y). Kinds: 0 the tall signal lamp, 1 the squat hand lamp with its bail, 2 a glass globe
-// lantern in its wire guard, 3 a signal lamp turned side on (its door and handle, no lens), 4 the wide tail lamp, 5 one lying on its side.
-// Bodies black, sooty brown, dull brass, a green-black, or rust; lenses mostly clear and amber, a few red and green; some crooked.
-const LAMP_KINDS = 6;
-const LAMP_BODY = ['#2c2c30', '#2c2c30', '#352e28', '#5a4a2a', '#283028', '#4a3226'];
-const LAMP_LENS = ['#d8d2b8', '#d8d2b8', '#c99a3a', '#c99a3a', '#a8302a', '#3a7a4a'];
-// Dec 7 (Adrian: everything in these rooms too big): 0.65 their old size (clockmap.js spaces them to match).
-const LAMP_S = 0.65;
+// Dec 8: the racks hold the dogs' kit now (kennel.js `storeGear`).
 function rackLamp(g, x, y, kind, lr) {
-  const body = LAMP_BODY[Math.floor(lr() * LAMP_BODY.length)];
-  const lens = LAMP_LENS[Math.floor(lr() * LAMP_LENS.length)];
-  const s = (0.85 + lr() * 0.3) * LAMP_S;
-  const tilt = kind !== 5 && lr() < 0.25 ? (lr() - 0.5) * 0.16 : 0;
-  const cracked = lr() < 0.12;
-  g.save();
-  g.translate(x, y);
-  if (tilt) g.rotate(tilt);
-  g.scale(s, s);
-  const shine = (bx, by, h) => seg(g, 'rgba(255,240,215,.22)', 1.2, [[bx, by], [bx, by + h]]);
-  const glass = (cx, cy, rr) => {
-    ell(g, INKD, cx, cy, rr + 1.3, rr + 1.3);
-    ell(g, lens, cx, cy, rr, rr);
-    ell(g, 'rgba(255,255,255,.4)', cx - rr * 0.3, cy - rr * 0.35, rr * 0.35, rr * 0.27);
-    if (cracked) seg(g, 'rgba(20,16,12,.7)', 0.7, [[cx - rr * 0.6, cy - rr * 0.2], [cx, cy + rr * 0.1], [cx + rr * 0.5, cy - rr * 0.5]]);
-  };
-  if (kind === 0) {
-    const h = 26 + lr() * 8;
-    box(g, INKD, -9, -h, 18, h, 3);
-    box(g, body, -8, -h + 1, 16, h - 2, 3);
-    shine(-5, -h + 4, h - 8);
-    box(g, INKD, -4, -h - 9, 8, 10, 1);
-    box(g, body, -3, -h - 8, 6, 8, 1);
-    // The hood over the chimney, the carry handle on top.
-    poly(g, INKD, [[-6, -h - 8], [0, -h - 13], [6, -h - 8]]);
-    seg(g, INKD, 1.6, [[-5, -h + 1], [-5, -h - 4], [5, -h - 4], [5, -h + 1]]);
-    glass(0, -h * 0.52, 5.2);
-  } else if (kind === 1) {
-    // Tapered like a bucket, the bail handle up over it.
-    poly(g, INKD, [[-10, 0], [10, 0], [8, -20], [-8, -20]]);
-    poly(g, body, [[-9, -1], [9, -1], [7, -19], [-7, -19]]);
-    box(g, INKD, -6, -24, 12, 5, 2);
-    g.strokeStyle = INKD;
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.ellipse(0, -21, 8, 9, 0, Math.PI, 0);
-    g.stroke();
-    glass(0, -10, 4.4);
-  } else if (kind === 2) {
-    // Base, glass globe, the wire guard over it, the cap and its ring.
-    box(g, INKD, -8, -8, 16, 8, 2);
-    box(g, body, -7, -7, 14, 6, 2);
-    ell(g, INKD, 0, -16, 7.5, 9);
-    ell(g, 'rgba(220,206,170,.55)', 0, -16, 6.2, 7.8);
-    ell(g, 'rgba(255,250,235,.45)', -2, -19, 1.8, 3);
-    for (const d of [-4, 0, 4]) seg(g, INKD, 0.9, [[d * 1.3, -8], [d * 1.7, -16], [d * 1.3, -24]]);
-    box(g, INKD, -6, -28, 12, 5, 2);
-    box(g, body, -5, -27, 10, 3, 1);
-    ell(g, INKD, 0, -31, 3, 3);
-    ell(g, body, 0, -31, 1.6, 1.6);
-  } else if (kind === 3) {
-    // Side on: narrower, the lens a rim seen edge on, its little door and the handle down its back.
-    const h = 26 + lr() * 6;
-    box(g, INKD, -7, -h, 14, h, 3);
-    box(g, body, -6, -h + 1, 12, h - 2, 3);
-    box(g, 'rgba(0,0,0,.35)', -3.5, -h * 0.75, 7, h * 0.45, 1);
-    ell(g, '#8a7a5a', 2, -h * 0.54, 0.8, 0.8);
-    box(g, INKD, 6, -h * 0.62, 3, 9, 1);
-    box(g, INKD, -3, -h - 7, 6, 8, 1);
-    poly(g, INKD, [[-5, -h - 6], [0, -h - 10], [5, -h - 6]]);
-  } else if (kind === 4) {
-    // The tail lamp: wide and low, a hood over a big lens, a bracket at its back.
-    box(g, INKD, -13, -22, 26, 22, 4);
-    box(g, body, -12, -21, 24, 20, 4);
-    poly(g, INKD, [[-14, -22], [14, -22], [11, -27], [-11, -27]]);
-    shine(-9, -18, 14);
-    glass(1, -11, 7);
-    box(g, INKD, -2, -32, 4, 6, 1);
-  } else {
-    // Knocked over, lying along the shelf, its lens to the wall.
-    box(g, INKD, -13, -15, 26, 15, 3);
-    box(g, body, -12, -14, 24, 13, 3);
-    box(g, INKD, 12, -11, 7, 7, 1);
-    seg(g, 'rgba(255,240,215,.22)', 1.2, [[-9, -12], [8, -12]]);
-    ell(g, INKD, -2, -7.5, 4.6, 4.6);
-    ell(g, 'rgba(0,0,0,.6)', -2, -7.5, 3.4, 3.4);
-  }
-  g.restore();
+  return storeGear(g, x, y, kind, lr);
 }
-// The waiting room's blind arches, between its pendants (at -2060, -1770, -1480).
-const WAIT_ARCHES = [at(-2135), at(-1915), at(-1625), at(-1380)];
-// A blind arch let into the plaster (bottom y, w wide, h tall to its crown): a moulded ring lit on its upper left, the recess shaded
-// from its top and its right, a keystone, a sill under it.
-function blindArch(g, cx, y, w, h) {
-  const shape = (inset) => {
-    const hw = w / 2 - inset;
-    g.beginPath();
-    g.moveTo(cx - hw, y);
-    g.lineTo(cx - hw, y - h + w / 2);
-    g.arc(cx, y - h + w / 2, hw, Math.PI, 0);
-    g.lineTo(cx + hw, y);
-    g.closePath();
-  };
-  g.fillStyle = 'rgba(40,28,16,.45)';
-  shape(-1.5);
-  g.fill();
-  g.fillStyle = '#d6c9a8';
-  shape(0);
-  g.fill();
-  g.fillStyle = '#b9aa86';
-  shape(5);
-  g.fill();
-  g.save();
-  shape(5);
-  g.clip();
-  g.fillStyle = vgrad(g, y - h, y - h + 40, [[0, 'rgba(30,20,10,.32)'], [1, 'rgba(30,20,10,0)']]);
-  g.fillRect(cx - w / 2, y - h, w, 40);
-  g.fillStyle = hgrad(g, cx - w / 2 + 5, cx + w / 2 - 5, [[0, 'rgba(30,20,10,.18)'], [0.2, 'rgba(30,20,10,0)'], [0.8, 'rgba(30,20,10,0)'], [1, 'rgba(255,245,225,.1)']]);
-  g.fillRect(cx - w / 2, y - h, w, h);
-  g.restore();
-  g.strokeStyle = 'rgba(255,248,230,.35)';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.arc(cx, y - h + w / 2, w / 2 - 0.8, Math.PI * 1.05, Math.PI * 1.6);
-  g.stroke();
-  poly(g, INKD, [[cx - 6, y - h - 1.5], [cx + 6, y - h - 1.5], [cx + 4.5, y - h + 9], [cx - 4.5, y - h + 9]]);
-  poly(g, '#dccfae', [[cx - 5, y - h - 0.5], [cx + 5, y - h - 0.5], [cx + 3.6, y - h + 8], [cx - 3.6, y - h + 8]]);
-  panel(g, cx - w / 2 - 3, y - 2, w + 6, 5, '#c9b994', 1.5, 0.8);
-}
-// Their notice board: cork in a plain frame, orders and a rota pinned up crooked, one sheet curling.
-function noticeBoard(g, cx, cy) {
-  panel(g, cx - 22, cy - 15, 44, 30, '#5a3e26', 1.5, 0.8);
-  box(g, '#9a7a4e', cx - 19, cy - 12, 38, 24, 1);
-  const pr = seeded(141);
-  for (const [dx, dy, pw, ph] of [[-15, -9, 11, 14], [-2, -10, 9, 11], [9, -8, 8, 10], [-12, 3, 12, 7], [2, 2, 13, 8]]) {
-    g.save();
-    g.translate(cx + dx + pw / 2, cy + dy + ph / 2);
-    g.rotate((pr() - 0.5) * 0.2);
-    box(g, 'rgba(0,0,0,.25)', -pw / 2 + 0.8, -ph / 2 + 0.8, pw, ph);
-    box(g, pr() < 0.3 ? '#e8d8a8' : '#ece4d0', -pw / 2, -ph / 2, pw, ph);
-    for (let ly = -ph / 2 + 2.5; ly < ph / 2 - 1.5; ly += 2) box(g, 'rgba(40,30,20,.35)', -pw / 2 + 1.5, ly, pw * (0.5 + pr() * 0.35), 0.6);
-    ell(g, '#a8302a', 0, -ph / 2 + 1.2, 0.9, 0.9);
-    g.restore();
-  }
-}
-// The station's clock: a round dial in a dark bezel on a wall bracket, Roman ticks as marks, its hands at ten to two.
-function stationClock(g, cx, cy) {
-  panel(g, cx - 2, cy - 18, 4, 7, '#3a2a1c', 1);
-  ell(g, INKD, cx, cy, 13, 13);
-  ell(g, '#3a2a1c', cx, cy, 12, 12);
-  ell(g, '#efe6cf', cx, cy, 9.6, 9.6);
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * TAU;
-    seg(g, '#2a2016', k % 3 ? 0.7 : 1.3, [[cx + Math.cos(a) * 8.4, cy + Math.sin(a) * 8.4], [cx + Math.cos(a) * 6.8, cy + Math.sin(a) * 6.8]]);
-  }
-  seg(g, INKD, 1.4, [[cx, cy], [cx - 4.4, cy - 2.6]]);
-  seg(g, INKD, 1, [[cx, cy], [cx + 4.2, cy - 6.4]]);
-  ell(g, '#a8843f', cx, cy, 1.2, 1.2);
-  ell(g, 'rgba(255,255,255,.3)', cx - 3.5, cy - 4, 3.5, 2, -0.6);
-}
-// The line's map in a dark frame: cream paper, the line in red with its stations, a river, the coast.
-function lineMap(g, cx, cy) {
-  panel(g, cx - 24, cy - 16, 48, 32, '#3a2414', 1.5, 0.8);
-  box(g, '#e4d8b8', cx - 21, cy - 13, 42, 26, 1);
-  g.strokeStyle = 'rgba(70,110,140,.7)';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.moveTo(cx - 21, cy + 6);
-  g.bezierCurveTo(cx - 10, cy + 1, cx - 2, cy + 11, cx + 21, cy + 4);
-  g.stroke();
-  poly(g, 'rgba(120,150,110,.35)', [[cx + 8, cy - 13], [cx + 21, cy - 13], [cx + 21, cy - 2], [cx + 14, cy - 5]]);
-  const st = [[-16, -6], [-8, -3], [-1, -7], [6, -1], [12, 3], [17, -4]];
-  seg(g, '#a8302a', 1.6, st.map(([x, y]) => [cx + x, cy + y]));
-  st.forEach(([x, y], k) => {
-    ell(g, INKD, cx + x, cy + y, 1.8, 1.8);
-    ell(g, k === 2 ? '#a8843f' : '#f4ecd8', cx + x, cy + y, 1.1, 1.1);
-  });
-}
-// The fireplace's size (its live fire and the mirror's glints follow it): mantel at 44, a man's chest.
-const FIRE_S = 0.32;
+// Dec 8 (Adrian: the waiting room "doesn't fit the vibe", make it belong to the Kennel Block; go crazy): the handlers' room, the cell's
+// vault carried on with their things against it (handlers.js). Kept: the cots, the coats on the peg rail (oilskins now), the alarm, the
+// banner (moved onto a pier). Gone: the plaster, the panelling, the blind arches and what hung in them, the fireplace and its mirror, the
+// rifle rack, the duct.
+const rockFill = (h, x, y, ww, hh) => {
+  h.globalAlpha = 0.55;
+  for (let xx = Math.floor(x / T) * T; xx < x + ww; xx += T) for (let yy = Math.floor(y / T) * T; yy < y + hh; yy += T) put(h, rockAt(xx, yy), xx, yy);
+  h.globalAlpha = 1;
+};
 function waitRoom(g, r) {
   const t = ctop(r);
-  const w = r.x1 - r.x0;
-  // Cream plaster over a dark green band, a picture rail.
-  box(g, '#cdbf9e', r.x0, t, w, r.h + 20);
-  const rr = seeded(77);
-  for (let i = 0; i < w / 60; i++) ell(g, rr() < 0.5 ? 'rgba(60,40,20,.08)' : 'rgba(255,250,235,.06)', r.x0 + rr() * w, t + rr() * r.h, 60 + rr() * 80, 30 + rr() * 50);
-  // Dec 8 (Adrian: everything too big for us): the panelling to 46 (a man's hip at 52), the green to a picture rail at 104, just over the
-  // doors, the plaster above it up to the ducts.
-  box(g, '#2f4a3a', r.x0, r.y - 104, w, 60);
-  panel(g, r.x0 - 2, r.y - 108, w + 4, 5, '#6a4a2c', 2, 0.7);
-  wainscot(g, r.x0, w, r.y, 46, 9, 30);
-  duct(g, r.x0, r.x1, t + 38, 91, { t: t + 18, regs: [at(-2030), at(-1700), at(-1390)] });
-  soffit(g, r.x0, w, t, 18, '#b8a882');
-  // The cornice: a deep moulding, lit on its lip, shade under it.
-  panel(g, r.x0 - 2, t + 16, w + 4, 12, '#c9b994', 2, 0.9);
-  g.fillStyle = vgrad(g, t + 28, t + 70, [[0, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,0)']]);
-  g.fillRect(r.x0, t + 28, w, 42);
-  // Damp and smoke stains down from the ceiling.
-  for (let i = 0; i < 5; i++) {
-    const sx = r.x0 + rr() * w;
-    const sw = 14 + rr() * 30;
-    const sl = 40 + rr() * 90;
-    g.fillStyle = vgrad(g, t + 28, t + 28 + sl, [[0, 'rgba(60,44,26,.22)'], [1, 'rgba(60,44,26,0)']]);
-    g.beginPath();
-    g.moveTo(sx - sw / 2, t + 28);
-    g.quadraticCurveTo(sx - sw * 0.3, t + 28 + sl * 0.6, sx, t + 28 + sl);
-    g.quadraticCurveTo(sx + sw * 0.35, t + 28 + sl * 0.5, sx + sw / 2, t + 28);
-    g.closePath();
-    g.fill();
-  }
-  // The fireplace: a marble surround, the iron grate (its fire is live), the mantel with a clock, the mirror over it.
-  // Dec 7 (Adrian: the fireplace and everything in this room too big): drawn 0.6 about its foot; Dec 8 (still too big): FIRE_S.
-  const fx = at(-1600);
-  g.save();
-  g.translate(fx, r.y);
-  g.scale(FIRE_S, FIRE_S);
-  g.translate(-fx, -r.y);
-  panel(g, fx - 70, r.y - 128, 140, 128, '#cfc8b8', 3, 0.8);
-  ell(g, 'rgba(120,110,96,.2)', fx - 30, r.y - 90, 20, 30, 0.4);
-  box(g, INKD, fx - 44, r.y - 92, 88, 92, 4);
-  box(g, '#120b07', fx - 40, r.y - 88, 80, 88, 3);
-  g.fillStyle = vgrad(g, r.y - 88, r.y, [[0, 'rgba(0,0,0,.6)'], [1, 'rgba(120,50,20,.35)']]);
-  g.fillRect(fx - 40, r.y - 88, 80, 88);
-  for (let k = 0; k < 6; k++) seg(g, '#2a2a2c', 2.4, [[fx - 30 + k * 12, r.y - 34], [fx - 30 + k * 12, r.y - 8]]);
-  panel(g, fx - 34, r.y - 36, 68, 5, '#2a2a2c', 1);
-  panel(g, fx - 84, r.y - 138, 168, 12, '#ddd6c4', 2, 0.9);
-  // The clock on the mantel, the mirror over it.
-  box(g, INKD, fx - 15, r.y - 168, 30, 30, 6);
-  box(g, '#4a2a18', fx - 13, r.y - 166, 26, 28, 5);
-  ell(g, '#efe6d2', fx, r.y - 154, 8, 8);
-  seg(g, INKD, 1.2, [[fx, r.y - 154], [fx, r.y - 159]]);
-  seg(g, INKD, 1.2, [[fx, r.y - 154], [fx + 4, r.y - 152]]);
-  // Dec 7 (it was a blank dark panel): old silvered glass in a gilt frame, the room in it dimly (the green band, the cornice, a pendant's
-  // glow, the far wall's lamp), foxed at its edges, the sheen across it.
-  panel(g, fx - 56, r.y - 266, 112, 92, '#8a6a3a', 4, 0.6);
-  const my0 = r.y - 258;
-  g.save();
-  g.beginPath();
-  g.roundRect(fx - 48, my0, 96, 76, 3);
-  g.clip();
-  box(g, '#59615f', fx - 48, my0, 96, 76);
-  box(g, '#6e7068', fx - 48, my0, 96, 20);
-  box(g, '#7a7464', fx - 48, my0 + 14, 96, 5);
-  box(g, '#3e5048', fx - 48, my0 + 46, 96, 16);
-  box(g, '#4a3a2c', fx - 48, my0 + 62, 96, 14);
-  seg(g, 'rgba(30,26,22,.6)', 1, [[fx + 18, my0], [fx + 18, my0 + 22]]);
-  poly(g, 'rgba(255,214,150,.13)', [[fx + 12, my0 + 26], [fx + 24, my0 + 26], [fx + 44, my0 + 76], [fx - 8, my0 + 76]]);
-  poly(g, '#2a3a30', [[fx + 9, my0 + 26], [fx + 12, my0 + 21], [fx + 24, my0 + 21], [fx + 27, my0 + 26]]);
-  ell(g, 'rgba(255,214,150,.5)', fx + 18, my0 + 26.5, 6, 2.2);
-  ell(g, 'rgba(255,214,150,.3)', fx - 30, my0 + 30, 4, 2.5);
-  for (const [dx, dy, a] of [[-46, 4, 8], [44, 70, 9], [-44, 66, 6], [40, 6, 5]]) ell(g, 'rgba(30,28,24,.2)', fx + dx, my0 + dy, a, a * 0.6);
-  poly(g, 'rgba(255,255,255,.14)', [[fx - 30, my0], [fx - 14, my0], [fx - 44, my0 + 76], [fx - 60, my0 + 76]]);
-  poly(g, 'rgba(255,255,255,.08)', [[fx + 2, my0], [fx + 10, my0], [fx - 20, my0 + 76], [fx - 28, my0 + 76]]);
-  g.restore();
-  seg(g, 'rgba(255,230,170,.35)', 1, [[fx - 48, my0 + 0.5], [fx + 48, my0 + 0.5]]);
-  // Kit drying on the guard.
-  for (let k = 0; k < 3; k++) panel(g, fx - 40 + k * 28, r.y - 30, 22, 26, ['#3d4a3a', '#5a5040', '#3a3a44'][k], 3);
-  g.restore();
-  // The night shift's things: two iron cots by the wall (Dec 7, Adrian: the crates under the bunks made no sense), a rifle rack with its
-  // slots empty, coats and caps on pegs.
-  for (const [cx, bl] of [[at(-2150), '#4a5040'], [at(-2078), '#5a4c3a']]) cot(g, cx, r.y, bl);
-  // Dec 8: the rack 0.36 (its rifles were 3 m long).
-  const rk = at(-1880);
-  g.save();
-  g.translate(rk, r.y);
-  g.scale(0.36, 0.36);
-  g.translate(-rk, -r.y);
-  panel(g, rk - 46, r.y - 176, 92, 118, '#4a2c1a', 3, 0.7);
-  panel(g, rk - 50, r.y - 76, 100, 10, '#5a3620', 2, 0.9);
-  panel(g, rk - 50, r.y - 172, 100, 8, '#5a3620', 2, 0.9);
-  for (let k = 0; k < 5; k++) {
-    const x = rk - 36 + k * 18;
-    // Each slot: a notch in the top rail and a cradle in the bottom one.
-    ell(g, 'rgba(0,0,0,.45)', x, r.y - 168, 4, 3);
-    ell(g, 'rgba(0,0,0,.45)', x, r.y - 72, 5, 3);
-    if (k !== 1 && k !== 3) continue;
-    // A rifle upright: the stock in the cradle, the steel up to the muzzle in the notch, the sling hanging off it.
-    poly(g, INKD, [[x - 5, r.y - 66], [x + 5, r.y - 66], [x + 4, r.y - 100], [x - 3, r.y - 104]]);
-    poly(g, '#6a4428', [[x - 4, r.y - 67], [x + 4, r.y - 67], [x + 3, r.y - 99], [x - 2, r.y - 102]]);
-    seg(g, INKD, 4, [[x, r.y - 100], [x, r.y - 172]]);
-    seg(g, '#3a3c40', 2.4, [[x, r.y - 100], [x, r.y - 172]]);
-    seg(g, 'rgba(255,255,255,.25)', 0.8, [[x - 0.8, r.y - 104], [x - 0.8, r.y - 168]]);
-    g.strokeStyle = '#2a2016';
-    g.lineWidth = 1.4;
-    g.beginPath();
-    g.moveTo(x + 3, r.y - 150);
-    g.quadraticCurveTo(x + 12, r.y - 118, x + 3, r.y - 84);
-    g.stroke();
-  }
-  g.restore();
+  handlersWall(g, r, rockFill);
+  // The night shift's two iron cots, standing on the floor's back edge.
+  for (const [cx, bl] of [[at(-2150), '#4a4c44'], [at(-2078), '#54483a']]) cot(g, cx, r.y + BACK, bl);
   // Dec 7 (they were slabs): greatcoats hung by the collar on a peg rail, each its own length and cut, a cap on one peg. Later Dec 7
   // (Adrian: the coats far too big): 0.55, the rail at shoulder height over the card table.
   const py = r.y - 172;
@@ -669,15 +277,9 @@ function waitRoom(g, r) {
   ell(g, '#1c221a', cx + 4, py + 12, 11, 2.6);
   ell(g, 'rgba(255,240,215,.12)', cx - 3, py + 6, 5, 2);
   g.restore();
-  // Parcademy's banner (art.js bannerSprite's look): this is their place.
-  // Dec 8: the old station's blind arches up the plaster (it was a bare wall up to the ducts), and in them their notice board, the
-  // banner, the station's clock, the line's map.
-  for (const ax of WAIT_ARCHES) blindArch(g, ax, r.y - 112, 64, 132);
-  noticeBoard(g, WAIT_ARCHES[0], r.y - 176);
-  banner(g, WAIT_ARCHES[1], r.y - 196, 0.6);
-  stationClock(g, WAIT_ARCHES[2], r.y - 190);
-  lineMap(g, WAIT_ARCHES[3], r.y - 176);
-  alarmLamp(g, at(-1960), t + 80);
+  // Parcademy's banner on the pier between the dummy and the bunk: this is their place.
+  banner(g, at(-1790), r.y - 176, 0.6);
+  alarmLamp(g, at(-2010), t + 80);
 }
 // A soldier's iron cot against the wall (feet at y, 64 long): head and foot rails, the mattress, a grey blanket over it, the pillow.
 function cot(g, x, y, blanket) {
@@ -698,7 +300,7 @@ function cot(g, x, y, blanket) {
   ell(g, 'rgba(0,0,0,.3)', x, y - 1, 30, 2);
 }
 // The waiting room's coats: [x off the first peg, length, colour, hood].
-const COATS = [[0, 62, '#3d4a3a', false], [30, 70, '#2e3830', true], [96, 56, '#45503e', false]];
+const COATS = [[0, 62, '#3a3024', false], [30, 70, '#2a2620', true], [96, 56, '#46382a', false]];
 // A greatcoat hung by its collar: shoulders dropped round the peg, the sleeves hanging at its sides, the front's buttons and its folds,
 // an uneven hem, its shade on the wall behind. Painted flat, lit from the upper left.
 function coat(g, x, y, len, col, hood, k) {
@@ -956,6 +558,15 @@ function balcDoor(g, kind, dx, y) {
   }
   steelDoor(g, dx - 20, y - 80, 40, 80);
 }
+// The armoury's gallery (Dec 8, later): its two steel doors' openings, dark, a little warm light low from the passage behind.
+const ARMS_GX = ARMS.x0 + 70;
+const ARMS_IN = ARMS.x1 - 62;
+const ARMS_OUT = at(-4010);
+function armsDoorway(g, dx, y) {
+  panel(g, dx - 25, y - 85, 50, 85, '#2a2a2e', 2, 0.8);
+  g.fillStyle = vgrad(g, y - 80, y, [[0, '#0b0a09'], [0.7, '#17120e'], [1, '#33261a']]);
+  g.fillRect(dx - 20, y - 80, 40, 80);
+}
 // The rocket man's: riveted steel, a vision slit, a heavy handle.
 function steelDoor(g, x, y, w, h) {
   panel(g, x - 4, y - 4, w + 8, h + 4, '#2a2a2e', 2, 0.8);
@@ -1096,6 +707,10 @@ function hallRoom(g, r) {
   painting(g, at(-2610), HALL - 110, 46, 28, 'drill', 15);
   // The gallery's columns: at the bar's ends, then on at uneven steps.
   for (const dx of [-3334, -2966, -2706, -2448]) column(g, at(dx), r.y, BALC.y);
+  // Dec 9: velvet drapes tied back by two of the columns, and brass sconces between the small pictures.
+  drape(g, at(-2966) + 22, r.y, 1);
+  drape(g, at(-2448) - 22, r.y, -1);
+  for (const x of SCONCES) sconce(g, x, HALL - 88);
   // The landing's handrail and its newels, down the steps.
   seg(g, INKD, 5, [[at(-2290), TOP - 52], [at(-2370), HALL - 52]]);
   seg(g, '#6a4428', 2.6, [[at(-2290), TOP - 52], [at(-2370), HALL - 52]]);
@@ -1107,6 +722,42 @@ function hallRoom(g, r) {
   for (const x of [at(-2840), at(-2540), at(-2420)]) {
     panel(g, x - 26, r.y - 22, 52, 6, '#5a3a20', 2);
     for (const d of [-20, 16]) panel(g, x + d, r.y - 16, 4, 16, '#3a2414', 1);
+  }
+}
+// Dec 9 (the officers' club, Adrian: "so dark and repetitive"): a velvet drape from under the gallery to the floor, tied back toward the
+// column with a gold cord and tassel (d: the side it's gathered to), and a brass two-candle sconce. Mine.
+const SCONCES = [at(-2810), at(-2660)];
+function drape(g, x, floorY, d) {
+  const top = BALC.y + 26;
+  const tie = floorY - 62;
+  const out = (u) => x - d * (u < 0 ? 0 : u);
+  // Its outline: wide at the top, drawn in at the tie, flaring to the floor.
+  const L = [[out(30), top], [out(26), top + 30], [out(12), tie], [out(22), floorY - 20], [out(28), floorY]];
+  const R = [[out(-2), floorY], [out(2), floorY - 20], [out(4), tie], [out(-2), top + 30], [out(-4), top]];
+  poly(g, INKD, [...L.map(([px, py]) => [px - d * 1.5, py]), ...R.map(([px, py]) => [px + d * 1.5, py])]);
+  poly(g, '#5a1a16', [...L, ...R]);
+  // Its folds: darker valleys, a lit ridge, gathered at the tie.
+  for (const [a, b, c] of [[6, 4, 8], [14, 7, 14], [22, 10, 21]]) {
+    seg(g, '#3a0e0c', 2.2, [[out(a), top + 2], [out(b), tie], [out(c), floorY - 1]]);
+    seg(g, 'rgba(170,70,56,.35)', 1, [[out(a + 3), top + 2], [out(b + 1.5), tie], [out(c + 3), floorY - 1]]);
+  }
+  // The pelmet's gold edge, the cord and its tassel.
+  panel(g, Math.min(out(32), out(-6)), top - 3, 38, 6, '#3a1c10', 1.5);
+  seg(g, '#c9a24a', 1, [[out(32), top + 2], [out(-6), top + 2]]);
+  seg(g, INKD, 3, [[out(14), tie], [out(-1), tie - 4]]);
+  seg(g, '#c9a24a', 1.6, [[out(14), tie], [out(-1), tie - 4]]);
+  poly(g, INKD, [[out(-1) - 2.6, tie - 3], [out(-1) + 2.6, tie - 3], [out(-1) + 3.6, tie + 12], [out(-1) - 3.6, tie + 12]]);
+  poly(g, '#c9a24a', [[out(-1) - 1.6, tie - 2], [out(-1) + 1.6, tie - 2], [out(-1) + 2.6, tie + 11], [out(-1) - 2.6, tie + 11]]);
+}
+function sconce(g, x, y) {
+  panel(g, x - 5, y - 2, 10, 16, '#6a5228', 1.5);
+  for (const d of [-1, 1]) {
+    seg(g, INKD, 3.2, [[x, y + 8], [x + d * 10, y + 10], [x + d * 13, y + 2]]);
+    seg(g, GILT, 1.6, [[x, y + 8], [x + d * 10, y + 10], [x + d * 13, y + 2]]);
+    ell(g, INKD, x + d * 13, y + 2, 4.6, 2);
+    ell(g, GILT, x + d * 13, y + 1.6, 3.6, 1.3);
+    panel(g, x + d * 13 - 1.6, y - 7, 3.2, 8, '#efe6cc', 1);
+    ell(g, '#fff1c8', x + d * 13, y - 9, 1.6, 2.4);
   }
 }
 // ---------- The armoury, across the shaft (Dec 7, later; Adrian's pick of my three) ----------
@@ -1131,12 +782,13 @@ function armsRoom(g, r) {
   g.fillRect(r.x0, t, w, r.h + 20);
   dado(g, r.x0, w, r.y, 64, '#26282a', 7);
   soffit(g, r.x0, w, t, 30, '#34302c');
-  const gx0 = r.x0 + 70;
-  galleryWall(g, gx0, r.x1, t, BALC.y);
-  steelDoor(g, at(-4010) - 20, BALC.y - 80, 40, 80);
-  banner(g, at(-3830), BALC.y - 120, 0.74);
-  galleryDeck(g, gx0, r.x1, BALC.y);
-  column(g, gx0 + 40, r.y, BALC.y);
+  // Dec 8, later (Adrian: the gallery back, the footbridge not): William and Otto run it (Dec 9: Otto for Shade), out of its right door and in at its left
+  // (the doors' leaves are drawn live, station.js `drawGallery`).
+  galleryWall(g, ARMS_GX, r.x1, t, BALC.y);
+  for (const dx of [ARMS_IN, ARMS_OUT]) armsDoorway(g, dx, BALC.y);
+  banner(g, at(-3850), BALC.y - 120, 0.74);
+  galleryDeck(g, ARMS_GX, r.x1, BALC.y);
+  column(g, ARMS_GX + 40, r.y, BALC.y);
   column(g, at(-3880), r.y, BALC.y);
   // The racks, the katanas, the bench, the lockers.
   rifleRack(g, at(-4200), r.y, 7);
@@ -1170,7 +822,7 @@ function armsRoom(g, r) {
   }
   alarmLamp(g, at(-3940), t + 64);
 }
-// Its wall onto the shaft: poured, from the vault to the loading door's head, open where the footbridge comes through; the loading
+// Its wall onto the shaft: poured, from the vault to the loading door's head (Dec 8: no footbridge doorway); the loading
 // door's steel leaves folded back inside; the old hoist's beam out over the shaft, a block and hook hanging from it.
 const ARMS_HEAD = HALL - 108;
 const armsWall = () =>
@@ -1178,9 +830,9 @@ const armsWall = () =>
     const x = ARMS.x1;
     const w = { x, y: HALL };
     const [a, b] = [x - 16, x];
-    for (const [top, bot] of [[ctop(ARMSR) - 12, BALC.y - 98], [BALC.y + 20, ARMS_HEAD]]) concreteFace(g, w, a, b, top, bot, 0);
-    // The bridge's doorway's head and the loading door's, each a hard dark edge.
-    for (const yy of [BALC.y - 98, ARMS_HEAD]) {
+    concreteFace(g, w, a, b, ctop(ARMSR) - 12, ARMS_HEAD, 0);
+    // The loading door's head, a hard dark edge (Dec 8: the footbridge's doorway over it gone with the bridge).
+    for (const yy of [ARMS_HEAD]) {
       g.fillStyle = vgrad(g, yy - 6, yy, [[0, 'rgba(255,248,230,0)'], [0.5, 'rgba(255,248,230,.2)'], [0.7, 'rgba(0,0,0,.55)'], [1, 'rgba(0,0,0,.8)']]);
       g.fillRect(a, yy - 6, b - a, 6);
     }
@@ -1204,27 +856,6 @@ const lipArt = () =>
     g.fillStyle = vgrad(g, HALL + FRONT + 4, HALL + FRONT + 16, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.4)']]);
     g.fillRect(x - 18, HALL + FRONT + 4, LIP.out + 18, 12);
   });
-// The footbridge over the shaft between the two galleries: a riveted plate girder, a grated deck, an iron rail with a gold-painted top.
-const bridgeArt = () =>
-  baked('st-bridge', [BRIDGE.x0 - 20, BRIDGE.y - 40, BRIDGE.x1 - BRIDGE.x0 + 40, 80], (g) => {
-    const { x0, x1, y } = BRIDGE;
-    g.fillStyle = vgrad(g, y + 24, y + 50, [[0, 'rgba(0,0,0,.4)'], [1, 'rgba(0,0,0,0)']]);
-    g.fillRect(x0, y + 24, x1 - x0, 26);
-    box(g, '#3a3c3e', x0 - 4, y - 8, x1 - x0 + 8, 10);
-    for (let x = x0; x < x1; x += 5) seg(g, 'rgba(10,10,12,.45)', 1, [[x, y - 7], [x + 2, y + 1]]);
-    panel(g, x0 - 6, y + 2, x1 - x0 + 12, 20, '#34383c', 2, 0.9);
-    for (let x = x0 + 4; x < x1; x += 14) rivet(g, x, y + 6, 1.1), rivet(g, x, y + 18, 1.1);
-    for (let x = x0 + 30; x < x1 - 20; x += 60) panel(g, x - 2, y + 3, 4, 18, '#2a2e32', 1, 0.6);
-  });
-const bridgeRail = () =>
-  baked('st-bridgerail', [BRIDGE.x0 - 20, BRIDGE.y - 34, BRIDGE.x1 - BRIDGE.x0 + 40, 44], (g) => {
-    const { x0, x1, y } = BRIDGE;
-    const H = 22;
-    for (let x = x0 + 30; x < x1; x += 60) panel(g, x - 2, y - H, 4, H + 2, '#2a2e32', 1);
-    for (const u of [0.45, 1]) seg(g, INKD, 3, [[x0 - 4, y + 2 - H * u], [x1 + 4, y + 2 - H * u]]);
-    seg(g, '#4a4e52', 1.6, [[x0 - 4, y + 2 - H * 0.45], [x1 + 4, y + 2 - H * 0.45]]);
-    seg(g, '#9a7a3a', 1.8, [[x0 - 4, y + 2 - H], [x1 + 4, y + 2 - H]]);
-  });
 function roomArt(r) {
   return baked(`st${r.k}`, [r.x0 - 30, ctop(r) - 40, r.x1 - r.x0 + 60, r.h + 110], (g) => {
     g.save();
@@ -1241,6 +872,10 @@ function roomArt(r) {
     g.fillStyle = hgrad(g, r.x1 - 90, r.x1, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.45)']]);
     g.fillRect(r.x1 - 90, ctop(r), 90, r.h + 40);
     for (const l of LAMPS) if (l.r === r) {
+      if (l.bulb) {
+        cordBulb(g, l.x, ctop(r), l.y, l.cold);
+        continue;
+      }
       rib(g, l.x, ctop(r));
       pendant(g, l.x, ctop(r) + 25, l.y);
     }
@@ -1343,10 +978,9 @@ function westWall(g, blown, ms, now) {
   const y0 = ctop(HALLR);
   const pts = holePts();
   g.save();
-  // The footbridge's doorway at the gallery's height (Dec 7, later), and once blown the hole under it.
+  // Once blown, the hole (Dec 8, Adrian: the footbridge and its doorway gone).
   g.beginPath();
   g.rect(x - 30, y0 - 20, 60, HALL - y0 + 30);
-  g.rect(x - 30, BALC.y - 98, 60, 110);
   if (blown) {
     pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
     g.closePath();
@@ -1354,10 +988,6 @@ function westWall(g, blown, ms, now) {
   g.clip('evenodd');
   put(g, wallArt());
   g.restore();
-  // The doorway's head: a stone lintel, its underside in shade.
-  panel(g, x - 28, BALC.y - 108, 56, 12, STONE, 2, 0.9);
-  g.fillStyle = vgrad(g, BALC.y - 96, BALC.y - 80, [[0, 'rgba(0,0,0,.5)'], [1, 'rgba(0,0,0,0)']]);
-  g.fillRect(x - 24, BALC.y - 96, 48, 16);
   if (!blown) return;
   // Dec 7 (it was a hole cut on a ruled line): the break stepped brick by brick, the ends lit by the fire under them, cracks up the wall,
   // two bricks hanging loose, the hall's lining torn back off the brick round it; rubble on the floor, fire on the edges.
@@ -1587,6 +1217,19 @@ const tunnelTile = () =>
       g.ellipse(x, TLY - 48, 40, 40, 0, 0, TAU);
       g.fill();
     }
+    // The far line (Dec 9: the oncoming train runs on it): its ballast shoulder up against the wall, its sleepers and rails, behind ours.
+    g.fillStyle = vgrad(g, FAR_BED - 12, BED, [[0, '#2a221a'], [0.5, '#1e1812'], [1, '#14100c']]);
+    g.fillRect(0, FAR_BED - 10, PT, BED - FAR_BED + 10);
+    for (let i = 0; i < 160; i++) {
+      const x = h2(i, 21) * PT;
+      const y = FAR_BED - 6 + h2(i, 22) * (BED - FAR_BED);
+      ell(g, i % 3 ? '#2a2119' : '#33281e', x, y, 2.4 + h2(i, 23) * 3, 1.6 + h2(i, 24) * 1.4);
+    }
+    for (let x = 4; x < PT; x += 18) poly(g, '#2a2018', [[x, FAR_BED - 4], [x + 11, FAR_BED - 4], [x + 12, FAR_BED + 1], [x - 1, FAR_BED + 1]]);
+    for (const [y, c] of [[FAR_BED - 5, '#4a4e54'], [FAR_BED - 6.5, '#6e7278']]) {
+      g.fillStyle = c;
+      g.fillRect(0, y, PT, 1.5);
+    }
     // The bed: ballast in the dark under the rails.
     // Dec 7 (it read as a black band): a lit crown by the rails, going dark down its shoulder; each stone lit on its top.
     g.fillStyle = vgrad(g, BED, TB, [[0, '#2c241c'], [0.45, '#1c1612'], [1, '#100c0a']]);
@@ -1655,9 +1298,11 @@ const catwalkTile = () =>
     seg(g, '#5a5e64', 1.9, [[0, y - 30], [PT, y - 30]]);
     seg(g, 'rgba(230,220,200,.35)', 0.9, [[0, y - 30.8], [PT, y - 30.8]]);
   });
-function catwalkBand(g, l, right, w) {
+// Dec 9 (Adrian: brick all the way; the ride ran past the tunnel's end into bare rock): on the train it never ends.
+const TUN_END = (ride) => (ride ? Infinity : TUNNEL.x1);
+function catwalkBand(g, l, right, w, ride = false) {
   const a = Math.max(l, TUNNEL.x0);
-  const b = Math.min(right, TUNNEL.x1);
+  const b = Math.min(right, TUN_END(ride));
   if (b <= a) return;
   const e = catwalkTile();
   const s = (((TUNNEL.x0 - w) % PT) + PT) % PT;
@@ -1667,7 +1312,7 @@ function catwalkBand(g, l, right, w) {
   g.clip();
   for (let x = Math.floor((a - s) / PT) * PT + s; x < b; x += PT) g.drawImage(e.c, x, CW_T, PT, CW_H);
   // Into the dark with the tunnel at its ends.
-  for (const [x, d] of [[TUNNEL.x0, 1], [TUNNEL.x1, -1]]) {
+  for (const [x, d] of [[TUNNEL.x0, 1], [TUN_END(ride), -1]]) {
     if (x < l - 400 || x > right + 400) continue;
     g.fillStyle = hgrad(g, x, x + d * 360, [[0, 'rgba(4,3,3,1)'], [1, 'rgba(4,3,3,0)']]);
     g.fillRect(Math.min(x, x + d * 360), CW_T, 360, CW_H);
@@ -1686,12 +1331,25 @@ function rock(g, l, r, t, b, sx = 0) {
 // ---------- The train: the Boss's cars, all one height (lacquer, gold lining, his lit windows) ----------
 const BODY = 86;
 const BED_W = BED;
-const LOOKS = ['dining', 'parlour', 'saloon', 'van'];
+// Dec 9 (Adrian: every car its own): seven looks for the seven coaches behind and under the shaft (they cycle while the train runs round
+// before you land), and the two at the front, the Boss's private car and the baggage van.
+// Dec 9: the seven are clockmap.js LOOP, crate loads among the rooms (freight.js draws those).
+const LOOKS = LOOP;
 const LOOK = {
   dining: { wall: '#4a1a17', drape: '#6e1f1a', n: 5, arch: true },
   parlour: { wall: '#173a2e', drape: '#1f4c3b', n: 4, arch: false },
   saloon: { wall: '#3a2818', drape: '#1c2a44', n: 4, arch: false },
+  // Berths: twelve small windows in pairs, the blinds drawn most of the way, a lamp low behind a few.
+  sleeper: { wall: '#3a2a1a', drape: '#2a1c10', n: 12, ww: 17, wh: 22, wy: 20, blind: true, pairs: true },
+  // The galley: three small high windows, louvres between, the stove's pipe on the roof.
+  kitchen: { wall: '#5a3014', drape: '#3a2010', n: 3, ww: 26, wh: 20, wy: 14, louvre: true, pipe: true },
   van: null,
+  // The mail car: two small barred windows, the sorting door in the middle with its slot, the Boss's crest.
+  mail: { wall: '#2a2a22', drape: '#1a1a14', n: 2, ww: 22, wh: 18, wy: 16, bars: true, door: true },
+  // The Boss's own car, at the front: three wide windows in gold frames, his crest, the brass rail of its end platform.
+  private: { wall: '#4a2414', drape: '#5a1612', n: 3, ww: 64, wh: 40, wy: 14, gilt: true, crest: true },
+  // The baggage van behind the engine: its doors, a lookout bay each end, a lamp.
+  baggage: null,
 };
 const carArt = (look, hatch) =>
   baked(`car${look}${hatch ? 'h' : ''}`, [-16, ROOF - 30, TRAIN.car + 32, BED - ROOF + 30], (g) => {
@@ -1729,12 +1387,12 @@ const carArt = (look, hatch) =>
     if (L) {
       // The windows: his warm rooms, drapes tied back, a lamp in each.
       const n = L.n;
-      const ww = 34;
-      const gap = (w - 30 - n * ww) / (n - 1);
+      const ww = L.ww ?? 34;
+      const gap = L.pairs ? 0 : (w - 30 - n * ww) / (n - 1);
       for (let k = 0; k < n; k++) {
-        const wx = 15 + k * (ww + gap);
-        const wy = y0 + 16;
-        const wh = 38;
+        const wx = L.pairs ? 18 + Math.floor(k / 2) * ((w - 36 - 2 * ww - 4) / (n / 2 - 1)) + (k % 2) * (ww + 4) : 15 + k * (ww + gap);
+        const wy = y0 + (L.wy ?? 16);
+        const wh = L.wh ?? 38;
         g.save();
         g.beginPath();
         if (L.arch) {
@@ -1752,13 +1410,60 @@ const carArt = (look, hatch) =>
         poly(g, L.drape, [[wx, wy], [wx + 9, wy], [wx + 4, wy + wh]]);
         poly(g, L.drape, [[wx + ww, wy], [wx + ww - 9, wy], [wx + ww - 4, wy + wh]]);
         ell(g, '#fff0c8', wx + ww / 2, wy + 10, 3, 3);
-        // A head and shoulders against the light, now and then (his men aboard).
-        if (h2(k, look.length) < 0.35) {
-          ell(g, '#120c08', wx + ww / 2 + 3, wy + wh - 8, 9, 10);
-          ell(g, '#120c08', wx + ww / 2 + 3, wy + wh - 22, 5.6, 6);
+        // The sleeper's blinds, most of the way down, each its own.
+        if (L.blind) {
+          const bh = wh * (0.45 + h2(k, 9) * 0.45);
+          box(g, '#d8c8a0', wx, wy, ww, bh);
+          g.fillStyle = vgrad(g, wy, wy + bh, [[0, 'rgba(0,0,0,.25)'], [1, 'rgba(255,230,180,.2)']]);
+          g.fillRect(wx, wy, ww, bh);
+          seg(g, '#6a5030', 1.2, [[wx, wy + bh], [wx + ww, wy + bh]]);
         }
+        if (L.bars) for (let bx = wx + 5; bx < wx + ww; bx += 5) seg(g, INKD, 1.4, [[bx, wy], [bx, wy + wh]]);
         g.restore();
         seg(g, '#a8843f', 1.2, [[wx - 2, wy + wh + 3], [wx + ww + 2, wy + wh + 3]]);
+        if (L.gilt) {
+          g.strokeStyle = '#c9a24a';
+          g.lineWidth = 1.6;
+          g.beginPath();
+          g.roundRect(wx - 3, wy - 3, ww + 6, wh + 6, 4);
+          g.stroke();
+        }
+      }
+      // The galley's louvres between its windows.
+      if (L.louvre) for (const lx of [w * 0.33, w * 0.66]) {
+        panel(g, lx - 14, y0 + 12, 28, 26, '#3a2010', 1.5, 0.6);
+        for (let y = y0 + 16; y < y0 + 36; y += 4) seg(g, 'rgba(0,0,0,.6)', 1.2, [[lx - 11, y], [lx + 11, y + 1.5]]);
+      }
+      // The mail car's sorting door and its slot.
+      if (L.door) {
+        panel(g, w / 2 - 24, y0 + 8, 48, y1 - y0 - 16, '#22221c', 2, 0.6);
+        seg(g, '#a8843f', 1.2, [[w / 2, y0 + 12], [w / 2, y1 - 12]]);
+        box(g, INKD, w / 2 - 12, y0 + 30, 24, 5, 1);
+        box(g, '#c9a24a', w / 2 - 11, y0 + 31, 22, 1.4, 0.5);
+      }
+      // The Boss's crest: a gold oval, a dark ground, his mark (a crossed key and quill, no letters).
+      if (L.crest || L.door) {
+        const cx = L.door ? w * 0.22 : w / 2;
+        const cy = y1 - 16;
+        ell(g, INKD, cx, cy, 13, 9);
+        ell(g, '#c9a24a', cx, cy, 11.6, 7.8);
+        ell(g, '#1a0e08', cx, cy, 9.4, 6);
+        seg(g, '#c9a24a', 1.4, [[cx - 6, cy + 3], [cx + 6, cy - 3]]);
+        seg(g, '#c9a24a', 1.4, [[cx - 6, cy - 3], [cx + 6, cy + 3]]);
+      }
+    } else if (look === 'baggage') {
+      // The baggage van: two pairs of doors, a lookout bay at each end standing proud, its glass lit.
+      for (const dx of [w * 0.36, w * 0.62]) {
+        panel(g, dx - 22, y0 + 10, 44, y1 - y0 - 20, '#1d2028', 2, 0.6);
+        seg(g, '#a8843f', 1.4, [[dx, y0 + 14], [dx, y1 - 14]]);
+        for (const d of [-10, 10]) box(g, '#c9a24a', dx + d - 1, y0 + 34, 2, 14, 1);
+      }
+      for (const bx of [22, w - 46]) {
+        panel(g, bx - 4, y0 + 4, 32, y1 - y0 - 10, '#262a32', 3, 0.9);
+        box(g, INKD, bx + 2, y0 + 12, 20, 18, 2);
+        g.fillStyle = vgrad(g, y0 + 12, y0 + 30, [[0, '#f3c878'], [1, '#6a3010']]);
+        g.fillRect(bx + 3, y0 + 13, 18, 16);
+        seg(g, '#a8843f', 1.2, [[bx - 2, y0 + 34], [bx + 26, y0 + 34]]);
       }
     } else {
       // The van: double doors with their gold rails, no glass.
@@ -1792,6 +1497,26 @@ const carArt = (look, hatch) =>
       box(g, INKD, x - 6, rb - 7, 12, 8, 3);
       box(g, '#4a525e', x - 5, rb - 6, 10, 6, 2);
     }
+    // The galley's stovepipe with its hood; the private car's brass rail round its front platform.
+    if (look === 'kitchen') {
+      const px = W * 0.7;
+      box(g, INKD, px - 7, rb - 30, 14, 32, 2);
+      box(g, '#2a2c30', px - 5.5, rb - 29, 11, 30, 1.5);
+      poly(g, INKD, [[px - 12, rb - 30], [px + 12, rb - 30], [px + 8, rb - 38], [px - 8, rb - 38]]);
+      poly(g, '#3a3c40', [[px - 10, rb - 31], [px + 10, rb - 31], [px + 7, rb - 36.5], [px - 7, rb - 36.5]]);
+    }
+    if (look === 'private') {
+      for (let x = W - 64; x <= W - 4; x += 12) {
+        seg(g, INKD, 2.4, [[x, rf], [x, rf - 22]]);
+        seg(g, '#c9a24a', 1.2, [[x, rf], [x, rf - 22]]);
+      }
+      seg(g, INKD, 3, [[W - 66, rf - 22], [W - 2, rf - 22]]);
+      seg(g, '#e0bc62', 1.6, [[W - 66, rf - 22], [W - 2, rf - 22]]);
+    }
+    if (look === 'baggage') {
+      box(g, INKD, W * 0.5 - 7, rb - 14, 14, 14, 3);
+      box(g, '#c84a24', W * 0.5 - 5, rb - 12, 10, 10, 2);
+    }
     if (hatch) {
       const hx = W / 2;
       poly(g, INKD, [[hx - 20, rb + 1], [hx + 20, rb + 1], [hx + 22, rf - 1], [hx - 22, rf - 1]]);
@@ -1800,7 +1525,7 @@ const carArt = (look, hatch) =>
     }
   });
 const HATCH_CAR = new Set(HATCHES.map((h) => Math.round((h.x - TRAIN.x0 - TRAIN.car / 2) / PITCH)));
-function wheels(g, x, ang) {
+function wheels(g, x, ang, broken = false) {
   // At the cars' scale, about the roof's front edge, as their bodies (the rails under them at BED).
   const rf0 = ROOF + FRONT;
   const car = TRAIN.car / CAR_S;
@@ -1825,8 +1550,12 @@ function wheels(g, x, ang) {
       ell(g, '#a8843f', cx, cy, 2.4, 2.4);
     }
   }
-  // Couplers and buffers in the gap.
-  box(g, '#1a1c20', x + car - 2, ROOF + BODY - 4, gap / 2 + 4, 5, 1);
+  // Couplers and buffers in the gap; the one the rocket broke hangs from its car, its link gone.
+  if (!broken) box(g, '#1a1c20', x + car - 2, ROOF + BODY - 4, gap / 2 + 4, 5, 1);
+  else {
+    seg(g, INKD, 5, [[x + car - 2, ROOF + BODY - 2], [x + car + gap / 2 - 6, ROOF + BODY + 12]]);
+    seg(g, '#3a3c40', 3, [[x + car - 2, ROOF + BODY - 2], [x + car + gap / 2 - 6, ROOF + BODY + 12]]);
+  }
   box(g, '#1a1c20', x - gap / 2 - 2, ROOF + BODY - 4, gap / 2 + 4, 5, 1);
   g.restore();
 }
@@ -1838,30 +1567,15 @@ function wheels(g, x, ang) {
 // window and over the bore, a dressed stone surround in one piece with it (quoins, lintel and keystone, the sill), the iron casement and
 // its glass (or what's left of it), the rock under room 6's floor, and the bore's dark closing over the cars.
 const R6_T = WHEAD - 200;
-const R6_LAMPS = [170, 470, 770];
 const portalBack = () =>
   baked('portalB', [-40, R6_T - 20, WINDOW.w + 80, BED - R6_T + 80], (g) => {
     const t = R6_T;
     const w = WINDOW.w;
-    // The room's back wall from behind the window (it shows in the opening) to its far end: lime over brick, the glazed tile dado.
-    // The booking hall's buff brick and blind arches (the lime read as blotches here), under its frieze.
-    bricks(g, -34, t, w + 34, 50, 80, ['#3a3026', '#6a5a40', '#5e5038'], 28, 11);
-    arcade(g, -34, w + 34, t + 48, SILL - 70, 81);
-    glazed(g, -34, w + 34, SILL, 70, 83);
-    soffit(g, -34, w + 34, t, 18);
-    alarmLamp(g, 620, t + 56);
-    for (const x of R6_LAMPS) {
-      rib(g, x, t);
-      pendant(g, x, t + 25, t + 92);
-    }
-    // A bench against the wall and a notice board over it: someone's room, not a box.
-    panel(g, 300, SILL - 26, 110, 8, '#5a3a20', 2);
-    for (const dx of [8, 96]) panel(g, 300 + dx, SILL - 20, 6, 20, '#2a2a2e', 1);
-    panel(g, 318, SILL - 150, 76, 54, '#4a3420', 2, 0.8);
-    for (const [dx, dy, c] of [[8, 8, '#e8dcc0'], [36, 12, '#d8ccb0'], [14, 30, '#cfc3a6'], [48, 30, '#e0d4b8']]) {
-      box(g, INKD, 318 + dx - 0.6, SILL - 150 + dy - 0.6, 21, 15, 1);
-      box(g, c, 318 + dx, SILL - 150 + dy, 20, 14, 1);
-    }
+    // What shows through the window (Dec 9, Adrian: brick like the tunnel's, not the booking hall's white and green tile): the tunnel's
+    // own lining carried on inside, warm in room 6's light.
+    bricks(g, -34, t, w + 34, SILL - t, 91, ['#3a2618', '#6a4630', '#5e3e2a', '#74503a', '#583a28'], 30, 12);
+    g.fillStyle = vgrad(g, t, SILL, [[0, 'rgba(10,6,4,.55)'], [0.35, 'rgba(255,200,140,.06)'], [1, 'rgba(255,190,120,.14)']]);
+    g.fillRect(-34, t, w + 34, SILL - t);
     // Shade into its corners, as in every room (the near one soft from the wall's face, so the wall never meets the room on a line).
     g.fillStyle = hgrad(g, 0, 110, [[0, 'rgba(0,0,0,.55)'], [0.35, 'rgba(0,0,0,.22)'], [1, 'rgba(0,0,0,0)']]);
     g.fillRect(0, t, 110, SILL + FRONT + 18 - t);
@@ -1920,7 +1634,13 @@ const portalFront = (broken) =>
     poly(g, '#8a8174', [[wx + ww / 2 - 7, WHEAD - 12], [wx + ww / 2 + 7, WHEAD - 12], [wx + ww / 2 + 5, WHEAD + 8], [wx + ww / 2 - 5, WHEAD + 8]]);
     g.fillStyle = vgrad(g, WHEAD + 8, WHEAD + 20, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
     g.fillRect(wx, WHEAD + 8, ww, 12);
-    panel(g, wx - 10, SILL - 4, ww + 20, 10, '#8a8174', 2, 1);
+    // The sill: a stone ledge standing out toward the train (Dec 9: the place to land reads as one), lit along its top.
+    panel(g, wx - 30, SILL - 5, ww + 40, 12, '#8a8174', 2, 1);
+    for (const x of [wx - 22, wx - 6]) {
+      poly(g, INKD, [[x, SILL + 7], [x + 8, SILL + 7], [x + 8, SILL + 20], [x + 4, SILL + 24]]);
+      poly(g, '#6e665a', [[x + 1, SILL + 7], [x + 7, SILL + 7], [x + 7, SILL + 19], [x + 4, SILL + 22]]);
+    }
+    seg(g, 'rgba(255,236,200,.7)', 1.4, [[wx - 29, SILL - 4.4], [wx + ww + 9, SILL - 4.4]]);
     panel(g, wx - 8, ROOF - 32, ww + 30, 18, '#5e564c', 2, 0.7);
     g.fillStyle = vgrad(g, ROOF - 14, ROOF + 4, [[0, 'rgba(0,0,0,.55)'], [1, 'rgba(0,0,0,0)']]);
     g.fillRect(wx, ROOF - 14, ww + 30, 18);
@@ -1949,7 +1669,7 @@ const portalFront = (broken) =>
 
 // ---------- Floors: blocks at the rooms' depth ----------
 const FACE = {
-  stone: ['#7d7468', '#4a443c'], boards: ['#86603c', '#4e3620'], tile: ['#8a7e6a', '#4a4038'], steps: ['#86603c', '#4e3620'], arms: ['#6e675c', '#3e3832'],
+  kennel: KENNEL_FACE, stone: ['#7d7468', '#4a443c'], boards: ['#86603c', '#4e3620'], tile: ['#8a7e6a', '#4a4038'], steps: ['#86603c', '#4e3620'], arms: ['#6e675c', '#3e3832'],
 };
 function floorBlock(g, f) {
   const k = f.kind;
@@ -2026,6 +1746,7 @@ function floorBlock(g, f) {
       poly(g, c, [[x + 1, ya + 0.5], [x + 21, ya + 0.5], [x + 21, yz - 0.5], [x + 1, yz - 0.5]]);
     }
   }
+  if (k === 'kennel') kennelFloor(g, f, yb, yf);
   if (k === 'stone' || k === 'arms') for (let x = f.x + 20; x < f.x + f.w; x += 70 + h2(x, 2) * 50) {
     poly(g, 'rgba(0,0,0,.18)', [[x, yb(x)], [x + 2, yb(x)], [x + 3, yf(x)], [x + 1, yf(x)]]);
     ell(g, 'rgba(255,240,215,.05)', x + 30, mix(yb(x), yf(x), 0.5), 20, 3);
@@ -2166,16 +1887,8 @@ function furniture(g, f) {
     return;
   }
   if (f.kind === 'wick') {
-    for (const dx of [8, f.w - 14]) panel(g, x0 + dx, y + 4, 6, base - y - 4, '#3a2a1c', 1);
-    panel(g, x0 + 4, base - 14, f.w - 8, 4, '#3a2a1c', 1);
-    panel(g, x0 - 3, y - 2, f.w + 6, 9, '#6e5032', 2);
-    // Wicks, a pair of shears, a lamp being trimmed.
-    box(g, INKD, x0 + 20, y - 26, 16, 24, 3);
-    box(g, '#2e2e32', x0 + 21, y - 25, 14, 22, 2);
-    ell(g, '#d8b060', x0 + 28, y - 14, 4, 4);
-    for (let k = 0; k < 4; k++) seg(g, '#e8dcc0', 1.4, [[x0 + 50 + k * 6, y - 3], [x0 + 54 + k * 6, y - 9]]);
-    seg(g, '#8a8e92', 1.6, [[x0 + 76, y - 4], [x0 + 88, y - 7]]);
-    return;
+    // Dec 8: the dogs' feeding bench (kennel.js).
+    return storeBench(g, x0, x1, y, base);
   }
   if (f.kind === 'bunk') {
     // A steel double bunk: posts to the floor, the bottom bunk (his), the top one you can stand on.
@@ -2191,26 +1904,14 @@ function furniture(g, f) {
       box(g, '#e2dccc', a + 1.6, y - 9.4, 12.8, 4.8, 2);
     }
     box(g, '#8a2a24', x1 - 30, y - 7, 22, 9, 3);
+    // Dec 8 (the handlers' room): a lead hung off the top bunk's rail, its clip down.
+    seg(g, INKD, 2.6, [[x0 + 8, y + 4], [x0 + 6, y + 18], [x0 + 9, y + 30]]);
+    seg(g, '#6a3e22', 1.4, [[x0 + 8, y + 4], [x0 + 6, y + 18], [x0 + 9, y + 30]]);
+    panel(g, x0 + 7, y + 29, 4, 6, '#8a8e92', 1);
     return;
   }
-  if (f.kind === 'bench') {
-    // Dec 7 (Adrian: the boxes here made no sense): their sandbag wall inside the door, three courses laid brick-wise, the top flat.
-    const rows = 3;
-    const bh = (base - y) / rows;
-    for (let k = 0; k < rows; k++) {
-      const yy = base - (k + 1) * bh;
-      const off = k % 2 ? 13 : 0;
-      for (let bx = x0 - 4 + off - (k % 2 ? 26 : 0); bx < x1 + 2; bx += 26) {
-        const a = Math.max(bx, x0 - 2);
-        const b = Math.min(bx + 26, x1 + 2);
-        if (b - a < 8) continue;
-        box(g, INKD, a, yy - 1, b - a, bh + 1.5, 6);
-        box(g, ['#8a7a58', '#7e6e4e', '#948462'][(k + Math.round(bx)) % 3], a + 1, yy, b - a - 2, bh - 0.5, 5);
-        seg(g, 'rgba(255,240,215,.25)', 1, [[a + 4, yy + 1.5], [b - 4, yy + 1.5]]);
-        seg(g, 'rgba(0,0,0,.25)', 1, [[(a + b) / 2, yy + 3], [(a + b) / 2 + 1, yy + bh - 3]]);
-      }
-    }
-  }
+  // Dec 8 (the handlers' room): straw bales, the kennels' bedding, where the sandbags were (handlers.js).
+  if (f.kind === 'bench') bales(g, x0, x1, y, base);
 }
 // A floor's end facing the middle of the screen, live (the front carried round the corner).
 function floorEnd(g, f, vx) {
@@ -2262,29 +1963,27 @@ export function drawStationBack(g, seen, camp, now) {
   const t1 = seen.t + seen.h + 40;
   const ride = riding(camp);
   const w = slide(ck, now);
+  // On the train (Dec 8, very last, Adrian: a flicker and a stutter as you land on it): the station exactly as it was the moment before,
+  // carried off behind you by the run, rooms, light and all (it used to swap to a tunnel-only picture, its arches where the hall's floor
+  // had been, and bake that picture's light, on the very frame you landed).
   if (ride) {
-    // On the train: the whole world runs past, rock and tunnel together; the rooms over it are out of sight.
-    rock(g, l, right, t0, t1, w);
-    tunnelBand(g, l, right, w);
-    // The shaft's mouth in the crown, carried off behind you (Dec 7, later: the three who jump after you come out of it).
-    if (SHAFT.x1 - w > l - 40 && SHAFT.x0 - w < right + 40) {
-      g.save();
-      g.beginPath();
-      g.rect(SHAFT.x0 - w - 30, TT, SHAFT.x1 - SHAFT.x0 + 60, CEIL + 20 - TT);
-      g.clip();
-      put(g, shaftArt(), -w);
-      g.restore();
-    }
-    catwalkBand(g, l, right, w);
+    g.save();
+    g.translate(-w, 0);
+    backStation(g, l + w, right + w, t0, t1, true);
+    g.restore();
     return;
   }
+  backStation(g, l, right, t0, t1, false);
+}
+function backStation(g, l, right, t0, t1, ride) {
   // The rock round everything but the workshop (clockart.js's own). Dec 5 (Adrian: William and his men walked on nowhere): it starts
   // past the pump hall's end wall (huntart.js 'hu-end', black at its right), not over the hall's last 180 px, and comes out of that black.
   const rl = Math.max(l, PUMP_HALL.x1 + 200);
   g.save();
   g.beginPath();
   g.rect(rl, t0, Math.max(0, right - rl), t1 - t0);
-  g.rect(at(-640), TOP - 360, RIGHT + 40 - at(-640), TOP + 100 - (TOP - 360));
+  // The workshop is clockart.js's (not drawn on the train: rock there).
+  if (!ride) g.rect(at(-640), TOP - 360, RIGHT + 40 - at(-640), TOP + 100 - (TOP - 360));
   g.clip('evenodd');
   rock(g, rl, right, t0, t1);
   g.restore();
@@ -2293,18 +1992,17 @@ export function drawStationBack(g, seen, camp, now) {
     g.fillStyle = hallFade;
     g.fillRect(PUMP_HALL.x1 + 198, t0, 222, t1 - t0);
   }
-  tunnelBand(g, l, right, 0, TT_ROOMS);
+  tunnelBand(g, l, right, 0, TT_ROOMS, ride);
   // Where the station stands on the tunnel: a course of dressed stone along the crown, each block its own, lit on its top.
   const a = Math.max(l, TUNNEL.x0);
-  const b = Math.min(right, TUNNEL.x1);
+  const b = Math.min(right, TUN_END(ride));
   if (b > a) put(g, courseArt(Math.floor(a / 1024)), 0, 0), b > (Math.floor(a / 1024) + 1) * 1024 && put(g, courseArt(Math.floor(a / 1024) + 1), 0, 0);
   if (b > (Math.floor(a / 1024) + 2) * 1024) put(g, courseArt(Math.floor(a / 1024) + 2), 0, 0);
   if (SHAFT.x1 > l - 40 && SHAFT.x0 < right + 40) put(g, shaftArt());
-  catwalkBand(g, l, right, 0);
+  catwalkBand(g, l, right, 0, ride);
   for (const r of STATION) if (r.x1 > l - 60 && r.x0 < right + 60) put(g, roomArt(r));
-  // Across the shaft (Dec 7, later): the armoury's wall onto it, the footbridge over it.
+  // Across the shaft (Dec 7, later): the armoury's wall onto it (Dec 8, Adrian: the footbridge over it removed).
   if (ARMS.x1 > l - 120 && ARMS.x1 < right + 120) put(g, armsWall());
-  if (BRIDGE.x1 > l - 40 && BRIDGE.x0 < right + 40) put(g, bridgeArt()), put(g, bridgeRail());
   for (const p of PARTS3) if (p.x > l - 80 && p.x < right + 80) put(g, partArt(p.x, p.y, Math.min(ctop(LAMP), ctop(WAIT), ctop(HALLR)) - 4));
 }
 const courseArt = (n) =>
@@ -2321,9 +2019,9 @@ const courseArt = (n) =>
     g.fillStyle = vgrad(g, TT_ROOMS + 14, TT_ROOMS + 24, [[0, 'rgba(0,0,0,.4)'], [1, 'rgba(0,0,0,0)']]);
     g.fillRect(n * 1024, TT_ROOMS + 14, 1024, 10);
   });
-function tunnelBand(g, l, right, w, top = TT) {
+function tunnelBand(g, l, right, w, top = TT, ride = false) {
   const a = Math.max(l, TUNNEL.x0);
-  const b = Math.min(right, TUNNEL.x1);
+  const b = Math.min(right, TUN_END(ride));
   if (b <= a) return;
   const e = tunnelTile();
   g.save();
@@ -2333,8 +2031,11 @@ function tunnelBand(g, l, right, w, top = TT) {
   const s = (((TUNNEL.x0 - w) % PT) + PT) % PT;
   for (let x = Math.floor((a - s) / PT) * PT + s; x < b; x += PT) g.drawImage(e.c, x, TT, PT, TB - TT);
   g.restore();
+  // Dec 9 (/rate): under the bed the dark carries on down (the map's pale ground showed under the ballast).
+  g.fillStyle = '#040303';
+  g.fillRect(a, TB - 1, b - a, 900);
   // The tunnel's ends go dark (the line runs on past them).
-  for (const [x, d] of [[TUNNEL.x0, 1], [TUNNEL.x1, -1]]) {
+  for (const [x, d] of [[TUNNEL.x0, 1], [TUN_END(ride), -1]]) {
     if (x < l - 400 || x > right + 400) continue;
     g.fillStyle = hgrad(g, x, x + d * 360, [[0, 'rgba(4,3,3,1)'], [1, 'rgba(4,3,3,0)']]);
     g.fillRect(Math.min(x, x + d * 360), top, 360, TB - top);
@@ -2352,27 +2053,39 @@ export function drawStationWorld(g, road, camp, l, right, now) {
   const ride = riding(camp);
   const w = slide(ck, now);
   const t = ticks(ck, now);
-  if (!ride) {
-    // The west wall (blown or whole), the floors, the furniture, the doors, the men in the rooms.
-    if (seen(WALL.x - 40, WALL.x + 40)) westWall(g, ck?.wl !== null && ck?.wl !== undefined, (ck?.wl ?? 0) * STEP_MS, now);
-    const vx = (l + right) / 2;
-    drawRacks(g, ck, seen, t);
-    for (const [key, list] of FLOOR_GROUPS) {
-      if (!list.length || !seen(Math.min(...list.map((f) => f.x)), Math.max(...list.map((f) => f.x + f.w)))) continue;
-      put(g, floorsArt(key, list));
-      for (const f of list) floorEnd(g, f, vx);
-    }
-    if (seen(LIP.x - 30, LIP.x + 40)) put(g, lipArt());
-    drawDoors(g, ck, now, seen);
-    drawFalling(g, ck, seen, t);
-    drawCook(g, now, seen);
-    drawCards(g, ck, now, seen, t);
+  // The station's things in its own frame: carried off by the run once you're on the train (`seenS` what's in view there).
+  const sw = ride ? w : 0;
+  const seenS = (a, b) => b > l + sw - 80 && a < right + sw + 80;
+  g.save();
+  g.translate(-sw, 0);
+  // The west wall (blown or whole), the floors, the furniture, the doors, the men in the rooms.
+  if (seenS(WALL.x - 40, WALL.x + 40)) westWall(g, ck?.wl !== null && ck?.wl !== undefined, (ck?.wl ?? 0) * STEP_MS, now);
+  const vx = (l + right) / 2 + sw;
+  drawRacks(g, ck, seenS, t);
+  for (const [key, list] of FLOOR_GROUPS) {
+    if (!list.length || !seenS(Math.min(...list.map((f) => f.x)), Math.max(...list.map((f) => f.x + f.w)))) continue;
+    put(g, floorsArt(key, list));
+    for (const f of list) floorEnd(g, f, vx);
   }
+  if (seenS(LIP.x - 30, LIP.x + 40)) put(g, lipArt());
+  drawDoors(g, ck, now, seenS);
+  drawFalling(g, ck, seenS, t);
+  drawCook(g, now, seenS);
+  drawCards(g, ck, now, seenS, t);
+  g.restore();
   drawPortal(g, ck, now, seen, false);
+  if (ride) drawFar(g, ck, now, seen);
   drawTrain(g, ck, now, seen, ride, w, t);
   drawPortal(g, ck, now, seen, true);
-  drawMen(g, ck, now, seen);
-  drawRocketMan(g, ck, now, seen, ride);
+  drawMen(g, ck, now, seen, sw);
+  g.save();
+  g.translate(-sw, 0);
+  drawRocketMan(g, ck, now, seenS, false);
+  g.restore();
+  if (ride) drawGunner(g, ck, now, seen);
+  drawRounds(g, ck, now, seen, ride);
+  // A few bats off the crown (Dec 9, trainshow.js).
+  if (ride && !ck?.dn) drawBats(g, ck.rn[2] - 1 + clamp((now - lastAt) / STEP_MS), meX, now);
   // A shadow under you and every dog, so nothing floats.
   if (ck?.me && meX < LEFT) contact(g, meX, meY, 26, 0.9);
   for (const d of camp?.dg ?? []) if (!d[5] && d[0] < LEFT && seen(d[0] - 30, d[0] + 30)) contact(g, d[0], d[1] - 1, 34, 0.7);
@@ -2508,21 +2221,56 @@ function drawCards(g, ck, now, seen, t) {
     g.restore();
   }
 }
+// How far the loose cars have fallen back (Dec 9), smooth between steps.
+function looseD(ck, now) {
+  const lz = ck?.rn?.[4];
+  if (lz === null || lz === undefined) return 0;
+  return looseDrift(ck.dn ? lz : Math.max(0, lz - 1 + clamp((now - lastAt) / STEP_MS)));
+}
+const broke = (ck) => ck?.rn?.[4] !== null && ck?.rn?.[4] !== undefined;
+// What car k is: a coach till you're on (they run round), then the train's own (clockmap.js CONSIST).
+const kindOf = (k, ride) => (ride && k >= COACHES ? CONSIST[k] : 'coach');
+const lookOf = (k, shift) => LOOKS[(((k - shift) % LOOKS.length) + LOOKS.length) % LOOKS.length];
+// Where car k is drawn: the train's run, the loose ones fallen back.
+const carDrawX = (k, off, d) => carX(k, off) - (d > 0 && k <= LOOSE.k ? d : 0);
 function drawTrain(g, ck, now, seen, ride, w, t) {
   const { off, shift } = carRun(ck, now);
-  // The wheels turn with the train's run: before you're on, with the cars; after, with the tunnel.
+  // The wheels turn with the train's run: before you're on, with the cars; after, with the tunnel (the loose ones slower and slower).
   const dist = ride ? w : TRAIN.v * t;
-  const ang = dist / 13;
   const stopped = !!ck?.dn;
+  const d = ride ? looseD(ck, now) : 0;
+  const bk = ride && broke(ck);
   for (let k = 0; k < TRAIN.n; k++) {
-    const x = carX(k, off);
+    const lo = bk && k <= LOOSE.k;
+    const x = carDrawX(k, off, d);
     if (!seen(x - 40, x + TRAIN.car + 40)) continue;
-    const look = LOOKS[(((k - shift) % LOOKS.length) + LOOKS.length) % LOOKS.length];
+    const kind = kindOf(k, ride);
+    const run = lo ? dist - d : dist;
     // Rocking a hair on its springs while it runs.
-    const bob = stopped ? 0 : Math.sin(dist / 37 + k * 1.7) * 0.8;
-    wheels(g, x, ang + k);
-    put(g, carArt(look, HATCH_CAR.has(k)), x, bob);
+    const bob = stopped || (lo && d > 700) ? 0 : Math.sin(run / 37 + k * 1.7) * 0.8;
+    if (kind === 'engine') {
+      drawEngineRunning(g, x, run / 25);
+      drawFreight(g, kind, x, bob, Q);
+      continue;
+    }
+    wheels(g, x, run / 13 + k, lo && k === LOOSE.k);
+    const look = kind === 'coach' ? lookOf(k, shift) : kind;
+    if (FREIGHT.has(look)) drawFreight(g, look === 'box' && bk ? 'boxb' : look, x, bob, Q);
+    else put(g, carArt(look, HATCH_CAR.has(k)), x, bob);
   }
+}
+// The oncoming train on the far line (Dec 9): behind ours.
+function farNose(ck, now) {
+  const ox = ck?.rn?.[5];
+  if (ox === null || ox === undefined || ck.dn) return null;
+  return oncomingX(ox, Math.max(0, ck.rn[2] - ck.rn[6] - 1 + clamp((now - lastAt) / STEP_MS)));
+}
+function drawFar(g, ck, now, seen) {
+  const nose = farNose(ck, now);
+  if (nose === null) return;
+  drawOncoming(g, nose, meX - 2000, meX + 2000, Q);
+  // Calli over it (Dec 9, trainshow.js): the windows gone under her inked.
+  calliTrain(g, ck, nose, meX, now);
 }
 // Where the window is now (between steps it keeps coming at the train's speed; it stopped once you're through), or null.
 function portalX(ck, now) {
@@ -2532,16 +2280,74 @@ function portalX(ck, now) {
 }
 function drawPortal(g, ck, now, seen, front) {
   const x = portalX(ck, now);
-  if (x === null || !seen(x - 60, x + WINDOW.w)) return;
-  put(g, front ? portalFront(ck.dn || meX > x - 8) : portalBack(), x, 0);
+  if (x === null || !seen(x - 60, x + garageEnd + 60)) return;
+  if (!front) put(g, portalBack(), x, 0);
+  // Room 6, the Garage (Dec 9): garage.js.
+  if (front) drawGarageFront(g, x, ck?.gr, seen, now);
+  else drawGarageBack(g, x, seen);
+  if (front) put(g, portalFront(ck.dn || meX > x - 8), x, 0);
 }
-function drawMen(g, ck, now, seen) {
+function drawMen(g, ck, now, seen, sw = 0) {
+  const rode = ck?.rn?.[2] !== null && ck?.rn?.[2] !== undefined;
+  const seenS = (a, b) => seen(a - sw, b - sw);
+  g.save();
+  g.translate(-sw, 0);
+  drawGallery(g, ck, now, seenS);
+  // Otto (Dec 9, Adrian: no longer waiting on the lip; he runs the gallery with William, drawGallery): while the beat plays knock.js draws
+  // him; then he walks off west after William (`OTTO.away`, set by knock.js). Back in the station (a fall, a new run), it starts over.
+  if (!rode && !ck?.kn) OTTO.away = null;
+  const aw = OTTO.away;
+  if (aw) {
+    const d = (Math.max(0, performance.now() - aw.at) / 1000) * OTTO_WALK;
+    const x = aw.x - d;
+    if (x > ARMS.x0 - 50 && seenS(x - 70, x + 70)) stampOtto(g, 'walk', Math.floor(d / ((25 * OTTO_K) / 8)) % 8, x, HALL, -1);
+  }
+  g.restore();
   const px = portalX(ck, now);
   for (const s of ck?.so ?? []) {
-    const [x, y, up, gnd, f, shot, roof, sit, st] = s;
+    const [x0, y, up, gnd, f, shot, roof, sit, st] = s;
+    // His look (soldier.js LOOKS, Dec 9): by his place in the rules' list (s[12]), so he keeps it all the way.
+    const v = (s[12] ?? 0) % 6;
+    // The station's men stand in its frame (carried off behind you on the train); the roofs' and the riders' in the train's.
+    const x = !roof && !(s[10] ?? 0) ? x0 - sw : x0;
     if (!seen(x - 60, x + 60)) continue;
-    // Gone on into the small bore's dark under room 6.
-    if (roof && px !== null && x > px + 40) continue;
+    // The two who jumped the shaft at you (Dec 8, very last): over the drop, the katana up for the cut; on the lip, a hand at your collar;
+    // thrown by his hammer, turning over as they go.
+    const lp = s[11] ?? 0;
+    if (lp === 1) {
+      stampSoldier(g, 'slash', 1, x, y, f, 1, v);
+      continue;
+    }
+    if (lp === 3) {
+      contact(g, x, y - 1, 30, 0.8);
+      stampSoldier(g, 'grab', 0, x, y, f, 1, v);
+      continue;
+    }
+    if (lp === 2) {
+      g.save();
+      g.translate(x, y - 26);
+      g.rotate(((now / 160 + x * 0.01) % (Math.PI * 2)) * -f);
+      stampSoldier(g, 'run', 1, 0, 26, f, 1, v);
+      g.restore();
+      continue;
+    }
+    // Dec 9: down on the cars after his drop, on his back a second (4), then up onto a knee (5) and after you.
+    if (lp === 4) {
+      contact(g, x, y - 1, 46, 0.8);
+      g.save();
+      g.translate(x, y - 9);
+      g.rotate((-f * Math.PI) / 2);
+      stampSoldier(g, 'guard', 0, 0, 26, f, 1, v);
+      g.restore();
+      continue;
+    }
+    if (lp === 5) {
+      contact(g, x, y - 1, 30, 0.8);
+      stampSoldier(g, 'crouch', 0, x, y, f, 1, v);
+      continue;
+    }
+    // Gone on into the small bore's dark under room 6 (up through its window after you they show: Dec 9).
+    if (roof && px !== null && x > px + 40 && y > SILL + 10) continue;
     const key = `${roof}${Math.round(x / 400)}${sit}`;
     const last = SOLD_LAST.get(key) ?? x;
     SOLD_LAST.set(key, x);
@@ -2555,9 +2361,9 @@ function drawMen(g, ck, now, seen) {
         g.beginPath();
         g.rect(x - 40, y - 120, 80, 120 + (BACK + FRONT) / 2);
         g.clip();
-        stampSoldier(g, 'crouch', 0, x, y + (1 - up) * 58, f);
+        stampSoldier(g, 'crouch', 0, x, y + (1 - up) * 58, f, 1, v);
         g.restore();
-      } else stampSoldier(g, 'crouch', 0, x, y - (sit ? 8 : 0), f);
+      } else stampSoldier(g, 'crouch', 0, x, y - (sit ? 8 : 0), f, 1, v);
       continue;
     }
     const rider = s[10] ?? 0;
@@ -2570,26 +2376,17 @@ function drawMen(g, ck, now, seen) {
     // The waiting room's two: katanas (Dec 7); `shot` counts steps since his cut began (clockrun.js: it lands on 5, he's free on 12).
     if (!roof) {
       if (shot < 12) {
-        stampSoldier(g, 'slash', shot < 3 ? 0 : shot < 5 ? 1 : shot < 7 ? 2 : 3, x, y, f);
+        stampSoldier(g, 'slash', shot < 3 ? 0 : shot < 5 ? 1 : shot < 7 ? 2 : 3, x, y, f, 1, v);
         if (shot >= 4 && shot < 10) cutArc(g, x, y, f, (shot - 4) / 6);
       // His steps follow the ground he covers (sniper.js's run: about 69 px a stride over its 12 frames; on the clock his legs raced at a
       // slow pace), from the rules' own say on moving (frame to frame it flickered between running and standing).
-      } else if (!gnd || s[9]) stampSoldier(g, 'blade', Math.floor(Math.abs(x) / 5.7) % 12, x, y, f);
-      else stampSoldier(g, 'guard', 0, x, y, f);
+      } else if (!gnd || s[9]) stampSoldier(g, 'blade', Math.floor(Math.abs(x) / 5.7) % 12, x, y, f, 1, v);
+      else stampSoldier(g, 'guard', 0, x, y, f, 1, v);
       continue;
     }
-    // The pistol man who jumped after you (Dec 7, later): his pistol, a smaller flash.
-    if (rider === 2) {
-      if (!gnd || moving) stampSoldier(g, 'prun', Math.floor(now / 70) % 12, x, y, f);
-      else {
-        stampSoldier(g, 'pistol', +(shot < 3), x, y, f);
-        if (shot < 2) glowFlash(g, x + f * 22, y - 27);
-      }
-      continue;
-    }
-    if (!gnd || moving) stampSoldier(g, 'run', Math.floor(now / 90) % 4, x, y, f);
+    if (!gnd || moving) stampSoldier(g, 'run', Math.floor(now / 90) % 4, x, y, f, 1, v);
     else {
-      stampSoldier(g, 'fire', +(shot < 3), x, y, f);
+      stampSoldier(g, 'fire', +(shot < 3), x, y, f, 1, v);
       if (shot < 2) {
         g.fillStyle = 'rgba(255,241,184,.9)';
         g.beginPath();
@@ -2600,12 +2397,6 @@ function drawMen(g, ck, now, seen) {
     void st;
   }
 }
-const glowFlash = (g, x, y) => {
-  g.fillStyle = 'rgba(255,241,184,.9)';
-  g.beginPath();
-  g.ellipse(x, y, 6, 3, 0, 0, TAU);
-  g.fill();
-};
 // A katana's cut: a cream crescent from over his head down past his front, thinning and fading as u goes 0 to 1.
 function cutArc(g, x, y, f, u) {
   const cx = x + f * 6;
@@ -2623,48 +2414,178 @@ function cutArc(g, x, y, f, u) {
   }
   g.fill();
 }
+// William and Otto (Dec 8, Adrian: running the armoury's gallery right to left, timed so you see them as you jump; Dec 9: Otto, not
+// Shade, and he's the one who comes for you): the first time you go out over the shaft (from the hall the armoury hardly shows: only out
+// there does the camera take in its gallery), its right door opens and they come out of it, William first, and run for the left one, on
+// west to Otto's furnace hall (Parker's fight there, Chapter 2). Otto pulls up over the armoury (`OTTO_STOP`) as he sees you jump: land
+// on the lip and the beat takes him (knock.js, from where he stands, `OTTO.gal`); go down the shaft instead and he runs on after William.
+// Once a run. Mine: the order, speeds, timings and where he stops.
+const OTTO_WALK = 42;
+const WS = [{ who: 'will', delay: 0, v: 205 }];
+const WS_OPEN = 140;
+const OTTO_RUN = { delay: 260, v: 195 };
+const OTTO_STOP = LIP.x - 150;
+let wsAt = null;
+let ottoX = null;
+let galLast = 0;
+function drawGallery(g, ck, now, seen) {
+  const blown = ck?.wl !== null && ck?.wl !== undefined;
+  const rode = ck?.rn?.[2] !== null && ck?.rn?.[2] !== undefined;
+  if (!blown) (wsAt = null), (ottoX = null);
+  else if (wsAt === null && meX < WALL.x - 6) {
+    wsAt = now;
+    play('door');
+  }
+  const y = BALC.y;
+  const runs = WS.map((r) => {
+    const t = wsAt === null ? -1 : now - wsAt - WS_OPEN - r.delay;
+    return { ...r, t, x: ARMS_IN - (r.v * Math.max(0, t)) / 1000 };
+  });
+  // The doors: the right one open once they've started; the left as the first of them comes to it.
+  if (seen(ARMS_IN - 30, ARMS_IN + 30)) {
+    if (wsAt === null) steelDoor(g, ARMS_IN - 20, y - 80, 40, 80);
+    else panel(g, ARMS_IN + 14, y - 80, 6, 80, '#3e4248', 1);
+  }
+  if (seen(ARMS_OUT - 30, ARMS_OUT + 30)) {
+    if (wsAt === null || runs[0].x > ARMS_OUT + 36) steelDoor(g, ARMS_OUT - 20, y - 80, 40, 80);
+    else panel(g, ARMS_OUT - 20, y - 80, 6, 80, '#3e4248', 1);
+  }
+  for (const r of runs) {
+    if (r.t < 0 || !seen(r.x - 40, r.x + 40)) continue;
+    // Out of the dark of the right door; into the dark of the left one.
+    const a = Math.min(1, r.t / 140) * Math.max(0, Math.min(1, 1 - (ARMS_OUT - r.x) / 16));
+    if (a <= 0) continue;
+    stampRunner(g, r.who, Math.floor((ARMS_IN - r.x) / 9.4) % 8, r.x, y, -1, a);
+  }
+  // Otto, behind him: out of the right door, pulled up over the armoury till you've landed or gone down the shaft.
+  const dt = Math.min(50, Math.max(0, now - galLast));
+  galLast = now;
+  const ot = wsAt === null ? -1 : now - wsAt - WS_OPEN - OTTO_RUN.delay;
+  if (ot < 0) return;
+  ottoX ??= ARMS_IN;
+  const held = !rode && ottoX <= OTTO_STOP;
+  if (!held) ottoX -= (OTTO_RUN.v * dt) / 1000;
+  if (ck?.kn || OTTO.away) return;
+  OTTO.gal = [ottoX, performance.now()];
+  const a = Math.min(1, ot / 140) * Math.max(0, Math.min(1, 1 - (ARMS_OUT - ottoX) / 16));
+  if (a <= 0 || !seen(ottoX - 70, ottoX + 70)) return;
+  g.save();
+  g.globalAlpha = a;
+  if (held) stampOtto(g, 'carry', 1, ottoX, y, 1);
+  else stampOtto(g, 'run', Math.floor((ARMS_IN - ottoX) / (OTTO_STRIDE.run / 8)) % 8, ottoX, y, -1);
+  g.restore();
+}
+// Dec 9 (Adrian: "revamp that rocket launcher ... the rocket, and smokes, particles and the way it goes boom"): rocket.js's new launcher on
+// his shoulder, aimed down each round's line, riding back on the kick, empty till he's loaded the next; the rounds' motors and plumes; their smoke kept by the page and hanging in the room after the round is gone; each blast's flash,
+// fireball, smoke rolling along the ceiling, dust and debris (`drawHallBlast`, its glow over the light in `drawStationOver`). Mine.
+const TRAILS = new Map();
+let HB = [];
+let lastFire = -999;
+let lastAim = Math.PI;
+const CLUB_CEIL = HALL - 290;
+function stepFrac(ck, now) {
+  return clamp(ticks(ck, now) - ((ck?.t ?? 0) - 1));
+}
+function hallBlasts(ck, now) {
+  for (const [bx, by, bt] of ck?.bl ?? []) {
+    if (bt > 3 || HB.some((b) => Math.abs(b.x - bx) < 2 && Math.abs(b.y - by) < 2 && now - b.at < 600)) continue;
+    HB.push({ x: bx, y: by, at: now - bt * STEP_MS, seed: (Math.abs(bx * 7 + by) % 97) + 1 });
+  }
+  HB = HB.filter((b) => now - b.at < HALL_BLAST_MS);
+  return HB;
+}
+// A man down on one knee with the tube on his shoulder, aimed at `at`, `since` steps after his last round (the hall's, the train's).
+function kneeler(g, sx, y, at, since, look) {
+  const f = Math.cos(at) < 0 ? -1 : 1;
+  // The tube's angle in his own facing (b), held within a kneeling man's reach; the muzzle points (f cos b, sin b).
+  const b = Math.max(-1, Math.min(1, Math.atan2(Math.sin(at), Math.cos(at) * f)));
+  const kick = since < 7 ? 1 - since / 7 : 0;
+  g.save();
+  stampSoldier(g, 'crouch', 0, sx - f * kick * 2, y + 2, f, 1, look);
+  g.translate(sx + f * 3 - f * kick * 3, y - 31);
+  g.scale(f, 1);
+  g.rotate(b);
+  drawLauncher(g, kick, since > 40 || since < 0);
+  g.restore();
+  // The back-blast out of the venturi each time he fires: a hot puff, then grey rolling back off him.
+  if (since >= 0 && since < 24) {
+    const v = since / 24;
+    const cx = f * Math.cos(b);
+    const cy = Math.sin(b);
+    const bx = sx - cx * 34;
+    const by = y - 31 - cy * 34;
+    for (let i = 0; i < 6; i++) {
+      const d = 10 + v * 70 + i * 9;
+      ell(g, `rgba(196,192,186,${(0.55 * (1 - v)).toFixed(3)})`, bx - cx * d + (h2(i, 3) - 0.5) * 16 * v, by - cy * d * 0.4 - v * 24 - i * 3, 9 + v * 20, 7 + v * 14);
+    }
+    if (since < 3) glow(g, '255,200,120', bx, by, 30, 0.9 * (1 - since / 3), 22);
+  }
+}
+// The rocket gunner (Dec 9): kneeling on the catwalk, the tunnel carrying him back past you (his x comes in the tunnel's frame).
+let gunFire = -999;
+let gunAim = Math.PI;
+function drawGunner(g, ck, now, seen) {
+  const tg = ck?.tg;
+  if (!tg) return;
+  const [X, y, t] = tg;
+  const x = X - slide(ck, now);
+  if (!seen(x - 80, x + 80)) return;
+  const rr = (ck.rr ?? []).filter((r) => r[1] > CEIL - 40 && r[1] < BED);
+  const newest = rr.length ? rr.reduce((p, q) => (p[4] < q[4] ? p : q)) : null;
+  if (newest && newest[4] < 6) {
+    gunFire = (ck.t ?? 0) - newest[4];
+    gunAim = Math.atan2(newest[3], newest[2]);
+  }
+  const since = (ck.t ?? 0) - gunFire;
+  // Waiting for you (not ready yet): kneeling, the tube at rest; ready, he follows you with it.
+  kneeler(g, x, y, t < 0 ? Math.PI + 0.25 : since < 24 ? gunAim : Math.atan2(meY - 30 - (y - 30), meX - x), t < 0 ? 99 : since, 4);
+}
 function drawRocketMan(g, ck, now, seen, ride) {
   const rk = ck?.rk ?? -1;
   const x = ROCKET.x;
   const y = ROCKET.y;
   const dx = BALC.doors[BALC.doors.length - 1];
+  const rr = ck?.rr ?? [];
+  const u = stepFrac(ck, now);
   // His door on the gallery: shut till he comes, then open (the leaf back against the room inside, its edge showing).
   if (!ride && seen(dx - 40, dx + 40)) {
     if (rk < 0) steelDoor(g, dx - 20, y - 80, 40, 80);
     else panel(g, dx + 14, y - 80, 6, 80, '#3e4248', 1);
   }
+  const newest = rr.length ? rr.reduce((p, q) => (p[4] < q[4] ? p : q)) : null;
+  if (newest && newest[4] < 6) {
+    lastFire = (ck.t ?? 0) - newest[4];
+    lastAim = Math.atan2(newest[3], newest[2]);
+  }
+  const since = (ck?.t ?? 0) - lastFire;
   if (!ride && rk >= 0 && seen(x - 80, x + 80)) {
-    // Out of his door, down on one knee at the gallery's rail, the tube on his shoulder toward the west wall.
+    // Out of his door, down on one knee at the gallery's rail, the tube on his shoulder.
     const kneel = clamp(rk / 10);
     const sx = mix(dx, x, kneel);
-    stampSoldier(g, kneel < 1 ? 'run' : 'crouch', Math.floor(now / 90) % 4, sx, y + kneel * 2, -1);
-    if (kneel >= 1) {
-      g.save();
-      g.translate(sx - 4, y - 30);
-      g.rotate(0.02);
-      box(g, INKD, -ROCKET.tube - 4, -6, ROCKET.tube + 30, 12, 5);
-      box(g, '#4a5238', -ROCKET.tube - 2, -4.5, ROCKET.tube + 26, 9, 4);
-      box(g, '#a8843f', -ROCKET.tube + 2, -4.5, 4, 9, 1);
-      panel(g, -6, 3, 6, 10, '#2a2a2e', 1);
-      g.restore();
-      // The back-blast each time he fires.
-      const since = (rk - ROCKET.kneel) % ROCKET.every;
-      if (rk >= ROCKET.kneel && since < 12) {
-        const u = since / 12;
-        for (let i = 0; i < 5; i++) ell(g, `rgba(200,196,190,${(0.5 * (1 - u)).toFixed(3)})`, sx + 30 + u * 60 + i * 10, y - 30 - i * 4 - u * 20, 10 + u * 16, 8 + u * 10);
-      }
-    }
+    if (kneel < 1) stampSoldier(g, 'run', Math.floor(now / 90) % 4, sx, y + kneel * 2, -1, 1, 2);
+    else kneeler(g, sx, y, since < 24 ? lastAim : Math.atan2(meY - 30 - (y - 30), meX - sx), since, 2);
   }
   if (!ride && seen(BALC.x0, BALC.x1)) put(g, railArt(BALC.x0, BALC.x1, BALC.y, 'st-rail')), put(g, railBanners());
-  if (!ride && seen(ARMS.x0, ARMS.x1)) put(g, railArt(ARMS.x0 + 70, ARMS.x1, BALC.y, 'st-armsrail'));
-  // The rockets and their smoke.
-  for (const [rx, ry, vx, vy, rt] of ck?.rr ?? []) {
-    if (!seen(rx - 400, rx + 400)) continue;
-    const ms = rt * STEP_MS;
-    drawTrail(g, (tb) => [rx - (vx * (ms - tb)) / STEP_MS, ry - (vy * (ms - tb)) / STEP_MS], ms);
-    drawRocket(g, rx, ry, Math.atan2(vy, vx), now);
+  if (!ride && seen(ARMS.x0, ARMS.x1)) put(g, railArt(ARMS_GX, ARMS.x1, BALC.y, 'st-armsrail'));
+}
+// The rounds, their smoke left hanging after them, and the blasts: in the world's own frame (the hall's before the ride, the train's on it).
+function drawRounds(g, ck, now, seen, ride) {
+  const rr = ck?.rr ?? [];
+  const u = stepFrac(ck, now);
+  for (const [rx, ry, vx, vy, rt, n] of rr) {
+    const px = rx - vx * (1 - u);
+    const py = ry - vy * (1 - u);
+    let T = TRAILS.get(n);
+    if (!T) TRAILS.set(n, (T = []));
+    const last = T[T.length - 1];
+    if (!last || Math.hypot(px - last[0], py - last[1]) > 7) T.push([px, py, now]);
+    if (seen(px - 400, px + 400)) drawHallRocket(g, px, py, Math.atan2(vy, vx), now, Math.max(0, rt - 1 + u) * STEP_MS);
   }
-  for (const [bx, by, bt] of ck?.bl ?? []) if (seen(bx - 300, bx + 300)) drawBlast(g, bx, by + 30, bt * STEP_MS, Math.abs(bx) % 97, 0.8);
+  for (const [n, T] of TRAILS) {
+    if (!T.length || now - T[T.length - 1][2] > HALL_TRAIL_LIFE) TRAILS.delete(n);
+    else if (seen(Math.min(...T.map((p) => p[0])) - 60, Math.max(...T.map((p) => p[0])) + 60)) drawHallTrail(g, T, now);
+  }
+  for (const b of hallBlasts(ck, now)) if (seen(b.x - 400, b.x + 400)) drawHallBlast(g, b.x, b.y, now - b.at, b.seed, 'world', ride ? CEIL : CLUB_CEIL);
 }
 
 // ---------- The light: the War Room's way ----------
@@ -2676,17 +2597,20 @@ const LPAD = 32;
 const AMB = 'rgb(62,60,72)';
 function roomLights() {
   const L = [];
-  for (const l of LAMPS) L.push({ pend: true, x: l.x, y: l.y, fy: l.fy, r: l.r });
+  for (const l of LAMPS) L.push({ pend: true, x: l.x, y: l.y, fy: l.fy, r: l.r, cold: l.cold });
   // The fire in the grate, the booking office's windows, the dog run's dark mouth, a cold one in the shaft from the tunnel's lamps.
-  L.push({ x: at(-1600), y: TOP - 16, r: 120, ry: 70, rgb: '255,140,60', a: 0.85 });
+  L.push({ x: STOVE.x, y: STOVE.y, r: 110, ry: 62, rgb: '255,140,60', a: 0.8 });
+  L.push({ x: at(-1880), y: TOP - 120, r: 80, ry: 90, rgb: '130,150,190', a: 0.3 });
   // The bar (Dec 7, later): its lamps on the counter, the mirror's glow; the paintings' brass lamps; the room behind the door ajar.
   L.push({ x: at(-3150), y: HALL - 70, r: 220, ry: 90, rgb: '255,190,110', a: 0.8 });
   for (const [x, y] of PICTURE_LAMPS) L.push({ x, y, r: 70, ry: 46, rgb: '255,206,150', a: 0.5 });
+  for (const x of SCONCES) L.push({ x, y: HALL - 96, r: 90, ry: 70, rgb: '255,196,130', a: 0.55 });
   L.push({ x: BALC.doors[2] + 10, y: BALC.y - 30, r: 70, ry: 50, rgb: '255,190,120', a: 0.55 });
   L.push({ x: (SHAFT.x0 + SHAFT.x1) / 2, y: CEIL - 40, r: 160, ry: 120, rgb: '255,200,140', a: 0.4 });
-  for (const r of STATION) L.push({ fill: true, x: r.x0, y: ctop(r), w: r.x1 - r.x0, h: r.h + 30, rgb: '22,22,32' });
+  for (const r of STATION) L.push({ fill: true, x: r.x0, y: ctop(r), w: r.x1 - r.x0, h: r.h + 30, rgb: r === WAIT ? '10,10,18' : '22,22,32' });
   // The tunnel's lamps where they stand while it's still (its tile laid from TUNNEL.x0).
-  for (let x = TUNNEL.x0; x < TUNNEL.x1; x += PT) for (const dx of TLAMPS) L.push({ tun: true, x: x + dx });
+  // On the train it runs on past its end (TUN_END): the ride's whole slide and room 6 past it.
+  for (let x = TUNNEL.x0; x < RUN_R + 16000; x += PT) for (const dx of TLAMPS) L.push({ tun: true, x: x + dx });
   return L;
 }
 let LIGHTS = null;
@@ -2699,7 +2623,8 @@ const roomLight = (n, add) =>
     g.fillRect(n * CHUNK - LPAD, LT, CHUNK + LPAD * 2, LH);
     // Down in the tunnel (seen through the hole and under the rooms): the same as on the train.
     if (!add) {
-      g.fillStyle = 'rgb(66,60,76)';
+      // Dec 9 (the freight read as black shapes): a little more of the lamps' spill down here.
+      g.fillStyle = 'rgb(78,72,86)';
       g.fillRect(n * CHUNK - LPAD, CEIL - 60, CHUNK + LPAD * 2, LH);
     }
     g.globalCompositeOperation = 'lighter';
@@ -2717,6 +2642,8 @@ const roomLight = (n, add) =>
         if (!add) {
           cone(g, '255,190,120', l.x, TLY + 4, 10, BED, 170, 0.75);
           glow(g, '255,186,120', l.x, TLY + 32, 250, 0.65, 160);
+          // Its pool on the train's sides as they pass under it.
+          glow(g, '255,190,130', l.x, ROOF + 56, 300, 0.32, 110);
         } else glow(g, '255,220,170', l.x, TLY, 14, 0.8, 10, true);
         continue;
       }
@@ -2727,13 +2654,15 @@ const roomLight = (n, add) =>
           // plaster rooms the cone is fainter and the pool on the floor stronger, so the floor is the lit thing.
           const plain = l.r === WAIT || l.r === LAMP;
           // There no cone at all: a soft scallop of light down the wall, brightest low where it nears the floor.
-          if (plain) glow(g, '255,186,120', l.x, l.fy - d * 0.3, Math.min(130, d * 0.5), 0.32, d * 0.42);
+          // The handlers' cold bulbs light blue-white.
+          const [c1, c2, c3] = l.cold ? ['150,172,212', '140,162,205', '176,196,228'] : ['255,186,120', '255,180,110', '255,206,150'];
+          if (plain) glow(g, c1, l.x, l.fy - d * 0.3, Math.min(130, d * 0.5), 0.32, d * 0.42);
           else cone(g, '255,190,120', l.x, l.y - 2, 9, l.fy + 12, Math.min(150, d * 0.72), 0.85);
-          glow(g, '255,180,110', l.x, l.y + d * 0.4, 200, plain ? 0.16 : 0.3, Math.max(90, d * 0.7));
-          glow(g, '255,206,150', l.x, l.fy - 4, Math.min(160, d * 0.8), plain ? 0.85 : 0.6, plain ? 34 : 26);
+          glow(g, c2, l.x, l.y + d * 0.4, 200, plain ? 0.16 : 0.3, Math.max(90, d * 0.7));
+          glow(g, c3, l.x, l.fy - 4, Math.min(160, d * 0.8), plain ? 0.85 : 0.6, plain ? 34 : 26);
         } else {
-          glow(g, '255,200,140', l.x, l.y + 2, 30, 0.55, 16);
-          glow(g, '255,228,180', l.x, l.y + 1, 9, 0.7, 4, true);
+          glow(g, l.cold ? '170,190,225' : '255,200,140', l.x, l.y + 2, 30, 0.55, 16);
+          glow(g, l.cold ? '220,232,250' : '255,228,180', l.x, l.y + 1, 9, 0.7, 4, true);
         }
         continue;
       }
@@ -2743,55 +2672,8 @@ const roomLight = (n, add) =>
       }
     }
   }, LQ);
-// The tunnel's light: a tile like its picture, running with it. Dark between its lamps, a pool under each, the red signal.
-const tunnelLight = (add) =>
-  // Padded both sides (Dec 7: a copy snapped to the device pixel read past the tile's edge, a pale seam down the screen at every join).
-  baked(`tunl${add ? 'a' : 'm'}`, [-LPAD, LT, PT + LPAD * 2, LH], (g) => {
-    // Dec 7 (the ride was very dark): the dark between the lamps lifted toward the rooms' own (AMB), still under it.
-    g.fillStyle = add ? '#000' : 'rgb(46,42,52)';
-    g.fillRect(-LPAD, LT, PT + LPAD * 2, LH);
-    g.globalCompositeOperation = 'lighter';
-    if (!add) {
-      // Feathered up into the vault, so the light never stops on a line.
-      g.fillStyle = 'rgb(56,50,58)';
-      g.globalAlpha = 1 / 4;
-      for (let k = 0; k < 4; k++) g.fillRect(-LPAD, CEIL - 60 - k * 30, PT + LPAD * 2, BED + 100 - CEIL + k * 30);
-      g.globalAlpha = 1;
-    }
-    for (const x of [...TLAMPS, ...TLAMPS.map((v) => v + PT), ...TLAMPS.map((v) => v - PT)]) {
-      if (!add) {
-        cone(g, '255,190,120', x, TLY + 4, 10, BED, 170, 0.75);
-        glow(g, '255,186,120', x, TLY + 32, 250, 0.65, 160);
-      } else glow(g, '255,220,170', x, TLY, 14, 0.8, 10, true);
-    }
-    for (const x of [TSIG - PT, TSIG, TSIG + PT]) {
-      if (!add) glow(g, '255,60,40', x, SY + 14, 80, 0.5, 60);
-      else glow(g, '255,80,60', x, SY + 14, 10, 0.9, 10, true);
-    }
-  }, LQ);
 
-// Room 6's light: what of it the window shows (its opening and the room past the wall), lit by its own pendants.
-const R6_LIT = [[-26, WHEAD + 10, 30, SILL - WHEAD - 6], [4, R6_T - 20, WINDOW.w, SILL + FRONT + 18 - R6_T + 20]];
-const room6Light = (add) =>
-  baked(`r6l${add ? 'a' : 'm'}`, [-40, R6_T - 30, WINDOW.w + 60, SILL + FRONT + 60 - R6_T], (g) => {
-    g.fillStyle = add ? '#000' : AMB;
-    g.fillRect(-40, R6_T - 30, WINDOW.w + 60, SILL + FRONT + 60 - R6_T);
-    g.globalCompositeOperation = 'lighter';
-    for (const x of R6_LAMPS) {
-      const y = R6_T + 92;
-      const d = SILL - y;
-      if (!add) {
-        cone(g, '255,190,120', x, y - 4, 15, SILL + 12, Math.min(150, d * 0.72), 0.85);
-        glow(g, '255,180,110', x, y + d * 0.4, 200, 0.3, Math.max(90, d * 0.7));
-        glow(g, '255,206,150', x, SILL - 4, Math.min(160, d * 0.8), 0.6, 26);
-      } else {
-        glow(g, '255,200,140', x, y + 2, 30, 0.55, 16);
-        glow(g, '255,228,180', x, y + 1, 9, 0.7, 4, true);
-      }
-    }
-  }, LQ);
-
-// A close call slows the world for a breath (client.js runs the room's clock at clockart.js's clockSlow); the edges darken with it.
+// A close call: the edges darken for a breath (the slow-mo with it went Dec 9).
 let closes = 0;
 let closeAt = -1e9;
 let VIG = null;
@@ -2820,6 +2702,9 @@ const nearRib = () =>
     g.fill();
   }, 0.5);
 
+// Room 6's light (Dec 9): the window's opening (full light) and the Garage, cut out of the station's light; the Garage's is its own.
+const R6_LIT = [[-26, WHEAD + 10, 30, SILL - WHEAD - 6], [GARAGE_LIT[0], SILL + GARAGE_LIT[1], GARAGE_LIT[2], GARAGE_LIT[3]]];
+
 // Your sight inside the station (Dec 7, Adrian: like William's house, where from one room you barely see the next): his walls stop it,
 // open below each doorway's head; the ceilings and the floors too (the tunnel under them goes dim). homeart.js's own shade, 0.3 dark.
 const SIGHT = new Map();
@@ -2839,13 +2724,11 @@ function sightOcc(blown) {
     [PARTS[0].x - 14, top - 60, PARTS[0].x + 14, PARTS[0].y - DOOR_H],
     [PARTS[1].x - 14, top - 60, PARTS[1].x + 14, PARTS[1].y + 2],
     // The hall's west wall: whole, or open over its hole; past it the shaft's far side.
-    [WALL.x - 24, top - 60, WALL.x + 12, BALC.y - 98],
-    [WALL.x - 24, BALC.y + 16, WALL.x + 12, blown ? WALL.hole[0] : HALL + 2],
+    [WALL.x - 24, top - 60, WALL.x + 12, blown ? WALL.hole[0] : HALL + 2],
     // Across the shaft (Dec 7, later): the armoury seen through the hole, its open doorways; the rock round it, its floor.
     [ARMS.x0 - 400, top - 600, ARMS.x0, BED + 600],
     [ARMS.x0 - 10, HALL + 2, SHAFT.x0, BED + 600],
-    [ARMS.x1 - 16, top - 60, ARMS.x1 + 2, BALC.y - 98],
-    [ARMS.x1 - 16, BALC.y + 20, ARMS.x1 + 2, HALL - 108],
+    [ARMS.x1 - 16, top - 60, ARMS.x1 + 2, HALL - 108],
   ];
   SIGHT.set(blown, o);
   return o;
@@ -2864,76 +2747,120 @@ export function drawStationOver(g, view, camp, now) {
   // Dec 5 (Adrian: a dark box over the pump hall's top right): not over the hall; from its end wall's black on, as the rock is.
   const x0 = Math.max(l, ride ? RUN_L - 300 : PUMP_HALL.x1 + 200);
   const x1 = Math.min(right, RUN_R + 300);
+  // Dec 8, very last (Adrian: a flicker as you land on the train): one light, the rooms' own, in the station's frame, carried off by the
+  // run on the train like the rest (it used to swap to the tunnel's running tile, baked on the very frame you landed). Room 6 its own.
+  const sw = ride ? w : 0;
+  const px = ride ? portalX(ck, now) : null;
+  const r6 = px !== null && px - 40 < x1 && px + garageEnd + 60 > x0;
+  const snapS = (wx) => snapX(wx - sw) + sw;
   for (const [op, add] of [['multiply', false], ['lighter', true]]) {
     g.save();
     g.globalCompositeOperation = op;
+    g.beginPath();
     if (!ride) {
-      g.beginPath();
       g.rect(x0, view.t - 20, Math.max(0, Math.min(x1, LEFT) - x0), view.h + 40);
       // Under the workshop only from the tunnel's crown down (TT reaches up into the vault for the ride; here it would shade the workshop).
       if (x1 > LEFT) g.rect(Math.max(x0, LEFT), TT_ROOMS, x1 - Math.max(x0, LEFT), view.t + view.h + 20 - TT_ROOMS);
-      g.clip();
-    }
-    if (ride) {
-      const e = tunnelLight(add);
-      const s = (((TUNNEL.x0 - w) % PT) + PT) % PT;
-      // Room 6 (Dec 7: the tunnel's dark between its lamps lay over it): its own light, the tunnel's everywhere else.
-      const px = portalX(ck, now);
-      const r6 = px !== null && px - 40 < x1 && px + WINDOW.w > x0;
-      if (r6) {
-        g.save();
-        g.beginPath();
-        g.rect(x0, view.t - 20, x1 - x0, view.h + 40);
-        for (const [a, b, c, d] of R6_LIT) g.rect(px + a, b, c, d);
-        g.clip('evenodd');
-      }
-      for (let x = Math.floor((x0 - s) / PT) * PT + s; x < x1; x += PT) {
-        const a = snapX(Math.max(x, x0));
-        const b = snapX(Math.min(x + PT, x1));
-        if (b > a) g.drawImage(e.c, (a - x + LPAD) * e.q, 0, (b - a) * e.q, e.c.height, a, LT, b - a, LH);
-      }
-      if (r6) {
-        g.restore();
-        g.save();
-        g.beginPath();
-        for (const [a, b, c, d] of R6_LIT) g.rect(px + a, b, c, d);
-        g.clip();
-        put(g, room6Light(add), px, 0);
-        g.restore();
-      }
-      // Over the tunnel's roof: dark rock.
-      if (!add) {
-        g.fillStyle = 'rgb(30,28,36)';
-        g.fillRect(x0, view.t - 10, x1 - x0, LT - view.t + 10);
-      }
     } else {
-      for (let n = Math.floor(x0 / CHUNK); n * CHUNK < x1; n++) {
-        const e = roomLight(n, add);
-        const a = snapX(Math.max(n * CHUNK, x0));
-        const b = snapX(Math.min((n + 1) * CHUNK, x1));
-        if (b <= a) continue;
-        g.drawImage(e.c, (a - e.box[0]) * e.q, 0, (b - a) * e.q, e.c.height, a, LT, b - a, LH);
-      }
-      if (!add && view.t < LT) {
-        g.fillStyle = AMB;
-        g.fillRect(x0, view.t - 10, x1 - x0, LT - view.t + 10);
-      }
+      g.rect(x0, view.t - 20, x1 - x0, view.h + 40);
+      if (r6) for (const [a, b, c, d] of R6_LIT) g.rect(px + a, b, c, d);
     }
+    g.clip(r6 ? 'evenodd' : 'nonzero');
+    g.translate(-sw, 0);
+    const xa = x0 + sw;
+    const xb = x1 + sw;
+    for (let n = Math.floor(xa / CHUNK); n * CHUNK < xb; n++) {
+      const e = roomLight(n, add);
+      const a = snapS(Math.max(n * CHUNK, xa));
+      const b = snapS(Math.min((n + 1) * CHUNK, xb));
+      if (b <= a) continue;
+      g.drawImage(e.c, (a - e.box[0]) * e.q, 0, (b - a) * e.q, e.c.height, a, LT, b - a, LH);
+    }
+    if (!add && view.t < LT) {
+      g.fillStyle = AMB;
+      g.fillRect(xa, view.t - 10, xb - xa, LT - view.t + 10);
+    }
+    g.restore();
+  }
+  // The Garage's own light, in its cut-out (garage.js).
+  if (r6) {
+    g.save();
+    g.beginPath();
+    g.rect(px + GARAGE_LIT[0], SILL + GARAGE_LIT[1], GARAGE_LIT[2], GARAGE_LIT[3]);
+    g.clip();
+    drawGarageLight(g, px, ck?.gr, view, now, ck?.dn ? [meX, meY] : null);
     g.restore();
   }
   g.save();
   g.globalCompositeOperation = 'lighter';
-  // The train's windows: warm light out of each, on the roof walk and the wall behind.
-  const { off } = carRun(ck, now);
+  // The blasts' flash and fire (Dec 9).
+  for (const b of HB) if (b.x > l - 400 && b.x < right + 400) drawHallBlast(g, b.x, b.y, now - b.at, b.seed, 'glow', ride ? CEIL : CLUB_CEIL);
+  // The train's windows: warm light out of each, on the roof walk and the wall behind (the coaches'; the freight has none).
+  const { off, shift } = carRun(ck, now);
+  const d = ride ? looseD(ck, now) : 0;
   for (let k = 0; k < TRAIN.n; k++) {
-    const x = carX(k, off);
+    const x = carDrawX(k, off, d);
     if (x + TRAIN.car < l - 60 || x > right + 60) continue;
-    glow(g, '255,190,120', x + TRAIN.car / 2, ROOF + 60, TRAIN.car * 0.7, 0.28, 60);
-    glow(g, '255,190,120', x + TRAIN.car / 2, ROOF - 30, TRAIN.car * 0.5, 0.12, 50);
+    const kind = kindOf(k, ride);
+    if (kind === 'engine') {
+      // The engine: the firebox through its cab, its headlamp's throw down the tunnel ahead, the lamp itself.
+      const fl = 0.85 + 0.15 * Math.sin(now / 60) + 0.06 * Math.sin(now / 17);
+      glow(g, '255,150,60', x + 56, ROOF + 40, 70 * fl, 0.5, 40);
+      glow(g, '255,236,190', x + TRAIN.car + 3, ROOF + 91, 8, 0.9, 8, true);
+      glow(g, '255,236,190', x + TRAIN.car + 260, ROOF + 70, 320, 0.22, 90);
+      continue;
+    }
+    if ((kind !== 'coach' && kind !== 'private' && kind !== 'baggage') || (kind === 'coach' && FREIGHT.has(lookOf(k, shift)))) continue;
+    const dim = kind === 'baggage' || (kind === 'coach' && (lookOf(k, shift) === 'van' || lookOf(k, shift) === 'mail')) ? 0.5 : 1;
+    glow(g, '255,190,120', x + TRAIN.car / 2, ROOF + 60, TRAIN.car * 0.7, 0.28 * dim, 60);
+    glow(g, '255,190,120', x + TRAIN.car / 2, ROOF - 30, TRAIN.car * 0.5, 0.12 * dim, 50);
   }
-  if (!ride) {
+  // The loose cars' end, still burning where the round went in (Dec 9).
+  if (ride && broke(ck)) {
+    const bx = carDrawX(LOOSE.k, off, d) + TRAIN.car - 26;
+    const age = ((ck.rn[4] ?? 0) * STEP_MS) / 1000;
+    const a = Math.max(0, 1 - age / 9) * (0.8 + 0.2 * Math.sin(now / 50));
+    if (a > 0 && bx > l - 200 && bx < right + 200) {
+      glow(g, '255,140,50', bx, ROOF + 52, 60, 0.55 * a, 50);
+      glow(g, '255,200,110', bx + 6, ROOF + 50, 14, 0.8 * a, 18);
+    }
+  }
+  // The oncoming train (Dec 9): its headlamp's throw ahead of it on the wall, the lamp, its windows' band; a wash over everything as
+  // its engine goes by you.
+  const ox = ride && !ck?.dn ? ck?.rn?.[5] : null;
+  if (ox !== null && ox !== undefined) {
+    const u = Math.max(0, ck.rn[2] - ck.rn[6] - 1 + clamp((now - lastAt) / STEP_MS));
+    const nose = oncomingX(ox, u);
+    const lx = nose + ONC_LAMP[0] * ONC_S;
+    const ly = FAR_BED + ONC_LAMP[1] * ONC_S;
+    if (nose > l - 900 && nose < right + 900) {
+      glow(g, '255,248,226', lx - 260, ly - 30, 380, 0.42, 120);
+      glow(g, '255,250,235', lx, ly, 22, 1, 18, true);
+      glow(g, '255,250,235', lx, ly, 80, 0.38, 50);
+    }
+    const len = oncomingLen() * ONC_S;
+    // Not over the windows Calli has inked (trainshow.js); her lenses.
+    const ik = calliInkX(ck);
+    for (let x = nose + 300; x < nose + len; x += 200) if (x > l - 200 && x < right + 200 && (ik === null || x - 150 > ik)) glow(g, '255,196,130', x, FAR_BED - 80, 150, 0.2, 30);
+    calliTrainEyes(g, ck, nose, meX, now);
+    const near = 1 - Math.min(1, Math.abs(nose - meX) / 500);
+    if (near > 0) {
+      g.fillStyle = `rgba(255,236,200,${(0.16 * near).toFixed(3)})`;
+      g.fillRect(view.l, view.t, view.w, view.h);
+    }
+  }
+  // The station's own glows, in its frame (carried off by the run on the train).
+  g.save();
+  g.translate(-sw, 0);
+  ((l, right) => {
     // The beams under the pendants, dust turning in them.
-    for (const lp of LAMPS) if (lp.x > l - 160 && lp.x < right + 160) lampBeam(g, lp.x, lp.y + 2, lp.fy - lp.y + 8, lp.r === WAIT || lp.r === LAMP ? 0.025 : 0.065, now + lp.x * 7, 0, Math.min(0.9, (lp.fy - lp.y) / 190));
+    for (const lp of LAMPS) if (!lp.bulb && lp.x > l - 160 && lp.x < right + 160) lampBeam(g, lp.x, lp.y + 2, lp.fy - lp.y + 8, lp.r === WAIT || lp.r === LAMP ? 0.025 : 0.065, now + lp.x * 7, 0, Math.min(0.9, (lp.fy - lp.y) / 190));
+    // Otto's hammer, furnace-hot (Dec 8): a small hot glow on its head and a wash on what's near.
+    const og = OTTO.glow;
+    if (og && performance.now() - og[2] < 150 && og[0] > l - 100 && og[0] < right + 100) {
+      glow(g, '255,150,70', og[0], og[1], 16, 0.55);
+      glow(g, '255,120,50', og[0], og[1] + 6, 52, 0.14, 30);
+    }
     // The alarm: the red domes turning.
     for (const x of ALARMS) {
       if (x < l - 200 || x > right + 200) continue;
@@ -2944,17 +2871,15 @@ export function drawStationOver(g, view, camp, now) {
       glow(g, '255,60,36', x, ay, 18, 0.9 * beat);
       glow(g, '255,52,30', x + Math.cos(a) * 110, ay + 50, 130, 0.16 * beat, 80);
     }
-    // The fire in the grate, flickering; the pendant across the room, caught in the mirror over it.
-    const fx = at(-1600);
+    // The stove's coals through its open door, flickering, a spill of it on the flags; sparks out of the mouth now and then.
+    const fx = STOVE.x;
     if (fx > l - 200 && fx < right + 200) {
-      const F = FIRE_S;
-      glow(g, '255,214,150', fx + 18 * F, TOP - 231.5 * F, 9 * F, 0.6, 4 * F);
-      glow(g, '255,206,150', fx + 18 * F, TOP - 220 * F, 30 * F, 0.14, 20 * F);
       const fl = 0.85 + 0.15 * Math.sin(now / 70) + 0.08 * Math.sin(now / 23);
-      glow(g, '255,150,60', fx, TOP - 24 * F, 70 * F * fl, 0.6);
-      for (let i = 0; i < 5; i++) {
-        const u = (now / (500 + i * 90) + h2(i, 3)) % 1;
-        glow(g, '255,190,90', fx + (-20 + i * 10) * F, TOP - (14 + u * 26) * F, 8 * F * (1 - u), 0.8 * (1 - u), 12 * F * (1 - u));
+      glow(g, '255,170,80', fx, STOVE.y + 1, 9 * fl, 0.75, 6);
+      glow(g, '255,130,50', fx, STOVE.y + 14, 40 * fl, 0.22, 12);
+      for (let i = 0; i < 3; i++) {
+        const u = (now / (700 + i * 130) + h2(i, 3)) % 1;
+        glow(g, '255,190,90', fx - 2 + i * 2 + Math.sin(u * 9 + i) * 3, STOVE.y - 4 - u * 16, 1.6 * (1 - u), 0.9 * (1 - u));
       }
     }
     // The blown wall burning.
@@ -2971,7 +2896,9 @@ export function drawStationOver(g, view, camp, now) {
       const lit = ck?.wl !== null && ck?.wl !== undefined ? (ck.wl < 840 ? 0.55 : 0.2) : 0;
       if (lit) for (const [ax, bx, y] of BREAK_LIT) glow(g, '255,176,112', WALL.x + (ax + bx) / 2, HALL + y - 1, (bx - ax) / 2 + 3, lit, 2.5);
     }
-  } else {
+  })(l + sw, right + sw);
+  g.restore();
+  if (ride) {
     // Sparks off the wheels as it runs, the lamps' glints sliding past.
     if (!ck?.dn) for (let i = 0; i < 14; i++) {
       const u = (now / (240 + i * 31) + h2(i, 5)) % 1;
@@ -2979,18 +2906,31 @@ export function drawStationOver(g, view, camp, now) {
       glow(g, '255,200,120', sx - u * 60, BED - 10 - u * 10 + u * u * 20, 2.5, 0.8 * (1 - u));
     }
   }
-  // The window's warm light, coming down the tunnel at you.
+  // The window's warm light, coming down the tunnel at you: out through the opening and across the roofs in front of it, onto the sill.
   const p = ck?.rn?.[3];
-  if (p !== null && p !== undefined) glow(g, '255,206,150', p + 60, SILL - 60, 220, 0.5, 120);
+  if (p !== null && p !== undefined) {
+    glow(g, '255,206,150', p + 60, SILL - 60, 220, 0.5, 120);
+    if (!ck.dn) {
+      const px = portalX(ck, now);
+      for (let i = 0; i < 6; i++) glow(g, '255,206,150', px - 40 - i * 64, SILL - 58 + i * 16, 56 + i * 16, 0.16 - i * 0.015, 46 + i * 6);
+      glow(g, '255,226,180', px - 14, SILL - 3, 46, 0.55, 8);
+    }
+  }
   // A warm light keeps you readable against it all.
   if (ck?.me && meX < LEFT + 40) {
     glow(g, '172,136,92', meX, meY - 22, 50, 0.5, 56);
     glow(g, '255,214,160', meX - 7, meY - 30, 16, 0.22, 20);
   }
+  // And the two who jump the shaft at you, so they read in its dark (Dec 8, very last: black on black over the drop).
+  for (const so of ck?.so ?? []) {
+    if (!(so[11] ?? 0)) continue;
+    const sx = so[0] - (!so[6] && !(so[10] ?? 0) && ride ? w : 0);
+    glow(g, '172,136,92', sx, so[1] - 24, 32, 0.32, 36);
+  }
   g.restore();
   // Steam off the urn.
-  const ux = at(-2440);
-  if (!ride && ux > l - 100 && ux < right + 100) {
+  const ux = at(-2440) - (ride ? w : 0);
+  if (ux > l - 100 && ux < right + 100) {
     for (let i = 0; i < 6; i++) {
       const u = (now / 2100 + i / 6) % 1;
       ell(g, `rgba(240,234,220,${(0.24 * (1 - u) * Math.min(1, u * 5)).toFixed(3)})`, ux + Math.sin(u * 8 + i) * 5 * u, HALL - 90 - u * 46, 2 + u * 7, 3 + u * 6);
@@ -3016,7 +2956,18 @@ export function drawStationOver(g, view, camp, now) {
   if (right > RUN_L && l < RUN_R) g.drawImage(vignette(), l - 4, view.t - 4, view.w + 8, view.h + 8);
   // J, over the door it slams.
   if (ck?.j === 'slam') jKey(g, SLAM.x - 60, SLAM.y - 128, now);
-  // A close call: the edges darken for the slow breath.
+  // The yellow arrow over the window while it's coming and you're not through (Dec 9: jump here).
+  if (ride && !ck?.dn && p !== null && p !== undefined) {
+    const px = portalX(ck, now);
+    if (px > meX - 20 && px - meX < 1400) {
+      g.save();
+      g.translate(px - 13, WHEAD - 34);
+      g.scale(1.5, 1.5);
+      yellowArrow(g, 0, 0, now);
+      g.restore();
+    }
+  }
+  // A close call: the edges darken for a breath.
   const c = ck?.c ?? 0;
   if (c > closes) closeAt = now;
   closes = c;

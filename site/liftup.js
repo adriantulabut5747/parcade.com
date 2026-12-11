@@ -3,7 +3,7 @@
 // and rides up with it; the balcony drops away through the bars; the car goes up into the dark under the roof and the shaft goes black.
 // Then client.js starts Area 17, whose film ("The Smoke", entrance.js) opens in that black. Over the frozen room, like the depot call.
 // Mine, unseen: every timing, shot and sound.
-import { play } from './audio.js';
+import { play, setBeds } from './audio.js';
 import { sprite, stamp, stampHero } from './heroes.js';
 import { CAR, carRopes, carShaft, drawCar } from './worklift.js';
 import { L3, TOP_LIFT } from './homemap.js';
@@ -53,7 +53,9 @@ export function createLiftUp(you, end) {
       const t = now - start;
       once('gate', T.GATE[0], t, () => play('mesh'));
       once('shut', T.GATE[1], t, () => play('clank'));
-      once('motor', T.MOTOR, t, () => play('lift'));
+      once('motor', T.MOTOR, t, () => play('liftgo'));
+      // Dec 9 (Adrian: "add a elevator sound"): the lift's run under the whole ride, on into "The Smoke" (entrance.js keeps it).
+      setBeds({ elevator: t >= T.MOTOR + 300 ? 1 : 0 });
       once('chain', T.RISE[0] + 200, t, () => play('chain'));
       if (t >= T.DONE && !ended) {
         ended = true;

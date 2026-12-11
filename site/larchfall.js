@@ -16,10 +16,10 @@
 //  - over everyone (`drawLarchOver`): lamps, motes, flakes, breath, mist out of the drops, the near ground, a vignette. People are lit
 //    like the world (`litHero`, client.js): cooler in shade, a warm rim on the sun's side.
 // Imports only paint.js and larchmap.js (art.js imports this). Every shape, colour and number mine, unseen by Adrian.
-import { bakeVista, drawBeacons, drawFalls } from './larchvista.js';
+import { bakeVista, drawBeacons, drawFalls, drawUp } from './larchvista.js';
 import { canvas, seeded, glow, light, vgrad, hgrad, mix, clamp01, TAU, PHONE } from './paint.js';
 import { GROUND, RAMPS, DECKS, SWITCH, STAIR_X, FALLS, CASCADE, HOUSES, PROPS, TREES, CAVE, FLAGS, LF_LAVA, LF_END, GANGWAY, RIVER, WAY, groundAt } from './larchmap.js';
-import { snowAt, groundTop, groundLip, rockFace, earthFoot, endsOf, drawGroundEnds, boulder, TF, TB, HOUSE_Y, LIFT, LAND, landBack, landFront, landOn, LAND_FROM } from './larchground.js';
+import { snowAt, groundTop, groundLip, rockFace, earthFoot, endsOf, drawGroundEnds, boulder, zOff, vnoise, TF, TB, HOUSE_Y, LIFT, LAND, landBack, landFront, landOn, LAND_FROM } from './larchground.js';
 import { DZ, OVER, sOf, FOC, DUCT_BACK, DUCT_FRONT } from './depth.js';
 import { slabs } from './slabs.js';
 import { hungTrap, paintTrap } from './trap.js';
@@ -853,6 +853,8 @@ export function drawLarchBack(g, seen, now, dawn = false) {
     for (let x = x0; x < l + w + R.W; x += R.W) if (x + R.W > l - 20) g.drawImage(R.c, x, y0, R.W, R.H);
     // Nov 30: King Henry's palace on the big fall (henry.js), baked sharper than its layer.
     const T = R.top;
+    // Dec 10: the balloon house (larchvista.js `drawUp`) rises from behind the palace, so it goes under it.
+    if (R.falls) for (let x = x0; x < l + w + R.W; x += R.W) if (x + R.W > l - 20) drawUp(g, x, y0, l, l + w, now);
     if (T) for (let x = x0; x < l + w + R.W; x += R.W) if (x + T.x + T.W > l && x + T.x < l + w) g.drawImage(T.c, x + T.x, y0 + T.y, T.W, T.H);
     if (T) {
       if (beaconT === null && l + w / 2 > BEACON_X) beaconT = now;
@@ -1174,6 +1176,52 @@ export function sunAt(x, y) {
   }
   return s;
 }
+// One point's light: out[0..2] the multiplied colour, out[3] the sun's added warmth.
+const L0 = [0, 0, 0, 0];
+const L1 = [0, 0, 0, 0];
+function pixLight(T, x, y, out) {
+  const s = sunAt(x, y);
+  // Nov 21, later (triple A pass): the rock falls off into the dark faster, so the ground's top line stands out more.
+  const ci = colOf(x);
+  const hf = x < WAY.END ? T.holeF[ci] : 0;
+  // How far under the ground's top: on the Way Down from the smoothed top (`tsm`), eased over 30, so a step down slants.
+  const way = x < WAY.END;
+  // Dec 9: over a hole too, from its lips' smoothed line (counted as under all the way up, the bank's snow over each hole went dark
+  // and cold on a vertical line at the lip).
+  const under = way ? clamp01((y - T.tsm[ci] - TF - 3) / 30) : y > T.tops[ci] + TF + 3 ? 1 : 0;
+  const vW = y - T.wstop[ci] - TF - 6;
+  const vS = y - (way ? T.savg[ci] : T.stop[ci]) - TF - 6;
+  const dW = clamp01(vW / 250);
+  let depth = way ? clamp01(vS / 250) * (1 - under) + dW * under : clamp01(vS / 250);
+  // Dec 6: a hole's depth and its floor's blended over its lip (`holeF`), they met on a vertical line through whatever stood there.
+  // Dec 9 (/rate): hf 1 (a hole wider than the blend, 96) was skipped too, so its middle went bright on a vertical edge (a pale box).
+  if (way && hf > 0) depth += (dW - depth) * hf;
+  // (Dec 6 to Dec 9 the old headwall's wing reached 72 past the mountain and the shelf darkened to meet it; the turned wall ends at
+  // the mountain's corner, and mirrored onto the tunnel's sill that darkening showed as a band at the join.)
+  // Dec 9 (Adrian: Area 9's cliffs and their shadowing, "use them instead"): on the Way Down the faces and holes go as dark as Area 9's
+  // (mossart.js `greenFace`: nothing for the first 40 under the top, then down to about a fifth of the light 340 under it), easing back to
+  // the village's over the 300 before its end.
+  const fW = way ? 1 - smooth01((x - WAY.END + 300) / 300) : 0;
+  let dk = 1 - 0.54 * depth;
+  let bl = 1 - 0.3 * depth;
+  if (fW > 0) {
+    let v = Math.max(0, vS) * (1 - under) + Math.max(0, vW) * under;
+    if (hf > 0) v += (Math.max(0, vW) - v) * hf;
+    const d9 = smooth01((v - 40) / 300);
+    dk = mix(dk, 1 - 0.8 * d9, fW);
+    bl = mix(bl, 1 - 0.72 * d9, fW);
+  }
+  out[0] = (146 + 109 * s) * dk;
+  out[1] = (156 + 90 * s) * dk;
+  out[2] = (206 + 26 * s) * bl;
+  // The sun's gold mostly on what stands up and the ground's top; rock faces keep their grey.
+  // Down a hole the sun's gold fades out with depth (a hard switch drew a slanted line there).
+  // Dec 6: blended into a hole's over 80 either side of a lip (`holeF`), not switched.
+  const own = under > 0 ? 1 - 0.6 * under : 1;
+  const face = hf > 0 ? own + (1 - 0.6 * clamp01((y - T.wstop[ci] - TF) / 90) - own) * hf : own;
+  const wv = s * face * (1 - depth) * (0.45 + 0.55 * clamp01((330 - y) / 420));
+  out[3] = wv;
+}
 // The light baked over one chunk: M (multiplied: sun warm, shade blue, darker with depth into the rock, then ambient occlusion) and A
 // (added: the sun's warmth where it reaches, warm pools at the windows, lanterns and forge), each masked to the chunk's own pixels.
 const LQ = 4;
@@ -1200,38 +1248,23 @@ function* lightSteps(c, x0, y0, W, H, shared = c.width * c.height > 1e6) {
     const y = y0 + (py + 0.5) * LQ;
     for (let px = 0; px < lw; px++) {
       const x = x0 + (px + 0.5) * LQ;
-      const s = sunAt(x, y);
-      // Nov 21, later (triple A pass): the rock falls off into the dark faster, so the ground's top line stands out more.
-      const ci = colOf(x);
-      // Dec 5: down the Way Down's holes too (no ground there), or each hole showed as a box with straight sides.
-      const hole = x < WAY.END && x > WAY.L + 8 && T.tops[ci] >= LF_LAVA;
-      const hf = x < WAY.END ? T.holeF[ci] : 0;
-      // How far under the ground's top: on the Way Down from the smoothed top (`tsm`), eased over 30, so a step down slants.
-      const way = x < WAY.END;
-      const under = way ? (hole ? 1 : clamp01((y - T.tsm[ci] - TF - 3) / 30)) : y > T.tops[ci] + TF + 3 ? 1 : 0;
-      const dW = clamp01((y - T.wstop[ci] - TF - 6) / 250);
-      let depth = way ? clamp01((y - T.savg[ci] - TF - 6) / 250) * (1 - under) + dW * under : clamp01((y - T.stop[ci] - TF - 6) / 250);
-      // Dec 6: a hole's depth and its floor's blended over its lip (`holeF`), they met on a vertical line through whatever stood there.
-      if (way && hf > 0 && hf < 1) depth += (dW - depth) * hf;
-      // Dec 6: the tunnel's headwall wing reaches 72 past the mountain's face; over it the rock's dark and the open air's light blend
-      // (they met on a vertical line down the masonry).
-      const wing = x > WAY.L && x < WAY.L + 80 && y < T.tops[ci] ? 1 - smooth01((x - WAY.L - 8) / 72) : 0;
-      if (wing) depth += (clamp01((y - T.wstop[colOf(WAY.L + 4)] - TF - 6) / 250) - depth) * wing;
-      const dk = 1 - 0.54 * depth;
       const k = (py * lw + px) * 4;
-      md.data[k] = (146 + 109 * s) * dk;
-      md.data[k + 1] = (156 + 90 * s) * dk;
-      md.data[k + 2] = (206 + 26 * s) * (1 - 0.3 * depth);
+      pixLight(T, x, y, L0);
+      // Dec 9 (/rate): the mountain's toe reaches past its last column (about WAY.L + 2, as the grid rounds) and lit as open air there it stood on a vertical
+      // tone edge; its light eases from the mountain's over 70 across and 24 down to the floor's back (the bank beside it a little
+      // shaded too).
+      const f = x >= WAY.L - 2 && x < WAY.L + 72 ? (1 - smooth01((x - WAY.L + 2) / 74)) * smooth01((WAY.MOUTH.y + TB - 2 - y) / 24) : 0;
+      if (f > 0) {
+        pixLight(T, WAY.L - 8, y, L1);
+        for (let j = 0; j < 4; j++) L0[j] += (L1[j] - L0[j]) * f;
+      }
+      md.data[k] = L0[0];
+      md.data[k + 1] = L0[1];
+      md.data[k + 2] = L0[2];
       md.data[k + 3] = 255;
-      // The sun's gold mostly on what stands up and the ground's top; rock faces keep their grey.
-      // Down a hole the sun's gold fades out with depth (a hard switch drew a slanted line there).
-      // Dec 6: blended into a hole's over 80 either side of a lip (`holeF`), not switched.
-      const own = hole ? 1 : under > 0 ? 1 - 0.6 * under : 1 - 0.6 * wing;
-      const face = hf > 0 ? own + (1 - 0.6 * clamp01((y - T.wstop[ci] - TF) / 90) - own) * (hole ? 1 : hf) : own;
-      const wv = s * face * (1 - depth) * (0.45 + 0.55 * clamp01((330 - y) / 420));
-      ad.data[k] = 62 * wv;
-      ad.data[k + 1] = 34 * wv;
-      ad.data[k + 2] = 8 * wv;
+      ad.data[k] = 62 * L0[3];
+      ad.data[k + 1] = 34 * L0[3];
+      ad.data[k + 2] = 8 * L0[3];
       ad.data[k + 3] = 255;
     }
     if (py % 24 === 23) yield;
@@ -1413,6 +1446,13 @@ export function drawLarchWorld(g, l, r, q, all = false) {
   // Nov 23 (2.5D): the houses' sides, roofs and chimneys, under the chunks (their fronts are in them).
   drawHouses3D(g, l, r, px);
   for (let k = 0; k < seen.length; k += 2) g.drawImage(seen[k + 1], seen[k] * CH - MG, topOf(seen[k]), CH + MG * 2, BOT - topOf(seen[k]));
+  const chunkAt = (x) => {
+    const i = Math.floor(x / CH);
+    const c = cache.get(i);
+    return c && [c, i * CH - MG, topOf(i), CH + MG * 2, BOT - topOf(i)];
+  };
+  drawWayPortal(g, l, r, px, chunkAt);
+  drawMouthRocks(g, l, r, portalP);
   // Nov 22 (2.5D): the ends of the ground facing the screen's middle, live (larchground.js).
   // Dec 6: each end gets the chunk it ends in, to carry its top and lip round the corner.
   drawGroundEnds(g, ENDS, l, r, px, (x) => {
@@ -1685,7 +1725,7 @@ function* paintWorld(g, a, b) {
   for (const run of RUNS) if (near(run.a - 30, run.b + 30, a, b)) {
     const p = Math.max(a, run.a - 30);
     const q = Math.min(b, run.b + 30);
-    yield* sliced(g, p, q, (u, v) => groundTop(g, run, u, v, busy, TREES), Math.max(run.a, p));
+    yield* sliced(g, p, q, (u, v) => (groundTop(g, run, u, v, busy, TREES), u < BARE_TO && wayBare(g, run, u, v)), Math.max(run.a, p));
     yield* sliced(g, p, q, (u, v) => groundLip(g, run, u, v, ivy), Math.max(run.a, p));
   }
   for (const L of LAYOUT) if (near(L.x0, L.x1, a, b)) {
@@ -1717,6 +1757,9 @@ const WAY_LAMP = [WAY.L + 22, WAY.MOUTH.y];
 const WAY_RIDGE = [[-260, -910], [-232, -880], [-214, -886], [-184, -842], [-158, -846], [-134, -806], [-104, -794], [-88, -770], [-62, -766], [-40, -736], [-14, -730], [8, -708], [34, -704], [56, -686], [74, -682], [92, -662]].map(([x, y]) => [WAY.L + x, y]);
 // The brow's underside from its tip back to the face: a rounded knob, icicles along it.
 const WAY_BROW = [[96, -652], [90, -642], [76, -638], [58, -632], [40, -622], [22, -606]].map(([x, y]) => [WAY.L + x, y]);
+// Its corner beside the tunnel's wall, brow to shelf (Dec 9, Adrian: the straight line there "so sharp, more natural, curves"): a
+// buttress that wanders out in knuckles and lies down into a snowed toe behind the shelf's back edge. Numbers mine.
+const WAY_TOE = [[16, -594], [21, -578], [15, -562], [20, -546], [14, -530], [19, -513], [27, -497], [23, -481], [31, -466], [43, -452], [39, -442], [57, -433], [75, -427], [97, -422], [120, -413]].map(([x, y]) => [WAY.L + x, y]);
 const WAY_MASS_TOP = [[WAY.L - 400, -1000], ...WAY_RIDGE];
 function wayMassTop(x) {
   const P = WAY_MASS_TOP;
@@ -1778,7 +1821,8 @@ function snowLedge(g, top, sd) {
 }
 // Dec 6 (Adrian: the stones, the sizes): smaller slabs, closer to a person's size (a block was a house wide).
 function wayRock(g, xa, xb, y0, y1, P = WAY_ROCK, snow = 0.3) {
-  slabs(g, xa, xb, y0, y1, P, 431, { cw: 56, bh: 36, wob: 1.5, moss: snow, mat: snowLedge });
+  // Dec 9 (Adrian: Area 9's cliffs): its calm joints (wob 1) and near its size (84 by 60; a little smaller, his Dec 6 call on sizes).
+  slabs(g, xa, xb, y0, y1, P, 431, { cw: 72, bh: 50, wob: 1, moss: snow, mat: snowLedge });
 }
 // The join between the slabs and the village's beds: the slabs run on through it and the beds fade in over them, painted once on their
 // own canvas at the chunk's sharpness. Dec 6: the other way round, the faded strip laid fresh slabs from its own start, a cut down the
@@ -1796,12 +1840,27 @@ function wayRockFade(g, run, y0, y1) {
   cg.fillRect(0, 0, c.width, c.height);
   g.drawImage(c, j0, y0, j1 - j0, y1 - y0);
 }
+// A ravine's rim (Dec 9): knots 28-46 apart, each at its own height, a 5 deeper notch at about one in six, straight between them.
+const jag = (x) => {
+  const C = 28;
+  const kx = (i) => i * C + hash(i, 301) * 18;
+  const ky = (i) => (hash(i, 302) - 0.5) * 8 + (hash(i, 303) < 0.18 ? 5 : 0);
+  let i = Math.floor(x / C);
+  if (x < kx(i)) i--;
+  return mix(ky(i), ky(i + 1), (x - kx(i)) / (kx(i + 1) - kx(i)));
+};
+// The Way Down's holes as [left lip, right lip].
+const WAY_HOLES = [];
+for (let i = 0; i + 1 < GROUND.length; i++) if (GROUND[i][1] < GROUND[i + 1][0] && GROUND[i][1] < WAY.END) WAY_HOLES.push([GROUND[i][1], GROUND[i + 1][0]]);
+const footBy = (x) => (wayFoot(x) < BOT ? Math.max(...[x - 45, x, x + 45].map(wayFoot).filter((y) => y < BOT)) : BOT);
 function wayBack(g, a, b) {
   const xa = Math.max(a, WAY.L - 4);
   const xb = Math.min(b, WAY_TO);
   if (xb > xa) {
     const top = [];
-    for (let x = xa; x <= xb; x += 4) top.push([x, Math.min(wayCrest(x), wayFoot(x))]);
+    // Beside a cliff the bank's top keeps the lower floor's foot 45 into the higher one too (`footBy`): it stepped down on the cliff's
+    // own x and its lit crest line ran down the cliff as a ruled white line.
+    for (let x = xa; x <= xb; x += 4) top.push([x, Math.min(wayCrest(x), footBy(x))]);
     // Beyond the crest: two thin rows of far spruce, hazed, their feet behind the crest's snow. Seeded by place, so chunks agree.
     // Thinned so the valley and the far peaks still show between them (Adrian: the wall hid the background).
     for (const [step, k0, sc, sn, up, gap] of [[46, 71, 0.38, 0.75, 14, 0.5], [58, 81, 0.52, 0.85, 5, 0.42]]) {
@@ -1825,10 +1884,43 @@ function wayBack(g, a, b) {
     patFill(g, 'grain', 0.6);
     g.fillStyle = vgrad(g, -660, 300, [[0, 'rgba(40,52,90,.2)'], [0.6, 'rgba(22,28,56,.38)'], [1, 'rgba(10,14,34,.58)']]);
     g.fillRect(xa - 4, WTOP, xb - xa + 8, BOT - WTOP);
+    // Dec 9, later (Area 9's halo, mossart.js `bakePiece`): down a hole the back wall goes dark beside each floor's side, so the floors
+    // stand off it; from 45 behind the lip (the sides wander in up to about 36), over 110.
+    for (const [l, r] of WAY_HOLES) {
+      if (r + 120 < xa || l - 120 > xb) continue;
+      const yl = Math.min(groundAt(l - 1), groundAt(r)) + TB;
+      for (const [x, d] of [[l - 45, 1], [r + 45, -1]]) {
+        g.fillStyle = hgrad(g, x, x + d * 110, [[0, 'rgba(4,6,14,.62)'], [0.4, 'rgba(4,6,14,.3)'], [1, 'rgba(4,6,14,0)']]);
+        g.fillRect(Math.min(x, x + d * 110), yl - 10, 110, BOT - yl + 10);
+      }
+    }
     // The snow mantle: from the crest down to a ragged hem, the rock showing under it only past a drop.
     // Dec 5: thin where the bank falls steeply into a hole (a full mantle there read as one smooth tan mass), so the rock shows.
     const steep = (x) => clamp01((Math.abs(wayCrest(x + 6) - wayCrest(x - 6)) / 12 - 0.35) / 0.6);
-    const hem = (x) => Math.min(wayFoot(x) + 4, wayCrest(x) + (58 + 16 * Math.sin(x / 41) + 9 * Math.sin(x / 13 + 2)) * (1 - 0.8 * steep(x)) + 5 * Math.sin(x / 5.1));
+    // Dec 9 (Adrian: the rocks broke the 3D): behind a floor the snow comes down to its back edge (a band of bare rock there read as a
+    // cardboard row of teeth); over a hole it slopes back up off each lip to the crest's hem, which keeps only its long waves.
+    const reach0 = (x) => {
+      // Across a hole down to the lower lip's line, sagging a little in the middle (rising off the lips it stood as a jagged rock mass
+      // over the floors; run from lip to lip it read as the higher floor's face slanting away); the higher floor's own face shows.
+      // (The 45 either side is `reach`'s, once: the cliff's own and a hole's alike; taken twice it ran across a narrow floor into the hole.)
+      if (wayFoot(x) < BOT) return wayFoot(x) + 4;
+      const lipAt = (d) => {
+        for (let k = 8; k <= 400; k += 8) if (wayFoot(x + d * k) < BOT) return [k, wayFoot(x + d * k)];
+        return null;
+      };
+      const L = lipAt(-1);
+      const R = lipAt(1);
+      if (!L && !R) return -Infinity;
+      const y = L && R ? Math.max(L[1], R[1]) : (L || R)[1];
+      const d = Math.min(L ? L[0] : 1e9, R ? R[0] : 1e9);
+      // Dec 9, later (Adrian: the ravines' curves unnatural; real ravines break along the rock's joints): the rim the snow stops on is
+      // straight runs between knots at their own heights, a notch now and then (`jag`); still sagging toward the middle, a V.
+      return y + 4 + d * 0.15 + jag(x);
+    };
+    // Dec 9, later: beside a cliff or a hole the hem carries the lower line 45 into the higher floor (it stepped on the cliff's or lip's own
+    // x, snow beside rock in a ruled line wherever the face wanders in); that floor's face hides the step everywhere else.
+    const reach = (x) => Math.max(reach0(x - 45), reach0(x), reach0(x + 45));
+    const hem = (x) => Math.max(reach(x), wayCrest(x) + (58 + 16 * Math.sin(x / 41) + 9 * Math.sin(x / 13 + 2)) * (1 - 0.8 * steep(x)));
     const M = top.map(([x, y]) => [x, y - 1]);
     for (let k = top.length - 1; k >= 0; k--) M.push([top[k][0], Math.max(top[k][1], hem(top[k][0]))]);
     g.fillStyle = vgrad(g, -480, 260, [[0, '#b7c2d8'], [0.5, '#9aa7c2'], [1, '#7c88a6']]);
@@ -1921,7 +2013,9 @@ function wayBack(g, a, b) {
   if (a < WAY.L + 260) wayMountain(g);
 }
 // The old line's adit at the Way Down's start (Dec 6): x0..x1 the opening's outer edges, y its sill, top the cap's top.
-function portal(g, x0, x1, y, top, r) {
+// lean (Dec 9): the bore turns back to the left (the wall is seen turned, larchfall.js `drawWayPortal`): its rings, the set behind and
+// the rails slide left going in, so the right reveal shows, warmed by the lantern.
+function portal(g, x0, x1, y, top, r, lean = 0) {
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
   // The headwall: coursed dry stone a little wider than the set, its top rounded down at the shoulders.
@@ -1966,6 +2060,10 @@ function portal(g, x0, x1, y, top, r) {
   seg(g, 'rgba(255,255,255,.85)', 1, arc.map(([x, yy]) => [x, yy - 1.6]));
   // The opening: rock going back into the dark, ring by ring, the rails running in and meeting far back.
   const open = (inset) => {
+    const lx = -lean * inset;
+    return openAt(inset).map(([x, yy]) => [x + lx, yy]);
+  };
+  const openAt = (inset) => {
     const pts = [[x0 + 10 + inset, y + 1]];
     pts.push([x0 + 9 + inset + r() * 2, top + 22 + inset * 0.6]);
     for (let k = 1; k < 8; k++) pts.push([x0 + 10 + inset + ((w - 20 - inset * 2) * k) / 8, top + 18 + inset * 0.7 + (r() - 0.5) * 4]);
@@ -1974,7 +2072,7 @@ function portal(g, x0, x1, y, top, r) {
     return pts;
   };
   const o0 = open(0);
-  shape(g, o0, '#231e24');
+  shape(g, o0, lean ? '#3a2c28' : '#231e24');
   g.save();
   path(g, o0);
   g.clip();
@@ -1982,8 +2080,8 @@ function portal(g, x0, x1, y, top, r) {
   shape(g, open(19), '#100d12');
   shape(g, open(31), '#09070a');
   // The set behind, darker and smaller.
-  const bx0 = x0 + 36;
-  const bx1 = x1 - 36;
+  const bx0 = x0 + 36 - lean * 36;
+  const bx1 = x1 - 36 - lean * 36;
   const btop = top + 44;
   plank(g, bx0, btop, 7, y - btop, '#21160e', true);
   plank(g, bx1 - 7, btop, 7, y - btop, '#21160e', true);
@@ -1995,9 +2093,10 @@ function portal(g, x0, x1, y, top, r) {
     const u = k / 5;
     const yy = y - u * 12;
     const half = (w * 0.36) * (1 - u * 0.55);
-    seg(g, '#2a1e16', 2.2 - u, [[cx - half, yy], [cx + half, yy]]);
+    const sx = -lean * u * 30;
+    seg(g, '#2a1e16', 2.2 - u, [[cx + sx - half, yy], [cx + sx + half, yy]]);
   }
-  for (const d of [-1, 1]) seg(g, '#6a5e54', 1.3, [[cx + d * w * 0.2, y + 1], [cx + d * w * 0.08, y - 13]]);
+  for (const d of [-1, 1]) seg(g, '#6a5e54', 1.3, [[cx + d * w * 0.2, y + 1], [cx - lean * 30 + d * w * 0.08, y - 13]]);
   // Cold drips in the dark, the lantern's warmth on the floor near the mouth.
   for (let k = 0; k < 5; k++) seg(g, 'rgba(140,180,210,.14)', 1, [[x0 + 24 + k * (w - 44) / 4 + r() * 4, top + 34 + r() * 10], [x0 + 25 + k * (w - 44) / 4 + r() * 4, top + 52 + r() * 14]]);
   g.fillStyle = hgrad(g, x0, x1, [[0, 'rgba(255,170,90,0)'], [0.75, 'rgba(255,170,90,.08)'], [1, 'rgba(255,170,90,.18)']]);
@@ -2039,7 +2138,7 @@ function wayMountain(g) {
   const Y = WAY.MOUTH.y;
   const r = seeded(4301);
   // Dec 6: the brow juts less (out past the face it read as a slab roof).
-  const mass = [[L - 900, BOT], [L - 900, WTOP], [L - 400, WTOP], ...WAY_RIDGE, ...WAY_BROW, [L + 2, -560], [L + 6, -520], [L + 1, Y - 96], [L + 3, BOT]];
+  const mass = [[L - 900, BOT], [L - 900, WTOP], [L - 400, WTOP], ...WAY_RIDGE, ...WAY_BROW, ...WAY_TOE, [L + 3, BOT]];
   g.save();
   // The ground's own rock and beds (seeded from the same run start), so the mountain and the shelf under you are one stone.
   shape(g, mass, ROCK);
@@ -2052,11 +2151,11 @@ function wayMountain(g) {
   // The tunnel's mouth. Dec 6 (Adrian: the exit bad, make it bigger): the old line's adit, three of you high and wide: a dry-stone
   // headwall round a heavy timber set (posts, a log cap, knee braces, lagging over it), the rails running out onto the sill, a second set
   // in the dark behind, snow on the cap and the wall's top, icicles off the cap. Shapes and sizes mine.
-  portal(g, L - 172, L - 12, Y, Y - 172, r);
+  // Dec 9: the headwall is drawn live, turned to face the path (`drawWayPortal`).
   // Snow lies on the crags' flat treads only, a cushion on each, thin at its ends; the risers stay bare rock. Icicles under the brow.
-  for (let k = 1; k < WAY_RIDGE.length; k++) {
-    const [x0, y0] = WAY_RIDGE[k - 1];
-    const [x1, y1] = WAY_RIDGE[k];
+  for (const line of [WAY_RIDGE, WAY_TOE]) for (let k = 1; k < line.length; k++) {
+    const [x0, y0] = line[k - 1];
+    const [x1, y1] = line[k];
     if (Math.abs(y1 - y0) > (x1 - x0) * 0.7) continue;
     const C = [];
     for (let j = 0; j <= 6; j++) {
@@ -2087,6 +2186,216 @@ function wayMountain(g) {
   ell(g, '#fff4d0', lx, ly - 7, 1.3, 2.6);
   shape(g, [[lx - 6, ly - 14], [lx, ly - 19], [lx + 6, ly - 14]], IRON);
   seg(g, IRON, 1.2, [[lx - 3, ly - 19], [lx, ly - 23], [lx + 3, ly - 19]]);
+}
+// The tunnel's headwall, turned (Dec 9, Adrian: "why is that cave facing us, this is 2.5D, no one should be facing us"; his pick of two:
+// slanted 3/4). The adit runs back into the mountain to the left, so its headwall faces the path: a plane from the front line (z -DZ) at
+// its left end to 70 behind it at the mountain's corner, drawn live through the floors' own perspective (its far end swings with the
+// camera like the ends do, and the sill's back rises with the tops' slant). Painted once flat on a sprite (`portal`, its bore leaning
+// back left so the right reveal shows), laid on that plane in strips (`onFace`); a snow sill on the ground in front of it. Numbers mine.
+const PORTAL = { xa: WAY.L - 236, za: -DZ, xb: WAY.L - 6, zb: 70, FW: 330, FH: 236 };
+let portalSpr = null;
+function portalSprite(q) {
+  if (portalSpr?.q === q) return portalSpr.c;
+  const { FW, FH } = PORTAL;
+  const H = FH + 4;
+  const c = canvas(Math.ceil(FW * q), Math.ceil(H * q));
+  const g = c.getContext('2d');
+  g.scale(q, q);
+  portal(g, 85, 245, FH - 2, FH - 174, seeded(4301), 0.9);
+  // Its light: turned toward the low sun a little, the top in the mountain's shade, the lantern's warmth low on the right.
+  litFace(g, FW, H, 0.3);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = vgrad(g, 0, H, [[0, 'rgba(14,16,40,.45)'], [0.55, 'rgba(14,16,40,.12)'], [1, 'rgba(14,16,40,0)']]);
+  g.fillRect(0, 0, FW, H);
+  glow(g, '255,170,90', FW - 30, FH - 10, 120, 0.22, 80);
+  g.fillStyle = hgrad(g, 0, 70, [[0, 'rgba(10,10,24,.4)'], [1, 'rgba(10,10,24,0)']]);
+  g.fillRect(0, 0, 70, H);
+  g.globalCompositeOperation = 'source-over';
+  portalSpr = { q, c };
+  return c;
+}
+// A point at x, depth z, h over the sill, on screen. Dec 9 (Adrian: "don't make it move when I move"): seen from a fixed point where you
+// stand at the mouth (it was the view's middle), so the wall and its sill hold still.
+function portalP(x, z, h = 0) {
+  const vx = WAY.L + 30;
+  const k = sOf(z) / sOf(-DZ);
+  return [x + (vx - x) * (1 - k), WAY.MOUTH.y + TF + ((z + DZ) / (2 * DZ)) * (TB - TF) - h * k];
+}
+function drawWayPortal(g, l, r, q, chunkOf) {
+  const { xa, za, xb, zb, FW, FH } = PORTAL;
+  if (l > WAY.L + 40 || r < xa - 40) return;
+  const Y = WAY.MOUTH.y;
+  const P = portalP;
+  const along = (u) => [xa + (xb - xa) * u, za + (zb - za) * u];
+  // The sill: packed snow from the front line back to the wall's foot and round to the shelf's top.
+  const F0 = P(xa, za);
+  const F1 = P(xb, zb);
+  // To 8 past the join: the shelf's first few units are darker in its bake (its top ends on a soft column, the rock behind showing);
+  // mirrored from there they showed as a dark band at the join, so the sill covers them and mirrors from past them.
+  const J = WAY.L + 8;
+  const back = [J, Y + TB];
+  const front = [J, Y + TF];
+  // Dec 9 (Adrian: "why two floor colours", the tunnel's floor must be what you stand on): the shelf's own baked top, lit, laid over
+  // the sill in rows going back (every other one mirrored so no seam shows), and the shelf's own lip along its near edge.
+  const ch = chunkOf(WAY.L + 120);
+  // Its top edge against the mountain's toe a drift, bulging and dipping, not a ruled slant (Dec 9, /rate).
+  const nx = back[1] - F1[1];
+  const ny = F1[0] - back[0];
+  const nl = Math.hypot(nx, ny);
+  const drift = [];
+  for (let k = 1; k < 8; k++) {
+    const t = k / 8;
+    const b = (2.2 + 1.6 * Math.sin(k * 2.3)) * Math.sin(t * PI);
+    drift.push([mix(F1[0], back[0], t) + (nx / nl) * b, mix(F1[1], back[1], t) + (ny / nl) * b]);
+  }
+  const sill = [F0, F1, ...drift, back, front];
+  if (ch) {
+    const [img, cx0, cy0, cw] = ch;
+    const sc = img.width / cw;
+    // Mirrored across the join (J), so the snow, the lantern's warmth on it and the lip run on without a seam.
+    const sw = J - xa + 8;
+    const t0 = Y + TB + 3;
+    const bh = TF - TB - 6;
+    const src = (y, h) => [(J - cx0) * sc, (y - cy0) * sc, sw * sc, h * sc];
+    g.save();
+    path(g, sill);
+    g.clip();
+    g.translate(2 * J, 0);
+    g.scale(-1, 1);
+    for (let k = 0, y = Y + TF - 3; y > F1[1] - bh; k++, y -= bh) {
+      g.save();
+      if (k % 2) {
+        g.translate(0, 2 * y - bh);
+        g.scale(1, -1);
+      }
+      g.drawImage(img, ...src(t0, bh), J, y - bh - 0.6, sw, bh + 1.2);
+      g.restore();
+    }
+    g.restore();
+    g.save();
+    g.translate(2 * J, 0);
+    g.scale(-1, 1);
+    g.drawImage(img, ...src(Y + TF - 3, 22), J - 0.5, Y + TF - 3, sw, 22);
+    g.restore();
+  } else shape(g, sill, '#fffbe4');
+  // The wall's shade on the snow at its foot only.
+  shape(g, [F0, F1, [mix(F1[0], back[0], 0.18), mix(F1[1], back[1], 0.18)], [mix(F0[0], front[0], 0.12), mix(F0[1], front[1], 0.12) - 2]], 'rgba(40,44,84,.22)');
+  // A drift banked along the wall's foot, lumpy, and your prints out of the mouth to the shelf.
+  const D = [];
+  for (let k = 0; k <= 16; k++) {
+    const [x, z] = along(k / 16);
+    D.push(P(x, z, 0));
+  }
+  for (let k = 16; k >= 0; k--) {
+    const [x, z] = along(k / 16);
+    const [px, py] = P(x - 4, z - 8, 0);
+    D.push([px, py + 1.5 * Math.sin(k * 1.7)]);
+  }
+  shape(g, D, 'rgba(255,255,255,.35)');
+  seg(g, 'rgba(255,255,255,.7)', 1, D.slice(17));
+  for (let k = 0; k < 9; k++) {
+    const t = (k + 0.5) / 9;
+    const [x0, z0] = along(0.5);
+    const z = mix(z0 - 10, -2, t);
+    const [px, py] = P(mix(x0 + 10, WAY.L + 16, t), z, 0);
+    ell(g, 'rgba(70,74,110,.32)', px + (k % 2 ? 3 : -3), py + (k % 2 ? 2 : -2), 3.2, 1.3);
+  }
+  if (!ch) seg(g, 'rgba(255,255,255,.85)', 1, [[F0[0], Y + TF - 0.4], [WAY.L, Y + TF - 0.4]]);
+  // The wall on its plane, its foot on the sill.
+  onFace(g, portalSprite(q), q, FW, FH + 4, 12, (u, v) => {
+    const [x, z] = along(u / FW);
+    return P(x, z, FH - 2 - v);
+  });
+  // The drift's lit rim. (Its far end's dark line up the mountain went Dec 9: a ruled slant, /rate.)
+  seg(g, 'rgba(255,255,255,.7)', 0.9, [F1, ...drift, back]);
+}
+// Dec 9 (Adrian: outside the mouth the ground looked flat; rocks, variation, curves of dirt going into the shelf's stone): round the
+// mouth the snow is worn through in patches with broken edges, a blue melt ring, frozen earth, the shelf's own grey rock bare in their
+// middles, grit; it fades out down the ramp. Baked into the shelf's top (so the sill, which mirrors that top, carries it too). Mine.
+const BARE_TO = -3880;
+const bareAt = (x, z) => {
+  const fade = smooth01((BARE_TO - x) / 160);
+  if (fade <= 0) return 0;
+  const n = vnoise(x / 74, z / 11, 61) * 0.82 + vnoise(x / 22, z / 5, 62) * 0.18;
+  return ((n - 0.5) * 2.2 + 0.4 + Math.max(0, 1 - Math.abs(z + 2) / 8) * 0.16 - Math.max(0, z - 9) * 0.03) * fade;
+};
+function wayBare(g, run, u, v) {
+  const a = Math.max(run.a, u - 20);
+  const b = Math.min(BARE_TO + 10, v + 20);
+  if (b <= a) return;
+  const at = (x, z) => profY(run, x) + zOff(z);
+  g.save();
+  g.beginPath();
+  for (let x = a; x <= b + 4; x += 4) g.lineTo(Math.min(x, b), profY(run, Math.min(x, b)) + TB + 1);
+  for (let x = b; x >= a - 4; x -= 4) g.lineTo(Math.max(x, a), profY(run, Math.max(x, a)) + TF - 0.5);
+  g.closePath();
+  g.clip();
+  const L = [[], [], [], [], []];
+  const rock = [];
+  for (let x = Math.ceil((a - 14) / 5) * 5; x < b + 14; x += 5) {
+    for (let z = -15; z <= 15.1; z += 2.5) {
+      const e = bareAt(x, z);
+      if (e < 0.5) continue;
+      const jx = x + (hash(x * 5 + z * 7, 64) - 0.5) * 2;
+      const y = at(jx, z);
+      const r = 4 + clamp01((e - 0.5) * 2.5) * 6;
+      L[0].push([jx, y + 0.5, r + 2.6]);
+      if (e < 0.56) continue;
+      L[1].push([jx, y, r + 0.6]);
+      if (e > 0.64) L[2].push([jx + 0.8, y - 0.4, r * 0.6]);
+      if (e > 0.72) L[3].push([jx, y, r - 0.4]), rock.push([jx, y, r]);
+      if (e > 0.82) L[4].push([jx - 0.6, y - 0.6, r * 0.55]);
+    }
+  }
+  const fills = ['rgba(92,100,130,.3)', '#4a3e38', 'rgba(112,94,78,.45)', '#686874', 'rgba(160,158,166,.45)'];
+  L.forEach((list, i) => {
+    if (!list.length) return;
+    g.beginPath();
+    for (const [x, y, r] of list) {
+      g.moveTo(x + r, y);
+      g.ellipse(x, y, r, r * 0.42, 0, 0, TAU);
+    }
+    g.fillStyle = fills[i];
+    g.fill();
+  });
+  // The bare rock's joints: short broken seams, a lit edge under each.
+  for (const [x, y, r] of rock) {
+    if (hash(x * 3 + y, 65) > 0.14) continue;
+    const d = (hash(x, 66) - 0.5) * 1.2;
+    seg(g, 'rgba(30,28,36,.55)', 0.7, [[x - r, y + d], [x - r * 0.2, y + d * 0.3 - 0.4], [x + r * 0.9, y - d]]);
+    seg(g, 'rgba(210,206,206,.3)', 0.5, [[x - r * 0.8, y + d + 0.8], [x + r * 0.8, y - d + 0.8]]);
+  }
+  // Grit and small stones on the earth.
+  for (let x = Math.ceil((a - 10) / 3) * 3; x < b + 10; x += 3) {
+    const z = mix(-14, 14, hash(x, 67));
+    const e = bareAt(x, z);
+    if (e < 0.58 || hash(x, 68) < 0.4) continue;
+    const y = at(x, z);
+    const c = 74 + hash(x, 69) * 46;
+    ell(g, 'rgba(20,16,14,.35)', x + 0.4, y + 0.5, 1.6 + hash(x, 70) * 1.4, 0.7);
+    ell(g, `rgb(${c | 0},${(c - 3) | 0},${(c - 8) | 0})`, x, y, 1 + hash(x, 70) * 1.4, 0.6 + hash(x, 71) * 0.5);
+  }
+  g.restore();
+}
+// The rocks round the mouth, drawn live (the sill copies the shelf's top in rows, so anything standing baked into it would repeat):
+// [x, z, width, height, tone, snow cap?]. On the sill they sit on its plane; past the join on the shelf's top. Placed by me,
+// clear of the flag (-4262) and the lantern.
+const MOUTH_ROCKS = [
+  [-4470, -8, 30, 16, 0.3, 1], [-4402, 5, 14, 8, 0.55, 1], [-4336, 14, 40, 22, 0.4, 1],
+  [-4224, 12, 34, 18, 0.45, 1], [-4150, -11, 14, 7, 0.3, 0], [-4098, 11, 22, 12, 0.6, 1], [-4066, -9, 18, 9, 0.2, 0],
+];
+// (Dec 9, Adrian: "floating rock": the two on the ramp down sat level on a slope, one side in the air. Rocks stay on the flat.)
+function drawMouthRocks(g, l, r, P) {
+  if (l > BARE_TO + 40 || r < WAY.L - 260) return;
+  const J = WAY.L + 8;
+  const list = MOUTH_ROCKS.map(([x, z, w, h, v, cap]) => {
+    const [px, py] = x < J ? P(x, z) : [x, groundAt(x) + zOff(z)];
+    return [px, py, w * sOf(z), h * sOf(z), v, cap, x];
+  }).sort((p, q) => p[1] - q[1]);
+  for (const [x, y, w, h, v, cap, sx] of list) {
+    if (x + w < l || x - w > r) continue;
+    boulder(g, x, y, w, h, v, Math.round(-sx * 3 + 17), cap ? 'snow' : null);
+  }
 }
 // The hunters' footbridge (Dec 6, Adrian: the wood pathway and its railings revamped): two log stringers from lip to lip on cribbed
 // abutments, one splayed bent in the middle going down into the dark, a deck of split planks laid across (each its own tone, a few
@@ -2216,22 +2525,21 @@ for (let i = 0; i + 1 < GROUND.length; i++) {
   const [x0n, , yn] = GROUND[i + 1];
   if (x1 === x0n && x1 < WAY.END && Math.abs(yn - y) > 60) WAY_CLIFFS.push({ x: x1, hi: Math.min(y, yn), lo: Math.max(y, yn), d: yn > y ? 1 : -1 });
 }
+// Dec 9 (Adrian: the tan stacks broke the 3D): no stacks; each cliff's corner wanders in under the snow and its side turns with you
+// (`cliffIn`, carried round live by larchground.js `carrySide`). How far the cliff's edge stands in from its top's corner at height y:
+// nothing at the shoulder and at the foot, lumps between.
+// Dec 9, later (Adrian: Area 9's cliffs): Area 9's kind of side (`wayIn`), easing back out over the last quarter to meet the floor under it.
+function cliffIn(c, y) {
+  const d = y - c.hi - TF;
+  const t = d / (c.lo - c.hi);
+  return wayIn(d, Math.abs(c.x) * 0.7 + 5) * smooth01((1 - t) / 0.25);
+}
+// One snow-capped stone at the back of the floor under each cliff, clear of the camp.
 function wayCliffs(g, a, b) {
   for (const c of WAY_CLIFFS) {
-    if (c.x < a - 120 || c.x > b + 120) continue;
-    const h = c.lo - c.hi;
-    let y = c.lo + 2;
-    let w = 46 + Math.min(40, h * 0.22);
-    // At most four: each is smaller than the last, so on a tall cliff they never reach the top (the face shows above them).
-    for (let k = 0; k < 4 && y > c.hi + 26; k++) {
-      const bh = Math.min(y - c.hi - 10, w * (0.5 + hash(c.x + k, 31) * 0.18));
-      const bx = c.x + c.d * (w * 0.18 - 4 + hash(c.x + k, 32) * 8);
-      boulder(g, bx, y, w, bh, 0.15 + hash(c.x + k, 33) * 0.3, Math.round(Math.abs(c.x) + k * 17), 'snow');
-      // A smaller one beside it, out on the lower floor's back.
-      if (k === 0) boulder(g, bx + c.d * w * 0.62, y, w * 0.5, w * 0.3, 0.3, Math.round(Math.abs(c.x) + 7), 'snow');
-      y -= bh * 0.72;
-      w *= 0.7;
-    }
+    const x = c.x + c.d * (44 + hash(c.x, 31) * 26);
+    if (x < a - 60 || x > b + 60 || PROPS.some(([, px]) => Math.abs(px - x) < 90) || TREES.some(([, tx]) => Math.abs(tx - x) < 40) || WAY.ICE.some(([ix]) => Math.abs(ix - x) < 50)) continue;
+    boulder(g, x, c.lo + TB + 5, 22 + hash(c.x, 32) * 8, 11 + hash(c.x, 33) * 4, 0.1, Math.round(Math.abs(c.x) + 17), 'snow');
   }
 }
 // Over the runs: icicles under each ledge's lip.
@@ -2260,6 +2568,28 @@ const RISE = 13;
 const hash = (x, k) => {
   const v = Math.sin(x * 12.9898 + k * 78.233) * 43758.5453;
   return v - Math.floor(v);
+};
+// Dec 9 (Adrian: the Way Down's cliffs "so bad and unnatural, some perfect curves, some too straight"; Area 9's, "use them instead"):
+// a free side's outline the way mossart.js `inset` draws Area 9's: straight down the shoulder, then wandering in by value-noise lumps
+// that grow going down. Never a sine wave (read as perfect curves) and never a ruled drop. d how far under its top.
+const vn9 = (x, s) => {
+  const i = Math.floor(x);
+  return mix(hash(i, s), hash(i + 1, s), smooth01(x - i));
+};
+// Plus joints (real ravine walls break along them): blocks 26-56 tall standing out or set back up to 10, each step eased over 5.
+const jointStep = (d, s) => {
+  const L = 26 + hash(Math.floor(s), 311) * 30;
+  const t = d / L;
+  const i = Math.floor(t);
+  const f = (t - i) * L;
+  const h = (k) => (hash(k, s + 313) - 0.5) * 10;
+  return mix(h(i), h(i + 1), smooth01((f - L + 5) / 5));
+};
+// The Way Down's own (its cliffs are 90-140 tall, where Area 9's faces run 450: its slow bulge made one big scoop there): less of the
+// slow bulge, more joints and short lumps.
+const wayIn = (d, s) => {
+  const u = clamp01(d / 120);
+  return Math.max(0, (17 * (0.3 + 0.7 * u) * (0.5 + 0.8 * vn9(d / 40, s)) + (vn9(d / 11, s + 7) - 0.5) * 6 + jointStep(d, s) * 1.5 * clamp01(d / 40)) * clamp01((d - 9) / 16));
 };
 // The surface of a run at x: flat floors level, ramps straight between their ends.
 function surfY(segs, x) {
@@ -2296,17 +2626,13 @@ for (const run of RUNS) {
   // Dec 5 (Adrian: the Way Down's cliffs had straight vertical lines; natural, with variation): a side over one of its holes bellies out
   // under the snow, then tucks in going down, lump by lump, with a bench standing out here and there, each its own.
   const waySide = (o) => !run.ledge && (o < 0 ? run.a > WAY.L && run.a < WAY.END : run.b < WAY.END);
+  // Dec 9: those ends' back corners rounded off (larchground.js `groundTop`, `drawGroundEnds`).
+  run.roundA = waySide(-1);
+  run.roundB = waySide(1);
   run.side = (y, top, o) => {
     const d = y - top;
-    if (waySide(o)) {
-      const sd = run.a * 0.41 + o * 13;
-      const u = clamp01(d / 300);
-      const tuck = 24 + hash(run.a + o, 6) * 28;
-      const bench = 9 * Math.max(0, Math.sin(d / (38 + hash(run.a + o, 7) * 30) + sd) - 0.55) * 2.2;
-      // No short wave: its lit edge read as a saw.
-      const lumps = (8 * Math.sin(d / 29 + sd) + 4 * Math.sin(d / 11.3 + sd * 1.7)) * Math.min(1, d / 18);
-      return o * (4 * Math.max(0, 1 - Math.abs(d - 8) / 12) - tuck * u * u * (3 - 2 * u) + bench * Math.min(1, d / 30) + lumps);
-    }
+    // Dec 9, later: Area 9's kind of side (`wayIn`); the old deep tucks, benches and sine lumps read as perfect curves.
+    if (waySide(o)) return -o * wayIn(d, Math.abs(run.a) * 0.7 + o * 31);
     if (wetSide(o)) {
       const sd = run.a * 0.37 + o * 11;
       const u = clamp01(d / Math.max(30, RIVER.y + 10 - top));
@@ -2333,7 +2659,23 @@ for (const run of RUNS) {
     }
     return [x, sum / n];
   });
-  pts.push([run.a, y0 + TF], ...run.prof.map(([x, y]) => [x, y + TF]), [run.b, y1 + TF]);
+  // Dec 9: a cliff's step made truly upright (its two samples 2 apart left the top a 2-wide sliver of snow down the whole cliff).
+  for (let i = 0; i + 1 < run.prof.length; i++) if (Math.abs(run.prof[i + 1][1] - run.prof[i][1]) > 60) run.prof[i][0] = run.prof[i + 1][0] - 0.01;
+  pts.push([run.a, y0 + TF]);
+  for (let i = 0; i < run.prof.length; i++) {
+    const [x, y] = run.prof[i];
+    pts.push([x, y + TF]);
+    // Dec 9: down a Way Down cliff the edge wanders in under the shoulder (`cliffIn`), the same curve its live side follows.
+    const nx = run.prof[i + 1];
+    const c = nx && Math.abs(nx[1] - y) > 60 && WAY_CLIFFS.find((q) => Math.abs(q.x - nx[0]) <= 2);
+    if (!c) continue;
+    const down = nx[1] > y;
+    for (let k = 1; k < 40; k++) {
+      const yy = down ? y + TF + ((nx[1] - y) * k) / 40 : y + TF - ((y - nx[1]) * k) / 40;
+      pts.push([c.x - c.d * cliffIn(c, yy), yy]);
+    }
+  }
+  pts.push([run.b, y1 + TF]);
   if (run.ledge) {
     // Its underside: in from each end in a curve, lumpy, a little deeper in the middle where it meets the mountain.
     run.bot = y0 + TF + LEDGE_TH;
@@ -2355,14 +2697,10 @@ const ENDS = endsOf(RUNS);
 // its underside.
 for (const run of RUNS) if (run.a < 0 && run.a > WAY.L && !run.ledge) ENDS.push({ x: run.a, y: profY(run, run.a), bot: BOT, d: -1 });
 // A cliff between two blocks with the lower block's top ledge starting right at it: its live side would stand over the ledge, so the
-// cliff keeps only its painted face there. Dec 1: every cliff between the Way Down's blocks is dressed with boulders (`wayCliffs`), no
-// live side.
+// cliff keeps only its painted face there. (Dec 1 to Dec 9 the Way Down's cliffs had boulder stacks and no live side; Dec 9 their side is
+// back, carried round from the front.)
 for (let k = ENDS.length - 1; k >= 0; k--) {
   const e = ENDS[k];
-  if (e.x < WAY.END && e.bot < BOT && WAY_CLIFFS.some((c) => c.x === e.x)) {
-    ENDS.splice(k, 1);
-    continue;
-  }
   if (e.x < 0 && e.bot < BOT && DECKS.some((d) => d.k === 'ledge' && d.x === e.x && d.y > e.y && d.y < e.bot)) ENDS.splice(k, 1);
 }
 for (const run of RUNS) if (run.ledge) {
@@ -2381,9 +2719,15 @@ for (const e of ENDS) {
 // Dec 5: the Way Down's ends over its holes the same way, snow on top, going down into the dark.
 for (const e of ENDS) {
   if (e.wet || e.x >= WAY.END || e.x <= WAY.L) continue;
+  // Dec 9: a cliff's side, down to the floor under it, along its wandering edge.
+  const c = e.bot < BOT && WAY_CLIFFS.find((q) => q.x === e.x);
+  if (c) {
+    Object.assign(e, { wet: e.bot + TF, snow: true, side: (y) => -e.d * cliffIn(c, y) });
+    continue;
+  }
   // A ledge's end too (it was a ruled box): down to its own underside.
   const run = RUNS.find((q) => (q.a === e.x || q.b === e.x) && (q.ledge ? Math.abs(q.segs[0][2] - e.y) < 2 : e.bot === BOT));
-  if (run) Object.assign(e, { wet: run.ledge ? e.bot : BOT - 6, snow: true, side: (y) => run.side(y, e.y + TF, e.d) });
+  if (run) Object.assign(e, { wet: run.ledge ? e.bot : BOT - 6, snow: true, round: !run.ledge, side: (y) => run.side(y, e.y + TF, e.d) });
 }
 // Something stands there (a house, a prop, a tree, a flag, the Long Stair): the top's big stones and mounds keep off it. Built on first use
 // (PROP_W and LAYOUT come later in this file).
@@ -2586,6 +2930,16 @@ function runRock(g, run, a, b) {
   for (const [d, al] of [[28, 0.16], [17, 0.18], [8, 0.26]]) ribbon(g, P, TF, (x) => earthFoot(x) + d, `rgba(8,6,14,${al})`);
   for (const [x, dy, s, d] of run.ferns) if (x > xa && x < xb && s > 0.95) fern(g, x, (groundAt(x) ?? run.top) + TF + dy, s, d);
   if (run.a > RIVER.x) wetFace(g, run, xa, xb);
+  // Dec 9 (Area 9's, mossart.js `bakePiece`): a soft bevel down each free corner over a Way Down hole, so the front turns into its side:
+  // dark on the left, warm on the right.
+  // Strokes along the wandering edge itself (clipped to the face, so only their inner half shows).
+  if (!run.ledge) for (const [free, x, o, yc] of [[run.roundA, run.a, -1, run.segs[0][2]], [run.roundB, run.b, 1, run.segs[run.segs.length - 1][3]]]) {
+    if (!free || x < xa - 40 || x > xb + 40) continue;
+    const E = [];
+    for (let y = yc + TF + 3; y <= BOT; y += 6) E.push([x + run.side(y, yc + TF, o), y]);
+    g.lineJoin = 'round';
+    for (const [w, al] of [[30, 0.09], [16, 0.1], [7, 0.12]]) seg(g, o < 0 ? `rgba(6,8,14,${al * 1.2})` : `rgba(255,230,184,${al * 0.7})`, w, E);
+  }
   g.restore();
   if (run.b > RIVER.x) wetDress(g, run, xa, xb);
   // The faces: lit when they look right (toward the sun), a dark edge when they look left.
@@ -2607,10 +2961,17 @@ function runRock(g, run, a, b) {
 // A band between two offsets under a profile (P: [[x, y]...]); off0/off1 numbers or functions of x.
 export function ribbon(g, P, off0, off1, fill) {
   const o = (f, x) => (typeof f === 'function' ? f(x) : f);
+  // Dec 9, later: one piece per side of a cliff (a profile steps more than 60 there): one band through the step closed on itself and its
+  // zero-wide sliver drew a hairline down the whole cliff.
   g.beginPath();
-  P.forEach(([x, y], i) => (i ? g.lineTo(x, y + o(off0, x)) : g.moveTo(x, y + o(off0, x))));
-  for (let i = P.length - 1; i >= 0; i--) g.lineTo(P[i][0], P[i][1] + o(off1, P[i][0]));
-  g.closePath();
+  for (let s0 = 0; s0 < P.length; ) {
+    let s1 = s0 + 1;
+    while (s1 < P.length && Math.abs(P[s1][1] - P[s1 - 1][1]) <= 60) s1++;
+    for (let i = s0; i < s1; i++) (i > s0 ? g.lineTo : g.moveTo).call(g, P[i][0], P[i][1] + o(off0, P[i][0]));
+    for (let i = s1 - 1; i >= s0; i--) g.lineTo(P[i][0], P[i][1] + o(off1, P[i][0]));
+    g.closePath();
+    s0 = s1;
+  }
   g.fillStyle = fill;
   g.fill();
 }
@@ -3276,7 +3637,7 @@ const BIG_TREES = (() => {
   let v = 0;
   // Up to the last solid ground before the range's river.
   // Nov 30: from The Way Down's mouth (seen over its mountain's crest).
-  for (let x = WAY.L + 90; x < 9600; x += 180 + r() * 170) {
+  for (let x = WAY.L + 90; x < 8460; x += 180 + r() * 170) {
     const ys = [x - 30, x, x + 30].map(groundAt);
     if (!ys.includes(undefined) && !ys.includes(null)) out.push({ x, y: Math.max(...ys) + HOUSE_Y - 6, v: (v = (v + 1 + Math.floor(r() * (BIG.length - 2))) % (BIG.length - 1)), s: 0.9 + r() * 0.2 });
   }
@@ -7639,7 +8000,7 @@ function riverLife(g, l, w, now) {
     ell(g, '#eef2f6', x - 1, y - 0.8, fw * 0.42, 1.2);
     ell(g, 'rgba(120,150,180,.6)', x - fw * 0.2, y + 0.6, fw * 0.2, 0.6);
   }
-  for (const [x0, x1] of [[10215, 10345]]) {
+  for (const [x0, x1] of [[9075, 9205]]) {
     if (x1 < l - 40 || x0 > l + w + 40) continue;
     for (let i = 0; i < 2; i++) {
       const u = (Math.sin(now / 7000 + x0 + i * 0.5) + 1) / 2;

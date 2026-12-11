@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Dev (Dec 11): Larchfall's villagers side by side, standing and mid-step, big, on a mid grey, for /rate on their looks (larchfolk.js
+     LOOKS, larchwear.js). ?k=5 the scale, ?who=horn1,drum to pick. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Folk sheet</title>
+<style>
+  body { margin: 0; background: #0b0b0c; color: #c9b98a; font: 600 12px Sora, system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; }
+  figure { margin: 0; background: #59606a; border: 2px solid #26262b; }
+  figcaption { padding: 3px 6px; background: #141416; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { LOOKS } from './larchfolk.js';
+  import { wearBody } from './larchwear.js';
+  const q = new URLSearchParams(location.search);
+  const k = +(q.get('k') ?? 4);
+  const who = q.get('who')?.split(',') ?? Object.keys(LOOKS);
+  const noItem = () => {};
+  for (const id of who) {
+    const L = LOOKS[id];
+    const f = document.createElement('figure');
+    const c = document.createElement('canvas');
+    c.width = 150 * k;
+    c.height = 96 * k;
+    const g = c.getContext('2d');
+    g.scale(k, k);
+    for (const [x, pose, walk] of [[40, 'stand', 0], [110, 'walk', 0.3]]) {
+      g.save();
+      g.translate(x, 90);
+      g.fillStyle = 'rgba(0,0,0,.25)';
+      g.beginPath();
+      g.ellipse(0, 0, 14, 2.5, 0, 0, Math.PI * 2);
+      g.fill();
+      wearBody(g, `sheet:${id}`, L, 0, pose, noItem, { hands: pose === 'stand' ? [[-2.5, -14.5], [8, -17]] : null, walk });
+      g.restore();
+    }
+    c.style.width = `${150 * (+(q.get("css") ?? 2.2))}px`;
+    f.append(c);
+    const cap = document.createElement('figcaption');
+    cap.textContent = id;
+    f.append(cap);
+    document.body.append(f);
+  }
+  document.title = 'ready';
+</script>
+</body>
+</html>

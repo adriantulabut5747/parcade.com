@@ -19,9 +19,11 @@
 // scene, not a separate picture, and real camera work all through. Mine, unconfirmed: every timing, position, picture, sound and camera move.
 import { CREAM, GOLD, INK, KALPE_RED, nameInk, brollySprite, drawHero, outlined, sniperReach, sprite, stamp, stampHero, stampPose, stampTyped, star, typedMs, typedRows } from './heroes.js';
 import { FAN_GUARD, MAE, MAPS, MASKED, NINJA, PISTOL, WALL_STEPS } from './sim.js';
-import { EAVES_BARREL, EAVES_LANTERNS, LAVA_Y, SHAKE_ROOM, bakeArena, eavesArmArt, eavesBarrel, eavesHoistArt, eavesTowerArt, setEavesCrane, stampEavesLantern } from './art.js';
+import { EAVES_BARREL, EAVES_LANTERNS, LAVA_Y, SHAKE_ROOM, bakeArena, setEavesCrane } from './art.js';
+// The crane as the rebuilt Five Eaves paints it (Dec 11), so the falling one matches the fight's.
+import { arm as eavesArmArt, barrel as eavesBarrel, hoist as eavesHoistArt, lantern as stampEavesLantern, tower as eavesTowerArt } from './eaves.js';
 import { drawBars } from './entrance.js';
-import { PHONE, sawLine } from './paint.js';
+import { PHONE, sawLine, typedWhole } from './paint.js';
 import * as Fx from './fx.js';
 import { play, setSong } from './audio.js';
 
@@ -441,7 +443,7 @@ const scopeSprite = (r) =>
 // so they read over the picture as well as the bar. Its origin is the block's middle. Mine, unconfirmed: sizes and spacing.
 // A phone's subtitles are bigger (Adrian, Nov 23) and sit lower, with no bars on a phone.
 const SUB_S = PHONE ? 1.45 : 1;
-const SUB_FONT = `500 ${17 * SUB_S}px Sora, system-ui, sans-serif`;
+const SUB_FONT = `600 ${17 * SUB_S}px Sora, system-ui, sans-serif`; // 600: the Ink mockup's weight (Dec 10)
 // A voice over a radio: italic, the way films set a voice that isn't in the room (Adrian, Nov 16: Harrow is "just a radio").
 const SUB_RADIO = `italic 500 ${17 * SUB_S}px Sora, system-ui, sans-serif`;
 // Nov 30 (Adrian: nothing said who was talking): the name up from 10 px, the box taller to fit it (NAME_Y, ROW_Y).
@@ -466,7 +468,7 @@ export function drawSubtitle(g, v, who, text, age, show, radio = false) {
   const y = v.t + v.h - v.h * (PHONE ? 0.03 : 0.1) - 14 - (name.box[3] + name.box[1]);
   g.globalAlpha = Math.min(1, age / 160, (show - age) / 240);
   stamp(g, name, x, y);
-  stampTyped(g, words, x, y, age);
+  stampTyped(g, words, x, y, typedWhole(text) ? Math.max(age, typedMs(text)) : age);
   g.globalAlpha = 1;
 }
 function subtitleShape(key, who, text, wide, font) {

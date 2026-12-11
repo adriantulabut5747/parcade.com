@@ -388,6 +388,21 @@ function hangPose(ph) {
   P.free = true;
   return P;
 }
+// Area 13's garage cables (Dec 9): both hands up round the hook over his head, legs together and a little bent, the body hanging straight
+// under the hands (the page turns him with the cable). The Sniper's own cold face. Mine.
+function swingPose() {
+  const P = stand();
+  P.hy = -O.hipH;
+  P.feet = [{ x: 2.5, y: -3, ang: 0.3, st: false }, { x: -0.5, y: -2, ang: 0.3, st: false }];
+  P.arms = [[PI + 0.07, 1], [PI - 0.05, 1]];
+  P.pist = [PI - 0.05, 0.98, PI - 0.4];
+  P.hands = ['fist', 'fist'];
+  P.capeG = -1;
+  P.free = true;
+  return P;
+}
+// The hands' point over the feet in that pose (the page hangs him by it).
+export const swingHand = () => frameOf('swing', 0).r.farArm.e;
 // In the water (Nov 30, Rods' entrance, fishfilm.js): treading, upright, the legs cycling under him and the arms sculling out in front.
 // ph 0-1 round the cycle. Mine.
 function treadPose(ph) {
@@ -611,6 +626,7 @@ export const STATES = {
   tread: [8, (i) => treadPose(i / 8)],
   swim: [6, (i) => swimPose(i / 6)],
   rappel: [8, (i) => rappelPose(i / 8)],
+  swing: [1, swingPose],
   bound: [8, (i) => boundPose(i / 7)],
   plant: [4, (i) => plantPose(i / 3)],
   flyin: [1, flyinPose],
@@ -674,6 +690,20 @@ function frameOf(state, i) {
   return F;
 }
 
+// A film's dash (perch.js, Dec 10): the fight's dive and handspring on a clock, ms from the push: the dive (DIVE_MS), the handspring
+// over FILM_SPRING_MS, then the landing. Draw P with climb.js hero(): rot th about the hip (pivot), the feet raised by lift.
+const FILM_SPRING_MS = 450;
+export const FILM_DASH_MS = DIVE_MS + FILM_SPRING_MS + 150;
+export function filmDash(ms) {
+  const p = ms < DIVE_MS ? 0 : ms < DIVE_MS + FILM_SPRING_MS ? 1 : 2;
+  // From the hands-down key, where the dive ends (the fight's handspring starts its turn a key earlier, a small snap back).
+  const [a, b] = [DASH[1].K[1][0], span(DASH[1])[1]];
+  const x = p === 0 ? Math.max(0, ms) : p === 1 ? a + (b - a) * ((ms - DIVE_MS) / FILM_SPRING_MS) : Math.min(ms - DIVE_MS - FILM_SPRING_MS, span(DASH[2])[1]);
+  const F = frameOf('dash', rollFrame(p, x));
+  const [th0, up] = rollCurve(DASH[p], x);
+  const th = p === 0 ? th0 : p === 1 ? x : TAU;
+  return { P: F.P, th, hip: F.r.hip[1], lift: rollSeat(F, th, !PACK) + up, part: p };
+}
 // Where his far hand holds Area 1's rope (facing right, feet at 0), so the page can draw the line through it.
 export const ropeHand = () => frameOf('rappel', 0).r.farArm.e;
 // Area 1's club: where his hands and hips are in one of its poses (facing right, feet at 0), so the page can draw the line and the knife.
@@ -1900,6 +1930,9 @@ export function backpack(g, P, r) {
   g.restore();
 }
 // The same rifle in his hands (drawGun's SNIPER_GUN: fights, films, the bag): butt at -7, muzzle about MUZZLE's 48.
+// How far the held rifle's sling hangs below it (4.1 as drawn; a poster holding it upright pulls it to 0.6).
+let SLING_SAG = 4.1;
+export const slingSag = (d = 4.1) => (SLING_SAG = d);
 export function heldRifle(g, y) {
   g.save();
   g.translate(-7, y);
@@ -2036,12 +2069,12 @@ function rifleArt(g) {
   g.fillRect(16.25, -6, 0.55, 2.8);
   g.fillStyle = 'rgba(255,255,255,.8)';
   g.fillRect(16.3, -5.7, 0.35, 0.8);
-  // The sling, swivel to swivel, its stitched edge.
-  const sling = [[2.2, 3.5, 12, 7.6, 19.6, 2.4]];
+  // The sling, swivel to swivel, its stitched edge; pulled taut along the stock when held upright (poster.js, `slingSag`).
+  const sling = [[2.2, 3.5, 12, 3.5 + SLING_SAG, 19.6, 2.4]];
   strokes(INK, 1.8, sling);
   strokes('#6b4a28', 0.9, sling);
   g.setLineDash([0.5, 0.6]);
-  strokes('rgba(255,226,180,.45)', 0.18, [[2.6, 3.7, 12, 7.3, 19.2, 2.6]]);
+  strokes('rgba(255,226,180,.45)', 0.18, [[2.6, 3.7, 12, 3.2 + SLING_SAG, 19.2, 2.6]]);
   g.setLineDash([]);
   for (const [x, y] of [[2.2, 3.5], [19.6, 2.4]]) part('#d9a032', () => g.arc(x, y, 0.55, 0, TAU), 0.4, () => {});
 }
@@ -2466,6 +2499,7 @@ function stateOf(o, L, C) {
   if (o.cs) return [o.cs, clamp(o.ci | 0, 0, STATES[o.cs][0] - 1)];
   if (o.hung) return n('hang', t / 1250);
   if (o.rope) return n('rappel', t / 2600);
+  if (o.swing) return ['swing', 0];
   if (o.netted) return n('net', t / 370);
   if (o.stun) return n('stun', t / 1100);
   if (o.absorb) return n('absorb', t / 2400);
