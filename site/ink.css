@@ -8806,3 +8806,80 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
   white-space: normal;
   text-overflow: clip;
 }
+
+/* Dec 11, the yellow frames (Adrian: "dont like that yellow borders, its too big, and its too bad, i prefer more professional and
+   simplier"). A picked or worn thing wore a 3px bright gold frame, and a focused one a 3px cream ring set off from it, so the picked area
+   tile, difficulty card, bag slot or Play read as two thick frames. Now one quiet line: what's picked keeps its dark ink edge with a thin
+   pale-gold line inside it; focus is a 2px cream line close round it (Play's too). Badges (Equipped, New, the stamps) unchanged. Mine. */
+:root {
+  --ink-sel: rgba(255, 226, 150, 0.5);
+}
+
+:is(.lb-tile.picked, #trail.hub .lb-tile.picked, #trail.hub .lb-side.picked, #diff .diff-card.picked, #squad .squad-slot.picking,
+  #squad #squad-roster .gear-tile:is(.on-k, .on-l, .worn), #pf-pop .gear-tile.worn, #squad .squad-part.on, #pick #roster .tile.browsing,
+  #pick #bag .gear-tile.on-l, #bag-lesson .lesson-tile.on, #forge .fg-card.on, #results .result-card.winner, #pick .map-card.picked) {
+  border-color: var(--ink);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 0 0 2px var(--ink-sel);
+}
+
+#diff .diff-card.picked {
+  transform: none;
+}
+
+#trail.hub .hub-board-rows li.me {
+  box-shadow: inset 0 0 0 1.5px var(--ink-sel);
+}
+
+#trail.hub .hub-board-you {
+  border: 1.5px solid var(--ink-sel);
+}
+
+#trail.hub #hub-avatar {
+  border: 2px solid var(--ink-sel);
+}
+
+:is(.lb-tile, #trail.hub .hub-tab, #squad #squad-roster .gear-tile, #diff .diff-card, #squad .squad-part, #pick #roster .tile,
+  #pick #bag .gear-tile, #account .acct-google, #pick .map-card, #prefight .pf-card, #pf-pop .pf-slot, #pf-pop .gear-tile):focus-visible,
+#squad #squad-roster .gear-tile.browsing {
+  outline: 2px solid var(--ink-cream);
+  outline-offset: 2px;
+}
+
+:root .key-gold:focus-visible {
+  outline: 2px solid var(--ink-text);
+  outline-offset: 2px;
+}
+
+/* Dec 11 (Adrian: "On mobile mode there shouldnt be indicators eg J K L, those are for desktops only"): no keycap anywhere on a phone
+   or tablet (the areas' kit cells, the player card's, lessons, the forge's key row, the notice board's Done), and the bag's K / L
+   badges on its tiles go too; the Settings keyboard tab and the layout editor keep theirs, they're its content. Mine. */
+:root.touch kbd:not(#settings kbd, #touch-edit kbd) {
+  display: none !important;
+}
+
+:root.touch :is(.gear-tile .gear-badge, #forge .fg-keys) {
+  display: none !important;
+}
+
+/* The old plaque rules under the kit still drew a 4px gold ring on the picked difficulty, a 3px gold one on a focused gear tile and a 3px
+   cream ring on anything focused: the same thin lines as above. */
+:focus-visible {
+  outline-width: 2px;
+}
+
+#diff .diff-card.picked:not(:focus-visible) {
+  outline: none;
+}
+
+#diff .diff-card:hover:where(:root:not(.touch) *) {
+  outline: 2px solid var(--ink-sel);
+  outline-offset: 2px;
+}
+
+.gear-tile:focus-visible,
+.list-slot.picked:focus-visible {
+  outline: 2px solid var(--ink-cream);
+  outline-offset: 2px;
+}

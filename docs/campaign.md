@@ -40,6 +40,12 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   the screen's edge on a phone). On a phone the areas' poster puts the number beside the name, so the reward line no longer runs under
   the tiles. The bag's K and L slots wrap a long name to two lines. Not changed: the pre-fight, bag, clothes box and name box layouts,
   which already fit at 844 x 390, 1024 x 768 and 1600 x 900.
+- Dec 11, night: **the yellow frames thinned, no keycaps on touch** (Adrian: "dont like that yellow borders, its too big ... i prefer
+  more professional and simplier"; "On mobile mode there shouldnt be indicators eg J K L, those are for desktops only"). **Mine, unseen
+  by him:** what's picked (area tile, difficulty card, bag slot and worn gear, clothes, pick screen, forge, results winner, your board
+  row, your avatar ring) loses its 3-4px bright gold frame for its dark ink edge with a thin pale-gold line inside (`--ink-sel`); focus
+  rings everywhere 2px cream, close (Play's too); the picked difficulty no longer lifts. On touch every `kbd` is hidden (Settings and the
+  layout editor keep theirs) and the bag's K / L tile badges and the forge's key row go. Badges (Equipped, New, the stamps) unchanged.
 - Dec 11, latest: **the board see-through, slim highlights, menu sounds everywhere.** **His:** the Lobby's leaderboard "a bit" lower
   in opacity; the highlighted buttons were "so big and unprofessional"; tiny subtle sounds for moving and pressing, on every screen,
   in game too. **Mine, unheard and unseen:** the board at 84% (ink.css, the file's last block); one focus frame everywhere, 2px hugging
