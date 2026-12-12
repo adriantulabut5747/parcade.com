@@ -51,6 +51,8 @@ const DENIM = ['#56709a', '#3c5276', '#26364f'];
 const DENIM_FAR = '#25334a';
 const BRASS = ['#f2d38a', '#c69a44', '#7a5a22'];
 const CHROME = ['#e9edf2', '#a7aeb8', '#5b616b'];
+const CUT = ['#5a6c88', '#3e4f6b', '#26334a'];
+const DUFFEL = ['#8a5e3c', '#5e3b24', '#3a2214'];
 let ARM_W, LEG_W, HAND;
 // On first use, not at load: sniper.js and heroes.js import each other, so O and STATES may not be there yet when this file loads.
 const init = () => {
@@ -147,6 +149,14 @@ function cassioHead(g, face, blink, look) {
     g.fill();
   }
   g.restore();
+  // Riding goggles pushed up onto the bandana: the strap round the crown, two amber lenses in brass rims.
+  curve(g, INK, 2.4, -rx * 1.0, -ry * 0.32, -rx * 0.2, -ry * 0.64, rx * 0.4, -ry * 0.6);
+  curve(g, '#3a2a20', 1.3, -rx * 1.0, -ry * 0.32, -rx * 0.2, -ry * 0.64, rx * 0.4, -ry * 0.6);
+  for (const [x, y, rr] of [[rx * 0.82, -ry * 0.52, 2.5], [rx * 0.3, -ry * 0.62, 3]]) {
+    inked(g, grad(g, 0, y - rr, 0, y + rr, ...BRASS), () => g.arc(x, y, rr, 0, TAU), 1.2);
+    ell(g, '#b8702a', x, y, rr * 0.64, rr * 0.64);
+    ell(g, 'rgba(255,240,200,.7)', x - rr * 0.25, y - rr * 0.25, rr * 0.22, rr * 0.18);
+  }
   const [kx, ky] = KNOT();
   inked(g, BANDANA[1], () => g.ellipse(kx, ky, 2.2, 1.8, 0.3, 0, TAU), 1.1);
 }
@@ -193,6 +203,18 @@ function cassioTorso(g, P, r, look) {
   g.save();
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
+  // A rolled leather duffel slung across his back, two straps round it with brass buckles.
+  g.save();
+  g.translate(-O.bot - 3.8, -T * 0.6);
+  g.rotate(-0.25);
+  inked(g, grad(g, 0, -8, 0, 7, ...DUFFEL), () => g.roundRect(-4, -8, 8, 15, 3.6), 1.4);
+  ell(g, 'rgba(255,230,200,.16)', -1.6, -3, 1, 4.4);
+  for (const y of [-4, 3]) {
+    line(g, INK, 2.2, -4, y, 4, y);
+    line(g, '#2a1a10', 1.1, -4, y, 4, y);
+    ell(g, BRASS[1], 2.6, y, 0.8, 0.7);
+  }
+  g.restore();
   inked(g, grad(g, O.bot, -T, -O.bot, 2, ...TEE), () => teePath(g, T), 1.8);
   inked(g, grad(g, O.bot, -T, -O.bot - 2, 2, ...LEATHER), () => jacketPath(g, T), 1.8);
   g.save();
@@ -204,16 +226,50 @@ function cassioTorso(g, P, r, look) {
   curve(g, 'rgba(0,0,0,.55)', 0.7, -O.bot + 1.4, 2, -O.bot + 2, -T * 0.5, -O.top + 0.6, -T - 1);
   ell(g, 'rgba(0,0,0,.25)', -1, -T + 1, 8, 2.4);
   if (WARM) ell(g, WARMC + '.22)', 0, 2, 9, 2.4);
+  // A sleeveless denim cut over the leather: its front edge runs from the shoulder down to the belt, stitched along the hem.
+  const cutEdge = () => {
+    g.moveTo(-O.bot - 3, 5);
+    g.lineTo(-O.top - 3.6, -T - 2);
+    g.lineTo(-O.top + 3.2, -T - 2.4);
+    g.quadraticCurveTo(-0.4, -T * 0.45, -0.2, 5);
+    g.closePath();
+  };
+  g.fillStyle = grad(g, 0, -T, 0, 2, ...CUT);
+  g.beginPath();
+  cutEdge();
+  g.fill();
+  g.strokeStyle = 'rgba(230,220,190,.45)';
+  g.lineWidth = 0.5;
+  g.setLineDash([0.9, 0.7]);
+  g.beginPath();
+  g.moveTo(-O.top + 2.4, -T - 1.6);
+  g.quadraticCurveTo(-1.2, -T * 0.45, -1, 4);
+  g.stroke();
+  g.setLineDash([]);
   g.restore();
+  curve(g, INK, 1.4, -O.top + 3.2, -T - 2.4, -0.4, -T * 0.45, -0.2, 3.2);
+  // His own patch on the back of the cut: a wheel with wings, stitched in rust on cream.
+  const pc = [-O.bot + 1.2, -T * 0.55];
+  inked(g, '#e6d9bb', () => g.arc(pc[0], pc[1], 2.8, 0, TAU), 1);
+  g.strokeStyle = '#8a2a20';
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.arc(pc[0], pc[1], 1.5, 0, TAU);
+  g.moveTo(pc[0] - 1.5, pc[1]);
+  g.lineTo(pc[0] + 1.5, pc[1]);
+  g.moveTo(pc[0], pc[1] - 1.5);
+  g.lineTo(pc[0], pc[1] + 1.5);
+  g.stroke();
+  for (const d of [-1, 1]) curve(g, '#8a2a20', 0.8, pc[0] + d * 1.6, pc[1] - 0.6, pc[0] + d * 2.6, pc[1] - 2, pc[0] + d * 3.6, pc[1] - 1.6);
   // The lapel's edge down the open front, with three steel snaps.
   curve(g, INK, 2.4, O.top + 1.4, -T - 0.4, O.top + 0.4, -T * 0.5, O.bot - 1.8, 2.6);
   curve(g, '#4a3c34', 1, O.top + 1.4, -T - 0.4, O.top + 0.4, -T * 0.5, O.bot - 1.8, 2.6);
   for (const k of [0.25, 0.5, 0.75]) ell(g, CHROME[1], lerp(O.top + 0.6, O.bot - 2, k) - 0.8, lerp(-T, 2, k), 0.6, 0.6);
   // The tee's shade at the belt, the light on the chest.
   ell(g, 'rgba(255,255,255,.18)', O.bot - 0.4, -T * 0.6, 1.4, 2.6);
-  // A small round patch on the shoulder, a worn badge of his own.
-  inked(g, '#6b5a44', () => g.arc(-O.top + 0.6, -T + 3.6, 1.9, 0, TAU), 0.9);
-  ell(g, BRASS[1], -O.top + 0.6, -T + 3.6, 0.9, 0.9);
+  // The duffel's strap over the near shoulder and across the chest.
+  curve(g, INK, 2.6, O.top + 0.6, -T - 0.6, 2.4, -T * 0.5, -O.bot - 1.6, -T * 0.18);
+  curve(g, '#3a2416', 1.4, O.top + 0.6, -T - 0.6, 2.4, -T * 0.5, -O.bot - 1.6, -T * 0.18);
   // The belt in his colour, the brass buckle at the front.
   inked(g, grad(g, 0, -4.6, 0, -0.6, SCARF, SCARF_DARK), () => {
     g.moveTo(-O.bot - 1, -3.8);
@@ -225,6 +281,14 @@ function cassioTorso(g, P, r, look) {
   curve(g, 'rgba(255,255,255,.28)', 0.6, -O.bot + 1, -3.3, 0, -3.9, O.bot, -3.5);
   inked(g, grad(g, 0, -5, 0, 0, ...BRASS), () => g.roundRect(O.bot - 2.6, -5, 4.2, 4.6, 0.9), 1);
   ell(g, BRASS[2], O.bot - 0.5, -2.7, 0.9, 1.2);
+  // A wrench in the back pocket, its head out over the belt.
+  g.save();
+  g.translate(-O.bot + 0.4, 1.4);
+  g.rotate(-0.35);
+  inked(g, grad(g, -1, 0, 1, 0, ...CHROME), () => g.roundRect(-0.8, -7, 1.6, 7, 0.6), 1);
+  inked(g, CHROME[1], () => g.arc(0, -7.6, 1.8, 0, TAU), 1);
+  ell(g, '#1a1310', 0, -8.3, 0.8, 1);
+  g.restore();
   if (look.holster) {
     g.save();
     g.translate(-1, 0.6);
@@ -254,8 +318,15 @@ function cassioArm(g, S, A, near, shape) {
   tube(g, S, A.j, Math.hypot(A.j[0] - S[0], A.j[1] - S[1]), near ? LEATHER[1] : LEATHER_FAR, 2.4);
   band(g, A, 0, 0.52, ARM_W + 1.4, near ? LEATHER[1] : LEATHER_FAR, near ? 'rgba(255,235,215,.22)' : null);
   band(g, A, 0.46, 0.58, ARM_W + 1.8, near ? LEATHER[0] : '#1f1814');
-  band(g, A, 0.58, 0.9, ARM_W + 0.4, near ? SKIN[1] : SKIN_FAR);
+  band(g, A, 0.58, 0.84, ARM_W + 0.4, near ? SKIN[1] : SKIN_FAR);
+  // The fingerless glove's leather cuff, a snap on it; a chunky brass ring on the near fist.
+  band(g, A, 0.84, 0.98, ARM_W + 0.9, near ? LEATHER[0] : '#1f1814');
   hand(g, A.e, HAND * (near ? 1 : 0.94), shape, angOf(A.j, A.e), near);
+  if (near) {
+    const a = angOf(A.j, A.e);
+    const q = [A.e[0] + Math.cos(a) * HAND * 0.55 - Math.sin(a) * HAND * 0.3, A.e[1] + Math.sin(a) * HAND * 0.55 + Math.cos(a) * HAND * 0.3];
+    inked(g, grad(g, 0, q[1] - 1.2, 0, q[1] + 1.2, ...BRASS), () => g.ellipse(q[0], q[1], 1, 1.3, a, 0, TAU), 0.7);
+  }
 }
 
 // ---------- The bike ----------

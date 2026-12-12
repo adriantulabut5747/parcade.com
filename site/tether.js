@@ -49,6 +49,8 @@ const AMBER = '#f2b440';
 const STEEL = ['#e6ebf2', '#9aa3b0', '#59616d'];
 const BRASS = ['#f4d488', '#c99a3e', '#7a5a1e'];
 const SILK = '#efe9da';
+const ROPE = '#d6c49a';
+const WRAP = ['#dfe2e8', '#b0b5c1', '#7f8593'];
 let ARM_W, LEG_W, HAND;
 // On first use, not at load: sniper.js and heroes.js import each other, so O and STATES may not be there yet when this file loads.
 const init = () => {
@@ -98,6 +100,9 @@ const EYES = [[-0.06, 0.42, 1.75], [0.46, 0.42, 1.55], [-0.24, 0.16, 0.8], [0.62
 function tetherHead(g, face, blink, look) {
   const rx = O.headRx;
   const ry = O.headRy;
+  // A grey silk wrap round the neck, under the jaw; its loose end hangs off the back on springs (wrapEnd).
+  inked(g, grad(g, 0, ry * 0.72, 0, ry * 1.26, ...WRAP), () => g.ellipse(-rx * 0.12, ry * 1.0, rx * 0.84, ry * 0.25, 0, 0, TAU), 1.3);
+  curve(g, 'rgba(255,255,255,.4)', 0.6, -rx * 0.6, ry * 0.92, -rx * 0.1, ry * 0.86, rx * 0.5, ry * 0.94);
   // The hood: the shared head's shape, navy, lit from the front and above.
   g.beginPath();
   headPath(g, rx, ry);
@@ -179,15 +184,38 @@ function suitPath(g, T) {
   g.quadraticCurveTo(0, 3.2, -O.bot - 0.2, 2.4);
   g.closePath();
 }
-// The pack between the shoulders: a dark canister with two spools of silk on its side, behind the torso.
+// The pack between the shoulders: a big dark canister, a small amber lamp on a stalk at its top, behind the torso. The brass
+// winch drum on its side is drawn live (winch) so it can spin on a zip.
 function pack(g, T) {
-  inked(g, grad(g, 0, -T, 0, -2, '#2c3554', '#121728'), () => g.roundRect(-O.bot - 5.2, -T + 0.4, 6.4, T - 3.6, 2.2), 1.3);
-  for (const y of [-T + 4, -T * 0.42]) {
-    inked(g, SILK, () => g.ellipse(-O.bot - 3.6, y, 2.3, 2.3, 0, 0, TAU), 0.9);
-    ell(g, 'rgba(120,100,70,.4)', -O.bot - 3.6, y, 1.3, 1.3);
-    ell(g, '#4a4f5e', -O.bot - 3.6, y, 0.6, 0.6);
+  line(g, INK, 1.8, -O.bot - 2.6, -T + 0.4, -O.bot - 3.2, -T - 3.2);
+  line(g, '#4a4f5e', 0.8, -O.bot - 2.6, -T + 0.4, -O.bot - 3.2, -T - 3.2);
+  inked(g, AMBER, () => g.arc(-O.bot - 3.2, -T - 3.6, 1.1, 0, TAU), 0.9);
+  ell(g, 'rgba(255,240,200,.8)', -O.bot - 3.5, -T - 3.9, 0.35, 0.3);
+  inked(g, grad(g, 0, -T, 0, -2, '#2c3554', '#121728'), () => g.roundRect(-O.bot - 7.6, -T - 0.2, 8.8, T - 2.2, 2.8), 1.3);
+  line(g, 'rgba(255,255,255,.16)', 0.6, -O.bot - 6.6, -T + 1.6, -O.bot - 6.6, -4);
+  // Two buckled straps round it.
+  for (const y of [-T + 2.6, -5.4]) {
+    line(g, INK, 1.8, -O.bot - 7.6, y, -O.bot + 1, y);
+    line(g, '#3a2a22', 0.9, -O.bot - 7.6, y, -O.bot + 1, y);
   }
-  line(g, 'rgba(255,255,255,.18)', 0.6, -O.bot - 4.4, -T + 1.6, -O.bot - 4.4, -5);
+}
+const WINCH = (r) => add(r.hip, r.R(-O.bot - 5.2, -O.torso * 0.52));
+// The winch drum: a brass rim, silk wound on it, four spokes that turn with spin.
+function winch(g, c, spin) {
+  inked(g, grad(g, 0, c[1] - 3.4, 0, c[1] + 3.4, ...BRASS), () => g.arc(c[0], c[1], 3.4, 0, TAU), 1.2);
+  ell(g, SILK, c[0], c[1], 2.5, 2.5);
+  g.strokeStyle = 'rgba(150,130,90,.5)';
+  g.lineWidth = 0.35;
+  for (const k of [1.4, 1.9]) {
+    g.beginPath();
+    g.arc(c[0], c[1], k, 0, TAU);
+    g.stroke();
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = spin + (k * TAU) / 4;
+    line(g, BRASS[2], 0.6, c[0], c[1], c[0] + Math.cos(a) * 2.3, c[1] + Math.sin(a) * 2.3);
+  }
+  inked(g, MASK[2], () => g.arc(c[0], c[1], 0.9, 0, TAU), 0.6);
 }
 function tetherTorso(g, P, r, look) {
   const T = O.torso;
@@ -217,12 +245,35 @@ function tetherTorso(g, P, r, look) {
   // The harness: two straps over the shoulders to a brass ring at the chest, one down to the belt.
   const ring = [O.bot - 1.6, -T * 0.6];
   g.lineCap = 'round';
-  for (const [a, b] of [[[-O.top + 0.6, -T + 0.4], ring], [[O.top + 1, -T + 0.2], ring], [ring, [O.bot - 2.6, -3.6]]]) {
+  for (const [a, b] of [[ring, [O.bot - 2.6, -3.6]]]) {
     for (const [c, w] of [[INK, 2.8], [RUST[0], 1.6]]) line(g, c, w, a[0], a[1], b[0], b[1]);
   }
   inked(g, grad(g, 0, ring[1] - 2, 0, ring[1] + 2, ...BRASS), () => g.arc(ring[0], ring[1], 1.9, 0, TAU), 0.9);
   ell(g, MASK[2], ring[0], ring[1], 0.8, 0.8);
-  // The climbing belt in his colour, the steel carabiner on it at the front.
+  // A coil of climbing rope slung from the near shoulder to the back of the hip, a few twists marked on it.
+  g.save();
+  g.translate(0, -T * 0.52);
+  g.rotate(-0.95);
+  for (const [c, w] of [[INK, 4.2], [ROPE, 2.8]]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    g.ellipse(0, 0, T * 0.6, 3, 0, 0, TAU);
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(110,80,45,.6)';
+  g.lineWidth = 0.55;
+  g.beginPath();
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * TAU;
+    const x = Math.cos(a) * T * 0.6;
+    const y = Math.sin(a) * 3;
+    g.moveTo(x - 0.55, y - 0.85);
+    g.lineTo(x + 0.55, y + 0.85);
+  }
+  g.stroke();
+  g.restore();
+  // The climbing belt in his colour, a rack of three carabiners on it at the front.
   inked(g, grad(g, 0, -4.6, 0, -0.6, SCARF, SCARF_DARK), () => {
     g.moveTo(-O.bot - 0.4, -3.9);
     g.quadraticCurveTo(0, -4.5, O.bot + 1.2, -4.1);
@@ -231,18 +282,20 @@ function tetherTorso(g, P, r, look) {
     g.closePath();
   }, 1.3);
   curve(g, 'rgba(255,255,255,.28)', 0.6, -O.bot + 1, -3.4, 0, -3.9, O.bot, -3.5);
-  g.save();
-  g.translate(O.bot - 0.6, -1);
-  g.rotate(0.3);
-  g.strokeStyle = INK;
-  g.lineWidth = 2;
-  g.beginPath();
-  g.ellipse(0, 2.2, 1.4, 2.4, 0, 0, TAU);
-  g.stroke();
-  g.strokeStyle = STEEL[1];
-  g.lineWidth = 0.9;
-  g.stroke();
-  g.restore();
+  for (const [k, x] of [[0, 1.6], [1, 3.4], [2, O.bot + 0.4]]) {
+    g.save();
+    g.translate(x, -1.2);
+    g.rotate(0.12 * (k - 1));
+    g.strokeStyle = INK;
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.ellipse(0, 2, 1.1, 2.1, 0, 0, TAU);
+    g.stroke();
+    g.strokeStyle = k === 1 ? BRASS[1] : STEEL[1];
+    g.lineWidth = 0.8;
+    g.stroke();
+    g.restore();
+  }
   if (look.holster) {
     g.save();
     g.translate(0, 0.6);
@@ -262,7 +315,8 @@ function tetherLeg(g, P, r, i) {
   // The navy shin plate with its rust strap; a knee pad over the joint.
   band(g, L, 0.3, 0.86, LEG_W + 1.2, near ? SUIT[1] : SUIT_FAR, near ? 'rgba(170,190,255,.22)' : null);
   band(g, L, 0.62, 0.7, LEG_W + 1.6, near ? RUST[2] : '#300c08');
-  inked(g, near ? SUIT[1] : SUIT_FAR, () => g.arc(L.j[0], L.j[1], LEG_W * 0.62, 0, TAU), 1.1);
+  inked(g, near ? RUST[1] : RUST_FAR, () => g.ellipse(L.j[0], L.j[1], LEG_W * 0.8, LEG_W * 0.7, angOf(r.hips[i], L.j), 0, TAU), 1.2);
+  if (near) ell(g, 'rgba(255,210,190,.3)', L.j[0] + 0.4, L.j[1] - 0.6, LEG_W * 0.32, LEG_W * 0.22);
 }
 // An arm: the navy sleeve to the wrist, the steel launcher on the forearm, the shared hand.
 function tetherArm(g, S, A, near, shape) {
@@ -271,6 +325,9 @@ function tetherArm(g, S, A, near, shape) {
   band(g, A, 0, 0.66, ARM_W + 1, near ? SUIT[1] : SUIT_FAR, near ? 'rgba(170,190,255,.22)' : null);
   band(g, A, 0.4, 0.74, ARM_W + 1.8, near ? STEEL[1] : '#4a515c', near ? 'rgba(255,255,255,.45)' : null);
   band(g, A, 0.5, 0.56, ARM_W + 2.2, near ? RUST[1] : RUST_FAR);
+  // Climbing tape round the wrist.
+  band(g, A, 0.8, 0.95, ARM_W + 0.6, near ? SILK : '#8f8a7e');
+  if (near) band(g, A, 0.86, 0.88, ARM_W + 0.7, 'rgba(120,100,70,.45)');
   hand(g, A.e, HAND * (near ? 1 : 0.94), shape, angOf(A.j, A.e), near);
 }
 
@@ -291,6 +348,34 @@ function ropeEnd(g, root, dirs) {
     g.stroke();
   }
   ell(g, RUST[1], pts[3][0], pts[3][1], 1.2, 1.2);
+}
+// The neck wrap's loose end: a strip of grey silk, two links from the back of the wrap.
+const WRAP_AT = () => [-O.headRx * 0.96, O.headRy * 0.98];
+function wrapEnd(g, at, dirs) {
+  const pts = chain(at, dirs, [5.2, 4.6]);
+  for (const [c, w] of [[INK, 4.4], [WRAP[1], 2.8]]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(...pts[0]);
+    g.quadraticCurveTo(...pts[1], ...pts[2]);
+    g.stroke();
+  }
+}
+const WRAP_STILL = [[-0.8, 0.6], [-0.65, 0.76]];
+// The chalk bag: a small rust pouch at the back of the belt, hanging on one link, chalk at its mouth.
+const CHALK_AT = (r) => add(r.hip, r.R(-O.bot + 0.8, -1.4));
+function chalkBag(g, at, d) {
+  const b = [at[0] + d[0] * 2.6, at[1] + d[1] * 2.6];
+  line(g, INK, 1.2, at[0], at[1], b[0], b[1]);
+  g.save();
+  g.translate(b[0], b[1]);
+  g.rotate(Math.atan2(d[1], d[0]) - Math.PI / 2);
+  inked(g, grad(g, 0, 0, 0, 5, RUST[0], RUST[2]), () => g.roundRect(-2, -0.4, 4, 4.8, 1.6), 1);
+  ell(g, '#f1ede4', 0, 0, 1.9, 0.7);
+  g.restore();
 }
 // The climbing legs: from the top of the pack, each up and back to a knee, then down to a claw, [knee angle, claw angle, upper,
 // lower] in the torso's frame facing +x. Odd ones are the far pair, drawn behind him.
@@ -332,6 +417,7 @@ function climbLegs(g, r, lean, open, off, far) {
 function tetherBack(g, P, r, t, look) {
   if (!STAMP) {
     ropeEnd(g, ROPE_AT(r), [[-0.3, 0.95], [-0.15, 1], [0, 1]]);
+    wrapEnd(g, add(r.head, rot(...WRAP_AT(), P.lean * 0.25 + (P.tilt || 0))), WRAP_STILL);
     if (look.skin) climbLegs(g, r, P.lean, 1, [], true);
   }
   const hs = P.hands || [];
@@ -339,15 +425,19 @@ function tetherBack(g, P, r, t, look) {
   tetherLeg(g, P, r, 1);
   tetherLeg(g, P, r, 0);
   tetherTorso(g, P, r, look);
-  if (!STAMP && look.skin) climbLegs(g, r, P.lean, 1, [], false);
+  if (!STAMP) {
+    winch(g, WINCH(r), 0);
+    chalkBag(g, CHALK_AT(r), [0.1, 1]);
+    if (look.skin) climbLegs(g, r, P.lean, 1, [], false);
+  }
 }
 function tetherFront(g, r, shape) {
   tetherArm(g, r.nS, r.nearArm, true, shape);
 }
 
-// The rope's three links, then one spring per climbing leg (rest leans them back with speed, up with a fall, down with a rise).
+// The rope's three links, the neck wrap's end (two) and the chalk bag (one), then one spring per climbing leg (rest leans them back with speed, up with a fall, down with a rise).
 const sway = swayer(
-  [[5, 1.3, 2.8, 1.4, 0], [5, 1.4, 2.6, 1.5, 60], [5, 1.5, 2.6, 1.5, 60]],
+  [[5, 1.3, 2.8, 1.4, 0], [5, 1.4, 2.6, 1.5, 60], [5, 1.5, 2.6, 1.5, 60], [5, 1.6, 2.4, 1.6, 0], [5, 1.7, 2.4, 1.7, 70], [3, 0.8, 3, 1, 0]],
   [
     [120, 8, (vx, vy, ax, ay, f) => -0.0016 * vx * f - 0.0008 * vy, -0.7, 0.7],
     [140, 9, (vx, vy, ax, ay, f) => -0.0013 * vx * f + 0.0006 * vy, -0.6, 0.6],
@@ -357,13 +447,18 @@ const sway = swayer(
 );
 // When the legs came out, per player, so they unfold over a third of a second.
 const OPEN = new Map();
-function tetherUnder(g, P, r, o, dx) {
+function tetherUnder(g, P, r, o, dx, head) {
   const S = sway(o);
   const t = o.t ?? 0;
   const id = o.id ?? -1;
   g.save();
   g.translate(dx, 0);
-  ropeEnd(g, ROPE_AT(r), S.th.map((th) => downIn(g, th)));
+  ropeEnd(g, ROPE_AT(r), S.th.slice(0, 3).map((th) => downIn(g, th)));
+  if (head) {
+    const [hx, hy, ht] = head;
+    const k = rot(...WRAP_AT(), ht);
+    wrapEnd(g, [hx - dx + k[0], hy + k[1]], [downIn(g, S.th[3] - 0.9), downIn(g, S.th[4] - 0.7)]);
+  }
   if (o.skin) {
     if (!OPEN.has(id) || t < OPEN.get(id)) OPEN.set(id, t);
     const open = clamp((t - OPEN.get(id)) / 320, 0, 1);
@@ -381,9 +476,15 @@ function tetherUnder(g, P, r, o, dx) {
 }
 // The near climbing legs go over the body, under the gun and the near arm.
 function tetherOver(g, P, r, o, dx) {
-  if (!o.skin) return;
   const S = sway(o);
   const t = o.t ?? 0;
+  g.save();
+  g.translate(dx, 0);
+  // The drum reels silk in on a zip.
+  winch(g, WINCH(r), o.zip ? t * 0.03 : 0);
+  chalkBag(g, CHALK_AT(r), downIn(g, S.th[5]));
+  g.restore();
+  if (!o.skin) return;
   const open = clamp((t - (OPEN.get(o.id ?? -1) ?? t)) / 320, 0, 1);
   const e = 1 - Math.pow(1 - open, 3);
   const step = (k) => (Math.abs(o.vx ?? 0) < 1 && o.ground !== false ? Math.sin(t * 0.004 + k * 1.6) * 0.06 : 0);

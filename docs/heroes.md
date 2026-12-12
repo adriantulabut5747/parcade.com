@@ -193,3 +193,12 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   - Rated after (stills only, not yet in a live game): Tether texture 7.5, physics 6.5, animations 7, skill effects 7: 7. Cassio texture
     7.5, physics 7, animations 7.5, skill effects 7: 7.5. Short of 9: Tether's climbing legs are thin at play size, the bike hides
     Cassio's legs and its pitch is small because his baked body can't tilt with it.
+  - Gear pass (Dec 12; Adrian: "they look so cheap… add more to their character… like backpacks", then "add them all"; which gear,
+    and every shape and colour, is mine): rated before it 6 each, clean but nothing says who they are. Tether: a bigger pack with a
+    small amber lamp on a stalk and a brass winch drum on its side wound with silk (drawn live, spins while he zips), a coil of rope
+    across his chest from the near shoulder (the harness's shoulder straps went, the ring and belt strap stay), a grey silk neck wrap
+    whose loose end hangs on springs, three carabiners on the belt and a chalk bag at the back on a spring, rust knee pads, taped
+    wrists. Cassio: amber riding goggles pushed up on the bandana, a rolled leather duffel slung on his back with its strap across the
+    chest, a sleeveless denim cut over the jacket with his own winged-wheel patch on the back (replaces the shoulder badge), a wrench
+    in the back pocket, fingerless glove cuffs and a brass ring on the near fist. No rules changed. Rated after (stills): Tether 7.5,
+    Cassio 8; the chest coil and Tether's carabiners mostly hide behind the gun at play size.
