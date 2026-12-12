@@ -164,7 +164,7 @@ function sprinterHead(g, face, blink, look, skin) {
   g.strokeStyle = INK;
   g.lineWidth = 1.6;
   g.stroke();
-  drawFace(g, face, blink, look);
+  drawFace(g, face, blink, look, false);
   // The hair, gold while Overdrive burns.
   const H = skin ? HAIR_LIT : HAIR;
   inked(g, grad(g, rx * 0.4, -ry * 1.1, -rx * 1.4, ry * 0.3, ...H), () => hairPath(g, rx, ry), 1.5);

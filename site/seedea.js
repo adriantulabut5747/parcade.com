@@ -117,7 +117,7 @@ function seedeaHead(g, face, blink, look, skin) {
   g.strokeStyle = INK;
   g.lineWidth = 1.6;
   g.stroke();
-  drawFace(g, face, blink, look);
+  drawFace(g, face, blink, look, false);
   // The hair over the crown, its wet sheen and a few strands.
   inked(g, grad(g, rx * 0.4, -ry * 1.2, -rx * 0.8, ry * 0.6, ...HAIR), () => crownPath(g, rx, ry), 1.5);
   g.save();
