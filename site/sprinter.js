@@ -1,6 +1,6 @@
 // The Sprinter, rebuilt (Dec 12, Adrian: "reconstruct both of them and their abilities too"; the Dextar and Shifter lesson the same day: he
 // has to look like he belongs, so the shared body, head, face, legs, outline and palette). A track runner who wears his power: a round head
-// with the shared ink eyes (drawFace) and keen brows, flame-orange hair swept straight back into points by the wind; racing goggles up on the
+// with the shared ink eyes (drawFace) and no brows (Adrian, Dec 12), flame-orange hair swept straight back into points by the wind; racing goggles up on the
 // brow on a black strap, snapped down over his eyes while Overdrive runs (`skin`), when his hair burns gold. A yellow racing top with royal
 // blue sides and a red bolt, blue short sleeves, white wristbands; navy tights with a gold stripe; red spikes with white soles. A scarf in his
 // team's colour (his one team thing) wound at the neck, its two tails long behind him. The Overdrive Coil: a brass cell between his shoulders
@@ -165,20 +165,6 @@ function sprinterHead(g, face, blink, look, skin) {
   g.lineWidth = 1.6;
   g.stroke();
   drawFace(g, face, blink, look);
-  // Keen brows, angled up toward the nose; under Overdrive the goggles cover them.
-  if (!skin) {
-    const lx = look * rx * 0.1;
-    const knit = ['angry', 'focus', 'grit', 'effort'].includes(face) ? 0.6 : 0;
-    g.strokeStyle = '#7a2a08';
-    g.lineWidth = 1.5;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-rx * 0.06 + lx - 2.4, ry * 0.08 - 0.6);
-    g.lineTo(-rx * 0.06 + lx + 2.2, ry * 0.12 + knit);
-    g.moveTo(rx * 0.46 + lx - 1.8, ry * 0.12 + knit);
-    g.lineTo(rx * 0.46 + lx + 2.4, ry * 0.06 - 0.8);
-    g.stroke();
-  }
   // The hair, gold while Overdrive burns.
   const H = skin ? HAIR_LIT : HAIR;
   inked(g, grad(g, rx * 0.4, -ry * 1.1, -rx * 1.4, ry * 0.3, ...H), () => hairPath(g, rx, ry), 1.5);

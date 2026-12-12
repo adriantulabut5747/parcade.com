@@ -1,6 +1,6 @@
 // Seedea, rebuilt (Dec 12, Adrian: "reconstruct both of them and their abilities too, specially seedea, it's so cartoonish"; the Dextar and
 // Shifter lesson the same day: she has to look like she belongs, so the shared body, head, face, legs, shoes, outline and palette). A tide
-// keeper from the coast, not a cartoon spirit: a sun-browned round head with the shared ink eyes (drawFace) and soft brows, long dark
+// keeper from the coast, not a cartoon spirit: a sun-browned round head with the shared ink eyes (drawFace), no brows (Adrian, Dec 12), long dark
 // sea-green hair with a wet sheen, parted and tucked behind the ear with a scallop clip; a sea-teal tunic belted at the waist with a sash in
 // her team's colour (her one team thing), a foam-white trim at its scalloped hem, a pearl strand at the throat; cloth wraps on her forearms;
 // dark navy leggings; leather sandal wraps up the shin over the shared shoes. The Tide Shell, a conch, hangs at her hip on a cord.
@@ -118,18 +118,6 @@ function seedeaHead(g, face, blink, look, skin) {
   g.lineWidth = 1.6;
   g.stroke();
   drawFace(g, face, blink, look);
-  // Soft brows, a touch of calm; they lift in surprise and draw in when she works.
-  const lx = look * rx * 0.1;
-  const knit = ['angry', 'focus', 'grit', 'effort'].includes(face) ? 0.5 : face === 'surprise' ? -0.8 : 0;
-  g.strokeStyle = 'rgba(20,40,48,.85)';
-  g.lineWidth = 1.1;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(-rx * 0.06 + lx - 2.4, ry * 0.12 - 0.4);
-  g.quadraticCurveTo(-rx * 0.06 + lx, ry * 0.04 - 0.4 + knit * 0.3, -rx * 0.06 + lx + 2.2, ry * 0.12 + knit);
-  g.moveTo(rx * 0.46 + lx - 1.8, ry * 0.12 + knit);
-  g.quadraticCurveTo(rx * 0.46 + lx + 0.2, ry * 0.04 - 0.4 + knit * 0.3, rx * 0.46 + lx + 2.2, ry * 0.12 - 0.4);
-  g.stroke();
   // The hair over the crown, its wet sheen and a few strands.
   inked(g, grad(g, rx * 0.4, -ry * 1.2, -rx * 0.8, ry * 0.6, ...HAIR), () => crownPath(g, rx, ry), 1.5);
   g.save();
