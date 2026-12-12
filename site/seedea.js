@@ -7,6 +7,9 @@
 // On springs (springs.js `swayer`): the long hair (four links, three wet clumps), the tunic's back hem, the conch. Water drips off the hair's
 // ends while she runs or lands. While her Rising Tide stands (`skin`), her hair lifts and floats as if under water, drops rise round her and
 // her hands hold the light off the water. Live in a fight (`under`, `over`); portraits and films draw them still (`STAMP`).
+// Gear (Dec 12, Adrian: "add more to their character, like backpacks"): a rope net bag on her back with a starfish and a scallop at its
+// mouth, its rope strap across her chest; a driftwood harpoon slung behind it, its bronze head up past her shoulder; a sea-glass jar of
+// plankton on her sash, glowing brighter while the tide stands. A sailor collar and a shell at the throat were tried and cut: her head hides them.
 // Every shape, colour and number here is mine, unseen.
 import { O, SCARF, SCARF_DARK, WARM, WARMC, TAU, INK, clamp, lerp, add, inked, limb, hand, shoe, tube, headPath, drawFace, angOf, stampSniper, sniperBody } from './sniper.js';
 import { swayer, downIn, bend, chain } from './springs.js';
@@ -52,6 +55,8 @@ const LEGGING = ['#26385a', '#172338'];
 const WRAP = ['#b88a5c', '#7a5638'];
 const PEARL = '#fffaf0';
 const CONCH = ['#f6e4d2', '#e0b69a', '#a8705a'];
+const ROPE = ['#e6d2a8', '#b89868', '#7a603c'];
+const BRONZE = ['#f2c27a', '#c0803a', '#7a4a1c'];
 let ARM_W, LEG_W, HAND;
 const init = () => {
   if (ARM_W) return;
@@ -215,11 +220,101 @@ function tunicPath(g, T) {
   g.quadraticCurveTo(-3.4, 9.8, -O.bot - 0.6, 8.2);
   g.closePath();
 }
+// The harpoon slung across her back (torso frame): a driftwood shaft, a bronze barbed head up behind her shoulder.
+function harpoon(g, T) {
+  const a = [-O.bot + 1, 6];
+  const b = [-O.bot - 9, -T - 6];
+  line(g, INK, 3.2, a[0], a[1], b[0], b[1]);
+  line(g, '#a88a64', 1.8, a[0], a[1], b[0], b[1]);
+  line(g, 'rgba(255,255,255,.25)', 0.6, a[0] - 0.4, a[1] - 0.6, b[0] - 0.2, b[1] + 0.6);
+  g.save();
+  g.translate(b[0], b[1]);
+  g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2);
+  inked(g, grad(g, -2, 0, 2, 0, ...BRONZE), () => {
+    g.moveTo(0, -6.4);
+    g.lineTo(1.6, -1.6);
+    g.lineTo(3, 0.6);
+    g.lineTo(1, -0.2);
+    g.lineTo(1, 1.4);
+    g.lineTo(-1, 1.4);
+    g.lineTo(-1, -0.2);
+    g.lineTo(-3, 0.6);
+    g.lineTo(-1.6, -1.6);
+    g.closePath();
+  }, 1);
+  g.restore();
+  // Its rope binding at the shaft's foot.
+  for (const k of [0.08, 0.14]) {
+    const p = [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+    ell(g, ROPE[2], p[0], p[1], 1.9, 1.1, -0.9);
+  }
+}
+// The net bag on her back (torso frame): a rope net over the day's catch, a starfish and a shell showing at its mouth.
+function netBag(g, T) {
+  const x0 = -O.bot - 10.4;
+  const y0 = -T + 3;
+  const bag = () => {
+    g.moveTo(x0 + 1, y0);
+    g.quadraticCurveTo(x0 + 6, y0 - 1.4, x0 + 11, y0);
+    g.quadraticCurveTo(x0 + 12.4, y0 + 8, x0 + 8.6, y0 + 12.4);
+    g.quadraticCurveTo(x0 + 5, y0 + 14, x0 + 2, y0 + 12);
+    g.quadraticCurveTo(x0 - 1.2, y0 + 7, x0 + 1, y0);
+    g.closePath();
+  };
+  // The catch at the mouth: a starfish and a scallop.
+  g.save();
+  g.translate(x0 + 3.6, y0 - 2);
+  g.rotate(-0.3);
+  inked(g, '#e8784a', () => {
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * TAU) / 5;
+      const b = a + TAU / 10;
+      g.lineTo(Math.cos(a) * 3.4, Math.sin(a) * 3.4);
+      g.lineTo(Math.cos(b) * 1.4, Math.sin(b) * 1.4);
+    }
+    g.closePath();
+  }, 0.9);
+  g.restore();
+  inked(g, '#f2e2d4', () => g.ellipse(x0 + 8.2, y0 - 1.4, 2.6, 2, 0.2, 0, TAU), 0.9);
+  // The bag: a sea-green lining under the net.
+  inked(g, grad(g, x0, y0, x0 + 12, y0 + 12, '#4f8f86', '#2c5e5a', '#173a3a'), bag, 1.5);
+  g.save();
+  g.beginPath();
+  bag();
+  g.clip();
+  g.strokeStyle = ROPE[0];
+  g.lineWidth = 0.6;
+  g.beginPath();
+  for (let i = -2; i < 6; i++) {
+    g.moveTo(x0 + i * 3, y0 - 1);
+    g.lineTo(x0 + i * 3 + 14, y0 + 15);
+    g.moveTo(x0 + i * 3 + 14, y0 - 1);
+    g.lineTo(x0 + i * 3, y0 + 15);
+  }
+  g.stroke();
+  g.restore();
+  // The drawstring at the mouth.
+  curve(g, INK, 2.2, x0 + 0.6, y0 + 0.6, x0 + 6, y0 - 0.6, x0 + 11.2, y0 + 0.6);
+  curve(g, ROPE[1], 1.2, x0 + 0.6, y0 + 0.6, x0 + 6, y0 - 0.6, x0 + 11.2, y0 + 0.6);
+}
+// The jar of plankton on her sash at the back hip: sea-glass, a cork, the light inside brighter while the tide stands.
+function jar(g, lit) {
+  g.save();
+  g.translate(-O.bot + 2.6, 1.2);
+  if (lit) ell(g, 'rgba(120,240,230,.32)', 0, 2.4, 5.6, 5.6);
+  inked(g, lit ? '#8ff2ea' : '#4fa8a8', () => g.roundRect(-2, 0, 4, 5.2, 1.4), 1);
+  inked(g, '#9a7448', () => g.roundRect(-1.4, -1.4, 2.8, 1.8, 0.5), 0.8);
+  for (const [x, y] of [[-0.8, 1.6], [0.7, 2.6], [-0.4, 3.8], [0.9, 4.2]]) ell(g, lit ? '#ffffff' : '#b8f4ee', x, y, 0.5, 0.5);
+  line(g, 'rgba(255,255,255,.5)', 0.5, -1.2, 0.8, -1.2, 3.6);
+  g.restore();
+}
 function seedeaTorso(g, P, r, look) {
   const T = O.torso;
   g.save();
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
+  harpoon(g, T);
+  netBag(g, T);
   inked(g, grad(g, O.bot, -T, -O.bot, 9, TUNIC[0], TUNIC[1], TUNIC[2]), () => tunicPath(g, T), 1.6);
   g.save();
   g.beginPath();
@@ -249,9 +344,10 @@ function seedeaTorso(g, P, r, look) {
   g.strokeStyle = TRIM;
   g.lineWidth = 1.3;
   g.stroke();
-  curve(g, INK, 1.8, O.top + 0.4, -T + 0.2, 1, -T * 0.55, -O.bot + 0.6, -3);
-  curve(g, TRIM, 0.8, O.top + 0.4, -T + 0.2, 1, -T * 0.55, -O.bot + 0.6, -3);
   g.restore();
+  // The bag's rope strap across her chest from the near shoulder.
+  curve(g, INK, 2.6, O.top + 0.4, -T + 0.2, 1, -T * 0.55, -O.bot - 0.6, -3.4);
+  curve(g, ROPE[1], 1.4, O.top + 0.4, -T + 0.2, 1, -T * 0.55, -O.bot - 0.6, -3.4);
   // The sash in her team's colour, its knot at the back hip.
   inked(g, grad(g, 0, -4.4, 0, -0.4, SCARF, SCARF_DARK), () => {
     g.moveTo(-O.bot - 0.6, -3.8);
@@ -270,6 +366,7 @@ function seedeaTorso(g, P, r, look) {
     ell(g, INK, x, y, 0.95, 0.95);
     ell(g, PEARL, x - 0.1, y - 0.1, 0.65, 0.65);
   }
+  jar(g, !!look.skin && !STAMP);
   if (look.holster) {
     g.save();
     g.translate(1.4, 0.8);

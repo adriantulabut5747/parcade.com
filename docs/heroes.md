@@ -146,6 +146,13 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   - Rated after (stills only, not yet in a live game): Sprinter texture 7.5, physics 7.5, animations 7.5, skill 7.5: 7.5. Seedea texture
     7.5, physics 7.5, animations 7.5, skill 7.5: 7.5. Short of 9: neither has been seen moving in a real fight, Sprinter's coil and
     Seedea's conch are small at play size.
+  - Gear (Dec 12; Adrian: "they look so cheap and kinda bad, i feel like you can add more to their character, feel free to add more
+    stuffs, like backpacks"; rated again beside Harry, Mae, VI and Aquilles first: Sprinter 6, Seedea 5.5, both carrying nothing; he took
+    all ten gear ideas, I cut what didn't read at fight size). Sprinter: the coil rides on a pale courier pack with a blue flap, a gold
+    reflector strip and a whip antenna raked back; thick white soles with a gold stripe that throw sparks under Overdrive. Cut: the bib,
+    the wrist stopwatch and the knee pads (his arm and gun hide them). Seedea: a rope net bag on her back with a starfish and a scallop
+    at its mouth, its rope strap across her chest; a driftwood harpoon slung behind it; a sea-glass jar of plankton on her sash, brighter
+    while the tide stands. Cut: the sailor collar and the throat shell (her head hides them). Skills unchanged, no brows.
 
 - **Santa, VI, Rime (Dec 12; Adrian picked "classic, redrawn" / "keep her, redrawn" x2 and looks only; the rest mine, unseen):** on the
   Sniper's body, each its own file. Their loose parts are springs (springs.js `swayer`: pendulums and damped springs per player, reading
