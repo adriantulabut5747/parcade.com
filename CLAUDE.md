@@ -115,6 +115,7 @@ Films:
 - **Outlined bodies are the dearest thing.** Each live `sniperBody` costs about 12 times its screen area a frame. A body that holds still is drawn once and stamped; a crowd far off is baked; don't raise `maxK` past what the shot needs; don't draw anyone off screen.
 - **No full-screen buffers per frame** except for a fade that needs one; drop a layer the moment it's covered.
 - A big baked canvas is fine; re-baking it per frame or per shot isn't. Bake while black or under a flash.
+- **A GPU reset blanks every bake** (Dec 13, Adrian's brother's PC: Area 1's climb went white, the War Room black and green; reproduced with CDP `Browser.crashGpuProcess`). client.js's `contextrestored`: in a campaign stop the page reloads into it (`resumeAt`, set by `startStop` and `playClimb`; a second reset within a minute goes to the map); elsewhere it drops `heroes.js` sprites and rebakes the arena. Bakes on `willReadFrequently` survive a reset but cut films from 60 to 5 fps on a real GPU: don't.
 
 ## Deploy and repo
 

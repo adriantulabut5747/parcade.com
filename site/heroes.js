@@ -1655,6 +1655,9 @@ export function setSpriteScale(q) {
   spriteScale = q;
 }
 
+// A GPU reset blanks every baked canvas (client.js 'contextrestored'): bake them all again.
+export const dropSprites = () => sprites.clear();
+
 // box = [left, top, width, height] around the picture's own origin.
 export function sprite(key, box, paint) {
   let c = sprites.get(key);

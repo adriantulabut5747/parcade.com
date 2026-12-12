@@ -8423,3 +8423,11 @@ Mine, unseen: paint.js `laserRay` (from the muzzle along the barrel, stopping on
 ## Area 13: the cell film on the game's moves (Dec 12)
 
 His ask: every jump (Kalpe's hop, Otto's leap, your roll out of the cage), the sword's physics, the portals, Mae's fall, the sfx, rated. Mine: all of how, unseen. Details and the rating (8) in docs/kennel.md, last section.
+
+## Emman: Try again skips the croc chase (Dec 13)
+
+His ask: Try again after losing to Emman goes straight to the fight with short bubbles first, no croc chase; from the map (or Change gear) the croc chase always plays, and it can be skipped whole once you've met him. Built: client.js `startStop` retry `'talk'` (no entrance, a line from his `again`), `showLost` wires it for Emman only; perch.js `seen` lets client.js's `whole` skip take the film. Mine, unseen: the two rematch exchanges in campaign.js ("You came back for the same fall." / "Not the same one."; "The crocs are still waiting for you." / "Let them wait."), and Emman only (other bosses' Try again unchanged).
+
+## GPU reset: the page reloads into the stop (Dec 13)
+
+His report: on his brother's PC, Area 1's climb went white and Area 2's War Room black and green, in films. A GPU reset blanks every baked canvas (reproduced with CDP `Browser.crashGpuProcess`). Built (mine): client.js `contextrestored` reloads into the stop (`resumeAt`), PvP/Practice rebake in place. Details in CLAUDE.md "Keeping it fast".

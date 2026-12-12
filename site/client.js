@@ -19,7 +19,7 @@ import { walkX } from './campaign.js';
 import { closeSettings, settingsOpen } from './settings.js';
 import { runeIcon } from './runes.js';
 import { drawClubMan, drawWoodGuard, drawRoomMan } from './clubfolk.js';
-import { CLOTHES, KALPE_RED, LEATHER, clothesIcon, drawHero, setSpriteScale, setWear, stampHero, stampLabel, hidePack } from './heroes.js';
+import { CLOTHES, KALPE_RED, LEATHER, clothesIcon, drawHero, dropSprites, setSpriteScale, setWear, stampHero, stampLabel, hidePack } from './heroes.js';
 import { brollySprite, stamp as stampSprite, typedMs } from './heroes.js';
 import { drawPoster, posterTop } from './poster.js';
 import { MAE_THROW_FRAMES, stampMaeAir } from './heroes.js';
@@ -257,6 +257,21 @@ const gunFor = (hero) => (hero === SNIPER ? SNIPER_GUN : PISTOL);
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
 const ctx = canvas.getContext('2d', { alpha: false });
+// A GPU reset (a weak card under load; Dec 13, Adrian's brother's PC: Area 1's climb went white, the War Room black and green) blanks every
+// baked canvas, and every area keeps bakes of its own that nothing can redo in place. In a campaign stop the page reloads into the same
+// stop (shortcut: from where it last started, not the moment; a second reset within a minute goes to the map instead, so it can't loop).
+// Anywhere else: drop the sprites, and a nudged quality rebakes the arena. Chrome and Edge only (Firefox fires no such event).
+let resumeAt = null;
+canvas.addEventListener('contextrestored', () => {
+  if (resumeAt && (screen === 'play' || screen === 'scene')) {
+    const last = Number(sessionStorage.getItem('parcade-reset')) || 0;
+    sessionStorage.setItem('parcade-reset', String(Date.now()));
+    if (Date.now() - last > 60000) sessionStorage.setItem('parcade-resume', JSON.stringify(resumeAt));
+    return location.reload();
+  }
+  dropSprites();
+  nextQuality = quality * 0.999;
+});
 const params = new URLSearchParams(location.search);
 // "The Rocket" from a time, or held there (dev stills, `&rocket=1&at=ms&hold`).
 const rocketDev = params.has('rocket') ? { from: Number(params.get('at')) || 0, hold: params.has('hold') } : {};
@@ -2937,7 +2952,8 @@ function drawTalk(real) {
   // Rods' hooks (Nov 30, fishfilm.js): played inside his entrance; Shift (the dash button on a phone) dodges, and there's no Skip while
   // you play them. A Skip before them lands on them ('held': the film goes on).
   // Dec 5 (Adrian): the dev name, and anyone replaying a stop they've already beaten, can skip the whole film, played parts too.
-  const whole = !!run.entrance?.wholeSkip && (isDev(save) || run.i < save.done);
+  // Dec 13 (Adrian): Emman's, once you've met him (perch.js `seen`).
+  const whole = !!run.entrance?.wholeSkip && (isDev(save) || run.i < save.done || !!run.entrance.seen);
   const plays = !!run.entrance?.playing?.(now) && !whole;
   // Rods' (Dec 4): what you hold, every frame: Down keeps you flat in the silt, Left swims you clear of the anchor.
   run.entrance?.hold?.(now, held & KEY.DOWN, held & KEY.LEFT, held & KEY.JUMP);
@@ -4901,6 +4917,7 @@ let hallEnter = null;
 // A hand-off with no cut (Area 7 into Emman's film) holds its last frame with the mark only if the build runs past 0.25 s (`late`).
 let lateMark = false;
 function startStop(i, part = 0, retry = false) {
+  resumeAt = { i, part };
   startLoading(lateMark);
   lateMark = false;
   stopAttract();
@@ -4978,13 +4995,15 @@ function startStop(i, part = 0, retry = false) {
   }
   $('area-tag').hidden = false;
   // Area 20's face-off waits for the far end of the walk, with the second half of its entrance (onCamp).
-  const talk = stop.kind === 'fight' && !road && !stop.climb ? openingLines(stop, save.met) : [];
+  // A 'talk' retry with no face-off of its own (Emman's: his talk is in his film) takes a rematch line.
+  const talk = stop.kind === 'fight' && !road && !stop.climb ? openingLines(retry === 'talk' ? { ...stop, intro: stop.intro ?? [] } : stop, save.met) : [];
   if (talk.length || (stop.filmTalk && !road)) run.talk = { lines: talk, i: -1, age: 0, held: keys, last: 0 };
   // Mech William has his own entrance, "Suit Up", not William's "The Lights"; his card says "Mech William".
   // Area 17's ending kills the Workbench's lights for good (escape.js); a fight there starts with them on again.
   // Area 18's store bay is the same hall after "Lights Out": dark.
   Bench.setBenchDark(road?.store ? 1 : 0);
-  run.entrance = run.talk && (stop.mech || hasEntrance(stop.hero)) ? createEntrance(stop, 0, BOSS_ID, (show, instant) => showBossCard(stop.hero, show, instant, stop.mech ? stop.name : null), save.met.includes(meetKey(stop)), youName()) : null;
+  // retry 'talk' (Emman's Try again, Dec 13, Adrian): no film, only the face-off's bubbles, then the fight.
+  run.entrance = run.talk && retry !== 'talk' && (stop.mech || hasEntrance(stop.hero)) ? createEntrance(stop, 0, BOSS_ID, (show, instant) => showBossCard(stop.hero, show, instant, stop.mech ? stop.name : null), save.met.includes(meetKey(stop)), youName()) : null;
   // Area 9 plays its cage, its talk, its gate and its trophy wall over the road itself.
   if (road?.capture) run.entrance = createCage(road, cageHooks);
   // Area 20 (tea.js, Nov 15): the first half of "The Tea's Hot" over the frozen walk, then the walk, while they sit at their tea.
@@ -5049,7 +5068,7 @@ function startStop(i, part = 0, retry = false) {
   ws = run.road ? createRoad(road !== stop.road ? { ...stop, road } : stop, stop.own ? save.gear : road.as ?? stop.as ?? SNIPER, onMessage, save.diff ?? 'medium', save.gearK, [...save.closet, ...save.opened], runeOf(save)) : createFight(stop, save.gear, onMessage, save.diff ?? 'medium', save.gearK, runeOf(save));
   onMessage({ t: 'hi', id: 0 });
   // A retry of Area 3's fight (Adrian, Nov 17): no films, his card, then go; you both stand still under it.
-  if (retry) {
+  if (retry === true) {
     const at = run;
     showBossCard(stop.hero, true, false, stop.who ?? null, stop.tag ?? null);
     setTimeout(() => {
@@ -5061,7 +5080,7 @@ function startStop(i, part = 0, retry = false) {
   } else if (!run.road && !run.talk && !stop.climb) ws.send('{"go":1}');
   // Area 1's brute (Dec 6, Adrian): his record's hook drops on FIGHT! (from his film, which played the build under his card); a retry
   // plays the build under the card and drops it on go.
-  if (brute) retry ? setSong('junobuild') : junoDrop();
+  if (brute) retry === true ? setSong('junobuild') : junoDrop();
   // Nov 27 (Adrian): Juno's war drums carry on through the run.
   else if (road?.enter && !road.enter.title) setSong(BRUTE_FIGHT.song);
   // Area 1's second half goes on from his fight: no title again.
@@ -5233,6 +5252,9 @@ function showLost(name) {
     nextLabel: 'Try again',
     gear: true,
   });
+  // Emman (Dec 13, Adrian): Try again skips the croc chase; from the map or Change gear it plays every time.
+  const i = run.i;
+  if (run.stop.hero === POACHER) $('end-next').onclick = () => startStopSoon(i, 0, 'talk');
 }
 
 // A loss's tip, a different one each time (Dec 8, mine; the first is the old screen's).
@@ -6369,8 +6391,12 @@ else if (campaignPage) {
   applyName();
   // After the page has its layout, or the map has no height to draw to.
   setScreen('map');
+  // Back from a GPU reset's reload (top of file, 'contextrestored'): the stop you were in.
+  const resume = JSON.parse(sessionStorage.getItem('parcade-resume') || 'null');
+  sessionStorage.removeItem('parcade-resume');
+  if (save.name && resume) resume.climb !== undefined ? playClimb(resume.climb) : startStop(resume.i, resume.part);
   // The first Campaign click asks your name before anything else (Adrian's call).
-  if (save.name && DROP_FILM) playDrop();
+  else if (save.name && DROP_FILM) playDrop();
   // Nov 16: `?campaign=1&climb=1` plays Area 1's climb, the lodge and the rope down (`&at=ms&hold=1` freezes a moment of the climb).
   else if (save.name && params.has('climb')) playClimb(0, params.get('at') === 'dodge' ? dodgeAt() : Number(params.get('at')) || 0, params.has('hold'));
   // Area 2's films on their own (Nov 16): `?campaign=1&hotel=1` the War Room on, `&vent=1` the vent and lift, `&cards=1` the ending.
@@ -6633,6 +6659,7 @@ function drawMelt(now) {
 // The end of Area 1's snow (Nov 16): the climb and the roof (climb.js), The Boss hearing it at dinner in his speakeasy (lastcall.js
 // createDinner, Nov 27: the vault film dropped), then Area 2, The Grand Hotel. Area 1 counts as cleared from the roof. Each film fades from the last one.
 function playClimb(i, from = 0, freeze = false, at = null) {
+  resumeAt = { climb: i };
   // The climb and the way down: already in his rappel kit (Adrian, Nov 16: tactical gear here).
   setRig(true);
   setPack(true);
@@ -6986,14 +7013,14 @@ function startLoading(late = false) {
 // From a menu (the Lobby's Fight, an Area end's Next): the panel shuts and the mark paints first, then the stop builds. Its build alone
 // held the page up to 1.7 s (Dec 10, measured: Emman's), with the last menu frozen and no mark. startStop itself stays synchronous, as
 // its callers use the new `run` straight after.
-function startStopSoon(i, part = 0) {
+function startStopSoon(i, part = 0, retry = false) {
   if (loading?.soon) return;
   stopAttract();
   startLoading();
   loading.soon = true;
   $('stop-end').hidden = true;
   if (screen === 'map' || screen === 'home') document.body.dataset.screen = 'wait';
-  requestAnimationFrame(() => setTimeout(() => startStop(i, part)));
+  requestAnimationFrame(() => setTimeout(() => startStop(i, part, retry)));
 }
 function holdForLoad(now, gap, empty) {
   const L = loading;

@@ -357,7 +357,12 @@ const BUILT_FIGHTS = new Map([
       traps: [[480, 420]],
       // Dec 9: the talk is in the film now (perch.js, Adrian's lines), so no face-off after it, first time or rematch.
       intro: null,
-      again: [],
+      // Dec 13 (Adrian: Try again skips the croc chase, short bubbles before the fight): only Try again reads these (client.js retry
+      // 'talk'); the film's talk stays his. My lines, unseen.
+      again: [
+        [{ text: 'You came back for the same fall.' }, { by: 'you', text: 'Not the same one.' }],
+        [{ text: 'The crocs are still waiting for you.' }, { by: 'you', text: 'Let them wait.' }],
+      ],
       // So the page still plays his film (client.js runs an entrance only inside a talk): an empty talk, FIGHT! when the film ends.
       filmTalk: true,
       // Dec 6: his film plays The Pit and The Hunt (perch.js); his own song drops on FIGHT! (client.js `endTalk`) and on a retry.

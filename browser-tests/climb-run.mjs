@@ -29,6 +29,7 @@ const ctx = new Proxy({}, {
 const el = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx, addEventListener: noop, classList: { add: noop, remove: noop, toggle: noop }, appendChild: noop });
 globalThis.document = { createElement: el, getElementById: el, querySelector: el, querySelectorAll: () => [], addEventListener: noop, body: el(), fonts: { ready: Promise.resolve(), load: noop } };
 globalThis.window = globalThis;
+globalThis.location ??= { search: "", href: "", hostname: "" };
 globalThis.localStorage = { getItem: () => null, setItem: noop };
 globalThis.matchMedia = () => ({ matches: false, addEventListener: noop });
 globalThis.addEventListener = noop;

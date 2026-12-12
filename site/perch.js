@@ -1406,6 +1406,8 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     // It draws its own asks in rings (client.js keeps the line of text hidden); the dev name and a replay can skip it whole.
     ringPrompt: true,
     wholeSkip: true,
+    // Not the first time (met: the fight has started before): Skip takes the whole film (Dec 13, Adrian).
+    seen: !!met,
     // The asks are played: no Skip from the chute's mouth till the last is passed.
     playing: () => start !== null && !allPassed(),
     dodging: () => ask?.k === 'dash' && !caught,
