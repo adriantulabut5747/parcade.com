@@ -3,7 +3,9 @@
 // body like the rest of the cast: the shared ink limbs, hands and shoes, the shared face with two eyes. His head is a chubby five-pointed
 // star with nubs along each point, his body pink with the same nubs. Gear like the others wear: a dark diver's harness across the chest,
 // a belt in his team's colour (his one team thing) with Shrink's flask clipped on at the hip. Every shape, colour and number here is
-// mine, unseen.
+// mine, unseen. Dec 12 (Adrian: the revamped heroes "look so cheap", add gear like backpacks for personality; of three sketches the
+// shell sailor went ahead): a big spiral seashell worn as a backpack on leather straps, a blue knit sailor cap with a gold pin on the
+// head's top point. Shapes and colours mine.
 import { O, SCARF, SCARF_DARK, WARM, WARMC, TAU, INK, GOLD, lerp, inked, limb, hand, shoe, drawFace, stampSniper, sniperBody } from './sniper.js';
 
 const ell = (g, fill, x, y, a, b, r = 0) => {
@@ -24,7 +26,9 @@ const curve = (g, c, w, x0, y0, cx, cy, x1, y1) => {
 const PINK = ['#ffd9e2', '#ff93b0', '#e8608a', '#b23460'];
 const NUB = '#ffd3de';
 const DEEP = 'rgba(150,24,66,';
-const HARNESS = ['#2e4a55', '#1b2c33'];
+const HARNESS = ['#6b4428', '#3f2716'];
+const SHELL = ['#fff4dc', '#f3c58a', '#c77b46', '#a3592e'];
+const CAP = ['#3d74a6', '#2f5f8a'];
 const BRASS = ['#ffe6a0', '#d9a441', '#8a5a1c'];
 const DEG = Math.PI / 180;
 
@@ -63,6 +67,60 @@ function nubs(g, cx, cy, deg, d0, l, step, r0) {
   }
 }
 
+// The knit cap rolled onto the head's top point, a gold pin on the roll.
+function cap(g, rx, ry) {
+  g.save();
+  g.translate(-rx * 0.22, -ry * 1.02);
+  g.rotate(-0.2);
+  g.scale(1.12, 1.12);
+  inked(g, CAP[1], () => {
+    g.moveTo(-6, 2);
+    g.quadraticCurveTo(-6.4, -6, 0, -6.6);
+    g.quadraticCurveTo(6.4, -6, 6, 2);
+    g.closePath();
+  }, 1.3);
+  // Ribs of the knit and a light on the crown.
+  for (let k = -4.5; k <= 4.5; k += 1.5) curve(g, 'rgba(0,0,0,.25)', 0.4, k, -4.8, k * 1.05, -1, k * 1.1, 1.6);
+  curve(g, 'rgba(255,255,255,.25)', 0.9, -3.6, -3.4, -2, -5.4, 0.6, -5.8);
+  inked(g, CAP[0], () => g.roundRect(-6.6, 0.2, 13.2, 3, 1.2), 1.1);
+  curve(g, 'rgba(255,255,255,.22)', 0.6, -5.6, 1.1, 0, 0.8, 5.6, 1.1);
+  inked(g, GOLD, () => g.arc(3.2, 1.7, 1, 0, TAU), 0.5);
+  ell(g, '#fff6c8', 2.9, 1.4, 0.35, 0.3);
+  g.restore();
+}
+// The seashell pack on his back, in the torso's frame: a spiral whorl, ridges along the lip, a shine.
+function shell(g, T) {
+  const x = -O.bot - 4.4;
+  const y = -T * 0.52;
+  g.save();
+  g.translate(-O.bot - 2, y);
+  g.scale(1.4, 1.4);
+  g.translate(O.bot + 2, -y);
+  const f = g.createRadialGradient(x + 1, y - 2, 1, x, y, 10);
+  f.addColorStop(0, SHELL[0]);
+  f.addColorStop(0.6, SHELL[1]);
+  f.addColorStop(1, SHELL[2]);
+  inked(g, f, () => {
+    g.moveTo(x + 4, y - 9);
+    g.quadraticCurveTo(x - 8, y - 11, x - 8.4, y);
+    g.quadraticCurveTo(x - 8, y + 9.4, x + 3.6, y + 8.4);
+    g.quadraticCurveTo(x + 6.4, y, x + 4, y - 9);
+    g.closePath();
+  }, 1.4);
+  g.strokeStyle = SHELL[3];
+  g.lineWidth = 0.9;
+  g.beginPath();
+  for (let a = 0; a < 3.4 * Math.PI; a += 0.2) {
+    const rr = 7.4 - a * 0.62;
+    g.lineTo(x - 1.6 + Math.cos(a + 2.6) * rr, y + Math.sin(a + 2.6) * rr);
+  }
+  g.stroke();
+  for (const k of [-6, -2, 2, 6]) curve(g, 'rgba(163,89,46,.55)', 0.6, x + 3.4, y + k * 1.2, x + 1, y + k, x - 2, y + k * 0.7);
+  ell(g, 'rgba(255,255,255,.6)', x - 4, y - 5, 1.4, 0.8, -0.6);
+  if (WARM) ell(g, WARMC + '.22)', x, y + 6, 6, 2.4);
+  g.restore();
+}
+
 // ---------- Head ----------
 // The head's five points: one up and a little back, one up the front, one at the chin, one at the nape, one back.
 function headArms(rx) {
@@ -98,6 +156,7 @@ function head(g, face, blink, look) {
   g.lineJoin = 'round';
   g.stroke();
   drawFace(g, face, blink, look, false);
+  cap(g, rx, ry);
 }
 
 // ---------- Body ----------
@@ -115,6 +174,7 @@ function torso(g, P, r) {
   g.save();
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
+  shell(g, T);
   const f = g.createLinearGradient(O.bot, -T, -O.bot, 2);
   f.addColorStop(0, PINK[1]);
   f.addColorStop(0.6, PINK[2]);
@@ -130,7 +190,7 @@ function torso(g, P, r) {
   }
   ell(g, DEEP + '.25)', -O.bot + 0.6, -T * 0.45, 2.6, T * 0.8);
   if (WARM) ell(g, WARMC + '.24)', 2, 2, 8, 2.4);
-  // The harness: one strap from the near shoulder down across, one over the far shoulder, a brass ring where they meet.
+  // The shell's leather straps: one from the near shoulder down across, one over the far shoulder, a brass ring where they meet.
   g.lineCap = 'butt';
   for (const [x0, y0, x1, y1] of [[O.top + 1.2, -T + 0.2, -O.bot + 0.6, -3], [-O.top + 0.4, -T - 0.4, O.bot - 0.6, -4]]) {
     for (const [c, w] of [[INK, 3.4], [HARNESS[0], 2.2]]) {
