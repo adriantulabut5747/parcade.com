@@ -6,6 +6,9 @@
 // team's colour (his one team thing) wound at the neck, its two tails long behind him. The Overdrive Coil: a brass cell between his shoulders
 // with four copper rings, strapped over his chest to a brass plate he slams to start it; its rings light when Overdrive starts and go dark
 // one by one as its six seconds run out (o.od, 1 to 0).
+// Gear (Dec 12, Adrian: "add more to their character, like backpacks"): the coil now rides on a pale courier pack with a blue flap, a gold
+// reflector strip and a whip antenna raked back; thick white soles with a gold stripe, and sparks off them while Overdrive runs. A bib,
+// a wrist stopwatch and knee pads were tried and cut: his arm and gun hide the chest, wrist and knees at fight size.
 // On springs (springs.js `swayer`): the scarf's tails (three links each): they stream on a run, flick up on a jump and drop on a landing.
 // Live in a fight (`under`, `over`); portraits and films draw them still (`STAMP`). Every shape, colour and number here is mine, unseen.
 import { O, SCARF, SCARF_DARK, WARM, WARMC, TAU, INK, GOLD, clamp, lerp, add, inked, limb, hand, tube, headPath, drawFace, angOf, stampSniper, sniperBody } from './sniper.js';
@@ -52,6 +55,7 @@ const STRIPE = '#ffd23a';
 const SHOE = ['#ff5a44', '#c21f12'];
 const BRASS = ['#fff0b0', '#d9a83a', '#8a5a14'];
 const COPPER = '#b8622c';
+const PACK = ['#ece6d6', '#c2b9a2', '#8a8170'];
 const LENS = ['#bdf4ff', '#3fb8de', '#1a6a9a'];
 let ARM_W, LEG_W, HAND;
 const init = () => {
@@ -198,8 +202,9 @@ function topPath(g, T) {
 // rings: only the lit rings, drawn live over the baked back (they stop short of his back's edge).
 function coil(g, T, lit, t, rings = false) {
   g.save();
-  g.translate(-O.bot - 1.6, -T + 3);
+  g.translate(-O.bot - 5.2, -T + 5.4);
   g.rotate(-0.12);
+  g.scale(0.74, 0.74);
   if (!rings) {
     inked(g, grad(g, -3, 0, 3, 0, ...BRASS), () => g.roundRect(-3, -3.4, 6, 13, 2.4), 1.3);
     inked(g, BRASS[2], () => g.roundRect(-2.2, -5, 4.4, 2, 0.8), 0.9);
@@ -216,11 +221,28 @@ function coil(g, T, lit, t, rings = false) {
   if (!rings) line(g, 'rgba(255,255,255,.4)', 0.6, -1.6, -2.6, -1.6, 8.6);
   g.restore();
 }
+// The courier pack on his back (torso frame), below his head so it shows: pale canvas, a blue flap with a brass buckle, a whip antenna raked
+// back; the coil rides on its back face as its battery.
+function pack(g, T) {
+  const x0 = -O.bot - 11;
+  const y0 = -T + 2.4;
+  line(g, INK, 2, x0 + 2, y0 + 1, x0 - 9, y0 - 6.4);
+  line(g, '#9aa0ae', 0.9, x0 + 2, y0 + 1, x0 - 9, y0 - 6.4);
+  inked(g, BOLT, () => g.arc(x0 - 9.3, y0 - 6.6, 1.4, 0, TAU), 0.9);
+  inked(g, grad(g, x0, 0, x0 + 10, 0, ...PACK), () => g.roundRect(x0, y0, 12, T - 0.6, 3), 1.5);
+  inked(g, BLUE[1], () => g.roundRect(x0 + 0.4, y0 + 0.2, 11.2, 4.4, 2.4), 1);
+  inked(g, BRASS[1], () => g.roundRect(x0 + 1.4, y0 + 3.2, 2.4, 2.6, 0.6), 0.8);
+  line(g, 'rgba(255,255,255,.18)', 0.6, x0 + 1.6, y0 + 1, x0 + 10.4, y0 + 1);
+  // A gold reflector strip along the bottom.
+  g.fillStyle = STRIPE;
+  g.fillRect(x0 + 1, y0 + T - 3.4, 10, 1);
+}
 function sprinterTorso(g, P, r, look) {
   const T = O.torso;
   g.save();
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
+  pack(g, T);
   if (STAMP || !look.skin) coil(g, T, 0, 0);
   else coil(g, T, 4, 0);
   inked(g, grad(g, O.bot, -T, -O.bot, 2, TOP[0], TOP[1], TOP[2]), () => topPath(g, T), 1.6);
@@ -335,11 +357,23 @@ function spike(g, a, ang, near) {
     g.quadraticCurveTo(-L * 0.32, -h * 0.5, -L * 0.32, h * 0.05);
     g.closePath();
   }, 1.4);
-  g.fillStyle = near ? '#ffffff' : '#c8c8cc';
-  g.fillRect(-L * 0.28, h * 0.26, L * 0.96, h * 0.26);
+  // A thick white sole with a gold stripe through it, and a gold flash down the side.
+  inked(g, near ? '#ffffff' : '#c8c8cc', () => g.roundRect(-L * 0.34, h * 0.22, L * 1.06, h * 0.46, 1.2), 1);
+  g.fillStyle = near ? GOLD : '#b8902a';
+  g.fillRect(-L * 0.3, h * 0.4, L * 0.98, h * 0.1);
   g.fillStyle = INK;
-  for (const x of [0.1, 0.3, 0.5]) g.fillRect(x * L - 0.4, h * 0.52, 0.8, 0.9);
-  if (near) curve(g, '#ffffff', 0.8, -L * 0.18, h * 0.05, L * 0.16, -h * 0.05, L * 0.42, -h * 0.3);
+  for (const x of [0.1, 0.3, 0.5]) g.fillRect(x * L - 0.4, h * 0.68, 0.8, 0.9);
+  if (near) {
+    g.strokeStyle = GOLD;
+    g.lineWidth = 0.9;
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(-L * 0.16, h * 0.02);
+    g.lineTo(L * 0.1, -h * 0.18);
+    g.lineTo(L * 0.14, h * 0.0);
+    g.lineTo(L * 0.42, -h * 0.3);
+    g.stroke();
+  }
   g.restore();
 }
 function sprinterLeg(g, P, r, i) {
@@ -411,6 +445,22 @@ function sprinterUnder(g, P, r, o, dx) {
 function sprinterOver(g, P, r, o, dx) {
   if (!o.skin) return;
   const t = o.t ?? 0;
+  // Sparks off his soles while he runs.
+  if (Math.abs(o.vx ?? 0) > 3 && o.ground !== false) {
+    g.save();
+    g.translate(dx, 0);
+    for (let i = 0; i < 2; i++) {
+      const f = r.legs[i].e;
+      const k = ((t + i * 170) % 260) / 260;
+      const s = Math.floor((t + i * 170) / 260);
+      const x = f[0] - 3 - k * 9;
+      const y = f[1] + 2 - Math.sin(k * Math.PI) * 4 - (s % 3);
+      g.globalAlpha = 1 - k;
+      line(g, GOLD, 1.1, x, y, x - 2.4, y + 0.6 + (s % 2));
+      ell(g, '#fffbe0', x, y, 0.7, 0.7);
+    }
+    g.restore();
+  }
   const lit = Math.max(1, Math.ceil(clamp(o.od ?? 1, 0, 1) * 4));
   g.save();
   g.translate(r.hip[0] + dx, r.hip[1]);
