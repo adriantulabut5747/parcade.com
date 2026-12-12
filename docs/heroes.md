@@ -116,6 +116,8 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
     two: the starfish on the shared kit and a shapeshifting human (branch shifter-human, not merged). Adrian picked the starfish on
     the shared kit ("Starfish it is, keep it"). Mine, unseen: every shape, colour and number. Adrian, Dec 12: no eyebrows on the
     revamped heroes, only Dextar keeps his; Shifter calls `drawFace` with `brows` false (sniper.js; eyes and mouth only).
+    Then (Adrian: the revamped heroes "look so cheap", add gear like backpacks for personality) I sketched three kits; the shell sailor
+    went ahead: a spiral seashell backpack on leather straps and a blue knit cap with a gold pin. Rated 5 before; mine, unseen in play.
   - Dextar (dextar.js) on the Sniper's body, so he gets its run, dive, handspring, land squash and the overhand throw from casts.js.
     The cravat, ace and playing cards are gone. The thrown knife has a baked tapering streak (`knifeTrailSprite`), not two rectangles;
     the mark is a beating sigil of three knives round a diamond with a red arc for the time left (`drawMark`, `MARK_STEPS`); the blink
