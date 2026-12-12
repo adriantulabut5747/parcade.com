@@ -962,7 +962,7 @@ export function headPath(g, rx, ry) {
   g.bezierCurveTo(-rx, -ry * 0.58, -rx * 0.56, -ry, 0, -ry);
   g.closePath();
 }
-// brows false: no brows over the eyes (Cassio, Dec 12: Adrian wants brows on Dextar only).
+// brows false: eyes and mouth only (Adrian, Dec 12: only Dextar keeps brows among the revamped heroes).
 export function drawFace(g, f, blink, look = 0, brows = true) {
   const rx = O.headRx;
   const ry = O.headRy;
