@@ -114,7 +114,8 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   - Shifter (shifter.js): see docs/files.md. Shrink's burst is jelly beads (fx.js particle kind `drop`) and a puddle that sinks away.
   - Later on Dec 12 Adrian passed on the jelly, then on a pink starfish ("doesnt feel like it belonged to the game"), and asked to try
     two: the starfish on the shared kit and a shapeshifting human (branch shifter-human, not merged). Adrian picked the starfish on
-    the shared kit ("Starfish it is, keep it"). Mine, unseen: every shape, colour and number.
+    the shared kit ("Starfish it is, keep it"). Mine, unseen: every shape, colour and number. Adrian, Dec 12: no eyebrows on the
+    revamped heroes, only Dextar keeps his; Shifter calls `drawFace` with `brows` false (sniper.js; eyes and mouth only).
   - Dextar (dextar.js) on the Sniper's body, so he gets its run, dive, handspring, land squash and the overhand throw from casts.js.
     The cravat, ace and playing cards are gone. The thrown knife has a baked tapering streak (`knifeTrailSprite`), not two rectangles;
     the mark is a beating sigil of three knives round a diamond with a red arc for the time left (`drawMark`, `MARK_STEPS`); the blink

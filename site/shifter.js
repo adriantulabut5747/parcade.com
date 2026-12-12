@@ -97,7 +97,7 @@ function head(g, face, blink, look) {
   g.lineWidth = 1.6;
   g.lineJoin = 'round';
   g.stroke();
-  drawFace(g, face, blink, look);
+  drawFace(g, face, blink, look, false);
 }
 
 // ---------- Body ----------
