@@ -15,6 +15,8 @@ import { duskBody, stampDusk } from './dusk.js';
 import { santaBody, stampSanta } from './santa.js';
 import { shifterBody, stampShifter } from './shifter.js';
 import { dextarBody, stampDextar } from './dextar.js';
+import { seedeaBody, stampSeedea } from './seedea.js';
+import { sprinterBody, stampSprinter } from './sprinter.js';
 import { stampTether, tetherBody } from './tether.js';
 import { cassioBody, drawBike, stampCassio } from './cassio.js';
 import { aquillesBody, stampAquilles, aspis } from './aquilles.js';
@@ -177,7 +179,33 @@ function pistolArt(g, y) {
   gunSlab(g, 3.4, y - 4.6, 2.2, 2.4, 0.8, '#2e333b', null, null, 0.8);
 }
 
-export function drawGun(g, gun, y, t) {
+// The Sprinter's arc gun (Dec 12): a royal blue body and grip, a barrel of five coils, lit for each shot left, and two copper prongs.
+function arcGun(g, y, ammo) {
+  part(g, '#3546a8', -4, y - 4.5, 15, 9, 3);
+  part(g, '#1b2358', 2, y + 3, 5.5, 8, 2);
+  part(g, '#1b2358', 10, y - 2.6, 18, 5.2, 1.6);
+  for (let i = 0; i < 5; i++) {
+    const x = 11.6 + i * 3.3;
+    const on = i < ammo;
+    outlined(g, on ? '#ffe46a' : '#8a5a2a', () => g.roundRect(x, y - 3.8, 2.2, 7.6, 1), 1.2);
+    if (on) {
+      g.fillStyle = 'rgba(255,255,255,.7)';
+      g.fillRect(x + 0.5, y - 3, 0.8, 2);
+    }
+  }
+  for (const d of [-1, 1]) {
+    outlined(g, '#c8743a', () => {
+      g.moveTo(28, y + d * 1.4);
+      g.lineTo(34, y + d * 3.2);
+      g.lineTo(34, y + d * 1.6);
+      g.lineTo(29.6, y + d * 0.2);
+      g.closePath();
+    }, 1.2);
+  }
+  outlined(g, GOLD, () => g.arc(1.6, y, 2, 0, Math.PI * 2), 1.2);
+}
+
+export function drawGun(g, gun, y, t, ammo = 5) {
   if (gun === SNIPER_GUN) {
     heldRifle(g, y);
   } else if (gun === RIFLE) {
@@ -210,10 +238,7 @@ export function drawGun(g, gun, y, t) {
     part(g, '#3147b8', 4, y + 4, 6, 6);
     star(g, 37, y, 2 + Math.abs(Math.sin(t * 0.01)) * 2, '#c9f6ff');
   } else if (gun === ARC) {
-    part(g, '#2d3a8c', -3, y - 4, 18, 8, 3);
-    part(g, GOLD, 13, y - 2.5, 16, 5, 2);
-    part(g, '#1b2358', 3, y + 3, 5, 7);
-    star(g, 31, y, 2.5 + Math.abs(Math.sin(t * 0.012)) * 2, CREAM);
+    arcGun(g, y, ammo);
   } else if (gun === SHURIKEN) {
     star(g, 14, y, 13, INK);
     star(g, 14, y, 10, '#c9d0da');
@@ -923,91 +948,9 @@ function ninja(g, o, bob, swing, air) {
   kalpeBody(g, o, bob, swing, air, kenLook(o), reach && reach.map(([x, y]) => [x / KALPE_BUFF, y / KALPE_BUFF]), o.sniperGun, drawGun);
 }
 
+// The Sprinter, rebuilt on the Sniper's body (sprinter.js, Dec 12). Portraits and films; fights stamp him in stampHero.
 function sprinter(g, o, bob, swing, air) {
-  // Racing tights and red shoes with white soles, running twice as wide as anyone else's.
-  feet(g, fade(g, 0, -14, 0, 0, '#3f51bb', '#222d78'), fade(g, 0, -6, 0, 0, '#ff5a44', '#c21f12'), swing * 1.4, air, 5.2, 4.2, -12, '#ffffff');
-  // White stripes down the legs.
-  for (const [x, s, up] of [[-4.2, swing * 0.5, air ? 1.5 : 0], [4.2, -swing * 0.5, 0]]) line(g, '#ffe14a', 1, x + s + 1.2, -11, x + s + 1.8, -5 - up);
-  g.save();
-  g.translate(0, bob);
-  // A short flying cape of pure speed, in his team's colour.
-  const stream = clamp(Math.abs(o.vx) * 0.9, 0, 11);
-  outlined(g, o.color, () => {
-    g.moveTo(-7, -31);
-    g.quadraticCurveTo(-16 - stream, -27, -21 - stream, -16);
-    g.lineTo(-13 - stream * 0.6, -19);
-    g.quadraticCurveTo(-11, -14, -9, -12);
-    g.quadraticCurveTo(-7, -22, -5, -28);
-    g.closePath();
-  }, 1.7);
-  farArm(g, fade(g, 0, -30, 0, -14, '#ffd63a', '#e09a12'), '#ffffff');
-  // A bright racing top, with blue sides and a bolt across the chest.
-  outlined(g, fade(g, 0, -33, 0, -9, '#ffe24a', '#f2ac1a'), () => {
-    g.moveTo(-9.6, -32);
-    g.quadraticCurveTo(0, -35, 9.6, -32);
-    g.quadraticCurveTo(10.4, -21, 8.4, -9);
-    g.lineTo(-8.4, -9);
-    g.quadraticCurveTo(-10.4, -21, -9.6, -32);
-    g.closePath();
-  });
-  g.fillStyle = '#2d3a9c';
-  g.beginPath();
-  g.moveTo(-9.6, -29);
-  g.lineTo(-6.6, -29);
-  g.lineTo(-5.6, -9.6);
-  g.lineTo(-8.2, -9.6);
-  g.closePath();
-  g.moveTo(9.6, -29);
-  g.lineTo(6.6, -29);
-  g.lineTo(5.6, -9.6);
-  g.lineTo(8.2, -9.6);
-  g.closePath();
-  g.fill();
-  outlined(g, fade(g, 0, -30, 0, -13, '#ff5a44', '#c21f12'), () => {
-    g.moveTo(3, -30);
-    g.lineTo(-4.4, -20);
-    g.lineTo(0, -20);
-    g.lineTo(-2.4, -12);
-    g.lineTo(5, -23);
-    g.lineTo(1, -23);
-    g.closePath();
-  }, 1.2);
-  outlined(g, o.color, () => g.roundRect(-9, -13, 18, 3.6, 1.4), 1.6);
-  nearArm(g, fade(g, 0, -30, 0, -14, '#ffe24a', '#f0a816'), '#ffffff');
-  outlined(g, o.color, () => g.roundRect(8.2, -21.4, 5.2, 3, 1), 1.1);
-  outlined(g, '#eab484', () => g.roundRect(-2.4, -34.4, 7, 4.6, 2), 1.3);
-  headShape(g, '#ffdcb2', '#f0b888');
-  // Spiky hair swept back hard. Under the boost it burns yellow.
-  const hair = o.skin ? fade(g, -18, -60, 10, -44, '#fffbb0', '#ffe04a', '#ffae1a') : fade(g, -18, -60, 10, -44, '#ffb25a', '#ff7a1a', '#d4470a');
-  outlined(g, hair, () => {
-    g.moveTo(-9.6, -36);
-    g.lineTo(-22, -40);
-    g.lineTo(-13, -44);
-    g.lineTo(-26, -51);
-    g.lineTo(-13, -51);
-    g.lineTo(-21, -61);
-    g.lineTo(-7, -55);
-    g.lineTo(-8, -65);
-    g.lineTo(1, -56);
-    g.lineTo(6, -62);
-    g.lineTo(8, -54);
-    g.quadraticCurveTo(13, -52, 13.4, -44);
-    g.lineTo(0, -46);
-    g.quadraticCurveTo(-6, -44, -6, -36);
-    g.closePath();
-  });
-  line(g, 'rgba(255,255,255,.7)', 1.1, -12, -50, -2, -49);
-  line(g, 'rgba(255,255,255,.55)', 1, -8, -56, -2, -51);
-  // Racing goggles, with his eyes behind the glass and a strap in his team's colour.
-  line(g, o.color, 2.6, -9, -42, 0, -41.4);
-  outlined(g, fade(g, 0, -46, 0, -37, '#9df0ff', '#2fb4dc'), () => g.roundRect(-0.6, -45.6, 13.6, 8.4, 3.4), 1.7);
-  eyes(g, -43.4, 3.6, 0.8);
-  line(g, 'rgba(255,255,255,.8)', 1, 0.6, -39, 3, -44.4);
-  // Sparks jump off him while the boost is on.
-  if (o.skin) {
-    for (const [x, y, s] of [[-20, -32, 4], [19, -46, 3.4], [-14, -6, 3], [20, -28, 2.6]]) star(g, x, y, s, '#fff28a');
-  }
-  g.restore();
+  sprinterBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
 // Shifter on the Sniper's body (shifter.js, Dec 12). Portraits and films; fights stamp him in stampHero.
@@ -1066,171 +1009,14 @@ const line = (g, color, width, ...pts) => {
   g.lineCap = 'butt';
 };
 
-// One thick, flowing lock of hair, from its root to a rounded tip.
-function lock(g, fill, x0, y0, cx, cy, x1, y1, w) {
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(x0, y0);
-  g.quadraticCurveTo(cx, cy, x1, y1);
-  g.strokeStyle = INK;
-  g.lineWidth = w * 1.3 + 2.6;
-  g.stroke();
-  g.strokeStyle = fill;
-  g.lineWidth = w * 1.3;
-  g.stroke();
-  g.lineCap = 'butt';
-}
-
 // Aquilles, redrawn on the Sniper's body (aquilles.js, Dec 12). Portraits and films; fights stamp him in stampHero.
 function aquilles(g, o, bob, swing, air) {
   aquillesBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
-// ---------- Seedea: a water spirit, her hair and gown made of the sea ----------
-
+// Seedea, rebuilt on the Sniper's body as a tide keeper (seedea.js, Dec 12). Portraits and films; fights stamp her in stampHero.
 function seedea(g, o, bob, swing, air) {
-  const flow = Math.sin(o.t * 0.006);
-  const up = o.skin;
-  const skinTone = fade(g, -8, -50, 10, -26, '#eafcfb', '#bfe9ee');
-  g.save();
-  g.translate(0, bob);
-
-  // Hair of running water, falling behind her. While her fall stands, it lifts like a wave breaking upward.
-  const hairTone = fade(g, 8, -60, -14, up ? -74 : -6, '#c8faff', '#46cfe9', '#1578bd');
-  outlined(g, hairTone, () => {
-    g.moveTo(10, -47);
-    if (up) {
-      g.bezierCurveTo(3, -60, -12, -60, -15, -47);
-      g.quadraticCurveTo(-14, -38, -7, -32);
-    } else {
-      g.bezierCurveTo(3, -60, -14, -60, -17, -46);
-      g.bezierCurveTo(-18 + flow, -36, -24 + flow, -30, -23 + flow * 2, -18);
-      g.quadraticCurveTo(-24 + flow * 2, -11, -29 + flow * 2, -8);
-      g.quadraticCurveTo(-21, -7, -16 + flow, -13);
-      g.quadraticCurveTo(-16 + flow, -9, -11, -6);
-      g.quadraticCurveTo(-10, -13, -7, -22);
-    }
-    g.lineTo(-6, -36);
-    g.closePath();
-  });
-  if (up) {
-    lock(g, hairTone, -8, -50, -12, -66, -8 + flow, -77, 4.4);
-    lock(g, hairTone, -11, -46, -24, -58, -33, -73 + flow, 4.6);
-    lock(g, hairTone, -11, -40, -28, -44, -42, -57 + flow, 4.4);
-    lock(g, hairTone, -8, -35, -26, -30, -38, -38 + flow, 3.8);
-  } else {
-    g.strokeStyle = 'rgba(235,255,255,.8)';
-    g.lineWidth = 1.3;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-10, -50);
-    g.quadraticCurveTo(-15, -40, -17 + flow, -24);
-    g.moveTo(-8, -40);
-    g.quadraticCurveTo(-11, -30, -13 + flow, -18);
-    g.stroke();
-    g.lineCap = 'butt';
-  }
-  // Bubbles caught in it.
-  for (const [x, y, r] of up ? [[-14, -68, 2], [-22, -58, 1.5], [-26, -46, 1.6], [-34, -66, 1.3], [-2, -70, 1.6]] : [[-19 + flow, -32, 1.8], [-14, -22, 1.4], [-21 + flow, -18, 1.2]]) {
-    g.strokeStyle = 'rgba(255,255,255,.95)';
-    g.lineWidth = 0.9;
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.stroke();
-    spot(g, '#fff', x - r * 0.3, y - r * 0.35, r * 0.28);
-  }
-
-  // Bare feet under the gown.
-  const lift = air ? 2.5 : 0;
-  for (const [x, step] of [[-4, swing * 0.8], [5, -swing * 0.8]]) {
-    outlined(g, '#cdeff1', () => g.ellipse(x + step + 1, -2 - bob - lift, 4, 2.2, 0, 0, Math.PI * 2), 1.4);
-  }
-
-  // The far arm.
-  limb(g, '#cdeff1', 3.2, -7, -29, -11, -21, -9, -15);
-
-  // A gown of water: a slim bodice, then a skirt that breaks into waves at the hem.
-  const sway = swing * 0.5 + flow * 0.8;
-  outlined(g, fade(g, 0, -32, 0, 0, '#a9f0f7', '#39b9de', '#1c7fc4', '#0f4f97'), () => {
-    g.moveTo(-6.6, -31);
-    g.quadraticCurveTo(0, -33.5, 6.6, -31);
-    g.quadraticCurveTo(5.4, -26, 4.6, -23);
-    g.quadraticCurveTo(10, -14, 15 + sway, -5);
-    g.quadraticCurveTo(13 + sway, -1.5, 9 + sway, -4);
-    g.quadraticCurveTo(6 + sway, -1, 2.4 + sway, -3.4);
-    g.quadraticCurveTo(-1 + sway, -1, -4.4 + sway, -3.4);
-    g.quadraticCurveTo(-8 + sway, -1, -10.6 + sway, -4);
-    g.quadraticCurveTo(-14 + sway, -1.5, -15 + sway, -5);
-    g.quadraticCurveTo(-10, -14, -4.6, -23);
-    g.quadraticCurveTo(-5.4, -26, -6.6, -31);
-    g.closePath();
-  });
-  // Light running down the folds of the skirt, and foam along the hem.
-  g.strokeStyle = 'rgba(225,252,255,.7)';
-  g.lineWidth = 1.1;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(-2, -21);
-  g.quadraticCurveTo(-5, -13, -8 + sway, -6);
-  g.moveTo(2.4, -20);
-  g.quadraticCurveTo(3, -12, 4 + sway, -6);
-  g.moveTo(5, -18);
-  g.quadraticCurveTo(8, -12, 11 + sway, -7);
-  g.stroke();
-  g.lineCap = 'butt';
-  for (const [x, r] of [[-12, 1.3], [-7, 1], [-1, 1.4], [5, 1], [11, 1.2]]) spot(g, 'rgba(255,255,255,.85)', x + sway, -5.2, r);
-
-  // Sash in her team's colour, with a shell clasp.
-  outlined(g, o.color, () => g.roundRect(-6, -25.4, 12, 3.2, 1.4), 1.6);
-  outlined(g, '#fff0e0', () => g.arc(0, -23.8, 2.3, 0, Math.PI * 2), 1.1);
-
-  // The arm that holds the gun.
-  limb(g, '#d6f4f4', 3.2, 7, -29, 10, -22, 7, -17);
-  outlined(g, '#7fe6f2', () => g.roundRect(7.8, -25.6, 4.2, 2.4, 1), 1);
-
-  // Neck, then a pearl necklace, then her face.
-  outlined(g, '#cdeff1', () => g.roundRect(-2, -34, 6, 5, 2), 1.4);
-  for (const x of [-3.6, -1.2, 1.2, 3.6, 5.8]) spot(g, '#fffdf2', x, -30.4 + Math.abs(x - 1) * -0.12, 0.95);
-  outlined(g, skinTone, () => {
-    g.moveTo(-9, -41);
-    g.quadraticCurveTo(-9, -50, 1.5, -50);
-    g.quadraticCurveTo(11.6, -50, 11.6, -41);
-    g.quadraticCurveTo(11.4, -34.6, 5.2, -31.4);
-    g.quadraticCurveTo(2, -30.4, -1.2, -31.8);
-    g.quadraticCurveTo(-8.8, -35, -9, -41);
-    g.closePath();
-  });
-  eyes(g, -41.5);
-
-  // Her fringe, sweeping down one side like a wave.
-  outlined(g, fade(g, -8, -56, 10, -38, '#d8fcff', '#57d5ee', '#1f8ccb'), () => {
-    g.moveTo(-10.6, -37);
-    g.bezierCurveTo(-14, -48, -6, -55, 3, -54.4);
-    g.bezierCurveTo(11, -54, 14, -48, 12.6, -42);
-    g.quadraticCurveTo(10, -47, 5.6, -47.6);
-    g.quadraticCurveTo(3, -43.6, -2, -43.4);
-    g.quadraticCurveTo(-5.4, -42.4, -5.4, -33);
-    g.quadraticCurveTo(-9, -33, -10.6, -37);
-    g.closePath();
-  }, 2);
-  line(g, 'rgba(240,255,255,.9)', 1.2, -6, -49.4, 2.6, -52);
-  line(g, 'rgba(10,90,150,.45)', 1, -7, -44, -2, -49);
-  // A shell at the temple and a teardrop jewel on her brow.
-  outlined(g, '#ffd9c8', () => {
-    g.moveTo(-9.6, -44);
-    g.quadraticCurveTo(-14, -48, -11, -52);
-    g.quadraticCurveTo(-6, -52, -5.6, -47);
-    g.closePath();
-  }, 1.3);
-  line(g, '#d98a7a', 0.7, -9.6, -44.6, -11, -50);
-  line(g, '#d98a7a', 0.7, -9, -44.6, -8, -50.6);
-  outlined(g, '#eaffff', () => {
-    g.moveTo(4, -52.4);
-    g.quadraticCurveTo(7, -48.4, 4, -46.6);
-    g.quadraticCurveTo(1, -48.4, 4, -52.4);
-    g.closePath();
-  }, 1.1);
-  g.restore();
+  seedeaBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
 // ---------- Cassio: a big biker in leather, and the bike he rides (cassio.js) ----------
@@ -1946,6 +1732,8 @@ function bodySprite(o, fr) {
 }
 
 const gunSprite = (gun) => sprite(`g${gun}`, GUN_BOX, (g) => drawGun(g, gun, 0, 400));
+// The arc gun shows its shots left, one sprite for each count.
+const arcSprite = (n) => sprite(`g${ARC}|${n}`, GUN_BOX, (g) => drawGun(g, ARC, 0, 400, n));
 
 export const labelSprite = (text, color) =>
   sprite(`l${text}|${color}`, [-60, -12, 120, 18], (g) => {
@@ -1992,7 +1780,7 @@ function heldGun(g, o, gun, y, throws) {
     outlined(g, '#c9a27e', () => g.roundRect(0, -3, 22, 6, 3), 2);
     g.restore();
   } else if (!o.noGun) {
-    stamp(g, gunSprite(gun), 0, y);
+    stamp(g, gun === ARC && o.ammo !== undefined ? arcSprite(clamp(o.ammo, 0, 5)) : gunSprite(gun), 0, y);
     if (o.golden) star(g, MUZZLE[gun], y, 5 + Math.sin(o.t * 0.02) * 2, GOLD);
   }
   if (o.flash > 0) {
@@ -2109,9 +1897,9 @@ export function stampHero(g, o) {
     stampKalpe(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false), o.hero === MASKED);
     guardUp(g, o);
     g.restore();
-  } else if (o.hero === SANTA || o.hero === VI || o.hero === RIME || o.hero === AQUILLES || o.hero === DEXTAR) {
+  } else if (o.hero === SANTA || o.hero === VI || o.hero === RIME || o.hero === AQUILLES || o.hero === DEXTAR || o.hero === SEEDEA || o.hero === SPRINTER) {
     if (o.heavy) stamp(g, heavySprite());
-    ({ [SANTA]: stampSanta, [VI]: stampVi, [RIME]: stampRime, [AQUILLES]: stampAquilles, [DEXTAR]: stampDextar })[o.hero](g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
+    ({ [SANTA]: stampSanta, [VI]: stampVi, [RIME]: stampRime, [AQUILLES]: stampAquilles, [DEXTAR]: stampDextar, [SEEDEA]: stampSeedea, [SPRINTER]: stampSprinter })[o.hero](g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     // Aquilles holds his own up on his far arm, under the gun (aquilles.js); anyone else carrying his gear gets it stamped in front.
     if (o.hero !== AQUILLES) guardUp(g, o);
     g.restore();

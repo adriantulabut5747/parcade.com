@@ -2699,6 +2699,9 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   if (state === 'turn') dust(g, -10, t);
   if (state === 'land' && L.landLv === 2) dust(g, 8, t);
   if (o.cast && state.startsWith('cast')) castProp(g, o.cast, r, t, true);
+  // A costume's afterimages (sprinter.js: Overdrive at speed): the body again behind him, tinted and faint.
+  const trail = C.trail && C.trail(o);
+  if (trail) for (const [dx, a] of [[-24, 0.08], [-13, 0.17]]) draw(dx, a, trail);
   draw(0, 1);
   if ((o.hitAgo ?? 1e9) < 70) draw(0, 0.85, '#fff8e6');
   if (o.absorb) draw(0, 0.22 + 0.12 * Math.sin(t * 0.012), GOLD);
