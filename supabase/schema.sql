@@ -27,16 +27,16 @@ grant select, insert, update on public.profiles, public.saves to authenticated;
 drop policy if exists "own profile read" on public.profiles;
 drop policy if exists "own profile add" on public.profiles;
 drop policy if exists "own profile edit" on public.profiles;
-create policy "own profile read" on public.profiles for select to authenticated using (id = auth.uid());
-create policy "own profile add" on public.profiles for insert to authenticated with check (id = auth.uid());
-create policy "own profile edit" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+create policy "own profile read" on public.profiles for select to authenticated using (id = (select auth.uid()));
+create policy "own profile add" on public.profiles for insert to authenticated with check (id = (select auth.uid()));
+create policy "own profile edit" on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 drop policy if exists "own save read" on public.saves;
 drop policy if exists "own save add" on public.saves;
 drop policy if exists "own save edit" on public.saves;
-create policy "own save read" on public.saves for select to authenticated using (id = auth.uid());
-create policy "own save add" on public.saves for insert to authenticated with check (id = auth.uid());
-create policy "own save edit" on public.saves for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+create policy "own save read" on public.saves for select to authenticated using (id = (select auth.uid()));
+create policy "own save add" on public.saves for insert to authenticated with check (id = (select auth.uid()));
+create policy "own save edit" on public.saves for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 -- PARCORE is the dev name: no player can take it. Adrian sets it on his own row in the Table Editor, which runs as the owner, not as a player.
 create or replace function public.guard_name() returns trigger language plpgsql set search_path = '' as $$
@@ -148,7 +148,8 @@ end $$;
 
 -- kind 'medals' or 'time' (seconds, no day over 24 hours). Everyone with a score above 0, ranked; the top 50 and your own row.
 -- shortcut: scores every save on each call; fine for hundreds of players, a cached table once there are many thousands.
-create or replace function public.board(kind text) returns table(place int, name text, score int, me boolean)
+drop function if exists public.board(text);
+create function public.board(kind text) returns table(place int, name text, score int, me boolean)
 language sql stable security definer set search_path = '' as $$
   with days as (
     select t.id, least(sum(t.secs), 86400) as secs from public.playtime t group by t.id, t.day
@@ -262,12 +263,13 @@ create table if not exists public.friends (
   primary key (id, friend),
   check (id <> friend)
 );
+create index if not exists friends_friend_idx on public.friends (friend);
 alter table public.friends enable row level security;
 grant select, delete on public.friends to authenticated;
 drop policy if exists "own friends read" on public.friends;
 drop policy if exists "own friends drop" on public.friends;
-create policy "own friends read" on public.friends for select to authenticated using (id = auth.uid());
-create policy "own friends drop" on public.friends for delete to authenticated using (id = auth.uid());
+create policy "own friends read" on public.friends for select to authenticated using (id = (select auth.uid()));
+create policy "own friends drop" on public.friends for delete to authenticated using (id = (select auth.uid()));
 
 create or replace function public.befriend(n text, keep boolean) returns boolean
 language plpgsql security definer set search_path = '' as $$
@@ -296,6 +298,7 @@ create table if not exists public.reactions (
   primary key (id, target),
   check (id <> target)
 );
+create index if not exists reactions_target_idx on public.reactions (target);
 alter table public.reactions enable row level security;
 revoke all on public.reactions from anon, authenticated;
 
@@ -368,7 +371,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Your friends, most recently seen first.
-create or replace function public.my_friends() returns table(name text, title text, last_seen timestamptz, points int)
+drop function if exists public.my_friends();
+create function public.my_friends() returns table(name text, title text, last_seen timestamptz, points int)
 language sql stable security definer set search_path = '' as $$
   select p.name, p.title, p.last_seen, coalesce(public.medal_points(sv.data), 0)::int
   from public.friends f join public.profiles p on p.id = f.friend left join public.saves sv on sv.id = p.id
@@ -479,3 +483,11 @@ begin
 end $$;
 drop trigger if exists guard_rename on public.profiles;
 create trigger guard_rename before update on public.profiles for each row execute function public.guard_rename();
+
+-- ---------- Supabase's linter (Dec 13) ----------
+-- rls_auto_enable is the dashboard's event trigger function, not the game's: no player may call it through the API.
+do $$ begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end $$;

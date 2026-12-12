@@ -74,7 +74,8 @@ function show(part) {
   // A new account must pick a name, a new code must be seen, two saves must be settled: no Close on those.
   $('account-back').hidden = ['name', 'pick', 'recovery', 'welcome'].includes(part);
   say('');
-  const slot = document.querySelector(`[data-part="${part}"] .acct-err-slot`);
+  // .account-part: the panel itself carries data-part too, and its first slot is Sign in's.
+  const slot = document.querySelector(`.account-part[data-part="${part}"] .acct-err-slot`);
   if (slot) slot.append($('account-error'));
   $('account').hidden = false;
   if (part === 'in') {
@@ -348,7 +349,9 @@ function wire() {
       if (e1) throw e1;
       if (!free) throw new Error('That name is taken.');
       pending = { name, backup_email: backup, made: true };
-      const { error } = await sb.auth.signUp({ email: crypto.randomUUID() + HIDDEN, password });
+      // Not crypto.randomUUID: it exists only on https and localhost, and the LAN address (http://192.168…) is neither.
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+      const { error } = await sb.auth.signUp({ email: id + HIDDEN, password });
       if (error) throw new Error(words(error));
     });
   });
