@@ -14,8 +14,9 @@ import { canvas, glow, vgrad, hgrad, seeded } from './paint.js';
 import { ROOM_BACK, ROOM_FRONT } from './depth.js';
 import { cone, lampBeam } from './hotel.js';
 import { TAU, INKD, ell, poly, seg, panel, contact, bricks, column, pipe, drum, crate, sackPile, banner, box, rivet, wear } from './clockwh.js';
-import { BAY, BAY_DOWN, CABLES, SILL, BED, WINDOW } from './clockmap.js';
+import { BAY, BAY_DOWN, CABLES, MOUTH, SILL, BED, WINDOW } from './clockmap.js';
 import { drawLive, forkNow, smooth } from './garagelive.js';
+import { newRope, ropePins, ropeStep, ROPE_SUB } from './hookart.js';
 // mechbody.js loads late (Dec 9): a static import here reorders the module graph and rescue.js reads art.js's LAVA_Y before it's
 // set. The back chunks that hold his parts re-bake once it's in (the Garage comes long after the page loads).
 let paintMechPart = null;
@@ -30,6 +31,8 @@ const CR = BAY.crown;
 const W = BAY.w;
 // Dec 9, latest: the room long, all inside; past the end door only the dark of the next space (`beyond`).
 const OUT = W + BAY.beyond;
+// Dec 12 (Adrian: more floor after the window before the stair): the room reaches back MOUTH past its origin to the window (clockmap.js).
+const L0 = -MOUTH;
 const h2 = (a, b = 0) => {
   const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return v - Math.floor(v);
@@ -63,10 +66,10 @@ const put = (g, e, x = 0, y = 0) => g.drawImage(e.c, e.box[0] + x, e.box[1] + y,
 // the hall's other garages.
 // Dec 10: the room 1,000 shorter (clockmap.js `BAY.w`), so only what's still inside it (`inRoom`).
 const inRoom = (x) => x < BAY.w - 90;
-const LAMPS = [[300, -470], [690, -512], [1350, -560], [1718, -548], [2078, -562], [2436, -552], [2798, -560], [3180, -548], [3470, -470], [3890, -548], [4300, -560], [4650, -544], [5090, -562], [5460, -550], [5910, -558], [6280, -546], [6700, -560], [7130, -552], [7520, -562], [7960, -548], [8380, -500]].filter(([x]) => inRoom(x));
+const LAMPS = [[-170, -486], [300, -470], [690, -512], [1350, -560], [1718, -548], [2078, -562], [2436, -552], [2798, -560], [3180, -548], [3470, -470], [3890, -548], [4300, -560], [4650, -544], [5090, -562], [5460, -550], [5910, -558], [6280, -546], [6700, -560], [7130, -552], [7520, -562], [7960, -548], [8380, -500]].filter(([x]) => inRoom(x));
 const CLERE = [[1300, 1550], [2130, 2380], [2900, 3150], [3700, 3950], [4560, 4810], [5600, 5850], [6480, 6730], [7380, 7630]].filter(([, b]) => inRoom(b));
 const BAYS = [[1780, 1980], [2680, 2890], [4010, 4220], [4900, 5110], [5990, 6200], [6880, 7090], [7760, 7970]].filter(([, b]) => inRoom(b));
-const COLS = [180, 1020, 1630, 2310, 3040, 3530, 4430, 5320, 6400, 7290, 8190].filter(inRoom);
+const COLS = [-250, 180, 1020, 1630, 2310, 3040, 3530, 4430, 5320, 6400, 7290, 8190].filter(inRoom);
 const GIRDER = { x0: 940, x1: BAY.w - 300, y0: CR - 16, y1: CR + 26 };
 const BENCH = { x: 2020, w: 120 };
 // Dec 9, the texture and light pass (mine): caged bulkheads on four columns (x, y), each its own height, the light at the play line
@@ -78,14 +81,17 @@ const hangTop = (x) => (x > GIRDER.x0 && x < GIRDER.x1 ? GIRDER.y1 : CR - 60);
 
 function wall(g) {
   // Painted concrete block to the girder, the dado dark and scuffed under a hand-cut top, the top going dark up into the roof.
-  bricks(g, 0, CR - 60, W + 4, -CR + 60, 611, ['#2e2a26', '#5e574c', '#6a6256', '#625a4e', '#706858'], 36, 15);
+  bricks(g, L0 - 40, CR - 60, W + 44 - L0, -CR + 60, 611, ['#2e2a26', '#5e574c', '#6a6256', '#625a4e', '#706858'], 36, 15);
   const r = seeded(613);
-  const dado = [[0, 0]];
+  const r0 = seeded(617);
+  const dado = [[L0 - 40, 0]];
+  for (let x = L0 - 40; x < 0; x += 40) dado.push([x, -132 + (r0() - 0.5) * 3]);
   for (let x = 0; x <= W + 4; x += 40) dado.push([x, -132 + (r() - 0.5) * 3]);
   dado.push([W + 4, 0]);
   poly(g, 'rgba(34,36,40,.86)', dado);
   for (let x = 6; x < W; x += 30 + r() * 50) ell(g, 'rgba(255,240,210,.05)', x, -40 - r() * 70, 6 + r() * 16, 1 + r() * 2);
   wear(g, 0, -130, W, 128, r, 120, ['rgba(0,0,0,.25)', 'rgba(200,180,150,.06)', 'rgba(90,60,30,.18)']);
+  wear(g, L0, -130, -L0, 128, r0, 8, ['rgba(0,0,0,.25)', 'rgba(200,180,150,.06)', 'rgba(90,60,30,.18)']);
   seg(g, 'rgba(200,180,140,.18)', 1.2, dado.slice(1, -1));
   // Dec 9, the texture pass (mine): the wall in big shapes. Bricked-up arches from the building's first life in two bays; an old
   // limewash band over the dado, flaking; soot fanned up over every lamp; the dark where the wall meets the floor.
@@ -94,9 +100,9 @@ function wall(g) {
   for (const [x, y] of LAMPS) ell(g, 'rgba(10,8,6,.22)', x, y - 70, 46 + h2(x, 2) * 20, 90);
   for (const [x, y] of BULKHEADS) ell(g, 'rgba(10,8,6,.2)', x, y - 40, 22, 50);
   g.fillStyle = vgrad(g, -44, 0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.4)']]);
-  g.fillRect(0, -44, W + 4, 44);
+  g.fillRect(L0 - 40, -44, W + 44 - L0, 44);
   g.fillStyle = vgrad(g, CR - 60, -260, [[0, 'rgba(6,6,8,.82)'], [0.55, 'rgba(6,6,8,.35)'], [1, 'rgba(6,6,8,0)']]);
-  g.fillRect(0, CR - 60, W + 4, CR + 260 + 60 - CR);
+  g.fillRect(L0 - 40, CR - 60, W + 44 - L0, CR + 260 + 60 - CR);
   // Grime run down from the girder's line, uneven.
   for (let i = 0; i < 26; i++) {
     const x = r() * W;
@@ -399,7 +405,7 @@ function tarpCar(g, x) {
 
 // The floor: a poured slab, its top seen; oil, tyre tracks, worn bay lines, a drain, the joints cut across it on a slant.
 function floorTop(g) {
-  const x0 = 0;
+  const x0 = L0;
   const x1 = W;
   poly(g, '#7a7264', [[x0, BACK], [x1, BACK], [x1, FRONT], [x0, FRONT]]);
   g.fillStyle = vgrad(g, BACK, FRONT, [[0, 'rgba(0,0,0,.32)'], [0.6, 'rgba(0,0,0,.05)'], [1, 'rgba(255,244,220,.12)']]);
@@ -407,6 +413,8 @@ function floorTop(g) {
   const r = seeded(631);
   for (let x = 140; x < x1; x += 280 + r() * 160) seg(g, 'rgba(30,26,22,.35)', 1, [[x, BACK + 1], [x - 6, FRONT - 1]]);
   for (let i = 0; i < 100; i++) ell(g, `rgba(14,12,10,${(0.12 + r() * 0.2).toFixed(2)})`, r() * x1, BACK + 3 + r() * (FRONT - BACK - 6), 8 + r() * 30, 2 + r() * 3);
+  const r0 = seeded(633);
+  for (let i = 0; i < 8; i++) ell(g, `rgba(14,12,10,${(0.12 + r0() * 0.2).toFixed(2)})`, L0 + r0() * -L0, BACK + 3 + r0() * (FRONT - BACK - 6), 8 + r0() * 30, 2 + r0() * 3);
   for (let i = 0; i < 16; i++) {
     const x = 1200 + r() * (W - 1600);
     seg(g, 'rgba(20,18,14,.18)', 3, [[x, FRONT - 4], [x + 200 + r() * 200, BACK + 6]]);
@@ -763,8 +771,8 @@ function paintBack(g) {
   wall(g);
   // The roof: the deck's underside in the dark, purlins across it.
   g.fillStyle = '#08080a';
-  g.fillRect(-10, CR - 90, OUT + 20, 30);
-  for (let x = 20; x < W; x += 140) box(g, '#16161a', x, CR - 90, 10, 30, 0);
+  g.fillRect(L0 - 10, CR - 90, OUT + 20 - L0, 30);
+  for (let x = 20 - 140 * Math.floor(MOUTH / 140); x < W; x += 140) box(g, '#16161a', x, CR - 90, 10, 30, 0);
   // Each column's shade on the wall either side of it (Dec 9), then the column, then its bulkhead if it has one.
   for (const x of COLS) {
     g.fillStyle = hgrad(g, x - 46, x + 46, [[0, 'rgba(0,0,0,0)'], [0.4, 'rgba(0,0,0,.3)'], [0.6, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,0)']]);
@@ -833,15 +841,14 @@ function paintBack(g) {
   pier(g);
   doorPanel(g);
   // The left end: William's wall from the roof down to the window's brick (the window is the station's own, in front).
-  concreteFace(g, { x: -14, y: 0 }, -30, 6, CR - 90, -340, 0.2);
-  g.fillStyle = hgrad(g, 6, 70, [[0, 'rgba(0,0,0,.5)'], [1, 'rgba(0,0,0,0)']]);
-  g.fillRect(6, CR - 60, 64, -CR + 60);
+  concreteFace(g, { x: L0 - 14, y: 0 }, L0 - 30, L0 + 6, CR - 90, -340, 0.2);
+  // (Dec 12: no shade down its foot any more; the loading mouth's light comes in there.)
 }
 
 // Under the floor, in front of the train: the slab's front, then its footing down into the dark (the stopped cars go on under it).
 function paintFront(g) {
-  const x0 = -4;
-  const f0 = WINDOW.w - 20;
+  const x0 = L0 - 4;
+  const f0 = WINDOW.w - 20 - MOUTH;
   const x1 = OUT;
   const bot = BED - SILL + 70;
   g.fillStyle = vgrad(g, FRONT, FRONT + 22, [[0, '#5e574c'], [1, '#3a352e']]);
@@ -942,7 +949,7 @@ function dock(g) {
 }
 
 const CHUNK = 1024;
-const C0 = -40;
+const C0 = L0 - 40;
 const BACK_BOX = [C0, CR - 90, OUT + 20 - C0, -CR + 90 + FRONT + 4];
 const backChunk = (n) =>
   baked(`gb${n}`, [C0 + n * CHUNK, BACK_BOX[1], CHUNK, BACK_BOX[3]], (g) => {
@@ -952,38 +959,58 @@ const backChunk = (n) =>
     paintBack(g);
   });
 // Dec 10: from the slab's back edge, so the dock (drawn in front of the train) can cover the floor there.
-const frontArt = () => baked('gf', [-10, BACK - 4, OUT + 20, BED - SILL + 80 + FRONT - BACK + 2], paintFront);
+const frontArt = () => baked('gf', [L0 - 10, BACK - 4, OUT + 20 - L0, BED - SILL + 80 + FRONT - BACK + 2], paintFront);
 
 // ---------- What moves ----------
 // The cables (Dec 9; back Dec 10, latest, Adrian: "the hook swings are so bad, revert my old one"): each by its kind, from its trolley to
 // its end, swung by the rules (camp `gr.c`), eased between their steps; a faint shadow of each on the wall away from its nearest lamp.
-// A cable from its trolley to its end, by kind (the end where your hands go).
-function cableArt(g, c, tx, ty, th, len) {
-  const ex = tx + Math.sin(th) * len;
-  const ey = ty + Math.cos(th) * len;
-  const ang = Math.atan2(ey - ty, ex - tx);
-  const links = (a, b) => {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const n = Math.max(1, Math.floor(L / 8));
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) / n;
-      const x = a[0] + (b[0] - a[0]) * u;
-      const y = a[1] + (b[1] - a[1]) * u;
-      g.strokeStyle = INKD;
-      g.lineWidth = 4.4;
-      g.beginPath();
-      g.ellipse(x, y, 5, i % 2 ? 3.2 : 1, ang, 0, TAU);
-      g.stroke();
-      g.strokeStyle = '#b0a898';
-      g.lineWidth = 2;
-      g.stroke();
+// A cable from its trolley to its end, by kind (the end where your hands go). Dec 12 (Adrian: "the chains don't have physics"): drawn
+// along its rope's points (hookart.js `ropeStep`, Mech William's chains), each link turned along its own stretch, the end piece along
+// the last.
+function cableArt(g, c, rope) {
+  const P = rope.map((p) => [p.x, p.y]);
+  const [ex, ey] = P[P.length - 1];
+  const [dx, dy] = P[P.length - 2];
+  const ang = Math.atan2(ey - dy, ex - dx);
+  // The rope up to d short of its end, and that point.
+  const short = (d) => {
+    for (let i = P.length - 1; i > 0; i--) {
+      const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      if (d <= l) {
+        const u = 1 - d / (l || 1);
+        const b = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u];
+        return [[...P.slice(0, i), b], b];
+      }
+      d -= l;
+    }
+    return [[P[0], P[0]], P[0]];
+  };
+  const links = (pts) => {
+    let k = 0;
+    for (let j = 0; j < pts.length - 1; j++) {
+      const a = pts[j];
+      const b = pts[j + 1];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const an = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      const n = Math.max(1, Math.round(L / 8));
+      for (let i = 0; i < n; i++, k++) {
+        const u = (i + 0.5) / n;
+        g.strokeStyle = INKD;
+        g.lineWidth = 4.4;
+        g.beginPath();
+        g.ellipse(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 5, k % 2 ? 3.2 : 1, an, 0, TAU);
+        g.stroke();
+        g.strokeStyle = '#b0a898';
+        g.lineWidth = 2;
+        g.stroke();
+      }
     }
   };
-  const wire = (a, b, w = 4) => {
-    seg(g, INKD, w + 2, [a, b]);
-    seg(g, '#9a948a', w, [a, b]);
+  const wire = (pts, w = 4) => {
+    seg(g, INKD, w + 2, pts);
+    seg(g, '#9a948a', w, pts);
     g.setLineDash([2, 3]);
-    seg(g, 'rgba(255,240,210,.35)', 1, [a, b]);
+    seg(g, 'rgba(255,240,210,.35)', 1, pts);
     g.setLineDash([]);
   };
   const hook = (x, y) => {
@@ -1001,13 +1028,11 @@ function cableArt(g, c, tx, ty, th, len) {
     g.stroke();
     g.restore();
   };
-  const A = [tx, ty];
-  const at = (u) => [tx + (ex - tx) * u, ty + (ey - ty) * u];
   if (c.k === 'chain') {
-    links(A, [ex, ey]);
+    links(P);
     hook(ex, ey);
   } else if (c.k === 'wire') {
-    wire(A, [ex, ey]);
+    wire(P);
     g.save();
     g.translate(ex, ey);
     g.rotate(ang - Math.PI / 2);
@@ -1021,8 +1046,8 @@ function cableArt(g, c, tx, ty, th, len) {
     g.stroke();
     g.restore();
   } else if (c.k === 'block') {
-    const b = at(1 - 26 / len);
-    wire(A, b, 3.4);
+    const [to, b] = short(26);
+    wire(to, 3.4);
     g.save();
     g.translate(b[0], b[1]);
     g.rotate(ang - Math.PI / 2);
@@ -1032,7 +1057,7 @@ function cableArt(g, c, tx, ty, th, len) {
     g.restore();
     hook(ex, ey);
   } else if (c.k === 'sling') {
-    links(A, [ex, ey]);
+    links(P);
     g.save();
     g.translate(ex, ey);
     g.rotate(ang - Math.PI / 2);
@@ -1050,8 +1075,8 @@ function cableArt(g, c, tx, ty, th, len) {
     }
     g.restore();
   } else if (c.k === 'ball') {
-    const b = at(1 - 22 / len);
-    wire(A, b, 3.6);
+    const [to, b] = short(22);
+    wire(to, 3.6);
     ell(g, INKD, b[0], b[1], 10.4, 10.4);
     ell(g, '#3a3632', b[0], b[1], 9, 9);
     ell(g, 'rgba(255,236,200,.3)', b[0] - 3, b[1] - 3, 4, 3);
@@ -1059,28 +1084,42 @@ function cableArt(g, c, tx, ty, th, len) {
     hook(ex, ey);
   }
 }
-function drawCables(g, gr, was, u) {
+// Each cable's rope (hookart.js), stepped by the clock: hung from its trolley, its end pulled to where the rules swing it, pinned at your
+// hands on the one you hang from.
+let ropes = null;
+let ropeNow = 0;
+function drawCables(g, gr, was, u, now) {
   const thOf = (k) => {
     const a = gr?.c?.[k] ?? 0;
     const b = was?.c?.[k];
     return (b === undefined || Math.abs(a - b) > 300 ? a : b + (a - b) * u) / 1000;
   };
   const ty = GIRDER.y1 + 14;
+  let dt = now - ropeNow;
+  ropeNow = now;
+  if (!ropes || !(dt > 0) || dt > 250) {
+    ropes = CABLES.map((c) => newRope(c.x, ty, CR + c.L - ty));
+    dt = ROPE_SUB;
+  }
+  const subs = Math.min(4, Math.max(1, Math.round(dt / ROPE_SUB)));
   CABLES.forEach((c, k) => {
     const th = thOf(k);
-    const ex = c.x + Math.sin(th) * c.L;
-    const ey = CR + Math.cos(th) * c.L;
-    const lx = LAMPS.reduce((m, [x]) => (Math.abs(x - ex) < Math.abs(m - ex) ? x : m), LAMPS[0][0]);
-    const off = Math.max(-24, Math.min(24, (ex - lx) * 0.12));
-    seg(g, 'rgba(0,0,0,.16)', 3, [[c.x + off * 0.3, ty + 6], [ex + off, ey + 14]]);
+    const C = CR + c.L - ty;
+    // The rules hang it from the crown; drawn from its trolley.
+    if (gr?.o === k) {
+      const r = was?.o === k ? was.r + (gr.r - was.r) * u : gr.r;
+      const hx = Math.sin(th) * r;
+      const hy = CR + Math.cos(th) * r - ty;
+      ropeStep(ropes[k], c.x, ty, C, ropePins(c.x, ty, C, Math.atan2(hx, hy), Math.hypot(hx, hy)), null, subs);
+    } else ropeStep(ropes[k], c.x, ty, C, new Map([[0, [c.x, ty]]]), [c.x + Math.sin(th) * c.L, CR + Math.cos(th) * c.L], subs);
   });
-  CABLES.forEach((c, k) => {
-    const th = thOf(k);
-    // The rules hang it from the crown; drawn from its trolley to the same end.
-    const ex = c.x + Math.sin(th) * c.L;
-    const ey = CR + Math.cos(th) * c.L;
-    cableArt(g, c, c.x, ty, Math.atan2(ex - c.x, ey - ty), Math.hypot(ex - c.x, ey - ty));
+  ropes.forEach((rope, k) => {
+    const e = rope[rope.length - 1];
+    const lx = LAMPS.reduce((m, [x]) => (Math.abs(x - e.x) < Math.abs(m - e.x) ? x : m), LAMPS[0][0]);
+    const off = Math.max(-24, Math.min(24, (e.x - lx) * 0.12));
+    seg(g, 'rgba(0,0,0,.16)', 3, rope.map((p, i) => [p.x + (off * (0.3 + (0.7 * i) / (rope.length - 1))), p.y + 6 + (8 * i) / (rope.length - 1)]));
   });
+  CABLES.forEach((c, k) => cableArt(g, c, ropes[k]));
 }
 
 // The forklift, the racks, the junk, the men, the end door, the reward room: garagelive.js (Dec 10, later).
@@ -1103,7 +1142,7 @@ function driverArt(awake) {
 // Behind the train: the room (stamped chunk by chunk).
 export function drawGarageBack(g, px, seen) {
   sharp(g);
-  if (!seen(px - 20, px + OUT + 20)) return;
+  if (!seen(px + L0 - 20, px + OUT + 20)) return;
   for (let n = 0; C0 + n * CHUNK < OUT + 20; n++) if (seen(px + C0 + n * CHUNK, px + C0 + (n + 1) * CHUNK)) put(g, backChunk(n), px, SILL);
 }
 // In front of the train: the slab's front and its footing; then what moves: the mechanic, the cables, then garagelive.js's.
@@ -1112,7 +1151,7 @@ let grWas = null;
 let grAt = 0;
 export function drawGarageFront(g, px, gr, seen, now) {
   sharp(g);
-  if (!seen(px - 20, px + OUT + 20)) return;
+  if (!seen(px + L0 - 20, px + OUT + 20)) return;
   put(g, frontArt(), px, SILL);
   g.save();
   g.translate(px, SILL);
@@ -1120,7 +1159,7 @@ export function drawGarageFront(g, px, gr, seen, now) {
   g.drawImage(driverArt(!!gr?.a), MECHANIC_X - 52, -86, 120, 100);
   // The cables, eased between the rules' steps.
   if (gr !== grNow) [grWas, grNow, grAt] = [grNow, gr, now];
-  drawCables(g, gr, grWas, Math.min(1, (now - grAt) / (1000 / 30)));
+  drawCables(g, gr, grWas, Math.min(1, (now - grAt) / (1000 / 30)), now);
   drawLive(g, gr, now);
   g.restore();
 }
@@ -1172,7 +1211,7 @@ const LQ = 0.25;
 // Dec 9: the play line's ambient raised toward the War Room's (84,82,104); was 50,53,68, which turned the left half to mud.
 const AMB = 'rgb(78,77,96)';
 // Dec 10: down to the dock's floor.
-const LIGHT_BOX = [-10, CR - 90, OUT + 20, -CR + 90 + 60 + BAY.dock.d + 20];
+const LIGHT_BOX = [L0 - 30, CR - 90, OUT + 40 - L0, -CR + 90 + 60 + BAY.dock.d + 20];
 const lightArt = (add) =>
   baked(`gl${add ? 'a' : 'm'}`, LIGHT_BOX, (g) => {
     const [x0, y0, w, h] = LIGHT_BOX;
@@ -1182,7 +1221,7 @@ const lightArt = (add) =>
     g.fillStyle = add ? '#000' : vgrad(g, y0, y0 + h, [[0, 'rgb(26,28,42)'], [at(-470), 'rgb(50,52,70)'], [at(-80), AMB], [at(14), 'rgb(72,70,86)'], [1, 'rgb(38,38,50)']]);
     g.fillRect(x0, y0, w, h);
     if (!add) {
-      g.fillStyle = hgrad(g, x0, 220, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
+      g.fillStyle = hgrad(g, x0, x0 + 230, [[0, 'rgba(0,0,0,.15)'], [1, 'rgba(0,0,0,0)']]);
       g.fillRect(x0, y0, 230, h);
       g.fillStyle = hgrad(g, W - 160, W + 10, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.35)']]);
       g.fillRect(W - 160, y0, 170, h);
@@ -1254,7 +1293,7 @@ const lightArt = (add) =>
 // Over the world: the light map (multiplied over the room and everyone in it), the bulbs, beams, the forklift's beacon and headlamp, a
 // warm rim on you. Clipped by the page to the room's own box.
 export function drawGarageLight(g, px, gr, view, now, you) {
-  if (px > view.l + view.w + 40 || px + OUT < view.l - 40) return;
+  if (px + L0 > view.l + view.w + 40 || px + OUT < view.l - 40) return;
   for (const add of [false, true]) {
     g.save();
     g.globalCompositeOperation = add ? 'lighter' : 'multiply';
@@ -1284,5 +1323,11 @@ export function drawGarageLight(g, px, gr, view, now, you) {
   g.restore();
 }
 // The room's box for the light (local x0, y0, w, h): what station.js cuts out of the station's own light.
-export const GARAGE_LIT = [4, CR - 90, OUT - 4, -CR + 90 + FRONT + 18 + BAY.dock.d + 24];
+// Dec 12 (rate: a hard-edged dark box on the car running under the room's near end): down to the slab's foot only, deeper over the dock;
+// from the loading mouth's tunnel face, so its passage is lit as one (a seam where the station's light met the room's).
+const DEEP = BAY.dock.x0 - 40;
+export const GARAGE_LIT = [
+  [L0 - 26, CR - 90, DEEP - L0 + 26, -CR + 90 + FRONT + 18],
+  [DEEP, CR - 90, OUT - DEEP, -CR + 90 + FRONT + 18 + BAY.dock.d + 24],
+];
 export const garageEnd = OUT;

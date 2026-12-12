@@ -8,6 +8,23 @@ export const easeOut = (u) => 1 - (1 - u) ** 3;
 export const easeIn = (u) => u * u * u;
 export const easeIO = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 export const clamp01 = (u) => Math.max(0, Math.min(1, u));
+// A rifle's laser (Dec 12, Adrian: always straight out of the barrel, never bent onto a mark or left hanging where a body was): from the
+// muzzle m along the barrel's unit direction d, it stops on the first of `hits` ([x, y, r]: a body, a rope, a surface) its line passes
+// within r of, else runs on `far`. Returns [x, y, hit].
+export function laserRay(m, d, hits = [], far = 1400) {
+  let best = far;
+  let hit = false;
+  for (const [x, y, r] of hits) {
+    const px = x - m[0];
+    const py = y - m[1];
+    const along = px * d[0] + py * d[1];
+    if (along > 0 && along < best && Math.abs(px * d[1] - py * d[0]) <= r) {
+      best = along;
+      hit = true;
+    }
+  }
+  return [m[0] + d[0] * best, m[1] + d[1] * best, hit];
+}
 export const mix = (a, b, u) => a + (b - a) * u;
 export const span = (t, a, b) => clamp01((t - a) / (b - a));
 // The line on screen (a film's subtitle or a bubble) and how long it has left, so J can skip it in any film (Adrian, Nov 20: J skips the
@@ -331,4 +348,101 @@ export function yellowArrow(g, x, y, now, a = 1) {
   g.fill();
   g.restore();
   return b;
+}
+
+// ---------- Things that grow (from sewer.js, Dec 12; olddrain.js's bank uses them too) ----------
+// A bush: a rounded mass of leaf clumps (never spiky), the shade under it, the moon's side lighter, snow on the higher clumps.
+export function bush(g, x, y, w, h, col, r, o = {}) {
+  // The outline: many small lobes round a dome, each its own size, so the edge is soft and broken like leaves, not a pile of stones.
+  const n = 7 + Math.floor(w / 9);
+  const lobes = [];
+  for (let k = 0; k < n; k++) {
+    const a = Math.PI + (k / (n - 1)) * Math.PI + (r() - 0.5) * 0.2;
+    const rr = (w / n) * (0.9 + r() * 0.9) + 2;
+    lobes.push([x + Math.cos(a) * w * 0.44, y - h * 0.18 + Math.sin(a) * h * 0.78 + rr * 0.35, rr]);
+  }
+  g.fillStyle = col;
+  g.beginPath();
+  g.ellipse(x, y - h * 0.32, w * 0.46, h * 0.36, 0, 0, TAU);
+  g.fill();
+  for (const [bx, by, rr] of lobes) {
+    g.beginPath();
+    g.arc(bx, by, rr, 0, TAU);
+    g.fill();
+  }
+  // Inner clumps a shade darker down and left, so it has depth inside.
+  g.fillStyle = 'rgba(0,0,0,.22)';
+  for (let k = 0; k < 4; k++) {
+    g.beginPath();
+    g.arc(x - w * 0.2 + r() * w * 0.3, y - h * (0.15 + r() * 0.3), h * (0.16 + r() * 0.12), 0, TAU);
+    g.fill();
+  }
+  // A few bare twigs out of the top, bent.
+  g.strokeStyle = col;
+  g.lineWidth = Math.max(0.8, w * 0.012);
+  for (let k = 0; k < 2 + (w > 60 ? 2 : 0); k++) {
+    const [bx, by, rr] = lobes[1 + Math.floor(r() * (lobes.length - 2))];
+    const a = -Math.PI / 2 + (r() - 0.5) * 1.6;
+    const l = rr * (1 + r() * 1.2);
+    g.beginPath();
+    g.moveTo(bx, by - rr * 0.5);
+    g.quadraticCurveTo(bx + Math.cos(a) * l * 0.5 + 3, by - rr * 0.5 + Math.sin(a) * l * 0.5, bx + Math.cos(a) * l, by - rr * 0.5 + Math.sin(a) * l);
+    g.stroke();
+  }
+  // The moon's side (up and right) on the right-hand lobes, then the shade low down.
+  g.fillStyle = `rgba(150,172,214,${o.lit ?? 0.1})`;
+  for (const [bx, by, rr] of lobes) {
+    if (bx < x - w * 0.1) continue;
+    g.beginPath();
+    g.arc(bx + rr * 0.2, by - rr * 0.2, rr * 0.7, -2.1, 0.2);
+    g.closePath();
+    g.fill();
+  }
+  g.fillStyle = 'rgba(0,0,0,.32)';
+  g.beginPath();
+  g.ellipse(x, y - h * 0.08, w * 0.47, h * 0.13, 0, 0, TAU);
+  g.fill();
+  // Snow: thin crescents on the higher lobes only, each its own width, lying in the lobe's top.
+  if (o.snow) {
+    g.fillStyle = o.snow;
+    for (const [bx, by, rr] of lobes) {
+      if (by > y - h * 0.62 || r() > (o.snowK ?? 0.6) * 0.7) continue;
+      const a0 = Math.PI + 0.55 + r() * 0.5;
+      const a1 = a0 + 0.6 + r() * 0.9;
+      const th = rr * (0.1 + r() * 0.12);
+      g.beginPath();
+      g.arc(bx, by, rr + 0.5, a0, a1);
+      g.arc(bx, by + th, rr, a1, a0, true);
+      g.closePath();
+      g.fill();
+    }
+  }
+}
+// A fir: drooping tiers, snow along their tops.
+export function fir(g, x, y, h, col, snow) {
+  const w = h * 0.4;
+  g.fillStyle = col;
+  g.fillRect(x - h * 0.025, y - h * 0.14, h * 0.05, h * 0.14);
+  for (let k = 0; k < 4; k++) {
+    const ty = y - h * 0.1 - k * h * 0.2;
+    const tw = w * (1 - k * 0.22);
+    const pk = ty - h * 0.36;
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(x - tw, ty);
+    g.quadraticCurveTo(x - tw * 0.35, ty - h * 0.1, x, pk);
+    g.quadraticCurveTo(x + tw * 0.35, ty - h * 0.1, x + tw, ty);
+    g.quadraticCurveTo(x, ty - h * 0.06, x - tw, ty);
+    g.fill();
+    if (snow) {
+      g.strokeStyle = snow;
+      g.globalAlpha = 0.55;
+      g.lineWidth = Math.max(0.6, h * 0.012);
+      g.beginPath();
+      g.moveTo(x + tw * 0.92, ty - 0.5);
+      g.quadraticCurveTo(x + tw * 0.35, ty - h * 0.1, x + 1, pk + 2);
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+  }
 }

@@ -228,7 +228,7 @@ function notice(s, b, id) {
 function lineBlocked(s, fromX, toX, y) {
   const lo = Math.min(fromX, toX);
   const hi = Math.max(fromX, toX);
-  return s.falls.some((f) => f.x > lo && f.x < hi) || s.walls.some((w) => w.x > lo && w.x < hi && y > w.y - WALL_H && y < w.y) || s.screens.some((c) => c.hp > 0 && c.x > lo && c.x < hi && y > c.y - SCREEN_H && y < c.y);
+  return s.walls.some((w) => w.x > lo && w.x < hi && y > w.y - WALL_H && y < w.y) || s.screens.some((c) => c.hp > 0 && c.x > lo && c.x < hi && y > c.y - SCREEN_H && y < c.y);
 }
 
 function readThreats(s, p, b) {
@@ -251,7 +251,7 @@ function readThreats(s, p, b) {
   for (const w of s.waves) if (w.o !== p.id && !w.hit.includes(p.id) && notice(s, b, w.id)) add({ kind: 'wave', x: w.x, y: w.y, vx: w.vx, ttl: w.t, cost: HIT_WEIGHT.wave, push: Math.sign(w.vx) });
   for (const w of s.storms) if (w.o !== p.id && notice(s, b, w.id)) add({ kind: 'storm', x: w.x, y: w.y, vx: w.vx, ttl: w.t, cost: HIT_WEIGHT.storm, push: Math.sign(w.vx) });
   // A gift isn't worth following bounce by bounce: it slows quickly and its blast is 200 wide.
-  for (const g of s.gifts) if (g.o !== p.id && notice(s, b, g.id)) add({ kind: 'gift', x: g.x + g.vx * g.t * 0.5, y: g.y, ttl: g.t, cost: HIT_WEIGHT.gift, push: 0 });
+  for (const g of s.gifts) if (g.o !== p.id && notice(s, b, g.id)) add({ kind: 'gift', x: g.x + g.vx * g.t * 0.5, y: g.y, ttl: g.t, r: g.r, cost: HIT_WEIGHT.gift, push: 0 });
   for (const d of s.dogs) if (d.o !== p.id && notice(s, b, d.id) && within(d.x, d.y, 300)) add({ kind: 'dog', x: d.x, y: d.y, ttl: d.t, cost: HIT_WEIGHT.dog, push: d.f });
   for (const t of s.traps) if (t.o !== p.id && t.g && notice(s, b, t.id) && within(t.x, t.y, 200)) add({ kind: 'trap', x: t.x, y: t.y, r: t.r ?? TRAP_REACH, ttl: 999, cost: HIT_WEIGHT.trap, push: 0 });
   for (const o of s.players) {
@@ -293,7 +293,7 @@ function threatHits(th, q, t, half, height) {
     case 'vac':
       return Math.hypot(q.x - th.x, q.y - th.y) <= VAC_RADIUS;
     case 'gift':
-      return t === th.ttl && Math.hypot(q.x - th.x, q.y - height / 2 - th.y) <= GIFT_RADIUS;
+      return t === th.ttl && Math.hypot(q.x - th.x, q.y - height / 2 - th.y) <= (th.r ?? GIFT_RADIUS);
     case 'dog':
       // A dog runs at you, so anywhere close enough for it to reach by then counts.
       return Math.abs(q.x - th.x) < DOG_REACH + t * 5 && Math.abs(q.y - th.y) < 40 && t < 12;
@@ -494,7 +494,7 @@ function chooseSkill(s, p, b, foe, info, kind, cd) {
   if (L.defend) {
     if (danger) {
       if (kind === AQUILLES || kind === ILLUSIONIST || kind === SPRINTER || kind === SHADE) return 0;
-      if ((kind === BOURBON || kind === HANDLER || kind === SEEDEA) && shot) return faceThreat;
+      if ((kind === BOURBON || kind === HANDLER) && shot) return faceThreat;
       if (kind === SHIFTER && info.threat.kind === 'shot' && p.g) return 0;
     }
     if (kind === TETHER && (info.doomed || danger) && s.players.some((o) => o.id !== p.id && o.lives > 0 && o.iv === 0 && o.i === 0 && !(o.gd > 0))) return 0;
@@ -547,7 +547,8 @@ function chooseSkill(s, p, b, foe, info, kind, cd) {
     case SHADE:
       return across < 320 && up < 60 && !L.defend ? 0 : null;
     case SEEDEA:
-      return !L.defend && across > 90 && across < 400 && up < 60 ? face : null;
+      // Bubble Lift (Dec 13): the pad goes down 72 ahead, so in the path of a foe close on the same floor; or under her to ride up away.
+      return L.defend ? 0 : across > 40 && across < 150 && up < 24 ? face : null;
     case CASSIO:
       return across > 180 && across < 800 ? face : null;
     case DEXTAR:

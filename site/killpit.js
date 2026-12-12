@@ -24,6 +24,7 @@ import { drawTop } from './depth.js';
 import { groundTop, TF } from './larchground.js';
 import { RISE_DX, RISE_DY } from './larchmap.js';
 import { PIT_STAIR, PIT_STEP } from './mossmap.js';
+import { PIT_DX, PIT_LIFT, PIT_SEAM, PIT_FADE, PIT_STEPS } from './rootmap.js';
 import { lyingCroc } from './pitcroc.js';
 
 const PI = Math.PI;
@@ -80,7 +81,8 @@ export const LIP_L = -90;
 export const LIP_R = 1050;
 // Dec 9: the left bluff moved DXL left (its art drawn at LIP_L, shifted); LEFT is where the pit now ends on the left.
 // Dec 10 (Adrian: the run was too long; his "feeding chute" way in): 2600 to 1400.
-export const DXL = -1400;
+// Dec 12: 1640, room on the lip for Emman's scaffold down the face (rootmap.js PIT_STEPS), the wallow's crocs where they were.
+export const DXL = -1640;
 export const LEFT = LIP_L + DXL;
 const FAR = 190;
 const NEAR = -80;
@@ -881,10 +883,12 @@ function stage(g, pl, seed, kind) {
   const r = seeded(seed);
   const xs = [pl.x + 7, pl.x + pl.w - 7];
   // The back legs, the back brace, then what hangs at the back.
-  for (const x of xs) pole(g, x, pl.y, ZB, 6);
-  const [b0, b1] = [pr(xs[0], pl.y + 14, ZB), pr(xs[1], TRENCH - 30, ZB)];
+  // `foot`: a stage stood on a crib below (Dec 12, the scaffold) instead of the trench.
+  const foot = pl.foot ?? TRENCH;
+  for (const x of xs) pole(g, x, pl.y, ZB, 6, foot);
+  const [b0, b1] = [pr(xs[0], pl.y + 14, ZB), pr(xs[1], foot - 30, ZB)];
   beam(g, b0[0], b0[1], b1[0], b1[1], 3.4, rgb(WOOD.mid));
-  const [c0, c1] = [pr(xs[1], pl.y + 14, ZB), pr(xs[0], TRENCH - 30, ZB)];
+  const [c0, c1] = [pr(xs[1], pl.y + 14, ZB), pr(xs[0], foot - 30, ZB)];
   beam(g, c0[0], c0[1], c1[0], c1[1], 3.4, rgb(WOOD.mid));
   if (kind === 'hide') {
     // A hide laced into a pole frame under the deck's back.
@@ -915,7 +919,7 @@ function stage(g, pl, seed, kind) {
     }
   }
   // The front legs, their knee braces, the deck.
-  for (const x of xs) pole(g, x, pl.y, ZF, 7);
+  for (const x of xs) pole(g, x, pl.y, ZF, 7, foot);
   for (const [x, d] of [[xs[0], 1], [xs[1], -1]]) {
     const [k0, k1] = [pr(x, pl.y + 36, ZF), pr(x + d * 26, pl.y + 9, ZF)];
     beam(g, k0[0], k0[1], k1[0], k1[1], 3, rgb(WOOD.lite));
@@ -1203,15 +1207,23 @@ function trenchFloor(g) {
 // crib banks, a drying stage, a felled stump: the way up out of the mud to the arena's left bank. Art only (the film's), not floors in
 // the fight. Painted as the arena's own are, about XJ in true perspective and moved to their place, which keeps the lean there.
 // Dec 10: only the stump the snapped tree's butt still rests on (`fallenTree`), the way up out of the mud.
-export const WEST = [{ x: -80, y: 462, w: 50, kind: 'stump' }];
+// Dec 12: and Emman's scaffold down the left bluff's face, the way down from Area 7's road (rootmap.js PIT_STEPS), its lantern on the top
+// stage so the climb shows in the gloom.
+export const WEST = [{ x: -80, y: 462, w: 50, kind: 'stump' }, ...PIT_STEPS];
 function westBlock(g, pl, seed) {
   const v = { ...pl, x: XJ - pl.w / 2 };
   g.save();
   g.translate(pl.x - v.x, 0);
   trueP = true;
   if (pl.kind === 'bank') bank(g, v, seed);
-  else if (pl.kind === 'stage') stage(g, v, seed, 'fish');
+  else if (pl.kind === 'stage') stage(g, v, seed, pl.lamp ? 'hide' : 'fish');
   else stump(g, v, seed);
+  if (pl.lamp) {
+    const [ax, ay] = pr(v.x + v.w - 12, pl.y + 26, ZF - 2);
+    seg(g, '#2a2624', 0.8, [[ax, ay - 26], [ax, ay - 16]]);
+    lantern(g, ax, ay, true);
+    LANTERNS.push([ax + pl.x - v.x, ay]);
+  }
   trueP = false;
   g.restore();
 }
@@ -1711,107 +1723,7 @@ function westLamps(g) {
   lantern(g, tx + 13, ty + 30, true);
   LANTERNS.push([tx + 13, ty + 30]);
 }
-// Emman's feeding chute (Dec 10, Adrian's way in for "The Wallow"): a hollow log run down through the left bluff from a hole on the lip
-// (a mat of leaves over it, perch.js) and out through the face over the wallow, where his crocs wait to be fed. Its mouth: the log's end
-// standing out of the face, black inside, slime on its lip, a wet streak down the face under it, earth packed round it, his lantern on
-// a peg beside it. Drawn in the left bluff's own perspective (inside its DXL move). Mine, unseen.
-export const CHUTE = { x: LEFT + 22, y: 446, r: 20 };
-function chuteMouth(g) {
-  const r = seeded(4242);
-  const cx = CHUTE.x - DXL;
-  const cy = CHUTE.y;
-  const R = CHUTE.r;
-  const xi = cx - 30;
-  const xo = cx + 4;
-  const ring = (x, k = 1, n = 28) => Array.from({ length: n }, (_, i) => {
-    const t = (i / n) * TAU;
-    return pr(x, cy + R * k * Math.sin(t), R * k * Math.cos(t));
-  });
-  const ink = 'rgba(20,14,10,.9)';
-  // The wet streak down the face under it: slime green under the lip, dark and wet to the toe, a fan of it on the scree.
-  const [sx, sy] = pr(cx - 4, cy + R, 0);
-  const [bx, by] = pr(cx - 2, TRENCH + 2, 0);
-  shape(g, [[sx - 11, sy - 3], [sx + 8, sy - 3], [bx + 18, by], [bx - 16, by]], 'rgba(12,16,8,.42)');
-  shape(g, [[sx - 6, sy], [sx + 5, sy], [bx + 7, by - 4], [bx - 7, by - 4]], 'rgba(54,74,34,.5)');
-  seg(g, 'rgba(150,170,120,.22)', 0.8, [[sx - 1, sy + 2], [bx + 1, by - 6]]);
-  // A shadow the log throws on the face under it.
-  ell(g, 'rgba(10,8,6,.38)', cx - 10, cy + R + 4, 22, 6);
-  // The log's side: the hull of its two end rings, bark shaded round (lit on top, dark under), ridges along it.
-  const A = ring(xi);
-  const B = ring(xo);
-  const H = hull([...A, ...B]);
-  shape(g, H, rgb(BARK[1]));
-  g.save();
-  path(g, H);
-  g.clip();
-  const band = (t0, t1, c) => {
-    const P = [];
-    for (let i = 0; i <= 8; i++) P.push(pr(xi, cy + R * Math.sin(mix(t0, t1, i / 8)), R * Math.cos(mix(t0, t1, i / 8))));
-    for (let i = 8; i >= 0; i--) P.push(pr(xo, cy + R * Math.sin(mix(t0, t1, i / 8)), R * Math.cos(mix(t0, t1, i / 8))));
-    shape(g, P, c);
-  };
-  band(-2.2, -1.1, rgb(BARK[2], 0.8));
-  band(-1.9, -1.45, rgb(BARK[3], 0.35));
-  band(0.6, 1.9, rgb(BARK[0], 0.75));
-  for (let k = 0; k < 9; k++) {
-    const t = -2.4 + r() * 4.2;
-    const a = pr(xi + r() * 6, cy + R * Math.sin(t), R * Math.cos(t));
-    const b = pr(xo - r() * 6, cy + R * Math.sin(t + (r() - 0.5) * 0.3), R * Math.cos(t));
-    seg(g, rgb(r() < 0.5 ? BARK[0] : BARK[3], 0.5), 0.9, [a, b]);
-  }
-  // Moss along its top where the wet runs off the face.
-  for (let k = 0; k < 5; k++) {
-    const [mx, my] = pr(xi + 4 + r() * 22, cy - R + 1, (r() - 0.5) * R);
-    ell(g, rgb(blend(MOSS[0], MOSS[1], r()), 0.85), mx, my, 4 + r() * 4, 1.6 + r());
-  }
-  g.restore();
-  g.strokeStyle = ink;
-  g.lineWidth = 1.1;
-  path(g, H);
-  g.stroke();
-  // Earth packed round where it comes out, clods and stones on it, a root curling over.
-  for (let k = 0; k < 14; k++) {
-    const t = r() * TAU;
-    const [ex, ey] = pr(xi + 2, cy + (R + 3) * Math.sin(t), (R + 3) * Math.cos(t));
-    ell(g, rgb(blend(EARTH.dark, EARTH.earth, r())), ex, ey, 4 + r() * 4, 2.6 + r() * 2);
-  }
-  for (let k = 0; k < 4; k++) {
-    const t = -PI / 2 + (r() - 0.5) * 2;
-    const [ex, ey] = pr(xi + 4, cy + (R + 5) * Math.sin(t), (R + 5) * Math.cos(t));
-    const w = 3 + r() * 2.5;
-    drawStone(g, ex, ey, w, w * 0.65, blend(J.STONE[1], J.STONE[2], r()), r);
-  }
-  {
-    const [ax, ay] = pr(xi - 2, cy - R - 10, -4);
-    const [cx2, cy2] = pr(cx + 2, cy - R - 16, 0);
-    const [ex, ey] = pr(cx + 8, cy - R - 2, 2);
-    curve(g, rgb(blend(BARK[0], [30, 22, 16], 0.5)), 2.4, ax, ay, cx2, cy2, ex, ey);
-    curve(g, rgb(BARK[2], 0.4), 0.8, ax, ay - 1, cx2, cy2 - 1, ex, ey - 1);
-  }
-  // Its end: the cut ring (worn dark and slick), then the black inside, slime on the bottom lip and a drip off it.
-  shape(g, B, rgb(blend(WOOD.mid, [40, 34, 22], 0.35)));
-  shape(g, ring(xo, 0.86), rgb(blend(WOOD.dark, [30, 40, 20], 0.3)));
-  shape(g, ring(xo, 0.74), '#080605');
-  g.strokeStyle = ink;
-  g.lineWidth = 1;
-  path(g, B);
-  g.stroke();
-  const lip = Array.from({ length: 9 }, (_, i) => {
-    const t = PI / 2 - 0.9 + (i / 8) * 1.8;
-    return pr(xo + 0.5, cy + R * 0.8 * Math.sin(t), R * 0.8 * Math.cos(t));
-  });
-  seg(g, 'rgba(84,104,52,.85)', 2.2, lip);
-  seg(g, 'rgba(170,186,130,.35)', 0.7, lip.map(([x, y]) => [x, y - 0.8]));
-  const [dx, dy] = lip[4];
-  seg(g, 'rgba(110,128,80,.6)', 1.1, [[dx, dy], [dx + 0.6, dy + 7]]);
-  ell(g, 'rgba(120,140,90,.6)', dx + 0.6, dy + 8, 1.2, 1.5);
-  // His lantern on a peg in the face above it, so you see the mouth in the gloom (light map).
-  const [px, py] = pr(cx - 20, cy - R - 30, -6);
-  seg(g, rgb(WOOD.dark), 2.4, [[px - 6, py + 1], [px + 8, py - 1]]);
-  seg(g, '#2a2624', 0.8, [[px + 6, py], [px + 6, py + 8]]);
-  lantern(g, px + 6, py + 24, true);
-  LANTERNS.push([px + 6 + DXL, py + 24]);
-}
+// (Emman's feeding chute in the left bluff's face, Dec 10, gone Dec 12 with the walk in: Area 7's road comes down his scaffold now.)
 // A tree snapped off at the stump by the near water's edge (Dec 10, "The Wallow"'s way up, Adrian's tree): its butt still on the stump,
 // its crown's end sunk in the mud to the left; you run up it out of the wallow and jump from its butt for the arena's left bank. Its
 // centre line from (x0, y0) to (x1, y1), r0 to r1 round. Bark shaded round as the jungle's trunks (lit on top, dark under), ridges along
@@ -2900,7 +2812,6 @@ function paintWorld(g, side = 0) {
   lip(g, -1);
   toeDebris(g, -1);
   lipDress(g);
-  chuteMouth(g);
   trueP = false;
   g.restore();
   if (!side) lip(g, 1);
@@ -3075,8 +2986,9 @@ function lightWorld(W, q, l, t, tops = [...PLAT, ...WEST]) {
 
 // ---------- The bake ----------
 // Rootwater's sky and far layers as they are at its end (the pit stands past it): the jungle's.
-const OFF = J.END + 1400;
-const LIFT = 250;
+// Dec 12: Area 7's road now runs on into the pit (rootmap.js PIT_DX), so its back is seen from where the road has the pit.
+const OFF = PIT_DX;
+const LIFT = PIT_LIFT;
 // art.js bakeArena: g is the arena canvas, scaled and moved to the world; left, top, wide, tall the area it covers.
 export function bakeKillPit(g, view, left, top, wide, tall) {
   const q = g.getTransform().a || 1;
@@ -3142,54 +3054,89 @@ function bakeSide(side, q, left, top, wide, tall) {
   return { c: W, l: left, t: top, w: wide, h: tall };
 }
 // eye: what the camera shows (the lens's rect); road.land: its solid ground past the pit, [x0, x1, y, kind, ramp].
-export function drawPitRoad(g, road, eye, view, q, now) {
+// Rebaked for a new view size or a sharper quality; a step down keeps the sharper one (Dec 5: each step rebaked the whole pit mid-run).
+// Dec 12: Area 7's road bakes it ahead on the way to the pit (client.js `warmRootPit`).
+export function warmPitRoad(view, q) {
   const bq = Math.min(q, 1.5);
-  // Rebaked for a new view size or a sharper quality; a step down keeps the sharper one (Dec 5: each step rebaked the whole pit mid-run).
   const key = `${Math.round(view.w)},${Math.round(view.h)}`;
-  if (roadB?.key !== key || roadB.q < bq) {
-    const top = Math.min(-330, view.t - 80);
-    // From the film's left edge: it looks over the left lip in this same picture.
-    const l0 = Math.min(ROAD_L, VX - view.w / 2 - 80);
-    roadB = { key, q: bq, B: bakeSide(1, bq, l0, top, LIP_R + 140 - l0, 720 - top) };
+  if (roadB?.key === key && roadB.q >= bq) return roadB.B;
+  // (Dec 12: no higher than -330: the road's camera sits lower than the fight's, and a top keyed on it rebaked at the hand-off.)
+  const top = -330;
+  // From the film's left edge: it looks over the left lip in this same picture.
+  const l0 = Math.min(ROAD_L, VX - view.w / 2 - 80);
+  roadB = { key, q: bq, B: bakeSide(1, bq, l0, top, LIP_R + 140 - l0, 720 - top) };
+  return roadB.B;
+}
+// sky: false on Area 7's road, which draws its own back eased into this one (rootwater.js `drawRootBack`).
+export function drawPitRoad(g, road, eye, view, q, now, sky = true) {
+  warmPitRoad(view, q);
+  if (sky) {
+    g.save();
+    g.translate(-OFF, -LIFT);
+    drawRootBack(g, { l: eye.l + OFF, t: eye.t + LIFT, w: eye.w, h: Math.max(120, 215 - eye.t) }, now);
+    g.restore();
   }
-  g.save();
-  g.translate(-OFF, -LIFT);
-  drawRootBack(g, { l: eye.l + OFF, t: eye.t + LIFT, w: eye.w, h: Math.max(120, 215 - eye.t) }, now);
-  g.restore();
   const b = roadB.B;
   g.drawImage(b.c, b.l, b.t, b.w, b.h);
-  PIT_ROAD.stair?.(g, eye, now, false);
-  if (PIT_ROAD.draw) PIT_ROAD.draw(g, road, eye, now);
-  else drawGroundOf(g, road.land, 'pit', eye.l, eye.l + eye.w, now);
-  PIT_ROAD.stair?.(g, eye, now, true);
+  // Area 9's land and stair only on its own road: on Area 7's, drawGroundOf's cache sweep in the pit's numbers threw out all of
+  // Rootwater's back pictures every frame (Dec 12, the lag at its end).
+  if (sky) {
+    PIT_ROAD.stair?.(g, eye, now, false);
+    if (PIT_ROAD.draw) PIT_ROAD.draw(g, road, eye, now);
+    else drawGroundOf(g, road.land, 'pit', eye.l, eye.l + eye.w, now);
+    PIT_ROAD.stair?.(g, eye, now, true);
+  }
   drawPitLive(g, now);
 }
 // The film's west stretch (Dec 9): the world from WIDE_L to WEST_END, no sky (drawn over the page's picture of the pit, which has it
 // live), its right end faded out over the road picture's start, so the two never meet on a line. q as Area 9's (its reliefs are kept).
+// Dec 12: from where Area 7's road has the pit's picture start (rootmap.js PIT_SEAM), faded in over PIT_FADE there too; one bake for the
+// road and the film, kept (the road makes it as you come; the film's first frame reuses it).
 export const WEST_END = -560;
+export const WEST_L = PIT_SEAM - PIT_DX - PIT_FADE;
+const westBakes = new Map();
 export function bakePitWest(q) {
   const bq = Math.min(q, 1.5);
+  if (westBakes.has(bq)) return westBakes.get(bq);
   const top = -330;
-  const B = bakeSide(1, bq, WIDE_L, top, WEST_END - WIDE_L, 720 - top);
+  const B = bakeSide(1, bq, WEST_L, top, WEST_END - WEST_L, 720 - top);
   const g = B.c.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'destination-out';
-  const x0 = (WEST_END - 200 - WIDE_L) * bq;
+  const x0 = (WEST_END - 200 - WEST_L) * bq;
   g.fillStyle = hgrad(g, x0, B.c.width, [[0, 'rgba(0,0,0,0)'], [1, '#000']]);
   g.fillRect(x0, 0, B.c.width - x0, B.c.height);
+  // The ground fades in over Area 7's last rock (the two dissolve); what stands on the lip only after it, where Rootwater has nothing
+  // standing (over the rock its trees and bushes showed double). Between, the start slides over 40 rows, so no line runs across.
+  const yOf = (y) => (y - top) * bq;
+  const band = (y0, y1, from) => {
+    const a = from * bq;
+    const b = (from + PIT_FADE) * bq;
+    g.fillStyle = hgrad(g, a, b, [[0, '#000'], [1, 'rgba(0,0,0,0)']]);
+    g.fillRect(0, yOf(y0), b, yOf(y1) - yOf(y0));
+  };
+  const G0 = RIM - 44;
+  const G1 = RIM - 4;
+  band(top, G0, PIT_FADE);
+  for (let k = 0; k < 10; k++) band(mix(G0, G1, k / 10), mix(G0, G1, (k + 1) / 10), PIT_FADE * (1 - (k + 0.5) / 10));
+  band(G1, 720, 0);
   g.globalCompositeOperation = 'source-over';
+  westBakes.set(bq, B);
   return B;
 }
 // The fallen tree on its own layer, lit by the pit's light as if it were in the picture (Dec 10): Emman's film draws it after the crocs
 // behind it and before you. Returns { c, l, t, w, h } in world units.
+const treeBakes = new Map();
 export function bakeTree(q) {
+  if (treeBakes.has(q)) return treeBakes.get(q);
   const [l, t, w, h] = [TREE.x0 - 90, TREE.y1 - 80, TREE.x1 - TREE.x0 + 130, TRENCH + 24 - (TREE.y1 - 80)];
   const W = canvas(Math.max(1, Math.round(w * q)), Math.max(1, Math.round(h * q)));
   const wg = W.getContext('2d');
   wg.setTransform(q, 0, 0, q, -l * q, -t * q);
   fallenTree(wg);
   lightWorld(W, q, l, t);
-  return { c: W, l, t, w, h };
+  treeBakes.set(q, { c: W, l, t, w, h });
+  return treeBakes.get(q);
 }
 // Bourbon's stair (Area 9): each column as the pit's right pillar is painted (`pillar`), on its own layer, lit by the pit's own light
 // as if it stood there, cut off at the trench floor so it can come up out of it (watcher.js draws them risen as far as the film says).

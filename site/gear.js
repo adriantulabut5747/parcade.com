@@ -20,7 +20,7 @@ export const GEAR = [
   ['Rime', 'The Storm Horn', 'Whiteout', '25 s', ['Push', 'Control'], 'A slow blizzard rolls forward for 4 s, throwing back and slowing anyone it reaches, again and again.', 'Blow once. Winter answers.'],
   ['Tether', 'The Silk Spool', 'Zip Line', '20 s', ['Reach'], 'Web the nearest enemy wherever they are and zip to them. They’re webbed and slowed for 1 s.', 'However far they run.'],
   ['Shade', 'The Hush Bomb', 'Vanish', '25 s', ['Stealth'], 'Smoke, then invisible for 6 s. You fire a slow candle-snuff bolt that hits harder than a sniper round, and it shows you.', 'Seen once. Then not.'],
-  ['Seedea', 'The Tide Shell', 'Rising Tide', '20 s', ['Wall', 'Push'], 'A floor-to-sky waterfall for 7 s. No bullet gets through. Anyone near is carried up in a bubble and thrown out.', 'The sea keeps its promises.'],
+  ['Seedea', 'The Tide Shell', 'Bubble Lift', '20 s', ['Trap', 'Recovery'], 'A tide pool on the floor ahead for 7 s. It carries you up to the floor above. An enemy who steps in floats up sealed in a bubble for 1.4 s, helpless, and shots still move them.', 'The sea keeps its promises.'],
   ['Cassio', 'The Road King’s Key', 'Road King', '25 s', ['Speed'], 'Ride the bike almost twice as fast for 8 s. Press again to hurl it: whoever it hits is stunned for 1.5 s.', 'The bike is never far.'],
   ['Dextar', 'The Marked Blade', 'Marked Blade', '20 s', ['Teleport'], 'A huge knife crosses the map and marks the first enemy. Press again within 5 s to appear behind them and stun them.', 'Where it lands, he follows.'],
   ['VI', 'The Vortex Charge', 'Mind Vortex', '20 s', ['Pull'], 'A grenade opens a huge vortex on the floor that drags enemies in and slows them for 2 s. A dash breaks free.', 'Everything falls inward.'],

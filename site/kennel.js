@@ -673,17 +673,15 @@ export function kennelProps(g) {
 }
 export const PROPS_BOX = [X(-520), F - 70, 520, 84];
 
-// The light map's lamps here (clockart.js `lights`): the one warm lamp over the chair, a cold bulb on the left, a little on your cage so
-// you're seen, the men in a cold wash, The rest is the dark.
+// The light map's lamps here (clockart.js `lights`): the one warm lamp over the chair, a cold bulb on the left, the men in a cold wash.
+// The rest is the dark. Dec 12 (Adrian: "remove that light glow aura on my character ... Mae has it too"): the lamp on your cage and the
+// cold fill where Calli and Mae stand are gone.
 export function kennelLights() {
   return [
     { x: X(KB.chair), y: F + KB.lampY, fy: F - 4, pend: true, r: 180, ry: 150, rgb: '255,196,130', a: 1.15, beam: 0 },
     { x: X(KB.chair), y: F - 90, r: 230, ry: 120, rgb: '255,170,110', a: 0.35 },
     { x: X(-470), y: F - 170, r: 150, ry: 120, rgb: '140,165,210', a: 0.5 },
-    { x: X(0), y: F - 125, r: 140, ry: 110, rgb: '255,186,126', a: 0.42 },
     { x: X(-440), y: F - 160, r: 120, ry: 90, rgb: '130,155,200', a: 0.32 },
-    // Dec 12 (/rate: Calli and Mae stood in the room's darkest corner, hard to see): a cold fill low on the left bay's floor.
-    { x: X(-475), y: F - 50, r: 150, ry: 80, rgb: '140,160,205', a: 0.42 },
     { x: X(240), y: F - 170, r: 130, ry: 110, rgb: '255,180,120', a: 0.25 },
   ];
 }

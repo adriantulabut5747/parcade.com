@@ -166,7 +166,6 @@ const AREAS = [
       ['lobby1', 'Gold Hour', 'The Lobby, one of three (Dec 11): electric piano, upright bass, brushes, a vibraphone tune. 82 bpm, F, 94 s.'],
       ['lobby2', 'Long Table', 'The Lobby, one of three: a lute’s eighths, a frame drum, a horn on the tune, the cello after. 96 bpm, G, 80 s.'],
       ['lobby3', 'Lamplight', 'The Lobby, one of three: rubbed glass, a harp, the cello’s tune, then high glass. 70 bpm, E flat, 110 s.'],
-      ['menu', 'Procession', 'Menus after a fight (results). Also the cage room’s lit part. The Lobby’s until Dec 11.'],
     ],
   },
   {

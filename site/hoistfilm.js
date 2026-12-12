@@ -1187,7 +1187,7 @@ export function freightEntrance(stop, you, boss, card, met, name) {
       ['jets', AFTER() + E.JETS, () => play('chargeroar')],
       ['hland', HL(), () => (play('heavyland'), play('slamboom'), play('debris'), play('mechstep'), Fx.addShake(10), hallShock(BX, BY, 1), (trauma = 0.9), (holdUntil = NOW + 130), landHit())],
       ['stand', HL() + E.STAND + 200, () => (play('hiss'), play('clank'))],
-      ['card', HL() + E.CARD, () => (play('slam'), card(true))],
+      ['card', HL() + E.CARD, () => card(true)],
       ['cardoff', HL() + E.OFF, () => card(false)],
     ];
     // The disc's blows on the steel, as the rig found them: each its own ring, sparks thrown off the bite, a knock on the camera.

@@ -30,6 +30,7 @@ import { folkBody } from './folk.js';
 import { drawGun } from './heroes.js';
 import { drawBubble } from './art.js';
 import { mixPose, aimReach, muzzleOf, timeline, base, rifleHold, boltAt, aimFrom, figLayer, prepFig, putFig, ST, KIT, MUZ_L } from './lastcall.js';
+import { laserRay } from './paint.js';
 import { DW, DH, PHONE, TAU, canvas, seeded, clamp01, bump, ease, easeIn, easeOut, easeIO, glow, light, line, oval, ink, mix, span, lerpP, vgrad, hgrad, prompt, subtitle, readMs } from './film.js';
 
 const PI = Math.PI;
@@ -2309,8 +2310,10 @@ export function createDescent(name, onDone, diff, how) {
       if (y.gun && mark && !mark.hit && (ph === 'teachJ' || ph === 'fight') && now - turnAt > 200) {
         const m = muzzleOf(y.x, y.y, y.f, y.aim, y.reach, MUZ_L);
         const dot = [mark.x + mark.f * 2, mark.y - 26 + Math.sin(S.clock / 210) * 0.4];
-        line(g, 'rgba(255,60,50,.4)', 0.5, [m, dot]);
-        light(g, '255,70,60', dot[0], dot[1], 3.6, 0.85);
+        // Dec 12 (Adrian): straight out of your barrel; the dot only where it meets him.
+        const [ex, ey, hit] = laserRay(m, [Math.cos(y.aim) * Math.sign(y.f || 1), Math.sin(y.aim)], [[dot[0], dot[1], 12]]);
+        line(g, 'rgba(255,60,50,.4)', 0.5, [m, [ex, ey]]);
+        if (hit) light(g, '255,70,60', ex, ey, 3.6, 0.85);
       }
       // A thrown one's glint, way up, as he's gone.
       for (const w of twinkles) {

@@ -281,6 +281,31 @@ export const MEN = [
 export const FLAGS = [[790, 270 - RISE_LIFT], [CLIFF5.x1 - 70, CLIFF5.y]].concat([[3040, 445]].map(([x, y]) => [RX(x), RY(y)])).concat([[TX(4385), 380], [TX(6010), 284], [TX(7445), 160]], [[5790, 215]].map(([x, y]) => [RX(x), RY(y)]));
 export const START = { x: 480, y: 420 - RISE_LIFT };
 export const GOAL = { x: RX(6610), y: RY(170) };
+// Dec 12 (Adrian: "were extending rootwater ... so i walk to [Emman] and cutscene triggers, smoothly ... no cuts"; his pick: the way
+// down played): past the ferns the road carries on along the Kill Pit's left lip and down Emman's feeding scaffold, and his film takes over
+// from that frame. The pit keeps its own numbers (killpit.js): a road x is the pit's + PIT_DX, a road y the pit's + PIT_DY (its lip, 120,
+// is Rootwater's last ground, 130). Its picture is faded in over PIT_FADE up to PIT_SEAM, over Rootwater's last rock, so the two grounds dissolve into each other. Every number mine.
+export const PIT_DX = RW_END + 2370;
+export const PIT_DY = 10;
+// The pit's picture sees Rootwater's back from PIT_LIFT higher (killpit.js); the road eases into that on the lip (rootwater.js `pitK`).
+export const PIT_LIFT = 250;
+export const PIT_SEAM = RW_END + 10;
+export const PIT_FADE = 160;
+// The scaffold down the bluff's face, in the pit's numbers (killpit.js LEFT is -1730, DXL -1640): two of his cribs, a pole stage on
+// each, stepping down left, right, back left under the first, right again. The cribs first (the stages stand on them).
+export const PIT_STEPS = [
+  { x: -1722, y: 318, w: 102, kind: 'bank' },
+  { x: -1576, y: 390, w: 116, kind: 'bank' },
+  { x: -1722, y: 186, w: 102, kind: 'stage', foot: 318, lamp: true },
+  { x: -1576, y: 252, w: 116, kind: 'stage', foot: 390 },
+];
+// The lip's walk from Rootwater's last ground to the bluff's edge; a flag on it. Dec 12, later (Adrian: lag at the road's end; his pick: the
+// road ends on the lip): the goal near the bluff's edge, a wall at it; the scaffold is the film's (perch.js), no longer walked. The camera
+// stops a little past the edge.
+export const PIT_LIP = { x0: RW_END, x1: -1730 + PIT_DX, y: 120 + PIT_DY };
+export const PIT_FLAG = [PIT_LIP.x1 - 250, PIT_LIP.y];
+export const PIT_GOAL = { x: PIT_LIP.x1 - 70, y: PIT_LIP.y, r: 20 };
+export const PIT_END = PIT_LIP.x1 + 260;
 // The stilt lodge (the old road's lodge, kept): its door, its room (den.js), its chest. The cages you can open (shoot the latch).
 export const LODGE = { x: RX(1985), w: 132, door: RX(2030) };
 // Dec 8, later (Adrian: the ocelots out of the Green): the ocelot's cage at the nest tree's foot gone.

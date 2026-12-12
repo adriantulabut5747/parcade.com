@@ -1542,7 +1542,6 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
     });
     once('stance', T.STANCE[0] + 200, t, () => (play('knife'), play('cloth')));
     once('card', T.CARD, t, () => {
-      play('slam');
       setSong(stop.song ?? 'fight');
       card(true);
     });

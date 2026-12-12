@@ -843,6 +843,7 @@ const wearKey = (w) => `${w.cap}${w.eyes}${w.top}${w.bot}${w.cape}${w.back}`;
 export const LEATHER = CLOTHES.top.findIndex((c) => c.name === 'Crown Leather');
 export const DUSTER = CLOTHES.top.findIndex((c) => c.name === 'Leather Duster');
 const outfitOf = (w) => ({ bag: w.back ?? 0, leather: w.top === LEATHER ? 1 : w.top === DUSTER ? 2 : 0 });
+export const getWear = () => wear;
 export const setWear = (w) => {
   wear = w;
   red = true;
@@ -868,7 +869,8 @@ export const clothReady = (slot, i) => !!CLOTH_READY[slot] || !!READY_ONE[slot]?
 const CAPES = ['scarf', 'short', 'cloak'];
 // The cape and hat he has on: films (climb.js hero, drop.js) spread it over their own look so they show what he wears in the game.
 export const wornLook = () => ({ cape: CAPES[wear.cape] ?? 'scarf', cap: wear.cap === TRAPPER_HAT ? 'trapper' : wear.cap === FEDORA ? 'fedora' : 'beret' });
-const sniperLook = (o) => ({ color: red ? CAPE_RED : o.color, ...wornLook(), warm: !!o.warm });
+// `plain`: his own look whatever he wears (the bag's gear preview, Dec 12).
+const sniperLook = (o) => (o.plain ? { color: CAPE_RED, cape: 'scarf', cap: 'beret', warm: false } : { color: red ? CAPE_RED : o.color, ...wornLook(), warm: !!o.warm });
 // The same look for a film drawing him on the vector body (brutefilm.js "The Rocket", Dec 6), so he matches the stamped one.
 export const sniperLookOf = (o) => sniperLook(o);
 function sniper(g, o, bob, swing, air) {

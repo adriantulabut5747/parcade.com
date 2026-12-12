@@ -3,8 +3,8 @@
 // Bourbon's hall under its shaft of light; a boss with no poster yet stands in his game body as a stand-in (Adrian, Dec 10), on a plain
 // warm stage. Greyed under a red STRUCK once he's beaten. The look is the mockup's (mine, his OK to build); ink.css styles it.
 import { BOURBON, MAFIA, POACHER, SNIPER, TRAPPER } from './sim.js';
-import { drawHero } from './heroes.js';
-import { drawPoster, posterTop } from './poster.js';
+import { drawHero, getWear, setWear } from './heroes.js';
+import { GROUNDED, drawGrounded, drawPoster, groundedState, posterTop } from './poster.js';
 import { mechPortrait } from './mech.js';
 import { LIST, listNo } from './scene.js';
 
@@ -59,6 +59,43 @@ export function fillBossCard(card, hero, { dead = false, mech = false, color = '
 // Him in his stance, feet on the canvas's foot, filling its height; sized to the canvas's box on screen (it must be showing), at most 2
 // backing pixels a CSS pixel. flip turns him round (the card wants him facing in; the home's poster, facing you). stand: the plain standing
 // figure, not the poster stance (the Lobby's you, Dec 11).
+// You, grounded and idle (poster.js), on the player card and the Lobby's plinth: call it whenever the canvas shows or changes size.
+// It ticks about 15 times a second while the canvas is on screen and redraws only when the pose moves (a blink, a glance, the fidget)
+// or the box changes size, so most ticks draw nothing. wear: someone else's clothes for this canvas (heroes.js keeps one outfit).
+const idles = new WeakMap();
+export function idleYou(c, wear = null) {
+  let L = idles.get(c);
+  if (!L) idles.set(c, (L = { id: 0, key: '', last: 0 }));
+  L.wear = wear;
+  L.key = '';
+  const tick = (now) => {
+    L.id = 0;
+    if (!c.isConnected || !c.getClientRects().length) return;
+    L.id = requestAnimationFrame(tick);
+    if (now - L.last < 66) return;
+    L.last = now;
+    const st = groundedState(now);
+    const r = c.getBoundingClientRect();
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width * dpr));
+    const h = Math.max(1, Math.round(r.height * dpr));
+    const key = `${w}x${h} ${st.look} ${st.fid} ${st.blink}`;
+    if (key === L.key) return;
+    L.key = key;
+    if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
+    const g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, w, h);
+    // Fit the pose's box (feet to muzzle, pack to rifle) in the canvas, its middle on the canvas's middle.
+    const scale = Math.min((h * 0.97) / -GROUNDED.top, (w * 0.96) / (GROUNDED.right - GROUNDED.left));
+    const keep = L.wear && getWear();
+    if (keep) setWear({ ...keep, ...L.wear });
+    drawGrounded(g, { hero: SNIPER, color: '#ffc94d', x: w / 2 - scale * ((GROUNDED.left + GROUNDED.right) / 2), y: h * 0.985, scale }, st);
+    if (keep) setWear(keep);
+  };
+  if (!L.id) L.id = requestAnimationFrame(tick);
+}
+
 export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = false, stand = false } = {}) {
   c.style.transform = flip ? 'scaleX(-1)' : '';
   const r = c.getBoundingClientRect();

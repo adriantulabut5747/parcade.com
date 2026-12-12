@@ -98,11 +98,45 @@
       Fx.drawUmbrella(g, u, 0, 0, '#d8453a', T);
       Fx.drawUmbrella(g, u, 0, 0, '#d8453a', T + a);
     }));
-    if (gear === S.SEEDEA) [0, 3, 6, 9, 14].forEach((a, i) => put(i, 0.5, (g) => {
-      g.translate(0, -470);
-      Fx.drawFall(g, { t: S.FALL_STEPS - a, x: 0 }, 0, T);
-    }));
-    const eff = { [S.SHADE]: 'vanish', [S.ILLUSIONIST]: 'clones', [S.SNIPER]: 'equip', [S.SPRINTER]: 'speed', [S.SHIFTER]: 'shrink', [S.AQUILLES]: 'guard', [S.TETHER]: 'zip', [S.CASSIO]: 'mount', [S.DEXTAR]: 'knife', [S.SANTA]: 'lob', [S.POACHER]: 'lob', [S.VI]: 'lob', [26]: 'lob' }[gear];
+    if (gear === S.SEEDEA) [1, 4, 9, 60, 190, 205].forEach((a, i) => put(i, 1.4, (g) => Fx.drawFall(g, { t: S.FALL_STEPS - a, x: 0, y: 0 }, 0, T + a * 33)));
+    // Dec 13: someone sealed in her bubble, through its life (left 1 to 0), and someone in Rime's ice boots; then the pop and the shatter.
+    const held = (label, k, lefts, over) => {
+      const r = row(label, 340);
+      floor(r, 300);
+      lefts.forEach((left, i) => {
+        const o = { id: 300 + i, hero: i % 2 ? S.SNIPER : S.DEXTAR, color: '#3a7bd8', f: i % 2 ? -1 : 1, x: 0, y: 0, vx: 0, vy: 0, ground: k === 'ice', gun: S.PISTOL, alpha: 1, t: 0, j: 2, label: '', bubble: k === 'bub' };
+        for (let t = 0; t <= 600; t += 16) {
+          o.t = t + i * 400;
+          r.setTransform(1, 0, 0, 1, 0, 0);
+          r.clearRect(i * 240, 0, 240, 300);
+          r.setTransform(3, 0, 0, 3, 120 + i * 240, k === 'bub' ? 260 : 300);
+          stampHero(r, { ...o });
+        }
+        over(r, left, o.t);
+      });
+    };
+    if (gear === S.SEEDEA) held(`${gear} · sealed in the bubble, left 1 to 0`, 'bub', [0.99, 0.95, 0.7, 0.4, 0.15, 0.03], (g, left, t) => Fx.drawBubbleTrap(g, 0, 0, left, 0, t));
+    if (gear === S.RIME) held(`${gear} · ice boots, left 1 to 0`, 'ice', [0.99, 0.95, 0.7, 0.4, 0.25, 0.05], (g, left, t) => Fx.drawFrost(g, 0, 0, left, 1, t));
+    const burstRow = (label, fire, k = 2.4) => {
+      const e = row(label, 300);
+      floor(e, 240);
+      [30, 90, 160, 260, 400, 600].forEach((dt, i) => {
+        const now = performance.now();
+        fire();
+        const scrap = document.createElement('canvas').getContext('2d');
+        // Run it on a scrap canvas up to the moment, then draw only that frame.
+        const n = Math.round(dt / 16);
+        for (let j = 0; j < n; j++) Fx.drawEffects(scrap, now + j * 16);
+        e.save();
+        e.setTransform(k, 0, 0, k, at(i), 230);
+        Fx.drawEffects(e, now + n * 16);
+        e.restore();
+        for (let j = 0; j < 240; j++) Fx.drawEffects(scrap, now + 60000);
+      });
+    };
+    if (gear === S.SEEDEA) burstRow(`${gear} · the pop`, () => Fx.bubblePop(0, 0));
+    if (gear === S.RIME) burstRow(`${gear} · the boots break`, () => Fx.iceShatter(0, 0));
+    const eff = { [S.SEEDEA]: 'fallup', [S.SHADE]: 'vanish', [S.ILLUSIONIST]: 'clones', [S.SNIPER]: 'equip', [S.SPRINTER]: 'speed', [S.SHIFTER]: 'shrink', [S.AQUILLES]: 'guard', [S.TETHER]: 'zip', [S.CASSIO]: 'mount', [S.DEXTAR]: 'knife', [S.SANTA]: 'lob', [S.POACHER]: 'lob', [S.VI]: 'lob', [26]: 'lob' }[gear];
     if (eff || gear === S.BOURBON) {
       const e = row(`${gear} · ${name} · effect`, 300);
       floor(e, 240);

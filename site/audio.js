@@ -269,6 +269,13 @@ const SOUNDS = {
   // A rush of water going up, with bubbles on top.
   water: () => (noise(0.55, 0.42, 1300, 0, 'bandpass', 0.5), tone(180, 620, 0.5, 'sine', 0.2), [0.08, 0.2, 0.34].forEach((d) => tone(500, 1300, 0.06, 'sine', 0.09, d))),
   splash: () => (noise(0.09, 0.3, 2200, 0, 'bandpass', 0.8), tone(700, 1200, 0.05, 'sine', 0.08)),
+  // Seedea's Bubble Lift (Dec 13, mine): sealed in (a low gloop that rises, two bubbles), the pop (a dry tick and a falling blip), the
+  // pad opening (water welling up, bubbles climbing). Rime's ice boots: the crust snapping on, then breaking off in clinks.
+  bubbleseal: () => (tone(140, 420, 0.22, 'sine', 0.22), noise(0.16, 0.12, 900, 0, 'bandpass', 1.2), tone(600, 1100, 0.05, 'sine', 0.08, 0.1), tone(760, 1400, 0.05, 'sine', 0.07, 0.18)),
+  bubblepop: () => (noise(0.03, 0.26, 3200, 0, 'bandpass', 2), tone(1300, 420, 0.07, 'sine', 0.18), tone(900, 1700, 0.04, 'sine', 0.06, 0.04)),
+  liftup: () => (noise(0.4, 0.22, 900, 0, 'bandpass', 0.7), [0, 0.09, 0.17, 0.27, 0.36].forEach((d, i) => tone(380 + i * 120, 900 + i * 160, 0.06, 'sine', 0.08, d))),
+  icelock: () => (noise(0.12, 0.22, 4200, 0, 'bandpass', 1.6), [0, 0.04, 0.09].forEach((d) => click(d, 0.12)), tone(2400, 3100, 0.08, 'sine', 0.04)),
+  iceshatter: () => (noise(0.18, 0.28, 5200, 0, 'bandpass', 1.2), [0.02, 0.07, 0.13, 0.2].forEach((d, i) => tone(2600 + i * 400, 2200 + i * 300, 0.05, 'sine', 0.07, d))),
   // Area 1's sewer (Dec 6, Adrian: "random sfx ... some jump thingy" before the jump: it played `water`, a splash with rising blips):
   // the channel through the collapse, a low rush that swells and stays under; a stone dropped in, a low plop, the pitch falling.
   // (the noise buffer is 1 s, so the rush is short pieces overlapping, each softer than the last)
@@ -557,7 +564,7 @@ try {
 let musicTimer = 0;
 let musicBus = null;
 let songBus = null;
-let song = 'menu';
+let song = 'none';
 // The song playing now, by name (perch.js: whether Area 7's is still on to crossfade from).
 export const songNow = () => song;
 let nextStep = 0;
@@ -914,43 +921,7 @@ const low = (chord) => 33 + ((chord[0] - 33) % 12);
 
 // Melodies are pairs: note, then length in sixteenths. A note of 0 is a rest. Each line is one bar.
 export const SONGS = {
-  // A slow procession into the arena: dotted trumpet calls over held strings, a harp and kettle drums.
-  menu: {
-    bpm: 72,
-    brass: 0.036,
-    chords: [Dm, Bb, F, C, Gm, Dm, Eb, A, F, C, Dm, Bb, Gm, A, Dm, A],
-    melody: [
-      62, 3, 62, 1, 69, 8, 67, 2, 65, 2,
-      65, 6, 67, 2, 65, 4, 62, 4,
-      60, 3, 60, 1, 65, 4, 69, 8,
-      67, 8, 64, 4, 60, 4,
-      62, 3, 62, 1, 67, 4, 70, 8,
-      69, 6, 67, 2, 65, 4, 62, 4,
-      67, 6, 70, 2, 67, 4, 63, 4,
-      64, 12, 0, 4,
-      69, 3, 69, 1, 72, 4, 77, 8,
-      76, 6, 74, 2, 72, 4, 67, 4,
-      69, 3, 69, 1, 74, 4, 77, 8,
-      74, 6, 72, 2, 70, 4, 65, 4,
-      67, 6, 69, 2, 70, 4, 74, 4,
-      73, 6, 74, 2, 76, 8,
-      74, 12, 0, 4,
-      64, 3, 64, 1, 61, 4, 57, 8,
-    ],
-    backing(chord, s, when, step, bar) {
-      const root = low(chord);
-      if (s === 0) {
-        for (const n of chord) musicNote(n, step * 16, when, { vol: 0.017, cut: 1500, attack: 0.5, release: 0.6 });
-        musicNote(root + 12, step * 16, when, { vol: 0.05, cut: 600, attack: 0.2, release: 0.5 });
-        boom(noteHz(root), 0.15, when);
-        if (bar % 8 === 0) drumNoise('highpass', 5500, 0.95, 0.03, when);
-      }
-      if (s % 2 === 0) musicNote(chord[HARP[s / 2]] + 12, 0.01, when, { type: 'triangle', vol: 0.05, cut: 4000, attack: 0.004, release: 1.1 });
-      if (s === 8) boom(noteHz(root), 0.09, when);
-      if (bar % 2 === 1 && s >= 14) boom(noteHz(root), 0.05, when);
-      if (s === 12 || s === 14) drumNoise('bandpass', 1900, 0.09, 0.03, when);
-    },
-  },
+  // Procession ('menu', the old menu song) removed Dec 12 (Adrian: "I don't wanna hear this music again").
   // The battle: galloping low strings and war drums, trumpets on top, then a broad heroic middle and a call and answer.
   fight: {
     bpm: 132,
@@ -2137,7 +2108,22 @@ Object.assign(SOUNDS, {
   reveal: () => (swell(146.8, 3.2, 0.05, 'triangle'), swell(220, 3.2, 0.028, 'sine', 0.25), swell(587.3, 2.6, 0.01, 'sine', 0.7)),
   // Into the lit window.
   intoLight: () => (swell(293.7, 1.4, 0.03, 'sine'), swell(440, 1.4, 0.018, 'sine', 0.1), noise(1.2, 0.04, 2400, 0, 'bandpass', 0.6)),
+  // A boss's card (Dec 12, Adrian: a good sound for every one; mine, unheard): a whoosh in with the slide, a war drum and a sword's ring on
+  // the name's slam, a short brass fifth under it.
+  bosscard: () => (
+    noise(0.32, 0.22, 1600, 0, 'bandpass', 0.8),
+    tone(98, 34, 0.8, 'sine', 0.85, 0.12),
+    noise(0.4, 0.4, 520, 0.12),
+    click(0.12, 0.32),
+    tone(2349, 2349, 1.1, 'triangle', 0.045, 0.13),
+    tone(3136, 3100, 0.8, 'sine', 0.028, 0.14),
+    noise(0.5, 0.06, 6500, 0.13, 'highpass'),
+    swell(146.8, 1.6, 0.05, 'sawtooth', 0.12),
+    swell(220, 1.6, 0.034, 'sawtooth', 0.15)
+  ),
   // The title: a low D struck under a swelling fifth.
+  // Dec 12 (Emman's film): being spotted, under the "!": a short dissonant stab (two strings a half step apart) over a low thump. Mine.
+  spotted: () => (tone(880, 830, 0.34, 'sawtooth', 0.06), tone(932, 875, 0.32, 'sawtooth', 0.045), tone(110, 52, 0.5, 'sine', 0.42), noise(0.22, 0.16, 1800, 0, 'bandpass', 1.2)),
   sting: () => (tone(73.4, 36, 2.6, 'sine', 0.5), noise(0.9, 0.12, 380), swell(146.8, 3, 0.05, 'sawtooth'), swell(220, 3, 0.026, 'sawtooth', 0.04), swell(293.7, 2.8, 0.02, 'triangle', 0.08)),
   // A grease pencil ringing the window on the photo.
   marker: () => [0, 0.12, 0.25, 0.38].forEach((d, i) => noise(0.12, 0.05 - i * 0.008, 3600 + i * 200, d, 'bandpass', 2.6)),

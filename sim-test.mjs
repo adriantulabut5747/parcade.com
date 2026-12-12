@@ -17,6 +17,8 @@ import {
   push,
   FALL_NEAR,
   FALL_STEPS,
+  LIFT_H,
+  BUBBLE_STEPS,
   FALL_W,
   MARK_STEPS,
   PW,
@@ -2834,89 +2836,85 @@ const onMap = (s, m) => {
   s.drop = 1e9;
 };
 
-// Seedea: a waterfall for 7 s that stops every bullet from both sides, her own too, and can't be worn down.
+// Seedea's Bubble Lift (Dec 13): a pad on the floor ahead for 7 s. Shots pass it. She rides its column up; a foe whose feet touch it
+// is sealed in a bubble, helpless and rising, still pushed by hits, until it pops; then a moment before it can take them again.
 [s, a, b] = match(SEEDEA, SNIPER);
 assert.equal(SKILL_CD[SEEDEA], 20 * STEPS_PER_SEC);
 onMain(a, 300);
 onMain(b, 560);
 a.f = 1;
 b.f = -1;
-s.fx = [];
 run(s, 1, skill(0));
 assert.equal(s.falls.length, 1);
 assert.equal(s.falls[0].t, FALL_STEPS - 1);
-assert.ok(s.falls[0].x > a.x, 'it stands in front of her');
+assert.ok(s.falls[0].x > a.x, 'it goes down in front of her');
+assert.equal(s.falls[0].y, PLATFORMS[0].y, 'on her floor');
 assert.equal(a.cd, SKILL_CD[SEEDEA]);
-const fallX = s.falls[0].x;
+const padX = s.falls[0].x;
 for (let i = 0; i < 30; i++) step(s, shooter(1));
-assert.equal(s.bullets.filter((u) => u.x < fallX - FALL_W).length, 0, 'an enemy bullet never gets past it');
-assert.ok(Math.abs(a.vx) < 1, `nothing reached her, vx ${a.vx}`);
-for (let i = 0; i < 20; i++) step(s, shooter(0));
-assert.equal(s.bullets.filter((u) => u.o === 0 && u.x > fallX + FALL_W).length, 0, 'her own bullets stop too');
-assert.ok(s.falls.length === 1, 'bullets never wear it down');
-assert.ok(Math.abs(b.vx) < 3, 'her shots did not reach the other side');
-
-// A beam stops at it, and a rocket goes off on it.
-[s, a, b] = match(SEEDEA, SNIPER);
-onMain(a, 300);
-onMain(b, 560);
-a.f = 1;
-b.f = -1;
-run(s, 1, skill(0));
-Object.assign(b, { gun: LASER, ammo: 6, c: 0 });
-run(s, 1, shooter(1));
-assert.ok(Math.abs(a.vx) < 1, 'a laser stops at the water');
-assert.equal(s.falls.length, 1);
-Object.assign(b, { gun: ROCKET, ammo: 3, c: 0 });
-run(s, 2, shooter(1));
-run(s, 20);
-assert.equal(s.bullets.length, 0, 'the rocket blew up on the water');
-
-// It's gone after 7 s, and the cooldown keeps counting through it.
+assert.ok(a.x < 300 - 5, `an enemy's shots pass the lift and reach her, x ${a.x}`);
 run(s, FALL_STEPS);
-assert.equal(s.falls.length, 0);
+assert.equal(s.falls.length, 0, 'gone after 7 s');
 
-// Going near it carries anyone up, enemy or owner, then throws them out of the top and clear of the water.
+// A foe on the pad: sealed, rising, no keys work; a shot carries the bubble; it pops; then the pad lets them be.
 [s, a, b] = match(SEEDEA, SNIPER);
 onMain(a, 300);
 a.f = 1;
 run(s, 1, skill(0));
-onMain(b, s.falls[0].x - FALL_W / 2 - PW / 2 - FALL_NEAR + 2);
+onMain(b, s.falls[0].x + 4);
 b.f = -1;
-const startY = b.y;
-run(s, 6);
-assert.ok(b.y < startY && b.vy < 0, 'near the water counts, not only in it');
-let lowest = 1e9;
-let launchedAt = -1;
-s.fx = [];
-for (let i = 0; i < 60 && launchedAt < 0; i++) {
-  step(s, none);
-  lowest = Math.min(lowest, b.y);
-  if (s.fx.some((f) => f.k === 'launch' && f.id === 1)) launchedAt = i;
-  s.fx = [];
-}
-assert.ok(launchedAt >= 0, 'thrown out of the top');
-assert.ok(b.y < 90, `thrown from above every platform, at y ${b.y}`);
-assert.ok(b.vy < -10 && b.vx < -5, `thrown upward and out to the side, vy ${b.vy} vx ${b.vx}`);
-assert.ok(b.j >= 1, 'with a jump left to steer');
-const x0 = b.x;
-run(s, 12);
-assert.ok(Math.abs(b.x - x0) > 40 && !inFall(s.falls, b.x), 'clear of the water');
-// Someone away from it isn't touched.
+const padY = b.y;
+run(s, 1);
+assert.ok(b.bb > 0, 'sealed in a bubble');
+assert.equal(b.x, s.falls[0].x, 'drawn to the middle of the pad');
+run(s, 10, (who) => (who === 1 ? KEY.RIGHT | KEY.JUMP | KEY.SHOOT | KEY.DASH : 0));
+assert.ok(b.y < padY - 10 && !b.g, `floating up, y ${b.y}`);
+assert.ok(Math.abs(b.x - s.falls[0].x) < 1 && b.ds === 0 && s.bullets.length === 0, 'helpless: no walking, dashing or shooting');
+const inX = b.x;
+Object.assign(a, { x: b.x - 60, y: b.y + 10, g: false, f: 1, c: 0 });
+run(s, 1, shooter(0));
+run(s, 18);
+assert.ok(b.x - inX > 40, `a shot carries the bubble, moved ${b.x - inX}`);
+assert.ok(padY - b.y < LIFT_H, 'it stays under the floor above');
+run(s, BUBBLE_STEPS);
+assert.equal(b.bb, 0, 'popped');
+assert.ok(b.bi > 0, 'a moment before it can take them again');
+onMain(b, s.falls[0].x);
+run(s, 1);
+assert.equal(b.bb, 0, 'not straight back in');
+// Dashing over it isn't stepping on it.
 [s, a, b] = match(SEEDEA, SNIPER);
 onMain(a, 300);
-onMain(b, 650);
 a.f = 1;
 run(s, 1, skill(0));
-run(s, 20);
-assert.equal(b.y, PLATFORMS[0].y);
-// The browser predicts the same ride from the same inputs.
-const ridden = { ...b, x: s.falls[0].x, y: 300, vx: 0, vy: 0, g: false, lu: 0 };
+onMain(b, s.falls[0].x);
+b.i = 5;
+run(s, 1);
+assert.equal(b.bb, 0, 'nothing takes you while you pass through things');
+
+// Her own ride: up the column, let go near its top with a hop and a jump to steer.
+[s, a, b] = match(SEEDEA, SNIPER);
+onMain(a, 300);
+onMain(b, 800);
+a.f = 1;
+run(s, 1, skill(0));
+onMain(a, s.falls[0].x);
+const fromY = a.y;
+let top = a.y;
+for (let i = 0; i < 40; i++) {
+  step(s, none);
+  top = Math.min(top, a.y);
+}
+assert.equal(a.bb, 0, 'she is never bubbled');
+assert.ok(fromY - top > LIFT_H - 40, `she rides most of the column, rose ${fromY - top}`);
+assert.ok(a.j >= 1, 'with a jump left');
+// The browser predicts the same from the same inputs.
+const ridden = { ...b, x: s.falls[0].x, y: s.falls[0].y, vx: 0, vy: 0, g: true, lu: 0, bb: 0, bi: 0, i: 0 };
 const predicted = { ...ridden };
 movePlayer(ridden, 0, [], s.falls);
 movePlayer(predicted, 0, [], [...s.falls]);
 assert.equal(ridden.y, predicted.y);
-assert.ok(ridden.vy < 0, 'the shared movePlayer does the lifting');
+assert.ok(ridden.bb > 0, 'the shared movePlayer does the sealing');
 
 // Cassio: on the bike for 8 s, much faster, and it costs the 25 s cooldown once.
 [s, a, b] = match(CASSIO, SNIPER);
@@ -3076,16 +3074,16 @@ b.gd = 100;
 run(s, 1, skill(0));
 run(s, 15);
 assert.equal(a.mk, -1);
-// It also stops at a waterfall.
+// Seedea's lift doesn't stop it (Dec 13).
 [s, a, b, c] = match(DEXTAR, SNIPER, SEEDEA);
 onMain(a, 280);
 onMain(b, 640);
 onMain(c, 275);
 a.f = 1;
-s.falls.push({ id: 99, o: 2, x: 470, t: 100 });
+s.falls.push({ id: 99, o: 2, x: 470, y: PLATFORMS[0].y, t: 100 });
 run(s, 1, skill(0));
 run(s, 20);
-assert.equal(a.mk, -1, 'a knife can\'t cross water');
+assert.equal(a.mk, 1, 'a knife flies past the lift');
 
 // VI: a grenade that opens when it lands. Enemies in reach are dragged to the middle, up or down as well as across, and slowed 2 s.
 [s, a, b, c] = match(VI, SNIPER, SNIPER);
@@ -4481,6 +4479,53 @@ for (const [name, tune] of Object.entries(SONGS)) assert.equal(tune.steps, tune.
   a.x = 500;
   assert.equal(push(g, b, -6, -3, a.id), true, 'up close it moves him');
   assert.ok(b.vx < 0, 'shoved');
+}
+
+// Dec 12, Area 1's Old Drain: an `on` wall (the valve box's face, standing on the gallery at 250) never stops a jump from the walk under
+// it; a plain one there does.
+{
+  const S = await import('./site/sim.js');
+  const s = S.newGame();
+  const p = S.addPlayer(s, 0);
+  // A floor at 340 here so one jump (about 88) reaches past the wall's foot.
+  S.usePlatforms([{ x: 0, y: 420, w: 400 }, { x: 0, y: 340, w: 400 }]);
+  for (const on of [340, undefined]) {
+    const walls = [{ x: 200, y: 336, riser: 1, hp: 1e9, ...(on && { on }) }];
+    Object.assign(p, { x: 200, y: 420, vx: 0, vy: 0, g: true, j: 2, i: 0, b: 0 });
+    let top = 420;
+    for (let t = 0; t < 40; t++) {
+      S.movePlayer(p, t === 0 ? S.KEY.JUMP : 0, walls, []);
+      top = Math.min(top, p.y);
+    }
+    if (on) assert.ok(top < 340, `under an on wall a jump goes up freely (${top})`);
+    else assert.ok(top > 340, `a plain wall bumps the head (${top})`);
+  }
+  // And it still stops someone on the gallery walking into it.
+  const walls = [{ x: 200, y: 336, riser: 1, hp: 1e9, on: 340 }];
+  Object.assign(p, { x: 120, y: 340, vx: 0, vy: 0, g: true, j: 2, i: 0, b: 0 });
+  for (let t = 0; t < 30; t++) S.movePlayer(p, S.KEY.RIGHT, walls, []);
+  assert.ok(p.x < 200, `on the gallery the box stops you (${p.x})`);
+  useMap(0);
+}
+
+// Every gear levels (Dec 12, Adrian): the thirteen that had one number got five; level 1 is the old number, so PvP doesn't change.
+{
+  const { TUNE, skillCd, NADE_CD, AQUILLES, DUSK, ILLUSIONIST, RIME, SANTA, SEEDEA, TETHER, VI, MAFIA } = SIM;
+  for (const h of [MAFIA, SPRINTER, SHIFTER, SANTA, DUSK, AQUILLES, ILLUSIONIST, RIME, TETHER, SEEDEA, CASSIO, DEXTAR, VI]) {
+    assert.ok(TUNE[h], `levels for ${h}`);
+    for (const list of Object.values(TUNE[h])) assert.equal(list.length, 5);
+    assert.equal(skillCd({}, h), h === MAFIA ? NADE_CD : SKILL_CD[h], `level 1 cooldown unchanged for ${h}`);
+  }
+  assert.equal(TUNE[SPRINTER].time[0] * STEPS_PER_SEC, SPEED_STEPS);
+  assert.equal(TUNE[CASSIO].time[0] * STEPS_PER_SEC, BIKE_STEPS);
+  // Overdrive on 5 lasts longer and arms more arc shots.
+  let [s5, p5] = match(SPRINTER);
+  p5.lv = { [SPRINTER]: 5 };
+  onMain(p5, 200);
+  press(p5);
+  assert.equal(p5.sp, TUNE[SPRINTER].time[4] * STEPS_PER_SEC - 1);
+  assert.equal(p5.ammo, TUNE[SPRINTER].shots[4]);
+  assert.equal(skillCd(p5, SPRINTER), TUNE[SPRINTER].cd[4] * STEPS_PER_SEC);
 }
 
 console.log('game sim ok');

@@ -28,7 +28,7 @@ import { BANK_MEN, BANK_PLATFORMS, COATS, DRAWER, FLOOR as BANK_FLOOR, ROOM as B
 import { CLOTHES, WEAR0 } from './heroes.js';
 import { BOARD as LF_BOARD, DECKS as LF_DECKS, HOUSES as LF_HOUSES, groundAt as lfGround, FACES as LF_FACES, FLAGS as LF_FLAGS, GOAL as LF_GOAL, GROUND as LF_GROUND, LF_END, RAMPS as LF_RAMPS, RANGE_BOYS as LF_BOYS, RIVER as LF_RIVER, START as LF_START, WALKS as LF_WALKS, WAY } from './larchmap.js';
 import { myLevels } from './levels.js';
-import { FACES as RW_FACES, FLAGS as RW_FLAGS, GOAL as RW_GOAL, GROUND as RW_GROUND, MEN as RW_MEN, NEEDS as RW_NEEDS, RISE as RW_RISE, RW_END, START as RW_START, UPPER as RW_UPPER, WATER as RW_WATER, RX as RW_X, CAMP as RW_CAMP, CLIFF1 as RW_CLIFF1, CLIFF2 as RW_CLIFF2, CLIFF5 as RW_CLIFF5, DESCENT as RW_DESCENT, CLIFF_PLANKS as RW_PLANKS, CRAG as RW_CRAG, CLIFF_END as RW_CLIFF_END, WIDE as RW_WIDE, cliffAt as rwCliffAt } from './rootmap.js';
+import { FACES as RW_FACES, FLAGS as RW_FLAGS, GOAL as RW_GOAL, GROUND as RW_GROUND, MEN as RW_MEN, NEEDS as RW_NEEDS, RISE as RW_RISE, RW_END, START as RW_START, UPPER as RW_UPPER, WATER as RW_WATER, RX as RW_X, CAMP as RW_CAMP, CLIFF1 as RW_CLIFF1, CLIFF2 as RW_CLIFF2, CLIFF5 as RW_CLIFF5, DESCENT as RW_DESCENT, CLIFF_PLANKS as RW_PLANKS, CRAG as RW_CRAG, CLIFF_END as RW_CLIFF_END, WIDE as RW_WIDE, cliffAt as rwCliffAt, PIT_LIP as RW_PIT_LIP, PIT_FLAG as RW_PIT_FLAG, PIT_GOAL as RW_PIT_GOAL, PIT_END as RW_PIT_END } from './rootmap.js';
 import { createRoot } from './rootrun.js';
 import { BABIES as MS_BABIES, CAVE_X as MS_CAVE_X, BOBS as MS_BOBS, END as MS_END, FLAGS as MS_FLAGS, FLOORS as MS_FLOORS, FOX as MS_FOX, GATES as MS_GATES, GATHER, HALL_EXIT, gatherAt,LIFTS as MS_LIFTS, PLATES as MS_PLATES, PIT_STAIR } from './mossmap.js';
 import { createMoss } from './mossrun.js';
@@ -74,6 +74,13 @@ import { CARS as TRAIN_CARS, CRATES as TRAIN_CRATES, CRATE_H, DECK as TRAIN_DECK
 
 const HUMAN = 0;
 const BOSS = 1;
+// Area 3's last life (Dec 12): how far in from the lip the Boss is caught, and how high over the floor he can be when it happens.
+// Both mine; the hand-off's dissolve hides the step.
+export const LIP_IN = 12;
+const LIP_CATCH_UP = 40;
+// How far ahead his flight is run (2.5 s), and how fresh a hit must be to count (within the last second; sim.js LAST_HIT is 5 s).
+const LIP_LOOK = Math.round(STEPS_PER_SEC * 2.5);
+const HIT_FRESH = STEPS_PER_SEC * 4;
 export const HOLLOW = MAPS.findIndex((m) => m.name === 'Hunter’s Hollow');
 export const GROVE = MAPS.findIndex((m) => m.name === 'Bourbon’s Grove');
 const RIDGE = MAPS.findIndex((m) => m.name === 'The Broken Ridge');
@@ -318,7 +325,9 @@ const BUILT_FIGHTS = new Map([
       // Where the two of you stand for the face-off, feet on the floor: Nov 21 (Adrian), the far left and far right crags' tops, where his
       // intro leaves you (rise.js).
       // Dec 6, later: 135 and 825 squeezed with the Rise (sim.js RISE_SQ).
-      start: { you: [163, 270], boss: [797, 270] },
+      // Dec 12 (Adrian: the fight started me on the top crag, the film leaves me on the middle one): the left shelf, rise.js `Y_SPOT` on
+      // `SHELF_Y`.
+      start: { you: [227, 345], boss: [797, 270] },
       // Adrian, Nov 8: his rockslide and his big throw (kenKit), and these four timings. [first at, then every] in s; never two within `apart` s (mine), barks mine.
       moves: { slide: [15, 25], net: [25, 30], apart: 6 },
       barks: { slide: 'The mountain owes me.', net: 'This one’s for bears.' },
@@ -1206,35 +1215,32 @@ export const DRAIN_ROAD = {
   fallLine: null,
   logs: [],
   rollers: [],
-  // The smuggler: his carbine, his volleys, his trolley's cover (a far shot glances off it; inside COVER_REACH you move him).
-  foes: [{ ...MAFIA_MAN, kind: 'guard', x: DR.SMUGGLER.x, y: DR.SMUGGLER.y, see: 900, f: 1, hold: true, gun: RIFLE, volley: true, cover: DR.COVER_REACH }],
+  // Dec 12 (Adrian): no smuggler and no dash lesson. Twice: first for lag, then (after it came back as a held-time dash lesson, man at his
+  // crates) "i dont want the dash tutorial anymore". His old volleys and sim.js `cover` stay unused.
+  foes: [],
   props: [],
   story: [
-    { x: 3330, l: true, text: 'The grate’s been cut.', mine: true },
-    { x: 3300, l: true, who: HARROW, radio: true, text: 'The Boss’s men use these drains.', mine: true },
+    // Dec 12, later: you start on the bank outside; the grate lies by the mouth, Harrow comes in just inside it.
+    { x: DR.MOUTH + 70, l: true, text: 'The grate’s been cut.', mine: true },
+    { x: DR.MOUTH - 60, l: true, who: HARROW, radio: true, text: 'The Boss’s men use these drains.', mine: true },
     { x: 3000, l: true, who: HARROW, radio: true, text: 'This drain comes up by his truck depot.', mine: true },
     { x: 2960, l: true, text: 'And then?', mine: true },
     { x: 2930, l: true, who: HARROW, radio: true, text: 'Call me when you’re out.', mine: true },
     { x: 2440, l: true, text: 'His crates, down here.', mine: true },
     { x: 2420, l: true, who: HARROW, radio: true, text: 'Don’t touch them.', mine: true },
-    { x: 1560, l: true, who: HARROW, radio: true, text: 'There’s a man ahead of you.', mine: true },
-    // No answer: the radio's hiss (Adrian picked it, Dec 11).
-    { x: 1540, l: true, text: 'How do you know that?', mine: true, sound: 'radiohiss', soundAt: 1500 },
+    // Dec 12: with the smuggler gone, "There’s a man ahead of you." and "How do you know that?" (the radio's hiss) went too.
   ],
   // Dec 11 (his pick of my extra line): shoot the Boss's crates and Harrow hears it.
   events: [{ on: 'dt', at: 1, lines: [{ who: HARROW, radio: true, text: 'I said don’t touch them.', mine: true }] }],
   lessons: [
     { x: 1420, l: true, title: 'Jump', text: 'Jump the gap. Fall and you start back at the last flag.', keys: ['W', 'Space'], touch: 'Push up on the left control', show: ['stick', 'pad'] },
-    // Dec 11 (Adrian: time holds at his first volley till you dash, once): the card comes when his first round is about to hit you
-    // (`on` 'volley', the room's `dv`), and Shift closes it with the dash (client.js `dash` cards).
-    { x: 1100, l: true, on: 'volley', dash: true, title: 'Dash', text: 'For a moment nothing touches you. Go through his rounds.', keys: ['Shift'], touch: 'Tap the dash button', show: ['dash'] },
   ],
   start: DR.START,
   goal: DR.GOAL,
-  // The shaft's back wall and the mouth's grate: nothing past either.
-  blocks: [DR.SHAFT[0] - 10, DR.MOUTH],
+  // The shaft's back wall and the rock pile at the bank's end: nothing past either.
+  blocks: [DR.SHAFT[0] - 10, DR.ROCKS - 40],
   platforms: [
-    ...[DR.SILL, DR.WALK_A, ...DR.STONES, DR.WALK_B, DR.BRINK, DR.CULVERT, DR.STEP, DR.SHAFT].map((f) => DR_FLOOR(f)),
+    ...[DR.BANK, DR.SILL, DR.WALK_A, ...DR.STONES, DR.WALK_B, DR.BRINK, DR.CULVERT, DR.STEP, DR.SHAFT].map((f) => DR_FLOOR(f)),
     ...DR_CRATES,
     DR_FLOOR(DR.GALLERY),
     DR_FLOOR(DR.BOX, { solid: true }),
@@ -1245,12 +1251,16 @@ export const DRAIN_ROAD = {
   risers: [
     ...faceOf(DR.STACK[1][0] + DR.STACK[1][1] - WALL_W, 420 - DR.CH),
     ...faceOf(DR.STACK[0][0] + DR.STACK[0][1] - WALL_W, 420 - 2 * DR.CH, 420 - DR.CH),
-    ...faceOf(DR.BOX[0], DR.BOX[2], DR.GALLERY[2]),
-    ...DR.COVER.map(([x, h]) => ({ x, y: 420, h })),
+    // Dec 12 (Adrian: on the first jump he bumped his head): the box's face stops only someone up on the gallery (`on`), not a jump
+    // from the walk under it.
+    ...faceOf(DR.BOX[0], DR.BOX[2], DR.GALLERY[2]).map((r) => ({ ...r, on: DR.GALLERY[2] })),
+    // The entry tunnel's crown (Dec 12): a jump clears it, a second bumps it, as drawn (olddrain.js `roof`).
+    ...Array.from({ length: Math.ceil((DR.MOUTH - DR.HEAD) / WALL_W) }, (_, i) => ({ x: DR.HEAD - 10 + i * WALL_W, y: DR.TUNNEL_TOP + 4, h: 300 })),
   ],
   checks: DR.FLAGS,
   traps: [],
-  chests: [{ x: DR.ALCOVE, y: 420, coins: 30, id: 'coins1drain', what: 'open the chest' }],
+  // Dec 12 (Adrian: mafia themed): the Boss's cash box (art.js `mobChestSprite`).
+  chests: [{ x: DR.ALCOVE, y: 420, coins: 30, mob: true, id: 'coins1drain', what: 'open the chest' }],
 };
 export const DROP_ROAD = {
   name: 'The Drop',
@@ -1621,6 +1631,7 @@ const CAGE_ROAD = {
     { x: CK_FREE.x, y: CK_FREE.y, l: true, on: 'free', title: 'Run', text: 'No gun. No skill. One bite and you’re back at the flag. Their rounds only knock you: jump them, dash through them, keep off the edges.' },
     { x: CK_SLAM.to, y: CK_SLAM.y, l: true, title: 'Slam It', text: 'Press J right after you go through a door to slam it on the dogs. It won’t hold them long.' },
     // Dec 9 (Adrian): The Roof tip cut, "useless".
+    // (Dec 12: a "Jump in" card at the whistle was built and dropped the same day, Adrian: "so bad"; the trip over the dock plate instead.)
   ],
   start: HUNT_START,
   // Where the road ends for the page: the hall's west end, over the shaft (the end itself is clockrun.js's: through room 6's window).
@@ -1980,7 +1991,7 @@ const HOME_ROAD = {
     { x: 2820, y: HM.L3, title: 'Beams', text: 'Touch a beam while you can be seen and the alarm goes. A dash passes through.', keys: ['Shift'], touch: 'Dash through', show: ['dash'] },
     // Dec 9 (Adrian): Across cut, "useless".
     // Dec 5 (Adrian: the laser run, "the hardest one"). Words mine.
-    { x: 4770, y: HM.L3, title: 'Lasers', text: 'His lasers move together. Walk in a gap and keep its pace. No dash or vanish gets you through.' },
+    { x: 4770, y: HM.L3, title: 'Lasers', text: 'His lasers move together. Walk in a gap and keep its pace, or dash through one. A vanish won’t help.', keys: ['Shift'], touch: 'Dash through', show: ['dash'] },
   ],
   start: { x: 480 + HALL_X, y: 420 },
   goal: HM.GOAL,
@@ -3385,9 +3396,11 @@ export const ROADS = [
     // Nov 29 (Adrian: it opened further right than Ken's fight left it): you stand in the middle of the view at the start, as the fight
     // framed you, easing to the usual look ahead as you walk on.
     leanLeft: [RW_START.x, RW_START.x + 700, 0.5],
-    goal: RW_GOAL,
-    end: RW_END,
-    blocks: [10, RW_END - 15],
+    // Dec 12 (Adrian): on past the ferns along the Kill Pit's lip. Later that day (his pick, for the lag): it ends on the lip; black, the
+    // pre-fight, then his film takes you down the scaffold (perch.js). A wall at the bluff's edge.
+    goal: RW_PIT_GOAL,
+    end: RW_PIT_END,
+    blocks: [10, RW_PIT_LIP.x1 - 4],
     risers: RW_FACES,
     platforms: [
       // Ken's Rise: the way out is the bottom floor, the right ledge and the crag over it; the rest are scenery you can stand on.
@@ -3400,8 +3413,10 @@ export const ROADS = [
       ...RW_PLANKS.map(([x0, x1, y]) => ({ x: x0, y, w: x1 - x0, rw: true, zig: true })),
       // Dec 1, later: the crag past the fall, the way off the Rise (cliffs.js draws it).
       ...RW_CRAG.map(([x0, x1, y, rp]) => ({ x: x0, y, w: x1 - x0, rw: true, zig: true, ...(rp && { ramp: rp }) })),
+      // The pit's lip, drawn in the pit's own picture (killpit.js, `pit`). Its scaffold is the film's (Dec 12, later).
+      { x: RW_PIT_LIP.x0, y: RW_PIT_LIP.y, w: RW_PIT_LIP.x1 - RW_PIT_LIP.x0, pit: true },
     ],
-    checks: RW_FLAGS.map(([x, y]) => ({ x, y })),
+    checks: [...RW_FLAGS, RW_PIT_FLAG].map(([x, y]) => ({ x, y })),
   },
   // Area 9 (Nov 25): from the Kill Pit to Bourbon's ground. Emman's old camp road is kept above, unhooked (`EMMAN_CAMP`).
   PIT_ROAD,
@@ -5481,6 +5496,8 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
   game.drop = Infinity;
   let t = 0;
   let from = null;
+  // Area 3's last hit (Dec 13): where he was and how fast when it landed, for the film to fly him on from.
+  let fling = null;
   // The page can say the talk is done while you're still climbing: the fight then starts when you get there.
   let told = false;
 
@@ -5609,6 +5626,32 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
       // Mech William (Dec 9): J at a socket pulls it instead of firing.
       const mine = mk && phase === 'fight' && !still ? mk.you(held) : held;
       if (!still) step(game, (id) => (id === HUMAN ? mine : talking ? 0 : keysFor(id)));
+      // Area 3 (Dec 12-13, Adrian's pick "B"): his last life never goes over. The hit that would carry him over is seen the moment it
+      // lands (his flight run ahead with no keys, LIP_LOOK steps): the fight ends there and the film takes his real flight on, in slow
+      // motion, onto the lip (`fling`, camp `bf`). Gone over without one (a walk off), he's put on the lip as he passes it.
+      if (stop.lastCall && phase === 'fight') {
+        const b = game.players[BOSS];
+        const fl = MAPS[stop.map].platforms[0];
+        const off = (p) => p.x < fl.x || p.x > fl.x + fl.w;
+        if (b?.lives === 1 && !b.g) {
+          let over = false;
+          if (b.lt > HIT_FRESH && !off(b)) {
+            const c = { ...b };
+            for (let n = 0; n < LIP_LOOK && !over && !c.g; n++) {
+              movePlayer(c, 0, game.walls, game.falls);
+              over = c.y > fl.y + 50 && off(c);
+            }
+          }
+          if (over) {
+            fling = { x: b.x, y: b.y, vx: b.vx, vy: b.vy };
+            b.lives = 0;
+            bossDown(b);
+          } else if (b.vy >= 0 && b.y > fl.y - LIP_CATCH_UP && off(b)) {
+            Object.assign(b, { x: b.x < fl.x ? fl.x + LIP_IN : fl.x + fl.w - LIP_IN, y: fl.y, vx: 0, vy: 0, g: true, lives: 0 });
+            bossDown(b);
+          }
+        }
+      }
       // A guard who's out is gone for good. With guards up, the fight ends on you or her, not on who's left standing.
       if (guards.length) game.players = game.players.filter((p) => p.kind !== 'guard' || p.lives > 0);
       // Two bosses: both have to go, and the room's own count would carry on with the pair of them left.
@@ -5676,7 +5719,7 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
       }
       // br: Big Juno, drawn as himself lying there (Dec 6, Adrian: his body came out white).
       const body = from && { h: stop.hero, ...(stop.brute && { br: 1 }), x: spot.x, y: spot.y, fx: from.x, fy: from.y, deathSteps: DEATH_STEPS, swapAt: SWAP_AT };
-      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, t, ...body, ...(kit?.wk && { wk: kit.wk() }), ...(mk && !from && mk.camp()), ...(bk && !from && bk.camp()), ...(bridge && { bb: bridge.camp() }), ...(bay && { by: bay.camp() }), ...wreck } })));
+      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, t, ...body, ...(fling && { bf: fling }), ...(kit?.wk && { wk: kit.wk() }), ...(mk && !from && mk.camp()), ...(bk && !from && bk.camp()), ...(bridge && { bb: bridge.camp() }), ...(bay && { by: bay.camp() }), ...wreck } })));
       game.fx = [];
     },
   };
@@ -5983,7 +6026,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     }
   }
   // Area 12's rock faces at the top of a stair: one wall each, drawn as the rock it stands for.
-  for (const r of road.risers ?? []) game.walls.push({ id: -4000 - game.walls.length, o: -1, x: r.x + WALL_W / 2, y: r.y, hp: 1e9, t: 1e9, full: 1e9, riser: 1, ...(r.h && { h: r.h }), ...(r.out && { out: r.out }), ...(r.foe && { foe: 1 }) });
+  for (const r of road.risers ?? []) game.walls.push({ id: -4000 - game.walls.length, o: -1, x: r.x + WALL_W / 2, y: r.y, hp: 1e9, t: 1e9, full: 1e9, riser: 1, ...(r.h && { h: r.h }), ...(r.out && { out: r.out }), ...(r.foe && { foe: 1 }), ...(r.on && { on: r.on }) });
   // Area 1's train (Nov 28, latest, Adrian): a brass rail right of each royal car's hatch, three rows high so no jump clears it, until
   // that room's men are out (moveRails). No top to stand on (sim.js `rail`).
   if (road.train) for (const [i, c] of RAILED.entries()) for (let k = 0; k < 3; k++) game.walls.push({ id: -9000 - i * 4 - k, o: -1, x: railX(c), y: c.top - k * WALL_H, hp: 1e9, t: 1e9, full: 1e9, riser: 1, rail: i + 1 });
@@ -6342,8 +6385,6 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     if (rope && at < 0) hangOn(true);
     club?.fell(road.checks[at] ?? home());
     bank?.fell();
-    // Down a gap in the film's tail (Area 13's knock, Dec 7): back to the flag and the road, as any fall on the train.
-    if (clock && phase === 'knock') phase = 'road';
     if (clock && phase === 'road') clock.reset(road.checks[at] ?? road.free);
     for (const p of game.players.slice(1)) Object.assign(p, { x: p.home, y: p.homeY, vx: 0, vy: 0, g: true, n: 0, jw: 0, tr: 0, ss: 0, f: -1 });
     blades?.fell(road.checks[at] ?? home());
@@ -7570,11 +7611,6 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       if (Number.isFinite(m.train) && clock) place(clock.toTrain(m.train, m.calm));
       // Dev (`&cage=catch`): stood where the cage drops.
       if (m.catch && cage && phase === 'walk') place({ x: road.capture.at ?? road.capture.x, y: road.capture.y });
-      // Area 13's knock (Dec 7): 1 he knocks you off the lip (you fall from there), 2 the film is over, the road is yours again.
-      if ((m.kn === 1 || m.kn === 2) && clock && phase === 'knock') {
-        clock.knock(m.kn);
-        if (m.kn === 2) phase = 'road';
-      }
       if (cage) cageMessage(m);
       if (stealth && Number.isInteger(m.unlock)) unlock(m.unlock);
       // Area 16: the page played the ride down; you step out at the bottom.
@@ -7796,7 +7832,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       blades?.before();
       root?.before();
       moss?.before();
-      if (phase === 'road' || phase === 'gate' || phase === 'knock') clock?.before();
+      if (phase === 'road' || phase === 'gate') clock?.before();
       moveRafts();
       gateWalls();
       const onPlates = game.traps.filter((t) => t.g && plates.some((p) => onPlate(p, t.x, t.y)));
@@ -7872,7 +7908,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       }
       for (const d of game.dogs) if (d.o === HUMAN && !seenDogs.has(d.id) && seenDogs.add(d.id)) gregCalls++;
       if (cage) {
-        const did = phase === 'road' || phase === 'knock' ? clock?.after() : null;
+        const did = phase === 'road' ? clock?.after() : null;
         if (did === 'caught') caught();
         // The garage's forklift had you (Dec 9): a fall, and you're back on its office's roof (the room's own checkpoint, garagerun.js).
         // Caught on the train, the same (Dec 9, Adrian): back on the car you last landed on, the ride going on (clockrun.js `trainCatch`).
@@ -7889,13 +7925,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
           keys = 0;
           Object.assign(me, { vx: 0 });
         }
-        // Out through the blown hole (Dec 7, Adrian): the page plays the knock off the armoury's lip; no keys till it hands you back.
-        if (did === 'knock') {
-          phase = 'knock';
-          keys = 0;
-        }
-        // The rules handed you back on their own (the page's word never came, Dec 8): the road's keys again.
-        else if (phase === 'knock' && clock.state().knockT === null) phase = 'road';
+        // Otto's beat off the armoury's lip is played since Dec 12 (clockrun.js): no phase of its own.
         if (did === 'gate') {
           phase = 'gate';
           phaseT = 0;

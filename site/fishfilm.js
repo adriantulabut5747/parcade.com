@@ -2994,7 +2994,7 @@ export function fisheryEntrance(stop, you, boss, card) {
     ...FL.map(({ at }, i) => [`fl${i}`, at, () => i % 2 || play('splash')]),
     ...BOATS.map((b, i) => [`set${i}`, landAt(b), () => (play('thud'), play('woodstep'))]),
     ['up', T.UP[0] + 200, () => play('cloth')],
-    ['card', T.CARD, () => (play('slam'), card(true))],
+    ['card', T.CARD, () => card(true)],
     ['off', T.OFF, () => card(false)],
   ];
   // Jump the film to film ms `to` (a Skip landing on the asks): everything before it counts as done, nothing replays.

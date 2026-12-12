@@ -45,6 +45,11 @@ export const GEAR_PEGS = [
 ];
 // How many of each size the tray holds, by radius.
 export const GEAR_STOCK = [0, 2, 2, 2];
+// Its one way open, [peg, radius], in an order where no part of it rings the bell or jams (campaign-test checks both).
+export const GEAR_ANSWER = [[3, 1], [7, 3], [8, 1], [9, 2], [10, 3]];
+// L asks for a hint: off comes every gear that isn't the answer's, on goes its next one. One every 5 s, five finish the door
+// (Adrian, Dec 12: so nobody gets stuck here).
+export const HINT_MS = 5000;
 const EPS = 1e-6;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const sizeAt = (pegs, put, i) => pegs[i].fixed ?? put[i];
@@ -79,7 +84,7 @@ export function judgeGears(pegs, put) {
 
 // ---------- The panel ----------
 
-const KEY = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, SHOOT: 16, SKILL: 32, DASH: 64 };
+const KEY = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, SHOOT: 16, SKILL: 32, DASH: 64, SKILL2: 128 };
 const OPEN_HOLD_MS = 1500;
 const BELL_MS = 1100;
 const ease = (u) => u * u * (3 - 2 * u);
@@ -241,12 +246,28 @@ export function createLock(kind, on = {}) {
   let openAt = 0;
   let bellAt = 0;
   let turns = 0;
+  let hintAt = -1e9;
+  const hinted = new Set();
   const judge = () => judgeGears(GEAR_PEGS, put);
   let verdict = rings ? null : judge();
 
   function solve(now) {
     openAt = now;
     on.solved?.();
+  }
+
+  function hint(now) {
+    hintAt = now;
+    const want = new Map(GEAR_ANSWER);
+    put.forEach((r, i) => r && want.get(i) !== r && (put[i] = 0));
+    const next = GEAR_ANSWER.find(([i, r]) => put[i] !== r);
+    if (next) {
+      [cursor, put[next[0]]] = next;
+      hinted.add(cursor);
+    }
+    verdict = judge();
+    on.sound?.('mesh');
+    if (verdict.state === 'open') solve(now);
   }
 
   function moveCursor(dx, dy) {
@@ -307,6 +328,10 @@ export function createLock(kind, on = {}) {
         }
         return null;
       }
+      if (p & KEY.SKILL2) {
+        if (now - hintAt >= HINT_MS) hint(now);
+        return null;
+      }
       if (p & KEY.LEFT) moveCursor(-1, 0);
       if (p & KEY.RIGHT) moveCursor(1, 0);
       if (p & KEY.JUMP) moveCursor(0, -1);
@@ -356,10 +381,16 @@ export function createLock(kind, on = {}) {
             [['W', 'A', 'S', 'D'], ['peg', 'Move: peg']],
             [['J'], ['set or swap a gear', 'Shoot: set a gear']],
             [['K'], ['step back', 'Dash: step back']],
+            [['L'], hintWords(now)],
           ];
       hints(g, items, cx, y0 + h - 28, touch);
     },
   };
+
+  function hintWords(now) {
+    const wait = Math.ceil((HINT_MS - (now - hintAt)) / 1000);
+    return wait > 0 ? [`hint in ${wait} s`, `Skill 2: hint in ${wait} s`] : ['hint', 'Skill 2: hint'];
+  }
 
   function drawRings(g, area, now) {
     const cx = area.x + area.w * 0.36;
@@ -564,6 +595,14 @@ export function createLock(kind, on = {}) {
         // The motor's label goes under it: a peg sits right above it.
         const ly = low ? y : p.role === 'motor' ? y + r * u + 14 : y - r * u - 14;
         text(g, label + want, lx, ly, '700 12px Sora, sans-serif', p.role === 'motor' ? 'rgba(255,241,184,.7)' : good ? GOLD : CREAM, low ? (side > 0 ? 'left' : 'right') : 'center');
+      }
+      // A gear a hint set: a gold ring round it while it's still there.
+      if (r && hinted.has(i) && GEAR_ANSWER.some(([k, rr]) => k === i && rr === r)) {
+        g.strokeStyle = GOLD;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(x, y, r * u + 3, 0, Math.PI * 2);
+        g.stroke();
       }
       if (i === cursor && !openAt) {
         g.strokeStyle = CREAM;

@@ -51,7 +51,7 @@ The cellar, the tally room and the vault stay silent (`'none'`). Levels (Low Rid
 | Fire | `speakdrop` | The beat on "Fire." |
 | Cards Down | `speakfall` | When the cards hit, on through the case, the hat and the talk (Dec 6, his: keep it, don't drop to Back Room); fades out as he vanishes |
 | Last Round | `bossfight` | His fight (Dec 6, his: beats like Areas 1 and 2, was Arena). Verse, then a brass hook; notes mine, unheard |
-| Last Round | `bossfight` | On into the outro ("The Turning Shelf") at 80%, bending down and out when he pulls the lever; silent after |
+| Last Round | `bossfight` | On into the outro ("He Runs", Dec 12) at 80%, faded out over 1.6 s when the power dies; silent after |
 
 ## Area 4 · The Cable House
 
@@ -235,7 +235,7 @@ The Lobby's three songs (Dec 11, Adrian: calm, smooth, "kinda fun", not rocky; t
 | Long Table | `lobby2` | 96 bpm, G, 80 s, the brighter one: a lute's running eighths, a frame drum and a soft clap, a horn on the tune, the cello an octave down after. -32.0, trim 1.3 |
 | Lamplight | `lobby3` | 70 bpm, E flat, 110 s, the slowest: rubbed glass, a harp up each chord, a low drum on the one, the cello's tune, then high glass. -33.0, trim 1.35 |
 
-Procession (`menu`): menus after a fight, the cage room's lit part; the title, menus and map until Dec 11.
+Procession (`menu`): removed Dec 12 (Adrian: "I don't wanna hear this music again"). Screens between fights (results, the next-area hand-off, pick) now keep whatever song is playing, so a boss's song carries on until the next area's crossfades in; the cage room's lit part keeps Cage Run.
 
 ## Written, not in the game
 

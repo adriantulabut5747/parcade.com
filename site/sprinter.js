@@ -486,9 +486,8 @@ function sprinterOver(g, P, r, o, dx) {
   g.restore();
 }
 
-// While Overdrive runs and he's moving, two gold afterimages behind him (sniper.js draws them).
-const trail = (o) => (o.skin && Math.abs(o.vx ?? 0) > 3 ? '#ffd23a' : null);
-const SPRINTER_C = { id: 'sp', back: sprinterBack, front: sprinterFront, head: sprinterHead, under: sprinterUnder, over: sprinterOver, trail };
+// Overdrive's gold afterimages removed (Dec 13, Adrian: read as slow motion and lagged a 4-player fight).
+const SPRINTER_C = { id: 'sp', back: sprinterBack, front: sprinterFront, head: sprinterHead, under: sprinterUnder, over: sprinterOver, sameBack: true };
 export function stampSprinter(g, o, look, gun) {
   init();
   g.save();

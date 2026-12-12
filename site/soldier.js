@@ -1,5 +1,5 @@
 // Parcademy's soldiers (Nov 22, Adrian: two of them walk behind William in Area 4's raid; both shot by the sniper on the far station):
-// the Sniper's body (sniper.js), a little bigger (BUFF 1.04). A black hood up with a dark face wrap, only the eyes showing; a black field
+// the Sniper's body (sniper.js), a little bigger (BUFF 1.04). (The hood and face wrap went Dec 12: the player's look.) A black field
 // coat to mid-thigh, its collar up, a belt with pouches and a holster; an armband in team colour (Parcademy red) on the near arm; dark
 // grey trousers, black boots. Nameless on purpose. Every colour, size and detail here is mine, unseen by Adrian.
 // Dec 9 (Adrian: "like Ken's boys and the trappers, every one his own look; the same uniform, slightly varied, so you can tell they're
@@ -32,7 +32,6 @@ const grad = (g, x0, y0, x1, y1, ...cs) => {
 const COAT = ['#2c2e33', '#17181c', '#0a0a0c'];
 const FAR = '#111215';
 const HOOD = ['#26272c', '#0e0e11'];
-const WRAP = ['#3a3b40', '#232428'];
 const PANTS = '#34363b';
 const PANTS_FAR = '#24262a';
 const GOLD = '#c9a24a';
@@ -41,11 +40,11 @@ const GOLD_DARK = '#7a5e22';
 const WEB = '#2c2e34';
 const STEEL = ['#4a4d54', '#25272c', '#141518'];
 
-// The six. head: hood (the old look) | cap (a soft peaked field cap) | helmet | mask (hood down, shaved, a half-mask respirator) |
+// The six. head: topknot (Dec 12, in the hood's place: Adrian, "he looks like me", the hood and face wrap were the player's own look) | cap (a soft peaked field cap) | helmet | mask (hood down, shaved, a half-mask respirator) |
 // officer (a peaked service cap, gold cord) | beret. kit: harness (Y straps, a ring) | rig (chest pouches, a radio) | bandolier |
 // boards (gold-edged shoulder boards, a gold lanyard) | knife (a fighting knife on the chest). Skin: [lit, shade]; beard a stubble shade.
 export const LOOKS = [
-  { name: 'Trooper', head: 'hood', skin: ['#e8d2bf', '#cdb29b'], kit: [] },
+  { name: 'Swordsman', head: 'topknot', skin: ['#e2c2a2', '#c29e7e'], hair: '#16110d', beard: 'rgba(30,18,10,.2)', kit: [] },
   { name: 'Corporal', head: 'cap', skin: ['#c4916a', '#9a6a48'], hair: '#16110d', beard: 'rgba(30,18,10,.34)', kit: ['harness'] },
   { name: 'Breacher', head: 'helmet', skin: ['#f2d6c0', '#d4b096'], hair: '#6a4a2c', beard: 'rgba(110,74,44,.22)', kit: ['rig'], knee: true },
   { name: 'Kennelman', head: 'mask', skin: ['#8e5e40', '#66402a'], beard: null, kit: ['bandolier'] },
@@ -143,43 +142,6 @@ function pin(g, x, y, s = 1) {
   g.fill();
   ell(g, '#fff1b8', 0, -0.35, 0.42, 0.42);
   g.restore();
-}
-
-function hoodHead(g, face, blink, look) {
-  const rx = O.headRx;
-  const ry = O.headRy;
-  g.beginPath();
-  headPath(g, rx, ry);
-  g.fillStyle = grad(g, rx * 0.4, -ry, -rx * 0.2, ry, ...L.skin);
-  g.fill();
-  drawFace(g, face, blink, look);
-  g.save();
-  clipHead(g, rx, ry);
-  // The wrap, from under the eyes down, its folds.
-  inked(g, grad(g, 0, ry * 0.5, 0, ry * 1.2, ...WRAP), () => {
-    g.moveTo(-rx * 1.3, ry * 0.58);
-    g.quadraticCurveTo(rx * 0.2, ry * 0.66, rx * 1.3, ry * 0.6);
-    g.lineTo(rx * 1.3, ry * 1.3);
-    g.lineTo(-rx * 1.3, ry * 1.3);
-    g.closePath();
-  }, 1);
-  for (const y of [0.78, 0.94]) line(g, 'rgba(0,0,0,.35)', 0.6, -rx * 0.2, ry * y, rx * 0.9, ry * (y - 0.03));
-  // The hood: down over the brow and round the back of the head, the eye slit left open.
-  inked(g, grad(g, rx * 0.3, -ry, -rx * 0.6, ry, ...HOOD), () => {
-    g.moveTo(rx * 1.3, ry * 0.2);
-    g.quadraticCurveTo(rx * 0.3, ry * 0.16, -rx * 0.2, ry * 0.3);
-    g.quadraticCurveTo(-rx * 0.42, ry * 0.7, -rx * 0.4, ry * 1.3);
-    g.lineTo(-rx * 1.3, ry * 1.3);
-    g.lineTo(-rx * 1.3, -ry * 1.3);
-    g.lineTo(rx * 1.3, -ry * 1.3);
-    g.closePath();
-  }, 1.2);
-  // Shadow under the hood's brow, a seam over the crown.
-  ell(g, 'rgba(0,0,0,.28)', rx * 0.4, ry * 0.3, rx * 0.8, ry * 0.08);
-  line(g, 'rgba(255,255,255,.08)', 0.8, rx * 0.5, -ry * 0.7, -rx * 0.6, -ry * 0.5);
-  if (WARM) ell(g, WARMC + '.24)', 0, ry * 1.04, rx * 0.78, ry * 0.24);
-  g.restore();
-  outline(g, rx, ry);
 }
 
 // A soft peaked field cap: a flat-topped crown, slightly tipped forward, a short stiff peak, the pin on its front.
@@ -342,7 +304,6 @@ function maskFace(g, rx, ry) {
 }
 
 function soldierHead(g, face, blink, look) {
-  if (L.head === 'hood') return hoodHead(g, face, blink, look);
   const rx = O.headRx;
   const ry = O.headRy;
   const masked = L.head === 'mask';
@@ -362,6 +323,43 @@ function soldierHead(g, face, blink, look) {
   if (L.head === 'helmet') helmetHat(g, rx, ry);
   if (L.head === 'officer') officerHat(g, rx, ry);
   if (L.head === 'beret') beretHat(g, rx, ry);
+  if (L.head === 'topknot') topknot(g, rx, ry);
+}
+// The swordsman (Dec 12): bare-faced, his hair drawn back over the crown into a knot at the back, a black cloth band tied round the
+// brow, its two ends hanging behind, gold at their tips. Mine, unseen.
+function topknot(g, rx, ry) {
+  // The hair: from a hairline over the brow, back over the crown, down to the nape.
+  inked(g, grad(g, rx * 0.3, -ry, -rx * 0.6, ry * 0.3, '#2c241c', '#0e0b09'), () => {
+    g.moveTo(rx * 0.9, -ry * 0.42);
+    g.quadraticCurveTo(rx * 0.72, -ry * 1.12, -rx * 0.2, -ry * 1.12);
+    g.quadraticCurveTo(-rx * 1.16, -ry * 0.98, -rx * 1.14, ry * 0.08);
+    g.quadraticCurveTo(-rx * 1.08, ry * 0.46, -rx * 0.8, ry * 0.5);
+    g.quadraticCurveTo(-rx * 0.62, ry * 0.08, -rx * 0.36, -ry * 0.2);
+    g.quadraticCurveTo(rx * 0.3, -ry * 0.5, rx * 0.9, -ry * 0.42);
+    g.closePath();
+  }, 1.2);
+  // Combed back: two strands' sheen.
+  for (const k of [0, 1]) line(g, 'rgba(255,255,255,.1)', 0.7, rx * (0.5 - k * 0.3), -ry * (0.78 - k * 0.06), -rx * (0.3 + k * 0.3), -ry * (0.98 - k * 0.1));
+  // The knot, up at the back of the crown, and the cord round its foot.
+  inked(g, '#16110d', () => g.ellipse(-rx * 0.52, -ry * 1.16, rx * 0.3, ry * 0.2, -0.35, 0, Math.PI * 2), 1.1);
+  line(g, GOLD_DARK, 1.2, -rx * 0.7, -ry * 1.0, -rx * 0.36, -ry * 1.08);
+  // The band round the brow, under the hairline, and its knot at the back.
+  g.lineCap = 'round';
+  for (const [col, w] of [[INK, 4.2], ['#1c1c20', 2.6]]) {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(-rx * 1.12, -ry * 0.12);
+    g.quadraticCurveTo(-rx * 0.1, -ry * 0.62, rx * 0.98, -ry * 0.36);
+    g.stroke();
+  }
+  line(g, 'rgba(255,255,255,.12)', 0.7, -rx * 0.5, -ry * 0.44, rx * 0.6, -ry * 0.48);
+  // Its two ends, hanging back and down off the knot, gold at the tips.
+  for (const [ex, ey] of [[-rx * 1.62, ry * 0.34], [-rx * 1.44, ry * 0.6]]) {
+    for (const [col, w] of [[INK, 3.4], ['#1c1c20', 1.9]]) line(g, col, w, -rx * 1.1, -ry * 0.1, ex, ey);
+    line(g, GOLD, 1.9, lerp(-rx * 1.1, ex, 0.82), lerp(-ry * 0.1, ey, 0.82), ex, ey);
+  }
+  inked(g, '#1c1c20', () => g.ellipse(-rx * 1.1, -ry * 0.1, rx * 0.14, ry * 0.12, 0, 0, Math.PI * 2), 1);
 }
 
 // ---------- Body ----------

@@ -2,6 +2,18 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 12, night: **the Lobby /rated as UI, no changes** (Adrian: "revamp this even more ... mark all the flaws"). **Mine:** 6.5 (my
+  Dec 11 8 was too kind): no focal point or logo, the board mostly empty "Open" rows and see-through, columns that don't line up, a dead
+  gap down the left, PvP / Practice flat, Play not saying what's next, "Shop Soon" up top. **His:** pitches 2 + 3 ("next fight poster",
+  "clean frame"); "dont touch my middle, i still want those 4 bots fighting"; never the hero stage (our hero isn't good looking enough).
+  **Mine, unseen, PC only (phones keep theirs):** ink.css's last block: the top bar and the Lobby on one grid (left rail 280, the fight,
+  right rail 420), "Parcade" top middle, the chips spanning the board's width (Shop, Settings, Dev square icons, "Soon" gone); the left
+  rail one panel (your things as rows, the news sunk in its foot); the board's "Open" ghosts gone, your friends under it (three, online
+  first; trail.js `fillPals`); the next fight card over PvP / Practice (boss on his lit stage breaking over its top, or the road's still;
+  trail.js `drawNext`, index.html `#hub-next`), icons on PvP / Practice, Play one word with its J beside it. Then, his: "i like my old
+  rail as it was before, i want the leaderboard taller, like before, i like the middle visible ... these widthy thingies in the side
+  caused tighter vision": the old rail, widths (232 / 350), news and board back (its open places too); the next fight card made compact
+  (108 tall) so the board keeps its five rows unscrolled; the logo, chips, friends, icons and Play kept.
 - Dec 12, then: **the areas' thumbnails back** (Adrian: "I wanna keep the area thumbnail images"). **Mine, unseen:** every List row and
   both Card peeks show the area's still (trail.js `setThumb`); a reached boss with no still yet drawn small on it (`paintThumbs`, once,
   when showing); a locked one a lock, no picture. A phone's rows drop the Boss / Road word so names fit.
@@ -26,9 +38,78 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   'lobby', data-pane names the open one, the Lobby behind inert and dimmed (`.hub-dim`, a click on it goes back), the chapter tabs moved
   into the areas' and Chapter 2's modal, the areas' modal wearing the picked area's still (`setStill`, `--still`)); client.js's menu keys
   skip anything inert. Fixed sizes (ink.css, the last block): areas and Chapter 2 1280 x 720, the bag 1240 x 700 (no longer full screen),
-  the pre-fight's card 1240 x 600 with its keys under it, the player card 1040 x 600, Settings 1040 x 640, the difficulty 1100 x 560, an
+  the pre-fight's card 1240 x 600 with its keys under it, the player card 1040 x 600 (1080 x 600 since its rebuild), Settings 1040 x 640, the difficulty 1100 x 560, an
   account 880 x 600, the gear box 900 x 560, Friends 700 x 560, Practice 700 x 460, PvP 640 x 440, your name 560 x 340; on a phone each
   fills the screen inside its margins; heads and tabs stay put, content scrolls. Stills at 1600 x 900 and 844 x 390.
+- Dec 12, last: **the Lobby's six icons redrawn.** **His:** "a revamped, enhanced, good looking, not cheap svg" for Bag, Clothes, Runes,
+  Friends, PvP and Practice. **Mine, unseen:** inline in index.html (class `hub-ico`), in the Ink Stamp family (warm rim, flat fills lit
+  from the top left, thick ink edge, one highlight): a tan field satchel with a brass buckle; a cream jacket on its hanger with a dark
+  collar and brass buttons; the dark rune stone with a gold mark cut in (dimmed while Runes is locked); two round heads, eyes only, the
+  front one cream in a gold coat; two crossed long rifles (crossed pistols tried first: they merged at this size); a target on its stand,
+  a gold eye and one shot. They fill more of their wells (padding 9 to 4); PvP / Practice's 22 to 30.
+- Dec 12, last: **the shop and the news as picture cards, bottom left.** **His:** the shop "on the lower bottom left ... like an image,
+  similar to the card above the pvp button", "a background, a shop, just a subtle one", items on its right ("clothes, skills, anything");
+  the news "the same ... image based and text overlay", under the shop; both wider than the rail's keys. **Mine, unseen:** shopcard.js
+  (a painted stall: planks, a striped awning, a lantern left of two shelves; wares: Black Fedora on a head, Quickdraw and Heavy runes,
+  Ken's, Emman's and Bourbon's gear), words "Coming soon" / "Shop" / "Clothes, gear and runes."; the news over its area's still (or
+  the one you're up to), washed dark from the left and foot. Both 350 wide (the right rail's), so they run past the 232 rail into the
+  middle a little. On a PC the top bar's Shop chip is gone; a phone keeps it and shows no shop card, its news card gets the still too.
+- Dec 12, last: **the leaderboard: faces, ranks, a Friends filter, the whole column.** **His:** the board "should always take all the
+  spaces below that gap", the sign-in line and the friends block under it gone "so that we can add tons of rows", "a filtering system on
+  friends" that shows them instead, the guest line "somewhere really subtle ... only show when hovered", and each row "a profile photo,
+  their name, rank together with the points". **Mine, unseen:** Everyone / Friends as a slim underlined pair under the title; a row is
+  place, their Sniper's head in their clothes (the top bar's crop, drawn once per outfit), the name over its gem and rank, the score;
+  Friends ranks them and you on the tab's score, a gold dot on whoever's online; the top 100 (was 50); "Sign in to be ranked." a small
+  plate over the rows' foot only while a PC hovers the board (a phone keeps it as a line), "Rankings need a connection." always; the
+  medal explanation line dropped. On a PC the shop and news span the left column so the board's row reaches the next fight. A phone puts
+  the title, both switches and Close on one line, its panel solid. **Needs supabase/schema.sql's last part run** (board with wear and
+  points, my_friends with wear and playtime); until then every face wears nothing, Playtime rows show no rank, friends show no time.
+- Dec 12, last: **the Lobby's bar trimmed; the bag is the Loadout.** **His:** Dev "only ... inside the play lobby modal", the ping
+  "at the right last one", the coins off the top bar and onto the Play modal, the top right keys "more up" to the plate's top, the shop
+  and news cards "a lil more thinner", and "rename bag to loadout on all game, even in game, tho keep the svg icon". **Mine:** coins and
+  Dev sit in the areas modal's head before List / Card / Path (sunk pill, raised pill); the bar is Difficulty, Mail, Settings, Ping; the
+  cards 150 to 128 tall (shopcard.js paints 350 x 128, shelves 62 / 104), the news's padding tighter. "Loadout" on the Lobby key, the
+  bag's title, the fight's key label, the gear lesson, the found card, the Area end's button and the remap list; code ids stay `bag`.
+  The tip clips are videos: any that show the old word need re-recording (tools/tips).
+- Dec 12, last: **the board takes the space above it too; quiet keys.** **His:** the board "take it all, like it always stretch"; Play's
+  outer ring "so unprofessional ... simpler hover instead", PvP / Practice too. **Mine:** the board rises 32 into the top bar's row
+  (the keys are 44 against the plate's 76), under the keys by the left rail's gap; the Lobby's PvP, Practice and Play lose the focus
+  outline and cream frame: hover and keyboard / pad focus are one look, a lighter face and a thin gold line inside the edge.
+- Dec 12, last: **your name changes on your card, once a week signed in.** **His:** "clicking the whole box on the left top should open
+  the modal, not change name", "i change name inside the modal", "a icon changing a name and a confirmation too", "when signed in, they
+  can only change once per 7 days". **Mine:** the plate's name is text (every part of the plate lets the click through to its card
+  button); the card's foot loses "Change name", a round pencil key sits after your name instead; the name box asks "Change your name?"
+  ("You'll be X. You can't change it again for 7 days." when signed in), Confirm or Edit; your first name is never asked twice; signed in
+  and inside the 7 days the box says the date you can change it again. Held on the server by schema.sql's last part (profiles.renamed_at,
+  trigger `guard_rename`: a player can't set it, a change stamps it, a second inside 7 days is refused); **run it**. Guests aren't held.
+- Dec 12, last: **the Lobby's top right, slimmer.** **His:** "these buttons look so bad, upgrade and revamp em, maybe smaller". **Mine,
+  unseen** (ink.css, the last block; PC only, phones keep their square keys): the difficulty and the coins are sunk pills (gem or coin,
+  then the value; the "Difficulty" label dropped, the gem says it), no longer stretched across; Shop, Settings and Dev small round keys
+  like the fight HUD's; the row 44 tall (56 before), at the right edge.
+- Dec 12, last: **the player card rebuilt** (playercard.js, index.html `#pcard`, ink.css's last blocks: every older `#pcard` rule
+  deleted). **His:** Mobile Legends' profile as the reference (profile, name, rank, then keys for history and collections); every boss
+  where a medal can be won, with the difficulty it was won on; one heart only (the broken heart gone), no "0": its count shows only once
+  someone has given one; rank and points together; the figure smaller in its box with no blank space; the Social tab gone whole (added by,
+  has added, hearts, shared friends: too personal). **Mine, unseen:** 1080 x 600; the stage keeps online and "Added you" (kept: it's
+  about you, not their list) with the gear on (K / L cells and names) moved under the plinth; a rank plate (the Claw Gem big, rank,
+  points, place, a bar and "N to Jade"; "Top rank" at Crimson); tabs Overview (areas cleared, bosses beaten, difficulty; the medal
+  row; your titles) / History (joined, last progress, playtime, where they are, medals counted per difficulty, playtime by mode) /
+  Collection (as it was). The medal row is every fight that gives one (`!flees`, 8 in Chapter 1): 6, 8, 10, 12, 15, 19, and 26 and 30
+  as dashed "Soon" cells with a "?" (not built: no face, no spoiler); unbeaten ones stay dark shapes. A fight a boss runs from gives no
+  medal, so The Boss (3), William (17), Mae (21, 24) and Kalpe (23) aren't in it. Your own card hides the heart until you have one. A
+  phone hides the title line and puts the medals first. Rated 8.5 after three rounds (the strip over the figure's head and the rank plate's empty middle hold it); unseen.
+- Dec 12, last, later: **you on the card, "Grounded".** **His:** "gun is cropped, maybe we should do a good pose for here, and an idle
+  one ... holds the sniper rifle"; his picks: Grounded (of Grounded / Shouldered / Port arms), idle Blink + glance and Rifle fidget (not
+  breathing), card and Lobby, always Parker's rifle. **Mine, unseen:** poster.js `drawGrounded` / `groundedState`: the rifle's butt by
+  his front boot (x 18), leaning out 0.15, turned over so the scope and bolt face out (sniper.js `gunAt` takes a pose's own `P.gunAt`
+  [x, y, angle, turned]), his near hand loose on the barrel at shoulder height, weight back, pistol holstered; a 7 s loop: a glance back
+  and forth at 1.4-2.9 s, the rifle rocks in and the hand slides down it at 4.3-5.7 s, the body's own blink. bosscard.js `idleYou(canvas,
+  wear)` ticks about 15 a second while the canvas shows and redraws only when the pose or the size changes. The Lobby calls it too, but
+  its plinth is hidden since his Dec 11 call (the bots' fight shows through), so it shows only if that comes back. Rated 8.5: the stock
+  and sling cross the front leg, and the near arm comes out from under the chin.
+  Then **his:** "holding the rifle wrong, the scope should be facing in him ... too big, make it a lil smaller": the rifle 0.8 of the fight's
+  size (`P.gunAt`'s fourth is now a size, the turn-over gone), the scope toward him, its butt out at x 20.5 and his hand lower so it clears
+  his belt; the scope still overlaps his hip a little. Unseen.
 - Dec 12, later: **the player card when you stalk someone, "2 online", news from Supabase, the small fixes.** **His:** "2 online" on
   the Friends key; boss faces in the card's medal cells; news posted from a Supabase table; phone tile names on two lines, fewer "Open"
   rows, art for locked road tiles; more on someone's card: activity and playtime by mode, social, "all their loadouts"; "a heart react on
@@ -96,7 +177,7 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   in opacity; the highlighted buttons were "so big and unprofessional"; tiny subtle sounds for moving and pressing, on every screen,
   in game too. **Mine, unheard and unseen:** the board at 84% (ink.css, the file's last block); one focus frame everywhere, 2px hugging
   the button (`:focus-visible` with !important over every screen's 3-4px ring), nothing moves on hover; audio.js `tick` (the highlight
-  moves: keys, pad, the mouse onto a button), `pick` (a press) and `back` (Back, Close), soft sines and a breath of noise, peaks about
+  moves: keys and pad; the mouse hover went silent Dec 12, Adrian), `pick` (a press) and `back` (Back, Close), soft sines and a breath of noise, peaks about
   -25 dBFS (the shot's -2), one shared 70 ms gap so a press isn't doubled; client.js plays them for every button from one listener
   (`silentKey`: the fight's touch controls stay quiet; a move onto a tile or hero ticks, `browsingClick`). The old square-wave `pick` and
   `browse` are those soft ones now; the road flag keeps the old chime as `flag`.
@@ -123,7 +204,39 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   breath, the area's name big and cream on the areas screen, Back (K) bottom left of each view, the first key on the start screen
   only lifting it; all three songs' notes, and the hand-on to the next song after two plays. Stills for Areas 18 (taken) and 19 (not:
   practice needs the local Worker) in site/shots; later areas show the last still behind them. /rate as UI (mine): PC 8 (the left column ends halfway, the board mostly empty with few players, your figure plain on its plinth), phone 7.5.
+- Dec 12, **the Lobby's top bar: plate, ping, mail.** **His:** the plate top left is the avatar, name and rank only (avatar borders
+  later, from limited-time events and the shop); a ping ("wifi ms") top right, light on resources; a mailbox next to it: hearts on
+  your card, who added you, news from admins (him). **Mine, unseen:** the account line hidden on the plate (your card's Account
+  opens it); the ping times a no-cors request to the Worker every 5 s, only while the Lobby shows and the tab is in front, best of
+  the last three, three bars (cream < 80 ms, gold < 160, one red bar slower or offline); mail is a round key with a red dot, a
+  panel of rows newest first (heart and add open that card; news with an area opens it), news from the same `news` table;
+  schema.sql `my_mail` (run it in Supabase). ink.css's last block, trail.js "Mail" and "Ping".
   Not checked: a real phone, the pad's flow through the views, the sign-in card on a first visit opening over the start screen.
+
+- Dec 12, **Area 13: the stair, the cables, the way into room 6.** **His:** (1) Greg, the soldiers and the dogs couldn't follow him down
+  the booking hall's stair (bug: the Dec 12 "stop at an edge with no station floor under it" check skipped every road floor, which all
+  carry `ck: <kind>`; now only the train's and the Garage's `ck: true` are skipped, clockrun.js `moveDog`; campaign-test "down the
+  stair after you"). (2) On a Garage cable W (Space) dropped him: it jumps off now, Mech William's `JUMP_OFF` (-14); J, Down, dash
+  still just let go (garagerun.js `letGo`). (3) The cables had no physics: each is drawn along a Verlet rope now, the same step as Mech
+  William's chains (hookart.js `ropeStep`, `ropePins`, `newRope`; garage.js `drawCables`), each keeping its own look (chain, wire,
+  block, sling, ball); the rules' swing is unchanged. (4) Six classmates never saw the window was the way in; his pick of my three,
+  "open loading mouth": no glass, no casement, a 110-thick wall with a lit passage through it, a rolled-up shutter in its drum, guide
+  channels, hazard paint on the sill's lip, the opening 150 tall (was 130), the yellow arrow bigger and in the mouth over the sill;
+  and a heads-up at the whistle, the lesson card "Jump in" (`on: 'mouth'`, client.js `nextLesson`). (5) 400 more floor between the
+  mouth and the stair: the Garage stands `MOUTH` (400) on from the window (clockmap.js; every Garage x is from its own origin,
+  clockrun.js `roomX`, `state().room`), its floor, wall, roof and light carried back to the mouth (garage.js `L0`), a lamp and a column
+  over the new floor. **Mine, unseen:** the card's words ("A lit loading door is coming down the tunnel. Jump up into it as it reaches
+  you. Too low and the wall takes you."), the mouth's look and every number; the Garage's light cut-out now stops at the slab's foot
+  except over the dock (a hard-edged dark box sat on the car running under the room's near end). Stills checked: the mouth coming down
+  the tunnel, the new floor inside. Not rated with /rate.
+  **Later Dec 12, his second look:** the card was "so bad": gone (campaign.js lesson and client.js `on: 'mouth'` removed). "Flatten
+  the area": a steel dock plate hinged at the sill, its toe 6 over the cars' roofs (clockmap.js `PLATE`, station.js `portalFront`);
+  standing or running on the roof when it reaches you, you trip: thrown up it face down onto the floor 50 in, flat a beat, up, and
+  you're in (clockrun.js `startTrip`/`stepTrip`, `TRIP` 12 + 14 + 8 steps, no keys and the foes hold fire meanwhile; the page lays you
+  over by `ck.tr`, client.js's `ro === 3` branch). The swept-off fall at the window is gone. Jumping in still works as before. And he
+  ran on under the stair: no floor under the stair's block and its landing now (clockmap.js `BAY_FLOORS`), so Right takes you up it
+  (campaign-test "up the stair, not under it"). **His:** remove the card, trip in instead. **Mine, unseen:** the plate's look and
+  reach (150), the trip's arc and timing.
 
 - Dec 11, **Kalpe's Gorge Rig (map 13) rebuilt: platforms, textures, background, light.** New bake in `site/rigart.js`; rig.js keeps the
   live layer, the bell and the old painters for Area 18's road. **His:** keep the layout and physics, revamp textures, light and
@@ -445,6 +558,52 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
 - **Dec 7: the vents' and the lift's light.** **His:** the vent scene and the lift a little darker, and things should cast light; /rate it. **Mine, unseen by him:** vent.js `ductLightMap`/`ductLit` (baked once, multiplied over the duct and you: dark sheet, light only from the War Room's mouth, the shaft over the fan, the slats, the shaft at the far end, and two new floor registers into unseen rooms below, hotel.js `DUCT.regs` 640 and 1340); `shaftLit` (a light map at a sixth of the screen, rebuilt each frame through the camera since the car moves, one reused canvas: dark brick, a warm pool at each landing's door slit, the car's lamp filling the car and leaking round it, the kitchen and hall through their doors, a muzzle flash lighting the doorway, the second duct lit from its grille end and a little from the shaft behind; the lamp tube drawn again on top) in the drop, the lift film, the rip and the second duct, fading to white before the winery stair so the hand-off to winery.js is untouched (luma steps at rip → duct2 under 4). The sitting room's map now starts under the duct's near edge (it had left a step in that line). Rated 8 (texture 8, 3D 8.5, shape 8.5, joins 7.5, light 8.5, fits 9) after three rounds; what holds it under 9 was there before the light: the duct's walls are flat grey panels with evenly spaced seams, the brick wall meets the winery stair's brick on a straight line, the lobby hall's slice ends on a hard edge at the landing wall.
 
 - **Dec 6, night: Area 4's hand-offs, the rifle, the raid's and the tunnel's music.** **His:** after the cable house duel the camera follows the Boss off the lip, then the screen cut and blinked, lighter and glowy before, darker after: no cuts; the rifle's tip went into the ground as you pick it up; subtle simple music under the talk with the Boss; Parcademy's entry cold and scary, not high, quieter under their talk; a legendary sound on Parker's shot; proper transitions and outros; the tunnel the same; /rate it. **Found:** the ledge (lastcall.js `createLedge`) ended at the top of its frame, after `S.begin` had painted it black, so the landing dissolved out of a black frame (brightness 50 → 0 → back up, measured `browser-tests/luma-probe.mjs`); and the landing's camera started on its own framing (zoom 2.5) instead of the ledge's last. The rifle was lifted at 1.1 rad down while you were still crouched. **Mine:** the ledge finishes after drawing (no black frame); `carryCamera` (lastcall.js) starts the standoff's spring where the ledge's stopped, so the dissolve is one picture and the move up to you is one glide (measured 54 → 46 over 2 s, no jump); the rifle comes up from nearly flat (raid.js, 0.22 → 0.48 → 0.3); the duel → raid hand-off measured flat (38 → 38). Music, unheard: Embers, Already Here, Across the Gorge, The Old Line (audio.js; where each plays, docs/mix.md "Area 4, as built"); the tunnel's Lament now comes in at the mouth (it was from the first step, his Nov 22 call, changed by his "do the same on the tunnel"). Measured every song against the sniper shot (`browser-tests/song-meter.mjs`, docs/mix.md "Measuring"): Already Here was 11 dB too quiet and mostly a woodblock and hiss (fixed: a low tick, a rumble, a sub); Last Round (Area 3's fight) and Across the Gorge were louder than Big Juno (a song `trim` now, 0.7 and 0.75). Dev: `?campaign=1&lastcall=cover&fin=ms&hold=1` (the duel's last hit, ms on).
+- **Dec 13: "He Runs", third pass** (Adrian: him walking past you unseen was weird; you fire too slowly; "when lights go out, boss
+  jumps double and lands on the" beam "and just dashes, quick, no walking"; you vanished at the end without going in the door; make it look
+  like he dodges your shots; /rate). **His:** all of that. **Mine, unseen in motion:** the escape is played by the game's own moves
+  (lastcall.js `escapePath`: sim.js movePlayer on the fight's floors with a player's keys: jump, double jump, an air dash onto the hanging
+  beam, along it, a dash off its end, down by his door; about 1.9 s from the drain's lip, 2.1 s from the cistern's) and drawn by the game's
+  body (film.js `gameBody` now takes a look: hero MAFIA with `boss`, no gun); your rounds at the game's pistol rate (every 8 steps) from his
+  first spring till he's through, each aimed where he is or a beat behind, so it passes under him, behind him or through his dash (the
+  game's dash lets rounds through), a short tracer streak and a spark where it lands; each muzzle flash lights the room for 0.14 s, black
+  between; he bursts his door open and is gone along Area 4's tunnel as the last round sparks off the jamb; you run to the door and go in,
+  shaped against the tunnel's light, then black. The limp, the look back and the second flash past your back are gone. ~10.5 s (drain
+  side) to ~11.5 s; 3.2 screens a frame, 59 fps. Rated 8.5 (third round, stopped): your gun is level in the game's body while the
+  rounds go up at him (the sprite has no aim angle); the flight to the lip is bent to land on it; unseen in motion.
+- **Dec 13: "He Runs", second pass** (Adrian: he moves too fast; the door's way in is bad and its inside "doesn't fit our 2D" and isn't
+  what Area 4 starts in; "why sniper walked when he can just shoot the boss"; the scene lacks a lot, too fast, unclear; fix the snap, the
+  crouch for a knee, the walk-up, the hitch; full black; the door stays open). **His:** all of those, full black, the open door, "just shoot".
+  **Mine, unseen in motion:** the room ends the fight on the hit that would carry him over (campaign.js: his flight run ahead
+  `LIP_LOOK` steps with no keys after a hit in the last second, `HIT_FRESH`; `fling` to the page as camp `bf`; the walk-off catch kept
+  as the fallback; campaign-test checks both); the film flies him on from there at 0.3x onto the lip (`G_STEP`, `SLOW`, `FLY_MIN/MAX`),
+  the windmill leaning back over the drop, down on one knee (the game's `kneel`); you never move, the pistol on him; your line "For
+  Parker." (his to change; replaces "Get up."); you fire as the breaker goes (full black at 0.97, embers); the flash shows he's thrown
+  himself aside; he limps (0.11 a ms, your run 0.195) for his door in the black, from the cistern's side past your back, where a second
+  round's flash catches him; he hauls the door open, Area 4's bottle tunnel behind it (lastcall.js `tunnelInside`: basement.js's own bake
+  of the tunnel's pier, rack and bulb, set on speakeasy.js by `setDoorInside`; the old stair kept as the fallback), backlit against it;
+  he looks back at you, steps in smaller and out behind the jamb as your third round sparks off the stone; the door stays open; you run
+  for it. The room and the tunnel are built during the fight (`warmRunOut`, client.js on the first life lost). ~12 s (drain side) to
+  ~15 s (cistern side); 3.3 screens a frame, 59 fps. Rated 8 (below).
+- **Dec 12-13: Area 3's outro is "He Runs"** (replaces "The Turning Shelf"; Adrian: it didn't look real or make sense, he saw the Boss
+  fall and then climb back up, and the hand-off was bad). **His:** the pick of my three (B: he never falls), the small version of it
+  (no slow-motion flight, no table crash, no per-lamp light; those can go on top later), "make sure it's smooth", /rate. **Mine, unseen
+  in motion:** the dark is Parker's, not the Boss's (from the cistern's lip you stand between him and his door and lever, so the lever
+  only worked on one side; I pitched it, he said "looks good"; docs/story.md ledger); the line "Get up." (his to change); the wall
+  lever stays as dressing, unpulled. The room (campaign.js, `stop.lastCall`): on his last life, airborne past either lip of the one
+  floor and on his way down (`LIP_CATCH_UP` 40 over the floor at most), he's put on the lip (`LIP_IN` 12 in) and the fight ends there
+  (`bossDown`, 'flee'); campaign-test checks both lips and that his other lives still fall. The hand-off (client.js `outFrom`): his
+  lip, your spot and the fight's lens (`lastLens`) go to the film, whose camera starts on that exact framing (lens z over the film's
+  frame scale) under the usual 1.1 s dissolve. The film (lastcall.js `createRunOut`, ~9-11 s): him on a knee at the lip; you on the game's
+  own body (`gameYou` on the fight's floors: its run, drops off the table and beam, its slowdown) to 110 short of him, never in his
+  doorway; "Get up."; he rises (the old knee-to-stand), a step back, the game's teeter leaning back, grit over the edge, steadies; a
+  breaker clunk from below, the lamps cool through orange to embers (speakeasy.js `drawSpeakLive` `power`), dark 95% over 0.46 s, the
+  music fades out over 1.6 s (no `setMusicRate`: docs/mix.md); your reflex round low at where he stood, a warm local flash, sparks off the
+  coping behind him, no tracer (he'd be in your line from the drain's side); in the dark he runs at the game's run speed for as far as
+  his door really is; the door turns as he gets there, he's a dark shape against the stair's lamp going down (a small offscreen canvas,
+  source-atop, clipped to the opening); the camera eases to the door; you run for it, black. Spring camera only, no handheld. Dev:
+  `?campaign=1&lastcall=out&at=ms&hold=1`, `&lip=l` for the cistern's side (the seek runs the moves up to `at`). Rated 7.5 (stills of
+  both lips, 3.6 screens a frame, 59 fps): the in-play stop at the lip is a frame's snap under the dissolve, the Boss's knee is the
+  crouch pose, the walk-up is the game's run (no walk), the start has the room's bake (217 ms, under the dissolve); not seen in motion.
 - **Dec 6, night: Area 3's outro is "The Turning Shelf"** (replaces "Last Call"; he didn't want it). **His:** the pick of my three (The Turning Shelf / Lamps Out / The Hat), an emergency lever that blacks the lights out, a blink, him gone, the open door the only thing visible; Area 4's chase kept after it. **Mine, unseen in motion:** lastcall.js `createRunOut`, ~10 s, no lines: out of the drain onto a knee (kept), up, a step back to the drain's lip (`STAND_X`); his near hand to the lever without looking, down; ten snaps of the lights over 1.3 s (`BLINKS`), in them he walks into his door as it turns; black at 95%, the door redrawn over the dark with the stair's lamp spilling onto the floor; your round sparks off the wall where he stood; you run for the door, black before you reach the light. The lever is on the room for good (speakeasy.js `LEVER`: iron box, cream plate with a red band, the handle swinging out as it comes down), so it's there in the fight too. Sound: lever, breaker, three buzzes, a bulb, his steps, the door's grind, the shot and a ricochet. Music: the fight's Last Round plays on into the film at 0.8 (client.js `holdSong`, lastcall.js `base` keepSong) and bends down and out with the power on the lever (`setMusicRate(0.5)` on a 0.6 s fade); silence after. The brandy, the fire, the four lines and the kick are gone. Stills taken of three beats (lever, a blink, the dark): the dark reads as asked. Left: the blinks are hard snaps, unheard; the "turning shelf" is his door under the bottle shelf turning (no new shelf art). Not rated.
 - **Dec 6, night: the Boss's fight music.** **His:** his fight's music like Areas 1 and 2, beats. **Mine, unheard:** Last Round (audio.js `bossfight`, campaign.js `song` on 'The Boss', was Arena): Area 3's record at full, 96 bpm on the drop's chords; eight bars of verse (the drop's beat and riff, the upright walking, brass stabs, a snare roll in), eight of a brass hook (doubled an octave down like Juno's, the heavy beat, crashes, claps, strings). Starts on the fight from the card's silence; a retry keeps it playing.
 - **Dec 6, evening: Behind the Wall's music after the kill.** **His:** after the Illusionist kills the Mafia men the music is cool and entertaining, then drops into something boring when he picks up the case; slowly shift or maintain the music and change the scene; mark it down. **Found:** Cards Down (`speakfall`) cut to Back Room (`speakquiet`) at `STOOD`, 0.7 s before `TAKE`. **Mine, unheard:** Cards Down kept through the case, the hat and the talk, down to 0.8 from just before the first line, fading out over 1.8 s as he vanishes (lastcall.js `mtalk`, `mout`); every lastcall film resets the level at its start. The rule is docs/mix.md "Keep what's working".
@@ -1137,6 +1296,98 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   and aimed by drop.js before the glide), a minute before the tunnel; a rail goes down once its men are out of the room, dead or not
   (campaign.js `moveRails`; a man thrown onto a roof alive held it before); a lesson can wait for the ground (`ground: true`, the
   saloon's Dash); offtrain.js drops the chair shot and the study's open side: a slow push from play to over his shoulder, then on as before.
+- **Dec 12, the ladder hand-off made smooth** (Adrian: the cut into the ladder film "so laggy and stutters alot", not connected; find the
+  culprit, fix, check, repeat, /rate). Found, mine: (1) the tunnel's closed front (olddrain.js `frontArt`, a 1400 x 2450 cliff bake) was
+  checked only against the view's left edge, so anywhere left of the mouth it was baked, evicted as far, and baked again every frame (now
+  `drawCover` checks both edges); (2) the film's first frame was a measured guess, so the dissolve showed two pictures; client.js now hands
+  the road's real lens over (`cam0`: its middle, its zoom over the film's frame fit) and the film starts exactly there; (3) the film's push
+  from 1x to 2.4x rebaked the drain two or three times on a stepped-down machine: the ladder film now holds the bakes' sharpness where play
+  had them (olddrain.js `lockDrainSharp`, mossart.js `lockSharp`, released at its end), and the light map's buffer is reused instead of
+  made new each frame; (4) the push lurched in a third of a second: held a beat on the road's frame, then a slower push, the spring easing
+  the zoom on a log scale (sewer.js `spring`, every sewer clip). Throttled 4x across the hand-off: 43 fps, p90 33 ms, six hitches, quality
+  down to 1.12, 16.4 screens a frame, before; 59-60 fps, p90 16.7 ms, one or two hitches (one is the dev teleport's own bake), 1.75, 8.8
+  screens, after. /rate of the shaft, three rounds: 6 (hard-edged beams, a hairline ladder, ticks on the corbel reading as a second ladder,
+  a flat lit box over the cover, the slot's ruled sides, the roof's lip across the opening), 8, then 8.5 (soft beams blurred once at bake,
+  a real rail, a brick corbel with one stepped edge, a dark neck, quoins down the slot, the slot cut through the lip). Left: under the
+  climb the shaft's bake ends on a soft dark band across the vault behind him; the cover shot is very dark; the slot's light is still a
+  straight column on the road.
+- **Dec 12, the ladder: the drain's end and the ladder film one place** (Adrian: the cut to the climb should flow "like they were
+  connected"; his pick: restyle the film's set, "add a ladder on the sewer area", and the light coming down from above that the film
+  shows, in the drain too). **His:** the film's set in the drain's look, a ladder in the drain, the lamplight from the cover. **Mine,
+  unseen by him:** the film's shaft moved into the drain (drainmap.js `LADDER`: side on against the end wall, the cover 560 over the
+  landing, four holes): olddrain.js `ladderArt` (rail, rung ends, brackets, the lamp down its side), `shaftArt` rebuilt (the slot's walls,
+  the right one corbelling in, the iron cover, the street's night and lamp over it; the face-on ladder gone), `drawShaftLight` (four warm
+  beams down onto the landing, a pool there, breathing), `drawShaftSnow` (the holes' slits, snow sifting), a warm glow in the light map,
+  `setShaftLit` for the film's darkening holes; sewer.js's ladder clip drawn over the drain's own art from where you stood (`buildLadder`,
+  client.js passes your x): the road's frame first (`ROAD_CAM`), in on him, the same beats (clear, the cover, something rolls over it, grit,
+  back, the tug, the climb with W), the bars and grain easing in over its first second. The old brown set stays only in the old whole
+  film (unhooked). Stills only; not played through to the manhole.
+- **Dec 12, last: the dash lesson removed again** (Adrian: "nah, remove it, i dont want the dash tutorial anymore"). The man, his
+  crate search pose, the held time, the key mask, the prompts, the Dash card, the camera lean and the campaign-test check are gone; the
+  culvert's cover stays gone (mine: nothing to hide from now). The rats' dive stays.
+- **Dec 12, after that: the rats dive, the smuggler and the dash lesson back** (Adrian: the floating rats should dive and disappear; the
+  mafia man back, not shooting at once: his back to you, searching something not solid, so a push drops him; you come near, "!", he
+  fires, slow motion, a forced dash, then shoot him, he falls in the water, then the tip explaining you can dodge bullets; his picks in a
+  question: the culvert's far end, he hears you from out of pistol range, small key prompts). **His:** all of that. **Mine, unseen by
+  him:** rats run 0.42 s, leap off the walk's front edge, arc into the water, a ring and drops (olddrain.js `drawLife`, `drawRatSplash`);
+  the man at 330 right of his trolley (drainmap.js `SMUGGLER`, `ALERT` 760, the pistol reaches 720), bent over its crates (clubfolk.js
+  act `search`, drawn like a train room's man), "!" (`heard`), up and round, one rifle round (campaign.js brain `dash`); the room's
+  `drn.dz` 0-4 and `dd`; the page (client.js `dashHold`) slows to 7%, holds still 150 short of you, lets only Shift through (`keyMask`,
+  the press moves a step), the dash made ready (`dc` 0), then 14% with only J, back to speed once you've fired; your hit throws him
+  into the sump; then the Dash card (lesson `on: 'dodge'`, also if he goes down another way); the culvert's cover (rib foot, lost crate,
+  `COVER`) gone, it stopped both shots; the view leans further ahead over the collapse into the culvert (`leanAhead`), so you see him
+  searching before he hears you. campaign-test checks he hears you past pistol range. Played in headless stills: hold, dash, shot, his
+  fall, the card. The rats' dive not caught in a still.
+- **Dec 12, after: the grate, the facing, the cash box** (Adrian: the bars stay, Parker broke only two or three, what he needed to fit
+  through, longer and tighter bars; face the gate when play starts; the chest "mafia themed", one that fits). **His:** three middle bars
+  cut, the rest whole; facing the gate; a mafia chest. **Mine, unseen by him:** the grate in the wall picture (olddrain.js: bars 9 apart
+  the full height, two flat cross bars cut back either side of the gap, bright cut ends; the thrown grate `grateArt` deleted), the start
+  facing left (drainmap.js `START.f`, campaign.js `place` already read it), the chest the Boss's cash box (art.js `mobChestSprite`,
+  `mob: true` on the drain's chest: dark green steel, brass corners and rivets, a combination dial, a carry handle; open, green felt,
+  banded bills, coins, a gold watch on its chain). Stills, unrated.
+- **Dec 12, latest: the Old Drain closed from outside, the arch walked through** (Adrian: like the train's cars, outside you can't see in,
+  "i start at the gate closed, and then once i entered, it opens"; really entering the sewer, sizing, where you stand, foliage; the film
+  starting nearer the gate and slower; his picks in a question: the train's way, about 400 away, all four foliage kinds). **His:** the
+  closed front, the start distance, foliage at the cliff foot, on the bank, on the headwall and a near frame. **Mine, unseen by him:** the
+  arch's middle where your path crosses the turned wall (drainmap.js `PORTAL` U 80, za -40, the crossing at `MOUTH`), its opening the
+  floor's whole depth, its crown the tunnel's (156 over the floor); the wall in two pictures (olddrain.js `faceSprites`: `wall` with the
+  hole cut through, `bore`), the half left of the crossing drawn over you; the closed front (`frontArt` on `FRONT_Z`: the cliff over the
+  tunnel, the headwall's left wing round the corner, a drift with shrubs and dead grass); once you're 8 past the crossing (`openK`,
+  0.35 s, client.js and sewer.js call `setDrainYou`) only the tunnel's shape opens under its crown, the rock and the headwall's top stay
+  (no cut through the cliff), back as you go out; `cornerDrift` at the corner's foot; `bankPlants` (back and front rows), `drawNear` (three
+  dark bushes low on a near plane; the film's own near bushes gone), taller firs and bigger bushes on the far plane; you start 130 short
+  of the arch (`START`), the grate leaning on the wall right of the arch, "The grate's been cut." moved in; the film from 400 out at 112,
+  104, 86, a 1.3 s hold, its camera settled on the road's frame by the hand-off (checked in a burst: the last film frame and the road's
+  first match). Stills only, about 8; not watched at full speed.
+- **Dec 12, later: the Old Drain's mouth in the cliff, the walk in rebuilt** (Adrian: "lets smoothen the transition", a slanted
+  entrance like Larchfall's tunnel and Shade's door, "connected or sticked to the mountain cliff", slanted mountains, depth and texture;
+  then gameplay and film "more connected"; he should already be walking when it starts, never stop to check, "hurrying but in a
+  professional special ops way", not boring, smooth; /rate it). **His:** the turned mouth stuck to the cliff, the film and road one place,
+  walking from the first frame, no stops. **Mine, unseen by him:** one world for both: the film (sewer.js 'in') is drawn in the road's
+  own art (olddrain.js `drawDrainBack`/`drawDrainOver`), the old flat set deleted; the headwall a turned plane from the bank's front
+  line into the cliff's foot (drainmap.js `PORTAL`, olddrain.js `faceSprite`/`onFace`/`drawFace`), the cliff's rock over it and over
+  the tunnel's last stretch (`overArt`), the night outside on a far plane (`outsideArt`: hotelcliff.js's cliff, firs, two rows of
+  bushes, snow), the snow bank you start on (drainmap.js `BANK`, `bankFace`/`bankTop`), the rock pile ending it (`ROCKS`,
+  `rocksArt`), the cut grate thrown in the snow, the seam drift over the sill's end; the walk: in from the right at 138, the pistol
+  sweeping the rim on the move, slowing into the mouth, set at the road's start aimed in (sewer.js `IN`); one camera shot with no cut
+  (wide, after him, then the road's own frame `IN_CAM`), the bars and grain easing off over its last 1.6 s, the hand-off a dissolve
+  with no black; the road starts at its 1.45 zoom (client.js `run.pz ??=`) and draws the drain's depth from the lens's middle (client.js
+  `eye`), so the film's last frame and the road's first match (checked in a burst of stills). /rate, two rounds: first 6.5 (a dark
+  hairline on the bank's edge, the headwall's right end a vertical cut, dark wedge under its slope, the sill drift's square ends, boxy
+  boulders, a blurred bank face); all fixed (the lip from the face fill's top, the wing's slope run to the snow and the rock past it
+  cleared, the far plane under the face, a shade band and two firs where a cliff crevice lined up with the face's end, round boulders,
+  rock slabs on the bank face, a quieter drift); second round about 8.5. Left: the far cliff tile's snow ledges read a little ruled in
+  the wide shots, the quoin column where the vault meets the tunnel is a vertical stone corner, the bank face stays plain dark.
+- **Dec 12: the Old Drain, three fixes** (Adrian: the film's mouth is small and the drain so tall, "starts at a tunnel first", small then
+  tall; on the first jump over the stones he bumped his head on an invisible block; it lagged at the first mafia man, "remove it instead
+  and remove the dash tutorial there too"). **His:** a low tunnel first, the smuggler and his Dash card gone. **Mine, unseen by him:**
+  the tunnel 560 long (the sill run on, the mouth moved to 4000, drainmap.js `HEAD`/`TUNNEL_TOP`), its crown 160 over the sill (a jump
+  clears it, a second jump bumps it: risers), the vault's end curving down into it (`ceilAt`), its back wall the culvert's
+  (olddrain.js `pipeBack`), the far wall ending at `HEAD`, darker inside; the camera at 1.45 in the tunnel, eased out into the vault
+  (client.js `way`); the first two radio lines moved in by the mouth. The bump was the valve box's face on the gallery hanging over the
+  stones' gap: it now stops only someone up on the gallery (new sim.js wall rule `on`, sim-test checks it). With the smuggler went
+  "There's a man ahead of you." and "How do you know that?" (my call: nobody ahead now); his volleys, the `volley` card, sim.js `cover`,
+  the trolley and its lantern stay (the trolley as an abandoned prop). One still each of the tunnel, its end, the vault: about 8.
 - **Dec 11: The Old Drain** (Adrian: the sewer between the get-off and the depot made gameplay, short, right to left, up to the shaft;
   the film going in and the climb out kept; the jump taught (the one we had) and the dash; Harrow on the radio as you walk; "go big",
   "really detailed and texturized", Area 14's water, "natural look of textures", blue "cuz its a snow area", snow at the mouth and drifted
@@ -7375,6 +7626,47 @@ fighting; the rest go down after you on their own. William crosses alone.
 frames; where he waits on the gallery; the blast's reach (90) and the leap range (520). Details in docs/kennel.md. Tests: campaign-test
 checks the new talk order, the leap range, the blast's reach and the man who jumps on his own.
 
+### Area 13: Otto's beat played, the rocket at the wall's foot (Dec 12)
+
+**Adrian's calls:** Otto's jump felt awkward: no film on the lip any more, it's played all the way. You land and walk on left into the
+armoury, no jump and no dash in there; he leaps off the gallery at you 1.5 s after you land, comes down in front of you and smashes the
+hammer; the blow always lands and throws you right, down the shaft onto the train. The soldiers move freely: they jump the shaft after
+you (a double jump), can be thrown with you or not. Greg and every dog after you chase you live the same way and come down with you
+(Greg used to vanish when the film started). You're untouchable from the fall till 1 s after you land on the train. The rocket man's
+first round goes low, at the floor at the west wall's foot, so it looks aimed at you, still blows the wall, and comes later, so you see
+the wall go.
+**Mine, unseen:** Otto in the air 16 steps, the tell 13, coming down 112 in front of you (clockmap.js `OTTO_BEAT`); you're untouchable
+from his landing (not only the fall), since he blocks your way and the dogs behind you would have you; his body a wall till the blow;
+the throw harder and higher the further in you stood, braked short of the shaft's far side; the men's double jump (two 46 hops over 22
+steps), a dog's one (60 over 14); those in the blast's reach (90) thrown, the rest jumping down; whoever never came over drops in from
+the shaft's mouth as before (`ridersDue` now counts Greg and the dogs too); go off the lip yourself before the blow and you go down the
+same, no blow. The rocket's first round waits till you're 400 from the wall (`ROCKET.first`) and never goes off on you. knock.js is no
+film now: station.js draws Otto and the strike from the rules' `ck.kn`; its music cues kept. Tests: campaign-test's lip block rewritten.
+
+### Area 13: no glow, the cage harder, a real fall, a new swordsman, Otto at your pass (Dec 12, later)
+
+**Adrian's calls:** no light glow on you in the cage or on the run (only this area had it), none on Mae either. Your head poked out of
+the cage on A/D. The drop when the cage broke rolled too much: make it realistic. The swing broke it after 2 loops of A/D: 4. The
+katana soldier looked like the player (the hood and face wrap): another look. Otto leaps the moment you pass under him, 1 s at the latest.
+**Mine, unseen:** the glows were cage.js's rings behind you, station.js's warm light that followed you, and kennel.js's lamp on your
+cage and the cold fill on Calli and Mae: all gone. In the cage you're clipped to it, held 15 in from its sides, and the lean turns about
+your chest, not your feet. `HITS` 5 (the rig lands one a loop when you pump with it: 4 loops before the fifth breaks it; the catch flies
+after about 14 s of swinging, 9 before). The fall: a steady tip backward in the air (3.6 rad/s, at most 2.4), then one roll on the stone
+(560 ms) with a squash on landing, up in 320 ms (it spun 11 rad/s the wrong way and up to 1.35 turns on the floor). The hooded Trooper is
+now the Swordsman (soldier.js `topknot`: bare head, black topknot with a gold cord, a black brow band whose tails end in gold). Otto
+leaps when you're at his spot on the gallery (`OTTO_BEAT.gal`, 150 left of the lip) or 30 steps after you land; the rules send the step
+he leapt (`ck.kn[4]`), knock.js times him from it. Not looked at in stills: the fall, the swordsman, the cage clip.
+
+### Area 13: letting go of a cable, Greg's way down (Dec 12, later)
+
+**Adrian's calls:** he couldn't let go of the Garage's cables most of the time; W, S or dash should let go too. Greg jumped down onto the
+train from the rooms above; the only way down for him is where you went, by Otto.
+**Mine, unseen:** the bug was the re-grab: you fall along the cable you let go, and its 12-step wait ran out while you were still on it.
+Now the cable you dropped from can't take you again till you land (garagerun.js `dropped`; another cable still can). J, jump (W/Space),
+Down (S) and dash all let go (`LET_GO`), each kept from the game till released, so the press doesn't also jump or dash. In the station a
+dog or katana at a floor's end with no station floor under it stops and barks instead of leaping down onto the train (clockrun.js
+`moveDog`); at the hall's edge with you on your way down they hop over to Otto's lip and go down from there (the hall-side drop gone).
+
 ## Area 5: the lag found (Dec 9)
 
 Adrian: "so laggy and it stutters a lot on this area ... find the real culprit". Mine, unseen: the worst of it wasn't Larchfall. 37
@@ -7974,3 +8266,160 @@ live PvP needs `cd worker && npx wrangler deploy`.
   fringe in sharp spikes, a long one outside each eye and one between them where her old lock was, short teeth over the lenses, a pointed
   lock down each side of her face, a deeper shadow under it; the strands follow the spikes. Her grimoire's chain drawn as gold links (it
   read as loose dots), the book's page edge showing under its cover.
+
+## Tip clips re-recorded; Area 16's last lock and lasers (Dec 12)
+
+- **His asks:** the Cameras tip stuttered; a live preview for the dogs, for Cover, and for Area 14; the last door's gear lock needed a J
+  marker; the moving lasers dashable like the beams; a hint on that door every 5 s until it's done, so nobody gets stuck.
+- **The stutter:** the Dec 10 clips were recorded in real time (MediaRecorder) and dropped frames: Cameras froze 0.94 s, Hook's phone clip
+  15.7 s, 31 holes in all. They were also recorded during the few hours K and L were swapped, so Vanish, Hook and Swing showed K and the
+  rifle L. All 75 are now drawn frame by frame on a fixed clock and encoded by ffmpeg (`tools/tips`, the recorder kept in the repo now).
+- **New clips (mine, unseen):** Drop (vanish on the ledge, down past the dog on guard and the one at his bowl), Cover (the long grass
+  while the cone goes over, then on behind the vent's steam, kept low and pale), Reel (back to the plate, hook the crate, it lands behind
+  you, the gate goes up). Cameras now shows only the car (the grass went to Cover); Lasers shows the dash.
+- **Last lock (mine how):** both locks' J tag shows faint within 600 and bright at the door (it showed only in reach). L in the gear panel
+  sets the next gear of its one answer (lock.js `GEAR_ANSWER`, every wrong gear off first; no part of the answer rings or jams, campaign-test
+  checks it), then waits 5 s (`HINT_MS`); five hints open it. Each hinted gear keeps a gold ring.
+- **Lasers:** a dash passes through them now (homerun.js), the lesson says so (`Shift`); a vanish still doesn't.
+
+
+## Phones and films (Dec 12)
+
+- Adrian's report: Area 1's depot left a phone with no controls or HUD. Cause (mine): Harrow's call on the hut roof ended without taking the film look off. Now any road film that ends with nothing after it hands the road back (client.js, where `ent.gone`).
+- Adrian: no text bottom middle in films, no fire button over films on a phone. The face-off's "J next line · K skip" is gone (keys still work); the old Area 17 rule that showed the fire button over every road film is gone (a film with `takesJ`, the smithy's strike, still gets it). Mine: a road tip card never opens over a film (`nextLesson`).
+- Checked on a phone-sized headless Chrome, every stop up to Mech William, films skipped: no stuck screens.
+
+## Emman's way in played: Rootwater runs on into the Kill Pit (Dec 12)
+
+- **His:** the old opening (running down, falling) was "unrealistic and weird"; the way in is played: Area 7's road runs on to the pit,
+  the film starts from it smoothly, no cuts, like Bourbon's; "Climb down, played"; W (the trunk ask) was broken; the vanishing mountain
+  and the bushes over the bottom of the screen checked; optimised, no lag; rated.
+- **Mine, unseen:** the road's end moved past Rootwater's ferns onto the pit's left lip (rootmap.js `PIT_DX` 13960, `PIT_DY` 10,
+  `PIT_SEAM`, `PIT_FADE`, `PIT_LIP`, `PIT_FLAG`, `PIT_GOAL`, `PIT_END`); Emman's scaffold down the bluff, two banks and two stages in a
+  zigzag (`PIT_STEPS`, killpit.js `WEST`, the top stage his hide with a lantern); the pit's picture over Rootwater's last rock in a 160
+  wide dissolve, its ground first and what stands on the lip only past the rock (killpit.js `bakePitWest`), Rootwater's back lifted
+  into the pit's sky (rootwater.js `pitK`, `drawRootBack(…, toPit)`), its light map, motes and canopy fading out; the pit's music
+  crossfades in as you reach the lip; the goal on the low crib hands your place, facing and camera to the film (`setPerchFrom`), no
+  black, the song kept; the film opens with the rifle slung, a step and a leap into the mud (the chute, its mat and bones gone); the
+  pit's bakes made one by one while Rootwater loads (client.js `warmRootPit`) and kept (`bakePitWest`, `bakeTree` cached), the arena
+  and wide bakes skipped on the hand-off. W fix: the ask now jumps from where you are on the trunk (`jumpX`) and skips the cues it
+  passes (before, an early W waited for a fixed time and the clock never reached it). Restart after a miss: from the crib.
+- **Rated (/rate, two rounds):** texture 8.5, 3D 8.5, natural shape 8, joins 8.5, light 8.5, fits 8.5: **8.5**. Round 1 fixed the
+  seam (grey rock meeting the brown lip on a vertical line); round 2 the trees and bushes that showed double over the last rock. Left:
+  the bluff's face toward the jungle is fairly straight from the lip down (the pit's own art); the stages read a little like huts;
+  the hand-off can flash the small "Loading" mark (about 0.6 s headless); the film's body and the road's sprite differ slightly on the
+  first frame. The vanishing mountain didn't show again: the walk-in and chute it came from are gone.
+
+## Area 7's end: the lip, the pre-fight, the scaffold filmed (Dec 12, latest)
+
+- **His:** still "really lag" at the end of Area 7 on a strong PC ("what if I'm playing on mobile"); "similar to Ken": the road ends,
+  it fades, the pre-fight card, then the film takes you down. His picks of my three questions: the road ends on the pit's top lip (not
+  the old ferns end), the scaffold filmed stage by stage, the card as at Ken (only with gear to choose, so always by Area 7).
+- **Mine, unseen:** the goal at the lip's end, a wall at the bluff's edge, the camera stops 260 past it (rootmap.js `PIT_GOAL`,
+  `PIT_END`); the scaffold's floors off the road (campaign.js). The goal goes black, then the pre-fight over black and Emman's film
+  (client.js, Larchfall's branch copied). The film walks you off the lip and down: top stage, lower stage, back left onto the first crib,
+  right onto the low crib, about 3.5 s, a dip and a wood step on each landing, the camera following (perch.js `LEGS`, `downFrom`, below
+  the table's 0); then on as before. It comes in from black now; the road sprite's cross-fade (`BLEND`) is gone. A miss restarts on the
+  crib, Skip during the descent lands there too. perch-run.mjs has two runs from the road.
+- **Measured headless (1920x1080, his PC can't be measured from here):** 60 fps walking the end and on the lip on PC and phone sizes;
+  at 4x CPU the lip draws about 10 screens of pixels a frame and the slope before it about 14 (budget 8), most of it Rootwater's own
+  stacked back layers (rootwater.js `backSprite` x2, far and mid tiles, sky, two light maps). Not cut this pass: the look would change.
+  The pit's film bakes now happen behind the card, not on the road.
+
+## Emman's opening redone on the game's own movement (Dec 12, last)
+
+- **His:** "that's so bad": the fade late, the jumps and every movement unlike the game's; the drop by the croc not scary or surprising,
+  "a tiny moment before realizing", a "!" over the croc, "then maybe sniper too"; physics on the jumps; that long a jump off the wood
+  isn't realistic, "dash there instead, or jump and dash, in a smooth way"; rate it.
+- **Mine, unseen live (stills only):** the descent and the leap are recorded once with sim.js `movePlayer` (keys pressed as a bot would,
+  perch.js `REC`) and drawn with the game's own sprite (film.js `gameBody`, on the table's clock): walk off the lip onto the top stage,
+  off its end onto the lower, back left off it onto the first crib, right onto the low crib (RE), a jump off its end with the air dash
+  straight out of it, right let go, down a stride short of the croc's snout (`LAND` from the record). The game's sounds on it (`hop`,
+  `dash`, wood on each landing and footfall). Then a quiet beat (The Pit sinks to 0.18 from the jump; a bubble by the croc, a drip), his
+  eye opens (EYE), his head snaps up with a "!" over his eye, a stab (audio.js `spotted`, new), a hiss, a 90 ms hold, the vignette
+  pulled in (BANG); you turn to him with a "!" and a heartbeat (BANG2); his lunge, The Chase in hard. The dash out of his jaws and every
+  run in the film are the game's sprite too (the trap, skid and net, the trunk's jump and catch, the climb keep the film's poses). The
+  camera follows you down, goes wide on the leap, creeps in through the quiet, snaps in on his "!". The road: the black comes on as you
+  walk past the lip's flag, 0.85 by the goal, and the goal carries it on from there (client.js `rootFade`); the film fades in 650 ms.
+- **Rated (stills, honest):** story 8.5, camera 8, motion 8, atmosphere 8, light 8.5, sound 7.5 (unheard): **8**. Left: the hand-offs
+  between the game's sprite and the film's posed body (into the trap, the skid, the trunk's jump) change drawing in one frame and the
+  pistol in hand comes and goes with them; he slides half a second in the mud after the landing (the game's grip); the sprite's air flip
+  and the camera's snap-in only judged in code; the mud is dark and he's dark on it.
+
+- **Later, his: "fix it" (the four flaws left).** Mine: hand-offs cut to three, each where the action already stops: the skid is the
+  game's sprite now (its own braking) up to the net's ring; the trunk's jump is the game's jump up to the catch (under its hit-stop); the
+  trap as before (its hit-stop). Both drawings now have the same hands: the game's sprite with the pistol holstered (film.js `gameBody`
+  takes `noGun`), as the film's body has it. Each switch is a 150 ms dissolve, the old drawing fading off over the new (`SWAP_MS`). The
+  mud stops him dead on landing (the record zeroes his run in it). In the wallow he's lit: a floor of 0.34 on his light, half the blue
+  shade, a stronger pale lift behind him. The push-in on the croc's "!" softened (tau 380 to 520 ms, z 2.1). Seen in live frame bursts:
+  the game's air-dash flip mid-jump, the landing, the creep, both "!", the ask, a miss's restart on the crib. Not seen: the dissolves
+  (they need the asks pressed); unheard: the sounds.
+
+## Fight HUD: the bag goes top right (Dec 12)
+
+- **His:** the bag didn't fit bottom middle on a PC; it joins Fullscreen and the menu top right, redesigned to match. E stays, Esc and
+  F11 added so all three carry a cap; a phone shows the same three buttons, no caps. Picks: round keys with the cap hanging under
+  (like the gear cells'), F11 a label only (the browser's own fullscreen, not the game's button), no cap on Fullscreen with a pad.
+- **Mine:** order Bag, Fullscreen, Menu (menu outermost); the bag's stroke thickened to match the other two icons and its gold
+  dropped; it no longer plays silent like a gear key. On a phone the arc's bag slot is simply gone.
+- **Later Dec 12, his: "so laggy at the end of Area 7", a split second of the battle arena between the road and the film.** Fixed (mine,
+  measured headless): (1) the pit's road picture called Rootwater's `drawGroundOf` in the pit's numbers, whose cache sweep threw out all
+  of Rootwater's back trees, so they were repainted every frame (20 fps at 4x CPU; now 60, lighter than mid-Rootwater): killpit.js
+  `drawPitRoad` draws Area 9's land only on its own road. (2) The arena: the fight waits on its room ('wait'), and that screen drew
+  the arena under the fight's camera for a frame; client.js `holdForLoad` holds the last picture through it. (3) Two 200-300 ms GPU
+  stalls in the film's first second: Area 9's light map (mossart.js `lightMaps`, a blur filter) was built over Emman's film though its
+  land is off screen; built only once seen. litHero's work canvases were remade every frame of a zoom (now grow-only, every lit hero).
+  (4) The pit's bakes get one faint pixel drawn under the road's Loading hold so the GPU paints them then. (5) No pops at the cut: the
+  road lights you with the pit's light past `PIT_SEAM` (it only did on the Rise), your name and the HUD fade over the last steps to
+  the crib (`hud-out`), the film's first 360 ms are the road's own sprite fading into the film body (perch.js `BLEND`, `roadDraw`;
+  the rifle-sling opening gone), the Loading mark is the late kind (shows only past 0.25 s; the hold is about 0.13 s).
+  /rate of the hand-off: smoothness 9, transition 9, animation 8.5 (a 0.2 s cross-fade of two bodies, pistol to free hands); the art
+  stays 8.5 (the flaws listed above). Headless only: not seen on his PC or a phone.
+- **Later, his:** "make those hints more more more smaller": the three caps are now 14 x 14 with an 8-unit letter, hanging 8 under
+  (the gear cells' are 24 with 13), under the 14 px text floor at his word.
+
+## The bag made plain (Dec 12)
+
+Adrian's: no title card ("Your loadout" read childish), no tabs, no Back, no Done; one close top right that keeps what you changed (every pick already saves as it's made); Gear, Clothes and Runes each open on their own from the Lobby (E in a fight opens Gear, E again closes). Every piece shows; locked ones a dark shape under a lock, never named or opened (his pick of two). Hovering or landing on a piece shows what it does in short lines, every number, and a level row I-V to look ahead (your own level dotted; numbers that differ from yours in gold). Clothes and Runes get the same pass later.
+
+Mine, unseen: the layout (heading "Gear 6 / 22" top left, slots and grid left, the detail in a quiet panel right), every line and stat label in site/gearinfo.js (numbers as seconds, metres at 30 px a metre, shoves against a pistol shot), the lore line dropped from the bag (kept in gear.js), the arrows going right off the grid onto the level row, owned gear first in the grid. The in-fight bag has no way to Clothes now (no tabs).
+
+Same day, built (his picks; numbers and scenes mine, unseen):
+- Every gear has five levels now (sim.js `TUNE`): the thirteen that had one number get a cooldown and one or two more rows each (Overdrive's time and shots, Juno's and Santa's blast radius, Calli's blind, Aquilles', the Illusionist's, Rime's, Cassio's and Dextar's time, Tether's and VI's slow, Seedea's bubble). Level I is the old number, so PvP is unchanged. The forge levels them too (levels.js `ROWS`), and foes on harder difficulties use them (`FOE_LEVEL`).
+- The live preview beside the lines (gearpreview.js): the plain Sniper on a small floor using the gear on a Parcademy soldier, looping, at the level you look at; real sim.js rules, no sound or particles. PC only for now. A clip per gear replaces it later.
+- His notes on the preview, same evening: the grenade (and Santa's gift) flash a blast of their own (the preview never touches the game's shared particles); the dummy fires into Bourbon's wall so you see it stop bullets; the bear trap goes down first, out of the dummy's reach, then he walks into it.
+- campaign-test fails on William's "first turret about 10 s" check: his shield (`shieldFirst: 6`) sends the same `turretthrow` effect at 6 s. That's another session's change, not this one; the test or the effect name needs updating.
+
+### One close on every modal (Dec 12)
+
+Adrian's: the bag's round ✕ top right on every modal ("a close button for all modals"), the one-question prompts too; Play's areas List only (the List / Card / Path switch gone; Card and Path's code stays in trail.js, unreached); the player card keeps Account and Add friend along its foot.
+
+Built: `.ink-x` in ink.css (absolute top right of its panel; `.in-row` at the end of a header row). Each X keeps the old button's id, so its handler, K (`menuBack`) and the back sound are unchanged. Back / Done / Close / Got it removed on: shop, mail, player card, difficulty, Friends, PvP, Practice, Chapter 2, Play, pre-fight, its gear pop-up, settings, account, the name box, gear levels, the forge, the tip card, found, the fight menu, the Area end (the X is Map), the phone editor's Done. The X is added beside the answers on: Skip the cutscene? (keeps watching), the gear lesson (Next stays; X ends it), round results (hides till the next round), hero pick (leaves; a link). The phone leaderboard's "Close" is the round X.
+
+Mine, unseen: the name box's Back is now only the confirm step's Edit; the forge's anvil Back and its "Forge it?" Back stay as step backs (the X leaves from any screen, Leave is gone); the turn-your-phone screen gets none (nothing to close to). No Esc cap beside these X's (the bag has one).
+
+## Area 2's vent kick and Area 3's Boss film (Dec 12)
+
+Adrian's: about 5 s of nothing after the kick before the chess; in "The Boss" (lastcall.js `createThrough`) the gun on the floor floated, "Hands up." should have the pistol out at arm's length as on Area 4's ledge, "He's no friend of mine" was said off screen (frame both of you), then stay wide and only move in slightly as he bends for his hat; the rest kept.
+
+Mine, unseen: vent.js `OUT` cut from 5.9 s to 2.6 s (the look over to the rail and the well dropped, the winery's crane does it), winery.js `LOOK_HOLD` 1100 to 600: the chess shows about 4.5 s after the kick instead of 9.5. The ceiling's dark carried up over the stair's top in both films (an empty grainy band showed under the top bar). The men's dropped guns lie flat on the floor's top on a contact shadow (`restGun` `lie`, the fall flattens into it); the arm out from "Hands up." until you turn for his men (`ext`, as `createLedge`); the camera close on him for "You're too late" and "Your friend…", the wide two-shot from your line through his walk, a slow push in on the hat (x 605, z 2.5, tau 1100) that leaves you out of frame.
+
+- **Dec 12: Back to map opens Play** (Adrian): the in-area menu's Back to map lands on Play's areas, the area you left picked (client.js `toMap(run.i)`), not the lobby. Picking the area you left is mine.
+
+## One boss card for everyone, a push-in and a sound (Dec 12)
+
+Adrian's: Ken's, Emman's and Bourbon's entrances still had the old card; use Rods' (the shared `#boss-card`, client.js `showBossCard`); the camera zooms to them when the card shows; a good sound for all of them.
+
+Mine, unseen: rise.js, perch.js and mossrise.js lose their canvas "Silhouette" cards (dark frame, black and gold cut-out, the name stamped beside it) and call `card(true)` / `card(false)` at the start and end of their 2.7 s hold, like everyone else. The push-in is client.js `cardCam`, over any camera: a critically damped spring (ω 7) to 1.3x the film's zoom while the card shows, the boss 12% right of middle (Mae and Kalpe: between them; Juno: his spot on the road), back out as it leaves. The sound is audio.js `bosscard` (whoosh, war drum, sword ring, a short brass fifth), played by `showBossCard`; every film's own `slam` on the card is gone, so retries get it too.
+
+## Ken's intro: straight lasers, no spin, wide face-off; his spawn; the rockslide's shading (Dec 12, later)
+
+Adrian's: the laser stayed on the empty spot after his dodge and cut to his head; lasers always straight out of the barrel, in every film; the third shot's swing spun round like a flat 2D cutout (smooth it or drop it); after the card it zoomed in, out and in again; the face-off's back and forth between speakers was slow and unprofessional, a wide shot with at most a slight move instead; the fight started him on the top crag while the film leaves him on the middle-left one; Ken's three-rock slide changed the whole Rise's shading.
+
+Mine, unseen: paint.js `laserRay` (from the muzzle along the barrel, stopping on the first thing its line passes near, else on 1400) now draws every film's laser: rise.js (Ken, his line before the cut, the face behind him on the climb; the Rise's floors stop it, `rockAt`, with a dot), lastcall.js `createLedge`, standoff.js, warroom.js, raid.js, descent.js; the dot only where it lands. Rise.js's tracers follow the barrel too. The swing at `KD` keeps him facing the rock (no turn round the line), a plain pendulum out and back. Face-offs held on one wide two-shot with a slow push (rise.js, mossrise.js; `foShot` gone). The card's push-in (client.js `cardCam`) goes to zoom 2.2, never closer than the film already is, so it no longer stacks on Ken's push. His weight hangs from his low hand while he tips his brim (it hung across his face). Ken's fight start `you: [227, 345]` (rise.js `Y_SPOT` on `SHELF_Y`). The rockslide: fx.js `drawSlide` called `puffSprite(false)`, the old signature, after the smoke revamp; it threw every frame of the warning and left the canvas half drawn at its 0.12-0.34 alpha. Now `puffSprite('dust', i)` (a `dust` ink in `SMOKE_INKS`).
+
+/rate (film, my scores): lasers 9, swing 8.5 (a stiff air pose, the legs don't answer the swing), camera 9, card 9, face-off framing 8.5 (you dark against the left crag's shade, both small): 8.5 overall.
+
+## Area 13: the cell film on the game's moves (Dec 12)
+
+His ask: every jump (Kalpe's hop, Otto's leap, your roll out of the cage), the sword's physics, the portals, Mae's fall, the sfx, rated. Mine: all of how, unseen. Details and the rating (8) in docs/kennel.md, last section.

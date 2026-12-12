@@ -406,14 +406,15 @@ const youLook = (id) => ({ hero: SNIPER, color: '#ff5a4d', id, alpha: 1, label: 
 export const DASH_MS = 670;
 export const DASH_RUN = 224;
 export const dashRun = (u) => (u < 230 ? 0.48 * Math.max(0, u) : Math.min(110 + 0.26 * (u - 230), DASH_RUN));
-export function gameBody(id) {
-  const o = youLook(id);
+// look (Dec 13): another fighter's look over yours (Area 3's run-out: the Boss, hero MAFIA with `boss`).
+export function gameBody(id, look = null) {
+  const o = { ...youLook(id), ...look };
   return (g, s, before, t, flash = 0) => {
     // Speeds per game step, as sim.js keeps them; `run` holds the run's speed while the path covers less (a slow-motion jog).
     const dt = Math.max(1, t - before.t) / 1000;
     const vx = s.run ?? (s.x - before.x) / dt / STEPS_PER_SEC;
     const vy = s.vy ?? (s.y - before.y) / dt / STEPS_PER_SEC;
-    Object.assign(o, { x: s.x, y: s.y, f: s.f, vx, vy: s.ground ? 0 : vy, ground: s.ground, j: s.j ?? 2, dash: !!s.dash, t, flash, hitAgo: 1e9 });
+    Object.assign(o, { x: s.x, y: s.y, f: s.f, vx, vy: s.ground ? 0 : vy, ground: s.ground, j: s.j ?? 2, dash: !!s.dash, noGun: !!s.noGun, t, flash, hitAgo: 1e9 });
     stampHero(g, o);
   };
 }

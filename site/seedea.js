@@ -5,7 +5,7 @@
 // her team's colour (her one team thing), a foam-white trim at its scalloped hem, a pearl strand at the throat; cloth wraps on her forearms;
 // dark navy leggings; leather sandal wraps up the shin over the shared shoes. The Tide Shell, a conch, hangs at her hip on a cord.
 // On springs (springs.js `swayer`): the long hair (four links, three wet clumps), the tunic's back hem, the conch. Water drips off the hair's
-// ends while she runs or lands. While her Rising Tide stands (`skin`), her hair lifts and floats as if under water, drops rise round her and
+// ends while she runs or lands. While her Bubble Lift stands (`skin`), her hair lifts and floats as if under water, drops rise round her and
 // her hands hold the light off the water. Live in a fight (`under`, `over`); portraits and films draw them still (`STAMP`).
 // Gear (Dec 12, Adrian: "add more to their character, like backpacks"): a rope net bag on her back with a starfish and a scallop at its
 // mouth, its rope strap across her chest; a driftwood harpoon slung behind it, its bronze head up past her shoulder; a sea-glass jar of

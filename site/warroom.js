@@ -17,7 +17,7 @@
 // Adrian's: all of the above's shape. Shots, timings, poses, lines' wording (but "Way down."), the laser, the near miss, the lift's lock,
 // the screws: mine, unconfirmed.
 // onDone(spared): true if you let him go. Only the `now` it's given (cineNow). K and L are the choice's, never skip (client asks `wantsBack`).
-import { ffRate } from './paint.js';
+import { ffRate, laserRay } from './paint.js';
 import { audioReady, play, setSong, setSongLevel } from './audio.js';
 import { drawGun } from './heroes.js';
 import { KEY, DID, PISTOL } from './sim.js';
@@ -705,7 +705,8 @@ export function createWarRoom(name, onDone, from = 0) {
   function drawLaser(g) {
     if (!tgt || downAt >= 0) return;
     const [x, y] = muzzle();
-    const [hx, hy] = tgt.head;
+    // Dec 12 (Adrian): straight out of the barrel as it swings; the dot only where it meets his head.
+    const [hx, hy, hit] = laserRay([x, y], [Math.cos(aim), Math.sin(aim)], [[tgt.head[0], tgt.head[1], 8]]);
     const flick = 0.75 + Math.sin(clock / 40) * 0.08;
     g.strokeStyle = `rgba(255,50,40,${(0.18 * flick).toFixed(3)})`;
     g.lineWidth = 2.4;
@@ -716,6 +717,7 @@ export function createWarRoom(name, onDone, from = 0) {
     g.strokeStyle = `rgba(255,90,70,${(0.85 * flick).toFixed(3)})`;
     g.lineWidth = 0.7;
     g.stroke();
+    if (!hit) return;
     oval(g, '#ff4a3a', hx, hy, 1.8, 1.8);
     light(g, '255,70,50', hx, hy, 7, 0.7);
   }

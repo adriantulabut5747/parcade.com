@@ -189,4 +189,19 @@ are under the dark light map, and composite any extra pass for several bodies in
   move, and stores where each ask was answered so the threat carries on from that exact point (no pop between the frozen frame and the
   run). A miss jumps the clock back to a restart point under a black dip; cues fired before it stay fired, later ones fire again.
   Put the ring ahead of the player on the side the threat isn't (a ring beside the player sat on the croc).
+- **Moves that must look like the game's** (Dec 12, Emman's opening, after Adrian called hand-posed jumps "so bad"): record the path once
+  with sim.js `movePlayer` on the scene's floors, keys pressed by position as a bot would, one row a game step (perch.js `REC`), and draw
+  it with film.js `gameBody` given each row's `run`/`vy`/`ground`/`dash` and the table's clock as `t` (holds and hit-stops then hold the
+  sprite). Read where things land from the record (`LAND`) instead of placing them. Its sounds are the game's (`hop`, `dash`). A still
+  can't show the sprite's flips (it watches time pass); judge those live.
 
+- **Bodies in a film move on the game's own body** (Dec 12, Area 13's cell, Adrian: "it should look the same"). Give each body an `id`
+  (sniper.js's `watch` keeps landings, turns and head lag per id; films without one all share -1). Jumps use the game's numbers (480
+  px/s up, 1440 px/s² down) and the sprite's own frames: force them with `cs`/`ci` on a stamped body (`launch` for `LAUNCH_MS`, `air` by
+  vy, `land` by fall speed for `LAND_MS`; cage.js `jumpState`), or pass `pose: STATES[s][1](i)` to a live one; walking live needs
+  `walkD`. Take-offs and landings fire fx.js `trigger({ k: 'jump' | 'land' })` for the game's dust and sound. A cast uses the gear's
+  casts.js move (`cast: { g, u }`).
+- **No loose particles left on a floor:** drops and debris that settle read as a row of dots; fade them the moment they land.
+- **Stills of motion:** `INIT` in url-shot.mjs runs a script before the page loads; slow the clock with it (wrap `performance.now` and
+  `requestAnimationFrame` by K) and take a `BURST` to see a jump or fall frame by frame. `EVAL` can press keys on a timer (A/D in time
+  with a swing) to reach a played beat.

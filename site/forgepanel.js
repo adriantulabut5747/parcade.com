@@ -67,11 +67,11 @@ function build() {
   root.id = 'forge';
   root.hidden = true;
   root.innerHTML = `<div class="fg-plaque" role="dialog" aria-label="Vador’s forge">
-    <header class="fg-head"><div class="fg-keys"></div><h2 class="fg-title">Vador’s Forge</h2><div class="fg-purse"><small>Your coins</small>${COIN}<span class="fg-coins">0</span></div></header>
+    <header class="fg-head"><div class="fg-keys"></div><h2 class="fg-title">Vador’s Forge</h2><div class="fg-purse"><small>Your coins</small>${COIN}<span class="fg-coins">0</span></div><button class="ink-x in-row fg-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <section class="fg-rack-screen">
       <p class="fg-say"><b>Vador</b><span class="fg-line"></span></p>
       <div class="fg-rack" role="listbox" aria-label="What you carry"></div>
-      <div class="fg-actions"><button class="key key-small has-k fg-leave" type="button">Leave</button><button class="key key-gold fg-choose" type="button">Choose</button></div>
+      <div class="fg-actions"><button class="key key-gold fg-choose" type="button">Choose</button></div>
     </section>
     <section class="fg-anvil-screen" hidden>
       <div class="fg-stage">
@@ -104,7 +104,8 @@ function build() {
     <div class="fg-confirm" hidden><div class="fg-ask" role="alertdialog" aria-label="Forge it?"><span class="fg-askicon"></span><h4></h4><p></p><div class="fg-actions"><button class="key key-small has-k fg-no" type="button">Back</button><button class="key key-gold fg-yes" type="button">Forge</button></div></div></div>
   </div>`;
   document.body.append(root);
-  $('.fg-leave').addEventListener('click', close);
+  // The X closes it from any screen (Dec 12, every modal has one); Back on the anvil and the ask stays a step back.
+  $('.fg-x').addEventListener('click', close);
   $('.fg-choose').addEventListener('click', choose);
   $('.fg-back').addEventListener('click', back);
   $('.fg-buy').addEventListener('click', ask);

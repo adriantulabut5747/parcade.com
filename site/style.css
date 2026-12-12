@@ -7416,11 +7416,6 @@ body:not([data-screen='play']) #rune-chip {
   inset: 12px;
 }
 
-/* Area 17's escape fires down the scope with the fire button, since a tap there only moves the talk on. */
-:where(:root.touch) body.escape[data-screen='play'] #shoot {
-  visibility: visible;
-}
-
 /* ---------- Accounts (Nov 30, account.js): the name box's plaque, one part at a time ---------- */
 
 #account:not([hidden]) {

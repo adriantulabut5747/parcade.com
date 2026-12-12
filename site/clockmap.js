@@ -26,7 +26,8 @@ export const HALL = TOP + 75;
 export const ROOF = -40;
 export const SILL = ROOF - 80;
 export const CEIL = ROOF - 290;
-export const WHEAD = SILL - 130;
+// Dec 12: 150 (was 130), the loading mouth taller than the window was (station.js `portalFront`).
+export const WHEAD = SILL - 150;
 export const CATWALK = ROOF - 240;
 // The cars are drawn 1.5x their old picture (`CAR_S`), about the roof's front edge; the rails under them.
 export const CAR_S = 1.5;
@@ -146,6 +147,13 @@ export const BRIDGE = { y: HALL - 140, x0: at(-3660), x1: at(-3420) };
 // Dec 8, final (Adrian: thrown harder, further right than the two thrown with you): 12, 30 short of the far wall at the most.
 // aoe (Dec 9, Adrian: his one blow throws anyone near you with you): how far either side of you its blast reaches. Mine.
 export const KNOCK = { trig: at(-3420) + 22, from: at(-3660) + 20, vx: 12, vy: -8, aoe: 90 };
+// Dec 12 (Adrian: "when Otto jumps at me it feels so awkward; let me land and walk a bit, it's all gameplay"): no film on the lip. You
+// walk on into the armoury (no jump, no dash in there); `leap` steps after you land (his 1.5 s) Otto leaps off the gallery, `air` steps
+// in the air, comes down `ahead` in front of you (on your left, his hammer's head between), raises it `tell` steps, and the blow always
+// lands: its blast throws you right, down the shaft onto the train. Mine: air, tell, ahead. Dec 12, later (Adrian): he leaps the moment
+// you pass under him (`gal` from the lip: where he stands on the gallery, station.js OTTO_STOP), and at the latest `leap` steps (1 s)
+// after you land.
+export const OTTO_BEAT = { leap: 30, gal: -150, air: 16, tell: 13, ahead: 112 };
 // Who jumps after you: from the shaft's mouth as the tunnel carries it off, a beat apart, drifting back with it (`vx`). kind 1 a katana;
 // `dog` a dog. dt: steps after the film hands you back.
 // Dec 9 (Adrian: the pistol man gone, "useless"; dogs in his place, just behind the katanas, Greg too): Greg, a hound and the yapper (the
@@ -172,7 +180,9 @@ export const BALC = { y: HALL - 140, x0: at(-3398), x1: at(-2420), doors: [at(-3
 // The rocket man: out of his door onto the gallery once you're well into the hall; kneels at the rail, fires at the west wall over your
 // head, then down at you until you're gone.
 // Dec 9: he won't point the tube steeper than `steep` (at you right under him he holds his fire). Mine.
-export const ROCKET = { x: at(-2520), y: BALC.y, trig: at(-2600), kneel: 24, every: 90, v: 30, v2: 24, tube: 32, steep: 160 };
+// Dec 12 (Adrian: "hit the bottom of the wall, aim at the floor, so it looks like he's aiming for me; delay it, I should see the wall
+// go"): his first round waits till you're `first` from the wall (on screen), and goes low over your head into the floor at its foot.
+export const ROCKET = { x: at(-2520), y: BALC.y, trig: at(-2600), kneel: 24, every: 90, v: 30, v2: 24, tube: 32, steep: 160, first: 400 };
 
 // ---------- The train in the tunnel (room 5) ----------
 // The Boss's cars, all one length and one height, a short gap between each (Dec 7, Adrian: 1.5x, 450 long, 80 between). Before you're
@@ -250,6 +260,12 @@ export const HATCHES = [];
 // Room 6's window: it comes down the tunnel from this far ahead of you once you reach the front coaches (`FRONT_K`; the whistle a car
 // before), or this long after you land wherever you are (the whistle `warn`). Dec 9: was 12 s on, wherever you were.
 export const WINDOW = { after: 1050, ahead: 1500, w: 900, warn: 960 };
+// Dec 12 (Adrian: "remove the popup ... flatten the area, even if I didn't jump, I just tripped and still got in"): a steel dock plate
+// hinged down from the mouth's sill, its lip just over the car roofs, riding in with it (`reach` out from the window's x, the lip's y).
+// Its lip takes your feet: you trip, are thrown up it face down onto the floor inside, lie a beat, get up (clockrun.js `startTrip`).
+// TRIP: steps up the plate, lying, getting up; the arc's rise. Mine: all of it.
+export const PLATE = { reach: 150, lip: ROOF - 6 };
+export const TRIP = { up: 12, lie: 14, rise: 8, hump: 16 };
 // ---------- Room 6, the Garage (Dec 9, Adrian's drawing; replaces the Crownline Bay greybox) ----------
 // Adrian's: a straight stair up to a tall block; one truck; four people (the truck's driver and the forklift's are workers, the man at the
 // truck's tail and the one at the door are guards who turn and fire); cables and hooks hung from the roof you swing across Tarzan-style
@@ -271,6 +287,9 @@ export const WINDOW = { after: 1050, ahead: 1500, w: 900, warn: 960 };
 // Dec 10 (Adrian: the run was long and the same all the way): the door 1,000 nearer (8,600 to 7,600); the run is now the dock, the boxes
 // and the stacks, the crane's cage, the door. `dock` the sunken loading bay you leap into off the last cable's stretch (its floor `d` under
 // the slab, from x0 to x1, then its ramp up to the floor at `ramp`).
+// Dec 12 (Adrian: "add more space after the window jump, before the stairs"): the Garage stands MOUTH on from the window; its floor runs
+// back to the window under the loading mouth. Every x in BAY and after is from the Garage's own origin, the window MOUTH left of it.
+export const MOUTH = 400;
 export const BAY = {
   w: 7600, crown: -760, stair: [340, 770], office: [770, 950], landing: -300,
   cab: [1000, 1086], cabY: -96, box: [1086, 1486], boxY: -150,
@@ -371,7 +390,9 @@ export const BAY_CHASE = { near: 5.2, far: 14, nearAt: 100, farAt: 360, gap: 30,
 // Dec 10: the floor broken by the dock (its floor, then its ramp up).
 // The stacks' tops are floors too (`deck`: the rules' index), taken away as each falls.
 export const BAY_FLOORS = [
-  { x0: 0, x1: BAY.dock.x0, y: 0, solid: true },
+  // Dec 12 (Adrian: running on he went along under the stair, not up it): none under the stair's solid block and its landing.
+  { x0: -MOUTH, x1: BAY.stair[0], y: 0, solid: true },
+  { x0: BAY.office[1], x1: BAY.dock.x0, y: 0, solid: true },
   { x0: BAY.dock.x0, x1: BAY.dock.x1, y: BAY.dock.d, solid: true },
   { x0: BAY.dock.x1, x1: BAY.dock.ramp, y: BAY.dock.d, ramp: -BAY.dock.d, solid: true },
   { x0: BAY.dock.ramp, x1: BAY.door.x + BAY.beyond, y: 0, solid: true },
@@ -388,7 +409,7 @@ export const BAY_WALLS = [
   { x: BAY.cab[0], y: 0, h: -BAY.cabY },
   { x: BAY.box[0], y: BAY.cabY, h: BAY.cabY - BAY.boxY },
   { x: BAY.box[1], y: 0, h: -BAY.boxY },
-  { x: -14, y: 0, h: 420 },
+  { x: -MOUTH - 14, y: 0, h: 420 },
   { x: BAY.door.x + 20, y: -BAY.door.h, h: 700 },
   // The reward room's far end (Dec 10, later).
   { x: BAY.door.x + BAY.beyond - 12, y: 0, h: 700 },

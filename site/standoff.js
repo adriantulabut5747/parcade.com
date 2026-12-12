@@ -23,6 +23,7 @@ import { CH, snowTop, drawCableFar, drawCableWorld, drawCableLive, drawCableLamp
 import { LD, landTop, drawLandingWorld, drawLandingCovers, coverTop, landingOver, drawLandingLive, drawLandingLamps, drawLandingRays, drawLandingMist, drawLandingFront, landShade } from './landing.js';
 import { carryCamera, mixPose, aimReach, muzzleOf, timeline, base, bossStood, snowfall, rifleHold, boltAt, figLayer, prepFig, putFig, runPose, sitPose, aimFrom, ST, KIT, MUZ_L, LEDGE_END, LIST_AT, foldedList } from './lastcall.js';
 import { drawPaper } from './scene.js';
+import { laserRay } from './paint.js';
 import { PHONE, TAU, canvas, clamp01, bump, ease, easeIn, easeOut, glow, light, line, oval, mix, prompt, readMs, span, lerpP, subtitle, gameBody, dashRun, DASH_RUN } from './film.js';
 
 const LY = LD.Y;
@@ -1248,9 +1249,13 @@ export function createStandoff(name, onDone) {
       if (phase === 'intro' && b?.laser) laser = b.laser;
       if (laser && b?.gun) {
         const m = muzzleAt(b);
-        line(g, 'rgba(255,60,50,.42)', 0.55, [m, laser]);
-        light(g, '255,70,60', laser[0], laser[1], 4, 0.9);
-        oval(g, 'rgba(255,130,120,1)', laser[0], laser[1], 0.9, 0.9);
+        // Dec 12 (Adrian): straight out of his barrel; the dot only where it meets what he's on.
+        const [ex, ey, hit] = laserRay(m, [Math.cos(b.aim) * Math.sign(b.f || 1), Math.sin(b.aim)], [[laser[0], laser[1], 12]]);
+        line(g, 'rgba(255,60,50,.42)', 0.55, [m, [ex, ey]]);
+        if (hit) {
+          light(g, '255,70,60', ex, ey, 4, 0.9);
+          oval(g, 'rgba(255,130,120,1)', ex, ey, 0.9, 0.9);
+        }
       }
       const glintK = phase === 'intro' ? Math.max(bump(span(t, T.GLINT - 60, T.FIRE1)), bump(span(t, T.FIRE2 - 300, T.FIRE2))) : boss.s === 'lock' ? bump(span(boss.t, 0, boss.tell)) : 0;
       if (glintK > 0 && b?.gun) {

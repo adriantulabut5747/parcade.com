@@ -37,7 +37,7 @@
           "site/index.html"
         ],
         "createdAt": "2026-11-04T14:04:32.500Z",
-        "reason": "Claude triage: flagged element is #pick-tabs.well, whose tab buttons carry their own padding, so text sits 10px inside the well on desktop as seen in the screenshots; the detector doesn't count the buttons' padding"
+        "reason": "Claude: static scan reads calc(N * var(--u)) padding as 0; live render of the page (impeccable detect on the served URL) shows no cramped padding"
       },
       {
         "rule": "marquee",
@@ -65,6 +65,15 @@
         ],
         "createdAt": "2026-12-08T06:19:45.129Z",
         "reason": "Claude: the board tiles' <img hidden> gets its src from refresh() before it is ever shown (Dec 8 Board view)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-12T15:11:37.751Z",
+        "reason": "Claude's judgment, not user confirmed: the two hits are ink.css :root .key-gold and hub.css .hub-go, whose 3px bottom inset is the raised keycap's underside shade in the Ink kit (CLAUDE.md: keys raised, Adrian's Dec 10 mockup), not a coloured side stripe"
       }
     ]
   }

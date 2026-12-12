@@ -29,7 +29,7 @@ import { bruteBody } from './boss.js';
 import { stand } from './sniper.js';
 import { DOG, DOG_COATS, drawHound } from './dog.js';
 import { propSprite } from './casts.js';
-import { DOG_STEPS, STORM_LIFE, WAVE_LIFE } from './sim.js';
+import { BUBBLE_STEPS, DOG_STEPS, FREEZE_STEPS, LIFT_H, STORM_LIFE, STORM_RADIUS, WAVE_LIFE } from './sim.js';
 export { DOG, DOG_COATS, drawHound };
 import { CREAM, GOLD, INK, drawBike, drawHero, drawItemIcon, drawKnife, outlined, sprite, stamp, star, brollySprite } from './heroes.js';
 
@@ -588,130 +588,143 @@ export function drawTrap(g, n, x, y, mine, t) {
   }
 }
 
-// Dec 12 revamp (the white diamonds read as stickers): the soft cold body, then gusts as tapered crescents and real six-armed flakes riding
-// them, ink-edged. Baked; turned live.
-const stormSprite = (layer) =>
-  sprite(`storm2${layer}`, [-92, -92, 184, 184], (g) => {
-    if (layer === 0) {
-      const soft = g.createRadialGradient(0, 0, 10, 0, 0, 90);
-      soft.addColorStop(0, 'rgba(226,246,255,.55)');
-      soft.addColorStop(0.7, 'rgba(190,232,250,.28)');
-      soft.addColorStop(1, 'rgba(190,232,250,0)');
-      g.fillStyle = soft;
+// Rime's Whiteout (Dec 13, Adrian's pick A of three: "a rolling snowstorm"): a ball of packed snow the size of its reach (STORM_RADIUS),
+// lumpy, ink-edged and lit from up left like the rest of the game, tumbling the way it rolls; a spiral of wind turning inside it faster;
+// six-armed flakes and wind streaks streaming off its back; snow shed behind it. No glow. Every shape and number mine.
+const SNOW = ['#ffffff', '#eaf6fb', '#c4e3ee', '#8fc3d8'];
+// The lumps: [angle, distance out, radius]; the outermost reach STORM_RADIUS.
+const LUMPS = [[0, 0, 44], [0.2, 44, 26], [1.15, 46, 24], [2.05, 43, 27], [2.95, 46, 24], [3.85, 44, 26], [4.75, 46, 24], [5.6, 43, 25]];
+const stormBody = () =>
+  sprite('storm3', [-STORM_RADIUS - 4, -STORM_RADIUS - 4, STORM_RADIUS * 2 + 8, STORM_RADIUS * 2 + 8], (g) => {
+    const k = STORM_RADIUS / 70;
+    const at = ([a, d, r]) => [Math.cos(a) * d * k, Math.sin(a) * d * k, r * k];
+    // The ink edge: every lump stroked thick first, then all filled over it, so only the outline of the whole shows.
+    g.strokeStyle = 'rgba(70,110,135,.5)';
+    g.lineWidth = 2.4;
+    for (const l of LUMPS) {
+      const [x, y, r] = at(l);
       g.beginPath();
-      g.arc(0, 0, 90, 0, Math.PI * 2);
-      g.fill();
-      return;
-    }
-    const reach = layer === 1 ? 64 : 40;
-    for (let i = 0; i < 5; i++) {
-      const a = (i * Math.PI * 2) / 5 + layer;
-      // A gust: thick in its middle, to a point at both ends.
-      const gust = () => {
-        g.beginPath();
-        g.arc(0, 0, reach, a, a + 1);
-        g.arc(0, 0, reach - (layer === 1 ? 7 : 5), a + 0.86, a + 0.12, true);
-        g.closePath();
-      };
-      gust();
-      g.strokeStyle = 'rgba(11,10,10,.5)';
-      g.lineWidth = 1.6;
+      g.arc(x, y, r, 0, Math.PI * 2);
       g.stroke();
-      g.fillStyle = layer === 1 ? 'rgba(255,255,255,.88)' : 'rgba(176,232,246,.9)';
-      g.fill();
-      // A flake riding its tail.
-      const fx = Math.cos(a + 1.05) * (reach - 3);
-      const fy = Math.sin(a + 1.05) * (reach - 3);
-      const fr = layer === 1 ? 5 : 3.6;
-      for (const [c, w] of [[INK, 2.6], ['#f2fbff', 1.1]]) {
-        g.strokeStyle = c;
-        g.lineWidth = w;
-        g.lineCap = 'round';
-        g.beginPath();
-        for (let k = 0; k < 3; k++) {
-          const b = a + (k * Math.PI) / 3;
-          g.moveTo(fx - Math.cos(b) * fr, fy - Math.sin(b) * fr);
-          g.lineTo(fx + Math.cos(b) * fr, fy + Math.sin(b) * fr);
-        }
-        g.stroke();
-      }
     }
-    g.lineCap = 'butt';
-  });
-
-// A gust in Rime's blizzard: a long white streak, a thin blue one under it.
-const gustSprite = () =>
-  sprite('gust', [-28, -6, 56, 12], (g) => {
-    g.lineCap = 'round';
-    g.strokeStyle = 'rgba(255,255,255,.8)';
-    g.lineWidth = 2.2;
-    g.beginPath();
-    g.moveTo(-25, 1);
-    g.quadraticCurveTo(0, -4, 25, 0);
-    g.stroke();
-    g.strokeStyle = 'rgba(159,228,242,.65)';
-    g.lineWidth = 1.2;
-    g.beginPath();
-    g.moveTo(-15, 3.4);
-    g.lineTo(15, 2.6);
-    g.stroke();
-  });
-
-// The blizzard's flurry: flakes of three sizes scattered through a disc, more toward its heart (a fixed scatter, baked once).
-const flurrySprite = () =>
-  sprite('flurry', [-90, -90, 180, 180], (g) => {
-    let r = 7;
-    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
-    for (let i = 0; i < 70; i++) {
-      const a = rnd() * Math.PI * 2;
-      const d = Math.sqrt(rnd()) * 84;
-      const s = i % 7 ? 1 + rnd() * 1.4 : 2.6;
-      g.fillStyle = i % 3 ? 'rgba(255,255,255,.95)' : 'rgba(205,240,250,.9)';
+    for (const l of LUMPS) {
+      const [x, y, r] = at(l);
+      g.fillStyle = SNOW[0];
       g.beginPath();
-      g.arc(Math.cos(a) * d, Math.sin(a) * d * 0.85, s, 0, Math.PI * 2);
+      g.arc(x, y, r, 0, Math.PI * 2);
       g.fill();
     }
   });
+// The wind inside it: three tapered white arms on a thin ink edge, a spiral, turned live faster than the ball.
+const stormSwirl = () =>
+  sprite('storm3w', [-60, -60, 120, 120], (g) => {
+    for (let i = 0; i < 3; i++) {
+      const a0 = (i / 3) * Math.PI * 2;
+      g.beginPath();
+      for (let k = 0; k <= 20; k++) {
+        const u = k / 20;
+        const a = a0 + u * 2.4;
+        const r = 10 + u * 42;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (k) g.lineTo(px, py);
+        else g.moveTo(px, py);
+      }
+      for (let k = 20; k >= 0; k--) {
+        const u = k / 20;
+        const a = a0 + u * 2.4 - 0.22 * Math.sin(u * Math.PI);
+        const r = 10 + u * 42 - 5 * Math.sin(u * Math.PI);
+        g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      g.closePath();
+      g.strokeStyle = 'rgba(40,90,120,.7)';
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.fillStyle = 'rgba(236,248,252,.9)';
+      g.fill();
+    }
+  });
+// A six-armed flake, ink under cream.
+const flakeSprite = () =>
+  sprite('flake3', [-7, -7, 14, 14], (g) => {
+    for (const [c, w] of [['rgba(60,110,140,.55)', 2.4], ['#ffffff', 1.2]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.lineCap = 'round';
+      g.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const b = (k * Math.PI) / 3;
+        g.moveTo(-Math.cos(b) * 5, -Math.sin(b) * 5);
+        g.lineTo(Math.cos(b) * 5, Math.sin(b) * 5);
+      }
+      g.stroke();
+    }
+  });
+// A wind streak off its back: a long tapering white line on an ink hairline.
+const gustSprite = () =>
+  sprite('gust3', [-30, -6, 60, 12], (g) => {
+    g.lineCap = 'round';
+    for (const [c, w] of [['rgba(11,10,10,.45)', 3.4], ['rgba(255,255,255,.95)', 1.8]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(-26, 2);
+      g.quadraticCurveTo(0, -3, 26, 0);
+      g.stroke();
+    }
+  });
 
-// Rime's blizzard, stamped in three turning layers, gusts streaking through it the way it rolls (Dec 12).
 export function drawStorm(g, w, x, y, t) {
   const fade = Math.min(1, w.t / 15);
-  // Dec 12: out of the horn small and dense, full size by 0.4 s.
-  const u = clamp((STORM_LIFE - w.t) / 12, 0, 1);
+  // Out of the horn small, full size by 0.4 s.
+  const u = clamp(((w.n ?? STORM_LIFE) - w.t) / 12, 0, 1);
   const grow = 0.25 + 0.75 * (1 - (1 - u) ** 3);
-  g.save();
-  g.translate(x, y);
-  if (grow < 1) g.scale(grow, grow);
-  g.globalAlpha = fade;
-  stamp(g, stormSprite(0));
-  g.rotate(t * 0.005);
-  stamp(g, stormSprite(1));
-  g.rotate(-t * 0.012);
-  stamp(g, stormSprite(2));
-  g.restore();
   const dir = Math.sign(w.vx) || 1;
-  // Two flurries driven the way it rolls at two speeds, each sliding through and wrapping round, so the snow streams rather than spins.
-  for (const [sp, sc, k0] of [[0.05, 1, 0], [0.09, 0.7, 0.5]]) {
-    const u = ((t * sp * 0.01 + k0) % 1) - 0.5;
-    g.globalAlpha = fade * (1 - Math.abs(u) * 1.6);
+  // It tumbles the way it rolls: a full turn for every few of its own widths.
+  const roll = dir * t * 0.0042;
+  // A bob as it rolls, and a squash on the downbeat.
+  const bob = Math.sin(t * 0.012);
+  g.save();
+  g.translate(x, y + bob * 2);
+  g.scale(grow * (1 + bob * 0.025), grow * (1 - bob * 0.025));
+  g.globalAlpha = fade;
+  // Wind streaks streaming off its back, behind the ball.
+  for (let k = 0; k < 3; k++) {
+    const ph = (t * 0.0022 + k * 0.33) % 1;
+    g.globalAlpha = fade * Math.sin(ph * Math.PI) * 0.35;
     g.save();
-    g.translate(x + dir * u * 60, y + Math.sin(t * 0.002 + k0 * 6) * 6);
-    g.rotate(dir * t * 0.0012);
-    g.scale(sc, sc);
-    stamp(g, flurrySprite());
-    g.restore();
-  }
-  for (let k = 0; k < 6; k++) {
-    const ph = (t * 0.0016 + k * 0.37) % 1;
-    g.globalAlpha = fade * Math.sin(ph * Math.PI) * 0.9;
-    g.save();
-    g.translate(x + dir * (ph * 170 - 85), y - 58 + ((k * 47) % 116));
-    g.scale(dir * (0.7 + (k % 3) * 0.2), 1);
+    g.translate(-dir * (STORM_RADIUS * 0.6 + ph * 70), -46 + ((k * 23) % 92));
+    g.scale(-dir * (0.6 + (k % 3) * 0.25), 1);
     stamp(g, gustSprite());
     g.restore();
   }
+  // Dec 13, Adrian: "too thick ... lower opacity": see-through, so it reads as weather passing, not a thing in the way.
+  g.globalAlpha = fade * 0.18;
+  g.save();
+  g.rotate(roll);
+  stamp(g, stormBody());
+  g.restore();
+  g.save();
+  g.rotate(roll * 2.6);
+  g.globalAlpha = fade * 0.5;
+  stamp(g, stormSwirl());
+  g.restore();
+  // Flakes caught in it, riding round faster than the ball and drifting out the back.
+  for (let k = 0; k < 4; k++) {
+    const a = roll * 1.8 + k * 1.6;
+    const r = 26 + ((k * 13) % 34);
+    g.globalAlpha = fade * 0.7;
+    g.save();
+    g.translate(Math.cos(a) * r, Math.sin(a) * r);
+    g.rotate(t * 0.004 + k);
+    g.scale(0.7 + (k % 3) * 0.2, 0.7 + (k % 3) * 0.2);
+    stamp(g, flakeSprite());
+    g.restore();
+  }
+  g.restore();
   g.globalAlpha = 1;
-  if (Math.random() < 0.6) bit(x + rand(-70, 70), y + rand(-60, 60), w.vx * 0.5 + rand(-1, 1), rand(0.5, 2.2), '#ffffff', rand(2, 4), 20);
+  // Snow shed off its back and underside, falling.
+  if (Math.random() < 0.35) bit(x - dir * rand(20, 60), y + rand(-30, 50), -dir * rand(0.5, 2) + w.vx * 0.2, rand(0, 1.4), Math.random() < 0.6 ? '#ffffff' : '#cfe8f1', rand(2, 3.6), 26, 0.06);
 }
 
 // Tether's web, drawn tight from hand to target, with sticky fibres branching off along it.
@@ -805,26 +818,148 @@ export function drawWebbed(g, x, y, age, left) {
   g.globalAlpha = a;
 }
 
-// Frost on the feet of anyone caught by Rime's whiteout.
-const frostSprite = () =>
-  sprite('frost', [-22, -14, 44, 20], (g) => {
-    outlined(g, '#bdeefa', () => {
-      g.moveTo(-18, 3);
-      g.lineTo(-13, -7);
-      g.lineTo(-7, -2);
-      g.lineTo(-1, -11);
-      g.lineTo(6, -2);
-      g.lineTo(12, -8);
-      g.lineTo(18, 3);
+// Rime's ice boots (Dec 13, Adrian's pick A: the snow spikes on the feet read as nothing): anyone her Whiteout caught stands in a block
+// of ice to the shins, chunky and faceted, ink-edged, a little clear so the legs show through, crystals up its top edge, a frost patch on
+// the floor round it; it cracks in its last half second, a breath puffs off them, and it breaks off when the slow ends (iceShatter).
+const ICE = ['#f2fbff', '#bfe9f5', '#86cbe2', '#4f9fc2'];
+const bootSprite = (cracked) =>
+  sprite(`iceboot${cracked ? 1 : 0}`, [-26, -30, 52, 36], (g) => {
+    // The frost on the floor round it, flat.
+    g.fillStyle = 'rgba(214,240,250,.75)';
+    g.beginPath();
+    g.ellipse(0, 1, 23, 3.6, 0, 0, Math.PI * 2);
+    g.fill();
+    const outline = () => {
+      g.moveTo(-17, 1);
+      g.lineTo(-18, -9);
+      g.lineTo(-15, -17);
+      g.lineTo(-11, -15);
+      g.lineTo(-8, -24);
+      g.lineTo(-3, -18);
+      g.lineTo(2, -21);
+      g.lineTo(6, -16);
+      g.lineTo(10, -26);
+      g.lineTo(13, -17);
+      g.lineTo(17, -15);
+      g.lineTo(18, -6);
+      g.lineTo(16, 1);
       g.closePath();
-    }, 2);
+    };
+    g.globalAlpha = 0.86;
+    outlined(g, ICE[1], outline, 2.2);
+    // The facets: a lit face up left, a shaded one down right, a darker foot.
+    g.save();
+    g.beginPath();
+    outline();
+    g.clip();
+    g.fillStyle = ICE[0];
+    g.beginPath();
+    g.moveTo(-18, -9);
+    g.lineTo(-8, -24);
+    g.lineTo(-3, -12);
+    g.lineTo(-12, -4);
+    g.closePath();
+    g.fill();
+    g.fillStyle = ICE[2];
+    g.beginPath();
+    g.moveTo(4, -12);
+    g.lineTo(10, -26);
+    g.lineTo(19, -12);
+    g.lineTo(17, 2);
+    g.lineTo(6, 2);
+    g.closePath();
+    g.fill();
+    g.fillStyle = ICE[3];
+    g.globalAlpha = 0.5;
+    g.fillRect(-20, -3, 40, 6);
+    g.restore();
+    g.globalAlpha = 1;
+    // Light along two edges, a glint.
+    g.strokeStyle = 'rgba(255,255,255,.9)';
+    g.lineWidth = 1.2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(-14, -13);
+    g.lineTo(-10, -20);
+    g.moveTo(-12, -6);
+    g.lineTo(-6, -15);
+    g.moveTo(8, -20);
+    g.lineTo(9.5, -23);
+    g.stroke();
+    // The facet seams, faint.
+    g.strokeStyle = 'rgba(40,90,120,.45)';
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(-3, -18);
+    g.lineTo(-3, -12);
+    g.lineTo(4, -12);
+    g.lineTo(6, -16);
+    g.moveTo(-3, -12);
+    g.lineTo(-6, 1);
+    g.stroke();
+    if (cracked) {
+      g.strokeStyle = INK;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(-1, -19);
+      g.lineTo(1, -12);
+      g.lineTo(-2, -7);
+      g.lineTo(1, -1);
+      g.moveTo(1, -12);
+      g.lineTo(7, -9);
+      g.moveTo(-2, -7);
+      g.lineTo(-9, -9);
+      g.stroke();
+    }
   });
-export const drawFrost = (g, x, y) => stamp(g, frostSprite(), x, y);
+// left: 1 as it catches to 0 as it breaks. f: their facing, for the breath.
+export function drawFrost(g, x, y, left = 1, f = 1, t = 0) {
+  const grow = clamp(((1 - left) * FREEZE_STEPS) / 3, 0, 1);
+  g.save();
+  g.translate(x, y + 1);
+  // It climbs up from the floor in its first steps, and shivers as it gives.
+  g.scale(1, 0.2 + 0.8 * (1 - (1 - grow) ** 2));
+  if (left < 0.3) g.translate(Math.sin(t * 0.09) * 0.8, 0);
+  stamp(g, bootSprite(left < 0.34));
+  g.restore();
+  // Their breath, cold: a small white puff off the face now and then.
+  const p = (t % 1100) / 1100;
+  if (p < 0.55) {
+    const q = p / 0.55;
+    g.globalAlpha = (1 - q) * 0.5;
+    g.fillStyle = '#f4fbff';
+    const bx = x + f * (9 + q * 10);
+    const by = y - 44 - q * 5;
+    const r = 1.4 + q * 2.6;
+    g.beginPath();
+    g.arc(bx, by, r, 0, Math.PI * 2);
+    g.arc(bx + f * r * 1.1, by - r * 0.5, r * 0.8, 0, Math.PI * 2);
+    g.arc(bx + f * r * 1.9, by + r * 0.2, r * 0.6, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = 1;
+  }
+}
+export function iceLock(x, y) {
+  play('icelock');
+  inkRing(x, y, 6, 30, '#bfe9f5', 260, 0.25);
+  for (let i = 0; i < 5; i++) bit(x + rand(-14, 14), y - rand(2, 16), rand(-1, 1), -rand(0.5, 2), '#f2fbff', rand(1.5, 2.6), 14, 0.1);
+}
+export function iceShatter(x, y) {
+  play('iceshatter');
+  for (let i = 0; i < 12; i++) {
+    const a = -Math.PI / 2 + rand(-1.3, 1.3);
+    const v = rand(2, 5);
+    bit(x + rand(-14, 14), y - rand(4, 20), Math.cos(a) * v, Math.sin(a) * v, i % 3 ? ICE[1] : ICE[0], rand(3, 5.5), rand(18, 28), 0.35, 'ice');
+  }
+  for (let i = 0; i < 8; i++) bit(x + rand(-16, 16), y - rand(0, 10), rand(-1.4, 1.4), -rand(0.5, 2.5), '#f2fbff', rand(1.4, 2.4), 16, 0.15);
+}
 
 // Dec 12 revamp (Adrian: Shade's smoke bomb "so outdated"): painted smoke, not grey balls. Each puff three or four soft lobes of a dark
 // body, a lit cap up and to the left of each and a darker heart low, so the cloud has volume; baked once, stamped turning and growing.
 // Shade's is cold slate; the Illusionist's a warm dark with gold dust (no purple: VI's alone). Mine.
-const SMOKE_INKS = { shade: ['24,27,34', '78,86,100', '8,9,12'], mask: ['34,29,22', '104,88,58', '12,10,8'] };
+// `dust`: Ken's rockslide's warning column (Dec 12: it still called the old one-argument puff, threw every frame and left the frame half
+// drawn at its alpha, which read as the whole Rise's shading changing).
+const SMOKE_INKS = { shade: ['24,27,34', '78,86,100', '8,9,12'], mask: ['34,29,22', '104,88,58', '12,10,8'], dust: ['112,98,80', '176,160,132', '62,54,44'] };
 const LOBES = [
   [[0, 4, 26], [-12, -2, 18], [12, -4, 17], [2, -12, 15]],
   [[0, 2, 24], [-14, 4, 16], [10, -8, 18]],
@@ -1684,7 +1819,7 @@ export function drawSlide(g, sl, t, by) {
   g.globalAlpha = 0.12 + u * 0.22;
   for (let i = 0; i < 5; i++) {
     const py = top + ((t * 0.18 + i * (fall / 5)) % fall);
-    stamp(g, puffSprite(false), sl.x + Math.sin(i * 2.3 + t * 0.002) * 10, py);
+    stamp(g, puffSprite('dust', i % 3), sl.x + Math.sin(i * 2.3 + t * 0.002) * 10, py);
   }
   g.globalAlpha = 1;
   for (let i = 0; i < 12; i++) {
@@ -4466,177 +4601,251 @@ export function drawRock(g, r) {
   g.fillRect(r.x + 3, r.y + 2, 2, 2);
 }
 
-// ---------- Seedea's waterfall ----------
+// ---------- Seedea's Bubble Lift (Dec 13) ----------
+// Adrian's pick: a pad set on a floor like Bourbon's wall; she rides its column up, and a foe who steps on it is sealed in a bubble that
+// floats up helpless (sim.js `ride`, `bb`), "Ken's net but floating". Flat painted and ink-edged like the rest; the pad, the column's
+// light, the bubble and the small bubbles are baked once and stamped. Every shape, colour and number here is mine.
+const SEA = ['#0d3f4c', '#1c6f80', '#37aab8', '#8ee0e6', '#e6fbfb'];
+const TAU2 = Math.PI * 2;
 
-const FALL_TILE = 120;
-
-// One seamless stretch of rising water, scrolled and repeated up the screen.
-const fallSprite = () =>
-  sprite('falltile', [-FALL_W / 2 - 6, 0, FALL_W + 12, FALL_TILE], (g) => {
-    const half = FALL_W / 2;
-    const body = g.createLinearGradient(-half, 0, half, 0);
-    body.addColorStop(0, 'rgba(18,108,176,.86)');
-    body.addColorStop(0.22, 'rgba(62,194,232,.8)');
-    body.addColorStop(0.5, 'rgba(176,244,252,.7)');
-    body.addColorStop(0.78, 'rgba(62,194,232,.8)');
-    body.addColorStop(1, 'rgba(18,108,176,.86)');
-    g.fillStyle = body;
-    g.fillRect(-half, 0, FALL_W, FALL_TILE);
-    // Long streaks that meet themselves top to bottom, so the repeat never shows.
-    g.lineCap = 'round';
-    for (const [x, y, len, w, a] of [[-18, 8, 46, 3, 0.75], [-7, 58, 38, 2, 0.9], [4, 16, 52, 3.4, 0.85], [15, 66, 42, 2.4, 0.7], [-13, 84, 24, 1.6, 0.6], [9, 86, 26, 1.6, 0.7], [20, 12, 26, 1.6, 0.5]]) {
-      g.strokeStyle = `rgba(244,254,255,${a})`;
-      g.lineWidth = w;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x, y + len);
-      g.stroke();
+// A tide pool set flat in the floor's top, seen from a little above: a rim of pale shell plates round dark water, a lighter middle.
+const padSprite = () =>
+  sprite('liftpad', [-42, -14, 84, 26], (g) => {
+    outlined(g, '#7f9497', () => g.ellipse(0, 0, 35, 9.5, 0, 0, TAU2), 1.6);
+    // The plates: seams across the rim, a darker lower lip where the rim turns down toward you.
+    g.strokeStyle = 'rgba(120,96,70,.55)';
+    g.lineWidth = 0.9;
+    g.beginPath();
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * TAU2 + 0.2;
+      g.moveTo(Math.cos(a) * 27.5, Math.sin(a) * 6.6);
+      g.lineTo(Math.cos(a) * 34.5, Math.sin(a) * 9.2);
     }
-    g.lineCap = 'butt';
-    // Its edges are drawn live, wavering (drawFall, Dec 12), not baked straight.
-  });
-
-const bubbleSprite = () =>
-  sprite('bubble', [-9, -9, 18, 18], (g) => {
-    g.fillStyle = 'rgba(210,248,255,.28)';
-    g.beginPath();
-    g.arc(0, 0, 7, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = '#effdff';
-    g.lineWidth = 1.5;
     g.stroke();
-    g.fillStyle = '#fff';
+    g.fillStyle = 'rgba(150,120,90,.35)';
     g.beginPath();
-    g.arc(-2.4, -2.6, 1.6, 0, Math.PI * 2);
+    g.ellipse(0, 1.4, 35, 8.4, 0, 0.15, Math.PI - 0.15);
+    g.ellipse(0, 0.4, 28, 6.4, 0, Math.PI - 0.2, 0.2, true);
     g.fill();
+    // The water: deep at the far rim, lighter toward the middle, a cream glint on the far side.
+    outlined(g, SEA[1], () => g.ellipse(0, 0.2, 28, 6.6, 0, 0, TAU2), 1.4);
+    g.fillStyle = SEA[0];
+    g.beginPath();
+    g.ellipse(0, -2.2, 26, 3.6, 0, Math.PI, TAU2);
+    g.fill();
+    g.fillStyle = SEA[2];
+    g.beginPath();
+    g.ellipse(2, 1.4, 17, 3.6, 0, 0, TAU2);
+    g.fill();
+    g.fillStyle = 'rgba(230,251,251,.8)';
+    g.fillRect(-14, -3.4, 9, 1);
+    g.fillRect(6, -4.2, 5, 0.9);
   });
 
-// Water climbing from the hazard to the top of the screen, with bubbles racing up it. Reworked Dec 12 (Adrian: Seedea and her skill "so
-// cartoonish"): the sides waver as water does, it spreads a pool with rings at its foot, and the foam is soft white water and spray, not
-// inked balls. Its size and timing are the sim's, as before.
-const fallEdge = (f, y, side, t) => f.x + side * (FALL_W / 2) + Math.sin(y * 0.055 + t * 0.006 * side + side) * 2 + Math.sin(y * 0.13 - t * 0.011) * 1;
-function fallSide(g, f, high, bottom, side, t, move) {
-  for (let y = high; y <= bottom; y += 6) {
-    const x = fallEdge(f, Math.min(y, bottom), side, t);
-    if (move && y === high) g.moveTo(x, y);
-    else g.lineTo(x, Math.min(y, bottom));
-  }
-}
+// The column's light: a pale wash of water going up from the pad, strongest low, gone by its top, with brighter edges. Baked once.
+const columnSprite = () =>
+  sprite('liftcol', [-34, -150, 68, 152], (g) => {
+    const up = g.createLinearGradient(0, 0, 0, -150);
+    up.addColorStop(0, 'rgba(142,224,230,.14)');
+    up.addColorStop(0.55, 'rgba(142,224,230,.05)');
+    up.addColorStop(1, 'rgba(142,224,230,0)');
+    g.fillStyle = up;
+    g.beginPath();
+    g.moveTo(-28, 0);
+    g.quadraticCurveTo(-24, -80, -30, -150);
+    g.lineTo(30, -150);
+    g.quadraticCurveTo(24, -80, 28, 0);
+    g.closePath();
+    g.fill();
+    const edge = g.createLinearGradient(0, 0, 0, -140);
+    edge.addColorStop(0, 'rgba(230,251,251,.22)');
+    edge.addColorStop(1, 'rgba(230,251,251,0)');
+    g.strokeStyle = edge;
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(-27, 0);
+    g.quadraticCurveTo(-23, -80, -29, -150);
+    g.moveTo(27, 0);
+    g.quadraticCurveTo(23, -80, 29, -150);
+    g.stroke();
+  });
+
+// One clear bubble, r 6: a thin ink ring, a faint fill, a pale rim low on the inside, a cream glint up to the left. Stamped scaled.
+const bubbleSprite = () =>
+  sprite('liftbub', [-8, -8, 16, 16], (g) => {
+    g.fillStyle = 'rgba(200,244,250,.22)';
+    g.beginPath();
+    g.arc(0, 0, 6, 0, TAU2);
+    g.fill();
+    g.strokeStyle = 'rgba(60,120,140,.6)';
+    g.lineWidth = 1;
+    g.stroke();
+    g.strokeStyle = 'rgba(160,232,240,.9)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.arc(0, 0, 4.6, 0.3, Math.PI - 0.3);
+    g.stroke();
+    g.fillStyle = '#fbfff6';
+    g.beginPath();
+    g.ellipse(-2.2, -2.4, 1.6, 1, -0.7, 0, TAU2);
+    g.fill();
+  });
+// The lift where it stands: the pad, its light, chevrons and bubbles climbing it. Opens over its first 0.3 s, drains over its last 1.5.
+// (top is the view's top, kept for the call's shape.)
 export function drawFall(g, f, top, t) {
   const age = FALL_STEPS - f.t;
-  const bottom = LAVA_Y + 6;
-  // Dec 12: a boil at the surface for its first 4 steps, then up over 10 with a foaming crest.
-  // Its climb held at the top once done (Dec 12 fix: unclamped, the curve came back down and the water was gone in under a second).
-  const grow = age < 4 ? 0.04 * (age + 1) : 0.16 + 0.84 * (1 - (1 - Math.min(1, (age - 4) / 10)) ** 2);
-  const shrink = Math.min(1, f.t / 8);
-  const high = bottom - (bottom - top) * grow;
-  // The pool at its foot: spreading over its first second, ringed, gone with it.
-  const spread = Math.min(1, age / 30);
+  const open = clamp(age / 9, 0, 1);
+  const end = clamp(f.t / (STEPS_PER_SEC * 1.5), 0, 1);
+  const x = f.x;
+  const y = f.y ?? LAVA_Y;
+  const e = 1 - (1 - open) ** 3;
+  // A tell as it drains: the pad flickers in its last second.
+  const flick = f.t < STEPS_PER_SEC && Math.floor(t / 90) % 2 ? 0.55 : 1;
   g.save();
-  g.globalAlpha = shrink;
-  const pw = FALL_W / 2 + 10 + 34 * spread;
-  // Flat fills, no gradient made per frame (CLAUDE.md).
-  for (const [k, c] of [[1, 'rgba(62,194,232,.22)'], [0.75, 'rgba(110,214,240,.3)'], [0.45, 'rgba(170,240,252,.4)']]) {
-    g.fillStyle = c;
+  g.globalAlpha = end * flick;
+  // The column grows up out of the pad.
+  g.save();
+  g.translate(x, y);
+  g.scale(1, e);
+  stamp(g, columnSprite());
+  g.restore();
+  g.save();
+  g.translate(x, y);
+  g.scale(0.4 + 0.6 * e, 0.4 + 0.6 * e);
+  g.globalAlpha *= 0.75;
+  stamp(g, padSprite());
+  g.restore();
+  // The pool's surface welling: two rings going out from its middle.
+  for (let k = 0; k < 2; k++) {
+    const p = (t * 0.0012 + k * 0.5) % 1;
+    g.globalAlpha = end * flick * (1 - p) * 0.8;
+    g.strokeStyle = '#d8fbfb';
+    g.lineWidth = 1.2;
     g.beginPath();
-    g.ellipse(f.x, bottom - 4, pw * k, 7 * k + 1, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.lineWidth = 1.2;
-  for (let i = 0; i < 3; i++) {
-    const k = (t * 0.0011 + i / 3) % 1;
-    g.strokeStyle = `rgba(230,252,255,${(1 - k) * 0.7})`;
-    g.beginPath();
-    g.ellipse(f.x, bottom - 4, FALL_W / 2 + k * pw * 0.9, 2.5 + k * 3.5, 0, 0, Math.PI * 2);
+    g.ellipse(x + 2, y + 0.8, 4 + p * 20, 1 + p * 4, 0, 0, TAU2);
     g.stroke();
   }
-  g.restore();
-  // The water, clipped to its wavering sides.
-  g.save();
-  g.beginPath();
-  fallSide(g, f, high, bottom, -1, t, true);
-  for (let y = bottom; y >= high; y -= 6) g.lineTo(fallEdge(f, y, 1, t), y);
-  g.lineTo(fallEdge(f, high, 1, t), high);
-  g.closePath();
-  g.clip();
-  g.globalAlpha = shrink;
-  const tile = fallSprite();
-  const scroll = (t * 0.32) % FALL_TILE;
-  for (let y = bottom - scroll + FALL_TILE; y > high - FALL_TILE; y -= FALL_TILE) stamp(g, tile, f.x, y - FALL_TILE);
-  const bubble = bubbleSprite();
-  for (let i = 0; i < 12; i++) {
-    const rise = (t * (0.3 + (i % 4) * 0.04) + i * 67) % (bottom - top);
-    stamp(g, bubble, f.x + Math.sin(t * 0.004 + i * 2.1) * 15, bottom - rise);
+  // Bubbles climbing, faster as they go, swaying, growing a little, gone near the top.
+  const bub = bubbleSprite();
+  for (let i = 0; i < 8; i++) {
+    const sp = 0.0007 + (i % 3) * 0.00022;
+    const p = (t * sp + i * 0.137) % 1;
+    const h = Math.pow(p, 1.25) * LIFT_H * e;
+    const r = (0.35 + (i % 4) * 0.17) * (1 + p * 0.35);
+    g.globalAlpha = end * flick * Math.min(1, p * 8, (1 - p) * 3) * 0.55;
+    g.save();
+    g.translate(x + Math.sin(i * 2.3 + p * 7) * (6 + (i % 5) * 3), y - 4 - h);
+    g.scale(r, r);
+    stamp(g, bub);
+    g.restore();
   }
   g.restore();
-  // Its edges: the game's dark line, and a pale one just inside it, both wavering.
-  g.save();
-  g.globalAlpha = shrink;
-  g.lineJoin = 'round';
-  for (const side of [-1, 1]) {
-    for (const [c, w, inset] of [[INK, 2.6, 0], ['rgba(216,251,255,.9)', 1.4, 1.8]]) {
-      g.strokeStyle = c;
-      g.lineWidth = w;
-      g.beginPath();
-      for (let y = high; y <= bottom; y += 6) {
-        const x = fallEdge(f, y, side, t) - side * inset;
-        if (y === high) g.moveTo(x, y);
-        else g.lineTo(x, y);
-      }
-      g.stroke();
-    }
-  }
-  g.restore();
-  if (grow < 1) {
-    // The crest: white water rolling over at the top as it climbs, soft-edged.
-    for (let i = 0; i < 6; i++) {
-      const wob = Math.sin(t * 0.02 + i * 1.9) * 2.5;
-      g.fillStyle = i % 2 ? 'rgba(255,255,255,.9)' : 'rgba(216,251,255,.85)';
-      g.beginPath();
-      g.ellipse(f.x - 25 + i * 10, high + 2 + wob, 8, 5, 0, 0, Math.PI * 2);
-      g.fill();
-    }
-    if (Math.random() < 0.7) bit(f.x + rand(-24, 24), high, rand(-2, 2), rand(-2.5, -0.5), '#d8fbff', rand(2, 3.5), 14, 0.2);
-  }
-  // White water where it leaves the surface, and spray off its sides.
-  g.globalAlpha = shrink;
-  for (let i = 0; i < 6; i++) {
-    const wob = Math.sin(t * 0.009 + i * 1.7) * 2.4;
-    const puff = 0.85 + 0.15 * Math.sin(t * 0.013 + i * 2.3);
-    g.fillStyle = i % 2 ? 'rgba(255,255,255,.8)' : 'rgba(200,244,252,.75)';
-    g.beginPath();
-    g.ellipse(f.x - 27 + i * 10.8, bottom - 7 + wob, 9 * puff, 5 * puff, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-  if (shrink > 0.5 && Math.random() < 0.35) {
-    const side = Math.random() < 0.5 ? -1 : 1;
-    bit(f.x + side * (FALL_W / 2 + 2), bottom - rand(4, 14), side * rand(0.6, 2), -rand(1, 2.6), '#d8fbff', rand(1.5, 2.6), 16, 0.18);
-  }
   g.globalAlpha = 1;
 }
 
-// Whoever the water is carrying rides up inside a big bubble.
-export function drawRideBubble(g, x, y, t) {
-  const r = 32 + Math.sin(t * 0.012) * 1.5;
-  // Dec 12: it wobbles as it rises, wider then taller, the way a real one does.
-  const w = Math.sin(t * 0.017) * 0.05;
-  g.fillStyle = 'rgba(190,244,255,.2)';
-  g.beginPath();
-  g.ellipse(x, y - 25, r * (1 + w), (r + 3) * (1 - w), 0, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = INK;
-  g.lineWidth = 4;
-  g.stroke();
-  g.strokeStyle = '#d8fbff';
-  g.lineWidth = 2;
-  g.stroke();
-  g.strokeStyle = '#fff';
-  g.lineWidth = 2.5;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.arc(x, y - 25, r - 6, Math.PI * 1.1, Math.PI * 1.45);
-  g.stroke();
-  g.lineCap = 'butt';
+// The bubble round someone sealed in: a big clear ball, a pale rim inside its lower half, a gold sheen down one side, a cream window glint
+// up to the left; baked at r 36.
+const trapSprite2 = () =>
+  sprite('bubbletrap', [-42, -42, 84, 84], (g) => {
+    const R = 36;
+    g.fillStyle = 'rgba(196,240,248,.2)';
+    g.beginPath();
+    g.arc(0, 0, R, 0, TAU2);
+    g.fill();
+    // A soap film, not glass: a thin pale rim low inside, a teal and a gold sheen on its sides, a light ink edge.
+    g.strokeStyle = 'rgba(190,240,246,.75)';
+    g.lineWidth = 1.6;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.arc(0, 0, R - 3, 0.45, Math.PI - 0.45);
+    g.stroke();
+    g.strokeStyle = 'rgba(110,210,220,.45)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(0, 0, R - 2.5, Math.PI - 0.2, Math.PI + 0.6);
+    g.stroke();
+    g.strokeStyle = 'rgba(255,224,150,.45)';
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.arc(0, 0, R - 2.5, -0.55, 0.3);
+    g.stroke();
+    g.strokeStyle = 'rgba(60,120,140,.55)';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.arc(0, 0, R, 0, TAU2);
+    g.stroke();
+    // The window glint: a curved cream band and a dot.
+    g.fillStyle = 'rgba(255,253,240,.92)';
+    g.beginPath();
+    g.arc(0, 0, R - 6, Math.PI * 1.08, Math.PI * 1.42);
+    g.arc(0, 0, R - 10.5, Math.PI * 1.38, Math.PI * 1.12, true);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.arc(-9, -26, 2.2, 0, TAU2);
+    g.fill();
+  });
+
+// Someone sealed in (client.js, while `bb`): the bubble over them, grown out of the pad in its first steps, wobbling as it floats,
+// stretched along a hit's push, quivering and thinning before it pops. left: 1 at the seal to 0 at the pop. vx: their push.
+export function drawBubbleTrap(g, x, y, left, vx, t) {
+  const grow = clamp(((1 - left) * BUBBLE_STEPS) / 4, 0, 1);
+  const e = 0.35 + 0.65 * (1 - (1 - grow) ** 2) + Math.sin(grow * Math.PI) * 0.08;
+  const push = clamp(Math.abs(vx) * 0.014, 0, 0.14);
+  const late = left < 0.22 ? (0.22 - left) / 0.22 : 0;
+  const w = Math.sin(t * 0.011) * 0.045 + Math.sin(t * (0.05 + late * 0.06)) * 0.03 * late;
+  g.save();
+  g.translate(x, y - 26);
+  g.scale(e * (1 + w + push), e * (1 - w - push * 0.6));
+  g.globalAlpha = 0.6 - late * 0.25;
+  stamp(g, trapSprite2());
+  g.restore();
+  g.globalAlpha = 1;
+  // Little bubbles let go off its top now and then.
+  if (Math.random() < 0.05) bit(x + rand(-14, 14), y - 58, rand(-0.3, 0.3), -rand(0.6, 1.4), '#d8fbfb', rand(2.4, 4.4), 34, -0.01, 'bubble');
+}
+// Sealed: a gulp of water off the pad, a ring, bubbles. Popped: the skin flies apart, drops and small bubbles out from where it was.
+export function bubbleSeal(x, y) {
+  play('bubbleseal');
+  for (let i = 0; i < 4; i++) bit(x + rand(-18, 18), y - rand(0, 10), rand(-0.6, 0.6), -rand(1.5, 3.5), '#d8fbfb', rand(2.6, 5), 30, -0.02, 'bubble');
+}
+export function bubblePop(x, y) {
+  play('bubblepop');
+  const cy = y - 26;
+  // A white flash where the skin was, gone in a blink.
+  effect(90, (g, p) => {
+    g.globalAlpha = (1 - p) * 0.25;
+    g.fillStyle = '#f4feff';
+    g.beginPath();
+    g.arc(x, cy, 34 + p * 6, 0, TAU2);
+    g.fill();
+    g.globalAlpha = 1;
+  });
+  inkRing(x, cy, 30, 46, '#e6fbfb', 220);
+  // The skin's shreds: short arcs flung out and falling.
+  effect(260, (g, p) => {
+    g.globalAlpha = 1 - p;
+    g.lineCap = 'round';
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * TAU2 + 0.3;
+      const r = 32 + p * 22;
+      const cx = x + Math.cos(a) * r;
+      const cyy = cy + Math.sin(a) * r + p * p * 14;
+      for (const [c, lw] of [[INK, 2.4], ['#d8fbfb', 1.1]]) {
+        g.strokeStyle = c;
+        g.lineWidth = lw;
+        g.beginPath();
+        g.arc(cx, cyy, 5, a + 1.2, a + 1.9);
+        g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+  });
+  for (let i = 0; i < 6; i++) {
+    const a = rand(0, TAU2);
+    bit(x + Math.cos(a) * 30, cy + Math.sin(a) * 30, Math.cos(a) * rand(1.5, 3.5), Math.sin(a) * rand(1.5, 3.5) - 1, '#b8eef4', rand(2, 3.4), rand(16, 26), 0.22, 'drop');
+  }
+  for (let i = 0; i < 2; i++) bit(x + rand(-20, 20), cy + rand(-20, 20), rand(-0.6, 0.6), -rand(0.4, 1.2), '#d8fbfb', rand(2.4, 4), 26, -0.01, 'bubble');
 }
 
 // ---------- Cassio's thrown bike ----------
@@ -5928,13 +6137,13 @@ export function trigger(f) {
     play(positionOf(f.id)?.hero === SHADE ? 'shadegone' : 'smokebomb');
     smokeCloud(x, y);
   } else if (f.k === 'fallup') {
-    // Seedea: the water bursts out of the surface and climbs the whole screen.
-    play('water');
-    burst(x, LAVA_Y, 26, 11, ['#d8fbff', '#8fe6f4', '#3ec2e8'], 4.5, 26, 0.3);
-    addShake(4);
+    // Seedea's Bubble Lift (Dec 13): the pool opens in the floor with a ring and a gush of bubbles up its column.
+    play('liftup');
+    for (let i = 0; i < 6; i++) bit(x + rand(-22, 22), y - rand(0, 8), rand(-0.5, 0.5), -rand(2, 5.5), '#d8fbfb', rand(2.4, 5.6), rand(22, 40), -0.03, 'bubble');
   } else if (f.k === 'falldown') {
+    // It drains: the last bubbles pop off the pad.
     play('splash');
-    for (let i = 0; i < 26; i++) bit(x + rand(-24, 24), rand(view.t + 20, LAVA_Y), rand(-1, 1), rand(1, 5), i % 2 ? '#d8fbff' : '#3ec2e8', rand(2, 4), rand(14, 26), 0.3);
+    for (let i = 0; i < 10; i++) bit(x + rand(-24, 24), y - rand(0, 6), rand(-0.8, 0.8), -rand(0.5, 2), '#d8fbff', rand(2, 3.4), rand(12, 20), 0.12, 'drop');
   } else if (f.k === 'splash') {
     play('splash');
     burst(x, y, 8, 4, ['#d8fbff', '#8fe6f4'], 3, 14, 0.2, -f.f);
@@ -7907,6 +8116,34 @@ export function drawEffects(g, now) {
       g.fillStyle = b.color;
       g.beginPath();
       g.ellipse(b.x, b.y, b.size / 2, b.size / 2 + st, 0, 0, Math.PI * 2);
+      g.fill();
+    } else if (b.kind === 'bubble') {
+      // A clear bubble rising (Dec 13): sways, an ink ring, a glint.
+      b.x += Math.sin(b.life * 0.3 + b.size) * 0.35;
+      g.strokeStyle = INK;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(b.x, b.y, b.size / 2, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha *= 0.3;
+      g.fill();
+      g.globalAlpha /= 0.3;
+      g.fillStyle = '#fbfff6';
+      g.fillRect(b.x - b.size * 0.28, b.y - b.size * 0.3, 1.2, 1.2);
+    } else if (b.kind === 'ice') {
+      // A shard of Rime's ice (Dec 13): a tumbling sliver, ink-edged.
+      const a = b.life * 0.35 + b.size;
+      const c = Math.cos(a);
+      const sn = Math.sin(a);
+      const s1 = b.size;
+      g.beginPath();
+      g.moveTo(b.x + c * s1, b.y + sn * s1);
+      g.lineTo(b.x - sn * s1 * 0.45, b.y + c * s1 * 0.45);
+      g.lineTo(b.x - c * s1 * 0.8, b.y - sn * s1 * 0.8);
+      g.closePath();
+      g.strokeStyle = INK;
+      g.lineWidth = 1.1;
+      g.stroke();
       g.fill();
     } else if (b.kind === 'paper') {
       b.vx *= 0.93;

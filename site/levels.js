@@ -2,7 +2,7 @@
 // you're on. Saved in this browser only, so it reaches Practice and the Campaign here and never PvP (the Worker keeps sim.js's numbers,
 // and nobody there has a level, so it's all level 1).
 // shortcut: anyone who types PARCORE (or opens dev tools) can open it, which is fine while it only changes their own browser.
-import { ANGLER, HANDLER, MAE, BOURBON, NINJA, POACHER, SHADE, SNIPER, TRAPPER, TUNE } from './sim.js';
+import { ANGLER, AQUILLES, CASSIO, DEXTAR, DUSK, HANDLER, ILLUSIONIST, MAE, MAFIA, BOURBON, NINJA, POACHER, RIME, SANTA, SEEDEA, SHADE, SHIFTER, SNIPER, SPRINTER, TETHER, TRAPPER, TUNE, VI } from './sim.js';
 
 const STORE = 'parcade-levels';
 const DEFAULTS = JSON.parse(JSON.stringify(TUNE));
@@ -18,6 +18,20 @@ export const ROWS = [
   [HANDLER, 'William', 'Good Dog', { hp: 'Greg’s health', speed: 'Greg’s speed', cd: 'Cooldown (s)' }],
   [MAE, 'Mae', 'Canopy Step', { life: 'Umbrella stays (s)', reach: 'Teleport reach (px)', cd: 'Cooldown (s)' }],
   [NINJA, 'Kalpe', 'Smoke Step', { log: 'Log stays (s)', reach: 'Teleport reach (px)', cd: 'Cooldown (s)' }],
+  // Dec 12: the other thirteen (labels mine).
+  [MAFIA, 'Big Juno', 'Frag Grenade', { radius: 'Blast radius (px)', cd: 'Cooldown (s)' }],
+  [SPRINTER, 'Sprinter', 'Overdrive', { time: 'Lasts (s)', shots: 'Arc shots', cd: 'Cooldown (s)' }],
+  [SHIFTER, 'Shifter', 'Shrink', { time: 'Lasts (s)', cd: 'Cooldown (s)' }],
+  [SANTA, 'Santa', 'Gift Bomb', { radius: 'Blast radius (px)', cd: 'Cooldown (s)' }],
+  [DUSK, 'Calli', 'Ink Tide', { blind: 'Blinds (s)', cd: 'Cooldown (s)' }],
+  [AQUILLES, 'Aquilles', 'Bronze Guard', { time: 'Lasts (s)', cd: 'Cooldown (s)' }],
+  [ILLUSIONIST, 'Illusionist', 'Double Trouble', { time: 'Copies last (s)', cd: 'Cooldown (s)' }],
+  [RIME, 'Rime', 'Whiteout', { time: 'Lasts (s)', cd: 'Cooldown (s)' }],
+  [TETHER, 'Tether', 'Zip Line', { slow: 'Slowed (s)', cd: 'Cooldown (s)' }],
+  [SEEDEA, 'Seedea', 'Bubble Lift', { hold: 'Bubble holds (s)', cd: 'Cooldown (s)' }],
+  [CASSIO, 'Cassio', 'Road King', { time: 'Ride (s)', cd: 'Cooldown (s)' }],
+  [DEXTAR, 'Dextar', 'Marked Blade', { time: 'Mark lasts (s)', cd: 'Cooldown (s)' }],
+  [VI, 'VI', 'Mind Vortex', { slow: 'Slowed (s)', cd: 'Cooldown (s)' }],
 ];
 
 function load() {
@@ -55,7 +69,7 @@ function build() {
     <div class="levels-head">
       <h2 id="levels-title" class="title">Gear levels</h2>
       <button class="key key-small" type="button" data-reset>Reset all</button>
-      <button class="key key-gold key-small" type="button" data-close>Close</button>
+      <button class="ink-x in-row" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <p class="levels-note">This browser only. ‘You’ is your level in Practice and the Campaign. Bosses, foes and bots take theirs from the difficulty: Easy 1, Medium 1, Hard 2, Very hard 3, Extreme 5. PvP is always level 1. Fights started from now on use the new numbers.</p>
     <div class="levels-list"></div>

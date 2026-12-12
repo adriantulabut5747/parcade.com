@@ -12540,8 +12540,160 @@ export const trunkSprite = (open) =>
     g.stroke();
   });
 // Which picture a chest is (roads and Area 3's den).
-export const chestSpriteOf = (c) => (c.old ? oldChestSprite : c.coins ? coinChestSprite : c.trunk ? trunkSprite : chestSprite);
+export const chestSpriteOf = (c) => (c.old ? oldChestSprite : c.mob ? mobChestSprite : c.coins ? coinChestSprite : c.trunk ? trunkSprite : chestSprite);
 
+// The Boss's cash box (Dec 12, Adrian: the Old Drain's chest "should be looking mafia themed", one that fits a bootleggers' drain): a
+// squat steel strongbox painted near black green, brass corners and rivets, a brass combination dial on its front, a carry handle on the
+// lid. Open, the lid stands back on its green felt over banded bills, loose coins and a gold pocket watch whose chain hangs over the rim.
+// Drawn at twice size, shown at half. Look mine.
+export const mobChestSprite = (open) =>
+  sprite(`mobchest${open}`, [-32, -78, 64, 82], (g) => {
+    g.scale(0.5, 0.5);
+    const W = 42;
+    const STEEL = ['#4b5753', '#2c3532', '#161b19'];
+    const rivet = (x, y) => {
+      g.fillStyle = BRASS[2];
+      g.beginPath();
+      g.arc(x, y, 2.3, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = BRASS[0];
+      g.beginPath();
+      g.arc(x - 0.6, y - 0.6, 1, 0, Math.PI * 2);
+      g.fill();
+    };
+    // A brass corner piece: an L over the box's corner, rivets in it.
+    const corner = (sx, y, down) => {
+      const x = sx * W;
+      outlined(g, fadeV(g, y - 14, y + 14, BRASS[0], BRASS[2]), () => {
+        g.moveTo(x, y);
+        g.lineTo(x - sx * 16, y);
+        g.lineTo(x - sx * 16, y + (down ? 6 : -6));
+        g.lineTo(x - sx * 6, y + (down ? 6 : -6));
+        g.lineTo(x - sx * 6, y + (down ? 16 : -16));
+        g.lineTo(x, y + (down ? 16 : -16));
+        g.closePath();
+      }, 1.4);
+      rivet(x - sx * 4, y + (down ? 4 : -4));
+      rivet(x - sx * 12, y + (down ? 3 : -3));
+    };
+    if (open) {
+      // The lid tipped back, its felt showing; a low glow off the money.
+      g.fillStyle = 'rgba(214,226,170,.16)';
+      g.beginPath();
+      g.moveTo(-W + 6, -48);
+      g.lineTo(-W - 12, -126);
+      g.lineTo(W + 12, -126);
+      g.lineTo(W - 6, -48);
+      g.closePath();
+      g.fill();
+      outlined(g, fadeV(g, -104, -50, STEEL[0], STEEL[2]), () => g.roundRect(-W, -104, W * 2, 52, [5, 5, 2, 2]), 2.6);
+      outlined(g, fadeV(g, -98, -58, '#2f4a36', '#1b2c20'), () => g.roundRect(-W + 7, -98, W * 2 - 14, 38, 4), 1.4);
+      g.strokeStyle = 'rgba(160,190,150,.18)';
+      g.lineWidth = 1;
+      g.strokeRect(-W + 11, -94, W * 2 - 22, 30);
+      for (const sx of [-1, 1]) corner(sx, -104, true);
+    }
+    // The box: painted steel, a raised panel on its front, a lit top edge, wear on its corners.
+    outlined(g, fadeV(g, -50, 0, STEEL[0], STEEL[2]), () => g.roundRect(-W, -50, W * 2, 50, 3), 2.6);
+    g.fillStyle = 'rgba(190,210,200,.12)';
+    g.fillRect(-W + 3, -48, W * 2 - 6, 2);
+    g.strokeStyle = 'rgba(0,0,0,.45)';
+    g.lineWidth = 1.4;
+    g.strokeRect(-W + 8, -42, W * 2 - 16, 36);
+    g.strokeStyle = 'rgba(190,210,200,.14)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-W + 9, -5);
+    g.lineTo(-W + 9, -41);
+    g.lineTo(W - 8, -41);
+    g.stroke();
+    for (const [x, y] of [[-W + 3, -46], [W - 5, -30], [-W + 4, -6], [W - 6, -4]]) {
+      g.fillStyle = 'rgba(150,120,80,.35)';
+      g.beginPath();
+      g.ellipse(x, y, 2.4, 1.4, 0.4, 0, Math.PI * 2);
+      g.fill();
+    }
+    // The dial: a brass ring, its black face ticked, the knob; the handle beside it.
+    outlined(g, fadeV(g, -36, -12, BRASS[0], BRASS[2]), () => g.arc(-4, -24, 12, 0, Math.PI * 2), 1.6);
+    outlined(g, '#141716', () => g.arc(-4, -24, 8.4, 0, Math.PI * 2), 1);
+    g.strokeStyle = 'rgba(236,224,190,.7)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      g.moveTo(-4 + Math.cos(a) * 6.4, -24 + Math.sin(a) * 6.4);
+      g.lineTo(-4 + Math.cos(a) * 8, -24 + Math.sin(a) * 8);
+    }
+    g.stroke();
+    outlined(g, fadeV(g, -28, -20, BRASS[0], BRASS[2]), () => g.arc(-4, -24, 3.6, 0, Math.PI * 2), 1.2);
+    outlined(g, fadeV(g, -30, -18, BRASS[0], BRASS[2]), () => g.roundRect(14, -30, 6, 13, 2), 1.3);
+    for (const sx of [-1, 1]) corner(sx, 0, false);
+    // The rim, brass, riveted; the hinge strap.
+    outlined(g, fadeV(g, -54, -46, BRASS[0], BRASS[2]), () => g.roundRect(-W - 2, -54, W * 2 + 4, 7, 2), 1.8);
+    for (let x = -W + 6; x < W - 2; x += 14) rivet(x, -50.5);
+    if (open) {
+      // Bills banded in bundles, stacked over the rim; coins among them; a gold pocket watch, its chain over the front.
+      const bundle = (x, y, w, tilt) => {
+        g.save();
+        g.translate(x, y);
+        g.rotate(tilt);
+        outlined(g, fadeV(g, -5, 5, '#a9b89a', '#6f805f'), () => g.roundRect(-w / 2, -5, w, 10, 1.5), 1.3);
+        g.strokeStyle = 'rgba(40,56,36,.45)';
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.moveTo(-w / 2 + 2, -1.5);
+        g.lineTo(w / 2 - 2, -1.5);
+        g.moveTo(-w / 2 + 2, 1.5);
+        g.lineTo(w / 2 - 2, 1.5);
+        g.stroke();
+        outlined(g, '#e6d7b0', () => g.rect(-3, -5.5, 6, 11), 1);
+        g.restore();
+      };
+      g.fillStyle = '#1b2c20';
+      g.beginPath();
+      g.ellipse(0, -52, W - 6, 7, 0, Math.PI, 0);
+      g.fill();
+      for (const [x, y, w, t] of [[-20, -56, 30, -0.06], [12, -57, 32, 0.05], [-4, -63, 30, 0.02], [20, -65, 26, -0.12], [-24, -64, 22, 0.14], [2, -70, 28, -0.04]]) bundle(x, y, w, t);
+      for (const [x, y] of [[-34, -54], [32, -55], [-10, -74], [26, -72]]) {
+        outlined(g, fadeV(g, y - 3, y + 3, '#ffe9a0', '#9a6a1c'), () => g.ellipse(x, y, 5, 2.8, 0, 0, Math.PI * 2), 1.1);
+      }
+      outlined(g, fadeV(g, -80, -66, '#ffe9a0', '#9a6a1c'), () => g.arc(-14, -73, 7, 0, Math.PI * 2), 1.4);
+      outlined(g, '#f4ead0', () => g.arc(-14, -73, 4.6, 0, Math.PI * 2), 1);
+      g.strokeStyle = INK;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(-14, -73);
+      g.lineTo(-14, -76.4);
+      g.moveTo(-14, -73);
+      g.lineTo(-11.6, -72);
+      g.stroke();
+      g.strokeStyle = '#d8b25a';
+      g.lineWidth = 1.4;
+      g.setLineDash([2, 1.6]);
+      g.beginPath();
+      g.moveTo(-14, -66);
+      g.bezierCurveTo(-18, -56, -26, -48, -22, -36);
+      g.stroke();
+      g.setLineDash([]);
+    } else {
+      // The lid: flat topped, a little over the box, its own lit edge, riveted brass along its front, the carry handle on top.
+      outlined(g, fadeV(g, -72, -50, STEEL[0], STEEL[2]), () => g.roundRect(-W - 2, -72, W * 2 + 4, 22, [6, 6, 2, 2]), 2.6);
+      g.fillStyle = 'rgba(190,210,200,.16)';
+      g.fillRect(-W + 2, -70, W * 2 - 4, 2);
+      for (const sx of [-1, 1]) corner(sx, -72, true);
+      g.strokeStyle = INK;
+      g.lineWidth = 5;
+      g.beginPath();
+      g.moveTo(-14, -72);
+      g.quadraticCurveTo(-14, -84, 0, -84);
+      g.quadraticCurveTo(14, -84, 14, -72);
+      g.stroke();
+      g.strokeStyle = BRASS[1];
+      g.lineWidth = 2.6;
+      g.stroke();
+      for (const x of [-14, 14]) outlined(g, BRASS[2], () => g.roundRect(x - 4, -74, 8, 4, 1), 1);
+    }
+  });
 // A coin chest (Adrian, Nov 15: smaller than the clothes chests, still wood, rare looking): grained walnut under a domed lid, gold bands
 // with rivets, gold corner caps, a gold lock plate set with a green gem. Open, the lid stands back over a heap of coins. Drawn at twice
 // size and shown at half for the detail.
@@ -15081,7 +15233,7 @@ export function drawMossOver(g, view, now, spores = true) {
 }
 
 // Things another module draws for drawRoad, handed over by the page (crown.js's casks: it can't be imported here without a cycle).
-export const hooks = { cask: null };
+export const hooks = { cask: null, rootPit: null };
 const MINE_START = 3470;
 export function drawRoad(g, road, view, camp, tick, mix, now) {
   litLamps.length = 0;
@@ -15131,7 +15283,9 @@ export function drawRoad(g, road, view, camp, tick, mix, now) {
     drawLarchWorld(g, l, right, g.getTransform().a);
   }
   // Area 7, Rootwater (Nov 23): the water, the trunks behind the road, the rays, Ken's Rise at its start (rootwater.js).
-  if (road.root) drawRootWorld(g, road, camp, l, right, now);
+  if (road.root) {
+    drawRootWorld(g, road, camp, l, right, now);
+  }
   const dress = road.arena === HOLLOW_MAP ? [...HOLLOW_DRESS, ...road.props] : road.props;
   for (const p of dress) {
     const box = PROPS[p.k][0];
@@ -15156,7 +15310,11 @@ export function drawRoad(g, road, view, camp, tick, mix, now) {
   // Area 1's floors are 2.5D blocks with their props on them (snow.js).
   if (road.snow) drawSnowFloors(g, road, l, right, camp, now);
   // Area 7's floors are 2.5D blocks with their hedge and trees, the lodge, the walks, the dam (rootwater.js).
-  if (road.root) drawRootFloors(g, road, camp, l, right, now, rootProp);
+  if (road.root) {
+    drawRootFloors(g, road, camp, l, right, now, rootProp);
+    // Dec 12: past its end the Kill Pit's picture and its wallow (client.js `drawRootPit`), its left edge fading in over the last rock.
+    hooks.rootPit?.(g, view, now);
+  }
   let k = 0;
   for (const pl of road.platforms) {
     // Area 18's first floors are in pictures already: Mae's in eavesWorldSprite, the wreck's in crossing.js, drawn live.

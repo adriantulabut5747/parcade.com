@@ -17,6 +17,7 @@ import { ROOM_BACK, ROOM_FRONT } from './depth.js';
 import { cone, lampBeam } from './hotel.js';
 import { drawRocket, drawTrail, drawBlast, drawFire, drawLauncher, drawHallRocket, drawHallTrail, drawHallBlast, HALL_TRAIL_LIFE, HALL_BLAST_MS } from './rocket.js';
 import { stampSoldier, stampOtto, stampRunner, OTTO, OTTO_STRIDE, rockAt, T, pendant, rib } from './clockart.js';
+import { drawOttoBeat } from './knock.js';
 import { OTTO_K } from './otto.js';
 import { storeWall, storeGear, storeGearDown, storeBench, kennelFloor, KENNEL_FACE } from './kennel.js';
 import { handlersWall, cordBulb, bales, BULBS, STOVE } from './handlers.js';
@@ -29,7 +30,7 @@ export { drawGarageHud } from './garage.js';
 import { TAU, INKD, ell, poly, seg, box, panel, rivet, contact, wear, bricks, drum, banner, cageLamp, duct } from './clockwh.js';
 import {
   BED, CEIL, CREAK, FLOORS, HALL, HATCHES, LAMPS as RACK_LAMPS, SHELVES, SOOT, TILT, lampFoot, LEFT, O, PITCH, RIGHT, ROCKET, ROOF, RUN_L, RUN_R, SHAFT, SILL, SLAM, STATION, STATION_FLOORS,
-  TOP, TRAIN, TUNNEL, WALL, WINDOW, carX, WHEAD, CATWALK, CAR_S, SPACES, PARTS, DOOR_H, BALC, ARMS, LIP,
+  MOUTH, PLATE, TOP, TRAIN, TUNNEL, WALL, WINDOW, carX, WHEAD, CATWALK, CAR_S, SPACES, PARTS, DOOR_H, BALC, ARMS, LIP,
   CONSIST, COACHES, LOOSE, LOOP, looseDrift,
 } from './clockmap.js';
 import { drawFreight, drawEngineRunning, drawOncoming, oncomingX, oncomingLen, FREIGHT, FAR_BED, FS as ONC_S, ONC_LAMP } from './freight.js';
@@ -1567,6 +1568,7 @@ function wheels(g, x, ang, broken = false) {
 // window and over the bore, a dressed stone surround in one piece with it (quoins, lintel and keystone, the sill), the iron casement and
 // its glass (or what's left of it), the rock under room 6's floor, and the bore's dark closing over the cars.
 const R6_T = WHEAD - 200;
+const WALL_T = 110;
 const portalBack = () =>
   baked('portalB', [-40, R6_T - 20, WINDOW.w + 80, BED - R6_T + 80], (g) => {
     const t = R6_T;
@@ -1597,8 +1599,8 @@ const portalBack = () =>
     g.fillRect(320, ROOF - 14, w - 280, BED - ROOF + 60);
   });
 const STONE = '#7d7468';
-const portalFront = (broken) =>
-  baked(`portalF${broken ? 'b' : ''}`, [-60, R6_T - 30, WINDOW.w + 100, BED - R6_T + 100], (g) => {
+const portalFront = () =>
+  baked('portalF', [-PLATE.reach - 30, R6_T - 30, WINDOW.w + PLATE.reach + 70, BED - R6_T + 100], (g) => {
     const w = WINDOW.w;
     // The bore's dark closing over the cars as they go in, and the rock between its roof and room 6's floor.
     g.fillStyle = hgrad(g, 0, 300, [[0, 'rgba(4,3,2,0)'], [0.6, 'rgba(4,3,2,.85)'], [1, 'rgba(4,3,2,1)']]);
@@ -1610,8 +1612,9 @@ const portalFront = (broken) =>
     g.fillStyle = vgrad(g, rt, ROOF - 14, [[0, 'rgba(0,0,0,.5)'], [0.4, 'rgba(0,0,0,.15)'], [1, 'rgba(0,0,0,.45)']]);
     g.fillRect(0, rt, w + 40, ROOF - 14 - rt);
     // The wall: brick over the window up to the room's ceiling, and between the sill and the bore.
+    // Dec 12: the wall 110 thick (was 34), so its open mouth reads as a short lit passage into the room, not a slot.
     const wx = -30;
-    const ww = 34;
+    const ww = WALL_T;
     bricks(g, wx, R6_T - 20, ww, WHEAD - 6 - R6_T + 20, 71, ['#140f0c', '#3a2a22', '#33251e', '#40302a'], 30, 12);
     bricks(g, wx, SILL + 4, ww, ROOF - 30 - SILL - 4, 72, ['#140f0c', '#4a3428', '#40302a'], 30, 12);
     // The wall's room face: a dark seam, its brick ends lit by the room, above the window and below the sill.
@@ -1644,27 +1647,44 @@ const portalFront = (broken) =>
     panel(g, wx - 8, ROOF - 32, ww + 30, 18, '#5e564c', 2, 0.7);
     g.fillStyle = vgrad(g, ROOF - 14, ROOF + 4, [[0, 'rgba(0,0,0,.55)'], [1, 'rgba(0,0,0,0)']]);
     g.fillRect(wx, ROOF - 14, ww + 30, 18);
-    // The casement: an iron frame in the opening, glazing bars, the glass lit warm from the room (or broken out, shards in the frame).
+    // Dec 12 (Adrian: six classmates never saw the window was the way in; his pick of my three, "open loading mouth"): no casement, no
+    // glass. A loading door, its shutter rolled up into a steel drum under the lintel, guide channels down both sides of the open mouth,
+    // the room's light straight through it, hazard paint along the sill's lip. Mine: every look.
     const gy0 = WHEAD + 10;
-    const gy1 = SILL - 4;
-    for (const fx of [wx + 2, wx + ww - 5]) panel(g, fx, gy0, 3, gy1 - gy0, '#2a2a2e', 1, 0.6);
-    if (!broken) {
-      g.fillStyle = 'rgba(255,228,180,.26)';
-      g.fillRect(wx + 5, gy0, ww - 10, gy1 - gy0);
-      // A broad soft sheen across the panes (Dec 7: a faint wash read as no glass at all).
-      poly(g, 'rgba(255,250,235,.12)', [[wx + 5, gy0 + 30], [wx + ww - 5, gy0 + 4], [wx + ww - 5, gy0 + 34], [wx + 5, gy0 + 60]]);
-      poly(g, 'rgba(255,250,235,.08)', [[wx + 5, gy1 - 40], [wx + ww - 5, gy1 - 62], [wx + ww - 5, gy1 - 50], [wx + 5, gy1 - 28]]);
-      for (let y = gy0 + 26; y < gy1 - 8; y += 28) seg(g, '#2a2a2e', 2.4, [[wx + 3, y], [wx + ww - 3, y]]);
-      seg(g, 'rgba(255,250,235,.55)', 1.6, [[wx + 8, gy0 + 6], [wx + 20, gy0 + 22]]);
-      seg(g, 'rgba(255,250,235,.4)', 1.2, [[wx + 12, gy0 + 58], [wx + 26, gy0 + 76]]);
-      seg(g, 'rgba(255,250,235,.3)', 1.2, [[wx + 8, gy1 - 30], [wx + 18, gy1 - 16]]);
-    } else {
-      for (const [y, l, d] of [[gy0 + 2, 12, 1], [gy0 + 40, 8, -1], [gy1 - 14, 14, 1], [gy0 + 76, 7, -1]]) {
-        const ex = d > 0 ? wx + 5 : wx + ww - 5;
-        poly(g, 'rgba(230,238,250,.45)', [[ex, y], [ex + d * l, y + 5], [ex, y + 12]]);
-      }
-      for (let i = 0; i < 7; i++) poly(g, 'rgba(230,238,250,.5)', [[wx + 4 + i * 6, SILL - 4], [wx + 7 + i * 6, SILL - 7 - h2(i, 2) * 3], [wx + 9 + i * 6, SILL - 4]]);
+    // The passage through it lit warm by the room, brightest at the floor, so it reads as the way in from down the tunnel.
+    g.fillStyle = vgrad(g, gy0, SILL, [[0, 'rgba(255,214,160,.08)'], [1, 'rgba(255,214,160,.3)']]);
+    g.fillRect(wx + 3, gy0, ww - 6, SILL - gy0);
+    for (const fx of [wx - 1, wx + ww - 3]) {
+      panel(g, fx, gy0, 4, SILL - 4 - gy0, '#2a2a2e', 1, 0.6);
+      seg(g, 'rgba(255,236,200,.35)', 1, [[fx + 1, gy0 + 2], [fx + 1, SILL - 6]]);
     }
+    panel(g, wx - 6, gy0 - 4, ww + 12, 20, '#3e3e44', 2, 0.9);
+    for (const x of [wx - 2, wx + ww + 1]) ell(g, '#1a1a1e', x, gy0 + 6, 3, 3);
+    for (let k = 0; k < 3; k++) box(g, k % 2 ? '#4a4a50' : '#5c5c62', wx, gy0 + 16 + k * 4, ww, 3.4, 0.5);
+    seg(g, 'rgba(255,236,200,.45)', 1.2, [[wx - 5, gy0 - 3], [wx + ww + 5, gy0 - 3]]);
+    g.save();
+    g.beginPath();
+    g.rect(wx - 30, SILL - 2, ww + 40, 9);
+    g.clip();
+    for (let x = wx - 40; x < wx + ww + 16; x += 12) poly(g, '#c9a24a', [[x, SILL - 2], [x + 6, SILL - 2], [x + 12, SILL + 7], [x + 6, SILL + 7]]);
+    g.restore();
+    // Dec 12 (Adrian: "flatten the area", run in even without a jump and trip): a steel dock plate hinged at the sill, its toe just over
+    // the cars' roofs, so running along the roof takes you up it (clockrun.js `plateY`). Mine: the look.
+    const tx = -PLATE.reach, ty = PLATE.lip, hx = wx, hy = SILL - 1, th = 7;
+    seg(g, INKD, 5, [[tx + 40, ty + th - 2], [wx + 2, SILL + 46]]);
+    seg(g, '#3a3a40', 3, [[tx + 40, ty + th - 2], [wx + 2, SILL + 46]]);
+    poly(g, INKD, [[tx - 2, ty - 1], [hx + 2, hy - 2], [hx + 2, hy + th + 2], [tx + 2, ty + th + 1]]);
+    poly(g, '#56565c', [[tx, ty], [hx, hy - 1], [hx, hy + th], [tx + 2, ty + th - 1]]);
+    seg(g, 'rgba(255,236,200,.55)', 1.2, [[tx + 1, ty + 0.5], [hx, hy - 0.5]]);
+    for (let k = 1; k < 9; k++) {
+      const u = k / 9, x = tx + (hx - tx) * u, y = ty + (hy - ty) * u + 3;
+      seg(g, '#38383e', 1.4, [[x - 3, y - 1], [x + 3, y + 1]]);
+    }
+    for (let k = 0; k < 3; k++) {
+      const u = k * 0.06, x = tx + (hx - tx) * u, y = ty + (hy - ty) * u;
+      poly(g, '#c9a24a', [[x + 2, y + 1], [x + 6, y - 1], [x + 6, y + th - 2], [x + 2, y + th]]);
+    }
+    for (const dx of [-14, -2]) ell(g, '#2a2a2e', hx + dx, hy + 3, 3.4, 3.4);
   });
 
 // ---------- Floors: blocks at the rooms' depth ----------
@@ -2280,19 +2300,20 @@ function portalX(ck, now) {
 }
 function drawPortal(g, ck, now, seen, front) {
   const x = portalX(ck, now);
-  if (x === null || !seen(x - 60, x + garageEnd + 60)) return;
+  if (x === null || !seen(x - PLATE.reach - 40, x + MOUTH + garageEnd + 60)) return;
   if (!front) put(g, portalBack(), x, 0);
-  // Room 6, the Garage (Dec 9): garage.js.
-  if (front) drawGarageFront(g, x, ck?.gr, seen, now);
-  else drawGarageBack(g, x, seen);
-  if (front) put(g, portalFront(ck.dn || meX > x - 8), x, 0);
+  // Room 6, the Garage (Dec 9): garage.js. Dec 12: it stands MOUTH on from the window (clockmap.js).
+  if (front) drawGarageFront(g, x + MOUTH, ck?.gr, seen, now);
+  else drawGarageBack(g, x + MOUTH, seen);
+  if (front) put(g, portalFront(), x, 0);
 }
 function drawMen(g, ck, now, seen, sw = 0) {
   const rode = ck?.rn?.[2] !== null && ck?.rn?.[2] !== undefined;
   const seenS = (a, b) => seen(a - sw, b - sw);
   g.save();
   g.translate(-sw, 0);
-  drawGallery(g, ck, now, seenS);
+  // Dec 12: his beat in the armoury is played; knock.js draws him through it (and his strike).
+  drawGallery(g, ck, now, seenS, drawOttoBeat(g, ck, now));
   // Otto (Dec 9, Adrian: no longer waiting on the lip; he runs the gallery with William, drawGallery): while the beat plays knock.js draws
   // him; then he walks off west after William (`OTTO.away`, set by knock.js). Back in the station (a fall, a new run), it starts over.
   if (!rode && !ck?.kn) OTTO.away = null;
@@ -2428,7 +2449,7 @@ const OTTO_STOP = LIP.x - 150;
 let wsAt = null;
 let ottoX = null;
 let galLast = 0;
-function drawGallery(g, ck, now, seen) {
+function drawGallery(g, ck, now, seen, busy) {
   const blown = ck?.wl !== null && ck?.wl !== undefined;
   const rode = ck?.rn?.[2] !== null && ck?.rn?.[2] !== undefined;
   if (!blown) (wsAt = null), (ottoX = null);
@@ -2465,7 +2486,7 @@ function drawGallery(g, ck, now, seen) {
   ottoX ??= ARMS_IN;
   const held = !rode && ottoX <= OTTO_STOP;
   if (!held) ottoX -= (OTTO_RUN.v * dt) / 1000;
-  if (ck?.kn || OTTO.away) return;
+  if (busy || OTTO.away) return;
   OTTO.gal = [ottoX, performance.now()];
   const a = Math.min(1, ot / 140) * Math.max(0, Math.min(1, 1 - (ARMS_OUT - ottoX) / 16));
   if (a <= 0 || !seen(ottoX - 70, ottoX + 70)) return;
@@ -2703,7 +2724,8 @@ const nearRib = () =>
   }, 0.5);
 
 // Room 6's light (Dec 9): the window's opening (full light) and the Garage, cut out of the station's light; the Garage's is its own.
-const R6_LIT = [[-26, WHEAD + 10, 30, SILL - WHEAD - 6], [GARAGE_LIT[0], SILL + GARAGE_LIT[1], GARAGE_LIT[2], GARAGE_LIT[3]]];
+// Dec 12: the mouth's passage is in the Garage's own (GARAGE_LIT starts at its tunnel face).
+const R6_LIT = GARAGE_LIT.map(([a, b, c, d]) => [MOUTH + a, SILL + b, c, d]);
 
 // Your sight inside the station (Dec 7, Adrian: like William's house, where from one room you barely see the next): his walls stop it,
 // open below each doorway's head; the ceilings and the floors too (the tunnel under them goes dim). homeart.js's own shade, 0.3 dark.
@@ -2751,7 +2773,7 @@ export function drawStationOver(g, view, camp, now) {
   // run on the train like the rest (it used to swap to the tunnel's running tile, baked on the very frame you landed). Room 6 its own.
   const sw = ride ? w : 0;
   const px = ride ? portalX(ck, now) : null;
-  const r6 = px !== null && px - 40 < x1 && px + garageEnd + 60 > x0;
+  const r6 = px !== null && px - 40 < x1 && px + MOUTH + garageEnd + 60 > x0;
   const snapS = (wx) => snapX(wx - sw) + sw;
   for (const [op, add] of [['multiply', false], ['lighter', true]]) {
     g.save();
@@ -2786,9 +2808,9 @@ export function drawStationOver(g, view, camp, now) {
   if (r6) {
     g.save();
     g.beginPath();
-    g.rect(px + GARAGE_LIT[0], SILL + GARAGE_LIT[1], GARAGE_LIT[2], GARAGE_LIT[3]);
+    for (const [a, b, c, d] of GARAGE_LIT) g.rect(px + MOUTH + a, SILL + b, c, d);
     g.clip();
-    drawGarageLight(g, px, ck?.gr, view, now, ck?.dn ? [meX, meY] : null);
+    drawGarageLight(g, px + MOUTH, ck?.gr, view, now, ck?.dn ? [meX, meY] : null);
     g.restore();
   }
   g.save();
@@ -2916,11 +2938,7 @@ export function drawStationOver(g, view, camp, now) {
       glow(g, '255,226,180', px - 14, SILL - 3, 46, 0.55, 8);
     }
   }
-  // A warm light keeps you readable against it all.
-  if (ck?.me && meX < LEFT + 40) {
-    glow(g, '172,136,92', meX, meY - 22, 50, 0.5, 56);
-    glow(g, '255,214,160', meX - 7, meY - 30, 16, 0.22, 20);
-  }
+  // Dec 12 (Adrian: "remove that light glow aura on my character"): no light of your own following you here any more.
   // And the two who jump the shaft at you, so they read in its dark (Dec 8, very last: black on black over the drop).
   for (const so of ck?.so ?? []) {
     if (!(so[11] ?? 0)) continue;
@@ -2959,10 +2977,11 @@ export function drawStationOver(g, view, camp, now) {
   // The yellow arrow over the window while it's coming and you're not through (Dec 9: jump here).
   if (ride && !ck?.dn && p !== null && p !== undefined) {
     const px = portalX(ck, now);
-    if (px > meX - 20 && px - meX < 1400) {
+    // Dec 12 (Adrian: nobody knew to jump in): bigger, in the open mouth over its sill (over the lintel it hid under the HUD).
+    if (px > meX - 20 && px - meX < 2400) {
       g.save();
-      g.translate(px - 13, WHEAD - 34);
-      g.scale(1.5, 1.5);
+      g.translate(px - 30 + WALL_T / 2 - 13, SILL - 92);
+      g.scale(2.2, 2.2);
       yellowArrow(g, 0, 0, now);
       g.restore();
     }

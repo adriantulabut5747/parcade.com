@@ -17,9 +17,9 @@
 //         duct's length and step: mine.
 //  PEEK   (Adrian, Nov 17: one long take, the room empty from here; Nov 28: the Counting House is gone, it's the winery's top floor) the
 //         camera slides out through the grille's slats over the top landing and back; J kicks it.
-//  OUT    the grille tumbles to the floor, you fall out of the vent high in the wall (Adrian) in a flip, land, the camera looks over at the
-//         rail and the well and settles on the top floor's framing; it dissolves into the winery (winery.js, played to the rail). Shots and
-//         timings mine.
+//  OUT    the grille tumbles to the floor, you fall out of the vent high in the wall (Adrian) in a flip, land, the camera settles on the
+//         top floor's framing; it dissolves into the winery (winery.js, played to the rail). Shots and timings mine. Dec 12 (Adrian: about
+//         5 s of nothing before the chess): the look over at the rail and the well is gone, the winery's crane does that.
 // Lines, timings, the room, the fan's numbers, the men's jokes: mine (confirmed Nov 16). Only the `now` it's given; K asks to skip.
 import { ffRate } from './paint.js';
 import { audioReady, play, setSong, setSongLevel } from './audio.js';
@@ -2079,15 +2079,15 @@ export function createVent(name, onDone, from) {
   // ---------- Onto the winery's top floor (Adrian, Nov 17: one long take, no black, the vent high in the wall so you fall out; Nov 28:
   // the winery's stair, not the Counting House). The stair's picture (cellar.js) sits past the duct: stair coordinates + (OX, OY) are
   // the film's, its vent (SW.vent) at the duct's end. PEEK: at the grille the camera slides out past it over the top landing through its
-  // slats, and back; J kicks it. OUT: the grille tumbles to the floor, you go out head first, a flip, land at SW.landX, the camera looks
-  // over to the rail and settles on the top floor's framing (winery.js plays from it). Timings, shots and the slats mine.
+  // slats, and back; J kicks it. OUT: the grille tumbles to the floor, you go out head first, a flip, land at SW.landX, the camera settles
+  // on the top floor's framing (winery.js plays from it). Timings, shots and the slats mine.
   const VENT = SW.vent;
   const OX = D2.end - VENT.x0 - 4;
   const OY = d2Floor(D2.end) - VENT.y1;
   const BANK_START = SW.landX;
   const BANK_FLOOR = 0;
   const PEEK = { BACK: 4600, ASK: 5600 };
-  const OUT = { SLIDE: 380, FALL: 620, TOUR: 1900, HOME: 4100, END: 5900 };
+  const OUT = { SLIDE: 380, FALL: 620, HOME: 1500, END: 2600 };
   const KICK_G = 900;
   let wall = null;
   let stairPic = null;
@@ -2290,15 +2290,10 @@ export function createVent(name, onDone, from) {
       c = easeCam(look, pt < 300 ? 600 : 420);
     } else if (ph === 'out') {
       const [fx, fy] = fallAt(clamp01((t - OUT.SLIDE) / OUT.FALL));
-      let want;
-      if (t < OUT.SLIDE + OUT.FALL + 500) want = { x: fx + 30, y: fy - 40 - DROOF, z: 2.2, roll: 0 };
-      else if (t < OUT.TOUR) want = { ...roomCam(view, BANK_START + 40, BANK_FLOOR - 60, 1.15), roll: -0.02 };
-      // Over to the rail and the well he'll go down.
-      else if (t < OUT.HOME) want = roomCam(view, -40, BANK_FLOOR - 50, 0.95);
-      else want = gameCam(view);
-      c = easeCam(want, t < OUT.SLIDE + OUT.FALL + 500 ? 180 : t < OUT.HOME ? 520 : 340);
+      const want = t < OUT.HOME ? { x: fx + 30, y: fy - 40 - DROOF, z: 2.2, roll: 0 } : gameCam(view);
+      c = easeCam(want, t < OUT.HOME ? 180 : 340);
     } else c = easeCam(crawlCam, 260);
-    K.camera(g, { ...c, y: c.y + DROOF }, clock, ph === 'out' ? 0.4 * (1 - clamp01((t - OUT.TOUR) / (OUT.HOME - OUT.TOUR))) : 0.4);
+    K.camera(g, { ...c, y: c.y + DROOF }, clock, ph === 'out' ? 0.4 * (1 - clamp01((t - OUT.HOME) / 600)) : 0.4);
     shaftBack(g, DROOF);
     // The lift's own picture under the duct: the car lit, the two of them, the open doors and the hall (Dec 6).
     if (c.x - 480 / c.z < SHAFT.x1 + 20) carWorld(g, LT.ASK, DROOF, 0);
@@ -2343,6 +2338,11 @@ export function createVent(name, onDone, from) {
     if (ph === 'peek' || ph === 'out') {
       g.save();
       g.translate(OX, OY);
+      // Dec 12: above the stair's picture the ceiling slab's dark carries on up (a band of nothing under the top bar showed there).
+      if (ph === 'out') {
+        g.fillStyle = '#0c0b0a';
+        g.fillRect(-SW.W - 30, SW.top - 400, SW.W * 2 + 60, 400.5);
+      }
       g.drawImage(stairFront.c, stairFront.box[0], stairFront.box[1], stairFront.box[2], stairFront.box[3]);
       g.restore();
     }

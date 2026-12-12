@@ -380,6 +380,20 @@ revoke execute on function public.save_json(text), public.touch(), public.befrie
 grant execute on function public.player_card(text) to anon, authenticated;
 grant execute on function public.touch(), public.befriend(text, boolean), public.react(text, int), public.my_friends() to authenticated;
 
+-- ---------- Mail (Dec 12, Adrian): who gave your card a heart and who added you, newest first; the Lobby's mailbox adds the news ----------
+create or replace function public.my_mail() returns table(kind text, name text, at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select m.kind, m.name, m.at from (
+    select 'heart'::text as kind, p.name, r.made as at from public.reactions r join public.profiles p on p.id = r.id
+    where r.target = auth.uid() and r.kind = 1
+    union all
+    select 'added'::text, p.name, f.made from public.friends f join public.profiles p on p.id = f.id
+    where f.friend = auth.uid()
+  ) m order by m.at desc limit 40;
+$$;
+revoke execute on function public.my_mail() from public;
+grant execute on function public.my_mail() to authenticated;
+
 -- ---------- News (Dec 12, Adrian: post news without uploading the site) ----------
 -- Add a row in the Table Editor (news): at (the day), tag (one short word: New, Open, Music...), title, body, area (optional: a click
 -- opens that area), live (untick to hide it). The Lobby shows the newest 8 live rows; with none, site/news.js.
@@ -404,3 +418,64 @@ select v.at::date, v.tag, v.title, v.body, v.area from (values
   ('2026-12-12', 'New', 'Player cards', 'Pick any name on the leaderboard to see their card. React, add them, see what they own.', null)
 ) as v(at, tag, title, body, area)
 where not exists (select 1 from public.news);
+
+-- ---------- The board's faces (Dec 12, Adrian: "a profile photo, their name, rank together with the points"; "a filtering system on
+-- friends") ----------
+-- Run after everything above (it needs save_json). board: each row's clothes (wear) and medal points (points, for the rank on the
+-- Playtime tab too), the top 100. my_friends: their clothes and playtime (secs, no day over 24 hours), for the board's Friends filter.
+drop function if exists public.board(text);
+create function public.board(kind text) returns table(place int, name text, score int, me boolean, points int, wear jsonb)
+language sql stable security definer set search_path = '' as $$
+  with days as (
+    select t.id, least(sum(t.secs), 86400) as secs from public.playtime t group by t.id, t.day
+  ), s as (
+    select p.id, p.name, coalesce(public.medal_points(sv.data), 0)::int as points, public.save_json(sv.data) -> 'wear' as wear,
+      case when kind = 'time' then coalesce((select sum(d.secs) from days d where d.id = p.id), 0)::int
+           else coalesce(public.medal_points(sv.data), 0) end as score
+    from public.profiles p left join public.saves sv on sv.id = p.id
+  ), r as (
+    select s.*, (rank() over (order by s.score desc))::int as place from s where s.score > 0
+  )
+  select r.place, r.name, r.score, r.id is not distinct from auth.uid(), r.points,
+    case when jsonb_typeof(r.wear) = 'object' then r.wear else null end
+  from r
+  where r.place <= 100 or r.id = auth.uid()
+  order by r.place, lower(r.name);
+$$;
+revoke execute on function public.board(text) from public;
+grant execute on function public.board(text) to anon, authenticated;
+
+drop function if exists public.my_friends();
+create function public.my_friends() returns table(name text, title text, last_seen timestamptz, points int, wear jsonb, secs int)
+language sql stable security definer set search_path = '' as $$
+  select p.name, p.title, p.last_seen, coalesce(public.medal_points(sv.data), 0)::int,
+    case when jsonb_typeof(public.save_json(sv.data) -> 'wear') = 'object' then public.save_json(sv.data) -> 'wear' else null end,
+    coalesce((
+      select sum(d.secs) from (select least(sum(t.secs), 86400) as secs from public.playtime t where t.id = p.id group by t.day) d
+    ), 0)::int
+  from public.friends f join public.profiles p on p.id = f.friend left join public.saves sv on sv.id = p.id
+  where f.id = auth.uid()
+  order by p.last_seen desc nulls last, lower(p.name);
+$$;
+revoke execute on function public.my_friends() from public;
+grant execute on function public.my_friends() to authenticated;
+
+-- ---------- A name once per 7 days (Dec 12, Adrian: "when signed in, they can only change once per 7 days") ----------
+-- renamed_at: when a player last changed their name. A player can't set it: a name change stamps it, any other update keeps it, and a
+-- change inside 7 days is refused. The owner (the Table Editor) is not held to it.
+alter table public.profiles add column if not exists renamed_at timestamptz;
+create or replace function public.guard_rename() returns trigger language plpgsql set search_path = '' as $$
+begin
+  if current_user not in ('anon', 'authenticated') then return new; end if;
+  if new.name is distinct from old.name then
+    if old.renamed_at is not null and old.renamed_at > now() - interval '7 days' then
+      raise exception 'You can change your name once every 7 days.';
+    end if;
+    new.renamed_at := now();
+  else
+    new.renamed_at := old.renamed_at;
+  end if;
+  return new;
+end $$;
+drop trigger if exists guard_rename on public.profiles;
+create trigger guard_rename before update on public.profiles for each row execute function public.guard_rename();

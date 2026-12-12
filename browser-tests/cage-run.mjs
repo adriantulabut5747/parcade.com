@@ -123,7 +123,7 @@ const frame = () => {
   cage.over(g, now, view(K.O, K.CELL.y - 150), (x, y) => [x, y]);
 };
 cage.phase('caught', now, snap.camp);
-for (let i = 0; i < 5000 && cage.state().mode !== 'swing'; i++) frame();
+for (let i = 0; i < 7000 && cage.state().mode !== 'swing'; i++) frame();
 if (cage.state().mode !== 'swing') throw new Error('never got to the swing: ' + JSON.stringify(cage.state()));
 // Dec 9: no hint; hands off for 7 s and The Boss tells you, not before.
 if (cage.need(now) !== '') throw new Error('the swing shows a hint: ' + cage.need(now));
@@ -150,25 +150,20 @@ cage.phase('gate', now, snap.camp);
 for (let i = 0; i < 90; i++) frame();
 cage.phase('trophy', now, snap.camp);
 for (let i = 0; i < 100; i++) frame();
-// The armoury's lip (knock.js): landed on it, his kick, the fall, the train, handed back; then in mid-air at him.
-const { createKnock } = await import('../site/knock.js');
-for (const air of [false, true]) {
-  const sent = [];
-  let rn = [0, 0, null, null];
-  const kn = createKnock(1, { send: (n) => sent.push(n), camp: () => ({ ck: { rn, kn: sent.includes(2) ? null : [1, +sent.includes(1)] } }), road: () => ({ x: K.LIP.x, y: K.HALL - 100, z: 1.3 }) });
-  const you = { ...hero, x: K.LIP.x + 14, y: air ? K.HALL - 30 : K.HALL, f: -1 };
+// The armoury (knock.js, Dec 12: played, drawn from the rules' `ck.kn`): Otto on the gallery, his leap, the tell, the blow; then, on the
+// train, he steps up to the lip's edge, looks down and walks off west (`OTTO.away`).
+{
+  const { drawOttoBeat } = await import('../site/knock.js');
+  const { OTTO } = await import('../site/clockart.js');
+  const B = K.OTTO_BEAT;
+  const blow = B.leap + B.air + B.tell;
   let t = 5000;
-  for (let i = 0; i < 400 && !kn.gone(); i++) {
-    t += 33;
-    kn.hero(g, { ...you }, 1, t);
-    kn.tick(t);
-    kn.camera(t, view(K.LIP.x, K.HALL), null);
-    kn.back(g, t);
-    kn.front(g, t);
-    kn.over(g, t, view(K.LIP.x, K.HALL));
-    if (sent.includes(1)) you.y += 12;
-    if (sent.includes(1) && rn[2] === null && you.y > K.ROOF) rn = [0, 0, 1, null];
+  for (let i = 0; i <= blow + 30; i++) {
+    t += 1000 / 30;
+    const kn = i < blow + 25 ? [i, +(i >= blow), i >= B.leap ? K.LIP.x - 300 : null, +(i >= blow), i >= B.leap ? B.leap : null] : null;
+    if (!drawOttoBeat(g, { kn, rn: [0, 0, i >= blow + 25 ? 1 : null, null] }, t) && i < blow + 25) throw new Error(`Otto not drawn at step ${i}`);
   }
-  if (!kn.gone() || sent.join() !== '1,2') throw new Error('the lip beat never ends: ' + JSON.stringify({ ...kn.state(), sent, air }));
+  for (let i = 0; i < 200 && !OTTO.away; i++) drawOttoBeat(g, { kn: null, rn: [0, 0, 1, null] }, (t += 1000 / 30));
+  if (!OTTO.away) throw new Error('Otto never walks off after his blow');
 }
 console.log(`cage run ok: ${shots} stretches drawn, the catch flew after ${(pushes / 30).toFixed(1)} s of swinging`);

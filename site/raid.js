@@ -38,7 +38,7 @@ import { drawHound, GREG_SIZE } from './fx.js';
 import { drawPaper } from './scene.js';
 import { BOSS_WOUNDS, drawWounds } from './standoff.js';
 import { soldierBody, BUFF as SB } from './soldier.js';
-import { DW, DH, ink, INK } from './paint.js';
+import { DW, DH, ink, INK, laserRay } from './paint.js';
 import { CH, snowTop, drawCableFar, drawCableWorld, drawCableLive, drawCableLamps, drawCableFront } from './cablehouse.js';
 import { LD, landTop, drawLandingWorld, drawLandingCovers, landingOver, drawLandingLive, drawLandingLamps, drawLandingLantern, drawBrazierFire, drawLandingRays, drawLandingMist, drawLandingFront, landShade } from './landing.js';
 import { mixPose, aimReach, muzzleOf, timeline, base, bossStood, snowfall, rifleHold, boltAt, figLayer, prepFig, putFig, sitPose, aimFrom, runPose, ST, KIT, MUZ_L } from './lastcall.js';
@@ -472,9 +472,10 @@ function playCard(g, x, y, a, flip, s = 1) {
   g.restore();
 }
 // Dusk's door: a tall ragged oval of ink standing on the snow, dark through, a cold light in it, ink dripping off its lip. k 0-1 open.
-export function inkDoor(g, cx, cy, k, t, fy = LY) {
+// kw: its width apart from its height (cage.js springs it open after it rises; Area 4 leaves it at k).
+export function inkDoor(g, cx, cy, k, t, fy = LY, kw = k) {
   if (k <= 0.01) return;
-  const rx = 14 * k;
+  const rx = 14 * kw;
   const ry = 34 * Math.min(1, k * 1.3);
   glow(g, '60,80,160', cx, cy + 6, rx * 3.2, 0.32 * k, ry * 1.3);
   g.save();
@@ -951,7 +952,8 @@ export function createRaid(name, onDone) {
     }
     const th = theta(T.DROP);
     const a0 = ankleAt(th);
-    const xL = a0[0] - 6;
+    // Onto the snow clear of the first soldier lying there (Dec 13, Adrian: you stood on him): left of his head, about 28 past his middle.
+    const xL = Math.min(a0[0] - 6, S1_LAND - 28 * SB - 16);
     if (t < T.LANDED + 500) {
       // Cut loose: a half turn as you drop, onto your feet in a crouch.
       const r0 = hangRot(th);
@@ -2058,6 +2060,9 @@ export function createRaid(name, onDone) {
         portalPut(g, figs[key], o.fade ?? 0, o.dir ? L_DOOR : DOOR, o.dir ?? 1);
       }
     }
+    // The lamps, untouched by the light; under you and the net (Dec 13, Adrian: hung up, the lamp drew over you).
+    if (seen.t < 60 || rolled) drawCableLamps(g, S.clock, { door: 0, gust: wind * 0.5 });
+    drawLandingLamps(g, S.clock, { wind, noFire: true, noLantern: true });
     // Cut down, the net slides off you and drops into the snow, where it stays (Adrian, Nov 20: not gone out of nowhere).
     if (t > T.DROP) {
       if (!S.net0) {
@@ -2125,9 +2130,7 @@ export function createRaid(name, onDone) {
       light(g, '255,220,150', c[0], c[1], 5, 0.5);
       line(g, 'rgba(255,230,180,.35)', 0.5, [[c[0] + 10, c[1] - 1.5], c]);
     }
-    // The lamps on top, untouched by the light; her door's cold light on the snow; your laser.
-    if (seen.t < 60 || rolled) drawCableLamps(g, S.clock, { door: 0, gust: wind * 0.5 });
-    drawLandingLamps(g, S.clock, { wind, noFire: true, noLantern: true });
+    // Her door's cold light on the snow; your laser.
     if (doorK > 0.01 && seen.r > DOOR[0] - 120) {
       light(g, '110,140,235', DOOR[0], LY - 4, 46, 0.3 * doorK, 9);
       light(g, '120,150,240', DOOR[0], DOOR[1], 26, 0.18 * doorK, 40);
@@ -2136,9 +2139,13 @@ export function createRaid(name, onDone) {
       const m = muzzleOf(y.x, y.y, y.f, y.aim, y.reach, MUZ_L);
       const dot = t < T.TURN ? [BX + 3, LY - 31 + Math.sin(S.clock / 230) * 0.4] : e ? [e.x + 1, LY - 31 + Math.sin(S.clock / 210) * 0.5] : null;
       if (dot) {
-        line(g, 'rgba(255,60,50,.4)', 0.5, [m, dot]);
-        light(g, '255,70,60', dot[0], dot[1], 3.6, 0.85);
-        oval(g, 'rgba(255,140,130,1)', dot[0], dot[1], 0.8, 0.8);
+        // Dec 12 (Adrian): straight out of your barrel; the dot only where it meets him.
+        const [ex, ey, hit] = laserRay(m, [Math.cos(y.aim) * Math.sign(y.f || 1), Math.sin(y.aim)], [[dot[0], dot[1], 12]]);
+        line(g, 'rgba(255,60,50,.4)', 0.5, [m, [ex, ey]]);
+        if (hit) {
+          light(g, '255,70,60', ex, ey, 3.6, 0.85);
+          oval(g, 'rgba(255,140,130,1)', ex, ey, 0.8, 0.8);
+        }
       }
     }
     if (t > T.FIRE && t < T.FIRE + 90 && y) {

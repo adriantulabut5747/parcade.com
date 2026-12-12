@@ -40,7 +40,7 @@ import { GOAL as LF_GOAL, RISE_DX } from './larchmap.js';
 import { riseSun, riseSunPos, setRiseFilm, bakeRiseWest, drawRiseLive, wrappedNet, gust, WEST_L, WEST_T, WEST_R, RISE_SHADE, PULLEY, POST, CLIFF_L, CLIFF_R, riseX as X, squeezed } from './kenrise.js';
 import { SHAKE_ROOM } from './art.js';
 import { LIST, listNo } from './scene.js';
-import { canvas, glow, light, oval, TAU, PHONE } from './paint.js';
+import { canvas, glow, light, oval, TAU, PHONE, laserRay } from './paint.js';
 import { drawLens } from './filmfx.js';
 import { drawSubtitle } from './rescue.js';
 import { readMs } from './film.js';
@@ -396,7 +396,6 @@ export function riseEntrance(stop, you, boss, card, met, name) {
   };
   const br = (clock, p = 800) => Math.sin(clock / p) * 0.5;
   const ft = (now) => (start === null ? 0 : holdAt !== null ? holdAt : now - start - held);
-  const cardAge = (now) => (holdAt === T.CARD ? now - holdFrom : cardDone ? CARD_MS : 0);
 
   // ---------- You ----------
   // The rifle up at the ready (Dec 6, Adrian: "sniper rifle up already"), from the lip on.
@@ -473,7 +472,7 @@ export function riseEntrance(stop, you, boss, card, met, name) {
       const onK = Math.atan2(hm[1] - (SHELF_Y - 28.5), hm[0] - (Y_SPOT + 1.75));
       const low = mix(1.35, 0.9, clamp01((draw - 0.4) / 0.6));
       const aa = mix(low, onK, snap);
-      held = { gun: SNIPER_GUN, aim: aa, reach: rifleHold(aa, mix(mix(0.1, 0.3, clamp01((draw - 0.4) / 0.6)), 0.8, snap)), laser: snap > 0.6, laserTo: hm };
+      held = { gun: SNIPER_GUN, aim: aa, reach: rifleHold(aa, mix(mix(0.1, 0.3, clamp01((draw - 0.4) / 0.6)), 0.8, snap)), laser: snap > 0.6 };
     }
     // Still, square to him, chin down a touch.
     return yo(Y_SPOT, SHELF_Y, 1, { ...stand(b), face: 'cold', tilt: 0.1 * ease(span(t, T.YFACE + 300, T.YFACE + 900)) }, held);
@@ -525,8 +524,7 @@ export function riseEntrance(stop, you, boss, card, met, name) {
     const off = ease(span(t, T.GLARE + 300, T.LOWER)) * (1 - ease(span(t, T.LOWER + 300, T.YTURN)));
     const P = { ...stand(b), face: t > T.FIRE && t < T.LOWER ? 'focus' : 'cold', lean: stand(b).lean + lean, tilt: 0.08 + 0.1 * off };
     const x = YOU_X - (t > T.FIRE && t < T.FIRE + 300 ? 2 * Math.exp(-(t - T.FIRE) / 90) : 0) - (t > T.DODGE && t < T.DODGE + 300 ? 2 * Math.exp(-(t - T.DODGE) / 90) : 0) - (t > T.KD && t < T.KD + 300 ? 2 * Math.exp(-(t - T.KD) / 90) : 0);
-    const laserTo = t < T.FIRE ? cutPoint(th) : mark;
-    return yo(x, FLOOR, 1, P, { gun: SNIPER_GUN, aim: a, reach: rifleHold(a, k, boltAt(t, T.BOLT0, 900) ?? boltAt(t, T.BOLT, 900) ?? boltAt(t, T.BOLT2, 900)), laser, laserTo });
+    return yo(x, FLOOR, 1, P, { gun: SNIPER_GUN, aim: a, reach: rifleHold(a, k, boltAt(t, T.BOLT0, 900) ?? boltAt(t, T.BOLT, 900) ?? boltAt(t, T.BOLT2, 900)), laser });
   }
 
   // ---------- Ken ----------
@@ -640,14 +638,12 @@ export function riseEntrance(stop, you, boss, card, met, name) {
         const th = th0 - 0.48 * out;
         const x = ANCH[0] + Math.sin(th) * R0;
         const y = ANCH[1] + Math.cos(th) * R0;
-        // Hung along the line, head to the pine; the turn round it squeezes him through side-on.
+        // Hung along the line, head to the pine, still facing the rock. Dec 12 (Adrian: the turn round the line read as a flat 2D spin):
+        // no turn, a plain pendulum out and back.
         const W = mix(mix(-0.32, -th, ease(span(u, 0, 0.18))), -0.32, ease(span(u, 0.82, 1)));
-        const c = Math.cos(TAU * ease(span(u, 0.15, 0.85)));
-        const f = (c < 0 ? -1 : 1) * Math.max(0.2, Math.abs(c));
-        const sg = Math.sign(f);
         const al = Math.atan2(ANCH[1] - (y - 30), ANCH[0] - x) - W;
-        const h = [3 + sg * Math.cos(al) * 14, -30 + Math.sin(al) * 14];
-        return ko(x, y, f, { ...airPose(0.5, 0.6 * out), face: 'menace' }, { reach: [[h[0] - 2, h[1] + 7], h], rot: W * sg, pivot: -24, skin: true });
+        const h = [3 + Math.cos(al) * 14, -30 + Math.sin(al) * 14];
+        return ko(x, y, 1, { ...airPose(0.5, 0.6 * out), face: 'menace' }, { reach: [[h[0] - 2, h[1] + 7], h], rot: W, pivot: -24, skin: true });
       }
       const q = span(t, T.KBACK, T.KTOP2) * 2;
       return climb(1 / 3 + (Math.min(1, Math.floor(q)) + ease(Math.min(1, (q - Math.min(1, Math.floor(q))) * 1.4))) / 3, q, -0.32);
@@ -731,20 +727,6 @@ export function riseEntrance(stop, you, boss, card, met, name) {
   }
 
   // ---------- The camera ----------
-  // The face-off's shots, line by line (his first): him close, you close, his eyes under the brim, yours, his hand with the weight
-  // swinging faster, your hands taking the rifle off your back. Past six lines, close on whoever speaks.
-  function foShot(i, clock) {
-    const kh = handW(kenAt(ft(clock), clock) ?? { x: K_SPOT, y: CRAG_Y });
-    const list = [
-      { x: K_SPOT - 10, y: CRAG_Y - 34, z: 3 },
-      { x: Y_SPOT + 10, y: SHELF_Y - 34, z: 3 },
-      { x: K_SPOT - 4, y: CRAG_Y - 41, z: 5 },
-      { x: Y_SPOT + 4, y: SHELF_Y - 41, z: 5 },
-      { x: kh[0] - 4, y: kh[1] + 6, z: 4.4 },
-      { x: Y_SPOT + 8, y: SHELF_Y - 24, z: 3.6 },
-    ];
-    return list[i] ?? list[i % 2];
-  }
   // [target, tau]: moves on action, held still on the stare, the talk, the push in and the wide.
   function shot(t, clock) {
     const y = youAt(t, clock);
@@ -774,7 +756,9 @@ export function riseEntrance(stop, you, boss, card, met, name) {
     if (t <= T.TALK || holdAt === T.TALK) return [{ x: 480, y: 246, z: 1.3 }, 2400];
     // In on him, low, the sun behind him, the weight swinging in his hand; then out wide over the water for the face-off.
     if (t < T.WIDE) return [{ x: K_SPOT - 14, y: CRAG_Y - 36, z: 3.0 }, 1000];
-    if (fo) return [foShot(fo.idx, clock), 1700];
+    // Dec 12 (Adrian: the back and forth between him and you on every line was slow and unprofessional): one wide two-shot over the
+    // water through the whole face-off, a slow push in, no moves between lines.
+    if (fo) return [{ x: 480, y: 238, z: mix(1.24, 1.34, ease(clamp01((clock - fo.t0) / 14000))) }, 2400];
     return [{ x: 480, y: 232, z: 1.24 }, 1400];
   }
 
@@ -789,82 +773,35 @@ export function riseEntrance(stop, you, boss, card, met, name) {
   const whip = { x: 0, y: 0, vx: 0, vy: 0, on: false };
   let lastS = null;
   const muzzle = (o) => muzzleOf(o.x, o.y, o.f, o.aim, o.reach, MUZ_L);
-
-  // ---------- The card (Nov 23, Adrian's pick "Silhouette" of three) ----------
-  // The frame goes dark but the sunrise behind him; Ken in black with a gold rim of light toward the sun; KEN stamped beside him, cream,
-  // a gold rule drawn out under it, THE TRAPPER and his place on the list. A slow push in while it holds. Drawn over the frozen frame in
-  // the view's units. Sizes, timings and colours mine.
-  const at = LIST.findIndex((l) => l[2] === TRAPPER);
-  const TAG = at >= 0 ? `No. ${listNo(at)}  ·  PARCADEMY` : 'PARCADEMY';
-  // His shape at the card's moment, drawn once: a black copy and a gold one (the rim), both his outline.
-  let sil = null;
-  function silhouette(clock) {
-    if (sil) return sil;
-    const S = 8;
-    const w = 90;
-    const h = 110;
-    const ox = 45;
-    const oy = 96;
-    const c = canvas(w * S, h * S);
-    const cg = c.getContext('2d');
-    cg.setTransform(S, 0, 0, S, ox * S, oy * S);
-    kenDraw(cg, { x: 0, y: 0, f: -1, P: kenStand(T.CARD + 1000, 0), reach: kenBrim(T.CARD + 1000), skin: true }, clock);
-    const tint = (col) => {
-      const k = canvas(c.width, c.height);
-      const kg = k.getContext('2d');
-      kg.drawImage(c, 0, 0);
-      kg.globalCompositeOperation = 'source-in';
-      kg.fillStyle = col;
-      kg.fillRect(0, 0, k.width, k.height);
-      return k;
-    };
-    sil = { black: tint('#07070a'), gold: tint('#f0c16a'), w, h, ox, oy };
-    return sil;
+  const barrel = (o) => [Math.cos(o.aim) * Math.sign(o.f || 1), Math.sin(o.aim)];
+  // How far the laser runs before the Rise's rock stops it: each floor as a block 50 deep under its top (the slab method).
+  const BLOCKS = MAPS[KEN_RISE].platforms.map((p) => [p.x, p.y, p.x + p.w, p.y + 50]);
+  function rockAt(m, d) {
+    let best = 1400;
+    for (const [x0, y0, x1, y1] of BLOCKS) {
+      let lo = 0;
+      let hi = best;
+      for (const [o, v, a, b] of [[m[0], d[0], x0, x1], [m[1], d[1], y0, y1]]) {
+        if (Math.abs(v) < 1e-9) {
+          if (o < a || o > b) hi = -1;
+          continue;
+        }
+        const t0 = (a - o) / v;
+        const t1 = (b - o) / v;
+        lo = Math.max(lo, Math.min(t0, t1));
+        hi = Math.min(hi, Math.max(t0, t1));
+      }
+      if (hi >= lo && lo > 4) best = lo;
+    }
+    return best;
   }
-  function drawCard(g, view, age, clock, at) {
-    const a = ease(span(age, 0, 260)) * (1 - ease(span(age, CARD_MS - 450, CARD_MS - 40)));
-    if (a <= 0) return;
-    g.fillStyle = `rgba(5,5,9,${(0.9 * a).toFixed(3)})`;
-    g.fillRect(view.l, view.t, view.w, view.h);
-    const [kx, ky] = at(K_SPOT, CRAG_Y);
-    const push = (at(1, 0)[0] - at(0, 0)[0]) * (1 + 0.05 * span(age, 0, CARD_MS));
-    g.save();
-    g.translate(kx, ky);
-    g.scale(push, push);
-    // The sunrise behind him, hot at its heart.
-    glow(g, '255,140,70', 16, -42, 130, 0.55 * a, 96);
-    glow(g, '255,200,130', 12, -36, 64, 0.7 * a, 54);
-    light(g, '255,240,214', 9, -32, 22, 0.55 * a);
-    const sh = silhouette(clock);
-    g.globalAlpha = a;
-    for (const [dx, dy] of [[1.1, -0.2], [0.8, -0.8], [0.2, -1.1]]) g.drawImage(sh.gold, -sh.ox + dx, -sh.oy + dy, sh.w, sh.h);
-    g.drawImage(sh.black, -sh.ox, -sh.oy, sh.w, sh.h);
-    g.restore();
-    // The type, left of him: KEN in Sora (Tourney's K misreads), stamped down; the rule; the title and his number.
-    const L = view.l + view.w * 0.1;
-    const Y = view.t + view.h * 0.5;
-    const fs = view.h * 0.2;
-    const st = ease(span(age, 120, 300));
-    g.textBaseline = 'alphabetic';
-    g.font = `800 ${fs.toFixed(1)}px Sora, sans-serif`;
-    const kw = g.measureText('KEN').width;
-    g.save();
-    g.globalAlpha = a * st;
-    g.translate(L, Y);
-    g.scale(1 + 0.25 * (1 - st), 1 + 0.25 * (1 - st));
-    g.fillStyle = '#f1e6cc';
-    g.fillText('KEN', 0, 0);
-    g.restore();
-    g.globalAlpha = a;
-    g.fillStyle = '#d6b25e';
-    g.fillRect(L, Y + fs * 0.16, kw * ease(span(age, 260, 600)), Math.max(0.6, fs * 0.022));
-    g.globalAlpha = a * ease(span(age, 420, 760));
-    g.font = `italic 600 ${(fs * 0.27).toFixed(1)}px Tourney, Sora, sans-serif`;
-    g.fillText('THE TRAPPER', L, Y + fs * 0.48);
-    g.font = `600 ${(fs * 0.1).toFixed(1)}px Sora, sans-serif`;
-    g.fillStyle = 'rgba(239,229,207,.75)';
-    g.fillText(TAG.split('').join(String.fromCharCode(8202)), L, Y + fs * 0.7);
-    g.globalAlpha = 1;
+  // What the laser can land on: his head and body where they are now, his line until it's cut, the rock face behind him on the climb.
+  function laserHits(t, now, s) {
+    const kp = kenAt(t, now);
+    const hits = kp ? [[...headW(kp), 8], [...handW(kp, [0, -22]), 11]] : [];
+    if (s < S_CUT) hits.push([...cutPoint(thetaAt(s)), 6]);
+    if (t > T.KSHELF && t < T.KTOP2) hits.push([...CLIMB_P, 10]);
+    return hits;
   }
 
   return {
@@ -899,8 +836,7 @@ export function riseEntrance(stop, you, boss, card, met, name) {
       if (holdAt === null && !cardDone && t >= T.CARD) {
         holdAt = T.CARD;
         holdFrom = now;
-        play('slam');
-        play('whoosh');
+        card(true);
         setSongLevel(1, 0.3);
         setSong('kenfight');
         trauma = Math.min(1, trauma + 0.3);
@@ -921,6 +857,7 @@ export function riseEntrance(stop, you, boss, card, met, name) {
         }
       } else if (holdAt === T.CARD && !DEV?.card && now - holdFrom >= CARD_MS) {
         cardDone = true;
+        card(false);
         held = now - start - holdAt;
         holdAt = null;
       }
@@ -1088,12 +1025,12 @@ export function riseEntrance(stop, you, boss, card, met, name) {
     speaking(by) {
       const who = by === 'you' ? 'you' : 'him';
       if (!fo) {
-        fo = { by: who, idx: 0, from: last };
+        fo = { by: who, idx: 0, from: last, t0: last };
         setSongLevel(0.8, 1.2);
         play('gust');
         play('hawk');
       } else if (fo.by !== who) {
-        fo = { by: who, idx: fo.idx + 1, from: last };
+        fo = { by: who, idx: fo.idx + 1, from: last, t0: fo.t0 };
         if (fo.idx === 5) play('cloth');
       }
     },
@@ -1238,11 +1175,12 @@ export function riseEntrance(stop, you, boss, card, met, name) {
       const yNow = youAt(t, now);
       if (yNow?.laser) {
         const m = muzzle(yNow);
-        const dx = Math.cos(yNow.aim) * yNow.f;
-        const dy = Math.sin(yNow.aim);
-        // To the mark and no further, a dot on it (his head, or the line before the cut).
-        const to = yNow.laserTo;
-        const len = to ? Math.hypot(to[0] - m[0], to[1] - m[1]) : 1400;
+        // Dec 12 (Adrian): straight out of the barrel, stopping only on what it meets (him, or the line before the cut).
+        const d = barrel(yNow);
+        const rock = rockAt(m, d);
+        const [ex, ey, onHim] = laserRay(m, d, laserHits(t, now, s), rock);
+        // The dot wherever it lands: on him, his line, or the rock.
+        const hit = onHim || rock < 1400;
         g.save();
         g.lineCap = 'round';
         for (const [w, c] of [[3, 'rgba(255,60,60,.18)'], [1, 'rgba(255,90,90,.75)']]) {
@@ -1250,20 +1188,20 @@ export function riseEntrance(stop, you, boss, card, met, name) {
           g.lineWidth = w;
           g.beginPath();
           g.moveTo(m[0], m[1]);
-          g.lineTo(m[0] + dx * len, m[1] + dy * len);
+          g.lineTo(ex, ey);
           g.stroke();
         }
         g.restore();
         light(g, '255,80,70', m[0], m[1], 3, 0.6);
-        if (to) {
-          glow(g, '255,60,60', m[0] + dx * len, m[1] + dy * len, 5, 0.5);
-          light(g, '255,120,110', m[0] + dx * len, m[1] + dy * len, 2.2, 0.95);
+        if (hit) {
+          glow(g, '255,60,60', ex, ey, 5, 0.5);
+          light(g, '255,120,110', ex, ey, 2.2, 0.95);
         }
       }
       if (t >= T.FIRE && t < T.FIRE + 320) {
         const y = youAt(T.FIRE, now);
         const m = muzzle(y);
-        const c = cutPoint(CUT_A);
+        const c = laserRay(m, barrel(y), [[...cutPoint(CUT_A), 30]]);
         const a = 1 - span(t, T.FIRE, T.FIRE + 320);
         g.save();
         g.globalCompositeOperation = 'lighter';
@@ -1287,9 +1225,12 @@ export function riseEntrance(stop, you, boss, card, met, name) {
       // The round he leans under: through where his head stood and on into the far crag, gone (no hole, no spark).
       for (const [at, mark, far] of [[T.DODGE, [FLY.xs, FLOOR - 42], 1.6], [T.KD, CLIMB_P, 1.04]]) {
         if (t < at || t >= at + 260) continue;
-        const m = muzzle(youAt(at, now));
-        const hx = mark[0] - m[0];
-        const hy = mark[1] - m[1];
+        const ya = youAt(at, now);
+        const m = muzzle(ya);
+        const d = barrel(ya);
+        const reach = Math.hypot(mark[0] - m[0], mark[1] - m[1]);
+        const hx = d[0] * reach;
+        const hy = d[1] * reach;
         const a = 1 - span(t, at, at + 260);
         g.save();
         g.globalCompositeOperation = 'lighter';
@@ -1342,7 +1283,8 @@ export function riseEntrance(stop, you, boss, card, met, name) {
       // His line's weighted end in his hand through the standoff: a slow pendulum, like a hand by a holster.
       const k = kenAt(t, now);
       if (k && t >= T.KSTAND + 300 && (t < RISE_MS || fo)) {
-        const h = handW(k);
+        // Dec 12 (/rate): from the low hand while the near one is up at his brim; from that one it hung straight down across his face.
+        const h = handW(k, k.reach?.[1]?.[1] < -30 ? k.reach[0] : undefined);
         const fast = fo && fo.idx >= 4;
         const a = Math.sin(now / (fast ? 210 : 430)) * (fast ? 1.15 : 0.8) * ease(span(t, T.KSTAND + 300, T.KSET));
         const p = [h[0] + Math.sin(a) * 13, h[1] + Math.cos(a) * 13];
@@ -1418,8 +1360,6 @@ export function riseEntrance(stop, you, boss, card, met, name) {
       // pulled down only in the slow motion.
       const lk = ease(span(now - start, 0, 450)) * out;
       drawLens(g, view, now, { gradeA: 0, vignette: 0.3 * slow * lk, grain: 0.07 * lk });
-      const ca = DEV?.card && holdAt === T.CARD ? 1200 : cardAge(now);
-      if (ca > 0 && ca < CARD_MS) drawCard(g, view, ca, now, at);
       // The talk: subtitles over the picture, above the bottom bar.
       if ((holdAt === T.TALK || holdAt === T.TAUNT) && talk) {
         const line = talk.lines[talk.i];

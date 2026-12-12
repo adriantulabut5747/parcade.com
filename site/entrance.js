@@ -358,7 +358,7 @@ function kenEntrance(stop, you, boss, card) {
         Fx.trigger({ k: 'thud', x: hx, y: hy });
         pebbles(hx, hy + 2, 8);
       });
-      once('card', CARD, t, () => (play('slam'), card(true)));
+      once('card', CARD, t, () => card(true));
       once('cardOff', DONE - 250, t, () => card(false));
       const k = dt / 16.7;
       for (const b of bits) {
@@ -688,7 +688,7 @@ function emmanEntrance(stop, you, boss, card) {
           scatter(spots[i].x, spots[i].y, 7, ['#6b625a', '#9c9186'], 2.2, 24);
         });
       });
-      once('card', E.CARD, t, () => (play('slam'), card(true)));
+      once('card', E.CARD, t, () => card(true));
       once('cardOff', E.DONE - 250, t, () => card(false));
       const k = dt / 16.7;
       for (const b of bits) {
@@ -896,7 +896,7 @@ function rodsEntrance(stop, you, boss, card) {
       once('cast', R.CAST[0], t, () => play('line'));
       once('bite', R.CAST[1], t, () => (play('clank'), rubble(bite.x, bite.y + 6, 8)));
       once('reel', R.REEL[0], t, () => play('creak'));
-      once('card', R.CARD, t, () => (play('slam'), card(true)));
+      once('card', R.CARD, t, () => card(true));
       once('cardOff', R.DONE - 250, t, () => card(false));
       const k = dt / 16.7;
       for (const b of bits) {
@@ -1257,7 +1257,7 @@ function bourbonEntrance(stop, you, boss, card) {
           scatter(s.to.x, s.pl.y, 14, MOSS, { spread: s.pl.w, up: 1.4 });
         });
       }
-      once('card', M.CARD, t, () => (play('slam'), card(true)));
+      once('card', M.CARD, t, () => card(true));
       once('cardOff', M.DONE - 250, t, () => card(false));
 
       const k = (dt / 16.7) * rate(t);
@@ -1881,7 +1881,7 @@ function williamEntrance(stop, you, boss, card) {
       once('smash', TIP_AT + TIP_MS + 250, t, () => play('glass'));
       once('draw', T.DRAW[0] + (T.DRAW[1] - T.DRAW[0]) * 0.42, t, () => play('holster'));
       once('turn', T.TURN, t, () => (play('step'), setSong(stop.song ?? 'fight')));
-      once('card', T.CARD, t, () => (play('slam'), card(true)));
+      once('card', T.CARD, t, () => card(true));
       once('cardOff', T.DONE - 250, t, () => card(false));
       once('hop', T.HOP[0] + DROP_CROUCH, t, () => play('hop'));
       once('land', T.HOP[1] - DROP_LAND, t, () => (play('heavyland'), Fx.addShake(2)));
@@ -2113,7 +2113,7 @@ function shadeEntrance(stop, you, boss, card) {
         setSong(stop.song ?? 'fight', 0, 2.5);
       });
       once('reveal', S.REVEAL[0], t, () => Fx.trigger({ k: 'vanish', x: hx, y: hy - BODY }));
-      once('card', S.CARD, t, () => (play('slam'), card(true)));
+      once('card', S.CARD, t, () => card(true));
       once('cardOff', S.DONE - 250, t, () => card(false));
       const k = dt / 16.7;
       for (const b of flyers) {
@@ -2382,7 +2382,7 @@ function maeEntrance(stop, you, boss, card, met) {
         play('snap');
         setSong(stop.song ?? 'fight');
       });
-      once('card', T.CARD, t, () => (play('slam'), card(true)));
+      once('card', T.CARD, t, () => card(true));
       once('cardOff', T.DONE - 250, t, () => card(false));
     },
     done: (now) => start !== null && now - start >= T.DONE,
@@ -2706,7 +2706,7 @@ function mechEntrance(stop, you, boss, card) {
         once('eye1', SB.EYES[1], u, () => play('tick'));
         once('flare', SB.FLARE, u, () => (play('corewhine'), sparks(hx + 5 * f, hy - 34, 14)));
         once('step', SB.STEP, u, () => (play('mechstep'), play('chuff'), Fx.addShake(7), steam(hx - 13 * f, hy - 86, 6)));
-        once('card', SB.CARD, u, () => (play('slam'), card(true), setSong(stop.song ?? 'fight')));
+        once('card', SB.CARD, u, () => (card(true), setSong(stop.song ?? 'fight')));
         once('cardOff', SB.CARD_OFF, u, () => card(false));
       }
       const k = dt / 16.7;

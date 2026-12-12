@@ -252,6 +252,31 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   box-shadow: 0 1px 0 var(--ink);
 }
 
+/* Dec 12 (Adrian): Bag, Fullscreen and Menu, one look, each keycap hanging under like the gear cells' (E, F11, Esc).
+   A phone hides every keycap already; F11 has no pad button, so a pad shows none. */
+#stage #hud .round-key {
+  position: relative;
+}
+
+#stage #hud .round-key kbd {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-8 * var(--u));
+  transform: translateX(-50%);
+  /* Dec 12 (Adrian: "more more more smaller"): well under the gear cells' caps, past the 14 px text floor at his word. */
+  min-width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  padding: 0 calc(3 * var(--u));
+  border-width: 1.5px;
+  border-radius: calc(4 * var(--u));
+  box-shadow: 0 1px 0 var(--ink);
+  font-size: calc(8 * var(--u));
+}
+
+:root[data-input='pad'] #stage #hud kbd.no-pad {
+  display: none;
+}
+
 #stage #ping {
   font: 600 calc(13 * var(--u)) Sora, sans-serif;
   color: var(--ink-dim);
@@ -504,19 +529,25 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   background: #2a241b;
 }
 
-/* The rune: a chip beside the rounds. */
+/* The rune (Dec 12, Adrian: compressed, quiet): its icon alone, small and dim beside the rounds; full while it's doing something. */
 #stage #rune-chip {
-  height: calc(44 * var(--u));
-  margin: 0 0 calc(10 * var(--u));
-  padding: 0 calc(12 * var(--u));
+  margin: 0 0 calc(12 * var(--u));
+  padding: 0;
   display: inline-flex;
-  align-items: center;
-  border: 2px solid #2c261d;
-  border-radius: calc(10 * var(--u));
-  background: var(--ink-pan2);
-  box-shadow: inset 0 1px 0 rgba(255, 241, 184, 0.06);
-  font: 700 max(13px, calc(14 * var(--u))) / 1 Sora, sans-serif;
-  color: var(--ink-text);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+
+#stage #rune-chip canvas {
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+}
+
+#stage #rune-chip.live {
+  opacity: 1;
 }
 
 #stage #rune-chip[hidden] {
@@ -761,12 +792,6 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   --cy: 142;
 }
 
-:root.touch #stage #bag-key {
-  --d: 40;
-  --cx: 162;
-  --cy: 152;
-}
-
 :root.touch #stage .skill-icon {
   width: 56%;
   height: 56%;
@@ -983,7 +1008,7 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   background: rgba(8, 7, 6, 0.72);
 }
 
-/* ===================== The pause menu: one panel of buttons, the controls card beside it on a PC ===================== */
+/* ===================== The pause menu (revamp Dec 12): option tiles with icons on one grid, the two actions on its halves, the controls card beside it on a PC ===================== */
 #menu .menu-pair {
   display: flex;
   align-items: stretch;
@@ -994,8 +1019,8 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
 #menu .menu-panel {
   width: calc(560 * var(--u));
   max-width: 100%;
-  gap: calc(14 * var(--u));
-  padding: calc(22 * var(--u)) calc(26 * var(--u)) calc(24 * var(--u));
+  gap: calc(18 * var(--u));
+  padding: calc(24 * var(--u)) calc(26 * var(--u)) calc(26 * var(--u));
 }
 
 #menu .menu-top {
@@ -1003,6 +1028,7 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   align-items: center;
   justify-content: space-between;
   gap: calc(12 * var(--u));
+  min-height: calc(48 * var(--u));
 }
 
 #menu .menu-title {
@@ -1037,7 +1063,7 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   background: none;
   box-shadow: none;
   font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
-  color: #a89e88;
+  color: var(--ink-dim);
 }
 
 #menu .room-chip b {
@@ -1047,47 +1073,131 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   color: var(--ink-cream);
 }
 
+/* Six columns: three tiles a row; when Change hero is hidden the last two take a half each, lining up with the actions under them. */
 #menu .menu-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: calc(12 * var(--u));
 }
 
 #menu .menu-grid .key {
+  grid-column: span 2;
+  flex-direction: column;
+  gap: calc(9 * var(--u));
   width: 100%;
+  min-height: calc(92 * var(--u));
+  padding: calc(12 * var(--u)) calc(8 * var(--u));
+  font-size: max(13px, calc(15 * var(--u)));
+  white-space: nowrap;
 }
 
+#menu #change-hero[hidden] ~ :is(.fullscreen-toggle, .settings-open) {
+  grid-column: span 3;
+}
+
+/* The icons: one stroke family (2.4 on 24), drawn in the button's own colour, so they follow focus and the gold button. */
+#menu :is(.menu-grid, .menu-actions) .key::before {
+  content: '';
+  flex: none;
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  background: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat;
+  mask: var(--ico) center / contain no-repeat;
+}
+
+#menu .menu-grid .key::before {
+  color: var(--ink-gold);
+}
+
+#menu .menu-grid .key:is(:focus-visible, .focus, :hover)::before {
+  color: inherit;
+}
+
+#menu .menu-actions .key::before {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+#menu #mute {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M3.5 9h4l5-4v14l-5-4h-4z'/><path d='M16.5 8.5a5 5 0 0 1 0 7M19.2 5.8a9 9 0 0 1 0 12.4'/></svg>");
+}
+
+#menu #mute[aria-pressed='true'] {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M3.5 9h4l5-4v14l-5-4h-4z'/><path d='M16.5 9.5l5 5M21.5 9.5l-5 5'/></svg>");
+}
+
+#menu #music {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M9 17.5V5l11-2v12.5'/><circle cx='6' cy='17.5' r='3'/><circle cx='17' cy='15.5' r='3'/></svg>");
+}
+
+#menu #music[aria-pressed='true'] {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M9 17.5V5l11-2v12.5'/><circle cx='6' cy='17.5' r='3'/><circle cx='17' cy='15.5' r='3'/><path d='M3 3l18 18'/></svg>");
+}
+
+#menu .controls-toggle {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'><path d='M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'/></svg>");
+}
+
+#menu .fullscreen-toggle {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/></svg>");
+}
+
+#menu .settings-open {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='4' stroke-linejoin='round'><path d='M21 5h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2z'/><circle cx='24' cy='24' r='6'/></svg>");
+}
+
+#menu #change-hero {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='8' r='4'/><path d='M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5'/></svg>");
+}
+
+#menu #leave {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M10 6l-6 6 6 6M4 12h16'/></svg>");
+}
+
+#menu #menu-close {
+  --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M7 4.5v15l12.5-7.5z' fill='black'/></svg>");
+}
+
+/* The actions: pinned to the panel's foot, two equal halves on the grid's gap; the cap sits at the button's right end. */
 #menu .menu-actions {
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: calc(12 * var(--u));
-  padding-top: calc(4 * var(--u));
+  margin-top: auto;
+  padding-top: calc(18 * var(--u));
+  border-top: 2px solid var(--ink-pan2);
 }
 
 #menu .menu-actions .key {
   max-width: none;
-  min-height: calc(48 * var(--u));
-  padding: 0 calc(20 * var(--u));
+  min-height: calc(52 * var(--u));
+  padding: 0 calc(14 * var(--u)) 0 calc(18 * var(--u));
+  justify-content: flex-start;
   border-radius: calc(12 * var(--u));
   font-size: max(14px, calc(17 * var(--u)));
+  white-space: nowrap;
 }
 
-#menu .menu-actions #leave {
-  flex: 1 1 0;
+:root:not(.touch) #menu .menu-actions .key::after {
+  margin-left: auto;
 }
 
-#menu .menu-actions #menu-close {
-  flex: 1.4 1 0;
-}
-
+/* The controls card: a label, rows of icon, name and keys, the menu keys as its foot. */
 #menu .menu-keys {
   width: calc(380 * var(--u));
   display: flex;
   flex-direction: column;
-  padding: calc(22 * var(--u)) calc(24 * var(--u));
+  padding: calc(24 * var(--u)) calc(24 * var(--u)) calc(20 * var(--u));
 }
 
 #menu .menu-keys-label {
-  margin-bottom: calc(8 * var(--u));
-  font: 500 max(13px, calc(14 * var(--u))) Sora, sans-serif;
-  color: #a89e88;
+  display: flex;
+  align-items: center;
+  min-height: calc(48 * var(--u));
+  margin-bottom: calc(6 * var(--u));
+  font: italic 800 calc(28 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
 }
 
 #menu #hint {
@@ -1106,30 +1216,34 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   border-bottom: 2px solid var(--ink-pan2);
 }
 
+#menu #hint div:last-child {
+  border-bottom: 0;
+}
+
 #menu #hint dt {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
   color: var(--ink-text);
   font-weight: 400;
+}
+
+#menu #hint dt svg {
+  flex: none;
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  fill: none;
+  stroke: var(--ink-gold);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 #menu #hint dd {
   gap: calc(5 * var(--u));
 }
 
-/* The last row (menus): the hint line under the list. */
-#menu #hint div:last-child {
-  justify-content: flex-start;
-  min-height: 0;
-  margin-top: calc(12 * var(--u));
-  border: 0;
-  font-size: max(13px, calc(14 * var(--u)));
-  color: #a89e88;
-}
-
-#menu #hint div:last-child dt {
-  display: none;
-}
-
-#menu #hint kbd {
+#menu :is(#hint, .menu-nav) kbd {
   min-width: calc(24 * var(--u));
   height: calc(24 * var(--u));
   padding: 0 calc(6 * var(--u));
@@ -1139,8 +1253,28 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   justify-content: center;
 }
 
-#menu .hint-arrows {
-  display: none;
+#menu .menu-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: calc(8 * var(--u)) calc(12 * var(--u));
+  margin: auto 0 0;
+  padding: calc(14 * var(--u)) calc(12 * var(--u)) 0;
+  border-radius: 0;
+  border-top: 2px solid var(--ink-pan2);
+  font-size: max(13px, calc(14 * var(--u)));
+  color: var(--ink-dim);
+}
+
+#menu .menu-nav span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  white-space: nowrap;
+}
+
+#menu .menu-nav kbd:last-of-type {
+  margin-right: calc(4 * var(--u));
 }
 
 /* A phone: the buttons alone, a size down. */
@@ -1150,8 +1284,12 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
 
 :root.touch #menu .menu-panel {
   width: calc(520 * var(--u));
-  gap: calc(8 * var(--u));
+  gap: calc(10 * var(--u));
   padding: calc(12 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u));
+}
+
+:root.touch #menu .menu-top {
+  min-height: 0;
 }
 
 :root.touch #menu .menu-title {
@@ -1166,18 +1304,30 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   font-size: calc(18 * var(--u));
 }
 
-:root.touch #menu .menu-grid {
+:root.touch #menu .menu-grid,
+:root.touch #menu .menu-actions {
   gap: calc(8 * var(--u));
+}
+
+:root.touch #menu .menu-grid .key {
+  gap: calc(5 * var(--u));
+  min-height: calc(64 * var(--u));
+  padding: calc(8 * var(--u)) calc(6 * var(--u));
+  font-size: max(11px, calc(13 * var(--u)));
+}
+
+:root.touch #menu .menu-grid .key::before {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
 }
 
 :root.touch #menu .menu-actions {
-  gap: calc(8 * var(--u));
-  padding-top: 0;
+  padding-top: calc(10 * var(--u));
 }
 
-:root.touch #menu .menu-actions .key,
-:root.touch #menu .menu-grid .key {
+:root.touch #menu .menu-actions .key {
   min-height: calc(44 * var(--u));
+  justify-content: center;
   font-size: max(12px, calc(15 * var(--u)));
 }
 
@@ -2691,9 +2841,6 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   background: #211d16;
 }
 
-
-
-
 .lb-words {
   position: absolute;
   left: calc(32 * var(--u));
@@ -3667,15 +3814,15 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 :root.touch #trail.hub .hub-x {
   display: grid;
   place-items: center;
-  min-width: 44px;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
   margin-left: auto;
-  border: 3px solid var(--ink);
-  border-radius: calc(10 * var(--u));
-  background: #2a241b;
-  box-shadow: 0 4px 0 var(--ink);
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink-pan2);
+  box-shadow: 0 3px 0 var(--ink), inset 0 1px 0 rgba(255, 241, 184, 0.08);
   color: var(--ink-text);
-  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
 }
 
 :root.touch #trail.hub .ink-mode {
@@ -3957,6 +4104,46 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 #trail.hub .hub-side-key:focus-visible {
   outline: none;
   border-color: var(--ink-cream);
+}
+
+/* Runes before you've found one (Dec 12, Adrian): greyed with a lock; a press shakes it. */
+#trail.hub .hub-side-key .hub-lock {
+  display: none;
+  flex: none;
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-text);
+}
+
+#trail.hub .hub-side-key.locked {
+  color: #8a8170;
+}
+
+#trail.hub .hub-side-key.locked > svg:first-child {
+  opacity: 0.4;
+}
+
+#trail.hub .hub-side-key.locked .hub-lock {
+  display: block;
+}
+
+#trail.hub .hub-side-key.locked:active {
+  transform: none;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.1);
+}
+
+#trail.hub .hub-side-key.shake {
+  animation: hub-shake 0.36s;
+}
+
+@keyframes hub-shake {
+  20%, 60% { transform: translateX(calc(-5 * var(--u))); }
+  40%, 80% { transform: translateX(calc(5 * var(--u))); }
 }
 
 /* You, on a round plinth (the game's 2.5D floors: a top face with its ink edge, its side below), your name and the chapter under you. */
@@ -4307,6 +4494,18 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   display: none;
 }
 
+:root.touch #trail.hub .hub-side-key {
+  position: relative;
+}
+
+:root.touch #trail.hub .hub-side-key.locked .hub-lock {
+  position: absolute;
+  right: calc(4 * var(--u));
+  bottom: calc(4 * var(--u));
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+
 :root.touch #trail.hub .hub-side-key svg {
   width: calc(38 * var(--u));
   height: calc(38 * var(--u));
@@ -4420,69 +4619,6 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 #squad.loadout .squad-panel {
   padding: var(--mt) var(--mr) var(--mb) var(--ml);
   background: radial-gradient(80% 90% at 40% 30%, #1d1913, #0b0a08);
-}
-
-#squad .squad-head {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: calc(16 * var(--u));
-  margin-bottom: calc(26 * var(--u));
-}
-
-#squad .squad-head > .key {
-  justify-self: start;
-}
-
-#squad #squad-title {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(10 * var(--u));
-  margin: 0;
-  font-size: calc(38 * var(--u));
-}
-
-#squad #squad-title::after {
-  content: '';
-  display: block;
-  width: calc(140 * var(--u));
-  height: 3px;
-  border-radius: 2px;
-  background: var(--ink-gold);
-  box-shadow: 0 0 0 1.5px var(--ink);
-}
-
-#squad .squad-right {
-  justify-self: end;
-}
-
-#squad #squad-tabs {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 2px solid #2c261d;
-  border-radius: calc(11 * var(--u));
-  background: var(--ink-well);
-  box-shadow: none;
-}
-
-#squad #squad-tabs .tab {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 calc(16 * var(--u));
-  border: 0;
-  border-radius: calc(8 * var(--u));
-  background: none;
-  box-shadow: none;
-  color: var(--ink-dim);
-  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
-}
-
-#squad #squad-tabs .tab.on {
-  background: var(--ink-text);
-  color: var(--ink-pan);
-  box-shadow: 0 2px 0 var(--ink);
 }
 
 #squad.loadout .squad-body {
@@ -4652,24 +4788,6 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   color: #a89e88;
 }
 
-#squad #squad-go {
-  justify-self: end;
-  align-self: end;
-}
-
-:root.touch #squad .squad-head {
-  margin-bottom: calc(10 * var(--u));
-}
-
-:root.touch #squad #squad-title {
-  font-size: calc(26 * var(--u));
-  gap: calc(6 * var(--u));
-}
-
-:root.touch #squad #squad-title::after {
-  width: calc(90 * var(--u));
-}
-
 :root.touch #squad.loadout .squad-body {
   grid-template-columns: calc(300 * var(--u)) minmax(0, 1fr) calc(250 * var(--u));
   gap: calc(6 * var(--u)) calc(16 * var(--u));
@@ -4748,6 +4866,402 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 }
 
 :root.touch #squad kbd {
+  display: none;
+}
+
+/* ----- The bag, Dec 12 (Adrian: one close top right, no title card, tabs, Back or Done): a small heading top left; Gear is the
+   slots and every piece on the left, the piece you're on to the right: what it does, the level row, its numbers ----- */
+#squad .squad-top {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  margin-bottom: calc(20 * var(--u));
+}
+
+#squad .squad-title {
+  flex: 1;
+  margin: 0;
+  font: 700 max(15px, calc(20 * var(--u))) / 44px Sora, sans-serif;
+  color: var(--ink-cream);
+}
+
+#squad #squad-count {
+  margin-left: calc(10 * var(--u));
+  font-weight: 500;
+  font-size: max(13px, calc(15 * var(--u)));
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+#squad .squad-close {
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(48 * var(--u)));
+  height: max(44px, calc(48 * var(--u)));
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink-pan2);
+  box-shadow: 0 3px 0 var(--ink), inset 0 1px 0 rgba(255, 241, 184, 0.08);
+  color: var(--ink-text);
+}
+
+#squad .squad-close svg {
+  width: 46%;
+  height: 46%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+#squad .squad-close:is(:hover, :focus-visible) {
+  border-color: var(--ink-cream);
+  color: var(--ink-cream);
+}
+
+:root.touch #squad .squad-esc {
+  display: none;
+}
+
+/* ----- One close for every modal (Dec 12, Adrian: "a close button for all modals"): the bag's round X, top right of its panel.
+   It keeps the old Back / Close button's id, so its handler, K and the back sound are unchanged. `.in-row` sits at the end of a header row. ----- */
+.ink-x {
+  position: absolute;
+  top: calc(18 * var(--u));
+  right: calc(18 * var(--u));
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(48 * var(--u)));
+  height: max(44px, calc(48 * var(--u)));
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink-pan2);
+  box-shadow: 0 3px 0 var(--ink), inset 0 1px 0 rgba(255, 241, 184, 0.08);
+  color: var(--ink-text);
+  cursor: pointer;
+}
+
+.overlay > .ink-x {
+  top: var(--mt);
+  right: var(--mr);
+}
+
+.ink-x.in-row {
+  position: relative;
+  top: auto;
+  right: auto;
+  flex: none;
+  margin-left: auto;
+}
+
+.ink-x svg,
+:root.touch #trail.hub .hub-x svg {
+  width: 46%;
+  height: 46%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+:root.touch #trail.hub .hub-x svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ink-x:is(:hover, :focus-visible) {
+  border-color: var(--ink-cream);
+  color: var(--ink-cream);
+}
+
+:where(.box):has(> .ink-x:not(.in-row)) {
+  position: relative;
+}
+
+#squad.loadout:not(.dressing) .squad-body {
+  grid-template-columns: calc(470 * var(--u)) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(14 * var(--u)) calc(40 * var(--u));
+}
+
+#squad.loadout:not(.dressing) .squad-vs {
+  display: none;
+}
+
+#squad.loadout:not(.dressing) #squad-roster {
+  grid-row: 2;
+  align-self: start;
+}
+
+#squad.loadout:not(.dressing) .squad-words {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-height: 0;
+  overflow-y: auto;
+  gap: calc(16 * var(--u));
+  padding: calc(24 * var(--u)) calc(32 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(12 * var(--u));
+  background: rgba(255, 241, 184, 0.025);
+}
+
+/* the words left, the training floor right of them */
+#squad.loadout:not(.dressing) .squad-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(330 * var(--u));
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  column-gap: calc(28 * var(--u));
+  align-content: stretch;
+}
+
+#squad.loadout:not(.dressing) #squad-skill {
+  grid-column: 1 / -1;
+}
+
+#squad.loadout:not(.dressing) #squad-does {
+  grid-column: 1;
+  align-self: start;
+}
+
+#squad.loadout:not(.dressing) :is(#squad-lv, #squad-stats) {
+  grid-column: 1 / -1;
+}
+
+#squad .squad-preview {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 310 / 215;
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: #0d0c0a;
+}
+
+#squad.loadout:not(.dressing) #squad-cd {
+  display: none;
+}
+
+#squad .squad-skill-words .squad-from {
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+
+:root.touch #squad.loadout:not(.dressing) .squad-words {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#squad.loadout:not(.dressing) #squad-skill .card-icon {
+  width: calc(72 * var(--u));
+  height: calc(72 * var(--u));
+}
+
+#squad.loadout:not(.dressing) #squad-skill .card-icon svg {
+  width: calc(54 * var(--u));
+  height: calc(54 * var(--u));
+}
+
+#squad.loadout:not(.dressing) .squad-skill-words b {
+  font-size: calc(30 * var(--u));
+}
+
+#squad #squad-does {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#squad #squad-does li {
+  position: relative;
+  padding-left: calc(20 * var(--u));
+  font: 400 max(14px, calc(17 * var(--u))) / 1.45 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#squad #squad-does li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: calc(7 * var(--u));
+  height: calc(7 * var(--u));
+  border-radius: 2px;
+  background: var(--ink-gold);
+}
+
+#squad .squad-lv {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#squad .squad-lv-label {
+  margin-right: calc(14 * var(--u));
+  font: 600 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#squad .squad-lv button {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 calc(14 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(8 * var(--u));
+  background: var(--ink-well);
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(15 * var(--u))) Sora, sans-serif;
+}
+
+#squad .squad-lv button.on {
+  border-color: var(--ink);
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#squad .squad-lv button:focus-visible {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 2px;
+}
+
+/* your own level: a gold dot under it */
+#squad .squad-lv button.mine::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--ink-gold);
+}
+
+#squad .squad-stats {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+}
+
+#squad .squad-stats :is(dt, dd) {
+  margin: 0;
+  padding: calc(7 * var(--u)) 0;
+  border-bottom: 1px solid rgba(255, 241, 184, 0.07);
+  font: 500 max(14px, calc(16 * var(--u))) Sora, sans-serif;
+}
+
+#squad .squad-stats dt {
+  color: var(--ink-dim);
+}
+
+#squad .squad-stats dd {
+  font-weight: 700;
+  color: var(--ink-cream);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#squad .squad-stats dd.up {
+  color: var(--ink-gold);
+}
+
+#squad.loadout:not(.dressing) #squad-cd {
+  margin-top: auto;
+  font-size: max(13px, calc(14 * var(--u)));
+  color: var(--ink-dim);
+}
+
+/* gear not won yet: its shape in the dark under a lock, nothing more */
+#squad #squad-roster .squad-shut {
+  position: relative;
+  opacity: 1;
+}
+
+#squad #squad-roster .squad-shut > svg {
+  width: 62%;
+  height: 62%;
+  filter: brightness(0);
+  opacity: 0.55;
+}
+
+#squad #squad-roster .squad-shut i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #6f6858;
+}
+
+#squad #squad-roster .squad-shut i svg {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+:root.touch #squad .squad-top {
+  margin-bottom: calc(8 * var(--u));
+}
+
+:root.touch #squad .squad-title {
+  font-size: max(12px, calc(15 * var(--u)));
+}
+
+:root.touch #squad.loadout:not(.dressing) .squad-body {
+  grid-template-columns: calc(330 * var(--u)) minmax(0, 1fr);
+  gap: calc(8 * var(--u)) calc(16 * var(--u));
+}
+
+:root.touch #squad.loadout:not(.dressing) #squad-roster {
+  grid-template-columns: repeat(6, 1fr);
+  align-self: stretch;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+:root.touch #squad.loadout:not(.dressing) #squad-roster :is(.gear-tile, .ink-empty) {
+  height: max(44px, calc(42 * var(--u)));
+}
+
+:root.touch #squad.loadout:not(.dressing) .squad-words {
+  gap: calc(10 * var(--u));
+  padding: calc(12 * var(--u)) calc(16 * var(--u));
+}
+
+:root.touch #squad.loadout:not(.dressing) #squad-skill .card-icon {
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+}
+
+:root.touch #squad.loadout:not(.dressing) #squad-skill .card-icon svg {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+}
+
+:root.touch #squad.loadout:not(.dressing) .squad-skill-words b {
+  font-size: calc(18 * var(--u));
+}
+
+:root.touch #squad #squad-does li,
+:root.touch #squad .squad-stats :is(dt, dd) {
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+:root.touch #squad .squad-stats :is(dt, dd) {
+  padding: calc(4 * var(--u)) 0;
+}
+
+:root.touch #squad .squad-lv button {
+  padding: 0 calc(8 * var(--u));
+}
+
+:root.touch #squad.loadout:not(.dressing) #squad-cd {
   display: none;
 }
 
@@ -4995,7 +5509,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 }
 
 :root.touch #trail.hub .hub-x {
-  padding: 0 calc(14 * var(--u));
+  padding: 0;
 }
 
 /* ----- The bag's Clothes tab: parts | pieces and their words | you | your rune ----- */
@@ -5026,10 +5540,6 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   grid-column: 4;
   grid-row: 1 / 3;
   align-self: start;
-}
-
-#squad.loadout.dressing #squad-go {
-  grid-column: 4;
 }
 
 #squad-parts {
@@ -6863,6 +7373,26 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   color: var(--ink-text);
 }
 
+/* The key that closes a tip, under it (Adrian, Dec 12). A phone taps the ✕. */
+#card #card-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  margin: 0;
+  font: 600 max(14px, calc(15 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+#card #card-go kbd {
+  display: inline-grid;
+  place-items: center;
+}
+
+:root.touch #card #card-go {
+  display: none;
+}
+
 #card #card-ok,
 #bag-lesson #lesson-next,
 #found #found-ok {
@@ -6963,20 +7493,47 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 #scene-skip,
 #scene-pause,
 #line-skip {
-  top: max(var(--mt), var(--safe-t));
+  --cine-key: calc(50 * var(--u));
+  /* Up in the top bar, clear of its edge (Adrian, Dec 13: at the margin they sat on the bar's line). */
+  --cine-top: max(calc(16 * var(--u)), var(--safe-t));
+  top: var(--cine-top);
+}
+
+:root.touch #scene-skip,
+:root.touch #scene-pause {
+  --cine-key: calc(44 * var(--u));
 }
 
 #scene-pause {
   right: var(--mr);
 }
 
+/* Skip and pause: one height, edge, face and shadow, a 10u gap between (Adrian, Dec 12). */
 #scene-skip {
-  right: calc(var(--mr) + 60 * var(--u));
+  right: calc(var(--mr) + var(--cine-key) + 10 * var(--u));
+}
+
+:root #scene-skip,
+#scene-pause.round-key {
+  height: var(--cine-key);
+  min-height: 0;
+  border: 3px solid var(--ink);
+  border-radius: calc(11 * var(--u));
+  background: #2a241b;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.14);
+  color: var(--ink-text);
+}
+
+:root #scene-skip {
+  align-items: center;
+  padding: 0 calc(18 * var(--u));
 }
 
 #line-skip {
   right: var(--mr);
-  top: calc(max(var(--mt), var(--safe-t)) + 60 * var(--u));
+  top: calc(var(--cine-top) + 60 * var(--u));
 }
 
 body[data-screen='scene'] #scene-skip,
@@ -6985,17 +7542,9 @@ body.escape[data-screen='play'] #scene-skip {
 }
 
 #scene-pause.round-key {
-  width: calc(50 * var(--u));
-  height: calc(50 * var(--u));
+  width: var(--cine-key);
   padding: 0;
   place-items: center;
-  border: 3px solid var(--ink);
-  border-radius: calc(11 * var(--u));
-  background: var(--ink-pan);
-  box-shadow:
-    0 3px 0 var(--ink),
-    inset 0 2px 0 rgba(255, 241, 184, 0.12);
-  color: var(--ink-text);
 }
 
 body[data-screen='scene'] #scene-pause,
@@ -7038,15 +7587,6 @@ body.escape[data-screen='play'] #scene-pause {
   margin: 0;
   font: 500 max(14px, calc(17 * var(--u))) / 1.45 Sora, sans-serif;
   color: var(--ink-text);
-}
-
-:root.touch #scene-pause.round-key {
-  width: calc(44 * var(--u));
-  height: calc(44 * var(--u));
-}
-
-:root.touch #scene-skip {
-  right: calc(var(--mr) + 54 * var(--u));
 }
 
 /* ----- Vador's forge (the mockup's): full screen over the dimmed village, the header across the margins ----- */
@@ -7320,6 +7860,11 @@ body.escape[data-screen='play'] #scene-pause {
   display: flex;
   justify-content: space-between;
   min-height: calc(60 * var(--u));
+}
+
+/* The purse steps left of the close (Dec 12). */
+#forge .fg-purse {
+  right: calc(max(44px, calc(48 * var(--u))) + calc(12 * var(--u)));
 }
 
 #forge .fg-title {
@@ -8162,378 +8707,6 @@ body.escape[data-screen='play'] #scene-pause {
   background: rgba(8, 7, 6, 0.86);
 }
 
-#pcard:not([hidden]) {
-  gap: calc(20 * var(--u));
-  overflow: hidden;
-}
-
-#pcard .pc-panel {
-  display: grid;
-  grid-template-columns: calc(360 * var(--u)) minmax(0, 1fr);
-  width: calc(1040 * var(--u));
-  max-width: 100%;
-  min-height: 0;
-  max-height: 100%;
-  overflow: hidden;
-  padding: 0;
-}
-
-#pcard .ink-foot {
-  width: calc(1040 * var(--u));
-  max-width: 100%;
-}
-
-#pcard .ink-foot [hidden] {
-  display: none;
-}
-
-#pcard .pc-stage {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  min-height: 0;
-  padding: calc(56 * var(--u)) calc(20 * var(--u)) calc(44 * var(--u));
-  border-right: 3px solid var(--ink);
-  border-radius: calc(11 * var(--u)) 0 0 calc(11 * var(--u));
-  background: radial-gradient(ellipse 70% 60% at 50% 70%, #3a3226, var(--ink-pan2) 55%, #110f0b);
-}
-
-/* The plinth under the figure, as on the home and the areas screen. */
-#pcard .pc-stage::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: calc(36 * var(--u));
-  translate: -50% 0;
-  width: 78%;
-  height: calc(46 * var(--u));
-  border: 3px solid var(--ink);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 40%, #3a3226, #241f17 70%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 241, 184, 0.16),
-    0 calc(12 * var(--u)) 0 -3px #15120d,
-    0 calc(12 * var(--u)) 0 0 var(--ink);
-}
-
-#pc-you {
-  position: relative;
-  width: 100%;
-  max-height: 100%;
-  aspect-ratio: 0.95;
-  filter: drop-shadow(0 calc(6 * var(--u)) 0 rgba(6, 7, 8, 0.45));
-}
-
-#pcard .pc-online {
-  position: absolute;
-  top: calc(16 * var(--u));
-  left: calc(16 * var(--u));
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: calc(8 * var(--u));
-  padding: calc(6 * var(--u)) calc(12 * var(--u));
-  border: 2px solid var(--ink);
-  border-radius: calc(20 * var(--u));
-  background: var(--ink-well);
-  font: 600 max(11px, calc(12 * var(--u))) / 1 Sora, sans-serif;
-  color: var(--ink-dim);
-}
-
-#pcard .pc-online::before {
-  content: '';
-  width: calc(9 * var(--u));
-  height: calc(9 * var(--u));
-  border-radius: 50%;
-  background: #4a4234;
-}
-
-#pcard .pc-online.on {
-  color: var(--ink-text);
-}
-
-#pcard .pc-online.on::before {
-  background: var(--ink-gold);
-}
-
-#pcard .pc-body {
-  display: flex;
-  flex-direction: column;
-  gap: calc(10 * var(--u));
-  min-height: 0;
-  overflow-y: auto;
-  padding: calc(26 * var(--u)) calc(32 * var(--u));
-  color: var(--ink-text);
-}
-
-/* The words scroll as one column when they run long: nothing in it shrinks to make room. */
-#pcard .pc-body > * {
-  flex: none;
-}
-
-#pcard .pc-title {
-  margin: 0;
-  font: 700 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-gold);
-}
-
-#pcard .pc-name {
-  margin: 0;
-  overflow: hidden;
-  font: italic 800 calc(52 * var(--u)) / 1 Tourney, Sora, sans-serif;
-  color: var(--ink-cream);
-  text-shadow: 0 3px 0 var(--ink);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-#pcard .pc-rank {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(8 * var(--u));
-  margin: 0;
-  font: 600 max(13px, calc(15 * var(--u))) / 1.2 Sora, sans-serif;
-  color: var(--ink-dim);
-}
-
-#pcard .pc-rank b {
-  color: var(--ink-gold);
-}
-
-#pcard .pc-place::before {
-  content: '·';
-  margin-right: calc(8 * var(--u));
-}
-
-#pcard .pc-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: calc(10 * var(--u));
-  margin: calc(4 * var(--u)) 0;
-}
-
-#pcard .pc-stats > div {
-  display: flex;
-  flex-direction: column;
-  gap: calc(6 * var(--u));
-  padding: calc(10 * var(--u)) calc(12 * var(--u));
-  border-radius: calc(10 * var(--u));
-  background: var(--ink-well);
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
-}
-
-#pcard .pc-stats dt {
-  font: 600 max(11px, calc(12 * var(--u))) / 1 Sora, sans-serif;
-  color: var(--ink-dim);
-}
-
-#pcard .pc-stats dd {
-  margin: 0;
-  overflow: hidden;
-  font: italic 800 calc(20 * var(--u)) / 1.1 Tourney, Sora, sans-serif;
-  font-stretch: 75%;
-  color: var(--ink-cream);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-#pcard .pc-row-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-top: calc(4 * var(--u));
-  font: 600 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
-  color: var(--ink-dim);
-}
-
-#pcard .pc-row-head small {
-  font: inherit;
-  color: var(--ink-text);
-}
-
-#pcard .pc-medals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(6 * var(--u));
-}
-
-#pcard .pc-medal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(2 * var(--u));
-  width: calc(42 * var(--u));
-  height: calc(48 * var(--u));
-  border-radius: calc(8 * var(--u));
-  background: var(--ink-well);
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
-}
-
-#pcard .pc-medal i {
-  width: calc(22 * var(--u));
-  height: calc(22 * var(--u));
-  border: 2px dashed #3a3226;
-  border-radius: 50%;
-}
-
-#pcard .pc-medal.won i {
-  border: 0;
-  border-radius: 0;
-  background: var(--medal-img) center / contain no-repeat;
-}
-
-#pcard .pc-medal b {
-  font: italic 800 calc(13 * var(--u)) / 1 Tourney, Sora, sans-serif;
-  font-stretch: 75%;
-  color: #6f6858;
-}
-
-#pcard .pc-medal.won b {
-  color: var(--ink-cream);
-}
-
-#pcard .pc-kit {
-  display: flex;
-  gap: calc(10 * var(--u));
-}
-
-#pcard .pc-cell {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(58 * var(--u));
-  height: calc(58 * var(--u));
-  margin-bottom: calc(8 * var(--u));
-  border: 3px solid var(--ink);
-  border-radius: calc(10 * var(--u));
-  background: #2a241b;
-  box-shadow: 0 3px 0 var(--ink);
-}
-
-#pcard .pc-cell .gear-svg {
-  width: 72%;
-  height: 72%;
-}
-
-#pcard .pc-cell kbd {
-  position: absolute;
-  bottom: calc(-10 * var(--u));
-  left: 50%;
-  translate: -50% 0;
-}
-
-#pcard .pc-titles:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(6 * var(--u));
-  margin-top: calc(4 * var(--u));
-}
-
-#pcard .pc-title-pick {
-  min-height: calc(34 * var(--u));
-  padding: 0 calc(12 * var(--u));
-  border: 2px solid var(--ink);
-  border-radius: calc(8 * var(--u));
-  background: #2a241b;
-  box-shadow: 0 2px 0 var(--ink);
-  color: var(--ink-text);
-  font: 700 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
-  cursor: pointer;
-}
-
-#pcard .pc-title-pick.on {
-  background: var(--ink-cream);
-  color: var(--ink-pan);
-}
-
-#pcard .pc-title-pick:disabled {
-  background: none;
-  box-shadow: none;
-  border-style: dashed;
-  border-color: #3a3226;
-  color: #6f6858;
-  cursor: default;
-}
-
-#pcard .pc-note {
-  margin: 0;
-  font: 500 max(12px, calc(13 * var(--u))) / 1.35 Sora, sans-serif;
-  color: var(--ink-dim);
-}
-
-#pcard .pc-note:empty {
-  display: none;
-}
-
-#pcard .pc-is-friend::before {
-  content: '✓ ';
-  color: var(--ink-gold);
-}
-
-/* A phone: the stage narrower, the stats two by two, the card's words scroll. */
-:root.touch #pcard .pc-panel {
-  grid-template-columns: calc(200 * var(--u)) minmax(0, 1fr);
-}
-
-:root.touch #pcard .pc-stage {
-  padding: calc(34 * var(--u)) calc(10 * var(--u)) calc(24 * var(--u));
-}
-
-:root.touch #pcard .pc-stage::before {
-  bottom: calc(20 * var(--u));
-  height: calc(28 * var(--u));
-  box-shadow:
-    inset 0 2px 0 rgba(255, 241, 184, 0.16),
-    0 calc(7 * var(--u)) 0 -3px #15120d,
-    0 calc(7 * var(--u)) 0 0 var(--ink);
-}
-
-:root.touch #pcard .pc-online {
-  top: calc(8 * var(--u));
-  left: calc(8 * var(--u));
-}
-
-:root.touch #pcard .pc-body {
-  gap: calc(6 * var(--u));
-  padding: calc(14 * var(--u)) calc(18 * var(--u));
-}
-
-:root.touch #pcard .pc-name {
-  font-size: calc(30 * var(--u));
-}
-
-:root.touch #pcard .pc-stats {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(6 * var(--u));
-}
-
-:root.touch #pcard .pc-stats > div {
-  padding: calc(6 * var(--u)) calc(10 * var(--u));
-}
-
-:root.touch #pcard .pc-stats dd {
-  font-size: calc(15 * var(--u));
-}
-
-:root.touch #pcard .pc-medal {
-  width: calc(34 * var(--u));
-  height: calc(38 * var(--u));
-}
-
-:root.touch #pcard .pc-medal i {
-  width: calc(16 * var(--u));
-  height: calc(16 * var(--u));
-}
-
-:root.touch #pcard .pc-cell {
-  width: calc(44 * var(--u));
-  height: calc(44 * var(--u));
-}
-
 /* ----- The shop: one panel, greyed, what it will hold ----- */
 #shop-soon .shop-panel {
   display: flex;
@@ -8936,11 +9109,6 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
   padding: 4px;
 }
 
-/* A card still loading (or before the SQL is run): no title or "seen" claim about someone we don't know yet. */
-#pcard.partial :is(.pc-title, .pc-online) {
-  visibility: hidden;
-}
-
 /* Flaws 10-11: a tile with no still holds the boss (or his dark shape while locked), standing on the tile's foot behind its words. */
 #trail.hub .lb-tile-art {
   position: absolute;
@@ -8972,401 +9140,6 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 
 /* ===================== Dec 12 (Adrian: "2 online" on Friends, boss faces on the card, news from Supabase, the small fixes; more on a
    card "when you stalk them": activity and playtime by mode, social, all their loadouts, a heart react once, forever). Mine. ===== */
-
-/* ----- The card's medal cells: the boss's face (lit once beaten, a dark shape until), his medal top right, his area bottom left ----- */
-#pcard .pc-medal {
-  position: relative;
-  display: block;
-  width: calc(56 * var(--u));
-  height: calc(64 * var(--u));
-  overflow: hidden;
-}
-
-#pcard .pc-medal-face {
-  position: absolute;
-  left: 50%;
-  bottom: calc(4 * var(--u));
-  translate: -50% 0;
-  height: 86%;
-  aspect-ratio: 0.85;
-}
-
-#pcard .pc-medal i,
-#pcard .pc-medal.won i {
-  position: absolute;
-  right: calc(3 * var(--u));
-  top: calc(3 * var(--u));
-  width: calc(18 * var(--u));
-  height: calc(18 * var(--u));
-  border: 0;
-}
-
-#pcard .pc-medal:not(.won) i {
-  display: none;
-}
-
-#pcard .pc-medal b {
-  position: absolute;
-  left: calc(5 * var(--u));
-  bottom: calc(3 * var(--u));
-  text-shadow: 0 1px 0 var(--ink);
-}
-
-#pcard .pc-medal.won {
-  box-shadow:
-    inset 0 2px 0 rgba(0, 0, 0, 0.5),
-    inset 0 0 0 1.5px rgba(255, 211, 92, 0.35);
-}
-
-/* ----- The card's head: the words, and the heart and broken heart to the right ----- */
-#pcard .pc-head {
-  display: flex;
-  align-items: flex-start;
-  gap: calc(16 * var(--u));
-}
-
-#pcard .pc-head-words {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: calc(6 * var(--u));
-}
-
-#pcard .pc-react {
-  flex: none;
-  display: flex;
-  gap: calc(8 * var(--u));
-}
-
-#pcard .pc-react-key {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(7 * var(--u));
-  min-height: 44px;
-  padding: 0 calc(12 * var(--u));
-  border: 3px solid var(--ink);
-  border-radius: calc(12 * var(--u));
-  background: #2a241b;
-  box-shadow:
-    0 4px 0 var(--ink),
-    inset 0 2px 0 rgba(255, 241, 184, 0.12);
-  color: var(--ink-text);
-  font: italic 800 calc(18 * var(--u)) / 1 Tourney, Sora, sans-serif;
-  font-stretch: 75%;
-  cursor: pointer;
-}
-
-#pcard .pc-react-key svg {
-  width: calc(22 * var(--u));
-  height: calc(20 * var(--u));
-  fill: none;
-  stroke: var(--ink-cream);
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-}
-
-#pcard .pc-react-key:hover:where(:root:not(.touch) *):not(:disabled) {
-  background: #332c21;
-}
-
-#pcard .pc-react-key:disabled {
-  cursor: default;
-  box-shadow: 0 2px 0 var(--ink);
-  translate: 0 2px;
-}
-
-#pcard .pc-react-key:disabled:not(.chosen) {
-  color: var(--ink-dim);
-}
-
-#pcard .pc-react-key:disabled:not(.chosen) svg {
-  stroke: var(--ink-dim);
-}
-
-#pcard .pc-react-key.chosen svg {
-  fill: var(--ink-red);
-  stroke: var(--ink);
-}
-
-#pcard .pc-react-key.bad.chosen svg {
-  fill: #8f8572;
-}
-
-/* "Added you", under the online line on the stage. */
-#pcard .pc-follows {
-  position: absolute;
-  left: calc(16 * var(--u));
-  top: calc(52 * var(--u));
-  z-index: 1;
-  padding: calc(4 * var(--u)) calc(10 * var(--u));
-  border: 2px solid var(--ink-gold);
-  border-radius: calc(8 * var(--u));
-  background: rgba(6, 7, 8, 0.6);
-  font: 700 max(12px, calc(13 * var(--u))) Sora, sans-serif;
-  color: var(--ink-gold);
-}
-
-#pcard .pc-follows[hidden] {
-  display: none;
-}
-
-/* ----- The card's tabs: a sunk well, the picked one cream (the kit's tabs) ----- */
-#pcard .pc-tabs {
-  align-self: flex-start;
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 2px solid #2c261d;
-  border-radius: calc(11 * var(--u));
-  background: var(--ink-well);
-}
-
-#pcard .pc-tab {
-  min-height: 40px;
-  padding: 0 calc(16 * var(--u));
-  border: 0;
-  border-radius: calc(8 * var(--u));
-  background: none;
-  color: var(--ink-dim);
-  font: 700 max(13px, calc(14 * var(--u))) Sora, sans-serif;
-  cursor: pointer;
-}
-
-#pcard .pc-tab.on {
-  background: var(--ink-text);
-  color: var(--ink-pan);
-  box-shadow: 0 2px 0 var(--ink);
-}
-
-#pcard .pc-page {
-  display: flex;
-  flex-direction: column;
-  gap: calc(10 * var(--u));
-}
-
-#pcard .pc-page[hidden] {
-  display: none;
-}
-
-/* ----- Overview: where they are, their playtime by mode ----- */
-#pcard .pc-activity {
-  margin: 0;
-  font: 600 max(13px, calc(14 * var(--u))) / 1.3 Sora, sans-serif;
-  color: var(--ink-text);
-}
-
-#pcard .pc-activity:empty {
-  display: none;
-}
-
-#pcard .pc-split {
-  display: flex;
-  flex-direction: column;
-  gap: calc(6 * var(--u));
-}
-
-#pcard .pc-split[hidden] {
-  display: none;
-}
-
-#pcard .pc-split-bar {
-  display: flex;
-  gap: 2px;
-  height: calc(10 * var(--u));
-  border: 2px solid var(--ink);
-  border-radius: 5px;
-  overflow: hidden;
-  background: var(--ink);
-}
-
-#pcard .pc-split-bar i {
-  flex: 1 1 0;
-  min-width: 4px;
-}
-
-#pcard :is(.pc-split-bar, .pc-split-keys) .m0,
-#pcard .pc-split-keys .m0 i {
-  background: var(--ink-gold);
-}
-
-#pcard :is(.pc-split-bar, .pc-split-keys) .m1,
-#pcard .pc-split-keys .m1 i {
-  background: var(--ink-cream);
-}
-
-#pcard :is(.pc-split-bar, .pc-split-keys) .m2,
-#pcard .pc-split-keys .m2 i {
-  background: #8f8572;
-}
-
-#pcard .pc-split-keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(14 * var(--u));
-  font: 600 max(12px, calc(13 * var(--u))) Sora, sans-serif;
-  color: var(--ink-dim);
-}
-
-#pcard .pc-split-keys > span {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(6 * var(--u));
-  background: none !important;
-}
-
-#pcard .pc-split-keys i {
-  width: calc(10 * var(--u));
-  height: calc(10 * var(--u));
-  border: 2px solid var(--ink);
-  border-radius: 3px;
-}
-
-/* ----- Collection: every piece in a sunk cell; gear with its level as five pips ----- */
-#pcard .pc-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(8 * var(--u));
-}
-
-#pcard .pc-grid:empty::before {
-  content: 'None yet.';
-  font: 500 max(12px, calc(13 * var(--u))) Sora, sans-serif;
-  color: #6f6858;
-}
-
-#pcard .pc-item {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(54 * var(--u));
-  height: calc(54 * var(--u));
-  border-radius: calc(10 * var(--u));
-  background: var(--ink-well);
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
-}
-
-#pcard .pc-item :is(svg, canvas) {
-  width: 70%;
-  height: 70%;
-}
-
-#pcard .pc-item.carried {
-  box-shadow:
-    inset 0 2px 0 rgba(0, 0, 0, 0.5),
-    inset 0 0 0 1.5px rgba(255, 211, 92, 0.45);
-}
-
-#pcard .pc-pips {
-  position: absolute;
-  left: 50%;
-  bottom: calc(4 * var(--u));
-  translate: -50% 0;
-  display: flex;
-  gap: 2px;
-}
-
-#pcard .pc-pips i {
-  width: calc(5 * var(--u));
-  height: calc(5 * var(--u));
-  border-radius: 50%;
-  background: #3a3226;
-}
-
-#pcard .pc-pips i.on {
-  background: var(--ink-gold);
-}
-
-#pcard .pc-wear {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: calc(6 * var(--u)) calc(12 * var(--u));
-  margin: 0;
-}
-
-#pcard .pc-wear div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-#pcard .pc-wear dt {
-  font: 600 max(11px, calc(12 * var(--u))) Sora, sans-serif;
-  color: var(--ink-dim);
-}
-
-#pcard .pc-wear dd {
-  margin: 0;
-  overflow: hidden;
-  font: 700 max(13px, calc(14 * var(--u))) Sora, sans-serif;
-  color: var(--ink-text);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-#pcard .pc-finds,
-#pcard .pc-social {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-/* ----- Social: the friends you share, each a chip that opens their card ----- */
-#pcard .pc-mutual {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(8 * var(--u));
-}
-
-#pcard .pc-chip {
-  min-height: 40px;
-  padding: 0 calc(14 * var(--u));
-  border: 3px solid var(--ink);
-  border-radius: calc(10 * var(--u));
-  background: #2a241b;
-  box-shadow: 0 3px 0 var(--ink);
-  color: var(--ink-cream);
-  font: italic 800 calc(16 * var(--u)) / 1 Tourney, Sora, sans-serif;
-  cursor: pointer;
-}
-
-#pcard .pc-quiet {
-  margin: 0;
-  font: 500 max(12px, calc(13 * var(--u))) Sora, sans-serif;
-  color: #8f8572;
-}
-
-#pcard .pc-quiet:empty {
-  display: none;
-}
-
-/* ----- Phone: the card's head stacks, the cells a size down ----- */
-:root.touch #pcard .pc-head {
-  flex-wrap: wrap;
-  gap: calc(8 * var(--u));
-}
-
-:root.touch #pcard .pc-react-key {
-  font-size: calc(15 * var(--u));
-}
-
-:root.touch #pcard .pc-medal {
-  width: calc(40 * var(--u));
-  height: calc(46 * var(--u));
-}
-
-:root.touch #pcard .pc-item {
-  width: calc(40 * var(--u));
-  height: calc(40 * var(--u));
-}
-
-:root.touch #pcard .pc-wear {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-:root.touch #pcard .pc-follows {
-  left: calc(8 * var(--u));
-  top: calc(40 * var(--u));
-}
 
 /* ----- "2 online" on the Friends key ----- */
 #trail.hub .hub-online {
@@ -9422,80 +9195,6 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 
 #trail.hub .hub-side-key {
   position: relative;
-}
-
-/* Dec 12 (Adrian: "the modal box moves when I switch tabs ... it should have a size on its own"): the card is one fixed size, centred;
-   its head (title, name, rank, hearts) and the tabs stay put, and only the open tab's page scrolls inside. A phone's card fills the
-   screen above its keys. Numbers mine. */
-#pcard:not([hidden]) {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-#pcard .pc-panel {
-  flex: none;
-  height: min(calc(600 * var(--u)), calc(100% - 78 * var(--u)));
-  max-height: none;
-  grid-template-rows: minmax(0, 1fr);
-}
-
-#pcard .ink-foot {
-  flex: none;
-}
-
-#pcard .pc-body {
-  overflow: hidden;
-}
-
-#pcard .pc-page {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: calc(6 * var(--u));
-  scrollbar-width: thin;
-  scrollbar-color: #4a4234 transparent;
-}
-
-#pcard .pc-page > * {
-  flex: none;
-}
-
-#pcard .pc-note:not(:empty) {
-  flex: none;
-}
-
-:root.touch #pcard:not([hidden]) {
-  gap: 10px;
-}
-
-:root.touch #pcard .pc-panel {
-  height: calc(100% - 54px);
-}
-
-/* A phone's head on one line with the hearts; the title rides over the name. */
-:root.touch #pcard .pc-head {
-  flex-wrap: nowrap;
-}
-
-:root.touch #pcard .pc-head-words {
-  gap: 2px;
-}
-
-:root.touch #pcard .pc-react-key {
-  min-height: 36px;
-  padding: 0 8px;
-}
-
-:root.touch #pcard .pc-tab {
-  min-height: 34px;
-  padding: 0 calc(12 * var(--u));
-}
-
-/* A phone shows the four numbers in one row, so more of the page fits its window. */
-:root.touch #pcard .pc-page > .pc-stats:not(.pc-finds, .pc-social) {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 /* ===================== Dec 12 (Adrian: "apply that change on all the modals ... I don't want them taking fullscreen, none should,
@@ -10655,4 +10354,2115 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 /* A phone's rows give the name the room: no Boss / Road word (the details say it). */
 :root.touch #trail.hub .as-row .as-row-kind {
   display: none;
+}
+
+/* ===================== Dec 12, the player card rebuilt in one place (Adrian: "revamp this ... redo everything", Mobile Legends' profile
+   as the reference: profile, name, rank, then keys for history and collections). Left: the figure filling its stage on a plinth, the gear
+   on under it. Right: title and name with the one heart, a rank plate (gem, rank, points, place, the way to the next rank), the tabs
+   Overview / History / Collection, and the open tab's page, the only part that scrolls. One fixed size, centred. Numbers mine. ===== */
+#pcard:not([hidden]) {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(20 * var(--u));
+  overflow: hidden;
+}
+
+#pcard .pc-panel {
+  flex: none;
+  display: grid;
+  grid-template-columns: calc(320 * var(--u)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: calc(1080 * var(--u));
+  max-width: 100%;
+  height: min(calc(600 * var(--u)), calc(100% - 78 * var(--u)));
+  overflow: hidden;
+  padding: 0;
+}
+
+#pcard .ink-foot {
+  flex: none;
+  width: calc(1080 * var(--u));
+  max-width: 100%;
+}
+
+#pcard .ink-foot [hidden] {
+  display: none;
+}
+
+#pcard .pc-is-friend::before {
+  content: '✓ ';
+  color: var(--ink-gold);
+}
+
+/* ----- The stage: online and "Added you" along its top, the figure as tall as the stage allows, its feet on the plinth, the gear under ----- */
+#pcard .pc-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: calc(16 * var(--u)) calc(18 * var(--u)) calc(18 * var(--u));
+  border-right: 3px solid var(--ink);
+  border-radius: calc(11 * var(--u)) 0 0 calc(11 * var(--u));
+  background: radial-gradient(ellipse 85% 55% at 50% 60%, #3a3226, var(--ink-pan2) 60%, #110f0b);
+}
+
+#pcard .pc-stage-top {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--u));
+  min-height: calc(28 * var(--u));
+  margin: 0;
+}
+
+#pcard .pc-online,
+#pcard .pc-follows {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  padding: calc(6 * var(--u)) calc(12 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(20 * var(--u));
+  background: var(--ink-well);
+  font: 600 max(11px, calc(12 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#pcard .pc-online::before {
+  content: '';
+  width: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+  border-radius: 50%;
+  background: #4a4234;
+}
+
+#pcard .pc-online.on {
+  color: var(--ink-text);
+}
+
+#pcard .pc-online.on::before {
+  background: var(--ink-gold);
+}
+
+#pcard .pc-follows {
+  border-color: var(--ink-gold);
+  color: var(--ink-gold);
+}
+
+#pcard .pc-follows[hidden] {
+  display: none;
+}
+
+/* A card still loading (or before the SQL is run): no title or "seen" claim about someone we don't know yet. */
+#pcard.partial :is(.pc-title, .pc-online) {
+  visibility: hidden;
+}
+
+/* drawStance sizes the figure to the box (height-bound when the box is narrow), so the canvas takes all the stage's height. */
+#pc-you {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  margin-bottom: calc(-22 * var(--u));
+  filter: drop-shadow(0 calc(6 * var(--u)) 0 rgba(6, 7, 8, 0.45));
+}
+
+#pcard .pc-loadout {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  padding-top: calc(56 * var(--u));
+}
+
+/* The plinth, as on the home: the figure's feet land on its middle. */
+#pcard .pc-loadout::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 82%;
+  height: calc(40 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #3a3226, #241f17 70%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 241, 184, 0.16),
+    0 calc(10 * var(--u)) 0 -3px #15120d,
+    0 calc(10 * var(--u)) 0 0 var(--ink);
+}
+
+#pcard .pc-kit {
+  display: flex;
+  justify-content: center;
+  gap: calc(12 * var(--u));
+}
+
+#pcard .pc-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(54 * var(--u));
+  height: calc(54 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(10 * var(--u));
+  background: #2a241b;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+#pcard .pc-cell .gear-svg {
+  width: 72%;
+  height: 72%;
+}
+
+#pcard .pc-cell kbd {
+  position: absolute;
+  bottom: calc(-11 * var(--u));
+  left: 50%;
+  translate: -50% 0;
+}
+
+#pcard .pc-kit-name {
+  max-width: 100%;
+  margin: calc(4 * var(--u)) 0 0;
+  overflow: hidden;
+  font: 600 max(12px, calc(13 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#pcard .pc-kit-name:empty {
+  display: none;
+}
+
+/* ----- The words ----- */
+#pcard .pc-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--u));
+  min-height: 0;
+  overflow: hidden;
+  padding: calc(24 * var(--u)) calc(30 * var(--u)) calc(18 * var(--u));
+  color: var(--ink-text);
+}
+
+#pcard .pc-body > * {
+  flex: none;
+}
+
+#pcard .pc-head {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(16 * var(--u));
+}
+
+#pcard .pc-head-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+}
+
+#pcard .pc-title {
+  margin: 0;
+  font: 700 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+}
+
+#pcard .pc-name {
+  margin: 0;
+  overflow: hidden;
+  font: italic 800 calc(50 * var(--u)) / 1.05 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 3px 0 var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The heart: an outline to give; filled red once you have; its count only once someone has. */
+#pcard .pc-react-key {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 calc(12 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background: #2a241b;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+  color: var(--ink-text);
+  font: italic 800 calc(18 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  cursor: pointer;
+}
+
+#pcard .pc-react-key[hidden],
+#pcard .pc-react-key b[hidden] {
+  display: none;
+}
+
+#pcard .pc-react-key svg {
+  width: calc(22 * var(--u));
+  height: calc(20 * var(--u));
+  fill: none;
+  stroke: var(--ink-cream);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+#pcard .pc-react-key:hover:where(:root:not(.touch) *):not(:disabled) {
+  background: #332c21;
+}
+
+#pcard .pc-react-key:disabled {
+  cursor: default;
+  box-shadow: 0 2px 0 var(--ink);
+  translate: 0 2px;
+}
+
+#pcard .pc-react-key:disabled:not(.chosen) svg {
+  stroke: var(--ink-dim);
+}
+
+#pcard .pc-react-key.chosen svg {
+  fill: var(--ink-red);
+  stroke: var(--ink);
+}
+
+/* ----- The rank plate: the gem big, rank in its own colour, points and place, the bar to the next rank ----- */
+#pcard .pc-rankplate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, calc(230 * var(--u)));
+  align-items: center;
+  gap: calc(16 * var(--u));
+  padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(10 * var(--u)) calc(12 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#pcard .pc-gem {
+  width: calc(64 * var(--u));
+  height: calc(64 * var(--u));
+  background: var(--medal-img) center / contain no-repeat;
+}
+
+#pcard .pc-gem:not([class*='medal-']) {
+  box-sizing: border-box;
+  border: 2px dashed #3a3226;
+  border-radius: 50%;
+  background: none;
+}
+
+#pcard .pc-rank-words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  min-width: 0;
+}
+
+#pcard .pc-rank-name {
+  font: italic 800 calc(30 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+#pcard .pc-rank-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--u));
+  font: 600 max(13px, calc(14 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#pcard .pc-place::before {
+  content: '·';
+  margin-right: calc(8 * var(--u));
+}
+
+#pcard .pc-rank-next {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+}
+
+#pcard .pc-rank-bar {
+  display: block;
+  height: calc(10 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  overflow: hidden;
+  background: #2a241b;
+}
+
+#pcard .pc-rank-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink-gold);
+}
+
+#pcard .pc-rank-next small {
+  font: 600 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+  text-align: right;
+}
+
+/* ----- The tabs: a sunk well, the picked one cream ----- */
+#pcard .pc-tabs {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid #2c261d;
+  border-radius: calc(11 * var(--u));
+  background: var(--ink-well);
+}
+
+#pcard .pc-tab {
+  min-height: 40px;
+  padding: 0 calc(18 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: none;
+  color: var(--ink-dim);
+  font: 700 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  cursor: pointer;
+}
+
+#pcard .pc-tab.on {
+  background: var(--ink-text);
+  color: var(--ink-pan);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+#pcard .pc-page {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: calc(6 * var(--u));
+  scrollbar-width: thin;
+  scrollbar-color: #4a4234 transparent;
+}
+
+#pcard .pc-page[hidden] {
+  display: none;
+}
+
+#pcard .pc-page > * {
+  flex: none;
+}
+
+#pcard .pc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(10 * var(--u));
+  margin: 0;
+}
+
+#pcard .pc-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  min-width: 0;
+  padding: calc(10 * var(--u)) calc(12 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#pcard .pc-stats dt {
+  font: 600 max(11px, calc(12 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#pcard .pc-stats dd {
+  margin: 0;
+  overflow: hidden;
+  font: italic 800 calc(20 * var(--u)) / 1.1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: var(--ink-cream);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#pcard .pc-finds {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#pcard .pc-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: calc(4 * var(--u));
+  font: 600 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#pcard .pc-row-head small {
+  font: inherit;
+  color: var(--ink-text);
+}
+
+/* ----- Medals: every medal fight in a row of eight; the boss lit with his gem once beaten, the difficulty under in its colour ----- */
+#pcard .pc-medals {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: calc(8 * var(--u));
+}
+
+#pcard .pc-medal {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  min-width: 0;
+}
+
+#pcard .pc-medal-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 0.82;
+  overflow: hidden;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#pcard .pc-medal.won .pc-medal-tile {
+  background: radial-gradient(ellipse 90% 70% at 50% 85%, #3a3226, var(--ink-well) 75%);
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 2px var(--medal-b);
+}
+
+#pcard .pc-medal.soon .pc-medal-tile {
+  border: 2px dashed #3a3226;
+  background: none;
+  box-shadow: none;
+}
+
+#pcard .pc-medal-face {
+  position: absolute;
+  left: 50%;
+  bottom: calc(4 * var(--u));
+  translate: -50% 0;
+  height: 84%;
+  aspect-ratio: 0.85;
+}
+
+#pcard .pc-medal-tile i {
+  position: absolute;
+  right: calc(4 * var(--u));
+  top: calc(4 * var(--u));
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  background: var(--medal-img) center / contain no-repeat;
+}
+
+#pcard .pc-medal:not(.won) .pc-medal-tile i {
+  display: none;
+}
+
+#pcard .pc-medal-tile b {
+  position: absolute;
+  left: calc(6 * var(--u));
+  bottom: calc(4 * var(--u));
+  font: italic 800 calc(14 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: #6f6858;
+  text-shadow: 0 1px 0 var(--ink);
+}
+
+#pcard .pc-medal.won .pc-medal-tile b {
+  color: var(--ink-cream);
+}
+
+#pcard .pc-medal-tile em {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: italic 800 calc(28 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: #3a3226;
+}
+
+#pcard .pc-medal small {
+  overflow: hidden;
+  font: 700 max(11px, calc(12 * var(--u))) / 1 Sora, sans-serif;
+  color: #6f6858;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#pcard .pc-medal.won small {
+  color: var(--medal-a);
+}
+
+/* ----- Your titles (your own card) ----- */
+#pcard .pc-titles:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--u));
+  margin-top: calc(4 * var(--u));
+}
+
+#pcard .pc-title-pick {
+  min-height: calc(34 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(8 * var(--u));
+  background: #2a241b;
+  box-shadow: 0 2px 0 var(--ink);
+  color: var(--ink-text);
+  font: 700 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+  cursor: pointer;
+}
+
+#pcard .pc-title-pick.on {
+  background: var(--ink-cream);
+  color: var(--ink-pan);
+}
+
+#pcard .pc-title-pick:disabled {
+  background: none;
+  box-shadow: none;
+  border-style: dashed;
+  border-color: #3a3226;
+  color: #6f6858;
+  cursor: default;
+}
+
+/* ----- History: where they are, playtime by mode ----- */
+#pcard .pc-activity {
+  margin: 0;
+  font: 600 max(13px, calc(14 * var(--u))) / 1.3 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#pcard .pc-activity:empty {
+  display: none;
+}
+
+#pcard .pc-split {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+}
+
+#pcard .pc-split-bar {
+  display: flex;
+  gap: 2px;
+  height: calc(12 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+#pcard .pc-split-bar i {
+  flex: 1 1 0;
+  min-width: 4px;
+}
+
+#pcard .pc-split .m0,
+#pcard .pc-split-keys .m0 i {
+  background: var(--ink-gold);
+}
+
+#pcard .pc-split .m1,
+#pcard .pc-split-keys .m1 i {
+  background: var(--ink-cream);
+}
+
+#pcard .pc-split .m2,
+#pcard .pc-split-keys .m2 i {
+  background: #8f8572;
+}
+
+#pcard .pc-split-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(14 * var(--u));
+  font: 600 max(12px, calc(13 * var(--u))) Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#pcard .pc-split-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  background: none !important;
+}
+
+#pcard .pc-split-keys i {
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+
+#pcard .pc-quiet {
+  margin: 0;
+  font: 500 max(12px, calc(13 * var(--u))) Sora, sans-serif;
+  color: #6f6858;
+}
+
+#pcard .pc-quiet:empty {
+  display: none;
+}
+
+/* ----- Collection: every piece in a sunk cell; gear with its level as five pips ----- */
+#pcard .pc-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--u));
+}
+
+#pcard .pc-grid:empty::before {
+  content: 'None yet.';
+  font: 500 max(12px, calc(13 * var(--u))) Sora, sans-serif;
+  color: #6f6858;
+}
+
+#pcard .pc-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(54 * var(--u));
+  height: calc(54 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#pcard .pc-item :is(svg, canvas) {
+  width: 70%;
+  height: 70%;
+}
+
+#pcard .pc-item.carried {
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1.5px rgba(255, 211, 92, 0.45);
+}
+
+#pcard .pc-pips {
+  position: absolute;
+  left: 50%;
+  bottom: calc(4 * var(--u));
+  translate: -50% 0;
+  display: flex;
+  gap: 2px;
+}
+
+#pcard .pc-pips i {
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+  border-radius: 50%;
+  background: #3a3226;
+}
+
+#pcard .pc-pips i.on {
+  background: var(--ink-gold);
+}
+
+#pcard .pc-wear {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(6 * var(--u)) calc(12 * var(--u));
+  margin: 0;
+}
+
+#pcard .pc-wear div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#pcard .pc-wear dt {
+  font: 600 max(11px, calc(12 * var(--u))) Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#pcard .pc-wear dd {
+  margin: 0;
+  overflow: hidden;
+  font: 700 max(13px, calc(14 * var(--u))) Sora, sans-serif;
+  color: var(--ink-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#pcard .pc-note {
+  margin: 0;
+  font: 500 max(12px, calc(13 * var(--u))) / 1.35 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#pcard .pc-note:empty {
+  display: none;
+}
+
+/* ----- A phone: the card fills the screen above its keys; the stage narrower, the rank plate on two lines, the page scrolls ----- */
+:root.touch #pcard:not([hidden]) {
+  gap: 10px;
+}
+
+:root.touch #pcard .pc-panel {
+  grid-template-columns: calc(190 * var(--u)) minmax(0, 1fr);
+  height: calc(100% - 54px);
+}
+
+:root.touch #pcard .pc-stage {
+  padding: 8px 10px 12px;
+}
+
+:root.touch #pc-you {
+  margin-bottom: -14px;
+}
+
+:root.touch #pcard .pc-loadout {
+  gap: 8px;
+  padding-top: 32px;
+}
+
+:root.touch #pcard .pc-loadout::before {
+  height: 26px;
+}
+
+:root.touch #pcard .pc-cell {
+  width: 40px;
+  height: 40px;
+}
+
+:root.touch #pcard .pc-kit-name {
+  display: none;
+}
+
+:root.touch #pcard .pc-body {
+  gap: 6px;
+  padding: 10px 16px 10px;
+}
+
+:root.touch #pcard .pc-name {
+  font-size: calc(28 * var(--u));
+}
+
+:root.touch #pcard .pc-react-key {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+}
+
+:root.touch #pcard .pc-rankplate {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 130px);
+  gap: 10px;
+  padding: 6px 10px 6px 6px;
+}
+
+:root.touch #pcard .pc-gem {
+  width: 36px;
+  height: 36px;
+}
+
+:root.touch #pcard .pc-rank-name {
+  font-size: calc(18 * var(--u));
+}
+
+:root.touch #pcard .pc-rank-sub {
+  font-size: 11px;
+}
+
+:root.touch #pcard .pc-tab {
+  min-height: 34px;
+  padding: 0 calc(12 * var(--u));
+}
+
+:root.touch #pcard .pc-stats {
+  gap: 6px;
+}
+
+:root.touch #pcard .pc-stats > div {
+  padding: 6px 10px;
+}
+
+:root.touch #pcard .pc-stats dd {
+  font-size: calc(15 * var(--u));
+}
+
+:root.touch #pcard .pc-medals {
+  gap: 5px;
+}
+
+:root.touch #pcard .pc-medal small {
+  font-size: 11px;
+}
+
+:root.touch #pcard .pc-item {
+  width: 40px;
+  height: 40px;
+}
+
+:root.touch #pcard .pc-wear {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* A phone's page window is short: the title rides only in its own row of picks, and the medals come before the numbers. */
+:root.touch #pcard .pc-title {
+  display: none;
+}
+
+:root.touch #pcard .pc-page[data-tab='overview'] > :is(.pc-row-head, .pc-medals) {
+  order: -1;
+}
+
+:root.touch #pcard .pc-rank-next small {
+  font-size: 11px;
+}
+
+/* Rate round 1: the figure takes the stage's top too (the online line rides over its empty corner); History's medals by difficulty;
+   a phone's medal tiles squarer, so their difficulty shows without a scroll. */
+#pcard .pc-stage-top {
+  position: relative;
+  z-index: 2;
+}
+
+#pc-you {
+  margin-top: calc(-34 * var(--u));
+}
+
+#pcard .pc-tiers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: calc(8 * var(--u));
+}
+
+#pcard .pc-tier {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: calc(8 * var(--u));
+  align-items: center;
+  padding: calc(8 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+#pcard .pc-tier i {
+  grid-row: span 2;
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  background: var(--medal-img) center / contain no-repeat;
+  opacity: 0.3;
+}
+
+#pcard .pc-tier span {
+  overflow: hidden;
+  font: 600 max(11px, calc(12 * var(--u))) / 1.1 Sora, sans-serif;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#pcard .pc-tier b {
+  font: italic 800 calc(20 * var(--u)) / 1.1 Tourney, Sora, sans-serif;
+  font-stretch: 75%;
+  color: #6f6858;
+}
+
+#pcard .pc-tier.got i {
+  opacity: 1;
+}
+
+#pcard .pc-tier.got b {
+  color: var(--medal-a);
+}
+
+:root.touch #pc-you {
+  margin-top: -20px;
+}
+
+:root.touch #pcard .pc-medal-tile {
+  aspect-ratio: 1.2;
+}
+
+:root.touch #pcard .pc-medal {
+  gap: 3px;
+}
+
+:root.touch #pcard .pc-name {
+  font-size: calc(24 * var(--u));
+}
+
+:root.touch #pcard .pc-tier {
+  padding: 4px 6px;
+}
+
+:root.touch #pcard .pc-tier i {
+  width: 22px;
+  height: 22px;
+}
+
+/* Rate round 2: the bigger figure's pistol met the stage's edge; the stage a little wider and the canvas out past its padding. */
+#pcard .pc-panel {
+  grid-template-columns: calc(340 * var(--u)) minmax(0, 1fr);
+}
+
+#pc-you {
+  width: calc(100% + 28 * var(--u));
+  margin-inline: calc(-14 * var(--u));
+}
+
+:root.touch #pcard .pc-panel {
+  grid-template-columns: calc(190 * var(--u)) minmax(0, 1fr);
+}
+
+/* ===================== Dec 12, the Lobby's clean frame and the next fight (Adrian's picks of my /rate's three; the middle and its four
+   bots untouched, his: "dont touch my middle"). A PC only: phones and tablets keep theirs. The top bar and the Lobby share one grid
+   (left rail 280, the fight, right rail 420, one gap, the kit's margins), so the plate and the left rail, the chips and the board share
+   their edges, and the news and Play end on one line. Layout and numbers mine, unseen by him. ===== */
+#trail.hub .hub-next {
+  display: none;
+}
+
+:root.touch #trail.hub .hub-mode svg {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] {
+  --rail-l: calc(232 * var(--u));
+  --rail-r: calc(350 * var(--u));
+  --rail-gap: calc(28 * var(--u));
+}
+
+/* ----- The top bar: your plate over the left rail, the name in the middle, the chips over the board ----- */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-top {
+  display: grid;
+  grid-template-columns: minmax(var(--rail-l), max-content) minmax(0, 1fr) minmax(var(--rail-r), max-content);
+  align-items: center;
+  column-gap: var(--rail-gap);
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-top > .hub-tabs {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-profile {
+  grid-column: 1;
+  min-width: 0;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-logo {
+  display: block;
+  grid-column: 2;
+  justify-self: center;
+  font: italic 800 calc(46 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-gold);
+  -webkit-text-stroke: calc(4 * var(--u)) var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 calc(4 * var(--u)) 0 var(--ink);
+  pointer-events: none;
+  user-select: none;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-meta {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  gap: calc(10 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-meta .hub-chip {
+  height: calc(56 * var(--u));
+  min-height: 0;
+}
+
+/* The difficulty takes what's left, so the row spans the board's width exactly; Shop, Settings and Dev are square icons. */
+:root:not(.touch) #trail.hub[data-view='lobby'] #trail-diff {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] :is(#hub-shop, .hub-meta .hub-sq, #hub-dev-open) {
+  width: calc(56 * var(--u));
+  padding: 0;
+  justify-content: center;
+  font-size: 0;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] :is(#hub-shop, .hub-meta .hub-sq, #hub-dev-open) svg {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] #hub-shop > :is(span, .hub-soon) {
+  display: none;
+}
+
+/* ----- The Lobby (Adrian, Dec 12, after: "i like my old rail as it was before, i want the leaderboard taller, like before, i like the
+   middle visible"): the old rails and their widths, the board full height again, its open places back; only the columns shared. ----- */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-mid {
+  grid-template-columns: var(--rail-l) minmax(0, 1fr) var(--rail-r);
+  column-gap: var(--rail-gap);
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-modes {
+  grid-area: modes;
+  align-self: end;
+  gap: calc(12 * var(--u));
+}
+
+/* The next fight: the boss card's lit stage and his stance at its left, breaking over its top; a road's still instead. */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-next {
+  display: block;
+  position: relative;
+  height: calc(108 * var(--u));
+  margin-top: calc(22 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: var(--ink-pan);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-next .bc-stage {
+  width: 38%;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-next .bc-pose {
+  left: calc(10 * var(--u));
+  width: calc(110 * var(--u));
+  height: calc(136 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-next.road {
+  margin-top: 0;
+  background:
+    linear-gradient(90deg, rgba(14, 12, 9, 0.1), rgba(14, 12, 9, 0.94) 55%),
+    var(--still) left center / cover,
+    var(--ink-pan);
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-next.road :is(.bc-stage, .bc-pose) {
+  display: none;
+}
+
+#trail.hub .hub-next-words {
+  position: absolute;
+  inset: 0 calc(16 * var(--u)) 0 40%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(5 * var(--u));
+  min-width: 0;
+}
+
+#hub-next-area {
+  font: 600 max(12px, calc(13 * var(--u))) / 1.1 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#hub-next-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: italic 800 calc(22 * var(--u)) / 1.05 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+#hub-next-line {
+  font: 700 max(12px, calc(13 * var(--u))) / 1.1 Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+#hub-next-line:empty {
+  display: none;
+}
+
+/* PvP and Practice: an icon each, like your things. */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-modes-row {
+  gap: calc(12 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  min-height: calc(52 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-mode svg {
+  flex: none;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+
+/* Play: the card above names the area, so Play is the one word, its J cap beside it. */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-play {
+  justify-content: center;
+  min-height: calc(72 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-play-words {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-play-go {
+  margin-right: 0;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-play:not(:disabled)::after {
+  position: static;
+  margin-left: calc(14 * var(--u));
+}
+
+/* ===================== Dec 12 (Adrian: the Lobby's top right "looks so bad, upgrade and revamp em, maybe smaller"). On a PC: the
+   difficulty and the coins are slim sunk pills (gem or coin, then the value; "Difficulty" stays in its label), no longer stretched
+   across; Shop, Settings and Dev are small round keys like the fight HUD's top right. The row sits at the right edge, 44 tall (56 before).
+   Mine, unseen. ===================== */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-meta {
+  justify-content: flex-end;
+  gap: calc(10 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] :is(#trail-diff, #hub-coins) {
+  flex: none;
+  box-sizing: border-box;
+  height: calc(44 * var(--u));
+  min-height: 0;
+  gap: calc(8 * var(--u));
+  padding: 0 calc(16 * var(--u)) 0 calc(9 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: 999px;
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.55);
+  font: 700 max(13px, calc(15 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] #trail-diff:hover {
+  border-color: #4a4234;
+  background: #17140f;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] #trail-diff .hub-chip-words small {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] #trail-diff .lb-gem {
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] #hub-coins .lb-coin {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] :is(#hub-shop, .hub-meta .hub-sq, #hub-dev-open) {
+  box-sizing: border-box;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #2a241b;
+  box-shadow:
+    0 3px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] :is(#hub-shop, .hub-meta .hub-sq, #hub-dev-open) svg {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+/* ===================== Dec 12 (Adrian: the shop "on the lower bottom left ... like an image, similar to the card above the pvp button",
+   a subtle stall behind and wares on its right; the news "the same ... image based and text overlay too", under it; both "can exceed more
+   width" than the rail's keys above). Both ride in .hub-cards at the foot of the left rail, as wide as the right rail's cards. The shop's
+   picture is shopcard.js; the news wears its area's still. On a PC the shop chip goes from the top bar; a phone keeps its chip and no
+   shop card. Numbers mine, unseen. ===================== */
+#trail.hub .hub-cards {
+  grid-area: news;
+  align-self: end;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+  min-width: 0;
+}
+
+#trail.hub:not([data-view='lobby']) .hub-cards {
+  display: none;
+}
+
+#trail.hub .hub-cards .hub-news {
+  grid-area: auto;
+  align-self: stretch;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-cards {
+  width: var(--rail-r);
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] #hub-shop {
+  display: none;
+}
+
+/* ----- The shop card: the painted stall, the wares on its shelves, the words over its dark left ----- */
+#trail.hub .hub-shop-card {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-shop-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 350 / 150;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: #19150f;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+  color: var(--ink-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-shop-card:hover {
+  border-color: #3a3226;
+}
+
+#trail.hub .hub-shop-card:focus-visible {
+  outline: none;
+  border-color: var(--ink-cream);
+}
+
+#trail.hub .hub-shop-art,
+#trail.hub .hub-shop-wares {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#trail.hub .hub-ware {
+  position: absolute;
+  translate: -50% 0;
+  display: grid;
+  place-items: end center;
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+
+#trail.hub .hub-ware.cloth {
+  width: calc(44 * var(--u));
+  height: calc(40 * var(--u));
+}
+
+#trail.hub .hub-ware :is(canvas, svg) {
+  width: 100%;
+  height: 100%;
+}
+
+#trail.hub .hub-shop-words {
+  position: absolute;
+  left: calc(16 * var(--u));
+  bottom: calc(14 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(5 * var(--u));
+  max-width: 48%;
+}
+
+#trail.hub .hub-shop-words b {
+  font: italic 800 calc(28 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+#trail.hub .hub-shop-words > span {
+  font: 600 max(12px, calc(13 * var(--u))) / 1.25 Sora, sans-serif;
+  color: var(--ink-dim);
+  text-shadow: 0 1px 0 var(--ink);
+}
+
+/* ----- The news card: its area's still behind, washed dark from the left and the foot, the words over it ----- */
+#trail.hub .hub-news-card {
+  justify-content: flex-end;
+  background:
+    linear-gradient(90deg, rgba(14, 12, 9, 0.94), rgba(14, 12, 9, 0.72) 55%, rgba(14, 12, 9, 0.3)),
+    linear-gradient(0deg, rgba(14, 12, 9, 0.85), rgba(14, 12, 9, 0) 70%),
+    var(--news-still, none) center / cover,
+    var(--ink-pan);
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-news-card {
+  min-height: calc(150 * var(--u));
+}
+
+#trail.hub .hub-news-card.go:hover:where(:root:not(.touch) *) {
+  border-color: #3a3226;
+  background:
+    linear-gradient(90deg, rgba(14, 12, 9, 0.9), rgba(14, 12, 9, 0.62) 55%, rgba(14, 12, 9, 0.2)),
+    linear-gradient(0deg, rgba(14, 12, 9, 0.8), rgba(14, 12, 9, 0) 70%),
+    var(--news-still, none) center / cover,
+    var(--ink-pan);
+}
+
+#trail.hub .hub-news-title,
+#trail.hub .hub-news-text {
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+#trail.hub .hub-news-text {
+  color: var(--ink-text);
+}
+
+/* ===================== Dec 12 (Adrian: "a revamped, enhanced, good looking, not cheap svg for all these 4 plus the pvp and practice";
+   "i dont like these current one"). Bag, Clothes, Runes, Friends, PvP and Practice drawn in the Ink Stamp family (inkicons.js: warm
+   rim, flat fills lit from the top left, a thick ink edge, one highlight): a field satchel, a jacket on its hanger, the rune stone with
+   a gold mark, two round heads, two crossed rifles, a target on its stand. They fill more of their well than the old line icons.
+   Mine, unseen. ===================== */
+#trail.hub .hub-side-key .hub-ico {
+  padding: calc(4 * var(--u));
+}
+
+:root.touch #trail.hub[data-view='lobby'] .hub-side-key .hub-ico {
+  padding: 2px;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-mode .hub-ico {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+}
+
+/* ===================== Dec 12, Adrian: "leaderboard box should always take all the spaces below that gap there, remove the sign in
+   and the friends too so that we can add tons of rows ... a filtering system on friends ... for that guest thingy, just add it
+   somewhere really subtle, maybe on desktop, it would only show when hovered ... a profile photo, their name, rank together with the
+   points". The friends block under the board is gone; Everyone / Friends under the tabs; each row a face, the name over its rank, the
+   score. On a PC the shop and news span the left column's height so the board's row reaches the next fight. Numbers mine, unseen. ===== */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-cards {
+  grid-row: 1 / -1;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board {
+  position: relative;
+  align-self: stretch;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+#trail.hub .hub-board-filter {
+  display: flex;
+  gap: calc(16 * var(--u));
+  padding: 0 calc(4 * var(--u));
+  border-bottom: 2px solid #2c261d;
+}
+
+#trail.hub .hub-board-filter button {
+  position: relative;
+  min-height: 0;
+  height: calc(30 * var(--u));
+  margin: 0;
+  padding: 0 calc(2 * var(--u));
+  border: 0;
+  background: none;
+  font: 700 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+
+#trail.hub .hub-board-filter button.on {
+  color: var(--ink-cream);
+}
+
+#trail.hub .hub-board-filter button.on::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink-gold);
+}
+
+#trail.hub .hub-board-filter button:hover:where(:root:not(.touch) *):not(.on) {
+  color: var(--ink-text);
+}
+
+/* A row: place, face, name over rank, score. */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-rows li {
+  height: calc(46 * var(--u));
+}
+
+:root.touch #trail.hub .hub-board-rows li {
+  height: calc(44 * var(--u));
+}
+
+#trail.hub .hub-board-rows li span:first-child {
+  flex: none;
+  width: calc(22 * var(--u));
+  text-align: center;
+}
+
+#trail.hub .hub-face {
+  position: relative;
+  flex: none;
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #2a241b;
+  box-shadow: 0 0 0 1.5px #3b352c;
+}
+
+#trail.hub .hub-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+#trail.hub .hub-face.online::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink-gold);
+}
+
+#trail.hub .hub-board-rows li.ghost .hub-face {
+  opacity: 0.5;
+}
+
+#trail.hub .hub-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(3 * var(--u));
+}
+
+#trail.hub .hub-who small {
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  overflow: hidden;
+  font: 600 max(11px, calc(12 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+:root #trail.hub .hub-who .rank-badge {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+}
+
+#trail.hub .hub-board-rows li.empty {
+  height: auto;
+  min-height: calc(46 * var(--u));
+  padding: calc(10 * var(--u));
+  text-align: center;
+  background: none;
+}
+
+#trail.hub .hub-board-you .hub-face {
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+}
+
+/* The guest's "Sign in to be ranked.": a PC shows it only while the board is hovered, a small plate over the rows' foot; offline it
+   always shows. A phone keeps it as a line under you. */
+#trail.hub .hub-board-note:empty {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(56 * var(--u));
+  z-index: 1;
+  translate: -50% 0;
+  padding: calc(6 * var(--u)) calc(12 * var(--u));
+  border: 1.5px solid #3b352c;
+  border-radius: calc(8 * var(--u));
+  background: rgba(10, 9, 7, 0.94);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board-note[data-kind='guest'] {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board:hover .hub-board-note[data-kind='guest'] {
+  opacity: 1;
+}
+
+/* A phone: the title, Medals / Playtime, Everyone / Friends and Close on one line, so the rows get the panel's height. */
+:root.touch #trail.hub[data-view].show-board .hub-board {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: calc(14 * var(--u));
+  /* Opened over the Lobby, so solid: the see-through PC board let the rail's keys read through it. */
+  background: var(--ink-pan);
+}
+
+:root.touch #trail.hub .hub-board-head {
+  display: contents;
+}
+
+:root.touch #trail.hub .hub-board-head h2 {
+  grid-area: 1 / 1;
+}
+
+:root.touch #trail.hub .hub-board-tabs {
+  grid-area: 1 / 2;
+  margin: 0;
+}
+
+:root.touch #trail.hub .hub-board-filter {
+  grid-area: 1 / 3;
+  justify-self: start;
+  border-bottom: 0;
+}
+
+:root.touch #trail.hub .hub-board-filter button {
+  height: 44px;
+}
+
+:root.touch #trail.hub .hub-board-head .hub-x {
+  grid-area: 1 / 4;
+}
+
+:root.touch #trail.hub .hub-board :is(.hub-board-rows, .hub-board-you, .hub-board-note) {
+  grid-column: 1 / -1;
+  align-self: stretch;
+}
+
+:root.touch #trail.hub .hub-board-rows li {
+  height: calc(40 * var(--u));
+}
+
+:root.touch #trail.hub .hub-board-note {
+  font-size: 11px;
+}
+
+/* ===================== Dec 12 (Adrian: the Lobby's top bar). Your plate is the avatar, your name and your rank only: the account line
+   leaves it (your card's Account button still opens it; borders round the avatar to come). Top right: the ping, a slim sunk pill with
+   three bars (cream under 80 ms, gold under 160, one red bar slower or offline), and the mail, a round key with a red dot for new mail.
+   Mail opens a panel: hearts, friend adds and the news, newest first. Numbers mine, unseen. ===================== */
+#trail.hub .hub-profile #account-open {
+  display: none;
+}
+
+#trail.hub #hub-ping {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  pointer-events: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A fixed width for "9 ms" to "999 ms" and "Offline", so the buttons beside it never shift. */
+#trail.hub #hub-ping b {
+  min-width: 7ch;
+  text-align: center;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] #hub-ping {
+  flex: none;
+  box-sizing: border-box;
+  height: calc(44 * var(--u));
+  padding: 0 calc(14 * var(--u)) 0 calc(12 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: 999px;
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.55);
+  font: 700 max(13px, calc(15 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#trail.hub .hub-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: calc(16 * var(--u));
+}
+
+#trail.hub .hub-bars i {
+  width: max(3px, calc(4 * var(--u)));
+  border-radius: 1px;
+  background: #3b352c;
+}
+
+#trail.hub .hub-bars i:nth-child(1) { height: 40%; }
+#trail.hub .hub-bars i:nth-child(2) { height: 70%; }
+#trail.hub .hub-bars i:nth-child(3) { height: 100%; }
+
+#trail.hub #hub-ping[data-bars='3'] .hub-bars i { background: var(--ink-cream); }
+#trail.hub #hub-ping[data-bars='2'] .hub-bars i:nth-child(-n + 2) { background: var(--ink-gold); }
+#trail.hub #hub-ping:is([data-bars='1'], [data-bars='0']) .hub-bars i:nth-child(1) { background: var(--ink-red); }
+
+#trail.hub #hub-mail {
+  position: relative;
+}
+
+#trail.hub #hub-mail > .hub-dot {
+  position: absolute;
+  top: calc(-4 * var(--u));
+  right: calc(-4 * var(--u));
+}
+
+/* A phone: the ping as bare bars and number, no pill. */
+:root.touch #trail.hub #hub-ping {
+  padding: 0 calc(4 * var(--u));
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 700 11px / 1 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#mail:not([hidden]) {
+  display: flex;
+  z-index: 11; /* under a player card opened from a row */
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 5, 6, 0.9);
+}
+
+#mail .mail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+  width: min(100%, calc(620 * var(--u)));
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: calc(24 * var(--u)) calc(28 * var(--u));
+}
+
+#mail .mail-title {
+  margin: 0;
+  font-size: calc(40 * var(--u));
+}
+
+#mail .mail-rows {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  min-height: 0;
+  margin: 0;
+  padding: 0 calc(4 * var(--u)) 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#mail .mail-row {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  width: 100%;
+  min-height: 56px;
+  padding: calc(10 * var(--u)) calc(14 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+  text-align: left;
+  color: var(--ink-text);
+  cursor: pointer;
+}
+
+#mail .mail-row:hover:where(:root:not(.touch) *),
+#mail .mail-row:focus-visible {
+  border-color: var(--ink-cream);
+  outline: 0;
+}
+
+#mail .mail-ico {
+  flex: none;
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  background: var(--ink-dim);
+  -webkit-mask: var(--mail-ico) center / contain no-repeat;
+  mask: var(--mail-ico) center / contain no-repeat;
+}
+
+#mail .mail-heart .mail-ico {
+  background: var(--ink-red);
+  --mail-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21 3.5 12.6A5 5 0 0 1 12 5.6a5 5 0 0 1 8.5 7z'/%3E%3C/svg%3E");
+}
+
+#mail .mail-added .mail-ico {
+  background: var(--ink-cream);
+  --mail-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M1 21c0-5 3.6-7.5 8-7.5s8 2.5 8 7.5zM19 7h2v3h3v2h-3v3h-2v-3h-3v-2h3z'/%3E%3C/svg%3E");
+}
+
+#mail .mail-news .mail-ico {
+  background: var(--ink-gold);
+  --mail-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 10v4h3l6 5V5L6 10zM15 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12' stroke='%23000' stroke-width='2' fill='%23000'/%3E%3C/svg%3E");
+}
+
+#mail .mail-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(3 * var(--u));
+  min-width: 0;
+}
+
+#mail .mail-words b {
+  font: 700 max(14px, calc(16 * var(--u))) / 1.2 Sora, sans-serif;
+  color: var(--ink-cream);
+}
+
+#mail .mail-words small,
+#mail .mail-row em,
+#mail .mail-note {
+  font: 500 max(12px, calc(13 * var(--u))) / 1.3 Sora, sans-serif;
+  font-style: normal;
+  color: var(--ink-dim);
+}
+
+#mail .mail-row em {
+  flex: none;
+  white-space: nowrap;
+}
+
+#mail .home-row {
+  display: flex;
+}
+
+:root.touch #mail .mail-panel {
+  gap: calc(8 * var(--u));
+  padding: calc(14 * var(--u)) calc(20 * var(--u));
+}
+
+:root.touch #mail .mail-title {
+  font-size: calc(26 * var(--u));
+}
+
+:root.touch #mail .mail-row {
+  min-height: 44px;
+}
+
+/* ===================== Dec 12, Adrian: "remove the dev button here, it should only exist when im inside the play lobby modal, put the
+   ping at the right last one"; "remove the coins on the top bar too ... put it on the play modal too". Coins and Dev ride the areas
+   modal's head, before List / Card / Path; the ping is the bar's last key. Their look mine, unseen. ===================== */
+#trail.hub .as-head {
+  position: relative;
+  z-index: 6;
+}
+
+/* :root and [data-view] outrank the Lobby's round-key rule (the modal opens over the Lobby, data-view stays 'lobby'). */
+:root #trail.hub[data-view] .as-head :is(#hub-coins, #hub-dev-open) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: auto;
+  height: 44px;
+  min-height: 0;
+  gap: calc(8 * var(--u));
+  padding: 0 calc(16 * var(--u)) 0 calc(10 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: 999px;
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.55);
+  font: 700 max(13px, calc(15 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-text);
+  white-space: nowrap;
+}
+
+#trail.hub[data-view] .as-head #hub-dev-open {
+  border-color: var(--ink);
+  background: #2a241b;
+  box-shadow:
+    0 3px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+  cursor: pointer;
+}
+
+:root #trail.hub[data-view] .as-head #hub-dev-open svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+#trail.hub .as-head #hub-coins .lb-coin {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+#trail.hub .as-head .hub-dev {
+  position: relative;
+}
+
+/* Dec 12, Adrian: the shop card and the news under it "a lil more thinner": 150 tall to 128 (shopcard.js paints 350 x 128). */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-shop-card {
+  aspect-ratio: 350 / 128;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-news-card {
+  min-height: calc(118 * var(--u));
+  gap: calc(4 * var(--u));
+  padding: calc(10 * var(--u)) calc(16 * var(--u));
+}
+
+/* Dec 12, Adrian: the top right keys "more up ... align on the top left profile": the row's top on the plate's top, not centred on it. */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-meta {
+  align-self: start;
+}
+
+/* Dec 12, Adrian: "the leaderboard should always take some spaces, look theres so many spaces above it, take it all, like it always
+   stretch". The top keys are 44 tall against the plate's 76, so the board rises the 32 between: under the keys by the same gap the
+   left rail keeps under the plate. Its foot still stretches to the next fight. */
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-board {
+  margin-top: calc(-32 * var(--u));
+}
+
+/* Dec 12, Adrian: Play's outer ring "so unprofessional ... simpler hover instead", the same for PvP / Practice. No outline or cream frame
+   on the Lobby's keys: hover, and the keys' or pad's focus, are one quiet look: a lighter face and a thin gold line inside the edge. */
+:root #trail.hub .hub-modes :is(.hub-mode, .hub-play):focus-visible {
+  outline: none !important;
+  border-color: var(--ink);
+}
+
+:root #trail.hub .hub-modes .hub-mode:is(:hover:where(:root:not(.touch) *), :focus-visible) {
+  background: #3a3226;
+  color: var(--ink-cream);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 0 0 2px rgba(255, 201, 77, 0.45);
+}
+
+:root #trail.hub .hub-modes .hub-play:not(:disabled):is(:hover:where(:root:not(.touch) *), :focus-visible) {
+  background: #fffaeb;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 0 0 2px var(--ink-gold),
+    inset 0 -3px 0 #cfc4a8;
+}
+
+/* Dec 12, Adrian: "clicking the whole box on the left top should open the modal, not change name ... i change name inside the modal!
+   and add a icon changing a name and a confirmation too". The plate's name is text now (the plate's button takes the click); your card
+   puts a small round pencil key after your name, opening the name box, which asks before it changes. Look mine. */
+/* Everything on the plate lets the click through to its card button. */
+#trail.hub .hub-profile > :not(.hub-card-open),
+#trail.hub .hub-profile #trail-you {
+  pointer-events: none;
+}
+
+#pcard .pc-name-row {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  min-width: 0;
+}
+
+#pcard .pc-edit {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: max(36px, calc(38 * var(--u)));
+  height: max(36px, calc(38 * var(--u)));
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #2a241b;
+  box-shadow:
+    0 3px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 241, 184, 0.12);
+  cursor: pointer;
+}
+
+#pcard .pc-edit[hidden] {
+  display: none;
+}
+
+#pcard .pc-edit svg {
+  width: 66%;
+  height: 66%;
+  fill: var(--ink-cream);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+#pcard .pc-edit .pc-edit-tip {
+  fill: var(--ink-gold);
+}
+
+#pcard .pc-edit .pc-edit-band {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+#pcard .pc-edit:is(:hover:where(:root:not(.touch) *), :focus-visible) {
+  outline: none;
+  background: #3a3226;
+  box-shadow:
+    0 3px 0 var(--ink),
+    inset 0 0 0 2px rgba(255, 201, 77, 0.45);
+}
+
+:root.touch #pcard .pc-edit {
+  width: 44px;
+  height: 44px;
+}
+
+/* ===================== Dec 12 (Adrian: the sign-in screens on phone, tablet and desktop: "buttons are so wide, doesn't have good
+   alignments and margins"). Mine, unseen by him: every account screen's words, fields and buttons sit in one centred column (460 wide
+   for the first card, Sign in, Forgot, your name, the code and Delete; 680 for Create), its title lined up over it, centred top to bottom
+   when it fits; the scroll bar keeps a gutter on both sides so it never covers a field; the title lines up over the column and moves with it, the
+   ✕ in the panel's corner; a phone's first card puts the crest and words left of the buttons so it fits without a scroll. ===================== */
+#account .account-panel {
+  --col: 100%;
+}
+
+#account .account-panel:is([data-part='start'], [data-part='out'], [data-part='forgot'], [data-part='name'], [data-part='recovery'], [data-part='delete']) {
+  --col: calc(460 * var(--u));
+}
+
+#account .account-panel[data-part='make'] {
+  --col: calc(680 * var(--u));
+}
+
+#account .acct-head {
+  padding-left: max(0px, (100% - var(--col)) / 2);
+}
+
+#account .account-panel {
+  justify-content: safe center;
+}
+
+#account .acct-head:has(> #account-title[hidden]) {
+  display: contents;
+}
+
+#account .acct-head .ink-x.in-row {
+  position: absolute;
+  top: calc(18 * var(--u));
+  right: calc(18 * var(--u));
+}
+
+#account .account-part:not([hidden], .acct-in, .acct-welcome) {
+  flex: 0 1 auto;
+  justify-content: safe center;
+  align-items: center;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4234 transparent;
+}
+
+#account .account-part:not([hidden], .acct-in, .acct-welcome) > * {
+  width: min(100%, var(--col));
+  margin-inline: auto;
+}
+
+#account .account-part:not([hidden], .acct-in, .acct-welcome) > :is(.acct-link, .acct-check) {
+  width: auto;
+}
+
+#account .acct-brand,
+#account .acct-ways {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: inherit;
+}
+
+#account .acct-ways > :is(.acct-google, .acct-wide) {
+  margin-top: 0;
+}
+
+:root.touch #account .account-panel[data-part='make'] {
+  --col: calc(600 * var(--u));
+}
+
+:root.touch #account .account-panel[data-part='start'] {
+  --col: calc(760 * var(--u));
+}
+
+:root.touch #account .acct-start:not([hidden]) {
+  flex-direction: row;
+  align-self: center;
+  width: min(100%, var(--col));
+  gap: calc(40 * var(--u));
+}
+
+:root.touch #account .acct-start:not([hidden]) > * {
+  flex: 1 1 0;
+  width: auto;
+  gap: calc(10 * var(--u));
+}
+
+:root.touch #account .acct-start .acct-crest {
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+  border-radius: calc(13 * var(--u));
+}
+
+/* Sign in's two links: two lines on a PC (its 520 card is too narrow for one; the bar breaks the line), one line with the bar on a touch screen. */
+#account [data-part='out'] .acct-bar {
+  flex-basis: 100%;
+  height: 0;
+  margin: 0;
+}
+
+:root.touch #account .account-panel[data-part='out'] {
+  --col: calc(560 * var(--u));
+}
+
+:root.touch #account [data-part='out'] .acct-bar {
+  flex-basis: auto;
+  height: calc(18 * var(--u));
+  margin: 0 calc(10 * var(--u));
 }

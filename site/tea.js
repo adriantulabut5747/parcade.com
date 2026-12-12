@@ -1695,7 +1695,6 @@ export function teaEntrance(stop, you, boss, card, met, name = 'You') {
       parts.ring(KAL_END, FLOOR - 24, { r1: 50, dur: 400, w: 1.6, c: '255,140,120' });
     });
     once('card', B.CARD, t, () => {
-      play('slam');
       setSong(stop.song ?? 'fight');
       card(true);
     });

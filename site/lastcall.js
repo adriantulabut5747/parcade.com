@@ -13,25 +13,27 @@
 //  THROUGH THE WALL (createThrough, from Behind the Wall's last frame; ~25 s): the wall blows in on him in his chair in slow motion; he's up and
 //   turned, lost; you out of the smoke, across the bridge, pistol up; "Who are you?"; two of his men through the door onto the bridge,
 //   two shots, both into the cistern; "Parker's brother."; his face goes cold; the drum gun from under the table; the card. The fight.
-//  THE TURNING SHELF (createRunOut, ~11 s, after the fight; Dec 6, Adrian's pick, replacing Last Call): up out of the drain, he pulls
-//   the emergency lever by his door; the lights blink and die; in the dark only his open door is left, lit from the stair; you run for it.
+//  HE RUNS (createRunOut, ~12-15 s, after the fight; Dec 12-13, Adrian's "B", replacing The Turning Shelf): the knockout hit's flight on
+//   in slow motion onto the lip, the windmill, a knee; your pistol on him, "For Parker."; the power dies as you fire (Parker); in the
+//   black he limps for his door; Area 4's tunnel lit behind it, a look back, gone behind the jamb; you run for it.
 //  THE CHASE (chase.js createChase, played, ~40 s, fourth pass Nov 18): ten rooms of his basement; he uses what's in each to get in
 //   your way; J shoots and he's too quick. Lose him and it starts again at the last doorway. His door at the end, out onto the snow.
 //  THE CABLE HOUSE (createLedge, second pass Nov 18, sunrise): out of the basement along the ledge (cablehouse.js) to the cable house; he
 //   digs Parker's rifle out of the third of three crates, works the bolt, the laser; you dodge his two rounds (dash, then jump twice) and
 //   shoot him out of the air, each in a freeze that waits on your key; the rifle falls; you walk to him; the talk; the push (placeholder).
 //  THE CHAIR was cut (Nov 18, Adrian): the rifle is yours on the lower landing now (raid.js).
-import { audioReady, play, playAt, setSong, setSongLevel, setMusicRate } from './audio.js';
-import { KEY, DID, PISTOL, SNIPER_GUN } from './sim.js';
+import { audioReady, play, playAt, setSong, setSongLevel } from './audio.js';
+import { KEY, DID, PISTOL, SNIPER, SNIPER_GUN, MAFIA, MAPS, STEPS_PER_SEC, movePlayer, usePlatforms } from './sim.js';
 import { O, STATES, STRIDE, stand, airPose, rot, walkPose } from './sniper.js';
 import { hero, gunArt } from './climb.js';
-import { drawGun } from './heroes.js';
+import { drawGun, MAFIA_RED } from './heroes.js';
 import { mafiaBody, bossBody, bossStandBody, seatedPose, bossHat, HAT_C, bossHeadAt, vicBody } from './boss.js';
 import { euanBody } from './euan.js';
-import { SP, bakeSpeakeasy, drawSpeakLive, drawWingChair, doorLeaf, leverTip } from './speakeasy.js';
+import { SP, bakeSpeakeasy, drawSpeakLive, drawWingChair, doorLeaf, setDoorInside } from './speakeasy.js';
+import { bakeBasement, LAMPS } from './basement.js';
 import { CH, snowTop, lampAt, footShade, drawCableFar, drawCableWorld, drawCableLive, drawCableLamps, lightOver, drawCableMist, drawCableFront } from './cablehouse.js';
 import { createChase } from './chase.js';
-import { ffRate, takeSkip } from './paint.js';
+import { ffRate, takeSkip, laserRay } from './paint.js';
 import { drawGrade } from './filmfx.js';
 export { createChase };
 import { DW, DH, PHONE, TAU, canvas, clamp01, bump, ease, easeIn, easeIO, easeOut, filmKit, gameYou, gameBody, dashRun, DASH_MS, DASH_RUN, glow, ink, light, line, makeBits, mix, oval, prompt, readMs, seeded, span, subtitle, titleCard, vgrad, hgrad, INK } from './film.js';
@@ -285,18 +287,26 @@ function flung(g, m, i, s, t) {
   mafiaBody(g, { id: m.id, t, pose: P, fedora: true, shades: !!m.shades, hair: m.id % 3 }, 0, 0, false, MEN_LOOK, null, null, null);
   g.restore();
 }
-// Where each man's gun lands, where he stood.
-const gunSpot = (m) => [m.x - 9, F - 0.6];
-// A gun lying on the floor at (x, y): tipped onto its grip and muzzle (the pistol), or its drum and stock (the Thompson), so nothing
-// sinks into the floor (Adrian, Nov 17: the grips were cut off). spin turns it about that point while it falls.
-function restGun(h, m, x, y, spin = 0) {
+// Where each man's gun lands, where he stood: a little back on the floor's top.
+const gunSpot = (m) => [m.x - 9, F - 2.4];
+// A gun lying on the floor at (x, y). Dec 12 (Adrian: the gun on the floor floated): flat on its side on the floor's top, seen from
+// above at the room's angle (squashed), on a contact shadow; it was tipped up on its grip and muzzle (Nov 17). spin turns it about that
+// point while it falls; lie 0-1 from the old upright fall to flat.
+function restGun(h, m, x, y, spin = 0, lie = 1) {
   const d = m.gun === 'd';
+  if (lie > 0) {
+    h.fillStyle = `rgba(0,0,0,${(0.28 * lie).toFixed(3)})`;
+    h.beginPath();
+    h.ellipse(x + (d ? 1 : 0), y + 0.2, d ? 16 : 8.5, 1.5, 0, 0, TAU);
+    h.fill();
+  }
   h.save();
   h.translate(x, y);
   h.rotate(spin);
-  h.scale(-0.8, 0.8);
-  h.translate(0, d ? -6.2 : -15.5);
-  h.rotate(d ? -0.37 : 0.52);
+  h.scale(-0.8, 0.8 * mix(1, 0.44, lie));
+  h.translate(0, mix(d ? -6.2 : -15.5, -7.4, lie));
+  h.rotate(mix(d ? -0.37 : 0.52, 0, lie));
+  h.translate(-11 * lie, -3 * lie);
   if (d) gunArt(h, 'drum');
   else drawGun(h, PISTOL, 0, 0);
   h.restore();
@@ -1180,7 +1190,7 @@ export function createBehind(name, onDone) {
           if (t < hit + 420) {
             const u = (t - hit) / 420;
             const [gx, gy] = gunSpot(m);
-            restGun(g, m, mix(x - 12, gx, u), mix(F - 22, gy, u * u) - bump(u) * 8, (1 - u) * 7);
+            restGun(g, m, mix(x - 12, gx, u), mix(F - 22, gy, u * u) - bump(u) * 8, (1 - u) * 7, ease(span(u, 0.7, 1)));
           }
           return;
         }
@@ -1601,8 +1611,11 @@ export function createThrough(name, onDone) {
     if (t < T.SHOT2 + 700) return [{ x: 200, y: F - 46, z: 2.2 }, 200];
     if (t < T.L3 - 150) return [{ x: WAIT_X + 18, y: F - 44, z: 3.4 }, 350];
     if (t < T.L4 - 150) return [TABLE, 400];
-    if (t < T.FLICK) return [B(mix(4.0, 4.4, span(t, T.L4, T.FLICK))), 400];
-    if (t < T.HATON + 400) return [{ x: 600, y: F - 44, z: 2.6 }, 450];
+    // Dec 12 (Adrian: on "He's no friend of mine" you talk off screen): close on him for his two lines, then back down the table to
+    // both of you for yours, held wide; only a slow, slight move in as he bends for his hat.
+    if (t < T.L4C - 300) return [B(mix(4.0, 4.3, span(t, T.L4, T.L4C))), 400];
+    if (t < T.BEND - 300) return [{ x: 492, y: F - 46, z: 2.15 }, 450];
+    if (t < T.HATON + 400) return [{ x: 605, y: F - 45, z: 2.5 }, 1100];
     if (t < T.L7 - 100) return [TABLE, 400];
     // In on him for the draw.
     if (t < T.CARD) return [{ x: BOSS_END - 10, y: F - 34, z: 3.4 }, 420];
@@ -1794,16 +1807,24 @@ export function createThrough(name, onDone) {
         if (t >= T.ARRIVE) {
           if (t > T.MEN + 600 && t < T.BACK) aim = at((t < T.SHOT1 + 90 ? 24 : 8) + 2, SP.SILL - 26, -1);
           else aim = at(bossHead[0], bossHead[1], 1);
-        }
+        } else if (t >= T.RISE) aim = mix(aim, at(bossHead[0], bossHead[1], 1), ease(span(t, T.L0 - 250, T.L0 + 100)));
         for (const s of [T.SHOT1, T.SHOT2]) if (t > s && t < s + 300) aim -= 0.18 * Math.exp(-(t - s) / 70);
         // Nov 18 (Adrian: the arm-out aim looked weird): your gun stays in the game's own hold at the hip; R only places the muzzle.
+        // Dec 12 (Adrian): on "Hands up." the pistol goes out at arm's length on him, as on Area 4's ledge (createLedge), until you turn
+        // for his men; the hip hold the rest of the time.
+        const ext = ease(span(t, T.L0 - 250, T.L0 + 100)) * (1 - ease(span(t, T.MEN + 300, T.MEN + 550)));
+        const P = y.walkD == null ? { ...stand(Math.sin(S.clock / 700) * 0.5), face: 'cold' } : undefined;
+        let reach;
         if (t >= T.RISE) R = aimReach(aim, 0);
+        if (R && ext > 0.01) {
+          const sh = shoulderOf(P ?? walkPose(y.walkD));
+          reach = aimReach(aim, 0, 0, 1, lerpP(HANG, [4, -16], ext));
+          reach[1] = lerpP(reach[1], [sh[0] + Math.cos(aim) * 14, sh[1] + Math.sin(aim) * 14], ext);
+          R = reach;
+        }
         if (R) muzzle = muzzleOf(y.x, F, f < 0 ? -1 : 1, aim, R, 9);
         if (y.game) youGame(g, y, { ...throughYou(Math.max(T.OUT, t - 16)), t: t - 16 }, t);
-        else {
-          const P = y.walkD == null ? { ...stand(Math.sin(S.clock / 700) * 0.5), face: 'cold' } : undefined;
-          hero(g, y.x, y.y, { f, P, walkD: y.walkD, aim, face: 'cold', st: KIT }, S.clock);
-        }
+        else hero(g, y.x, y.y, { f, P, walkD: y.walkD, aim, reach, face: 'cold', st: KIT }, S.clock);
         for (const s of [T.SHOT1, T.SHOT2]) if (muzzle && t > s && t < s + 90) light(g, '255,230,170', muzzle[0], muzzle[1], 26, 1);
       }
       // ---- His two men, behind you ----
@@ -1887,58 +1908,45 @@ export function createThrough(name, onDone) {
 // ======================================================================================================================================
 // HE RUNS
 // ======================================================================================================================================
-// "The Turning Shelf" (Dec 6, Adrian's pick of my three; replaces "Last Call", the drink and the brandy fire, which he didn't want):
-// beaten, he hauls himself up out of the drain onto a knee by his door while you walk in with the pistol on him. He gets up and drags
-// down the emergency lever on the wall by the door (speakeasy.js `LEVER`); the power goes, the lamps blink and die, and in the blinks he's
-// at his door as it turns. Black: the only thing left to see is the door under the bottle shelf standing open, lit from the stair. Your
-// round finds the wall where he stood. You run for the light. His: the pick, the lever, the lights blinking out, him gone, the open door
-// the only thing visible, the chase after it kept. Mine, unseen: every shot, timing, pose, sound, the music dying with the power.
-const RO = (() => {
-  const L = timeline();
-  L.beat('HAND', 900);
-  L.after('PULL', 450);
-  L.after('KNEE', 1000);
-  L.after('RISE', 600);
-  L.after('UP', 900);
-  L.after('REACH', 700);
-  L.after('LEVER', 450);
-  L.after('BLACK', 1500);
-  L.after('SHOT', 900);
-  L.after('RUN', 1500);
-  L.after('END', 1300);
-  return L;
-})();
-// Dev: `?campaign=1&lastcall=out&at=ms&hold=1` starts at that moment and holds there (raid.js's way).
+// Dec 12-13 (Adrian's pick "B": he never falls; replaces "The Turning Shelf", where he hauled himself out of the drain he'd just been seen
+// falling into). The room ends the fight on the hit that would carry him over (campaign.js `fling`) and the film flies him on from there
+// in slow motion: his heels land on the lip, he windmills over the drop, catches it, goes down on one knee (the game's kneel). You never
+// move: the pistol on him where you stood. "For Parker." The power dies from under the floor (Parker at the basement's main:
+// docs/story.md ledger) and you open fire at the game's pistol rate. Third pass, Dec 13 (Adrian: him walking past you unseen was weird,
+// you fired too slowly, you vanished at the end without going in; "boss jumps double and lands on the" beam, "dashes, quick, no
+// walking", dodging your shots): in the black he goes up by the game's own jump, double jump and air dash onto the hanging beam and
+// dashes off it to his door (sim.js movePlayer, the game's body drawing him), each muzzle flash lighting him mid-move with your round
+// going under him, behind him or through his dash; he bursts his door open, Area 4's bottle tunnel behind it (basement.js's own bake),
+// and is gone along it as your last round sparks off the jamb; you run after him and go in, then black. His: the pick, the list above,
+// full black, the open door. Mine, unseen: every shot, timing, pose, number, sound, the line (his to change) and Parker's dark.
+// Dev: `?campaign=1&lastcall=out&at=ms&hold=1` starts at that moment and holds there (the moves run up to it); `&lip=l` the cistern's side.
 const RO_DEV = (() => {
   try {
     const p = new URLSearchParams(location.search);
-    return p.get('lastcall') === 'out' ? { at: Number(p.get('at')) || 0, hold: p.has('hold') } : { at: 0, hold: false };
+    return p.get('lastcall') === 'out' ? { at: Number(p.get('at')) || 0, hold: p.has('hold'), lip: p.get('lip') } : { at: 0, hold: false };
   } catch {
     return { at: 0, hold: false };
   }
 })();
-const LIP = SP.gap2[0];
-const HANG_X = LIP + 14;
-const KNEE_X = LIP - 18;
-// Backed up a step to the drain's lip, off your gun, the lever clear in front of him (his hand never under his head).
-const STAND_X = LIP - 4;
 const DOOR_MID = (SP.doorR[0] + SP.doorR[1]) / 2;
-const YOU_A = 400;
-const YOU_B = 446;
-// Where your run for his door ends, the film black by then: short of the light, so you never stand in front of it.
-const RUN_TO = SP.doorR[0] - 22;
-// The power going (ms after LEVER, how dark): the lights snap off and on, each time darker and back for less; black from the last.
-const BLINKS = [[0, 0], [90, 0.93], [170, 0.2], [260, 0.93], [430, 0.25], [520, 0.94], [900, 0.35], [1000, 0.95], [1260, 0.6], [1320, 0.95]];
-const DARK = 0.95;
-function darkAt(t) {
-  const T = RO.T;
-  if (t < T.LEVER) return 0;
-  let d = 0;
-  for (const [at, v] of BLINKS) if (t - T.LEVER >= at) d = v;
-  return d;
-}
-// His door turning, 0-1: in the blinks, while he goes.
-const doorAt = (t) => ease(span(t, RO.T.LEVER + 500, RO.T.LEVER + 1400));
+const SPEAK_MAP_DEF = MAPS.find((m) => m.name === 'The Speakeasy');
+// The fight's floors, so your body settles exactly as it did a moment before.
+const RO_FLOORS = SPEAK_MAP_DEF.platforms.map((p) => [p.x, p.x + p.w, p.y]);
+const FLOOR = SPEAK_MAP_DEF.platforms[0];
+// His heels this far in from the edge when he lands on it.
+const EDGE_IN = 5;
+// The flight: sim.js's gravity (GRAVITY, px a step a step; not exported), the slow motion, its shortest and longest.
+const G_STEP = 1.6;
+const SLOW = 0.3;
+const FLY_MIN = 500;
+const FLY_MAX = 1900;
+// The windmill on the edge and the drop to his knee.
+const TEETER_MS = 1400;
+const KNEE_MS = 600;
+const FOR_PARKER = 'For Parker.';
+const DARK = 0.97;
+// Where the lamps' filaments are, for their embers in the black.
+const EMBERS = [...SP.lamps.map((x) => [x, SP.beam[2] + 40]), ...SP.sconces.flatMap(([x, y]) => [[x - 8, y - 2], [x + 8, y - 2]])];
 // The camera: a critically damped spring (raid.js's follower), w*s capped so it never blows up.
 function spring() {
   let c = null;
@@ -1954,169 +1962,429 @@ function spring() {
     return { ...c };
   };
 }
-// Him, body units facing left (f -1) from where he is: up the drain's wall, a knee, up, the lever, the walk into his door. null while
-// he's down in the dark of the drain or gone.
-function lastCallBoss(t) {
-  const T = RO.T;
-  if (t < T.HAND - 300) return null;
+
+// ---------- What's behind his door: Area 4's bottle tunnel ----------
+// Dec 13 (Adrian: the stair down "doesn't fit our 2D", and Area 4 starts level, not down a hallway): basement.js's own bake of the
+// tunnel's first bays (the brick pier, a rack of bottle ends, its bulb), a little smaller for being further back, in the tunnel's own
+// dark (its AMBIENT) with the bulb's warmth; the reveal's shade round the edges. Baked once at the opening's size (speakeasy.js asks).
+const IN_X = 150;
+const IN_S = 0.82;
+let tunnelIn = null;
+function tunnelInside(w, h) {
+  if (tunnelIn?.w === w && tunnelIn.h === h) return tunnelIn.c;
+  const K = 6;
+  const span0 = w / IN_S;
+  const { c: src, box } = bakeBasement(2.2, IN_X - 20, IN_X + span0 + 20);
+  const c = canvas(Math.ceil(w * K), Math.ceil(h * K));
+  const g = c.getContext('2d');
+  g.scale(K, K);
+  g.save();
+  g.translate(0, h - 3);
+  g.scale(IN_S, IN_S);
+  g.translate(-IN_X, 0);
+  g.drawImage(src, box[0], box[1], box[2], box[3]);
+  g.restore();
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = 'rgb(128,100,82)';
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+  // The tunnel's first bulb (basement.js LAMPS[0]) just above the opening's crown: its pool on the pier and the rack, and on the flags.
+  const bx = (LAMPS[0][0] - IN_X) * IN_S;
+  light(g, '255,200,130', bx, 4, w * 0.95, 0.42, h * 0.7);
+  light(g, '255,190,120', bx, h - 4, w * 0.8, 0.22, 7);
+  g.fillStyle = hgrad(g, 0, w, [[0, 'rgba(0,0,0,.5)'], [0.22, 'rgba(0,0,0,0)'], [0.8, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.55)']]);
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = vgrad(g, 0, h * 0.3, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
+  g.fillRect(0, 0, w, h * 0.3);
+  tunnelIn = { c, w, h };
+  return c;
+}
+setDoorInside(tunnelInside);
+// The film's pictures built ahead (client.js, in a quiet moment of the fight): the room and the tunnel behind the door.
+export function warmRunOut() {
+  speakPic(PHONE ? 1.5 : 2.4, false, false);
+  const c = canvas(2, 2);
+  doorLeaf(c.getContext('2d'), ...SP.doorR, 1, 0.55);
+}
+
+// ---------- The beats ----------
+// Every beat from his flight (x0, y0, vx, vy: where the hit left him) and which lip (side 1 the drain's, -1 the cistern's).
+function runOutBeats(fl, side) {
+  const R = { side };
+  R.landX = side > 0 ? FLOOR.x + FLOOR.w - EDGE_IN : FLOOR.x + EDGE_IN;
+  if (fl && fl.y < FLOOR.y - 1) {
+    // Steps to come down to the floor's top on his own arc; across in that time to the lip, not past it.
+    const dy = FLOOR.y - fl.y;
+    R.steps = (-fl.vy + Math.sqrt(fl.vy * fl.vy + 2 * G_STEP * dy)) / G_STEP;
+    R.fly = clamp((R.steps / STEPS_PER_SEC) * 1000 / SLOW, FLY_MIN, FLY_MAX);
+    R.x0 = fl.x;
+    R.y0 = fl.y;
+    R.vy = fl.vy;
+    R.vx = (R.landX - fl.x) / R.steps;
+  } else R.fly = 0;
+  R.L = R.fly;
+  R.KNEE = R.L + TEETER_MS;
+  R.DOWN = R.KNEE + KNEE_MS;
+  R.LINE = R.DOWN + 900;
+  R.LINE_END = R.LINE + readMs(FOR_PARKER);
+  R.BRK = R.LINE_END + 250;
+  // His way out, played by the game's own moves (sim.js movePlayer on the fight's floors): off his knee, a jump and the double jump up
+  // toward the hanging beam, an air dash onto it, along it, a dash off its end toward his door, down by it. One state a game step.
+  R.ESC = R.BRK + 90;
+  R.path = escapePath(R.landX, side);
+  R.AT_DOOR = R.ESC + (R.path.length - 1) * STEP_MS;
+  R.dir = R.path.at(-1).f;
+  R.DOOR_GO = R.AT_DOOR - 140;
+  R.GONE = R.AT_DOOR + IN_MS;
+  // Your rounds: the game's pistol (a shot every 8 steps), from the breaker till he's through his door.
+  R.shots = [];
+  // The first as he springs off his knee, under him; none at him while he's still.
+  for (let at = R.ESC + 70; at < R.AT_DOOR + 160; at += SHOT_MS) R.shots.push(at);
+  R.YOU_GO = R.GONE + 380;
+  return R;
+}
+const STEP_MS = 1000 / STEPS_PER_SEC;
+const SHOT_MS = 8 * STEP_MS;
+// A round's flight on screen, and its streak's length.
+const TRACE_MS = 80;
+const TRACE_LEN = 70;
+// Through his door: the last of his dash carries him in, out of sight behind the jamb.
+const IN_MS = 300;
+const IN_D = 44;
+// You, through the same door at the end, and the black after you're gone.
+const YOU_IN_MS = 420;
+// The run he makes, with the keys a player would press: up onto the beam, then off it to his door. The game's dash waits for nothing here.
+function escapePath(x0, side) {
+  usePlatforms(RO_FLOORS.map(([a, b, top]) => ({ x: a, y: top, w: b - a })));
+  const BEAM = SPEAK_MAP_DEF.platforms[2];
+  const p = { id: 1, hero: SNIPER, h2: null, gun: PISTOL, x: x0, y: FLOOR.y, f: -side, vx: 0, vy: 0, g: true, j: 2, b: 0, dc: 0, ds: 0, i: 0, n: 0 };
+  const out = [{ x: p.x, y: p.y, f: p.f, ground: true, j: 2, dash: false, did: 0 }];
+  let up = true;
+  let airDash = false;
+  let offDash = false;
+  for (let n = 0; n < 150; n++) {
+    let k;
+    if (up) {
+      const tx = BEAM.x + BEAM.w / 2;
+      k = tx > p.x ? KEY.RIGHT : KEY.LEFT;
+      if (n === 0) k |= KEY.JUMP;
+      else if (!p.g && p.j === 1 && p.vy > -2 && !(p.b & KEY.JUMP)) k |= KEY.JUMP;
+      else if (!p.g && !p.j && p.vy > 0 && p.y < BEAM.y && Math.abs(tx - p.x) > BEAM.w / 2 - 10 && !airDash) {
+        k |= KEY.DASH;
+        airDash = true;
+      }
+      if (p.g && n > 2) up = false;
+    } else {
+      const dir = Math.sign(DOOR_MID - p.x) || 1;
+      k = dir > 0 ? KEY.RIGHT : KEY.LEFT;
+      const edge = dir > 0 ? BEAM.x + BEAM.w : BEAM.x;
+      if (p.g && Math.abs(p.y - BEAM.y) < 2 && Math.abs(edge - p.x) < 40 && !offDash) {
+        k |= KEY.DASH;
+        offDash = true;
+      }
+      if (p.g && Math.abs(p.y - FLOOR.y) < 2 && Math.abs(p.x - DOOR_MID) < 34) break;
+    }
+    p.dc = 0;
+    const did = movePlayer(p, k);
+    out.push({ x: p.x, y: p.y, f: p.f, ground: p.g, j: p.j, dash: p.ds > 0, did });
+  }
+  return out;
+}
+// Where he is on his way out at t (between game steps), and the state the game's body draws from.
+function escapeAt(R, t) {
+  const u = Math.max(0, (t - R.ESC) / STEP_MS);
+  const i = Math.min(R.path.length - 1, Math.floor(u));
+  const a = R.path[i];
+  const b = R.path[Math.min(R.path.length - 1, i + 1)];
+  const k = Math.min(1, u - i);
+  return { ...a, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, t: R.ESC + u * STEP_MS };
+}
+// Him at t, for the film's own body (the flight, the edge, his knee, and his last step through the door); null while the game's body has
+// him (the run out).
+function runOutBoss(t, R) {
+  const side = R.side;
+  const into = -side;
   const breath = Math.sin(t / 260) * 0.6;
-  const lip = (x, y) => [[x - (LIP - 6), F - y - 1], [x - (LIP + 3), F - y - 1]];
-  if (t < T.PULL) {
-    const y = mix(F + 90, F + 44, ease(span(t, T.HAND - 300, T.HAND)));
-    return { x: HANG_X, y, P: { ...stand(), face: 'angry' }, reach: lip(HANG_X, y) };
+  const kneel = { ...ST('kneel', 0), face: 'angry' };
+  if (t < R.L) {
+    const s = (t / R.fly) * R.steps;
+    return { x: R.x0 + R.vx * s, y: R.y0 + R.vy * s + 0.5 * G_STEP * s * s, f: into, P: { ...ST('hit', Math.min(5, Math.floor((t / R.fly) * 6))), face: 'angry' } };
   }
-  if (t < T.KNEE) {
-    const u = ease(span(t, T.PULL, T.KNEE));
-    const x = mix(HANG_X, KNEE_X, u);
-    const y = mix(F + 44, F, u);
-    return { x, y, P: { ...mixPose(stand(), ST('crouch', 1), u), face: 'angry' }, reach: u < 0.7 ? lip(x, y) : null };
+  if (t < R.KNEE) {
+    // Heels on the edge, his back to the drop: the game's windmill leaning back over it, wild at first, dying away as he catches it.
+    const T = ST('teeter', Math.floor((t - R.L) / (60 + 50 * span(t, R.L, R.KNEE))) % 10);
+    const calm = ease(span(t, R.L + 500, R.KNEE));
+    return { x: R.landX, y: FLOOR.y, f: into, P: { ...mixPose({ ...T, lean: -T.lean * 1.2 }, stand(breath), calm), face: 'angry' } };
   }
-  if (t < T.REACH) {
-    // On a knee, getting his breath; up slowly, a hand on the knee; his eyes on you.
-    const up = ease(span(t, T.RISE, T.UP));
-    const P = { ...mixPose(ST('crouch', 1), stand(breath), up), face: 'angry' };
-    if (t < T.UP) return { x: KNEE_X, y: F, P, reach: up < 0.8 ? [[6, mix(-10, -15, up)], [8, mix(-9, -15, up)]] : null };
-    // One step back, still facing you.
-    const u = span(t, T.UP, T.UP + 500);
-    const x = mix(KNEE_X, STAND_X, easeIO(u));
-    return { x, y: F, walkD: u > 0 && u < 1 ? KNEE_X - x : null, P: u > 0 && u < 1 ? undefined : P };
+  if (t < R.ESC) {
+    const u = ease(span(t, R.KNEE, R.DOWN));
+    const P = u < 1 ? mixPose(stand(breath), kneel, u) : { ...kneel, hy: kneel.hy + Math.sin(t / 340) * 0.6 };
+    return { x: R.landX, y: FLOOR.y, f: into, P: { ...P, face: 'angry' } };
   }
-  if (t < T.LEVER + 200) {
-    // The near hand up to the handle without looking at it, then down with it.
-    const tip = (u) => {
-      const [tx, ty] = leverTip(u);
-      return [STAND_X - tx, ty - F];
-    };
-    const u = ease(span(t, T.REACH, T.REACH + 380));
-    const pull = easeIn(span(t, T.LEVER - 110, T.LEVER));
-    const [hx, hy] = tip(pull);
-    const near = u < 1 ? [mix(7.4, hx, u), mix(-16.6, hy, u)] : [hx, hy];
-    return { x: STAND_X, y: F, P: { ...stand(breath * 0.6), lean: -0.06 * u + 0.1 * pull, face: 'cold' }, reach: [[-1.5, -15], near] };
-  }
-  // Into his door while it turns, gone by the dark.
-  const u = span(t, T.LEVER + 200, T.LEVER + 1300);
-  const x = mix(STAND_X, DOOR_MID, easeIO(u));
-  return { x, y: F, walkD: STAND_X - x, P: u < 1 ? undefined : stand(), alpha: 1 - span(t, T.LEVER + 1150, T.LEVER + 1450) };
+  if (t < R.AT_DOOR) return null;
+  // Through the door he's burst open: on along the tunnel, a little smaller for being further in, behind the jamb.
+  const u = span(t, R.AT_DOOR, R.GONE);
+  const end = R.path.at(-1);
+  return { x: end.x + R.dir * IN_D * easeOut(u), y: FLOOR.y - 2 * u, f: R.dir, walkD: IN_D * u, run: true, k: 1 - 0.1 * ease(u), inDoor: true };
 }
-// You: walk in with the pistol on him; hold; one round into the dark; the run for his door.
-function lastCallYou(t) {
-  const T = RO.T;
-  if (t < T.PULL) return { x: YOU_A, aim: 0.15 };
-  if (t < T.KNEE + 600) {
-    const u = span(t, T.PULL, T.KNEE + 600);
-    const x = mix(YOU_A, YOU_B, easeIO(u));
-    return { x, walkD: u > 0 && u < 1 ? x - YOU_A : null, aim: 0 };
-  }
-  if (t < T.RUN) return { x: YOU_B, aim: 0, fire: t > T.SHOT && t < T.SHOT + 90 };
-  return { x: mix(YOU_B, RUN_TO, easeIn(span(t, T.RUN, T.END))), run: true, aim: 0 };
+// Where a round that misses him ends: on along its line from the muzzle to the far wall, the floor or the ceiling, whichever is first.
+function roundEnd(mx, my, tx, ty) {
+  const dx = tx - mx;
+  const dy = ty - my;
+  const L = Math.hypot(dx, dy) || 1;
+  const ux = dx / L;
+  const uy = dy / L;
+  let s = 900;
+  if (ux > 0.01) s = Math.min(s, (SP.WR[0] - mx) / ux);
+  if (ux < -0.01) s = Math.min(s, (SP.gap1[0] - mx) / ux);
+  if (uy > 0.01) s = Math.min(s, (FLOOR.y - 1 - my) / uy);
+  if (uy < -0.01) s = Math.min(s, (SP.CROWN + 40 - my) / uy);
+  return [mx + ux * s, my + uy * s];
 }
-export function createRunOut(name, onDone) {
-  // The fight's record plays on into the film (client.js keeps it) and dies with the power.
+// Him in front of his lit doorway: drawn once into a small canvas and darkened over himself (source-atop), so only the light behind
+// him shapes him. Reused, never made per frame unless the sharpness changes.
+let silC = null;
+function backlit(k, draw, a) {
+  const W0 = 70;
+  const H0 = 84;
+  k = Math.round(Math.min(4, Math.max(1, k)) * 4) / 4;
+  if (!silC || silC.k !== k) {
+    silC = canvas(Math.ceil(W0 * k), Math.ceil(H0 * k));
+    silC.k = k;
+  }
+  const c = silC.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  c.clearRect(0, 0, silC.width, silC.height);
+  c.setTransform(k, 0, 0, k, (W0 / 2) * k, (H0 - 8) * k);
+  draw(c);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = `rgba(16,10,7,${a})`;
+  c.fillRect(0, 0, silC.width, silC.height);
+  c.globalCompositeOperation = 'source-over';
+  return { c: silC, l: -W0 / 2, t: -(H0 - 8), w: W0, h: H0 };
+}
+// No gun in his hands: he lost it in the fight (the film's body never has one).
+const BOSS_GAME = { hero: MAFIA, boss: true, color: MAFIA_RED, isMe: false, label: '', noGun: true };
+export function createRunOut(name, onDone, _diff, _how, from = null) {
+  // The fight's record plays on into the film (client.js keeps it) and fades with the power.
   const S = base(onDone, false, true);
-  const T = RO.T;
   const cam = spring();
+  // Dev `&lip=l`: the cistern's side. With no fight before it, a knock-back of the dev's own.
+  const devL = !from && RO_DEV.lip === 'l';
+  const fl = from?.fling ?? (from ? null : devL ? { x: 300, y: FLOOR.y - 26, vx: -6, vy: -5 } : { x: 730, y: FLOOR.y - 26, vx: 6, vy: -5 });
+  const bx = fl?.x ?? from?.bx ?? FLOOR.x + FLOOR.w - EDGE_IN;
+  const side = fl && Math.abs(fl.vx) > 0.5 ? Math.sign(fl.vx) : bx > FLOOR.x + FLOOR.w / 2 ? 1 : -1;
+  const R = runOutBeats(fl, side);
+  const me = { x: from?.you?.x ?? (devL ? 560 : 520), y: from?.you?.y ?? F, f: from?.you?.f ?? side };
+  const you = gameYou(RO_FLOORS);
+  const him = gameBody(1, BOSS_GAME);
+  const subs = [{ who: name, text: FOR_PARKER, at: R.LINE, dur: readMs(FOR_PARKER) }];
+  let blackAt = -1;
   let flashAt = -1e9;
-  function shot(t) {
-    if (t < T.KNEE) return [{ x: 740, y: F - 40, z: 2.6 }, 600];
-    if (t < T.LEVER) return [{ x: 612, y: F - 48, z: 2.2 }, 1400];
-    if (t < T.SHOT + 300) return [{ x: 640, y: F - 46, z: 2.25 }, 1800];
-    return [{ x: 680, y: F - 44, z: 2.5 }, 2600];
-  }
+  let round = null;
+  let youIn = -1;
+  let c0 = null;
+  // You: still where you stood (the game's own slowdown if you were moving), the pistol on him, turning with him as he goes; then after
+  // him through his door.
+  const move = (t, fdt) => {
+    if (youIn >= 0) return;
+    const k = t >= R.YOU_GO ? (DOOR_MID > me.x ? KEY.RIGHT : KEY.LEFT) : 0;
+    you.step(me, fdt, k, 0);
+    if (!k) you.face(Math.sign((t < R.ESC ? R.landX : t < R.AT_DOOR ? escapeAt(R, t).x : DOOR_MID) - me.x) || side);
+    // At the opening you go in, as he did.
+    if (k && Math.abs(me.x - DOOR_MID) < 16) youIn = t;
+  };
   return {
     frame(g, view, q, keys, now) {
       if (S.done) return 'play';
       const dt = S.begin(g, view, q, keys, now);
       if (dt < 0) return 'play';
-      if (RO_DEV.at && S.t === 0) S.t = S.clock = RO_DEV.at;
+      if (RO_DEV.at && S.t === 0) {
+        for (let u = 0; u < RO_DEV.at; u += 16) move(u, 16);
+        S.t = S.clock = S.quiet = RO_DEV.at;
+      }
       const fdt = RO_DEV.hold ? 0 : dt;
       S.t += fdt;
       S.clock += fdt;
       const t = S.t;
       S.bits.step(dt);
       S.K.decay(dt);
-      S.once('mtalk', 0, () => setSongLevel(0.8, 0.7));
-      S.once('grip', T.HAND, () => (play('scuff'), play('thud')));
-      S.once('haul', T.PULL + 200, () => play('cloth'));
-      S.once('knee', T.KNEE, () => play('step'));
-      [0, 900].forEach((d, i) => S.once(`yst${i}`, T.PULL + 200 + d, () => play('step')));
-      S.once('rise', T.RISE + 300, () => play('cloth'));
-      S.once('lever', T.LEVER, () => {
-        play('lever');
-        play('breaker');
-        S.K.kick(0.2);
-        // The power goes and the music with it: the record bends down and out (setMusicRate on a fading song).
-        setSong('none', 0, 0.6);
-        setMusicRate(0.5);
-      });
-      [90, 430, 900].forEach((d, i) => S.once(`buzz${i}`, T.LEVER + d, () => play('buzz')));
-      S.once('pop', T.LEVER + 1320, () => play('bulb'));
-      [300, 700, 1050].forEach((d, i) => S.once(`bst${i}`, T.LEVER + d, () => play('step')));
-      S.once('turn', T.LEVER + 500, () => play('grind'));
-      S.once('fire', T.SHOT, () => {
-        play('shot');
-        S.K.kick(0.25);
-        flashAt = T.SHOT;
-      });
-      S.once('ric', T.SHOT + 50, () => {
-        play('ricochet');
-        S.bits.burst('spark', STAND_X - 4, F - 27, 10, { v: 90, g: 400, life: 500 });
-      });
-      [0, 240, 450, 640, 820].forEach((d, i) => S.once(`run${i}`, T.RUN + 120 + d, () => play('step')));
-      if (t >= T.END) {
+      // The fight's lens, as a film camera: the same middle, its zoom over the film's frame scale (client.js speakCam, lastLens).
+      if (!c0) {
+        const L = from?.lens;
+        c0 = L && S.K.B ? { x: L.l + L.w / (2 * L.z), y: L.t + L.h / (2 * L.z), z: L.z / S.K.B.s } : { x: (me.x + bx) / 2, y: F - 50, z: 1.8 };
+        cam(c0, 1000, 0);
+      }
+      move(t, fdt);
+      if (youIn >= 0 && blackAt < 0) blackAt = youIn + YOU_IN_MS - 150;
+      if (blackAt < 0 && t > R.YOU_GO + 2600) blackAt = t;
+      if (blackAt >= 0 && t >= blackAt + 700) {
         S.finish();
         return 'play';
       }
-      const you = lastCallYou(t);
-      const [target, tau] = shot(t);
-      S.K.camera(g, cam(target, tau, dt), S.clock, 0);
-      const doorU = doorAt(t);
-      const lever = easeIn(span(t, T.LEVER - 110, T.LEVER));
-      const flash = Math.max(0, 1 - (t - flashAt) / 180);
-      drawRoom(g, S.K, S.clock, { door: doorU, lever });
+      const b = runOutBoss(t, R);
+      const e = t >= R.ESC && t < R.AT_DOOR ? escapeAt(R, t) : null;
+      const hx = b?.x ?? e?.x ?? R.landX;
+      // Sound.
+      S.once('mtalk', 0, () => setSongLevel(0.8, 0.7));
+      if (R.fly) S.once('hit', 30, () => play('cloth'));
+      S.once('land', R.L, () => {
+        play('thud');
+        play('scuff');
+        S.K.kick(0.14);
+        S.bits.burst('chip', R.landX + side * 7, F + 1, 8, { v: 40, g: 520, life: 1000 });
+      });
+      S.once('grit', R.L + 520, () => {
+        play('scuff');
+        S.bits.burst('chip', R.landX + side * 7, F + 1, 4, { v: 30, g: 520, life: 900 });
+      });
+      S.once('knee', R.KNEE + KNEE_MS - 80, () => play('thud'));
+      S.once('brk', R.BRK, () => {
+        play('breaker');
+        play('bulb');
+        S.K.kick(0.1);
+        // The power goes and the music fades with it (a fade, never a bend: docs/mix.md).
+        setSong('none', 0, 1.6);
+      });
+      // His moves' own sounds, as the game's bodies make them.
+      R.path.forEach((s, i) => {
+        if (!s.did) return;
+        const at = R.ESC + i * STEP_MS;
+        if (s.did & DID.JUMP) S.once(`ej${i}`, at, () => play('hop'));
+        if (s.did & DID.JUMP2) S.once(`ek${i}`, at, () => play('hop2'));
+        if (s.did & DID.DASH) S.once(`ed${i}`, at, () => play('dash'));
+        if (s.did & DID.LAND) S.once(`el${i}`, at, () => play('gritland'));
+      });
+      // Your rounds: each at where he is or a beat behind him; he's past it, over it, or dashing through it (the game's dash lets rounds
+      // through). A tracer gone the moment it lands, a spark there.
+      R.shots.forEach((at, i) =>
+        S.once(`s${i}`, at, () => {
+          play('shot');
+          you.shot();
+          S.K.kick(0.12);
+          flashAt = at;
+          const mx = me.x + me.f * 17;
+          const my = me.y - 24;
+          let tx;
+          let ty;
+          if (at >= R.AT_DOOR) [tx, ty] = [R.dir > 0 ? SP.doorR[1] + 2 : SP.doorR[0] - 2, F - 44];
+          else {
+            const now0 = escapeAt(R, at);
+            const was = escapeAt(R, at - (now0.dash ? 0 : 120));
+            [tx, ty] = [was.x, was.y - (now0.dash ? 20 : now0.ground ? 30 : 6)];
+          }
+          const [ex, ey] = at >= R.AT_DOOR ? [tx, ty] : roundEnd(mx, my, tx, ty);
+          round = { at, mx, my, ex, ey };
+          S.bits.burst('spark', ex, ey, 8, { v: 80, g: 420, life: 380 });
+        }),
+      );
+      R.shots.forEach((at, i) => S.once(`r${i}`, at + 70, () => i % 2 || play('ricochet')));
+      S.once('door', R.DOOR_GO, () => {
+        play('thud');
+        play('grind');
+        S.K.kick(0.12);
+      });
+      for (let i = 0; i < 6; i++) S.once(`ys${i}`, R.YOU_GO + 140 + i * 220, () => play('step'));
+      // The camera: the fight's lens, then with him through the air; on him at the edge; the two of you while he kneels, a slow push for
+      // the line; wide for his way out, the beam in it; his door; after you at the end. Spring moves only, no handheld.
+      const pair = (a, c, pad, lo, hi) => ({ x: (a + c) / 2, z: clamp(DW / (Math.abs(a - c) + pad), lo, hi) });
+      let target;
+      let tau;
+      if (t < Math.min(250, R.L)) [target, tau] = [c0, 1000];
+      else if (t < R.L) [target, tau] = [{ x: mix(c0.x, hx, 0.6), y: F - 52, z: Math.max(c0.z, 2.1) }, 800];
+      else if (t < R.DOWN) [target, tau] = [{ x: mix(R.landX, me.x, 0.18), y: F - 46, z: 2.6 }, 1100];
+      else if (t < R.LINE) {
+        const p = pair(me.x, R.landX, 240, 1.4, 2.4);
+        [target, tau] = [{ x: p.x, y: F - 44, z: p.z }, 1500];
+      } else if (t < R.BRK) {
+        const p = pair(me.x, R.landX, 240, 1.4, 2.4);
+        [target, tau] = [{ x: mix(p.x, R.landX, 0.25), y: F - 44, z: p.z + 0.3 }, 3000];
+      } else if (t < R.GONE) {
+        // Up to the top of his double jump (about 160 over the floor) and the beam, his lip, you and his door all in it.
+        const xs = [R.landX, me.x, DOOR_MID, 515];
+        const p = pair(Math.min(...xs), Math.max(...xs), 360, 1.15, 1.6);
+        [target, tau] = [{ x: p.x, y: F - 110, z: p.z }, 900];
+      } else [target, tau] = [{ x: mix(me.x, DOOR_MID, 0.6), y: F - 48, z: 2.3 }, 1300];
+      const c = cam(target, tau, dt);
+      S.K.camera(g, c, S.clock, 0);
+      const power = t < R.BRK ? 1 : 0;
+      const doorU = easeOut(span(t, R.DOOR_GO, R.DOOR_GO + 260));
+      const flash = Math.max(0, 1 - (t - flashAt) / 140);
+      drawRoom(g, S.K, S.clock, { door: doorU, power });
       drawBodies(g, S.K.px);
       drawWingChair(g, SP.bossChair, 1);
       drawWingChair(g, SP.euanChair, -1);
-      // Him.
-      const b = lastCallBoss(t);
-      if (b && (b.alpha ?? 1) > 0) {
-        g.save();
-        g.globalAlpha = b.alpha ?? 1;
-        bossStood(g, b.x, b.y, -1, { t: S.clock, pose: b.P, walkD: b.walkD, face: b.P?.face ?? 'cold', reach: b.reach });
-        g.restore();
-        if (b.y > F) {
-          g.fillStyle = vgrad(g, F + 14, F + 70, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.95)']]);
-          g.fillRect(SP.gap2[0], F + 14, SP.gap2[1] - SP.gap2[0], 120);
-        }
-      }
-      // You.
-      const P = !you.run && you.walkD == null ? { ...stand(Math.sin(S.clock / 700) * 0.5), face: 'cold' } : undefined;
-      hero(g, you.x, F, { f: 1, P, walkD: you.run ? you.x + 30 : you.walkD, run: you.run, aim: you.aim, face: 'cold', st: KIT }, S.clock);
-      // The dark over all of it, lifted for a moment by your muzzle flash.
-      const dark = Math.max(0, darkAt(t) - 0.5 * flash);
+      const drawHim = (gg, x, y) => bossStood(gg, x, y, b.f, { t: S.clock, pose: b.P, walkD: b.walkD, run: b.run, face: b.P?.face ?? 'cold', reach: b.reach });
+      if (b && !b.inDoor) drawHim(g, b.x, b.y);
+      if (e) him(g, e, escapeAt(R, t - STEP_MS), e.t);
+      if (youIn < 0) you.draw(g, me, S.clock);
+      // Full black from the breaker (Adrian), lit by each muzzle flash; a little less once his door's open, so you're seen going to it.
+      const base0 = t < R.BRK ? 0 : DARK * easeOut(span(t, R.BRK, R.BRK + 90)) - 0.1 * span(t, R.GONE, R.GONE + 500);
+      const dark = Math.max(0, base0 - 0.5 * flash);
       if (dark > 0) {
         g.save();
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.fillStyle = `rgba(2,3,6,${dark.toFixed(3)})`;
         g.fillRect(0, 0, g.canvas.width, g.canvas.height);
         g.restore();
-        // The one thing left to see: his door standing open, the stair's lamp spilling out of it and over the floor in front.
-        if (doorU > 0) {
-          const k = (dark / DARK) * doorU;
+        // The filaments glowing a moment as they cool.
+        const ember = 1 - span(t, R.BRK, R.BRK + 1400);
+        if (ember > 0) for (const [ex, ey] of EMBERS) light(g, '255,120,50', ex, ey, 5, 0.5 * ember * ember, 3);
+      }
+      // A round's tracer: a short streak flying from the muzzle to where it lands, gone there (2D gunfights, Dec 6).
+      if (round && t - round.at < TRACE_MS) {
+        const u = (t - round.at) / TRACE_MS;
+        const L = Math.hypot(round.ex - round.mx, round.ey - round.my) || 1;
+        const head = Math.min(1, u * 1.15);
+        const tail = Math.max(0, head - TRACE_LEN / L);
+        line(g, 'rgba(255,232,180,.85)', 0.9, [[mix(round.mx, round.ex, tail), mix(round.my, round.ey, tail)], [mix(round.mx, round.ex, head), mix(round.my, round.ey, head)]]);
+      }
+      // His door: Area 4's tunnel lit behind it, the light out over the floor in front; him, then you, shaped against it going in.
+      if (doorU > 0) {
+        const k2 = dark > 0 ? (base0 / DARK) * doorU : 0;
+        if (k2 > 0) {
           g.save();
-          g.globalAlpha = k;
-          doorLeaf(g, ...SP.doorR, doorU, 0.55);
+          g.globalAlpha = k2;
+          doorLeaf(g, ...SP.doorR, doorU, 0.4);
           g.restore();
-          light(g, '255,206,140', DOOR_MID, F - 34, 34, 0.5 * k, 46);
-          light(g, '255,196,120', DOOR_MID, F + 3, 70, 0.26 * k, 9);
+          light(g, '255,200,135', DOOR_MID, F - 34, 36, 0.42 * k2, 48);
+          light(g, '255,192,120', DOOR_MID, F + 3, 80, 0.3 * k2, 10);
+        }
+        const inDoor = (draw, x, y, kk, a) => {
+          const s = backlit(S.K.B.a * c.z, draw, a);
+          g.save();
+          g.beginPath();
+          g.rect(SP.doorR[0] + 3, SP.doorR[2] + 2, SP.doorR[1] - SP.doorR[0] - 9, F - SP.doorR[2]);
+          g.clip();
+          g.globalAlpha = doorU;
+          g.drawImage(s.c, x + s.l * kk, y + s.t * kk, s.w * kk, s.h * kk);
+          g.restore();
+        };
+        if (b?.inDoor && t < R.GONE) inDoor((gg) => drawHim(gg, 0, 0), b.x, b.y, b.k ?? 1, 0.55);
+        else if (e && t >= R.DOOR_GO) {
+          const pv = escapeAt(R, t - STEP_MS);
+          inDoor((gg) => him(gg, { ...e, x: 0, y: 0 }, { ...pv, x: pv.x - e.x, y: pv.y - e.y }, e.t), e.x, e.y, 1, 0.75);
+        }
+        if (youIn < 0 && Math.abs(me.x - DOOR_MID) < 50) inDoor((gg) => (gg.translate(-me.x, -me.y), you.draw(gg, me, S.clock)), me.x, me.y, 1, 0.6);
+        if (youIn >= 0 && t < youIn + YOU_IN_MS) {
+          const u = span(t, youIn, youIn + YOU_IN_MS);
+          const yx = me.x + me.f * IN_D * u;
+          inDoor((gg) => (gg.translate(-me.x, -me.y), you.draw(gg, me, S.clock)), yx, me.y - 2 * u, 1 - 0.1 * ease(u), 0.6);
         }
       }
-      if (you.fire) {
-        light(g, '255,230,170', you.x + 24, F - 26, 26, 1);
-        line(g, 'rgba(255,230,170,.6)', 0.8, [[you.x + 28, F - 26.5], [STAND_X - 4, F - 27]]);
+      // Your muzzle flash: it lights what's near.
+      if (flash > 0.3) {
+        const mx = me.x + me.f * 17;
+        light(g, '255,230,170', mx, me.y - 24, 26, flash);
+        light(g, '255,214,150', mx, me.y - 20, 170, 0.45 * flash, 100);
       }
       S.bits.draw(g);
-      const black = clamp01((t - (T.END - 700)) / 650);
-      S.K.post(g, view, { black, bars: 1, vig: 0.9, grain: 0.05, flash: 0.3 * flash });
+      const black = blackAt >= 0 ? clamp01((t - blackAt) / 650) : 0;
+      const dk = dark / DARK;
+      S.K.post(g, view, { black, bars: 1, vig: 0.9 + 0.1 * dk, grain: 0.05 + 0.02 * dk, flash: 0.04 * flash, flashRgb: '255,214,160' });
+      S.subs(g, view, subs);
       return 'play';
     },
     skip: () => S.finish(),
@@ -3271,11 +3539,14 @@ export function createLedge(name, onDone) {
       laserOn = !!b?.gun && !!lw;
       if (laserOn) {
         const m = muzzleAt(b);
-        const to = [y?.x ?? Y_STOP, (y?.y ?? 0) - 24];
+        // Dec 12 (Adrian): straight out of his barrel; the dot only where it meets you.
+        const [ex, ey, hit] = laserRay(m, [Math.cos(b.aim) * Math.sign(b.f || 1), Math.sin(b.aim)], [[y?.x ?? Y_STOP, (y?.y ?? 0) - 24, 14]]);
         const on = span(t, lw[0], lw[0] + 80);
-        line(g, `rgba(255,60,50,${0.5 * on})`, 0.6, [m, to]);
-        light(g, '255,70,60', to[0], to[1], 4, 0.9 * on);
-        oval(g, `rgba(255,120,110,${on})`, to[0], to[1], 0.9, 0.9);
+        line(g, `rgba(255,60,50,${0.5 * on})`, 0.6, [m, [ex, ey]]);
+        if (hit) {
+          light(g, '255,70,60', ex, ey, 4, 0.9 * on);
+          oval(g, `rgba(255,120,110,${on})`, ex, ey, 0.9, 0.9);
+        }
       }
       // His rounds in the slow motion: the slug, the air it tears, its wake (drawRound).
       for (const r of rounds) {

@@ -14,6 +14,7 @@
 // Mine: every number.
 import { DASH_STEPS, GUNS, KEY, MAX_RUN, PH, PW, RIFLE } from './sim.js';
 import { BAY, BAY_DOWN, BAY_DECKS, BAY_JUNK, CABLES, DECK_CREAK, JUNK, GFORK, MEN, RUNNER, SILL, SWING, dockFloor } from './clockmap.js';
+import { JUMP_OFF } from './mechhook.js';
 
 const HUMAN = 0;
 const G = 1.6;
@@ -112,8 +113,11 @@ export function createGarage({ game, me, keys }) {
   let on = -1;
   let r = 0;
   let cab = [];
-  // The J that let go, kept from the game till it's let go.
-  let jLock = false;
+  // The keys that let go (J, jump, Down, dash: `LET_GO`), kept from the game till they're let go; the cable you dropped from, which
+  // can't take you again till you land (you fall along it).
+  let jLock = 0;
+  let dropped = -1;
+  const LET_GO = KEY.SHOOT | KEY.JUMP | KEY.DOWN | KEY.DASH;
   const onHook = () => on;
   // The forklift: x its middle, v its speed, lift the forks' height, y its floor (down positive), vy its fall; its body: p the pitch
   // (nose down positive) and pv, b the hop over its floor (up negative) and bv, m the mast's swing and mv.
@@ -155,6 +159,7 @@ export function createGarage({ game, me, keys }) {
 
   function put() {
     on = -1;
+    dropped = -1;
     cab = CABLES.map(() => ({ th: 0, w: 0, cd: 0 }));
     awake = false;
     end = null;
@@ -189,14 +194,18 @@ export function createGarage({ game, me, keys }) {
     fx('grab', me.x, me.y - SWING.hand, 1);
     wake();
   }
-  function letGo() {
+  // Dec 12 (Adrian: W on a cable dropped him): Space or W jumps off it, as off Mech William's hooks (mechhook.js JUMP_OFF); J, Down, dash
+  // just let go.
+  function letGo(k) {
     const s = cab[on];
     const v = s.w * r;
-    Object.assign(me, { ro: 0, vx: v * Math.cos(s.th), vy: -v * Math.sin(s.th), g: false, j: 1 });
+    const vy = -v * Math.sin(s.th);
+    Object.assign(me, { ro: 0, vx: v * Math.cos(s.th), vy: k & KEY.JUMP ? Math.min(vy, JUMP_OFF) : vy, g: false, j: 1 });
     s.cd = 12;
     fx('letgo', me.x, me.y, me.f, HUMAN);
+    dropped = on;
     on = -1;
-    jLock = true;
+    jLock = k & LET_GO;
   }
   function swing(dir, press) {
     const c = CABLES[on];
@@ -220,7 +229,7 @@ export function createGarage({ game, me, keys }) {
     if (r < c.L) r = Math.min(c.L, r + SWING.slide);
     if (s.w) me.f = s.w > 0 ? 1 : -1;
     hang(on);
-    if (press) letGo();
+    if (press) letGo(press);
   }
   // Free cables sway back to rest.
   function moveCables() {
@@ -234,10 +243,11 @@ export function createGarage({ game, me, keys }) {
   }
   // In the air, touching a cable: you hold on (hands, chest or knees against it).
   function tryGrab() {
+    if (me.g) dropped = -1;
     if (me.g || on >= 0 || me.ro) return;
     for (let k = 0; k < CABLES.length; k++) {
       const s = cab[k];
-      if (s.cd) continue;
+      if (s.cd || k === dropped) continue;
       const c = CABLES[k];
       const sx = Math.sin(s.th);
       const sy = Math.cos(s.th);
@@ -615,8 +625,8 @@ export function createGarage({ game, me, keys }) {
     // the way), then nothing till the room is yours; in the grate's drop nothing.
     keys(k) {
       if (px === null) return k;
-      if (jLock && !(k & KEY.SHOOT)) jLock = false;
-      const mine = on >= 0 ? 0 : k & ~(jLock ? KEY.SHOOT : 0);
+      jLock &= k;
+      const mine = on >= 0 ? 0 : k & ~jLock;
       if (down || grate !== null) return 0;
       if (end && !end.over) {
         if (me.x > X(DOOR + STOP_PAST)) return 0;
@@ -644,8 +654,8 @@ export function createGarage({ game, me, keys }) {
         moveMen();
         return down.t >= DOWN_T + OVER_T ? retry() : null;
       }
-      // On a cable: A/D pumps, J lets go. Your first cable wakes the room.
-      if (on >= 0) swing((k & KEY.RIGHT ? 1 : 0) - (k & KEY.LEFT ? 1 : 0), !!(fresh & KEY.SHOOT));
+      // On a cable: A/D pumps, J, jump, Down or dash lets go. Your first cable wakes the room.
+      if (on >= 0) swing((k & KEY.RIGHT ? 1 : 0) - (k & KEY.LEFT ? 1 : 0), fresh & LET_GO);
       else {
         tryGrab();
         if (end === null && ((fresh & KEY.SHOOT && zone()) || me.x >= X(BAY.throwBy))) startEnd();

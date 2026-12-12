@@ -35,15 +35,47 @@ const body = { a: 0, v: 0 };
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
-function reset() {
-  chains = hooks.map(([x, top, L]) => {
-    const C = L - HK;
-    return Array.from({ length: N }, (_, i) => {
-      const y = top + (C * i) / (N - 1);
-      return { x, y, px: x, py: y };
-    });
+// A rope of N points hanging straight down C from (x, top).
+export const newRope = (x, top, C) =>
+  Array.from({ length: N }, (_, i) => {
+    const y = top + (C * i) / (N - 1);
+    return { x, y, px: x, py: y };
   });
+function reset() {
+  chains = hooks.map(([x, top, L]) => newRope(x, top, L - HK));
 }
+// One rope's 120ths (Dec 12: the Garage's cables hang on it too, garage.js): its end pulled toward `pull` (null: held by `pins`), the
+// links relaxed to C, then drawn toward the straight line from (x, top) to its end, taut when held.
+export function ropeStep(pts, x, top, C, pins, pull, subs) {
+  const k0 = pull ? TAUT.free : TAUT.held;
+  for (let s = 0; s < subs; s++) {
+    if (pull) {
+      const e = pts[N - 1];
+      e.x += (pull[0] - e.x) * PULL;
+      e.y += (pull[1] - e.y) * PULL;
+    }
+    relax(pts, (C / (N - 1)) * SLACK, pins);
+    const e = pts[N - 1];
+    for (let i = 1; i < N - 1; i++) {
+      const u = i / (N - 1);
+      const p = pts[i];
+      p.x += (x + (e.x - x) * u - p.x) * k0;
+      p.y += (top + (e.y - top) * u - p.y) * k0;
+    }
+  }
+}
+// The pins for a rope held at r down it (hands at its end once r reaches C, less `hook` for a hook under the hands).
+export function ropePins(x, top, C, th, r, hook = 0) {
+  const sx = Math.sin(th);
+  const sy = Math.cos(th);
+  const hx = x + sx * r;
+  const hy = top + sy * r;
+  const pins = new Map([[0, [x, top]]]);
+  if (r >= C + hook - 3) pins.set(N - 1, [hx - sx * hook, hy - sy * hook]);
+  else pins.set(Math.max(1, Math.min(N - 1, Math.round(((N - 1) * r) / C))), [hx, hy]);
+  return pins;
+}
+export const ROPE_SUB = SUB;
 
 // One 120th of a second: links fall and coast, then are pulled back to length; pins hold their spots.
 function relax(pts, rest, pins) {
@@ -95,35 +127,16 @@ function stepChains(hk, was, mix, now, off) {
     const sx = Math.sin(th);
     const sy = Math.cos(th);
     const pts = chains[k];
-    const pins = new Map([[0, [x, top]]]);
+    let pins = new Map([[0, [x, top]]]);
     let pull = [x + sx * C, top + sy * C];
     if (hk.on === k) {
       const r = (same ? lerp(was.r, hk.r, mix) : hk.r) / 10;
-      const hx = x + sx * r;
-      const hy = top + sy * r;
-      held = { k, x: hx + off[0], y: hy + off[1], th };
+      held = { k, x: x + sx * r + off[0], y: top + sy * r + off[1], th };
       // On the hook: its shackle just over your hands. Still sliding down: your hands on the chain, the hook hanging below them.
-      if (r >= L - 3) pins.set(N - 1, [hx - sx * HK, hy - sy * HK]);
-      else pins.set(Math.max(1, Math.min(N - 1, Math.round(((N - 1) * r) / C))), [hx, hy]);
+      pins = ropePins(x, top, C, th, r, HK);
       pull = null;
     }
-    for (let s = 0; s < subs; s++) {
-      if (pull) {
-        const e = pts[N - 1];
-        e.x += (pull[0] - e.x) * PULL;
-        e.y += (pull[1] - e.y) * PULL;
-      }
-      relax(pts, (C / (N - 1)) * SLACK, pins);
-      // Toward the straight line from the trolley to the chain's end (or your hands).
-      const e = pts[N - 1];
-      const k0 = hk.on === k ? TAUT.held : TAUT.free;
-      for (let i = 1; i < N - 1; i++) {
-        const u = i / (N - 1);
-        const p = pts[i];
-        p.x += (x + (e.x - x) * u - p.x) * k0;
-        p.y += (top + (e.y - top) * u - p.y) * k0;
-      }
-    }
+    ropeStep(pts, x, top, C, pins, pull, subs);
   });
   // The body trails the chain at your hands on a spring: a little behind on the way, swinging through at each turn.
   if (held) {

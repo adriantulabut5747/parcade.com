@@ -472,7 +472,6 @@ export function mossriseEntrance(stop, you, boss, card, met, name) {
     }
   };
   const ft = (now) => (start === null ? 0 : holdAt !== null ? holdAt : now - start - held);
-  const cardAge = (now) => (holdAt !== null ? now - holdFrom : done.has('card') ? CARD_MS : 0);
   const heave = (s) => (s < T.HEAVE ? (s > T.CRACK ? 1.4 * Math.sin((s - T.CRACK) / 37) * span(s, T.CRACK, T.HEAVE) : 0) : HEAVE * easeOut(span(s, T.HEAVE, T.HEAVE + 380)) + Math.sin((s - T.HEAVE) / 23) * 1.2 * (1 - span(s, T.HEAVE + 300, T.BREAK)));
   const broken = (s) => s >= T.BREAK;
   const hover = (s, k) => FY - HEAVE - 6 * easeOut(span(s, T.BREAK, T.BREAK + 700)) + 1.8 * Math.sin((s - T.BREAK) / 640 + k * 1.7) * span(s, T.BREAK + 400, T.BREAK + 1200);
@@ -737,9 +736,9 @@ export function mossriseEntrance(stop, you, boss, card, met, name) {
     if (s < T.LOOKUP + 200) return [{ x: HIM[0] - 40, y: HIM[1] - 64, z: 2.2 }, 900];
     if (s < T.LOOKDN) return [{ x: HIM[0] - 34, y: HIM[1] - 92, z: 2.1 }, 1300];
     if (s < T.WIDE) return [{ x: HIM[0] - 26, y: HIM[1] - 58, z: mix(2.3, 2.6, span(s, T.LOOKDN, T.CARD)) }, 900];
-    // The face-off: a fixed shot on whoever speaks, a slow glide between (client.js tells who, `speaking`).
-    if (s >= T.END && talkBy === 'you') return [{ x: y.x + 70, y: y.y - 52, z: 1.75 }, 1500];
-    if (s >= T.END && talkBy === 'him') return [{ x: HIM[0] - 70, y: HIM[1] - 56, z: 1.75 }, 1500];
+    // The face-off. Dec 12 (Adrian: the camera going to him, then you, line after line, was slow and unprofessional): one wide
+    // two-shot of you both, held through every line, a slow push in; no moves between lines.
+    if (s >= T.END && talkBy) return [{ x: (y.x + HIM[0]) / 2, y: (y.y + HIM[1]) / 2 - 50, z: mix(1.12, 1.2, ease(span(s, T.END, T.END + 14000))) }, 2400];
     return [home(), 1500];
   }
 
@@ -834,78 +833,6 @@ export function mossriseEntrance(stop, you, boss, card, met, name) {
       }
     }
     g.restore();
-  }
-  // ---------- The card ----------
-  const at0 = LIST.findIndex((l) => l[2] === BOURBON);
-  const TAG = at0 >= 0 ? `No. ${listNo(at0)}  ·  PARCADEMY` : 'PARCADEMY';
-  let sil = null;
-  function silhouette(clock) {
-    if (sil) return sil;
-    const S = 7;
-    const w = 110;
-    const h = 130;
-    const ox = 55;
-    const oy = 118;
-    const c = canvas(w * S, h * S);
-    const cg = c.getContext('2d');
-    cg.setTransform(S, 0, 0, S, ox * S, oy * S);
-    cg.scale(-1, 1);
-    mossBody(cg, { t: clock, pose: stand(), walkD: null, aim: null }, 0, 0, false, look, null, null, null);
-    const tint = (col) => {
-      const k = canvas(c.width, c.height);
-      const kg = k.getContext('2d');
-      kg.drawImage(c, 0, 0);
-      kg.globalCompositeOperation = 'source-in';
-      kg.fillStyle = col;
-      kg.fillRect(0, 0, k.width, k.height);
-      return k;
-    };
-    sil = { black: tint('#07070a'), gold: tint('#f0c16a'), w, h, ox, oy };
-    return sil;
-  }
-  function drawCard(g, view, age, clock, at) {
-    const a = ease(span(age, 0, 260)) * (1 - ease(span(age, CARD_MS - 450, CARD_MS - 40)));
-    if (a <= 0) return;
-    g.fillStyle = `rgba(5,7,6,${(0.9 * a).toFixed(3)})`;
-    g.fillRect(view.l, view.t, view.w, view.h);
-    const [kx, ky] = at(HIM[0], HIM[1]);
-    const push = (at(1, 0)[0] - at(0, 0)[0]) * (1 + 0.05 * span(age, 0, CARD_MS));
-    g.save();
-    g.translate(kx, ky);
-    g.scale(push, push);
-    // The lamp on the pillar behind him.
-    glow(g, '255,190,110', 30, -60, 130, 0.5 * a, 110);
-    glow(g, '255,220,150', 22, -50, 64, 0.65 * a, 60);
-    light(g, '255,244,214', 18, -46, 20, 0.5 * a);
-    const sh = silhouette(clock);
-    g.globalAlpha = a;
-    for (const [dx, dy] of [[1.1, -0.2], [0.8, -0.8], [0.2, -1.1]]) g.drawImage(sh.gold, -sh.ox + dx, -sh.oy + dy, sh.w, sh.h);
-    g.drawImage(sh.black, -sh.ox, -sh.oy, sh.w, sh.h);
-    g.restore();
-    const L = view.l + view.w * 0.1;
-    const Y = view.t + view.h * 0.5;
-    const fs = view.h * 0.18;
-    const st = ease(span(age, 120, 300));
-    g.textBaseline = 'alphabetic';
-    g.font = `800 ${fs.toFixed(1)}px Sora, sans-serif`;
-    const kw = g.measureText('BOURBON').width;
-    g.save();
-    g.globalAlpha = a * st;
-    g.translate(L, Y);
-    g.scale(1 + 0.25 * (1 - st), 1 + 0.25 * (1 - st));
-    g.fillStyle = '#f1e6cc';
-    g.fillText('BOURBON', 0, 0);
-    g.restore();
-    g.globalAlpha = a;
-    g.fillStyle = '#d6b25e';
-    g.fillRect(L, Y + fs * 0.16, kw * ease(span(age, 260, 600)), Math.max(0.6, fs * 0.022));
-    g.globalAlpha = a * ease(span(age, 420, 760));
-    g.font = `italic 600 ${(fs * 0.3).toFixed(1)}px Tourney, Sora, sans-serif`;
-    g.fillText('THE TITAN', L, Y + fs * 0.52);
-    g.font = `600 ${(fs * 0.11).toFixed(1)}px Sora, sans-serif`;
-    g.fillStyle = 'rgba(239,229,207,.75)';
-    g.fillText(TAG.split('').join(String.fromCharCode(8202)), L, Y + fs * 0.76);
-    g.globalAlpha = 1;
   }
   // ---------- Drawing ----------
   const hall = pieceAt(11120, 420);
@@ -1136,12 +1063,12 @@ export function mossriseEntrance(stop, you, boss, card, met, name) {
       if (holdAt === null && !done.has('card') && s >= T.CARD) {
         holdAt = t;
         holdFrom = now;
-        play('slam');
-        play('whoosh');
+        card(true);
         trauma = Math.min(1, trauma + 0.3);
       }
       if (holdAt !== null && !DEV?.card && now - holdFrom >= CARD_MS) {
         done.add('card');
+        card(false);
         held = now - start - holdAt;
         holdAt = null;
       }
@@ -1308,6 +1235,7 @@ export function mossriseEntrance(stop, you, boss, card, met, name) {
       held = 0;
       holdAt = null;
       done.add('card');
+      card(false, true);
       lastS = null;
       quiet = true;
       for (const k of cues) fired.add(k);
@@ -1458,8 +1386,6 @@ export function mossriseEntrance(stop, you, boss, card, met, name) {
         g.fillRect(view.l, view.t, view.w, view.h);
       }
       // The corners are the hall's own vignette (mosshall.js drawHallOver), not a second one.
-      const ca = DEV?.card && holdAt !== null ? 1200 : cardAge(now);
-      if (ca > 0 && ca < CARD_MS) drawCard(g, view, ca, now, at);
       const gt = grain();
       const ox = (Math.floor(now / 40) * 37) % 128;
       const oy = (Math.floor(now / 40) * 61) % 128;

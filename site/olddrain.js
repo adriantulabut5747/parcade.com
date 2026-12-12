@@ -6,7 +6,8 @@
 // two lanterns and the street lamp's glow down the shaft. Snow blows in at the mouth, sifts down every street grate, and freezes where
 // water runs. Layout: drainmap.js. Every shape, colour and number mine, unseen.
 import { sprite, stamp } from './heroes.js';
-import { TAU, canvas, clamp01, glow, hgrad, mix, seeded, vgrad } from './paint.js';
+import { TAU, bush, canvas, clamp01, fir, glow, hgrad, mix, seeded, vgrad } from './paint.js';
+import { cliffFace } from './hotelcliff.js';
 import { DZ, DUCT_DZ, onPlane, pr, sOf, yAt } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
 import { bakeAhead, drawPieceAt, h2, lip, nearWater, paintNow, pieceFrame, trimTop, vn } from './mossart.js';
@@ -25,7 +26,8 @@ const BWT = 640;
 const WZ = 92;
 const RIB_Z = 50;
 const VZ = -DZ - 4;
-const roof = (road, x) => drownRoof(road, x);
+// Dec 12 (Adrian: the film's mouth is small, the vault so tall): past HEAD the vault's end curves down into the entry tunnel's low crown.
+const roof = (road, x) => (x > M.HEAD - 140 ? M.ceilAt(x, drownRoof(road, x)) + (vn(x / 37, 93) - 0.5) * 5 * clamp01((x - M.HEAD) / 60) : drownRoof(road, x));
 
 // ---------- Colours: the drains' brick and stone, iron, timber, snow and ice ----------
 const COPE = { lit: [228, 232, 236], top: [196, 202, 208], mid: [150, 158, 166], dark: [88, 94, 102], seam: [44, 48, 54] };
@@ -39,6 +41,12 @@ const ICE = 'rgba(200,222,244,';
 // ---------- A cache of big pictures, keyed on their sharpness (drownway.js's) ----------
 const CACHE = new Map();
 let Q = 1;
+// A film can hold the bakes' sharpness where play had it (Dec 12, later: the ladder film's zoom rebaked the shaft, the vault and the floors
+// two or three times on a stepped-down machine, a hitch each), as mossart.js `lockSharp` does.
+let QLOCK = 0;
+export function lockDrainSharp(v) {
+  QLOCK = v === true ? Q : v;
+}
 const sharp = (k = 1) => Math.max(0.5, Math.round(Math.min(1.75, Q * k) * 4) / 4);
 let made = 0;
 function baked(key, box, paint, q = sharp()) {
@@ -190,8 +198,8 @@ const wallTile = (i) =>
 
 // The far wall's end at the mouth: dressed stone quoins, long and short, its edge frosted, so it stops on its own stones, not a line.
 const wallEndArt = () =>
-  baked('od-wallend', [M.MOUTH - 40, -560, 60, 1360], (g) => {
-    const x = M.MOUTH;
+  baked('od-wallend', [M.HEAD - 40, -560, 60, 1360], (g) => {
+    const x = M.HEAD;
     for (let y = -560, n = 0; y < WATER + 120; y += 24, n++) {
       const ww = n % 2 ? 22 : 36;
       g.fillStyle = rgb(blend(STONE.dark, STONE.mid, 0.25 + h2(n, 5) * 0.35));
@@ -351,140 +359,698 @@ function vaultArt(g, road, x0, x1) {
 }
 const roofTile = (road, i) => baked(`od-roof${i}`, [i * BWT, -900, BWT + 1, 1120], (g) => vaultArt(g, road, i * BWT, i * BWT + BWT), sharp(0.85));
 
-// ---------- The mouth: the portal's stone, the night outside, the cut grate on its hinge ----------
-// The night outside, on its own far plane: sky, the moon's glow, the snow bank under the cliff, bushes, falling snow (live).
+// ---------- Outside (Dec 12, Adrian: the film and the road one place; the mouth turned into the cliff like Larchfall's and Shade's doors) ----------
+// The night past the mouth on its own far plane (OUT_Z): the cliff's foot (the get-off's rock, hotelcliff.js), firs and two rows of
+// bushes along it, the snow between them and the bank you walk. The turned headwall's right end meets this plane, so the cliff runs on
+// from it without a join.
 const OUT_Z = 140;
+// Its left end runs on under the turned face (Dec 12: starting at the face's right, the dark under the face's slope showed, ruled off).
+const OUT_X = [M.PORTAL.xa - 200, M.ROCKS + 1100];
 const outsideArt = () =>
-  baked('od-out', [M.MOUTH - 200, -700, 1400, 1400], (g) => {
-    const x0 = M.MOUTH - 200;
-    g.fillStyle = vgrad(g, -700, 700, [[0, '#04070f'], [0.45, '#0b1424'], [0.7, '#16233a'], [1, '#0a1220']]);
-    g.fillRect(x0, -700, 1400, 1400);
-    glow(g, '170,196,236', M.MOUTH + 520, -160, 520, 0.35, 420);
-    const r = seeded(212);
-    for (let k = 0; k < 90; k++) ell(g, `rgba(220,230,246,${(0.2 + r() * 0.5).toFixed(2)})`, x0 + r() * 1400, -680 + r() * 560, 0.6 + r() * 0.6, 0.6);
-    // The cliff, dark against the sky, its snow on the ledges.
-    g.fillStyle = '#0c121c';
-    g.beginPath();
-    g.moveTo(x0, -700);
-    for (let x = x0; x <= x0 + 1400; x += 20) g.lineTo(x, -380 + Math.sin(x / 170) * 60 + vn(x / 40, 9) * 50 + (x - x0) * -0.12);
-    g.lineTo(x0 + 1400, -700);
-    g.closePath();
-    g.fill();
-    for (let x = x0; x < x0 + 1400; x += 7) if (vn(x / 30, 10) > 0.55) ell(g, 'rgba(190,208,232,.35)', x, -330 + Math.sin(x / 170) * 60 + vn(x / 40, 9) * 50 + (x - x0) * -0.12 + 10, 6, 1.6);
-    // The bank: snow in long soft swells down to the water's edge, the moon on its crests.
-    const bank = (x) => 470 + Math.sin(x / 210) * 18 + vn(x / 70, 11) * 20 - (x - M.MOUTH) * 0.16;
-    g.fillStyle = vgrad(g, 160, 520, [[0, '#9fb2cc'], [0.35, '#6e83a4'], [1, '#2a3650']]);
-    g.beginPath();
-    g.moveTo(x0, 700);
-    for (let x = x0; x <= x0 + 1400; x += 10) g.lineTo(x, bank(x));
-    g.lineTo(x0 + 1400, 700);
-    g.closePath();
-    g.fill();
-    for (let x = x0; x < x0 + 1400; x += 3) seg(g, 'rgba(236,244,252,.55)', 1.2, [[x, bank(x)], [x + 3, bank(x + 3)]]);
-    // Bushes and dead stems poking through, dark, a rime of snow on top.
-    for (let k = 0; k < 16; k++) {
-      const x = M.MOUTH + 40 + r() * 1100;
-      const y = bank(x) + 6;
-      const w = 20 + r() * 40;
-      g.fillStyle = '#0d131c';
-      g.beginPath();
-      g.ellipse(x, y - w * 0.3, w, w * 0.45, 0, Math.PI, 0);
-      g.fill();
-      for (let s = 0; s < 6; s++) seg(g, '#0d131c', 1.2, [[x + (r() - 0.5) * w, y - 4], [x + (r() - 0.5) * w * 1.4, y - w * 0.5 - r() * 20]]);
-      ell(g, 'rgba(220,232,246,.6)', x, y - w * 0.72, w * 0.7, 2.4);
-    }
-    soften(g, 1.2);
-  }, sharp(0.6));
-// The portal from inside (Dec 11): the vault ends in the cliff's headwall, old cut stone over the opening, its arch ring along the soffit,
-// icicles off it where the mouth's drip freezes. The night shows under it. Its left end fades into the vault's brick, so no seam.
-const portalArt = (road) => {
-  const x = M.MOUTH;
-  const top = roof(road, x - 10);
-  const R = 460;
-  const sof = (px) => top - 4 - 16 * clamp01((px - x) / 220) + (vn(px / 30, 7) - 0.5) * 2;
-  return baked('od-portal', [x - 50, -900, R + 50, top + 940], (g) => {
+  baked('od-out', [OUT_X[0], -1000, OUT_X[1] - OUT_X[0], 1560], (g) => {
+    const [x0, x1] = OUT_X;
+    const w = x1 - x0;
+    g.fillStyle = vgrad(g, -1000, 560, [[0, '#03050b'], [0.5, '#0a1220'], [1, '#0a1220']]);
+    g.fillRect(x0, -1000, w, 1560);
+    // The rock: one tile of the cliff, its foot sunk under the snow; dark going up into the night, a cold haze at its foot.
+    // The tile's rock runs 96 to 880 under its top (x0.8); its rim and its foot's ground are kept out (clip), dark rock over it.
     g.save();
     g.beginPath();
-    g.moveTo(x - 50, -900);
-    g.lineTo(x + R, -900);
-    for (let px = x + R; px >= x - 50; px -= 6) g.lineTo(px, sof(px));
+    g.rect(x0, -420, w, 980);
+    g.clip();
+    // Shifted (Dec 12) so the tile's dark vertical crack isn't right behind the turned face's end, where it read as the face's edge.
+    cliffFace(g, x0 - 720, 372 - 880, w + 720, 0.8);
+    // The tile's one pale gully (760 into it, every 1440) read as a pillar in the middle of the bank's shots: sunk in shade.
+    for (let gx = x0 - 720 + 760; gx < x1; gx += 1440) {
+      g.fillStyle = hgrad(g, gx - 50, gx + 50, [[0, 'rgba(6,9,16,0)'], [0.5, 'rgba(6,9,16,.8)'], [1, 'rgba(6,9,16,0)']]);
+      g.fillRect(gx - 50, -420, 100, 980);
+    }
+    // Where the turned face ends on this plane the rock's crevices read as the face's own edge (Dec 12): sunk in shade there too.
+    g.fillStyle = hgrad(g, P.xb - 150, P.xb + 150, [[0, 'rgba(6,9,16,0)'], [0.5, 'rgba(6,9,16,.75)'], [1, 'rgba(6,9,16,0)']]);
+    g.fillRect(P.xb - 150, -420, 300, 980);
+    g.restore();
+    g.fillStyle = vgrad(g, -1000, -400, [[0, '#04060b'], [1, '#0c111b']]);
+    g.fillRect(x0, -1000, w, 582);
+    g.fillStyle = vgrad(g, -1000, 380, [[0, 'rgba(3,5,10,.95)'], [0.45, 'rgba(4,6,12,.55)'], [0.8, 'rgba(8,12,22,.3)'], [1, 'rgba(14,20,34,.35)']]);
+    g.fillRect(x0, -1000, w, 1390);
+    // Its left end goes into the turned face's right (the face fades over it): no edge of its own.
+    cool(g, x0, -1000, w, 1400, 0.4);
+    // Firs out of the thicket, short and few; the back row of bushes darker, mist between the rows.
+    const r = seeded(4917);
+    // Dec 12, later (Adrian: more foliage): taller, and a stand of big ones round the headwall's end.
+    for (let x = x0 + 30; x < x1; x += 90 + r() * 140) fir(g, x, 364, 80 + r() * 100, '#080c15', 'rgba(130,146,180,.28)');
+    for (const [dx, h] of [[130, 215], [290, 170], [470, 240], [700, 190]]) fir(g, P.xb + dx, 364, h, '#070a12', 'rgba(130,146,180,.3)');
+    // Two tall ones over the face's end, breaking its line against the rock.
+    for (const [dx, h] of [[-14, 190], [34, 150]]) fir(g, P.xb + dx, 364, h, '#080c15', 'rgba(130,146,180,.28)');
+    glow(g, '80,96,132', (x0 + x1) / 2, 340, w * 0.6, 0.22, 46);
+    for (let x = x0; x < x1; x += 32 + r() * 34) bush(g, x, 364, 70 + r() * 60, 46 + r() * 44, '#090e17', r, { lit: 0.05, snow: 'rgba(130,146,178,.35)', snowK: 0.35 });
+    glow(g, '80,96,132', (x0 + x1) / 2, 366, w * 0.6, 0.18, 22);
+    for (let x = x0 + 15; x < x1; x += 30 + r() * 36) bush(g, x, 370, 56 + r() * 56, 34 + r() * 38, r() < 0.5 ? '#0c121c' : '#0e1520', r, { lit: 0.07, snow: 'rgba(150,166,196,.42)', snowK: 0.45 });
+    // The snow from the thicket's foot to the bank: back in the cliff's shade, lit toward you, wind ripples, drifts, a rock or two.
+    const top = (x) => 368 + Math.sin(x * 0.02) * 2.5 + Math.sin(x * 0.053) * 1.5;
+    g.fillStyle = vgrad(g, 366, 520, [[0, '#4b566c'], [0.45, '#6c788f'], [1, '#93a0b8']]);
+    g.beginPath();
+    g.moveTo(x0, 560);
+    for (let x = x0; x <= x1; x += 12) g.lineTo(x, top(x));
+    g.lineTo(x1, 560);
+    g.fill();
+    for (let k = 0; k < 40; k++) {
+      const x = x0 + r() * w;
+      const y = 380 + r() * 120;
+      const l = 30 + r() * 80;
+      curve(g, 'rgba(200,212,232,.12)', 1, x, y, x + l / 2, y - 2, x + l, y + 0.5);
+    }
+    for (let k = 0; k < 14; k++) {
+      const x = x0 + r() * w;
+      const y = 384 + r() * 110;
+      ell(g, 'rgba(150,164,190,.3)', x, y, 40 + r() * 60, 5 + r() * 4);
+    }
+    soften(g, 1);
+  }, sharp(0.6));
+
+// The turned headwall (Dec 12): a plane from the closed front left of the mouth (PORTAL xa, za) to the cliff's foot at its right (xb, zb),
+// drawn live through the floors' own perspective (Larchfall's `onFace`). Dec 12, later (Adrian: "it should look like im really entering
+// the sewer", and like the train's cars, the inside unseen from outside): the arch stands where your path crosses the plane, sized to
+// you, its crown the tunnel's; the plane left of it is in front of you, right of it behind. Two pictures, one size: `wall` (the cliff's
+// rock, the old headwall of dressed stone with its corner quoins and right wing, the arch's ring, the coping and its snow, icicles,
+// frozen ivy, roots, moss, the cut grate's stubs; the hole cut through) and `bore` (the dark in the hole, its right reveal, the rings
+// going in). Its left end is the corner where the closed front (`frontArt`) meets it; its right end frays into the far cliff. Every
+// number mine.
+const P = M.PORTAL;
+const FACE_Y = M.BANK[2];
+// The closed front (Dec 12, later, Adrian's pick: like the train's cars): outside, the cliff over the tunnel and the near half of the
+// headwall hide the inside; once you're through the arch they fade (`OPEN_S`), and come back as you go out. `setDrainYou` (client.js,
+// sewer.js) says where you are. Mine: the fade's length, where it turns (a little past the arch's middle each way).
+let openK = 0;
+let openAt = null;
+let you = null;
+const OPEN_S = 0.35;
+export function setDrainYou(x, y) {
+  you = x === null || x === undefined ? null : [x, y];
+}
+function stepOpen(now) {
+  const dt = openAt === null ? 0 : Math.min(0.1, Math.max(0, (now - openAt) / 1000));
+  openAt = now;
+  if (!you) return;
+  if (you[0] < M.MOUTH - 8) openK = Math.min(1, openK + dt / OPEN_S);
+  else if (you[0] > M.MOUTH + 4) openK = Math.max(0, openK - dt / OPEN_S);
+}
+// How much of the closed front shows: 1 outside, 0 inside, eased.
+const shut = () => 1 - openK * openK * (3 - 2 * openK);
+let faceSpr = null;
+function faceSprites(q) {
+  if (faceSpr?.q === q) return faceSpr;
+  const { FW, FH, U } = P;
+  const [AW, AJ] = P.ARCH;
+  const HT = FH - P.HEAD;
+  const AY = FH - AJ;
+  const hole = (g) => {
+    g.beginPath();
+    g.moveTo(U - AW, FH + 4);
+    g.lineTo(U - AW, AY);
+    g.arc(U, AY, AW, Math.PI, 0);
+    g.lineTo(U + AW, FH + 4);
+    g.closePath();
+  };
+  const make = () => {
+    const c = canvas(Math.ceil(FW * q), Math.ceil(FH * q));
+    const g = c.getContext('2d');
+    g.scale(q, q);
+    return [c, g];
+  };
+  const [wall, g] = make();
+  const r = seeded(7311);
+  // The rock, the cliff's own tile; dark going up into the night; the face turned to the moon a little, cooler and lighter going right.
+  cliffFace(g, -260, FH + 14 - 880, FW + 520, 0.8);
+  g.fillStyle = vgrad(g, 0, FH, [[0, 'rgba(3,5,10,.92)'], [0.4, 'rgba(4,6,12,.5)'], [0.75, 'rgba(8,12,22,.3)'], [1, 'rgba(8,12,22,.45)']]);
+  g.fillRect(0, 0, FW, FH);
+  g.fillStyle = hgrad(g, 0, FW, [[0, 'rgba(2,3,6,.3)'], [0.3, 'rgba(2,3,6,.08)'], [1, 'rgba(160,184,224,.08)']]);
+  g.fillRect(0, 0, FW, FH);
+  // Snow on the rock's ledges over the headwall.
+  for (let k = 0; k < 26; k++) {
+    const u = 30 + r() * (FW - 60);
+    const v = 40 + r() * (HT - 80);
+    const l = 10 + r() * 30;
+    fillPts(g, 'rgba(196,212,236,.5)', [[u - l, v + 2], [u - l * 0.4, v - 2.2], [u + l * 0.5, v - 1.6], [u + l, v + 2]]);
+  }
+  // Roots out of the rock's joints over the coping, down onto it.
+  for (let k = 0; k < 12; k++) {
+    const u = 10 + r() * (FW - 120);
+    const v = HT - 20 - r() * 70;
+    const len = HT + 6 - v;
+    curve(g, r() < 0.5 ? 'rgba(52,40,30,.9)' : 'rgba(34,28,24,.95)', 1 + r() * 1.6, u, v, u + (r() - 0.5) * 14, v + len * 0.5, u + (r() - 0.5) * 18, HT + 6);
+  }
+  // The headwall: dressed stone from the corner at its left (the closed front's plane meets it there) to its right wing, sloping into the
+  // snow and the rock.
+  const stone = [[0, FH], [0, HT + 8], [FW - 96, HT + 8], [FW - 8, FH - 4], [FW - 4, FH]];
+  g.save();
+  g.beginPath();
+  stone.forEach(([u, v], i) => (i ? g.lineTo(u, v) : g.moveTo(u, v)));
+  g.closePath();
+  g.clip();
+  ashlar(g, 0, FW, HT, FH + 6, 7313, STONE, false);
+  // The corner: quoins, long and short in turn, a shade lighter, the moon along their arrises.
+  for (let v = HT + 8, k = 0; v < FH; v += 19, k++) {
+    const w = k % 2 ? 16 : 28;
+    g.fillStyle = rgb(blend(STONE.dark, STONE.mid, 0.35 + h2(k, 61) * 0.25));
+    g.fillRect(0, v + 1, w, 17);
+    g.fillStyle = 'rgba(200,216,240,.14)';
+    g.fillRect(0, v + 1, w, 1.2);
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.fillRect(w - 1, v + 1, 1.2, 17);
+  }
+  // Damp under the coping, rust and soot running down, moss in the joints low down and under the coping.
+  for (let k = 0; k < 12; k++) {
+    const u = 10 + r() * (FW - 110);
+    const h = 30 + r() * 80;
+    g.fillStyle = vgrad(g, HT + 8, HT + 8 + h, [[0, 'rgba(6,8,10,.5)'], [1, 'rgba(6,8,10,0)']]);
+    g.fillRect(u, HT + 8, 4 + r() * 12, h);
+  }
+  for (let k = 0; k < 80; k++) ell(g, r() < 0.5 ? 'rgba(40,58,42,.45)' : 'rgba(30,44,34,.5)', 4 + r() * (FW - 40), FH - 4 - r() * 26, 3 + r() * 6, 1.6 + r() * 2.4);
+  for (let k = 0; k < 30; k++) ell(g, 'rgba(36,52,40,.4)', 4 + r() * (FW - 110), HT + 14 + r() * 16, 3 + r() * 7, 1.4 + r() * 2);
+  g.fillStyle = hgrad(g, 0, FW, [[0, 'rgba(2,3,6,.35)'], [0.12, 'rgba(2,3,6,.08)'], [0.8, 'rgba(2,3,6,0)'], [1, 'rgba(2,3,6,.45)']]);
+  g.fillRect(0, HT, FW, P.HEAD);
+  cool(g, 0, HT, FW, P.HEAD, 0.45);
+  g.restore();
+  // The right wing's coping: a slab along its slope with snow on it.
+  seg(g, '#3c3b42', 7, [[FW - 96, HT + 8], [FW - 9, FH - 6]]);
+  seg(g, 'rgba(206,220,240,.85)', 3, [[FW - 96, HT + 4], [FW - 9, FH - 10]]);
+  // The arch's ring: voussoirs, each its own shade, the keystone bigger, the moon on the right-hand ones; the jambs either side.
+  const N = 15;
+  for (let k = 0; k < N; k++) {
+    const a0 = Math.PI + (k / N) * Math.PI + 0.012;
+    const a1 = Math.PI + ((k + 1) / N) * Math.PI - 0.012;
+    const key = k === (N - 1) / 2;
+    const ro = AW + (key ? 24 : 16 + r() * 3);
+    const tone = blend(STONE.dark, STONE.lit, 0.15 + r() * 0.3 + (key ? 0.15 : 0));
+    fillPts(g, rgb(tone), [[U + Math.cos(a0) * AW, AY + Math.sin(a0) * AW], [U + Math.cos(a0) * ro, AY + Math.sin(a0) * ro], [U + Math.cos(a1) * ro, AY + Math.sin(a1) * ro], [U + Math.cos(a1) * AW, AY + Math.sin(a1) * AW]]);
+    seg(g, `rgba(200,216,240,${(0.08 + 0.16 * (k / N)).toFixed(2)})`, 1.1, [[U + Math.cos(a0) * (ro - 0.6), AY + Math.sin(a0) * (ro - 0.6)], [U + Math.cos(a1) * (ro - 0.6), AY + Math.sin(a1) * (ro - 0.6)]]);
+  }
+  for (const d of [-1, 1])
+    for (let v = AY, k = 0; v < FH; v += 15, k++) {
+      const w = 13 + (k % 2) * 5;
+      const u = d < 0 ? U - AW - w : U + AW;
+      g.fillStyle = rgb(blend(STONE.dark, STONE.mid, 0.2 + h2(k, d + 5) * 0.3 + (d > 0 ? 0.15 : 0)));
+      g.fillRect(u, v + 1, w, 13);
+      g.fillStyle = 'rgba(200,216,240,.12)';
+      g.fillRect(u, v + 1, w, 1.2);
+    }
+  // The hole, through.
+  g.globalCompositeOperation = 'destination-out';
+  hole(g);
+  g.fillStyle = '#000';
+  g.fill();
+  g.globalCompositeOperation = 'source-over';
+  // The grate still in the opening (Dec 12, Adrian: Parker cut only what he needed to get through, "leave 3 broken bars in the middle
+  // only"): bars close set the full height, two flat cross bars; the middle three cut top and bottom and gone, the cross bars cut back
+  // either side of the gap, their cut ends bright (Parker's, hours ahead; docs/story.md's ledger). The gap is where your path crosses.
+  const BAR = 9;
+  const top = (u) => AY - Math.sqrt(Math.max(0, AW * AW - (u - U) ** 2)) + 1;
+  const GAP = BAR * 1.5 + 2;
+  for (let du = -AW + 5; du <= AW - 5; du += BAR) {
+    const u = U + du;
+    const cut = Math.abs(du) < GAP;
+    if (!cut) {
+      seg(g, '#1f2226', 3, [[u, top(u)], [u, FH]]);
+      seg(g, 'rgba(170,186,210,.35)', 0.9, [[u + 1, top(u) + 2], [u + 1, FH - 2]]);
+      continue;
+    }
+    const t1 = top(u) + 7 + h2(du, 3) * 7;
+    const b0 = FH - 6 - h2(du, 4) * 8;
+    seg(g, '#1f2226', 3, [[u, top(u)], [u, t1]]);
+    seg(g, '#1f2226', 3, [[u, FH], [u, b0]]);
+    for (const y of [t1, b0]) ell(g, '#eef3fa', u, y, 1.6, 1);
+  }
+  for (const v of [AY + 8, FH - 34]) {
+    const w = v < AY + 1 ? 0 : AW;
+    for (const sd of [-1, 1]) {
+      const a = U + sd * w;
+      const b = U + sd * (GAP + 2 + h2(v, sd + 3) * 3);
+      seg(g, '#1f2226', 3.4, [[a, v], [b, v + sd * 0.8]]);
+      seg(g, 'rgba(170,186,210,.4)', 0.9, [[a, v - 1.4], [b, v - 1.4 + sd * 0.8]]);
+      ell(g, '#eef3fa', b, v + sd * 0.8, 1.2, 1.6);
+    }
+  }
+  // The coping: a thick slab, its top seen, a drift on it with a rounded shoulder, icicles off it in clusters.
+  g.fillStyle = '#3c3b42';
+  g.fillRect(0, HT, FW - 92, 12);
+  g.fillStyle = 'rgba(0,0,0,.4)';
+  g.fillRect(0, HT + 10, FW - 92, 3);
+  const crest = (u) => HT - 6 - Math.sin(((u + 10) / (FW - 70)) * Math.PI) * 5 - Math.max(0, Math.sin(u * 0.21 + 0.7)) * 3.2 - Math.max(0, Math.sin(u * 0.067 + 2.1)) * 2.4;
+  g.fillStyle = '#a7b3ca';
+  g.beginPath();
+  g.moveTo(0, HT + 2);
+  for (let u = 0; u <= FW - 80; u += 4) g.lineTo(u, crest(u));
+  g.lineTo(FW - 80, HT + 3);
+  g.closePath();
+  g.fill();
+  seg(g, 'rgba(235,242,252,.55)', 1.1, Array.from({ length: Math.floor((FW - 84) / 4) }, (_, i) => [2 + i * 4, crest(2 + i * 4) - 0.5]));
+  g.save();
+  g.translate(-M.MOUTH, 0);
+  icicles(g, M.MOUTH + 4, M.MOUTH + FW - 86, () => HT + 13, 7321, 2);
+  icicles(g, M.MOUTH + U - AW - 14, M.MOUTH + U + AW + 14, (x) => AY - Math.sqrt(Math.max(0, (AW + 16) ** 2 - (x - M.MOUTH - U) ** 2)) + 2, 7323, 1.6);
+  g.restore();
+  // Frozen ivy down from the coping: long over the stone either side, short over the ring so the way in stays clear.
+  for (let k = 0; k < 22; k++) {
+    const u0 = 4 + r() * (FW - 120);
+    const over = Math.abs(u0 - U) < AW + 22;
+    const len = over ? 10 + r() * 22 : 24 + r() * 80;
+    const sw = (r() - 0.5) * 18;
+    g.strokeStyle = '#0d1210';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(u0, HT + 10);
+    g.bezierCurveTo(u0 + sw, HT + 10 + len * 0.3, u0 - sw, HT + 10 + len * 0.7, u0 + sw * 0.5, HT + 10 + len);
+    g.stroke();
+    for (let j = 0; j < len / 6; j++) {
+      const t = j / (len / 6);
+      const x = u0 + sw * 0.5 * t + (r() - 0.5) * 8;
+      const y = HT + 12 + t * len;
+      ell(g, r() < 0.5 ? '#121a16' : '#18221c', x, y, 2.6 + r() * 2, 1.6 + r() * 1.2);
+      if (r() < 0.25) ell(g, 'rgba(206,220,240,.55)', x, y - 1.4, 1.6, 0.7);
+    }
+  }
+  // Drifts banked against its foot, either side of the way in.
+  for (const [u, w, h] of [[12, 34, 8], [U + AW + 30, 60, 9], [FW - 70, 110, 16]]) {
+    ell(g, '#7e8aa2', u, FH + 2, w / 2, h);
+    ell(g, 'rgba(220,230,246,.35)', u + w * 0.08, FH + 2 - h * 0.55, w * 0.3, h * 0.35);
+  }
+  // Its right end into the far cliff: the rock frays out over 110 to 220, wandering row by row; beside the wing it's cleared just past
+  // the wing's slope, so the slope is the end there; by the coping 70, so the coping keeps its end.
+  g.globalCompositeOperation = 'destination-out';
+  for (let v = 0; v < HT - 24; v += 6) {
+    const wv = 110 + 110 * vn(v / 90, 71) + 24 * vn(v / 17, 72);
+    g.fillStyle = hgrad(g, FW - wv, FW - 4, [[0, 'rgba(0,0,0,0)'], [0.7, 'rgba(0,0,0,.8)'], [1, '#000']]);
+    g.fillRect(FW - wv, v, wv, 6.5);
+  }
+  g.fillStyle = hgrad(g, FW - 70, FW, [[0, 'rgba(0,0,0,0)'], [1, '#000']]);
+  g.fillRect(FW - 70, HT - 24, 70, 38);
+  for (let v = HT + 14; v < FH + 4; v += 4) {
+    const a = Math.min(FW - 2, FW - 96 + clamp01((v - HT - 8) / (FH - 12 - HT)) * 88 + 5);
+    g.fillStyle = hgrad(g, a - 2, a + 8, [[0, 'rgba(0,0,0,0)'], [1, '#000']]);
+    g.fillRect(a - 2, v, FW + 6 - a, 4.5);
+  }
+  g.globalCompositeOperation = 'source-over';
+  soften(g, 0.8);
+  // The bore: the opening dark, its right reveal seen going in, lit cold off the snow at its mouth, rings going back, a lamp far in,
+  // its floor wet with snow blown in.
+  const [bore, b] = make();
+  hole(b);
+  b.fillStyle = '#040507';
+  b.fill();
+  b.save();
+  hole(b);
+  b.clip();
+  b.fillStyle = hgrad(b, U - AW * 0.2, U + AW, [[0, 'rgba(60,70,90,0)'], [0.6, 'rgba(70,82,104,.35)'], [1, 'rgba(110,126,156,.5)']]);
+  b.beginPath();
+  b.moveTo(U + AW, FH + 2);
+  b.lineTo(U + AW, AY);
+  b.arc(U, AY, AW, 0, -0.9, true);
+  b.lineTo(U + AW * 0.25, AY - AW * 0.3);
+  b.lineTo(U + AW * 0.25, FH - 8);
+  b.closePath();
+  b.fill();
+  for (let k = 1; k <= 5; k++) {
+    const s = 1 - k * 0.14;
+    const dx = -k * 8;
+    b.strokeStyle = `rgba(80,74,70,${(0.4 - k * 0.06).toFixed(2)})`;
+    b.lineWidth = 3 * s;
+    b.beginPath();
+    b.moveTo(U + dx - AW * s, FH - k * 3);
+    b.lineTo(U + dx - AW * s, AY + k * 5);
+    b.arc(U + dx, AY + k * 5, AW * s, Math.PI, 0);
+    b.lineTo(U + dx + AW * s, FH - k * 3);
+    b.stroke();
+  }
+  glow(b, '255,150,70', U - 26, AY + 14, 14, 0.14);
+  b.fillStyle = vgrad(b, FH - 14, FH + 2, [[0, 'rgba(120,140,170,0)'], [1, 'rgba(170,190,220,.5)']]);
+  b.fillRect(U - AW, FH - 14, AW * 2, 16);
+  b.restore();
+  soften(b, 0.6);
+  faceSpr = { q, wall, bore };
+  return faceSpr;
+}
+// A flat picture laid on a turned plane (larchfall.js's `onFace`), in a grid of cells (n along, m down), each its own affine piece:
+// the face is tall enough to cross the vanishing height, where one strip's slope would step at its foot. pos(u, v) is on screen.
+function onFace(g, img, q, W, H, n, m, pos) {
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < m; j++) {
+      const u0 = (W * i) / n;
+      const u1 = (W * (i + 1)) / n;
+      const v0 = (H * j) / m;
+      const v1 = (H * (j + 1)) / m;
+      const p = pos(u0, v0);
+      const pu = pos(u1, v0);
+      const pv = pos(u0, v1);
+      const du = u1 - u0;
+      const dv = v1 - v0;
+      // A hair past each cell's far edges, so no seam shows.
+      const eu = Math.min(0.7, W - u1);
+      const ev = Math.min(0.7, H - v1);
+      g.save();
+      g.transform((pu[0] - p[0]) / du, (pu[1] - p[1]) / du, (pv[0] - p[0]) / dv, (pv[1] - p[1]) / dv, p[0], p[1]);
+      g.drawImage(img, u0 * q, v0 * q, (du + eu) * q, (dv + ev) * q, 0, 0, du + eu, dv + ev);
+      g.restore();
+    }
+}
+const along = (u) => [P.xa + ((P.xb - P.xa) * u) / P.FW, P.za + ((P.zb - P.za) * u) / P.FW];
+// The face's point u along it, h over the bank, seen from vx.
+const faceAt = (vx, u, h) => {
+  const [x, z] = along(u);
+  return pr(vx, x, FACE_Y - h, z);
+};
+// part 'back': the bore (going with the closed front) and the plane right of the arch's middle, behind you; 'front': the plane left of
+// it, in front of you, part of the closed front. Each with its stretch of the drift along the foot, none across the way in.
+function drawFace(g, vx, part) {
+  const k = shut();
+  const q = sharp(0.9);
+  const S = faceSprites(q);
+  const pos = (u, v) => faceAt(vx, u, P.FH - v);
+  if (part === 'back' && k > 0) {
+    g.globalAlpha = k;
+    onFace(g, S.bore, q, P.FW, P.FH, 12, 7, pos);
+    g.globalAlpha = 1;
+  }
+  const X = faceAt(vx, P.U, 0)[0];
+  g.save();
+  g.beginPath();
+  if (part === 'back') g.rect(X, -1e5, 1e5, 2e5);
+  else g.rect(X - 1e5, -1e5, 1e5, 2e5);
+  g.clip();
+  if (part === 'front') {
+    // The near half: over the tunnel's crown it always stays; under it, the way in, it goes with the closed front.
+    const H = FACE_Y - M.TUNNEL_TOP;
+    const a = faceAt(vx, -4, H);
+    const b = faceAt(vx, P.U + 4, H);
+    g.save();
+    g.beginPath();
+    g.moveTo(a[0], -1e5);
+    g.lineTo(b[0], -1e5);
+    g.lineTo(b[0], b[1]);
+    g.lineTo(a[0], a[1]);
     g.closePath();
     g.clip();
-    ashlar(g, x - 50, x + R, -900, top + 20, 311, STONE, false);
-    frost(g, x - 50, x + R, top - 260, top, 313, 1.4);
-    g.fillStyle = vgrad(g, -900, top, [[0, 'rgba(2,3,6,.96)'], [0.7, 'rgba(2,3,6,.5)'], [1, 'rgba(2,3,6,.12)']]);
-    g.fillRect(x - 50, -900, R + 50, top + 940);
-    cool(g, x - 50, -900, R + 50, top + 940, 0.45);
+    onFace(g, S.wall, q, P.FW, P.FH, 12, 7, pos);
     g.restore();
-    // The ring's voussoirs along the soffit, a keystone proud over the opening's middle.
-    for (let px = x - 40, k = 0; px < x + R; px += 22, k++) {
-      const h = k === 6 ? 24 : 18;
-      fillPts(g, rgb(blend(STONE.dark, STONE.lit, 0.2 + h2(k, 7) * 0.4)), [[px + 1, sof(px) - h], [px + 21, sof(px + 22) - h], [px + 21, sof(px + 22)], [px + 1, sof(px)]]);
-      seg(g, 'rgba(220,232,246,.22)', 0.8, [[px + 1, sof(px) - 0.8], [px + 21, sof(px + 22) - 0.8]]);
+    g.beginPath();
+    g.moveTo(a[0], a[1]);
+    g.lineTo(b[0], b[1]);
+    g.lineTo(b[0], 1e5);
+    g.lineTo(a[0], 1e5);
+    g.closePath();
+    g.clip();
+    g.globalAlpha = k;
+  }
+  onFace(g, S.wall, q, P.FW, P.FH, 12, 7, pos);
+  const [AW] = P.ARCH;
+  for (const [u0, u1] of [[0, P.U - AW - 2], [P.U + AW + 2, P.FW]]) {
+    const top = [];
+    const foot = [];
+    const n = Math.max(2, Math.round((u1 - u0) / 15));
+    for (let i = 0; i <= n; i++) {
+      const u = u0 + ((u1 - u0) * i) / n;
+      // Tapered to nothing at the way in and at the wing's end.
+      const t = Math.min(1, i / 2, (n - i) / 3);
+      foot.push(faceAt(vx, u, -1));
+      top.push(faceAt(vx, u, (4 + 3 * Math.sin(u * 0.11) + 2 * Math.sin(u * 0.04)) * t));
     }
-    icicles(g, x - 30, x + R, (px) => sof(px) + 1, 319, 2.2);
-    // Its left end into the vault: faded out over the first 50.
+    fillPts(g, 'rgba(170,186,212,.9)', [...top, ...foot.reverse()]);
+    seg(g, 'rgba(236,244,252,.7)', 1, top);
+  }
+  g.restore();
+}
+// The closed front (Dec 12, later): the cliff over the tunnel, on the plane the turned headwall starts from (FRONT_Z), from past the
+// vault's end to the corner. Its right end the headwall's left wing, sloping into the snow; along its foot a drift, shrubs and dead grass
+// in it; roots and a few shrubs on its ledges. Fades with `shut`.
+const COVER_X = [M.HEAD - 320, P.xa];
+const frontArt = () =>
+  baked('od-cover', [COVER_X[0], -1000, COVER_X[1] - COVER_X[0] + 1, FACE_Y + 1040], (g) => {
+    const [x0, x1] = COVER_X;
+    const w = x1 - x0;
+    const top = FACE_Y - P.FH;
+    g.fillStyle = '#05070d';
+    g.fillRect(x0, -1000, w + 1, FACE_Y + 1000);
+    g.save();
+    g.beginPath();
+    g.rect(x0, -420, w + 1, FACE_Y + 420);
+    g.clip();
+    cliffFace(g, x0 - 300, FACE_Y + 14 - 880, w + 560, 0.8);
+    g.restore();
+    g.fillStyle = vgrad(g, -1000, FACE_Y, [[0, 'rgba(3,5,10,.97)'], [(top + 1000) / (FACE_Y + 1000), 'rgba(3,5,10,.92)'], [0.82, 'rgba(4,6,12,.5)'], [0.94, 'rgba(8,12,22,.3)'], [1, 'rgba(8,12,22,.45)']]);
+    g.fillRect(x0, -1000, w + 1, FACE_Y + 1000);
+    // Facing you, away from the moon: a shade darker than the turned face, darker still going left, into the vault's dark.
+    g.fillStyle = hgrad(g, x0, x1, [[0, 'rgba(2,3,6,.6)'], [0.7, 'rgba(2,3,6,.2)'], [1, 'rgba(2,3,6,.12)']]);
+    g.fillRect(x0, -1000, w + 1, FACE_Y + 1000);
+    const r = seeded(7351);
+    for (let k = 0; k < 40; k++) {
+      const x = x0 + r() * w;
+      const y = -360 + r() * 640;
+      const l = 10 + r() * 30;
+      fillPts(g, 'rgba(196,212,236,.4)', [[x - l, y + 2], [x - l * 0.4, y - 2.2], [x + l * 0.5, y - 1.6], [x + l, y + 2]]);
+    }
+    for (let k = 0; k < 14; k++) {
+      const x = x0 + r() * w;
+      const y = -200 + r() * 420;
+      const len = 30 + r() * 70;
+      curve(g, r() < 0.5 ? 'rgba(52,40,30,.85)' : 'rgba(34,28,24,.9)', 1 + r() * 1.5, x, y, x + (r() - 0.5) * 16, y + len * 0.5, x + (r() - 0.5) * 22, y + len);
+    }
+    // The headwall's left wing, round the corner: dressed stone sloping from the coping's height into the snow, a coping on its slope.
+    const HT = FACE_Y - P.HEAD + 8;
+    const wing = [[x1 + 1, FACE_Y], [x1 + 1, HT], [x1 - 30, HT], [x1 - 130, FACE_Y]];
+    g.save();
+    g.beginPath();
+    wing.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.clip();
+    ashlar(g, x1 - 140, x1 + 2, HT - 8, FACE_Y + 6, 7353, STONE, false);
+    g.fillStyle = hgrad(g, x1 - 140, x1, [[0, 'rgba(2,3,6,.5)'], [1, 'rgba(2,3,6,.25)']]);
+    g.fillRect(x1 - 140, HT - 8, 142, FACE_Y - HT + 16);
+    for (let k = 0; k < 24; k++) ell(g, 'rgba(36,52,40,.45)', x1 - 120 + r() * 120, FACE_Y - 4 - r() * 24, 3 + r() * 5, 1.4 + r() * 2);
+    cool(g, x1 - 140, HT - 8, 142, FACE_Y - HT + 16, 0.45);
+    g.restore();
+    seg(g, '#3c3b42', 7, [[x1 - 30, HT], [x1 - 126, FACE_Y - 4]]);
+    seg(g, 'rgba(206,220,240,.85)', 3, [[x1 - 30, HT - 4], [x1 - 126, FACE_Y - 8]]);
+    g.fillStyle = '#3c3b42';
+    g.fillRect(x1 - 32, HT - 8, 34, 12);
+    ell(g, '#a7b3ca', x1 - 14, HT - 9, 20, 4);
+    // Shrubs and dead grass in the drift along its foot; the drift itself, lumpy, lit on its top.
+    for (let x = x0 + 20 + r() * 40; x < x1 - 30; x += 60 + r() * 110) bush(g, x, FACE_Y + 2, 30 + r() * 40, 18 + r() * 22, r() < 0.5 ? '#0b1018' : '#0d131c', r, { lit: 0.06, snow: 'rgba(170,186,214,.45)', snowK: 0.5 });
+    for (let x = x0 + 8; x < x1 - 20; x += 5 + r() * 9) {
+      const h = 6 + r() * 14;
+      curve(g, r() < 0.5 ? 'rgba(110,98,74,.75)' : 'rgba(84,76,60,.8)', 0.9, x, FACE_Y + 1, x + (r() - 0.5) * 4, FACE_Y - h * 0.6, x + (r() - 0.3) * 7, FACE_Y - h);
+    }
+    const drift = (x) => FACE_Y - 6 - 4 * vn(x / 40, 81) - 3 * vn(x / 11, 82);
+    g.fillStyle = vgrad(g, FACE_Y - 16, FACE_Y + 4, [[0, '#c4d0e4'], [0.5, '#93a2bd'], [1, '#6c7a94']]);
+    g.beginPath();
+    g.moveTo(x0, FACE_Y + 4);
+    for (let x = x0; x <= x1 + 1; x += 6) g.lineTo(x, drift(x));
+    g.lineTo(x1 + 1, FACE_Y + 4);
+    g.closePath();
+    g.fill();
+    seg(g, 'rgba(240,246,252,.6)', 1, Array.from({ length: Math.floor(w / 6) }, (_, i) => [x0 + i * 6, drift(x0 + i * 6) - 0.5]));
+    // Its left end into the dark past the vault's end: nobody outside sees that far.
     g.globalCompositeOperation = 'destination-out';
-    g.fillStyle = hgrad(g, x - 50, x, [[0, '#000'], [1, 'rgba(0,0,0,0)']]);
-    g.fillRect(x - 50, -900, 50, top + 940);
+    g.fillStyle = hgrad(g, x0, x0 + 160, [[0, '#000'], [1, 'rgba(0,0,0,0)']]);
+    g.fillRect(x0, -1000, 160, FACE_Y + 1040);
+    g.globalCompositeOperation = 'source-over';
+  }, sharp(0.7));
+// Dec 12, later: only the tunnel's own shape opens (a window from its crown, `roof`, down past the floor); the rock over the crown
+// stays, so nothing is cut through the cliff or the headwall. The crown's lip shows as it opens.
+function drawCover(g, vx, l, road, right) {
+  // Only near it (Dec 12, later: checked only against l, it was baked, evicted as far and baked again every frame left of the mouth).
+  if (l > P.xa + 40 || right < COVER_X[0] - 200) return;
+  const k = shut();
+  const [x0, x1] = COVER_X;
+  const crown = (dir) => {
+    for (let x = dir > 0 ? x0 - 2 : x1 + 2; dir > 0 ? x <= x1 + 2 : x >= x0 - 2; x += dir * 12) g.lineTo(x, roof(road, Math.min(x, x1)));
+  };
+  onPlane(g, vx, M.FRONT_Z, () => {
+    const e = frontArt();
+    g.save();
+    g.beginPath();
+    g.moveTo(x0 - 2, -1100);
+    g.lineTo(x1 + 2, -1100);
+    crown(-1);
+    g.closePath();
+    g.clip();
+    put(g, e);
+    g.restore();
+    if (k > 0) {
+      g.save();
+      g.beginPath();
+      g.moveTo(x0 - 2, FACE_Y + 80);
+      crown(1);
+      g.lineTo(x1 + 2, FACE_Y + 80);
+      g.closePath();
+      g.clip();
+      g.globalAlpha = k;
+      put(g, e);
+      g.restore();
+    }
+    if (k < 1) {
+      g.globalAlpha = 1 - k;
+      for (let x = x0 + 160; x < x1; x += 14) fillPts(g, rgb(blend(STONE.dark, STONE.mid, 0.2 + h2(x, 8) * 0.3)), [[x + 1, roof(road, x) - 12], [x + 13, roof(road, x + 14) - 12], [x + 13, roof(road, x + 14) + 1], [x + 1, roof(road, x) + 1]]);
+      g.globalAlpha = 1;
+    }
+  });
+}
+// The snow heaped over the corner's foot where the closed front and the headwall's left jamb stand at the walk's edge.
+const cornerDrift = () =>
+  sprite('od-cornerdrift', [-110, -16, 160, 36], (g) => {
+    // Dec 12, later: small, its body fading out fast, so it reads as snow at the corner's foot, not a slab over the walk's face.
+    const top = (x) => -4 - 4 * vn(x / 24, 84) - 2 * vn(x / 8, 85);
+    const t = (x) => Math.min(1, (x + 110) / 40, (50 - x) / 30);
+    g.fillStyle = vgrad(g, -12, 16, [[0, '#c8d4e8'], [0.35, '#9aaac4'], [0.75, 'rgba(90,106,138,.45)'], [1, 'rgba(60,74,104,0)']]);
+    g.beginPath();
+    g.moveTo(-110, 2);
+    for (let x = -110; x <= 50; x += 4) g.lineTo(x, top(x) * t(x));
+    for (let x = 50; x >= -110; x -= 5) g.lineTo(x, (4 + 10 * t(x)) * t(x) + 1.5 * Math.sin(x * 0.3));
+    g.closePath();
+    g.fill();
+    seg(g, 'rgba(244,248,253,.55)', 1, Array.from({ length: 36 }, (_, i) => [-100 + i * 4, top(-100 + i * 4) * t(-100 + i * 4) + 0.5]));
+  });
+// The bank's plants (Dec 12, later, Adrian: more foliage): dead grass, bramble and small snowy shrubs along its back edge (behind you)
+// and low tufts along its front (over your feet), clear of the way in and the start.
+const bankPlants = (front) =>
+  baked(front ? 'od-plantsF' : 'od-plantsB', [M.MOUTH + 30, FACE_Y - 70, M.BANK[1] - M.MOUTH - 30, 80], (g) => {
+    const r = seeded(front ? 7361 : 7363);
+    const x0 = M.MOUTH + (front ? 60 : 70);
+    const x1 = M.ROCKS - 40;
+    const y = FACE_Y;
+    for (let x = x0; x < x1; x += (front ? 26 : 14) + r() * (front ? 60 : 30)) {
+      const t = r();
+      if (!front && t < 0.22) bush(g, x, y + 2, 18 + r() * 26, 12 + r() * 16, r() < 0.5 ? '#1a2230' : '#1d2636', r, { lit: 0.14, snow: 'rgba(196,210,234,.6)', snowK: 0.6 });
+      else if (!front && t < 0.36) {
+        // Bramble: a few arching canes, thorny, a frost on the top.
+        for (let j = 0; j < 4; j++) {
+          const h = 10 + r() * 16;
+          const w = 8 + r() * 16;
+          curve(g, 'rgba(58,40,36,.9)', 1.1, x, y, x + w * 0.3, y - h, x + w, y - h * 0.3);
+          ell(g, 'rgba(220,230,246,.5)', x + w * 0.35, y - h * 0.78, 2, 0.8);
+        }
+      } else {
+        const n = front ? 4 + Math.floor(r() * 4) : 5 + Math.floor(r() * 6);
+        for (let j = 0; j < n; j++) {
+          const h = (front ? 4 : 7) + r() * (front ? 7 : 14);
+          const bx = x + (r() - 0.5) * 8;
+          curve(g, r() < 0.5 ? 'rgba(120,108,82,.8)' : 'rgba(92,84,66,.85)', 0.9, bx, y + 1, bx + (r() - 0.5) * 3, y - h * 0.6, bx + (r() - 0.3) * 7, y - h);
+        }
+        ell(g, 'rgba(210,222,240,.7)', x, y, 6 + r() * 4, 1.6);
+      }
+    }
+  }, sharp(0.8));
+// Close to the lens (Dec 12, later, his pick: a near frame): a few dark snowy bushes low along the bank, on a plane far in front, under
+// the floor's edge so they never hide you.
+const NEAR_Z = -260;
+const NEAR_AT = [M.MOUTH + 300, M.MOUTH + 760, M.MOUTH + 1160];
+const nearBush = (i) =>
+  sprite(`od-near${i}`, [-140, -70, 280, 80], (g) => {
+    const r = seeded(7371 + i);
+    for (let k = 0; k < 5; k++) bush(g, -90 + k * 45 + r() * 20, 6, 70 + r() * 50, 40 + r() * 34, '#04060b', r, { lit: 0.03, snow: 'rgba(120,136,168,.35)', snowK: 0.35 });
+  });
+function drawNear(g, vx, l, right) {
+  const s = sOf(NEAR_Z);
+  NEAR_AT.forEach((x, i) => {
+    const px = vx + (x - vx) * s;
+    if (px + 200 < l || px - 200 > right) return;
+    onPlane(g, vx, NEAR_Z, () => stamp(g, nearBush(i), x, FACE_Y - 70));
+  });
+}
+// The rock over the tunnel's last stretch, on the vault's plane: the cliff the tunnel was cut through, going into the vault's brick.
+const overArt = (road) => {
+  const x0 = P.xa - 360;
+  const x1 = P.xa + 30;
+  return baked('od-over', [x0, -1000, x1 - x0, 1240], (g) => {
+    g.save();
+    g.beginPath();
+    g.moveTo(x0, -560);
+    for (let x = x0; x <= x1; x += 4) g.lineTo(x, roof(road, x) - 2);
+    g.lineTo(x1, -560);
+    g.closePath();
+    g.clip();
+    g.fillStyle = '#0a0e16';
+    g.fillRect(x0, -1000, x1 - x0, 1240);
+    cliffFace(g, x0 - 200, 214 - 880, x1 - x0 + 400, 0.8);
+    g.fillStyle = vgrad(g, -1000, 240, [[0, 'rgba(3,5,10,.95)'], [0.6, 'rgba(4,6,12,.55)'], [1, 'rgba(4,6,12,.35)']]);
+    g.fillRect(x0, -1000, x1 - x0, 1240);
+    cool(g, x0, -1000, x1 - x0, 1240, 0.45);
+    g.restore();
+    // The tunnel's crown cut in it: a lip of stone along the underside, icicles off it.
+    for (let x = x0; x < x1; x += 14) fillPts(g, rgb(blend(STONE.dark, STONE.mid, 0.2 + h2(x, 8) * 0.3)), [[x + 1, roof(road, x) - 12], [x + 13, roof(road, x + 14) - 12], [x + 13, roof(road, x + 14) + 1], [x + 1, roof(road, x) + 1]]);
+    icicles(g, x0, x1, (x) => roof(road, x) + 1, 7331, 1.4);
+    // Into the vault's brick on its left: faded over 200.
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = hgrad(g, x0, x0 + 200, [[0, '#000'], [1, 'rgba(0,0,0,0)']]);
+    g.fillRect(x0, -1000, 200, 1240);
     g.globalCompositeOperation = 'source-over';
   }, sharp(0.8));
 };
-// The bank outside the mouth, at the sill's height: snow from the portal's foot on out, its near face falling away in shade.
-const apronArt = () =>
-  baked('od-apron', [M.MOUTH - 10, 300, 600, WATER + 120 - 300], (g) => {
-    const x0 = M.MOUTH - 10;
-    const top = (px) => M.SILL[2] + 2 - Math.max(0, px - M.MOUTH) * 0.07 - vn(px / 60, 21) * 8 - vn(px / 17, 22) * 3;
-    g.fillStyle = vgrad(g, 330, WATER + 120, [[0, '#c4d4e8'], [0.12, '#8396b4'], [0.5, '#2c3850'], [1, '#0c111a']]);
+// The drift over the sill's end where the bank begins: a long lumpy mound, lit on its crest, its lip pillowed over the face's top.
+const seamDrift = () =>
+  sprite('od-seam', [-110, -24, 220, 60], (g) => {
+    // Dec 12: lower and in the bank top's own whites; brighter and taller it read as a pasted blob on the sill.
+    const top = (x) => -2.5 - 2.5 * Math.cos((x / 110) * Math.PI * 0.5) ** 2 - 1 * Math.sin(x * 0.11) - 0.8 * Math.sin(x * 0.27 + 1);
+    g.fillStyle = vgrad(g, -14, 30, [[0, '#d6e0ef'], [0.35, '#b4c3db'], [0.7, '#8696b4'], [1, 'rgba(60,74,104,0)']]);
     g.beginPath();
-    g.moveTo(x0, WATER + 120);
-    for (let px = x0; px <= x0 + 600; px += 6) g.lineTo(px, top(px));
-    g.lineTo(x0 + 600, WATER + 120);
+    g.moveTo(-108, 6);
+    for (let x = -108; x <= 108; x += 4) g.lineTo(x, top(x) * Math.min(1, (108 - Math.abs(x)) / 30));
+    g.lineTo(108, 6);
+    // Its underside comes up to meet its top at both ends (Dec 12: they stood 8 tall, ruled).
+    for (let x = 108; x >= -108; x -= 6) g.lineTo(x, (8 + 6 * Math.cos((x / 108) * Math.PI * 0.5) + 1.5 * Math.sin(x * 0.2)) * Math.min(1, (108 - Math.abs(x)) / 40));
     g.closePath();
     g.fill();
-    for (let px = x0; px < x0 + 600; px += 3) seg(g, 'rgba(240,246,252,.7)', 1.4, [[px, top(px)], [px + 3, top(px + 3)]]);
-    // Dead stems and a bush through it, a rime on each.
-    const r = seeded(1213);
-    for (let k = 0; k < 7; k++) {
-      const px = M.MOUTH + 60 + r() * 480;
-      for (let s = 0; s < 5; s++) seg(g, '#141a24', 1.1, [[px + (r() - 0.5) * 8, top(px) + 2], [px + (r() - 0.5) * 22, top(px) - 12 - r() * 24]]);
-    }
-    soften(g, 0.6);
-  }, sharp(0.8));
-// The grate, cut through and wrenched off, leaning on the bank outside the mouth half in the snow (the bright cut ends: Parker's,
-// docs/story.md's ledger). Baked; on the bank's plane.
-const grateArt = () =>
-  baked('od-grate', [-60, -170, 120, 180], (g) => {
-    g.save();
-    g.rotate(-0.32);
-    const w = 70;
-    const h = 150;
-    g.lineCap = 'round';
-    for (let k = 0; k <= 7; k++) {
-      const x = -w / 2 + (k * w) / 7;
-      const cut = k > 1 && k < 6;
-      const y1 = cut ? -30 - h2(k, 3) * 24 : 0;
-      seg(g, IRON[1], 3.4, [[x, -h], [x, y1]]);
-      seg(g, 'rgba(150,170,196,.4)', 0.9, [[x + 0.9, -h], [x + 0.9, y1]]);
-      if (cut) ell(g, 'rgba(236,242,250,.95)', x, y1, 1.7, 1.2);
-    }
-    for (const y of [-h + 4, -h + 64]) {
-      seg(g, IRON[1], 4, [[-w / 2 - 2, y], [w / 2 + 2, y]]);
-      seg(g, 'rgba(236,244,252,.75)', 1.4, [[-w / 2, y - 1.8], [w / 2, y - 1.8]]);
-    }
-    for (const y of [-h + 20, -h + 110]) {
-      g.fillStyle = IRON[2];
-      g.fillRect(-w / 2 - 8, y - 4, 10, 8);
-    }
-    g.restore();
-    // The snow it's sunk in, drifted against its foot.
-    g.fillStyle = 'rgba(206,220,240,.95)';
-    g.beginPath();
-    g.ellipse(4, 2, 46, 10, 0, Math.PI, 0);
-    g.fill();
-    seg(g, 'rgba(250,252,255,.8)', 1.2, [[-38, -1], [44, -1]]);
+    seg(g, 'rgba(250,252,255,.45)', 1, Array.from({ length: 40 }, (_, i) => {
+      const x = -80 + i * 4;
+      return [x, top(x) * Math.min(1, (108 - Math.abs(x)) / 30) + 0.6];
+    }));
   });
-
+// The rock pile that ends the bank on the right: boulders fallen off the cliff, stacked, snow on them, a fir behind.
+const rocksArt = () =>
+  sprite('od-rocks', [-180, -240, 360, 262], (g) => {
+    fir(g, 50, -60, 150, '#080c15', 'rgba(130,146,180,.3)');
+    const r = seeded(7341);
+    for (const [x, y, w, h] of [[-80, 0, 120, 92], [40, 0, 110, 120], [-20, -86, 96, 80], [70, -112, 70, 64], [-110, -60, 60, 50]]) {
+      g.fillStyle = vgrad(g, y - h, y, [[0, '#3a4352'], [0.6, '#232a36'], [1, '#141920']]);
+      // All the way round, its belly rounding under into the snow (Dec 12: a half dome on a box read as a block, its sides ruled).
+      g.beginPath();
+      for (let k = 0; k < 20; k++) {
+        const a = Math.PI + (k / 20) * TAU;
+        const rr = 1 + (r() - 0.5) * 0.16;
+        const below = Math.sin(a) > 0;
+        g.lineTo(x + Math.cos(a) * (w / 2) * rr * (below ? 0.94 : 1), Math.min(y + 4, y - h / 2 + Math.sin(a) * (h / 2) * rr * (below ? 1.1 : 1)));
+      }
+      g.closePath();
+      g.fill();
+      // Its shaded underside, the light off the snow just at the rim.
+      g.save();
+      g.clip();
+      g.fillStyle = vgrad(g, y - h * 0.35, y, [[0, 'rgba(6,8,14,0)'], [1, 'rgba(6,8,14,.55)']]);
+      g.fillRect(x - w, y - h, w * 2, h);
+      g.fillStyle = hgrad(g, x - w / 2, x + w / 2, [[0, 'rgba(4,6,12,.35)'], [0.4, 'rgba(4,6,12,0)'], [1, 'rgba(140,160,200,.06)']]);
+      g.fillRect(x - w, y - h, w * 2, h);
+      g.restore();
+      g.fillStyle = 'rgba(160,184,224,.1)';
+      g.beginPath();
+      g.ellipse(x + w * 0.15, y - h * 0.7, w * 0.3, h * 0.2, -0.3, 0, TAU);
+      g.fill();
+      // Its cap of snow, lumpy, lit.
+      g.fillStyle = '#b8c6dc';
+      g.beginPath();
+      for (let k = 0; k <= 10; k++) {
+        const a = Math.PI + 0.35 + (k / 10) * (Math.PI - 0.7);
+        g.lineTo(x + Math.cos(a) * (w / 2) * 0.9, y - h / 2 + Math.sin(a) * (h / 2) * 0.98 - 3 - Math.max(0, Math.sin(k * 2.1)) * 3);
+      }
+      for (let k = 10; k >= 0; k--) {
+        const a = Math.PI + 0.35 + (k / 10) * (Math.PI - 0.7);
+        g.lineTo(x + Math.cos(a) * (w / 2) * 0.86, y - h / 2 + Math.sin(a) * (h / 2) * 0.8 + 3);
+      }
+      g.fill();
+    }
+    for (const [x, w] of [[-120, 80], [-40, 110], [60, 130], [130, 60]]) {
+      ell(g, '#8f9db6', x, 4, w / 2, 11);
+      ell(g, 'rgba(230,238,250,.4)', x + 6, -1, w * 0.3, 3);
+    }
+  });
 // ---------- The floors: mossart.js blocks, the drains' brick, the mouth's old stone, stepping stones, the Boss's crates ----------
 const nearMouth = (p) => p.x1 > M.SNOW_TO;
 function walkFace(g, p, xa, xb, foot) {
@@ -607,6 +1173,72 @@ function crateTop(g, p) {
   if (p.y < 340) seg(g, 'rgba(0,0,0,.6)', 1.2, [[p.x0 + 2, T * 0.62], [p.x1 - 3, T * 0.5]]);
   snowTop(g, p.x0 - 2, p.x1 + 2, T, p.x0 + 41);
 }
+// The bank outside (Dec 12): frozen earth and the cliff's fallen rock under a deep snow, its lip pillowed over; on top, snow all the way,
+// your way along it trodden into a darker path with his prints.
+function bankFace(g, p, xa, xb, foot) {
+  // Its lit shoulder, then the face falling away into the dark of the drop, a few faint slabs of rock showing through the snow.
+  const face = vgrad(g, p.y - 4, foot, [[0, '#2c3446'], [0.12, '#1f2638'], [0.35, '#121826'], [1, '#04060a']]);
+  g.fillStyle = face;
+  g.fillRect(xa, p.y - 4, xb - xa, foot - p.y + 6);
+  // Its first stretch: the sill's dressed stone running on under the snow, going into the bank's rock (no join of its own).
+  const SW = 150;
+  if (xa < p.x0 + SW) {
+    const b = Math.min(xb, p.x0 + SW);
+    g.save();
+    g.beginPath();
+    g.rect(xa, p.y - 12, b - xa, foot - p.y + 18);
+    g.clip();
+    stoneFace(g, { ...p, x0: M.SILL[0], x1: p.x0 + SW }, xa, b, foot);
+    g.restore();
+    for (let x = p.x0; x < b; x += 6) {
+      g.globalAlpha = clamp01((x - p.x0) / SW) ** 1.4;
+      g.fillStyle = face;
+      g.fillRect(x, p.y - 4, 6.4, foot - p.y + 6);
+    }
+    g.globalAlpha = 1;
+  }
+  const r = seeded(p.x0 + 61);
+  // Dec 12: faint blobs read as blur; now the rock under the snow in slabs, a lit top edge, snow lodged on it, dark under.
+  for (let x = xa + r() * 60; x < xb; x += 70 + r() * 120) {
+    if (x < p.x0 + SW) continue;
+    const w = 30 + r() * 60;
+    const y = p.y + 18 + r() * 46;
+    const h = 14 + r() * 26;
+    const k = (r() - 0.5) * 6;
+    const pts = [[x, y + k], [x + w * 0.3, y - 3], [x + w * 0.75, y - 2 - k * 0.5], [x + w, y + 3], [x + w * 0.92, y + h], [x + w * 0.1, y + h * 0.85]];
+    fillPts(g, 'rgba(36,44,60,.55)', pts);
+    fillPts(g, 'rgba(4,6,10,.35)', [[x + w * 0.1, y + h * 0.5], [x + w * 0.95, y + h * 0.55], [x + w * 0.92, y + h], [x + w * 0.1, y + h * 0.85]]);
+    seg(g, 'rgba(150,170,206,.3)', 1.1, pts.slice(0, 4));
+    fillPts(g, 'rgba(176,192,220,.55)', [[x + w * 0.12, y - 1], [x + w * 0.3, y - 5], [x + w * 0.62, y - 4], [x + w * 0.8, y - 1]]);
+    fillPts(g, 'rgba(2,3,6,.25)', [[x + w * 0.1, y + h * 0.85], [x + w * 0.92, y + h], [x + w * 0.8, y + h + 6], [x + w * 0.2, y + h + 5]]);
+  }
+  frost(g, xa, xb, p.y + 6, p.y + 60, p.x0 + 5, 1.1);
+  // The lip: a deep pillow of snow curling over the edge, its shade under it.
+  for (let x = xa; x < xb; x += 2) {
+    const h = 5 + 2.5 * vn(x / 26, 64) + 1.5 * vn(x / 7, 65);
+    // From 4 over the line, as the face's fill: started lower, a ruled dark hairline showed along the edge (Dec 12).
+    g.fillStyle = vgrad(g, p.y - 4, p.y + h + 2, [[0, 'rgba(236,244,252,.97)'], [0.6, 'rgba(190,206,228,.92)'], [1, 'rgba(110,130,166,.6)']]);
+    g.fillRect(x, p.y - 4, 2.4, h + 6);
+    g.fillStyle = 'rgba(20,30,50,.3)';
+    g.fillRect(x, p.y + h + 2, 2.4, 4);
+  }
+}
+function bankTop(g, p) {
+  const T = D;
+  g.fillStyle = vgrad(g, 0, T, [[0, '#9aabc6'], [0.5, '#c4d2e6'], [1, '#e2eaf6']]);
+  g.fillRect(p.x0 - 2, 0, p.w + 4, T);
+  // Wind ripples across it, a few lumps, the trodden way along its middle.
+  const r = seeded(p.x0 + 67);
+  for (let k = 0; k < p.w / 30; k++) {
+    const x = p.x0 + r() * p.w;
+    const y = 2 + r() * (T - 4);
+    curve(g, 'rgba(110,130,168,.18)', 0.8, x, y, x + 12, y - 1, x + 26 + r() * 20, y + 0.4);
+  }
+  // The way along it trodden flatter and greyer, soft at its edges.
+  g.fillStyle = vgrad(g, T * 0.3, T * 0.72, [[0, 'rgba(80,98,132,0)'], [0.4, 'rgba(80,98,132,.2)'], [0.6, 'rgba(80,98,132,.2)'], [1, 'rgba(80,98,132,0)']]);
+  g.fillRect(p.x0, T * 0.3, p.w, T * 0.42);
+  for (let i = 0; i < p.w / 7; i++) ell(g, 'rgba(255,255,255,.75)', p.x0 + r() * p.w, r() * T, 0.7, 0.5);
+}
 let PIECES = null;
 let piecesOf_ = null;
 function pieces(road) {
@@ -614,14 +1246,14 @@ function pieces(road) {
   piecesOf_ = road;
   const spots = [...road.checks, ...road.foes, ...(road.chests ?? []), { x: M.TROLLEY, y: 420 }];
   PIECES = road.platforms
-    .filter((pl) => ['walk', 'culvert', 'step', 'shaft', 'sill', 'stone', 'ledge', 'crate'].includes(pl.dr))
+    .filter((pl) => ['walk', 'culvert', 'step', 'shaft', 'sill', 'stone', 'ledge', 'crate', 'bank'].includes(pl.dr))
     .map((pl) => {
       const crate = pl.dr === 'crate';
       const stone = pl.dr === 'sill' || pl.dr === 'stone';
       const p = {
-        x0: pl.x, x1: pl.x + pl.w, y: pl.y, rp: 0, k: 'walk', w: pl.w, key: 'od', top: 'mossy', cave: false, float: false, pl, u: 1, brick: !stone && !crate, plain: true,
-        face: crate ? crateFace : stone ? stoneFace : walkFace,
-        paintTop: crate ? crateTop : stone ? stoneTop : walkTop,
+        x0: pl.x, x1: pl.x + pl.w, y: pl.y, rp: 0, k: 'walk', w: pl.w, key: 'od', top: 'mossy', cave: false, float: false, pl, u: 1, brick: !stone && !crate && pl.dr !== 'bank', plain: true,
+        face: crate ? crateFace : pl.dr === 'bank' ? bankFace : stone ? stoneFace : walkFace,
+        paintTop: crate ? crateTop : pl.dr === 'bank' ? bankTop : stone ? stoneTop : walkTop,
         foot: crate ? 420 : WATER + 90,
         crate,
         stone,
@@ -1007,39 +1639,41 @@ const slabArt = () =>
 // The culvert: a lower barrel of its own over the long floor, its back wall closing the channel off, rings every length.
 const CUL_Z = DZ + 6;
 const CROWN = 196;
-const culvertBack = () => {
-  const [a, b] = M.PIPE;
-  return baked('od-culvert', [a - 20, CROWN - 40, b - a + 40, M.CULVERT[2] + 30 - CROWN + 40], (g) => {
+// Dec 12: the entry tunnel's back wall is the same, under its own crown (`tunnelBack`).
+const culvertBack = () => pipeBack('od-culvert', M.PIPE, CROWN, M.CULVERT[2], 517);
+const tunnelBack = () => pipeBack('od-tunnel', [M.HEAD, M.MOUTH], M.TUNNEL_TOP + 8, M.SILL[2], 541);
+function pipeBack(key, [a, b], CROWN, FLOOR, seed) {
+  return baked(key, [a - 20, CROWN - 40, b - a + 40, FLOOR + 30 - CROWN + 40], (g) => {
     const top = CROWN - 40;
-    brickWall(g, a - 20, b + 20, top, M.CULVERT[2] + 30, 517, { bw: 24, bh: 9, render: 0 });
+    brickWall(g, a - 20, b + 20, top, FLOOR + 30, seed, { bw: 24, bh: 9, render: 0 });
     // The barrel's curve: darker up into its crown and down to its foot; the floor's wet line.
-    g.fillStyle = vgrad(g, top, M.CULVERT[2] + 30, [[0, 'rgba(2,3,6,.9)'], [0.35, 'rgba(2,3,6,.35)'], [0.7, 'rgba(2,3,6,.15)'], [1, 'rgba(2,3,6,.6)']]);
-    g.fillRect(a - 20, top, b - a + 40, M.CULVERT[2] + 70 - top);
+    g.fillStyle = vgrad(g, top, FLOOR + 30, [[0, 'rgba(2,3,6,.9)'], [0.35, 'rgba(2,3,6,.35)'], [0.7, 'rgba(2,3,6,.15)'], [1, 'rgba(2,3,6,.6)']]);
+    g.fillRect(a - 20, top, b - a + 40, FLOOR + 70 - top);
     // Rings: a course of headers every 150, proud a little, lit on top.
     for (let x = a + 40; x < b; x += 150) {
       g.fillStyle = 'rgba(160,120,90,.1)';
-      g.fillRect(x - 7, top, 14, M.CULVERT[2] + 30 - top);
+      g.fillRect(x - 7, top, 14, FLOOR + 30 - top);
       g.fillStyle = 'rgba(2,3,6,.18)';
-      g.fillRect(x + 7, top, 4, M.CULVERT[2] + 30 - top);
+      g.fillRect(x + 7, top, 4, FLOOR + 30 - top);
     }
     // Damp in sheets, slime at the foot, a dark tide line.
-    const r = seeded(533);
-    for (let x = a + r() * 60; x < b; x += 60 + r() * 100) glow(g, '20,28,24', x, M.CULVERT[2] - 30 - r() * 60, 40 + r() * 40, 0.4, 50);
-    g.fillStyle = vgrad(g, M.CULVERT[2] - 30, M.CULVERT[2] + 4, [[0, 'rgba(24,36,30,0)'], [1, 'rgba(24,36,30,.7)']]);
-    g.fillRect(a - 20, M.CULVERT[2] - 30, b - a + 40, 40);
-    cool(g, a - 20, top, b - a + 40, M.CULVERT[2] + 70 - top, 0.62);
+    const r = seeded(seed + 16);
+    for (let x = a + r() * 60; x < b; x += 60 + r() * 100) glow(g, '20,28,24', x, FLOOR - 30 - r() * 60, 40 + r() * 40, 0.4, 50);
+    g.fillStyle = vgrad(g, FLOOR - 30, FLOOR + 4, [[0, 'rgba(24,36,30,0)'], [1, 'rgba(24,36,30,.7)']]);
+    g.fillRect(a - 20, FLOOR - 30, b - a + 40, 40);
+    cool(g, a - 20, top, b - a + 40, FLOOR + 70 - top, 0.62);
     // Its top dies away into the vault's dark (never a ruled edge), and its two ends too.
     g.globalCompositeOperation = 'destination-out';
     g.fillStyle = vgrad(g, top, top + 90, [[0, '#000'], [1, 'rgba(0,0,0,0)']]);
     g.fillRect(a - 20, top, b - a + 40, 90);
     for (const [x0, x1] of [[a - 20, a + 40], [b + 20, b - 40]]) {
       g.fillStyle = hgrad(g, x0, x1, [[0, '#000'], [1, 'rgba(0,0,0,0)']]);
-      g.fillRect(Math.min(x0, x1), top, 60, M.CULVERT[2] + 80 - top);
+      g.fillRect(Math.min(x0, x1), top, 60, FLOOR + 80 - top);
     }
     g.globalCompositeOperation = 'source-over';
     soften(g, 0.8);
   }, sharp(0.8));
-};
+}
 // Its mouth: the culvert's headwall seen from the gap (flat tones, live), and the arch ring of its head on the vault's plane (baked).
 function drawCulvertMouth(g, vx, road) {
   const x = M.PIPE[1];
@@ -1080,36 +1714,6 @@ const trolleyArt = () => {
 function drawTrolley(g, vx) {
   onPlane(g, vx, 4, () => put(g, trolleyArt()));
 }
-const coverArt = (k) =>
-  sprite(`od-cover${k}`, [-40, -70, 80, 74], (g) => {
-    if (k === 0) {
-      // The foot of a fallen rib: a lump of its ring, bricks still in their courses, its broken top.
-      g.save();
-      g.beginPath();
-      g.moveTo(-18, 2);
-      g.lineTo(-16, -40);
-      g.lineTo(-8, -54);
-      g.lineTo(4, -50);
-      g.lineTo(14, -58);
-      g.lineTo(18, -30);
-      g.lineTo(20, 2);
-      g.closePath();
-      g.clip();
-      brickWall(g, -40, 40, -70, 6, 77, { bw: 22, bh: 9, render: 0 });
-      g.fillStyle = hgrad(g, -18, 20, [[0, 'rgba(220,230,244,.12)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(2,3,6,.5)']]);
-      g.fillRect(-20, -60, 40, 64);
-      cool(g, -40, -70, 80, 74, 0.55);
-      g.restore();
-      for (let i = 0; i < 12; i++) ell(g, 'rgba(70,52,40,.9)', -24 + h2(i, 1) * 50, 1 - h2(i, 2) * 4, 2 + h2(i, 3) * 3, 1.2 + h2(i, 4) * 1.6);
-    } else {
-      // The crate that came off his trolley, on its side, a board sprung.
-      const p = { x0: -24, x1: 24, y: -52, w: 48, foot: 0 };
-      crateFace(g, p, -24, 24, 0);
-      fillPts(g, WOOD[3], [[-20, -30], [8, -34], [10, -29], [-18, -25]]);
-      ell(g, 'rgba(0,0,0,.4)', 0, 1, 26, 2.4);
-    }
-  });
-
 // ---------- The shaft: the drain's end wall, the shaft up through the vault, its ladder, the street lamp's glow down it ----------
 const SH_X = [M.SHAFT[0] + 10, M.SHAFT[0] + 92];
 const endArt = (road) =>
@@ -1129,36 +1733,194 @@ const endArt = (road) =>
     soften(g, 1);
     void road;
   }, sharp(0.7));
+const LAD = M.LADDER;
+// The neck under the cover: the cover across the slot from its left wall, 46 across (the film's), the right wall corbelling in to it
+// over the top 170, course by course (the film's set, Dec 12, later).
+const NECK_R = LAD.x + 48;
+const faceR = (y) => SH_X[1] - (SH_X[1] - NECK_R) * clamp01((LAD.cover + 170 - y) / 170);
 const shaftArt = (road) => {
   const top = roof(road, M.SHAFT[0] + 50);
   return baked('od-shaft', [SH_X[0] - 30, -760, SH_X[1] - SH_X[0] + 60, top + 790], (g) => {
     const [a, b] = SH_X;
-    // The shaft's walls going up into the dark, brick on its far face, its cheeks in shade.
+    // Over the cover: the street's night, dark, the lamp's warmth only just over the iron, gone at the neck's sides (/rate Dec 12: a flat
+    // lit box with ruled sides).
+    g.fillStyle = '#04060b';
+    g.fillRect(a, -760, NECK_R - a, LAD.cover + 760);
+    glow(g, '255,200,140', (a + NECK_R) / 2, LAD.cover - 6, 30, 0.3, 22);
+    // The shaft's walls under it, brick on its far face going down into the vault, its cheeks in shade, the right one corbelling in.
     g.save();
     g.beginPath();
-    g.rect(a, -760, b - a, top + 760 + 20);
+    g.moveTo(a, LAD.cover);
+    for (let y = LAD.cover; y <= top + 30; y += 6) g.lineTo(faceR(y), y);
+    g.lineTo(a, top + 30);
+    g.closePath();
     g.clip();
-    brickWall(g, a, b, -760, top + 30, 829, { bw: 24, bh: 10, render: 0 });
-    g.fillStyle = vgrad(g, -760, top + 30, [[0, 'rgba(255,200,140,.25)'], [0.18, 'rgba(2,3,6,.6)'], [0.7, 'rgba(2,3,6,.5)'], [1, 'rgba(2,3,6,.2)']]);
-    g.fillRect(a, -760, b - a, top + 790);
-    for (const [x, d] of [[a, 1], [b, -1]]) {
-      g.fillStyle = hgrad(g, x, x + d * 30, [[0, 'rgba(2,3,6,.95)'], [0.5, 'rgba(2,3,6,.5)'], [1, 'rgba(2,3,6,0)']]);
-      g.fillRect(Math.min(x, x + d * 30), -760, 30, top + 790);
-    }
-    cool(g, a, -760, b - a, top + 790, 0.7);
+    brickWall(g, a, b, LAD.cover - 10, top + 30, 829, { bw: 24, bh: 10, render: 0 });
+    // Warm from the cover down, the lamp's light on the brick, dark below.
+    g.fillStyle = vgrad(g, LAD.cover, top + 30, [[0, 'rgba(255,196,130,.28)'], [0.25, 'rgba(2,3,6,.4)'], [0.7, 'rgba(2,3,6,.55)'], [1, 'rgba(2,3,6,.25)']]);
+    g.fillRect(a, LAD.cover, b - a, top + 30 - LAD.cover);
+    g.fillStyle = hgrad(g, a, a + 30, [[0, 'rgba(2,3,6,.9)'], [1, 'rgba(2,3,6,0)']]);
+    g.fillRect(a, LAD.cover, 30, top + 30 - LAD.cover);
+    cool(g, a, LAD.cover, b - a, top + 30 - LAD.cover, 0.6);
     g.restore();
-    // The ladder: two stringers, rungs, the street's light on their tops.
-    const lx = (a + b) / 2;
-    for (const d of [-12, 12]) {
-      seg(g, '#0c0e12', 4, [[lx + d, -760], [lx + d, M.SHAFT[2] - 2]]);
-      seg(g, 'rgba(206,214,232,.3)', 0.8, [[lx + d + 1.2, -760], [lx + d + 1.2, M.SHAFT[2] - 2]]);
+    // The corbelled wall's mass, brick a shade darker, its face stepping in course by course, one lit edge along the steps (/rate Dec 12:
+    // lit ticks alone read as a second ladder).
+    const steps = [];
+    for (let y = LAD.cover + 170; y >= LAD.cover; y -= 10) {
+      const x = Math.round(faceR(y + 5));
+      steps.push([x, y + 10], [x, y]);
     }
-    for (let ry = M.SHAFT[2] - 20; ry > -760; ry -= 22) {
-      seg(g, '#2a2c30', 2.6, [[lx - 12, ry], [lx + 12, ry]]);
-      seg(g, 'rgba(230,214,190,.3)', 0.8, [[lx - 12, ry - 1.2], [lx + 12, ry - 1.2]]);
+    g.save();
+    g.beginPath();
+    g.moveTo(b + 2, LAD.cover + 170);
+    steps.forEach(([x, y]) => g.lineTo(x, y));
+    g.lineTo(b + 2, LAD.cover);
+    g.closePath();
+    g.clip();
+    brickWall(g, NECK_R - 4, b + 2, LAD.cover, LAD.cover + 172, 833, { bw: 24, bh: 10, render: 0 });
+    g.fillStyle = hgrad(g, NECK_R, b, [[0, 'rgba(2,3,6,.25)'], [1, 'rgba(2,3,6,.7)']]);
+    g.fillRect(NECK_R - 4, LAD.cover, b - NECK_R + 6, 172);
+    cool(g, NECK_R - 4, LAD.cover, b - NECK_R + 6, 172, 0.6);
+    g.restore();
+    g.strokeStyle = 'rgba(232,204,160,.32)';
+    g.lineWidth = 1;
+    g.beginPath();
+    steps.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.stroke();
+    for (const [x, d] of [[b, -1]]) {
+      g.fillStyle = hgrad(g, x, x + d * 30, [[0, 'rgba(2,3,6,.95)'], [0.5, 'rgba(2,3,6,.5)'], [1, 'rgba(2,3,6,0)']]);
+      g.fillRect(x - 30, LAD.cover + 170, 30, top - LAD.cover - 140);
+    }
+    // The cover: an iron slab across the neck, its four holes (their light is live, drawLadderLight), the street's light on its top.
+    let x0 = a;
+    for (const e of [...LAD.holes, NECK_R + 2]) {
+      const x1 = e - 1.6;
+      g.fillStyle = '#26282d';
+      g.fillRect(x0, LAD.cover - 8, x1 - x0, 8);
+      g.fillStyle = 'rgba(0,0,0,.5)';
+      g.fillRect(x0, LAD.cover - 2, x1 - x0, 2);
+      g.fillStyle = 'rgba(214,206,190,.6)';
+      g.fillRect(x0, LAD.cover - 9.2, x1 - x0, 1.4);
+      x0 = e + 1.6;
     }
   }, sharp(0.85));
 };
+// The slot's edges, on the vault's own plane: stones long and short in turn, each its own shade, lit along its top, a shadow under, darker
+// going up into the dark; the opening's cheeks shade in behind them.
+const slotRim = (road) => {
+  const top = roof(road, M.SHAFT[0] + 50);
+  return baked('od-slotrim', [SH_X[0] - 20, -760, SH_X[1] - SH_X[0] + 40, top + 770], (g) => {
+    const r = seeded(7381);
+    for (const [x, d] of [[SH_X[0], 1], [SH_X[1], -1]]) {
+      for (let y = top + 4, k = 0; y > -760; y -= 19, k++) {
+        const w = (k % 2 ? 9 : 16) + r() * 3;
+        const x0 = d > 0 ? x - 8 : x - w;
+        const x1 = d > 0 ? x + w : x + 8;
+        g.fillStyle = rgb(blend(STONE.dark, STONE.mid, 0.15 + r() * 0.25));
+        g.fillRect(x0, y - 18, x1 - x0, 17);
+        g.fillStyle = 'rgba(210,214,228,.16)';
+        g.fillRect(x0, y - 18, x1 - x0, 1.2);
+        g.fillStyle = 'rgba(0,0,0,.45)';
+        g.fillRect(x0, y - 2.5, x1 - x0, 1.5);
+        g.fillRect(d > 0 ? x1 - 1.4 : x0, y - 18, 1.4, 17);
+      }
+    }
+    g.fillStyle = vgrad(g, -760, top + 10, [[0, 'rgba(2,3,6,.85)'], [0.5, 'rgba(2,3,6,.45)'], [1, 'rgba(2,3,6,.1)']]);
+    g.fillRect(SH_X[0] - 20, -760, SH_X[1] - SH_X[0] + 40, top + 770);
+  }, sharp(0.85));
+};
+// The ladder, side on against the end wall (the film's): its rail, the rungs' ends standing off it, brackets back to the wall, the street's
+// light down its side. On the vault's back plane, from the landing up to the cover.
+const ladderArt = () =>
+  baked('od-ladder', [LAD.x - 18, LAD.cover - 12, 34, LAD.foot - LAD.cover + 14], (g) => {
+    const { x, foot, cover } = LAD;
+    for (let y = foot - 60; y > cover + 20; y -= 96) {
+      seg(g, '#16181c', 3.2, [[x, y], [M.SHAFT[0] - 6, y]]);
+      seg(g, 'rgba(220,200,170,.3)', 0.8, [[x, y - 1.4], [M.SHAFT[0] - 6, y - 1.4]]);
+      ell(g, '#2c2e33', M.SHAFT[0] - 4, y, 2, 2);
+    }
+    // /rate Dec 12: a hairline read as a measuring stick; a real rail now, the rungs' ends standing well off it.
+    seg(g, '#101215', 4.6, [[x, foot], [x, cover]]);
+    g.fillStyle = vgrad(g, cover, foot, [[0, 'rgba(236,206,160,.65)'], [0.45, 'rgba(206,196,180,.3)'], [1, 'rgba(180,190,210,.18)']]);
+    g.fillRect(x + 1, cover, 1.2, foot - cover);
+    for (let y = foot - 12; y > cover + 6; y -= 12) {
+      g.fillStyle = '#1a1c21';
+      g.fillRect(x + 1.5, y - 2, 8, 4);
+      g.fillStyle = 'rgba(230,206,170,.45)';
+      g.fillRect(x + 1.5, y - 2, 8, 1);
+      g.fillStyle = 'rgba(0,0,0,.4)';
+      g.fillRect(x + 1.5, y + 2, 8, 1.2);
+    }
+    ell(g, 'rgba(0,0,0,.35)', x + 3, foot + 1, 7, 1.5);
+  }, sharp(0.9));
+// The cover's holes, how lit each is (the ladder film darkens them when something rolls over it, `setShaftLit`); 1 by default.
+let holeLit = null;
+export function setShaftLit(lit) {
+  holeLit = lit;
+}
+let BEAM = null;
+function beamSprite() {
+  if (BEAM) return BEAM;
+  BEAM = canvas(96, 400);
+  const g = BEAM.getContext('2d');
+  const f = g.createLinearGradient(0, 0, 0, 400);
+  f.addColorStop(0, 'rgba(255,214,160,.9)');
+  f.addColorStop(0.35, 'rgba(255,206,150,.35)');
+  f.addColorStop(1, 'rgba(255,200,140,0)');
+  g.fillStyle = f;
+  // Soft edges (/rate Dec 12: crisp wedges overlapping into hard shapes): blurred once, here, never per frame.
+  g.filter = 'blur(7px)';
+  g.beginPath();
+  g.moveTo(44, 0);
+  g.lineTo(52, 0);
+  g.lineTo(84, 400);
+  g.lineTo(12, 400);
+  g.closePath();
+  g.fill();
+  g.filter = 'none';
+  return BEAM;
+}
+// The lamplight down through the cover's holes, soft and spreading, breathing a little (a flame up there), onto the landing; snow sifting
+// down through them. Drawn after the light map, added.
+const BEAMS = [{ w: 0.9, l: 1, sk: 0.02 }, { w: 1.2, l: 1, sk: -0.015 }, { w: 0.55, l: 0.6, sk: 0.04 }, { w: 1, l: 0.9, sk: 0 }];
+function drawShaftLight(g, vx, now) {
+  onPlane(g, vx, CUL_Z - 4, () => {
+    const len = LAD.foot - LAD.cover;
+    let sum = 0;
+    LAD.holes.forEach((hx, i) => {
+      const k = (holeLit?.[i] ?? 1) * [0.85, 1, 0.7, 0.92][i] * (0.92 + 0.08 * Math.sin(now / 260 + i * 1.7));
+      sum += k;
+      const bm = BEAMS[i];
+      g.globalAlpha = 0.24 * k;
+      g.save();
+      g.translate(hx, LAD.cover);
+      g.transform(1, 0, bm.sk, 1, 0, 0);
+      g.drawImage(beamSprite(), -36 * bm.w, 0, 72 * bm.w, len * bm.l);
+      g.restore();
+      glow(g, '255,204,150', hx, LAD.cover + 2, 7 * bm.w, 0.4 * k, 5);
+    });
+    g.globalAlpha = 1;
+    // Where it lands: a warm pool on the landing.
+    glow(g, '255,206,150', (LAD.holes[0] + LAD.holes[3]) / 2, LAD.foot - 4, 60, 0.07 * sum, 10);
+  });
+}
+function drawShaftSnow(g, vx, now) {
+  onPlane(g, vx, CUL_Z - 4, () => {
+    // The lamplight seen through each hole, a thin bright slit in the iron.
+    LAD.holes.forEach((hx, i) => {
+      g.fillStyle = `rgba(255,226,180,${(0.85 * (holeLit?.[i] ?? 1)).toFixed(3)})`;
+      g.fillRect(hx - 0.8, LAD.cover - 8, 1.6, 7);
+    });
+    g.fillStyle = 'rgba(230,236,246,.7)';
+    const r = seeded(61);
+    const len = LAD.foot - LAD.cover;
+    for (let k = 0; k < 18; k++) {
+      const hx = LAD.holes[k % 4];
+      const v = (r() + now * 0.00009 * (0.6 + r())) % 1;
+      g.fillRect(hx + v * 18 + Math.sin(now / 500 + k) * 3, LAD.cover + v * len, 1.2, 1.2);
+    }
+  });
+}
 
 // ---------- Lanterns: the Boss's on the crate bay's gallery, the smuggler's on his trolley ----------
 function lantern(g, x, y, lit) {
@@ -1222,26 +1984,29 @@ let ahead = 0;
 // Behind everyone. seen: the camera's box in the world.
 export function drawDrainBack(g, road, seen, now, camp) {
   live(camp, now);
+  stepOpen(now);
   const l = seen.l;
   const right = seen.l + seen.w;
   const vx = (l + right) / 2;
-  Q = g.getTransform().a || 1;
+  Q = QLOCK || g.getTransform().a || 1;
   pieceFrame(g, l, right);
   evict(l, right);
   g.drawImage(sky(), l - 20, seen.t - 40, seen.w + 40, seen.h + 80);
   // The night outside the mouth, on its own far plane.
-  if (right > M.MOUTH - 300) onPlane(g, vx, OUT_Z, () => put(g, outsideArt()));
+  if (right > M.MOUTH) onPlane(g, vx, OUT_Z, () => put(g, outsideArt()));
   const lastT = Math.floor((M.MOUTH - 1) / BWT);
   onPlane(g, vx, WZ, () => {
     const [a, b] = tiles(vx, l, right, WZ, 20);
     g.save();
     g.beginPath();
-    g.rect(-1e5, -2000, 1e5 + M.MOUTH, 4000);
+    g.rect(-1e5, -2000, 1e5 + M.HEAD, 4000);
     g.clip();
-    for (let i = Math.max(-2, a); i <= Math.min(b, lastT); i++) put(g, wallTile(i));
+    for (let i = Math.max(-2, a); i <= Math.min(b, Math.floor((M.HEAD - 1) / BWT)); i++) put(g, wallTile(i));
     g.restore();
-    if (right > M.MOUTH - 300) put(g, wallEndArt());
+    if (right > M.HEAD - 300 && l < M.HEAD + 100) put(g, wallEndArt());
   });
+  // The entry tunnel's back wall, from the vault's end to the portal.
+  if (right > M.HEAD - 200) onPlane(g, vx, CUL_Z, () => put(g, tunnelBack()));
   g.save();
   g.beginPath();
   g.rect(-1e5, -2000, 1e5 + M.MOUTH + 400, 4000);
@@ -1268,22 +2033,21 @@ export function drawDrainBack(g, road, seen, now, camp) {
     g.save();
     g.beginPath();
     g.rect(-1e5, -2000, 1e5 + SH_X[0], 4000);
-    g.rect(SH_X[1], -2000, M.MOUTH - SH_X[1], 4000);
-    g.rect(SH_X[0], roof(road, M.SHAFT[0] + 50) - 2, SH_X[1] - SH_X[0], 3000);
+    g.rect(SH_X[1], -2000, M.MOUTH + 80 - SH_X[1], 4000);
+    // Dec 12, later (/rate): under the roof's lip only, so the slot cuts through the lip too (it ran on across the opening).
+    g.rect(SH_X[0], roof(road, M.SHAFT[0] + 50) + 16, SH_X[1] - SH_X[0], 3000);
     g.clip();
     for (let i = Math.max(-2, a); i <= Math.min(b, lastT); i++) put(g, roofTile(road, i));
     g.restore();
-    if (right > M.MOUTH - 200) put(g, portalArt(road));
+    if (right > P.xa - 400 && l < P.xa + 60) put(g, overArt(road));
+    // The shaft's slot through the vault: quoins down both its edges (/rate Dec 12: the hole's sides were ruled lines).
+    if (l < SH_X[1] + 80) put(g, slotRim(road));
   });
-  if (right > M.MOUTH - 200) {
-    onPlane(g, vx, 0, () => put(g, apronArt()));
-    onPlane(g, vx, 8, () => {
-      g.save();
-      g.translate(M.MOUTH + 90, M.SILL[2] - 6);
-      put(g, grateArt());
-      g.restore();
-    });
+  // The turned headwall in the cliff (Dec 12), and the cut grate thrown down in the snow by it.
+  if (right > P.xa - 60 && l < P.xb + 600) {
+    drawFace(g, vx, 'back');
   }
+  if (right > M.ROCKS - 200) onPlane(g, vx, 6, () => stamp(g, rocksArt(), M.ROCKS + 40, FACE_Y + 2));
   if (l < M.PIPE[1] + 200 && right > M.PIPE[1] - 200) drawCulvertMouth(g, vx, road);
   // Up in the crate bay: the main, the gallery and its box.
   if (right > M.MAIN[0] - 100 && l < M.MAIN[1] + 100) drawMain(g, vx, road);
@@ -1304,13 +2068,16 @@ export function drawDrainBack(g, road, seen, now, camp) {
     drawPieceAt(g, vx, p, 0, false, l, right);
     if (!p.crate && !p.stone && p.w > 200 && p.pl.dr === 'walk') onPlane(g, vx, DZ - 2, () => put(g, railArt(p)));
   }
+  // The bank's dead grass, bramble and shrubs along its back edge (Dec 12, later).
+  if (right > M.MOUTH + 30) onPlane(g, vx, 12, () => put(g, bankPlants(false)));
+  // The shaft's ladder (Dec 12, later), on the landing, against the end wall.
+  if (l < M.SHAFT[1] + 200) onPlane(g, vx, CUL_Z, () => put(g, ladderArt()));
+  // The mouth's sill goes under the bank's snow: a drift heaped over the join, top and lip (Dec 12).
+  if (l < M.MOUTH + 120 && right > M.MOUTH - 120) onPlane(g, vx, -6, () => stamp(g, seamDrift(), M.MOUTH, FACE_Y));
   if (l < M.BRINK[0] + 60 && right > M.BRINK[0] - 60) drawBrinkEnd(g, vx, now);
-  // The culvert's rails and what's on its floor: the cover, the trolley, his lantern.
+  // The culvert's rails and what's on its floor: the trolley, his lantern (the cover went Dec 12: it stopped the dash lesson's shots).
   if (l < M.CULVERT[1] && right > M.CULVERT[0]) {
     drawRails(g, vx);
-    M.COVER.forEach(([x], k) => {
-      if (x + 60 > l && x - 60 < right) onPlane(g, vx, 0, () => stamp(g, coverArt(k), x + 15, M.CULVERT[2]));
-    });
     drawTrolley(g, vx);
     const [lx, ly, la] = lanternAt(now);
     onPlane(g, vx, 4, () => {
@@ -1388,14 +2155,15 @@ function warm(vx, l0, r0, road) {
   const l = l0 - 400;
   const right = r0 + 800;
   const lastT = Math.floor((M.MOUTH - 1) / BWT);
-  for (const [z, pad, tile] of [[WZ, 20, wallTile], [VZ, 40, (i) => roofTile(road, i)]]) {
+  for (const [z, pad, tile, last] of [[WZ, 20, wallTile, Math.floor((M.HEAD - 1) / BWT)], [VZ, 40, (i) => roofTile(road, i), lastT]]) {
     const [a, b] = tiles(vx, l, right, z, pad);
-    for (let i = Math.max(-2, a); i <= Math.min(b, lastT); i++) if (done(tile(i))) return;
+    for (let i = Math.max(-2, a); i <= Math.min(b, last); i++) if (done(tile(i))) return;
   }
+  if (right > M.HEAD - 200 && done(tunnelBack())) return;
   for (const x of M.RIBS) if (x > l && x < right && done(pierArt(road, x))) return;
   if (right > M.FALLEN[0] && l < M.FALLEN[1] && done(rubbleArt())) return;
   if (l < M.PIPE[1] && right > M.PIPE[0] && done(culvertBack())) return;
-  if (right > M.MOUTH - 600 && (done(outsideArt()) || done(portalArt(road)) || done(apronArt()))) return;
+  if (right > M.MOUTH - 600 && (done(outsideArt()) || done(overArt(road)))) return;
   if (l < 400 && (done(endArt(road)) || done(shaftArt(road)))) return;
   for (const p of pieces(road)) {
     if (p.x1 + 160 < l || p.x0 - 160 > right) continue;
@@ -1414,21 +2182,72 @@ function rat(g, x, y, f, run, now) {
   curve(g, '#3a3c42', 0.9, x - f * 6, y - 3, x - f * 12, y - 4 + b, x - f * 16, y - 1);
 }
 const ratGone = new Map();
-function drawLife(g, road, vx, l, right, now) {
-  // Rats: they sit until you're near (the camera's middle is near you), then run off ahead of you and go into the water.
-  onPlane(g, vx, DZ - 6, () => {
-    for (const [x, y] of RATS) {
-      if (x < l - 60 || x > right + 60) continue;
-      let t0 = ratGone.get(x);
-      if (t0 === undefined && Math.abs(vx - x) < 200 && vx > x) ratGone.set(x, (t0 = now));
-      if (t0 === undefined) rat(g, x, y, 1, false, now + x);
-      else {
-        const e = (now - t0) / 1000;
-        const px = x - 210 * e - 60 * e * e;
-        if (e < 1.4) rat(g, px, y + (e > 1 ? (e - 1) * 60 : 0), -1, true, now);
+// Where a rat went in (Dec 12, later): a ring or two and a few drops, over the near water (drawn after it).
+function drawRatSplash(g, vx, l, right, now) {
+  const RUN = 0.42;
+  const DIVE = 0.36;
+  for (const [x] of RATS) {
+    const t0 = ratGone.get(x);
+    if (t0 === undefined || x < l - 160 || x > right + 60) continue;
+    const e = (now - t0) / 1000;
+    if (e < RUN + DIVE) continue;
+    const x0 = x - 150 * RUN;
+    const s = (e - RUN - DIVE) / 0.8;
+    if (s >= 1) continue;
+    const sx = x0 - 50;
+    onPlane(g, vx, -DZ - 4, () => {
+      g.strokeStyle = `rgba(206,222,244,${(0.55 * (1 - s)).toFixed(3)})`;
+      g.lineWidth = 1;
+      for (const k of [1, 0.55]) {
+        g.beginPath();
+        g.ellipse(sx, WATER + 1, 3 + s * 16 * k, 0.8 + s * 3 * k, 0, 0, TAU);
+        g.stroke();
       }
+      if (s < 0.4)
+        for (let i = 0; i < 4; i++) {
+          const a = s / 0.4;
+          g.fillStyle = `rgba(220,232,248,${(0.7 * (1 - a)).toFixed(3)})`;
+          g.fillRect(sx + (i - 1.5) * 4 * a * 2, WATER - 10 * Math.sin(Math.PI * a) * (0.6 + 0.2 * i), 1.2, 1.2);
+        }
+    });
+  }
+}
+function drawLife(g, road, vx, l, right, now) {
+  // Rats: they sit until you're near (the camera's middle is near you), then run a few steps ahead of you, leap off the walk's front edge
+  // and dive into the water, a ring and a few drops where they went in, and they're gone (Dec 12, later, Adrian: they floated, sinking
+  // through the walk). Mine: the run, the arc, the splash.
+  for (const [x, y] of RATS) {
+    if (x < l - 160 || x > right + 60) continue;
+    let t0 = ratGone.get(x);
+    if (t0 === undefined && Math.abs(vx - x) < 200 && vx > x) ratGone.set(x, (t0 = now));
+    if (t0 === undefined) {
+      onPlane(g, vx, DZ - 6, () => rat(g, x, y, 1, false, now + x));
+      continue;
     }
-  });
+    const e = (now - t0) / 1000;
+    const RUN = 0.42;
+    const DIVE = 0.36;
+    if (e < RUN) {
+      onPlane(g, vx, DZ - 6, () => rat(g, x - 150 * e, y, -1, true, now));
+      continue;
+    }
+    const x0 = x - 150 * RUN;
+    if (e < RUN + DIVE) {
+      // Off the edge: forward across the walk's top, a little up, then down into the water.
+      const u = (e - RUN) / DIVE;
+      const z = DZ - 6 + (-DZ - 4 - (DZ - 6)) * Math.min(1, u * 1.6);
+      const py = y - 10 * Math.sin(Math.PI * Math.min(1, u * 1.4)) + Math.max(0, u - 0.45) ** 2 * (WATER + 6 - y) * 3.3;
+      onPlane(g, vx, z, () => {
+        g.save();
+        g.translate(x0 - 50 * u, Math.min(WATER + 8, py));
+        g.rotate(-0.9 * Math.max(0, u - 0.35));
+        g.translate(-(x0 - 50 * u), -Math.min(WATER + 8, py));
+        rat(g, x0 - 50 * u, Math.min(WATER + 8, py), -1, true, now);
+        g.restore();
+      });
+      continue;
+    }
+  }
   // Plates of ice drifting downstream on the channel, toward the mouth (the water runs out).
   onPlane(g, vx, 40, () => {
     for (let k = 0; k < 10; k++) {
@@ -1464,8 +2283,8 @@ function lightMap(road) {
   const at = (y) => clamp01((y - by) / bh);
   // Ambient: night blue, darker up in the vault and down at the water; the culvert closed and darker.
   for (let x = bx; x < bx + bw; x += 16) {
-    const top = roof(road, x);
-    const shut = x > M.PIPE[0] - 40 && x < M.PIPE[1] + 20 ? 0.84 : 1;
+    const top = x > M.MOUTH + 30 ? -500 : roof(road, x);
+    const shut = x > M.PIPE[0] - 40 && x < M.PIPE[1] + 20 ? 0.84 : x > M.HEAD + 60 && x < M.MOUTH - 120 ? 0.8 : 1;
     const c = (v) => rgb(v.map((n) => Math.round(n * shut)));
     m.fillStyle = vgrad(m, by, by + bh, [
       [0, c([18, 22, 34])],
@@ -1514,8 +2333,9 @@ function lightMap(road) {
     glow(m, '236,200,160', x, y + 20, 150, 0.85, 110);
     glow(m, '255,226,190', x, y, 50, 0.9, 40);
   }
-  // The street lamp up the shaft.
+  // The street lamp up the shaft; its light down through the cover onto the landing and the ladder (Dec 12, later).
   glow(m, '220,200,170', (SH_X[0] + SH_X[1]) / 2, -200, 140, 0.8, 400);
+  glow(m, '236,206,170', (LAD.holes[0] + LAD.holes[3]) / 2, LAD.foot - 40, 110, 0.9, 120);
   // Enough to see a fighter by on every floor.
   for (const p of list) for (let x = p.x0 + 20; x < p.x1; x += 70) glow(m, '176,190,220', x, p.y - 22, 80, 0.55, 48);
   for (const [x0, x1, y] of [M.GALLERY, M.MAIN, M.BOX]) for (let x = x0 + 20; x < x1; x += 70) glow(m, '176,190,220', x, y - 22, 80, 0.55, 48);
@@ -1551,15 +2371,15 @@ export function drawDrainOver(g, road, seen, now, camp) {
   g.save();
   g.beginPath();
   g.moveTo(l - 30, near + deep + 5);
-  for (let x = Math.floor(l / 16) * 16 - 32; x <= Math.min(right + 32, M.MOUTH + 380); x += 16) g.lineTo(x, near + Math.sin(x / 47 + now / 420) * 2.6 + Math.sin(x / 19 - now / 270) * 1.4);
-  g.lineTo(Math.min(right + 40, M.MOUTH + 400), near + deep + 5);
+  for (let x = Math.floor(l / 16) * 16 - 32; x <= Math.min(right + 32, M.MOUTH); x += 16) g.lineTo(x, near + Math.sin(x / 47 + now / 420) * 2.6 + Math.sin(x / 19 - now / 270) * 1.4);
+  g.lineTo(Math.min(right + 40, M.MOUTH + 8), near + deep + 5);
   g.closePath();
   g.clip();
   g.drawImage(nearWater(1), l - 20, near - 5, seen.w + 40, deep);
   g.fillStyle = 'rgba(20,40,80,.35)';
   g.fillRect(l - 20, near - 5, seen.w + 40, deep);
   g.restore();
-  for (let n = Math.floor(l / 21); n * 21 < Math.min(right, M.MOUTH + 380); n++) {
+  for (let n = Math.floor(l / 21); n * 21 < Math.min(right, M.MOUTH); n++) {
     const x = n * 21 + h2(n, 71) * 14;
     const k = Math.sin(now / 520 + n * 2.3);
     g.fillStyle = `rgba(196,214,240,${(0.16 + 0.18 * k * h2(n, 72)).toFixed(3)})`;
@@ -1567,10 +2387,19 @@ export function drawDrainOver(g, road, seen, now, camp) {
     g.ellipse(x + k * 3, near + Math.sin(x / 47 + now / 420) * 2.6, Math.max(0.5, 4 + 4 * k), 0.9, 0, 0, TAU);
     g.fill();
   }
+  // The closed front over the tunnel and the headwall's near half (Dec 12, later), the bank's front tufts.
+  drawCover(g, vx, l, road, right);
+  if (right > P.xa - 60 && l < P.xb + 600) {
+    drawFace(g, vx, 'front');
+    onPlane(g, vx, -28, () => stamp(g, cornerDrift(), P.xa, FACE_Y));
+  }
+  if (right > M.MOUTH + 30) onPlane(g, vx, -14, () => put(g, bankPlants(true)));
+  drawRatSplash(g, vx, l, right, now);
   // The light.
   const w = Math.ceil(seen.w * LK) + 2;
   const h = Math.ceil(seen.h * LK) + 2;
-  if (!MB || MB.width !== w || MB.height !== h) MB = canvas(w, h);
+  // Reused while it's big enough (a zoom changes w and h every frame; a new canvas each time was churn).
+  if (!MB || MB.width < w || MB.height < h) MB = canvas(Math.ceil(w * 1.2), Math.ceil(h * 1.2));
   const m = MB.getContext('2d');
   const L = lightMap(road);
   const [bx, by] = MAP_BOX;
@@ -1583,6 +2412,8 @@ export function drawDrainOver(g, road, seen, now, camp) {
   g.drawImage(MB, 0, 0, w, h, l, seen.t, w / LK, h / LK);
   g.globalCompositeOperation = 'lighter';
   g.drawImage(L.A, (l - bx) * LK, (seen.t - by) * LK, w, h, l, seen.t, w / LK, h / LK);
+  // The lamplight down the shaft (Dec 12, later: the ladder film's light, in the drain too).
+  if (l < M.SHAFT[1] + 200) drawShaftLight(g, vx, now);
   // The lanterns' flames, their light broken on the water under them.
   for (const [x, y] of [M.LANTERNS[0], lanternAt(now)]) {
     if (x < l - 80 || x > right + 80) continue;
@@ -1618,19 +2449,32 @@ export function drawDrainOver(g, road, seen, now, camp) {
       const u = ((now / (5200 + h2(i, 1) * 3000) + h2(i, 2)) % 1 + 1) % 1;
       const x = M.MOUTH + 360 - u * (420 + h2(i, 3) * 520);
       const y = 120 + h2(i, 5) * 330 + Math.sin(now / 600 + i) * 12 + u * 40;
-      if (x < l - 10 || x > right + 10) continue;
+      if (x < l - 10 || x > right + 10 || (x < M.MOUTH && x > M.HEAD - 100 && (y < M.TUNNEL_TOP + 10 || y > M.SILL[2] - 2))) continue;
       const fade = x > M.MOUTH ? 1 : clamp01(1 - (M.MOUTH - x) / 600);
       g.fillStyle = `rgba(236,244,252,${(0.7 * fade * Math.sin(u * Math.PI)).toFixed(3)})`;
       g.fillRect(x, y, 1.4, 1.4);
     }
   }
+  // Outside, snow falling all over the bank, slow, drifting with the wind toward the mouth.
+  if (right > M.MOUTH - 40) {
+    const w = right - l;
+    for (let i = 0; i < 110; i++) {
+      const s = 0.6 + h2(i, 11);
+      const x = l + ((((h2(i, 12) * w - now * 0.014 * s + Math.sin(now / 900 + i) * 6) % w) + w) % w);
+      if (x < M.MOUTH - 20) continue;
+      const y = seen.t + ((h2(i, 13) * seen.h + now * 0.03 * s) % seen.h);
+      g.fillStyle = `rgba(236,244,252,${(0.5 + 0.3 * h2(i, 14)).toFixed(2)})`;
+      g.fillRect(x, y, 1.2 * s, 1.2 * s);
+    }
+  }
   g.globalCompositeOperation = 'source-over';
+  if (l < M.SHAFT[1] + 200) drawShaftSnow(g, vx, now);
   // Drips off the vault, rings where they land.
   for (let n = Math.floor(l / 290); n * 290 < right; n++) {
     const per = 1500 + h2(n, 4) * 1700;
     const u = ((now + h2(n, 5) * per) % per) / per;
     const x = n * 290 + h2(n, 6) * 260;
-    if (x > M.MOUTH) continue;
+    if (x > M.HEAD) continue;
     if (u < 0.62) {
       g.fillStyle = 'rgba(200,216,236,.5)';
       g.fillRect(x, mix(roof(road, x), WATER, (u / 0.62) ** 2), 1.2, 4);
@@ -1644,10 +2488,11 @@ export function drawDrainOver(g, road, seen, now, camp) {
     }
   }
   // Mist lying on the water, cold.
-  for (let n = Math.floor((l - 200) / 170); n * 170 < right + 200; n++) {
+  for (let n = Math.floor((l - 200) / 170); n * 170 < Math.min(right + 200, M.MOUTH - 100); n++) {
     const x = n * 170 + Math.sin(now / 2600 + n * 1.7) * 40;
     glow(g, '150,170,200', x, WATER + 3, 130, 0.08 + 0.04 * Math.sin(now / 1900 + n), 13);
   }
+  if (right > M.MOUTH) drawNear(g, vx, l, right);
   g.drawImage(vignette(), l - 4, seen.t - 4, seen.w + 8, seen.h + 8);
 }
 let VIG = null;

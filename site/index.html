@@ -27,7 +27,8 @@
         const fit = () => {
           const touch = root.classList.contains('touch');
           const s = touch ? Math.min(innerWidth / 844, innerHeight / 390) : Math.min(innerWidth / 1600, innerHeight / 900);
-          root.style.setProperty('--u', `${Math.max(touch ? 0.8 : 0.62, Math.min(touch ? 1.5 : 1.6, s)).toFixed(3)}px`);
+          // Dec 12 (Adrian): a PC never grows past the design size; a bigger screen shows more room round it instead.
+          root.style.setProperty('--u', `${Math.max(touch ? 0.8 : 0.62, Math.min(touch ? 1.5 : 1, s)).toFixed(3)}px`);
         };
         fit();
         addEventListener('resize', fit);
@@ -60,11 +61,18 @@
         <div id="plates"></div>
         <div id="hud-right">
           <span id="ping"></span>
+          <!-- Your bag mid-fight (Dec 10, Adrian): campaign only; top right with fullscreen and the menu since Dec 12 (Adrian); client.js `openGameBag`. -->
+          <button id="bag-key" class="round-key" type="button" aria-label="Your loadout">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14v-3a7 7 0 0 1 14 0v3M9 14h30l-2 26H11z" fill="none" stroke="currentColor" stroke-width="5.2" stroke-linejoin="round" /><path d="M18 24h12" stroke="currentColor" stroke-width="5.2" stroke-linecap="round" /></svg>
+            <kbd>E</kbd>
+          </button>
           <button class="round-key fullscreen-toggle" type="button" aria-label="Fullscreen">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <kbd class="no-pad">F11</kbd>
           </button>
           <button id="menu-open" class="round-key" type="button" aria-label="Menu" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" /></svg>
+            <kbd>Esc</kbd>
           </button>
         </div>
       </header>
@@ -121,12 +129,6 @@
         <span class="skill-name"></span>
         <kbd>L</kbd>
       </button>
-      <!-- Your bag mid-fight (Dec 10, Adrian): campaign only, left of dash; client.js `openGameBag`. -->
-      <button id="bag-key" class="skill-btn ready" type="button" aria-label="Your bag">
-        <span class="skill-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14v-3a7 7 0 0 1 14 0v3M9 14h30l-2 26H11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M18 24h12" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg></span>
-        <span class="skill-name">Bag</span>
-        <kbd>E</kbd>
-      </button>
       <button id="dash" type="button" aria-label="Dash">
         <span id="dash-sweep"></span>
         <span id="dash-icon"></span>
@@ -136,8 +138,8 @@
       </button>
       <!-- The pistol's magazine (Adrian, Nov 22): a round per pip, a bar filling while it reloads. Right of the circles on a PC. -->
       <div id="rounds" hidden aria-hidden="true"><span id="rounds-num"><b class="num"></b><small></small></span><span id="rounds-pips"></span><span id="rounds-bar"><i></i></span></div>
-      <!-- The rune you carry (Dec 1): a placeholder until the HUD's rebuilt. -->
-      <span id="rune-chip" hidden></span>
+      <!-- The rune you carry: a small dim icon (Dec 12). -->
+      <span id="rune-chip" hidden><canvas width="64" height="64"></canvas></span>
       </div>
     </main>
 
@@ -156,10 +158,12 @@
 
     <section id="skip-ask" class="overlay" role="alertdialog" aria-modal="true" aria-labelledby="skip-ask-title" aria-describedby="skip-ask-text" hidden>
       <div class="skip-panel box">
+        <button class="ink-x" type="button" aria-label="Keep watching"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <h2 id="skip-ask-title" class="title">Skip the cutscene?</h2>
         <p id="skip-ask-text">You might lose track of the story and miss things that matter later.</p>
         <div class="skip-keys">
-          <button id="skip-yes" class="key key-small" type="button">Skip <kbd>J</kbd></button>
+          <button id="skip-map" class="key key-small" type="button" hidden>Return to map</button>
+          <button id="skip-yes" class="key key-small" type="button">Skip</button>
           <button id="skip-no" class="key key-gold" type="button">Keep watching <kbd>K</kbd></button>
         </div>
       </div>
@@ -167,18 +171,20 @@
 
     <section id="card" aria-live="polite" hidden>
       <div class="card-panel box">
+        <button id="card-ok" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <h2 id="card-title" class="title"></h2>
         <!-- Ink (Dec 10): the move itself, recorded from the game (site/tips, client.js tipClip); keyboard, controller or phone. -->
         <video id="card-clip" class="tip-clip" muted loop playsinline preload="none" hidden></video>
         <p id="card-text"></p>
         <p id="card-keys"></p>
-        <button id="card-ok" class="key key-gold" type="button">Got it</button>
+        <p id="card-go"><kbd>J</kbd> Continue</p>
       </div>
     </section>
 
     <section id="menu" class="overlay" aria-label="Menu" hidden>
       <div class="menu-pair">
       <div class="menu-panel box">
+        <button id="menu-close" class="ink-x" type="button" aria-label="Back to the fight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="menu-top">
         <h2 class="title menu-title">Menu</h2>
         <div id="menu-room" class="menu-room">
@@ -196,23 +202,21 @@
         </div>
         <div class="menu-actions">
           <a id="leave" class="key key-small" href="./">Leave room</a>
-          <button id="menu-close" class="key key-gold" type="button">Back to the fight</button>
         </div>
       </div>
       <aside class="menu-keys box">
         <span class="menu-keys-label">Controls</span>
         <dl id="hint" aria-label="Keyboard controls">
-          <div><dt>Move</dt><dd><kbd>A</kbd><kbd>D</kbd></dd></div>
-          <div><dt>Jump, twice</dt><dd><kbd>W</kbd><kbd>Space</kbd></dd></div>
-          <div><dt>Drop down</dt><dd><kbd>S</kbd></dd></div>
-          <div><dt>Shoot</dt><dd><kbd>J</kbd><kbd>X</kbd></dd></div>
-          <div><dt>Skill 1</dt><dd><kbd>K</kbd><kbd>C</kbd></dd></div>
-          <div><dt>Skill 2</dt><dd><kbd>L</kbd><kbd>V</kbd></dd></div>
-          <div><dt>Dash</dt><dd><kbd>Shift</kbd><kbd>I</kbd></dd></div>
-          <div><dt>This menu</dt><dd><kbd>Esc</kbd></dd></div>
-          <div><dt>Menus</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>move</span> <kbd>J</kbd> <span>choose</span> <kbd>K</kbd> <span>back</span></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></svg>Move</dt><dd><kbd>A</kbd><kbd>D</kbd></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l6-6 6 6M6 19l6-6 6 6" /></svg>Jump, twice</dt><dd><kbd>W</kbd><kbd>Space</kbd></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M5 21h14" /></svg>Drop down</dt><dd><kbd>S</kbd></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" /><path d="M12 2v5M12 17v5M2 12h5M17 12h5" /></svg>Shoot</dt><dd><kbd>J</kbd><kbd>X</kbd></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z" /><path d="M10.5 9.5 12.5 8v8" /></svg>Skill 1</dt><dd><kbd>K</kbd><kbd>C</kbd></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z" /><path d="M9.8 10a2.2 2.2 0 1 1 3.6 1.7L9.8 15.5h4.6" /></svg>Skill 2</dt><dd><kbd>L</kbd><kbd>V</kbd></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 6l6 6-6 6" /></svg>Dash</dt><dd><kbd>Shift</kbd><kbd>I</kbd></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>This menu</dt><dd><kbd>Esc</kbd></dd></div>
         </dl>
-        <p class="hint-arrows">Arrow keys move and jump too.</p>
+        <p class="menu-nav"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>J</kbd> choose</span><span><kbd>K</kbd> back</span></p>
       </aside>
       </div>
     </section>
@@ -220,6 +224,7 @@
     <!-- Choose your hero (Ink, Dec 10, the mockup's): the title, the tabs and the clock on one line; the heroes in a row; your hero and K
          in the left panel, any other hero's gear for L in the right one, VS between; Leave and the controls bottom left, Lock in bottom right. -->
     <section id="pick" class="overlay" aria-label="Choose your hero">
+      <a id="pick-leave" class="ink-x" href="./" aria-label="Leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
       <div class="pick-head">
         <h1 class="title">Choose your hero</h1>
         <div id="pick-tabs" class="well" role="tablist" aria-label="Choose a hero or a map">
@@ -247,7 +252,7 @@
           <div class="pick-vs" aria-hidden="true">VS</div>
           <div class="pick-l box">
             <p class="pick-label"><kbd>L</kbd>Any other hero’s gear</p>
-            <div id="bag" role="group" aria-label="Gear bag: pick one for L"></div>
+            <div id="bag" role="group" aria-label="Loadout: pick one for L"></div>
             <div class="pick-l-about">
               <h2 id="l-name"></h2>
               <p id="l-sub"></p>
@@ -257,7 +262,6 @@
         </div>
       </div>
       <div class="pick-foot">
-        <a id="pick-leave" class="key has-k" href="./" hidden>Leave practice</a>
         <button class="key copy-link" type="button">Copy invite link</button>
         <button class="key controls-toggle" type="button"></button>
         <span id="pick-room" class="well room-chip"></span>
@@ -267,6 +271,7 @@
     </section>
 
     <section id="results" class="overlay" aria-label="Round results" hidden>
+      <button id="results-close" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2 id="results-title" class="title"></h2>
       <div id="results-cards"></div>
       <p id="results-next"></p>
@@ -279,6 +284,7 @@
          win), the verdict, three tiles, the reward or a tip on its right; Map bottom left, the main button bottom right. -->
     <section id="stop-end" class="overlay" aria-labelledby="end-verdict" hidden>
       <div class="ink-card box">
+        <button id="end-map" class="ink-x" type="button" aria-label="Map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="bc-stage"></div>
         <div class="bc-pose"><canvas id="end-them-art" width="480" height="600"></canvas><span class="bc-stamp">STRUCK</span></div>
         <div class="bc-body">
@@ -292,7 +298,6 @@
         </div>
       </div>
       <div class="ink-foot">
-        <button id="end-map" class="key has-k" type="button">Map</button>
         <button id="end-gear" class="key" type="button" hidden>Change gear</button>
         <span class="ink-gap"></span>
         <button id="end-next" class="key key-gold key-big" type="button"></button>
@@ -302,6 +307,7 @@
     <!-- The gear lesson, once, after Ken (Adrian, Nov 8): what gear is, the two slots, the bag, swapping, roads. Simple words. -->
     <section id="bag-lesson" class="overlay" role="dialog" aria-modal="true" aria-labelledby="lesson-title" hidden>
       <div class="lesson-panel box">
+        <button id="lesson-close" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div id="lesson-art" class="lesson-art" aria-hidden="true"></div>
         <video id="lesson-clip" class="tip-clip" muted loop playsinline preload="none" hidden></video>
         <h2 id="lesson-title" class="title"></h2>
@@ -314,12 +320,12 @@
     <!-- A piece of clothing found in a chest (Adrian, Nov 15: "you've obtained..."). Wording mine. -->
     <section id="found" class="overlay" role="dialog" aria-modal="true" aria-labelledby="found-title" hidden>
       <div class="lesson-panel box">
+        <button id="found-ok" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <p class="found-kicker">Obtained</p>
         <div class="lesson-art" aria-hidden="true"><div class="lesson-tile"><canvas id="found-art" width="168" height="168"></canvas></div></div>
         <h2 id="found-title" class="title"></h2>
         <p id="found-text"></p>
-        <p class="found-hint">Wear it from your bag on the map.</p>
-        <button id="found-ok" class="key key-gold" type="button">Got it</button>
+        <p class="found-hint">Wear it from your loadout on the map.</p>
       </div>
     </section>
 
@@ -336,11 +342,14 @@
           <button id="hub-card-open" class="hub-card-open" type="button" aria-label="Your player card"></button>
           <canvas id="hub-avatar" width="72" height="72" aria-hidden="true"></canvas>
           <div class="hub-profile-text">
-            <button id="trail-you" type="button" aria-label="Change your name"></button>
+            <!-- Your name, not a button: the whole plate opens your card, where you change it (Dec 12, Adrian). -->
+            <button id="trail-you" type="button" tabindex="-1" aria-hidden="true"></button>
             <span class="hub-rank"><i id="hub-rank-gem" class="lb-gem"></i><b id="hub-rank"></b></span>
             <button id="account-open" type="button">Guest · Sign in</button>
           </div>
         </div>
+        <!-- The game's name top middle on a PC (Dec 12, his pick "Clean frame"); phones keep theirs. -->
+        <b class="hub-logo" aria-hidden="true">Parcade</b>
         <nav class="hub-tabs" role="tablist" aria-label="Chapters">
           <button class="hub-tab on" type="button" role="tab" data-pane="map" aria-selected="true"><span class="t-long">Chapter</span><span class="t-short">Ch</span> 1</button>
           <button class="hub-tab hub-locked" type="button" role="tab" data-pane="ch2" aria-selected="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" /><path d="M17 22v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="4" /></svg><span class="t-long">Chapter</span><span class="t-short">Ch</span> 2</button>
@@ -348,31 +357,27 @@
         <div class="hub-meta">
           <button class="hub-chip hub-phone" type="button" data-show="board" aria-label="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-6h4v6M10 20V9h4v11M15 20v-8h4v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></button>
           <button id="trail-diff" class="hub-chip" type="button" aria-label="Difficulty"></button>
-          <span id="hub-coins" class="hub-chip" role="img" aria-label="Coins"></span>
           <button id="hub-shop" class="hub-chip hub-shop" type="button" aria-label="Shop, coming soon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h32l-3 22H11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M17 18c0-5 3-9 7-9s7 4 7 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" /><circle cx="24" cy="29" r="4" fill="currentColor" /></svg><span>Shop</span><small class="hub-soon">Soon</small></button>
+          <!-- Ping and mail (Dec 12, Adrian): the game server's round trip, then your mail (hearts, who added you, news). -->
+          <button id="hub-mail" class="hub-chip hub-sq" type="button" aria-label="Mail"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="11" width="36" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M7 13l17 13 17-13" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /></svg><i class="hub-dot" hidden></i></button>
           <button class="hub-chip hub-sq settings-open" type="button" aria-label="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 5h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" /><circle cx="24" cy="24" r="6" fill="none" stroke="currentColor" stroke-width="3.5" /></svg></button>
-          <div id="hub-dev" class="hub-dev" hidden>
-            <button id="hub-dev-open" class="hub-chip" type="button" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14 7 24l10 10M31 14l10 10-10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg>Dev</button>
-            <div id="hub-dev-menu" class="hub-dev-menu" hidden>
-              <button id="trail-levels" type="button">Gear levels</button>
-              <button id="trail-depot" type="button" aria-label="Go to Area 1's truck depot">Depot</button>
-              <a id="trail-music" href="music.html" target="_blank" aria-label="Listen to every song">Music</a>
-              <button id="trail-cage" type="button" aria-label="Go to Area 13's run out of the cage">Cage</button>
-              <button id="trail-train" type="button" aria-label="Go to Area 13's train ride">Train</button>
-              <button id="trail-garage" type="button" aria-label="Go to Area 13's Garage and its hooks">Garage</button>
-              <button id="trail-hangar" type="button" aria-label="Go to Area 18's Hangar">Hangar</button>
-              <button id="trail-reset" type="button" aria-label="Forget who you've met">Reset</button>
-            </div>
-          </div>
+          <span id="hub-ping" class="hub-chip" role="img" aria-label="Ping"><i class="hub-bars"><i></i><i></i><i></i></i><b>--</b></span>
         </div>
       </header>
       <div class="hub-mid">
         <nav class="hub-side" aria-label="Your things">
-          <button id="trail-bag" class="hub-side-key" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14v-3a7 7 0 0 1 14 0v3M9 14h30l-2 26H11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M18 24h12" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg><span>Bag</span><kbd>E</kbd><i class="hub-dot" hidden></i></button>
-          <button id="hub-clothes" class="hub-side-key" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 7 8 12l-3 11 7 3v15h24V26l7-3-3-11-10-5c-1 4-3 6-6 6s-5-2-6-6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /></svg><span>Clothes</span><i class="hub-dot" hidden></i></button>
-          <button id="hub-runes" class="hub-side-key" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 14v20L24 44 8 34V14z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M24 14v20M17 20l7 5 7-5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg><span>Runes</span><i class="hub-dot" hidden></i></button>
-          <button id="hub-friends" class="hub-side-key" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="7" fill="none" stroke="currentColor" stroke-width="4" /><path d="M5 40c1-8 6-12 13-12s12 4 13 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" /><path d="M31 11a7 7 0 0 1 0 13M36 29c4 2 6 6 7 11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg><span>Friends</span></button>
+          <button id="trail-bag" class="hub-side-key" type="button"><svg class="hub-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 16q0-11 10-11t10 11" fill="none" stroke="#3b352c" stroke-width="9" stroke-linecap="round"/><path d="M14 16q0-11 10-11t10 11" fill="none" stroke="#060708" stroke-width="6.5" stroke-linecap="round"/><path d="M14 16q0-11 10-11t10 11" fill="none" stroke="#8a6a3e" stroke-width="2.8" stroke-linecap="round"/><path d="M7 21q0-6 6-6h22q6 0 6 6v16q0 6-6 6H13q-6 0-6-6z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M7 21q0-6 6-6h22q6 0 6 6v16q0 6-6 6H13q-6 0-6-6z" fill="#7a5430"/><path d="M9.5 27q8 3 14.5 3V41H13q-3.5 0-3.5-3.5z" fill="#9b6d3f"/><path d="M7 21q0-6 6-6h22q6 0 6 6v16q0 6-6 6H13q-6 0-6-6z" fill="none" stroke="#060708" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 21q0-6 6-6h22q6 0 6 6v5q-17 6-34 0z" fill="#5a3a1e"/><path d="M9.5 21q0-3.5 3.5-3.5h11v10.8q-7.5-.3-14.5-2.3z" fill="#6e4826"/><path d="M7 21q0-6 6-6h22q6 0 6 6v5q-17 6-34 0z" fill="none" stroke="#060708" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 23.5h8v7.5h-8z" fill="#ecbd52"/><path d="M24 23.5h4v7.5h-4z" fill="#a2701c"/><path d="M20 23.5h8v7.5h-8z" fill="none" stroke="#060708" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.6 26h2.8v2.6h-2.8z" fill="#060708"/><path d="M12 19.5q1-1.6 3-1.6h5" fill="none" stroke="#fff8e6" stroke-opacity="0.6" stroke-width="1.8" stroke-linecap="round"/></svg><span>Loadout</span><kbd>E</kbd><i class="hub-dot" hidden></i></button>
+          <button id="hub-clothes" class="hub-side-key" type="button"><svg class="hub-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12V9.5q0-2 2-2.6t1.6-2.4" fill="none" stroke="#060708" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 12l9 5 9-5 9 5 3 12-6.5 2.2V45h-27V31.2L5 29l3-12z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M15 12l9 5 9-5 9 5 3 12-6.5 2.2V45h-27V31.2L5 29l3-12z" fill="#cdb98a"/><path d="M24 17l9-5 9 5 3 12-6.5 2.2V45H24z" fill="#8a764c"/><path d="M5.5 28.5l2.3-9.2 3.2 2.7-1.5 8.1z" fill="#e3d4a8"/><path d="M15 12l9 5 9-5 9 5 3 12-6.5 2.2V45h-27V31.2L5 29l3-12z" fill="none" stroke="#060708" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 13.2l7 8.3 7-8.3-7 3.9z" fill="#2b2620"/><path d="M15 12l9 10.5L33 12" fill="none" stroke="#060708" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 22.5V45" fill="none" stroke="#060708" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.599999999999998 28a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z" fill="#ecbd52"/><path d="M19.599999999999998 35a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z" fill="#ecbd52"/><path d="M19.599999999999998 28a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z" fill="none" stroke="#060708" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.599999999999998 35a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z" fill="none" stroke="#060708" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 33h6" fill="none" stroke="#060708" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19.5l5-2.6" fill="none" stroke="#fff8e6" stroke-opacity="0.6" stroke-width="1.8" stroke-linecap="round"/></svg><span>Clothes</span><i class="hub-dot" hidden></i></button>
+          <button id="hub-runes" class="hub-side-key" type="button"><svg class="hub-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3.5l17 9v23l-17 9-17-9v-23z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M24 3.5l17 9v23l-17 9-17-9v-23z" fill="#2b3036"/><path d="M24 3.5l-17 9v23l17 9z" fill="#4d545c"/><path d="M24 3.5l17 9-17 9-17-9z" fill="#5d656e"/><path d="M24 3.5l17 9v23l-17 9-17-9v-23z" fill="none" stroke="#060708" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 12.5v23M24 20l6.5-5M24 29l-6.5-5.5M24 29l6.5 4.5" fill="none" stroke="#1a1d21" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.8 1)"/><path d="M24 12.5v23M24 20l6.5-5M24 29l-6.5-5.5M24 29l6.5 4.5" fill="none" stroke="#ecbd52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 14.5l9-4.8" fill="none" stroke="#fff8e6" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round"/></svg><span>Runes</span><svg class="hub-lock" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="21" width="28" height="21" rx="3" fill="currentColor" /><path d="M16 21v-6a8 8 0 0 1 16 0v6" fill="none" stroke="currentColor" stroke-width="5" /></svg><i class="hub-dot" hidden></i></button>
+          <button id="hub-friends" class="hub-side-key" type="button"><svg class="hub-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M22 45q0-14 12.5-14T47 45z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M22 45q0-14 12.5-14T47 45z" fill="#5e574b"/><path d="M22 45q0-14 12.5-14T47 45z" fill="none" stroke="#060708" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 19a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0Z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M25 19a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0Z" fill="#8a8070"/><path d="M33.5 10.5a8.5 8.5 0 0 0 0 17z" fill="#a39886"/><path d="M25 19a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0Z" fill="none" stroke="#060708" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 18.5h1.8v3.4H31zM36 18.5h1.8v3.4H36z" fill="#060708"/><path d="M2 46q0-15 14.5-15T31 46z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M2 46q0-15 14.5-15T31 46z" fill="#a2701c"/><path d="M4.5 43.5q.5-10 12-10.2V46h-12z" fill="#ecbd52"/><path d="M2 46q0-15 14.5-15T31 46z" fill="none" stroke="#060708" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 21a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M6.5 21a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z" fill="#b8a888"/><path d="M16.5 11a10 10 0 0 0 0 20q-4-10 0-20z" fill="#efe6d2"/><path d="M16.5 11a10 10 0 0 1 0 20q-3-10 0-20z" fill="#d8ccb2"/><path d="M6.5 21a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z" fill="none" stroke="#060708" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 19.5h2.2v4.4H13zM19 19.5h2.2v4.4H19z" fill="#060708"/><path d="M10.5 15.5q2-2.5 5-3" fill="none" stroke="#fff8e6" stroke-opacity="0.6" stroke-width="1.8" stroke-linecap="round"/></svg><span>Friends</span></button>
         </nav>
+        <!-- Bottom left (Dec 12, Adrian): the shop and the news as picture cards, wider than the rail above them. -->
+        <div class="hub-cards">
+        <button id="hub-shop-card" class="hub-shop-card" type="button" aria-label="Shop, coming soon">
+          <canvas class="hub-shop-art" aria-hidden="true"></canvas>
+          <span class="hub-shop-wares" aria-hidden="true"></span>
+          <span class="hub-shop-words"><small class="hub-soon">Coming soon</small><b>Shop</b><span>Clothes, gear and runes.</span></span>
+        </button>
         <aside id="hub-news" class="hub-news" aria-label="News">
           <button id="hub-news-card" class="hub-news-card" type="button">
             <span class="hub-news-head"><b id="hub-news-tag" class="hub-news-tag"></b><span id="hub-news-at"></span><i class="hub-dot" hidden></i></span>
@@ -381,14 +386,22 @@
           </button>
           <span id="hub-news-dots" class="hub-news-dots" role="group" aria-label="News"></span>
         </aside>
+        </div>
         <figure class="hub-stage">
           <canvas id="hub-you" aria-hidden="true"></canvas>
           <figcaption><b id="hub-you-name"></b><span id="hub-progress"></span></figcaption>
         </figure>
         <div class="hub-modes">
+          <!-- The next fight (Dec 12, his pick "Next fight poster", kept off the middle): the boss on a lit stage, or the road's still, its
+               area and name; Play under it. PC only; trail.js `drawNext`. -->
+          <div id="hub-next" class="hub-next" aria-hidden="true">
+            <div class="bc-stage"></div>
+            <div class="bc-pose"><canvas id="hub-next-art" width="160" height="200"></canvas></div>
+            <span class="hub-next-words"><small id="hub-next-area"></small><b id="hub-next-name"></b><span id="hub-next-line"></span></span>
+          </div>
           <div class="hub-modes-row">
-            <button class="key hub-mode" type="button" data-view="pvp">PvP</button>
-            <button class="key hub-mode" type="button" data-view="practice">Practice</button>
+            <button class="key hub-mode" type="button" data-view="pvp"><svg class="hub-ico" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 25) rotate(-45)"><path d="M-21 1.5l3-6h11l2-2h12v2h12q1.5 0 1.5 1.5v1q0 1.5-1.5 1.5H5l-2 3H-6l-3 1.5h-9z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M-21 1.5l3-6h11l2-2h12v2h12q1.5 0 1.5 1.5v1q0 1.5-1.5 1.5H5l-2 3H-6l-3 1.5h-9z" fill="#434b5a"/><path d="M-21 1.5l3-6h11l-2 9h-9z" fill="#a2683a"/><path d="M-7 -4.5l2-2h12v4H-7z" fill="#7d899c"/><path d="M-21 1.5l3-6h11l2-2h12v2h12q1.5 0 1.5 1.5v1q0 1.5-1.5 1.5H5l-2 3H-6l-3 1.5h-9z" fill="none" stroke="#060708" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M-4 -10.5h10v3.5H-4z" fill="#2b3036"/><path d="M-4 -10.5h10v3.5H-4z" fill="none" stroke="#060708" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M-1 -7v1.5M3 -7v1.5" fill="none" stroke="#060708" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(24 25) scale(-1 1) rotate(-45)"><path d="M-21 1.5l3-6h11l2-2h12v2h12q1.5 0 1.5 1.5v1q0 1.5-1.5 1.5H5l-2 3H-6l-3 1.5h-9z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M-21 1.5l3-6h11l2-2h12v2h12q1.5 0 1.5 1.5v1q0 1.5-1.5 1.5H5l-2 3H-6l-3 1.5h-9z" fill="#434b5a"/><path d="M-21 1.5l3-6h11l-2 9h-9z" fill="#a2683a"/><path d="M-7 -4.5l2-2h12v4H-7z" fill="#7d899c"/><path d="M-21 1.5l3-6h11l2-2h12v2h12q1.5 0 1.5 1.5v1q0 1.5-1.5 1.5H5l-2 3H-6l-3 1.5h-9z" fill="none" stroke="#060708" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M-4 -10.5h10v3.5H-4z" fill="#2b3036"/><path d="M-4 -10.5h10v3.5H-4z" fill="none" stroke="#060708" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M-1 -7v1.5M3 -7v1.5" fill="none" stroke="#060708" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>PvP</button>
+            <button class="key hub-mode" type="button" data-view="practice"><svg class="hub-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 36l-4.5 9M33 36l4.5 9" fill="none" stroke="#060708" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 36l-4.5 9M33 36l4.5 9" fill="none" stroke="#6a4a2a" stroke-width="1.8" stroke-linecap="round"/><path d="M5.5 22a18.5 18.5 0 1 0 37 0a18.5 18.5 0 1 0 -37 0Z" fill="none" stroke="#3b352c" stroke-width="6" stroke-linejoin="round"/><path d="M5.5 22a18.5 18.5 0 1 0 37 0a18.5 18.5 0 1 0 -37 0Z" fill="#b8a888"/><path d="M24 3.5a18.5 18.5 0 0 0 0 37q-12-18.5 0-37z" fill="#f6eedd"/><path d="M24 3.5a18.5 18.5 0 0 1 0 37q8-18.5 0-37z" fill="#d8ccb2"/><path d="M5.5 22a18.5 18.5 0 1 0 37 0a18.5 18.5 0 1 0 -37 0Z" fill="none" stroke="#060708" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 22a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0 -25 0Z" fill="#2b2620"/><path d="M16.5 22a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0Z" fill="#efe6d2"/><path d="M20.4 22a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z" fill="#ecbd52"/><path d="M20.4 22a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z" fill="none" stroke="#060708" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M28.5 16.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z" fill="#060708"/><path d="M10 15q2.5-6.5 9-9" fill="none" stroke="#fff8e6" stroke-opacity="0.55" stroke-width="1.8" stroke-linecap="round"/></svg>Practice</button>
           </div>
           <button id="hub-play" class="key key-gold hub-play" type="button"><span class="hub-play-words"><small id="hub-play-area"></small><b id="hub-play-name"></b></span><span class="hub-play-go">Play</span></button>
         </div>
@@ -403,13 +416,22 @@
           <header class="as-head">
             <div class="as-prog"><b id="as-count"></b><span class="as-bar" aria-hidden="true"><i id="as-bar"></i></span></div>
             <span class="ink-gap"></span>
-            <div id="as-modes" class="as-modes" role="tablist" aria-label="How to show the areas">
-              <button type="button" role="tab" data-mode="list">List</button>
-              <button type="button" role="tab" data-mode="card">Card</button>
-              <button type="button" role="tab" data-mode="path">Path</button>
-              <kbd>L</kbd>
+            <!-- Your coins and the Dev menu live here, not on the Lobby (Dec 12, his). -->
+            <span id="hub-coins" class="hub-chip" role="img" aria-label="Coins"></span>
+            <div id="hub-dev" class="hub-dev" hidden>
+              <button id="hub-dev-open" class="hub-chip" type="button" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14 7 24l10 10M31 14l10 10-10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg>Dev</button>
+              <div id="hub-dev-menu" class="hub-dev-menu" hidden>
+                <button id="trail-levels" type="button">Gear levels</button>
+                <button id="trail-depot" type="button" aria-label="Go to Area 1's truck depot">Depot</button>
+                <a id="trail-music" href="music.html" target="_blank" aria-label="Listen to every song">Music</a>
+                <button id="trail-cage" type="button" aria-label="Go to Area 13's run out of the cage">Cage</button>
+                <button id="trail-train" type="button" aria-label="Go to Area 13's train ride">Train</button>
+                <button id="trail-garage" type="button" aria-label="Go to Area 13's Garage and its hooks">Garage</button>
+                <button id="trail-hangar" type="button" aria-label="Go to Area 18's Hangar">Hangar</button>
+                <button id="trail-reset" type="button" aria-label="Forget who you've met">Reset</button>
+              </div>
             </div>
-            <button id="lb-back" class="key has-k hub-back-btn" type="button">Back</button>
+            <button id="lb-back" class="ink-x in-row hub-back-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           </header>
           <div class="as-body">
             <ol id="as-list" class="as-list as-browse" aria-label="Areas"></ol>
@@ -440,13 +462,14 @@
         </div>
         <div class="hub-pane hub-panel" data-pane="ch2" hidden>
           <div class="ink-mode box">
+            <button class="ink-x hub-back-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             <h2 class="hub-panel-title">Chapter 2</h2>
             <p class="hub-panel-text">Opens once Chapter 1 is done.</p>
-            <div class="home-row"><button class="key has-k hub-back-btn" type="button">Back</button></div>
           </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="friends" hidden>
           <div class="ink-mode box hub-friends">
+            <button class="ink-x hub-back-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             <h2 class="hub-panel-title">Friends</h2>
             <form id="find-player" class="find-player">
               <label for="find-name" class="sr-only">A player's name</label>
@@ -455,11 +478,11 @@
             </form>
             <ol id="friend-rows" class="friend-rows"></ol>
             <p id="friend-note" class="hub-panel-text friend-note"></p>
-            <div class="home-row"><button class="key has-k hub-back-btn" type="button">Back</button></div>
           </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="pvp" hidden>
           <div class="ink-mode box">
+          <button class="ink-x hub-back-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <h2 class="hub-panel-title">PvP</h2>
           <p class="hub-panel-text">Up to four players online. Make a room and send the code, or type a friend's.</p>
           <button id="create" class="hub-go" type="button">Make a room</button>
@@ -472,11 +495,11 @@
             <button class="hub-btn" type="submit">Join</button>
           </form>
           <p id="join-error" role="alert"></p>
-          <div class="home-row"><button class="key has-k hub-back-btn" type="button">Back</button></div>
           </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="practice" hidden>
           <div class="ink-mode box">
+          <button class="ink-x hub-back-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <h2 class="hub-panel-title">Practice</h2>
           <form id="practice-setup">
             <div class="setup-rows">
@@ -488,7 +511,6 @@
             <p id="level-blurb" class="hub-panel-text"></p>
             <div class="home-row">
               <button id="practice-back" class="key" type="button" hidden>Back</button>
-              <button class="key has-k hub-back-btn" type="button">Back</button>
               <button class="hub-go key-gold" type="submit">Start practice</button>
             </div>
           </form>
@@ -497,12 +519,14 @@
         <aside class="hub-board" aria-label="Leaderboard">
           <div class="hub-board-head">
             <h2>Leaderboard</h2>
-            <button class="hub-x hub-phone" type="button" data-show="board" aria-label="Close the leaderboard">Close</button>
+            <button class="hub-x hub-phone" type="button" data-show="board" aria-label="Close the leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           </div>
           <div class="hub-board-tabs" role="tablist"><button class="on" type="button" role="tab" aria-selected="true">Medals</button><button type="button" role="tab" aria-selected="false">Playtime</button></div>
-          <!-- trail.js fills these: the top 50 and you (Dec 8). -->
+          <!-- Everyone or your friends (Dec 12, his). -->
+          <div class="hub-board-filter" role="group" aria-label="Show"><button class="on" type="button" data-f="all" aria-pressed="true">Everyone</button><button type="button" data-f="friends" aria-pressed="false">Friends</button></div>
+          <!-- trail.js fills these: the top 100 and you (Dec 8; faces and ranks Dec 12). -->
           <ol class="hub-board-rows"></ol>
-          <button class="hub-board-you" type="button" aria-label="Your player card"><span>You</span><b>Unranked</b><em id="hub-you-medals"></em></button>
+          <button class="hub-board-you" type="button" aria-label="Your player card"><span>You</span><img class="hub-face" alt="" /><b>Unranked</b><em id="hub-you-medals"></em></button>
           <p class="hub-board-note"></p>
         </aside>
       </div>
@@ -514,45 +538,63 @@
         <p class="hub-title-foot">© 2026 Adrian Tulabut. All rights reserved.</p>
       </div>
 
-      <!-- A player card (Dec 11, playercard.js): yours from your plate, anyone's from the board or your friends. -->
+      <!-- A player card (Dec 11, playercard.js; rebuilt Dec 12 on Adrian's brief): yours from your plate, anyone's from the board or your friends. -->
       <section id="pcard" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pc-name" hidden>
         <div class="pc-panel box">
+          <button id="pc-back" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <div class="pc-stage">
-            <span id="pc-online" class="pc-online"></span>
-            <span id="pc-follows" class="pc-follows" hidden>Added you</span>
+            <p class="pc-stage-top"><span id="pc-online" class="pc-online"></span><span id="pc-follows" class="pc-follows" hidden>Added you</span></p>
             <canvas id="pc-you" aria-hidden="true"></canvas>
+            <div class="pc-loadout">
+              <div id="pc-kit" class="pc-kit"></div>
+              <p id="pc-kit-name" class="pc-kit-name"></p>
+            </div>
           </div>
           <div class="pc-body">
             <div class="pc-head">
               <div class="pc-head-words">
                 <p id="pc-title" class="pc-title"></p>
-                <h2 id="pc-name" class="pc-name"></h2>
-                <p class="pc-rank"><i id="pc-gem" class="lb-gem"></i><b id="pc-rank"></b><span id="pc-points"></span><span id="pc-place" class="pc-place"></span></p>
+                <div class="pc-name-row"><h2 id="pc-name" class="pc-name"></h2><button id="pc-rename" class="pc-edit" type="button" aria-label="Change your name" title="Change your name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" /><path class="pc-edit-tip" d="M4 20l1-4.5 3.5 3.5z" /><path class="pc-edit-band" d="M13.6 6.9l3 3" /></svg></button></div>
               </div>
-              <div class="pc-react" role="group" aria-label="React to this card, once">
-                <button id="pc-like" class="pc-react-key" type="button" aria-label="Give a heart"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20 3.2 11.4A5 5 0 0 1 12 4.6a5 5 0 0 1 8.8 6.8Z" /></svg><b id="pc-likes">0</b></button>
-                <button id="pc-dislike" class="pc-react-key bad" type="button" aria-label="Give a broken heart"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20 3.2 11.4A5 5 0 0 1 11 4.4l1.6 4.4-2.4 3 2.6 3.2Z" /><path d="M13.6 19.2 15.4 15l-2.4-3 2.2-3.2-1-3.9a5 5 0 0 1 6.6 6.5Z" /></svg><b id="pc-dislikes">0</b></button>
+              <button id="pc-like" class="pc-react-key" type="button" aria-label="Give a heart"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20 3.2 11.4A5 5 0 0 1 12 4.6a5 5 0 0 1 8.8 6.8Z" /></svg><b id="pc-likes" hidden></b></button>
+            </div>
+            <div class="pc-rankplate">
+              <i id="pc-gem" class="pc-gem"></i>
+              <div class="pc-rank-words">
+                <b id="pc-rank" class="pc-rank-name"></b>
+                <span class="pc-rank-sub"><span id="pc-points"></span><span id="pc-place" class="pc-place"></span></span>
+              </div>
+              <div class="pc-rank-next">
+                <span class="pc-rank-bar"><i id="pc-rank-fill"></i></span>
+                <small id="pc-rank-to"></small>
               </div>
             </div>
             <div id="pc-tabs" class="pc-tabs" role="tablist" aria-label="Card">
               <button class="pc-tab on" type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+              <button class="pc-tab" type="button" role="tab" data-tab="history" aria-selected="false">History</button>
               <button class="pc-tab" type="button" role="tab" data-tab="collection" aria-selected="false">Collection</button>
-              <button class="pc-tab" type="button" role="tab" data-tab="social" aria-selected="false">Social</button>
             </div>
             <section class="pc-page" data-tab="overview">
               <dl class="pc-stats">
                 <div><dt>Areas cleared</dt><dd id="pc-done"></dd></div>
-                <div><dt>Playtime</dt><dd id="pc-time"></dd></div>
+                <div><dt>Bosses beaten</dt><dd id="pc-beaten"></dd></div>
                 <div><dt>Difficulty</dt><dd id="pc-diff"></dd></div>
+              </dl>
+              <div class="pc-row-head"><small>Medals</small><span id="pc-medal-count"></span></div>
+              <div id="pc-medals" class="pc-medals"></div>
+              <div id="pc-titles" class="pc-titles" role="group" aria-label="Your title" hidden></div>
+            </section>
+            <section class="pc-page" data-tab="history" hidden>
+              <dl class="pc-stats">
                 <div><dt>Joined</dt><dd id="pc-joined"></dd></div>
+                <div><dt>Last progress</dt><dd id="pc-saved"></dd></div>
+                <div><dt>Playtime</dt><dd id="pc-time"></dd></div>
               </dl>
               <p id="pc-activity" class="pc-activity"></p>
-              <div id="pc-split" class="pc-split" hidden></div>
-              <div class="pc-row-head"><small>Bosses</small><span id="pc-medal-count"></span></div>
-              <div id="pc-medals" class="pc-medals"></div>
-              <div class="pc-row-head"><small>Gear on</small><span id="pc-kit-name"></span></div>
-              <div id="pc-kit" class="pc-kit"></div>
-              <div id="pc-titles" class="pc-titles" role="group" aria-label="Your title" hidden></div>
+              <div class="pc-row-head"><small>Medals by difficulty</small></div>
+              <div id="pc-tiers" class="pc-tiers"></div>
+              <div class="pc-row-head"><small>Playtime by mode</small></div>
+              <div id="pc-split" class="pc-split"></div>
             </section>
             <section class="pc-page" data-tab="collection" hidden>
               <div class="pc-row-head"><small>All gear</small><span id="pc-gear-count"></span></div>
@@ -568,21 +610,10 @@
                 <div><dt>Coins</dt><dd id="pc-coins"></dd></div>
               </dl>
             </section>
-            <section class="pc-page" data-tab="social" hidden>
-              <dl class="pc-stats pc-social">
-                <div><dt>Added by</dt><dd id="pc-followers"></dd></div>
-                <div><dt>Has added</dt><dd id="pc-following"></dd></div>
-                <div><dt>Hearts</dt><dd id="pc-hearts"></dd></div>
-              </dl>
-              <div class="pc-row-head"><small>Friends you share</small><span id="pc-mutual-count"></span></div>
-              <div id="pc-mutual" class="pc-mutual"></div>
-            </section>
             <p id="pc-note" class="pc-note"></p>
           </div>
         </div>
         <div class="ink-foot">
-          <button id="pc-back" class="key has-k" type="button">Back</button>
-          <button id="pc-rename" class="key" type="button">Change name</button>
           <button id="pc-account" class="key" type="button">Account</button>
           <span class="ink-gap"></span>
           <button id="pc-friend" class="key key-gold key-big" type="button">Add friend</button>
@@ -592,6 +623,7 @@
       <!-- The shop (Adrian, Dec 11: coming with real money later): greyed, what it will hold. -->
       <section id="shop-soon" class="overlay" role="dialog" aria-modal="true" aria-labelledby="shop-title" hidden>
         <div class="shop-panel box">
+          <button id="shop-back" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <p class="shop-stamp">Coming soon</p>
           <h2 id="shop-title" class="title shop-title">Shop</h2>
           <p class="shop-text">Outfits, titles and plinths for your card. Looks only: nothing you buy changes a fight.</p>
@@ -600,23 +632,26 @@
             <span class="shop-item"><i></i><b>Titles</b></span>
             <span class="shop-item"><i></i><b>Plinths</b></span>
           </div>
-          <div class="home-row"><button id="shop-back" class="key has-k" type="button">Back</button></div>
         </div>
       </section>
 
+      <!-- Mail (Adrian, Dec 12): hearts on your card, who added you, and the news, newest first. trail.js fills it. -->
+      <section id="mail" class="overlay" role="dialog" aria-modal="true" aria-labelledby="mail-title" hidden>
+        <div class="mail-panel box">
+          <button id="mail-back" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <h2 id="mail-title" class="title mail-title">Mail</h2>
+          <ul id="mail-rows" class="mail-rows"></ul>
+        </div>
+      </section>
+
+      <!-- The bag (Dec 12, Adrian: no title, tabs, Back or Done; one close top right, and closing keeps what you changed). Gear, Clothes
+           and Runes each open on their own from the Lobby. -->
       <section id="squad" class="overlay" role="dialog" aria-modal="true" aria-labelledby="squad-title" hidden>
         <div class="squad-panel box">
-          <div class="squad-head">
-            <button id="squad-back" class="key key-small has-esc" type="button">Back</button>
-            <h2 id="squad-title" class="title">Your bag</h2>
-            <div class="squad-right">
-              <div id="squad-tabs" class="tabs well" role="tablist" aria-label="Gear, clothes or runes">
-                <button id="squad-tab-gear" class="tab on" type="button" role="tab" tabindex="-1" aria-selected="true">Gear</button>
-                <button id="squad-tab-clothes" class="tab" type="button" role="tab" tabindex="-1" aria-selected="false">Clothes</button>
-                <button id="squad-tab-runes" class="tab" type="button" role="tab" tabindex="-1" aria-selected="false">Runes</button>
-              </div>
-              <span id="squad-area" class="well room-chip"></span>
-            </div>
+          <div class="squad-top">
+            <h2 id="squad-title" class="squad-title">Gear <span id="squad-count"></span></h2>
+            <kbd class="squad-esc">Esc</kbd>
+            <button id="squad-close" class="squad-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           </div>
           <div class="squad-body">
             <!-- Clothes (Ink, Dec 10, the mockup's): the parts down the left with what you wear in each; the picked part's pieces beside them. -->
@@ -629,11 +664,6 @@
                   <canvas id="squad-you" width="560" height="560"></canvas>
                   <figcaption id="squad-you-name"></figcaption>
                 </figure>
-                <span class="squad-vs-word title">VS</span>
-                <figure id="squad-foe-box" class="squad-fighter">
-                  <canvas id="squad-foe" width="280" height="280"></canvas>
-                  <figcaption id="squad-foe-name"></figcaption>
-                </figure>
               </div>
               <div class="squad-slots">
                 <button id="squad-k" class="squad-slot" type="button" tabindex="-1" aria-label="Slot K: pick gear for it"><span class="slot-icon"></span><b class="slot-name"></b><kbd>K</kbd></button>
@@ -642,9 +672,12 @@
               <div class="squad-words">
                 <p id="squad-skill"></p>
                 <p id="squad-text"></p>
+                <ul id="squad-does" hidden></ul>
+                <div id="squad-lv" class="squad-lv" role="radiogroup" aria-label="Level to look at" hidden></div>
+                <dl id="squad-stats" class="squad-stats" hidden></dl>
+                <canvas id="squad-preview" class="squad-preview" width="310" height="215" aria-hidden="true" hidden></canvas>
                 <p id="squad-cd"></p>
               </div>
-              <button id="squad-go" class="key key-gold key-big" type="button"></button>
             </div>
           </div>
         </div>
@@ -655,6 +688,7 @@
            bottom left, Fight bottom right. His gear stays hidden (Adrian). -->
       <section id="prefight" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pf-foe-name" hidden>
         <div class="ink-card box">
+          <button id="pf-back" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <div class="bc-stage"></div>
           <div class="bc-pose"><canvas id="pf-foe" width="240" height="300"></canvas><span class="bc-stamp">STRUCK</span></div>
           <div class="bc-body">
@@ -668,7 +702,6 @@
           </div>
         </div>
         <div class="ink-foot">
-          <button id="pf-back" class="key has-k" type="button">Back</button>
           <button id="pf-clothes" class="key" type="button">Clothes</button>
           <button id="pf-runes" class="key" type="button">Runes</button>
           <span class="ink-gap"></span>
@@ -680,7 +713,7 @@
            swap). K closes, J equips. Clothes and Runes open the same modal. -->
       <section id="pf-pop" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pf-pop-title" hidden>
         <div class="pf-pop-panel box">
-          <div class="pf-pop-head"><h2 id="pf-pop-title" class="title"></h2><kbd id="pf-pop-key" hidden></kbd><span id="pf-pop-note"></span><span class="ink-gap"></span><button id="pf-pop-back" class="key key-small has-k" type="button">Close</button></div>
+          <div class="pf-pop-head"><h2 id="pf-pop-title" class="title"></h2><kbd id="pf-pop-key" hidden></kbd><span id="pf-pop-note"></span><span class="ink-gap"></span><button id="pf-pop-back" class="ink-x in-row" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
           <div id="pf-pop-slots" role="group"></div>
           <div id="pf-pop-items" role="group"></div>
           <div class="pf-pop-about">
@@ -692,21 +725,23 @@
 
       <section id="diff" class="overlay" role="dialog" aria-modal="true" aria-labelledby="diff-title" hidden>
         <div class="diff-panel box">
+          <button id="diff-back" class="ink-x" hidden type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <h2 id="diff-title" class="title">Choose your difficulty</h2>
           <div id="diff-cards"></div>
           <p class="diff-note">Beat a boss to earn its medal. You can change this on the map at any time.</p>
-          <div class="diff-foot"><button id="diff-back" class="key has-k" type="button" hidden>Back</button><button id="diff-go" class="key key-gold" type="button">Medium</button></div>
+          <div class="diff-foot"><button id="diff-go" class="key key-gold" type="button">Medium</button></div>
         </div>
       </section>
 
       <section id="name-box" class="overlay" role="dialog" aria-modal="true" aria-labelledby="name-title" hidden>
         <form id="name-form" class="name-panel box" autocomplete="off">
+          <button id="name-close" class="ink-x" hidden type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <h2 id="name-title" class="title">Your name</h2>
-          <label for="name-input" class="diff-note">The story calls you by it. Campaign only, and you can change it on the map.</label>
+          <label id="name-note" for="name-input" class="diff-note">The story calls you by it. Campaign only, and you can change it on the map.</label>
           <span class="well join-well"><input id="name-input" maxlength="12" spellcheck="false" autocapitalize="words" placeholder="YOUR NAME" /></span>
           <p id="name-error" role="alert"></p>
           <div class="home-row">
-            <button id="name-back" class="key" type="button" hidden>Back</button>
+            <button id="name-back" class="key" type="button" hidden>Edit</button>
             <button id="name-go" class="key key-gold key-big" type="submit">Begin</button>
           </div>
         </form>
@@ -731,12 +766,15 @@
          Forgot screen mine. account.js runs it; supabase/schema.sql holds the recovery code (set_recovery, reset_with_code). -->
     <section id="account" class="overlay" role="dialog" aria-modal="true" aria-labelledby="account-title" hidden>
       <div class="account-panel box">
-        <div class="acct-head"><h2 id="account-title" class="title">Sign in</h2><button id="account-back" class="acct-close has-k" type="button">Close</button></div>
+        <div class="acct-head"><h2 id="account-title" class="title">Sign in</h2><button id="account-back" class="ink-x in-row" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <!-- The first card: the crest, one line, Google, your name, guest as a link. -->
         <div class="account-part acct-start" data-part="start" hidden>
+          <div class="acct-brand">
           <img class="acct-crest" src="apple-touch-icon.png" alt="" />
           <div class="acct-word" aria-hidden="true">PARCADE</div>
           <p class="acct-lead">Keep your progress on every device and get your place on the leaderboard.</p>
+          </div>
+          <div class="acct-ways">
           <button id="account-google" class="acct-google" type="button">
               <svg viewBox="0 0 48 48" aria-hidden="true">
                 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -749,19 +787,25 @@
           <button id="account-to-name" class="key acct-wide" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2.4" /><path d="M5.6 16.4c.8-1.5 2-2.3 3.4-2.3s2.6.8 3.4 2.3M14.5 10h4M14.5 13.5h3" /></svg>Sign in with your name</button>
           <button id="account-guest" class="acct-link" type="button">Play as guest</button>
           <p class="acct-fine">A guest's progress stays on this device.</p>
+          </div>
         </div>
         <!-- Sign in with your name. -->
         <div class="account-part" data-part="out" hidden>
           <form id="account-login" class="account-form" autocomplete="on">
+            <div class="acct-pair acct-pair-ph">
+            <div>
             <label class="acct-label" for="account-handle">Name</label>
             <input id="account-handle" class="account-input" maxlength="254" autocomplete="username" spellcheck="false" autocapitalize="off" />
+            </div>
+            <div>
             <label class="acct-label" for="account-pass">Password</label>
             <span class="acct-pw"><input id="account-pass" class="account-input" type="password" autocomplete="current-password" /><button class="acct-eye" type="button" aria-label="Show the password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></button></span>
+            </div>
+            </div>
             <p class="acct-caps" hidden>Caps Lock is on.</p>
             <span class="acct-err-slot"></span>
             <button class="key key-gold key-big acct-wide" type="submit">Sign in</button>
-            <p class="acct-links"><span>New here?</span><button id="account-to-make" class="acct-link" type="button">Make an account</button></p>
-            <p class="acct-links"><button id="account-to-forgot" class="acct-link" type="button">Forgot your password?</button></p>
+            <p class="acct-links"><span>New here?</span><button id="account-to-make" class="acct-link" type="button">Make an account</button><i class="acct-bar"></i><button id="account-to-forgot" class="acct-link" type="button">Forgot your password?</button></p>
           </form>
         </div>
         <!-- Create an account. -->
@@ -926,7 +970,7 @@
             <button class="tab set-tab" type="button" role="tab" data-tab="keys" aria-selected="false">Keyboard</button>
             <button class="tab set-tab" type="button" role="tab" data-tab="phone" aria-selected="false">Phone</button>
           </div>
-          <button id="settings-close" class="key key-small" type="button">Close <kbd>K</kbd></button>
+          <button id="settings-close" class="ink-x in-row" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="set-part" data-part="pad">
           <div class="set-top">
@@ -960,7 +1004,7 @@
         <label>Opacity <input id="te-op" type="range" min="15" max="100" step="5" /></label>
         <button id="te-one" class="key key-small" type="button">Reset this</button>
         <button id="te-all" class="key key-small" type="button">Reset all</button>
-        <button id="te-done" class="key key-gold key-small" type="button">Done</button>
+        <button id="te-done" class="ink-x in-row" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
     </div>
     <script type="module" src="client.js"></script>

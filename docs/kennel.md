@@ -218,3 +218,35 @@ height toward the ceiling door (`castOf`, drawn live with `reach`), held while i
 it to Number One ourselves." she turns left and casts the way out, which opens 0.65 s in (`CAST.door`), then walks to it. Her hands glow
 cold and ink motes drift off them to the door (`castLight`); a whisper as she starts each cast. Otto turns to Calli when her first door
 opens and keeps watching that side. Mine: the poses, timings and effects. Stills: both casts and Otto's turn read.
+
+**Dec 12, the game's own moves (Adrian: the film's jumps and moves "doesnt fit the one we have on the game"; fix the jumps (Kalpe onto
+the kennel, Otto's leap at the lip, your roll out of the cage, all of them), the sword's physics, the portal effects, Mae's fall, the
+sfx, then /rate; he dropped the "dropped and spotted" note):**
+- Every hop is the game's jump: 480 px/s up (180 off a ledge), 1440 px/s² down (sim.js `JUMP_1`, `GRAVITY`), the sprite's own
+  `launch` / `air` (by vy) / `land` (by fall speed) frames through `jumpState`, fx.js's `jump` and `land` bursts and sounds. Kalpe's
+  hops in cage.js (`hopTo`/`hopAt`); Otto's leap off the gallery in knock.js (a real arc, clockart.js `OTTO_P.leap`/`land` on the
+  game's frames, `LEAP_V`); your throw out of the burst cage (`THROW`, rig gravity: tumble, tip back and right before the floor, the
+  game's hard landing, a crouch slide, up through the crouch frames).
+- Bodies carry an `id` each (`'cage'+n`), so the shared body's memory (landings, turns, head lag) is theirs, not shared.
+- Kalpe's katana: hand and blade on weighted springs (`grip`, 8 ms substeps, the blade trailing the hand with drag); drawn through
+  hops and doors, up at you on the chase lines, low after the boom. The case rides in his far hand.
+- Calli's casts are her gear's own (casts.js DUSK "Ink Tide"): palm flat to the floor, ink runs along the tiles to where the door
+  rises (`castInk`); for the ceiling door a short slug of ink whips up the wall. (This replaces the earlier two-handed chest thrust.)
+- Doors rise out of a floor pool and spring open (`doorShape`, `springOpen`, one ripple ring, the `whoomph` on the spring); the ceiling
+  door spreads, springs and drips (`ceilShape`); the lamp cone under it went for soft glows.
+- Mae's fall on real gravity (`FALL_T` from 125 px): the game's air frames out of the ink, lands on her seat, rocks back onto her
+  elbows (spiral eyes), sits up holding her head, up off a crouch; the game's landing burst (no dirt dots).
+- Dots gone: no ink drops thrown off the door crossings; debris that lands on the tiles fades in a third of a second.
+- His: the asks above. Mine: every number, pose and effect; the seat-and-elbows pratfall; the case in Kalpe's far hand; the sword kept
+  drawn to the end; the Ink Tide cast.
+- /cutscene rating from slowed-clock bursts (sound unheard): story 8.5, camera 8.5, motion and bodies 8, effects 8, light 8.5;
+  overall 8. Left: Calli's cast reads small and dark (the chair overlaps it), the ceiling slug barely shows, Kalpe's sword hand is
+  behind his body, William's pistol is a plain dark block, the boom's duck squashes everyone 7%, the dazed stars in the cage are squares.
+
+**Dec 13 (Adrian: "too fast and no pauses"; Mae "is running ... swaying her head so much"; the swing "weightless", 4 hits):**
+- Pauses (his places): the boom holds 2.8 s before the speaker keys up (1.3 was); "gone" holds 2 s after Otto and William are out of the
+  doorway before your first line (3.4 s, was 1.5). A and D stay locked till the talk ends, as before.
+- Walks in the film are the game's walk frame by ground covered, never the fight's sprint-start lunge (it played on every start); Mae
+  walks to the way out on "Floor, this time." (105 px/s; at 130 she was on the run frames, slowed). Mine how.
+- The swing: 4 hits (5 was); the cage three times heavier (cagegear.js `M_CORNER` 6), the leg push 110 (240), drag 0.1 (0.06). In the
+  film test, walking with the swing breaks it in 15 s (first hit about 7 s; it was 4), holding D in about 22. Mine: the numbers.

@@ -8052,13 +8052,15 @@ export function litHero(g, o, draw, sun = null, shade = 0.4) {
   const H = HB[1] + HB[2];
   const pw = Math.ceil(W * k);
   const ph = Math.ceil(H * k);
-  if (!heroC || heroC.width !== pw || heroC.height !== ph) {
-    heroC = canvas(pw, ph);
-    rimC = canvas(pw, ph);
+  // Grow-only, with room to spare (Dec 12): sized to the zoom exactly, a camera easing its zoom made two new canvases every frame, and
+  // the GPU stalled for 200 ms at a time (Area 7 into Emman's film). Only the top left pw x ph is used.
+  if (!heroC || heroC.width < pw || heroC.height < ph) {
+    heroC = canvas(Math.ceil(pw * 1.25), Math.ceil(ph * 1.25));
+    rimC = canvas(heroC.width, heroC.height);
   }
   const hg = heroC.getContext('2d');
   hg.setTransform(1, 0, 0, 1, 0, 0);
-  hg.clearRect(0, 0, pw, ph);
+  hg.clearRect(0, 0, heroC.width, heroC.height);
   hg.setTransform(k, 0, 0, k, -(o.x - HB[0]) * k, -(o.y - HB[1]) * k);
   draw(hg);
   hg.setTransform(1, 0, 0, 1, 0, 0);
@@ -8084,10 +8086,10 @@ export function litHero(g, o, draw, sun = null, shade = 0.4) {
     rg.globalCompositeOperation = 'source-over';
     const was = g.globalAlpha;
     g.globalAlpha = was * 0.6 * s;
-    g.drawImage(rimC, x + 1.3, y - 0.4, W, H);
+    g.drawImage(rimC, 0, 0, pw, ph, x + 1.3, y - 0.4, W, H);
     g.globalAlpha = was;
   }
-  g.drawImage(heroC, x, y, W, H);
+  g.drawImage(heroC, 0, 0, pw, ph, x, y, W, H);
   return dip;
 }
 // Dev only (browser-tests/bake-profile.mjs, docs/area-optimizer.md): every chunk baked whole, once, to profile where a bake's time goes.

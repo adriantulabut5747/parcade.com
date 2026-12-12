@@ -375,6 +375,21 @@ function netPose(ph) {
   P.free = true;
   return P;
 }
+// Sealed in Seedea's bubble (Dec 13, Adrian: "a new animation ... while they're inside a bubble floating, looking really helpless"):
+// off his feet, one knee drawn up and the other leg kicking slowly at nothing, both palms out flat on the skin, the gun put away, eyes
+// wide. stampSniper turns the whole body slowly back and forth in the bubble. ph 0-1 round the paddle. Mine.
+function floatPose(ph) {
+  const w = Math.sin(ph * TAU);
+  const w2 = Math.sin(ph * TAU + 1.6);
+  const hy = -O.hipH;
+  const rel = [[LEG * (0.42 + 0.12 * w), LEG * (0.42 - 0.1 * w)], [LEG * (0.05 - 0.2 * w2), LEG * (0.8 + 0.08 * w2)]];
+  return {
+    hx: 0, hy, feet: airFeet(hy, rel, [0.5 + 0.3 * w, -0.2 + 0.35 * w2]),
+    arms: [[1.95 + 0.3 * w, 0.97], [-1.8 + 0.3 * w2, 0.97]], pist: [1.95 + 0.3 * w, 0.97, -0.6],
+    lean: -0.12 + 0.08 * w, tilt: 0.1 * w2, vx: 0, air: true, free: true, noGun: true, hands: ['open', 'open'],
+    face: ph < 0.5 ? 'surprised' : 'worried',
+  };
+}
 // Hung by the ankles (the room turns him over): arms hang toward the ground, the cape falls the other way. ph 0-1 round the sway.
 function hangPose(ph) {
   const P = stand();
@@ -623,6 +638,7 @@ export const STATES = {
   hit: [6, (i) => hitPose(i * 0.08)],
   tumble: [1, tumblePose],
   net: [8, (i) => netPose(i / 8)],
+  float: [8, (i) => floatPose(i / 8)],
   hang: [8, (i) => hangPose(i / 8)],
   tread: [8, (i) => treadPose(i / 8)],
   swim: [6, (i) => swimPose(i / 6)],
@@ -671,6 +687,8 @@ function rig(P, nearAt, farAt) {
 }
 // The gun sits in the near hand: level at the grip, or turned with the hand when he's thrown about.
 function gunAt(P, r) {
+  // A pose that sets the gun down itself ([x, y, angle, size]: poster.js `drawGrounded`, the butt on the floor).
+  if (P.gunAt) return P.gunAt;
   const a = P.free ? P.pist[2] : P.gunTilt || 0;
   const o = rot(GRIP_IN_GUN[0], GRIP_IN_GUN[1], a);
   return [r.nearArm.e[0] - o[0], r.nearArm.e[1] - o[1], a];
@@ -2503,6 +2521,7 @@ function stateOf(o, L, C) {
   if (o.rope) return n('rappel', t / 2600);
   if (o.swing) return ['swing', 0];
   if (o.netted) return n('net', t / 370);
+  if (o.bubble) return n('float', t / 1500);
   if (o.stun) return n('stun', t / 1100);
   if (o.absorb) return n('absorb', t / 2400);
   const own = C.state?.(o, L, n);
@@ -2601,7 +2620,9 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   setLook(look);
   const tSec = t / 1000;
   const sk = o.skin ? 1 : 0;
-  const back = sprite(`${C.id}B|${F.key}|${look.color}|${look.cape}|${wk}|${slung ? (PACK ? 2 : 1) : PACK ? 3 : 0}|${holster ? 1 : 0}|${sk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}`, BACK, baked((h) => C.back(h, P, r, tSec, { ...look, slung, holster, skin: o.skin })));
+  // sameBack: a costume whose stamped back doesn't change with its skill (sprinter.js), so turning it on rebakes nothing.
+  const bk = C.sameBack ? 0 : sk;
+  const back = sprite(`${C.id}B|${F.key}|${look.color}|${look.cape}|${wk}|${slung ? (PACK ? 2 : 1) : PACK ? 3 : 0}|${holster ? 1 : 0}|${bk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}`, BACK, baked((h) => C.back(h, P, r, tSec, { ...look, slung, holster, skin: o.skin })));
   const shape = held ? 'grip' : (P.hands || [])[0] || 'fist';
   const front = sprite(`${C.id}F|${F.key}|${shape}|${wk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}`, FRONT, baked((h) => C.front(h, r, shape, P)));
   let face = P.face;
@@ -2614,10 +2635,11 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   const tilt = P.lean * 0.25 + (P.tilt || 0) - lag[0] * 0.015;
   // Squash on landing and turning, stretch on fast rises and falls (about the feet).
   const land = (t - L.landAt) / 1000;
-  const sq = (land < 0.3 ? [0.11, 0.17, 0.22][L.landLv] * Math.exp(-land / 0.07) : 0) + (state === 'turn' && i >= 2 ? 0.1 : 0) - (state === 'jump2' && i >= 2 && i <= 4 ? 0.06 : 0) - (!o.ground ? clamp((Math.abs(o.vy ?? 0) - 8) / 60, 0, 0.1) : 0);
+  const sq = (land < 0.3 ? [0.11, 0.17, 0.22][L.landLv] * Math.exp(-land / 0.07) : 0) + (state === 'turn' && i >= 2 ? 0.1 : 0) - (state === 'jump2' && i >= 2 && i <= 4 ? 0.06 : 0) - (!o.ground ? clamp((Math.abs(o.vy ?? 0) - 8) / 60, 0, 0.1) : 0) + (P.sq || 0);
   // The front flip: one full turn over 0.5 s (Adrian, Nov 15). The tumble: the spin the throw gave him.
   const flip = state === 'tuck' ? TAU * smooth(clamp((t - L.flipAt) / 500, 0, 1)) : 0;
-  const turn = flip + L.spin;
+  // In Seedea's bubble the whole body rolls slowly back and forth (Dec 13).
+  const turn = flip + L.spin + (state === 'float' ? Math.sin(t * 0.0021) * 0.45 : 0);
   const shimmer = o.skin && o.gun === SNIPER_GUN;
   // A shot's recoil runs back through the gun arm (Nov 27), on the move too. The rifle has its own kick.
   const rk = o.flash > 0 && o.flashGun !== SNIPER_GUN ? -1.6 * clamp(o.flash / 3, 0, 1) : 0;
@@ -2699,9 +2721,6 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   if (state === 'turn') dust(g, -10, t);
   if (state === 'land' && L.landLv === 2) dust(g, 8, t);
   if (o.cast && state.startsWith('cast')) castProp(g, o.cast, r, t, true);
-  // A costume's afterimages (sprinter.js: Overdrive at speed): the body again behind him, tinted and faint.
-  const trail = C.trail && C.trail(o);
-  if (trail) for (const [dx, a] of [[-24, 0.08], [-13, 0.17]]) draw(dx, a, trail);
   draw(0, 1);
   if ((o.hitAgo ?? 1e9) < 70) draw(0, 0.85, '#fff8e6');
   if (o.absorb) draw(0, 0.22 + 0.12 * Math.sin(t * 0.012), GOLD);
@@ -2779,6 +2798,7 @@ export function sniperBody(g, o, bob, swing, air, look, reach, gun, draw, C = SN
       h.save();
       h.translate(ga[0], ga[1]);
       h.rotate(ga[2]);
+      if (ga[3]) h.scale(ga[3], ga[3]); // P.gunAt's fourth: its size (poster.js `drawGrounded`)
       draw(h, gun, 0, o.t ?? 0);
       h.restore();
     }

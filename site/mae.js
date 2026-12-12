@@ -690,35 +690,41 @@ function maeFront(g, r, shape) {
 // the run, lift a little in the air and slap down on a landing, held to a modest range).
 const SWAY = new Map();
 const GRAV = 900;
-// [length, air drag, damping, limit, pull toward the link above]: ponytail 1-4, ribbon tails 2, sash tails 2.
-const PEND = [[7.5, 0.9, 3, 1.3, 0], [9, 1, 2.6, 1.4, 60], [9, 1.1, 2.4, 1.5, 50], [8.5, 1.2, 2.2, 1.6, 40], [11.5, 1.7, 2.4, 2.7, 0], [9, 1.7, 2.6, 2.7, 0], [10, 1.5, 2.4, 2.6, 0], [8, 1.5, 2.6, 2.6, 0]];
-function swayOf(o, r) {
+// [length, air drag, damping, limit, pull toward the link above]: ponytail 1-4, ribbon tails 2, sash tails 2. Dec 12 (Adrian: "moves so
+// fast and over reacting"): the lengths here only set the swing's pace (the drawn ones are TAIL_LEN), so they're long for a slow, heavy
+// swing, damped near half of critical so a stop settles in one swing back, and the links pull on each other less, so the tip doesn't whip.
+const PEND = [[18, 1.6, 6.5, 1.2, 0], [20, 1.8, 6, 1.3, 30], [20, 2, 5.5, 1.4, 25], [19, 2.2, 5, 1.5, 20], [16, 1.7, 5, 2.2, 0], [14, 1.7, 5, 2.2, 0], [15, 1.5, 5, 2.2, 0], [13, 1.5, 5, 2.2, 0]];
+// A start, stop or turn throws hair and ribbon half as hard as a free bob would be thrown: hair is light and the air holds it.
+const KICK = 0.4;
+function swayOf(o) {
   const id = o.id ?? -1;
   const t = o.t ?? 0;
   const f = o.f || 1;
-  const x = (o.x ?? 0) + r.hip[0] * f;
-  const y = (o.y ?? 0) + r.hip[1];
+  // Harry's lesson (Dec 10, springs.js): the body's own point, never the hip, which jumps with every turn and pose change.
+  const x = o.x ?? 0;
+  const y = o.y ?? 0;
   let S = SWAY.get(id);
   const dt0 = S ? (t - S.t) / 1000 : 0;
   // New, or back after a gap or a respawn: start at rest.
   if (!S || dt0 < 0 || dt0 > 0.5 || Math.hypot(x - S.x, y - S.y) > 120) {
-    S = { t, x, y, vx: 0, vy: 0, bk: 0.06, bkv: 0, fr: 0, frv: 0, th: PEND.map(() => 0), w: PEND.map(() => 0) };
+    S = { t, x, y, vx: 0, vy: 0, ax: 0, ay: 0, bk: 0.06, bkv: 0, fr: 0, frv: 0, th: PEND.map(() => 0), w: PEND.map(() => 0) };
     SWAY.set(id, S);
     if (SWAY.size > 32) SWAY.delete(SWAY.keys().next().value);
     return S;
   }
   if (dt0 === 0) return S;
   const dt = Math.min(dt0, 0.05);
-  const k = 1 - Math.exp(-dt / 0.03);
+  // Positions come in room steps between drawn frames: speed and its change are both smoothed over ~60 ms, so a step isn't a jolt.
+  const k = 1 - Math.exp(-dt0 / 0.06);
   const vx = S.vx + ((x - S.x) / dt0 - S.vx) * k;
   const vy = S.vy + ((y - S.y) / dt0 - S.vy) * k;
-  const ax = clamp((vx - S.vx) / dt, -4000, 4000);
-  const ay = clamp((vy - S.vy) / dt, -4000, 4000);
-  Object.assign(S, { t, x, y, vx, vy });
+  const ax = S.ax + (clamp((vx - S.vx) / dt0, -2500, 2500) - S.ax) * k;
+  const ay = S.ay + (clamp((vy - S.vy) / dt0, -2500, 2500) - S.ay) * k;
+  Object.assign(S, { t, x, y, vx, vy, ax, ay });
   // The back panel trails and lifts behind; the front one is pressed back against her legs on the run and lifts forward in the air.
   const bkq = clamp(0.06 + 0.0018 * vx * f + 0.00012 * ax * f + 0.0003 * ay, -0.2, 0.7);
   const frq = clamp(0.0012 * vx * f + 0.0001 * ax * f - 0.00028 * ay, -0.45, 0.4);
-  const pend = (th, w, len, drag, damp) => (-Math.max(GRAV - ay, GRAV * 0.5) * Math.sin(th) - (ax + drag * vx) * Math.cos(th)) / len - damp * w;
+  const pend = (th, w, len, drag, damp) => (-Math.max(GRAV - ay, GRAV * 0.5) * Math.sin(th) - (KICK * ax + drag * vx) * Math.cos(th)) / len - damp * w;
   const n = Math.ceil(dt / (1 / 240));
   const h = dt / n;
   for (let i = 0; i < n; i++) {
@@ -729,7 +735,12 @@ function swayOf(o, r) {
     for (let j = 0; j < PEND.length; j++) {
       const [len, drag, damp, lim, pull] = PEND[j];
       S.w[j] += (pend(S.th[j], S.w[j], len, drag, damp) + (pull ? pull * (S.th[j - 1] - S.th[j]) : 0)) * h;
-      S.th[j] = clamp(S.th[j] + S.w[j] * h, -lim, lim);
+      S.th[j] += S.w[j] * h;
+      // A soft stop at the limit (springs.js), so a hard turn never slams a link there and holds it.
+      if (Math.abs(S.th[j]) > lim) {
+        S.th[j] = Math.sign(S.th[j]) * lim;
+        if (S.w[j] * S.th[j] > 0) S.w[j] *= -0.2;
+      }
     }
   }
   S.bk = clamp(S.bk, -0.25, 0.55);
@@ -747,7 +758,7 @@ const STIFF = [1.1, 0.45, 0.2, 0.08];
 // Drawn live under her baked sprites each frame (sniper.js stampSniper, C.under): the skirt's back panel, the sash bow's tails, and off the
 // head (head = where the head sprite goes, [x, y, tilt]) the ponytail and the bow's ribbon tails.
 function maeUnder(g, P, r, o, dx, head) {
-  const S = swayOf(o, r);
+  const S = swayOf(o);
   const p = PANEL_AT(r, -1);
   g.save();
   g.translate(p[0] + dx, p[1]);
@@ -775,7 +786,7 @@ function maeUnder(g, P, r, o, dx, head) {
 }
 // Drawn live over her baked back (sniper.js C.over), under the near arm and the gun: the skirt's front panel.
 function maeOver(g, P, r, o, dx) {
-  const S = swayOf(o, r);
+  const S = swayOf(o);
   const p = PANEL_AT(r, 1);
   g.save();
   g.translate(p[0] + dx, p[1]);

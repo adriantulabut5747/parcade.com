@@ -36,6 +36,8 @@ await send('Emulation.setDeviceMetricsOverride', { width: +w, height: +h, device
 // NAME=x: the campaign save has that name before the page loads (the shared test profile's save gets wiped by other runs, and a
 // campaign dev start needs a name), every stop open.
 if (process.env.NAME) await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { const k = 'parcade-campaign'; const s = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ v: 12, done: 0, ...s, name: ${JSON.stringify(process.env.NAME)} })); } catch {}` });
+// INIT="js" runs before the page's own scripts (e.g. a slowed clock, to catch a film's quick motion frame by frame).
+if (process.env.INIT) await send('Page.addScriptToEvaluateOnNewDocument', { source: process.env.INIT });
 // PAGE=posters.html shoots a dev page instead of the game.
 await send('Page.navigate', { url: `http://127.0.0.1:8766/${process.env.PAGE ?? ''}?${query}&nocache=${Date.now()}` });
 // KEYS=j,2000 presses J and waits 2 s before the still (Practice's pick screen); the list repeats key,ms. Each press is held 150 ms

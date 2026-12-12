@@ -204,7 +204,23 @@ export const TUNE = {
   [SHADE]: { cd: [25, 24, 22, 20, 18], knock: [40, 43, 46, 50, 54], bolts: [1, 2, 2, 3, 3] },
   [HANDLER]: { cd: [25, 24, 22, 20, 18], hp: [5, 6, 7, 8, 10], speed: [7, 7.5, 8, 8.5, 9.5] },
   [MAE]: { cd: [20, 19, 18, 17, 15], life: [7, 8, 9, 10, 12], reach: [250, 325, 400, 500, 650] },
+  // Dec 12 (Adrian: every gear five levels): the other thirteen. Level 1 is each one's old number, so PvP is unchanged. Numbers mine.
+  [MAFIA]: { cd: [12, 11, 10, 9, 8], radius: [165, 180, 195, 215, 235] },
+  [SPRINTER]: { cd: [25, 24, 22, 20, 18], time: [6, 6.5, 7, 8, 9], shots: [5, 5, 6, 6, 7] },
+  [SHIFTER]: { cd: [20, 19, 18, 17, 15], time: [5, 5.5, 6, 7, 8] },
+  [SANTA]: { cd: [15, 14, 13, 12, 10], radius: [200, 215, 230, 250, 270] },
+  [DUSK]: { cd: [25, 24, 22, 20, 18], blind: [3, 3.3, 3.6, 4, 4.5] },
+  [AQUILLES]: { cd: [20, 19, 18, 17, 15], time: [4, 4.5, 5, 5.5, 6] },
+  [ILLUSIONIST]: { cd: [20, 19, 18, 17, 15], time: [5, 5.5, 6, 7, 8] },
+  [RIME]: { cd: [25, 24, 22, 20, 18], time: [4, 4.5, 5, 5.5, 6] },
+  [TETHER]: { cd: [20, 19, 18, 17, 15], slow: [1, 1.2, 1.4, 1.6, 2] },
+  [SEEDEA]: { cd: [20, 19, 18, 17, 15], hold: [1.4, 1.5, 1.7, 1.9, 2.2] },
+  [CASSIO]: { cd: [25, 24, 22, 20, 18], time: [8, 9, 10, 11, 12] },
+  [DEXTAR]: { cd: [20, 19, 18, 17, 15], time: [5, 5.5, 6, 7, 8] },
+  [VI]: { cd: [20, 19, 18, 17, 15], slow: [2, 2.2, 2.5, 2.8, 3.2] },
 };
+// A levelled time in steps.
+export const tuneSteps = (p, kind, key) => Math.round(secs(tune(p, kind, key)));
 // Everyone but you takes the room's level from the difficulty (Adrian, Nov 13), Campaign and Practice alike. `s.lv` sets it; PvP never does.
 // Dec 8: five levels; each old one moved up a name and keeps its gear level, the new Easy shares the old Easy's 1.
 export const FOE_LEVEL = { easy: 1, medium: 1, hard: 2, veryhard: 3, extreme: 5 };
@@ -795,10 +811,17 @@ export const CART_PACE = 0.55;
 const FALL_GAP = 72;
 const LIFT_PUSH = 3.2;
 const LIFT_TOP = 11;
-// Above every platform on every map, so the ride always clears the top row before it throws you.
-const LIFT_END = 70;
-const LAUNCH_UP = -14;
-const LAUNCH_OUT = 9;
+// Seedea's Bubble Lift (Dec 13): its column, from the pad up; she's let go this far below its top, with a small hop toward where she faces.
+export const LIFT_H = 150;
+const LIFT_END = 26;
+const LAUNCH_UP = -9;
+const LAUNCH_OUT = 4;
+// A foe on the pad: sealed in a bubble for BUBBLE_STEPS, rising at up to BUBBLE_RISE a step and slowing, a hit's push dying off by
+// BUBBLE_DRAG a step (two pistol rounds carry one off a floor), then BUBBLE_IMMUNE before the pad can take them again. All mine.
+export const BUBBLE_STEPS = secs(1.4);
+const BUBBLE_RISE = 2.4;
+const BUBBLE_DRAG = 0.88;
+const BUBBLE_IMMUNE = secs(2);
 const BIKE_SPEED = 26;
 const BIKE_LIFE = 26;
 export const BIKE_HIT = 24;
@@ -898,7 +921,7 @@ export const END_HOLD = secs(7);
 export const OUT_MARGIN = 160;
 
 // Everything that counts down on its own. n and st have their own rules below.
-const TIMERS = ['cd', 'cd2', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'ls', 'lu', 'dr', 'ub', 'fk', 'vr'];
+const TIMERS = ['bi', 'cd', 'cd2', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'ls', 'lu', 'dr', 'ub', 'fk', 'vr'];
 
 // The body walls and floors see, and everything that touches you that isn't gunfire.
 export function bodySize(p) {
@@ -923,12 +946,11 @@ const hittable = (s) => s.players.filter((p) => p.hero !== null && p.lives > 0 &
 const wallAt = (s, x, y, r = 0) => s.walls.find((w) => !w.foe && Math.abs(x - w.x) < WALL_W / 2 + r && y > w.y - wallH(w) - r && y < w.y + r);
 const cloneAt = (s, owner, x, y, r) => s.clones.find((c) => c.o !== owner && Math.abs(x - c.x) < PW / 2 + r && y > c.y - PH - r && y < c.y + r);
 const screenAt = (s, x, y, r = 0) => s.screens.find((c) => c.hp > 0 && Math.abs(x - c.x) < SCREEN_W / 2 + r && y > c.y - SCREEN_H - r && y < c.y + r);
-const fallAt = (s, x, r = 0) => s.falls.find((f) => Math.abs(x - f.x) < FALL_W / 2 + r);
 export const inFall = (falls, x, half = PW / 2) => falls.some((f) => Math.abs(x - f.x) < FALL_W / 2 + half + FALL_NEAR);
 
 // Anything flying in a line stops at a wall, a waterfall or a paper screen. A screen loses one shot's worth doing it.
 function stopAt(s, x, y, r = 6) {
-  if (wallAt(s, x, y, r) || fallAt(s, x, r)) return true;
+  if (wallAt(s, x, y, r)) return true;
   const screen = screenAt(s, x, y, r);
   if (screen) screen.hp--;
   return !!screen;
@@ -993,6 +1015,8 @@ export function spawn(p) {
     sc: 0,
     gh: 0,
     fz: 0,
+    bb: 0,
+    bi: 0,
     jw: 0,
     bk: 0,
     mk: -1,
@@ -1096,8 +1120,8 @@ export function setHero(s, id, hero, h2) {
 }
 
 // Where a wall would stand: in front of you, on your own level, or on the first floor below if you're in the air.
-function wallSpot(p) {
-  const x = p.x + p.f * WALL_GAP;
+function wallSpot(p, gap = WALL_GAP) {
+  const x = p.x + p.f * gap;
   if (p.g) return { x, y: p.y };
   const floors = PLATFORMS.filter((pl) => pl.y > p.y && x > pl.x && x < pl.x + pl.w);
   return floors.length ? { x, y: Math.min(...floors.map((pl) => pl.y)) } : null;
@@ -1145,7 +1169,7 @@ function useSkill(p, slot) {
   if (kind === BOURBON && !spot) return 0;
   p[cd] = p.tough && kind === BOURBON ? TOUGH_WALL_CD : skillCd(p, kind);
   // Only your own hero's skill changes your picture.
-  if (kind === p.hero) p.sk = kind === RIME ? STORM_LIFE : SKIN_STEPS;
+  if (kind === p.hero) p.sk = kind === RIME ? tuneSteps(p, RIME, 'time') : SKIN_STEPS;
   if (kind === SNIPER) {
     p.sc = SCOPE_STEPS;
     // A refill, not an extra clip: unfired bullets don't stack. It replaces any gun you were holding.
@@ -1156,7 +1180,7 @@ function useSkill(p, slot) {
   if (kind === TRAPPER) return DID.NET;
   if (kind === SEEDEA || kind === VI || kind === MAE || kind === MAFIA) return DID.CAST;
   if (kind === CASSIO) {
-    p.bk = BIKE_STEPS;
+    p.bk = tuneSteps(p, CASSIO, 'time');
     return DID.CAST;
   }
   if (kind === DEXTAR) {
@@ -1164,21 +1188,21 @@ function useSkill(p, slot) {
     return DID.CAST;
   }
   if (kind === SPRINTER) {
-    p.sp = SPEED_STEPS;
+    p.sp = tuneSteps(p, SPRINTER, 'time');
     // A short-lived sidearm too. Like the sniper's rifle, it replaces whatever you were holding.
     p.gun = ARC;
-    p.ammo = GUNS[ARC].ammo;
+    p.ammo = tune(p, SPRINTER, 'shots');
     p.c = 0;
     return DID.SPEED;
   }
   if (kind === SHIFTER) {
-    p.sm = SHRINK_STEPS;
+    p.sm = tuneSteps(p, SHIFTER, 'time');
     return DID.SHRINK;
   }
   if (kind === SANTA) return DID.GIFT;
   if (kind === DUSK) return DID.WAVE;
   if (kind === AQUILLES) {
-    p.gd = GUARD_STEPS;
+    p.gd = tuneSteps(p, AQUILLES, 'time');
     return DID.GUARD;
   }
   if (kind === ILLUSIONIST) return DID.CLONES;
@@ -1199,10 +1223,22 @@ function useSkill(p, slot) {
   return DID.WALL;
 }
 
-// Seedea's waterfall carries anything near it up, then throws it out of the top. Goes after gravity and before the body moves.
+// Seedea's Bubble Lift (Dec 13, Adrian: a bubble elevator set on a floor like Bourbon's wall; "basically Ken's net but floating"). The
+// lifts ride `falls` (the old Rising Tide's list), so movePlayer, the snapshot and prediction carry them as before. Its owner rides the
+// column up LIFT_H and is let go near its top; anyone else whose feet touch the pad is sealed in a bubble (`bb`, movePlayer floats it).
+// Goes after gravity and before the body moves.
 function ride(b, half, falls) {
-  if (b.lu > 0 || !falls.length || !inFall(falls, b.x, half)) return;
-  if (b.y < LIFT_END) {
+  if (!falls.length || b.bb > 0) return;
+  const f = falls.find((f) => Math.abs(b.x - f.x) < FALL_W / 2 + half && b.y <= f.y + 1 && b.y > f.y - LIFT_H);
+  if (!f) return;
+  if (b.id !== f.o) {
+    // Only feet on the pad, nobody passing through (a dash, respawn safety), and not again straight after a pop.
+    if (b.bi > 0 || b.i > 0 || b.y < f.y - 6) return;
+    Object.assign(b, { bb: f.bh ?? BUBBLE_STEPS, x: f.x, vx: 0, vy: -BUBBLE_RISE, g: false, ds: 0, n: 0 });
+    return;
+  }
+  if (b.lu > 0) return;
+  if (b.y < f.y - LIFT_H + LIFT_END) {
     b.vy = LAUNCH_UP;
     b.vx = b.f * LAUNCH_OUT;
     b.lu = LAUNCH_LOCK;
@@ -1232,6 +1268,8 @@ function moveBody(b, half, h, walls, dropping, freeDrop = false) {
     if (w.out && Math.sign(b.x - oldX) === w.out) continue;
     // A `foe` wall stops only the campaign's men (`kind`): Area 1's train, so a man shot off the crates can't land on the next roof (Adrian, Nov 28).
     if (w.foe && !b.kind) continue;
+    // An `on` wall stands on a floor at that height: it never stops anyone whose feet are below it (Area 1's drain, Dec 12).
+    if (w.on && oldY > w.on) continue;
     // The whole path counts, so a huge hit can't throw someone through a wall.
     if (oldY > w.y - wallH(w) && oldY - h < w.y && Math.min(oldX, b.x) < w.x + reach && Math.max(oldX, b.x) > w.x - reach) {
       b.x = w.x + (oldX < w.x ? -reach : reach);
@@ -1286,7 +1324,7 @@ function moveBody(b, half, h, walls, dropping, freeDrop = false) {
   for (const w of walls) {
     // A one-way door has no top to land on and nothing to bump your head on.
     // Nor does a `foe` wall or a roof `rail` (Area 1's train): nothing stands on them.
-    if (w.out || w.foe || w.rail || Math.abs(b.x - w.x) >= reach) continue;
+    if (w.out || w.foe || w.rail || (w.on && oldY > w.on) || Math.abs(b.x - w.x) >= reach) continue;
     const top = w.y - wallH(w);
     if (b.vy >= 0 && oldY <= top && b.y >= top) {
       b.y = top;
@@ -1305,6 +1343,8 @@ export function movePlayer(p, keys, walls = [], falls = []) {
   for (const k of TIMERS) if (p[k] > 0) p[k]--;
   // The pistol's reload: `pr` steps left, then a full magazine (`pm`).
   if (p.pr > 0 && --p.pr === 0) p.pm = GUNS[PISTOL].mag;
+  // Seedea's bubble pops: a moment before her pad can take you again.
+  if (p.bb > 0 && --p.bb === 0) p.bi = BUBBLE_IMMUNE;
   // Mid-zip the server flies you along the line, and nothing else happens.
   if (p.zp > 0) {
     p.vx = p.vy = 0;
@@ -1334,8 +1374,8 @@ export function movePlayer(p, keys, walls = [], falls = []) {
     p.g = false;
     return did | trigger(p, keys, false);
   }
-  // Hooked, or Mae mid-spin: you can't do anything at all until it ends, but hits still land.
-  const stunned = p.hk > 0 || p.sw > 0;
+  // Hooked, Mae mid-spin or in Seedea's bubble: you can't do anything at all until it ends, but hits still land.
+  const stunned = p.hk > 0 || p.sw > 0 || p.bb > 0;
   // The mech's skill is Greg in the basket, and its fight room drops his turrets itself.
   if (!stunned && !p.mech && !towing) {
     if (keys & KEY.SKILL && !(p.b & KEY.SKILL)) did |= useSkill(p, 0);
@@ -1367,6 +1407,10 @@ export function movePlayer(p, keys, walls = [], falls = []) {
     p.vx = p.f * DASH_SPEED;
     p.vy = 0;
     if (p.ds === 0) p.vx = p.f * MAX_RUN;
+  } else if (p.bb > 0) {
+    // In the bubble: no gravity, it drifts up and slows as it nears its pop, and a hit's push carries it, dying off.
+    p.vx *= BUBBLE_DRAG;
+    p.vy += (-BUBBLE_RISE * (0.2 + 0.8 * Math.min(1, p.bb / BUBBLE_STEPS)) - p.vy) * 0.25;
   } else {
     // Under top speed you steer freely; above it (knockback) only friction slows you, so hits carry.
     if (dir && p.vx * dir < top) p.vx = Math.min(p.vx * dir + (p.g ? ACCEL_GROUND : ACCEL_AIR) * pace, top) * dir;
@@ -1548,9 +1592,9 @@ function fireGun(s, p, fired) {
   const last = p.rn === 'heavy' && gun === PISTOL && p.pm === 0;
   const knock = base * (p.gb > 0 ? 2 : 1) * (p.gi > 0 ? 1.5 : 1) * (last ? HEAVY_ROUND : 1);
   if (g.beam) {
-    // The beam stops dead at the first wall, waterfall or screen in line.
+    // The beam stops dead at the first wall or screen in line.
     const ahead = (x) => (x - p.x) * p.f;
-    const stop = [...s.walls.filter((w) => y > w.y - wallH(w) && y < w.y), ...s.falls, ...s.screens.filter((c) => c.hp > 0 && y > c.y - SCREEN_H && y < c.y)].filter((w) => ahead(w.x) > 0).sort((m, n) => ahead(m.x) - ahead(n.x))[0];
+    const stop = [...s.walls.filter((w) => y > w.y - wallH(w) && y < w.y), ...s.screens.filter((c) => c.hp > 0 && y > c.y - SCREEN_H && y < c.y)].filter((w) => ahead(w.x) > 0).sort((m, n) => ahead(m.x) - ahead(n.x))[0];
     const reach = stop ? ahead(stop.x) : Infinity;
     const inBeam = (x) => ahead(x) > 0 && ahead(x) < reach;
     if (stop && stop.hp !== undefined && stop.o !== p.id) stop.hp--;
@@ -1624,9 +1668,12 @@ function toBrolly(s, p) {
 // The skills that came after the bits ran out. Each one's state says which press this was.
 function cast(s, p, say, y) {
   if (p.cs === SEEDEA) {
-    const x = p.x + p.f * FALL_GAP;
-    s.falls.push({ id: s.nextId++, o: p.id, x, t: FALL_STEPS });
-    say('fallup', { x });
+    // On the floor ahead, as Bourbon's wall finds one (spent even with none under it: rare, off an edge in the air). One pad each.
+    const spot = wallSpot({ x: p.x, y: p.y, f: p.f, g: p.g }, FALL_GAP);
+    if (!spot) return;
+    s.falls = s.falls.filter((f) => f.o !== p.id);
+    s.falls.push({ id: s.nextId++, o: p.id, x: spot.x, y: spot.y, t: FALL_STEPS, bh: tuneSteps(p, SEEDEA, 'hold') });
+    say('fallup', { x: spot.x, y: spot.y });
   } else if (p.cs === CASSIO) {
     if (p.bk > 0) return say('mount');
     s.bikes.push({ id: s.nextId++, o: p.id, x: p.x + p.f * PW, y, vx: p.f * BIKE_SPEED, t: BIKE_LIFE });
@@ -1642,7 +1689,7 @@ function cast(s, p, say, y) {
     p.ub = Math.round(secs(tune(p, MAE, 'life')));
     say('lob');
   } else if (p.cs === VI) {
-    s.vacs.push({ id: s.nextId++, o: p.id, x: p.x + p.f * 14, y: y - 8, vx: p.f * VAC_X, vy: VAC_Y, t: 0, open: false, hit: [] });
+    s.vacs.push({ id: s.nextId++, o: p.id, x: p.x + p.f * 14, y: y - 8, vx: p.f * VAC_X, vy: VAC_Y, t: 0, open: false, hit: [], sl: tuneSteps(p, VI, 'slow') });
     say('lob');
   } else if (p.cs === MAFIA) throwNade(s, p, 'frag').all = true; // yours spares no one, you too (Adrian, Nov 29); Juno's spare him
 }
@@ -1673,11 +1720,13 @@ export function boomAt(s, x, y, r, force, by) {
 // Going off. Its thrower is spared, unless it was shot (`spare` null): then it's anyone near (Adrian).
 function burstNade(s, n, spare = n.o, by = n.o) {
   const i = s.fx.length;
+  const owner = s.players.find((o) => o.id === n.o);
+  const r = owner ? tune(owner, MAFIA, 'radius') : NADE_RADIUS;
   // kf: a softer one (Juno's, campaign.js BRUTE_FIGHT nadeMoves.knock).
-  blast(s, n.x, n.y - 6, NADE_RADIUS, NADE_FORCE * (n.kf ?? 1), spare, false, by);
+  blast(s, n.x, n.y - 6, r, NADE_FORCE * (n.kf ?? 1), spare, false, by);
   // A grenade's fireball is soft, not the rocket's flat disc (fx.js).
   s.fx[i].soft = 1;
-  s.fx.push({ k: 'nadeboom', id: by, x: n.x, y: n.y, f: 1, r: NADE_RADIUS });
+  s.fx.push({ k: 'nadeboom', id: by, x: n.x, y: n.y, f: 1, r });
 }
 
 function act(s, p, did, fromX, fromY) {
@@ -1695,7 +1744,7 @@ function act(s, p, did, fromX, fromY) {
   if (did & DID.SPEED) say('speed');
   if (did & DID.SHRINK) say('shrink');
   if (did & DID.GIFT) {
-    s.gifts.push({ id: s.nextId++, x: p.x + p.f * 14, y: y - 8, vx: p.f * LOB_X, vy: LOB_Y, o: p.id, t: GIFT_FUSE });
+    s.gifts.push({ id: s.nextId++, x: p.x + p.f * 14, y: y - 8, vx: p.f * LOB_X, vy: LOB_Y, o: p.id, t: GIFT_FUSE, r: tune(p, SANTA, 'radius') });
     say('lob');
   }
   if (did & DID.GUARD) {
@@ -1708,7 +1757,7 @@ function act(s, p, did, fromX, fromY) {
     }
   }
   if (did & DID.CLONES) {
-    for (const dir of [-1, 1]) s.clones.push({ id: s.nextId++, o: p.id, h: p.hero, gun: p.gun, x: p.x, y: p.y, vx: 0, vy: 0, g: p.g, f: dir, d: dir, w: CLONE_THINK, t: CLONE_STEPS, sh: 8, aim: 0 });
+    for (const dir of [-1, 1]) s.clones.push({ id: s.nextId++, o: p.id, h: p.hero, gun: p.gun, x: p.x, y: p.y, vx: 0, vy: 0, g: p.g, f: dir, d: dir, w: CLONE_THINK, t: tuneSteps(p, ILLUSIONIST, 'time'), n: tuneSteps(p, ILLUSIONIST, 'time'), sh: 8, aim: 0 });
     say('clones');
   }
   if (did & DID.TRAP) {
@@ -1732,7 +1781,7 @@ function act(s, p, did, fromX, fromY) {
     say('dogcall');
   }
   if (did & DID.STORM) {
-    s.storms.push({ id: s.nextId++, o: p.id, x: p.x + p.f * 30, y: p.y - 34, vx: p.f * STORM_SPEED, t: STORM_LIFE });
+    s.storms.push({ id: s.nextId++, o: p.id, x: p.x + p.f * 30, y: p.y - 34, vx: p.f * STORM_SPEED, t: tuneSteps(p, RIME, 'time'), n: tuneSteps(p, RIME, 'time') });
     say('storm');
   }
   if (did & DID.ZIP) {
@@ -1808,8 +1857,8 @@ function bulletStopped(s, b, lo, hi) {
   if (s.pierce && b.g === SNIPER_GUN) return pierced(s, b, lo, hi);
   const crosses = (x, half) => x > lo - half && x < hi + half;
   const dir = Math.sign(b.vx);
-  // Nothing gets through a waterfall, your own shots included, and it can't be worn down.
-  const fall = s.falls.find((f) => crosses(f.x, FALL_W / 2));
+  // Seedea's lift lets shots through (Dec 13); `fall` stays for the shape of what follows.
+  const fall = null;
   // Shade's veils swallow every shot the same way, once they're down.
   const veil = !fall && s.veils.find((v) => v.t > VEIL_WARN && crosses(v.x, VEIL_W / 2) && b.y > VEIL_TOP && b.y < v.bot);
   const screen = !fall && !veil && s.screens.find((c) => c.hp > 0 && crosses(c.x, SCREEN_W / 2) && b.y > c.y - SCREEN_H && b.y < c.y);
@@ -1987,7 +2036,7 @@ function moveGifts(s) {
     }
     if (--n.t > 0) return true;
     if (n.nd) burstNade(s, n, n.all ? null : n.o);
-    else blast(s, n.x, n.y, GIFT_RADIUS, GIFT_FORCE, n.o, true);
+    else blast(s, n.x, n.y, n.r ?? GIFT_RADIUS, GIFT_FORCE, n.o, true);
     return false;
   });
 }
@@ -2109,7 +2158,6 @@ function moveClones(s) {
     c.vx = c.d * MAX_RUN;
     c.vy = Math.min(c.vy + GRAVITY, MAX_FALL);
     if (c.lu > 0) c.lu--;
-    ride(c, PW / 2, s.falls);
     moveBody(c, PW / 2, PH, s.walls, false);
   }
 }
@@ -2140,7 +2188,6 @@ function moveDogs(s, playing) {
     d.vy = Math.min(d.vy + GRAVITY, MAX_FALL);
     if (d.g && ((dy < -30 && Math.abs(dx) < 170) || (dir && !floorAhead(s, d, dir)))) d.vy = JUMP_1;
     if (d.lu > 0) d.lu--;
-    ride(d, DOG_W / 2, s.falls);
     moveBody(d, DOG_W / 2, DOG_H, s.walls, dy > 30);
     if (prey && d.c === 0 && Math.abs(prey.x - d.x) < DOG_REACH && Math.abs(prey.y - d.y) < 40) {
       d.c = DOG_BITE_GAP;
@@ -2194,7 +2241,7 @@ function moveZips(s) {
     if ('o' in to) {
       popClone(s, to);
     } else if (!blocked(s, to, side)) {
-      to.tr = ZIP_SLOW;
+      to.tr = tuneSteps(owner, TETHER, 'slow');
       s.fx.push({ k: 'zipped', id: to.id, x: to.x, y: to.y - PH / 2, f: side });
     }
     return false;
@@ -2204,7 +2251,7 @@ function moveZips(s) {
 function moveFalls(s) {
   s.falls = s.falls.filter((f) => {
     if (--f.t > 0) return true;
-    s.fx.push({ k: 'falldown', id: f.o, x: f.x, y: 400, f: 1 });
+    s.fx.push({ k: 'falldown', id: f.o, x: f.x, y: f.y, f: 1 });
     return false;
   });
 }
@@ -2259,7 +2306,7 @@ function moveBikes(s, playing) {
 function moveKnives(s, playing) {
   s.knives = moveThrown(s, s.knives, playing, KNIFE_HIT, (p, n) => {
     const owner = s.players.find((o) => o.id === n.o);
-    if (owner) Object.assign(owner, { mk: p.id, mr: MARK_STEPS });
+    if (owner) Object.assign(owner, { mk: p.id, mr: tuneSteps(owner, DEXTAR, 'time') });
     s.fx.push({ k: 'marked', id: p.id, x: p.x, y: p.y - PH / 2, f: Math.sign(n.vx) });
   });
 }
@@ -2293,7 +2340,7 @@ function moveVacs(s, playing) {
         s.fx.push({ k: 'pulled', id: p.id, x: p.x, y: p.y - PH / 2, f: Math.sign(dx) });
       }
       if (v.safe?.includes(p.id)) continue;
-      p.ss = VAC_SLOW;
+      p.ss = v.sl ?? VAC_SLOW;
       if (far > 1) {
         const pull = Math.min(far, VAC_PULL) * (mechStage(p) ? MECH_KNOCK[mechStage(p)] : 1);
         p.x += (dx / far) * pull;
@@ -3960,8 +4007,8 @@ function moveWaves(s, playing) {
       if (Math.abs(p.x - w.x) > 26 || Math.abs(p.y - PH / 2 - w.y) > WAVE_HEIGHT / 2) continue;
       w.hit.push(p.id);
       if (!blocked(s, p, Math.sign(w.vx))) {
-        p.bl = BLIND_STEPS;
         const owner = s.players.find((o) => o.id === w.o);
+        p.bl = p.bn = owner ? tuneSteps(owner, DUSK, 'blind') : BLIND_STEPS;
         if (owner) owner.gh = GHOST_STEPS;
         s.fx.push({ k: 'blinded', id: p.id, x: p.x, y: p.y - PH / 2, f: Math.sign(w.vx) });
       }

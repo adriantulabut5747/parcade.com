@@ -2329,13 +2329,14 @@ function lightMaps() {
 }
 // Off the road's left end the pit lights itself: the maps fade in over the lip.
 export function drawLight(g, v) {
-  const L = lightMaps();
   const [bx, by, bw, bh] = BOX;
   const l = Math.max(bx, v.l - 20);
   const t = Math.max(by, v.t - 20);
   const r = Math.min(bx + bw, v.l + v.w + 20);
   const b = Math.min(by + bh, v.t + v.h + 20);
   if (r <= l || b <= t) return;
+  // Built only once it's seen (Dec 12): Emman's film drew this over the pit's far left and its build (a blur filter) stalled the GPU.
+  const L = lightMaps();
   for (const [c, op] of [[L.M, 'multiply'], [L.A, 'lighter']]) {
     g.globalCompositeOperation = op;
     g.drawImage(c, (l - bx) * LK, (t - by) * LK, (r - l) * LK, (b - t) * LK, l, t, r - l, b - t);

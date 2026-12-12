@@ -4,7 +4,7 @@
 // running or in the air, so a cast on the run doesn't skate. Throws are timed from the release, since the thing is already out on the
 // press: a short wind, the whip, the follow-through. Every move, prop and number mine, unseen.
 import { ANGLER, AQUILLES, BOURBON, CASSIO, DEXTAR, DUSK, HANDLER, ILLUSIONIST, MAE, MAFIA, NINJA, POACHER, RIME, SANTA, SEEDEA, SHADE, SHIFTER, SNIPER, SPRINTER, TETHER, TRAPPER, VI } from './sim.js';
-import { PI, STATES, STRIDE, TAU, airPose, clamp, lerp, runPose, smooth, stand } from './sniper.js';
+import { O, PI, STATES, STRIDE, TAU, add, airPose, clamp, lerp, runPose, smooth, stand } from './sniper.js';
 import { INK, drawBrolly, drawKnife, outlined, sprite, stamp } from './heroes.js';
 import { paintTrap } from './trap.js';
 
@@ -23,10 +23,11 @@ const C = {
   [TRAPPER]: { ms: 440, arm: 'far', keys: [[0, [-2.5, 0.95]], [0.12, [-2.8, 0.97]], [0.3, [2.1, 0.98]], [0.5, [1.5, 0.97]], [1, REST_NEAR]], lean: [[0, -0.05], [0.3, 0.3], [0.6, 0.18], [1, 0]], dip: [[0, 0], [0.3, 2], [1, 0]], prop: ['netroll', 0, 0.2], face: 'effort', open: 0.3 },
   // Smoke Step: a hand sign held at the chest, sinking a little.
   [NINJA]: { ms: 420, arm: 'far', keys: [[0, REST_NEAR], [0.22, [1.15, 0.55]], [0.72, [1.15, 0.55]], [1, REST_NEAR]], lean: [[0, 0], [0.3, 0.12], [1, 0]], dip: [[0, 0], [0.3, 3], [0.75, 3], [1, 0]], prop: ['seal', 0.2, 0.75], face: 'focus' },
-  // Overdrive: a fist slammed on the coil at his chest, then thrown back into a sprinter's drive.
-  [SPRINTER]: { ms: 380, arm: 'far', keys: [[0, [0.5, 0.7]], [0.2, [1.0, 0.45]], [0.5, [1.0, 0.45]], [0.78, [-0.7, 0.95]], [1, REST_NEAR]], lean: [[0, 0], [0.5, 0.05], [0.78, 0.3], [1, 0]], prop: ['sparks', 0.15, 0.8], face: 'grit' },
-  // Shrink: the draught to his mouth, his head back, the bottle tossed.
-  [SHIFTER]: { ms: 520, arm: 'near', keys: [[0, REST_NEAR], [0.2, MOUTH], [0.6, MOUTH], [0.76, [1.8, 0.95]], [1, REST_NEAR]], lean: [[0, 0], [0.25, -0.1], [0.6, -0.1], [0.8, 0.08], [1, 0]], tilt: [[0, 0], [0.25, -0.18], [0.6, -0.18], [0.75, 0], [1, 0]], prop: ['bottle', 0, 1], face: 'shut' },
+  // Overdrive (Dec 13): a pull-start. The hand back to the pack's ripcord, yanked out front, sparks off the coil, down into a sprinter's set, then the drive.
+  [SPRINTER]: { ms: 600, frames: 12, arm: 'far', keys: [[0, REST_NEAR], [0.15, [-1.75, 0.62]], [0.2, [-1.8, 0.6]], [0.33, [1.35, 0.98]], [0.44, [0.95, 0.92]], [0.7, [2.05, 0.82]], [0.86, [1.6, 0.85]], [1, REST_NEAR]], far: [[0, REST_FAR], [0.2, [0.6, 0.8]], [0.44, [-0.9, 0.95]], [0.7, [-1.25, 0.95]], [1, REST_FAR]], lean: [[0, 0], [0.18, -0.1], [0.33, 0.16], [0.46, 0.42], [0.7, 0.34], [1, 0]], dip: [[0, 0], [0.33, 1], [0.46, 6], [0.7, 2.5], [1, 0]], sq: [[0, 0], [0.18, 0.03], [0.33, -0.06], [0.46, 0.08], [0.6, -0.05], [0.74, 0.02], [1, 0]], props: [['ripcord', 0.12, 0.42], ['surge', 0.3, 0.92]], face: 'grit', open: 0.4 },
+  // Shrink (Dec 13): a hand on the hip, the flask from his belt, head right back, three gulps that wobble the jelly, the flask flung, then a
+  // squash on each of the shrink's three jolts (heroes.js `shrunk`).
+  [SHIFTER]: { ms: 660, frames: 12, arm: 'near', keys: [[0, REST_NEAR], [0.08, [0.05, 0.62]], [0.2, MOUTH], [0.5, MOUTH], [0.6, [1.95, 0.95]], [0.72, [1.3, 0.9]], [1, REST_NEAR]], far: [[0, REST_FAR], [0.16, [-0.55, 0.5]], [0.52, [-0.55, 0.5]], [0.62, [-1.0, 0.92]], [1, REST_FAR]], lean: [[0, 0], [0.2, -0.12], [0.5, -0.16], [0.6, 0.06], [1, 0]], tilt: [[0, 0], [0.2, -0.22], [0.5, -0.26], [0.58, 0], [1, 0]], sq: [[0, 0], [0.1, 0.05], [0.2, -0.06], [0.27, 0.04], [0.33, -0.05], [0.4, 0.04], [0.46, -0.04], [0.52, 0], [0.58, 0.15], [0.65, -0.07], [0.71, 0.13], [0.77, -0.06], [0.83, 0.11], [0.9, -0.04], [0.96, 0.02], [1, 0]], props: [['flask', 0.04, 0.58]], face: 'shut' },
   // Gift Bomb: from the sack, an underhand lob.
   [SANTA]: { ms: 400, arm: 'far', keys: [[0, [-0.8, 0.95]], [0.14, [-1.0, 0.97]], [0.4, [1.6, 0.97]], [0.6, [1.9, 0.9]], [1, REST_NEAR]], lean: [[0, -0.04], [0.4, 0.16], [1, 0]], prop: ['gift', 0, 0.2], face: 'effort', open: 0.4 },
   // Ink Tide: the palm pressed flat to the floor, ink running out of it, then swept up.
@@ -45,16 +46,19 @@ const C = {
   [BOURBON]: { ms: 480, arm: 'far', keys: [[0, [-2.2, 0.9]], [0.22, [0.45, 0.98]], [0.55, [0.45, 0.98]], [1, REST_NEAR]], lean: [[0, -0.05], [0.22, 0.42], [0.55, 0.38], [1, 0]], dip: [[0, 0], [0.22, 7], [0.55, 6], [1, 0]], face: 'grit' },
   // Whiteout: the horn to his lips, a breath in, then blown.
   [RIME]: { ms: 560, arm: 'near', keys: [[0, REST_NEAR], [0.15, MOUTH], [0.85, MOUTH], [1, REST_NEAR]], lean: [[0, 0], [0.18, -0.12], [0.36, 0.16], [0.85, 0.12], [1, 0]], tilt: [[0, 0], [0.18, -0.1], [0.36, 0.06], [1, 0]], prop: ['horn', 0.05, 0.9], face: 'effort' },
-  // Zip Line: the wrist thrust out, the silk off it.
-  [TETHER]: { ms: 340, arm: 'far', keys: [[0, [1.2, 0.8]], [0.15, [1.62, 0.98]], [0.6, [1.62, 0.98]], [1, REST_NEAR]], lean: [[0, 0], [0.15, 0.16], [1, 0]], prop: ['silk', 0.1, 0.6], face: 'focus', open: 0.1 },
+  // Zip Line (Dec 13): down low, a hand to the floor like a climber, the wrist cocked at the chest; it thrusts out, kicks back as the line
+  // takes, and stays locked out along it (drawZip draws the line itself; the cast only the puff at the launcher).
+  [TETHER]: { ms: 460, frames: 12, arm: 'far', keys: [[0, [0.85, 0.42]], [0.14, [0.85, 0.4]], [0.26, [1.62, 0.98]], [0.36, [1.5, 0.9]], [0.85, [1.58, 0.96]], [1, REST_NEAR]], far: [[0, [0.3, 0.95]], [0.14, [0.25, 1]], [0.3, [-1.1, 0.95]], [0.85, [-1.2, 0.95]], [1, REST_FAR]], lean: [[0, 0.18], [0.14, 0.3], [0.26, 0.2], [0.36, 0.26], [0.85, 0.22], [1, 0]], dip: [[0, 4], [0.14, 6], [0.26, 1], [0.85, 1], [1, 0]], sq: [[0, 0.05], [0.14, 0.08], [0.26, -0.07], [0.36, 0.03], [0.5, -0.03], [0.85, -0.03], [1, 0]], props: [['silk', 0.22, 0.5]], face: 'focus', open: 0.2 },
   // Vanish: the bomb smashed down at his feet.
   [SHADE]: { ms: 440, arm: 'far', keys: [[0, [-2.2, 0.9]], [0.2, [0.6, 0.98]], [0.45, [0.6, 0.98]], [1, REST_NEAR]], lean: [[0, -0.05], [0.2, 0.3], [0.5, 0.2], [1, 0]], dip: [[0, 0], [0.2, 4], [0.5, 3], [1, 0]], prop: ['bomb', 0, 0.2], face: 'focus', open: 0.2 },
-  // Rising Tide: the shell raised, then brought down to the water.
-  [SEEDEA]: { ms: 520, arm: 'far', keys: [[0, REST_NEAR], [0.22, [1.95, 0.98]], [0.55, [1.95, 0.98]], [0.78, [0.7, 0.98]], [1, REST_NEAR]], lean: [[0, 0], [0.22, -0.08], [0.55, -0.08], [0.78, 0.3], [1, 0]], dip: [[0, 0], [0.55, 0], [0.78, 4], [1, 0]], prop: ['shell', 0, 0.9], face: 'focus' },
-  // Road King: a fist thrown forward on the throttle, or heaving the bike.
-  [CASSIO]: { ms: 400, arm: 'far', keys: [[0, [-2.4, 0.92]], [0.28, [1.9, 0.98]], [0.5, [1.5, 0.95]], [1, REST_NEAR]], lean: [[0, -0.08], [0.28, 0.26], [1, 0]], face: 'grit' },
-  // Marked Blade: drawn from behind the back, thrown overhand.
-  [DEXTAR]: { ms: 380, arm: 'far', keys: [[0, [-2.5, 0.95]], [0.25, [1.95, 0.98]], [0.48, [1.5, 0.95]], [1, REST_NEAR]], lean: [[0, -0.06], [0.25, 0.28], [1, 0]], prop: ['knife', 0, 0.2], face: 'focus', open: 0.25 },
+  // Bubble Lift (Dec 13): down on her knees, the palm pressed flat to the floor where the pool opens, water welling round it, then the
+  // palm lifted up to send the bubbles climbing.
+  [SEEDEA]: { ms: 560, frames: 12, arm: 'far', keys: [[0, REST_NEAR], [0.14, [1.3, 0.7]], [0.32, [0.55, 0.98]], [0.55, [0.55, 0.98]], [0.8, [1.9, 0.9]], [1, REST_NEAR]], far: [[0, REST_FAR], [0.32, [-0.9, 0.92]], [0.8, [-0.5, 0.9]], [1, REST_FAR]], lean: [[0, 0], [0.14, -0.05], [0.32, 0.48], [0.55, 0.44], [0.8, 0], [1, 0]], dip: [[0, 0], [0.32, 8], [0.55, 7], [0.8, 0], [1, 0]], sq: [[0, 0], [0.14, -0.03], [0.32, 0.08], [0.55, 0.05], [0.78, -0.06], [0.9, 0.02], [1, 0]], props: [['rise', 0.3, 1]], face: 'focus', open: 0.2 },
+  // Road King (Dec 13): the bike's heave, two-handed from the chest on a big step, then the hands dusted off. (On the bike his riding pose wins.)
+  [CASSIO]: { ms: 600, frames: 12, arm: 'far', keys: [[0, [0.7, 0.55]], [0.12, [0.5, 0.5]], [0.26, [1.55, 0.98]], [0.4, [1.45, 0.96]], [0.6, [0.95, 0.55]], [0.68, [1.1, 0.5]], [0.76, [0.95, 0.55]], [0.84, [1.1, 0.5]], [1, REST_NEAR]], far: [[0, [0.75, 0.6]], [0.12, [0.55, 0.55]], [0.26, [1.5, 0.98]], [0.4, [1.4, 0.96]], [0.6, [1.0, 0.52]], [0.68, [0.85, 0.56]], [0.76, [1.0, 0.52]], [0.84, [0.85, 0.56]], [1, REST_FAR]], lean: [[0, -0.12], [0.12, -0.16], [0.26, 0.38], [0.4, 0.3], [0.6, 0.04], [1, 0]], dip: [[0, 3], [0.12, 5], [0.26, 1], [0.42, 2], [0.6, 0], [1, 0]], sq: [[0, 0.05], [0.12, 0.08], [0.26, -0.08], [0.4, 0.03], [0.5, 0], [1, 0]], props: [['dust', 0.6, 0.9]], face: 'grit', faceAt: [0.58, 'calm'], open: 0.2, farOpen: [0.2, 0.55] },
+  // Marked Blade (Dec 13): from the sash at the hip, whipped out on a fencer's lunge with the far arm thrown back, held, then upright and a
+  // spare off the bandolier twirled twice and put back.
+  [DEXTAR]: { ms: 640, frames: 12, arm: 'far', keys: [[0, [-1.35, 0.95]], [0.18, [1.8, 0.98]], [0.32, [0.95, 0.96]], [0.46, [0.95, 0.96]], [0.56, [0.55, 0.42]], [0.62, [1.25, 0.66]], [0.84, [1.25, 0.66]], [0.93, [0.55, 0.42]], [1, REST_NEAR]], far: [[0, [0.6, 0.8]], [0.18, [-1.6, 0.95]], [0.46, [-2.0, 0.92]], [0.6, REST_FAR], [1, REST_FAR]], lean: [[0, -0.1], [0.18, 0.36], [0.32, 0.42], [0.46, 0.38], [0.6, 0.04], [1, 0]], dip: [[0, 1], [0.18, 4], [0.32, 6], [0.46, 5], [0.6, 0], [1, 0]], sq: [[0, 0.04], [0.16, -0.07], [0.3, 0.05], [0.4, 0], [1, 0]], props: [['knife', 0, 0.16], ['twirl', 0.56, 0.93]], face: 'focus', open: 0.18 },
   // Mind Vortex: the pin, then a lob.
   [VI]: { ms: 420, arm: 'far', keys: [[0, [-0.8, 0.95]], [0.32, [1.6, 0.97]], [0.55, [1.9, 0.9]], [1, REST_NEAR]], lean: [[0, -0.04], [0.32, 0.16], [1, 0]], prop: ['vortex', 0, 0.24], face: 'focus', open: 0.3 },
   // Canopy Step: drawn off the back like a sword, thrown spinning.
@@ -63,6 +67,10 @@ const C = {
   [MAFIA]: { ms: 440, arm: 'far', keys: [[0, [-0.9, 0.95]], [0.32, [1.6, 0.97]], [0.55, [1.9, 0.9]], [1, REST_NEAR]], lean: [[0, -0.05], [0.32, 0.18], [1, 0]], prop: ['frag', 0, 0.26], face: 'effort', open: 0.34 },
 };
 const FRAMES = 8;
+// A cast's props: one (`prop`) or several (`props`), each [kind, from k, to k].
+const propsOf = (c) => c.props || (c.prop ? [c.prop] : []);
+// Drawn by casts.js itself, not held in the fist.
+const LOOSE = ['sparks', 'ink', 'silk', 'seal', 'surge', 'rise', 'dust'];
 export const castMs = (g) => C[g]?.ms ?? 0;
 export const castOf = (g) => C[g];
 
@@ -93,6 +101,7 @@ function castPose(g, k, legs) {
     P.lean += keyed(c.lean, k) * (still ? 1 : 0.5);
     P.tilt = (P.tilt || 0) + keyed(c.tilt, k);
     P.face = c.face;
+    if (c.sq) P.sq = keyed(c.sq, k);
     return P;
   }
   let arm = keyed(c.keys, k);
@@ -115,9 +124,11 @@ function castPose(g, k, legs) {
     P.feet = [{ x: 4 + keyed(c.lean, k) * 12, y: 0, ang: 0, st: true }, { x: -3, y: 0, ang: 0, st: true }];
   }
   const open = c.point ? k > c.point - 0.1 && k < 0.95 : c.open !== undefined && k > c.open && k < 0.85;
-  const hand = c.prop && k >= c.prop[1] && k <= c.prop[2] && !['sparks', 'ink', 'silk', 'seal'].includes(c.prop[0]) ? 'grip' : open ? 'open' : 'fist';
-  P.hands = [hand, 'fist'];
-  P.face = c.face;
+  const hand = propsOf(c).some(([kind, a, b]) => k >= a && k <= b && !LOOSE.includes(kind)) ? 'grip' : open ? 'open' : 'fist';
+  P.hands = [hand, c.farOpen && k > c.farOpen[0] && k < c.farOpen[1] ? 'open' : 'fist'];
+  P.face = c.faceAt && k >= c.faceAt[0] ? c.faceAt[1] : c.face;
+  // Squash (+) and stretch (-) about the feet, applied live by sniper.js; half of it on the run.
+  if (c.sq) P.sq = keyed(c.sq, k) * (still ? 1 : 0.6);
   return P;
 }
 
@@ -129,8 +140,9 @@ export function castState(o) {
   if (!o.ground) legs = 'a';
   else if (Math.abs(o.vx ?? 0) > 1) legs = 'r' + Math.floor(((((o.x ?? 0) * (o.f || 1)) / STRIDE.run) % 1 + 1) % 1 * 4);
   const name = `cast${cs.g}${legs}`;
-  if (!STATES[name]) STATES[name] = [FRAMES, (i) => castPose(cs.g, i / (FRAMES - 1), legs)];
-  return [name, Math.min(FRAMES - 1, Math.floor(cs.u * FRAMES))];
+  const n = C[cs.g].frames ?? FRAMES;
+  if (!STATES[name]) STATES[name] = [n, (i) => castPose(cs.g, i / (n - 1), legs)];
+  return [name, Math.min(n - 1, Math.floor(cs.u * n))];
 }
 
 // ---------- What's in the hand ----------
@@ -320,16 +332,31 @@ const HOLD = { netroll: [3, -2, 0], bottle: [2, -2, 0], gift: [3, -1, 0], trap: 
 // behind: the pass under the body (a hand wound back behind the head or shoulder) or over it.
 export function castProp(g, cs, r, t, behind = false) {
   const c = C[cs.g];
-  if (!c?.prop) return;
-  const [kind, from, to] = c.prop;
-  const k = cs.u;
+  if (!c) return;
+  for (const p of propsOf(c)) oneProp(g, p, cs.u, r, t, behind);
+}
+function oneProp(g, [kind, from, to], k, r, t, behind) {
   const arm = r.nearArm;
   const [hx, hy] = arm.e;
+  const u = clamp((k - from) / (to - from), 0, 1);
+  // The ripcord runs out of the pack on his back: always under the body.
+  if (kind === 'ripcord' && behind && k >= from && k <= to) cord(g, r, hx, hy, u);
+  // Drawn where they are, not in the hand: over the body.
+  if (kind === 'surge' || kind === 'rise' || kind === 'dust') {
+    if (behind || k < from || k > to) return;
+    if (kind === 'surge') return surge(g, r, hx, hy, u, t);
+    if (kind === 'rise') return rise(g, u, t);
+    return dust(g, hx, hy, u);
+  }
   if ((hx < r.sh[0] + 2 && hy < r.sh[1] + 4) !== behind) return;
   const ang = Math.atan2(arm.e[1] - arm.j[1], arm.e[0] - arm.j[0]);
   if (kind === 'bottle' && k > 0.74) return tossedBottle(g, hx, hy, (k - 0.74) / 0.26);
+  if (kind === 'flask' && k > to) return k < to + 0.26 && tossedBottle(g, hx, hy, (k - to) / 0.26);
   if (k < from || k > to) return;
   const fade = Math.min(1, (k - from) / 0.06, (to - k) / 0.06);
+  if (kind === 'flask') return flask(g, hx, hy, k, t);
+  if (kind === 'ripcord') return handle(g, hx, hy, ang);
+  if (kind === 'twirl') return twirl(g, hx, hy, u, fade);
   if (kind === 'sparks') return sparks(g, hx, hy, k, t);
   if (kind === 'ink') return inkDrip(g, hx, hy, (k - from) / (to - from), t);
   if (kind === 'silk') return silk(g, hx, hy, (k - from) / (to - from));
@@ -388,26 +415,25 @@ function inkDrip(g, x, y, u, t) {
   g.fill();
   g.restore();
 }
-// Zip Line: a pale thread jumping off the wrist.
-// Tether's Zip Line shot from the wrist (Dec 12, rebuilt): a thread that whips out ahead and goes taut, a puff of silk at the launcher.
+// Zip Line (Dec 13): the line itself is fx.js drawZip's, so the cast shows only the launcher firing: a puff of silk off the wrist and
+// a few loose fibres flicked out ahead.
 function silk(g, x, y, u) {
-  const len = 70 * Math.min(1, u * 2.2);
-  const sag = 5 * (1 - Math.min(1, u * 2));
   g.save();
-  g.globalAlpha *= 1 - Math.max(0, u - 0.7) / 0.3;
+  g.globalAlpha *= 1 - u;
   g.lineCap = 'round';
-  for (const [c, w] of [['#0b0a0a', 2.4], ['#efe9da', 1.1]]) {
+  for (const [c, w] of [[INK, 2], ['#efe9da', 0.9]]) {
     g.strokeStyle = c;
     g.lineWidth = w;
     g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo(x + len * 0.5, y + sag, x + len, y - len * 0.05);
+    for (let i = 0; i < 4; i++) {
+      const a = -0.5 + i * 0.32;
+      const l = 5 + u * 10 + (i % 2) * 3;
+      g.moveTo(x + 2, y);
+      g.quadraticCurveTo(x + 2 + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.5 + 1.5, x + 2 + Math.cos(a) * l, y + Math.sin(a) * l);
+    }
     g.stroke();
   }
-  g.fillStyle = 'rgba(239,233,218,.7)';
-  g.beginPath();
-  g.arc(x + 1, y, 2.4 * (1 - u) + 0.5, 0, TAU);
-  g.fill();
+  outlined(g, '#efe9da', () => g.arc(x + 1.5, y, 1.6 + 2.4 * (1 - u), 0, TAU), 1);
   g.restore();
 }
 // Smoke Step: a pale glow between the fingers of the sign, and a curl of dark smoke off it.
@@ -425,13 +451,146 @@ function seal(g, x, y, u, t) {
   g.restore();
 }
 
+// ---------- Dec 13: the moves of the six rebuilt bodies ----------
+
+// The pack's top on Sprinter's back, where his ripcord comes out (sprinter.js `pack`, torso frame).
+const packAt = (r) => add(r.hip, r.R(-O.bot - 5, -O.torso + 5));
+// The ripcord: from the pack to the hand, slack on the way back, then snapped taut on the yank.
+function cord(g, r, hx, hy, u) {
+  const [px, py] = packAt(r);
+  const sag = 6 * (1 - smooth(clamp((u - 0.3) / 0.35, 0, 1)));
+  g.save();
+  g.globalAlpha *= Math.min(1, (1 - u) * 5);
+  g.lineCap = 'round';
+  for (const [c, w] of [[INK, 2.2], ['#e8dcc0', 1]]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(px, py);
+    g.quadraticCurveTo((px + hx) / 2, (py + hy) / 2 + sag, hx, hy);
+    g.stroke();
+  }
+  g.restore();
+}
+// Its T-handle across the fist, turned with the forearm.
+function handle(g, x, y, ang) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang + PI / 2);
+  outlined(g, '#e8b23a', () => g.roundRect(-3.6, -1.1, 7.2, 2.2, 1), 1);
+  g.restore();
+}
+// Overdrive's surge: a ring off the coil as it catches, then gold arcs crawling off the pack and along to the fist.
+function surge(g, r, hx, hy, u, t) {
+  const [px, py] = packAt(r);
+  if (u < 0.35) {
+    const e = u / 0.35;
+    g.save();
+    g.globalAlpha *= 1 - e;
+    for (const [c, w] of [[INK, 2.6], ['#ffd92e', 1.3]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.arc(px, py, 3 + e * 16, 0, TAU);
+      g.stroke();
+    }
+    g.restore();
+  }
+  sparks(g, px, py, u, t);
+  if (u > 0.2 && u < 0.8) sparks(g, hx, hy, u, t + 300);
+}
+// Shifter's flask, drawn live: tipped up to the lips, the draught running out of it in gulps, bubbles in what's left.
+function flask(g, x, y, k, t) {
+  const tip = smooth(clamp((k - 0.12) / 0.1, 0, 1)) * (1.75 + 0.3 * smooth(clamp((k - 0.22) / 0.28, 0, 1)));
+  const level = 1 - smooth(clamp((k - 0.22) / 0.3, 0, 1));
+  const body = () => {
+    g.moveTo(-1.6, -6);
+    g.lineTo(-1.6, -3.5);
+    g.quadraticCurveTo(-4.4, -2, -4.4, 1);
+    g.quadraticCurveTo(-4.4, 4.2, 0, 4.2);
+    g.quadraticCurveTo(4.4, 4.2, 4.4, 1);
+    g.quadraticCurveTo(4.4, -2, 1.6, -3.5);
+    g.lineTo(1.6, -6);
+    g.closePath();
+  };
+  g.save();
+  g.translate(x + 2, y - 2);
+  g.rotate(tip);
+  outlined(g, 'rgba(214,246,238,.55)', body, 1.3);
+  g.save();
+  g.beginPath();
+  body();
+  g.clip();
+  g.fillStyle = '#2ec4a6';
+  // Tipped, what's left runs to the neck; upright it sits in the bottom.
+  if (tip > 1) g.fillRect(-5, -6.2, 10, 10.4 * level);
+  else g.fillRect(-5, 4.2 - 8 * level, 10, 8 * level);
+  g.fillStyle = 'rgba(230,255,248,.8)';
+  for (let i = 0; i < 2; i++) {
+    const b = ((t * 0.004 + i * 0.5) % 1);
+    if (level > 0.15) g.fillRect(-1.5 + i * 2.4, tip > 1 ? -5 + b * 8 * level : 3.6 - b * 6 * level, 1.1, 1.1);
+  }
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.7)';
+  g.fillRect(-2.9, -1.6, 1, 3.8);
+  // The cork's out once he drinks.
+  if (k < 0.16) outlined(g, '#a8763e', () => g.roundRect(-1.9, -9, 3.8, 3.4, 1), 1);
+  g.restore();
+}
+// Dextar's spare off the bandolier: two turns in the fingers, then put back.
+const spare = () => sprite('cp-spare', [-6, -5, 20, 10], (g) => {
+  g.scale(0.22, 0.22);
+  g.translate(8, 0);
+  drawKnife(g, 1);
+});
+function twirl(g, x, y, u, fade) {
+  g.save();
+  g.globalAlpha *= fade;
+  g.translate(x, y);
+  // Two turns, quick in the middle, settling point down for the sheath.
+  g.rotate(smooth(u) * TAU * 2 + PI / 2 * smooth(clamp((u - 0.75) / 0.25, 0, 1)));
+  stamp(g, spare());
+  g.restore();
+}
+// Water drawn up out of the floor round the feet: a ripple, drops lifting.
+function rise(g, u, t) {
+  g.save();
+  g.globalAlpha *= Math.min(1, (1 - u) * 3);
+  g.strokeStyle = 'rgba(200,240,248,.8)';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.ellipse(4, 0, 6 + u * 18, 1.5 + u * 2.5, 0, 0, TAU);
+  g.stroke();
+  for (let i = 0; i < 7; i++) {
+    const p = (u * 1.6 + i * 0.37) % 1;
+    g.fillStyle = `rgba(200,240,248,${(0.9 * (1 - p)).toFixed(2)})`;
+    g.beginPath();
+    g.ellipse(-12 + ((i * 29) % 34), -p * 38, 1, 1.6, 0, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+}
+// Cassio dusting off his hands: a few puffs drifting down off them.
+function dust(g, x, y, u) {
+  g.save();
+  for (let i = 0; i < 3; i++) {
+    const p = (u * 2 + i / 3) % 1;
+    g.fillStyle = `rgba(170,150,120,${(0.6 * (1 - p)).toFixed(2)})`;
+    g.beginPath();
+    g.arc(x + (i - 1) * 3 + p * 5, y + 2 + p * 9, 1.4 + p * 2.2, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+}
+
 // The older bodies (heroes.js's flat figures): no arm to move, so the prop rides the hand's swing at gun height. y is the hand's.
 export function oldBodyProp(g, cs, y, t) {
   const c = C[cs.g];
-  if (!c?.prop) return false;
-  const [kind, from, to] = c.prop;
+  const first = c && propsOf(c)[0];
+  if (!first) return false;
+  const [kind, from, to] = first;
   const k = cs.u;
-  if (k < from || k > to || kind === 'seal' || kind === 'ink' || kind === 'silk') return false;
+  if (k < from || k > to || LOOSE.includes(kind) || !props[kind]) return false;
   const swing = -2.4 + clamp((k - from) / Math.max(0.1, to - from), 0, 1) * 2.8;
   const hx = Math.cos(swing) * 12;
   const hy = y - 7 + Math.sin(swing) * 12;

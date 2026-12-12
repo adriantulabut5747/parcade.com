@@ -83,7 +83,8 @@ at('END', 29950);
 const LOOK_END = T.CRANE2;
 // Dec 6 (Adrian: the hand-off from the vent blinked and the camera jumped off): the look holds the vent's last framing until the page's
 // dissolve (client.js HANDOFF_MS) is over, then eases over his shoulder, slower than the crane's moves.
-const LOOK_HOLD = 1100;
+// Dec 12 (Adrian: a long wait before the chess): 600, the dissolve mostly gone by then.
+const LOOK_HOLD = 600;
 // Dec 6 (Adrian: the chess, one of them cheating, "that wasn't there before" / "it was there all the time"): each line fits its beat
 // (readMs) so the camera's moves stay off the talk; the third lands on the push in to the board. Wording mine from his.
 const LINES = [
@@ -1440,6 +1441,9 @@ export function createWinery(name, onDone, from = 0, freeze = false, away = null
     g.translate(SHAFT.dx, SHAFT.dy);
     drawCellar(g, { ...cam, x: cam.x - SHAFT.dx, y: cam.y - SHAFT.dy }, now, (gc) => drawCartScene(gc, now), true);
     g.restore();
+    // Dec 12: above the stair's picture the ceiling slab's dark carries on up (an empty band showed under the top bar), as vent.js.
+    g.fillStyle = '#0c0b0a';
+    g.fillRect(-SW.W - 30, SW.top - 400, SW.W * 2 + 60, 400.5);
     g.drawImage(stair.c, stair.box[0], stair.box[1], stair.box[2], stair.box[3]);
     drawStairLive(g, now);
     // The vent's grille where it fell (vent.js).

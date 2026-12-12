@@ -6,16 +6,21 @@
 // Collection (all their gear and its levels, what they wear by name, every piece of clothing and rune found, chests and coins) and
 // Social (who added them, whom they've added, hearts, friends you share). Supabase serves it (account.js `playerCard`; schema.sql's last
 // part); until that SQL is run a card shows only what the leaderboard knows. Layout, titles and words mine.
+// Dec 12 rebuild (Adrian, Mobile Legends' profile as the reference): one heart (no broken heart), its count only once someone gives
+// one; Social gone (too personal); rank and points on one plate with the way to the next rank; the figure fills its stage, the gear
+// on under it; every medal fight of the chapter (unbuilt ones a "Soon" cell, no spoiler), each with the difficulty it was won on.
+// Tabs Overview / History / Collection. Layout mine.
 import { befriend, cardsMissing, myName, myTitle, playerCard, react, setTitle, signedIn } from './account.js';
-import { drawStance } from './bosscard.js';
-import { DIFFICULTIES, RUNES, STOPS, chestsFound, medalPoints, ownedGear, rankOf } from './campaign.js';
+import { idleYou } from './bosscard.js';
+import { DIFFICULTIES, RANKS, RUNES, STOPS, chestsFound, medalPoints, ownedGear, rankOf } from './campaign.js';
 import { GEAR, gearIcon } from './gear.js';
-import { CLOTHES, clothesIcon, setWear } from './heroes.js';
+import { CLOTHES, clothesIcon } from './heroes.js';
 import { runeIcon } from './runes.js';
 import { SNIPER } from './sim.js';
 
 const $ = (id) => document.getElementById(id);
-const BOSSES = STOPS.filter((s) => s.kind === 'fight' && s.open && !s.flees && s.hero != null);
+// Every fight that gives a medal (a boss who gets away gives none, campaign.js), built or not.
+const BOSSES = STOPS.filter((s) => s.kind === 'fight' && !s.flees && s.hero != null);
 // Titles you earn, in order; the server takes only these (schema.sql). Mine: plain words, no puns (CLAUDE.md).
 const TITLES = [
   ['Recruit', 'Everyone starts here.', () => true],
@@ -79,13 +84,8 @@ export function createCard(tools) {
     };
   }
 
-  function drawYou(c) {
-    const save = tools.getSave();
-    // Their clothes for the one drawing, then yours back (heroes.js keeps one outfit).
-    if (c.wear) setWear({ ...save.wear, ...c.wear });
-    drawStance($('pc-you'), SNIPER, { stand: true });
-    setWear(save.wear);
-  }
+  // Grounded and idle (Dec 12, his pick), in their clothes.
+  const drawYou = (c) => idleYou($('pc-you'), c.wear ?? null);
 
   function setTab(t) {
     tab = t;
@@ -106,10 +106,16 @@ export function createCard(tools) {
     $('pc-name').textContent = c.name;
     $('pc-name').classList.toggle('ink-kv', /[KV]/.test(c.name));
     $('pc-title').textContent = titleOf(c);
-    $('pc-gem').className = `lb-gem${r ? ` medal-${r.tier}` : ''}`;
+    const pts = c.points ?? 0;
+    $('pc-gem').className = `pc-gem${r ? ` medal-${r.tier}` : ''}`;
     $('pc-rank').textContent = r ? r.label : 'Unranked';
-    $('pc-points').textContent = `${c.points ?? 0} pt${c.points === 1 ? '' : 's'}`;
+    $('pc-points').textContent = `${pts} pt${pts === 1 ? '' : 's'}`;
     $('pc-place').textContent = c.place ? `#${c.place} on the board` : 'Not on the board yet';
+    // The way to the next rank: from this rank's floor (0 unranked) to the next one's.
+    const next = RANKS.find((k) => k.from > pts);
+    const from = r?.from ?? 0;
+    $('pc-rank-fill').style.width = next ? `${Math.round(((pts - from) * 100) / (next.from - from))}%` : '100%';
+    $('pc-rank-to').textContent = next ? `${next.from - pts} to ${next.name}` : 'Top rank';
     const online = isOnline(c.last_seen);
     $('pc-online').textContent = c.me ? (signedIn() ? 'You · online' : 'You · guest') : seenText(c.last_seen);
     $('pc-online').classList.toggle('on', online || (c.me && signedIn()));
@@ -117,7 +123,6 @@ export function createCard(tools) {
     fillReact(c);
     fillOverview(c, partial);
     fillCollection(c, partial);
-    fillSocial(c, partial);
     // Your own: your name and your account. Someone else's: Add friend (signed in), or why not.
     $('pc-rename').hidden = !c.me;
     $('pc-account').hidden = !c.me;
@@ -139,35 +144,48 @@ export function createCard(tools) {
     requestAnimationFrame(() => paintPage(c));
   }
 
-  // The heart and the broken heart: counts for everyone; yours once, then both stay as you left them.
+  // The heart: given once, for good; its count shows only once someone has given one. Your own card shows it only then.
   function fillReact(c) {
     const mineNow = c.my_react ?? 0;
-    $('pc-likes').textContent = c.likes ?? 0;
-    $('pc-dislikes').textContent = c.dislikes ?? 0;
-    const can = !c.me && signedIn() && !cardsMissing() && !mineNow && !partialNow;
-    for (const [id, k] of [['pc-like', 1], ['pc-dislike', -1]]) {
-      const b = $(id);
-      b.disabled = !can;
-      b.classList.toggle('chosen', mineNow === k);
-      b.title = c.me ? 'Your card' : !signedIn() ? 'Sign in to react' : mineNow ? 'You reacted to this card' : k > 0 ? 'Give a heart (once, for good)' : 'Give a broken heart (once, for good)';
-    }
+    const likes = c.likes ?? 0;
+    $('pc-likes').textContent = likes;
+    $('pc-likes').hidden = !likes;
+    const b = $('pc-like');
+    b.hidden = c.me && !likes;
+    b.disabled = c.me || !signedIn() || cardsMissing() || !!mineNow || partialNow;
+    b.classList.toggle('chosen', mineNow > 0);
+    b.title = c.me ? 'Your hearts' : !signedIn() ? 'Sign in to give a heart' : mineNow ? 'You reacted to this card' : 'Give a heart (once, for good)';
   }
 
   function fillOverview(c, partial) {
+    const medals = c.medals ?? {};
+    const beaten = BOSSES.filter((s) => medals[s.hero]).length;
     $('pc-done').textContent = partial ? '–' : `${Math.min(c.done ?? 0, STOPS.length)} / ${STOPS.length}`;
-    $('pc-time').textContent = played(c.secs);
+    $('pc-beaten').textContent = partial ? '–' : `${beaten} / ${BOSSES.length}`;
     $('pc-diff').textContent = DIFFICULTIES[c.diff]?.label ?? '–';
+    $('pc-time').textContent = played(c.secs);
     $('pc-joined').textContent = c.me && !signedIn() ? 'Guest' : day(c.joined);
+    $('pc-saved').textContent = partial ? '–' : day(c.saved);
     // Where they are: the stop they're up to, and their last progress (their save's last change).
     const at = STOPS[Math.min(c.done ?? 0, STOPS.length - 1)];
     const where = (c.done ?? 0) >= STOPS.length ? 'Chapter 1 cleared' : `On Area ${at.area} · ${tools.areaName(at)}`;
-    $('pc-activity').textContent = partial ? '' : [where, c.saved ? `last progress ${day(c.saved)}` : ''].filter(Boolean).join(' · ');
+    $('pc-activity').textContent = partial ? '' : where;
+    // How many medals they hold on each difficulty, its gem beside it.
+    $('pc-tiers').replaceChildren(
+      ...Object.entries(DIFFICULTIES).map(([k, d]) => {
+        const got = partial ? 0 : BOSSES.filter((st) => medals[st.hero] === k).length;
+        const t = el('span', `pc-tier medal-${k}${got ? ' got' : ''}`);
+        t.title = `${d.medal} · ${d.label}`;
+        t.append(el('i'), el('span', '', d.label), el('b', '', partial ? '–' : got));
+        return t;
+      }),
+    );
     // Their playtime by mode, a bar in three parts.
     const split = $('pc-split');
     const modes = [['Campaign', c.secs_campaign], ['PvP', c.secs_pvp], ['Practice', c.secs_practice]];
     const total = modes.reduce((n, [, s]) => n + (s ?? 0), 0);
-    split.hidden = partial || !total;
-    if (total) {
+    if (!total) split.replaceChildren(el('p', 'pc-quiet', partial ? '' : 'Nothing counted yet.'));
+    else {
       const bar = el('span', 'pc-split-bar');
       const keys = el('span', 'pc-split-keys');
       modes.forEach(([name, s], k) => {
@@ -181,18 +199,23 @@ export function createCard(tools) {
       });
       split.replaceChildren(bar, keys);
     }
-    // Every boss of the chapter: his face, their medal on him, his area; a dark shape while they haven't beaten him.
-    const medals = c.medals ?? {};
-    const beaten = BOSSES.filter((s) => medals[s.hero]).length;
+    // Every medal fight of the chapter: his face lit and their medal with the difficulty it was won on; a dark shape until then;
+    // a fight not built yet is a plain "Soon" cell (no face, no spoiler).
     $('pc-medal-count').textContent = partial ? '' : `${beaten} of ${BOSSES.length}`;
     $('pc-medals').replaceChildren(
       ...BOSSES.map((s) => {
         const m = medals[s.hero];
-        const cell = el('span', `pc-medal${m ? ` won medal-${m}` : ''}`);
-        cell.title = `Area ${s.area}${m ? ` · ${DIFFICULTIES[m]?.label}` : ''}`;
-        const face = el('canvas', 'pc-medal-face');
-        face.dataset.area = s.area;
-        cell.append(face, el('i'), el('b', 'num', s.area));
+        const d = DIFFICULTIES[m];
+        const cell = el('span', `pc-medal${m ? ` won medal-${m}` : ''}${s.open ? '' : ' soon'}`);
+        cell.title = `Area ${s.area}${d ? ` · ${d.medal}, won on ${d.label}` : s.open ? '' : ' · not out yet'}`;
+        const tile = el('span', 'pc-medal-tile');
+        if (s.open) {
+          const face = el('canvas', 'pc-medal-face');
+          face.dataset.area = s.area;
+          tile.append(face);
+        } else tile.append(el('em', '', '?'));
+        tile.append(el('i'), el('b', 'num', s.area));
+        cell.append(tile, el('small', '', d ? d.label : s.open ? '–' : 'Soon'));
         return cell;
       }),
     );
@@ -271,30 +294,6 @@ export function createCard(tools) {
     $('pc-coins').textContent = Number.isFinite(x.coins) ? x.coins.toLocaleString('en') : '–';
   }
 
-  // Who added them, whom they've added, hearts, the friends you share (each opens their card).
-  function fillSocial(c, partial) {
-    const known = !partial && c.followers != null;
-    $('pc-followers').textContent = known ? c.followers : '–';
-    $('pc-following').textContent = known ? c.following : '–';
-    $('pc-hearts').textContent = known ? `${c.likes ?? 0}` : '–';
-    const mutual = Array.isArray(c.mutual) ? c.mutual : [];
-    $('pc-mutual-count').textContent = c.me || !known || !signedIn() ? '' : `${mutual.length}`;
-    $('pc-mutual').replaceChildren(
-      ...(c.me
-        ? [el('p', 'pc-quiet', 'Your friends are on the Friends key.')]
-        : !signedIn()
-          ? [el('p', 'pc-quiet', 'Sign in to see the friends you share.')]
-          : mutual.length
-            ? mutual.map((n) => {
-                const b = el('button', 'pc-chip', n);
-                b.type = 'button';
-                b.addEventListener('click', () => open(n));
-                return b;
-              })
-            : [el('p', 'pc-quiet', known ? 'No friends in common yet.' : '')]),
-    );
-  }
-
   // Boss faces: drawn when their page shows (they size to their box).
   function paintPage(c) {
     if (box.hidden || tab !== 'overview') return;
@@ -365,18 +364,15 @@ export function createCard(tools) {
     if (!shown || shown.me) return;
     const now = await befriend(shown.name, !shown.friend);
     if (now === null) return;
-    fill({ ...shown, friend: now, followers: (shown.followers ?? 0) + (now === shown.friend ? 0 : now ? 1 : -1) });
+    fill({ ...shown, friend: now });
     tools.onFriends?.();
   });
-  for (const [id, k] of [['pc-like', 1], ['pc-dislike', -1]]) {
-    $(id).addEventListener('click', async () => {
-      if (!shown || shown.me || shown.my_react) return;
-      const stood = await react(shown.name, k);
-      if (!stood) return;
-      const add = stood === k && !shown.my_react;
-      fill({ ...shown, my_react: stood, likes: (shown.likes ?? 0) + (add && k > 0 ? 1 : 0), dislikes: (shown.dislikes ?? 0) + (add && k < 0 ? 1 : 0) });
-    });
-  }
+  $('pc-like').addEventListener('click', async () => {
+    if (!shown || shown.me || shown.my_react) return;
+    const stood = await react(shown.name, 1);
+    if (!stood) return;
+    fill({ ...shown, my_react: stood, likes: (shown.likes ?? 0) + (stood === 1 ? 1 : 0) });
+  });
   // A new size redraws them and the faces at it.
   addEventListener('resize', () => !box.hidden && shown && (drawYou(shown), paintPage(shown)));
 

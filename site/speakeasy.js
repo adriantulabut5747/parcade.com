@@ -451,6 +451,10 @@ function leafSprite(w, h, rr) {
   return c;
 }
 // Behind it: a stone stair going down and away into the dark, a lamp far down at its foot. Baked once, the leaf's size.
+// Dec 13 (Adrian: the stair "doesn't fit our 2D", and Area 4 doesn't start down a hallway): a film can give what's really behind it
+// instead, lastcall.js's view into Area 4's bottle tunnel (`setDoorInside`); the stair is only the fallback.
+let insideOf = null;
+export const setDoorInside = (fn) => (insideOf = fn);
 let stairPic = null;
 function stairSprite(w, h) {
   if (stairPic) return stairPic;
@@ -526,7 +530,7 @@ export function doorLeaf(g, x0, x1, top, open = 0, shade = 0) {
     g.restore();
     return;
   }
-  g.drawImage(stairSprite(w, h), ix0, itop, w, h);
+  g.drawImage(insideOf?.(w, h) ?? stairSprite(w, h), ix0, itop, w, h);
   const th = Math.min(1, open) * 1.35;
   const cw = w * Math.cos(th);
   const sn = Math.sin(th);
@@ -1505,6 +1509,7 @@ function wallL(g, r, whole) {
 export function drawSpeakLive(g, now, o = {}) {
   const t = now;
   const j = jolt(t);
+  const pw = o.power ?? 1;
   // The beam on its chains, the two green-shaded lamps under it.
   const [b0, b1, by] = SP.beam;
   for (const cx of [b0 + 12, b1 - 12]) {
@@ -1555,8 +1560,9 @@ export function drawSpeakLive(g, now, o = {}) {
     }, 1.1);
     g.fillStyle = 'rgba(120,200,150,.18)';
     g.fillRect(ex - 8, ey + 1, 16, 1);
-    const fl = 0.92 + 0.08 * Math.sin(t / 97 + i * 2) * Math.sin(t / 311 + i);
-    oval(g, 'rgba(255,240,200,.95)', ex, ey + 8.6, 5, 1.6);
+    const fl = (0.92 + 0.08 * Math.sin(t / 97 + i * 2) * Math.sin(t / 311 + i)) * pw;
+    // A cut supply (a film's `power` 0-1, Dec 12): the filament cools from white through orange to a dull ember.
+    oval(g, pw > 0.99 ? 'rgba(255,240,200,.95)' : `rgba(255,${Math.round(110 + 130 * pw)},${Math.round(40 + 160 * pw)},${(0.25 + 0.7 * Math.sqrt(pw)).toFixed(3)})`, ex, ey + 8.6, 5, 1.6);
     cone(g, ex, ey + 9, SP.table[2] - ey - 9, 30, 0.2 * fl);
     light(g, '255,214,150', ex, ey + 10, 22, 0.5 * fl, 10);
     light(g, '255,200,130', ex + sw * 60, SP.table[2] - 2, 70, 0.16 * fl, 14);
@@ -1566,9 +1572,9 @@ export function drawSpeakLive(g, now, o = {}) {
     line(g, BRASS, 1.6, [[sx, sy + 10], [sx, sy]]);
     for (const d of [-1, 1]) {
       line(g, BRASS, 1.2, [[sx, sy + 6], [sx + d * 8, sy + 2]]);
-      ink(g, 'rgba(255,236,200,.85)', () => g.ellipse(sx + d * 8, sy - 2, 2.6, 3.6, 0, 0, TAU), 0.6);
+      ink(g, pw > 0.99 ? 'rgba(255,236,200,.85)' : `rgba(${Math.round(120 + 135 * pw)},${Math.round(100 + 136 * pw)},${Math.round(80 + 120 * pw)},.85)`, () => g.ellipse(sx + d * 8, sy - 2, 2.6, 3.6, 0, 0, TAU), 0.6);
     }
-    light(g, '255,214,160', sx, sy - 2, 30, 0.3 * (0.94 + 0.06 * Math.sin(t / 151 + i)), 26);
+    light(g, '255,214,160', sx, sy - 2, 30, 0.3 * pw * (0.94 + 0.06 * Math.sin(t / 151 + i)), 26);
   });
   // The candelabrum's three flames (a draft through the breach leans them; a film's `wind` and `dim`: someone walking past).
   const cx = (SP.table[0] + SP.table[1]) / 2;

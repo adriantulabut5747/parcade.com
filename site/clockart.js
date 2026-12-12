@@ -182,6 +182,12 @@ const OTTO_P = {
   windlow: () => ({ P: { ...stand(), hy: -14, lean: 0.2, feet: [{ x: 8, y: 0, ang: 0, st: true }, { x: -7, y: 0, ang: 0.1, st: true }], face: 'effort' }, grip: [-1, -22], a: Math.PI - 0.35, farOn: 4 }),
   low: () => ({ P: { ...stand(), hy: -13, lean: 0.35, feet: [{ x: 10, y: 0, ang: 0, st: true }, { x: -8, y: 0, ang: 0.15, st: true }], face: 'effort' }, grip: [12, -18], a: 0.25 }),
   carry: (i) => ({ P: { ...stand(), lean: 0.03, tilt: i ? 0.3 : 0, face: 'menace' }, grip: [7, -27], a: -2.75, far: [-3, -15] }),
+  // Dec 12, last (Adrian: his leap "doesn't fit the one we have on the game"; he slid through the air stood up): the game's own jump on
+  // his body (sniper.js STATES: the take-off, then the air frames by fall speed), the hammer up over his head for the blow (`up` 1's
+  // hold); then the hardest landing's give (land, lv 2), the grip sinking with him. leap i: 0 take-off, 1 rising, 2 the top, 3 falling,
+  // 4 falling fast; land i: 0 deepest, 1 coming up.
+  leap: (i) => ({ P: { ...(i === 0 ? STATES.launch[1](1) : STATES.air[1]([1, 3, 5, 6][i - 1])), face: 'effort' }, grip: [1, -42], a: -2.35, farOn: 1.5 }),
+  land: (i) => ({ P: { ...STATES.land[1](i ? 10 : 9), face: 'effort' }, grip: [1, i ? -39 : -35], a: -2.35, farOn: 1.5 }),
   walk: (i) => ({ walkD: (i / 8) * 25, grip: [7, -27], a: -2.75, far: [-3, -15] }),
   // Dec 9 (Adrian: he runs out of the cell with William, and along the armoury's gallery): a sprint, the hammer on his shoulder.
   run: (i) => ({ walkD: (i / 8) * (24 / 0.35), run: true, grip: [7, -27], a: -2.75, far: [-3, -15] }),

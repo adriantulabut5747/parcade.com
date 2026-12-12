@@ -18,7 +18,7 @@ export const HAND = 46;
 // it ever swings (rad); damp with no key held; slide down the chain to the hook (px/step); launch and lift on letting go, vmax the most;
 // reach to the chain from hands, chest or knees; buffer: steps a J waits for a hook; cd before the same hook takes you again.
 export const SW = { g: 1.6, pump: 0.75, brake: 0.55, amax: 1.0, cap: 1.25, damp: 0.997, slide: 8, launch: 1.12, lift: -1.5, vmax: 16, reach: 40, buffer: 6, cd: 10 };
-const JUMP_OFF = -14;
+export const JUMP_OFF = -14;
 
 // list: the hooks [x, top, length] (Dec 10: Area 13's Garage hangs its own on the same rules, garagerun.js). touch: a hook in reach
 // takes you by itself, no J (the Garage's, Dec 10, Adrian).

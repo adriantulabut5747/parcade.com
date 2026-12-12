@@ -63,3 +63,8 @@ until client.js runs). Seen live: other sessions mid-edit (trail.js threw at loa
 Now "Loading" shows from the first paint (index.html: `#loading-mark` starts shown); client.js's last lines set `booted` and hide it unless
 a stop is building; a script that fails to load or throws before then reloads the page (twice, `sessionStorage` 'parcade-boot'), then the
 mark says "Couldn't load. Refresh the page." Tested with trail.js blocked. Mine, unseen.
+
+## Dec 12 (Adrian: "the title shows on the black screen, it should show after")
+
+`showAreaTitle` while the mark is up only keeps the title (`loading.title`); `holdForLoad` shows it the moment the mark goes, for its full
+time. His call; the build mine, unseen by him.

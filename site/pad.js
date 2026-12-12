@@ -17,7 +17,7 @@ export const ACTIONS = [
   { id: 'skill2', name: 'Skill 2', keys: ['KeyL', 'KeyV'], pad: [3], send: ['KeyL'] },
   { id: 'dash', name: 'Dash', keys: ['ShiftLeft', 'KeyI', 'KeyB'], pad: [6], send: ['ShiftLeft'] },
   { id: 'menu', name: 'Menu, pause', keys: ['Escape'], pad: [9], send: ['Escape'] },
-  { id: 'bag', name: 'Bag on the map', keys: ['KeyE'], pad: [17, 8], send: ['KeyE', 'KeyE'] },
+  { id: 'bag', name: 'Loadout on the map', keys: ['KeyE'], pad: [17, 8], send: ['KeyE', 'KeyE'] },
 ];
 const byId = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
 // Options always cancels a pad capture, so it can't be given away.
@@ -151,9 +151,12 @@ export function capturePad(fn) {
 export const padKind = () => kind;
 export const padName = () => [...(navigator.getGamepads?.() ?? [])].find(Boolean)?.id ?? '';
 
+// Buttons (by index) and stick axes ('x', 'y') seen at rest since the pad came in.
+const calm = new Set();
 function releaseAll() {
   for (const code of sent.keys()) sendKey('keyup', code);
   sent.clear();
+  calm.clear();
 }
 function start() {
   if (!raf) raf = requestAnimationFrame(poll);
@@ -172,7 +175,13 @@ function poll(now) {
   const gp = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
   if (!gp) return releaseAll();
   kind = /xbox|xinput|045e/i.test(gp.id) ? 'xbox' : 'ps';
-  const pressed = gp.buttons.map((b) => b.pressed || b.value > 0.5);
+  // A button or stick counts only once it's been seen at rest: a virtual pad (Steam, ViGEm, AMD Link) with a stuck input held arrows
+  // down that cancelled A and D (Dec 12: no walking, dash fine).
+  const pressed = gp.buttons.map((b, i) => {
+    const on = b.pressed || b.value > 0.5;
+    if (!on) calm.add(i);
+    return on && calm.has(i);
+  });
   const fresh = pressed.findIndex((p, i) => p && !prev[i]);
   prev = pressed;
   raf = requestAnimationFrame(poll);
@@ -184,7 +193,11 @@ function poll(now) {
     return;
   }
   if (!binds.padOn) return;
-  const [x = 0, y = 0] = gp.axes;
+  const [x0 = 0, y0 = 0] = gp.axes;
+  if (Math.abs(x0) < STICK) calm.add('x');
+  if (Math.abs(y0) < STICK) calm.add('y');
+  const x = calm.has('x') ? x0 : 0;
+  const y = calm.has('y') ? y0 : 0;
   const want = new Set();
   for (const a of ACTIONS) binds.pad[a.id]?.forEach((b, i) => pressed[b] && want.add(a.send[i] ?? a.send[0]));
   for (const [b, code] of DPAD) if (pressed[b]) want.add(code);

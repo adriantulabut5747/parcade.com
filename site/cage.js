@@ -31,7 +31,8 @@ import { makeRig } from './cagegear.js';
 import { drawCart, stampOtto, OTTO_STRIDE } from './clockart.js';
 import { CAGE_W, CAGE_H, RING_TOP, cageSprite } from './huntart.js';
 import { drawBag } from './clockfilm.js';
-import { caseArt } from './lastcall.js';
+import { caseArt, mixPose } from './lastcall.js';
+import { STATES, LAND_MS, LAUNCH_MS, STRIDE, stand } from './sniper.js';
 import { bossBody, bossGrip, seatedPose } from './boss.js';
 import { DOG } from './dog.js';
 import { KB, UNDER, TOPS, TOP_DOGS, underFront } from './kennel.js';
@@ -70,7 +71,9 @@ const ORDER = [
 const N = Object.fromEntries(ORDER.map((k, i) => [k, i]));
 // The beats with no line: Kalpe's slow walk to The Boss after the pan (Dec 12, Adrian); Mae out of the ceiling door; the laugh; the
 // boom, the room going mad before the speaker; gone (Dec 9): Otto and William running out the doorway before you speak.
-const BEAT = { walk: 4600, fall: 4500, boom: 1300, gone: 1500, laugh: 1900 };
+// Dec 13 (Adrian: "too fast, no pauses"): the boom holds 1.5 s more before the speaker keys up; gone holds 2 s after Otto and William
+// are out of the doorway (they're out at about 1.4 s) before you speak. Your A and D stay locked till the talk ends, as before.
+const BEAT = { walk: 4600, fall: 4500, boom: 2800, gone: 3400, laugh: 1900 };
 // Dec 9 (Adrian: "put a portal first, delay it, don't make them come out ... like 2 sec of nothing when it's open, then they come"): ms
 // before a line's words show, while what it waits on plays. Dec 12: Calli's door opens (0.7 s), stands empty 2 s, she steps out alone,
 // it shuts, she walks over; then she speaks first (Adrian, later that day).
@@ -81,12 +84,25 @@ const LEAD = { [N.talked]: CALLI_OUT + 700 };
 // Dec 12, later (Adrian: "do the same thing as Calli, portal first, then after 1 sec she fell"; "behind Calli so it's clear"): the door
 // opens over the floor behind (left of) Calli, stands open and empty a second, then Mae drops; she lands facing Calli.
 // Calli's cast (Dec 12): her hands up over this span of "Oh, wait." (ms); the way out opens this far into "ourselves", hands up.
-const CAST = { up: [700, 1100], door: 650 };
+const CAST = { down: 700, door: 650 };
 const MAE_DROP_X = -515;
 const MAE_X = -470;
 // Dec 12, again (Adrian: the door "really too high"; she "stands up so fast ... unrealistic"): lower, and she gets up in stages: lies
 // winded, rolls up to sitting (`sit` to `sat`), a breath, then up off a crouch (`rise` to `stood`).
-const FALL = { open: 450, drop: 1450, land: 2050, sit: 2760, sat: 3260, rise: 3510, stood: 4160, shut: 2200 };
+// Dec 12, last (Adrian: "the jumping animation doesn't fit the one we have on the game"): every hop here is the game's jump. sim.js: JUMP_1
+// -16 and GRAVITY 1.6 a step at 30 steps a second, so 480 px/s up and 1440 px/s/s down. A hop down is a small one off the edge.
+const JUMP_V = 480;
+const HOP_DOWN_V = 180;
+const GRAV = 1440;
+// Dec 12, last (Adrian: the fall bad, "physics"): she drops on the game's gravity from the door (CEIL_DROP over the floor, a small push
+// out of the ink), so the landing comes when the fall ends (about 0.39 s), not on a clock; every beat after it counts from there. Mine.
+const CEIL_DROP = 125;
+const MAE_V0 = 40;
+const FALL_T = (-MAE_V0 + Math.sqrt(MAE_V0 * MAE_V0 + 2 * GRAV * CEIL_DROP)) / GRAV;
+const FALL = { open: 450, drop: 1450 };
+FALL.land = FALL.drop + Math.round(FALL_T * 1000);
+// Down hard on her seat (`seat`), thrown back flat (`flat`), a bounce, winded; sits up rubbing her head; up off a knee.
+Object.assign(FALL, { seat: FALL.land + 90, flat: FALL.land + 240, sit: FALL.land + 760, sat: FALL.land + 1220, rise: FALL.land + 1480, stood: FALL.land + 2180, shut: FALL.land + 220 });
 const lead = (i) => LEAD[i] ?? 0;
 const READ_BASE = 1100;
 const READ_CHAR = 65;
@@ -97,12 +113,17 @@ const CHAIN = 135;
 const RING = [RING_TOP[0], RING_TOP[1] + 8];
 // A hit counts when a corner of the cage meets the tank this fast (px/s); softer, it only knocks.
 const HIT_V = 120;
-const HITS = 3;
+// Dec 12 (Adrian: "too easy, two loops of A and D and it's smashing; it should be 4"): five, one a swing (cagegear.js's pump gives one
+// every swing from the first; lowering it made the swing stall).
+// Dec 13 (Adrian): four, on a heavier cage (cagegear.js `M_CORNER`), so it takes longer to get going.
+const HITS = 4;
 // The third hit (Dec 9, Adrian: the gear's smash didn't fit a water tank; reanimated, mine): a stop on the impact (`stop` ms), the seam
 // splits (`split`) and the water out of it throws the cage back off the tank, the shackle shears (`snap`); the cage drops, lands and bursts
 // open on its torn right side, throwing you out; you hit the floor, roll (`roll`), get up (`up`); the camera takes in the room (`look`)
 // and you're free (`out`). The first three are ms after the hit; the rest follow what the physics does (`drop`).
-const BREAK = { stop: 80, split: 30, snap: 110, roll: 480, up: 280, look: 120, out: 1900 };
+// Dec 12, last (Adrian: your roll "doesn't fit the one we have on the game"): `roll` is now down on a knee, sliding on the wet tiles,
+// and `up` the game's own rise off it (crouch).
+const BREAK = { stop: 80, split: 30, snap: 110, roll: 450, up: 380, look: 120, out: 1900 };
 // The cage's wreck: where its torn-off door lands from it.
 const WRECK = { door: -92 };
 // The tank (Dec 8): its size, from its left face (where the gear's teeth were); how long the split pours hard, how far the flood runs.
@@ -111,6 +132,36 @@ const TANK = { w: 150, top: -238, bot: -96, pour: 3200, run: 2600 };
 const DOWN_X = -40;
 const COLOR = { william: '#c9a24a', kalpe: KALPE_RED, mae: '#e04a3a', calli: '#2c4a7a' };
 const DUST = ['#5a4a3c', '#7a6a58', '#3a3028'];
+// A hop from (x0, y0) onto y1 at x1: up at the game's jump speed (or the small hop down), across at whatever speed lands it there.
+function hopTo(now, x0, y0, x1, y1) {
+  const down = y1 > y0;
+  const vy = down ? -HOP_DOWN_V : -JUMP_V;
+  const T = (-vy + Math.sqrt(Math.max(0, vy * vy + 2 * GRAV * (y1 - y0)))) / GRAV;
+  return { t0: now, x0, y0, x1, y1, vx: (x1 - x0) / T, vy, T, down };
+}
+// Where a hop is at now: feet, and fall speed in px/s.
+function hopAt(h, now) {
+  const t = clamp01((now - h.t0) / 1000 / h.T) * h.T;
+  return { x: h.x0 + h.vx * t, y: h.y0 + h.vy * t + (GRAV * t * t) / 2, vy: h.vy + GRAV * t, done: t >= h.T };
+}
+// The frame the game shows for someone mid-hop or just down (sniper.js stateOf): leaving the floor (launch), in the air by fall speed
+// (air, the game's own steps), the landing by how hard (land: a short drop, a full jump, a big fall). c: { hop, vy, landAt, landV }.
+function jumpState(c, now) {
+  if (c.hop) {
+    const s = now - c.hop.t0;
+    if (s < LAUNCH_MS) return ['launch', Math.min(2, Math.floor((s / LAUNCH_MS) * 3))];
+    return ['air', Math.max(0, Math.min(6, Math.round((c.vy / 30 + 9) / 3)))];
+  }
+  if (c.landAt == null) return null;
+  const v = c.landV / 30;
+  const lv = v < 12 ? 0 : v < 19 ? 1 : 2;
+  const ms = now - c.landAt;
+  if (ms >= LAND_MS[lv]) return null;
+  return ['land', lv * 4 + Math.min(3, Math.floor((ms / LAND_MS[lv]) * 4))];
+}
+const ST = (s, i = 0) => STATES[s][1](i);
+// A door springing open (ms from the spring): past full a little, back, settled in about half a second.
+const springOpen = (ms) => (ms <= 0 ? 0 : 1 - Math.exp(-ms / 110) * Math.cos(ms / 70));
 // Each shot of the talk, by the line's place: [x from the cell, y from the floor, zoom]. A new kind each line (two-shot, close-up, reveal,
 // over a shoulder, a push-in, wide); glided to on the spring, fixed while they talk; handheld only after the boom. Mine.
 const SHOT_AT = {
@@ -157,7 +208,7 @@ const SHOTS = ORDER.map((k) => SHOT_AT[k]);
 const TIMED = [
   [N.code, 150, 'tick'], [N.code, 420, 'tick'], [N.code, 700, 'tick'], [N.code, 980, 'tick'], [N.never, 350, 'cough'],
   [N.noUse, 0, 'knife'], [N.who, 0, 'creak'], [N.who, 300, 'growl'], [N.chased, 250, 'grab'],
-  [N.talked, CALLI_OUT, 'growl'], [N.wait, CAST.up[0], 'whisper'], [N.ourselves, CAST.door - 400, 'whisper'], [N.fall, 0, 'whoomph'], [N.fall, 0, 'inkrise'], [N.fall, FALL.shut, 'inkcrash'], [N.fall, FALL.drop, 'whoosh'], [N.fall, FALL.land, 'bodyfall'], [N.fall, FALL.land + 40, 'thud'],
+  [N.talked, CALLI_OUT, 'growl'], [N.wait, CAST.down, 'whisper'], [N.ourselves, CAST.door - 400, 'whisper'], [N.fall, 60, 'whisper'], [N.fall, 340, 'whoomph'], [N.fall, 220, 'inkrise'], [N.fall, FALL.flat, 'thud'], [N.fall, FALL.shut, 'inkcrash'], [N.fall, FALL.drop, 'whoosh'], [N.fall, FALL.land, 'bodyfall'], [N.fall, FALL.land + 40, 'thud'],
   [N.fall, FALL.sit, 'cloth'], [N.fall, FALL.rise, 'grit'], [N.fall, FALL.rise + 200, 'cloth'], [N.laugh, 500, 'cough'], [N.soIt, 700, 'growl'], [N.shooter, 1400, 'knife'], [N.boom, 350, 'bark'],
   [N.boom, 60, 'bulb'], [N.boom, 200, 'dustfall'], [N.boom, 450, 'pebbles'], [N.boom, 700, 'ropecreak'], [N.boom, 600, 'alarm'], [N.boom, 900, 'bark'], [N.boom, 1100, 'chain'], [N.fire, 300, 'heave'], [N.finish, 300, 'knife'],
   [N.greg, 900, 'growl'], [N.why, 0, 'creak'], [N.because, 300, 'cough'], [N.personal, 3000, 'groan'],
@@ -339,12 +390,16 @@ export function createCage(road, hooks) {
     thrownAt = now;
     Fx.addShake(9);
     // Out the tear, up and over, clear of the wreck.
-    rig.release(-190, -250);
+    rig.release(THROW[0], THROW[1]);
+    const y0 = rig.pose().you.y;
+    flightT = (-THROW[1] + Math.sqrt(THROW[1] * THROW[1] + 2 * RIG_G * Math.max(0, cell.y - y0))) / RIG_G;
   }
   // You hit the floor; the roll to your feet is counted from here.
   function land(now) {
     const y = rig.pose().you;
     down = { at: now, x: y.x, rot: spunAt(now) };
+    // The game's own landing: its dust burst and sound.
+    Fx.trigger({ k: 'land', x: y.x, y: cell.y - 18, v: 20 });
     play('skid');
     play('splash');
     rubble(y.x, cell.y - 2, 10, ['#c8dce4', '#9ab8c4', '#e8f2f4'], 3);
@@ -352,20 +407,33 @@ export function createCage(road, hooks) {
     drop.look = drop.land + BREAK.roll + BREAK.up + BREAK.look;
     drop.out = drop.look + BREAK.out;
   }
-  // How far you've turned over in the air since the cage threw you.
-  const spunAt = (now) => ((now - thrownAt) / 1000) * 11;
-  // You, out of the cage: tumbling through the air, then the roll along the wet floor to where the run starts, then up off a crouch.
+  // How far you've turned over in the air since the cage threw you. Dec 12 (Adrian: "I rolled too much, it wasn't realistic"). Dec 12,
+  // last (Adrian: it "doesn't fit the one we have on the game"): the game's own knock-back, drawn as the fight draws it. Thrown back out
+  // of the tear in its tumble (arms flung, legs loose), tipped back over the throw, then righted before the floor as the game rights a
+  // thrown man (sniper.js: the nearest whole turn), legs coming under you; down hard in its landing (land, the deepest), onto a knee with
+  // a hand on the tiles, sliding on the wet, and up off it (crouch). The flight's length from the rig's own numbers (cagegear.js GRAV 900,
+  // the throw `THROW`), so the righting ends as you touch down. Mine.
+  const THROW = [-190, -250];
+  const RIG_G = 900;
+  let flightT = 0.55;
+  const TIP = 1.25;
+  const spunAt = (now) => -TIP * Math.sin(Math.PI * clamp01((now - thrownAt) / 1000 / flightT / 0.9));
   function youOut(now) {
     if (!down) {
       const y = rig.pose().you;
-      return { x: y.x, y: y.y, rot: spunAt(now), sq: 1, landed: false };
+      const u = (now - thrownAt) / 1000 / flightT;
+      const vy = THROW[1] + RIG_G * (now - thrownAt) / 1000;
+      return { x: y.x, y: y.y, rot: spunAt(now), vy, cs: u < 0.7 ? 'tumble' : 'air', ci: u < 0.7 ? 0 : 6, landed: false };
     }
     const t = now - down.at;
-    const u = clamp01(t / BREAK.roll);
-    const o = 1 - (1 - u) * (1 - u);
-    const end = Math.ceil(down.rot / (Math.PI * 2) + 0.35) * Math.PI * 2;
-    const up = clamp01((t - BREAK.roll) / BREAK.up);
-    return { x: mix(down.x, cell.x + DOWN_X, o), y: cell.y, rot: mix(down.rot, end, o), sq: u < 1 ? 0.78 : mix(0.82, 1, ease(up)), landed: u >= 1 };
+    const o = 1 - (1 - clamp01(t / BREAK.roll)) ** 2;
+    const x = mix(down.x, cell.x + DOWN_X, o);
+    // The game's hardest landing's dip, onto the knee, held sliding, then the rise.
+    let cs = 'crouch';
+    let ci = 0;
+    if (t < 110) (cs = 'land'), (ci = 8 + Math.min(1, Math.floor(t / 55)));
+    else if (t >= BREAK.roll) ci = Math.min(7, Math.floor(ease(clamp01((t - BREAK.roll) / BREAK.up)) * 8));
+    return { x, y: cell.y, rot: 0, vy: 0, cs, ci, landed: t >= BREAK.roll + BREAK.up };
   }
   // What the rig says each step.
   function onRig(e, now) {
@@ -424,10 +492,36 @@ export function createCage(road, hooks) {
   // How long a step through a door takes, ms.
   const STEP = 700;
   const doors = [{ x: IN_X, at: null, shut: null }, { x: OUT_X, at: null, shut: null }];
-  const doorK = (d, now) => (d.at === null ? 0 : ease(clamp01((now - d.at) / 700)) * (d.shut === null ? 1 : 1 - ease(clamp01((now - d.shut) / 700))));
+  // A standing door's shape now (Dec 12, last; it used to grow out of a dot): a pool spreads on the tiles, the door rises out of it tall
+  // and thin (k, its height), then its width springs open a little past full and settles (w); shutting, it narrows to a seam, the seam
+  // sinks into the pool, and the pool goes. ring: the one ripple out over the tiles as it springs. Mine.
+  function doorShape(d, now) {
+    if (d.at === null) return null;
+    const t = now - d.at;
+    let pool = ease(span(t, 0, 260));
+    let k = ease(span(t, 120, 470));
+    let w = k > 0 ? Math.max(0.1, springOpen(t - 300)) : 0;
+    if (d.shut !== null) {
+      const s = now - d.shut;
+      w *= 1 - ease(span(s, 0, 260));
+      w = k > 0 ? Math.max(0.06, w) : 0;
+      k *= 1 - ease(span(s, 200, 560));
+      pool *= 1 - ease(span(s, 420, 1300));
+    }
+    if (pool <= 0.01) return null;
+    return { k, w, pool, ring: span(t, 300, 1000) };
+  }
+  // 0 shut, 1 open (its light and its stir go by this).
+  const doorK = (d, now) => {
+    const D = doorShape(d, now);
+    return D ? D.k * Math.min(1, D.w) : 0;
+  };
   const INKS = ['#05060c', '#0a0d1a', '#16203a'];
   const UNDER_TOP = F - 2 - UNDER.h - 4;
-  const person0 = (hero, color, dx, f, a = 1) => ({ hero, color, x: X(dx), y: F, f, a, vx: 0, hop: null, perch: null, gone: false, p: 0, pAt: null, door: 0, d: 0, run: false });
+  // id: each one's own memory in the body (sniper.js `watch`: turns, starts, landings, the head's lag); without it they all shared one, and
+  // one's step showed on another. vy, landAt, landV: the game's jump (hopTo).
+  let ids = 0;
+  const person0 = (hero, color, dx, f, a = 1) => ({ id: `cage${ids++}`, hero, color, x: X(dx), y: F, f, a, vx: 0, vy: 0, hop: null, landAt: null, landV: 0, perch: null, gone: false, p: 0, pAt: null, door: 0, d: 0, run: false });
   const crew = {
     // Dec 12: Kalpe starts off to the left and walks slowly to The Boss once the camera's on him.
     kalpe: person0(NINJA, COLOR.kalpe, -470, 1),
@@ -484,7 +578,7 @@ export function createCage(road, hooks) {
       if (i === N.thatsHim) return g(-392, 1, 70);
       if (i < N.orders) return g(-392, 1);
       if (i < N.floor) return g(-392, -1);
-      if (i === N.floor) return { ...g(OUT_X + 12, -1, 130), into: 1300 };
+      if (i === N.floor) return { ...g(OUT_X + 12, -1, 105), into: 1500 };
       return { gone: true };
     }
     if (i < N.talked) return { ...g(IN_X, 1), hide: true };
@@ -515,9 +609,9 @@ export function createCage(road, hooks) {
     // The doors: the first opens before Calli's first line and shuts once Calli's through; the second opens on her "ourselves" and
     // shuts behind her.
     const [d0, d1] = doors;
-    if (i >= N.talked && d0.at === null) (d0.at = now), play('whoomph'), play('inkrise');
+    if (i >= N.talked && d0.at === null) (d0.at = now), play('inkrise');
     if (d0.at !== null && d0.shut === null && (i > N.talked || age > CALLI_OUT + STEP + 300)) (d0.shut = now), play('inkcrash');
-    if ((i > N.ourselves || (i === N.ourselves && age > CAST.door)) && d1.at === null) (d1.at = now), play('whoomph'), play('inkrise');
+    if ((i > N.ourselves || (i === N.ourselves && age > CAST.door)) && d1.at === null) (d1.at = now), play('inkrise');
     if (d1.at !== null && d1.shut === null && crew.calli.gone) (d1.shut = now), play('inkcrash');
     for (const [k, c] of Object.entries(crew)) {
       const G = goal(k, i);
@@ -528,7 +622,7 @@ export function createCage(road, hooks) {
       // Mae out of the ceiling door: drawn by drawMaeFall; here she's only put where she lands.
       if (G.fall) {
         Object.assign(c, { a: 1, p: 0, x: G.x, y: F, vx: 0, f: 1 });
-        if (age >= FALL.land) once('maeland', () => (rubble(G.x, F - 2, 12, DUST, 2), Fx.addShake(3)));
+        if (age >= FALL.land) once('maeland', () => (Fx.trigger({ k: 'land', x: G.x, y: F - 18, v: 20 }), Fx.addShake(3)));
         continue;
       }
       if (G.gone) {
@@ -544,7 +638,7 @@ export function createCage(road, hooks) {
         c.p = 1 - clamp01((now - c.pAt) / STEP);
         c.x = X(IN_X) + 20 * ease(1 - c.p);
         c.vx = 3.5;
-        if (c.p < 0.5) once(`out${k}`, () => (rubble(X(IN_X) + 10, F - 34, 8, INKS, 2), play('cloth')));
+        if (c.p < 0.5) once(`out${k}`, () => play('cloth'));
         if (c.p <= 0) c.pAt = null;
         continue;
       }
@@ -554,19 +648,25 @@ export function createCage(road, hooks) {
         c.p = clamp01((now - c.pAt) / STEP);
         c.x = mix(c.x0, X(OUT_X), ease(c.p));
         c.vx = 3.5;
-        if (c.p > 0.5) once(`in${k}`, () => (rubble(X(OUT_X) + 12, F - 34, 8, INKS, 2), play('cloth')));
+        if (c.p > 0.5) once(`in${k}`, () => play('cloth'));
         if (c.p >= 1) Object.assign(c, { gone: true, pAt: null, a: 0 });
         continue;
       }
       if (c.hop) {
         const h = c.hop;
-        const u = clamp01((now - h.t0) / h.dur);
-        c.x = mix(h.x0, h.x1, u);
-        c.y = mix(h.y0, h.y1, h.down ? u * u : ease(u)) - Math.sin(u * Math.PI) * h.h;
-        if (u >= 1) {
-          c.hop = null;
-          play(h.down ? 'heavyland' : 'clank');
-          if (k === 'kalpe' && !h.down) play('bark');
+        const p = hopAt(h, now);
+        c.x = p.x;
+        c.y = p.y;
+        c.vy = p.vy;
+        c.vx = h.vx / 30;
+        if (p.done) {
+          Object.assign(c, { hop: null, x: h.x1, y: h.y1, vy: 0, vx: 0, landAt: now, landV: p.vy });
+          // The game's landing (fx.js 'land': its dust and sound), and the kennel's tin roof under him; the dog in it wakes.
+          if (!simming) {
+            Fx.trigger({ k: 'land', x: c.x, y: c.y - 18, v: p.vy / 30 });
+            play(h.down ? 'gritland' : 'clank');
+            if (k === 'kalpe' && !h.down) play('bark');
+          }
         }
         continue;
       }
@@ -581,13 +681,15 @@ export function createCage(road, hooks) {
       const want = ty !== null && ty !== F ? ty : null;
       // Up onto a perch, or down off one, once near enough.
       if ((want !== null && Math.abs(c.y - want) > 2) || (want === null && onPerch)) {
-        if (Math.abs(G.x - c.x) < 90) {
+        // Close enough for a standing jump's reach (the game's jump carries about 190 px/s across at a run; this is a step and a hop).
+        if (Math.abs(G.x - c.x) < 70) {
           const y1 = want ?? F;
-          const down = y1 > c.y;
-          c.hop = { t0: now, dur: down ? 440 : 380, x0: c.x, y0: c.y, x1: G.x, y1, h: down ? 8 : 26, down };
+          c.hop = hopTo(now, c.x, c.y, G.x, y1);
           c.perch = want;
           c.f = G.x === c.x ? G.f : Math.sign(G.x - c.x);
-          c.vx = 0;
+          c.vy = c.hop.vy;
+          // The game's take-off (fx.js 'jump': the hop's sound, a puff of dust off the floor).
+          if (!simming) Fx.trigger({ k: 'jump', x: c.x, y: c.y - 18, f: c.f });
           continue;
         }
       }
@@ -624,30 +726,95 @@ export function createCage(road, hooks) {
       g.restore();
       return;
     }
+    // The game's frame for a hop or a landing (jumpState): stamped as the game stamps it, or the same pose for a live body.
+    const js = jumpState(c, now);
+    const base = { id: c.id, hero: c.hero, color: c.color, x: c.x, y: c.y, f: c.f, vx: c.vx, vy: c.vy / 30, ground: !c.hop, t: now, gun: PISTOL, noGun: true, alpha: c.a, label: '' };
     // Kalpe with his katana out: drawn live with both hands on its hilt (the near one at `grip`, the far one just behind it), so the blade
-    // comes out of his own fist (Dec 12, Adrian: it didn't look like he was holding it); his legs still walk.
-    const cast = c === crew.calli ? castOf(now) : null;
-    if (cast && cast.k > 0.01) {
-      drawHero(g, { hero: c.hero, color: c.color, x: c.x, y: c.y, f: c.f, vx: 0, ground: true, t: now, gun: PISTOL, noGun: true, alpha: c.a, label: '', reach: cast.reach });
-      return;
-    }
-    if (c === crew.kalpe && grip.on) {
+    // comes out of his own fist (Dec 12, Adrian: it didn't look like he was holding it). Dec 12, last: his legs do the game's jump and
+    // walk by the ground covered (they walked on the clock and skated); with the case, his far hand has it by his side, behind him.
+    if (c.id === crew.kalpe.id && grip.on) {
       const ca = Math.cos(grip.a);
       const sa = Math.sin(grip.a);
-      drawHero(g, { hero: c.hero, color: c.color, x: c.x, y: c.y, f: c.f, vx: c.vx, ground: !c.hop, t: now, gun: PISTOL, noGun: true, alpha: c.a, label: '', drawn: true, swing: Math.abs(c.vx) > 0 ? Math.sin(c.d * 0.28) : 0, reach: [[grip.x - ca * 4.5, grip.y - sa * 4.5], [grip.x, grip.y]] });
+      const carry = caseWith === 'kalpe';
+      const far = carry ? CASE_HAND : [grip.x - ca * 4.5, grip.y - sa * 4.5];
+      const walking = !js && Math.abs(c.vx) > 0;
+      g.save();
+      g.globalAlpha *= c.a;
+      if (carry) drawCase(g, c.x + c.f * CASE_HAND[0], c.y + CASE_HAND[1] + 7);
+      drawHero(g, { ...base, drawn: true, pose: js ? ST(...js) : undefined, walkD: walking ? c.d : null, run: c.run, reach: [far, [grip.x, grip.y]] });
+      blade(g, c.x + c.f * grip.x, c.y + grip.y, c.f > 0 ? grip.a : Math.PI - grip.a);
+      g.restore();
       return;
     }
-    stampHero(g, { hero: c.hero, color: c.color, x: c.x, y: c.y, f: c.f, vx: c.vx, ground: !c.hop, t: now, gun: PISTOL, noGun: true, alpha: c.a, label: '', skin: !!c.skin, small: false, giant: false, spin: 0, flash: 0 });
+    // Calli's summons: her own Ink Tide from the fight (casts.js), stamped the game's way.
+    const cast = c.id === crew.calli.id ? castOf(now) : null;
+    // Dec 13 (Adrian: Mae "is running ... swaying her head so much"): a walk is the game's walk frame by the ground covered, never its
+    // sprint start (the 'drive' lunge plays on every start in the fight, where everyone runs).
+    const walk = !js && !c.run && Math.abs(c.vx) > 0 ? ['walk', Math.floor(((((c.x * c.f) / STRIDE.walk) % 1) + 1) % 1 * STATES.walk[0])] : null;
+    const cs = js ?? walk;
+    stampHero(g, { ...base, ...(cs ? { cs: cs[0], ci: cs[1] } : {}), ...(cast && cast.u !== null ? { cast: { g: DUSK, u: cast.u } } : {}), skin: !!c.skin, small: false, giant: false, spin: 0, flash: 0 });
   }
-  // Dec 12 (Adrian: Calli forgot her; "quite funny on a serious matter"): Mae drops feet first out of a door Calli draws flat across the
-  // ceiling, tips back as she falls, lands flat on her back, lies there a beat, and gets up. Turned about a point that sinks to the floor
-  // as she goes flat, so lying she rests on the tiles.
+  // Where Kalpe's far hand holds the case's handle, beside him (his units, facing right).
+  const CASE_HAND = [-3, -14];
+  // Dec 12 (Adrian: Calli forgot her; "quite funny on a serious matter"): Mae drops feet first out of a door Calli puts on the ceiling.
+  // Dec 12, last (Adrian: "that Mae falling on the ground" bad; the whole standing sprite was spun and squashed): she's drawn in the game's
+  // own poses. Out of the ink on the game's gravity in its air frames (arms up, legs under), tipping back as she drops (her body leans
+  // back, her legs come forward: no spinning sprite); down on her seat in the hard landing's give, thrown back flat onto her elbows, a
+  // bounce, dazed (spiral eyes, the game's stun); sits up rubbing her head; up off one knee the way the game gets up (crouch). Mine.
   // Under the ceiling's beam (stills, Dec 12: at -222 it floated on the brick below it).
-  const CEIL_Y = -125;
-  // How open the ceiling door is, ms into the fall's beat.
-  const ceilK = (age) => ease(span(age, 0, FALL.open)) * (1 - ease(span(age, FALL.shut, FALL.shut + 600)));
+  const CEIL_Y = -CEIL_DROP;
+  // Her poses, facing right (Calli), feet at 0, her body's units.
+  const SEATED = { ...stand(), hy: -6.5, lean: -0.45, feet: [{ x: 13, y: 0, ang: -0.3, st: true }, { x: 9, y: 0, ang: -0.1, st: true }], arms: [[0, 0.8], [1.7, 0.9]], pist: [2.0, 0.92, 0], free: true, hands: ['open', 'open'], face: 'hurt' };
+  const SPRAWL = { ...stand(), hy: -3.5, lean: -1.22, tilt: -0.08, feet: [{ x: 12, y: -0.5, ang: -0.5, st: false }, { x: 17, y: -1.2, ang: -0.3, st: false }], arms: [[0, 0.8], [-0.7, 0.65]], pist: [-0.59, 0.65, 0], free: true, hands: ['open', 'open'], face: 'ko' };
+  const SITUP = { ...stand(), hy: -3.5, lean: -0.22, feet: [{ x: 13, y: 0, ang: -0.3, st: true }, { x: 9, y: 0, ang: 0, st: true }], arms: [[0, 0.8], [-0.5, 0.9]], pist: [2.65, 0.93, 0], free: true, hands: ['open', 'open'], face: 'hurt' };
+  // The last frame of her fall, s 0-1 through it.
+  function fallPose(s, vy) {
+    const P = ST('air', Math.max(0, Math.min(6, Math.round((vy / 30 + 9) / 3))));
+    const k = s * s;
+    return { ...P, lean: mix(0.08, -0.55, k), feet: P.feet.map((f) => ({ ...f, x: f.x + 7 * k, y: f.y - 3 * k })), face: 'surprised', hands: ['open', 'open'], free: true };
+  }
+  function maePose(age, now) {
+    if (age < FALL.land) {
+      const t = (age - FALL.drop) / 1000;
+      const vy = MAE_V0 + GRAV * t;
+      return { P: fallPose(t / FALL_T, vy), y: F + CEIL_Y + 2 + MAE_V0 * t + (GRAV * t * t) / 2 };
+    }
+    const end = fallPose(1, MAE_V0 + GRAV * FALL_T);
+    let P;
+    if (age < FALL.seat) P = mixPose(end, SEATED, ease(span(age, FALL.land, FALL.seat)));
+    else if (age < FALL.flat) P = mixPose(SEATED, SPRAWL, ease(span(age, FALL.seat, FALL.flat)));
+    else if (age < FALL.sit) {
+      // The bounce off her back, then winded, breathing.
+      const b = Math.sin(Math.PI * span(age, FALL.flat, FALL.flat + 180)) * 2.2;
+      P = { ...SPRAWL, hy: SPRAWL.hy - b + Math.sin(now / 380) * 0.3, face: age < FALL.flat + 700 ? 'ko' : 'hurt' };
+    } else if (age < FALL.sat) P = mixPose(SPRAWL, SITUP, ease(span(age, FALL.sit, FALL.sat)));
+    else if (age < FALL.rise) P = { ...SITUP, pist: [SITUP.pist[0] + Math.sin(now / 110) * 0.12, SITUP.pist[1], 0] };
+    else if (age < FALL.stood) {
+      const u = span(age, FALL.rise, FALL.stood);
+      P = u < 0.45 ? mixPose(SITUP, ST('crouch', 0), ease(u / 0.45)) : ST('crouch', 7 * ease((u - 0.45) / 0.55));
+      P = { ...P, face: 'focus' };
+    } else P = stand();
+    return { P: { ...P, face: P.face ?? 'hurt' }, y: F };
+  }
+  // The ceiling door's shape, ms into the fall's beat: Calli's stream reaches the ceiling and the ink spreads along it (w), then the door
+  // springs open (h, past full and back); shutting, it closes to a seam and the seam draws in. Mine.
+  function ceilShape(age) {
+    let w = ease(span(age, 200, 520));
+    let h = w > 0 ? Math.max(0.12, springOpen(age - 360)) : 0;
+    const s = age - FALL.shut;
+    if (s > 0) {
+      h = Math.max(0.1, h * (1 - ease(span(s, 0, 220))));
+      w *= 1 - ease(span(s, 150, 560));
+    }
+    return w > 0.01 ? { w, h, ring: span(age, 360, 1100) } : null;
+  }
+  const ceilK = (age) => {
+    const S = ceilShape(age);
+    return S ? S.w * Math.min(1, S.h) : 0;
+  };
   // Dec 12 (Adrian: "a subtle bluish glow, magical", the way the door faces): over the room's light, each open door lights what it faces.
-  // The ceiling one shines down in a soft cone onto the tiles; the standing ones spill round their face and pool on the floor at their foot.
+  // The ceiling one a soft column down onto the tiles (Dec 12, last: the lamp cone read as a ceiling lamp); the standing ones spill round
+  // their face and pool on the floor at their foot.
   function portalLight(g, now) {
     const i = L();
     if (i === N.fall) {
@@ -655,9 +822,9 @@ export function createCage(road, hooks) {
       if (k > 0.01) {
         const x = X(MAE_DROP_X);
         const top = F + CEIL_Y;
-        lampBeam(g, x, top + 4, F - top - 4, 0.15 * k, now, 0, 0.3, '110,140,235', '170,195,255');
-        glow(g, '100,130,230', x, F - 2, 74, 0.17 * k, 10);
-        glow(g, '120,150,240', x, top + 6, 56, 0.16 * k, 16);
+        glow(g, '100,130,230', x, (top + F) / 2, 30, 0.07 * k, (F - top) / 2);
+        glow(g, '100,130,230', x, F - 2, 64, 0.15 * k, 9);
+        glow(g, '120,150,240', x, top + 6, 48, 0.15 * k, 12);
       }
     }
     doors.forEach((d) => {
@@ -672,49 +839,40 @@ export function createCage(road, hooks) {
     const x = c.x;
     const top = F + CEIL_Y;
     if (age >= FALL.drop) {
-      const t = Math.min(age, FALL.land) - FALL.drop;
-      const feet = Math.min(F, top - 40 + 0.00045 * t * t);
-      let rot;
-      let piv;
-      let sq = 1;
-      // Facing right (Calli), so tipping back is turning left (negative).
-      if (age < FALL.land) (rot = -1.3 * ease(clamp01(t / (FALL.land - FALL.drop)))), (piv = feet - 26);
-      else {
-        const flat = Math.PI / 2;
-        const lie = mix(-1.3, -flat, clamp01((age - FALL.land) / 80));
-        // Winded flat, a twitch; rolled up to sitting (leaning back on a hand); a breath; up off a crouch, the last bit slower.
-        const sit = ease(span(age, FALL.sit, FALL.sat));
-        const rise = span(age, FALL.rise, FALL.stood);
-        const r2 = 1 - (1 - rise) * (1 - rise);
-        rot = mix(mix(lie, -0.42, sit), 0, r2) + (age < FALL.sit ? Math.sin((age - FALL.land) / 90) * 0.02 * (1 - span(age, FALL.land, FALL.land + 500)) : 0);
-        piv = F - mix(mix(8, 15, sit), 26, r2);
-        sq = mix(mix(1, 0.8, sit), 1, ease(rise));
-      }
+      const m = maePose(age, now);
       g.save();
-      // Out of the door's ink: nothing of her above it, nor below the tiles (her hair hangs when she lies flat).
-      g.beginPath();
-      g.rect(x - 120, top, 240, F - top + 2);
-      g.clip();
-      g.translate(x, piv);
-      g.rotate(rot);
-      // Crouched while she sits and rises: squashed from her feet.
-      g.translate(0, 26);
-      g.scale(1 / Math.sqrt(sq), sq);
-      g.translate(0, -26);
-      stampHero(g, { hero: c.hero, color: c.color, x: 0, y: 26, f: 1, vx: 0, ground: age >= FALL.land, t: now, gun: PISTOL, noGun: true, alpha: 1, label: '', skin: false, small: false, giant: false, spin: 0, flash: 0 });
+      // Out of the door's ink: nothing of her above it.
+      if (age < FALL.land + 200) {
+        g.beginPath();
+        g.rect(x - 120, top, 240, F - top + 30);
+        g.clip();
+      }
+      drawHero(g, { id: c.id, hero: c.hero, color: c.color, x, y: m.y, f: 1, vx: 0, t: now, gun: PISTOL, noGun: true, alpha: 1, label: '', pose: m.P });
       g.restore();
+      // The ink lets go of her: it sags after her feet, then snaps back up into the door.
+      const su = span(age, FALL.drop, FALL.drop + 240);
+      if (su > 0 && su < 1) {
+        const sag = Math.sin(Math.PI * su) * 20 * (1 - su * 0.4);
+        g.fillStyle = '#04050b';
+        g.beginPath();
+        g.moveTo(x - 13, top);
+        g.quadraticCurveTo(x - 7, top + sag, x, top + sag + 2);
+        g.quadraticCurveTo(x + 7, top + sag, x + 13, top);
+        g.closePath();
+        g.fill();
+      }
     }
-    // The door: a flat ragged oval of ink on the ceiling, a cold lit rim (it's black on a dark ceiling otherwise), a few drips. Its light
-    // down onto the floor is portalLight's, over the room's light.
-    const k = ceilK(age);
-    if (k <= 0.01) return;
-    const rx = 34 * k;
-    const ry = 8 * k;
-    glow(g, '90,120,210', x, top + 4, rx * 1.6, 0.35 * k, 16);
+    // The door: a flat ragged oval of ink on the ceiling, a cold lit rim (it's black on a dark ceiling otherwise), drops gathering on its
+    // underside. Its light down onto the floor is portalLight's, over the room's light.
+    const S = ceilShape(age);
+    if (!S) return;
+    const rx = 34 * S.w;
+    const ry = 8 * S.h;
+    glow(g, '90,120,210', x, top + 4, rx * 1.6, 0.3 * S.w, 14);
     g.beginPath();
     for (let n = 0; n <= 40; n++) {
       const a = (n / 40) * Math.PI * 2;
-      const rr = 1 + 0.08 * Math.sin(a * 5 + now / 260) + 0.05 * Math.sin(a * 11 - now / 410);
+      const rr = 1 + 0.07 * Math.sin(a * 5 + now / 260) + 0.04 * Math.sin(a * 11 - now / 410);
       const px = x + Math.cos(a) * rx * rr;
       const py = top + Math.sin(a) * ry * rr;
       n ? g.lineTo(px, py) : g.moveTo(px, py);
@@ -722,12 +880,30 @@ export function createCage(road, hooks) {
     g.closePath();
     g.fillStyle = '#03040a';
     g.fill();
-    g.strokeStyle = 'rgba(110,140,220,.45)';
+    g.strokeStyle = 'rgba(120,150,230,.5)';
     g.lineWidth = 0.8;
     g.stroke();
-    for (let n = 0; n < 4; n++) {
-      const u = (now / 700 + n * 0.27) % 1;
-      oval(g, '#05060c', x + (n - 1.5) * rx * 0.45, top + ry + u * u * 60, 0.6, 1);
+    // One ripple out along the ceiling as it springs open.
+    if (S.ring > 0 && S.ring < 1) {
+      const r = 1 - (1 - S.ring) * (1 - S.ring);
+      g.strokeStyle = `rgba(120,150,230,${(0.28 * (1 - S.ring)).toFixed(3)})`;
+      g.beginPath();
+      g.ellipse(x, top, rx + 34 * r, ry + 5 * r, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    // Three drops swelling on its underside and letting go: each a little teardrop that stretches, then is gone (no falling dots).
+    g.fillStyle = '#05060c';
+    for (let n = 0; n < 3; n++) {
+      const u = (now / 1300 + n * 0.37) % 1;
+      const len = (1.5 + 4.5 * u * u) * S.h;
+      const dx = x + (n - 1) * rx * 0.5;
+      const y0 = top + ry * 0.8 * Math.sqrt(Math.max(0, 1 - ((dx - x) / (rx || 1)) ** 2));
+      g.beginPath();
+      g.moveTo(dx - 1.1, y0);
+      g.quadraticCurveTo(dx - 1.3, y0 + len * 0.7, dx, y0 + len);
+      g.quadraticCurveTo(dx + 1.3, y0 + len * 0.7, dx + 1.1, y0);
+      g.closePath();
+      g.fill();
     }
   }
   // Someone part way through a door: drawn into a layer of their own (with what they carry), then laid through the ink (raid.js).
@@ -746,7 +922,6 @@ export function createCage(road, hooks) {
     h.clearRect(0, 0, fig.W, fig.H);
     h.setTransform(R, 0, 0, R, -fig.box[0] * R, -fig.box[1] * R);
     drawPerson(h, { ...c, a: 1 }, now);
-    if (k === 'kalpe' && caseWith === 'kalpe') drawCase(h, c.x + c.f * 8, c.y - 12);
     // Its shape in ink, for the ink creeping over it.
     const s = fig.C.getContext('2d');
     s.setTransform(1, 0, 0, 1, 0, 0);
@@ -761,10 +936,39 @@ export function createCage(road, hooks) {
   }
   function drawDoors(g, now) {
     doors.forEach((d, n) => {
-      const k = doorK(d, now);
-      if (k <= 0.01) return;
-      const D = [X(d.x), F - 34];
-      inkDoor(g, D[0], D[1], k, now, F);
+      const S = doorShape(d, now);
+      if (!S) return;
+      const x = X(d.x);
+      // The pool on the tiles, its near edge catching the cold light.
+      g.save();
+      g.globalAlpha = 0.9;
+      g.fillStyle = '#04050b';
+      g.beginPath();
+      g.ellipse(x, F - 0.6, 22 * S.pool, 2.6 * S.pool, 0, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 0.35 * S.pool;
+      g.strokeStyle = '#8aa6ff';
+      g.lineWidth = 0.6;
+      g.beginPath();
+      g.ellipse(x, F - 0.6, 22 * S.pool, 2.6 * S.pool, 0, 0.15, Math.PI - 0.15);
+      g.stroke();
+      // One ripple out over the tiles as it springs open.
+      if (S.ring > 0 && S.ring < 1) {
+        const r = 1 - (1 - S.ring) * (1 - S.ring);
+        g.globalAlpha = 0.3 * (1 - S.ring);
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.ellipse(x, F - 0.6, 22 + 40 * r, 2.6 + 4.4 * r, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.restore();
+      // Its sound with its spring open (the rise's own sound went with the pool).
+      if (S.ring > 0) once(`spring${n}${d.at}`, () => play('whoomph'));
+      if (S.k <= 0.01) return;
+      // Risen out of the pool: its foot stays on the floor as it grows.
+      const ry = 34 * Math.min(1, S.k * 1.3);
+      const D = [x, F - 34];
+      inkDoor(g, x, F - ry, S.k, now, F, S.w);
       doorStir(g, Object.values(crew).filter((c) => c.door === n && c.p > 0 && c.p < 1).map((c) => [c.p, -1]), now, D);
     });
   }
@@ -916,7 +1120,6 @@ export function createCage(road, hooks) {
     const k = crew.kalpe;
     // The case: on the table by the drill bits, then in Kalpe's hand by the handle, then through Calli's door with him (throughDoor).
     // (On the table it's drawn before the people: drawKennel. Dec 12: it was drawn over everyone walking past the table.)
-    if (caseWith === 'kalpe' && k.a > 0.05 && k.p <= 0) drawCase(g, k.x + k.f * 8, k.y - 12);
     // Your pistol on the rack's pegs, till William takes it off them.
     if (gunWith === 'rack') {
       g.fillStyle = '#121212';
@@ -929,85 +1132,172 @@ export function createCage(road, hooks) {
       g.globalAlpha = 1;
     }
     // Dec 12, later (Adrian: William with the hose "looks like he is peeing"): no hose; the reel stays on the wall.
-    // Kalpe's katana, out of his own fist (his hand is put there by drawPerson, `grip`).
-    if (grip.on && k.a > 0.05 && k.p <= 0) {
-      g.globalAlpha = k.a;
-      blade(g, k.x + k.f * grip.x, k.y + grip.y, k.f > 0 ? grip.a : Math.PI - grip.a);
-      g.globalAlpha = 1;
-    }
+    // Kalpe's katana and the case are drawn with him (drawPerson), so they go through Calli's door with him.
   }
   // Where Kalpe holds his katana, in his own units (facing right, feet at 0): his near hand and the blade's angle; his far hand on the hilt
   // behind it, two-handed. At The Boss's throat, up at you, held low, raised back at your bars, up at you again from Calli's door.
   // Eased toward each line's hold (Dec 12, Adrian: "make sure it's smooth"; it snapped line to line), never stretched past an arm.
-  const grip = { on: false, x: 10, y: -19, a: 1.15, t: 0 };
+  // Dec 12, last (Adrian: "physics ... on the pointing sword animation"): the hand on a spring with a little give (it overshoots a touch
+  // and settles, the weight of the steel), and the blade on a softer one behind the hand, so a point swings through and comes back to
+  // rest; and it stays in his hand through the hop, the boom, the case and Calli's door (it popped back into the scabbard at each).
+  const grip = { on: false, x: 10, y: -19, a: 1.15, vx: 0, vy: 0, va: 0, t: 0 };
+  const HAND_W = 15;
+  const HAND_Z = 0.62;
+  const BLADE_W = 11;
+  const BLADE_Z = 0.48;
   function gripTarget(now) {
     const i = L();
     const k = crew.kalpe;
-    if (k.a <= 0.05 || k.p > 0 || k.hop || i < 0 || i >= N.boom && i !== N.finish) return null;
+    if (i < 0 || k.gone || (k.a <= 0.05 && k.p <= 0)) return null;
     const toward = (hx, hy, tx, ty) => Math.atan2(ty - (k.y + hy), (tx - k.x) * k.f - hx);
+    // Mid-hop, ready and low; at a door's ink, as he walks in.
+    if (k.hop || k.p > 0) return [9, -20, 1.05];
     if (i === N.noUse || i === N.breathing) return [13, -25, toward(13, -25, X(KB.chair) + 8, F - 27)];
-    if (i >= N.who && i <= N.chased) return [11, -29, toward(11, -29, cell.x, F - 110)];
+    // Pointed up at you: the arm well out, the blade along it.
+    if (i >= N.who && i <= N.chased) return [14, -30, toward(14, -30, cell.x, F - 110)];
     if (i === N.laugh || i === N.soIt) return [10, -21, 0.9];
     if (i === N.shooter) {
       const u = ease(span(now - lineAt, 1200, 1700));
       return [mix(10, 5, u), mix(-21, -35, u), mix(0.9, -2.3, u)];
     }
-    if (i === N.finish) return [11, -29, -0.75];
+    if (i === N.finish) return [14, -30, toward(14, -30, cell.x, F - 110)];
+    // After the boom: low and ready, one-handed once he has the case.
+    if (i >= N.boom) return [11, -21, 0.85];
     return [9, -19, 1.15];
   }
-  // Calli casting a door (Dec 12): how far her hands are up (k), where they are (reach, her own units: far hand, near hand), a little
-  // tremble while she holds it. Mae's: from 0.7 s into "Oh, wait." (turned round at 0.6 s), held while the door opens and Mae drops,
-  // lowered once she's out; aimed up and back at the ceiling door. The way out: up as she turns on "ourselves", the door opening at
-  // CAST.door, down as she sets off; aimed low ahead at it.
+  // Calli's summons (Dec 12, last; Adrian: "portal summoning (fix all those special effects)"; the hands thrust out with dots between them
+  // and the door read as a toy): her own move from the fight, Ink Tide (casts.js DUSK: the palm pressed flat to the floor, ink out of it,
+  // swept up). She holds the palm down while the ink runs out over the tiles to where the door will be; the sweep up raises the door (or,
+  // for Mae's, sends a thin stream of it up to the ceiling, where it spreads). u the cast's 0-1; ink 0-1 how far it has run; rise 0-1 the
+  // stream up; fade the ink going back into the door's pool. Mine.
+  const PALM = 0.55;
   function castOf(now) {
     const i = L();
     const age = now - lineAt;
     const c = crew.calli;
     if (c.a <= 0.05 || c.p > 0) return null;
-    let k = 0;
+    let u;
+    let ink;
+    let rise = 0;
+    let fade = 1;
     let up = true;
-    if (i === N.wait) k = ease(span(age, CAST.up[0], CAST.up[1]));
-    else if (i === N.fall) k = 1 - ease(span(age, FALL.drop + 300, FALL.drop + 800));
-    else if (i === N.ourselves) (k = ease(span(age, 150, 550)) * (1 - ease(span(age, CAST.door + 900, CAST.door + 1400)))), (up = false);
-    if (k <= 0) return null;
-    const rest = [[-10, -15], [7.4, -16.6]];
-    // At full reach out in front of her chest, below her big round head, so they read as hands thrust at the door (stills: any higher
-    // and they sat on her face).
-    const aim = up ? [[15, -29], [17, -26]] : [[15, -22], [17, -19]];
-    const w = Math.sin(now / 55) * 0.6 * k;
-    const reach = rest.map(([x, y], n) => [mix(x, aim[n][0], k) + w * (n ? 1 : -1), mix(y, aim[n][1], k) + w]);
-    return { k, reach, up };
+    if (i === N.wait) {
+      const a = age - CAST.down;
+      u = PALM * ease(span(a, 0, 280));
+      ink = ease(span(a, 280, 900));
+    } else if (i === N.fall) {
+      u = mix(PALM, 1, ease(span(age, 0, 260)));
+      ink = 1;
+      rise = span(age, 40, 380);
+      fade = 1 - ease(span(age, 260, 900));
+    } else if (i === N.ourselves) {
+      up = false;
+      u = age < CAST.door ? PALM * ease(span(age, 120, 400)) : mix(PALM, 1, ease(span(age, CAST.door, CAST.door + 260)));
+      ink = ease(span(age, 380, CAST.door));
+      fade = 1 - ease(span(age, CAST.door + 150, CAST.door + 800));
+    } else return null;
+    if (u <= 0.001 && ink <= 0) return null;
+    const palm = [c.x + c.f * 18, F - 1];
+    const to = up ? X(MAE_DROP_X) : X(OUT_X);
+    return { u: u >= 0.999 ? null : u, ink, rise, fade, up, palm, to };
   }
-  // Her hands lit cold while she casts, and ink motes drawn off them toward the door.
+  // The ink on the floor (drawn with the doors, before the bodies): a thin tongue from her palm to the door's spot, tapering, its edge
+  // catching the cold light; for Mae's door a thin stream up from its head to the ceiling. Flat fills, few parts (no motes, no dots).
+  function castInk(g, now) {
+    const cast = castOf(now);
+    if (!cast || cast.ink <= 0 || cast.fade <= 0.01) return;
+    const [px, py] = cast.palm;
+    const head = mix(px, cast.to, cast.ink);
+    const n = 18;
+    const pts = [];
+    for (let j = 0; j <= n; j++) {
+      const u = j / n;
+      const x = mix(px, head, u);
+      // Thick at the palm, thinner along, a round head; it shrinks back into the door's pool as it fades.
+      const w = (2.4 - 1.1 * u) * cast.fade * (u > 0.92 ? Math.sqrt(Math.max(0, (1 - u) / 0.08)) * 0.6 + 0.4 : 1);
+      pts.push([x, py + Math.sin(x / 9 + now / 600) * 0.35, w]);
+    }
+    g.save();
+    g.globalAlpha = 0.92;
+    g.fillStyle = '#04050b';
+    g.beginPath();
+    pts.forEach(([x, y, w], j) => (j ? g.lineTo(x, y - w * 0.5) : g.moveTo(x, y - w * 0.5)));
+    for (let j = n; j >= 0; j--) g.lineTo(pts[j][0], pts[j][1] + w2(pts[j][2]));
+    g.closePath();
+    g.fill();
+    g.globalAlpha = 0.4 * cast.fade;
+    g.strokeStyle = '#8aa6ff';
+    g.lineWidth = 0.6;
+    g.beginPath();
+    pts.forEach(([x, y, w], j) => (j ? g.lineTo(x, y - w * 0.5) : g.moveTo(x, y - w * 0.5)));
+    g.stroke();
+    // Up to the ceiling door from the ink's head (Dec 12, last: a full-height line read as a pole): a short slug of ink that whips up,
+    // its tail wavering and thinning behind it, the tail drawn up after the head, the whole of it gone into the door.
+    if (cast.up && cast.rise > 0 && cast.rise < 1) {
+      const top = F + CEIL_Y;
+      const head = mix(py, top, ease(clamp01(cast.rise / 0.55)));
+      const tail = mix(py, top, ease(clamp01((cast.rise - 0.2) / 0.8)));
+      const len = head - tail;
+      if (len < -1) {
+        const m = 14;
+        const L = [];
+        const R = [];
+        for (let j = 0; j <= m; j++) {
+          const u = j / m;
+          const y = mix(tail, head, u);
+          const w = 0.3 + 1.9 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.15)) * (0.35 + 0.65 * u);
+          const sway = Math.sin(y / 11 + now / 90) * 2.2 * (1 - u);
+          L.push([cast.to + sway - w, y]);
+          R.push([cast.to + sway + w, y]);
+        }
+        g.globalAlpha = 0.92;
+        g.fillStyle = '#04050b';
+        g.beginPath();
+        L.forEach(([x, y], j) => (j ? g.lineTo(x, y) : g.moveTo(x, y)));
+        for (let j = m; j >= 0; j--) g.lineTo(R[j][0], R[j][1]);
+        g.closePath();
+        g.fill();
+        g.globalAlpha = 0.4;
+        g.strokeStyle = '#8aa6ff';
+        g.lineWidth = 0.5;
+        g.beginPath();
+        R.forEach(([x, y], j) => (j ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+  const w2 = (w) => w * 0.5;
+  // Over the room's light: a faint cold light where her palm meets the floor and at the ink's head, while it runs.
   function castLight(g, now) {
     const cast = castOf(now);
     if (!cast) return;
-    const c = crew.calli;
-    const to = cast.up ? [X(MAE_DROP_X), F + CEIL_Y] : [X(OUT_X), F - 34];
-    for (const [hx, hy] of cast.reach) {
-      const x = c.x + c.f * hx;
-      const y = c.y + hy;
-      glow(g, '120,150,240', x, y, 6, 0.55 * cast.k);
-      for (let n = 0; n < 4; n++) {
-        const u = ((now / 700 + n / 4 + hx * 0.01) % 1 + 1) % 1;
-        g.fillStyle = `rgba(150,180,255,${(0.55 * cast.k * Math.sin(u * Math.PI)).toFixed(3)})`;
-        g.beginPath();
-        g.arc(mix(x, to[0], u) + Math.sin(u * 9 + n) * 3, mix(y, to[1], u) - Math.sin(u * Math.PI) * 10, 1.1, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
+    const held = cast.u === null ? 0 : Math.min(1, cast.u / PALM);
+    if (held > 0.05) glow(g, '120,150,240', cast.palm[0], cast.palm[1] - 2, 12, 0.22 * held * cast.fade, 5);
+    if (cast.ink > 0 && cast.ink < 1) glow(g, '120,150,240', mix(cast.palm[0], cast.to, cast.ink), cast.palm[1] - 1, 10, 0.18, 4);
   }
   function stepGrip(now) {
     const want = gripTarget(now);
-    const dt = Math.min(60, Math.max(0, now - grip.t));
+    const dt = Math.min(0.06, Math.max(0, (now - grip.t) / 1000));
     grip.t = now;
     if (!want) return void (grip.on = false);
-    if (!grip.on) [grip.x, grip.y, grip.a] = want;
-    const e = 1 - Math.exp(-dt / 170);
-    grip.x += (want[0] - grip.x) * e;
-    grip.y += (want[1] - grip.y) * e;
-    grip.a += Math.atan2(Math.sin(want[2] - grip.a), Math.cos(want[2] - grip.a)) * e;
+    if (!grip.on) Object.assign(grip, { x: want[0], y: want[1], a: want[2], vx: 0, vy: 0, va: 0 });
     grip.on = true;
+    // Small steps, so a slow frame can't kick it.
+    const n = Math.max(1, Math.ceil(dt / 0.008));
+    const h = dt / n;
+    const da = Math.atan2(Math.sin(want[2] - grip.a), Math.cos(want[2] - grip.a));
+    const a0 = grip.a + da;
+    for (let s = 0; s < n; s++) {
+      grip.vx += (HAND_W * HAND_W * (want[0] - grip.x) - 2 * HAND_Z * HAND_W * grip.vx) * h;
+      grip.vy += (HAND_W * HAND_W * (want[1] - grip.y) - 2 * HAND_Z * HAND_W * grip.vy) * h;
+      // The blade trails the hand: the hand's sweep across it pulls it back a little.
+      const drag = (grip.vy * Math.cos(grip.a) - grip.vx * Math.sin(grip.a)) * 0.004;
+      grip.va += (BLADE_W * BLADE_W * (a0 - grip.a) - 2 * BLADE_Z * BLADE_W * grip.va - drag * BLADE_W * BLADE_W) * h;
+      grip.x += grip.vx * h;
+      grip.y += grip.vy * h;
+      grip.a += grip.va * h;
+    }
   }
 
   // ---------- Greg (Dec 9, Adrian: on "Greg, stay" walk him to the right of your cage, by the tank; when you smash it he reacts) ----------
@@ -1723,6 +2013,7 @@ export function createCage(road, hooks) {
     if (caseWith === 'table') drawCase(g, X(KB.table) - 8, F - 38);
     drawBoss(g, now);
     drawDoors(g, now);
+    castInk(g, now);
     stepGrip(now);
     // The blast makes everyone flinch: a quick duck from the feet, back up (Dec 12).
     const duck = hangKick > -1e8 ? Math.sin(span(now - hangKick, 0, 420) * Math.PI) * 0.07 : 0;
@@ -1868,7 +2159,8 @@ export function createCage(road, hooks) {
         b.y += b.vy * k;
         b.life -= k;
         // On the floor they stop (Dec 9: they fell through it). The cell's floor is the only one they reach.
-        if (caughtAt !== null && b.y > cell.y - 1 && Math.abs(b.x - cell.x) < 700) (b.y = cell.y - 1), (b.vy = 0), (b.vx *= 0.6);
+        // and fade out quick (Dec 12: left lying they read as a row of dots on the tiles).
+        if (caughtAt !== null && b.y > cell.y - 1 && Math.abs(b.x - cell.x) < 700) (b.y = cell.y - 1), (b.vy = 0), (b.vx *= 0.6), (b.life = Math.min(b.life, 10));
       }
       for (let i = bits.length - 1; i >= 0; i--) if (bits[i].life <= 0) bits.splice(i, 1);
       if (caughtAt !== null && mode !== 'idle') {
@@ -2088,30 +2380,15 @@ export function createCage(road, hooks) {
       if (ripped) {
         // Thrown clear: over and over through the air, the roll along the floor, up off a crouch.
         const p = youOut(now);
+        // In the game's frames (youOut): turned about your hips only while you're thrown.
         g.save();
-        if (p.landed) {
-          g.translate(p.x, p.y);
-          g.scale(1 / Math.sqrt(p.sq), p.sq);
-          stampHero(g, { ...o, label: '', x: 0, y: 0, f: 1, vx: 0, ground: true, noGun: true, alpha: 1 });
-        } else {
-          g.translate(p.x, p.y - 18);
-          g.rotate(p.rot);
-          g.scale(1, p.sq);
-          stampHero(g, { ...o, label: '', x: 0, y: 18, f: 1, vx: 0, ground: false, noGun: true, alpha: 1 });
-        }
+        g.translate(p.x, p.y - 17);
+        g.rotate(p.rot);
+        stampHero(g, { ...o, label: '', x: 0, y: 17, f: 1, vx: 0, vy: p.vy / 30, ground: !!down, noGun: true, alpha: 1, ...(p.landed ? {} : { cs: p.cs, ci: p.ci }) });
         g.restore();
         return true;
       }
       const c = rig.pose();
-      const cx = c.x + Math.sin(c.rot) * (CAGE_H / 2);
-      const cy = c.y - Math.cos(c.rot) * (CAGE_H / 2);
-      // Lamplight behind him, or his dark kit is lost against the wall (flat rings: no gradient a frame).
-      g.fillStyle = 'rgba(255,212,138,.14)';
-      for (const r of [58, 46, 34, 24]) {
-        g.beginPath();
-        g.ellipse(cx, cy, r * 0.82, r, 0, 0, Math.PI * 2);
-        g.fill();
-      }
       // The cage's back, you, its front, all turned together. You walk its floor (the rig's: where you stand, how fast), lean into the bars
       // when you shove them, and buckle a little on a hit; facing The Boss while they talk, then the way you last walked.
       g.save();
@@ -2119,8 +2396,16 @@ export function createCage(road, hooks) {
       g.rotate(c.rot);
       stamp(g, cageSprite(0), 0, 0);
       g.save();
-      g.translate(c.you.s, -4);
+      // Dec 12 (Adrian: "my head gets out of the cage"): never drawn past its bars (its inside, the box's depth included), kept in from
+      // its side walls, and leaning into the bars about your head, not your feet (from your feet, the lean put your head through them).
+      g.beginPath();
+      g.rect(-CAGE_W / 2 + 2, -CAGE_H - 12, CAGE_W + 9, CAGE_H + 18);
+      g.clip();
+      const side = CAGE_W / 2 - 15;
+      g.translate(Math.max(-side, Math.min(side, c.you.s)), -4);
+      g.translate(0, -44);
       g.rotate(brace * 0.2 * (Math.sign(c.you.s) || face));
+      g.translate(0, 44);
       const squash = 1 - Math.min(0.12, jolt * 0.006);
       g.scale(2 - squash, squash);
       stampHero(g, { ...o, label: '', x: 0, y: 0, f: face, vx: Math.abs(c.you.v) > 10 ? c.you.v / 60 : 0, ground: true, noGun: true, alpha: 1 });
@@ -2132,7 +2417,7 @@ export function createCage(road, hooks) {
       g.globalAlpha = 1;
       // The bars he's been thrown against: bent out, more with every hit.
       for (let i = 0; i < hits; i++) {
-        const y = -67 + i * 20;
+        const y = -67 + (i * 60) / (HITS - 1);
         for (const [col, w] of [['#0c0b0a', 5], ['#8a9096', 2.4]]) {
           g.strokeStyle = col;
           g.lineWidth = w;

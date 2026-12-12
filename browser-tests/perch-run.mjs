@@ -12,7 +12,7 @@ const ctx = new Proxy({}, {
     if (k === 'createRadialGradient' || k === 'createLinearGradient' || k === 'createPattern') return (...a) => (bad(k, a), { addColorStop: noop });
     if (k === 'createImageData') return (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
     if (k === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(1, w * h) * 4) });
-    if (k === 'canvas') return { width: 100, height: 100 };
+    if (k === 'canvas') return { width: 100, height: 100, getContext: () => ctx };
     if (['setTransform', 'translate', 'rotate', 'scale', 'drawImage', 'fillRect', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'rect', 'roundRect', 'fillText'].includes(k)) return (...a) => bad(k, a);
     if (k === 'arc' || k === 'ellipse') return (...a) => {
       bad(k, a);
@@ -55,20 +55,22 @@ try {
   fail('bake error:', err);
 }
 console.log('kill pit baked');
-const { perchEntrance, PERCH_T } = await import('../site/perch.js');
+const { perchEntrance, PERCH_T, setPerchFrom } = await import('../site/perch.js');
 // T=1: print the film's table (the moments for its dev stills, &at=ms) and stop.
 if (process.env.T) (console.log(JSON.stringify(PERCH_T)), process.exit(0));
 // Dec 10: the asks are played (Shift, J x5, J, W). `misses` names the asks let run out once each (a croc takes you, it starts again from
 // the chute's mouth); the rest are pressed 400 ms into their ring. Skip at 2 s lands on the mouth ('held'); the whole skip at 9 s.
-const runs = [{ skipAt: null, misses: [] }, { skipAt: null, misses: ['dash', 'cut', 'net', 'up'] }, { skipAt: 2000, misses: [] }, { skipAt: 9000, whole: true, misses: [] }];
+// Dec 12, later: `road`: from Area 7's road on the lip (setPerchFrom), down the scaffold first.
+const runs = [{ skipAt: null, misses: [] }, { skipAt: null, misses: [], road: true }, { skipAt: 1000, misses: [], road: true }, { skipAt: null, misses: ['dash', 'cut', 'net', 'up'] }, { skipAt: 2000, misses: [] }, { skipAt: 9000, whole: true, misses: [] }];
 for (const view of views) {
-  for (const { skipAt, whole, misses } of runs) {
+  for (const { skipAt, whole, misses, road } of runs) {
+    if (road) setPerchFrom({ x: -1800, y: 120, f: 1 });
     const e = perchEntrance({ traps: [[480, 420]] }, 0, 1, noop, false, 'Parcore');
     const you = { hero: 0, color: '#ff5a4d', x: 180, y: 270, f: 1, t: 0, gun: 0 };
     const left = new Set(misses);
     let askSince = null;
     let restarts = 0;
-    let wasT = 0;
+    let wasT = -1e9;
     let now = 1000;
     for (; now < 200000; now += 16) {
       try {
@@ -124,7 +126,7 @@ for (const view of views) {
       e.back(ctx, now);
     }
     if (!e.gone(now)) fail('never gone', '');
-    console.log(`view.l ${view.l} skip ${skipAt}${whole ? ' whole' : ''} misses [${misses}]: ended at ${Math.round((now - 1000) / 1000)} s`);
+    console.log(`view.l ${view.l}${road ? ' road' : ''} skip ${skipAt}${whole ? ' whole' : ''} misses [${misses}]: ended at ${Math.round((now - 1000) / 1000)} s`);
   }
 }
 

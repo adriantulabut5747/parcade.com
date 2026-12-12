@@ -1,9 +1,9 @@
 // Campaign test: node campaign-test.mjs
 // The order, the stops, whether the road can really be crossed under the real movement rules, and every step of a fight from first hit to becoming the boss.
 import assert from 'node:assert/strict';
-import { ALARM_STEPS, CAM_DASH, CAM_SEE, HOUND_SEE, BABY_FLAT, BABY_FLOWN, CRUMBLE_STEPS, DROP_SHAKE, MEND_STEPS, GRAB_REACH, RING_HANG, ROAD_HOOK_CD, ROAD_VANISH, ROAD_VANISH_CD, WATCH_HALF } from './site/campaign.js';
+import { ALARM_STEPS, CAM_DASH, CAM_SEE, HOUND_SEE, BABY_FLAT, BABY_FLOWN, CRUMBLE_STEPS, DROP_SHAKE, MEND_STEPS, GRAB_REACH, RING_HANG, ROAD_HOOK_CD, ROAD_VANISH, ROAD_VANISH_CD, WATCH_HALF, LIP_IN } from './site/campaign.js';
 import { CRAG as RW_CRAG, DESCENT as RW_DESCENT, CLIFF2 as RW_CLIFF2, CLIFF3 as RW_CLIFF3, CLIFF4 as RW_CLIFF4, CLIFF5 as RW_CLIFF5, CROC5 as RW_CROC5, GREEN_CROC as RW_GREEN_CROC, cliffAt as rwCliffAt, BEASTS as BEASTS_RW, CLIFF1 as RW_CLIFF1, FLAGS as RW_FLAGS, HOLE as RW_HOLE, MEN as RW_MEN, RISE_LIFT, RISE_LIP, RISE_WATER, RX, RY, SNARES as RW_SNARES, TRAPS as RW_TRAPS, TRAP_CLEAR, WATER as RW_WATER } from './site/rootmap.js';
-import { GEAR_PEGS, GEAR_STOCK, NOTCHES, RING_START, fits, judgeGears, ringsOpen, turnRings } from './site/lock.js';
+import { GEAR_ANSWER, GEAR_PEGS, GEAR_STOCK, NOTCHES, RING_START, fits, judgeGears, ringsOpen, turnRings } from './site/lock.js';
 import * as HM from './site/homemap.js';
 import * as MH from './site/mechhook.js';
 import { prog as ckProg } from './site/clockmap.js';
@@ -586,7 +586,13 @@ function hop(hero, a, b, platforms = ROADS[0].platforms) {
   assert.ok(!road.shop, 'the lodge is shut');
   assert.ok(!road.platforms.some((f) => f.y >= RW_WATER - 8 && !f.room), 'no wading: every floor is over the water');
   assert.ok(!road.platforms.some((f) => f.x < RW_HOLE[1] && f.x + f.w > RW_HOLE[0] && f.y >= 300), 'nothing low across the pit');
-  assert.ok(road.end < 11600, 'smaller than Larchfall');
+  // Dec 12: on past the ferns along the Kill Pit's lip; later that day (Adrian, for the lag) it ends on the lip, the scaffold filmed.
+  {
+    const lip = road.platforms.find((p) => p.pit);
+    assert.ok(lip && !road.platforms.some((p) => p.wd), 'the lip, no scaffold to walk');
+    assert.ok(road.goal.y === lip.y && road.goal.x > lip.x && road.goal.x < lip.x + lip.w, 'the goal is on the lip');
+    assert.ok(road.blocks[1] <= lip.x + lip.w && road.blocks[1] > road.goal.x, 'a wall at the bluff, past the goal');
+  }
 }
 {
   // Area 9 (Nov 25, Adrian): it starts on Area 8's battlefield, the Kill Pit. Nov 26 (Adrian): Bourbon's stair takes you out of it, up
@@ -792,7 +798,8 @@ for (const road of [DROP_ROAD, DROP_ROAD.then, FIRST_ROAD, EMMAN_CAMP, ...ROADS]
   // `side` floors are off the way through: a plate's gully, a dead end.
   // Area 1's tower (Nov 27): its storeys are dropped down, over the field's start; its own checks are with The Drop's below.
   // Area 7's Rise and five cliffs zigzag (`zig`, Nov 30): walked their own way below.
-  const ordered = road.platforms.filter((p) => !p.off && !p.side && !p.site && !p.ck && !p.zig).sort((a, b) => a.x - b.x);
+  // Area 7's way down Emman's scaffold (Dec 12) doubles back: walked in its own order below.
+  const ordered = road.platforms.filter((p) => !p.off && !p.side && !p.site && !p.ck && !p.zig && !p.wd).sort((a, b) => a.x - b.x);
   for (let i = 1; i < ordered.length; i++) {
     // A `climb` floor needs Bourbon's wall, so no plain jump reaches it. Area 7 checks that both ways below.
     // A `grab` floor (Area 10) is reached only with Rods' hook; its own checks below make sure no jump does it.
@@ -3455,6 +3462,14 @@ function fight(hero = SNIPER, talk = false) {
     const fxs = (kind) => game.fx.filter((f) => f.k === kind);
     return { c, game, me, floors, steps, fxs, S: () => c.state() };
   };
+  // Dec 12 (Adrian: Greg, the pack and the katanas stopped at the head of the hall's stair): back at the hall's flag, out on its floor,
+  // they come down the stair after you and have you.
+  {
+    const u = unit(K.CHECKS[1].x - 240, K.HALL, K.CHECKS[1].x, K.HALL);
+    let did = null;
+    for (let i = 0; i < 400 && !did; i++) did = u.steps(1);
+    assert.ok(did === 'caught' && u.S().dogs.some((d) => d.y === K.HALL), `down the stair after you (${did})`);
+  }
 
   // Dec 3 (Adrian): Greg starts on your right, gets up after a beat, and comes after you; standing still, he has you. No hatch, no pack.
   {
@@ -3557,8 +3572,13 @@ function fight(hero = SNIPER, talk = false) {
     assert.ok(w.S().dogs[0].out > 0, 'a round knocks a dog down');
   }
   // The rocket man: through the door once you're well into the hall; his first rocket blows the west wall in; the dogs stop at the hole.
+  // Dec 12 (Adrian: "delay it, I should see the wall go"; "aim at the floor"): not till you're near it, low over your head, into the floor
+  // at the wall's foot.
   {
     const u = unit(K.ROCKET.trig - 20, K.HALL, K.CHECKS[1].x, K.HALL);
+    u.steps(80);
+    assert.ok(!u.fxs('rocketfire').length && u.S().wallT === null, 'he holds his first till you are near the wall');
+    u.me.x = K.WALL.x + K.ROCKET.first - 10;
     let blown = -1;
     for (let i = 0; i < 160 && blown < 0; i++) {
       u.steps(1);
@@ -3566,6 +3586,8 @@ function fight(hero = SNIPER, talk = false) {
     }
     assert.ok(blown > 0, 'the wall is blown');
     assert.ok(u.fxs('rocketfire').length === 1 && u.fxs('wallblow').length === 1, 'one rocket, one hole');
+    assert.ok(u.fxs('rockethit')[0].y > K.HALL - 20, 'it went off at the floor');
+    assert.ok(!u.fxs('hitbig').length, 'over your head, not into you');
     assert.ok(!u.game.walls.some((w) => w.x === K.WALL.x), 'the way into the shaft is open');
     const d = { id: 9, x: K.WALL.x + 60, y: K.HALL, vx: 0, vy: 0, f: -1, g: true, kind: 1, look: 1, t: 0, near: 0, wake: 0, out: 0, spill: 0 };
     u.S().dogs.push(d);
@@ -3638,12 +3660,14 @@ function fight(hero = SNIPER, talk = false) {
       u.steps = (n, keys = 0) => steps(n, (i) => ((u.S().dogs.length = 0), typeof keys === 'function' ? keys(i) : keys));
       return u;
     };
+    // Dec 12 (Adrian: "flatten the area, even if I didn't jump, I tripped and still got in"): standing on the roof, the dock plate's lip
+    // takes your feet: thrown in face down, flat a beat, up, and you play on.
     const u = ride();
-    assert.equal(u.steps(K.WINDOW.after + 300), 'fall6', 'standing on the roof, the window\'s wall has you');
+    for (let n = 0; n < K.WINDOW.after + 300 && !u.S().done; n++) assert.equal(u.steps(1), null, 'no fall at the mouth');
     assert.ok(u.fxs('trainhorn').length === 1, 'the train whistles first');
-    // Dec 9 (Adrian): caught with the window on you, you're back on your car and the window is pushed back to its full distance.
-    assert.ok(u.S().portal - u.me.x >= K.WINDOW.ahead - 1, `the window pushed back out (${u.S().portal - u.me.x})`);
-    assert.equal(u.S().rideT !== null && !u.S().done, true, 'still riding');
+    assert.ok(u.S().done && u.me.g && u.me.y === K.SILL && u.me.ro === 3, `tripped in, face down on the floor (${u.me.y}, ${u.me.ro})`);
+    u.steps(K.TRIP.lie + K.TRIP.rise + 2);
+    assert.ok(u.me.ro === 0 && u.me.y === K.SILL, 'and up again inside');
     const v = ride();
     v.steps(K.WINDOW.after - 1);
     let did = null;
@@ -3654,20 +3678,31 @@ function fight(hero = SNIPER, talk = false) {
       did = v.steps(1);
     }
     assert.ok(did === null && v.S().done, 'through the window and in: the train stops and you play on');
-    assert.ok(v.fxs('glass').length === 1, 'the glass goes');
+    // Dec 12 (Adrian): an open loading mouth, no glass; the Garage MOUTH on from it, its floor back to the window.
+    assert.ok(v.fxs('glass').length === 0 && v.S().room === v.S().portal + K.MOUTH, 'no glass; the room MOUTH in from the mouth');
     // Dec 9, room 6 (the Garage, Adrian's drawing): the room stands, its walls go up. Jump into a cable and you hold on; A/D pumps it, never
     // past its top; J lets go with one jump left. The loose one snaps and falls with you. The forklift on you is a fall, back on the
     // office's roof. The guards fire once it's woken and you're on the floor. Down the slope outside is the end.
-    const px = v.S().portal;
+    const px = v.S().room;
     v.steps(5);
-    assert.equal(v.S().portal, px, "the room stands once you're in");
+    assert.equal(v.S().room, px, "the room stands once you're in");
     assert.ok(v.game.walls.some((w) => w.bay9), 'its walls are up');
+    // Dec 12 (Adrian: running on he went along under the stair): held right from the floor, you go up the stair onto its head.
+    {
+      const s = newGame();
+      const p = addPlayer(s, 0);
+      usePlatforms(K.BAY_FLOORS.filter((f) => f.deck === undefined).map((f) => ({ x: px + f.x0, y: K.SILL + f.y, w: f.x1 - f.x0, ...(f.ramp ? { ramp: f.ramp } : {}), solid: true })));
+      Object.assign(p, { hero: SNIPER, x: px + K.BAY.stair[0] - 150, y: K.SILL, vx: 0, vy: 0, g: true, j: 2, i: 0, f: 1, b: 0 });
+      for (let t = 0; t < 110; t++) movePlayer(p, KEY.RIGHT);
+      assert.ok(p.g && p.y === K.SILL + K.BAY.landing && p.x > px + K.BAY.office[0], `up the stair, not under it (${Math.round(p.x - px)}, ${Math.round(p.y - K.SILL)})`);
+      useMap(0);
+    }
     // Dec 9 (Adrian: "I can step on the air"): the station's floors over the room are out of play while you're in it.
     assert.ok(!v.floors.some((p) => p.ck !== true && p.x < px + K.BAY.door.x + K.BAY.beyond && p.x + p.w > px), 'no station floor over the Garage');
     // (Adrian: Parcademy follows you through the window) the men still up on the train come in after you.
     const riders = v.S().sols.filter((m) => m.follow);
     assert.ok(riders.length >= 1, `the men on the train follow you (${riders.length})`);
-    const inside = () => riders.some((m) => m.bay && m.x > px && m.y <= K.SILL);
+    const inside = () => riders.some((m) => m.bay && m.x > v.S().portal && m.y <= K.SILL);
     for (let i = 0; i < 300 && !inside(); i++) v.steps(1);
     assert.ok(inside(), 'and come in through the window');
     const G = () => v.S().garage;
@@ -3695,8 +3730,9 @@ function fight(hero = SNIPER, talk = false) {
     v.steps(1);
     assert.equal(G().on, 1, 'onto the second cable');
     v.steps(1);
-    v.steps(1, KEY.SHOOT);
-    assert.equal(G().on, -1, 'and off it');
+    // Dec 12 (Adrian: W dropped him): Space or W jumps off, up.
+    v.steps(1, KEY.JUMP);
+    assert.ok(G().on === -1 && v.me.vy < -8, `Space or W jumps off it (vy ${v.me.vy.toFixed(1)})`);
     // Dec 10 (Adrian): caught, its animation, Game Over, then a free try from the stairs ('retry6', not counted as a fall).
     const OVER = K.BAY_DOWN.down + K.BAY_DOWN.over;
     // The room put back the way play does it: caught, then the free retry.
@@ -3862,7 +3898,7 @@ function fight(hero = SNIPER, talk = false) {
   {
     const u = unit(K.FREE.x, K.TOP);
     u.c.toGarage();
-    const px = u.S().portal;
+    const px = u.S().room;
     const head = { x: px + (K.BAY.office[0] + K.BAY.office[1]) / 2, y: K.SILL + K.BAY.landing, g: true };
     Object.assign(u.me, head);
     u.steps(K.BAY_PACK.at(-1).at + 2);
@@ -3904,74 +3940,121 @@ function fight(hero = SNIPER, talk = false) {
     assert.ok(K.LOOP.some((l) => K.CAR_TOPS[l]), 'crate loads in the loop');
     assert.ok(rooms.every((r, i) => !(r && rooms[(i + 1) % rooms.length] && rooms[(i + 2) % rooms.length])), 'never three rooms in a row');
   }
-  // Dec 7, later (Adrian): out through the blown hole a film plays, every time: held where you went out, knocked off the armoury's lip,
-  // down onto the train; handed back, three jump down after you (two katanas, a pistol) and come for you. Nothing behind you on a hatch.
+  // Dec 12 (Adrian: "it won't trigger a cutscene, it's playable all the way"): out through the blown hole nothing happens; landing in the
+  // armoury starts Otto's beat, played: you walk on with no jump and no dash, he comes down in front of you 1.5 s in, his blow always
+  // lands and throws you right, down the shaft; whoever came over after you goes down with you. (Dec 7-9 a film held you on the lip.)
   {
     assert.ok(K.HATCHES.every((h) => h.x > K.SHAFT.x1), 'no hatch man behind you any more');
-    const u = unit(K.O - 2700, K.HALL, K.CHECKS[1].x, K.HALL);
+    const u = unit(K.WALL.x + K.ROCKET.first - 10, K.HALL, K.CHECKS[1].x, K.HALL);
     u.S().dogs.length = 0;
     u.steps(160);
     assert.ok(u.S().wallT !== null, 'the rocket blows the west wall');
-    // Dec 8 (Adrian): played, not a film you're put in: out over the hole nothing happens; landing on the lip starts it.
     Object.assign(u.me, { x: K.WALL.x + 10, y: K.HALL - 30, g: false, vx: -6, vy: -2 });
-    assert.equal(u.steps(1), null, 'out over the hole: no film yet');
+    u.steps(1);
+    assert.equal(u.S().knockT, null, 'out over the hole: nothing yet');
     assert.ok(u.game.walls.filter((w) => w.ck9 && w.x === K.SHAFT.x0 && w.id > -630 && w.id <= -620).every((w) => w.y - WALL_H >= K.HALL - 8), 'the shaft wall stops under the lip');
+    u.S().dogs.length = 0;
     Object.assign(u.me, { x: K.LIP.x + 12, y: K.HALL, g: true, vx: 0, vy: 0 });
-    assert.equal(u.steps(1), 'knock', 'landed on the lip: the film');
-    // (Dec 8) coming in through the loading door at him, still in the air, starts it too; the wall over the door stops a flight over him.
+    assert.equal(u.steps(1), null, 'landed on the lip: no film');
+    assert.equal(u.S().knockT, 1, "Otto's beat is on");
+    assert.equal(u.c.keys(KEY.LEFT | KEY.JUMP | KEY.DASH), KEY.LEFT, 'you walk on, no jump, no dash');
+    // (This harness has no physics for you: walked left a run's step at a time.)
+    const walk = (n) => {
+      for (let i = 0; i < n; i++) {
+        u.me.x -= 6.5;
+        u.steps(1);
+      }
+    };
+    // Dec 12, later (Adrian): he leaps as you pass under him, a second after you landed at the latest.
+    for (let i = 0; i < 60 && u.S().leapT === null; i++) walk(1);
+    assert.ok(u.S().leapT < K.OTTO_BEAT.leap && u.me.x <= K.LIP.x + K.OTTO_BEAT.gal && u.me.x > K.LIP.x + K.OTTO_BEAT.gal - 7, 'he leaps as you pass under him');
+    walk(u.S().leapT + K.OTTO_BEAT.air - 1 - u.S().knockT);
+    assert.ok(u.me.i === 0 && u.S().ottoX !== null, 'in the air at you; you can still be had');
+    walk(1);
+    const ox = u.S().ottoX;
+    assert.ok(Math.abs(u.me.x - K.OTTO_BEAT.ahead - ox) < 0.01 && ox >= K.ARMS.x0, 'he comes down in front of you, in the room');
+    assert.ok(u.game.walls.some((w) => w.id === -680 && w.x === ox + 30), 'you do not walk past him');
+    assert.ok(u.me.i > 0, 'untouchable from his landing');
+    u.steps(K.OTTO_BEAT.tell);
+    assert.ok(u.S().knocked && u.S().struck && u.me.vx > 0 && u.me.vy < 0 && !u.me.g, 'his blow throws you right');
+    assert.ok(!u.game.walls.some((w) => w.id === -680), 'he is no wall any more');
+    assert.equal(u.c.keys(KEY.LEFT), 0, 'no keys on the way down');
+    // Your fall as sim.js has it (1.6 a step down, the air takes 4% across, no keys), the rules braking you short of the shaft's far side.
+    let past = null;
+    for (let i = 0; i < 160 && u.S().rideT === null; i++) {
+      u.me.vy = Math.min(u.me.vy + 1.6, 20);
+      u.me.vx *= 0.96;
+      u.me.x += u.me.vx;
+      u.me.y += u.me.vy;
+      if (past === null && u.me.y >= K.HALL) past = u.me.x;
+      if (u.me.y + u.me.vy >= K.ROOF - 2) Object.assign(u.me, { y: K.ROOF - 12, vy: 12 });
+      u.steps(1);
+    }
+    assert.ok(past > K.LIP.x + K.LIP.out + 10, `thrown clear of the lip from ${Math.round(K.LIP.x - ox)} in (${Math.round(past - K.LIP.x - K.LIP.out)} past it)`);
+    assert.ok(u.S().rideT !== null && u.me.x < K.SHAFT.x1, `down the shaft onto the train (${Math.round(u.me.x - K.SHAFT.x0)})`);
+    Object.assign(u.me, { y: K.ROOF, g: true, vy: 0, vx: 0 });
+    u.steps(1);
+    assert.equal(u.S().knockT, null, 'yours again the moment you land');
+    // Those after you: the men and Greg at the hole jump the shaft at you (a katana in two hops), come on at you in there, and his blow
+    // throws the one in its reach down with you; the others jump down after you. On the train only the rest drop in from the shaft.
     {
-      const v = unit(K.O - 2700, K.HALL, K.CHECKS[1].x, K.HALL);
+      const v = unit(K.WALL.x + K.ROCKET.first - 10, K.HALL, K.CHECKS[1].x, K.HALL);
       v.S().dogs.length = 0;
       v.steps(160);
-      Object.assign(v.me, { x: K.LIP.x - 6, y: K.HALL - 20, g: false, vx: -6, vy: 2 });
-      assert.equal(v.steps(1), 'knock', 'in at the door: his kick');
-      assert.ok(v.game.walls.some((w) => w.id === -660 && w.y === K.HALL - 108), 'a wall over the loading door');
-      // (Dec 8, Adrian: the game froze on the lip, the katana man after him vanished) the men after you stay and pull up at the hall's
-      // edge; with no word from the page the rules kick you themselves, then hand you back.
-      const men = v.S().sols.filter((m) => !m.roof);
-      assert.ok(men.length && men.every((m) => !m.gone), 'the men after you stay');
-      // (Dec 8, very last, Adrian) before the big one two of them jump the shaft at you and land on the lip by you; (Dec 9, Adrian: "it
-      // always depends") only those within a leap of the shaft: two near its edge, one far down the hall who doesn't.
-      const hall = v.S().sols.filter((m) => !m.roof && !m.gone);
-      assert.ok(hall.length >= 2, `two men after you in the hall (${hall.length})`);
-      hall.forEach((m, k) => Object.assign(m, { x: K.WALL.x + (k < 2 ? 90 + k * 40 : 900), y: K.HALL, g: true, vx: 0 }));
-      v.steps(40);
-      const leapt = v.S().sols.filter((m) => m.leapt);
-      assert.ok(leapt.length === 2 && leapt.every((m) => m.lip && m.y === K.HALL && m.x <= K.LIP.x + K.LIP.out), 'the two near the shaft jump it onto the lip at you');
-      assert.ok(hall.slice(2).every((m) => !m.leapt), 'one far down the hall does not');
-      // (Dec 9) one blow, its blast round you: one of them stepped out of its reach jumps down after you on his own, unthrown.
-      leapt[1].x = v.me.x - K.KNOCK.aoe - 40;
-      v.steps(30);
-      assert.ok(v.me.vx > 0 || !v.me.g, 'thrown without the page');
-      assert.ok(!leapt[0].lip && leapt[0].rider === 1 && leapt[0].vx > 0 && leapt[0].thrown, 'his hammer throws the one in reach down the shaft too');
-      assert.ok(!leapt[1].lip && leapt[1].rider === 1 && leapt[1].jumped && !leapt[1].thrown, 'the one out of reach jumps down after you');
-      // (Dec 8, latest: thrown short, you came down on the lip and stuck there with the keys off) down on the stone again: thrown again.
-      Object.assign(v.me, { x: K.LIP.x + 20, y: K.HALL, g: true, vx: 0, vy: 0 });
+      v.S().dogs.length = 0;
+      Object.assign(v.me, { x: K.LIP.x + 12, y: K.HALL, g: true, vx: 0, vy: 0 });
       v.steps(1);
-      assert.ok(!v.me.g && v.me.vx === K.KNOCK.vx, 'come down short on the lip: thrown again');
-      v.steps(200);
-      assert.equal(v.S().knockT, null, 'handed back without the page');
-      // Only the dogs still to come after them (no more katanas out of the hole).
-      v.steps(60);
-      assert.ok(v.S().dogs.filter((d) => d.rider).length === 3 && v.S().sols.filter((m) => m.rider === 1 && !m.leapt).length === 0, 'then only the dogs jump after you');
+      const men = v.S().sols.filter((m) => !m.roof && !m.gone).slice(0, 2);
+      assert.equal(men.length, 2, 'two men after you in the hall');
+      men.forEach((m, k) => Object.assign(m, { x: K.WALL.x + 16 + k * 30, y: K.HALL, g: true, vx: 0, t: UP_STEPS, shot: 99 }));
+      v.S().dogs.push({ id: 99, x: K.WALL.x + 20, y: K.HALL, vx: 0, vy: 0, f: -1, g: true, kind: -1, look: 0, t: 0, near: 0, wake: 0, out: 0 });
+      const greg = v.S().dogs.find((d) => d.id === 99);
+      v.me.x = K.LIP.x + K.OTTO_BEAT.gal + 10; // short of his spot on the gallery: he waits the second
+      assert.equal(v.steps(6), null);
+      assert.ok(men.every((m) => m.fly) && greg.fly, 'they jump the shaft at you');
+      assert.equal(v.steps(24), null);
+      assert.ok(men.every((m) => m.cross && m.g && m.y === K.HALL && m.x < K.LIP.x + K.LIP.out) && greg.cross && greg.g, `over on the lip (${men.map((m) => [Math.round(m.x - K.LIP.x), m.y - K.HALL, m.g])})`);
+      assert.ok(v.fxs('swish').length >= 5, 'each man kicks off twice');
+      const x0 = greg.x;
+      v.steps(3);
+      assert.ok(greg.x < x0, 'and come on at you in there');
+      v.steps(v.S().leapT + K.OTTO_BEAT.air + K.OTTO_BEAT.tell - 1 - v.S().knockT);
+      Object.assign(men[0], { x: v.me.x + 40, g: true });
+      Object.assign(men[1], { x: v.me.x + K.KNOCK.aoe + 60, g: true });
+      Object.assign(greg, { x: v.me.x + 30, g: true });
+      v.steps(1);
+      assert.ok(v.S().struck, 'the blow');
+      assert.ok(men[0].rider === 1 && men[0].thrown && men[0].vx > 0, 'his blast throws the one in reach down with you');
+      assert.ok(men[1].rider === 1 && men[1].jumped && !men[1].thrown, 'the one out of it jumps down after you');
+      assert.ok(greg.rider && greg.thrown && greg.wake === K.RIDER_DOWN, 'Greg too, and he lies there a second when he lands');
+      Object.assign(v.me, { x: K.SHAFT.x0 + 150, y: K.ROOF - 12, vy: 12, vx: 0, g: false });
+      v.steps(1);
+      assert.ok(v.S().dogs.includes(greg), 'Greg comes on down with you');
+      Object.assign(v.me, { y: K.ROOF, g: true, vy: 0 });
+      v.steps(1);
+      const q = v.S().riderQ;
+      assert.ok(!q.some((r) => r.dog === 'greg' || r.kind === 1), `only those who never came drop in from the shaft (${q.map((r) => r.dog ?? r.kind)})`);
     }
-    const held = [u.me.x, u.me.y];
-    u.steps(30);
-    assert.deepEqual([u.me.x, u.me.y], held, 'held there while it plays');
-    // (Dec 8, latest: everything froze while it played) the station runs on; only you can't be touched till it hands you back.
-    assert.ok(u.me.i > 0, 'untouchable meanwhile');
-    u.c.knock(1);
-    assert.equal(u.me.x, K.LIP.x + 12, 'kicked from where you stood');
-    assert.ok(u.me.vx > 0, 'out over the shaft');
-    // Where the throw really puts you (this harness has no physics for you): across the shaft, past the two thrown with you.
-    Object.assign(u.me, { x: u.me.x + 330, y: K.ROOF - 12, vy: 12, g: false });
-    u.steps(1);
-    assert.ok(u.S().rideT !== null, 'down on the train');
-    Object.assign(u.me, { y: K.ROOF, g: true, vy: 0 });
-    // The film's tail: up off your knee.
-    u.steps(24);
-    u.c.knock(2);
-    assert.equal(u.S().knockT, null, 'handed back');
+    // Off the lip yourself before his blow: down the shaft all the same, no blow, no keys.
+    {
+      const w = unit(K.WALL.x + K.ROCKET.first - 10, K.HALL, K.CHECKS[1].x, K.HALL);
+      w.S().dogs.length = 0;
+      w.steps(160);
+      Object.assign(w.me, { x: K.LIP.x + 12, y: K.HALL, g: true, vx: 0, vy: 0 });
+      w.steps(5);
+      // Stood still on the lip: he leaps at the second all the same.
+      w.steps(K.OTTO_BEAT.leap - 1 - w.S().knockT);
+      assert.equal(w.S().leapT, null, 'not under him: he waits');
+      w.steps(1);
+      assert.equal(w.S().leapT, K.OTTO_BEAT.leap, 'a second in: he leaps');
+      Object.assign(w.me, { x: K.LIP.x + 40, y: K.HALL + 40, g: false, vy: 4 });
+      w.steps(1);
+      assert.ok(w.S().knocked && !w.S().struck && w.c.keys(KEY.LEFT) === 0, 'off the lip: down, no blow, no keys');
+      // Down on the stone again (the lip, the shaft wall's top): thrown again.
+      Object.assign(w.me, { x: K.LIP.x + 20, y: K.HALL, g: true, vx: 0, vy: 0 });
+      w.steps(1);
+      assert.ok(!w.me.g && w.me.vx === K.KNOCK.vx, 'come down short on the lip: thrown again');
+    }
     u.steps(40);
     const riders = u.S().sols.filter((m) => m.rider && !m.gone);
     assert.deepEqual(riders.map((m) => m.rider).sort(), [1, 1], 'two katanas jump down');
@@ -4348,6 +4431,15 @@ function fight(hero = SNIPER, talk = false) {
   assert.equal(judgeGears(GEAR_PEGS, GEAR_PEGS.map(() => 0)).state, 'shut');
   const bellAt = GEAR_PEGS.findIndex((p) => p.role === 'bell');
   assert.ok(GEAR_PEGS.some((p, i) => !p.fixed && [1, 2, 3].some((r) => fits(GEAR_PEGS, GEAR_PEGS.map(() => 0), i, r) && Math.abs(Math.hypot(p.x - GEAR_PEGS[bellAt].x, p.y - GEAR_PEGS[bellAt].y) - r - 1) < 1e-6)), 'the bell can be rung, so it is a real trap');
+  // The hint's answer (Dec 12): it opens, and no part of it, in any order, rings the bell or jams.
+  const answer = GEAR_PEGS.map(() => 0);
+  for (const [i, r] of GEAR_ANSWER) answer[i] = r;
+  assert.equal(judgeGears(GEAR_PEGS, answer).state, 'open', 'the hints finish the door');
+  for (let m = 0; m < 1 << GEAR_ANSWER.length; m++) {
+    const part = GEAR_PEGS.map(() => 0);
+    GEAR_ANSWER.forEach(([i, r], k) => (m >> k) & 1 && (part[i] = r));
+    assert.ok(!['bell', 'jam'].includes(judgeGears(GEAR_PEGS, part).state), `hint gears ${m} ring or jam`);
+  }
 
   const stop = STOPS[15];
   const road = stop.road;
@@ -4672,8 +4764,8 @@ function fight(hero = SNIPER, talk = false) {
   assert.ok(hop(SHADE, rig, tank, road.platforms) !== null, 'the tank takes a double jump: no second dash to wait for');
   usePlatforms(road.platforms);
 
-  // The laser run (Dec 5, Adrian: "the hardest one"): stand in it or run straight through and a laser has you, vanished or dashing;
-  // keep a gap's pace and you're through. No flag in it.
+  // The laser run (Dec 5, Adrian: "the hardest one"): stand in it or run straight through and a laser has you, vanished or not;
+  // keep a gap's pace, or dash through one (Dec 12, Adrian, as with his beams), and you're through. No flag in it.
   const LZ = HM.LASERS;
   for (const c of road.checks) assert.ok(c.y !== LZ.y || c.x < LZ.x0 - 40 || c.x > LZ.x1 + 40, `no laser on the flag at ${c.x}`);
   let fl3 = snap.camp.fl;
@@ -4683,8 +4775,18 @@ function fight(hero = SNIPER, talk = false) {
   assert.equal(snap.camp.fl, fl3 + 1, 'stood still in the lasers, vanished');
   fl3 = snap.camp.fl;
   stand(LZ.x0 - 20, LZ.y);
-  for (let i = 0; i < 200 && snap.camp.fl === fl3; i++) press(KEY.RIGHT | (i === 6 ? KEY.DASH : 0));
-  assert.equal(snap.camp.fl, fl3 + 1, 'ran and dashed through the lasers');
+  for (let i = 0; i < 200 && snap.camp.fl === fl3; i++) press(KEY.RIGHT);
+  assert.equal(snap.camp.fl, fl3 + 1, 'ran straight through the lasers');
+  // A dash from the middle of the run crosses lasers and nothing has you while it lasts (stopped a step before it ends).
+  fl3 = snap.camp.fl;
+  stand((LZ.x0 + LZ.x1) / 2 - 100, LZ.y);
+  let crossed = 0;
+  press(KEY.DASH);
+  while (me.i > 1) {
+    if (HM.lasersAt(r.game.tick, HM.laserGap(snap.camp.hm.lz)).some((x) => Math.abs(me.x - x) < PW / 2 + 2)) crossed++;
+    press(0);
+  }
+  assert.ok(crossed > 0 && snap.camp.fl === fl3, `dashed through the lasers unseen (${crossed} steps in one)`);
   // Keeping pace: wait at the housing for one to come out, then hold the middle of the gap behind it.
   fl3 = snap.camp.fl;
   stand(LZ.x0 - 20, LZ.y);
@@ -4735,6 +4837,50 @@ function fight(hero = SNIPER, talk = false) {
   press(KEY.SHOOT);
   assert.equal(snap.camp.ph, 'goal', `J in his lift takes you up, at ${me.x}`);
   console.log('Mechanic Cave: the locks, the storeys and stairs, every camera, dog, beam, machine, lever and the lockdown work in the real room');
+  useMap(0);
+}
+
+// Area 3's end (Dec 12, Adrian's "B"): the Boss's last life never goes over. Past a lip and on his way down, he's caught on its edge and
+// the fight ends there for the page's film; his other lives fall as usual.
+{
+  const fight = () => {
+    let last = null;
+    const room = createFight(STOPS[2], SNIPER, (m) => (last = m));
+    room.send(JSON.stringify({ s: 1, b: 0 }));
+    room.send('{"go":1}');
+    for (let n = 0; n < 60; n++) room.tick();
+    return { room, boss: room.game.players[1], get last() { return last; } };
+  };
+  const fl = MAPS[STOPS[2].map].platforms[0];
+  for (const [x, lip] of [[fl.x + fl.w + 10, fl.x + fl.w - LIP_IN], [fl.x - 10, fl.x + LIP_IN]]) {
+    const f = fight();
+    f.boss.lives = 1;
+    Object.assign(f.boss, { x, y: fl.y + 3, vx: 0, vy: 1, g: false });
+    f.room.tick();
+    assert.equal(f.last.camp.ph, 'flee', 'caught on the lip, the fight ends');
+    assert.equal(f.last.camp.fx, lip, 'on the lip he went over');
+    assert.equal(f.room.game.players.length, 1);
+    useMap(0);
+  }
+  const f = fight();
+  f.boss.lives = 2;
+  Object.assign(f.boss, { x: fl.x + fl.w + 10, y: fl.y + 3, vx: 0, vy: 1, g: false });
+  f.room.tick();
+  assert.equal(f.last.camp.ph, 'fight', 'not on his other lives');
+  useMap(0);
+  // Dec 13: the hit that would carry him over ends it the moment it lands, still over the floor, his flight handed to the film.
+  const h = fight();
+  h.boss.lives = 1;
+  Object.assign(h.boss, { x: fl.x + fl.w - 30, y: fl.y - 30, vx: 9, vy: -4, g: false, lt: STEPS_PER_SEC * 5 });
+  h.room.tick();
+  assert.equal(h.last.camp.ph, 'flee', 'the knock that would take him over ends the fight');
+  assert.ok(h.last.camp.bf && h.last.camp.bf.vx > 0 && h.last.camp.bf.x < fl.x + fl.w, 'his flight goes to the film, from over the floor');
+  useMap(0);
+  const n = fight();
+  n.boss.lives = 1;
+  Object.assign(n.boss, { x: fl.x + 200, y: fl.y - 30, vx: 2, vy: -4, g: false, lt: STEPS_PER_SEC * 5 });
+  n.room.tick();
+  assert.equal(n.last.camp.ph, 'fight', 'a knock that lands him on the floor goes on');
   useMap(0);
 }
 
@@ -6695,7 +6841,7 @@ console.log('Lantern Row ok');
 
 // Area 1, The Old Drain (Dec 11): right to left, every way off every floor (walk off, Down, a jump, the second jump, a dash): the shaft
 // is reached from the mouth, only through the crates and the box (the gallery's U-turn); the main is out of reach from the gallery and
-// the walks, the brink out of reach from the crate bay. The flag is safe from the smuggler.
+// the walks, the brink out of reach from the crate bay.
 {
   const { DRAIN_ROAD: road } = await import('./site/campaign.js');
   const fl = road.platforms;
@@ -6764,37 +6910,4 @@ console.log('Lantern Row ok');
   useMap(0);
 }
 
-// The Old Drain's smuggler (Dec 11): he wakes when you're on his row, holds his fire a beat ("!", the lantern), then volleys of three
-// with a pause; his first close round raises `dv` (the Dash card); from far off your hits glance off his trolley, up close they move him.
-{
-  const { DRAIN_ROAD: road, VOLLEY_ON, VOLLEY_OFF } = await import('./site/campaign.js');
-  let last = null;
-  const room = createRoad({ ...STOPS[0], road }, SNIPER, (m) => (last = typeof m === 'string' ? JSON.parse(m) : m), 'medium');
-  const me = room.game.players[0];
-  const sm = room.game.players.find((p) => p.volley);
-  assert.ok(sm && sm.gun === RIFLE && sm.cover > 0, 'The Old Drain: the smuggler has his carbine and his cover');
-  for (let t = 0; t < 5; t++) room.tick();
-  room.send(JSON.stringify({ tp: [1100, 420] }));
-  const fired = [];
-  for (let t = 0; t < 200; t++) {
-    Object.assign(me, { x: 1100, y: 420, vx: 0, vy: 0, g: true, i: 0 });
-    const before = room.game.bullets.filter((b) => b.o === sm.id).length;
-    room.tick();
-    if (room.game.bullets.filter((b) => b.o === sm.id).length > before) fired.push(room.game.tick);
-  }
-  assert.ok(last.camp.dl > 0, 'The Old Drain: he heard you (the lantern drops)');
-  assert.ok(fired.length >= 6, `The Old Drain: he fires (${fired.length})`);
-  const gaps = fired.slice(1).map((t, i) => t - fired[i]);
-  assert.ok(gaps.some((g) => g <= 6) && gaps.some((g) => g >= VOLLEY_OFF - 8), `The Old Drain: in volleys with pauses (${gaps})`);
-  assert.ok(gaps.filter((g) => g <= 6).length / gaps.length > 0.5 && VOLLEY_ON < VOLLEY_OFF, 'mostly three close together, then a long pause');
-  // His rounds reach you and say so; nothing pushes you through it (you stood still and were hit, as the card would hold you).
-  for (let t = 0; t < 120 && !last.camp.dv; t++) {
-    Object.assign(me, { x: 700, y: 420, vx: 0, vy: 0, g: true, i: 0 });
-    room.tick();
-  }
-  assert.equal(last.camp.dv, 1, 'The Old Drain: his first round close to you raises the Dash card');
-  assert.equal(push(room.game, sm, 6, -2, me.id), false, 'from 700 off, your hit glances off his trolley');
-  me.x = sm.x + 200;
-  assert.equal(push(room.game, sm, 6, -2, me.id), true, 'up close it moves him');
-  useMap(0);
-}
+// The Old Drain's smuggler (Dec 11) went Dec 12 (Adrian): his volley checks with him.

@@ -224,7 +224,9 @@ const GRAV = 900;
 // Masses (kept within ten times of each other: the solver's weak spot is a heavy body on light links).
 const M_LINK = 0.6;
 const M_RING = 1.5;
-const M_CORNER = 2;
+// Dec 13 (Adrian: "it looks weightless because swinging is so easy"): the cage three times heavier (2 was), so your weight moves it
+// less; with PUMP 110 (240 was) and DRAG 0.1 (0.06) good timing gets 4 hits in about 15 s, the first in about 7; holding D about 22.
+const M_CORNER = 6;
 const M_YOU = 5;
 // Your feet: how fast you walk across the floor, how hard they can push (friction), how far your middle stays off the bars.
 const WALK = 92;
@@ -235,9 +237,9 @@ const BODY = 11;
 // to swing"): it pumps up against the bars too (it did nothing while you were pinned there, so holding one key never got there), and the
 // cage no longer tumbles on its ring (`tipLimit`), which ate the swing: any pressing that goes with it, even holding D, gets the three
 // hits in about 9 s, a swing apart, the first in about 4 (self-check in the scratch notes: with the swing, late, hold D, mashing, wall to wall).
-const PUMP = 240;
+const PUMP = 110;
 // Air and the pulley's friction, a second.
-const DRAG = 0.06;
+const DRAG = 0.1;
 // The tank's iron and the floor: how much of an impact comes back.
 const BOUNCE = 0.32;
 // How far the cage may tip off the chain's line (rad).

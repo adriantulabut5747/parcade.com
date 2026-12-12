@@ -1,6 +1,11 @@
 // Area 8, Emman's entrance "The Wallow" (Dec 9; rebuilt Dec 10 to Adrian's picks, storyboard https://claude.ai/artifact/ErnJhXYLzTwQ9XyKr9XjUd).
-// His: the way in, "The feeding chute": you come out of Area 7's ferns onto the pit's left lip, stop short of the edge to look down, step
-// on a mat of leaves over Emman's meat chute and drop into it; the ride is unseen; it spits you out of a hollow log in the bluff's face,
+// Dec 12 (his): the way in is played now. Area 7's road runs on past its ferns onto the pit's left lip and down Emman's scaffold
+// (rootmap.js PIT_STEPS); from its low crib the film starts on the road's own last frame (`setPerchFrom`: your place, facing, camera),
+// no black, no cut: the rifle slung, a step to the edge, a leap down into the mud (mine). The chute below is gone.
+// Dec 12, later (his, for the lag): the road ends on the lip; black, the pre-fight, then this film takes you down the scaffold. Latest (his:
+// "should look the same" as the game): down it, the jump and air dash into the mud on the game's own movement and sprite (`REC`), a quiet
+// beat, the croc's "!", yours, his lunge; every run and the dash out of his jaws on the game's sprite too.
+// Before (Dec 10, "The feeding chute"): out of the ferns, a mat of leaves over his meat chute, spat out of a hollow log
 // through his bones on cords, over a croc waiting under it, and the bones' rattle lifts the crocs' heads ("dinner"). The way up, D, played
 // like Rods' Fishery film (his ring UI): as you land that croc launches at you (Shift: the game's own dash, slow motion, a ring that
 // fills); mid-run your boot goes into a jaw trap under the mud (J five times, at half speed, the croc closing); up a fallen tree (W while
@@ -11,10 +16,10 @@
 // rifle; his card.
 // Mine, unseen by him: every time, pose, shot and sound; the miss cards' words ("Caught", "Taken", "Fell"); the croc that launches being
 // the one that then runs you down and bites the empty trap; the tree snapped at a stump (killpit.js `fallenTree`); the bones' look.
-//  0-1.9 s    in from black: out of the ferns, a brisk walk along the lip, rifle low.
-//  1.9-3.25   short of the edge: the rifle onto your back, a look down over the wallow, a step to see better.
-//  3.25-4.9   the mat gives; you drop through; the camera glides down the bluff to the chute's mouth (the ride heard, not seen).
-//  4.9-5.4    out through the bones, over the croc, into the mud. It launches: Shift (the ring), the dive and handspring clear.
+//  below 0    from the road: off the lip, down the scaffold's four floors to the low crib (the record).
+//  0-1.6 s    the jump and air dash off its end into the mud; the quiet; the eye; "!" (his), "!" (yours).
+//  0.7-1.26   the leap off the crib into the mud by the wallow (`LAND`), the camera easing down from the road's.
+//  then       It launches: Shift (the ring), the dive and handspring clear.
 //  then       the run: a croc lunges from the near water, another at the egrets, the first hauls out after you; the trap (J x5); the
 //             croc's jaws on the empty trap; up the trunk (W); the jump, the catch, the pull up onto the bank.
 //  then       (Dec 10, his: one more beat, a croc cuts you off, J nets it) past the trap a croc bursts out of the near water ahead and
@@ -22,13 +27,13 @@
 //             pinned and you run on past its head. A miss: it takes you ("Cornered", mine).
 //  then       his ending, unchanged.
 import { play as sound, playAt, setSong, setSongLevel, songNow as playing } from './audio.js';
-import { SNIPER_GUN, POACHER } from './sim.js';
-import { stand, airPose, STRIDE, filmDash, FILM_DASH_MS } from './sniper.js';
+import { SNIPER_GUN, POACHER, SNIPER, PISTOL, KEY, DID, STEPS_PER_SEC, movePlayer, usePlatforms } from './sim.js';
+import { stand, airPose, STRIDE, FILM_DASH_MS } from './sniper.js';
 import { hero } from './climb.js';
 import { emmanBody } from './emman.js';
 import { mixPose, rifleHold, ST, KIT } from './lastcall.js';
 import { litHero } from './larchfall.js';
-import { RIM, LIP, PLAT, TRENCH, DXL, LEFT, WEST, WEST_CROCS, CHUTE, TREE, treeTop, pr, sOf, bakePitWide, bakePitWest, WEST_END, bakeTree, drawPitLive, behindFronts, crocBox, pitSun, PIT_SHADE, WIDE_L, WIDE_T, WIDE_R, PIT_ROAD } from './killpit.js';
+import { RIM, PLAT, TRENCH, LEFT, WEST, WEST_CROCS, TREE, treeTop, pr, sOf, bakePitWide, bakePitWest, WEST_END, bakeTree, drawPitLive, behindFronts, crocBox, pitSun, PIT_SHADE, WIDE_L, WIDE_T, WIDE_R, PIT_ROAD } from './killpit.js';
 import { lyingCroc, landCroc, drawCrocTake, CROC_S, CROC_TAKE_MS } from './pitcroc.js';
 import { CROC_BITE, crocLand } from './cliffs.js';
 import { sprite } from './heroes.js';
@@ -36,10 +41,11 @@ import { netLife, stampNet } from './netwrap.js';
 import { SHAKE_ROOM } from './art.js';
 import { LIST, listNo } from './scene.js';
 import { drawSubtitle } from './rescue.js';
-import { readMs } from './film.js';
+import { readMs, gameBody } from './film.js';
 import * as Fx from './fx.js';
-import { canvas, glow, light, seeded, TAU, PHONE, ringPrompt, missCard } from './paint.js';
-import { JUNGLE as J, drawFernClump, fernLean } from './rootwater.js';
+import { canvas, glow, light, seeded, TAU, PHONE, ringPrompt, missCard, INK, CREAM } from './paint.js';
+import { drawFernClump } from './rootwater.js';
+import { PIT_STEPS } from './rootmap.js';
 import { drawLens } from './filmfx.js';
 
 // Dev: `?campaign=1&emman=1&at=ms&hold=1` starts the film at that table moment (quiet before it; asks before it passed, talks and card
@@ -84,15 +90,98 @@ const seg = (g, c, w, pts) => {
 // ---------- Where things are (world units) ----------
 const P1 = PLAT[1];
 const P9 = PLAT[9];
-// The ferns Area 7 ends in, on the left lip (Dec 7: "through the ferns").
-const WALK_FROM = LIP.ferns + DXL + 40;
-const FERNS_AT = WALK_FROM - 25;
-// The mat of leaves over the chute's hole, on the trail short of the lip's edge; where you stop to look, a stride short of it.
-const MAT = LEFT - 92;
-const STOP_AT = MAT - 40;
-// The log's end in the bluff's face (killpit.js CHUTE), where you come out, and where you land in the mud past the croc under it.
-const MOUTH = [CHUTE.x + 4, CHUTE.y];
-const LAND = [CHUTE.x + 210, TRENCH];
+// Dec 12, latest (Adrian: "the jumping animation doesn't fit the one we have on the game ... it should look the same"; "jumping that long
+// isn't realistic, maybe we could dash there, or jump and dash, in a smooth way"): from Area 7's lip down his scaffold and out over the
+// mud on the game's own movement (sim.js movePlayer, the keys pressed as a bot would) drawn with the game's own sprite (film.js gameBody).
+// Recorded once at load (no map is up yet), one row a game step: off the lip onto the top stage, off its end onto the lower one, back
+// left off it onto the first crib, right onto the low crib (the table's 0, where a miss restarts), a jump off its end with the air dash
+// straight out of it, right let go, down in the mud a stride short of the croc's snout (LAND). The path and keys mine.
+const STEP_MS = 1000 / STEPS_PER_SEC;
+const REC = (() => {
+  const [BANK_A, BANK_B, STAGE_A, STAGE_B] = PIT_STEPS;
+  const plats = [{ x: -6000, y: RIM, w: LEFT + 6000 }, ...PIT_STEPS.map((q) => ({ x: q.x, y: q.y, w: q.w })), { x: LEFT, y: TRENCH, w: 4200 }];
+  const p = { id: 0, hero: SNIPER, h2: null, gun: PISTOL, x: -1860, y: RIM, f: 1, vx: 0, vy: 0, g: true, j: 2, b: 0, dc: 0, ds: 0, i: 0, n: 0 };
+  const rows = [];
+  const at = {};
+  let leg = 0;
+  let dashed = false;
+  for (let n = 0; n < 400; n++) {
+    const on = (q) => p.g && p.y === q.y && p.x > q.x - 2 && p.x < q.x + q.w + 2;
+    let k = 0;
+    if (leg === 0) (k = KEY.RIGHT), on(STAGE_A) && (leg = 1);
+    if (leg === 1) (k = KEY.RIGHT), on(STAGE_B) && (leg = 2);
+    if (leg === 2) (k = KEY.LEFT), on(BANK_A) && (leg = 3);
+    if (leg === 3) (k = KEY.RIGHT), on(BANK_B) && ((leg = 4), (at.re = n));
+    if (leg === 4) (k = KEY.RIGHT | (p.g && p.x > BANK_B.x + BANK_B.w - 12 ? KEY.JUMP : 0)), !p.g && ((leg = 5), (at.hop = n));
+    if (leg === 5) {
+      k = (dashed && !p.ds ? 0 : KEY.RIGHT) | (dashed ? 0 : KEY.DASH);
+      if (p.ds) dashed = true;
+      if (on({ x: LEFT, y: TRENCH, w: 4200 })) (leg = 6), (at.land = n);
+    }
+    if (leg === 6) k = 0;
+    usePlatforms(plats);
+    const did = movePlayer(p, k);
+    if (did & DID.DASH) (p.dc = 999), (at.dash ??= n);
+    // The mud takes his boots: down in it, he stops dead (Dec 12, last; the game's grip slid him half a second).
+    if (p.g && p.y === TRENCH) p.vx = 0;
+    rows.push({ x: p.x, y: p.y, f: p.f, vx: p.vx, vy: p.vy, g: p.g, j: p.j, ds: p.ds, did });
+    if (leg === 6 && Math.abs(p.vx) < 0.05) break;
+  }
+  return { rows, at };
+})();
+// The table's ms of a recorded row (0 on the low crib).
+const recMs = (n) => Math.round((n - REC.at.re) * STEP_MS);
+// Where the record has you at table ms u, between its steps.
+function recAt(u) {
+  const rows = REC.rows;
+  const q = Math.max(0, Math.min(rows.length - 1, u / STEP_MS + REC.at.re + 1));
+  const i = Math.min(rows.length - 2, Math.floor(q));
+  const k = q - i;
+  const r0 = rows[i];
+  const r1 = rows[i + 1];
+  return { x: mix(r0.x, r1.x, k), y: mix(r0.y, r1.y, k), f: r1.f, run: r1.vx, vy: r1.vy, ground: k < 0.5 ? r0.g : r1.g, j: r1.j, dash: r1.ds > 0 };
+}
+const LAND = [REC.rows.at(-1).x, TRENCH];
+// The record's sounds: [row, kind], a footfall every half stride on the scaffold's boards.
+const REC_CUES = (() => {
+  const out = [];
+  let d = 0;
+  REC.rows.forEach((r, n) => {
+    const b = REC.rows[n - 1];
+    if (r.did & DID.JUMP) out.push([n, 'hop']);
+    if (r.did & DID.DASH) out.push([n, 'dash']);
+    if (r.did & DID.LAND && r.y < TRENCH) out.push([n, 'land']);
+    if (b && r.g && b.g && r.y < TRENCH) {
+      d += Math.abs(r.x - b.x);
+      if (d > STRIDE.run / 2) (d = 0), out.push([n, 'step']);
+    }
+  });
+  return out;
+})();
+// A "!" over a head (cage.js's): popped big, settling, rising a hair, gone; age in real ms.
+function bang(g, x, y, age, size) {
+  if (age > 950) return;
+  const k = age < 110 ? 1.6 - (age / 110) * 0.6 : 1;
+  g.save();
+  g.globalAlpha *= 1 - clamp01((age - 700) / 250);
+  g.translate(x, y - Math.min(age, 400) * 0.015);
+  g.scale(k, k);
+  g.font = `900 ${size}px Sora, sans-serif`;
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  g.lineWidth = size * 0.26;
+  g.strokeStyle = INK;
+  g.strokeText('!', 0, 0);
+  g.fillStyle = CREAM;
+  g.fillText('!', 0, 0);
+  g.restore();
+}
+const EDGE = [REC.rows[REC.at.hop].x, REC.rows[REC.at.hop].y];
+// The croc's snout (C1 lies facing you), for the camera and his "!".
+const SNOUT_DX = 52;
+// Where Area 7's road left you, in the pit's numbers (client.js); read once by the next film.
+let FROM = null;
+export const setPerchFrom = (h) => (FROM = h);
 // The dash's ground (the game's, about 160; a little more out of the mud's slide), the trap's place, the trunk's ends you run.
 const DASH_PX = 185;
 const DASH_END = LAND[0] + DASH_PX;
@@ -127,14 +216,24 @@ function walkU(u, a = 0.12, d = 0.18) {
 }
 
 // ---------- The table (ms) ----------
-// Run 0.17 px/ms in the mud (it drags at your boots), 0.19 up the trunk. The two played asks (dash, J) hold the table at their moment
-// while they ask (the world goes on in slow motion about you); W slows it to half over the trunk's last stretch. A miss goes back to RE.
-const V_MUD = 0.17;
-const V_TRUNK = 0.19;
-const T = { STOP: 1900, SLING: 2000, LOOK: 2350, STEP: 2900, GIVE: 3250, FALL: 3330, GONE: 3720, RE: 4150, RATTLE: 4450, SPIT: 4900 };
-T.LAND0 = T.SPIT + 520;
-T.LUNGE = T.LAND0 + 170;
-T.ASK_D = T.LAND0 + 420;
+// Runs at the game's run (sim.js MAX_RUN, 6.5 a step: 0.195 px/ms), in the mud and up the trunk alike (Dec 12, latest: the game's own
+// sprite runs them). The two played asks (dash, J) hold the table at their moment while they ask (the world goes on in slow motion about
+// you); W slows it to half over the trunk's last stretch. A miss goes back to RE.
+const V_MUD = 6.5 / STEP_MS;
+const V_TRUNK = V_MUD;
+// Dec 12, latest: down the scaffold (below 0, from the road; the record's), onto the low crib (RE, a miss restarts here), the jump and air
+// dash off its end (HOP), down in the mud (LAND0), still (STILL). Then nothing: a beat in the quiet; the croc's eye opens (EYE); his head
+// snaps up, "!" over him (BANG); you turn to it, "!" over you (BANG2); he launches (LUNGE). The others' heads come up after his (RATTLE).
+// Adrian: "a tiny moment before realizing ... the croc has an exclamation mark above his head, then maybe sniper too". Times mine.
+const T = { RE: 0, HOP: recMs(REC.at.hop), LAND0: recMs(REC.at.land), STILL: recMs(REC.rows.length - 1) };
+T.DOWN0 = recMs(0);
+T.EYE = T.LAND0 + 820;
+T.BANG = T.EYE + 380;
+T.BANG2 = T.BANG + 330;
+T.RATTLE = T.BANG + 120;
+T.SPIT = T.BANG;
+T.LUNGE = T.BANG2 + 260;
+T.ASK_D = T.LUNGE + 250;
 T.RUN0 = T.ASK_D + FILM_DASH_MS;
 T.HAUL = T.ASK_D + 1250;
 T.SNARE = T.RUN0 + Math.round((TRAPX - DASH_END) / V_MUD);
@@ -172,7 +271,7 @@ export const PERCH_T = T;
 
 // Hit-stops (~130 ms real) with a speed ramp back from 0.4: your landing in the mud, the trap, the catch; a short one as his trap sets.
 // [table ms, stop ms, ramp ms].
-const STOPS = [[T.LAND0 + 10, 130, 380], [T.SNARE + 10, 110, 300], [T.NET_ON + 5, 100, 280], [T.CATCH + 5, 90, 260], [T.SET + 10, 70, 0]];
+const STOPS = [[T.LAND0 + 10, 110, 300], [T.BANG, 90, 220], [T.SNARE + 10, 110, 300], [T.NET_ON + 5, 100, 280], [T.CATCH + 5, 90, 260], [T.SET + 10, 70, 0]];
 function rateAt(u) {
   for (const [a, d, r] of STOPS) {
     const e = a + d * 0.02;
@@ -258,31 +357,6 @@ const TALK_AT = [T.SAY1, T.SAY2, T.SAY3];
 const TALK_GAP = 200;
 const CARD_MS = 2700;
 
-// Leaves close to the lens on the walk in: [world x, size, which]. Baked once, small and dark, so drawn up big they're soft (no filter).
-const NEAR_LEAVES = [[WALK_FROM - 60, 0.55, 0], [WALK_FROM + 120, 0.45, 1], [WALK_FROM + 250, 0.6, 2]];
-const NEAR_S = 0.35;
-const nearLeaves = (() => {
-  let out = null;
-  return () => {
-    if (out) return out;
-    out = [0, 1, 2].map((i) => {
-      const [w, h] = [120, 64];
-      const c = canvas(Math.round(w * NEAR_S), Math.round(h * NEAR_S));
-      const cg = c.getContext('2d');
-      cg.setTransform(NEAR_S, 0, 0, NEAR_S, (w / 2) * NEAR_S, h * NEAR_S);
-      const r = seeded(7700 + i);
-      if (i === 1) J.palmetto(cg, 0, 2, 52, r);
-      for (let k = 0; k < 3; k++) J.fern(cg, -34 + k * 30 + r() * 10, 4, 34 + r() * 14, r);
-      if (i !== 1) J.leafCluster(cg, (r() - 0.5) * 40, -6, 22, r);
-      cg.setTransform(1, 0, 0, 1, 0, 0);
-      cg.globalCompositeOperation = 'source-atop';
-      cg.fillStyle = 'rgba(8,18,12,.9)';
-      cg.fillRect(0, 0, c.width, c.height);
-      return c;
-    });
-    return out;
-  };
-})();
 // The camera's spring (raid.js's): starts gently, travels, settles without overshoot. tau 0 jumps (only under black).
 function follower() {
   let c = null;
@@ -305,100 +379,7 @@ function follower() {
   };
 }
 
-// ---------- His things: the mat, the bones, the jaw trap ----------
-// The mat over the chute's hole: dead leaves over sticks on the trail, a shade darker than the litter round it. Gives as you step on it;
-// then the hole: black, the chute log's rim in it, torn leaves round it.
-const MAT_LEAVES = (() => {
-  const r = seeded(6161);
-  return Array.from({ length: 26 }, () => [(r() - 0.5) * 38, (r() - 0.5) * 7, 2.4 + r() * 2.6, r() * PI, [[150, 112, 58], [120, 84, 44], [96, 104, 50], [172, 134, 72], [84, 60, 36]][Math.floor(r() * 5)]]);
-})();
-function drawMat(g, u) {
-  const [mx, my] = [MAT, RIM + 1];
-  if (u < T.GIVE + 70) {
-    const sag = u < T.GIVE ? 0 : 3 * span(u, T.GIVE, T.GIVE + 70);
-    ell(g, 'rgba(30,22,14,.32)', mx, my + 0.6, 22, 5.2);
-    for (const [dx, dy, s, a, c] of MAT_LEAVES) {
-      const k = 1 - (dx / 20) ** 2;
-      ell(g, `rgb(${c.join(',')})`, mx + dx, my + dy * 0.6 + sag * Math.max(0, k), s, s * 0.42, a);
-    }
-    seg(g, 'rgba(70,50,30,.8)', 1, [[mx - 17, my + 1.5], [mx + 9, my - 1.2]]);
-    seg(g, 'rgba(70,50,30,.7)', 0.8, [[mx - 6, my - 2], [mx + 16, my + 1.6]]);
-    return;
-  }
-  // The hole: the log's rim, black inside, a few leaves caught on its edge.
-  ell(g, 'rgba(40,30,20,.6)', mx, my + 0.4, 21, 5.6);
-  ell(g, '#4c3a28', mx, my + 0.2, 18.5, 4.8);
-  ell(g, '#050403', mx + 0.5, my + 0.6, 15.5, 3.6);
-  for (const [dx, dy, s, a, c] of MAT_LEAVES.slice(0, 9)) {
-    const side = dx < 0 ? -1 : 1;
-    ell(g, `rgb(${c.join(',')})`, mx + side * (17 + Math.abs(dx) * 0.25), my + dy * 0.4, s * 0.9, s * 0.38, a);
-  }
-}
-// The bones on cords over the chute's mouth (his dinner bell): five cords off a peg rail over it, each with a bone or two, swinging
-// about the rail. They twitch as something comes down the chute (RATTLE), you burst out through them (SPIT).
-const BONES = [[0, 15, 'femur'], [3.2, 23, 'jaw'], [6.4, 18, 'vert'], [9.6, 26, 'femur'], [12.8, 16, 'skull']];
-function boneShape(g, kind) {
-  const BONE = '#d8cdb0';
-  const INK = 'rgba(30,24,16,.9)';
-  g.lineWidth = 0.8;
-  g.strokeStyle = INK;
-  g.fillStyle = BONE;
-  g.beginPath();
-  if (kind === 'femur') {
-    g.roundRect(-1.1, 0, 2.2, 9, 1);
-    g.ellipse(-0.8, 0.6, 1.6, 1.3, 0, 0, TAU);
-    g.ellipse(0.8, 0.6, 1.6, 1.3, 0, 0, TAU);
-    g.ellipse(-0.8, 9, 1.5, 1.3, 0, 0, TAU);
-    g.ellipse(0.9, 9, 1.4, 1.3, 0, 0, TAU);
-  } else if (kind === 'jaw') {
-    g.moveTo(-1, 0);
-    g.quadraticCurveTo(-3, 6, 1, 9);
-    g.lineTo(4, 9.6);
-    g.lineTo(3.6, 8);
-    g.lineTo(1.6, 7.6);
-    g.quadraticCurveTo(-1, 5, 0.8, 0);
-    g.closePath();
-  } else if (kind === 'vert') {
-    g.ellipse(0, 3, 2.4, 1.6, 0, 0, TAU);
-    g.rect(-0.7, 0, 1.4, 6.4);
-    g.ellipse(0, 6.4, 2, 1.3, 0, 0, TAU);
-  } else {
-    // A croc's small skull: long and flat, the eye socket dark.
-    g.moveTo(-2.4, 0);
-    g.lineTo(2.4, 0);
-    g.lineTo(2, 4);
-    g.lineTo(0.9, 12);
-    g.lineTo(-0.9, 12);
-    g.lineTo(-2, 4);
-    g.closePath();
-  }
-  g.fill();
-  g.stroke();
-  if (kind === 'skull') ell(g, '#2a2219', 0, 3, 1, 1.3);
-}
-function drawBones(g, u, now) {
-  const x0 = CHUTE.x - 2;
-  const y0 = CHUTE.y - CHUTE.r - 3;
-  // The peg rail over the mouth, a peg each end in the face.
-  seg(g, '#3a2a1c', 2.2, [[x0 - 3, y0 + 1], [x0 + 17, y0 - 1.2]]);
-  seg(g, 'rgba(150,120,80,.5)', 0.7, [[x0 - 2, y0], [x0 + 16, y0 - 2]]);
-  const tw = u >= T.RATTLE ? 0.3 * Math.exp(-(u - T.RATTLE) / 900) * Math.min(1, (u - T.RATTLE) / 60) : 0;
-  const out = u >= T.SPIT ? Math.exp(-(u - T.SPIT) / 650) * Math.min(1, (u - T.SPIT) / 40) : 0;
-  for (const [i, [dx, len, kind]] of BONES.entries()) {
-    const ph = i * 1.7;
-    const a = 0.05 * Math.sin(now / 900 + ph) + tw * Math.sin(now / 45 + ph * 2) + out * (1.1 + 0.6 * Math.sin(now / 80 + ph));
-    const tx = x0 + dx;
-    const ty = y0 - dx * 0.17;
-    const ex = tx + Math.sin(a) * len;
-    const ey = ty + Math.cos(a) * len;
-    seg(g, 'rgba(120,96,64,.9)', 0.7, [[tx, ty], [ex, ey]]);
-    g.save();
-    g.translate(ex, ey);
-    g.rotate(-a * 0.8);
-    boneShape(g, kind);
-    g.restore();
-  }
-}
+// ---------- His things: the jaw trap ----------
 // His jaw trap: an iron base, two toothed jaws hinged at its ends that meet over the boot, its spring, a chain to a stake in the mud.
 // open 0 shut, 1 wide; bent: crushed in a croc's jaws.
 function jawTrap(g, x, y, open, bent = 0) {
@@ -458,6 +439,13 @@ function jawTrap(g, x, y, open, bent = 0) {
 
 // you, boss: the room's player ids. card: the page's title card (not used: this one draws its own). name: what your lines say.
 export function perchEntrance(stop, you, boss, card, met, name) {
+  // From Area 7's road (`setPerchFrom`, out of the pre-fight's black): down the scaffold first, from the record's start on the lip;
+  // straight from the map, on the low crib (RE).
+  const from = FROM;
+  FROM = null;
+  // The camera follows you down, a little ahead the way you face, and low enough to show the floor you're dropping to.
+  const downCam = (p) => ({ x: p.x + 70 * (p.f ?? 1), y: p.y + 6, z: 1.5 });
+  const START_CAM = downCam(recAt(from ? T.DOWN0 : T.RE));
   let start = null;
   let last = null;
   let barsOut = null;
@@ -470,7 +458,7 @@ export function perchEntrance(stop, you, boss, card, met, name) {
   let west = null;
   let tree = null;
   // The table's clock, the hold on it (talks, card), what's asking.
-  let u = 0;
+  let u = from ? T.DOWN0 : T.RE;
   let lastU = null;
   let holdKey = null;
   let holdFrom = 0;
@@ -483,12 +471,16 @@ export function perchEntrance(stop, you, boss, card, met, name) {
   let cuts = 0;
   let cutAt = -1e9;
   let upHeld = false;
+  // Where W took you off the trunk (Dec 12, Adrian: W did nothing you could see till the trunk's end; now it jumps from where you are).
+  let jumpX = null;
   let caught = null;
   let lastMiss = null;
   let blackFrom = null;
   let cued = null;
   let ringSide = 0.7;
   let chaseOn = false;
+  // When each "!" popped (real ms: they play out through a held ask): the croc's, yours.
+  const bangAt = [null, null];
   let cam = follower();
   const fired = new Set();
   const cueAt = new Map();
@@ -525,61 +517,23 @@ export function perchEntrance(stop, you, boss, card, met, name) {
   const AIM_EM = Math.atan2(EM[1] - 30 - (YOU[1] - 27), EM[0] - YOU[0]);
   // The run's stride: one distance through every stretch, so the gait never jumps.
   const runD = (x) => x - DASH_END;
-  const running = (x, y, more = {}) => yo(x, y, 1, undefined, { gun: null, walkD: runD(x), run: true, ...more });
+  // A run: the game's own sprite at the game's run (Dec 12, latest; it was the film's hand gait).
+  const running = (x, y) => ({ x, y, f: 1, ground: true, run: V_MUD * STEP_MS, vy: 0, j: 2, game: true, walkD: runD(x) });
   function youAt(s, clock) {
     const b = br(clock);
-    // Out of the ferns and along the lip, rifle low.
-    if (s < T.STOP) {
-      const x = mix(WALK_FROM, STOP_AT, walkU(s / T.STOP));
-      return yo(x, RIM, 1, undefined, { walkD: x, aim: LOW, reach: rifleHold(LOW, 0.45) });
-    }
-    // Short of the edge: the rifle up over your shoulder onto your back (you mean to climb down), a look down into the wallow, leaning
-    // out to see under the lip; then a step to see better.
-    if (s < T.STEP) {
-      const lean = ease(span(s, T.LOOK, T.LOOK + 450));
-      const scan = Math.sin(span(s, T.LOOK, T.STEP) * PI) * 0.06;
-      const up = { ...mixPose(stand(b), ST('crouch', 0), 0.28 * lean), face: 'cold', tilt: 0.26 * lean + scan, lean: 0.06 + 0.16 * lean };
-      if (s < T.SLING) return yo(STOP_AT, RIM, 1, up, { aim: LOW, reach: rifleHold(LOW, 0.45) });
-      if (s < T.SLING + 300) {
-        const k = ease(span(s, T.SLING, T.SLING + 300));
-        return yo(STOP_AT, RIM, 1, up, { aim: mix(LOW, OVER, k), reach: mixR(rifleHold(LOW, 0.45), SHOULDER, k) });
-      }
-      return yo(STOP_AT, RIM, 1, up, { ...free, reach: mixR(SHOULDER, HANDS_DOWN, ease(span(s, T.SLING + 300, T.SLING + 600))) });
-    }
-    if (s < T.GIVE) {
-      const x = mix(STOP_AT, MAT - 4, walkU(span(s, T.STEP, T.GIVE), 0.3, 0.4));
-      return yo(x, RIM, 1, { ...stand(b), face: 'cold', tilt: 0.2 }, { gun: null, walkD: x, reach: HANDS_DOWN });
-    }
-    // The mat gives: a sag, arms thrown up, then straight down through it (gravity), the ground cutting you off (hero()'s clip).
-    if (s < T.GONE) {
-      const sag = 3 * span(s, T.GIVE, T.FALL);
-      const f = Math.max(0, s - T.FALL) / 1000;
-      const y = RIM + sag + 0.5 * 1500 * f * f + 60 * f;
-      const k = ease(span(s, T.GIVE, T.FALL + 120));
-      return yo(MAT - 4, y, 1, { ...airPose(mix(0.6, 0.95, k), 0), face: 'surprised' }, { gun: null, reach: mixR(HANDS_DOWN, [[-5, -40], [7, -42]], k) });
-    }
-    // The ride: unseen.
-    if (s < T.SPIT) return null;
-    // Out of the mouth feet first, lying back, through the bones, righting in the air over the croc, down in the mud.
-    if (s < T.LAND0) {
-      const k = span(s, T.SPIT, T.LAND0);
-      const [x, y] = drop([MOUTH[0] - 18, MOUTH[1] + 14], LAND, k, 16);
-      const rot = -1.25 * (1 - ease(span(k, 0.1, 0.8)));
-      return yo(x, y, 1, { ...airPose(mix(0.25, 0.95, k), 0.3 * Math.sin(k * PI)), face: 'surprised' }, { gun: null, rot, reach: mixR([[-8, -36], [10, -38]], HANDS_DOWN, ease(k)) });
-    }
-    // Down in a crouch, a hand in the mud; at his burst, round to look (f -1), leaning away from the jaws while the ring asks.
-    if (s < T.ASK_D || (s === T.ASK_D && passed.dash === null)) {
-      const k = ease(span(s, T.LAND0 + 60, T.LUNGE));
-      const back = s >= T.LUNGE + 60;
-      const tremble = ask?.k === 'dash' ? Math.sin(clock / 37) * 0.6 : 0;
-      const P = { ...mixPose(ST('crouch', 0), stand(b), 0.25 * k), face: back ? 'grit' : 'cold', lean: back ? -0.18 : 0.15 };
-      return yo(LAND[0] + tremble * 0.3, TRENCH, back ? -1 : 1, P, { gun: null, reach: back ? [[-4, -22], [8, -26]] : [[3, -8], [6, -17]] });
-    }
+    // On the crib's end where the road left you, rifle in hand: round if you'd turned, the rifle up over your shoulder onto your back, a
+    // step to the edge, down into a crouch; the leap out over the mud, arms up and out, legs tucking under; down hard in it.
+    // Down the scaffold, the jump and the air dash, down in the mud: the record, the game's own body (`game`).
+    if (s <= T.STILL) return { ...recAt(s), game: true };
+    // Still in the mud, facing on: the beat; round to the croc on its "!" (BANG2), and so while the ring asks.
+    if (s < T.ASK_D || (s === T.ASK_D && passed.dash === null)) return { x: LAND[0], y: TRENCH, f: s >= T.BANG2 ? -1 : 1, ground: true, run: 0, vy: 0, j: 2, game: true };
     // The dash: the game's dive and handspring (sniper.js filmDash), out of his jaws.
+    // (Dec 12, latest: the game's own sprite, its dive and roll worked out from the press, as in a fight.)
     if (s < T.RUN0) {
       const ms = s - T.ASK_D;
-      const D = filmDash(ms);
-      return yo(LAND[0] + DASH_PX * dashX(ms), TRENCH - D.lift, 1, D.P, { gun: null, rot: D.th, pivot: D.hip });
+      const x = LAND[0] + DASH_PX * dashX(ms);
+      const v = ((DASH_PX * (dashX(ms + 16) - dashX(ms))) / 16) * STEP_MS;
+      return { x, y: TRENCH, f: 1, ground: true, run: v, vy: 0, j: 2, dash: ms < 8 * STEP_MS, game: true };
     }
     if (s < T.SNARE) return running(mix(DASH_END, TRAPX, span(s, T.RUN0, T.SNARE)), TRENCH);
     // The trap: your front boot goes into it, you pitch down onto a knee (a hit-stop), both hands to its jaws; each J a wrench at them.
@@ -598,7 +552,12 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     if (s < T.BURST) return running(mix(TRAPX + 20, BURSTX, span(s, T.FREE1, T.BURST)), TRENCH);
     // He bursts out ahead: you dig in and skid, low, leaning back off his jaws, a hand going to the net on your belt; held there while the
     // ring asks (a tremble). K: the arm back, over and out (the net's thrown at LOOSE); a breath; off again past him.
-    if (s < T.ASK_N || netHeld(s)) {
+    // (Dec 12, last: the skid on the game's sprite, its own braking; the film's pose from the net's ring on.)
+    if (s < T.ASK_N) {
+      const k = span(s, T.BURST, T.ASK_N);
+      return { x: skidX(s), y: TRENCH, f: 1, ground: true, run: (((STOPX - BURSTX) * (2 - 2 * k)) / (T.ASK_N - T.BURST)) * STEP_MS, vy: 0, j: 2, game: true };
+    }
+    if (netHeld(s)) {
       const k = ease(span(s, T.BURST, T.ASK_N));
       const tremble = ask?.k === 'net' ? Math.sin(clock / 37) * 0.5 : 0;
       const P = { ...mixPose(stand(b), ST('crouch', 0), 0.55 * k), face: 'grit', lean: mix(0.25, -0.2, k) };
@@ -618,9 +577,13 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     // Off the butt end and across, arms reaching for the bank's lip; caught by the forearm, hung a beat, up over it.
     if (s < T.CATCH) {
       const k = span(s, T.JUMP, T.CATCH);
-      const [x, y] = drop([TRUNK_B, treeTop(TRUNK_B)], CATCH, k, 44);
-      const reach = ease(span(k, 0.45, 1));
-      return yo(x, y, 1, { ...airPose(mix(0.1, 0.55, k), 0), face: 'grit' }, { gun: null, reach: mixR([[-6, -24], [10, -26]], [[GRIP - 3, -HANG + 1], [GRIP, -HANG]], reach) });
+      const jx = jumpX ?? TRUNK_B;
+      const h = 44 + (TRUNK_B - jx) * 0.12;
+      const [x, y] = drop([jx, treeTop(jx)], CATCH, k, h);
+      // (Dec 12, last: the game's own jump; the film's hang takes over on the catch.)
+      const dk = 16 / Math.max(1, T.CATCH - T.JUMP);
+      const vy = ((drop([jx, treeTop(jx)], CATCH, Math.min(1, k + dk), h)[1] - y) / 16) * STEP_MS;
+      return { x, y, f: 1, ground: false, run: ((CATCH[0] - jx) / (T.CATCH - T.JUMP)) * STEP_MS, vy, j: 1, game: true };
     }
     if (s < T.CLIMB0) {
       const sw = Math.sin(span(s, T.CATCH, T.CLIMB0) * PI) * 0.06;
@@ -699,6 +662,14 @@ export function perchEntrance(stop, you, boss, card, met, name) {
 
   // ---------- Bodies, lit ----------
   const youDraw = (h, o, clock) => hero(h, o.x, o.y, o, clock);
+  // The game's own sprite (Dec 12, latest), on the table's clock so a hold or a hit-stop holds its pose; its own id.
+  const gameMe = gameBody(90);
+  // Hands free, the pistol holstered, as the film's own body has them (Dec 12, last: it came and went at every hand-off).
+  const gameDraw = (h, o) => gameMe(h, { ...o, noGun: true }, { t: u + 99984, x: o.x, y: o.y }, u + 1e5);
+  // A hand-off between the game's sprite and the film's posed body: the last of the one dissolves off the other over SWAP_MS (real).
+  const SWAP_MS = 150;
+  let lastYou = null;
+  let swap = null;
   function emDraw(h, o, clock) {
     h.save();
     h.translate(o.x, o.y);
@@ -708,8 +679,9 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     emmanBody(h, bo, 0, 0, false, look, o.reach ?? null, null, null);
     h.restore();
   }
-  function put(g, o, draw, clock) {
-    litHero(g, o, (h) => draw(h, o, clock), pitSun(o.x, o.y - 26), PIT_SHADE);
+  // lift: a floor on the light where you stand (Dec 12, last: in the wallow's dark you were a dark shape on dark mud).
+  function put(g, o, draw, clock, lift = 0) {
+    litHero(g, o, (h) => draw(h, o, clock), Math.max(lift, pitSun(o.x, o.y - 26)), lift ? PIT_SHADE * 0.5 : PIT_SHADE);
   }
   // Soft shadows on whatever's under you: the lip, the stump, the bank floors, the mud; the trunk's top under it.
   const FLOORS = [[-6000, LEFT, RIM], ...WEST.map((p) => [p.x, p.x + p.w, p.y]), ...PLAT.map((p) => [p.x, p.x + p.w, p.y]), [LEFT, 2400, TRENCH]];
@@ -751,10 +723,11 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     const [px, py] = pr(c.x, TRENCH, c.z);
     const sc = sOf(c.z);
     if (c.lying) {
-      const alert = Math.max(0.55 * ease(span(s, T.RATTLE, T.SPIT)), s >= T.SPIT ? 0.5 : 0);
-      const me = s >= T.SPIT && s < T.ASK_D + 1300 ? { x: LAND[0] + 40 } : undefined;
+      // Dec 12, latest: asleep till you've been down a beat; the eye opens (EYE), the head a hair up; on his "!" it snaps up (BANG).
+      const alert = s < T.BANG ? 0.12 * ease(span(s, T.EYE, T.BANG)) : mix(0.12, 0.6, easeOut(span(s, T.BANG, T.BANG + 140)));
+      const me = s >= T.EYE && s < T.ASK_D + 1300 ? { x: LAND[0] + 40 } : undefined;
       const L = c.lunge;
-      lyingCroc(g, px, py, sc, C1.x, TRENCH, { f: 1, me, sleep: s < T.RATTLE - 300, alert, bite: L > 0 && L < 1 ? CROC_BITE * (1 - L) : 0, flat: 0.55, ph: C1.ph }, now);
+      lyingCroc(g, px, py, sc, C1.x, TRENCH, { f: 1, me, sleep: s < T.EYE, alert, bite: L > 0 && L < 1 ? CROC_BITE * (1 - L) : 0, flat: 0.55, ph: C1.ph }, now);
       return;
     }
     // On land: the trap's ask has his jaws coming open as he closes; on the trap, the snap and a shake; rearing at the trunk.
@@ -993,14 +966,17 @@ export function perchEntrance(stop, you, boss, card, met, name) {
   // ---------- The camera ----------
   // [target, tau]: slow moves, still on the talk; tau 0 only under black; a tight follow on the run; a slow push in while a ring asks.
   function shot(s, clock) {
-    if (s < 300) return [{ x: WALK_FROM + 60, y: RIM - 36, z: 2.6 }, 0];
-    if (s < T.STOP) return [{ x: youAt(s, clock).x + 50, y: RIM - 36, z: 2.6 }, 1400];
-    // Short of the edge: out a little and down, you on the lip on the left, the wallow under it, the mat at your feet.
-    if (s < T.GIVE + 200) return [{ x: STOP_AT + 150, y: RIM + 70, z: 1.65 }, 1700];
-    // The ride: down the bluff's face to the chute's mouth.
-    if (s < T.SPIT) return [{ x: MOUTH[0] + 150, y: MOUTH[1] - 50, z: 1.55 }, 1500];
-    // Out of it: the mouth, the bones, the croc under it and where you land, in one frame.
-    if (s < T.LAND0 + 100) return [{ x: LAND[0] - 70, y: TRENCH - 62, z: 1.7 }, 900];
+    // Down the scaffold, following you; on the crib (a restart starts here, the spring from rest); then down and in with the leap: the
+    // crib, the croc under it and where you land, in one frame.
+    // Dec 12, latest: after you down the scaffold (a restart starts on the low crib, the spring from rest); wide on the jump and the dash
+    // to hold the crib's end, the croc and where you come down; then a slow creep in on the two of you through the quiet; snapped in on his
+    // "!", out a touch for yours; then his lunge.
+    const sn = pr(C1.x + SNOUT_DX, TRENCH, C1.z);
+    if (s < T.HOP - 150) return [downCam(youAt(s, clock)), 1000];
+    if (s < T.LAND0 + 120) return [{ x: (EDGE[0] + LAND[0]) / 2 + 30, y: TRENCH - 74, z: 1.38 }, 650];
+    if (s < T.BANG) return [{ x: (LAND[0] + sn[0]) / 2 + 12, y: TRENCH - 66, z: 1.72 + 0.14 * ease(span(s, T.EYE - 300, T.BANG)) }, 1700];
+    if (s < T.BANG2) return [{ x: sn[0] + 10, y: sn[1] - 32, z: 2.1 }, 520];
+    if (s < T.LUNGE) return [{ x: (LAND[0] + sn[0]) / 2 + 4, y: TRENCH - 56, z: 2.0 }, 420];
     // His lunge: in on the two of you; the push while it asks.
     if (s <= T.ASK_D) {
       const push = ask?.k === 'dash' ? ease(ask.a) * 0.22 : 0;
@@ -1036,7 +1012,7 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     return [homeV ?? { x: 480, y: 232, z: 1 }, 1400];
   }
   // Handheld on the run only (and a little in the ride's glide).
-  const handOf = (s) => (s > T.GIVE && s < T.SPIT ? 0.3 : s > T.LAND0 && s < T.CLIMB1 + 300 ? 0.7 : 0);
+  const handOf = (s) => (s > T.LAND0 && s < T.CLIMB1 + 300 ? 0.7 : 0);
 
   // ---------- Effects ----------
   const burst = (x, y, n, cols, v, up, life, size = 2.4, kind = 'bit', floor = Infinity) => {
@@ -1057,78 +1033,6 @@ export function perchEntrance(stop, you, boss, card, met, name) {
   const splat = (x, n, k = 1) => burst(x, TRENCH - 2, n, MUDS, 1.6 * k, 1.8 * k, 34, 2, 'bit', TRENCH + 2);
   const LEAVES = ['#9a7a44', '#7a5c34', '#6c7a3a', '#b08a50'];
 
-  // ---------- The card ----------
-  const at0 = LIST.findIndex((l) => l[2] === POACHER);
-  const TAG = at0 >= 0 ? `No. ${listNo(at0)}  ·  PARCADEMY` : 'PARCADEMY';
-  let sil = null;
-  function silhouette(clock) {
-    if (sil) return sil;
-    const S = 8;
-    const w = 90;
-    const h = 110;
-    const ox = 45;
-    const oy = 96;
-    const c = canvas(w * S, h * S);
-    const cg = c.getContext('2d');
-    cg.setTransform(S, 0, 0, S, ox * S, oy * S);
-    const o = emAt(T.CARD + 500, clock);
-    emDraw(cg, { ...o, x: 0, y: 0 }, clock);
-    const tint = (col) => {
-      const k = canvas(c.width, c.height);
-      const kg = k.getContext('2d');
-      kg.drawImage(c, 0, 0);
-      kg.globalCompositeOperation = 'source-in';
-      kg.fillStyle = col;
-      kg.fillRect(0, 0, k.width, k.height);
-      return k;
-    };
-    sil = { black: tint('#07070a'), gold: tint('#f0c16a'), w, h, ox, oy };
-    return sil;
-  }
-  // Ken's card's design (his pick, "Silhouette"): Emman in black with a gold rim, EMMAN in Sora with a gold rule, THE POACHER, his place.
-  function drawCard(g, view, age, clock, at) {
-    const a = ease(span(age, 0, 260)) * (1 - ease(span(age, CARD_MS - 450, CARD_MS - 40)));
-    if (a <= 0) return;
-    g.fillStyle = `rgba(5,7,5,${(0.9 * a).toFixed(3)})`;
-    g.fillRect(view.l, view.t, view.w, view.h);
-    const [kx, ky] = at(EM[0], EM[1]);
-    const push = (at(1, 0)[0] - at(0, 0)[0]) * (1 + 0.05 * span(age, 0, CARD_MS));
-    g.save();
-    g.translate(kx, ky);
-    g.scale(push, push);
-    glow(g, '255,190,110', 18, -46, 120, 0.5 * a, 100);
-    glow(g, '255,220,150', 12, -38, 60, 0.65 * a, 56);
-    light(g, '255,244,214', 9, -34, 20, 0.5 * a);
-    const sh = silhouette(clock);
-    g.globalAlpha = a;
-    for (const [dx, dy] of [[1.1, -0.2], [0.8, -0.8], [0.2, -1.1]]) g.drawImage(sh.gold, -sh.ox + dx, -sh.oy + dy, sh.w, sh.h);
-    g.drawImage(sh.black, -sh.ox, -sh.oy, sh.w, sh.h);
-    g.restore();
-    const L = view.l + view.w * 0.1;
-    const Y = view.t + view.h * 0.5;
-    const fs = view.h * 0.2;
-    const st = ease(span(age, 120, 300));
-    g.textBaseline = 'alphabetic';
-    g.font = `800 ${fs.toFixed(1)}px Sora, sans-serif`;
-    const kw = g.measureText('EMMAN').width;
-    g.save();
-    g.globalAlpha = a * st;
-    g.translate(L, Y);
-    g.scale(1 + 0.25 * (1 - st), 1 + 0.25 * (1 - st));
-    g.fillStyle = '#f1e6cc';
-    g.fillText('EMMAN', 0, 0);
-    g.restore();
-    g.globalAlpha = a;
-    g.fillStyle = '#d6b25e';
-    g.fillRect(L, Y + fs * 0.16, kw * ease(span(age, 260, 600)), Math.max(0.6, fs * 0.022));
-    g.globalAlpha = a * ease(span(age, 420, 760));
-    g.font = `italic 600 ${(fs * 0.27).toFixed(1)}px Tourney, Sora, sans-serif`;
-    g.fillText('THE POACHER', L, Y + fs * 0.48);
-    g.font = `600 ${(fs * 0.1).toFixed(1)}px Sora, sans-serif`;
-    g.fillStyle = 'rgba(239,229,207,.75)';
-    g.fillText(TAG.split('').join(String.fromCharCode(8202)), L, Y + fs * 0.7);
-    g.globalAlpha = 1;
-  }
   // His bush on the stand: a fern clump, stood up taller than wide so it covers him crouched; it shakes as he stirs.
   const BUSH_K = 0.68;
   function drawBush(g, s, now, front) {
@@ -1178,6 +1082,7 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     cuts = 0;
     caught = null;
     cued = null;
+    jumpX = null;
     // Every cue after it again; one before it (a Skip from the walk) never plays late.
     for (const [k, at] of cueAt) at >= to - 1 ? fired.delete(k) : fired.add(k);
     bits.length = 0;
@@ -1185,6 +1090,8 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     punch = 0;
     cam = follower();
     blackFrom = now - BLACK_MS;
+    lastYou = null;
+    swap = null;
   }
 
   // Dev only: the film's state, for a still that comes out wrong (url-shot.mjs EVAL).
@@ -1227,8 +1134,7 @@ export function perchEntrance(stop, you, boss, card, met, name) {
         if (holdKey === null && !done.has('card') && u >= T.CARD) {
           holdKey = 'card';
           holdFrom = now;
-          play('slam');
-          play('whoosh');
+          card(true);
           trauma = Math.min(1, trauma + 0.3);
         }
       }
@@ -1245,6 +1151,7 @@ export function perchEntrance(stop, you, boss, card, met, name) {
         }
       } else if (holdKey === 'card' && !DEV?.card && now - holdFrom >= CARD_MS) {
         done.add('card');
+        card(false);
         holdKey = null;
       }
       // The clock: held by a talk, the card, a ring that asks (the dash's and the trap's), a miss playing out; slowed over the trunk
@@ -1292,6 +1199,10 @@ export function perchEntrance(stop, you, boss, card, met, name) {
             ask = null;
             play('cloth');
             punch = Math.max(punch, 0.3);
+            // Off the trunk from here and now: the table on to the jump, the trunk's last cues (the croc's snaps at it) not played late.
+            jumpX = youAt(u, now)?.x ?? TRUNK_B;
+            for (const [k, at] of cueAt) if (at > u && at < T.JUMP) fired.add(k);
+            u = T.JUMP;
           }
         } else if (ask?.k === 'up') ask = null;
         // Off the trunk's end without W: you go over (the fall and the take).
@@ -1309,41 +1220,43 @@ export function perchEntrance(stop, you, boss, card, met, name) {
       // Music (docs/mix.md): The Pit under the walk and the look, crossfaded in over Area 7's; nothing as you drop (the chute's sounds
       // alone); The Chase in hard as you come out of the mouth, kept through a miss's restart; The Hunt from his rise, 0.8 under the
       // talk. His fight's The Poacher on FIGHT! (client.js `endTalk`).
-      if (s >= T.SPIT && s < T.LAND + 1800) chaseOn = true;
-      const want = s >= T.LAND + 1800 ? 'pithunt' : chaseOn ? 'pitchase' : s < T.GIVE ? 'pitstalk' : 'none';
+      // (Dec 12: The Pit is already on from the lip, the road's; The Chase in hard on the leap.)
+      if (s >= T.BANG && s < T.LAND + 1800) chaseOn = true;
+      const want = s >= T.LAND + 1800 ? 'pithunt' : chaseOn ? 'pitchase' : 'pitstalk';
       if (want !== songNow) {
         setSong(want, 0, songNow === null ? (playing() === 'rootwater' ? 3 : 0) : want === 'none' ? 0.8 : want === 'pitchase' ? 0.25 : 2.6);
         songNow = want;
       }
-      setSongLevel(want === 'pithunt' && (holdKey !== null || s >= T.END - 600) ? 0.8 : 1, 0.7);
+      // (Dec 12, latest: The Pit sinks to almost nothing from the jump, so the quiet in the mud is quiet; The Chase in hard on his "!".)
+      setSongLevel(want === 'pitstalk' && s >= T.HOP ? 0.18 : want === 'pithunt' && (holdKey !== null || s >= T.END - 600) ? 0.8 : 1, want === 'pitstalk' ? 0.9 : 0.7);
       const pan = (x) => Math.max(-1, Math.min(1, (x - (eye?.x ?? x)) / 420));
       const yS = youAt(s, now);
-      // The lip: the jungle, your steps, the look, the rifle onto your back.
-      once('air', 0, () => (play('gust'), play('drone')));
-      once('fernsOut', 300, () => play('rustle'));
-      if (s < T.STOP && yS) once('st' + Math.floor((yS.x - WALK_FROM) / (STRIDE.walk / 2)), 0, () => play('step'));
-      once('chirp', 1500, () => play('chirp'));
-      once('sling', T.SLING, () => play('cloth'));
-      once('look', T.LOOK, () => play('gust'));
-      once('stp1', T.STEP + 120, () => play('step'));
-      // The mat: sticks cracking, leaves going; you drop; the chute: the knock as you hit it, the ride down, unseen.
-      once('give', T.GIVE, () => {
-        play('matgive');
-        trauma = Math.min(1, trauma + 0.3);
-        burst(MAT, RIM - 2, 16, LEAVES, 1.2, 1.4, 70, 2.4, 'leaf', RIM + 40);
+      // The crib: the rifle onto your back, its boards under you, the push off; the crocs stirring under you as you go.
+      // The record's own moments (Dec 12, latest), with the game's own sounds: a hop on each jump, the dash's rush, wood under each
+      // landing on the scaffold and each footfall on its boards.
+      for (const [n, k] of REC_CUES) once('rec' + n, recMs(n), () => {
+        const r = REC.rows[n];
+        if (k === 'hop') play('hop');
+        else if (k === 'dash') (play('dash'), play('swoosh'));
+        else if (k === 'step') playP('woodstep', pan(r.x), 0.55);
+        else if (k === 'land') (play('woodstep'), playP('creak', pan(r.x), 0.45), burst(r.x, r.y, 4, ['#6a5238', '#8a7254'], 0.9, 0.7, 30, 1.6, 'bit', TRENCH));
       });
-      once('fall', T.FALL, () => play('whoosh'));
-      once('chute', T.FALL + 260, () => (play('thud'), play('chuteride')));
-      // (A restart comes back in here: the last of the ride, then the bones.)
-      once('scrape', T.RE + 150, () => play('scrape'));
-      once('rattle', T.RATTLE, () => (playP('bonerattle', pan(CHUTE.x), 0.7), playP('hiss', pan(C1.x), 0.6)));
-      once('spit', T.SPIT, () => {
-        playP('bonerattle', pan(CHUTE.x));
-        play('swoosh');
-        playP('splash', pan(CHUTE.x), 0.5);
-        trauma = Math.min(1, trauma + 0.25);
-        burst(MOUTH[0] + 4, MOUTH[1] + 6, 14, ['#5a6a3a', '#3a3424', '#7a8a52'], 2.2, 0.8, 34, 2, 'bit', TRENCH);
+      // The quiet after you're down: the mud settling, a bubble by the log that isn't one; his eye; his "!" (a stab and a hiss, the
+      // world held a breath, the picture's edges pulled in); yours, a heartbeat as you turn.
+      once('qbub', T.LAND0 + 420, () => playP('bubble', pan(C1.x), 0.9));
+      once('qdrip', T.LAND0 + 650, () => play('drip'));
+      once('eye', T.EYE, () => playP('growl', pan(C1.x), 0.3));
+      once('bang', T.BANG, () => {
+        bangAt[0] = performance.now();
+        play('spotted');
+        playP('hiss', pan(C1.x), 0.6);
+        trauma = Math.min(1, trauma + 0.18);
+        punch = 0.55;
+        const [px, py] = pr(C1.x + SNOUT_DX - 10, TRENCH, C1.z);
+        burst(px, py - 2, 6, WATERS, 1.2, 1.2, 36, 1.8, 'bit', py + 2);
       });
+      once('bang2', T.BANG2, () => ((bangAt[1] = performance.now()), play('heartbeat'), play('cloth')));
+      once('rattle', T.RATTLE, () => playP('splash', pan(C2.x), 0.3));
       once('land0', T.LAND0, () => {
         play('heavyland');
         play('squelch');
@@ -1440,7 +1353,7 @@ export function perchEntrance(stop, you, boss, card, met, name) {
       once('rear', T.REAR, () => playP('hiss', pan(TOE), 0.9));
       once('rs1', T.REAR + 380, () => playP('snap', pan(TOE)));
       once('rs2', T.REAR + 760, () => playP('snap', pan(TOE)));
-      once('jump', T.JUMP, () => (play('pushoff'), play('dash'), burst(TRUNK_B, treeTop(TRUNK_B), 6, ['#6a5238', '#8a7254'], 1.4, 1, 40, 1.8, 'bit', TRENCH)));
+      once('jump', T.JUMP, () => (play('pushoff'), play('dash'), burst(jumpX ?? TRUNK_B, treeTop(jumpX ?? TRUNK_B), 6, ['#6a5238', '#8a7254'], 1.4, 1, 40, 1.8, 'bit', TRENCH)));
       once('catch', T.CATCH, () => {
         play('gritland');
         play('thud');
@@ -1494,7 +1407,7 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     ringPrompt: true,
     wholeSkip: true,
     // The asks are played: no Skip from the chute's mouth till the last is passed.
-    playing: () => start !== null && !allPassed() && u >= T.RE,
+    playing: () => start !== null && !allPassed(),
     dodging: () => ask?.k === 'dash' && !caught,
     need: () => (caught || !ask ? '' : ask.k === 'cut' || ask.k === 'net' ? 'cut' : ask.k === 'up' ? 'up' : ''),
     hold(now, d, l, jump) {
@@ -1580,7 +1493,6 @@ export function perchEntrance(stop, you, boss, card, met, name) {
         if (C3.x > l - 260 && C3.x < r + 260) drawC3(g, s, now);
         drawEgrets(g, s, now);
         drawC1(g, s, now, 'back');
-        if (MAT > l - 60) drawMat(g, s);
       }
       // The fallen tree (only the film has it: the fight's picture doesn't), over the crocs behind it; gone under the card.
       const ta = s < T.CARD ? 1 : done.has('card') ? 0 : 1 - ease(span(cardAge(now), 300, 900));
@@ -1597,8 +1509,8 @@ export function perchEntrance(stop, you, boss, card, met, name) {
       if (yS && !(caught && TAKE_AT[caught.k] < now - caught.at)) shadow(g, yS.x, yS.y);
       // In the wallow your dark kit sinks into the dark mud: a soft pale lift behind you, from the water's sheen (Dec 10).
       if (yS && s >= T.LAND0 && s < T.JUMP && !(caught && TAKE_AT[caught.k] < now - caught.at)) {
-        glow(g, '196,186,150', yS.x, yS.y - 24, 34, 0.17, 30);
-        glow(g, '196,186,150', yS.x, yS.y + 1, 30, 0.12, 5);
+        glow(g, '196,186,150', yS.x, yS.y - 24, 38, 0.24, 30);
+        glow(g, '196,186,150', yS.x, yS.y + 1, 32, 0.16, 5);
       }
       shadow(g, EM[0], EM[1], 1 - emAt(s, now).hid * 0.8);
       drawBush(g, s, now, false);
@@ -1608,6 +1520,8 @@ export function perchEntrance(stop, you, boss, card, met, name) {
       if (barsOut !== null && now - barsOut > 420) return false;
       const s = u;
       if (id === boss) {
+        // Not drawn while he's off screen (his stand is at the far right; the chase is at the far left).
+        if (eye && Math.abs(EM[0] - eye.x) > 900 / (eye.z || 1) + 120) return true;
         look = { color: o.color, warm: false };
         put(g, emAt(s, now), emDraw, now);
         return true;
@@ -1625,19 +1539,17 @@ export function perchEntrance(stop, you, boss, card, met, name) {
         }
       }
       if (!yS) return true;
-      g.save();
-      // Into the hole: the ground in front of it cuts you off. Out of the log: only what's past its end shows.
-      if (s >= T.GIVE && s < T.GONE) {
-        g.beginPath();
-        g.rect(-1e5, -1e5, 2e5, 1e5 + RIM + 3);
-        g.clip();
-      } else if (s >= T.SPIT && s < T.SPIT + 260) {
-        g.beginPath();
-        g.rect(MOUTH[0] - 2, -1e5, 1e5, 2e5);
-        g.clip();
-      }
-      put(g, yS, youDraw, now);
-      g.restore();
+      const lit = yS.y > 440 ? 0.34 : 0;
+      if (lastYou && lastYou.game !== !!yS.game && !caught && blackFrom === null) swap = { at: now, o: lastYou };
+      lastYou = { ...yS, game: !!yS.game };
+      put(g, yS, yS.game ? gameDraw : youDraw, now, lit);
+      const sk = swap ? clamp01((now - swap.at) / SWAP_MS) : 1;
+      if (sk < 1) {
+        const was = g.globalAlpha;
+        g.globalAlpha = was * (1 - ease(sk));
+        put(g, swap.o, swap.o.game ? gameDraw : youDraw, now, swap.o.y > 440 ? 0.34 : 0);
+        g.globalAlpha = was;
+      } else swap = null;
       return true;
     },
     front(g, now) {
@@ -1650,8 +1562,14 @@ export function perchEntrance(stop, you, boss, card, met, name) {
         if (C2.x > l - 260 && C2.x < r + 260) drawC2(g, s, now);
         drawC1(g, s, now, 'front');
         if (C4.x > l - 260 && C4.x < r + 260) drawC4(g, s, now);
-        if (CHUTE.x > l - 60 && CHUTE.x < r + 60) drawBones(g, s, now);
       }
+      // The two "!": over his snout as his head comes up, over you as you turn.
+      if (!caught && s >= T.BANG && bangAt[0] !== null && s < T.ASK_D + 200) {
+        // Over his eye, not his snout (at the snout it sat against yours).
+        const [px, py] = pr(C1.x + SNOUT_DX - 40, TRENCH, C1.z);
+        bang(g, px, py - 40 * sOf(C1.z), DEV?.hold ? s - T.BANG : now - bangAt[0], 21);
+      }
+      if (!caught && s >= T.BANG2 && bangAt[1] !== null && s < T.ASK_D + 200) bang(g, LAND[0] - 3, TRENCH - 64, DEV?.hold ? s - T.BANG2 : now - bangAt[1], 17);
       drawNetBall(g, s, now);
       drawNetFly(g, s, now);
       // The jaw trap on your boot, opening a little with each wrench.
@@ -1671,21 +1589,11 @@ export function perchEntrance(stop, you, boss, card, met, name) {
         Fx.drawTrap(g, { t: 999, g: false, vx: -1 }, 0, 0, false, tr.fly ? now : 0);
         g.restore();
       }
-      // The ferns you step out of, over you on the walk in.
-      const yS = youAt(s, now);
-      if (s < T.STOP && yS) drawFernClump(g, FERNS_AT, RIM, true, fernLean(yS.x, FERNS_AT), now, 0.38);
-      // Through the walk: dark leaves close to the lens drifting past faster than the world.
-      if (eye && s < T.LOOK) for (const [x0, k, i] of NEAR_LEAVES) {
-        const m = 1.7;
-        const x = eye.x + (x0 - eye.x) * m;
-        const y = eye.y + (RIM + 26 - eye.y) * m;
-        const c = nearLeaves()[i];
-        const w = c.width / NEAR_S;
-        g.drawImage(c, x - w * k * m * 0.5, y - (c.height / NEAR_S) * k * m, w * k * m, (c.height / NEAR_S) * k * m);
-      }
       // Leaves drifting down through the pit the whole time, about the camera.
       const lt = (start === null ? 0 : now - start) + 9000;
       const cx = eye?.x ?? 480;
+      // (Dec 12: eased in with the lens, from the road's frame, which has none.)
+      g.globalAlpha = ease(span(now - start, 200, 1600));
       for (let i = 0; i < 16; i++) {
         const sp = 0.012 + (i % 4) * 0.004;
         const lx = cx - 950 + ((((i * 211 + lt * sp * 1.6) % 1900) + 1900) % 1900) + Math.sin(lt / 700 + i) * 14;
@@ -1695,6 +1603,7 @@ export function perchEntrance(stop, you, boss, card, met, name) {
         g.ellipse(lx, ly, 2.4 * Math.abs(Math.cos(lt / 400 + i)) + 0.5, 1.1, lt / 600 + i, 0, TAU);
         g.fill();
       }
+      g.globalAlpha = 1;
       for (const b of bits) {
         if (b.kind === 'puff') {
           const k = 1 - b.life / b.max;
@@ -1718,10 +1627,11 @@ export function perchEntrance(stop, you, boss, card, met, name) {
       const s = u;
       const out = barsOut === null ? 1 : 1 - clamp01((now - barsOut) / 420);
       // In from black at the start; black over a miss's restart and out of it.
-      let black = DEV?.at ? 0 : 1 - ease(clamp01((now - start) / 1100));
+      // (Dec 12, later: from Area 7's road too, out of the pre-fight's black.)
+      let black = DEV?.at ? 0 : 1 - ease(clamp01((now - start) / 650));
       if (caught) black = Math.max(black, ease(span(now - caught.at, RESTART_MS - BLACK_MS, RESTART_MS)));
       if (blackFrom !== null) black = Math.max(black, 1 - ease(clamp01((now - blackFrom - BLACK_MS) / UNBLACK_MS)));
-      const lk = ease(span(now - start, 0, 450)) * out;
+      const lk = ease(span(now - start, 0, from ? 1400 : 450)) * out;
       drawLens(g, view, now, { grade: '#efe7d3', gradeA: 0.85 * lk, vignette: (0.85 + 0.25 * punch) * lk, grain: 0.07 * lk });
       // The ring goes just ahead of you: every croc comes from behind, so it never sits on one.
       const me = youAt(s, now);
@@ -1761,8 +1671,6 @@ export function perchEntrance(stop, you, boss, card, met, name) {
           if (age >= 0 && age < 300) ringPrompt(g, view, KEYS[SAY[k][0]], SAY[k][1], 1, { side, pop: clamp01(age / 300) });
         }
       }
-      const ca = DEV?.card && holdKey === 'card' ? 1200 : cardAge(now);
-      if (ca > 0 && ca < CARD_MS) drawCard(g, view, ca, now, at);
       if (holdKey !== null && holdKey !== 'card' && talk) {
         const line = TALKS[holdKey][talk.i];
         drawSubtitle(g, view, line.by === 'you' ? name ?? 'You' : 'Emman', line.text, talk.age, readMs(line.text) + TALK_GAP);
@@ -1775,7 +1683,7 @@ export function perchEntrance(stop, you, boss, card, met, name) {
       if (west === null && pic === false) west = bakePitWest(PHONE ? 1 : 1.6);
       tree ??= bakeTree(PHONE ? 1 : 1.6);
       const room = { west: Math.max(0, view.l - WIDE_L), high: Math.max(0, view.t - WIDE_T), wide: Math.max(0, WIDE_R - (view.l + view.w)), low: Math.max(0, 600 - (view.t + view.h)) };
-      if (start === null) return { x: WALK_FROM + 60, y: RIM - 36, z: 2.6, ...room };
+      if (start === null) return { ...START_CAM, ...room };
       const s = u;
       const dt = camLast === null ? 16 : Math.max(0, now - camLast);
       camLast = now;
@@ -1806,13 +1714,36 @@ export function perchEntrance(stop, you, boss, card, met, name) {
     },
     bars(now) {
       if (start === null) return 0;
-      const inn = ease(span(now - start, 0, 450));
+      const inn = ease(span(now - start, 0, from ? 1000 : 450));
       return barsOut === null ? Math.max(inn, 0.001) : inn * (1 - ease(clamp01((now - barsOut) / 420)));
     },
     leave(now) {
       barsOut ??= now;
     },
     gone: (now) => barsOut !== null && now - barsOut > 1300,
+    // Dec 12: Area 7's road draws the wallow as it lies before the film (client.js, past rootmap.js PIT_SEAM): the crocs asleep, the
+    // egrets, the tree, his bush, so the film's first frame changes nothing. l, r: what the road's camera shows, in the pit's numbers.
+    idle(g, now, l, r, layer) {
+      if (layer === 'back') {
+        if (l < -200) {
+          drawSleepers(g, 0, now, 'back', l, r);
+          if (C3.x > l - 260 && C3.x < r + 260) drawC3(g, 0, now);
+          drawEgrets(g, 0, now);
+          drawC1(g, 0, now, 'back');
+        }
+        tree ??= bakeTree(PHONE ? 1 : 1.6);
+        if (l < TREE.x1 + 60) g.drawImage(tree.c, tree.l, tree.t, tree.w, tree.h);
+        drawBush(g, 0, now, false);
+        return;
+      }
+      if (l < -200) {
+        drawSleepers(g, 0, now, 'front', l, r);
+        if (C2.x > l - 260 && C2.x < r + 260) drawC2(g, 0, now);
+        drawC1(g, 0, now, 'front');
+        if (C4.x > l - 260 && C4.x < r + 260) drawC4(g, 0, now);
+      }
+      drawBush(g, 0, now, true);
+    },
     // For perch-run.mjs: where everyone is at a table moment (asks passed at their middle), and the asks to drive.
     probe: (s) => ({ you: youAt(s, 0), em: emAt(s, 0), c1: c1At(s), END: T.END }),
     asking: () => ask?.k ?? null,

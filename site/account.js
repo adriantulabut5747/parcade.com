@@ -597,17 +597,29 @@ function stored() {
   timer = setTimeout(push, 2000);
 }
 
-// The map's name box renames the account too. Throws 'That name is taken.' when it is.
+// Signed in, a name changes once per 7 days (Dec 12, Adrian). supabase/schema.sql's trigger holds it (profiles.renamed_at); this says so
+// first. The date you may change it again, or null.
+const RENAME_DAYS = 7;
+export function renameWait() {
+  const at = profile?.renamed_at ? Date.parse(profile.renamed_at) + RENAME_DAYS * 864e5 : 0;
+  return at > Date.now() ? new Date(at) : null;
+}
+export const renameWaitWords = (d) => `You can change your name again on ${d.toLocaleDateString('en', { month: 'long', day: 'numeric' })}.`;
+
+// The map's name box renames the account too. Throws 'That name is taken.' when it is, or the wait while it can't change yet.
 export async function renameAccount(name) {
   if (!profile || name === profile.name) return;
+  const wait = renameWait();
+  if (wait) throw new Error(renameWaitWords(wait));
   const { error } = await sb.from('profiles').update({ name }).eq('id', user.id);
   if (error) throw new Error(words(error));
-  profile = { ...profile, name };
+  profile = { ...profile, name, renamed_at: new Date().toISOString() };
   label();
 }
 export const signedIn = () => !!profile;
 
-// The leaderboard (Dec 8): 'medals' or 'time'. Rows { place, name, score, me }: the top 50 and your own; null offline or on an error.
+// The leaderboard (Dec 8): 'medals' or 'time'. Rows { place, name, score, me, points, wear }: the top 100 and your own; null offline or on
+// an error. points and wear come with schema.sql's Dec 12 part; before it's run they're missing and the rows still work.
 export async function board(kind) {
   await clientReady;
   if (!sb) return null;
@@ -637,10 +649,12 @@ export async function playerCard(name) {
 }
 // Add (keep) or drop a friend; their state after it, or null when it couldn't be done.
 export const befriend = (name, keep) => (profile ? call('befriend', { n: name, keep }) : Promise.resolve(null));
-// [{ name, title, last_seen, points }], most recently seen first.
+// [{ name, title, last_seen, points, wear, secs }] (wear and secs after schema.sql's Dec 12 part), most recently seen first.
 export const myFriends = () => (profile ? call('my_friends', {}) : Promise.resolve(null));
 // A heart (1) or a broken heart (-1) on their card, once, forever (Dec 12, Adrian); the one that stands, or null.
 export const react = (name, kind) => (profile ? call('react', { n: name, k: kind }) : Promise.resolve(null));
+// Your mail (Dec 12): [{ kind: 'heart' | 'added', name, at }], newest first; null signed out, offline or before schema.sql's my_mail.
+export const myMail = () => (profile ? call('my_mail', {}) : Promise.resolve(null));
 // The Lobby's news from Supabase's news table (Dec 12): [{ at, tag, title, body, area }], newest first; null offline or before the SQL.
 export async function news() {
   await clientReady;

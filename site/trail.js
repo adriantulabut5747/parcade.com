@@ -1,17 +1,20 @@
 // The campaign map: one long painted world you drag sideways, with a road through every stop.
 // The world is a canvas under plain buttons, so scrolling is the browser's own and costs nothing per frame.
-import { CLOTHES, CREAM, clothReady, GOLD, INK, clothesIcon, setWear } from './heroes.js';
+import { CLOTHES, CREAM, clothReady, GOLD, INK, WEAR0, clothesIcon, getWear, setWear } from './heroes.js';
 import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalPoints, ownedGear, ownsCloth, rankOf, unlockedHeroes } from './campaign.js';
-import { board, cardsMissing, myFriends, news as liveNews, onAccountChange, signedIn } from './account.js';
+import { board, cardsMissing, myFriends, myMail, myName, news as liveNews, onAccountChange, signedIn } from './account.js';
 import { createCard, isOnline, seenText } from './playercard.js';
 import { NEWS } from './news.js';
-import { RUNES, chestsFound, ownsRune, runeOf } from './campaign.js';
+import { RUNES, chestsFound, levelIn, ownsRune, runeOf } from './campaign.js';
+import { INFO, levelled, statsAt } from './gearinfo.js';
+import { createPreview } from './gearpreview.js';
 import { runeIcon } from './runes.js';
 import { LIVES, MAFIA, MAPS, SNIPER } from './sim.js';
 import { GEAR, gearIcon, lockIcon } from './gear.js';
 import { KIT } from './art.js';
 import { mechPortrait } from './mech.js';
-import { cardFlip, drawStance, fillBossCard, rankLine } from './bosscard.js';
+import { cardFlip, drawStance, fillBossCard, idleYou, rankLine } from './bosscard.js';
+import { drawShopCard } from './shopcard.js';
 
 const WORLD_H = 620;
 function seeded(n) {
@@ -1115,21 +1118,15 @@ export function createTrail(tools) {
   }
 
   // The views. Card shows no list; List and Path keep the details beside or under them.
-  const MODE_KEY = 'parcade-areas-view';
-  const MODES = ['list', 'card', 'path'];
-  let mode = MODES.includes(localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : 'list';
+  // List only since Dec 12 (Adrian: "lets do list only"): the switch is gone; Card and Path's code stays, unreached.
+  const MODES = ['list'];
+  let mode = 'list';
   function setMode(m) {
     mode = m;
-    localStorage.setItem(MODE_KEY, m);
     areas.dataset.mode = m;
-    for (const b of $('as-modes').querySelectorAll('button')) {
-      b.classList.toggle('on', b.dataset.mode === m);
-      b.setAttribute('aria-selected', String(b.dataset.mode === m));
-    }
     markPicked();
     requestAnimationFrame(() => (drawAreaBoss(), paintThumbs()));
   }
-  for (const b of $('as-modes').querySelectorAll('button')) b.addEventListener('click', () => (onBrowse(), setMode(b.dataset.mode)));
   setMode(mode);
 
   // The order the keys walk: the list's rows (side quests in their place) in List, the stops elsewhere.
@@ -1151,7 +1148,8 @@ export function createTrail(tools) {
   addEventListener(
     'keydown',
     (e) => {
-      if (hub.hidden || paneOpen() !== 'areas' || [...document.querySelectorAll('.overlay:not(#trail)')].some((o) => !o.hidden && o.getClientRects().length)) return;
+      // Only on the home itself: the pane stays 'areas' after Fight, and in play this ate WASD and the arrows (Dec 12).
+      if (hub.hidden || document.body.dataset.screen !== 'map' || paneOpen() !== 'areas' || [...document.querySelectorAll('.overlay:not(#trail)')].some((o) => !o.hidden && o.getClientRects().length)) return;
       const d = tools.navKey?.(e);
       if (!d || e.target.closest?.('#as-modes, .hub-tabs')) return;
       e.preventDefault();
@@ -1351,6 +1349,7 @@ export function createTrail(tools) {
     $('as-count').textContent = `${doneCount} of ${STOPS.length} cleared`;
     $('as-bar').style.width = `${(100 * doneCount) / STOPS.length}%`;
     $('hub-progress').textContent = `Chapter 1 · ${doneCount} of ${STOPS.length} cleared`;
+    drawNext();
     refreshDots();
     markPicked();
   }
@@ -1369,8 +1368,28 @@ export function createTrail(tools) {
   // You, standing, drawn once at the size on screen (a slow breath is CSS's, so nothing redraws per frame).
   const drawLobbyYou = () => {
     const c = $('hub-you');
-    if (save && c.getClientRects().length) drawStance(c, SNIPER, { stand: true });
+    if (save && c.getClientRects().length) idleYou(c);
+    drawNext();
+    drawShopCard($('hub-shop-card'));
   };
+  // The next fight's card over Play on a PC (Dec 12, his pick, kept off the middle so the fight behind shows): the boss on his lit
+  // stage, a road's still, or the chapter done. Drawn when it shows (fillBossCard sizes to the box).
+  function drawNext() {
+    const c = $('hub-next');
+    if (!save || !c.getClientRects().length) return;
+    const done = save.done >= STOPS.length;
+    const stop = STOPS[Math.min(save.done, STOPS.length - 1)];
+    const boss = !done && stop.kind === 'fight';
+    c.classList.toggle('road', !boss);
+    c.style.setProperty('--still', `url('shots/area-${Math.min(stop.area, SHOTS)}.jpg')`);
+    if (boss) fillBossCard(c, stop.hero, { mech: !!stop.mech });
+    const name = done ? 'Cleared' : nameOf(stop);
+    $('hub-next-area').textContent = done ? 'Chapter 1' : `Area ${stop.area} · Up next`;
+    $('hub-next-name').textContent = name;
+    $('hub-next-name').classList.toggle('ink-kv', misreads(name));
+    $('hub-next-line').textContent = done ? 'Replay any area' : boss ? rankLine(stop.hero) : 'Road';
+    $('hub-play').setAttribute('aria-label', `Play: ${$('hub-next-area').textContent}, ${name}`);
+  }
   // Dec 12 (Adrian: "I don't want them taking fullscreen, none should, including the play button"): the Lobby stays laid out as it is
   // (data-view stays 'lobby') and a view opens as a modal over it, dimmed behind: data-pane names it ('areas', 'friends', 'pvp',
   // 'practice', 'ch2'). The Lobby behind is inert while one is open; the chapter tabs ride in the areas' and Chapter 2's modal.
@@ -1378,7 +1397,7 @@ export function createTrail(tools) {
   dim.addEventListener('click', () => setView('lobby'));
   hub.querySelector('.hub-mid').append(dim);
   const chapterTabs = hub.querySelector('.hub-tabs');
-  const lobbyParts = () => [hub.querySelector('.hub-top'), ...hub.querySelectorAll('.hub-mid > :is(.hub-side, .hub-stage, .hub-modes, .hub-board, .hub-news)')];
+  const lobbyParts = () => [hub.querySelector('.hub-top'), ...hub.querySelectorAll('.hub-mid > :is(.hub-side, .hub-stage, .hub-modes, .hub-board, .hub-cards)')];
   const paneOpen = () => hub.dataset.pane ?? null;
   function setView(v) {
     hub.dataset.view = 'lobby';
@@ -1414,8 +1433,15 @@ export function createTrail(tools) {
     select(Math.min(save.done, STOPS.length - 1));
     setView('areas');
   });
-  $('hub-clothes').addEventListener('click', () => (openSquad(false), setTab('clothes'), focusRoster()));
-  $('hub-runes').addEventListener('click', () => (openSquad(false), setTab('runes'), focusRoster()));
+  $('hub-clothes').addEventListener('click', () => openSquad('clothes'));
+  // No rune found yet (Dec 12, Adrian): the button is locked and shakes instead of opening.
+  $('hub-runes').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    if (!b.classList.contains('locked')) return openSquad('runes');
+    b.classList.remove('shake');
+    void b.offsetWidth;
+    b.classList.add('shake');
+  });
 
   // ---------- Your card and theirs (Dec 11, playercard.js): your plate opens yours, a board row theirs ----------
   const card = createCard({
@@ -1496,6 +1522,7 @@ export function createTrail(tools) {
     const list = signedIn() ? await myFriends() : null;
     if (n !== onlineAsk) return;
     const on = list?.filter((f) => isOnline(f.last_seen)).length ?? 0;
+    if (boardWho === 'friends' && !hub.hidden && !paneOpen()) fillBoard();
     onlineTag.hidden = !on;
     onlineTag.textContent = `${on} online`;
     $('hub-friends').setAttribute('aria-label', on ? `Friends, ${on} online` : 'Friends');
@@ -1508,16 +1535,21 @@ export function createTrail(tools) {
   });
 
   // ---------- The shop (Dec 11, his: real money later): greyed, "Coming soon" ----------
+  // Dec 12: on a PC its card bottom left opens it (the chip's gone there); a phone keeps the chip.
   const shop = $('shop-soon');
-  $('hub-shop').addEventListener('click', () => {
+  let shopFrom = null;
+  const openShop = (e) => {
+    shopFrom = e.currentTarget;
     setBehind(true);
     shop.hidden = false;
     $('shop-back').focus({ preventScroll: true });
-  });
+  };
+  $('hub-shop').addEventListener('click', openShop);
+  $('hub-shop-card').addEventListener('click', openShop);
   const closeShop = () => {
     shop.hidden = true;
     setBehind(false);
-    $('hub-shop').focus({ preventScroll: true });
+    shopFrom?.focus({ preventScroll: true });
   };
   $('shop-back').addEventListener('click', closeShop);
   shop.addEventListener('click', (e) => e.target === shop && closeShop());
@@ -1541,9 +1573,8 @@ export function createTrail(tools) {
   }
   setNews(NEWS);
   liveNews().then((rows) => {
-    if (!rows?.length) return;
-    setNews(rows.map((r) => ({ at: String(r.at), tag: r.tag, title: r.title, text: r.body, area: r.area })));
-    showNews(0);
+    if (rows?.length) (setNews(rows.map((r) => ({ at: String(r.at), tag: r.tag, title: r.title, text: r.body, area: r.area }))), showNews(0));
+    loadMail();
   });
   function showNews(i) {
     if (!items.length) return;
@@ -1557,6 +1588,8 @@ export function createTrail(tools) {
     $('hub-news-card').querySelector('.hub-dot').hidden = n.at <= seen;
     $('hub-news-card').classList.toggle('go', n.area != null);
     const card = $('hub-news-card');
+    // Its picture: the area it's about, else the one you're up to.
+    card.style.setProperty('--news-still', `url('shots/area-${Math.min(n.area ?? (save ? hereArea() : 1), SHOTS)}.jpg')`);
     card.classList.remove('turn');
     void card.offsetWidth;
     card.classList.add('turn');
@@ -1575,6 +1608,84 @@ export function createTrail(tools) {
     setView('areas');
   });
 
+  // ---------- Mail (Dec 12, Adrian): hearts on your card, who added you, and the news, newest first; a dot until you open it ----------
+  const MAIL_SEEN = 'parcade-mail-seen';
+  const mail = $('mail');
+  let letters = [];
+  async function loadMail() {
+    const people = (await myMail()) ?? [];
+    const news = items.map((n) => ({ kind: 'news', at: `${n.at}T12:00`, n }));
+    letters = [...people, ...news].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    const newest = letters[0] ? Date.parse(letters[0].at) : 0;
+    $('hub-mail').querySelector('.hub-dot').hidden = newest <= +(localStorage.getItem(MAIL_SEEN) ?? 0);
+  }
+  function fillMail() {
+    const day = (at) => new Date(at).toLocaleDateString('en', { month: 'short', day: 'numeric' });
+    const rows = letters.map((m) => {
+      const li = document.createElement('li');
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: `mail-row mail-${m.kind}` });
+      b.innerHTML = '<i class="mail-ico" aria-hidden="true"></i><span class="mail-words"><b></b><small></small></span><em></em>';
+      const [, words, at] = b.children;
+      words.firstChild.textContent = m.kind === 'news' ? m.n.title : m.name;
+      words.lastChild.textContent = m.kind === 'news' ? m.n.text : m.kind === 'heart' ? 'Gave your card a heart.' : 'Added you as a friend.';
+      at.textContent = day(m.at);
+      b.addEventListener('click', () => {
+        if (m.kind !== 'news') return void card.open(m.name);
+        const i = m.n.area == null ? -1 : STOPS.findIndex((s) => s.area === m.n.area);
+        if (i < 0 || !seenAt(i)) return;
+        closeMail();
+        select(i);
+        setView('areas');
+      });
+      li.append(b);
+      return li;
+    });
+    if (!signedIn()) {
+      const li = Object.assign(document.createElement('li'), { className: 'mail-note' });
+      li.textContent = 'Sign in to get hearts and friend adds here.';
+      rows.unshift(li);
+    }
+    $('mail-rows').replaceChildren(...rows);
+  }
+  $('hub-mail').addEventListener('click', async () => {
+    setBehind(true);
+    mail.hidden = false;
+    $('mail-back').focus({ preventScroll: true });
+    fillMail();
+    await loadMail();
+    if (!mail.hidden) fillMail();
+    if (letters[0]) localStorage.setItem(MAIL_SEEN, String(Date.parse(letters[0].at)));
+    $('hub-mail').querySelector('.hub-dot').hidden = true;
+  });
+  const closeMail = () => {
+    mail.hidden = true;
+    setBehind(false);
+    $('hub-mail').focus({ preventScroll: true });
+  };
+  $('mail-back').addEventListener('click', closeMail);
+  mail.addEventListener('click', (e) => e.target === mail && closeMail());
+
+  // ---------- Ping (Dec 12, Adrian): the round trip to the game server, top right ----------
+  // One tiny no-cors request to the Worker every 5 s, only while the Lobby shows and the tab is in front (it answers 404 at once; a few
+  // hundred bytes, nothing per frame). The best of the last three, so the first (DNS and TLS) and odd spikes don't show.
+  const PING_URL = location.port === '8766' ? `http://${location.hostname}:8787/` : 'https://parcade.adriantulabut5747.workers.dev/';
+  const pings = [];
+  async function ping() {
+    if (hub.hidden || document.hidden) return;
+    const t = performance.now();
+    const ok = await fetch(PING_URL, { mode: 'no-cors', cache: 'no-store' }).then(() => true, () => false);
+    pings.push(ok ? performance.now() - t : Infinity);
+    if (pings.length > 3) pings.shift();
+    const ms = Math.min(...pings);
+    const bars = ms < 80 ? 3 : ms < 160 ? 2 : ms < Infinity ? 1 : 0;
+    const el = $('hub-ping');
+    el.dataset.bars = bars;
+    el.lastChild.textContent = ms < Infinity ? `${Math.round(ms)} ms` : 'Offline';
+    el.setAttribute('aria-label', ms < Infinity ? `Ping ${Math.round(ms)} ms` : 'Offline');
+  }
+  ping();
+  setInterval(ping, 5000);
+
   // ---------- Red dots (Dec 11, his pick): something in Bag, Clothes or Runes you haven't looked at yet ----------
   // Per device. The first time, everything you already own counts as seen (no dots for old things).
   const SEEN = 'parcade-seen';
@@ -1592,6 +1703,7 @@ export function createTrail(tools) {
     }
   };
   function refreshDots() {
+    $('hub-runes').classList.toggle('locked', !ownedNow.runes().length);
     let seen = readSeen();
     if (!seen) {
       seen = Object.fromEntries(Object.entries(ownedNow).map(([k, f]) => [k, f()]));
@@ -1600,10 +1712,6 @@ export function createTrail(tools) {
     for (const k in ownedNow) {
       const fresh = ownedNow[k]().some((x) => !seen[k]?.includes(x));
       $(DOT_KEY[k]).querySelector('.hub-dot').hidden = !fresh;
-      const tabBtn = $(`squad-tab-${k}`);
-      let dot = tabBtn.querySelector('.hub-dot');
-      if (!dot) tabBtn.append((dot = Object.assign(document.createElement('i'), { className: 'hub-dot' })));
-      dot.hidden = !fresh;
     }
   }
   function markSeen(k) {
@@ -1640,8 +1748,6 @@ export function createTrail(tools) {
   const owned = (h) => unlockedHeroes(save.done).includes(h);
   // The slot the next pick goes into.
   let slot = 'l';
-  // Opened for a fight (Fight X) or just to look and swap (Done).
-  let forFight = false;
   // Opened mid-fight or mid-road (Dec 10, Adrian): `ingame` is the call back on close; `lockedL` the road's L when it's locked.
   let ingame = null;
   let lockedL = null;
@@ -1666,22 +1772,59 @@ export function createTrail(tools) {
     $('squad-k').classList.toggle('locked', allLocked());
     $('squad-l').classList.toggle('locked', lockedL !== null);
     const shown = g ?? inK() ?? inL();
-    // The piece: its name in Tourney, its skill and wait in gold, what it does, its line, and whose it was (Ink, the mockup's).
-    const [, name, skill, cd, , text, line] = GEAR[shown];
-    $('squad-skill').innerHTML = `<span class="card-icon">${gearIcon(shown)}</span><span class="squad-skill-words"><b></b><small></small></span>`;
-    $('squad-skill').querySelector('b').textContent = name;
-    $('squad-skill').querySelector('small').textContent = `${skill} · ${cd}`;
-    $('squad-text').textContent = text;
-    // Whose it was and where: Big Juno's grenades come off his road fight in Area 1 (`brute`), every other piece off its boss's stop.
-    const from = shown === MAFIA ? STOPS.find((st) => st.road?.brute) : STOPS.find((st) => st.kind === 'fight' && st.hero === shown);
-    $('squad-cd').innerHTML = '';
-    $('squad-cd').append(Object.assign(document.createElement('i'), { textContent: line ?? '' }), ...(from && shown !== SNIPER ? [Object.assign(document.createElement('span'), { textContent: `From ${GEAR[shown][0]} · Area ${from.area}` })] : []));
+    // A new piece opens on your own level; the level row only looks (Dec 12, Adrian: "what level you are aiming").
+    if (shown !== detailOf) peek = levelIn(save, (detailOf = shown));
+    showDetail(shown);
     for (const tile of $('squad-roster').children) {
       const h = Number(tile.dataset.h);
       tile.classList.toggle('browsing', h === g);
       tile.classList.toggle('on-k', h === inK());
       tile.classList.toggle('on-l', h === inL());
     }
+  }
+
+  // The detail side (Dec 12): icon, name, skill and role; what it does, a line each; the level row I-V (yours marked); the numbers at
+  // that level, gold where they differ from yours; where it came from.
+  let detailOf = null;
+  let peek = 1;
+  // The training floor under the numbers (Dec 12): the plain Sniper using it at the level you're looking at. Not on a phone yet.
+  const preview = createPreview($('squad-preview'));
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  function showDetail(h) {
+    const [who, name, skill, , roles] = GEAR[h];
+    // Whose it was and where: Big Juno's grenades come off his road fight in Area 1 (`brute`), every other piece off its boss's stop.
+    const from = h === MAFIA ? STOPS.find((st) => st.road?.brute) : STOPS.find((st) => st.kind === 'fight' && st.hero === h);
+    $('squad-skill').innerHTML = `<span class="card-icon">${gearIcon(h)}</span><span class="squad-skill-words"><b></b><small></small><small class="squad-from"></small></span>`;
+    $('squad-skill').querySelector('b').textContent = name;
+    $('squad-skill').querySelector('small').textContent = [skill, ...roles].join(' · ');
+    $('squad-skill').querySelector('.squad-from').textContent = from && h !== SNIPER ? `From ${who} · Area ${from.area}` : '';
+    $('squad-does').replaceChildren(...(INFO[h]?.does ?? []).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+    const mine = levelIn(save, h);
+    const lv = $('squad-lv');
+    lv.hidden = !levelled(h);
+    lv.replaceChildren(
+      Object.assign(document.createElement('span'), { className: 'squad-lv-label', textContent: 'Level' }),
+      ...ROMAN.map((r, i) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', tabIndex: -1, textContent: r, className: `${i + 1 === peek ? 'on' : ''}${i + 1 === mine ? ' mine' : ''}` });
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(i + 1 === peek));
+        b.setAttribute('aria-label', `Level ${i + 1}${i + 1 === mine ? ', yours' : ''}`);
+        b.addEventListener('click', () => {
+          peek = i + 1;
+          showDetail(h);
+          lv.querySelector('.on')?.focus({ preventScroll: true });
+        });
+        return b;
+      }),
+    );
+    $('squad-stats').replaceChildren(
+      ...statsAt(h, levelled(h) ? peek : 1, mine).flatMap(([label, text, changed]) => [
+        Object.assign(document.createElement('dt'), { textContent: label }),
+        Object.assign(document.createElement('dd'), { textContent: text, className: changed ? 'up' : '' }),
+      ]),
+    );
+    $('squad-cd').textContent = '';
+    preview.show(touchScreen() ? null : h, levelled(h) ? peek : 1);
   }
 
   // Gear into the picked slot. Already in the other one, the two swap; K is never left empty.
@@ -1702,26 +1845,13 @@ export function createTrail(tools) {
   $('squad-k').addEventListener('click', () => pickSlot('k'));
   $('squad-l').addEventListener('click', () => pickSlot('l'));
 
-  function openSquad(fight) {
-    forFight = fight;
-    // Opened from the home page it's the Loadout (Dec 8, Adrian: no dock, the bag a full screen with the Sniper large in the middle).
-    squad.classList.toggle('loadout', !fight);
+  // Gear, Clothes or Runes, each its own (Dec 12, Adrian: no tabs).
+  function openSquad(t = 'gear') {
+    squad.classList.add('loadout');
     slot = lockedL === null ? 'l' : 'k';
-    const stop = STOPS[picked];
-    const foe = fight ? heroOf(stop.hero) : null;
-    $('squad-area').hidden = !fight;
-    if (fight) $('squad-area').textContent = `Area ${stop.area}`;
-    $('squad-go').textContent = fight ? `Fight ${foe.name}` : 'Done';
-    $('squad-foe-box').hidden = !fight;
-    $('squad').querySelector('.squad-vs-word').hidden = !fight;
-    if (fight) {
-      $('squad-foe-box').className = `squad-fighter tone-${toneOf(foe)}`;
-      face($('squad-foe'), stop.hero, false, gunFor(stop.hero));
-      $('squad-foe-name').textContent = foe.full;
-    }
     $('squad-you-box').className = `squad-fighter tone-${toneOf(HEROES[SNIPER])}`;
     $('squad-you-name').textContent = save.name || HEROES[SNIPER].full;
-    setTab('gear');
+    setTab(t);
     setBehind(true);
     squad.hidden = false;
     drawYou();
@@ -1856,10 +1986,12 @@ export function createTrail(tools) {
   function setTab(t) {
     tab = t;
     if (save && !ingame) markSeen(t);
-    for (const k of ['gear', 'clothes', 'runes']) {
-      $(`squad-tab-${k}`).classList.toggle('on', t === k);
-      $(`squad-tab-${k}`).setAttribute('aria-selected', String(t === k));
-    }
+    $('squad-title').firstChild.textContent = { gear: 'Gear ', clothes: 'Clothes ', runes: 'Runes ' }[t];
+    $('squad-count').hidden = t !== 'gear';
+    for (const id of ['squad-does', 'squad-stats', 'squad-preview']) $(id).hidden = t !== 'gear' || (id === 'squad-preview' && touchScreen());
+    if (t !== 'gear') preview.show(null);
+    $('squad-text').hidden = t === 'gear';
+    if (t !== 'gear') $('squad-lv').hidden = true;
     squad.classList.toggle('dressing', t !== 'gear');
     squad.querySelector('.squad-slots').hidden = t !== 'gear';
     $('squad-roster').setAttribute('aria-label', t === 'clothes' ? 'Your clothes: pick one to wear' : t === 'runes' ? 'Your runes: pick one to carry' : 'Your gear: pick one for L');
@@ -1879,17 +2011,16 @@ export function createTrail(tools) {
 
   function focusRoster() {
     // Focus starts on what you're showing: the arrows only walk the grid (Adrian, Nov 8).
-    ($('squad-roster').querySelector('.browsing') ?? $('squad-roster').firstElementChild ?? $('squad-go')).focus();
+    ($('squad-roster').querySelector('.browsing') ?? $('squad-roster').querySelector('button') ?? $('squad-close')).focus();
   }
 
-  for (const t of ['gear', 'clothes', 'runes']) $(`squad-tab-${t}`).addEventListener('click', () => {
-    setTab(t);
-    focusRoster();
-  });
-
+  // Every piece (Dec 12, Adrian): yours first, then the rest as dark shapes under a lock, never named, never opened.
+  const ALL_GEAR = [SNIPER, MAFIA, ...ROSTER.filter((h) => h !== SNIPER)];
   function fillGear() {
+    const mine = ALL_GEAR.filter(owned);
+    $('squad-count').textContent = `${mine.length} / ${ALL_GEAR.length}`;
     $('squad-roster').replaceChildren(
-      ...[...ROSTER, MAFIA].filter(owned).map((h) => {
+      ...mine.map((h) => {
         const hero = HEROES[h];
         const tile = document.createElement('button');
         tile.type = 'button';
@@ -1904,15 +2035,14 @@ export function createTrail(tools) {
         return tile;
       }),
     );
-    // Locked cells fill the well to three rows, as the mockup's (what's still to win, never named).
-    const left = Math.max(0, 15 - $('squad-roster').childElementCount);
-    for (let k = 0; k < left; k++) $('squad-roster').append(Object.assign(document.createElement('span'), { className: 'ink-empty', innerHTML: lockIcon() }));
+    for (const h of ALL_GEAR.filter((h) => !owned(h))) $('squad-roster').append(Object.assign(document.createElement('span'), { className: 'ink-empty squad-shut', innerHTML: `${gearIcon(h)}<i>${lockIcon()}</i>` }));
     showGear(save.gear ?? save.gearK);
   }
 
   function closeSquad() {
     if (squad.hidden) return;
     squad.hidden = true;
+    preview.show(null);
     setBehind(false);
     drawAvatar();
     drawLobbyYou();
@@ -2227,17 +2357,14 @@ export function createTrail(tools) {
     if (!off && paneOpen()) for (const el of lobbyParts()) el.inert = true;
   }
 
-  $('squad-go').addEventListener('click', () => {
+  // Close keeps everything (each pick is saved as it's made).
+  $('squad-close').addEventListener('click', () => {
+    const wasIn = ingame;
     closeSquad();
-    if (forFight) onPlay(picked);
-    else $('trail-go').focus();
-  });
-  $('squad-back').addEventListener('click', () => {
-    closeSquad();
-    (paneOpen() === 'areas' ? $('trail-go') : $('hub-play')).focus();
+    if (!wasIn) (paneOpen() === 'areas' ? $('trail-go') : $('hub-play')).focus();
   });
   squad.addEventListener('click', (e) => {
-    if (e.target === squad) $('squad-back').click();
+    if (e.target === squad) $('squad-close').click();
   });
 
   // A new screen size redraws the poster's boss and you at it.
@@ -2265,8 +2392,11 @@ export function createTrail(tools) {
   // Adrian's: Medals (each boss's best medal, Bronze 1 to Crimson 5, summed) and Playtime, both public. Mine: the rank badge beside
   // each name (your points' rank, campaign.js `rankOf`), the top 50 scrolling, you pinned at the foot, guests shown their own points.
   let boardKind = 'medals';
+  // Dec 12, Adrian: "a filtering system on friends, and that would show friends instead of the current leaderboard".
+  let boardWho = 'all';
   let boardAsk = 0;
   const boardTabs = [...document.querySelectorAll('.hub-board-tabs button')];
+  const boardWhoKeys = [...document.querySelectorAll('.hub-board-filter button')];
   const boardRows = document.querySelector('.hub-board-rows');
   const boardNote = document.querySelector('.hub-board-note');
   const you = document.querySelector('.hub-board-you');
@@ -2280,56 +2410,130 @@ export function createTrail(tools) {
     return i;
   };
   const cell = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+  // Each player's face in what they wear (Dec 12, Adrian: "a profile photo, their name, rank together with the points"): the top bar's
+  // head crop, drawn once per outfit. A row with no wear yet (before supabase/schema.sql's Dec 12 board part is run) wears nothing.
+  const faces = new Map();
+  const faceBody = Object.assign(document.createElement('canvas'), { width: 72, height: 72 });
+  const faceOf = (wear) => {
+    const w = { ...WEAR0, ...(wear && typeof wear === 'object' ? wear : {}) };
+    const key = JSON.stringify(w);
+    if (!faces.has(key)) {
+      const kept = getWear();
+      setWear(w);
+      face(faceBody, SNIPER);
+      setWear(kept);
+      const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+      c.getContext('2d').drawImage(faceBody, 18, 17, 32, 32, 0, 0, 64, 64);
+      faces.set(key, c.toDataURL());
+    }
+    return faces.get(key);
+  };
+  const faceCell = (wear, online) => {
+    const f = Object.assign(document.createElement('span'), { className: online ? 'hub-face online' : 'hub-face' });
+    f.append(Object.assign(document.createElement('img'), { src: faceOf(wear), alt: '' }));
+    return f;
+  };
+  // Name over the rank (gem and its name), as the player card puts them.
+  const whoCell = (name, points) => {
+    const w = Object.assign(document.createElement('span'), { className: 'hub-who' });
+    const b = cell('b', name);
+    // Tourney's K and V misread: such a name in Sora (CLAUDE.md).
+    b.classList.toggle('ink-kv', misreads(name));
+    const r = points == null ? null : rankOf(points);
+    const small = document.createElement('small');
+    small.append(rankBadge(points ?? 0), r ? r.label : 'Unranked');
+    w.append(b, small);
+    return w;
+  };
 
   function fillYou(kind, row) {
     const mine = medalPoints(save);
-    const [place, name, score] = you.children;
+    const [place, img, name, score] = you.children;
     place.textContent = row ? `#${row.place}` : 'You';
-    if (kind === 'medals') {
-      const r = rankOf(row?.score ?? mine);
-      name.replaceChildren(rankBadge(row?.score ?? mine), r ? r.label : 'Unranked');
-      score.textContent = scoreText(kind, row?.score ?? mine);
-    } else {
-      name.textContent = 'Your playtime';
-      score.textContent = row ? scoreText(kind, row.score) : '–';
-    }
+    img.src = faceOf(save.wear);
+    const pts = kind === 'medals' ? row?.score ?? mine : row?.points ?? mine;
+    const r = rankOf(pts);
+    name.replaceChildren(rankBadge(pts), r ? r.label : 'Unranked');
+    score.textContent = kind === 'medals' ? scoreText(kind, pts) : row ? scoreText(kind, row.score) : '–';
+  }
+
+  const boardRow = (kind, r) => {
+    const li = document.createElement('li');
+    li.classList.toggle('me', !!r.me);
+    if (r.place <= 3) li.dataset.top = r.place;
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'hub-row' });
+    b.setAttribute('aria-label', `${r.name}'s card`);
+    // points: their medal points on either tab (the Playtime tab's from the Dec 12 SQL; before it, no rank there).
+    const pts = kind === 'medals' ? r.score : r.points;
+    b.append(cell('span', r.place), faceCell(r.wear, r.online), whoCell(r.name, pts), cell('em', r.score == null ? '–' : scoreText(kind, r.score)));
+    b.addEventListener('click', () => card.open(r.me ? null : r.name, r));
+    li.append(b);
+    return li;
+  };
+  const emptyRow = (text) => {
+    const li = Object.assign(document.createElement('li'), { className: 'empty' });
+    li.textContent = text;
+    return li;
+  };
+
+  // Friends and you, ranked among yourselves on the tab's score.
+  function friendRows(kind, list, mine) {
+    const score = (f) => (kind === 'medals' ? f.points : f.secs ?? null);
+    const rows = list.map((f) => ({ name: f.name, wear: f.wear, points: f.points, score: score(f), online: isOnline(f.last_seen) }));
+    rows.push({
+      name: myName() ?? save.name ?? 'You',
+      wear: save.wear,
+      points: medalPoints(save),
+      score: kind === 'medals' ? mine?.score ?? medalPoints(save) : mine?.score ?? 0,
+      me: true,
+    });
+    rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name));
+    rows.forEach((r, i) => (r.place = i && rows[i - 1].score === r.score ? rows[i - 1].place : i + 1));
+    return rows;
   }
 
   async function fillBoard() {
     const ask = ++boardAsk;
     const kind = boardKind;
+    const who = boardWho;
     fillYou(kind, null);
-    const rows = await board(kind);
+    const [rows, pals] = await Promise.all([board(kind), who === 'friends' && signedIn() ? myFriends() : null]);
     if (ask !== boardAsk) return;
     const mine = rows?.find((r) => r.me) ?? null;
     fillYou(kind, mine);
-    boardRows.replaceChildren(
-      ...(rows ?? [])
-        .filter((r) => r.place <= 50)
-        .map((r) => {
-          const li = document.createElement('li');
-          li.classList.toggle('me', !!r.me);
-          if (r.place <= 3) li.dataset.top = r.place;
-          const b = Object.assign(document.createElement('button'), { type: 'button', className: 'hub-row' });
-          b.setAttribute('aria-label', `${r.name}'s card`);
-          b.append(cell('span', r.place), kind === 'medals' ? rankBadge(r.score) : document.createElement('i'), cell('b', r.name), cell('em', scoreText(kind, r.score)));
-          // Tourney's K and V misread: such a name in Sora (CLAUDE.md).
-          b.querySelector('b').classList.toggle('ink-kv', misreads(r.name));
-          b.addEventListener('click', () => card.open(r.me ? null : r.name, r));
-          li.append(b);
-          return li;
-        }),
-    );
-    // The places still open, quiet, so a short board reads as a board and not an empty box.
-    const filled = boardRows.children.length;
-    for (let k = filled; rows && k < 5; k++) {
-      const li = Object.assign(document.createElement('li'), { className: 'ghost' });
-      li.append(cell('span', k + 1), Object.assign(document.createElement('i'), { className: 'rank-badge' }), cell('b', 'Open'), cell('em', ''));
-      boardRows.append(li);
+    if (who === 'friends') {
+      boardRows.replaceChildren(
+        ...(!signedIn()
+          ? [emptyRow('Sign in to see your friends here.')]
+          : !pals
+            ? [emptyRow(cardsMissing() ? 'Friends open soon.' : 'Friends could not be loaded.')]
+            : [...friendRows(kind, pals, mine).map((r) => boardRow(kind, r)), ...(pals.length ? [] : [emptyRow('Pick a name on Everyone to add a friend.')])]),
+      );
+    } else {
+      boardRows.replaceChildren(...(rows ?? []).filter((r) => r.place <= 100).map((r) => boardRow(kind, r)));
+      // The places still open, quiet, so a short board reads as a board and not an empty box.
+      for (let k = boardRows.children.length; rows && k < 5; k++) {
+        const li = Object.assign(document.createElement('li'), { className: 'ghost' });
+        li.append(cell('span', k + 1), Object.assign(document.createElement('span'), { className: 'hub-face' }), cell('b', 'Open'), cell('em', ''));
+        boardRows.append(li);
+      }
     }
-    boardNote.textContent = !rows ? 'Rankings need a connection.' : !signedIn() ? 'Sign in to be ranked.' : kind === 'medals' ? 'Each boss’s best medal: Bronze 1 to Crimson 5.' : 'Time in fights, roads and films.';
+    // Offline says so; a guest's "sign in" is a quiet line a PC shows only while the board is hovered (Dec 12, his).
+    boardNote.textContent = !rows ? 'Rankings need a connection.' : !signedIn() ? 'Sign in to be ranked.' : '';
+    boardNote.dataset.kind = !rows ? 'off' : 'guest';
   }
 
+  boardWhoKeys.forEach((key) =>
+    key.addEventListener('click', () => {
+      boardWho = key.dataset.f;
+      for (const k of boardWhoKeys) {
+        k.classList.toggle('on', k === key);
+        k.setAttribute('aria-pressed', String(k === key));
+      }
+      boardRows.scrollTop = 0;
+      fillBoard();
+    }),
+  );
   boardTabs.forEach((tab, i) =>
     tab.addEventListener('click', () => {
       boardKind = i ? 'time' : 'medals';
@@ -2340,7 +2544,7 @@ export function createTrail(tools) {
       fillBoard();
     }),
   );
-  onAccountChange(() => (fillBoard(), paneOpen() === 'friends' && fillFriends()));
+  onAccountChange(() => (fillBoard(), loadMail(), paneOpen() === 'friends' && fillFriends()));
   you.addEventListener('click', () => card.open(null));
 
   return {
@@ -2371,7 +2575,7 @@ export function createTrail(tools) {
     },
     // L over Play's areas: the next view (List, Card, Path; Dec 12). Not taken anywhere else.
     view() {
-      if (hub.hidden || paneOpen() !== 'areas') return false;
+      if (MODES.length < 2 || hub.hidden || paneOpen() !== 'areas') return false;
       onBrowse();
       setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
       focusPicked();
@@ -2385,13 +2589,13 @@ export function createTrail(tools) {
       ingame = done;
       lockedL = lock;
       document.body.append(squad);
-      openSquad(false);
+      openSquad();
     },
     // E or the Bag button: look at your gear and swap what's on K or L.
     bag() {
       if (!diffBox.hidden || !pf.hidden) return;
-      if (!squad.hidden) return $(`squad-tab-${{ gear: 'clothes', clothes: 'runes', runes: 'gear' }[tab]}`).click();
-      openSquad(false);
+      if (!squad.hidden) return closeSquad();
+      openSquad();
     },
   };
 }

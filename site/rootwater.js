@@ -17,7 +17,7 @@ import { DUCT_DZ, VY, drawTop, onPlane, pr, quad, sides, sOf, yAt } from './dept
 import { drawRiseRoad, drawRiseLightAt, drawRiseVig, riseSunPos } from './kenrise.js';
 import { drawSunriseRoad, riseDrift } from './sunrise.js';
 import { RISE_DX, RISE_DY } from './larchmap.js';
-import { BASIN, BEAR_CAGE, BEASTS, CAGES, CAIMAN, CAMP, CAMP_PROPS, CAUSEWAY, DRAINED, GREEN_END, GREEN_Y, GROUND, HOLE, KAPOK, LODGE, LOGS, LOG_H, MIRE_END, MIRE_Y, NEST, NEST_TREE, PADS, RAGS, CLIFF1, CLIFF_END, CRAG, DESCENT, RISE_LIFT, RISE_RIM, RISE_WATER, RW_DZ as DZ, RW_END, RX, RY, SNARES, SOLID, TRAPS, UPPER, WATER, WEIR, groundAt, yOf } from './rootmap.js';
+import { BASIN, BEAR_CAGE, BEASTS, CAGES, CAIMAN, CAMP, CAMP_PROPS, CAUSEWAY, DRAINED, GREEN_END, GREEN_Y, GROUND, HOLE, KAPOK, LODGE, LOGS, LOG_H, MIRE_END, MIRE_Y, NEST, NEST_TREE, PADS, RAGS, CLIFF1, CLIFF_END, CRAG, DESCENT, RISE_LIFT, RISE_RIM, RISE_WATER, RW_DZ as DZ, RW_END, RX, RY, PIT_SEAM, PIT_DY, PIT_LIFT, SNARES, SOLID, TRAPS, UPPER, WATER, WEIR, groundAt, yOf } from './rootmap.js';
 import { RIVER_END, drawCliffLive, drawCliffOver, drawCliffWorld, drawCrocs } from './cliffs.js';
 import { DRAIN, ST } from './rootrun.js';
 import { bearSprite, trapSprite } from './fx.js';
@@ -303,8 +303,21 @@ const midFloor = () =>
     g.fillStyle = vgrad(g, 0, 110, [[0, 'rgba(110,134,118,0)'], [0.4, 'rgba(110,134,118,.55)'], [1, 'rgba(84,108,96,.85)']]);
     g.fillRect(0, 0, 4, 110);
   });
+// Dec 12: how far the camera is into the Kill Pit's picture past the road's end (rootmap.js PIT_SEAM), 0 to 1 over the lip's walk.
+export const pitK = (vx) => smooth(Math.max(0, Math.min(1, (vx - (PIT_SEAM - 100)) / 600)));
 // Drawn in world units over the view, each layer shifted by how slowly it moves.
-export function drawRootBack(g, seen, now) {
+// toPit (the road's own call): toward the pit, eased into the back as the pit's picture has it (killpit.js: seen PIT_LIFT higher than the
+// road's PIT_DY, its sky only over the top), so the film's first frame has the same back.
+export function drawRootBack(g, seen, now, toPit = false) {
+  const pk = toPit ? pitK(seen.l + seen.w / 2) : 0;
+  if (pk > 0) {
+    const dy = (PIT_LIFT - PIT_DY) * pk;
+    g.save();
+    g.translate(0, -dy);
+    drawRootBack(g, { ...seen, t: seen.t + dy, h: seen.h + (Math.max(120, 215 - (seen.t - PIT_DY)) - seen.h) * pk }, now);
+    g.restore();
+    return;
+  }
   const cx = seen.l + seen.w / 2;
   const sx = edgeSX(cx);
   const L = seen.l - 40;
@@ -4624,6 +4637,7 @@ function lightMap() {
   glow(g, '255,190,120', LODGE.x + 93, MIRE_Y - 54, 70, 0.4, 60);
   glow(g, '255,190,120', LODGE.door, MIRE_Y, 60, 0.25, 14);
   riseClear(g, box, '255,255,255');
+  pitClear(g, box, '255,255,255');
   // Softened once (a bake, not a frame), so no shade ends on a hard line.
   const soft = canvas(c.width, c.height);
   const s = soft.getContext('2d');
@@ -4666,6 +4680,7 @@ function glowMap() {
   glow(g, '255,180,100', LODGE.x + 93, MIRE_Y - 54, 60, 0.35, 50);
   glow(g, '255,180,100', LODGE.door, MIRE_Y - 10, 50, 0.25, 20);
   riseClear(g, box, '0,0,0');
+  pitClear(g, box, '0,0,0');
   return (glowOf = { c, box });
 }
 // Nov 29 (Adrian: the step out of Ken's fight must be unseen): the Rise's own ground is baked with its own light (kenrise.js), so over it
@@ -4673,6 +4688,15 @@ function glowMap() {
 // Nov 30: past cliff 1 too, which stands in the open in the Rise's dawn.
 // Dec 1: the whole way down stands in the dawn, to just before the Mire's bank.
 const RISE_LIT = [1420 + DESCENT, 1700 + DESCENT];
+// Dec 12: the Kill Pit's picture past the road's end has its own light (killpit.js), so both maps do nothing over it.
+function pitClear(g, [x0, y0, w, h], rgb) {
+  g.globalCompositeOperation = 'source-over';
+  const a = PIT_SEAM - 220;
+  const f = g.createLinearGradient(a, 0, PIT_SEAM, 0);
+  for (let k = 0; k <= 8; k++) f.addColorStop(k / 8, `rgba(${rgb},${smooth(k / 8).toFixed(3)})`);
+  g.fillStyle = f;
+  g.fillRect(a, y0, x0 + w - a, h);
+}
 function riseClear(g, [x0, y0, , h], rgb) {
   g.globalCompositeOperation = 'source-over';
   const f = g.createLinearGradient(RISE_LIT[0], 0, RISE_LIT[1], 0);
@@ -4880,6 +4904,10 @@ export function drawRootOver(g, road, view, now, me, camp) {
     drawRiseLightAt(g, view, now, vx, ri, sun.x + dx, sun.y + dy);
     g.restore();
   }
+  // Dec 12: on the Kill Pit's lip the jungle's air, canopy and corners go as the pit's come in (client.js draws its over).
+  const out = 1 - pitK(vx);
+  if (out < 0.004) return;
+  g.globalAlpha = out;
   g.globalCompositeOperation = 'lighter';
   // Dec 6 (Adrian: "particles don't follow the screen", Area 11 the reference): every mote, firefly, drop and drip has its own home in
   // the world (`motes`), so the camera moves past them; each only bobs round it or falls through its own cell.
@@ -4917,6 +4945,7 @@ export function drawRootOver(g, road, view, now, me, camp) {
     g.stroke();
   }
   // Drips from the canopy, now and then.
+  g.globalAlpha = out;
   g.fillStyle = 'rgba(214,236,224,.7)';
   motes(view, 330, 640, 1, (x, y0, i) => {
     if (jungleW(x) < 0.2) return;
@@ -4935,13 +4964,14 @@ export function drawRootOver(g, road, view, now, me, camp) {
     g.lineTo(view.l + view.w + 20, view.t + 220);
     g.closePath();
     g.clip();
+    g.globalAlpha = out;
     for (let x = view.l + ox - STRIP_W; x < view.l + view.w; x += STRIP_W) stamp(g, canopyStrip(0), x, view.t - 10);
     g.restore();
   }
   // Dec 6 (Adrian: the grass and reeds along the screen's bottom and the mist over everyone rode with the camera; "remove that"): the near
   // strips and the near fog are gone (the far fog behind the floors stays, fixed to the world).
   // The corners: the fight's on the Rise, the jungle's past it.
-  g.globalAlpha = 1 - ri;
+  g.globalAlpha = (1 - ri) * out;
   g.drawImage(vigSprite(), view.l, view.t, view.w, view.h);
   g.globalAlpha = 1;
   drawRiseVig(g, view, ri);

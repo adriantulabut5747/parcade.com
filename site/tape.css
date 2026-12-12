@@ -445,24 +445,9 @@ body:has(#stop-end:not([hidden])) :is(#hud, #corner, #area-tag, #feed, #banner, 
   font-size: 15px;
 }
 
-/* ----- The in-fight bag key (Dec 10, Adrian): campaign fights and roads only, left of dash ----- */
+/* ----- The in-fight bag key (Dec 10, Adrian): campaign fights and roads only; top right since Dec 12 (ink.css) ----- */
 body:not([data-mode='road'], [data-mode='fight']) #bag-key {
   display: none;
-}
-
-/* Dash leads the row (order -1), so the bag goes in front of it. */
-:root:not(.touch) #gear-row #bag-key {
-  order: -2;
-}
-
-:root:not(.touch) #gear-row #bag-key .skill-icon {
-  color: var(--tape-gold);
-}
-
-/* A phone: the top row's left end, Bag, K, L, Dash (style.css spaces the keys 62 apart). */
-:root.touch #bag-key {
-  right: calc(202px + var(--safe-r));
-  bottom: calc(76px + var(--safe-b));
 }
 
 /* A road's L, locked to the gear it teaches. */

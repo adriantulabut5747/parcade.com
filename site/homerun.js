@@ -179,8 +179,8 @@ export function createHome({ game, me, floors }) {
       out = behind ? out + 1 : 0;
       if (out > LOCKED_OUT) return 'gone';
       if (PITS.some((p) => me.x > p.x && me.x < p.x + p.w && me.y > p.y && me.y < p.y + p.h)) return 'fell';
-      // His laser run (Dec 5): touch one and it has you; a dash or a vanish doesn't get you through.
-      if (me.y > LASERS.y - LASERS.h && me.y - PH < LASERS.y && lasersAt(game.tick, laserGap(lzLost)).some((x) => Math.abs(me.x - x) < PW / 2 + 2)) {
+      // His laser run (Dec 5): touch one and it has you; a vanish doesn't get you through. A dash does (Adrian, Dec 12, as with his beams).
+      if (!dash && me.y > LASERS.y - LASERS.h && me.y - PH < LASERS.y && lasersAt(game.tick, laserGap(lzLost)).some((x) => Math.abs(me.x - x) < PW / 2 + 2)) {
         lzLost++;
         return 'gone';
       }
