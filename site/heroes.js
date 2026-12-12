@@ -15,6 +15,8 @@ import { duskBody, stampDusk } from './dusk.js';
 import { santaBody, stampSanta } from './santa.js';
 import { shifterBody, stampShifter } from './shifter.js';
 import { dextarBody, stampDextar } from './dextar.js';
+import { stampTether, tetherBody } from './tether.js';
+import { cassioBody, drawBike, stampCassio } from './cassio.js';
 import { aquillesBody, stampAquilles, aspis } from './aquilles.js';
 import { stampVi, viBody } from './vi.js';
 import { rimeBody, stampRime } from './rime.js';
@@ -1231,180 +1233,14 @@ function seedea(g, o, bob, swing, air) {
   g.restore();
 }
 
-// ---------- Cassio: a huge biker in leather, and the chopper he summons ----------
+// ---------- Cassio: a big biker in leather, and the bike he rides (cassio.js) ----------
 
-export function drawBike(g, t, thrown = false) {
-  const wheel = (x, y) => {
-    outlined(g, '#16171b', () => g.arc(x, y, 10.5, 0, Math.PI * 2), 2);
-    outlined(g, '#2d2f36', () => g.arc(x, y, 7.2, 0, Math.PI * 2), 1);
-    g.strokeStyle = '#c6ccd6';
-    g.lineWidth = 0.9;
-    g.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = t * 0.02 + (i * Math.PI) / 3;
-      g.moveTo(x, y);
-      g.lineTo(x + Math.cos(a) * 6.8, y + Math.sin(a) * 6.8);
-    }
-    g.stroke();
-    outlined(g, '#e8ecf2', () => g.arc(x, y, 2.2, 0, Math.PI * 2), 1);
-  };
-  const chrome = fade(g, 0, -34, 0, 0, '#ffffff', '#aab2bd', '#5e6470');
-  // Long raked forks up to tall handlebars.
-  limb(g, chrome, 2.4, 33, -10, 21, -33);
-  limb(g, chrome, 2, 21, -33, 17, -43, 10, -44);
-  outlined(g, '#16171b', () => g.roundRect(6, -46, 7, 3.6, 1.6), 1.2);
-  // Rear fender, frame and exhaust.
-  outlined(g, '#a32418', () => {
-    g.moveTo(-42, -10);
-    g.quadraticCurveTo(-40, -24, -24, -22);
-    g.lineTo(-20, -18);
-    g.quadraticCurveTo(-34, -18, -36, -9);
-    g.closePath();
-  }, 1.8);
-  wheel(-30, -10.5);
-  wheel(33, -10.5);
-  limb(g, '#26282e', 3, -30, -10.5, -8, -7, 14, -20, 21, -30);
-  limb(g, '#26282e', 2.6, -30, -10.5, -12, -21, 10, -24);
-  limb(g, chrome, 2.8, 4, -5, -18, -3, -40, -7);
-  outlined(g, '#c6ccd6', () => g.roundRect(-43, -9.6, 11, 4.6, 2), 1.3);
-  // The engine, with its cooling fins.
-  outlined(g, fade(g, 0, -20, 0, -2, '#8d939e', '#33363e'), () => g.roundRect(-8, -18, 19, 15, 3), 1.8);
-  g.fillStyle = 'rgba(8,9,12,.7)';
-  for (let y = -16; y < -5; y += 3) g.fillRect(-6, y, 15, 1.2);
-  outlined(g, '#d8dde5', () => g.arc(1, -7, 3, 0, Math.PI * 2), 1.1);
-  // The teardrop tank, with flames licking back along it.
-  outlined(g, fade(g, 0, -34, 0, -18, '#ff5a3c', '#b3200e'), () => {
-    g.moveTo(-4, -22);
-    g.quadraticCurveTo(-3, -32, 8, -33);
-    g.quadraticCurveTo(21, -33, 22, -27);
-    g.quadraticCurveTo(15, -21, -4, -22);
-    g.closePath();
-  }, 2);
-  g.fillStyle = GOLD;
-  g.beginPath();
-  g.moveTo(20, -27);
-  g.lineTo(8, -29);
-  g.lineTo(11, -27);
-  g.lineTo(2, -27.6);
-  g.lineTo(9, -25);
-  g.lineTo(4, -24);
-  g.lineTo(14, -24);
-  g.closePath();
-  g.fill();
-  line(g, 'rgba(255,255,255,.65)', 1.1, 4, -30.4, 14, -31);
-  // A low seat, and the headlight.
-  outlined(g, '#1e1612', () => {
-    g.moveTo(-22, -22);
-    g.quadraticCurveTo(-14, -28, -4, -24);
-    g.lineTo(-3, -20.6);
-    g.lineTo(-20, -19);
-    g.closePath();
-  }, 1.8);
-  outlined(g, chrome, () => g.arc(26, -30, 5.4, 0, Math.PI * 2), 1.6);
-  outlined(g, thrown ? '#fff1b8' : GOLD, () => g.arc(27.6, -30, 3.4, 0, Math.PI * 2), 1);
-}
+// The bike is his own file now (cassio.js); fx.js still finds it here.
+export { drawBike };
 
+// Cassio, rebuilt on the Sniper's body as a biker (cassio.js, Dec 12). Portraits and films; fights stamp him in stampHero.
 function cassio(g, o, bob, swing, air) {
-  const riding = o.skin;
-  if (riding) drawBike(g, o.t);
-  const raise = riding ? -13 : 0;
-  // He sits back on the seat, so the tank, the bars and the headlight all show in front of him.
-  const back = riding ? -11 : 0;
-  const skinTone = fade(g, -18, -32, 18, -8, '#e0a070', '#a86c42');
-  const denim = fade(g, 0, -14, 0, 0, '#3f5a86', '#243752');
-
-  // Big legs and boots. On the bike they bend to the pegs.
-  if (riding) {
-    limb(g, denim, 7.6, -14, -19, -1, -14, -6, -6);
-    outlined(g, '#1e1612', () => g.roundRect(-9, -8, 12, 6, 2.4), 1.8);
-  } else {
-    const lift = air ? 3 : 0;
-    for (const [x, step, up] of [[-7, swing * 0.7, lift], [7, -swing * 0.7, 0]]) {
-      limb(g, denim, 8.6, x, -10, x + step, -4 - up);
-      outlined(g, '#1e1612', () => g.roundRect(x + step - 6, -6.4 - up, 13, 6.4, 2.4), 1.8);
-      g.fillStyle = '#8d939e';
-      g.fillRect(x + step - 5, -5.6 - up, 3, 1.2);
-    }
-  }
-
-  g.save();
-  g.translate(back, bob + raise);
-  // The far arm is as thick as a leg, with a tattoo band.
-  limb(g, skinTone, 8.4, -17, -29, -21, -19, -18, -11);
-  line(g, 'rgba(25,30,60,.8)', 1.6, -24, -22, -18.4, -20.6);
-  line(g, 'rgba(25,30,60,.8)', 1, -24, -19.6, -18.2, -18.2);
-  outlined(g, '#1e1612', () => g.roundRect(-22, -12.4, 8, 5.6, 2), 1.6);
-
-  // A barrel of a body: grey shirt, then an open leather vest with studs.
-  outlined(g, fade(g, -18, 0, 18, 0, '#6e7380', '#a9afba', '#5c616d'), () => {
-    g.moveTo(-17, -31);
-    g.quadraticCurveTo(0, -38, 17, -31);
-    g.quadraticCurveTo(21, -20, 17, -8);
-    g.lineTo(-17, -8);
-    g.quadraticCurveTo(-21, -20, -17, -31);
-    g.closePath();
-  });
-  const vest = fade(g, 0, -36, 0, -8, '#3a3331', '#17120f');
-  outlined(g, vest, () => {
-    g.moveTo(-17, -31);
-    g.quadraticCurveTo(-9, -35, -5.4, -34);
-    g.lineTo(-2.4, -8);
-    g.lineTo(-17, -8);
-    g.quadraticCurveTo(-21, -20, -17, -31);
-    g.closePath();
-  }, 2);
-  outlined(g, vest, () => {
-    g.moveTo(17, -31);
-    g.quadraticCurveTo(10, -35, 7.4, -34);
-    g.lineTo(6, -8);
-    g.lineTo(17, -8);
-    g.quadraticCurveTo(21, -20, 17, -31);
-    g.closePath();
-  }, 2);
-  for (const [x, y] of [[-12, -29], [-8, -29.6], [-14, -24], [12, -29], [10, -24], [14, -24]]) spot(g, '#d8dde5', x, y, 0.85);
-  line(g, 'rgba(255,255,255,.28)', 1.3, -14, -26, -15, -13);
-  // A chain looping from belt to pocket.
-  g.strokeStyle = '#d8dde5';
-  g.lineWidth = 1.1;
-  g.setLineDash([1.6, 1.2]);
-  g.beginPath();
-  g.moveTo(-13, -11);
-  g.quadraticCurveTo(-8, -3, -3, -10.6);
-  g.stroke();
-  g.setLineDash([]);
-  // Belt in his team's colour, with a big square buckle.
-  outlined(g, o.color, () => g.roundRect(-18, -13, 36, 5.4, 2), 2);
-  outlined(g, fade(g, 0, -15, 0, -7, '#fff1b8', '#b9771a'), () => g.roundRect(-3.6, -14.4, 9.2, 8, 1.8), 1.5);
-
-  // The arm that holds the gun, in a leather glove.
-  limb(g, skinTone, 8.4, 17, -29, 19, -20, 9, -17);
-  line(g, 'rgba(25,30,60,.8)', 1.5, 15, -25, 21, -24);
-  outlined(g, '#1e1612', () => g.roundRect(6, -20.6, 7.6, 7, 2), 1.6);
-
-  // A thick neck and a square head.
-  outlined(g, fade(g, -9, -56, 12, -32, '#ecb284', '#c98a5c'), () => g.roundRect(-9, -53, 22, 23, 8));
-  eyes(g, -44, 4);
-  // A red bandana with its knot and tails behind.
-  outlined(g, fade(g, 0, -60, 0, -46, '#e0402a', '#9c1f12'), () => {
-    g.moveTo(-10, -47);
-    g.quadraticCurveTo(-11, -59, 3, -59);
-    g.quadraticCurveTo(15, -59, 14.4, -47);
-    g.quadraticCurveTo(2, -51, -10, -47);
-    g.closePath();
-  });
-  for (const [x, y] of [[-3, -54.6], [2.6, -56], [8, -54.6], [3, -52.4]]) spot(g, '#fff1e0', x, y, 0.75);
-  const flap = Math.sin(o.t * 0.014) * 2 + clamp(Math.abs(o.vx) * 0.5, 0, 7);
-  outlined(g, '#b92a18', () => {
-    g.moveTo(-10, -50);
-    g.lineTo(-20 - flap, -54 - flap * 0.3);
-    g.lineTo(-18 - flap, -48);
-    g.lineTo(-23 - flap, -44 + flap * 0.2);
-    g.lineTo(-10, -46);
-    g.closePath();
-  }, 1.6);
-  outlined(g, '#c98a5c', () => g.arc(-8.6, -42, 2.4, 0, Math.PI * 2), 1.2);
-  spot(g, GOLD, -9.4, -39.8, 0.9);
-  g.restore();
+  cassioBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
 // ---------- Dextar's knife (his casts and fx throw it; dextar.js draws him) ----------
@@ -1640,76 +1476,9 @@ function rime(g, o, bob, swing, air) {
   rimeBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
+// Tether, rebuilt on the Sniper's body as a climber (tether.js, Dec 12). Portraits and films; fights stamp him in stampHero.
 function tether(g, o, bob, swing, air) {
-  // A spider-themed climber of our own: blue hood and plated mask with eight small eyes, red legs and harness.
-  // Spider legs unfold from the back while the skill is showing.
-  g.save();
-  g.translate(0, bob);
-  if (o.skin) {
-    for (const dir of [-1, 1]) {
-      for (const [kx, ky, fx, fy] of [[-24, -46, -33, -30], [-29, -33, -38, -14], [-22, -18, -30, -2], [-17, -50, -30, -58]]) {
-        limb(g, fade(g, 0, -60, 0, 0, '#ff4a3a', '#8a1812'), 2, -8, -24, kx, ky, fx, fy);
-        outlined(g, '#16296b', () => g.arc(kx, ky, 1.8, 0, Math.PI * 2), 1);
-      }
-      if (dir < 0) break;
-    }
-  }
-  // A pack on his back holding spools of web.
-  outlined(g, fade(g, -18, -30, -8, -12, '#2a4aaa', '#142260'), () => g.roundRect(-18, -30, 10, 18, 3), 1.7);
-  outlined(g, '#f6f3ea', () => g.arc(-13, -25, 3, 0, Math.PI * 2), 1.1);
-  outlined(g, '#f6f3ea', () => g.arc(-13, -17.4, 3, 0, Math.PI * 2), 1.1);
-  spot(g, '#b3261e', -13, -25, 1);
-  spot(g, '#b3261e', -13, -17.4, 1);
-  g.restore();
-  // Red legs with blue armour at the shin.
-  feet(g, fade(g, 0, -14, 0, 0, '#e03a2e', '#a01c14'), fade(g, 0, -6, 0, 0, '#2546a8', '#101a3d'), swing, air, 5.6, 4.4, -12, '#0a0f26');
-  for (const [x, s, up] of [[-4.4, swing * 0.55, air ? 2 : 0], [4.4, -swing * 0.55, 0]]) outlined(g, '#1d3a8f', () => g.roundRect(x + s - 2.8, -9.8 - up, 5.6, 4, 1), 1);
-  g.save();
-  g.translate(0, bob);
-  limb(g, fade(g, 0, -30, 0, -14, '#2a4aaa', '#16296b'), 4.4, -8, -29, -12, -21, -10, -15);
-  outlined(g, '#b3261e', () => g.arc(-10, -13.6, 2.3, 0, Math.PI * 2), 1.2);
-  // A blue plated suit, with red harness straps crossing the chest and a gold spider clasp.
-  outlined(g, fade(g, -10, -33, 10, -9, '#3158c8', '#14236a'), () => {
-    g.moveTo(-10, -32);
-    g.quadraticCurveTo(0, -35, 10, -32);
-    g.quadraticCurveTo(11, -20, 8.6, -9);
-    g.lineTo(-8.6, -9);
-    g.quadraticCurveTo(-11, -20, -10, -32);
-    g.closePath();
-  });
-  for (const [x, y, w] of [[-7, -19, 6], [1.4, -19, 6]]) outlined(g, '#2546a8', () => g.roundRect(x, y, w, 5, 1), 0.9);
-  outlined(g, '#2546a8', () => g.roundRect(-3, -13.6, 6.6, 3.4, 0.8), 0.8);
-  limb(g, fade(g, 0, -32, 0, -14, '#ff4a3a', '#a01c14'), 2.2, -8, -31, 7, -15);
-  limb(g, fade(g, 0, -32, 0, -14, '#ff4a3a', '#a01c14'), 2.2, 8, -31, -7, -15);
-  outlined(g, fade(g, 0, -26, 0, -18, '#fff1b8', '#b67c1e'), () => g.arc(0.2, -23, 3, 0, Math.PI * 2), 1.2);
-  spot(g, INK, 0.2, -23, 1.2);
-  outlined(g, o.color, () => g.roundRect(-9, -13, 18, 3.4, 1.2), 1.5);
-  // The near arm, with a spinner on the wrist.
-  limb(g, fade(g, 0, -30, 0, -14, '#3158c8', '#16296b'), 4.4, 8, -29, 11, -22, 8, -17.6);
-  outlined(g, fade(g, 0, -23, 0, -18, '#ff4a3a', '#a01c14'), () => g.roundRect(8, -22.6, 6, 4.4, 1.2), 1.1);
-  outlined(g, '#b3261e', () => g.arc(7.4, -16.6, 2.5, 0, Math.PI * 2), 1.2);
-  // Blue hood, a red seam round the face, and a plated mask with eight eyes.
-  outlined(g, fade(g, -11, -54, 12, -28, '#2546a8', '#101d55'), () => g.arc(1.4, -39, 13.8, 0, Math.PI * 2));
-  g.strokeStyle = fade(g, 0, -52, 0, -30, '#ff4a3a', '#a01c14');
-  g.lineWidth = 2.2;
-  g.beginPath();
-  g.arc(1.4, -39, 10.8, Math.PI * 0.85, Math.PI * 1.65);
-  g.stroke();
-  line(g, 'rgba(180,200,255,.5)', 1.1, -6, -48, -2, -50.6);
-  outlined(g, fade(g, 0, -46, 0, -31, '#1b2452', '#050818'), () => g.roundRect(-2.8, -46.4, 17, 15, 6), 1.7);
-  line(g, 'rgba(120,150,230,.7)', 1, 5.6, -46, 5.6, -43);
-  line(g, 'rgba(120,150,230,.45)', 0.9, -1, -37, 2, -33);
-  line(g, 'rgba(120,150,230,.45)', 0.9, 12.4, -37, 9.4, -33);
-  g.fillStyle = '#ffc93f';
-  // Eight eyes, laid out the way a jumping spider's are: two big ones in the middle.
-  for (const [x, y, r] of [[3.4, -40.4, 2.7], [9, -40.4, 2.7], [0.1, -42.4, 1.1], [12.3, -42.4, 1.1], [-0.1, -38.1, 1], [12.5, -38.1, 1], [4.7, -35.9, 0.9], [7.7, -35.9, 0.9]]) {
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-  }
-  spot(g, '#fff', 2.6, -41.4, 0.7);
-  spot(g, '#fff', 8.2, -41.4, 0.7);
-  g.restore();
+  tetherBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
 // Shade, reworked on the Sniper's body (shade.js, her own look kept, Nov 15). Portraits and films; fights stamp her in stampHero.
@@ -2345,6 +2114,12 @@ export function stampHero(g, o) {
     ({ [SANTA]: stampSanta, [VI]: stampVi, [RIME]: stampRime, [AQUILLES]: stampAquilles, [DEXTAR]: stampDextar })[o.hero](g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     // Aquilles holds his own up on his far arm, under the gun (aquilles.js); anyone else carrying his gear gets it stamped in front.
     if (o.hero !== AQUILLES) guardUp(g, o);
+    g.restore();
+  } else if (o.hero === TETHER || o.hero === CASSIO) {
+    // On the Sniper's body with their own springs and moves (tether.js, cassio.js; Cassio's bike too).
+    if (o.heavy) stamp(g, heavySprite());
+    (o.hero === TETHER ? stampTether : stampCassio)(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
+    guardUp(g, o);
     g.restore();
   } else if (o.hero === SHIFTER) {
     // On the Sniper's body (shifter.js).

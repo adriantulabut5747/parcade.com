@@ -715,36 +715,94 @@ export function drawStorm(g, w, x, y, t) {
 }
 
 // Tether's web, drawn tight from hand to target, with sticky fibres branching off along it.
+// Tether's Zip Line (Dec 12, rebuilt): a taut line of silk from him to who he's pulling to, two strands twisted round each other, and a splat
+// where it's stuck on them. Flat strokes only, it's drawn every frame. Mine.
 export function drawZip(g, from, to) {
   const x0 = from.x;
-  const y0 = from.y - 24;
-  const dx = to.x - x0;
-  const dy = to.y - 24 - y0;
+  const y0 = from.y - 26;
+  const x1 = to.x;
+  const y1 = to.y - 28;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
   const long = Math.hypot(dx, dy) || 1;
   const nx = -dy / long;
   const ny = dx / long;
-  const knots = Math.max(2, Math.floor(long / 18));
-  for (const [color, width, thin] of [
-    [INK, 4, 3],
-    ['#f6f3ea', 2, 1.2],
-  ]) {
+  const turns = Math.max(3, Math.round(long / 14));
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  for (const [color, w, w2] of [[INK, 3.4, 2.4], ['#efe9da', 1.6, 0.9]]) {
     g.strokeStyle = color;
-    g.lineWidth = width;
+    g.lineWidth = w;
     g.beginPath();
     g.moveTo(x0, y0);
-    g.lineTo(to.x, to.y - 24);
+    g.lineTo(x1, y1);
     g.stroke();
-    // A second strand weaves back and forth across the first, which reads as web rather than wire.
-    g.lineWidth = thin;
+    // The second strand wound round the first: a sine about the line, fading to nothing at both ends.
+    g.lineWidth = w2;
     g.beginPath();
-    g.moveTo(x0, y0);
-    for (let i = 1; i < knots; i++) {
-      const side = i % 2 ? 5 : -5;
-      g.lineTo(x0 + (dx * i) / knots + nx * side, y0 + (dy * i) / knots + ny * side);
+    for (let i = 0; i <= turns * 10; i++) {
+      const u = i / (turns * 10);
+      const a = Math.sin(u * turns * Math.PI * 2) * 2.2 * Math.sin(u * Math.PI);
+      const px = x0 + dx * u + nx * a;
+      const py = y0 + dy * u + ny * a;
+      if (i) g.lineTo(px, py);
+      else g.moveTo(px, py);
     }
-    g.lineTo(to.x, to.y - 24);
     g.stroke();
   }
+  // The splat where it stuck: short strands out from a blob.
+  g.strokeStyle = '#efe9da';
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2 + 0.4;
+    g.moveTo(x1, y1);
+    g.lineTo(x1 + Math.cos(a) * 6, y1 + Math.sin(a) * 6);
+  }
+  g.stroke();
+  g.fillStyle = INK;
+  g.beginPath();
+  g.arc(x1, y1, 3.2, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#efe9da';
+  g.beginPath();
+  g.arc(x1, y1, 2.2, 0, Math.PI * 2);
+  g.fill();
+}
+// Someone Tether's line caught, slowed (sim.js `tr` after a zip): silk wound round the legs and tied off to the floor either side, fading
+// as the slow runs out. age: ms since it caught. Mine.
+const webbedSprite = () => sprite('webbed', [-22, -34, 44, 36], (g) => {
+  g.lineCap = 'round';
+  for (const [c, w] of [[INK, 2.6], ['#efe9da', 1.3]]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    // Wound round the shins and the thighs, a few turns each, slanting.
+    for (const [y, r, sl] of [[-6, 8.5, 3], [-10, 9, -2.5], [-17, 9.5, 3], [-22, 10, -2]]) {
+      g.moveTo(-r, y + sl);
+      g.quadraticCurveTo(0, y + 3, r, y - sl);
+    }
+    // Tied off to the floor both sides.
+    g.moveTo(-8, -6);
+    g.lineTo(-19, 0);
+    g.moveTo(8, -8);
+    g.lineTo(18, 0);
+    g.moveTo(-9, -17);
+    g.lineTo(-20, 0);
+    g.stroke();
+  }
+  for (const x of [-19, 18]) {
+    g.fillStyle = '#efe9da';
+    g.beginPath();
+    g.ellipse(x, -0.5, 3, 1.4, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+});
+export function drawWebbed(g, x, y, age, left) {
+  const a = g.globalAlpha;
+  g.globalAlpha = a * Math.min(1, age / 120) * (0.35 + 0.65 * Math.min(1, left));
+  stamp(g, webbedSprite(), x, y);
+  g.globalAlpha = a;
 }
 
 // Frost on the feet of anyone caught by Rime's whiteout.
@@ -4522,15 +4580,15 @@ export function drawRideBubble(g, x, y, t) {
 
 // ---------- Cassio's thrown bike ----------
 
-const bikeSprite = () => sprite('bike', [-52, -52, 104, 62], (g) => drawBike(g, 90, true));
+const bikeSprite = () => sprite('bike2', [-52, -52, 104, 62], (g) => drawBike(g, 0.6, true));
 
-// Flung sideways, tumbling end over end, with sparks off the back.
+// Flung sideways, turning over slowly and heavily (Dec 12: half the old spin, so it reads as a bike, not a wheel), sparks off the back.
 export function drawThrownBike(g, n, x, y, t) {
   const dir = Math.sign(n.vx);
   g.save();
   g.translate(x, y);
   g.scale(dir, 1);
-  g.rotate(t * 0.018);
+  g.rotate(t * 0.009);
   g.translate(0, 20);
   stamp(g, bikeSprite());
   g.restore();
@@ -5717,11 +5775,26 @@ export function trigger(f) {
     play('snare');
     ring(x, y, 40, 10, '#f2ece0', 180, 5);
     burst(x, y, 12, 5, ['#f2ece0', '#ffffff'], 3, 16, 0.2);
-    effect(700, (g, p) => {
+    // The silk winding in round them: three strands spiralling in to the legs (Dec 12; the net's mesh was the trapper's look).
+    effect(360, (g, p) => {
       g.save();
       g.translate(x, y);
-      g.globalAlpha = 1 - p;
-      netShape(g, 28, 0.3);
+      g.globalAlpha = 1 - p * p;
+      g.strokeStyle = '#efe9da';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      for (let k = 0; k < 3; k++) {
+        for (let i = 0; i <= 12; i++) {
+          const u = i / 12;
+          const r = (1 - p) * 34 * (1 - u) + 10;
+          const a = k * 2.1 + u * 5 + p * 4;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r * 0.5 + 8 + u * 6;
+          if (i) g.lineTo(px, py);
+          else g.moveTo(px, py);
+        }
+      }
+      g.stroke();
       g.restore();
       g.globalAlpha = 1;
     });
