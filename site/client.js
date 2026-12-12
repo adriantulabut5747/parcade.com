@@ -848,6 +848,9 @@ const heroLook = {};
 const lastHit = new Map();
 // When a shot last glanced off each player's respawn ward (drawWard's white flash).
 const lastWard = new Map();
+// When Tether's line last caught each player (the 'zipped' effect), so their slow is drawn as silk. ZIP_SLOW in sim.js is 1 s.
+const zippedAt = new Map();
+const ZIP_SLOW_MS = 1000;
 // Standing at the end of a floor, facing out over nothing (the Sniper teeters there).
 function atEdge(p) {
   for (const pl of PLATFORMS) {
@@ -991,6 +994,14 @@ function heroFrame(p, x, y, now, snap) {
     o.warm = Art.lavaLit();
     o.teeter = p.g && Math.abs(p.vx) < 0.5 && atEdge(p);
     o.absorb = isMe && snap.camp?.ph === 'absorb';
+  }
+  // Tether and Cassio on the shared body (Dec 12): flinches, the lava's warmth, the edge; Tether flat out while his line pulls him.
+  if (p.hero === TETHER || p.hero === CASSIO) {
+    const h = lastHit.get(p.id);
+    o.hitAgo = h && Math.abs(h.x - x) < 80 ? now - h.at : 1e9;
+    o.warm = Art.lavaLit();
+    o.teeter = p.g && Math.abs(p.vx) < 0.5 && atEdge(p);
+    o.zip = p.hero === TETHER && !!snap.zs?.some((z) => z.o === p.id);
   }
   // William in his own fights and films (Areas 13 and 14): Greg is always out beside him, so never also under his arm (Adrian, Nov 8).
   o.skin = skillShowing(p, snap) || (p.hero === HANDLER && p.id !== myId && run?.stop?.hero === HANDLER);
@@ -1157,7 +1168,12 @@ function heroFrame(p, x, y, now, snap) {
   if (shots) Fx.drawAmmoMarks(ctx, x, y - (p.gi > 0 ? 140 : p.sm > 0 ? 56 : 84), shots[0], shots[1]);
   // Mech William's net is his own (mechnet.js).
   if (p.n > 0 && !p.mech && !snap.sr?.some((r) => r.c === p.id)) Fx.drawSnare(ctx, x, y, p.n, now, p.nf);
-  if (p.tr > 0) Fx.drawClamp(ctx, x, y);
+  // Slowed by Tether's line: silk round the legs, not the trapper's clamp (Dec 12).
+  if (p.tr > 0) {
+    const z = zippedAt.get(p.id);
+    if (z != null && now - z < ZIP_SLOW_MS + 300) Fx.drawWebbed(ctx, x, y, now - z, 1 - (now - z) / ZIP_SLOW_MS);
+    else Fx.drawClamp(ctx, x, y);
+  }
   if (p.fz > 0) Fx.drawFrost(ctx, x, y);
   if (p.hk > 0) Fx.drawStun(ctx, x, y, now);
   if (p.sw > 0) Fx.drawSpin(ctx, x, y, p.sw / SPIN_STEPS);
@@ -1258,6 +1274,7 @@ function drawMatch(now) {
       if (q.f.k === 'maethrow') maeThrows.set(q.f.id, now);
       if (q.f.k === 'hit' || q.f.k === 'hitbig') lastHit.set(q.f.id, { at: now, x: q.f.x });
       if (q.f.k === 'ward') lastWard.set(q.f.id, now);
+      if (q.f.k === 'zipped') zippedAt.set(q.f.id, now);
       // Gunfire in Emman's hollow sends the crows up and the rabbit down its hole.
       if (q.f.k === 'shot' || q.f.k === 'hit' || q.f.k === 'hitbig' || q.f.k === 'blast') Art.startle(now);
       // Mech William's lines go in a bubble over him; his own effects are mech.js's.

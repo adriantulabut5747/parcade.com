@@ -389,17 +389,25 @@ function inkDrip(g, x, y, u, t) {
   g.restore();
 }
 // Zip Line: a pale thread jumping off the wrist.
+// Tether's Zip Line shot from the wrist (Dec 12, rebuilt): a thread that whips out ahead and goes taut, a puff of silk at the launcher.
 function silk(g, x, y, u) {
+  const len = 70 * Math.min(1, u * 2.2);
+  const sag = 5 * (1 - Math.min(1, u * 2));
   g.save();
-  g.globalAlpha *= 1 - u;
-  g.strokeStyle = '#f6f3ea';
-  g.lineWidth = 1;
-  g.beginPath();
-  for (let i = 0; i < 3; i++) {
+  g.globalAlpha *= 1 - Math.max(0, u - 0.7) / 0.3;
+  g.lineCap = 'round';
+  for (const [c, w] of [['#0b0a0a', 2.4], ['#efe9da', 1.1]]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
     g.moveTo(x, y);
-    g.lineTo(x + 18 + i * 6, y - 3 + i * 3);
+    g.quadraticCurveTo(x + len * 0.5, y + sag, x + len, y - len * 0.05);
+    g.stroke();
   }
-  g.stroke();
+  g.fillStyle = 'rgba(239,233,218,.7)';
+  g.beginPath();
+  g.arc(x + 1, y, 2.4 * (1 - u) + 0.5, 0, TAU);
+  g.fill();
   g.restore();
 }
 // Smoke Step: a pale glow between the fingers of the sign, and a curl of dark smoke off it.
