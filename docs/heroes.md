@@ -176,7 +176,7 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
     up, four plated climbing legs out of the pack that unfold over a third of a second, trail on a run and step on their own while he
     stands. His own moves: flat out along the line while it pulls him (`tzip`, `o.zip` from the snapshot's zips) and a three-point
     landing after a full jump (`tperch`).
-  - Cassio (cassio.js, `BUFF` 1.16, the biggest): tan, heavy brows, a short dark boxed beard, a dark red bandana with its knot tails on
+  - Cassio (cassio.js, `BUFF` 1.16, the biggest): tan, no brows (Adrian, Dec 12: brows on Dextar only; `drawFace(..., false)`), a short dark boxed beard, a dark red bandana with its knot tails on
     springs, a black-brown leather jacket open over a grey tee, a belt in his team's colour with a brass buckle, a wallet chain on a
     spring, thick denim legs, engineer boots with a brass strap. His bike is new and lives in cassio.js (`drawBike`; heroes.js re-exports
     it for fx.js): a black and gunmetal cruiser, V-twin, slim exhaust, a matte tank with a pinstripe in his colour, baked wheels turned

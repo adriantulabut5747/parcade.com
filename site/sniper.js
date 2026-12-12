@@ -962,7 +962,8 @@ export function headPath(g, rx, ry) {
   g.bezierCurveTo(-rx, -ry * 0.58, -rx * 0.56, -ry, 0, -ry);
   g.closePath();
 }
-export function drawFace(g, f, blink, look = 0) {
+// brows false: no brows over the eyes (Cassio, Dec 12: Adrian wants brows on Dextar only).
+export function drawFace(g, f, blink, look = 0, brows = true) {
   const rx = O.headRx;
   const ry = O.headRy;
   const s = ry / 12;
@@ -1004,7 +1005,7 @@ export function drawFace(g, f, blink, look = 0) {
       g.bezierCurveTo(x - ew * 1.25, y + eh * 0.85, x - ew * 0.85, y - eh, x, y - eh);
       g.fill();
     }
-    if (F.b === 0 && F.by === 0) continue;
+    if (!brows || (F.b === 0 && F.by === 0)) continue;
     g.save();
     g.translate(x, y - 3.6 * s + F.by * s);
     g.rotate(i === 0 ? F.b : -F.b);

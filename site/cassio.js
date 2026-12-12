@@ -1,5 +1,5 @@
 // Cassio, rebuilt (Dec 12, Adrian: "full reconstruction", keep the biker and Road King). On the Sniper's body (sniper.js), built bigger
-// and heavier than the rest: thicker arms and legs, a broad back. Tanned, heavy brows, a short dark boxed beard, a dark red bandana over
+// and heavier than the rest: thicker arms and legs, a broad back. Tanned, a short dark boxed beard, a dark red bandana over
 // the crown knotted at the back. A black-brown leather jacket worn open over a grey tee, a belt in his team's colour (his one team thing)
 // with a brass buckle, faded denim, black engineer boots with a brass strap. On springs: the bandana's two knot tails behind his head,
 // and the wallet chain swinging from the belt. Road King (`skin`): he rides his own bike, a grounded black and gunmetal cruiser drawn here
@@ -130,19 +130,8 @@ function cassioHead(g, face, blink, look) {
   // The lip clear of the beard, so his mouth reads.
   const lx = look * rx * 0.1;
   ell(g, '#a86a46', rx * 0.22 + lx, ry * 0.8, rx * 0.2, ry * 0.07);
-  drawFace(g, face, blink, look);
-  // Heavy brows, low and straight, knitting in when he's set on something.
-  const knit = ['angry', 'focus', 'grit', 'effort', 'hurt'].includes(face) ? 0.8 : 0;
-  const y = ry * 0.12;
-  for (const [x0, y0, x1, y1] of [[-rx * 0.06 + lx - 3, y - 0.6, -rx * 0.06 + lx + 2.4, y + 0.4 + knit], [rx * 0.46 + lx - 2.2, y + 0.4 + knit, rx * 0.46 + lx + 2.6, y - 0.7]]) {
-    g.strokeStyle = BEARD[1];
-    g.lineWidth = 2.2;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(x0, y0);
-    g.lineTo(x1, y1);
-    g.stroke();
-  }
+  // No brows (Adrian, Dec 12: brows on Dextar only).
+  drawFace(g, face, blink, look, false);
   // The bandana over the crown, a fold line, a faint worn pattern of dots, the knot at the back.
   inked(g, grad(g, rx * 0.3, -ry * 1.15, -rx * 0.6, 0, ...BANDANA), () => bandanaPath(g, rx, ry), 1.5);
   g.save();
