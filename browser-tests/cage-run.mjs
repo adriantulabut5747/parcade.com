@@ -29,12 +29,15 @@ const context = (canvas) =>
     },
   );
 const el = () => {
-  const e = { width: 0, height: 0, style: {}, addEventListener: noop, classList: { add: noop, remove: noop, toggle: noop, contains: () => false }, appendChild: noop, append: noop, setAttribute: noop, dataset: {} };
+  const e = { width: 0, height: 0, style: {}, after: noop, remove: noop, addEventListener: noop, classList: { add: noop, remove: noop, toggle: noop, contains: () => false }, appendChild: noop, append: noop, setAttribute: noop, dataset: {} };
   const c = context(e);
   e.getContext = () => c;
   return e;
 };
-globalThis.document = { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el(), addEventListener: noop, fonts: { ready: Promise.resolve(), load: () => Promise.resolve() } };
+globalThis.innerWidth = 960;
+globalThis.innerHeight = 540;
+globalThis.devicePixelRatio = 1;
+globalThis.document = { createElement: el, createElementNS: el, getElementById: el, querySelector: el, documentElement: el(), body: el(), addEventListener: noop, fonts: { ready: Promise.resolve(), load: () => Promise.resolve() } };
 globalThis.matchMedia = () => ({ matches: false, addEventListener: noop });
 globalThis.window = { addEventListener: noop, matchMedia: globalThis.matchMedia, devicePixelRatio: 1 };
 globalThis.location = { search: '', href: 'http://localhost/' };

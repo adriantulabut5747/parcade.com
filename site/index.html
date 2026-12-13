@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#17181b" />
+    <!-- The page is dark already (Dec 14: on Adrian's brother's phone, "dark mode for websites" repainted it, every ink edge and text
+         outline turned white). Saying so keeps Chrome's, Samsung's and Xiaomi's forced dark off it. -->
+    <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -20,6 +23,10 @@
          touch screen that isn't a Windows or ChromeOS laptop counts too. style.css reads :root.touch, the scripts read the same class. -->
     <script>
       document.documentElement.classList.toggle('touch', matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !/Windows|CrOS/.test(navigator.userAgent)));
+    </script>
+    <!-- Upright phones and tablets get the page drawn sideways (Dec 14); every script after it sees a sideways screen. -->
+    <script src="turn.js"></script>
+    <script>
       // Ink (Dec 10): every UI size is the mockup's number times --u. A PC is its 1600 x 900 screen scaled to fit, a phone or
       // tablet its 844 x 390 phone screen; ink.css reads it.
       (() => {
@@ -53,6 +60,7 @@
     <link rel="stylesheet" href="tape.css" />
     <link rel="stylesheet" href="ink.css" />
     <link rel="stylesheet" href="pvp.css" />
+    <link rel="stylesheet" href="touch.css" />
   </head>
   <body data-screen="">
     <main id="stage">
@@ -832,6 +840,16 @@
         </div>
       </section>
 
+      <!-- The heart on someone's card while signed out (Adrian, Dec 14): why not, and a way to sign in. Looks from the shop's panel. -->
+      <section id="pc-signin" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pc-signin-title" hidden>
+        <div class="shop-panel box">
+          <button id="pc-signin-back" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <h2 id="pc-signin-title" class="title shop-title">Sign in to react</h2>
+          <p class="shop-text">You need to sign in to give a heart.</p>
+          <div class="ink-foot"><span class="ink-gap"></span><button id="pc-signin-go" class="key key-gold" type="button">Sign in</button></div>
+        </div>
+      </section>
+
       <!-- The shop (Adrian, Dec 11: coming with real money later): greyed, what it will hold. -->
       <section id="shop-soon" class="overlay" role="dialog" aria-modal="true" aria-labelledby="shop-title" hidden>
         <div class="shop-panel box">
@@ -1178,11 +1196,10 @@
       </div>
     </section>
 
-    <section id="rotate" aria-label="Turn your phone sideways">
+    <section id="rotate" aria-label="Tap to play">
       <div class="rotate-phone" aria-hidden="true"></div>
-      <h2 class="title rotate-title">Turn your phone sideways</h2>
-      <p>Parcade is played in landscape.</p>
-      <button class="key key-gold fullscreen-toggle fullscreen-word" type="button">Play fullscreen</button>
+      <h2 class="title rotate-title">Tap to play</h2>
+      <p>Hold your phone sideways.</p>
     </section>
 
     <!-- Settings (Dec 7, Adrian): controller, keyboard, phone layout. settings.js fills the rows; pad.js does the work. -->
@@ -1213,6 +1230,11 @@
           <button id="keys-reset" class="key key-small" type="button">Reset keyboard</button>
         </div>
         <div class="set-part" data-part="phone" hidden>
+          <p class="set-note">With your phone held sideways, which way is its top? Saved on this device.</p>
+          <div class="home-row">
+            <button id="turn-left" class="key key-small turn-pick" type="button" aria-pressed="true">Top to the left</button>
+            <button id="turn-right" class="key key-small turn-pick" type="button" aria-pressed="false">Top to the right</button>
+          </div>
           <p class="set-note">Move each on-screen control where your thumbs sit, make it bigger or smaller, and set how see-through it is. Saved on this device.</p>
           <div class="home-row">
             <button id="touch-edit-open" class="key key-gold" type="button">Edit the layout</button>

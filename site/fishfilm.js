@@ -253,8 +253,7 @@ const UP_CREEP = 0.08;
 const bySharks = (k) => k === 'go2' || k === 'hide2' || k === 'hide3';
 // Dec 5 (Adrian: players don't know when to dodge, hold A or hide; "if he failed make it clear"): each ask's key and word in its ring
 // (film.js `ringPrompt`), and what a miss says. Words mine.
-const KEYS = PHONE ? { S: '▼', A: '◀', W: '▲', Shift: 'Dash', J: 'Shoot' } : { S: 'S', A: 'A', W: 'W', Shift: 'Shift', J: 'J' };
-const PRESS = PHONE ? { S: 'Hold down', A: 'Hold left', W: 'Hold up', Shift: 'Tap Dash', J: 'Tap Shoot' } : { S: 'Hold S', A: 'Hold A', W: 'Hold W', Shift: 'Press Shift', J: 'Press J' };
+const PRESS = PHONE ? { S: 'Hold down', A: 'Hold left', W: 'Hold Jump', Shift: 'Tap Dash', J: 'Tap Shoot' } : { S: 'Hold S', A: 'Hold A', W: 'Hold W', Shift: 'Press Shift', J: 'Press J' };
 const SAY = {
   hide1: ['S', 'HOLD', 'Seen', 'till the light has passed'],
   go1: ['A', 'HOLD', 'Too slow', 'the moment the light has passed'],
@@ -3582,21 +3581,21 @@ export function fisheryEntrance(stop, you, boss, card) {
       }
       if (caught) {
         const [key, word] = SAY[ASKS[caught.k].k];
-        ringPrompt(g, view, KEYS[key], word, 1, { side, fail: clamp01((now - caught.at) / CAUGHT_MS), a: 1 - ease(span(now - caught.at, CAUGHT_MS * 0.7, CAUGHT_MS)) });
+        ringPrompt(g, view, key, word, 1, { side, fail: clamp01((now - caught.at) / CAUGHT_MS), a: 1 - ease(span(now - caught.at, CAUGHT_MS * 0.7, CAUGHT_MS)) });
       } else if (k >= 0 && t >= ASKS[k].ask && t < ASKS[k].off) {
         const A = ASKS[k];
         const [key, word] = SAY[A.k];
         const left_ = span(t, A.ask, A.off);
         const a = clamp01((t - A.ask) / 120);
-        if (isGo(A.k)) ringPrompt(g, view, KEYS[key], word, clamp01(swimHeld / SWIM_MS), { side, held: left, outer: left_, a });
-        else if (A.k === 'cut') ringPrompt(g, view, KEYS[key], `${word} ${cuts}/${CUTS}`, cuts / CUTS, { side, outer: left_, a, held: t - lastCutT < 90 });
-        else if (isUp(A.k)) ringPrompt(g, view, KEYS[key], word, left_, { side, held: up, a });
-        else ringPrompt(g, view, KEYS[key], word, left_, { side, held: isHide(A.k) && down, a });
+        if (isGo(A.k)) ringPrompt(g, view, key, word, clamp01(swimHeld / SWIM_MS), { side, hold: true, held: left, outer: left_, a });
+        else if (A.k === 'cut') ringPrompt(g, view, key, `${word} ${cuts}/${CUTS}`, cuts / CUTS, { side, outer: left_, a, held: t - lastCutT < 90 });
+        else if (isUp(A.k)) ringPrompt(g, view, key, word, left_, { side, hold: true, held: up, a });
+        else ringPrompt(g, view, key, word, left_, { side, hold: isHide(A.k), held: isHide(A.k) && down, a });
       }
       const j = (k < 0 ? ASKS.length : k) - 1;
       if (!caught && j >= 0 && passed[j] !== null && t - passed[j] < 300) {
         const [key, word] = SAY[ASKS[j].k];
-        ringPrompt(g, view, KEYS[key], word, 1, { side, pop: clamp01((t - passed[j]) / 300) });
+        ringPrompt(g, view, key, word, 1, { side, pop: clamp01((t - passed[j]) / 300) });
       }
     },
     camera(now, view) {

@@ -121,7 +121,7 @@ revoke all on public.playtime_by_player from anon, authenticated;
 
 -- A save's medal points. Saves before v12 had four difficulties, each one name lower: their medals count one more.
 -- Light check: every medal needs its stop cleared (no more medals than `done`), and no save holds more than 60. A save that fails scores 0.
--- Roads give medals too (Adrian, Dec 13): a v15 save keeps them in roadMedals; an older save's cleared roads count at its difficulty
+-- Roads give medals too (Adrian, Dec 13): a v16 save keeps them in roadMedals; an older save's missing ones count at its difficulty
 -- (Medium when it has none), as the game's save upgrade gives them. The road stops are campaign.js `medalRoad`'s: keep the list in step.
 create or replace function public.medal_points(d text) returns integer language plpgsql immutable set search_path = '' as $$
 declare
@@ -131,6 +131,7 @@ declare
   n int := 0;
   pts int := 0;
   r int;
+  road int;
   t text;
   tiers text[];
 begin
@@ -148,7 +149,7 @@ begin
       pts := pts + coalesce(array_position(tiers, t), 0);
     end loop;
   end if;
-  if v >= 15 then
+  if v >= 16 then
     if jsonb_typeof(j -> 'roadMedals') = 'object' then
       for t in select value from jsonb_each_text(j -> 'roadMedals') loop
         n := n + 1;
@@ -156,9 +157,10 @@ begin
       end loop;
     end if;
   else
-    select count(*) into r from unnest(array[0, 1, 4, 6, 8, 10, 12, 13, 15, 17, 19, 21]) i where i < done;
+    select count(*), coalesce(sum(coalesce(array_position(tiers, coalesce(j -> 'roadMedals' ->> i::text, nullif(j ->> 'diff', ''))), 2)), 0)
+      into r, road from unnest(array[0, 1, 2, 3, 4, 6, 8, 10, 12, 13, 15, 17, 19, 21]) i where i < done;
     n := n + r;
-    pts := pts + r * coalesce(array_position(tiers, nullif(j ->> 'diff', '')), 2);
+    pts := pts + road;
   end if;
   if n > done or n > 60 then return 0; end if;
   return pts;

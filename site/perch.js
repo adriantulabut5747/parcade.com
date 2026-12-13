@@ -286,8 +286,7 @@ function rateAt(u) {
 // (W0 to JUMP at half speed). Words mine.
 const ASK_MS = { dash: 2300, cut: 3800, net: 2300 };
 const CUTS = 5;
-const KEYS = PHONE ? { Shift: 'Dash', J: 'Shoot', W: '▲' } : { Shift: 'Shift', J: 'J', W: 'W' };
-const PRESS = PHONE ? { Shift: 'Tap Dash', J: 'Tap Shoot', W: 'Press up' } : { Shift: 'Press Shift', J: 'Press J', W: 'Press W' };
+const PRESS = PHONE ? { Shift: 'Tap Dash', J: 'Tap Shoot', W: 'Tap Jump' } : { Shift: 'Press Shift', J: 'Press J', W: 'Press W' };
 const SAY = {
   dash: ['Shift', 'DASH', 'Caught', 'while the ring fills'],
   cut: ['J', 'PULL', 'Taken', 'five times before it reaches you'],
@@ -1659,18 +1658,18 @@ export function perchEntrance(stop, you, boss, card, met, name) {
       }
       if (caught) {
         const [key, word] = SAY[caught.k];
-        ringPrompt(g, view, KEYS[key], word, 1, { side, fail: clamp01((now - caught.at) / 1200), a: 1 - ease(span(now - caught.at, 900, 1300)) });
+        ringPrompt(g, view, key, word, 1, { side, fail: clamp01((now - caught.at) / 1200), a: 1 - ease(span(now - caught.at, 900, 1300)) });
       } else if (ask) {
         const [key, word] = SAY[ask.k];
         const a = ask.k === 'up' ? clamp01((s - T.W0) / 120) : 1;
-        if (ask.k === 'cut') ringPrompt(g, view, KEYS[key], `${word} ${cuts}/${CUTS}`, cuts / CUTS, { side, outer: ask.a, a, held: now - cutAt < 90 });
-        else ringPrompt(g, view, KEYS[key], word, ask.a, { side, held: ask.k === 'up' && upHeld, a });
+        if (ask.k === 'cut') ringPrompt(g, view, key, `${word} ${cuts}/${CUTS}`, cuts / CUTS, { side, outer: ask.a, a, held: now - cutAt < 90 });
+        else ringPrompt(g, view, key, word, ask.a, { side, held: ask.k === 'up' && upHeld, a });
       } else {
         // Just passed: the ring pops.
         for (const [k, at0] of [['dash', T.ASK_D], ['cut', T.ASK_J], ['net', T.ASK_N], ['up', null]]) {
           if (passed[k] === null) continue;
           const age = k === 'up' ? now - passed.up : s - at0;
-          if (age >= 0 && age < 300) ringPrompt(g, view, KEYS[SAY[k][0]], SAY[k][1], 1, { side, pop: clamp01(age / 300) });
+          if (age >= 0 && age < 300) ringPrompt(g, view, SAY[k][0], SAY[k][1], 1, { side, pop: clamp01(age / 300) });
         }
       }
       if (holdKey !== null && holdKey !== 'card' && talk) {

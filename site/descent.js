@@ -2368,7 +2368,7 @@ export function createDescent(name, onDone, diff, how) {
       K.post(g, view, { black, bars: 1, vig: inside && !outside ? 1 : 0.75, grain: 0.05, flash: Math.max(flash, flare), flashRgb: flare > flash ? '255,248,236' : '255,240,220', tint: inside && !outside ? 'rgba(30,20,14,.08)' : 'rgba(255,214,186,.035)' });
       // Not under the lesson's prompts, nor after ("Take him!" sat behind them).
       if (ph === 'film' || ph === 'walk') for (const s of subs) if (t >= s.at && t < s.at + s.dur) subtitle(g, view, s.who, s.text, t - s.at, s.dur);
-      if (ph === 'walk' && (!movedOnce || idleMs > 3000)) prompt(g, view, PHONE ? [['', 'Hold to walk']] : [['D', 'Walk']], Math.min(1, (movedOnce ? idleMs - 3000 : S.t - T.WALK + 400) / 400));
+      if (ph === 'walk' && (!movedOnce || idleMs > 3000)) prompt(g, view, [['D', PHONE ? 'Hold to walk' : 'Walk']], Math.min(1, (movedOnce ? idleMs - 3000 : S.t - T.WALK + 400) / 400));
       for (const s2 of barks) if (S.t >= s2.at && S.t < s2.at + s2.dur) subtitle(g, view, s2.who, s2.text, S.t - s2.at, s2.dur);
       // Each thrown one's yell over him as he goes, in frame space (the film is mirrored, so x flips).
       K.frameSpace(g);
@@ -2380,10 +2380,10 @@ export function createDescent(name, onDone, diff, how) {
         drawBubble(g, b.yell, 'Ken’s boy', DW - p[0], p[1], { l: 0, t: 0, w: DW, h: DH }, Math.min(1, (age - 60) / 120, (life - age) / 250), age);
       }
       // The lesson (Nov 22, Adrian: K, then J; how strong it is).
-      if (ph === 'teachK') prompt(g, view, PHONE ? [['', 'Tap Long Shot: raise the rifle']] : [['K', 'Raise the rifle']]);
-      if (ph === 'teachJ') prompt(g, view, PHONE ? [['', 'Tap shoot: fire']] : [['J', 'Fire']]);
+      if (ph === 'teachK') prompt(g, view, [['K', 'Raise the rifle']]);
+      if (ph === 'teachJ') prompt(g, view, [['J', 'Fire']]);
       if (ph === 'fight' && now < teachUntil) prompt(g, view, [['', 'One round. One man.']], Math.min(1, (teachUntil - now) / 400));
-      else if (ph === 'fight' && kills < 3) prompt(g, view, PHONE ? [['', 'Tap shoot: the laser finds the closest']] : [['J', 'Fire: the laser finds the closest']], 0.85);
+      else if (ph === 'fight' && kills < 3) prompt(g, view, [['J', 'Fire: the laser finds the closest']], 0.85);
       return 'play';
     },
     // Skip lands on the next part you play: the tunnel's walk, then the ambush's lesson; after the last one it ends.

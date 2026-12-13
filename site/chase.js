@@ -27,7 +27,7 @@ import { mafiaBody, bossStandBody, seatedPose, captainBody, MESSENGER } from './
 import { footShadow, lampBeam } from './hotel.js';
 import { BM, WALLS, HATCH, GRABS, SOLIDS, WC, LANTERN, FIREBOX, roomAt, bakeBasement, drawBasementLight, drawBasementLive, drawBasementOver, drawBasementGlow, drawBasementFront, makeRats } from './basement.js';
 import * as PR from './chaseprops.js';
-import { PHONE, TAU, bump, clamp01, easeIn, easeOut, easeIO, filmKit, gameYou, light, line, makeBits, mix, oval, ink, prompt, readMs, subtitle, INK } from './film.js';
+import { TAU, bump, clamp01, easeIn, easeOut, easeIO, filmKit, gameYou, light, line, makeBits, mix, oval, ink, readMs, subtitle, INK } from './film.js';
 
 const BOSS_LOOK = { color: '#c8423a', warm: false };
 const MEN_LOOK = { color: '#c8423a', warm: false };
@@ -282,7 +282,6 @@ export function createChase(name, onDone) {
   const game = gameYou([]);
   const rats = makeRats();
   let knock = 0;
-  let blockedAt = -1e9;
   let me, boss, P, hz, decals, next, stagger, hitAt, lost, ph, pt, stepD, camFloor, misses, sub, cp, folk, shots, slow, breathAt, outAt;
   let held = 0;
   cp = null;
@@ -886,7 +885,6 @@ export function createChase(name, onDone) {
           if (me.y <= top) continue;
           if (was <= a - BODY && me.x > a - BODY) {
             game.push(me, a - BODY);
-            if (top < -54 && top > -9000) blockedAt = clock;
           } else if (was >= b + BODY && me.x < b + BODY) game.push(me, b + BODY);
         }
         // The kitchen's doors: swinging back at you they knock you back; otherwise you shove through and they swing on.
@@ -1285,43 +1283,17 @@ export function createChase(name, onDone) {
       const backIn = ph === 'go' && lost < 0 && pt < 500 && T > 1000 ? 1 - pt / 500 : 0;
       const flash = ph === 'out' ? 0.35 * bump(clamp01((T - outAt) / 600)) : 0;
       K.post(g, view, { black: Math.max(fadeIn, black, backIn), bars: 1, vig: 0.62, grain: 0.04, flash, flashRgb: '210,225,255' });
-      const py = view.t + view.h * 0.2;
       if (ph === 'lost') subtitle(g, view, name || 'You', 'Lost him.', T - lost - 300, 1200);
       else if (sub && T - sub.at < sub.dur) subtitle(g, view, THE_BOSS, sub.text, T - sub.at, sub.dur);
-      if (ph === 'go') {
-        const tip = tipFor();
-        if (tip) prompt(g, view, tip[0], tip[1], py);
-      }
+      // No key prompts here (Adrian, Dec 13).
       return 'play';
     },
     skip: () => finish(),
     // For the node test: where everyone is.
     state: () => ({ me: Math.round(me.x), my: Math.round(me.y), boss: Math.round(boss.x), ph, cp, act: boss.act?.k ?? '', hit: hitAt }),
     playing: () => ph === 'go',
-    pad: () => ph === 'go',
+    pad: () => (ph === 'go' ? 'game' : false),
     holdMoves: () => false,
     close() {},
   };
-  // What to press now, for what's coming at you: [keys, alpha] or null.
-  function tipFor() {
-    const dash = PHONE ? [['', 'Dash through']] : [['Shift', 'Dash through']];
-    const jump = PHONE ? [['', 'Jump']] : [['Space', 'Jump']];
-    const twice = PHONE ? [['', 'Jump twice']] : [['Space', 'Jump'], ['Space', 'Again']];
-    if (T < 4200) return [PHONE ? [['', 'After him']] : [['A D', 'Run'], ['Space', 'Jump'], ['Shift', 'Dash']], Math.min(1, T / 400, (4200 - T) / 400)];
-    const ahead = (x, w = 280) => x > me.x && x < me.x + w;
-    if (clock - blockedAt < 700) return [twice, 1];
-    if (P.cask.state === 'roll' && ahead(P.cask.x, 320)) return [jump, 1];
-    if (hz.some((b) => b.k === 'bottle')) return [PHONE ? [['', 'Dodge or dash']] : [['A D', 'Dodge'], ['Shift', 'Dash through']], 1];
-    if (hz.some((b) => b.k === 'pan' && !b.rest && ahead(b.x, 360))) return [jump, 1];
-    if (ahead(KDOOR, 240) && P.doors.w !== 0 && Math.abs(P.doors.th) > 0.1) return [dash, 1];
-    if (P.meat.some((m) => Math.abs(m.vx) > 70 && ahead(m.x, 360))) return [dash, 1];
-    if (boss.act?.k === 'rug' && me.x > RUG[0] - 120 && me.x < RUG[1]) return [jump, 1];
-    if (P.table.state !== 'up' && ahead(TABLE_PX, 300)) return [twice, 1];
-    if (Math.abs(P.cart.vx) > 60 && ahead(P.cart.x, 340)) return [jump, 1];
-    if (jetOn(P, clock) > 0.1 && ahead(JET_X[0], 300)) return [dash, 1];
-    if (P.gate.pull > -1e6 && !P.gate.slammed && ahead(BM.GATE_X, 320)) return [dash, 1];
-    if (pouring(P, clock) > 0 && ahead(CHUTE_X, 300)) return [dash, 1];
-    if (P.fire && clock - P.fire.t0 < 4200 && ahead(P.fire.x, 300)) return [dash, 1];
-    return null;
-  }
 }

@@ -2463,7 +2463,7 @@ export function createRaid(name, onDone) {
       S.K.world(g);
       if (gate === 'on') {
         const near = nearRadio();
-        const items = near ? (PHONE ? [['', 'Tap to pick up the radio']] : [['J', 'Pick up']]) : !movedOnce || S.clock - gateAt < 4000 ? (PHONE ? [['', 'The radio']] : [['A D', 'Move']]) : null;
+        const items = near ? [['J', 'Pick up']] : !movedOnce || S.clock - gateAt < 4000 ? [['A D', PHONE ? 'The radio' : 'Move']] : null;
         if (items) prompt(g, view, items, near ? 1 : Math.min(1, (S.clock - gateAt) / 400), view.t + view.h * 0.2);
       }
       for (const s of subs) if (t >= s.at && t < s.at + s.dur) subtitle(g, view, s.who, s.text, t - s.at, s.dur, s.who === 'Harrow');

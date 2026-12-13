@@ -672,13 +672,13 @@ export function createTallyRoom(opts) {
     },
     // What to press, for winery.js's prompt.
     prompt(me) {
-      if (beat?.k === 'lock') return PHONE ? [['', 'Tap when the mark meets the line']] : [['J', 'Stop the pin'], ['K', 'Step back']];
+      if (beat?.k === 'lock') return PHONE ? [['J', 'When the mark meets the line']] : [['J', 'Stop the pin'], ['K', 'Step back']];
       if (beat) return null;
-      if (atChest(me)) return PHONE ? [['', 'Tap to open the chest']] : [['J', 'Open the chest']];
-      if (atSeddy(me)) return PHONE ? [['', 'Tap to talk']] : [['J', 'Talk']];
+      if (atChest(me)) return [['J', 'Open the chest']];
+      if (atSeddy(me)) return [['J', 'Talk']];
       if (atVault(me)) {
-        if (vault.unlocked) return PHONE ? [['', 'Tap to open the vault']] : [['J', 'Open the vault']];
-        if (sed.mode === 'none') return PHONE ? [['', 'Tap to work the lock']] : [['J', 'Work the lock']];
+        if (vault.unlocked) return [['J', 'Open the vault']];
+        if (sed.mode === 'none') return [['J', 'Work the lock']];
       }
       return null;
     },

@@ -1,5 +1,5 @@
 // Things flying through the arena and every skill and hit animation. No game rules here.
-import { glow as glowAt, waterRim, waterGlints } from './paint.js';
+import { PHONE, cueKey, glow as glowAt, waterRim, waterGlints } from './paint.js';
 import { drawNade } from './powder.js';
 import { BRUTE_K, LASER_FADE, LASER_LIVE, LASER_WARN, MAPS, STEPS_PER_SEC, TURRET_HP, TURRET_WARM } from './sim.js';
 import { BIG_FOLLOW, BIG_LAND, BIG_LIE, BIG_R, BIG_WIND, SLIDE_WARN } from './sim.js';
@@ -1379,6 +1379,11 @@ const softTagSprite = (verb, key) =>
 export function drawGrabTag(g, ht, ready, key, t) {
   const [k, x, y] = ht;
   const r = GRAB_SIZE[k];
+  // A phone marks its button (paint.js `cueKey`); the hook's only outlines (`.lit`), as it's in reach of something most of a road.
+  if (PHONE) {
+    if (ready && !HOOKED.has(k)) cueKey(key);
+    key = '';
+  }
   if (!HOOKED.has(k)) {
     g.save();
     g.globalAlpha = ready ? 1 : 0.45;

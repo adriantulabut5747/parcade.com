@@ -25,8 +25,8 @@ const ctx = new Proxy({}, {
     return true;
   },
 });
-const el = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx, addEventListener: noop, classList: { add: noop, remove: noop, toggle: noop }, appendChild: noop });
-globalThis.document = { createElement: el, getElementById: el, querySelector: el, querySelectorAll: () => [], addEventListener: noop, body: el(), fonts: { ready: Promise.resolve() } };
+const el = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx, setAttribute: noop, append: noop, after: noop, remove: noop, addEventListener: noop, classList: { add: noop, remove: noop, toggle: noop }, appendChild: noop });
+globalThis.document = { createElement: el, createElementNS: el, getElementById: el, querySelector: el, querySelectorAll: () => [], addEventListener: noop, body: el(), fonts: { ready: Promise.resolve() } };
 globalThis.window = globalThis;
 globalThis.location ??= { search: process.env.Q ? '?' + process.env.Q : '', hash: '', href: '' };
 globalThis.localStorage = { getItem: () => null, setItem: noop };

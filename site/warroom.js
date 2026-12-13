@@ -983,7 +983,7 @@ export function createWarRoom(name, onDone, from = 0) {
   // A marker over what you can use: a gold chevron bobbing, and the J key when you're close.
   function marker(g, x, y, close, a = 1) {
     const b = yellowArrow(g, x, y, clock, a);
-    if (close && !PHONE) keycap(g, x, y - 24 + b, 'J', 0.55, a);
+    if (close) keycap(g, x, y - 24 + b, 'J', 0.55, a);
   }
 
 
@@ -1492,11 +1492,12 @@ export function createWarRoom(name, onDone, from = 0) {
     if (ph === 'card') titleCard(g, view, pt / 3600, 'AREA 2', 'The Grand Hotel');
     // Only what J does at the Messenger, the lift and the vent, when you're by them (Adrian, Nov 17: no other prompts).
     const words = ph === 'roam' && { msg: 'Interrogate', lift: 'Call the lift', vent: 'Open the vent' }[near];
-    if (words) prompt(g, view, [['J', PHONE ? `Tap: ${words.toLowerCase()}` : words]], 1);
+    if (words) prompt(g, view, [['J', words]], 1);
+    // A phone picks by the half of the screen it taps (client.js `wantsBack`), so no button is marked for the choice.
     // The talk's two waits show their keys (Adrian, Nov 17: the J for the warning shot wasn't on screen), once the gun is up.
     const wb = ph === 'talk' && beat();
     if (wb?.wait === 'J') prompt(g, view, [['J', 'Fire']], clamp01((bt - 900) / 300));
-    else if (wb?.wait === 'KL') prompt(g, view, [['K', 'Kill'], ['L', 'Spare']], clamp01(bt / 300));
+    else if (wb?.wait === 'KL') prompt(g, view, PHONE ? [['', 'Kill'], ['', 'Spare']] : [['K', 'Kill'], ['L', 'Spare']], clamp01(bt / 300));
     if (sub) subtitle(g, view, sub.who === 'you' ? name || 'You' : sub.who, sub.text, clock - sub.at, readMs(sub.text) + (beat()?.wait ? 2400 : 0));
     return 'play';
   }

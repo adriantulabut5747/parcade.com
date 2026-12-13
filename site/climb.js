@@ -43,7 +43,7 @@ import { O, INK, STATES, SNIPER_C, backpack, slungRifle, sniperBody, stand, hand
 import { DROP_ROAD } from './campaign.js';
 import * as Snow from './snow.js';
 import * as F from './factory.js';
-import { keycap, prompt, light, subtitle, readMs, gameYou } from './film.js';
+import { prompt, light, subtitle, readMs, gameYou } from './film.js';
 import { ROOM_F, drawArmchair } from './hotel.js';
 import { mafiaBody, seatedPose, drawFedora } from './boss.js';
 import { drawHound, GREG_SIZE } from './fx.js';
@@ -193,7 +193,7 @@ const GRAV = 1440;
 const JUMP_V = [480, 420];
 // Adrian, Nov 16: the detonator comes up close enough that the charges stay in the shot, and he can't run further than that.
 const FAR = 250;
-// J sets the charges only this close to the glass (on a PC); the J key shows only this close too.
+// J sets the charges only this close to the glass (on a PC).
 const NEAR = 110;
 const ROOF_L = X0 + 14;
 const ROOF_R = X0 + F.FACADE_W - 14;
@@ -4038,7 +4038,7 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       if (on) addGlow(g, '255,60,40', x + 2, y - 3.4, 6, 0.5);
     }
   }
-  // The glass's marker while it's yours to walk to: a small gold chevron bobbing over the lantern, the J key once you're close.
+  // The glass's marker while it's yours to walk to: a small gold chevron bobbing over the lantern.
   function drawMarker(g) {
     if (ph !== 'walk') return;
     const x = HATCH_C[0];
@@ -4052,7 +4052,6 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       g.lineTo(x - 6, y - 1);
       g.closePath();
     }, 0.9);
-    if (!PHONE && nearGlass()) keycap(g, x, y - 14, 'J', 0.55, ease(clamp01((NEAR - Math.abs(me.x - x)) / 30)));
   }
   // The GRAND HOTEL sign once the blast has it (Nov 27, later, Adrian): drawn live from the wall's own art (factory.js paintSign), its letters out
   // one by one with a flicker, the lattice buckling, then it tips back off the far side of the roof (shorter as it goes away from you) and
@@ -4378,30 +4377,24 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
           break;
         }
       }
-      // What to press, on a plaque.
-      const pa = ease(clamp01(inPh() / 400));
+      // No key prompts on the roof (Adrian, Dec 13): only the chevron over the glass. The climb before it keeps its asks.
       const top = view.t + view.h * 0.16;
-      // Dec 11 (Adrian): one guide on the roof, nothing else; its J shows only by the glass.
-      if (ph === 'walk') prompt(g, view, [[!PHONE && nearGlass() ? 'J' : '', 'Place the explosives']], pa, top);
-      else if (ph === 'back') prompt(g, view, PHONE ? [['', 'Get clear of the glass']] : [['A D', 'Get clear of the glass']], pa, top);
-      else if (ph === 'ready' && inPh() > 650) prompt(g, view, PHONE ? [['', 'Tap to detonate']] : [['J', 'Detonate']], ease(clamp01((inPh() - 650) / 300)), top);
       // Dec 5 (Adrian: "should be similar to Rods' prompts" in the shark film): the dodge asks in a ring (paint.js `ringPrompt`) that fills
       // as your time runs out; made, it pops; missed, it shakes red, the screen flashes red and a card says what to do.
-      else if (dodge && ph === 'film' && (!dodge.res || clock - dodge.resAt < 2800)) {
-        const key = PHONE ? 'Dash' : 'Shift';
-        if (!dodge.res) ringPrompt(g, view, key, 'DASH', clamp01((clock - dodge.at) / DODGE_MS), { a: clamp01((clock - dodge.at) / 120) });
-        else if (dodge.res === 'ok') ringPrompt(g, view, key, 'DASH', 1, { pop: clamp01((clock - dodge.resAt) / 300), held: true });
+      if (dodge && ph === 'film' && (!dodge.res || clock - dodge.resAt < 2800)) {
+        if (!dodge.res) ringPrompt(g, view, 'Shift', 'DASH', clamp01((clock - dodge.at) / DODGE_MS), { a: clamp01((clock - dodge.at) / 120) });
+        else if (dodge.res === 'ok') ringPrompt(g, view, 'Shift', 'DASH', 1, { pop: clamp01((clock - dodge.resAt) / 300), held: true });
         else {
           const age = clock - dodge.resAt;
           if (age < 420) {
             g.fillStyle = `rgba(70,6,4,${(0.42 * (1 - age / 420)).toFixed(3)})`;
             g.fillRect(view.l, view.t, view.w, view.h);
           }
-          ringPrompt(g, view, key, 'DASH', 1, { fail: clamp01(age / 1350), a: 1 - ease(clamp01((age - 950) / 400)) });
+          ringPrompt(g, view, 'Shift', 'DASH', 1, { fail: clamp01(age / 1350), a: 1 - ease(clamp01((age - 950) / 400)) });
           missCard(g, view, 'Hit', `${PHONE ? 'Tap Dash' : 'Press Shift'} while the ring fills`, age);
         }
       }
-      else if (dodge && ph === 'film' && dodge.rc != null && !dodge.up) prompt(g, view, PHONE ? [['', 'Jump to climb back']] : [['Space', 'Climb back']], ease(clamp01((clock - dodge.promptAt) / 300)), top);
+      else if (dodge && ph === 'film' && dodge.rc != null && !dodge.up) prompt(g, view, [['Space', 'Climb back']], ease(clamp01((clock - dodge.promptAt) / 300)), top);
       return 'play';
     },
     // Skip goes to the next part you play (Adrian, Nov 17): before the dodge that's the dodge (a beat before the man is thrown, the cues

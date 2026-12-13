@@ -14,7 +14,7 @@
 //   turned, lost; you out of the smoke, across the bridge, pistol up; "Who are you?"; two of his men through the door onto the bridge,
 //   two shots, both into the cistern; "Parker's brother."; his face goes cold; the drum gun from under the table; the card. The fight.
 //  HE RUNS (createRunOut, ~12-15 s, after the fight; Dec 12-13, Adrian's "B", replacing The Turning Shelf): the knockout hit's flight on
-//   in slow motion onto the lip, the windmill, a knee; your pistol on him, "For Parker."; the power dies as you fire (Parker); in the
+//   in slow motion onto the lip, the windmill, a knee; your pistol on him, "That's all you had?"; the power dies as you fire (Parker); in the
 //   black he limps for his door; Area 4's tunnel lit behind it, a look back, gone behind the jamb; you run for it.
 //  THE CHASE (chase.js createChase, played, ~40 s, fourth pass Nov 18): ten rooms of his basement; he uses what's in each to get in
 //   your way; J shoots and he's too quick. Lose him and it starts again at the last doorway. His door at the end, out onto the snow.
@@ -1912,7 +1912,7 @@ export function createThrough(name, onDone) {
 // Dec 12-13 (Adrian's pick "B": he never falls; replaces "The Turning Shelf", where he hauled himself out of the drain he'd just been seen
 // falling into). The room ends the fight on the hit that would carry him over (campaign.js `fling`) and the film flies him on from there
 // in slow motion: his heels land on the lip, he windmills over the drop, catches it, goes down on one knee (the game's kneel). You never
-// move: the pistol on him where you stood. "For Parker." The power dies from under the floor (Parker at the basement's main:
+// move: the pistol on him where you stood. "That's all you had?" The power dies from under the floor (Parker at the basement's main:
 // docs/story.md ledger) and you open fire at the game's pistol rate. Third pass, Dec 13 (Adrian: him walking past you unseen was weird,
 // you fired too slowly, you vanished at the end without going in; "boss jumps double and lands on the" beam, "dashes, quick, no
 // walking", dodging your shots): in the black he goes up by the game's own jump, double jump and air dash onto the hanging beam and
@@ -1944,7 +1944,8 @@ const FLY_MAX = 1900;
 // The windmill on the edge and the drop to his knee.
 const TEETER_MS = 1400;
 const KNEE_MS = 600;
-const FOR_PARKER = 'For Parker.';
+// Dec 14 (Adrian): "For Parker." replaced, his pick of mine.
+const FOR_PARKER = 'That\u2019s all you had?';
 const DARK = 0.97;
 // Where the lamps' filaments are, for their embers in the black.
 const EMBERS = [...SP.lamps.map((x) => [x, SP.beam[2] + 40]), ...SP.sconces.flatMap(([x, y]) => [[x - 8, y - 2], [x + 8, y - 2]])];
@@ -2035,12 +2036,13 @@ function runOutBeats(fl, side) {
   R.path = escapePath(R.landX, side);
   R.AT_DOOR = R.ESC + (R.path.length - 1) * STEP_MS;
   R.dir = R.path.at(-1).f;
-  R.DOOR_GO = R.AT_DOOR - 140;
+  R.DOOR_GO = Math.max(R.ESC, R.AT_DOOR - 140);
   R.GONE = R.AT_DOOR + IN_MS;
   // Your rounds: the game's pistol (a shot every 8 steps), from the breaker till he's through his door.
   R.shots = [];
   // The first as he springs off his knee, under him; none at him while he's still.
-  for (let at = R.ESC + 70; at < R.AT_DOOR + 160; at += SHOT_MS) R.shots.push(at);
+  // The right lip's way out is a moment long: you keep firing after him till the jamb takes the last.
+  for (let at = R.ESC + 70; at < Math.max(R.AT_DOOR + 160, R.ESC + 560); at += SHOT_MS) R.shots.push(at);
   R.YOU_GO = R.GONE + 380;
   return R;
 }
@@ -2060,7 +2062,8 @@ function escapePath(x0, side) {
   const BEAM = SPEAK_MAP_DEF.platforms[2];
   const p = { id: 1, hero: SNIPER, h2: null, gun: PISTOL, x: x0, y: FLOOR.y, f: -side, vx: 0, vy: 0, g: true, j: 2, b: 0, dc: 0, ds: 0, i: 0, n: 0 };
   const out = [{ x: p.x, y: p.y, f: p.f, ground: true, j: 2, dash: false, did: 0 }];
-  let up = true;
+  // Dec 14 (Adrian): from the right lip his door is a step away: no beam, one dash off his knee into it. The left lip keeps the beam.
+  let up = side < 0;
   let airDash = false;
   let offDash = false;
   for (let n = 0; n < 150; n++) {
@@ -2078,6 +2081,7 @@ function escapePath(x0, side) {
     } else {
       const dir = Math.sign(DOOR_MID - p.x) || 1;
       k = dir > 0 ? KEY.RIGHT : KEY.LEFT;
+      if (n === 0) k |= KEY.DASH;
       const edge = dir > 0 ? BEAM.x + BEAM.w : BEAM.x;
       if (p.g && Math.abs(p.y - BEAM.y) < 2 && Math.abs(edge - p.x) < 40 && !offDash) {
         k |= KEY.DASH;
@@ -2306,9 +2310,10 @@ export function createRunOut(name, onDone, _diff, _how, from = null) {
         [target, tau] = [{ x: mix(p.x, R.landX, 0.25), y: F - 44, z: p.z + 0.3 }, 3000];
       } else if (t < R.GONE) {
         // Up to the top of his double jump (about 160 over the floor) and the beam, his lip, you and his door all in it.
-        const xs = [R.landX, me.x, DOOR_MID, 515];
-        const p = pair(Math.min(...xs), Math.max(...xs), 360, 1.15, 1.6);
-        [target, tau] = [{ x: p.x, y: F - 110, z: p.z }, 900];
+        // The right lip's way out stays on the floor: no beam to take in.
+        const xs = side > 0 ? [R.landX, me.x, DOOR_MID] : [R.landX, me.x, DOOR_MID, 515];
+        const p = pair(Math.min(...xs), Math.max(...xs), 360, 1.15, side > 0 ? 2.2 : 1.6);
+        [target, tau] = [{ x: p.x, y: side > 0 ? F - 50 : F - 110, z: p.z }, 900];
       } else [target, tau] = [{ x: mix(me.x, DOOR_MID, 0.6), y: F - 48, z: 2.3 }, 1300];
       const c = cam(target, tau, dt);
       S.K.camera(g, c, S.clock, 0);
@@ -2507,11 +2512,11 @@ const RE2 = CL.T.FIRE2 + 200;
 const RE2_MS = CL.T.G4 - 160 - RE2;
 // What each freeze waits for. walk: hold right until you reach him.
 const GATES = [
-  { at: 'G1', key: KEY.DASH, pc: [['Shift', 'Dash through it']], phone: 'Tap Dash' },
-  { at: 'G2', key: KEY.JUMP, pc: [['Space', 'Jump']], phone: 'Push up to jump' },
-  { at: 'G3', key: KEY.JUMP, pc: [['Space', 'Jump again']], phone: 'Push up again' },
-  { at: 'G4', key: KEY.SHOOT, pc: [['J', 'Shoot']], phone: 'Tap to shoot' },
-  { at: 'WALK', walk: true, pc: [['D', 'Walk to him']], phone: 'Walk to him' },
+  { at: 'G1', key: KEY.DASH, keys: [['Shift', 'Dash through it']] },
+  { at: 'G2', key: KEY.JUMP, keys: [['Space', 'Jump']] },
+  { at: 'G3', key: KEY.JUMP, keys: [['Space', 'Jump again']] },
+  { at: 'G4', key: KEY.SHOOT, keys: [['J', 'Shoot']] },
+  { at: 'WALK', walk: true, keys: [['D', 'Walk to him']] },
 ];
 const runPose = (d) => ST('run', Math.floor(((((d / STRIDE.run) % 1) + 1) % 1) * 12));
 const sitPose = () => ({ ...stand(), hy: -5.5, lean: -0.16, feet: [{ x: 15, y: 0, ang: -0.25, st: true }, { x: 11, y: 0, ang: -0.15, st: true }], face: 'calm' });
@@ -3614,7 +3619,7 @@ export function createLedge(name, onDone) {
       flash = Math.max(flash, 0.3 * (1 - clamp01((now - flashAt) / 220)));
       S.K.post(g, view, { black, bars: 1, vig: 1, grain: 0.06, tint: 'rgba(70,34,26,.08)', flash, flashRgb: '255,236,200' });
       S.subs(g, view, subs);
-      if (waiting) prompt(g, view, PHONE ? [['', gate.phone]] : gate.pc, Math.min(1, 0.5 + 0.5 * Math.sin(now / 180) ** 2));
+      if (waiting) prompt(g, view, gate.keys, Math.min(1, 0.5 + 0.5 * Math.sin(now / 180) ** 2));
       // Dec 6 (Adrian: a blink into the landing): finished after the frame is drawn, so the standoff dissolves from this picture, not from
       // the black S.begin painted (it ended at the top of the frame).
       if (t >= T.END) S.finish();

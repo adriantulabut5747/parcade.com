@@ -11,7 +11,7 @@
 import { SEARCH_ROAD } from './campaign.js';
 import * as WB from './workbench.js';
 import { EXIT_LAMPS, DARK_PAINTERS, bakeWorkbench, drawBenchSky, drawGrindBack, drawGrindFront, drawWorkbenchOver, drawDeadBulbs, benchLens } from './workbench.js';
-import { TAU, PHONE, canvas, glow, hgrad, vgrad, seeded, keycap, yellowArrow } from './paint.js';
+import { TAU, canvas, glow, hgrad, vgrad, seeded, keycap, yellowArrow } from './paint.js';
 import { DZ, VY, onPlane, pr, sOf } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
 import { WR, cone, drawLamp, lampBeam } from './hotel.js';
@@ -1524,7 +1524,7 @@ export function drawStoreOver(g, eye, camp, now, film) {
   g.scale(1.5, 1.5);
   const b = yellowArrow(g, 0, 0, now) * 1.5;
   g.restore();
-  if (camp?.cj === 'vent' && !PHONE) keycap(g, SEEN.x, SEEN_TOP - 62 + b, 'J', 0.55);
+  if (camp?.cj === 'vent') keycap(g, SEEN.x, SEEN_TOP - 62 + b, 'J', 0.55);
 }
 
 // You, holding it: walking it along (backwards when you pull), both hands on its push bar; a walk, not the sprint (its lean hid the bar). Drawn the films' way (climb.js) so the hands

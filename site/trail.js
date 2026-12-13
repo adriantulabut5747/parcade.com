@@ -1430,7 +1430,7 @@ export function createTrail(tools) {
       fit();
       focusPicked();
     } else {
-      if (v === 'lobby') (drawLobbyYou(), showNews(newsAt), countOnline(), $('hub-play').focus({ preventScroll: true }));
+      if (v === 'lobby') (drawLobbyYou(), showNews(newsAt), countOnline(), $('hub-play').focus({ preventScroll: true }), requestAnimationFrame(() => boardStale && fillBoard()));
       if (v === 'friends') fillFriends();
       else hub.querySelector(`.hub-pane[data-pane='${v}'] :is(input, .key-gold, .hub-go, button)`)?.focus({ preventScroll: true });
     }
@@ -1620,7 +1620,20 @@ export function createTrail(tools) {
   setInterval(() => {
     if (!paneOpen() && !hub.hidden && !document.hidden && !$('hub-news').matches(touchScreen() ? ':focus-within' : ':hover, :focus-within')) showNews(newsAt + 1);
   }, 8000);
+  // Dec 14 (Adrian: "swiping there should move next or previous"): a sideways swipe on the card turns it; the tap that ends a swipe
+  // doesn't open its area.
+  let swipeX = null;
+  let swiped = false;
+  $('hub-news-card').addEventListener('pointerdown', (e) => ((swipeX = e.clientX), (swiped = false)));
+  $('hub-news-card').addEventListener('pointerup', (e) => {
+    const dx = swipeX == null ? 0 : e.clientX - swipeX;
+    swipeX = null;
+    if (Math.abs(dx) < 30) return;
+    swiped = true;
+    showNews(newsAt + (dx < 0 ? 1 : -1));
+  });
   $('hub-news-card').addEventListener('click', () => {
+    if (swiped) return void (swiped = false);
     const n = items[newsAt];
     const i = n.area == null ? -1 : STOPS.findIndex((s) => s.area === n.area);
     if (i < 0 || !seenAt(i)) return;
@@ -2450,6 +2463,8 @@ export function createTrail(tools) {
   // Dec 12, Adrian: "a filtering system on friends, and that would show friends instead of the current leaderboard".
   let boardWho = 'all';
   let boardAsk = 0;
+  // Asked for while hidden: filled the next time the Lobby shows.
+  let boardStale = true;
   const boardTabs = [...document.querySelectorAll('.hub-board-tabs button')];
   const boardWhoKeys = [...document.querySelectorAll('.hub-board-filter button')];
   const boardRows = document.querySelector('.hub-board-rows');
@@ -2551,7 +2566,12 @@ export function createTrail(tools) {
     return rows;
   }
 
+  // Dec 14 (Adrian: "it will only start getting resources when i open it"): nothing is asked for or drawn while the board isn't on
+  // the screen (the Lobby not up, or a layout that hides it).
+  const boardShows = () => !!document.querySelector('.hub-board')?.getClientRects().length;
   async function fillBoard() {
+    if (!boardShows()) return void (boardStale = true);
+    boardStale = false;
     const ask = ++boardAsk;
     const kind = boardKind;
     const who = boardWho;

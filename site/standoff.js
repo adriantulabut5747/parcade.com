@@ -1314,7 +1314,7 @@ export function createStandoff(name, onDone) {
       if (phase === 'intro') {
         const la = Math.min(ease(span(t, T.READ - 350, T.READ)), 1 - span(t, T.READ, T.READ + 300));
         if (la > 0) drawPaper(g, view, la);
-        if (reading && S.t >= T.READ) prompt(g, view, PHONE ? [['', 'Tap to close']] : [['J', 'Close']]);
+        if (reading && S.t >= T.READ) prompt(g, view, [['J', 'Close']]);
       }
       S.subs(g, view, subs);
       for (const s of barks) if (S.t >= s.at && S.t < s.at + s.dur) subtitle(g, view, s.who, s.text, S.t - s.at, s.dur);
@@ -1322,7 +1322,7 @@ export function createStandoff(name, onDone) {
       hud(g, view, hudA);
       if (phase === 'play' && S.t < promptUntil && !(firstHit && S.t > promptUntil - 6000)) {
         const a = Math.min(1, (promptUntil - S.t) / 400);
-        prompt(g, view, PHONE ? [['', 'Hold the fire button: rise and fire'], ['', 'Let go: take cover']] : [['J', 'Hold: rise and fire'], ['J', 'Let go: take cover']], a);
+        prompt(g, view, [['J', 'Hold: rise and fire'], ['J', 'Let go: take cover']], a);
       }
       if (ending) S.finish();
       return 'play';

@@ -160,8 +160,8 @@ assert.deepEqual(unlockedHeroes(9), [SNIPER, MAFIA_ID, TRAPPER, POACHER]);
 const at = (done, gear, more = {}) => ({ done, gearK: SNIPER, gear, bagSeen: false, fresh: [], diff: 'medium', medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null, ...more });
 assert.deepEqual(finishStop(at(0, null), 0), at(1, MAFIA_ID, { fresh: [MAFIA_ID], roadMedals: { 0: 'medium' } }), 'Area 1 gives Big Juno’s grenades on L (Nov 29)');
 assert.deepEqual(finishStop(at(1, null), 1), at(2, null, { roadMedals: { 1: 'medium' } }), 'the hotel gives no gear, only its medal (Dec 13: roads give medals)');
-assert.deepEqual(finishStop(at(2, null), 2), at(3, null), 'The Boss gives no gear and no medal: the Illusionist takes the body');
-assert.deepEqual(finishStop(at(3, null), 3), at(4, null), 'Area 4, the cable house, gives no gear and, films only, no medal');
+assert.deepEqual(finishStop(at(2, null), 2), at(3, null, { roadMedals: { 2: 'medium' } }), 'The Boss gives no gear (the Illusionist takes the body), but his medal (Dec 13), kept like a road’s');
+assert.deepEqual(finishStop(at(3, null), 3), at(4, null, { roadMedals: { 3: 'medium' } }), 'Area 4, the cable house, gives no gear, but a medal (Dec 13)');
 assert.deepEqual(finishStop(at(4, null), 4), at(5, null, { roadMedals: { 4: 'medium' } }), 'Area 5, Larchfall, gives no gear');
 assert.deepEqual(finishStop(at(5, null), 5), at(6, TRAPPER, { fresh: [TRAPPER], medals: { [TRAPPER]: 'medium' } }), 'the boss’s gear goes on L, it is new, and you earn the medal');
 assert.deepEqual(finishStop(at(9, POACHER, { roadMedals: { 6: 'hard' } }), 6), at(9, POACHER, { roadMedals: { 6: 'hard' } }), 'replaying a road on a lower difficulty changes nothing');
@@ -177,7 +177,7 @@ assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: fals
   const stored = new Map();
   globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
   stored.set('parcade-campaign', JSON.stringify({ done: 3, hero: POACHER }));
-  assert.deepEqual(loadSave(), { done: 8, gearK: SNIPER, gear: POACHER, bagSeen: false, fresh: [POACHER], diff: null, medals: {}, roadMedals: { 0: 'medium', 1: 'medium', 4: 'medium', 6: 'medium' }, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save moves up one, its latest unlock counts as new, it has no medals, and the hero it chose becomes the gear on L');
+  assert.deepEqual(loadSave(), { done: 8, gearK: SNIPER, gear: POACHER, bagSeen: false, fresh: [POACHER], diff: null, medals: {}, roadMedals: { 0: 'medium', 1: 'medium', 2: 'medium', 3: 'medium', 4: 'medium', 6: 'medium' }, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save moves up one, its latest unlock counts as new, it has no medals, and the hero it chose becomes the gear on L');
   stored.set('parcade-campaign', JSON.stringify({ done: 0, hero: SNIPER }));
   assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save with nothing done starts at the tutorial, with no gear');
   stored.set('parcade-campaign', JSON.stringify({ done: 4, coins: 50, opened: ['coins3', 7] }));
@@ -196,9 +196,11 @@ assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: fals
   storeSave(at(8, POACHER, { medals: { [TRAPPER]: 'hard', [BOURBON]: 'hard', [POACHER]: 'nonsense' } }));
   assert.deepEqual(loadSave(), at(8, POACHER, { medals: { [TRAPPER]: 'hard' } }), 'a new save stays where it is, and a medal needs a real tier and a hero you have');
   stored.set('parcade-campaign', JSON.stringify({ v: 14, done: 8, diff: 'hard' }));
-  assert.deepEqual(loadSave().roadMedals, { 0: 'hard', 1: 'hard', 4: 'hard', 6: 'hard' }, 'a v14 save (Dec 13): every road it cleared, films aside, gets its difficulty’s medal');
-  storeSave(at(8, POACHER, { roadMedals: { 0: 'easy', 3: 'hard', 9: 'hard', 6: 'nonsense' } }));
-  assert.deepEqual(loadSave().roadMedals, { 0: 'easy' }, 'a v15 road medal needs a real tier and a cleared road');
+  assert.deepEqual(loadSave().roadMedals, { 0: 'hard', 1: 'hard', 2: 'hard', 3: 'hard', 4: 'hard', 6: 'hard' }, 'a v14 save (Dec 13): every road it cleared, and The Boss, gets its difficulty’s medal');
+  stored.set('parcade-campaign', JSON.stringify({ v: 15, done: 5, diff: 'hard', roadMedals: { 0: 'easy', 1: 'extreme', 4: 'medium' } }));
+  assert.deepEqual(loadSave().roadMedals, { 0: 'easy', 1: 'extreme', 2: 'hard', 3: 'hard', 4: 'medium' }, 'a v15 save keeps its medals and gets Areas 3 and 4’s');
+  storeSave(at(8, POACHER, { roadMedals: { 0: 'easy', 5: 'hard', 9: 'hard', 6: 'nonsense' } }));
+  assert.deepEqual(loadSave().roadMedals, { 0: 'easy' }, 'a v16 road medal needs a real tier and a cleared road');
   stored.set('parcade-campaign', JSON.stringify({ v: 11, done: 8, diff: 'easy', medals: { [TRAPPER]: 'veryhard', [POACHER]: 'medium' } }));
   assert.deepEqual([loadSave().diff, loadSave().medals], ['medium', { [TRAPPER]: 'extreme', [POACHER]: 'hard' }], 'a v11 save moves up one name (Dec 8): the same fights keep their worth');
   storeSave(at(8, POACHER, { fresh: [SNIPER, TRAPPER, 99] }));
@@ -954,7 +956,7 @@ for (const [n, road] of ROADS.entries()) {
   const road = TRAIN_ROAD;
   assert.equal(STOPS[0].road.first, road, 'Area 1 starts on the train');
   assert.ok(road.train && road.noSkill && !road.snow, 'the train, no rifle yet');
-  assert.deepEqual(road.lessons.map((l) => l.title), ['Move', 'Jump', 'Shoot', 'Down', 'Double jump'], 'a control a car (no Dash tip for now, Adrian Dec 11)');
+  assert.deepEqual(road.lessons.map((l) => l.title), ['Move', 'Jump', 'Shoot', 'Down'], 'a control a car (no Dash or Double jump tip, Adrian Dec 11, Dec 14)');
   const P = road.platforms;
   const at = (x, y) => P.find((p) => p.y === y && x >= p.x && x <= p.x + p.w);
   assert.ok(at(road.start.x, road.start.y) && road.start.y === 420 && road.start.x > TRAIN_CARS[1].x && road.start.x < TRAIN_CARS[1].x + TRAIN_CARS[1].w, 'you start on the open car behind the van');
@@ -1199,7 +1201,7 @@ for (const [n, road] of ROADS.entries()) {
   assert.ok(road.noSkill && road.snow && road.clear, 'no rifle, snow, and the goal waits for his men');
   // Dec 6 (Adrian): two smokers at the gate, backs to you, the void a step past them.
   assert.ok(road.foes.length === 2 && road.foes.every((f) => f.busy === 'smoke' && f.f === 1 && f.y === 420), 'two at the gate, smoking, backs to you');
-  assert.ok(road.lessons.length === 1 && road.lessons[0].title === 'Double jump' && road.lessons[0].x < small[0], 'the double jump is taught before the crates');
+  assert.equal(road.lessons.length, 0, 'no tips at the depot (Adrian, Dec 14)');
   const yard = road.platforms.find((p) => p.depot === 'yard');
   const hut = road.platforms.find((p) => p.depot === 'hut');
   const crates = road.platforms.filter((p) => p.depot === 'crate');
@@ -1216,8 +1218,13 @@ for (const [n, road] of ROADS.entries()) {
   assert.ok(road.foes.every((f) => f.x > walk.x && walk.x + walk.w - f.x < 100), 'they stand near the walk’s end, the hole behind them');
   for (const c of road.checks) assert.ok(c.y === hut.y && c.x > hut.x && c.x < hut.x + hut.w, `the flag at ${c.x} is on the hut's roof`);
   assert.ok(road.brute && road.goal.y === bridge.y && road.goal.x > bridge.x && road.goal.x < bridge.x + bridge.w, 'the road ends on the bridge, where the brute comes');
-  assert.ok(road.story.length >= 3 && road.story.every((l) => l.chat && l.at && l.x <= road.start.x), 'the card players talk as soon as you’re up');
+  assert.ok(road.story.length >= 3 && road.story.every((l) => l.chat && l.at && l.x <= road.start.x), 'the card players talk wherever you come close to them');
   assert.ok(road.catLines.length === 2, 'and one of them hears the cat');
+  assert.ok(road.foes.every((f) => f.crew && f.crew === road.foes[0].crew), 'the Boss’s men never shoot each other (Dec 14)');
+  {
+    const men = createRoad({ kind: 'road', road }, null, () => {}).game.players.slice(1);
+    assert.ok(men.length === road.foes.length && men.every((p) => p.crew), 'and the room gives them their crew');
+  }
   // The yard (Nov 16): a row up past a hole, out of a single jump's reach, and a wall on it that only a double jump clears.
   const hotel = road.then.platforms.find((p) => p.y === road.snow.yard && p.x < road.snow.fence && p.x + p.w > road.snow.wall);
   assert.ok(hotel && hotel.x > walk.x + walk.w && walk.y - hotel.y > 90, 'a hole, then the yard higher than a jump');

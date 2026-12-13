@@ -7,7 +7,7 @@ import { stamp, stampHero } from './heroes.js';
 import { drawSubtitle } from './rescue.js';
 import { KEY, DID, SNIPER, PISTOL, STEPS_PER_SEC, movePlayer, usePlatforms } from './sim.js';
 
-import { DW, DH, TAU, PHONE, ease, easeOut, easeIn, easeIO, clamp01, mix, span, bump, lerpP, wob, canvas, seeded, INK, GOLD, CREAM, oval, line, ink, poly, vgrad, hgrad, glow, light, promptSeen, keycap, ringPrompt, missCard, yellowArrow } from './paint.js';
+import { DW, DH, TAU, PHONE, ease, easeOut, easeIn, easeIO, clamp01, mix, span, bump, lerpP, wob, canvas, seeded, INK, GOLD, CREAM, oval, line, ink, poly, vgrad, hgrad, glow, light, promptSeen, cueKey, keycap, ringPrompt, missCard, yellowArrow } from './paint.js';
 export { DW, DH, TAU, PHONE, ease, easeOut, easeIn, easeIO, clamp01, mix, span, bump, lerpP, wob, canvas, seeded, INK, GOLD, CREAM, oval, line, ink, poly, vgrad, hgrad, glow, light, ffRate, takeSkip } from './paint.js';
 
 // ---------- Bits that fly: shards, sparks, papers, smoke, snow ----------
@@ -304,14 +304,16 @@ export const readMs = (text) => Math.max(1600, 900 + text.length * 62);
 
 export { keycap, ringPrompt, missCard, yellowArrow };
 // A prompt row on an arena-plaque strip: keycaps with their words, centred at the bottom of the picture over the bar.
-// items: [[key, words], ...]. On a phone, touch: [[words], ...] read "Tap" instead of a key.
+// items: [[key, words], ...], key '' for none, 'A D' for two. A phone shows the words alone and marks the keys' own buttons (paint.js
+// `cueKey`), so the words never name a button.
 export function prompt(g, view, items, a = 1, y = null) {
   if (a <= 0) return;
   promptSeen.at = performance.now();
+  if (PHONE) for (const [k] of items) if (k) for (const one of k.split(' ')) cueKey(one);
   g.save();
   g.font = '700 12px Sora, system-ui, sans-serif';
   const gap = 22;
-  const parts = items.map(([k, words]) => ({ k: PHONE ? null : k, words: PHONE ? words : words, w: (PHONE || !k ? 0 : (k.length > 1 ? 14 + k.length * 7 : 20) + 8) + g.measureText(words).width }));
+  const parts = items.map(([k, words]) => ({ k: PHONE ? null : k, words, w: (PHONE || !k ? 0 : (k.length > 1 ? 14 + k.length * 7 : 20) + 8) + g.measureText(words).width }));
   const total = parts.reduce((s, p) => s + p.w, 0) + gap * (parts.length - 1) + 28;
   const cx = view.l + view.w / 2;
   const cy = y ?? view.t + view.h - view.h * 0.1 - 26;

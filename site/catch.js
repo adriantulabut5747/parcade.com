@@ -755,10 +755,9 @@ export function createCatch(road, hooks) {
       for (const [k, who, text] of LINES) drawSubtitle(g, view, who ?? hooks.name?.() ?? 'You', text, t - T[k], readMs(text));
       // The ask: filling while it's up, a pop when you dash, red and shaking when it runs out.
       const r = real - T.ASK;
-      const key = PHONE ? 'Dash' : 'Shift';
-      if (askLen !== null) ringPrompt(g, view, key, 'DASH', 1, { pop: clamp01((r - askLen) / 300) });
-      else if (r >= 0 && r < ASK_MS) ringPrompt(g, view, key, 'DASH', r / ASK_MS, { a: clamp01(r / 60) });
-      else if (r >= ASK_MS && r < ASK_MS + 450) ringPrompt(g, view, key, 'DASH', 1, { fail: (r - ASK_MS) / 450, a: 1 - span(r, ASK_MS + 250, ASK_MS + 450) });
+      if (askLen !== null) ringPrompt(g, view, 'Shift', 'DASH', 1, { pop: clamp01((r - askLen) / 300) });
+      else if (r >= 0 && r < ASK_MS) ringPrompt(g, view, 'Shift', 'DASH', r / ASK_MS, { a: clamp01(r / 60) });
+      else if (r >= ASK_MS && r < ASK_MS + 450) ringPrompt(g, view, 'Shift', 'DASH', 1, { fail: (r - ASK_MS) / 450, a: 1 - span(r, ASK_MS + 250, ASK_MS + 450) });
     },
     // Shift (Dash on a phone) while DASH is up: t is the real clock, as tick's.
     asking,

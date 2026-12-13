@@ -4,13 +4,13 @@ import { BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, LASER_OVER, MAPS,
 import { drawRuneChest } from './runes.js';
 import { babySprite } from './little.js';
 export { babySprite, paintBaby } from './little.js';
-import { CREAM, GOLD, INK, drawGun, nameInk, outlined, sprite, stamp, stampTyped, typedMs, typedRows } from './heroes.js';
-import { silhouetteSprite, star } from './heroes.js';
+import { CREAM, GOLD, INK, drawGun, nameInk, outlined, sprite, stamp, typedMs } from './heroes.js';
+import { latestSprite, silhouetteSprite, star } from './heroes.js';
 import { bakeRig, bakeRigFar, drawRigLive } from './rig.js';
 import { drawRigMist } from './rigart.js';
 import { bakeVow, drawVowFront, drawVowLive } from './vow.js';
 import { bakeVault } from './hotel.js';
-import { canvas as mkCanvas, glow as softGlow, sawLine, typedWhole, waterRim, waterGlints } from './paint.js';
+import { PHONE, canvas as mkCanvas, glow as softGlow, sawLine, typedWhole, waterRim, waterGlints } from './paint.js';
 import { hungTrap } from './trap.js';
 import { bakeSpeakeasy } from './speakeasy.js';
 import { bakeKenRise, drawRiseFar } from './kenrise.js';
@@ -40,6 +40,10 @@ import { BABY_FLAT, BABY_FLOWN, BABY_SPEED, BAR_H, BEAM_H, CRUMBLE_STEPS, DROP_H
 export const LAVA_Y = 492;
 // Baked past the screen edge, so a camera shake never shows what's behind it.
 export const SHAKE_ROOM = 24;
+// The camera's height for a picture baked round the screen (the Mech Bay's hall, the Workbench's, Mae's eaves, the summit, the hush hall):
+// in 8s, so a gliding camera repaints it every 8 px, not every pixel; the fades move at most 4 px against the screen, well inside the
+// SHAKE_ROOM margin each keeps (Dec 13).
+const camT = (t) => Math.round(t / 8) * 8;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
@@ -3501,10 +3505,15 @@ export function roadCamera(road, x, view) {
     return e?.l === undefined ? l : e.l + (l - e.l) * clamp(Math.abs(x - e.x) / 700, 0, 1);
   }
   // Area 1's run (Nov 27): `lookAhead`, how far along the view you stand, less to see more ahead. Area 1's depot (Nov 28): `leanLeft`
-  // [x0, x1, at] stands you at `at` of the view by x0, easing to the usual by x1.
+  // [x0, x1, at, edge] stands you at `at` of the view by x0; at x1 the view's left edge is at `edge` (or the usual, if that's further
+  // right), easing to the usual over the next 400.
   const ll = road.leanLeft;
   const ahead = road.lookAhead ?? 0.38;
-  let at = ll ? ll[2] + (ahead - ll[2]) * clamp((x - ll[0]) / (ll[1] - ll[0]), 0, 1) : ahead;
+  let at = ahead;
+  if (ll) {
+    const near = Math.min(ahead, (ll[1] - ll[3]) / view.w);
+    at = x < ll[1] ? ll[2] + (near - ll[2]) * clamp((x - ll[0]) / (ll[1] - ll[0]), 0, 1) : near + (ahead - near) * clamp((x - ll[1]) / 400, 0, 1);
+  }
   // Area 1's walk to the bridge (Nov 29, later): `leanAhead` [x0, x1, at] eases you toward `at` of the view from x0 to x1, so Big Juno at
   // his crate on the far rock comes into sight before you reach the bridge.
   const la = road.leanAhead;
@@ -6885,25 +6894,23 @@ function drawLog(g, log, s, mix) {
   g.restore();
 }
 
-// A line someone says (Adrian, Nov 17: simpler, easier to read, more professional): one flat slate card and its tail under a single dark
-// edge, the name small and spaced in gold, the words plain cream. Two sprites, the card with its name and the words, each drawn once.
-const saidLines = new Map();
-function bubbleSprite(text, who) {
-  const key = `say|${who}|${text}`;
-  if (!saidLines.has(key)) saidLines.set(key, bubbleShape(key, text, who));
-  return saidLines.get(key);
-}
-
+// A line someone says (Adrian, Nov 17: simpler, easier to read, more professional): one flat ink card and its tail under a single dark
+// edge, the name small and spaced in gold, the words plain cream. Dec 13 (Adrian, on a tablet: "so pixelated and i barely read them"): page
+// text over the canvas (ink.css `.say`), not drawn in it: a phone or tablet runs the canvas at half its pixels or less, which blurred the
+// letters. Sharp at any quality; the frame that stops drawing one takes it away (`bubblesDone`).
+const said = new Map();
 const measure = document.createElement('canvas').getContext('2d');
-// Ink (Dec 10, the mockup's bubble): bolder words and name at the same size (Adrian, Dec 5: not bigger), an ink card on its own drop.
-const SAY_FONT = '600 14.5px Sora, system-ui, sans-serif';
+const SAY_PX = 14.5;
+const SAY_FONT = `600 ${SAY_PX}px Sora, system-ui, sans-serif`;
 const SAY_NAME = '800 9.5px Sora, system-ui, sans-serif';
 const SAY_WIDE = 260;
-const SAY_LINE = 19;
-const SAY_PAD = 12;
-const SAY_TAIL = 8;
+const SAY_TAIL = 11;
+// Dec 5 (Adrian: "too big, a lil smaller").
+const SAY_K = 0.8;
+// The smallest its words get on a phone, in CSS pixels; a tablet's a fifth more.
+const SAY_TOUCH = 15;
 
-function bubbleShape(key, text, who) {
+function makeBubble(text, who) {
   measure.font = SAY_FONT;
   const lines = [];
   let row = '';
@@ -6915,99 +6922,74 @@ function bubbleShape(key, text, who) {
     } else row = longer;
   }
   lines.push(row);
+  const wide = Math.max(...lines.map((l) => measure.measureText(l).width));
   measure.font = SAY_NAME;
-  measure.letterSpacing = '1.6px';
-  const label = measure.measureText(who.toUpperCase()).width;
-  measure.letterSpacing = '0px';
-  measure.font = SAY_FONT;
-  const w = Math.ceil(Math.max(label, ...lines.map((l) => measure.measureText(l).width))) + SAY_PAD * 2;
-  const h = 27 + lines.length * SAY_LINE;
-  const L = -w / 2;
-  const T = -h - SAY_TAIL;
-  const B = -SAY_TAIL;
-  const box = [L - 2, T - 2, w + 4, h + SAY_TAIL + 7];
-  const ys = lines.map((_, i) => T + 34 + i * SAY_LINE);
-  const card = sprite(`${key}|c`, box, (g) => {
-    const r = 9;
-    // The ink drop under the card.
-    g.fillStyle = '#060708';
-    g.beginPath();
-    g.roundRect(L, T + 3, w, h, r);
-    g.fill();
-    g.beginPath();
-    g.moveTo(L + r, T);
-    g.arcTo(-L, T, -L, B, r);
-    // No tail baked: drawBubble draws it live, so it can point at the speaker when the card is pushed in from an edge.
-    g.arcTo(-L, B, L, B, r);
-    g.arcTo(L, B, L, T, r);
-    g.arcTo(L, T, -L, T, r);
-    g.closePath();
-    g.fillStyle = '#17140f';
-    g.fill();
-    g.lineJoin = 'round';
-    g.lineWidth = 2.5;
-    g.strokeStyle = '#060708';
-    g.stroke();
-    g.textAlign = 'left';
-    g.font = SAY_NAME;
-    g.letterSpacing = '1.6px';
-    g.fillStyle = nameInk(who);
-    g.fillText(who.toUpperCase(), L + SAY_PAD, T + 16);
-  });
-  const words = sprite(`${key}|w`, box, (g) => {
-    g.textAlign = 'left';
-    g.font = SAY_FONT;
-    g.fillStyle = '#efe4c6';
-    lines.forEach((l, i) => g.fillText(l, L + SAY_PAD, ys[i]));
-  });
-  words.rows = typedRows(measure, lines, lines.map(() => L + SAY_PAD), ys, 15, 21);
-  words.letters = lines.join('').length;
-  return { card, words };
+  const label = measure.measureText(who.toUpperCase()).width + who.length * 1.6;
+  const [el, name, words, typed, toCome] = ['div', 'b', 'p', 'span', 'span'].map((t) => document.createElement(t));
+  const [svg, tail] = ['svg', 'path'].map((t) => document.createElementNS('http://www.w3.org/2000/svg', t));
+  el.className = 'say';
+  name.textContent = who.toUpperCase();
+  name.style.color = nameInk(who);
+  toCome.className = 'to-come';
+  svg.setAttribute('viewBox', `0 0 ${SAY_PX} ${SAY_PX}`);
+  svg.append(tail);
+  words.append(typed, toCome);
+  el.append(name, words, svg);
+  document.getElementById('game').after(el);
+  // w, h in the card's own units (its words at SAY_PX).
+  return { el, typed, toCome, tail, text: lines.join('\n'), w: Math.max(wide, label) + 24, h: 27 + lines.length * 19, shown: -1, px: 0, d: '' };
 }
 
 // age: ms since the line began, to type it on (left out, it shows whole).
-const SAY_K = 0.8;
 export function drawBubble(g, text, who, x, y, view, alpha, age) {
   // A bubble stays its full reading time (CLAUDE.md), so what's left of it is that less its age.
   if (age != null) sawLine(Math.max(1600, 900 + text.length * 62) - age, typedMs(text) - age, text);
-  const { card: c, words } = bubbleSprite(text, who);
-  const half = c.box[2] / 2;
-  const left = view.l + half + 6;
-  const right = view.l + view.w - half - 6;
-  const atX = clamp(x, left, Math.max(left, right));
+  const key = `${who}|${text}`;
+  if (!said.has(key)) said.set(key, makeBubble(text, who));
+  const b = said.get(key);
+  b.drawn = true;
+  // Where the canvas would have put it, in CSS pixels.
+  const m = g.getTransform();
+  const css = innerWidth / g.canvas.width;
+  const X = (v) => (m.a * v + m.e) * css;
+  const Y = (v) => (m.d * v + m.f) * css;
+  const px = Math.max(SAY_PX * SAY_K * m.a * css, PHONE ? SAY_TOUCH * clamp(innerHeight / 390, 1, 1.2) : 0);
+  const k = px / SAY_PX;
+  const half = (b.w / 2) * k;
+  const left = X(view.l) + half + 6;
+  const atX = clamp(X(x), left, Math.max(left, X(view.l + view.w) - half - 6));
   // Clear of the top bar. A voice you've already run past moves up there too, because the joystick sits at the screen's lower corner.
-  const top = view.t + 54 - c.box[1];
+  // A phone's plates are bigger than the world's 54: the card stays under them too (it ran up under the spine on a short phone).
+  hudFloor ??= document.getElementById('plates')?.getBoundingClientRect?.().bottom ?? 0;
+  const top = Math.max(Y(view.t + 54), hudFloor + 6) + (b.h + SAY_TAIL) * k;
   // Only when the speaker is off screen: a wide bubble nudged in from the edge stays over its speaker (Adrian, Nov 16).
-  const atY = x >= view.l && x <= view.l + view.w ? Math.max(y, top) : top;
-  g.globalAlpha = alpha;
-  // Dec 5 (Adrian: "too big, a lil smaller"): drawn at SAY_K round the tail's tip, so it still points at the speaker.
-  g.save();
-  g.translate(atX, atY);
-  g.scale(SAY_K, SAY_K);
-  g.translate(-atX, -atY);
-  stamp(g, c, atX, atY);
+  const atY = x >= view.l && x <= view.l + view.w ? Math.max(Y(y), top) : top;
+  if (Math.abs(px - b.px) > 0.2) b.el.style.fontSize = `${(b.px = px)}px`;
+  b.el.style.opacity = clamp(alpha, 0, 1);
+  // On whole device pixels, so the letters stay sharp as it rides along.
+  const dpr = devicePixelRatio || 1;
+  b.el.style.transform = `translate(${Math.round(atX * dpr) / dpr}px, ${Math.round((atY - SAY_TAIL * k) * dpr) / dpr}px) translate(-50%, -100%)`;
   // The tail: its root slides along the card's bottom toward the speaker, its tip on him (or as near as the card's edge allows).
-  const edge = half - 2 - 5;
-  const tip = clamp(x - atX, -edge, edge);
+  const edge = b.w / 2 - 5;
+  const tip = clamp((X(x) - atX) / k, -edge, edge);
   const root = clamp(tip, -edge + 6, edge - 6);
-  const B = -SAY_TAIL;
-  g.beginPath();
-  g.moveTo(atX + root - 6, atY + B - 1.5);
-  g.lineTo(atX + tip, atY);
-  g.lineTo(atX + root + 6, atY + B - 1.5);
-  g.fillStyle = '#17140f';
-  g.fill();
-  g.beginPath();
-  g.moveTo(atX + root - 6, atY + B);
-  g.lineTo(atX + tip, atY);
-  g.lineTo(atX + root + 6, atY + B);
-  g.lineJoin = 'round';
-  g.lineWidth = 2.5;
-  g.strokeStyle = '#060708';
-  g.stroke();
-  stampTyped(g, words, atX, atY, age != null && typedWhole(text) ? Math.max(age, typedMs(text)) : age);
-  g.restore();
-  g.globalAlpha = 1;
+  const d = `M${(root - 6).toFixed(1)} 0 L${tip.toFixed(1)} ${SAY_TAIL} L${(root + 6).toFixed(1)} 0`;
+  if (d !== b.d) b.tail.setAttribute('d', (b.d = d));
+  const n = age == null || typedWhole(text) ? b.text.length : clamp(Math.floor(age / typedMs(' ')), 0, b.text.length);
+  if (n === b.shown) return;
+  b.shown = n;
+  b.typed.textContent = b.text.slice(0, n);
+  b.toCome.textContent = b.text.slice(n);
+}
+
+// After each drawn frame (client.js): a bubble this frame didn't draw is gone.
+let hudFloor = null;
+export function bubblesDone() {
+  hudFloor = null;
+  for (const [key, b] of said) {
+    if (!b.drawn) b.el.remove(), said.delete(key);
+    b.drawn = false;
+  }
 }
 
 // ---------- Area 7, The Sunken Steps: Bourbon's ruins, his little ones, and Angler's river at the end ----------
@@ -11066,7 +11048,7 @@ const homeFloorSprite = (pl, shelf) =>
   sprite(`hfloor${pl.x},${pl.y},${pl.w},${shelf}`, [pl.x - 30, pl.y - 4, pl.w + 60, shelf ? shelf - pl.y + 8 : H + SHAKE_ROOM + 16 - pl.y], (g) => homeFloor(g, pl, seeded((pl.x + 1000) * 23 + pl.y), shelf));
 
 // The Hush's floors as world sprites, for the start of Area 12. The backdrop's picture drifts as you walk; these can't.
-const hushStructureSprite = (top) => sprite(`hushworld${top}`, [-40, top, 1040, LAVA_Y + 40 - top], (g) => hushStructure(g, seeded(4217 + 9 * 991), top + 40, MAPS[9].platforms, false));
+const hushStructureSprite = (t, top = camT(t)) => latestSprite('hushworld', `hushworld${top}`, [-40, top, 1040, LAVA_Y + 40 - top], (g) => hushStructure(g, seeded(4217 + 9 * 991), top + 40, MAPS[9].platforms, false));
 
 // His doors: a steel leaf in a riveted frame, the lock on its face. It slides up into the frame's head once cracked.
 const VAULT_W = 64;
@@ -14648,8 +14630,8 @@ function paintLiftFoot(g) {
 // What the bay looks out on, past its end wall, until you take the lift: the summit's night sky, the far peaks, the cloud sea. It hides the
 // town, which is far below. Drawn over the world, so the bay's molten metal doesn't run on under the clouds.
 const SUMMIT_OUT_W = 1800;
-const summitOutSprite = (view) =>
-  sprite(`summitout${Math.round(view.t)},${Math.round(view.h)}`, [BAY_END + 24, view.t - SHAKE_ROOM, SUMMIT_OUT_W, view.h + SHAKE_ROOM * 2], (g) => {
+const summitOutSprite = (cam, view = { ...cam, t: camT(cam.t) }) =>
+  latestSprite('summitout', `summitout${Math.round(view.t)},${Math.round(view.h)}`, [BAY_END + 24, view.t - SHAKE_ROOM, SUMMIT_OUT_W, view.h + SHAKE_ROOM * 2], (g) => {
     const left = BAY_END + 24;
     const top = view.t - SHAKE_ROOM;
     const tall = view.h + SHAKE_ROOM * 2;
@@ -14829,8 +14811,8 @@ export function drawTownShadow(g, hero, x, y, f, alpha = 1, scale = 1) {
 
 // The bay's hall, wall and door, as one world sprite: it stays where it stood, and past its end wall the town's sky opens up.
 const BAY_END = W + 40;
-const bayHallSprite = (view) =>
-  sprite(`bayhall${Math.round(view.t)},${Math.round(view.h)}`, [-80, view.t - SHAKE_ROOM, BAY_END + 110, view.h + SHAKE_ROOM * 2], (g) => {
+const bayHallSprite = (cam, view = { ...cam, t: camT(cam.t) }) =>
+  latestSprite('bayhall', `bayhall${Math.round(view.t)},${Math.round(view.h)}`, [-80, view.t - SHAKE_ROOM, BAY_END + 110, view.h + SHAKE_ROOM * 2], (g) => {
     const top = view.t - SHAKE_ROOM;
     const tall = view.h + SHAKE_ROOM * 2;
     bayBackdrop(g, view, seeded(4217 + BAY_MAP * 991), -80, top, BAY_END + 80, tall);
@@ -17866,11 +17848,11 @@ export const EAVES_CRANE = EAVES_MAP >= 0
 export const EAVES_KIT = { eavesFloor, fadeV, seeded };
 // Area 18 walks out of Mae's arena, so her hall, tree, rock and bridge stand in the world there: the fight's own picture of them, at the
 // fight's framing, the crane gone. The hall is whole here; the fight's screen cut it off.
-const eavesWorldSprite = (view) => {
+const eavesWorldSprite = (cam, view = { ...cam, t: camT(cam.t) }) => {
   // As far left as the camera goes, so a wide screen never sees the tree cut off (Adrian, Nov 14).
   const left = Math.min((W - view.w) / 2, -ROAD_LEFT) - SHAKE_ROOM;
   const top = view.t - SHAKE_ROOM;
-  return sprite(`eavesworld${Math.round(view.w)},${Math.round(view.h)},${Math.round(view.t)}`, [left, top, 1450 - left, view.h + SHAKE_ROOM * 2], (g) =>
+  return latestSprite('eavesworld', `eavesworld${Math.round(view.w)},${Math.round(view.h)},${Math.round(view.t)}`, [left, top, 1450 - left, view.h + SHAKE_ROOM * 2], (g) =>
     eavesArena(g, { ...view, l: left + SHAKE_ROOM }, seeded(4217 + EAVES_MAP * 991), left, top, view.w + SHAKE_ROOM * 2, view.h + SHAKE_ROOM * 2, MAPS[EAVES_MAP].platforms, true, 'front'));
 };
 // While the crane lies in the water its lanterns are out, so their light leaves the pond too.
@@ -18697,8 +18679,8 @@ function foundryFar(g, r, x0, x1, bottom) {
 }
 
 // The workshop as the fight left it, in the world: the hall, his shutter, his door, his posts, and the end wall with its hatch.
-const workHallSprite = (view) =>
-  sprite(`workhall${Math.round(view.t)},${Math.round(view.h)}`, [-80, view.t - SHAKE_ROOM, HALL_END + 120, view.h + SHAKE_ROOM * 2], (g) => {
+const workHallSprite = (cam, view = { ...cam, t: camT(cam.t) }) =>
+  latestSprite('workhall', `workhall${Math.round(view.t)},${Math.round(view.h)}`, [-80, view.t - SHAKE_ROOM, HALL_END + 120, view.h + SHAKE_ROOM * 2], (g) => {
     const top = view.t - SHAKE_ROOM;
     const tall = view.h + SHAKE_ROOM * 2;
     g.save();

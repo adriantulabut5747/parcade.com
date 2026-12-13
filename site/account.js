@@ -73,7 +73,8 @@ function show(part) {
   $('account-title').hidden = !TITLES[part];
   $('account').querySelector('.account-panel').dataset.part = part;
   // A new account must pick a name, a new code must be seen, two saves must be settled: no Close on those.
-  $('account-back').hidden = ['name', 'pick', 'recovery', 'welcome'].includes(part);
+  // The first card (Dec 14, Adrian): no Close either; Google, your name or Play as guest are the only ways on.
+  $('account-back').hidden = ['start', 'name', 'pick', 'recovery', 'welcome'].includes(part);
   say('');
   // .account-part: the panel itself carries data-part too, and its first slot is Sign in's.
   const slot = document.querySelector(`.account-part[data-part="${part}"] .acct-err-slot`);
@@ -235,7 +236,8 @@ function wire() {
   $('account-open').addEventListener('click', () => show(profile ? 'in' : user ? 'name' : 'start'));
   // Back from the delete check is back to the account, not out of the panel.
   const showing = (part) => !document.querySelector(`[data-part="${part}"]`).hidden;
-  $('account-back').addEventListener('click', () => (showing('delete') ? show('in') : showing('forgot') ? show('out') : close()));
+  // Signed out, Close on Sign in or Create goes back to the first card, so guest stays the only way out (Dec 14, Adrian).
+  $('account-back').addEventListener('click', () => (showing('delete') ? show('in') : showing('forgot') ? show('out') : !user && (showing('out') || showing('make')) ? show('start') : close()));
   $('account-to-forgot').addEventListener('click', () => show('forgot'));
   $('account-make-google').addEventListener('click', () => $('account-google').click());
   // An eye on each password shows it; Caps Lock says so while a password field has the keys.

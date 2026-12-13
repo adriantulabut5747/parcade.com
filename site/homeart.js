@@ -4,7 +4,7 @@
 // live, then the War Room's light (a baked map multiplied over the world and everyone in it, his lamps added). Layout homemap.js, rules
 // homerun.js. Every shape, colour and spot mine, unseen by Adrian.
 import { sprite, stamp } from './heroes.js';
-import { TAU, canvas, glow, hgrad, seeded, vgrad } from './paint.js';
+import { PHONE, TAU, canvas, cueKey, glow, hgrad, seeded, vgrad } from './paint.js';
 import { DZ, drawTop, onPlane, pr, yAt } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
 import { drawPieceAt, h2, lip, pieceFrame, vn } from './mossart.js';
@@ -3440,6 +3440,7 @@ function drawTopLift(g) {
 }
 // The J keycap over a thing you can work: cream cap, dark Sora letter.
 function keycap(g, x, y) {
+  if (PHONE) return cueKey('J');
   g.fillStyle = 'rgba(20,18,16,.85)';
   g.fillRect(x - 13, y - 13, 26, 24);
   g.fillStyle = '#efe6cf';

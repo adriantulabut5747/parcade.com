@@ -87,7 +87,8 @@ export const FRONT_Z = PORTAL.za;
 export const FLOORS = [BANK, SILL, WALK_A, ...STONES, WALK_B, GALLERY, BOX, MAIN, LEDGE, BRINK, CULVERT, STEP, SHAFT];
 // Where the film leaves you on the bank (sewer.js 'in' ends here, on the road's own camera).
 // Dec 12, later: just short of the arch (Adrian: near the gate, not too near).
-export const START = { x: MOUTH + 130, y: 360, f: -1 };
+// Dec 14 (Adrian: too near the gate when play starts): 70 further out, was 130.
+export const START = { x: MOUTH + 200, y: 360, f: -1 };
 export const GOAL = { x: -20, y: 274, r: 40 };
 // The flag past the collapse, going left (`l`). More than 720 from the smuggler on his row (the safe-flag rule).
 export const FLAGS = [{ x: 1130, y: 420, l: true }];

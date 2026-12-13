@@ -285,10 +285,10 @@ const TIERS = Object.keys(DIFFICULTIES);
 const OLD_TIER = { easy: 'medium', medium: 'hard', hard: 'veryhard', veryhard: 'extreme' };
 
 // The leaderboard's score: each boss's best medal, 1 to 5, summed.
-// Roads give medals too (Adrian, Dec 13): every built road but a films-only one, kept by stop number in `roadMedals`, worth what a boss is.
-// supabase/schema.sql medal_points holds the same list of road stops for saves before v15: keep the two in step when stops move.
-export const medalRoad = (stop) => stop.kind === 'road' && !!stop.road && !stop.films;
-export const medalOf = (save, i) => (STOPS[i].kind === 'fight' ? save.medals[STOPS[i].hero] : save.roadMedals?.[i]) ?? null;
+// Roads give medals too (Adrian, Dec 13): every built road, and The Boss (Area 3) though he gets away, kept by stop number in `roadMedals`, worth what a boss is.
+// supabase/schema.sql medal_points holds the same list of stops for saves before v16: keep the two in step when stops move.
+export const medalRoad = (stop) => (stop.kind === 'road' && !!stop.road) || stop.flees === 'lastcall';
+export const medalOf = (save, i) => (medalRoad(STOPS[i]) ? save.roadMedals?.[i] : save.medals[STOPS[i].hero]) ?? null;
 export const medalPoints = (save) => [...Object.values(save.medals ?? {}), ...Object.values(save.roadMedals ?? {})].reduce((n, t) => n + (DIFFICULTIES[t]?.pts ?? 0), 0);
 // Your rank from those points (mine, Dec 8): five ranks in the medals' colours, three steps each (III to I), Crimson with none. Dec 13
 // (Adrian): three times the points from Silver up, since roads score too.
@@ -619,7 +619,7 @@ const NAMED_FIGHTS = new Map([
     // Nov 17, later; `bossKit` is unused here now). Beaten, he runs
     // (`flees: 'lastcall'`): out of the drain and through his door, and you kick it in (lastcall.js createRunOut). Since Nov 18 (Adrian)
     // the chase, the cable house, the Illusionist in his chair and the rifle in its hidden chest are Area 4, played straight after.
-    // No absorb, no medal; the rifle (your K) is yours from the chest. No rifle before that (`noSkill`). No face-off lines here: the
+    // No absorb, but a medal (Adrian, Dec 13; `medalRoad`); the rifle (your K) is yours from the chest. No rifle before that (`noSkill`). No face-off lines here: the
     // film is the face-off. Adrian's: the speakeasy, his layout, the men killed by the Illusionist, the two off the bridge, the lines
     // before the card, the chase, the ledge, the chair, the chest. Mine: numbers, barks.
     'The Boss',
@@ -739,7 +739,8 @@ const LETTER = 'Brother’s letter';
 const KENS_BOY = { boy: true, label: 'Ken’s boy' };
 
 // The Boss's men in his mine (Area 1, Nov 15): suits, hats, pistols (boss.js on the reworked body).
-const MAFIA_MAN = { mafia: true, label: 'Mafia man' };
+// `crew` (Dec 14, Adrian: the two at the depot's gate shot each other): the Boss's men never hit their own (sim.js moveBullets).
+const MAFIA_MAN = { mafia: true, label: 'Mafia man', crew: 2 };
 // Area 1's firewood: how long the carrier stoops at the stump or the pile, in steps (1.2 s; mine).
 export const BUSY_STOOP = 36;
 // The old hoist tower's numbers (Nov 16), kept for mine.js and factory.js, which still read them. The rope no longer uses them.
@@ -1168,7 +1169,7 @@ export const TRAIN_ROAD = {
     { x: T_DROP.x + 330, title: 'Jump', text: 'Jump the gap. Fall and you start the car again.', keys: ['W', 'Space'], touch: 'Push up on the left control', show: ['stick', 'pad'] },
     { x: T_FLAT.x + 20, title: 'Shoot', text: 'Hold to fire. Hits shove, there is no health. Knock them off the train.', keys: ['J'], touch: 'Hold the target button', show: ['shoot'], reveal: 'shoot' },
     { x: T_DINING.x + 30, title: 'Down', text: 'Stand on the hatch and press Down.', keys: ['S'], touch: 'Push down on the left control', show: ['stick', 'pad'] },
-    { x: T_DINING.x + T_DINING.w - 90, title: 'Double jump', text: 'Jump again in the air to go higher. The next roof needs it.', keys: ['W', 'Space'], touch: 'Push up again in the air', show: ['stick', 'pad'] },
+    // Dec 14 (Adrian: too repetitive): no Double jump tip on the train.
     // Dec 11 (Adrian): no Dash tip on the train for now; he'll say where it goes. It was:
     // { x: T_SALOON.x + 120, title: 'Dash', text: 'A quick burst. It also cancels a shove.', keys: ['Shift'], touch: 'Tap the dash button', show: ['dash'], reveal: 'dash', ground: true },
   ],
@@ -1244,9 +1245,8 @@ export const DRAIN_ROAD = {
   ],
   // Dec 11 (his pick of my extra line): shoot the Boss's crates and Harrow hears it.
   events: [{ on: 'dt', at: 1, lines: [{ who: HARROW, radio: true, text: 'I said don’t touch them.', mine: true }] }],
-  lessons: [
-    { x: 1420, l: true, title: 'Jump', text: 'Jump the gap. Fall and you start back at the last flag.', keys: ['W', 'Space'], touch: 'Push up on the left control', show: ['stick', 'pad'] },
-  ],
+  // Dec 14 (Adrian: too repetitive): no tips in the drain.
+  lessons: [],
   start: DR.START,
   goal: DR.GOAL,
   // The shaft's back wall and the rock pile at the bank's end: nothing past either.
@@ -1304,29 +1304,31 @@ export const DROP_ROAD = {
   ],
   props: [],
   // The card players in the garage (Nov 28, Adrian picked it from my extras: their talk sets up Juno before you meet him). Over their
-  // heads (`at`), once they're on screen (client.js `unheard`). Words mine; Dec 6 (Adrian) picked these five.
+  // heads (`at`), once you're close to them (client.js `unheard`, `CHAT_NEAR`; Dec 14, Adrian). Words mine; Dec 6 (Adrian) picked these five.
   story: [
     ['Juno’s out on his rock again.', 0],
     ['Is he still making his grenades by hand?', 1],
     ['He does it every night with his radio all the way up.', 0],
     ['Rather him than me out in that wind.', 1],
     ['Shut up and deal.', 0],
-  ].map(([text, k]) => ({ x: DEPOT.man - 60, chat: true, who: 'Mafia man', at: { x: DEPOT.men[k][0], y: 336 }, text, mine: true })),
+  ].map(([text, k]) => ({ x: DEPOT.x0, chat: true, who: 'Mafia man', at: { x: DEPOT.men[k][0], y: 336 }, text, mine: true })),
   // Nov 28: the cat on the big crate bolts when you come near; one of them hears it (client.js `depotBeat` queues these). Words mine.
   catLines: [
-    { who: 'Mafia man', at: { x: DEPOT.men[1][0], y: 336 }, text: 'Did you hear that?', mine: true },
-    { who: 'Mafia man', at: { x: DEPOT.men[0][0], y: 336 }, text: 'It’s just the cats again.', mine: true },
+    { who: 'Mafia man', at: { x: DEPOT.men[1][0], y: 336 }, text: 'Did you hear that?', chat: true, mine: true },
+    { who: 'Mafia man', at: { x: DEPOT.men[0][0], y: 336 }, text: 'It’s just the cats again.', chat: true, mine: true },
   ],
   events: [],
-  // Nov 28 (Adrian): the double jump taught again on the crates; the hut's roof needs it.
-  lessons: [{ x: D_SMALL[0] - 50, title: 'Double jump', text: 'Jump again in the air to go higher. The hut’s roof needs it.', keys: ['W', 'Space'], touch: 'Push up again in the air', show: ['stick', 'pad'] }],
+  // Dec 14 (Adrian: too repetitive): the depot's Double jump tip gone (Nov 28 it was taught again on the crates).
+  lessons: [],
   // Up out of the manhole, standing by its cover.
   start: { x: DEPOT.man + 26, y: 420 },
   // Nov 28, later (Adrian: the camera follows you everywhere here): it never looks past the garage's left end.
   left: DEPOT.x0 + 10,
   // Nov 28, later still: by the garage the camera leans left (you stand further right on the screen) so the warehouse's wing and the
   // tenement past it show; back to the usual framing by the cover (art.js `roadCamera`).
-  leanLeft: [DEPOT.wall, DEPOT.wall + 500, 0.62],
+  // Dec 14 (Adrian: out of the manhole it panned to the card players): by the cover the picture starts at the garage's outer wall, so
+  // they're out of it; it leans over to them only as you walk left (the last number, where the picture's left edge sits there).
+  leanLeft: [DEPOT.wall, DEPOT.man + 26, 0.62, DEPOT.wall - 50],
   // Nov 29, later (Adrian: you should see Juno at his crate as you come up): the camera looks ahead on the walk to the bridge.
   leanAhead: [3600, 4100, 0.2],
   risers: [...YARD_RISERS, ...DEPOT_FACES],
@@ -3565,7 +3567,7 @@ let afterStore = () => {};
 export const onStore = (f) => (afterStore = f);
 // 13 (Dec 10): gear on K, the rifle on L. 14 (Dec 10, later, Adrian: "it should be always L"): back again, the rifle on K and your
 // gear on L; a v13 save has the two the other way round.
-const SAVE_VERSION = 15;
+const SAVE_VERSION = 16;
 
 export function loadSave() {
   try {
@@ -3601,9 +3603,10 @@ export function loadSave() {
       // A boss beaten before medals existed has no medal: we don't know how it was won.
       for (const h of have) if (TIERS.includes(tierOf(medals?.[h]))) save.medals[h] = tierOf(medals[h]);
       // v15 (Dec 13, Adrian): roads cleared before road medals get the medal of the difficulty the save is set to.
+      // v16 (later that day, Adrian): Areas 3 and 4 give one too, so a v15 save gets those two the same way.
       save.roadMedals = {};
       STOPS.slice(0, done).forEach((s, i) => {
-        const t = v >= 15 ? roadMedals?.[i] : save.diff ?? 'medium';
+        const t = roadMedals?.[i] ?? (v >= 16 ? null : save.diff ?? 'medium');
         if (medalRoad(s) && TIERS.includes(t)) save.roadMedals[i] = t;
       });
       // The dev name opens every built stop, now and later. The real progress stays in the save under it (`real`).
@@ -3700,7 +3703,7 @@ export function storeSave(save) {
 // Replaying an old stop never loses your place.
 export function finishStop(save, i) {
   const stop = STOPS[i];
-  // A boss who got away (`flees`) gives nothing yet: no hero, no medal.
+  // A boss who got away (`flees`) gives nothing yet: no hero, no medal (The Boss's medal is a road's, `medalRoad`).
   const won = stop.kind === 'fight' && !stop.flees;
   const unlocks = won && i === save.done;
   // Absorbing a boss puts their gear straight on L (Adrian; K for a few hours on Dec 10); what was there goes back in the bag.
@@ -6022,6 +6025,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       // Area 1's tower (Nov 27): their hits don't count as the tent's first shot.
       // Nov 28: the hoist's two stand in line on the cage, so the back one's shots pass his partner (sim.js `crew`).
       if (foe.site) Object.assign(p, { onSite: 1, crew: 2 });
+      if (foe.crew) p.crew = foe.crew;
       // Area 14 (Nov 30, Adrian): Parcademy's soldiers (`so`, soldier.js's look), some with a rifle that never runs dry.
       if (foe.soldier) p.so = 1;
       if (foe.gun) Object.assign(p, { gun: foe.gun, ammo: 1e6 });

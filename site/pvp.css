@@ -2032,8 +2032,8 @@ body.local-pvp #stage #plates .plate {
   position: fixed;
   inset: 0;
   z-index: 5;
-  width: 100vw;
-  height: 100dvh;
+  width: calc(100 * var(--vw));
+  height: calc(100 * var(--dvh));
 }
 
 :root #trail.hub:is([data-pane='areas'], [data-pane='ch2'], [data-pane='pvp']) .hub-pane:not([hidden]),
@@ -2041,8 +2041,8 @@ body.local-pvp #stage #plates .plate {
   left: 0;
   top: 0;
   translate: none;
-  width: 100vw;
-  height: 100dvh;
+  width: calc(100 * var(--vw));
+  height: calc(100 * var(--dvh));
   box-sizing: border-box;
   padding: var(--mt) var(--mr) var(--mb) var(--ml);
   border: 0;

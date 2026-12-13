@@ -74,6 +74,12 @@ export const ffRate = () => (ff.text !== null && performance.now() < ff.until ? 
 export const stopFF = () => (ff.text = null);
 // The last time a film showed a prompt (film.js `prompt`): on a phone the fire button shows while one's up, and a tap isn't J.
 export const promptSeen = { at: -1e9 };
+// A phone has no keys to name (Adrian, Dec 14: "mark the dash button where it is on my mobile", "adjust the size of the button over and
+// over", for every ask): a prompt marks the real button instead of drawing a key, and client.js `markCues` makes it swell and shrink while
+// the prompt is up. key: 'J', 'Shift', 'A'... o: u (0-1, the ring round it, how far the time has run), fail (red), tag (a word over it).
+export const cues = new Map();
+const CUE_AS = { W: 'Space', '\u2190': 'A', '\u2192': 'D' };
+export const cueKey = (key, o) => cues.set(CUE_AS[key] ?? key, { ...o, at: performance.now() });
 export const bump = (u) => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u));
 export const lerpP = (a, b, u) => [mix(a[0], b[0], u), mix(a[1], b[1], u)];
 // A smooth wobble from layered sines: the same t always gives the same value, so a frozen frame stays put.
@@ -216,6 +222,7 @@ export function light(g, rgb, x, y, r, a, ry = r) {
 
 // A keycap: cream cap, dark Sora letter, raised (CLAUDE.md). x, y is its middle, in world units; s scales it.
 export function keycap(g, x, y, label, s = 1, a = 1) {
+  if (PHONE) return cueKey(label);
   const w = (label.length > 1 ? 14 + label.length * 7 : 20) * s;
   const h = 20 * s;
   g.save();
@@ -244,13 +251,18 @@ export function keycap(g, x, y, label, s = 1, a = 1) {
 // circle outline filling up, do that to all"): the key in a ring whose gold outline fills as the time runs (or as you hold), the word
 // under it, a little above the subtitles. u 0-1. o: held (the cap pressed), outer (0-1, a thin arc of time left), pop (0-1 once done: it
 // grows and fades), fail (0-1: red, shaking), a, side (its middle as a fraction of the view's width, 0.3 by default). World units, sized
-// to the view.
+// to the view. On a phone there's no ring on the picture: the button itself is marked (`cueKey`), the same ring round it, with only a count
+// ('3/12') or, with `hold`, "Hold" over it.
 export function ringPrompt(g, view, key, word, u, o = {}) {
   const s = view.h / 420;
   const pop = o.pop ?? 0;
   const fail = o.fail ?? 0;
   const a = (o.a ?? 1) * (1 - pop);
   if (a <= 0.01) return;
+  if (PHONE) {
+    if (!pop) cueKey(key, { u, fail: fail > 0, tag: o.hold ? 'Hold' : /\d+\/\d+/.exec(word)?.[0] });
+    return;
+  }
   // Off to one side of the middle, where the camera keeps the player, so it never covers them.
   const cx = view.l + view.w * (o.side ?? 0.3) + (fail ? Math.sin(fail * 70) * 4 * s * (1 - fail) : 0);
   const cy = view.t + view.h * 0.6;

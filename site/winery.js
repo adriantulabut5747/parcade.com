@@ -2211,22 +2211,22 @@ export function createWinery(name, onDone, from = 0, freeze = false, away = null
       const top0 = view.t + view.h * 0.2;
       if (ph === 'top') {
         const near = RAIL_X - top.x < NEAR_RAIL;
-        const items = near ? (PHONE ? [['', 'Tap to tie the rope']] : [['J', 'Tie the rope']]) : pt < 5000 ? (PHONE ? [['', 'The rail']] : [['A D', 'Move']]) : null;
+        const items = near ? [['J', 'Tie the rope']] : pt < 5000 ? (PHONE ? [['D', 'The rail']] : [['A D', 'Move']]) : null;
         if (items) prompt(g, view, items, near ? 1 : Math.min(1, pt / 400, (5000 - pt) / 400), top0);
       } else if (ph === 'rope') {
         // Until he's moved, and again whenever he's been still a while.
         const show = !movedOnce || (!moving && clock - stillAt > 3000);
-        if (show) prompt(g, view, PHONE ? [['', 'Hold down to go down']] : [['S', 'Hold to go down']], Math.min(1, pt / 400), top0);
+        if (show) prompt(g, view, [['S', 'Hold to go down']], Math.min(1, pt / 400), top0);
       } else if (ph === 'play' && (tallyR.prompt(me) || tallyR.locked())) {
         const rp = tallyR.prompt(me);
         if (rp) prompt(g, view, rp, 1, top0);
       } else if (ph === 'play') {
         const near = me.x > CE.WALL - NEAR_WALL;
-        const items = near ? (PHONE ? [['', 'Tap to set the charges']] : [['J', 'Set charges']]) : pt < 5000 ? (PHONE ? [['', 'The far wall']] : [['A D', 'Move'], ['Space', 'Jump']]) : null;
+        const items = near ? [['J', 'Set charges']] : pt < 5000 ? (PHONE ? [['D', 'The far wall']] : [['A D', 'Move'], ['Space', 'Jump']]) : null;
         if (items) prompt(g, view, items, near ? 1 : Math.min(1, pt / 400, (5000 - pt) / 400), top0);
       } else if (ph === 'clear') {
         const ok = me.x <= CLEAR_X;
-        prompt(g, view, ok ? (PHONE ? [['', 'Tap to detonate']] : [['J', 'Detonate']]) : PHONE ? [['', 'Get clear']] : [['A', 'Get clear']], Math.min(1, pt / 300), top0);
+        prompt(g, view, ok ? [['J', 'Detonate']] : [['A', 'Get clear']], Math.min(1, pt / 300), top0);
       }
       if (ph === 'play' && cam) tallyR.hud(g, view, K, cam);
       if (sub) subtitle(g, view, sub.who, sub.text, clock - sub.at, readMs(sub.text));
@@ -2277,7 +2277,7 @@ export function createWinery(name, onDone, from = 0, freeze = false, away = null
         else if (ph === 'flip') pt = Math.min(pt + ms, FL.BACK);
       };
     },
-    pad: () => ph === 'top' || ph === 'rope' || ph === 'play' || ph === 'clear',
+    pad: () => (ph === 'top' || ph === 'rope' || ph === 'play' || ph === 'clear' ? 'game' : false),
     // For browser-tests/tally-run.mjs: where you are.
     peek: () => ({ x: me.x, y: me.y, ph, room: tallyR.debug() }),
     phase: () => (awayFilm ? 'away' : ph),

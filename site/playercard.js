@@ -20,15 +20,17 @@ import { SNIPER } from './sim.js';
 import { FRAMES, frameEl, frameOf } from './frames.js';
 
 const $ = (id) => document.getElementById(id);
-// Every fight that gives a medal (a boss who gets away gives none, campaign.js), built or not.
+// Every fight that gives a medal (a boss who gets away gives none, campaign.js; The Boss's counts as a road's), built or not.
 const BOSSES = STOPS.filter((s) => s.kind === 'fight' && !s.flees && s.hero != null);
-// Every area that gives a medal, in play order (Dec 13, Adrian: "see all their difficulty defeated on that area"): those fights and every
-// road but a films-only one, built or not (an unbuilt one is a "Soon" cell).
-const MEDAL_STOPS = STOPS.filter((s) => BOSSES.includes(s) || (s.kind === 'road' && !s.films));
-// Their road medals: a v15 save's own; an older save's cleared roads at its difficulty, as the game's save upgrade and the board count them.
+// Every area that gives a medal, in play order (Dec 13, Adrian: "see all their difficulty defeated on that area"): those fights, The
+// Boss and every road, built or not (an unbuilt one is a "Soon" cell).
+const MEDAL_STOPS = STOPS.filter((s) => BOSSES.includes(s) || s.kind === 'road' || medalRoad(s));
+// Their road medals: a v16 save's own; an older save's missing ones at its difficulty, as the game's save upgrade and the board count them.
 const roadsOf = (c) =>
-  c.roadMedals ??
-  (Number(c.extra?.v) >= 15 ? c.extra.roadMedals ?? {} : Object.fromEntries(STOPS.slice(0, c.done ?? 0).flatMap((s, i) => (medalRoad(s) ? [[i, DIFFICULTIES[c.diff] ? c.diff : 'medium']] : []))));
+  c.roadMedals ?? {
+    ...(Number(c.extra?.v) >= 16 ? {} : Object.fromEntries(STOPS.slice(0, c.done ?? 0).flatMap((s, i) => (medalRoad(s) ? [[i, DIFFICULTIES[c.diff] ? c.diff : 'medium']] : [])))),
+    ...c.extra?.roadMedals,
+  };
 const medalAt = (c, s) => medalOf({ medals: c.medals ?? {}, roadMedals: roadsOf(c) }, STOPS.indexOf(s));
 // Titles you earn, in order; the server takes only these (schema.sql). Mine: plain words, no puns (CLAUDE.md).
 const TITLES = [
@@ -150,6 +152,7 @@ export function createCard(tools) {
       : c.me && !signedIn()
         ? 'Sign in so other players can see your card.'
         : '';
+    $('pc-note').classList.toggle('pc-signin-hint', !partial && c.me && !signedIn());
     drawYou(c);
     $('pc-face').firstChild.src = tools.faceOf(c.wear);
     frameEl($('pc-face'), frameOf(c.wear));
@@ -164,7 +167,8 @@ export function createCard(tools) {
     $('pc-likes').hidden = !likes;
     const b = $('pc-like');
     b.hidden = c.me && !likes;
-    b.disabled = c.me || !signedIn() || cardsMissing() || !!mineNow || partialNow;
+    // Signed out it stays pressable: it asks you to sign in (Adrian, Dec 14).
+    b.disabled = c.me || (signedIn() && (cardsMissing() || !!mineNow || partialNow));
     b.classList.toggle('chosen', mineNow > 0);
     b.title = c.me ? 'Your hearts' : !signedIn() ? 'Sign in to give a heart' : mineNow ? 'You reacted to this card' : 'Give a heart (once, for good)';
   }
@@ -211,7 +215,7 @@ export function createCard(tools) {
       });
       split.replaceChildren(bar, keys);
     }
-    // Every medal area of the chapter: a fight's boss face lit, a road's still, and their medal with the difficulty it was won on; dark
+    // Every medal area of the chapter: a fight's boss face lit, a road's still (The Boss's too), and their medal with the difficulty it was won on; dark
     // until then; one not built yet is a plain "Soon" cell (no face, no spoiler).
     const won = partial ? 0 : MEDAL_STOPS.filter((s) => medalAt(c, s)).length;
     $('pc-medal-count').textContent = partial ? '' : `${won} of ${MEDAL_STOPS.length}`;
@@ -219,7 +223,7 @@ export function createCard(tools) {
       ...MEDAL_STOPS.map((s) => {
         const m = partial ? null : medalAt(c, s);
         const d = DIFFICULTIES[m];
-        const road = s.kind === 'road';
+        const road = !BOSSES.includes(s);
         const cell = el('span', `pc-medal${road ? ' road' : ''}${m ? ` won medal-${m}` : ''}${s.open ? '' : ' soon'}`);
         cell.title = `Area ${s.area}${s.open ? ` · ${tools.areaName(s)}` : ''}${d ? ` · ${d.medal}, won on ${d.label}` : s.open ? '' : ' · not out yet'}`;
         const tile = el('span', 'pc-medal-tile');
@@ -414,11 +418,23 @@ export function createCard(tools) {
     tools.onFriends?.();
   });
   $('pc-like').addEventListener('click', async () => {
-    if (!shown || shown.me || shown.my_react) return;
+    if (!shown || shown.me) return;
+    if (!signedIn()) {
+      signin.hidden = false;
+      $('pc-signin-go').focus({ preventScroll: true });
+      return;
+    }
+    if (shown.my_react) return;
     const stood = await react(shown.name, 1);
     if (!stood) return;
     fill({ ...shown, my_react: stood, likes: (shown.likes ?? 0) + (stood === 1 ? 1 : 0) });
   });
+  // Signed out, the heart asks you to sign in first.
+  const signin = $('pc-signin');
+  const closeSignin = () => ((signin.hidden = true), $('pc-like').focus({ preventScroll: true }));
+  $('pc-signin-back').addEventListener('click', closeSignin);
+  signin.addEventListener('click', (e) => e.target === signin && closeSignin());
+  $('pc-signin-go').addEventListener('click', () => ((signin.hidden = true), close(), tools.onAccount()));
   // A new size redraws them and the faces at it.
   addEventListener('resize', () => !box.hidden && shown && (drawYou(shown), paintPage(shown)));
 

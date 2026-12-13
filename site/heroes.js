@@ -1657,6 +1657,24 @@ export function setSpriteScale(q) {
 
 // A GPU reset blanks every baked canvas (client.js 'contextrestored'): bake them all again.
 export const dropSprites = () => sprites.clear();
+// A stop starting (client.js startStop, Dec 13): what no one has stamped for `ms` goes. Nothing was ever let go, so a tablet held every
+// area played since the page loaded (460 MB by Area 2's War Room) until its GPU gave out and the baked bodies went black. The window keeps
+// what the last stop warmed ahead for this one.
+export function dropOldSprites(ms) {
+  const before = performance.now() - ms;
+  for (const [key, c] of sprites) if (c.used < before) sprites.delete(key);
+}
+// A picture keyed on the camera (its height, its x) only serves while the camera stays there: keep the newest of each family, not one per
+// spot (Dec 13: Areas 20 and 22 kept a new 9-14 MB copy for every pixel the camera rose or fell, 900 MB on a tablet).
+const newest = new Map();
+export function latestSprite(family, key, box, paint) {
+  const was = newest.get(family);
+  if (was !== key) {
+    if (was !== undefined) sprites.delete(was);
+    newest.set(family, key);
+  }
+  return sprite(key, box, paint);
+}
 
 // box = [left, top, width, height] around the picture's own origin.
 export function sprite(key, box, paint) {
@@ -1672,6 +1690,7 @@ export function sprite(key, box, paint) {
     c.box = box;
     sprites.set(key, c);
   }
+  c.used = performance.now();
   return c;
 }
 

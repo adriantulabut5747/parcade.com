@@ -83,6 +83,12 @@ function render() {
       ACTIONS.filter((a) => a.pad)
         .map((a) => `<div class="set-row"><span>${a.name}</span><span class="set-slots">${padBinds(a.id).map((b, i) => slotButton('pad', a.id, i, buttonGlyph(b), `${a.name}: ${buttonName(b)}`)).join('')}</span></div>`)
         .join('');
+  } else if (tab === 'phone') {
+    const right = !!window.turnTopRight?.();
+    for (const [id, on] of [['turn-left', !right], ['turn-right', right]]) {
+      $(id).setAttribute('aria-pressed', String(on));
+      $(id).classList.toggle('key-gold', on);
+    }
   } else if (tab === 'keys') {
     $('key-binds').innerHTML = ACTIONS.map((a) => `<div class="set-row"><span>${a.name}</span><span class="set-slots">${keyBinds(a.id).map((c, i) => slotButton('key', a.id, i, keyLabel(c), `${a.name}: ${keyLabel(c)}`)).join('')}</span></div>`).join('');
   }
@@ -128,6 +134,12 @@ function wire() {
     resetKeys();
     render();
   });
+  for (const [id, right] of [['turn-left', false], ['turn-right', true]]) {
+    $(id).addEventListener('click', () => {
+      window.turnTopRight?.(right);
+      render();
+    });
+  }
   $('touch-edit-open').addEventListener('click', startEdit);
   $('touch-reset').addEventListener('click', () => {
     layout = {};

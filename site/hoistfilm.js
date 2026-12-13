@@ -93,7 +93,6 @@ const SAY = [
   { key: 'J', word: 'SHOOT', miss: 'Too slow', hint: 'fast, into the ram of his arm', slow: 0.35, side: 0.28, ms: 3000, need: 12 },
   { key: 'L', word: 'HOOK', miss: 'Fell', hint: 'for the yellow hook', slow: 0.35, side: 0.28, ms: 800 },
 ];
-const KEYS = PHONE ? { S: 'Down', Shift: 'Dash', W: 'Jump', J: 'Shoot', L: 'Skill 2' } : { S: 'S', Shift: 'Shift', W: 'W', J: 'J', L: 'L' };
 const PRESS = PHONE ? { S: 'Hold down', Shift: 'Tap Dash', W: 'Tap Jump', J: 'Tap Shoot', L: 'Tap Skill 2' } : { S: 'Press S', Shift: 'Press Shift', W: 'Press W', J: 'Tap J', L: 'Press L' };
 const DEATH_MS = 2600;
 const DIP_MS = 380;
@@ -2758,12 +2757,12 @@ export function freightEntrance(stop, you, boss, card, met, name) {
         const S = SAY[k];
         const u = (now - askReal[k]) / S.ms;
         const word = S.need ? `${S.word} ${shots.length}/${S.need}` : S.word;
-        ringPrompt(g, view, KEYS[S.key], word, S.need ? shots.length / S.need : u, { side: S.side, outer: S.need ? 1 - u : undefined, held: S.need && shots.length && t - shots[shots.length - 1] < 90 });
+        ringPrompt(g, view, S.key, word, S.need ? shots.length / S.need : u, { side: S.side, outer: S.need ? 1 - u : undefined, held: S.need && shots.length && t - shots[shots.length - 1] < 90 });
       }
       if (caught) {
         const S = SAY[caught.k];
         const age = now - caught.at;
-        ringPrompt(g, view, KEYS[S.key], S.word, 1, { side: S.side, fail: clamp01(age / 900), a: 1 - ease(span(age, 700, 1100)) });
+        ringPrompt(g, view, S.key, S.word, 1, { side: S.side, fail: clamp01(age / 900), a: 1 - ease(span(age, 700, 1100)) });
         // The black dip before the try again.
         const long = caught.k === 4 ? Math.max(DEATH_MS, CRASH() - caught.t + 1700) : DEATH_MS;
         const dip = clamp01((age - (long - DIP_MS)) / DIP_MS);

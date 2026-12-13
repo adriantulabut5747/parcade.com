@@ -862,6 +862,80 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
   content: none;
 }
 
+/* ----- The button a prompt wants (Adrian, Dec 14: mark the phone's own button, its size going up and down; client.js `markCues`, and
+   `teach` for the lessons and J's asks). Only transform moves, so it costs nothing; pressed, it stops. ----- */
+:root.touch #stage .cued,
+:root.touch #stage #pad:has(.cued) {
+  display: block !important;
+  visibility: visible !important;
+}
+
+:root.touch #stage .cued,
+:root.touch #stage :is(#shoot, #jump, #dash, .skill-btn).teach {
+  z-index: 7;
+  border-color: #efe6cf;
+  background: rgba(92, 80, 58, 0.9);
+  outline: none;
+}
+
+:root.touch #stage .cued:not(.on, .cue-fail),
+:root.touch #stage :is(#shoot, #jump, #dash, .skill-btn).teach:not(.on) {
+  animation: cue-swell 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes cue-swell {
+  from {
+    transform: scale(0.94);
+  }
+  to {
+    transform: scale(1.24);
+  }
+}
+
+.cue-ring {
+  display: none;
+  position: absolute;
+  inset: calc(-9 * var(--u));
+  pointer-events: none;
+}
+
+.arrow .cue-ring {
+  inset: calc(-13 * var(--u));
+}
+
+.cued .cue-ring {
+  display: block;
+}
+
+.cue-timed .cue-ring::before {
+  --edge: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--cue-ink, #ffd35c) calc(var(--cue, 0) * 1turn), rgba(6, 7, 8, 0.7) 0);
+  -webkit-mask: var(--edge);
+  mask: var(--edge);
+}
+
+.cue-fail {
+  --cue-ink: #c8503e;
+}
+
+.cue-ring b {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 800 max(11px, calc(13 * var(--u))) / 1.1 Sora, system-ui, sans-serif;
+  color: #efe6cf;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000,
+    0 1px 0 #000;
+}
+
 /* ===================== The kit: buttons, panels, wells, titles (every screen that hasn't its own rules) ===================== */
 :root .key {
   display: inline-flex;
@@ -936,9 +1010,10 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
 }
 
 :root.touch .key {
-  min-height: calc(44 * var(--u));
-  padding: 0 calc(16 * var(--u));
-  font-size: max(12px, calc(15 * var(--u)));
+  /* Dec 14 (Adrian: "basically all buttons, both mobile and tablet" smaller): 44 to 34 tall on a phone. */
+  min-height: max(34px, calc(36 * var(--u)));
+  padding: 0 calc(14 * var(--u));
+  font-size: max(12px, calc(14 * var(--u)));
 }
 
 :root.touch .key-big {
@@ -3785,7 +3860,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   top: calc(66 * var(--u));
   bottom: var(--mb);
   translate: -50% 0;
-  width: min(calc(760 * var(--u)), calc(100vw - var(--ml) - var(--mr)));
+  width: min(calc(760 * var(--u)), calc(calc(100 * var(--vw)) - var(--ml) - var(--mr)));
   padding: calc(10 * var(--u)) calc(14 * var(--u));
   gap: calc(5 * var(--u));
 }
@@ -5704,7 +5779,7 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 #settings .settings-panel {
   width: calc(1080 * var(--u));
   max-width: 100%;
-  max-height: calc(100vh - 2 * var(--mt));
+  max-height: calc(calc(100 * var(--vh)) - 2 * var(--mt));
   gap: calc(18 * var(--u));
   padding: calc(24 * var(--u)) calc(28 * var(--u));
 }
@@ -5964,25 +6039,25 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 }
 
 /* Turn your phone sideways (the mockup's): the ink ground, a cream phone outline turning, the title in Tourney. */
-@media (orientation: portrait) {
-  :root.touch #rotate {
+@media all {
+  :root.touch.gated #rotate {
     gap: 16px;
     background: radial-gradient(80% 60% at 50% 30%, #1d1913, #0b0a08);
   }
 
-  :root.touch #rotate .rotate-title {
+  :root.touch.gated #rotate .rotate-title {
     font-size: 32px;
     -webkit-text-stroke: 0;
     color: var(--ink-cream);
     text-shadow: 0 3px 0 var(--ink);
   }
 
-  :root.touch #rotate p {
+  :root.touch.gated #rotate p {
     font: 500 14px Sora, sans-serif;
     color: #a89e88;
   }
 
-  :root.touch #rotate .rotate-phone {
+  :root.touch.gated #rotate .rotate-phone {
     width: 80px;
     height: 136px;
     border: 5px solid var(--ink-cream);
@@ -7004,6 +7079,62 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 :root.touch #card #card-text,
 :root.touch #bag-lesson #lesson-text {
   font-size: max(12px, calc(13 * var(--u)));
+}
+
+/* ----- Talk bubbles: page text over the canvas (art.js `drawBubble`; Dec 13, Adrian: "so pixelated and i barely read them").
+   Every size in em of the words; `drawBubble` sets the words' size and place. ----- */
+.say {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  padding: 0.4em 0.83em 0.55em;
+  border: max(1.5px, 0.14em) solid #060708;
+  border-radius: 0.62em;
+  background: #17140f;
+  box-shadow: 0 0.2em 0 #060708;
+  font: 600 14.5px / 1.31 Sora, system-ui, sans-serif;
+  color: #efe4c6;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.say b {
+  display: block;
+  font-size: max(0.66em, 11px);
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.say p {
+  margin: 0;
+}
+
+.say .to-come {
+  visibility: hidden;
+}
+
+/* The tail: its path is set live, from the card's middle, its top edge on the card's bottom edge. */
+.say svg {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+}
+
+.say path {
+  fill: #17140f;
+  stroke: #060708;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* The menus' screens and the phone layout editor draw no talk. */
+body:not([data-screen='play']):not([data-screen='scene']) .say,
+:root.edit-touch .say {
+  display: none;
 }
 
 /* ----- A film's controls (the mockup's): Skip K and pause as kit keys at the top right margin; the talk keys bottom right ----- */
@@ -8112,7 +8243,8 @@ body.escape[data-screen='play'] #scene-pause {
 
 /* ----- The player card: you (or them) on the plinth left, the card's words right, the keys along the foot ----- */
 #pcard:not([hidden]),
-#shop-soon:not([hidden]) {
+#shop-soon:not([hidden]),
+#pc-signin:not([hidden]) {
   display: flex;
   z-index: 12;
   padding: var(--mt) var(--mr) var(--mb) var(--ml);
@@ -8120,7 +8252,7 @@ body.escape[data-screen='play'] #scene-pause {
 }
 
 /* ----- The shop: one panel, greyed, what it will hold ----- */
-#shop-soon .shop-panel {
+:is(#shop-soon, #pc-signin) .shop-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -8146,12 +8278,12 @@ body.escape[data-screen='play'] #scene-pause {
   rotate: -3deg;
 }
 
-#shop-soon .shop-title {
+:is(#shop-soon, #pc-signin) .shop-title {
   margin: 0;
   font-size: calc(48 * var(--u));
 }
 
-#shop-soon .shop-text {
+:is(#shop-soon, #pc-signin) .shop-text {
   margin: 0;
   font: 500 max(14px, calc(16 * var(--u))) / 1.4 Sora, sans-serif;
   color: var(--ink-text);
@@ -8193,12 +8325,12 @@ body.escape[data-screen='play'] #scene-pause {
   align-self: stretch;
 }
 
-:root.touch #shop-soon .shop-panel {
+:root.touch :is(#shop-soon, #pc-signin) .shop-panel {
   gap: calc(8 * var(--u));
   padding: calc(16 * var(--u)) calc(22 * var(--u));
 }
 
-:root.touch #shop-soon .shop-title {
+:root.touch :is(#shop-soon, #pc-signin) .shop-title {
   font-size: calc(30 * var(--u));
 }
 
@@ -8638,8 +8770,8 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
   left: 50%;
   top: 50%;
   translate: -50% -50%;
-  width: min(var(--mw), calc(100vw - var(--ml) - var(--mr)));
-  height: min(var(--mh), calc(100dvh - var(--mt) - var(--mb)));
+  width: min(var(--mw), calc(calc(100 * var(--vw)) - var(--ml) - var(--mr)));
+  height: min(var(--mh), calc(calc(100 * var(--dvh)) - var(--mt) - var(--mb)));
   flex: none;
   margin: 0;
   padding: 0;
@@ -8647,8 +8779,8 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 }
 
 :root.touch #trail.hub[data-pane] .hub-pane:not([hidden]) {
-  width: calc(100vw - var(--ml) - var(--mr));
-  height: calc(100dvh - var(--mt) - var(--mb));
+  width: calc(calc(100 * var(--vw)) - var(--ml) - var(--mr));
+  height: calc(calc(100 * var(--dvh)) - var(--mt) - var(--mb));
 }
 
 #trail.hub[data-pane='areas'] .hub-map:not([hidden]),

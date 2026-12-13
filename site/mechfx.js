@@ -10,7 +10,7 @@ import { BARREL_H, BARREL_W, DISC_HIGH, DISC_REACH, HAND_FOLD, HAND_OPEN, HAND_U
 import { SHIELD_OPEN, drawBubble, drawShield, lensAt } from './shield.js';
 import { MECH_TIMES, SCAN_R, SCAN_Y } from './campaign.js';
 import { blast } from './mechblast.js';
-import { glow } from './paint.js';
+import { PHONE, cueKey, glow } from './paint.js';
 // The last round off his hand shield: its height and when, for the lens's flash.
 let handHit = { y: 0, t: -1e9 };
 // His immune globe: centre above his feet and radii; whether it's up and since when; the last round off it.
@@ -1297,6 +1297,11 @@ export function drawTug(g, tug, you, hand, now, keycap) {
   g.fillRect(-1, -H / 2 - 3, 2, H + 6);
   g.fillStyle = CREAM;
   g.fillRect(mark - 2 + Math.sin(now / 25) * (1 - tug.v), -H / 2 - 5, 4, H + 10);
+  if (PHONE) {
+    cueKey(d > 0 ? 'D' : 'A', { tag: 'Hold' });
+    cueKey('J', { tag: 'Tap' });
+    return g.restore();
+  }
   const kx = -20;
   keycap(g, kx, 24 + (tug.a ? 1.5 : 0), d > 0 ? '→' : '←');
   keycap(g, 20, 24 + tapped * 2.5, 'J');

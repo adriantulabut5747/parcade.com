@@ -64,9 +64,10 @@ function spring() {
   let c = null;
   const v = { x: 0, y: 0, z: 0 };
   return {
-    snap(t) {
+    // by: its speed to start with, a second (z on the log scale).
+    snap(t, by) {
       c = { x: t.x, y: t.y, z: Math.log(t.z) };
-      v.x = v.y = v.z = 0;
+      Object.assign(v, { x: 0, y: 0, z: 0 }, by);
     },
     step(t, dt) {
       if (!c) this.snap(t);
@@ -1282,14 +1283,14 @@ function keyed(e, K, step = false) {
   return lerpAny(K[i][1], K[i + 1][1], ease(span(e, K[i][0], K[i + 1][0])));
 }
 const isKeys = (v) => Array.isArray(v) && Array.isArray(v[0]);
-// A route, leg by leg from t0 at x0: { x, v, gun } walks to x at v; { ms, gun, f, tilt, look } holds where he is (each a value, or keys
+// A route, leg by leg from t0 at x0: { x, v, gun } walks to x at v; { x, v0 } comes in running at v0 and slows to a stop there; { ms, gun, f, tilt, look } holds where he is (each a value, or keys
 // eased from one to the next; f and look step). pose(t, now): where he is and how he holds himself; at(x): when he passes x; end.
 function drill(t0, x0, legs) {
   let t = t0;
   let x = x0;
   let d = 0;
   const L = legs.map((l) => {
-    const ms = l.ms ?? (Math.abs(l.x - x) / l.v) * 1000;
+    const ms = l.ms ?? (l.v0 ? (2 * Math.abs(l.x - x)) / l.v0 : Math.abs(l.x - x) / l.v) * 1000;
     const o = { ...l, t0: t, x0: x, d0: d, ms };
     t += ms;
     if (l.x != null) {
@@ -1316,10 +1317,11 @@ function drill(t0, x0, legs) {
       let dd = l.d0;
       let P;
       if (l.x != null) {
-        const s = Math.min(Math.abs(l.x - l.x0), (l.v * e) / 1000);
+        const u = l.ms ? e / l.ms : 1;
+        const s = l.v0 ? Math.abs(l.x - l.x0) * u * (2 - u) : Math.min(Math.abs(l.x - l.x0), (l.v * e) / 1000);
         px = l.x0 + Math.sign(l.x - l.x0) * s;
         dd = l.d0 + s;
-        P = tac(dd);
+        P = l.v0 ? mixPose(runPose(dd), tac(dd), ease(u)) : tac(dd);
         if (prev && prev.x == null) P = mixPose(ready(br), P, ease(Math.min(1, e / 220)));
       } else P = prev && prev.x != null ? mixPose(tac(dd), ready(br), ease(Math.min(1, e / 260))) : ready(br);
       return { x: px, y: 0, d: dd, P, gun: val(l.gun, e, LOW), f: val(l.f, e, -1, true), tilt: val(l.tilt, e, 0), look: val(l.look, e, 0, true) };
@@ -1342,9 +1344,10 @@ const held = (me) => (me.gun ? { f: me.f ?? -1, st: KIT, reach: aimReach(me.gun[
 // arch, a steady walk slowing into it (112, 104, 86), the sweep of the rim kept, about 2.7 s on his feet. Mine: the pace, the sweep's times.
 const IN_V = 112;
 const IN_Y = DM.BANK[2];
-const IN = drill(0, DM.MOUTH + 400, [
-  { x: DM.MOUTH + 300, v: IN_V, gun: LOW },
-  { x: DM.MOUTH + 205, v: 104, gun: [[0, LOW], [220, aimG(-0.5)], [650, aimG(-0.4)], [900, LOW]], tilt: [[0, 0], [200, -0.24], [650, -0.18], [880, 0]] },
+// Dec 14: the route moved out with the road's start (drainmap.js START), the same steps.
+const IN = drill(0, DM.START.x + 270, [
+  { x: DM.START.x + 170, v: IN_V, gun: LOW },
+  { x: DM.START.x + 75, v: 104, gun: [[0, LOW], [220, aimG(-0.5)], [650, aimG(-0.4)], [900, LOW]], tilt: [[0, 0], [200, -0.24], [650, -0.18], [880, 0]] },
   { x: DM.START.x, v: 86, gun: [[0, LOW], [250, LOW], [800, aimG(0.03)]] },
   { ms: 1300, gun: aimG(0.03) },
 ]);
@@ -1416,7 +1419,7 @@ function breakAt(t, now) {
   if (e < 720) me.P = mixPose(ST('land', STATES.land[0] - 1), me.P, ease((e - 420) / 300));
   return me;
 }
-const L_START = T.LAD[0] + 100;
+const L_START = T.LAD[0];
 // LADDER (Dec 6, Adrian: "before climbing, before touching the ladder, he didn't even check up, or look around, it's boring"; the old
 // look up was lost because the camera left him for the cover as he did it). Mine, unseen: out of the tunnel's dark slowly with the pistol
 // up, a stop mid-shaft to clear it on camera (the ladder's foot, up the left wall, a pivot on the arch behind him, then a long look up
@@ -1444,13 +1447,17 @@ let L_AT = 0;
 let L_AWAY = 0;
 let L_GRAB = 0;
 let L_CLIMB = 0;
-// The road's camera at the shaft (its left end held, zoom 1): the film's first frame, so the hand-off doesn't move.
+// The road's camera at the shaft (its left end held, zoom 1): the film's first frame, so the hand-off doesn't move. Dec 14 (Adrian: no cuts,
+// no stutter): the film takes over moving, too: you run in at the speed you had and slow to the stop, and the camera goes on at the speed it
+// had (`by`) straight into its push in (it froze you, then stood 0.9 s).
 const ROAD_CAM = { x: 275, y: 292, z: 0.92 };
-let ladCam = ROAD_CAM;
-function buildLadder(from) {
-  L_FROM = Math.max(L_IN + 8, Math.min(DM.SHAFT[1] - 6, from ?? 20));
+function buildLadder(from, run = 0) {
+  L_FROM = Math.max(LAD.hx, Math.min(DM.SHAFT[1] - 6, from ?? 20));
+  // Landed past the usual stop, he stops a step on from there.
+  const stop = Math.max(LAD.hx, Math.min(L_IN, L_FROM - 8));
+  const into = run > 76 ? { v0: run } : { v: 76 };
   LD = drill(L_START, L_FROM, [
-  { x: L_IN, v: 76, gun: aimG(0.04) },
+  { x: stop, ...into, gun: [[0, LOW], [300, aimG(0.04)]] },
   {
     ms: L_CLEAR,
     gun: [[0, aimG(0.04)], [350, aimG(0.14)], [800, aimG(-0.28)], ...pivot(1250, 2050, aimG(-0.28), aimG(0.05)), [2400, aimG(-0.2)], [2950, aimG(-0.62)]],
@@ -1462,7 +1469,7 @@ function buildLadder(from) {
   { x: LAD.hx, v: 70, gun: LOW },
   { ms: L_TAKE, gun: LOW },
   ]);
-  L_ARRIVE = L_START + ((L_FROM - L_IN) / 76) * 1000;
+  L_ARRIVE = L_START + ((L_FROM - stop) / (into.v0 ? into.v0 / 2 : 76)) * 1000;
   L_UP0 = L_ARRIVE + L_CLEAR;
   L_UP1 = L_UP0 + L_HOLD;
   // Over the cover: when the first hole goes dark (the rest follow, PASS_STEP apart).
@@ -1477,15 +1484,17 @@ buildLadder(20);
 
 // The shots: which, where the camera wants to be (x, y, z) and how slowly it gets there (tau).
 const ZW = PHONE ? 1.12 : 1;
-// Where the road's camera sits when you start on the bank (client.js: zoom 1.45 there, you right of the middle going left).
-const IN_CAM = { x: DM.START.x - 60, y: 300, z: 1.45 };
+// Where the road's camera sits when you start on the bank. Dec 14: the real one comes from client.js (`roadStartCam`), as the picture's size
+// changes it; this stands in for the tests.
+const IN_CAM = { x: DM.START.x - 60, y: 300, z: 1.3 };
+let inCam = IN_CAM;
 function shotAt(t, me, h, upU) {
   if (t < T.IN[1]) {
     // One shot, no cut: wide on the bank with the mouth in the cliff (he comes in from the right), then after him as he goes, then
-    // settled on the road's own camera (IN_CAM) for the hand-off.
+    // settled on the road's own camera (inCam) for the hand-off.
     // Dec 12, later: shorter; on the bank with the cliff and the closed mouth in, then in to the road's frame.
-    if (t < 700) return { id: 'in', x: DM.MOUTH + 250, y: 230, z: 1.15 * ZW, tau: 2200 };
-    return { id: 'in', ...IN_CAM, tau: 520 };
+    if (t < 700) return { id: 'in', x: DM.START.x + 120, y: 230, z: Math.min(1.15 * ZW, inCam.z * 0.92), tau: 2200 };
+    return { id: 'in', ...inCam, tau: 620 };
   }
   if (t < T.WALK[1]) {
     if (t < T.WALK[0] + 3400) return { id: 'w-wide', x: Math.min(600, me.x - 130), y: -112, z: 1.38 * ZW, tau: 2600 };
@@ -1499,9 +1508,7 @@ function shotAt(t, me, h, upU) {
     return { id: 'brk', x: me.x - 30, y: -92, z: 1.5 * ZW, tau: 1300 };
   }
   if (upU > 0) return { id: 'lad', x: -19, y: Math.max(LAD.cover + 84, FL - h - 34), z: 2.4 * ZW, tau: 600 };
-  // Dec 12, later: first the road's own frame, then in on him.
-  // Held on the road's frame a beat, then a slow push in on him (Dec 12, later: it lurched in in a third of a second).
-  if (t < L_START + 800) return { id: 'lad', ...ladCam, tau: 1400 };
+  // From the road's own frame (createSewer snaps to it), a slow push in on him (Dec 12, later: it lurched in in a third of a second).
   if (t < L_ARRIVE + 1400) return { id: 'lad', x: -5, y: FL - 72, z: 2.3 * ZW, tau: 2600 };
   // Held on him clearing the shaft, a little headroom over him as the pistol goes up; then up to the cover with his look, and back.
   if (t < L_UP0) return { id: 'lad', x: 25, y: FL - (t < L_ARRIVE + 2300 ? 72 : 86), z: 2.15 * ZW, tau: 2000 };
@@ -1513,12 +1520,12 @@ function shotAt(t, me, h, upU) {
 // from the train's film lands there).
 // at (Dec 11, the Old Drain played between them): 'in' only the walk in, ending on its black at the mouth; 'ladder' the ladder clip from its
 // start (out of the drain's arch), then the climb; 'climb' straight to the climb; null the old whole film (kept, unhooked).
-// from (Dec 12, later): where you stood on the drain's shaft landing when the ladder clip began.
+// from (Dec 12, later): where you stood on the drain's shaft landing when the ladder clip began. cam0 (client.js `filmCam`): the road's camera
+// where the film meets it, the last frame of 'in', the first of 'ladder'; there with its speed (`by`) and yours (`run`, px a second).
 export function createSewer(name, done, at = null, road = null, from = null, cam0 = null) {
-  buildLadder(from);
+  buildLadder(from, cam0?.run);
   setShaftLit(null);
-  // The road's own camera at the hand-off (client.js): the ladder clip's first frame is exactly it.
-  ladCam = cam0 ?? ROAD_CAM;
+  if (at === 'in') inCam = cam0 ?? IN_CAM;
   // Its zoom never rebakes anything mid-move: the bakes stay as sharp as play had them (released at the end).
   const locks = at === 'ladder' || at === 'climb';
   if (locks) {
@@ -1548,6 +1555,7 @@ export function createSewer(name, done, at = null, road = null, from = null, cam
   // The shot, the camera's spring, and the dissolve: the frame before a shot change, fading out over the new one.
   let shot = null;
   const cam = spring();
+  if (at === 'ladder') cam.snap(cam0 ?? ROAD_CAM, cam0?.by);
   let snap = null;
   let snapAt = -1e9;
   const fired = new Set();
@@ -2041,12 +2049,12 @@ export function createSewer(name, done, at = null, road = null, from = null, cam
       }
       if (hold !== null && !jumped) {
         K.world(g);
-        prompt(g, view, PHONE ? [['', 'Push up to jump across']] : [['Space', 'Jump across']], Math.min(1, (now - hold) / 300), view.t + view.h * 0.2);
+        prompt(g, view, [['Space', 'Jump across']], Math.min(1, (now - hold) / 300), view.t + view.h * 0.2);
       }
       // The prompt while the climb is yours (after a moment of not climbing, or at its start).
       if (playFrom !== null && upAt === null) {
         K.world(g);
-        prompt(g, view, PHONE ? [['', 'Hold up to climb']] : [['W', 'Climb']], Math.min(1, (now - playFrom) / 300) * (pressed && climbed > 30 ? 0.35 : 1), view.t + view.h * 0.2);
+        prompt(g, view, [['W', PHONE ? 'Hold to climb' : 'Climb']], Math.min(1, (now - playFrom) / 300) * (pressed && climbed > 30 ? 0.35 : 1), view.t + view.h * 0.2);
       }
       const black = Math.max(1 - soft(span(t, 0, 700)), upAt === null ? 0 : soft(span(now, upAt + 150, upAt + UP_MS)), at !== 'in' && t < T.IN[1] ? soft(span(t, T.IN[1] - 1250, T.IN[1] - 150)) : 0, skipAt === null ? 0 : span(now - skipAt, 0, 350));
       // The walk in hands straight to the road (Dec 12): over its last stretch the bars, the vignette and the grain go, as the road has none.

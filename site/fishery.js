@@ -10,7 +10,7 @@
 // back), the net rack on poles over his (the nets hung down its back), the wall crane's jib, the lamp gantry on brackets under the drain
 // mouth you leave by. Every wet thing has the high-water mark the film's water left (HIGH: 160 since Nov 30, up by the vault). The boats are live: they settle and float.
 // Over it all the War Room's light: a small map multiplied over the world and everyone in it, warm lamps added, the grate's cold shaft.
-import { sprite, stamp } from './heroes.js';
+import { latestSprite, sprite, stamp } from './heroes.js';
 import { TAU, canvas, clamp01, glow, mix, seeded, vgrad } from './paint.js';
 import { DZ, VY, drawTop, onPlane, pr, sOf } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
@@ -1302,7 +1302,7 @@ function drawFlames(g, lamps) {
 // The near arch of the vault across the top of the screen (z -60), with the street grate in its crown.
 const NEAR_Z = -60;
 export const nearArch = (vx, view) =>
-  sprite(`fishnear${Math.round(vx)},${Math.round(view.w)}`, [view.l - 120, view.t - 120, view.w + 240, 360], (g) => {
+  latestSprite('fishnear', `fishnear${Math.round(vx)},${Math.round(view.w)}`, [view.l - 120, view.t - 120, view.w + 240, 360], (g) => {
     onPlane(g, vx, NEAR_Z, () => {
       const s = sOf(NEAR_Z);
       const half = (view.w / 2 + 160) / s;

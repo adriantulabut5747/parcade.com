@@ -2540,11 +2540,11 @@ export function createVent(name, onDone, from) {
         if (ph !== 'below' || pt < 700 || pt > RISE[0]) glow(g, '120,130,150', x + 10, ductFloor(x) - 18, 90, 0.08, 40);
       }
       K.post(g, view, { black, bars: 1, vig: 1, grain: GRAIN, glide: 900 });
-      if ((ph === 'crawl' || ph === 'crawl2') && pt < 5000) prompt(g, view, PHONE ? [['', 'Hold to crawl']] : [['D', 'Crawl'], ['A', 'Back']], Math.min(1, pt / 400) * (ph === 'crawl2' ? 0 : 1), view.t + view.h * 0.2);
-      if (ph === 'drop' && dr.air < 0) prompt(g, view, PHONE ? [['', 'Hold to drop']] : [['D', 'Drop']], clamp01((dr.x - (LIP - 160)) / 60), view.t + view.h * 0.2);
-      if (ph === 'lift' && pt >= LT.ASK - 200) prompt(g, view, PHONE ? [['', 'Tap to open the vent']] : [['J', 'Open the vent']], 1, view.t + view.h * 0.2);
-      if (ph === 'peek' && pt >= PEEK.BACK) prompt(g, view, PHONE ? [['', 'Tap to kick it open']] : [['J', 'Kick it open']], clamp01((pt - PEEK.BACK) / 400), view.t + view.h * 0.2);
-      if (ph === 'duct2' && pt > 300 && pt < 4000 && kicked < 0) prompt(g, view, PHONE ? [['', 'Hold to crawl']] : [['D', 'Crawl']], Math.min(1, (pt - 300) / 400, (4000 - pt) / 400), view.t + view.h * 0.2);
+      if ((ph === 'crawl' || ph === 'crawl2') && pt < 5000) prompt(g, view, PHONE ? [['D', 'Hold to crawl']] : [['D', 'Crawl'], ['A', 'Back']], Math.min(1, pt / 400) * (ph === 'crawl2' ? 0 : 1), view.t + view.h * 0.2);
+      if (ph === 'drop' && dr.air < 0) prompt(g, view, [['D', PHONE ? 'Hold to drop' : 'Drop']], clamp01((dr.x - (LIP - 160)) / 60), view.t + view.h * 0.2);
+      if (ph === 'lift' && pt >= LT.ASK - 200) prompt(g, view, [['J', 'Open the vent']], 1, view.t + view.h * 0.2);
+      if (ph === 'peek' && pt >= PEEK.BACK) prompt(g, view, [['J', 'Kick it open']], clamp01((pt - PEEK.BACK) / 400), view.t + view.h * 0.2);
+      if (ph === 'duct2' && pt > 300 && pt < 4000 && kicked < 0) prompt(g, view, [['D', PHONE ? 'Hold to crawl' : 'Crawl']], Math.min(1, (pt - 300) / 400, (4000 - pt) / 400), view.t + view.h * 0.2);
       // Their talk as bubbles over whoever is speaking (screen space, after the bars).
       if (ph === 'below') {
         const L = speaking(pt);

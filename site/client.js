@@ -1,7 +1,7 @@
 // Browser side of the game: send keys, predict your own moves right away, then correct
 // them against the server. Other players are drawn slightly in the past so they move smoothly.
 import * as Art from './art.js';
-import { ffRate, finishTyping, promptSeen, stopFF, takeSkip } from './paint.js';
+import { cues, ffRate, finishTyping, promptSeen, stopFF, takeSkip } from './paint.js';
 import { isMusicOn, isMuted, play, setMusicOn, setMuted, setQuiet, setSong, setSongLevel, setUnderwater, sting, unlockAudio, pauseAudio, musicAhead, cueSong, CAGE_CUE, musicHit, musicRise, setSongLayers, songNow, lobbySong, LOBBY_SONGS } from './audio.js';
 import { LEVELS, botKeys as brainKeys, newBrain } from './bot.js';
 import { KEG, kegAt, BAG_AT, BOSS_INFO, ABSORB_STEPS, ROAD_HOOK_CD, ROAD_VANISH_CD, LOCK_REACH, DIFFICULTIES, DROP_SHAKE, LIST_STEPS, FLY_STEPS, GROVE, HOLLOW, ROAD_COOL, ROSTER, STOPS, canPlay, cleanName, isDev, createFight, createRoad, finishStop, flyerAt, forge, forgeCost, foughtAs, loadSave, nextLine, passed, openingLines, ownedGear, storeSave, lockedKeys, stripped, unlockedHeroes } from './campaign.js';
@@ -19,7 +19,7 @@ import { walkX } from './campaign.js';
 import { closeSettings, settingsOpen } from './settings.js';
 import { runeIcon } from './runes.js';
 import { drawClubMan, drawWoodGuard, drawRoomMan } from './clubfolk.js';
-import { CLOTHES, KALPE_RED, LEATHER, clothesIcon, drawHero, dropSprites, setSpriteScale, setWear, stampHero, stampLabel, hidePack } from './heroes.js';
+import { CLOTHES, KALPE_RED, LEATHER, clothesIcon, drawHero, dropOldSprites, dropSprites, setSpriteScale, setWear, stampHero, stampLabel, hidePack } from './heroes.js';
 import { brollySprite, stamp as stampSprite, typedMs } from './heroes.js';
 import { drawPoster, posterTop } from './poster.js';
 import { MAE_THROW_FRAMES, stampMaeAir } from './heroes.js';
@@ -264,19 +264,47 @@ const canvas = $('game');
 const ctx = canvas.getContext('2d', { alpha: false });
 // A GPU reset (a weak card under load; Dec 13, Adrian's brother's PC: Area 1's climb went white, the War Room black and green) blanks every
 // baked canvas, and every area keeps bakes of its own that nothing can redo in place. In a campaign stop the page reloads into the same
-// stop (shortcut: from where it last started, not the moment; a second reset within a minute goes to the map instead, so it can't loop).
-// Anywhere else: drop the sprites, and a nudged quality rebakes the arena. Chrome and Edge only (Firefox fires no such event).
+// stop (shortcut: from where it last started, not the moment; a second reset within a minute goes to the map instead). Dec 13: anywhere on
+// the campaign page, the map too (its stops' bakes were blank after), but never twice in 15 s, so a device that keeps losing them can't
+// reload in a loop. PvP and Practice reload too off a fight (the hero select's pictures were blank after); in a fight they drop the sprites,
+// and a nudged quality rebakes the arena.
 let resumeAt = null;
-canvas.addEventListener('contextrestored', () => {
-  if (resumeAt && (screen === 'play' || screen === 'scene')) {
-    const last = Number(sessionStorage.getItem('parcade-reset')) || 0;
+function gpuReset() {
+  const last = Number(sessionStorage.getItem('parcade-reset')) || 0;
+  if ((campaignPage || screen !== 'play') && Date.now() - last > 15000) {
     sessionStorage.setItem('parcade-reset', String(Date.now()));
-    if (Date.now() - last > 60000) sessionStorage.setItem('parcade-resume', JSON.stringify(resumeAt));
+    if (resumeAt && (screen === 'play' || screen === 'scene') && Date.now() - last > 60000) sessionStorage.setItem('parcade-resume', JSON.stringify(resumeAt));
     return location.reload();
   }
   dropSprites();
   nextQuality = quality * 0.999;
-});
+}
+// Chrome, Edge and Firefox say so.
+canvas.addEventListener('contextrestored', gpuReset);
+// Safari, every browser on an iPad or iPhone, never does (Dec 13, Adrian's iPad in Area 2: the bodies black, then his clothes blinking,
+// the frames baked before blank and the ones baked after fine). So a white canvas of our own is read once a second: blank means a reset.
+// 300 x 300, so it lives on the GPU like the bakes do (a small one is kept in plain memory and never goes).
+{
+  const canary = Object.assign(document.createElement('canvas'), { width: 300, height: 300 });
+  const cg = canary.getContext('2d');
+  const probe = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const paint = () => ((cg.fillStyle = '#fff'), cg.fillRect(0, 0, 300, 300));
+  // Seen white at least once since it was painted: a browser that never hands it back isn't a reset.
+  let fine = false;
+  if (cg && probe) {
+    paint();
+    setInterval(() => {
+      if (document.hidden) return;
+      probe.clearRect(0, 0, 1, 1);
+      probe.drawImage(canary, 150, 150, 1, 1, 0, 0, 1, 1);
+      if (probe.getImageData(0, 0, 1, 1).data[3]) return void (fine = true);
+      if (!fine) return;
+      fine = false;
+      paint();
+      gpuReset();
+    }, 1000);
+  }
+}
 const params = new URLSearchParams(location.search);
 // "The Rocket" from a time, or held there (dev stills, `&rocket=1&at=ms&hold`).
 const rocketDev = params.has('rocket') ? { from: Number(params.get('at')) || 0, hold: params.has('hold') } : {};
@@ -287,7 +315,6 @@ const DROP_FILM = params.has('drop') || params.has('intro');
 const lag = Math.min(Number(params.get('lag')) || 0, 1000);
 const delayed = (fn) => (lag ? setTimeout(fn, lag) : fn());
 const isTouch = !!document.documentElement?.classList.contains('touch');
-const upright = matchMedia(isTouch ? '(orientation: portrait)' : 'not all');
 
 const room = (params.get('room') || '').toUpperCase();
 const hasRoom = /^[A-Z2-9]{5}$/.test(room);
@@ -366,6 +393,8 @@ let runOutWarm = false;
 let seen = view;
 // The fake loading screen's state (startLoading): declared up here, as the dev links start a stop while the page is still loading.
 let loading = null;
+// Back from a GPU reset's reload: the mark stays up asking for a tap (the resume below).
+let askTap = false;
 // Bourbon's Hall: where its slabs were drawn this frame while the grove shifts, for its light.
 let hallSlabs = null;
 // Area 10: the plate's piece and the gate are up once its film has played (then the panel, then Area 11 on the same floor).
@@ -1735,24 +1764,24 @@ function drawHookOver(road, now) {
   const gregU = road.lift && camp?.dn && run.liftAt ? (now - run.liftAt) / GREG_OFF_MS : 1;
   if (gregU < 1) Fx.drawHound(ctx, road.lift.foot.x + 24 + gregU * GREG_OFF_RUN, road.lift.foot.y, 1, Math.floor(now / 90) % 2, 0, Fx.GREG_SIZE);
   if (road.shade && me) drawShade(road, now);
-  if (camp?.ht && me) Fx.drawGrabTag(ctx, camp.ht, grabReady(camp.ht), isTouch ? '' : 'L', now);
+  if (camp?.ht && me) Fx.drawGrabTag(ctx, camp.ht, grabReady(camp.ht), 'L', now);
   // Area 1's club: the glass to go through, each floor's hatch, the cellar's wall.
   const cb = camp?.cb;
   if (cb && me && camp.ph === 'road') {
     const b = CLUB_BANDS[cb.b];
-    if (cb.s === 1 && b.kind === 'foot') Fx.drawGrabTag(ctx, ['glass', b.glass + 4, b.stop - 30], true, isTouch ? '' : 'D', now);
-    if (cb.s === 4 && b.hatch !== undefined && Math.abs(me.x - b.hatch) < 600) Fx.drawGrabTag(ctx, ['hatch', b.hatch, (cb.b === 1 ? CLUB_FLOOR - 128 : CLUB_FLOOR) - 40], !!(cb.ht && cb.clear), isTouch ? '' : 'J', now);
-    if (cb.s === 4 && b.kind === 'cellar' && !cb.pl && Math.abs(me.x - BLAST_AT) < 700) Fx.drawGrabTag(ctx, ['charge', BLAST_AT + 50, CLUB_FLOOR - 70], !!cb.ac, isTouch ? '' : 'J', now);
+    if (cb.s === 1 && b.kind === 'foot') Fx.drawGrabTag(ctx, ['glass', b.glass + 4, b.stop - 30], true, 'D', now);
+    if (cb.s === 4 && b.hatch !== undefined && Math.abs(me.x - b.hatch) < 600) Fx.drawGrabTag(ctx, ['hatch', b.hatch, (cb.b === 1 ? CLUB_FLOOR - 128 : CLUB_FLOOR) - 40], !!(cb.ht && cb.clear), 'J', now);
+    if (cb.s === 4 && b.kind === 'cellar' && !cb.pl && Math.abs(me.x - BLAST_AT) < 700) Fx.drawGrabTag(ctx, ['charge', BLAST_AT + 50, CLUB_FLOOR - 70], !!cb.ac, 'J', now);
   }
   // His locks: marked faint once near, bright at the door (Dec 12, Adrian: the last door's gear lock showed no J till you stood in reach).
   const at = lockAt();
-  if (me && !run.lock && camp?.sv && camp.ph === 'road') road.vaults?.forEach((v, i) => !camp.sv.v[i] && Math.abs(me.x - v.x) < 600 && Math.abs(me.y - v.y) < 160 && Fx.drawGrabTag(ctx, ['lock', v.x, v.y - 120], i === at, isTouch ? '' : 'J', now));
+  if (me && !run.lock && camp?.sv && camp.ph === 'road') road.vaults?.forEach((v, i) => !camp.sv.v[i] && Math.abs(me.x - v.x) < 600 && Math.abs(me.y - v.y) < 160 && Fx.drawGrabTag(ctx, ['lock', v.x, v.y - 120], i === at, 'J', now));
   // Area 16: the lift is the way on, so it's marked from the start, faint until you stand in it (Adrian, Nov 13: nobody saw it).
   // Area 9: the foot of his ladder, the same way.
-  if (road.lift && camp?.ph === 'road' && !camp.dn && !camp.in) Fx.drawGrabTag(ctx, ['lift', road.lift.x, road.lift.y - 64], !!camp.lv, isTouch ? '' : 'J', now);
+  if (road.lift && camp?.ph === 'road' && !camp.dn && !camp.in) Fx.drawGrabTag(ctx, ['lift', road.lift.x, road.lift.y - 64], !!camp.lv, 'J', now);
   // The outfitter's door: marked once it's near, bright when you stand in it. Inside, its door out and Jen at the counter.
   if (road.shop && camp?.ph === 'road' && me) {
-    const key = isTouch ? '' : 'J';
+    const key = 'J';
     const spots = Outfit.shopSpots(road);
     if (camp.in) {
       // Area 3's den (`den`) has no counter, and its door is where you come in.
@@ -1765,12 +1794,12 @@ function drawHookOver(road, now) {
     } else if (Math.abs(me.x - road.shop.x) < 520) Fx.drawGrabTag(ctx, ['door', road.shop.x, road.shop.y - (road.shop.tagUp ?? 62)], !!camp.sh, key, now);
   }
   // Area 5: the village board, marked once it's near.
-  if (road.notice && camp?.ph === 'road' && me && !camp.in && Math.abs(me.x - road.notice.x) < 420) Fx.drawGrabTag(ctx, ['read', road.notice.x, road.notice.y - 92], !!camp.nb, isTouch ? '' : 'J', now);
+  if (road.notice && camp?.ph === 'road' && me && !camp.in && Math.abs(me.x - road.notice.x) < 420) Fx.drawGrabTag(ctx, ['read', road.notice.x, road.notice.y - 92], !!camp.nb, 'J', now);
   // Area 11: the old smith, marked once he's near; the hole, only once you're up beside it (it stays hidden from the floor below).
   const sk = road.sunk;
   if (sk && camp?.ph === 'road' && me) {
-    if (sk.smith && Math.abs(me.x - sk.smith.x) < 420) Fx.drawGrabTag(ctx, ['forge', sk.smith.x, sk.smith.y - 84], !!camp.vd, isTouch ? '' : 'J', now);
-    if (sk.hole && Math.abs(me.x - sk.hole.x) < 160 && me.y < sk.hole.y + 100) Fx.drawGrabTag(ctx, ['door', sk.hole.x, sk.hole.y - 84], !!camp.ho, isTouch ? '' : 'J', now);
+    if (sk.smith && Math.abs(me.x - sk.smith.x) < 420) Fx.drawGrabTag(ctx, ['forge', sk.smith.x, sk.smith.y - 84], !!camp.vd, 'J', now);
+    if (sk.hole && Math.abs(me.x - sk.hole.x) < 160 && me.y < sk.hole.y + 100) Fx.drawGrabTag(ctx, ['door', sk.hole.x, sk.hole.y - 84], !!camp.ho, 'J', now);
   }
 }
 
@@ -2080,6 +2109,8 @@ function drawRoadWorld(road, now) {
     Art.drawRoadBack(ctx, arena, view, road);
     Hunt.drawHuntBack(ctx, road, seen, last?.camp, now, Math.min(1, stepClock / STEP_MS));
   } else if (road.drain) {
+    // Dec 14: the HUD fades out on the shaft's landing (Area 13's `hud-out`), so the ladder film doesn't drop it in one frame.
+    if (me && screen === 'play') document.body.classList.toggle('hud-out', me.y < 300 && me.x < 110);
     // Area 1's Old Drain (Dec 11): the sewer played, cold, Area 14's water (olddrain.js).
     Art.drawRoadBack(ctx, arena, view, road);
     // Zoomed in (the entry tunnel), its depth is seen from the lens's middle, as the walk in's film sees it, so the hand-off doesn't shift.
@@ -2275,6 +2306,8 @@ function drawDowned([x, y, f]) {
   ctx.restore();
 }
 
+// How close you must be to overhear men talking (`chat` lines).
+const CHAT_NEAR = 240;
 // Lines show once each as you reach them, in order. Replaying a road tells them again.
 function drawStory(road, now) {
   // A card has your full attention. closeCard gives a showing line back the time it waited. Nobody talks while the floor caves in.
@@ -2300,12 +2333,16 @@ function drawStory(road, now) {
   // Kept on screen against what the camera really shows (Nov 26: under a zoomed or raised camera it was pushed down over you).
   const bv = lastLens && !run.entrance ? { l: lastLens.l, t: lastLens.t, w: view.w / lastLens.z, h: view.h / lastLens.z } : view;
   // Overheard talk (`chat`) is only heard near them: it waits until they're on screen, and hides while they're off it (Dec 6, Adrian:
-  // the depot's card players' bubbles were pinned to the screen's edge from far away).
-  const unheard = (l) => {
-    if (!l.chat) return false;
+  // the depot's card players' bubbles were pinned to the screen's edge from far away). Dec 14 (Adrian: only when really close): and you're
+  // within CHAT_NEAR of him; it fades over the last of it.
+  const heard = (l) => {
+    if (!l.chat) return 1;
     const [x] = linePosition(l);
-    return x < bv.l || x > bv.l + bv.w;
+    return !me || x < bv.l || x > bv.l + bv.w ? 0 : Math.max(0, Math.min(1, (CHAT_NEAR - Math.abs(me.x - x)) / 50));
   };
+  const unheard = (l) => !heard(l);
+  // Talk set off by something you did (the depot's cat) is lost if you're too far off to hear it.
+  if (queued?.chat && unheard(queued)) return void run.queue.shift();
   if (next && me && now > run.beatTo && (queued || passed(next, me)) && !unheard(next) && (!run.line || now - run.lineAt > readMs(run.line))) {
     run.line = next;
     // A sound with the line (the Old Drain's radio hiss after "How do you know that?"), `soundAt` ms in.
@@ -2345,10 +2382,11 @@ function drawStory(road, now) {
     radioLine(ctx, { ...view, h: view.h - (isTouch ? 0 : 70) }, run.line.who, run.line.text, age, life, true);
     return;
   }
-  if (unheard(run.line)) return;
+  const near = heard(run.line);
+  if (!near) return;
   const [x, y] = linePosition(run.line);
   // Area 9 (Adrian, Nov 26): small bubbles only; since Dec 5 every bubble is that small (art.js SAY_K).
-  Art.drawBubble(ctx, run.line.text, run.line.who ?? youName(), x, y, bv, Math.min(1, age / 120, (life - age) / 240, gone), age);
+  Art.drawBubble(ctx, run.line.text, run.line.who ?? youName(), x, y, bv, Math.min(1, age / 120, (life - age) / 240, gone, near), age);
 }
 
 // The cave-in at the end of Area 7: movie bars while the floor shakes, then black as you fall through it.
@@ -3121,6 +3159,46 @@ function armRange(c) {
   else if (c.bx && !run.card && run.lessons[run.taught]?.on !== 'box' && lineDone(performance.now())) ws.send('{"go":1}');
 }
 
+// What a camera shows: its view held inside the picture (`lv`, wider for a camera that may look past it).
+function lensOf(cam, lv = view) {
+  const vw = view.w / cam.z;
+  const vh = view.h / cam.z;
+  return {
+    l: Math.max(lv.l, Math.min(lv.l + lv.w - vw, cam.x - vw / 2)),
+    t: Math.max(view.t - (cam.high ?? 0), Math.min(view.t + view.h - vh + (cam.low ?? 0), cam.y - vh / 2)),
+    z: cam.z,
+  };
+}
+// A road's lens as a film's camera: its middle, its zoom in the film's 960 x 540 frame.
+const filmCam = (ln) => ({ x: ln.l + view.w / ln.z / 2, y: ln.t + view.h / ln.z / 2, z: ln.z / Math.max(view.w / 960, view.h / 540) });
+// How fast the camera is moving, a second (z on a log scale), smoothed over a few frames: a film that takes over from play goes on at it.
+const lensBy = { x: 0, y: 0, z: 0, c: null, at: 0 };
+function lensMoves(lens, now) {
+  const c = filmCam(lens);
+  const s = (now - lensBy.at) / 1000;
+  // A jump (a respawn, the dev teleport) is no speed.
+  const still = !lensBy.c || s > 0.1 || s <= 0 || Math.hypot(c.x - lensBy.c.x, c.y - lensBy.c.y) > 60;
+  for (const k of ['x', 'y', 'z']) {
+    const v = still ? 0 : (k === 'z' ? Math.log(c.z / lensBy.c.z) : c[k] - lensBy.c[k]) / s;
+    lensBy[k] += (v - lensBy[k]) * 0.35;
+  }
+  lensBy.c = c;
+  lensBy.at = now;
+}
+// The first frame a road will show, before it's running (Dec 14): its own camera (`roadCam`) asked with you standing on its start, so a film
+// can end exactly there on any screen.
+function roadStartCam(road) {
+  const was = [run, me, myPrev, errX, errY, view.l];
+  run = { road };
+  me = { ...road.start, g: true };
+  myPrev = null;
+  errX = errY = 0;
+  view.l = Art.roadCamera(road, me.x, view);
+  const cam = filmCam(lensOf(roadCam()));
+  [run, me, myPrev, errX, errY, view.l] = was;
+  return cam;
+}
+
 function drawWorld(now) {
   const road = run?.road;
   // Emman's pit (Dec 9): its crocs watch whoever is on the bottom row (killpit.js `drawPitCrocs`).
@@ -3160,10 +3238,10 @@ function drawWorld(now) {
   if (cam) {
     const vw = view.w / cam.z;
     const vh = view.h / cam.z;
-    const l = Math.max(lv.l, Math.min(lv.l + lv.w - vw, cam.x - vw / 2));
-    const t = Math.max(view.t - (cam.high ?? 0), Math.min(view.t + view.h - vh + (cam.low ?? 0), cam.y - vh / 2));
-    lens = { l, t, z: cam.z };
+    lens = lensOf(cam, lv);
+    const { l, t } = lens;
     lastLens = lens;
+    lensMoves(lens, now);
     ctx.setTransform(q * cam.z, 0, 0, q * cam.z, (sx - l) * q * cam.z, (sy - t) * q * cam.z);
     // A tilted frame (Area 17's ending): turned about the middle of the screen. Keep it small; the corners show past the arena's edge.
     if (cam.roll) {
@@ -3490,6 +3568,7 @@ function frame(now) {
   const scenePad = screen === 'scene' && scene?.pad?.();
   // 'shoot': only the fire button, while a film waits on J (a tap is never J there, Nov 23).
   setAct(!isTouch ? '' : screen === 'scene' ? (scenePad ? (scenePad === true ? 'all' : scenePad) : filmWantsJ() ? 'shoot' : '') : screen === 'play' && /^(swing|swimleft|hide|up$)/.test(promptSig) ? 'move' : screen === 'play' && run?.entrance?.takesJ ? 'shoot' : '');
+  if (cues.size) markCues(now);
   // No bars over a phone's films (Adrian, Nov 23); a part you play keeps them (interiors fit between them, CLAUDE.md).
   const film = filmOn();
   setNoBars(isTouch && film && !(screen === 'scene' && scene.playing?.()));
@@ -3503,7 +3582,7 @@ function frame(now) {
   document.body.classList.toggle('scene-play', screen === 'scene' && !!scene?.playing?.() && !isDev(save));
   // The home page is see-through over its fight; nothing else is drawn under it. Dec 11 (Adrian had it removed as "so laggy", then
   // asked for it back): it's drawn at 30 frames a second, its steps still run every frame's worth, so it moves the same.
-  if (upright.matches || (screen === 'map' && !attract)) return;
+  if (screen === 'map' && !attract) return;
   if (screen === 'map') {
     if (now - attractDrawn < 32) return;
     attractDrawn = now;
@@ -3515,6 +3594,7 @@ function frame(now) {
   if (loading && holdForLoad(now, gap, empty)) return;
   if (screen === 'scene') {
     drawScene(now);
+    Art.bubblesDone();
     if (handoff) drawHandoff(now);
     // Films step down too on a slow device (Nov 18: they never did, so a weak PC lagged only in films).
     watchSpeed(gap);
@@ -3522,6 +3602,7 @@ function frame(now) {
   }
   if (screen === 'play') {
     drawWorld(now);
+    Art.bubblesDone();
     if (handoff) drawHandoff(now);
     if (melt) drawMelt(now);
     watchSpeed(gap);
@@ -3534,6 +3615,7 @@ function frame(now) {
   // The pick has its own room behind it: the fight's leftovers would otherwise burst out when it closes.
   if (screen === 'pick') fxQueue.length = 0;
   else drawWorld(now);
+  Art.bubblesDone();
   drawPortraits(now);
   const last = snaps[snaps.length - 1];
   if (screen === 'pick' && last) updatePick(last);
@@ -4340,7 +4422,7 @@ function setMenu(open) {
 
 // ---------- The keyboard in menus ----------
 // W A S D or the arrows move between buttons, J or Enter presses, K goes back, Escape opens the menu. These are the keys a controller will send too.
-const MENU_LAYERS = ['skip-ask', 'settings', 'account', 'found', 'bag-lesson', 'menu', 'stop-end', 'status', 'pick', 'name-box', 'diff', 'pf-pop', 'prefight', 'slot-ask', 'squad', 'pcard', 'shop-soon', 'mail', 'trail', 'home'];
+const MENU_LAYERS = ['skip-ask', 'settings', 'account', 'found', 'bag-lesson', 'menu', 'stop-end', 'status', 'pick', 'name-box', 'diff', 'pf-pop', 'prefight', 'slot-ask', 'squad', 'pc-signin', 'pcard', 'shop-soon', 'mail', 'trail', 'home'];
 const NAV_KEYS = { [KEY.LEFT]: [-1, 0], [KEY.RIGHT]: [1, 0], [KEY.JUMP]: [0, -1], [KEY.DOWN]: [0, 1] };
 const CARD_KEYS = new Set(['KeyJ', 'KeyX', 'Enter', 'Space']);
 const onScreen = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -4751,7 +4833,7 @@ const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenE
 function goFullscreen() {
   if (!canFullscreen || isFull()) return;
   const asked = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen();
-  // Phones that allow it also lock to landscape. Those that don't still get the turn-your-phone screen.
+  // Where the browser allows it the screen turns too; where it won't, turn.js has the page drawn sideways already.
   Promise.resolve(asked)
     .then(() => screen.orientation?.lock?.('landscape'))
     .catch(() => {});
@@ -4762,15 +4844,24 @@ function toggleFullscreen() {
   (document.exitFullscreen || document.webkitExitFullscreen).call(document);
 }
 
+// Phones and tablets play only fullscreen (Adrian, Dec 14): "Tap to play" covers everything until a tap. Sideways is turn.js's: an
+// upright phone gets the page drawn turned, so no rotate setting or lock is needed. iPhones have no fullscreen: no gate.
+function syncGate() {
+  root.classList.toggle('gated', isTouch && canFullscreen && !isFull());
+}
+
 function syncFullscreen() {
   for (const b of document.querySelectorAll('.fullscreen-toggle')) {
     b.hidden = !canFullscreen;
-    if (b.classList.contains('fullscreen-word')) b.textContent = isFull() ? 'Exit fullscreen' : b.closest('#rotate') ? 'Play fullscreen' : 'Fullscreen';
+    if (b.classList.contains('fullscreen-word')) b.textContent = isFull() ? 'Exit fullscreen' : 'Fullscreen';
   }
+  syncGate();
 }
+// Swiped out of fullscreen mid-fight or mid-film: pause it under the gate, as Esc would.
+const leftFull = () => isTouch && !isFull() && screen !== 'map' && $('menu').hidden && onScreen($('menu-open')) && setMenu(true);
 for (const b of document.querySelectorAll('.fullscreen-toggle')) b.addEventListener('click', toggleFullscreen);
-document.addEventListener('fullscreenchange', syncFullscreen);
-document.addEventListener('webkitfullscreenchange', syncFullscreen);
+$('rotate').addEventListener('click', goFullscreen);
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => (syncFullscreen(), leftFull()));
 syncFullscreen();
 
 // ---------- Start ----------
@@ -4983,6 +5074,8 @@ function closeCard() {
 }
 
 $('card-ok').addEventListener('click', closeCard);
+// A tap or click outside the tip closes it too (Dec 14, Adrian).
+$('card').addEventListener('click', (e) => e.target === e.currentTarget && closeCard());
 // Round results: the X hides them till the next round (Dec 12, every modal has one).
 $('results-close').addEventListener('click', () => ($('results').hidden = true));
 
@@ -5007,6 +5100,8 @@ function clearRoom() {
   lastPk = 0;
   lastOver = 0;
   plateSig = dashSig = buffSig = '';
+  // A film shows the dash key too, and nothing updates it there: never the last fight's cooldown on it.
+  updateDash({ dc: 0 });
   for (const slot of SLOTS) slot.sig = '';
   Fx.clearEffects();
   $('stop-end').hidden = true;
@@ -5033,6 +5128,8 @@ let hallEnter = null;
 let lateMark = false;
 function startStop(i, part = 0, retry = false) {
   resumeAt = { i, part };
+  // What the last stop used and this one doesn't goes (Dec 13; heroes.js dropOldSprites): 20 s keeps what it warmed ahead for this one.
+  dropOldSprites(20000);
   startLoading(lateMark);
   lateMark = false;
   stopAttract();
@@ -5041,6 +5138,8 @@ function startStop(i, part = 0, retry = false) {
   const stop = brute ? { ...STOPS[i], ...BRUTE_FIGHT, kind: 'fight', road: undefined } : STOPS[i];
   // Area 2 (the hotel): its films and the winery, no road (Nov 28). Area 3: through the wall (lastcall.js), then part 1, The Boss.
   if (stop.hotel && !part) return playHotel(i);
+  // Back from a GPU reset at the winery (Dec 13): its top floor, not the War Room again.
+  if (stop.hotel && part === 'winery') return playWinery(i, 'top');
   if (stop.through && !part) return playThrough(i);
   if (stop.films) return playFilms(i);
   // Area 11: part 1 is its hidden cave (`then`); 'back' is Area 11 again, out of the hole onto its lip. It starts in Bourbon's hall on
@@ -5580,7 +5679,9 @@ function updatePrompt(c, mine) {
   el.hidden = !need || buttons || need === 'catch' || need === 'talk' || !!(cine && run.entrance?.ringPrompt);
   $('talk-keys').hidden = !buttons;
   $('skill').classList.toggle('teach', need === 'ult');
-  $('shoot').classList.toggle('teach', need === 'fire' || need === 'grab' || need === 'cut');
+  // J's other asks (a door, a chest, a lever) mark the fire button on a phone, but not what only lets go (`lets`).
+  const lets = /^(cartdrop|craneoff|cranelet)$/.test(need);
+  $('shoot').classList.toggle('teach', !lets && /^(fire|grab|cut|chest|lift|shop|leave|jen|board|anvil|cart|crane|bank)/.test(need));
   $('dash').classList.toggle('teach', need === 'dodge');
   // A film that draws its own rings (Harry's, Emman's) names the key in them: on a PC no button shows under its bars; a phone gets the one
   // button to tap.
@@ -5590,6 +5691,12 @@ function updatePrompt(c, mine) {
   // Dec 10, Mech William's "Freight": L, Rods' hook onto the yellow hook.
   document.body.classList.toggle('hook-now', need === 'hook' && !ringed);
   if (!need || need === 'catch') return;
+  const kbd = (k) => Object.assign(document.createElement('kbd'), { textContent: k });
+  // A phone's button swells (`teach`), so its words only say what it does.
+  const press = (what, key = 'J') => {
+    if (!isTouch) el.replaceChildren('Press ', kbd(key), ` to ${what}`);
+    else el.textContent = lets ? `Tap the target button to ${what}` : what[0].toUpperCase() + what.slice(1);
+  };
   if (need.startsWith('swing')) {
     // Area 9's cage: lean the way it's swinging.
     const again = need === 'swing2' ? ' Again!' : '';
@@ -5603,7 +5710,7 @@ function updatePrompt(c, mine) {
     return;
   }
   if (need === 'dodge') {
-    if (isTouch) el.textContent = 'Tap Dash! A dash dodges everything';
+    if (isTouch) el.textContent = 'A dash dodges everything';
     else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'Shift' }), ' to dash! A dash dodges everything');
     return;
   }
@@ -5619,66 +5726,49 @@ function updatePrompt(c, mine) {
   }
   // Rods' entrance: his line, slack in front of you.
   if (need === 'grab') {
-    if (isTouch) el.textContent = 'Tap the target button to grab his line';
-    else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'J' }), ' to grab his line');
-    return;
+    return press('grab his line');
   }
   if (need === 'chest') {
     // Area 5's fox (Nov 15) is fed, not opened.
     const ch = run.road?.chests?.[c.cn];
     const what = ch?.what ?? (ch?.fox ? 'feed the fox' : 'open the chest');
-    if (isTouch) el.textContent = `Tap the target button to ${what}`;
-    else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'J' }), ` to ${what}`);
-    return;
+    return press(what);
   }
   if (need === 'lift') {
     const what = 'take the lift down';
-    if (isTouch) el.textContent = `Tap the target button to ${what}`;
-    else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'J' }), ` to ${what}`);
-    return;
+    return press(what);
   }
   if (need === 'shop' || need === 'leave' || need === 'jen' || need === 'board' || need === 'anvil') {
     const what = need === 'shop' ? 'go in' : need === 'leave' ? 'go out' : need === 'board' ? 'read the board' : need === 'anvil' ? 'strike with the master' : 'talk';
-    if (isTouch) el.textContent = `Tap the target button to ${what}`;
-    else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'J' }), ` to ${what}`);
-    return;
+    return press(what);
   }
   // Area 18's trolley and vent (Dec 7).
   if (need.startsWith('cart')) {
     const what = { grab: 'take hold of the trolley', drop: 'let go of the trolley', vent: 'climb into the coal door' }[need.slice(4)];
-    if (isTouch) el.textContent = `Tap the target button to ${what}`;
-    else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'J' }), ` to ${what}`);
-    return;
+    return press(what);
   }
   // Area 18's crane (Dec 8): the pendant, its keys while you hold it, the hook.
   if (need.startsWith('crane')) {
     const w = need.slice(5);
-    const kbd = (k) => Object.assign(document.createElement('kbd'), { textContent: k });
     if (w === 'off') {
       if (isTouch) el.textContent = 'Arrows drive the crane and work the hook · tap the target button to let go';
       else el.replaceChildren(kbd('A'), kbd('D'), ' drive · ', kbd('W'), kbd('S'), ' the hook · ', kbd('J'), ' let go');
       return;
     }
     const what = { pend: 'work the crane', hook: 'take hold of the hook', let: 'let go', lever: 'flip the belt' }[w];
-    if (isTouch) el.textContent = `Tap the target button to ${what}`;
-    else el.replaceChildren('Press ', kbd('J'), ` to ${what}`);
-    return;
+    return press(what);
   }
   // Area 2's counting house: the door, the canister, the card.
   if (need.startsWith('bank')) {
     const what = { door: 'unlock the door', locked: 'try the door', tube: 'open the canister', card: 'pick up the card' }[need.slice(4)];
-    if (isTouch) el.textContent = `Tap the target button to ${what}`;
-    else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'J' }), ` to ${what}`);
-    return;
+    return press(what);
   }
   if (need === 'talk') {
-    const kbd = (k) => Object.assign(document.createElement('kbd'), { textContent: k });
     el.replaceChildren(kbd('J'), ' next line · ', kbd('Esc'), ' skip');
     return;
   }
-  const [touch, key, rest] = need === 'ult' ? ['Tap the skill button to use your ult', 'K', 'to use your ult'] : ['Hold the target button to fire the rifle', 'J', 'to fire the rifle'];
-  if (isTouch) el.textContent = touch;
-  else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: key }), ` ${rest}`);
+  if (need === 'ult') press('use your ult', 'K');
+  else press('fire the rifle');
 }
 
 // A ring never waits; anything else waits for the hook to come back.
@@ -6133,11 +6223,9 @@ function onCamp(c, mine) {
     hideBanner();
     run.line = null;
     run.queue.length = 0;
-    keepFrame();
-    // Dec 12, later: the film picks up where you stand on the landing, in the drain's own shaft, on the road's own camera (the lens's
-    // middle, its zoom in the film's 960 x 540 frame).
-    const ln = lastLens;
-    const cam0 = ln && { x: ln.l + view.w / ln.z / 2, y: ln.t + view.h / ln.z / 2, z: ln.z / Math.max(view.w / 960, view.h / 540) };
+    // Dec 12, later: the film picks up where you stand on the landing, in the drain's own shaft, on the road's own camera. Dec 14: moving as
+    // it was, and you at the speed you ran in with; no held picture dissolving, it would ghost against the moving one.
+    const cam0 = lastLens && { ...filmCam(lastLens), by: { x: lensBy.x, y: lensBy.y, z: lensBy.z }, run: Math.abs(me?.vx ?? 0) * STEPS_PER_SEC };
     playSewer(run.i, 'ladder', me ? ownPosition(1)[0] : null, cam0);
   } else if (c.ph === 'goal' && run.road.brute) {
     faceOff();
@@ -6553,7 +6641,21 @@ else if (campaignPage) {
   // Back from a GPU reset's reload (top of file, 'contextrestored'): the stop you were in.
   const resume = JSON.parse(sessionStorage.getItem('parcade-resume') || 'null');
   sessionStorage.removeItem('parcade-resume');
-  if (save.name && resume) resume.climb !== undefined ? playClimb(resume.climb) : startStop(resume.i, resume.part);
+  if (save.name && resume) {
+    resume.climb !== undefined ? playClimb(resume.climb) : startStop(resume.i, resume.part);
+    // A reload has had no tap yet, so no sound, and a film waits on black for one (Dec 13): the mark asks, and the first tap or key goes on.
+    askTap = true;
+    $('loading-mark').textContent = isTouch ? 'Tap to continue' : 'Press any key to continue';
+    const tapped = () => {
+      askTap = false;
+      $('loading-mark').textContent = 'Loading';
+      $('loading-mark').hidden = !loading;
+      removeEventListener('pointerdown', tapped, true);
+      removeEventListener('keydown', tapped, true);
+    };
+    addEventListener('pointerdown', tapped, true);
+    addEventListener('keydown', tapped, true);
+  }
   // The first Campaign click asks your name before anything else (Adrian's call).
   else if (save.name && DROP_FILM) playDrop();
   // Nov 16: `?campaign=1&climb=1` plays Area 1's climb, the lodge and the rope down (`&at=ms&hold=1` freezes a moment of the climb).
@@ -6801,7 +6903,7 @@ function drawHandoff(now) {
   // Counted in drawn frames (each at most 50 ms), so a bake that freezes the first frames can't use the fade up (Nov 29).
   handoff.t = (handoff.t ?? 0) + Math.min(50, Math.max(0, now - (handoff.last ?? now)));
   handoff.last = now;
-  const a = 1 - handoff.t / HANDOFF_MS;
+  const a = 1 - handoff.t / (handoff.ms ?? HANDOFF_MS);
   if (a <= 0) return void (handoff = null);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = a * a;
@@ -6825,6 +6927,7 @@ function drawMelt(now) {
 // createDinner, Nov 27: the vault film dropped), then Area 2, The Grand Hotel. Area 1 counts as cleared from the roof. Each film fades from the last one.
 function playClimb(i, from = 0, freeze = false, at = null) {
   resumeAt = { climb: i };
+  dropOldSprites(20000);
   // The climb and the way down: already in his rappel kit (Adrian, Nov 16: tactical gear here).
   setRig(true);
   setPack(true);
@@ -6879,7 +6982,7 @@ function playSewer(i, at = null, from = null, cam0 = null) {
   scene = createSewer(
     youName(),
     (skipped) => {
-      keepFrame();
+      keepFrame(at === 'in' && !skipped ? SAME_MS : undefined);
       endScene();
       // Dec 11: the walk in ends at the mouth and the Old Drain comes up; the ladder goes on to the manhole and the depot. Dec 12 (Adrian:
       // the film and the road connected): the walk in is shot in the drain's own world and ends on the road's camera, so its last frame
@@ -6887,14 +6990,26 @@ function playSewer(i, at = null, from = null, cam0 = null) {
       if (at === 'in') {
         startStop(i, 'drain');
         if (skipped) run.fadeIn = performance.now();
+        else {
+          // Dec 14: nothing pops: the Loading mark only if it really takes a while, the HUD fading in.
+          $('loading-mark').classList.add('late');
+          document.body.classList.add('hud-in');
+          setTimeout(() => document.body.classList.remove('hud-in'), 1200);
+        }
       } else toTower(i, !skipped);
     },
     at,
     DRAIN_ROAD,
     from,
-    cam0,
+    cam0 ?? (at === 'in' ? roadStartCam(DRAIN_ROAD) : null),
   );
   setScreen('scene');
+  // Dec 14: the ladder clip is drawn from what the road already built, so it goes straight on: no held frames, no mark.
+  if (at === 'ladder' && cam0) {
+    loading = null;
+    $('loading-mark').hidden = true;
+    musicAhead(0.5);
+  }
 }
 // A stop's music in play. Area 1's train and depot (Dec 6, later, Adrian): the plane's beat bare (audio.js `ridelow`) till Juno's film.
 // Dec 6 (Adrian): the big cave plays "Mossglass": Area 9 from the Mosscave on (mossmap.js CAVE_X), Area 11 and its hidden cave up to the
@@ -7035,6 +7150,7 @@ function playHotel(i) {
 // the cut, the cellar you play, the charges, the Illusionist's side of the wall to the boom. That ends Area 2; Area 3 goes straight on
 // from it: the wall blowing in (createThrough), then The Boss. i: Area 2's stop.
 function playWinery(i, from = 0, freeze = false) {
+  resumeAt = { i, part: 'winery' };
   setRig(true);
   setPack(true);
   clearRoom();
@@ -7198,7 +7314,7 @@ function holdForLoad(now, gap, empty) {
   if (L.smooth >= 4 || now - L.at > 6000) {
     const title = L.title;
     loading = null;
-    $('loading-mark').hidden = true;
+    if (!askTap) $('loading-mark').hidden = true;
     musicAhead(0.5);
     if (title) showAreaTitle(...title);
   }
@@ -7211,8 +7327,10 @@ function snapCanvas() {
   c.getContext('2d').drawImage(canvas, 0, 0);
   return c;
 }
-function keepFrame() {
-  handoff = { img: snapCanvas(), at: performance.now() };
+// ms: shorter where both sides show the same place from the same camera, so only you dissolve and no ghost of you is left behind.
+const SAME_MS = 320;
+function keepFrame(ms) {
+  handoff = { img: snapCanvas(), at: performance.now(), ms };
 }
 
 // 'all' shows the move control and the shoot button over a film, 'move' only the move control (style.css `data-act`).
@@ -7222,6 +7340,30 @@ function setAct(mode) {
   act = mode;
   if (mode) document.body.dataset.act = mode;
   else delete document.body.dataset.act;
+}
+
+// The button a prompt wants, on a phone (paint.js `cueKey`): it swells and shrinks till you press it (ink.css `.cued`), in a ring that fills
+// with the ask's time, and shows even in a film that hides the controls. With the joystick, a direction marks the stick.
+const CUE_ID = { J: 'shoot', K: 'skill', L: 'skill2', Shift: 'dash', Space: 'jump' };
+const CUE_ARROW = { A: 'left', D: 'right', S: 'down' };
+function markCues(now) {
+  for (const [key, c] of cues) {
+    const el = CUE_ID[key] ? $(CUE_ID[key]) : controls === 'stick' ? $('stick') : $('pad').querySelector(`.arrow.${CUE_ARROW[key]}`);
+    const on = now - c.at < 250;
+    el.cue ??= el.appendChild(Object.assign(document.createElement('span'), { className: 'cue-ring', innerHTML: '<b></b>' }));
+    el.classList.toggle('cued', on);
+    el.classList.toggle('cue-timed', on && c.u !== undefined);
+    el.classList.toggle('cue-fail', on && !!c.fail);
+    if (!on) {
+      cues.delete(key);
+      continue;
+    }
+    el.cue.style.setProperty('--cue', Math.min(1, c.u ?? 0).toFixed(2));
+    const tag = el.cue.firstChild;
+    if (tag.textContent !== (c.tag ?? '')) tag.textContent = c.tag ?? '';
+    // A film before any fight has put no gear on the key yet; K is always Parker's rifle.
+    if (key === 'K' && !el.dataset.hero) el.querySelector('.skill-icon').innerHTML ||= gearIcon(SNIPER);
+  }
 }
 
 function drawScene(now) {
@@ -7250,8 +7392,9 @@ function drawScene(now) {
   $('scene-close').hidden = need !== 'close';
   const el = $('prompt');
   el.hidden = need !== 'aim';
+  $('shoot').classList.toggle('teach', need === 'aim');
   if (need !== 'aim') return;
-  if (isTouch) el.textContent = 'Tap the fire button';
+  if (isTouch) el.textContent = 'Fire';
   else el.replaceChildren('Press ', Object.assign(document.createElement('kbd'), { textContent: 'J' }), ' to fire');
 }
 
@@ -7336,4 +7479,4 @@ globalThis.__arena = { scene: () => !!scene, film: () => scene, run: () => run, 
 // The page's boot mark (index.html, Dec 11): the game started; "Loading" stays only if a stop is already building.
 window.booted = true;
 sessionStorage.removeItem('parcade-boot');
-if (!loading) $('loading-mark').hidden = true;
+if (!loading && !askTap) $('loading-mark').hidden = true;

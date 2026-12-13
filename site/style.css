@@ -9,10 +9,12 @@
   --panel: #1b1915;
   --panel-deep: #100f0c;
   --title: 'Tourney', 'Sora', sans-serif;
-  --safe-l: env(safe-area-inset-left, 0px);
-  --safe-r: env(safe-area-inset-right, 0px);
-  --safe-t: env(safe-area-inset-top, 0px);
-  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* Each side as much as its opposite (Dec 14, Adrian: the camera's side was cleared and the other wasn't, "add the same amount on the
+     opposite side"): Android names only the camera's side, iPhones both; a phone with no camera cut out stays 0. */
+  --safe-l: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --safe-r: var(--safe-l);
+  --safe-t: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+  --safe-b: var(--safe-t);
 }
 
 * {
@@ -39,11 +41,70 @@ body {
   overscroll-behavior: none;
 }
 
+/* The page's own units and size (Dec 14): the screen's, unless turn.js has turned the page for an upright phone. Sizes are written
+   calc(N * var(--vw)) and size queries @container page, never vw/vh or size @media, so they follow the page when it's turned. */
+:root {
+  --vw: 1vw;
+  --vh: 1vh;
+  --dvh: 1dvh;
+  --vmax: 1vmax;
+}
+
+body {
+  container: page / size;
+}
+
+/* The containment above keeps the body's ground from spreading behind it; this is what any sliver round the page shows (Dec 14:
+   a white line along a turned phone's top). */
+html {
+  background: #17181b;
+  /* Dark already: browsers that force a dark mode on pages (and lighten every dark edge doing it) leave a dark page alone. */
+  color-scheme: dark;
+}
+
+/* Samsung Internet only spares a page whose own sheets answer a dark theme. */
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
+}
+
+/* Turned: the page's width is the screen's height and its height the screen's width, in the screen's own exact units (a phone is
+   rarely a whole number of points wide, and a rounded size left a hairline uncovered). */
+:root.turned {
+  --rw: 100vw;
+  --vw: 1dvh;
+  --vh: 1vw;
+  --dvh: 1vw;
+  --vmax: 1vmax;
+}
+
+/* The safe areas turn with the page (Dec 14, Adrian: "tons of space above and less on the bottom"): held upright, the status bar and
+   the gesture bar are the turned page's sides, either way it's turned. */
+:root.turned {
+  --safe-l: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+  --safe-t: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+
+:root.turned body {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: calc(100 * var(--vw));
+  transform-origin: 0 0;
+  transform: translateX(var(--rw)) rotate(90deg);
+}
+
+/* Settings, Phone: held the other way, its top to the right. */
+:root.turned.flip body {
+  transform: translateY(100dvh) rotate(-90deg);
+}
+
 body {
   margin: 0;
   -webkit-user-select: none;
   user-select: none;
-  height: 100dvh;
+  height: calc(100 * var(--dvh));
   overflow: hidden;
   background: linear-gradient(#2a2c31, #17181b);
   color: var(--text);
@@ -541,7 +602,7 @@ body[data-screen='wait'] #hud {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  max-width: calc(100vw - 24px);
+  max-width: calc(calc(100 * var(--vw)) - 24px);
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -566,10 +627,10 @@ body[data-screen='wait'] #hud {
   font-family: var(--title);
   font-style: italic;
   font-weight: 700;
-  font-size: clamp(34px, 7vw, 104px);
+  font-size: clamp(34px, calc(7 * var(--vw)), 104px);
   line-height: 1.1;
   color: #f2e6c4;
-  -webkit-text-stroke: clamp(4px, 0.55vw, 7px) #050505;
+  -webkit-text-stroke: clamp(4px, calc(0.55 * var(--vw)), 7px) #050505;
   paint-order: stroke fill;
 }
 
@@ -583,7 +644,7 @@ body[data-screen='wait'] #hud {
 
 #banner.call {
   top: 20%;
-  font-size: clamp(24px, 4.6vw, 56px);
+  font-size: clamp(24px, calc(4.6 * var(--vw)), 56px);
 }
 
 #banner.lose {
@@ -743,7 +804,7 @@ body.hud-in #area-tag,
 }
 
 #bc-tag {
-  font: 800 clamp(10px, 1.5vw, 14px) / 1.4 Sora, system-ui, sans-serif;
+  font: 800 clamp(10px, calc(1.5 * var(--vw)), 14px) / 1.4 Sora, system-ui, sans-serif;
   letter-spacing: 0.3em;
   color: #e86452;
 }
@@ -752,16 +813,16 @@ body.hud-in #area-tag,
   font-family: var(--title);
   font-style: italic;
   font-weight: 900;
-  font-size: clamp(40px, 8vw, 92px);
+  font-size: clamp(40px, calc(8 * var(--vw)), 92px);
   line-height: 1;
   color: var(--gold);
-  -webkit-text-stroke: clamp(4px, 0.7vw, 8px) var(--ink);
+  -webkit-text-stroke: clamp(4px, calc(0.7 * var(--vw)), 8px) var(--ink);
   paint-order: stroke fill;
   text-shadow: 0 5px 0 var(--ink);
 }
 
 #bc-title {
-  font: italic 800 clamp(13px, 2vw, 22px) / 1.3 Sora, system-ui, sans-serif;
+  font: italic 800 clamp(13px, calc(2 * var(--vw)), 22px) / 1.3 Sora, system-ui, sans-serif;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--cream);
@@ -1570,7 +1631,7 @@ body:not([data-screen='play']) #feed {
 }
 
 #results-title {
-  font-size: clamp(36px, 7vw, 76px);
+  font-size: clamp(36px, calc(7 * var(--vw)), 76px);
   line-height: 1;
 }
 
@@ -1692,7 +1753,7 @@ body:not([data-screen='play']) #feed {
 }
 
 #end-title {
-  font-size: clamp(26px, 4.4vw, 44px);
+  font-size: clamp(26px, calc(4.4 * var(--vw)), 44px);
   line-height: 1.05;
   -webkit-text-stroke-width: 5px;
 }
@@ -1711,7 +1772,7 @@ body:not([data-screen='play']) #feed {
 }
 
 /* Phone (Adrian, Nov 6): only as wide as its words need, in the middle of the screen. */
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   .end-panel {
     width: auto;
     max-width: min(100%, 460px);
@@ -1775,7 +1836,7 @@ body:not([data-screen='play']) #feed {
 }
 
 #card-title {
-  font-size: clamp(22px, 3.6vw, 32px);
+  font-size: clamp(22px, calc(3.6 * var(--vw)), 32px);
   line-height: 1.05;
   -webkit-text-stroke-width: 4px;
 }
@@ -1818,7 +1879,7 @@ body:not([data-screen='play']) #feed {
   margin-top: 2px;
 }
 
-@media (max-height: 430px) {
+@container page (max-height: 430px) {
   #card {
     padding-top: max(48px, var(--safe-t));
   }
@@ -1839,7 +1900,7 @@ body:not([data-screen='play']) #feed {
   left: 50%;
   transform: translateX(-50%);
   padding: 8px 18px;
-  font-size: clamp(14px, 2.6vh, 20px);
+  font-size: clamp(14px, calc(2.6 * var(--vh)), 20px);
   font-weight: 800;
   white-space: nowrap;
   color: var(--cream);
@@ -1939,7 +2000,7 @@ body[data-screen='map'] #trail {
 
 .trail-region {
   position: absolute;
-  top: clamp(46px, 17vh, 150px);
+  top: clamp(46px, calc(17 * var(--vh)), 150px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -1953,7 +2014,7 @@ body[data-screen='map'] #trail {
   font-family: var(--title);
   font-style: italic;
   font-weight: 900;
-  font-size: clamp(17px, 4vh, 36px);
+  font-size: clamp(17px, calc(4 * var(--vh)), 36px);
   line-height: 1.1;
   color: var(--cream);
   -webkit-text-stroke: 5px var(--ink);
@@ -1963,7 +2024,7 @@ body[data-screen='map'] #trail {
 
 .trail-region small {
   font-weight: 800;
-  font-size: clamp(9.5px, 1.5vh, 13px);
+  font-size: clamp(9.5px, calc(1.5 * var(--vh)), 13px);
   letter-spacing: 0.08em;
   color: var(--gold);
   -webkit-text-stroke: 3px var(--ink);
@@ -2040,7 +2101,7 @@ body[data-screen='map'] #trail {
 }
 
 .trail-top .title {
-  font-size: clamp(20px, 5.4vh, 38px);
+  font-size: clamp(20px, calc(5.4 * var(--vh)), 38px);
   -webkit-text-stroke-width: 5px;
   pointer-events: none;
 }
@@ -2097,8 +2158,8 @@ body[data-screen='map'] #trail {
 .list-slot {
   position: relative;
   flex: none;
-  width: clamp(26px, 5vh, 44px);
-  height: clamp(26px, 5vh, 44px);
+  width: clamp(26px, calc(5 * var(--vh)), 44px);
+  height: clamp(26px, calc(5 * var(--vh)), 44px);
   padding: 0;
   cursor: pointer;
   overflow: hidden;
@@ -2188,7 +2249,7 @@ body[data-screen='map'] #trail {
 
 #trail-info {
   left: max(10px, var(--safe-l));
-  width: min(44vw, 460px);
+  width: min(calc(44 * var(--vw)), 460px);
   padding: 10px 16px 12px;
 }
 
@@ -2197,7 +2258,7 @@ body[data-screen='map'] #trail {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: clamp(10px, 1.6vh, 13px);
+  font-size: clamp(10px, calc(1.6 * var(--vh)), 13px);
   font-weight: 800;
   color: var(--muted);
 }
@@ -2238,14 +2299,14 @@ body[data-screen='map'] #trail {
   margin: 3px 0 0;
   font-style: italic;
   font-weight: 800;
-  font-size: clamp(17px, 3.2vh, 28px);
+  font-size: clamp(17px, calc(3.2 * var(--vh)), 28px);
   line-height: 1.15;
   color: var(--gold);
 }
 
 #trail-text {
   margin: 3px 0 0;
-  font-size: clamp(11px, 1.9vh, 14.5px);
+  font-size: clamp(11px, calc(1.9 * var(--vh)), 14.5px);
   line-height: 1.35;
   color: var(--text);
 }
@@ -2263,7 +2324,7 @@ body[data-screen='map'] #trail {
 
 #trail-facts .well {
   padding: 1px 8px;
-  font-size: clamp(10px, 1.5vh, 12.5px);
+  font-size: clamp(10px, calc(1.5 * var(--vh)), 12.5px);
   font-weight: 600;
   white-space: nowrap;
   color: var(--cream);
@@ -2280,8 +2341,8 @@ body[data-screen='map'] #trail {
 
 #trail-who {
   flex: none;
-  width: clamp(48px, 10vh, 84px);
-  height: clamp(48px, 10vh, 84px);
+  width: clamp(48px, calc(10 * var(--vh)), 84px);
+  height: clamp(48px, calc(10 * var(--vh)), 84px);
   overflow: hidden;
   background: linear-gradient(var(--tone-deep, #4a463a), #1f1c16);
 }
@@ -2300,7 +2361,7 @@ body[data-screen='map'] #trail {
 }
 
 #trail-who-label {
-  font-size: clamp(9.5px, 1.5vh, 12.5px);
+  font-size: clamp(9.5px, calc(1.5 * var(--vh)), 12.5px);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -2308,7 +2369,7 @@ body[data-screen='map'] #trail {
 }
 
 #trail-who-name {
-  font-size: clamp(12.5px, 2vh, 16px);
+  font-size: clamp(12.5px, calc(2 * var(--vh)), 16px);
   font-weight: 800;
   line-height: 1.2;
   color: var(--cream);
@@ -2316,9 +2377,9 @@ body[data-screen='map'] #trail {
 
 #trail-go {
   flex: none;
-  min-width: clamp(104px, 18vh, 170px);
-  padding: clamp(10px, 2vh, 16px) 22px;
-  font-size: clamp(16px, 2.6vh, 22px);
+  min-width: clamp(104px, calc(18 * var(--vh)), 170px);
+  padding: clamp(10px, calc(2 * var(--vh)), 16px) 22px;
+  font-size: clamp(16px, calc(2.6 * var(--vh)), 22px);
 }
 
 #trail-go:disabled {
@@ -2374,7 +2435,7 @@ body[data-screen='map'] #name-box {
 }
 
 .name-panel .title {
-  font-size: clamp(22px, 5vh, 34px);
+  font-size: clamp(22px, calc(5 * var(--vh)), 34px);
   -webkit-text-stroke-width: 5px;
   text-shadow: 0 3px 0 var(--ink);
 }
@@ -2534,7 +2595,7 @@ body.scene-play[data-screen='scene'] #scene-skip {
 }
 
 .skip-panel .title {
-  font-size: clamp(22px, 4.6vh, 32px);
+  font-size: clamp(22px, calc(4.6 * var(--vh)), 32px);
   -webkit-text-stroke-width: 4px;
 }
 
@@ -2593,9 +2654,9 @@ body[data-screen='scene'] #banner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(8px, 2vh, 18px);
+  gap: clamp(8px, calc(2 * var(--vh)), 18px);
   width: min(100%, 920px);
-  padding: clamp(10px, 2.6vh, 24px) clamp(12px, 3vw, 28px);
+  padding: clamp(10px, calc(2.6 * var(--vh)), 24px) clamp(12px, calc(3 * var(--vw)), 28px);
   border-width: 3px;
   box-shadow:
     inset 0 1px 0 rgba(255, 241, 184, 0.5),
@@ -2605,7 +2666,7 @@ body[data-screen='scene'] #banner {
 }
 
 .diff-panel .title {
-  font-size: clamp(20px, 5vh, 36px);
+  font-size: clamp(20px, calc(5 * var(--vh)), 36px);
   -webkit-text-stroke-width: 5px;
   text-shadow: 0 3px 0 var(--ink);
 }
@@ -2613,7 +2674,7 @@ body[data-screen='scene'] #banner {
 #diff-cards {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: clamp(8px, 1.6vw, 16px);
+  gap: clamp(8px, calc(1.6 * var(--vw)), 16px);
   width: 100%;
 }
 
@@ -2623,8 +2684,8 @@ body[data-screen='scene'] #banner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(3px, 1vh, 8px);
-  padding: clamp(8px, 2.4vh, 20px) clamp(8px, 1.4vw, 16px);
+  gap: clamp(3px, calc(1 * var(--vh)), 8px);
+  padding: clamp(8px, calc(2.4 * var(--vh)), 20px) clamp(8px, calc(1.4 * var(--vw)), 16px);
   text-align: center;
   color: var(--text);
   cursor: pointer;
@@ -2660,33 +2721,33 @@ body[data-screen='scene'] #banner {
 }
 
 .diff-medal {
-  width: clamp(40px, 11vh, 84px);
-  height: clamp(40px, 11vh, 84px);
+  width: clamp(40px, calc(11 * var(--vh)), 84px);
+  height: clamp(40px, calc(11 * var(--vh)), 84px);
 }
 
 .diff-card b {
   font-family: var(--title);
   font-style: italic;
   font-weight: 900;
-  font-size: clamp(18px, 3.6vh, 28px);
+  font-size: clamp(18px, calc(3.6 * var(--vh)), 28px);
   line-height: 1.1;
   color: var(--cream);
 }
 
 .diff-blurb {
   flex: 1;
-  font-size: clamp(11px, 1.9vh, 14px);
+  font-size: clamp(11px, calc(1.9 * var(--vh)), 14px);
   line-height: 1.35;
 }
 
 .diff-card small {
-  font-size: clamp(10px, 1.6vh, 12.5px);
+  font-size: clamp(10px, calc(1.6 * var(--vh)), 12.5px);
   font-weight: 800;
   color: var(--muted);
 }
 
 /* Phone (Adrian, Nov 6): a smaller window in the middle, with the cards' words a size down. */
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   .diff-panel {
     width: min(100%, 640px);
     padding: 10px 14px 12px;
@@ -2720,7 +2781,7 @@ body[data-screen='scene'] #banner {
 
 .diff-note {
   margin: 0;
-  font-size: clamp(11px, 1.8vh, 13.5px);
+  font-size: clamp(11px, calc(1.8 * var(--vh)), 13.5px);
   text-align: center;
   color: var(--muted);
 }
@@ -2768,7 +2829,7 @@ body[data-screen='scene'] #banner {
 }
 
 .squad-head .title {
-  font-size: clamp(20px, 4.6vh, 34px);
+  font-size: clamp(20px, calc(4.6 * var(--vh)), 34px);
   -webkit-text-stroke-width: 5px;
   text-shadow: 0 3px 0 var(--ink);
 }
@@ -2854,7 +2915,7 @@ body[data-screen='scene'] #banner {
 .squad-fighter canvas {
   display: block;
   width: 100%;
-  height: clamp(84px, 24vh, 190px);
+  height: clamp(84px, calc(24 * var(--vh)), 190px);
   object-fit: contain;
 }
 
@@ -2865,7 +2926,7 @@ body[data-screen='scene'] #banner {
 .squad-fighter figcaption {
   padding: 3px 4px 5px;
   overflow: hidden;
-  font-size: clamp(10.5px, 1.9vh, 14px);
+  font-size: clamp(10.5px, calc(1.9 * var(--vh)), 14px);
   font-weight: 800;
   text-align: center;
   white-space: nowrap;
@@ -2882,7 +2943,7 @@ body[data-screen='scene'] #banner {
   transform: translate(-50%, -50%);
   font-family: Sora, system-ui, sans-serif;
   font-weight: 800;
-  font-size: clamp(22px, 5vh, 40px);
+  font-size: clamp(22px, calc(5 * var(--vh)), 40px);
   -webkit-text-stroke-width: 6px;
   pointer-events: none;
 }
@@ -2905,13 +2966,13 @@ body[data-screen='scene'] #banner {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: clamp(12.5px, 2.2vh, 16px);
+  font-size: clamp(12.5px, calc(2.2 * var(--vh)), 16px);
   font-weight: 800;
   color: var(--cream);
 }
 
 #squad-text {
-  font-size: clamp(11px, 1.9vh, 14px);
+  font-size: clamp(11px, calc(1.9 * var(--vh)), 14px);
   line-height: 1.4;
   color: #e8e0cf;
 }
@@ -2919,7 +2980,7 @@ body[data-screen='scene'] #banner {
 #squad-cd {
   align-self: flex-start;
   padding: 1px 8px;
-  font-size: clamp(10px, 1.6vh, 12px);
+  font-size: clamp(10px, calc(1.6 * var(--vh)), 12px);
   font-weight: 600;
   color: var(--cream);
   border: 2px solid var(--ink);
@@ -2930,12 +2991,12 @@ body[data-screen='scene'] #banner {
 
 #squad-go {
   flex: none;
-  padding: clamp(9px, 2vh, 15px) 22px;
-  font-size: clamp(15px, 2.6vh, 20px);
+  padding: clamp(9px, calc(2 * var(--vh)), 15px) 22px;
+  font-size: clamp(15px, calc(2.6 * var(--vh)), 20px);
 }
 
 /* A phone on its side: one row up top, and every box as low and small as it can read. */
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   .trail-top {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
@@ -2962,7 +3023,7 @@ body[data-screen='scene'] #banner {
   }
 
   #trail-info {
-    width: min(47vw, 400px);
+    width: min(calc(47 * var(--vw)), 400px);
     padding: 6px 11px 7px;
     border-radius: 13px;
   }
@@ -3018,7 +3079,7 @@ body[data-screen='scene'] #banner {
   }
 
   .squad-fighter canvas {
-    height: clamp(64px, 22vh, 104px);
+    height: clamp(64px, calc(22 * var(--vh)), 104px);
   }
 
   #squad-go {
@@ -3048,19 +3109,19 @@ body[data-screen='scene'] #banner {
 /* A menu down the left, and the live fight is the rest of the screen. */
 #home {
   align-items: flex-start;
-  padding-left: max(clamp(18px, 4vw, 64px), var(--safe-l));
+  padding-left: max(clamp(18px, calc(4 * var(--vw)), 64px), var(--safe-l));
   background: linear-gradient(90deg, rgba(8, 7, 5, 0.86), rgba(8, 7, 5, 0.6) 30%, rgba(8, 7, 5, 0) 58%);
 }
 
 .home-side {
-  width: clamp(290px, 31vw, 430px);
+  width: clamp(290px, calc(31 * var(--vw)), 430px);
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 1.6vh, 14px);
+  gap: clamp(6px, calc(1.6 * var(--vh)), 14px);
 }
 
 .logo {
-  font-size: clamp(46px, 11vh, 88px);
+  font-size: clamp(46px, calc(11 * var(--vh)), 88px);
   line-height: 1;
   -webkit-text-stroke-width: 9px;
   text-shadow: 0 7px 0 var(--ink);
@@ -3070,7 +3131,7 @@ body[data-screen='scene'] #banner {
 #practice-setup {
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 1.4vh, 12px);
+  gap: clamp(6px, calc(1.4 * var(--vh)), 12px);
   width: 100%;
 }
 
@@ -3078,7 +3139,7 @@ body[data-screen='scene'] #banner {
   width: 100%;
   display: flex;
   align-items: center;
-  padding: clamp(7px, 1.7vh, 15px) clamp(14px, 1.6vw, 22px);
+  padding: clamp(7px, calc(1.7 * var(--vh)), 15px) clamp(14px, calc(1.6 * var(--vw)), 22px);
   text-align: left;
   border-radius: 15px;
 }
@@ -3098,13 +3159,13 @@ body[data-screen='scene'] #banner {
   font-family: var(--title);
   font-style: italic;
   font-weight: 900;
-  font-size: clamp(18px, 3.5vh, 27px);
+  font-size: clamp(18px, calc(3.5 * var(--vh)), 27px);
   line-height: 1.15;
 }
 
 .home-key small {
   overflow: hidden;
-  font-size: clamp(10.5px, 1.8vh, 13.5px);
+  font-size: clamp(10.5px, calc(1.8 * var(--vh)), 13.5px);
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -3154,7 +3215,7 @@ body[data-screen='scene'] #banner {
 
 .tagline {
   margin: 0;
-  font-size: clamp(11.5px, 1.9vh, 14.5px);
+  font-size: clamp(11.5px, calc(1.9 * var(--vh)), 14.5px);
   color: var(--text);
 }
 
@@ -3182,7 +3243,7 @@ body[data-screen='scene'] #banner {
 
 #join-code {
   width: 100%;
-  padding: clamp(6px, 1.3vh, 10px) 12px;
+  padding: clamp(6px, calc(1.3 * var(--vh)), 10px) 12px;
   border: 0;
   background: transparent;
   color: var(--cream);
@@ -3213,8 +3274,8 @@ body[data-screen='scene'] #banner {
   display: none;
 }
 
-@media (orientation: portrait) {
-  :where(:root.touch) #rotate {
+@media all {
+  :where(:root.touch.gated) #rotate {
     position: fixed;
     z-index: 100;
     inset: 0;
@@ -3228,19 +3289,19 @@ body[data-screen='scene'] #banner {
     background: linear-gradient(#2a2c31, #17181b);
   }
 
-  :where(:root.touch) #rotate p {
+  :where(:root.touch.gated) #rotate p {
     margin: 0;
     color: var(--muted);
   }
 
-  :where(:root.touch) .rotate-title {
+  :where(:root.touch.gated) .rotate-title {
     font-size: 30px;
     line-height: 1.1;
     -webkit-text-stroke-width: 5px;
     text-shadow: 0 3px 0 var(--ink);
   }
 
-  :where(:root.touch) .rotate-phone {
+  :where(:root.touch.gated) .rotate-phone {
     width: 56px;
     height: 96px;
     border: 4px solid var(--gold);
@@ -3499,7 +3560,7 @@ body[data-screen='scene'] #banner {
 }
 
 /* Short screens, like a phone on its side: details beside a compact roster, nothing scrolls unless it must. */
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   #hud {
     top: calc(5px + var(--safe-t));
   }
@@ -3861,7 +3922,7 @@ body[data-screen='scene'] #banner {
 }
 
 /* A short phone screen has no room for the rule under the difficulty title. */
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   .diff-panel .title::after {
     display: none;
   }
@@ -4162,7 +4223,7 @@ body[data-screen='scene'] #banner {
   font: 800 12px/1 Sora, system-ui, sans-serif;
 }
 
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
 
   .gear-tile {
     padding: 1px;
@@ -4259,7 +4320,7 @@ body[data-screen='scene'] #banner {
   height: 26px;
 }
 
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   #squad-roster {
     gap: 5px;
     padding: 6px;
@@ -4428,7 +4489,7 @@ body[data-screen='scene'] #banner {
 #found-title,
 #lesson-title {
   margin: 0;
-  font-size: clamp(24px, 4.4vh, 34px);
+  font-size: clamp(24px, calc(4.4 * var(--vh)), 34px);
 }
 
 #lesson-text {
@@ -4457,7 +4518,7 @@ body[data-screen='scene'] #banner {
   background: var(--gold);
 }
 
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   .lesson-panel {
     gap: 8px;
     padding: 16px 20px 14px;
@@ -4834,13 +4895,13 @@ body.cinema #area-tag {
   }
 }
 
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   :where(:root.touch) #corner {
     top: calc(40px + var(--safe-t));
   }
 }
 
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   .lives i,
   .plate.mine .lives i {
     width: 12px;
@@ -4867,7 +4928,7 @@ body.cinema #area-tag {
     inset 0 3px 6px rgba(0, 0, 0, 0.55);
 }
 
-@media (max-height: 520px) {
+@container page (max-height: 520px) {
   #squad-tabs .tab {
     padding: 2px 10px;
     font-size: 11px;
@@ -4897,7 +4958,7 @@ body.cinema #area-tag {
 .levels-head .title {
   flex: 1;
   margin: 0;
-  font-size: clamp(22px, 4.6vh, 30px);
+  font-size: clamp(22px, calc(4.6 * var(--vh)), 30px);
 }
 
 .levels-note {
@@ -5103,10 +5164,10 @@ body.cinema #area-tag {
 }
 .nb-board {
   position: relative;
-  width: min(94vw, 1120px, 142vh);
+  width: min(calc(94 * var(--vw)), 1120px, calc(142 * var(--vh)));
   aspect-ratio: 1.62;
   container-type: inline-size;
-  margin-top: 3.5vh;
+  margin-top: calc(3.5 * var(--vh));
   filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6));
 }
 /* The shingled hood over it. */
@@ -5548,7 +5609,7 @@ body.cinema #area-tag {
 }
 .fg-plaque {
   position: relative;
-  width: min(94vw, 1100px, 160vh);
+  width: min(calc(94 * var(--vw)), 1100px, calc(160 * var(--vh)));
   aspect-ratio: 1.78;
   container-type: inline-size;
   display: grid;
@@ -6952,8 +7013,8 @@ body.bag-dark :is(#squad, #prefight) {
 }
 
 .settings-panel {
-  width: min(880px, 94vw);
-  max-height: 90vh;
+  width: min(880px, calc(94 * var(--vw)));
+  max-height: calc(90 * var(--vh));
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -7181,7 +7242,7 @@ kbd.pad {
   justify-content: center;
   gap: 10px 14px;
   width: max-content;
-  max-width: 94vw;
+  max-width: calc(94 * var(--vw));
   padding: 10px 14px;
   font-size: 13px;
 }
