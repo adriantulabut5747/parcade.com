@@ -1,6 +1,6 @@
 // The maps: each one's background, platforms and moving hazard. No game rules here.
 // The platforms never move; a wider screen only shows more of the world around them.
-import { BELL_LOFT, BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
+import { BELL_LOFT, BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, ROSE_WINDOW, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
 import { drawRuneChest } from './runes.js';
 import { babySprite } from './little.js';
 export { babySprite, paintBaby } from './little.js';
@@ -1272,7 +1272,7 @@ export function bakeArena(view, q, map = 0, bare = false) {
     // Tether's PvP map, The Bell Loft in 2.5D (Dec 14): Greenwood's floors in her burnt bell tower (belloft.js, handed in by client.js).
     BAKES[map](g, view, left, top, wide, tall, bare);
   } else if (map !== 7 && BAKES[map]) {
-    // Dec 13: a map whose whole picture is handed in (Seedea's Tide Steps, tidesteps.js).
+    // Dec 13: a map whose whole picture is handed in (Seedea's Tide Steps, tidesteps.js; Dec 14, Vesper's Rose Window, rosewindow.js).
     BAKES[map](g, view, left, top, wide, tall, bare);
   } else if (map === 7) {
     dawnBackdrop(g, view, r, left, top, wide, tall, view.l + view.w * SUN_ACROSS);
@@ -15636,6 +15636,8 @@ THEMES[BRUTE_MAP] = SUMMIT_THEME;
 // Seedea's Tide Steps (Dec 13), by name: the open sea at moonrise under the causeway, a slow swell, moonlight on its rim, pale motes.
 const TIDE_MAP = MAPS.findIndex((m) => m.name === 'The Tide Steps');
 THEMES[TIDE_MAP] = { calm: 0.8, stops: ['#3f8a92', '#1f5562', '#0c2a36', '#041219'], rim: '#dff2f0', crust: 'rgba(230,245,240,.12)', bubble: '#a8d8dc', heat: '90,150,170', mote: '#f4ecc8' };
+// Vesper's Rose Window (Dec 14): no lava or water under it, only the night over the city (rosewindow.js draws all of it).
+THEMES[ROSE_WINDOW] = { pit: true, stops: ['#1e2731', '#111820', '#090c12', '#040506'], rim: '#e9dcc0', crust: 'rgba(233,220,192,.06)', bubble: '#8d8577', heat: '110,110,120', mote: '#e9dcc0' };
 
 let theme = THEMES[0];
 let waterTown = null;

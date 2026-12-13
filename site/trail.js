@@ -15,6 +15,7 @@ import { KIT } from './art.js';
 import { mechPortrait } from './mech.js';
 import { cardFlip, drawStance, fillBossCard, idleYou, rankLine } from './bosscard.js';
 import { drawShopCard } from './shopcard.js';
+import { paintEventCard } from './rosewindow.js';
 import { runBackRoom } from './backroom.js';
 import { frameEl, frameOf } from './frames.js';
 
@@ -996,7 +997,7 @@ const COIN_ICON ='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy
 
 // tools: the client's portrait(), hero list and what to do on Play or on choosing the gear for L.
 export function createTrail(tools) {
-  const { $, portrait, HEROES, toneOf, gunFor, DIFFICULTIES, onDiff, onBrowse, onPlay, onGear, onWear, onRune } = tools;
+  const { $, portrait, HEROES, toneOf, gunFor, DIFFICULTIES, onDiff, onBrowse, onPlay, onGear, onWear, onRune, onEvent } = tools;
   // The Boss (Area 2) isn't one of the heroes.
   const heroOf = (h) => (h !== MAFIA && HEROES[h]) || BOSS_INFO;
   const map = layout();
@@ -1374,6 +1375,7 @@ export function createTrail(tools) {
     if (save && c.getClientRects().length) idleYou(c);
     drawNext();
     drawShopCard($('hub-shop-card'));
+    drawEventCard();
   };
   // The next fight's card over Play on a PC (Dec 12, his pick, kept off the middle so the fight behind shows): the boss on his lit
   // stage, a road's still, or the chapter done. Drawn when it shows (fillBossCard sizes to the box).
@@ -1573,6 +1575,70 @@ export function createTrail(tools) {
   };
   $('shop-back').addEventListener('click', closeShop);
   shop.addEventListener('click', (e) => e.target === shop && closeShop());
+
+  // ---------- The event under the shop (Dec 14; vesper.js): Vesper, the Moth Queen. Its own level, kept apart from the campaign's ----------
+  // Any level, as often as you like; the rewards for beating her come later (docs/vesper.md). Layout and words mine.
+  const EVENT_DIFF = 'parcade-event-diff';
+  const ev = $('vesper-event');
+  let evFrom = null;
+  let evPick = null;
+  try {
+    evPick = localStorage.getItem(EVENT_DIFF);
+  } catch {}
+  for (const [tier, d] of Object.entries(DIFFICULTIES)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `event-level medal-${tier}`;
+    b.dataset.diff = tier;
+    b.setAttribute('role', 'radio');
+    b.append(Object.assign(document.createElement('i'), { className: 'lb-gem' }), Object.assign(document.createElement('b'), { textContent: d.label }));
+    b.addEventListener('click', () => (evPick === tier ? goEvent() : pickEvent(tier)));
+    $('event-levels').append(b);
+  }
+  function pickEvent(tier) {
+    evPick = DIFFICULTIES[tier] ? tier : 'medium';
+    for (const b of $('event-levels').children) {
+      b.classList.toggle('picked', b.dataset.diff === evPick);
+      b.setAttribute('aria-checked', b.dataset.diff === evPick);
+    }
+    $('event-go').textContent = `Fight on ${DIFFICULTIES[evPick].label}`;
+  }
+  const openEvent = (e) => {
+    evFrom = e?.currentTarget ?? $('hub-event-card');
+    pickEvent(evPick ?? save?.diff ?? 'medium');
+    setBehind(true);
+    ev.hidden = false;
+    $('event-go').focus({ preventScroll: true });
+  };
+  const closeEvent = (back = true) => {
+    ev.hidden = true;
+    setBehind(false);
+    if (back) evFrom?.focus({ preventScroll: true });
+  };
+  function goEvent() {
+    try {
+      localStorage.setItem(EVENT_DIFF, evPick);
+    } catch {}
+    closeEvent(false);
+    onEvent?.(evPick);
+  }
+  $('hub-event').addEventListener('click', openEvent);
+  $('hub-event-card').addEventListener('click', openEvent);
+  $('event-back').addEventListener('click', () => closeEvent());
+  $('event-go').addEventListener('click', goEvent);
+  ev.addEventListener('click', (e) => e.target === ev && closeEvent());
+  // Its picture, painted when it shows at a new size.
+  function drawEventCard() {
+    const c = $('hub-event-card').querySelector('.hub-event-art');
+    if (!c || !c.getClientRects().length) return;
+    const r = c.getBoundingClientRect();
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width * dpr));
+    const h = Math.max(1, Math.round(r.height * dpr));
+    if (c.width === w && c.height === h) return;
+    Object.assign(c, { width: w, height: h });
+    paintEventCard(c);
+  }
 
   // ---------- News (Dec 11, his pick; news.js): one item at a time, the next every 8 s unless you're on it; a dot until the newest is seen ----------
   // Dec 12 (his): the news comes from Supabase's news table (schema.sql: add a row, no upload); news.js until it answers, or offline.
@@ -2674,6 +2740,11 @@ export function createTrail(tools) {
       lockedL = lock;
       document.body.append(squad);
       openSquad();
+    },
+    // The event's panel (Vesper), back out of her fight: its levels, the one you played picked.
+    event() {
+      title.hidden = true;
+      openEvent();
     },
     // E or the Bag button: look at your gear and swap what's on K or L.
     bag() {

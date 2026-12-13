@@ -8468,7 +8468,7 @@ body[data-screen='map'] #trail.hub:not([hidden]) {
    still showing through their dim backing: the pre-fight's own foot sat over the areas' foot, so a ghost "The Boss", the K / L keycaps
    and a grey Fight peeked round its buttons. The home's top bar and middle now step out while one is open; the fight behind still
    shows, dimmed. Mine. */
-#trail.hub:has(> :is(#prefight, #pf-pop, #diff, #pcard, #shop-soon, #name-box):not([hidden])) > :is(.hub-top, .hub-mid) {
+#trail.hub:has(> :is(#prefight, #pf-pop, #diff, #pcard, #shop-soon, #vesper-event, #name-box):not([hidden])) > :is(.hub-top, .hub-mid) {
   visibility: hidden;
 }
 
@@ -9037,7 +9037,7 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
    draws every frame), each box wears a thin pale line just outside its ink edge and a deep shadow, so its edge reads at a glance. Play's
    areas grow to 1440 x 790 (Chapter 2 with them), the still inside them sits under a heavier ink wash and their words carry a shadow. ===== */
 #trail.hub[data-pane] .hub-dim,
-:is(#settings, #account, #diff, #name-box, #pf-pop, #squad, #squad.loadout, #prefight, #pcard, #shop-soon):not([hidden]) {
+:is(#settings, #account, #diff, #name-box, #pf-pop, #squad, #squad.loadout, #prefight, #pcard, #shop-soon, #vesper-event):not([hidden]) {
   background: rgba(5, 5, 6, 0.9);
 }
 
@@ -9053,7 +9053,8 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
     #squad .squad-panel,
     #squad.loadout .squad-panel,
     #prefight .ink-card,
-    #shop-soon .shop-panel
+    #shop-soon .shop-panel,
+    #vesper-event .event-panel
   ) {
   box-shadow:
     0 0 0 1.5px rgba(255, 241, 184, 0.22),
@@ -12196,4 +12197,216 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 #squad .slot-ask .squad-slot:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* ===================== Dec 14: the event under the shop (vesper.js). On a PC its card sits under the shop's in .hub-cards, shorter,
+   her cathedral painted behind (rosewindow.js `paintEventCard`); a phone has the chip by the shop's. The overlay is the shop's panel
+   with the five levels as one row of gems and Fight. Numbers mine, unseen. ===================== */
+#trail.hub .hub-event-card {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-event-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 350 / 110;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: calc(14 * var(--u));
+  background: #16191c;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 1px 0 rgba(255, 241, 184, 0.1);
+  color: var(--ink-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] .hub-event-card:hover {
+  border-color: #3a3226;
+}
+
+#trail.hub .hub-event-card:focus-visible {
+  outline: none;
+  border-color: var(--ink-cream);
+}
+
+#trail.hub .hub-event-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#trail.hub .hub-event-words {
+  position: absolute;
+  left: calc(16 * var(--u));
+  bottom: calc(12 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(4 * var(--u));
+  max-width: 52%;
+}
+
+#trail.hub .hub-event-tag {
+  padding: calc(3 * var(--u)) calc(8 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(5 * var(--u));
+  background: var(--ink-gold);
+  color: var(--ink-pan);
+  font: 800 max(10px, calc(11 * var(--u))) / 1 Sora, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#trail.hub .hub-event-words b {
+  font: italic 800 calc(26 * var(--u)) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+#trail.hub .hub-event-words > span {
+  font: 600 max(12px, calc(13 * var(--u))) / 1.25 Sora, sans-serif;
+  color: var(--ink-dim);
+  text-shadow: 0 1px 0 var(--ink);
+}
+
+:root:not(.touch) #trail.hub[data-view='lobby'] #hub-event {
+  display: none;
+}
+
+:root.touch #trail.hub #hub-event svg {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--hk) - 12px);
+  height: calc(var(--hk) - 12px);
+  padding: calc(7 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background-color: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+  color: var(--ink-cream);
+}
+
+:root.touch #trail.hub .hub-meta > #hub-event {
+  padding: 0 calc(12 * var(--u)) 0 3px;
+}
+
+#vesper-event:not([hidden]) {
+  display: flex;
+  z-index: 12;
+  padding: var(--mt) var(--mr) var(--mb) var(--ml);
+  background: rgba(8, 7, 6, 0.86);
+}
+
+#vesper-event .event-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  width: calc(640 * var(--u));
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: calc(26 * var(--u)) calc(30 * var(--u));
+  text-align: center;
+}
+
+#vesper-event .event-stamp {
+  margin: 0;
+  padding: calc(5 * var(--u)) calc(12 * var(--u));
+  border: 2px solid var(--ink);
+  border-radius: calc(6 * var(--u));
+  background: var(--ink-gold);
+  color: var(--ink-pan);
+  font: 800 max(11px, calc(12 * var(--u))) / 1 Sora, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  rotate: -3deg;
+}
+
+#vesper-event .shop-title {
+  margin: 0;
+  font-size: calc(48 * var(--u));
+}
+
+#vesper-event .event-sub {
+  margin: calc(-8 * var(--u)) 0 0;
+  font: italic 700 max(13px, calc(16 * var(--u))) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-gold);
+  letter-spacing: 0.06em;
+}
+
+#vesper-event .shop-text {
+  margin: 0;
+  font: 500 max(14px, calc(16 * var(--u))) / 1.4 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+#vesper-event .event-levels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: calc(8 * var(--u));
+  width: 100%;
+}
+
+#vesper-event .event-level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  padding: calc(10 * var(--u)) calc(6 * var(--u));
+  border: 2px solid #2c261d;
+  border-radius: calc(10 * var(--u));
+  background: var(--ink-pan2);
+  color: var(--ink-text);
+  cursor: pointer;
+}
+
+#vesper-event .event-level .lb-gem {
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+}
+
+#vesper-event .event-level b {
+  font: italic 800 max(13px, calc(16 * var(--u))) / 1 Tourney, Sora, sans-serif;
+  color: var(--ink-cream);
+}
+
+#vesper-event .event-level.picked {
+  background: #2a241b;
+  border-color: var(--ink-gold);
+  box-shadow: 0 3px 0 #8a6a1c;
+  transform: translateY(calc(-4 * var(--u)));
+}
+
+#vesper-event .event-level:focus-visible {
+  outline: 3px solid var(--ink-cream);
+  outline-offset: 3px;
+}
+
+#vesper-event .event-foot {
+  display: flex;
+  justify-content: center;
+}
+
+#vesper-event .event-note {
+  margin: 0;
+  font: 500 max(12px, calc(13 * var(--u))) Sora, sans-serif;
+  color: #a89e88;
+}
+
+:root.touch #vesper-event .event-panel {
+  gap: calc(6 * var(--u));
+  padding: calc(14 * var(--u)) calc(20 * var(--u));
+}
+
+:root.touch #vesper-event .shop-title {
+  font-size: calc(30 * var(--u));
+}
+
+:root.touch #vesper-event .shop-text {
+  display: none;
 }

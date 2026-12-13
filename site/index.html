@@ -417,6 +417,8 @@
           <button class="hub-chip hub-phone" type="button" data-show="board" aria-label="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-6h4v6M10 20V9h4v11M15 20v-8h4v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></button>
           <button id="trail-diff" class="hub-chip" type="button" aria-label="Difficulty"></button>
           <button id="hub-shop" class="hub-chip hub-shop" type="button" aria-label="Shop, coming soon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h32l-3 22H11z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M17 18c0-5 3-9 7-9s7 4 7 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" /><circle cx="24" cy="29" r="4" fill="currentColor" /></svg><span>Shop</span><small class="hub-soon">Soon</small></button>
+          <!-- Dec 14: the event under the shop (vesper.js): Vesper, the Moth Queen. A phone's chip; a PC has its card under the shop's. -->
+          <button id="hub-event" class="hub-chip hub-event" type="button" aria-label="Event: Vesper"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 14c-6-8-16-9-19-6s0 12 8 15c-6 2-8 8-5 11s9 0 16-8c7 8 13 11 16 8s1-9-5-11c8-3 11-12 8-15s-13-2-19 6z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" /><path d="M24 14v22" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" /></svg><span>Event</span></button>
           <!-- Ping and mail (Dec 12, Adrian): the game server's round trip, then your mail (hearts, who added you, news). -->
           <button id="hub-mail" class="hub-chip hub-sq" type="button" aria-label="Mail"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="11" width="36" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /><path d="M7 13l17 13 17-13" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" /></svg><i class="hub-dot" hidden></i></button>
           <button class="hub-chip hub-sq settings-open" type="button" aria-label="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 5h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" /><circle cx="24" cy="24" r="6" fill="none" stroke="currentColor" stroke-width="3.5" /></svg></button>
@@ -436,6 +438,11 @@
           <canvas class="hub-shop-art" aria-hidden="true"></canvas>
           <span class="hub-shop-wares" aria-hidden="true"></span>
           <span class="hub-shop-words"><small class="hub-soon">Coming soon</small><b>Shop</b><span>Clothes, gear and runes.</span></span>
+        </button>
+        <!-- Dec 14: the event under the shop: Vesper, the Moth Queen, on her cathedral roof (rosewindow.js paints the picture). -->
+        <button id="hub-event-card" class="hub-event-card" type="button" aria-label="Event: Vesper, the Moth Queen">
+          <canvas class="hub-event-art" aria-hidden="true"></canvas>
+          <span class="hub-event-words"><small class="hub-event-tag">Event</small><b>Vesper</b><span>The Moth Queen waits on the cathedral roof.</span></span>
         </button>
         <aside id="hub-news" class="hub-news" aria-label="News">
           <button id="hub-news-card" class="hub-news-card" type="button">
@@ -862,6 +869,20 @@
             <span class="shop-item"><i></i><b>Titles</b></span>
             <span class="shop-item"><i></i><b>Plinths</b></span>
           </div>
+        </div>
+      </section>
+
+      <!-- Dec 14: the event (vesper.js): Vesper on the Rose Window, one fight, any level, as often as you like. trail.js fills the levels. -->
+      <section id="vesper-event" class="overlay" role="dialog" aria-modal="true" aria-labelledby="vesper-title" hidden>
+        <div class="shop-panel event-panel box">
+          <button id="event-back" class="ink-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <p class="shop-stamp event-stamp">Event</p>
+          <h2 id="vesper-title" class="title shop-title">Vesper</h2>
+          <p class="event-sub">The Moth Queen</p>
+          <p class="shop-text">She waits on the cathedral roof with her lanterns lit. Break them to bring her down. Five lives each.</p>
+          <div id="event-levels" class="event-levels" role="radiogroup" aria-label="Difficulty"></div>
+          <div class="event-foot"><button id="event-go" class="key key-gold" type="button">Fight</button></div>
+          <p class="event-note">Unlimited tries.</p>
         </div>
       </section>
 

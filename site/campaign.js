@@ -3754,7 +3754,7 @@ export const unlockedHeroes = (done) => [...new Set([SNIPER, ...STOPS.slice(0, d
 export const ownedGear = (done) => unlockedHeroes(done).filter((h) => h !== SNIPER);
 // You, as a room sees you: the Sniper's look, `h1` on K only when it isn't his rifle, and L never the same as K (L wins: it's the road's lock).
 // lockL: a road's L wins over the same gear on K.
-const loadout = (l, k, lockL = false) => {
+export const loadout = (l, k, lockL = false) => {
   let h1 = k === undefined || k === null || k === SNIPER ? null : k;
   if (lockL && h1 === l) h1 = null;
   const h2 = l === undefined || l === null || l === (h1 ?? SNIPER) ? null : l;
