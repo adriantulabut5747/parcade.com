@@ -80,6 +80,8 @@ MAP_LOOK[MAPS.findIndex((m) => m.name === 'Bourbon’s Hall')] = { dust: '#7c7a6
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'Ken’s Rise')] = { dust: '#9a8a6a', water: true, splash: ['#f2f4ee', '#c4d6d4', '#4e6e70', '#1a2e30'] };
 // Area 1's brute (Nov 26): snow underfoot; a fall goes into Area 1's night cloud sea with a puff, as on its road.
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Broken Bridge')] = { dust: '#cfd8e8', mist: true, splash: NIGHT_FALL.splash, smoke: NIGHT_FALL.smoke };
+// Tether's Bell Loft (Dec 14): ash and soot underfoot; a fall goes into the coals with a spray of sparks.
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Bell Loft')] = { dust: '#8a7a68', splash: ['#ffd8a0', '#ffb060', '#d4541c', '#5a1a08'] };
 let look = MAP_LOOK[0];
 // A map without its own entry borrows the first one's, rather than breaking every effect (Rods' grotto once had none, and every landing threw).
 // Dec 5 (Adrian: "why is there a shark here"): Rods' shark is his fight's only; Areas 13-14's roads run on his map without it.

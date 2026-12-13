@@ -740,6 +740,24 @@ export const MAPS = [
       { x: 330, y: BRIDGE_Y - 75, w: 300 },
     ],
   },
+  {
+    // PvP, Tether's (Dec 14, Adrian: Greenwood's layout on purpose, his call over "a new map can't reuse an old layout"; Tether, The
+    // Bell Loft, 2.5D, nothing floating). A burnt bell tower: the belfry deck split by the fire below, stub-wall sills, the beams on
+    // their posts, his web across the shaft (the `free` row: a fresh Down drops through the silk), the headstock the bell hangs from.
+    // Appended, not slotted in at 5: art.js keys arena art by index. Random picks from PVP_LIST. Art in belloft.js.
+    name: 'The Bell Loft',
+    spawn: [170, 790, 420, 540],
+    platforms: [
+      { x: 130, y: 420, w: 250 },
+      { x: 580, y: 420, w: 250 },
+      { x: 40, y: 345, w: 200 },
+      { x: 720, y: 345, w: 200 },
+      { x: 90, y: 270, w: 240 },
+      { x: 630, y: 270, w: 240 },
+      { x: 220, y: 195, w: 520, free: true },
+      { x: 310, y: 120, w: 340 },
+    ],
+  },
 ];
 export const KEN_RISE = MAPS.findIndex((m) => m.name === 'Ken’s Rise');
 export const BRUTE_MAP = MAPS.findIndex((m) => m.name === 'The Broken Bridge');
@@ -767,6 +785,9 @@ export const VOW_CLIMB = (() => {
 })();
 // Rooms choose from the first few. The rest are the campaign's, so an older Worker and the map tab never meet them.
 export const PVP_MAPS = 5;
+// The PvP maps, for Random and the map lists: the first five and those appended after the campaign's (Dec 14: The Bell Loft).
+export const BELL_LOFT = MAPS.findIndex((m) => m.name === 'The Bell Loft');
+export const PVP_LIST = [...Array.from({ length: PVP_MAPS }, (_, i) => i), BELL_LOFT];
 
 // One-way platforms: you land on top and jump up through them.
 // Rooms can share a server process, so whatever moves things calls useMap first, in the same breath.
@@ -1049,7 +1070,7 @@ export function startPick(s) {
 
 export function startRound(s) {
   // Random unless the host picked a map.
-  const map = s.choice ?? Math.floor(Math.random() * PVP_MAPS);
+  const map = s.choice ?? PVP_LIST[Math.floor(Math.random() * PVP_LIST.length)];
   Object.assign(s, { pick: 0, over: 0, win: null, round: 0, drop: FIRST_DROP, map });
   useMap(map);
   clearWorld(s);

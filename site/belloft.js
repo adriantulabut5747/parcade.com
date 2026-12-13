@@ -1,0 +1,1581 @@
+// The Bell Loft (Dec 14): a PvP map, Tether's. Adrian's calls: Greenwood's floors as they are (his, over "a new map can't reuse an old
+// layout"), whose map it is (Tether), the place (The Bell Loft, picked from three), 2.5D, nothing floating, the boss arenas as the bar.
+// Everything else here is mine, unseen by him: every shape, number, colour and sound.
+//
+// A burnt-out bell tower at night. The fire took the floors below; what's left: the belfry deck in two halves on stone piers, the
+// shaft between them glowing with the coals (art.js's band, THEMES), the stub walls of the sides with their window sills, the bell
+// frame's beams on their posts, Tether's silk strung across the shaft (the `free` row: a fresh Down drops through it), and the
+// headstock the bell hangs from, on its A-frames. The back wall's louvred arch lets the moon in; the sides are broken away to the night,
+// so a fighter knocked off the side flies out into it.
+//
+// `bakeBellLoft` is the arena's picture (handed in by client.js, art.js `setArenaBake`): sky, the back wall, the shaft, every floor in
+// 2.5D (docs/2.5d.md, depth.js numbers). `drawLoftLive` the bell swinging under the headstock, the web sagging and rippling under feet,
+// the cocoons, embers, dust, pigeons. `note` reads the snapshot: a knockout tolls the bell (three times when it leaves someone on their
+// last life), landings ripple the web, a drop through it springs the strands. `drawLoftOver` the baked light over everyone (the War
+// Room's way: one map multiplied, one added): the coals from below, the moon down the middle, Tether's lamp on the left beam.
+// No new rules: the map is Greenwood's in sim.js.
+import { TAU, canvas, clamp01, glow, mix, seeded, vgrad } from './paint.js';
+import { DZ, DUCT_DZ, drawTop, onPlane, pr, sOf, yAt } from './depth.js';
+import { MAPS, W } from './sim.js';
+import { play, playAt } from './audio.js';
+
+export const LOFT_MAP = MAPS.findIndex((m) => m.name === 'The Bell Loft');
+const PL = MAPS[LOFT_MAP].platforms;
+const [DECK_L, DECK_R, SILL_L, SILL_R, BEAM_L, BEAM_R, WEB, HEAD] = PL;
+const VX = W / 2;
+const P = (x, y, z) => pr(VX, x, y, z);
+// art.js LAVA_Y: the coals' band.
+const COALS = 492;
+// How far down every pier and wall is painted (under the band).
+const FOOT = 600;
+// The back wall's plane, the arch in that plane's own units.
+const WALL_Z = 220;
+const ARCH = { x: 480, spring: 200, r: 110, sill: 420 };
+// The bell: hung from the headstock's middle, a little back so the web runs in front of it.
+const BELL = { x: 480, y: HEAD.y + 26, z: 10, h: 90, w: 112 };
+// Tether's things on the left beam's back: the lamp, the spools; the winch on the right beam.
+const LAMP = { x: 112, z: 11 };
+const LAMP_AT = () => P(LAMP.x, BEAM_L.y - 13, LAMP.z);
+// The A-frames under the headstock's ends: apex under its end, feet on the beam.
+const FRAMES = [
+  { top: [HEAD.x + 16, HEAD.y + 26], feet: [BEAM_L.x + BEAM_L.w - 92, BEAM_L.x + BEAM_L.w - 14], z: 9 },
+  { top: [HEAD.x + HEAD.w - 16, HEAD.y + 26], feet: [BEAM_R.x + 14, BEAM_R.x + 92], z: 9 },
+];
+
+const r255 = (c) => Math.max(0, Math.min(255, Math.round(c)));
+const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const tint = (c, k, to = [0, 0, 0]) => {
+  const a = hex(c);
+  return `rgb(${r255(mix(a[0], to[0], k))},${r255(mix(a[1], to[1], k))},${r255(mix(a[2], to[2], k))})`;
+};
+function fillPoly(g, pts, c) {
+  g.fillStyle = c;
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath();
+  g.fill();
+}
+// A canvas painted in world units at the bake's resolution.
+function tex(w, h, q, fn) {
+  const c = canvas(w * q, h * q);
+  const t = c.getContext('2d');
+  t.scale(q, q);
+  fn(t);
+  return c;
+}
+
+// ---------- Materials, painted flat (Areas 1-4's style): shapes and bands, no noise ----------
+
+const STONE = ['#6d675f', '#625c54', '#58534c', '#7a736a', '#5e5850', '#686158'];
+const MORTAR = '#24211d';
+const OAK = { top: '#9a7650', face: '#7a5634', dark: '#4e3420', grain: '#3e2a18', lite: '#b48c5e' };
+const CHAR = '#1a1411';
+const SILK = '232,226,206';
+
+// Dressed stone in courses, laid inside the piece's own edges. `soot(x, y)` 0 to 1 darkens it where the fire licked; `cap` a sill stone
+// of that height on top.
+function ashlar(t, w, h, r, o = {}) {
+  t.fillStyle = MORTAR;
+  t.fillRect(0, 0, w, h);
+  let y = o.cap ?? 0;
+  while (y < h) {
+    const ch = 13 + r() * 7;
+    let x = -r() * 34;
+    while (x < w) {
+      const bw = 22 + r() * 30;
+      const tone = STONE[Math.floor(r() * STONE.length)];
+      t.fillStyle = tint(tone, r() * 0.16);
+      t.beginPath();
+      t.roundRect(x + 0.9, y + 0.9, bw - 1.8, ch - 1.8, 2.2);
+      t.fill();
+      // A lit arris on top, a shade under, the odd chipped corner.
+      t.fillStyle = 'rgba(255,236,200,.09)';
+      t.fillRect(x + 1.6, y + 1.2, bw - 3.2, 1.8);
+      t.fillStyle = 'rgba(0,0,0,.2)';
+      t.fillRect(x + 1.4, y + ch - 3.6, bw - 2.8, 2.4);
+      if (r() < 0.3) {
+        const cx = r() < 0.5 ? x + 1 : x + bw - 1;
+        const cy = r() < 0.5 ? y + 1 : y + ch - 1;
+        const s = 2.5 + r() * 4;
+        fillPoly(t, [[cx, cy], [cx + (cx > x + bw / 2 ? -s : s), cy], [cx, cy + (cy > y + ch / 2 ? -s * 0.8 : s * 0.8)]], 'rgba(20,18,15,.55)');
+      }
+      if (r() < 0.07) {
+        t.strokeStyle = 'rgba(18,16,14,.6)';
+        t.lineWidth = 0.8;
+        t.beginPath();
+        let px = x + bw * (0.2 + r() * 0.6);
+        t.moveTo(px, y + 1);
+        for (let k = 1; k <= 3; k++) t.lineTo((px += (r() - 0.5) * 6), y + (ch * k) / 3);
+        t.stroke();
+      }
+      x += bw;
+    }
+    y += ch;
+  }
+  if (o.cap) {
+    // The sill stone: one long dressed piece, its front edge rounded and lit, a drip groove under its lip.
+    t.fillStyle = MORTAR;
+    t.fillRect(0, 0, w, o.cap + 1.5);
+    let x = 0;
+    while (x < w) {
+      const bw = Math.min(w - x, 60 + r() * 50);
+      t.fillStyle = tint('#7e776c', r() * 0.12);
+      t.beginPath();
+      t.roundRect(x + 0.6, 0, bw - 1.2, o.cap, [1, 1, 2.5, 2.5]);
+      t.fill();
+      x += bw;
+    }
+    t.fillStyle = 'rgba(255,240,210,.22)';
+    t.fillRect(0, 0, w, 1.6);
+    t.fillStyle = 'rgba(255,240,210,.08)';
+    t.fillRect(0, 1.6, w, 2);
+    t.fillStyle = 'rgba(0,0,0,.28)';
+    t.fillRect(0, o.cap - 2, w, 2);
+    // The cap's shade on the wall under it.
+    t.fillStyle = vgrad(t, o.cap, o.cap + 9, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
+    t.fillRect(0, o.cap, w, 9);
+  }
+  if (o.soot) {
+    for (let x = 0; x < w; x += 3) {
+      const k = o.soot(x);
+      if (k <= 0.01) continue;
+      const top = h * (1 - k) * (0.85 + r() * 0.3);
+      t.fillStyle = vgrad(t, top, h, [[0, 'rgba(14,11,9,0)'], [0.5, `rgba(14,11,9,${0.35 * k})`], [1, `rgba(14,11,9,${0.75 * k})`]]);
+      t.fillRect(x, top, 3.6, h - top);
+    }
+  }
+}
+
+// Oak, grain along its length, the odd check and knot; `char(x)` 0 to 1 burns it (black, crazed, embers in the cracks low down).
+function oak(t, w, h, r, o = {}) {
+  t.fillStyle = o.base ?? OAK.face;
+  t.fillRect(0, 0, w, h);
+  for (let y = 0.8; y < h; y += 1.3 + r() * 1.2) {
+    t.strokeStyle = r() < 0.55 ? `rgba(62,42,24,${0.18 + r() * 0.2})` : `rgba(190,150,100,${0.06 + r() * 0.08})`;
+    t.lineWidth = 0.5 + r() * 0.7;
+    t.beginPath();
+    const ph = r() * TAU;
+    const amp = 0.3 + r() * 0.7;
+    t.moveTo(0, y);
+    for (let x = 6; x <= w + 6; x += 6) t.lineTo(x, y + Math.sin(x * 0.03 + ph) * amp);
+    t.stroke();
+  }
+  // Checks: long dark splits that taper.
+  const checks = Math.round((w / 90) * (o.checks ?? 1));
+  for (let i = 0; i < checks; i++) {
+    const x0 = r() * w;
+    const len = 30 + r() * 70;
+    const y0 = h * (0.25 + r() * 0.5);
+    t.fillStyle = 'rgba(30,20,12,.7)';
+    t.beginPath();
+    t.moveTo(x0, y0);
+    t.quadraticCurveTo(x0 + len / 2, y0 - 1.1 + r() * 0.4, x0 + len, y0 + (r() - 0.5) * 1.5);
+    t.quadraticCurveTo(x0 + len / 2, y0 + 1.1, x0, y0);
+    t.fill();
+  }
+  for (let i = 0; i < Math.round(w / 140); i++) {
+    const x = r() * w;
+    const y = h * (0.3 + r() * 0.4);
+    t.fillStyle = 'rgba(48,32,18,.8)';
+    t.beginPath();
+    t.ellipse(x, y, 3.5, 1.6, 0, 0, TAU);
+    t.fill();
+    t.strokeStyle = 'rgba(48,32,18,.35)';
+    t.lineWidth = 0.6;
+    t.beginPath();
+    t.ellipse(x, y, 6.5, 2.8, 0, 0, TAU);
+    t.stroke();
+  }
+  // A rounded arris: lit along the top, shade along the foot.
+  if (!o.noEdge) {
+    t.fillStyle = 'rgba(255,226,170,.16)';
+    t.fillRect(0, 0, w, 1.4);
+    t.fillStyle = 'rgba(0,0,0,.3)';
+    t.fillRect(0, h - 1.8, w, 1.8);
+  }
+  if (o.char) {
+    for (let x = 0; x < w; x += 2) {
+      const k = clamp01(o.char(x));
+      if (k <= 0) continue;
+      t.fillStyle = `rgba(26,20,17,${Math.min(0.94, k * 1.1)})`;
+      t.fillRect(x, 0, 2.4, h);
+    }
+    // Crazing: the burnt wood's squares, embers glowing low in the worst of it.
+    for (let y = 1; y < h - 1; y += 3.4 + r() * 1.4) {
+      for (let x = 0; x < w; x += 4 + r() * 4) {
+        const k = o.char(x);
+        if (k < 0.55) continue;
+        t.strokeStyle = r() < k * 0.45 * (y / h + 0.3) ? `rgba(255,${110 + r() * 60},40,${0.35 + r() * 0.35})` : 'rgba(8,6,5,.55)';
+        t.lineWidth = 0.6;
+        t.beginPath();
+        t.moveTo(x, y);
+        t.lineTo(x + 3 + r() * 3, y + (r() - 0.5) * 0.8);
+        t.stroke();
+      }
+    }
+  }
+}
+
+// ---------- Blocks: the front, the side facing the middle carried round from it, the top seen from above ----------
+
+// A block at [x0, x1] from y0 down to y1, front at zf, back at zb. `face(t, w, h, S)` paints the front wider by the side's depth S at
+// each end (docs/2.5d.md: a side is the front carried round the corner), so stones and grain turn the corner unbroken.
+function block(g, q, b, face) {
+  const { x0, x1, y0, y1, zf, zb } = b;
+  const w = x1 - x0;
+  const h = y1 - y0;
+  const S = zb - zf;
+  const c = tex(w + 2 * S, h, q, (t) => face(t, w + 2 * S, h, S));
+  const right = x1 < VX;
+  const left = x0 > VX;
+  if (right || left) {
+    const xs = right ? x1 : x0;
+    const n = Math.max(4, Math.ceil(S / 1.5));
+    for (let i = 0; i < n; i++) {
+      const za = zf + (S * i) / n;
+      const zz = zf + (S * (i + 1)) / n;
+      const zm = (za + zz) / 2;
+      const ax = P(xs, y0, za)[0];
+      const bx = P(xs, y0, zz)[0];
+      const col = right ? S + w + (S * i) / n : S - (S * (i + 1)) / n;
+      const sy0 = yAt(y0, zm);
+      const sy1 = yAt(y1, zm);
+      g.drawImage(c, col * q, 0, (S / n) * q, h * q, Math.min(ax, bx) - 0.2, sy0, Math.abs(bx - ax) + 0.5, sy1 - sy0);
+    }
+    // The side turned from the light a little: one sheet, fading toward the corner so no ruled line shows there.
+    const a = P(xs, y0, zf);
+    const bb = P(xs, y0, zb);
+    g.save();
+    g.beginPath();
+    g.moveTo(a[0], a[1]);
+    g.lineTo(bb[0], bb[1]);
+    g.lineTo(...P(xs, y1, zb));
+    g.lineTo(...P(xs, y1, zf));
+    g.closePath();
+    g.clip();
+    const f = g.createLinearGradient(a[0], 0, bb[0], 0);
+    f.addColorStop(0, 'rgba(10,9,12,.08)');
+    f.addColorStop(1, 'rgba(10,9,12,.34)');
+    g.fillStyle = f;
+    g.fillRect(Math.min(a[0], bb[0]) - 1, yAt(y0, zb) - 1, Math.abs(bb[0] - a[0]) + 2, yAt(y1, zf) - yAt(y0, zb) + 2);
+    g.restore();
+  }
+  const [fx0, fy0] = P(x0, y0, zf);
+  const [fx1, fy1] = P(x1, y1, zf);
+  g.drawImage(c, S * q, 0, w * q, h * q, fx0, fy0, fx1 - fx0, fy1 - fy0);
+}
+// A floor's top, painted flat as seen from above (row 0 its back edge), laid in strips for depth (depth.js drawTop).
+function top(g, q, x0, w, y, paint, dz = DZ) {
+  const c = tex(w, dz * 2, q, (t) => paint(t, w, dz * 2));
+  c.box = [x0, 0, w, dz * 2];
+  drawTop(g, VX, c, y, 24);
+}
+
+// Boards along the floor, six courses front to back (docs/2.5d.md), worn pale where everyone stands; `char(x)` burns them.
+function deckBoards(t, w, d, r, char) {
+  t.fillStyle = '#2c2016';
+  t.fillRect(0, 0, w, d);
+  const rows = 6;
+  for (let k = 0; k < rows; k++) {
+    const y = (k * d) / rows;
+    let x = -r() * 60;
+    while (x < w) {
+      const bl = 44 + r() * 80;
+      const zMid = DZ - (y + d / rows / 2);
+      const worn = Math.abs(zMid) < 7 ? 0.1 : 0;
+      t.fillStyle = tint(OAK.top, r() * 0.14 - worn, worn ? [214, 190, 150] : [0, 0, 0]);
+      t.fillRect(x + 0.7, y + 0.5, bl - 1.4, d / rows - 1);
+      // grain and the nail pairs at the joists
+      t.fillStyle = 'rgba(70,46,26,.28)';
+      for (let gy = y + 1.4; gy < y + d / rows - 1; gy += 1.6) t.fillRect(x + 2, gy, bl - 4, 0.45);
+      t.fillStyle = 'rgba(28,22,18,.75)';
+      for (const nx of [x + 3.5, x + bl - 4.5]) {
+        t.fillRect(nx, y + 1.2, 0.9, 0.9);
+        t.fillRect(nx, y + d / rows - 2.4, 0.9, 0.9);
+      }
+      x += bl;
+    }
+  }
+  t.fillStyle = 'rgba(0,0,0,.25)';
+  for (let k = 1; k < rows; k++) t.fillRect(0, (k * d) / rows - 0.5, w, 0.7);
+  if (char) {
+    for (let x = 0; x < w; x += 2) {
+      const k = clamp01(char(x));
+      if (k <= 0) continue;
+      t.fillStyle = `rgba(24,18,15,${Math.min(0.92, k)})`;
+      // A burnt edge that wanders across the courses.
+      t.fillRect(x, 0, 2.2, d);
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = r() * w;
+      if (char(x) < 0.6) continue;
+      t.strokeStyle = `rgba(255,${120 + r() * 50},50,${0.25 + r() * 0.3})`;
+      t.lineWidth = 0.5;
+      t.beginPath();
+      const y = r() * d;
+      t.moveTo(x, y);
+      t.lineTo(x + 2 + r() * 4, y + (r() - 0.5) * 2);
+      t.stroke();
+    }
+  }
+}
+
+// A burn that bites in from one end, ragged: 1 at the end, gone `reach` in.
+const burnFrom = (end, reach, r, w) => {
+  const jag = Array.from({ length: 64 }, () => r());
+  return (x) => {
+    const d = end === 'r' ? w - x : x;
+    const j = jag[Math.floor(Math.abs(x) / 3) % 64];
+    return clamp01((reach - d - j * 14) / 16);
+  };
+};
+
+// ---------- The back: sky, the land below, the tower's back wall with its arch ----------
+
+function sky(g, left, top0, wide, tall) {
+  g.fillStyle = vgrad(g, top0, top0 + tall, [[0, '#0a1222'], [0.45, '#13203a'], [0.8, '#1d2c48'], [1, '#26324c']]);
+  g.fillRect(left, top0, wide, tall);
+  const r = seeded(77);
+  for (let i = 0; i < 260; i++) {
+    const x = left + r() * wide;
+    const y = top0 + r() * tall * 0.75;
+    const a = 0.25 + r() * 0.6;
+    g.fillStyle = `rgba(235,230,210,${a * (r() < 0.12 ? 1 : 0.55)})`;
+    const s = r() < 0.1 ? 1.5 : 0.9;
+    g.fillRect(x, y, s, s);
+  }
+  // The moon, low behind the arch: seen through its broken louvres.
+  glow(g, '200,210,235', 492, 70, 150, 0.35);
+  g.fillStyle = '#f2ecd6';
+  g.beginPath();
+  g.arc(492, 70, 25, 0, TAU);
+  g.fill();
+  g.fillStyle = 'rgba(190,186,168,.55)';
+  for (const [dx, dy, rr] of [[-7, -5, 6], [6, 4, 4.5], [-2, 9, 3.5], [9, -8, 3]]) {
+    g.beginPath();
+    g.arc(492 + dx, 70 + dy, rr, 0, TAU);
+    g.fill();
+  }
+  // Far hills and the town far below them, its lamps: only where the tower's sides are broken away.
+  const hills = (base, amp, col, seed) => {
+    const rr = seeded(seed);
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(left, top0 + tall);
+    let x = left;
+    let y = base;
+    g.lineTo(x, y);
+    while (x < left + wide) {
+      x += 30 + rr() * 50;
+      y = base - amp * (0.3 + rr() * 0.7) * (0.6 + 0.4 * Math.sin(x * 0.006 + seed));
+      g.lineTo(x, y);
+    }
+    g.lineTo(left + wide, top0 + tall);
+    g.closePath();
+    g.fill();
+  };
+  hills(330, 60, '#18223a', 3);
+  hills(390, 50, '#121a2e', 9);
+  const rl = seeded(21);
+  for (let i = 0; i < 90; i++) {
+    const x = left + rl() * wide;
+    if (x > 60 && x < 900) continue;
+    const y = 400 + rl() * 110;
+    glow(g, '255,190,110', x, y, 4, 0.5);
+    g.fillStyle = 'rgba(255,214,150,.85)';
+    g.fillRect(x, y, 1.3, 1.3);
+  }
+  g.fillStyle = vgrad(g, 380, 560, [[0, 'rgba(30,40,60,0)'], [1, 'rgba(30,40,60,.6)']]);
+  g.fillRect(left, 380, wide, 180);
+}
+
+// The back wall's outline in its own plane: broken away raggedly at both sides, whole across the middle.
+function wallEdge(side, r) {
+  const pts = [];
+  const base = side < 0 ? -30 : 990;
+  for (let y = -160; y <= FOOT + 200; y += 26 + r() * 30) {
+    // Broken further in high up, where nothing held it.
+    const inset = y < 250 ? 40 * clamp01((250 - y) / 300) : 0;
+    pts.push([base - side * (inset + r() * 26) + side * (r() < 0.2 ? 14 : 0), y]);
+  }
+  return pts;
+}
+
+function backWall(g, q, left, top0, wide, tall) {
+  const r = seeded(4401);
+  const L = wallEdge(-1, r);
+  const R = wallEdge(1, r);
+  onPlane(g, VX, WALL_Z, () => {
+    // The wall's thickness at its broken ends: a darker reveal just outside the face.
+    g.save();
+    g.beginPath();
+    g.moveTo(L[0][0] - 10, L[0][1]);
+    for (const [x, y] of L) g.lineTo(x - 9, y);
+    for (let i = R.length - 1; i >= 0; i--) g.lineTo(R[i][0] + 9, R[i][1]);
+    g.closePath();
+    g.fillStyle = '#1e1b19';
+    g.fill();
+    g.beginPath();
+    g.moveTo(L[0][0], L[0][1]);
+    for (const [x, y] of L) g.lineTo(x, y);
+    for (let i = R.length - 1; i >= 0; i--) g.lineTo(R[i][0], R[i][1]);
+    g.closePath();
+    g.clip();
+    const x0 = -120;
+    const w = 1200;
+    const y0 = -200;
+    const h = FOOT + 340;
+    const c = tex(w, h, q * 0.82, (t) => ashlar(t, w, h, seeded(5), {}));
+    g.drawImage(c, x0, y0, w, h);
+    // Weather: damp streaks down from the broken top, the wall darker the higher it goes, out of the fire's reach.
+    g.fillStyle = vgrad(g, -200, 380, [[0, 'rgba(10,12,20,.55)'], [1, 'rgba(10,12,20,0)']]);
+    g.fillRect(x0, y0, w, 580);
+    for (let i = 0; i < 26; i++) {
+      const sx = x0 + 60 + r() * (w - 120);
+      if (Math.abs(sx - 480) < 150) continue;
+      const len = 120 + r() * 260;
+      const sw = 10 + r() * 26;
+      const sy = -40 + r() * 120;
+      g.fillStyle = vgrad(g, sy, sy + len, [[0, `rgba(16,18,22,${0.25 + r() * 0.2})`], [1, 'rgba(16,18,22,0)']]);
+      g.beginPath();
+      g.moveTo(sx, sy);
+      g.quadraticCurveTo(sx + sw * 0.5, sy + len * 0.6, sx + sw * 0.2, sy + len);
+      g.lineTo(sx + sw * 0.8, sy + len);
+      g.quadraticCurveTo(sx + sw, sy + len * 0.5, sx + sw, sy);
+      g.fill();
+    }
+    // The soot of the fire up the middle, from the shaft to the arch.
+    for (let x = 300; x < 660; x += 4) {
+      const k = Math.exp(-(((x - 480) / 120) ** 2));
+      const top1 = 380 - 260 * k * (0.8 + r() * 0.3);
+      g.fillStyle = vgrad(g, top1, FOOT + 120, [[0, 'rgba(12,10,9,0)'], [0.4, `rgba(12,10,9,${0.45 * k})`], [1, `rgba(12,10,9,${0.85 * k})`]]);
+      g.fillRect(x, top1, 4.6, FOOT + 120 - top1);
+    }
+    // The old floors' joist sockets, burnt stubs in some.
+    for (const [y, xs] of [[470, [330, 400, 470, 540, 610]], [640, [360, 450, 540]]]) {
+      for (const x of xs) {
+        g.fillStyle = '#0c0a09';
+        g.fillRect(x - 9, y - 10, 18, 20);
+        g.fillStyle = 'rgba(255,240,210,.08)';
+        g.fillRect(x - 9, y + 10, 18, 2);
+        if (r() < 0.6) {
+          g.fillStyle = CHAR;
+          g.fillRect(x - 7, y - 8, 14, 16);
+          g.fillStyle = 'rgba(255,120,40,.3)';
+          g.fillRect(x - 3, y + 2, 5, 1);
+        }
+      }
+    }
+    // Iron tie plates: the wall held together after the fire.
+    for (const x of [150, 810]) {
+      // A round cast plate with a rust run under it, the tie rod's squared end in its boss.
+      g.fillStyle = 'rgba(96,44,22,.35)';
+      g.beginPath();
+      g.moveTo(x - 6, 306);
+      g.quadraticCurveTo(x - 2, 350, x - 4, 372);
+      g.lineTo(x + 3, 372);
+      g.quadraticCurveTo(x + 4, 346, x + 7, 306);
+      g.fill();
+      g.fillStyle = '#1c1a18';
+      g.beginPath();
+      g.arc(x, 300, 15, 0, TAU);
+      g.fill();
+      g.strokeStyle = 'rgba(255,236,200,.12)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(x, 300, 13.5, Math.PI * 1.05, Math.PI * 1.85);
+      g.stroke();
+      g.fillStyle = '#2c2825';
+      g.fillRect(x - 4.5, 295.5, 9, 9);
+      g.fillStyle = 'rgba(255,236,200,.16)';
+      g.fillRect(x - 4.5, 295.5, 9, 1.4);
+    }
+    // Two lancets, moon-blue slits.
+    for (const x of [200, 760]) {
+      g.fillStyle = '#16131a';
+      g.beginPath();
+      g.moveTo(x - 15, 300);
+      g.lineTo(x - 15, 170);
+      g.quadraticCurveTo(x, 140, x + 15, 170);
+      g.lineTo(x + 15, 300);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#2a3a5a';
+      g.beginPath();
+      g.moveTo(x - 9, 296);
+      g.lineTo(x - 9, 174);
+      g.quadraticCurveTo(x, 152, x + 9, 174);
+      g.lineTo(x + 9, 296);
+      g.closePath();
+      g.fill();
+      g.fillStyle = 'rgba(255,240,210,.14)';
+      g.fillRect(x - 15, 300, 30, 3);
+    }
+    archOpening(g, r);
+    // A long crack down from the arch's left shoulder.
+    g.strokeStyle = 'rgba(10,9,8,.75)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    let cx = ARCH.x - ARCH.r - 14;
+    let cy = ARCH.spring + 30;
+    g.moveTo(cx, cy);
+    for (let i = 0; i < 9; i++) g.lineTo((cx += (r() - 0.65) * 18), (cy += 14 + r() * 12));
+    g.stroke();
+    // Big, soft changes of tone across the masonry (patches of re-pointing, damp, old limewash), so it isn't one even sheet of stone.
+    for (let i = 0; i < 18; i++) {
+      const bx = -80 + r() * 1120;
+      const by = -120 + r() * 760;
+      const rr = 60 + r() * 140;
+      const lite = r() < 0.4;
+      const f = g.createRadialGradient(bx, by, 0, bx, by, rr);
+      f.addColorStop(0, lite ? 'rgba(190,180,160,.07)' : 'rgba(8,8,12,.22)');
+      f.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = f;
+      g.fillRect(bx - rr, by - rr, rr * 2, rr * 2);
+    }
+    // Night air between us and the far wall: it sits back behind the timbers.
+    g.fillStyle = 'rgba(16,20,34,.3)';
+    g.fillRect(-200, -300, 1360, FOOT + 500);
+    g.restore();
+  });
+}
+
+// The arch: a voussoir ring, the louvres (the top ones broken out, the moon through them), its sill.
+function archOpening(g, r) {
+  const { x, spring, r: R, sill } = ARCH;
+  const hole = () => {
+    g.beginPath();
+    g.moveTo(x - R, sill);
+    g.lineTo(x - R, spring);
+    g.arc(x, spring, R, Math.PI, 0);
+    g.lineTo(x + R, sill);
+    g.closePath();
+  };
+  // The ring of wedge stones round it.
+  for (let i = 0; i <= 12; i++) {
+    const a0 = Math.PI + (Math.PI * i) / 13;
+    const a1 = Math.PI + (Math.PI * (i + 1)) / 13;
+    const r0 = R + 2;
+    const r1 = R + 22 + (i % 2) * 4;
+    g.fillStyle = tint(STONE[i % STONE.length], 0.04 + r() * 0.1);
+    g.beginPath();
+    g.moveTo(x + Math.cos(a0 + 0.012) * r0, spring + Math.sin(a0 + 0.012) * r0);
+    g.lineTo(x + Math.cos(a0 + 0.012) * r1, spring + Math.sin(a0 + 0.012) * r1);
+    g.lineTo(x + Math.cos(a1 - 0.012) * r1, spring + Math.sin(a1 - 0.012) * r1);
+    g.lineTo(x + Math.cos(a1 - 0.012) * r0, spring + Math.sin(a1 - 0.012) * r0);
+    g.closePath();
+    g.fill();
+  }
+  for (const s of [-1, 1]) {
+    for (let y = spring; y < sill; y += 22) {
+      g.fillStyle = tint(STONE[(y / 22) % 5 | 0], 0.06 + r() * 0.08);
+      g.fillRect(x + s * (R + 1) - (s < 0 ? 20 + (y % 44 ? 6 : 0) : 0), y + 1, 20 + (y % 44 ? 6 : 0), 20);
+    }
+  }
+  g.save();
+  hole();
+  g.fillStyle = '#0b0f1c';
+  g.fill();
+  g.clip();
+  // Sky through it (the moon is behind it in the sky layer: punch the opening so the sky shows).
+  g.globalCompositeOperation = 'destination-out';
+  g.fillRect(x - R - 2, spring - R - 2, R * 2 + 4, sill - spring + R + 4);
+  g.globalCompositeOperation = 'source-over';
+  // The reveal: the wall's thickness, seen a little from above at the sill and down the jambs.
+  g.fillStyle = '#2b2724';
+  g.fillRect(x - R, spring - R, 9, sill - spring + R);
+  g.fillRect(x + R - 9, spring - R, 9, sill - spring + R);
+  // Louvres: slanted boards; the top rows broken out, a few hanging.
+  for (let y = spring - R + 34, k = 0; y < sill - 8; y += 21, k++) {
+    const broken = y < spring + 12;
+    for (let s = 0; s < 2; s++) {
+      const xa = s ? x + 2 : x - R + 9;
+      const xb = s ? x + R - 9 : x - 2;
+      if (broken && (k + s) % 3 !== 0) {
+        // A stub left in the jamb.
+        g.fillStyle = '#3c2a1a';
+        const sx = s ? xb - 10 : xa;
+        g.fillRect(sx, y, 10, 7);
+        continue;
+      }
+      if (broken) {
+        // One hanging off its last nail.
+        g.save();
+        g.translate(s ? xb : xa, y + 3);
+        g.rotate(s ? 0.9 : -0.9);
+        g.fillStyle = '#4a3420';
+        g.fillRect(s ? -60 : 0, -3, 60, 7);
+        g.restore();
+        continue;
+      }
+      g.fillStyle = '#4c3622';
+      g.fillRect(xa, y, xb - xa, 9);
+      g.fillStyle = 'rgba(255,226,170,.14)';
+      g.fillRect(xa, y, xb - xa, 1.4);
+      g.fillStyle = '#21170e';
+      g.fillRect(xa, y + 9, xb - xa, 3);
+    }
+  }
+  // No mullion: it read as a rope hung off the clapper, straight down behind the bell.
+  g.restore();
+  // The sill: moonlit stone.
+  g.fillStyle = '#7d776c';
+  g.fillRect(x - R - 12, sill - 2, R * 2 + 24, 7);
+  g.fillStyle = 'rgba(220,226,240,.25)';
+  g.fillRect(x - R - 12, sill - 2, R * 2 + 24, 1.6);
+  g.fillStyle = 'rgba(0,0,0,.4)';
+  g.fillRect(x - R - 12, sill + 5, R * 2 + 24, 4);
+}
+
+// Burnt timbers fallen into the shaft, their feet in the coals.
+function shaftWreck(g, q) {
+  const r = seeded(812);
+  const logs = [
+    [WALL_Z - 60, 360, 610, 470, 420, 14],
+    [WALL_Z - 110, 610, 600, 520, 455, 12],
+    [WALL_Z - 150, 410, 560, 480, 500, 11],
+    [70, 430, 600, 540, 520, 13],
+  ];
+  for (const [z, xa, ya, xb, yb, th] of logs) {
+    const len = Math.hypot(xb - xa, yb - ya);
+    const c = tex(len, th, q, (t) => oak(t, len, th, r, { base: '#2a1e16', char: (x) => 0.75 + 0.25 * Math.sin(x * 0.2) }));
+    onPlane(g, VX, z, () => {
+      g.save();
+      g.translate(xa, ya);
+      g.rotate(Math.atan2(yb - ya, xb - xa));
+      g.drawImage(c, 0, -th / 2, len, th);
+      // The snapped end, splintered.
+      g.fillStyle = '#120e0b';
+      fillPoly(g, [[len - 2, -th / 2], [len + 7, -th / 4], [len + 3, 0], [len + 9, th / 3], [len - 2, th / 2]], '#120e0b');
+      g.restore();
+    });
+  }
+}
+
+// ---------- The floors ----------
+
+function sillBlock(g, q, pl, seed) {
+  const r = seeded(seed);
+  const inner = pl.x + pl.w < VX ? pl.x + pl.w : pl.x;
+  block(g, q, { x0: pl.x, x1: pl.x + pl.w, y0: pl.y, y1: FOOT, zf: -DZ, zb: DZ }, (t, w, h, S) =>
+    ashlar(t, w, h, r, {
+      cap: 9,
+      // Soot up the face that looks into the shaft, and on the side.
+      soot: (x) => {
+        const wx = pl.x - S + x;
+        return clamp01(1 - Math.abs(wx - inner) / 140) * 0.8;
+      },
+    }),
+  );
+  top(g, q, pl.x, pl.w, pl.y, (t, w, d) => {
+    t.fillStyle = '#857d71';
+    t.fillRect(0, 0, w, d);
+    const rr = seeded(seed + 1);
+    let x = 0;
+    while (x < w) {
+      const bw = Math.min(w - x, 60 + rr() * 50);
+      t.fillStyle = tint('#8a8276', rr() * 0.12);
+      t.fillRect(x + 0.6, 0.6, bw - 1.2, d - 1.2);
+      // Weathering: a darker band at the back, scuffs where feet go.
+      t.fillStyle = 'rgba(30,26,22,.22)';
+      t.fillRect(x + 0.6, 0.6, bw - 1.2, 5);
+      x += bw;
+    }
+    t.fillStyle = 'rgba(255,244,220,.1)';
+    t.fillRect(0, d - 5, w, 4);
+    t.fillStyle = 'rgba(40,34,28,.12)';
+    for (let i = 0; i < 30; i++) t.fillRect(rr() * w, d / 2 - 6 + rr() * 12, 3 + rr() * 6, 1);
+  });
+}
+
+function beamBlock(g, q, pl, seed) {
+  const r = seeded(seed);
+  const inner = pl.x + pl.w < VX ? 'r' : 'l';
+  block(g, q, { x0: pl.x, x1: pl.x + pl.w, y0: pl.y, y1: pl.y + 22, zf: -DZ, zb: DZ }, (t, w, h, S) => {
+    oak(t, w, h, r, { checks: 1.6, char: (x) => (inner === 'r' ? clamp01((x - (w - S - 60)) / 120) * 0.55 : clamp01((S + 60 - x) / 120) * 0.55) });
+    // Iron straps where the posts meet it.
+    for (const px of [S + 7, S + w - 2 * S - 18]) {
+      t.fillStyle = '#25221f';
+      t.fillRect(px, 0, 11, h);
+      t.fillStyle = 'rgba(255,240,220,.12)';
+      t.fillRect(px, 0, 11, 1);
+      t.fillStyle = '#111';
+      t.fillRect(px + 3, 6, 2, 2);
+      t.fillRect(px + 6, h - 8, 2, 2);
+    }
+  });
+  top(g, q, pl.x, pl.w, pl.y, (t, w, d) => {
+    oak(t, w, d, seeded(seed + 1), { base: OAK.top, checks: 0.8, noEdge: true });
+    // Its front edge rounded over (the shoulder), the back in shade.
+    t.fillStyle = 'rgba(255,232,180,.16)';
+    t.fillRect(0, d - 3, w, 2);
+    t.fillStyle = 'rgba(0,0,0,.18)';
+    t.fillRect(0, 0, w, 4);
+    t.fillStyle = 'rgba(150,140,125,.18)';
+    for (let i = 0; i < 26; i++) t.fillRect(seeded(seed + i)() * w, 4 + ((i * 7) % (d - 8)), 4, 1);
+  });
+}
+
+function deckBlock(g, q, pl, seed) {
+  const r = seeded(seed);
+  const toR = pl.x + pl.w < VX;
+  const inner = toR ? pl.x + pl.w : pl.x;
+  // The stone pier under it, set back a little under the fascia.
+  const px0 = toR ? pl.x + 16 : pl.x + 22;
+  const px1 = toR ? pl.x + pl.w - 22 : pl.x + pl.w - 16;
+  block(g, q, { x0: px0, x1: px1, y0: pl.y + 16, y1: FOOT, zf: -10, zb: DZ - 2 }, (t, w, h, S) =>
+    ashlar(t, w, h, r, { soot: (x) => clamp01(1 - Math.abs(px0 - S + x - inner) / 120) * 0.9 }),
+  );
+  // Joist ends out of the pier's inner face, burnt short.
+  for (let i = 0; i < 3; i++) {
+    const zj = -6 + i * 7;
+    const xa = toR ? px1 : px0;
+    const len = 18 + ((seed + i * 13) % 17);
+    const xb = toR ? xa + len : xa - len;
+    const y = pl.y + 18;
+    const a = P(xa, y, zj);
+    const b2 = P(xb, y + 2, zj);
+    const c2 = P(xb, y + 11, zj);
+    const d2 = P(xa, y + 11, zj);
+    fillPoly(g, [a, b2, c2, d2], '#22180f');
+    fillPoly(g, [b2, [b2[0] + (toR ? 4 : -4), b2[1] + 4], c2], '#120d0a');
+    g.fillStyle = 'rgba(255,130,50,.45)';
+    g.fillRect(Math.min(b2[0], c2[0]) - 1, b2[1] + 5, 2, 1);
+  }
+  // Boards snapped at the inner end, hanging down into the shaft (below the floor's own edge: nothing to stand on).
+  for (let i = 0; i < 4; i++) {
+    const zb2 = -12 + i * 7.5;
+    const ang = (toR ? 1 : -1) * (1.05 + ((seed * 7 + i * 31) % 40) / 100);
+    const len = 22 + ((seed + i * 17) % 20);
+    const [ax, ay] = P(inner, pl.y + 2, zb2);
+    g.save();
+    g.translate(ax, ay);
+    g.rotate(ang);
+    g.fillStyle = i % 2 ? '#3a2818' : '#2c1e12';
+    g.fillRect(toR ? 0 : -len, -2.2, len, 5);
+    g.fillStyle = CHAR;
+    g.fillRect(toR ? len - 8 : -len, -2.2, 8, 5);
+    fillPoly(g, toR ? [[len, -2.2], [len + 6, 0], [len, 2.8]] : [[-len, -2.2], [-len - 6, 0], [-len, 2.8]], '#140f0b');
+    g.restore();
+  }
+  // The fascia: the deck's edge beam, the boards' ends over it.
+  const char = burnFrom(toR ? 'r' : 'l', 46, seeded(seed + 3), pl.w);
+  block(g, q, { x0: pl.x, x1: pl.x + pl.w, y0: pl.y, y1: pl.y + 16, zf: -DZ, zb: DZ }, (t, w, h, S) => {
+    oak(t, w, h, r, { checks: 1.2, char: (x) => char(x - S) * 1.1 });
+    // The boards' ends along the top.
+    t.fillStyle = 'rgba(30,22,15,.5)';
+    t.fillRect(0, 5.5, w, 1);
+  });
+  top(g, q, pl.x, pl.w, pl.y, (t, w, d) => deckBoards(t, w, d, seeded(seed + 9), char));
+}
+
+// A square post from the beam's underside down to the floor under it.
+function post(g, q, x, yTop, yBot, z, wide, seed) {
+  const r = seeded(seed);
+  block(g, q, { x0: x, x1: x + wide, y0: yTop, y1: yBot, zf: z - 5, zb: z + 5 }, (t, w, h) => {
+    t.save();
+    t.translate(w, 0);
+    t.rotate(Math.PI / 2);
+    oak(t, h, w, r, { checks: 0.6, noEdge: true });
+    t.restore();
+    // The foot darker where it sits in grime, the head where it meets the beam.
+    t.fillStyle = vgrad(t, h - 10, h, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.4)']]);
+    t.fillRect(0, h - 10, w, 10);
+  });
+}
+// A brace: a squared timber from a to b, at depth z.
+function brace(g, a, b, z, th = 6) {
+  const pa = P(a[0], a[1], z);
+  const pb = P(b[0], b[1], z);
+  const ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]);
+  const nx = -Math.sin(ang) * (th / 2) * sOf(z);
+  const ny = Math.cos(ang) * (th / 2) * sOf(z);
+  fillPoly(g, [[pa[0] - nx, pa[1] - ny], [pb[0] - nx, pb[1] - ny], [pb[0] + nx, pb[1] + ny], [pa[0] + nx, pa[1] + ny]], '#5e4128');
+  g.strokeStyle = 'rgba(255,226,170,.16)';
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.moveTo(pa[0] - nx, pa[1] - ny);
+  g.lineTo(pb[0] - nx, pb[1] - ny);
+  g.stroke();
+  g.strokeStyle = 'rgba(20,12,6,.5)';
+  g.beginPath();
+  g.moveTo(pa[0] + nx, pa[1] + ny);
+  g.lineTo(pb[0] + nx, pb[1] + ny);
+  g.stroke();
+}
+
+function frameUnder(g, q, beam, below, seed) {
+  // Posts 7 in from each end; each down to whatever floor is under it.
+  const at = [beam.x + 7, beam.x + beam.w - 18];
+  for (const [k, x] of at.entries()) {
+    const floor = below.find((f) => x > f.x && x + 11 < f.x + f.w) ?? below[0];
+    // Back posts first (z +11, 10 wide), then the front ones (z -11, 11 wide).
+    post(g, q, x + 0.5, beam.y + 22, floor.y, DZ - 5, 10, seed + k);
+  }
+  for (const [k, x] of at.entries()) {
+    const floor = below.find((f) => x > f.x && x + 11 < f.x + f.w) ?? below[0];
+    post(g, q, x, beam.y + 22, floor.y, -(DZ - 5), 11, seed + 10 + k);
+    // Knee braces up to the beam.
+    const dir = k === 0 ? 1 : -1;
+    const px = k === 0 ? x + 11 : x;
+    brace(g, [px, beam.y + 46], [px + dir * 24, beam.y + 22], -(DZ - 5), 5);
+  }
+}
+
+// An A-frame under one end of the headstock: two raking legs on the beam, a tie across, the apex under the headstock's end.
+function aFrame(g, f) {
+  const [ax, ay] = f.top;
+  const [fa, fb] = f.feet;
+  const y = BEAM_L.y;
+  brace(g, [ax - 4, ay], [fa, y], f.z, 9);
+  brace(g, [ax + 4, ay], [fb, y], f.z, 9);
+  const tieY = ay + (y - ay) * 0.55;
+  const lx = mix(ax - 4, fa, 0.55);
+  const rx = mix(ax + 4, fb, 0.55);
+  brace(g, [lx - 6, tieY], [rx + 6, tieY], f.z - 1, 6);
+  // Iron at the apex and the feet.
+  for (const [x, yy] of [[ax, ay + 4], [fa, y - 4], [fb, y - 4]]) {
+    const [sx, sy] = P(x, yy, f.z - 4);
+    g.fillStyle = '#24211e';
+    g.fillRect(sx - 6, sy - 4, 12, 8);
+    g.fillStyle = 'rgba(255,240,220,.15)';
+    g.fillRect(sx - 6, sy - 4, 12, 1);
+  }
+}
+
+// Tether's things: his lamp (amber glass, his colour), silk spools; a winch drum on the right beam.
+function lamp(g) {
+  const [x, y] = P(LAMP.x, BEAM_L.y, LAMP.z);
+  const s = sOf(LAMP.z);
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  g.fillStyle = '#1e1b19';
+  g.fillRect(-7, -3, 14, 3);
+  g.fillRect(-6, -21, 12, 2);
+  g.fillStyle = '#ffb24a';
+  g.fillRect(-5, -19, 10, 16);
+  g.fillStyle = '#ffe3a0';
+  g.fillRect(-2, -15, 4, 8);
+  g.fillStyle = '#1e1b19';
+  g.fillRect(-6, -19, 1.5, 16);
+  g.fillRect(4.5, -19, 1.5, 16);
+  g.beginPath();
+  g.moveTo(-6, -21);
+  g.lineTo(0, -27);
+  g.lineTo(6, -21);
+  g.fill();
+  g.strokeStyle = '#1e1b19';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.arc(0, -29, 3, 0, TAU);
+  g.stroke();
+  g.restore();
+}
+function spool(g, x, y, z, rr = 7) {
+  const [sx, sy] = P(x, y, z);
+  const s = sOf(z);
+  g.save();
+  g.translate(sx, sy);
+  g.scale(s, s);
+  // On its side: two flanges, silk wound between.
+  g.fillStyle = '#4a3420';
+  g.beginPath();
+  g.ellipse(-8, -rr, 2.5, rr, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = '#d8d0bc';
+  g.fillRect(-8, -rr * 1.7, 16, rr * 1.4);
+  g.fillStyle = 'rgba(120,110,95,.35)';
+  for (let k = 0; k < 6; k++) g.fillRect(-8, -rr * 1.7 + k * 2.2, 16, 0.7);
+  g.fillStyle = '#5a4028';
+  g.beginPath();
+  g.ellipse(8, -rr, 3, rr, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = '#2a1e14';
+  g.beginPath();
+  g.ellipse(8, -rr, 1.2, 2, 0, 0, TAU);
+  g.fill();
+  g.restore();
+}
+function winch(g) {
+  const x = BEAM_R.x + BEAM_R.w - 40;
+  const [sx, sy] = P(x, BEAM_R.y, 11);
+  const s = sOf(11);
+  g.save();
+  g.translate(sx, sy);
+  g.scale(s, s);
+  g.fillStyle = '#26221f';
+  g.fillRect(-16, -18, 3, 18);
+  g.fillRect(13, -18, 3, 18);
+  g.fillStyle = '#6a4a2c';
+  g.fillRect(-13, -15, 26, 11);
+  g.fillStyle = 'rgba(232,226,206,.7)';
+  for (let k = 0; k < 5; k++) g.fillRect(-13, -14 + k * 2, 26, 0.8);
+  g.strokeStyle = '#26221f';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(16, -10);
+  g.lineTo(23, -10);
+  g.lineTo(23, -2);
+  g.stroke();
+  g.restore();
+}
+
+// Old silk in the frame's corners: soft drapes, never a pattern (CLAUDE.md: Tether's look stays original).
+function drapes(g) {
+  const sag = (a, b, z, d, al) => {
+    const [ax, ay] = P(a[0], a[1], z);
+    const [bx, by] = P(b[0], b[1], z);
+    g.strokeStyle = `rgba(${SILK},${al})`;
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.moveTo(ax, ay);
+    g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + d, bx, by);
+    g.stroke();
+  };
+  for (const s of [-1, 1]) {
+    const f = FRAMES[s < 0 ? 0 : 1];
+    for (let k = 0; k < 7; k++) sag([f.top[0], f.top[1] + 4 + k * 3], [f.feet[s < 0 ? 0 : 1] + s * -10, BEAM_L.y - 6 - k * 6], f.z, 6 + k * 2, 0.12 + (k % 3) * 0.05);
+  }
+}
+
+// ---------- The bake ----------
+
+export function bakeBellLoft(g, view, left, top0, wide, tall) {
+  const q = g.getTransform().a;
+  sky(g, left, top0, wide, tall);
+  backWall(g, q, left, top0, wide, tall);
+  shaftWreck(g, q);
+  // Higher floors further back: the beams and their frames first, then the sills, then the deck in front.
+  beamBlock(g, q, BEAM_L, 31);
+  beamBlock(g, q, BEAM_R, 37);
+  for (const f of FRAMES) aFrame(g, f);
+  drapes(g);
+  sillBlock(g, q, SILL_L, 51);
+  sillBlock(g, q, SILL_R, 57);
+  deckBlock(g, q, DECK_L, 71);
+  deckBlock(g, q, DECK_R, 79);
+  // The beams' posts last, standing on the tops under them.
+  frameUnder(g, q, BEAM_L, [SILL_L, DECK_L], 91);
+  frameUnder(g, q, BEAM_R, [DECK_R, SILL_R], 95);
+  lamp(g);
+  spool(g, 142, BEAM_L.y, 12);
+  spool(g, 162, BEAM_L.y, 12, 6);
+  spool(g, 152, BEAM_L.y - 12, 12, 5.5);
+  winch(g);
+  HEAD_C = null;
+}
+
+// The headstock, baked on its own: drawn live after the bell, which hangs behind its front.
+let HEAD_C = null;
+const HB = [HEAD.x - 10, HEAD.y - 14, HEAD.w + 20, 46];
+function headSprite(q) {
+  const c = canvas(HB[2] * q, HB[3] * q);
+  const g = c.getContext('2d');
+  g.setTransform(q, 0, 0, q, -HB[0] * q, -HB[1] * q);
+  const r = seeded(611);
+  block(g, q, { x0: HEAD.x, x1: HEAD.x + HEAD.w, y0: HEAD.y, y1: HEAD.y + 24, zf: -DZ, zb: DZ }, (t, w, h, S) => {
+    oak(t, w, h, r, { checks: 2, base: '#74522f' });
+    // Iron: the straps that hold the bell's crown, bolts.
+    for (const x of [S + w / 2 - S - 40, S + w / 2 - S + 26, S + 10, S + w - 2 * S - 22]) {
+      t.fillStyle = '#23201d';
+      t.fillRect(x, 0, 14, h);
+      t.fillStyle = 'rgba(255,240,220,.14)';
+      t.fillRect(x, 0, 14, 1.2);
+      t.fillStyle = '#0e0d0c';
+      t.fillRect(x + 3, 5, 2.4, 2.4);
+      t.fillRect(x + 8.5, h - 8, 2.4, 2.4);
+    }
+  });
+  top(g, q, HEAD.x, HEAD.w, HEAD.y, (t, w, d) => {
+    oak(t, w, d, seeded(612), { base: '#90704a', checks: 1, noEdge: true });
+    t.fillStyle = 'rgba(255,232,180,.16)';
+    t.fillRect(0, d - 3, w, 2);
+    t.fillStyle = 'rgba(0,0,0,.2)';
+    t.fillRect(0, 0, w, 4);
+    for (const x of [w / 2 - 40, w / 2 + 26, 10, w - 22]) {
+      t.fillStyle = '#2a2622';
+      t.fillRect(x, 0, 14, d);
+    }
+  });
+  return c;
+}
+
+// ---------- The bell ----------
+
+let BELL_C = null;
+function bellSprite(q) {
+  const { w, h } = BELL;
+  const pad = 8;
+  const c = canvas((w + pad * 2) * q, (h + pad * 2) * q);
+  const g = c.getContext('2d');
+  g.scale(q, q);
+  g.translate(pad + w / 2, pad);
+  // Profile: crown, shoulder, waist, the sound bow flaring to the lip.
+  const half = (u) => {
+    if (u < 0.08) return 0.26 + u * 1.5;
+    if (u < 0.22) return 0.38 + (u - 0.08) * 0.5;
+    if (u < 0.75) return 0.45 + (u - 0.22) * 0.12;
+    return 0.51 + (u - 0.75) ** 1.6 * 3.2;
+  };
+  const path = () => {
+    g.beginPath();
+    g.moveTo(-half(0) * w, 8);
+    for (let u = 0; u <= 1.0001; u += 0.02) g.lineTo(-half(u) * w, 8 + u * (h - 8));
+    for (let u = 1; u >= 0; u -= 0.02) g.lineTo(half(u) * w, 8 + u * (h - 8));
+    // A domed crown, not a flat lid.
+    g.quadraticCurveTo(0, -1, -half(0) * w, 8);
+    g.closePath();
+  };
+  // The canons on the crown.
+  g.fillStyle = '#5a3c14';
+  g.beginPath();
+  g.roundRect(-14, 0, 28, 10, 3);
+  g.fill();
+  path();
+  const f = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+  f.addColorStop(0, '#3e2a0e');
+  f.addColorStop(0.22, '#8a6024');
+  f.addColorStop(0.4, '#c9984a');
+  f.addColorStop(0.5, '#e6bd70');
+  f.addColorStop(0.62, '#a87a34');
+  f.addColorStop(1, '#3a260c');
+  g.fillStyle = f;
+  g.fill();
+  // Bands cast round it, the lip's bead, old green in the low folds.
+  g.save();
+  path();
+  g.clip();
+  for (const [u, th, a] of [[0.2, 2, 0.35], [0.24, 1, 0.25], [0.7, 1.6, 0.3], [0.74, 1, 0.22]]) {
+    g.fillStyle = `rgba(40,26,8,${a})`;
+    g.fillRect(-w, 8 + u * (h - 8), w * 2, th);
+    g.fillStyle = 'rgba(255,230,160,.2)';
+    g.fillRect(-w, 8 + u * (h - 8) + th, w * 2, 0.8);
+  }
+  g.fillStyle = 'rgba(90,124,98,.22)';
+  g.fillRect(-w, 8 + 0.76 * (h - 8), w * 2, 4);
+  g.fillStyle = 'rgba(255,240,200,.18)';
+  g.fillRect(-w * 0.12, 10, w * 0.05, h * 0.62);
+  g.restore();
+  // The mouth: the dark inside under the lip, seen a little from above.
+  g.fillStyle = '#1a1006';
+  g.beginPath();
+  g.ellipse(0, h - 1, half(1) * w - 2, 5, 0, Math.PI, TAU);
+  g.fill();
+  g.fillStyle = '#7a5420';
+  g.beginPath();
+  g.ellipse(0, h, half(1) * w, 3.2, 0, 0, Math.PI);
+  g.fill();
+  c.pad = pad;
+  return c;
+}
+
+// ---------- Live: the snapshot ----------
+
+const st = {
+  lives: new Map(),
+  onWeb: new Map(),
+  bodies: [],
+  ripples: [],
+  swings: [],
+  tolls: [],
+  dust: [],
+  birds: [],
+  birdsAt: -1e9,
+  kick: [],
+  livesSum: -1,
+};
+// Called each frame with the newest snapshot `b`, the one before `a` and how far between (client.js `positionOf` for your own).
+export function note(b, a, mix01, now, positionOf) {
+  const bodies = [];
+  let sum = 0;
+  for (const p of b.p) {
+    sum += Math.max(0, p.lives);
+    const was = st.lives.get(p.id);
+    if (was !== undefined && p.lives < was) knocked(now, p.lives === 1);
+    st.lives.set(p.id, p.lives);
+    if (p.lives <= 0 || p.hero === null) continue;
+    const q = a?.p?.find((o) => o.id === p.id) || p;
+    const at = positionOf?.(p.id);
+    const x = at ? at.x : mix(q.x, p.x, mix01);
+    const y = at ? at.y : mix(q.y, p.y, mix01);
+    bodies.push({ x, y });
+    const on = Math.abs(y - WEB.y) < 2.5 && x > WEB.x && x < WEB.x + WEB.w;
+    const prev = st.onWeb.get(p.id);
+    if (on && prev === false) ripple(x, 5, now);
+    if (!on && prev === true && y > WEB.y + 2 && x > WEB.x && x < WEB.x + WEB.w) {
+      // Down through the silk: the strands part and spring back.
+      ripple(x, -9, now, true);
+      playAt('loftsilk', (x - VX) / VX, 0.7);
+    }
+    st.onWeb.set(p.id, on);
+  }
+  st.bodies = bodies;
+  // A new round (everyone's lives back up): the pigeons go out of the arch.
+  if (sum > st.livesSum && st.livesSum >= 0) startBirds(now);
+  if (st.livesSum < 0) startBirds(now);
+  st.livesSum = sum;
+}
+function knocked(now, last) {
+  const n = last ? 3 : 1;
+  st.swings.push({ at: now, a: last ? 0.2 : 0.12 });
+  for (let k = 0; k < n; k++) st.tolls.push(now + 160 + k * 900);
+  st.kick.push(now);
+}
+function ripple(x, a, now, torn = false) {
+  st.ripples.push({ x, a, at: now, torn });
+  if (st.ripples.length > 12) st.ripples.shift();
+}
+function startBirds(now) {
+  if (now - st.birdsAt < 3000) return;
+  st.birdsAt = now;
+  const r = seeded(Math.floor(now) % 9973);
+  st.birds = Array.from({ length: 6 }, (_, i) => ({ x: ARCH.x + (r() - 0.5) * 160, side: i % 2 ? 1 : -1, d: 0.6 + r() * 0.8, at: now + i * 110 + r() * 160, ph: r() * TAU }));
+  play('flap');
+}
+// Whether anything moves (thumbs and stills draw the rest pose).
+export function resetLoft() {
+  st.lives.clear();
+  st.onWeb.clear();
+  st.ripples.length = 0;
+  st.swings.length = 0;
+  st.tolls.length = 0;
+  st.dust.length = 0;
+  st.birds = [];
+  st.kick.length = 0;
+  st.livesSum = -1;
+}
+
+// ---------- Live: drawing ----------
+
+const bellAngle = (now) => {
+  let a = Math.sin(now / 2300) * 0.012;
+  for (const s of st.swings) {
+    const t = (now - s.at) / 1000;
+    if (t < 0) continue;
+    a += s.a * Math.exp(-t / 3.2) * Math.sin(t * TAU / 1.8);
+  }
+  return a;
+};
+// The web's sag at x: feet press it down, landings ripple out along it, a drop through springs it up.
+function sag(x, now) {
+  const u = (x - WEB.x) / WEB.w;
+  if (u <= 0 || u >= 1) return 0;
+  const pin = Math.sqrt(Math.sin(Math.PI * u));
+  let d = 0;
+  for (const b of st.bodies) if (Math.abs(b.y - WEB.y) < 3) d += 2.6 * Math.exp(-(((x - b.x) / 42) ** 2));
+  for (const r of st.ripples) {
+    const t = now - r.at;
+    if (t > 1400) continue;
+    const dx = Math.abs(x - r.x);
+    d += r.a * Math.exp(-t / 380) * Math.cos((dx - t * 0.42) * 0.09) * Math.exp(-dx / 170) * (dx < t * 0.42 + 20 ? 1 : 0);
+  }
+  return d * pin;
+}
+
+function drawWeb(g, now) {
+  const x0 = WEB.x;
+  const x1 = WEB.x + WEB.w;
+  const step = 8;
+  const pts = [];
+  for (let x = x0; x <= x1 + 0.1; x += step) pts.push([x, sag(x, now)]);
+  const zs = [-DUCT_DZ, -2.2, 2.2, DUCT_DZ];
+  const at = (x, s, z) => P(x, WEB.y + s, z);
+  // Under it: loose threads hanging in loops, swaying.
+  g.strokeStyle = `rgba(${SILK},.22)`;
+  g.lineWidth = 0.6;
+  g.beginPath();
+  for (let i = 0; i < 9; i++) {
+    const xa = x0 + 40 + i * 52;
+    const xb = xa + 34 + (i % 3) * 14;
+    const dz = (i % 3) - 1;
+    const hang = 9 + ((i * 7) % 13) + Math.sin(now / 1300 + i) * 2;
+    const [ax, ay] = at(xa, sag(xa, now), dz * 3);
+    const [bx, by] = at(xb, sag(xb, now), dz * 3);
+    g.moveTo(ax, ay);
+    g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + hang, bx, by);
+  }
+  g.stroke();
+  // A thin sheet of silk between the back and front cables, so the floor reads as a floor.
+  g.fillStyle = `rgba(${SILK},.12)`;
+  g.beginPath();
+  for (const [i, [x, s]] of pts.entries()) {
+    const [sx, sy] = at(x, s, zs[0]);
+    if (i) g.lineTo(sx, sy);
+    else g.moveTo(sx, sy);
+  }
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const [sx, sy] = at(pts[i][0], pts[i][1] + 1.5, zs[3]);
+    g.lineTo(sx, sy);
+  }
+  g.closePath();
+  g.fill();
+  // The front edge's thickness: the silk bunched into a rope, a shadowed underside below it.
+  g.strokeStyle = 'rgba(20,18,16,.35)';
+  g.lineWidth = 2.2;
+  g.beginPath();
+  for (const [i, [x, s]] of pts.entries()) {
+    const [sx, sy] = at(x, s + 2.2, zs[3]);
+    if (i) g.lineTo(sx, sy);
+    else g.moveTo(sx, sy);
+  }
+  g.stroke();
+  // The cross threads between the cables, zigzag across the width (the floor you stand on).
+  g.strokeStyle = `rgba(${SILK},.5)`;
+  g.lineWidth = 0.65;
+  g.beginPath();
+  for (let k = 0; k < zs.length - 1; k++) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [xa, sa] = pts[i];
+      const [xb, sb] = pts[i + 1];
+      const [ax, ay] = at(xa, sa, zs[k + (i % 2)]);
+      const [bx, by] = at(xb, sb, zs[k + 1 - (i % 2)]);
+      g.moveTo(ax, ay);
+      g.lineTo(bx, by);
+    }
+  }
+  g.stroke();
+  // The cables, back to front, brighter at the front and where the moon falls down the middle.
+  for (const [k, z] of zs.entries()) {
+    g.strokeStyle = `rgba(${SILK},${0.5 + k * 0.14})`;
+    g.lineWidth = 0.9 + k * 0.3;
+    g.beginPath();
+    for (const [i, [x, s]] of pts.entries()) {
+      const [sx, sy] = at(x, s, z);
+      if (i) g.lineTo(sx, sy);
+      else g.moveTo(sx, sy);
+    }
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(244,240,226,.35)';
+  g.lineWidth = 1.1;
+  g.beginPath();
+  for (const [i, [x, s]] of pts.entries()) {
+    if (Math.abs(x - VX) > 120) continue;
+    const [sx, sy] = at(x, s, -DUCT_DZ);
+    if (Math.abs(x - VX) > 112) g.moveTo(sx, sy);
+    else g.lineTo(sx, sy);
+  }
+  g.stroke();
+  // Anchors: fans from each end, down to the beam and up to the frame.
+  g.strokeStyle = `rgba(${SILK},.4)`;
+  g.lineWidth = 0.6;
+  g.beginPath();
+  for (const s of [-1, 1]) {
+    const ex = s < 0 ? x0 : x1;
+    const beam = s < 0 ? BEAM_L : BEAM_R;
+    const f = FRAMES[s < 0 ? 0 : 1];
+    for (const z of [-DUCT_DZ, 0, DUCT_DZ]) {
+      const [ax, ay] = at(ex, 0, z);
+      for (const [tx, ty, tz] of [
+        [ex + s * 60, beam.y, z * 1.6],
+        [ex + s * 110, beam.y, z * 1.4],
+        [s < 0 ? beam.x + 30 : beam.x + beam.w - 30, beam.y, z],
+        [f.top[0] + s * 4, f.top[1] + 6, f.z - 3],
+        [mix(f.top[0], f.feet[s < 0 ? 1 : 0], 0.4), mix(f.top[1], beam.y, 0.4), f.z - 2],
+      ]) {
+        const [bx, by] = P(tx, ty, tz);
+        g.moveTo(ax, ay);
+        g.lineTo(bx, by);
+      }
+    }
+    // Stays from the cables' middles up to the headstock, a few each side.
+    for (let i = 1; i <= 3; i++) {
+      const x = s < 0 ? HEAD.x + 8 + i * 24 : HEAD.x + HEAD.w - 8 - i * 24;
+      const wx = s < 0 ? x0 + 60 + i * 34 : x1 - 60 - i * 34;
+      const [ax, ay] = at(wx, sag(wx, now), 0);
+      const [bx, by] = P(x, HEAD.y + 24, 0);
+      g.moveTo(ax, ay);
+      g.lineTo(bx, by);
+    }
+  }
+  g.stroke();
+  // A drop through: the parted strands' ends curling back for a moment.
+  for (const r of st.ripples) {
+    if (!r.torn) continue;
+    const t = now - r.at;
+    if (t > 650) continue;
+    const k = 1 - t / 650;
+    g.strokeStyle = `rgba(${SILK},${0.6 * k})`;
+    g.lineWidth = 0.7;
+    g.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1;
+      const [ax, ay] = at(r.x + side * (6 + i * 2), 0, -4 + i * 1.6);
+      g.moveTo(ax, ay);
+      g.quadraticCurveTo(ax + side * 8 * k, ay + 10 * k, ax + side * 3, ay + 16 * k + 2);
+    }
+    g.stroke();
+  }
+}
+
+let COCOON_C = null;
+function cocoonSprite(q) {
+  const c = canvas(14 * q, 30 * q);
+  const g = c.getContext('2d');
+  g.scale(q, q);
+  g.fillStyle = '#cfc6b0';
+  g.beginPath();
+  g.ellipse(7, 15, 6, 13, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = 'rgba(90,80,64,.4)';
+  g.beginPath();
+  g.ellipse(9, 16, 3.5, 11, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = 'rgba(244,238,222,.7)';
+  g.lineWidth = 0.6;
+  for (let k = 0; k < 9; k++) {
+    g.beginPath();
+    g.moveTo(1.5, 5 + k * 2.6);
+    g.quadraticCurveTo(7, 7 + k * 2.6 + (k % 2 ? 2 : -1), 12.5, 4 + k * 2.6);
+    g.stroke();
+  }
+  return c;
+}
+const COCOONS = [
+  { x: HEAD.x + 30, y: HEAD.y + 24, z: 12, len: 10, seed: 1 },
+  { x: HEAD.x + HEAD.w - 46, y: HEAD.y + 24, z: 12, len: 16, seed: 2 },
+  { x: mix(FRAMES[0].top[0], FRAMES[0].feet[0], 0.55) + 18, y: mix(FRAMES[0].top[1], BEAM_L.y, 0.55) + 3, z: 8, len: 12, seed: 3 },
+];
+function drawCocoons(g, now, q) {
+  COCOON_C ??= cocoonSprite(q);
+  for (const c of COCOONS) {
+    let a = Math.sin(now / 900 + c.seed * 2) * 0.05;
+    for (const k of st.kick) {
+      const t = now - k;
+      if (t >= 0 && t < 3000) a += 0.32 * Math.exp(-t / 800) * Math.sin(t / 170 + c.seed);
+    }
+    const [sx, sy] = P(c.x, c.y, c.z);
+    const s = sOf(c.z);
+    g.save();
+    g.translate(sx, sy);
+    g.rotate(a);
+    g.scale(s, s);
+    g.strokeStyle = `rgba(${SILK},.6)`;
+    g.lineWidth = 0.6;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(0, c.len);
+    g.stroke();
+    g.drawImage(COCOON_C, -7, c.len - 1, 14, 30);
+    g.restore();
+  }
+}
+
+// Embers up out of the shaft, each on its own loop (no state).
+function drawEmbers(g, now, near) {
+  const n = near ? 9 : 34;
+  for (let i = 0; i < n; i++) {
+    const seed = i * 97.13 + (near ? 500 : 0);
+    const per = 4200 + ((i * 733) % 2600);
+    const u = ((now + seed * 61) % per) / per;
+    const z = near ? -120 - ((i * 37) % 80) : -20 + ((i * 53) % 140);
+    const x0 = 400 + ((i * 131) % 160);
+    const x = x0 + Math.sin(u * 7 + i) * 18 + (u * (i % 2 ? 30 : -30));
+    const y = COALS + 10 - u * (near ? 420 : 330);
+    const [sx, sy] = P(x, y, z);
+    const a = (u < 0.1 ? u / 0.1 : 1) * (1 - u) * (0.55 + 0.45 * Math.sin(now / 90 + i));
+    const s = sOf(z) * (near ? 2.2 : 1.2);
+    g.fillStyle = `rgba(255,${150 + ((i * 29) % 80)},70,${a})`;
+    g.fillRect(sx, sy, s, s);
+  }
+}
+function drawDust(g, now) {
+  st.dust = st.dust.filter((d) => now - d.at < 2600);
+  g.fillStyle = 'rgba(214,200,176,.55)';
+  for (const d of st.dust) {
+    const t = now - d.at;
+    const [sx, sy] = P(d.x + Math.sin(t / 300 + d.x) * 4, d.y + t * d.v, d.z);
+    g.globalAlpha = 1 - t / 2600;
+    g.fillRect(sx, sy, 1.2, 1.2);
+  }
+  g.globalAlpha = 1;
+}
+function drawBirds(g, now) {
+  for (const b of st.birds) {
+    const t = (now - b.at) / 1000;
+    if (t < 0 || t > 2.6) continue;
+    const z = WALL_Z - 30 - t * 260;
+    const x = b.x + b.side * t * t * 160 * b.d;
+    const y = ARCH.sill - 30 - t * 150 - t * t * 60;
+    const [sx, sy] = P(x, y, z);
+    const s = sOf(z) * 1.3;
+    const flap = Math.sin(now / 45 + b.ph);
+    g.save();
+    g.translate(sx, sy);
+    g.scale(s * b.side, s);
+    g.fillStyle = '#2a2a30';
+    g.beginPath();
+    g.ellipse(0, 0, 6, 3, -0.2, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.moveTo(-2, -1);
+    g.lineTo(-6, -1 - 8 * flap);
+    g.lineTo(3, -1);
+    g.moveTo(-1, 0);
+    g.lineTo(-4, -6 * flap + 2);
+    g.lineTo(4, 0);
+    g.fill();
+    g.beginPath();
+    g.arc(5.5, -1.5, 2.2, 0, TAU);
+    g.fill();
+    g.restore();
+  }
+}
+
+// The bell's tolls, as they come due.
+function ring(now) {
+  while (st.tolls.length && st.tolls[0] <= now) {
+    const t = st.tolls.shift();
+    if (now - t < 300) play('loftbell');
+    // Each toll shakes a little dust down off the beams and the headstock.
+    for (let i = 0; i < 26; i++) {
+      const src = [BEAM_L, BEAM_R, HEAD][i % 3];
+      st.dust.push({ at: t, x: src.x + ((i * 53) % src.w), y: src.y + 24, z: -8 + ((i * 7) % 20), v: 0.05 + ((i * 13) % 10) / 200 });
+    }
+    st.lastToll = t;
+  }
+}
+
+// After the arena's picture, before the fighters.
+export function drawLoftLive(g, view, now) {
+  const q = Math.max(1, g.getTransform().a);
+  ring(now);
+  drawEmbers(g, now, false);
+  // The bell, swinging from the headstock; the clapper's ball just under the lip, lagging.
+  BELL_C ??= bellSprite(q);
+  const ang = bellAngle(now);
+  const [px, py] = P(BELL.x, BELL.y - 24, BELL.z);
+  const s = sOf(BELL.z);
+  g.save();
+  g.translate(px, py);
+  g.rotate(ang);
+  g.scale(s, s);
+  const pad = BELL_C.pad;
+  g.drawImage(BELL_C, -BELL.w / 2 - pad, 24 - pad - 8, BELL.w + pad * 2, BELL.h + pad * 2);
+  g.rotate(-ang * 0.45);
+  g.fillStyle = '#2e2010';
+  g.beginPath();
+  g.arc(0, 24 + BELL.h - 4, 6, 0, TAU);
+  g.fill();
+  g.restore();
+  // The headstock in front of the bell's crown.
+  HEAD_C ??= headSprite(q);
+  g.drawImage(HEAD_C, HB[0], HB[1], HB[2], HB[3]);
+  drawCocoons(g, now, q);
+  drawWeb(g, now);
+  drawDust(g, now);
+  drawBirds(g, now);
+  st.kick = st.kick.filter((k) => now - k < 3000);
+}
+// The rest pose for a still picture (the map tab's thumb): bell, headstock, web, cocoons.
+export function drawLoftStill(g) {
+  const was = st.bodies;
+  st.bodies = [];
+  drawLoftLive(g, null, 0);
+  st.bodies = was;
+}
+
+// ---------- The light over everyone ----------
+
+const BOX = [-420, -160, 1800, 820];
+const LK = 0.25;
+let LM = null;
+let LA = null;
+function bakeLight() {
+  const [bx, by, bw, bh] = BOX;
+  LM = canvas(bw * LK, bh * LK);
+  LA = canvas(bw * LK, bh * LK);
+  const m = LM.getContext('2d');
+  const a = LA.getContext('2d');
+  for (const c of [m, a]) c.setTransform(LK, 0, 0, LK, -bx * LK, -by * LK);
+  // Night: cool and low everywhere.
+  m.fillStyle = vgrad(m, -60, COALS, [[0, 'rgb(70,76,108)'], [0.55, 'rgb(92,98,128)'], [1, 'rgb(104,104,120)']]);
+  m.fillRect(bx, by, bw, bh);
+  m.globalCompositeOperation = 'lighter';
+  // The moon down through the arch: a soft cone widening to the deck's inner ends, built up in layers so its edges feather.
+  const [ax, ay] = P(ARCH.x, ARCH.spring, WALL_Z);
+  for (let k = 0; k < 7; k++) {
+    const sp = 30 + k * 16;
+    m.beginPath();
+    m.moveTo(ax - sp, ay - 60);
+    m.lineTo(ax + sp, ay - 60);
+    m.lineTo(VX + sp * 2.4, COALS);
+    m.lineTo(VX - sp * 2.4, COALS);
+    m.closePath();
+    m.fillStyle = vgrad(m, ay - 60, COALS, [[0, 'rgba(16,17,20,.9)'], [0.6, 'rgba(10,11,14,.8)'], [1, 'rgba(4,4,6,.4)']]);
+    m.fill();
+  }
+  glow(m, '90,90,96', VX, 140, 200, 0.7, 150);
+  // The coals: warm up from the shaft, strongest on what faces it.
+  glow(m, '150,90,50', VX, COALS + 10, 330, 1, 230);
+  glow(m, '110,60,30', VX, COALS - 40, 160, 0.9, 120);
+  // Tether's lamp on the left beam.
+  const [lx, ly] = LAMP_AT();
+  glow(m, '140,100,50', lx, ly, 120, 1, 90);
+  // Dark: the top corners, under the decks' fascias and the beams.
+  m.globalCompositeOperation = 'multiply';
+  for (const [x, y, r, k] of [[-60, -40, 380, 0.55], [1020, -40, 380, 0.55]]) glow(m, '60,60,80', x, y, r, k, r * 0.8);
+  for (const pl of [DECK_L, DECK_R]) glow(m, '70,66,72', pl.x + pl.w / 2, pl.y + 46, pl.w * 0.6, 0.7, 26);
+  for (const pl of [BEAM_L, BEAM_R]) glow(m, '80,76,82', pl.x + pl.w / 2, pl.y + 34, pl.w * 0.55, 0.5, 16);
+  glow(m, '70,70,80', VX, HEAD.y + 40, 200, 0.4, 20);
+  // Added: the coals' glow, the lamp's, the moon's faint blue in the shaft.
+  a.fillStyle = '#000';
+  a.fillRect(bx, by, bw, bh);
+  a.globalCompositeOperation = 'lighter';
+  glow(a, '255,110,40', VX, COALS + 20, 280, 0.55, 150);
+  glow(a, '255,140,60', VX, COALS - 10, 120, 0.4, 60);
+  glow(a, '255,160,70', lx, ly - 4, 60, 0.5, 46);
+  glow(a, '255,190,110', lx, ly - 4, 16, 0.6, 14);
+  glow(a, '30,40,60', VX, 220, 140, 0.5, 180);
+}
+const VIG = (() => {
+  let c = null;
+  return () => {
+    if (c) return c;
+    c = canvas(256, 144);
+    const g = c.getContext('2d');
+    const f = g.createRadialGradient(128, 70, 40, 128, 72, 150);
+    f.addColorStop(0, 'rgba(4,5,10,0)');
+    f.addColorStop(0.6, 'rgba(4,5,10,.12)');
+    f.addColorStop(1, 'rgba(4,5,10,.6)');
+    g.fillStyle = f;
+    g.fillRect(0, 0, 256, 144);
+    return c;
+  };
+})();
+// Over the fighters and the coals' front: the light, the nearest embers, the near silk in the top corners, the vignette.
+export function drawLoftOver(g, eye, now) {
+  if (!LM) bakeLight();
+  const [bx, by] = BOX;
+  const sx = (eye.l - bx) * LK;
+  const sy = (eye.t - by) * LK;
+  g.globalCompositeOperation = 'multiply';
+  g.drawImage(LM, sx, sy, eye.w * LK, eye.h * LK, eye.l, eye.t, eye.w, eye.h);
+  g.globalCompositeOperation = 'lighter';
+  g.drawImage(LA, sx, sy, eye.w * LK, eye.h * LK, eye.l, eye.t, eye.w, eye.h);
+  g.globalCompositeOperation = 'source-over';
+  drawEmbers(g, now, true);
+  // Motes turning in the moon's cone.
+  for (let i = 0; i < 22; i++) {
+    const per = 9000 + ((i * 577) % 5000);
+    const u = ((now + i * 4111) % per) / per;
+    const x = VX - 120 + ((i * 89) % 240) + Math.sin(u * TAU + i) * 20;
+    const y = 120 + u * 320;
+    g.fillStyle = `rgba(210,220,240,${0.18 * Math.sin(u * Math.PI)})`;
+    g.fillRect(x, y, 1.4, 1.4);
+  }
+  // Near silk, out of focus, drifting in the top corners.
+  g.strokeStyle = 'rgba(200,196,184,.1)';
+  g.lineWidth = 2.4;
+  g.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const sway = Math.sin(now / 2100 + i) * 10;
+    const x = i < 2 ? eye.l - 20 + i * 70 : eye.l + eye.w + 20 - (i - 2) * 70;
+    g.moveTo(x, eye.t - 10);
+    g.quadraticCurveTo(x + (i < 2 ? 80 : -80) + sway, eye.t + 60, x + (i < 2 ? 190 : -190), eye.t - 10);
+  }
+  g.stroke();
+  g.drawImage(VIG(), eye.l, eye.t, eye.w, eye.h);
+}
