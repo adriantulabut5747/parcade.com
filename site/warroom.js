@@ -23,6 +23,8 @@ import { drawGun } from './heroes.js';
 import { KEY, DID, PISTOL } from './sim.js';
 import { O, STATES, stand } from './sniper.js';
 import { hero } from './climb.js';
+import { bakeCellar, bakeStair, bakeStairFront } from './cellar.js';
+import { bakeTally } from './tally.js';
 import { T as VT, planClimb, grilleAt, grilleTug, climbPose, inHole } from './ventclimb.js';
 import { cigar } from './lastcall.js';
 import { captainBody, seatedPose, drawFedora, MESSENGER } from './boss.js';
@@ -1027,7 +1029,11 @@ export function createWarRoom(name, onDone, from = 0) {
 
   // ---------- Paint ----------
   function drawRoom(g) {
-    if (!room) room = bakeWarRoom(K.px);
+    if (!room) {
+      room = bakeWarRoom(K.px);
+      // The vent's and the winery's rooms too (Dec 13), while the Loading mark holds: they used to build at each hand-over.
+      for (const bake of [bakeCellar, bakeStair, bakeStairFront, bakeTally]) bake(K.px);
+    }
     g.drawImage(room.c, room.box[0], room.box[1], room.box[2], room.box[3]);
     // Moonlight down through the lantern's hole: a long soft shaft.
     g.save();

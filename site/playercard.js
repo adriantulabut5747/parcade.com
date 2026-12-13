@@ -17,6 +17,7 @@ import { GEAR, gearIcon } from './gear.js';
 import { CLOTHES, clothesIcon } from './heroes.js';
 import { runeIcon } from './runes.js';
 import { SNIPER } from './sim.js';
+import { FRAMES, frameEl, frameOf } from './frames.js';
 
 const $ = (id) => document.getElementById(id);
 // Every fight that gives a medal (a boss who gets away gives none, campaign.js), built or not.
@@ -61,7 +62,7 @@ const clothOf = (id) => {
   return slot && CLOTHES[slot][i] ? [slot, i] : null;
 };
 
-// tools: { getSave(), setBehind(on), onRename(), onAccount(), onFriends(), paintBoss(canvas, stop, lit), areaName(stop) }
+// tools: { getSave(), setBehind(on), onRename(), onAccount(), onFriends(), paintBoss(canvas, stop, lit), areaName(stop), faceOf(wear), onFrame(id) }
 export function createCard(tools) {
   const box = $('pcard');
   let shown = null;
@@ -150,6 +151,8 @@ export function createCard(tools) {
         ? 'Sign in so other players can see your card.'
         : '';
     drawYou(c);
+    $('pc-face').firstChild.src = tools.faceOf(c.wear);
+    frameEl($('pc-face'), frameOf(c.wear));
     requestAnimationFrame(() => paintPage(c));
   }
 
@@ -235,6 +238,7 @@ export function createCard(tools) {
     $('pc-kit').innerHTML = partial ? '' : cellOf(c.gear_k ?? SNIPER, 'K') + cellOf(c.gear, 'L');
     $('pc-kit-name').textContent = partial ? '' : [c.gear_k ?? SNIPER, c.gear].filter((h) => h != null).map((h) => GEAR[h][1]).join(' · ');
     fillTitles(c);
+    fillFrames(c);
   }
 
   // All their gear with its level, what they wear, every piece and rune found, chests and coins.
@@ -340,6 +344,34 @@ export function createCard(tools) {
     );
   }
 
+  // Your avatar border (Dec 13, frames.js): None and the five, each with your face in it. All free for now.
+  function fillFrames(c) {
+    const row = $('pc-frames');
+    row.hidden = $('pc-frames-head').hidden = !c.me;
+    if (!c.me) return;
+    const now = frameOf(c.wear);
+    const face = tools.faceOf(c.wear);
+    $('pc-frame-name').textContent = FRAMES.find((f) => f.id === now)?.name ?? 'None';
+    row.replaceChildren(
+      ...[{ id: null, name: 'None', line: 'No border.' }, ...FRAMES].map((f) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pc-frame-pick', title: `${f.name}: ${f.line}` });
+        b.setAttribute('aria-label', f.name);
+        b.setAttribute('aria-pressed', String(f.id === now));
+        b.classList.toggle('on', f.id === now);
+        const box = el('span', 'face-box');
+        box.append(Object.assign(document.createElement('img'), { src: face, alt: '' }));
+        frameEl(box, f.id);
+        b.append(box);
+        b.addEventListener('click', () => {
+          const save = tools.onFrame(f.id);
+          fill({ ...shown, wear: save.wear });
+          row.querySelector(`[aria-label="${f.name}"]`)?.focus({ preventScroll: true });
+        });
+        return b;
+      }),
+    );
+  }
+
   // name: anyone's, or null for your own. row: their leaderboard row ({ name, score, place }), shown at once while the card loads.
   async function open(name, row = null) {
     const n = ++ask;
@@ -348,6 +380,8 @@ export function createCard(tools) {
     tools.setBehind(true);
     box.hidden = false;
     setTab('overview');
+    // From the top, not where the last card was left.
+    for (const p of box.querySelectorAll('.pc-page')) p.scrollTop = 0;
     if (me) fill(mine(null));
     else fill({ name, me: false, points: row?.score ?? 0, place: row?.place ?? null, medals: {}, done: 0 }, { partial: true });
     $('pc-back').focus({ preventScroll: true });

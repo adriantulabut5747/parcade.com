@@ -246,6 +246,8 @@ const SOUNDS = {
   tick: () => (tone(2350, 2150, 0.028, 'sine', 0.02), noise(0.012, 0.028, 4600, 0, 'bandpass', 1.6)),
   pick: () => (tone(700, 1050, 0.045, 'sine', 0.06), tone(1400, 1400, 0.09, 'sine', 0.02, 0.03), noise(0.014, 0.05, 3200, 0, 'bandpass', 1.3)),
   back: () => (tone(940, 620, 0.06, 'sine', 0.055), noise(0.014, 0.045, 2400, 0, 'bandpass', 1.3)),
+  // Nothing that way (Dec 13, Adrian: "nothing moves, just sounds"): a soft low knock. Mine, unheard.
+  bump: () => (tone(330, 240, 0.05, 'sine', 0.05), noise(0.012, 0.03, 900, 0, 'lowpass', 1)),
   // A road flag reached: the old menu chime, kept for it alone.
   flag: () => tone(660, 990, 0.1, 'square', 0.2),
   // A man leaving the mountain: one long rising whistle.
@@ -526,7 +528,7 @@ const GAP = { lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8
 const lastPlayed = {};
 
 // The menu sounds share one gap: a press whose handler already played one (a gear equipped) doesn't get a second from the click.
-const UI = new Set(['tick', 'pick', 'back', 'browse']);
+const UI = new Set(['tick', 'pick', 'back', 'browse', 'bump']);
 let uiAt = -1;
 export function play(name) {
   // `quiet` hushes the fight behind the home, never the menu's own sounds over it (Dec 11: they were silent on the Lobby).

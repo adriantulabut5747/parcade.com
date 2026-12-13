@@ -26,7 +26,7 @@ const TAUT = { held: 0.3, free: 0.06 };
 const SLACK = 1.004;
 
 let chains = null;
-// The hooks drawn: Mech William's, or the Garage's (Area 13, Dec 10: the same chains and hooks there, its own trolleys baked in its art).
+// The hooks drawn: Mech William's, or the Garage's (Area 13, Dec 13: the same chains and hooks there, its own trolleys baked in its art).
 let hooks = HOOKS;
 let lastNow = 0;
 let held = null;
@@ -36,7 +36,7 @@ const body = { a: 0, v: 0 };
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // A rope of N points hanging straight down C from (x, top).
-export const newRope = (x, top, C) =>
+const newRope = (x, top, C) =>
   Array.from({ length: N }, (_, i) => {
     const y = top + (C * i) / (N - 1);
     return { x, y, px: x, py: y };
@@ -44,9 +44,9 @@ export const newRope = (x, top, C) =>
 function reset() {
   chains = hooks.map(([x, top, L]) => newRope(x, top, L - HK));
 }
-// One rope's 120ths (Dec 12: the Garage's cables hang on it too, garage.js): its end pulled toward `pull` (null: held by `pins`), the
+// One rope's 120ths: its end pulled toward `pull` (null: held by `pins`), the
 // links relaxed to C, then drawn toward the straight line from (x, top) to its end, taut when held.
-export function ropeStep(pts, x, top, C, pins, pull, subs) {
+function ropeStep(pts, x, top, C, pins, pull, subs) {
   const k0 = pull ? TAUT.free : TAUT.held;
   for (let s = 0; s < subs; s++) {
     if (pull) {
@@ -65,7 +65,7 @@ export function ropeStep(pts, x, top, C, pins, pull, subs) {
   }
 }
 // The pins for a rope held at r down it (hands at its end once r reaches C, less `hook` for a hook under the hands).
-export function ropePins(x, top, C, th, r, hook = 0) {
+function ropePins(x, top, C, th, r, hook) {
   const sx = Math.sin(th);
   const sy = Math.cos(th);
   const hx = x + sx * r;
@@ -75,7 +75,6 @@ export function ropePins(x, top, C, th, r, hook = 0) {
   else pins.set(Math.max(1, Math.min(N - 1, Math.round(((N - 1) * r) / C))), [hx, hy]);
   return pins;
 }
-export const ROPE_SUB = SUB;
 
 // One 120th of a second: links fall and coast, then are pulled back to length; pins hold their spots.
 function relax(pts, rest, pins) {

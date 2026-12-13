@@ -611,7 +611,7 @@ export function createTallyRoom(opts) {
     locked: () => !!beat || busy(),
     // Behind you: the room, the cart and its chest, the vault, Seddy, the two men, what flew.
     drawBack(g, now, px) {
-      if (!room || room.px !== px) room = { ...bakeTally(px), px };
+      room = bakeTally(px);
       g.drawImage(room.c, room.box[0], room.box[1], room.box[2], room.box[3]);
       // The vault is in the wall: nothing of it below the gallery's back edge (2.5D, Nov 22: the deck's top runs in front of the wall).
       g.save();

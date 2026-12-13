@@ -1262,7 +1262,6 @@ body:not([data-screen='play']) #dash {
   background: radial-gradient(circle at 50% 45%, rgba(34, 36, 40, 0.62), rgba(14, 15, 17, 0.9));
 }
 
-body[data-screen='pick'] #pick,
 body[data-screen='home'] #home,
 #results,
 #menu {
@@ -1271,12 +1270,6 @@ body[data-screen='home'] #home,
 
 #menu {
   z-index: 30;
-}
-
-/* Same top and same height on both tabs and for every hero, so nothing jumps when you switch. */
-#pick {
-  --pick-h: 480px;
-  justify-content: flex-start;
 }
 
 .menu-panel {
@@ -1400,224 +1393,6 @@ body[data-screen='home'] #home,
   color: var(--muted);
 }
 
-.pick-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: max(0px, calc((100dvh - var(--pick-h) - 196px) / 2));
-}
-
-.pick-head .title {
-  font-size: clamp(30px, 5.2vw, 58px);
-  line-height: 1.05;
-  text-align: center;
-}
-
-/* Beside the title, not part of its width: the title stays put when the clock appears. */
-.clock {
-  --left: 1;
-  position: absolute;
-  left: 100%;
-  margin-left: 18px;
-  width: 58px;
-  height: 58px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  font-size: 21px;
-  font-weight: 800;
-  background:
-    radial-gradient(circle, var(--panel-deep) 58%, transparent 59%),
-    conic-gradient(var(--gold) calc(var(--left) * 360deg), #2a2820 0);
-}
-
-.pick-body {
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  gap: 18px;
-  width: min(100%, 1040px);
-  height: var(--pick-h);
-  flex: none;
-  min-height: 0;
-}
-
-#roster {
-  flex: 1.35 1 0;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.tile {
-  position: relative;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  color: var(--text);
-  cursor: pointer;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  overflow: hidden;
-  background: linear-gradient(#26231c, var(--panel-deep));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 241, 184, 0.3),
-    inset 0 0 0 1px rgba(255, 211, 92, 0.38),
-    0 5px 0 #050504,
-    0 9px 14px rgba(0, 0, 0, 0.45);
-}
-
-.tile:hover:where(:root:not(.touch) *) {
-  transform: translateY(-4px);
-}
-
-.tile.browsing {
-  transform: translateY(-6px);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.5),
-    inset 0 0 0 2px var(--cream),
-    0 0 0 3px var(--gold),
-    0 9px 14px rgba(0, 0, 0, 0.45);
-}
-
-.tile-art {
-  position: relative;
-  flex: 1;
-  display: block;
-  min-height: 92px;
-  margin: 2px 2px 0;
-  border-radius: 12px 12px 0 0;
-  background: linear-gradient(var(--tone-deep), #0d0c0a);
-  border-bottom: 3px solid var(--ink);
-}
-
-.tile-art canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.tile-name {
-  padding: 5px 1px 7px;
-  text-align: center;
-  /* Sora, because Tourney's K reads as an H this small: Ken looked like Hen. */
-  font-family: Sora, system-ui, sans-serif;
-  font-style: italic;
-  font-weight: 800;
-  font-size: 10px;
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--tone);
-  -webkit-text-stroke: 2.5px var(--ink);
-  paint-order: stroke fill;
-}
-
-.tile kbd {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--ink);
-  border-radius: 6px;
-  background: var(--panel);
-  font:
-    800 11px Sora,
-    sans-serif;
-}
-
-.chips {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 3px;
-}
-
-.chip {
-  padding: 0 5px;
-  border: 2px solid var(--ink);
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 800;
-  color: #0b0a08;
-}
-
-#detail {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 3px solid var(--ink);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 241, 184, 0.5),
-    inset 0 0 0 1px rgba(255, 211, 92, 0.55),
-    0 7px 0 #050504,
-    0 14px 20px rgba(0, 0, 0, 0.5);
-}
-
-#detail-art {
-  flex: none;
-  display: block;
-  width: 100%;
-  height: 170px;
-  background: linear-gradient(var(--tone-deep), #0d0c0a);
-  border-bottom: 3px solid var(--ink);
-}
-
-.detail-words {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 12px 16px 16px;
-}
-
-.detail-words p,
-.detail-words h2 {
-  margin: 0;
-}
-
-#detail-name {
-  font-family: var(--title);
-  font-style: italic;
-  font-weight: 900;
-  font-size: 30px;
-  line-height: 1;
-  text-transform: uppercase;
-  color: var(--tone);
-  -webkit-text-stroke: 3px var(--ink);
-  paint-order: stroke fill;
-}
-
-#detail-name small {
-  font-size: 0.5em;
-  color: #fff1b8;
-  -webkit-text-stroke-width: 2px;
-}
-
-#detail-skill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--cream);
-}
-
 .card-icon {
   width: 18px;
   height: 18px;
@@ -1629,41 +1404,7 @@ body[data-screen='home'] #home,
   display: block;
 }
 
-#detail-text {
-  flex: 1;
-  font-size: 13.5px;
-  line-height: 1.42;
-  color: #e8e0cf;
-}
-
-#detail-cd {
-  align-self: flex-start;
-  padding: 2px 8px;
-  font-size: 11.5px;
-  font-weight: 600;
-  border-radius: 8px;
-  background: #0b0a08;
-  border: 2px solid var(--ink);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.09);
-  color: var(--cream);
-}
-
-#lock {
-  margin-top: 4px;
-  font-size: 16px;
-}
-
-.pick-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px 12px;
-  margin-top: 8px;
-}
-
 /* Tabs: a sunken well, with the picked one a raised gold key. */
-#pick-tabs,
 .tabs {
   display: flex;
   gap: 4px;
@@ -1688,21 +1429,6 @@ body[data-screen='home'] #home,
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     0 2px 0 #a2600d;
-}
-
-#pick[data-tab='heroes'] .map-body,
-#pick[data-tab='map'] .pick-body {
-  display: none;
-}
-
-.map-body {
-  width: min(100%, 1040px);
-  height: var(--pick-h);
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
 }
 
 #map-cards {
@@ -1796,12 +1522,6 @@ body[data-screen='home'] #home,
   padding: 2px 8px 0;
   font-size: 12px;
   color: var(--muted);
-}
-
-#map-note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--cream);
 }
 
 /* ---------- KO feed ---------- */
@@ -3078,17 +2798,6 @@ body[data-screen='scene'] #banner {
   scrollbar-color: #3a372e transparent;
 }
 
-/* The roster's art has a set shape here, so tiles keep their size however many heroes you've got. */
-.squad-hero .tile-art {
-  flex: none;
-  min-height: 0;
-  aspect-ratio: 1;
-}
-
-.squad-hero .tile-name {
-  font-size: 11px;
-}
-
 .squad-hero:hover:where(:root:not(.touch) *),
 .squad-hero.browsing {
   transform: none;
@@ -3317,10 +3026,6 @@ body[data-screen='scene'] #banner {
     font-size: 15px;
   }
 
-  .squad-hero .tile-name {
-    font-size: 8.5px;
-  }
-
   .new-tag {
     top: 2px;
     right: 2px;
@@ -3336,13 +3041,6 @@ body[data-screen='scene'] #banner {
     padding: 1px 3px 2px;
     border-top-width: 2px;
   }
-}
-
-#pick-note {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: center;
 }
 
 /* ---------- Home ---------- */
@@ -3581,8 +3279,7 @@ body[data-screen='scene'] #banner {
 :where(:root.touch) #dash kbd,
 :where(:root.touch) #line-skip kbd,
 :where(:root.touch) #hint,
-:where(:root.touch) .hint-arrows,
-:where(:root.touch) .tile kbd {
+:where(:root.touch) .hint-arrows {
   display: none;
 }
 
@@ -3870,66 +3567,6 @@ body[data-screen='scene'] #banner {
     font-size: 12.5px;
   }
 
-  .pick-head .title {
-    font-size: 22px;
-    -webkit-text-stroke-width: 4px;
-    text-shadow: 0 3px 0 var(--ink);
-  }
-
-  .clock {
-    width: 34px;
-    height: 34px;
-    font-size: 13px;
-  }
-
-  .pick-head {
-    margin-top: 0;
-  }
-
-  .clock {
-    margin-left: 10px;
-  }
-
-  .pick-body {
-    gap: 10px;
-    width: min(100%, 800px);
-    height: auto;
-    flex: 1;
-  }
-
-  .map-body {
-    height: auto;
-    flex: 1;
-  }
-
-  #roster {
-    flex: 1.3 1 0;
-    gap: 5px;
-  }
-
-  .tile {
-    border-radius: 11px;
-  }
-
-  .tile-art {
-    min-height: 0;
-    border-radius: 8px 8px 0 0;
-  }
-
-  .tile-name {
-    padding: 2px 1px 3px;
-    font-size: 7.5px;
-    -webkit-text-stroke-width: 2px;
-  }
-
-  .tile.browsing {
-    transform: none;
-  }
-
-  #pick-tabs {
-    padding: 2px;
-  }
-
   .tab {
     padding: 2px 11px;
     font-size: 11px;
@@ -3947,10 +3584,6 @@ body[data-screen='scene'] #banner {
 
   .map-blurb {
     font-size: 10px;
-  }
-
-  #map-note {
-    font-size: 11px;
   }
 
   .feed-row {
@@ -4001,69 +3634,6 @@ body[data-screen='scene'] #banner {
   }
 
   #results-next {
-    font-size: 11px;
-  }
-
-  #detail {
-    flex-direction: row;
-  }
-
-  #detail-art {
-    width: 92px;
-    height: auto;
-    border-bottom: 0;
-    border-right: 3px solid var(--ink);
-  }
-
-  .detail-words {
-    min-width: 0;
-    gap: 3px;
-    padding: 7px 9px 9px;
-  }
-
-  #detail-name {
-    font-size: 18px;
-    -webkit-text-stroke-width: 2.5px;
-  }
-
-  #detail-name small {
-  font-size: 0.5em;
-  color: #fff1b8;
-  -webkit-text-stroke-width: 2px;
-}
-
-#detail-skill {
-    font-size: 12px;
-  }
-
-  #detail-text {
-    font-size: 11px;
-    line-height: 1.32;
-  }
-
-  #detail-cd {
-    font-size: 10px;
-    padding: 1px 6px;
-  }
-
-  #lock {
-    margin-top: 2px;
-    padding: 5px 8px;
-    font-size: 13px;
-  }
-
-  .pick-foot {
-    margin-top: 2px;
-    gap: 4px 8px;
-  }
-
-  #pick-note {
-    font-size: 11.5px;
-  }
-
-  .pick-foot .room-chip,
-  .pick-foot .key-small {
-    padding: 3px 8px;
     font-size: 11px;
   }
 
@@ -4141,7 +3711,6 @@ body[data-screen='scene'] #banner {
 .end-panel,
 #trail-info,
 #trail-action,
-#detail,
 #name-box > .box,
 #account > .box,
 #results > .box {
@@ -4421,62 +3990,6 @@ body[data-screen='scene'] #banner {
   background: radial-gradient(circle at 50% 42%, #2a261f, #121110);
 }
 
-/* Heroes | loadout | bag, in the same fixed height as before, so nothing shifts between heroes. */
-#roster {
-  flex: 0 0 228px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-
-#roster .tile {
-  border-width: 2px;
-  border-radius: 10px;
-}
-
-#roster .tile-art {
-  min-height: 0;
-  border-radius: 8px 8px 0 0;
-  border-bottom-width: 2px;
-}
-
-#roster .tile-name {
-  padding: 2px 1px 3px;
-  font-size: 8px;
-  -webkit-text-stroke-width: 2px;
-}
-
-#roster .tile kbd {
-  top: 3px;
-  left: 3px;
-  width: 15px;
-  height: 15px;
-  font-size: 9px;
-  border-radius: 4px;
-}
-
-#roster .tile:hover:where(:root:not(.touch) *),
-#roster .tile.browsing {
-  transform: none;
-}
-
-/* The bag: a sunken tray of gear, one tile per hero, in the roster's order. */
-#bag {
-  flex: 0 0 228px;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  padding: 8px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: linear-gradient(#15130f, #0d0c0a);
-  box-shadow:
-    inset 0 0 0 1px var(--bronze-line),
-    inset 0 3px 8px rgba(0, 0, 0, 0.6);
-}
-
 .gear-tile {
   position: relative;
   min-width: 0;
@@ -4567,11 +4080,6 @@ body[data-screen='scene'] #banner {
   inset: 26%;
 }
 
-/* The loadout: the hero, then the two slots under them. */
-#detail-art {
-  height: 124px;
-}
-
 .loadout {
   display: grid;
   gap: 6px;
@@ -4654,51 +4162,11 @@ body[data-screen='scene'] #banner {
   font: 800 12px/1 Sora, system-ui, sans-serif;
 }
 
-#detail-skill .card-icon {
-  width: 22px;
-  height: 22px;
-}
-
-#detail-skill small {
-  margin-left: 2px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-#detail-text {
-  min-height: 0;
-  overflow-y: auto;
-  font-size: 12.5px;
-}
-
 @media (max-height: 520px) {
-  #roster,
-  #bag {
-    flex: 0 0 25%;
-    gap: 4px;
-  }
-
-  #bag {
-    padding: 4px;
-  }
 
   .gear-tile {
     padding: 1px;
     border-radius: 6px;
-  }
-
-  #roster .tile-name {
-    font-size: 6.5px;
-  }
-
-  #roster .tile kbd {
-    display: none;
-  }
-
-  #detail-art {
-    width: 70px;
-    height: auto;
   }
 
   .loadout {
@@ -4722,11 +4190,6 @@ body[data-screen='scene'] #banner {
 
   .slot-skill {
     font-size: 9.5px;
-  }
-
-  #detail-skill .card-icon {
-    width: 16px;
-    height: 16px;
   }
 }
 

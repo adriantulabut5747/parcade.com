@@ -1268,6 +1268,8 @@ function stampPiece(g, piece, struck) {
   g.translate(0, -P.y0);
   g.drawImage(bakePaper(struck, piece), -PM, P.y0 - PM, PW + PM * 2, P.y1 - P.y0 + PM * 2);
 }
+// His piece built before it shows, its typewriter font first (Dec 13): it used to build as it came up, then again when the font landed.
+export const warmPaper = () => document.fonts?.load('16px "Special Elite"')?.then(() => bakePaper([]), () => {});
 // The Sniper's piece, 11 to 20. struck: LIST rows already crossed out. live: { i, u }, the row being crossed out now, u from 0 to 1.
 export function drawPaper(g, view, alpha, struck = [], live = null) {
   const P = PIECES.sniper;

@@ -549,10 +549,35 @@ const hotelSprite = () =>
     g.fill();
   });
 
-// A layer slid by the clock: p is how much of the train's speed (and the camera's pan) it has.
+// A layer slid by the clock: p is how much of the train's speed (and the camera's pan) it has. Dec 13 (speed, the same picture): drawn
+// from its first painted row (`topRow`), not from the empty sky over its peaks.
 function slide(g, view, c, p, t, y, w = TILE) {
   const shift = ((((t * V + view.l) * p) % w) + w) % w;
-  for (let x = view.l - shift - w; x < view.l + view.w + w; x += w) if (x + w > view.l && x < view.l + view.w) stamp(g, c, x, y);
+  const r0 = topRow(c);
+  const [bx, by, bw, bh] = c.box;
+  const k = c.height / bh;
+  for (let x = view.l - shift - w; x < view.l + view.w + w; x += w)
+    if (x + w > view.l && x < view.l + view.w) g.drawImage(c, 0, r0, c.width, c.height - r0, x + bx, y + by + r0 / k, bw, bh - r0 / k);
+}
+// A sprite's first row with any paint (a pixel above it, for its soft edge), read once off a copy (the sprite itself is never read).
+const topRows = new WeakMap();
+function topRow(c) {
+  let r = topRows.get(c);
+  if (r === undefined) {
+    const t = canvas(c.width, c.height);
+    const tg = t.getContext('2d');
+    tg.drawImage(c, 0, 0);
+    const d = new Uint32Array(tg.getImageData(0, 0, c.width, c.height).data.buffer);
+    let y = 0;
+    for (; y < c.height; y++) {
+      let any = false;
+      for (let i = y * c.width, e = i + c.width; i < e && !any; i++) any = d[i] >>> 24 > 0;
+      if (any) break;
+    }
+    r = Math.max(0, Math.min(c.height - 1, y - 1));
+    topRows.set(c, r);
+  }
+  return r;
 }
 
 // ---------- The route's stretches, at their depths ----------
@@ -5107,21 +5132,27 @@ function lightMaps() {
   }
   glow(m, '200,150,100', SALOON.x + 158, DECK - 46, 50, 0.8, 30);
   glow(m, '210,140,90', SALOON.x + 430, DECK - 26, 50, 0.8, 30);
-  // Warm, added.
+  // Warm, added. Dec 13 (speed; his "so so so laggy" train): every glow's extent is kept (`AR`) so `drawLight` adds this map only over
+  // them, not the whole screen (the rest of it is black, which adds nothing).
+  const AR = [];
+  const ag = (rgb, x, y, r, al, ry = r) => {
+    AR.push([x - r, y - ry, x + r, y + ry]);
+    glow(a, rgb, x, y, r, al, ry);
+  };
   a.fillStyle = '#000';
   a.fillRect(bx, by, bw, bh);
   a.globalCompositeOperation = 'lighter';
   // The rooms' lamps, low; the study's desk lamp and its stove.
   for (const c of ROOMS) {
-    for (const x of chandsOf(c)) glow(a, '255,190,110', x, c.top + 40, 70, 0.12, 40);
-    for (let x = c.x + 45; x < c.x + c.w; x += 90) glow(a, '255,170,80', x, DECK - 36, 80, 0.1, 50);
+    for (const x of chandsOf(c)) ag('255,190,110', x, c.top + 40, 70, 0.12, 40);
+    for (let x = c.x + 45; x < c.x + c.w; x += 90) ag('255,170,80', x, DECK - 36, 80, 0.1, 50);
   }
-  glow(a, '255,190,110', SALOON.x + 158, DECK - 46, 40, 0.18, 26);
-  glow(a, '255,120,40', SALOON.x + 430, DECK - 26, 46, 0.28, 30);
-  glow(a, '255,120,40', DROP.x + 34, DECK - 22, 110, 0.32, 70);
-  glow(a, '230,50,30', VAN.x + VAN.deck - 6, VAN.top + 16, 40, 0.35, 34);
-  glow(a, '255,140,60', ENGINE.x + TENDER_W + 80, 396, 120, 0.3, 70);
-  glow(a, '255,236,190', ENGINE.x + ENGINE.w - 20, 336, 60, 0.3, 40);
+  ag('255,190,110', SALOON.x + 158, DECK - 46, 40, 0.18, 26);
+  ag('255,120,40', SALOON.x + 430, DECK - 26, 46, 0.28, 30);
+  ag('255,120,40', DROP.x + 34, DECK - 22, 110, 0.32, 70);
+  ag('230,50,30', VAN.x + VAN.deck - 6, VAN.top + 16, 40, 0.35, 34);
+  ag('255,140,60', ENGINE.x + TENDER_W + 80, 396, 120, 0.3, 70);
+  ag('255,236,190', ENGINE.x + ENGINE.w - 20, 336, 60, 0.3, 40);
   const soft = (c, px) => {
     const s = canvas(c.width, c.height);
     const h = s.getContext('2d');
@@ -5129,7 +5160,16 @@ function lightMaps() {
     h.drawImage(c, 0, 0);
     return s;
   };
-  MAPS = { M: soft(M, 4), A: soft(A, 6) };
+  // The blur (6 map pixels, 24 units) carries light past a glow's edge: 3 of its spreads (72) and a little more.
+  const PAD = 80;
+  const xs = [];
+  for (const [x0, , x1] of AR.map((e) => [e[0] - PAD, 0, e[2] + PAD]).sort((p, q) => p[0] - q[0])) {
+    const last = xs.at(-1);
+    if (last && x0 <= last[1]) last[1] = Math.max(last[1], x1);
+    else xs.push([x0, x1]);
+  }
+  const band = [Math.min(...AR.map((e) => e[1])) - PAD, Math.max(...AR.map((e) => e[3])) + PAD];
+  MAPS = { M: soft(M, 4), A: soft(A, 6), xs, band };
   return MAPS;
 }
 function drawLight(g, v) {
@@ -5140,9 +5180,18 @@ function drawLight(g, v) {
   const r = Math.min(bx + bw, v.l + v.w + 20);
   const b = Math.min(by + bh, v.t + v.h + 20);
   if (r <= l || b <= tt) return;
-  for (const [c, op] of [[L2.M, 'multiply'], [L2.A, 'lighter']]) {
-    g.globalCompositeOperation = op;
-    g.drawImage(c, (l - bx) * LK, (tt - by) * LK, (r - l) * LK, (b - tt) * LK, l, tt, r - l, b - tt);
+  g.globalCompositeOperation = 'multiply';
+  g.drawImage(L2.M, (l - bx) * LK, (tt - by) * LK, (r - l) * LK, (b - tt) * LK, l, tt, r - l, b - tt);
+  // The warm light only where it's lit (`lightMaps`: `xs` side by side, never overlapping, so nothing is added twice).
+  g.globalCompositeOperation = 'lighter';
+  const y0 = Math.max(tt, L2.band[0]);
+  const y1 = Math.min(b, L2.band[1]);
+  if (y1 > y0) {
+    for (const [xa, xb] of L2.xs) {
+      const x0 = Math.max(l, xa);
+      const x1 = Math.min(r, xb);
+      if (x1 > x0) g.drawImage(L2.A, (x0 - bx) * LK, (y0 - by) * LK, (x1 - x0) * LK, (y1 - y0) * LK, x0, y0, x1 - x0, y1 - y0);
+    }
   }
   g.globalCompositeOperation = 'source-over';
 }

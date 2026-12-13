@@ -1,6 +1,7 @@
 // The campaign: the hero order, the stops on the trail, the parkour road, saved progress, and the two kinds of room a stop runs in.
 // Rooms here look like a connection to client.js, the same way practice.js does, and need no server.
 import { LEVELS, botKeys, newBrain } from './bot.js';
+import { frameOf } from './frames.js';
 import {
   ANGLER, AQUILLES, CASSIO, KEN_RISE, KILL_PIT, MOSS_HALL, DEXTAR, DUSK, EMMAN_BOY, H, HANDLER, ILLUSIONIST, KEN_BOY, KEY, LOOKOUT, MAE, MAPS, BOURBON, NET_STEPS, NINJA, PH, POACHER, PW, RIME, SANTA, SEEDEA, SHADE, SHIFTER, SNIPER, SNIPER_GUN, SPRINTER, STEPS_PER_SEC, TETHER, TRAPPER, TRAP_HOLD, TRAP_LIFE, VI, W, WALL_H, WALL_W,
   LASER_OVER, addPlayer, gearOf, hasGear, skillCd, clearWorld, fireLasers, laserRows, newGame, push, snapshotOf, spawn, startRound, step, throwTurret, throwGuard, HAND_UP, HAND_FOLD, usePlatforms,
@@ -3660,7 +3661,12 @@ export function yourLevels() {
 const isCloth = (id) => /^(cap|eyes|top|bot|cape|back)[1-9]\d*$/.test(id) && Number(id.match(/\d+/)[0]) < CLOTHES[id.match(/^[a-z]+/)[0]].length;
 export const ownsCloth = (closet, slot, i) => i === 0 || closet.includes(slot + i);
 // Only the range is checked: the bag decides what you may put on.
-const cleanWear = (w) => Object.fromEntries(Object.keys(WEAR0).map((k) => [k, Number.isInteger(w?.[k]) && w[k] >= 0 && w[k] < CLOTHES[k].length ? w[k] : 0]));
+// Its avatar border (frames.js) rides along as `frame`, so the server's board and cards get it.
+const cleanWear = (w) => {
+  const out = Object.fromEntries(Object.keys(WEAR0).map((k) => [k, Number.isInteger(w?.[k]) && w[k] >= 0 && w[k] < CLOTHES[k].length ? w[k] : 0]));
+  if (frameOf(w)) out.frame = w.frame;
+  return out;
+};
 
 // Your name in the campaign (Adrian's call). Only ever shown as text, never as markup.
 export const NAME_MAX = 12;

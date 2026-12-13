@@ -1,8 +1,8 @@
 // Area 13's room 6, the Garage (Dec 9, Adrian's drawing): its rules. clockrun.js makes it with the road's game, you and the keys, and calls
-// it once you're in (`portal` the room's left edge, x; the floor is the window's sill). Layout clockmap.js `BAY`, `CABLES`, `SWING`, `GFORK`,
+// it once you're in (`portal` the room's left edge, x; the floor is the window's sill). Layout clockmap.js `BAY`, `GARAGE_HOOKS`, `GFORK`,
 // `MEN`, `BAY_DECKS`, `BAY_JUNK`; art garage.js.
-// His: the cables (jump into one and you hold on by yourself, A/D pumps the swing, J lets go; Dec 10, latest: back from Mech William's
-// hooks, his call); the forklift after you from your
+// His: the hooks (Dec 13: Mech William's, mechhook.js: jump into one and you hold on by yourself, A/D swings, J, Down or dash lets go,
+// Space jumps off); the forklift after you from your
 // first hook, always just behind you on the floor, so stopping is a catch, never faster while you swing; the pack behind it; what's in the
 // way you jump and it goes through; at the end a garage door: J throws at its panel from a way off, it comes down, the film dives you
 // under it as it shuts and the forklift hits it behind you; caught (the forklift or the dogs): its animation, Game Over, a free retry at
@@ -13,8 +13,8 @@
 // gives your gear back, then the grate in the floor (J) drops you into Area 14.
 // Mine: every number.
 import { DASH_STEPS, GUNS, KEY, MAX_RUN, PH, PW, RIFLE } from './sim.js';
-import { BAY, BAY_DOWN, BAY_DECKS, BAY_JUNK, CABLES, DECK_CREAK, JUNK, GFORK, MEN, RUNNER, SILL, SWING, dockFloor } from './clockmap.js';
-import { JUMP_OFF } from './mechhook.js';
+import { BAY, BAY_DOWN, BAY_DECKS, BAY_JUNK, DECK_CREAK, GARAGE_HOOKS, JUNK, GFORK, MEN, RUNNER, SILL, dockFloor } from './clockmap.js';
+import { createHooks } from './mechhook.js';
 
 const HUMAN = 0;
 const G = 1.6;
@@ -108,17 +108,9 @@ export function createGarage({ game, me, keys }) {
   let awake = false;
   let grace = 0;
   let held = 0;
-  // The cables (Dec 9, back Dec 10, latest): the one you're on (-1 none), how far down it your hands are; each cable's angle, its speed and
-  // a wait before it takes you again.
-  let on = -1;
-  let r = 0;
-  let cab = [];
-  // The keys that let go (J, jump, Down, dash: `LET_GO`), kept from the game till they're let go; the cable you dropped from, which
-  // can't take you again till you land (you fall along it).
-  let jLock = 0;
-  let dropped = -1;
-  const LET_GO = KEY.SHOOT | KEY.JUMP | KEY.DOWN | KEY.DASH;
-  const onHook = () => on;
+  // The hooks (mechhook.js), in the world at the room's x; made again each time the room is put back.
+  let hooks = null;
+  const onHook = () => hooks?.on() ?? -1;
   // The forklift: x its middle, v its speed, lift the forks' height, y its floor (down positive), vy its fall; its body: p the pitch
   // (nose down positive) and pv, b the hop over its floor (up negative) and bv, m the mast's swing and mv.
   const fork = {};
@@ -158,9 +150,7 @@ export function createGarage({ game, me, keys }) {
   }
 
   function put() {
-    on = -1;
-    dropped = -1;
-    cab = CABLES.map(() => ({ th: 0, w: 0, cd: 0 }));
+    hooks = px === null ? null : createHooks(game, me, GARAGE_HOOKS.map(([x, top, L]) => [X(x), Y(top), L]), true);
     awake = false;
     end = null;
     grate = null;
@@ -175,93 +165,6 @@ export function createGarage({ game, me, keys }) {
     me.hid = 0;
   }
   put();
-
-  // The swing (Dec 9's, Adrian's cables; back Dec 10, latest). Your hands on cable k at length r: where they are, and you under them.
-  function hang(k) {
-    const c = CABLES[k];
-    const s = cab[k];
-    Object.assign(me, { x: X(c.x) + Math.sin(s.th) * r, y: Y(BAY.crown) + Math.cos(s.th) * r + SWING.hand, vx: 0, vy: 0, g: false, ro: 2 });
-  }
-  function grab(k, t) {
-    const c = CABLES[k];
-    const s = cab[k];
-    on = k;
-    r = Math.max(60, t * c.L);
-    // Your speed along the arc carries into the swing.
-    s.w = (me.vx * Math.cos(s.th) - me.vy * Math.sin(s.th)) / r;
-    me.ds = 0;
-    hang(k);
-    fx('grab', me.x, me.y - SWING.hand, 1);
-    wake();
-  }
-  // Dec 12 (Adrian: W on a cable dropped him): Space or W jumps off it, as off Mech William's hooks (mechhook.js JUMP_OFF); J, Down, dash
-  // just let go.
-  function letGo(k) {
-    const s = cab[on];
-    const v = s.w * r;
-    const vy = -v * Math.sin(s.th);
-    Object.assign(me, { ro: 0, vx: v * Math.cos(s.th), vy: k & KEY.JUMP ? Math.min(vy, JUMP_OFF) : vy, g: false, j: 1 });
-    s.cd = 12;
-    fx('letgo', me.x, me.y, me.f, HUMAN);
-    dropped = on;
-    on = -1;
-    jLock = k & LET_GO;
-  }
-  function swing(dir, press) {
-    const c = CABLES[on];
-    const s = cab[on];
-    let a = (-SWING.g / r) * Math.sin(s.th);
-    // Pumping only adds with the swing, like a real one, and only while the swing's top is under its height.
-    const cosTop = Math.cos(s.th) - (r * s.w * s.w) / (2 * SWING.g);
-    if (dir && dir * s.w >= 0 && cosTop > Math.cos(SWING.amax)) a += (dir * SWING.pump) / r;
-    s.w = (s.w + a) * SWING.damp;
-    // However fast you came in, it tops out at amax.
-    const room = Math.cos(s.th) - Math.cos(SWING.amax);
-    if (Math.cos(s.th) - (r * s.w * s.w) / (2 * SWING.g) < Math.cos(SWING.amax)) {
-      if (room > 0) s.w = Math.sign(s.w) * Math.sqrt((2 * SWING.g * room) / r);
-      else {
-        s.w = 0;
-        s.th = Math.sign(s.th) * SWING.amax;
-      }
-    }
-    s.th += s.w;
-    // Down to the cable's end.
-    if (r < c.L) r = Math.min(c.L, r + SWING.slide);
-    if (s.w) me.f = s.w > 0 ? 1 : -1;
-    hang(on);
-    if (press) letGo(press);
-  }
-  // Free cables sway back to rest.
-  function moveCables() {
-    cab.forEach((s, k) => {
-      if (s.cd) s.cd--;
-      if (k === on) return;
-      const c = CABLES[k];
-      s.w = (s.w - (SWING.g / c.L) * Math.sin(s.th)) * 0.985;
-      s.th += s.w;
-    });
-  }
-  // In the air, touching a cable: you hold on (hands, chest or knees against it).
-  function tryGrab() {
-    if (me.g) dropped = -1;
-    if (me.g || on >= 0 || me.ro) return;
-    for (let k = 0; k < CABLES.length; k++) {
-      const s = cab[k];
-      if (s.cd || k === dropped) continue;
-      const c = CABLES[k];
-      const sx = Math.sin(s.th);
-      const sy = Math.cos(s.th);
-      for (const up of [SWING.hand, PH - 4, PH / 2]) {
-        const dx = me.x - X(c.x);
-        const dy = me.y - up - Y(BAY.crown);
-        const t = Math.max(0, Math.min(1, (dx * sx + dy * sy) / c.L));
-        if (Math.hypot(dx - t * c.L * sx, dy - t * c.L * sy) < SWING.grab) {
-          grab(k, t);
-          return;
-        }
-      }
-    }
-  }
 
   function wake() {
     if (awake) return;
@@ -318,13 +221,13 @@ export function createGarage({ game, me, keys }) {
       // Like an engine (Dec 10, later): the most it can add this step, less the faster it goes.
       const pull = GFORK.a0 * Math.max(0, 1 - Math.abs(fork.v) / GFORK.vmax);
       if (onHook() < 0 && youX - PW / 2 > tips) {
-        // Off the cables, ahead of it: your run close up; further back faster, as fast as it can still brake to your pace by `hold`.
+        // Off the hooks, ahead of it: your run close up; further back faster, as fast as it can still brake to your pace by `hold`.
         const gap = youX - PW / 2 - tips - GFORK.hold;
         const band = MAX_RUN + Math.min(GFORK.top - MAX_RUN, Math.sqrt(2 * GFORK.brake * Math.max(0, gap)));
         const want = me.g ? band : Math.min(fork.v, band);
         fork.v += want > fork.v ? Math.min(want - fork.v, pull) : -Math.min(fork.v - want, GFORK.brake);
       } else {
-        // Under you on the cables: after you at its own pace, backing slower. Under you on a rack it drives on through its posts at your
+        // Under you on the hooks: after you at its own pace, backing slower. Under you on a rack it drives on through its posts at your
         // pace, so the bay you stop on comes down (Dec 10, later); behind it, it backs.
         const hung = onHook() >= 0;
         const want = youX < fork.x + GFORK.body[0] ? -GFORK.back : !hung ? MAX_RUN : youX > fork.x + GFORK.forks[0] ? GFORK.v : 0;
@@ -554,7 +457,7 @@ export function createGarage({ game, me, keys }) {
   // tumbling, down and still; by the dogs knocked flat where they had you. Then the Game Over card, then `retry`. Off a hook first.
   function caught(k = 'fork') {
     if (down || end || px === null) return null;
-    if (on >= 0) Object.assign(me, { ro: 0 }), (on = -1);
+    hooks.drop();
     down = { k, t: 0, ph: k === 'fork' ? 'pin' : 'flat', v: fork.v, b: null, a: 0 };
     fx(k === 'dog' ? 'mauled' : 'gpinned', me.x, me.y - PH / 2, me.f, HUMAN);
     if (k !== 'fork') {
@@ -620,20 +523,19 @@ export function createGarage({ game, me, keys }) {
       px = null;
       put();
     },
-    // The keys the game gets: on a cable none (you can't fire, jump or dash off it; J lets go, read raw in `after`). Where J throws at the
+    // The keys the game gets: the hooks' first (on one none; touching one catches it, then they let you off). Where J throws at the
     // door's panel, opens the chest or takes the grate, no shot; in the end film, Right till you're through the door (a hop over what's in
     // the way), then nothing till the room is yours; in the grate's drop nothing.
     keys(k) {
       if (px === null) return k;
-      jLock &= k;
-      const mine = on >= 0 ? 0 : k & ~jLock;
       if (down || grate !== null) return 0;
       if (end && !end.over) {
         if (me.x > X(DOOR + STOP_PAST)) return 0;
         const ahead = junk.some((o) => o.dead === null && X(o.x) - me.x > 26 && X(o.x) - me.x < 64);
         return KEY.RIGHT | (ahead && me.g ? KEY.JUMP : 0);
       }
-      return mine & ~(zone() || nearChest() || nearGrate() ? KEY.SHOOT : 0);
+      // The hooks read your raw keys: unarmed, the road has already taken J out of `k`.
+      return hooks.you(keys()) & k & ~(zone() || nearChest() || nearGrate() ? KEY.SHOOT : 0);
     },
     // Where the forklift's back is (world x) once it's after you, for the pack behind it (clockrun.js `chaseIn`); null before.
     behind: () => (awake && px !== null && !end ? X(fork.x + GFORK.body[0]) : null),
@@ -646,7 +548,7 @@ export function createGarage({ game, me, keys }) {
       held = k;
       if (grace > 0) grace--;
       if (back > 0) back--;
-      moveCables();
+      hooks.step(!!down);
       moveDecks();
       if (down) {
         down.t++;
@@ -654,10 +556,9 @@ export function createGarage({ game, me, keys }) {
         moveMen();
         return down.t >= DOWN_T + OVER_T ? retry() : null;
       }
-      // On a cable: A/D pumps, J, jump, Down or dash lets go. Your first cable wakes the room.
-      if (on >= 0) swing((k & KEY.RIGHT ? 1 : 0) - (k & KEY.LEFT ? 1 : 0), fresh & LET_GO);
+      // Your first hook wakes the room.
+      if (onHook() >= 0) wake();
       else {
-        tryGrab();
         if (end === null && ((fresh & KEY.SHOOT && zone()) || me.x >= X(BAY.throwBy))) startEnd();
         if (me.g && Math.abs(me.y - SILL) < 2 && me.x > X(BAY.office[1])) wake();
       }
@@ -683,15 +584,14 @@ export function createGarage({ game, me, keys }) {
     },
     // A bite from the pack after you (clockrun.js) costs the same as the forklift.
     caught: () => caught('dog'),
-    // For the page: o the cable you're on (-1 none), r your hands' length down it, c each cable's angle ×1000, f the forklift [x, lift, speed ×10, floor, pitch
-    // ×1000, hop ×10, mast ×1000], and the rest below.
+    // For the page: o the hook you're on (-1 none), hk the hooks (mechhook.js `camp`), f the forklift [x, lift, speed ×10, floor, pitch ×1000,
+    // hop ×10, mast ×1000], and the rest below.
     camp: () =>
       px === null
         ? null
         : {
-            o: on,
-            r: Math.round(r),
-            c: cab.map((s) => Math.round(s.th * 1000)),
+            o: onHook(),
+            hk: hooks.camp(),
             f: [Math.round(fork.x * 10) / 10, Math.round(fork.lift), Math.round(fork.v * 10), Math.round(fork.y * 10) / 10, Math.round(fork.p * 1000), Math.round(fork.b * 10), Math.round(fork.m * 1000)],
             // The floor's depth under you (the dock, for the camera); each rack's bays [sag, break] (steps since, -1 not yet); caught
             // [kind, steps, your turn ×100]; the fade back in.
@@ -712,6 +612,6 @@ export function createGarage({ game, me, keys }) {
             rw: end?.over ? [+nearChest(), looted === null ? -1 : Math.min(999, tick - looted), +nearGrate(), grate ?? -1] : null,
           },
     // For tests.
-    state: () => ({ px, on, cab, fork, men, awake, grace, junk, end, decks, down, back, looted, grate }),
+    state: () => ({ px, on: onHook(), hk: hooks?.camp(), fork, men, awake, grace, junk, end, decks, down, back, looted, grate }),
   };
 }

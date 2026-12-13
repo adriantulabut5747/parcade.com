@@ -31,14 +31,50 @@ function allowedOrigin(origin) {
 const GOOD_SITES = ['SIN'];
 const MAX_TRIES = 8;
 const roomAt = (env, name) => env.ROOM.get(env.ROOM.idFromName(name), { locationHint: 'apac' });
+// The open rooms list (Dec 13, Adrian: "see all pvp rooms"): one more Room object, named 'list', that public rooms report to every few
+// seconds. It keeps them in memory only: if Cloudflare evicts it, the next reports fill it again. A room it hasn't heard from in
+// LIST_TTL is gone. Private rooms never report.
+const LIST = 'list';
+const LIST_TTL = 20000;
+const REPORT_EVERY = STEPS_PER_SEC * 5;
+// A name from the page: letters, numbers, spaces and . _ - only, at most 12 (the game's own name rule).
+const cleanHost = (n) => String(n ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 12) || 'Player';
 
 export class Room {
   constructor(state, env) {
     this.state = state;
     this.env = env;
     this.game = newGame();
-    this.conns = new Map(); // player id -> { ws, queue, keys, ack, msgs, active, seen }
+    this.conns = new Map(); // player id -> { ws, queue, keys, ack, msgs, active, seen, name }
     this.timer = null;
+    // The list object only: code -> { code, host, n, pk, map, at }.
+    this.rooms = new Map();
+    // A room: its code, and whether the first player in made it public.
+    this.code = null;
+    this.pub = false;
+  }
+
+  // The list object's side: a report in, or the open rooms out.
+  async listFetch(request, pathname) {
+    const now = Date.now();
+    if (pathname === '/list/put') {
+      const r = await request.json().catch(() => null);
+      if (!r || !/^[A-Z2-9]{5}$/.test(r.code)) return new Response('bad', { status: 400 });
+      if (r.gone) this.rooms.delete(r.code);
+      else this.rooms.set(r.code, { code: r.code, host: cleanHost(r.host), n: r.n | 0, pk: !!r.pk, map: r.map ?? null, at: now });
+      return new Response('ok');
+    }
+    for (const [code, r] of this.rooms) if (now - r.at > LIST_TTL) this.rooms.delete(code);
+    const list = [...this.rooms.values()].map(({ at, ...r }) => r).sort((a, b) => (a.n >= MAX_PLAYERS) - (b.n >= MAX_PLAYERS) || b.n - a.n);
+    return new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } });
+  }
+
+  // A public room tells the list how it stands; `gone` once the last player leaves.
+  report(gone = false) {
+    if (!this.pub || !this.code) return;
+    const host = this.conns.get(this.game.host)?.name;
+    const body = JSON.stringify(gone ? { code: this.code, gone: 1 } : { code: this.code, host, n: this.conns.size, pk: this.game.pick > 0, map: this.game.choice });
+    roomAt(this.env, LIST).fetch('https://room/list/put', { method: 'POST', body }).catch(() => {});
   }
 
   // Which Cloudflare site this object runs in. Saved, because rooms stay where they first landed.
@@ -73,7 +109,9 @@ export class Room {
   }
 
   async fetch(request) {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
+    if (pathname.startsWith('/list')) return this.listFetch(request, pathname);
     if (pathname === '/site') return new Response(await this.site().catch(() => ''));
     if (pathname.startsWith('/pick/')) {
       // Kept as one promise, so two people joining at the same moment wait for the same answer.
@@ -90,9 +128,15 @@ export class Room {
       return new Response(null, { status: 101, webSocket: client });
     }
 
+    // The first player in names the room and says whether it's listed; anyone after just joins it.
+    if (this.conns.size === 0) {
+      this.code = pathname.match(/^\/room\/([A-Z2-9]{5})$/)?.[1] ?? null;
+      this.pub = url.searchParams.get('pub') === '1';
+    }
     addPlayer(this.game, id);
-    const conn = { ws, queue: [], keys: 0, ack: 0, msgs: 0, active: this.game.tick, seen: this.game.tick };
+    const conn = { ws, queue: [], keys: 0, ack: 0, msgs: 0, active: this.game.tick, seen: this.game.tick, name: cleanHost(url.searchParams.get('name')) };
     this.conns.set(id, conn);
+    this.report();
     // site says which Cloudflare site the room runs in, for measuring delay. The game ignores it.
     ws.send(JSON.stringify({ t: 'hi', id, site: this.siteName }));
 
@@ -143,10 +187,12 @@ export class Room {
     this.conns.delete(id);
     removePlayer(this.game, id);
     if (this.conns.size === 0) {
+      this.report(true);
       clearInterval(this.timer);
       this.timer = null;
       this.game = newGame();
-    }
+      this.pub = false;
+    } else this.report();
   }
 
   tick() {
@@ -173,6 +219,7 @@ export class Room {
 
     const { tick } = this.game;
     const everySecond = tick % STEPS_PER_SEC < steps;
+    if (tick % REPORT_EVERY < steps) this.report();
     // Built once and shared. Two decimals is plenty, and it's about half the bytes on a phone's connection.
     const world = JSON.stringify(snapshotOf(this.game), (k, v) =>
       typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v,
@@ -208,10 +255,16 @@ export default {
     );
   },
   async fetch(request, env) {
+    const origin = request.headers.get('Origin') || '';
+    // The open rooms, for the PvP screen's list. Read-only, so any allowed page may ask.
+    if (new URL(request.url).pathname === '/rooms') {
+      if (!allowedOrigin(origin)) return new Response('Forbidden', { status: 403 });
+      const list = await roomAt(env, LIST).fetch('https://room/list');
+      return new Response(list.body, { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin, 'Cache-Control': 'no-store' } });
+    }
     const match = new URL(request.url).pathname.match(/^\/room\/([A-Z2-9]{5})$/);
     if (!match) return new Response('Not found', { status: 404 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
-    const origin = request.headers.get('Origin') || '';
     if (!allowedOrigin(origin)) return new Response('Forbidden', { status: 403 });
     const code = match[1];
     // Testing on this PC has only one site, so there's nothing to choose.

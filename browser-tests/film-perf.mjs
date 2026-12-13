@@ -4,6 +4,7 @@
 //   node browser-tests/film-perf.mjs "campaign=1&climb=1&at=30000" 4000 [cpuThrottle]
 //   env WHO=1: pixels by the line that drew them. SHOT=file.jpg: a screenshot. KEYS=j,k: keys pressed first. EVAL=js: run first
 //   (EVAL='__arena.startStop(0, 0)' with "campaign=1" measures a road). HOLD=d: hold that key down while measuring (run along a road).
+//   CALLS=1 (with WHO=1): count draws per line instead of pixels (a CPU-bound frame pays per call).
 //   TP=x,y: teleport there first (the dev teleport, retried until it lands; a lesson card or a film can swallow the first ones).
 //   The last lines say where you ended, the quality, and every frame over 40 ms (docs/area-optimizer.md).
 const [query, dur = '6000', thr = '1'] = process.argv.slice(2);
@@ -58,21 +59,21 @@ else await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     __px.calls++; __px.area += ar; if (ar > 1e6) __px.big++;
     if (this.globalCompositeOperation === 'multiply') __px.mult += ar;
     if (this.globalCompositeOperation === 'destination-over') __px.outl += ar;
-    if (window.__who && ar > 5e4) {
+    if (window.__who && (window.__calls || ar > 5e4)) {
       const st = new Error().stack.split('\\n');
       const fr = (i) => (st[i] || '').replace(/.*\\/(\\w+\\.js)[^:]*:(\\d+).*/, '$1:$2');
       // A stamp or put helper: name its caller too.
-      const at = /^(heroes\\.js:28[78]\\d|mossart\\.js:12\\d)$/.test(fr(2)) ? fr(2) + '<' + fr(3) : fr(2);
+      const at = /^(heroes\\.js:\\d+|paint\\.js:\\d+|depth\\.js:\\d+|mossart\\.js:12\\d)$/.test(fr(2)) ? fr(2) + '<' + fr(3) + (/^(paint|heroes)\\.js/.test(fr(3)) ? '<' + fr(4) : '') : fr(2);
       const k = at + (this.canvas.isConnected ? ' [screen]' : ' [offscreen ' + this.canvas.width + 'x' + this.canvas.height + ']') + ' ' + this.globalCompositeOperation;
-      __who[k] = (__who[k] || 0) + ar;
+      __who[k] = (__who[k] || 0) + (window.__calls ? 1 : ar);
     }
     return di.call(this, img, ...a);
   };` });
-await send('Page.navigate', { url: 'http://127.0.0.1:8766/?nocache=' + Date.now() });
+await send('Page.navigate', { url: `http://127.0.0.1:${process.env.BASE || 8766}/?nocache=${Date.now()}` });
 await sleep(1200);
 // KEEPSAVE=1: keep the profile's own save (a road you can teleport on needs one that got there).
 if (!process.env.KEEPSAVE) await ev(`localStorage.setItem('parcade-campaign', JSON.stringify({ v: 12, done: 1, name: 'Tester', diff: 'medium', met: [], medals: {} }))`);
-await send('Page.navigate', { url: `http://127.0.0.1:8766/?${query}&nocache=${Date.now()}` });
+await send('Page.navigate', { url: `http://127.0.0.1:${process.env.BASE || 8766}/?${query}&nocache=${Date.now()}` });
 for (let i = 0; i < 250 && !(await ev('!!globalThis.__arena').catch(() => false)); i++) await sleep(200);
 await sleep(400);
 for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'x', code: 'KeyX' }), await sleep(60);
@@ -92,7 +93,7 @@ if (process.env.SHOT) {
   writeFileSync(process.env.SHOT, Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 60 })).result.data, 'base64'));
 }
 await send('Emulation.setCPUThrottlingRate', { rate: Number(thr) });
-if (process.env.WHO) await ev('window.__who = {}, 1');
+if (process.env.WHO) await ev(`window.__who = {}, window.__calls = ${!!process.env.CALLS}, 1`);
 const hold = process.env.HOLD;
 if (hold) await send('Input.dispatchKeyEvent', { type: 'keyDown', key: hold, code: 'Key' + hold.toUpperCase(), windowsVirtualKeyCode: hold.toUpperCase().charCodeAt(0) });
 await send('Profiler.enable');
@@ -109,7 +110,7 @@ const px = await ev(`({ ...__px, cw: document.querySelector('canvas').width, ch:
 const nf = ft.length - 1;
 if (process.env.WHO) {
   const who = await ev('window.__who');
-  for (const [k, v] of Object.entries(who).sort((a, b) => b[1] - a[1]).slice(0, 18)) console.log(`  ${(v / nf / 1e6).toFixed(2).padStart(6)} Mpx/frame  ${k}`);
+  for (const [k, v] of Object.entries(who).sort((a, b) => b[1] - a[1]).slice(0, process.env.CALLS ? 30 : 18)) console.log(process.env.CALLS ? `  ${(v / nf).toFixed(1).padStart(6)} draws/frame  ${k}` : `  ${(v / nf / 1e6).toFixed(2).padStart(6)} Mpx/frame  ${k}`);
 }
 console.log(`canvas ${px.cw}x${px.ch}; per frame: drawImage ${(px.calls / nf).toFixed(0)}, ${(px.area / nf / 1e6).toFixed(1)} Mpx drawn (${(px.area / nf / (px.cw * px.ch)).toFixed(1)} screens), big ${(px.big / nf).toFixed(1)}, multiply ${(px.mult / nf / 1e6).toFixed(1)} Mpx, outline ${(px.outl / nf / 1e6).toFixed(1)} Mpx`);
 await send('Emulation.setCPUThrottlingRate', { rate: 1 });
@@ -145,6 +146,8 @@ if (process.env.TOTAL) {
   for (const [k, v] of [...tot].sort((a, b) => b[1] - a[1]).slice(0, Number(process.env.TOTAL) > 1 ? Number(process.env.TOTAL) : 40)) console.log(`${((v / total) * 100).toFixed(1).padStart(5)}%  ${k}`);
 }
 console.log(`end at ${await ev('JSON.stringify([Math.round(__arena?.me()?.x), Math.round(__arena?.me()?.y)])').catch(() => '?')}, quality ${await ev('__arena?.view().quality.toFixed(2)').catch(() => '?')}, frames over 40 ms: ${JSON.stringify(ft.slice(1).map((v, i) => Math.round(v - ft[i])).filter((f) => f > 40))}`);
+// When each was, in seconds from the start of measuring (Dec 13): `ms@s`.
+console.log(`slow frames at: ${ft.slice(1).map((v, i) => [v - ft[i], v - ft[0]]).filter(([f]) => f > 40).map(([f, at]) => `${Math.round(f)}@${(at / 1000).toFixed(1)}`).join(' ')}`);
 // AFTER=js: print what it returns at the end (a probe's log).
 if (process.env.AFTER) console.log(await ev(process.env.AFTER));
 if (errs.length) console.log('ERRORS', JSON.stringify(errs.slice(0, 3)));

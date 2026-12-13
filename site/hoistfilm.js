@@ -34,7 +34,7 @@ import { PHONE, canvas, clamp01, ease, easeOut, glow, light, mix, missCard, prom
 
 const TAU = Math.PI * 2;
 const R = Math.random;
-const DEV = new URLSearchParams(location.search);
+const DEV = new URLSearchParams(globalThis.location?.search);
 // Dev: `&fr=ms` starts that far into the film (asks before it passed), `&hold` freezes it there (stills).
 const DEV_AT = DEV.has('fr') ? Number(DEV.get('fr')) || 0 : null;
 const DEV_HOLD = DEV.has('hold');

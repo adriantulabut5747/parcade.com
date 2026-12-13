@@ -832,7 +832,7 @@ function paintMast(g) {
 let world = null;
 export function landingWorld(px) {
   const k = Math.min(px, 2.2);
-  if (world?.k === k) return world;
+  if (world?.k >= k) return world;
   const c = canvas(BOX[2] * k, BOX[3] * k);
   const g = c.getContext('2d');
   g.scale(k, k);
@@ -1144,7 +1144,7 @@ const coverPics = new Map();
 function coverPic(key, px) {
   const k = Math.min(px * 1.5, 4);
   const was = coverPics.get(key);
-  if (was?.k === k) return was;
+  if (was?.k >= k) return was;
   const { box, paint } = COVERS[key];
   const c = canvas(box[2] * k, box[3] * k);
   const g = c.getContext('2d');

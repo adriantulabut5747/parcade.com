@@ -1114,17 +1114,6 @@ export function rigTrigger(f) {
     case 'hooklet':
       play('clampcable');
       break;
-    // Dec 10: your hands on a crane hook, and off it.
-    case 'swinggrab':
-      play('clank');
-      fxBurst(x, y, 4, 3, SPARK, 1.4, 10, 0.2);
-      break;
-    case 'swingoff':
-      play('clampcable');
-      break;
-    case 'swingtop':
-      play('ropecreak');
-      break;
     case 'hoistcrash':
       play('slamboom');
       play('heavyland');

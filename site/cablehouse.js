@@ -222,7 +222,7 @@ export const FB = [-1000, -640, 2000, 1160];
 let far = null;
 export function cableFar(px) {
   const k = Math.min(1.3, Math.max(0.6, px * 0.55));
-  if (far?.k === k) return far;
+  if (far?.k >= k) return far;
   const c = canvas(FB[2] * k, FB[3] * k);
   const g = c.getContext('2d');
   g.scale(k, k);
@@ -1627,7 +1627,7 @@ const PIECES = [
 let world = null;
 export function cableWorld(px) {
   const k = Math.min(px, 2.4);
-  if (world?.k === k) return world;
+  if (world?.k >= k) return world;
   const out = PIECES.map(([b, paint], i) => {
     const kk = i === 0 ? Math.min(k, 1.2) : k;
     const c = canvas(b[2] * kk, b[3] * kk);

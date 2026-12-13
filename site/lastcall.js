@@ -32,7 +32,8 @@ import { euanBody } from './euan.js';
 import { SP, bakeSpeakeasy, drawSpeakLive, drawWingChair, doorLeaf, setDoorInside } from './speakeasy.js';
 import { bakeBasement, LAMPS } from './basement.js';
 import { CH, snowTop, lampAt, footShade, drawCableFar, drawCableWorld, drawCableLive, drawCableLamps, lightOver, drawCableMist, drawCableFront } from './cablehouse.js';
-import { createChase } from './chase.js';
+import { createChase, warmChase } from './chase.js';
+import { warmPaper } from './scene.js';
 import { ffRate, takeSkip, laserRay } from './paint.js';
 import { drawGrade } from './filmfx.js';
 export { createChase };
@@ -182,15 +183,15 @@ const PIC = [-320, -90, 1600, 780];
 const pics = new Map();
 function speakPic(px, whole, bare = false) {
   const k = Math.min(px, 2.4);
-  const key = `${k}|${+whole}|${+bare}`;
+  const key = `${+whole}|${+bare}`;
   let p = pics.get(key);
-  if (p) return p;
+  if (p?.k >= k) return p;
   const c = canvas(PIC[2] * k, PIC[3] * k);
   const g = c.getContext('2d');
   g.scale(k, k);
   g.translate(-PIC[0], -PIC[1]);
   bakeSpeakeasy(g, null, seeded(4217 + 16 * 991), PIC[0], PIC[1], PIC[2], PIC[3], { whole, bare });
-  p = { c };
+  p = { c, k };
   pics.set(key, p);
   if (pics.size > 2) pics.delete(pics.keys().next().value);
   return p;
@@ -321,7 +322,7 @@ export function drawBodies(g, px = 2, only = null) {
     if (only && !only[i]) return;
     const box = [m.x - 40, F - 30, 64, 33];
     let b = bodies.get(i);
-    if (b?.k !== k) {
+    if (!(b?.k >= k)) {
       const c = canvas(box[2] * k, box[3] * k);
       const h = c.getContext('2d');
       h.scale(k, k);
@@ -2211,6 +2212,8 @@ export function createRunOut(name, onDone, _diff, _how, from = null) {
       const t = S.t;
       S.bits.step(dt);
       S.K.decay(dt);
+      // The chase's basement, a piece at a time while the shot holds on your line (Dec 13).
+      for (let k = 0; k < 10; k++) S.once(`warm${k}`, R.DOWN + 300 * k, () => warmChase(S.K.px));
       // The fight's lens, as a film camera: the same middle, its zoom over the film's frame scale (client.js speakCam, lastLens).
       if (!c0) {
         const L = from?.lens;
@@ -3199,6 +3202,8 @@ export function createLedge(name, onDone) {
         fdt = Math.max(0, T[gate.at] - S.t);
         if (!waiting) {
           waiting = true;
+          // The standoff's list (Dec 13), while the world stands still.
+          if (gi === 0) warmPaper();
           if (!gate.walk) play('marked');
         }
       }

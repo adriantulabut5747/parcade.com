@@ -3,6 +3,7 @@
 // never waits on the network and plays on offline; a signed-in save goes up a moment after each storeSave.
 // His calls: names unique; a backup email is optional and only a note (nothing is ever sent, he recovers accounts by hand); a password
 // account can link Google as its backup way in; when this device's save and the account's differ, the player picks; settings stay per device.
+import { frameEl } from './frames.js';
 import { SAVE_KEY, STOPS, cleanName, loadSave, medalPoints, onStore, rankOf } from './campaign.js';
 import { SNIPER } from './sim.js';
 
@@ -94,6 +95,7 @@ function show(part) {
     const g = face.getContext('2d');
     g.clearRect(0, 0, face.width, face.height);
     if ($('hub-avatar')) g.drawImage($('hub-avatar'), 0, 0, face.width, face.height);
+    frameEl($('acct-face-box'), $('hub-avatar-box')?.dataset.frame);
     $('acct-code-v').textContent = '–';
     sb.rpc('recovery_made').then(({ data }) => ($('acct-code-v').textContent = data ? `Made ${new Date(data).toLocaleDateString('en', { month: 'short', day: 'numeric' })}` : 'Not made'));
     stats();

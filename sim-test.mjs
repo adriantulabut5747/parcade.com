@@ -4528,4 +4528,19 @@ for (const [name, tune] of Object.entries(SONGS)) assert.equal(tune.steps, tune.
   assert.equal(skillCd(p5, SPRINTER), TUNE[SPRINTER].cd[4] * STEPS_PER_SEC);
 }
 
+// A same-screen match sets its own lives (Dec 13, `s.lives`); unset, every room keeps LIVES.
+{
+  const g = SIM.newGame();
+  g.lives = 3;
+  SIM.addPlayer(g, 0);
+  SIM.addPlayer(g, 1);
+  assert.equal(g.players[0].lives, 3, 'a new player takes the match lives');
+  startRound(g);
+  assert.ok(g.players.every((p) => p.lives === 3), 'every round starts on the match lives');
+  const r = SIM.newGame();
+  SIM.addPlayer(r, 0);
+  assert.equal(r.players[0].lives, LIVES, 'rooms keep LIVES');
+  useMap(0);
+}
+
 console.log('game sim ok');

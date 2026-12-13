@@ -1008,7 +1008,7 @@ const WR_VY = roomVY(0);
 let tableC = null;
 function tableParts(px) {
   const k = Math.min(px, 3);
-  if (tableC && tableC.k === k) return tableC;
+  if (tableC?.k >= k) return tableC;
   const [x0, x1] = WR.table;
   const T = WR.top;
   const bake = (box, paint) => {

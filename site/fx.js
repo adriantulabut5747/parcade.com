@@ -5780,6 +5780,14 @@ export function trigger(f) {
     addShake(5);
   } else if (f.k === 'letgo') {
     play('swoosh');
+  } else if (f.k === 'swinggrab') {
+    // A crane hook (mechhook.js: Mech William's bay and Area 13's Garage): your hands on it, off it, the creak at a big swing's top.
+    play('clank');
+    burst(x, y, 4, 3, ['#fff6d8', '#ffd35c', '#ff9a2e'], 1.4, 10, 0.2);
+  } else if (f.k === 'swingoff') {
+    play('clampcable');
+  } else if (f.k === 'swingtop') {
+    play('ropecreak');
   } else if (f.k === 'clear') {
     // The floor's clear: the rope runs on.
     play('line');

@@ -609,13 +609,65 @@ const firSprite = (ti, v) =>
 function grove(a, b, s, step, seed, keep) {
   const out = [];
   for (let i = Math.floor((a + s) / step) - 1; i <= Math.ceil((b + s) / step) + 1; i++) {
-    const field = Math.sin(i * 0.41 + seed) + Math.sin(i * 0.137 + seed * 2.3) * 0.9;
-    if (field < keep) continue;
-    const r = seeded(((i % 9973) + 9973) * 13 + seed * 101);
-    if (r() < 0.12) continue;
-    out.push({ x: i * step - s + (r() - 0.5) * step * 0.9, h: r(), v: Math.floor(r() * FIR_V), j: r() });
+    const t = slot(i, step, seed, keep);
+    if (t) out.push({ ...t, x: t.u - s });
   }
   return out;
+}
+// Slot i's tree, or none, where it stands on the land itself (u: x with the land's slide s added back).
+function slot(i, step, seed, keep) {
+  const field = Math.sin(i * 0.41 + seed) + Math.sin(i * 0.137 + seed * 2.3) * 0.9;
+  if (field < keep) return null;
+  const r = seeded(((i % 9973) + 9973) * 13 + seed * 101);
+  if (r() < 0.12) return null;
+  return { i, u: i * step + (r() - 0.5) * step * 0.9, h: r(), v: Math.floor(r() * FIR_V), j: r() };
+}
+// Dec 13 (speed, the same picture; his "so so so laggy" train): trees and brush slide with the land, so a run of RUN slots is baked in the
+// land's own coordinates and stamped as one draw, instead of a save, scale, stamp and restore a tree (about 200 a frame before; a slow
+// laptop spent a third of its frame on them). Baked at the scale it's drawn, rounded up to 0.25, kept while it's as sharp; `runs` keeps
+// the last RUNS_MAX used. Each is cut to its trees' own extent (`ext`: [x0, y0, x1, y1] from `growExt`), so it covers no more screen than they do.
+const RUN = 12;
+const RUNS_MAX = 96;
+const runs = new Map();
+function runAt(g, key, ext, paint) {
+  const m = g.getTransform();
+  const px = Math.min(3, Math.ceil(Math.hypot(m.a, m.b) * 4 - 1e-6) / 4);
+  let r = runs.get(key);
+  if (r) runs.delete(key);
+  if (!r || r.px < px) {
+    const [x0, y0, x1, y1] = ext();
+    const box = [Math.floor(x0) - 2, Math.floor(y0) - 2, Math.ceil(x1 - x0) + 5, Math.ceil(y1 - y0) + 5];
+    const c = canvas(Math.max(1, Math.ceil(box[2] * px)), Math.max(1, Math.ceil(box[3] * px)));
+    const cg = c.getContext('2d');
+    cg.scale(px, px);
+    cg.translate(-box[0], -box[1]);
+    paint(cg);
+    r = { c, px, box };
+  }
+  runs.set(key, r);
+  if (runs.size > RUNS_MAX) runs.delete(runs.keys().next().value);
+  g.drawImage(r.c, r.box[0], r.box[1], r.box[2], r.box[3]);
+}
+// Grows an extent [x0, y0, x1, y1] by a sprite box [bx, by, bw, bh] stamped at (x, y) scaled (sx, sy).
+function growExt(e, x, y, sx, sy, [bx, by, bw, bh]) {
+  const xs = [x + bx * sx, x + (bx + bw) * sx];
+  const ys = [y + by * sy, y + (by + bh) * sy];
+  e[0] = Math.min(e[0], ...xs);
+  e[1] = Math.min(e[1], ...ys);
+  e[2] = Math.max(e[2], ...xs);
+  e[3] = Math.max(e[3], ...ys);
+  return e;
+}
+const FIR_BOX = [-100, -FIR_H - 6, 200, FIR_H + 26];
+const BRUSH_BOX = [-72, -60, 144, 70];
+// `fir`'s extent, the same numbers.
+const firExt = (e, x, y, h, v) => growExt(e, x, y, (h / FIR_H) * (0.9 + (v % 2) * 0.16), h / FIR_H, FIR_BOX);
+// A run's slots in order, as `grove` would give them.
+function* runSlots(c, step, seed, keep) {
+  for (let i = c * RUN; i < (c + 1) * RUN; i++) {
+    const t = slot(i, step, seed, keep);
+    if (t) yield t;
+  }
 }
 const fir = (g, x, y, h, ti, v) => {
   const k = h / FIR_H;
@@ -2237,7 +2289,44 @@ export function drawSideBack(g, view, vx, t, now) {
         g.lineTo(stop + 16, GF + 400);
         g.fill();
         for (const [row, step, seed, keep, hi, ti] of [[-34, 52, 3, -1.2, 1, 3], [-12, 60, 7, -0.9, 0.85, 3], [8, 74, 11, -0.4, 0.75, 2]]) {
+          // A run is stamped whole where the hill under it is straight (its own slope, in steps of 0.0005, within 0.3 units of the hill
+          // everywhere along it) with every tree clear of the foot, and it ends before the portal cuts the row; elsewhere (the knee, the
+          // tight middle of the bend between the two climbs) tree by tree.
+          const iMax = stop < right ? Math.ceil((stop + s) / step) + 1 : Infinity;
+          const hillRun = (c) => {
+            if ((c + 1) * RUN - 1 > iMax) return false;
+            const u0 = c * RUN * step;
+            const xa = u0 - s;
+            const xm = xa + (RUN * step) / 2;
+            const ym = yF(xm);
+            const n = Math.round((yF(xa - step) - yF(xa + (RUN + 1) * step)) / ((RUN + 2) * step) / 0.0005);
+            const slope = n * 0.0005;
+            for (let q = 0; q <= 16; q++) {
+              const x = xa + ((q / 16) * (RUN + 2) - 1) * step;
+              const y = yF(x);
+              if (Math.abs(y - (ym - slope * (x - xm))) > 0.3 || y + row + 10 > GF - 30.5) return false;
+            }
+            const ya = ym + (slope * RUN * step) / 2;
+            const place = (t) => [t.u - u0, -slope * (t.u - u0) + row + t.j * 10, (170 + t.h * 130) * hi];
+            g.save();
+            g.translate(xa, ya);
+            runAt(
+              g,
+              `hill|${row}|${n}|${c}`,
+              () => [...runSlots(c, step, seed, keep)].reduce((e, t) => firExt(e, ...place(t), t.v), [Infinity, Infinity, -Infinity, -Infinity]),
+              (cg) => {
+                for (const t of runSlots(c, step, seed, keep)) fir(cg, ...place(t), ti, t.v);
+              },
+            );
+            g.restore();
+            return true;
+          };
+          let at = null;
+          let whole = false;
           for (const tr of grove(l, stop, s, step, seed, keep)) {
+            const c = Math.floor(tr.i / RUN);
+            if (c !== at) (at = c), (whole = hillRun(c));
+            if (whole) continue;
             const y = yF(tr.x) + row + tr.j * 10;
             if (y > GF - 30) continue;
             fir(g, tr.x, y, (170 + tr.h * 130) * hi, ti, tr.v);
@@ -2535,18 +2624,48 @@ function forestFloor(g, view, vx, s, kx, bands) {
     const sz = sOf(z);
     const a = vx + (x0 - vx) / sz;
     const b = vx + (right - vx) / sz;
+    const step = 60 + bi * 14;
+    const one = (g, t, x, y = GY) => {
+      const k = 0.6 + t.h * 0.6;
+      if (z === FB && t.j > 0.82) return fir(g, x, y + 2, 50 + t.h * 60, 1, t.v);
+      g.save();
+      g.translate(x, y + 3);
+      g.scale(k * (t.j > 0.5 ? -1 : 1), k);
+      stamp(g, brushSprite(Math.floor(t.j * 97) % BRUSH_V));
+      g.restore();
+    };
+    // Runs stamped whole (`runAt`), except one reaching left of the knee while the knee is on screen: nothing grows past it.
+    const iMin = x0 > l ? Math.floor((a + s) / step) - 1 : -Infinity;
     onPlane(g, vx, z, () => {
-      for (const tr of grove(a, b, s, 60 + bi * 14, 41 + z, -1.6)) {
-        const k = 0.6 + tr.h * 0.6;
-        if (z === FB && tr.j > 0.82) {
-          fir(g, tr.x, GY + 2, 50 + tr.h * 60, 1, tr.v);
-          continue;
+      let at = null;
+      let whole = false;
+      for (const tr of grove(a, b, s, step, 41 + z, -1.6)) {
+        const c = Math.floor(tr.i / RUN);
+        if (c !== at) {
+          at = c;
+          whole = c * RUN >= iMin;
+          if (whole) {
+            const u0 = c * RUN * step;
+            g.save();
+            g.translate(u0 - s, GY);
+            runAt(
+              g,
+              `floor|${z}|${c}`,
+              () =>
+                [...runSlots(c, step, 41 + z, -1.6)].reduce((e, t) => {
+                  const x = t.u - u0;
+                  if (z === FB && t.j > 0.82) return firExt(e, x, 2, 50 + t.h * 60, t.v);
+                  const k = 0.6 + t.h * 0.6;
+                  return growExt(e, x, 3, k, k, BRUSH_BOX);
+                }, [Infinity, Infinity, -Infinity, -Infinity]),
+              (cg) => {
+                for (const t of runSlots(c, step, 41 + z, -1.6)) one(cg, t, t.u - u0, 0);
+              },
+            );
+            g.restore();
+          }
         }
-        g.save();
-        g.translate(tr.x, GY + 3);
-        g.scale(k * (tr.j > 0.5 ? -1 : 1), k);
-        stamp(g, brushSprite(Math.floor(tr.j * 97) % BRUSH_V));
-        g.restore();
+        if (!whole) one(g, tr, tr.x);
       }
     });
   });
@@ -2982,11 +3101,33 @@ function fogLight(vx, now) {
   const glowIn = m < 0 ? 0 : S.film === null && m > 2000 ? 1 : ease(span(m, 600, 1600));
   return (x) => mix(0.3 * glowIn, 1, clamp01((FOG_THICK - d(x)) / (FOG_THICK - FOG_THIN)));
 }
-function drawFog(g, view, vx, t, now) {
+// Dec 13 (speed, the same picture; his "so so so laggy" train): the fog is all soft gradients, its billows three deep across the screen
+// (about 2.5 screens of pixels a frame), so it's painted at a third of the screen's sharpness into `fogBuf` and laid on in one draw.
+const FOG_RES = 1 / 3;
+const FOG_SPAN = [-185, 515];
+let fogBuf = null;
+function drawFog(g0, view, vx, t, now) {
   const d = fogOf(vx, now);
   const l = view.l - 40;
   const right = view.l + view.w + 40;
   if (d(l) < 0.01 && d(right) < 0.01 && d((l + right) / 2) < 0.01) return;
+  const m = g0.getTransform();
+  const y0 = Math.max(FOG_SPAN[0], view.t - 4);
+  const y1 = Math.min(FOG_SPAN[1], view.t + view.h + 4);
+  if (y1 <= y0) return;
+  const sc = Math.hypot(m.a, m.b) * FOG_RES;
+  const bw = Math.ceil((right - l) * sc) + 2;
+  const bh = Math.ceil((y1 - y0) * sc) + 2;
+  if (!fogBuf || fogBuf.width < bw || fogBuf.height < bh) fogBuf = canvas(Math.max(bw, fogBuf?.width ?? 0), Math.max(bh, fogBuf?.height ?? 0));
+  const g = fogBuf.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.clearRect(0, 0, bw, bh);
+  g.setTransform(sc, 0, 0, sc, -l * sc, -y0 * sc);
+  paintFog(g, d, l, right, vx, t, now);
+  g0.drawImage(fogBuf, 0, 0, bw, bh, l, y0, bw / sc, bh / sc);
+}
+function paintFog(g, d, l, right, vx, t, now) {
   const band = fogBand();
   const H = FOG_Y[1] - FOG_Y[0];
   // The body: one stretch where it's even, fine strips through the bank's end (no step shows).

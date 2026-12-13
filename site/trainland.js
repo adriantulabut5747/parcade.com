@@ -450,6 +450,24 @@ const smokeSprite = () =>
     g.fillStyle = f;
     g.fillRect(-16, -16, 32, 32);
   });
+// Dec 13 (speed, the same picture; his "so so so laggy" train): a chimney's four puffs are a quarter of their cycle apart, so the four
+// together repeat every 1.25 s; one picture each 1/32 of that, a draw a chimney instead of four with a save each (128 draws a frame).
+const SMOKE_N = 32;
+const smokeRun = (n) =>
+  sprite(`tl-smoke4-${n}`, [-50, -42, 60, 50], (g) => {
+    const sm = smokeSprite();
+    for (let k = 0; k < 4; k++) {
+      const u = (n / SMOKE_N + k) / 4;
+      g.globalAlpha = 0.35 * (1 - u) * Math.min(1, u * 6);
+      const s = 0.25 + u * 0.55;
+      g.save();
+      g.translate(-u * 34, -u * 26);
+      g.scale(s, s * 0.8);
+      stamp(g, sm);
+      g.restore();
+    }
+    g.globalAlpha = 1;
+  });
 // The town across the valley, its chimney smoke and the skaters' lanterns; `moonX` puts the moon's road on the ice.
 export function drawTown(g, view, vx, rc, t, w, moonX) {
   if (w <= 0.01) return;
@@ -457,25 +475,14 @@ export function drawTown(g, view, vx, rc, t, w, moonX) {
   if (x0 + 1100 < view.l || x0 - 1100 > view.l + view.w) return;
   g.globalAlpha = w;
   stamp(g, townSprite(), x0, SHORE);
-  // Smoke off the chimneys, drifting left in the wind.
-  const sm = smokeSprite();
+  // Smoke off the chimneys, drifting left in the wind (`smokeRun`).
   for (const h of TOWN) {
     if (!h.chim) continue;
     const cx = x0 + h.x + h.w * 0.7 + 1.5;
     if (cx < view.l - 40 || cx > view.l + view.w + 40) continue;
     const cy = SHORE + h.y - h.h - h.w * 0.42;
-    for (let k = 0; k < 4; k++) {
-      const u = fract(t / 5 + k / 4 + h.seed * 1e-6);
-      g.globalAlpha = w * 0.35 * (1 - u) * Math.min(1, u * 6);
-      const s = 0.25 + u * 0.55;
-      g.save();
-      g.translate(cx - u * 34, cy - u * 26);
-      g.scale(s, s * 0.8);
-      stamp(g, sm);
-      g.restore();
-    }
+    stamp(g, smokeRun(Math.floor(fract(4 * (t / 5 + h.seed * 1e-6)) * SMOKE_N) % SMOKE_N), cx, cy);
   }
-  g.globalAlpha = w;
   // The moon's road across the ice, rippling.
   if (Math.abs(moonX - x0) < 900) {
     for (let k = 0; k < 7; k++) {

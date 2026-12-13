@@ -3447,6 +3447,19 @@ function fight(hero = SNIPER, talk = false) {
     assert.ok(until(rr, 0, () => ((caught ||= caughtNow()), snap.x.some((f) => f.k === 'swish' && f.id === -1)), 240) >= 0, 'the guard cuts at you when you stand');
     assert.ok(!caught, 'not back at the flag');
   }
+  // Dec 13: a Garage hook on the real road, where you're unarmed and J is taken from the game: J, W, Down and dash still let go.
+  for (const key of [KEY.SHOOT, KEY.JUMP, KEY.DOWN, KEY.DASH]) {
+    const rr = at();
+    rr.send('{"garage":1}');
+    rr.run(0);
+    const [x, top, L] = K.GARAGE_HOOKS[1];
+    put(rr, snap.camp.ck.rn[3] + K.MOUTH + x, K.SILL + top + L + 46, false);
+    until(rr, 0, () => snap.camp.ck.gr.o === 1, 5);
+    assert.ok(snap.camp.ck.gr.o === 1 && p0(rr).ro === 2, 'on the hook by touch');
+    rr.run(0);
+    rr.run(key);
+    assert.ok(snap.camp.ck.gr.o === -1 && !p0(rr).ro, `key ${key} lets go on the road`);
+  }
 
   // The rules on their own (clockrun.js), on a copy of the floors, with a body that only stands where it's put.
   const { createClock, AIM_STEPS, FIRE_EVERY, UP_STEPS, OUT_STEPS } = await import('./site/clockrun.js');
@@ -3689,8 +3702,8 @@ function fight(hero = SNIPER, talk = false) {
     assert.ok(did === null && v.S().done, 'through the window and in: the train stops and you play on');
     // Dec 12 (Adrian): an open loading mouth, no glass; the Garage MOUTH on from it, its floor back to the window.
     assert.ok(v.fxs('glass').length === 0 && v.S().room === v.S().portal + K.MOUTH, 'no glass; the room MOUTH in from the mouth');
-    // Dec 9, room 6 (the Garage, Adrian's drawing): the room stands, its walls go up. Jump into a cable and you hold on; A/D pumps it, never
-    // past its top; J lets go with one jump left. The loose one snaps and falls with you. The forklift on you is a fall, back on the
+    // Dec 9, room 6 (the Garage, Adrian's drawing): the room stands, its walls go up. Jump into a hook and you hold on; A/D swings it, never
+    // past its top; J lets go with one jump left. The forklift on you is a fall, back on the
     // office's roof. The guards fire once it's woken and you're on the floor. Down the slope outside is the end.
     const px = v.S().room;
     v.steps(5);
@@ -3715,33 +3728,45 @@ function fight(hero = SNIPER, talk = false) {
     for (let i = 0; i < 300 && !inside(); i++) v.steps(1);
     assert.ok(inside(), 'and come in through the window');
     const G = () => v.S().garage;
-    // Dec 9 (Adrian's cables; Mech William's hooks for a few hours on Dec 10, his cables back the same day): in the air touching one you
-    // hold on by yourself, A/D pumps the swing, J lets go; on one the game gets no keys.
-    const hands = (k, d) => Object.assign(v.me, { x: px + K.CABLES[k].x, y: K.SILL + K.BAY.crown + d + 46, g: false, ro: 0, vx: 0, vy: 0 });
+    // Dec 13 (Adrian: "just use those instead"): Mech William's hooks (mechhook.js). In the air touching one you hold on by yourself, A/D
+    // swings, J lets go; on one the game gets no keys.
+    const hands = (k, d) => Object.assign(v.me, { x: px + K.GARAGE_HOOKS[k][0], y: K.SILL + K.GARAGE_HOOKS[k][1] + d + 46, g: false, ro: 0, vx: 0, vy: 0 });
     hands(0, 200);
     v.steps(1);
-    assert.ok(G().on === 0 && v.me.ro === 2 && G().awake, 'into the first cable: you hang on by yourself, and the room wakes');
-    assert.equal(v.c.keys(KEY.RIGHT | KEY.JUMP), 0, 'on a cable the game gets no keys');
+    assert.ok(G().on === 0 && v.me.ro === 2 && G().awake, 'into the first hook: you hang on by yourself, and the room wakes');
+    assert.equal(v.c.keys(KEY.RIGHT), 0, 'on a hook the game gets no keys');
     v.game.fx.length = 0;
     let top = 0;
     for (let i = 0; i < 60; i++) {
       v.steps(1, KEY.RIGHT);
-      top = Math.max(top, Math.abs(G().cab[0].th));
+      top = Math.max(top, Math.abs(G().hk.th[0]) / 1000);
     }
-    assert.ok(top > 0.4 && top <= K.SWING.amax + 1e-6, `A/D swing it, never past its top (${top.toFixed(2)})`);
-    assert.ok(!v.fxs('shot').some((f) => f.x > px), 'nobody fires at you on a cable');
+    assert.ok(top > 0.4 && top <= MH.SW.cap + 1e-3, `A/D swing it, never past its top (${top.toFixed(2)})`);
+    assert.ok(!v.fxs('shot').some((f) => f.x > px), 'nobody fires at you on a hook');
     v.steps(1);
     v.steps(1, KEY.SHOOT);
     assert.ok(G().on === -1 && v.me.ro === 0, 'J lets go');
     assert.equal(v.c.keys(KEY.SHOOT), 0, "the J that let go is kept from the game till it's let go");
-    v.steps(1);
+    // Dec 12 (Adrian: he couldn't let go): falling along the hook you dropped from, it never takes you again till you land.
+    hands(0, 200);
+    v.steps(30);
+    assert.equal(G().on, -1, 'the hook you dropped from lets you fall');
     hands(1, 200);
     v.steps(1);
-    assert.equal(G().on, 1, 'onto the second cable');
+    assert.equal(G().on, 1, 'onto the second hook');
     v.steps(1);
     // Dec 12 (Adrian: W dropped him): Space or W jumps off, up.
     v.steps(1, KEY.JUMP);
     assert.ok(G().on === -1 && v.me.vy < -8, `Space or W jumps off it (vy ${v.me.vy.toFixed(1)})`);
+    // Down and dash let go too (Dec 12, Adrian).
+    for (const [k, key] of [[2, KEY.DOWN], [3, KEY.DASH]]) {
+      v.steps(1);
+      hands(k, 200);
+      v.steps(1);
+      assert.equal(G().on, k, 'onto the next hook');
+      v.steps(1, key);
+      assert.equal(G().on, -1, 'Down and dash let go');
+    }
     // Dec 10 (Adrian): caught, its animation, Game Over, then a free try from the stairs ('retry6', not counted as a fall).
     const OVER = K.BAY_DOWN.down + K.BAY_DOWN.over;
     // The room put back the way play does it: caught, then the free retry.
@@ -3758,7 +3783,7 @@ function fight(hero = SNIPER, talk = false) {
     assert.ok(v.me.y === K.SILL + K.BAY.landing && Math.abs(v.me.x - px - (K.BAY.office[0] + K.BAY.office[1]) / 2) < 1, "back on the office's roof");
     assert.ok(!G().awake && G().on === -1, 'the room as it was');
     // Dec 10 (Adrian): the hooks hang lower one after another; the lowest still over the forks' top.
-    const feet = K.CABLES.map((c) => -K.BAY.crown - c.L - 46);
+    const feet = K.GARAGE_HOOKS.map(([, t, L]) => -t - L - 46);
     assert.ok(feet.every((f, i) => !i || f < feet[i - 1]), `each hook lower than the last (${feet})`);
     assert.ok(feet.at(-1) > K.GFORK.lift + 12 + 20, `the forks fall short of you on the lowest (${feet.at(-1)})`);
     // Dec 9, later (Adrian): the stair a solid block, so Down never drops you through it or its head.

@@ -74,6 +74,15 @@
         ],
         "createdAt": "2026-12-12T15:11:37.751Z",
         "reason": "Claude's judgment, not user confirmed: the two hits are ink.css :root .key-gold and hub.css .hub-go, whose 3px bottom inset is the raised keycap's underside shade in the Ink kit (CLAUDE.md: keys raised, Adrian's Dec 10 mockup), not a coloured side stripe"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "site/pvp.css"
+        ],
+        "createdAt": "2026-12-13T11:54:00.591Z",
+        "reason": "Claude: L392 .pvp-mode-go is Ink's cream main button (inset top highlight, inset bottom bevel, as ink.css .key-gold), a bevel on a button, not a coloured side stripe on a card"
       }
     ]
   }

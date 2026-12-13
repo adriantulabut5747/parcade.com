@@ -52,6 +52,7 @@
     <link rel="stylesheet" href="hub.css" />
     <link rel="stylesheet" href="tape.css" />
     <link rel="stylesheet" href="ink.css" />
+    <link rel="stylesheet" href="pvp.css" />
   </head>
   <body data-screen="">
     <main id="stage">
@@ -221,52 +222,102 @@
       </div>
     </section>
 
-    <!-- Choose your hero (Ink, Dec 10, the mockup's): the title, the tabs and the clock on one line; the heroes in a row; your hero and K
-         in the left panel, any other hero's gear for L in the right one, VS between; Leave and the controls bottom left, Lock in bottom right. -->
-    <section id="pick" class="overlay" aria-label="Choose your hero">
+    <!-- Choose your hero, online and Practice (Dec 13, Adrian: "use the one we have on the same screen pvp area"): same screen's layout
+         (lpick's classes, pvp.css). You big on the left, the others in the other seats once they lock in, the heroes 7 by 3 in the middle,
+         the map card under them (the host's opens the map list in their place). Online stands in the Wire Room, Practice in the training
+         hall (backroom.js). Wiring in client.js (`browse`, `updatePick`). -->
+    <section id="pick" class="overlay lpick" aria-label="Choose your hero">
+      <canvas class="lpick-room" aria-hidden="true"></canvas>
       <a id="pick-leave" class="ink-x" href="./" aria-label="Leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
-      <div class="pick-head">
+      <header class="lpick-head">
         <h1 class="title">Choose your hero</h1>
-        <div id="pick-tabs" class="well" role="tablist" aria-label="Choose a hero or a map">
-          <button id="tab-heroes" class="tab" type="button" role="tab">Heroes</button>
-          <button id="tab-map" class="tab" type="button" role="tab">Map: Random</button>
+        <p id="pick-rules" class="lpick-rules"></p>
+      </header>
+      <div class="lpick-side lpick-left">
+        <div id="op-me" class="lp-seat big" data-state="hero">
+          <header class="lp-head"><b id="op-pn" class="lp-pn">P1</b><span class="lp-dev">You</span><span id="op-state" class="lp-state"></span></header>
+          <div class="lp-stage"><canvas id="op-art" class="lp-art"></canvas><span id="op-stamp" class="lp-stamp" hidden>Ready</span></div>
+          <div class="lp-words"><small id="op-sub" class="lp-sub"></small><h2 id="op-name" class="lp-name"></h2></div>
+          <div class="lp-kit">
+            <div class="lp-slot"><span class="lp-key">K</span><span id="op-k-ico" class="lp-ico"></span><span class="lp-slot-words"><small>Skill 1 · their own</small><b id="op-k-name"></b></span></div>
+            <button id="op-l" class="lp-slot" type="button" aria-label="Gear for L: left and right change it"><span class="lp-key">L</span><span id="op-l-ico" class="lp-ico"></span><span class="lp-slot-words"><small>Skill 2 · any other hero’s gear</small><b id="op-l-name"></b></span><span class="lp-arrows"><i id="op-l-prev">◀</i><i id="op-l-next">▶</i></span></button>
+          </div>
+          <p id="op-does" class="lp-does"></p>
         </div>
-        <span id="pick-clock" class="clock" hidden></span>
+        <div class="lp-seat small" data-other="1"></div>
       </div>
-      <div class="map-body">
-        <div id="map-cards"></div>
-        <p id="map-note"></p>
-      </div>
-      <div class="pick-body">
-        <div id="roster" role="group" aria-label="Heroes"></div>
-        <div class="pick-pair">
-          <div class="pick-k box">
-            <p class="pick-label"><kbd>K</kbd>Your hero and their gear</p>
-            <div class="pick-who">
-              <span class="pick-face"><canvas id="detail-art"></canvas></span>
-              <div class="pick-who-words"><h2 id="detail-name"></h2><p id="detail-sub"></p></div>
-              <span id="pick-k-gear" class="pick-gear-cell" aria-hidden="true"></span>
-            </div>
-            <div id="pick-rows"></div>
-          </div>
-          <div class="pick-vs" aria-hidden="true">VS</div>
-          <div class="pick-l box">
-            <p class="pick-label"><kbd>L</kbd>Any other hero’s gear</p>
-            <div id="bag" role="group" aria-label="Loadout: pick one for L"></div>
-            <div class="pick-l-about">
-              <h2 id="l-name"></h2>
-              <p id="l-sub"></p>
-              <p id="l-text"></p>
-            </div>
-          </div>
+      <div class="lpick-mid">
+        <div id="roster" class="lpick-grid" role="group" aria-label="Heroes"></div>
+        <div class="op-status"><b id="pick-count" class="lpick-status go"></b><p id="pick-status" class="lpick-status" role="status"></p></div>
+        <button id="pick-map" class="lpick-map" type="button">
+          <span class="lpick-map-art"><canvas id="pick-map-art" width="320" height="164"></canvas><b id="pick-map-any">?</b></span>
+          <span class="lpick-map-words"><small id="pick-map-who">Map</small><b id="pick-map-name"></b><span id="pick-map-text"></span></span>
+          <span class="op-change">Change</span>
+        </button>
+        <div class="op-maps">
+          <header class="op-maps-head"><h2>Choose a map</h2><button id="pick-map-close" class="ink-x in-row" type="button" aria-label="Back to the heroes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+          <div id="map-cards"></div>
         </div>
       </div>
-      <div class="pick-foot">
+      <div class="lpick-side lpick-right">
+        <div class="lp-seat big" data-other="0"></div>
+        <div class="lp-seat small" data-other="2"></div>
+      </div>
+      <footer class="ink-foot op-foot">
         <button class="key copy-link" type="button">Copy invite link</button>
         <button class="key controls-toggle" type="button"></button>
-        <span id="pick-room" class="well room-chip"></span>
-        <p id="pick-note"></p>
+        <span class="op-keys"><span><b>Move</b><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span><b>Choose</b><kbd>J</kbd></span><span><b>Back</b><kbd>K</kbd></span></span>
+        <span class="ink-gap"></span>
         <button id="lock" class="key key-gold key-big" type="button"></button>
+      </footer>
+    </section>
+
+    <!-- Same screen's hero select (Dec 13, Adrian: "like Tekken hero choosing ... players can choose anything anywhere, numberings and
+         colourings for each player, hovering has a subtle aura, red for player 1, blue for 2, green, yellow"; his pick "Tekken sides"):
+         P1 big on the left, P2 big on the right, P3 and P4 smaller under them, the heroes in the middle. The Back Room behind. lpick.js. -->
+    <section id="lpick" class="overlay lpick" aria-label="Choose your heroes">
+      <canvas class="lpick-room" aria-hidden="true"></canvas>
+      <a class="ink-x" href="./?pvp=local" aria-label="Leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+      <header class="lpick-head">
+        <h1 class="title">Choose your heroes</h1>
+        <p id="lpick-rules" class="lpick-rules"></p>
+      </header>
+      <div class="lpick-side lpick-left">
+        <div class="lp-seat big" data-seat="0"></div>
+        <div class="lp-seat small" data-seat="2"></div>
+      </div>
+      <div class="lpick-mid">
+        <div id="lpick-grid" class="lpick-grid" role="group" aria-label="Heroes"></div>
+        <p id="lpick-status" class="lpick-status" role="status"></p>
+        <div class="lpick-map" aria-label="The map">
+          <span class="lpick-map-art"><canvas id="lpick-map-art" width="320" height="164"></canvas><b id="lpick-map-any" hidden>?</b></span>
+          <span class="lpick-map-words"><small>Map</small><b id="lpick-map-name"></b><span id="lpick-map-text"></span></span>
+        </div>
+      </div>
+      <div class="lpick-side lpick-right">
+        <div class="lp-seat big" data-seat="1"></div>
+        <div class="lp-seat small" data-seat="3"></div>
+      </div>
+      <footer class="lpick-foot">
+        <span><b>Join</b> your shoot key</span>
+        <span><b>Move</b> your arrows, WASD or stick</span>
+        <span><b>Choose</b> shoot</span>
+        <span><b>Back</b> skill 1</span>
+      </footer>
+    </section>
+
+    <!-- Same screen's match card: who won the match, everyone's rounds; Rematch, Change heroes, or the X back to PvP. -->
+    <section id="lmatch" class="overlay lmatch" aria-labelledby="lm-title" hidden>
+      <div class="lm-card box">
+        <a class="ink-x" href="./?pvp=local" aria-label="Leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+        <p id="lm-kicker" class="lm-kicker"></p>
+        <h1 id="lm-title" class="lm-title"></h1>
+        <ol id="lm-rows" class="lm-rows"></ol>
+      </div>
+      <div class="ink-foot lm-foot">
+        <button id="lm-heroes" class="key" type="button">Change heroes</button>
+        <span class="ink-gap"></span>
+        <button id="lm-again" class="key key-gold key-big" type="button">Rematch</button>
       </div>
     </section>
 
@@ -340,7 +391,7 @@
         <!-- You (Dec 8, Adrian): your face, your name, your rank, the account under it. Top left since Dec 11. -->
         <div class="hub-profile">
           <button id="hub-card-open" class="hub-card-open" type="button" aria-label="Your player card"></button>
-          <canvas id="hub-avatar" width="72" height="72" aria-hidden="true"></canvas>
+          <span id="hub-avatar-box" class="face-box"><canvas id="hub-avatar" width="256" height="256" aria-hidden="true"></canvas></span>
           <div class="hub-profile-text">
             <!-- Your name, not a button: the whole plate opens your card, where you change it (Dec 12, Adrian). -->
             <button id="trail-you" type="button" tabindex="-1" aria-hidden="true"></button>
@@ -480,21 +531,179 @@
             <p id="friend-note" class="hub-panel-text friend-note"></p>
           </div>
         </div>
-        <div class="hub-pane hub-panel" data-pane="pvp" hidden>
-          <div class="ink-mode box">
-          <button class="ink-x hub-back-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-          <h2 class="hub-panel-title">PvP</h2>
-          <p class="hub-panel-text">Up to four players online. Make a room and send the code, or type a friend's.</p>
-          <button id="create" class="hub-go" type="button">Make a room</button>
-          <span class="ink-or">or</span>
-          <form id="join">
-            <label for="join-code" class="sr-only">Room code</label>
-            <span class="well join-well">
-              <input id="join-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Room code" />
-            </span>
-            <button class="hub-btn" type="submit">Join</button>
-          </form>
-          <p id="join-error" role="alert"></p>
+        <!-- PvP (Dec 13, Adrian: "when i click PvP i should be able to choose there if local or online pvp, with a clear explanation";
+             "were changing the ui of pvp, all those are outdated"; the Back Room behind it, his pick). Steps in one modal: choose, then
+             Same screen (controls, match rules, Change keys) or Online (open rooms, make a room, join with a code). pvphub.js. -->
+        <div class="hub-pane hub-panel pvp-pane" data-pane="pvp" hidden>
+          <div id="pvp" class="pvp box" data-step="choose">
+            <header class="pvp-head">
+              <nav class="pvp-crumbs" aria-label="Where you are">
+                <button class="pvp-crumb" type="button" data-to="choose">PvP</button>
+                <span class="pvp-crumb-at" data-for="local online keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg><b class="pvp-crumb-here" data-for="local keys">Same screen</b><b class="pvp-crumb-here" data-for="online">Online</b></span>
+                <span class="pvp-crumb-at" data-for="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg><b class="ink-kv">Keys</b></span>
+              </nav>
+              <button class="ink-x in-row hub-back-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </header>
+
+            <section class="pvp-step pvp-choose" data-step="choose">
+              <div class="pvp-intro">
+                <h2 class="pvp-title">Who are you playing with?</h2>
+                <p class="pvp-lead">Pick how your friends are joining. You can switch any time.</p>
+              </div>
+              <div class="pvp-modes">
+                <button class="pvp-mode" type="button" data-to="local">
+                  <span class="pvp-mode-art" aria-hidden="true"><svg viewBox="0 0 200 120">
+                    <path d="M40 10h120a8 8 0 0 1 8 8v58a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z" fill="#2b241b" stroke="#060708" stroke-width="5" />
+                    <path d="M42 20h116v54H42z" fill="#3b4652" />
+                    <path d="M42 20h116v54H42z" fill="url(#pvp-scr)" />
+                    <path d="M58 62h28M114 62h28M60 50h12M128 50h12" stroke="#1d2228" stroke-width="5" stroke-linecap="round" />
+                    <circle cx="66" cy="40" r="6" fill="#ff5a4d" stroke="#060708" stroke-width="2.5" /><circle cx="134" cy="40" r="6" fill="#4da3ff" stroke="#060708" stroke-width="2.5" />
+                    <path d="M92 84h16l4 10H88z" fill="#2b241b" stroke="#060708" stroke-width="4" stroke-linejoin="round" />
+                    <path d="M14 98q0-10 12-10h30q12 0 12 10v4q0 10-10 10-6 0-10-6h-14q-4 6-10 6-10 0-10-10z" fill="#4a4f58" stroke="#060708" stroke-width="4.5" stroke-linejoin="round" />
+                    <path d="M28 95h10M33 90v10" stroke="#ff5a4d" stroke-width="3.5" stroke-linecap="round" /><circle cx="52" cy="93" r="2.6" fill="#fff1b8" /><circle cx="58" cy="99" r="2.6" fill="#fff1b8" />
+                    <path d="M132 98q0-10 12-10h30q12 0 12 10v4q0 10-10 10-6 0-10-6h-14q-4 6-10 6-10 0-10-10z" fill="#4a4f58" stroke="#060708" stroke-width="4.5" stroke-linejoin="round" />
+                    <path d="M146 95h10M151 90v10" stroke="#4da3ff" stroke-width="3.5" stroke-linecap="round" /><circle cx="170" cy="93" r="2.6" fill="#fff1b8" /><circle cx="176" cy="99" r="2.6" fill="#fff1b8" />
+                    <defs><linearGradient id="pvp-scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd35c" stop-opacity=".22" /><stop offset="1" stop-color="#ffd35c" stop-opacity="0" /></linearGradient></defs>
+                  </svg></span>
+                  <span class="pvp-mode-words">
+                    <small class="pvp-mode-tag">On this computer</small>
+                    <b class="pvp-mode-name">Same screen</b>
+                    <span class="pvp-mode-line">For friends sitting next to you. One screen, everyone on their own keys or controller.</span>
+                    <span class="pvp-mode-facts">
+                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20q0-6.5 6.5-6.5T15.5 20" /><circle cx="17" cy="9" r="2.6" /><path d="M16 13.6q5.5-.4 5.5 6.4" /></svg>2 to 4 players</span>
+                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11" rx="2" /><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10" /></svg>Keyboard for two, controllers for more</span>
+                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3" /><path d="M12 8V4M9 13h.01M15 13h.01M3 13v2M21 13v2" /></svg>Bots can fill empty seats</span>
+                    </span>
+                  </span>
+                  <span class="pvp-mode-go">Set up</span>
+                </button>
+                <button class="pvp-mode" type="button" data-to="online">
+                  <span class="pvp-mode-art" aria-hidden="true"><svg viewBox="0 0 200 120">
+                    <path d="M14 22h58a6 6 0 0 1 6 6v40a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z" fill="#2b241b" stroke="#060708" stroke-width="5" />
+                    <path d="M16 30h54v36H16z" fill="#3b4652" /><circle cx="43" cy="48" r="7" fill="#ff5a4d" stroke="#060708" stroke-width="2.5" />
+                    <path d="M36 80h14l3 8H33z" fill="#2b241b" stroke="#060708" stroke-width="4" stroke-linejoin="round" />
+                    <path d="M128 22h58a6 6 0 0 1 6 6v40a6 6 0 0 1-6 6h-58a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z" fill="#2b241b" stroke="#060708" stroke-width="5" />
+                    <path d="M130 30h54v36h-54z" fill="#3b4652" /><circle cx="157" cy="48" r="7" fill="#4da3ff" stroke="#060708" stroke-width="2.5" />
+                    <path d="M150 80h14l3 8h-20z" fill="#2b241b" stroke="#060708" stroke-width="4" stroke-linejoin="round" />
+                    <path d="M76 40q24-30 48 0" fill="none" stroke="#ffd35c" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 9" />
+                    <circle cx="100" cy="96" r="16" fill="#3a3326" stroke="#060708" stroke-width="4.5" />
+                    <path d="M84 96h32M100 80q-9 16 0 32M100 80q9 16 0 32" fill="none" stroke="#ffd35c" stroke-width="2.6" />
+                  </svg></span>
+                  <span class="pvp-mode-words">
+                    <small class="pvp-mode-tag">Over the internet</small>
+                    <b class="pvp-mode-name">Online</b>
+                    <span class="pvp-mode-line">For friends somewhere else. Everyone plays on their own computer or phone.</span>
+                    <span class="pvp-mode-facts">
+                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20q0-6.5 6.5-6.5T15.5 20" /><circle cx="17" cy="9" r="2.6" /><path d="M16 13.6q5.5-.4 5.5 6.4" /></svg>Up to 4 players</span>
+                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>Join an open room, or make your own</span>
+                      <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Private rooms join with a code</span>
+                    </span>
+                  </span>
+                  <span class="pvp-mode-go">Find a room</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="pvp-step pvp-local" data-step="local" hidden>
+              <div class="pvp-cols">
+                <div class="pvp-card pvp-controls">
+                  <h3 class="pvp-h"><i class="pvp-num">1</i>Controls</h3>
+                  <p class="pvp-help">Each player takes one of these. Nobody picks now: on the next screen you join by pressing your <b>shoot</b> key.</p>
+                  <div class="pvp-devs">
+                    <div class="pvp-dev" data-dev="kb1">
+                      <span class="pvp-dev-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2" /><path d="M5.5 10h3M5.5 14h3" /></svg></span>
+                      <span class="pvp-dev-words"><b>Keyboard, left side</b><span class="pvp-dev-keys" data-keys="kb1"></span></span>
+                      <button class="key key-small pvp-edit" type="button" data-edit="kb1">Change keys</button>
+                    </div>
+                    <div class="pvp-dev" data-dev="kb2">
+                      <span class="pvp-dev-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2" /><path d="M15.5 10h3M15.5 14h3" /></svg></span>
+                      <span class="pvp-dev-words"><b>Keyboard, right side</b><span class="pvp-dev-keys" data-keys="kb2"></span></span>
+                      <button class="key key-small pvp-edit" type="button" data-edit="kb2">Change keys</button>
+                    </div>
+                    <div class="pvp-dev" data-dev="pads">
+                      <span class="pvp-dev-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 15q0-6 5-6h8q5 0 5 6v1q0 4-3.5 4-2 0-3.5-2.5h-4Q8.5 20 6.5 20 3 20 3 16z" /><path d="M7 12.5v3M5.5 14h3" /></svg></span>
+                      <span class="pvp-dev-words"><b>Controllers <em id="pvp-pad-count" class="pvp-pill"></em></b><span class="pvp-dev-keys"><span class="pvp-kg"><i class="pvp-btn">Stick</i><span>move</span></span><span class="pvp-kg"><i class="pvp-btn">✕</i><span>shoot</span></span><span class="pvp-kg"><i class="pvp-btn">○</i><i class="pvp-btn">△</i><span>skills</span></span><span class="pvp-kg"><i class="pvp-btn">□</i><span>jump</span></span><span class="pvp-kg"><i class="pvp-btn">L2</i><span>dash</span></span></span></span>
+                    </div>
+                  </div>
+                  <p class="pvp-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg>A controller shows up once you press any of its buttons. Two people on one cheap keyboard can lose presses when many keys are held.</p>
+                </div>
+                <div class="pvp-card pvp-rules">
+                  <h3 class="pvp-h"><i class="pvp-num">2</i>The match</h3>
+                  <div class="pvp-rows">
+                    <span class="pvp-label" id="r-first">Win the match</span><div class="well tabs pvp-tabs" role="radiogroup" aria-labelledby="r-first" data-rule="first"></div>
+                    <span class="pvp-label" id="r-lives">Lives each</span><div class="well tabs pvp-tabs" role="radiogroup" aria-labelledby="r-lives" data-rule="lives"></div>
+                    <span class="pvp-label" id="r-bots">Bots</span><div class="well tabs pvp-tabs" role="radiogroup" aria-labelledby="r-bots" data-rule="bots"></div>
+                    <span class="pvp-label" id="r-level">Bot difficulty</span><div class="well tabs pvp-tabs" role="radiogroup" aria-labelledby="r-level" data-rule="level"></div>
+                    <span class="pvp-label pvp-label-wide" id="r-map">Map</span><div class="pvp-maps" role="radiogroup" aria-labelledby="r-map" data-rule="map"></div>
+                    <p id="pvp-map-blurb" class="pvp-map-blurb"></p>
+                  </div>
+                </div>
+              </div>
+              <footer class="pvp-foot">
+                <p class="pvp-sum" id="pvp-sum"></p>
+                <span class="ink-gap"></span>
+                <button id="local-go" class="key key-gold key-big" type="button">Choose heroes</button>
+              </footer>
+            </section>
+
+            <section class="pvp-step pvp-keys" data-step="keys" hidden>
+              <div class="pvp-keys-head">
+                <div class="well tabs pvp-tabs" role="tablist" aria-label="Which keyboard player">
+                  <button type="button" role="tab" data-set="kb1">Keyboard, left side</button>
+                  <button type="button" role="tab" data-set="kb2">Keyboard, right side</button>
+                </div>
+                <p class="pvp-help">Pick a key, then press the new one. A key does one thing only: taking it clears it where it was.</p>
+              </div>
+              <div class="pvp-card pvp-keytable" role="table" aria-label="Keys">
+                <div class="pvp-krow pvp-khead" role="row"><span role="columnheader">Action</span><span role="columnheader">Key</span><span role="columnheader">Also</span></div>
+                <div id="pvp-krows"></div>
+              </div>
+              <footer class="pvp-foot">
+                <p class="pvp-sum" id="pvp-kmsg" role="status"></p>
+                <span class="ink-gap"></span>
+                <button id="pvp-kreset" class="key" type="button">Reset to default</button>
+              </footer>
+            </section>
+
+            <section class="pvp-step pvp-online" data-step="online" hidden>
+              <div class="pvp-cols pvp-cols-online">
+                <div class="pvp-card pvp-list">
+                  <div class="pvp-list-head">
+                    <h3 class="pvp-h"><i class="pvp-num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg></i>Open rooms</h3>
+                    <span id="pvp-list-at" class="pvp-list-at"></span>
+                    <button id="pvp-refresh" class="key key-small" type="button">Refresh</button>
+                  </div>
+                  <div class="pvp-room-cols" aria-hidden="true"><span>Host</span><span>Map</span><span>Players</span><span></span></div>
+                  <ol id="pvp-rooms" class="pvp-rooms" aria-label="Open rooms"></ol>
+                </div>
+                <div class="pvp-side">
+                  <div class="pvp-card pvp-make">
+                    <h3 class="pvp-h"><i class="pvp-num">+</i>Make a room</h3>
+                    <div class="well tabs pvp-tabs" role="radiogroup" aria-label="Who can join">
+                      <button type="button" role="radio" data-pub="1">Public</button>
+                      <button type="button" role="radio" data-pub="0">Private</button>
+                    </div>
+                    <p id="pvp-pub-help" class="pvp-help"></p>
+                    <ol class="pvp-how">
+                      <li>Make the room. You get a 5-letter code.</li>
+                      <li>Send the code to friends, or wait for players.</li>
+                      <li>Everyone picks a hero, and the fight starts.</li>
+                    </ol>
+                    <button id="create" class="key key-gold key-big" type="button">Make room</button>
+                  </div>
+                  <div class="pvp-card pvp-code">
+                    <h3 class="pvp-h"><i class="pvp-num">#</i>Join with a code</h3>
+                    <p class="pvp-help">A friend's room code is 5 letters or numbers.</p>
+                    <form id="join" class="pvp-join">
+                      <label for="join-code" class="sr-only">Room code</label>
+                      <span class="well join-well"><input id="join-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC23" /></span>
+                      <button class="key" type="submit">Join</button>
+                    </form>
+                    <p id="join-error" class="pvp-err" role="alert"></p>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="practice" hidden>
@@ -526,7 +735,7 @@
           <div class="hub-board-filter" role="group" aria-label="Show"><button class="on" type="button" data-f="all" aria-pressed="true">Everyone</button><button type="button" data-f="friends" aria-pressed="false">Friends</button></div>
           <!-- trail.js fills these: the top 100 and you (Dec 8; faces and ranks Dec 12). -->
           <ol class="hub-board-rows"></ol>
-          <button class="hub-board-you" type="button" aria-label="Your player card"><span>You</span><img class="hub-face" alt="" /><b>Unranked</b><em id="hub-you-medals"></em></button>
+          <button class="hub-board-you" type="button" aria-label="Your player card"><span>You</span><span class="hub-face"><img alt="" /></span><b>Unranked</b><em id="hub-you-medals"></em></button>
           <p class="hub-board-note"></p>
         </aside>
       </div>
@@ -552,6 +761,7 @@
           </div>
           <div class="pc-body">
             <div class="pc-head">
+              <span id="pc-face" class="pc-face"><img alt="" /></span>
               <div class="pc-head-words">
                 <p id="pc-title" class="pc-title"></p>
                 <div class="pc-name-row"><h2 id="pc-name" class="pc-name"></h2><button id="pc-rename" class="pc-edit" type="button" aria-label="Change your name" title="Change your name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" /><path class="pc-edit-tip" d="M4 20l1-4.5 3.5 3.5z" /><path class="pc-edit-band" d="M13.6 6.9l3 3" /></svg></button></div>
@@ -583,6 +793,8 @@
               <div class="pc-row-head"><small>Medals</small><span id="pc-medal-count"></span></div>
               <div id="pc-medals" class="pc-medals"></div>
               <div id="pc-titles" class="pc-titles" role="group" aria-label="Your title" hidden></div>
+              <div id="pc-frames-head" class="pc-row-head" hidden><small>Avatar border</small><span id="pc-frame-name"></span></div>
+              <div id="pc-frames" class="pc-frames" role="group" aria-label="Your avatar border" hidden></div>
             </section>
             <section class="pc-page" data-tab="history" hidden>
               <dl class="pc-stats">
@@ -678,6 +890,19 @@
                 <canvas id="squad-preview" class="squad-preview" width="310" height="215" aria-hidden="true" hidden></canvas>
                 <p id="squad-cd"></p>
               </div>
+            </div>
+          </div>
+        </div>
+        <!-- Which slot (Dec 13, Adrian: "it should show k and l, you choose which one to replace ... click J to confirm"): J or a click on
+             gear asks here; the arrows pick, J puts it in, K or the ✕ backs out. trail.js `askSlot`. -->
+        <div id="slot-ask" class="slot-ask" role="dialog" aria-modal="true" aria-labelledby="slot-ask-title" hidden>
+          <div class="slot-ask-panel box">
+            <button id="slot-ask-close" class="ink-x" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <h2 id="slot-ask-title" class="title">Equip <span id="slot-ask-gear"></span></h2>
+            <p class="slot-ask-text">Which one does it replace?</p>
+            <div class="slot-ask-picks">
+              <button class="squad-slot" type="button" data-slot="k"><kbd>K</kbd><span class="slot-icon"></span><b class="slot-name"></b></button>
+              <button class="squad-slot" type="button" data-slot="l"><kbd>L</kbd><span class="slot-icon"></span><b class="slot-name"></b></button>
             </div>
           </div>
         </div>
@@ -903,7 +1128,7 @@
         <!-- Your account: you on the left, a row per setting on the right, each with a small action. -->
         <div class="account-part acct-in" data-part="in" hidden>
           <div class="acct-me">
-            <canvas id="acct-face" width="96" height="96" aria-hidden="true"></canvas>
+            <span id="acct-face-box" class="face-box"><canvas id="acct-face" width="256" height="256" aria-hidden="true"></canvas></span>
             <b id="acct-me-name"></b>
             <span class="acct-me-rank"><i id="acct-badge" class="lb-gem"></i><b id="acct-rank">Unranked</b></span>
             <dl>

@@ -15,6 +15,8 @@ import { KIT } from './art.js';
 import { mechPortrait } from './mech.js';
 import { cardFlip, drawStance, fillBossCard, idleYou, rankLine } from './bosscard.js';
 import { drawShopCard } from './shopcard.js';
+import { runBackRoom } from './backroom.js';
+import { frameEl, frameOf } from './frames.js';
 
 const WORLD_H = 620;
 function seeded(n) {
@@ -1290,14 +1292,15 @@ export function createTrail(tools) {
 
   // Your face at the top bar's far right, in what you wear.
   // Drawn whole off screen, then only his head (x 18-50, y 17-49 of 72) fills the circle: the whole body reads as nothing at 38 px.
-  const avatarBody = Object.assign(document.createElement('canvas'), { width: 72, height: 72 });
+  const avatarBody = Object.assign(document.createElement('canvas'), { width: 576, height: 576 });
   const drawAvatar = () => {
     face(avatarBody, SNIPER);
     const c = $('hub-avatar');
     const g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, c.width, c.height);
-    g.drawImage(avatarBody, 18, 17, 32, 32, 0, 0, c.width, c.height);
+    g.drawImage(avatarBody, 144, 136, 256, 256, 0, 0, c.width, c.height);
+    frameEl($('hub-avatar-box'), frameOf(save.wear));
   };
 
   function refresh() {
@@ -1396,6 +1399,12 @@ export function createTrail(tools) {
   const dim = Object.assign(document.createElement('div'), { className: 'hub-dim' });
   dim.addEventListener('click', () => setView('lobby'));
   hub.querySelector('.hub-mid').append(dim);
+  // Dec 13 (Adrian: "instead of modal, make them look fullscreen when i click pvp, do the same on the play modal, use the background we
+  // have"): Play, Chapter 2 and PvP fill the screen over the Back Room (backroom.js); the other views stay modals.
+  const roomCanvas = Object.assign(document.createElement('canvas'), { className: 'hub-room' });
+  roomCanvas.setAttribute('aria-hidden', 'true');
+  hub.querySelector('.hub-mid').append(roomCanvas);
+  const backRoom = runBackRoom(roomCanvas);
   const chapterTabs = hub.querySelector('.hub-tabs');
   const lobbyParts = () => [hub.querySelector('.hub-top'), ...hub.querySelectorAll('.hub-mid > :is(.hub-side, .hub-stage, .hub-modes, .hub-board, .hub-cards)')];
   const paneOpen = () => hub.dataset.pane ?? null;
@@ -1415,6 +1424,7 @@ export function createTrail(tools) {
       t.setAttribute('aria-selected', String(on));
     }
     hub.classList.remove('show-board');
+    if (v === 'areas' || v === 'ch2' || v === 'pvp') requestAnimationFrame(() => backRoom.start());
     if (v === 'areas') {
       select(picked, pickedSide);
       fit();
@@ -1452,6 +1462,15 @@ export function createTrail(tools) {
     onFriends: () => (paneOpen() === 'friends' && fillFriends(), countOnline()),
     paintBoss: paintStance,
     areaName: nameOf,
+    faceOf: (wear) => faceOf(wear),
+    // Your border (frames.js): into your wear, so the board and others' view of your card get it; null takes it off.
+    onFrame: (id) => {
+      const { frame, ...w } = save.wear;
+      save = onWear(id ? { ...w, frame: id } : w);
+      drawAvatar();
+      fillYou(boardKind, null);
+      return save;
+    },
     still: (stop) => (stop.area <= SHOTS ? `url('shots/area-${stop.area}.jpg')` : ''),
   });
   $('hub-card-open').addEventListener('click', () => card.open(null));
@@ -1838,6 +1857,40 @@ export function createTrail(tools) {
     showGear(h);
   }
 
+  // J or a click on gear asks which slot it replaces (Dec 13, Adrian): K and L with what each holds, a locked one shut; J puts it in.
+  const ask = $('slot-ask');
+  let asking = null;
+  function askSlot(h) {
+    if (allLocked()) return equip(h);
+    asking = h;
+    $('slot-ask-gear').textContent = GEAR[h][1];
+    for (const b of ask.querySelectorAll('[data-slot]')) {
+      const k = b.dataset.slot === 'k';
+      fillSquadSlot(b, k ? inK() : inL(), false);
+      b.disabled = !k && lockedL !== null;
+      b.classList.toggle('on-it', (k ? inK() : inL()) === h);
+    }
+    ask.hidden = false;
+    // Focus starts on the slot it isn't in yet: L, unless L is locked or already holds it.
+    const [kb, lb] = ask.querySelectorAll('[data-slot]');
+    (lb.disabled || inL() === h ? kb : lb).focus({ focusVisible: true });
+  }
+  function closeAsk() {
+    if (ask.hidden) return;
+    ask.hidden = true;
+    $('squad-roster').querySelector(`[data-h='${asking}']`)?.focus({ preventScroll: true });
+    asking = null;
+  }
+  for (const b of ask.querySelectorAll('[data-slot]'))
+    b.addEventListener('click', () => {
+      const h = asking;
+      slot = b.dataset.slot;
+      closeAsk();
+      equip(h);
+    });
+  $('slot-ask-close').addEventListener('click', closeAsk);
+  ask.addEventListener('click', (e) => e.target === ask && closeAsk());
+
   function pickSlot(s) {
     if (lockedL !== null && (s === 'l' || allLocked())) return ($('squad-cd').textContent = allLocked() ? 'Gear stays as it is on this road.' : 'L stays locked on this road.');
     slot = s;
@@ -2030,9 +2083,9 @@ export function createTrail(tools) {
         tile.setAttribute('aria-label', `${GEAR[h][1]}: ${hero.skill}${save.fresh.includes(h) ? ', new' : ''}`);
         tile.innerHTML = `${gearIcon(h)}<span class="gear-badge"></span>`;
         if (save.fresh.includes(h)) tile.append(Object.assign(document.createElement('span'), { className: 'new-tag', textContent: 'New' }));
-        // Walking onto gear only shows it; J or a click puts it in the slot.
+        // Walking onto gear only shows it; J or a click asks which slot it goes in.
         tile.addEventListener('focus', () => showGear(h));
-        tile.addEventListener('click', () => equip(h));
+        tile.addEventListener('click', () => askSlot(h));
         return tile;
       }),
     );
@@ -2042,6 +2095,7 @@ export function createTrail(tools) {
 
   function closeSquad() {
     if (squad.hidden) return;
+    closeAsk();
     squad.hidden = true;
     preview.show(null);
     setBehind(false);
@@ -2414,17 +2468,19 @@ export function createTrail(tools) {
   // Each player's face in what they wear (Dec 12, Adrian: "a profile photo, their name, rank together with the points"): the top bar's
   // head crop, drawn once per outfit. A row with no wear yet (before supabase/schema.sql's Dec 12 board part is run) wears nothing.
   const faces = new Map();
-  const faceBody = Object.assign(document.createElement('canvas'), { width: 72, height: 72 });
+  // At 4x the old 72: the card shows it at 64 px, a 32 px crop read blurred there (Dec 13).
+  const faceBody = Object.assign(document.createElement('canvas'), { width: 288, height: 288 });
   const faceOf = (wear) => {
-    const w = { ...WEAR0, ...(wear && typeof wear === 'object' ? wear : {}) };
+    // Clothes only: the border goes on over the face's box (frames.js).
+    const w = Object.fromEntries(Object.keys(WEAR0).map((k) => [k, Number.isInteger(wear?.[k]) ? wear[k] : 0]));
     const key = JSON.stringify(w);
     if (!faces.has(key)) {
       const kept = getWear();
       setWear(w);
       face(faceBody, SNIPER);
       setWear(kept);
-      const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
-      c.getContext('2d').drawImage(faceBody, 18, 17, 32, 32, 0, 0, 64, 64);
+      const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
+      c.getContext('2d').drawImage(faceBody, 72, 68, 128, 128, 0, 0, 128, 128);
       faces.set(key, c.toDataURL());
     }
     return faces.get(key);
@@ -2432,6 +2488,7 @@ export function createTrail(tools) {
   const faceCell = (wear, online) => {
     const f = Object.assign(document.createElement('span'), { className: online ? 'hub-face online' : 'hub-face' });
     f.append(Object.assign(document.createElement('img'), { src: faceOf(wear), alt: '' }));
+    frameEl(f, frameOf(wear));
     return f;
   };
   // Name over the rank (gem and its name), as the player card puts them.
@@ -2449,9 +2506,10 @@ export function createTrail(tools) {
 
   function fillYou(kind, row) {
     const mine = medalPoints(save);
-    const [place, img, name, score] = you.children;
+    const [place, f, name, score] = you.children;
     place.textContent = row ? `#${row.place}` : 'You';
-    img.src = faceOf(save.wear);
+    f.firstChild.src = faceOf(save.wear);
+    frameEl(f, frameOf(save.wear));
     const pts = kind === 'medals' ? row?.score ?? mine : row?.points ?? mine;
     const r = rankOf(pts);
     name.replaceChildren(rankBadge(pts), r ? r.label : 'Unranked');
@@ -2466,7 +2524,7 @@ export function createTrail(tools) {
     b.setAttribute('aria-label', `${r.name}'s card`);
     // points: their medal points on either tab (the Playtime tab's from the Dec 12 SQL; before it, no rank there).
     const pts = kind === 'medals' ? r.score : r.points;
-    b.append(cell('span', r.place), faceCell(r.wear, r.online), whoCell(r.name, pts), cell('em', r.score == null ? '–' : scoreText(kind, r.score)));
+    b.append(cell('span', r.place), faceCell(r.me ? save.wear : r.wear, r.online), whoCell(r.name, pts), cell('em', r.score == null ? '–' : scoreText(kind, r.score)));
     b.addEventListener('click', () => card.open(r.me ? null : r.name, r));
     li.append(b);
     return li;
@@ -2570,6 +2628,11 @@ export function createTrail(tools) {
       if (first) title.hidden = false;
     },
     play,
+    // Open one of the Lobby's views straight away, past the start screen (Dec 13: the hero select's X back into PvP).
+    pane(v) {
+      title.hidden = true;
+      setView(v);
+    },
     // The end screen's Change gear (Dec 8): the pre-fight of the stop open() just picked.
     prefight() {
       if (STOPS[picked]?.kind === 'fight') openPrefight();

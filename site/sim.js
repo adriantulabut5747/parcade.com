@@ -1060,7 +1060,8 @@ export function startRound(s) {
       p.hero = (s.tick + p.id) % HERO_COUNT;
       p.h2 = randomGear(p.hero);
     }
-    p.lives = LIVES;
+    // `s.lives`: a same-screen match's own count (Dec 13, local.js); rooms and practice leave it unset.
+    p.lives = s.lives ?? LIVES;
     p.ready = false;
     p.st = 0;
     p.lg = 0;
@@ -1072,7 +1073,7 @@ export function startRound(s) {
 export function addPlayer(s, id) {
   useMap(s.map);
   s.host ??= id;
-  const p = { id, f: id % 2 ? -1 : 1, b: 0, lives: LIVES, wins: 0, hero: null, h2: null, ready: false, cd: 0, cd2: 0, st: 0, sx: 0, sy: 0, lg: 0, kos: 0, hits: 0, falls: 0 };
+  const p = { id, f: id % 2 ? -1 : 1, b: 0, lives: s.lives ?? LIVES, wins: 0, hero: null, h2: null, ready: false, cd: 0, cd2: 0, st: 0, sx: 0, sy: 0, lg: 0, kos: 0, hits: 0, falls: 0 };
   spawn(p);
   s.players.push(p);
   // A second player arriving turns solo practice into a real round.

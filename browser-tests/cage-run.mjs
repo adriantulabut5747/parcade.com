@@ -37,6 +37,7 @@ const el = () => {
 globalThis.document = { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el(), addEventListener: noop, fonts: { ready: Promise.resolve(), load: () => Promise.resolve() } };
 globalThis.matchMedia = () => ({ matches: false, addEventListener: noop });
 globalThis.window = { addEventListener: noop, matchMedia: globalThis.matchMedia, devicePixelRatio: 1 };
+globalThis.location = { search: '', href: 'http://localhost/' };
 globalThis.localStorage = { getItem: () => null, setItem: noop };
 globalThis.Path2D = class { moveTo() {} lineTo() {} arc() {} closePath() {} ellipse() {} rect() {} quadraticCurveTo() {} bezierCurveTo() {} addPath() {} };
 

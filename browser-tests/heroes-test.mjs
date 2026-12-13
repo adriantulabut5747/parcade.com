@@ -86,7 +86,7 @@ await a.size(1280, 720);
 await a.go(BASE + '?room=AA' + stamp);
 await until(a, "globalThis.__arena && __arena.screen()==='pick'");
 await sleep(400);
-await a.ev('document.querySelector(\'.tile[data-h="6"]\').click()');
+await a.ev('document.querySelector(\'.otile[data-h="6"]\').click()');
 await sleep(250);
 await a.shot('h-pick');
 console.log('pick overflow', await a.ev('[document.getElementById("pick").scrollHeight,innerHeight,document.documentElement.scrollWidth,innerWidth]'));
@@ -99,7 +99,7 @@ console.log('locked hero', NAMES[(await me(a)).hero]);
 for (let h = 0; h < NAMES.length; h++) {
   await a.ev("document.getElementById('change-hero').click()");
   await until(a, "__arena.screen()==='pick'");
-  await a.ev(`document.querySelector('.tile[data-h="${h}"]').click()`);
+  await a.ev(`document.querySelector('.otile[data-h="${h}"]').click()`);
   await a.ev("document.getElementById('lock').click()");
   await until(a, `__arena.screen()==='play' && __arena.me().hero===${h}`);
   await until(a, '__arena.me().g===true');
@@ -120,7 +120,7 @@ for (let h = 0; h < NAMES.length; h++) {
 // Space jumps, and doesn't fire.
 await a.ev("document.getElementById('change-hero').click()");
 await until(a, "__arena.screen()==='pick'");
-await a.ev('document.querySelector(\'.tile[data-h="0"]\').click()');
+await a.ev('document.querySelector(\'.otile[data-h="0"]\').click()');
 await a.ev("document.getElementById('lock').click()");
 await until(a, '__arena.screen()===\'play\' && __arena.me().hero===0');
 await until(a, '__arena.me().g===true');
@@ -461,7 +461,7 @@ await host.go(BASE + '?room=F' + stamp + 'A');
 await until(host, "globalThis.__arena && __arena.screen()==='pick'");
 await sleep(500);
 await host.shot('s-pick');
-await host.ev("document.getElementById('tab-map').click()");
+await host.ev("document.getElementById('pick-map').click()");
 await sleep(700);
 await host.shot('s-map-tab');
 for (const m of [0, 1, 2, 3, 4]) {
@@ -470,7 +470,7 @@ for (const m of [0, 1, 2, 3, 4]) {
 }
 await host.ev("document.querySelector('.map-card[data-map=\"\"]').click()");
 await until(host, '__arena.latest().ch===null', 3000);
-await host.ev("document.getElementById('tab-heroes').click()");
+await host.ev("document.getElementById('pick-map-close').click()");
 await host.ev('__arena.pick(1)');
 await until(host, "__arena.screen()==='play'");
 for (const m of [0, 1, 2, 3, 4]) {
@@ -481,7 +481,7 @@ for (const m of [0, 1, 2, 3, 4]) {
 }
 await host.go('about:blank');
 
-// A second player sees the map tab locked.
+// A second player sees the map card locked.
 const guest1 = await open();
 await guest1.size(1280, 720);
 await guest1.go(BASE + '?room=F' + stamp + 'B');
@@ -494,10 +494,10 @@ await guest2.go(BASE + '?room=F' + stamp + 'B');
 await until(guest2, "globalThis.__arena && __arena.screen()==='pick'");
 await sleep(400);
 await guest2.shot('s-phone-pick');
-await guest2.ev("document.getElementById('tab-map').click()");
+await guest2.ev("document.getElementById('pick-map').click()");
 await sleep(700);
 await guest2.shot('s-phone-map-locked');
-console.log('guest map cards disabled', await guest2.ev("[...document.querySelectorAll('.map-card')].every((c)=>c.disabled)"), '|', await guest2.ev("document.getElementById('map-note').textContent"));
+console.log('guest map cards disabled', await guest2.ev("[...document.querySelectorAll('.map-card')].every((c)=>c.disabled)"), '|', await guest2.ev("document.getElementById('pick-map-who').textContent"));
 await guest2.go('about:blank');
 await guest1.go('about:blank');
 

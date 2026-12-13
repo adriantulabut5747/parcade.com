@@ -339,24 +339,14 @@ export const DECK_CREAK = 6;
 // Caught in the Garage (Dec 10): its animation's steps, the Game Over card's, the fade back in after the retry.
 export const BAY_DOWN = { down: 60, over: 66, back: 24 };
 // (The crane man's cage, Dec 10, went the same day: Adrian, "looks so bad".)
-// The cables (Dec 9; Mech William's hooks Dec 10, cables again Dec 10, latest): x, length from the runway beam (`BAY.crown`), kind.
-// Spacing and lengths each their own (the rule: nothing uniform), all within one swing of the next.
+// The hooks (Dec 13, Adrian: "just use those instead", Mech William's for his cables, whose physics looked unreal): his crane hooks on
+// their own rules (mechhook.js `createHooks`, hookart.js), each [x, where its chain hangs from (its trolley's foot), length to your
+// hands]. Spacing and lengths each their own (the rule: nothing uniform), all within one swing of the next.
 // Dec 10 (Adrian: lower the hooks, the first one high, each lower than the last, not that low, so the swing shows the forklift and the
 // ground): your feet at the bottom of each, up from the floor, 262, 248, 227, 215, 198, 186; the lowest still out of a double jump's
 // reach from the floor and over the forks' top (GFORK.lift).
-// Dec 10, latest (Adrian: "the hook swings are so bad, revert my old one"): the cables and their swing back (garagerun.js), each its kind.
-export const CABLES = [
-  { x: 1170, L: 452, k: 'chain' },
-  { x: 1530, L: 466, k: 'wire' },
-  { x: 1905, L: 487, k: 'block' },
-  { x: 2250, L: 499, k: 'sling' },
-  { x: 2620, L: 516, k: 'ball' },
-  { x: 2975, L: 528, k: 'chain' },
-];
-// (Dec 10 they were Mech William's crane hooks for a few hours, `GARAGE_HOOKS`; Adrian had his cables back the same day.)
-// The swing (Dec 9; back Dec 10, latest): g as the game's, the push of A/D along the arc, its highest point (rad), the hand over your feet,
-// the slide down to the cable's end, the damping, how near a cable takes you.
-export const SWING = { g: 1.6, pump: 0.32, amax: 0.7, hand: 46, slide: 6, damp: 0.998, grab: 16 };
+const TROLLEY = BAY.crown + 40;
+export const GARAGE_HOOKS = [[1170, TROLLEY, 412], [1530, TROLLEY, 426], [1905, TROLLEY, 447], [2250, TROLLEY, 459], [2620, TROLLEY, 476], [2975, TROLLEY, 488]];
 // The forklift: where it waits (its middle), its top speed (you run 6.5), backing speed, how hard it speeds up, the forks' highest lift
 // (your feet hang 186 up or more since Dec 10's lower cables, so 140: it reaches up at you and falls short), its body's reach each side
 // of its middle, the forks' reach.

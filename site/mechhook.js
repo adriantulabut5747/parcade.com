@@ -21,8 +21,11 @@ export const SW = { g: 1.6, pump: 0.75, brake: 0.55, amax: 1.0, cap: 1.25, damp:
 export const JUMP_OFF = -14;
 
 // list: the hooks [x, top, length] (Dec 10: Area 13's Garage hangs its own on the same rules, garagerun.js). touch: a hook in reach
-// takes you by itself, no J (the Garage's, Dec 10, Adrian).
+// takes you by itself, no J (the Garage's, Dec 10, Adrian); there Down and dash let go too, and the hook you dropped from can't take you
+// again till you land (Dec 12, Adrian: you fall along it and it caught you again).
 export function createHooks(game, me, list = HOOKS, touch = false) {
+  const OFF = KEY.SHOOT | KEY.JUMP | (touch ? KEY.DOWN | KEY.DASH : 0);
+  let dropped = -1;
   const st = list.map(() => ({ th: 0, w: 0, cd: 0 }));
   let on = -1;
   let r = 0;
@@ -47,7 +50,7 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
   function reach() {
     if (me.g || me.lives <= 0 || me.ro) return [-1, 0];
     for (let k = 0; k < list.length; k++) {
-      if (st[k].cd) continue;
+      if (st[k].cd || k === dropped) continue;
       const [x, top, L] = list[k];
       const sx = Math.sin(st[k].th);
       const sy = Math.cos(st[k].th);
@@ -86,6 +89,7 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
     // The hook swings on without you, lighter.
     s.w *= 0.6;
     s.cd = SW.cd;
+    if (touch) dropped = on;
     on = -1;
   }
   function swing() {
@@ -124,9 +128,9 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
       hush &= k;
       if (on >= 0) {
         pump = (k & KEY.RIGHT ? 1 : 0) - (k & KEY.LEFT ? 1 : 0);
-        if (!(fresh & (KEY.SHOOT | KEY.JUMP))) return 0;
+        if (!(fresh & OFF)) return 0;
         letGo(!!(fresh & KEY.JUMP));
-        hush = k & (KEY.SHOOT | KEY.JUMP);
+        hush = k & OFF;
         return k & ~hush;
       }
       if (touch && !me.g) {
@@ -151,6 +155,7 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
     // After the step. done: the fight's over (or he's down), let go. A hit, a death or his tug takes you off.
     step(done) {
       if (want > 0) want--;
+      if (me.g) dropped = -1;
       st.forEach((s, k) => {
         if (s.cd) s.cd--;
         if (k === on) return;

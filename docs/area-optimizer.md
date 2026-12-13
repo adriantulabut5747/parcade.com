@@ -93,6 +93,8 @@ TP=4400,150 HOLD=a NOPX=1 node browser-tests/film-perf.mjs "campaign=1&larch=1" 
 - What to read: fps, median, p99, max, `end at [x, y]` (check it actually moved), the quality at the end (did it step down?), and
   `frames over 40 ms`.
 - `WHO=1` (without `NOPX`): pixels a frame by the line that drew them, for the steady fill (cause 5).
+- `WHO=1 CALLS=1` (Dec 13): draws a frame by the line instead of pixels: a CPU-bound frame (a slow laptop, a phone) pays per draw.
+  Shared helpers (heroes.js `stamp`, paint.js `glow`/`light`, depth.js) are named with their callers, two deep.
 - `EVAL=js`, `AFTER=js`: run something first, print something at the end.
 - `KEEPSAVE=1`: keep the profile's own save.
 
@@ -247,6 +249,13 @@ Plain words, worst first:
   quality together.
 - film-perf's own save must carry the current save version (`v: 12` since Dec 8); an older one fails to open the road.
 
+- **`http.server` refuses connections** (Dec 13): its queue is 5 and the page asks for ~100 files, so some fail and index.html reloads the
+  page (twice at most), mid-measurement. Serve with `request_queue_size = 256` (a `ThreadingHTTPServer` subclass), or drop runs that reloaded.
+- **Measure a frozen copy on your own Chrome** (Dec 13): other sessions edit `site/` and share 9333/9334; the War Room read 39 fps at 4x
+  there and 60 alone, a film read one-second freezes that weren't its own. Copy `site/` to E:, `BASE=port PORT=port film-perf.mjs`.
+- **A slow frame isn't always the game's** (Dec 13): trust the `longtask` entries (the page's own code blocking) and the big canvases made
+  in them over frame gaps on a busy PC. film-perf prints when each slow frame was (`slow frames at: ms@s`).
+
 ## Log
 
 **Area 13, the cage's start (Dec 9).** Files: huntart.js, audio.js, catch.js, client.js, style.css. His: "it stutters and lags ... no
@@ -336,3 +345,37 @@ culprit, then "go all in ... unnoticeable ones first ... smooth gameplay". Files
   428), no GPU (Larchfall 7.8 fps, Area 1 10.3: everywhere).
 - Left, look-changing, his call: villagers live (6.7% at 4x), house sides turning live (7%), back layers (7.5%, 11.3 screens of fill against
   Area 1's 5.4).
+
+**Area 1, the train (Dec 13).** His: "how about the train, area 1, is it optimized too? that area is just so so so laggy". Files:
+sidetrain.js, trainland.js, train.js (and film-perf.mjs's `CALLS`). On this PC it was already a steady 60 (40 s runs, the opening film,
+running the cars); the cost shows on slow machines: 657 draws a frame (a third of a slow CPU's frame in draw calls and their
+save/restore), 16.7 screens of pixels.
+
+| Cause | Before | After |
+|---|---|---|
+| The town's chimney smoke: 4 puffs a chimney, each a save, scale, stamp, restore | 126 draws a frame | the four repeat every 1.25 s: one baked picture per 1/32 of that (`smokeRun`), 32 draws; exact |
+| Their hill's firs (3 rows) and the forest floor's brush (4 bands): a tree a draw | ~190 draws | baked in runs of 12 slots in the land's own coordinates (`runAt`, `RUN`), cut to the trees' extent; the hill's runs follow its slope where it's straight (within 0.3 units), tree by tree at the knee and the tight middle of its bend; 18 run draws + ~50 single firs |
+| The fog: a band and three rows of billows three deep | ~2.5 screens of pixels | painted at a third of the sharpness into `fogBuf`, laid on once (all soft gradients) |
+| The light map's warm pass over the whole screen | 1 screen | only over its glows (`xs`, `band`; the rest is black, adds nothing); pixel-identical (max 0, checked with the margin shrunk to show the test bites) |
+| The far range, ridges and gorge tiles drawn from their empty tops | 1.4 screens | from their first painted row (`topRow`) |
+
+Draws 657 → 413 a frame, pixels 16.7 → 13.5 screens (1080p). 4x CPU 42 → 56 fps, the quality held at 1.1-1.4 instead of its floor
+1.0; phone emulation at 4x 50 → 55 (both re-measured the same day on a Chrome and a server of their own: the first numbers, 26 → 31 and
+"no change", were other sessions' load). No GPU 8.5-9 → 10.8-11.7, worst frame 300 → 183 ms (not re-measured). Look checked old against new at the same live moment
+(`__NORUN` toggle, since removed): the smoke identical, the forest identical at 3x zoom bar 1-pixel edge softening from the baked runs.
+Left: five full-screen passes (sky, veil, the multiply light map, vignette, the fog's one draw), ~60 small lights, the ~50 firs on curves,
+the cars' 2.5D tops in strips (29 draws). Each is the look itself or a small share.
+
+**Areas 2, 3 and 4 (Dec 13).** His: "now on area 2 3 and 4, do some checks there too, lets clean these up and optimize em hard, better,
+cleaner". Every room and film measured, 4x CPU, each film end to end: about 60 fps throughout (War Room, vent, winery, tally room, the wall
+blowing in, The Boss's fight, run-out, chase, ledge, standoff, raid, descent), 2-9 screens of pixels. So no steady cost to cut; only stalls:
+
+| Cause | Before (4x CPU) | After |
+|---|---|---|
+| Every cached scene kept only at its exact sharpness (`=== k`), so a quality step down rebuilt it mid-film: cellar, stair (cellar.js `keep`), tally room, speakeasy (`speakPic`, `drawBodies`), war table, cable house, landing and its covers, descent | 211 / 116 / 129 ms in the vent, tally room, descent | kept while at least as sharp (`>= k`): nothing rebuilt |
+| The winery's cellar and stair built at the vent's first frame, the tally room as you walk in | 100-250 ms | with the War Room, under the Loading mark |
+| The chase's whole basement in its first frame | 446 ms | a piece each 300 ms over the run-out's held shot (`warmChase`), worst 170 |
+| The standoff's list built as it shows, twice (its font landing) | 220 ms | `warmPaper`, font first, at the ledge's first wait |
+
+Left: the arena built as the wall film hands to the fight (~50 ms, under the Loading mark). hoistfilm.js read `location` unguarded, so every
+film test had crashed since Dec 10: guarded. `winery-run` still says "never ended", as it did before this pass.

@@ -38,6 +38,17 @@ const KNOCK = 380;
 const LOSE_GAP = 640;
 const BODY = 9;
 const CHUNK = 1100;
+// The basement's next piece (Dec 13): the run-out before the chase calls this now and then, so the chase's first frame doesn't build all
+// of it at once (0.3 s on a slow PC). createChase takes what's there and builds the rest.
+let ahead = [];
+export function warmChase(px) {
+  // Pieces left from an earlier, blurrier try don't count.
+  if (px > ahead.px) ahead = [];
+  if (!ahead.length) ahead.px = px;
+  const x = BM.L - 60 + ahead.length * CHUNK;
+  if (x < BM.R + 60) ahead.push(bakeBasement(px, x, Math.min(BM.R + 120, x + CHUNK)));
+  return x + CHUNK < BM.R + 60;
+}
 const BACK_Y = BM.BACK + 3;
 const BACK_S = 0.92;
 // Where things stand (chaseprops.js draws them).
@@ -791,8 +802,9 @@ export function createChase(name, onDone) {
         setSong('none');
       }
       if (!pics) {
-        pics = [];
-        for (let x = BM.L - 60; x < BM.R + 60; x += CHUNK) pics.push(bakeBasement(K.px, x, Math.min(BM.R + 120, x + CHUNK)));
+        while (warmChase(K.px));
+        pics = ahead;
+        ahead = [];
       }
       const pressed = keys & ~held;
       held = keys;

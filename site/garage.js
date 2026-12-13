@@ -2,10 +2,10 @@
 // station.js. Painted the station's way (the War Room's, Adrian, Dec 1): every wall, floor and thing painted lit, flat painted styling, no
 // noise, the floors 2.5D at the rooms' depth; then one low light map multiplied over the room and everyone in it (a cool navy dark between
 // the lamps, warm cones and pools under the high bay lamps), the bulbs, beams and the forklift's beacon added on top. Everything still is
-// baked once (chunks of the room, local to the window, so it rides in with it) and stamped; what moves (the cables; the
+// baked once (chunks of the room, local to the window, so it rides in with it) and stamped; what moves (the hooks, hookart.js; the
 // forklift, racks, junk, men, the end door and the reward room's chest and grate, garagelive.js) is drawn each frame.
-// His: the stair, the block, the cables, the forklift, the garage feel, William's walls, the dock, the stacks, the end door, the reward
-// room. Mine, unseen: every shape, colour and number; a lattice runway girder along the roof that carries each cable's trolley; the back
+// His: the stair, the block, the hooks (Mech William's), the forklift, the garage feel, William's walls, the dock, the stacks, the end door, the reward
+// room. Mine, unseen: every shape, colour and number; a lattice runway girder along the roof that carries each hook's trolley; the back
 // wall's bays, clerestory, tool wall, bench, chest, tyres, drums, compressor, tarped car; Mech William in parts where the truck was;
 // Parcademy's banner on the wall (their territory flies it).
 import { folkBody } from './folk.js';
@@ -14,9 +14,9 @@ import { canvas, glow, vgrad, hgrad, seeded } from './paint.js';
 import { ROOM_BACK, ROOM_FRONT } from './depth.js';
 import { cone, lampBeam } from './hotel.js';
 import { TAU, INKD, ell, poly, seg, panel, contact, bricks, column, pipe, drum, crate, sackPile, banner, box, rivet, wear } from './clockwh.js';
-import { BAY, BAY_DOWN, CABLES, MOUTH, SILL, BED, WINDOW } from './clockmap.js';
+import { BAY, BAY_DOWN, GARAGE_HOOKS, MOUTH, SILL, BED, WINDOW } from './clockmap.js';
 import { drawLive, forkNow, smooth } from './garagelive.js';
-import { newRope, ropePins, ropeStep, ROPE_SUB } from './hookart.js';
+import { drawCraneHooks, drawHookFront } from './hookart.js';
 // mechbody.js loads late (Dec 9): a static import here reorders the module graph and rescue.js reads art.js's LAVA_Y before it's
 // set. The back chunks that hold his parts re-bake once it's in (the Garage comes long after the page loads).
 let paintMechPart = null;
@@ -59,7 +59,7 @@ function baked(key, bx, paint, q = Q) {
 const put = (g, e, x = 0, y = 0) => g.drawImage(e.c, e.box[0] + x, e.box[1] + y, e.box[2], e.box[3]);
 
 // ---------- The room behind the train ----------
-// The lamps (bulb x, y) under the girder, between the cables; the clerestory's windows; the back wall's bays; the columns.
+// The lamps (bulb x, y) under the girder, between the hooks; the clerestory's windows; the back wall's bays; the columns.
 // Dec 9, later: past the first lamp all moved 300 on with the room's stair (clockmap.js `BAY`).
 // Dec 9: one over the flight at 690 (the stair was the room's dark hole; the lamps ran 300 then 1350).
 // Dec 9, latest (the room made long): the run's stretch past 3,600 gets its own, each spacing its own; the back wall's roll-up doors are
@@ -584,7 +584,7 @@ function mechParts(g) {
 }
 
 // The runway girder along the roof: riveted chords, the lattice between, its bottom flange the rail the trolleys run on; its hangers up
-// into the roof; each cable's trolley (the loose one's bracket half torn).
+// into the roof; each hook's trolley.
 function girder(g) {
   const { x0, x1, y0, y1 } = GIRDER;
   for (let x = x0 + 60; x < x1; x += 420) {
@@ -598,14 +598,14 @@ function girder(g) {
     seg(g, '#3e3a34', 1.8, [[x, y0 + 6], [x + 15, y1 - 6], [x + 30, y0 + 6]]);
   }
   for (let x = x0 + 8; x < x1; x += 16) rivet(g, x, y1 - 2, 1);
-  // Each cable's trolley.
-  for (const c of CABLES) {
-    panel(g, c.x - 14, y1, 28, 10, '#3a3a3c', 2);
+  // Each hook's trolley.
+  for (const [hx] of GARAGE_HOOKS) {
+    panel(g, hx - 14, y1, 28, 10, '#3a3a3c', 2);
     for (const dx of [-8, 8]) {
-      ell(g, INKD, c.x + dx, y1 + 1, 4.4, 4.4);
-      ell(g, '#5a5a5a', c.x + dx, y1 + 1, 3, 3);
+      ell(g, INKD, hx + dx, y1 + 1, 4.4, 4.4);
+      ell(g, '#5a5a5a', hx + dx, y1 + 1, 3, 3);
     }
-    panel(g, c.x - 4, y1 + 9, 8, 8, '#2e2e30', 2);
+    panel(g, hx - 4, y1 + 9, 8, 8, '#2e2e30', 2);
   }
 }
 
@@ -962,166 +962,6 @@ const backChunk = (n) =>
 const frontArt = () => baked('gf', [L0 - 10, BACK - 4, OUT + 20 - L0, BED - SILL + 80 + FRONT - BACK + 2], paintFront);
 
 // ---------- What moves ----------
-// The cables (Dec 9; back Dec 10, latest, Adrian: "the hook swings are so bad, revert my old one"): each by its kind, from its trolley to
-// its end, swung by the rules (camp `gr.c`), eased between their steps; a faint shadow of each on the wall away from its nearest lamp.
-// A cable from its trolley to its end, by kind (the end where your hands go). Dec 12 (Adrian: "the chains don't have physics"): drawn
-// along its rope's points (hookart.js `ropeStep`, Mech William's chains), each link turned along its own stretch, the end piece along
-// the last.
-function cableArt(g, c, rope) {
-  const P = rope.map((p) => [p.x, p.y]);
-  const [ex, ey] = P[P.length - 1];
-  const [dx, dy] = P[P.length - 2];
-  const ang = Math.atan2(ey - dy, ex - dx);
-  // The rope up to d short of its end, and that point.
-  const short = (d) => {
-    for (let i = P.length - 1; i > 0; i--) {
-      const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-      if (d <= l) {
-        const u = 1 - d / (l || 1);
-        const b = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u];
-        return [[...P.slice(0, i), b], b];
-      }
-      d -= l;
-    }
-    return [[P[0], P[0]], P[0]];
-  };
-  const links = (pts) => {
-    let k = 0;
-    for (let j = 0; j < pts.length - 1; j++) {
-      const a = pts[j];
-      const b = pts[j + 1];
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const an = Math.atan2(b[1] - a[1], b[0] - a[0]);
-      const n = Math.max(1, Math.round(L / 8));
-      for (let i = 0; i < n; i++, k++) {
-        const u = (i + 0.5) / n;
-        g.strokeStyle = INKD;
-        g.lineWidth = 4.4;
-        g.beginPath();
-        g.ellipse(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 5, k % 2 ? 3.2 : 1, an, 0, TAU);
-        g.stroke();
-        g.strokeStyle = '#b0a898';
-        g.lineWidth = 2;
-        g.stroke();
-      }
-    }
-  };
-  const wire = (pts, w = 4) => {
-    seg(g, INKD, w + 2, pts);
-    seg(g, '#9a948a', w, pts);
-    g.setLineDash([2, 3]);
-    seg(g, 'rgba(255,240,210,.35)', 1, pts);
-    g.setLineDash([]);
-  };
-  const hook = (x, y) => {
-    g.save();
-    g.translate(x, y);
-    g.rotate(ang - Math.PI / 2);
-    panel(g, -4, -2, 8, 9, '#5a5650', 2);
-    g.strokeStyle = INKD;
-    g.lineWidth = 5.4;
-    g.beginPath();
-    g.arc(2, 13, 6.5, -Math.PI * 0.95, Math.PI * 0.7);
-    g.stroke();
-    g.strokeStyle = '#c9a24a';
-    g.lineWidth = 3;
-    g.stroke();
-    g.restore();
-  };
-  if (c.k === 'chain') {
-    links(P);
-    hook(ex, ey);
-  } else if (c.k === 'wire') {
-    wire(P);
-    g.save();
-    g.translate(ex, ey);
-    g.rotate(ang - Math.PI / 2);
-    g.strokeStyle = INKD;
-    g.lineWidth = 4.6;
-    g.beginPath();
-    g.arc(0, 5, 5, 0, Math.PI);
-    g.stroke();
-    g.strokeStyle = '#a8a49a';
-    g.lineWidth = 2.4;
-    g.stroke();
-    g.restore();
-  } else if (c.k === 'block') {
-    const [to, b] = short(26);
-    wire(to, 3.4);
-    g.save();
-    g.translate(b[0], b[1]);
-    g.rotate(ang - Math.PI / 2);
-    panel(g, -10, -4, 20, 22, '#7a6a2e', 4);
-    ell(g, INKD, 0, 6, 6, 6);
-    ell(g, '#5a5650', 0, 6, 4.4, 4.4);
-    g.restore();
-    hook(ex, ey);
-  } else if (c.k === 'sling') {
-    links(P);
-    g.save();
-    g.translate(ex, ey);
-    g.rotate(ang - Math.PI / 2);
-    g.strokeStyle = INKD;
-    g.lineWidth = 4.4;
-    g.beginPath();
-    g.ellipse(0, 6, 7, 5, 0, 0, TAU);
-    g.stroke();
-    g.strokeStyle = '#8a8276';
-    g.lineWidth = 2;
-    g.stroke();
-    for (const d of [-1, 1]) {
-      seg(g, INKD, 3, [[d * 5, 10], [d * 9, 26]]);
-      seg(g, '#8a8276', 1.4, [[d * 5, 10], [d * 9, 26]]);
-    }
-    g.restore();
-  } else if (c.k === 'ball') {
-    const [to, b] = short(22);
-    wire(to, 3.6);
-    ell(g, INKD, b[0], b[1], 10.4, 10.4);
-    ell(g, '#3a3632', b[0], b[1], 9, 9);
-    ell(g, 'rgba(255,236,200,.3)', b[0] - 3, b[1] - 3, 4, 3);
-    box(g, '#a8823a', b[0] - 9, b[1] - 1, 18, 2, 1);
-    hook(ex, ey);
-  }
-}
-// Each cable's rope (hookart.js), stepped by the clock: hung from its trolley, its end pulled to where the rules swing it, pinned at your
-// hands on the one you hang from.
-let ropes = null;
-let ropeNow = 0;
-function drawCables(g, gr, was, u, now) {
-  const thOf = (k) => {
-    const a = gr?.c?.[k] ?? 0;
-    const b = was?.c?.[k];
-    return (b === undefined || Math.abs(a - b) > 300 ? a : b + (a - b) * u) / 1000;
-  };
-  const ty = GIRDER.y1 + 14;
-  let dt = now - ropeNow;
-  ropeNow = now;
-  if (!ropes || !(dt > 0) || dt > 250) {
-    ropes = CABLES.map((c) => newRope(c.x, ty, CR + c.L - ty));
-    dt = ROPE_SUB;
-  }
-  const subs = Math.min(4, Math.max(1, Math.round(dt / ROPE_SUB)));
-  CABLES.forEach((c, k) => {
-    const th = thOf(k);
-    const C = CR + c.L - ty;
-    // The rules hang it from the crown; drawn from its trolley.
-    if (gr?.o === k) {
-      const r = was?.o === k ? was.r + (gr.r - was.r) * u : gr.r;
-      const hx = Math.sin(th) * r;
-      const hy = CR + Math.cos(th) * r - ty;
-      ropeStep(ropes[k], c.x, ty, C, ropePins(c.x, ty, C, Math.atan2(hx, hy), Math.hypot(hx, hy)), null, subs);
-    } else ropeStep(ropes[k], c.x, ty, C, new Map([[0, [c.x, ty]]]), [c.x + Math.sin(th) * c.L, CR + Math.cos(th) * c.L], subs);
-  });
-  ropes.forEach((rope, k) => {
-    const e = rope[rope.length - 1];
-    const lx = LAMPS.reduce((m, [x]) => (Math.abs(x - e.x) < Math.abs(m - e.x) ? x : m), LAMPS[0][0]);
-    const off = Math.max(-24, Math.min(24, (e.x - lx) * 0.12));
-    seg(g, 'rgba(0,0,0,.16)', 3, rope.map((p, i) => [p.x + (off * (0.3 + (0.7 * i) / (rope.length - 1))), p.y + 6 + (8 * i) / (rope.length - 1)]));
-  });
-  CABLES.forEach((c, k) => cableArt(g, c, ropes[k]));
-}
-
 // The forklift, the racks, the junk, the men, the end door, the reward room: garagelive.js (Dec 10, later).
 // The mechanic (was the truck's driver, Dec 9): standing at the mech's helm under the stand; cowering once the room's woken.
 const DRIVE = { robe: ['#5a4a3a', '#3a2e24'], sash: '#c9a24a', hair: 'cloth' };
@@ -1145,7 +985,7 @@ export function drawGarageBack(g, px, seen) {
   if (!seen(px + L0 - 20, px + OUT + 20)) return;
   for (let n = 0; C0 + n * CHUNK < OUT + 20; n++) if (seen(px + C0 + n * CHUNK, px + C0 + (n + 1) * CHUNK)) put(g, backChunk(n), px, SILL);
 }
-// In front of the train: the slab's front and its footing; then what moves: the mechanic, the cables, then garagelive.js's.
+// In front of the train: the slab's front and its footing; then what moves: the mechanic, the hooks, then garagelive.js's.
 let grNow = null;
 let grWas = null;
 let grAt = 0;
@@ -1157,9 +997,9 @@ export function drawGarageFront(g, px, gr, seen, now) {
   g.translate(px, SILL);
   // The mechanic under the stand, at the helm; cowering once it's all started.
   g.drawImage(driverArt(!!gr?.a), MECHANIC_X - 52, -86, 120, 100);
-  // The cables, eased between the rules' steps.
+  // Mech William's hooks (hookart.js), eased between the rules' steps.
   if (gr !== grNow) [grWas, grNow, grAt] = [grNow, gr, now];
-  drawCables(g, gr, grWas, Math.min(1, (now - grAt) / (1000 / 30)), now);
+  if (gr) drawCraneHooks(g, gr.hk, grWas?.hk, Math.min(1, (now - grAt) / (1000 / 30)), now, GARAGE_HOOKS, [px, SILL]);
   drawLive(g, gr, now);
   g.restore();
 }
@@ -1294,6 +1134,13 @@ const lightArt = (add) =>
 // warm rim on you. Clipped by the page to the room's own box.
 export function drawGarageLight(g, px, gr, view, now, you) {
   if (px + L0 > view.l + view.w + 40 || px + OUT < view.l - 40) return;
+  // The hook's bend over your fists, under the light.
+  if (gr?.o >= 0) {
+    g.save();
+    g.translate(px, SILL);
+    drawHookFront(g);
+    g.restore();
+  }
   for (const add of [false, true]) {
     g.save();
     g.globalCompositeOperation = add ? 'lighter' : 'multiply';

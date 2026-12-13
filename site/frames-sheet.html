@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; background: #1a1712; font: 700 14px Sora, sans-serif; color: #f0e2c0; display: flex; gap: 40px; padding: 50px; flex-wrap: wrap; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 36px; }
+  .f { position: relative; width: 110px; height: 110px; border-radius: 50%; background: #2a241b; border: 3px solid #14110d; }
+  .s { width: 32px; height: 32px; }
+  .framed::before { content: ''; position: absolute; inset: -27%; background: var(--frame) center / 100% 100% no-repeat; }
+</style>
+<body></body>
+<script type="module">
+  // Stills of the avatar borders (frames.js) at card and board size.
+  import { FRAMES, frameEl } from './frames.js';
+  for (const f of FRAMES) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    for (const cls of ['f', 'f s']) {
+      const d = document.createElement('div');
+      d.className = cls;
+      frameEl(d, f.id);
+      c.append(d);
+    }
+    c.append(f.name);
+    document.body.append(c);
+  }
+</script>

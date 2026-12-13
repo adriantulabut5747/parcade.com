@@ -25,6 +25,11 @@ import { drawPoster, posterTop } from './poster.js';
 import { MAE_THROW_FRAMES, stampMaeAir } from './heroes.js';
 import { BEAR, BIG_WIND, CAGE_WARN, DRIVE_WARN, FAN_GUARD, LANTERN_WARN, LASER_WARN, FAN_EVERY, FLOOD_WARN, GILL_WARN, GL_HOLD, LITTLE_WARN, LURK_WARN, SLIDE_WARN, SNUFF_WARN, VEIL_WARN, LASH_WARN, LAST_RISE, SWING_CAST, SWING_TIME, SWING_WARN, TLOG_CUT, SUB_SEAL, SINK_DOWN, HAWK_UP, MASKED, GROVE_WARN, GROVE_END } from './sim.js';
 import { createPractice, isLevel } from './practice.js';
+import { createLocal } from './localroom.js';
+import { bitsOf as localBits, padPause } from './local.js';
+import { createPvpHub, FIRST_TO, LIVES_OF } from './pvphub.js';
+import { createLocalPick, seatArt, seatMarkup, unknownMarkup } from './lpick.js';
+import { runBackRoom } from './backroom.js';
 import { countTime, renameAccount, renameWait, renameWaitWords, signedIn as accountIn, startAccount } from './account.js';
 import { createEntrance, drawBars, drawJam, hasEntrance, setNoBars } from './entrance.js';
 import { createCage } from './cage.js';
@@ -291,9 +296,23 @@ let practice = !hasRoom && [1, 2, 3].includes(botCount) && isLevel(params.get('l
 // ?map=11 on Practice: play on any map, campaign ones too, to look at an arena before its fight is built.
 const mapParam = params.has('map') ? Number(params.get('map')) : NaN;
 if (practice && Number.isInteger(mapParam) && mapParam >= 0 && mapParam < MAPS.length) practice.map = mapParam;
+// Same screen PvP (Dec 13, Adrian): `?local=1&first=3&lives=5&lbots=0&level=medium&lmap=r`, from PvP's setup (pvphub.js). The seats are
+// taken on the hero select (lpick.js); `local.room` is the in-page room (localroom.js) once the fight starts.
+const local = !hasRoom && !practice && params.get('local') === '1' && !isTouch
+  ? {
+      first: FIRST_TO.includes(Number(params.get('first'))) ? Number(params.get('first')) : 3,
+      lives: LIVES_OF.includes(Number(params.get('lives'))) ? Number(params.get('lives')) : LIVES,
+      bots: Math.max(0, Math.min(3, Number(params.get('lbots')) | 0)),
+      level: isLevel(params.get('level')) ? params.get('level') : 'medium',
+      map: /^\d$/.test(params.get('lmap') ?? '') && Number(params.get('lmap')) < MAPS.length ? Number(params.get('lmap')) : null,
+      room: null,
+      pick: null,
+      picking: true,
+    }
+  : null;
 // Dec 7 (Adrian): the campaign map is the home page, so a plain visit lands on it too (`?campaign=1` still works).
-const campaignPage = !hasRoom && !practice;
-let inGame = hasRoom || !!practice;
+const campaignPage = !hasRoom && !practice && !local;
+let inGame = hasRoom || !!practice || !!local;
 // The campaign stop being played, if any. Stops run inside this page, so a phone stays fullscreen from one to the next.
 let run = null;
 // Area 1 (Dec 6, Adrian): the plane's beat plays from Parcademy's train arriving to the depot's title (depotTitle).
@@ -307,7 +326,7 @@ let save = loadSave();
 // The Sniper's clothes show on the campaign page only (Adrian, Nov 8).
 if (campaignPage) setWear(save.wear);
 // Online, other players are drawn in the past to hide the connection. Practice has no connection to hide, so what you see is what can hit you.
-const viewDelay = practice || campaignPage ? STEP_MS * 1.5 : VIEW_DELAY_MS;
+const viewDelay = practice || local || campaignPage ? STEP_MS * 1.5 : VIEW_DELAY_MS;
 
 const held = new Set();
 // Each hero's last gear cast, its move drawn by casts.js (Dec 12): { g: whose gear, at, u 0-1 through it }. Which gear comes from the
@@ -338,7 +357,7 @@ const wasFrozen = new Map();
 const wasBubbled = new Map();
 const wasMounted = new Map();
 const tileArt = [];
-const detailArt = $('detail-art').getContext('2d');
+const detailArt = $('op-art').getContext('2d');
 const view = { l: 0, t: 0, w: W, h: ARENA_H };
 // Where the fight left you both for the run-out (Dec 12), set by the flee and read once.
 let outFrom = null;
@@ -356,6 +375,7 @@ const hallOut = () => {
   return ph === 'done' || (ph === 'plate' && !run.entrance);
 };
 let keys = 0;
+const keysNow = () => keys;
 let touchKeys = 0;
 // The phone's round buttons, kept apart from the stick so moving the stick never lets go of a held jump.
 let buttonKeys = 0;
@@ -408,6 +428,8 @@ let bannerTimer = 0;
 let browsing = 0;
 // The gear on L while choosing (null: none yet).
 let browsingGear = null;
+// The gear you chose for L yourself, kept while you walk past the hero it belongs to.
+let wantGear = null;
 let browsed = false;
 let sentAtClock = false;
 let tilesDirty = true;
@@ -492,7 +514,9 @@ async function copyInvite(e) {
 
 function connect() {
   say('Connecting...');
-  ws = new WebSocket(`${SERVER}/room/${room}`);
+  // The first one into a room says whether it's listed in Open rooms (Dec 13), and everyone gives a name for the list.
+  const q = new URLSearchParams({ name: save?.name || 'Player', ...(params.get('pub') === '1' && { pub: '1' }) });
+  ws = new WebSocket(`${SERVER}/room/${room}?${q}`);
   ws.addEventListener('message', (e) => delayed(() => onMessage(JSON.parse(e.data))));
   ws.addEventListener('close', (e) => {
     const why = { 4000: 'This room is full (4 players).', 4001: 'Disconnected: too many messages.', 4002: 'Disconnected for being idle.' };
@@ -573,9 +597,11 @@ function drawBruteOver(now) {
 }
 
 // A full plate of hearts: Area 1's brute has his own count (Nov 27, Adrian: 3).
-const fullLives = (p) => (run?.stop?.brute && p.id === BOSS_ID ? run.stop.lives : LIVES);
+const fullLives = (p) => (run?.stop?.brute && p.id === BOSS_ID ? run.stop.lives : local ? local.lives : LIVES);
 
 function nameOf(id) {
+  // Same screen: everyone by their seat, the bots too (Dec 13).
+  if (local) return snaps[snaps.length - 1]?.p.find((o) => o.id === id)?.bot ? `CPU ${id + 1}` : `P${id + 1}`;
   if (id === myId) return run && save.name ? save.name.toUpperCase() : 'YOU';
   // Mae's fan guards have no name either.
   if (snaps[snaps.length - 1]?.p.find((o) => o.id === id)?.kind === 'guard') return '';
@@ -611,12 +637,12 @@ function addFeed(f, s) {
     if (now - (lastKo.get(f.by) ?? -1e9) < 5000) showBanner(`${nameOf(f.by)} · Double KO`, 'call');
     lastKo.set(f.by, now);
   }
-  if (victim?.lives === 1) showBanner(f.id === myId ? 'Last life' : `${nameOf(f.id)} · Last life`, 'call');
+  if (victim?.lives === 1) showBanner(f.id === myId && !local ? 'Last life' : `${nameOf(f.id)} · Last life`, 'call');
 }
 
 function showResults(s) {
   const iWon = s.w === myId;
-  $('results-title').textContent = s.w === null ? 'Draw' : iWon ? 'You win' : `P${s.w + 1} wins`;
+  $('results-title').textContent = s.w === null ? 'Draw' : local ? `${nameOf(s.w)} takes the round` : iWon ? 'You win' : `P${s.w + 1} wins`;
   const order = [...s.p].filter((p) => p.hero !== null).sort((a, b) => (b.id === s.w) - (a.id === s.w) || b.kos - a.kos || a.falls - b.falls);
   $('results-cards').replaceChildren(
     ...order.map((p) => {
@@ -642,7 +668,7 @@ function showResults(s) {
         stats.append(cell);
       }
       card.append(face, name, stats);
-      if (p.wins) card.append(Object.assign(document.createElement('p'), { className: 'result-wins', textContent: `★ ${p.wins} ${p.wins === 1 ? 'round' : 'rounds'} won` }));
+      if (p.wins) card.append(Object.assign(document.createElement('p'), { className: 'result-wins', textContent: `★ ${p.wins} ${p.wins === 1 ? 'round' : 'rounds'} won${local ? ` of ${local.first}` : ''}` }));
       return card;
     }),
   );
@@ -680,7 +706,9 @@ function onSnapshot(s) {
   if (s.o > 0 && lastOver === 0) {
     hideBanner();
     showResults(s);
-    play(s.w === myId ? 'win' : 'lose');
+    play(s.w === myId || local ? 'win' : 'lose');
+    // Same screen: the round that decides the match shows its card a moment later, over the results (lpick.js).
+    if (local?.room?.champ !== null && local?.room) local.pick.matchOver(s);
   } else if (s.o === 0 && lastOver > 0) {
     $('results').hidden = true;
   }
@@ -689,7 +717,7 @@ function onSnapshot(s) {
     const left = Math.ceil(s.o / STEPS_PER_SEC);
     if (left !== resultsSig) {
       resultsSig = left;
-      $('results-next').textContent = `Next round in ${left}`;
+      $('results-next').textContent = local?.room?.champ !== null && local?.room ? 'Match over' : `Next round in ${left}`;
     }
   }
 
@@ -768,6 +796,8 @@ function onSnapshot(s) {
 
 function predictStep() {
   if (!ws || ws.readyState !== WebSocket.OPEN || myId === null) return;
+  // Same screen: P1 moves on their own device's keys, not every key on the keyboard (the arrows are P2's).
+  const keys = local ? localBits(local.room?.game?.players.find((p) => p.id === myId)?.dev ?? '') : keysNow();
   seq++;
   const last = snaps[snaps.length - 1];
   // Adrian, Nov 6: from the box opening until the men walk in, you stand still and read your brother's letter.
@@ -825,7 +855,7 @@ function runSteps() {
   const now = performance.now();
   nextLesson(now);
   // Practice runs on this device, so it can wait for you: the menu, a lesson card or another app pauses it.
-  if (practice && (document.hidden || !$('menu').hidden || !$('stop-end').hidden || !$('bag-lesson').hidden || !$('squad').hidden || run?.card)) {
+  if ((practice || local) && (document.hidden || !$('menu').hidden || !$('stop-end').hidden || !$('bag-lesson').hidden || !$('squad').hidden || run?.card || local?.picking || (local && !$('lmatch').hidden))) {
     lastTime = now;
     stepClock = 0;
     clockOffset = null;
@@ -953,7 +983,7 @@ function heroFrame(p, x, y, now, snap) {
   o.hung = false;
   // Area 1's rope (Nov 16): sat in the harness, a hand on the line.
   o.rope = p.ro === 1;
-  // Area 13's Garage (Dec 9): on a cable (garagerun.js), hands up on it.
+  // Area 13's Garage (Dec 9): on a hook (garagerun.js), hands up on it.
   o.swing = p.ro === 2;
   o.kit = null;
   if (p.hero === TRAPPER) {
@@ -1131,9 +1161,9 @@ function heroFrame(p, x, y, now, snap) {
   if (p.mech) Mech.drawMech(ctx, p, x, y, now, snap.camp?.mc, o.color);
   // Mae under her open umbrella (her kit, Area 17).
   else if (p.gl && p.gl < GL_HOLD) stampMaeAir(ctx, o, p.gl, maeFrame(p.id, now), now);
-  else if (o.swing && snap.camp?.mc?.hk?.on >= 0 && HookArt.heldAt()) {
-    // On Mech William's crane hook (Dec 10): hands in its bend, the body trailing the chain (hookart.js). (The Garage's were the same
-    // hooks for a few hours on Dec 10; its cables are back, drawn as any rope swing.)
+  else if (o.swing && (snap.camp?.mc?.hk?.on >= 0 || snap.camp?.ck?.gr?.o >= 0) && HookArt.heldAt()) {
+    // On Mech William's crane hook (Dec 10): hands in its bend, the body trailing the chain (hookart.js). Area 13's Garage hangs
+    // the same ones (Dec 13).
     const ng = o.noGun;
     o.noGun = true;
     o.label = '';
@@ -2510,7 +2540,7 @@ function roadCam() {
   const hole = ck && ck.wl !== null && ck.wl !== undefined && ck.rn?.[2] === null && x > CK_SHAFT.x0 - 60 && x < CK_WALL.x + 460 && y > CK_WALL.y + 40;
   const ride = ck && ck.rn && ck.rn[2] !== null;
   // Room 6, the Garage (Dec 9): through the window its height is held, the floor just over the bottom bar, so you see the men and the
-  // forklift under you while you swing (a swing's top stays in the frame, garagerun.js `SWING.amax`).
+  // forklift under you while you swing (a swing's top stays in the frame, mechhook.js `SW.amax`).
   const garage = ck?.dn && ck.gr;
   // Dec 9 (Adrian: on the cables he couldn't see where he was swinging): on a cable, or up on the stair's head or higher, it pulls back a
   // little and rises, so the next cable shows over you and the floor still under you.
@@ -3501,7 +3531,9 @@ function frame(now) {
   // The home page's fight is the show: every frame on a PC, 30 a second on a phone.
   if (now - drewOverlay < (screen === 'map' ? (isTouch ? 30 : 0) : screen === 'home' && !isTouch ? 30 : 66)) return;
   drewOverlay = now;
-  drawWorld(now);
+  // The pick has its own room behind it: the fight's leftovers would otherwise burst out when it closes.
+  if (screen === 'pick') fxQueue.length = 0;
+  else drawWorld(now);
   drawPortraits(now);
   const last = snaps[snaps.length - 1];
   if (screen === 'pick' && last) updatePick(last);
@@ -3697,7 +3729,8 @@ function setScreen(name) {
   if (name === 'pick') {
     browsed = false;
     tilesDirty = true;
-    browsingGear = me?.h2 ?? browsingGear;
+    wantGear = me?.h2 ?? wantGear;
+    setPickTab('heroes');
     browse(me?.hero ?? browsing, false);
   }
   if (name === 'home') tilesDirty = true;
@@ -3707,6 +3740,8 @@ function updateScreen() {
   if (!inGame) return setScreen(campaignPage ? (scene ? 'scene' : 'map') : 'home');
   if (screen === 'lost') return;
   const last = snaps[snaps.length - 1];
+  // Same screen: the hero select until it starts, then the fight (a round's one-step pick between rounds never shows).
+  if (local) return setScreen(local.picking ? 'lpick' : !last || !me ? 'wait' : 'play');
   if (!last || !me) return setScreen('wait');
   setScreen(last.pk > 0 || me.hero === null || changingHero ? 'pick' : 'play');
 }
@@ -3777,7 +3812,7 @@ function drawPortraits(now) {
     for (const { g, hero } of tileArt) {
       if (!g.canvas.offsetParent) continue;
       fitCanvas(g.canvas);
-      portrait(g, hero, color, 0, gunFor(hero));
+      portrait(g, hero, '#8f8778', 0, gunFor(hero));
     }
   }
   if (screen === 'pick' && detailArt.canvas.offsetParent) {
@@ -3787,11 +3822,15 @@ function drawPortraits(now) {
 }
 
 // Browsing shows a hero's details; locking in is a separate press, so you can read them all first.
-// The pick screen is an inventory (Adrian, Nov 8): heroes on the left, your loadout in the middle, the gear bag on the right.
+// Dec 13 (Adrian: "use the one we have on the same screen pvp area"): same screen's steps on this screen's own buttons. J on a hero goes
+// to L's slot, left and right change its gear, J locks both in, K steps back (`pickNav`, `pressFocused`, `menuBack`).
+const gearsFor = (h) => ROSTER.filter((g) => g !== h);
+const onGear = () => document.activeElement === $('op-l');
+const heroTile = () => $('roster').querySelector('.browsing');
 function browse(h, byHand = true) {
   browsing = h;
-  // Your hero's own gear is on K, so it can't be on L as well.
-  if (browsingGear === h) browsingGear = null;
+  // Your hero's own gear is on K, so it can't be on L as well: walking past that hero lends L another, and gives yours back after.
+  browsingGear = wantGear === null || wantGear === h ? gearsFor(h)[0] : wantGear;
   if (byHand) {
     browsed = true;
     unlockAudio();
@@ -3799,121 +3838,157 @@ function browse(h, byHand = true) {
   }
   for (const tile of $('roster').children) tile.classList.toggle('browsing', Number(tile.dataset.h) === h);
   const hero = HEROES[h];
-  $('detail-name').textContent = hero.name;
-  $('detail-name').classList.toggle('ink-kv', misreads(hero.name));
-  $('detail-sub').textContent = hero.title ?? '';
-  $('pick-k-gear').innerHTML = gearIcon(h);
+  $('op-name').textContent = hero.name;
+  $('op-name').classList.toggle('ink-kv', misreads(hero.name));
+  $('op-sub').textContent = hero.title ?? '';
+  $('op-k-ico').innerHTML = gearIcon(h);
+  $('op-k-name').textContent = GEAR[h][2];
   showLoadout();
 }
 
-// A piece of gear from the bag goes on L.
-function chooseGear(g, byHand = true) {
-  if (g === browsing) return;
-  browsingGear = g;
-  if (byHand) {
-    browsed = true;
-    unlockAudio();
-    play('browse');
-  }
+// L's gear, one along.
+function cycleGear(d) {
+  const all = gearsFor(browsing);
+  wantGear = browsingGear = all[(all.indexOf(browsingGear) + d + all.length) % all.length];
+  browsed = true;
+  unlockAudio();
+  play('browse');
+  $('op-l').focus({ preventScroll: true });
   showLoadout();
+}
+
+// On L's slot the arrows change the gear, up goes back to your hero. True if it took the press.
+function pickNav([dx, dy]) {
+  if (!onGear() || dy > 0) return false;
+  if (dx) cycleGear(dx);
+  else focusOn(heroTile());
+  return true;
 }
 
 // Tourney's K and V read as H and U: names with them go in Sora.
 const misreads = (name) => /[KV]/.test(name);
 
-// K's gear and L's side by side in rows across the spine (Tale of the Tape). Words mine.
 function showLoadout() {
-  for (const tile of $('bag').children) {
-    const g = Number(tile.dataset.h);
-    tile.classList.toggle('on-k', g === browsing);
-    tile.classList.toggle('on-l', g === browsingGear);
-    tile.disabled = g === browsing;
-  }
-  // Ink (Dec 10, the mockup's): K's rows in the left panel; the L panel says what the picked piece does.
-  const l = browsingGear;
-  $('l-name').textContent = l === null ? '' : GEAR[l][1];
-  $('l-name').classList.toggle('ink-kv', l !== null && misreads(GEAR[l][1]));
-  $('l-sub').textContent = l === null ? '' : `${GEAR[l][2]} · ${GEAR[l][3]} · from ${HEROES[l].name}`;
-  $('l-text').innerHTML = l === null ? `Pick one to see what it does. ${isTouch ? '' : '<kbd>A</kbd><kbd>D</kbd> move'}` : '';
-  if (l !== null) $('l-text').textContent = GEAR[l][5];
-  const g = GEAR[browsing];
-  const row = (label, text) => {
-    const r = document.createElement('div');
-    r.append(Object.assign(document.createElement('span'), { textContent: label }), Object.assign(document.createElement('b'), { textContent: text }));
-    return r;
-  };
-  $('pick-rows').replaceChildren(row('Gear', g[1]), row('Skill', g[2]), row('Cooldown', g[3]), row('Does', g[5]));
+  $('op-l-ico').innerHTML = gearIcon(browsingGear);
+  $('op-l-name').textContent = GEAR[browsingGear][2];
   pickSig = '';
 }
 
+// The room behind: online's Wire Room, Practice's training hall (backroom.js).
+let pickRoom = null;
+// The other seats. Online the room only learns a hero when it's locked in (Adrian's pick), so until then it's a "?".
+function drawOther(el, p, last, invite) {
+  const bot = !!practice;
+  const known = p && !bot && p.hero !== null && (p.ready || !last.pk);
+  const sig = p ? `${p.id}${known ? `:${p.hero}:${p.h2}:${p.ready}` : ''}` : `open${invite}`;
+  if (el.dataset.sig === sig) return;
+  el.dataset.sig = sig;
+  // Practice has no one to wait for: a seat without a bot stays empty wall.
+  el.style.visibility = !p && bot ? 'hidden' : '';
+  el.dataset.state = !p ? 'empty' : bot ? 'bot' : p.ready ? 'ready' : 'hero';
+  if (!p) {
+    el.innerHTML = `<header class="lp-head"><span class="lp-dev">Open seat</span></header><div class="lp-join"><b>${invite ? 'Bring a friend' : 'Empty'}</b>${invite ? '<button class="key" type="button">Copy invite link</button>' : ''}</div>`;
+    el.querySelector('button')?.addEventListener('click', copyInvite);
+    return;
+  }
+  el.style.setProperty('--c', COLORS[p.id]);
+  const n = p.id + 1;
+  if (bot) el.innerHTML = unknownMarkup({ n, dev: `Bot · ${LEVELS[practice.level].label}`, state: 'Ready', name: 'CPU', line: 'A random hero and gear each round' });
+  else if (!known) el.innerHTML = unknownMarkup({ n, dev: 'Player', state: 'Choosing', name: 'Choosing', line: 'You see their hero once they lock in' });
+  else {
+    el.innerHTML = seatMarkup({ HEROES, GEAR, gearIcon }, { n, dev: 'Player', state: last.pk ? 'Ready' : 'In the fight', ready: p.ready, hero: p.hero, gear: p.h2 });
+    seatArt(el, p.hero, COLORS[p.id], { portrait, gunFor });
+  }
+}
+
 function updatePick(last) {
+  (pickRoom ??= runBackRoom($('pick').querySelector('.lpick-room'), practice ? 'hall' : 'wire')).start();
   // Whatever you were looking at when the clock runs out is your pick.
   if (browsed && !sentAtClock && last.pk > 0 && last.pk <= 10 && me && !me.ready) {
     sentAtClock = true;
     sendHero(browsing);
   }
-  const clockSecs = Math.ceil(last.pk / STEPS_PER_SEC);
-  $('pick-clock').style.setProperty('--left', last.pk / PICK_STEPS);
-  const signature = `${clockSecs}${last.p.map((p) => `${p.id}:${p.hero}:${p.h2}:${p.ready}`).join()}${changingHero}${browsing}:${browsingGear}|${last.ch}|${last.h}|${myId}`;
+  const secs = Math.ceil(last.pk / STEPS_PER_SEC);
+  const signature = `${secs}${last.p.map((p) => `${p.id}:${p.hero}:${p.h2}:${p.ready}`).join()}${changingHero}${browsing}:${browsingGear}${onGear()}|${last.ch}|${last.h}|${myId}|${pickTab}|${innerWidth}x${innerHeight}`;
   if (signature === pickSig) return;
   pickSig = signature;
-  updateMapTab(last);
-  const lockedOn = !changingHero && me?.ready ? me.hero : null;
-  const sameGear = lockedOn === null || browsingGear === null || me.h2 === browsingGear;
+  updateMap(last);
+  const color = COLORS[myId ?? 0];
+  const others = last.p.filter((p) => p.id !== myId).sort((a, b) => a.id - b.id);
+  const ready = !changingHero && !!me?.ready;
+  // What you're looking at is what you locked in.
+  const locked = ready && me.hero === browsing && me.h2 === browsingGear;
   for (const tile of $('roster').children) {
     const h = Number(tile.dataset.h);
-    tile.classList.toggle('picked', lockedOn === h);
-    tile.querySelector('.chips').replaceChildren(
-      ...last.p
-        .filter((p) => p.ready && p.hero === h)
-        .map((p) => {
-          const chip = document.createElement('span');
-          chip.className = 'chip';
-          chip.style.background = COLORS[p.id];
-          chip.textContent = p.id === myId ? 'YOU' : `P${p.id + 1}`;
-          return chip;
-        }),
-    );
+    const tags = last.p.filter((p) => !practice && p.id !== myId && p.ready && p.hero === h).map((p) => [p.id, `${p.id + 1}P`]);
+    tile.classList.toggle('lit', h === browsing);
+    tile.style.setProperty('--c', color);
+    tile.querySelector('.lp-tags').innerHTML = [...(h === browsing ? [[myId ?? 0, 'You']] : []), ...tags].map(([id, text]) => `<i class="lp-tag t${id % 4}" style="--c:${COLORS[id]}">${text}</i>`).join('');
   }
-  $('lock').textContent = lockedOn === browsing && sameGear ? 'Locked in' : lockedOn === null ? `Lock in ${HEROES[browsing].name}` : lockedOn === browsing ? 'Swap gear' : `Switch to ${HEROES[browsing].name}`;
+  // Your card.
+  const card = $('op-me');
+  card.style.setProperty('--c', color);
+  card.dataset.state = locked ? 'ready' : onGear() ? 'gear' : 'hero';
+  $('op-pn').textContent = `P${(myId ?? 0) + 1}`;
+  $('op-state').textContent = locked ? 'Ready' : onGear() ? 'Choosing gear for L' : 'Choosing a hero';
+  $('op-stamp').hidden = !locked;
+  const about = GEAR[onGear() ? browsingGear : browsing];
+  $('op-does').replaceChildren(Object.assign(document.createElement('b'), { textContent: about[2] }), ` ${about[5]}`);
+  const firstOpen = others.length;
+  for (const el of $('pick').querySelectorAll('[data-other]')) {
+    const i = Number(el.dataset.other);
+    drawOther(el, others[i], last, i === firstOpen);
+  }
+  // The line over it all, the count and who it waits for.
+  const players = last.p.length;
+  $('pick-rules').textContent = practice
+    ? `Practice · ${practice.bots} ${LEVELS[practice.level].label} ${practice.bots === 1 ? 'bot' : 'bots'} · ${LIVES} lives each`
+    : `Online · Room ${room} · ${players} of 4 players · ${LIVES} lives each`;
+  const alone = players < 2;
   const waiting = last.p.filter((p) => !p.ready).map((p) => (p.id === myId ? 'you' : `P${p.id + 1}`));
-  const alone = last.p.length < 2;
-  $('pick-note').textContent = practice
-    ? `${LEVELS[practice.level].label} practice against ${practice.bots} ${practice.bots === 1 ? 'bot' : 'bots'}. The round starts when you lock in.`
+  const counting = !practice && !alone && last.pk > 0;
+  $('pick-count').hidden = !counting;
+  $('pick-count').textContent = counting ? `Fight in ${secs}` : '';
+  const status = practice
+    ? 'The round starts when you lock in'
     : alone
-    ? 'You’re alone in this room. Pick a hero to practise, or invite someone first.'
-    : !last.pk
-      ? 'A round is on. Pick a hero to jump in.'
-      : waiting.length
-        ? `Waiting for ${waiting.join(', ')}. The round starts when the clock runs out.`
-        : 'Everyone’s ready.';
-  $('pick-clock').hidden = alone || !last.pk || !!practice;
-  $('pick-clock').textContent = clockSecs;
-  $('pick-room').textContent = `Room ${room}`;
+      ? 'You’re alone here. Lock in to practise while you wait.'
+      : !last.pk
+        ? 'A round is on. Lock in to jump in.'
+        : waiting.length
+          ? `Waiting for ${waiting.join(', ')}`
+          : 'Everyone’s ready';
+  // Only on a change: it's read out.
+  if ($('pick-status').textContent !== status) $('pick-status').textContent = status;
+  $('lock').textContent = locked ? 'Locked in' : `Lock in ${HEROES[browsing].name}`;
 }
 
-function updateMapTab(last) {
+// The map card under the heroes, and the host's list of maps in their place.
+function updateMap(last) {
   const isHost = last.h === myId;
-  const choice = last.ch === null ? 'Random' : MAPS[last.ch].name;
-  $('tab-map').textContent = `Map: ${choice}`;
+  const map = last.ch;
+  $('pick-map').disabled = !isHost;
+  $('pick-map-who').textContent = isHost ? 'Map' : `Map · ${last.h === null ? 'the host' : nameOf(last.h)} picks`;
+  $('pick-map-name').textContent = map === null ? 'Random' : MAPS[map].name;
+  $('pick-map-text').textContent = map === null ? 'A different map every round.' : `${MAP_BLURB[map] ?? 'From the Campaign'}.`;
+  $('pick-map-any').hidden = map !== null;
+  const art = $('pick-map-art');
+  art.hidden = map === null;
+  if (map !== null && art.offsetWidth && art.dataset.map !== String(map)) {
+    art.dataset.map = map;
+    Art.drawMapThumb(art, map);
+  }
   for (const card of $('map-cards').children) {
-    const map = card.dataset.map === '' ? null : Number(card.dataset.map);
-    card.classList.toggle('picked', map === last.ch);
+    card.classList.toggle('picked', (card.dataset.map === '' ? null : Number(card.dataset.map)) === map);
     card.disabled = !isHost;
   }
-  $('map-note').textContent = practice ? 'Random picks a new map every round.' : isHost ? 'You are the host. Random picks a new map every round.' : `Only the host (${last.h === null ? 'nobody yet' : nameOf(last.h)}) can change the map.`;
+  // The host left or passed on while the list was up.
+  if (!isHost && pickTab === 'map') setPickTab('heroes');
 }
 
 function setPickTab(tab) {
   pickTab = tab;
   $('pick').dataset.tab = tab;
-  for (const [id, name] of [
-    ['tab-heroes', 'heroes'],
-    ['tab-map', 'map'],
-  ]) {
-    $(id).classList.toggle('on', name === tab);
-    $(id).setAttribute('aria-selected', String(name === tab));
-  }
   if (tab === 'map' && !thumbsDrawn) {
     thumbsDrawn = true;
     for (const c of document.querySelectorAll('[data-thumb]')) Art.drawMapThumb(c, Number(c.dataset.thumb));
@@ -3928,6 +4003,11 @@ function sendMap(map) {
   delayed(() => ws.readyState === WebSocket.OPEN && ws.send(msg));
 }
 
+function closeMaps() {
+  setPickTab('heroes');
+  $('pick-map').focus({ focusVisible: true });
+}
+
 function buildMapCards() {
   for (const map of MAP_CARDS) {
     const card = document.createElement('button');
@@ -3937,43 +4017,40 @@ function buildMapCards() {
     const name = map === null ? 'Random' : MAPS[map].name;
     const blurb = map === null ? 'A new map every round' : MAP_BLURB[map] ?? 'From the Campaign';
     card.innerHTML = `<span class="map-art">${map === null ? '<span class="map-any">?</span>' : `<canvas data-thumb="${map}"></canvas>`}</span><span class="map-name">${name}</span><span class="map-blurb">${blurb}</span>`;
-    card.addEventListener('click', () => sendMap(map));
+    card.addEventListener('click', () => {
+      sendMap(map);
+      closeMaps();
+    });
     $('map-cards').append(card);
   }
-  $('tab-heroes').addEventListener('click', () => setPickTab('heroes'));
-  $('tab-map').addEventListener('click', () => setPickTab('map'));
+  $('pick-map').addEventListener('click', () => {
+    setPickTab('map');
+    $('map-cards').querySelector('.picked')?.focus({ focusVisible: true });
+  });
+  $('pick-map-close').addEventListener('click', closeMaps);
   setPickTab('heroes');
 }
 
 function buildCards() {
-  for (const [place, i] of ROSTER.entries()) {
+  for (const i of ROSTER) {
     const h = HEROES[i];
     const tile = document.createElement('button');
     tile.type = 'button';
-    tile.className = `tile tone-${toneOf(h)}`;
+    tile.className = 'lp-tile otile';
     tile.dataset.h = i;
     tile.setAttribute('aria-label', `${h.full}: ${h.skill}`);
-    // Number keys reach the first 10 heroes, with 0 as the 10th.
-    tile.innerHTML = `<span class="tile-art"><canvas></canvas><span class="chips"></span></span><span class="tile-name">${h.name}</span>${place < 10 ? `<kbd>${(place + 1) % 10}</kbd>` : ''}`;
+    tile.title = h.name;
+    tile.innerHTML = '<canvas></canvas><span class="lp-tags"></span>';
     tile.addEventListener('click', () => browse(i));
     $('roster').append(tile);
     tileArt.push({ g: tile.querySelector('canvas').getContext('2d'), hero: i });
-    // The same hero's gear in the bag, in the same place in the order.
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = `gear-tile tone-${toneOf(h)}`;
-    item.dataset.h = i;
-    item.setAttribute('aria-label', `${GEAR[i][1]}, ${h.skill}, from ${h.name}`);
-    item.title = `${GEAR[i][1]} (${h.skill})`;
-    item.innerHTML = `${gearIcon(i)}<span class="gear-badge"></span>`;
-    item.addEventListener('click', () => chooseGear(i));
-    $('bag').append(item);
   }
   buildMapCards();
   $('lock').addEventListener('click', () => {
     if (isTouch) goFullscreen();
     sendHero(browsing);
   });
+  $('op-l').addEventListener('click', (e) => cycleGear(e.target.id === 'op-l-prev' ? -1 : 1));
   browse(ROSTER[0], false);
 }
 
@@ -3998,6 +4075,12 @@ function hudPlate(p) {
   words.className = 'plate-words';
   words.append(name, lives);
   plate.append(Object.assign(document.createElement('i'), { className: 'bar' }), words, Object.assign(document.createElement('b'), { className: 'num lives-num', textContent: p.lives }));
+  // Same screen (Dec 13): one screen for everyone, so each person's own dash, K and L sit under their plate, filling as they cool.
+  if (local && !p.bot && p.hero !== null) {
+    const cds = Object.assign(document.createElement('span'), { className: 'plate-cds' });
+    cds.innerHTML = `<i data-k="dc">${DASH_ICON}</i><i data-k="cd">${gearIcon(p.hero)}</i><i data-k="cd2">${gearIcon(p.h2)}</i>`;
+    plate.append(cds);
+  }
   return plate;
 }
 
@@ -4033,7 +4116,16 @@ function updateHud(last) {
     $('plates').replaceChildren(side('you', shown.filter((p) => p.id === myId).map(hudPlate)), spine, them);
   }
   if (run?.stop?.mech) Mech.armourHud($('plates'), last.p.find((p) => p.mech), last.camp?.mc);
-  $('change-hero').hidden = last.p.length > 1 || !!run;
+  if (local) for (const cell of $('plates').querySelectorAll('.plate-cds i')) {
+    const p = last.p.find((o) => o.id === Number(cell.closest('.plate').dataset.id));
+    if (!p) continue;
+    const k = cell.dataset.k;
+    const full = k === 'dc' ? DASH_CD : skillCd(p, k === 'cd' ? p.hero : p.h2);
+    const left = Math.max(0, Math.min(1, (p[k] ?? 0) / full));
+    cell.style.setProperty('--left', left.toFixed(2));
+    cell.classList.toggle('ready', left === 0);
+  }
+  $('change-hero').hidden = last.p.length > 1 || !!run || !!local;
   const pingText = ping === null || practice ? '' : `${Math.round(ping / 10) * 10} ms${lag ? ` (+${lag} each way)` : ''}`;
   if ($('ping').textContent !== pingText && last.k % 30 === 0) $('ping').textContent = pingText;
   if (me) {
@@ -4248,7 +4340,7 @@ function setMenu(open) {
 
 // ---------- The keyboard in menus ----------
 // W A S D or the arrows move between buttons, J or Enter presses, K goes back, Escape opens the menu. These are the keys a controller will send too.
-const MENU_LAYERS = ['skip-ask', 'settings', 'account', 'found', 'bag-lesson', 'menu', 'stop-end', 'status', 'pick', 'name-box', 'diff', 'pf-pop', 'prefight', 'squad', 'pcard', 'shop-soon', 'mail', 'trail', 'home'];
+const MENU_LAYERS = ['skip-ask', 'settings', 'account', 'found', 'bag-lesson', 'menu', 'stop-end', 'status', 'pick', 'name-box', 'diff', 'pf-pop', 'prefight', 'slot-ask', 'squad', 'pcard', 'shop-soon', 'mail', 'trail', 'home'];
 const NAV_KEYS = { [KEY.LEFT]: [-1, 0], [KEY.RIGHT]: [1, 0], [KEY.JUMP]: [0, -1], [KEY.DOWN]: [0, 1] };
 const CARD_KEYS = new Set(['KeyJ', 'KeyX', 'Enter', 'Space']);
 const onScreen = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -4266,7 +4358,7 @@ function menuLayer() {
 }
 
 // The hero or stop you're on, or else the screen's main button.
-const menuDefault = ({ targets }) => targets.find((t) => t.matches('.tile.browsing, .gear-tile.chosen, .picked')) ?? targets.find((t) => t.matches('.key-gold')) ?? targets[0];
+const menuDefault = ({ targets }) => targets.find((t) => t.matches('.otile.browsing, .gear-tile.chosen, .picked')) ?? targets.find((t) => t.matches('.key-gold')) ?? targets[0];
 
 // The chooser (Adrian, Nov 5): left and right only ever walk the heroes, up is Back and down is Fight.
 // The bag (Adrian, Nov 8): the arrows walk only the gear grid, by rows and columns. K or L puts the gear in that slot, J fights, Esc is Back.
@@ -4282,19 +4374,23 @@ function squadFocus(dx, dy) {
     return $('squad-parts').querySelector('.on')?.focus({ focusVisible: true });
   }
   // Gear (Dec 12): right off the grid's right edge goes to the level row; left and right walk it, any other way goes back.
+  // Dec 13 (Adrian: "fix the gear movements of wasd"): nothing wraps; a way with nothing on it stays put (menuKey's bump).
   const lvs = [...$('squad-lv').querySelectorAll('button')].filter(onScreen);
   const lv = lvs.indexOf(document.activeElement);
   const current = tiles.find((t) => t.matches('.browsing')) ?? tiles[0];
   if (lv >= 0) {
     if (dx && lvs[lv + dx]) return lvs[lv + dx].click(), lvs[lv + dx].focus({ focusVisible: true });
-    return current && focusOn(current);
+    // Left off its first level goes back to the grid; up, down and right off its end go nowhere.
+    if (dx < 0 && current) focusOn(current);
+    return;
   }
   const at = tiles.indexOf(document.activeElement);
   if (at < 0) return current && focusOn(current);
   const cols = Math.max(1, tiles.filter((t) => t.offsetTop === tiles[0].offsetTop).length);
-  if (dx < 0 && parts.length && at % cols === 0) return $('squad-parts').querySelector('.on')?.focus({ focusVisible: true });
-  if (dx > 0 && lvs.length && (at % cols === cols - 1 || at === tiles.length - 1)) return (lvs.find((b) => b.matches('.on')) ?? lvs[0]).focus({ focusVisible: true });
-  if (dx) return tiles[at + dx] && focusOn(tiles[at + dx]);
+  const col = at % cols;
+  if (dx < 0 && col === 0) return parts.length && $('squad-parts').querySelector('.on')?.focus({ focusVisible: true });
+  if (dx > 0 && (col === cols - 1 || at === tiles.length - 1)) return lvs.length && (lvs.find((b) => b.matches('.on')) ?? lvs[0]).focus({ focusVisible: true });
+  if (dx) return focusOn(tiles[at + dx]);
   const to = at + dy * cols;
   if (to >= 0 && to < tiles.length) return focusOn(tiles[to]);
   // A short last row: down from above it lands on its last tile.
@@ -4305,22 +4401,28 @@ function moveFocus(layer, [dx, dy]) {
   if (layer.el.id === 'squad') return squadFocus(dx, dy);
   const from = document.activeElement;
   if (!layer.targets.includes(from)) return focusOn(menuDefault(layer));
+  // Dec 13 (Adrian: "if i click left it moves to something that isn't the left of it ... nothing on the right, nothing moves"): first
+  // whatever shares your lane (overlaps you across the move), the nearest edge; failing that, only what's within 45° of straight on.
   const a = from.getBoundingClientRect();
-  let best = null;
-  let bestScore = Infinity;
+  let lane = null;
+  let laneScore = Infinity;
+  let cone = null;
+  let coneScore = Infinity;
   for (const t of layer.targets) {
     const b = t.getBoundingClientRect();
     const x = b.left + b.width / 2 - (a.left + a.width / 2);
     const y = b.top + b.height / 2 - (a.top + a.height / 2);
     const along = x * dx + y * dy;
     if (t === from || along <= 4) continue;
-    const score = along + Math.abs(x * dy + y * dx) * 2;
-    if (score < bestScore) {
-      best = t;
-      bestScore = score;
-    }
+    const perp = Math.abs(x * dy + y * dx);
+    const overlap = dx ? Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) : Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    if (overlap > 2) {
+      const gap = dx > 0 ? b.left - a.right : dx < 0 ? a.left - b.right : dy > 0 ? b.top - a.bottom : a.top - b.bottom;
+      const score = Math.max(0, gap) + perp * 0.5;
+      if (score < laneScore) (lane = t), (laneScore = score);
+    } else if (perp < along && along + perp * 2 < coneScore) (cone = t), (coneScore = along + perp * 2);
   }
-  if (best) focusOn(best);
+  if (lane ?? cone) focusOn(lane ?? cone);
 }
 
 function focusOn(el) {
@@ -4329,7 +4431,7 @@ function focusOn(el) {
   const onMap = el.closest('.as-browse');
   if (!onMap) el.scrollIntoView({ block: 'nearest', inline: 'center' });
   // Landing on a hero or a stop shows it, the way a click does. Choosing it is J. In the bag, landing on gear only shows it (its focus does that).
-  if ((el.matches('.tile, .gear-tile') && !el.matches('.squad-hero, .squad-cloth, .pf-item')) || onMap) {
+  if ((el.matches('.otile, .gear-tile') && !el.matches('.squad-hero, .squad-cloth, .pf-item')) || onMap) {
     // Only showing it: the move's tick, not a press's sound.
     browsingClick = true;
     el.click();
@@ -4343,7 +4445,9 @@ function pressFocused(layer) {
   const el = layer.targets.includes(document.activeElement) ? document.activeElement : menuDefault(layer);
   // J on gear in the bag puts it in the picked slot. Fight is its own button.
   if (el.matches('.squad-hero, .pf-item')) el.click();
-  else if (el.matches('.tile, .gear-tile')) $('lock').click();
+  // The pick: J on a hero goes on to L's gear, J there locks both in.
+  else if (el.matches('.otile')) $('op-l').focus({ focusVisible: true }), play('pick');
+  else if (el.id === 'op-l') $('lock').click();
   else if (el.closest('.as-browse') && !el.matches('.as-peek')) $('trail-go').click();
   else if (el.tagName === 'INPUT') el.focus();
   else el.click();
@@ -4362,8 +4466,14 @@ document.addEventListener('click', (e) => {
 // No tick on mouse hover (Dec 12, Adrian): only keys and the pad tick as the highlight moves.
 
 function menuBack(layer) {
-  if (layer.el.id === 'pick') return setPickTab('heroes');
-  const back = { 'skip-ask': $('skip-no'), settings: $('settings-close'), account: $('account-back'), menu: campaignPage ? $('leave') : $('menu-close'), 'stop-end': $('end-map'), 'pf-pop': $('pf-pop-back'), prefight: $('pf-back'), 'name-box': [$('name-back'), $('name-close')].find(onScreen), diff: $('diff-back'), squad: $('squad-close'), pcard: $('pc-back'), 'shop-soon': $('shop-back'), mail: $('mail-back'), trail: [...$('trail').querySelectorAll('.hub-back-btn')].find(onScreen), home: $('practice-back') }[layer.el.id];
+  if (layer.el.id === 'pick') {
+    if (pickTab === 'map') closeMaps();
+    // Locked in: back to L's gear. On it: back to the heroes.
+    else if (!onGear() && me?.ready && document.activeElement === document.body) $('op-l').focus({ focusVisible: true });
+    else focusOn(heroTile());
+    return play('back');
+  }
+  const back = { 'skip-ask': $('skip-no'), settings: $('settings-close'), account: $('account-back'), menu: campaignPage ? $('leave') : $('menu-close'), 'stop-end': $('end-map'), 'pf-pop': $('pf-pop-back'), prefight: $('pf-back'), 'name-box': [$('name-back'), $('name-close')].find(onScreen), diff: $('diff-back'), squad: $('squad-close'), 'slot-ask': $('slot-ask-close'), pcard: $('pc-back'), 'shop-soon': $('shop-back'), mail: $('mail-back'), trail: [...$('trail').querySelectorAll('.hub-back-btn')].find(onScreen), home: $('practice-back') }[layer.el.id];
   if (back && onScreen(back)) back.click();
 }
 
@@ -4377,20 +4487,15 @@ function menuKey(e) {
   e.preventDefault();
   const key = KEYS[e.code];
   if (key in NAV_KEYS) {
+    if (layer.el.id === 'pick' && pickNav(NAV_KEYS[key])) return true;
     const was = document.activeElement;
     moveFocus(layer, NAV_KEYS[key]);
     if (document.activeElement !== was) play('tick');
+    else if (!e.repeat) play('bump');
   }
   else if (e.repeat) return true;
-  // The bag (Adrian, Nov 8): K and L pick that slot and put the gear you're on into it. Esc is Back here.
-  else if (layer.el.id === 'squad' && (key === KEY.SKILL || key === KEY.SKILL2)) {
-    const on = document.activeElement;
-    // On the Clothes side there are no slots: K or L puts on the piece you're on.
-    if (on?.matches('.squad-cloth')) return on.click(), true;
-    $(key === KEY.SKILL ? 'squad-k' : 'squad-l').click();
-    // A road's locked K (the in-fight bag) takes nothing.
-    if (on?.matches('.squad-hero') && !$(key === KEY.SKILL ? 'squad-k' : 'squad-l').matches('.locked')) on.click();
-  } else if (e.code === 'Enter' || key === KEY.SHOOT) pressFocused(layer);
+  // The bag (Dec 13, Adrian: "K should always be back"): J on gear asks which slot (trail.js `askSlot`); K closes, never equips.
+  else if (e.code === 'Enter' || key === KEY.SHOOT) pressFocused(layer);
   else if (key === BACK) menuBack(layer);
   return true;
 }
@@ -4439,7 +4544,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape' && (!inGame || !$('squad').hidden)) {
-    const back = [$('diff-back'), $('squad-close')].find(onScreen);
+    const back = [$('slot-ask-close'), $('diff-back'), $('squad-close')].find(onScreen);
     if (back) return back.click();
   }
   // I is dash now, so only Escape opens the menu mid-fight. In a film it asks to skip, or pauses where there's no skip (frame()).
@@ -4712,20 +4817,21 @@ $('change-hero').addEventListener('click', () => {
 for (const b of document.querySelectorAll('.copy-link')) b.addEventListener('click', copyInvite);
 $('room-code').textContent = room;
 
-$('create').addEventListener('click', () => {
-  params.set('room', randomRoom());
-  location.search = params.toString();
-});
-$('join').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const code = $('join-code').value.trim().toUpperCase();
-  if (/^[A-Z2-9]{5}$/.test(code)) {
-    params.set('room', code);
-    location.search = params.toString();
-  } else {
-    $('join-error').textContent = 'Room codes are 5 letters or numbers.';
-  }
-});
+// PvP's modal on the home (Dec 13): Same screen or Online, its setup, keys and the open rooms (pvphub.js). Make a room and Join live there.
+const pvpHub = campaignPage
+  ? createPvpHub({
+      $,
+      MAPS,
+      PVP_MAPS: MAP_BLURB.length,
+      MAP_BLURB,
+      LEVELS,
+      drawMapThumb: Art.drawMapThumb,
+      server: SERVER.replace(/^ws/, 'http'),
+      randomRoom,
+      play: (n) => (unlockAudio(), play(n)),
+    })
+  : null;
+for (const b of document.querySelectorAll(".hub-mode[data-view='pvp']")) b.addEventListener('click', () => pvpHub?.open('choose'));
 
 // The practice setup on the home screen.
 let setupBots = 1;
@@ -5362,7 +5468,7 @@ function lessonPages(g) {
     {
       art: lessonTile(SNIPER, { small: true, key: 'K' }) + lessonTile(g, { small: true, on: true, key: 'L' }),
       title: 'Swap',
-      text: isTouch ? 'In your loadout, tap K or L. Then tap a piece of gear to put it there. You can swap both, any time.' : 'In your loadout, move to a piece of gear and press K or L to put it there. You can swap both, any time.',
+      text: isTouch ? 'In your loadout, tap a piece of gear, then tap K or L for it. You can swap both, any time.' : 'In your loadout, move to a piece of gear and press J, then pick K or L for it. You can swap both, any time.',
     },
     { art: lessonTile(g, { locked: true }), title: 'Roads', text: 'On a road, L stays on the boss you just beat. K is still yours to pick.' },
   ];
@@ -6246,11 +6352,55 @@ $('campaign-open').addEventListener('click', () => {
 if (practice) {
   $('leave').textContent = 'Leave practice';
   $('pick-leave').hidden = false;
-  $('pick-room').hidden = true;
   $('menu-room').hidden = true;
   for (const b of document.querySelectorAll('.copy-link')) b.hidden = true;
   ws = createPractice(practice.bots, practice.level, onMessage, practice.map ?? null);
   onMessage({ t: 'hi', id: 0 });
+} else if (local) {
+  // Same screen (Dec 13): the hero select first (lpick.js); its start fills the room's seats and the fight begins.
+  $('leave').textContent = 'Leave match';
+  $('leave').href = './?pvp=local';
+  $('menu-room').hidden = true;
+  // One screen for everyone: P1's own gear row, rounds, ping and bag go; each plate carries its player's cooldowns instead.
+  document.body.classList.add('local-pvp');
+  for (const b of document.querySelectorAll('.copy-link')) b.hidden = true;
+  ws = local.room = createLocal(local, onMessage);
+  onMessage({ t: 'hi', id: 0 });
+  local.pick = createLocalPick({
+    $,
+    cfg: local,
+    HEROES,
+    ROSTER,
+    HERO_COUNT,
+    GEAR,
+    gearIcon,
+    portrait,
+    gunFor,
+    MAPS,
+    MAP_BLURB,
+    drawMapThumb: Art.drawMapThumb,
+    LEVELS,
+    play: (n) => (unlockAudio(), play(n)),
+    room: local.room,
+    nameOf,
+    screen: () => screen,
+    menuOpen: () => !$('menu').hidden,
+    toggleMenu: () => setMenu($('menu').hidden),
+    leave: () => (location.search = 'pvp=local'),
+    onStart(seats) {
+      local.room.start(seats);
+      local.picking = false;
+      snaps = [];
+      pending = [];
+      me = null;
+      Fx.clearEffects();
+      updateScreen();
+    },
+    repick() {
+      local.picking = true;
+      updateScreen();
+    },
+  });
 } else if (hasRoom) connect();
 else if (campaignPage) {
   $('leave').textContent = 'Back to map';
@@ -6532,9 +6682,15 @@ else if (campaignPage) {
   }
   // The page's own first open: the start screen (Dec 11).
   else trail.open(save, undefined, true);
+  // Back from Same screen's hero select or match (Dec 13): straight into PvP, on the step it names.
+  const pvpAt = params.get('pvp');
+  if (['choose', 'local', 'online'].includes(pvpAt) && $('name-box').hidden && !scene) {
+    trail.pane('pvp');
+    pvpHub.open(pvpAt);
+  }
 }
 // Accounts (Nov 30): only on the home page and the campaign, so a save from another device never lands mid-room.
-if (!practice && !hasRoom) startAccount(accountName);
+if (!practice && !hasRoom && !local) startAccount(accountName);
 
 // Signed in, the campaign calls you by your account's name. If the map was asking for a name, that's the answer.
 function accountName(name) {
@@ -7171,7 +7327,7 @@ let inputAt = performance.now();
 for (const ev of ['keydown', 'pointerdown', 'pointermove']) addEventListener(ev, () => (inputAt = performance.now()), { capture: true, passive: true });
 setInterval(() => {
   if (document.hidden || !$('menu').hidden || (screen !== 'play' && screen !== 'scene')) return;
-  if (performance.now() - inputAt < (filmOn() ? 300000 : 60000)) countTime(campaignPage ? 'campaign' : hasRoom ? 'pvp' : 'practice', 5);
+  if (performance.now() - inputAt < (filmOn() ? 300000 : 60000)) countTime(campaignPage ? 'campaign' : hasRoom || local ? 'pvp' : 'practice', 5);
 }, 5000);
 requestAnimationFrame(frame);
 

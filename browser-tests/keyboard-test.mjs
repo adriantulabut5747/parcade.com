@@ -83,14 +83,15 @@ assert.equal(await ev(`document.getElementById('practice-setup').hidden`), false
 await press('KeyK');
 assert.equal(await ev(`document.getElementById('practice-setup').hidden`), true, 'K goes back');
 
-// Practice's pick screen: browse with D, lock in with J, and the menu with I.
+// Practice's pick screen: browse with D, J to L's gear, J to lock in, and the menu with I.
 await open(`${BASE}?bots=1&level=easy`);
 await until(`__arena.screen() === 'pick'`);
-const first = await ev(`document.getElementById('detail-name').textContent`);
+const first = await ev(`document.getElementById('op-name').textContent`);
 await press('KeyD');
 await press('KeyD');
-assert.notEqual(await ev(`document.getElementById('detail-name').textContent`), first, 'moving along the heroes shows them');
+assert.notEqual(await ev(`document.getElementById('op-name').textContent`), first, 'moving along the heroes shows them');
 await shot('kb-pick');
+await press('KeyJ');
 await press('KeyJ');
 await until(`__arena.screen() === 'play'`);
 const moved = await ev(`__arena.me().x`);

@@ -7,7 +7,7 @@
 // Interiors rule (CLAUDE.md): the cellar's height, floor 0, ceiling CE.CEIL -235, played at camera y -110, zoom 1.45. The room is baked
 // bright and its light map (`bakeTallyLight`) multiplied over it and everyone in it, the War Room's way (hotel.js `bakeWarLight`).
 import { canvas, glow, light, ink, line, oval, seeded, vgrad, hgrad, TAU, INK } from './paint.js';
-import { CE, BRASS, brickWall, weather, cask, contact, crate, bay, pier, FONT, TB, TF, POST_FOOT, flagTop, boardTop, kerb, nosing, stoneFront } from './cellar.js';
+import { CE, BRASS, keep, brickWall, weather, cask, contact, crate, bay, pier, FONT, TB, TF, POST_FOOT, flagTop, boardTop, kerb, nosing, stoneFront } from './cellar.js';
 import { OVER, sOf } from './depth.js';
 // 2.5D: the gallery's rail stands on its near edge (z -14); a post at the back of the deck (z +11) meets the floor at BACK_FOOT.
 const RAIL_FOOT = OVER * (sOf(-14) - 1);
@@ -51,7 +51,8 @@ const STEEL = '#3c3f46';
 const STEEL_D = '#1e2026';
 
 // ---------- The room, baked once per sharpness ----------
-export function bakeTally(px) {
+export const bakeTally = keep(tallyBake);
+function tallyBake(px) {
   const box = [LR.L - 50, CE.CEIL - 60, LR.DIV[1] + 6 - (LR.L - 50), LR.WATER + 60 - (CE.CEIL - 60)];
   const k = Math.min(px, 4200 / box[2]);
   const c = canvas(box[2] * k, box[3] * k);

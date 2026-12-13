@@ -483,11 +483,11 @@ await pc.go(`${BASE}?bots=1&level=easy`);
 await pc.until(`window.__arena?.screen() === 'pick'`);
 await sleep(300);
 await pc.shot('pc-E-pick');
-const order = await pc.ev(`[...document.querySelectorAll('#roster .tile-name')].map((n) => n.textContent)`);
+const order = await pc.ev(`[...document.querySelectorAll('#roster .otile')].map((n) => n.title)`);
 assert.deepEqual(order, ['Sniper', 'Ken', 'Emman', 'Bourbon', 'Rods', 'William', 'Shade', 'Ninja', 'Mae', 'Sprinter', 'Aquilles', 'Santa', 'Shifter', 'Illusionist', 'Dusk', 'Seedea', 'Rime', 'Tether', 'Cassio', 'Dextar', 'VI']);
 await pc.ev(`document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit3', bubbles: true }))`);
 await sleep(80);
-assert.equal(await pc.ev(`document.getElementById('detail-name').textContent`), 'Emman', 'key 3 is the third tile');
+assert.equal(await pc.ev(`document.getElementById('op-name').textContent`), 'Emman', 'key 3 is the third tile');
 await pc.shot('pc-E-pick-ethan');
 
 // Left open, these pile up run after run and slow the whole browser.

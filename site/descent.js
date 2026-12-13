@@ -1477,7 +1477,7 @@ export function createDescent(name, onDone, diff, how) {
   let ph = 'film';
   let held = 0;
   let quiet = -1;
-  let bakeKey = '';
+  let bakeKey = 0;
   let chunks = [];
   let outPic = null;
   let frontPic = null;
@@ -1510,7 +1510,7 @@ export function createDescent(name, onDone, diff, how) {
   let tracer = null;
   let teachUntil = 0;
   let coverPic = null;
-  let coverKey = '';
+  let coverKey = 0;
   const flashes = [];
   const twinkles = [];
   const barks = [];
@@ -1541,9 +1541,8 @@ export function createDescent(name, onDone, diff, how) {
 
   // ---------- Bakes, keyed on the frame's quality ----------
   function bakeAll(px) {
-    const key = `${px.toFixed(2)}`;
-    if (key === bakeKey) return;
-    bakeKey = key;
+    if (bakeKey >= px) return;
+    bakeKey = px;
     // The tunnel in chunks (each its own canvas so none is too big for a phone).
     chunks = [];
     const CW = 280;
@@ -1747,9 +1746,8 @@ export function createDescent(name, onDone, diff, how) {
   // stairs; its right edge feathered into the tunnel.
   const CV = [TN.MOUTH - 6, -380, -826 - (TN.MOUTH - 6), 500];
   function coverOf(px) {
-    const key = px.toFixed(2);
-    if (coverPic && key === coverKey) return coverPic;
-    coverKey = key;
+    if (coverPic && coverKey >= px) return coverPic;
+    coverKey = px;
     const k = Math.min(px, PHONE ? 1.4 : 2);
     const c = canvas(Math.ceil(CV[2] * k), Math.ceil(CV[3] * k));
     const g = c.getContext('2d');

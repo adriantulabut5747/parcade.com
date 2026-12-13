@@ -624,10 +624,11 @@ const CROWN_BOT = 384;
 const STAIR_BOX = [-SW.W - 30, SW.top, SW.W * 2 + 60, CROWN_BOT - SW.top];
 // Dec 6 (Adrian: the vent's hand-off into the winery hitched): one bake per sharpness, shared by vent.js and winery.js, so the winery's
 // first frame doesn't stop for them.
-function keep(bake) {
-  let at = null;
+// Kept while it's at least as sharp (Dec 13): a slow PC's quality stepping down used to rebuild it mid-film, which slowed it more.
+export function keep(bake) {
+  let at = 0;
   let got = null;
-  return (px) => (px === at ? got : ((at = px), (got = bake(px))));
+  return (px) => (at >= px ? got : ((at = px), (got = bake(px))));
 }
 export const bakeStair = keep(stairBake);
 export const bakeStairFront = keep(stairFrontBake);

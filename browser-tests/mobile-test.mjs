@@ -73,7 +73,7 @@ await d.go(BASE + '?room=DA' + stamp);
 await until(d, "globalThis.__arena && __arena.screen()==='pick'");
 await sleep(400);
 await d.shot('m-pick');
-await d.ev('document.querySelector(\'.tile[data-h="5"]\').click()');
+await d.ev('document.querySelector(\'.otile[data-h="5"]\').click()');
 await d.ev("document.getElementById('lock').click()");
 await until(d, "__arena.screen()==='play'");
 await until(d, '__arena.me().g===true');
