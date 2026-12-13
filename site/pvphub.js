@@ -28,7 +28,7 @@ export function setupLine(s, MAPS, LEVELS) {
   return parts.join(' · ');
 }
 
-// deps: { $, MAPS, PVP_MAPS, LEVELS, drawMapThumb, server (http), youName(), randomRoom(), play(sound), setView(view) }
+// deps: { $, MAPS, PVP_LIST, LEVELS, drawMapThumb, server (http), youName(), randomRoom(), play(sound), setView(view) }
 export function createPvpHub(d) {
   const root = d.$('pvp');
   let setup = loadSetup();
@@ -114,7 +114,7 @@ export function createPvpHub(d) {
     if (!mapsBuilt) {
       mapsBuilt = true;
       R('map').replaceChildren(
-        ...[null, ...Array.from({ length: d.PVP_MAPS }, (_, i) => i)].map((m) => {
+        ...[null, ...d.PVP_LIST].map((m) => {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'pvp-map';

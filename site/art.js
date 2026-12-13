@@ -1,6 +1,6 @@
 // The maps: each one's background, platforms and moving hazard. No game rules here.
 // The platforms never move; a wider screen only shows more of the world around them.
-import { BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, ROSE_WINDOW, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
+import { BELL_LOFT, BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, ROSE_WINDOW, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
 import { drawRuneChest } from './runes.js';
 import { babySprite } from './little.js';
 export { babySprite, paintBaby } from './little.js';
@@ -1192,6 +1192,9 @@ export function drawScreens(g, map, hps) {
 // Arena pictures handed in from outside (`setArenaBake`), for maps whose art can't be imported here.
 const BAKES = {};
 export const setArenaBake = (map, fn) => (BAKES[map] = fn);
+// A map whose bake leaves its live pieces out (The Bell Loft's bell, headstock and web) hands in a still of them for its thumbnail.
+const THUMBS = {};
+export const setArenaThumb = (map, fn) => (THUMBS[map] = fn);
 export function bakeArena(view, q, map = 0, bare = false) {
   split = null;
   const c = document.createElement('canvas');
@@ -1265,6 +1268,12 @@ export function bakeArena(view, q, map = 0, bare = false) {
     // Area 10, Bourbon's Hall (Nov 26): Area 9's last hall, its floor torn up into the Grove's floors over a dark drop (mosshall.js,
     // handed in by client.js: importing it here closed an import loop through rootwater.js).
     BAKES[map](g, view, left, top, wide, tall, bare);
+  } else if (map === BELL_LOFT && BAKES[map]) {
+    // Tether's PvP map, The Bell Loft in 2.5D (Dec 14): Greenwood's floors in her burnt bell tower (belloft.js, handed in by client.js).
+    BAKES[map](g, view, left, top, wide, tall, bare);
+  } else if (map !== 7 && BAKES[map]) {
+    // Dec 13: a map whose whole picture is handed in (Seedea's Tide Steps, tidesteps.js; Dec 14, Vesper's Rose Window, rosewindow.js).
+    BAKES[map](g, view, left, top, wide, tall, bare);
   } else if (map === 7) {
     dawnBackdrop(g, view, r, left, top, wide, tall, view.l + view.w * SUN_ACROSS);
     ridgeCliffs(g, r, left, wide);
@@ -1272,9 +1281,6 @@ export function bakeArena(view, q, map = 0, bare = false) {
     rockTower(g, platforms[4], r, 0.7);
     rockTower(g, platforms[0], r, 1);
     for (const pl of platforms) rockLedge(g, pl, r);
-  } else if (BAKES[map]) {
-    // Maps whose whole picture lives in its own file, handed in by client.js (Dec 14: Vesper's Rose Window, rosewindow.js).
-    BAKES[map](g, view, left, top, wide, tall, bare);
   } else {
     forgeBackdrop(g, view, r, left, top, wide, tall, platforms);
     for (const pl of platforms) platform(g, pl, r);
@@ -1293,6 +1299,13 @@ export function drawMapThumb(canvas, map) {
   g.drawImage(bakeArena(view, Math.min(1, q * 2), map), (canvas.width - (view.w + SHAKE_ROOM * 2) * q) / 2, canvas.height - (view.h + SHAKE_ROOM * 2) * q, (view.w + SHAKE_ROOM * 2) * q, (view.h + SHAKE_ROOM * 2) * q);
   g.fillStyle = HAZARD_THUMB[map];
   g.fillRect(0, (LAVA_Y + SHAKE_ROOM) * q + (canvas.height - (view.h + SHAKE_ROOM * 2) * q), canvas.width, canvas.height);
+  if (THUMBS[map]) {
+    g.save();
+    g.translate((canvas.width - (view.w + SHAKE_ROOM * 2) * q) / 2 + (SHAKE_ROOM - view.l) * q, canvas.height - (view.h + SHAKE_ROOM * 2) * q + (SHAKE_ROOM - view.t) * q);
+    g.scale(q, q);
+    THUMBS[map](g);
+    g.restore();
+  }
   if (MAPS[map].screens) {
     g.save();
     g.translate((canvas.width - (view.w + SHAKE_ROOM * 2) * q) / 2 + (SHAKE_ROOM - view.l) * q, canvas.height - (view.h + SHAKE_ROOM * 2) * q + (SHAKE_ROOM - view.t) * q);
@@ -15603,6 +15616,8 @@ THEMES[SPEAK_MAP] = { ...THEMES[VAULT_MAP] };
 // Area 7's drains (Nov 15): still sewer water, olive and brown, scum on it, drips off the vault (`cave`). Colours mine.
 const SEWER_THEME = { cave: true, calm: 0.5, stops: ['#7d8a5a', '#3c4a2c', '#18200f', '#060904'], rim: '#d6e2b0', crust: 'rgba(200,214,150,.14)', bubble: '#a6b47a', heat: '150,170,90', mote: '#e2e6b0' };
 const SUMMIT_THEME = { clouds: true, fog: true, night: true, stops: ['#b4bfd6', '#6e7a98', '#2e3854', '#0c1222'], rim: '#cdd6e8', crust: 'rgba(255,255,255,.2)', bubble: '#b4bfd6', heat: '70,90,140', mote: '#c8d4ec' };
+// Tether's Bell Loft (Dec 14): the tower's fallen floors burning down to coals under the web, dark crust over orange, warm light up.
+THEMES[BELL_LOFT] = { stops: ['#ff9440', '#d4541c', '#6e200c', '#240a04'], rim: '#ffd8a0', crust: 'rgba(20,10,6,.72)', bubble: '#ffb060', heat: '255,120,40', mote: '#ffb060' };
 const HAZARD_THUMB = THEMES.map((theme) => theme.stops[1]);
 // Dec 5 (Adrian: "a grinder!"): William's fight has no molten pit; the grinder bed under the floors is workbench.js's, live (`pit`:
 // no band, no lava light; cool `heat`, so no warm under-light). Area 18 uses it too (Dec 8); the old iron (`WORK_IRON`) only on the old road.
@@ -15618,6 +15633,9 @@ THEMES[MOSS_HALL] = { pit: true, stops: ['#26302e', '#141c1b', '#080c0c', '#0204
 THEMES[KILL_PIT] = { pit: true, stops: ['#8a7254', '#4e3c2a', '#2a1e14', '#0e0a06'], rim: '#d8c8a8', crust: 'rgba(220,200,160,.1)', bubble: '#a08a6a', heat: '120,100,70', mote: '#e8e0b0' };
 // Area 1's brute (Nov 26): his bridge is Area 1's road, over its night cloud sea.
 THEMES[BRUTE_MAP] = SUMMIT_THEME;
+// Seedea's Tide Steps (Dec 13), by name: the open sea at moonrise under the causeway, a slow swell, moonlight on its rim, pale motes.
+const TIDE_MAP = MAPS.findIndex((m) => m.name === 'The Tide Steps');
+THEMES[TIDE_MAP] = { calm: 0.8, stops: ['#3f8a92', '#1f5562', '#0c2a36', '#041219'], rim: '#dff2f0', crust: 'rgba(230,245,240,.12)', bubble: '#a8d8dc', heat: '90,150,170', mote: '#f4ecc8' };
 // Vesper's Rose Window (Dec 14): no lava or water under it, only the night over the city (rosewindow.js draws all of it).
 THEMES[ROSE_WINDOW] = { pit: true, stops: ['#1e2731', '#111820', '#090c12', '#040506'], rim: '#e9dcc0', crust: 'rgba(233,220,192,.06)', bubble: '#8d8577', heat: '110,110,120', mote: '#e9dcc0' };
 

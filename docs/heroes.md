@@ -129,6 +129,13 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   shading; the lift's column a third as strong, no chevrons, 8 faint bubbles, a muted grey-teal rim; the bubble at 0.6 with a light edge;
   seal, pop and opening bursts cut to a few drops.
 
+- **Dec 13: Seedea's new look and her boss kit's casts** (Adrian: "revamp seedeas looks, make her more elegant ... skill casting
+  animation, physics", then "Looks right" on the design page; the look and every number mine, unseen in play). The ocean princess of the
+  Tide Steps: scallop tiara, pearl earring, floor-length hair on six springs with pearls braided in, a high-low gown with a foam hem and a
+  gold belt (team colour as its ribbon), a sea-silk cape (five springs) and back panel (two), pearl pauldrons, the Tidecaller harpoon
+  slung, the conch on a gold chain; the net bag, tunic and jar retired. Same body, hitbox and Bubble Lift. Casts for her kit (seedea.js
+  `addSeedeaStates`): the conch to her lips, the harpoon struck down, a two-handed sweep. Rated 8.5 on the design page (stills).
+
 - **Shifter and Dextar (Dec 12; Adrian: "a full reconstruction, you may revamp their skill too"; his picks: Shifter stays the jelly
   creature with jumping, landing and dashing all different because he is jelly, keep Shrink; Dextar an assassin and a duelist, look B (a
   high collar, a sword at the hip, no hood), keep Marked Blade; all ten ideas. Every shape, colour and number is mine, unseen):**
@@ -202,6 +209,17 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   swing; VI's crown still reads a little like a helmet from behind, her stones are small at play size; Rime's near sleeve stays blue
   while the storm turns the parka white (the front sprite isn't told `skin`, as Dusk's); the burst's paper reads as square confetti, no
   curled ribbon; the blizzard still keeps its ring of arcs.
+
+- **Dusk's Ink Tide revamp (Dec 14; Adrian's calls, planned on the mockup https://claude.ai/artifact/CjhAPjzDj3dJ3ckdHReTXv):** go dark,
+  black ink, no cyan; one wave only, the air version with a rounded dripping underside instead of a flat bottom; the cast a brush stroke
+  (not the grimoire), still instant; no ink on the hit enemy's eyes; the BLINDED text replaced by an eye with a slash; shadow form all
+  black with white eyes, seeming to float like Calli in the cellar, looks only (her 3 s ghost and its speed unchanged). Rules untouched
+  (sim.js not changed, no Worker deploy). Mine, from the mockup: casts.js's brush move (560 ms, the brush off her back, `drawn`) and
+  `brush` prop; fx.js `drawWave` (veils, dry-brush streaks, a curl sheen, a dashed wet rim, crest drops, drips, rain to the floor below
+  with spots), `inkStroke`, `drawBlindness` (ink blots bleeding in from the edges round a ragged hole, a quarter-size layer scaled up);
+  heroes.js `blindIcon` (a draining ring, pops in); dusk.js's black shadow palette with white lenses, a skin-aware near arm
+  (`skinFront`, sniper.js), the `duskhover` pose, strands and drops under her; client.js's lift (14 px over 0.6 s, a bob, down over the
+  last 0.3 s), a flinch on being blinded. The wave is 140 tall from just above the caster's feet; the hitbox is still sim.js's.
 
 - **Aquilles (Dec 12; Adrian: "a spartan hero, reference Achilles ... intimidating ... full reconstruction"; his picks: closed bronze helm,
   bronze cuirass and cloak, the shield in team colour, looks plus a new feel, the spear no longer a gun):** aquilles.js on the Sniper's body,

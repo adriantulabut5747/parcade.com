@@ -9,7 +9,7 @@
 // with the skirt a real A-line over the legs (it was a tube round each thigh), folds and light on the coat, sleeves, skirt and hair, and
 // the coat's tails and the hanging ink drops on springs (springs.js): the tails trail on a run, lift in the air and slap down on a landing,
 // the drops lag and swing past when she stops. Live in a fight (`duskUnder`); portraits and films draw them still (`STAMP`).
-import { O, SCARF, SCARF_DARK, WARM, WARMC, TAU, INK, clamp, lerp, add, inked, limb, hand, shoe, tube, headPath, drawFace, torsoPath, angOf, stampSniper, sniperBody } from './sniper.js';
+import { O, STATES, SCARF, SCARF_DARK, WARM, WARMC, TAU, INK, clamp, lerp, add, stand, inked, limb, hand, shoe, tube, headPath, drawFace, torsoPath, angOf, stampSniper, sniperBody } from './sniper.js';
 import { swayer } from './springs.js';
 
 export const BUFF = 1.08;
@@ -35,11 +35,13 @@ const grad = (g, x0, y0, x1, y1, ...cs) => {
 };
 // Normal and shadow (`skin`) colours.
 const LOOK = {
-  false: { coat: ['#3a4766', '#1c2338', '#0c101c'], far: '#161c2c', skirt: '#1e2334', hair: ['#3e4558', '#16191f', '#050608'], shine: 'rgba(170,190,220,.6)', skin: ['#f8f0ea', '#e8dad4', '#b9a3a0'], collar: '#ece4d4', trim: '#ffd35c', book: '#4a2a1c' },
-  true: { coat: ['#191c26', '#0b0d13', '#030407'], far: '#08090e', skirt: '#08090e', hair: ['#14161c', '#08090c', '#020203'], shine: 'rgba(120,140,170,.25)', skin: ['#3a3f4c', '#2a2e38', '#171a21'], collar: '#20232c', trim: '#3a3f4c', book: '#14100e' },
+  false: { coat: ['#3a4766', '#1c2338', '#0c101c'], far: '#161c2c', skirt: '#1e2334', hair: ['#3e4558', '#16191f', '#050608'], shine: 'rgba(170,190,220,.6)', skin: ['#f8f0ea', '#e8dad4', '#b9a3a0'], collar: '#ece4d4', trim: '#ffd35c', book: '#4a2a1c', brush: ['#d9bb7c', '#8a6a34'], sleeve: '#232b42', cuff: '#d8ccb4', sole: '#4a3018' },
+  // Dec 14 (Adrian's revamp, "go dark, black, ink"): the shadow is plain black ink now, the navy and blue lights gone.
+  true: { coat: ['#121317', '#0a0b0e', '#030304'], far: '#07080a', skirt: '#07080a', hair: ['#111216', '#08090b', '#020203'], shine: 'rgba(150,150,160,.16)', skin: ['#1c1d22', '#141519', '#0b0c0f'], collar: '#16171b', trim: '#26272c', book: '#0e0d0c', brush: ['#2a2b30', '#111215'], sleeve: '#0d0e11', cuff: '#1a1b1f', sole: '#121112' },
 };
 const FRAME = '#4a1f1c';
-const GLOW = '#d7f4ff';
+// The shadow's lenses: plain white, as Calli's in the cellar (Dec 14, no cyan).
+const GLOW = '#f6f5f1';
 const INKY = '#0a0d1a';
 // Set on first draw: O isn't there yet when this file loads (the import cycle).
 let ARM_W, LEG_W, HAND;
@@ -48,6 +50,7 @@ const init = () => {
   ARM_W = O.limbW + 0.5;
   LEG_W = O.limbW + 0.6;
   HAND = O.handR * 1.04;
+  STATES.duskhover = [HOVER_N, hoverPose];
 };
 let STAMP = false;
 
@@ -101,7 +104,10 @@ function glasses(g, face, look, dark) {
     lens(x, w);
     g.fillStyle = dark ? GLOW : 'rgba(205,225,245,.14)';
     g.fill();
-    if (dark) ell(g, 'rgba(215,244,255,.14)', x, cy, w + 1, h + 0.8);
+    if (dark) {
+      ell(g, 'rgba(255,255,255,.07)', x, cy, w + 2.6, h + 2.2);
+      ell(g, 'rgba(255,255,255,.16)', x, cy, w + 1, h + 0.8);
+    }
     if (glare) {
       g.save();
       g.beginPath();
@@ -199,7 +205,7 @@ function duskHead(g, face, blink, look, skin) {
     g.quadraticCurveTo(cx * rx, cy * ry, x1 * rx, y1 * ry);
   }
   g.stroke();
-  g.strokeStyle = skin ? 'rgba(120,140,170,.18)' : 'rgba(170,190,220,.32)';
+  g.strokeStyle = skin ? 'rgba(150,150,160,.14)' : 'rgba(170,190,220,.32)';
   g.lineWidth = 0.9;
   g.beginPath();
   g.moveTo(-rx * 1.0, ry * 0.1);
@@ -270,21 +276,24 @@ function duskTorso(g, P, r, look, C) {
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
   // The calligraphy brush slung across her back: the tuft below her back hip, the handle up past the far shoulder with a gold cord.
-  g.save();
-  g.translate(-O.bot + 0.5, -T * 0.4);
-  g.rotate(-0.55);
-  inked(g, grad(g, -1.2, 0, 1.2, 0, '#d9bb7c', '#8a6a34'), () => g.roundRect(-1.2, -16, 2.4, 22, 1), 0.9);
-  for (const y of [-11, -4]) line(g, 'rgba(70,46,20,.7)', 0.7, -1.1, y, 1.1, y);
-  inked(g, C.trim, () => g.roundRect(-1.6, 5, 3.2, 1.6, 0.5), 0.7);
-  inked(g, INKY, () => {
-    g.moveTo(-2, 6.6);
-    g.quadraticCurveTo(-2.6, 11, 0, 15);
-    g.quadraticCurveTo(2.6, 11, 2, 6.6);
-    g.closePath();
-  }, 0.9);
-  line(g, 'rgba(160,190,255,.35)', 0.6, -0.8, 8, -0.4, 12);
-  line(g, C.trim, 0.9, 0, -16, -2.4, -18.5);
-  g.restore();
+  // Off her back while it's in her hand (Ink Tide's cast, casts.js `drawn`).
+  if (!P.drawn) {
+    g.save();
+    g.translate(-O.bot + 0.5, -T * 0.4);
+    g.rotate(-0.55);
+    inked(g, grad(g, -1.2, 0, 1.2, 0, ...C.brush), () => g.roundRect(-1.2, -16, 2.4, 22, 1), 0.9);
+    for (const y of [-11, -4]) line(g, 'rgba(70,46,20,.7)', 0.7, -1.1, y, 1.1, y);
+    inked(g, C.trim, () => g.roundRect(-1.6, 5, 3.2, 1.6, 0.5), 0.7);
+    inked(g, INKY, () => {
+      g.moveTo(-2, 6.6);
+      g.quadraticCurveTo(-2.6, 11, 0, 15);
+      g.quadraticCurveTo(2.6, 11, 2, 6.6);
+      g.closePath();
+    }, 0.9);
+    line(g, 'rgba(236,230,218,.3)', 0.6, -0.8, 8, -0.4, 12);
+    line(g, C.trim, 0.9, 0, -16, -2.4, -18.5);
+    g.restore();
+  }
   // The coat.
   g.beginPath();
   torsoPath(g);
@@ -383,7 +392,7 @@ function duskLeg(g, P, r, i, C) {
   limb(g, LEG_W, [r.hips[i], L.j, L.e], near);
   // A soft sheen down the near stocking.
   if (near) line(g, 'rgba(150,170,220,.22)', 0.7, lerp(L.j[0], L.e[0], 0.12) + 0.9, lerp(L.j[1], L.e[1], 0.12), lerp(L.j[0], L.e[0], 0.72) + 0.9, lerp(L.j[1], L.e[1], 0.72));
-  shoe(g, L.e, P.feet[i].ang || 0, near);
+  shoe(g, L.e, P.feet[i].ang || 0, near, C.sole);
 }
 // The dark skirt over both legs to just over the knee: an A-line from the waist, its hem following the knees, pleats down it.
 function skirt(g, P, r, C) {
@@ -439,12 +448,14 @@ function crease(g, L) {
   const c = [lerp(L.j[0], L.e[0], 0.12), lerp(L.j[1], L.e[1], 0.12)];
   line(g, 'rgba(0,0,0,.4)', 0.55, c[0] - Math.cos(a) * 1.6, c[1] - Math.sin(a) * 1.6, c[0] + Math.cos(a) * 1.2, c[1] + Math.sin(a) * 1.2);
 }
-// The near arm: the coat sleeve to the wrist and a cream cuff (the front sprite isn't told about `skin`, so its sleeve is the dark one).
-function duskFront(g, r, shape) {
+// The near arm: the coat sleeve to the wrist and a cream cuff. Dec 14: the front sprite is told about `skin` now (C.skinFront), so the
+// shadow's arm is black ink too.
+function duskFront(g, r, shape, P, skin) {
+  const C = LOOK[!!skin];
   limb(g, ARM_W, [r.nS, r.nearArm.j, r.nearArm.e], true);
-  tube(g, r.nS, r.nearArm.j, 5, '#232b42', 2.4);
-  band(g, r.nearArm, 0.5, 0.86, ARM_W, '#232b42');
-  band(g, r.nearArm, 0.86, 0.95, ARM_W, '#d8ccb4');
+  tube(g, r.nS, r.nearArm.j, 5, C.sleeve, 2.4);
+  band(g, r.nearArm, 0.5, 0.86, ARM_W, C.sleeve);
+  band(g, r.nearArm, 0.86, 0.95, ARM_W, C.cuff);
   crease(g, r.nearArm);
   hand(g, r.nearArm.e, HAND, shape, angOf(r.nearArm.j, r.nearArm.e), true);
 }
@@ -462,12 +473,73 @@ function duskUnder(g, P, r, o, dx) {
   const f = o.f || 1;
   g.save();
   g.translate(dx, 0);
+  if (o.float) hoverUnder(g, o);
   drops(g, r, (o.t ?? 0) / 1000, [(S.s[2] * f) / BUFF, S.s[3] / BUFF], o.skin);
   coatTails(g, P, r, LOOK[!!o.skin], S.s[0], S.s[1]);
   g.restore();
 }
 
-const DUSK_C = { id: 'du', back: duskBack, front: duskFront, head: duskHead, under: duskUnder };
+// ---------- Shadow form (Dec 14, Adrian's revamp: looks only) ----------
+// Like Calli in the winery cellar (calliink.js): while her ink holds (the 3 s ghost) she seems to float. client.js lifts her body by
+// `o.lift` and sets `o.float`; the rules don't change, so she runs, jumps and is hit where she always was. Here: the hover pose (her
+// boots hang toes down, her head tilts at whoever she's watching and back, a slow drift in the arms), and under her the floor's dark
+// spot and ink strands off her heels, a drop letting go now and then.
+const HOVER_N = 16;
+function hoverPose(i) {
+  const u = (i / HOVER_N) * TAU;
+  const P = stand(0.5 + 0.5 * Math.sin(u));
+  P.feet = [{ x: 3, y: 0, ang: 0.6, st: false }, { x: -2.5, y: -0.6, ang: 0.5, st: false }];
+  P.tilt = 0.06 + 0.07 * Math.sin(u);
+  P.lean = 0.03;
+  P.arms = [P.arms[0], [-0.2 + 0.1 * Math.sin(u + 1), 0.84]];
+  P.hy += 0.6 * Math.sin(u);
+  P.air = true;
+  return P;
+}
+function duskState(o, L, n) {
+  if (!o.float || o.dash || o.cast || o.netted || (o.hitAgo ?? 1e9) < 480) return null;
+  return n('duskhover', (o.t ?? 0) / 2600);
+}
+// The floor under her and the strands, behind her body. lift is in world units, the body here is BUFF times the Sniper's.
+function hoverUnder(g, o) {
+  const lift = (o.lift || 0) / BUFF;
+  const k = clamp(lift / 10, 0, 1);
+  if (k <= 0.02) return;
+  const t = o.t ?? 0;
+  if (o.ground !== false) {
+    g.fillStyle = `rgba(0,0,0,${0.32 * k})`;
+    g.beginPath();
+    g.ellipse(0.5, lift + 0.6, 9 - k * 2, 2.2, 0, 0, TAU);
+    g.fill();
+  }
+  g.lineCap = 'round';
+  for (const [ox, len0, ph] of [[-5.5, 6.5, 0], [-1.5, 9, 1.7], [3, 5.5, 3.1]]) {
+    const cyc = ((t + ph * 300) % 1400) / 1400;
+    const len = len0 * k * (0.4 + cyc);
+    const x0 = ox + Math.sin(t / 400 + ph) * 0.6;
+    const y0 = -1;
+    g.strokeStyle = '#050506';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(x0 + Math.sin(t / 300 + ph) * 1.1, y0 + len * 0.6, x0, y0 + len);
+    g.stroke();
+    g.fillStyle = '#050506';
+    g.beginPath();
+    g.arc(x0, y0 + len + 0.5, 0.9, 0, TAU);
+    g.fill();
+    // A drop let go, falling to the floor.
+    if (cyc > 0.85 && o.ground !== false) {
+      const fall = (cyc - 0.85) / 0.15;
+      const fy = lerp(y0 + len, lift, fall * fall);
+      g.beginPath();
+      g.ellipse(x0, fy, 0.6, 1.1, 0, 0, TAU);
+      g.fill();
+    }
+  }
+}
+
+const DUSK_C = { id: 'du', back: duskBack, front: duskFront, head: duskHead, under: duskUnder, state: duskState, skinFront: true };
 // In a fight, stamped from sprites like the Sniper, BUFF times his size. look: { color, warm }.
 export function stampDusk(g, o, look, gun) {
   init();

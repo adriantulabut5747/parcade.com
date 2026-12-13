@@ -48,7 +48,7 @@ import { createLastPlate, drawHallExit, warmLastPlate } from './lastplate.js';
 // Area 1's brute (Nov 26): his entrance and his fall, his fight's settings, where his bridge is on the road.
 import { BRUTE_NAME, createFaceOff, createRocket, drawSearching } from './brutefilm.js';
 import { RADIO_AT } from './powder.js';
-import { BRUTE_DX, BRUTE_FIGHT, DROP_ROAD, DRAIN_ROAD } from './campaign.js';
+import { BRUTE_DX, BRUTE_FIGHT, DROP_ROAD, DRAIN_ROAD, SEEDEA_FIGHT } from './campaign.js';
 import * as Drain from './olddrain.js';
 import { GAP as DR_GAP, HEAD as DR_HEAD } from './drainmap.js';
 import { GUARD_BULGE, GUARD_FOLD, GUARD_H, GUARD_LIFE } from './sim.js';
@@ -87,7 +87,8 @@ const SPEAK_MAP = MAPS.findIndex((m) => m.name === 'The Speakeasy');
 import { createTeaOpen, teaEntrance } from './tea.js';
 import { RIG_MAP } from './rig.js';
 import { rigSun } from './rigart.js';
-import { VOW_CLIMB, KEN_RISE, KILL_PIT, MOSS_HALL, ROSE_WINDOW, H as SIM_H } from './sim.js';
+import { VOW_CLIMB, KEN_RISE, KILL_PIT, MOSS_HALL, PVP_LIST, TIDE_STEPS, UNDER_WARN, JET_WARN, BREAK_WARN, TIDE_RISE, ROSE_WINDOW, H as SIM_H } from './sim.js';
+import * as Tide from './tidesteps.js';
 // The event under the shop (Dec 14): Vesper, the Moth Queen, on the Rose Window (vesper.js her fight, rosewindow.js the arena,
 // vesperart.js her).
 import * as Rose from './rosewindow.js';
@@ -99,6 +100,8 @@ import * as Fish from './fishery.js';
 import { HALL_AT, HALL_SEAM, SEAM as SUNK_DRAINS } from './sunkmap.js';
 import { CAVE_X, DECK, LIFTS } from './mossmap.js';
 Art.setArenaBake(MOSS_HALL, Hall.bakeMossHall);
+// Seedea's sea palace (Dec 13, tidesteps.js).
+Art.setArenaBake(TIDE_STEPS, Tide.bakeTideSteps);
 // Rods' fight, the Fishery (Nov 28, fishery.js): its boats float on his flood (`bt`), drawn where the view's snapshots have them, or where
 // his entrance has them (`fishYs`) while it plays.
 const FISH_MAP = MAPS.findIndex((m) => m.name === 'Harry’s Grotto');
@@ -112,6 +115,10 @@ import * as Bench from './workbench.js';
 import { listenHome, noteBench } from './williamsound.js';
 import * as Bay from './longbay.js';
 Art.setArenaBake(Bench.WORK_MAP, Bench.bakeWorkbench);
+// Tether's PvP map, The Bell Loft in 2.5D (Dec 14, belloft.js): Greenwood's floors in her burnt bell tower, a web over the coals.
+import * as Loft from './belloft.js';
+Art.setArenaBake(Loft.LOFT_MAP, Loft.bakeBellLoft);
+Art.setArenaThumb(Loft.LOFT_MAP, Loft.drawLoftStill);
 import * as Eaves from './eaves.js';
 Art.setEavesArt(Eaves);
 // Area 14's Shade stretch: [x, floor y, width] (campaign.js HOOK_ROAD's floors past `shade.from`), each 70+ from drownway.js's
@@ -170,7 +177,7 @@ import { setPack, setRig } from './sniper.js';
 import { BANDS as CLUB_BANDS, FLOOR as CLUB_FLOOR, BLAST_AT } from './club.js';
 import { createTrail } from './trail.js';
 import { GEAR, chainIcon, gearIcon, installGear, lockIcon } from './gear.js';
-import { tuneSteps, BIKE_STEPS, BLIND_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
+import { tuneSteps, BIKE_STEPS, BLIND_STEPS, GHOST_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
 import { BUBBLE_STEPS, FREEZE_STEPS } from './sim.js';
 import { levelsOpen, openLevels } from './levels.js';
 // Last, so it can't change the order the art and film modules load in (it reaches scene.js and mech.js).
@@ -252,10 +259,11 @@ HEROES[MAFIA] = { name: 'Big Juno', full: 'Big Juno', tone: 'juno', skill: 'Frag
 // A stop's boss who isn't one of the heroes (The Boss, Area 2) reads as BOSS_INFO.
 // MAFIA's slot is Big Juno's grenades in the bag; a stop with MAFIA as its boss is The Boss.
 const heroOf = (h) => (h !== MAFIA && HEROES[h]) || BOSS_INFO;
-// Every map, the campaign's too (Adrian, Nov 29: for fights with a friend). Random still picks only the first PVP_MAPS.
+// Every map, the campaign's too (Adrian, Nov 29: for fights with a friend). Random picks only from PVP_LIST (the first five and The Bell Loft).
 // Not an event's arena (Dec 14: Vesper's Rose Window is hers alone).
 const MAP_CARDS = [null, ...MAPS.map((_, i) => i).filter((i) => !MAPS[i].event)];
 const MAP_BLURB = ['Lava under a black iron forge', 'A huge forest and a poison swamp', 'A golden temple and quicksand', 'VI’s home: floating islands over the void', 'Paper screens, secret doors, moonlit water'];
+MAP_BLURB[Loft.LOFT_MAP] = 'Tether’s burnt bell tower: a web over the coals';
 // Kalpe is red in the Campaign (Adrian, Nov 13); his men keep his side's blue, so they don't read as The Boss's red men.
 // Area 1's tower men (ids past the six colours) wear the guards' colour.
 const heroColor = (p) => (run && p.hero === NINJA && !p.kind ? KALPE_RED : COLORS[p.kind === 'guard' || p.kind === 'club' || p.blade || p.tower ? 1 : p.id]);
@@ -581,6 +589,7 @@ function syncMap(map) {
   Fx.setFxMap(map, !!run?.road);
   if (map === currentMap) return;
   currentMap = map;
+  if (map === Loft.LOFT_MAP) Loft.resetLoft();
   useMap(map);
   if (run?.road) usePlatforms(run.road.platforms);
   Art.setArtMap(map);
@@ -946,6 +955,8 @@ function between(from, to, mix) {
 }
 
 const heroLook = {};
+// Dusk's float, by player: when her shadow began and its steps left last frame.
+const duskFloat = new Map();
 // When each player was last hit, and where, for the Sniper's flinch and flash.
 const lastHit = new Map();
 // When a shot last glanced off each player's respawn ward (drawWard's white flash).
@@ -995,7 +1006,8 @@ function heroFrame(p, x, y, now, snap) {
   const cast = lastCast.get(p.id);
   if (cast) cast.u = (now - cast.at) / Casts.castMs(cast.g);
   if (p.sp > 0) Fx.speedTrail(x, y, p.vx, '#ffd92e');
-  if (p.gh > 0) Fx.speedTrail(x, y, p.vx, '#7fe0ff');
+  // Dusk's shadow leaves black ink behind her now (Dec 14, no cyan).
+  if (p.gh > 0) Fx.speedTrail(x, y, p.vx, '#0b0b0d');
   if (p.bk > 0) Fx.speedTrail(x, y + 26, p.vx, '#c6ccd6');
   // One reused object: this runs for every hero on every frame.
   const o = heroLook;
@@ -1007,6 +1019,21 @@ function heroFrame(p, x, y, now, snap) {
   o.f = p.f;
   o.vx = p.vx;
   o.ground = p.g;
+  // Dusk's shadow form (Dec 14, Adrian: "looks only"; like Calli in the winery cellar): for her 3 s ghost she seems to float, lifting
+  // off over 0.6 s, bobbing, settling back over the last 0.3 s. Only the drawing moves: the rules, her hitbox and where she lands don't.
+  o.float = false;
+  o.lift = 0;
+  if (p.hero === DUSK && p.gh > 0) {
+    let e = duskFloat.get(p.id);
+    if (!e || p.gh > e.gh) duskFloat.set(p.id, (e = { at: now - ((GHOST_STEPS - p.gh) * 1000) / STEPS_PER_SEC, gh: p.gh }));
+    e.gh = p.gh;
+    const s = now - e.at;
+    const end = (GHOST_STEPS * 1000) / STEPS_PER_SEC - s;
+    const k = (1 - (1 - Math.min(1, s / 600)) ** 3) * Math.min(1, Math.max(0, end / 300));
+    o.lift = k * (14 + Math.sin(s / 520) * 2.2);
+    o.float = o.lift > 3;
+    o.y = y - o.lift;
+  } else if (p.hero === DUSK) duskFloat.delete(p.id);
   o.t = now + p.id * 300;
   o.gun = p.gun;
   o.netted = p.n > 0 || p.jw > 0;
@@ -1088,6 +1115,16 @@ function heroFrame(p, x, y, now, snap) {
     if (m?.kind === 'log') o.kit = { k: 'cut', u: m.t / TLOG_CUT };
     else if (m?.kind === 'ride' || m?.kind === 'hawk') o.kit = { k: 'line', u: 0 };
     else if (m) o.kit = { k: 'seal', u: m.t / (m.kind === 'sub' ? SUB_SEAL : SINK_DOWN) };
+  } else if (p.hero === SEEDEA) {
+    // Seedea's boss kit (seedea.js, Dec 13): the Tide Shell to her lips for the Undertow's call and the whole Spring Tide, the Tidecaller
+    // struck down on the stone for the Blowholes, both arms swept up and over for the Breaker.
+    const uw = snap.uw?.find((r) => r.o === p.id && r.t < UNDER_WARN);
+    const jh = snap.jh?.find((r) => r.o === p.id && r.t < JET_WARN);
+    const bw = snap.bw?.find((r) => r.o === p.id && r.t < BREAK_WARN + 8);
+    if (snap.tx?.o === p.id) o.kit = { k: 'tide', u: snap.tx.t < TIDE_RISE ? snap.tx.t / TIDE_RISE : 1 };
+    else if (uw) o.kit = { k: 'under', u: uw.t / UNDER_WARN };
+    else if (jh) o.kit = { k: 'blow', u: jh.t / JET_WARN };
+    else if (bw) o.kit = { k: 'brk', u: Math.min(1, bw.t / BREAK_WARN) };
   } else if (p.hero === MAE) {
     // Mae's Lantern Fall (mae.js): the hand flicked up at the sky while the lanterns are let down.
     const la = snap.la?.find((r) => r.o === p.id && r.t < LANTERN_WARN);
@@ -1113,7 +1150,8 @@ function heroFrame(p, x, y, now, snap) {
   // The Sprinter's coil drains as Overdrive runs out, and his arc gun's coils show his shots left (sprinter.js, heroes.js).
   o.od = p.sp > 0 ? Math.min(1, p.sp / SPEED_STEPS) : 0;
   o.ammo = p.ammo;
-  o.blind = p.bl > 0;
+  // The blind's share left, 1 to 0: its slashed-eye icon drains with it (heroes.js `blindIcon`).
+  o.blind = p.bl > 0 ? Math.min(1, p.bl / (p.bn || BLIND_STEPS)) : 0;
   o.small = p.sm > 0;
   o.giant = p.gi > 0;
   o.shield = p.sh;
@@ -1123,7 +1161,7 @@ function heroFrame(p, x, y, now, snap) {
   o.golden = p.gb > 0;
   o.spin = p.sw > 0 ? p.sw / SPIN_STEPS : 0;
   // Only you can see yourself while you're invisible.
-  o.alpha = p.iv > 0 ? 0.42 : p.i > 0 && !(p.ds > 0) && !p.gl ? (warded(p) ? 0.75 : Math.floor(now / 80) % 2 ? 0.4 : 1) : p.sc > 0 && p.gun === SNIPER_GUN ? 0.4 : p.gh > 0 ? 0.6 : 1;
+  o.alpha = p.iv > 0 ? 0.42 : p.i > 0 && !(p.ds > 0) && !p.gl ? (warded(p) ? 0.75 : Math.floor(now / 80) % 2 ? 0.4 : 1) : p.sc > 0 && p.gun === SNIPER_GUN ? 0.4 : p.gh > 0 ? (p.hero === DUSK ? 1 : 0.6) : 1;
   o.flash = isMe ? flash : 0;
   o.flashGun = flashGun;
   o.cast = cast && cast.u < 1 ? cast : null;
@@ -1160,7 +1198,7 @@ function heroFrame(p, x, y, now, snap) {
   if (run?.road?.root && [snap.camp?.rw?.cp, snap.camp?.rw?.cq, ...(snap.camp?.rw?.cg ?? [])].some((c) => c && c[2] === 4 && c[9] && c[5] === p.id)) return;
   // Area 3: a soft shadow under whoever stands on its ground (Nov 15).
   // Area 4's hollow too (Nov 15), in its fight, and Area 6's cave.
-  if ((run?.road?.meadow || run?.road?.sewer || run?.road?.mine || run?.road?.snow || run?.road?.bank || run?.road?.larch || run?.road?.root || run?.road?.pit || run?.road?.hunt || run?.road?.store || run?.road?.drive || run?.road?.drain || ((currentMap === HOLLOW || currentMap === GROVE || currentMap === SPEAK_MAP || currentMap === KEN_RISE || currentMap === KILL_PIT || currentMap === MOSS_HALL || currentMap === BRUTE_MAP || currentMap === FISH_MAP || (currentMap === Bay.BAY_MAP && !p.mech)) && !run?.road)) && p.g) Art.drawFootShadow(ctx, x, y);
+  if ((run?.road?.meadow || run?.road?.sewer || run?.road?.mine || run?.road?.snow || run?.road?.bank || run?.road?.larch || run?.road?.root || run?.road?.pit || run?.road?.hunt || run?.road?.store || run?.road?.drive || run?.road?.drain || ((currentMap === HOLLOW || currentMap === GROVE || currentMap === SPEAK_MAP || currentMap === KEN_RISE || currentMap === KILL_PIT || currentMap === MOSS_HALL || currentMap === TIDE_STEPS || currentMap === BRUTE_MAP || currentMap === FISH_MAP || (currentMap === Bay.BAY_MAP && !p.mech)) && !run?.road)) && p.g) Art.drawFootShadow(ctx, x, y);
   // Area 1's snow: the two at the fire splitting and carrying wood until they see you (clubfolk.js).
   if (p.bz && run?.road) {
     drawWoodGuard(ctx, p, x, y, now, o.color, BUSY_STOOP);
@@ -1400,6 +1438,8 @@ function drawMatch(now) {
       noteCast(q.f, now);
       if (q.f.k === 'maethrow') maeThrows.set(q.f.id, now);
       if (q.f.k === 'hit' || q.f.k === 'hitbig') lastHit.set(q.f.id, { at: now, x: q.f.x });
+      // Struck by Dusk's ink (Dec 14): a flinch, without a hit's white flash.
+      if (q.f.k === 'blinded') lastHit.set(q.f.id, { at: now - 70, x: q.f.x });
       if (q.f.k === 'ward') lastWard.set(q.f.id, now);
       if (q.f.k === 'zipped') zippedAt.set(q.f.id, now);
       // Gunfire in Emman's hollow sends the crows up and the rabbit down its hole.
@@ -1492,6 +1532,12 @@ function drawMatch(now) {
   // Mae's lantern fire burns on the boards under everyone's feet.
   for (const f of b.fe ?? []) Fx.drawFire(ctx, f, now, mix);
   for (const k of b.camp?.kb ?? []) drawDowned(k);
+  // Seedea's fight (Dec 13): Spring Tide's sea, the Undertow, the Breaker, the Blowholes' jets, all behind the fighters so you see who goes
+  // with the water (tidesteps.js). Only sent while something is out.
+  if (b.tx) Tide.drawTide(ctx, b.tx, mix, now);
+  for (const u of b.uw ?? []) Tide.drawUndertow(ctx, u, now, mix);
+  for (const w of b.bw ?? []) Tide.drawBreaker(ctx, w, now, mix);
+  for (const j of b.jh ?? []) Tide.drawBlows(ctx, j, now, mix);
   for (const pb of b.p) {
     // Shade shows, faint, through each wind-up of her kit (`wu`), hidden or not.
     // Kalpe out of sight in his kit (`hid`) is not drawn at all.
@@ -1604,6 +1650,8 @@ function drawMatch(now) {
     // Her Procession's figures (one of them is her).
     Shroud.drawProcession(ctx, now);
   }
+  // Tether's Bell Loft (Dec 14): a knockout tolls the bell, the web takes landings and drops, pigeons go up as a round starts.
+  if (currentMap === Loft.LOFT_MAP && !run?.road) Loft.note(b, a, mix, now, Fx.positionOf);
   snuffs = b.sf ? { d: b.sf[0], mix, a, b } : null;
   // William's fight (Dec 9): his kit drives his song's layers, his turret's lock beep (williamsound.js).
   if (currentMap === Bench.WORK_MAP && !run?.road) noteBench(b, myId);
@@ -3330,12 +3378,16 @@ function drawWorld(now) {
     if (currentMap === KEN_RISE && !ent?.ownWorld?.(cn)) Rise.drawRiseLive(ctx, now);
     // Area 8, the Kill Pit: the fire, the lanterns, the sapling over the left lip (killpit.js).
     if (currentMap === KILL_PIT && !run?.pitRoad) Pit.drawPitLive(ctx, now);
+    // Seedea's Tide Steps (Dec 13): the urns' water, the lanterns, the moon's path (tidesteps.js).
+    if (currentMap === TIDE_STEPS && !road) Tide.drawTideLive(ctx, now);
     // The event's Rose Window: the night over the stone, her lanterns, her light bridges (rosewindow.js).
     if (currentMap === ROSE_WINDOW) Rose.drawRoseLive(ctx, view, now, snaps.at(-1)?.camp);
     // Rods' fight: the boats (settled, afloat, or where his entrance has them), the piles in front of them, the lamps' flames.
     if (currentMap === FISH_MAP && !road) Fish.drawFisheryLive(ctx, view, now, fishYs(now, ent, cn), fishFloods(now));
     // Shade's fight: the near shrouds, the dents, grit and smoke, the hall's front arch (shroud.js).
     if (currentMap === Shroud.HUSH_MAP && !road) Shroud.drawShroudLive(ctx, view, now);
+    // Tether's Bell Loft: embers, the bell on its headstock, the cocoons, the web, dust off a toll, the pigeons (belloft.js).
+    if (currentMap === Loft.LOFT_MAP && !road) Loft.drawLoftLive(ctx, view, now);
   }
   if (run?.stop?.climb && !run.settled) drawClimbPic();
   ent?.back?.(ctx, cn);
@@ -3365,6 +3417,8 @@ function drawWorld(now) {
   // her Snuff's dark. Off anywhere else (Area 16's road is on her map too).
   if (currentMap === Shroud.HUSH_MAP && !road && snaps.length) Shroud.drawShroudOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   else Shroud.off();
+  // The Bell Loft's moonlight, coal glow and Tether's lamp over everyone, then the near embers and silk.
+  if (currentMap === Loft.LOFT_MAP && !road && snaps.length) Loft.drawLoftOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   if (snuffs) Fx.drawSnuff(ctx, snuffs.d, snuffs.mix, snuffs.b, snuffs.a, myId);
   // Mech William's knockout film: the steam filling the screen, and the movie bars.
   const wreckCamp = mechOn() && snaps[snaps.length - 1]?.camp;
@@ -4930,7 +4984,7 @@ const pvpHub = campaignPage
   ? createPvpHub({
       $,
       MAPS,
-      PVP_MAPS: MAP_BLURB.length,
+      PVP_LIST,
       MAP_BLURB,
       LEVELS,
       drawMapThumb: Art.drawMapThumb,
@@ -5152,7 +5206,9 @@ function startStop(i, part = 0, retry = false) {
   stopAttract();
   // Area 1's brute (Nov 26): `part` 'brute' is his fight, inside Area 1 between its two halves (campaign.js BRUTE_FIGHT).
   const brute = part === 'brute';
-  const stop = brute ? { ...STOPS[i], ...BRUTE_FIGHT, kind: 'fight', road: undefined } : STOPS[i];
+  // Seedea's test fight (Dec 13): `part` 'seedea', over Ken's stop (a plain fight, no road), nothing saved (campaign.js SEEDEA_FIGHT).
+  const seedea = part === 'seedea';
+  const stop = brute ? { ...STOPS[i], ...BRUTE_FIGHT, kind: 'fight', road: undefined } : seedea ? { ...STOPS[i], ...SEEDEA_FIGHT, kind: 'fight', road: undefined } : STOPS[i];
   // Area 2 (the hotel): its films and the winery, no road (Nov 28). Area 3: through the wall (lastcall.js), then part 1, The Boss.
   if (stop.hotel && !part) return playHotel(i);
   // Back from a GPU reset at the winery (Dec 13): its top floor, not the War Room again.
@@ -5195,7 +5251,7 @@ function startStop(i, part = 0, retry = false) {
   Snow.setTower(null);
   // The depot's cat back on its crate (Nov 28).
   Snow.startleCat(null);
-  if (stop.kind === 'fight' && !brute) {
+  if (stop.kind === 'fight' && !brute && !stop.dev) {
     save = foughtAs(foughtAs(save, save.gear), save.gearK);
     storeSave(save);
   }
@@ -5218,7 +5274,7 @@ function startStop(i, part = 0, retry = false) {
   // Mae's escape puts the crane's lanterns out; any fight starts with them lit.
   Art.setEavesCrane(true);
   // Bottom right, quiet: where you are (Adrian, Nov 8).
-  $('area-tag').textContent = `Area ${stop.area} · ${road?.name ?? (brute ? STOPS[i].road.name : MAPS[stop.map]?.name) ?? ''}`;
+  $('area-tag').textContent = stop.dev ? MAPS[stop.map].name : `Area ${stop.area} · ${road?.name ?? (brute ? STOPS[i].road.name : MAPS[stop.map]?.name) ?? ''}`;
   // Nov 30: Larchfall's road opens on Area 4's last stretch, The Way Down; its own name comes up where the shelf begins (wayBeat).
   if (road?.way && road.start.x < road.way.END) {
     run.titleAfter = true;
@@ -5437,7 +5493,8 @@ function finish() {
 // A boss absorbed: the medal and the gear you took.
 function showWon() {
   const hero = heroOf(run.stop.hero);
-  const next = nextAfter(run.i);
+  // A test fight (Seedea's, Dec 13) leads nowhere and gives nothing.
+  const next = run.stop.dev ? null : nextAfter(run.i);
   const tier = DIFFICULTIES[save.diff ?? 'medium'];
   // Absorbing gives the boss's gear, on L.
   const g = GEAR[run.stop.hero];
@@ -5450,7 +5507,7 @@ function showWon() {
     tiles: fightTiles(true),
     reward: run.stop.hero,
     tipLabel: 'Absorbed',
-    tip: `<b class="gold">${g[1]}</b> · ${g[2]}. It goes on L from now on.${next === null ? ' More areas are on the way.' : ''}`,
+    tip: run.stop.dev ? 'A test fight: nothing was saved.' : `<b class="gold">${g[1]}</b> · ${g[2]}. It goes on L from now on.${next === null ? ' More areas are on the way.' : ''}`,
     next,
     nextLabel: next === null ? '' : `On to Area ${STOPS[next].area}`,
   });
@@ -5466,7 +5523,7 @@ function showWon() {
     startStopSoon(next);
   };
   // The gear lesson, for a save that took its first gear before it opened at Juno (Dec 10).
-  if (!save.bagSeen) openBagLesson(run.stop.hero);
+  if (!save.bagSeen && !run.stop.dev) openBagLesson(run.stop.hero);
 }
 
 // Out of lives against a boss: Rematch, or change your gear for him first.
@@ -5481,11 +5538,13 @@ function showLost(name) {
     tip: LOSS_TIPS[(lossTip = (lossTip + 1) % LOSS_TIPS.length)],
     next: run.i,
     nextLabel: 'Try again',
-    gear: true,
+    gear: !run.stop.dev,
   });
   // Emman (Dec 13, Adrian): Try again skips the croc chase; from the map or Change gear it plays every time.
   const i = run.i;
   if (run.stop.hero === POACHER) $('end-next').onclick = () => startStopSoon(i, 0, 'talk');
+  // Seedea's test fight (Dec 13): again on her, not on the stop it borrows.
+  if (run.stop.dev) $('end-next').onclick = () => startStopSoon(i, 'seedea');
 }
 
 // A loss's tip, a different one each time (Dec 8, mine; the first is the old screen's).
@@ -5863,7 +5922,7 @@ function onCamp(c, mine) {
   });
   if (c.ph === 'absorb' && c.t === c.swapAt) {
     // Big Juno's absorb is halfway through Area 1: the area is done (and his grenades saved on L) at its end.
-    if (!run.stop.brute) finish();
+    if (!run.stop.brute && !run.stop.dev) finish();
     Fx.trigger({ k: 'become', x: mine.x, y: mine.y });
     showBanner('POWER ABSORBED', 'fight');
   }
@@ -6757,6 +6816,8 @@ else if (campaignPage) {
   // `&brute=1` straight into Big Juno's fight (Dec 5, for stills).
   // `&rocket=1&at=ms&hold` the same, won at once, into "The Rocket" from `at` (Dec 6).
   else if (save.name && (params.has('brute') || params.has('rocket'))) startStop(STOPS.findIndex((s) => s.road === DROP_ROAD), 'brute');
+  // `&seedea=1` Seedea's test fight on The Tide Steps (Dec 13), with `&bk=under|blow|brk|last` for one of her moves.
+  else if (save.name && params.has('seedea')) startStop(STOPS.findIndex((s) => s.kind === 'fight' && s.map === KEN_RISE), 'seedea');
   // `&face=ms&hold` "Face-Off" over the depot road at its goal, from `ms` in, or held there (Dec 6, stills).
   else if (save.name && params.has('face')) {
     toTower(STOPS.findIndex((s) => s.road === DROP_ROAD));

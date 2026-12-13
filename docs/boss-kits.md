@@ -15,6 +15,7 @@ Built so far:
 | 14 | Mech William | His own system, bigger than a kit | `mechKit`, `docs/mech.md` |
 | 17 | Mae | Lantern Fall (a prop, then zones of fire), The Twirl (a field), Umbrella Glide (a lane, her on her umbrella), the Long Glide (once at 3 hearts: a set piece, a sky full of fans) | `maeKit`, `moves` + `soar` on her fight |
 | 19 | Kalpe | Swing Log (a lane), Zipline (a diagonal lane, him on his grapple), Substitution (a lie: three logs), Falling Hawk (a zone, him from above) | `kalpeKit`, `moves` on his fight |
+| dev | Seedea (Dec 13, no Area yet) | Undertow (a field: the low rows drag to the drop), Blowholes (zones: three jets, nearest you first), Breaker (a lane: a wave down the causeway); ultimate Spring Tide (a fill, once on her last life: she takes the throne, the sea rises in two lines) | `seedeaKit`, `moves` on `SEEDEA_FIGHT`, sim.js `startUndertow`/`startBlowholes`/`startBreaker`/`startSpringTide`; arena The Tide Steps (tidesteps.js) |
 
 Kits are campaign only. PvP, Practice and the gear you absorb never change. Absorbing a boss gives their hero skill, never their kit.
 

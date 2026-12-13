@@ -20,6 +20,7 @@ import { TLOG_CUT, startHawk, startLog, startRide, startSink, startSub } from '.
 import { GUNS, RIFLE, VOW_CLIMB, movePlayer, useMap } from './sim.js';
 import { BRIDGE_Y, cutSteps, cutsOf, rampY } from './sim.js';
 import { SPRAY_SWEEP, SPRAY_WARN, startSpray } from './sim.js';
+import { BREAK_ROW, JET_WARN, TIDE_STEPS, UNDER_ROW, UNDER_WARN, BREAK_WARN, startBlowholes, startBreaker, startSpringTide, startUndertow } from './sim.js';
 import { createHooks } from './mechhook.js';
 import { BRUTE_MAP, boomAt, throwNade } from './sim.js';
 import { OUT_MARGIN, carrySlab } from './sim.js';
@@ -1423,6 +1424,26 @@ export const BRUTE_FIGHT = {
   // Adrian: 20 s, he threw too much; Dec 6, Adrian: too slow, 5 then 7, 10, 12, 15 at most). `knock`: his blasts push this much of a
   // grenade's force (Dec 6, Adrian: easier for beginners; 0.6 mine). Yours on L keep the full force.
   nadeMoves: { first: 1.6, every: [5, 7, 10, 12, 15], knock: 0.6 },
+};
+// Seedea's fight on The Tide Steps (Dec 13; Adrian, Dec 12: her arena and her boss kit, an epic fight for the ocean's girl). No area of
+// Chapter 1 holds her yet, so for now it's a test fight on its own: `&campaign=1&seedea=1` (client.js), nothing saved. The face-off
+// lines, the barks, the spots and the timings are mine, from the design doc he approved; unconfirmed.
+export const SEEDEA_FIGHT = {
+  hero: SEEDEA,
+  dev: true,
+  level: { ...LEVELS.hard, skill: 0.2 },
+  map: TIDE_STEPS,
+  // Both on the causeway, you on the left, her on the right.
+  start: { you: [340, 420], boss: [620, 420] },
+  intro: [{ text: 'Nobody comes here at low water.' }, { by: 'you', text: 'Then I’m early.' }, { text: 'The tide decides that.' }],
+  again: ['The sea brought you back. It does that.', 'Low water again. Still early.'],
+  last: 'Go. Before it turns.',
+  // Rods' fight's songs, until she has her own.
+  song: 'rodsfight',
+  goSong: 'rodsfight',
+  // [first at, then every] in s.
+  moves: { under: [15, 30], blow: [25, 35], brk: [35, 40], apart: 6 },
+  barks: { under: 'The sea wants you back.', blow: 'The stone breathes for me.', brk: 'Mind the water.', last: 'The sea keeps its promises.' },
 };
 // A bite off a stub's free end per blast after the first (Adrian's pick C), and how long the middle sags before it drops. Mine.
 const BITE = 40;
@@ -4274,6 +4295,66 @@ export function mossKit(game, { moves, barks = {} }) {
   };
 }
 
+// Seedea's extras (her fight on The Tide Steps, a test fight for now: no area of Chapter 1 holds her; `moves` on SEEDEA_FIGHT): Undertow,
+// Blowholes and Breaker on their own clocks, never two within `apart` s; Spring Tide once, on her last life. She stands for each move's
+// warning, and through the whole of Spring Tide. Her `barks` come the first time only. Every number here is mine (the design doc).
+export function seedeaKit(game, { moves, barks = {} }) {
+  const sec = STEPS_PER_SEC;
+  const say = (text) => text && game.fx.push({ k: 'mechsay', id: BOSS, x: 0, y: 0, f: 1, text });
+  const at = { under: moves.under[0] * sec, blow: moves.blow[0] * sec, brk: moves.brk[0] * sec };
+  const used = { under: 0, blow: 0, brk: 0 };
+  // Dev `&bk=under|blow|brk`: that move 2 s in and every 10 s; `&bk=last`: her last life from the start. For stills.
+  const dev = typeof location !== 'undefined' && new URLSearchParams(location.search).get('bk');
+  if (dev && dev in used) {
+    moves = { ...moves, [dev]: [2, 10] };
+    at[dev] = 2 * sec;
+  }
+  let fought = 0;
+  let last = -Infinity;
+  let still = 0;
+  // Spring Tide: 0 not yet, 1 running, 2 done.
+  let ult = 0;
+  const done = (k, hold) => {
+    if (!used[k]++) say(barks[k]);
+    still = hold;
+    last = fought;
+    at[k] = fought + moves[k][1] * sec;
+  };
+  return {
+    step() {
+      fought++;
+      const boss = game.players[BOSS];
+      const you = game.players[HUMAN];
+      if (!boss || boss.lives <= 0 || game.over || !you || you.lives <= 0) return;
+      if (dev === 'last' && boss.lives > 1) boss.lives = 1;
+      if (ult === 1) {
+        if (!game.tide) ult = 2;
+        return;
+      }
+      if (!boss.g || boss.n > 0 || boss.i > 0) return;
+      if (ult === 0 && boss.lives === 1) {
+        if (startSpringTide(game, BOSS)) {
+          ult = 1;
+          say(barks.last);
+        }
+        return;
+      }
+      if (fought - last < moves.apart * sec || game.unders.length || game.blows.length || game.breaks.length) return;
+      boss.f = Math.sign(you.x - boss.x) || boss.f;
+      const low = you.g && you.y >= UNDER_ROW - 1;
+      const onCauseway = you.g && Math.abs(you.y - BREAK_ROW) < 2;
+      if (fought >= at.under && low && startUndertow(game, BOSS)) done('under', UNDER_WARN);
+      else if (fought >= at.brk && onCauseway && startBreaker(game, BOSS)) done('brk', BREAK_WARN);
+      else if (fought >= at.blow && startBlowholes(game, BOSS, you).length) done('blow', JET_WARN);
+    },
+    // Standing through every warning, and the whole of Spring Tide.
+    keys(k) {
+      if (still > 0) still--;
+      return still > 0 || ult === 1 ? 0 : k;
+    },
+  };
+}
+
 // Rods' extras (Area 8; `moves` on his fight): the Swing, his Gill Nets, and the Flood Tide. Like Bourbon's: each on its own clock, never two
 // within `apart` s, and nothing new while the water is in or he's on his line. The nets may still hang when the next move comes (a summon running,
 // docs/boss-kits.md rule 5). Same on every difficulty. His `barks` come the first time only.
@@ -5381,7 +5462,7 @@ export function mechKit(game, stop, level) {
 
 // A boss's `moves` kit, whichever it is (null for none, or The Boss's, which is `hotel` in createFight).
 export const movesKit = (game, stop) =>
-  stop.moves && !stop.moves.gun ? (stop.moves.bear ? emmanKit : stop.moves.lash ? mossKit : stop.moves.flood ? rodsKit : stop.moves.lurk ? shadeKit : stop.moves.lantern ? maeKit : stop.moves.hawk ? kalpeKit : kenKit)(game, stop) : null;
+  stop.moves && !stop.moves.gun ? (stop.moves.bear ? emmanKit : stop.moves.lash ? mossKit : stop.moves.under ? seedeaKit : stop.moves.flood ? rodsKit : stop.moves.lurk ? shadeKit : stop.moves.lantern ? maeKit : stop.moves.hawk ? kalpeKit : kenKit)(game, stop) : null;
 
 
 // The home page's fight (Dec 10, Adrian; removed Dec 11 for lag, back Dec 11 later at his word: "put back the 4 free for all"): bosses on
