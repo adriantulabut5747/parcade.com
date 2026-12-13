@@ -2845,7 +2845,7 @@ export function drawLoftOver(g, eye, now) {
   }
   g.stroke();
   // Round eight: a bell rope in the near top-left, out of the dark above, its sally (the striped woollen grip ringers hold)
-  // swinging slow; and low on the right a burnt newel post and the stub of its rail, rimmed by the coals.
+  // swinging slow. (A burnt newel post low on the right read as a glitch line at the frame's edge, so it's gone.)
   const rs = Math.sin(now / 2100 + 1) * 5;
   const rx = eye.l + 26;
   g.strokeStyle = 'rgba(30,22,16,.95)';
@@ -2885,30 +2885,6 @@ export function drawLoftOver(g, eye, now) {
   g.quadraticCurveTo(4, 60, -2, 74);
   g.stroke();
   g.restore();
-  const nx = eye.l + eye.w - 64;
-  for (let k = 0; k < 3; k++) {
-    const e = (2 - k) * 2.5;
-    g.fillStyle = `rgba(6,5,8,${k === 2 ? 0.92 : 0.25})`;
-    g.beginPath();
-    g.moveTo(nx - 14 - e, 560);
-    g.lineTo(nx - 13 - e, 462 - e);
-    g.lineTo(nx - 6, 452 - e);
-    g.lineTo(nx + 2, 458);
-    g.lineTo(nx + 12 + e, 450 - e);
-    g.lineTo(nx + 15 + e, 560);
-    g.closePath();
-    g.fill();
-    g.beginPath();
-    g.moveTo(nx - 13, 474 - e);
-    g.lineTo(nx - 70 - e, 488 - e);
-    g.lineTo(nx - 76 - e, 498 + e);
-    g.lineTo(nx - 13, 488 + e);
-    g.closePath();
-    g.fill();
-  }
-  g.fillStyle = 'rgba(255,130,50,.4)';
-  g.fillRect(nx - 14, 470, 2, 80);
-  g.fillRect(nx - 74, 495, 58, 1.6);
   g.restore();
   g.drawImage(VIG(), eye.l, eye.t, eye.w, eye.h);
 }
