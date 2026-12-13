@@ -68,8 +68,12 @@ function tex(w, h, q, fn) {
 // ---------- Materials, painted flat (Areas 1-4's style): shapes and bands, no noise ----------
 
 const STONE = ['#6d675f', '#625c54', '#58534c', '#7a736a', '#5e5850', '#686158'];
+// Dec 14, round two (g10: "push it further"): warm stone in front where you stand, cool blue-grey stone far back, so the floors
+// separate from the wall the way Ken's Rise's rock separates from its sky.
+const STONE_NEAR = ['#8d7f6c', '#83755f', '#978975', '#7c6f5f', '#8a7c68', '#9a8b73'];
+const STONE_FAR = ['#5d6070', '#565a6a', '#666a7c', '#51556a', '#5f6272', '#6a6c7c'];
 const MORTAR = '#24211d';
-const OAK = { top: '#9a7650', face: '#7a5634', dark: '#4e3420', grain: '#3e2a18', lite: '#b48c5e' };
+const OAK = { top: '#ad8152', face: '#8a5d32', dark: '#55361e', grain: '#3e2a18', lite: '#c89a62' };
 const CHAR = '#1a1411';
 const SILK = '232,226,206';
 
@@ -91,7 +95,7 @@ function ashlar(t, w, h, r, o = {}) {
       const sh = ch * (0.86 + r() * 0.12);
       const sy = y + (ch - sh) * r();
       const j = () => (r() - 0.5) * 2.4 * k;
-      const c = 2.2 * k;
+      const c = (o.round ?? 2.2) * k;
       const pts = [
         [x + c + j(), sy + 0.6 + j() * 0.4],
         [x + bw - c + j(), sy + 0.6 + j() * 0.4],
@@ -102,7 +106,8 @@ function ashlar(t, w, h, r, o = {}) {
         [x + 0.8, sy + sh - c + j()],
         [x + 0.8 + j() * 0.3, sy + c + j()],
       ];
-      const tone = STONE[Math.floor(r() * STONE.length)];
+      const pal = o.palette ?? STONE;
+      const tone = pal[Math.floor(r() * pal.length)];
       const path = () => {
         t.beginPath();
         t.moveTo(pts[0][0], pts[0][1]);
@@ -117,9 +122,16 @@ function ashlar(t, w, h, r, o = {}) {
       t.clip();
       // The lit top plane, the shaded foot, one or two chisel planes across the face.
       const top = sh * (0.22 + r() * 0.12);
-      fillPoly(t, [[x, sy], [x + bw, sy], [x + bw - 3 * k, sy + top], [x + 3 * k + r() * bw * 0.2, sy + top + (r() - 0.5) * 3 * k]], 'rgba(255,238,206,.13)');
+      fillPoly(t, [[x, sy], [x + bw, sy], [x + bw - 3 * k, sy + top], [x + 3 * k + r() * bw * 0.2, sy + top + (r() - 0.5) * 3 * k]], `rgba(255,238,206,${o.lit ?? 0.13})`);
       t.fillStyle = vgrad(t, sy + sh * 0.55, sy + sh, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.34)']]);
       t.fillRect(x, sy + sh * 0.55, bw, sh * 0.45);
+      if (o.lit) {
+        // Rounded over like a boulder: a lit left shoulder, the right side turning away into shade.
+        t.fillStyle = `rgba(255,238,206,${o.lit * 0.5})`;
+        t.fillRect(x, sy, 3 * k, sh * 0.7);
+        t.fillStyle = 'rgba(0,0,0,.22)';
+        t.fillRect(x + bw - 4 * k, sy + sh * 0.2, 4 * k, sh * 0.8);
+      }
       for (let i = 0, n = 1 + (r() < 0.5 ? 1 : 0); i < n; i++) {
         const px = x + bw * (0.2 + r() * 0.6);
         const dark = r() < 0.5;
@@ -458,6 +470,8 @@ const burnFrom = (end, reach, r, w) => {
 
 // ---------- The back: sky, the land below, the tower's back wall with its arch ----------
 
+// The bake's own transform and the sky's box, so the arch can paint the sky again inside its opening.
+let SKY_AT = null;
 function sky(g, left, top0, wide, tall) {
   g.fillStyle = vgrad(g, top0, top0 + tall, [[0, '#0a1222'], [0.45, '#13203a'], [0.8, '#1d2c48'], [1, '#26324c']]);
   g.fillRect(left, top0, wide, tall);
@@ -551,7 +565,7 @@ function backWall(g, q, left, top0, wide, tall) {
     const w = 1200;
     const y0 = -200;
     const h = FOOT + 340;
-    const c = tex(w, h, q * 0.82, (t) => ashlar(t, w, h, seeded(5), { scale: 2.3, plaster: 4 }));
+    const c = tex(w, h, q * 0.82, (t) => ashlar(t, w, h, seeded(5), { scale: 2.3, plaster: 4, palette: STONE_FAR }));
     g.drawImage(c, x0, y0, w, h);
     // Weather: damp streaks down from the broken top, the wall darker the higher it goes, out of the fire's reach.
     g.fillStyle = vgrad(g, -200, 380, [[0, 'rgba(10,12,20,.55)'], [1, 'rgba(10,12,20,0)']]);
@@ -634,6 +648,19 @@ function backWall(g, q, left, top0, wide, tall) {
       g.lineTo(x + 9, 296);
       g.closePath();
       g.fill();
+      // The night sky through the slit too, stars and all.
+      if (SKY_AT) {
+        g.save();
+        g.clip();
+        const was = g.getTransform();
+        const [base, ...box] = SKY_AT;
+        g.setTransform(base);
+        sky(g, ...box);
+        g.setTransform(was);
+        g.fillStyle = 'rgba(120,150,210,.12)';
+        g.fillRect(x - 9, 150, 18, 150);
+        g.restore();
+      }
       g.fillStyle = 'rgba(255,240,210,.14)';
       g.fillRect(x - 15, 300, 30, 3);
     }
@@ -660,7 +687,7 @@ function backWall(g, q, left, top0, wide, tall) {
       g.fillRect(bx - rr, by - rr, rr * 2, rr * 2);
     }
     // Night air between us and the far wall: it sits back behind the timbers.
-    g.fillStyle = 'rgba(16,20,34,.3)';
+    g.fillStyle = 'rgba(34,44,78,.3)';
     g.fillRect(-200, -300, 1360, FOOT + 500);
     g.restore();
   });
@@ -703,10 +730,14 @@ function archOpening(g, r) {
   g.fillStyle = '#0b0f1c';
   g.fill();
   g.clip();
-  // Sky through it (the moon is behind it in the sky layer: punch the opening so the sky shows).
-  g.globalCompositeOperation = 'destination-out';
-  g.fillRect(x - R - 2, spring - R - 2, R * 2 + 4, sill - spring + R + 4);
-  g.globalCompositeOperation = 'source-over';
+  // Sky through it: the same night sky, painted again inside the opening (clearing it would clear the sky too), the moon in it.
+  if (SKY_AT) {
+    const was = g.getTransform();
+    const [base, ...box] = SKY_AT;
+    g.setTransform(base);
+    sky(g, ...box);
+    g.setTransform(was);
+  }
   // The reveal: the wall's thickness, seen a little from above at the sill and down the jambs.
   g.fillStyle = '#2b2724';
   g.fillRect(x - R, spring - R, 9, sill - spring + R);
@@ -787,6 +818,9 @@ function sillBlock(g, q, pl, seed) {
     ashlar(t, w, h, r, {
       cap: 9,
       scale: 1.5,
+      palette: STONE_NEAR,
+      lit: 0.24,
+      round: 4,
       glow: { at: COALS - pl.y + 6, reach: 90 },
       // Soot up the face that looks into the shaft, and on the side.
       soot: (x) => {
@@ -796,13 +830,13 @@ function sillBlock(g, q, pl, seed) {
     }),
   );
   top(g, q, pl.x, pl.w, pl.y, (t, w, d) => {
-    t.fillStyle = '#857d71';
+    t.fillStyle = '#9a8c78';
     t.fillRect(0, 0, w, d);
     const rr = seeded(seed + 1);
     let x = 0;
     while (x < w) {
       const bw = Math.min(w - x, 80 + rr() * 70);
-      t.fillStyle = tint('#8a8276', rr() * 0.14);
+      t.fillStyle = tint('#a09280', rr() * 0.14);
       t.fillRect(x + 0.6, 0.6, bw - 1.2, d - 1.2);
       // Chisel planes across it, a darker band at the back.
       t.fillStyle = 'rgba(30,26,22,.24)';
@@ -881,7 +915,7 @@ function deckBlock(g, q, pl, seed) {
   const px0 = toR ? pl.x + 16 : pl.x + 22;
   const px1 = toR ? pl.x + pl.w - 22 : pl.x + pl.w - 16;
   block(g, q, { x0: px0, x1: px1, y0: pl.y + 16, y1: FOOT, zf: -10, zb: DZ - 2 }, (t, w, h, S) =>
-    ashlar(t, w, h, r, { scale: 1.4, glow: { at: COALS - pl.y - 16 + 6, reach: 70 }, soot: (x) => clamp01(1 - Math.abs(px0 - S + x - inner) / 120) * 0.9 }),
+    ashlar(t, w, h, r, { scale: 1.4, palette: STONE_NEAR, lit: 0.22, round: 4, glow: { at: COALS - pl.y - 16 + 6, reach: 70 }, soot: (x) => clamp01(1 - Math.abs(px0 - S + x - inner) / 120) * 0.9 }),
   );
   // Joist ends out of the pier's inner face, burnt short.
   for (let i = 0; i < 3; i++) {
@@ -1100,6 +1134,7 @@ function drapes(g) {
 
 export function bakeBellLoft(g, view, left, top0, wide, tall) {
   const q = g.getTransform().a;
+  SKY_AT = [g.getTransform(), left, top0, wide, tall];
   sky(g, left, top0, wide, tall);
   backWall(g, q, left, top0, wide, tall);
   shaftWreck(g, q);
@@ -1698,7 +1733,7 @@ function bakeLight() {
   const a = LA.getContext('2d');
   for (const c of [m, a]) c.setTransform(LK, 0, 0, LK, -bx * LK, -by * LK);
   // Night: cool and low everywhere.
-  m.fillStyle = vgrad(m, -60, COALS, [[0, 'rgb(70,76,108)'], [0.55, 'rgb(92,98,128)'], [1, 'rgb(104,104,120)']]);
+  m.fillStyle = vgrad(m, -60, COALS, [[0, 'rgb(92,100,146)'], [0.55, 'rgb(124,128,164)'], [1, 'rgb(140,132,140)']]);
   m.fillRect(bx, by, bw, bh);
   m.globalCompositeOperation = 'lighter';
   // The moon down through the arch: a soft cone widening to the deck's inner ends, built up in layers so its edges feather.
