@@ -1533,20 +1533,25 @@ function rubble(g, x0, x1, yTop, seed, hump = () => 1) {
 }
 // One rounded stone: an irregular outline, a lit top-left shoulder, its foot in shade, an ink edge, the coals' heat low down.
 function stone(g, cx, cy, rad, r, pal = STONE_NEAR) {
+  // Round ten: broken rock, not eggs: six to eight flat faces meeting at slightly eased corners, a flatter base.
   const pts = [];
-  const n = 9;
+  const n = 6 + Math.floor(r() * 3);
   const rot = r() * TAU;
-  const flat = 0.62 + r() * 0.25;
+  const flat = 0.6 + r() * 0.25;
   for (let i = 0; i < n; i++) {
-    const a = rot + (i / n) * TAU;
-    const rr = rad * (0.78 + r() * 0.3);
-    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * flat]);
+    const a = rot + ((i + (r() - 0.5) * 0.5) / n) * TAU;
+    const rr = rad * (0.72 + r() * 0.38);
+    pts.push([cx + Math.cos(a) * rr, cy + Math.min(Math.sin(a) * rr * flat, rad * 0.42)]);
   }
+  const L = (p1, p2, u) => [mix(p1[0], p2[0], u), mix(p1[1], p2[1], u)];
   const smooth = () => {
     g.beginPath();
-    const m = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
-    g.moveTo(...m(0));
-    for (let i = 1; i <= n; i++) g.quadraticCurveTo(pts[i % n][0], pts[i % n][1], ...m(i));
+    g.moveTo(...L(pts[0], pts[1], 0.16));
+    for (let i = 0; i < n; i++) {
+      const b1 = pts[(i + 1) % n];
+      g.lineTo(...L(pts[i], b1, 0.84));
+      g.quadraticCurveTo(b1[0], b1[1], ...L(b1, pts[(i + 2) % n], 0.16));
+    }
     g.closePath();
   };
   const heat = clamp01((cy - (COALS - 90)) / 90);
