@@ -292,6 +292,32 @@ const MINE_STOP = { ...STOPS[0], road: FIRST_ROAD };
   assert.ok(opening.game.players.every((p) => p.i === RESPAWN_SAFE), 'every boss fight starts with both of you warded');
 }
 
+// Seedea's test fight (Dec 13, SEEDEA_FIGHT): her kit runs in the room. Undertow, Blowholes and Breaker each come with its bark the first
+// time, and Spring Tide on her last life; nothing is saved (client.js `&seedea=1`).
+{
+  const C = await import('./site/campaign.js');
+  const S = await import('./site/sim.js');
+  assert.ok(C.SEEDEA_FIGHT.dev && C.SEEDEA_FIGHT.map === S.TIDE_STEPS && C.SEEDEA_FIGHT.hero === S.SEEDEA);
+  const said = new Set();
+  const room = C.createFight({ ...C.STOPS[5], ...C.SEEDEA_FIGHT, kind: 'fight', road: undefined }, S.SNIPER, (m) => {
+    for (const f of (typeof m === 'string' ? JSON.parse(m) : m).x ?? []) said.add(f.k);
+  });
+  for (let k = 0; k < 120; k++) room.tick();
+  room.send(JSON.stringify({ go: 1 }));
+  for (let k = 0; k < 50 * S.STEPS_PER_SEC; k++) {
+    room.tick();
+    room.game.players[0].lives = 5;
+  }
+  for (const k of ['undercall', 'blowcall', 'breakcall', 'mechsay']) assert.ok(said.has(k), `her ${k} in the first 50 s`);
+  assert.ok(!said.has('springcall'), 'no Spring Tide before her last life');
+  room.game.players[1].lives = 1;
+  for (let k = 0; k < 20 * S.STEPS_PER_SEC && !said.has('springcall'); k++) {
+    room.tick();
+    room.game.players[0].lives = 5;
+  }
+  assert.ok(said.has('springcall'), 'Spring Tide on her last life');
+}
+
 // Runes (Dec 1): the hidden cave's chest holds Quickdraw; the rune you carry is on you in a road or a fight, and nobody else.
 {
   const you = (room) => room.game.players[0];
