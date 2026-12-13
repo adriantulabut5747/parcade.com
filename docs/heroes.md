@@ -203,6 +203,17 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   while the storm turns the parka white (the front sprite isn't told `skin`, as Dusk's); the burst's paper reads as square confetti, no
   curled ribbon; the blizzard still keeps its ring of arcs.
 
+- **Dusk's Ink Tide revamp (Dec 14; Adrian's calls, planned on the mockup https://claude.ai/artifact/CjhAPjzDj3dJ3ckdHReTXv):** go dark,
+  black ink, no cyan; one wave only, the air version with a rounded dripping underside instead of a flat bottom; the cast a brush stroke
+  (not the grimoire), still instant; no ink on the hit enemy's eyes; the BLINDED text replaced by an eye with a slash; shadow form all
+  black with white eyes, seeming to float like Calli in the cellar, looks only (her 3 s ghost and its speed unchanged). Rules untouched
+  (sim.js not changed, no Worker deploy). Mine, from the mockup: casts.js's brush move (560 ms, the brush off her back, `drawn`) and
+  `brush` prop; fx.js `drawWave` (veils, dry-brush streaks, a curl sheen, a dashed wet rim, crest drops, drips, rain to the floor below
+  with spots), `inkStroke`, `drawBlindness` (ink blots bleeding in from the edges round a ragged hole, a quarter-size layer scaled up);
+  heroes.js `blindIcon` (a draining ring, pops in); dusk.js's black shadow palette with white lenses, a skin-aware near arm
+  (`skinFront`, sniper.js), the `duskhover` pose, strands and drops under her; client.js's lift (14 px over 0.6 s, a bob, down over the
+  last 0.3 s), a flinch on being blinded. The wave is 140 tall from just above the caster's feet; the hitbox is still sim.js's.
+
 - **Aquilles (Dec 12; Adrian: "a spartan hero, reference Achilles ... intimidating ... full reconstruction"; his picks: closed bronze helm,
   bronze cuirass and cloak, the shield in team colour, looks plus a new feel, the spear no longer a gun):** aquilles.js on the Sniper's body,
   `BUFF` 1.12. A closed bronze helm (his allowed extra): cheek plates past the chin, a flared nape, a brow ridge dipping to the nose guard,

@@ -30,8 +30,10 @@ const C = {
   [SHIFTER]: { ms: 660, frames: 12, arm: 'near', keys: [[0, REST_NEAR], [0.08, [0.05, 0.62]], [0.2, MOUTH], [0.5, MOUTH], [0.6, [1.95, 0.95]], [0.72, [1.3, 0.9]], [1, REST_NEAR]], far: [[0, REST_FAR], [0.16, [-0.55, 0.5]], [0.52, [-0.55, 0.5]], [0.62, [-1.0, 0.92]], [1, REST_FAR]], lean: [[0, 0], [0.2, -0.12], [0.5, -0.16], [0.6, 0.06], [1, 0]], tilt: [[0, 0], [0.2, -0.22], [0.5, -0.26], [0.58, 0], [1, 0]], sq: [[0, 0], [0.1, 0.05], [0.2, -0.06], [0.27, 0.04], [0.33, -0.05], [0.4, 0.04], [0.46, -0.04], [0.52, 0], [0.58, 0.15], [0.65, -0.07], [0.71, 0.13], [0.77, -0.06], [0.83, 0.11], [0.9, -0.04], [0.96, 0.02], [1, 0]], props: [['flask', 0.04, 0.58]], face: 'shut' },
   // Gift Bomb: from the sack, an underhand lob.
   [SANTA]: { ms: 400, arm: 'far', keys: [[0, [-0.8, 0.95]], [0.14, [-1.0, 0.97]], [0.4, [1.6, 0.97]], [0.6, [1.9, 0.9]], [1, REST_NEAR]], lean: [[0, -0.04], [0.4, 0.16], [1, 0]], prop: ['gift', 0, 0.2], face: 'effort', open: 0.4 },
-  // Ink Tide: the palm pressed flat to the floor, ink running out of it, then swept up.
-  [DUSK]: { ms: 480, arm: 'far', keys: [[0, REST_NEAR], [0.25, [0.75, 0.98]], [0.55, [0.75, 0.98]], [0.8, [2.0, 0.95]], [1, REST_NEAR]], lean: [[0, 0], [0.25, 0.42], [0.55, 0.42], [0.8, 0.05], [1, 0]], dip: [[0, 0], [0.25, 6], [0.55, 6], [0.8, 0], [1, 0]], prop: ['ink', 0.2, 0.62], face: 'focus', open: 0.15 },
+  // Ink Tide (Dec 14, Adrian's revamp, the mockup he passed: "Dusk, brush"): the calligraphy brush pulled off her back over the near
+  // shoulder, up overhead, one stroke painted down and forward through the air (fx.js `inkStroke` leaves it hanging there as the wave),
+  // the brush flicked back up over the shoulder onto her back, the hand down. Angles past PI run over the top (3.6 is behind the shoulder).
+  [DUSK]: { ms: 560, frames: 12, arm: 'far', keys: [[0, [3.6, 0.96]], [0.09, [3.1, 0.98]], [0.34, [1.02, 0.98]], [0.5, [1.12, 0.95]], [0.74, [3.6, 0.96]], [0.84, [3.6, 0.96]], [1, REST_NEAR]], far: [[0, REST_FAR], [0.09, [-0.7, 0.9]], [0.34, [-0.25, 0.9]], [0.74, [-0.45, 0.9]], [1, REST_FAR]], lean: [[0, -0.06], [0.09, -0.1], [0.34, 0.26], [0.5, 0.2], [0.74, 0.02], [1, 0]], tilt: [[0, 0], [0.09, -0.06], [0.34, 0.08], [0.74, 0], [1, 0]], dip: [[0, 0], [0.34, 3], [0.5, 2.5], [0.8, 0], [1, 0]], sq: [[0, 0], [0.09, -0.04], [0.34, 0.05], [0.5, 0], [1, 0]], prop: ['brush', 0, 0.84], drawn: [0, 0.84], face: 'focus' },
   // Bronze Guard: the arm sweeps the shield round off his back (heroes.js swings the shield with it).
   [AQUILLES]: { ms: 380, arm: 'far', keys: [[0, [-1.6, 0.9]], [0.45, [1.5, 0.8]], [0.8, [1.4, 0.8]], [1, REST_NEAR]], lean: [[0, -0.06], [0.45, 0.14], [1, 0]], face: 'grit' },
   // Double Trouble: two fingers to the mask, then the arms thrown wide as the copies peel off.
@@ -70,7 +72,7 @@ const FRAMES = 8;
 // A cast's props: one (`prop`) or several (`props`), each [kind, from k, to k].
 const propsOf = (c) => c.props || (c.prop ? [c.prop] : []);
 // Drawn by casts.js itself, not held in the fist.
-const LOOSE = ['sparks', 'ink', 'silk', 'seal', 'surge', 'rise', 'dust'];
+const LOOSE = ['sparks', 'silk', 'seal', 'surge', 'rise', 'dust'];
 export const castMs = (g) => C[g]?.ms ?? 0;
 export const castOf = (g) => C[g];
 
@@ -110,7 +112,8 @@ function castPose(g, k, legs) {
   P.free = true;
   P.noGun = true;
   // Up at the mouth, the mask or out high in front: over the big head.
-  P.over = arm[0] > 1.95;
+  // Angles are normalised first: a key past PI (a hand swung on over the top) is behind the head, not in front of it.
+  P.over = Math.atan2(Math.sin(arm[0]), Math.cos(arm[0])) > 1.95;
   P.arms = [P.arms[0], c.far ? keyed(c.far, k) : [clamp(-arm[0] * 0.35, -0.9, 0.9), 0.86]];
   if (c.lean) P.lean += keyed(c.lean, k) * (still ? 1 : 0.5);
   if (c.tilt) P.tilt = (P.tilt || 0) + keyed(c.tilt, k);
@@ -127,6 +130,8 @@ function castPose(g, k, legs) {
   const hand = propsOf(c).some(([kind, a, b]) => k >= a && k <= b && !LOOSE.includes(kind)) ? 'grip' : open ? 'open' : 'fist';
   P.hands = [hand, c.farOpen && k > c.farOpen[0] && k < c.farOpen[1] ? 'open' : 'fist'];
   P.face = c.faceAt && k >= c.faceAt[0] ? c.faceAt[1] : c.face;
+  // The thing the hero wears drawn out of its place for the move (Dusk's brush off her back): her own body leaves it off its back.
+  if (c.drawn) P.drawn = k >= c.drawn[0] && k <= c.drawn[1];
   // Squash (+) and stretch (-) about the feet, applied live by sniper.js; half of it on the run.
   if (c.sq) P.sq = keyed(c.sq, k) * (still ? 1 : 0.6);
   return P;
@@ -320,13 +325,35 @@ const props = {
     g.translate(20, 0);
     drawKnife(g, 1);
   }),
+  // Dusk's calligraphy brush (Dec 14): the gold-brown handle back from the grip, a gold ferrule, the tuft soaked black, a wet light on it.
+  brush: () => sprite('cp-brush', [-11, -4, 36, 8], (g) => {
+    const wood = g.createLinearGradient(0, -1.3, 0, 1.3);
+    wood.addColorStop(0, '#d9bb7c');
+    wood.addColorStop(1, '#8a6a34');
+    outlined(g, wood, () => g.roundRect(-9.5, -1.25, 21, 2.5, 1.1), 0.9);
+    g.fillStyle = 'rgba(70,46,20,.7)';
+    for (const x of [-5, 2.5]) g.fillRect(x, -1.1, 0.7, 2.2);
+    outlined(g, '#c9a54a', () => g.roundRect(11, -1.7, 2.3, 3.4, 0.6), 0.8);
+    outlined(g, '#060608', () => {
+      g.moveTo(13.1, -2);
+      g.quadraticCurveTo(18.5, -2.6, 23.4, 0);
+      g.quadraticCurveTo(18.5, 2.6, 13.1, 2);
+      g.closePath();
+    }, 0.6);
+    g.strokeStyle = 'rgba(236,230,218,.32)';
+    g.lineWidth = 0.5;
+    g.beginPath();
+    g.moveTo(14.3, -0.9);
+    g.quadraticCurveTo(17.6, -1.4, 21, -0.3);
+    g.stroke();
+  }),
   brolly: () => sprite('cp-brolly', [-5, -36, 10, 40], (g) => {
     g.scale(0.6, 0.6);
     drawBrolly(g, '#000', false);
   }),
 };
 // Held at an angle along the forearm, flipped as he faces (the caller has already turned for that).
-const HOLD = { netroll: [3, -2, 0], bottle: [2, -2, 0], gift: [3, -1, 0], trap: [3, 0, 0], rod: [0, 0, 0], whistle: [1, 1, 0], horn: [1, 1, -0.1], shell: [2, -2, 0], bomb: [2, -1, 0], vortex: [2, -1, 0], frag: [2, -1, 0], knife: [0, 0, 0], brolly: [0, 3, 0] };
+const HOLD = { netroll: [3, -2, 0], bottle: [2, -2, 0], gift: [3, -1, 0], trap: [3, 0, 0], rod: [0, 0, 0], whistle: [1, 1, 0], horn: [1, 1, -0.1], shell: [2, -2, 0], bomb: [2, -1, 0], vortex: [2, -1, 0], frag: [2, -1, 0], knife: [0, 0, 0], brolly: [0, 3, 0], brush: [0, 0, 0] };
 
 // The prop, drawn live over the baked body: r is the frame's rig (sniper.js), at the cast's k.
 // behind: the pass under the body (a hand wound back behind the head or shoulder) or over it.
@@ -358,7 +385,6 @@ function oneProp(g, [kind, from, to], k, r, t, behind) {
   if (kind === 'ripcord') return handle(g, hx, hy, ang);
   if (kind === 'twirl') return twirl(g, hx, hy, u, fade);
   if (kind === 'sparks') return sparks(g, hx, hy, k, t);
-  if (kind === 'ink') return inkDrip(g, hx, hy, (k - from) / (to - from), t);
   if (kind === 'silk') return silk(g, hx, hy, (k - from) / (to - from));
   if (kind === 'seal') return seal(g, hx, hy, (k - from) / (to - from), t);
   const s = props[kind]();
@@ -367,7 +393,7 @@ function oneProp(g, [kind, from, to], k, r, t, behind) {
   g.globalAlpha *= fade;
   g.translate(hx, hy);
   // Mouth pieces sit level at the lips; the rest turn with the forearm.
-  g.rotate(kind === 'whistle' || kind === 'horn' ? oa : kind === 'brolly' ? ang - PI / 2 : kind === 'rod' || kind === 'knife' ? ang : 0);
+  g.rotate(kind === 'whistle' || kind === 'horn' ? oa : kind === 'brolly' ? ang - PI / 2 : kind === 'rod' || kind === 'knife' || kind === 'brush' ? ang : 0);
   stamp(g, s, ox, oy);
   g.restore();
 }
@@ -397,22 +423,6 @@ function sparks(g, x, y, k, t) {
     g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
     g.stroke();
   }
-  g.restore();
-}
-// Ink Tide: a dark pool spreading out from under the palm, a drip off the fingers.
-function inkDrip(g, x, y, u, t) {
-  g.save();
-  g.globalAlpha *= Math.min(1, (1 - u) * 3);
-  g.fillStyle = '#0c0f2c';
-  g.beginPath();
-  g.ellipse(x + 2, 0.5, 4 + u * 20, 1.6 + u * 2.4, 0, 0, TAU);
-  g.fill();
-  g.fillStyle = 'rgba(127,224,255,.5)';
-  g.fillRect(x - 2 + u * 6, -0.4, 4 + u * 6, 0.8);
-  g.fillStyle = '#141a44';
-  g.beginPath();
-  g.ellipse(x + 1, y + 2 + ((t * 0.04) % 6), 1.1, 1.7, 0, 0, TAU);
-  g.fill();
   g.restore();
 }
 // Zip Line (Dec 13): the line itself is fx.js drawZip's, so the cast shows only the launcher firing: a puff of silk off the wrist and

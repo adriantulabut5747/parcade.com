@@ -890,7 +890,8 @@ export function hand(g, p, r, shape, ang, near) {
     g.fill();
   }
 }
-export function shoe(g, a, ang, near) {
+// sole: its colour (dusk.js: her shadow's is black, Dec 14).
+export function shoe(g, a, ang, near, sole = '#4a3018') {
   const [L, h] = O.boot;
   g.save();
   g.translate(a[0], a[1]);
@@ -904,7 +905,7 @@ export function shoe(g, a, ang, near) {
     g.quadraticCurveTo(-L * 0.32, -h * 0.5, -L * 0.32, h * 0.05);
     g.closePath();
   }, 1.4);
-  g.fillStyle = '#4a3018';
+  g.fillStyle = sole;
   g.fillRect(-L * 0.24, h * 0.3, L * 0.86, h * 0.2);
   if (WARM) {
     g.fillStyle = WARMC + '.5)';
@@ -2624,7 +2625,8 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   const bk = C.sameBack ? 0 : sk;
   const back = sprite(`${C.id}B|${F.key}|${look.color}|${look.cape}|${wk}|${slung ? (PACK ? 2 : 1) : PACK ? 3 : 0}|${holster ? 1 : 0}|${bk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}`, BACK, baked((h) => C.back(h, P, r, tSec, { ...look, slung, holster, skin: o.skin })));
   const shape = held ? 'grip' : (P.hands || [])[0] || 'fist';
-  const front = sprite(`${C.id}F|${F.key}|${shape}|${wk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}`, FRONT, baked((h) => C.front(h, r, shape, P)));
+  // skinFront: a costume whose near arm changes with its skill (dusk.js: the shadow's sleeve is black too).
+  const front = sprite(`${C.id}F|${F.key}|${shape}|${wk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}|${C.skinFront ? sk : ''}`, FRONT, baked((h) => C.front(h, r, shape, P, C.skinFront ? o.skin : undefined)));
   let face = P.face;
   if (o.flash > 0 && (face === 'calm' || face === 'focus')) face = 'grit';
   const blink = face !== 'shut' && face !== 'ko' && t % 3100 > 2970;
@@ -2802,14 +2804,14 @@ export function sniperBody(g, o, bob, swing, air, look, reach, gun, draw, C = SN
       draw(h, gun, 0, o.t ?? 0);
       h.restore();
     }
-    if (!o.armOut && !P.over) C.front(h, r, held ? 'grip' : reach ? 'open' : 'fist', P);
+    if (!o.armOut && !P.over) C.front(h, r, held ? 'grip' : reach ? 'open' : 'fist', P, o.skin);
     h.save();
     h.translate(r.head[0], r.head[1]);
     h.rotate(P.lean * 0.25 + (P.tilt || 0));
     C.head(h, P.face, (o.t ?? 0) % 3100 > 2970, lk, o.skin);
     h.restore();
     // A hand up at the face or hat (P.over, as in stampSniper): the near arm over the big head.
-    if (!o.armOut && P.over) C.front(h, r, held ? 'grip' : reach ? 'open' : 'fist', P);
+    if (!o.armOut && P.over) C.front(h, r, held ? 'grip' : reach ? 'open' : 'fist', P, o.skin);
   }, C.maxK);
 }
 // His near arm out to a point, drawn over what he holds (films). Facing right, feet at 0.

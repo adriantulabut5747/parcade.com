@@ -1770,15 +1770,71 @@ export const labelSprite = (text, color) =>
     g.fillText(text, 0, 0);
   });
 
-// Everyone can see who is under Dusk's ink.
-const blindTagSprite = () =>
-  sprite('blindtag', [-34, -14, 68, 18], (g) => {
-    outlined(g, '#18224a', () => g.roundRect(-30, -12, 60, 15, 5), 2);
-    g.textAlign = 'center';
-    g.font = '800 10px Sora, system-ui, sans-serif';
-    g.fillStyle = '#bfefff';
-    g.fillText('BLINDED', 0, -1);
+// Everyone can see who is under Dusk's ink. Dec 14 (Adrian: "instead of saying BLINDED above their head, an icon, like an eye with a
+// slash on it"): a dark disc with a brushed cream eye struck through, and round it a cream ring that drains clockwise as the blind wears
+// off. It pops in over the first fifth of a second. The look is mine, from the mockup he passed. left: the blind's share left, 1 to 0.
+const BLIND_R = 10;
+const blindIconSprite = () =>
+  sprite('blindicon', [-15, -15, 30, 30], (g) => {
+    const r = BLIND_R;
+    g.fillStyle = 'rgba(8,8,10,.92)';
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(236,230,218,.22)';
+    g.lineWidth = 0.8;
+    g.stroke();
+    g.strokeStyle = 'rgba(236,230,218,.14)';
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.arc(0, 0, r + 2.8, 0, Math.PI * 2);
+    g.stroke();
+    // The eye, brushed: a heavier lower lid, thin at the corners, and the iris.
+    const e = r * 0.62;
+    g.fillStyle = '#ece6da';
+    g.beginPath();
+    g.moveTo(-e, 0);
+    g.quadraticCurveTo(0, -e * 0.95, e, 0);
+    g.quadraticCurveTo(0, -e * 0.72, -e, 0);
+    g.moveTo(-e, 0);
+    g.quadraticCurveTo(0, e * 0.95, e, 0);
+    g.quadraticCurveTo(0, e * 0.62, -e, 0);
+    g.fill();
+    g.beginPath();
+    g.arc(0, 0, e * 0.3, 0, Math.PI * 2);
+    g.fill();
+    // The slash: a tapered stroke with a dark gap cut either side.
+    const slash = (w, fill) => {
+      g.fillStyle = fill;
+      g.beginPath();
+      g.moveTo(-e * 0.95, e * 0.9);
+      g.lineTo(e * 0.95 + w * 0.3, -e * 0.95 - w * 0.2);
+      g.lineTo(e * 0.95 - w * 0.4, -e * 0.95 - w * 0.6);
+      g.lineTo(-e * 0.95 - w * 0.15, e * 0.9 - w * 0.25);
+      g.closePath();
+      g.fill();
+    };
+    slash(3.6, '#08080a');
+    g.translate(0.35, 0.5);
+    slash(1.8, '#ece6da');
   });
+export function blindIcon(g, x, y, left) {
+  // Pops in (a little past full size and back) over the first sixth of the blind's 3 s.
+  const k = clamp((1 - left) * 15, 0, 1);
+  const pop = k < 1 ? 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2 : 1;
+  if (pop <= 0.05) return;
+  g.save();
+  g.translate(x, y);
+  g.scale(pop, pop);
+  stamp(g, blindIconSprite());
+  g.strokeStyle = '#ece6da';
+  g.lineWidth = 1.8;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.arc(0, 0, BLIND_R + 2.8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(left, 0, 1));
+  g.stroke();
+  g.restore();
+}
 
 const heavySprite = () =>
   sprite('heavy', [-14, -8, 28, 12], (g) => {
@@ -1991,7 +2047,7 @@ export function stampLabel(g, o) {
     labelY = clearOfTags(o.x, labelY, [-tw / 2, c.box[1], tw, 14]);
     stamp(g, c, o.x, labelY);
   }
-  if (o.blind) stamp(g, blindTagSprite(), o.x, labelY - 15);
+  if (o.blind) blindIcon(g, o.x, labelY - 17, o.blind);
 }
 // Two tags never print over each other (Dec 12: a watchman's tag on yours read "WAYOUMAN"): one landing on a tag already stamped this
 // frame goes up over it. The list empties once the frame's drawing is done.
