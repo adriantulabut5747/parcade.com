@@ -779,6 +779,57 @@ function backWall(g, q, left, top0, wide, tall) {
       }
     }
     g.stroke();
+    // Round five (g10: "dont stop until its 10"): the wall built in parts, not one sheet: a moulded string course at the arch's sill,
+    // two pilasters (the right one broken off high), limewash surviving in the upper left, copper green run down under the bell.
+    {
+      const ry = ARCH.sill + 8;
+      g.fillStyle = '#4c4f60';
+      g.fillRect(-200, ry, 1400, 16);
+      g.fillStyle = 'rgba(200,210,236,.28)';
+      g.fillRect(-200, ry, 1400, 2);
+      g.fillStyle = 'rgba(0,0,0,.4)';
+      g.fillRect(-200, ry + 12, 1400, 4);
+      g.fillStyle = vgrad(g, ry + 16, ry + 40, [[0, 'rgba(4,4,10,.5)'], [1, 'rgba(4,4,10,0)']]);
+      g.fillRect(-200, ry + 16, 1400, 24);
+      for (const [px, pw, ptop] of [[262, 54, -220], [716, 42, 70]]) {
+        g.fillStyle = vgrad(g, ptop, ry, [[0, '#5a5d6e'], [1, '#4a4d5c']]);
+        g.fillRect(px, ptop, pw, ry - ptop);
+        // Its blocks, lit edge on the left, shadow cast on the wall to its right.
+        for (let y = ptop; y < ry; y += 26) {
+          g.fillStyle = 'rgba(12,10,14,.55)';
+          g.fillRect(px, y, pw, 1.4);
+        }
+        g.fillStyle = 'rgba(200,210,236,.2)';
+        g.fillRect(px, ptop, 2, ry - ptop);
+        g.fillStyle = 'rgba(0,0,0,.3)';
+        g.fillRect(px + pw - 5, ptop, 5, ry - ptop);
+        g.fillStyle = 'rgba(4,4,10,.28)';
+        g.fillRect(px + pw, ptop + 6, 16, ry - ptop - 6);
+        g.strokeStyle = 'rgba(10,9,8,.85)';
+        g.lineWidth = 1.3;
+        g.strokeRect(px, ptop, pw, ry - ptop);
+        if (ptop > -100) {
+          // Broken off: a ragged top, a few fallen blocks' sockets.
+          fillPoly(g, [[px - 2, ptop - 1], [px + pw * 0.3, ptop + 10], [px + pw * 0.55, ptop + 2], [px + pw + 2, ptop + 14], [px + pw + 2, ptop - 2]], '#1c1a22');
+        }
+      }
+      const lw = g.createRadialGradient(150, 40, 10, 150, 40, 230);
+      lw.addColorStop(0, 'rgba(190,186,170,.22)');
+      lw.addColorStop(1, 'rgba(190,186,170,0)');
+      g.fillStyle = lw;
+      g.fillRect(-100, -200, 500, 480);
+      for (let i = 0; i < 7; i++) {
+        const sx = 410 + i * 24 + r() * 10;
+        const len = 60 + r() * 120;
+        g.fillStyle = vgrad(g, ry + 16, ry + 16 + len, [[0, 'rgba(80,150,120,.45)'], [1, 'rgba(80,150,120,0)']]);
+        g.fillRect(sx, ry + 16, 3 + r() * 5, len);
+      }
+    }
+    // Ivy come in from outside: down from the arch, along the broken right edge, round the left lancet. Greens the night needed.
+    ivy(g, [[ARCH.x - ARCH.r - 20, ARCH.spring - ARCH.r + 10], [ARCH.x - ARCH.r - 40, ARCH.spring + 40], [ARCH.x - ARCH.r - 30, ARCH.spring + 150]], 61, 60);
+    ivy(g, [[ARCH.x + ARCH.r + 10, ARCH.spring - ARCH.r - 10], [ARCH.x + ARCH.r + 26, ARCH.spring - 20]], 62, 30);
+    ivy(g, [[R[2][0] - 6, R[2][1]], [R[5][0] - 30, R[5][1] + 20], [R[8][0] - 40, R[8][1] + 60], [R[10][0] - 20, R[10][1] + 90]], 63, 80);
+    ivy(g, [[200 + 18, 140], [200 + 30, 230], [200 + 12, 320]], 64, 40);
     // Night air between us and the far wall: it sits back behind the timbers.
     g.fillStyle = 'rgba(34,44,78,.3)';
     g.fillRect(-200, -300, 1360, FOOT + 500);
@@ -1157,6 +1208,55 @@ function drapes(g) {
 
 // ---------- The bake ----------
 
+// Ivy along a path of points: a dark stem wandering between them, leaves off it on short stalks, each leaf a few shades of green,
+// lit blue-white by the moon on its upper edge.
+function ivy(g, path, seed, leaves) {
+  const r = seeded(seed);
+  const pts = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ax, ay] = path[i];
+    const [bx, by] = path[i + 1];
+    for (let u = 0; u < 1; u += 0.05) pts.push([mix(ax, bx, u) + Math.sin(u * 9 + i) * 8, mix(ay, by, u)]);
+  }
+  pts.push(path[path.length - 1]);
+  g.strokeStyle = '#1f2a1a';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(...pts[0]);
+  for (const p of pts) g.lineTo(...p);
+  g.stroke();
+  const greens = ['#2f5a34', '#3d6b3a', '#4a7a40', '#2a4a30', '#58864a'];
+  for (let i = 0; i < leaves; i++) {
+    const [px, py] = pts[Math.floor(r() * pts.length)];
+    const a = r() * TAU;
+    const d = 5 + r() * 12;
+    const lx = px + Math.cos(a) * d;
+    const ly = py + Math.sin(a) * d;
+    const s2 = 6 + r() * 6;
+    g.strokeStyle = '#24321e';
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(px, py);
+    g.lineTo(lx, ly);
+    g.stroke();
+    g.save();
+    g.translate(lx, ly);
+    g.rotate(a + Math.PI / 2 + (r() - 0.5));
+    g.fillStyle = greens[Math.floor(r() * greens.length)];
+    g.beginPath();
+    g.moveTo(0, -s2);
+    g.quadraticCurveTo(s2 * 1.1, -s2 * 0.2, 0, s2);
+    g.quadraticCurveTo(-s2 * 1.1, -s2 * 0.2, 0, -s2);
+    g.fill();
+    g.strokeStyle = 'rgba(10,16,8,.7)';
+    g.lineWidth = 0.6;
+    g.stroke();
+    g.fillStyle = 'rgba(190,220,240,.22)';
+    g.fillRect(-s2 * 0.5, -s2 * 0.7, s2 * 0.5, 0.9);
+    g.restore();
+  }
+}
+
 // The coals light everything from below, so each floor throws its shadow up the wall behind it, widening and fading as it climbs.
 function coalShadows(g) {
   const L = [VX, COALS + 60];
@@ -1236,6 +1336,35 @@ function stone(g, cx, cy, rad, r, pal = STONE_NEAR) {
   g.save();
   smooth();
   g.clip();
+  // Painted facets, like Ken's Rise's rock: a flat lit plane on the upper left, a dark plane turning away on the lower right, a
+  // few strokes down the face, so each reads as a cut mass, not a gradient.
+  const fa = r() * 0.6 - 0.3;
+  g.fillStyle = 'rgba(255,240,214,.16)';
+  g.beginPath();
+  g.moveTo(cx - rad * 1.2, cy - rad * 1.2);
+  g.lineTo(cx + rad * (0.5 + fa), cy - rad * 1.2);
+  g.lineTo(cx + rad * (0.1 + fa * 0.5), cy - rad * 0.15);
+  g.lineTo(cx - rad * 1.2, cy + rad * (0.1 - fa * 0.3));
+  g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(12,10,16,.26)';
+  g.beginPath();
+  g.moveTo(cx + rad * (0.35 + fa * 0.4), cy - rad * 1.2);
+  g.lineTo(cx + rad * 1.2, cy - rad * 1.2);
+  g.lineTo(cx + rad * 1.2, cy + rad * 1.2);
+  g.lineTo(cx - rad * 0.2, cy + rad * 1.2);
+  g.lineTo(cx + rad * (0.15 + fa * 0.3), cy + rad * 0.1);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = 'rgba(20,16,14,.22)';
+  g.lineWidth = Math.max(0.6, rad * 0.04);
+  for (let i = 0, n = rad > 16 ? 3 : 1; i < n; i++) {
+    const sx = cx - rad * 0.5 + r() * rad;
+    g.beginPath();
+    g.moveTo(sx, cy - rad * 0.2);
+    g.lineTo(sx + (r() - 0.5) * 3, cy + rad * (0.3 + r() * 0.4));
+    g.stroke();
+  }
   // A crack or a chisel plane across it, now and then.
   if (r() < 0.4) {
     g.strokeStyle = 'rgba(14,12,10,.6)';
@@ -2365,7 +2494,37 @@ export function drawLoftOver(g, eye, now) {
   g.drawImage(LM, sx, sy, eye.w * LK, eye.h * LK, eye.l, eye.t, eye.w, eye.h);
   g.globalCompositeOperation = 'lighter';
   g.drawImage(LA, sx, sy, eye.w * LK, eye.h * LK, eye.l, eye.t, eye.w, eye.h);
+  // Moonbeams down through the arch: long soft shafts, slowly breathing, the dust in them lit (round five: the light Ken's Rise has).
+  const [mx, my] = P(ARCH.x, ARCH.spring - 40, WALL_Z);
+  for (let k = 0; k < 24; k++) {
+    // Each shaft is three nested passes, wide and faint to narrow and brighter, so its edges melt instead of ruling a line.
+    const i = k % 8;
+    const pass = Math.floor(k / 8);
+    const sp = -95 + i * 26 + ((i * 37) % 11) + Math.sin(now / 3100 + i * 1.7) * 6;
+    const wdt = (8 + ((i * 5) % 4) * 7) * [3.2, 1.8, 0.8][pass];
+    const a = (0.022 + 0.012 * Math.sin(now / 2300 + i * 2.1)) * [0.6, 1, 1.4][pass];
+    const f = g.createLinearGradient(0, my, 0, 470);
+    f.addColorStop(0, `rgba(170,190,240,${a})`);
+    f.addColorStop(0.7, `rgba(150,170,230,${a * 0.5})`);
+    f.addColorStop(1, 'rgba(150,170,230,0)');
+    g.fillStyle = f;
+    g.beginPath();
+    g.moveTo(mx + sp * 0.35 - wdt * 0.3, my);
+    g.lineTo(mx + sp * 0.35 + wdt * 0.3, my);
+    g.lineTo(VX + sp * 1.9 + wdt / 2, 470);
+    g.lineTo(VX + sp * 1.9 - wdt / 2, 470);
+    g.closePath();
+    g.fill();
+  }
   g.globalCompositeOperation = 'source-over';
+  // Smoke off the coals: soft plumes climbing and leaning, thinning out as they rise.
+  for (let i = 0; i < 9; i++) {
+    const per = 7000 + ((i * 911) % 4000);
+    const u = ((now + i * 1777) % per) / per;
+    const x = VX - 150 + ((i * 97) % 300) + Math.sin(u * 5 + i) * 18 + u * 30;
+    const y = COALS - 10 - u * 260;
+    glow(g, '96,86,96', x, y, 30 + u * 60, 0.24 * Math.sin(u * Math.PI), 22 + u * 46);
+  }
   drawEmbers(g, now, true);
   // Motes turning in the moon's cone.
   for (let i = 0; i < 22; i++) {
