@@ -12,7 +12,7 @@
 // Tabs Overview / History / Collection. Layout mine.
 import { befriend, cardsMissing, myName, myTitle, playerCard, react, setTitle, signedIn } from './account.js';
 import { idleYou } from './bosscard.js';
-import { DIFFICULTIES, RANKS, RUNES, STOPS, chestsFound, medalPoints, ownedGear, rankOf } from './campaign.js';
+import { DIFFICULTIES, RANKS, RUNES, STOPS, chestsFound, medalOf, medalPoints, medalRoad, ownedGear, rankOf } from './campaign.js';
 import { GEAR, gearIcon } from './gear.js';
 import { CLOTHES, clothesIcon } from './heroes.js';
 import { runeIcon } from './runes.js';
@@ -21,14 +21,22 @@ import { SNIPER } from './sim.js';
 const $ = (id) => document.getElementById(id);
 // Every fight that gives a medal (a boss who gets away gives none, campaign.js), built or not.
 const BOSSES = STOPS.filter((s) => s.kind === 'fight' && !s.flees && s.hero != null);
+// Every area that gives a medal, in play order (Dec 13, Adrian: "see all their difficulty defeated on that area"): those fights and every
+// road but a films-only one, built or not (an unbuilt one is a "Soon" cell).
+const MEDAL_STOPS = STOPS.filter((s) => BOSSES.includes(s) || (s.kind === 'road' && !s.films));
+// Their road medals: a v15 save's own; an older save's cleared roads at its difficulty, as the game's save upgrade and the board count them.
+const roadsOf = (c) =>
+  c.roadMedals ??
+  (Number(c.extra?.v) >= 15 ? c.extra.roadMedals ?? {} : Object.fromEntries(STOPS.slice(0, c.done ?? 0).flatMap((s, i) => (medalRoad(s) ? [[i, DIFFICULTIES[c.diff] ? c.diff : 'medium']] : []))));
+const medalAt = (c, s) => medalOf({ medals: c.medals ?? {}, roadMedals: roadsOf(c) }, STOPS.indexOf(s));
 // Titles you earn, in order; the server takes only these (schema.sql). Mine: plain words, no puns (CLAUDE.md).
 const TITLES = [
   ['Recruit', 'Everyone starts here.', () => true],
   ['Runner', 'Clear 5 areas.', (c) => c.done >= 5],
   ['Hunter', 'Beat 5 bosses.', (c) => Object.keys(c.medals).length >= 5],
   ['Veteran', 'Clear 15 areas.', (c) => c.done >= 15],
-  ['Extreme', 'Win a medal on Extreme.', (c) => Object.values(c.medals).includes('extreme')],
-  ['Crimson', 'Reach Crimson rank.', (c) => rankOf(c.points)?.tier === 'crimson'],
+  ['Extreme', 'Win a medal on Extreme.', (c) => Object.values(c.medals).includes('veryhard')],
+  ['Crimson', 'Reach Crimson rank.', (c) => rankOf(c.points)?.name === 'Crimson'],
 ];
 const TITLE_KEY = 'parcade-title';
 const PART = { cap: 'Head', eyes: 'Eyes', top: 'Torso', bot: 'Legs', cape: 'Cape', back: 'Pack' };
@@ -72,6 +80,7 @@ export function createCard(tools) {
       name: save.name || 'You',
       me: true,
       medals: save.medals,
+      roadMedals: save.roadMedals,
       done: save.done,
       wear: save.wear,
       gear_k: save.gearK,
@@ -173,7 +182,7 @@ export function createCard(tools) {
     // How many medals they hold on each difficulty, its gem beside it.
     $('pc-tiers').replaceChildren(
       ...Object.entries(DIFFICULTIES).map(([k, d]) => {
-        const got = partial ? 0 : BOSSES.filter((st) => medals[st.hero] === k).length;
+        const got = partial ? 0 : MEDAL_STOPS.filter((st) => medalAt(c, st) === k).length;
         const t = el('span', `pc-tier medal-${k}${got ? ' got' : ''}`);
         t.title = `${d.medal} · ${d.label}`;
         t.append(el('i'), el('span', '', d.label), el('b', '', partial ? '–' : got));
@@ -199,17 +208,20 @@ export function createCard(tools) {
       });
       split.replaceChildren(bar, keys);
     }
-    // Every medal fight of the chapter: his face lit and their medal with the difficulty it was won on; a dark shape until then;
-    // a fight not built yet is a plain "Soon" cell (no face, no spoiler).
-    $('pc-medal-count').textContent = partial ? '' : `${beaten} of ${BOSSES.length}`;
+    // Every medal area of the chapter: a fight's boss face lit, a road's still, and their medal with the difficulty it was won on; dark
+    // until then; one not built yet is a plain "Soon" cell (no face, no spoiler).
+    const won = partial ? 0 : MEDAL_STOPS.filter((s) => medalAt(c, s)).length;
+    $('pc-medal-count').textContent = partial ? '' : `${won} of ${MEDAL_STOPS.length}`;
     $('pc-medals').replaceChildren(
-      ...BOSSES.map((s) => {
-        const m = medals[s.hero];
+      ...MEDAL_STOPS.map((s) => {
+        const m = partial ? null : medalAt(c, s);
         const d = DIFFICULTIES[m];
-        const cell = el('span', `pc-medal${m ? ` won medal-${m}` : ''}${s.open ? '' : ' soon'}`);
-        cell.title = `Area ${s.area}${d ? ` · ${d.medal}, won on ${d.label}` : s.open ? '' : ' · not out yet'}`;
+        const road = s.kind === 'road';
+        const cell = el('span', `pc-medal${road ? ' road' : ''}${m ? ` won medal-${m}` : ''}${s.open ? '' : ' soon'}`);
+        cell.title = `Area ${s.area}${s.open ? ` · ${tools.areaName(s)}` : ''}${d ? ` · ${d.medal}, won on ${d.label}` : s.open ? '' : ' · not out yet'}`;
         const tile = el('span', 'pc-medal-tile');
-        if (s.open) {
+        if (s.open && road) tile.style.backgroundImage = tools.still(s);
+        else if (s.open) {
           const face = el('canvas', 'pc-medal-face');
           face.dataset.area = s.area;
           tile.append(face);

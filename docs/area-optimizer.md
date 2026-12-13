@@ -52,6 +52,14 @@ A stutter is almost always one long frame, not a slow average. Look for these fi
    it and draw from its corner (huntart.js's light map). drownway.js and homeart.js (`MC`, `LOS`) still have the old line.
 10. **Web Audio nodes made per sound.** A `ConvolverNode`'s buffer costs 10-17 ms on the main thread to set. Share one, made at start
    (audio.js `hallIn`).
+11. **A bake keyed on a sharpness that creeps** (Dec 13, Larchfall: the friends' "unplayable"). The road zoom eases by a sliver every frame
+   for hundreds of frames, so a key read from the transform (`q = getTransform().a`) rises a hair each frame, and `c.q >= q` (or worse,
+   `c.q === q`) fails every frame: everything on screen rebakes every frame. A cap (Larchfall's 1.7) hides it on a big screen. **Fix:** round
+   the key (`Math.floor(q * 20) / 20`, or the other areas' `sharp()` to 0.25), bake small sets once at the cap, rebake blunter pieces one a
+   frame while the blunter one shows. client.js now lands the zoom within 0.001. **Test small screens:** W=1366 H=768 and PHONE=1, not
+   only 1920x1080.
+12. **One bake step much bigger than the budget** at 4x (Larchfall's `landBack` 207 ms). A painter made a generator that yields between its
+   parts and every few items draws the same strokes in the same order: exact, unlike `sliced` (larchground.js `landBackSteps`).
 
 ## Step 1: find the area's drawing
 
@@ -231,6 +239,12 @@ Plain words, worst first:
   "Larchfall so laggy". Count them (`curl -s http://127.0.0.1:9333/json/list`) and close the ones nobody holds: a tab still listing
   `webSocketDebuggerUrl` has no test attached. `.claude/hooks/sweep-tabs.mjs` does that before and after any browser-test command, once
   it's registered in `.claude/settings.json`.
+- **`Network.setCacheDisabled` does nothing without `Network.enable` first** (Dec 13): a script that skips it measures the old files.
+- **A/B against today's tree, not the commit** (Dec 13): copy `site/` aside, put back only your files from `git show HEAD:`, serve it on
+  8767, and alternate runs (other sessions' edits are in both). Logpoints (`Debugger.setBreakpointByUrl` with a condition that counts and
+  returns false) count rebakes with no edit; a condition can also change a local to test a fix live. Line numbers move with every edit.
+- **The governor (`watchSpeed`) now reacts in seconds** (Dec 13), so a slow run ends at a lower quality than before: compare fps and the
+  quality together.
 - film-perf's own save must carry the current save version (`v: 12` since Dec 8); an older one fails to open the road.
 
 ## Log
@@ -303,3 +317,22 @@ auto reload), films start under a mark that fades in after 0.25 s, sniper.js `fo
 Area 1 measured (headless, his GTX 1660 Ti, 34-44 other sessions' game tabs running): every part 55-60 fps at 1x, starts 230-620 ms under
 the mark; 4x: depot road and Juno's fight step quality down to 1.00, 43-48 fps; phone (844x390, 4x) 53 fps; no GPU (software) 7 fps,
 quality stuck at its PC floor of 1 (his call: lower the floor, or accept).
+
+**Area 5, Larchfall, third pass (Dec 13).** His: friends say "so so so lagg and unplayable" once they enter; mark everything, triple check the
+culprit, then "go all in ... unnoticeable ones first ... smooth gameplay". Files: larchfall.js, larchground.js, slabs.js, client.js.
+
+| Cause | Before | After |
+|---|---|---|
+| Bakes keyed on a creeping zoom × quality (cause 11): big trees, near trees, houses, portal, the chunk ahead | every frame under the 1.7 cap: laptop 20 fps at 1x, 5 at 4x, phone 20 | rounded to 0.05; trees once at the cap; one blunter rebake a frame |
+| Governor blind to frames over 200 ms | a 5 fps device never stepped down | frames to 600 ms count (as at most 100), windows of 1 s |
+| Big single bake steps at 4x (cause 12) | `landBack` up to 207 ms, `groundTop`/`landFront` ~60 | generators, worst frame ~110 |
+| slabs.js painting blocks off its canvas / above its clip | | 10-45% less on the Way Down's chunks, pixel-identical |
+| Far scenery fill (his second ask): sky + sun glows 2.6 screens, far layers drawn whole under nearer solid ones | 17.7 Mpx a frame at 1080p (8.6 screens); no GPU 21-22 fps | sky and glows one cached screen (`skyPic`); each vista layer drawn from its first paint to where a nearer solid band covers it (`rowsOf`), the hidden rows put back in a 4 px slice at the nearer layer's tile seams; 14.3 Mpx (6.9 screens), no GPU 25-27 fps, pixel-identical |
+| Villagers (his second ask) | already stamped from cached sprites; about 2% of CPU at the tavern at 4x; walking in paints ~10 frames a second, no burst | nothing kept: painting them a frame ahead measured no change, taken out |
+
+- A/B, same PC: laptop 1366x768 at 1x entering 32 → 61 fps (quality held 1.24); 2x 12 → 57; 4x 6 → 41; phone 4x 19 → 44; 1080p 4x village 32
+  → 35; 1080p 1x 60 unchanged. Pixel diff of 42 bakes (every chunk whole and in halves): within the noise floor.
+- Ruled out: sound (0.1%, a Chrome with `--autoplay-policy=no-user-gesture-required`), GC, readbacks, canvas memory (210-250 MB; Rootwater
+  428), no GPU (Larchfall 7.8 fps, Area 1 10.3: everywhere).
+- Left, look-changing, his call: villagers live (6.7% at 4x), house sides turning live (7%), back layers (7.5%, 11.3 screens of fill against
+  Area 1's 5.4).

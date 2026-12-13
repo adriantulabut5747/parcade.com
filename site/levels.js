@@ -71,7 +71,7 @@ function build() {
       <button class="key key-small" type="button" data-reset>Reset all</button>
       <button class="ink-x in-row" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <p class="levels-note">This browser only. ‘You’ is your level in Practice and the Campaign. Bosses, foes and bots take theirs from the difficulty: Easy 1, Medium 1, Hard 2, Very hard 3, Extreme 5. PvP is always level 1. Fights started from now on use the new numbers.</p>
+    <p class="levels-note">This browser only. ‘You’ is your level in Practice and the Campaign. Bosses, foes and bots take theirs from the difficulty: Easy 1, Medium 1, Hard 2, Extreme 3, Legend 5. PvP is always level 1. Fights started from now on use the new numbers.</p>
     <div class="levels-list"></div>
   </div>`;
   const list = panel.querySelector('.levels-list');

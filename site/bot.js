@@ -17,8 +17,8 @@ export const LEVELS = {
   easy: { label: 'Easy', blurb: 'Barely fights back. For your first matches.', think: 16, horizon: 16, react: 20, notice: 0, noise: 95, fire: 0.1, lead: false, skill: 0, defend: false, dash: false, rescue: false, crate: 0, edge: false, line: false, predict: false, focus: 0.7 },
   medium: { label: 'Medium', blurb: 'Slow and clumsy. Never dodges.', think: 12, horizon: 18, react: 14, notice: 0, noise: 70, fire: 0.2, lead: false, skill: 0.01, defend: false, dash: false, rescue: false, crate: 0, edge: false, line: false, predict: false, focus: 0.7 },
   hard: { label: 'Hard', blurb: 'Jumps over your shots and skills.', think: 6, horizon: 20, react: 11, notice: 0.7, noise: 25, fire: 0.5, lead: false, skill: 0.04, defend: false, dash: false, rescue: true, crate: 140, edge: false, line: false, predict: false, focus: 0.7 },
-  veryhard: { label: 'Very hard', blurb: 'Blocks and counters your skills with its own.', think: 4, horizon: 22, react: 6, notice: 0.9, noise: 8, fire: 0.75, lead: true, skill: 0.2, defend: true, dash: true, rescue: true, crate: 260, edge: false, line: false, predict: false, focus: 0.7 },
-  extreme: { label: 'Extreme', blurb: 'Learns your habits and predicts your moves.', think: 2, horizon: 24, react: 1, notice: 1, noise: 0, fire: 1, lead: true, skill: 1, defend: true, dash: true, rescue: true, crate: 400, edge: true, line: true, predict: true, focus: 0.6 },
+  veryhard: { label: 'Extreme', blurb: 'Blocks and counters your skills with its own.', think: 4, horizon: 22, react: 6, notice: 0.9, noise: 8, fire: 0.75, lead: true, skill: 0.2, defend: true, dash: true, rescue: true, crate: 260, edge: false, line: false, predict: false, focus: 0.7 },
+  extreme: { label: 'Legend', blurb: 'Learns your habits and predicts your moves.', think: 2, horizon: 24, react: 1, notice: 1, noise: 0, fire: 1, lead: true, skill: 1, defend: true, dash: true, rescue: true, crate: 400, edge: true, line: true, predict: true, focus: 0.6 },
 };
 
 const SHOT_RANGE = { [PISTOL]: 220, [SHOTGUN]: 130, [FLAME]: 200, [ROCKET]: 300, [SNIPER_GUN]: 350 };

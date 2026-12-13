@@ -10853,6 +10853,18 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
     inset 0 0 0 2px var(--medal-b);
 }
 
+/* A road's cell (Dec 13): its area's still, dim until it holds a medal. */
+#pcard .pc-medal.road .pc-medal-tile {
+  background-position: center;
+  background-size: cover;
+  background-blend-mode: luminosity;
+  background-color: #2e281e;
+}
+
+#pcard .pc-medal.road.won .pc-medal-tile {
+  background-blend-mode: normal;
+}
+
 #pcard .pc-medal.soon .pc-medal-tile {
   border: 2px dashed #3a3226;
   background: none;

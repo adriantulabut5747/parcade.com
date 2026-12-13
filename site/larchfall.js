@@ -19,7 +19,7 @@
 import { bakeVista, drawBeacons, drawFalls, drawUp } from './larchvista.js';
 import { canvas, seeded, glow, light, vgrad, hgrad, mix, clamp01, TAU, PHONE } from './paint.js';
 import { GROUND, RAMPS, DECKS, SWITCH, STAIR_X, FALLS, CASCADE, HOUSES, PROPS, TREES, CAVE, FLAGS, LF_LAVA, LF_END, GANGWAY, RIVER, WAY, groundAt } from './larchmap.js';
-import { snowAt, groundTop, groundLip, rockFace, earthFoot, endsOf, drawGroundEnds, boulder, zOff, vnoise, TF, TB, HOUSE_Y, LIFT, LAND, landBack, landFront, landOn, LAND_FROM } from './larchground.js';
+import { snowAt, groundTopSteps, groundLip, rockFace, earthFoot, endsOf, drawGroundEnds, boulder, zOff, vnoise, TF, TB, HOUSE_Y, LIFT, LAND, landBackSteps, landFrontSteps, landOn, LAND_FROM } from './larchground.js';
 import { DZ, OVER, sOf, FOC, DUCT_BACK, DUCT_FRONT } from './depth.js';
 import { slabs } from './slabs.js';
 import { hungTrap, paintTrap } from './trap.js';
@@ -745,8 +745,8 @@ function cloudSprite(px) {
   }
   return { c, W, H };
 }
-function bakeBack(h) {
-  const key = `${Math.round(h)}`;
+function bakeBack(h, dawn) {
+  const key = `${Math.round(h)} ${dawn}`;
   if (key === backKey) return;
   backKey = key;
   const px = PHONE ? 0.9 : 1.2;
@@ -756,6 +756,8 @@ function bakeBack(h) {
   sg.fillStyle = vgrad(sg, 0, 512, [[0, '#0e1832'], [0.25, '#1e3256'], [0.48, '#46608a'], [0.62, '#9a9cac'], [0.72, '#dcac8a'], [0.8, '#f2c896'], [0.9, '#f8dcb4'], [1, '#e2d0bc']]);
   sg.fillRect(0, 0, 4, 512);
   clouds = cloudSprite(px * 0.7);
+  // The road draws larchvista.js's layers instead (dawn): don't bake these for it.
+  if (dawn) return;
   // mist: where its bank lies on the layer (0-1 of its height).
   ranges = [
     { p: 0.04, y: 20, mist: 0.75, ...rangeSprite(3000, 460, 811, { px, y0: 420, amp: 310, step: 190, rough: 40, col: ['#8a8eaa', '#6a7494'], snow: 'rgba(240,232,236,.94)', lit: 'rgba(255,190,156,.4)', shade: 'rgba(40,48,92,.32)', rim: 'rgba(255,214,186,.85)', haze: 'rgba(226,206,204,.5)' }) },
@@ -766,6 +768,47 @@ function bakeBack(h) {
     { p: 0.58, y: 78, mist: 0.3, until: 4300, ...backVillage(3000, 460, 1511, px) },
   ];
 }
+// Dec 13 (speed, the same picture): where a layer's paint starts (t0) and the row from which it's solid to its foot (op), in its own units,
+// read once off a copy. drawLarchBack draws each layer only from t0 down to where a nearer solid layer covers it.
+function rowsOf(R) {
+  const { c } = R;
+  const k = c.height / R.H;
+  // Read back in 128-row strips off a scratch copy, only as far as needed (the layer itself is never read: that can move it off the
+  // GPU). Once a page, while the loading mark holds.
+  const W = c.width;
+  const S = 128;
+  const t = canvas(W, S);
+  const tg = t.getContext('2d');
+  let at = -1;
+  let d = null;
+  const rowAt = (y) => {
+    const s0 = y - (y % S);
+    if (s0 !== at) {
+      tg.clearRect(0, 0, W, S);
+      tg.drawImage(c, 0, s0, W, S, 0, 0, W, S);
+      d = new Uint32Array(tg.getImageData(0, 0, W, S).data.buffer);
+      at = s0;
+    }
+    return (y - s0) * W;
+  };
+  // Little-endian RGBA: alpha is the top byte.
+  const any = (y) => {
+    for (let i = rowAt(y), e = i + W; i < e; i++) if (d[i] >>> 24) return true;
+    return false;
+  };
+  const all = (y) => {
+    for (let i = rowAt(y), e = i + W; i < e; i++) if (d[i] >>> 24 !== 255) return false;
+    return true;
+  };
+  let top = 0;
+  while (top < c.height && !any(top)) top++;
+  let op = c.height;
+  while (op > 0 && all(op - 1)) op--;
+  return { t0: top / k, op: (op + 1) / k };
+}
+// Dec 13 (speed, the same picture): the sky and the sun's glows sit still on the screen sideways, so they're one screen-sized picture,
+// painted again only when the camera's height, the scale or the screen changes (they were 2.4 screens of pixels a frame, now 1).
+let skyPic = null;
 // A long soft wedge of light, and a bank of mist (both behind the world).
 const raySprite = (() => {
   let c = null;
@@ -804,18 +847,52 @@ const BEACON_X = 4300;
 let beaconT = null;
 // seen: the world rectangle on screen ({ l, t, w, h }).
 export function drawLarchBack(g, seen, now, dawn = false) {
-  bakeBack(seen.h);
-  if (dawn && !vista) vista = bakeVista(PHONE ? 0.9 : 1.2);
+  bakeBack(seen.h, dawn);
+  if (dawn && !vista) {
+    vista = bakeVista(PHONE ? 0.9 : 1.2);
+    for (const R of vista.layers) Object.assign(R, rowsOf(R));
+  }
   const { l, t, w, h } = seen;
   // The sky follows the camera a little when it climbs: higher up, more of the navy.
   const s0 = t * 0.75 - 380;
   const s1 = s0 + 1100;
-  g.fillStyle = '#0e1832';
-  if (s0 > t - 20) g.fillRect(l - 20, t - 20, w + 40, s0 - t + 21);
-  g.drawImage(sky, 0, 0, 4, 512, l - 20, s0, w + 40, s1 - s0);
-  g.fillStyle = '#e2d0bc';
-  if (s1 < t + h + 20) g.fillRect(l - 20, s1 - 1, w + 40, t + h + 21 - s1);
-  // Stars still out at the top.
+  // The sun, low ahead on the right, behind the far range.
+  const sunX = l + w * SUN_X;
+  const sunY = t * 0.95 + 236;
+  const paintSky = (g) => {
+    g.fillStyle = '#0e1832';
+    if (s0 > t - 20) g.fillRect(l - 20, t - 20, w + 40, s0 - t + 21);
+    g.drawImage(sky, 0, 0, 4, 512, l - 20, s0, w + 40, s1 - s0);
+    g.fillStyle = '#e2d0bc';
+    if (s1 < t + h + 20) g.fillRect(l - 20, s1 - 1, w + 40, t + h + 21 - s1);
+    // Nov 29 (Adrian: 6am, sunrise): the road's horizon burns over the peaks. Not Ken's Rise, which bakes this sky too.
+    if (dawn) glow(g, '255,160,70', l + w * 0.62, t + h * 0.34, w * 0.75, 0.6, h * 0.24);
+    glow(g, '255,200,150', sunX, sunY, w * 0.6, 0.42, 300);
+    glow(g, '255,224,176', sunX, sunY, 180, 0.6, 130);
+    // At dawn its core stays gold through the night tint (white read as a blue-white dot).
+    glow(g, dawn ? '255,196,104' : '255,248,232', sunX, sunY, 26, 1, 26, true);
+  };
+  const m = g.getTransform();
+  const C = g.canvas;
+  // Only a plain scale-and-move onto a canvas we can match (the road's screen); anything else paints as before.
+  if (!m.b && !m.c && C.width > 0) {
+    const r2 = (v) => Math.round(v * 2);
+    const key = [C.width, C.height, m.a.toFixed(4), m.d.toFixed(4), r2(s0 * m.d + m.f), r2(sunX * m.a + m.e), r2(sunY * m.d + m.f), r2(w * m.a), r2(h * m.d), dawn ? 1 : 0].join();
+    if (skyPic?.key !== key) {
+      if (!skyPic || skyPic.c.width !== C.width || skyPic.c.height !== C.height) skyPic = { c: canvas(C.width, C.height) };
+      const sg = skyPic.c.getContext('2d');
+      sg.setTransform(1, 0, 0, 1, 0, 0);
+      sg.clearRect(0, 0, C.width, C.height);
+      sg.setTransform(m);
+      paintSky(sg);
+      skyPic.key = key;
+    }
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(skyPic.c, 0, 0);
+    g.restore();
+  } else paintSky(g);
+  // Stars still out at the top (over the sun's haze now, too faint to tell).
   for (let i = 0; i < 30; i++) {
     const x = l + ((((i * 0.618 * w - l * 0.02) % w) + w) % w);
     const y = s0 + ((i * 0.37) % 1) * 260;
@@ -823,15 +900,6 @@ export function drawLarchBack(g, seen, now, dawn = false) {
     g.fillStyle = `rgba(236,240,255,${(0.2 + ((i * 0.29) % 1) * 0.4).toFixed(2)})`;
     g.fillRect(x, y, 1.2, 1.2);
   }
-  // Nov 29 (Adrian: 6am, sunrise): the road's horizon burns over the peaks. Not Ken's Rise, which bakes this sky too.
-  if (dawn) glow(g, '255,160,70', l + w * 0.62, t + h * 0.34, w * 0.75, 0.6, h * 0.24);
-  // The sun, low ahead on the right, behind the far range.
-  const sunX = l + w * SUN_X;
-  const sunY = t * 0.95 + 236;
-  glow(g, '255,200,150', sunX, sunY, w * 0.6, 0.42, 300);
-  glow(g, '255,224,176', sunX, sunY, 180, 0.6, 130);
-  // At dawn its core stays gold through the night tint (white read as a blue-white dot).
-  glow(g, dawn ? '255,196,104' : '255,248,232', sunX, sunY, 26, 1, 26, true);
   // Cloud drifting slowly, lit underneath.
   {
     const p = 0.03;
@@ -842,15 +910,51 @@ export function drawLarchBack(g, seen, now, dawn = false) {
     for (let x = cx0 - off - C.W; x < l + w + C.W; x += C.W) if (x + C.W > l - 40) g.drawImage(C.c, x, cy, C.W, C.H);
   }
   // Nov 30 (Adrian: the blend into Ken's sunrise popped in): the road keeps this one backdrop to its end; the film takes it from there.
-  for (const R of dawn ? vista.layers : ranges) {
-    // The road's layers slide at their own depth; Ken's Rise's still bake keeps the old placing.
-    const x0 = dawn ? l - ((((l * R.p) % R.W) + R.W) % R.W) - R.W : l * (1 - R.p) - ((l * (1 - R.p)) % R.W) - R.W;
-    const y0 = t * (1 - R.p * 1.6) + R.y - 20;
+  const layers = dawn ? vista.layers : ranges;
+  const fadeOf = (R) => (R.until ? clamp01((R.until - l) / 500) : 1);
+  const yOf = (R) => t * (1 - R.p * 1.6) + R.y - 20;
+  // The road's layers slide at their own depth; Ken's Rise's still bake keeps the old placing.
+  const xOf = (R) => (dawn ? l - ((((l * R.p) % R.W) + R.W) % R.W) - R.W : l * (1 - R.p) - ((l * (1 - R.p)) % R.W) - R.W);
+  for (const [n, R] of layers.entries()) {
+    const x0 = xOf(R);
+    const y0 = yOf(R);
     // A layer that belongs to one part of the valley fades out past it.
-    const fade = R.until ? clamp01((R.until - l) / 500) : 1;
+    const fade = fadeOf(R);
     if (fade <= 0) continue;
     g.globalAlpha = fade;
-    for (let x = x0; x < l + w + R.W; x += R.W) if (x + R.W > l - 20) g.drawImage(R.c, x, y0, R.W, R.H);
+    // Dec 13 (speed): from just above its first paint to just under where a nearer layer drawn whole and solid covers it (`rowsOf`).
+    let top = 0;
+    let bot = R.H;
+    if (R.op != null) {
+      top = Math.max(0, R.t0 - 3);
+      // A nearer solid band [its solid row, its foot] hides this layer's rows inside it; trim the foot while a band holds it.
+      for (let pass = 0, moved = true; moved && pass < 4; pass++) {
+        moved = false;
+        for (let j = n + 1; j < layers.length; j++) {
+          const L = layers[j];
+          if (L.op == null || L.op >= L.H || fadeOf(L) < 1) continue;
+          const a = yOf(L) + L.op + 3 - y0;
+          if (a < bot && yOf(L) + L.H >= y0 + bot) (bot = Math.max(top, a)), (moved = true);
+        }
+      }
+    }
+    // Whole source rows: a fractional source edge resamples the layer differently.
+    const ks = R.c.height / R.H;
+    const r0 = Math.floor(top * ks);
+    const r1 = Math.min(R.c.height, Math.ceil(bot * ks));
+    if (r1 > r0) for (let x = x0; x < l + w + R.W; x += R.W) if (x + R.W > l - 20) g.drawImage(R.c, 0, r0, R.c.width, r1 - r0, x, y0 + r0 / ks, R.W, (r1 - r0) / ks);
+    // Where two tiles of a nearer layer meet, their edge pixels are half see-through: the hidden rows still show there, in a thin slice.
+    if (r1 < R.c.height) {
+      g.save();
+      g.beginPath();
+      for (let j = n + 1; j < layers.length; j++) {
+        const L = layers[j];
+        for (let x = xOf(L); x < l + w + L.W; x += L.W) if (x > l - 20) g.rect(x - 2, y0 + r1 / ks - 1, 4, R.H - r1 / ks + 1);
+      }
+      g.clip();
+      for (let x = x0; x < l + w + R.W; x += R.W) if (x + R.W > l - 20) g.drawImage(R.c, 0, r1, R.c.width, R.c.height - r1, x, y0 + r1 / ks, R.W, R.H - r1 / ks);
+      g.restore();
+    }
     // Nov 30: King Henry's palace on the big fall (henry.js), baked sharper than its layer.
     const T = R.top;
     // Dec 10: the balloon house (larchvista.js `drawUp`) rises from behind the palace, so it goes under it.
@@ -1418,7 +1522,9 @@ function drain(it) {
 }
 // all: bake every chunk in view now (kenrise.js bakes the last island into the Rise once; the road spreads its bakes over frames).
 export function drawLarchWorld(g, l, r, q, all = false) {
-  const px = Math.min(q, PHONE ? 1.3 : 1.7);
+  // Dec 13 (Adrian's friends: "so laggy, unplayable" on entry): in steps of 0.05. The road's zoom eases by a sliver every frame for hundreds
+  // of frames, so under the cap (a laptop screen, a phone, a PC that stepped quality down) every bake keyed on this rebaked every frame.
+  const px = Math.min(Math.floor(q * 20 + 1e-6) / 20, PHONE ? 1.3 : 1.7);
   lastPx = px;
   const a = Math.floor(l / CH);
   const b = Math.floor(r / CH);
@@ -1441,7 +1547,7 @@ export function drawLarchWorld(g, l, r, q, all = false) {
     // Nov 23, later: the land behind the path first, under the houses' sides.
     if (c.land) g.drawImage(c.land, i * CH - MG, c.land.y0, CH + MG * 2, c.land.H);
   }
-  drawBigTrees(g, l, r, px);
+  drawBigTrees(g, l, r);
   drawNearTrees(g, l, r, px);
   // Nov 23 (2.5D): the houses' sides, roofs and chimneys, under the chunks (their fronts are in them).
   drawHouses3D(g, l, r, px);
@@ -1681,7 +1787,7 @@ function* landChunk(i, px) {
   g.setTransform(px, 0, 0, px, -x0 * px, -y0 * px);
   for (const run of runs) {
     const p = Math.max(a, run.a - 30);
-    yield* sliced(g, p, Math.min(b, run.b + 30), (u, v) => landBack(g, run, u, v, landOpts()), Math.max(run.a, p, LAND_FROM));
+    yield* sliced(g, p, Math.min(b, run.b + 30), (u, v) => landBackSteps(g, run, u, v, landOpts()), Math.max(run.a, p, LAND_FROM));
   }
   yield* lightSteps(c, x0, y0, W, H, false);
   c.y0 = y0;
@@ -1692,9 +1798,11 @@ function* landChunk(i, px) {
 // side, so every pixel gets the strokes one whole call gives it (the ground's painters place everything by absolute x, except a few
 // strips stepped from where the painter starts, 3, 4 or 8 apart: base is that start, and the second half starts a multiple of 24 on).
 const PAD = 160;
+// Dec 13: a painter may be a generator (larchground.js `landBackSteps`); its own steps are passed on, so one strip isn't one frame.
 function* sliced(g, a, b, paint, base = a) {
   if (!SPLIT || b - a < 400) {
-    paint(a, b);
+    const it = paint(a, b);
+    if (it?.next) yield* it;
     yield;
     return;
   }
@@ -1708,7 +1816,8 @@ function* sliced(g, a, b, paint, base = a) {
     g.clip();
     // What can't reach the strip isn't drawn (larchground.js `landBack` reads it).
     g.cull = [x0, x1];
-    paint(x1 > cut ? Math.max(a, a2) : a, Math.min(b, x1 + PAD));
+    const it = paint(x1 > cut ? Math.max(a, a2) : a, Math.min(b, x1 + PAD));
+    if (it?.next) yield* it;
     g.cull = null;
     g.restore();
     yield;
@@ -1725,7 +1834,10 @@ function* paintWorld(g, a, b) {
   for (const run of RUNS) if (near(run.a - 30, run.b + 30, a, b)) {
     const p = Math.max(a, run.a - 30);
     const q = Math.min(b, run.b + 30);
-    yield* sliced(g, p, q, (u, v) => (groundTop(g, run, u, v, busy, TREES), u < BARE_TO && wayBare(g, run, u, v)), Math.max(run.a, p));
+    yield* sliced(g, p, q, function* (u, v) {
+      yield* groundTopSteps(g, run, u, v, busy, TREES);
+      if (u < BARE_TO) wayBare(g, run, u, v);
+    }, Math.max(run.a, p));
     yield* sliced(g, p, q, (u, v) => groundLip(g, run, u, v, ivy), Math.max(run.a, p));
   }
   for (const L of LAYOUT) if (near(L.x0, L.x1, a, b)) {
@@ -1733,7 +1845,7 @@ function* paintWorld(g, a, b) {
     eaveHangers(g, L);
     yield;
   }
-  for (const run of RUNS) if (near(run.a - 30, run.b + 30, a, b)) landFront(g, run, a, b, landOpts()), yield;
+  for (const run of RUNS) if (near(run.a - 30, run.b + 30, a, b)) yield* landFrontSteps(g, run, a, b, landOpts()), yield;
   bakeWires(g, a, b);
   yield;
   for (const d of DECKS) if (near(d.x - 60, d.x + d.w + 60, a, b)) deck(g, d), yield;
@@ -1820,9 +1932,9 @@ function snowLedge(g, top, sd) {
   seg(g, 'rgba(250,252,255,.9)', 1, up.map(([x, y]) => [x, y + 0.6]));
 }
 // Dec 6 (Adrian: the stones, the sizes): smaller slabs, closer to a person's size (a block was a house wide).
-function wayRock(g, xa, xb, y0, y1, P = WAY_ROCK, snow = 0.3) {
+function wayRock(g, xa, xb, y0, y1, P = WAY_ROCK, snow = 0.3, top) {
   // Dec 9 (Adrian: Area 9's cliffs): its calm joints (wob 1) and near its size (84 by 60; a little smaller, his Dec 6 call on sizes).
-  slabs(g, xa, xb, y0, y1, P, 431, { cw: 72, bh: 50, wob: 1, moss: snow, mat: snowLedge });
+  slabs(g, xa, xb, y0, y1, P, 431, { cw: 72, bh: 50, wob: 1, moss: snow, mat: snowLedge, top });
 }
 // The join between the slabs and the village's beds: the slabs run on through it and the beds fade in over them, painted once on their
 // own canvas at the chunk's sharpness. Dec 6: the other way round, the faded strip laid fresh slabs from its own start, a cut down the
@@ -1878,7 +1990,8 @@ function wayBack(g, a, b) {
     shape(g, P, '#3d3f48');
     g.clip();
     // The rock (seen only where the bank goes down past a drop), set back cool and dark.
-    wayRock(g, xa - 4, xb + 4, -660, BOT, WAY_BACK_ROCK, 0.15);
+    // Dec 13: nothing above the bank's top shows through its clip, so the rock starts there (`top`).
+    wayRock(g, xa - 4, xb + 4, -660, BOT, WAY_BACK_ROCK, 0.15, Math.min(...top.map((p) => p[1])));
     g.beginPath();
     g.rect(xa - 4, WTOP, xb - xa + 8, BOT - WTOP);
     patFill(g, 'grain', 0.6);
@@ -2195,7 +2308,7 @@ function wayMountain(g) {
 const PORTAL = { xa: WAY.L - 236, za: -DZ, xb: WAY.L - 6, zb: 70, FW: 330, FH: 236 };
 let portalSpr = null;
 function portalSprite(q) {
-  if (portalSpr?.q === q) return portalSpr.c;
+  if (portalSpr?.q >= q) return portalSpr.c;
   const { FW, FH } = PORTAL;
   const H = FH + 4;
   const c = canvas(Math.ceil(FW * q), Math.ceil(H * q));
@@ -2302,7 +2415,7 @@ function drawWayPortal(g, l, r, q, chunkOf) {
   }
   if (!ch) seg(g, 'rgba(255,255,255,.85)', 1, [[F0[0], Y + TF - 0.4], [WAY.L, Y + TF - 0.4]]);
   // The wall on its plane, its foot on the sill.
-  onFace(g, portalSprite(q), q, FW, FH + 4, 12, (u, v) => {
+  onFace(g, portalSprite(q), portalSpr.q, FW, FH + 4, 12, (u, v) => {
     const [x, z] = along(u / FW);
     return P(x, z, FH - 2 - v);
   });
@@ -3658,7 +3771,8 @@ function drawNearTrees(g, l, r, px) {
     const on = x + T.W / 2 > l && x - T.W / 2 < r;
     let c = nearSpr.get(T);
     if (c && x + T.W < l - 2400 || c && x - T.W > r + 2400) nearSpr.delete(T), (c = null);
-    if ((!c || c.px < px) && (on || (baked < 1 && x + T.W > l - 700 && x - T.W < r + 700))) {
+    // Dec 13: missing on screen bakes now; blunter than now, or coming up, one a frame (it keeps showing the blunter one meanwhile).
+    if ((!c && on) || ((!c || c.px < px) && baked < 1 && x + T.W > l - 700 && x - T.W < r + 700)) {
       c = canvas(Math.ceil(T.W * px), Math.ceil(T.H * px));
       const t = c.getContext('2d');
       // Painted at its own x, so its seed and its snow are the ones it always had.
@@ -3675,9 +3789,10 @@ function drawNearTrees(g, l, r, px) {
     if (c && on) g.drawImage(c, x - T.W / 2, T.y - (T.H - 14), T.W, T.H);
   }
 }
-function drawBigTrees(g, l, r, px) {
-  if (!(bigKey >= px)) {
-    bigKey = px;
+function drawBigTrees(g, l, r) {
+  // Dec 13: baked once at the cap (six sprites, about 7 MB), drawn scaled; they used to rebake whole on every rise in sharpness.
+  if (!bigKey) {
+    const px = (bigKey = PHONE ? 1.3 : 1.7);
     bigSpr = BIG.map((T, i) => {
       const c = canvas(Math.ceil(T.W * px), Math.ceil(T.H * px));
       const t = c.getContext('2d');
@@ -5211,7 +5326,8 @@ function drawHouses3D(g, l, r, q) {
   let ahead = 0;
   for (const L of LAYOUT) {
     if (L.spr?.q >= q) continue;
-    if (on.includes(L)) bake3D(L, q);
+    // Dec 13: a house on screen with no sprite bakes now; one only blunter than now waits its turn (one a frame) and shows meanwhile.
+    if (on.includes(L) && !L.spr) bake3D(L, q);
     else if (ahead < 1 && L.x1 + 900 > l && L.x0 - 900 < r) {
       bake3D(L, q);
       ahead++;
@@ -8093,6 +8209,8 @@ export function litHero(g, o, draw, sun = null, shade = 0.4) {
   return dip;
 }
 // Dev only (browser-tests/bake-profile.mjs, docs/area-optimizer.md): every chunk baked whole, once, to profile where a bake's time goes.
+// Dev only (docs/area-optimizer.md step 5): one chunk baked whole (split: as baked ahead, in halves), to compare old and new pixels.
+export const bakeOne = (i, px, split = false) => drain(bakeSteps(i, px, split));
 export function bakeAll(px = 1.7) {
   for (let i = Math.floor((WAY.L - 700) / CH); i * CH <= LF_END + 400; i++) bakeChunk(i, px);
 }

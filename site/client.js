@@ -2527,7 +2527,11 @@ function roadCam() {
   const way = working ? 0.85 : run.road.drain && x > DR_HEAD - 40 ? 1.45 : run.road.way && x < run.road.way.END ? WAY_ZOOM : st && x < st.door ? st.zoom : rooms || garage ? (swingCam ? 1 : 1.3) : 1;
   // The Old Drain starts already at its bank's zoom (Dec 12), so the walk in's last frame and the road's first are the same.
   run.pz ??= run.road.drain ? way : 1;
-  run.pz += ((isTouch && !handoff && !working ? Math.max(PHONE_ZOOM, way) : way) - run.pz) * 0.06;
+  const pzTo = isTouch && !handoff && !working ? Math.max(PHONE_ZOOM, way) : way;
+  run.pz += (pzTo - run.pz) * 0.06;
+  // Dec 13: lands once within a thousandth (unseen). Easing on by slivers for hundreds of frames, it kept every bake keyed on the camera's
+  // scale rebaking each frame (Larchfall: 20 fps on a laptop screen, 5 on a slow one).
+  if (Math.abs(pzTo - run.pz) < 1e-3) run.pz = pzTo;
   const z = Math.abs(run.pz - 1) < 0.005 ? 1 : run.pz;
   // Area 16 (Nov 30): its ground floor sits low in the arena, so the camera may go a little under the arena's foot to keep your feet two
   // thirds down like every road; held to the arena's foot, it showed the storey above (Adrian: you mustn't see it from below).
@@ -2587,7 +2591,9 @@ function rootCam() {
   // height, which looked at the mountain's face under the lifted Rise.
   const [x, y] = me ? ownPosition(Math.min(1, stepClock / STEP_MS)) : [run.road.start.x, run.road.start.y];
   // A phone's closer look eases in (roadCam's way): out of Ken's fight it was a jump.
-  run.pz = (run.pz ?? 1) + ((isTouch && !handoff ? PHONE_ZOOM : 1) - (run.pz ?? 1)) * 0.06;
+  const pzTo = isTouch && !handoff ? PHONE_ZOOM : 1;
+  run.pz = (run.pz ?? 1) + (pzTo - (run.pz ?? 1)) * 0.06;
+  if (Math.abs(pzTo - run.pz) < 1e-3) run.pz = pzTo;
   const z = run.pz < 1.005 ? 1 : run.pz;
   // Nov 30: over the lifted Rise it goes no lower than the fight's frame, lifted, so the step out of Ken's fight is still unseen.
   const floor = run.rwLow + Root.riseHold(x);
@@ -3503,9 +3509,12 @@ function frame(now) {
 
 // If this device can't keep up, draw fewer pixels rather than drop frames. It only ever steps down, so it can't flicker.
 function watchSpeed(gap) {
-  if (gap > 200) return;
-  slowSum += gap;
-  if (++slowFrames < 60) return;
+  // Dec 13: a frame up to 600 ms counts (only a pause, a hidden tab, is skipped), as at most 100 (one bake's hitch can't step a fast PC
+  // down), and a window closes after 60 frames or 1000 counted, whichever comes first. With 200 ms and 60 frames, a device at 5 fps never
+  // counted a frame and never stepped down (Larchfall on a slow laptop).
+  if (gap > 600) return;
+  slowSum += Math.min(gap, 100);
+  if (++slowFrames < 60 && slowSum < 1000) return;
   const average = slowSum / slowFrames;
   slowSum = slowFrames = 0;
   // What a frame should take on this screen under the 14 ms cap: one beat at 60 Hz, two at 75 or 120, three at 144. Measured against a

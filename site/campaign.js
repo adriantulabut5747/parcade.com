@@ -235,7 +235,8 @@ export const BOSS_INFO = { name: 'The Boss', title: '', full: 'The Boss', tone: 
 // Dec 8 (Adrian): five, scored 1 to 5 per boss for the leaderboard. A new Easy (the dumbest) below; the old Easy is Medium, the old
 // Medium Hard, the old Hard Very hard, the old Very hard Extreme. New players start on Medium. Medal colours his (bronze, silver,
 // green, gold, red); the names Jade and Crimson and the new Easy's brain mine.
-// Very hard and Extreme have his buffs (`tough`). medal: what a win here earns. pts: what it's worth on the leaderboard. A later win only ever upgrades it.
+// Dec 13 (Adrian): shown as Easy, Medium, Hard, Extreme, Legend; the keys stay (veryhard is Extreme, extreme is Legend) so saves and
+// the board need no change. The top two have his buffs (`tough`). medal: what a win here earns. pts: what it's worth on the leaderboard. A later win only ever upgrades it.
 export const DIFFICULTIES = {
   easy: {
     label: 'Easy',
@@ -262,7 +263,7 @@ export const DIFFICULTIES = {
     brain: (l) => ({ ...l, think: l.think + 3, react: l.react + 4, notice: Math.max(0, l.notice - 0.35), noise: l.noise + 30, fire: l.fire * 0.7, skill: l.skill * 0.6 }),
   },
   veryhard: {
-    label: 'Very hard',
+    label: 'Extreme',
     medal: 'Gold',
     pts: 4,
     tough: true,
@@ -270,7 +271,7 @@ export const DIFFICULTIES = {
     brain: (l) => ({ ...l, think: Math.max(3, l.think - 3), react: Math.max(5, l.react - 6), notice: Math.min(1, l.notice + 0.35), noise: l.noise * 0.4, fire: Math.min(1, l.fire + 0.25), skill: l.skill * 1.6, lead: true, defend: true, dash: true, rescue: true, crate: Math.max(l.crate, 200) }),
   },
   extreme: {
-    label: 'Extreme',
+    label: 'Legend',
     medal: 'Crimson',
     pts: 5,
     tough: true,
@@ -283,14 +284,19 @@ const TIERS = Object.keys(DIFFICULTIES);
 const OLD_TIER = { easy: 'medium', medium: 'hard', hard: 'veryhard', veryhard: 'extreme' };
 
 // The leaderboard's score: each boss's best medal, 1 to 5, summed.
-export const medalPoints = (save) => Object.values(save.medals ?? {}).reduce((n, t) => n + (DIFFICULTIES[t]?.pts ?? 0), 0);
-// Your rank from those points (mine, Dec 8): five ranks in the medals' colours, three steps each (III to I), Crimson with none.
+// Roads give medals too (Adrian, Dec 13): every built road but a films-only one, kept by stop number in `roadMedals`, worth what a boss is.
+// supabase/schema.sql medal_points holds the same list of road stops for saves before v15: keep the two in step when stops move.
+export const medalRoad = (stop) => stop.kind === 'road' && !!stop.road && !stop.films;
+export const medalOf = (save, i) => (STOPS[i].kind === 'fight' ? save.medals[STOPS[i].hero] : save.roadMedals?.[i]) ?? null;
+export const medalPoints = (save) => [...Object.values(save.medals ?? {}), ...Object.values(save.roadMedals ?? {})].reduce((n, t) => n + (DIFFICULTIES[t]?.pts ?? 0), 0);
+// Your rank from those points (mine, Dec 8): five ranks in the medals' colours, three steps each (III to I), Crimson with none. Dec 13
+// (Adrian): three times the points from Silver up, since roads score too.
 export const RANKS = [
   { name: 'Bronze', from: 1, tier: 'easy' },
-  { name: 'Silver', from: 10, tier: 'medium' },
-  { name: 'Jade', from: 25, tier: 'hard' },
-  { name: 'Gold', from: 50, tier: 'veryhard' },
-  { name: 'Crimson', from: 90, tier: 'extreme' },
+  { name: 'Silver', from: 30, tier: 'medium' },
+  { name: 'Jade', from: 75, tier: 'hard' },
+  { name: 'Gold', from: 150, tier: 'veryhard' },
+  { name: 'Crimson', from: 270, tier: 'extreme' },
 ];
 // null under 1 point. step: 3, 2 or 1 (III is the lowest), null at Crimson.
 export function rankOf(points) {
@@ -3558,11 +3564,11 @@ let afterStore = () => {};
 export const onStore = (f) => (afterStore = f);
 // 13 (Dec 10): gear on K, the rifle on L. 14 (Dec 10, later, Adrian: "it should be always L"): back again, the rifle on K and your
 // gear on L; a v13 save has the two the other way round.
-const SAVE_VERSION = 14;
+const SAVE_VERSION = 15;
 
 export function loadSave() {
   try {
-    const { done: stored, hero, gear, gearK, v, fresh, diff, medals, met, name, bagSeen, wear, closet, coins, opened, spared, rulesSeen, lv, rune } = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const { done: stored, hero, gear, gearK, v, fresh, diff, medals, roadMedals, met, name, bagSeen, wear, closet, coins, opened, spared, rulesSeen, lv, rune } = JSON.parse(localStorage.getItem(SAVE_KEY));
     // Saves from before Area 1 existed count every stop one too low.
     // Saves from before v3 had Area 14's road inside Mech William's stop (Adrian, Nov 8: split into 14 and 15), so past 13 they count one too low.
     // Saves from before v4 had no road between Mae and Kalpe (Area 18, The Crossing), so past 17 they count one too low.
@@ -3593,6 +3599,12 @@ export function loadSave() {
       const save = { done, gearK: SNIPER, gear: null, bagSeen: bagSeen === true, fresh: Array.isArray(fresh) ? fresh.filter((h) => h !== SNIPER && have.includes(h)) : have.slice(1).slice(-1), diff: TIERS.includes(tierOf(diff)) ? tierOf(diff) : null, medals: {}, met: Array.isArray(met) ? met.filter(Number.isInteger) : [], name: cleanName(name) };
       // A boss beaten before medals existed has no medal: we don't know how it was won.
       for (const h of have) if (TIERS.includes(tierOf(medals?.[h]))) save.medals[h] = tierOf(medals[h]);
+      // v15 (Dec 13, Adrian): roads cleared before road medals get the medal of the difficulty the save is set to.
+      save.roadMedals = {};
+      STOPS.slice(0, done).forEach((s, i) => {
+        const t = v >= 15 ? roadMedals?.[i] : save.diff ?? 'medium';
+        if (medalRoad(s) && TIERS.includes(t)) save.roadMedals[i] = t;
+      });
       // The dev name opens every built stop, now and later. The real progress stays in the save under it (`real`).
       if (isDev(save)) Object.assign(save, { real: done, done: STOPS.length });
       // `gear` is what sits on L, your gear (Adrian: the newest you took; null before the first). Saves from before gear kept the hero you
@@ -3619,7 +3631,7 @@ export function loadSave() {
       return save;
     }
   } catch {}
-  return { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, met: [], name: '', wear: { ...WEAR0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null };
+  return { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, roadMedals: {}, met: [], name: '', wear: { ...WEAR0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null };
 }
 
 // Gear levels bought at a blacksmith (Nov 22, Adrian): { hero: 2-5 } in the save; level 1 isn't kept. Only gear with levels (sim.js `TUNE`).
@@ -3694,6 +3706,11 @@ export function finishStop(save, i) {
     const won = save.diff ?? 'medium';
     const had = save.medals[stop.hero];
     next.medals = { ...save.medals, [stop.hero]: had && TIERS.indexOf(had) > TIERS.indexOf(won) ? had : won };
+  }
+  if (medalRoad(stop)) {
+    const won = save.diff ?? 'medium';
+    const had = save.roadMedals?.[i];
+    next.roadMedals = { ...save.roadMedals, [i]: had && TIERS.indexOf(had) > TIERS.indexOf(won) ? had : won };
   }
   return next;
 }

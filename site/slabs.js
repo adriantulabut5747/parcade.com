@@ -36,13 +36,41 @@ export function slabs(g, xa, xb, ya, yb, P, seed, o = {}) {
   const BH = o.bh ?? 60;
   // `wob` (Dec 5, the Way Down): how far the joints between columns lean and wander (1 as Area 9 has them).
   const W = o.wob ?? 1;
-  const bx = (i, y) => i * CW + (h2(i, seed) - 0.5) * CW * 0.55 + y * (h2(i, seed + 3) - 0.5) * 0.24 * W + (vn(y / 41 + i * 9.1, seed + 5) - 0.5) * 18 * W + (vn(y / 10 + i * 3.3, seed + 6) - 0.5) * 4 * W;
-  const by = (i, k, x) => k * BH + (h2(i * 7 + k, seed + 1) - 0.5) * BH * 0.7 + (x - i * CW) * (h2(i, seed + 2) - 0.5) * 0.32 + (vn(x / 27 + k * 5.7 + i * 2.1, seed + 4) - 0.5) * 11 + (vn(x / 8 + k, seed + 8) - 0.5) * 2.4;
+  // Dec 13 (speed, the same pixels): the hashes that hang on a column or a bed alone are worked out once each, not on every call.
+  const memo = (f) => {
+    const m = new Map();
+    return (a) => {
+      let v = m.get(a);
+      if (v === undefined) m.set(a, (v = f(a)));
+      return v;
+    };
+  };
+  const c0 = memo((i) => h2(i, seed));
+  const c3 = memo((i) => h2(i, seed + 3));
+  const c2 = memo((i) => h2(i, seed + 2));
+  const c1 = memo((j) => h2(j, seed + 1));
+  const bx = (i, y) => i * CW + (c0(i) - 0.5) * CW * 0.55 + y * (c3(i) - 0.5) * 0.24 * W + (vn(y / 41 + i * 9.1, seed + 5) - 0.5) * 18 * W + (vn(y / 10 + i * 3.3, seed + 6) - 0.5) * 4 * W;
+  const by = (i, k, x) => k * BH + (c1(i * 7 + k) - 0.5) * BH * 0.7 + (x - i * CW) * (c2(i) - 0.5) * 0.32 + (vn(x / 27 + k * 5.7 + i * 2.1, seed + 4) - 0.5) * 11 + (vn(x / 8 + k, seed + 8) - 0.5) * 2.4;
   g.fillStyle = rgb(P.seam);
   g.fillRect(xa, ya, xb - xa, yb - ya);
+  // Dec 13 (speed, the same pixels): only the blocks that can reach what this canvas shows: its own edges, the strip being painted
+  // (`g.cull`, larchfall.js `sliced`), and `o.top`, the highest a caller's clip lets through. The loops' own margins still apply.
+  // Each bound narrows the blocks with the same margin the range has (a block leans up to that far past its column).
+  let [v0, v1, w0, w1] = [-Infinity, Infinity, o.top ?? -Infinity, Infinity];
+  const m = g.getTransform();
+  if (!m.b && !m.c && m.a > 0 && m.d > 0) {
+    v0 = Math.max(-m.e / m.a, g.cull?.[0] ?? -Infinity);
+    v1 = Math.min((g.canvas.width - m.e) / m.a, g.cull?.[1] ?? Infinity);
+    w0 = Math.max(w0, -m.f / m.d);
+    w1 = (g.canvas.height - m.f) / m.d;
+  }
+  const i0 = Math.max(Math.floor((xa - 70) / CW) - 1, Math.floor((v0 - 70) / CW) - 1);
+  const i1 = Math.min(Math.ceil((xb + 70) / CW), Math.ceil((v1 + 70) / CW));
+  const k0 = Math.max(Math.floor((ya - 40) / BH) - 1, Math.floor((w0 - 40) / BH) - 1);
+  const k1 = Math.min(Math.ceil((yb + 40) / BH), Math.ceil((w1 + 40) / BH));
   const after = [];
-  for (let i = Math.floor((xa - 70) / CW) - 1; i <= Math.ceil((xb + 70) / CW); i++) {
-    for (let k = Math.floor((ya - 40) / BH) - 1; k <= Math.ceil((yb + 40) / BH); k++) {
+  for (let i = i0; i <= i1; i++) {
+    for (let k = k0; k <= k1; k++) {
       const N = 6;
       const top = [];
       const bot = [];

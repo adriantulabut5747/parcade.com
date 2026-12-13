@@ -121,6 +121,8 @@ revoke all on public.playtime_by_player from anon, authenticated;
 
 -- A save's medal points. Saves before v12 had four difficulties, each one name lower: their medals count one more.
 -- Light check: every medal needs its stop cleared (no more medals than `done`), and no save holds more than 60. A save that fails scores 0.
+-- Roads give medals too (Adrian, Dec 13): a v15 save keeps them in roadMedals; an older save's cleared roads count at its difficulty
+-- (Medium when it has none), as the game's save upgrade gives them. The road stops are campaign.js `medalRoad`'s: keep the list in step.
 create or replace function public.medal_points(d text) returns integer language plpgsql immutable set search_path = '' as $$
 declare
   j jsonb;
@@ -128,20 +130,36 @@ declare
   done int;
   n int := 0;
   pts int := 0;
+  r int;
   t text;
+  tiers text[];
 begin
   begin
     j := d::jsonb;
   exception when others then
     return 0;
   end;
-  if jsonb_typeof(j -> 'medals') is distinct from 'object' then return 0; end if;
   v := case when jsonb_typeof(j -> 'v') = 'number' then (j ->> 'v')::numeric::int else 0 end;
   done := case when jsonb_typeof(j -> 'done') = 'number' then (j ->> 'done')::numeric::int else 0 end;
-  for t in select value from jsonb_each_text(j -> 'medals') loop
-    n := n + 1;
-    pts := pts + coalesce(array_position(case when v >= 12 then array['easy', 'medium', 'hard', 'veryhard', 'extreme'] else array['', 'easy', 'medium', 'hard', 'veryhard'] end, t), 0);
-  end loop;
+  tiers := case when v >= 12 then array['easy', 'medium', 'hard', 'veryhard', 'extreme'] else array['', 'easy', 'medium', 'hard', 'veryhard'] end;
+  if jsonb_typeof(j -> 'medals') = 'object' then
+    for t in select value from jsonb_each_text(j -> 'medals') loop
+      n := n + 1;
+      pts := pts + coalesce(array_position(tiers, t), 0);
+    end loop;
+  end if;
+  if v >= 15 then
+    if jsonb_typeof(j -> 'roadMedals') = 'object' then
+      for t in select value from jsonb_each_text(j -> 'roadMedals') loop
+        n := n + 1;
+        pts := pts + coalesce(array_position(tiers, t), 0);
+      end loop;
+    end if;
+  else
+    select count(*) into r from unnest(array[0, 1, 4, 6, 8, 10, 12, 13, 15, 17, 19, 21]) i where i < done;
+    n := n + r;
+    pts := pts + r * coalesce(array_position(tiers, nullif(j ->> 'diff', '')), 2);
+  end if;
   if n > done or n > 60 then return 0; end if;
   return pts;
 end $$;
@@ -319,7 +337,7 @@ begin
 end $$;
 
 -- One player's card. place: their rank on the Medals board. secs and the three by mode: playtime, no day over 24 hours. extra: the
--- save's public part (clothes found, rune, gear levels, chests and finds, coins). saved: when their save last changed (their last
+-- save's public part (clothes found, rune, gear levels, chests and finds, coins; road medals and the save's version, Dec 13). saved: when their save last changed (their last
 -- progress). followers / following, follows_me, mutual (friends you share, up to 8), likes / dislikes and your own reaction (my_react).
 drop function if exists public.player_card(text);
 create function public.player_card(n text) returns table(
@@ -346,14 +364,13 @@ language sql stable security definer set search_path = '' as $$
     case when jsonb_typeof(s.j -> 'gear') = 'number' then (s.j ->> 'gear')::numeric::int else null end,
     case when jsonb_typeof(s.j -> 'diff') = 'string' then s.j ->> 'diff' else null end,
     coalesce(s.pts, 0)::int,
-    case when coalesce(s.pts, 0) > 0 then (
-      select count(*)::int + 1 from public.saves o where coalesce(public.medal_points(o.data), 0) > s.pts
-    ) end,
+    (select count(*)::int + 1 from public.saves o where coalesce(public.medal_points(o.data), 0) > coalesce(s.pts, 0)),
     coalesce((select sum(c.secs) from capped c), 0)::int,
     coalesce((select sum(c.secs) from capped c where c.mode = 'campaign'), 0)::int,
     coalesce((select sum(c.secs) from capped c where c.mode = 'pvp'), 0)::int,
     coalesce((select sum(c.secs) from capped c where c.mode = 'practice'), 0)::int,
-    jsonb_build_object('closet', s.j -> 'closet', 'rune', s.j -> 'rune', 'lv', s.j -> 'lv', 'opened', s.j -> 'opened', 'coins', s.j -> 'coins'),
+    jsonb_build_object('closet', s.j -> 'closet', 'rune', s.j -> 'rune', 'lv', s.j -> 'lv', 'opened', s.j -> 'opened', 'coins', s.j -> 'coins',
+      'roadMedals', s.j -> 'roadMedals', 'v', s.j -> 'v'),
     s.updated_at,
     (select count(*)::int from public.friends f where f.friend = p.id),
     (select count(*)::int from public.friends f where f.id = p.id),
@@ -426,7 +443,7 @@ where not exists (select 1 from public.news);
 -- ---------- The board's faces (Dec 12, Adrian: "a profile photo, their name, rank together with the points"; "a filtering system on
 -- friends") ----------
 -- Run after everything above (it needs save_json). board: each row's clothes (wear) and medal points (points, for the rank on the
--- Playtime tab too), the top 100. my_friends: their clothes and playtime (secs, no day over 24 hours), for the board's Friends filter.
+-- Playtime tab too), the top 100, every account (Dec 13, Adrian: not only those with points). my_friends: their clothes and playtime (secs, no day over 24 hours), for the board's Friends filter.
 drop function if exists public.board(text);
 create function public.board(kind text) returns table(place int, name text, score int, me boolean, points int, wear jsonb)
 language sql stable security definer set search_path = '' as $$
@@ -438,7 +455,7 @@ language sql stable security definer set search_path = '' as $$
            else coalesce(public.medal_points(sv.data), 0) end as score
     from public.profiles p left join public.saves sv on sv.id = p.id
   ), r as (
-    select s.*, (rank() over (order by s.score desc))::int as place from s where s.score > 0
+    select s.*, (rank() over (order by s.score desc))::int as place from s
   )
   select r.place, r.name, r.score, r.id is not distinct from auth.uid(), r.points,
     case when jsonb_typeof(r.wear) = 'object' then r.wear else null end

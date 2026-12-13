@@ -106,7 +106,7 @@ Adrian tests himself. Only `node --check` on edited files, plus `node sim-test.m
 
 ## Keeping it fast
 
-Don't undo these: heroes, guns, labels and crates are stamped from sprites in a fight (`drawHero` only for portraits); canvas capped at 2 backing pixels per world unit (phones 1.5 per CSS pixel, Nov 23), stepping down when slow and back up after a few smooth seconds (Dec 8; slow is judged against the screen's refresh, `rafBeat`); HUD updates 10x a second from `onSnapshot`, never per frame; no gradient creation per frame; no animated `box-shadow`; no canvas `filter` or `shadowBlur` in cutscenes; menus draw the arena at about 15 fps. Measure with `browser-tests/perf.mjs` when adding per-frame drawing.
+Don't undo these: heroes, guns, labels and crates are stamped from sprites in a fight (`drawHero` only for portraits); canvas capped at 2 backing pixels per world unit (phones 1.5 per CSS pixel, Nov 23), stepping down when slow and back up after a few smooth seconds (Dec 8; slow is judged against the screen's refresh, `rafBeat`); HUD updates 10x a second from `onSnapshot`, never per frame; no gradient creation per frame; a bake keyed on the transform's scale rounds it first (other areas' `sharp()` to 0.25, Larchfall's `drawLarchWorld` to 0.05: the road zoom eases by slivers, and an unrounded key rebaked everything each frame on laptops and phones, Dec 13, docs/area-optimizer.md cause 11); no animated `box-shadow`; no canvas `filter` or `shadowBlur` in cutscenes; menus draw the arena at about 15 fps. Measure with `browser-tests/perf.mjs` when adding per-frame drawing.
 
 Films:
 

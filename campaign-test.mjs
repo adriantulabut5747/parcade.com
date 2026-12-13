@@ -1,6 +1,7 @@
 // Campaign test: node campaign-test.mjs
 // The order, the stops, whether the road can really be crossed under the real movement rules, and every step of a fight from first hit to becoming the boss.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { ALARM_STEPS, CAM_DASH, CAM_SEE, HOUND_SEE, BABY_FLAT, BABY_FLOWN, CRUMBLE_STEPS, DROP_SHAKE, MEND_STEPS, GRAB_REACH, RING_HANG, ROAD_HOOK_CD, ROAD_VANISH, ROAD_VANISH_CD, WATCH_HALF, LIP_IN } from './site/campaign.js';
 import { CRAG as RW_CRAG, DESCENT as RW_DESCENT, CLIFF2 as RW_CLIFF2, CLIFF3 as RW_CLIFF3, CLIFF4 as RW_CLIFF4, CLIFF5 as RW_CLIFF5, CROC5 as RW_CROC5, GREEN_CROC as RW_GREEN_CROC, cliffAt as rwCliffAt, BEASTS as BEASTS_RW, CLIFF1 as RW_CLIFF1, FLAGS as RW_FLAGS, HOLE as RW_HOLE, MEN as RW_MEN, RISE_LIFT, RISE_LIP, RISE_WATER, RX, RY, SNARES as RW_SNARES, TRAPS as RW_TRAPS, TRAP_CLEAR, WATER as RW_WATER } from './site/rootmap.js';
 import { GEAR_ANSWER, GEAR_PEGS, GEAR_STOCK, NOTCHES, RING_START, fits, judgeGears, ringsOpen, turnRings } from './site/lock.js';
@@ -15,7 +16,7 @@ import { CLIMBS as SK_CLIMBS, FLUE as SK_FLUE, HEAD as SK_HEAD, HIDDEN_CLIMBS as
 import { RESPAWN as SK_RESPAWN } from './site/sunkrun.js';
 import { HOLD_GAP } from './site/storerun.js';
 import * as BS from './site/basinmap.js';
-import { TRAIN_ROAD, HALL_FLAT, MAST_FALL, SUNKEN_OLD, SUNK_ROAD, HIDDEN_ROAD, BANK_ROAD, BRUTE_FIGHT, DROP_ROAD, EMMAN_CAMP, GATE_STEPS, SEARCH_ROAD, BASIN_ROAD, TROPHY_STEPS, lockedKeys, ABSORB_STEPS, DIFFICULTIES, medalPoints, rankOf, DODGE_X, FIRST_ROAD, GATE_H, ROADS, ROSTER, STOPS, SWAP_AT, bodySpot, hallSpot, HALL_PIECE, DEATH_STEPS, LIST_STEPS, canPlay, cleanName, createFight, createRoad, finishStop, foughtAs, loadSave, logAt, nextLine, openingLines, storeSave, unlockedHeroes } from './site/campaign.js';
+import { TRAIN_ROAD, HALL_FLAT, MAST_FALL, SUNKEN_OLD, SUNK_ROAD, HIDDEN_ROAD, BANK_ROAD, BRUTE_FIGHT, DROP_ROAD, EMMAN_CAMP, GATE_STEPS, SEARCH_ROAD, BASIN_ROAD, TROPHY_STEPS, lockedKeys, ABSORB_STEPS, DIFFICULTIES, medalPoints, medalRoad, rankOf, DODGE_X, FIRST_ROAD, GATE_H, ROADS, ROSTER, STOPS, SWAP_AT, bodySpot, hallSpot, HALL_PIECE, DEATH_STEPS, LIST_STEPS, canPlay, cleanName, createFight, createRoad, finishStop, foughtAs, loadSave, logAt, nextLine, openingLines, storeSave, unlockedHeroes } from './site/campaign.js';
 import { BANDS, STATES as CLUB_STATES, CRASH as CLUB_CRASH, CLIP as CLUB_CLIP, FLOOR as CLUB_FLOOR, CELLAR as CLUB_CELLAR, BLAST_AT as CLUB_BLAST_AT, FLAG_GRACE as CLUB_GRACE, KO_HITS, SURPRISE as CLUB_SURPRISE, CLUB_CHECKS, BANDS as CLUB_BANDS } from './site/club.js';
 import { ANGLER, AQUILLES, CASSIO, DEXTAR, DUSK, H, HANDLER, HERO_COUNT, ILLUSIONIST, KEN_BOY, KEY, LOOKOUT, MAE, MAPS, BOURBON, NET_STEPS, NINJA, POACHER, RIME, SANTA, SEEDEA, SHADE, SHIFTER, SNIPER, SNIPER_GUN, SPRINTER, STEPS_PER_SEC, TETHER, TRAPPER, TRAP_HOLD, VI, W, movePlayer, newGame, addPlayer, gearOf, step, usePlatforms, useMap, PLATFORMS } from './site/sim.js';
 
@@ -156,28 +157,29 @@ assert.deepEqual(unlockedHeroes(5), [SNIPER, MAFIA_ID], 'Larchfall unlocks nobod
 assert.deepEqual(unlockedHeroes(6), [SNIPER, MAFIA_ID, TRAPPER]);
 assert.deepEqual(unlockedHeroes(9), [SNIPER, MAFIA_ID, TRAPPER, POACHER]);
 // `gear` is what sits on L (Adrian, Nov 8): you're always the Sniper, and a beaten boss gives their gear, not their look.
-const at = (done, gear, more = {}) => ({ done, gearK: SNIPER, gear, bagSeen: false, fresh: [], diff: 'medium', medals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null, ...more });
-assert.deepEqual(finishStop(at(0, null), 0), at(1, MAFIA_ID, { fresh: [MAFIA_ID] }), 'Area 1 gives Big Juno’s grenades on L (Nov 29)');
-assert.deepEqual(finishStop(at(1, null), 1), at(2, null), 'the hotel gives no gear');
+const at = (done, gear, more = {}) => ({ done, gearK: SNIPER, gear, bagSeen: false, fresh: [], diff: 'medium', medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null, ...more });
+assert.deepEqual(finishStop(at(0, null), 0), at(1, MAFIA_ID, { fresh: [MAFIA_ID], roadMedals: { 0: 'medium' } }), 'Area 1 gives Big Juno’s grenades on L (Nov 29)');
+assert.deepEqual(finishStop(at(1, null), 1), at(2, null, { roadMedals: { 1: 'medium' } }), 'the hotel gives no gear, only its medal (Dec 13: roads give medals)');
 assert.deepEqual(finishStop(at(2, null), 2), at(3, null), 'The Boss gives no gear and no medal: the Illusionist takes the body');
-assert.deepEqual(finishStop(at(3, null), 3), at(4, null), 'Area 4, the cable house, gives no gear');
-assert.deepEqual(finishStop(at(4, null), 4), at(5, null), 'Area 5, Larchfall, gives no gear');
+assert.deepEqual(finishStop(at(3, null), 3), at(4, null), 'Area 4, the cable house, gives no gear and, films only, no medal');
+assert.deepEqual(finishStop(at(4, null), 4), at(5, null, { roadMedals: { 4: 'medium' } }), 'Area 5, Larchfall, gives no gear');
 assert.deepEqual(finishStop(at(5, null), 5), at(6, TRAPPER, { fresh: [TRAPPER], medals: { [TRAPPER]: 'medium' } }), 'the boss’s gear goes on L, it is new, and you earn the medal');
-assert.deepEqual(finishStop(at(9, POACHER), 6), at(9, POACHER), 'replaying a road changes nothing');
+assert.deepEqual(finishStop(at(9, POACHER, { roadMedals: { 6: 'hard' } }), 6), at(9, POACHER, { roadMedals: { 6: 'hard' } }), 'replaying a road on a lower difficulty changes nothing');
+assert.deepEqual(finishStop(at(9, POACHER, { roadMedals: { 6: 'easy' } }), 6).roadMedals, { 6: 'medium' }, 'a road medal only goes up');
 assert.deepEqual(finishStop(at(8, SNIPER, { gearK: TRAPPER }), 5), at(8, SNIPER, { gearK: TRAPPER, medals: { [TRAPPER]: 'medium' } }), 'a rematch with his gear already on K leaves both slots alone');
 assert.deepEqual(finishStop(at(9, POACHER), 5), at(9, TRAPPER, { medals: { [TRAPPER]: 'medium' } }), 'replaying a fight never loses your place or makes an old hero new');
 assert.equal(finishStop(at(9, POACHER, { diff: 'hard', medals: { [TRAPPER]: 'medium' } }), 5).medals[TRAPPER], 'hard', 'a harder win upgrades the medal');
 assert.equal(finishStop(at(9, POACHER, { diff: 'easy', medals: { [TRAPPER]: 'hard' } }), 5).medals[TRAPPER], 'hard', 'an easier win never downgrades it');
 assert.deepEqual(foughtAs(at(7, POACHER, { fresh: [TRAPPER, POACHER] }), POACHER).fresh, [TRAPPER], 'fighting with gear clears only its tag');
-assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'no storage means a fresh start, and asks for a difficulty');
+assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'no storage means a fresh start, and asks for a difficulty');
 {
   // Old saves counted from Ken, so they move up one and nobody replays the tutorial or loses a stop.
   const stored = new Map();
   globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
   stored.set('parcade-campaign', JSON.stringify({ done: 3, hero: POACHER }));
-  assert.deepEqual(loadSave(), { done: 8, gearK: SNIPER, gear: POACHER, bagSeen: false, fresh: [POACHER], diff: null, medals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save moves up one, its latest unlock counts as new, it has no medals, and the hero it chose becomes the gear on L');
+  assert.deepEqual(loadSave(), { done: 8, gearK: SNIPER, gear: POACHER, bagSeen: false, fresh: [POACHER], diff: null, medals: {}, roadMedals: { 0: 'medium', 1: 'medium', 4: 'medium', 6: 'medium' }, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save moves up one, its latest unlock counts as new, it has no medals, and the hero it chose becomes the gear on L');
   stored.set('parcade-campaign', JSON.stringify({ done: 0, hero: SNIPER }));
-  assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save with nothing done starts at the tutorial, with no gear');
+  assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save with nothing done starts at the tutorial, with no gear');
   stored.set('parcade-campaign', JSON.stringify({ done: 4, coins: 50, opened: ['coins3', 7] }));
   assert.deepEqual([loadSave().coins, loadSave().opened], [50, ['coins3']], 'coins and opened coin chests are kept');
   stored.set('parcade-campaign', JSON.stringify({ done: 4, gear: BOURBON, bagSeen: true }));
@@ -193,6 +195,10 @@ assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: fals
   assert.equal(loadSave().gearK, SNIPER, 'gear you don’t have never goes on K');
   storeSave(at(8, POACHER, { medals: { [TRAPPER]: 'hard', [BOURBON]: 'hard', [POACHER]: 'nonsense' } }));
   assert.deepEqual(loadSave(), at(8, POACHER, { medals: { [TRAPPER]: 'hard' } }), 'a new save stays where it is, and a medal needs a real tier and a hero you have');
+  stored.set('parcade-campaign', JSON.stringify({ v: 14, done: 8, diff: 'hard' }));
+  assert.deepEqual(loadSave().roadMedals, { 0: 'hard', 1: 'hard', 4: 'hard', 6: 'hard' }, 'a v14 save (Dec 13): every road it cleared, films aside, gets its difficulty’s medal');
+  storeSave(at(8, POACHER, { roadMedals: { 0: 'easy', 3: 'hard', 9: 'hard', 6: 'nonsense' } }));
+  assert.deepEqual(loadSave().roadMedals, { 0: 'easy' }, 'a v15 road medal needs a real tier and a cleared road');
   stored.set('parcade-campaign', JSON.stringify({ v: 11, done: 8, diff: 'easy', medals: { [TRAPPER]: 'veryhard', [POACHER]: 'medium' } }));
   assert.deepEqual([loadSave().diff, loadSave().medals], ['medium', { [TRAPPER]: 'extreme', [POACHER]: 'hard' }], 'a v11 save moves up one name (Dec 8): the same fights keep their worth');
   storeSave(at(8, POACHER, { fresh: [SNIPER, TRAPPER, 99] }));
@@ -346,10 +352,13 @@ function hop(hero, a, b, platforms = ROADS[0].platforms) {
   assert.equal(medalPoints({ medals: { [TRAPPER]: 'extreme', [POACHER]: 'easy' } }), 6, 'Adrian’s example: Emman on Extreme and Ken on Easy make 6');
   assert.equal(rankOf(0), null, 'no rank under a point');
   assert.equal(rankOf(1).label, 'Bronze III');
-  assert.equal(rankOf(9).label, 'Bronze I');
-  assert.equal(rankOf(10).label, 'Silver III');
-  assert.equal(rankOf(49).label, 'Jade I');
-  assert.equal(rankOf(90).label, 'Crimson', 'Crimson has no steps');
+  assert.equal(rankOf(29).label, 'Bronze I');
+  assert.equal(rankOf(30).label, 'Silver III', 'Dec 13: three times the points, roads score too');
+  assert.equal(rankOf(149).label, 'Jade I');
+  assert.equal(rankOf(270).label, 'Crimson', 'Crimson has no steps');
+  assert.equal(medalPoints({ medals: { [TRAPPER]: 'easy' }, roadMedals: { 0: 'extreme' } }), 6, 'a road medal counts what a boss medal does');
+  const sqlRoads = fs.readFileSync('supabase/schema.sql', 'utf8').match(/unnest\(array\[([\d, ]+)\]\)/)[1].split(',').map(Number);
+  assert.deepEqual(STOPS.flatMap((s, i) => (medalRoad(s) ? [i] : [])), sqlRoads, 'schema.sql medal_points has the same road stops as medalRoad');
   useMap(0);
 }
 

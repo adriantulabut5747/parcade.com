@@ -166,7 +166,11 @@ const FLAT = 0.42;
 
 // ---------- The top ----------
 // busy(x, w): something stands there (a house, a prop, a tree, a flag); big stones and mounds keep off it.
+// Dec 13 (speed): in steps like `landBackSteps` (the same strokes in the same order); Ken's Rise and the Kill Pit take it whole.
 export function groundTop(g, run, xa, xb, busy, trees) {
+  for (const _ of groundTopSteps(g, run, xa, xb, busy, trees));
+}
+export function* groundTopSteps(g, run, xa, xb, busy, trees) {
   const a = Math.max(run.a, xa);
   const b = Math.min(run.b, xb);
   if (b <= a) return;
@@ -201,6 +205,7 @@ export function groundTop(g, run, xa, xb, busy, trees) {
     const z1 = DZ - ((j + 1) * 2 * DZ) / rows;
     ribbon(g, P, j === 0 ? TB - 16 : zOff(z0) - 0.5, j === rows - 1 ? TF + 3 : zOff(z1) + 0.5, GRASS[j]);
   }
+  yield;
   // The swells catch the low sun on their tops.
   for (let x = Math.ceil((a - 30) / 23) * 23; x < b + 30; x += 23) {
     const h = backHump(x);
@@ -217,6 +222,7 @@ export function groundTop(g, run, xa, xb, busy, trees) {
     const fr = frostAt(x, Y(x));
     if (fr > 0) ell(g, `rgba(214,226,240,${(fr * 0.22).toFixed(3)})`, x + 20, at(x, 9), 30, 6);
   }
+  yield;
   // 3. Trodden earth: a ring of trampled grass, then the earth, then its dry, lit tops.
   const earth = [[], [], []];
   for (let x = Math.ceil((a - 12) / 6) * 6; x < b + 12; x += 6) {
@@ -243,6 +249,7 @@ export function groundTop(g, run, xa, xb, busy, trees) {
   blobs(earth[0], 'rgba(128,132,72,.32)');
   blobs(earth[1], css(EARTH));
   blobs(earth[2], 'rgba(150,124,88,.55)');
+  yield;
   // Grit and small stones in the earth; straw and hoof marks where the carts and beasts go.
   for (let x = Math.ceil((a - 10) / 5) * 5; x < b + 10; x += 5) {
     const z = mix(-14, 14, hash(x, 106));
@@ -253,6 +260,7 @@ export function groundTop(g, run, xa, xb, busy, trees) {
     ell(g, css([c + 8, c + 2, c - 8]), px, y, 0.9 + hash(x, 110) * 1.3, 0.6 + hash(x, 111) * 0.6);
     if (hash(x, 112) < 0.2) seg(g, 'rgba(196,168,96,.6)', 0.6, [[px - 2, y], [px + 2.5, y - 0.5 + hash(x, 113)]]);
   }
+  yield;
   // 4. Cart ruts and puddles where the earth is worn deepest: two grooves a wheel apart, water standing in them now and then.
   for (let x = Math.ceil((a - 20) / 20) * 20; x < b + 20; x += 20) {
     const d = dirtAt(x);
@@ -277,6 +285,7 @@ export function groundTop(g, run, xa, xb, busy, trees) {
       }
     }
   }
+  yield;
   // 5. Mounds: low swells of turf on the back half (earth heaps where it's trodden, drifts where there's snow).
   const items = [];
   for (let x = Math.ceil((a - 60) / 64) * 64; x < b + 60; x += 64) {
@@ -320,10 +329,17 @@ export function groundTop(g, run, xa, xb, busy, trees) {
   items.sort((p, q) => q.z - p.z);
   for (const it of items) if (it.k === 'mound' || it.k === 'root') drawItem(g, it, Y(it.x) + zOff(it.z), snowCover(it.x, it.z), earthAt(it.x, it.z));
   // 7. Snow: a melt ring of wet earth, the snow's blue underside, the snow, its lit tops; drifts filling the swells at the back.
+  yield;
   snowTop(g, a, b, Y, at);
+  yield;
   // 8. Everything that stands on the top, back to front, capped with snow where it lies.
-  for (const it of items) if (it.k !== 'mound' && it.k !== 'root') drawItem(g, it, Y(it.x) + zOff(it.z), snowCover(it.x, it.z), earthAt(it.x, it.z));
+  let drawn = 0;
+  for (const it of items) if (it.k !== 'mound' && it.k !== 'root') {
+    drawItem(g, it, Y(it.x) + zOff(it.z), snowCover(it.x, it.z), earthAt(it.x, it.z));
+    if (++drawn % 60 === 0) yield;
+  }
   g.restore();
+  yield;
   // 9. The back edge: blades standing over it with the sun on their tips, a warm rim where there's snow.
   for (const [col, k0] of [['#3c6226', 0], ['#6a9440', 1]]) {
     g.strokeStyle = col;
@@ -1382,7 +1398,12 @@ const FAR_BUSH = ['#3a5238', '#4f6a48', '#7a8e64'];
 const FAR_PINE = ['#2e4842', '#405e52', 'rgba(255,206,160,.3)', 1];
 
 // o: { homes: [[x0, x1]], doors: [[x, w]], canopy, spruce, birch, fern, ivy } (larchfall.js's painters, passed in: this file never imports it).
+// Dec 13 (speed): in steps (between its parts and every few things standing on it), the same strokes in the same order, so a chunk baked
+// ahead never spends one frame on a whole stretch of it (up to 50 ms, 200 on a slow PC).
 export function landBack(g, run, xa, xb, o) {
+  for (const _ of landBackSteps(g, run, xa, xb, o));
+}
+export function* landBackSteps(g, run, xa, xb, o) {
   if (!landOn(run)) return;
   const a = Math.max(run.a, xa, LAND_FROM);
   const b = Math.min(run.b, xb);
@@ -1399,6 +1420,7 @@ export function landBack(g, run, xa, xb, o) {
     const t1 = (j + 1) / N;
     ribbon(g, P, (x) => TB - LIFT - H(x) * t0 + 0.6, (x) => TB - LIFT - H(x) * t1 - 0.6, css(landCol(t0 + 0.5 / N)));
   }
+  yield;
   g.save();
   g.beginPath();
   P.forEach(([x, y], i) => (i ? g.lineTo(x, y + TB - LIFT - H(x)) : g.moveTo(x, y + TB - LIFT - H(x))));
@@ -1414,6 +1436,7 @@ export function landBack(g, run, xa, xb, o) {
     const col = u < 0.33 ? 'rgba(44,70,30,.3)' : u < 0.58 ? 'rgba(176,188,96,.24)' : u < 0.74 ? 'rgba(168,150,84,.26)' : u < 0.88 ? 'rgba(74,104,52,.3)' : 'rgba(107,85,59,.42)';
     ell(g, col, x + hash(x, 304) * 11, at(x, h), rx, rx * (0.26 - (h / LAND) * 0.1));
   }
+  yield;
   // Undergrowth: dark, tangled, so the gaps between the bushes read as thicket, not lawn.
   for (let x = Math.ceil((a - 20) / 5) * 5; x < b + 20; x += 5) {
     const h = 3 + hash(x, 306) * H(x);
@@ -1421,6 +1444,7 @@ export function landBack(g, run, xa, xb, o) {
     const rx = (6 + hash(x, 307) * 10) * s;
     ell(g, hash(x, 308) < 0.6 ? 'rgba(28,46,22,.55)' : 'rgba(52,76,34,.5)', x + hash(x, 309) * 5, at(x, h), rx, rx * 0.4);
   }
+  yield;
   // Worn earth in front of each door.
   for (const [dx, dw] of o.doors) {
     if (dx < a - 40 || dx > b + 40 || !inRun(dx)) continue;
@@ -1453,8 +1477,10 @@ export function landBack(g, run, xa, xb, o) {
         if (c > 0.66 && hash(k, 306) < 0.35) S[1].push([jx + r * 0.25, y - r * 0.12, r * 0.6]);
       }
     }
+    yield;
     blobs(g, S[0], '#e6ebf2', 0.36);
     blobs(g, S[1], 'rgba(255,250,242,.55)', 0.36);
+    yield;
     for (let x = Math.ceil((a - 60) / 23) * 23; x < b + 60; x += 23) {
       const h = 4 + hash(x, 390) * (H(x) - 8);
       if (landSnow(x, h / LAND) < 0.7) continue;
@@ -1526,7 +1552,12 @@ export function landBack(g, run, xa, xb, o) {
   const m = g.getTransform();
   const v0 = Math.max(-m.e / m.a, g.cull?.[0] ?? -Infinity);
   const v1 = Math.min((g.canvas.width - m.e) / m.a, g.cull?.[1] ?? Infinity);
-  for (const it of items) if (Math.abs(it.x - (v0 + v1) / 2) < (v1 - v0) / 2 + (it.w ?? 0) + 90) landItem(g, it, at(it.x, it.h), at, o);
+  let drawn = 0;
+  for (const it of items) if (Math.abs(it.x - (v0 + v1) / 2) < (v1 - v0) / 2 + (it.w ?? 0) + 90) {
+    landItem(g, it, at(it.x, it.h), at, o);
+    if (++drawn % 4 === 0) yield;
+  }
+  yield;
   // 7. Haze over the far part (only over what's painted), so the terrace goes back into the valley's air.
   g.save();
   g.globalCompositeOperation = 'source-atop';
@@ -1537,6 +1568,7 @@ export function landBack(g, run, xa, xb, o) {
     g.fillRect(x, y1, 32.5, y0 - y1);
   }
   g.restore();
+  yield;
   // 8. The bank: its face by stretch, the lip, steps up to each door.
   bankFace(g, run, a, b, P, Y, o);
 }
@@ -1783,7 +1815,11 @@ function slab(g, x0, x1, top, bot, sn) {
 
 // On the bank's lip, in the world's chunks (over the house fronts): bushes, tall grass and stones along it, never across a door, the
 // forge's bay, a shed's open front, the tavern or a tree's trunk (`clear`).
+// Dec 13 (speed): in steps, the same strokes in the same order.
 export function landFront(g, run, xa, xb, o) {
+  for (const _ of landFrontSteps(g, run, xa, xb, o));
+}
+export function* landFrontSteps(g, run, xa, xb, o) {
   if (!landOn(run)) return;
   const a = Math.max(run.a, xa, LAND_FROM);
   const b = Math.min(run.b, xb);
@@ -1799,7 +1835,9 @@ export function landFront(g, run, xa, xb, o) {
     const rr = 8 + hash(x, 402) * 10;
     if (!whole(bx) || home(bx, rr * 0.5) || o.clear(bx, rr * 0.8)) continue;
     landItem(g, { k: 'bush', x: bx, h: 1 + hash(x, 403) * 3, r: rr, v: hash(x, 404) }, at(bx, 1 + hash(x, 403) * 3), at, o);
+    if (x % 72 === 0) yield;
   }
+  yield;
   for (let x = Math.ceil((a - 20) / 19) * 19; x < b + 20; x += 19) {
     if (hash(x, 380) > 0.4) continue;
     const bx = x + hash(x, 381) * 12;
@@ -1807,6 +1845,7 @@ export function landFront(g, run, xa, xb, o) {
     if (!whole(bx) || o.clear(bx, rr + 2)) continue;
     landItem(g, { k: 'bush', x: bx, h: 1 + hash(x, 383) * 2, r: rr, v: hash(x, 384) }, Y(bx) - 1 - hash(x, 383) * 2, (px, h) => Y(px) - h, o);
   }
+  yield;
   for (let x = Math.ceil((a - 20) / 53) * 53; x < b + 20; x += 53) {
     if (hash(x, 385) > 0.28) continue;
     const bx = x + hash(x, 386) * 30;

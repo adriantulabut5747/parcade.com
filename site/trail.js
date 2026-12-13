@@ -1,7 +1,7 @@
 // The campaign map: one long painted world you drag sideways, with a road through every stop.
 // The world is a canvas under plain buttons, so scrolling is the browser's own and costs nothing per frame.
 import { CLOTHES, CREAM, clothReady, GOLD, INK, WEAR0, clothesIcon, getWear, setWear } from './heroes.js';
-import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalPoints, ownedGear, ownsCloth, rankOf, unlockedHeroes } from './campaign.js';
+import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalOf, medalPoints, ownedGear, ownsCloth, rankOf, unlockedHeroes } from './campaign.js';
 import { board, cardsMissing, myFriends, myMail, myName, news as liveNews, onAccountChange, signedIn } from './account.js';
 import { createCard, isOnline, seenText } from './playercard.js';
 import { NEWS } from './news.js';
@@ -1268,7 +1268,7 @@ export function createTrail(tools) {
       $('as-win-label').textContent = fight ? (beat(i) ? 'You won' : 'Win') : stop.own ? 'Your own gear' : 'L locked to';
       $('as-win-name').textContent = GEAR[shown][1];
     }
-    const m = fight && beat(i) ? save.medals[stop.hero] : null;
+    const m = !pickedSide && beat(i) ? medalOf(save, i) : null;
     $('as-best').hidden = !DIFFICULTIES[m];
     if (DIFFICULTIES[m]) {
       $('as-best-gem').className = `lb-gem medal-${m}`;
@@ -1331,7 +1331,7 @@ export function createTrail(tools) {
       num.textContent = r.side ? '' : stop.area;
       name.textContent = r.side ? sideOf(r.n).name : known ? nameOf(stop) : 'Locked';
       if (!r.side) r.b.querySelector('.as-row-kind').textContent = known ? KIND[stop.kind] : '';
-      const m = !r.side && st === 'done' && stop.kind === 'fight' ? save.medals[stop.hero] : null;
+      const m = !r.side && st === 'done' ? medalOf(save, r.n.i) : null;
       gem.className = `as-row-gem lb-gem${DIFFICULTIES[m] ? ` medal-${m}` : ''}`;
       gem.hidden = !DIFFICULTIES[m];
       r.b.setAttribute('aria-label', `${r.side ? 'Side quest' : `Area ${stop.area}`}: ${name.textContent}, ${STATE_WORD[st].toLowerCase()}${DIFFICULTIES[m] ? `, ${DIFFICULTIES[m].label} medal` : ''}`);
@@ -1452,6 +1452,7 @@ export function createTrail(tools) {
     onFriends: () => (paneOpen() === 'friends' && fillFriends(), countOnline()),
     paintBoss: paintStance,
     areaName: nameOf,
+    still: (stop) => (stop.area <= SHOTS ? `url('shots/area-${stop.area}.jpg')` : ''),
   });
   $('hub-card-open').addEventListener('click', () => card.open(null));
 
