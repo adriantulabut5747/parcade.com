@@ -4440,74 +4440,373 @@ export function drawSnuff(g, d, mix, b, a, myId) {
   g.globalAlpha = 1;
 }
 
-// A tall wave of ink rolling sideways, with a pale crest on its leading edge.
-// Dec 12 revamp (the jagged cyan edge and a gradient made every frame): three flat bands of ink deepening to the front, a smooth face
-// that rolls, a lip curling over at the crest, a pale line of light down the face and ink spray off the lip.
+// ---------- Dusk's Ink Tide (Dec 14 revamp, Adrian's calls: "go dark, black, ink"; one wave, the air one, its underside not flat so it
+// reads right mid-air and on the floor; no ink on the hit enemy's eyes; the slashed eye in place of BLINDED; a brush stroke as the cast).
+// The shapes, sizes and timings are mine, from the mockup he passed (Dec 13). No gradients made per frame; the ink is flat black with
+// cream streaks and rims painted over it.
+const DINK = '#050506';
+const DCREAM = '236,230,218';
+const hashD = (a, b = 0) => {
+  const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+};
+const easeD = (v) => 1 - (1 - clamp(v, 0, 1)) ** 3;
+const smD = (v) => {
+  v = clamp(v, 0, 1);
+  return v * v * (3 - 2 * v);
+};
+// A ragged blob round (x, y), as a path.
+function inkBlob(g, x, y, rx, ry, seed) {
+  g.beginPath();
+  const n = 24;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * TAU2;
+    const k = 1 + 0.16 * (hashD(i % n, seed) - 0.5) + 0.08 * Math.sin(a * 3 + seed);
+    if (i) g.lineTo(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k);
+    else g.moveTo(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k);
+  }
+  g.closePath();
+}
+// The nearest floor at or below y under x (PLATFORMS only), Infinity off every edge.
+function floorBelow(x, y) {
+  let best = Infinity;
+  for (const pl of PLATFORMS) if (x >= pl.x && x <= pl.x + pl.w && pl.y >= y - 1 && pl.y < best) best = pl.y;
+  return best;
+}
+
+// The wave's outline, facing right from its front x = 0, its base at y = 0 (positive down). Where its underside runs, from the front (s 0)
+// back to its tail (s 1): it hangs below the base at the front and lifts toward the tail, drooping in soft lobes, never flat.
+const underAt = (H, L, s, t) => [lerp(-4, -L, s), lerp(H * 0.08, -H * 0.2, s ** 1.5) + Math.sin(s * Math.PI) * H * 0.06 + Math.sin(s * 9 + t * 0.005) * 1.2];
+const faceAt = (y, t) => Math.sin(y * 0.045 + t * 0.01) * 4 + Math.sin(y * 0.11 - t * 0.017) * 1.8;
+function waveOutline(g, x, H, t, L) {
+  const tail = underAt(H, L, 1, t);
+  g.moveTo(x + tail[0], tail[1]);
+  // The back, sweeping up to the crest; the crest curling over ahead and tucking under; the face down to the front.
+  g.bezierCurveTo(x - L * 0.6, -H * 0.36, x - L * 0.45 + Math.sin(t * 0.006) * 3, -H * 0.72, x - 20, -H * 0.97);
+  g.quadraticCurveTo(x - 6, -H * 1.04, x + 10, -H * 0.98);
+  g.bezierCurveTo(x + 22, -H * 0.93, x + 22, -H * 0.8, x + 12, -H * 0.8);
+  g.quadraticCurveTo(x + 6, -H * 0.8, x + 7, -H * 0.86);
+  g.quadraticCurveTo(x + 3, -H * 0.8, x + 2 + faceAt(-H * 0.78, t), -H * 0.74);
+  for (let i = 1; i <= 8; i++) {
+    const y = lerp(-H * 0.74, -H * 0.24, i / 8);
+    g.lineTo(x + faceAt(y, t) + (i / 8) * 6, y);
+  }
+  // The front rolls under itself.
+  const f0 = underAt(H, L, 0, t);
+  g.bezierCurveTo(x + 9, -H * 0.12, x + 6, H * 0.06, x + f0[0], f0[1]);
+  const n = 8;
+  let prev = f0;
+  for (let i = 1; i <= n; i++) {
+    const p = underAt(H, L, i / n, t);
+    const droop = (2 + 4 * hashD(i, 11)) * (1 - (i / n) * 0.6);
+    g.quadraticCurveTo(x + (prev[0] + p[0]) / 2, (prev[1] + p[1]) / 2 + droop, x + p[0], p[1]);
+    prev = p;
+  }
+  g.closePath();
+}
+
+// When each wave was first drawn (by id), so it grows smoothly between the 30 steps a second it moves on.
+const waveBorn = new Map();
+const WAVE_H = 140;
+const STEP_MS = 1000 / STEPS_PER_SEC;
+// A breaking wall of black ink rolling sideways at the height she cast from: three thinner veils trailing behind, dry-brush streaks up
+// its back, a sheen on the curl, a wet rim down the face broken like a brush running dry, drops flung off the crest, drips hanging under
+// it and ink raining from it to the floor below, spotting where it lands.
 export function drawWave(g, w, x, t) {
-  const dir = Math.sign(w.vx);
-  // Dec 12: it rears up off the floor out of the ink pool over its first quarter second, then stands its full height.
-  const u = clamp((WAVE_LIFE - w.t) / 8, 0, 1);
-  const e = 1 - (1 - u) ** 3;
-  const floor = w.y + 18;
-  const top = floor - (floor - (w.y - 110)) * e;
-  const bottom = floor + 10 + (w.y + 100 - floor) * e;
-  const fade = Math.min(1, w.t / 10);
-  const face = (y) => Math.sin(y * 0.045 + t * 0.01) * 7 + Math.sin(y * 0.11 - t * 0.017) * 3;
-  const edge = (back) => {
-    const n = 12;
-    for (let i = 0; i <= n; i++) {
-      const y = top + ((bottom - top) * i) / n;
-      // The face leans forward toward its top.
-      const lean = (1 - (y - top) / Math.max(1, bottom - top)) * 10;
-      const px = x + dir * (face(y) + lean - back);
-      if (i) g.lineTo(px, y);
-      else g.lineTo(px, y);
-    }
-  };
+  const dir = Math.sign(w.vx) || 1;
+  if (!waveBorn.has(w.id)) {
+    if (waveBorn.size > 40) waveBorn.clear();
+    waveBorn.set(w.id, { at: t - (WAVE_LIFE - w.t) * STEP_MS, rain: 0 });
+  }
+  const born = waveBorn.get(w.id);
+  const age = t - born.at;
+  const u = easeD(age / 260);
+  const H = WAVE_H * u + 6;
+  const L = 44 + 40 * u;
+  const fade = Math.min(1, w.t / 10) * smD(age / 110);
+  // Its base: a little above the caster's feet (w.y is her middle), so the front's roll just meets a floor she stood on.
+  const base = w.y + 12;
   g.save();
   g.globalAlpha = fade;
-  // Five bands, each a rolling face of its own a step further back, so the ink thins out behind with no hard edge.
-  for (const [back, a] of [[96, 0.12], [74, 0.16], [52, 0.22], [32, 0.32], [14, 0.9]]) {
-    g.fillStyle = `rgba(12,17,44,${a})`;
+  g.translate(x, base);
+  g.scale(dir, 1);
+  for (const [back, hk, al] of [[66, 0.46, 0.08], [42, 0.66, 0.16], [20, 0.84, 0.3]]) {
+    g.fillStyle = `rgba(5,5,6,${al})`;
     g.beginPath();
-    g.moveTo(x - dir * (back + 20), bottom + 12);
-    for (let i = 12; i >= 0; i--) {
-      const y = top + ((bottom - top) * i) / 12;
-      g.lineTo(x - dir * (back + 20 + Math.sin(y * 0.05 - t * 0.008 + back) * 6), y + 8);
-    }
-    edge(back * 0.5);
-    g.closePath();
+    waveOutline(g, -back, H * hk, t + back * 40, L);
     g.fill();
   }
-  // The lip, curling over ahead of the face.
-  const lx = x + dir * (face(top) + 10);
-  g.fillStyle = '#0c112c';
+  g.fillStyle = DINK;
   g.beginPath();
-  g.moveTo(lx - dir * 26, top + 4);
-  g.quadraticCurveTo(lx - dir * 6, top - 12, lx + dir * 12, top + 2);
-  g.quadraticCurveTo(lx + dir * 6, top + 6, lx + dir * 2, top + 12);
-  g.quadraticCurveTo(lx - dir * 6, top + 4, lx - dir * 14, top + 14);
-  g.closePath();
+  waveOutline(g, 0, H, t, L);
   g.fill();
-  // Light down the face, on an ink edge.
-  for (const [c, wd] of [[INK, 3.4], ['#7fe0ff', 1.5]]) {
-    g.strokeStyle = c;
-    g.lineWidth = wd;
+  g.save();
+  g.clip();
+  g.lineCap = 'round';
+  for (let k = 0; k < 18; k++) {
+    const x0 = -L * (0.35 + 0.6 * hashD(k, 2)) + ((t * 0.03 + k * 7) % 14);
+    const x1 = -26 + hashD(k, 6) * 26;
+    const y1 = -H * (0.45 + 0.5 * hashD(k, 5));
+    g.strokeStyle = `rgba(${DCREAM},${0.03 + 0.07 * hashD(k, 7)})`;
+    g.lineWidth = 0.4 + hashD(k, 1) * 1.2;
     g.beginPath();
-    g.moveTo(lx - dir * 26, top + 4);
-    g.quadraticCurveTo(lx - dir * 6, top - 12, lx + dir * 12, top + 2);
-    g.moveTo(lx, top + 10);
-    edge(0);
+    g.moveTo(x0, 2);
+    g.quadraticCurveTo(x0 + (x1 - x0) * 0.2, y1 * 0.55, x1, y1);
     g.stroke();
   }
-  g.globalAlpha = fade * 0.35;
-  g.strokeStyle = '#7fe0ff';
-  g.lineWidth = 1;
+  g.strokeStyle = `rgba(${DCREAM},.32)`;
+  g.lineWidth = 1.1;
   g.beginPath();
-  edge(18);
+  g.moveTo(-24, -H * 0.94);
+  g.quadraticCurveTo(-6, -H * 1.02, 10, -H * 0.955);
   g.stroke();
   g.restore();
-  if (Math.random() < 0.6) bit(lx + dir * rand(0, 10), top + rand(-4, 6), dir * rand(0.5, 2), rand(-1.5, 0.5), Math.random() < 0.5 ? '#7fe0ff' : '#1a2350', rand(2, 3.4), 16, 0.12);
+  g.strokeStyle = `rgba(${DCREAM},.26)`;
+  g.lineWidth = 0.9;
+  g.setLineDash([12, 5, 3, 8]);
+  g.lineDashOffset = -t * 0.05;
+  g.beginPath();
+  for (let i = 1; i <= 9; i++) {
+    const y = -H * 0.74 * (1 - i / 10);
+    g.lineTo(faceAt(y, t) + (i / 10) * 7 - 2.4, y);
+  }
+  g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = DINK;
+  // Drips hanging off the underside.
+  for (let k = 0; k < 7; k++) {
+    const [px, py] = underAt(H, L, ((k + 0.3 + 0.4 * hashD(k, 8)) / 7) * 0.8, t);
+    const len = (1 + 9 * hashD(k, 3) ** 2) * u * (0.7 + 0.3 * Math.sin(t * 0.006 + k * 2));
+    g.fillRect(px - 0.9, py - 1, 1.8, len + 2);
+    g.beginPath();
+    g.arc(px, py + 1 + len, 1.3, 0, TAU2);
+    g.fill();
+  }
+  // Drops flung off the crest.
+  for (let k = 0; k < 12; k++) {
+    const from = (k * 97) % 900;
+    if (age < from || u < 0.6) continue;
+    const sec = ((((age - from) % 520) + 520) % 520) / 1000;
+    const px = 18 + 110 * (0.6 + hashD(k, 3)) * sec;
+    const py = -H * 0.88 - 50 * hashD(k, 5) * sec + 340 * sec * sec;
+    if (py > 0) continue;
+    g.beginPath();
+    g.arc(px, py, 0.7 + hashD(k, 6) * 1.2, 0, TAU2);
+    g.fill();
+  }
+  g.restore();
+  // Rain: a drop lets go of the underside every 70 ms or so once it has grown, falling to whatever floor is below.
+  if (u > 0.5 && w.t > 6 && t - born.rain > 70) {
+    born.rain = t;
+    const s = Math.random() * 0.8;
+    const [ux, uy] = underAt(H, L, s, t);
+    inkDrop(x + dir * ux, base + uy + 4);
+  }
+}
+// One drop of the wave's rain: a teardrop falling, a small splash where it lands, a spot drying there.
+function inkDrop(x, y) {
+  const fl = floorBelow(x, y);
+  const r = 0.8 + Math.random() * 0.6;
+  // Its fall, in ms, at 120 px/s off the wave and 520 px/s² down.
+  const land = fl === Infinity ? 1400 : ((-120 + Math.sqrt(120 * 120 + 4 * 260 * (fl - y))) / 520) * 1000;
+  const dur = land + 1500;
+  effect(dur, (g, p) => {
+    const ms = p * dur;
+    g.fillStyle = DINK;
+    if (ms < land) {
+      const sec = ms / 1000;
+      const py = y + 120 * sec + 260 * sec * sec;
+      g.beginPath();
+      g.moveTo(x, py - r * 2.2);
+      g.quadraticCurveTo(x + r * 1.3, py, x, py + r);
+      g.quadraticCurveTo(x - r * 1.3, py, x, py - r * 2.2);
+      g.fill();
+      return;
+    }
+    if (fl === Infinity) return;
+    const after = ms - land;
+    g.globalAlpha = 0.8 * (1 - smD((after - 400) / 1100));
+    g.beginPath();
+    g.ellipse(x, fl - 0.4, (1.6 + r) * (after < 90 ? 1.5 : 1), 0.7, 0, 0, TAU2);
+    g.fill();
+    g.globalAlpha = 1;
+  });
+}
+
+// The brush stroke she paints in the air as she casts (casts.js: the brush comes off her back, sweeps from up behind her to out in
+// front between 50 and 190 ms): a tapered ribbon, thick in the middle, splitting into dry bristle lines at its end, cream dry-brush
+// streaks through it; then, as the wave takes it, it runs in drips and fades. It hangs where she painted it. x, feet: where she stood.
+function inkStroke(x, feet, f) {
+  const S0 = 50;
+  const S1 = 190;
+  const N = 24;
+  // The brush's tip, about her shoulder: from up behind her head round to out in front, a little below the shoulder.
+  const sh = [x + f * 1, feet - 31];
+  const tip = (k) => {
+    const th = lerp(-1.55, 0.55, smD(k));
+    return [sh[0] + f * 37 * Math.cos(th), sh[1] + 37 * Math.sin(th)];
+  };
+  effect(460, (g, p) => {
+    const ms = p * 460;
+    if (ms < S0) return;
+    const done = clamp((ms - S0) / (S1 - S0), 0, 1);
+    const fade = 1 - smD((ms - S1) / 260);
+    const pts = [];
+    for (let i = 0; i <= N; i++) pts.push(tip((i / N) * done));
+    const side = (i, k) => {
+      const q = pts[Math.min(N, i + 1)];
+      const o = pts[Math.max(0, i - 1)];
+      const dx = q[0] - o[0];
+      const dy = q[1] - o[1];
+      const l = Math.hypot(dx, dy) || 1;
+      const w = 0.6 + 4.2 * Math.sin(Math.PI * Math.min(1, (i / N) * done * 1.15)) ** 0.6;
+      return [pts[i][0] - (dy / l) * w * k, pts[i][1] + (dx / l) * w * k];
+    };
+    g.save();
+    g.globalAlpha = fade;
+    g.fillStyle = DINK;
+    const cut = Math.round(N * 0.8);
+    g.beginPath();
+    for (let i = 0; i <= cut; i++) {
+      const s = side(i, 1);
+      if (i) g.lineTo(s[0], s[1]);
+      else g.moveTo(s[0], s[1]);
+    }
+    for (let i = cut; i >= 0; i--) {
+      const s = side(i, -1);
+      g.lineTo(s[0], s[1]);
+    }
+    g.closePath();
+    g.fill();
+    g.strokeStyle = DINK;
+    g.lineCap = 'round';
+    for (let b = 0; b < 5; b++) {
+      const k = (b / 4) * 2 - 1;
+      g.lineWidth = 1.3 - Math.abs(k) * 0.5;
+      g.beginPath();
+      const last = N - Math.round(hashD(b, 3) * 3);
+      for (let i = cut - 1; i <= last; i++) {
+        const s = side(i, k * 0.8);
+        if (i === cut - 1) g.moveTo(s[0], s[1]);
+        else g.lineTo(s[0], s[1]);
+      }
+      g.stroke();
+    }
+    g.lineWidth = 0.45;
+    for (let b = 0; b < 4; b++) {
+      g.strokeStyle = `rgba(${DCREAM},${0.06 + 0.06 * hashD(b, 5)})`;
+      g.beginPath();
+      const k = -0.6 + b * 0.35;
+      const i0 = Math.round(N * (0.1 + 0.3 * hashD(b, 6)));
+      for (let i = i0; i <= Math.min(cut, i0 + 12); i++) {
+        const s = side(i, k);
+        if (i === i0) g.moveTo(s[0], s[1]);
+        else g.lineTo(s[0], s[1]);
+      }
+      g.stroke();
+    }
+    if (ms > S1) {
+      g.fillStyle = DINK;
+      for (let k = 0; k < 5; k++) {
+        const s = side(Math.round(N * (0.25 + k * 0.12)), 1);
+        const len = 5 * smD((ms - S1) / 200) * (0.5 + hashD(k, 9));
+        g.fillRect(s[0] - 0.7, s[1], 1.4, len);
+        g.beginPath();
+        g.arc(s[0], s[1] + len, 1, 0, TAU2);
+        g.fill();
+      }
+    }
+    g.restore();
+  });
+}
+
+// Blinded (what the blinded player sees): ink bleeding in from the screen's edges, a ragged hole left round you about as wide as the old
+// dark's clear circle, blots blooming on its rim each on its own time and runs creeping down from the top, then it all draws back. The
+// ink is painted at a quarter size and scaled up, so its edges come out soft without a gradient. left/total: steps.
+let blindLayer = null;
+let blindAt = 0;
+let blindLeft = 0;
+export function drawBlindness(g, x, y, left, total) {
+  const now = performance.now();
+  const spent = (total - left) * STEP_MS;
+  if (left > blindLeft || Math.abs(now - blindAt - spent) > 120) blindAt = now - spent;
+  blindLeft = left;
+  const b = now - blindAt;
+  const k = easeD(b / 520) * (1 - smD((b - total * STEP_MS + 420) / 420));
+  if (k <= 0.005) return;
+  const q = 0.25;
+  const W0 = view.w + 80;
+  const H0 = view.h + 80;
+  const L0 = view.l - 40;
+  const T0 = view.t - 40;
+  const lw = Math.ceil(W0 * q);
+  const lh = Math.ceil(H0 * q);
+  if (!blindLayer) blindLayer = document.createElement('canvas');
+  if (blindLayer.width !== lw || blindLayer.height !== lh) {
+    blindLayer.width = lw;
+    blindLayer.height = lh;
+  }
+  const e = blindLayer.getContext('2d');
+  e.setTransform(1, 0, 0, 1, 0, 0);
+  e.clearRect(0, 0, lw, lh);
+  e.setTransform(q, 0, 0, q, -L0 * q, -T0 * q);
+  const cx = x;
+  const cy = y - 18;
+  const far = Math.hypot(W0, H0) * 0.75;
+  const R = lerp(far, 70, k);
+  const rAt = (a) => R * (1 + 0.06 * Math.sin(a * 5 + b * 0.0011) + 0.04 * Math.sin(a * 11 - b * 0.0017) + 0.025 * Math.sin(a * 23 + 2));
+  e.fillStyle = DINK;
+  e.beginPath();
+  e.rect(L0, T0, W0, H0);
+  const n = 96;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * TAU2;
+    const r = rAt(a);
+    if (i) e.lineTo(cx + Math.cos(a) * r * 1.3, cy + Math.sin(a) * r);
+    else e.moveTo(cx + Math.cos(a) * r * 1.3, cy + Math.sin(a) * r);
+  }
+  e.closePath();
+  e.fill('evenodd');
+  const out = smD((b - total * STEP_MS + 420) / 420);
+  for (let j = 0; j < 11; j++) {
+    const a = hashD(j, 1) * TAU2;
+    const grow = easeD((b - 150 - hashD(j, 2) * 1100) / 1000) * (1 - out);
+    if (grow <= 0) continue;
+    const r = rAt(a) * 1.02;
+    const br = R * (0.1 + 0.16 * hashD(j, 3)) * grow;
+    inkBlob(e, cx + Math.cos(a) * r * 1.3, cy + Math.sin(a) * r, br * 1.2, br, j * 3);
+    e.fill();
+    const r2 = r - br * 1.3;
+    inkBlob(e, cx + Math.cos(a + 0.08) * r2 * 1.3, cy + Math.sin(a + 0.08) * r2, br * 0.38, br * 0.34, j * 5);
+    e.fill();
+  }
+  for (let j = 0; j < 5; j++) {
+    const age = b - (500 + j * 430);
+    if (age < 0 || age > 1400) continue;
+    const a = -Math.PI / 2 + (hashD(j, 6) - 0.5) * 1.5;
+    const r0 = rAt(a) * 0.98;
+    const x0 = cx + Math.cos(a) * r0 * 1.3;
+    const y0 = cy + Math.sin(a) * r0;
+    const len = easeD(age / 1000) * 30 * (0.6 + hashD(j, 7) * 0.6);
+    e.globalAlpha = 1 - smD((age - 1000) / 400);
+    e.fillRect(x0 - 1.2, y0 - 4, 2.4, len + 4);
+    e.beginPath();
+    e.arc(x0, y0 + len, 2.2, 0, TAU2);
+    e.fill();
+    e.globalAlpha = 1;
+  }
+  // A soft dark ring inside the rim (the layer stamped a little smaller, fainter), then the ink itself.
+  g.save();
+  g.imageSmoothingEnabled = true;
+  for (const [sc, a] of [[0.94, 0.14], [0.965, 0.2], [0.985, 0.3], [1, 0.97]]) {
+    g.globalAlpha = a;
+    g.translate(cx * (1 - sc), cy * (1 - sc));
+    g.scale(sc, sc);
+    g.drawImage(blindLayer, L0, T0, W0, H0);
+    g.scale(1 / sc, 1 / sc);
+    g.translate(-cx * (1 - sc), -cy * (1 - sc));
+  }
+  g.restore();
 }
 
 function chuteSprite(rare) {
@@ -5179,17 +5478,6 @@ const slowSprite = () =>
     }
   });
 export const drawSoftSlow = (g, x, y) => stamp(g, slowSprite(), x, y + 12);
-
-// Blinded: everything goes black except a small circle around you.
-export function drawBlindness(g, x, y, left, total) {
-  const fade = Math.min(1, Math.min(left, total - left + 4) / 8);
-  const r = 88;
-  const dark = g.createRadialGradient(x, y - 18, r * 0.55, x, y - 18, r);
-  dark.addColorStop(0, 'rgba(3,3,10,0)');
-  dark.addColorStop(1, `rgba(3,3,10,${0.985 * fade})`);
-  g.fillStyle = dark;
-  g.fillRect(view.l - 40, view.t - 40, view.w + 80, view.h + 80);
-}
 
 // A rush of speed: streaks behind whoever has a boost.
 export function speedTrail(x, y, vx, color) {
@@ -6038,15 +6326,16 @@ export function trigger(f) {
     smoke(x, y, 14, 2.6, ['#4c4c52', '#2e2e34']);
     addShake(13);
   } else if (f.k === 'wave') {
-    // Dusk: the air darkens around her as the wave rises.
+    // Dusk (Dec 14 revamp): the brush stroke she paints in the air, the wave rearing up out of it (drawWave), a little black ink
+    // no ring or smoke (they hid her face). No cyan.
     play('wave');
-    inkRing(x, y + 18, 8, 60, '#7fe0ff', 300, 0.24);
-    smoke(x, y + 16, 12, 1.8, ['#141a44', '#0c0f2c']);
+    inkStroke(x, y + 18, f.f || 1);
   } else if (f.k === 'blinded') {
+    // The slashed eye over their head says it now (heroes.js `blindIcon`, Dec 14: no BLINDED shout); here only a puff of black ink
+    // where the wave struck them.
     play('blind');
-    ring(x, y, 50, 6, '#7fe0ff', 280, 6);
-    shout('BLINDED', x, y - 62, '#7fe0ff', 24);
-    smoke(x, y, 10, 1.4, ['#141a44', '#0c0f2c']);
+    smoke(x, y - 10, 8, 1.4, ['#0b0b0d', '#18181b']);
+    burst(x, y - 14, 8, 3, [DINK], 2.2, 18, 0.25);
   } else if (f.k === 'dash') {
     // Anyone's dash: wind rings along the path and a burst of air at the start.
     play('dash');
