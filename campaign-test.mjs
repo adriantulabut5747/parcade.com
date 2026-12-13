@@ -304,16 +304,22 @@ const MINE_STOP = { ...STOPS[0], road: FIRST_ROAD };
   });
   for (let k = 0; k < 120; k++) room.tick();
   room.send(JSON.stringify({ go: 1 }));
+  // You stand still on the causeway: a respawn drops you onto the throne bridge, out of Undertow's and Breaker's reach, so you're put back.
+  const low = () => {
+    const you = room.game.players[0];
+    you.lives = 5;
+    if (you.g && you.y < S.BREAK_ROW - 1) Object.assign(you, { x: 340, y: S.BREAK_ROW, vx: 0, vy: 0 });
+  };
   for (let k = 0; k < 50 * S.STEPS_PER_SEC; k++) {
     room.tick();
-    room.game.players[0].lives = 5;
+    low();
   }
   for (const k of ['undercall', 'blowcall', 'breakcall', 'mechsay']) assert.ok(said.has(k), `her ${k} in the first 50 s`);
   assert.ok(!said.has('springcall'), 'no Spring Tide before her last life');
   room.game.players[1].lives = 1;
   for (let k = 0; k < 20 * S.STEPS_PER_SEC && !said.has('springcall'); k++) {
     room.tick();
-    room.game.players[0].lives = 5;
+    low();
   }
   assert.ok(said.has('springcall'), 'Spring Tide on her last life');
 }
