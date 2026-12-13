@@ -2075,8 +2075,30 @@ function headSprite(q) {
   const g = c.getContext('2d');
   g.setTransform(q, 0, 0, q, -HB[0] * q, -HB[1] * q);
   const r = seeded(611);
-  block(g, q, { x0: HEAD.x, x1: HEAD.x + HEAD.w, y0: HEAD.y, y1: HEAD.y + 24, zf: -DZ, zb: DZ }, (t, w, h, S) => {
+  block(g, q, { x0: HEAD.x, x1: HEAD.x + HEAD.w, y0: HEAD.y, y1: HEAD.y + 24, zf: -DZ, zb: DZ, rough: 1.8, seed: 613 }, (t, w, h, S) => {
     oak(t, w, h, r, { checks: 2, base: '#74522f' });
+    // Round eight: an old beam, not a box: adze scallops along it, the founder's year cut in, and its middle smoked dark
+    // where the bell has hung over the coals for a century.
+    for (let x = 4; x < w - 10; x += 16 + r() * 14) {
+      const sc = t.createRadialGradient(x + 8, h * 0.4, 0, x + 8, h * 0.4, 12);
+      sc.addColorStop(0, 'rgba(255,230,190,.08)');
+      sc.addColorStop(1, 'rgba(0,0,0,.08)');
+      t.fillStyle = sc;
+      t.beginPath();
+      t.ellipse(x + 8, h * 0.45, 9 + r() * 5, h * 0.36, 0, 0, TAU);
+      t.fill();
+    }
+    const smoke = t.createRadialGradient(w / 2, h, 0, w / 2, h, w * 0.32);
+    smoke.addColorStop(0, 'rgba(12,8,6,.55)');
+    smoke.addColorStop(1, 'rgba(12,8,6,0)');
+    t.fillStyle = smoke;
+    t.fillRect(0, 0, w, h);
+    t.font = `bold ${Math.round(h * 0.42)}px serif`;
+    t.textBaseline = 'middle';
+    t.fillStyle = 'rgba(20,12,6,.55)';
+    t.fillText('ANNO · MDCCXII', S + w * 0.13, h * 0.52);
+    t.fillStyle = 'rgba(255,226,180,.1)';
+    t.fillText('ANNO · MDCCXII', S + w * 0.13 + 0.6, h * 0.52 + 0.8);
     // Iron: the straps that hold the bell's crown, bolts.
     for (const x of [S + w / 2 - S - 40, S + w / 2 - S + 26, S + 10, S + w - 2 * S - 22]) {
       t.fillStyle = '#23201d';
@@ -2086,6 +2108,9 @@ function headSprite(q) {
       t.fillStyle = '#0e0d0c';
       t.fillRect(x + 3, 5, 2.4, 2.4);
       t.fillRect(x + 8.5, h - 8, 2.4, 2.4);
+      // Rust bleeding down out of the strap into the wood.
+      t.fillStyle = vgrad(t, h * 0.5, h, [[0, 'rgba(120,56,24,0)'], [1, 'rgba(120,56,24,.35)']]);
+      t.fillRect(x + 2, h * 0.5, 10, h * 0.5);
     }
   });
   top(g, q, HEAD.x, HEAD.w, HEAD.y, (t, w, d) => {
@@ -2819,6 +2844,71 @@ export function drawLoftOver(g, eye, now) {
     else g.ellipse(x, y, 5, 4, 0, 0, TAU);
   }
   g.stroke();
+  // Round eight: a bell rope in the near top-left, out of the dark above, its sally (the striped woollen grip ringers hold)
+  // swinging slow; and low on the right a burnt newel post and the stub of its rail, rimmed by the coals.
+  const rs = Math.sin(now / 2100 + 1) * 5;
+  const rx = eye.l + 26;
+  g.strokeStyle = 'rgba(30,22,16,.95)';
+  g.lineWidth = 3.4;
+  g.beginPath();
+  g.moveTo(rx, eye.t - 10);
+  g.quadraticCurveTo(rx + rs * 0.3, 60, rx + rs, 150);
+  g.stroke();
+  g.strokeStyle = 'rgba(170,180,220,.35)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(rx - 1.4, eye.t - 10);
+  g.quadraticCurveTo(rx - 1.4 + rs * 0.3, 60, rx - 1.4 + rs, 150);
+  g.stroke();
+  g.save();
+  g.translate(rx + rs, 150);
+  g.rotate(-rs * 0.01);
+  for (let i = 0; i < 7; i++) {
+    const y = i * 6;
+    const wv = 9 - Math.abs(i - 3) * 0.9;
+    g.fillStyle = ['#7a2230', '#cfc3a8', '#2b3d6b'][i % 3];
+    g.beginPath();
+    g.ellipse(0, y + 3, wv, 3.6, 0, 0, TAU);
+    g.fill();
+  }
+  g.fillStyle = 'rgba(0,0,0,.45)';
+  g.fillRect(2, 0, 8, 42);
+  g.strokeStyle = 'rgba(8,6,6,.9)';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.ellipse(0, 21, 9.5, 22, 0, 0, TAU);
+  g.stroke();
+  g.strokeStyle = 'rgba(30,22,16,.95)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(0, 42);
+  g.quadraticCurveTo(4, 60, -2, 74);
+  g.stroke();
+  g.restore();
+  const nx = eye.l + eye.w - 64;
+  for (let k = 0; k < 3; k++) {
+    const e = (2 - k) * 2.5;
+    g.fillStyle = `rgba(6,5,8,${k === 2 ? 0.92 : 0.25})`;
+    g.beginPath();
+    g.moveTo(nx - 14 - e, 560);
+    g.lineTo(nx - 13 - e, 462 - e);
+    g.lineTo(nx - 6, 452 - e);
+    g.lineTo(nx + 2, 458);
+    g.lineTo(nx + 12 + e, 450 - e);
+    g.lineTo(nx + 15 + e, 560);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.moveTo(nx - 13, 474 - e);
+    g.lineTo(nx - 70 - e, 488 - e);
+    g.lineTo(nx - 76 - e, 498 + e);
+    g.lineTo(nx - 13, 488 + e);
+    g.closePath();
+    g.fill();
+  }
+  g.fillStyle = 'rgba(255,130,50,.4)';
+  g.fillRect(nx - 14, 470, 2, 80);
+  g.fillRect(nx - 74, 495, 58, 1.6);
   g.restore();
   g.drawImage(VIG(), eye.l, eye.t, eye.w, eye.h);
 }
