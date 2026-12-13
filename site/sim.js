@@ -758,11 +758,31 @@ export const MAPS = [
       { x: 310, y: 120, w: 340 },
     ],
   },
+  {
+    // Campaign only, Seedea's fight (Dec 12, Adrian: a new arena, not floating, unique; wide open sides where you fall, thinner floors, like
+    // William's, Emman's and Ken's; the arch feet were too much floor, so they went). Her sea palace at moonrise: a causeway between two sea
+    // spires, the pools a step up at its ends, the stack in the middle with a blowhole, a cliff ledge on each spire and the throne bridge across
+    // the coral gate. 125 open each side, like the Workbench. Drawn in tidesteps.js. The layout and numbers are mine (the design doc).
+    name: 'The Tide Steps',
+    spawn: [340, 620, 260, 700],
+    platforms: [
+      { x: 220, y: 420, w: 520 },
+      { x: 205, y: 345, w: 100 },
+      { x: 420, y: 345, w: 120 },
+      { x: 655, y: 345, w: 100 },
+      { x: 125, y: 270, w: 110 },
+      { x: 725, y: 270, w: 110 },
+      // Dec 13: the bridge reaches out to 85 short of each ledge, so the top is a jump away for players and bots (bot.js navFor); at 188 wide
+      // it was 151 off the ledges and 150 over the stack, out of reach.
+      { x: 320, y: 195, w: 320 },
+    ],
+  },
 ];
 export const KEN_RISE = MAPS.findIndex((m) => m.name === 'Ken’s Rise');
 export const BRUTE_MAP = MAPS.findIndex((m) => m.name === 'The Broken Bridge');
 export const KILL_PIT = MAPS.findIndex((m) => m.name === 'The Kill Pit');
 export const MOSS_HALL = MAPS.findIndex((m) => m.name === 'Bourbon’s Hall');
+export const TIDE_STEPS = MAPS.findIndex((m) => m.name === 'The Tide Steps');
 // Area 20's way in (Adrian, Nov 14): it opens on Kalpe's rig as Area 19 left it, and you walk on to the right, off his far ledge and
 // along the mountain at the same height, until a last leap onto the stair head (Adrian: no stair, horizontal, a little longer). One
 // world, in the arena's numbers: the rig sits `dx` to the left of it. Mine: every number.
@@ -1053,7 +1073,7 @@ export function spawn(p) {
 }
 
 export function clearWorld(s) {
-  Object.assign(s, { bullets: [], nets: [], gifts: [], waves: [], crates: [], rocks: [], clones: [], traps: [], hooks: [], dogs: [], walls: [], storms: [], zips: [], falls: [], bikes: [], knives: [], vacs: [], brollies: [], turrets: [], lasers: [], slides: [], boulders: [], bignets: [], bears: [], snares: [], drives: [], sinks: [], lashes: [], littles: [], floods: [], guards: [], boats: null, swings: [], gills: [], lurks: [], veils: [], snuffs: [], procs: [], lanterns: [], fires: [], twirls: [], glides: [], soars: [], fans: [], kalpe: [], sprays: [], screens: (MAPS[s.map].screens ?? []).map((c) => ({ ...c, hp: SCREEN_HP, t: 0 })), meteors: 0 });
+  Object.assign(s, { bullets: [], nets: [], gifts: [], waves: [], crates: [], rocks: [], clones: [], traps: [], hooks: [], dogs: [], walls: [], storms: [], zips: [], falls: [], bikes: [], knives: [], vacs: [], brollies: [], turrets: [], lasers: [], slides: [], boulders: [], bignets: [], bears: [], snares: [], drives: [], sinks: [], lashes: [], littles: [], floods: [], guards: [], boats: null, swings: [], gills: [], lurks: [], veils: [], snuffs: [], procs: [], lanterns: [], fires: [], twirls: [], glides: [], soars: [], fans: [], kalpe: [], sprays: [], unders: [], blows: [], breaks: [], tide: null, screens: (MAPS[s.map].screens ?? []).map((c) => ({ ...c, hp: SCREEN_HP, t: 0 })), meteors: 0 });
 }
 
 export function newGame() {
@@ -4444,6 +4464,217 @@ function moveKalpe(s, playing) {
 }
 
 // One step of the match. keysOf(playerId) gives that player's keys for this step.
+// ---------- Seedea's kit (The Tide Steps; Adrian, Dec 12: an epic fight for the ocean's girl, with a boss kit. The four moves, their
+// names, the arena and every number here are mine, from the design doc he approved; unconfirmed). Only her fight room starts them.
+// Undertow: the sea pulls the two bottom rows (the causeway and the pool steps) out toward the open sides at about half your run. Run
+// against it or get up a row.
+export const UNDER_WARN = secs(1.5);
+export const UNDER_LIVE = secs(4);
+export const UNDER_PULL = 3.2;
+// The rows it takes: feet at the pool steps' height or lower.
+export const UNDER_ROW = 345;
+// Blowholes: three holes in the rock (two on the causeway, one on the stack). Each is marked in turn, and in turn throws a jet of white water
+// straight up the screen for JET_LIVE: whoever stands over it goes up with it. The hole she stands on stays shut.
+export const BLOW_HOLES = [
+  [300, 420],
+  [480, 345],
+  [660, 420],
+];
+export const JET_W = 56;
+export const JET_MARK = secs(0.5);
+export const JET_WARN = secs(1.5);
+export const JET_EVERY = secs(1);
+export const JET_LIVE = secs(1);
+const JET_LIFT = -18;
+const JET_SIDE = 4;
+// Breaker: a wave rolls the length of the causeway from the end away from her. Decided the moment its front reaches you: feet on the causeway
+// and you're carried on; over it (a jump) or dashing, it passes.
+export const BREAK_WARN = secs(1.5);
+export const BREAK_RUN = secs(2.5);
+export const BREAK_AFTER = secs(0.5);
+export const BREAK_H = 26;
+export const BREAK_ROW = 420;
+export const BREAK_FROM = 200;
+export const BREAK_TO = 760;
+const BREAK_KNOCK = 40;
+const BREAK_LIFT = -8;
+// Spring Tide (her last life, once): she goes up to the shell throne on the bridge and the sea comes in twice. Low water first with the crest
+// line marked, then a wave up to it that carries anyone under it out over the sides; a higher line, a second wave. She stands still blowing
+// the conch the whole time; any shot that lands on her ends it and the sea goes back out.
+export const TIDE_RISE = secs(2);
+export const TIDE_LOW = secs(4);
+export const TIDE_WAVE = secs(2.5);
+export const TIDE_LOW2 = secs(3);
+export const TIDE_LINES = [300, 225];
+export const TIDE_THRONE = [480, 195];
+// The water's surface when it's out: under the arena.
+export const TIDE_OUT = H + 30;
+// How fast it comes in and goes back out inside a wave, and how hard it carries you to the nearer side.
+const TIDE_SURGE = secs(0.6);
+const TIDE_CARRY = 8;
+// While it runs you come back over the throne bridge, the one floor it never reaches.
+const TIDE_SPAWN = [430, 530, 430, 530];
+
+// The phases from the end of the rise: low, wave, low, wave. Shared with the drawing.
+export function tidePhase(t) {
+  let k = t - TIDE_RISE;
+  if (k < 0) return { ph: 'rise', u: t / TIDE_RISE, n: 0 };
+  const parts = [
+    ['low', TIDE_LOW, 0],
+    ['wave', TIDE_WAVE, 0],
+    ['low', TIDE_LOW2, 1],
+    ['wave', TIDE_WAVE, 1],
+  ];
+  for (const [ph, len, n] of parts) {
+    if (k < len) return { ph, u: k / len, k, len, n };
+    k -= len;
+  }
+  return { ph: 'done', u: 1, n: 1 };
+}
+
+// Where the sea's surface is t steps in.
+export function tideLevel(t) {
+  const q = tidePhase(t);
+  if (q.ph !== 'wave') return TIDE_OUT;
+  const line = TIDE_LINES[q.n];
+  const e = Math.min(1, q.k / TIDE_SURGE, (q.len - q.k) / TIDE_SURGE);
+  return TIDE_OUT + (line - TIDE_OUT) * smooth(Math.max(0, e));
+}
+
+export const TIDE_END = TIDE_RISE + TIDE_LOW + TIDE_WAVE + TIDE_LOW2 + TIDE_WAVE;
+
+export function startUndertow(s, owner) {
+  if (s.unders.length) return false;
+  s.unders.push({ id: s.nextId++, o: owner, t: 0 });
+  s.fx.push({ k: 'undercall', id: owner, x: W / 2, y: BREAK_ROW, f: 1 });
+  return true;
+}
+
+function moveUnders(s, playing) {
+  s.unders = s.unders.filter((u) => {
+    u.t++;
+    if (u.t === UNDER_WARN) s.fx.push({ k: 'undergo', id: u.o, x: W / 2, y: BREAK_ROW, f: 1 });
+    if (u.t > UNDER_WARN)
+      for (const p of playing) {
+        if (p.id === u.o || p.i > 0 || !p.g || p.y < UNDER_ROW - 1 || p.zp > 0) continue;
+        p.x += (Math.sign(p.x - W / 2) || 1) * UNDER_PULL;
+      }
+    return u.t < UNDER_WARN + UNDER_LIVE;
+  });
+}
+
+// Her own hole stays shut; the rest go nearest you first.
+export function startBlowholes(s, owner, foe) {
+  if (s.blows.length) return [];
+  const boss = s.players.find((p) => p.id === owner);
+  const mine = (h) => boss && Math.abs(boss.x - h[0]) < JET_W && Math.abs(boss.y - h[1]) < 4;
+  const order = BLOW_HOLES.map((h, i) => i)
+    .filter((i) => !mine(BLOW_HOLES[i]))
+    .sort((a, b) => Math.abs(BLOW_HOLES[a][0] - foe.x) + Math.abs(BLOW_HOLES[a][1] - foe.y) - (Math.abs(BLOW_HOLES[b][0] - foe.x) + Math.abs(BLOW_HOLES[b][1] - foe.y)));
+  s.blows.push({ id: s.nextId++, o: owner, t: 0, holes: order, hit: order.map(() => []) });
+  s.fx.push({ k: 'blowcall', id: owner, x: boss?.x ?? W / 2, y: boss?.y ?? 0, f: 1 });
+  return order;
+}
+
+// When hole k of a set (its place in the order) is marked, and when it fires.
+export const jetMark = (k) => k * JET_MARK;
+export const jetFire = (k) => JET_WARN + k * JET_EVERY;
+
+function moveBlows(s, playing) {
+  s.blows = s.blows.filter((b) => {
+    b.t++;
+    b.holes.forEach((i, k) => {
+      const [x, y] = BLOW_HOLES[i];
+      if (b.t === jetMark(k) + 1) s.fx.push({ k: 'blowmark', id: b.o, x, y, f: 1 });
+      if (b.t === jetFire(k)) s.fx.push({ k: 'blowgo', id: b.o, x, y, f: 1 });
+      if (b.t < jetFire(k) || b.t >= jetFire(k) + JET_LIVE) return;
+      for (const p of playing) {
+        if (p.id === b.o || b.hit[k].includes(p.id) || p.i > 0 || Math.abs(p.x - x) >= JET_W / 2 || p.y > y + 4) continue;
+        b.hit[k].push(p.id);
+        if (push(s, p, (Math.sign(p.x - x) || 1) * JET_SIDE, JET_LIFT, b.o)) s.fx.push({ k: 'blowhit', id: p.id, x: p.x, y: p.y, f: 1 });
+      }
+    });
+    return b.t < jetFire(b.holes.length - 1) + JET_LIVE;
+  });
+}
+
+// From the causeway's end away from her, toward her.
+export function startBreaker(s, owner) {
+  if (s.breaks.length) return 0;
+  const boss = s.players.find((p) => p.id === owner);
+  const d = (boss?.x ?? W / 2) < W / 2 ? -1 : 1;
+  s.breaks.push({ id: s.nextId++, o: owner, d, t: 0, hit: [] });
+  s.fx.push({ k: 'breakcall', id: owner, x: d > 0 ? BREAK_FROM : BREAK_TO, y: BREAK_ROW, f: d });
+  return d;
+}
+
+// Where the wave's front is t steps in.
+export function breakFront(b, t) {
+  const u = Math.max(0, Math.min(1, (t - BREAK_WARN) / BREAK_RUN));
+  return b.d > 0 ? BREAK_FROM + u * (BREAK_TO - BREAK_FROM) : BREAK_TO - u * (BREAK_TO - BREAK_FROM);
+}
+
+function moveBreaks(s, playing) {
+  s.breaks = s.breaks.filter((b) => {
+    b.t++;
+    if (b.t === BREAK_WARN) s.fx.push({ k: 'breakgo', id: b.o, x: b.d > 0 ? BREAK_FROM : BREAK_TO, y: BREAK_ROW, f: b.d });
+    if (b.t >= BREAK_WARN && b.t <= BREAK_WARN + BREAK_RUN) {
+      const x = breakFront(b, b.t);
+      for (const p of playing) {
+        if (p.id === b.o || b.hit.includes(p.id) || (p.x - x) * b.d > 0) continue;
+        b.hit.push(p.id);
+        if (p.i > 0 || p.y > BREAK_ROW + 4 || p.y < BREAK_ROW - BREAK_H) continue;
+        if (push(s, p, b.d * BREAK_KNOCK, BREAK_LIFT, b.o)) s.fx.push({ k: 'breakhit', id: p.id, x: p.x, y: p.y - PH / 2, f: b.d });
+      }
+    }
+    return b.t < BREAK_WARN + BREAK_RUN + BREAK_AFTER;
+  });
+}
+
+// Once a fight (the kit keeps count). Everything else she has going stops.
+export function startSpringTide(s, owner) {
+  const p = s.players.find((o) => o.id === owner);
+  if (!p || s.tide) return false;
+  s.unders = [];
+  s.blows = [];
+  s.breaks = [];
+  s.tide = { o: owner, t: 0, x0: p.x, y0: p.y, lt: p.lt };
+  s.fx.push({ k: 'springcall', id: owner, x: p.x, y: p.y, f: 1 });
+  return true;
+}
+
+function moveTide(s, playing) {
+  const st = s.tide;
+  if (!st) return;
+  st.t++;
+  const p = s.players.find((o) => o.id === st.o && o.lives > 0);
+  if (!p || st.t >= TIDE_END) return endSpringTide(s);
+  if (st.t <= TIDE_RISE) {
+    // Up off the causeway in an arc to the shell throne, out of reach of anything on the way.
+    const e = smooth(st.t / TIDE_RISE);
+    const [x, y] = TIDE_THRONE;
+    Object.assign(p, { x: st.x0 + (x - st.x0) * e, y: st.y0 + (y - st.y0) * e - 80 * Math.sin(Math.PI * e), vx: 0, vy: 0, g: st.t === TIDE_RISE, i: Math.max(p.i, 2) });
+    st.lt = p.lt;
+    return;
+  }
+  // On the throne she stands still; a shot that lands ends it.
+  if (p.lt > st.lt) return endSpringTide(s);
+  st.lt = p.lt;
+  const q = tidePhase(st.t);
+  if (q.k === 0) s.fx.push({ k: q.ph === 'low' ? 'springline' : 'springwave', id: st.o, x: W / 2, y: TIDE_LINES[q.n], f: 1, n: q.n });
+  if (q.ph === 'wave' && q.k % 10 === 0) s.fx.push({ k: 'springrumble', id: st.o, x: 0, y: 0, f: 1 });
+  const sea = tideLevel(st.t);
+  for (const o of playing) if (o.id !== st.o && o.i === 0 && o.y > sea) o.x += (Math.sign(o.x - W / 2) || 1) * TIDE_CARRY;
+}
+
+export function endSpringTide(s) {
+  const st = s.tide;
+  if (!st) return;
+  const boss = s.players.find((o) => o.id === st.o);
+  s.fx.push({ k: 'springend', id: st.o, x: boss?.x ?? W / 2, y: boss?.y ?? 0, f: 1 });
+  s.tide = null;
+}
+
 export function step(s, keysOf) {
   // A campaign road brings its own floors.
   if (s.floors) usePlatforms(s.floors);
@@ -4454,6 +4685,8 @@ export function step(s, keysOf) {
   if (s.boats) PLATFORMS = s.boats;
   // A fight whose floors change (Area 1's bridge, campaign.js bruteBridge) but still scores, unlike a road's `floors`.
   if (s.plat) PLATFORMS = s.plat;
+  // Seedea's Spring Tide: everyone comes back over the throne bridge while the sea is in.
+  if (s.tide) SPAWN_X = TIDE_SPAWN;
   s.tick++;
   // Anyone who came in without a level (bosses, bots, road foes) takes the room's.
   if (s.lv) for (const p of s.players) p.lv ??= s.lv;
@@ -4473,6 +4706,7 @@ export function step(s, keysOf) {
   moveGrove(s);
   moveSinks(s);
   moveLastStone(s);
+  moveTide(s, playing);
   moveBoats(s);
   for (const p of playing) {
     const { x, y } = p;
@@ -4522,6 +4756,9 @@ export function step(s, keysOf) {
   moveGlides(s, playing);
   moveSoars(s, playing);
   moveKalpe(s, playing);
+  moveUnders(s, playing);
+  moveBlows(s, playing);
+  moveBreaks(s, playing);
   moveFans(s, playing);
   guardTouch(s, playing);
 
@@ -4570,7 +4807,7 @@ export function step(s, keysOf) {
 
 // What everyone is sent each step. Short keys, because a phone's connection pays for every byte.
 export function snapshotOf(s) {
-  return { t: 's', k: s.tick, p: s.players, u: s.bullets, n: s.nets, gr: s.gifts, v: s.waves, c: s.crates, r: s.rocks, cl: s.clones, tp: s.traps, hk: s.hooks, dg: s.dogs, wl: s.walls, sm: s.storms, zs: s.zips, fl: s.falls, bi: s.bikes, kn: s.knives, vg: s.vacs, ub: s.brollies, tu: s.turrets, lz: s.lasers, ...(s.guards.length && { sd: s.guards }), sn: s.screens.map((c) => c.hp), ...(s.slides.length && { sl: s.slides }), ...(s.boulders.length && { bo: s.boulders }), ...(s.bignets.length && { bn: s.bignets }), ...(s.bears.length && { be: s.bears }), ...(s.snares.length && { sr: s.snares }), ...(s.drives.length && { dv: s.drives }), ...(s.lashes.length && { rl: s.lashes }), ...(s.littles.length && { lo: s.littles }), ...(s.floods.length && { fd: s.floods }), ...(s.swings.length && { rs: s.swings }), ...(s.gills.length && { gn: s.gills }), ...(s.lurks.length && { lk: s.lurks }), ...(s.veils.length && { vl: s.veils }), ...(s.snuffs.length && { sf: s.snuffs }), ...(s.procs.length && { pc: s.procs.map(({ id, x, y, t }) => ({ id, x, y, t })) }), ...(s.lanterns.length && { la: s.lanterns }), ...(s.fires.length && { fe: s.fires }), ...(s.twirls.length && { tw: s.twirls }), ...(s.glides.length && { gw: s.glides }), ...(s.fans.length && { fa: s.fans }), ...(s.kalpe.length && { kp: s.kalpe }), ...(s.sprays.length && { ty: s.sprays }), ...(s.grove && { gv: { o: s.grove.o, f: s.grove.f, to: s.grove.to, t: s.grove.t, ...(s.sinks.length && { sk: s.sinks.map((k) => [k.i, k.t, k.up]) }), ...(s.grove.ls && { ls: s.grove.ls.t }) } }), ...(s.boats && { bt: s.boats.filter((pl) => pl.boat).map((pl) => pl.y) }), ...(s.nc && { nc: s.nc }), x: s.fx, o: s.over, w: s.win, pk: s.pick, m: s.map, ch: s.choice, h: s.host };
+  return { t: 's', k: s.tick, p: s.players, u: s.bullets, n: s.nets, gr: s.gifts, v: s.waves, c: s.crates, r: s.rocks, cl: s.clones, tp: s.traps, hk: s.hooks, dg: s.dogs, wl: s.walls, sm: s.storms, zs: s.zips, fl: s.falls, bi: s.bikes, kn: s.knives, vg: s.vacs, ub: s.brollies, tu: s.turrets, lz: s.lasers, ...(s.guards.length && { sd: s.guards }), sn: s.screens.map((c) => c.hp), ...(s.slides.length && { sl: s.slides }), ...(s.boulders.length && { bo: s.boulders }), ...(s.bignets.length && { bn: s.bignets }), ...(s.bears.length && { be: s.bears }), ...(s.snares.length && { sr: s.snares }), ...(s.drives.length && { dv: s.drives }), ...(s.lashes.length && { rl: s.lashes }), ...(s.littles.length && { lo: s.littles }), ...(s.floods.length && { fd: s.floods }), ...(s.swings.length && { rs: s.swings }), ...(s.gills.length && { gn: s.gills }), ...(s.lurks.length && { lk: s.lurks }), ...(s.veils.length && { vl: s.veils }), ...(s.snuffs.length && { sf: s.snuffs }), ...(s.procs.length && { pc: s.procs.map(({ id, x, y, t }) => ({ id, x, y, t })) }), ...(s.lanterns.length && { la: s.lanterns }), ...(s.fires.length && { fe: s.fires }), ...(s.twirls.length && { tw: s.twirls }), ...(s.glides.length && { gw: s.glides }), ...(s.fans.length && { fa: s.fans }), ...(s.kalpe.length && { kp: s.kalpe }), ...(s.sprays.length && { ty: s.sprays }), ...(s.unders.length && { uw: s.unders }), ...(s.blows.length && { jh: s.blows }), ...(s.breaks.length && { bw: s.breaks }), ...(s.tide && { tx: { o: s.tide.o, t: s.tide.t } }), ...(s.grove && { gv: { o: s.grove.o, f: s.grove.f, to: s.grove.to, t: s.grove.t, ...(s.sinks.length && { sk: s.sinks.map((k) => [k.i, k.t, k.up]) }), ...(s.grove.ls && { ls: s.grove.ls.t }) } }), ...(s.boats && { bt: s.boats.filter((pl) => pl.boat).map((pl) => pl.y) }), ...(s.nc && { nc: s.nc }), x: s.fx, o: s.over, w: s.win, pk: s.pick, m: s.map, ch: s.choice, h: s.host };
 }
 
 // ---------- Mech William (Area 14). Only his fight room sets `mech` on a player and `s.mech` on the game, so PvP and Practice never meet any of it. ----------

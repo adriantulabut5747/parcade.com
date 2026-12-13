@@ -129,6 +129,13 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   shading; the lift's column a third as strong, no chevrons, 8 faint bubbles, a muted grey-teal rim; the bubble at 0.6 with a light edge;
   seal, pop and opening bursts cut to a few drops.
 
+- **Dec 13: Seedea's new look and her boss kit's casts** (Adrian: "revamp seedeas looks, make her more elegant ... skill casting
+  animation, physics", then "Looks right" on the design page; the look and every number mine, unseen in play). The ocean princess of the
+  Tide Steps: scallop tiara, pearl earring, floor-length hair on six springs with pearls braided in, a high-low gown with a foam hem and a
+  gold belt (team colour as its ribbon), a sea-silk cape (five springs) and back panel (two), pearl pauldrons, the Tidecaller harpoon
+  slung, the conch on a gold chain; the net bag, tunic and jar retired. Same body, hitbox and Bubble Lift. Casts for her kit (seedea.js
+  `addSeedeaStates`): the conch to her lips, the harpoon struck down, a two-handed sweep. Rated 8.5 on the design page (stills).
+
 - **Shifter and Dextar (Dec 12; Adrian: "a full reconstruction, you may revamp their skill too"; his picks: Shifter stays the jelly
   creature with jumping, landing and dashing all different because he is jelly, keep Shrink; Dextar an assassin and a duelist, look B (a
   high collar, a sword at the hip, no hood), keep Marked Blade; all ten ideas. Every shape, colour and number is mine, unseen):**

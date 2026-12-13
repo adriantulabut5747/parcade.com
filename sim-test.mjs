@@ -2626,7 +2626,7 @@ startRound(s);
 assert.equal(a.kos + a.hits + b.falls, 0, 'a new round starts clean');
 
 // Maps: every platform reachable from the one below, with a spawn over a platform.
-assert.equal(MAPS.length, 22, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26); the 22nd The Bell Loft, PvP (Dec 14)');
+assert.equal(MAPS.length, 23, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26); the 22nd The Bell Loft, PvP (Dec 14); the 23rd Seedea’s Tide Steps (Dec 13)');
 assert.equal(PVP_MAPS, 5);
 assert.deepEqual(PVP_LIST, [0, 1, 2, 3, 4, BELL_LOFT], 'the Bell Loft is PvP, past the campaign’s maps');
 assert.deepEqual(MAPS[BELL_LOFT].platforms, MAPS[1].platforms, 'the Bell Loft keeps Greenwood’s floors (Adrian, Dec 14)');
@@ -4547,6 +4547,131 @@ for (const [name, tune] of Object.entries(SONGS)) assert.equal(tune.steps, tune.
   const r = SIM.newGame();
   SIM.addPlayer(r, 0);
   assert.equal(r.players[0].lives, LIVES, 'rooms keep LIVES');
+  useMap(0);
+}
+
+// Seedea's fight (Dec 13): The Tide Steps and her kit, Undertow, Blowholes, Breaker and Spring Tide (sim.js). Every move warns first, hits
+// where its mark shows, never touches her, and lets a dash through; Spring Tide ends on a shot that lands and puts you back over the bridge.
+{
+  const T = SIM.MAPS[SIM.TIDE_STEPS];
+  assert.ok(SIM.TIDE_STEPS >= PVP_MAPS, 'campaign only');
+  assert.equal(T.platforms.length, 7);
+  assert.equal(Math.min(...T.platforms.map((pl) => pl.x)), 125, '125 open on the left');
+  assert.equal(W - Math.max(...T.platforms.map((pl) => pl.x + pl.w)), 125, '125 open on the right');
+  const shape = (m) => JSON.stringify(m.platforms.map(({ x, y, w }) => [x, y, w]).sort());
+  assert.ok(MAPS.every((m) => m === T || shape(m) !== shape(T)), 'no old layout');
+  const tide = (...heroes) => {
+    const g = newGame();
+    g.choice = SIM.TIDE_STEPS;
+    const ps = heroes.map((hero, id) => Object.assign(addPlayer(g, id), { hero }));
+    startRound(g);
+    g.drop = 1e9;
+    return [g, ...ps];
+  };
+  const at = (p, x, y) => Object.assign(p, { x, y, vx: 0, vy: 0, g: true, j: 2, i: 0, c: 0, b: 0 });
+  const saw = (g, k, id) => g.fx.some((f) => f.k === k && (id === undefined || f.id === id));
+  let g, a, b, c;
+
+  // Undertow: the two bottom rows pull out toward the nearer open side once the warning is over; not the ledges, not her, not a dash.
+  [g, a, b, c] = tide(SEEDEA, SNIPER, SNIPER);
+  at(a, 620, 420);
+  at(b, 300, 420);
+  at(c, 180, 270);
+  assert.ok(SIM.startUndertow(g, 0));
+  assert.ok(!SIM.startUndertow(g, 0), 'one at a time');
+  run(g, SIM.UNDER_WARN);
+  assert.equal(b.x, 300, 'only a warning yet');
+  run(g, 10);
+  assert.ok(b.x < 300 - 25, `pulled out to the left, at ${b.x}`);
+  assert.equal(a.x, 620, 'never her');
+  assert.equal(c.x, 180, 'the cliff ledge is out of it');
+  b.i = 5;
+  const bx = b.x;
+  run(g, 3);
+  assert.equal(b.x, bx, 'a dash holds');
+  run(g, SIM.UNDER_LIVE);
+  assert.equal(g.unders.length, 0, 'gone');
+
+  // Blowholes: her own hole shut, the rest nearest you first, each marked and then a jet straight up.
+  [g, a, b] = tide(SEEDEA, SNIPER);
+  at(a, 660, 420);
+  at(b, 300, 420);
+  assert.deepEqual(SIM.startBlowholes(g, 0, b), [0, 1], 'yours first, hers shut');
+  for (let i = 0; i < SIM.jetFire(0) - 1; i++) {
+    at(b, 300, 420);
+    run(g, 1);
+  }
+  assert.ok(!saw(g, 'blowhit'), 'only marks yet');
+  assert.ok(g.fx.filter((f) => f.k === 'blowmark').length === 2, 'both marked before the first goes');
+  at(b, 300, 420);
+  run(g, 1);
+  assert.ok(saw(g, 'blowhit', 1) && b.vy < -15, `thrown up, got ${b.vy}`);
+  for (let i = 0; i < SIM.jetFire(1) - SIM.jetFire(0) + 3; i++) {
+    at(b, 480, 345);
+    b.i = 5;
+    run(g, 1);
+  }
+  assert.equal(g.fx.filter((f) => f.k === 'blowhit').length, 1, 'a dash goes through the second');
+  assert.ok(!saw(g, 'blowhit', 0), 'never her');
+  run(g, SIM.JET_LIVE);
+  assert.equal(g.blows.length, 0, 'gone');
+
+  // Breaker: from the causeway's end away from her, along it; feet on it as the front reaches you and you're carried on. Over it, it passes.
+  [g, a, b] = tide(SEEDEA, SNIPER);
+  at(a, 620, 420);
+  at(b, 400, 420);
+  assert.equal(SIM.startBreaker(g, 0), 1, 'from the left end, toward her');
+  let n = 0;
+  for (; n < 200 && !saw(g, 'breakhit'); n++) {
+    at(a, 620, 420);
+    if (!g.breaks[0]?.hit.includes(1)) at(b, 400, 420);
+    run(g, 1);
+  }
+  const reach = SIM.BREAK_WARN + ((400 - SIM.BREAK_FROM) / (SIM.BREAK_TO - SIM.BREAK_FROM)) * SIM.BREAK_RUN;
+  assert.ok(Math.abs(n - reach) <= 2, `the wave took ${n} steps to reach 400 (${reach})`);
+  assert.ok(b.vx > 20 && b.vy < 0, `carried on, got ${b.vx}, ${b.vy}`);
+  assert.ok(!saw(g, 'breakhit', 0), 'never her');
+  run(g, SIM.BREAK_RUN + SIM.BREAK_AFTER);
+  assert.equal(g.breaks.length, 0, 'gone');
+  [g, a, b] = tide(SEEDEA, SNIPER);
+  at(a, 300, 420);
+  assert.equal(SIM.startBreaker(g, 0), -1, 'from the right end when she is on the left');
+  for (let i = 0; i < SIM.BREAK_WARN + SIM.BREAK_RUN + 2; i++) {
+    Object.assign(b, { x: 500, y: 420 - SIM.BREAK_H - 6, vx: 0, vy: 0, g: false, i: 0 });
+    run(g, 1);
+  }
+  assert.ok(!saw(g, 'breakhit'), 'jumped it');
+
+  // Spring Tide: up to the shell throne, low water, a wave to the first line, a higher line, a wave to it. Under the water you're carried
+  // out over the sides; you come back over the bridge; a shot that lands ends it.
+  [g, a, b, c] = tide(SEEDEA, SNIPER, SNIPER);
+  at(a, 620, 420);
+  at(b, 300, 420);
+  at(c, 180, 270);
+  assert.ok(SIM.startSpringTide(g, 0));
+  assert.ok(!SIM.startSpringTide(g, 0), 'once at a time');
+  run(g, SIM.TIDE_RISE);
+  assert.ok(a.x === 480 && Math.abs(a.y - 195) < 1, `on the throne, at ${a.x}, ${a.y}`);
+  const bLives = b.lives;
+  run(g, SIM.TIDE_LOW);
+  assert.equal(b.lives, bLives, 'low water hurts nobody');
+  run(g, SIM.TIDE_WAVE);
+  assert.equal(b.lives, bLives - 1, 'the first wave carried the causeway off');
+  assert.ok(c.lives === 3 || c.lives === LIVES, 'the ledge is over the first line');
+  assert.ok(b.x === 430 || b.x === 530, `back over the throne bridge, at ${b.x}`);
+  spawn(c);
+  assert.ok(c.x > 386 && c.x < 574, 'everyone comes back over the bridge');
+  assert.equal(SIM.tideLevel(SIM.TIDE_RISE + SIM.TIDE_LOW + SIM.TIDE_WAVE + SIM.TIDE_LOW2 + SIM.TIDE_WAVE / 2), 225, 'the second line');
+  g.bullets.push({ id: g.nextId++, o: 1, x: a.x - 30, y: a.y - 18, vx: 20, vy: 0, t: 30, k: 21, g: 0 });
+  run(g, 3);
+  assert.ok(!g.tide && saw(g, 'springend'), 'a shot that lands ends it');
+  spawn(c);
+  assert.ok(c.x !== 430 && c.x !== 530, 'the usual spots again');
+  [g, a] = tide(SEEDEA, SNIPER);
+  at(a, 620, 420);
+  SIM.startSpringTide(g, 0);
+  run(g, SIM.TIDE_END + 1);
+  assert.ok(!g.tide, 'it ends on its own after the second wave');
   useMap(0);
 }
 

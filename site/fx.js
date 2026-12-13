@@ -15,6 +15,8 @@ import { GROVE_END, GROVE_FORMS, GROVE_MOVE, GROVE_WARN, slabAt } from './sim.js
 import { FLOOD_AFTER, FLOOD_END, FLOOD_FROM, FLOOD_HOLD, FLOOD_RISE, FLOOD_WARN, GILL_LIFE, GILL_TALL, GILL_W, GILL_WARN, SWING_CAST, SWING_ROOF, SWING_TIME, SWING_WARN, floodLevel, swingAt } from './sim.js';
 import { ANGLER } from './sim.js';
 import { SPRAY_FADE, SPRAY_SWEEP, SPRAY_WARN, sprayX } from './sim.js';
+// Seedea's kit's white water (Dec 13): foam, spray, the sea under it.
+const TIDE_SPRAY = ['#ffffff', '#e8f1f5', '#eaf4f1', '#9fd3d6'];
 import { rodTip, swingGrip } from './rods.js';
 import { rigToll } from './rig.js';
 import { FIRE_LIFE, FIRE_W, GLIDE_OVER, GLIDE_WARN, LANTERN_FALL, LANTERN_HANG, PW, TWIRL_BURST, TWIRL_PULL, TWIRL_R, TWIRL_WARN } from './sim.js';
@@ -82,6 +84,8 @@ MAP_LOOK[MAPS.findIndex((m) => m.name === 'Ken’s Rise')] = { dust: '#9a8a6a', 
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Broken Bridge')] = { dust: '#cfd8e8', mist: true, splash: NIGHT_FALL.splash, smoke: NIGHT_FALL.smoke };
 // Tether's Bell Loft (Dec 14): ash and soot underfoot; a fall goes into the coals with a spray of sparks.
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Bell Loft')] = { dust: '#8a7a68', splash: ['#ffd8a0', '#ffb060', '#d4541c', '#5a1a08'] };
+// Seedea's Tide Steps (Dec 13): pale coral grit underfoot; a fall goes into the sea with a white crown, as at Mae's pond.
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Tide Steps')] = { dust: '#c8bca4', water: true, splash: ['#f4f8f4', '#cfe6e4', '#4e8a90', '#163a44'] };
 let look = MAP_LOOK[0];
 // A map without its own entry borrows the first one's, rather than breaking every effect (Rods' grotto once had none, and every landing threw).
 // Dec 5 (Adrian: "why is there a shark here"): Rods' shark is his fight's only; Areas 13-14's roads run on his map without it.
@@ -7108,6 +7112,59 @@ export function trigger(f) {
     playAt('sinkrise', x / W * 2 - 1);
     addShake(3);
     burst(x, y + 30, 12, 2, GROVE_STONE, 3, f.w ?? 80, 0.3);
+  } else if (f.k === 'undercall' || f.k === 'undergo') {
+    // Seedea's Undertow (Dec 13): the sea draws back off the causeway, spray off both ends; the pull itself is tidesteps.js drawUndertow.
+    play(f.k);
+    addShake(f.k === 'undergo' ? 4 : 2);
+    for (const side of [-1, 1]) burst(W / 2 + side * 250, y - 6, f.k === 'undergo' ? 16 : 8, 3, TIDE_SPRAY, 2.6, 22, 0.2, side);
+  } else if (f.k === 'blowcall') {
+    // Blowholes: she strikes the stone with the Tidecaller's butt.
+    play('blowmark');
+    addShake(3);
+    burst(x, y - 2, 10, 2.6, ['#8f8a80', '#5f5a52', ...TIDE_SPRAY], 2.6, 18, 0.25);
+  } else if (f.k === 'blowmark') {
+    play('blowmark');
+    ring(x, y - 2, 6, 34, CREAM, 360, 3);
+    burst(x, y - 4, 6, 1.6, TIDE_SPRAY, 2.2, 16, 0.15);
+  } else if (f.k === 'blowgo') {
+    playAt('blowgo', x / W * 2 - 1);
+    addShake(6);
+    burst(x, y - 10, 26, 7, TIDE_SPRAY, 3.4, 30, 0.22);
+    ring(x, y - 4, 10, 50, '#ffffff', 300, 4);
+  } else if (f.k === 'blowhit') {
+    play('hitbig');
+    addShake(7);
+    burst(x, y - 12, 18, 6, TIDE_SPRAY, 3, 22, 0.2);
+  } else if (f.k === 'breakcall') {
+    // Breaker: the sea stands up off the causeway's far end.
+    playAt('breakcall', f.f > 0 ? -0.8 : 0.8);
+    addShake(2);
+    burst(x, y - 10, 12, 3, TIDE_SPRAY, 2.8, 24, 0.2, f.f);
+  } else if (f.k === 'breakgo') {
+    playAt('breakgo', f.f > 0 ? -0.8 : 0.8);
+    addShake(5);
+    burst(x, y - 16, 24, 5.5, TIDE_SPRAY, 3.2, 26, 0.22, f.f);
+  } else if (f.k === 'breakhit') {
+    play('hitbig');
+    addShake(8);
+    burst(x, y, 18, 6, TIDE_SPRAY, 3.2, 22, 0.25, f.f);
+    ring(x, y, 8, 56, CREAM, 300, 5);
+  } else if (f.k === 'springcall') {
+    // Spring Tide: the Tide Shell's long call; she goes up to the throne in a column of spray.
+    play('springcall');
+    addShake(6);
+    burst(x, y - 10, 28, 5, TIDE_SPRAY, 3.2, 34, -0.04);
+  } else if (f.k === 'springline' || f.k === 'springwave') {
+    play(f.k);
+    addShake(f.k === 'springwave' ? 9 : 3);
+  } else if (f.k === 'springrumble') {
+    addShake(3);
+  } else if (f.k === 'springend') {
+    // The shell slips from her lips; the sea goes back out.
+    play('springend');
+    addShake(4);
+    ring(x, y - 30, 10, 80, CREAM, 420, 4);
+    burst(x, y - 26, 20, 4, TIDE_SPRAY, 2.8, 30, 0.12);
   } else if (f.k === 'lashcall') {
     // Root Lash: the wall splits at your row with a creak, soil spilling out of it.
     playAt('lashcall', f.f > 0 ? -0.9 : 0.9);
