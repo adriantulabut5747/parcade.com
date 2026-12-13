@@ -168,7 +168,7 @@ import { setPack, setRig } from './sniper.js';
 import { BANDS as CLUB_BANDS, FLOOR as CLUB_FLOOR, BLAST_AT } from './club.js';
 import { createTrail } from './trail.js';
 import { GEAR, chainIcon, gearIcon, installGear, lockIcon } from './gear.js';
-import { tuneSteps, BIKE_STEPS, BLIND_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
+import { tuneSteps, BIKE_STEPS, BLIND_STEPS, GHOST_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
 import { BUBBLE_STEPS, FREEZE_STEPS } from './sim.js';
 import { levelsOpen, openLevels } from './levels.js';
 // Last, so it can't change the order the art and film modules load in (it reaches scene.js and mech.js).
@@ -945,6 +945,8 @@ function between(from, to, mix) {
 }
 
 const heroLook = {};
+// Dusk's float, by player: when her shadow began and its steps left last frame.
+const duskFloat = new Map();
 // When each player was last hit, and where, for the Sniper's flinch and flash.
 const lastHit = new Map();
 // When a shot last glanced off each player's respawn ward (drawWard's white flash).
@@ -992,7 +994,8 @@ function heroFrame(p, x, y, now, snap) {
   const cast = lastCast.get(p.id);
   if (cast) cast.u = (now - cast.at) / Casts.castMs(cast.g);
   if (p.sp > 0) Fx.speedTrail(x, y, p.vx, '#ffd92e');
-  if (p.gh > 0) Fx.speedTrail(x, y, p.vx, '#7fe0ff');
+  // Dusk's shadow leaves black ink behind her now (Dec 14, no cyan).
+  if (p.gh > 0) Fx.speedTrail(x, y, p.vx, '#0b0b0d');
   if (p.bk > 0) Fx.speedTrail(x, y + 26, p.vx, '#c6ccd6');
   // One reused object: this runs for every hero on every frame.
   const o = heroLook;
@@ -1004,6 +1007,21 @@ function heroFrame(p, x, y, now, snap) {
   o.f = p.f;
   o.vx = p.vx;
   o.ground = p.g;
+  // Dusk's shadow form (Dec 14, Adrian: "looks only"; like Calli in the winery cellar): for her 3 s ghost she seems to float, lifting
+  // off over 0.6 s, bobbing, settling back over the last 0.3 s. Only the drawing moves: the rules, her hitbox and where she lands don't.
+  o.float = false;
+  o.lift = 0;
+  if (p.hero === DUSK && p.gh > 0) {
+    let e = duskFloat.get(p.id);
+    if (!e || p.gh > e.gh) duskFloat.set(p.id, (e = { at: now - ((GHOST_STEPS - p.gh) * 1000) / STEPS_PER_SEC, gh: p.gh }));
+    e.gh = p.gh;
+    const s = now - e.at;
+    const end = (GHOST_STEPS * 1000) / STEPS_PER_SEC - s;
+    const k = (1 - (1 - Math.min(1, s / 600)) ** 3) * Math.min(1, Math.max(0, end / 300));
+    o.lift = k * (14 + Math.sin(s / 520) * 2.2);
+    o.float = o.lift > 3;
+    o.y = y - o.lift;
+  } else if (p.hero === DUSK) duskFloat.delete(p.id);
   o.t = now + p.id * 300;
   o.gun = p.gun;
   o.netted = p.n > 0 || p.jw > 0;
@@ -1110,7 +1128,8 @@ function heroFrame(p, x, y, now, snap) {
   // The Sprinter's coil drains as Overdrive runs out, and his arc gun's coils show his shots left (sprinter.js, heroes.js).
   o.od = p.sp > 0 ? Math.min(1, p.sp / SPEED_STEPS) : 0;
   o.ammo = p.ammo;
-  o.blind = p.bl > 0;
+  // The blind's share left, 1 to 0: its slashed-eye icon drains with it (heroes.js `blindIcon`).
+  o.blind = p.bl > 0 ? Math.min(1, p.bl / (p.bn || BLIND_STEPS)) : 0;
   o.small = p.sm > 0;
   o.giant = p.gi > 0;
   o.shield = p.sh;
@@ -1120,7 +1139,7 @@ function heroFrame(p, x, y, now, snap) {
   o.golden = p.gb > 0;
   o.spin = p.sw > 0 ? p.sw / SPIN_STEPS : 0;
   // Only you can see yourself while you're invisible.
-  o.alpha = p.iv > 0 ? 0.42 : p.i > 0 && !(p.ds > 0) && !p.gl ? (warded(p) ? 0.75 : Math.floor(now / 80) % 2 ? 0.4 : 1) : p.sc > 0 && p.gun === SNIPER_GUN ? 0.4 : p.gh > 0 ? 0.6 : 1;
+  o.alpha = p.iv > 0 ? 0.42 : p.i > 0 && !(p.ds > 0) && !p.gl ? (warded(p) ? 0.75 : Math.floor(now / 80) % 2 ? 0.4 : 1) : p.sc > 0 && p.gun === SNIPER_GUN ? 0.4 : p.gh > 0 ? (p.hero === DUSK ? 1 : 0.6) : 1;
   o.flash = isMe ? flash : 0;
   o.flashGun = flashGun;
   o.cast = cast && cast.u < 1 ? cast : null;
@@ -1397,6 +1416,8 @@ function drawMatch(now) {
       noteCast(q.f, now);
       if (q.f.k === 'maethrow') maeThrows.set(q.f.id, now);
       if (q.f.k === 'hit' || q.f.k === 'hitbig') lastHit.set(q.f.id, { at: now, x: q.f.x });
+      // Struck by Dusk's ink (Dec 14): a flinch, without a hit's white flash.
+      if (q.f.k === 'blinded') lastHit.set(q.f.id, { at: now - 70, x: q.f.x });
       if (q.f.k === 'ward') lastWard.set(q.f.id, now);
       if (q.f.k === 'zipped') zippedAt.set(q.f.id, now);
       // Gunfire in Emman's hollow sends the crows up and the rabbit down its hole.
