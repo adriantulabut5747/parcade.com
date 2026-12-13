@@ -71,6 +71,8 @@ const STONE = ['#6d675f', '#625c54', '#58534c', '#7a736a', '#5e5850', '#686158']
 // Dec 14, round two (g10: "push it further"): warm stone in front where you stand, cool blue-grey stone far back, so the floors
 // separate from the wall the way Ken's Rise's rock separates from its sky.
 const STONE_NEAR = ['#8d7f6c', '#83755f', '#978975', '#7c6f5f', '#8a7c68', '#9a8b73'];
+// The crag under the left ledge: the tower's own bedrock, darker and browner than the dressed stone.
+const CRAG = ['#76685a', '#6a5d4f', '#807060', '#5f5447', '#72675c'];
 const STONE_FAR = ['#5d6070', '#565a6a', '#666a7c', '#51556a', '#5f6272', '#6a6c7c'];
 const MORTAR = '#24211d';
 const OAK = { top: '#ad8152', face: '#8a5d32', dark: '#55361e', grain: '#3e2a18', lite: '#c89a62' };
@@ -1642,6 +1644,113 @@ function silkWrap(g, pl) {
   }
 }
 
+// The left ledge (g10, Dec 14: "rework the left ledge"): not a built block any more but the rock the tower stands on, broken up
+// through the floor: a crag of big rounded masses stacked and cracked, built back to front for its thickness, one dressed slab
+// left on top to stand on, rubble against its foot. Different in kind from the crates opposite.
+function crag(g, q, pl) {
+  const r = seeded(4711);
+  const x0 = pl.x;
+  const x1 = pl.x + pl.w;
+  // Its outline in each layer: the top straight enough to stand on, the sides bulging and stepping in as they go down.
+  const outline = (z, inset) => {
+    const rr = seeded(4721);
+    const L = [];
+    const R = [];
+    for (let y = pl.y + 8; y <= FOOT; y += 18) {
+      const u = (y - pl.y) / (FOOT - pl.y);
+      L.push([x0 + inset - 6 + Math.sin(u * 7 + 1) * 10 + rr() * 10 - u * 10, y]);
+      R.push([x1 - inset + 4 + Math.sin(u * 5 + 2) * 12 - rr() * 10 - u * 28, y]);
+    }
+    return [[x0 + inset, pl.y + 2], [x1 - inset, pl.y + 2], ...R, ...L.reverse()];
+  };
+  for (const [z, inset, dark] of [[DZ + 2, 6, 0.55], [2, 2, 0.3], [-DZ + 1, 0, 0]]) {
+    onPlane(g, VX, z, () => {
+      const pts = outline(z, inset);
+      g.save();
+      pathOf(g, pts);
+      g.fillStyle = '#231e1a';
+      g.fill();
+      g.clip();
+      // The masses: big ones first, smaller in front and in the gaps, so it reads as rock heaped and fused, never courses.
+      const bits = [];
+      for (let i = 0; i < 16; i++) bits.push([x0 + r() * pl.w, pl.y + 10 + r() * (FOOT - pl.y), 32 + r() * 30]);
+      for (let i = 0; i < 12; i++) bits.push([x0 + r() * pl.w, pl.y + 14 + r() * (FOOT - pl.y), 10 + r() * 14]);
+      bits.sort((a, b) => b[2] - a[2]);
+      for (const [cx, cy, rad] of bits) stone(g, cx, cy, rad, r, CRAG);
+      // Long cracks running down through several masses.
+      g.strokeStyle = 'rgba(10,8,7,.85)';
+      g.lineWidth = 1.6;
+      for (let k = 0; k < 1; k++) {
+        let cx = x0 + 30 + r() * (pl.w - 60);
+        let cy = pl.y + 14;
+        g.beginPath();
+        g.moveTo(cx, cy);
+        for (let i = 0; i < 9; i++) g.lineTo((cx += (r() - 0.5) * 22), (cy += 12 + r() * 16));
+        g.stroke();
+      }
+      // Its far layers in shade; the coals' heat on its foot, soot on the side that faces the shaft.
+      if (dark) {
+        g.fillStyle = `rgba(10,10,16,${dark})`;
+        g.fillRect(x0 - 40, pl.y - 10, pl.w + 80, FOOT - pl.y + 20);
+      }
+      g.fillStyle = vgrad(g, COALS - 110, COALS + 10, [[0, 'rgba(255,120,40,0)'], [1, 'rgba(255,120,40,.4)']]);
+      g.fillRect(x0 - 40, COALS - 110, pl.w + 80, FOOT - COALS + 110);
+      const sh = g.createLinearGradient(x1 - 70, 0, x1, 0);
+      sh.addColorStop(0, 'rgba(14,11,9,0)');
+      sh.addColorStop(1, 'rgba(14,11,9,.45)');
+      g.fillStyle = sh;
+      g.fillRect(x1 - 70, pl.y, 90, FOOT - pl.y);
+      // Shade under the slab on top.
+      g.fillStyle = vgrad(g, pl.y + 8, pl.y + 30, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
+      g.fillRect(x0 - 40, pl.y + 8, pl.w + 80, 22);
+      g.restore();
+      pathOf(g, pts);
+      g.strokeStyle = 'rgba(10,8,7,.9)';
+      g.lineWidth = 1.4;
+      g.stroke();
+    });
+  }
+  // The slab on top: one long dressed stone, broken off at the shaft end, its front edge lit by the moon, chipped.
+  block(g, q, { x0: x0 - 4, x1: x1 - 8, y0: pl.y, y1: pl.y + 11, zf: -DZ, zb: DZ, rough: 2.2, seed: 4731 }, (t, w, h) => {
+    t.fillStyle = vgrad(t, 0, h, [[0, '#a89a86'], [0.5, '#8d7f6c'], [1, '#5e5246']]);
+    t.fillRect(0, 0, w, h);
+    t.fillStyle = 'rgba(220,226,240,.25)';
+    t.fillRect(0, 0, w, 1.6);
+    const rs = seeded(4733);
+    for (let i = 0; i < 18; i++) {
+      t.fillStyle = rs() < 0.6 ? 'rgba(30,24,20,.3)' : 'rgba(255,240,214,.12)';
+      t.fillRect(rs() * w, 2 + rs() * (h - 4), 2 + rs() * 8, 1);
+    }
+  });
+  top(g, q, x0 - 4, pl.w - 4, pl.y, (t, w, d) => {
+    // Flags of different sizes, worn smooth in the middle, a big crack across one, ink in the joints.
+    t.fillStyle = '#2a241f';
+    t.fillRect(0, 0, w, d);
+    const rs = seeded(4741);
+    let x = 0;
+    while (x < w) {
+      const bw = Math.min(w - x, 40 + rs() * 70);
+      const split = rs() < 0.5 ? d * (0.3 + rs() * 0.4) : 0;
+      for (const [y0, y1] of split ? [[0, split], [split, d]] : [[0, d]]) {
+        t.fillStyle = tint('#a49682', rs() * 0.16);
+        t.beginPath();
+        t.roundRect(x + 0.8, y0 + 0.6, bw - 1.6, y1 - y0 - 1.2, 2);
+        t.fill();
+        t.fillStyle = 'rgba(255,244,220,.1)';
+        t.fillRect(x + 2, y1 - 3, bw - 4, 1.5);
+      }
+      x += bw;
+    }
+    t.strokeStyle = 'rgba(14,12,10,.7)';
+    t.lineWidth = 0.8;
+    t.beginPath();
+    t.moveTo(w * 0.42, 0);
+    t.lineTo(w * 0.47, d * 0.4);
+    t.lineTo(w * 0.44, d);
+    t.stroke();
+  });
+}
+
 export function bakeBellLoft(g, view, left, top0, wide, tall) {
   const q = g.getTransform().a;
   SKY_AT = [g.getTransform(), left, top0, wide, tall];
@@ -1655,7 +1764,7 @@ export function bakeBellLoft(g, view, left, top0, wide, tall) {
   silkWrap(g, BEAM_R);
   for (const f of FRAMES) aFrame(g, f);
   drapes(g);
-  sillBlock(g, q, SILL_L, 51);
+  crag(g, q, SILL_L);
   storesSill(g, q, SILL_R);
   // Fallen stone heaped against the left sill's foot, so it isn't a box standing on nothing.
   rubble(g, SILL_L.x - 20, DECK_L.x + 30, SILL_L.y + 50, 701, (u) => 1 - 0.45 * u);
