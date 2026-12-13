@@ -95,17 +95,25 @@ function ashlar(t, w, h, r, o = {}) {
       const bw = (26 + r() * 46) * k;
       // Each stone a little off true: its own height and sag inside the course.
       const sh = ch * (0.86 + r() * 0.12);
-      const sy = y + (ch - sh) * r();
-      const j = () => (r() - 0.5) * 2.4 * k;
-      const c = (o.round ?? 2.2) * k;
+      // Round seven ("dont just put straight lines"): the courses wander, and every edge is hand-cut, bowed and knocked.
+      const sy = y + (ch - sh) * r() + Math.sin(x * 0.013 + y * 0.07) * 2.2 * k;
+      const j = () => (r() - 0.5) * 3.6 * k;
+      const c = (o.round ?? 2.2) * k * (0.8 + r() * 0.9);
+      const bow = () => (r() - 0.5) * 2.6 * k;
       const pts = [
         [x + c + j(), sy + 0.6 + j() * 0.4],
+        [x + bw * 0.36, sy + 0.4 + bow()],
+        [x + bw * 0.68, sy + 0.4 + bow()],
         [x + bw - c + j(), sy + 0.6 + j() * 0.4],
         [x + bw - 0.8, sy + c + j()],
+        [x + bw - 0.8 + bow(), sy + sh * 0.5],
         [x + bw - 0.8 + j() * 0.3, sy + sh - c + j()],
         [x + bw - c + j(), sy + sh - 0.6],
+        [x + bw * 0.6, sy + sh - 0.4 + bow()],
+        [x + bw * 0.3, sy + sh - 0.4 + bow()],
         [x + c + j(), sy + sh - 0.6],
         [x + 0.8, sy + sh - c + j()],
+        [x + 0.8 + bow(), sy + sh * 0.5],
         [x + 0.8 + j() * 0.3, sy + c + j()],
       ];
       const pal = o.palette ?? STONE;
@@ -158,7 +166,7 @@ function ashlar(t, w, h, r, o = {}) {
       t.restore();
       // A chipped corner now and then, then the ink edge round the stone.
       if (r() < 0.3) {
-        const at = pts[Math.floor(r() * 4) * 2];
+        const at = pts[[0, 3, 7, 10][Math.floor(r() * 4)]];
         const s2 = (3 + r() * 4) * k;
         fillPoly(t, [[at[0], at[1]], [at[0] + (at[0] > x + bw / 2 ? -s2 : s2), at[1]], [at[0], at[1] + (at[1] > sy + sh / 2 ? -s2 * 0.8 : s2 * 0.8)]], '#141210');
       }
@@ -783,31 +791,63 @@ function backWall(g, q, left, top0, wide, tall) {
     // two pilasters (the right one broken off high), limewash surviving in the upper left, copper green run down under the bell.
     {
       const ry = ARCH.sill + 8;
+      // A worn moulding: its top edge wanders and is knocked out in places, its blocks jointed at uneven spacings.
+      const edge = [];
+      for (let x = -200; x <= 1200; x += 14) edge.push([x, ry + (r() - 0.5) * 1.6 + (r() < 0.08 ? 4 : 0)]);
       g.fillStyle = '#4c4f60';
-      g.fillRect(-200, ry, 1400, 16);
-      g.fillStyle = 'rgba(200,210,236,.28)';
-      g.fillRect(-200, ry, 1400, 2);
+      g.beginPath();
+      g.moveTo(-200, ry + 16);
+      for (const [x, y] of edge) g.lineTo(x, y);
+      g.lineTo(1200, ry + 16 + (r() - 0.5));
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(200,210,236,.32)';
+      g.lineWidth = 2;
+      g.beginPath();
+      for (const [x, y] of edge) g.lineTo(x, y + 1);
+      g.stroke();
       g.fillStyle = 'rgba(0,0,0,.4)';
       g.fillRect(-200, ry + 12, 1400, 4);
+      g.strokeStyle = 'rgba(10,9,8,.7)';
+      g.lineWidth = 1;
+      for (let x = -200 + r() * 40; x < 1200; x += 40 + r() * 70) {
+        g.beginPath();
+        g.moveTo(x, ry + 1);
+        g.lineTo(x + (r() - 0.5) * 3, ry + 15);
+        g.stroke();
+      }
       g.fillStyle = vgrad(g, ry + 16, ry + 40, [[0, 'rgba(4,4,10,.5)'], [1, 'rgba(4,4,10,0)']]);
       g.fillRect(-200, ry + 16, 1400, 24);
       for (const [px, pw, ptop] of [[262, 54, -220], [716, 42, 70]]) {
-        g.fillStyle = vgrad(g, ptop, ry, [[0, '#5a5d6e'], [1, '#4a4d5c']]);
-        g.fillRect(px, ptop, pw, ry - ptop);
-        // Its blocks, lit edge on the left, shadow cast on the wall to its right.
-        for (let y = ptop; y < ry; y += 26) {
-          g.fillStyle = 'rgba(12,10,14,.55)';
-          g.fillRect(px, y, pw, 1.4);
-        }
-        g.fillStyle = 'rgba(200,210,236,.2)';
-        g.fillRect(px, ptop, 2, ry - ptop);
-        g.fillStyle = 'rgba(0,0,0,.3)';
-        g.fillRect(px + pw - 5, ptop, 5, ry - ptop);
+        // Its shadow cast on the wall to its right, then its blocks, each hand-cut: long and short in turn, faces off true.
         g.fillStyle = 'rgba(4,4,10,.28)';
         g.fillRect(px + pw, ptop + 6, 16, ry - ptop - 6);
-        g.strokeStyle = 'rgba(10,9,8,.85)';
-        g.lineWidth = 1.3;
-        g.strokeRect(px, ptop, pw, ry - ptop);
+        let by = ptop;
+        let n = 0;
+        while (by < ry) {
+          const bh = Math.min(ry - by, 20 + r() * 14);
+          const jx = () => (r() - 0.5) * 3;
+          const lo = n++ % 2 ? 2 : 0;
+          const pts = [[px + lo + jx(), by + jx() * 0.5], [px + pw * 0.5, by + (r() - 0.5) * 1.5], [px + pw - lo + jx(), by + jx() * 0.5], [px + pw - lo + jx(), by + bh], [px + lo + jx(), by + bh]];
+          g.beginPath();
+          g.moveTo(...pts[0]);
+          for (const q2 of pts.slice(1)) g.lineTo(...q2);
+          g.closePath();
+          g.fillStyle = vgrad(g, by, by + bh, [[0, tint('#5a5d6e', r() * 0.16)], [1, '#474a59']]);
+          g.fill();
+          g.save();
+          g.clip();
+          g.fillStyle = 'rgba(200,210,236,.18)';
+          g.fillRect(px, by, 3 + r() * 2, bh);
+          g.fillRect(px, by, pw, 2.5);
+          g.fillStyle = 'rgba(0,0,0,.3)';
+          g.fillRect(px + pw - 6, by, 6, bh);
+          g.restore();
+          g.strokeStyle = 'rgba(10,9,8,.85)';
+          g.lineWidth = 1.2;
+          g.stroke();
+          by += bh;
+        }
         if (ptop > -100) {
           // Broken off: a ragged top, a few fallen blocks' sockets.
           fillPoly(g, [[px - 2, ptop - 1], [px + pw * 0.3, ptop + 10], [px + pw * 0.55, ptop + 2], [px + pw + 2, ptop + 14], [px + pw + 2, ptop - 2]], '#1c1a22');
@@ -937,12 +977,43 @@ function archOpening(g, r) {
         g.restore();
         continue;
       }
-      g.fillStyle = '#4c3622';
-      g.fillRect(xa, y, xb - xa, 9);
-      g.fillStyle = 'rgba(255,226,170,.14)';
-      g.fillRect(xa, y, xb - xa, 1.4);
-      g.fillStyle = '#21170e';
-      g.fillRect(xa, y + 9, xb - xa, 3);
+      // Round seven: weathered boards, not ruled bars: each sags, warps a little, has a split end; now and then one is gone.
+      if (r() < 0.14) continue;
+      const sag = 1 + r() * 2.5;
+      const tilt = (r() - 0.5) * 3;
+      const ya = y + tilt;
+      const yb = y - tilt;
+      const cut = (r() - 0.5) * 6;
+      g.fillStyle = ['#4c3622', '#57402a', '#43301e', '#5a4530'][Math.floor(r() * 4)];
+      g.beginPath();
+      g.moveTo(xa + (s ? cut : 0), ya);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + sag, xb - (s ? 0 : cut), yb);
+      g.lineTo(xb - (s ? 0 : cut) + (s ? 0 : 2), yb + 9);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + 9 + sag, xa + (s ? cut : 0), ya + 9);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(255,226,170,.16)';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(xa + (s ? cut : 0), ya + 0.7);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + sag + 0.7, xb - (s ? 0 : cut), yb + 0.7);
+      g.stroke();
+      g.strokeStyle = 'rgba(20,14,8,.5)';
+      g.lineWidth = 0.7;
+      for (let gi = 0; gi < 2; gi++) {
+        const gy = 3 + gi * 3 + r();
+        g.beginPath();
+        g.moveTo(xa + 6 + r() * 20, ya + gy + sag * 0.3);
+        g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + gy + sag, xb - 6 - r() * 20, yb + gy + sag * 0.3);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(16,10,6,.75)';
+      g.beginPath();
+      g.moveTo(xa + 4, (ya + yb) / 2 + 10 + sag);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + 13 + sag, xb - 4, yb + 10);
+      g.lineTo(xb - 4, yb + 12);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + 15 + sag, xa + 4, ya + 12);
+      g.fill();
     }
   }
   // No mullion: it read as a rope hung off the clapper, straight down behind the bell.
