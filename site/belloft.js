@@ -2682,7 +2682,7 @@ function bakeLight() {
   const a = LA.getContext('2d');
   for (const c of [m, a]) c.setTransform(LK, 0, 0, LK, -bx * LK, -by * LK);
   // Night: cool and low everywhere.
-  m.fillStyle = vgrad(m, -60, COALS, [[0, 'rgb(92,100,146)'], [0.55, 'rgb(124,128,164)'], [1, 'rgb(140,132,140)']]);
+  m.fillStyle = vgrad(m, -60, COALS, [[0, 'rgb(108,116,170)'], [0.55, 'rgb(142,144,182)'], [1, 'rgb(160,146,150)']]);
   m.fillRect(bx, by, bw, bh);
   m.globalCompositeOperation = 'lighter';
   // The moon down through the arch: a soft cone widening to the deck's inner ends, built up in layers so its edges feather.
@@ -2710,7 +2710,7 @@ function bakeLight() {
   glow(m, '130,96,60', cx2, cy2, 90, 0.9, 80);
   // Dark: the top corners, under the decks' fascias and the beams.
   m.globalCompositeOperation = 'multiply';
-  for (const [x, y, r, k] of [[-60, -40, 380, 0.55], [1020, -40, 380, 0.55]]) glow(m, '60,60,80', x, y, r, k, r * 0.8);
+  for (const [x, y, r, k] of [[-60, -40, 380, 0.45], [1020, -40, 380, 0.45]]) glow(m, '60,60,80', x, y, r, k, r * 0.8);
   for (const pl of [DECK_L, DECK_R]) glow(m, '70,66,72', pl.x + pl.w / 2, pl.y + 46, pl.w * 0.6, 0.7, 26);
   for (const pl of [BEAM_L, BEAM_R]) glow(m, '80,76,82', pl.x + pl.w / 2, pl.y + 34, pl.w * 0.55, 0.5, 16);
   glow(m, '70,70,80', VX, HEAD.y + 40, 200, 0.4, 20);
@@ -2885,6 +2885,13 @@ export function drawLoftOver(g, eye, now) {
   g.quadraticCurveTo(4, 60, -2, 74);
   g.stroke();
   g.restore();
+  g.restore();
+  // Round nine: a grade over everything, the way Ken's Rise glows: cool violet held in the top, warm amber lifted from the
+  // coals, gently, so both lights read as one night.
+  g.save();
+  g.globalCompositeOperation = 'soft-light';
+  g.fillStyle = vgrad(g, eye.t, eye.t + eye.h, [[0, 'rgba(120,110,200,.35)'], [0.5, 'rgba(128,128,128,0)'], [1, 'rgba(255,150,70,.4)']]);
+  g.fillRect(eye.l, eye.t, eye.w, eye.h);
   g.restore();
   g.drawImage(VIG(), eye.l, eye.t, eye.w, eye.h);
 }
