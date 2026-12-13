@@ -5568,3 +5568,100 @@ function lobbyTurn() {
   setSong(next, 0, 6);
   return true;
 }
+
+// ---------- Vesper, the Moth Queen (Dec 14; vesper.js). Mine and unheard: one tune over her five lives, the music-box waltz of the design
+// turning darker each life until the organ takes it at the eclipse. A minor, a lilting waltz (its three beats on steps 0, 5 and 11 of
+// the bar). One family, so a life lost carries the tune on where it was. ----------
+const VQ_Am = [45, 57, 60, 64];
+const VQ_B7 = [47, 57, 59, 63];
+const VQ_Dm = [50, 57, 62, 65];
+const VQ_F = [41, 57, 60, 65];
+const VQ_E = [40, 56, 59, 64];
+const VQ_C = [48, 55, 60, 64];
+const VQ_CHORDS = [VQ_Am, VQ_B7, VQ_Dm, VQ_Am, VQ_Am, VQ_F, VQ_E, VQ_Am, VQ_C, VQ_F, VQ_Am, VQ_E, VQ_Am, VQ_Dm, VQ_E, VQ_Am];
+const VQ_TUNE = [
+  69, 5, 72, 6, 76, 5,
+  75, 5, 76, 6, 72, 5,
+  74, 11, 71, 5,
+  69, 16,
+  69, 5, 72, 6, 77, 5,
+  76, 5, 74, 6, 72, 5,
+  71, 5, 72, 6, 68, 5,
+  69, 16,
+  76, 5, 77, 6, 79, 5,
+  81, 11, 77, 5,
+  76, 5, 74, 6, 72, 5,
+  71, 16,
+  72, 5, 74, 6, 76, 5,
+  77, 5, 76, 6, 74, 5,
+  72, 5, 71, 6, 68, 5,
+  69, 11, 0, 5,
+];
+// A music box's comb: a bright sine and its octave, a tick, gone in a second.
+function musicBox(n, when, vol) {
+  for (const [k, part, decay] of [[1, 1, 1.3], [2, 0.35, 0.6], [3.01, 0.12, 0.3]]) {
+    const o = ac.createOscillator();
+    const v = ac.createGain();
+    o.type = 'sine';
+    o.frequency.value = noteHz(n) * k;
+    v.gain.setValueAtTime(0, when);
+    v.gain.linearRampToValueAtTime(vol * part, when + 0.003);
+    v.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+    o.connect(v).connect(songBus);
+    o.start(when);
+    o.stop(when + decay + 0.02);
+  }
+}
+const musicBoxLead = (n, dur, when, vol) => musicBox(n, when, vol);
+// The cathedral organ: stacked pipes held, slow to speak.
+function organ(n, dur, when, vol) {
+  for (const [k, part, type] of [[0.5, 0.5, 'sine'], [1, 1, 'sine'], [2, 0.45, 'sine'], [3, 0.18, 'triangle'], [4, 0.1, 'sine']]) {
+    musicNote(n, dur, when, { type, vol: vol * part, cut: Math.min(noteHz(n) * k * 3, 5200), attack: 0.07, release: 0.35, detune: k === 1 ? 0 : 3 });
+  }
+}
+// A tower bell, far off.
+function vqBell(n, when, vol) {
+  for (const [k, part, decay] of [[1, 1, 3.4], [2.01, 0.45, 2.4], [2.7, 0.25, 1.6], [4.1, 0.1, 1]]) {
+    const o = ac.createOscillator();
+    const v = ac.createGain();
+    o.type = 'sine';
+    o.frequency.value = noteHz(n) * k;
+    v.gain.setValueAtTime(0, when);
+    v.gain.linearRampToValueAtTime(vol * part, when + 0.01);
+    v.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+    o.connect(v).connect(songBus);
+    o.start(when);
+    o.stop(when + decay + 0.02);
+  }
+}
+// Each life's accompaniment: 1 the box alone, 2 a cello comes in under it, 3 bowed strings, 4 the bells start tolling, 5 the organ.
+const vesperBar = (life) => (chord, s, when, step, bar) => {
+  const root = low(chord);
+  const beat = s === 0 || s === 5 || s === 11;
+  if (life <= 2 && beat) musicBox(s === 0 ? chord[0] + 12 : chord[s === 5 ? 2 : 3] + 12, when, s === 0 ? 0.05 : 0.032);
+  if (life === 2 && s === 0) cello(root + 12, step * 15, when, 0.028);
+  if (life === 3 || life === 4) {
+    if (s === 0) for (const n of chord.slice(1)) musicNote(n, step * 15, when, { vol: 0.011, cut: 1400, attack: 0.35, release: 0.5 });
+    if (s === 0) cello(root + 12, step * 15, when, 0.03);
+    if (s === 5 || s === 11) pluck(chord[s === 5 ? 2 : 3], when, 0.035, { decay: 1, bright: 1800 });
+  }
+  if (life === 4 && s === 0 && bar % 2 === 0) vqBell(57, when, 0.05);
+  if (life === 5) {
+    if (s === 0) for (const n of chord) organ(n, step * 15.5, when, 0.012);
+    if (s === 0) boom(noteHz(root), bar % 4 === 0 ? 0.13 : 0.08, when);
+    if (s === 0 && bar % 4 === 0) vqBell(45, when, 0.07);
+    if (s === 11) musicBox(chord[3] + 24, when, 0.02);
+  }
+};
+const VQ_LEADS = [[musicBoxLead, 0.07], [musicBoxLead, 0.07], [cello, 0.036], [cello, 0.04], [organ, 0.028]];
+for (let life = 1; life <= 5; life++) {
+  const [lead, brass] = VQ_LEADS[life - 1];
+  const tune = { bpm: life >= 4 ? 150 : 144, brass, lead, family: life >= 4 ? 'vesper2' : 'vesper', chords: VQ_CHORDS, melody: VQ_TUNE, backing: vesperBar(life) };
+  tune.notes = {};
+  tune.steps = 0;
+  for (let i = 0; i < tune.melody.length; i += 2) {
+    if (tune.melody[i]) tune.notes[tune.steps] = [tune.melody[i], tune.melody[i + 1]];
+    tune.steps += tune.melody[i + 1];
+  }
+  SONGS[`vesper${life}`] = tune;
+}

@@ -80,6 +80,8 @@ MAP_LOOK[MAPS.findIndex((m) => m.name === 'Bourbon’s Hall')] = { dust: '#7c7a6
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'Ken’s Rise')] = { dust: '#9a8a6a', water: true, splash: ['#f2f4ee', '#c4d6d4', '#4e6e70', '#1a2e30'] };
 // Area 1's brute (Nov 26): snow underfoot; a fall goes into Area 1's night cloud sea with a puff, as on its road.
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Broken Bridge')] = { dust: '#cfd8e8', mist: true, splash: NIGHT_FALL.splash, smoke: NIGHT_FALL.smoke };
+// Vesper's Rose Window (Dec 14): old roof-stone dust; a fall goes down past the eaves into the dark over the city (pale ash, no splash colour).
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Rose Window')] = { dust: '#a8a294', mist: true, splash: ['#f3ecda', '#d6ccb4', '#8d8577', '#2a3337'] };
 let look = MAP_LOOK[0];
 // A map without its own entry borrows the first one's, rather than breaking every effect (Rods' grotto once had none, and every landing threw).
 // Dec 5 (Adrian: "why is there a shark here"): Rods' shark is his fight's only; Areas 13-14's roads run on his map without it.
@@ -5747,6 +5749,7 @@ function shotEffect(f) {
 
 export function trigger(f) {
   const { x, y } = f;
+  if (f.k.startsWith('vq')) return vesperTrigger(f);
   if (f.k === 'shot') {
     shotEffect(f);
   } else if (f.k === 'hit') {
@@ -8501,5 +8504,103 @@ export function drawKalpe(g, m, t, mix, by, color) {
     g.lineTo(m.x, m.y - 8);
     g.stroke();
     g.globalAlpha = 1;
+  }
+}
+
+// ---------- Vesper, the Moth Queen (Dec 14; vesper.js, rosewindow.js) ----------
+// Her light is cream and gold (no coloured glows), her dust ash. Every effect of her fight, and its sound.
+const VQ_LIGHT = ['#fffaec', '#f3dfa2', '#e9dcc0'];
+const VQ_ASH = ['#d6ccb4', '#8d8577', '#5d5850'];
+function vesperTrigger(f) {
+  const { x, y } = f;
+  switch (f.k) {
+    case 'vqshot':
+      // Her dart of light.
+      play('glint');
+      burst(x, y, 5, 2.5, VQ_LIGHT, 1.8, 12, 0, f.f);
+      break;
+    case 'vqhurt':
+      // Your shot on her: with a lantern lit it glances off her light (the shield, a quarter's damage); with all three out, it bites.
+      if (f.sh) {
+        play('ricochet');
+        ring(x, y + 30, 6, 30, '#f3dfa2', 180, 2);
+        burst(x, y + 30, 5, 3, VQ_LIGHT, 1.6, 10, 0.05, -f.f);
+      } else {
+        play('hit');
+        burst(x, y + 30, 12, 5, [...VQ_ASH, '#e9dcc0'], 2.6, 22, 0.12, f.f);
+        addShake(2);
+      }
+      break;
+    case 'vqcrack':
+      if (f.spoke) {
+        // A spoke of the candle wheel burning out.
+        play('crackle');
+        burst(x, y, 8, 3, VQ_LIGHT, 2, 16, 0.1);
+      } else {
+        // A lantern takes a shot: its glass cracks.
+        play('crack');
+        burst(x, y, 6, 3.5, ['#fffaec', '#cfd6da'], 1.8, 14, 0.18, f.f);
+      }
+      break;
+    case 'vqbreak':
+      // A lantern out: the glass goes, the flame gutters.
+      play('glass');
+      burst(x, y, 16, 5.5, ['#fffaec', '#cfd6da', '#8d9498'], 2.4, 24, 0.22, f.f);
+      burst(x, y - 6, 8, 1.5, VQ_ASH, 3, 40, -0.04);
+      ring(x, y, 4, 40, '#f3dfa2', 260, 2);
+      break;
+    case 'vqrelight':
+      play('relight');
+      ring(x, y, 2, 34, '#f3dfa2', 320, 2);
+      burst(x, y, 10, 2.5, VQ_LIGHT, 2, 22, -0.03);
+      break;
+    case 'vqfade':
+      // A light bridge going out.
+      play('fade');
+      burst(x, y, 12, 2, VQ_LIGHT, 1.8, 26, -0.02);
+      break;
+    case 'vqgusthit':
+      play('gust');
+      burst(x, y, 14, 6, VQ_ASH, 2.4, 22, 0.05, f.f);
+      addShake(3);
+      break;
+    case 'vqswarm':
+      play('flock');
+      burst(x, y, 10, 3, VQ_LIGHT, 1.6, 18, 0);
+      break;
+    case 'vqmoth':
+    case 'vqmothpop':
+      // A moth shot down, or bursting on you.
+      play(f.k === 'vqmoth' ? 'flap' : 'hit');
+      burst(x, y, 10, 3.5, ['#e9dcc0', '#d6ccb4', '#f3dfa2'], 2, 18, 0.12);
+      if (f.k === 'vqmothpop') addShake(2);
+      break;
+    case 'vqcolumn':
+      // Candle fall: the column of light over the drop, a toll.
+      play('toll');
+      play('warn');
+      break;
+    case 'vqburst':
+      play('farboom');
+      addShake(f.hit ? 9 : 6);
+      burst(x, y, 40, 9, VQ_LIGHT, 3, 34, 0.04);
+      break;
+    case 'vqlife':
+      // A life of hers gone: the bell, a ring of light, her ash.
+      play('bell');
+      ring(x, y, 10, 120, '#f3dfa2', 600, 3);
+      burst(x, y, 30, 6, [...VQ_LIGHT, ...VQ_ASH], 2.6, 40, 0.05);
+      addShake(4);
+      break;
+    case 'vqfall':
+      // All three lanterns out: she drops.
+      play('fade');
+      burst(x, y, 16, 4, VQ_ASH, 2.4, 30, 0.15);
+      break;
+    case 'vqland':
+      play('thud');
+      burst(x, y, 14, 4, ['#a8a294', '#8d8577'], 2.2, 20, 0.2);
+      addShake(3);
+      break;
   }
 }

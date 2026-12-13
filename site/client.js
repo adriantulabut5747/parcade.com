@@ -87,7 +87,13 @@ const SPEAK_MAP = MAPS.findIndex((m) => m.name === 'The Speakeasy');
 import { createTeaOpen, teaEntrance } from './tea.js';
 import { RIG_MAP } from './rig.js';
 import { rigSun } from './rigart.js';
-import { VOW_CLIMB, KEN_RISE, KILL_PIT, MOSS_HALL, H as SIM_H } from './sim.js';
+import { VOW_CLIMB, KEN_RISE, KILL_PIT, MOSS_HALL, ROSE_WINDOW, H as SIM_H } from './sim.js';
+// The event under the shop (Dec 14): Vesper, the Moth Queen, on the Rose Window (vesper.js her fight, rosewindow.js the arena,
+// vesperart.js her).
+import * as Rose from './rosewindow.js';
+import { drawVesper } from './vesperart.js';
+import { EVENT_STOP, LIFE_NAMES as VESPER_LIVES, createVesperFight, songOf as vesperSong } from './vesper.js';
+Art.setArenaBake(ROSE_WINDOW, Rose.bakeRoseWindow);
 import * as Hall from './mosshall.js';
 import * as Fish from './fishery.js';
 import { HALL_AT, HALL_SEAM, SEAM as SUNK_DRAINS } from './sunkmap.js';
@@ -247,7 +253,8 @@ HEROES[MAFIA] = { name: 'Big Juno', full: 'Big Juno', tone: 'juno', skill: 'Frag
 // MAFIA's slot is Big Juno's grenades in the bag; a stop with MAFIA as its boss is The Boss.
 const heroOf = (h) => (h !== MAFIA && HEROES[h]) || BOSS_INFO;
 // Every map, the campaign's too (Adrian, Nov 29: for fights with a friend). Random still picks only the first PVP_MAPS.
-const MAP_CARDS = [null, ...MAPS.map((_, i) => i)];
+// Not an event's arena (Dec 14: Vesper's Rose Window is hers alone).
+const MAP_CARDS = [null, ...MAPS.map((_, i) => i).filter((i) => !MAPS[i].event)];
 const MAP_BLURB = ['Lava under a black iron forge', 'A huge forest and a poison swamp', 'A golden temple and quicksand', 'VI’s home: floating islands over the void', 'Paper screens, secret doors, moonlit water'];
 // Kalpe is red in the Campaign (Adrian, Nov 13); his men keep his side's blue, so they don't read as The Boss's red men.
 // Area 1's tower men (ids past the six colours) wear the guards' colour.
@@ -983,6 +990,8 @@ function heroFrame(p, x, y, now, snap) {
   if (p.hid) return;
   const isMe = p.id === myId;
   Fx.noteHero(p.id, x, y, p.f, p.hero);
+  // Vesper (the event, Dec 14): her own body, not a hero's (vesperart.js).
+  if (p.vq) return drawVesper(ctx, x, y, now, p.f, snap.camp);
   const cast = lastCast.get(p.id);
   if (cast) cast.u = (now - cast.at) / Casts.castMs(cast.g);
   if (p.sp > 0) Fx.speedTrail(x, y, p.vx, '#ffd92e');
@@ -1631,7 +1640,7 @@ function drawBark(now) {
   const z = lastLens?.z ?? 1;
   const at = w && lastLens ? { x: view.l + (w.x - lastLens.l) * z, y: view.t + (w.y - lastLens.t) * z } : w;
   if (age > life) run.bark = null;
-  else if (at) Art.drawBubble(ctx, run.bark.text, heroOf(run.stop.hero).name, at.x, at.y - 116 * z, view, Math.min(1, age / 120, (life - age) / 240), age);
+  else if (at) Art.drawBubble(ctx, run.bark.text, bossName(), at.x, at.y - 116 * z, view, Math.min(1, age / 120, (life - age) / 240), age);
 }
 
 // A foe leaving the mountain, spinning and shrinking, with a glint as he's gone.
@@ -2958,6 +2967,8 @@ function drawPack(a, b, mix, now) {
 
 // In the campaign the story calls you by your name.
 const youName = () => save.name || 'You';
+// Who speaks for the other side: the boss, the second boss (`also`, Area 20), or an event's foe by her own name (Vesper isn't a hero).
+const bossName = (also = false) => (run.stop.event ? run.stop.who : heroOf(also ? run.stop.also : run.stop.hero).name);
 
 // ---------- A boss face-off: both of you stand and talk before the fight starts ----------
 
@@ -3068,14 +3079,14 @@ function drawTalk(real) {
   // A film that frames each speaker itself (Bourbon's, Dec 6) takes the face-off as subtitles.
   if (run.entrance?.subs) {
     run.entrance.speaking(line.by);
-    radioLine(ctx, view, mine ? youName() : heroOf(also ? run.stop.also : run.stop.hero).name, line.text, talk.age, readMs(line) + 600);
+    radioLine(ctx, view, mine ? youName() : bossName(also), line.text, talk.age, readMs(line) + 600);
     return;
   }
   const at0 = Fx.positionOf(mine ? myId : also ? BOSS_ID + 1 : BOSS_ID);
   // Drawn unzoomed after the world, so a film still holding its camera (Ken's wide) moves the speaker to where it shows him (Nov 23).
   const at = at0 && lastLens ? { x: view.l + (at0.x - lastLens.l) * lastLens.z, y: view.t + (at0.y - lastLens.t) * lastLens.z } : at0;
   // Over Mech William both bubbles sit above her stacks, or they cover her and him (Adrian, Nov 8).
-  if (at) Art.drawBubble(ctx, line.text, mine ? youName() : heroOf(also ? run.stop.also : run.stop.hero).name, at.x, at.y - (run.stop.mech ? 116 : 74) * (lastLens?.z ?? 1), view, Math.min(1, talk.age / 120), talk.age);
+  if (at) Art.drawBubble(ctx, line.text, mine ? youName() : bossName(also), at.x, at.y - (run.stop.mech || run.stop.event ? 116 : 74) * (lastLens?.z ?? 1), view, Math.min(1, talk.age / 120), talk.age);
 }
 
 // A boss's last words, over the body, once it has landed.
@@ -3083,8 +3094,10 @@ function drawLastWords(now) {
   const age = now - run.lastAt;
   const text = run.stop.last;
   const life = readMs({ text }) + LINGER_MS;
-  const c = snaps[snaps.length - 1]?.camp;
-  if (age < life && c?.x !== undefined) Art.drawBubble(ctx, text, heroOf(run.stop.hero).name, c.x, c.y - 44, view, Math.min(1, age / 120, (life - age) / 240), age);
+  const camp = snaps[snaps.length - 1]?.camp;
+  // Vesper's: over where she was when her last life went (`vf`), as she spirals down.
+  const c = camp?.vf ?? camp;
+  if (age < life && c?.x !== undefined) Art.drawBubble(ctx, text, bossName(), c.x, c.y - (camp?.vf ? 110 : 44), view, Math.min(1, age / 120, (life - age) / 240), age);
 }
 
 function linePosition(line) {
@@ -3290,6 +3303,7 @@ function drawWorld(now) {
       // William's fight (Dec 6): the night outside is live, behind the hall's bake, and the walkway rides the beam over it (workbench.js).
       const bench = currentMap === Bench.WORK_MAP;
       if (bench) Bench.drawBenchSky(ctx, view, now);
+      if (currentMap === ROSE_WINDOW) Rose.drawRoseSky(ctx, view, now, snaps.at(-1)?.camp);
       ctx.drawImage(bare ? arenaBare : arena, view.l - Art.SHAKE_ROOM, view.t - Art.SHAKE_ROOM, view.w + Art.SHAKE_ROOM * 2, view.h + Art.SHAKE_ROOM * 2);
       if (bench) Bench.drawDeadBulbs(ctx);
       // Half a step behind the room, like the grove's slabs, so it sits under your own drawn feet as it carries you.
@@ -3316,6 +3330,8 @@ function drawWorld(now) {
     if (currentMap === KEN_RISE && !ent?.ownWorld?.(cn)) Rise.drawRiseLive(ctx, now);
     // Area 8, the Kill Pit: the fire, the lanterns, the sapling over the left lip (killpit.js).
     if (currentMap === KILL_PIT && !run?.pitRoad) Pit.drawPitLive(ctx, now);
+    // The event's Rose Window: the night over the stone, her lanterns, her light bridges (rosewindow.js).
+    if (currentMap === ROSE_WINDOW) Rose.drawRoseLive(ctx, view, now, snaps.at(-1)?.camp);
     // Rods' fight: the boats (settled, afloat, or where his entrance has them), the piles in front of them, the lamps' flames.
     if (currentMap === FISH_MAP && !road) Fish.drawFisheryLive(ctx, view, now, fishYs(now, ent, cn), fishFloods(now));
     // Shade's fight: the near shrouds, the dents, grit and smoke, the hall's front arch (shroud.js).
@@ -3426,6 +3442,7 @@ function drawWorld(now) {
     // William's fight (Dec 5): his lamps and the pit's glow over everyone (workbench.js).
     Bench.drawWorkbenchOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   } else if (currentMap === KILL_PIT && snaps.length) Pit.drawPitOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
+  else if (currentMap === ROSE_WINDOW && snaps.length) Rose.drawRoseOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now, snaps.at(-1).camp);
   // Indoor flags' lit lanterns through the room's dark (art.js).
   if (road) Art.drawFlagLamps(ctx, now);
   ent?.front?.(ctx, cn);
@@ -4144,7 +4161,7 @@ function hudPlate(p) {
   plate.className = `plate${mine ? ' mine' : ''}`;
   plate.dataset.id = p.id;
   plate.style.setProperty('--team', COLORS[p.id]);
-  plate.setAttribute('aria-label', `${mine ? 'You' : `Player ${p.id + 1}`}, ${p.hero === null ? 'choosing' : heroOf(p.hero).name}, ${p.lives} lives, ${p.wins} wins`);
+  plate.setAttribute('aria-label', `${mine ? 'You' : `Player ${p.id + 1}`}, ${p.hero === null ? 'choosing' : p.vq ? 'Vesper' : heroOf(p.hero).name}, ${p.lives} lives, ${p.wins} wins`);
   const name = document.createElement('span');
   name.className = 'plate-name';
   name.textContent = nameOf(p.id);
@@ -4422,7 +4439,7 @@ function setMenu(open) {
 
 // ---------- The keyboard in menus ----------
 // W A S D or the arrows move between buttons, J or Enter presses, K goes back, Escape opens the menu. These are the keys a controller will send too.
-const MENU_LAYERS = ['skip-ask', 'settings', 'account', 'found', 'bag-lesson', 'menu', 'stop-end', 'status', 'pick', 'name-box', 'diff', 'pf-pop', 'prefight', 'slot-ask', 'squad', 'pc-signin', 'pcard', 'shop-soon', 'mail', 'trail', 'home'];
+const MENU_LAYERS = ['skip-ask', 'settings', 'account', 'found', 'bag-lesson', 'menu', 'stop-end', 'status', 'pick', 'name-box', 'diff', 'pf-pop', 'prefight', 'slot-ask', 'squad', 'pc-signin', 'pcard', 'shop-soon', 'vesper-event', 'mail', 'trail', 'home'];
 const NAV_KEYS = { [KEY.LEFT]: [-1, 0], [KEY.RIGHT]: [1, 0], [KEY.JUMP]: [0, -1], [KEY.DOWN]: [0, 1] };
 const CARD_KEYS = new Set(['KeyJ', 'KeyX', 'Enter', 'Space']);
 const onScreen = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -4555,7 +4572,7 @@ function menuBack(layer) {
     else focusOn(heroTile());
     return play('back');
   }
-  const back = { 'skip-ask': $('skip-no'), settings: $('settings-close'), account: $('account-back'), menu: campaignPage ? $('leave') : $('menu-close'), 'stop-end': $('end-map'), 'pf-pop': $('pf-pop-back'), prefight: $('pf-back'), 'name-box': [$('name-back'), $('name-close')].find(onScreen), diff: $('diff-back'), squad: $('squad-close'), 'slot-ask': $('slot-ask-close'), pcard: $('pc-back'), 'shop-soon': $('shop-back'), mail: $('mail-back'), trail: [...$('trail').querySelectorAll('.hub-back-btn')].find(onScreen), home: $('practice-back') }[layer.el.id];
+  const back = { 'skip-ask': $('skip-no'), settings: $('settings-close'), account: $('account-back'), menu: campaignPage ? $('leave') : $('menu-close'), 'stop-end': $('end-map'), 'pf-pop': $('pf-pop-back'), prefight: $('pf-back'), 'name-box': [$('name-back'), $('name-close')].find(onScreen), diff: $('diff-back'), squad: $('squad-close'), 'slot-ask': $('slot-ask-close'), pcard: $('pc-back'), 'shop-soon': $('shop-back'), 'vesper-event': $('event-back'), mail: $('mail-back'), trail: [...$('trail').querySelectorAll('.hub-back-btn')].find(onScreen), home: $('practice-back') }[layer.el.id];
   if (back && onScreen(back)) back.click();
 }
 
@@ -5777,6 +5794,7 @@ const grabReady = (ht) => ht[0] === 'ring' || (me?.cd2 ?? 1) === 0;
 let grabLit = false;
 
 function onCamp(c, mine) {
+  if (run.event) return onEventCamp(c, mine);
   run.entrance?.phase?.(c.ph, cineNow(performance.now()), c);
   updatePrompt(c, mine);
   // Area 10: the hook's button is outlined while it would hook something. Only touched when that changes.
@@ -6497,10 +6515,11 @@ else if (campaignPage) {
   $('leave').addEventListener('click', (e) => {
     e.preventDefault();
     // Straight back to Play's areas on the one you left (Adrian, Dec 12), not the lobby.
+    if (run?.event) return eventBack();
     toMap(run ? run.i : save.done);
   });
   $('menu-room').hidden = true;
-  $('end-map').addEventListener('click', () => toMap());
+  $('end-map').addEventListener('click', () => (run?.event ? eventBack() : toMap()));
   trail = createTrail({
     $,
     portrait,
@@ -6508,6 +6527,11 @@ else if (campaignPage) {
     toneOf,
     gunFor,
     DIFFICULTIES,
+    // The Lobby's event card (Vesper): her fight on the level picked on her panel.
+    onEvent: (diff) => {
+      unlockAudio();
+      startEventSoon(diff);
+    },
     onDiff: (diff) => {
       unlockAudio();
       play('pick');
@@ -7291,6 +7315,116 @@ function startLoading(late = false) {
   // The song is booked 3 s ahead while the first frames hold the main thread (Dec 10, Adrian: it came 2 s late).
   musicAhead(3);
 }
+// ---------- The event (Dec 14): Vesper, the Moth Queen, under the shop ----------
+// Solo: you and her, five lives each, any of the five levels, as many tries as you like. Her own room (vesper.js createVesperFight) on
+// the campaign fight's pattern, so the talk, the banners and the end card are the campaign's; run.i is -1 and run.event says which.
+// No rewards yet: docs/vesper.md lists the five cosmetics for a later session. `&fixed=1`: her light bridges as fixed stone (the switch).
+function startEvent(diff, retry = false) {
+  resumeAt = null;
+  dropOldSprites(20000);
+  startLoading(lateMark);
+  lateMark = false;
+  stopAttract();
+  dropBeat = false;
+  clearRoom();
+  const stop = { ...EVENT_STOP, song: vesperSong(1) };
+  run = { i: -1, part: 0, event: stop.event, diff, stop, road: null, phase: '', said: 0, line: null, lineAt: 0, lessons: [], taught: 0, card: null, cardAt: 0, began: performance.now(), fell: false, queue: [], fired: new Set(), flew: 0, screams: [], speaker: null, spokeAt: null, beatTo: 0, talk: null, lastAt: 0, life: 1 };
+  grabLit = false;
+  $('skill2').classList.remove('lit');
+  setMafiaCold(false);
+  setPack(false);
+  setRig(false);
+  Pit.PIT_ROAD.live = false;
+  $('area-tag').textContent = `Event · ${MAPS[ROSE_WINDOW].name}`;
+  $('area-tag').hidden = false;
+  // Her lines on a first meeting, a short one after (EVENT_STOP `again`); Try again goes straight in.
+  const talk = retry ? [] : openingLines(stop, save.met);
+  if (talk.length) run.talk = { lines: talk, i: -1, age: 0, held: keys, last: 0 };
+  practice = { bots: 1, level: 'medium' };
+  inGame = true;
+  document.body.dataset.mode = 'fight';
+  releaseControls();
+  currentMap = -1;
+  syncMap(ROSE_WINDOW);
+  ws = createVesperFight(diff, save.gear, onMessage, save.gearK, runeOf(save), { fixed: params.has('fixed') });
+  onMessage({ t: 'hi', id: 0 });
+  if (!run.talk) ws.send('{"go":1}');
+  showBanner('VESPER AWAITS', 'fight');
+  play('fight');
+}
+function startEventSoon(diff, retry = false) {
+  if (loading?.soon) return;
+  stopAttract();
+  startLoading();
+  loading.soon = true;
+  $('stop-end').hidden = true;
+  if (screen === 'map' || screen === 'home') document.body.dataset.screen = 'wait';
+  requestAnimationFrame(() => setTimeout(() => startEvent(diff, retry)));
+}
+// Out of the event: the Lobby with her panel open again.
+function eventBack() {
+  toMap();
+  trail.event();
+}
+// Her snapshots (onCamp hands them all here): a banner and her song for each new life, her fall, then the end card.
+function onEventCamp(c, mine) {
+  updatePrompt(c, mine);
+  const vq = c.vq;
+  if (c.ph === 'fight' && vq) {
+    const lit = vq.md === 'fly' && vq.la?.some((hp) => hp > 0);
+    setObjective(lit ? 'Break her lanterns' : 'Hit her while she’s down');
+    if (vq.l !== run.life) {
+      run.life = vq.l;
+      run.stop.song = vesperSong(vq.l);
+      setSong(run.stop.song, 0, 2);
+      showBanner(VESPER_LIVES[vq.l - 1].toUpperCase(), vq.l === 5 ? 'call' : 'fight', false, 1600);
+    }
+  }
+  if (c.ph === run.phase) return;
+  run.phase = c.ph;
+  if (params.has('win') && c.ph === 'fight') ws.send('{"devWin":1}');
+  if (c.ph === 'intro' || c.ph === 'fight') setObjective(c.ph === 'fight' ? 'Break her lanterns' : '');
+  else setObjective('');
+  if (c.ph === 'fall') {
+    showBanner('VESPER FALLS', 'fight', false, 1800);
+    run.lastAt = performance.now();
+    play('ko');
+  } else if (c.ph === 'done') eventEnd(true);
+  else if (c.ph === 'lost') eventEnd(false);
+}
+function eventEnd(won) {
+  const diff = run.diff;
+  const tier = DIFFICULTIES[diff] ?? DIFFICULTIES.medium;
+  const me0 = snaps.at(-1)?.p?.find((p) => p.id === myId);
+  const vq = snaps.at(-1)?.camp?.vq;
+  const big = (v, tone = '') => `<b class="num${tone ? ` ${tone}` : ''}">${v}</b>`;
+  const of = (t) => `<span class="bc-of">${t}</span>`;
+  const lives = me0 ? { label: 'Your lives', html: `${inkHearts(me0.lives, LIVES)}${big(Math.max(0, me0.lives), won ? 'gold' : '')}${of(`/ ${LIVES}`)}` } : null;
+  const hers = won
+    ? { label: 'Level', html: `<i class="medal medal-${diff}"></i><b class="bc-medal">${tier.label}</b>` }
+    : { label: 'Her lives left', html: `${inkHearts(6 - (vq?.l ?? 1), 5)}${big(6 - (vq?.l ?? 1), 'red')}${of('/ 5')}` };
+  showEnd({
+    tone: won ? 'won' : 'lost',
+    verdict: won ? 'Victory' : 'Defeated',
+    line: won ? 'The Moth Queen has fallen. Her candle is out.' : 'Vesper still stands.',
+    tiles: [lives, hers].filter(Boolean),
+    tipLabel: won ? '' : 'Tip',
+    tip: won ? '' : 'Break all three lanterns and she comes down. Hit her then, before she rises.',
+    next: -1,
+    nextLabel: won ? 'Fight again' : 'Try again',
+    gear: true,
+  });
+  $('end-area').textContent = 'Event';
+  $('end-place').textContent = `· ${MAPS[ROSE_WINDOW].name} ·`;
+  $('end-diff').className = `end-diff medal-${diff}`;
+  $('end-diff').lastChild.textContent = tier.label;
+  $('end-next').onclick = () => startEventSoon(diff, true);
+  $('end-gear').onclick = () => {
+    toMap();
+    trail.bag();
+  };
+}
+
 // From a menu (the Lobby's Fight, an Area end's Next): the panel shuts and the mark paints first, then the stop builds. Its build alone
 // held the page up to 1.7 s (Dec 10, measured: Emman's), with the last menu frozen and no mark. startStop itself stays synchronous, as
 // its callers use the new `run` straight after.

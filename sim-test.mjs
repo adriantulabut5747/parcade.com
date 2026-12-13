@@ -2624,7 +2624,7 @@ startRound(s);
 assert.equal(a.kos + a.hits + b.falls, 0, 'a new round starts clean');
 
 // Maps: every platform reachable from the one below, with a spawn over a platform.
-assert.equal(MAPS.length, 21, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26)');
+assert.equal(MAPS.length, 22, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26); the 22nd the event’s Rose Window (Dec 14)');
 assert.equal(PVP_MAPS, 5);
 for (const map of MAPS) {
   for (const x of map.spawn) assert.ok(map.platforms.some((pl) => x > pl.x && x < pl.x + pl.w), `${map.name}: spawn at ${x} has a floor`);
@@ -4540,6 +4540,109 @@ for (const [name, tune] of Object.entries(SONGS)) assert.equal(tune.steps, tune.
   const r = SIM.newGame();
   SIM.addPlayer(r, 0);
   assert.equal(r.players[0].lives, LIVES, 'rooms keep LIVES');
+  useMap(0);
+}
+
+// Vesper, the Moth Queen (the event, Dec 14; site/vesper.js). Her own room on the Rose Window, solo.
+{
+  const V = await import('./site/vesper.js');
+  const ROSE = SIM.MAPS.findIndex((m) => m.name === 'The Rose Window');
+  assert.ok(ROSE >= 0 && SIM.MAPS[ROSE].event, 'the Rose Window is an event map');
+  // Never a PvP pick: the host can't choose it.
+  {
+    const g = SIM.newGame();
+    SIM.addPlayer(g, 0);
+    SIM.addPlayer(g, 1);
+    const before = g.choice;
+    SIM.chooseMap(g, g.host, ROSE);
+    assert.equal(g.choice, before, 'an event map is never a host pick');
+  }
+  const fight = (diff = 'medium', opts = {}) => {
+    let last = null;
+    const room = V.createVesperFight(diff, null, (m) => (last = m), null, null, { rand: () => 0.5, ...opts });
+    return { room, last: () => last, v: room.kit.v, me: room.game.players[0], her: room.game.players[1] };
+  };
+  // Five lives each, and she waits for the talk to end.
+  {
+    const f = fight();
+    assert.equal(f.me.lives, LIVES, 'you have five lives');
+    assert.equal(f.her.lives, 5, 'she has five lives');
+    f.room.tick();
+    assert.equal(f.last().camp.ph, 'intro', 'the fight waits for go');
+    f.room.send('{"go":1}');
+    f.room.tick();
+    assert.equal(f.last().camp.ph, 'fight', 'go starts it');
+  }
+  // While a lantern is lit a hit counts a quarter; with all three out, in full. Her own shots never hurt her.
+  {
+    const f = fight();
+    f.room.send('{"go":1}');
+    f.room.tick();
+    f.v.open = true;
+    f.v.hurt = 0;
+    SIM.push(f.room.game, f.her, 20, 0, 0);
+    const lit = f.v.hurt;
+    assert.ok(lit > 0, 'a hit lands while lit');
+    assert.equal(SIM.push(f.room.game, f.her, 20, 0, f.her.id), false, 'her own rounds pass her');
+    for (const l of f.v.lanterns) l.hp = 0;
+    f.v.hurt = 0;
+    SIM.push(f.room.game, f.her, 20, 0, 0);
+    assert.ok(Math.abs(f.v.hurt - lit * 4) < 1e-9, 'a hit with the lanterns out counts four times as much');
+  }
+  // A lantern takes three rounds; her own rounds pass it.
+  {
+    const f = fight();
+    const s = f.room.game;
+    const l = f.v.lanterns[0];
+    assert.equal(V.LANTERN_HP, 3, 'three rounds to a lantern');
+    for (let k = 0; k < 3; k++) {
+      const hit = { o: f.me.id, x: l.x, y: l.y - SIM.LANTERN_UP, vx: 1, vy: 0 };
+      assert.ok(SIM.vesperPop(s, hit, l.x - 2, l.x + 2), 'a round on a lantern pops it');
+    }
+    assert.equal(l.hp, 0, 'the third round breaks it');
+    l.hp = 3;
+    assert.equal(SIM.vesperPop(s, { o: f.her.id, x: l.x, y: l.y - SIM.LANTERN_UP, vx: 1, vy: 0 }, l.x - 2, l.x + 2), false, 'her rounds pass her lanterns');
+  }
+  // Light bridges are floors only while lit; the switch keeps the first one as fixed stone.
+  {
+    const f = fight();
+    f.room.send('{"go":1}');
+    f.room.tick();
+    const base = SIM.MAPS[ROSE].platforms.length;
+    f.v.bridges = [{ i: 1, st: 0, a: 0 }];
+    f.room.kit.step(true);
+    assert.ok(!f.room.game.plat.includes(V.BRIDGES[1]), 'an unlit bridge is no floor');
+    f.v.bridges = [{ i: 1, st: 1, a: 0, solid: 999 }];
+    f.room.kit.step(true);
+    assert.ok(f.room.game.plat.includes(V.BRIDGES[1]), 'a lit bridge is a floor');
+    const x = fight('medium', { fixed: true });
+    x.room.send('{"go":1}');
+    x.room.tick();
+    x.v.bridges = [];
+    x.room.kit.step(true);
+    assert.ok(x.room.game.plat.includes(V.BRIDGES[0]), 'fixed bridges: the first stays');
+    assert.ok(x.room.game.plat.length > base, 'fixed bridges add a floor');
+  }
+  // Her last life gone: her fall, then done, and her floors go with her.
+  {
+    const f = fight();
+    f.room.send('{"go":1}');
+    f.room.tick();
+    f.room.send('{"devWin":1}');
+    for (let n = 0; n < 30 * 20 && f.last().camp.ph !== 'done'; n++) f.room.tick();
+    assert.equal(f.last().camp.ph, 'done', 'her fall ends the fight');
+    assert.ok(f.last().camp.vf, 'the fall knows where she was');
+    assert.equal(f.room.game.plat, SIM.MAPS[ROSE].platforms, 'only the map stone is left');
+  }
+  // Out of lives: lost.
+  {
+    const f = fight();
+    f.room.send('{"go":1}');
+    f.room.tick();
+    f.me.lives = 0;
+    f.room.tick();
+    assert.equal(f.last().camp.ph, 'lost', 'no lives left: lost');
+  }
   useMap(0);
 }
 

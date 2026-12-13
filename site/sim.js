@@ -740,7 +740,26 @@ export const MAPS = [
       { x: 330, y: BRIDGE_Y - 75, w: 300 },
     ],
   },
+  {
+    // The event below the shop (Dec 14): Vesper, the Moth Queen, on a cathedral roof over a sleeping city at dusk (rosewindow.js, vesper.js).
+    // The user's pick "Rose Window", tuned for one player: Ken's Rise's 94 side gaps and 772 span, 7 thin ledges on 4 floors, a 140-wide
+    // drop in the middle of the eaves (a dash of about 160 always clears it). Her light bridges are on their own list (vesper.js BRIDGES),
+    // never in here. `event`: kept off the PvP map picker. Numbers from the approved design.
+    name: 'The Rose Window',
+    event: true,
+    spawn: [200, 760, 300, 660],
+    platforms: [
+      { x: 94, y: 420, w: 316 },
+      { x: 550, y: 420, w: 316 },
+      { x: 150, y: 345, w: 100 },
+      { x: 710, y: 345, w: 100 },
+      { x: 290, y: 270, w: 100 },
+      { x: 570, y: 270, w: 100 },
+      { x: 430, y: 195, w: 100 },
+    ],
+  },
 ];
+export const ROSE_WINDOW = MAPS.findIndex((m) => m.name === 'The Rose Window');
 export const KEN_RISE = MAPS.findIndex((m) => m.name === 'Ken’s Rise');
 export const BRUTE_MAP = MAPS.findIndex((m) => m.name === 'The Broken Bridge');
 export const KILL_PIT = MAPS.findIndex((m) => m.name === 'The Kill Pit');
@@ -926,6 +945,8 @@ const TIMERS = ['bi', 'cd', 'cd2', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'g
 // The body walls and floors see, and everything that touches you that isn't gunfire.
 export function bodySize(p) {
   if (p.mech) return { w: PW * MECH_K, h: PH * MECH_K };
+  // Vesper (the event): twice a hero, a 48 by 72 box.
+  if (p.vq) return { w: PW * VESPER_K, h: PH * VESPER_K };
   if (p.br) return { w: PW * BRUTE_K, h: PH * BRUTE_K };
   if (p.sm > 0) return { w: 14, h: 16 };
   if (p.gi > 0) return { w: PW * 2, h: PH * 2 };
@@ -939,7 +960,7 @@ const overlaps = (p, x, y, r) => {
 };
 // Gunfire hits the body as drawn, head and hat (about 56 tall), not the short box. The Mech has its own art, and shrunk stays under same-floor fire.
 const HIT_H = 56;
-export const hitH = (p) => bodySize(p).h * (p.mech || p.sm > 0 ? 1 : HIT_H / PH);
+export const hitH = (p) => bodySize(p).h * (p.mech || p.vq || p.sm > 0 ? 1 : HIT_H / PH);
 const inLine = (p, y) => y > p.y - hitH(p) && y < p.y;
 // Kalpe out of sight in his kit (`hid`) is out of play.
 const hittable = (s) => s.players.filter((p) => p.hero !== null && p.lives > 0 && !p.hid);
@@ -1130,7 +1151,7 @@ function wallSpot(p, gap = WALL_GAP) {
 
 // Only the host chooses, and null means random. Alone in a room, it takes effect straight away.
 export function chooseMap(s, id, map) {
-  if (id !== s.host || !(map === null || (Number.isInteger(map) && map >= 0 && map < MAPS.length))) return;
+  if (id !== s.host || !(map === null || (Number.isInteger(map) && map >= 0 && map < MAPS.length && !MAPS[map].event))) return;
   s.choice = map;
   if (map !== null && s.pick > 0) s.map = map;
   if (s.players.length === 1 && s.pick === 0 && s.players[0].hero !== null) startRound(s);
@@ -1514,6 +1535,8 @@ function credit(s, p, by) {
 // Every push goes through here, so shields and heavy boots always count.
 // full (Dec 9, the barrels): in stage 3 the mech takes this one in full, not halved.
 export function push(s, p, vx, vy, by, dmg = MECH_HIT, full = false) {
+  // Vesper hangs in the air on her own (vesper.js places her every step): a hit hurts her, nothing moves her.
+  if (p.vq) return vesperHurt(s, p, vx, vy, by);
   if (blocked(s, p, Math.sign(vx))) return false;
   // `cover` (Dec 11, Area 1's Old Drain: the smuggler behind his trolley): from further off than this, a hit glances off what he's
   // behind and doesn't move him; up close it does. Campaign only (no PvP player has it).
@@ -1927,6 +1950,8 @@ function moveBullets(s, playing) {
     if (bulletStopped(s, b, lo, hi)) return false;
     // Mech William's bay (Dec 9): your shot sets off a barrel, or bursts a shell or a rocket of his where it is.
     if (s.mech && mechPop(s, b, lo, hi)) return false;
+    // Vesper's event: your shot cracks a lantern of hers or bursts a moth.
+    if (s.vesper && vesperPop(s, b, lo, hi)) return false;
     // A grenade in its path goes off where it is (Nov 29, Adrian), in the air or lying on a floor.
     const nade = s.gifts.find((n) => n.nd && n.x > lo - 8 && n.x < hi + 8 && Math.abs(b.y - (n.y - 4)) < NADE_HIT_Y);
     if (nade) {
@@ -4454,6 +4479,8 @@ export function step(s, keysOf) {
   moveLastStone(s);
   moveBoats(s);
   for (const p of playing) {
+    // Vesper (the event) is placed by her kit (vesper.js), and fires from it.
+    if (p.vq) continue;
     const { x, y } = p;
     act(s, p, movePlayer(p, keysOf(p.id), s.walls, s.falls), x, y);
   }
@@ -5058,4 +5085,53 @@ export function cutSteps(pl) {
   const n = cutsOf(pl).length - 1;
   const mid = (n - 1) / 2;
   return [...Array(n).keys()].map((k) => (pl.split ? (Math.abs(k - mid) < 1 ? 0 : SPLIT_LAG) : pl.root ? 0 : k * CUT_STEPS));
+}
+
+// ---------- Vesper, the Moth Queen (the event below the shop, Dec 14). Only her room (vesper.js) sets `vq` on a player and `s.vesper` on
+// the game, so PvP, Practice and the campaign never meet any of it. ----------
+
+// Twice a hero (the approved design).
+export const VESPER_K = 2;
+// What one pistol round is worth on her: a hit's push over this. A rocket or a skill counts by its push, at most VESPER_MOST rounds.
+const VESPER_ROUND = 21;
+const VESPER_LEAST = 0.25;
+const VESPER_MOST = 3;
+// While any lantern is lit she takes a quarter (the design's shield).
+export const VESPER_SHIELD = 0.25;
+// A lantern's body, centred this far over its ledge; a shot within this of its middle cracks it.
+export const LANTERN_UP = 22;
+const LANTERN_HIT = 14;
+export const MOTH_HIT = 12;
+
+// A hit on her: counted for her kit (vesper.js turns it into health), never a push. Returns true, so the shot shows its hit.
+function vesperHurt(s, p, vx, vy, by) {
+  const v = s.vesper;
+  if (!v || by === p.id || !v.open) return false;
+  const lit = v.lanterns.some((l) => l.hp > 0) && !v.down;
+  const worth = Math.max(VESPER_LEAST, Math.min(VESPER_MOST, Math.max(Math.abs(vx), Math.abs(vy)) / VESPER_ROUND));
+  v.hurt += worth * (lit ? VESPER_SHIELD : 1);
+  credit(s, p, by);
+  s.fx.push({ k: 'vqhurt', id: p.id, x: p.x, y: p.y - PH, f: Math.sign(vx) || 1, ...(lit && { sh: 1 }) });
+  return true;
+}
+
+// A round on one of her lanterns or moths. Her own rounds pass them.
+export function vesperPop(s, b, lo, hi) {
+  const v = s.vesper;
+  if (s.players.find((o) => o.id === b.o)?.vq) return false;
+  for (let i = 0; i < v.lanterns.length; i++) {
+    const l = v.lanterns[i];
+    if (l.hp <= 0 || l.x < lo - LANTERN_HIT || l.x > hi + LANTERN_HIT || Math.abs(b.y - (l.y - LANTERN_UP)) > LANTERN_HIT) continue;
+    l.hp--;
+    l.hit = b.o;
+    s.fx.push({ k: l.hp > 0 ? 'vqcrack' : 'vqbreak', id: b.o, x: l.x, y: l.y - LANTERN_UP, i, f: Math.sign(b.vx) || 1 });
+    return true;
+  }
+  for (const m of v.moths) {
+    if (m.hp <= 0 || m.x < lo - MOTH_HIT || m.x > hi + MOTH_HIT || Math.abs(b.y - m.y) > MOTH_HIT) continue;
+    m.hp = 0;
+    s.fx.push({ k: 'vqmoth', id: b.o, x: m.x, y: m.y });
+    return true;
+  }
+  return false;
 }

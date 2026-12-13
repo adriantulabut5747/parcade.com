@@ -1,6 +1,6 @@
 // The maps: each one's background, platforms and moving hazard. No game rules here.
 // The platforms never move; a wider screen only shows more of the world around them.
-import { BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
+import { BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, ROSE_WINDOW, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
 import { drawRuneChest } from './runes.js';
 import { babySprite } from './little.js';
 export { babySprite, paintBaby } from './little.js';
@@ -1272,6 +1272,9 @@ export function bakeArena(view, q, map = 0, bare = false) {
     rockTower(g, platforms[4], r, 0.7);
     rockTower(g, platforms[0], r, 1);
     for (const pl of platforms) rockLedge(g, pl, r);
+  } else if (BAKES[map]) {
+    // Maps whose whole picture lives in its own file, handed in by client.js (Dec 14: Vesper's Rose Window, rosewindow.js).
+    BAKES[map](g, view, left, top, wide, tall, bare);
   } else {
     forgeBackdrop(g, view, r, left, top, wide, tall, platforms);
     for (const pl of platforms) platform(g, pl, r);
@@ -15615,6 +15618,8 @@ THEMES[MOSS_HALL] = { pit: true, stops: ['#26302e', '#141c1b', '#080c0c', '#0204
 THEMES[KILL_PIT] = { pit: true, stops: ['#8a7254', '#4e3c2a', '#2a1e14', '#0e0a06'], rim: '#d8c8a8', crust: 'rgba(220,200,160,.1)', bubble: '#a08a6a', heat: '120,100,70', mote: '#e8e0b0' };
 // Area 1's brute (Nov 26): his bridge is Area 1's road, over its night cloud sea.
 THEMES[BRUTE_MAP] = SUMMIT_THEME;
+// Vesper's Rose Window (Dec 14): no lava or water under it, only the night over the city (rosewindow.js draws all of it).
+THEMES[ROSE_WINDOW] = { pit: true, stops: ['#1e2731', '#111820', '#090c12', '#040506'], rim: '#e9dcc0', crust: 'rgba(233,220,192,.06)', bubble: '#8d8577', heat: '110,110,120', mote: '#e9dcc0' };
 
 let theme = THEMES[0];
 let waterTown = null;
