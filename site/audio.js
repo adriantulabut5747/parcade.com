@@ -524,7 +524,7 @@ const SOUNDS = {
 };
 
 // A gun firing 30 times a second mustn't stack into a roar, so each sound has a minimum gap.
-const GAP = { lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
+const GAP = { loftbell: 0.5, loftsilk: 0.12, lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
 const lastPlayed = {};
 
 // The menu sounds share one gap: a press whose handler already played one (a gear equipped) doesn't get a second from the click.
@@ -5568,3 +5568,18 @@ function lobbyTurn() {
   setSong(next, 0, 6);
   return true;
 }
+
+// Tether's Bell Loft (Dec 14, mine): the tower's big bronze bell, tolled by a knockout, lower and longer than Kalpe's, with the iron
+// clapper's clank on the front; and the web's silk giving under a drop, a quiet low twang.
+Object.assign(SOUNDS, {
+  loftbell: () => (
+    noise(0.06, 0.16, 700, 0, 'bandpass', 2.4),
+    tone(98, 97.6, 5.2, 'sine', 0.15),
+    tone(196.4, 195.8, 4.2, 'sine', 0.09),
+    tone(233.5, 232.8, 3.2, 'sine', 0.05),
+    tone(294, 293.2, 2.6, 'sine', 0.035),
+    tone(392.6, 391, 2.2, 'sine', 0.04),
+    tone(521, 518, 1.1, 'triangle', 0.012)
+  ),
+  loftsilk: () => (tone(150, 118, 0.22, 'triangle', 0.05), tone(302, 240, 0.14, 'sine', 0.025), noise(0.08, 0.04, 2600, 0, 'bandpass', 3)),
+});

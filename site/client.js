@@ -87,7 +87,7 @@ const SPEAK_MAP = MAPS.findIndex((m) => m.name === 'The Speakeasy');
 import { createTeaOpen, teaEntrance } from './tea.js';
 import { RIG_MAP } from './rig.js';
 import { rigSun } from './rigart.js';
-import { VOW_CLIMB, KEN_RISE, KILL_PIT, MOSS_HALL, H as SIM_H } from './sim.js';
+import { VOW_CLIMB, KEN_RISE, KILL_PIT, MOSS_HALL, PVP_LIST, H as SIM_H } from './sim.js';
 import * as Hall from './mosshall.js';
 import * as Fish from './fishery.js';
 import { HALL_AT, HALL_SEAM, SEAM as SUNK_DRAINS } from './sunkmap.js';
@@ -106,6 +106,10 @@ import * as Bench from './workbench.js';
 import { listenHome, noteBench } from './williamsound.js';
 import * as Bay from './longbay.js';
 Art.setArenaBake(Bench.WORK_MAP, Bench.bakeWorkbench);
+// Tether's PvP map, The Bell Loft in 2.5D (Dec 14, belloft.js): Greenwood's floors in her burnt bell tower, a web over the coals.
+import * as Loft from './belloft.js';
+Art.setArenaBake(Loft.LOFT_MAP, Loft.bakeBellLoft);
+Art.setArenaThumb(Loft.LOFT_MAP, Loft.drawLoftStill);
 import * as Eaves from './eaves.js';
 Art.setEavesArt(Eaves);
 // Area 14's Shade stretch: [x, floor y, width] (campaign.js HOOK_ROAD's floors past `shade.from`), each 70+ from drownway.js's
@@ -246,9 +250,10 @@ HEROES[MAFIA] = { name: 'Big Juno', full: 'Big Juno', tone: 'juno', skill: 'Frag
 // A stop's boss who isn't one of the heroes (The Boss, Area 2) reads as BOSS_INFO.
 // MAFIA's slot is Big Juno's grenades in the bag; a stop with MAFIA as its boss is The Boss.
 const heroOf = (h) => (h !== MAFIA && HEROES[h]) || BOSS_INFO;
-// Every map, the campaign's too (Adrian, Nov 29: for fights with a friend). Random still picks only the first PVP_MAPS.
+// Every map, the campaign's too (Adrian, Nov 29: for fights with a friend). Random picks only from PVP_LIST (the first five and The Bell Loft).
 const MAP_CARDS = [null, ...MAPS.map((_, i) => i)];
 const MAP_BLURB = ['Lava under a black iron forge', 'A huge forest and a poison swamp', 'A golden temple and quicksand', 'VI’s home: floating islands over the void', 'Paper screens, secret doors, moonlit water'];
+MAP_BLURB[Loft.LOFT_MAP] = 'Tether’s burnt bell tower: a web over the coals';
 // Kalpe is red in the Campaign (Adrian, Nov 13); his men keep his side's blue, so they don't read as The Boss's red men.
 // Area 1's tower men (ids past the six colours) wear the guards' colour.
 const heroColor = (p) => (run && p.hero === NINJA && !p.kind ? KALPE_RED : COLORS[p.kind === 'guard' || p.kind === 'club' || p.blade || p.tower ? 1 : p.id]);
@@ -574,6 +579,7 @@ function syncMap(map) {
   Fx.setFxMap(map, !!run?.road);
   if (map === currentMap) return;
   currentMap = map;
+  if (map === Loft.LOFT_MAP) Loft.resetLoft();
   useMap(map);
   if (run?.road) usePlatforms(run.road.platforms);
   Art.setArtMap(map);
@@ -1595,6 +1601,8 @@ function drawMatch(now) {
     // Her Procession's figures (one of them is her).
     Shroud.drawProcession(ctx, now);
   }
+  // Tether's Bell Loft (Dec 14): a knockout tolls the bell, the web takes landings and drops, pigeons go up as a round starts.
+  if (currentMap === Loft.LOFT_MAP && !run?.road) Loft.note(b, a, mix, now, Fx.positionOf);
   snuffs = b.sf ? { d: b.sf[0], mix, a, b } : null;
   // William's fight (Dec 9): his kit drives his song's layers, his turret's lock beep (williamsound.js).
   if (currentMap === Bench.WORK_MAP && !run?.road) noteBench(b, myId);
@@ -3320,6 +3328,8 @@ function drawWorld(now) {
     if (currentMap === FISH_MAP && !road) Fish.drawFisheryLive(ctx, view, now, fishYs(now, ent, cn), fishFloods(now));
     // Shade's fight: the near shrouds, the dents, grit and smoke, the hall's front arch (shroud.js).
     if (currentMap === Shroud.HUSH_MAP && !road) Shroud.drawShroudLive(ctx, view, now);
+    // Tether's Bell Loft: embers, the bell on its headstock, the cocoons, the web, dust off a toll, the pigeons (belloft.js).
+    if (currentMap === Loft.LOFT_MAP && !road) Loft.drawLoftLive(ctx, view, now);
   }
   if (run?.stop?.climb && !run.settled) drawClimbPic();
   ent?.back?.(ctx, cn);
@@ -3349,6 +3359,8 @@ function drawWorld(now) {
   // her Snuff's dark. Off anywhere else (Area 16's road is on her map too).
   if (currentMap === Shroud.HUSH_MAP && !road && snaps.length) Shroud.drawShroudOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   else Shroud.off();
+  // The Bell Loft's moonlight, coal glow and Tether's lamp over everyone, then the near embers and silk.
+  if (currentMap === Loft.LOFT_MAP && !road && snaps.length) Loft.drawLoftOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   if (snuffs) Fx.drawSnuff(ctx, snuffs.d, snuffs.mix, snuffs.b, snuffs.a, myId);
   // Mech William's knockout film: the steam filling the screen, and the movie bars.
   const wreckCamp = mechOn() && snaps[snaps.length - 1]?.camp;
@@ -4913,7 +4925,7 @@ const pvpHub = campaignPage
   ? createPvpHub({
       $,
       MAPS,
-      PVP_MAPS: MAP_BLURB.length,
+      PVP_LIST,
       MAP_BLURB,
       LEVELS,
       drawMapThumb: Art.drawMapThumb,

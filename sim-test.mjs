@@ -50,6 +50,8 @@ import {
   ARC,
   MAPS,
   PVP_MAPS,
+  PVP_LIST,
+  BELL_LOFT,
   RIME,
   SHADE,
   TETHER,
@@ -2624,8 +2626,11 @@ startRound(s);
 assert.equal(a.kos + a.hits + b.falls, 0, 'a new round starts clean');
 
 // Maps: every platform reachable from the one below, with a spawn over a platform.
-assert.equal(MAPS.length, 21, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26)');
+assert.equal(MAPS.length, 22, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26); the 22nd The Bell Loft, PvP (Dec 14)');
 assert.equal(PVP_MAPS, 5);
+assert.deepEqual(PVP_LIST, [0, 1, 2, 3, 4, BELL_LOFT], 'the Bell Loft is PvP, past the campaign’s maps');
+assert.deepEqual(MAPS[BELL_LOFT].platforms, MAPS[1].platforms, 'the Bell Loft keeps Greenwood’s floors (Adrian, Dec 14)');
+assert.deepEqual(MAPS[BELL_LOFT].spawn, MAPS[1].spawn);
 for (const map of MAPS) {
   for (const x of map.spawn) assert.ok(map.platforms.some((pl) => x > pl.x && x < pl.x + pl.w), `${map.name}: spawn at ${x} has a floor`);
   const lowest = Math.max(...map.platforms.map((pl) => pl.y));
@@ -2664,11 +2669,12 @@ b = addPlayer(s, 1);
 assert.equal(s.host, 0);
 assert.equal(s.choice, null);
 const seen = new Set();
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < 80; i++) {
   startRound(s);
   seen.add(s.map);
 }
-assert.equal(seen.size, PVP_MAPS, 'random covers every PvP map, and never a campaign one');
+assert.equal(seen.size, PVP_LIST.length, 'random covers every PvP map, and never a campaign one');
+for (const m of seen) assert.ok(PVP_LIST.includes(m));
 chooseMap(s, 0, MAPS.length);
 assert.equal(s.choice, null, 'no map past the last');
 chooseMap(s, 0, PVP_MAPS);
@@ -3346,7 +3352,8 @@ for (const map of MAPS) {
 const layout = (m) => m.platforms.map((pl) => `${pl.x},${pl.y},${pl.w}`).sort().join('|');
 // So is the Kill Pit Hunter's Hollow's (Adrian, Nov 24: keep the floors, nothing floating).
 // And Bourbon's Hall the Grove's (Adrian, Nov 26: the same numbers, its floors torn out of Area 9's last hall).
-const own = MAPS.filter((m) => m.name !== 'Ken’s Rise' && m.name !== 'The Kill Pit' && m.name !== 'Bourbon’s Hall');
+// And the Bell Loft Greenwood's (Adrian, Dec 14: reuse Greenwood's layout, a new theme for Tether).
+const own = MAPS.filter((m) => m.name !== 'Ken’s Rise' && m.name !== 'The Kill Pit' && m.name !== 'Bourbon’s Hall' && m.name !== 'The Bell Loft');
 assert.equal(new Set(own.map(layout)).size, own.length);
 // Dec 6, later (Adrian): squeezed toward the middle by RISE_SQ, so the battlefield is a little thinner.
 const squeezeRidge = (m) => ({ platforms: m.platforms.map((pl) => ({ ...pl, x: 480 + (pl.x - 480) * RISE_SQ, w: pl.w * RISE_SQ })) });

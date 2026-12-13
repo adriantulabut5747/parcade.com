@@ -1,6 +1,6 @@
 // The maps: each one's background, platforms and moving hazard. No game rules here.
 // The platforms never move; a wider screen only shows more of the world around them.
-import { BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
+import { BELL_LOFT, BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
 import { drawRuneChest } from './runes.js';
 import { babySprite } from './little.js';
 export { babySprite, paintBaby } from './little.js';
@@ -1192,6 +1192,9 @@ export function drawScreens(g, map, hps) {
 // Arena pictures handed in from outside (`setArenaBake`), for maps whose art can't be imported here.
 const BAKES = {};
 export const setArenaBake = (map, fn) => (BAKES[map] = fn);
+// A map whose bake leaves its live pieces out (The Bell Loft's bell, headstock and web) hands in a still of them for its thumbnail.
+const THUMBS = {};
+export const setArenaThumb = (map, fn) => (THUMBS[map] = fn);
 export function bakeArena(view, q, map = 0, bare = false) {
   split = null;
   const c = document.createElement('canvas');
@@ -1265,6 +1268,9 @@ export function bakeArena(view, q, map = 0, bare = false) {
     // Area 10, Bourbon's Hall (Nov 26): Area 9's last hall, its floor torn up into the Grove's floors over a dark drop (mosshall.js,
     // handed in by client.js: importing it here closed an import loop through rootwater.js).
     BAKES[map](g, view, left, top, wide, tall, bare);
+  } else if (map === BELL_LOFT && BAKES[map]) {
+    // Tether's PvP map, The Bell Loft in 2.5D (Dec 14): Greenwood's floors in her burnt bell tower (belloft.js, handed in by client.js).
+    BAKES[map](g, view, left, top, wide, tall, bare);
   } else if (map === 7) {
     dawnBackdrop(g, view, r, left, top, wide, tall, view.l + view.w * SUN_ACROSS);
     ridgeCliffs(g, r, left, wide);
@@ -1290,6 +1296,13 @@ export function drawMapThumb(canvas, map) {
   g.drawImage(bakeArena(view, Math.min(1, q * 2), map), (canvas.width - (view.w + SHAKE_ROOM * 2) * q) / 2, canvas.height - (view.h + SHAKE_ROOM * 2) * q, (view.w + SHAKE_ROOM * 2) * q, (view.h + SHAKE_ROOM * 2) * q);
   g.fillStyle = HAZARD_THUMB[map];
   g.fillRect(0, (LAVA_Y + SHAKE_ROOM) * q + (canvas.height - (view.h + SHAKE_ROOM * 2) * q), canvas.width, canvas.height);
+  if (THUMBS[map]) {
+    g.save();
+    g.translate((canvas.width - (view.w + SHAKE_ROOM * 2) * q) / 2 + (SHAKE_ROOM - view.l) * q, canvas.height - (view.h + SHAKE_ROOM * 2) * q + (SHAKE_ROOM - view.t) * q);
+    g.scale(q, q);
+    THUMBS[map](g);
+    g.restore();
+  }
   if (MAPS[map].screens) {
     g.save();
     g.translate((canvas.width - (view.w + SHAKE_ROOM * 2) * q) / 2 + (SHAKE_ROOM - view.l) * q, canvas.height - (view.h + SHAKE_ROOM * 2) * q + (SHAKE_ROOM - view.t) * q);
@@ -15600,6 +15613,8 @@ THEMES[SPEAK_MAP] = { ...THEMES[VAULT_MAP] };
 // Area 7's drains (Nov 15): still sewer water, olive and brown, scum on it, drips off the vault (`cave`). Colours mine.
 const SEWER_THEME = { cave: true, calm: 0.5, stops: ['#7d8a5a', '#3c4a2c', '#18200f', '#060904'], rim: '#d6e2b0', crust: 'rgba(200,214,150,.14)', bubble: '#a6b47a', heat: '150,170,90', mote: '#e2e6b0' };
 const SUMMIT_THEME = { clouds: true, fog: true, night: true, stops: ['#b4bfd6', '#6e7a98', '#2e3854', '#0c1222'], rim: '#cdd6e8', crust: 'rgba(255,255,255,.2)', bubble: '#b4bfd6', heat: '70,90,140', mote: '#c8d4ec' };
+// Tether's Bell Loft (Dec 14): the tower's fallen floors burning down to coals under the web, dark crust over orange, warm light up.
+THEMES[BELL_LOFT] = { stops: ['#ff9440', '#d4541c', '#6e200c', '#240a04'], rim: '#ffd8a0', crust: 'rgba(20,10,6,.72)', bubble: '#ffb060', heat: '255,120,40', mote: '#ffb060' };
 const HAZARD_THUMB = THEMES.map((theme) => theme.stops[1]);
 // Dec 5 (Adrian: "a grinder!"): William's fight has no molten pit; the grinder bed under the floors is workbench.js's, live (`pit`:
 // no band, no lava light; cool `heat`, so no warm under-light). Area 18 uses it too (Dec 8); the old iron (`WORK_IRON`) only on the old road.

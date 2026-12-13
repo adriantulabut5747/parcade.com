@@ -2,6 +2,12 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 14, **PvP: The Bell Loft, Tether's map** (not a campaign area; noted here with the other maps). **His:** a new PvP map on Greenwood's
+  floors, its theme and owner hero his to pick from my pitches (not a hero with a map, not Dusk or Euan), the boss arenas as the bar,
+  nothing floating, 2.5D; he picked "Tether, The Bell Loft", then "Build it", then had me merge the PR myself. **Mine:** the burnt bell
+  tower, the web on the free row, the bell tolling on knockouts, the coals, pigeons, the light, the sounds, `PVP_LIST` for Random.
+  Checked: sim-test (Greenwood's floors kept, Random reaches all six), stills rendered in node. Needs a Worker deploy for Random.
+
 - Dec 13, **Area 13's Garage: Mech William's hooks for the cables.** **His:** "fix those chains physics, they're so bad and unreal ... just
   use those instead" (Mech William's code and look; he had gone back to his own cables on Dec 10). His cables' rules and art are gone
   (garagerun.js's swing, clockmap.js `CABLES` / `SWING`, garage.js `cableArt` / `drawCables`); the hooks are mechhook.js's and hookart.js's,
