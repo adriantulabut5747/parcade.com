@@ -378,6 +378,18 @@ const SOUNDS = {
   sinkrise: () => (bandSweep(1.1, 0.22, 140, 380, 0, 1.6), tone(50, 70, 1.1, 'sawtooth', 0.04), tone(70, 30, 0.5, 'sine', 0.6, 1.05), noise(0.15, 0.3, 600, 1.05)),
   // Root Lash: wood creaking in the wall and soil trickling; three whip cracks running across with a swish; a thwack on a hit.
   lashcall: () => (tone(180, 140, 0.5, 'sawtooth', 0.05), tone(240, 190, 0.4, 'triangle', 0.04, 0.3), noise(0.8, 0.2, 500, 0.1), [0.2, 0.45, 0.7, 1, 1.25].forEach((d, i) => noise(0.05, 0.1, 1200 + i * 100, d, 'bandpass', 1.5))),
+  // Seedea's kit (Dec 13, mine): the sea drawing back over the stones; a hollow knock in the rock before a blowhole, then its roar; a
+  // breaker building and crashing along the causeway; the Tide Shell's long low call for Spring Tide, the sea's rush, and its ebb.
+  undercall: () => (bandSweep(1.4, 0.22, 900, 300, 0, 0.9), noise(1.2, 0.12, 400, 0.2), [0.3, 0.6, 0.9].forEach((d) => noise(0.05, 0.08, 2600, d, 'bandpass', 2))),
+  undergo: () => (bandSweep(1.1, 0.3, 700, 220, 0, 0.8), tone(90, 60, 0.9, 'sine', 0.12)),
+  blowmark: () => (tone(150, 110, 0.18, 'sine', 0.18), noise(0.12, 0.12, 700, 0.02, 'bandpass', 1.2)),
+  blowgo: () => (noise(0.9, 0.42, 3000, 0, 'highpass', 0.6), tone(110, 50, 0.5, 'sine', 0.3), bandSweep(0.8, 0.25, 400, 2200, 0.05, 0.9)),
+  breakcall: () => (bandSweep(1.4, 0.2, 200, 700, 0, 0.7), tone(70, 95, 1.3, 'sine', 0.1)),
+  breakgo: () => (noise(1.4, 0.4, 900), bandSweep(1.6, 0.3, 1200, 300, 0, 0.8), tone(80, 45, 0.8, 'sine', 0.3)),
+  springcall: () => (swell(147, 2.2, 0.16, 'sawtooth'), swell(220, 2, 0.06, 'triangle', 0.3), noise(2, 0.06, 600, 0.2)),
+  springline: () => (swell(110, 1.4, 0.1, 'sawtooth'), bandSweep(1.2, 0.12, 300, 600, 0.1, 0.9)),
+  springwave: () => (swell(48, 1.8, 0.4), noise(1.8, 0.5, 700), noise(1.6, 0.3, 2600, 0.1, 'bandpass', 0.7), bandSweep(1.4, 0.3, 300, 1200, 0, 0.8)),
+  springend: () => (bandSweep(1.6, 0.25, 1200, 200, 0, 0.8), tone(330, 220, 0.6, 'sine', 0.06, 0.1), tone(440, 330, 0.6, 'sine', 0.04, 0.3)),
   lashgo: () => (noise(0.25, 0.4, 700), [0, 0.1, 0.2].forEach((d) => (noise(0.03, 0.5, 3200, d, 'highpass', 0.7), tone(1400, 300, 0.06, 'triangle', 0.08, d))), bandSweep(1.2, 0.2, 300, 900, 0, 1.4)),
   lashhit: () => (tone(140, 60, 0.18, 'sine', 0.6), noise(0.08, 0.5, 2400, 0, 'bandpass', 1)),
   // The Last Stone: a long low groan rising out of the hall with a rumble under it and pebbles ticking down; each wall a heavy slam; on the

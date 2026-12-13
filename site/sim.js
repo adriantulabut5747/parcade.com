@@ -772,7 +772,9 @@ export const MAPS = [
       { x: 655, y: 345, w: 100 },
       { x: 125, y: 270, w: 110 },
       { x: 725, y: 270, w: 110 },
-      { x: 386, y: 195, w: 188 },
+      // Dec 13: the bridge reaches out to 85 short of each ledge, so the top is a jump away for players and bots (bot.js navFor); at 188 wide
+      // it was 151 off the ledges and 150 over the stack, out of reach.
+      { x: 320, y: 195, w: 320 },
     ],
   },
 ];
