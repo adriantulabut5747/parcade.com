@@ -830,9 +830,37 @@ function backWall(g, q, left, top0, wide, tall) {
     ivy(g, [[ARCH.x + ARCH.r + 10, ARCH.spring - ARCH.r - 10], [ARCH.x + ARCH.r + 26, ARCH.spring - 20]], 62, 30);
     ivy(g, [[R[2][0] - 6, R[2][1]], [R[5][0] - 30, R[5][1] + 20], [R[8][0] - 40, R[8][1] + 60], [R[10][0] - 20, R[10][1] + 90]], 63, 80);
     ivy(g, [[200 + 18, 140], [200 + 30, 230], [200 + 12, 320]], 64, 40);
+    // Round six: the wall in zones, not one blue sheet. Damp moss green low on the left, warm ochre stain round the arch,
+    // a cold violet bloom high on the right, soot climbing from the coals.
+    for (const [x, y, rad, rgb, a] of [
+      [90, 380, 260, '70,120,70', 0.34],
+      [480, 330, 300, '160,110,60', 0.2],
+      [860, 60, 280, '120,90,170', 0.3],
+      [960, 420, 200, '60,110,96', 0.24],
+    ]) {
+      const z = g.createRadialGradient(x, y, 0, x, y, rad);
+      z.addColorStop(0, `rgba(${rgb},${a})`);
+      z.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = z;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    for (let i = 0; i < 9; i++) {
+      const sx = 330 + r() * 340;
+      const top = 120 + r() * 160;
+      g.fillStyle = vgrad(g, top, ARCH.sill + 6, [[0, 'rgba(6,5,8,0)'], [1, `rgba(6,5,8,${0.12 + r() * 0.14})`]]);
+      g.beginPath();
+      g.moveTo(sx, ARCH.sill + 6);
+      g.quadraticCurveTo(sx + 8 + r() * 10, (top + ARCH.sill) / 2, sx + (r() - 0.5) * 30, top);
+      g.lineTo(sx + 14 + r() * 20, ARCH.sill + 6);
+      g.fill();
+    }
     // Night air between us and the far wall: it sits back behind the timbers.
     g.fillStyle = 'rgba(34,44,78,.3)';
     g.fillRect(-200, -300, 1360, FOOT + 500);
+    // Hung on the wall, in front of the haze so their colour carries: Tether's old guild banner, torn, on an iron rod; and on
+    // the right an iron sconce with a guttering candle, the one warm light up high.
+    banner(g, 40, 132, 6, 258, 301);
+    sconce(g, 850, 196);
     g.restore();
   });
 }
@@ -1207,6 +1235,132 @@ function drapes(g) {
 }
 
 // ---------- The bake ----------
+
+// A long cloth banner hanging from a rod pinned into the wall at both ends: deep plum with a gold border and Tether's spool,
+// sagging folds shaded across it, its hem torn to rags and one corner burnt.
+function banner(g, x0, x1, top, bot, seed) {
+  const r = seeded(seed);
+  const w = x1 - x0;
+  const hem = [];
+  for (let x = x0; x <= x1 + 0.1; x += w / 9) hem.push([x, bot - (x === x0 ? 0 : r() * 44) - (x > x0 + w * 0.7 ? 30 : 0)]);
+  const shape = () => {
+    g.beginPath();
+    g.moveTo(x0 + 2, top + 8);
+    g.lineTo(x1 - 2, top + 8);
+    for (let i = hem.length - 1; i >= 0; i--) {
+      const [hx, hy] = hem[i];
+      g.lineTo(hx, hy);
+      if (i) g.lineTo(hx - w / 18, hy - 10 - r() * 16);
+    }
+    g.closePath();
+  };
+  g.save();
+  shape();
+  g.fillStyle = vgrad(g, top, bot, [[0, '#5a2a4e'], [0.6, '#4a2142'], [1, '#2e1530']]);
+  g.fill();
+  g.clip();
+  // Folds: vertical light and dark bands that wander, never ruled.
+  for (let i = 0; i < 5; i++) {
+    const fx = x0 + w * (0.1 + i * 0.2) + (r() - 0.5) * 8;
+    const fold = g.createLinearGradient(fx - 10, 0, fx + 10, 0);
+    fold.addColorStop(0, 'rgba(0,0,0,0)');
+    fold.addColorStop(0.5, i % 2 ? 'rgba(0,0,0,.3)' : 'rgba(230,170,210,.12)');
+    fold.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fold;
+    g.beginPath();
+    g.moveTo(fx - 10, top);
+    g.quadraticCurveTo(fx + 6, (top + bot) / 2, fx - 6, bot);
+    g.lineTo(fx + 14, bot);
+    g.quadraticCurveTo(fx + 18, (top + bot) / 2, fx + 10, top);
+    g.fill();
+  }
+  // Gold border and Tether's spool, a little faded.
+  g.strokeStyle = 'rgba(214,170,80,.75)';
+  g.lineWidth = 3;
+  g.strokeRect(x0 + 7, top + 14, w - 14, bot - top);
+  const cx = (x0 + x1) / 2;
+  const cy = top + 92;
+  g.fillStyle = 'rgba(214,170,80,.8)';
+  g.beginPath();
+  g.ellipse(cx, cy, 20, 26, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = '#4a2142';
+  g.fillRect(cx - 13, cy - 14, 26, 28);
+  g.strokeStyle = 'rgba(214,170,80,.8)';
+  g.lineWidth = 1.6;
+  for (let k = -10; k <= 10; k += 4) {
+    g.beginPath();
+    g.moveTo(cx - 13, cy + k);
+    g.lineTo(cx + 13, cy + k + 2);
+    g.stroke();
+  }
+  // Burnt corner: charred brown into black.
+  const burn = g.createRadialGradient(x1, bot - 20, 0, x1, bot - 20, 46);
+  burn.addColorStop(0, 'rgba(10,6,4,.95)');
+  burn.addColorStop(0.6, 'rgba(60,30,12,.6)');
+  burn.addColorStop(1, 'rgba(60,30,12,0)');
+  g.fillStyle = burn;
+  g.fillRect(x1 - 50, bot - 70, 60, 80);
+  g.restore();
+  shape();
+  g.strokeStyle = '#140c12';
+  g.lineWidth = 1.6;
+  g.stroke();
+  // A few threads hanging from the rags.
+  g.strokeStyle = 'rgba(120,70,100,.7)';
+  g.lineWidth = 0.9;
+  for (const [hx, hy] of hem.slice(1, -1)) {
+    g.beginPath();
+    g.moveTo(hx, hy);
+    g.lineTo(hx + (r() - 0.5) * 6, hy + 6 + r() * 12);
+    g.stroke();
+  }
+  // The rod and its two wall pins.
+  g.fillStyle = '#2a2622';
+  g.fillRect(x0 - 10, top, w + 20, 7);
+  g.fillStyle = 'rgba(200,210,236,.3)';
+  g.fillRect(x0 - 10, top, w + 20, 1.5);
+  for (const px of [x0 - 6, x1 + 6]) {
+    g.fillStyle = '#1a1714';
+    g.beginPath();
+    g.arc(px, top + 3.5, 5, 0, TAU);
+    g.fill();
+  }
+}
+
+// An iron wall sconce: a plate bolted to the stone, a curled arm, a dish with a candle stub and its wax run down.
+function sconce(g, x, y) {
+  g.fillStyle = '#211e1c';
+  g.fillRect(x - 8, y - 6, 16, 40);
+  g.fillStyle = '#0e0c0b';
+  for (const by of [y, y + 26]) {
+    g.beginPath();
+    g.arc(x, by, 2.2, 0, TAU);
+    g.fill();
+  }
+  g.strokeStyle = '#211e1c';
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(x, y + 30);
+  g.quadraticCurveTo(x + 30, y + 34, x + 30, y + 8);
+  g.stroke();
+  g.fillStyle = '#2a2622';
+  g.beginPath();
+  g.ellipse(x + 30, y + 6, 13, 4, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = '#d9cfb4';
+  g.fillRect(x + 25, y - 16, 10, 20);
+  g.fillStyle = 'rgba(80,60,40,.35)';
+  g.fillRect(x + 31, y - 16, 4, 20);
+  g.fillStyle = '#e8dfc4';
+  g.beginPath();
+  g.moveTo(x + 25, y - 2);
+  g.quadraticCurveTo(x + 22, y + 8, x + 24, y + 14);
+  g.lineTo(x + 27, y + 3);
+  g.fill();
+  // Warmth on the stone round it (the flame itself moves, so it's drawn live).
+  glow(g, '255,190,110', x + 30, y - 24, 150, 0.32);
+}
 
 // Ivy along a path of points: a dark stem wandering between them, leaves off it on short stalks, each leaf a few shades of green,
 // lit blue-white by the moon on its upper edge.
@@ -2369,6 +2523,21 @@ export function drawLoftLive(g, view, now) {
   const q = Math.max(1, g.getTransform().a);
   ring(now);
   drawEmbers(g, now, false);
+  // The sconce's candle flame on the far wall, guttering.
+  {
+    const [fx, fy] = P(880, 176, WALL_Z);
+    const k = sOf(WALL_Z);
+    const fl = 1 + 0.18 * Math.sin(now / 90) + 0.1 * Math.sin(now / 37);
+    glow(g, '255,170,90', fx, fy - 6 * k, 22 * k * fl, 0.5);
+    g.fillStyle = '#ffd88a';
+    g.beginPath();
+    g.ellipse(fx + Math.sin(now / 140) * k, fy - 6 * k, 3 * k, 7 * k * fl, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = '#fff4d0';
+    g.beginPath();
+    g.ellipse(fx, fy - 4 * k, 1.4 * k, 3.4 * k, 0, 0, TAU);
+    g.fill();
+  }
   // The bell, swinging from the headstock; the clapper's ball just under the lip, lagging.
   BELL_C ??= bellSprite(q);
   const ang = bellAngle(now);
@@ -2440,6 +2609,9 @@ function bakeLight() {
   // Tether's lamp on the left beam.
   const [lx, ly] = LAMP_AT();
   glow(m, '140,100,50', lx, ly, 120, 1, 90);
+  // The sconce's candle up on the far right wall.
+  const [cx2, cy2] = P(880, 176, WALL_Z);
+  glow(m, '130,96,60', cx2, cy2, 90, 0.9, 80);
   // Dark: the top corners, under the decks' fascias and the beams.
   m.globalCompositeOperation = 'multiply';
   for (const [x, y, r, k] of [[-60, -40, 380, 0.55], [1020, -40, 380, 0.55]]) glow(m, '60,60,80', x, y, r, k, r * 0.8);
@@ -2454,6 +2626,8 @@ function bakeLight() {
   glow(a, '255,140,60', VX, COALS - 10, 120, 0.4, 60);
   glow(a, '255,160,70', lx, ly - 4, 60, 0.5, 46);
   glow(a, '255,190,110', lx, ly - 4, 16, 0.6, 14);
+  glow(a, '255,150,70', cx2, cy2, 50, 0.4, 44);
+  glow(a, '255,200,120', cx2, cy2 - 3, 12, 0.6, 12);
   glow(a, '30,40,60', VX, 220, 140, 0.5, 180);
   // Round three (g10: "shading, lighting"): the coals catch every underside and inner end that faces them, a warm rim along each
   // floor's lower edge, strongest nearest the shaft; the moon's cool rim along the tops of the beams and the headstock.
