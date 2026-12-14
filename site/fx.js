@@ -5810,6 +5810,111 @@ function crocTake(x) {
   const f = x < 480 ? 1 : -1;
   effect(CROC_TAKE_MS, (g, p) => drawCrocTake(g, x, 506, p, performance.now(), f));
 }
+// The Bronze Guard's pieces (Dec 14): the disc cut into wedges along jagged lines, rim pieces bronze and bowl pieces in its colour, each
+// with an ink edge, a lit edge and its own spin. Thrown out from the face, down under gravity, one bounce on the floor (half a body
+// below where it burst), a slide, then they fade. Mine, unseen.
+const SHARD_MS = 1500;
+function guardShatter(x, y, f, col) {
+  const floor = y + PH / 2;
+  const R = 23;
+  const parts = [];
+  const cuts = 7;
+  for (let i = 0; i < cuts; i++) {
+    const a0 = (i / cuts) * Math.PI * 2 + rand(-0.12, 0.12);
+    const a1 = ((i + 1) / cuts) * Math.PI * 2 + rand(-0.12, 0.12);
+    const mid = (a0 + a1) / 2;
+    // The rim's arc piece and the bowl's wedge inside it, each its own shard.
+    for (const rim of [true, false]) {
+      const r0 = rim ? R * 0.8 : R * rand(0.05, 0.2);
+      const r1 = rim ? R : R * 0.8;
+      const pts = [];
+      const steps = rim ? 4 : 3;
+      for (let k = 0; k <= steps; k++) {
+        const a = a0 + ((a1 - a0) * k) / steps;
+        pts.push([Math.cos(a) * r1, Math.sin(a) * r1]);
+      }
+      // The torn inner edge, jagged.
+      for (let k = steps; k >= 0; k--) {
+        const a = a0 + ((a1 - a0) * k) / steps;
+        const rr = r0 + (k % 2 ? rand(-2, 2.5) : 0);
+        pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+      }
+      const cx = pts.reduce((m, q) => m + q[0], 0) / pts.length;
+      const cy = pts.reduce((m, q) => m + q[1], 0) / pts.length;
+      const out = rim ? rand(3.2, 5.2) : rand(1.8, 3.6);
+      parts.push({
+        pts: pts.map(([px, py]) => [px - cx, py - cy]),
+        x0: x + cx,
+        y0: y + cy,
+        // Out from the middle, more to his side of the face (the hit came at it), up a little.
+        vx: Math.cos(mid) * out + f * rand(0.6, 2),
+        vy: Math.sin(mid) * out - rand(2.5, 4.5),
+        spin: rand(-0.22, 0.22),
+        a: rand(-0.3, 0.3),
+        fill: rim ? '#c88a40' : col,
+        dark: rim ? '#6a3c14' : darken(col),
+        rim,
+      });
+    }
+  }
+  effect(SHARD_MS, (g, p) => {
+    const steps = Math.round((p * SHARD_MS) / 16.7);
+    for (const s of parts) {
+      let px = s.x0;
+      let py = s.y0;
+      let vx = s.vx;
+      let vy = s.vy;
+      let a = s.a;
+      let spin = s.spin;
+      let bounced = 0;
+      for (let k = 0; k < steps; k++) {
+        vy += 0.42;
+        px += vx;
+        py += vy;
+        a += spin;
+        if (py > floor) {
+          py = floor;
+          if (bounced++ < 1) {
+            vy = -vy * 0.32;
+            vx *= 0.6;
+            spin *= 0.5;
+          } else {
+            vy = 0;
+            vx *= 0.8;
+            spin *= 0.7;
+          }
+        }
+      }
+      g.save();
+      g.globalAlpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+      g.translate(px, py);
+      g.rotate(a);
+      g.beginPath();
+      s.pts.forEach(([qx, qy], i) => (i ? g.lineTo(qx, qy) : g.moveTo(qx, qy)));
+      g.closePath();
+      const gr = g.createLinearGradient(-6, -6, 6, 6);
+      gr.addColorStop(0, s.rim ? '#fff0b8' : s.fill);
+      gr.addColorStop(0.45, s.fill);
+      gr.addColorStop(1, s.dark);
+      g.fillStyle = gr;
+      g.fill();
+      g.strokeStyle = INK;
+      g.lineWidth = 1.4;
+      g.lineJoin = 'miter';
+      g.stroke();
+      // Its lit edge, turning with it.
+      g.strokeStyle = 'rgba(255,240,200,.55)';
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(s.pts[0][0], s.pts[0][1]);
+      g.lineTo(s.pts[1][0], s.pts[1][1]);
+      g.stroke();
+      g.restore();
+    }
+  });
+}
+const darken = (hex) => (/^#[0-9a-f]{6}$/i.test(hex) ? '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.5).toString(16).padStart(2, '0')).join('') : hex);
+
 function effect(dur, draw) {
   effects.push({ start: performance.now(), dur, draw });
 }
@@ -6477,6 +6582,32 @@ export function trigger(f) {
     const sx = x - f.f * 26;
     burst(sx, y, 9, 5, ['#e0a85a', '#ffe1a0', CREAM], 2.4, 14, 0.12, -f.f);
     inkRing(sx, y, 6, 20, '#e0a85a', 180, 1.6);
+  } else if (f.k === 'guardcrack') {
+    // The guard gives (Dec 14): a dull split in the bronze, flakes of its paint and a few chips off its face, a small kick.
+    play('guardcrack');
+    const col = f.c || '#a8242a';
+    burst(x, y, f.st > 1 ? 12 : 8, 4.5, [col, '#c48a46', '#5a3210', col], 2.6, 22, 0.16, -f.f);
+    burst(x, y, 5, 3, ['#ffe1a0', CREAM], 1.6, 10, 0.05);
+    inkRing(x, y, 8, f.st > 1 ? 30 : 22, '#e0a85a', 220, 1.4);
+    addShake(f.st > 1 ? 3 : 2);
+  } else if (f.k === 'guardbreak') {
+    // It goes (Dec 14, "on 0 it will disappear"): a white flash on its face, then it bursts into its pieces, rim bronze and painted bowl,
+    // tumbling out and down, bouncing once on the floor and lying a moment before they fade; sparks, dust, a ring, a kick.
+    play('guardbreak');
+    guardShatter(x, y, f.f, f.c || '#a8242a');
+    burst(x, y, 16, 7, ['#ffe1a0', '#ff9a2e', CREAM], 2.4, 16, 0.1);
+    // A little dust, thin, low, so he is still seen through it.
+    for (let i = 0; i < 4; i++) bit(x + rand(-10, 10), y + rand(0, 14), rand(-1.2, 1.2), rand(-1, -0.2), i % 2 ? '#6a5c4c' : '#8a7a66', rand(4, 7), rand(16, 26), -0.01, 'smoke');
+    inkRing(x, y, 10, 48, '#e0a85a', 320, 1.2);
+    effect(110, (g, p) => {
+      g.globalAlpha = (1 - p) * 0.85;
+      g.fillStyle = '#fff4d8';
+      g.beginPath();
+      g.ellipse(x, y, 20 * (1 + p * 0.4), 24 * (1 + p * 0.4), 0, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 1;
+    });
+    addShake(6);
   } else if (f.k === 'glance') {
     // A round glancing back off the bronze: a hot spark spray thrown back the way it came.
     play('ricochet');

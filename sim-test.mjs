@@ -63,6 +63,10 @@ import {
   GUARD_STEPS,
   GUARD_PACE,
   GLANCE_K,
+  GUARD_SHOTS,
+  GUARD_CRACKED,
+  GUARD_BROKEN,
+  guardStage,
   GUARD_SLAM,
   HANDLER,
   HOOK_STUN,
@@ -1007,10 +1011,11 @@ onMain(b, 600);
 assert.equal(press(a) & DID.GUARD, DID.GUARD);
 assert.equal(a.gd, GUARD_STEPS - 1);
 assert.equal(a.cd, SKILL_CD[AQUILLES] - 1);
-s.bullets.push({ id: 951, x: 370, y: a.y - 18, vx: 18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
+a.f = 1;
+s.bullets.push({ id: 951, x: 430, y: a.y - 18, vx: -18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
 run(s, 2);
 assert.ok(Math.abs(a.vx) < 1, `guard stops the bullet, got ${a.vx}`);
-assert.equal(s.bullets.length, 0);
+s.bullets = [];
 onMain(b, a.x + 20);
 run(s, 1);
 assert.ok(b.vx > 15 && b.vx < 25, `touching her throws you back, but no harder than a pistol, got ${b.vx}`);
@@ -1050,7 +1055,51 @@ run(s, 20);
 assert.ok(b.vx > 3, `it can hit the shooter, got ${b.vx}`);
 s.bullets.push({ id: 953, x: 350, y: a.y - 18, vx: 18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
 run(s, 4);
-assert.equal(s.bullets.length, 0, 'from behind it is only stopped');
+assert.equal(s.bullets.length, 0);
+assert.ok(a.vx > 10, `Dec 14: from behind it lands in full, got ${a.vx}`);
+// Dec 14 (Adrian): GUARD_SHOTS rounds into its face break it, damaged at GUARD_CRACKED left, about to go at GUARD_BROKEN, gone at none.
+[s, a, b] = match(AQUILLES, SNIPER);
+onMain(a, 400);
+onMain(b, 900);
+a.f = 1;
+a.gd = GUARD_STEPS;
+a.gk = 0;
+const stages = [];
+for (let i = 0; i < GUARD_SHOTS; i++) {
+  s.bullets.push({ id: 960 + i, x: 440, y: a.y - 18, vx: -18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
+  run(s, 2);
+  s.bullets = [];
+  stages.push(guardStage(a));
+}
+assert.equal(a.gd, 0, 'the sixth round breaks it');
+assert.deepEqual(stages.slice(0, -1), [0, 1, 1, 2, 2], `damaged at ${GUARD_CRACKED} left, broken at ${GUARD_BROKEN}`);
+s.bullets.push({ id: 970, x: 440, y: a.y - 18, vx: -18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
+run(s, 2);
+assert.ok(a.vx < -10, `gone, the next round lands, got ${a.vx}`);
+// A shotgun's pellets wear it less each, a skill into its face costs it nothing.
+[s, a, b] = match(AQUILLES, SNIPER);
+onMain(a, 400);
+a.f = 1;
+a.gd = GUARD_STEPS;
+a.gk = 0;
+s.bullets.push({ id: 971, x: 440, y: a.y - 18, vx: -18, vy: 0, o: 1, t: 5, k: 17, g: SHOTGUN });
+run(s, 2);
+assert.ok(Math.abs(a.gk - 0.4) < 1e-9, `a pellet is 0.4 of a shot, got ${a.gk}`);
+s.waves.push({ id: 972, x: 440, y: a.y - PH / 2, vx: -13, t: 30, o: 1, hit: [] });
+run(s, 3);
+assert.equal(a.bl, 0, 'a skill into its face is stopped');
+assert.ok(Math.abs(a.gk - 0.4) < 1e-9, 'and costs it nothing');
+// Its face only: a wave from behind blinds him, and touching his back throws nobody.
+s.waves.push({ id: 973, x: 360, y: a.y - PH / 2, vx: 13, t: 30, o: 1, hit: [] });
+run(s, 3);
+assert.ok(a.bl > 0, 'from behind a skill lands');
+[s, a, b] = match(AQUILLES, SNIPER);
+onMain(a, 400);
+a.f = 1;
+a.gd = GUARD_STEPS;
+onMain(b, 380);
+run(s, 1);
+assert.ok(Math.abs(b.vx) < 1, `nobody thrown off his back, got ${b.vx}`);
 // Braced, he walks at GUARD_PACE.
 [s, a] = match(AQUILLES, SNIPER);
 onMain(a, 400);
@@ -3140,8 +3189,9 @@ run(s, 15);
 assert.equal(a.mk, 1);
 b.gd = 100;
 run(s, 1, skill(0));
-assert.equal(b.hk, 0, 'the guard stopped the stun');
-assert.ok(Math.abs(a.x - b.x) < 40, 'but he still arrived');
+// Dec 14: he lands behind, where the guard doesn't cover, so the stun lands.
+assert.ok(b.hk > 0, 'the guard is front only, the stun from behind lands');
+assert.ok(Math.abs(a.x - b.x) < 40, 'he arrived');
 // A guard stops the knife itself, so no mark.
 [s, a, b] = match(DEXTAR, AQUILLES);
 onMain(a, 300);

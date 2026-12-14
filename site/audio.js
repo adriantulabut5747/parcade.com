@@ -1758,6 +1758,15 @@ Object.assign(SOUNDS, {
   },
   // The Bronze Guard (Dec 12, mine): a round stopped on the bronze, a dull knock and a short low ring; the shield slammed down, a heavy
   // thud into the floor, the bronze ringing over it, grit.
+  // The Bronze Guard giving (Dec 14, mine, unheard): a dull dead clank with a split in it. And breaking: a heavy crack, a low thud, the
+  // pieces ringing down onto the floor.
+  guardcrack: () => (tone(900, 560, 0.14, 'triangle', 0.18), tone(170, 80, 0.12, 'sine', 0.22), noise(0.07, 0.32, 2600, 0, 'bandpass', 1.4)),
+  guardbreak: () => {
+    noise(0.3, 0.55, 2200, 0, 'bandpass', 0.7);
+    tone(140, 48, 0.32, 'sine', 0.4);
+    tone(720, 380, 0.2, 'triangle', 0.16);
+    [0.12, 0.2, 0.31, 0.44, 0.6].forEach((d, i) => tone(1900 + i * 260, 1700 + i * 220, 0.07, 'triangle', 0.07, d));
+  },
   bronze: () => {
     const f = pitch(1150, 1350);
     tone(150, 70, 0.08, 'sine', 0.16);

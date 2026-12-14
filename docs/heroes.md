@@ -267,6 +267,18 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   thinner. Every shape, colour, sound and number mine, unseen. /rate (herosheet.html `?h=7`, beside Rods, Mae, Kalpe): 8; what keeps it
   under 9: the cuirass hides behind the gun arm at play size, a red team's shield matches the cloak, a modern pistol on a hoplite (his
   call), others carrying the gear still get the shield over their gun.
+  - **The nerf (Dec 14; Adrian: "his shield only works where he is facing, not all around, casting skills in front of him still immunes
+    it"; "make it 6, six shots, 4 is damaged, 2 is broken, and 0 is gone"; "good animation that his shield is breakable"):** sim.js
+    `guardFaces`: the guard stops only what comes at its face (blocked() takes the way a thing travels; a trap, snare or gill is
+    judged by which side of him it is), so from behind rounds, shoves, skills, the vacuum and Dextar's blink land, and the touch
+    shove works off its face only. `GUARD_SHOTS` 6 rounds into its face break it (`gk`, weighted like the mech's armour: pistol 1,
+    pellet 0.4, minigun 0.5, flame 0.1, a beam 1); `guardStage` damaged at `GUARD_CRACKED` 4 left, about to go at `GUARD_BROKEN` 2.
+    Mine, unseen: the timer still ends it as before, a skill into its face is stopped and costs it nothing, a broken shield stays off
+    his back until the skill is ready, bots go round behind a raised guard (bot.js `shielded`). Looks (mine): aquilles.js
+    `aspisWear` (dents with the paint chipped to bronze, grooved cracks with a lit lip; then soot, a split right across with both
+    broken faces, a piece out of the rim), the shield jolts back at each round (client.js `guardHitAt`), fx.js `guardcrack` (flakes,
+    chips, a ring) and `guardbreak` (a flash, the shield in 14 shaded pieces that tumble, bounce once on the floor and fade; sparks,
+    dust), sounds `guardcrack`, `guardbreak`. HUD chip: shots left and seconds.
 
 - **Tether and Cassio (Dec 12; Adrian: "do the rest, Thether and Casio next", same brief as Dextar and Shifter: full reconstruction,
   /rate each part; his picks: Tether stays the spider climber with Zip Line, Cassio stays the biker with Road King, both on the shared

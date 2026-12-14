@@ -20,7 +20,7 @@ import { seedeaBody, stampSeedea } from './seedea.js';
 import { sprinterBody, stampSprinter } from './sprinter.js';
 import { stampTether, tetherBody } from './tether.js';
 import { cassioBody, drawBike, stampCassio } from './cassio.js';
-import { aquillesBody, stampAquilles, aspis } from './aquilles.js';
+import { aquillesBody, stampAquilles, aspis, aspisWear } from './aquilles.js';
 import { stampVi, viBody } from './vi.js';
 import { rimeBody, stampRime } from './rime.js';
 import { euanBody, stampEuan } from './euan.js';
@@ -1271,7 +1271,12 @@ const heavySprite = () =>
   });
 
 // The Bronze Guard: the shield comes off the back and up in front, painted in the holder's colour (aquilles.js `aspis`).
-const guardSprite = (color) => sprite(`guard|${color}`, [-2, -50, 54, 54], (g) => aspis(g, 25, -23, 23, color));
+const guardSprite = (color, wear = 0) =>
+  sprite(`guard|${color}|${wear}`, [-2, -50, 54, 54], (g) => {
+    aspis(g, 25, -23, 23, color);
+    // Worn by the rounds it has taken (Dec 14).
+    aspisWear(g, 25, -23, 23, wear);
+  });
 
 // Mae's wagasa, open in the ground or folded. One picture for every side (it carries no team colour).
 export const brollySprite = (color, open) => sprite(`brolly|${open ? 1 : 0}`, open ? [-46, -84, 92, 90] : [-8, -61, 16, 66], (g) => drawBrolly(g, color, open));
@@ -1328,12 +1333,14 @@ const smoothstep = (t) => t * t * (3 - 2 * t);
 function guardUp(g, o) {
   if (!o.guard) return;
   const e = o.cast?.g === AQUILLES ? smoothstep(clamp(o.cast.u / 0.45, 0, 1)) : 1;
-  if (e >= 1) return stamp(g, guardSprite(o.color));
+  const pic = guardSprite(o.color, o.gw || 0);
+  const jolt = o.gj > 0 ? o.gj : 0;
+  if (e >= 1) return stamp(g, pic, -jolt * 2.2, jolt * 0.6);
   g.save();
   g.translate(0, -30);
   g.rotate(-(1 - e) * 2.7);
   g.globalAlpha *= 0.4 + 0.6 * e;
-  stamp(g, guardSprite(o.color), 0, 30);
+  stamp(g, pic, 0, 30);
   g.restore();
 }
 
@@ -1455,10 +1462,12 @@ export function stampHero(g, o) {
     heldGun(g, o, gun, -17 - AIM_LIFT + fr.bob, true);
     g.restore();
   }
-  // The guard's ring: braced all round (Dec 12, bronze and thinner, the shield itself says the rest).
+  // The guard's ring (Dec 12, bronze and thinner, the shield itself says the rest). Dec 14, the nerf: it covers his front only, so the
+  // ring is an arc round his front, his back open.
   if (o.guard) {
+    const at = (o.f ?? 1) < 0 ? Math.PI : 0;
     g.beginPath();
-    g.arc(o.x, o.y - 26, 38, 0, Math.PI * 2);
+    g.arc(o.x, o.y - 26, 38, at - 1.15, at + 1.15);
     g.strokeStyle = INK;
     g.lineWidth = 3.6;
     g.stroke();

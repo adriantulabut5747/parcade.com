@@ -140,6 +140,146 @@ export function aspis(g, x, y, r, col, sx = 1) {
   g.restore();
 }
 
+// The guard worn down (Dec 14, the nerf: Adrian, "4 is damaged, 2 is broken, and 0 is gone"). Drawn over aspis at the same centre and
+// size, on its own canvas (it cuts the shield away where a piece is gone), and only inside the shield. stage 1: three dents, the paint
+// chipped round them to the bronze, hairline cracks out of them, a nick in the rim. stage 2: all that and more, soot, a fracture right
+// across with its two broken faces showing, and a piece out of the rim. Light from the upper right, as aspis's. Every shape is mine.
+const WEAR_DENTS = [[0.35, -0.15, 0.11], [-0.15, 0.42, 0.09], [0.5, 0.3, 0.07]];
+const WEAR_DENTS2 = [[-0.5, 0.05, 0.1], [0.08, -0.56, 0.08], [-0.22, -0.02, 0.07]];
+const WEAR_CRACKS = [
+  [[0.35, -0.15], [0.41, -0.3], [0.49, -0.37], [0.55, -0.52], [0.63, -0.6]],
+  [[0.35, -0.15], [0.25, -0.09], [0.19, 0.02], [0.07, 0.05]],
+  [[-0.15, 0.42], [-0.23, 0.5], [-0.27, 0.62], [-0.36, 0.71]],
+  [[0.5, 0.3], [0.58, 0.4], [0.62, 0.53]],
+  [[-0.15, 0.42], [-0.04, 0.46], [0.04, 0.56]],
+];
+const WEAR_CRACKS2 = [
+  [[-0.5, 0.05], [-0.62, -0.06], [-0.7, -0.2], [-0.82, -0.26]],
+  [[0.08, -0.56], [-0.02, -0.66], [-0.06, -0.8]],
+  [[-0.22, -0.02], [-0.3, 0.12], [-0.46, 0.2], [-0.52, 0.34]],
+  [[0.28, 0.34], [0.16, 0.42], [0.08, 0.38]],
+];
+// The fracture, rim to rim, a little jagged and never straight.
+const WEAR_SPLIT = [[-0.62, -0.7], [-0.5, -0.56], [-0.42, -0.5], [-0.33, -0.32], [-0.2, -0.24], [-0.1, -0.12], [0.05, 0.04], [0.1, 0.18], [0.21, 0.26], [0.28, 0.34], [0.33, 0.47], [0.43, 0.58], [0.47, 0.73], [0.56, 0.86]];
+// The piece out of the rim, upper right: its torn edge (inside to the cut) then round outside the shield.
+const WEAR_GONE = [[1.3, -0.75], [0.72, -0.75], [0.6, -0.6], [0.64, -0.47], [0.54, -0.36], [0.63, -0.24], [0.58, -0.1], [0.7, -0.02], [0.82, 0.1], [1.3, 0.16]];
+const jagPath = (g, pts, r, dx = 0, dy = 0) => {
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x * r + dx, y * r + dy) : g.moveTo(x * r + dx, y * r + dy)));
+};
+function wearCrack(g, pts, r, w) {
+  g.lineJoin = 'miter';
+  g.lineCap = 'round';
+  // The groove, then its lower lip catching the light, then the dark hairline down its middle.
+  jagPath(g, pts, r);
+  g.strokeStyle = 'rgba(46,22,6,.6)';
+  g.lineWidth = r * 0.045 * w;
+  g.stroke();
+  jagPath(g, pts, r, r * 0.022, r * 0.026);
+  g.strokeStyle = 'rgba(255,226,170,.4)';
+  g.lineWidth = r * 0.016 * w;
+  g.stroke();
+  jagPath(g, pts, r);
+  g.strokeStyle = 'rgba(14,8,4,.9)';
+  g.lineWidth = r * 0.016 * w;
+  g.stroke();
+}
+function wearDent(g, x, y, s, r) {
+  x *= r;
+  y *= r;
+  s *= r;
+  // The paint chipped off round it, down to dull bronze, in a ragged patch.
+  g.beginPath();
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + x * 0.07;
+    const k = 1.3 + 0.3 * Math.sin(i * 2.3 + y * 0.11);
+    i ? g.lineTo(x + Math.cos(a) * s * k, y + Math.sin(a) * s * k * 0.9) : g.moveTo(x + Math.cos(a) * s * k, y + Math.sin(a) * s * k * 0.9);
+  }
+  g.closePath();
+  g.fillStyle = grad(g, x - s, y - s, x + s, y + s, 'rgba(196,138,70,.85)', 'rgba(120,76,32,.85)');
+  g.fill();
+  g.strokeStyle = 'rgba(40,18,4,.35)';
+  g.lineWidth = r * 0.012;
+  g.stroke();
+  // The crater: its upper right wall in shadow (it faces away from the light), its lower left lip lit.
+  ell(g, 'rgba(50,24,6,.45)', x, y, s, s * 0.9);
+  ell(g, 'rgba(20,8,2,.45)', x + s * 0.22, y - s * 0.2, s * 0.6, s * 0.52);
+  g.strokeStyle = 'rgba(255,238,196,.65)';
+  g.lineWidth = r * 0.018;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.arc(x, y, s * 1.02, Math.PI * 0.55, Math.PI * 1.05);
+  g.stroke();
+}
+export function aspisWear(g, x, y, r, stage) {
+  if (!(stage > 0)) return;
+  g.save();
+  g.translate(x, y);
+  g.globalCompositeOperation = 'source-atop';
+  if (stage > 1) {
+    // Soot and wear over the whole face, heaviest at the middle where it took most.
+    const s = g.createRadialGradient(r * 0.1, r * 0.05, r * 0.05, 0, 0, r * 1.05);
+    s.addColorStop(0, 'rgba(24,12,4,.34)');
+    s.addColorStop(1, 'rgba(24,12,4,.05)');
+    g.fillStyle = s;
+    g.fillRect(-r * 1.1, -r * 1.1, r * 2.2, r * 2.2);
+  }
+  // A nick in the rim, low on the left: bright bare metal in a dark notch.
+  ell(g, 'rgba(30,14,4,.8)', -r * 0.66, r * 0.58, r * 0.09, r * 0.05, -0.75);
+  ell(g, 'rgba(255,236,190,.7)', -r * 0.69, r * 0.55, r * 0.05, r * 0.02, -0.75);
+  for (const [dx, dy, ds] of WEAR_DENTS) wearDent(g, dx, dy, ds, r);
+  if (stage > 1) for (const [dx, dy, ds] of WEAR_DENTS2) wearDent(g, dx, dy, ds, r);
+  for (const c of WEAR_CRACKS) wearCrack(g, c, r, stage > 1 ? 1.25 : 0.8);
+  if (stage > 1) {
+    for (const c of WEAR_CRACKS2) wearCrack(g, c, r, 1);
+    // The fracture: a dark gap, its far face lit bronze on one side and its near face in shadow on the other, so it reads as split through.
+    g.lineJoin = 'miter';
+    jagPath(g, WEAR_SPLIT, r);
+    g.strokeStyle = 'rgba(10,6,3,.92)';
+    g.lineWidth = r * 0.09;
+    g.stroke();
+    jagPath(g, WEAR_SPLIT, r, r * 0.04, r * 0.03);
+    g.strokeStyle = 'rgba(190,130,62,.8)';
+    g.lineWidth = r * 0.022;
+    g.stroke();
+    jagPath(g, WEAR_SPLIT, r, -r * 0.04, -r * 0.03);
+    g.strokeStyle = 'rgba(40,20,6,.7)';
+    g.lineWidth = r * 0.03;
+    g.stroke();
+    // The piece out of the rim: cut away, then its torn edge shows the metal's thickness, lit along the top.
+    // (In device pixels: the cut is made with no transform set, which every canvas does the same.)
+    const m = g.getTransform();
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000';
+    g.beginPath();
+    for (const [i, [px, py]] of WEAR_GONE.entries()) {
+      const qx = px * r;
+      const qy = py * r;
+      g[i ? 'lineTo' : 'moveTo'](m.a * qx + m.c * qy + m.e, m.b * qx + m.d * qy + m.f);
+    }
+    g.closePath();
+    g.fill();
+    g.restore();
+    g.globalCompositeOperation = 'source-atop';
+    const edge = WEAR_GONE.slice(1, -1);
+    jagPath(g, edge, r);
+    g.strokeStyle = '#8a5622';
+    g.lineWidth = r * 0.12;
+    g.stroke();
+    jagPath(g, edge, r, -r * 0.03, r * 0.01);
+    g.strokeStyle = 'rgba(255,228,170,.75)';
+    g.lineWidth = r * 0.03;
+    g.stroke();
+    jagPath(g, edge, r);
+    g.strokeStyle = INK;
+    g.lineWidth = r * 0.06;
+    g.stroke();
+  }
+  g.restore();
+}
+
 // ---------- The spear ----------
 // Across his back in the torso's frame: the butt spike low behind, the leaf blade high over the far shoulder.
 function spear(g) {
@@ -563,15 +703,17 @@ const sway = swayer(
 // The raised shield, baked once per colour (no gradients per frame), drawn at heroes.js guardSprite's place and size.
 const SHIELDS = new Map();
 const SH_K = 3;
-function shieldPic(col) {
-  let c = SHIELDS.get(col);
+function shieldPic(col, wear = 0) {
+  const key = `${col}|${wear}`;
+  let c = SHIELDS.get(key);
   if (!c) {
     c = document.createElement('canvas');
     c.width = c.height = 50 * SH_K;
     const h = c.getContext('2d');
     h.scale(SH_K, SH_K);
     aspis(h, 25, 25, 23, col);
-    SHIELDS.set(col, c);
+    aspisWear(h, 25, 25, 23, wear);
+    SHIELDS.set(key, c);
   }
   return c;
 }
@@ -588,7 +730,10 @@ function raisedShield(g, r, o, dx) {
     g.translate(0, 30);
     g.globalAlpha *= 0.4 + 0.6 * e;
   }
-  g.drawImage(shieldPic(o.color), 0, -48, 50, 50);
+  // Struck (Dec 14): a small jolt back at each round into it, as it gives.
+  const jolt = o.gj > 0 ? o.gj : 0;
+  g.translate(-jolt * 2.2, jolt * 0.6);
+  g.drawImage(shieldPic(o.color, o.gw || 0), 0, -48, 50, 50);
   g.restore();
 }
 const smoothstep = (t) => t * t * (3 - 2 * t);
