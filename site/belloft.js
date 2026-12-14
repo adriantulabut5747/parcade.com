@@ -1668,6 +1668,67 @@ function crate(g, q, x0, x1, y0, y1, zf, zb, seed, o = {}) {
       t.fillStyle = '#1c1612';
       for (const [nx, ny] of [[fx + 3, 3], [fx + fw - 5, 3], [fx + 3, h - 5], [fx + fw - 5, h - 5]]) t.fillRect(nx, ny, 1.6, 1.6);
     }
+    // Round eleven: crates that have been used: knots in the boards, one board split with dark showing through, scuffed pale
+    // corners, a soot kiss, and on the plain one a paper shipping tag tacked on, its corner curling.
+    for (let i = 0; i < 4; i++) {
+      const kx = S + r() * (w - 2 * S);
+      const ky = 10 + r() * (h - 20);
+      t.fillStyle = 'rgba(48,30,14,.55)';
+      t.beginPath();
+      t.ellipse(kx, ky, 2.6 + r() * 2, 1.6 + r(), 0, 0, TAU);
+      t.fill();
+      t.strokeStyle = 'rgba(48,30,14,.3)';
+      t.lineWidth = 0.6;
+      t.beginPath();
+      t.ellipse(kx, ky, 6 + r() * 3, 3 + r(), 0, 0, TAU);
+      t.stroke();
+    }
+    {
+      const cy = 9 + r() * (h - 24);
+      const cx0 = S + 10 + r() * (w - 2 * S) * 0.3;
+      t.strokeStyle = '#140d07';
+      t.lineWidth = 1.6;
+      t.beginPath();
+      t.moveTo(cx0, cy);
+      for (let x = cx0; x < cx0 + 34; x += 6) t.lineTo(x, cy + (r() - 0.5) * 2.4);
+      t.stroke();
+    }
+    t.fillStyle = 'rgba(230,206,160,.16)';
+    for (const [cx, cy] of [[S + 2, 2], [w - S - 10, 2], [S + 2, h - 10]]) t.fillRect(cx, cy, 8 + r() * 4, 7);
+    const soot = t.createRadialGradient(w - S - 6, h, 0, w - S - 6, h, h * 0.8);
+    soot.addColorStop(0, 'rgba(14,9,6,.45)');
+    soot.addColorStop(1, 'rgba(14,9,6,0)');
+    t.fillStyle = soot;
+    t.fillRect(0, 0, w, h);
+    if (!o.mark) {
+      const tx = S + (w - 2 * S) * 0.26;
+      const ty = h * 0.3;
+      t.save();
+      t.translate(tx, ty);
+      t.rotate(-0.08);
+      t.fillStyle = '#c9b98e';
+      t.beginPath();
+      t.moveTo(0, 0);
+      t.lineTo(30, 0);
+      t.lineTo(30, 17);
+      t.quadraticCurveTo(26, 22, 22, 20);
+      t.lineTo(0, 20);
+      t.closePath();
+      t.fill();
+      t.fillStyle = 'rgba(90,70,40,.35)';
+      t.fillRect(0, 14, 30, 6);
+      t.strokeStyle = 'rgba(60,40,20,.7)';
+      t.lineWidth = 0.9;
+      for (const ly of [6, 10, 14]) {
+        t.beginPath();
+        t.moveTo(4, ly);
+        t.lineTo(26 - (ly === 14 ? 8 : 0), ly);
+        t.stroke();
+      }
+      t.fillStyle = '#1c1612';
+      t.fillRect(13.5, 1.5, 2, 2);
+      t.restore();
+    }
     // The mark: a spool and a thread, Tether's, painted quick and worn.
     if (o.mark) {
       const mx = S + (w - 2 * S) * 0.62;
