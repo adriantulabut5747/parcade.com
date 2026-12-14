@@ -219,6 +219,16 @@ function drawCloth(g, cols, fill, opts = {}) {
       g.fill();
       void b;
     }
+    if (opts.rim) {
+      // A rim of light down the back edge, so a dark cloth still reads against a dark ground.
+      const c = cols[0];
+      g.strokeStyle = opts.rim;
+      g.lineWidth = 1.3 * u;
+      g.beginPath();
+      g.moveTo(c[0][0], c[0][1]);
+      for (let i = 1; i < c.length; i++) g.lineTo(c[i][0], c[i][1]);
+      g.stroke();
+    }
   });
 }
 
@@ -439,11 +449,11 @@ const hipPt = (P, r, x, y) => add(r.hip, rot(x, y, P.lean));
 // THE DON. Black on black, one oxblood and a little gold; the fedora low enough to put his eyes in its shadow, the overcoat worn over the
 // shoulders, sleeves empty. References: 1930s gangster silhouettes (wide snap brim, square padded shoulders, the coat on the shoulders).
 // ==================================================================================================================================
-const FELT = { crown: '#141418', brim: '#111114', band: '#3a0d15', edge: '#c9a04a' };
-const SILK = { face: '#121216', fold: 'rgba(190,196,222,.22)', thread: 'rgba(214,170,78,.6)' };
-const DOUBLE = { near: '#16161b', far: '#0e0e12', pin: 'rgba(150,150,172,.2)', lapel: '#1e1e25', satin: 'rgba(200,206,232,.2)', shirt: '#0a0a0c', tie: '#5c0f19', gold: '#d4a548' };
-const PIN = { near: '#17171c', far: '#0f0f13', pin: 'rgba(150,150,172,.22)', spat: '#24242a', spatD: '#1a1a1f', shoe: '#0c0c0e' };
-const COAT = { near: '#121216', far: '#0c0c0f', lining: '#5a0f1a', liningD: '#3c0912', collar: '#1d1b20', curl: 'rgba(160,150,170,.28)' };
+const FELT = { crown: '#24242c', brim: '#1d1d24', band: '#6a1824', edge: '#c9a04a' };
+const SILK = { face: '#202027', fold: 'rgba(190,196,222,.26)', thread: 'rgba(214,170,78,.7)' };
+const DOUBLE = { near: '#2b2b34', far: '#1e1e25', pin: 'rgba(180,180,205,.4)', lapel: '#363641', satin: 'rgba(200,206,232,.28)', shirt: '#121214', tie: '#7e1824', gold: '#d4a548' };
+const PIN = { near: '#2b2b34', far: '#1e1e25', pin: 'rgba(180,180,205,.4)', spat: '#3c3c45', spatD: '#2b2b32', shoe: '#111113' };
+const COAT = { near: '#202027', far: '#16161c', lining: '#7e1824', liningD: '#561019', collar: '#2e2c33', curl: 'rgba(170,160,180,.34)' };
 
 // The Undertaker Fedora: black felt, a deep teardrop crown, a wide brim snapped down at the front so the eyes sit in its shadow, an
 // oxblood band edged in gold. Head frame, facing +x.
@@ -759,7 +769,7 @@ function overcoatLive(g, P, r) {
     const amp = 0.06 + 0.2 * st.sp;
     // The back edge flares out more than the front, and more the faster he goes.
     const cols = clothCols(ks, lens, (j) => a + (1 - j) * (0.2 + 0.3 * st.sp), 5, st.ph, amp);
-    drawCloth(h, cols, COAT.near, { u, lining: COAT.lining, liningW: 3.2 * u });
+    drawCloth(h, cols, COAT.near, { u, lining: COAT.lining, liningW: 3.2 * u, rim: 'rgba(196,200,222,.5)' });
     // Where it lifts, the lining shows: a red wedge along the back edge, growing with speed.
     if (st.sp > 0.08) {
       const c = cols[0];
@@ -780,10 +790,10 @@ function overcoatLive(g, P, r) {
 // great shoulder plate, the long blade across his back with its red cord on the wind. References: samurai armour (kasa, menpo, sode,
 // kote, hakama, kyahan, waraji), Ghost of Tsushima's concept art (a dark muted palette, cloth and armour mixed, cords that catch wind).
 // ==================================================================================================================================
-const HAORI = { near: '#18161a', far: '#100f12', red: '#7d1418', redL: '#a3261f', under: '#5c1015', plate: '#1e1d22', plateL: '#34333a', lace: '#9c1f1f', gold: '#b8903c' };
-const KASA = { top: '#17161a', under: '#0c0b0d', straw: 'rgba(190,170,120,.16)', cord: '#a3261f' };
-const IRON = { face: '#1c1b20', light: '#3a3940', tooth: '#e8e0c8', mouth: '#5a0c10', bristle: '#c9c3b4', rim: 'rgba(200,205,220,.32)' };
-const HAKAMA = { near: '#232227', far: '#18171b', pleat: 'rgba(0,0,0,.5)', wrap: '#2e2d33', wrapL: 'rgba(200,200,210,.18)', tabi: '#111013', straw: '#8f7a4e' };
+const HAORI = { near: '#27242a', far: '#1b191d', red: '#8a171c', redL: '#b02a22', under: '#6a1218', plate: '#2e2d34', plateL: '#4c4b53', lace: '#a82222', gold: '#c49a40' };
+const KASA = { top: '#25232a', under: '#121114', straw: 'rgba(200,180,130,.24)', cord: '#b02a22' };
+const IRON = { face: '#2b2a31', light: '#4c4b53', tooth: '#e8e0c8', mouth: '#6a0e12', bristle: '#c9c3b4', rim: 'rgba(210,215,230,.4)' };
+const HAKAMA = { near: '#36353c', far: '#27262c', pleat: 'rgba(0,0,0,.45)', wrap: '#48474f', wrapL: 'rgba(210,210,220,.24)', tabi: '#18171a', straw: '#9c8656' };
 
 // The Split Kasa: a wide flat cone of black-lacquered straw, low over the eyes; a notch cut out of its back edge by a blade, the straw
 // frayed there; a crimson cord under the jaw.
@@ -1173,11 +1183,11 @@ function nodachiLive(g, P, r) {
 // out behind him, a gun belt, chaps with conchos, spurs that ring. Dust brown on black, bone and silver; no gold but the brass in the belt.
 // References: spaghetti-western silhouettes (the duster's cape and split back, the flat-crowned hat), western concept sheets.
 // ==================================================================================================================================
-const HAT = { felt: '#16130f', brim: '#120f0c', band: '#2b2018', silver: '#c9ccd2', hole: '#d9c9a0' };
+const HAT = { felt: '#2b231a', brim: '#231c15', band: '#4c3626', silver: '#d4d7dd', hole: '#d9c9a0' };
 const RAG = { cloth: '#5e1a17', dot: 'rgba(232,220,196,.7)', fold: 'rgba(0,0,0,.55)' };
-const DUSTER = { coat: '#3b3027', far: '#29211b', dust: 'rgba(196,170,128,.16)', shirt: '#2e2620', vest: '#121012', button: '#b9bcc4', belt: '#3a281a', brass: '#c79a3c', bone: '#e6dcc2' };
-const CHAPS = { leg: '#141215', far: '#0e0d10', leather: '#3a2618', leatherD: '#291a10', silver: '#c9ccd2', boot: '#1b1410', bootL: '#3a2a1e' };
-const ROLL = { a: '#4a1a18', b: '#1d1414', strap: '#2b1d12', rope: '#8f7148', can: '#5d5850', canD: '#3c3934' };
+const DUSTER = { coat: '#5c4a37', far: '#443629', dust: 'rgba(210,184,140,.2)', shirt: '#4a3a2c', vest: '#201b1d', button: '#c4c7ce', belt: '#5c3e25', brass: '#d4a444', bone: '#e6dcc2' };
+const CHAPS = { leg: '#26242b', far: '#1b191e', leather: '#6e4629', leatherD: '#4e311b', silver: '#d4d7dd', boot: '#30231a', bootL: '#5c4432' };
+const ROLL = { a: '#702824', b: '#30231f', strap: '#4c3521', rope: '#a08055', can: '#6e6960', canD: '#4a4640' };
 
 // Dead Man's Brim: a flat-brimmed black hat, the crown creased down the middle, a band of silver conchos, a bullet hole through the crown.
 function deadMansBrim(g, rx, ry, s) {
@@ -1422,7 +1432,7 @@ function dusterLive(g, P, r) {
     const back = clothCols(ks.slice(0, 2), lens.slice(0, 2), (j) => a + (1 - j * 0.5) * flare, 5, st.ph, amp);
     const front = clothCols(ks.slice(2), lens.slice(2), (j) => a + (0.3 - j * 0.2) * flare, 5, st.ph + 0.8, amp * 0.8);
     for (const cols of [front, back]) {
-      drawCloth(h, cols, cols === back ? DUSTER.coat : DUSTER.far, { u, lining: 'rgba(196,170,128,.35)', liningW: 2 * u });
+      drawCloth(h, cols, cols === back ? DUSTER.coat : DUSTER.far, { u, lining: 'rgba(196,170,128,.35)', liningW: 2 * u, rim: cols === back ? 'rgba(228,204,156,.42)' : null });
     }
   }, 58, 6.5);
 }
@@ -1541,11 +1551,11 @@ function trailLive(g, P, r) {
 // parang. Swamp black, olive and mud, bone and one gold eye. References: jungle hunter and predator concept work (a beast's skull as a
 // helm, layered rags breaking the outline).
 // ==================================================================================================================================
-const CROC = { hide: '#1a231a', hideD: '#121811', scale: 'rgba(150,175,105,.13)', tooth: '#e6dcc0', gum: '#4a1814', eye: '#e0a93a', ridge: '#2c3a28' };
-const VEIL = { cloth: '#2a2419', mud: 'rgba(90,70,40,.5)', strips: ['#2b3320', '#3d3a24', '#1d2118', '#4a3d27', '#30381f'] };
-const MANTLE = { near: '#232a1c', far: '#181d14', wrap: '#3a3a28', wrapL: 'rgba(210,200,160,.14)', strips: ['#33402a', '#4a4630', '#262e1d', '#57472d', '#3c4a2a', '#1d2318'], rope: '#7a6644', bone: '#e2d7bb' };
-const SWAMP = { near: '#262e20', far: '#1a2016', mud: '#3a2e1d', mudL: 'rgba(120,95,60,.45)', band: '#3d3a27', boot: '#16130e' };
-const HIDE = { a: '#25321f', b: '#1a2416', scale: 'rgba(170,190,120,.22)', blade: '#2b2a26', grip: '#5a3c22', cord: '#8a7046' };
+const CROC = { hide: '#2d3c29', hideD: '#1f2a1d', scale: 'rgba(170,195,120,.2)', tooth: '#e6dcc0', gum: '#5a1c16', eye: '#e8b03a', ridge: '#425638' };
+const VEIL = { cloth: '#40382a', mud: 'rgba(100,80,48,.5)', strips: ['#3c4630', '#55503a', '#2c3324', '#64543a', '#424e2c'] };
+const MANTLE = { near: '#37422c', far: '#283020', wrap: '#59573c', wrapL: 'rgba(220,210,170,.2)', strips: ['#4e5f3c', '#6e6646', '#3b4631', '#7c6842', '#57693d', '#2f3725'], rope: '#8f7850', bone: '#e2d7bb' };
+const SWAMP = { near: '#3b4631', far: '#2b3323', mud: '#5c4832', mudL: 'rgba(140,112,72,.5)', band: '#5c5739', boot: '#261e15' };
+const HIDE = { a: '#394b2f', b: '#283623', scale: 'rgba(180,200,130,.26)', blade: '#3a3934', grip: '#6a4628', cord: '#9a7f52' };
 
 // The Croc Jaw: a crocodile's head as a helm. Its hide over his skull, its upper jaw jutting over his brow with a row of teeth hanging
 // just above his eyes, the beast's own gold slit eye on top, a ridge of scutes down the back.
