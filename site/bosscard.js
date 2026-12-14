@@ -7,14 +7,18 @@ import { drawHero, getWear, setWear } from './heroes.js';
 import { GROUNDED, drawGrounded, drawPoster, groundedState, posterTop } from './poster.js';
 import { mechPortrait } from './mech.js';
 import { LIST, listNo } from './scene.js';
+import { drawVesperStill } from './vesperart.js';
 
-const STAGE = { [TRAPPER]: 'sun', [POACHER]: 'pit', [BOURBON]: 'hall' };
+// Vesper (the event below the shop, Dec 15) is no hero: her end card asks for her by this key, and stands her before her rose window at night.
+export const VESPER_CARD = 'vesper';
+const STAGE = { [TRAPPER]: 'sun', [POACHER]: 'pit', [BOURBON]: 'hall', [VESPER_CARD]: 'rose' };
 // The figure's box, as the mockup sizes it: [PC width, PC height, phone width, phone height], STRUCK's height on him (%), and whether the
 // picture is turned to face into the card (Ken's stance faces away from it).
 const SIZE = {
   [TRAPPER]: [430, 630, 250, 262, 60, true],
   [POACHER]: [430, 552, 258, 262, 76, false],
   [BOURBON]: [490, 520, 262, 258, 66, false],
+  [VESPER_CARD]: [440, 540, 256, 262, 58, false],
 };
 const STAND_IN = [380, 540, 236, 262, 52, false];
 
@@ -48,7 +52,7 @@ export function fillBossCard(card, hero, { dead = false, mech = false, color = '
   if (stage.dataset.kind !== kind) {
     stage.dataset.kind = kind;
     stage.className = `bc-stage ${kind}`;
-    stage.innerHTML = `${kind === 'pit' ? '<i class="shafts"></i><i class="flick"></i>' : kind === 'hall' ? '<i class="beam"></i>' : kind === 'sun' ? '<i class="rays"></i>' : ''}${motes()}<i class="sweep"></i><i class="foot"></i><i class="edge"></i>`;
+    stage.innerHTML = `${kind === 'pit' ? '<i class="shafts"></i><i class="flick"></i>' : kind === 'hall' ? '<i class="beam"></i>' : kind === 'rose' ? '<i class="rose"></i>' : kind === 'sun' ? '<i class="rays"></i>' : ''}${motes()}<i class="sweep"></i><i class="foot"></i><i class="edge"></i>`;
   }
   card.classList.toggle('dead', dead);
   const pose = card.querySelector('.bc-pose');
@@ -107,6 +111,13 @@ export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = fa
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   if (mech) return mechPortrait(g, color);
+  if (hero === VESPER_CARD) {
+    // Her hovering still (vesperart.js) spans about 82 wide (her wings trail left) and 94 tall, from her antennae to her hem; sized with
+    // room to spare on the right so her near wing stays inside the stage's slanted cut.
+    const scale = Math.min((c.height * 0.95) / 94, c.width / 100);
+    drawVesperStill(g, c.width / 2 + 10 * scale, c.height * 0.985 - 13 * scale, scale);
+    return;
+  }
   const top = !stand && posterTop(hero);
   const feet = c.height * 0.985;
   if (top) {
