@@ -57,9 +57,14 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   nodachi's red cord, the canteen); portraits draw them at rest (`behind`). The spur rowels spin as he runs.
 - All five of the Don gives him a gold signet; all five of the Stalker, a croc-tooth necklace.
 - A chest with a set (`cloth: [...]`, `name`) gives all five and shows one card (client.js).
-- Tiles: `tools/clothes/pieces.mjs` draws each piece alone with the game's own code (wardrobe.js `drawPiece`), `tools/clothes/sets.py` lights
-  it with relief.py. A quicker way than bake.py's hand-modelled tiles, and side-on as he wears them; any one can be replaced by a bake.py
-  function later. Try-on pages: the Don https://claude.ai/artifact/HD1Zq5fy3Y1192NV4Lc1kV, the Ronin
+- Tiles: hand-modelled in relief like bake.py's, front-on as objects, in `tools/clothes/sets.py` (`python tools/clothes/sets.py [outDir]
+  [cap1 ...]`; needs numpy, scipy, Pillow). Colours are wardrobe.js's palettes: change one there, change it here. (Dec 15 second round, for
+  wg003's ask that the tiles match the originals' hand-made look; the first round's side-on lit game drawings are gone, and with them
+  wardrobe.js `drawPiece` and sniper.js `restRig`.)
+- Dec 15, readability round (mine): every set checked at fight size on dark, light and night ground; the blacks lifted to charcoal, the
+  Outlaw's leather warmed, the Stalker's olive lightened, and a thin rim light down the back edge of the Don's cape and the duster's tail
+  (wardrobe.js `drawCloth` `rim`).
+- Try-on pages: the Don https://claude.ai/artifact/HD1Zq5fy3Y1192NV4Lc1kV, the Ronin
   https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg.
 
 ## The screen

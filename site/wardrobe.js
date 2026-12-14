@@ -377,52 +377,10 @@ export function under(g, P, r, at, head) {
   }
 }
 
-// One piece on its own, as an object, for its tile (tools/clothes/sets.mjs): drawn on his standing rig with nothing of him showing.
-// cap and mask in the head frame, the rest in the body frame (feet at 0). torsoPath: sniper.js's.
-export function drawPiece(g, slot, i, P, r, torsoPath) {
-  const was = { ...W };
-  for (const k of Object.keys(W)) W[k] = 0;
-  W[slot] = i;
-  STILL = 0.45;
-  try {
-    if (slot === 'cap') wearCap(g, O.headRx, O.headRy, 1);
-    else if (slot === 'mask') wearMask(g, O.headRx, O.headRy, 1);
-    else if (slot === 'back') {
-      behind(g, P, r, 0, false);
-      back(g, P, r, 0, false);
-      g.save();
-      g.translate(r.hip[0], r.hip[1]);
-      g.rotate(P.lean);
-      torsoTop(g, P, 0);
-      g.restore();
-    } else if (slot === 'bot') {
-      for (const k of [1, 0]) leg(g, r.hips[k], r.legs[k], P.feet[k].ang || 0, k === 0, P, 0);
-      hipsOver(g, P, r);
-    } else if (slot === 'top') {
-      behind(g, P, r, 0, false);
-      sleeve(g, r.fS, r.farArm, false);
-      g.save();
-      g.translate(r.hip[0], r.hip[1]);
-      g.rotate(P.lean);
-      torsoUnder(g, P, 0, false);
-      inked(g, torsoFill(), () => torsoPath(g), 1.6);
-      clipTo(g, () => torsoPath(g), () => torsoIn(g, P, 0));
-      torsoFront(g, P, 0, false);
-      torsoTop(g, P, 0);
-      g.restore();
-      sleeve(g, r.nS, r.nearArm, true);
-    }
-  } finally {
-    Object.assign(W, was);
-    STILL = 0;
-  }
-}
 // A part that swings: in a fight, the spring at its anchor (feet frame, drawn there); at rest, straight down in the body frame.
 // paint(g, p, a, st, u): p the anchor and a the angle in the frame drawn in, st the spring (or a still one), u body units per unit.
-// How far the long parts lift when nothing swings them: 0 in play, a little for a tile so the cape shows its lining.
-let STILL = 0;
 function hung(g, key, anchor, heavy, paint, kk, dd) {
-  if (!A) return paint(g, anchor, PI / 2 + 0.12, { ph: 0, sp: STILL, av: 0 }, 1);
+  if (!A) return paint(g, anchor, PI / 2 + 0.12, { ph: 0, sp: 0, av: 0 }, 1);
   const k = feet(g, anchor);
   const st = swing(key, k, heavy, kk, dd);
   const u = A.s / Math.abs(A.my);
@@ -433,7 +391,7 @@ function hung(g, key, anchor, heavy, paint, kk, dd) {
 }
 // The same for a part with several anchors (a hem): pts in the body frame, all on one spring at pts[0].
 function hungMany(g, key, pts, heavy, paint, kk, dd) {
-  if (!A) return paint(g, pts, PI / 2 + 0.1, { ph: 0, sp: STILL, av: 0 }, 1);
+  if (!A) return paint(g, pts, PI / 2 + 0.1, { ph: 0, sp: 0, av: 0 }, 1);
   const ks = pts.map((p) => feet(g, p));
   const st = swing(key, ks[0], heavy, kk, dd);
   const u = A.s / Math.abs(A.my);
