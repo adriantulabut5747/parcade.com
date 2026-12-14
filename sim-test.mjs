@@ -1106,6 +1106,13 @@ onMain(a, 400);
 a.gd = GUARD_STEPS;
 for (let i = 0; i < 40; i++) movePlayer(a, KEY.RIGHT);
 assert.ok(Math.abs(a.vx - MAX_RUN * GUARD_PACE) < 0.01, `guard pace, got ${a.vx}`);
+// Dec 14 revamp: its time running out whole tells the client (it swings back onto his back, fx.js `guardoff`).
+[s, a] = match(AQUILLES, SNIPER);
+onMain(a, 400);
+a.gd = 1;
+a.gk = 2;
+run(s, 1);
+assert.ok(s.fx.some((f) => f.k === 'guardoff' && f.id === a.id), 'the timer ending it whole sends guardoff');
 
 // Illusionist: 2 clones for 5 s, on a 20 s cooldown. Any hit removes one, and they don't hurt or collect anything.
 [s, a, b] = match(ILLUSIONIST, SNIPER);

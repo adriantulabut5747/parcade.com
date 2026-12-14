@@ -20,7 +20,7 @@ import { seedeaBody, stampSeedea } from './seedea.js';
 import { sprinterBody, stampSprinter } from './sprinter.js';
 import { stampTether, tetherBody } from './tether.js';
 import { cassioBody, drawBike, stampCassio } from './cassio.js';
-import { aquillesBody, stampAquilles, aspis, aspisWear } from './aquilles.js';
+import { aquillesBody, stampAquilles, aspis, aspisWear, GUARD_SX, GUARD_DEPTH } from './aquilles.js';
 import { stampVi, viBody } from './vi.js';
 import { rimeBody, stampRime } from './rime.js';
 import { euanBody, stampEuan } from './euan.js';
@@ -1273,9 +1273,9 @@ const heavySprite = () =>
 // The Bronze Guard: the shield comes off the back and up in front, painted in the holder's colour (aquilles.js `aspis`).
 const guardSprite = (color, wear = 0) =>
   sprite(`guard|${color}|${wear}`, [-2, -50, 54, 54], (g) => {
-    aspis(g, 25, -23, 23, color);
+    aspis(g, 25, -23, 23, color, GUARD_SX, GUARD_DEPTH);
     // Worn by the rounds it has taken (Dec 14).
-    aspisWear(g, 25, -23, 23, wear);
+    aspisWear(g, 25, -23, 23, wear, GUARD_SX);
   });
 
 // Mae's wagasa, open in the ground or folded. One picture for every side (it carries no team colour).
@@ -1462,19 +1462,7 @@ export function stampHero(g, o) {
     heldGun(g, o, gun, -17 - AIM_LIFT + fr.bob, true);
     g.restore();
   }
-  // The guard's ring (Dec 12, bronze and thinner, the shield itself says the rest). Dec 14, the nerf: it covers his front only, so the
-  // ring is an arc round his front, his back open.
-  if (o.guard) {
-    const at = (o.f ?? 1) < 0 ? Math.PI : 0;
-    g.beginPath();
-    g.arc(o.x, o.y - 26, 38, at - 1.15, at + 1.15);
-    g.strokeStyle = INK;
-    g.lineWidth = 3.6;
-    g.stroke();
-    g.strokeStyle = '#e0a85a';
-    g.lineWidth = 1.6;
-    g.stroke();
-  }
+  // The guard's ring is gone (Dec 14, Adrian: the thin curved line round it looked bad); the shield itself shows which way it faces.
   if (o.shield > 0) {
     // Dec 14: a shell of six plates (the crate's claim locks them in), a light along its top, cracked once it's taken a hit. Mine.
     const r = o.giant ? 56 : o.small ? 18 : 34;

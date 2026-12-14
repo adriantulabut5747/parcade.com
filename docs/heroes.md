@@ -279,6 +279,20 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
     broken faces, a piece out of the rim), the shield jolts back at each round (client.js `guardHitAt`), fx.js `guardcrack` (flakes,
     chips, a ring) and `guardbreak` (a flash, the shield in 14 shaded pieces that tumble, bounce once on the floor and fade; sparks,
     dust), sounds `guardcrack`, `guardbreak`. HUD chip: shots left and seconds.
+  - **The revamp (Dec 14, later; Adrian: "Fix the shield itself, that curve figure thingy line is bad, upgrade all of this hero and
+    revamp everything, textures, effects, sfx /rate it too"):** Adrian's call: the thin curved arc round the raised guard is gone
+    (heroes.js). Mine, unseen: aquilles.js `aspis` redrawn (a beaten bronze rim rolled like a lip, hammer marks, 14 domed rivets, its
+    catch-lights; a domed painted bowl with a soft sheen and the rim's shadow inside its lip, paint worn thin at the edge; a bevelled
+    bronze Λ casting onto the paint), raised turned a little to him (`GUARD_SX` 0.86) with the rim's thickness showing on his side
+    (`GUARD_DEPTH`); `aspisWear` marks are pushed-in dimples with flaked paint, one fine crack at 4 left; the pteruges are soft
+    stitched leather tongues (square strips with studs read as a cartridge belt); the helm beaten, with patina in its hollows and a
+    soft polish; the crest's horsehair in partings and lit strands; the hair a deeper gold with a blunt tip. fx.js: every guard ring
+    replaced by light (`guardGlint`) and soft rolling dust (`guardDust`); the shatter's pieces are solid plates showing their broken
+    edge, with small chips, lying flat on a shadow once down; new `guardoff` (sim.js pushes it when the timer ends the guard whole: a
+    glint as it goes back on his back). audio.js: the guard's sounds are struck plates (`plateHit`): `bronze`, `shieldslam`,
+    `guardcrack`, `guardbreak` (its pieces striking the floor), new `guardoff`. /rate (node stills of the game's own drawing, no
+    browser here): 6.5 before, 7.5 after; what keeps it under 9: the bowl's pieces read flat mid-air, the crest still combed, the
+    cuirass hidden by the gun arm at play size, sounds unheard.
 
 - **Tether and Cassio (Dec 12; Adrian: "do the rest, Thether and Casio next", same brief as Dextar and Shifter: full reconstruction,
   /rate each part; his picks: Tether stays the spider climber with Zip Line, Cassio stays the biker with Road King, both on the shared

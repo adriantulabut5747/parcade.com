@@ -4860,7 +4860,10 @@ export function step(s, keysOf) {
     // Vesper (the event) is placed by her kit (vesper.js), and fires from it.
     if (p.vq) continue;
     const { x, y } = p;
+    const gd0 = p.gd;
     act(s, p, movePlayer(p, keysOf(p.id), s.walls, s.falls), x, y);
+    // The Bronze Guard's time ran out with shots left (Dec 14 revamp): it swings back onto his back, a glint and the strap (fx.js).
+    if (gd0 === 1 && !(p.gd > 0) && guardLeft(p) > 1e-9) s.fx.push({ k: 'guardoff', id: p.id, x: p.x - p.f * 8, y: p.y - bodySize(p).h * 0.55, f: p.f });
   }
   moveBullets(s, playing);
   moveNets(s, playing);

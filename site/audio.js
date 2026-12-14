@@ -118,6 +118,11 @@ function noise(dur, vol = 0.1, cutoff = 1800, delay = 0, kind = 'lowpass', q = 0
   src.start(t, Math.random() * 0.8, dur);
 }
 
+// A struck bronze plate (Dec 14, the Bronze Guard's revamp): partials spread apart as a real plate's are, the low ones ringing longest.
+function plateHit(f0, dur, vol, delay = 0) {
+  for (const [m, k, d] of [[1, 1, 1], [1.58, 0.55, 0.7], [2.31, 0.38, 0.5], [3.12, 0.22, 0.34], [4.27, 0.12, 0.2]]) tone(f0 * m, f0 * m * 0.995, dur * d, 'sine', vol * k, delay);
+}
+
 // Noise through a band that slides from f0 to f1, swelling in and dying away: grinding and rushing air (Bourbon's shift, Dec 6).
 function bandSweep(dur, vol, f0, f1, delay = 0, q = 1) {
   const src = ac.createBufferSource();
@@ -1757,30 +1762,35 @@ Object.assign(SOUNDS, {
     noise(0.03, 0.18, 4200, 0, 'highpass');
   },
   // The Bronze Guard (Dec 12, mine): a round stopped on the bronze, a dull knock and a short low ring; the shield slammed down, a heavy
-  // thud into the floor, the bronze ringing over it, grit.
-  // The Bronze Guard giving (Dec 14, mine, unheard): a dull dead clank with a split in it. And breaking: a heavy crack, a low thud, the
-  // pieces ringing down onto the floor.
-  guardcrack: () => (tone(900, 560, 0.14, 'triangle', 0.18), tone(170, 80, 0.12, 'sine', 0.22), noise(0.07, 0.32, 2600, 0, 'bandpass', 1.4)),
+  // thud into the floor, the bronze ringing over it, grit. Revamp (Dec 14, Adrian: "revamp everything ... sfx"; mine, unheard): every
+  // bronze sound is a struck plate now (`plateHit`, partials apart like a real one, the low ones longest), not one tone.
+  // A round stopped on it: a knock, a tick, a short dull ring.
+  bronze: () => (tone(160, 70, 0.07, 'sine', 0.18), noise(0.025, 0.16, 3400, 0, 'bandpass', 1.2), plateHit(pitch(620, 700), 0.45, 0.045)),
+  // Slammed down: a heavy thud into the floor, the plate ringing long over it, grit kicked up.
+  shieldslam: () => (
+    tone(110, 40, 0.32, 'sine', 0.45),
+    noise(0.14, 0.36, 380, 0, 'lowpass'),
+    plateHit(420, 1.1, 0.05, 0.01),
+    noise(0.22, 0.07, 2400, 0.05, 'bandpass', 1.1)
+  ),
+  // It gives (Dec 14): a sharp crack, a dead short clank (the plate no longer rings), a tearing hiss.
+  guardcrack: () => (
+    noise(0.05, 0.34, 3000, 0, 'highpass'),
+    tone(150, 70, 0.12, 'sine', 0.22),
+    plateHit(pitch(540, 600), 0.22, 0.06),
+    noise(0.12, 0.12, 1800, 0.03, 'bandpass', 2.5)
+  ),
+  // It breaks: a snap, a low boom, the plate's last ring beating as it dies, then its pieces striking the floor one after another.
   guardbreak: () => {
-    noise(0.3, 0.55, 2200, 0, 'bandpass', 0.7);
-    tone(140, 48, 0.32, 'sine', 0.4);
-    tone(720, 380, 0.2, 'triangle', 0.16);
-    [0.12, 0.2, 0.31, 0.44, 0.6].forEach((d, i) => tone(1900 + i * 260, 1700 + i * 220, 0.07, 'triangle', 0.07, d));
+    noise(0.06, 0.5, 3200, 0, 'highpass');
+    tone(130, 42, 0.4, 'sine', 0.45);
+    noise(0.3, 0.4, 1600, 0, 'bandpass', 0.8);
+    plateHit(480, 0.5, 0.05, 0.01);
+    tone(497, 470, 0.45, 'sine', 0.03, 0.01);
+    [0.32, 0.37, 0.45, 0.52, 0.61, 0.72].forEach((d, i) => (plateHit(pitch(1300, 2400), 0.14, 0.02 - i * 0.002, d), noise(0.015, 0.05, 4000, d, 'highpass')));
   },
-  bronze: () => {
-    const f = pitch(1150, 1350);
-    tone(150, 70, 0.08, 'sine', 0.16);
-    tone(f, f * 0.97, 0.38, 'triangle', 0.05);
-    tone(f * 2.76, f * 2.7, 0.22, 'sine', 0.02);
-    noise(0.04, 0.12, 5200, 0, 'highpass');
-  },
-  shieldslam: () => {
-    tone(120, 42, 0.28, 'sine', 0.42);
-    noise(0.12, 0.34, 420, 0, 'lowpass');
-    tone(880, 860, 0.7, 'triangle', 0.07, 0.02);
-    tone(2430, 2400, 0.45, 'sine', 0.025, 0.02);
-    noise(0.18, 0.08, 2600, 0.04, 'bandpass', 1.2);
-  },
+  // Its time runs out whole (Dec 14 revamp): swung back onto his back, the strap's creak and a soft clank.
+  guardoff: () => (noise(0.18, 0.06, 900, 0, 'bandpass', 1.5), tone(90, 70, 0.08, 'sine', 0.1, 0.12), plateHit(700, 0.3, 0.025, 0.12)),
   // The rifle close up: the bolt lifted and drawn back, one round pressed in, the bolt run home and locked.
   boltup: () => (click(0, 0.42), tone(900, 700, 0.03, 'square', 0.04)),
   boltback: () => (noise(0.14, 0.2, 3000, 0, 'bandpass', 2), click(0.12, 0.45)),
