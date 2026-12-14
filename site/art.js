@@ -15633,9 +15633,10 @@ THEMES[MOSS_HALL] = { pit: true, stops: ['#26302e', '#141c1b', '#080c0c', '#0204
 THEMES[KILL_PIT] = { pit: true, stops: ['#8a7254', '#4e3c2a', '#2a1e14', '#0e0a06'], rim: '#d8c8a8', crust: 'rgba(220,200,160,.1)', bubble: '#a08a6a', heat: '120,100,70', mote: '#e8e0b0' };
 // Area 1's brute (Nov 26): his bridge is Area 1's road, over its night cloud sea.
 THEMES[BRUTE_MAP] = SUMMIT_THEME;
-// Seedea's Tide Steps (Dec 13), by name: the open sea at moonrise under the causeway, a slow swell, moonlight on its rim, pale motes.
+// Seedea's Tide Steps (Dec 13), by name: the open sea under the causeway, a slow swell. Dec 14 (Claude, after Adrian said the
+// moonrise art didn't fit the game): retuned to the new sunset bake, slate-blue water, a warm sunlit rim, gold motes.
 const TIDE_MAP = MAPS.findIndex((m) => m.name === 'The Tide Steps');
-THEMES[TIDE_MAP] = { calm: 0.8, stops: ['#3f8a92', '#1f5562', '#0c2a36', '#041219'], rim: '#dff2f0', crust: 'rgba(230,245,240,.12)', bubble: '#a8d8dc', heat: '90,150,170', mote: '#f4ecc8' };
+THEMES[TIDE_MAP] = { calm: 0.8, stops: ['#3a6076', '#24465a', '#132c3a', '#071620'], rim: '#ffd7a6', crust: 'rgba(255,214,170,.12)', bubble: '#e8c9a6', heat: '246,170,120', mote: '#ffe2a8' };
 // Vesper's Rose Window (Dec 14): no lava or water under it, only the night over the city (rosewindow.js draws all of it).
 THEMES[ROSE_WINDOW] = { pit: true, stops: ['#1e2731', '#111820', '#090c12', '#040506'], rim: '#e9dcc0', crust: 'rgba(233,220,192,.06)', bubble: '#8d8577', heat: '110,110,120', mote: '#e9dcc0' };
 
