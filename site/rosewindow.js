@@ -908,6 +908,230 @@ function well(g) {
   g.fillRect(cx - 3, cy - 18, 2, 18);
 }
 
+// ---------- Props at the fight's level (Dec 15): scenery only, none of them a floor, each one hers. Candle stands the lure's light comes
+// from, the rose window's broken glass, moth-eaten banners of her court hanging from the sills, silk cocoons under the gargoyle ledges,
+// votive candles left on the sills. All stand at the back of their floor or hang behind it, clear of every ledge's top and lip, the
+// light bridges' lanes and the gargoyles' mouths. Shapes mine.
+const PROP_Z = DZ - 3;
+// Candles on an iron stand: where each flame is, for the bake's light after the stone light.
+function standCandles(x) {
+  const r = seeded(Math.round(x) * 7 + 11);
+  return [-11, -5.5, 0, 5.5, 11].map((dx) => ({ dx, h: 6 + r() * 9 }));
+}
+function candleStand(g, x, y) {
+  const [bx, by] = P(x, y, PROP_Z);
+  const top = by - 30;
+  g.fillStyle = '#16181a';
+  // Three splayed feet, the stem, a collar, the tray.
+  for (const dx of [-9, 0, 9]) {
+    g.beginPath();
+    g.moveTo(bx + dx * 0.2, by - 8);
+    g.lineTo(bx + dx, by);
+    g.lineTo(bx + dx + (dx < 0 ? 2 : dx > 0 ? -2 : 1.5), by);
+    g.lineTo(bx + dx * 0.2 + 1.5, by - 8);
+    g.fill();
+  }
+  g.fillRect(bx - 1.2, top, 2.4, by - top - 4);
+  g.fillRect(bx - 3, by - 10, 6, 3);
+  g.fillRect(bx - 15, top - 1, 30, 2.5);
+  g.fillStyle = '#2a2c2e';
+  g.fillRect(bx - 15, top - 1, 30, 0.8);
+  // The candles, wax run down over the tray's edge.
+  for (const c of standCandles(x)) {
+    g.fillStyle = '#d9ccad';
+    g.fillRect(bx + c.dx - 1.8, top - 1 - c.h, 3.6, c.h);
+    g.fillStyle = 'rgba(255,248,226,.5)';
+    g.fillRect(bx + c.dx - 1.8, top - 1 - c.h, 1.1, c.h);
+    g.fillStyle = '#cfc2a2';
+    g.fillRect(bx + c.dx - 0.6, top + 1.5, 1.4, 2 + (c.h % 3));
+    g.fillStyle = '#1a1612';
+    g.fillRect(bx + c.dx - 0.3, top - 3 - c.h, 0.8, 2);
+  }
+}
+function candleFlames(g, x, y, now = 0) {
+  const [bx, by] = P(x, y, PROP_Z);
+  const top = by - 30;
+  for (const c of standCandles(x)) {
+    const fx = bx + c.dx;
+    const fy = top - 3 - c.h;
+    g.fillStyle = 'rgba(255,214,150,.9)';
+    g.beginPath();
+    g.ellipse(fx, fy - 2, 1.4, 3, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(255,248,226,.95)';
+    g.beginPath();
+    g.ellipse(fx, fy - 1.4, 0.7, 1.5, 0, 0, TAU);
+    g.fill();
+  }
+  light(g, '255,196,128', bx, top - 12, 46, 0.2, 60);
+  glow(g, '255,206,150', bx, top - 10, 18, 0.25);
+}
+// Broken glass from her window, lying at the back of an eave: cream, amber and smoke panes, a bent length of lead came.
+function shardPile(x) {
+  const r = seeded(Math.round(x) * 13 + 5);
+  return Array.from({ length: 9 }, () => ({
+    dx: (r() - 0.5) * 40,
+    z: PROP_Z - r() * 12,
+    w: 4 + r() * 8,
+    h: 3 + r() * 6,
+    a: r() * TAU,
+    c: ['#cdbf98', '#b98d4c', '#6d6a62', '#e2d6b6', '#8f6a3a'][Math.floor(r() * 5)],
+  }));
+}
+function shards(g, x, y) {
+  const [cx, cy] = P(x - 12, y, PROP_Z - 4);
+  g.strokeStyle = '#17191b';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(cx - 10, cy);
+  g.quadraticCurveTo(cx, cy - 7, cx + 12, cy - 2);
+  g.stroke();
+  for (const s of shardPile(x)) {
+    const [px, py] = P(x + s.dx, y, s.z);
+    g.fillStyle = s.c;
+    g.beginPath();
+    g.moveTo(px + Math.cos(s.a) * s.w, py - 0.5 + Math.sin(s.a) * s.h * 0.4);
+    g.lineTo(px + Math.cos(s.a + 2.2) * s.w * 0.7, py - s.h);
+    g.lineTo(px + Math.cos(s.a + 4.1) * s.w, py + 0.5);
+    g.closePath();
+    g.fill();
+  }
+}
+function shardGlints(g, x, y) {
+  for (const s of shardPile(x)) {
+    if (s.c === '#6d6a62') continue;
+    const [px, py] = P(x + s.dx, y, s.z);
+    g.fillStyle = 'rgba(255,240,206,.55)';
+    g.fillRect(px - 0.6, py - s.h * 0.6, 1.4, 1.2);
+  }
+  const [cx, cy] = P(x, y, PROP_Z);
+  light(g, '255,210,150', cx, cy - 2, 22, 0.08, 30);
+}
+// A banner of her court, black with a gold moth, eaten through, hanging on a rod from under a sill's outer end, against the wall.
+let bannerC = null;
+function bannerSprite() {
+  if (bannerC) return bannerC;
+  const W = 26;
+  const H = 56;
+  const c = canvas(W * 2, H * 2);
+  const g = c.getContext('2d');
+  g.scale(2, 2);
+  const r = seeded(4471);
+  // The cloth, ragged at the foot.
+  g.fillStyle = '#1b1a1c';
+  g.beginPath();
+  g.moveTo(2, 2);
+  g.lineTo(W - 2, 2);
+  let u = W - 2;
+  g.lineTo(u, H - 10);
+  while (u > 2) {
+    const nu = Math.max(2, u - 3 - r() * 4);
+    g.lineTo((u + nu) / 2, H - 4 - r() * 8);
+    g.lineTo(nu, H - 10 - r() * 3);
+    u = nu;
+  }
+  g.closePath();
+  g.fill();
+  // Its folds, a gold border, the moth.
+  g.fillStyle = 'rgba(255,255,255,.05)';
+  g.fillRect(6, 2, 3, H - 14);
+  g.fillRect(16, 2, 2, H - 16);
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  g.fillRect(11, 2, 3, H - 14);
+  g.strokeStyle = '#a88a4c';
+  g.lineWidth = 1;
+  g.strokeRect(4.5, 4.5, W - 9, H - 20);
+  g.fillStyle = '#c9a65e';
+  const mx = W / 2;
+  const my = 20;
+  for (const sx of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(mx, my);
+    g.quadraticCurveTo(mx + sx * 9, my - 9, mx + sx * 8, my + 1);
+    g.quadraticCurveTo(mx + sx * 6, my + 3, mx, my + 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(mx, my + 2);
+    g.quadraticCurveTo(mx + sx * 6, my + 4, mx + sx * 4, my + 9);
+    g.lineTo(mx, my + 5);
+    g.fill();
+  }
+  g.fillRect(mx - 0.7, my - 3, 1.4, 10);
+  // Moth holes, eaten through.
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 9; i++) {
+    g.beginPath();
+    g.ellipse(4 + r() * (W - 8), 8 + r() * (H - 18), 0.8 + r() * 1.8, 0.6 + r() * 1.4, r(), 0, TAU);
+    g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+  return (bannerC = c);
+}
+function banner(g, x, y) {
+  // Hung just under the sill's front, where it shows (y: the sill's foot).
+  const [bx, by] = P(x, y, -DZ);
+  g.fillStyle = '#16181a';
+  g.fillRect(bx - 16, by, 32, 2);
+  g.fillRect(bx - 1, by - 3, 2, 4);
+  g.drawImage(bannerSprite(), bx - 14, by + 1, 28, 62);
+}
+// Silk cocoons under a gargoyle ledge, each on its thread.
+function cocoons(g, x, y) {
+  const r = seeded(Math.round(x) * 3 + 1);
+  for (let i = 0; i < 3; i++) {
+    const [tx, ty] = P(x + i * 9 - 9, y, -DZ);
+    const len = 6 + r() * 12;
+    g.strokeStyle = 'rgba(210,204,190,.35)';
+    g.lineWidth = 0.6;
+    g.beginPath();
+    g.moveTo(tx, ty);
+    g.lineTo(tx, ty + len);
+    g.stroke();
+    g.fillStyle = '#5e5a52';
+    g.beginPath();
+    g.ellipse(tx, ty + len + 6, 2.6, 6.5, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(233,220,192,.22)';
+    g.beginPath();
+    g.ellipse(tx - 0.8, ty + len + 5, 1, 4.6, 0, 0, TAU);
+    g.fill();
+    g.strokeStyle = 'rgba(40,38,34,.4)';
+    g.lineWidth = 0.5;
+    for (let k = -3; k <= 3; k += 2) {
+      g.beginPath();
+      g.moveTo(tx - 2.4, ty + len + 6 + k);
+      g.lineTo(tx + 2.4, ty + len + 6 + k + 1);
+      g.stroke();
+    }
+  }
+}
+// Two or three votive candles at the back of a sill.
+function votives(g, x, y) {
+  for (const [dx, h] of [[-5, 7], [0, 4], [5, 9]]) {
+    const [cx, cy] = P(x + dx, y, PROP_Z);
+    g.fillStyle = '#d9ccad';
+    g.fillRect(cx - 1.6, cy - h, 3.2, h);
+    g.fillStyle = 'rgba(255,248,226,.45)';
+    g.fillRect(cx - 1.6, cy - h, 1, h);
+  }
+}
+function votiveFlames(g, x, y) {
+  for (const [dx, h] of [[-5, 7], [0, 4], [5, 9]]) {
+    const [cx, cy] = P(x + dx, y, PROP_Z);
+    g.fillStyle = 'rgba(255,214,150,.9)';
+    g.beginPath();
+    g.ellipse(cx, cy - h - 2.4, 1.2, 2.6, 0, 0, TAU);
+    g.fill();
+  }
+  const [cx, cy] = P(x, y, PROP_Z);
+  light(g, '255,196,128', cx, cy - 8, 30, 0.16, 50);
+}
+const STANDS = [268, 692];
+const SHARDS = [374, 586];
+const BANNERS = [374, 586];
+const COCOONS = [238, 722];
+const VOTIVES = [322, 638];
+
 // The bake: the cathedral over transparency (the sky and city are drawn live behind it).
 export function bakeRoseWindow(g, view, left, top, wide, tall) {
   const r = seeded(7714);
@@ -949,13 +1173,18 @@ export function bakeRoseWindow(g, view, left, top, wide, tall) {
       g.fill();
     }
   }
+  // The banners hang under the sills (drawn first, so the sills' fronts lap over their rods).
+  for (const u of BANNERS) banner(g, u, sillL.y + 17);
   // Higher floors behind lower ones.
   for (const l of [hood, sillL, sillR]) ledge(g, l, 14, r, { flag: 22 });
+  for (const u of VOTIVES) votives(g, u, sillL.y);
   for (const l of [gargL, gargR]) ledge(g, l, 16, r, { flag: 22 });
   gargoyle(g, GARGOYLE_MOUTHS[0][0] + 10, GARGOYLE_MOUTHS[0][1] - 2, 1);
   gargoyle(g, GARGOYLE_MOUTHS[1][0] - 10, GARGOYLE_MOUTHS[1][1] - 2, -1);
   ledge(g, eaveL, 30, r, { flag: 30 });
   ledge(g, eaveR, 30, r, { flag: 30 });
+  for (const u of STANDS) candleStand(g, u, eaveL.y);
+  for (const u of SHARDS) shards(g, u, eaveL.y);
   // The lanterns' iron brackets, baked; the lanterns themselves are live.
   for (const l of LANTERNS) {
     const [bx, by] = P(l.x, l.y, DZ - 6);
@@ -991,6 +1220,12 @@ export function bakeRoseWindow(g, view, left, top, wide, tall) {
       light(g, '255,196,130', ax + ww / 2, ay - 6, 26, 0.14, 50);
     }
   }
+  // The props' own light, over the light map: candle flames, votives, glints on the broken glass.
+  for (const u of STANDS) candleFlames(g, u, eaveL.y);
+  for (const u of VOTIVES) votiveFlames(g, u, sillL.y);
+  for (const u of SHARDS) shardGlints(g, u, eaveL.y);
+  // The cocoons hang in the shadow under the gargoyle ledges, so they go on after the light, in its dark.
+  for (const u of COCOONS) cocoons(g, u, gargL.y + 19);
 }
 // The stone's light (Dec 15, the Workbench's way: one low-res map multiplied over the world, masked to it): the roof in the dark, a cool
 // moon light from the right on the upper stone, her rose window's warm light on the stone round it, the chapel candle in the well, a
