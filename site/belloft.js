@@ -469,8 +469,19 @@ function deckBoards(t, w, d, r, char) {
       const bl = 44 + r() * 80;
       const zMid = DZ - (y + d / rows / 2);
       const worn = Math.abs(zMid) < 7 ? 0.1 : 0;
-      t.fillStyle = tint(OAK.top, r() * 0.14 - worn, worn ? [214, 190, 150] : [0, 0, 0]);
+      // Round eleven: boards of different lives: most oak, a few silvered grey from weather, one now and then newer and redder.
+      const kind = r();
+      const tone = kind < 0.12 ? '#9a8f7c' : kind > 0.92 ? '#b8784a' : OAK.top;
+      t.fillStyle = tint(tone, r() * 0.24 - 0.04 - worn, worn ? [214, 190, 150] : [0, 0, 0]);
       t.fillRect(x + 0.7, y + 0.5, bl - 1.4, d / rows - 1);
+      if (r() < 0.3) {
+        t.fillStyle = 'rgba(52,32,16,.5)';
+        t.beginPath();
+        t.ellipse(x + 8 + r() * (bl - 16), y + d / rows / 2, 1.6, 0.9, 0, 0, TAU);
+        t.fill();
+      }
+      t.fillStyle = 'rgba(255,236,200,.07)';
+      t.fillRect(x + 0.7, y + 0.5, bl - 1.4, 0.6);
       // grain and the nail pairs at the joists
       t.fillStyle = 'rgba(70,46,26,.28)';
       for (let gy = y + 1.4; gy < y + d / rows - 1; gy += 1.6) t.fillRect(x + 2, gy, bl - 4, 0.45);
