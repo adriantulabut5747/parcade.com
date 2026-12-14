@@ -882,11 +882,11 @@ function backWall(g, q, left, top0, wide, tall) {
     ivy(g, [[R[2][0] - 6, R[2][1]], [R[5][0] - 30, R[5][1] + 20], [R[8][0] - 40, R[8][1] + 60], [R[10][0] - 20, R[10][1] + 90]], 63, 80);
     ivy(g, [[200 + 18, 140], [200 + 30, 230], [200 + 12, 320]], 64, 40);
     // Round six: the wall in zones, not one blue sheet. Damp moss green low on the left, warm ochre stain round the arch,
-    // a cold violet bloom high on the right, soot climbing from the coals.
+    // a cold navy bloom high on the right (Dec 14: was violet; no purple but VI), soot climbing from the coals.
     for (const [x, y, rad, rgb, a] of [
       [90, 380, 260, '70,120,70', 0.34],
       [480, 330, 300, '160,110,60', 0.2],
-      [860, 60, 280, '120,90,170', 0.3],
+      [860, 60, 280, '60,86,140', 0.3],
       [960, 420, 200, '60,110,96', 0.24],
     ]) {
       const z = g.createRadialGradient(x, y, 0, x, y, rad);
@@ -1321,7 +1321,7 @@ function drapes(g) {
 
 // ---------- The bake ----------
 
-// A long cloth banner hanging from a rod pinned into the wall at both ends: deep plum with a gold border and Tether's spool,
+// A long cloth banner hanging from a rod pinned into the wall at both ends: deep oxblood (Dec 14: was plum; no purple but VI) with a gold border and Tether's spool,
 // sagging folds shaded across it, its hem torn to rags and one corner burnt.
 function banner(g, x0, x1, top, bot, seed) {
   const r = seeded(seed);
@@ -1341,7 +1341,7 @@ function banner(g, x0, x1, top, bot, seed) {
   };
   g.save();
   shape();
-  g.fillStyle = vgrad(g, top, bot, [[0, '#5a2a4e'], [0.6, '#4a2142'], [1, '#2e1530']]);
+  g.fillStyle = vgrad(g, top, bot, [[0, '#5c2622'], [0.6, '#4a1d1a'], [1, '#2c1210']]);
   g.fill();
   g.clip();
   // Folds: vertical light and dark bands that wander, never ruled.
@@ -1349,7 +1349,7 @@ function banner(g, x0, x1, top, bot, seed) {
     const fx = x0 + w * (0.1 + i * 0.2) + (r() - 0.5) * 8;
     const fold = g.createLinearGradient(fx - 10, 0, fx + 10, 0);
     fold.addColorStop(0, 'rgba(0,0,0,0)');
-    fold.addColorStop(0.5, i % 2 ? 'rgba(0,0,0,.3)' : 'rgba(230,170,210,.12)');
+    fold.addColorStop(0.5, i % 2 ? 'rgba(0,0,0,.3)' : 'rgba(236,190,150,.12)');
     fold.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = fold;
     g.beginPath();
@@ -1369,7 +1369,7 @@ function banner(g, x0, x1, top, bot, seed) {
   g.beginPath();
   g.ellipse(cx, cy, 20, 26, 0, 0, TAU);
   g.fill();
-  g.fillStyle = '#4a2142';
+  g.fillStyle = '#4a1d1a';
   g.fillRect(cx - 13, cy - 14, 26, 28);
   g.strokeStyle = 'rgba(214,170,80,.8)';
   g.lineWidth = 1.6;
@@ -1388,11 +1388,11 @@ function banner(g, x0, x1, top, bot, seed) {
   g.fillRect(x1 - 50, bot - 70, 60, 80);
   g.restore();
   shape();
-  g.strokeStyle = '#140c12';
+  g.strokeStyle = '#140c0a';
   g.lineWidth = 1.6;
   g.stroke();
   // A few threads hanging from the rags.
-  g.strokeStyle = 'rgba(120,70,100,.7)';
+  g.strokeStyle = 'rgba(122,72,54,.7)';
   g.lineWidth = 0.9;
   for (const [hx, hy] of hem.slice(1, -1)) {
     g.beginPath();
@@ -2858,6 +2858,21 @@ function bakeLight() {
   }
   for (const pl of [BEAM_L, BEAM_R, HEAD]) glow(a, '120,140,190', pl.x + pl.w / 2, pl.y, pl.w * 0.55, 0.18, 3);
 }
+// Gradients for drawLoftOver, made once (world coordinates never move here): the moonbeams' and each floor's lit surface.
+let BEAM_F = null;
+const SURF_F = [];
+// The night grade as a 1 x 64 strip, stretched over whatever the camera sees.
+const GRADE = (() => {
+  let c = null;
+  return () => {
+    if (c) return c;
+    c = canvas(1, 64);
+    const g = c.getContext('2d');
+    g.fillStyle = vgrad(g, 0, 64, [[0, 'rgba(70,100,170,.35)'], [0.5, 'rgba(128,128,128,0)'], [1, 'rgba(255,150,70,.4)']]);
+    g.fillRect(0, 0, 1, 64);
+    return c;
+  };
+})();
 const VIG = (() => {
   let c = null;
   return () => {
@@ -2892,11 +2907,9 @@ export function drawLoftOver(g, eye, now) {
     const sp = -95 + i * 26 + ((i * 37) % 11) + Math.sin(now / 3100 + i * 1.7) * 6;
     const wdt = (8 + ((i * 5) % 4) * 7) * [3.2, 1.8, 0.8][pass];
     const a = (0.022 + 0.012 * Math.sin(now / 2300 + i * 2.1)) * [0.6, 1, 1.4][pass];
-    const f = g.createLinearGradient(0, my, 0, 470);
-    f.addColorStop(0, `rgba(170,190,240,${a})`);
-    f.addColorStop(0.7, `rgba(150,170,230,${a * 0.5})`);
-    f.addColorStop(1, 'rgba(150,170,230,0)');
-    g.fillStyle = f;
+    BEAM_F ??= vgrad(g, my, 470, [[0, 'rgb(170,190,240)'], [0.7, 'rgba(150,170,230,.5)'], [1, 'rgba(150,170,230,0)']]);
+    g.fillStyle = BEAM_F;
+    g.globalAlpha = a;
     g.beginPath();
     g.moveTo(mx + sp * 0.35 - wdt * 0.3, my);
     g.lineTo(mx + sp * 0.35 + wdt * 0.3, my);
@@ -2905,6 +2918,7 @@ export function drawLoftOver(g, eye, now) {
     g.closePath();
     g.fill();
   }
+  g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   // Smoke off the coals: soft plumes climbing and leaning, thinning out as they rise.
   for (let i = 0; i < 9; i++) {
@@ -2912,7 +2926,7 @@ export function drawLoftOver(g, eye, now) {
     const u = ((now + i * 1777) % per) / per;
     const x = VX - 150 + ((i * 97) % 300) + Math.sin(u * 5 + i) * 18 + u * 30;
     const y = COALS - 10 - u * 260;
-    glow(g, '96,86,96', x, y, 30 + u * 60, 0.24 * Math.sin(u * Math.PI), 22 + u * 46);
+    glow(g, '92,88,84', x, y, 30 + u * 60, 0.24 * Math.sin(u * Math.PI), 22 + u * 46);
   }
   drawEmbers(g, now, true);
   // Motes turning in the moon's cone.
@@ -3008,13 +3022,14 @@ export function drawLoftOver(g, eye, now) {
   // Dec 14 (g10: "give contrast on that platform, they should be visible"): every floor you stand on gets a lit walking
   // surface and a bright front lip, and a dark seam under its edge, so the platforms read first against the quiet wall.
   g.save();
-  for (const pl of [DECK_L, DECK_R, SILL_L, SILL_R, BEAM_L, BEAM_R, HEAD]) {
+  for (const [n, pl] of [DECK_L, DECK_R, SILL_L, SILL_R, BEAM_L, BEAM_R, HEAD].entries()) {
     const a = P(pl.x, pl.y, -DZ);
     const b = P(pl.x + pl.w, pl.y, -DZ);
     const c = P(pl.x + pl.w, pl.y, DZ);
     const d = P(pl.x, pl.y, DZ);
     g.globalCompositeOperation = 'lighter';
-    g.fillStyle = vgrad(g, Math.min(c[1], d[1]), a[1], [[0, 'rgba(90,70,44,.10)'], [1, 'rgba(150,112,64,.26)']]);
+    SURF_F[n] ??= vgrad(g, Math.min(c[1], d[1]), a[1], [[0, 'rgba(90,70,44,.10)'], [1, 'rgba(150,112,64,.26)']]);
+    g.fillStyle = SURF_F[n];
     g.beginPath();
     g.moveTo(...a);
     g.lineTo(...b);
@@ -3037,12 +3052,11 @@ export function drawLoftOver(g, eye, now) {
     g.stroke();
   }
   g.restore();
-  // Round nine: a grade over everything, the way Ken's Rise glows: cool violet held in the top, warm amber lifted from the
-  // coals, gently, so both lights read as one night.
+  // Round nine: a grade over everything, the way Ken's Rise glows: cool night navy held in the top (Dec 14: was violet; no
+  // purple but VI), warm amber lifted from the coals, gently, so both lights read as one night. Baked once as a strip.
   g.save();
   g.globalCompositeOperation = 'soft-light';
-  g.fillStyle = vgrad(g, eye.t, eye.t + eye.h, [[0, 'rgba(120,110,200,.35)'], [0.5, 'rgba(128,128,128,0)'], [1, 'rgba(255,150,70,.4)']]);
-  g.fillRect(eye.l, eye.t, eye.w, eye.h);
+  g.drawImage(GRADE(), eye.l, eye.t, eye.w, eye.h);
   g.restore();
   g.drawImage(VIG(), eye.l, eye.t, eye.w, eye.h);
 }
