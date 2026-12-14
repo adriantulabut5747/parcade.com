@@ -56,6 +56,14 @@ def fedora():
     # The flat bow on the side.
     ic.part(mask('M34 76 L45 78 Q47 82 45 86 L34 86 Q31 81 34 76 Z'), '#5a1520', r=2.5, puff=0.9, ink=1, shadow=0.8, h=fold('M35 81 L44 82', 1, -0.5), sheen=0.12, spec=0.2, gloss=20)
     ic.part(mask('M38 77.5 L42 78 L42 86 L38 86 Z'), band_c, r=1.5, puff=1, ink=0.8, shadow=0.6, spec=0.2)
+    # A crow's feather tucked in the band behind the bow, swept up and back.
+    vane = mask('M43 80 C38 62 29 44 12 28 C22 48 28 66 36 82 Z')
+    ic.part(vane, mix('#17181d', '#6e96a0', np.clip(0.18 - near('M41 78 C35 62 27 46 15 32') / 20, 0, 0.18)[..., None]), r=2.6, puff=0.9, ink=0.9, shadow=0.9,
+            h=0.2 * np.sin((xx * 0.6 + yy) * 2.2 * np.pi), sheen=0.24, spec=0.35, gloss=26)
+    for t in (0.4, 0.6, 0.78):
+        x, y = 40 - t * 25, 80 - t * 48
+        ic.part(ribbon(f'M{x} {y} L{x - 5.2} {y + 3.6}', 0.9) & vane, '#0b0b0d', r=0.4, puff=0, ink=0, shadow=0)
+    ic.part(ribbon('M40.6 81 C35 64 27 47 15.6 32', 0.8), '#b4bccc', r=0.4, puff=1, ink=0, shadow=0, spec=0.3)
     ic.save(OUT + '/cap1.webp')
 
 

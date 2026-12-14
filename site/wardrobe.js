@@ -408,6 +408,7 @@ const hipPt = (P, r, x, y) => add(r.hip, rot(x, y, P.lean));
 // shoulders, sleeves empty. References: 1930s gangster silhouettes (wide snap brim, square padded shoulders, the coat on the shoulders).
 // ==================================================================================================================================
 const FELT = { crown: '#24242c', brim: '#1d1d24', band: '#6a1824', edge: '#c9a04a' };
+const CROW = { vane: '#17181d', sheen: 'rgba(110,150,160,.42)', quill: 'rgba(200,205,220,.5)' };
 const SILK = { face: '#202027', fold: 'rgba(190,196,222,.26)', thread: 'rgba(214,170,78,.7)' };
 const DOUBLE = { near: '#2b2b34', far: '#1e1e25', pin: 'rgba(180,180,205,.4)', lapel: '#363641', satin: 'rgba(200,206,232,.28)', shirt: '#121214', tie: '#7e1824', gold: '#d4a548' };
 const PIN = { near: '#2b2b34', far: '#1e1e25', pin: 'rgba(180,180,205,.4)', spat: '#3c3c45', spatD: '#2b2b32', shoe: '#111113' };
@@ -483,6 +484,31 @@ function fedora(g, rx, ry, s) {
   g.translate(-rx * 0.9, -ry * 0.25);
   inked(g, FELT.band, () => g.roundRect(-2.2 * s, -1.6 * s, 3 * s, 3.2 * s, 0.6 * s), 0.8);
   g.restore();
+  // A crow's feather tucked in the band behind the bow, swept up and back: the undertaker's mark, and it breaks the fedora's outline.
+  const vane = () => {
+    g.moveTo(-rx * 0.78, -ry * 0.3);
+    g.quadraticCurveTo(-rx * 1.02, -ry * 0.86, -rx * 1.52, -ry * 1.22);
+    g.quadraticCurveTo(-rx * 1.3, -ry * 0.7, -rx * 0.94, -ry * 0.22);
+    g.closePath();
+  };
+  inked(g, CROW.vane, vane, 1.1);
+  clipTo(g, vane, () => {
+    strokeP(g, CROW.sheen, 1.2 * s, () => {
+      g.moveTo(-rx * 0.86, -ry * 0.36);
+      g.quadraticCurveTo(-rx * 1.08, -ry * 0.82, -rx * 1.46, -ry * 1.16);
+    });
+    // Barbs split at the edge.
+    strokeP(g, 'rgba(0,0,0,.8)', 0.5 * s, () => {
+      for (const t of [0.35, 0.55, 0.72]) {
+        g.moveTo(-rx * (0.86 + t * 0.5), -ry * (0.34 + t * 0.74));
+        g.lineTo(-rx * (1.0 + t * 0.56), -ry * (0.3 + t * 0.6));
+      }
+    });
+  });
+  strokeP(g, CROW.quill, 0.45 * s, () => {
+    g.moveTo(-rx * 0.84, -ry * 0.24);
+    g.quadraticCurveTo(-rx * 1.06, -ry * 0.8, -rx * 1.5, -ry * 1.2);
+  });
   g.restore();
 }
 // The Black Silk: pulled up to the eyes, crisp, one gold thread along its top; knotted behind, its fringed tail the live one.
