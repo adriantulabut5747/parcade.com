@@ -828,11 +828,6 @@ export function filmDash(ms) {
 }
 // Where his far hand holds Area 1's rope (facing right, feet at 0), so the page can draw the line through it.
 export const ropeHand = () => frameOf('rappel', 0).r.farArm.e;
-// His standing rig, for drawing a piece of clothing on its own (tools/clothes/sets.mjs).
-export const restRig = () => {
-  const P = { ...stand(), arms: [[0.3, 0.99], [0.3, 0.99]], pist: [-0.8, 0.99, 0.85], feet: [{ x: 5, y: 0, ang: 0, st: true }, { x: -4.5, y: 0, ang: 0, st: true }] };
-  return { P, r: rig(P) };
-};
 // Area 1's club: where his hands and hips are in one of its poses (facing right, feet at 0), so the page can draw the line and the knife.
 export const clubJoints = (state, i) => {
   const { r } = frameOf(state, i);

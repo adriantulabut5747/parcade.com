@@ -1,25 +1,832 @@
-# Lights the four sets' pieces (wardrobe.js, Dec 15) for their wardrobe tiles: python tools/clothes/sets.py pieceDir [outDir]
-# pieceDir holds <slot><index>.png, each piece drawn alone by the game's own code into a 1008 px square with nothing of him showing
-# (wardrobe.js `drawPiece` on sniper.js `restRig`; any canvas that runs the game's ES modules will do, e.g. node with @napi-rs/canvas).
-# Here each picture is only given relief: its own shading as height, its edge rounded, lit like the hand-made tiles (bake.py), never
-# lighter than on him. Not modelled by hand like bake.py's: a quicker way for twenty pieces (Dec 15, mine), replaceable one by one.
+# The four sets' wardrobe pictures (site/wardrobe.js), each piece alone as an object, hand-modelled in relief like bake.py's:
+# python tools/clothes/sets.py [outDir] [name ...]. Colours are wardrobe.js's own palettes (FELT, SILK, DOUBLE, ...): change one there,
+# change it here. Never lighter than on him (docs/clothes.md).
 import os
 import sys
 from relief import *
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = sys.argv[1]
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '../../site/clothes')
-NAMES = [f'{s}{i}' for s, ii in (('cap', '1234'), ('mask', '1234'), ('top', '2345'), ('bot', '1234'), ('back', '2345')) for i in ii]
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '../../site/clothes')
+os.makedirs(OUT, exist_ok=True)
+side = lambda s, cx=72: (lambda x, y: (cx + s * x, y))
 
-for n in NAMES:
-    p = np.asarray(Image.open(os.path.join(SRC, n + '.png')).convert('RGBA')).astype(np.float32) / 255
-    m = p[..., 3] > 0.5
-    rgb = p[..., :3] / np.maximum(p[..., 3:], 1e-3)
-    lum = rgb @ np.array([0.3, 0.55, 0.15], np.float32)
-    # Light parts stand up off dark ones (the drawing's own folds, studs and stitches), at two sizes.
-    h = (lum - blur(lum, 2.5 * S)) * 2.2 + (lum - blur(lum, 0.6 * S)) * 1.2
+
+def mix(a, b, k):
+    a = hexc(a) if isinstance(a, str) else a
+    b = hexc(b) if isinstance(b, str) else b
+    return a * (1 - k) + b * k
+
+
+def stripes(base, gap=4.2, w=0.45, k=0.3, tilt=0.0, col='#b4b4cd'):
+    """A chalk pinstripe as a picture: thin lines every `gap` units, `k` of the way to the chalk."""
+    u = (xx + yy * tilt) / gap
+    f = np.abs(u - np.round(u)) * gap
+    line = np.clip((w - f) / 0.25 + 0.5, 0, 1) * k
+    return mix(base, col, line[..., None])
+
+
+def curls(seed, a=0.5):
+    """Astrakhan: tight raised curls."""
+    n = noise(0.7, seed)
+    return a * np.clip(n, -1, 2) + 0.18 * np.sin(n * 6)
+
+
+GOLD = '#d4a548'
+
+
+# ---------------------------------------------------------------------------------------------------------- The Don
+def fedora():
+    """The Undertaker Fedora: black felt, teardrop crown creased and pinched, a wide brim snapped down in front, oxblood band edged in gold."""
     ic = Icon()
-    ic.part(m, np.clip(rgb, 0, 1), r=5, puff=0.8, h=h, ink=0, spec=0.08, gloss=10, sheen=0.12, shadow=0)
-    ic.save(os.path.join(OUT, n + '.webp'))
-    print(n)
+    crown_c, brim_c, band_c = '#24242c', '#1d1d24', '#6a1824'
+    felt = dict(sheen=0.14, spec=0.05, gloss=8, grain=0.05)
+    nap = noise(3, 101) * 0.25 + noise(0.5, 102) * 0.04
+    brim = mask('M6 90 C6 74 38 66 72 66 C106 66 138 74 138 90 C138 104 110 118 72 122 C34 118 6 104 6 90 Z')
+    ic.part(brim, brim_c, r=9, puff=0.6, h=nap + fold('M14 92 C30 106 52 114 72 115 C92 114 114 106 130 92', 3, -0.9) + fold('M24 82 Q72 70 120 82', 4, 0.5), shadow=0.6, **felt)
+    ic.stitch('M10 92 C16 104 40 115.5 72 118.5 C104 115.5 128 104 134 92', '#3a3a46', 0.45, 2, None, 0.55)
+    # The crown's shadow on the brim, behind and to the right.
+    crown = mask('M36 86 C34 64 38 42 47 30 C54 21 64 23 72 29 C80 23 90 21 97 30 C106 42 110 64 108 86 C96 94 48 94 36 86 Z')
+    h = nap + fold('M72 30 Q71 44 72 58', 2.4, -2.2) + fold('M54 40 Q50 54 52 66', 4, -2.4) + fold('M90 40 Q94 54 92 66', 4, -2.4)
+    h = h + fold('M46 34 Q60 26 70 32', 2, 1.2) + fold('M74 32 Q84 26 98 34', 2, 1.2) + fold('M40 70 Q72 64 104 70', 5, 0.6)
+    ic.part(crown, crown_c, r=18, puff=1.05, h=h, shadow=0.9, **felt)
+    band = mask('M35.5 72 C50 79 94 79 108.5 72 L108 86 C96 94 48 94 36 86 Z')
+    silk = 0.2 * np.sin(yy * 2.3 * np.pi) + noise(2, 103) * 0.12
+    ic.part(band, band_c, r=4, puff=0.7, h=silk, ink=1, shadow=0.6, sheen=0.14, spec=0.22, gloss=22)
+    ic.part(ribbon('M35.5 73 C50 80 94 80 108.5 73', 1.8), GOLD, r=0.8, puff=1.2, ink=0.4, shadow=0.4, spec=0.5, gloss=24, metal=0.4)
+    # The flat bow on the side.
+    ic.part(mask('M34 76 L45 78 Q47 82 45 86 L34 86 Q31 81 34 76 Z'), '#5a1520', r=2.5, puff=0.9, ink=1, shadow=0.8, h=fold('M35 81 L44 82', 1, -0.5), sheen=0.12, spec=0.2, gloss=20)
+    ic.part(mask('M38 77.5 L42 78 L42 86 L38 86 Z'), band_c, r=1.5, puff=1, ink=0.8, shadow=0.6, spec=0.2)
+    ic.save(OUT + '/cap1.webp')
+
+
+def silk():
+    """The Black Silk: a crisp face cloth to the eyes, one gold thread along its top, knotted at the side, its fringed tail."""
+    ic = Icon()
+    face_c = '#202027'
+    sk = dict(sheen=0.22, spec=0.2, gloss=22, grain=0.02)
+    # The tail first, under the knot, falling to a fringe.
+    tail = mask('M30 54 C20 66 16 84 20 102 C22 112 20 120 16 126 L32 128 C34 118 34 108 32 98 C30 82 34 68 40 58 Z')
+    ic.part(tail, '#1a1a20', r=6, puff=0.9, h=fold('M28 60 C22 78 24 100 24 122', 2.2, 1.1) + fold('M34 62 C30 80 30 100 28 124', 1.6, -0.9), shadow=0.8, **sk)
+    for i in range(6):
+        x = 16.5 + i * 2.8
+        ic.part(ribbon(f'M{x} 126 L{x - .6 + (i % 2)} {134 + (i % 3)}', 1.3), '#17171c', r=0.6, puff=1, ink=0.35, shadow=0.5, sheen=0.1)
+    face = mask('M30 50 C50 38 100 36 124 48 C130 70 120 100 84 114 C60 112 36 96 30 50 Z')
+    h = fold('M36 56 C60 58 92 66 112 92', 4, 1.6) + fold('M38 66 C60 74 80 90 92 108', 2.2, -1.6) + fold('M40 82 C54 92 64 102 70 110', 2, -1.4)
+    h = h + fold('M50 46 Q86 42 120 52', 3, 0.8) + noise(4, 111) * 0.12
+    ic.part(face, face_c, r=14, puff=1.0, h=h, shadow=0.8, **sk)
+    ic.stitch('M33 52.5 C52 41 99 39.5 121.5 50.5', '#d6aa4e', 0.55, 1.7, None, 0.85)
+    # The knot.
+    ic.part(mask('M22 48 C24 40 38 40 42 48 C44 56 38 64 30 63 C24 62 20 56 22 48 Z'), '#1c1c22', r=7, puff=1.5, ink=1.1, shadow=0.9,
+            h=fold('M24 50 Q32 46 40 52', 1.4, -0.9) + fold('M26 58 Q32 54 39 58', 1.2, -0.7), **sk)
+    ic.save(OUT + '/mask1.webp')
+
+
+def double():
+    """The Pallbearer Double: black pinstripe, padded square shoulders, wide peaked lapels, black shirt, oxblood tie, gold bar and chain."""
+    ic = Icon()
+    near_, far = '#2b2b34', '#1e1e25'
+    wool = dict(sheen=0.1, spec=0.05, gloss=8, grain=0.04)
+    nap = noise(5, 121) * 0.35 + twill(0.035)
+    for s in (-1, 1):
+        g = side(s)
+        sl = mask('M38 24 C48 26 52 34 53 46 C56 66 58 84 58 104 C53 107 45 108 40 106 C39 86 37 68 32 52 Z', g)
+        h = nap + fold('M52 60 Q44 66 37 62', 2, 1.1, g) + fold('M55 76 Q47 82 39 78', 1.8, -1.0, g) + fold('M57 92 Q49 97 41 93', 2, 1.1, g)
+        ic.part(sl, stripes(near_ if s < 0 else far, tilt=-0.08 * s, k=0.14), r=10, puff=1.05, h=h, **wool)
+        ic.part(mask('M41 104 C47 106 54 106 58.5 103 L59.5 111 C54 114 46 114 41.5 112 Z', g), '#121214', r=3, puff=0.9, ink=1, shadow=0.7, sheen=0.1)
+        ic.part(disc(72 + s * 50, 108.5, 1.6), GOLD, r=1.6, puff=1.6, ink=0.5, spec=0.5, gloss=26, metal=0.4)
+    body = mask('M34 22 L50 18 L72 44 L94 18 L110 22 L114 30 C110 60 110 100 112 132 Q72 138 32 132 C34 100 34 60 30 30 Z')
+    h = nap
+    for p, w, a in (('M36 58 Q44 64 54 60', 2.2, -1.0), ('M108 58 Q100 64 90 60', 2.2, -1.0), ('M38 112 Q48 118 60 114', 2.2, 0.9), ('M106 112 Q96 118 84 114', 2.2, 0.9)):
+        h = h + fold(p, w, a)
+    ic.part(body, stripes(near_, k=0.15), r=14, puff=0.95, h=h, shadow=0.8, **wool)
+    # The padded shoulders, square.
+    for s in (-1, 1):
+        g = side(s)
+        ic.part(mask('M22 21 L38 17 L42 24 L40 30 L18 34 Z', g) & body, stripes(near_ if s < 0 else far, k=0.15), r=5, puff=1.2, ink=0.6, shadow=0.5, h=nap * 0.5, **wool)
+    ic.stitch('M33 127 Q72 133 111 127', '#4a4a58', 0.4, 2, None, 0.5)
+    # The shirt's V, the tie, its gold bar.
+    ic.part(mask('M50 18 L72 21 L94 18 L72 70 Z'), '#121214', r=4, puff=0.6, ink=1, shadow=0.6, sheen=0.08, h=fold('M60 22 L70 60', 1.2, -0.4) + fold('M84 22 L74 60', 1.2, -0.4))
+    ic.part(mask('M66.5 24 L77.5 24 L76 32 L68 32 Z'), '#6e1520', r=2.4, puff=1.3, ink=1, shadow=0.8, sheen=0.14, spec=0.25, gloss=22)
+    ic.part(mask('M68 32 L76 32 L79 60 L72 70 L65 60 Z'), '#7e1824', r=3.6, puff=0.9, ink=1, shadow=0.7, h=fold('M72 34 L72 66', 1.4, 0.6) + 0.08 * np.sin((xx + yy) * 2.4 * np.pi), sheen=0.14, spec=0.25, gloss=22)
+    ic.part(mask('M63 45 L81 45 L81 48 L63 48 Z'), GOLD, r=1.2, puff=1.3, ink=0.6, shadow=0.7, spec=0.6, gloss=26, metal=0.5)
+    # The peaked lapels, wide, their satin faces lit.
+    for s in (-1, 1):
+        g = side(s)
+        lap = mask('M22 18 L28 24 L37 13 L41 26 L35 44 L10 82 L4 74 L18 40 L12 22 Z', g)
+        ic.part(lap, '#363641', r=4, puff=0.8, ink=1, shadow=0.9, sheen=0.2, spec=0.24, gloss=22, h=fold('M20 24 L14 44 L6 70', 3, 0.7, g) + noise(3, 122) * 0.06)
+        ic.stitch('M33.5 18 L37 27 L32 43 L9 78', '#5a5a6a', 0.35, 1.7, g, 0.5)
+    # Two rows of buttons, the watch chain from one to the pocket.
+    for x in (62, 82):
+        for y in (88, 100, 112):
+            ic.ball(x, y, 2.2, '#17171c', spec=0.35, gloss=24, puff=1.2)
+    ic.part(ribbon('M82 100 Q92 110 101 99', 1.2), GOLD, r=0.6, puff=1.5, ink=0.35, shadow=0.7, spec=0.6, gloss=26, metal=0.5, h=0.25 * np.sin((xx * 1.0) * 2 * np.pi))
+    ic.part(mask('M92 96 L108 95 L108 99 L92 100 Z'), '#141418', r=1, puff=-0.4, ink=0.8, shadow=0)
+    # The breast pocket's gold-edged square, the carnation.
+    ic.part(mask('M88 56 L104 54 L104 58 L88 60 Z'), '#141418', r=1, puff=-0.4, ink=0.8, shadow=0)
+    ic.part(mask('M90 57 L93 51 L97 54 L101 50 L102.5 56 Z'), '#18181c', r=1.4, puff=1, ink=0.7, shadow=0.7, sheen=0.1)
+    ic.part(ribbon('M90.5 56 L93 51.5 L97 54 L101 50.5', 0.8), GOLD, r=0.4, puff=1, ink=0, shadow=0, spec=0.5, metal=0.4)
+    for a in range(7):
+        t = a / 7 * 2 * np.pi
+        ic.ball(45 + 2.2 * np.cos(t), 47 + 2.2 * np.sin(t), 2.0, '#8a1a22', spec=0.15, gloss=12, puff=1.1, shadow=0.5)
+    ic.ball(45, 47, 1.8, '#a5222a', spec=0.15, gloss=12, puff=1.2, shadow=0.4)
+    ic.save(OUT + '/top2.webp')
+
+
+def spat(ic, ox, oy, k, near_):
+    """A pointed black shoe under a grey spat buttoned on the outside (wardrobe.js spatShoe), seen from the side."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    pol = dict(spec=0.45, gloss=30, sheen=0.12, grain=0.02)
+    ic.part(mask('M-3.4 -3 Q-3.6 1 -3.2 2.6 L8.6 2.6 Q9.8 2.2 9.4 1.2 C8 -.4 5.8 -1.6 3.4 -2.2 Z', g), '#111113' if near_ else '#0d0d0f', r=1.8 * k, puff=1.1, shadow=0.8,
+            h=fold('M3 -1.8 Q6.2 -.6 8.8 1.2', 0.7, 0.8, g), **pol)
+    ic.part(mask('M-3.3 2.4 L9.2 2.4 Q9.4 3.2 8.6 3.3 L-3 3.3 Z', g), '#0b0b0c', r=1, puff=0.6, ink=0.6, shadow=0.5, spec=0.1)
+    ic.stitch('M-3 2.9 L8.6 2.9', '#c8cddc', 0.3, 1.2, g, 0.25)
+    sp = mask('M-3.4 -7.5 Q0 -8.4 3.2 -7.5 L3.4 -2.2 C4.6 -1.8 5.6 -1 6 -.2 Q2 .6 -3.4 .2 Z', g)
+    ic.part(sp, '#3c3c45' if near_ else '#2b2b32', r=2 * k, puff=0.9, shadow=0.7, h=weave(2.4, 0.05) + fold('M-3 -4 Q0 -3.4 3.2 -4', 0.8, -0.5, g), sheen=0.08, spec=0.05, gloss=8)
+    for i in range(4):
+        ic.ball(*g(2.4, -6.6 + i * 1.6), 0.36 * k, '#3a3a42', spec=0.3)
+
+
+def pinstripes():
+    """The Wake Pinstripes: black, a sharp crease lit, faint chalk stripe; grey spats over black shoes."""
+    ic = Icon()
+    near_, far = '#2b2b34', '#1e1e25'
+    wool = dict(sheen=0.1, spec=0.05, gloss=8, grain=0.04)
+    nap = noise(5, 131) * 0.35 + twill(0.035)
+    ic.part('M30 12 Q62 7 94 12 L93 24 L31 24 Z', '#0d0d0f', r=3, puff=0.4, ink=1, sheen=0.02)
+    for s, col in ((1, far), (-1, near_)):
+        g = side(s, 62)
+        leg = mask('M-1 20 L32 18 C33 44 33 84 31 124 Q22 127 11 125 C11 96 8 70 -1 50 Z', g)
+        h = nap + fold('M20 22 Q21 70 21 124', 0.9, 1.3, g) + fold('M23 22 Q24 70 24 124', 0.7, -0.6, g)
+        for p, w, a in (('M2 46 Q12 50 26 44', 2.2, -1.0), ('M12 108 Q22 113 31 108', 2, 1.0), ('M12 116 Q22 120 31 115', 1.8, -0.9)):
+            h = h + fold(p, w, a, g)
+        ic.part(leg, stripes(col, k=0.13), r=12, puff=1.0, h=h, **wool)
+        ic.stitch('M29.6 28 C30.6 50 30.6 90 29.4 121', '#4a4a58', 0.35, 1.8, g, 0.45)
+        ic.part(ribbon('M20.5 24 Q21.4 70 21.4 123', 0.6, g) & leg, '#5a5a68', r=0.3, puff=0.5, ink=0, shadow=0, h=0)
+    ic.part(ribbon('M62 22 L62 46', 2.0), '#18181d', r=1, puff=0.6, ink=0, shadow=0.3)
+    band = mask('M29 15 Q62 11 95 15 L95.5 26 Q62 30 28.5 26 Z')
+    ic.part(band, stripes(near_, k=0.12), r=3, puff=0.7, h=nap * 0.5, shadow=0.8, **wool)
+    for x in (38, 50, 74, 86):
+        ic.part(mask(f'M{x - 1.8} 13 L{x + 1.8} 13 L{x + 1.8} 28.5 L{x - 1.8} 28.5 Z'), near_, r=1.4, puff=0.8, ink=0.8, shadow=0.6, **wool)
+    ic.ball(62, 20.5, 2.2, '#17171c', spec=0.35, gloss=24, puff=1.2)
+    spat(ic, 110, 124, 3.0, False)
+    spat(ic, 93, 128, 3.2, True)
+    ic.save(OUT + '/bot1.webp')
+
+
+def cape():
+    """The Widow's Cape: an opera cape, black wool over an oxblood lining, an astrakhan collar, a gold chain across the front."""
+    ic = Icon()
+    near_, far, lin, linD = '#202027', '#16161c', '#7e1824', '#561019'
+    wool = dict(sheen=0.12, spec=0.05, gloss=8, grain=0.04)
+    nap = noise(5, 141) * 0.35 + twill(0.03)
+    # Inside the back of the cape, the lining in its own shadow.
+    ic.part('M56 28 C54 70 50 100 44 134 Q72 138 100 134 C94 100 90 70 88 28 Z', linD, r=6, puff=0.4, ink=1.2, shadow=0, sheen=0.1, spec=0.12, gloss=16,
+            h=fold('M60 40 C58 80 54 110 50 134', 3, -1) + fold('M84 40 C86 80 90 110 94 134', 3, -1) + fold('M72 40 L72 136', 3, 0.8))
+    for s in (-1, 1):
+        g = side(s)
+        panel = mask('M15 30 C17 70 21 100 25 134 Q46 139 68 131 C60 96 52 60 42 30 C36 22 22 22 15 30 Z', g)
+        h = nap + fold('M30 40 C34 70 38 100 40 134', 3.4, 1.4, g) + fold('M36 44 C42 80 48 110 52 134', 2.6, -1.2, g) + fold('M42 50 C50 80 56 110 62 132', 2.4, 1.0, g)
+        ic.part(panel, near_ if s < 0 else far, r=12, puff=1.0, h=h, shadow=0.9, **wool)
+        # The lining turned back down the front edge.
+        ic.part(mask('M14 30 C16 70 20 100 24 136 L31 136 C27 100 23 70 21 30 Z', g) & panel, lin, r=2.4, puff=0.9, ink=0.8, shadow=0.7, sheen=0.16, spec=0.25, gloss=22, h=0.06 * np.sin(yy * 2 * np.pi))
+        ic.stitch('M32 134.5 Q48 137 65 130', '#4a4a58', 0.4, 2, g, 0.45)
+    # The astrakhan collar round the neck.
+    col = mask('M30 24 C36 10 108 10 114 24 C116 32 108 38 100 36 C90 27 54 27 44 36 C36 38 28 32 30 24 Z')
+    ic.part(col, '#2e2c33', r=7, puff=1.2, h=curls(142, 0.45), shadow=1, sheen=0.16, spec=0.12, gloss=14, grain=0.06)
+    # The chain: a clasp each side, three loops of gold between.
+    for s in (-1, 1):
+        ic.part(disc(72 + s * 24, 42, 4.2), GOLD, r=3, puff=1.4, ink=0.8, shadow=0.9, spec=0.6, gloss=26, metal=0.55)
+        ic.part(disc(72 + s * 24, 42, 1.8), '#8a6a2a', r=1.5, puff=-0.6, ink=0.4, shadow=0, spec=0.2, metal=0.3)
+    t = np.linspace(0, 1, 13)
+    for i, a in enumerate(t[1:-1]):
+        x, y = 50 + a * 44, 42 + 9 * np.sin(a * np.pi)
+        ic.part(((xx - x) / 2.0) ** 2 + ((yy - y) / 1.3) ** 2 < 1 if i % 2 else ((xx - x) / 1.3) ** 2 + ((yy - y) / 2.0) ** 2 < 1, GOLD, r=1, puff=1.6, ink=0.4, shadow=0.6, spec=0.6, gloss=28, metal=0.5)
+    ic.save(OUT + '/back2.webp')
+
+
+# ---------------------------------------------------------------------------------------------------------- The Ronin
+RGOLD = '#c49a40'
+
+
+def rot(cx, cy, a, k=1):
+    """A frame along a line: x along it (from cx, cy, at angle a in degrees), y across."""
+    c, s = np.cos(np.deg2rad(a)), np.sin(np.deg2rad(a))
+    return lambda x, y: (cx + (x * c - y * s) * k, cy + (x * s + y * c) * k)
+
+
+def kasa():
+    """The Split Kasa: a wide flat cone of black-lacquered straw, a V bitten out of its back edge, frayed; a crimson cord."""
+    ic = Icon()
+    top, under, cord = '#25232a', '#121114', '#b02a22'
+    lac = dict(sheen=0.16, spec=0.4, gloss=26, grain=0.03)
+    # The cord under it, from inside the brim to a knot and two ends.
+    ic.part(ribbon('M42 100 C44 124 60 132 72 132 C84 132 100 124 102 100', 2.4), cord, r=1.2, puff=1.4, ink=0.6, shadow=0.7, spec=0.2, h=0.25 * np.sin((xx + yy) * 1.6 * np.pi))
+    ic.part(ribbon('M72 132 C70 136 66 138 63 141', 2.2), cord, r=1.1, puff=1.4, ink=0.6, shadow=0.7)
+    ic.part(ribbon('M72 132 C74 136 78 138 80 141', 2.2), cord, r=1.1, puff=1.4, ink=0.6, shadow=0.7)
+    ic.ball(72, 131.5, 2.8, '#8e2019', spec=0.2, gloss=14, puff=1.3)
+    rim = mask('M3 88 C24 70 52 52 72 42 C92 52 120 70 141 88 C141 100 112 112 72 113 C32 112 3 100 3 88 Z')
+    cut = mask('M2 80 L32 92 L10 104 Z')
+    ic.part(mask('M4 90 C30 108 112 108 140 90 C141 100 112 116 72 116 C32 116 3 100 4 90 Z') & ~cut, under, r=3, puff=0.5, ink=1, shadow=0.5, sheen=0.06)
+    h = noise(4, 201) * 0.15
+    a = np.arctan2(yy - 42, xx - 72)
+    h = h + 0.22 * np.abs(np.sin(a * 46)) + fold('M72 42 C56 60 34 80 12 96', 6, 1.2) + fold('M72 42 C90 56 108 74 126 98', 5, -0.8)
+    straw = mix(top, '#c8b482', (0.08 + 0.06 * np.abs(np.sin(a * 46)))[..., None])
+    ic.part(rim & ~cut, straw, r=14, puff=0.9, h=h, shadow=0.9, **lac)
+    ic.stitch('M8 92 C34 109 110 109 136 92', '#4a4650', 0.4, 2.2, None, 0.4)
+    # The frayed straw at the cut.
+    for i, (x0, y0, x1, y1) in enumerate(((10, 84, 15, 87), (14, 86, 19, 91), (19, 89, 24, 95), (23, 92, 29, 96), (15, 100, 19, 96), (20, 98, 24, 95), (12, 102, 17, 99))):
+        ic.part(ribbon(f'M{x0} {y0} L{x1} {y1}', 0.9), '#6e6248', r=0.4, puff=1, ink=0.3, shadow=0.5)
+    ic.part(disc(72, 43, 2.6), '#2e2c33', r=2.6, puff=1.4, ink=0.7, spec=0.4, gloss=24)
+    ic.save(OUT + '/cap2.webp')
+
+
+def menpo():
+    """The Oni Menpo: black iron from the cheekbones down, a hooked nose, a snarl with bone teeth on red, a white bristle moustache, three lames."""
+    ic = Icon()
+    face, light, tooth, mouth, bristle = '#2b2a31', '#4c4b53', '#e8e0c8', '#6a0e12', '#c9c3b4'
+    iron = dict(sheen=0.2, spec=0.4, gloss=22, metal=0.25, grain=0.05)
+    # The throat lames, laced in crimson.
+    for i, y in enumerate((118, 108, 98)):
+        w = 30 + i * -3
+        lame = mask(f'M{72 - w - 6} {y - 8} Q72 {y - 2} {72 + w + 6} {y - 8} L{72 + w + 8} {y + 6} Q72 {y + 14} {72 - w - 8} {y + 6} Z')
+        ic.part(lame, face, r=4, puff=0.9, ink=1, shadow=0.9, h=fold(f'M{72 - w} {y - 5} Q72 {y + 1} {72 + w} {y - 5}', 1.4, 0.6), **iron)
+        for x in np.linspace(72 - w, 72 + w, 7):
+            ic.part(ribbon(f'M{x} {y - 6} L{x} {y + 4}', 1.4), '#a82222', r=0.7, puff=1.2, ink=0.4, shadow=0.5)
+    plate = mask('M20 30 C32 40 50 40 60 32 L72 22 L84 32 C94 40 112 40 124 30 C128 56 120 80 104 92 C94 100 84 104 72 104 C60 104 50 100 40 92 C24 80 16 56 20 32 Z')
+    h = fold('M28 40 C36 52 46 58 56 60', 4, 1.6) + fold('M116 40 C108 52 98 58 88 60', 4, 1.6) + fold('M40 66 C46 82 58 94 72 96', 4, -0.8) + fold('M104 66 C98 82 86 94 72 96', 4, -0.8)
+    h = h + noise(3, 211) * 0.15
+    ic.part(plate, face, r=14, puff=1.1, h=h, shadow=0.9, **iron)
+    # The snarl: a red slot, bone teeth top and bottom, two fangs.
+    slot = mask('M46 68 C58 62 86 62 98 68 C96 80 84 88 72 88 C60 88 48 80 46 68 Z')
+    ic.part(slot, mouth, r=5, puff=-0.7, ink=1.2, shadow=0, sheen=0.05, spec=0.1)
+    for x in np.linspace(54, 90, 8):
+        ic.part(mask(f'M{x - 2} 65.6 L{x + 2} 65.4 L{x + 1.3} 71 L{x - 1.3} 71 Z'), tooth, r=1, puff=1.2, ink=0.5, shadow=0.7, spec=0.2, gloss=18)
+    for x in np.linspace(58, 86, 6):
+        ic.part(mask(f'M{x - 1.8} 86 L{x + 1.8} 86 L{x + 1.2} 81.6 L{x - 1.2} 81.6 Z'), tooth, r=1, puff=1.2, ink=0.5, shadow=0.6, spec=0.2, gloss=18)
+    for s in (-1, 1):
+        ic.part(mask(f'M{72 + s * 22} 84 L{72 + s * 28} 84 L{72 + s * 26} 70 Z'), tooth, r=1.4, puff=1.3, ink=0.6, shadow=0.8, spec=0.25, gloss=20)
+    # The hooked nose.
+    nose = mask('M67 22 C70 32 66 44 57 54 C58 62 66 61 72 58 C78 61 86 62 87 54 C78 44 74 32 77 22 Z')
+    ic.part(nose, face, r=8, puff=1.6, shadow=1, h=fold('M72 26 Q71 42 72 54', 2, 0.8) + fold('M60 55 Q72 50 84 55', 1.6, 0.6), **iron)
+    for s in (-1, 1):
+        ic.part(disc(72 + s * 6.5, 57, 1.8, 1.2), '#0c0c0e', r=1, puff=-0.5, ink=0.3, shadow=0)
+    # The bristle over the lip, sweeping out and down.
+    for s in (-1, 1):
+        for i in range(8 if s < 0 else 7):
+            t = i / 8
+            x0 = 72 + s * (6 + t * 12); y0 = 62 + t * 1.5
+            ic.part(ribbon(f'M{x0} {y0} Q{x0 + s * 8} {y0 + 2} {x0 + s * (12 + t * 4)} {y0 + 8 + t * 6}', 1.1), bristle, r=0.5, puff=1.2, ink=0.3, shadow=0.6, sheen=0.1, spec=0.15)
+    # Cheek ridges lit along their tops; the cords at the sides.
+    for s in (-1, 1):
+        g = side(s)
+        ic.part(ribbon('M50 36 C44 48 36 54 30 56', 1.6, g), light, r=0.8, puff=1, ink=0, shadow=0, metal=0.4, spec=0.4)
+        ic.part(ribbon('M52 34 C56 36 60 40 64 46', 2.2, g) & ~plate, '#a82222', r=1, puff=1.3, ink=0.5, shadow=0.7)
+        ic.ball(*g(51, 34), 2.4, '#a82222', spec=0.2)
+    ic.save(OUT + '/mask2.webp')
+
+
+def haori():
+    """The Ash Haori: black kimono over a crimson under-collar, crimson obi and the short sword's hilt, one great plate laced in red, armoured forearms."""
+    ic = Icon()
+    near_, far, red, redL, under, plate, plateL, lace = '#27242a', '#1b191d', '#8a171c', '#b02a22', '#6a1218', '#2e2d34', '#4c4b53', '#a82222'
+    cl = dict(sheen=0.1, spec=0.05, gloss=8, grain=0.04)
+    hatch = noise(5, 221) * 0.35 + 0.05 * np.sin((xx - yy) * 2.6 * np.pi)
+    # The forearm armour, below the wide sleeves.
+    for s in (-1, 1):
+        g = side(s)
+        for i in range(4):
+            y = 92 + i * 7
+            ic.part(mask(f'M{44 + i * 0.6} {y} L{60 - i * 0.6} {y} L{59.5 - i * 0.6} {y + 7.5} L{44.5 + i * 0.6} {y + 7.5} Z', g), plate if s < 0 else '#262529', r=2.4, puff=1.1, ink=0.9, shadow=0.8, spec=0.35, gloss=20, metal=0.25)
+            ic.ball(*g(52, y + 3.6), 0.9, RGOLD, spec=0.5, metal=0.4)
+        ic.part(mask('M45 120 L59 120 L58.6 125 L45.4 125 Z', g), '#141316', r=1.5, puff=0.8, ink=0.8, shadow=0.6)
+    for s in (-1, 1):
+        g = side(s)
+        sl = mask('M34 18 C46 20 56 32 60 50 L67 94 C58 100 46 100 37 96 C38 76 36 56 34 40 Z', g)
+        h = hatch + fold('M46 30 C52 54 56 76 58 96', 3, 1.4, g) + fold('M40 40 C42 60 42 80 44 98', 2.4, -1.2, g)
+        ic.part(sl, near_ if s < 0 else far, r=10, puff=1.0, h=h, shadow=0.8, **cl)
+        ic.part(ribbon('M38 95 Q52 100 66 94', 3, g), under, r=1.4, puff=0.8, ink=0.7, shadow=0.5, sheen=0.1)
+    body = mask('M40 20 L58 14 L72 28 L86 14 L104 20 L110 32 C108 70 108 100 110 136 Q72 141 34 136 C36 100 36 70 34 32 Z')
+    h = hatch
+    for p, w, a in (('M44 104 C46 116 46 126 44 136', 2.4, 1.2), ('M100 104 C98 116 98 126 100 136', 2.4, 1.2), ('M58 104 C60 118 60 128 58 138', 2, -1.0), ('M86 104 C84 118 84 128 86 138', 2, -1.0)):
+        h = h + fold(p, w, a)
+    ic.part(body, near_, r=14, puff=0.95, h=h, shadow=0.8, **cl)
+    # The crossing: crimson under-collar both ways, the black over-collar on top, left over right.
+    ic.part(ribbon('M58 13 C62 40 70 64 82 86', 8), red, r=2.4, puff=0.9, ink=0.9, shadow=0.7, sheen=0.14, spec=0.2, gloss=18)
+    ic.part(ribbon('M86 13 C82 40 74 64 62 86', 8), red, r=2.4, puff=0.9, ink=0.9, shadow=0.7, sheen=0.14, spec=0.2, gloss=18)
+    ic.part(ribbon('M92 14 C88 42 80 64 66 88', 8.5), '#1c1a1f', r=3, puff=1, ink=1, shadow=0.9, h=hatch * 0.4, sheen=0.14, spec=0.1, gloss=14)
+    ic.part(ribbon('M88.2 14 C84.4 42 76.6 64 62.8 87', 1.0), '#56535c', r=0.4, puff=0.6, ink=0, shadow=0)
+    # The obi, its black cord.
+    obi = mask('M33.6 84 Q72 90 110.4 84 L110 100 Q72 106 34 100 Z')
+    ic.part(obi, red, r=4, puff=0.9, ink=1, shadow=0.9, h=0.12 * np.sin(yy * 2.4 * np.pi) + fold('M34 92 Q72 98 110 92', 1.2, -0.5), sheen=0.14, spec=0.15, gloss=16)
+    ic.part(ribbon('M34 93 Q72 99 110 93', 2.4), '#141316', r=1.2, puff=1.3, ink=0.6, shadow=0.7, h=0.3 * np.sin(xx * 2.2 * np.pi))
+    ic.ball(86, 97, 3, '#141316', spec=0.15, puff=1.3)
+    # The short sword's hilt out of the obi, angled forward and up.
+    g = rot(62, 96, -152)
+    ic.part(mask('M0 -2.6 L30 -2.4 L30 2.4 L0 2.6 Z', g), '#141316', r=2, puff=1.3, ink=0.8, shadow=0.9, spec=0.2)
+    grip = mask('M4 -2.4 L28 -2.2 L28 2.2 L4 2.4 Z', g)
+    gx, gy = g(0, 0)
+    t = np.deg2rad(-152); al = (xx - gx) * np.cos(t) + (yy - gy) * np.sin(t); ac = -(xx - gx) * np.sin(t) + (yy - gy) * np.cos(t)
+    dia = np.abs(((al + ac * 1.6) / 4.4) % 1 - 0.5) < 0.16
+    ic.part(grip & dia, redL, r=0.7, puff=1.3, ink=0.3, shadow=0.5, spec=0.2)
+    ic.part(grip & np.roll(dia, 14, 1) & ~dia, redL, r=0.7, puff=1.1, ink=0.3, shadow=0.4, spec=0.15)
+    ic.part(mask('M27 -3 L33 -3 L33 3 L27 3 Z', g), RGOLD, r=1.5, puff=1.3, ink=0.6, shadow=0.6, spec=0.5, metal=0.5)
+    ic.part(((xx - g(1.4, 0)[0]) / 2.2) ** 2 + ((yy - g(1.4, 0)[1]) / 5.6) ** 2 < 1, RGOLD, r=1.6, puff=1.4, ink=0.7, shadow=0.8, spec=0.5, gloss=24, metal=0.5)
+    # The great shoulder plate on the near side: four lacquered lames laced in crimson.
+    for i in range(4):
+        y = 18 + i * 13
+        lame = mask(f'M{98 + i * 1.5} {y} L{132 + i * 1.2} {y + 5} Q{134 + i} {y + 10} {132 + i * 1.2} {y + 16} L{100 + i * 1.5} {y + 12} Q{97 + i * 1.5} {y + 6} {98 + i * 1.5} {y} Z')
+        ic.part(lame, plate, r=3.4, puff=1.1, ink=1, shadow=1, spec=0.45, gloss=26, sheen=0.16, metal=0.2, h=fold(f'M{100 + i * 1.5} {y + 1.6} L{132 + i * 1.2} {y + 6.6}', 0.9, 0.5))
+        ic.part(ribbon(f'M{100 + i * 1.5} {y + 1.2} L{132 + i * 1.2} {y + 6.2}', 0.9), plateL, r=0.4, puff=0.6, ink=0, shadow=0, metal=0.4)
+        for j in range(5):
+            x = 104 + i * 1.5 + j * 6.4
+            ic.part(ribbon(f'M{x} {y + 4 + j * 0.9} L{x + 0.3} {y + 13 + j * 0.9}', 1.3), lace, r=0.6, puff=1.2, ink=0.35, shadow=0.5)
+    ic.part(ribbon('M100 18 Q116 12 132 22', 2.6), RGOLD, r=1.2, puff=1.3, ink=0.6, shadow=0.8, spec=0.5, metal=0.5)
+    ic.save(OUT + '/top3.webp')
+
+
+def waraji(ic, ox, oy, k, near_):
+    """A straw sandal under a black split-toe sock, its cord over the instep (wardrobe.js hakama foot), from the side."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    ic.part(mask('M-3.8 1.6 L8.6 1.6 Q10 2.6 9 4.2 L-3.2 4.2 Q-4.2 3 -3.8 1.6 Z', g), '#9c8656' if near_ else '#7e6c45', r=1, puff=0.9, ink=0.7, shadow=0.6,
+            h=0.2 * np.sin(xx * 3 * np.pi), spec=0.05)
+    ic.part(mask('M-3.2 -6 Q0 -6.8 3 -6 L3.2 -2 C5.6 -1.6 8 -.4 8.4 1.2 Q8.6 2.2 7.6 2.2 L-3.2 2.2 Q-3.6 -2 -3.2 -6 Z', g), '#18171a' if near_ else '#121114', r=1.8 * k, puff=1.0, shadow=0.8,
+            h=fold('M6 -.6 L6.4 2', 0.4, -0.6, g) + weave(2.6, 0.04), sheen=0.1, spec=0.08, gloss=10)
+    ic.part(ribbon('M1 2 Q3 -1.8 6.4 -.8', 0.7 * k, g), '#9c8656', r=0.4 * k, puff=1.2, ink=0.4, shadow=0.6)
+
+
+def hakama():
+    """The Ash Hakama: charcoal, wide and pleated, cut below the knee; black shin wraps bound in a cross; tabi on straw sandals."""
+    ic = Icon()
+    near_, far, wrap = '#36353c', '#27262c', '#48474f'
+    cl = dict(sheen=0.1, spec=0.05, gloss=8, grain=0.04)
+    hatch = noise(5, 231) * 0.3 + 0.045 * np.sin((xx - yy) * 2.6 * np.pi)
+    for s, col in ((1, far), (-1, near_)):
+        g = side(s, 64)
+        # The shin, wrapped, under the leg.
+        ic.part(mask('M10 96 L28 96 L27 122 L12 122 Z', g), '#1d1c21' if s > 0 else '#24232a', r=4, puff=1, shadow=0.6, h=hatch * 0.5, **cl)
+        for a, b in (('M11 100 L27 116', 1.2), ('M27 100 L11 116', 1.2)):
+            ic.part(ribbon(a, 2.2, g), '#5a5962', r=1, puff=1.3, ink=0.5, shadow=0.7, sheen=0.12)
+        leg = mask('M-1 20 L34 16 C40 44 48 72 54 100 Q32 108 4 102 C2 74 2 46 -1 20 Z', g)
+        h = hatch
+        for p, w, a in (('M8 24 C8 50 8 76 10 102', 1.8, -2.4), ('M13 23 C14 50 16 76 18 103', 2.2, 1.8), ('M20 22 C22 50 26 78 28 104', 1.8, -2.4), ('M27 20 C31 48 37 76 42 102', 2.2, 1.8), ('M33 19 C38 46 44 74 49 101', 1.6, -2.0)):
+            h = h + fold(p, w, a, g)
+        ic.part(leg, col, r=10, puff=1.0, h=h, shadow=0.8, **cl)
+        ic.stitch('M5 98.5 Q30 104.5 51 96.5', '#55545e', 0.4, 2, g, 0.45)
+        for p in ('M10.6 26 C10.6 50 10.8 76 12.4 100', 'M23.6 22 C25.8 50 29.8 78 32 103'):
+            ic.part(ribbon(p, 0.6, g) & leg, '#4e4d57', r=0.3, puff=0.5, ink=0, shadow=0)
+    # The waist: ties round, a stiff back plate showing above.
+    ic.part('M34 6 L94 6 L96 18 L32 18 Z', '#232227', r=3, puff=0.8, ink=1, shadow=0.6, **cl)
+    ic.part('M28 14 Q64 10 100 14 L101 24 Q64 28 27 24 Z', '#2c2b31', r=3, puff=0.8, h=0.12 * np.sin(yy * 2.2 * np.pi), shadow=0.8, **cl)
+    ic.part(ribbon('M28 19 Q64 24 100 19', 1.8), '#141316', r=0.9, puff=1.2, ink=0.5, shadow=0.6)
+    ic.ball(64, 22, 3, '#141316', puff=1.2, spec=0.1)
+    waraji(ic, 108, 126, 3.0, False)
+    waraji(ic, 90, 130, 3.2, True)
+    ic.save(OUT + '/bot2.webp')
+
+
+def nodachi():
+    """The Nodachi: a long blade in a black lacquered scabbard, gold fittings, a crimson-wrapped hilt, its crimson cord and tassel."""
+    ic = Icon()
+    lac = dict(sheen=0.18, spec=0.45, gloss=28, grain=0.02)
+    g = rot(14, 126, -38)
+    L = 150
+    # The cord from the guard, hanging down and swinging.
+    gx, gy = g(104, 0)
+    ic.part(ribbon(f'M{gx} {gy + 2} C{gx + 2} {gy + 18} {gx - 8} {gy + 26} {gx - 4} {gy + 40}', 2), '#b02a22', r=1, puff=1.4, ink=0.5, shadow=0.8, h=0.25 * np.sin((xx + yy) * 1.8 * np.pi))
+    tx, ty = gx - 4, gy + 40
+    ic.ball(tx, ty, 2.6, '#8e2019', puff=1.3, spec=0.15)
+    for i in range(6):
+        ic.part(ribbon(f'M{tx - 2.2 + i * 0.9} {ty + 1} L{tx - 3 + i * 1.2} {ty + 10 + (i % 2)}', 0.9), '#a82222', r=0.4, puff=1.1, ink=0.3, shadow=0.5)
+    sc = mask('M0 -5.2 L104 -5.6 L104 5.6 L0 5 Q-5 0 0 -5.2 Z', g)
+    ic.part(sc, '#1c1b20', r=5, puff=1.3, shadow=0.9, h=noise(4, 241) * 0.05, **lac)
+    for x in (34, 70):
+        ic.part(mask(f'M{x} -6 L{x + 4} -6 L{x + 4} 6 L{x} 6 Z', g), RGOLD, r=1.5, puff=1.3, ink=0.6, shadow=0.7, spec=0.55, gloss=24, metal=0.5)
+    ic.part(mask('M-3.6 -5 L6 -5.4 L6 5.4 L-3.6 4.6 Q-7.6 0 -3.6 -5 Z', g), RGOLD, r=2, puff=1.3, ink=0.7, shadow=0.8, spec=0.55, gloss=24, metal=0.5)
+    ic.part(mask('M100 -6.2 L105 -6.2 L105 6.2 L100 6.2 Z', g), RGOLD, r=1.5, puff=1.3, ink=0.6, shadow=0.7, spec=0.55, gloss=24, metal=0.5)
+    # The guard: a dark iron disc edged gold, seen edge-on.
+    ic.part(mask('M105 -10 L109 -10 L109 10 L105 10 Z', g), '#26252a', r=1.8, puff=1.2, ink=0.8, shadow=0.9, spec=0.35, metal=0.4)
+    ic.part(mask('M105 -10 L109 -10 L109 -8.6 L105 -8.6 Z', g) | mask('M105 8.6 L109 8.6 L109 10 L105 10 Z', g), RGOLD, r=0.6, puff=1, ink=0.3, metal=0.5, spec=0.5)
+    # The hilt, crimson wrap in diamonds over black.
+    grip = mask('M109 -4.4 L144 -4.0 L144 4.0 L109 4.4 Z', g)
+    ic.part(grip, '#141316', r=2.4, puff=1.3, ink=0.9, shadow=0.9, spec=0.2)
+    ox, oy = g(0, 0); t = np.deg2rad(-38)
+    al = (xx - ox) * np.cos(t) + (yy - oy) * np.sin(t); ac = -(xx - ox) * np.sin(t) + (yy - oy) * np.cos(t)
+    for sg in (1, -1):
+        band = np.abs(((al + sg * ac * 1.4) / 6.2) % 1 - 0.5) < 0.17
+        ic.part(grip & band, '#b02a22', r=0.8, puff=1.3, ink=0.35, shadow=0.5, spec=0.2, gloss=14)
+    ic.part(mask('M143 -4.6 L149 -4.2 Q151 0 149 4.2 L143 4.6 Z', g), RGOLD, r=2, puff=1.4, ink=0.7, shadow=0.8, spec=0.55, gloss=24, metal=0.5)
+    ic.save(OUT + '/back3.webp')
+
+
+# ---------------------------------------------------------------------------------------------------------- The Outlaw
+SILVER = '#d4d7dd'
+
+
+def concho(ic, x, y, r, col=SILVER):
+    ic.part(disc(x, y, r), col, r=r * 0.7, puff=1.3, ink=0.6, shadow=0.8, spec=0.6, gloss=26, metal=0.6)
+    a = np.arctan2(yy - y, xx - x)
+    ic.part(disc(x, y, r * 0.62) & (np.cos(a * 8) > 0.2), col, r=0.4, puff=0.8, ink=0, shadow=0, metal=0.6, spec=0.4)
+    ic.part(disc(x, y, r * 0.24), '#8a8e96', r=0.5, puff=1, ink=0.2, shadow=0, metal=0.5, spec=0.4)
+
+
+def brim():
+    """Dead Man's Brim: a flat black brim, the crown creased with a dent each side, a band of silver conchos, a bullet hole through it."""
+    ic = Icon()
+    felt_c, brim_c, band_c, hole = '#2b231a', '#231c15', '#4c3626', '#d9c9a0'
+    felt = dict(sheen=0.12, spec=0.05, gloss=8, grain=0.06)
+    nap = noise(3, 301) * 0.3 + noise(0.5, 302) * 0.05 + noise(9, 303) * 0.4
+    br = mask('M4 92 C4 78 36 72 72 72 C108 72 140 78 140 92 C140 104 108 112 72 112 C36 112 4 104 4 92 Z')
+    ic.part(br, brim_c, r=8, puff=0.55, h=nap + fold('M16 98 Q72 112 128 98', 4, -0.6) + fold('M8 86 C10 80 24 78 30 80', 2, 0.9) + fold('M114 80 C120 78 134 80 136 86', 2, 0.9), shadow=0.6, **felt)
+    ic.stitch('M8 94 C14 104 40 109.5 72 109.5 C104 109.5 130 104 136 94', '#5a4a38', 0.45, 2, None, 0.45)
+    crown = mask('M38 90 C36 70 38 50 42 36 C52 32 62 34 72 38 C82 34 92 32 102 36 C106 50 108 70 106 90 C96 96 48 96 38 90 Z')
+    h = nap + fold('M72 38 Q71 50 72 62', 2.6, -2.2) + fold('M52 46 Q48 60 50 72', 4, -2) + fold('M92 46 Q96 60 94 72', 4, -2) + fold('M42 38 Q72 34 102 38', 2.2, 1.3)
+    ic.part(crown, felt_c, r=14, puff=1.0, h=h, shadow=0.9, **felt)
+    band = mask('M37.4 78 C50 84 94 84 106.6 78 L106 90 C96 96 48 96 38 90 Z')
+    ic.part(band, band_c, r=3, puff=0.8, ink=1, shadow=0.6, h=noise(2, 304) * 0.15, spec=0.2, gloss=18, sheen=0.1, grain=0.05)
+    for x in (44, 58, 72, 86, 100):
+        concho(ic, x, 86 + 0.002 * (x - 72) ** 2, 3.6)
+    # The bullet hole, torn, light through it.
+    ic.part(disc(88, 56, 4.2), '#120e0a', r=1.4, puff=-0.8, ink=0.3, shadow=0)
+    ic.part(disc(88.6, 56.6, 2.3), hole, r=1, puff=0.4, ink=0, shadow=0, glow=1.1)
+    for a in range(6):
+        t = a * 1.05 + 0.3
+        ic.part(ribbon(f'M{88 + 4 * np.cos(t)} {56 + 4 * np.sin(t)} L{88 + 6.2 * np.cos(t)} {56 + 6.2 * np.sin(t)}', 1.2), felt_c, r=0.5, puff=1.2, ink=0.3, shadow=0.5, grain=0.05)
+    ic.save(OUT + '/cap3.webp')
+
+
+def rag():
+    """The Dust Rag: a bandana pulled up over the nose, its point hanging below the chin, a worn bone-white pattern along its edges."""
+    ic = Icon()
+    cloth = '#5e1a17'
+    cot = dict(sheen=0.08, spec=0.04, gloss=8, grain=0.06)
+    weave_ = noise(4, 311) * 0.3 + weave(2.4, 0.06)
+    for s in (-1, 1):
+        g = side(s)
+        ic.part(ribbon('M52 36 C60 42 64 54 62 68', 4.4, g), '#4e1513', r=2, puff=1.1, ink=1, shadow=0.7, h=weave_ * 0.5, **cot)
+        ic.part(ribbon('M54 37 C64 40 68 48 68 60', 3.6, g), '#45120f', r=1.6, puff=1.1, ink=1, shadow=0.7, h=weave_ * 0.5, **cot)
+    face = mask('M16 40 C44 28 100 28 128 40 C124 66 100 100 72 128 C44 100 20 66 16 40 Z')
+    h = weave_ + fold('M24 48 C40 62 56 82 70 120', 3, -1.4) + fold('M120 48 C104 62 88 82 74 120', 3, -1.4) + fold('M40 44 C54 56 64 74 72 100', 2.4, 1.2)
+    h = h + fold('M104 44 C90 56 80 74 72 100', 2.4, 1.2) + fold('M22 38 Q72 30 122 38', 3, 1)
+    ic.part(face, cloth, r=12, puff=0.95, h=h, shadow=0.9, **cot)
+    # The worn pattern along the two lower edges: rings and dots.
+    for s in (-1, 1):
+        for i in range(8 if s < 0 else 7):
+            t = i / 8
+            x = 72 + s * (52 - t * 48)
+            y = 46 + t * 74 - 0.0 * t
+            ic.part(disc(x - s * 5.6, y - 3.2, 2.0) & ~disc(x - s * 5.6, y - 3.2, 1.1), '#d8cdb2', r=0.4, puff=0.6, ink=0, shadow=0, h=weave_ * 0.3)
+            if i < 8:
+                ic.part(disc(x - s * (5.6 + 2.8), y + 1.6, 0.8), '#d8cdb2', r=0.4, puff=0.6, ink=0, shadow=0)
+    ic.stitch('M20 41 C46 30.5 98 30.5 124 41', '#e8dcc4', 0.45, 2.4, None, 0.4)
+    ic.save(OUT + '/mask3.webp')
+
+
+def duster():
+    """The Long Ride Duster: dust brown, a shoulder cape, open over a black vest with silver buttons; a gun belt of brass, the revolver at the hip."""
+    ic = Icon()
+    coat, far, vest, belt, brass, bone = '#5c4a37', '#443629', '#201b1d', '#5c3e25', '#d4a444', '#e6dcc2'
+    cv = dict(sheen=0.1, spec=0.05, gloss=8, grain=0.05)
+    dust = noise(5, 321) * 0.35 + twill(0.04) + noise(1.2, 322) * 0.05
+    dusty = lambda c: mix(c, '#d2b88c', np.clip(noise(8, 323) * 0.08 + (yy - 100) / 300, 0, 0.18)[..., None])
+    for s in (-1, 1):
+        g = side(s)
+        sl = mask('M34 22 C46 24 54 34 56 48 C60 70 62 92 62 112 C56 116 48 116 42 114 C42 92 38 70 32 52 Z', g)
+        h = dust + fold('M55 60 Q46 66 38 62', 2, 1.2, g) + fold('M58 80 Q50 86 41 82', 1.8, -1.1, g) + fold('M60 98 Q52 103 43 99', 2, 1.2, g)
+        ic.part(sl, dusty(coat if s < 0 else far), r=10, puff=1.05, h=h, **cv)
+        ic.part(mask('M41 104 C48 108 56 107 63 103 L64 114 C57 119 48 119 41.5 116 Z', g), dusty('#4e3e2e'), r=3, puff=1, ink=1, shadow=0.7, h=dust * 0.5, **cv)
+        ic.part(mask('M43 116 L62 115 L61 122 C55 125 48 125 44 123 Z', g), '#151214', r=2.5, puff=1.1, ink=0.9, shadow=0.7, spec=0.25, gloss=18)
+    body = mask('M36 22 L72 30 L108 22 L112 34 C110 70 112 104 116 140 Q100 142 80 141 L72 116 L64 141 Q44 142 28 140 C32 104 34 70 32 34 Z')
+    h = dust
+    for p, w, a in (('M40 70 C38 100 36 120 34 140', 3, 1.4), ('M104 70 C106 100 108 120 110 140', 3, 1.4), ('M52 100 C50 116 48 128 46 140', 2.4, -1.2), ('M92 100 C94 116 96 128 98 140', 2.4, -1.2)):
+        h = h + fold(p, w, a)
+    ic.part(body, dusty(coat), r=14, puff=0.95, h=h, shadow=0.8, **cv)
+    # The vest down the open front, silver buttons.
+    ic.part('M58 30 L86 30 L84 92 L72 98 L60 92 Z', vest, r=5, puff=0.8, ink=1, shadow=0.9, h=noise(3, 324) * 0.15, sheen=0.1, spec=0.1, gloss=12)
+    ic.part('M64 28 L80 28 L72 46 Z', '#4a3a2c', r=2, puff=0.6, ink=0.8, shadow=0.6, **cv)
+    for y in (52, 62, 72, 82):
+        ic.ball(72, y, 1.6, '#c4c7ce', spec=0.6, gloss=28, metal=0.5)
+    # The open fronts, their edges.
+    for s in (-1, 1):
+        g = side(s)
+        ic.part(mask('M12 28 L16 30 C16 60 15 90 14 118 L8 141 L2 140 L8 116 C9 90 10 60 10 30 Z', g) & body, dusty('#4a3b2c'), r=2.4, puff=1, ink=0.8, shadow=0.8, h=dust * 0.5, **cv)
+    # The gun belt of brass rounds, the buckle, the holster and the revolver's bone grip.
+    gb = mask('M32 96 Q72 108 114 94 L115 104 Q72 118 31 106 Z')
+    ic.part(gb, belt, r=3, puff=0.8, ink=1, shadow=0.9, spec=0.25, gloss=18, sheen=0.1, grain=0.05, h=noise(2, 325) * 0.1)
+    for i in range(13):
+        t = i / 12
+        x = 36 + t * 74
+        y = 101 + 10 * np.sin(t * np.pi) * 0.6 - 1
+        if abs(x - 72) < 8: continue
+        ic.part(mask(f'M{x - 1.1} {y - 3.4} L{x + 1.1} {y - 3.4} L{x + 1.1} {y + 3} L{x - 1.1} {y + 3} Z'), brass, r=0.8, puff=1.4, ink=0.4, shadow=0.6, spec=0.6, gloss=26, metal=0.6)
+    ic.part(mask('M65 100 L79 100 L79 112 L65 112 Z') & ~mask('M68 103 L76 103 L76 109 L68 109 Z'), '#c4c7ce', r=1.6, puff=1.3, ink=0.8, shadow=0.8, spec=0.5, metal=0.6)
+    hol = mask('M96 102 L110 100 L108 132 Q103 136 98 132 Z')
+    ic.part(hol, '#4e311b', r=4, puff=1.1, ink=1, shadow=1, spec=0.25, gloss=18, grain=0.05, h=noise(2, 326) * 0.12)
+    ic.stitch('M98.6 104 L97.6 131', '#a07e56', 0.4, 1.8, None, 0.6)
+    ic.part(mask('M99 90 C104 86 110 88 110 94 L110 103 L99 104 Z'), bone, r=3, puff=1.3, ink=0.9, shadow=0.9, spec=0.3, gloss=18, h=noise(1, 327) * 0.08)
+    ic.part(mask('M98 98 L112 97 L112 102 L98 103 Z'), '#76797f', r=1.2, puff=1.2, ink=0.7, shadow=0.6, metal=0.6, spec=0.5)
+    # The shoulder cape and the collar turned up behind the neck.
+    for s in (-1, 1):
+        g = side(s)
+        ic.part(mask('M14 22 C30 16 44 18 50 26 C56 36 58 48 56 60 C44 64 30 62 22 56 C20 46 18 34 14 28 Z', g), dusty(coat if s < 0 else far), r=8, puff=1.05, shadow=1, h=dust + fold('M30 22 C40 34 44 46 44 60', 2.4, 1.2, g) + fold('M20 30 C28 40 34 50 36 60', 2, -1, g), **cv)
+        ic.stitch('M22 54.5 C32 59.5 44 60.5 54.5 57', '#2c2218', 0.4, 2, g, 0.5)
+    ic.part('M46 12 C58 8 86 8 98 12 L96 26 C86 20 58 20 48 26 Z', dusty('#4a3b2c'), r=4, puff=1, ink=1, shadow=1, h=dust * 0.6 + fold('M50 18 Q72 13 94 18', 1.6, 0.6), **cv)
+    ic.save(OUT + '/top4.webp')
+
+
+def spurboot(ic, ox, oy, k, near_):
+    """A pointed riding boot, an underslung heel, a star spur (wardrobe.js chaps boot), from the side."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    lea = dict(spec=0.3, gloss=20, sheen=0.12, grain=0.05)
+    ic.part(mask('M-3.4 -9 Q0 -10 3 -9 L3.2 -2.4 C6 -2 8.4 -.6 10.4 1.4 Q10.6 2.4 9.4 2.4 L-1 2.4 L-1.6 3.6 L-3.6 3.6 L-3.6 -2 Z', g), '#30231a' if near_ else '#271c15', r=1.8 * k, puff=1.0, shadow=0.8,
+            h=noise(2, 331) * 0.2 + fold('M-3 -5 Q0 -4.4 3 -5', 0.7, -0.6, g) + fold('M3.4 -1.8 Q7 -.6 9.6 1.6', 0.6, 0.6, g), **lea)
+    ic.part(ribbon('M-3.2 -8.8 Q0 -9.6 3 -8.8', 0.9 * k, g), '#5c4432', r=0.5 * k, puff=1, ink=0.5, shadow=0.5, **lea)
+    ic.stitch('M-2.4 -7.6 L-2.4 1', '#8a6a48', 0.35, 1.6, g, 0.5)
+    # The spur.
+    sx, sy = g(-5.6, 0.2)
+    ic.part(ribbon(f'M{g(-3.4, .2)[0]} {g(-3.4, .2)[1]} L{sx} {sy}', 0.5 * k), SILVER, r=0.3 * k, puff=1.2, ink=0.4, shadow=0.6, metal=0.6, spec=0.5)
+    a = np.arctan2(yy - sy, xx - sx); rr = np.hypot(xx - sx, yy - sy)
+    star = rr < (1.0 + 0.9 * (np.cos(a * 6) > 0.5)) * 0.9 * k
+    ic.part(star, SILVER, r=0.3 * k, puff=1.2, ink=0.4, shadow=0.7, metal=0.6, spec=0.6, gloss=26)
+
+
+def chaps():
+    """Rattler Chaps: black trousers under dark leather chaps, silver conchos down the outside, pointed boots with star spurs."""
+    ic = Icon()
+    leg_c, far_c, lea_c, lea_d = '#26242b', '#1b191e', '#6e4629', '#4e311b'
+    cl = dict(sheen=0.09, spec=0.04, gloss=8, grain=0.04)
+    lea = dict(spec=0.28, gloss=18, sheen=0.12, grain=0.06)
+    cotton = noise(5, 341) * 0.4 + twill(0.045)
+    grain = noise(3, 342) * 0.25 + noise(0.7, 343) * 0.05
+    for s, col, lc in ((1, far_c, lea_d), (-1, leg_c, lea_c)):
+        g = side(s, 62)
+        leg = mask('M-1 20 L32 18 C33 44 33 84 31 124 Q22 127 11 125 C11 96 8 70 -1 50 Z', g)
+        ic.part(leg, col, r=12, puff=1.0, h=cotton + fold('M12 110 Q22 115 31 110', 2, 1), **cl)
+        ch = mask('M2 22 L35 20 C38 48 40 84 38 118 Q24 122 9 118 C8 90 6 60 2 40 Z', g)
+        h = grain + fold('M10 30 C12 60 14 90 14 116', 2.6, 1.3, g) + fold('M20 30 C22 60 24 90 24 118', 2.6, -1.2, g) + fold('M4 60 Q20 66 36 58', 3, 0.7, g)
+        ic.part(ch, lc, r=8, puff=1.0, h=h, shadow=0.9, **lea)
+        ic.stitch('M33.4 24 C36 50 37.6 84 35.6 115', '#b08a5a', 0.45, 2, g, 0.6)
+        for i in range(5):
+            y = 34 + i * 17
+            ic.part(ribbon('M33 {0} L39 {1}'.format(y, y + 0.6), 1.6, g), '#3a2414', r=0.8, puff=1, ink=0.5, shadow=0.5)
+            concho(ic, *g(36.6 + i * 0.4, y), 2.8 if s < 0 else 2.4)
+    ic.part('M30 12 Q62 7 94 12 L93 24 L31 24 Z', '#0d0d0f', r=3, puff=0.4, ink=1, sheen=0.02)
+    ic.part('M29 15 Q62 11 95 15 L95.5 26 Q62 30 28.5 26 Z', lea_c, r=3, puff=0.8, h=grain * 0.6, shadow=0.8, ink=1, **lea)
+    ic.stitch('M31 17.6 Q62 13.6 93 17.6', '#b08a5a', 0.4, 2, None, 0.55).stitch('M31 23.8 Q62 27.6 93 23.8', '#b08a5a', 0.4, 2, None, 0.55)
+    ic.part('M54 11.5 L70 11.5 Q72 11.5 72 13.5 L72 28.5 Q72 30.5 70 30.5 L54 30.5 Q52 30.5 52 28.5 L52 13.5 Q52 11.5 54 11.5 Z', SILVER, r=2.4, puff=1.1, ink=1.1, spec=0.55, gloss=24, metal=0.6, shadow=0.8)
+    ic.part('M56.5 15 L67.5 15 L67.5 27 L56.5 27 Z', '#3a2a1a', r=1.4, puff=0.6, ink=0.7)
+    a = np.arctan2(yy - 21, xx - 62)
+    ic.part(disc(62, 21, 4.2) & (np.cos(a * 4) > -0.2), '#b8bcc4', r=0.8, puff=1, ink=0.4, metal=0.6, spec=0.5)
+    spurboot(ic, 112, 122, 3.0, False)
+    spurboot(ic, 93, 127, 3.2, True)
+    ic.save(OUT + '/bot3.webp')
+
+
+def roll():
+    """The Trail Roll: a striped blanket rolled and strapped, a lariat coiled behind it, a canteen hanging below."""
+    ic = Icon()
+    a_c, b_c, strap, rope, can, canD = '#702824', '#30231f', '#4c3521', '#a08055', '#6e6960', '#4a4640'
+    lea = dict(spec=0.28, gloss=18, sheen=0.1, grain=0.05)
+    # The lariat coil, behind.
+    for i, r_ in enumerate((34, 30.5, 27)):
+        ring = (np.abs(np.hypot((xx - 72) / 1.0, (yy - 50) / 0.7) - r_) < 1.7)
+        ic.part(ring, rope, r=1.2, puff=1.4, ink=0.5, shadow=0.7, h=0.3 * np.sin((np.arctan2(yy - 50, xx - 72) * 40)), spec=0.08, grain=0.06)
+    # The canteen's strap and the canteen.
+    ic.part(ribbon('M50 60 C46 80 52 96 62 104', 3), strap, r=1.4, puff=1, ink=0.7, shadow=0.7, **lea)
+    ic.part(ribbon('M94 60 C98 80 92 96 82 104', 3), strap, r=1.4, puff=1, ink=0.7, shadow=0.7, **lea)
+    body = disc(72, 116, 22, 21)
+    ic.part(body, can, r=14, puff=1.25, h=noise(3, 351) * 0.1 + 0.2 * np.exp(-((np.hypot(xx - 72, yy - 116) - 17) / 1.2) ** 2), shadow=0.9, spec=0.35, gloss=18, metal=0.25, grain=0.05)
+    ic.part(np.abs(np.hypot(xx - 72, yy - 116) - 21) < 1.6, canD, r=1, puff=1.2, ink=0.4, shadow=0.4, metal=0.3, spec=0.3)
+    wool = noise(2.2, 352) * 0.3
+    ic.part(disc(72, 116, 15) & ~disc(72, 116, 13.2), '#5a4a38', r=0.6, puff=0.6, ink=0, shadow=0, h=wool * 0.3)
+    ic.part(mask('M66 92 L78 92 L77 100 L67 100 Z'), '#7e7a70', r=2, puff=1.2, ink=0.8, shadow=0.8, metal=0.5, spec=0.5)
+    ic.part(mask('M67.6 86 L76.4 86 L76 93 L68 93 Z'), '#3a2a1a', r=2, puff=1.2, ink=0.8, shadow=0.7, spec=0.2)
+    # The roll: a fat cylinder across, stripes, two straps; its spiral end.
+    rl = mask('M20 34 Q72 26 124 34 Q132 46 124 60 Q72 68 20 60 Q12 46 20 34 Z')
+    u = (xx - 72) / 52
+    stripe = (np.abs(((xx - 6) / 14) % 1 - 0.5) < 0.16) | (np.abs(((xx - 6) / 14) % 1 - 0.5) > 0.44)
+    pic = np.where(stripe[..., None], hexc(b_c), hexc(a_c)) + 0 * xx[..., None]
+    pic = np.where((np.abs(((xx - 6) / 14) % 1 - 0.5) < 0.05)[..., None], hexc('#c8b896') * 0.8, pic)
+    ic.part(rl, pic, r=14, puff=1.4, h=noise(3, 353) * 0.25 + weave(2.2, 0.08) + fold('M24 40 Q72 34 120 40', 3, 0.6), shadow=0.9, sheen=0.08, spec=0.05, gloss=8, grain=0.06)
+    rr = np.hypot((xx - 124) / 0.62, yy - 47); ang = np.arctan2(yy - 47, xx - 124)
+    end = disc(124, 47, 8.2, 13)
+    ic.part(end, '#5a2220', r=2.4, puff=0.8, h=0.6 * np.cos((rr * 0.62 - ang / (2 * np.pi) * 3.2) * 2 * np.pi), shadow=0.4, spec=0.04, grain=0.06)
+    for x in (44, 100):
+        ic.part(ribbon(f'M{x} 26 Q{x + 3} 46 {x} 66', 5.6) & (rl | ribbon(f'M{x} 25 L{x} 67', 5.6)), strap, r=2, puff=0.8, ink=0.9, shadow=0.8, **lea)
+        ic.part(mask(f'M{x - 3.8} 52 L{x + 4.8} 52 L{x + 4.8} 60 L{x - 3.8} 60 Z') & ~mask(f'M{x - 1.8} 54 L{x + 2.8} 54 L{x + 2.8} 58 L{x - 1.8} 58 Z'), '#c4c7ce', r=1.2, puff=1.2, ink=0.7, shadow=0.7, metal=0.6, spec=0.5)
+    ic.save(OUT + '/back4.webp')
+
+
+# ---------------------------------------------------------------------------------------------------------- The Stalker
+def scales(sx=4.2, sy=3.4, a=0.5, seed=0):
+    """Croc hide: rounded plates in staggered rows, each a little dome."""
+    wx, wy = noise(2.5, seed + 7) * 0.9, noise(2.5, seed + 8) * 0.9
+    v = (yy + wy) / sy
+    row = np.floor(v)
+    u = (xx + wx) / sx + 0.5 * (row % 2)
+    du, dv = u - np.floor(u) - 0.5, v - row - 0.5
+    d = np.clip(du ** 2 * 3.6 + dv ** 2 * 3.0, 0, 1)
+    size = 0.7 + 0.3 * np.clip(noise(3, seed + 9), -1, 1)
+    return a * size * (1 - d) ** 1.2 + noise(1.5, seed) * 0.08 + noise(5, seed + 10) * 0.25
+
+
+def caked(base, seed, k=0.7, col='#5c4832', lo=0.0, hi=1.0):
+    """Mud over a cloth as a picture: patches, heavier toward the bottom between lo and hi (units of y)."""
+    n = noise(3, seed) * 0.6 + noise(1, seed + 1) * 0.4
+    w = np.clip((yy - lo) / max(hi - lo, 1), 0, 1)
+    m = np.clip((n + w * 2.2 - 1.2) * 1.6, 0, 1) * k
+    return mix(base, col, m[..., None]), m
+
+
+def shred(path, w, seed):
+    """A torn strip: a ribbon whose edges wander and bite in."""
+    return near(path) < w / 2 * (0.84 + 0.2 * np.clip(noise(1.4, seed), -1.5, 1.5))
+
+
+def crocjaw():
+    """The Croc Jaw: a crocodile's head worn as a helm: its upper jaw over the brow, teeth hanging, its gold slit eye on top, scutes down the back."""
+    ic = Icon()
+    hide, hideD, tooth, gum, eye, ridge = '#2d3c29', '#1f2a1d', '#e6dcc0', '#5a1c16', '#e8b03a', '#425638'
+    hd = dict(sheen=0.14, spec=0.2, gloss=16, grain=0.05)
+    # Inside the helm, under its rim.
+    ic.part('M12 100 C34 112 70 114 92 102 L92 114 C70 124 34 122 12 112 Z', '#121610', r=4, puff=-0.3, ink=1.1, shadow=0)
+    dome = mask('M10 106 C4 80 16 52 40 44 C60 38 82 42 94 54 C100 68 100 90 92 106 C70 116 30 116 10 106 Z')
+    ic.part(dome, mix(hide, hideD, np.clip((70 - xx) / 60, 0.4, 0.85)[..., None]), r=18, puff=1.0, h=scales(4.4, 3.6, 0.4, 401), shadow=0.9, **hd)
+    # The scutes down the back of the head.
+    for row, off in ((0, 0), (1, 7)):
+      for i in range(6):
+        t = i / 5
+        x, y = 16 + off * 0.6 + t * 44, 92 - off * 0.2 - t * 44 + t * t * 10
+        ic.part(mask(f'M{x - 3.4} {y + 2.4} L{x - 1.4} {y - 4.6} L{x + 3} {y - 5.2} L{x + 4} {y + 2} Z'), ridge, r=1.8, puff=1.3, ink=0.8, shadow=0.9, spec=0.3, gloss=18, grain=0.06)
+    # Teeth hanging under the jaw, then the jaw over them, gum along its underside.
+    for i, x in enumerate(np.linspace(84, 132, 9)):
+        ln = 9 + 5 * (i % 3 == 1) + 2 * (i % 4 == 0) - (x - 84) * 0.05
+        y0 = 80 + (x - 84) * -0.08
+        ic.part(mask(f'M{x - 2.6} {y0} C{x - 2} {y0 + ln * 0.5} {x - 0.6} {y0 + ln * 0.8} {x + 0.6} {y0 + ln} C{x + 1.2} {y0 + ln * 0.6} {x + 2.4} {y0 + ln * 0.3} {x + 2.6} {y0} Z'), tooth, r=1, puff=1.3, ink=0.5, shadow=0.8, spec=0.3, gloss=20)
+    jaw = mask('M74 52 C96 52 118 56 132 60 C141 62 143 71 136 75 C130 77 126 76 120 78 C112 80 108 78 100 81 C94 83 88 81 76 86 Z')
+    ic.part(jaw, mix(hide, hideD, 0.4), r=10, puff=1.1, h=scales(3.2, 2.6, 0.35, 402) + fold('M78 56 C98 55 118 58 136 64', 1.6, 0.8) + fold('M80 70 C100 70 118 70 134 70', 2.4, -0.5), shadow=1, **hd)
+    ic.part(ribbon('M76 85 C88 81 94 83 100 81 C108 78 112 80 120 78 C126 76 130 77 136 75', 2.2) & jaw, gum, r=1, puff=0.8, ink=0.5, shadow=0, spec=0.2)
+    ic.part(disc(134, 61, 4.6, 3.6), hide, r=3, puff=1.5, ink=0.8, shadow=0.8, h=scales(2, 2, 0.2, 403), **hd)
+    for dx in (-1.6, 1.6):
+        ic.part(disc(134 + dx, 60, 0.8, 0.6), '#0c100a', r=0.5, puff=-0.4, ink=0, shadow=0)
+    # The beast's eye: a raised brow and a gold eye with a slit.
+    ic.part(mask('M64 54 C62 40 72 32 86 36 C92 40 90 48 86 54 Z'), mix(hide, hideD, 0.3), r=6, puff=1.4, ink=1, shadow=1, h=scales(3, 2.6, 0.3, 404), **hd)
+    ic.part(ribbon('M65 42 C69 35 78 33 87 38', 2.4), ridge, r=1.2, puff=1.3, ink=0.6, shadow=0.7, spec=0.3, gloss=18)
+    ic.part(disc(76, 45, 4.4, 2.8), eye, r=2.4, puff=1.3, ink=0.8, shadow=0.6, spec=0.6, gloss=30, glow=0.9)
+    ic.part(disc(76, 45, 0.8, 2.6), '#120c04', r=0.5, puff=0.5, ink=0, shadow=0)
+    ic.save(OUT + '/cap4.webp')
+
+
+def veil():
+    """The Mud Veil: swamp cloth over the lower face, caked in mud, hanging in torn strips below the chin."""
+    ic = Icon()
+    cloth = '#40382a'
+    strips = ['#3c4630', '#55503a', '#2c3324', '#64543a', '#424e2c']
+    cot = dict(sheen=0.06, spec=0.03, gloss=6, grain=0.08)
+    rough = noise(3, 411) * 0.4 + weave(2.0, 0.08) + noise(0.6, 412) * 0.08
+    rng = np.random.default_rng(413)
+    # The strips, behind the cloth, cut uneven.
+    for i in range(11):
+        x = 30 + i * 8.4 + rng.uniform(-1.5, 1.5)
+        ln = 22 + rng.uniform(0, 22) - abs(x - 72) * 0.25
+        bend = rng.uniform(-4, 4)
+        p = f'M{x} 80 C{x + bend} {84 + ln * 0.4} {x - bend} {84 + ln * 0.7} {x + bend * 0.5} {86 + ln}'
+        pic, _ = caked(strips[i % 5], 420 + i, 0.6, lo=86, hi=86 + ln)
+        ic.part(shred(p, 6.8 - (i % 3) * 0.8, 520 + i), pic, r=1.6, puff=0.55, ink=0.55, shadow=0.8, h=rough * 0.6 + fold(p, 0.8, -0.5), **cot)
+        for k_ in (-1.6, 0.4, 2.2):
+            ic.part(ribbon(f'M{x + bend * 0.5 + k_} {85 + ln} L{x + bend * 0.5 + k_ * 1.4} {89 + ln + (k_ > 0)}', 1.0), strips[(i + 2) % 5], r=0.4, puff=0.6, ink=0.4, shadow=0.4)
+    face = mask('M24 44 C46 32 98 32 120 44 C124 62 116 82 104 92 C84 98 60 98 40 92 C28 82 20 62 24 44 Z')
+    pic, mud = caked(cloth, 414, 0.8, lo=40, hi=96)
+    h = rough + mud * 0.6 + fold('M32 52 C48 64 62 76 70 92', 2.6, -1.2) + fold('M112 52 C96 64 84 76 76 92', 2.6, -1.2) + fold('M30 44 Q72 36 114 44', 3, 0.8)
+    ic.part(face, pic, r=12, puff=0.95, h=h, shadow=0.9, **cot)
+    ic.stitch('M27 46 C48 35.5 96 35.5 117 46', '#7a6e52', 0.5, 2.6, None, 0.45)
+    # Ties at the corners.
+    for s in (-1, 1):
+        g = side(s)
+        ic.part(ribbon('M48 42 C54 50 54 60 50 70', 3.4, g), '#3a3226', r=1.6, puff=0.8, ink=0.9, shadow=0.7, h=rough * 0.5, **cot)
+    ic.save(OUT + '/mask4.webp')
+
+
+def mantle():
+    """The Ghillie Mantle: a dark olive wrap bound with strips, a mantle of shredded burlap over the shoulders, a rope belt with a hide pouch."""
+    ic = Icon()
+    near_, far, wrap, rope, bone = '#37422c', '#283020', '#59573c', '#8f7850', '#e2d7bb'
+    strips = ['#4e5f3c', '#6e6646', '#3b4631', '#7c6842', '#57693d', '#2f3725']
+    cot = dict(sheen=0.07, spec=0.03, gloss=6, grain=0.07)
+    rough = noise(4, 431) * 0.4 + weave(2.0, 0.07) + noise(0.6, 432) * 0.07
+    rng = np.random.default_rng(433)
+    # Forearms bound in strips below the sleeves.
+    for s in (-1, 1):
+        g = side(s)
+        sl = mask('M34 22 C46 24 54 34 56 48 C60 70 62 92 62 116 C56 120 48 120 42 118 C42 92 38 70 32 52 Z', g)
+        ic.part(sl, near_ if s < 0 else far, r=10, puff=1.0, h=rough + fold('M54 64 Q46 70 38 66', 2, 1, g), **cot)
+        for j in range(6):
+            y = 84 + j * 6
+            ic.part(ribbon(f'M40 {y + 2} Q52 {y + 5} 63 {y - 1}', 3.4, g) & sl, strips[(j + (s > 0)) % 6], r=1.4, puff=1, ink=0.7, shadow=0.7, h=rough * 0.5, **cot)
+        ic.part(ribbon('M50 118 C52 124 50 130 52 136', 2.6, g), strips[3], r=1.2, puff=1, ink=0.7, shadow=0.7, h=rough * 0.4, **cot)
+    body = mask('M36 22 L72 28 L108 22 L112 34 C110 70 110 100 112 124 Q72 130 32 124 C34 100 34 70 32 34 Z')
+    ic.part(body, near_, r=14, puff=0.95, h=rough, shadow=0.8, **cot)
+    for j, (a, b) in enumerate(((40, 60), (54, 74), (70, 88))):
+        p = f'M32 {a} Q72 {(a + b) / 2 + 6} 112 {b}'
+        ic.part(ribbon(p, 6.4) & body, wrap, r=2.4, puff=1, ink=0.9, shadow=0.8, h=rough * 0.5 + fold(p, 1.2, 0.4), **cot)
+    # The rope belt, the hide pouch.
+    ic.part(ribbon('M32 104 Q72 112 112 104', 3.4), rope, r=1.6, puff=1.4, ink=0.6, shadow=0.8, h=0.35 * np.sin((xx - yy * 0.8) * 1.4 * np.pi), spec=0.08, grain=0.06)
+    ic.part(mask('M84 106 L100 104 L101 122 Q93 128 85 122 Z'), '#394b2f', r=4, puff=1.1, ink=1, shadow=0.9, h=scales(3, 2.6, 0.3, 434), sheen=0.12, spec=0.2, gloss=16)
+    ic.part(mask('M83 104 L101 102 L101 110 Q92 113 83 112 Z'), '#283623', r=2.4, puff=1, ink=0.9, shadow=0.8, h=scales(3, 2.6, 0.25, 435), sheen=0.12, spec=0.2, gloss=16)
+    # The short skirt of strips at the hips.
+    for i in range(12):
+        x = 34 + i * 7 + rng.uniform(-1.5, 1.5)
+        ln = 12 + rng.uniform(0, 12)
+        p = f'M{x} 116 C{x + 1} {120 + ln * 0.4} {x - 2} {120 + ln * 0.7} {x + rng.uniform(-2, 2)} {120 + ln}'
+        ic.part(shred(p, 6.4, 500 + i), strips[i % 6], r=1.4, puff=0.55, ink=0.55, shadow=0.8, h=rough * 0.5, **cot)
+    # The mantle over the shoulders: ragged strips, layered, over the chest and the tops of the arms.
+    for layer in range(3):
+        for i in range(15):
+            x = 22 + i * 7.2 + rng.uniform(-2, 2)
+            top = 14 + 0.012 * (x - 72) ** 2 + layer * 3
+            ln = 20 + layer * 8 + rng.uniform(0, 14) - 0.006 * (x - 72) ** 2 * (layer == 0)
+            bend = rng.uniform(-3, 3)
+            p = f'M{x} {top} C{x + bend} {top + ln * 0.4} {x - bend} {top + ln * 0.7} {x + bend * 0.4} {top + ln}'
+            col = strips[(i * 3 + layer) % 6]
+            ic.part(shred(p, 7.6 - layer * 0.8, 470 + layer * 20 + i), col, r=1.6, puff=0.55, ink=0.55, shadow=0.9, h=rough * 0.6 + fold(p, 0.9, -0.5), **cot)
+            for k_ in (-1.8, 0.2, 2):
+                ic.part(ribbon(f'M{x + bend * 0.4 + k_} {top + ln - 1} L{x + bend * 0.4 + k_ * 1.3} {top + ln + 3 + (k_ > 0)}', 1.0), col, r=0.4, puff=0.6, ink=0.4, shadow=0.4)
+    ic.save(OUT + '/top5.webp')
+
+
+def jungleboot(ic, ox, oy, k, near_):
+    """A mud-black jungle boot, a lugged sole, mud on the toe (wardrobe.js swamp boot), from the side."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    lea = dict(spec=0.12, gloss=12, sheen=0.08, grain=0.07)
+    ic.part(mask('M-3.4 -9 Q0 -10 3.2 -9 L3.4 -2.6 C6 -2.4 8.6 -1.2 9.2 1 L9.2 2.6 L-3.6 2.6 Z', g), '#261e15' if near_ else '#1f1810', r=1.8 * k, puff=1.0, shadow=0.8,
+            h=noise(2, 441) * 0.2 + fold('M-3 -5 Q0 -4.4 3.2 -5', 0.6, -0.6, g) + fold('M-3 -2 Q0 -1.4 3.2 -2', 0.6, -0.6, g), **lea)
+    for i in range(4):
+        ic.part(ribbon(f'M1.2 {-7.6 + i * 1.5} L3.6 {-7.9 + i * 1.5}', 0.5 * k, g), '#5c5739', r=0.3 * k, puff=1, ink=0.3, shadow=0.5)
+    pic, _ = caked('#261e15', 442, 0.9, lo=oy - 4 * k, hi=oy + 2 * k)
+    ic.part(mask('M-3.4 -1 L9.4 -1 L9.4 2.6 L-3.4 2.6 Z', g) & mask('M-3.4 -9 Q0 -10 3.2 -9 L3.4 -2.6 C6 -2.4 8.6 -1.2 9.2 1 L9.2 2.6 L-3.6 2.6 Z', g), pic, r=1, puff=0.5, ink=0, shadow=0, h=noise(0.8, 443) * 0.4)
+    for i in range(6):
+        x = -3.2 + i * 2.2
+        ic.part(mask(f'M{x} 2.4 L{x + 1.6} 2.4 L{x + 1.4} 3.8 L{x + 0.2} 3.8 Z', g), '#141010', r=0.6, puff=1, ink=0.4, shadow=0.5)
+    ic.part(mask('M-3.6 2.2 L9.4 2.2 L9.4 2.9 L-3.6 2.9 Z', g), '#141010', r=0.5, puff=0.6, ink=0.4, shadow=0.4)
+
+
+def wraps():
+    """The Swamp Wraps: olive trousers caked in mud from the knee down, bound at the knee and the shin; mud-black jungle boots."""
+    ic = Icon()
+    near_, far, band = '#3b4631', '#2b3323', '#5c5739'
+    cot = dict(sheen=0.07, spec=0.03, gloss=6, grain=0.06)
+    rough = noise(4, 451) * 0.4 + twill(0.05) + noise(0.6, 452) * 0.06
+    ic.part('M30 12 Q62 7 94 12 L93 24 L31 24 Z', '#141712', r=3, puff=0.4, ink=1, sheen=0.02)
+    for s, col in ((1, far), (-1, near_)):
+        g = side(s, 62)
+        leg = mask('M-1 20 L32 18 C35 44 36 84 34 124 Q24 128 11 125 C11 96 8 70 -1 50 Z', g)
+        pic, mud = caked(col, 453 + s, 0.85, lo=60, hi=126)
+        h = rough + mud * 0.7
+        for p, w, a in (('M1 44 Q12 48 26 40', 2.2, -1.4), ('M2 52 Q14 56 30 50', 2.4, 1.3), ('M24 26 Q20 60 23 100', 1.1, 0.45)):
+            h = h + fold(p, w, a, g)
+        ic.part(leg, pic, r=13, puff=1.05, h=h, **cot)
+        for y, w_ in ((70, 6.0), (98, 5.2), (110, 5.2)):
+            p = f'M8 {y + 2} Q22 {y + 5} 35 {y - 1}'
+            ic.part(ribbon(p, w_, g) & leg, band, r=2, puff=1.1, ink=0.8, shadow=0.8, h=rough * 0.5 + fold(p, 0.8, 0.4, g), **cot)
+        ic.part(ribbon('M24 72 C26 80 24 86 26 92', 2.2, g), band, r=1, puff=1.1, ink=0.7, shadow=0.7, h=rough * 0.4, **cot)
+    ic.part('M29 15 Q62 11 95 15 L95.5 26 Q62 30 28.5 26 Z', '#59573c', r=3, puff=0.8, ink=1, h=rough * 0.6, shadow=0.8, **cot)
+    ic.part(ribbon('M29 20.5 Q62 16 95 20.5', 2.2), '#8f7850', r=1, puff=1.3, ink=0.5, shadow=0.6, h=0.3 * np.sin(xx * 1.6 * np.pi))
+    jungleboot(ic, 111, 123, 3.0, False)
+    jungleboot(ic, 92, 127, 3.2, True)
+    ic.save(OUT + '/bot4.webp')
+
+
+def hidepack():
+    """The Croc Hide Pack: scaled hide strapped high, scutes down its spine, the parang sheathed down the side, its grip up past the shoulder."""
+    ic = Icon()
+    a_c, b_c, blade, grip, cord = '#394b2f', '#283623', '#3a3934', '#6a4628', '#9a7f52'
+    hd = dict(sheen=0.14, spec=0.2, gloss=16, grain=0.05)
+    lea = dict(spec=0.2, gloss=14, sheen=0.1, grain=0.05)
+    for s in (-1, 1):
+        g = side(s)
+        ic.part(ribbon('M22 30 C44 30 58 52 56 86 C55 106 46 118 36 124', 7, g), '#3a2a1a', r=3.2, puff=1, ink=1.2, h=noise(2, 461) * 0.12, **lea)
+    bag = mask('M34 38 Q34 26 48 24 L92 24 Q106 26 106 38 L110 118 Q110 132 96 132 L44 132 Q30 132 30 118 Z')
+    pic = mix(a_c, b_c, np.clip((np.abs(xx - 70) - 10) / 40 + 0.3, 0.3, 0.8)[..., None])
+    ic.part(bag, pic, r=15, puff=1.05, h=scales(4.4, 3.6, 0.5, 463), shadow=0.9, **hd)
+    flap = mask('M31 40 Q31 22 48 20 L92 20 Q109 22 109 40 L110 70 Q106 84 70 88 Q34 84 30 70 Z')
+    ic.part(flap, mix(a_c, b_c, 0.35), r=13, puff=1.05, h=scales(3.8, 3.0, 0.45, 464) + fold('M38 48 Q70 54 102 48', 3, 0.8), shadow=1, **hd)
+    ic.stitch('M34.6 40 Q35 25 49 23.6 L91 23.6 Q105 25 105.4 40 L106 68 Q103 80 70 84 Q37 80 34 68 Z', '#9a7f52', 0.5, 2.4, None, 0.6)
+    # The parang: hide sheath down the right side, the grip up past the top.
+    g = rot(114, 134, -97)
+    ic.part(mask('M0 -6 L70 -7 L76 -4 L78 4 L0 6 Q-4 0 0 -6 Z', g), b_c, r=4, puff=1.2, shadow=0.9, h=scales(3, 2.4, 0.35, 462), **hd)
+    for x in (18, 46):
+        ic.part(mask(f'M{x} -7 L{x + 4} -7 L{x + 4} 7 L{x} 7 Z', g), cord, r=1.2, puff=1.2, ink=0.6, shadow=0.7, h=0.3 * np.sin(yy * 3 * np.pi), grain=0.06)
+    ic.part(mask('M78 -4.4 L82 -4.8 L82 4.8 L78 4.4 Z', g), blade, r=1.4, puff=1.1, ink=0.7, shadow=0.8, metal=0.5, spec=0.4)
+    ic.part(mask('M82 -3.4 L112 -3.6 Q116 -3 116 0 Q116 3 112 3.6 L82 3.4 Z', g), grip, r=2.4, puff=1.3, ink=0.9, shadow=0.9, spec=0.2, gloss=14, grain=0.06,
+            h=0.25 * np.sin(((xx - 112) * np.cos(np.deg2rad(-100)) + (yy - 132) * np.sin(np.deg2rad(-100))) * 0.9 * np.pi))
+    ic.part(ribbon(f'M{g(114, 0)[0]} {g(114, 0)[1]} C{g(116, 6)[0]} {g(116, 6)[1]} {g(110, 12)[0]} {g(110, 12)[1]} {g(104, 14)[0]} {g(104, 14)[1]}', 1.6), cord, r=0.8, puff=1.3, ink=0.5, shadow=0.7)
+    # The scutes down its spine.
+    for i in range(8):
+        y = 30 + i * 12.4
+        ic.part(mask(f'M66 {y + 4} L70 {y - 3} L74 {y + 4} L70 {y + 7} Z'), '#425638', r=1.8, puff=1.4, ink=0.8, shadow=0.9, spec=0.3, gloss=18)
+    ic.part(mask('M60 84 L80 84 L80 98 L60 98 Z'), '#3a2a1a', r=2, puff=1, ink=1, shadow=0.9, **lea)
+    ic.part(mask('M66 86 L74 86 Q76 91 74 96 L66 96 Q64 91 66 86 Z'), '#e2d7bb', r=1.6, puff=1.3, ink=0.6, shadow=0.7, spec=0.3, gloss=18)
+    ic.save(OUT + '/back5.webp')
+
+
+TILES = dict(cap1=fedora, mask1=silk, top2=double, bot1=pinstripes, back2=cape, cap2=kasa, mask2=menpo, top3=haori, bot2=hakama, back3=nodachi, cap3=brim, mask3=rag, top4=duster, bot3=chaps, back4=roll, cap4=crocjaw, mask4=veil, top5=mantle, bot4=wraps, back5=hidepack)
+for n in sys.argv[2:] or TILES: TILES[n]()
