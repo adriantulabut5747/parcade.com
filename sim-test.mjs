@@ -71,6 +71,9 @@ import {
   HANDLER,
   HOOK_STUN,
   ILLUSIONIST,
+  SHUFFLE_GAP,
+  CLONE_HP,
+  DAZZLE_STEPS,
   BOURBON,
   POACHER,
   SANTA,
@@ -1114,7 +1117,9 @@ a.gk = 2;
 run(s, 1);
 assert.ok(s.fx.some((f) => f.k === 'guardoff' && f.id === a.id), 'the timer ending it whole sends guardoff');
 
-// Illusionist: 2 clones for 5 s, on a 20 s cooldown. Any hit removes one, and they don't hurt or collect anything.
+// Illusionist: 2 clones for 5 s, on a 20 s cooldown. Dec 14 revamp: the cast shuffles him and both copies (SHUFFLE_GAP either side,
+// he lands on one of the three at random); a copy takes CLONE_HP shots' worth, the first shoving it like a real hit; struck down it
+// shatters (`shatter`) and dazzles enemies within SHARD_REACH (`dz`); run out, it folds away (`clonefade`).
 [s, a, b] = match(ILLUSIONIST, SNIPER);
 onMain(a, 400);
 onMain(b, 680);
@@ -1122,15 +1127,78 @@ run(s, 1, skill(0));
 assert.equal(s.clones.length, 2);
 assert.equal(a.cd, SKILL_CD[ILLUSIONIST]);
 assert.equal(s.clones[0].o, 0);
-const clone = s.clones[0];
-Object.assign(clone, { x: 500, y: PLATFORMS[0].y, vx: 0, vy: 0, g: true, w: 99, d: 0, sh: 99 });
-s.bullets.push({ id: 952, x: 470, y: clone.y - 18, vx: 18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
-run(s, 2);
-assert.equal(s.clones.length, 1, 'a bullet removes a clone');
-assert.equal(s.bullets.length, 0, 'and is used up on it');
-assert.ok(s.fx.some((f) => f.k === 'poof'));
+{
+  const at = [a.x, ...s.clones.map((c) => c.x)].sort((m, n) => m - n);
+  assert.ok(Math.abs(at[0] - (400 - SHUFFLE_GAP)) <= MAX_RUN + 0.01 && Math.abs(at[1] - 400) <= MAX_RUN + 0.01 && Math.abs(at[2] - (400 + SHUFFLE_GAP)) <= MAX_RUN + 0.01, `the three spread over the shuffle's spots, got ${at}`);
+  assert.ok([400 - SHUFFLE_GAP, 400, 400 + SHUFFLE_GAP].includes(a.x), `he lands exactly on a spot, got ${a.x}`);
+  assert.ok(a.shf > 0, 'the client is told not to slide him');
+  assert.equal(s.fx.filter((f) => f.k === 'clones').length, 3, 'the same flash at all three spots');
+  assert.ok(s.clones.every((c) => c.hp === CLONE_HP && c.f === a.f), 'copies start whole, facing his way');
+}
+// Where he lands is random: over many casts he ends up on each of the three.
+{
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) {
+    const [t, c] = match(ILLUSIONIST);
+    onMain(c, 400);
+    run(t, 1, skill(0));
+    seen.add(c.x);
+  }
+  assert.equal(seen.size, 3, `he should land on each spot sometime, got ${[...seen]}`);
+}
+// Near a ledge the spots stay on the floor; past a wall they don't go.
+{
+  const pl = PLATFORMS[0];
+  const [t, c] = match(ILLUSIONIST);
+  onMain(c, pl.x + 30);
+  run(t, 1, skill(0));
+  for (const x of [c.x, ...t.clones.map((k) => k.x)]) assert.ok(x - PW / 2 > pl.x - MAX_RUN - 0.01, `a spot off the floor at ${x}`);
+}
+{
+  const clone = s.clones[0];
+  Object.assign(clone, { x: 500, y: PLATFORMS[0].y, vx: 0, vy: 0, g: true, w: 99, d: 0, sh: 99, kb: 0 });
+  s.fx = [];
+  s.bullets.push({ id: 952, x: 470, y: clone.y - 18, vx: 18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
+  run(s, 2);
+  assert.equal(s.clones.length, 2, 'one round leaves a copy standing');
+  assert.equal(s.bullets.length, 0, 'and is used up on it');
+  assert.ok(clone.x > 502, `the round shoves it like a real hit, got ${clone.x}`);
+  assert.ok(s.fx.some((f) => f.k === 'hit' && f.id === a.id), "a real hit's flash, in his name");
+  assert.ok(!s.fx.some((f) => f.k === 'shatter'));
+  // The second shatters it, and dazzles the enemy standing by it, not its owner.
+  Object.assign(clone, { x: 500, y: PLATFORMS[0].y, vx: 0, vy: 0, kb: 0 });
+  onMain(b, 540);
+  onMain(a, 520);
+  s.bullets.push({ id: 953, x: 470, y: clone.y - 18, vx: 18, vy: 0, o: 1, t: 5, k: 17, g: PISTOL });
+  run(s, 2);
+  assert.equal(s.clones.length, 1, 'the second round shatters it');
+  assert.ok(s.fx.some((f) => f.k === 'shatter'));
+  assert.ok(b.dz > 0 && b.dz <= DAZZLE_STEPS, `the enemy close by is dazzled, got ${b.dz}`);
+  assert.ok(s.fx.some((f) => f.k === 'dazzled' && f.id === b.id));
+  assert.ok(!(a.dz > 0), 'never its owner');
+}
+// Pellets count for less: a shotgun's five pellets (0.4 each) are its two shots' worth.
+{
+  const [t, c, d] = match(ILLUSIONIST, SNIPER);
+  onMain(c, 400);
+  onMain(d, 800);
+  run(t, 1, skill(0));
+  const k = t.clones[0];
+  Object.assign(k, { x: 500, y: PLATFORMS[0].y, vx: 0, vy: 0, g: true, w: 99, d: 0, sh: 99, kb: 0 });
+  t.clones = [k];
+  for (let i = 0; i < 4; i++) t.bullets.push({ id: 960 + i, x: 470, y: k.y - 18, vx: 18, vy: 0, o: 1, t: 5, k: 4, g: SHOTGUN });
+  run(t, 2);
+  assert.equal(t.clones.length, 1, 'four pellets leave it standing');
+  t.bullets.push({ id: 970, x: k.x - 30, y: k.y - 18, vx: 18, vy: 0, o: 1, t: 5, k: 4, g: SHOTGUN });
+  run(t, 2);
+  assert.equal(t.clones.length, 0, 'the fifth breaks it');
+}
+// A dazzle is a glare, not a stun: it runs out.
+run(s, DAZZLE_STEPS + 2);
+assert.ok(!(b.dz > 0), 'the dazzle ends');
 run(s, 150, () => 0);
 assert.equal(s.clones.length, 0, 'gone within 5 s');
+assert.ok(s.fx.some((f) => f.k === 'clonefade'), 'run out, a copy folds away without shattering');
 [s, a, b] = match(ILLUSIONIST, SNIPER);
 onMain(a, 400);
 run(s, 1, skill(0));

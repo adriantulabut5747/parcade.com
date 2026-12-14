@@ -418,16 +418,25 @@ function chooseTarget(s, p, b) {
     }
   }
   b.targetId = best ? best.id : null;
-  // Only the two easier levels are fooled by an Illusionist's copies.
-  if (!b.level.defend) {
-    for (const c of s.clones) {
-      if (c.o !== p.id && Math.hypot(c.x - p.x, c.y - p.y) * b.level.focus < bestScore) {
-        bestScore = Math.hypot(c.x - p.x, c.y - p.y) * b.level.focus;
-        best = c;
-      }
-    }
+  return best ? fooled(s, b, best) : best;
+}
+
+// The Illusionist's three (Dec 14 revamp, Adrian's pick: "bots get fooled"): while his copies are out, a bot of any level picks one of him
+// and them at random and keeps after it until it's gone, then picks again from what's left. Even odds, so the real one is found a third
+// of the time. Copies whose owner isn't the target (another Illusionist's) are left alone.
+function fooled(s, b, o) {
+  const copies = s.clones.filter((c) => c.o === o.id);
+  b.fool ??= {};
+  if (!copies.length) {
+    delete b.fool[o.id];
+    return o;
   }
-  return best;
+  let pick = b.fool[o.id];
+  if (pick === undefined || (pick !== -1 && !copies.some((c) => c.id === pick))) {
+    const all = [-1, ...copies.map((c) => c.id)];
+    pick = b.fool[o.id] = all[Math.floor(Math.random() * all.length)];
+  }
+  return pick === -1 ? o : copies.find((c) => c.id === pick);
 }
 
 function chooseGoal(s, p, b, foe) {
@@ -653,7 +662,8 @@ export function botKeys(s, b) {
 
   const urgent = b.info.hitIn >= 0 && b.info.hitIn <= URGENT_STEPS;
   const shotDir = wantShot(s, p, b, foe);
-  if (shotDir && (shotDir === p.f || (!urgent && !b.info.doomed))) {
+  // Dazzled by a copy's shards (Dec 14): it can't see to aim, so it holds its fire till the glare goes.
+  if (shotDir && !(p.dz > 0) && (shotDir === p.f || (!urgent && !b.info.doomed))) {
     keys |= KEY.SHOOT;
     if (shotDir !== p.f) keys = (keys & ~(KEY.LEFT | KEY.RIGHT)) | (shotDir < 0 ? KEY.LEFT : KEY.RIGHT);
   }

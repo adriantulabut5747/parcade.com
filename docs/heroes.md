@@ -295,6 +295,35 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
     browser here): 6.5 before, 7.5 after; what keeps it under 9: the bowl's pieces read flat mid-air, the crest still combed, the
     cuirass hidden by the gun arm at play size, sounds unheard.
 
+- **The Illusionist's revamp (Dec 15; Adrian picked from the pitch: "1 to 3, build branch, upgrade sfx and visual effects"; the costume
+  stays as it is):** Adrian's picks: (1) the cast shuffles him and his two copies so no one can tell which is him, (2) a copy takes
+  two shots and shatters into mirror glass that dazzles anyone close, (3) bots chase a random one of the three; copies' shots stay
+  weak. **Rules (numbers mine, unseen; sim.js, bot.js, sim-test):** `shuffleSpots` gives three spots `SHUFFLE_GAP` 90 apart (closer, or
+  on his own spot, where a wall or a drop is in the way), he lands on a random one and the copies on the others, all facing his way
+  for a beat; `shf` (`SHUFFLE_SW` 3 steps) tells the client to jump him there with no slide. `hitClone`: a copy has `CLONE_HP` 2
+  (weighted like any hit, so five pellets or four minigun rounds), the first hit knocks it like a real hit (the same `hit` fx under
+  the owner's id, so nothing tells); `popClone` shatters it, and anyone of another crew within `SHARD_REACH` 80 is dazzled
+  (`dz`, `DAZZLE_STEPS` 1.2 s) unless a raised guard faces the burst, a crate bubble covers them or they have just come back. Dazzled
+  bots hold their fire; bots pick one of the three at random and stay on it while it stands (`fooled`), in place of the old rule
+  that easy bots went for the nearest copy. A copy that runs out or falls fades instead (`clonefade`, no glass, no dazzle). Every
+  other way of popping a copy (blasts, nets, hooks, beams and the rest) still shatters it at once. Tells removed (client.js): your
+  own copies are see-through only to you, copies carry their owner's name label and his cast pose. **Looks and sounds (mine,
+  unseen; fx.js, audio.js):** his black cards with bone edges: `ilShuffle` deals one card from his hand to each spot, spinning in an
+  arc, while a column of coat-black smoke covers all three spots from the first frame; each card lands, stands to his height and
+  fades as a soft upright bloom opens through it, then the smoke thins on three figures alike. `mirrorShatter`: white cracks for a
+  blink, then 29 glass shards and chips that turn (bright only as they face the light, a thin streak of the owner's colour in some),
+  fall, bounce once and lie glinting; a card flutters down out of it. `dazzleMark`: a white star on the dazzled one's eyes that
+  twinkles as it follows them. `drawDazzle` (what they see, the white counterpart of Dusk's `drawBlindness`): a glare over the
+  screen at once, clearing from round them outward, a soft flat flare through their eyes, faint warm and cold afterimages.
+  `cloneFade`: a glint, the copy is a card for a moment and goes edge on in smoke. Sounds: `cardshuffle` (riffle and snap),
+  `mirrorshatter` (glass break with a ring), `clonefade`, `dazzle`. HUD chip `Dazzled Ns`. No purple, no hard rings.
+  No gradient is made per frame: every soft spot (smoke, glows, the bloom, the flare, the afterimages, the glare's hole) is painted
+  once and stamped (`ilSoftSprite`/`ilSoft`), the glare on a quarter-size layer like the ink's; Aquilles' `guardGlint` and
+  `guardDust` made one per puff each frame and now stamp the same way, looking the same. /rate (node stills
+  of the game's own drawing, no browser here): the old cast 4 (one smoke puff, copies with no label, so the real one stood out); now 8.
+  What keeps it under 9: the sounds are unheard, the dazzle's white is strong (it may need softening once played), a dazzled human
+  can still fire blind.
+
 - **Tether and Cassio (Dec 12; Adrian: "do the rest, Thether and Casio next", same brief as Dextar and Shifter: full reconstruction,
   /rate each part; his picks: Tether stays the spider climber with Zip Line, Cassio stays the biker with Road King, both on the shared
   body. Every shape, colour and number below is mine, unseen):**

@@ -7,7 +7,7 @@ import { LEVELS, botKeys as brainKeys, newBrain } from './bot.js';
 import { KEG, kegAt, BAG_AT, BOSS_INFO, ABSORB_STEPS, ROAD_HOOK_CD, ROAD_VANISH_CD, LOCK_REACH, DIFFICULTIES, DROP_SHAKE, LIST_STEPS, FLY_STEPS, GROVE, HOLLOW, ROAD_COOL, ROSTER, STOPS, canPlay, cleanName, isDev, createFight, createRoad, finishStop, flyerAt, forge, forgeCost, foughtAs, loadSave, nextLine, passed, openingLines, ownedGear, storeSave, lockedKeys, stripped, unlockedHeroes } from './campaign.js';
 import * as Fx from './fx.js';
 import * as Casts from './casts.js';
-import { CLONE_STEPS, RIME, SANTA, TETHER, VI } from './sim.js';
+import { CLONE_STEPS, DAZZLE_STEPS, RIME, SANTA, TETHER, VI } from './sim.js';
 import * as Mech from './mech.js';
 import * as HookArt from './hookart.js';
 import * as Town from './town.js';
@@ -1363,6 +1363,7 @@ function heroFrame(p, x, y, now, snap) {
   markOffscreen(p, x, y);
 }
 
+const cloneCast = { g: 0, at: 0, u: 1 };
 const cloneLook = { blind: false, netted: false, small: false, giant: false, shield: 0, guard: false, boots: false, heavy: false, golden: false, flash: 0, flashGun: PISTOL, throwing: 0 };
 
 // To enemies a clone is the real thing, name tag and all. Its owner sees it faded, to keep track of who's who.
@@ -1383,8 +1384,14 @@ function cloneFrame(c, x, y, now) {
   o.t = now + c.id * 137;
   o.gun = c.gun;
   // Peeling off the caster (Dec 12): faint for their first few steps, then solid.
-  o.alpha = (mine ? 0.55 : 1) * Math.min(1, 0.3 + (((c.n ?? CLONE_STEPS) - c.t) / 9) * 0.7);
-  o.label = mine ? '' : `P${c.o + 1}`;
+  // Dec 14 revamp: to enemies a copy is solid from its first step, as he is (the shuffle's flash covers all three alike); its name is his
+  // name, as nameOf gives it (`P1`, or `CPU 2` on a shared screen), so the tag tells nothing. Its owner still sees it faint.
+  o.alpha = mine ? 0.55 * Math.min(1, 0.3 + (((c.n ?? CLONE_STEPS) - c.t) / 9) * 0.7) : 1;
+  o.label = mine ? '' : nameOf(c.o);
+  // His cast move plays on the copies too, in step with his, so the one casting isn't the real one.
+  const cast = lastCast.get(c.o);
+  const u = cast ? (now - cast.at) / Casts.castMs(cast.g) : 1;
+  o.cast = u < 1 ? ((cloneCast.g = cast.g), (cloneCast.at = cast.at), (cloneCast.u = u), cloneCast) : null;
   o.isMe = false;
   o.tag = run || practice ? KALPE_RED : null;
   stampHero(ctx, o);
@@ -1455,7 +1462,8 @@ function drawMatch(now) {
       if (q.f.k === 'zipped') zippedAt.set(q.f.id, now);
       if (q.f.k === 'glance' || (q.f.k === 'block' && q.f.gd) || q.f.k === 'guardcrack') guardHitAt.set(q.f.id, now);
       // The guard's pieces in its holder's colour (Dec 14).
-      if (q.f.k === 'guardbreak' || q.f.k === 'guardcrack') {
+      // A copy's shards (Dec 14) carry its owner's colour.
+      if (q.f.k === 'guardbreak' || q.f.k === 'guardcrack' || q.f.k === 'shatter' || q.f.k === 'clones') {
         const who = snaps[snaps.length - 1]?.p.find((p) => p.id === q.f.id);
         if (who) q.f.c = heroColor(who);
       }
@@ -1560,7 +1568,8 @@ function drawMatch(now) {
     // Kalpe out of sight in his kit (`hid`) is not drawn at all.
     if (pb.id === myId || pb.lives <= 0 || pb.hero === null || pb.hid || (pb.iv > 0 && !(pb.wu > 0))) continue;
     const pa = a.p.find((old) => old.id === pb.id) || pb;
-    heroFrame(pb, between(pa.x, pb.x, mix), between(pa.y, pb.y, mix), now, b);
+    // The Illusionist's shuffle (`shf`, Dec 14): he lands on his spot at once, as his copies appear on theirs, never sliding over to it.
+    heroFrame(pb, pb.shf > 0 ? pb.x : between(pa.x, pb.x, mix), between(pa.y, pb.y, mix), now, b);
   }
   if (me && me.lives > 0 && me.hero !== null) {
     const [x, y] = ownPosition(Math.min(1, stepClock / STEP_MS));
@@ -3579,6 +3588,11 @@ function drawWorld(now) {
     const at = Fx.positionOf(myId);
     if (at) Fx.drawBlindness(ctx, at.x, at.y, me.bl, me.bn ?? BLIND_STEPS);
   }
+  // Dazzled by a copy's mirror shards (Dec 14): a white glare over the whole screen that clears.
+  if (me && me.dz > 0 && me.lives > 0 && screen === 'play') {
+    const at = Fx.positionOf(myId);
+    if (at) Fx.drawDazzle(ctx, at.x, at.y, me.dz, DAZZLE_STEPS);
+  }
 }
 
 // Area 13's run (Dec 9, Adrian: "when the rocket fires, try syncing music to it ... the hammer guy too, when you fall on the train"; later:
@@ -4342,6 +4356,7 @@ function updateBuffs(p) {
     chips.push(['crate', id === 'shield' ? n : secs(n), id, (secs(n) * STEPS_PER_SEC) / Math.max(crateFull[id], STEPS_PER_SEC)]);
   }
   if (p.bl > 0) chips.push(['bad', `Blinded ${secs(p.bl)}s`]);
+  if (p.dz > 0) chips.push(['bad', `Dazzled ${secs(p.dz)}s`]);
   if (p.jw > 0) chips.push(['bad', `Held ${secs(p.jw)}s`]);
   if (p.tr > 0) chips.push(['bad', `Slowed ${secs(p.tr)}s`]);
   if (p.fz > 0) chips.push(['bad', `Frozen ${secs(p.fz)}s`]);
