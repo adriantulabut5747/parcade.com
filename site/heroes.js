@@ -296,7 +296,7 @@ export const CLOTHES = {
     { name: 'Watch Cap', line: 'Black wool, cuffed. For the long nights on a ridge.' },
     { name: 'Undertaker Fedora', line: 'Black felt, snapped low, a crow feather in the band. Whoever he looks at sees the brim first.', set: 'don' },
     { name: 'Split Kasa', line: 'Black lacquered straw. The notch is where a blade missed.', set: 'ronin' },
-    { name: "Dead Man's Brim", line: 'Flat and black, three conchos. The hole came with it.', set: 'outlaw' },
+    { name: "Dead Man's Brim", line: 'Flat and black, three conchos, a rattle at the back. The hole came with it.', set: 'outlaw' },
     { name: 'Croc Jaw', line: "The Kill Pit's biggest, worn as a helm. Its eye still watches.", set: 'stalker' },
   ],
   mask: [
