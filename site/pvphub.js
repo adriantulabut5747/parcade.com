@@ -144,7 +144,7 @@ export function createPvpHub(d) {
     d.$('pvp-pad-count').textContent = pads ? `${pads} found` : 'none found yet';
     d.$('pvp-pad-count').classList.toggle('on', pads > 0);
     d.$('pvp-sum').textContent = setupLine(setup, d.MAPS, d.LEVELS);
-    d.$('pvp-map-blurb').innerHTML = setup.map === null ? '<b>Random</b> A different map every round.' : `<b>${d.MAPS[setup.map].name}</b> ${d.MAP_BLURB[setup.map] ?? ''}.`;
+    d.$('pvp-map-blurb').innerHTML = setup.map === null ? '<b>Random</b> A different map every round.' : `<b>${d.MAPS[setup.map].name}</b> ${d.MAP_BLURB[setup.map] ?? 'From the Campaign'}.`;
   }
   const cap = (code) => `<kbd>${keyName(code)}</kbd>`;
   function keyLine(set) {

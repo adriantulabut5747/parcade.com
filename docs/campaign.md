@@ -6,6 +6,12 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   wears now; six slots only, the last locked; the slot names (his pick of my three sets); the finds stay and get revamped pieces later;
   the eyepiece never comes off. **Mine, unseen:** the piece names and lines, the two chests standing shut till then, the vault's bare hanger.
 
+- Dec 14, **Map review after the Bell Loft merge** (his ask: "analyze other pages/area for quality and consistency"; every call
+  below mine, unseen by him; PR left open for him). Every arena (0-23) baked and drawn 240 frames in node: no errors, no gradient
+  made per frame on any map. Fixed: Greenwood's lilac flowers went pale blue (no purple but VI); fighters on The Bell Loft get the
+  foot shadow every other 2.5D arena has; PvP's map panel no longer shows a stray full stop after a campaign map's name (it says
+  "From the Campaign", as the pick screen does). Left for him: the five first PvP maps are still flat, the one gap with the Bell Loft.
+
 - Dec 14, **PvP: The Bell Loft, Tether's map** (not a campaign area; noted here with the other maps). **His:** a new PvP map on Greenwood's
   floors, its theme and owner hero his to pick from my pitches (not a hero with a map, not Dusk or Euan), the boss arenas as the bar,
   nothing floating, 2.5D; he picked "Tether, The Bell Loft", then "Build it", then had me merge the PR myself. **Mine:** the burnt bell
