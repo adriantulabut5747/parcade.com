@@ -443,7 +443,7 @@ function aquilles(g, o, bob, swing, air) {
   aquillesBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }
 
-// Seedea, rebuilt on the Sniper's body as a tide keeper (seedea.js, Dec 12). Portraits and films; fights stamp her in stampHero.
+// Seedea, rebuilt on the Sniper's body (seedea.js, Dec 12), the ocean princess since Dec 14. Portraits and films; fights stamp her in stampHero.
 function seedea(g, o, bob, swing, air) {
   seedeaBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }

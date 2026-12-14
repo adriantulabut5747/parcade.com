@@ -12,7 +12,8 @@
 // plankton on her sash, glowing brighter while the tide stands. A sailor collar and a shell at the throat were tried and cut: her head hides them.
 // Every shape, colour and number here is mine, unseen.
 // Dec 13, her new look (Adrian: "revamp seedeas looks, make her more elegant", with casting animations and hair and cloth physics; the
-// design board he approved, "Looks right"): the sea's princess. A gold scallop tiara with a pearl at its middle and a pearl drop at the ear;
+// design board he approved, "Looks right"): the sea's princess. Dec 14 (Adrian: "Ocean princess"): that is who she is now, not the tide
+// keeper above; client.js gives her the title "the Ocean Princess". A gold scallop tiara with a pearl at its middle and a pearl drop at the ear;
 // the hair to the floor, pearls braided down it; a teal bodice with a scalloped pearl neckline and a mother-of-pearl pauldron on the near
 // shoulder; a gold belt with a pearl buckle, her team's colour now a ribbon tied at its back; a high-low gown, short in front with a foam
 // hem, a long panel behind; a see-through sea-silk cape off her shoulders; the Tidecaller (pale driftwood, gold bands, a gold wave-curl
