@@ -977,15 +977,6 @@
   flex: none;
 }
 
-/* ===================== The bag ===================== */
-/* The five levels share the row (V ran off the card on a small phone). */
-:root.touch:not(#_) #squad .squad-lv button {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: calc(54 * var(--u));
-  padding: 0;
-}
-
 /* ===================== The phone layout editor ===================== */
 :root.touch:not(#_) #touch-edit .te-bar {
   flex-wrap: nowrap;
@@ -996,115 +987,6 @@
 :root.touch:not(#_) #touch-edit .te-bar input[type='range'] {
   flex: 1 1 calc(90 * var(--u));
   min-width: 40px;
-}
-
-/* ===================== Clothes and Runes ===================== */
-/* The parts, the pieces with their words, then you, as tall as the box; your rune is a chip over you (four columns left you 45 px tall). */
-:root.touch:not(#_) #squad.loadout.dressing .squad-body {
-  grid-template-columns: calc(200 * var(--u)) minmax(0, 1.1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: calc(10 * var(--u)) calc(18 * var(--u));
-}
-
-:root.touch:not(#_) #squad.loadout.dressing #squad-parts {
-  grid-row: 1 / 3;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, calc(74 * var(--u)));
-  gap: calc(6 * var(--u));
-  min-height: 0;
-}
-
-:root.touch:not(#_) #squad .squad-part {
-  flex-direction: column;
-  justify-content: center;
-  gap: calc(4 * var(--u));
-  min-height: 0;
-  padding: calc(4 * var(--u));
-  line-height: 1.15;
-}
-
-/* A part's tile says which part; the piece you wear is named beside it once picked. */
-:root.touch:not(#_) .squad-part b {
-  display: none;
-}
-
-:root.touch:not(#_) .squad-part small {
-  font-weight: 700;
-  color: var(--ink-text);
-}
-
-:root.touch:not(#_) .squad-part-art {
-  width: calc(34 * var(--u));
-  height: calc(34 * var(--u));
-}
-
-:root.touch:not(#_) #squad.loadout.dressing #squad-roster {
-  grid-column: 2;
-  grid-row: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-:root.touch:not(#_) #squad.dressing #squad-roster :is(.gear-tile, .ink-empty) {
-  height: max(44px, calc(60 * var(--u)));
-}
-
-:root.touch:not(#_) #squad.loadout.dressing .squad-words {
-  grid-column: 2;
-  grid-row: 2;
-  min-height: 0;
-}
-
-:root.touch:not(#_) #squad.loadout.dressing .squad-side > .squad-vs,
-:root.touch:not(#_) #squad.loadout.dressing .squad-vs {
-  grid-column: 3;
-  grid-row: 1 / 3;
-  min-height: 0;
-  height: 100%;
-}
-
-:root.touch:not(#_) #squad.loadout.dressing #squad-you-box {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
-:root.touch:not(#_) #squad.loadout.dressing #squad-you-box canvas {
-  flex: 1 1 0;
-  min-height: 0;
-  height: auto;
-  max-height: none;
-  object-fit: contain;
-}
-
-:root.touch:not(#_) #squad.loadout.dressing #squad-rune-card:not([hidden]) {
-  grid-column: 3;
-  grid-row: 1;
-  z-index: 1;
-  align-self: start;
-  justify-self: end;
-  flex-direction: row;
-  padding: calc(5 * var(--u)) calc(12 * var(--u)) calc(5 * var(--u)) calc(6 * var(--u));
-}
-
-:root.touch:not(#_) #squad-rune-card small {
-  display: none;
-}
-
-:root.touch:not(#_) .squad-rune-well {
-  width: calc(34 * var(--u));
-  height: calc(34 * var(--u));
-}
-
-:root.touch:not(#_) .squad-rune-well canvas {
-  width: calc(28 * var(--u));
-  height: calc(28 * var(--u));
-}
-
-/* Runes has no parts: the pieces take the left half. */
-:root.touch:not(#_) #squad.loadout.dressing .squad-body:has(> #squad-parts[hidden]) {
-  grid-template-columns: 0 minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: calc(9 * var(--u));
 }
 
 /* ===================== The forge ===================== */
@@ -1334,47 +1216,9 @@
     justify-content: stretch;
   }
 
-  /* The bag: five big tiles a row, the words beside them. */
-  :root.touch:not(#_) #squad.loadout:not(.dressing) .squad-body {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  :root.touch:not(#_) #squad.loadout:not(.dressing) #squad-roster {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-content: start;
-  }
-
-  :root.touch:not(#_) #squad.loadout:not(.dressing) #squad-roster :is(.gear-tile, .ink-empty) {
-    height: auto;
-    aspect-ratio: 1;
-  }
-
-  :root.touch:not(#_) #squad #squad-does li,
-  :root.touch:not(#_) #squad .squad-stats :is(dt, dd) {
-    font-size: calc(13 * var(--u));
-  }
-
-  :root.touch:not(#_) #squad.loadout.dressing .squad-panel {
-    height: min(100%, calc(400 * var(--u)));
-  }
-
   :root.touch:not(#_) #pf-pop #pf-pop-items .gear-tile {
     width: calc(72 * var(--u));
     height: calc(72 * var(--u));
-  }
-
-  :root.touch:not(#_) #squad.loadout.dressing #squad-parts {
-    grid-auto-rows: minmax(0, calc(110 * var(--u)));
-  }
-
-  :root.touch:not(#_) .squad-part-art {
-    width: calc(56 * var(--u));
-    height: calc(56 * var(--u));
-  }
-
-  :root.touch:not(#_) #squad.dressing #squad-roster :is(.gear-tile, .ink-empty) {
-    height: auto;
-    aspect-ratio: 1;
   }
 
   /* The forge: cards stand up, five across. */
@@ -1926,4 +1770,416 @@
 /* The guest's "Sign in so other players can see your card" line: the Sign in key up top says it. */
 :root.touch:not(#_) #pcard .pc-note.pc-signin-hint {
   display: none;
+}
+
+/* ===================== Loadout, Clothes and Runes, compact (Dec 14, Adrian: "the top bar has so many space, useless spaces, big ones,
+   needs compressing ... including the body, removing useless stuffs"). The player card's scale (--c) and margins; the top bar one thin
+   row (the two slots sit in it), no box inside the box, everything in view at once, nothing to scroll. Mine, unseen by him. */
+:root.touch:not(#_) #squad {
+  --c: 1px;
+}
+
+@container page (min-height: 560px) {
+  :root.touch:not(#_) #squad {
+    --c: 1.3px;
+  }
+}
+
+:root.touch:not(#_) #squad:not([hidden]) {
+  padding: max(12px, var(--safe-t)) max(16px, calc(var(--safe-l) + 4px)) max(12px, var(--safe-b));
+}
+
+:root.touch:not(#_) #squad .squad-panel {
+  width: min(100%, calc(820 * var(--c)));
+  height: min(100%, calc(440 * var(--c)));
+  padding: calc(8 * var(--c)) calc(10 * var(--c)) calc(10 * var(--c));
+  border-radius: calc(12 * var(--c));
+}
+
+:root.touch:not(#_) #squad .squad-top {
+  gap: calc(8 * var(--c));
+  margin: 0 0 calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad .squad-title {
+  flex: none;
+  margin-right: auto;
+  font-size: calc(15 * var(--c));
+  line-height: 1;
+}
+
+/* A tablet's is no taller than its pieces want. */
+@container page (min-height: 560px) {
+  :root.touch:not(#_) #squad .squad-panel {
+    height: min(100%, calc(370 * var(--c)));
+  }
+}
+
+:root.touch:not(#_) #squad #squad-count {
+  margin-left: calc(4 * var(--c));
+  font-size: calc(12 * var(--c));
+}
+
+:root.touch:not(#_) #squad .squad-top .squad-slots {
+  flex: 0 1 calc(400 * var(--c));
+  gap: calc(6 * var(--c));
+  min-width: 0;
+}
+
+:root.touch:not(#_) #squad .squad-top .squad-slot {
+  gap: calc(6 * var(--c));
+  min-height: 0;
+  height: var(--x);
+  padding: 0 calc(8 * var(--c)) 0 calc(3 * var(--c));
+  border-radius: calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad .squad-top .squad-slot .slot-icon {
+  width: calc(26 * var(--c));
+  height: calc(26 * var(--c));
+  border-radius: calc(6 * var(--c));
+}
+
+:root.touch:not(#_) #squad .squad-top .squad-slot .slot-name {
+  -webkit-line-clamp: 1;
+  font-size: calc(12 * var(--c));
+}
+
+:root.touch:not(#_) #squad .squad-body {
+  gap: calc(8 * var(--c)) calc(12 * var(--c));
+}
+
+:root.touch:not(#_) #squad #squad-roster {
+  gap: calc(5 * var(--c));
+  padding: calc(6 * var(--c));
+  border-radius: calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad #squad-roster :is(.gear-tile, .ink-empty) {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-width: 2px;
+  border-radius: calc(8 * var(--c));
+  box-shadow: 0 2px 0 var(--ink), inset 0 1px 0 rgba(255, 241, 184, 0.1);
+}
+
+:root.touch:not(#_) #squad #squad-roster .gear-tile:is(.on-k, .on-l, .worn) {
+  box-shadow: 0 2px 0 var(--ink), inset 0 0 0 1.5px var(--ink-sel);
+}
+
+:root.touch:not(#_) #squad #squad-roster .gear-tile.browsing {
+  outline-offset: 0;
+}
+
+:root.touch:not(#_) #squad #squad-roster :is(.squad-shut, .shut) i svg {
+  width: calc(14 * var(--c));
+  height: calc(14 * var(--c));
+}
+
+:root.touch:not(#_) #squad #squad-act {
+  min-height: 0;
+  height: calc(34 * var(--c));
+  padding: 0 calc(18 * var(--c));
+  border-radius: calc(9 * var(--c));
+  font-size: calc(14 * var(--c));
+}
+
+/* ----- Loadout: every piece at once, 6 x 4; right of it the piece: name, lines beside its live floor, numbers, levels and Equip ----- */
+:root.touch:not(#_) #squad.loadout:not(.dressing) .squad-body {
+  grid-template-columns: calc(340 * var(--c)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+:root.touch:not(#_) #squad.loadout:not(.dressing) #squad-roster {
+  grid-column: 1;
+  grid-row: 1;
+  grid-template: repeat(4, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
+  align-self: stretch;
+}
+
+/* The tiles share the height out: no hole under them, whatever the screen. */
+:root.touch:not(#_) #squad:not([data-tab='clothes']) #squad-roster :is(.gear-tile, .ink-empty) {
+  aspect-ratio: auto;
+  height: 100%;
+}
+
+:root.touch:not(#_) #squad.loadout:not(.dressing) .squad-words {
+  grid-row: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.4fr) minmax(0, 0.9fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: calc(6 * var(--c)) calc(10 * var(--c));
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+:root.touch:not(#_) #squad.loadout:not(.dressing) #squad-skill .card-icon,
+:root.touch:not(#_) #squad .squad-skill-words .squad-from {
+  display: none;
+}
+
+:root.touch:not(#_) #squad.loadout:not(.dressing) .squad-skill-words {
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 0 calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad.loadout:not(.dressing) .squad-skill-words b {
+  font-size: calc(18 * var(--c));
+}
+
+:root.touch:not(#_) #squad .squad-skill-words small {
+  font-size: calc(11.5 * var(--c));
+}
+
+:root.touch:not(#_) #squad.loadout:not(.dressing) #squad-does {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: stretch;
+  gap: calc(4 * var(--c));
+  min-height: 0;
+  overflow-y: auto;
+}
+
+:root.touch:not(#_) #squad #squad-does li {
+  padding-left: calc(11 * var(--c));
+  font-size: calc(11.5 * var(--c));
+  line-height: 1.32;
+}
+
+:root.touch:not(#_) #squad #squad-does li::before {
+  width: calc(4 * var(--c));
+  height: calc(4 * var(--c));
+}
+
+:root.touch:not(#_) #squad.loadout:not(.dressing) .squad-preview {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: calc(8 * var(--c));
+}
+
+/* The numbers: a cell each, side by side, the label over its value. */
+:root.touch:not(#_) #squad.loadout:not(.dressing) #squad-stats {
+  grid-row: 3;
+  grid-template-rows: auto auto;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: calc(4 * var(--c)) 0;
+  border-radius: calc(8 * var(--c));
+  background: var(--ink-well);
+}
+
+:root.touch:not(#_) #squad .squad-stats :is(dt, dd) {
+  overflow: hidden;
+  padding: 0 calc(8 * var(--c));
+  border: 0;
+  font-size: calc(11 * var(--c));
+  line-height: 1.35;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root.touch:not(#_) #squad .squad-stats dd {
+  font-size: calc(13 * var(--c));
+}
+
+:root.touch:not(#_) #squad.loadout:not(.dressing) #squad-lv {
+  grid-column: 1 / 3;
+  grid-row: 4;
+}
+
+:root.touch:not(#_) #squad .squad-lv-label {
+  display: none;
+}
+
+:root.touch:not(#_) #squad .squad-lv button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  max-width: calc(44 * var(--c));
+  height: calc(30 * var(--c));
+  padding: 0 0 calc(2 * var(--c));
+  border-radius: calc(7 * var(--c));
+  font-size: calc(12 * var(--c));
+}
+
+:root.touch:not(#_) #squad .squad-lv button.mine::after {
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+}
+
+:root.touch:not(#_) #squad.loadout:not(.dressing) #squad-act {
+  grid-column: 3;
+  grid-row: 4;
+  width: 100%;
+}
+
+/* Most phones: the pieces give some width up, and the lines get more of it than the floor. */
+@container page (max-width: 860px) {
+  :root.touch:not(#_) #squad.loadout:not(.dressing) .squad-body {
+    grid-template-columns: calc(288 * var(--c)) minmax(0, 1fr);
+  }
+
+  :root.touch:not(#_) #squad.loadout:not(.dressing) .squad-words {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.2fr) minmax(0, 0.9fr);
+  }
+
+  :root.touch:not(#_) #squad #squad-does li {
+    font-size: calc(11 * var(--c));
+    line-height: 1.28;
+  }
+}
+
+/* ----- Clothes: you, as tall as the box; the six slots beside you; the piece's words under them ----- */
+:root.touch:not(#_) #squad.loadout[data-tab='clothes'] .squad-body {
+  grid-template-columns: calc(250 * var(--c)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+:root.touch:not(#_) #squad #squad-you-box {
+  padding: calc(6 * var(--c)) calc(4 * var(--c)) calc(26 * var(--c));
+  border-width: 2px;
+  border-radius: calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad #squad-you-box::before {
+  bottom: calc(14 * var(--c));
+  height: calc(28 * var(--c));
+  border-width: 2px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 241, 184, 0.16),
+    0 calc(6 * var(--c)) 0 -2px #15120d,
+    0 calc(6 * var(--c)) 0 0 var(--ink);
+}
+
+:root.touch:not(#_) #squad #squad-you {
+  height: 100%;
+}
+
+:root.touch:not(#_) #squad.loadout[data-tab='clothes'] #squad-roster {
+  gap: calc(6 * var(--c));
+  padding: 0;
+}
+
+:root.touch:not(#_) #squad .squad-row {
+  flex-flow: column nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4 * var(--c));
+  min-height: 0;
+  padding: calc(6 * var(--c));
+  border-radius: calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad .squad-row small {
+  flex: none;
+  font-size: calc(11.5 * var(--c));
+  line-height: 1.1;
+}
+
+/* As tall as its card lets it be, always square.
+   shortcut: one piece a slot (Adrian's six, Dec 14); a slot with more wants its tiles in a row here. */
+:root.touch:not(#_) #squad[data-tab='clothes'] #squad-roster .gear-tile {
+  flex: 1 1 0;
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+}
+
+:root.touch:not(#_) #squad #squad-roster .squad-row .gear-tile canvas {
+  border-radius: calc(6 * var(--c));
+}
+
+/* ----- Clothes and Runes: the words ----- */
+:root.touch:not(#_) #squad.loadout.dressing .squad-words {
+  gap: calc(2 * var(--c)) calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad.dressing #squad-skill {
+  font-size: calc(15 * var(--c));
+}
+
+:root.touch:not(#_) #squad.dressing #squad-cd {
+  display: block;
+  font-size: calc(11.5 * var(--c));
+}
+
+:root.touch:not(#_) #squad.dressing #squad-text {
+  font-size: calc(12 * var(--c));
+  line-height: 1.35;
+}
+
+/* ----- Runes: the six stones, the live floors, the words and the key ----- */
+:root.touch:not(#_) #squad.loadout[data-tab='runes'] .squad-body {
+  grid-template-columns: calc(340 * var(--c)) minmax(0, 1fr);
+}
+
+:root.touch:not(#_) #squad.loadout[data-tab='runes'] .squad-words {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  height: 100%;
+}
+
+:root.touch:not(#_) #squad.loadout[data-tab='runes'] .squad-preview {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0 0 calc(6 * var(--c));
+  border-radius: calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad.loadout[data-tab='runes'] #squad-text {
+  grid-column: 1 / 3;
+}
+
+:root.touch:not(#_) #squad.loadout[data-tab='runes'] #squad-act {
+  grid-column: 3;
+  grid-row: 2 / 4;
+  align-self: center;
+  min-width: calc(104 * var(--c));
+}
+
+/* ----- Which slot: one line of title, the two slots ----- */
+:root.touch:not(#_) #squad .slot-ask-panel {
+  width: calc(400 * var(--c));
+  gap: calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad #slot-ask-title {
+  flex-direction: row;
+  justify-content: center;
+  gap: 0.3em;
+  padding: 0 var(--x);
+  font-size: calc(19 * var(--c));
+  white-space: nowrap;
+}
+
+:root.touch:not(#_) #squad .slot-ask-text {
+  font-size: calc(12 * var(--c));
+}
+
+:root.touch:not(#_) #squad .slot-ask-picks {
+  gap: calc(8 * var(--c));
+  margin: calc(8 * var(--c)) 0 0;
+}
+
+:root.touch:not(#_) #squad .slot-ask .squad-slot {
+  min-height: 0;
+  height: calc(48 * var(--c));
+  border-radius: calc(8 * var(--c));
+}
+
+:root.touch:not(#_) #squad .slot-ask .squad-slot .slot-name {
+  font-size: calc(12.5 * var(--c));
 }

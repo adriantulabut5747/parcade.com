@@ -1699,7 +1699,7 @@ const along = (gl, s, side) => [gl[0] + s * Math.cos(gl[2]) - side * Math.sin(gl
 const PLANT = [[4, -0.8], [-6, -0.8]];
 const REST = [[-2.5, -10.5], [2.5, -10.5]];
 const HOLSTER = [-1.4, -16.2];
-const READY = [[-1.5, -15], [7.4, -16.6]];
+const READY = [[-1.5, -15], [13.3, -29.3]]; // the near hand as a fight holds the gun (sniper.js `AIM_HOLD`, Dec 14)
 // The drop's parts, ms into HOP: crouch, then off and falling, then the landing.
 const DROP_CROUCH = 260;
 const DROP_LAND = 340;

@@ -1147,7 +1147,7 @@ export function createStrike(road, youId, free, done) {
       const far = [sx + Math.cos(ang) * 8, sy + Math.sin(ang) * 8];
       g.save();
       g.translate(rx + S.striker, FLOOR);
-      sniperBody(g, { t: now, pose: P0 }, 0, 0, false, { color: o.color ?? '#ff5a4d', warm: false, cape: 'none' }, [far, nearH], null, null);
+      sniperBody(g, { t: now, pose: P0 }, 0, 0, false, { color: o.color ?? '#ff5a4d', warm: false }, [far, nearH], null, null);
       const hx = sx + Math.cos(ang) * 40;
       const hy = sy + Math.sin(ang) * 40;
       ln(g, INK, 4, far[0] - Math.cos(ang) * 6, far[1] - Math.sin(ang) * 6, hx, hy);

@@ -1578,6 +1578,9 @@ const LIT = 0.85;
 // Her near hand and the pistol's angle (own units, facing you, up is negative) when she aims at it, and when she aims level at you.
 const AIM_A = Math.atan2(LAMP.y - (FLOOR + SHOULDER[1]), MAE_AIM - SHOULDER[0] - LAMP.x);
 const AIM_HAND = [SHOULDER[0] + 14 * Math.cos(AIM_A), SHOULDER[1] + 14 * Math.sin(AIM_A)];
+// Carried between shots (Dec 14: not level at the waist): her arm down, the muzzle at the floor.
+const CARRY_A = 1;
+const CARRY_HAND = [SHOULDER[0] + 13 * Math.cos(CARRY_A), SHOULDER[1] + 13 * Math.sin(CARRY_A)];
 const LEVEL_HAND = [SHOULDER[0] + 14, SHOULDER[1]];
 const MAE_ARMED = { ...MAE_O, sniperGun: PISTOL };
 // The rematch starts just before the draw: the rest happened off screen.
@@ -1630,17 +1633,18 @@ export function teaEntrance(stop, you, boss, card, met, name = 'You') {
     if (t < B.MBACK[0]) {
       const up = ease(span(t, ...B.AIM)) * (1 - ease(span(t, B.M2 - 700, B.M2 - 200)));
       const kick = bump(t, B.SHOT, B.SHOT + 200);
-      const hand = lerp2([9, -20], AIM_HAND, up);
-      return { x: MAE_AIM, y: FLOOR, f: -1, gun: true, aim: AIM_A * up - 0.3 * kick, reach: [side, [hand[0] - 2.5 * kick, hand[1] - 1.5 * kick]] };
+      const hand = lerp2(CARRY_HAND, AIM_HAND, up);
+      return { x: MAE_AIM, y: FLOOR, f: -1, gun: true, aim: CARRY_A + (AIM_A - CARRY_A) * up - 0.3 * kick, reach: [side, [hand[0] - 2.5 * kick, hand[1] - 1.5 * kick]] };
     }
     if (t < B.MBACK[1]) {
       const w = stroll(t, MAE_AIM, MAE_END, ...B.MBACK);
       // A real turn back to him, not a flip.
-      return { x: w.x, y: FLOOR, ...turnOf(t, B.MBACK[0], -1, 1), gait: w.gait, vx: w.vx, gun: true, aim: 0, reach: [[w.gait ? w.gait.arms[0][0] : -4, -18], [9, -20]] };
+      return { x: w.x, y: FLOOR, ...turnOf(t, B.MBACK[0], -1, 1), gait: w.gait, vx: w.vx, gun: true, aim: CARRY_A, reach: [[w.gait ? w.gait.arms[0][0] : -4, -18], CARRY_HAND] };
     }
     const tr = turnOf(t, B.MBACK[1], 1, -1);
-    const up = ease(span(t, B.DRAW, B.DRAW + 220)) * (1 - ease(span(t, B.BACK[0] + 300, B.BACK[0] + 600)));
-    return { x: MAE_END, y: FLOOR, ...tr, gun: true, aim: 0, reach: [side, lerp2([9, -20], LEVEL_HAND, up)] };
+    // Up at the draw, and it stays up: the fight holds it there too.
+    const up = ease(span(t, B.DRAW, B.DRAW + 220));
+    return { x: MAE_END, y: FLOOR, ...tr, gun: true, aim: CARRY_A * (1 - up), reach: [side, lerp2(CARRY_HAND, LEVEL_HAND, up)] };
   }
   // The pistol's muzzle in the world.
   function muzzle(m) {

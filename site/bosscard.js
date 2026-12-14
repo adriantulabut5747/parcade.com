@@ -86,11 +86,12 @@ export function idleYou(c, wear = null) {
     const g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, w, h);
-    // Fit the pose's box (feet to muzzle, pack to rifle) in the canvas, its middle on the canvas's middle.
-    const scale = Math.min((h * 0.97) / -GROUNDED.top, (w * 0.96) / (GROUNDED.right - GROUNDED.left));
+    // Fit him at 80% of the canvas (Adrian, Dec 14: smaller), his body on the canvas's middle, the pistol still inside.
+    const half = Math.max(GROUNDED.mid - GROUNDED.left, GROUNDED.right - GROUNDED.mid);
+    const scale = Math.min((h * 0.8) / -GROUNDED.top, (w * 0.8) / (2 * half));
     const keep = L.wear && getWear();
     if (keep) setWear({ ...keep, ...L.wear });
-    drawGrounded(g, { hero: SNIPER, color: '#ffc94d', x: w / 2 - scale * ((GROUNDED.left + GROUNDED.right) / 2), y: h * 0.985, scale }, st);
+    drawGrounded(g, { hero: SNIPER, color: '#ffc94d', x: w / 2 - scale * GROUNDED.mid, y: h * 0.985, scale }, st);
     if (keep) setWear(keep);
   };
   if (!L.id) L.id = requestAnimationFrame(tick);
@@ -115,8 +116,8 @@ export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = fa
     const scale = Math.min((c.height * 0.97) / -top, c.width / (long ? 96 : 52));
     if (drawPoster(g, { hero, color, x: c.width / 2 - (long ? scale * 14 : 0), y: feet, scale, t: 0 })) return;
   }
-  const scale = Math.min((c.height * 0.86) / 64, c.width / 40);
-  drawHero(g, { hero, color, x: c.width / 2, y: feet, f: 1, vx: 0, ground: true, t: 0, scale, preview: true, boss: hero === MAFIA });
+  const scale = Math.min((c.height * 0.86) / 64, c.width / 64); // the aimed gun reaches 35 out, so he stands back to fit it
+  drawHero(g, { hero, color, x: c.width / 2 - scale * 5, y: feet, f: 1, vx: 0, ground: true, t: 0, scale, preview: true, boss: hero === MAFIA });
 }
 
 // True when his stance must be turned to face into the card (the home's poster wants the other way).

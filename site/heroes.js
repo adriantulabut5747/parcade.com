@@ -1,9 +1,10 @@
 // Drawing the heroes, their guns and the power-up icons. All original, all made of plain shapes.
 import { BRUTE_K, ANGLER, ARC, AQUILLES, CASSIO, DEXTAR, DUSK, FAN_GUARD, FLAME, HANDLER, ILLUSIONIST, ITEMS, KEN_BOY, EMMAN_BOY, LASER, LOOKOUT, MAFIA, MASKED, MINIGUN, BOURBON, NINJA, PISTOL, POACHER, RIFLE, MAE, RIME, ROCKET, SANTA, SEEDEA, SHADE, SHIFTER, SHOTGUN, SHURIKEN, SNIPER, SNIPER_GUN, SNUFF, SPRINTER, TETHER, TRAPPER, VI } from './sim.js';
 import { castLean, oldBodyProp } from './casts.js';
+import { drawCrateGun } from './guns.js';
 import { bossStandBody, mafiaBody, stampBoss, stampBrute, stampMafia } from './boss.js';
 import { stampSoldier } from './soldier.js';
-import { heldRifle, setOutfit, sniperBody, sniperReach as newSniperReach, stampSniper } from './sniper.js';
+import { AIM_LIFT, heldRifle, setBag, setWearing, sniperBody, sniperReach as newSniperReach, stampSniper } from './sniper.js';
 import { kenBody, stampKen } from './ken.js';
 import { folkBody } from './folk.js';
 import { CAST, TOWN_ITEMS, townItem } from './townfolk.js';
@@ -90,7 +91,8 @@ function eyes(g, y, x = 3, size = 1, color = INK) {
 // ---------- Guns ----------
 
 // Where each gun's muzzle sits, for flashes and for the sniper's laser.
-export const MUZZLE = { [PISTOL]: 27, [SNIPER_GUN]: 48, [RIFLE]: 40, [SHOTGUN]: 36, [ROCKET]: 38, [MINIGUN]: 40, [FLAME]: 36, [LASER]: 40, [ARC]: 34, [SHURIKEN]: 24, [SNUFF]: 27 };
+// The crate guns (Dec 14) by number: Carbine 11, Battle rifle 12, Sawn-off 13, Pump gun 14, Drum gun 15, Belt gun 16, Crescent 17.
+export const MUZZLE = { [PISTOL]: 27, [SNIPER_GUN]: 48, [RIFLE]: 40, [SHOTGUN]: 36, [ROCKET]: 38, [MINIGUN]: 40, [FLAME]: 36, [LASER]: 40, [ARC]: 34, [SHURIKEN]: 24, [SNUFF]: 27, 11: 33, 12: 46, 13: 24, 14: 37, 15: 37, 16: 45, 17: 22 };
 
 const part = (g, fill, x, y, w, h, r = 2) => {
   outlined(g, fill, () => g.roundRect(x, y, w, h, r), 2);
@@ -126,7 +128,8 @@ const gunShaded = (g, path, base, dark, light, top, bottom, left, right, w = 1.6
 };
 const gunSlab = (g, x, y, w, h, r, base, dark, light, lw) =>
   gunShaded(g, () => (g.beginPath(), g.roundRect(x, y, w, h, r)), base, dark, light, y, y + h, x, x + w, lw);
-function pistolArt(g, y) {
+// slide 0-1: the slide back off the barrel (a shot, Dec 14).
+function pistolArt(g, y, slide = 0) {
   const grip = [[5.8, y + 1.6], [13, y + 1.6], [12.2, y + 10.2], [6.2, y + 10.2]];
   const gripPath = (pts) => () => {
     g.beginPath();
@@ -161,6 +164,9 @@ function pistolArt(g, y) {
   g.lineWidth = 1.1;
   g.stroke();
   line(g, INK, 1, 15.6, y + 2.8, 16.2, y + 5.2);
+  if (slide) gunSlab(g, 14, y - 2.4, 11, 3, 0.8, '#5a616d', '#3a3f48', null, 1);
+  g.save();
+  g.translate(-5 * slide, 0);
   gunSlab(g, 4.8, y - 3.6, 20.4, 5.2, 1.3, '#b7bfca', '#7f8793', '#eef1f5');
   g.strokeStyle = 'rgba(20,24,32,.6)';
   g.lineWidth = 0.6;
@@ -177,6 +183,7 @@ function pistolArt(g, y) {
   gunSlab(g, 6, y - 4.9, 1.8, 1.4, 0.3, '#2e333b', null, null, 0.7);
   gunSlab(g, 22.4, y - 5, 1.9, 1.5, 0.3, GOLD, null, null, 0.8);
   gunSlab(g, 3.4, y - 4.6, 2.2, 2.4, 0.8, '#2e333b', null, null, 0.8);
+  g.restore();
 }
 
 // The Sprinter's arc gun (Dec 12): a royal blue body and grip, a barrel of five coils, lit for each shot left, and two copper prongs.
@@ -206,37 +213,10 @@ function arcGun(g, y, ammo) {
 }
 
 export function drawGun(g, gun, y, t, ammo = 5) {
+  // The crate guns (Dec 14): guns.js.
+  if (drawCrateGun(g, gun, y)) return;
   if (gun === SNIPER_GUN) {
     heldRifle(g, y);
-  } else if (gun === RIFLE) {
-    part(g, '#3f4b34', -4, y - 3, 26, 7);
-    part(g, '#7c8a6a', 20, y - 1.5, 16, 3, 1);
-    part(g, '#2b3324', 8, y + 3, 6, 8);
-    part(g, '#2b3324', 1, y - 7, 10, 3, 1);
-  } else if (gun === SHOTGUN) {
-    part(g, '#6d4524', -5, y - 2, 14, 7);
-    part(g, '#5b636e', 7, y - 3.5, 26, 3.5, 1);
-    part(g, '#5b636e', 7, y, 26, 3.5, 1);
-    part(g, '#2d2f35', 15, y + 3, 11, 4, 1);
-  } else if (gun === ROCKET) {
-    part(g, '#475a44', -12, y - 6, 46, 11, 3);
-    part(g, '#2d2f35', 28, y - 7, 7, 13, 2);
-    part(g, '#ffb321', 34, y - 4, 6, 7, 3);
-    part(g, '#2b3324', 4, y + 4, 6, 7);
-  } else if (gun === MINIGUN) {
-    part(g, '#494d57', -6, y - 5, 20, 12, 3);
-    for (const dy of [-4, -1, 2]) part(g, '#878d98', 13, y + dy, 24, 2.5, 1);
-    part(g, '#ffb321', 13, y - 5, 4, 11, 1);
-  } else if (gun === FLAME) {
-    part(g, '#b3361c', -9, y - 6, 12, 15, 5);
-    part(g, '#5b636e', 2, y - 2, 28, 5, 1);
-    part(g, '#2d2f35', 28, y - 4, 6, 9, 2);
-    star(g, 36, y, 3 + Math.abs(Math.sin(t * 0.03)) * 2, '#ff9a2e');
-  } else if (gun === LASER) {
-    part(g, '#e9edf3', -3, y - 4, 22, 9, 4);
-    part(g, '#58e1ff', 16, y - 2, 20, 5, 2);
-    part(g, '#3147b8', 4, y + 4, 6, 6);
-    star(g, 37, y, 2 + Math.abs(Math.sin(t * 0.01)) * 2, '#c9f6ff');
   } else if (gun === ARC) {
     arcGun(g, y, ammo);
   } else if (gun === SHURIKEN) {
@@ -281,15 +261,6 @@ const headShape = (g, light, dark) =>
     g.closePath();
   });
 
-const blots = (g, color, list) => {
-  g.fillStyle = color;
-  for (const [x, y, rx, ry, a = 0] of list) {
-    g.beginPath();
-    g.ellipse(x, y, rx, ry, a, 0, Math.PI * 2);
-    g.fill();
-  }
-};
-
 // A plain sleeve and hand at each side, the far one hanging and the near one reaching for the gun.
 // While drawHero draws a climber (o.reach, Ken's entrance), each hand goes to its own point instead, the elbow bowed out.
 let reach = null;
@@ -310,602 +281,57 @@ function nearArm(g, sleeve, hand, w = 4.4) {
 
 // ---------- Heroes ----------
 
-// ---------- The Sniper's clothes (Adrian, Nov 8; approved sheet https://claude.ai/artifact/EJ9T5TS2QZeTfAhjk6DP1e) ----------
-// Four slots, swapped in the campaign bag. Item 0 in each slot is his own look. Shoes come with the bottom. The scarf stays his team colour.
-const torso = (g) => {
-  g.moveTo(-10.6, -32);
-  g.quadraticCurveTo(0, -35, 10.6, -32);
-  g.quadraticCurveTo(12, -20, 10.8, -9);
-  g.lineTo(-10.8, -9);
-  g.quadraticCurveTo(-12, -20, -10.6, -32);
-  g.closePath();
-};
-const belt = (g, strap) => {
-  outlined(g, strap, () => g.roundRect(-11, -12.6, 22, 3.8, 1.2), 1.6);
-  outlined(g, GOLD, () => g.roundRect(-1.8, -13.2, 4.2, 5, 1), 1.1);
-};
-// A belt of long gold rounds, slung across the chest.
-const rounds = (g) => {
-  line(g, '#5c3d1c', 2.4, -8, -30, 7.6, -22);
-  for (let i = 0; i < 5; i++) {
-    g.save();
-    g.translate(-6 + i * 3, -28.6 + i * 1.5);
-    g.rotate(-1.1);
-    outlined(g, GOLD, () => g.roundRect(-0.8, -2.8, 1.6, 4.6, 0.6), 0.7);
-    g.restore();
-  }
-};
-// A strap round his head holds the scope over one eye.
-const scope = (g, rim, lens) => {
-  line(g, '#2c2214', 1.6, -9, -45, 3, -44);
-  outlined(g, fade(g, 2, -46, 12, -36, ...rim), () => g.arc(7.4, -41, 5.6, 0, Math.PI * 2), 1.8);
-  outlined(g, fade(g, 4, -44, 10, -38, ...lens), () => g.arc(7.4, -41, 3.5, 0, Math.PI * 2), 1.1);
-  spot(g, '#fff', 6, -42.6, 1.1);
-};
-
+// ---------- The Sniper's clothes ----------
+// Started over Dec 14 (Adrian): six slots, and in each only what he wears now; every other piece is gone (docs/clothes.md lists them and
+// where they came from). Slot names his pick. Item 0 of a slot is his own and always yours; a new piece goes after it, found as 'cap1'.
+// His eyepiece is no slot: it never comes off (Adrian: "that's his personality"). The red scarf is part of him too. Piece names and
+// lines mine, unseen.
+export const SLOTS = { cap: 'Headgear', mask: 'Mask', top: 'Jacket', bot: 'Trousers', back: 'Pack', gun: 'Gun Finish' };
+// Shut for now (Adrian): shown with a lock, never opened.
+export const LOCKED_SLOT = 'gun';
 export const CLOTHES = {
-  cap: [
-    {
-      name: 'Field Beret',
-      line: 'Pulled to one side. Leaves tucked in.',
-      draw(g) {
-        outlined(g, fade(g, -10, -56, 10, -46, '#54693a', '#2c3a1d'), () => {
-          g.moveTo(-12, -44.6);
-          g.bezierCurveTo(-18, -55, -6, -60, 4, -57);
-          g.quadraticCurveTo(13, -54, 12.4, -46.4);
-          g.quadraticCurveTo(0, -48.6, -12, -44.6);
-          g.closePath();
-        });
-        line(g, '#1f2a14', 2, -11.6, -44.8, 12, -46.2);
-        outlined(g, fade(g, 0, -55, 0, -49, '#fff1b8', '#c98a1e'), () => g.arc(-4.4, -51.6, 2.6, 0, Math.PI * 2), 1.1);
-        for (const [x, y, a] of [[-12, -51, -0.8], [-15, -48, -1.2], [-8, -56, -0.3]]) {
-          g.save();
-          g.translate(x, y);
-          g.rotate(a);
-          outlined(g, '#7f9f45', () => g.ellipse(0, -3, 1.5, 3.4, 0, 0, Math.PI * 2), 0.9);
-          g.restore();
-        }
-      },
-    },
-    {
-      name: 'Range Cap',
-      line: 'Short peak, gold stitch. Keeps sun off the glass.',
-      draw(g) {
-        outlined(g, fade(g, 0, -58, 0, -44, '#454b5a', '#1f232c'), () => {
-          g.moveTo(-10.4, -44);
-          g.bezierCurveTo(-11.4, -55, -2, -58.4, 3, -58);
-          g.quadraticCurveTo(12.8, -57, 12.4, -45.6);
-          g.quadraticCurveTo(1, -47.6, -10.4, -44);
-          g.closePath();
-        });
-        outlined(g, fade(g, 8, -48, 20, -43, '#2c313c', '#15181e'), () => {
-          g.moveTo(8.4, -46.8);
-          g.quadraticCurveTo(17.4, -48, 21, -44.4);
-          g.quadraticCurveTo(15, -42.8, 8.2, -44.2);
-          g.closePath();
-        }, 1.6);
-        line(g, GOLD, 0.9, -9.4, -46.4, 1, -48.2, 11.6, -47.4);
-        line(g, 'rgba(0,0,0,.35)', 1, 2, -57.4, 2.6, -48);
-        outlined(g, GOLD, () => g.arc(2.6, -58, 1.6, 0, Math.PI * 2), 1);
-      },
-    },
-    {
-      name: 'Watch Cap',
-      line: 'Wool, cuffed. For the long nights on a ridge.',
-      draw(g) {
-        outlined(g, fade(g, 0, -60, 0, -46, '#55504a', '#2b2824'), () => {
-          g.moveTo(-10.6, -46);
-          g.bezierCurveTo(-12, -61, 13.6, -62, 12.6, -46.6);
-          g.closePath();
-        });
-        g.strokeStyle = 'rgba(0,0,0,.25)';
-        g.lineWidth = 0.8;
-        for (const x of [-6, -1.5, 3, 7.5]) {
-          g.beginPath();
-          g.moveTo(x, -49);
-          g.quadraticCurveTo(x * 0.7, -55, x * 0.4, -58);
-          g.stroke();
-        }
-        outlined(g, fade(g, 0, -50, 0, -43, '#6a645b', '#3a362f'), () => g.roundRect(-11.6, -49.4, 25, 5.6, 2.4), 1.8);
-        g.strokeStyle = 'rgba(0,0,0,.35)';
-        g.lineWidth = 0.8;
-        for (let x = -9.4; x < 12; x += 2.4) {
-          g.beginPath();
-          g.moveTo(x, -48.4);
-          g.lineTo(x, -44.8);
-          g.stroke();
-        }
-        outlined(g, GOLD, () => g.roundRect(5.6, -48.4, 3.4, 3.4, 0.8), 0.9);
-      },
-    },
-    {
-      // Area 9's secret chest (Adrian, Nov 9): a ghost mask, Shade's kind of thing. Name, line and look mine.
-      name: 'Ghost Mask',
-      line: 'Bone white, hollow eyed. You were never here.',
-      // Drawn under the eyes slot, so the scope or patch sits on the mask.
-      under: true,
-      draw(g) {
-        // A dark cowl over the head, torn into points at the back.
-        outlined(g, fade(g, -12, -56, 12, -34, '#3a3e46', '#16181c'), () => {
-          g.moveTo(12.6, -44);
-          g.bezierCurveTo(13, -56, -2, -58, -8, -54);
-          g.bezierCurveTo(-13, -50, -13.4, -42, -12.6, -34);
-          g.lineTo(-15.6, -29);
-          g.lineTo(-10.4, -31.6);
-          g.lineTo(-11.6, -26.4);
-          g.lineTo(-6.6, -31);
-          g.quadraticCurveTo(-7, -40, -4, -45.6);
-          g.quadraticCurveTo(5, -48.6, 12.6, -44);
-          g.closePath();
-        }, 1.8);
-        // Smoke coming off the torn points.
-        g.globalAlpha = 0.35;
-        line(g, '#a8aeb8', 1.4, -15.6, -29, -18.6, -31.4, -18, -35);
-        line(g, '#a8aeb8', 1.2, -11.6, -26.4, -14.6, -23.6, -17.6, -24.4);
-        g.globalAlpha = 1;
-        // The mask: bone white, a long chin like a wisp, a hole for the eye.
-        g.beginPath();
-        g.moveTo(-6, -44);
-        g.quadraticCurveTo(-3.4, -49.6, 4, -49.2);
-        g.quadraticCurveTo(12.6, -48.4, 13, -40);
-        g.quadraticCurveTo(12.8, -33, 8, -30);
-        g.quadraticCurveTo(4.4, -27.4, 2.6, -24.6);
-        g.quadraticCurveTo(1, -28.6, -2, -30.6);
-        g.quadraticCurveTo(-6.6, -34, -6, -44);
-        g.closePath();
-        g.moveTo(1.9, -40);
-        g.ellipse(-1, -40, 2.9, 4.2, 0, 0, Math.PI * 2);
-        g.fillStyle = fade(g, 0, -49, 4, -26, '#f2eee4', '#a8a294');
-        g.fill('evenodd');
-        g.strokeStyle = INK;
-        g.lineWidth = 1.6;
-        g.stroke();
-        // A dark tear under the eye, and a hairline crack on the brow.
-        line(g, 'rgba(22,24,28,.55)', 1.1, -1.4, -35.6, -1.9, -33.4, -1.3, -31.4);
-        line(g, '#8d877a', 0.7, 5, -48.6, 6.4, -46, 5.4, -44.2);
-      },
-    },
-    {
-      // Area 5's hideout, the trappers' trunk (Adrian, Nov 15: a trapper's hat, the first gear you find). On the new body it's sniper.js
-      // `trapperHat`; this is only for the old body's bag tiles. Name, line and look mine.
-      name: 'Trapper’s Hat',
-      line: 'Fox fur and old leather. Flaps tied up till the snow comes.',
-      draw(g) {
-        outlined(g, fade(g, 0, -60, 0, -46, '#8a5a32', '#4a2c14'), () => {
-          g.moveTo(-10.6, -46);
-          g.bezierCurveTo(-11.6, -60, 12.6, -61, 12.4, -46.4);
-          g.closePath();
-        });
-        outlined(g, fade(g, 0, -50, 0, -43, '#e0a868', '#9a5a26'), () => g.roundRect(-12.4, -50, 26.4, 6.4, 3), 1.8);
-        outlined(g, fade(g, -14, -48, -10, -36, '#e0a868', '#9a5a26'), () => g.ellipse(-12, -43, 3.2, 6, 0.2, 0, Math.PI * 2), 1.4);
-      },
-    },
-    {
-      // Area 2's counting house, the coat check (Adrian, Nov 17: the optional find). On the new body it's sniper.js `fedoraHat`; this is
-      // only for the old body's bag tiles. Name, line and look mine.
-      name: 'Black Fedora',
-      line: 'Left at the coat check. Nobody came back for it.',
-      draw(g) {
-        outlined(g, fade(g, 0, -60, 0, -46, '#2a2b32', '#121318'), () => {
-          g.moveTo(-9, -46);
-          g.lineTo(-8.6, -56);
-          g.quadraticCurveTo(-4, -61, 0, -57.6);
-          g.quadraticCurveTo(4, -61, 9.6, -56);
-          g.lineTo(10, -46);
-          g.closePath();
-        });
-        g.fillStyle = '#7a1420';
-        g.fillRect(-9, -49.6, 19, 2.6);
-        outlined(g, '#16171c', () => g.ellipse(0.6, -46, 15, 2.6, 0, 0, Math.PI * 2), 1.4);
-      },
-    },
-  ],
-  // Always filled: it covers his second eye.
-  eyes: [
-    { name: 'Field Scope', line: 'Blue glass, brass ring. Parker’s pattern.', draw: (g) => scope(g, ['#fff0a0', '#b67c1e'], ['#6ec8ff', '#0e2e4e']) },
-    { name: 'Ember Scope', line: 'Amber glass for low sun and dust.', draw: (g) => scope(g, ['#e8c27a', '#6e4512'], ['#ffc46a', '#5a2106']) },
-    {
-      name: 'Eyepatch',
-      line: 'Leather. Shuts one eye so the other works.',
-      draw(g) {
-        line(g, '#2c2214', 1.6, -9.2, -46, 4, -44.2);
-        line(g, '#2c2214', 1.6, 10.8, -38, 12, -37.4);
-        outlined(g, fade(g, 3, -45, 12, -36, '#4a3824', '#1e160c'), () => {
-          g.moveTo(3, -43.6);
-          g.quadraticCurveTo(7.6, -46.4, 11.8, -43.6);
-          g.quadraticCurveTo(12.6, -37.6, 7.4, -36.4);
-          g.quadraticCurveTo(2.6, -37.6, 3, -43.6);
-          g.closePath();
-        }, 1.6);
-        line(g, 'rgba(255,211,92,.55)', 0.7, 4.6, -42.6, 7.4, -44.2, 10.4, -42.6);
-      },
-    },
-  ],
-  // far / near: the sleeves, light to dark. hand: the gloves.
+  cap: [{ name: 'Watch Cap', line: 'Black wool, cuffed. For the long nights on a ridge.' }],
+  mask: [{ name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' }],
   top: [
-    {
-      name: 'Camo Smock',
-      line: 'Chest rig and a belt of long rounds.',
-      far: ['#7f9550', '#566a32'],
-      near: ['#8ba258', '#5f7437'],
-      hand: '#3a2a18',
-      draw(g) {
-        outlined(g, fade(g, 0, -33, 0, -8, '#83994f', '#5a6e33'), () => torso(g));
-        blots(g, '#46582a', [[-6.4, -26, 3, 2, 0.4], [6, -14, 3.4, 2.2, -0.3], [-5, -13, 2.4, 1.6]]);
-        blots(g, '#a4b56a', [[6, -28, 2.2, 1.4, 0.3], [-1, -17, 2, 1.2, -0.4]]);
-        // Chest rig: a dark plate with two pouches.
-        outlined(g, fade(g, 0, -30, 0, -14, '#3b4526', '#232b16'), () => g.roundRect(-7.4, -28.6, 14.8, 15, 3), 1.7);
-        for (const x of [-5.8, 0.6]) {
-          outlined(g, '#56663a', () => g.roundRect(x, -21, 5.2, 6.2, 1.2), 1.1);
-          line(g, '#232b16', 0.9, x + 0.8, -19.2, x + 4.4, -19.2);
-        }
-        rounds(g);
-        belt(g, '#2c2214');
-      },
-    },
-    {
-      name: 'Flight Jacket',
-      line: 'Worn leather, fleece collar, open over a dark shirt.',
-      far: ['#8a5a34', '#55341c'],
-      near: ['#9a6a40', '#5e3a1e'],
-      hand: '#2a1d10',
-      draw(g) {
-        outlined(g, fade(g, 0, -33, 0, -8, '#9a6a40', '#57361d'), () => torso(g));
-        outlined(g, '#262220', () => {
-          g.moveTo(-3, -31.4);
-          g.lineTo(4.4, -31.4);
-          g.lineTo(3, -12);
-          g.lineTo(-1.8, -12);
-          g.closePath();
-        }, 1.2);
-        outlined(g, '#efe2c4', () => {
-          g.moveTo(-8, -31);
-          g.lineTo(-2.8, -31.4);
-          g.lineTo(-2, -22.6);
-          g.closePath();
-        }, 1.2);
-        outlined(g, '#efe2c4', () => {
-          g.moveTo(9.2, -31);
-          g.lineTo(4, -31.4);
-          g.lineTo(3.4, -22.6);
-          g.closePath();
-        }, 1.2);
-        for (const x of [-9, 5]) outlined(g, '#6e4426', () => g.roundRect(x, -21, 4.6, 2.8, 1), 1);
-        line(g, 'rgba(0,0,0,.28)', 1, -9.6, -16, -3.4, -16);
-        line(g, 'rgba(0,0,0,.28)', 1, 4.4, -16, 10, -16);
-        line(g, 'rgba(255,230,190,.25)', 1, -9.4, -30, -9.8, -18);
-        belt(g, '#1c1510');
-      },
-    },
-    {
-      name: 'Dune Shirt',
-      line: 'Sand cotton, flap pockets, the bandolier over it.',
-      far: ['#cfb47e', '#9a7e48'],
-      near: ['#dcc48e', '#a6894f'],
-      hand: '#3a2a18',
-      draw(g) {
-        outlined(g, fade(g, 0, -33, 0, -8, '#dfc790', '#a88b52'), () => torso(g));
-        line(g, '#8e7444', 1.4, 0.8, -31, 0.6, -12);
-        for (const y of [-27, -22, -17]) spot(g, '#5c4826', 0.8, y, 0.9);
-        for (const x of [-8, 3]) {
-          outlined(g, '#c8ad74', () => g.roundRect(x, -27, 5, 5.6, 1), 1.1);
-          outlined(g, '#b4985e', () => g.roundRect(x - 0.3, -27.6, 5.6, 2.2, 0.8), 1);
-        }
-        rounds(g);
-        belt(g, '#4a3620');
-      },
-    },
-    {
-      // Area 16's secret chest (Adrian, Nov 15): the plate of Kalpe's look A, "Iron Shadow", from his sheet. Name and line mine.
-      name: 'Iron Shadow Plate',
-      line: 'Black lacquer, gold studs, laced in red.',
-      far: ['#34313a', '#0c0b0e'],
-      near: ['#34313a', '#0c0b0e'],
-      hand: '#16141a',
-      draw(g) {
-        sode(g, true);
-        bracer(g, true);
-        // Hip plates, laced in dark red.
-        for (const [x0, x1] of [[-9.8, -3.4], [-3.2, 3.2], [3.4, 9.8]]) {
-          outlined(g, NIGHT(g, -15, -6), () => {
-            g.moveTo(x0 + 0.6, -15);
-            g.lineTo(x1 - 0.6, -15);
-            g.lineTo(x1 + 0.6, -6.6);
-            g.lineTo(x0 - 0.6, -6.6);
-            g.closePath();
-          }, 1.4);
-          line(g, '#7a1420', 0.8, x0 + 0.2, -10.4, x1, -10.4);
-        }
-        // The breastplate, three plates down, studs across the top one.
-        outlined(g, fade(g, -10, -34, 8, -10, '#4a4650', '#1a181e', '#0a090c'), () => {
-          g.moveTo(-11, -32);
-          g.quadraticCurveTo(0, -35.4, 11, -32);
-          g.quadraticCurveTo(11.8, -22, 9.4, -13.4);
-          g.lineTo(-9.4, -13.4);
-          g.quadraticCurveTo(-11.8, -22, -11, -32);
-          g.closePath();
-        }, 2.2);
-        g.strokeStyle = INK;
-        g.lineWidth = 1;
-        for (const y of [-24, -19.6]) {
-          g.beginPath();
-          g.moveTo(-10.6, y);
-          g.quadraticCurveTo(0, y + 1.8, 10.6, y);
-          g.stroke();
-        }
-        line(g, 'rgba(255,255,255,.16)', 2, -7.8, -30.6, -8.4, -25.6);
-        for (const x of [-5.6, 0, 5.6]) spot(g, GOLD, x, -26.2, 0.75);
-        outlined(g, '#141216', () => g.roundRect(-9.8, -15.6, 19.6, 3.2, 1), 1.4);
-        outlined(g, GOLD, () => g.roundRect(-1.4, -15.8, 2.8, 3.6, 0.6), 0.8);
-      },
-      // Over the near arm.
-      over(g) {
-        bracer(g, false);
-        sode(g, false);
-      },
-    },
-    {
-      // Area 3's vault (Adrian, Nov 22): a black leather jacket, the Boss's men's kind. Drawn on the reworked body in sniper.js (`hideTorso`);
-      // these fields only serve the old body's locked tiles. Name his pick of mine; the line mine.
-      name: 'Crown Leather',
-      line: 'Black hide, collar up. Cut for the Boss’s men.',
-      far: ['#2a2930', '#141318'],
-      near: ['#34333a', '#1d1c22'],
-      hand: '#16141a',
-      draw(g) {
-        outlined(g, fade(g, 0, -33, 0, -8, '#2e2d34', '#141318'), () => torso(g));
-        line(g, 'rgba(190,206,232,.25)', 1, -8.6, -30, -9, -18);
-        belt(g, '#141210');
-      },
-    },
-    {
-      // Area 7's woodcutter's cabin (Adrian, Nov 30: a brown leather coat, cowboy cut; his name). Drawn on the reworked body in sniper.js
-      // (the brown hide, lapels, horn buttons, the long tails); these fields only serve the old body's tiles. The line mine.
-      name: 'Leather Duster',
-      line: 'Brown hide to the knee. Weathered, warm, quiet.',
-      far: ['#4a2e1a', '#2c1a0e'],
-      near: ['#6b4428', '#3e2614'],
-      hand: '#2c1a0e',
-      draw(g) {
-        outlined(g, fade(g, 0, -33, 0, -8, '#6b4428', '#3e2614'), () => torso(g));
-        line(g, 'rgba(255,214,170,.25)', 1, -8.6, -30, -9, -18);
-        belt(g, '#2c1a0e');
-      },
-    },
+    { name: 'Field Jacket', line: 'Slate, two pockets. Nothing on it shines.' },
+    { name: 'Cellar Coat', line: 'Black wool to the knee, wine in the lining. Found in the vault.' },
   ],
-  // The trousers and the boots that go with them.
-  bot: [
-    {
-      name: 'Camo Trousers',
-      line: 'Knee pads and field boots.',
-      draw(g, swing, air) {
-        feet(g, fade(g, 0, -14, 0, 0, '#65783f', '#384722'), '#2a1f12', swing, air, 6, 4.6, -12, '#120c06');
-        for (const [x, s] of [[-4.6, swing * 0.4], [4.6, -swing * 0.4]]) outlined(g, '#a39468', () => g.roundRect(x + s - 3, -8.4, 6, 3.4, 1.2), 1.1);
-      },
-    },
-    {
-      name: 'Sand Cargos',
-      line: 'Thigh pockets, suede desert boots.',
-      draw(g, swing, air) {
-        feet(g, fade(g, 0, -14, 0, 0, '#c9ad74', '#8a7042'), '#b08a56', swing, air, 6, 4.6, -12, '#4a3418');
-        for (const [x, s] of [[-4.6, swing * 0.38], [4.6, -swing * 0.38]]) outlined(g, '#a88c58', () => g.roundRect(x + s - 2.4, -10.6, 4.8, 3.6, 1), 1);
-      },
-    },
-    {
-      name: 'Night Fatigues',
-      line: 'Charcoal, tall black boots, brass buckles.',
-      draw(g, swing, air) {
-        feet(g, fade(g, 0, -14, 0, 0, '#454b58', '#1f232c'), '#141518', swing, air, 6, 4.6, -12, '#000');
-        const up = air ? 3 : 0;
-        for (const [x, step, raise] of [[-4.6, swing * 0.75, up], [4.6, -swing * 0.75, 0]]) {
-          outlined(g, '#141518', () => g.roundRect(x + step * 0.85 - 3.4, -8.4 - raise, 6.8, 4, 1.2), 1.2);
-          g.fillStyle = GOLD;
-          g.fillRect(x + step * 0.85 + 0.6, -7.4 - raise, 1.8, 1.6);
-        }
-      },
-    },
-    {
-      // With the plate, from the same chest.
-      name: 'Iron Shadow Greaves',
-      line: 'Black wraps, iron shin guards, soft boots.',
-      draw(g, swing, air) {
-        feet(g, NIGHT(g, -14, 0), '#0e0d10', swing, air, 5.8, 4.4, -12, '#3a343e');
-        shinGuards(g, swing, air);
-      },
-    },
-  ],
-  // Capes (Adrian, Nov 8): the scarf he's always had, and two more, all red. back hangs behind him, legs too; front sits at his neck.
-  // s: how hard it streams behind at a run, w: its flutter.
-  cape: [
-    {
-      name: 'Red Scarf',
-      line: 'Tied tight. Whips behind him at a run.',
-      back(g, c, s, w) {
-        outlined(g, c, () => {
-          g.moveTo(-6, -32);
-          g.quadraticCurveTo(-15 - s * 0.5, -31 + w, -23 - s, -25 - w);
-          g.lineTo(-20 - s, -20 - w);
-          g.quadraticCurveTo(-13 - s * 0.4, -26 + w, -5, -27);
-          g.closePath();
-        }, 1.8);
-      },
-      front(g, c) {
-        outlined(g, c, () => g.roundRect(-7.4, -34.6, 16, 5.8, 2.4), 1.8);
-        line(g, 'rgba(0,0,0,.25)', 1, -5.4, -32, 6.4, -31);
-      },
-    },
-    {
-      name: 'Short Cape',
-      line: 'Shoulder length, gold clasp. Clear of the rifle.',
-      back(g, c, s, w) {
-        hang(g, c, () => {
-          g.moveTo(7, -34);
-          g.quadraticCurveTo(-2, -36.5, -9.6, -33);
-          g.quadraticCurveTo(-14 - s * 0.6, -26 + w * 0.6, -19 - s * 1.2, -15 - w);
-          g.quadraticCurveTo(-12 - s * 0.7, -13 - w * 0.4, -5 - s * 0.2, -14);
-          g.lineTo(-2, -28);
-          g.closePath();
-        });
-        line(g, 'rgba(0,0,0,.28)', 1, -8, -30, -13 - s * 0.8, -16 - w * 0.7);
-      },
-      front(g, c) {
-        outlined(g, c, () => g.roundRect(-7.4, -34.6, 16, 4.4, 2), 1.8);
-        outlined(g, fade(g, 4, -35, 8, -30, CREAM, '#c98a1e'), () => g.arc(6, -32.4, 2, 0, Math.PI * 2), 1.1);
-      },
-    },
-    {
-      name: 'Ragged Cloak',
-      line: 'Long, torn at the hem. Hood down.',
-      back(g, c, s, w) {
-        hang(g, c, () => {
-          g.moveTo(6, -34);
-          g.quadraticCurveTo(-3, -36.5, -9.6, -33);
-          g.quadraticCurveTo(-16 - s * 0.6, -18 + w * 0.5, -21 - s * 1.5, -1 - w * 0.6);
-          g.lineTo(-17 - s * 1.3, -4 - w * 0.5);
-          g.lineTo(-14 - s * 1.1, 0 - w * 0.4);
-          g.lineTo(-10 - s * 0.8, -4 - w * 0.3);
-          g.lineTo(-7 - s * 0.5, -1);
-          g.lineTo(-4 - s * 0.3, -6);
-          g.quadraticCurveTo(-4, -20, -1, -30);
-          g.closePath();
-        });
-        line(g, 'rgba(0,0,0,.28)', 1, -7, -30, -12 - s, -6 - w * 0.4);
-        line(g, 'rgba(0,0,0,.22)', 1, -3, -28, -6 - s * 0.5, -9);
-        // The hood, down on his back.
-        hang(g, c, () => g.ellipse(-7.6, -36.4, 6, 4.2, -0.4, 0, Math.PI * 2));
-      },
-      front(g, c) {
-        outlined(g, c, () => g.roundRect(-7.4, -34.6, 16, 4.2, 2), 1.8);
-        line(g, GOLD, 0.9, -3.6, -32.4, 5.4, -32.4);
-        for (const x of [-3.6, 5.4]) outlined(g, GOLD, () => g.arc(x, -32.4, 1.3, 0, Math.PI * 2), 0.9);
-      },
-    },
-  ],
-  // The pack on his back (Adrian, Nov 22: always on, every area, film and fight; its own slot so it can take a skin). Drawn in sniper.js
-  // (`backpack`, `leatherPack`) from `setOutfit`. The satchel is in Area 3's vault. Names Adrian's pick of mine; lines mine.
+  bot: [{ name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' }],
   back: [
-    { name: 'Field Pack', line: 'Olive canvas, a bedroll on top. Never off his back.' },
-    { name: 'Bagman’s Satchel', line: 'Black hide, a brass buckle. Made for carrying money.' },
+    { name: 'Field Pack', line: 'Grey canvas. Never off his back.' },
+    { name: "Courier's Satchel", line: 'Dark leather, a brass buckle. Rides at the hip, out of the way.' },
   ],
+  gun: [{ name: 'Standard', line: 'Walnut and steel, as it came.' }],
 };
-// The Iron Shadow's pieces (Kalpe's sheet, look A): iron shin guards over the boots, iron bracers, three-plate shoulder guards.
-const shins = (swing, air) => [[-4.4, swing * 0.75, lift ? lift[0] : air ? 3 : 0], [4.4, -swing * 0.75, lift ? lift[1] : 0]];
-function shinGuards(g, swing, air) {
-  for (const [x, step, up] of shins(swing, air)) {
-    const at = (t) => [x + step * t, -12 + (8.4 - up) * t];
-    outlined(g, IRON(g, x - 3, -9, x + 3, -4), () => {
-      const [ax, ay] = at(0.45);
-      const [bx, by] = at(0.88);
-      g.moveTo(ax - 3, ay);
-      g.lineTo(ax + 3.2, ay - 0.4);
-      g.lineTo(bx + 2.8, by);
-      g.lineTo(bx - 2.8, by);
-      g.closePath();
-    }, 1.2);
-    const [cx, cy] = at(0.66);
-    line(g, '#1a1418', 0.9, cx - 2.6, cy, cx + 2.8, cy);
-  }
-}
-function bracer(g, far) {
-  const [ex, ey, hx, hy] = far ? [-12, -21, -10, -15] : [11, -22, 8, -17.6];
-  limb(g, IRON(g, ex - 3, ey, hx + 3, hy), 4.6, ex + (hx - ex) * 0.1, ey + (hy - ey) * 0.1, hx + (ex - hx) * 0.3, hy + (ey - hy) * 0.3);
-  spot(g, GOLD, hx + (ex - hx) * 0.36, hy + (ey - hy) * 0.36, 0.8);
-}
-function sode(g, far) {
-  g.save();
-  g.translate(far ? -10 : 9.6, -33.6);
-  g.rotate(far ? 0.18 : -0.22);
-  for (let i = 0; i < 3; i++) {
-    const d = far ? -i * 0.4 : i * 0.4;
-    outlined(g, fade(g, 0, i * 3.6, 0, i * 3.6 + 4.6, '#4a4650', '#141218'), () => g.roundRect(-5.8 + d, i * 3.6, 11.6, 4.6, 1.4), 1.3);
-    line(g, '#7a1420', 0.8, -4 + d, i * 3.6 + 2.4, 4 + d, i * 3.6 + 2.4);
-  }
-  spot(g, GOLD, far ? -3.6 : 3.6, 1.6, 0.8);
-  g.restore();
-}
-
-// Cloth that hangs: outlined, then darker towards the bottom.
-function hang(g, c, path) {
-  outlined(g, c, path, 1.8);
-  g.fillStyle = fade(g, 0, -34, 0, 0, 'rgba(0,0,0,0)', 'rgba(0,0,0,.32)');
-  g.beginPath();
-  path();
-  g.fill();
-}
-export const WEAR0 = { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 };
+export const WEAR0 = Object.fromEntries(Object.keys(SLOTS).map((k) => [k, 0]));
 // What the Sniper wears everywhere he's drawn. Only the campaign page sets it, so Practice and PvP keep his own look.
 let wear = WEAR0;
-// In the campaign his cape is always red (Adrian, Nov 8), portraits included. Elsewhere the scarf is his team colour.
-const CAPE_RED = '#ff5a4d';
+// In the campaign his scarf is always red (Adrian, Nov 8), portraits included. Elsewhere the scarf is his team colour.
+const SCARF_RED = '#ff5a4d';
 let red = false;
-const wearKey = (w) => `${w.cap}${w.eyes}${w.top}${w.bot}${w.cape}${w.back}`;
-// The pieces the reworked body draws itself (sniper.js): the pack (always on, Nov 22) and the Crown Leather jacket.
-export const LEATHER = CLOTHES.top.findIndex((c) => c.name === 'Crown Leather');
-export const DUSTER = CLOTHES.top.findIndex((c) => c.name === 'Leather Duster');
-const outfitOf = (w) => ({ bag: w.back ?? 0, leather: w.top === LEATHER ? 1 : w.top === DUSTER ? 2 : 0 });
+const wearKey = (w) => Object.keys(SLOTS).map((k) => w[k] ?? 0).join('');
 export const getWear = () => wear;
 export const setWear = (w) => {
   wear = w;
+  setWearing(w);
   red = true;
   packOff = false;
-  setOutfit(outfitOf(w));
+  setBag(true);
 };
 // Area 13 (Adrian, Nov 29): he runs from the cage without his bag; the chest gives it back.
 let packOff = false;
 export const hidePack = (off) => {
   if (off === packOff || !red) return;
   packOff = off;
-  setOutfit(off ? { ...outfitOf(wear), bag: -1 } : outfitOf(wear));
+  setBag(!off);
 };
 
-// The reworked Sniper (sniper.js, Nov 15). Of the wardrobe only the capes are drawn for his new body so far (Adrian, Nov 15): the other
-// slots stay locked in the bag until they're redrawn. CLOTH_READY says which.
-export const CLOTH_READY = { cape: true, back: true };
-// Single pieces already drawn for the new body, in a slot that isn't ready yet: his own beret, the trapper's hat (Nov 15) and the fedora (Nov 17).
-export const TRAPPER_HAT = CLOTHES.cap.findIndex((c) => c.name === 'Trapper’s Hat');
-export const FEDORA = CLOTHES.cap.findIndex((c) => c.name === 'Black Fedora');
-const READY_ONE = { cap: [0, TRAPPER_HAT, FEDORA], top: [LEATHER, DUSTER] };
-export const clothReady = (slot, i) => !!CLOTH_READY[slot] || !!READY_ONE[slot]?.includes(i);
-const CAPES = ['scarf', 'short', 'cloak'];
-// The cape and hat he has on: films (climb.js hero, drop.js) spread it over their own look so they show what he wears in the game.
-export const wornLook = () => ({ cape: CAPES[wear.cape] ?? 'scarf', cap: wear.cap === TRAPPER_HAT ? 'trapper' : wear.cap === FEDORA ? 'fedora' : 'beret' });
-// `plain`: his own look whatever he wears (the bag's gear preview, Dec 12).
-const sniperLook = (o) => (o.plain ? { color: CAPE_RED, cape: 'scarf', cap: 'beret', warm: false } : { color: red ? CAPE_RED : o.color, ...wornLook(), warm: !!o.warm });
+// The reworked Sniper (sniper.js, Nov 15). `plain`: his own look whatever he wears (the bag's gear preview, Dec 12).
+const sniperLook = (o) => ({ color: red || o.plain ? SCARF_RED : o.color, warm: !o.plain && !!o.warm });
 // The same look for a film drawing him on the vector body (brutefilm.js "The Rocket", Dec 6), so he matches the stamped one.
 export const sniperLookOf = (o) => sniperLook(o);
 function sniper(g, o, bob, swing, air) {
   sniperBody(g, o, bob, swing, air, sniperLook(o), reach, o.sniperGun, drawGun);
-}
-
-// The old Sniper, kept only for the bag's locked clothes tiles until those pieces are redrawn.
-function oldSniper(g, o, bob, swing, air) {
-  const stream = clamp(Math.abs(o.vx) * 0.9, 0, 10);
-  const wave = Math.sin(o.t * 0.011) * 1.6;
-  const top = CLOTHES.top[wear.top];
-  const cape = CLOTHES.cape[wear.cape];
-  const c = red ? CAPE_RED : o.color;
-  g.save();
-  g.translate(0, bob);
-  cape.back(g, c, stream, wave);
-  g.restore();
-  CLOTHES.bot[wear.bot].draw(g, swing, air);
-  g.save();
-  g.translate(0, bob);
-  farArm(g, fade(g, 0, -30, 0, -14, ...top.far), top.hand);
-  top.draw(g);
-  // armOut: the opening scene draws this arm itself, reaching out to hold The Boss.
-  if (!o.armOut) {
-    nearArm(g, fade(g, 0, -30, 0, -14, ...top.near), top.hand);
-    top.over?.(g);
-  }
-  cape.front(g, c);
-  headShape(g, '#f6cfa8', '#dca97e');
-  oneEye(g, -1, -40);
-  const cap = CLOTHES.cap[wear.cap];
-  if (cap.under) cap.draw(g);
-  CLOTHES.eyes[wear.eyes].draw(g);
-  if (!cap.under) cap.draw(g);
-  g.restore();
 }
 
 // The Sniper's near arm reaching to a point, drawn again over what he holds (Area 17's reload, rescue.js). Facing right, feet at 0.
@@ -913,20 +339,23 @@ export function sniperReach(g, at) {
   newSniperReach(g, at);
 }
 
-// A bag tile: the Sniper as he stands now with only this piece changed, cropped to its slot.
-const CLOTH_BOX = { cap: [-24, -64, 48, 32], eyes: [-14, -52, 30, 20], top: [-28, -38, 56, 37], bot: [-18, -16, 36, 24], cape: [-30, -44, 44, 46], back: [-24, -40, 34, 38] };
-export function clothesIcon(c, slot, i) {
-  const g = c.getContext('2d');
-  const [x, y, w, h] = CLOTH_BOX[slot];
-  const s = Math.min(c.width / w, c.height / h);
-  g.setTransform(s, 0, 0, s, c.width / 2 - (x + w / 2) * s, c.height / 2 - (y + h / 2) * s);
-  const was = wear;
-  wear = { ...wear, [slot]: i };
-  // The tile shows the pack and jacket of the piece it stands for, then puts back what's worn (outside the campaign: nothing).
-  setOutfit(red || slot === 'back' || i === LEATHER || i === DUSTER ? outfitOf(wear) : {});
-  (clothReady(slot, i) ? sniper : oldSniper)(g, { color: '#ffc94d', t: 0, vx: 0 }, 0, 0, false);
-  wear = was;
-  setOutfit(red ? outfitOf(wear) : {});
+// A piece on its own, as an object (Adrian, Dec 14: the very thing he wears, in his blacks, never a picture of him): site/clothes, lit
+// renders baked by tools/clothes/bake.py from sniper.js's own shapes and colours.
+export function clothesIcon(c, slot, i = 0) {
+  const img = new Image();
+  img.onload = () => {
+    const s = Math.min(c.width, c.height);
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(img, (c.width - s) / 2, (c.height - s) / 2, s, s);
+  };
+  const src = `clothes/${slot}${i}.webp`;
+  // One more try for a dropped connection, or the tile stays empty till the screen is opened again.
+  img.onerror = () => {
+    img.onerror = null;
+    setTimeout(() => (img.src = `${src}?again`), 800);
+  };
+  img.src = src;
 }
 
 // A buckskin jacket with a fringe along the hem, open over a dark shirt. Ken's, and his boys copy it.
@@ -942,8 +371,6 @@ function emman(g, o, bob, swing, air) {
 }
 
 // ---------- Kalpe, The Wanderer (Adrian picked B, Nov 15; sheet https://claude.ai/artifact/59Qo43qgZTwFyD5zdYWtRQ) ----------
-const NIGHT = (g, y0, y1) => fade(g, 0, y0, 0, y1, '#34313a', '#0c0b0e');
-const IRON = (g, x0, y0, x1, y1) => fade(g, x0, y0, x1, y1, '#cfd5de', '#6a7180', '#2a2e36');
 
 // Kalpe, reworked on the Sniper's body (kalpe.js, his own look kept, Nov 15). Portraits and films; fights stamp him in stampHero.
 function ninja(g, o, bob, swing, air) {
@@ -1755,6 +1182,7 @@ function bodySprite(o, fr) {
   return sprite(`b${o.hero}|${o.color}|${o.ghost ? 1 : 0}|${o.skin ? 1 : 0}|${fr.mode}${fr.i}${o.hero === SNIPER ? `|${wearKey(wear)}` : ''}`, BODY_BOX, (g) => BODIES[o.hero](g, { color: o.color, t: fr.t, vx: fr.vx, ghost: o.ghost, skin: o.skin }, fr.bob, fr.swing, fr.air));
 }
 
+const slidSprite = (s) => sprite(`g0s${s}`, GUN_BOX, (g) => pistolArt(g, 0, s / 2));
 const gunSprite = (gun) => sprite(`g${gun}`, GUN_BOX, (g) => drawGun(g, gun, 0, 400));
 // The arc gun shows its shots left, one sprite for each count.
 const arcSprite = (n) => sprite(`g${ARC}|${n}`, GUN_BOX, (g) => drawGun(g, ARC, 0, 400, n));
@@ -1848,6 +1276,25 @@ const guardSprite = (color) => sprite(`guard|${color}`, [-2, -50, 54, 54], (g) =
 // Mae's wagasa, open in the ground or folded. One picture for every side (it carries no team colour).
 export const brollySprite = (color, open) => sprite(`brolly|${open ? 1 : 0}`, open ? [-46, -84, 92, 90] : [-8, -61, 16, 66], (g) => drawBrolly(g, color, open));
 
+// A shot's flash (Dec 14): out of the barrel and forward, two short licks off its sides, shrinking to nothing in about 70 ms, so the kick and
+// the slide are seen. r: its size; cold: a laser's, blue.
+function muzzleBurst(g, x, y, r, cold) {
+  if (r < 1) return;
+  for (const [k, c] of [[1, cold ? '#58e1ff' : '#ff9a2e'], [0.62, CREAM]]) {
+    const q = r * k;
+    g.fillStyle = c;
+    g.beginPath();
+    g.moveTo(x - q * 0.2, y);
+    g.lineTo(x + q * 0.1, y - q * 1.05);
+    g.lineTo(x + q * 0.6, y - q * 0.36);
+    g.lineTo(x + q * 2.2, y);
+    g.lineTo(x + q * 0.6, y + q * 0.36);
+    g.lineTo(x + q * 0.1, y + q * 1.05);
+    g.closePath();
+    g.fill();
+  }
+}
+
 // The gun in hand at height y, its muzzle flash, or (throws) the thing thrown instead.
 function heldGun(g, o, gun, y, throws) {
   // A gear's cast on the older bodies: the thing in hand rides the swing (casts.js).
@@ -1860,14 +1307,13 @@ function heldGun(g, o, gun, y, throws) {
     outlined(g, '#c9a27e', () => g.roundRect(0, -3, 22, 6, 3), 2);
     g.restore();
   } else if (!o.noGun) {
-    stamp(g, gun === ARC && o.ammo !== undefined ? arcSprite(clamp(o.ammo, 0, 5)) : gunSprite(gun), 0, y);
+    const slid = gun === PISTOL ? Math.round((o.slide || 0) * 2) : 0;
+    stamp(g, slid ? slidSprite(slid) : gun === ARC && o.ammo !== undefined ? arcSprite(clamp(o.ammo, 0, 5)) : gunSprite(gun), 0, y);
     if (o.golden) star(g, MUZZLE[gun], y, 5 + Math.sin(o.t * 0.02) * 2, GOLD);
   }
   if (o.flash > 0) {
     const big = o.flashGun === SNIPER_GUN || o.flashGun === SHOTGUN || o.flashGun === ROCKET;
-    const at = MUZZLE[o.flashGun];
-    star(g, at, y, big ? 16 : 9, CREAM);
-    star(g, at, y, big ? 8 : 4, '#ff9a2e');
+    muzzleBurst(g, MUZZLE[o.flashGun], y, (big ? 15 : 9) * clamp(o.flash / (big ? 4 : 2.5) - 0.3, 0, 1), o.flashGun === LASER || o.flashGun === ARC);
   }
 }
 
@@ -1906,11 +1352,6 @@ export function stampHero(g, o) {
   // Mae's spin after the teleport: two full turns on the spot (spin runs 1 to 0).
   if (o.spin > 0) g.scale(Math.cos(o.spin * Math.PI * 4), 1);
   g.scale(o.f, 1);
-  // A laser sight warns everyone a heavy bullet is coming. Drawn before the body leans, so it stays level.
-  if (gun === SNIPER_GUN) {
-    g.fillStyle = 'rgba(255,70,70,.5)';
-    g.fillRect(48, -18.5, 1300, 1);
-  }
   if (o.boots) {
     star(g, -5 - fr.swing * 0.5, 2, 4 + Math.abs(Math.sin(o.t * 0.04)) * 3, '#ff9a2e');
     star(g, 5 + fr.swing * 0.5, 2, 4 + Math.abs(Math.cos(o.t * 0.04)) * 3, '#ffd35c');
@@ -2011,7 +1452,7 @@ export function stampHero(g, o) {
     if (o.heavy) stamp(g, heavySprite());
     stamp(g, bodySprite(o, fr));
     guardUp(g, o);
-    heldGun(g, o, gun, -17 + fr.bob, true);
+    heldGun(g, o, gun, -17 - AIM_LIFT + fr.bob, true);
     g.restore();
   }
   // The guard's ring: braced all round (Dec 12, bronze and thinner, the shield itself says the rest).
@@ -2026,14 +1467,45 @@ export function stampHero(g, o) {
     g.stroke();
   }
   if (o.shield > 0) {
+    // Dec 14: a shell of six plates (the crate's claim locks them in), a light along its top, cracked once it's taken a hit. Mine.
     const r = o.giant ? 56 : o.small ? 18 : 34;
+    const cy = o.y - (o.giant ? 40 : o.small ? 10 : 24);
     g.beginPath();
-    g.arc(o.x, o.y - (o.giant ? 40 : o.small ? 10 : 24), r, 0, Math.PI * 2);
-    g.fillStyle = 'rgba(100,190,255,.18)';
+    g.arc(o.x, cy, r, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(100,190,255,.12)';
     g.fill();
-    g.strokeStyle = o.shield > 1 ? '#8ad0ff' : 'rgba(138,208,255,.5)';
-    g.lineWidth = 2.5;
+    g.globalAlpha = 0.55;
+    g.strokeStyle = INK;
+    g.lineWidth = 3.6;
     g.stroke();
+    g.globalAlpha = 1;
+    g.strokeStyle = o.shield > 1 ? '#8ad0ff' : 'rgba(138,208,255,.55)';
+    g.lineWidth = 1.8;
+    g.stroke();
+    g.strokeStyle = 'rgba(200,235,255,.22)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + 0.3;
+      g.moveTo(o.x + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55);
+      g.lineTo(o.x + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.6)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.arc(o.x, cy, r - 4, 3.7, 4.4);
+    g.stroke();
+    if (o.shield === 1) {
+      g.strokeStyle = 'rgba(230,245,255,.8)';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(o.x + r * 0.7, cy - r * 0.7);
+      g.lineTo(o.x + r * 0.42, cy - r * 0.42);
+      g.lineTo(o.x + r * 0.5, cy - r * 0.2);
+      g.lineTo(o.x + r * 0.22, cy - r * 0.05);
+      g.stroke();
+    }
   }
   stampLabel(g, o);
 }
@@ -2282,8 +1754,8 @@ export function drawHero(g, o) {
   g.scale(o.f, 1);
   reach = o.reach ?? null;
   lift = o.lift ?? null;
-  // The Sniper holds his gun himself, between his body and his near hand.
-  const own = o.hero === SNIPER || o.hero === TRAPPER || o.hero === POACHER || o.hero === SHIFTER;
+  // The Sniper holds his gun himself, between his body and his near hand; so does everyone with a gun out (sniper.js: aimed, Dec 14).
+  const own = (!o.noGun && o.hero !== LOOKOUT) || o.hero === SNIPER || o.hero === TRAPPER || o.hero === POACHER || o.hero === SHIFTER;
   BODIES[o.hero](g, own ? { ...o, sniperGun: o.noGun ? null : gun, tail } : o, bob, swing, !!o.air);
   reach = null;
   lift = null;
@@ -2295,23 +1767,41 @@ export function drawHero(g, o) {
 
 // ---------- Power-up icons ----------
 
-function text(g, label, size, color) {
-  g.font = `800 ${size}px Sora, system-ui, sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.lineJoin = 'round';
-  g.lineWidth = 3;
-  g.strokeStyle = INK;
-  g.strokeText(label, 0, 1);
-  g.fillStyle = color;
-  g.fillText(label, 0, 1);
-  g.textBaseline = 'alphabetic';
-}
-
 const ICONS = {
-  cd3: (g) => text(g, '-3s', 12, '#8ee6ff'),
-  cd5: (g) => text(g, '-5s', 12, '#8ee6ff'),
-  cd10: (g) => text(g, '-10', 12, '#8ee6ff'),
+  // Borrowed gear (Dec 14): a gear ring with an arrow coming into it from outside. Mine.
+  borrow: (g) => {
+    outlined(g, CREAM, () => g.arc(2, 1, 7.5, 0, Math.PI * 2), 2);
+    outlined(g, GOLD, () => g.arc(2, 1, 3, 0, Math.PI * 2), 1.5);
+    g.strokeStyle = INK;
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(-11, -9);
+    g.quadraticCurveTo(-8, -1, -3, -3);
+    g.stroke();
+    g.strokeStyle = GOLD;
+    g.lineWidth = 2.2;
+    g.stroke();
+    outlined(g, GOLD, () => {
+      g.moveTo(-5, -7);
+      g.lineTo(0, -3);
+      g.lineTo(-5, 1);
+      g.closePath();
+    }, 1.4);
+  },
+  // Adrenaline (Dec 14): a pulse line spiking through. Mine.
+  adren: (g) => {
+    const pts = [[-11, 2], [-6, 2], [-3, -9], [1, 10], [4, -3], [6, 2], [11, 2]];
+    for (const [c, w] of [[INK, 5.5], ['#ff5a4d', 2.6]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+  },
   refresh: (g) => {
     g.strokeStyle = INK;
     g.lineWidth = 6;

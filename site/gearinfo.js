@@ -16,7 +16,7 @@ const CD = () => ['Cooldown', 'cd', S];
 
 export const INFO = {
   [SNIPER]: {
-    does: ['K swaps your pistol for the rifle.', 'Each round shoves far harder than a pistol shot.', 'In the campaign a round goes through walls and everyone in its line.', 'You fade almost out of sight while you hold it.'],
+    does: ['Swaps your pistol for the rifle.', 'Each round shoves far harder than a pistol shot.', 'In the campaign a round goes through walls and everyone in its line.', 'You fade almost out of sight while you hold it.'],
     stats: [CD(), ['Rounds', 'ammo', N], ['Shove', 'knock', SHOVE]],
   },
   [MAFIA]: {

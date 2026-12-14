@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import { ALARM_STEPS, CAM_DASH, CAM_SEE, HOUND_SEE, BABY_FLAT, BABY_FLOWN, CRUMBLE_STEPS, DROP_SHAKE, MEND_STEPS, GRAB_REACH, RING_HANG, ROAD_HOOK_CD, ROAD_VANISH, ROAD_VANISH_CD, WATCH_HALF, LIP_IN } from './site/campaign.js';
 import { CRAG as RW_CRAG, DESCENT as RW_DESCENT, CLIFF2 as RW_CLIFF2, CLIFF3 as RW_CLIFF3, CLIFF4 as RW_CLIFF4, CLIFF5 as RW_CLIFF5, CROC5 as RW_CROC5, GREEN_CROC as RW_GREEN_CROC, cliffAt as rwCliffAt, BEASTS as BEASTS_RW, CLIFF1 as RW_CLIFF1, FLAGS as RW_FLAGS, HOLE as RW_HOLE, MEN as RW_MEN, RISE_LIFT, RISE_LIP, RISE_WATER, RX, RY, SNARES as RW_SNARES, TRAPS as RW_TRAPS, TRAP_CLEAR, WATER as RW_WATER } from './site/rootmap.js';
 import { GEAR_ANSWER, GEAR_PEGS, GEAR_STOCK, NOTCHES, RING_START, fits, judgeGears, ringsOpen, turnRings } from './site/lock.js';
+import { CLOTHES } from './site/heroes.js';
+import { chestsFound } from './site/campaign.js';
 import * as HM from './site/homemap.js';
 import * as MH from './site/mechhook.js';
 import { prog as ckProg } from './site/clockmap.js';
@@ -157,7 +159,7 @@ assert.deepEqual(unlockedHeroes(5), [SNIPER, MAFIA_ID], 'Larchfall unlocks nobod
 assert.deepEqual(unlockedHeroes(6), [SNIPER, MAFIA_ID, TRAPPER]);
 assert.deepEqual(unlockedHeroes(9), [SNIPER, MAFIA_ID, TRAPPER, POACHER]);
 // `gear` is what sits on L (Adrian, Nov 8): you're always the Sniper, and a beaten boss gives their gear, not their look.
-const at = (done, gear, more = {}) => ({ done, gearK: SNIPER, gear, bagSeen: false, fresh: [], diff: 'medium', medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null, ...more });
+const at = (done, gear, more = {}) => ({ done, gearK: SNIPER, gear, bagSeen: false, fresh: [], diff: 'medium', medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null, ...more });
 assert.deepEqual(finishStop(at(0, null), 0), at(1, MAFIA_ID, { fresh: [MAFIA_ID], roadMedals: { 0: 'medium' } }), 'Area 1 gives Big Juno’s grenades on L (Nov 29)');
 assert.deepEqual(finishStop(at(1, null), 1), at(2, null, { roadMedals: { 1: 'medium' } }), 'the hotel gives no gear, only its medal (Dec 13: roads give medals)');
 assert.deepEqual(finishStop(at(2, null), 2), at(3, null, { roadMedals: { 2: 'medium' } }), 'The Boss gives no gear (the Illusionist takes the body), but his medal (Dec 13), kept like a road’s');
@@ -171,15 +173,15 @@ assert.deepEqual(finishStop(at(9, POACHER), 5), at(9, TRAPPER, { medals: { [TRAP
 assert.equal(finishStop(at(9, POACHER, { diff: 'hard', medals: { [TRAPPER]: 'medium' } }), 5).medals[TRAPPER], 'hard', 'a harder win upgrades the medal');
 assert.equal(finishStop(at(9, POACHER, { diff: 'easy', medals: { [TRAPPER]: 'hard' } }), 5).medals[TRAPPER], 'hard', 'an easier win never downgrades it');
 assert.deepEqual(foughtAs(at(7, POACHER, { fresh: [TRAPPER, POACHER] }), POACHER).fresh, [TRAPPER], 'fighting with gear clears only its tag');
-assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'no storage means a fresh start, and asks for a difficulty');
+assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'no storage means a fresh start, and asks for a difficulty');
 {
   // Old saves counted from Ken, so they move up one and nobody replays the tutorial or loses a stop.
   const stored = new Map();
   globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
   stored.set('parcade-campaign', JSON.stringify({ done: 3, hero: POACHER }));
-  assert.deepEqual(loadSave(), { done: 8, gearK: SNIPER, gear: POACHER, bagSeen: false, fresh: [POACHER], diff: null, medals: {}, roadMedals: { 0: 'medium', 1: 'medium', 2: 'medium', 3: 'medium', 4: 'medium', 6: 'medium' }, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save moves up one, its latest unlock counts as new, it has no medals, and the hero it chose becomes the gear on L');
+  assert.deepEqual(loadSave(), { done: 8, gearK: SNIPER, gear: POACHER, bagSeen: false, fresh: [POACHER], diff: null, medals: {}, roadMedals: { 0: 'medium', 1: 'medium', 2: 'medium', 3: 'medium', 4: 'medium', 6: 'medium' }, met: [], name: '', wear: { cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save moves up one, its latest unlock counts as new, it has no medals, and the hero it chose becomes the gear on L');
   stored.set('parcade-campaign', JSON.stringify({ done: 0, hero: SNIPER }));
-  assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save with nothing done starts at the tutorial, with no gear');
+  assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save with nothing done starts at the tutorial, with no gear');
   stored.set('parcade-campaign', JSON.stringify({ done: 4, coins: 50, opened: ['coins3', 7] }));
   assert.deepEqual([loadSave().coins, loadSave().opened], [50, ['coins3']], 'coins and opened coin chests are kept');
   stored.set('parcade-campaign', JSON.stringify({ done: 4, gear: BOURBON, bagSeen: true }));
@@ -207,8 +209,15 @@ assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: fals
   assert.deepEqual(loadSave().fresh, [TRAPPER], 'a tag only stays on a hero you have, and never on the Sniper');
   storeSave(at(8, POACHER, { met: [TRAPPER, 'x'], name: '  Rook  ' }));
   assert.deepEqual([loadSave().met, loadSave().name], [[TRAPPER], 'Rook'], 'who you have met and your name survive a reload, cleaned');
-  storeSave(at(8, POACHER, { wear: { cap: 2, eyes: 9, top: -1, bot: 1.5 }, closet: ['cap2', 'top0', 'eyes7', 'hat1', 4] }));
-  assert.deepEqual([loadSave().wear, loadSave().closet], [{ cap: 2, eyes: 0, top: 0, bot: 0, cape: 0, back: 0 }, ['cap2']], 'clothes survive a reload; a piece that doesn’t exist falls back to his own');
+  storeSave(at(8, POACHER, { wear: { cap: 2, eyes: 9, top: -1, bot: 1.5, frame: 'laurel' }, closet: ['cap2', 'top0', 'eyes7', 'constructor1', 4] }));
+  assert.deepEqual([loadSave().wear, loadSave().closet], [{ cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0, frame: 'laurel' }, []], 'a piece or slot that doesn’t exist falls back to his own');
+  // Dec 14: the wardrobe started over; a piece an older save found never comes back as a new one with its id.
+  CLOTHES.cap.push({ name: 'New', line: '' });
+  stored.set('parcade-campaign', JSON.stringify({ v: 16, done: 8, closet: ['cap1'], wear: { cap: 1 } }));
+  assert.deepEqual([loadSave().wear.cap, loadSave().closet], [0, []], 'a v16 save: its old clothes are gone');
+  storeSave(at(8, POACHER, { closet: ['cap1'], wear: { cap: 1 } }));
+  assert.deepEqual([loadSave().wear.cap, loadSave().closet], [1, ['cap1']], 'a piece found since is kept and worn');
+  CLOTHES.cap.pop();
   storeSave(at(8, POACHER, { name: 'Parcore' }));
   const dev = loadSave();
   assert.ok(dev.done === STOPS.length && canPlay(STOPS.findLastIndex((s) => s.open), dev.done), 'the dev name opens every built stop');
@@ -1888,6 +1897,14 @@ const OLD_KEN = (() => {
   r.press(0);
   r.press(KEY.SHOOT);
   assert.equal(r.game.bullets.length, 1, 'a new J fires');
+
+  // Dec 14: a `soon` chest (its new piece isn't made) stays shut under J, which still shoots, and isn't counted as a find.
+  r = room(TRAPPER, { ...road, chests: [{ x: road.start.x, y: road.start.y, soon: true }] });
+  stand(r.me, road.start.x, road.start.y);
+  r.press(0);
+  r.press(KEY.SHOOT);
+  assert.equal(r.game.bullets.length, 1, 'J at a shut chest only shoots');
+  assert.equal(chestsFound({ road: { chests: [{ soon: true }, { id: 'a', coins: 5 }] } }, { closet: [], opened: ['a'] }).all, 1, 'a shut chest isn’t counted');
 
   // A log shoves you the way it's swinging, unless a net is holding it.
   r = room();

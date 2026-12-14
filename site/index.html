@@ -905,30 +905,23 @@
             <button id="squad-close" class="squad-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           </div>
           <div class="squad-body">
-            <!-- Clothes (Ink, Dec 10, the mockup's): the parts down the left with what you wear in each; the picked part's pieces beside them. -->
-            <div id="squad-parts" role="group" aria-label="Parts" hidden></div>
+            <!-- Dec 14 (Adrian: Clothes is "the only one who has character display"): you on the profile's plinth, idle; Clothes only. -->
+            <div id="squad-you-box" hidden><canvas id="squad-you" aria-hidden="true"></canvas></div>
             <div id="squad-roster" role="group" aria-label="Your gear: pick one for L"></div>
-            <div id="squad-rune-card" class="box" hidden><small>Rune</small><span class="squad-rune-well"><canvas width="96" height="96"></canvas></span><b></b><p></p></div>
-            <div class="squad-side">
-              <div class="squad-vs">
-                <figure id="squad-you-box" class="squad-fighter">
-                  <canvas id="squad-you" width="560" height="560"></canvas>
-                  <figcaption id="squad-you-name"></figcaption>
-                </figure>
-              </div>
-              <div class="squad-slots">
-                <button id="squad-k" class="squad-slot" type="button" tabindex="-1" aria-label="Slot K: pick gear for it"><span class="slot-icon"></span><b class="slot-name"></b><kbd>K</kbd></button>
-                <button id="squad-l" class="squad-slot" type="button" tabindex="-1" aria-label="Slot L: pick gear for it"><span class="slot-icon"></span><b class="slot-name"></b><kbd>L</kbd></button>
-              </div>
-              <div class="squad-words">
-                <p id="squad-skill"></p>
-                <p id="squad-text"></p>
-                <ul id="squad-does" hidden></ul>
-                <div id="squad-lv" class="squad-lv" role="radiogroup" aria-label="Level to look at" hidden></div>
-                <dl id="squad-stats" class="squad-stats" hidden></dl>
-                <canvas id="squad-preview" class="squad-preview" width="310" height="215" aria-hidden="true" hidden></canvas>
-                <p id="squad-cd"></p>
-              </div>
+            <div class="squad-slots">
+              <button id="squad-k" class="squad-slot" type="button" tabindex="-1" aria-label="What K holds"><span class="slot-icon"></span><b class="slot-name"></b><kbd>K</kbd></button>
+              <button id="squad-l" class="squad-slot" type="button" tabindex="-1" aria-label="What L holds"><span class="slot-icon"></span><b class="slot-name"></b><kbd>L</kbd></button>
+            </div>
+            <div class="squad-words">
+              <p id="squad-skill"></p>
+              <p id="squad-text"></p>
+              <p id="squad-cd"></p>
+              <ul id="squad-does" hidden></ul>
+              <div id="squad-lv" class="squad-lv" role="radiogroup" aria-label="Level to look at" hidden></div>
+              <dl id="squad-stats" class="squad-stats" hidden></dl>
+              <canvas id="squad-preview" class="squad-preview" width="310" height="215" aria-hidden="true" hidden></canvas>
+              <!-- Phones and tablets: a tap on a tile only shows it, this puts it on. -->
+              <button id="squad-act" class="key key-gold" type="button">Equip</button>
             </div>
           </div>
         </div>

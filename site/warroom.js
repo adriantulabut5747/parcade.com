@@ -967,8 +967,8 @@ export function createWarRoom(name, onDone, from = 0) {
     if (clock - me.shotAt < 220) return;
     me.shotAt = clock;
     game.shot();
-    // Where the game's own round leaves the stamped pistol (sim.js fireGun: y - 18; heroes.js MUZZLE 27).
-    bullets.push({ x: me.x + me.f * 27, y: me.y - 18, ox: me.x + me.f * 27, oy: me.y - 18, vx: me.f * 2600, vy: 0, to: null, mine: true, roam: true });
+    // From the stamped pistol's barrel, held at the shoulder (sniper.js `AIM_HOLD`, Dec 14): 35 out, 29 up.
+    bullets.push({ x: me.x + me.f * 35, y: me.y - 29, ox: me.x + me.f * 35, oy: me.y - 29, vx: me.f * 2600, vy: 0, to: null, mine: true, roam: true });
     play('shot');
     K.kick(0.06);
   }
@@ -1430,7 +1430,7 @@ export function createWarRoom(name, onDone, from = 0) {
       // In the vent's mouth only the hole shows you (ventclimb.js).
       else if (o.inside) inHole(g, [WR.vent[0], WR.ventY[0], WR.vent[1], WR.ventY[1]], o, (c) => drawMe(c, o));
       else drawMe(g, o);
-      if (ph === 'roam' && clock - me.shotAt < 60) light(g, '255,230,170', me.x + me.f * 27, me.y - 18, 22, 1);
+      if (ph === 'roam' && clock - me.shotAt < 60) light(g, '255,230,170', me.x + me.f * 35, me.y - 29, 22, 1);
       const tb = beat();
       if (ph === 'talk' && ((tb?.k === 'window' && bt > 120 && bt < 220) || (tb?.k === 'fire' && bt > 260 && bt < 360))) {
         const a = o.aim;

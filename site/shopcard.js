@@ -3,7 +3,7 @@
 // and its warm light, two shelves on the right; the wares stand on the shelves as their own icons (a hat on the body's
 // mannequin head, gear, runes). The words ride over the left. Painted style, flat fills; drawn only when the card shows or changes size.
 // Layout, wares and paint mine, unseen.
-import { FEDORA, clothesIcon } from './heroes.js';
+import { clothesIcon } from './heroes.js';
 import { BOURBON, POACHER, TRAPPER } from './sim.js';
 import { gearIcon } from './gear.js';
 import { runeIcon } from './runes.js';
@@ -15,7 +15,7 @@ const SHELVES = [62, 104];
 const X0 = 176;
 const X1 = 342;
 const WARES = [
-  [0, 0.6, 'cloth', 'cap', FEDORA],
+  [0, 0.6, 'cloth', 'cap', 0],
   [0, 0.745, 'rune', 'quickdraw'],
   [0, 0.89, 'gear', TRAPPER],
   [1, 0.6, 'gear', POACHER],

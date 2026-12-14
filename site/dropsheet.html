@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Dev (Dec 14): the airdrop board (dropsheet.js): every crate gun and power-up on the real rules, one at a time with sound.
+     ?only=laser holds one; &crate=1 a gun's crate; &leave=1 a crate left to break. tools/dropsheet/build.mjs makes the artifact. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Airdrops, guns and power-ups</title>
+<meta name="claude:search" content="A live board of a 2D arena shooter's airdrops: every crate gun and power-up dropped, landing, taken and fired on the game's own rules and art. Pick one from the tiles to play it on the stage with its sound and see its numbers. A weapon and item showcase, like a game's armory screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tourney:ital,wdth,wght@1,75..125,700..900&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; --bg: #0b0b0c; --panel: #151619; --ink: #060708; --cream: #fff1b8; --gold: #ffd35c; --text: #e8e2d4; --dim: #a59f90; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Sora, system-ui, sans-serif; overflow-x: clip; }
+  main { max-width: 1240px; margin: 0 auto; padding: 20px max(16px, 3vw) 48px; }
+  h1, h2 { font-family: Tourney, Sora, sans-serif; font-style: italic; font-weight: 800; color: var(--cream); line-height: 1.05; margin: 0; }
+  h1 { font-size: clamp(32px, 4.4vw, 48px); }
+  h2 { font-size: 26px; margin: 34px 0 12px; }
+  p { margin: 6px 0 0; color: var(--dim); max-width: 70ch; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; margin-top: 16px; }
+  @media (max-width: 860px) { .top { grid-template-columns: minmax(0, 1fr); } }
+  canvas#stage { display: block; width: 100%; aspect-ratio: 660 / 372; background: #000; border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 6px 0 #000; }
+  .side { background: var(--panel); border: 3px solid var(--ink); border-radius: 10px; padding: 16px; box-shadow: 0 6px 0 #000; }
+  #name { font-family: Tourney, Sora, sans-serif; font-style: italic; font-weight: 800; font-size: 30px; color: var(--cream); line-height: 1.05; }
+  #line { color: var(--text); margin: 8px 0 14px; min-height: 3em; }
+  .bar { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 4.2em; align-items: center; gap: 8px; font-size: 13px; margin: 7px 0; color: var(--dim); }
+  .bar i { height: 10px; border-radius: 5px; background: #24262b; border: 2px solid var(--ink); position: relative; overflow: hidden; }
+  .bar i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--gold); }
+  .bar b { color: var(--text); text-align: right; font-weight: 700; }
+  .keys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button { font: 700 14px Sora, sans-serif; color: var(--text); background: #1d1f23; border: 2px solid var(--ink); border-radius: 8px; min-height: 44px; padding: 0 14px; cursor: pointer; box-shadow: 0 3px 0 #000; }
+  button[aria-pressed='true'] { background: var(--cream); color: #1a1408; }
+  button:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px; background: var(--panel); height: auto; }
+  .tile canvas { width: 100%; max-width: 200px; aspect-ratio: 2 / 1; }
+  .tile span { font-size: 14px; }
+  .tile.on { border-color: var(--cream); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #2a2c31; vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; }
+  td.n { font-weight: 800; color: var(--cream); white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  .note { font-size: 13px; color: var(--dim); margin-top: 8px; }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Airdrops, guns and power-ups</h1>
+  <p>Every crate gun and power-up on the game's own rules and drawing. Pick one below; the stage plays it. Sound needs a tap.</p>
+  <div class="top">
+    <canvas id="stage" aria-label="The stage: the drop, the claim and the gun fired"></canvas>
+    <div class="side">
+      <div id="name">Laser</div>
+      <div id="line"></div>
+      <div id="bars"></div>
+      <div class="keys">
+        <button id="sound" aria-pressed="false">Sound</button>
+        <button id="auto" aria-pressed="true">Play all</button>
+        <button id="drop">Drop it</button>
+        <button id="leave" aria-pressed="false">Leave it</button>
+      </div>
+      <p class="note">Drop it shows a gun coming in its case. Leave it lets a crate sit till it breaks.</p>
+    </div>
+  </div>
+  <h2>Guns</h2>
+  <div class="grid" id="guns"></div>
+  <h2>Power-ups</h2>
+  <div class="grid" id="powers"></div>
+  <!--RATINGS-->
+</main>
+<script type="module" src="./dropsheet.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // The campaign map: one long painted world you drag sideways, with a road through every stop.
 // The world is a canvas under plain buttons, so scrolling is the browser's own and costs nothing per frame.
-import { CLOTHES, CREAM, clothReady, GOLD, INK, WEAR0, clothesIcon, getWear, setWear } from './heroes.js';
+import { CLOTHES, CREAM, GOLD, INK, LOCKED_SLOT, SLOTS, WEAR0, clothesIcon, getWear, setWear } from './heroes.js';
 import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalOf, medalPoints, ownedGear, ownsCloth, rankOf, unlockedHeroes } from './campaign.js';
 import { board, cardsMissing, myFriends, myMail, myName, news as liveNews, onAccountChange, signedIn } from './account.js';
 import { createCard, isOnline, seenText } from './playercard.js';
@@ -997,7 +997,7 @@ const COIN_ICON ='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy
 
 // tools: the client's portrait(), hero list and what to do on Play or on choosing the gear for L.
 export function createTrail(tools) {
-  const { $, portrait, HEROES, toneOf, gunFor, DIFFICULTIES, onDiff, onBrowse, onPlay, onGear, onWear, onRune, onEvent } = tools;
+  const { $, portrait, HEROES, gunFor, DIFFICULTIES, onDiff, onBrowse, onPlay, onGear, onWear, onRune, onEvent } = tools;
   // The Boss (Area 2) isn't one of the heroes.
   const heroOf = (h) => (h !== MAFIA && HEROES[h]) || BOSS_INFO;
   const map = layout();
@@ -1866,11 +1866,11 @@ export function createTrail(tools) {
   const inK = () => (allLocked() || (lockedL !== null && save.gearK === lockedL) ? SNIPER : save.gearK);
   const inL = () => (allLocked() ? null : lockedL ?? (save.gear === inK() ? null : save.gear));
   function showGear(g) {
-    fillSquadSlot($('squad-k'), inK(), slot === 'k');
-    fillSquadSlot($('squad-l'), inL(), slot === 'l');
+    const shown = g ?? inK() ?? inL();
+    fillSquadSlot($('squad-k'), inK(), shown === inK());
+    fillSquadSlot($('squad-l'), inL(), shown === inL());
     $('squad-k').classList.toggle('locked', allLocked());
     $('squad-l').classList.toggle('locked', lockedL !== null);
-    const shown = g ?? inK() ?? inL();
     // A new piece opens on your own level; the level row only looks (Dec 12, Adrian: "what level you are aiming").
     if (shown !== detailOf) peek = levelIn(save, (detailOf = shown));
     showDetail(shown);
@@ -1886,7 +1886,7 @@ export function createTrail(tools) {
   // that level, gold where they differ from yours; where it came from.
   let detailOf = null;
   let peek = 1;
-  // The training floor under the numbers (Dec 12): the plain Sniper using it at the level you're looking at. Not on a phone yet.
+  // The training floor under the numbers (Dec 12): the plain Sniper using it at the level you're looking at; phones too since Dec 14.
   const preview = createPreview($('squad-preview'));
   const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
   function showDetail(h) {
@@ -1923,7 +1923,13 @@ export function createTrail(tools) {
       ]),
     );
     $('squad-cd').textContent = '';
-    preview.show(touchScreen() ? null : h, levelled(h) ? peek : 1);
+    const shut = allLocked() || h === lockedL;
+    // Gear you carry can only change places, and only when both slots are free to.
+    const held = h === inK() || h === inL();
+    const stuck = held && (lockedL !== null || inK() === null || inL() === null);
+    $('squad-act').disabled = shut || stuck;
+    $('squad-act').textContent = shut ? 'Locked here' : stuck ? 'Carrying' : held ? 'Swap' : 'Equip';
+    preview.show(h, levelled(h) ? peek : 1);
   }
 
   // Gear into the picked slot. Already in the other one, the two swap; K is never left empty.
@@ -1970,49 +1976,42 @@ export function createTrail(tools) {
   $('slot-ask-close').addEventListener('click', closeAsk);
   ask.addEventListener('click', (e) => e.target === ask && closeAsk());
 
-  function pickSlot(s) {
-    if (lockedL !== null && (s === 'l' || allLocked())) return ($('squad-cd').textContent = allLocked() ? 'Gear stays as it is on this road.' : 'L stays locked on this road.');
-    slot = s;
-    showGear(null);
-  }
-  $('squad-k').addEventListener('click', () => pickSlot('k'));
-  $('squad-l').addEventListener('click', () => pickSlot('l'));
+  // A slot shows what it holds.
+  $('squad-k').addEventListener('click', () => showGear(inK()));
+  $('squad-l').addEventListener('click', () => inL() !== null && showGear(inL()));
+  // A phone's top bar holds them (Dec 14, Adrian: "the top bar has so many space"), so the pieces get the height.
+  if (touchScreen()) squad.querySelector('.squad-title').after(squad.querySelector('.squad-slots'));
+  // A finger has no hover: a tap on a tile shows the piece, and this key puts it on. (A key's or a pad's press comes with detail 0.)
+  // It takes the focus by hand: Safari never gives it to a tapped button, and coming back to the page would show the old one again.
+  const tapped = (e) => touchScreen() && e.detail > 0 && (e.currentTarget.focus({ preventScroll: true }), true);
+  $('squad-act').addEventListener('click', () => (tab === 'runes' ? carryRune(runeShown) : askSlot(detailOf)));
 
   // Gear, Clothes or Runes, each its own (Dec 12, Adrian: no tabs).
   function openSquad(t = 'gear') {
     squad.classList.add('loadout');
     slot = lockedL === null ? 'l' : 'k';
-    $('squad-you-box').className = `squad-fighter tone-${toneOf(HEROES[SNIPER])}`;
-    $('squad-you-name').textContent = save.name || HEROES[SNIPER].full;
-    setTab(t);
     setBehind(true);
     squad.hidden = false;
-    drawYou();
+    setTab(t);
     focusRoster();
   }
 
-  // ---------- The Clothes side of the bag (Adrian, Nov 8) ----------
-  // One row per slot. Pieces you haven't found sit dark with a lock. Landing on a piece tries it on; K, L or a click puts it on.
-  const SLOT_NAME = { cap: 'Cap', eyes: 'Glasses', top: 'Top', bot: 'Bottom', cape: 'Cape', back: 'Pack' };
+  // ---------- Clothes (Adrian, Nov 8; laid out again Dec 14: you big on the left, every piece in one view, no parts to open) ----------
+  // Landing on a piece tries it on; J or a tap puts it on. Pieces you haven't found are dark shapes under a lock.
   // The dev name (Parcore) or ?campaign=1&wardrobe=1 lends you every piece. Never saved as found.
   const lendAll = new URLSearchParams(location.search).has('wardrobe');
-  // Only the capes are drawn for the reworked Sniper so far (Adrian, Nov 15); the rest stay locked until they're redrawn.
-  const hasCloth = (k, i) => clothReady(k, i) && (lendAll || isDev(save) || ownsCloth(save.closet, k, i));
+  const hasCloth = (k, i) => lendAll || isDev(save) || ownsCloth(save.closet, k, i);
+  const clothWords = (k, i) => (hasCloth(k, i) ? CLOTHES[k][i] : { name: 'Not found yet', line: 'Look for it in a chest.' });
   let tab = 'gear';
 
-  // You in your poster stance (the kneeling shot, Ink Dec 10), in what you wear; drawn at its size on screen, so only while it shows.
-  const drawYou = () => !squad.hidden && drawStance($('squad-you'), SNIPER);
-
   function showCloth(k, i) {
-    const item = CLOTHES[k][i];
     const mine = hasCloth(k, i);
-    setWear(mine ? { ...save.wear, [k]: i } : save.wear);
-    drawYou();
-    setWear(save.wear);
-    $('squad-skill').textContent = mine ? item.name : clothReady(k, i) ? 'Not found yet' : item.name;
-    $('squad-text').textContent = mine ? item.line : clothReady(k, i) ? 'Look for it in a chest.' : 'Being redrawn for his new look.';
-    $('squad-cd').textContent = `${SLOT_NAME[k]}${save.wear[k] === i ? ' · wearing' : ''}`;
-    for (const tile of $('squad-roster').children) {
+    const { name, line } = clothWords(k, i);
+    idleYou($('squad-you'), mine ? { ...save.wear, [k]: i } : save.wear);
+    $('squad-skill').textContent = name;
+    $('squad-text').textContent = line;
+    $('squad-cd').textContent = save.wear[k] === i ? 'Wearing' : '';
+    for (const tile of $('squad-roster').querySelectorAll('button')) {
       tile.classList.toggle('browsing', tile.dataset.k === k && Number(tile.dataset.i) === i);
       tile.classList.toggle('worn', save.wear[tile.dataset.k] === Number(tile.dataset.i));
     }
@@ -2021,125 +2020,112 @@ export function createTrail(tools) {
   function wearCloth(k, i) {
     if (hasCloth(k, i) && save.wear[k] !== i) save = onWear({ ...save.wear, [k]: i });
     showCloth(k, i);
-    fillParts();
   }
 
-  // The parts down the left (Ink, Dec 10): each with the piece you wear in it; one picked, its pieces in the grid.
-  const PART = { cap: 'Head', eyes: 'Eyes', top: 'Torso', bot: 'Legs', cape: 'Cape', back: 'Pack' };
-  let dressPart = 'cap';
-  function fillParts() {
-    $('squad-parts').replaceChildren(
-      ...Object.keys(CLOTHES).map((k) => {
-        const b = Object.assign(document.createElement('button'), { type: 'button', className: `squad-part${k === dressPart ? ' on' : ''}` });
-        b.dataset.k = k;
-        const art = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
-        const worn = save.wear[k];
-        if (worn !== undefined && worn !== null && CLOTHES[k][worn]) clothesIcon(art, k, worn);
-        const words = document.createElement('span');
-        words.append(Object.assign(document.createElement('small'), { textContent: PART[k] ?? SLOT_NAME[k] }), Object.assign(document.createElement('b'), { textContent: CLOTHES[k][worn]?.name ?? 'None' }));
-        b.append(Object.assign(document.createElement('span'), { className: 'squad-part-art' }), words);
-        b.firstChild.append(art);
-        b.addEventListener('click', () => {
-          dressPart = k;
-          fillParts();
-          $('squad-roster').replaceChildren(...clothTiles());
-          showCloth(k, save.wear[k] ?? 0);
-        });
-        return b;
+  // A card a slot, its pieces in it. The gun's is shut for now, nothing in it to press (Adrian, Dec 14: "locked for now").
+  const CLOTH_PARTS = Object.keys(CLOTHES).filter((k) => k !== LOCKED_SLOT).map((k) => [k, CLOTHES[k].map((_, i) => i)]);
+  function fillClothes() {
+    const all = CLOTH_PARTS.flatMap(([k, list]) => list.map((i) => hasCloth(k, i)));
+    $('squad-count').textContent = `${all.filter(Boolean).length} / ${all.length}`;
+    $('squad-roster').replaceChildren(
+      ...CLOTH_PARTS.map(([k, list]) => {
+        const row = Object.assign(document.createElement('div'), { className: 'squad-row' });
+        row.append(...list.map((i) => clothTile(k, i)), Object.assign(document.createElement('small'), { textContent: SLOTS[k] }));
+        return row;
+      }),
+      Object.assign(document.createElement('div'), {
+        className: 'squad-row shut',
+        innerHTML: `<span class="gear-tile squad-cloth shut" role="img" aria-label="Locked"><canvas class="gear-svg" width="192" height="192"></canvas><i>${lockIcon()}</i></span><small>${SLOTS[LOCKED_SLOT]}</small>`,
       }),
     );
+    clothesIcon($('squad-roster').querySelector('.squad-row.shut canvas'), LOCKED_SLOT, 0);
+    const [k, list] = CLOTH_PARTS[0];
+    showCloth(k, list.includes(save.wear[k]) ? save.wear[k] : list[0]);
   }
-  // Your rune on the right while you dress.
-  function fillRuneCard() {
-    const card = $('squad-rune-card');
-    const id = runeOf(save);
-    const can = card.querySelector('canvas');
-    can.getContext('2d').clearRect(0, 0, can.width, can.height);
-    if (id) runeIcon(can, id);
-    card.querySelector('b').textContent = id ? RUNES[id].name : 'None';
-    card.querySelector('p').textContent = id ? RUNES[id].line : 'Find one in a rune chest.';
-  }
-
-  function clothTiles() {
-    return Object.entries(CLOTHES).filter(([k]) => k === dressPart).flatMap(([k, items]) =>
-      items.map((item, i) => {
-        const mine = hasCloth(k, i);
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = `gear-tile squad-cloth${mine ? '' : ' locked'}`;
-        tile.dataset.k = k;
-        tile.dataset.i = i;
-        tile.setAttribute('aria-label', mine ? `${SLOT_NAME[k]}: ${item.name}` : `${SLOT_NAME[k]}: not found yet`);
-        const art = Object.assign(document.createElement('canvas'), { className: 'gear-svg', width: 96, height: 96 });
-        clothesIcon(art, k, i);
-        tile.append(art);
-        if (!mine) tile.insertAdjacentHTML('beforeend', `<span class="gear-lock">${lockIcon()}</span>`);
-        tile.addEventListener('focus', () => showCloth(k, i));
-        tile.addEventListener('click', () => wearCloth(k, i));
-        return tile;
-      }),
-    );
+  function clothTile(k, i) {
+    const mine = hasCloth(k, i);
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = `gear-tile squad-cloth${mine ? '' : ' shut'}`;
+    tile.dataset.k = k;
+    tile.dataset.i = i;
+    tile.setAttribute('aria-label', `${SLOTS[k]}: ${clothWords(k, i).name}`);
+    const art = Object.assign(document.createElement('canvas'), { className: 'gear-svg', width: 192, height: 192 });
+    clothesIcon(art, k, i);
+    tile.append(art);
+    if (!mine) tile.insertAdjacentHTML('beforeend', `<i>${lockIcon()}</i>`);
+    tile.addEventListener('focus', () => showCloth(k, i));
+    tile.addEventListener('click', () => wearCloth(k, i));
+    return tile;
   }
 
-  // ---------- The Runes side of the bag (Dec 1, a placeholder till the bag's rebuilt) ----------
-  // One slot. Runes you haven't found sit dark with a lock. J or a click puts one on; on the one you carry, takes it off.
+  // ---------- Runes (Dec 1; laid out again Dec 14 with the live floors, Adrian: "to show how runes works") ----------
+  // One slot. J or a click puts one on; on the one you carry, takes it off. One you haven't found stays a dark shape, its floor shut.
+  let runeShown = null;
   function showRune(id) {
+    runeShown = id;
     const mine = ownsRune(save, id);
+    const on = save.rune === id;
     $('squad-skill').textContent = mine ? RUNES[id].name : 'Not found yet';
     $('squad-text').textContent = mine ? RUNES[id].line : 'Look for it in a rune chest.';
+    $('squad-cd').textContent = on ? 'Carrying' : '';
+    $('squad-act').textContent = on ? 'Take off' : 'Carry';
     // Runes stay as they are in a fight or on a road (Dec 10, Adrian).
-    $('squad-cd').textContent = ingame ? 'Runes can only be changed on the map.' : save.rune === id ? 'Rune · carrying' : 'Rune';
+    $('squad-act').hidden = !mine;
+    $('squad-act').disabled = !!ingame;
+    $('squad-preview').classList.toggle('shut', !mine);
+    preview.show(mine ? id : null);
     for (const tile of $('squad-roster').children) {
       tile.classList.toggle('browsing', tile.dataset.r === id);
       tile.classList.toggle('worn', tile.dataset.r === save.rune);
     }
   }
-
-  function runeTiles() {
-    return Object.keys(RUNES).map((id) => {
-      const mine = ownsRune(save, id);
-      const tile = document.createElement('button');
-      tile.type = 'button';
-      tile.className = `gear-tile squad-cloth${mine ? '' : ' locked'}`;
-      tile.dataset.r = id;
-      tile.setAttribute('aria-label', mine ? `Rune: ${RUNES[id].name}` : 'Rune: not found yet');
-      const art = Object.assign(document.createElement('canvas'), { className: 'gear-svg', width: 96, height: 96 });
-      runeIcon(art, id);
-      tile.append(art);
-      if (!mine) tile.insertAdjacentHTML('beforeend', `<span class="gear-lock">${lockIcon()}</span>`);
-      tile.addEventListener('focus', () => showRune(id));
-      tile.addEventListener('click', () => {
-        if (mine && !ingame) save = onRune(save.rune === id ? null : id);
-        showRune(id);
-      });
-      return tile;
-    });
+  function carryRune(id) {
+    if (ownsRune(save, id) && !ingame) save = onRune(save.rune === id ? null : id);
+    showRune(id);
+  }
+  function fillRunes() {
+    const all = Object.keys(RUNES);
+    $('squad-count').textContent = `${all.filter((id) => ownsRune(save, id)).length} / ${all.length}`;
+    $('squad-roster').replaceChildren(
+      ...all.map((id) => {
+        const mine = ownsRune(save, id);
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = `gear-tile squad-cloth${mine ? '' : ' shut'}`;
+        tile.dataset.r = id;
+        tile.setAttribute('aria-label', mine ? `Rune: ${RUNES[id].name}` : 'Rune: not found yet');
+        const art = Object.assign(document.createElement('canvas'), { className: 'gear-svg', width: 192, height: 192 });
+        runeIcon(art, id);
+        tile.append(art);
+        if (!mine) tile.insertAdjacentHTML('beforeend', `<i>${lockIcon()}</i>`);
+        tile.addEventListener('focus', () => showRune(id));
+        tile.addEventListener('click', (e) => (tapped(e) ? showRune(id) : carryRune(id)));
+        return tile;
+      }),
+    );
+    showRune(save.rune ?? all.find((id) => ownsRune(save, id)) ?? all[0]);
   }
 
   function setTab(t) {
     tab = t;
     if (save && !ingame) markSeen(t);
     $('squad-title').firstChild.textContent = { gear: 'Gear ', clothes: 'Clothes ', runes: 'Runes ' }[t];
-    $('squad-count').hidden = t !== 'gear';
-    for (const id of ['squad-does', 'squad-stats', 'squad-preview']) $(id).hidden = t !== 'gear' || (id === 'squad-preview' && touchScreen());
-    if (t !== 'gear') preview.show(null);
+    squad.dataset.tab = t;
+    for (const id of ['squad-does', 'squad-stats']) $(id).hidden = t !== 'gear';
+    $('squad-preview').hidden = t === 'clothes';
+    $('squad-preview').classList.remove('shut');
+    if (t === 'clothes') preview.show(null);
     $('squad-text').hidden = t === 'gear';
     if (t !== 'gear') $('squad-lv').hidden = true;
     squad.classList.toggle('dressing', t !== 'gear');
     squad.querySelector('.squad-slots').hidden = t !== 'gear';
+    $('squad-you-box').hidden = t !== 'clothes';
+    $('squad-act').hidden = t === 'clothes';
     $('squad-roster').setAttribute('aria-label', t === 'clothes' ? 'Your clothes: pick one to wear' : t === 'runes' ? 'Your runes: pick one to carry' : 'Your gear: pick one for L');
-    drawYou();
-    $('squad-parts').hidden = t !== 'clothes';
-    $('squad-rune-card').hidden = t !== 'clothes';
-    if (t === 'clothes') {
-      fillParts();
-      fillRuneCard();
-      $('squad-roster').replaceChildren(...clothTiles());
-      showCloth(dressPart, save.wear[dressPart] ?? 0);
-    } else if (t === 'runes') {
-      $('squad-roster').replaceChildren(...runeTiles());
-      showRune(save.rune ?? Object.keys(RUNES)[0]);
-    } else fillGear();
+    if (t === 'clothes') fillClothes();
+    else if (t === 'runes') fillRunes();
+    else fillGear();
   }
 
   function focusRoster() {
@@ -2162,9 +2148,9 @@ export function createTrail(tools) {
         tile.setAttribute('aria-label', `${GEAR[h][1]}: ${hero.skill}${save.fresh.includes(h) ? ', new' : ''}`);
         tile.innerHTML = `${gearIcon(h)}<span class="gear-badge"></span>`;
         if (save.fresh.includes(h)) tile.append(Object.assign(document.createElement('span'), { className: 'new-tag', textContent: 'New' }));
-        // Walking onto gear only shows it; J or a click asks which slot it goes in.
+        // Walking onto gear only shows it; J or a click asks which slot it goes in (a tap shows it, Equip asks).
         tile.addEventListener('focus', () => showGear(h));
-        tile.addEventListener('click', () => askSlot(h));
+        tile.addEventListener('click', (e) => (tapped(e) ? showGear(h) : askSlot(h)));
         return tile;
       }),
     );
@@ -2281,7 +2267,7 @@ export function createTrail(tools) {
 
   // The modal's parts row (clothes only): gear opens on its slot from the tile, runes have none.
   function popSlots() {
-    const choices = popKind === 'clothes' ? Object.keys(CLOTHES).map((k) => [k, SLOT_NAME[k] ?? k]) : [];
+    const choices = popKind === 'clothes' ? Object.entries(SLOTS) : [];
     $('pf-pop-slots').hidden = !choices.length;
     $('pf-pop-slots').replaceChildren(
       ...choices.map(([id, label]) => {
@@ -2290,6 +2276,11 @@ export function createTrail(tools) {
         b.className = `pf-slot${id === popAt ? ' on' : ''}`;
         b.dataset.at = id;
         b.textContent = label;
+        if (id === LOCKED_SLOT) {
+          b.disabled = true;
+          b.setAttribute('aria-label', `${label}: locked`);
+          b.insertAdjacentHTML('beforeend', lockIcon());
+        }
         b.addEventListener('click', () => {
           popAt = id;
           popSlots();
@@ -2366,11 +2357,12 @@ export function createTrail(tools) {
       });
     } else if (popKind === 'clothes') {
       const k = popAt;
-      tiles = CLOTHES[k].map((item, i) => {
+      tiles = CLOTHES[k].map((_, i) => {
         const mine = hasCloth(k, i);
+        const { name, line } = clothWords(k, i);
         const art = Object.assign(document.createElement('canvas'), { className: 'gear-svg', width: 96, height: 96 });
         clothesIcon(art, k, i);
-        return popTile(art, mine ? `${SLOT_NAME[k]}: ${item.name}` : `${SLOT_NAME[k]}: not found yet`, { worn: save.wear[k] === i, locked: !mine }, { name: mine ? item.name : 'Not found yet', text: mine ? item.line : clothReady(k, i) ? 'Look for it in a chest.' : 'Being redrawn for his new look.' }, () => {
+        return popTile(art, `${SLOTS[k]}: ${name}`, { worn: save.wear[k] === i, locked: !mine }, { name, text: line }, () => {
           if (save.wear[k] !== i) save = onWear({ ...save.wear, [k]: i });
         });
       });
@@ -2392,7 +2384,7 @@ export function createTrail(tools) {
   // at: the slot to open on (a gear tile's own); by default L.
   function openPop(kind, at) {
     popKind = kind;
-    popAt = at ?? (kind === 'gear' ? 'l' : kind === 'clothes' ? 'cape' : null);
+    popAt = at ?? (kind === 'gear' ? 'l' : kind === 'clothes' ? 'cap' : null);
     const k = popAt === 'k';
     $('pf-pop-title').textContent = kind === 'gear' ? `Skill ${k ? 1 : 2}` : { clothes: 'Clothes', runes: 'Runes' }[kind];
     $('pf-pop-key').hidden = kind !== 'gear';

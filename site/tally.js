@@ -744,12 +744,13 @@ export function drawChest(g, x, y, open = 0, full = true, now = 0) {
 
 // ---------- The vault ----------
 // The door in its frame. st: { open 0-1 (the swing toward us on its left hinge), bolts 0-1 (drawn back), dial (radians), wheel (radians),
-// items: what's still inside ({ jacket, pack }) }. While closed, the lock window under the dial shows its five pins (pins: their heights,
+// items: what's still inside ({ coins }) }. While closed, the lock window under the dial shows its five pins (pins: their heights,
 // 0 down to 1 set; mark: the gold mark's place on each, 0-1; set: which are set).
 export function drawVault(g, now, st) {
   const [vx, vy, vr] = LR.VAULT;
   const open = st.open ?? 0;
-  // Inside: a recess lined in green baize, a shelf, a small bulb; the jacket on a hanger and the pack on a hook.
+  // Inside: a recess lined in green baize, a shelf, a small bulb, the Cellar Coat on its hanger and the Courier's Satchel on its hook
+  // (Dec 14, Adrian: the vault's two new pieces), bare once taken.
   if (open > 0.001) {
     ink(g, '#0a0c0a', () => g.arc(vx, vy, vr - 1, 0, TAU), 1);
     g.save();
@@ -762,10 +763,10 @@ export function drawVault(g, now, st) {
     ink(g, '#3a2414', () => g.rect(vx - vr, vy + 20, vr * 2, 4), 0.6);
     // The rail and its hanger.
     line(g, BRASS, 1.2, [[vx - 26, vy - 24], [vx + 26, vy - 24]]);
-    if (st.items?.jacket) hungJacket(g, vx - 9, vy - 24);
+    if (st.items?.coat) hungCoat(g, vx - 9, vy - 24);
     else line(g, '#8a8a90', 0.8, [[vx - 9, vy - 24], [vx - 15, vy - 18], [vx - 3, vy - 18], [vx - 9, vy - 24]]);
     oval(g, '#8a8a90', vx + 16, vy - 14, 1.4, 1.4);
-    if (st.items?.pack) hungPack(g, vx + 16, vy - 14);
+    if (st.items?.satchel) hungSatchel(g, vx + 16, vy - 14);
     // The coins (150, Nov 22): stacks on the shelf.
     if (st.items?.coins) for (const [cx, n] of [[vx - 20, 5], [vx - 13, 7], [vx - 6, 4], [vx + 4, 6]]) {
       for (let k = 0; k < n; k++) ink(g, k % 2 ? '#d9a441' : '#ffd35c', () => g.rect(cx - 2.6, vy + 19 - k * 1.3, 5.2, 1.3), 0.3);
@@ -868,38 +869,36 @@ export function lockWindow(g, cx, cy, st) {
   g.fillStyle = 'rgba(255,255,255,.07)';
   g.fillRect(cx - W / 2, cy - H / 2, W, 2);
 }
-// The Crown Leather on its hanger, small: black hide, sleeves down, collar up, the zip and a shine.
-function hungJacket(g, x, y) {
+// The Cellar Coat on its hanger: black wool to the knee, open on its wine lining, the collar up.
+function hungCoat(g, x, y) {
   line(g, '#8a8a90', 0.8, [[x, y], [x - 6, y + 5], [x + 6, y + 5], [x, y]]);
-  ink(g, '#1d1c22', () => {
+  ink(g, '#1f1f25', () => {
     g.moveTo(x - 7, y + 5);
     g.lineTo(x + 7, y + 5);
     g.lineTo(x + 11, y + 22);
     g.lineTo(x + 8, y + 23);
-    g.lineTo(x + 6.5, y + 12);
-    g.lineTo(x + 6.5, y + 26);
-    g.lineTo(x - 6.5, y + 26);
-    g.lineTo(x - 6.5, y + 12);
+    g.lineTo(x + 7.5, y + 14);
+    g.lineTo(x + 8.5, y + 38);
+    g.lineTo(x - 8.5, y + 38);
+    g.lineTo(x - 7.5, y + 14);
     g.lineTo(x - 8, y + 23);
     g.lineTo(x - 11, y + 22);
     g.closePath();
   }, 1);
-  line(g, '#08080a', 0.6, [[x + 0.5, y + 6], [x + 0.5, y + 26]]);
-  oval(g, '#ffd35c', x + 0.5, y + 12, 0.5, 0.8);
-  ink(g, '#24232a', () => {
-    g.moveTo(x - 4, y + 5);
-    g.lineTo(x - 1, y + 9);
-    g.lineTo(x, y + 5);
-    g.lineTo(x + 1, y + 9);
-    g.lineTo(x + 4, y + 5);
+  ink(g, '#6a1d28', () => g.rect(x - 0.6, y + 7, 2.2, 31), 0.4);
+  for (const k of [12, 18, 24]) oval(g, '#2c2c33', x - 2.2, y + k, 0.7, 0.7);
+  ink(g, '#1f1f25', () => {
+    g.moveTo(x - 5, y + 4);
+    g.lineTo(x - 3, y + 1);
+    g.lineTo(x, y + 6);
+    g.lineTo(x + 3, y + 1);
+    g.lineTo(x + 5, y + 4);
   }, 0.5);
-  line(g, 'rgba(190,206,232,.3)', 0.6, [[x - 4.5, y + 8], [x - 4.5, y + 20]]);
 }
-// The Bagman's Satchel on its hook: black hide, a rounded flap, the brass buckle.
-function hungPack(g, x, y) {
-  line(g, '#1a191e', 1, [[x, y], [x, y + 3]]);
-  ink(g, '#1d1c22', () => g.roundRect(x - 7, y + 3, 14, 17, [5, 5, 2, 2]), 1);
-  ink(g, '#232228', () => g.roundRect(x - 7.4, y + 2.6, 14.8, 7, [5, 5, 3, 3]), 0.9);
-  ink(g, '#c9a14e', () => g.roundRect(x - 1.4, y + 7.4, 2.8, 2.2, 0.4), 0.4);
-  line(g, 'rgba(190,206,232,.3)', 0.6, [[x - 5, y + 10], [x - 5, y + 18]]);
+// The Courier's Satchel on its hook: dark leather, a deep flap, the brass buckle, the strap looped over the hook.
+function hungSatchel(g, x, y) {
+  line(g, '#3a2a20', 1, [[x - 6, y + 9], [x, y], [x + 6, y + 9]]);
+  ink(g, '#231915', () => g.roundRect(x - 8, y + 8, 16, 12, [1.5, 1.5, 3, 3]), 1);
+  ink(g, '#2e211a', () => g.roundRect(x - 8.4, y + 7.6, 16.8, 8.4, [1.5, 1.5, 3, 3]), 0.9);
+  ink(g, '#c9a24a', () => g.roundRect(x - 1.5, y + 13.4, 3, 2.2, 0.4), 0.4);
 }

@@ -444,10 +444,8 @@ assert.equal(press(a, KEY.SKILL2) & DID.TELEPORT, DID.TELEPORT, 'L swaps back to
 assert.equal(a.x, 300);
 assert.deepEqual([a.cd, a.cd2 > 0], [0, true], 'K untouched, the log’s wait on L');
 
-// A cooldown crate cuts both slots; a refresh clears both.
+// A refresh clears both slots.
 a.cd = a.cd2 = 300;
-applyItem(s, a, item('cd5'));
-assert.deepEqual([a.cd, a.cd2], [150, 150]);
 applyItem(s, a, item('refresh'));
 assert.deepEqual([a.cd, a.cd2], [0, 0]);
 
@@ -2140,7 +2138,7 @@ assert.equal(b.g, true, 'stands on the wall');
 Object.assign(onMain(b, wall.x + 40), { vx: -200 });
 run(s, 1);
 assert.ok(b.x > wall.x, 'a huge hit stops at the wall');
-// A laser stops at it too.
+// The laser goes through it (Dec 14, Adrian): the wall still loses a shot, and whoever is behind is thrown.
 [s, a, b] = match(SNIPER, BOURBON);
 onMain(a, 300);
 onMain(b, 500);
@@ -2149,8 +2147,18 @@ a.f = 1;
 a.gun = LASER;
 a.ammo = 6;
 run(s, 1, shooter(0));
-assert.ok(Math.abs(b.vx) < 1, `laser stopped, got ${b.vx}`);
+assert.ok(b.vx > 4, `laser went through, got ${b.vx}`);
 assert.equal(s.walls[0].hp, WALL_HP - 1);
+// ...and it's wide: a foe a row's step above the line is still caught (SIM.GUN_BEAM_HALF).
+[s, a, b] = match(SNIPER, BOURBON);
+onMain(a, 300);
+onMain(b, 600);
+b.y -= SIM.GUN_BEAM_HALF - 2 + (b.y - 18 - (b.y - bodySize(b).h));
+a.f = 1;
+a.gun = LASER;
+a.ammo = 6;
+run(s, 1, shooter(0));
+assert.ok(b.vx > 4, `a body at the beam's edge is caught, got ${b.vx}`);
 // Blasts go through: the wall loses one shot, and whoever is behind it still gets shoved.
 [s, a, b] = match(SNIPER, BOURBON);
 onMain(a, 300);
@@ -2242,24 +2250,87 @@ assert.ok(a.vx < -3, `rocket pushed the shooter too, got ${a.vx}`);
 assert.ok(GUNS[ROCKET].ammo === 5 && GUNS[ROCKET].speed > 20 && ROCKET_RADIUS >= 200, 'the rocket buff');
 assert.ok(GUNS[FLAME].speed * GUNS[FLAME].life >= 220 && GUNS[FLAME].knock >= 8, 'the flamethrower buff');
 
-// Cooldown power-ups cut 3, 5 and 10 s; the rare refresh wipes it.
+// Dec 14: one cooldown item, the refresh, not rare; the old cuts gone.
 [s, a] = match(TRAPPER);
-for (const [id, cut] of [
-  ['cd3', 90],
-  ['cd5', 150],
-  ['cd10', 300],
-]) {
-  a.cd = 400;
-  applyItem(s, a, item(id));
-  assert.equal(a.cd, 400 - cut);
-}
-a.cd = 50;
-applyItem(s, a, item('cd10'));
-assert.equal(a.cd, 0, 'never below zero');
 a.cd = 400;
 applyItem(s, a, item('refresh'));
 assert.equal(a.cd, 0);
-assert.ok(ITEMS[item('refresh')].rare);
+assert.ok(!ITEMS[item('refresh')].rare && item('cd5') < 0);
+// Every crate gun has a name, ammo and a weight; the families share theirs.
+for (const it of ITEMS.filter((it) => it.gun !== undefined)) assert.ok(GUNS[it.gun]?.name && GUNS[it.gun].ammo > 0 && it.w > 0, it.id);
+// The old shotgun is the strongest of its three (Adrian): most push per shot.
+const shove = (g) => GUNS[g].knock * (GUNS[g].pellets?.length ?? 1);
+assert.ok(shove(SIM.SHOTGUN) > shove(SIM.SAWNOFF) && shove(SIM.SHOTGUN) > shove(SIM.PUMP), 'the shotgun is strongest');
+
+// Borrowed gear (Dec 14, Adrian): a random gear over L, ready now; your L's wait runs on under it; used, your L comes back with
+// what's left of its wait; unused, it's gone after 20 s.
+[s, a] = match(TRAPPER);
+Object.assign(a, { h2: SIM.SANTA, cd2: 300 });
+SIM.borrowGear(a, SIM.BOURBON);
+assert.deepEqual([a.h2, a.cd2, a.bgw], [SIM.BOURBON, 0, 1]);
+onMain(a);
+run(s, 30);
+press(a, KEY.SKILL2);
+assert.equal(a.bgw, 0, 'used: given back');
+assert.equal(a.h2, SIM.SANTA);
+assert.ok(a.cd2 > 250 && a.cd2 < 300, `own wait ran on underneath, got ${a.cd2}`);
+SIM.borrowGear(a);
+assert.ok(a.h2 !== SIM.SANTA && a.h2 !== TRAPPER && a.h2 >= 0 && a.h2 < SIM.HERO_COUNT, 'random, not yours');
+run(s, SIM.BORROW_STEPS + 2);
+assert.deepEqual([a.bgw, a.h2], [0, SIM.SANTA], 'unused: gone after its time');
+SIM.borrowGear(a);
+SIM.spawn(a);
+assert.deepEqual([a.bgw, a.h2], [0, SIM.SANTA], 'lost with a life');
+// A two-press gear keeps the slot till its second press is done.
+[s, a] = match(TRAPPER);
+onMain(a);
+SIM.borrowGear(a, SIM.NINJA);
+press(a, KEY.SKILL2);
+assert.ok(a.st > 0 && a.h2 === SIM.NINJA, 'the log out, still on L');
+press(a, KEY.SKILL2);
+movePlayer(a, 0);
+assert.equal(a.bgw, 0, 'swapped back, given back');
+
+// Adrenaline (Dec 14, Adrian): no wait on the dash while it lasts.
+[s, a] = match(TRAPPER);
+onMain(a);
+applyItem(s, a, item('adren'));
+let dashes = 0;
+for (let i = 0; i < 60; i++) if (movePlayer(a, i % 2 ? KEY.DASH : 0) & DID.DASH) dashes++;
+assert.ok(dashes >= 5, `dashes back to back, got ${dashes}`);
+
+// The Crescent goes out, turns and comes back through the same body.
+[s, a, b] = match(SNIPER, BOURBON);
+onMain(a, 300);
+onMain(b, 420);
+Object.assign(b, { lives: 9 });
+a.f = 1;
+a.gun = SIM.CRESCENT;
+a.ammo = 4;
+let hitsOnB = 0;
+for (let i = 0; i < 90; i++) {
+  s.fx = [];
+  step(s, shooter(0));
+  a.gun = 0;
+  hitsOnB += s.fx.filter((f) => f.k === 'hit' && f.id === 1).length;
+  Object.assign(b, { x: 420, vx: 0, y: PLATFORMS[0].y, vy: 0, g: true, i: 0 });
+  if (i === 0) a.c = 999;
+}
+assert.equal(hitsOnB, 2, 'once out, once back');
+
+// Drops: 15 to 20 s apart, and a drop knows its floor and says when it lands and when it breaks up.
+[s, a] = match(SNIPER);
+dropCrate(s, item('rifle'));
+assert.ok(Number.isFinite(s.crates[0].fy));
+let dropLanded = false;
+let dropGone = false;
+for (let i = 0; i < 2000 && !dropGone; i++) {
+  s.fx = [];
+  step(s, none);
+  dropLanded ||= s.fx.some((f) => f.k === 'dropland');
+  dropGone = s.fx.some((f) => f.k === 'dropgone');
+}
+assert.ok(dropLanded && dropGone, 'lands, then breaks up unclaimed');
 
 // Shield: stops 2 hits then pops; it also runs out after 10 s.
 [s, a, b] = match(SNIPER, TRAPPER);
@@ -3297,7 +3368,7 @@ Object.assign(a, { x: screen2.x - 60, y: screen2.y, vx: 0, vy: 0, g: true, i: 0,
 Object.assign(b, { x: screen2.x + 60, y: screen2.y, vx: 0, vy: 0, g: true, i: 0, f: -1 });
 run(s, 1, shooter(0));
 assert.equal(screen2.hp, SCREEN_HP - 1);
-assert.ok(Math.abs(b.vx) < 1, 'the beam stopped there');
+assert.ok(b.vx > 4, 'the laser goes through it (Dec 14)');
 
 // The doors: walking into one puts you at the other, keeps you moving, and won't send you straight back.
 [s, a] = match(SNIPER);

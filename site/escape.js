@@ -64,12 +64,12 @@ const GREG_ON = KX - 22;
 // The way out: the shutter under its bulkhead lamp (workbench.js `EXIT_LAMPS`).
 const EXIT = [WORK_SHUTTER.x, WORK_SHUTTER.y];
 // A gun held out along aim, both hands (lastcall.js `aimReach`/`rifleHold`, copied: they aren't exported).
-const HIP = [7.4, -16.6];
 function aimReach(a) {
   const near = [1.75 + Math.cos(a) * 14, -28.5 + Math.sin(a) * 14];
   return [[near[0] + Math.cos(a) * 8 - 1, near[1] + Math.sin(a) * 8 + 1.8], near];
 }
-const lowReach = (a, k) => aimReach(a).map(([x, y], i) => [mix(i ? HIP[0] : -1.5, x, k), mix(i ? HIP[1] : -15, y, k)]);
+// k 0: in close at the shoulder, as a fight holds it (Adrian, Dec 14: never at the hip), both hands; 1: out at arm's length.
+const lowReach = (a, k) => aimReach(a).map(([x, y]) => [x - Math.cos(a) * 4 * (1 - k), y - Math.sin(a) * 4 * (1 - k)]);
 
 // One warm glow, baked: muzzle flashes, strikes, the flash's light on the hall.
 let GLOW = null;
@@ -671,9 +671,9 @@ export function createEscape(c, you, color, end) {
   const youArgs = (t) => {
     const me = youAt(t);
     if (me?.moving) {
-      // Across: running, the rifle at the hip; a jump where the floors change.
+      // Across: running, the rifle at the shoulder; a jump where the floors change.
       const P = me.airU != null ? airPose(me.airU, 0.3 * Math.sin(Math.PI * me.airU)) : runPose(me.run);
-      return { f: me.dir, P: { ...P, face: 'cold' }, reach: lowReach(0.25, 0), aim: 0, gun: youO.gun ?? PISTOL, face: 'cold' };
+      return { f: me.dir, P: { ...P, face: 'cold' }, reach: lowReach(0, 0), aim: 0, gun: youO.gun ?? PISTOL, face: 'cold' };
     }
     const up = ease(span(t, ...S.AIM)) * (1 - ease(span(t, S.MOVE - 350, S.MOVE))) + ease(span(t, ...S.AIM3)) * (1 - ease(span(t, ...S.LOWER)));
     const kick = jolt * 0.14;
@@ -681,10 +681,10 @@ export function createEscape(c, you, color, end) {
     const b = boltAt(t);
     // Breathing slowly, weight settling back a touch on each recoil.
     const P = stand(0.5 + 0.5 * Math.sin(t / 820));
-    const a = aimA - kick + dip;
+    const a = mix(0, aimA - kick + dip, up);
     const reach = lowReach(a, up);
     reach[1] = [reach[1][0] - 7 * b, reach[1][1] - 3.5 * b];
-    return { f: aimF, P: { ...P, lean: P.lean - 0.05 * jolt, face: 'cold' }, reach, aim: mix(0, a, up), gun: youO.gun ?? PISTOL, face: 'cold' };
+    return { f: aimF, P: { ...P, lean: P.lean - 0.05 * jolt, face: 'cold' }, reach, aim: a, gun: youO.gun ?? PISTOL, face: 'cold' };
   };
   // Your eyes in the dark: black over everything that gives no light, thinned by each flash.
   function drawEyes(g, t, v) {

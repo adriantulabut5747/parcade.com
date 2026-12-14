@@ -21,7 +21,8 @@ export const LEVELS = {
   extreme: { label: 'Legend', blurb: 'Learns your habits and predicts your moves.', think: 2, horizon: 24, react: 1, notice: 1, noise: 0, fire: 1, lead: true, skill: 1, defend: true, dash: true, rescue: true, crate: 400, edge: true, line: true, predict: true, focus: 0.6 },
 };
 
-const SHOT_RANGE = { [PISTOL]: 220, [SHOTGUN]: 130, [FLAME]: 200, [ROCKET]: 300, [SNIPER_GUN]: 350 };
+// The crate guns (Dec 14): Sawn-off 13, Pump gun 14, Crescent 17.
+const SHOT_RANGE = { [PISTOL]: 220, [SHOTGUN]: 130, [FLAME]: 200, [ROCKET]: 300, [SNIPER_GUN]: 350, 13: 100, 14: 170, 17: 240 };
 const TRACK_STEPS = 48;
 const MAX_THREATS = 24;
 const SEEN_LIMIT = 400;
