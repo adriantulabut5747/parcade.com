@@ -338,7 +338,8 @@ function forestBackdrop(g, view, r, left, top, wide, tall) {
 
   // Bushes and flowers along the forest floor.
   for (let x = left; x < left + wide; x += 52) leaves(g, r, x, 470 + r() * 14, 80, 4, 24, ['#0c3a1d', '#17602f', '#2b8a44']);
-  const colors = ['#ffe36b', '#ff8fb0', '#ffffff', '#ffb45c', '#e5a3ff'];
+  // Dec 14: the lilac one (#e5a3ff) went pale blue: no purple but VI.
+  const colors = ['#ffe36b', '#ff8fb0', '#ffffff', '#ffb45c', '#a8d4ff'];
   for (let i = 0; i < wide / 13; i++) flower(g, left + r() * wide, 432 + r() * 54, 2.6 + r() * 3.4, colors[Math.floor(r() * colors.length)]);
 }
 

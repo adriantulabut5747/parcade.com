@@ -1207,7 +1207,8 @@ function heroFrame(p, x, y, now, snap) {
   if (run?.road?.root && [snap.camp?.rw?.cp, snap.camp?.rw?.cq, ...(snap.camp?.rw?.cg ?? [])].some((c) => c && c[2] === 4 && c[9] && c[5] === p.id)) return;
   // Area 3: a soft shadow under whoever stands on its ground (Nov 15).
   // Area 4's hollow too (Nov 15), in its fight, and Area 6's cave.
-  if ((run?.road?.meadow || run?.road?.sewer || run?.road?.mine || run?.road?.snow || run?.road?.bank || run?.road?.larch || run?.road?.root || run?.road?.pit || run?.road?.hunt || run?.road?.store || run?.road?.drive || run?.road?.drain || ((currentMap === HOLLOW || currentMap === GROVE || currentMap === SPEAK_MAP || currentMap === KEN_RISE || currentMap === KILL_PIT || currentMap === MOSS_HALL || currentMap === TIDE_STEPS || currentMap === BRUTE_MAP || currentMap === FISH_MAP || (currentMap === Bay.BAY_MAP && !p.mech)) && !run?.road)) && p.g) Art.drawFootShadow(ctx, x, y);
+  // The Bell Loft too (Dec 14, mine, unseen): a 2.5D arena like Ken's Rise and the Kill Pit, it was the one without.
+  if ((run?.road?.meadow || run?.road?.sewer || run?.road?.mine || run?.road?.snow || run?.road?.bank || run?.road?.larch || run?.road?.root || run?.road?.pit || run?.road?.hunt || run?.road?.store || run?.road?.drive || run?.road?.drain || ((currentMap === HOLLOW || currentMap === GROVE || currentMap === SPEAK_MAP || currentMap === KEN_RISE || currentMap === KILL_PIT || currentMap === MOSS_HALL || currentMap === TIDE_STEPS || currentMap === Loft.LOFT_MAP || currentMap === BRUTE_MAP || currentMap === FISH_MAP || (currentMap === Bay.BAY_MAP && !p.mech)) && !run?.road)) && p.g) Art.drawFootShadow(ctx, x, y);
   // Area 1's snow: the two at the fire splitting and carrying wood until they see you (clubfolk.js).
   if (p.bz && run?.road) {
     drawWoodGuard(ctx, p, x, y, now, o.color, BUSY_STOOP);
