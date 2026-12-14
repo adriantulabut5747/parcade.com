@@ -181,9 +181,9 @@ function cloudSprite() {
   const r = seeded(6203);
   // Three rows, the far one highest and palest; each a run of overlapping round heaps over a flat foot.
   const rows = [
-    { y: 120, h: [26, 52], body: '#26304a', top: '#3a4562', a: 0.55 },
-    { y: 165, h: [30, 64], body: '#1f283d', top: '#34405a', a: 0.8 },
-    { y: 215, h: [34, 70], body: '#182032', top: '#2c3750', a: 1 },
+    { y: 120, h: [26, 52], body: '#2a3450', top: '#4a5674', a: 0.6 },
+    { y: 165, h: [30, 64], body: '#212a40', top: '#414d6a', a: 0.85 },
+    { y: 215, h: [34, 70], body: '#192134', top: '#36425e', a: 1 },
   ];
   for (const row of rows) {
     g.globalAlpha = row.a;
@@ -486,23 +486,26 @@ function facade(g, r) {
   g.lineTo(X(R), Y(700));
   g.closePath();
   g.fill();
-  // Courses of stone, wider low down.
-  g.strokeStyle = 'rgba(0,0,0,.18)';
-  g.lineWidth = 1;
-  for (let v = -100; v < 700; v += 16) {
-    g.beginPath();
-    g.moveTo(X(L), Y(v));
-    g.lineTo(X(R), Y(v));
-    g.stroke();
-    const off = (v / 16) % 2 ? 0 : 20;
-    for (let u = L + off; u < R; u += 40) {
-      g.beginPath();
-      g.moveTo(X(u), Y(v));
-      g.lineTo(X(u), Y(v + 16));
-      g.stroke();
+  // Dec 15 (matched to the Workbench; the house rule: big shapes, then medium, then small, never brick wallpaper): the front is built
+  // of a few big pieces. Two stepped buttresses frame it; a string course under the gable ties them; the gable holds a blind arcade
+  // and its coping carries crockets up to a cross. The stone between is laid in loose patches of blocks, not one even grid.
+  // Loose masonry: short runs of joints, here and there a paler or darker block, thinning out toward the middle.
+  for (let v = -96; v < 700; v += 18 + Math.floor(r() * 3) * 2) {
+    for (let u = L + 30; u < R - 30; ) {
+      const run = 30 + r() * 60;
+      if (r() < 0.55) {
+        g.fillStyle = `rgba(0,0,0,${(0.08 + r() * 0.1).toFixed(3)})`;
+        g.fillRect(X(u), Y(v), run * s, 1);
+        for (let k = u + 14 + r() * 20; k < u + run; k += 22 + r() * 22) g.fillRect(X(k), Y(v), 1, 18 * s);
+        if (r() < 0.35) {
+          g.fillStyle = r() < 0.5 ? 'rgba(255,248,232,.035)' : 'rgba(0,0,0,.07)';
+          g.fillRect(X(u + 2), Y(v + 1), Math.min(run - 4, 26) * s, 16 * s);
+        }
+      }
+      u += run + r() * 40;
     }
   }
-  // Keep the courses off the sky over the gable.
+  // Keep the stone off the sky over the gable.
   g.save();
   g.globalCompositeOperation = 'destination-out';
   for (const side of [-1, 1]) {
@@ -514,14 +517,136 @@ function facade(g, r) {
     g.fill();
   }
   g.restore();
-  // The gable's coping, lit.
+  // The blind arcade across the gable: small pointed arches, dark between thin shafts, shorter toward its sides.
+  for (let k = -3; k <= 3; k++) {
+    const cx = 480 + k * 44;
+    const hgt = 70 - Math.abs(k) * 18;
+    if (hgt < 20) continue;
+    const bot = 40;
+    const top = bot - hgt;
+    g.fillStyle = 'rgba(0,0,0,.32)';
+    g.beginPath();
+    g.moveTo(X(cx - 15), Y(bot));
+    g.lineTo(X(cx - 15), Y(top + 12));
+    g.quadraticCurveTo(X(cx - 15), Y(top), X(cx), Y(top - 6));
+    g.quadraticCurveTo(X(cx + 15), Y(top), X(cx + 15), Y(top + 12));
+    g.lineTo(X(cx + 15), Y(bot));
+    g.fill();
+    // Its lit right edge (the moon's side).
+    g.fillStyle = STONE[3];
+    g.fillRect(X(cx + 15), Y(top + 10), 2 * s, (bot - top - 10) * s);
+  }
+  // The string course under the gable: a lit top, the moulding, and a soft shadow beneath; broken by the buttresses.
+  g.fillStyle = STONE[3];
+  g.fillRect(X(L), Y(40), (R - L) * s, 7 * s);
+  g.fillStyle = STONE[4];
+  g.fillRect(X(L), Y(40), (R - L) * s, 1.6 * s);
+  g.fillStyle = vgrad(g, Y(47), Y(62), [[0, 'rgba(0,0,0,.4)'], [1, 'rgba(0,0,0,0)']]);
+  g.fillRect(X(L), Y(47), (R - L) * s, 15 * s);
+  // The buttresses: each a pier stepping in twice, a sloped weathering at each step, lit on its right face, shade on its left.
+  for (const [x0, dir] of [[L - 4, 1], [R + 4, -1]]) {
+    const steps = [[700, 236, 52], [236, 120, 42], [120, 30, 32]];
+    for (const [foot, top, w] of steps) {
+      const u0 = dir > 0 ? x0 : x0 - w;
+      g.fillStyle = STONE[2];
+      g.fillRect(X(u0), Y(top), w * s, (foot - top) * s);
+      g.fillStyle = 'rgba(0,0,0,.28)';
+      g.fillRect(X(u0), Y(top), 5 * s, (foot - top) * s);
+      g.fillStyle = STONE[3];
+      g.fillRect(X(u0 + w - 4), Y(top), 4 * s, (foot - top) * s);
+      // The weathering: a sloped cap, its top catching the light.
+      g.fillStyle = STONE[3];
+      g.beginPath();
+      g.moveTo(X(u0 - 2), Y(top + 2));
+      g.lineTo(X(u0 - 2), Y(top - 4));
+      g.lineTo(X(u0 + w + 2), Y(top - 14));
+      g.lineTo(X(u0 + w + 2), Y(top + 2));
+      g.closePath();
+      g.fill();
+      g.fillStyle = STONE[4];
+      g.beginPath();
+      g.moveTo(X(u0 - 2), Y(top - 4));
+      g.lineTo(X(u0 + w + 2), Y(top - 14));
+      g.lineTo(X(u0 + w + 2), Y(top - 11));
+      g.lineTo(X(u0 - 2), Y(top - 1));
+      g.closePath();
+      g.fill();
+      // A few large blocks, not a grid.
+      g.fillStyle = 'rgba(0,0,0,.16)';
+      for (let v = top + 20 + r() * 10; v < foot - 10; v += 26 + r() * 12) g.fillRect(X(u0 + 5), Y(v), (w - 9) * s, 1);
+    }
+  }
+  // The gable's coping, lit, with crockets climbing it and a cross at the top.
+  g.fillStyle = STONE[3];
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(X(480), Y(-128));
+    g.lineTo(X(480 + side * 262), Y(36));
+    g.lineTo(X(480 + side * 262), Y(46));
+    g.lineTo(X(480), Y(-116));
+    g.closePath();
+    g.fill();
+  }
   g.strokeStyle = STONE[4];
-  g.lineWidth = 3;
+  g.lineWidth = 2;
   g.beginPath();
-  g.moveTo(X(L - 6), Y(44));
-  g.lineTo(X(480), Y(-124));
-  g.lineTo(X(R + 6), Y(44));
+  g.moveTo(X(L - 6), Y(36));
+  g.lineTo(X(480), Y(-128));
+  g.lineTo(X(R + 6), Y(36));
   g.stroke();
+  for (let k = 1; k < 9; k++) {
+    for (const side of [-1, 1]) {
+      const u = k / 9;
+      const cx = 480 + side * 262 * u;
+      const cy = -128 + 164 * u;
+      // A crocket: a small curled leaf of stone sitting on the coping, leaning up the slope.
+      g.fillStyle = STONE[3];
+      g.beginPath();
+      g.moveTo(X(cx - side * 5), Y(cy - 2));
+      g.quadraticCurveTo(X(cx - side * 4), Y(cy - 11), X(cx + side * 3), Y(cy - 10));
+      g.quadraticCurveTo(X(cx), Y(cy - 6), X(cx + side * 3), Y(cy - 1));
+      g.closePath();
+      g.fill();
+    }
+  }
+  g.fillStyle = STONE[3];
+  g.fillRect(X(477), Y(-170), 6 * s, 44 * s);
+  g.fillRect(X(466), Y(-158), 28 * s, 5 * s);
+  g.fillStyle = STONE[4];
+  g.fillRect(X(481), Y(-170), 2 * s, 44 * s);
+  // Over the rose window, a row of five saints in their niches, a gallery the hood lantern lights from below.
+  for (let k = -2; k <= 2; k++) {
+    const cx = 480 + k * 32;
+    const top = 92;
+    const bot = 160;
+    g.fillStyle = 'rgba(0,0,0,.38)';
+    g.beginPath();
+    g.moveTo(X(cx - 11), Y(bot));
+    g.lineTo(X(cx - 11), Y(top + 10));
+    g.quadraticCurveTo(X(cx - 11), Y(top), X(cx), Y(top - 6));
+    g.quadraticCurveTo(X(cx + 11), Y(top), X(cx + 11), Y(top + 10));
+    g.lineTo(X(cx + 11), Y(bot));
+    g.fill();
+    // The figure: a robed shape with a round head, pale stone.
+    g.fillStyle = STONE[3];
+    g.beginPath();
+    g.arc(X(cx), Y(top + 14), 4.2 * s, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.moveTo(X(cx - 5), Y(top + 20));
+    g.quadraticCurveTo(X(cx), Y(top + 17), X(cx + 5), Y(top + 20));
+    g.lineTo(X(cx + 7), Y(bot - 2));
+    g.lineTo(X(cx - 7), Y(bot - 2));
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(0,0,0,.25)';
+    g.fillRect(X(cx - 7), Y(top + 22), 3 * s, (bot - top - 24) * s);
+    // Its shelf, lit on top.
+    g.fillStyle = STONE[3];
+    g.fillRect(X(cx - 13), Y(bot), 26 * s, 4 * s);
+    g.fillStyle = STONE[4];
+    g.fillRect(X(cx - 13), Y(bot), 26 * s, 1.2 * s);
+  }
   // A little statue niche at the gable's top: the cathedral's own Lady of the Lamp, her lamp dark.
   g.fillStyle = INKY;
   g.beginPath();
@@ -536,8 +661,8 @@ function facade(g, r) {
   g.fill();
   g.fillRect(X(476), Y(-40), 8, 28);
   // Pinnacles at its corners.
-  pinnacle(g, L - 2, -10, 700, 26, z, r, 70);
-  pinnacle(g, R + 2, -10, 700, 26, z, r, 70);
+  pinnacle(g, L + 12, -34, 24, 24, z, r, 66);
+  pinnacle(g, R - 12, -34, 24, 24, z, r, 66);
   // The lancets over the sills: tall, pointed, dark glass with lead lines, a dim warm light deep inside.
   for (const cx of [340, 620]) {
     const top = 120;
@@ -637,6 +762,13 @@ function roseWindow(g) {
 }
 
 // The nave roofs behind the eaves: lead, ribbed, rising toward the facade; under each eave the clerestory wall down out of sight.
+// Where the dormers stand on an eave's roof: clear of the gargoyle pinnacle in its middle.
+function dormersOf(pl) {
+  const out = [];
+  for (const f of [0.1, 0.66]) out.push(pl.x + pl.w * (pl.x < VX ? f : 1 - f));
+  return out;
+}
+
 function nave(g, pl, r, left) {
   const { x, y, w } = pl;
   const x1 = x + w;
@@ -658,6 +790,69 @@ function nave(g, pl, r, left) {
   }
   g.fillStyle = 'rgba(233,220,192,.06)';
   face(g, [t0, t1, P(x1, y - 40, DZ + 100), P(x, y - 40, DZ + 100)], 'rgba(233,220,192,.07)');
+  // Weather on the lead (Dec 15, so the roof isn't one flat slab): the far slope paler where the moon catches it, darker toward the
+  // gutter, a long moon sheen on the right-hand roof, pale streaks of old patina down the slope.
+  g.save();
+  g.beginPath();
+  g.moveTo(t0[0], t0[1]);
+  g.lineTo(t1[0], t1[1]);
+  g.lineTo(b1[0], b1[1]);
+  g.lineTo(b0[0], b0[1]);
+  g.closePath();
+  g.clip();
+  g.fillStyle = vgrad(g, t0[1], b0[1], [[0, 'rgba(120,134,160,.22)'], [0.55, 'rgba(60,70,86,.06)'], [1, 'rgba(0,0,0,.25)']]);
+  g.fillRect(b0[0] - 40, t0[1] - 10, b1[0] - b0[0] + 80, b0[1] - t0[1] + 20);
+  if (!left) glow(g, '150,166,200', t1[0] - 40, t0[1] + 10, 200, 0.16, 30);
+  for (let i = 0; i < w / 26; i++) {
+    const u = x + r() * w;
+    const a = P(u, y - 46, DZ + 120);
+    const len = 0.3 + r() * 0.6;
+    const c = P(u + 2, y - 46 + 46 * len, DZ + 120 - 120 * len);
+    g.strokeStyle = r() < 0.6 ? 'rgba(150,158,166,.12)' : 'rgba(10,12,14,.22)';
+    g.lineWidth = 3 + r() * 6;
+    g.beginPath();
+    g.moveTo(a[0], a[1]);
+    g.lineTo(c[0], c[1]);
+    g.stroke();
+  }
+  g.restore();
+  // Two dormers on each slope, little gabled lights in the roof (their glass is lit after the light map, in the bake).
+  for (const u of dormersOf(pl)) {
+    const z = DZ + 64;
+    const yb = y - 46 * (64 / 120);
+    const [ax, ay] = P(u - 13, yb, z);
+    const [bx] = P(u + 13, yb, z);
+    const ww = bx - ax;
+    // Its cheeks back into the roof, the front wall, the gable, the coping.
+    g.fillStyle = LEAD[0];
+    g.fillRect(ax - 3, ay - 24, ww + 6, 26);
+    g.fillStyle = STONE[2];
+    g.fillRect(ax, ay - 22, ww, 24);
+    g.beginPath();
+    g.moveTo(ax - 3, ay - 22);
+    g.lineTo(ax + ww / 2, ay - 36);
+    g.lineTo(ax + ww + 3, ay - 22);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = STONE[4];
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(ax - 4, ay - 22);
+    g.lineTo(ax + ww / 2, ay - 37);
+    g.lineTo(ax + ww + 4, ay - 22);
+    g.stroke();
+    g.fillStyle = STONE[4];
+    g.fillRect(ax + ww / 2 - 1, ay - 42, 2, 6);
+    g.fillStyle = INKY;
+    g.beginPath();
+    g.moveTo(ax + 6, ay);
+    g.lineTo(ax + 6, ay - 12);
+    g.quadraticCurveTo(ax + ww / 2, ay - 22, ax + ww - 6, ay - 12);
+    g.lineTo(ax + ww - 6, ay);
+    g.fill();
+    g.fillStyle = 'rgba(0,0,0,.3)';
+    g.fillRect(ax - 3, ay + 1, ww + 6, 3);
+  }
   // The clerestory under the eave: wall, buttresses, tall dark windows.
   const f0 = P(x, y + 26, -DZ);
   const f1 = P(x1, y + 26, -DZ);
@@ -769,6 +964,33 @@ export function bakeRoseWindow(g, view, left, top, wide, tall) {
     g.fillRect(bx - 7, by - 1, 14, 2);
   }
   stoneLight(g, left, top, wide, tall, pl);
+  // After the light: candles inside the nave, a dim warm light in each clerestory window under the eaves (the Workbench's small
+  // lamps along its foot). Over the light map, so the dark wall doesn't swallow them.
+  for (const e of [eaveL, eaveR]) {
+    for (let u = e.x + 30; u < e.x + e.w - 20; u += 70) {
+      const [wx, wy] = P(u, e.y + 60, -DZ);
+      g.fillStyle = vgrad(g, wy + 18, wy + 88, [[0, 'rgba(200,150,96,0)'], [0.5, 'rgba(200,150,96,.1)'], [1, 'rgba(226,170,110,.2)']]);
+      g.fillRect(wx + 3, wy + 18, 8, 70);
+      g.fillRect(wx + 13, wy + 18, 8, 70);
+      light(g, '255,190,120', wx + 12, wy + 80, 30, 0.1, 40);
+    }
+    // The dormers' glass: a candle behind each.
+    for (const u of dormersOf(e)) {
+      const [ax, ay] = P(u - 13, e.y - 46 * (64 / 120), DZ + 64);
+      const [bx] = P(u + 13, e.y, DZ + 64);
+      const ww = bx - ax;
+      g.fillStyle = vgrad(g, ay - 16, ay, [[0, 'rgba(226,176,116,.25)'], [1, 'rgba(240,190,126,.5)']]);
+      g.beginPath();
+      g.moveTo(ax + 7, ay - 1);
+      g.lineTo(ax + 7, ay - 11);
+      g.quadraticCurveTo(ax + ww / 2, ay - 20, ax + ww - 7, ay - 11);
+      g.lineTo(ax + ww - 7, ay - 1);
+      g.fill();
+      g.fillStyle = 'rgba(20,16,12,.8)';
+      g.fillRect(ax + ww / 2 - 0.6, ay - 16, 1.2, 15);
+      light(g, '255,196,130', ax + ww / 2, ay - 6, 26, 0.14, 50);
+    }
+  }
 }
 // The stone's light (Dec 15, the Workbench's way: one low-res map multiplied over the world, masked to it): the roof in the dark, a cool
 // moon light from the right on the upper stone, her rose window's warm light on the stone round it, the chapel candle in the well, a
