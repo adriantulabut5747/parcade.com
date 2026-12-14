@@ -906,12 +906,15 @@ function backWall(g, q, left, top0, wide, tall) {
       g.fill();
     }
     // Night air between us and the far wall: it sits back behind the timbers.
-    g.fillStyle = 'rgba(34,44,78,.3)';
+    // Dec 14 (g10: "background should be silent"): the far wall drops well back, darker, lower in contrast, so the floors lead.
+    g.fillStyle = 'rgba(22,28,52,.52)';
     g.fillRect(-200, -300, 1360, FOOT + 500);
     // Hung on the wall, in front of the haze so their colour carries: Tether's old guild banner, torn, on an iron rod; and on
     // the right an iron sconce with a guttering candle, the one warm light up high.
     banner(g, 40, 132, 6, 258, 301);
     sconce(g, 850, 196);
+    g.fillStyle = 'rgba(22,28,52,.3)';
+    g.fillRect(-200, -300, 1360, FOOT + 500);
     g.restore();
   });
 }
@@ -3001,6 +3004,38 @@ export function drawLoftOver(g, eye, now) {
   g.quadraticCurveTo(4, 60, -2, 74);
   g.stroke();
   g.restore();
+  g.restore();
+  // Dec 14 (g10: "give contrast on that platform, they should be visible"): every floor you stand on gets a lit walking
+  // surface and a bright front lip, and a dark seam under its edge, so the platforms read first against the quiet wall.
+  g.save();
+  for (const pl of [DECK_L, DECK_R, SILL_L, SILL_R, BEAM_L, BEAM_R, HEAD]) {
+    const a = P(pl.x, pl.y, -DZ);
+    const b = P(pl.x + pl.w, pl.y, -DZ);
+    const c = P(pl.x + pl.w, pl.y, DZ);
+    const d = P(pl.x, pl.y, DZ);
+    g.globalCompositeOperation = 'lighter';
+    g.fillStyle = vgrad(g, Math.min(c[1], d[1]), a[1], [[0, 'rgba(90,70,44,.10)'], [1, 'rgba(150,112,64,.26)']]);
+    g.beginPath();
+    g.moveTo(...a);
+    g.lineTo(...b);
+    g.lineTo(...c);
+    g.lineTo(...d);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(255,214,150,.55)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(a[0], a[1] + 0.5);
+    g.lineTo(b[0], b[1] + 0.5);
+    g.stroke();
+    g.globalCompositeOperation = 'source-over';
+    g.strokeStyle = 'rgba(6,4,4,.55)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(a[0], a[1] - 0.6);
+    g.lineTo(b[0], b[1] - 0.6);
+    g.stroke();
+  }
   g.restore();
   // Round nine: a grade over everything, the way Ken's Rise glows: cool violet held in the top, warm amber lifted from the
   // coals, gently, so both lights read as one night.
