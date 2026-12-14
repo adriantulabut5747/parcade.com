@@ -209,14 +209,15 @@ assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: fals
   assert.deepEqual(loadSave().fresh, [TRAPPER], 'a tag only stays on a hero you have, and never on the Sniper');
   storeSave(at(8, POACHER, { met: [TRAPPER, 'x'], name: '  Rook  ' }));
   assert.deepEqual([loadSave().met, loadSave().name], [[TRAPPER], 'Rook'], 'who you have met and your name survive a reload, cleaned');
-  storeSave(at(8, POACHER, { wear: { cap: 2, eyes: 9, top: -1, bot: 1.5, frame: 'laurel' }, closet: ['cap2', 'top0', 'eyes7', 'constructor1', 4] }));
+  storeSave(at(8, POACHER, { wear: { cap: 99, eyes: 9, top: -1, bot: 1.5, frame: 'laurel' }, closet: ['cap99', 'top0', 'eyes7', 'constructor1', 4] }));
   assert.deepEqual([loadSave().wear, loadSave().closet], [{ cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0, frame: 'laurel' }, []], 'a piece or slot that doesn’t exist falls back to his own');
   // Dec 14: the wardrobe started over; a piece an older save found never comes back as a new one with its id.
   CLOTHES.cap.push({ name: 'New', line: '' });
-  stored.set('parcade-campaign', JSON.stringify({ v: 16, done: 8, closet: ['cap1'], wear: { cap: 1 } }));
+  const nu = CLOTHES.cap.length - 1;
+  stored.set('parcade-campaign', JSON.stringify({ v: 16, done: 8, closet: [`cap${nu}`], wear: { cap: nu } }));
   assert.deepEqual([loadSave().wear.cap, loadSave().closet], [0, []], 'a v16 save: its old clothes are gone');
-  storeSave(at(8, POACHER, { closet: ['cap1'], wear: { cap: 1 } }));
-  assert.deepEqual([loadSave().wear.cap, loadSave().closet], [1, ['cap1']], 'a piece found since is kept and worn');
+  storeSave(at(8, POACHER, { closet: [`cap${nu}`], wear: { cap: nu } }));
+  assert.deepEqual([loadSave().wear.cap, loadSave().closet], [nu, [`cap${nu}`]], 'a piece found since is kept and worn');
   CLOTHES.cap.pop();
   storeSave(at(8, POACHER, { name: 'Parcore' }));
   const dev = loadSave();

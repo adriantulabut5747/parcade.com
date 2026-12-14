@@ -5696,13 +5696,13 @@ function lessonPages(g) {
 }
 
 // A chest's piece of clothing (Nov 15): a card with the piece on him, its name and line. J, Enter or a tap closes it.
-function openFound(slot, n, name) {
+function openFound(slot, n, name, text) {
   const item = CLOTHES[slot][n];
   const art = $('found-art');
   art.getContext('2d').clearRect(0, 0, art.width, art.height);
   clothesIcon(art, slot, n);
   $('found-title').textContent = name ?? item.name;
-  $('found-text').textContent = item.line;
+  $('found-text').textContent = text ?? item.line;
   releaseControls();
   play('browse');
   $('found').hidden = false;
@@ -5964,7 +5964,9 @@ function onCamp(c, mine) {
     save = { ...save, closet: [...save.closet, ...found] };
     storeSave(save);
     const [, slot, n] = found[0].match(/^([a-z]+)(\d+)$/);
-    openFound(slot, Number(n), ch.name);
+    // A whole set (Dec 15): one card, the set's name and what's in it.
+    const many = found.length > 1 ? found.map((id) => { const [, k, j] = id.match(/^([a-z]+)(\d+)$/); return CLOTHES[k][j].name; }) : null;
+    openFound(slot, Number(n), ch.name, many && `${many.slice(0, -1).join(', ')} and ${many.at(-1)}. All in your bag.`);
   });
   if (c.ph === 'absorb' && c.t === c.swapAt) {
     // Big Juno's absorb is halfway through Area 1: the area is done (and his grenades saved on L) at its end.

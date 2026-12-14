@@ -5,6 +5,7 @@
 import { drawGun, sprite } from './heroes.js';
 import { ARC, FLAME, LASER, MINIGUN, PISTOL, RIFLE, ROCKET, SHOTGUN, SNIPER_GUN } from './sim.js';
 import { castProp, castState } from './casts.js';
+import * as WR from './wardrobe.js';
 
 export const TAU = Math.PI * 2;
 export const PI = Math.PI;
@@ -827,6 +828,11 @@ export function filmDash(ms) {
 }
 // Where his far hand holds Area 1's rope (facing right, feet at 0), so the page can draw the line through it.
 export const ropeHand = () => frameOf('rappel', 0).r.farArm.e;
+// His standing rig, for drawing a piece of clothing on its own (tools/clothes/sets.mjs).
+export const restRig = () => {
+  const P = { ...stand(), arms: [[0.3, 0.99], [0.3, 0.99]], pist: [-0.8, 0.99, 0.85], feet: [{ x: 5, y: 0, ang: 0, st: true }, { x: -4.5, y: 0, ang: 0, st: true }] };
+  return { P, r: rig(P) };
+};
 // Area 1's club: where his hands and hips are in one of its poses (facing right, feet at 0), so the page can draw the line and the knife.
 export const clubJoints = (state, i) => {
   const { r } = frameOf(state, i);
@@ -1258,8 +1264,10 @@ function drawHead(g, face, blink, look) {
   g.beginPath();
   g.arc(mx0, my0, mr, 0, TAU);
   g.fill();
+  // A set's hat puts the brow in shadow first, so the eyes look out of it (wardrobe.js).
+  WR.hatShade(g, rx, ry);
   drawFace(g, COLD[face] ?? face, blink, look);
-  if (COL.mask) faceCloth(g, rx, ry, s);
+  if (!WR.wearMask(g, rx, ry, s) && COL.mask) faceCloth(g, rx, ry, s);
   g.beginPath();
   g.arc(mx0, my0, mr, 0, TAU);
   g.strokeStyle = INK;
@@ -1278,6 +1286,7 @@ function drawHead(g, face, blink, look) {
   g.moveTo(mx0 - mr, my0 - 0.5 * s);
   g.quadraticCurveTo(-rx * 0.75, ry * 0.5 + 1.5, -rx * 0.98, ry * 0.3);
   g.stroke();
+  if (WR.wearCap(g, rx, ry, s)) return;
   if (COL.cap === 'hood') return hood(g, rx, ry, s);
   g.translate(0, ry * 0.15);
   if (COL.cap === 'watch') return watchCap(g, rx, ry, s);
@@ -1460,14 +1469,17 @@ function drawTorso(g, P, r, t, holster) {
   g.save();
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
-  if (TOP) jacketBody(g, P);
+  const WT = WR.ownsTop();
+  if (WT) WR.torsoUnder(g, P, t, LIVE);
+  else if (TOP) jacketBody(g, P);
   g.beginPath();
   torsoPath(g);
-  g.fillStyle = TOP ? JACKETS[TOP].near : COL.camo;
+  g.fillStyle = WT ? WR.torsoFill() : TOP ? JACKETS[TOP].near : COL.camo;
   g.fill();
   g.save();
   g.clip();
-  if (COL.blots) for (const [x, y, rx, ry, a, c] of [
+  if (WT) WR.torsoIn(g, P, t);
+  else if (COL.blots) for (const [x, y, rx, ry, a, c] of [
     [-0.55, -0.62, 3, 1.9, 0.4, 0], [0.6, -0.2, 3.2, 2, -0.3, 0],
     [0.4, -0.8, 2.2, 1.3, 0.5, 1], [-0.4, -0.18, 2, 1.2, -0.4, 1],
   ]) {
@@ -1514,6 +1526,13 @@ function drawTorso(g, P, r, t, holster) {
   g.lineWidth = 1.6;
   g.stroke();
   const pw = O.bot * 0.95;
+  if (WT) {
+    WR.torsoFront(g, P, t, holster);
+    torsoScarf(g, P, t);
+    WR.torsoTop(g, P, t);
+    g.restore();
+    return;
+  }
   if (!TOP) for (const x of [-pw * 0.5, pw * 0.04]) {
     g.fillStyle = COL.pocket[0];
     g.beginPath();
@@ -1578,6 +1597,13 @@ function drawTorso(g, P, r, t, holster) {
     g.lineTo(x + sway * (1 + k * 0.15) - 0.6, -T + 4.4 + k * 0.8);
     g.stroke();
   }
+  torsoScarf(g, P, t);
+  WR.torsoTop(g, P, t);
+  g.restore();
+}
+// The red scarf round his neck and its short end down the front: part of him in every outfit (heroes.js).
+function torsoScarf(g, P) {
+  const T = O.torso;
   g.save();
   g.translate(O.top * 0.15, -T + 1.5);
   g.rotate(clamp(-0.08 - P.lean * 0.8 + (P.vx ? 0.1 : 0), -1.2, 1.2));
@@ -1586,7 +1612,6 @@ function drawTorso(g, P, r, t, holster) {
   g.fillRect(-1, 5.8, 2.4, 0.8);
   g.restore();
   inked(g, SCARF, () => g.roundRect(-O.top - 1.6, -T - 2.8, O.top * 2 + 3.2, 4.4, 2.2), 1.4);
-  g.restore();
 }
 // His own rifle, slung across his back when it isn't in his hands: walnut stock with tally marks, cloth-wrapped barrel, gold scope.
 export function slungRifle(g, P, r, t) {
@@ -1611,11 +1636,16 @@ export const setBag = (on) => (BAG = !!on);
 // Shell, 2 the Breach Rig, 3 the Ridge Bomber. Only the one in heroes.js CLOTHES is in the game; delete the other two once he's picked.
 let TOP = 0;
 let BACKW = 0;
+// Dec 15: tops 2-5, backs 2-5 and caps, masks and trousers from 1 are the four sets in wardrobe.js; the Breach Rig and Ridge Bomber stay
+// reachable as `jacket` (2, 3) for a preview page until Adrian picks.
 export const setWearing = (w) => {
-  TOP = w?.top ?? 0;
-  BACKW = w?.back ?? 0;
+  TOP = (w?.top ?? 0) === 1 ? 1 : (w?.jacket ?? 0);
+  BACKW = (w?.back ?? 0) === 1 ? 1 : 0;
+  WR.setWardrobe(w);
 };
-export const outfitKey = () => `${BAG ? 1 : 0}${TOP}${BACKW}${KIT}`;
+export const outfitKey = () => `${BAG ? 1 : 0}${TOP}${BACKW}${KIT}${WR.wardrobeKey()}`;
+// Whether the long parts swing on springs (a fight, or a film that says where he is) or hang at rest (portraits, other films).
+let LIVE = false;
 const JACKETS = [
   null,
   { near: '#24272e', far: '#191b20', light: '#3b4049', w: 5.4 },
@@ -1807,7 +1837,8 @@ function courierPack(g, P, r) {
   inked(g, '#c9a24a', () => g.roundRect(x + 2.3, y + 6, 3, 2.2, 0.5), 0.6);
   g.restore();
 }
-export function backpack(g, P, r) {
+export function backpack(g, P, r, t = 0) {
+  if (WR.back(g, P, r, t, LIVE)) return;
   if (BACKW === 1) return courierPack(g, P, r);
   const T = O.torso;
   const B = O.bot;
@@ -2056,6 +2087,7 @@ function rifleArt(g) {
 
 // Behind the gun: the scarf's tail, the slung rifle, far arm, legs, smock.
 function paintBack(g, P, r, t, look) {
+  WR.behind(g, P, r, t, LIVE);
   if (P.vx) {
     const base = add(r.sh, r.R(-O.top, -1));
     const tip = add(base, [-5 - P.vx * 0.02, 3 - P.vx * 0.006]);
@@ -2068,18 +2100,22 @@ function paintBack(g, P, r, t, look) {
   }
   // In the campaign his pack is always on (Adrian, Nov 22), the rifle slung over it; films that draw the pack themselves pass noBag.
   // The pack shows with the rifle in his hands too (Nov 28, Adrian: always visible).
-  if ((BAG && !look.noBag) || PACK) backpack(g, P, r);
+  if ((BAG && !look.noBag) || PACK) backpack(g, P, r, t);
   if (look.slung && !PACK) slungRifle(g, P, r, t);
   const hs = P.hands || [];
   limb(g, O.limbW, [r.fS, r.farArm.j, r.farArm.e], false);
-  wrap(g, r.farArm, r.farArm.j);
-  if (TOP) jacketSleeve(g, r.fS, r.farArm, false);
-  else tube(g, r.fS, r.farArm.j, 3.2, COL.camoFar, 1.8);
+  if (!WR.sleeve(g, r.fS, r.farArm, false)) {
+    wrap(g, r.farArm, r.farArm.j);
+    if (TOP) jacketSleeve(g, r.fS, r.farArm, false);
+    else tube(g, r.fS, r.farArm.j, 3.2, COL.camoFar, 1.8);
+  }
   hand(g, r.farArm.e, O.handR * 0.94, hs[1] || 'fist', angOf(r.farArm.j, r.farArm.e), false);
+  WR.handOver(g, r.farArm, false);
   if (RIG) glove(g, r.farArm, false);
   for (const i of [1, 0]) {
     const L = r.legs[i];
     const near = i === 0;
+    if (WR.leg(g, r.hips[i], L, P.feet[i].ang || 0, near, P, t)) continue;
     limb(g, O.limbW + 0.4, [r.hips[i], L.j, L.e], near);
     tube(g, r.hips[i], L.j, 4.2, near ? COL.pants : COL.pantsFar, 2.2);
     legLoop(g, r.hips[i], L.j, near);
@@ -2090,8 +2126,11 @@ function paintBack(g, P, r, t, look) {
     g.restore();
     shoe(g, L.e, P.feet[i].ang || 0, near);
   }
+  WR.hipsOver(g, P, r);
   drawTorso(g, P, r, t, look.holster);
-  // The harness with its steel eight and the pouches, always on (Nov 28, Adrian: from the vent film, "default anytime anywhere").
+  // The harness with its steel eight and the pouches, always on (Nov 28, Adrian: from the vent film, "default anytime anywhere"). A set's
+  // jacket brings its own gear instead (wardrobe.js).
+  if (WR.hidesKit()) return;
   harness(g, P, r);
   if (!look.noGear) pouches(g, P, r);
 }
@@ -2198,10 +2237,13 @@ function pouches(g, P, r) {
 // In front of the gun: the near arm and its hand.
 function paintFront(g, r, shape) {
   limb(g, O.limbW, [r.nS, r.nearArm.j, r.nearArm.e], true);
-  wrap(g, r.nearArm, r.nearArm.j);
-  if (TOP) jacketSleeve(g, r.nS, r.nearArm, true);
-  else tube(g, r.nS, r.nearArm.j, 3.2, COL.camo, 1.8);
+  if (!WR.sleeve(g, r.nS, r.nearArm, true)) {
+    wrap(g, r.nearArm, r.nearArm.j);
+    if (TOP) jacketSleeve(g, r.nS, r.nearArm, true);
+    else tube(g, r.nS, r.nearArm.j, 3.2, COL.camo, 1.8);
+  }
   hand(g, r.nearArm.e, O.handR, shape, angOf(r.nearArm.j, r.nearArm.e), true);
+  WR.handOver(g, r.nearArm, true);
   if (RIG) glove(g, r.nearArm, true);
 }
 
@@ -2356,6 +2398,8 @@ function tailUnder(g, o, head) {
   const sp = Math.min(1, Math.hypot(T.vx, T.vy) / 300);
   const amp = 0.3 + 0.2 * sp;
   const seg = TAIL_SEG * s;
+  // A set's mask ties its own tail (wardrobe.js): colour, edge, width.
+  const ST = BAG ? WR.tailStyle() : null;
   // Body units to feet-frame units (1 in a fight, his size in a film).
   const u = s / Math.abs(A.my);
   // Drawn in the feet frame: a ribbon tapering from the knot to a cut point.
@@ -2376,14 +2420,14 @@ function tailUnder(g, o, head) {
     const dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const nx = -(b[1] - a[1]) / dl;
     const ny = (b[0] - a[0]) / dl;
-    const wd = i === L.length - 1 ? 0 : (2.4 - 1.3 * (i / TAIL_N)) * u;
+    const wd = i === L.length - 1 ? 0 : (2.4 - 1.3 * (i / TAIL_N)) * u * (ST ? ST.w / 2.4 : 1);
     left.push([L[i][0] + nx * wd, L[i][1] + ny * wd]);
     right.push([L[i][0] - nx * wd, L[i][1] - ny * wd]);
   }
   g.save();
   g.setTransform(M0);
-  inked(g, '#17181c', () => poly(g, left.concat(right.reverse())), 1.2 * u);
-  g.strokeStyle = '#3a3c44';
+  inked(g, ST ? ST.fill : '#17181c', () => poly(g, left.concat(right.reverse())), 1.2 * u);
+  g.strokeStyle = ST ? ST.edge : '#3a3c44';
   g.lineWidth = 0.8 * u;
   g.beginPath();
   g.moveTo(L[1][0], L[1][1]);
@@ -2393,7 +2437,17 @@ function tailUnder(g, o, head) {
 }
 
 // A costume is what's painted over the shared body: back (everything behind the gun), front (the near arm), head, and its own states.
-export const SNIPER_C = { id: 'sn', back: (h, P, r, t, look) => paintBack(h, P, r, t, look), front: (h, r, shape) => paintFront(h, r, shape), head: (h, face, blink, lk) => drawHead(h, face, blink, lk), under: (g, P, r, o, dx, head) => tailUnder(g, o, head) };
+export const SNIPER_C = { id: 'sn', back: (h, P, r, t, look) => paintBack(h, P, r, t, look), front: (h, r, shape) => paintFront(h, r, shape), head: (h, face, blink, lk) => drawHead(h, face, blink, lk), under: (g, P, r, o, dx, head) => sniperUnder(g, P, r, o, dx, head) };
+// Behind the stamped body: the set's long parts on their springs (wardrobe.js), then the bandanna's tail.
+function sniperUnder(g, P, r, o, dx, head) {
+  if (TAIL_AT && BAG) {
+    g.save();
+    g.translate(dx, 0);
+    WR.under(g, P, r, TAIL_AT, head);
+    g.restore();
+  }
+  tailUnder(g, o, head);
+}
 
 const BACK = [-46, -78, 104, 90];
 const FRONT = [-34, -66, 80, 82];
@@ -2568,6 +2622,7 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   const t = o.t ?? 0;
   const ts = o.small ? 0.5 : o.giant ? 2 : 1;
   TAIL_AT = C === SNIPER_C ? { M0: g.getTransform(), x: o.x ?? 0, y: o.y ?? 0, mx: (o.f || 1) * ts, my: ts, f: o.f || 1, s: ts, id: o.id ?? -1, t } : null;
+  LIVE = C === SNIPER_C;
   const [state, i] = stateOf(o, L, C);
   const F = frameOf(state, i, holdOf(o, !o.noGun));
   const { P, r } = F;
@@ -2592,7 +2647,7 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   if (o.flash > 0 && (face === 'calm' || face === 'focus')) face = 'grit';
   const blink = face !== 'shut' && face !== 'ko' && t % 3100 > 2970;
   const lk = Math.round((P.look || 0) * 2) / 2;
-  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${C === SNIPER_C ? KIT : ''}`, HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
+  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${C === SNIPER_C ? KIT + WR.wardrobeKey() : ''}`, HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
   // A laser sight warns everyone a heavy bullet is coming: off the barrel, level whatever the body does, coming down to the line the round
   // really flies on as its tracer does (fx.js). Off for the rifle's own kick, or it hangs in the air under the raised barrel.
   if (o.gun === SNIPER_GUN && !(L.shotGun === SNIPER_GUN && t - L.shotAt < 150)) {
@@ -2787,9 +2842,12 @@ export function sniperBody(g, o, bob, swing, air, look, reach, gun, draw, C = SN
   // His bandanna's tail behind him, when a film says where he is (o.tail: climb.js `hero`, drop.js; see TAIL_AT).
   if (o.tail) {
     TAIL_AT = o.tail;
-    tailUnder(g, o, [r.head[0], r.head[1], P.lean * 0.25 + (P.tilt || 0)]);
+    const head = [r.head[0], r.head[1], P.lean * 0.25 + (P.tilt || 0)];
+    if (BAG && C === SNIPER_C) WR.under(g, P, r, TAIL_AT, head);
+    tailUnder(g, o, head);
     TAIL_AT = null;
   }
+  LIVE = !!o.tail && C === SNIPER_C;
   withOutline(g, ALL, (h) => {
     C.back(h, P, r, tSec, { ...look, slung: gun !== SNIPER_GUN, holster: gun !== 0, skin: o.skin, drawn: o.drawn });
     if (held) {
@@ -2811,6 +2869,7 @@ export function sniperBody(g, o, bob, swing, air, look, reach, gun, draw, C = SN
     // A hand up at the face or hat (P.over, as in stampSniper): the near arm over the big head.
     if (!o.armOut && P.over) C.front(h, r, held ? 'grip' : reach ? 'open' : 'fist', P, o.skin);
   }, C.maxK);
+  LIVE = false;
 }
 // His near arm out to a point, drawn over what he holds (films). Facing right, feet at 0.
 export function sniperReach(g, at) {

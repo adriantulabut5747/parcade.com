@@ -3474,6 +3474,12 @@ export const ROADS = [
 // does nothing and it isn't counted. Give it `cloth` again when its piece is in.
 // A `coins` chest (Adrian, Nov 15) holds coins instead; its `id` goes into the save's `opened` once it's opened.
 const CHESTS = {
+  // Area 1, The Drop (Dec 15, for wg003's four new sets; spots mine): The Outlaw in a chest at the far left of the depot yard, behind
+  // where you start; The Don on the hut's roof, up the crates. Each gives the whole set (heroes.js CLOTHES, `set`).
+  1: [
+    { x: 1830, y: 420, cloth: ['cap3', 'mask3', 'top4', 'bot3', 'back4'], name: 'The Outlaw' },
+    { x: 3596, y: 244, cloth: ['cap1', 'mask1', 'top2', 'bot1', 'back2'], name: 'The Don' },
+  ],
   // And inside the lodge (Nov 15), by the den's right wall: 100.
   // Keyed by area: since Nov 16 (the hotel is Area 2) every road here is one higher than its comments' old numbers, since Nov 17
   // (the hotel's fight became Area 3, The Winery) one more, and since Nov 18 (Area 4, the cable house) one more again, and since Nov 20
@@ -3505,7 +3511,8 @@ const CHESTS = {
   9: [
     { x: MS_FOX.x, y: MS_FOX.y, fox: true, fed: true, id: 'fox9' },
     { x: 4172, y: 420, coins: 40, id: 'coins9a', old: true },
-    { x: 5424, y: 195, soon: true, trunk: true },
+    // Dec 15: the trappers' trunk holds The Stalker, the set made from the pit's crocs.
+    { x: 5424, y: 195, trunk: true, cloth: ['cap4', 'mask4', 'top5', 'bot4', 'back5'], name: 'The Stalker' },
     { x: 9466, y: 120, coins: 50, id: 'coins9b', old: true },
   ],
   // Area 13's chest on the high ledge over the drains' last stretch: dropped (Dec 5, Adrian).
@@ -3516,7 +3523,8 @@ const CHESTS = {
   // smithy's tall cabinet under the moon's shaft: the armour in a black lacquered chest, 80 coins in the money box beside it (`own`:
   // smithy.js draws both). Spots and the sum mine.
   20: [
-    { x: SMITHY.x + SMITHY.cabinet.x + 28, y: SMITHY.cabinet.y, soon: true, own: true },
+    // Dec 15: the lacquered chest holds The Ronin.
+    { x: SMITHY.x + SMITHY.cabinet.x + 28, y: SMITHY.cabinet.y, own: true, cloth: ['cap2', 'mask2', 'top3', 'bot2', 'back3'], name: 'The Ronin' },
     { x: SMITHY.x + SMITHY.cabinet.x + 60, y: SMITHY.cabinet.y, coins: 80, id: 'coins20loft', own: true },
   ],
 };
