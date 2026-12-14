@@ -44,6 +44,21 @@ platforms may never move or vanish (CLAUDE.md's rule). Everything else plays the
 - `?campaign=1&fixed=1`: the fixed bridges.
 - `node sim-test.mjs` has her checks (the block "Vesper, the Moth Queen").
 
+## The look (repainted Dec 14)
+
+The user said the first build looked bad, so her and the whole arena were repainted to match the other arenas (Ken's Rise, the Kill Pit). Rules and geometry are unchanged.
+
+- **Vesper** (`vesperart.js`): chibi like the heroes (big round head, `sniper.js`'s head shape), an ink outline round every part (art.js's `outlineCanvas` way), a dark gown with gold trim, a pale veil and hair, gold eyes, feathered antennae, big cream moth wings with eye spots and long tails. Her wing beat no longer squashes the wings flat. Down, her wings fold up behind her. `drawVesperStill` draws her for cards.
+- **Sky** (`rosewindow.js`): painted per life. Dusk is a gold sunset with lit cumulus and rays, Twilight deep blue with an amber band, Nightfall a moonlit navy, Midnight darker, Eclipse a gold ring round the moon. Far hills behind the city.
+- **City:** rows of houses with clay roofs, trees, a clock tower, warm haze. It darkens by life; broken lanterns still wake its windows.
+- **Cathedral:** warm sandstone laid stone by stone (`masonry` from larchfall.js), copper roofs gone green, stained glass lancets and rose window lit from inside, ivy, moss, gargoyles, pinnacles with gold finials, a gold moth on the gable. An ink line round the whole bake.
+- **Platforms:** flagstone tops with a bright lip, big dressed stones on the front, moss hanging off, an ink line.
+- **Lanterns:** brass. **Light bridges:** a cream slab with a gold edge and a gold scalloped trim under it.
+- **Night:** a navy tint by life instead of the old black cover and heavy vignette, so the stone stays readable. The eclipse keeps gold outlines on the ledges.
+- **Health:** a small bar over her head (her life's name, a gold bar, five life pips, a gold frame while a lantern shields her). The old bar at the top was hidden under the player plates.
+- **Lobby card** (`paintEventCard`): the sunset, the facade and rose window, her in front.
+- **End card:** her on a dusk stage (`bosscard.js` `VESPER_CARD`, stage `rose` in ink.css); down with her wings folded when you win.
+
 ## Rewards (not built: for a later session)
 
 Five cosmetics, one per level. Each is earned once. A win gives that level's and every lower level's.
