@@ -572,7 +572,7 @@ const SOUNDS = {
 };
 
 // A gun firing 30 times a second mustn't stack into a roar, so each sound has a minimum gap.
-const GAP = { drumgun: 0.05, beltgun: 0.06, carbine: 0.05, gunrack: 0.2, dropthud: 0.1, loftbell: 0.5, loftsilk: 0.12, lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
+const GAP = { dazzle: 0.1, drumgun: 0.05, beltgun: 0.06, carbine: 0.05, gunrack: 0.2, dropthud: 0.1, loftbell: 0.5, loftsilk: 0.12, lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
 const lastPlayed = {};
 
 // The menu sounds share one gap: a press whose handler already played one (a gear equipped) doesn't get a second from the click.
@@ -1791,6 +1791,27 @@ Object.assign(SOUNDS, {
   },
   // Its time runs out whole (Dec 14 revamp): swung back onto his back, the strap's creak and a soft clank.
   guardoff: () => (noise(0.18, 0.06, 900, 0, 'bandpass', 1.5), tone(90, 70, 0.08, 'sine', 0.1, 0.12), plateHit(700, 0.3, 0.025, 0.12)),
+  // The Illusionist's revamp (Dec 14, all mine, unheard). The shuffle: a riffle of cards, a rush of air as three are dealt, the smoke's soft
+  // thump and, as they land, three glassy notes, one for each spot.
+  cardshuffle: () => {
+    for (let i = 0; i < 10; i++) noise(0.012, 0.05 + i * 0.012, pitch(3000, 4200), i * 0.018, 'bandpass', 2.2);
+    bandSweep(0.34, 0.16, 600, 2600, 0.04, 1.2);
+    tone(120, 55, 0.26, 'sine', 0.3, 0.2);
+    noise(0.24, 0.2, 520, 0.2);
+    [1568, 1976, 2349].forEach((hz, i) => (tone(hz, hz * 0.998, 0.55, 'sine', 0.032, 0.23 + i * 0.03), tone(hz * 2.01, hz * 2, 0.3, 'sine', 0.01, 0.23 + i * 0.03)));
+  },
+  // A copy shatters: a sharp crack, a dull thump under it, the glass's own ring (high, beating partials) and its pieces tinkling down.
+  mirrorshatter: () => {
+    noise(0.05, 0.5, 3600, 0, 'highpass');
+    tone(160, 60, 0.18, 'sine', 0.3);
+    noise(0.32, 0.22, 5200, 0.01, 'highpass');
+    [2110, 3170, 4460].forEach((hz, i) => tone(hz, hz * 0.99, 0.42 - i * 0.08, 'sine', 0.045 - i * 0.01, 0.005));
+    [0.13, 0.2, 0.29, 0.37, 0.48, 0.6, 0.74].forEach((d, i) => (tone(pitch(2800, 5400), pitch(2700, 5200), pitch(0.07, 0.13), 'sine', 0.03 - i * 0.003, d), noise(0.012, 0.05 - i * 0.005, 6000, d, 'highpass')));
+  },
+  // A copy runs out: a card's flick and an airy hush falling away.
+  clonefade: () => (noise(0.02, 0.18, 3000, 0, 'bandpass', 2), bandSweep(0.5, 0.07, 1800, 480, 0.02, 0.9), tone(1400, 720, 0.45, 'sine', 0.025, 0.03)),
+  // Dazzled: a bright ting with a fizz of light on it.
+  dazzle: () => (tone(3136, 3100, 0.6, 'sine', 0.045), tone(4699, 4650, 0.4, 'sine', 0.022, 0.01), noise(0.25, 0.05, 7000, 0, 'highpass'), tone(2000, 5200, 0.15, 'sine', 0.018)),
   // The rifle close up: the bolt lifted and drawn back, one round pressed in, the bolt run home and locked.
   boltup: () => (click(0, 0.42), tone(900, 700, 0.03, 'square', 0.04)),
   boltback: () => (noise(0.14, 0.2, 3000, 0, 'bandpass', 2), click(0.12, 0.45)),

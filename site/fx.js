@@ -4950,6 +4950,496 @@ export function drawBlindness(g, x, y, left, total) {
   g.restore();
 }
 
+// ---------- The Illusionist's revamp (Dec 14; Adrian's picks 1 to 3, "upgrade sfx and visual effects"; every look here mine) ----------
+// His own things, from euan.js: black, bone, silver, his gold eye, the black cards with bone edges that hang behind him. No purple.
+const IL_CARD = ['#1d1c22', '#09080b'];
+const IL_BONE = '#ece6d6';
+const IL_BONE_DARK = '#b9b19c';
+const IL_GOLD = '#ffd35c';
+// Coat-black smoke, three shades (r,g,b).
+const IL_SMOKE = ['20,19,25', '36,33,42', '56,52,63'];
+// Soft round spots (light, smoke, a hole), each painted once with its gradient and stamped at any size and alpha after that, so no
+// gradient is made per frame (CLAUDE.md). stops: [at, 'r,g,b', alpha].
+const ilSoftSprite = (key, stops) =>
+  sprite(`ilsoft${key}`, [-32, -32, 64, 64], (g) => {
+    const f = g.createRadialGradient(0, 0, 0, 0, 0, 32);
+    for (const [at, c, a] of stops) f.addColorStop(at, `rgba(${c},${a})`);
+    g.fillStyle = f;
+    g.beginPath();
+    g.arc(0, 0, 32, 0, Math.PI * 2);
+    g.fill();
+  });
+function ilSoft(g, c, x, y, rx, ry = rx, alpha = 1) {
+  if (alpha <= 0.005 || rx <= 0 || ry <= 0) return;
+  const a = g.globalAlpha;
+  g.globalAlpha = a * Math.min(1, alpha);
+  g.drawImage(c, x - rx, y - ry, rx * 2, ry * 2);
+  g.globalAlpha = a;
+}
+const IL_PUFF = (i) => ilSoftSprite(`puff${i}`, [[0, IL_SMOKE[i], 1], [0.65, IL_SMOKE[i], 1], [1, '10,9,13', 0]]);
+const IL_GLOW = () => ilSoftSprite('glow', [[0, '255,252,240', 0.75], [0.35, '236,240,250', 0.35], [1, '220,230,250', 0]]);
+const IL_BLOOM = () => ilSoftSprite('bloom', [[0, '255,250,236', 0.8], [0.35, '255,240,205', 0.42], [1, '255,232,190', 0]]);
+const IL_STAR = () => ilSoftSprite('star', [[0, '255,255,250', 0.9], [1, '255,240,210', 0]]);
+const IL_FLARE = () => ilSoftSprite('flare', [[0, '255,255,255', 0.6], [0.3, '255,250,236', 0.22], [1, '255,250,236', 0]]);
+const IL_HOLE = () => ilSoftSprite('hole', [[0, '0,0,0', 1], [0.3, '0,0,0', 1], [1, '0,0,0', 0]]);
+const IL_BLOT = (warm) => ilSoftSprite(`blot${warm}`, [[0, warm ? '255,214,150' : '170,214,230', 1], [1, '255,255,255', 0]]);
+// One of his cards, w x h, turned by a, flipped by `turn` (1 face on, 0 edge on, below 0 its back). Face: black with a bone edge and a gold
+// pip; back: bone with a black lattice.
+function ilCard(g, x, y, a, turn, w = 13, h = 19, alpha = 1) {
+  const sx = Math.max(0.06, Math.abs(turn));
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(x, y);
+  g.rotate(a);
+  g.scale(sx, 1);
+  const r = 2;
+  const rr = (o) => {
+    g.beginPath();
+    g.roundRect(-w / 2 - o, -h / 2 - o, w + o * 2, h + o * 2, r + o);
+  };
+  rr(1.1);
+  g.fillStyle = INK;
+  g.fill();
+  rr(0);
+  if (turn >= 0) {
+    g.fillStyle = IL_CARD[0];
+    g.fill();
+    // The lower corner a shade darker, the face's only shading.
+    g.save();
+    g.clip();
+    g.fillStyle = IL_CARD[1];
+    g.beginPath();
+    g.moveTo(w / 2, -h / 2);
+    g.lineTo(w / 2, h / 2);
+    g.lineTo(-w / 2, h / 2);
+    g.closePath();
+    g.fill();
+    g.restore();
+    g.strokeStyle = IL_BONE;
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.roundRect(-w / 2 + 1.6, -h / 2 + 1.6, w - 3.2, h - 3.2, 1.2);
+    g.stroke();
+    g.fillStyle = IL_GOLD;
+    g.beginPath();
+    g.moveTo(0, -4);
+    g.lineTo(2.6, 0);
+    g.lineTo(0, 4);
+    g.lineTo(-2.6, 0);
+    g.closePath();
+    g.fill();
+  } else {
+    g.fillStyle = IL_BONE;
+    g.fill();
+    g.save();
+    rr(-1.4);
+    g.clip();
+    g.strokeStyle = 'rgba(20,18,24,.55)';
+    g.lineWidth = 0.8;
+    for (let i = -3; i <= 3; i++) {
+      g.beginPath();
+      g.moveTo(i * 4 - 10, -h / 2);
+      g.lineTo(i * 4 + 10, h / 2);
+      g.moveTo(i * 4 + 10, -h / 2);
+      g.lineTo(i * 4 - 10, h / 2);
+      g.stroke();
+    }
+    g.restore();
+  }
+  // A sheen across it as it turns.
+  const sh = clamp(1 - Math.abs(turn - 0.55) * 3, 0, 1);
+  if (sh > 0) {
+    rr(0);
+    g.fillStyle = `rgba(255,248,226,${0.35 * sh})`;
+    g.fill();
+  }
+  g.restore();
+}
+
+// Black smoke off his coat's tails: soft blobs that swell, rise, curl and thin. `hide` makes it thick enough to hide a body for its first
+// part (the shuffle's cover); dense/light set how much.
+// hide > 0: a column that covers a whole body from the first frame (held to that fraction of dur, then thinning), so no one sees who is
+// standing in it.
+function ilSmoke(x, y, n, dur, spread, hide = 0, rise = 18) {
+  const puffs = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rand(-0.4, 0.4);
+    if (hide) {
+      const h = n > 1 ? i / (n - 1) : 0.5;
+      puffs.push({ dx: rand(-1, 1) * spread, dy: lerpN(-36, 22, h) + rand(-3, 3), r: rand(13, 17), up: rise * rand(0.6, 1.3), sw: rand(-1, 1), c: i % 3, d: 0, s0: 0.85 });
+    } else puffs.push({ dx: Math.cos(a) * rand(0.2, 1) * spread, dy: Math.sin(a) * rand(0.3, 1) * spread * 1.3 - 4, r: rand(7, 12), up: rise * rand(0.6, 1.3), sw: rand(-1, 1), c: i % 3, d: rand(0, 0.08), s0: 0.6 });
+  }
+  effect(dur, (g, p) => {
+    for (const q of puffs) {
+      const u = clamp((p - q.d) / (1 - q.d), 0, 1);
+      if (u <= 0) continue;
+      const e = 1 - (1 - u) ** 3;
+      const r = q.r * (q.s0 + e * (hide ? 0.5 : 0.9));
+      const px = x + q.dx * (0.5 + e) + Math.sin(u * 5 + q.sw * 3) * 3 * q.sw;
+      const py = y + (hide ? q.dy : q.dy * (0.5 + e * 0.7)) - q.up * e;
+      const a = hide ? (u < hide ? 0.95 : 0.95 * (1 - (u - hide) / (1 - hide)) ** 1.5) : 0.7 * (1 - u) * Math.min(1, u * 10);
+      if (a <= 0.01) continue;
+      ilSoft(g, IL_PUFF(q.c), px, py, r, r, a);
+    }
+  });
+}
+
+// Warm-white light that blooms and goes (no disc, no ring), like the guard's glint but white with a cold edge.
+function ilGlint(x, y, dur, r) {
+  effect(dur, (g, p) => {
+    const k = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75;
+    const rr = r * (0.7 + p * 0.5);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    ilSoft(g, IL_GLOW(), x, y, rr, rr, k);
+    g.restore();
+  });
+}
+
+// The shuffle at one of its three spots (the same at all three, so nothing says which is him): a card dealt from where he stood flies
+// there spinning, while black smoke hides the spot; it lands, stands, flares, and the smoke blows open on whoever is there. `from`: where
+// he cast; n: which spot (0 plays the sound and the cast's flash where he stood).
+const SHUFFLE_FLY = 230;
+function ilShuffle(x, y, from, n, f, col) {
+  const fy = y + PH / 2;
+  ilSmoke(x, y, 11, 720, 7, 0.46, 10);
+  if (n === 0) {
+    play('cardshuffle');
+    // Where he stood: a quick fan of three cards, the deal.
+    ilGlint(from, y - 2, 160, 22);
+    burst(from, y - 4, 6, 3, [IL_BONE, IL_GOLD], 1.6, 10, 0.02);
+  }
+  const lift = 26 + Math.abs(x - from) * 0.25;
+  const spin = (n - 1 || 0.6) * 2.4;
+  effect(SHUFFLE_FLY + 360, (g, p) => {
+    const t = p * (SHUFFLE_FLY + 360);
+    if (t < SHUFFLE_FLY) {
+      // In flight: an arc from his hand, three turns over, trailing a thin smoke line.
+      const u = t / SHUFFLE_FLY;
+      const e = 1 - (1 - u) ** 2;
+      const cx = lerpN(from, x, e);
+      const cy = lerpN(y - 8, y - 6, e) - Math.sin(Math.PI * u) * lift;
+      for (let k = 1; k <= 3; k++) {
+        const v = Math.max(0, u - k * 0.06);
+        const ve = 1 - (1 - v) ** 2;
+        ilCard(g, lerpN(from, x, ve), lerpN(y - 8, y - 6, ve) - Math.sin(Math.PI * v) * lift, spin * v * 3, Math.cos(v * 18), 13, 19, 0.18 / k);
+      }
+      ilCard(g, cx, cy, spin * u * 3, Math.cos(u * 18));
+      return;
+    }
+    // Landed: it stands, stretches to his height and opens like a door of light, then it's gone.
+    const u = (t - SHUFFLE_FLY) / 360;
+    const grow = easeD(u / 0.3);
+    const open = clamp((u - 0.22) / 0.2, 0, 1);
+    const fade = 1 - clamp((u - 0.45) / 0.55, 0, 1);
+    if (open < 1) ilCard(g, x, lerpN(y - 6, y - 2, grow), 0, 1 - open * 1.02, lerpN(13, 22, grow), lerpN(19, 48, grow), (1 - open) ** 2);
+    if (open > 0) {
+      // A soft upright bloom where the card was, no edges: a tall oval glow, widest as it opens, with a brighter core.
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      const w = 4 + 14 * Math.sin(Math.PI * Math.min(1, 0.25 + open * 0.9));
+      ilSoft(g, IL_BLOOM(), x, y - 4, w, 30, fade);
+      g.restore();
+    }
+  });
+  setTimeout(() => {
+    ilGlint(x, y - 4, 240, 30);
+    burst(x, y - 6, 10, 4.2, [IL_BONE, IL_GOLD, '#ffffff'], 1.8, 14, 0.04);
+    ilSmoke(x, y + 6, 7, 700, 14, 0, 22);
+    // Grit along the floor both ways: a soft dark roll, not a ring.
+    guardDust(x, fy, 5, 1.8, 0, 520);
+  }, SHUFFLE_FLY);
+}
+
+// A copy struck down: the figure crazes with white cracks for a blink, then bursts into mirror glass. Big shards and small chips fly out,
+// turning, each catching the light as it turns (so they flash on and off), fall, bounce once, lie glinting and fade. One of his cards
+// flutters down out of it. col: the owner's colour, a thin reflection in a few shards.
+const MIRROR_MS = 1500;
+function mirrorShatter(x, y, f, col) {
+  const floor = y + PH / 2;
+  const parts = [];
+  const shard = (cx, cy, size, small) => {
+    const n = small ? 3 : 3 + (Math.random() < 0.5 ? 1 : 0);
+    const pts = [];
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + rand(-0.5, 0.5);
+      const r = size * rand(0.55, 1);
+      pts.push([Math.cos(a) * r * rand(0.5, 1), Math.sin(a) * r]);
+    }
+    const out = (small ? rand(3.5, 7) : rand(2.4, 5)) * (0.7 + Math.hypot(cx, cy) / 30);
+    const ang = Math.atan2(cy, cx);
+    return {
+      pts,
+      x0: x + cx,
+      y0: y + cy,
+      vx: Math.cos(ang) * out + f * rand(0.4, 1.8),
+      vy: Math.sin(ang) * out - rand(2.6, 4.8),
+      a: rand(0, Math.PI * 2),
+      spin: rand(-0.3, 0.3) * (small ? 1.6 : 1),
+      ph: rand(0, Math.PI * 2),
+      tint: !small && Math.random() < 0.35,
+      small,
+      th: small ? 0.6 : 1.1,
+      glint: rand(0.15, 0.9),
+    };
+  };
+  // Cut the body's outline into pieces: big shards where it stood, chips flung farther.
+  for (let i = 0; i < 13; i++) parts.push(shard(rand(-9, 9), rand(-16, 16), rand(5, 8.5), false));
+  for (let i = 0; i < 16; i++) parts.push(shard(rand(-10, 10), rand(-15, 15), rand(1.6, 3), true));
+  const shape = (g, s, dx, dy) => {
+    g.beginPath();
+    s.pts.forEach(([qx, qy], i) => (i ? g.lineTo(qx + dx, qy + dy) : g.moveTo(qx + dx, qy + dy)));
+    g.closePath();
+  };
+  // The craze: a star of cracks over where the body was, for its first 90 ms, under the flash.
+  const cracks = [];
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + rand(-0.2, 0.2);
+    const pts = [[0, 0]];
+    let r = 0;
+    for (let k = 0; k < 3; k++) {
+      r += rand(5, 9);
+      pts.push([Math.cos(a + rand(-0.25, 0.25)) * r * 0.75, Math.sin(a + rand(-0.25, 0.25)) * r]);
+    }
+    cracks.push(pts);
+  }
+  effect(130, (g, p) => {
+    g.save();
+    g.globalAlpha = 1 - p;
+    g.lineCap = 'round';
+    for (const [w, c] of [[2.6, INK], [1.1, '#ffffff']]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      for (const pts of cracks) pts.forEach(([qx, qy], i) => (i ? g.lineTo(x + qx, y - 2 + qy) : g.moveTo(x + qx, y - 2 + qy)));
+      g.stroke();
+    }
+    g.restore();
+  });
+  effect(MIRROR_MS, (g, p) => {
+    const steps = Math.round((p * MIRROR_MS) / 16.7);
+    const fade = p < 0.68 ? 1 : 1 - (p - 0.68) / 0.32;
+    const tt = p * MIRROR_MS;
+    for (const s of parts) {
+      let px = s.x0;
+      let py = s.y0;
+      let vx = s.vx;
+      let vy = s.vy;
+      let a = s.a;
+      let spin = s.spin;
+      let bounced = 0;
+      let lie = 0;
+      for (let k = 0; k < steps; k++) {
+        vy += 0.4;
+        vx *= 0.995;
+        px += vx;
+        py += vy;
+        a += spin;
+        if (py > floor) {
+          py = floor;
+          if (bounced++ < 1) {
+            vy = -vy * 0.28;
+            vx *= 0.55;
+            spin *= 0.4;
+          } else {
+            vy = 0;
+            vx *= 0.75;
+            spin *= 0.6;
+            lie = Math.min(1, lie + 0.14);
+          }
+        }
+      }
+      // How much light it throws back right now: a turning pane catches it, then goes dark.
+      const light = 0.5 + 0.5 * Math.cos(a * 2 + s.ph);
+      g.save();
+      g.globalAlpha = fade;
+      if (py >= floor - 0.5) {
+        g.fillStyle = 'rgba(0,0,0,.25)';
+        g.beginPath();
+        g.ellipse(px, floor + 1, s.small ? 2 : 5.5, s.small ? 0.7 : 1.3, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.translate(px, py - lie);
+      g.scale(1, 1 - lie * 0.55);
+      g.rotate(a * (1 - lie * 0.7));
+      // Its thickness: a dark green-grey edge of glass set back, so a turning piece shows it.
+      shape(g, s, Math.cos(a + 0.9) * s.th, Math.sin(a + 0.9) * s.th + s.th * 0.4);
+      g.fillStyle = '#4c5a58';
+      g.fill();
+      g.strokeStyle = INK;
+      g.lineWidth = s.small ? 0.7 : 1.1;
+      g.lineJoin = 'round';
+      g.stroke();
+      shape(g, s, 0, 0);
+      const L = Math.round(lerpN(120, 248, light));
+      // Two facets: the face lit, its lower half in its own shade (flat fills, no gradient per frame).
+      g.fillStyle = `rgb(${Math.round(L * 0.62)},${Math.round(L * 0.66)},${Math.round(L * 0.72)})`;
+      g.fill();
+      g.save();
+      g.clip();
+      g.fillStyle = `rgb(${L},${Math.min(255, L + 4)},${Math.min(255, L + 10)})`;
+      g.beginPath();
+      g.moveTo(-12, -12);
+      g.lineTo(12, -12);
+      g.lineTo(-12, 9);
+      g.closePath();
+      g.fill();
+      g.restore();
+      shape(g, s, 0, 0);
+      g.stroke();
+      if (!s.small) {
+        g.save();
+        shape(g, s, 0, 0);
+        g.clip();
+        // A sliver of him still in the glass: his colour, or his black coat.
+        if (s.tint) {
+          g.globalAlpha = fade * 0.55;
+          g.fillStyle = col;
+          g.fillRect(-12, -1.5 + Math.sin(s.ph) * 3, 24, 3.2);
+          g.globalAlpha = fade;
+        }
+        // A bright streak across the face where it catches the light.
+        g.strokeStyle = `rgba(255,255,255,${0.25 + 0.6 * light})`;
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.moveTo(-8, -4 + light * 3);
+        g.lineTo(8, -7 + light * 3);
+        g.stroke();
+        g.restore();
+      }
+      g.restore();
+      // Now and then one throws the light straight back: a four-point twinkle on it.
+      const tw = Math.sin(tt / 90 + s.ph * 3) * light;
+      if (!s.small && tw > 0.82 && fade > 0.2) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = fade * (tw - 0.82) / 0.18;
+        star(g, px, py - lie, 6, '#ffffff');
+        g.restore();
+      }
+    }
+  });
+  // One of his cards out of the burst, fluttering down side to side, turning over, and gone on the floor.
+  const cx0 = x + rand(-4, 4);
+  const side = Math.random() < 0.5 ? -1 : 1;
+  effect(1700, (g, p) => {
+    const t = p * 1.7;
+    const fall = Math.min(floor - 8, y - 18 + t * t * 14 + t * 34);
+    const cx = cx0 + side * Math.sin(t * 5.2) * 12 + side * t * 10;
+    const a = Math.sin(t * 5.2 + 0.6) * 0.7;
+    const alpha = p < 0.75 ? Math.min(1, p * 12) : 1 - (p - 0.75) / 0.25;
+    ilCard(g, cx, fall, a, Math.cos(t * 6.5), 12, 17, alpha);
+  });
+}
+
+// A copy's time runs out (or it falls away): it turns side on into one of his cards, which flips edge on and is gone in a curl of black
+// smoke and a few bone motes. No dazzle, no glass.
+function cloneFade(x, y, f) {
+  play('clonefade');
+  ilSmoke(x, y, 9, 760, 6, 0.2, 26);
+  ilGlint(x, y - 6, 200, 24);
+  effect(420, (g, p) => {
+    const grow = easeD(p / 0.25);
+    const turn = Math.cos(Math.min(1, Math.max(0, (p - 0.2) / 0.8)) * Math.PI * 0.5);
+    ilCard(g, x, y - 4 - p * 10, f * p * 0.4, turn, lerpN(22, 13, grow), lerpN(48, 19, grow), 1 - smD((p - 0.75) / 0.25));
+  });
+  burst(x, y - 6, 6, 2, [IL_BONE, IL_GOLD], 1.4, 18, -0.03);
+}
+
+// The one dazzled: a white star flares on their eyes and twinkles twice as they stagger, following them (positionOf), sparkles falling
+// off it.
+function dazzleMark(id, x, y) {
+  play('dazzle');
+  effect(1200, (g, p) => {
+    const at = positionOf(id);
+    const hx = at ? at.x : x;
+    const hy = (at ? at.y : y + PH / 2) - 30;
+    const k = Math.max(0, Math.cos(p * Math.PI * 4.5)) * (1 - p) + (p < 0.12 ? 1 - p / 0.12 : 0) * 0.6;
+    if (k <= 0.02) return;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = Math.min(1, k);
+    const r = 9 + 6 * k;
+    ilSoft(g, IL_STAR(), hx, hy, r * 1.6);
+    g.translate(hx, hy);
+    g.rotate(p * 1.4);
+    star(g, 0, 0, r, '#ffffff');
+    g.rotate(Math.PI / 4);
+    star(g, 0, 0, r * 0.5, '#fff6d8');
+    g.restore();
+  });
+  burst(x, y - 12, 8, 2.4, ['#ffffff', '#fff6d8', IL_GOLD], 1.5, 18, 0.08);
+}
+
+// Dazzled (what the dazzled player sees, Dec 14): a white glare over the whole screen, at once, held a moment, then clearing slowly from
+// round you outward; a bright streak across it through your eyes and pale afterimage blots that drift and fade. left/total: steps.
+let dazzleAt = 0;
+let dazzleLayer = null;
+let dazzleLeft = 0;
+const DAZ_BLOTS = Array.from({ length: 6 }, (_, i) => ({ dx: hashD(i, 7) * 2 - 1, dy: hashD(i, 8) * 2 - 1, r: 40 + hashD(i, 9) * 70, warm: i % 2 }));
+export function drawDazzle(g, x, y, left, total) {
+  const now = performance.now();
+  const spent = (total - left) * STEP_MS;
+  if (left > dazzleLeft || Math.abs(now - dazzleAt - spent) > 120) dazzleAt = now - spent;
+  dazzleLeft = left;
+  const ms = now - dazzleAt;
+  const all = total * STEP_MS;
+  const u = ms / all;
+  const k = Math.min(1, ms / 50) * (1 - smD((u - 0.22) / 0.78));
+  if (k <= 0.005) return;
+  const cx = x;
+  const cy = y - 30;
+  const L0 = view.l - 40;
+  const T0 = view.t - 40;
+  const W0 = view.w + 80;
+  const H0 = view.h + 80;
+  // The glare: whitest away from you, clearing round you first as it goes. Built on a quarter-size layer (like the ink's) with a soft
+  // hole stamped out of it, then laid over the screen; no gradient made per frame.
+  const clear = Math.max(0, (u - 0.2) / 0.8) * Math.hypot(W0, H0) * 0.55;
+  const q = 0.25;
+  const lw = Math.ceil(W0 * q);
+  const lh = Math.ceil(H0 * q);
+  if (!dazzleLayer) dazzleLayer = document.createElement('canvas');
+  if (dazzleLayer.width !== lw || dazzleLayer.height !== lh) {
+    dazzleLayer.width = lw;
+    dazzleLayer.height = lh;
+  }
+  const e = dazzleLayer.getContext('2d');
+  e.setTransform(1, 0, 0, 1, 0, 0);
+  e.globalCompositeOperation = 'source-over';
+  e.globalAlpha = 1;
+  e.clearRect(0, 0, lw, lh);
+  e.setTransform(q, 0, 0, q, -L0 * q, -T0 * q);
+  e.fillStyle = 'rgb(255,252,242)';
+  e.fillRect(L0, T0, W0, H0);
+  e.globalCompositeOperation = 'destination-out';
+  const R = clear + 260;
+  ilSoft(e, IL_HOLE(), cx, cy, R, R, 0.4 + 0.6 * clamp((u - 0.2) / 0.8, 0, 1));
+  g.save();
+  g.globalAlpha = 0.9 * k;
+  g.imageSmoothingEnabled = true;
+  g.drawImage(dazzleLayer, L0, T0, W0, H0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'lighter';
+  // The streak through your eyes, side to side: a soft flat flare that thins out both ways and goes first.
+  const sk = k * k;
+  if (sk > 0.01) {
+    ilSoft(g, IL_FLARE(), cx, cy, 306, 34, sk);
+  }
+  g.restore();
+  // Afterimages: soft blots, warm and cold, that drift and go last.
+  g.save();
+  g.globalCompositeOperation = 'multiply';
+  for (const b of DAZ_BLOTS) {
+    const bx = cx + b.dx * 220 + b.dx * ms * 0.02;
+    const by = cy + b.dy * 120 - ms * 0.012;
+    const a = 0.22 * Math.min(1, ms / 200) * (1 - smD((u - 0.35) / 0.65));
+    if (a <= 0.01) continue;
+    ilSoft(g, IL_BLOT(b.warm), bx, by, b.r, b.r, a);
+  }
+  g.restore();
+}
+
 // Scavenger (Dec 1): the next crate's spot, a gold ring on the floor and a chevron over it, pulsing. Look mine.
 export function drawCrateMark(g, at, t) {
   const k = 0.5 + 0.5 * Math.sin(t * 0.008);
@@ -5998,14 +6488,8 @@ function guardGlint(x, y, dur, r, hot = '255,246,214') {
     const rr = r * (0.7 + p * 0.5);
     g.save();
     g.globalCompositeOperation = 'lighter';
-    const f = g.createRadialGradient(x, y, 0, x, y, rr);
-    f.addColorStop(0, `rgba(${hot},${0.75 * k})`);
-    f.addColorStop(0.35, `rgba(255,190,96,${0.35 * k})`);
-    f.addColorStop(1, 'rgba(255,160,60,0)');
-    g.fillStyle = f;
-    g.beginPath();
-    g.arc(x, y, rr, 0, Math.PI * 2);
-    g.fill();
+    // Painted once per colour (no gradient per frame, CLAUDE.md; Dec 15).
+    ilSoft(g, ilSoftSprite(`glint${hot}`, [[0, hot, 0.75], [0.35, '255,190,96', 0.35], [1, '255,160,60', 0]]), x, y, rr, rr, k);
     g.restore();
   });
 }
@@ -6023,15 +6507,9 @@ function guardDust(x, y, n, reach, f = 0, dur = 620) {
       const px = q.x + q.dir * q.v * e;
       const py = y - 2 - q.up * e - q.r * 0.3;
       const r = q.r * (1 + e * 1.4);
-      const f2 = g.createRadialGradient(px, py, 0, px, py, r);
       const a = q.a * (1 - p) * Math.min(1, p * 8);
-      f2.addColorStop(0, `rgba(150,136,116,${a})`);
-      f2.addColorStop(0.6, `rgba(120,108,92,${a * 0.6})`);
-      f2.addColorStop(1, 'rgba(110,100,86,0)');
-      g.fillStyle = f2;
-      g.beginPath();
-      g.ellipse(px, py, r, r * 0.7, 0, 0, Math.PI * 2);
-      g.fill();
+      // Painted once (no gradient per frame, CLAUDE.md; Dec 15).
+      ilSoft(g, ilSoftSprite('dust', [[0, '150,136,116', 1], [0.6, '120,108,92', 0.6], [1, '110,100,86', 0]]), px, py, r, r * 0.7, a);
     }
   });
 }
@@ -6961,9 +7439,19 @@ export function trigger(f) {
     addShake(3);
     shout('GUARD', x, y - 66, '#e0a85a', 22);
   } else if (f.k === 'clones') {
-    // Illusionist: purple smoke that hangs like Shade's, with no shout, so nothing says who is real.
-    play('smokebomb');
-    smokeCloud(x, y, 'mask');
+    // Illusionist (Dec 14 revamp): the shuffle, the same at each of the three spots (ilShuffle), with no shout, so nothing says who is real.
+    ilShuffle(x, y, f.from ?? x, f.n ?? 0, f.f, f.c || CREAM);
+  } else if (f.k === 'shatter') {
+    // A copy struck down (Dec 14): mirror glass and one of his cards; a flash that dazzles whoever is close (sim.js popClone).
+    play('mirrorshatter');
+    mirrorShatter(x, y, f.f || 1, f.c || CREAM);
+    ilGlint(x, y - 2, 260, 52);
+    burst(x, y, 12, 6.5, ['#ffffff', '#dfe8ec', IL_GOLD], 1.8, 14, 0.1);
+    addShake(4);
+  } else if (f.k === 'clonefade') {
+    cloneFade(x, y, f.f || 1);
+  } else if (f.k === 'dazzled') {
+    dazzleMark(f.id, x, y);
   } else if (f.k === 'trapback') {
     // Emman picks his own trap back up off a road (Area 5).
     play('clank');

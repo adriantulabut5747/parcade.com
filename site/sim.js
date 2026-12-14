@@ -999,6 +999,19 @@ const BLOCK_FX_GAP = 6;
 const CLONE_THINK = 12;
 const CLONE_FIRE = 18;
 const CLONE_KNOCK = 0.25;
+// The Illusionist's revamp (Dec 14, Adrian's picks 1 to 3 of my pitch: "1 to 3, build branch, upgrade sfx and visual effects"):
+// the cast shuffles him and both copies up to SHUFFLE_GAP either side along his floor, so nobody can tell which one is real (`shf`
+// tells the client not to slide him there); a copy takes CLONE_HP shots' worth, weighted like the guard's (a pistol round 1, a pellet
+// 0.4), and the first is shoved like a real hit; shot or struck down it bursts in mirror shards that dazzle any enemy within
+// SHARD_REACH for DAZZLE_STEPS (`dz`: a white glare on their screen; a dazzled bot holds its fire). Bots chase one of the three at
+// random (bot.js). Numbers mine, unseen.
+export const SHUFFLE_GAP = 90;
+export const CLONE_HP = 2;
+export const SHARD_REACH = 80;
+export const DAZZLE_STEPS = secs(1.2);
+export const SHUFFLE_SW = 3;
+// A copy's knock eases off like a body's on the ground.
+const CLONE_KB_DRAG = 0.8;
 const TRAP_SLOW = 0.35;
 const TRAP_JUMP = 0.75;
 export const TRAP_REACH = 55;
@@ -1042,7 +1055,7 @@ export const END_HOLD = secs(7);
 export const OUT_MARGIN = 160;
 
 // Everything that counts down on its own. n and st have their own rules below.
-const TIMERS = ['bi', 'cd', 'cd2', 'bgc', 'bgt', 'adr', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'ls', 'lu', 'dr', 'ub', 'fk', 'vr'];
+const TIMERS = ['bi', 'cd', 'cd2', 'bgc', 'bgt', 'adr', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'ls', 'lu', 'dr', 'ub', 'fk', 'vr', 'dz', 'shf'];
 
 // The body walls and floors see, and everything that touches you that isn't gunfire.
 export function bodySize(p) {
@@ -1707,9 +1720,53 @@ export function push(s, p, vx, vy, by, dmg = MECH_HIT, full = false) {
 }
 
 // A flat blast shoves sideways with barely any lift, and lets the target slide along the floor.
-function popClone(s, c) {
+// Struck down (`shatter`, the default): mirror shards, and a dazzle for any enemy of its owner close by; run out or fallen: it folds away.
+function popClone(s, c, shatter = true) {
   s.clones = s.clones.filter((o) => o !== c);
-  s.fx.push({ k: 'poof', id: c.o, x: c.x, y: c.y - PH / 2, f: c.f });
+  const cy = c.y - PH / 2;
+  if (!shatter) {
+    s.fx.push({ k: 'clonefade', id: c.o, x: c.x, y: cy, f: c.f });
+    return;
+  }
+  s.fx.push({ k: 'shatter', id: c.o, x: c.x, y: cy, f: c.f });
+  const owner = s.players.find((o) => o.id === c.o);
+  for (const p of hittable(s)) {
+    if (p.id === c.o || p.i > 0 || (owner?.crew && p.crew === owner.crew)) continue;
+    const dx = p.x - c.x;
+    if (Math.hypot(dx, p.y - PH / 2 - cy) > SHARD_REACH) continue;
+    // The bronze turned to it, or a crate's bubble, keeps the glare out.
+    if (guardFaces(p, Math.sign(dx) || 1) || p.sh > 0) continue;
+    p.dz = DAZZLE_STEPS;
+    s.fx.push({ k: 'dazzled', id: p.id, x: p.x, y: p.y - PH / 2, f: Math.sign(dx) || 1 });
+  }
+}
+
+// A shot's worth into a copy: the first is shoved like anyone hit (same flash, same sound), the last shatters it.
+function hitClone(s, c, n, dir, k, g) {
+  c.hp = (c.hp ?? CLONE_HP) - n;
+  if (c.hp <= 1e-9) return popClone(s, c);
+  c.kb = (c.kb || 0) + dir * k * KNOCK_MORE;
+  c.vy = Math.min(c.vy, KNOCK_UP * KNOCK_MORE);
+  c.g = false;
+  if (g !== FLAME) s.fx.push({ k: g === SNIPER_GUN || g === SHURIKEN || g === SNUFF ? 'hitbig' : 'hit', id: c.o, x: c.x, y: c.y - PH / 2, f: dir });
+}
+
+// Where the cast's three can stand: his own spot and up to SHUFFLE_GAP either side, on his floor if he's on one, never through a wall.
+function shuffleSpots(s, p) {
+  const fits = (x) => {
+    for (const w of s.walls) {
+      if (w.foe) continue;
+      const reach = PW / 2 + WALL_W / 2;
+      if (p.y > w.y - wallH(w) && p.y - PH < w.y && Math.min(p.x, x) < w.x + reach && Math.max(p.x, x) > w.x - reach) return false;
+    }
+    if (!p.g) return true;
+    return PLATFORMS.some((pl) => !pl.ramp && Math.abs(pl.y - p.y) < 0.5 && x - PW / 2 > pl.x && x + PW / 2 < pl.x + pl.w) || s.walls.some((w) => Math.abs(w.y - wallH(w) - p.y) < 0.5 && Math.abs(x - w.x) < WALL_W / 2);
+  };
+  const side = (d) => {
+    for (const k of [1, 0.65, 0.35]) if (fits(p.x + d * SHUFFLE_GAP * k)) return p.x + d * SHUFFLE_GAP * k;
+    return p.x;
+  };
+  return [side(-1), p.x, side(1)];
 }
 
 // Blasts go through walls: the wall takes one shot's worth, and whoever is behind it still gets shoved.
@@ -1929,8 +1986,16 @@ function act(s, p, did, fromX, fromY) {
     }
   }
   if (did & DID.CLONES) {
-    for (const dir of [-1, 1]) s.clones.push({ id: s.nextId++, o: p.id, h: p.hero, gun: p.gun, x: p.x, y: p.y, vx: 0, vy: 0, g: p.g, f: dir, d: dir, w: CLONE_THINK, t: tuneSteps(p, ILLUSIONIST, 'time'), n: tuneSteps(p, ILLUSIONIST, 'time'), sh: 8, aim: 0 });
-    say('clones');
+    // The shuffle: three spots, he lands on one at random, a copy on each of the others, all facing his way. The same flash at all three.
+    const spots = shuffleSpots(s, p);
+    const mine = Math.floor(Math.random() * 3);
+    const fromX = p.x;
+    const copies = spots.filter((_, i) => i !== mine);
+    p.x = spots[mine];
+    p.shf = SHUFFLE_SW;
+    // They stand a beat (CLONE_THINK) facing his way while the smoke clears, as he can, then go about their own business.
+    for (const x of copies) s.clones.push({ id: s.nextId++, o: p.id, h: p.hero, gun: p.gun, x, y: p.y, vx: 0, vy: p.vy, g: p.g, f: p.f, d: 0, w: CLONE_THINK, t: tuneSteps(p, ILLUSIONIST, 'time'), n: tuneSteps(p, ILLUSIONIST, 'time'), sh: 8 + CLONE_THINK, aim: CLONE_THINK, hp: CLONE_HP, kb: 0 });
+    spots.forEach((x, i) => s.fx.push({ k: 'clones', id: p.id, x, y, f: p.f, n: i, from: fromX }));
   }
   if (did & DID.TRAP) {
     // 70 s of life on a 20 s cooldown would make 4, so the oldest goes to keep it at 3.
@@ -2017,7 +2082,7 @@ function pierced(s, b, lo, hi) {
     if (!w.riser) s.fx.push({ k: w.ice ? 'icehit' : 'wallhit', id: b.o, x: w.x, y: b.y, f: dir, g: b.g, thru: 1 });
   }
   for (const c of s.screens) if (c.hp > 0 && crosses(c.x, SCREEN_W / 2) && b.y > c.y - SCREEN_H && b.y < c.y && once(c)) c.hp -= dmg;
-  for (const c of [...s.clones]) if (c.o !== b.o && crosses(c.x, PW / 2 + 6) && b.y > c.y - HIT_H && b.y < c.y) popClone(s, c);
+  for (const c of [...s.clones]) if (c.o !== b.o && crosses(c.x, PW / 2 + 6) && b.y > c.y - HIT_H && b.y < c.y && once(c)) hitClone(s, c, dmg, dir, b.k, b.g);
   for (const d of s.dogs) if (d.o !== b.o && crosses(d.x, DOG_W / 2 + 6) && b.y > d.y - DOG_H && b.y < d.y && once(d)) d.hp -= dmg;
   for (const d of s.bears) if (d.o !== b.o && d.st >= BEAR.ROAR && d.st !== BEAR.FLEE && crosses(d.x, BEAR_W / 2) && b.y > d.y - BEAR_H && b.y < d.y && once(d)) d.hp -= dmg;
   for (const u of s.turrets) if (u.o !== b.o && crosses(u.x, TURRET_W / 2) && b.y > u.y - TURRET_H && b.y < u.y && once(u)) u.hp -= dmg;
@@ -2075,7 +2140,7 @@ function bulletStopped(s, b, lo, hi) {
   }
   const dmg = b.dmg ?? GUNS[b.g].dmg ?? 1;
   if (clone) {
-    popClone(s, clone);
+    hitClone(s, clone, dmg, dir, b.k, b.g);
     return true;
   }
   // The flamethrower hits 30 times a second, so it stays silent.
@@ -2321,7 +2386,7 @@ function floorAhead(s, b, dir) {
 function moveClones(s) {
   for (const c of [...s.clones]) {
     if (--c.t <= 0 || c.y > H + 60) {
-      popClone(s, c);
+      popClone(s, c, false);
       continue;
     }
     if (--c.w <= 0) {
@@ -2342,7 +2407,8 @@ function moveClones(s) {
       s.fx.push({ k: 'shot', id: c.o, x: c.x, y, f: c.f, g: PISTOL });
       s.bullets.push({ id: s.nextId++, x: c.x + c.f * PW, y, vx: c.f * GUNS[PISTOL].speed, vy: 0, o: c.o, t: GUNS[PISTOL].life, k: GUNS[PISTOL].knock * CLONE_KNOCK, g: PISTOL, dmg: CLONE_KNOCK });
     }
-    c.vx = c.d * MAX_RUN;
+    c.vx = c.d * MAX_RUN + (c.kb || 0);
+    if (c.kb) c.kb = Math.abs(c.kb) < 0.2 ? 0 : c.kb * (c.g ? CLONE_KB_DRAG : GRIP_AIR);
     c.vy = Math.min(c.vy + GRAVITY, MAX_FALL);
     if (c.lu > 0) c.lu--;
     moveBody(c, PW / 2, PH, s.walls, false);

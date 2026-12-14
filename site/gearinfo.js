@@ -52,7 +52,7 @@ export const INFO = {
     stats: [CD(), ['Lasts', 'time', S, 4]],
   },
   [ILLUSIONIST]: {
-    does: ['Two copies of you run about, firing.', 'Their shots are weak.', 'One hit from anything and a copy is gone.'],
+    does: ['You and two copies swap places in smoke.', 'No one can tell which is you.', 'A copy takes two shots, then shatters.', 'Its glass dazzles anyone close.', 'Copies fire weak shots.'],
     stats: [CD(), ['Lasts', 'time', S, 5], ['Copies', 'copies', N, 2], ['Copy shots', 'power', (v) => `${v}% of yours`, 25]],
   },
   [POACHER]: {
