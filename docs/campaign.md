@@ -11,6 +11,11 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   nothing floating, 2.5D; he picked "Tether, The Bell Loft", then "Build it", then had me merge the PR myself. **Mine:** the burnt bell
   tower, the web on the free row, the bell tolling on knockouts, the coals, pigeons, the light, the sounds, `PVP_LIST` for Random.
   Checked: sim-test (Greenwood's floors kept, Random reaches all six), stills rendered in node. Needs a Worker deploy for Random.
+  Texture pass (Dec 13-14, branch bell-loft-textures, merged Dec 14 on his "push that and merge it"): eleven rounds on belloft.js
+  (broken-rock stones, inked timbers, ivy, moonbeams, aged headstock, worn crates and deck boards, lit platform tops; his note g10
+  "give contrast on that platform, they should be visible"). **Mine, unseen by him:** at the merge the violet grade, the violet wall
+  bloom and Tether's plum banner broke "no purple except VI": now night navy, cold navy and oxblood; the moonbeams, floor tops and
+  grade made 32 gradients a frame, now 0 (made once). Checked in node only (bake, 600 frames, no errors); not seen in a browser.
 
 - Dec 13, **Area 13's Garage: Mech William's hooks for the cables.** **His:** "fix those chains physics, they're so bad and unreal ... just
   use those instead" (Mech William's code and look; he had gone back to his own cables on Dec 10). His cables' rules and art are gone

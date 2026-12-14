@@ -68,50 +68,168 @@ function tex(w, h, q, fn) {
 // ---------- Materials, painted flat (Areas 1-4's style): shapes and bands, no noise ----------
 
 const STONE = ['#6d675f', '#625c54', '#58534c', '#7a736a', '#5e5850', '#686158'];
+// Dec 14, round two (g10: "push it further"): warm stone in front where you stand, cool blue-grey stone far back, so the floors
+// separate from the wall the way Ken's Rise's rock separates from its sky.
+const STONE_NEAR = ['#8d7f6c', '#83755f', '#978975', '#7c6f5f', '#8a7c68', '#9a8b73'];
+// The crag under the left ledge: the tower's own bedrock, darker and browner than the dressed stone.
+const CRAG = ['#76685a', '#6a5d4f', '#807060', '#5f5447', '#72675c'];
+const STONE_FAR = ['#5d6070', '#565a6a', '#666a7c', '#51556a', '#5f6272', '#6a6c7c'];
 const MORTAR = '#24211d';
-const OAK = { top: '#9a7650', face: '#7a5634', dark: '#4e3420', grain: '#3e2a18', lite: '#b48c5e' };
+const OAK = { top: '#ad8152', face: '#8a5d32', dark: '#55361e', grain: '#3e2a18', lite: '#c89a62' };
 const CHAR = '#1a1411';
 const SILK = '232,226,206';
 
 // Dressed stone in courses, laid inside the piece's own edges. `soot(x, y)` 0 to 1 darkens it where the fire licked; `cap` a sill stone
 // of that height on top.
 function ashlar(t, w, h, r, o = {}) {
-  t.fillStyle = MORTAR;
+  // Dec 14 (Adrian: "textures are bad"): painted like the boss arenas' rock, big uneven stones each with a lit top facet, a shaded
+  // foot, chisel planes and an ink edge, the mortar sunk in shadow; `scale` sizes the stones, `plaster` leaves patches of old render.
+  const k = o.scale ?? 1;
+  t.fillStyle = '#141210';
   t.fillRect(0, 0, w, h);
   let y = o.cap ?? 0;
   while (y < h) {
-    const ch = 13 + r() * 7;
-    let x = -r() * 34;
+    const ch = (16 + r() * 10) * k;
+    let x = -r() * 40 * k;
     while (x < w) {
-      const bw = 22 + r() * 30;
-      const tone = STONE[Math.floor(r() * STONE.length)];
-      t.fillStyle = tint(tone, r() * 0.16);
-      t.beginPath();
-      t.roundRect(x + 0.9, y + 0.9, bw - 1.8, ch - 1.8, 2.2);
-      t.fill();
-      // A lit arris on top, a shade under, the odd chipped corner.
-      t.fillStyle = 'rgba(255,236,200,.09)';
-      t.fillRect(x + 1.6, y + 1.2, bw - 3.2, 1.8);
-      t.fillStyle = 'rgba(0,0,0,.2)';
-      t.fillRect(x + 1.4, y + ch - 3.6, bw - 2.8, 2.4);
-      if (r() < 0.3) {
-        const cx = r() < 0.5 ? x + 1 : x + bw - 1;
-        const cy = r() < 0.5 ? y + 1 : y + ch - 1;
-        const s = 2.5 + r() * 4;
-        fillPoly(t, [[cx, cy], [cx + (cx > x + bw / 2 ? -s : s), cy], [cx, cy + (cy > y + ch / 2 ? -s * 0.8 : s * 0.8)]], 'rgba(20,18,15,.55)');
-      }
-      if (r() < 0.07) {
-        t.strokeStyle = 'rgba(18,16,14,.6)';
-        t.lineWidth = 0.8;
+      const bw = (26 + r() * 46) * k;
+      // Each stone a little off true: its own height and sag inside the course.
+      const sh = ch * (0.86 + r() * 0.12);
+      // Round seven ("dont just put straight lines"): the courses wander, and every edge is hand-cut, bowed and knocked.
+      const sy = y + (ch - sh) * r() + Math.sin(x * 0.013 + y * 0.07) * 2.2 * k;
+      const j = () => (r() - 0.5) * 3.6 * k;
+      const c = (o.round ?? 2.2) * k * (0.8 + r() * 0.9);
+      const bow = () => (r() - 0.5) * 2.6 * k;
+      const pts = [
+        [x + c + j(), sy + 0.6 + j() * 0.4],
+        [x + bw * 0.36, sy + 0.4 + bow()],
+        [x + bw * 0.68, sy + 0.4 + bow()],
+        [x + bw - c + j(), sy + 0.6 + j() * 0.4],
+        [x + bw - 0.8, sy + c + j()],
+        [x + bw - 0.8 + bow(), sy + sh * 0.5],
+        [x + bw - 0.8 + j() * 0.3, sy + sh - c + j()],
+        [x + bw - c + j(), sy + sh - 0.6],
+        [x + bw * 0.6, sy + sh - 0.4 + bow()],
+        [x + bw * 0.3, sy + sh - 0.4 + bow()],
+        [x + c + j(), sy + sh - 0.6],
+        [x + 0.8, sy + sh - c + j()],
+        [x + 0.8 + bow(), sy + sh * 0.5],
+        [x + 0.8 + j() * 0.3, sy + c + j()],
+      ];
+      const pal = o.palette ?? STONE;
+      const tone = pal[Math.floor(r() * pal.length)];
+      const path = () => {
         t.beginPath();
-        let px = x + bw * (0.2 + r() * 0.6);
-        t.moveTo(px, y + 1);
-        for (let k = 1; k <= 3; k++) t.lineTo((px += (r() - 0.5) * 6), y + (ch * k) / 3);
+        t.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) t.lineTo(pts[i][0], pts[i][1]);
+        t.closePath();
+      };
+      path();
+      t.fillStyle = tint(tone, r() * 0.18);
+      t.fill();
+      t.save();
+      path();
+      t.clip();
+      // The lit top plane, the shaded foot, one or two chisel planes across the face.
+      const top = sh * (0.22 + r() * 0.12);
+      fillPoly(t, [[x, sy], [x + bw, sy], [x + bw - 3 * k, sy + top], [x + 3 * k + r() * bw * 0.2, sy + top + (r() - 0.5) * 3 * k]], `rgba(255,238,206,${o.lit ?? 0.13})`);
+      t.fillStyle = vgrad(t, sy + sh * 0.55, sy + sh, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.34)']]);
+      t.fillRect(x, sy + sh * 0.55, bw, sh * 0.45);
+      if (o.lit) {
+        // Rounded over like a boulder: a lit left shoulder, the right side turning away into shade.
+        t.fillStyle = `rgba(255,238,206,${o.lit * 0.5})`;
+        t.fillRect(x, sy, 3 * k, sh * 0.7);
+        t.fillStyle = 'rgba(0,0,0,.22)';
+        t.fillRect(x + bw - 4 * k, sy + sh * 0.2, 4 * k, sh * 0.8);
+      }
+      for (let i = 0, n = 1 + (r() < 0.5 ? 1 : 0); i < n; i++) {
+        const px = x + bw * (0.2 + r() * 0.6);
+        const dark = r() < 0.5;
+        fillPoly(t, [[px, sy + top], [px + bw * (0.15 + r() * 0.2), sy + top], [px + bw * (0.05 + r() * 0.15), sy + sh]], dark ? 'rgba(0,0,0,.1)' : 'rgba(255,240,210,.05)');
+      }
+      // Pits and lichen specks, a few, never a noise.
+      for (let i = 0; i < 3; i++) {
+        t.fillStyle = r() < 0.7 ? 'rgba(20,18,15,.35)' : 'rgba(140,150,110,.22)';
+        t.beginPath();
+        t.ellipse(x + r() * bw, sy + top + r() * (sh - top), (0.8 + r() * 1.6) * k, (0.6 + r()) * k, 0, 0, TAU);
+        t.fill();
+      }
+      if (r() < 0.12) {
+        t.strokeStyle = 'rgba(12,10,9,.7)';
+        t.lineWidth = 0.9;
+        t.beginPath();
+        let px = x + bw * (0.25 + r() * 0.5);
+        t.moveTo(px, sy);
+        for (let i = 1; i <= 4; i++) t.lineTo((px += (r() - 0.5) * 8 * k), sy + (sh * i) / 4);
         t.stroke();
       }
+      t.restore();
+      // A chipped corner now and then, then the ink edge round the stone.
+      if (r() < 0.3) {
+        const at = pts[[0, 3, 7, 10][Math.floor(r() * 4)]];
+        const s2 = (3 + r() * 4) * k;
+        fillPoly(t, [[at[0], at[1]], [at[0] + (at[0] > x + bw / 2 ? -s2 : s2), at[1]], [at[0], at[1] + (at[1] > sy + sh / 2 ? -s2 * 0.8 : s2 * 0.8)]], '#141210');
+      }
+      path();
+      t.strokeStyle = 'rgba(14,12,10,.8)';
+      t.lineWidth = 1.1;
+      t.stroke();
       x += bw;
     }
     y += ch;
+  }
+  if (o.plaster) {
+    // Old render over the stone in ragged patches, inked, lit along their upper edges, stone showing where it has fallen.
+    for (let i = 0; i < o.plaster; i++) {
+      const px = r() * w;
+      const py = h * (0.08 + r() * 0.6);
+      const pw = 150 + r() * 130;
+      const ph = 90 + r() * 90;
+      const pts = [];
+      for (let a = 0; a < 18; a++) {
+        const u = (a / 18) * TAU;
+        const rr = 0.55 + r() * 0.55;
+        pts.push([px + Math.cos(u) * pw * 0.5 * rr, py + Math.sin(u) * ph * 0.5 * rr]);
+      }
+      t.save();
+      t.beginPath();
+      t.moveTo(pts[0][0], pts[0][1]);
+      for (const [qx, qy] of pts) t.lineTo(qx, qy);
+      t.closePath();
+      t.fillStyle = vgrad(t, py - ph / 2, py + ph / 2, [[0, '#8c8476'], [1, '#6f685c']]);
+      t.fill();
+      t.strokeStyle = 'rgba(14,12,10,.75)';
+      t.lineWidth = 1.1;
+      t.stroke();
+      t.clip();
+      // Its own grain: blotches, and stone showing through where bits have fallen.
+      for (let k = 0; k < 14; k++) {
+        t.fillStyle = r() < 0.5 ? 'rgba(60,54,46,.18)' : 'rgba(170,160,140,.12)';
+        t.beginPath();
+        t.ellipse(px + (r() - 0.5) * pw, py + (r() - 0.5) * ph, 6 + r() * 18, 3 + r() * 9, r() * 3, 0, TAU);
+        t.fill();
+      }
+      t.strokeStyle = 'rgba(255,240,214,.22)';
+      t.lineWidth = 2;
+      t.beginPath();
+      t.moveTo(pts[10][0], pts[10][1]);
+      for (let a = 11; a < 18; a++) t.lineTo(pts[a][0], pts[a][1]);
+      t.stroke();
+      // Hairline cracks, and a damp tide line low down.
+      t.strokeStyle = 'rgba(30,26,22,.45)';
+      t.lineWidth = 0.7;
+      for (let c2 = 0; c2 < 3; c2++) {
+        t.beginPath();
+        let cx = px + (r() - 0.5) * pw * 0.6;
+        let cy = py - ph * 0.3;
+        t.moveTo(cx, cy);
+        for (let m = 0; m < 4; m++) t.lineTo((cx += (r() - 0.5) * 14), (cy += 6 + r() * 8));
+        t.stroke();
+      }
+      t.fillStyle = 'rgba(40,36,30,.25)';
+      t.fillRect(px - pw, py + ph * 0.25, pw * 2, ph);
+      t.restore();
+    }
   }
   if (o.cap) {
     // The sill stone: one long dressed piece, its front edge rounded and lit, a drip groove under its lip.
@@ -135,6 +253,16 @@ function ashlar(t, w, h, r, o = {}) {
     // The cap's shade on the wall under it.
     t.fillStyle = vgrad(t, o.cap, o.cap + 9, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
     t.fillRect(0, o.cap, w, 9);
+  }
+  if (o.glow) {
+    // The coals' heat climbing the foot of the stone: warm in the mortar first, then the faces.
+    // `glow.at` is where the coals' surface meets the stone; the warmth runs `glow.reach` up from there and on down under it.
+    const g1 = o.glow.at;
+    const g0 = g1 - o.glow.reach;
+    t.fillStyle = vgrad(t, g0, g1, [[0, 'rgba(255,120,40,0)'], [0.6, 'rgba(255,110,36,.2)'], [1, 'rgba(255,140,50,.42)']]);
+    t.fillRect(0, g0, w, o.glow.reach);
+    t.fillStyle = 'rgba(255,140,50,.42)';
+    t.fillRect(0, g1, w, h - g1);
   }
   if (o.soot) {
     for (let x = 0; x < w; x += 3) {
@@ -187,12 +315,26 @@ function oak(t, w, h, r, o = {}) {
     t.ellipse(x, y, 6.5, 2.8, 0, 0, TAU);
     t.stroke();
   }
-  // A rounded arris: lit along the top, shade along the foot.
+  // Long bold grain lines, a few, drawn like the boss arenas' timbers.
+  for (let i = 0; i < Math.round(w / 40); i++) {
+    const y = h * (0.15 + r() * 0.7);
+    const x0 = r() * w;
+    const len = 40 + r() * 90;
+    t.strokeStyle = 'rgba(40,26,14,.45)';
+    t.lineWidth = 0.9;
+    t.beginPath();
+    t.moveTo(x0, y);
+    t.bezierCurveTo(x0 + len * 0.3, y - 1.5, x0 + len * 0.7, y + 1.5, x0 + len, y + (r() - 0.5) * 2);
+    t.stroke();
+  }
+  // A rounded arris: a warm lit band along the top, the lower half falling into shade.
   if (!o.noEdge) {
-    t.fillStyle = 'rgba(255,226,170,.16)';
-    t.fillRect(0, 0, w, 1.4);
-    t.fillStyle = 'rgba(0,0,0,.3)';
-    t.fillRect(0, h - 1.8, w, 1.8);
+    t.fillStyle = 'rgba(255,214,150,.26)';
+    t.fillRect(0, 0, w, Math.min(3, h * 0.18));
+    t.fillStyle = 'rgba(255,214,150,.08)';
+    t.fillRect(0, Math.min(3, h * 0.18), w, 2);
+    t.fillStyle = vgrad(t, h * 0.5, h, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.42)']]);
+    t.fillRect(0, h * 0.5, w, h * 0.5);
   }
   if (o.char) {
     for (let x = 0; x < w; x += 2) {
@@ -263,7 +405,50 @@ function block(g, q, b, face) {
   }
   const [fx0, fy0] = P(x0, y0, zf);
   const [fx1, fy1] = P(x1, y1, zf);
+  // Round three (g10: "dont just put straight lines"): `rough` bites the face's edges in, so nothing reads as a ruled box.
+  const edge = b.rough ? roughPts(fx0, fy0, fx1, fy1, b.rough, seeded(b.seed ?? Math.round(x0 * 7 + y0))) : null;
+  g.save();
+  if (edge) {
+    pathOf(g, edge);
+    g.clip();
+  }
   g.drawImage(c, S * q, 0, w * q, h * q, fx0, fy0, fx1 - fx0, fy1 - fy0);
+  g.restore();
+  if (b.ink !== false) {
+    g.strokeStyle = 'rgba(12,9,7,.85)';
+    g.lineWidth = 1.2;
+    if (edge) {
+      pathOf(g, edge);
+      g.stroke();
+    } else g.strokeRect(fx0, fy0, fx1 - fx0, fy1 - fy0);
+  }
+}
+// A rectangle's outline walked in short steps, each pushed in by up to `amp` (the top edge, where feet go, only a little), the odd
+// corner chipped deeper.
+function roughPts(x0, y0, x1, y1, amp, r) {
+  const pts = [];
+  const side = (ax, ay, bx, by, a) => {
+    const len = Math.hypot(bx - ax, by - ay);
+    const n = Math.max(2, Math.ceil(len / 8));
+    const nx = -(by - ay) / len;
+    const ny = (bx - ax) / len;
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      const d = i === 0 && r() < 0.45 ? amp * (1.5 + r() * 1.5) : r() * a;
+      pts.push([ax + (bx - ax) * u + nx * d, ay + (by - ay) * u + ny * d]);
+    }
+  };
+  side(x0, y0, x1, y0, Math.min(1.2, amp * 0.3));
+  side(x1, y0, x1, y1, amp);
+  side(x1, y1, x0, y1, amp);
+  side(x0, y1, x0, y0, amp);
+  return pts;
+}
+function pathOf(g, pts) {
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath();
 }
 // A floor's top, painted flat as seen from above (row 0 its back edge), laid in strips for depth (depth.js drawTop).
 function top(g, q, x0, w, y, paint, dz = DZ) {
@@ -284,8 +469,19 @@ function deckBoards(t, w, d, r, char) {
       const bl = 44 + r() * 80;
       const zMid = DZ - (y + d / rows / 2);
       const worn = Math.abs(zMid) < 7 ? 0.1 : 0;
-      t.fillStyle = tint(OAK.top, r() * 0.14 - worn, worn ? [214, 190, 150] : [0, 0, 0]);
+      // Round eleven: boards of different lives: most oak, a few silvered grey from weather, one now and then newer and redder.
+      const kind = r();
+      const tone = kind < 0.12 ? '#9a8f7c' : kind > 0.92 ? '#b8784a' : OAK.top;
+      t.fillStyle = tint(tone, r() * 0.24 - 0.04 - worn, worn ? [214, 190, 150] : [0, 0, 0]);
       t.fillRect(x + 0.7, y + 0.5, bl - 1.4, d / rows - 1);
+      if (r() < 0.3) {
+        t.fillStyle = 'rgba(52,32,16,.5)';
+        t.beginPath();
+        t.ellipse(x + 8 + r() * (bl - 16), y + d / rows / 2, 1.6, 0.9, 0, 0, TAU);
+        t.fill();
+      }
+      t.fillStyle = 'rgba(255,236,200,.07)';
+      t.fillRect(x + 0.7, y + 0.5, bl - 1.4, 0.6);
       // grain and the nail pairs at the joists
       t.fillStyle = 'rgba(70,46,26,.28)';
       for (let gy = y + 1.4; gy < y + d / rows - 1; gy += 1.6) t.fillRect(x + 2, gy, bl - 4, 0.45);
@@ -333,6 +529,8 @@ const burnFrom = (end, reach, r, w) => {
 
 // ---------- The back: sky, the land below, the tower's back wall with its arch ----------
 
+// The bake's own transform and the sky's box, so the arch can paint the sky again inside its opening.
+let SKY_AT = null;
 function sky(g, left, top0, wide, tall) {
   g.fillStyle = vgrad(g, top0, top0 + tall, [[0, '#0a1222'], [0.45, '#13203a'], [0.8, '#1d2c48'], [1, '#26324c']]);
   g.fillRect(left, top0, wide, tall);
@@ -426,7 +624,7 @@ function backWall(g, q, left, top0, wide, tall) {
     const w = 1200;
     const y0 = -200;
     const h = FOOT + 340;
-    const c = tex(w, h, q * 0.82, (t) => ashlar(t, w, h, seeded(5), {}));
+    const c = tex(w, h, q * 0.82, (t) => ashlar(t, w, h, seeded(5), { scale: 2.3, plaster: 4, palette: STONE_FAR }));
     g.drawImage(c, x0, y0, w, h);
     // Weather: damp streaks down from the broken top, the wall darker the higher it goes, out of the fire's reach.
     g.fillStyle = vgrad(g, -200, 380, [[0, 'rgba(10,12,20,.55)'], [1, 'rgba(10,12,20,0)']]);
@@ -509,6 +707,19 @@ function backWall(g, q, left, top0, wide, tall) {
       g.lineTo(x + 9, 296);
       g.closePath();
       g.fill();
+      // The night sky through the slit too, stars and all.
+      if (SKY_AT) {
+        g.save();
+        g.clip();
+        const was = g.getTransform();
+        const [base, ...box] = SKY_AT;
+        g.setTransform(base);
+        sky(g, ...box);
+        g.setTransform(was);
+        g.fillStyle = 'rgba(120,150,210,.12)';
+        g.fillRect(x - 9, 150, 18, 150);
+        g.restore();
+      }
       g.fillStyle = 'rgba(255,240,210,.14)';
       g.fillRect(x - 15, 300, 30, 3);
     }
@@ -534,8 +745,175 @@ function backWall(g, q, left, top0, wide, tall) {
       g.fillStyle = f;
       g.fillRect(bx - rr, by - rr, rr * 2, rr * 2);
     }
+    // Round three (g10: "variations"): two places the facing stones have fallen out, the rubble core of the wall showing, one high
+    // on the left, one low on the right; and a long settlement crack wandering down the right side.
+    for (const [hx, hy, hw, hh, seed] of [[70, 268, 170, 120, 931], [626, 486, 120, 80, 937]]) {
+      const rr = seeded(seed);
+      const pts = [];
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * TAU;
+        const k = 0.7 + rr() * 0.4;
+        pts.push([hx + Math.cos(a) * hw * 0.5 * k, hy + Math.sin(a) * hh * 0.5 * k]);
+      }
+      g.save();
+      pathOf(g, pts);
+      g.fillStyle = '#16151b';
+      g.fill();
+      g.clip();
+      // Loose core stones of every size, scattered, the bigger ones drawn last so they sit on the small.
+      const bits = [];
+      for (let i = 0; i < (hw * hh) / 70; i++) bits.push([hx + (rr() - 0.5) * hw, hy + (rr() - 0.5) * hh, 4 + rr() ** 2 * 12]);
+      bits.sort((a, b) => a[2] - b[2]);
+      for (const [cx, cy, rad] of bits) stone(g, cx, cy, rad, rr, STONE_FAR);
+      // The broken stones' edges throw shade into the hole from above.
+      g.fillStyle = vgrad(g, hy - hh / 2, hy, [[0, 'rgba(6,6,10,.75)'], [1, 'rgba(6,6,10,0)']]);
+      g.fillRect(hx - hw, hy - hh / 2, hw * 2, hh / 2);
+      g.restore();
+      pathOf(g, pts);
+      g.strokeStyle = 'rgba(10,9,8,.85)';
+      g.lineWidth = 1.6;
+      g.stroke();
+      // The broken edge's lit lip along the bottom of the hole.
+      g.strokeStyle = 'rgba(210,214,232,.22)';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(...pts[1]);
+      for (let i = 2; i < 8; i++) g.lineTo(...pts[i]);
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(8,8,10,.8)';
+    g.lineWidth = 2;
+    g.beginPath();
+    let kx = 700;
+    let ky = -60;
+    g.moveTo(kx, ky);
+    for (let i = 0; i < 22; i++) {
+      kx += (r() - 0.45) * 22;
+      ky += 14 + r() * 14;
+      g.lineTo(kx, ky);
+      if (r() < 0.2) {
+        g.moveTo(kx, ky);
+        g.lineTo(kx + 18 + r() * 16, ky + 10 + r() * 10);
+        g.moveTo(kx, ky);
+      }
+    }
+    g.stroke();
+    // Round five (g10: "dont stop until its 10"): the wall built in parts, not one sheet: a moulded string course at the arch's sill,
+    // two pilasters (the right one broken off high), limewash surviving in the upper left, copper green run down under the bell.
+    {
+      const ry = ARCH.sill + 8;
+      // A worn moulding: its top edge wanders and is knocked out in places, its blocks jointed at uneven spacings.
+      const edge = [];
+      for (let x = -200; x <= 1200; x += 14) edge.push([x, ry + (r() - 0.5) * 1.6 + (r() < 0.08 ? 4 : 0)]);
+      g.fillStyle = '#4c4f60';
+      g.beginPath();
+      g.moveTo(-200, ry + 16);
+      for (const [x, y] of edge) g.lineTo(x, y);
+      g.lineTo(1200, ry + 16 + (r() - 0.5));
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(200,210,236,.32)';
+      g.lineWidth = 2;
+      g.beginPath();
+      for (const [x, y] of edge) g.lineTo(x, y + 1);
+      g.stroke();
+      g.fillStyle = 'rgba(0,0,0,.4)';
+      g.fillRect(-200, ry + 12, 1400, 4);
+      g.strokeStyle = 'rgba(10,9,8,.7)';
+      g.lineWidth = 1;
+      for (let x = -200 + r() * 40; x < 1200; x += 40 + r() * 70) {
+        g.beginPath();
+        g.moveTo(x, ry + 1);
+        g.lineTo(x + (r() - 0.5) * 3, ry + 15);
+        g.stroke();
+      }
+      g.fillStyle = vgrad(g, ry + 16, ry + 40, [[0, 'rgba(4,4,10,.5)'], [1, 'rgba(4,4,10,0)']]);
+      g.fillRect(-200, ry + 16, 1400, 24);
+      for (const [px, pw, ptop] of [[262, 54, -220], [716, 42, 70]]) {
+        // Its shadow cast on the wall to its right, then its blocks, each hand-cut: long and short in turn, faces off true.
+        g.fillStyle = 'rgba(4,4,10,.28)';
+        g.fillRect(px + pw, ptop + 6, 16, ry - ptop - 6);
+        let by = ptop;
+        let n = 0;
+        while (by < ry) {
+          const bh = Math.min(ry - by, 20 + r() * 14);
+          const jx = () => (r() - 0.5) * 3;
+          const lo = n++ % 2 ? 2 : 0;
+          const pts = [[px + lo + jx(), by + jx() * 0.5], [px + pw * 0.5, by + (r() - 0.5) * 1.5], [px + pw - lo + jx(), by + jx() * 0.5], [px + pw - lo + jx(), by + bh], [px + lo + jx(), by + bh]];
+          g.beginPath();
+          g.moveTo(...pts[0]);
+          for (const q2 of pts.slice(1)) g.lineTo(...q2);
+          g.closePath();
+          g.fillStyle = vgrad(g, by, by + bh, [[0, tint('#5a5d6e', r() * 0.16)], [1, '#474a59']]);
+          g.fill();
+          g.save();
+          g.clip();
+          g.fillStyle = 'rgba(200,210,236,.18)';
+          g.fillRect(px, by, 3 + r() * 2, bh);
+          g.fillRect(px, by, pw, 2.5);
+          g.fillStyle = 'rgba(0,0,0,.3)';
+          g.fillRect(px + pw - 6, by, 6, bh);
+          g.restore();
+          g.strokeStyle = 'rgba(10,9,8,.85)';
+          g.lineWidth = 1.2;
+          g.stroke();
+          by += bh;
+        }
+        if (ptop > -100) {
+          // Broken off: a ragged top, a few fallen blocks' sockets.
+          fillPoly(g, [[px - 2, ptop - 1], [px + pw * 0.3, ptop + 10], [px + pw * 0.55, ptop + 2], [px + pw + 2, ptop + 14], [px + pw + 2, ptop - 2]], '#1c1a22');
+        }
+      }
+      const lw = g.createRadialGradient(150, 40, 10, 150, 40, 230);
+      lw.addColorStop(0, 'rgba(190,186,170,.22)');
+      lw.addColorStop(1, 'rgba(190,186,170,0)');
+      g.fillStyle = lw;
+      g.fillRect(-100, -200, 500, 480);
+      for (let i = 0; i < 7; i++) {
+        const sx = 410 + i * 24 + r() * 10;
+        const len = 60 + r() * 120;
+        g.fillStyle = vgrad(g, ry + 16, ry + 16 + len, [[0, 'rgba(80,150,120,.45)'], [1, 'rgba(80,150,120,0)']]);
+        g.fillRect(sx, ry + 16, 3 + r() * 5, len);
+      }
+    }
+    // Ivy come in from outside: down from the arch, along the broken right edge, round the left lancet. Greens the night needed.
+    ivy(g, [[ARCH.x - ARCH.r - 20, ARCH.spring - ARCH.r + 10], [ARCH.x - ARCH.r - 40, ARCH.spring + 40], [ARCH.x - ARCH.r - 30, ARCH.spring + 150]], 61, 60);
+    ivy(g, [[ARCH.x + ARCH.r + 10, ARCH.spring - ARCH.r - 10], [ARCH.x + ARCH.r + 26, ARCH.spring - 20]], 62, 30);
+    ivy(g, [[R[2][0] - 6, R[2][1]], [R[5][0] - 30, R[5][1] + 20], [R[8][0] - 40, R[8][1] + 60], [R[10][0] - 20, R[10][1] + 90]], 63, 80);
+    ivy(g, [[200 + 18, 140], [200 + 30, 230], [200 + 12, 320]], 64, 40);
+    // Round six: the wall in zones, not one blue sheet. Damp moss green low on the left, warm ochre stain round the arch,
+    // a cold navy bloom high on the right (Dec 14: was violet; no purple but VI), soot climbing from the coals.
+    for (const [x, y, rad, rgb, a] of [
+      [90, 380, 260, '70,120,70', 0.34],
+      [480, 330, 300, '160,110,60', 0.2],
+      [860, 60, 280, '60,86,140', 0.3],
+      [960, 420, 200, '60,110,96', 0.24],
+    ]) {
+      const z = g.createRadialGradient(x, y, 0, x, y, rad);
+      z.addColorStop(0, `rgba(${rgb},${a})`);
+      z.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = z;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    for (let i = 0; i < 9; i++) {
+      const sx = 330 + r() * 340;
+      const top = 120 + r() * 160;
+      g.fillStyle = vgrad(g, top, ARCH.sill + 6, [[0, 'rgba(6,5,8,0)'], [1, `rgba(6,5,8,${0.12 + r() * 0.14})`]]);
+      g.beginPath();
+      g.moveTo(sx, ARCH.sill + 6);
+      g.quadraticCurveTo(sx + 8 + r() * 10, (top + ARCH.sill) / 2, sx + (r() - 0.5) * 30, top);
+      g.lineTo(sx + 14 + r() * 20, ARCH.sill + 6);
+      g.fill();
+    }
     // Night air between us and the far wall: it sits back behind the timbers.
-    g.fillStyle = 'rgba(16,20,34,.3)';
+    // Dec 14 (g10: "background should be silent"): the far wall drops well back, darker, lower in contrast, so the floors lead.
+    g.fillStyle = 'rgba(22,28,52,.52)';
+    g.fillRect(-200, -300, 1360, FOOT + 500);
+    // Hung on the wall, in front of the haze so their colour carries: Tether's old guild banner, torn, on an iron rod; and on
+    // the right an iron sconce with a guttering candle, the one warm light up high.
+    banner(g, 40, 132, 6, 258, 301);
+    sconce(g, 850, 196);
+    g.fillStyle = 'rgba(22,28,52,.3)';
     g.fillRect(-200, -300, 1360, FOOT + 500);
     g.restore();
   });
@@ -578,10 +956,14 @@ function archOpening(g, r) {
   g.fillStyle = '#0b0f1c';
   g.fill();
   g.clip();
-  // Sky through it (the moon is behind it in the sky layer: punch the opening so the sky shows).
-  g.globalCompositeOperation = 'destination-out';
-  g.fillRect(x - R - 2, spring - R - 2, R * 2 + 4, sill - spring + R + 4);
-  g.globalCompositeOperation = 'source-over';
+  // Sky through it: the same night sky, painted again inside the opening (clearing it would clear the sky too), the moon in it.
+  if (SKY_AT) {
+    const was = g.getTransform();
+    const [base, ...box] = SKY_AT;
+    g.setTransform(base);
+    sky(g, ...box);
+    g.setTransform(was);
+  }
   // The reveal: the wall's thickness, seen a little from above at the sill and down the jambs.
   g.fillStyle = '#2b2724';
   g.fillRect(x - R, spring - R, 9, sill - spring + R);
@@ -609,12 +991,43 @@ function archOpening(g, r) {
         g.restore();
         continue;
       }
-      g.fillStyle = '#4c3622';
-      g.fillRect(xa, y, xb - xa, 9);
-      g.fillStyle = 'rgba(255,226,170,.14)';
-      g.fillRect(xa, y, xb - xa, 1.4);
-      g.fillStyle = '#21170e';
-      g.fillRect(xa, y + 9, xb - xa, 3);
+      // Round seven: weathered boards, not ruled bars: each sags, warps a little, has a split end; now and then one is gone.
+      if (r() < 0.14) continue;
+      const sag = 1 + r() * 2.5;
+      const tilt = (r() - 0.5) * 3;
+      const ya = y + tilt;
+      const yb = y - tilt;
+      const cut = (r() - 0.5) * 6;
+      g.fillStyle = ['#4c3622', '#57402a', '#43301e', '#5a4530'][Math.floor(r() * 4)];
+      g.beginPath();
+      g.moveTo(xa + (s ? cut : 0), ya);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + sag, xb - (s ? 0 : cut), yb);
+      g.lineTo(xb - (s ? 0 : cut) + (s ? 0 : 2), yb + 9);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + 9 + sag, xa + (s ? cut : 0), ya + 9);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(255,226,170,.16)';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(xa + (s ? cut : 0), ya + 0.7);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + sag + 0.7, xb - (s ? 0 : cut), yb + 0.7);
+      g.stroke();
+      g.strokeStyle = 'rgba(20,14,8,.5)';
+      g.lineWidth = 0.7;
+      for (let gi = 0; gi < 2; gi++) {
+        const gy = 3 + gi * 3 + r();
+        g.beginPath();
+        g.moveTo(xa + 6 + r() * 20, ya + gy + sag * 0.3);
+        g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + gy + sag, xb - 6 - r() * 20, yb + gy + sag * 0.3);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(16,10,6,.75)';
+      g.beginPath();
+      g.moveTo(xa + 4, (ya + yb) / 2 + 10 + sag);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + 13 + sag, xb - 4, yb + 10);
+      g.lineTo(xb - 4, yb + 12);
+      g.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + 15 + sag, xa + 4, ya + 12);
+      g.fill();
     }
   }
   // No mullion: it read as a rope hung off the clapper, straight down behind the bell.
@@ -655,44 +1068,10 @@ function shaftWreck(g, q) {
 
 // ---------- The floors ----------
 
-function sillBlock(g, q, pl, seed) {
-  const r = seeded(seed);
-  const inner = pl.x + pl.w < VX ? pl.x + pl.w : pl.x;
-  block(g, q, { x0: pl.x, x1: pl.x + pl.w, y0: pl.y, y1: FOOT, zf: -DZ, zb: DZ }, (t, w, h, S) =>
-    ashlar(t, w, h, r, {
-      cap: 9,
-      // Soot up the face that looks into the shaft, and on the side.
-      soot: (x) => {
-        const wx = pl.x - S + x;
-        return clamp01(1 - Math.abs(wx - inner) / 140) * 0.8;
-      },
-    }),
-  );
-  top(g, q, pl.x, pl.w, pl.y, (t, w, d) => {
-    t.fillStyle = '#857d71';
-    t.fillRect(0, 0, w, d);
-    const rr = seeded(seed + 1);
-    let x = 0;
-    while (x < w) {
-      const bw = Math.min(w - x, 60 + rr() * 50);
-      t.fillStyle = tint('#8a8276', rr() * 0.12);
-      t.fillRect(x + 0.6, 0.6, bw - 1.2, d - 1.2);
-      // Weathering: a darker band at the back, scuffs where feet go.
-      t.fillStyle = 'rgba(30,26,22,.22)';
-      t.fillRect(x + 0.6, 0.6, bw - 1.2, 5);
-      x += bw;
-    }
-    t.fillStyle = 'rgba(255,244,220,.1)';
-    t.fillRect(0, d - 5, w, 4);
-    t.fillStyle = 'rgba(40,34,28,.12)';
-    for (let i = 0; i < 30; i++) t.fillRect(rr() * w, d / 2 - 6 + rr() * 12, 3 + rr() * 6, 1);
-  });
-}
-
 function beamBlock(g, q, pl, seed) {
   const r = seeded(seed);
   const inner = pl.x + pl.w < VX ? 'r' : 'l';
-  block(g, q, { x0: pl.x, x1: pl.x + pl.w, y0: pl.y, y1: pl.y + 22, zf: -DZ, zb: DZ }, (t, w, h, S) => {
+  block(g, q, { x0: pl.x, x1: pl.x + pl.w, y0: pl.y, y1: pl.y + 22, zf: -DZ, zb: DZ, rough: 1.8, seed }, (t, w, h, S) => {
     oak(t, w, h, r, { checks: 1.6, char: (x) => (inner === 'r' ? clamp01((x - (w - S - 60)) / 120) * 0.55 : clamp01((S + 60 - x) / 120) * 0.55) });
     // Iron straps where the posts meet it.
     for (const px of [S + 7, S + w - 2 * S - 18]) {
@@ -724,8 +1103,8 @@ function deckBlock(g, q, pl, seed) {
   // The stone pier under it, set back a little under the fascia.
   const px0 = toR ? pl.x + 16 : pl.x + 22;
   const px1 = toR ? pl.x + pl.w - 22 : pl.x + pl.w - 16;
-  block(g, q, { x0: px0, x1: px1, y0: pl.y + 16, y1: FOOT, zf: -10, zb: DZ - 2 }, (t, w, h, S) =>
-    ashlar(t, w, h, r, { soot: (x) => clamp01(1 - Math.abs(px0 - S + x - inner) / 120) * 0.9 }),
+  block(g, q, { x0: px0, x1: px1, y0: pl.y + 16, y1: FOOT, zf: -10, zb: DZ - 2, rough: 3, seed }, (t, w, h, S) =>
+    ashlar(t, w, h, r, { scale: 1.4, palette: STONE_NEAR, lit: 0.22, round: 1.4, glow: { at: COALS - pl.y - 16 + 6, reach: 70 }, soot: (x) => clamp01(1 - Math.abs(px0 - S + x - inner) / 120) * 0.9 }),
   );
   // Joist ends out of the pier's inner face, burnt short.
   for (let i = 0; i < 3; i++) {
@@ -761,7 +1140,7 @@ function deckBlock(g, q, pl, seed) {
   }
   // The fascia: the deck's edge beam, the boards' ends over it.
   const char = burnFrom(toR ? 'r' : 'l', 46, seeded(seed + 3), pl.w);
-  block(g, q, { x0: pl.x, x1: pl.x + pl.w, y0: pl.y, y1: pl.y + 16, zf: -DZ, zb: DZ }, (t, w, h, S) => {
+  block(g, q, { x0: pl.x, x1: pl.x + pl.w, y0: pl.y, y1: pl.y + 16, zf: -DZ, zb: DZ, rough: 1.6, seed: seed + 5 }, (t, w, h, S) => {
     oak(t, w, h, r, { checks: 1.2, char: (x) => char(x - S) * 1.1 });
     // The boards' ends along the top.
     t.fillStyle = 'rgba(30,22,15,.5)';
@@ -773,7 +1152,7 @@ function deckBlock(g, q, pl, seed) {
 // A square post from the beam's underside down to the floor under it.
 function post(g, q, x, yTop, yBot, z, wide, seed) {
   const r = seeded(seed);
-  block(g, q, { x0: x, x1: x + wide, y0: yTop, y1: yBot, zf: z - 5, zb: z + 5 }, (t, w, h) => {
+  block(g, q, { x0: x, x1: x + wide, y0: yTop, y1: yBot, zf: z - 5, zb: z + 5, rough: 1, seed }, (t, w, h) => {
     t.save();
     t.translate(w, 0);
     t.rotate(Math.PI / 2);
@@ -942,20 +1321,860 @@ function drapes(g) {
 
 // ---------- The bake ----------
 
+// A long cloth banner hanging from a rod pinned into the wall at both ends: deep oxblood (Dec 14: was plum; no purple but VI) with a gold border and Tether's spool,
+// sagging folds shaded across it, its hem torn to rags and one corner burnt.
+function banner(g, x0, x1, top, bot, seed) {
+  const r = seeded(seed);
+  const w = x1 - x0;
+  const hem = [];
+  for (let x = x0; x <= x1 + 0.1; x += w / 9) hem.push([x, bot - (x === x0 ? 0 : r() * 44) - (x > x0 + w * 0.7 ? 30 : 0)]);
+  const shape = () => {
+    g.beginPath();
+    g.moveTo(x0 + 2, top + 8);
+    g.lineTo(x1 - 2, top + 8);
+    for (let i = hem.length - 1; i >= 0; i--) {
+      const [hx, hy] = hem[i];
+      g.lineTo(hx, hy);
+      if (i) g.lineTo(hx - w / 18, hy - 10 - r() * 16);
+    }
+    g.closePath();
+  };
+  g.save();
+  shape();
+  g.fillStyle = vgrad(g, top, bot, [[0, '#5c2622'], [0.6, '#4a1d1a'], [1, '#2c1210']]);
+  g.fill();
+  g.clip();
+  // Folds: vertical light and dark bands that wander, never ruled.
+  for (let i = 0; i < 5; i++) {
+    const fx = x0 + w * (0.1 + i * 0.2) + (r() - 0.5) * 8;
+    const fold = g.createLinearGradient(fx - 10, 0, fx + 10, 0);
+    fold.addColorStop(0, 'rgba(0,0,0,0)');
+    fold.addColorStop(0.5, i % 2 ? 'rgba(0,0,0,.3)' : 'rgba(236,190,150,.12)');
+    fold.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fold;
+    g.beginPath();
+    g.moveTo(fx - 10, top);
+    g.quadraticCurveTo(fx + 6, (top + bot) / 2, fx - 6, bot);
+    g.lineTo(fx + 14, bot);
+    g.quadraticCurveTo(fx + 18, (top + bot) / 2, fx + 10, top);
+    g.fill();
+  }
+  // Gold border and Tether's spool, a little faded.
+  g.strokeStyle = 'rgba(214,170,80,.75)';
+  g.lineWidth = 3;
+  g.strokeRect(x0 + 7, top + 14, w - 14, bot - top);
+  const cx = (x0 + x1) / 2;
+  const cy = top + 92;
+  g.fillStyle = 'rgba(214,170,80,.8)';
+  g.beginPath();
+  g.ellipse(cx, cy, 20, 26, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = '#4a1d1a';
+  g.fillRect(cx - 13, cy - 14, 26, 28);
+  g.strokeStyle = 'rgba(214,170,80,.8)';
+  g.lineWidth = 1.6;
+  for (let k = -10; k <= 10; k += 4) {
+    g.beginPath();
+    g.moveTo(cx - 13, cy + k);
+    g.lineTo(cx + 13, cy + k + 2);
+    g.stroke();
+  }
+  // Burnt corner: charred brown into black.
+  const burn = g.createRadialGradient(x1, bot - 20, 0, x1, bot - 20, 46);
+  burn.addColorStop(0, 'rgba(10,6,4,.95)');
+  burn.addColorStop(0.6, 'rgba(60,30,12,.6)');
+  burn.addColorStop(1, 'rgba(60,30,12,0)');
+  g.fillStyle = burn;
+  g.fillRect(x1 - 50, bot - 70, 60, 80);
+  g.restore();
+  shape();
+  g.strokeStyle = '#140c0a';
+  g.lineWidth = 1.6;
+  g.stroke();
+  // A few threads hanging from the rags.
+  g.strokeStyle = 'rgba(122,72,54,.7)';
+  g.lineWidth = 0.9;
+  for (const [hx, hy] of hem.slice(1, -1)) {
+    g.beginPath();
+    g.moveTo(hx, hy);
+    g.lineTo(hx + (r() - 0.5) * 6, hy + 6 + r() * 12);
+    g.stroke();
+  }
+  // The rod and its two wall pins.
+  g.fillStyle = '#2a2622';
+  g.fillRect(x0 - 10, top, w + 20, 7);
+  g.fillStyle = 'rgba(200,210,236,.3)';
+  g.fillRect(x0 - 10, top, w + 20, 1.5);
+  for (const px of [x0 - 6, x1 + 6]) {
+    g.fillStyle = '#1a1714';
+    g.beginPath();
+    g.arc(px, top + 3.5, 5, 0, TAU);
+    g.fill();
+  }
+}
+
+// An iron wall sconce: a plate bolted to the stone, a curled arm, a dish with a candle stub and its wax run down.
+function sconce(g, x, y) {
+  g.fillStyle = '#211e1c';
+  g.fillRect(x - 8, y - 6, 16, 40);
+  g.fillStyle = '#0e0c0b';
+  for (const by of [y, y + 26]) {
+    g.beginPath();
+    g.arc(x, by, 2.2, 0, TAU);
+    g.fill();
+  }
+  g.strokeStyle = '#211e1c';
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(x, y + 30);
+  g.quadraticCurveTo(x + 30, y + 34, x + 30, y + 8);
+  g.stroke();
+  g.fillStyle = '#2a2622';
+  g.beginPath();
+  g.ellipse(x + 30, y + 6, 13, 4, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = '#d9cfb4';
+  g.fillRect(x + 25, y - 16, 10, 20);
+  g.fillStyle = 'rgba(80,60,40,.35)';
+  g.fillRect(x + 31, y - 16, 4, 20);
+  g.fillStyle = '#e8dfc4';
+  g.beginPath();
+  g.moveTo(x + 25, y - 2);
+  g.quadraticCurveTo(x + 22, y + 8, x + 24, y + 14);
+  g.lineTo(x + 27, y + 3);
+  g.fill();
+  // Warmth on the stone round it (the flame itself moves, so it's drawn live).
+  glow(g, '255,190,110', x + 30, y - 24, 150, 0.32);
+}
+
+// Ivy along a path of points: a dark stem wandering between them, leaves off it on short stalks, each leaf a few shades of green,
+// lit blue-white by the moon on its upper edge.
+function ivy(g, path, seed, leaves) {
+  const r = seeded(seed);
+  const pts = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ax, ay] = path[i];
+    const [bx, by] = path[i + 1];
+    for (let u = 0; u < 1; u += 0.05) pts.push([mix(ax, bx, u) + Math.sin(u * 9 + i) * 8, mix(ay, by, u)]);
+  }
+  pts.push(path[path.length - 1]);
+  g.strokeStyle = '#1f2a1a';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(...pts[0]);
+  for (const p of pts) g.lineTo(...p);
+  g.stroke();
+  const greens = ['#2f5a34', '#3d6b3a', '#4a7a40', '#2a4a30', '#58864a'];
+  for (let i = 0; i < leaves; i++) {
+    const [px, py] = pts[Math.floor(r() * pts.length)];
+    const a = r() * TAU;
+    const d = 5 + r() * 12;
+    const lx = px + Math.cos(a) * d;
+    const ly = py + Math.sin(a) * d;
+    const s2 = 6 + r() * 6;
+    g.strokeStyle = '#24321e';
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(px, py);
+    g.lineTo(lx, ly);
+    g.stroke();
+    g.save();
+    g.translate(lx, ly);
+    g.rotate(a + Math.PI / 2 + (r() - 0.5));
+    g.fillStyle = greens[Math.floor(r() * greens.length)];
+    g.beginPath();
+    g.moveTo(0, -s2);
+    g.quadraticCurveTo(s2 * 1.1, -s2 * 0.2, 0, s2);
+    g.quadraticCurveTo(-s2 * 1.1, -s2 * 0.2, 0, -s2);
+    g.fill();
+    g.strokeStyle = 'rgba(10,16,8,.7)';
+    g.lineWidth = 0.6;
+    g.stroke();
+    g.fillStyle = 'rgba(190,220,240,.22)';
+    g.fillRect(-s2 * 0.5, -s2 * 0.7, s2 * 0.5, 0.9);
+    g.restore();
+  }
+}
+
+// The coals light everything from below, so each floor throws its shadow up the wall behind it, widening and fading as it climbs.
+function coalShadows(g) {
+  const L = [VX, COALS + 60];
+  const up = (x, y, k) => [L[0] + (x - L[0]) * k, L[1] + (y - L[1]) * k];
+  for (const pl of [BEAM_L, BEAM_R, SILL_L, SILL_R, HEAD]) {
+    for (let i = 0; i < 6; i++) {
+      const k = 1.08 + i * 0.1;
+      const a = up(pl.x, pl.y + 10, 1.0);
+      const b = up(pl.x + pl.w, pl.y + 10, 1.0);
+      const c = up(pl.x + pl.w, pl.y + 10, k);
+      const d = up(pl.x, pl.y + 10, k);
+      g.fillStyle = `rgba(8,10,22,${0.2 - i * 0.025})`;
+      g.beginPath();
+      g.moveTo(...a);
+      g.lineTo(...b);
+      g.lineTo(...c);
+      g.lineTo(...d);
+      g.closePath();
+      g.fill();
+    }
+  }
+}
+
+// ---------- Round three: the right side made of other things (g10, Dec 14: "make the one into a crate, the other something",
+// asymmetric, not the same pair side by side) ----------
+
+// A heap of fallen stone, built back to front in layers: big rounded blocks, lit up on their top-left, turning away into shade,
+// inked, warmer and brighter toward the coals. `hump(x)` 0 to 1 shapes the heap's top between `yTop` and FOOT.
+function rubble(g, x0, x1, yTop, seed, hump = () => 1) {
+  const r = seeded(seed);
+  for (const z of [DZ + 4, DZ - 6, -2, -DZ + 2]) {
+    onPlane(g, VX, z, () => {
+      const front = z < 0;
+      for (let row = 0; row < 9; row++) {
+        let x = x0 - r() * 20;
+        while (x < x1) {
+          const rad = (front ? 9 : 13) + r() * (front ? 14 : 18);
+          const cx = x + rad;
+          const u = clamp01((cx - x0) / (x1 - x0));
+          const top = mix(FOOT, yTop, hump(u));
+          const cy = FOOT - row * (rad * 1.1) - r() * 6;
+          x += rad * (1.3 + r() * 0.6);
+          if (cy - rad * 0.7 < top || cx > x1) continue;
+          stone(g, cx, cy, rad, r);
+        }
+      }
+    });
+  }
+}
+// One rounded stone: an irregular outline, a lit top-left shoulder, its foot in shade, an ink edge, the coals' heat low down.
+function stone(g, cx, cy, rad, r, pal = STONE_NEAR) {
+  // Dec 14 (g10: "all those circular kinda rocks are bad looking"): no blobs. Each stone is a broken block: a wide, low
+  // box with one or two corners sheared off at an angle, straight fractured edges meeting at hard corners, and three planes
+  // painted flat like Ken's Rise's rock: a lit top, a mid front face, a dark side turning away. Fracture lines, chips.
+  const w = rad * (1.25 + r() * 0.55);
+  const h = rad * (0.62 + r() * 0.38);
+  const tilt = (r() - 0.5) * 0.35;
+  const x0 = cx - w / 2;
+  const x1 = cx + w / 2;
+  const y0 = cy - h / 2;
+  const y1 = cy + h / 2;
+  const jt = () => (r() - 0.5) * rad * 0.18;
+  // Corners clockwise from top-left; shear one or two of them off.
+  const cut = [r() < 0.6, r() < 0.45, r() < 0.2, r() < 0.3];
+  const cs = () => rad * (0.25 + r() * 0.35);
+  const pts = [];
+  const tl = [x0 + jt(), y0 + jt() + tilt * w * 0.5];
+  const tr = [x1 + jt(), y0 + jt() - tilt * w * 0.5];
+  const br = [x1 + jt(), y1 + jt() * 0.4];
+  const bl = [x0 + jt(), y1 + jt() * 0.4];
+  const corner = (c, prev, next, k) => {
+    if (!cut[k]) return pts.push(c);
+    const a = cs();
+    const b = cs();
+    const dp = Math.hypot(prev[0] - c[0], prev[1] - c[1]);
+    const dn = Math.hypot(next[0] - c[0], next[1] - c[1]);
+    pts.push([c[0] + ((prev[0] - c[0]) * a) / dp, c[1] + ((prev[1] - c[1]) * a) / dp]);
+    pts.push([c[0] + ((next[0] - c[0]) * b) / dn, c[1] + ((next[1] - c[1]) * b) / dn]);
+  };
+  corner(tl, bl, tr, 0);
+  // A step knocked out of the top edge on bigger stones.
+  if (rad > 18 && r() < 0.5) {
+    const sx = mix(tl[0], tr[0], 0.35 + r() * 0.3);
+    const sy = mix(tl[1], tr[1], 0.5);
+    pts.push([sx, sy], [sx + rad * 0.12, sy + rad * 0.14]);
+  }
+  corner(tr, tl, br, 1);
+  corner(br, tr, bl, 2);
+  corner(bl, br, tl, 3);
+  const shape = () => {
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts.slice(1)) g.lineTo(p[0], p[1]);
+    g.closePath();
+  };
+  const heat = clamp01((cy - (COALS - 90)) / 90);
+  const tone = pal[Math.floor(r() * pal.length)];
+  // Its shadow on what it sits on: a flat dark wedge to the lower right, not a round pool.
+  g.fillStyle = 'rgba(6,5,6,.35)';
+  g.beginPath();
+  g.moveTo(bl[0] + w * 0.2, bl[1] - 1);
+  g.lineTo(br[0] + rad * 0.3, br[1] - 2);
+  g.lineTo(br[0] + rad * 0.12, br[1] + rad * 0.14);
+  g.lineTo(bl[0] + w * 0.25, bl[1] + rad * 0.1);
+  g.closePath();
+  g.fill();
+  shape();
+  g.fillStyle = tint(tone, 0.08 + r() * 0.08);
+  g.fill();
+  g.save();
+  shape();
+  g.clip();
+  // The three planes. The top plane's lower edge and the side plane's inner edge are straight cuts at an angle.
+  const ty = y0 + h * (0.28 + r() * 0.16);
+  const sx = x1 - w * (0.18 + r() * 0.14);
+  g.fillStyle = tint(tone, -0.16, [255, 238, 210]);
+  g.beginPath();
+  g.moveTo(x0 - rad, y0 - rad);
+  g.lineTo(x1 + rad, y0 - rad);
+  g.lineTo(sx + rad * 0.1, ty - h * 0.08 + tilt * 4);
+  g.lineTo(x0 - rad, ty + h * 0.06);
+  g.closePath();
+  g.fill();
+  g.fillStyle = tint(tone, 0.42);
+  g.beginPath();
+  g.moveTo(sx + rad * 0.1, ty - h * 0.08 + tilt * 4);
+  g.lineTo(x1 + rad, y0 - rad);
+  g.lineTo(x1 + rad, y1 + rad);
+  g.lineTo(sx - rad * 0.08, y1 + rad);
+  g.closePath();
+  g.fill();
+  // Soft fall-off down the front face into the stone's foot.
+  g.fillStyle = vgrad(g, ty, y1 + 2, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.28)']]);
+  g.fillRect(x0 - 2, ty, w + 4, y1 - ty + 4);
+  // Fractures: straight runs with one kink, a hair of light on their upper lip.
+  for (let i = 0, n = rad > 14 ? 1 + Math.floor(r() * 2) : r() < 0.4 ? 1 : 0; i < n; i++) {
+    const fx = x0 + w * (0.15 + r() * 0.6);
+    const fy = ty + (y1 - ty) * r() * 0.3;
+    const kx = fx + (r() - 0.5) * rad * 0.5;
+    const ky = fy + (y1 - fy) * (0.4 + r() * 0.3);
+    const ex = kx + (r() - 0.5) * rad * 0.4;
+    g.strokeStyle = 'rgba(14,11,9,.75)';
+    g.lineWidth = Math.max(0.8, rad * 0.05);
+    g.beginPath();
+    g.moveTo(fx, fy);
+    g.lineTo(kx, ky);
+    g.lineTo(ex, y1 + 2);
+    g.stroke();
+    g.strokeStyle = 'rgba(255,238,210,.18)';
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.moveTo(fx - 1, fy - 0.8);
+    g.lineTo(kx - 1, ky - 0.8);
+    g.stroke();
+  }
+  // Pits and a lichen fleck.
+  for (let i = 0; i < 3; i++) {
+    g.fillStyle = r() < 0.75 ? 'rgba(18,14,12,.4)' : 'rgba(130,150,100,.35)';
+    g.fillRect(x0 + r() * w, ty + r() * (y1 - ty), 1 + r() * rad * 0.08, 1 + r() * 1.2);
+  }
+  if (heat > 0) {
+    g.fillStyle = vgrad(g, cy - rad, cy + rad, [[0, 'rgba(255,120,40,0)'], [1, `rgba(255,120,40,${0.45 * heat})`]]);
+    g.fillRect(cx - w, cy - rad, w * 2, rad * 2);
+  }
+  g.restore();
+  shape();
+  g.strokeStyle = 'rgba(12,10,8,.9)';
+  g.lineWidth = Math.max(1, rad * 0.05);
+  g.lineJoin = 'miter';
+  g.stroke();
+}
+
+// A crate: a boarded box with its frame boards, a diagonal brace, nails, and Tether's spool painted on the side; rough-edged.
+function crate(g, q, x0, x1, y0, y1, zf, zb, seed, o = {}) {
+  const r = seeded(seed);
+  const base = o.base ?? '#8a6238';
+  block(g, q, { x0, x1, y0, y1, zf, zb, rough: 1.6, seed }, (t, w, h, S) => {
+    t.fillStyle = '#20160e';
+    t.fillRect(0, 0, w, h);
+    // The boards, each its own shade, grain along it.
+    const n = Math.max(3, Math.round(h / 13));
+    for (let i = 0; i < n; i++) {
+      const by = (i * h) / n;
+      const bh = h / n - 1;
+      t.fillStyle = tint(base, r() * 0.2 - 0.05);
+      t.fillRect(0, by + 0.5, w, bh);
+      t.fillStyle = 'rgba(255,226,170,.12)';
+      t.fillRect(0, by + 0.5, w, 1);
+      t.strokeStyle = 'rgba(50,32,16,.35)';
+      t.lineWidth = 0.6;
+      for (let k = 0; k < 3; k++) {
+        t.beginPath();
+        const gy = by + 2 + r() * (bh - 4);
+        t.moveTo(0, gy);
+        t.bezierCurveTo(w * 0.3, gy + (r() - 0.5) * 3, w * 0.6, gy + (r() - 0.5) * 3, w, gy + (r() - 0.5) * 2);
+        t.stroke();
+      }
+    }
+    // The frame: boards round each face, darker, lit on top, and the brace corner to corner.
+    for (const [fx, fw] of [[0, S], [S, w - 2 * S]]) {
+      if (fw <= 0) continue;
+      const fb = 7;
+      t.fillStyle = tint(base, 0.28);
+      t.fillRect(fx, 0, fw, fb);
+      t.fillRect(fx, h - fb, fw, fb);
+      t.fillRect(fx, 0, fb, h);
+      t.fillRect(fx + fw - fb, 0, fb, h);
+      t.save();
+      t.beginPath();
+      t.rect(fx + fb, fb, fw - 2 * fb, h - 2 * fb);
+      t.clip();
+      t.strokeStyle = tint(base, 0.3);
+      t.lineWidth = 7;
+      t.beginPath();
+      t.moveTo(fx + fb, h - fb);
+      t.lineTo(fx + fw - fb, fb);
+      t.stroke();
+      t.restore();
+      t.fillStyle = 'rgba(255,226,170,.16)';
+      t.fillRect(fx, 0, fw, 1.2);
+      t.fillStyle = 'rgba(0,0,0,.3)';
+      t.fillRect(fx, h - 2, fw, 2);
+      t.fillStyle = '#1c1612';
+      for (const [nx, ny] of [[fx + 3, 3], [fx + fw - 5, 3], [fx + 3, h - 5], [fx + fw - 5, h - 5]]) t.fillRect(nx, ny, 1.6, 1.6);
+    }
+    // Round eleven: crates that have been used: knots in the boards, one board split with dark showing through, scuffed pale
+    // corners, a soot kiss, and on the plain one a paper shipping tag tacked on, its corner curling.
+    for (let i = 0; i < 4; i++) {
+      const kx = S + r() * (w - 2 * S);
+      const ky = 10 + r() * (h - 20);
+      t.fillStyle = 'rgba(48,30,14,.55)';
+      t.beginPath();
+      t.ellipse(kx, ky, 2.6 + r() * 2, 1.6 + r(), 0, 0, TAU);
+      t.fill();
+      t.strokeStyle = 'rgba(48,30,14,.3)';
+      t.lineWidth = 0.6;
+      t.beginPath();
+      t.ellipse(kx, ky, 6 + r() * 3, 3 + r(), 0, 0, TAU);
+      t.stroke();
+    }
+    {
+      const cy = 9 + r() * (h - 24);
+      const cx0 = S + 10 + r() * (w - 2 * S) * 0.3;
+      t.strokeStyle = '#140d07';
+      t.lineWidth = 1.6;
+      t.beginPath();
+      t.moveTo(cx0, cy);
+      for (let x = cx0; x < cx0 + 34; x += 6) t.lineTo(x, cy + (r() - 0.5) * 2.4);
+      t.stroke();
+    }
+    t.fillStyle = 'rgba(230,206,160,.16)';
+    for (const [cx, cy] of [[S + 2, 2], [w - S - 10, 2], [S + 2, h - 10]]) t.fillRect(cx, cy, 8 + r() * 4, 7);
+    const soot = t.createRadialGradient(w - S - 6, h, 0, w - S - 6, h, h * 0.8);
+    soot.addColorStop(0, 'rgba(14,9,6,.45)');
+    soot.addColorStop(1, 'rgba(14,9,6,0)');
+    t.fillStyle = soot;
+    t.fillRect(0, 0, w, h);
+    if (!o.mark) {
+      const tx = S + (w - 2 * S) * 0.26;
+      const ty = h * 0.3;
+      t.save();
+      t.translate(tx, ty);
+      t.rotate(-0.08);
+      t.fillStyle = '#c9b98e';
+      t.beginPath();
+      t.moveTo(0, 0);
+      t.lineTo(30, 0);
+      t.lineTo(30, 17);
+      t.quadraticCurveTo(26, 22, 22, 20);
+      t.lineTo(0, 20);
+      t.closePath();
+      t.fill();
+      t.fillStyle = 'rgba(90,70,40,.35)';
+      t.fillRect(0, 14, 30, 6);
+      t.strokeStyle = 'rgba(60,40,20,.7)';
+      t.lineWidth = 0.9;
+      for (const ly of [6, 10, 14]) {
+        t.beginPath();
+        t.moveTo(4, ly);
+        t.lineTo(26 - (ly === 14 ? 8 : 0), ly);
+        t.stroke();
+      }
+      t.fillStyle = '#1c1612';
+      t.fillRect(13.5, 1.5, 2, 2);
+      t.restore();
+    }
+    // The mark: a spool and a thread, Tether's, painted quick and worn.
+    if (o.mark) {
+      const mx = S + (w - 2 * S) * 0.62;
+      const my = h * 0.52;
+      t.strokeStyle = 'rgba(232,226,206,.5)';
+      t.lineWidth = 2;
+      t.beginPath();
+      t.ellipse(mx, my, 7, 9, 0, 0, TAU);
+      t.moveTo(mx - 9, my - 9);
+      t.lineTo(mx + 9, my - 9);
+      t.moveTo(mx - 9, my + 9);
+      t.lineTo(mx + 9, my + 9);
+      t.moveTo(mx + 7, my);
+      t.quadraticCurveTo(mx + 18, my + 6, mx + 22, my - 4);
+      t.stroke();
+    }
+    // Shade low down and the coals' warmth on its underside.
+    t.fillStyle = vgrad(t, h * 0.5, h, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.35)']]);
+    t.fillRect(0, h * 0.5, w, h * 0.5);
+  });
+  top(g, q, x0, x1 - x0, y0, (t, w, d) => {
+    t.fillStyle = '#20160e';
+    t.fillRect(0, 0, w, d);
+    let x = 0;
+    while (x < w) {
+      const bw = 12 + r() * 8;
+      t.fillStyle = tint(o.lid ?? '#a07648', r() * 0.18);
+      t.fillRect(x + 0.6, 0.5, Math.min(bw, w - x) - 1.2, d - 1);
+      t.fillStyle = 'rgba(60,40,20,.3)';
+      t.fillRect(x + 3, 1, 0.6, d - 2);
+      x += bw;
+    }
+    t.fillStyle = tint(o.lid ?? '#a07648', 0.3);
+    t.fillRect(0, 0, w, 3);
+    t.fillRect(0, d - 3, w, 3);
+    t.fillStyle = 'rgba(255,236,200,.14)';
+    t.fillRect(0, d - 3, w, 1);
+  }, (zb - zf) / 2);
+}
+
+// A barrel stood on end: staves bellied out, iron hoops, lit on its left, the coals warm on its foot.
+function barrel(g, x, yTop, yBot, z, rad, seed) {
+  const r = seeded(seed);
+  onPlane(g, VX, z, () => {
+    const h = yBot - yTop;
+    const body = () => {
+      g.beginPath();
+      g.moveTo(x - rad * 0.86, yTop);
+      g.quadraticCurveTo(x - rad * 1.08, yTop + h / 2, x - rad * 0.86, yBot);
+      g.lineTo(x + rad * 0.86, yBot);
+      g.quadraticCurveTo(x + rad * 1.08, yTop + h / 2, x + rad * 0.86, yTop);
+      g.closePath();
+    };
+    body();
+    const f = g.createLinearGradient(x - rad, 0, x + rad, 0);
+    f.addColorStop(0, '#6a4626');
+    f.addColorStop(0.3, '#a8784a');
+    f.addColorStop(0.55, '#7a5230');
+    f.addColorStop(1, '#2e1e10');
+    g.fillStyle = f;
+    g.fill();
+    g.save();
+    body();
+    g.clip();
+    // Staves.
+    g.strokeStyle = 'rgba(30,20,10,.55)';
+    g.lineWidth = 0.9;
+    for (let i = -3; i <= 3; i++) {
+      const sx = x + i * rad * 0.27;
+      g.beginPath();
+      g.moveTo(sx * 0.98 + x * 0.02, yTop);
+      g.quadraticCurveTo(x + (sx - x) * 1.2, yTop + h / 2, sx * 0.98 + x * 0.02, yBot);
+      g.stroke();
+    }
+    // Hoops.
+    for (const u of [0.12, 0.3, 0.7, 0.88]) {
+      const hy = yTop + h * u;
+      g.fillStyle = '#26211d';
+      g.fillRect(x - rad * 1.2, hy - 2, rad * 2.4, 4);
+      g.fillStyle = 'rgba(255,230,190,.22)';
+      g.fillRect(x - rad * 0.7, hy - 2, rad * 0.5, 1);
+    }
+    g.fillStyle = vgrad(g, yBot - h * 0.5, yBot, [[0, 'rgba(255,120,40,0)'], [1, 'rgba(255,120,40,.4)']]);
+    g.fillRect(x - rad * 1.2, yBot - h * 0.5, rad * 2.4, h * 0.5);
+    g.restore();
+    body();
+    g.strokeStyle = 'rgba(12,9,7,.85)';
+    g.lineWidth = 1.1;
+    g.stroke();
+    // Its top: the head, seen from just above.
+    g.fillStyle = '#5a3c20';
+    g.beginPath();
+    g.ellipse(x, yTop, rad * 0.86, rad * 0.22, 0, 0, TAU);
+    g.fill();
+    g.stroke();
+    if (r() < 2) {
+      g.fillStyle = 'rgba(255,236,200,.15)';
+      g.beginPath();
+      g.ellipse(x - rad * 0.2, yTop - 1, rad * 0.5, rad * 0.1, 0, 0, TAU);
+      g.fill();
+    }
+  });
+}
+
+// The right sill: Tether's stores. Two crates of silk side by side at the sill's height (one taller, set forward), a small one and a
+// barrel stood in front on the heap of fallen stone they're piled on.
+function storesSill(g, q, pl) {
+  rubble(g, pl.x - 14, pl.x + pl.w + 20, pl.y + 46, 601, (u) => 0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.2)));
+  // Under the crates: a timber pallet on the heap, so they sit on something.
+  block(g, q, { x0: pl.x + 2, x1: pl.x + pl.w - 4, y0: pl.y + 72, y1: pl.y + 84, zf: -DZ + 2, zb: DZ, rough: 1.4, seed: 611 }, (t, w, h) =>
+    oak(t, w, h, seeded(612), { base: '#4a3220', checks: 1 }),
+  );
+  crate(g, q, pl.x + 4, pl.x + 96, pl.y, pl.y + 72, -DZ + 3, DZ, 621, { mark: true });
+  crate(g, q, pl.x + 96, pl.x + pl.w - 2, pl.y, pl.y + 72, -DZ, DZ - 2, 627, { base: '#7c5632', lid: '#946a40' });
+  // A rope round the right crate, knotted on its front.
+  const [ax, ay] = P(pl.x + 150, pl.y + 1, -DZ);
+  const [bx, by] = P(pl.x + 150, pl.y + 72, -DZ);
+  g.strokeStyle = '#b89c6a';
+  g.lineWidth = 2.2;
+  g.beginPath();
+  g.moveTo(ax, ay);
+  g.bezierCurveTo(ax + 3, ay + 20, bx - 3, by - 30, bx, by);
+  g.stroke();
+  g.strokeStyle = 'rgba(60,44,24,.6)';
+  g.lineWidth = 0.8;
+  g.setLineDash([2, 2]);
+  g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = '#a88c5c';
+  g.beginPath();
+  g.ellipse(ax + 1, ay + 26, 4, 3, 0.4, 0, TAU);
+  g.fill();
+  // In front, down on the heap: a small crate askew and a barrel.
+  g.save();
+  const [cx, cy] = P(pl.x + 40, pl.y + 112, -DZ - 6);
+  g.translate(cx, cy);
+  g.rotate(-0.12);
+  g.translate(-cx, -cy);
+  crate(g, q, pl.x + 14, pl.x + 66, pl.y + 92, pl.y + 132, -DZ - 12, -DZ + 8, 631, { base: '#6e4a2a' });
+  g.restore();
+  barrel(g, pl.x + 170, pl.y + 96, pl.y + 150, -DZ - 8, 19, 641);
+}
+
+// The right deck: an old iron-strapped door laid flat as a landing, one end on a barrel, the rest on the heap of the burnt floor.
+function doorLanding(g, q, pl, seed) {
+  const r = seeded(seed);
+  rubble(g, pl.x + 40, pl.x + pl.w + 10, pl.y + 22, seed + 1, (u) => 0.85 - 0.25 * u);
+  barrel(g, pl.x + 34, pl.y + 14, COALS + 6, 0, 22, seed + 2);
+  // The door's thickness: two layers of boards, the iron straps' ends wrapped round it, scorched at the shaft end.
+  const char = burnFrom('l', 40, seeded(seed + 3), pl.w);
+  block(g, q, { x0: pl.x, x1: pl.x + pl.w, y0: pl.y, y1: pl.y + 13, zf: -DZ, zb: DZ, rough: 1.4, seed: seed + 4 }, (t, w, h, S) => {
+    oak(t, w, h, r, { base: '#6a4a2c', checks: 1.4, char: (x) => char(x - S) });
+    t.fillStyle = 'rgba(20,14,9,.6)';
+    t.fillRect(0, h / 2, w, 1);
+    for (const u of [0.18, 0.5, 0.82]) {
+      const sx = S + (w - 2 * S) * u;
+      t.fillStyle = '#2a2623';
+      t.fillRect(sx - 7, 0, 14, h);
+      t.fillStyle = 'rgba(255,236,200,.2)';
+      t.fillRect(sx - 7, 0, 14, 1);
+      t.fillStyle = 'rgba(120,56,24,.35)';
+      t.fillRect(sx - 6, h - 3, 12, 3);
+    }
+  });
+  top(g, q, pl.x, pl.w, pl.y, (t, w, d) => {
+    // Its planks run its length; three straps across with their studs; the ring handle; a scorched end.
+    t.fillStyle = '#24180f';
+    t.fillRect(0, 0, w, d);
+    const n = 4;
+    for (let i = 0; i < n; i++) {
+      const by = (i * d) / n;
+      t.fillStyle = tint('#9c7046', r() * 0.16);
+      t.fillRect(0, by + 0.5, w, d / n - 1);
+      t.strokeStyle = 'rgba(60,40,20,.35)';
+      t.lineWidth = 0.5;
+      t.beginPath();
+      t.moveTo(0, by + 3);
+      t.bezierCurveTo(w * 0.3, by + 2, w * 0.7, by + 5, w, by + 3);
+      t.stroke();
+    }
+    for (const u of [0.18, 0.5, 0.82]) {
+      const sx = w * u;
+      t.fillStyle = '#2e2a26';
+      t.fillRect(sx - 7, 0, 14, d);
+      t.fillStyle = 'rgba(255,236,200,.18)';
+      t.fillRect(sx - 7, 0, 1.4, d);
+      t.fillStyle = '#18140f';
+      for (let k = 0; k < 4; k++) {
+        t.beginPath();
+        t.arc(sx, 4 + (k * (d - 8)) / 3, 1.5, 0, TAU);
+        t.fill();
+      }
+      t.fillStyle = 'rgba(110,50,22,.3)';
+      t.fillRect(sx + 7, d * 0.3, 5, d * 0.5);
+    }
+    t.strokeStyle = '#1c1814';
+    t.lineWidth = 2;
+    t.beginPath();
+    t.ellipse(w * 0.66, d / 2, 6, 4, 0, 0, TAU);
+    t.stroke();
+    for (let x = 0; x < w; x += 2) {
+      const k = char(x);
+      if (k <= 0) continue;
+      t.fillStyle = `rgba(20,14,10,${0.85 * k})`;
+      t.fillRect(x, 0, 2.2, d);
+    }
+  });
+}
+
+// Tether's silk wound thick round the right beam: two lumpy bundles (a big one by the winch, a smaller one by the left post), each a
+// soft mass with its strands crossing over it, shaded under, a few loose ends hanging.
+function silkWrap(g, pl) {
+  const r = seeded(951);
+  for (const [cx, wide] of [[pl.x + pl.w - 64, 64], [pl.x + 46, 30]]) {
+    const z = -DZ - 1;
+    const top = [];
+    const bot = [];
+    for (let i = 0; i <= 8; i++) {
+      const x = cx - wide / 2 + (i * wide) / 8;
+      const bulge = Math.sin((i / 8) * Math.PI);
+      top.push(P(x, pl.y - 2 - bulge * (3 + r() * 2), z));
+      bot.push(P(x, pl.y + 24 + bulge * (4 + r() * 2), z));
+    }
+    const mass = () => {
+      g.beginPath();
+      g.moveTo(...top[0]);
+      for (const p of top) g.lineTo(...p);
+      for (let i = bot.length - 1; i >= 0; i--) g.lineTo(...bot[i]);
+      g.closePath();
+    };
+    mass();
+    const f = g.createLinearGradient(0, top[4][1], 0, bot[4][1]);
+    f.addColorStop(0, 'rgba(240,236,222,.9)');
+    f.addColorStop(0.5, 'rgba(206,200,184,.85)');
+    f.addColorStop(1, 'rgba(120,114,104,.85)');
+    g.fillStyle = f;
+    g.fill();
+    g.save();
+    mass();
+    g.clip();
+    g.lineWidth = 0.6;
+    for (let k = 0; k < wide * 0.7; k++) {
+      const x0 = top[0][0] + r() * (top[8][0] - top[0][0]);
+      const lean = (r() - 0.5) * 40;
+      g.strokeStyle = r() < 0.5 ? 'rgba(255,255,248,.45)' : 'rgba(90,86,78,.35)';
+      g.beginPath();
+      g.moveTo(x0, top[4][1] - 4);
+      g.lineTo(x0 + lean, bot[4][1] + 4);
+      g.stroke();
+    }
+    g.restore();
+    mass();
+    g.strokeStyle = 'rgba(30,28,26,.6)';
+    g.lineWidth = 0.9;
+    g.stroke();
+    for (let k = 0; k < 3; k++) {
+      const p = bot[2 + k * 2];
+      g.strokeStyle = 'rgba(232,226,206,.45)';
+      g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(...p);
+      g.quadraticCurveTo(p[0] + 4, p[1] + 10, p[0] - 2 + r() * 6, p[1] + 14 + r() * 16);
+      g.stroke();
+    }
+  }
+}
+
+// The left ledge (g10, Dec 14: "rework the left ledge"): not a built block any more but the rock the tower stands on, broken up
+// through the floor: a crag of big rounded masses stacked and cracked, built back to front for its thickness, one dressed slab
+// left on top to stand on, rubble against its foot. Different in kind from the crates opposite.
+function crag(g, q, pl) {
+  const r = seeded(4711);
+  const x0 = pl.x;
+  const x1 = pl.x + pl.w;
+  // Its outline in each layer: the top straight enough to stand on, the sides bulging and stepping in as they go down.
+  const outline = (z, inset) => {
+    const rr = seeded(4721);
+    const L = [];
+    const R = [];
+    for (let y = pl.y + 8; y <= FOOT; y += 18) {
+      const u = (y - pl.y) / (FOOT - pl.y);
+      L.push([x0 + inset - 6 + Math.sin(u * 7 + 1) * 10 + rr() * 10 - u * 10, y]);
+      R.push([x1 - inset + 4 + Math.sin(u * 5 + 2) * 12 - rr() * 10 - u * 28, y]);
+    }
+    return [[x0 + inset, pl.y + 2], [x1 - inset, pl.y + 2], ...R, ...L.reverse()];
+  };
+  for (const [z, inset, dark] of [[DZ + 2, 6, 0.55], [2, 2, 0.3], [-DZ + 1, 0, 0]]) {
+    onPlane(g, VX, z, () => {
+      const pts = outline(z, inset);
+      g.save();
+      pathOf(g, pts);
+      g.fillStyle = '#231e1a';
+      g.fill();
+      g.clip();
+      // The masses: big ones first, smaller in front and in the gaps, so it reads as rock heaped and fused, never courses.
+      const bits = [];
+      for (let i = 0; i < 16; i++) bits.push([x0 + r() * pl.w, pl.y + 10 + r() * (FOOT - pl.y), 32 + r() * 30]);
+      for (let i = 0; i < 12; i++) bits.push([x0 + r() * pl.w, pl.y + 14 + r() * (FOOT - pl.y), 10 + r() * 14]);
+      bits.sort((a, b) => b[2] - a[2]);
+      for (const [cx, cy, rad] of bits) stone(g, cx, cy, rad, r, CRAG);
+      // Long cracks running down through several masses.
+      g.strokeStyle = 'rgba(10,8,7,.85)';
+      g.lineWidth = 1.6;
+      for (let k = 0; k < 1; k++) {
+        let cx = x0 + 30 + r() * (pl.w - 60);
+        let cy = pl.y + 14;
+        g.beginPath();
+        g.moveTo(cx, cy);
+        for (let i = 0; i < 9; i++) g.lineTo((cx += (r() - 0.5) * 22), (cy += 12 + r() * 16));
+        g.stroke();
+      }
+      // Its far layers in shade; the coals' heat on its foot, soot on the side that faces the shaft.
+      if (dark) {
+        g.fillStyle = `rgba(10,10,16,${dark})`;
+        g.fillRect(x0 - 40, pl.y - 10, pl.w + 80, FOOT - pl.y + 20);
+      }
+      g.fillStyle = vgrad(g, COALS - 110, COALS + 10, [[0, 'rgba(255,120,40,0)'], [1, 'rgba(255,120,40,.4)']]);
+      g.fillRect(x0 - 40, COALS - 110, pl.w + 80, FOOT - COALS + 110);
+      const sh = g.createLinearGradient(x1 - 70, 0, x1, 0);
+      sh.addColorStop(0, 'rgba(14,11,9,0)');
+      sh.addColorStop(1, 'rgba(14,11,9,.45)');
+      g.fillStyle = sh;
+      g.fillRect(x1 - 70, pl.y, 90, FOOT - pl.y);
+      // Shade under the slab on top.
+      g.fillStyle = vgrad(g, pl.y + 8, pl.y + 30, [[0, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]);
+      g.fillRect(x0 - 40, pl.y + 8, pl.w + 80, 22);
+      g.restore();
+      pathOf(g, pts);
+      g.strokeStyle = 'rgba(10,8,7,.9)';
+      g.lineWidth = 1.4;
+      g.stroke();
+    });
+  }
+  // The slab on top: one long dressed stone, broken off at the shaft end, its front edge lit by the moon, chipped.
+  block(g, q, { x0: x0 - 4, x1: x1 - 8, y0: pl.y, y1: pl.y + 11, zf: -DZ, zb: DZ, rough: 2.2, seed: 4731 }, (t, w, h) => {
+    t.fillStyle = vgrad(t, 0, h, [[0, '#a89a86'], [0.5, '#8d7f6c'], [1, '#5e5246']]);
+    t.fillRect(0, 0, w, h);
+    t.fillStyle = 'rgba(220,226,240,.25)';
+    t.fillRect(0, 0, w, 1.6);
+    const rs = seeded(4733);
+    for (let i = 0; i < 18; i++) {
+      t.fillStyle = rs() < 0.6 ? 'rgba(30,24,20,.3)' : 'rgba(255,240,214,.12)';
+      t.fillRect(rs() * w, 2 + rs() * (h - 4), 2 + rs() * 8, 1);
+    }
+  });
+  top(g, q, x0 - 4, pl.w - 4, pl.y, (t, w, d) => {
+    // Flags of different sizes, worn smooth in the middle, a big crack across one, ink in the joints.
+    t.fillStyle = '#2a241f';
+    t.fillRect(0, 0, w, d);
+    const rs = seeded(4741);
+    let x = 0;
+    while (x < w) {
+      const bw = Math.min(w - x, 40 + rs() * 70);
+      const split = rs() < 0.5 ? d * (0.3 + rs() * 0.4) : 0;
+      for (const [y0, y1] of split ? [[0, split], [split, d]] : [[0, d]]) {
+        t.fillStyle = tint('#a49682', rs() * 0.16);
+        t.beginPath();
+        t.roundRect(x + 0.8, y0 + 0.6, bw - 1.6, y1 - y0 - 1.2, 2);
+        t.fill();
+        t.fillStyle = 'rgba(255,244,220,.1)';
+        t.fillRect(x + 2, y1 - 3, bw - 4, 1.5);
+      }
+      x += bw;
+    }
+    t.strokeStyle = 'rgba(14,12,10,.7)';
+    t.lineWidth = 0.8;
+    t.beginPath();
+    t.moveTo(w * 0.42, 0);
+    t.lineTo(w * 0.47, d * 0.4);
+    t.lineTo(w * 0.44, d);
+    t.stroke();
+  });
+}
+
 export function bakeBellLoft(g, view, left, top0, wide, tall) {
   const q = g.getTransform().a;
+  SKY_AT = [g.getTransform(), left, top0, wide, tall];
   sky(g, left, top0, wide, tall);
   backWall(g, q, left, top0, wide, tall);
+  coalShadows(g);
   shaftWreck(g, q);
   // Higher floors further back: the beams and their frames first, then the sills, then the deck in front.
   beamBlock(g, q, BEAM_L, 31);
   beamBlock(g, q, BEAM_R, 37);
+  silkWrap(g, BEAM_R);
   for (const f of FRAMES) aFrame(g, f);
   drapes(g);
-  sillBlock(g, q, SILL_L, 51);
-  sillBlock(g, q, SILL_R, 57);
+  crag(g, q, SILL_L);
+  storesSill(g, q, SILL_R);
+  // Fallen stone heaped against the left sill's foot, so it isn't a box standing on nothing.
+  rubble(g, SILL_L.x - 20, DECK_L.x + 30, SILL_L.y + 50, 701, (u) => 1 - 0.45 * u);
   deckBlock(g, q, DECK_L, 71);
-  deckBlock(g, q, DECK_R, 79);
+  doorLanding(g, q, DECK_R, 79);
   // The beams' posts last, standing on the tops under them.
   frameUnder(g, q, BEAM_L, [SILL_L, DECK_L], 91);
   frameUnder(g, q, BEAM_R, [DECK_R, SILL_R], 95);
@@ -975,8 +2194,30 @@ function headSprite(q) {
   const g = c.getContext('2d');
   g.setTransform(q, 0, 0, q, -HB[0] * q, -HB[1] * q);
   const r = seeded(611);
-  block(g, q, { x0: HEAD.x, x1: HEAD.x + HEAD.w, y0: HEAD.y, y1: HEAD.y + 24, zf: -DZ, zb: DZ }, (t, w, h, S) => {
+  block(g, q, { x0: HEAD.x, x1: HEAD.x + HEAD.w, y0: HEAD.y, y1: HEAD.y + 24, zf: -DZ, zb: DZ, rough: 1.8, seed: 613 }, (t, w, h, S) => {
     oak(t, w, h, r, { checks: 2, base: '#74522f' });
+    // Round eight: an old beam, not a box: adze scallops along it, the founder's year cut in, and its middle smoked dark
+    // where the bell has hung over the coals for a century.
+    for (let x = 4; x < w - 10; x += 16 + r() * 14) {
+      const sc = t.createRadialGradient(x + 8, h * 0.4, 0, x + 8, h * 0.4, 12);
+      sc.addColorStop(0, 'rgba(255,230,190,.08)');
+      sc.addColorStop(1, 'rgba(0,0,0,.08)');
+      t.fillStyle = sc;
+      t.beginPath();
+      t.ellipse(x + 8, h * 0.45, 9 + r() * 5, h * 0.36, 0, 0, TAU);
+      t.fill();
+    }
+    const smoke = t.createRadialGradient(w / 2, h, 0, w / 2, h, w * 0.32);
+    smoke.addColorStop(0, 'rgba(12,8,6,.55)');
+    smoke.addColorStop(1, 'rgba(12,8,6,0)');
+    t.fillStyle = smoke;
+    t.fillRect(0, 0, w, h);
+    t.font = `bold ${Math.round(h * 0.42)}px serif`;
+    t.textBaseline = 'middle';
+    t.fillStyle = 'rgba(20,12,6,.55)';
+    t.fillText('ANNO · MDCCXII', S + w * 0.13, h * 0.52);
+    t.fillStyle = 'rgba(255,226,180,.1)';
+    t.fillText('ANNO · MDCCXII', S + w * 0.13 + 0.6, h * 0.52 + 0.8);
     // Iron: the straps that hold the bell's crown, bolts.
     for (const x of [S + w / 2 - S - 40, S + w / 2 - S + 26, S + 10, S + w - 2 * S - 22]) {
       t.fillStyle = '#23201d';
@@ -986,6 +2227,9 @@ function headSprite(q) {
       t.fillStyle = '#0e0d0c';
       t.fillRect(x + 3, 5, 2.4, 2.4);
       t.fillRect(x + 8.5, h - 8, 2.4, 2.4);
+      // Rust bleeding down out of the strap into the wood.
+      t.fillStyle = vgrad(t, h * 0.5, h, [[0, 'rgba(120,56,24,0)'], [1, 'rgba(120,56,24,.35)']]);
+      t.fillRect(x + 2, h * 0.5, 10, h * 0.5);
     }
   });
   top(g, q, HEAD.x, HEAD.w, HEAD.y, (t, w, d) => {
@@ -1055,6 +2299,27 @@ function bellSprite(q) {
   }
   g.fillStyle = 'rgba(90,124,98,.22)';
   g.fillRect(-w, 8 + 0.76 * (h - 8), w * 2, 4);
+  // Patina: verdigris run down from under each band, where the rain got in through the louvres.
+  const pr2 = seeded(71);
+  for (const u of [0.22, 0.25, 0.72]) {
+    for (let i = 0; i < 9; i++) {
+      const sx = (pr2() - 0.5) * w * 0.95;
+      const sy = 8 + u * (h - 8) + 2;
+      const len = 6 + pr2() * (u < 0.5 ? 34 : 18);
+      const sw = 1.2 + pr2() * 2.6;
+      g.fillStyle = vgrad(g, sy, sy + len, [[0, 'rgba(96,150,124,.55)'], [0.5, 'rgba(84,134,112,.3)'], [1, 'rgba(84,134,112,0)']]);
+      g.beginPath();
+      g.moveTo(sx - sw / 2, sy);
+      g.lineTo(sx + sw / 2, sy);
+      g.lineTo(sx + sw * 0.15, sy + len);
+      g.lineTo(sx - sw * 0.15, sy + len);
+      g.closePath();
+      g.fill();
+    }
+  }
+  // Green bloom in the waist's hollow and round the crown.
+  g.fillStyle = 'rgba(90,140,116,.16)';
+  g.fillRect(-w, 8, w * 2, 6);
   g.fillStyle = 'rgba(255,240,200,.18)';
   g.fillRect(-w * 0.12, 10, w * 0.05, h * 0.62);
   g.restore();
@@ -1237,16 +2502,46 @@ function drawWeb(g, now) {
   }
   g.stroke();
   // The cables, back to front, brighter at the front and where the moon falls down the middle.
+  // Each one a twisted silk rope: a shadowed underside, the body, then the twist picked out in short lit strokes.
   for (const [k, z] of zs.entries()) {
-    g.strokeStyle = `rgba(${SILK},${0.5 + k * 0.14})`;
-    g.lineWidth = 0.9 + k * 0.3;
-    g.beginPath();
-    for (const [i, [x, s]] of pts.entries()) {
-      const [sx, sy] = at(x, s, z);
-      if (i) g.lineTo(sx, sy);
-      else g.moveTo(sx, sy);
-    }
+    const line = (dy) => {
+      g.beginPath();
+      for (const [i, [x, s]] of pts.entries()) {
+        const [sx, sy] = at(x, s + dy, z);
+        if (i) g.lineTo(sx, sy);
+        else g.moveTo(sx, sy);
+      }
+    };
+    const lw = 1.3 + k * 0.55;
+    g.lineCap = 'round';
+    g.strokeStyle = 'rgba(18,16,14,.4)';
+    g.lineWidth = lw + 1.2;
+    line(0.8);
     g.stroke();
+    g.strokeStyle = `rgba(${SILK},${0.55 + k * 0.13})`;
+    g.lineWidth = lw;
+    line(0);
+    g.stroke();
+    g.strokeStyle = `rgba(255,252,240,${0.35 + k * 0.12})`;
+    g.lineWidth = Math.max(0.6, lw * 0.45);
+    g.setLineDash([2.5, 3.5]);
+    g.lineDashOffset = k * 1.7;
+    line(-lw * 0.2);
+    g.stroke();
+    g.setLineDash([]);
+  }
+  g.lineCap = 'butt';
+  // Glints: dew on the front ropes catching the moon and the coals, each one breathing.
+  for (let i = 0; i < 7; i++) {
+    const x = x0 + 30 + ((i * 137) % (WEB.w - 60));
+    const z = i % 2 ? zs[3] : zs[2];
+    const a = 0.25 + 0.55 * Math.max(0, Math.sin(now / 700 + i * 2.3));
+    const [sx, sy] = at(x, sag(x, now), z);
+    g.fillStyle = `rgba(255,250,236,${a})`;
+    g.fillRect(sx - 0.8, sy - 0.8, 1.6, 1.6);
+    g.fillStyle = `rgba(255,250,236,${a * 0.45})`;
+    g.fillRect(sx - 3, sy - 0.35, 6, 0.7);
+    g.fillRect(sx - 0.35, sy - 3, 0.7, 6);
   }
   g.strokeStyle = 'rgba(244,240,226,.35)';
   g.lineWidth = 1.1;
@@ -1443,6 +2738,21 @@ export function drawLoftLive(g, view, now) {
   const q = Math.max(1, g.getTransform().a);
   ring(now);
   drawEmbers(g, now, false);
+  // The sconce's candle flame on the far wall, guttering.
+  {
+    const [fx, fy] = P(880, 176, WALL_Z);
+    const k = sOf(WALL_Z);
+    const fl = 1 + 0.18 * Math.sin(now / 90) + 0.1 * Math.sin(now / 37);
+    glow(g, '255,170,90', fx, fy - 6 * k, 22 * k * fl, 0.5);
+    g.fillStyle = '#ffd88a';
+    g.beginPath();
+    g.ellipse(fx + Math.sin(now / 140) * k, fy - 6 * k, 3 * k, 7 * k * fl, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = '#fff4d0';
+    g.beginPath();
+    g.ellipse(fx, fy - 4 * k, 1.4 * k, 3.4 * k, 0, 0, TAU);
+    g.fill();
+  }
   // The bell, swinging from the headstock; the clapper's ball just under the lip, lagging.
   BELL_C ??= bellSprite(q);
   const ang = bellAngle(now);
@@ -1491,7 +2801,7 @@ function bakeLight() {
   const a = LA.getContext('2d');
   for (const c of [m, a]) c.setTransform(LK, 0, 0, LK, -bx * LK, -by * LK);
   // Night: cool and low everywhere.
-  m.fillStyle = vgrad(m, -60, COALS, [[0, 'rgb(70,76,108)'], [0.55, 'rgb(92,98,128)'], [1, 'rgb(104,104,120)']]);
+  m.fillStyle = vgrad(m, -60, COALS, [[0, 'rgb(108,116,170)'], [0.55, 'rgb(142,144,182)'], [1, 'rgb(160,146,150)']]);
   m.fillRect(bx, by, bw, bh);
   m.globalCompositeOperation = 'lighter';
   // The moon down through the arch: a soft cone widening to the deck's inner ends, built up in layers so its edges feather.
@@ -1514,9 +2824,12 @@ function bakeLight() {
   // Tether's lamp on the left beam.
   const [lx, ly] = LAMP_AT();
   glow(m, '140,100,50', lx, ly, 120, 1, 90);
+  // The sconce's candle up on the far right wall.
+  const [cx2, cy2] = P(880, 176, WALL_Z);
+  glow(m, '130,96,60', cx2, cy2, 90, 0.9, 80);
   // Dark: the top corners, under the decks' fascias and the beams.
   m.globalCompositeOperation = 'multiply';
-  for (const [x, y, r, k] of [[-60, -40, 380, 0.55], [1020, -40, 380, 0.55]]) glow(m, '60,60,80', x, y, r, k, r * 0.8);
+  for (const [x, y, r, k] of [[-60, -40, 380, 0.45], [1020, -40, 380, 0.45]]) glow(m, '60,60,80', x, y, r, k, r * 0.8);
   for (const pl of [DECK_L, DECK_R]) glow(m, '70,66,72', pl.x + pl.w / 2, pl.y + 46, pl.w * 0.6, 0.7, 26);
   for (const pl of [BEAM_L, BEAM_R]) glow(m, '80,76,82', pl.x + pl.w / 2, pl.y + 34, pl.w * 0.55, 0.5, 16);
   glow(m, '70,70,80', VX, HEAD.y + 40, 200, 0.4, 20);
@@ -1528,8 +2841,38 @@ function bakeLight() {
   glow(a, '255,140,60', VX, COALS - 10, 120, 0.4, 60);
   glow(a, '255,160,70', lx, ly - 4, 60, 0.5, 46);
   glow(a, '255,190,110', lx, ly - 4, 16, 0.6, 14);
+  glow(a, '255,150,70', cx2, cy2, 50, 0.4, 44);
+  glow(a, '255,200,120', cx2, cy2 - 3, 12, 0.6, 12);
   glow(a, '30,40,60', VX, 220, 140, 0.5, 180);
+  // Round three (g10: "shading, lighting"): the coals catch every underside and inner end that faces them, a warm rim along each
+  // floor's lower edge, strongest nearest the shaft; the moon's cool rim along the tops of the beams and the headstock.
+  for (const [pl, th] of [[DECK_L, 16], [DECK_R, 13], [SILL_L, 0], [SILL_R, 72], [BEAM_L, 22], [BEAM_R, 22], [HEAD, 24]]) {
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const x = pl.x + ((i + 0.5) * pl.w) / n;
+      const near = clamp01(1 - Math.abs(x - VX) / 420);
+      if (th) glow(a, '255,120,44', x, pl.y + th + 2, pl.w / n, 0.12 + 0.4 * near * near, 5);
+    }
+    const inner = pl.x + pl.w < VX ? pl.x + pl.w : pl.x > VX ? pl.x : null;
+    if (inner !== null) glow(a, '255,130,50', inner, pl.y + 30, 50, 0.35, 60);
+  }
+  for (const pl of [BEAM_L, BEAM_R, HEAD]) glow(a, '120,140,190', pl.x + pl.w / 2, pl.y, pl.w * 0.55, 0.18, 3);
 }
+// Gradients for drawLoftOver, made once (world coordinates never move here): the moonbeams' and each floor's lit surface.
+let BEAM_F = null;
+const SURF_F = [];
+// The night grade as a 1 x 64 strip, stretched over whatever the camera sees.
+const GRADE = (() => {
+  let c = null;
+  return () => {
+    if (c) return c;
+    c = canvas(1, 64);
+    const g = c.getContext('2d');
+    g.fillStyle = vgrad(g, 0, 64, [[0, 'rgba(70,100,170,.35)'], [0.5, 'rgba(128,128,128,0)'], [1, 'rgba(255,150,70,.4)']]);
+    g.fillRect(0, 0, 1, 64);
+    return c;
+  };
+})();
 const VIG = (() => {
   let c = null;
   return () => {
@@ -1555,7 +2898,36 @@ export function drawLoftOver(g, eye, now) {
   g.drawImage(LM, sx, sy, eye.w * LK, eye.h * LK, eye.l, eye.t, eye.w, eye.h);
   g.globalCompositeOperation = 'lighter';
   g.drawImage(LA, sx, sy, eye.w * LK, eye.h * LK, eye.l, eye.t, eye.w, eye.h);
+  // Moonbeams down through the arch: long soft shafts, slowly breathing, the dust in them lit (round five: the light Ken's Rise has).
+  const [mx, my] = P(ARCH.x, ARCH.spring - 40, WALL_Z);
+  for (let k = 0; k < 24; k++) {
+    // Each shaft is three nested passes, wide and faint to narrow and brighter, so its edges melt instead of ruling a line.
+    const i = k % 8;
+    const pass = Math.floor(k / 8);
+    const sp = -95 + i * 26 + ((i * 37) % 11) + Math.sin(now / 3100 + i * 1.7) * 6;
+    const wdt = (8 + ((i * 5) % 4) * 7) * [3.2, 1.8, 0.8][pass];
+    const a = (0.022 + 0.012 * Math.sin(now / 2300 + i * 2.1)) * [0.6, 1, 1.4][pass];
+    BEAM_F ??= vgrad(g, my, 470, [[0, 'rgb(170,190,240)'], [0.7, 'rgba(150,170,230,.5)'], [1, 'rgba(150,170,230,0)']]);
+    g.fillStyle = BEAM_F;
+    g.globalAlpha = a;
+    g.beginPath();
+    g.moveTo(mx + sp * 0.35 - wdt * 0.3, my);
+    g.lineTo(mx + sp * 0.35 + wdt * 0.3, my);
+    g.lineTo(VX + sp * 1.9 + wdt / 2, 470);
+    g.lineTo(VX + sp * 1.9 - wdt / 2, 470);
+    g.closePath();
+    g.fill();
+  }
+  g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
+  // Smoke off the coals: soft plumes climbing and leaning, thinning out as they rise.
+  for (let i = 0; i < 9; i++) {
+    const per = 7000 + ((i * 911) % 4000);
+    const u = ((now + i * 1777) % per) / per;
+    const x = VX - 150 + ((i * 97) % 300) + Math.sin(u * 5 + i) * 18 + u * 30;
+    const y = COALS - 10 - u * 260;
+    glow(g, '92,88,84', x, y, 30 + u * 60, 0.24 * Math.sin(u * Math.PI), 22 + u * 46);
+  }
   drawEmbers(g, now, true);
   // Motes turning in the moon's cone.
   for (let i = 0; i < 22; i++) {
@@ -1577,5 +2949,114 @@ export function drawLoftOver(g, eye, now) {
     g.quadraticCurveTo(x + (i < 2 ? 80 : -80) + sway, eye.t + 60, x + (i < 2 ? 190 : -190), eye.t - 10);
   }
   g.stroke();
+  // Depth: things nearer than the fighters, dark and soft, only in the corners where nobody plays: a charred joist end low on the
+  // left over the coals, a chain hanging at the top right swaying a little.
+  g.save();
+  for (let k = 0; k < 3; k++) {
+    g.fillStyle = `rgba(6,5,8,${k === 2 ? 0.9 : 0.25})`;
+    const e = (2 - k) * 2.5;
+    g.beginPath();
+    g.moveTo(eye.l - 20, 478 - e);
+    g.lineTo(eye.l + 70 + e, 494 - e);
+    g.lineTo(eye.l + 82 + e, 508);
+    g.lineTo(eye.l + 64 + e, 522 + e);
+    g.lineTo(eye.l - 20, 512 + e);
+    g.closePath();
+    g.fill();
+  }
+  g.fillStyle = 'rgba(255,120,40,.35)';
+  g.fillRect(eye.l + 60, 510, 14, 2);
+  const sw = Math.sin(now / 1700) * 4;
+  g.strokeStyle = 'rgba(6,5,8,.88)';
+  g.lineWidth = 4;
+  g.beginPath();
+  for (let i = 0; i < 14; i++) {
+    const y = -14 + i * 11;
+    const x = 936 + sw * (i / 14);
+    if (i % 2) g.ellipse(x, y, 2.5, 6, 0, 0, TAU);
+    else g.ellipse(x, y, 5, 4, 0, 0, TAU);
+  }
+  g.stroke();
+  // Round eight: a bell rope in the near top-left, out of the dark above, its sally (the striped woollen grip ringers hold)
+  // swinging slow. (A burnt newel post low on the right read as a glitch line at the frame's edge, so it's gone.)
+  const rs = Math.sin(now / 2100 + 1) * 5;
+  const rx = eye.l + 26;
+  g.strokeStyle = 'rgba(30,22,16,.95)';
+  g.lineWidth = 3.4;
+  g.beginPath();
+  g.moveTo(rx, eye.t - 10);
+  g.quadraticCurveTo(rx + rs * 0.3, 60, rx + rs, 150);
+  g.stroke();
+  g.strokeStyle = 'rgba(170,180,220,.35)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(rx - 1.4, eye.t - 10);
+  g.quadraticCurveTo(rx - 1.4 + rs * 0.3, 60, rx - 1.4 + rs, 150);
+  g.stroke();
+  g.save();
+  g.translate(rx + rs, 150);
+  g.rotate(-rs * 0.01);
+  for (let i = 0; i < 7; i++) {
+    const y = i * 6;
+    const wv = 9 - Math.abs(i - 3) * 0.9;
+    g.fillStyle = ['#7a2230', '#cfc3a8', '#2b3d6b'][i % 3];
+    g.beginPath();
+    g.ellipse(0, y + 3, wv, 3.6, 0, 0, TAU);
+    g.fill();
+  }
+  g.fillStyle = 'rgba(0,0,0,.45)';
+  g.fillRect(2, 0, 8, 42);
+  g.strokeStyle = 'rgba(8,6,6,.9)';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.ellipse(0, 21, 9.5, 22, 0, 0, TAU);
+  g.stroke();
+  g.strokeStyle = 'rgba(30,22,16,.95)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(0, 42);
+  g.quadraticCurveTo(4, 60, -2, 74);
+  g.stroke();
+  g.restore();
+  g.restore();
+  // Dec 14 (g10: "give contrast on that platform, they should be visible"): every floor you stand on gets a lit walking
+  // surface and a bright front lip, and a dark seam under its edge, so the platforms read first against the quiet wall.
+  g.save();
+  for (const [n, pl] of [DECK_L, DECK_R, SILL_L, SILL_R, BEAM_L, BEAM_R, HEAD].entries()) {
+    const a = P(pl.x, pl.y, -DZ);
+    const b = P(pl.x + pl.w, pl.y, -DZ);
+    const c = P(pl.x + pl.w, pl.y, DZ);
+    const d = P(pl.x, pl.y, DZ);
+    g.globalCompositeOperation = 'lighter';
+    SURF_F[n] ??= vgrad(g, Math.min(c[1], d[1]), a[1], [[0, 'rgba(90,70,44,.10)'], [1, 'rgba(150,112,64,.26)']]);
+    g.fillStyle = SURF_F[n];
+    g.beginPath();
+    g.moveTo(...a);
+    g.lineTo(...b);
+    g.lineTo(...c);
+    g.lineTo(...d);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(255,214,150,.55)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(a[0], a[1] + 0.5);
+    g.lineTo(b[0], b[1] + 0.5);
+    g.stroke();
+    g.globalCompositeOperation = 'source-over';
+    g.strokeStyle = 'rgba(6,4,4,.55)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(a[0], a[1] - 0.6);
+    g.lineTo(b[0], b[1] - 0.6);
+    g.stroke();
+  }
+  g.restore();
+  // Round nine: a grade over everything, the way Ken's Rise glows: cool night navy held in the top (Dec 14: was violet; no
+  // purple but VI), warm amber lifted from the coals, gently, so both lights read as one night. Baked once as a strip.
+  g.save();
+  g.globalCompositeOperation = 'soft-light';
+  g.drawImage(GRADE(), eye.l, eye.t, eye.w, eye.h);
+  g.restore();
   g.drawImage(VIG(), eye.l, eye.t, eye.w, eye.h);
 }
