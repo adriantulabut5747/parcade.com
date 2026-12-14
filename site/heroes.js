@@ -289,17 +289,45 @@ function nearArm(g, sleeve, hand, w = 4.4) {
 export const SLOTS = { cap: 'Headgear', mask: 'Mask', top: 'Jacket', bot: 'Trousers', back: 'Pack', gun: 'Gun Finish' };
 // Shut for now (Adrian): shown with a lock, never opened.
 export const LOCKED_SLOT = 'gun';
+// Four sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker. One piece per slot
+// each, found in the campaign (campaign.js `CHESTS`, `SET_FINDS`). Names, lines and looks mine.
 export const CLOTHES = {
-  cap: [{ name: 'Watch Cap', line: 'Black wool, cuffed. For the long nights on a ridge.' }],
-  mask: [{ name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' }],
+  cap: [
+    { name: 'Watch Cap', line: 'Black wool, cuffed. For the long nights on a ridge.' },
+    { name: 'Undertaker Fedora', line: 'Black felt, snapped low. Whoever he looks at sees the brim first.', set: 'don' },
+    { name: 'Split Kasa', line: 'Black lacquered straw. The notch is where a blade missed.', set: 'ronin' },
+    { name: "Dead Man's Brim", line: 'Flat and black, three conchos. The hole came with it.', set: 'outlaw' },
+    { name: 'Croc Jaw', line: "The Kill Pit's biggest, worn as a helm. Its eye still watches.", set: 'stalker' },
+  ],
+  mask: [
+    { name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' },
+    { name: 'Black Silk', line: 'Pulled up to the eyes, one gold thread. Knotted behind.', set: 'don' },
+    { name: 'Oni Menpo', line: 'Black iron, bone teeth. The snarl is the mask’s, not his.', set: 'ronin' },
+    { name: 'Dust Rag', line: 'Up over the nose. The posters never got his face.', set: 'outlaw' },
+    { name: 'Mud Veil', line: 'Swamp cloth hanging in strips. Smells like the pit.', set: 'stalker' },
+  ],
   top: [
     { name: 'Field Jacket', line: 'Slate, two pockets. Nothing on it shines.' },
     { name: 'Storm Shell', line: 'Black and hooded, red down the seams. Rain runs off it.' },
+    { name: 'Pallbearer Double', line: 'Black pinstripe, square shoulders, a carnation. Dressed for a funeral.', set: 'don' },
+    { name: 'Ash Haori', line: 'Black over crimson, one great shoulder plate, a short blade in the sash.', set: 'ronin' },
+    { name: 'Long Ride Duster', line: 'Dust brown, a shoulder cape, a gun belt. The tails ride out behind.', set: 'outlaw' },
+    { name: 'Ghillie Mantle', line: 'Bound olive wraps under shredded burlap. He stops, and he is gone.', set: 'stalker' },
   ],
-  bot: [{ name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' }],
+  bot: [
+    { name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' },
+    { name: 'Wake Pinstripes', line: 'Black, a sharp crease, grey spats over polished shoes.', set: 'don' },
+    { name: 'Ash Hakama', line: 'Wide charcoal pleats, bound shins, straw sandals.', set: 'ronin' },
+    { name: 'Rattler Chaps', line: 'Dark range leather, silver conchos. The spurs ring when he walks.', set: 'outlaw' },
+    { name: 'Swamp Wraps', line: 'Mud to the knee and bound tight. The boots never dry.', set: 'stalker' },
+  ],
   back: [
     { name: 'Field Pack', line: 'Grey canvas. Never off his back.' },
     { name: "Courier's Pack", line: 'Brown leather, one brass buckle. Worn high on the back.' },
+    { name: "Widow's Cape", line: 'Black wool to the hips, lined in oxblood, a gold chain at the throat.', set: 'don' },
+    { name: 'Nodachi', line: 'A long blade across the back. The red cord shows which way the wind goes.', set: 'ronin' },
+    { name: 'Trail Roll', line: 'A blanket, a rope and a canteen. Everything a long ride needs.', set: 'outlaw' },
+    { name: 'Croc Hide Pack', line: 'Hide from the pit, a parang down the side.', set: 'stalker' },
   ],
   gun: [{ name: 'Standard', line: 'Walnut and steel, as it came.' }],
 };

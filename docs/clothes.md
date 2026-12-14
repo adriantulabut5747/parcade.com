@@ -36,6 +36,32 @@ so they show them too. The vault draws both inside (tally.js `hungShell`, `hungP
 (client.js `foundQueue`). A save that opened the vault before gets them on load (campaign.js `VAULT_CLOTHES`). Icons: bake.py `shell`,
 `courier` (`python tools/clothes/bake.py [outDir] [name ...]`).
 
+## The four sets (Dec 15, for wg003)
+
+wg003 on the first Don and Ronin: "theyre not that intimidating and looks funny, fix both, upgrade and revamp", then "2 more sets ...
+more intimidating ... a cowboy one, and something jungly ... make it look like they fit on the game and specially on parker". Pieces,
+names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardrobe.js` on sniper.js's own body through a few hooks
+(`drawHead`, `drawTorso`, `paintBack`, `paintFront`, `backpack`, the live `under` layer); `setWearing` hands it the save's `wear`, and
+`outfitKey` carries `wardrobeKey()` so stamped sprites change. A set's jacket brings its own gear in place of his harness and pouches.
+
+| Set | Headgear | Mask | Jacket | Trousers | Pack | Found |
+| --- | --- | --- | --- | --- | --- | --- |
+| The Don | `cap1` Undertaker Fedora | `mask1` Black Silk | `top2` Pallbearer Double | `bot1` Wake Pinstripes | `back2` Widow's Cape | Area 1, on the hut roof |
+| The Ronin | `cap2` Split Kasa | `mask2` Oni Menpo | `top3` Ash Haori | `bot2` Ash Hakama | `back3` Nodachi | Area 20, the swordsmith's chest |
+| The Outlaw | `cap3` Dead Man's Brim | `mask3` Dust Rag | `top4` Long Ride Duster | `bot3` Rattler Chaps | `back4` Trail Roll | Area 1, the yard's left end |
+| The Stalker | `cap4` Croc Jaw | `mask4` Mud Veil | `top5` Ghillie Mantle | `bot4` Swamp Wraps | `back5` Croc Hide Pack | Area 9, the trappers' trunk |
+
+- The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
+  long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
+- Long parts hang on springs in fights and in films that pass `tail` (the cape, the duster's split tails, the mantle's strips, the
+  nodachi's red cord, the canteen); portraits draw them at rest (`behind`). The spur rowels spin as he runs.
+- All five of the Don gives him a gold signet; all five of the Stalker, a croc-tooth necklace.
+- A chest with a set (`cloth: [...]`, `name`) gives all five and shows one card (client.js).
+- Tiles: `tools/clothes/pieces.mjs` draws each piece alone with the game's own code (wardrobe.js `drawPiece`), `tools/clothes/sets.py` lights
+  it with relief.py. A quicker way than bake.py's hand-modelled tiles, and side-on as he wears them; any one can be replaced by a bake.py
+  function later. Try-on pages: the Don https://claude.ai/artifact/HD1Zq5fy3Y1192NV4Lc1kV, the Ronin
+  https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg.
+
 ## The screen
 
 Dec 15, Adrian: a simpler way to equip, the six slots side by side, a new piece below the one you started in. trail.js `fillClothes`: a
@@ -44,12 +70,10 @@ scrolls when a column outgrows it.
 
 ## Finds waiting for a new piece
 
-Adrian: keep the finds, revamp what's in them.
+Adrian: keep the finds, revamp what's in them. Area 9's trunk and Area 20's lacquer chest hold the Stalker and the Ronin since Dec 15.
 
 | Where | Held | Until then |
 | --- | --- | --- |
-| Area 9, the trappers' trunk in Emman's hide | Trapper's Hat | stands shut (`soon`) |
-| Area 20, the black lacquer chest on the swordsmith's cabinet | Iron Shadow armour: plate and greaves | stands shut (`soon`) |
 | Unhooked: the Counting House's coat check, the Lantern Basin's chest | Black Fedora; Iron Shadow armour | `soon` |
 
 Deleted with no find in play: Leather Duster, Ghost Mask, Short Cape, Ragged Cloak, Range Cap, Field Beret, Ember Scope, Eyepatch, Flight
