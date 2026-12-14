@@ -161,6 +161,7 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   gold belt (team colour as its ribbon), a sea-silk cape (five springs) and back panel (two), pearl pauldrons, the Tidecaller harpoon
   slung, the conch on a gold chain; the net bag, tunic and jar retired. Same body, hitbox and Bubble Lift. Casts for her kit (seedea.js
   `addSeedeaStates`): the conch to her lips, the harpoon struck down, a two-handed sweep. Rated 8.5 on the design page (stills).
+  Dec 14, Adrian: "Ocean princess": she is the ocean princess, not the tide keeper; her title (client.js `HEROES`) reads "the Ocean Princess".
 
 - **Shifter and Dextar (Dec 12; Adrian: "a full reconstruction, you may revamp their skill too"; his picks: Shifter stays the jelly
   creature with jumping, landing and dashing all different because he is jelly, keep Shrink; Dextar an assassin and a duelist, look B (a
@@ -267,6 +268,32 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   thinner. Every shape, colour, sound and number mine, unseen. /rate (herosheet.html `?h=7`, beside Rods, Mae, Kalpe): 8; what keeps it
   under 9: the cuirass hides behind the gun arm at play size, a red team's shield matches the cloak, a modern pistol on a hoplite (his
   call), others carrying the gear still get the shield over their gun.
+  - **The nerf (Dec 14; Adrian: "his shield only works where he is facing, not all around, casting skills in front of him still immunes
+    it"; "make it 6, six shots, 4 is damaged, 2 is broken, and 0 is gone"; "good animation that his shield is breakable"):** sim.js
+    `guardFaces`: the guard stops only what comes at its face (blocked() takes the way a thing travels; a trap, snare or gill is
+    judged by which side of him it is), so from behind rounds, shoves, skills, the vacuum and Dextar's blink land, and the touch
+    shove works off its face only. `GUARD_SHOTS` 6 rounds into its face break it (`gk`, weighted like the mech's armour: pistol 1,
+    pellet 0.4, minigun 0.5, flame 0.1, a beam 1); `guardStage` damaged at `GUARD_CRACKED` 4 left, about to go at `GUARD_BROKEN` 2.
+    Mine, unseen: the timer still ends it as before, a skill into its face is stopped and costs it nothing, a broken shield stays off
+    his back until the skill is ready, bots go round behind a raised guard (bot.js `shielded`). Looks (mine): aquilles.js
+    `aspisWear` (dents with the paint chipped to bronze, grooved cracks with a lit lip; then soot, a split right across with both
+    broken faces, a piece out of the rim), the shield jolts back at each round (client.js `guardHitAt`), fx.js `guardcrack` (flakes,
+    chips, a ring) and `guardbreak` (a flash, the shield in 14 shaded pieces that tumble, bounce once on the floor and fade; sparks,
+    dust), sounds `guardcrack`, `guardbreak`. HUD chip: shots left and seconds.
+  - **The revamp (Dec 14, later; Adrian: "Fix the shield itself, that curve figure thingy line is bad, upgrade all of this hero and
+    revamp everything, textures, effects, sfx /rate it too"):** Adrian's call: the thin curved arc round the raised guard is gone
+    (heroes.js). Mine, unseen: aquilles.js `aspis` redrawn (a beaten bronze rim rolled like a lip, hammer marks, 14 domed rivets, its
+    catch-lights; a domed painted bowl with a soft sheen and the rim's shadow inside its lip, paint worn thin at the edge; a bevelled
+    bronze Λ casting onto the paint), raised turned a little to him (`GUARD_SX` 0.86) with the rim's thickness showing on his side
+    (`GUARD_DEPTH`); `aspisWear` marks are pushed-in dimples with flaked paint, one fine crack at 4 left; the pteruges are soft
+    stitched leather tongues (square strips with studs read as a cartridge belt); the helm beaten, with patina in its hollows and a
+    soft polish; the crest's horsehair in partings and lit strands; the hair a deeper gold with a blunt tip. fx.js: every guard ring
+    replaced by light (`guardGlint`) and soft rolling dust (`guardDust`); the shatter's pieces are solid plates showing their broken
+    edge, with small chips, lying flat on a shadow once down; new `guardoff` (sim.js pushes it when the timer ends the guard whole: a
+    glint as it goes back on his back). audio.js: the guard's sounds are struck plates (`plateHit`): `bronze`, `shieldslam`,
+    `guardcrack`, `guardbreak` (its pieces striking the floor), new `guardoff`. /rate (node stills of the game's own drawing, no
+    browser here): 6.5 before, 7.5 after; what keeps it under 9: the bowl's pieces read flat mid-air, the crest still combed, the
+    cuirass hidden by the gun arm at play size, sounds unheard.
 
 - **Tether and Cassio (Dec 12; Adrian: "do the rest, Thether and Casio next", same brief as Dextar and Shifter: full reconstruction,
   /rate each part; his picks: Tether stays the spider climber with Zip Line, Cassio stays the biker with Road King, both on the shared

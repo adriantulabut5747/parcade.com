@@ -51,7 +51,7 @@ import { RADIO_AT } from './powder.js';
 import { BRUTE_DX, BRUTE_FIGHT, DROP_ROAD, DRAIN_ROAD, SEEDEA_FIGHT } from './campaign.js';
 import * as Drain from './olddrain.js';
 import { GAP as DR_GAP, HEAD as DR_HEAD } from './drainmap.js';
-import { GUARD_BULGE, GUARD_FOLD, GUARD_H, GUARD_LIFE } from './sim.js';
+import { GUARD_BULGE, GUARD_FOLD, GUARD_H, GUARD_LIFE, GUARD_SHOTS, guardLeft, guardStage } from './sim.js';
 import { drawPuck, drawShield, lensAt } from './shield.js';
 import { BRIDGE_Y, BRUTE_MAP, MAFIA, RESPAWN_SAFE, warded } from './sim.js';
 import { setRiseFrom, warmRise } from './mossrise.js';
@@ -245,7 +245,7 @@ const HEROES = [
   { name: 'Rime', skill: 'Whiteout', cd: '25 s cooldown', text: 'Send a slow blizzard rolling forward for 4 seconds. Anyone it reaches is thrown back and slowed to a crawl, again and again, while you keep fighting.' },
   { name: 'Tether', skill: 'Zip Line', cd: '20 s cooldown', text: 'Shoot a web at the nearest enemy, wherever they are, and zip straight to them. They are webbed and slowed for 1 second when you land.' },
   { name: 'Shade', skill: 'Vanish', cd: '25 s cooldown', text: 'Drop a smoke cloud and turn invisible for 6 seconds. Your shot from hiding is a slow candle-snuff bolt that hits harder than a sniper bullet, and it shows you again.' },
-  { name: 'Seedea', skill: 'Bubble Lift', cd: '20 s cooldown', text: 'Set a tide pool on the floor ahead for 7 seconds. Step in and it carries you up to the floor above. An enemy who steps in is sealed in a floating bubble for 1.4 seconds, helpless, and every shot still moves them.' },
+  { name: 'Seedea', title: 'the Ocean Princess', skill: 'Bubble Lift', cd: '20 s cooldown', text: 'Set a tide pool on the floor ahead for 7 seconds. Step in and it carries you up to the floor above. An enemy who steps in is sealed in a floating bubble for 1.4 seconds, helpless, and every shot still moves them.' },
   { name: 'Cassio', skill: 'Road King', cd: '25 s cooldown', text: 'Summon your motorcycle and ride almost twice as fast for 8 seconds. Press again to hurl it sideways: whoever it hits is stunned for 1.5 seconds, then slowed for 1 more.' },
   { name: 'Dextar', skill: 'Marked Blade', cd: '20 s cooldown', text: 'Throw a huge knife that crosses nearly the whole map and marks the first enemy it hits. Press again within 5 seconds to appear behind them and stun them for 1.5 seconds.' },
   { name: 'VI', skill: 'Mind Vortex', cd: '20 s cooldown', text: 'Throw a grenade. When it hits a floor it opens a huge vortex that drags every enemy nearby into the middle and slows them for 2 seconds. A dash can break free.' },
@@ -959,6 +959,8 @@ const heroLook = {};
 const duskFloat = new Map();
 // When each player was last hit, and where, for the Sniper's flinch and flash.
 const lastHit = new Map();
+// When a round last struck a raised guard (Dec 14): the shield jolts back a moment (aquilles.js, heroes.js `guardUp`).
+const guardHitAt = new Map();
 // When a shot last glanced off each player's respawn ward (drawWard's white flash).
 const lastWard = new Map();
 // When Tether's line last caught each player (the 'zipped' effect), so their slow is drawn as silk. ZIP_SLOW in sim.js is 1 s.
@@ -982,7 +984,8 @@ function skillShowing(p, snap) {
   if (p.hero === DUSK) return p.gh > 0;
   if (p.hero === SPRINTER) return p.sp > 0;
   if (p.hero === SHIFTER) return p.sm > 0;
-  if (p.hero === AQUILLES) return p.gd > 0;
+  // A shield that broke (Dec 14) stays off his back until the skill is ready again.
+  if (p.hero === AQUILLES) return p.gd > 0 || (p.gk >= GUARD_SHOTS && p.cd > 0);
   if (p.hero === SHADE) return p.iv > 0;
   if (p.hero === SEEDEA) return snap.fl.some((f) => f.o === p.id);
   if (p.hero === CASSIO) return p.bk > 0;
@@ -1158,6 +1161,10 @@ function heroFrame(p, x, y, now, snap) {
   o.giant = p.gi > 0;
   o.shield = p.sh;
   o.guard = p.gd > 0;
+  // How worn the raised guard is (Dec 14): 0 whole, 1 damaged, 2 about to go (aquilles.js `aspisWear`).
+  o.gw = p.gd > 0 ? guardStage(p) : 0;
+  const struck = guardHitAt.get(p.id);
+  o.gj = p.gd > 0 && struck !== undefined ? Math.max(0, 1 - (now - struck) / 140) : 0;
   o.boots = p.rb > 0;
   o.heavy = p.hv > 0;
   o.golden = p.gb > 0;
@@ -1446,6 +1453,12 @@ function drawMatch(now) {
       if (q.f.k === 'blinded') lastHit.set(q.f.id, { at: now - 70, x: q.f.x });
       if (q.f.k === 'ward') lastWard.set(q.f.id, now);
       if (q.f.k === 'zipped') zippedAt.set(q.f.id, now);
+      if (q.f.k === 'glance' || (q.f.k === 'block' && q.f.gd) || q.f.k === 'guardcrack') guardHitAt.set(q.f.id, now);
+      // The guard's pieces in its holder's colour (Dec 14).
+      if (q.f.k === 'guardbreak' || q.f.k === 'guardcrack') {
+        const who = snaps[snaps.length - 1]?.p.find((p) => p.id === q.f.id);
+        if (who) q.f.c = heroColor(who);
+      }
       // Gunfire in Emman's hollow sends the crows up and the rabbit down its hole.
       if (q.f.k === 'shot' || q.f.k === 'hit' || q.f.k === 'hitbig' || q.f.k === 'blast') Art.startle(now);
       // Mech William's lines go in a bubble over him; his own effects are mech.js's.
@@ -4315,7 +4328,7 @@ function updateBuffs(p) {
   const chips = [];
   if (p.iv > 0) chips.push(['good', `Hidden ${secs(p.iv)}s`]);
   if (p.gun !== PISTOL) chips.push(['gun', `${GUNS[p.gun].name} ${p.ammo}`]);
-  if (p.gd > 0) chips.push(['good', `Guard ${secs(p.gd)}s`]);
+  if (p.gd > 0) chips.push(['good', `Guard ${Math.ceil(guardLeft(p) - 1e-9)} · ${secs(p.gd)}s`]);
   if (p.sp > 0) chips.push(['good', `Speed ${secs(p.sp)}s`]);
   if (p.sm > 0) chips.push(['good', `Small ${secs(p.sm)}s`]);
   if (p.gh > 0) chips.push(['good', `Shadow ${secs(p.gh)}s`]);
