@@ -184,11 +184,13 @@ function rocket(g, y) {
   lines(g, 'rgba(240,230,190,.55)', 0.8, [[0, y - 1.6, 4, y - 1.6], [0, y + 0.4, 2.6, y + 0.4]]);
 }
 // Minigun: six barrels in a clamp, the motor housing with its brass cap, a carry handle, the box underneath.
-function minigun(g, y) {
+// turn 0-2: the six barrels a third of the way to the next one's place, for the spin while it fires (heroes.js `heldGun`).
+function minigun(g, y, turn = 0) {
   R(g, -7, y - 5.6, 20, 11.2, 3, METAL);
   dot(g, GOLD, -4, y - 2, 1.6);
   R(g, -1, y - 9.6, 10, 3, 1.2, BLACK, 1);
-  for (const dy of [-4, -1.4, 1.2, 3.6]) R(g, 13, y + dy - 1.1, 25, 2.2, 1, dy === -1.4 || dy === 1.2 ? STEEL : METAL, 0.9);
+  const round = [0, 1, 2, 3, 4, 5].map((k) => ((k + turn / 3) / 6) * Math.PI * 2 + 0.3).sort((a, b) => Math.cos(a) - Math.cos(b));
+  for (const a of round) R(g, 13, y - 0.2 + Math.sin(a) * 4 - 1.1, 25, 2.2, 1, Math.cos(a) > 0.2 ? STEEL : METAL, 0.9);
   for (const x of [14, 26, 35.4]) R(g, x, y - 5.6, 2.6, 11.2, 0.8, BLACK, 1);
   P(g, [[1.6, y + 5], [5.4, y + 5], [5, y + 10.4], [2, y + 10.4]], BLACK, 1.1);
   R(g, 6.4, y + 5, 7.6, 6, 1, OLIVE, 1.1);
@@ -254,23 +256,23 @@ function laser(g, y) {
 function crescent(g, y) {
   shaded(g, () => {
     g.beginPath();
-    g.moveTo(9, y - 12);
-    g.quadraticCurveTo(26, y, 9, y + 12);
-    g.quadraticCurveTo(17, y, 9, y - 12);
+    g.moveTo(12, y - 9.5);
+    g.quadraticCurveTo(26, y, 12, y + 9.5);
+    g.quadraticCurveTo(18.6, y, 12, y - 9.5);
     g.closePath();
-  }, STEEL, [9, y - 12, 18, y + 12]);
-  lines(g, '#ffffff', 0.7, [[11, y - 9, 16.6, y - 3]]);
-  R(g, 2, y - 1.6, 12, 3.2, 1.4, ['#6d4524', '#4a2e16', '#9a6a40'], 1);
-  lines(g, 'rgba(255,230,180,.4)', 0.5, [[4, y - 1.4, 5.4, y + 1.4], [6.6, y - 1.4, 8, y + 1.4], [9.2, y - 1.4, 10.6, y + 1.4]]);
-  dot(g, GOLD, 2.6, y, 1.2);
+  }, STEEL, [12, y - 9.5, 19.5, y + 9.5]);
+  lines(g, '#ffffff', 0.7, [[14, y - 7, 18, y - 2.6]]);
+  R(g, 4, y - 1.6, 12.6, 3.2, 1.4, ['#6d4524', '#4a2e16', '#9a6a40'], 1);
+  lines(g, 'rgba(255,230,180,.4)', 0.5, [[6, y - 1.4, 7.4, y + 1.4], [8.6, y - 1.4, 10, y + 1.4], [11.2, y - 1.4, 12.6, y + 1.4]]);
+  dot(g, GOLD, 4.6, y, 1.2);
 }
 
 const ART = { [RIFLE]: rifle, [CARBINE]: carbine, [BATTLE]: battle, [SHOTGUN]: shotgun, [SAWNOFF]: sawnoff, [PUMP]: pump, [ROCKET]: rocket, [MINIGUN]: minigun, [DRUM]: drum, [BELT]: belt, [FLAME]: flame, [LASER]: laser, [CRESCENT]: crescent };
 // True if it drew this gun (the pistol, the rifle the Sniper keeps, the arc gun and the shuriken are heroes.js's).
-export function drawCrateGun(g, gun, y) {
+export function drawCrateGun(g, gun, y, turn) {
   const art = ART[gun];
   if (!art) return false;
-  art(g, y);
+  art(g, y, turn);
   return true;
 }
 export const CRATE_GUNS = Object.keys(ART).map(Number);

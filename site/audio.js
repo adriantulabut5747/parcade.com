@@ -205,18 +205,18 @@ const SOUNDS = {
   carbine: () => (noise(0.022, 0.42, 4600, 0, 'bandpass', 0.9), tone(320, 120, 0.045, 'triangle', 0.26), noise(0.07, 0.08, 2400)),
   battle: () => (noise(0.05, 0.7, 2600, 0, 'bandpass', 0.6), tone(200, 48, 0.2, 'sine', 0.6), tone(900, 300, 0.03, 'square', 0.06), noise(0.32, 0.18, 900), noise(0.12, 0.05, 700, 0.18)),
   // Drum gun: a dry quick rattle; belt gun: deeper, a thump under each with the belt's tick.
-  drum: () => (noise(0.022, 0.32, 3600, 0, 'bandpass', 1), tone(180, 80, 0.04, 'triangle', 0.22)),
+  drumgun: () => (noise(0.022, 0.32, 3600, 0, 'bandpass', 1), tone(180, 80, 0.04, 'triangle', 0.22)),
   beltgun: () => (noise(0.026, 0.36, 2800, 0, 'bandpass', 0.9), tone(140, 60, 0.06, 'sine', 0.35), click(0.03, 0.05)),
   // Sawn-off: a flatter, louder blast; pump gun: its boom, then the pump worked back and forward.
   sawnoff: () => (noise(0.07, 0.8, 1700, 0, 'bandpass', 0.5), tone(110, 32, 0.3, 'sine', 0.8), noise(0.3, 0.38, 900)),
   pump: () => (noise(0.05, 0.62, 2300, 0, 'bandpass', 0.6), tone(150, 40, 0.24, 'sine', 0.65), noise(0.34, 0.26, 1200), click(0.26), noise(0.06, 0.12, 1800, 0.27, 'bandpass', 2), click(0.38), noise(0.05, 0.12, 1500, 0.38, 'bandpass', 2)),
   // The Crescent leaving the hand: a ring of steel and air cut.
-  crescent: () => (bandSweep(0.32, 0.18, 900, 2600, 0, 3), tone(2400, 2600, 0.25, 'sine', 0.03), click(0, 0.1)),
+  crescent: () => (bandSweep(0.32, 0.34, 900, 2600, 0, 3), tone(2400, 2600, 0.25, 'sine', 0.045), click(0, 0.14)),
   // The airdrop (Dec 14): landing, breaking up, and each thing taken.
   dropthud: () => (tone(110, 42, 0.3, 'sine', 0.6), noise(0.22, 0.4, 700), click(0.01, 0.15), noise(0.05, 0.12, 2200, 0.05, 'bandpass', 2)),
   dropbreak: () => (noise(0.1, 0.5, 1600, 0, 'bandpass', 1.2), noise(0.06, 0.3, 2600, 0.07, 'bandpass', 2), tone(220, 90, 0.12, 'triangle', 0.2), noise(0.3, 0.2, 800, 0.05)),
   pickcase: () => (click(0, 0.25), click(0.05, 0.25), noise(0.08, 0.14, 1400, 0.02, 'bandpass', 1.5)),
-  rack: () => (click(0, 0.3), noise(0.05, 0.12, 2000, 0, 'bandpass', 2), click(0.09, 0.34), tone(1200, 1600, 0.06, 'sine', 0.06, 0.1)),
+  gunrack: () => (click(0, 0.2), noise(0.05, 0.1, 2000, 0, 'bandpass', 2), click(0.09, 0.24), tone(1200, 1600, 0.06, 'sine', 0.05, 0.1)),
   pickshield: () => {
     tone(520, 1040, 0.18, 'sine', 0.12);
     tone(780, 1560, 0.18, 'sine', 0.06, 0.04);
@@ -224,13 +224,13 @@ const SOUNDS = {
   },
   pickboots: () => (noise(0.35, 0.4, 900, 0, 'bandpass', 0.8), tone(80, 160, 0.3, 'sawtooth', 0.1)),
   pickgolden: () => [1320, 1568, 1760, 2093, 2637].forEach((f, i) => (tone(f, f, 0.08, 'sine', 0.07, i * 0.05), click(i * 0.05, 0.05))),
-  pickgiant: () => [0, 0.14, 0.28].forEach((d, i) => (tone(90 - i * 15, 40, 0.2, 'sine', 0.5, d), noise(0.12, 0.2, 500, d))),
+  pickgiant: () => [0, 0.14, 0.28].forEach((d, i) => (tone(90 - i * 15, 40, 0.16, 'sine', 0.2 + i * 0.04, d), noise(0.12, 0.14, 500, d))),
   picklowg: () => (tone(400, 1200, 0.6, 'sine', 0.08), tone(600, 1800, 0.6, 'sine', 0.04, 0.1)),
   picklife: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.12, i * 0.09)),
   pickrefresh: () => (tone(700, 1400, 0.3, 'sine', 0.1), click(0.3, 0.12), tone(1400, 1400, 0.1, 'sine', 0.06, 0.3)),
   pickheavy: () => (tone(95, 35, 0.35, 'sine', 0.7), noise(0.25, 0.4, 600), click(0, 0.2)),
   pickborrow: () => (tone(300, 900, 0.25, 'triangle', 0.1), tone(900, 900, 0.15, 'sine', 0.06, 0.22), click(0.22, 0.12)),
-  pickadren: () => (tone(70, 45, 0.14, 'sine', 0.7), tone(70, 45, 0.14, 'sine', 0.6, 0.2), noise(0.06, 0.1, 400, 0, 'lowpass')),
+  pickadren: () => (tone(70, 45, 0.14, 'sine', 0.28), tone(70, 45, 0.14, 'sine', 0.22, 0.2), noise(0.06, 0.1, 400, 0, 'lowpass')),
   // A long crack that rolls away across the arena, then the bolt working.
   snipe: () => {
     noise(0.05, 0.85, 2600, 0, 'bandpass', 0.6);
@@ -567,7 +567,7 @@ const SOUNDS = {
 };
 
 // A gun firing 30 times a second mustn't stack into a roar, so each sound has a minimum gap.
-const GAP = { drum: 0.05, beltgun: 0.06, carbine: 0.05, rack: 0.2, dropthud: 0.1, loftbell: 0.5, loftsilk: 0.12, lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
+const GAP = { drumgun: 0.05, beltgun: 0.06, carbine: 0.05, gunrack: 0.2, dropthud: 0.1, loftbell: 0.5, loftsilk: 0.12, lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
 const lastPlayed = {};
 
 // The menu sounds share one gap: a press whose handler already played one (a gear equipped) doesn't get a second from the click.

@@ -598,6 +598,10 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   head as it comes up. **Found (mine):** he aimed with his shoulder while the laser leaves the barrel 9 over (`GUN_UP`), so it ran a head
   over the stop; and locked on, it went for your chest behind the stop and cut through it: now his barrel goes on the mark, and the lock
   and the shot on your head. /rate (stills against ink.css): plates 9, laser 9; the phone's plates and the preview's words not shot.
+  **Dec 15 (his):** no health on the top bar; a tip "hold to fire and unhold to back", brief and clear. His picks: health "Under each of
+  you" (bottom bar: his name over a thin red line in six under him, your name and hearts under you, no boxes; a phone's in the top corners)
+  and a longer warning (the glint `D.tell` 325, was 130: measured, a hold past 0.18 s was a hit, now past 0.35; holding on still loses).
+  **Mine:** the words "Hold to fire" / "Let go to take cover", up from the start of a try until you've hit him twice (`tip`).
 - **Dec 14: "He Runs", fourth pass** (Adrian: on the right side he shouldn't jump onto the chandelier beam, just run to his door; "For Parker." out). **His:** no beam from the right (drain's) lip, the left keeps it (his pick of my ask); the line "That's all you had?" (his pick of my four: "Tired now?" his, "Get up.", "Nowhere left to run."). **Mine, unseen:** from the right lip one dash off his knee straight into the door (lastcall.js `escapePath`, `up = side < 0`); the door bursts as he reaches it, not before; you keep firing ~0.5 s after him, the rounds on the jamb; the camera stays low on the floor for it (no pull up to the beam).
 - **Dec 13: "He Runs", third pass** (Adrian: him walking past you unseen was weird; you fire too slowly; "when lights go out, boss
   jumps double and lands on the" beam "and just dashes, quick, no walking"; you vanished at the end without going in the door; make it look
@@ -2177,6 +2181,9 @@ Adrian's asks: the roof's tooltips gone, one guide "Place the explosives" (climb
 dash (`stepped` quiet 650 ms after `dashAt`); the prompts in the Ink look (film.js `prompt`, so every film's prompt plaque changed: the
 `#prompt.box` panel); the floating snow off the roof's left end (factory.js `deckBand`'s marks clipped to the deck). "Get clear of the
 glass" with one A D cap, the 650 ms and the panel's numbers mine.
+
+**Dec 15 (Adrian):** the roof's prompts back, three of them: J "Plant the explosives" only by the glass, then "Move back from the glass",
+then J "Detonate". Mine, unseen: the exact words, and the middle one showing the one key that takes you away from the glass (A or D).
 
 **Dec 13 (Adrian):** every key prompt off the roof (place, get clear, detonate, the J cap; only the gold chevron left) and off Area 4's
 chase (chase.js `tipFor` gone). Touch: the chase and the winery now show the dash key (`pad` 'game'). Mine: the wall climb before the roof
@@ -8587,7 +8594,14 @@ Adrian's brother's phone showed the UI "white": every ink edge and text outline 
 - **Mine, unseen:** the two gear slots sit in the top bar on touch; all 22 pieces fit without a scroll; the live floor now shows on phones too; "From Big Juno, Area 1" gone; a tap only shows a thing, one key under it does the rest (Equip, Swap, Carry, Take off), a PC keeps J and click; every rune plays on two floors at once, Without and With it; Clothes is you on a plinth and six cards, no parts to open (the tiles' object icons are the clothes session's, inkicons.js `CLOTH_ICONS`). The PC got the same Clothes and Runes. A locked rune keeps its floor shut.
 - **Rated (mine):** Loadout 8.5, Runes 8, Clothes 8.5 (7 before the object icons). Left: there is nothing to choose until there's a second piece in a slot.
 
-## Area 2 vault: Cellar Coat and Courier's Satchel (Dec 14)
+## Area 2 vault's clothes and the Clothes screen (Dec 14-15)
 
-- **His:** fill the vault with new clothes that suit the black cap and face cloth; show every piece in the old kit artifact (now "Sniper wardrobe").
-- **Mine, unseen in play:** the two names (from my list), their looks on him and as icons, their lines, a found card for each, giving them to saves that already opened the vault. Details in docs/clothes.md.
+- **His:** new clothes in the vault that suit the black cap and face cloth; the long coat and the low satchel rejected, a pack always sits on the upper back; the Clothes screen as six slots side by side, new pieces below the first, a simpler equip.
+- **Mine, unseen by him:** the Storm Shell (in the vault until he picks) with the Breach Rig and the Ridge Bomber as options, the Courier's Pack, names and lines, the tick on what's worn. Details in docs/clothes.md.
+
+## Airdrops, crate guns and power-ups (Dec 14-15)
+
+- **His:** the parachute drop kept and improved; each thing has its own claim moment, look on the body and icon; more guns, the Crescent among them, with variations of the rifle, shotgun (the first one stays the strongest) and machine gun, each with its own numbers; the laser goes through everything in line and hits wide, like the rifle's round in the campaign; Borrowed gear (a random gear over L, used before L comes back, gone after 20 s unused, L's own wait running on underneath); Adrenaline; the four cooldown drops merged into one; drops every 15-20 s, everywhere but Area 3.
+- **Mine, unseen and unheard by him:** every look, number, icon and sound; picked up on touch, no button (he left that question open); which ideas he meant by "add all" (what he named, the rest only pitched); the Giant baked sharp; Rocket and Heavy boots drawn on everyone's own feet (sniper.js `wornBoots`); the crate icons with a ring in the fight HUD; sparks as streaks, dust as low tufts and the new blast (every `blast` but Santa's gift), which touch the whole game.
+- **/rate, three rounds:** 8 on average, 7 to 8.5, none at 9. Lowest: Low gravity (nothing on the body), Pump gun (the hand doesn't work the pump), Belt gun (still belt). All scores and reasons: https://claude.ai/artifact/4s3BeKSmM1ccoCS7fiy3eF (the page is site/dropsheet.html).
+- **Before this goes live:** `ITEMS` and `GUNS` in sim.js changed order and length, so the Worker and the page must go up together, or online crates show the wrong thing.

@@ -18,20 +18,29 @@ Started over on Dec 14 (Adrian: "we will delete all clothes except for the curre
 Slot names Adrian's pick of mine; piece names and lines mine, unseen. Not slots, never off: his eyepiece (Adrian: "that's his
 personality") and the red scarf (mine).
 
-## New pieces (Dec 14)
+## New pieces (Dec 15)
 
-Adrian: "buff the vault ... make it look good with the rest of the current outfit, eg the black facemask and hat". Names (from my list),
-looks, lines mine, unseen in play; his to check in the wardrobe artifact https://claude.ai/artifact/PCALAUhFH9NMLbYJEoSGv1.
+In Area 2's vault with its 150 coins. Adrian, on the first two (a long black wool coat, a satchel at the hip): "i dont like that mafia
+coat", and the pack "should always be up, like upper back, not low". Both redrawn, same ids. Names, looks and lines mine, unseen by him.
 
-| Piece | Id | Where | On him (sniper.js) |
-| --- | --- | --- | --- |
-| Cellar Coat | `top1` | Area 2's vault, with its 150 coins | `coatTails`, `coatFront`: matte black wool to the knee, wine lining at the opening and the split, collar up behind the scarf, wool sleeves |
-| Courier's Satchel | `back1` | the same | `satchel`: dark leather at the back of the hip, deep flap, brass buckle, strap over the shoulder |
+| Piece | Id | On him (sniper.js) |
+| --- | --- | --- |
+| Storm Shell | `top1` | `JACKETS[1]`, `jacketSleeve`, `jacketBody`: black hooded shell, a red taped seam down the sleeve, the hood behind his neck |
+| Courier's Pack | `back1` | `courierPack`: brown leather, high between the shoulders, brass buckle |
 
-`setWearing` (from heroes.js `setWear`) passes `top`/`back`; `outfitKey` carries both so stamped sprites change. The vault draws both
-inside (tally.js `hungCoat`, `hungSatchel`), gives them with its coins and shows a found card for each (client.js `foundQueue`). A save
-that opened the vault before Dec 14 gets them on load (campaign.js `VAULT_CLOTHES`). Films that draw him with their own `LOOK` don't
-show them yet. Icons: bake.py `coat`, `satchel` (`python tools/clothes/bake.py [outDir] [name ...]`).
+Two more jackets are drawn (2 the Breach Rig, armour plates; 3 the Ridge Bomber, quilted) but aren't in `CLOTHES`: he picks in the wardrobe
+artifact https://claude.ai/artifact/DM6SQUzHEg4muP6sFXeVvq, then the losers get deleted from sniper.js, or go into other finds.
+
+`setWearing` (from heroes.js `setWear`) passes `top`/`back`; `outfitKey` carries both so stamped sprites change; films draw the same body,
+so they show them too. The vault draws both inside (tally.js `hungShell`, `hungPack`), gives them and shows a found card for each
+(client.js `foundQueue`). A save that opened the vault before gets them on load (campaign.js `VAULT_CLOTHES`). Icons: bake.py `shell`,
+`courier` (`python tools/clothes/bake.py [outDir] [name ...]`).
+
+## The screen
+
+Dec 15, Adrian: a simpler way to equip, the six slots side by side, a new piece below the one you started in. trail.js `fillClothes`: a
+column a slot, name on top; landing on a piece tries it on him, one J, click or tap wears it; a cream tick (mine) marks what's on. The rack
+scrolls when a column outgrows it.
 
 ## Finds waiting for a new piece
 

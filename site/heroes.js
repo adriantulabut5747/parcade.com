@@ -1,5 +1,5 @@
 // Drawing the heroes, their guns and the power-up icons. All original, all made of plain shapes.
-import { BRUTE_K, ANGLER, ARC, AQUILLES, CASSIO, DEXTAR, DUSK, FAN_GUARD, FLAME, HANDLER, ILLUSIONIST, ITEMS, KEN_BOY, EMMAN_BOY, LASER, LOOKOUT, MAFIA, MASKED, MINIGUN, BOURBON, NINJA, PISTOL, POACHER, RIFLE, MAE, RIME, ROCKET, SANTA, SEEDEA, SHADE, SHIFTER, SHOTGUN, SHURIKEN, SNIPER, SNIPER_GUN, SNUFF, SPRINTER, TETHER, TRAPPER, VI } from './sim.js';
+import { BRUTE_K, CRESCENT, ANGLER, ARC, AQUILLES, CASSIO, DEXTAR, DUSK, FAN_GUARD, FLAME, HANDLER, ILLUSIONIST, ITEMS, KEN_BOY, EMMAN_BOY, LASER, LOOKOUT, MAFIA, MASKED, MINIGUN, BOURBON, NINJA, PISTOL, POACHER, RIFLE, MAE, RIME, ROCKET, SANTA, SEEDEA, SHADE, SHIFTER, SHOTGUN, SHURIKEN, SNIPER, SNIPER_GUN, SNUFF, SPRINTER, TETHER, TRAPPER, VI } from './sim.js';
 import { castLean, oldBodyProp } from './casts.js';
 import { drawCrateGun } from './guns.js';
 import { bossStandBody, mafiaBody, stampBoss, stampBrute, stampMafia } from './boss.js';
@@ -294,12 +294,12 @@ export const CLOTHES = {
   mask: [{ name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' }],
   top: [
     { name: 'Field Jacket', line: 'Slate, two pockets. Nothing on it shines.' },
-    { name: 'Cellar Coat', line: 'Black wool to the knee, wine in the lining. Found in the vault.' },
+    { name: 'Storm Shell', line: 'Black and hooded, red down the seams. Rain runs off it.' },
   ],
   bot: [{ name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' }],
   back: [
     { name: 'Field Pack', line: 'Grey canvas. Never off his back.' },
-    { name: "Courier's Satchel", line: 'Dark leather, a brass buckle. Rides at the hip, out of the way.' },
+    { name: "Courier's Pack", line: 'Brown leather, one brass buckle. Worn high on the back.' },
   ],
   gun: [{ name: 'Standard', line: 'Walnut and steel, as it came.' }],
 };
@@ -1104,14 +1104,18 @@ export function latestSprite(family, key, box, paint) {
 }
 
 // box = [left, top, width, height] around the picture's own origin.
+// Giant (Dec 14: he was a small picture blown up, blurred): his pieces baked at twice the size while he's stamped.
+let big = 1;
 export function sprite(key, box, paint) {
+  if (big > 1) key += '|big';
   let c = sprites.get(key);
   if (!c) {
     c = document.createElement('canvas');
-    c.width = Math.ceil(box[2] * spriteScale);
-    c.height = Math.ceil(box[3] * spriteScale);
+    const k = spriteScale * big;
+    c.width = Math.ceil(box[2] * k);
+    c.height = Math.ceil(box[3] * k);
     const g = c.getContext('2d');
-    g.scale(spriteScale, spriteScale);
+    g.scale(k, k);
     g.translate(-box[0], -box[1]);
     paint(g);
     c.box = box;
@@ -1184,6 +1188,7 @@ function bodySprite(o, fr) {
 
 const slidSprite = (s) => sprite(`g0s${s}`, GUN_BOX, (g) => pistolArt(g, 0, s / 2));
 const gunSprite = (gun) => sprite(`g${gun}`, GUN_BOX, (g) => drawGun(g, gun, 0, 400));
+const spunSprite = (n) => sprite(`g${MINIGUN}|${n}`, GUN_BOX, (g) => drawCrateGun(g, MINIGUN, 0, n));
 // The arc gun shows its shots left, one sprite for each count.
 const arcSprite = (n) => sprite(`g${ARC}|${n}`, GUN_BOX, (g) => drawGun(g, ARC, 0, 400, n));
 
@@ -1306,12 +1311,13 @@ function heldGun(g, o, gun, y, throws) {
     g.rotate(-2.6 + (1 - o.throwing) * 2.8);
     outlined(g, '#c9a27e', () => g.roundRect(0, -3, 22, 6, 3), 2);
     g.restore();
-  } else if (!o.noGun) {
+  } else if (!o.noGun && !(o.flash > 0 && o.flashGun === CRESCENT)) {
+    // (The Crescent's hand is empty as it's thrown; the next one comes up after.)
     const slid = gun === PISTOL ? Math.round((o.slide || 0) * 2) : 0;
-    stamp(g, slid ? slidSprite(slid) : gun === ARC && o.ammo !== undefined ? arcSprite(clamp(o.ammo, 0, 5)) : gunSprite(gun), 0, y);
+    stamp(g, slid ? slidSprite(slid) : gun === ARC && o.ammo !== undefined ? arcSprite(clamp(o.ammo, 0, 5)) : gun === MINIGUN && o.flash > 0 ? spunSprite(Math.floor((o.t || 0) / 34) % 3) : gunSprite(gun), 0, y);
     if (o.golden) star(g, MUZZLE[gun], y, 5 + Math.sin(o.t * 0.02) * 2, GOLD);
   }
-  if (o.flash > 0) {
+  if (o.flash > 0 && o.flashGun !== CRESCENT) {
     const big = o.flashGun === SNIPER_GUN || o.flashGun === SHOTGUN || o.flashGun === ROCKET;
     muzzleBurst(g, MUZZLE[o.flashGun], y, (big ? 15 : 9) * clamp(o.flash / (big ? 4 : 2.5) - 0.3, 0, 1), o.flashGun === LASER || o.flashGun === ARC);
   }
@@ -1339,6 +1345,14 @@ function guardUp(g, o) {
 
 // In-match drawing: the same picture as drawHero below, stamped from sprites.
 export function stampHero(g, o) {
+  big = o.giant ? 2 : 1;
+  try {
+    stampHeroNow(g, o);
+  } finally {
+    big = 1;
+  }
+}
+function stampHeroNow(g, o) {
   const fr = frameOf(o);
   // Area 1's brute is drawn his size (sim.js BRUTE_K).
   const size = o.small ? shrunk(o) : o.giant ? 2 : o.brute ? BRUTE_K : 1;
@@ -1352,92 +1366,72 @@ export function stampHero(g, o) {
   // Mae's spin after the teleport: two full turns on the spot (spin runs 1 to 0).
   if (o.spin > 0) g.scale(Math.cos(o.spin * Math.PI * 4), 1);
   g.scale(o.f, 1);
-  if (o.boots) {
-    star(g, -5 - fr.swing * 0.5, 2, 4 + Math.abs(Math.sin(o.t * 0.04)) * 3, '#ff9a2e');
-    star(g, 5 + fr.swing * 0.5, 2, 4 + Math.abs(Math.cos(o.t * 0.04)) * 3, '#ffd35c');
-  }
   if (o.hero === SNIPER) {
     // The reworked Sniper (sniper.js) leans, flips and holds the gun himself; the gun goes in his hand.
-    if (o.heavy) stamp(g, heavySprite());
     stampSniper(g, o, sniperLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === TRAPPER || o.hero === KEN_BOY) {
-    if (o.heavy) stamp(g, heavySprite());
     stampKen(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false), o.hero === KEN_BOY);
     guardUp(g, o);
     g.restore();
   } else if (o.hero === LOOKOUT && o.soldier) {
     // A road foe dressed as one of Parcademy's soldiers (campaign.js foe `soldier`).
-    if (o.heavy) stamp(g, heavySprite());
     stampSoldier(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === MAFIA) {
-    if (o.heavy) stamp(g, heavySprite());
     (o.brute ? stampBrute : o.boss ? stampBoss : stampMafia)(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === POACHER || o.hero === EMMAN_BOY) {
-    if (o.heavy) stamp(g, heavySprite());
     stampEmman(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false), o.hero === EMMAN_BOY);
     guardUp(g, o);
     g.restore();
   } else if (o.hero === ILLUSIONIST) {
-    if (o.heavy) stamp(g, heavySprite());
     stampEuan(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === DUSK) {
-    if (o.heavy) stamp(g, heavySprite());
     stampDusk(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === SHADE) {
-    if (o.heavy) stamp(g, heavySprite());
     stampShade(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === BOURBON) {
-    if (o.heavy) stamp(g, heavySprite());
     stampMoss(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === ANGLER) {
-    if (o.heavy) stamp(g, heavySprite());
     stampRods(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === HANDLER) {
-    if (o.heavy) stamp(g, heavySprite());
     stampWilliam(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === NINJA || o.hero === MASKED) {
-    if (o.heavy) stamp(g, heavySprite());
     stampKalpe(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false), o.hero === MASKED);
     guardUp(g, o);
     g.restore();
   } else if (o.hero === SANTA || o.hero === VI || o.hero === RIME || o.hero === AQUILLES || o.hero === DEXTAR || o.hero === SEEDEA || o.hero === SPRINTER) {
-    if (o.heavy) stamp(g, heavySprite());
     ({ [SANTA]: stampSanta, [VI]: stampVi, [RIME]: stampRime, [AQUILLES]: stampAquilles, [DEXTAR]: stampDextar, [SEEDEA]: stampSeedea, [SPRINTER]: stampSprinter })[o.hero](g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     // Aquilles holds his own up on his far arm, under the gun (aquilles.js); anyone else carrying his gear gets it stamped in front.
     if (o.hero !== AQUILLES) guardUp(g, o);
     g.restore();
   } else if (o.hero === TETHER || o.hero === CASSIO) {
     // On the Sniper's body with their own springs and moves (tether.js, cassio.js; Cassio's bike too).
-    if (o.heavy) stamp(g, heavySprite());
     (o.hero === TETHER ? stampTether : stampCassio)(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === SHIFTER) {
     // On the Sniper's body (shifter.js).
-    if (o.heavy) stamp(g, heavySprite());
     stampShifter(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
   } else if (o.hero === MAE || o.hero === FAN_GUARD) {
-    if (o.heavy) stamp(g, heavySprite());
     (o.hero === MAE ? stampMae : stampGuard)(g, o, kenLook(o), () => heldGun(g, o, gun, 0, false));
     guardUp(g, o);
     g.restore();
@@ -1449,6 +1443,11 @@ export function stampHero(g, o) {
       g.scale(1 + cd * 0.012, 1 - cd * 0.02);
     }
     if (lean || cl) g.rotate(lean + cl);
+    // (Everyone on the Sniper's body wears these on his own feet, sniper.js `wornBoots`.)
+    if (o.boots) {
+      star(g, -5 - fr.swing * 0.5, 2, 4 + Math.abs(Math.sin(o.t * 0.04)) * 3, '#ff9a2e');
+      star(g, 5 + fr.swing * 0.5, 2, 4 + Math.abs(Math.cos(o.t * 0.04)) * 3, '#ffd35c');
+    }
     if (o.heavy) stamp(g, heavySprite());
     stamp(g, bodySprite(o, fr));
     guardUp(g, o);
@@ -1767,6 +1766,20 @@ export function drawHero(g, o) {
 
 // ---------- Power-up icons ----------
 
+// A boot side on, toe right: shell and sole.
+function bootIcon(g, shell, sole) {
+  outlined(g, shell, () => {
+    g.moveTo(-7, -9);
+    g.lineTo(1, -9);
+    g.lineTo(1.6, -2);
+    g.quadraticCurveTo(10.6, -2, 11, 5);
+    g.lineTo(-7.4, 5);
+    g.closePath();
+  }, 1.8);
+  outlined(g, sole, () => g.roundRect(-8, 4.6, 19.6, 4.4, 1.4), 1.6);
+  g.fillStyle = 'rgba(255,255,255,.35)';
+  g.fillRect(-5, -7, 1.6, 9);
+}
 const ICONS = {
   // Borrowed gear (Dec 14): a gear ring with an arrow coming into it from outside. Mine.
   borrow: (g) => {
@@ -1832,8 +1845,9 @@ const ICONS = {
     g.closePath();
   }),
   heavy: (g) => {
-    part(g, '#868d9b', -5, -10, 10, 13, 2);
-    part(g, '#5e6573', -7, 2, 16, 7, 2);
+    bootIcon(g, '#868d9b', '#4d5462');
+    g.fillStyle = '#d7dde8';
+    for (const x of [-5, 0, 5, 9]) g.fillRect(x, 6.2, 1.6, 1.6);
   },
   life: (g) => outlined(g, '#ff5a6e', () => {
     g.moveTo(0, 10);
@@ -1842,9 +1856,16 @@ const ICONS = {
     g.closePath();
   }),
   boots: (g) => {
-    part(g, '#d94f2b', -6, -9, 9, 12, 2);
-    part(g, '#d94f2b', -6, 0, 14, 5, 2);
-    star(g, -1, 9, 5, '#ffb321');
+    for (const [c, k] of [['#f0500f', 1], ['#ffd35c', 0.55]]) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.moveTo(-6, 4);
+      g.quadraticCurveTo(-8 * k - 2, 9, -4, 5 + 8 * k);
+      g.quadraticCurveTo(-1, 9, 1, 4);
+      g.fill();
+    }
+    g.translate(0, -2.5);
+    bootIcon(g, '#d94f2b', '#f4ead2');
   },
   golden: (g) => {
     part(g, GOLD, -10, -4, 15, 8, 2);
@@ -1862,15 +1883,37 @@ const ICONS = {
   }),
   lowg: (g) => {
     outlined(g, '#c2e0ff', () => g.arc(0, 0, 7, 0, Math.PI * 2));
-    g.strokeStyle = INK;
-    g.lineWidth = 2;
-    g.beginPath();
-    g.ellipse(0, 0, 12, 4, -0.4, 0, Math.PI * 2);
-    g.stroke();
+    for (const [c, w] of [[INK, 4.2], [CREAM, 1.8]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.ellipse(0, 0, 12, 4, -0.4, -0.35, Math.PI + 0.35);
+      g.stroke();
+    }
   },
   meteor: (g) => {
-    star(g, -2, -2, 10, '#ff9a2e');
-    outlined(g, '#6a4f3b', () => g.arc(3, 3, 6, 0, Math.PI * 2));
+    // A rock coming down, its fire streaming up behind it.
+    for (const [c, k] of [['#f0500f', 1], ['#ffb321', 0.66]]) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.moveTo(-2, 8 * k + 1);
+      g.quadraticCurveTo(-6 * k, -4, -11 * k, -11 * k);
+      g.quadraticCurveTo(-3, -9 * k, -2, -11 * k);
+      g.quadraticCurveTo(4 * k, -6, 9, -1);
+      g.fill();
+    }
+    outlined(g, '#7a5c45', () => {
+      g.moveTo(-2, 1);
+      g.lineTo(4, -2.5);
+      g.lineTo(9.6, 1);
+      g.lineTo(10, 7);
+      g.lineTo(4.5, 10.4);
+      g.lineTo(-1.6, 7.4);
+      g.closePath();
+    }, 1.6);
+    g.fillStyle = 'rgba(0,0,0,.3)';
+    g.fillRect(2, 3, 2.4, 2);
+    g.fillRect(5.6, 5.4, 1.8, 1.6);
   },
 };
 

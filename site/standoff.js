@@ -46,7 +46,8 @@ const PEEK_MS = 120;
 const LESSON_EVERY = 3;
 // One setting for everyone, the old Very hard (Adrian, Nov 18: no difficulties here): his bolt, how long his glint warns before the shot,
 // how slow the world goes while his round flies at you, how long you stay up after letting go of J (real ms), his round's speed.
-const D = { reload: 1150, tell: 130, slow: 0.55, cancel: 170, rv: 3.4 };
+// Dec 15 (Adrian): the glint 325 (was 130: a hold past 0.18 s was a hit, now 0.35), so you can see it and let go in time; holding on still gets you hit.
+const D = { reload: 1150, tell: 325, slow: 0.55, cancel: 170, rv: 3.4 };
 // His three spots: the cover, how long he stays down after a hit, the camera's zoom. (Adrian, Nov 18: he never fires on your cover; up,
 // he holds his aim on it and waits for your head.)
 const SPOTS = [
@@ -225,7 +226,7 @@ export function createStandoff(name, onDone) {
   const loose = { on: false, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, rest: false };
   // keep: the wound and the pocks of the lesson stay as the fight goes on from it.
   function reset(keep = false) {
-    Object.assign(st, { hearts: HEARTS, hits: 0, hitAt: -1e9, spot: 0, from: SPOTS[0].x, moveAt: 0, finalAt: 0, downAt: 0, inAt: S.t, yours: keep });
+    Object.assign(st, { hearts: HEARTS, hits: 0, base: 0, hitAt: -1e9, spot: 0, from: SPOTS[0].x, moveAt: 0, finalAt: 0, downAt: 0, inAt: S.t, yours: keep });
     if (!keep) BOSS_WOUNDS.length = pocks.length = 0;
     Object.assign(boss, { s: 'cover', t: 0, wait: 1300, aim: null, lockOn: null, hurtAt: -1e9, firedAt: -1e9, wound: BOSS_WOUNDS });
     Object.assign(you, { h: 0, r: 0, spent: false, armed: true, tap: false, firedAt: -1e9, hurtAt: -1e9, x: YOU_X, letGo: null });
@@ -245,7 +246,7 @@ export function createStandoff(name, onDone) {
     // The lesson's hit counts: five to go.
     const hits = yours ? st.hits : 0;
     reset(yours);
-    st.hits = hits;
+    st.hits = st.base = hits;
     phase = 'play';
     if (yours) boss.wait = 1900;
   }
@@ -827,9 +828,9 @@ export function createStandoff(name, onDone) {
     g.drawImage(redVig, view.l, view.t, view.w, view.h);
     g.globalAlpha = 1;
   }
-  // Dec 14 (Adrian: "the boss hp bar doesn't fit the game ... see how other areas look"): the fight HUD's own plates (ink.css "Stage 1",
-  // client.js `hudPlate`), drawn here because a film has no #hud: the spine with the area, your plate left of it, his right; a plate is a
-  // team bar, the name, the hearts and the count big. His six hearts are the six hits. Sizes are ink.css's numbers times --u.
+  // Dec 15 (Adrian: no health on the top bar; his pick "Under each of you"): in the bottom bar, his name over a thin red line in six under
+  // him, your name over your hearts under you, the tip between them. No boxes. A phone's buttons take the bottom, so there they're in the
+  // top corners. Sizes times ink.css's --u.
   const U = () => {
     try {
       return parseFloat(document.documentElement.style.getPropertyValue('--u')) || 1;
@@ -857,104 +858,76 @@ export function createStandoff(name, onDone) {
     g.fill(HEART);
     g.restore();
   }
-  function plate(g, u, x, top, right, o) {
-    const H = 50 * u;
-    const pad = 16 * u;
-    const gap = 12 * u;
-    const hw = (PHONE ? 10 : 16) * u;
-    const hh = (PHONE ? 9 : 14) * u;
-    const nameF = TOURNEY((PHONE ? 13 : 18) * u);
-    g.font = nameF;
-    const nw = g.measureText(o.name).width;
-    const hearts = o.of * hw + (o.of - 1) * 3 * u;
-    const words = PHONE ? Math.max(nw, hearts) : nw + gap + hearts;
-    g.font = TOURNEY(34 * u);
-    g.fontStretch = 'condensed';
-    const num = g.measureText(String(o.n)).width;
-    const W = pad * 2 + 8 * u + gap + words + gap + num;
-    const x0 = right ? x - W : x;
-    // The plate: its own ink drop under it, a 3px ink edge, a faint light along its top.
-    g.fillStyle = '#060708';
-    g.beginPath();
-    g.roundRect(x0 - 1.5, top - 1.5, W + 3, H + 7, 12 * u + 1.5);
-    g.fill();
-    g.fillStyle = '#17140f';
-    g.beginPath();
-    g.roundRect(x0 + 1.5, top + 1.5, W - 3, H - 3, 12 * u - 1.5);
-    g.fill();
-    g.fillStyle = 'rgba(255,241,184,.12)';
-    g.fillRect(x0 + 10 * u, top + 1.5, W - 20 * u, 2);
-    let cx = x0 + pad;
-    g.fillStyle = '#060708';
-    g.beginPath();
-    g.roundRect(cx, top + 8 * u, 8 * u, H - 16 * u, 4 * u);
-    g.fill();
-    g.fillStyle = o.team;
-    g.beginPath();
-    g.roundRect(cx + 2, top + 8 * u + 2, 8 * u - 4, H - 16 * u - 4, 4 * u - 2);
-    g.fill();
-    cx += 8 * u + gap;
-    const mid = top + H / 2;
-    g.textBaseline = 'middle';
-    g.textAlign = 'left';
-    g.font = nameF;
-    g.fontStretch = 'normal';
-    g.fillStyle = o.red ? '#ff8a7f' : '#fff1b8';
-    const ny = PHONE ? mid - 7 * u : mid + 1;
-    g.fillText(o.name, cx, ny);
-    let hx = PHONE ? cx : cx + nw + gap;
-    const hy = PHONE ? mid + 3 * u : mid - hh / 2;
-    for (let i = 0; i < o.of; i++) {
-      // The heart just lost swells and goes out.
-      const k = i === o.n ? o.lost : 0;
-      heart(g, hx - (hw * k * 0.3) / 2, hy - (hh * k * 0.3) / 2, hw * (1 + 0.3 * k), hh * (1 + 0.3 * k), i < o.n || k > 0.5);
-      hx += hw + 3 * u;
-    }
-    g.font = TOURNEY(34 * u);
-    g.fontStretch = 'condensed';
-    const nx = cx + words + gap;
-    g.fillStyle = '#060708';
-    g.fillText(String(o.n), nx, mid + 3.5 * u);
-    g.fillStyle = o.lost > 0 ? '#ff8a7f' : '#fff1b8';
-    g.fillText(String(o.n), nx, mid + 1.5 * u);
-    g.fontStretch = 'normal';
-  }
   function hud(g, view, a) {
+    a *= clamp01((S.t - st.inAt) / 450);
     if (a <= 0.01) return;
     const u = U();
-    const t = S.t - st.inAt;
-    // Down from the top as the fight starts.
-    const dy = -100 * u * (1 - easeOut(clamp01(t / 450)));
-    const cx = view.l + view.w / 2;
+    const lost = (at) => clamp01(1 - (S.t - at) / 500);
+    const cy = PHONE ? view.t + 34 * u : view.t + view.h * 0.95;
+    const his = view.l + (PHONE ? 130 * u : view.w * 0.19);
+    const mine = view.l + view.w - (PHONE ? 220 * u : view.w * 0.2);
+    const W = (PHONE ? 150 : 228) * u;
     g.save();
     g.globalAlpha = a;
-    g.translate(0, view.t + dy);
-    // The spine: "Area" over the number, an ink tab with a point.
-    const sw = 132 * u;
-    const sh = 86 * u;
-    g.fillStyle = '#060708';
-    g.beginPath();
-    g.moveTo(cx - sw / 2, 0);
-    g.lineTo(cx + sw / 2, 0);
-    g.lineTo(cx + sw / 2, sh - 14 * u);
-    g.lineTo(cx, sh);
-    g.lineTo(cx - sw / 2, sh - 14 * u);
-    g.closePath();
-    g.fill();
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `700 ${Math.round(14 * u)}px Sora, system-ui, sans-serif`;
-    g.fillStyle = '#a29882';
-    g.fillText('Area', cx, 24 * u);
-    g.font = TOURNEY(34 * u);
-    g.fontStretch = 'condensed';
-    g.fillStyle = '#ffd35c';
-    g.fillText('4', cx, 52 * u);
-    g.fontStretch = 'normal';
-    const top = 14 * u;
-    const lost = (at) => clamp01(1 - (S.t - at) / 500);
-    plate(g, u, cx - sw / 2 - 10 * u, top, true, { name: who, n: st.hearts, of: HEARTS, team: '#ff5a4d', lost: lost(you.hurtAt) });
-    plate(g, u, cx + sw / 2 + 10 * u, top, false, { name: 'The Boss', n: 6 - st.hits, of: 6, team: '#4da3ff', red: true, lost: lost(st.hitAt) });
+    g.lineJoin = 'round';
+    g.strokeStyle = '#060708';
+    g.lineWidth = 4 * u;
+    g.font = TOURNEY((PHONE ? 16 : 21) * u);
+    for (const [name, x, ink] of [['The Boss', his, '#ff8a7f'], [who, mine, '#fff1b8']]) {
+      g.strokeText(name, x, cy - 12 * u);
+      g.fillStyle = ink;
+      g.fillText(name, x, cy - 12 * u);
+    }
+    // His six, slanted like the type; the one just lost flares and goes out.
+    const gap = 5 * u;
+    const w = (W - gap * 5) / 6;
+    const h = 7 * u;
+    const top = cy + 9 * u;
+    const piece6 = (x, grow, fill) => {
+      g.fillStyle = fill;
+      g.beginPath();
+      g.moveTo(x + 3 * u - grow, top - grow);
+      g.lineTo(x + w + 3 * u + grow, top - grow);
+      g.lineTo(x + w + grow, top + h + grow);
+      g.lineTo(x - grow, top + h + grow);
+      g.closePath();
+      g.fill();
+    };
+    for (let i = 0; i < 6; i++) {
+      const x = his - W / 2 + i * (w + gap);
+      piece6(x, 2, '#060708');
+      piece6(x, 0, i < 6 - st.hits ? '#e8453a' : '#2a241b');
+      const k = i === 6 - st.hits ? lost(st.hitAt) : 0;
+      if (k > 0) {
+        g.globalAlpha = a * k;
+        piece6(x, 2 * (1 - k), '#fff1b8');
+        g.globalAlpha = a;
+      }
+    }
+    const hw = 20 * u;
+    const hh = 17.5 * u;
+    for (let i = 0; i < HEARTS; i++) {
+      const k = i === st.hearts ? lost(you.hurtAt) : 0;
+      heart(g, mine + (i - 1) * 25 * u - (hw * (1 + 0.3 * k)) / 2, cy + 12 * u - (hh * (1 + 0.3 * k)) / 2, hw * (1 + 0.3 * k), hh * (1 + 0.3 * k), i < st.hearts || k > 0.5);
+    }
+    g.restore();
+  }
+  // The tip (Dec 15, Adrian: "hold to fire and unhold to back, briefly and clearly"): from the start of a try until you've hit him twice.
+  let tipA = 0;
+  function tip(g, view, dt) {
+    const want = phase === 'play' && st.hits - st.base < 2 ? 1 : 0;
+    tipA = clamp01(tipA + (want ? dt : -dt) / 300);
+    if (tipA <= 0) return;
+    const k = Math.max(PHONE ? 1.15 : 1, 1.3 * U());
+    const cx = view.l + view.w / 2;
+    const cy = view.t + view.h * 0.95 - (PHONE ? 6 : 0);
+    g.save();
+    g.translate(cx, cy);
+    g.scale(k, k);
+    g.translate(-cx, -cy);
+    prompt(g, view, [['J', 'Hold to fire'], ['', 'Let go to take cover']], tipA, cy);
     g.restore();
   }
   // After three losses: the name of it on top, each step in a full sentence where the subtitles go.
@@ -1423,6 +1396,7 @@ export function createStandoff(name, onDone) {
       for (const s of barks) if (S.t >= s.at && S.t < s.at + s.dur) subtitle(g, view, s.who, s.text, S.t - s.at, s.dur);
       const hudA = phase === 'intro' || phase === 'demo' ? 0 : phase === 'final' ? 1 - clamp01((S.t - st.finalAt) / 1200) : 1;
       hud(g, view, hudA);
+      tip(g, view, dt);
       if (phase === 'demo' && demo.preview) explain(g, view);
       if (phase === 'play' && st.yours && S.t - st.inAt < 1900) titleCard(g, view, (S.t - st.inAt) / 1900, 'FIRE AFTER THE BOSS', 'Your turn');
       if (ending) S.finish();

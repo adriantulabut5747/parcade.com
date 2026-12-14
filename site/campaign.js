@@ -17,7 +17,7 @@ import { CHARGE_SPEED, DISC_HIGH, DISC_REACH, HOOK_PULL, MECH_GUN_Y, bodySize, l
 import { mechKeys, newMechBrain } from './bot.js';
 import { FAN_GUARD, FOE_LEVEL, MAFIA, MASKED, TUNE } from './sim.js';
 import { TLOG_CUT, startHawk, startLog, startRide, startSink, startSub } from './sim.js';
-import { GUNS, RIFLE, VOW_CLIMB, movePlayer, useMap } from './sim.js';
+import { GUNS, RIFLE, VOW_CLIMB, giveBack, movePlayer, useMap } from './sim.js';
 import { BRIDGE_Y, cutSteps, cutsOf, rampY } from './sim.js';
 import { SPRAY_SWEEP, SPRAY_WARN, startSpray } from './sim.js';
 import { BREAK_ROW, JET_WARN, TIDE_STEPS, UNDER_ROW, UNDER_WARN, BREAK_WARN, startBlowholes, startBreaker, startSpringTide, startUndertow } from './sim.js';
@@ -3558,7 +3558,7 @@ export function chestsFound(stop, save, side = false) {
 }
 
 export const CHEST_REACH = 40;
-// What Area 2's vault holds besides its coins (Dec 14, Adrian): the Cellar Coat and the Courier's Satchel.
+// What Area 2's vault holds besides its coins (Dec 14, Adrian): the Storm Shell and the Courier's Pack.
 export const VAULT_CLOTHES = ['top1', 'back1'];
 // The outfitter's door is wide: anywhere in it. Jen's counter too.
 const SHOP_REACH = 56;
@@ -3773,6 +3773,7 @@ export const loadout = (l, k, lockL = false) => {
 };
 // The in-fight bag (Dec 10, Adrian): gear changed mid-fight or mid-road comes in on its full cooldown.
 const swapGear = (me, next) => {
+  if (me.bgw) giveBack(me);
   for (const [slot, key, cd] of [[0, 'h1', 'cd'], [1, 'h2', 'cd2']]) {
     if (me[key] === next[key]) continue;
     me[key] = next[key];
@@ -7647,6 +7648,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       // Adrian, Nov 29: the chest gives back your bag, nothing else to watch.
       if (phaseT === BAG_AT) game.fx.push({ k: 'become', id: HUMAN, x: me.x, y: me.y });
       if (phaseT >= TROPHY_STEPS) {
+        if (me.bgw) giveBack(me);
         me.h2 = ANGLER;
         // Yours again. The door at the end of the room opens, and the way on is through it.
         phase = 'road';
@@ -7680,6 +7682,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       phase = 'cell';
       place(road.cell);
       // Stripped of the gear you took, on both slots (kept for the Garage's chest, Dec 10, later).
+      if (me.bgw) giveBack(me);
       kitTaken = { h1: me.h1, h2: me.h2 };
       Object.assign(me, { h1: null, h2: null });
       at = -1;

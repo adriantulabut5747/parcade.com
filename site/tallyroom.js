@@ -619,7 +619,7 @@ export function createTallyRoom(opts) {
       g.beginPath();
       g.rect(LR.VAULT[0] - 120, LR.VAULT[1] - 200, 240, 200 + LR.GAL[2] + TB - LR.VAULT[1]);
       g.clip();
-      drawVault(g, now, { ...vault, items: { coins: !vault.taken, coat: !vault.taken, satchel: !vault.taken }, pins: lock.pins, set: lock.set });
+      drawVault(g, now, { ...vault, items: { coins: !vault.taken, jacket: !vault.taken, pack: !vault.taken }, pins: lock.pins, set: lock.set });
       g.restore();
       drawSeddy(g, now);
       opts.cart(g, LR.CART);

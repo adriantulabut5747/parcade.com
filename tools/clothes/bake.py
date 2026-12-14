@@ -201,58 +201,71 @@ def pack():
     ic.save(OUT + '/back0.webp')
 
 
-def coat():
-    """The Cellar Coat (sniper.js coatTails / coatFront): black wool to the knee, open, the wine lining showing, the collar stood up."""
+def shell():
+    """The Storm Shell (sniper.js JACKETS 1): a black hooded shell, the hood hanging open, red down the zip and the sleeves."""
     ic = Icon()
-    wool, far, lining, lin_d = '#1f1f25', '#17171c', '#6a1d28', '#45121a'
-    wl = dict(sheen=0.07, spec=0.03, gloss=8)
-    nap = noise(5, 61) * 0.5 + twill(0.035)
-    # The inside at the back of the neck and down the opening: the lining.
-    ic.part('M54 14 Q72 9 90 14 L88 136 L56 136 Z', lin_d, r=6, puff=0.5, h=noise(4, 62) * 0.3 + fold('M72 20 L72 134', 4, -1), sheen=0.12, spec=0.12, gloss=14)
-    for side in (-1, 1):
-        g = lambda x, y, s=side: (72 + s * x, y)
-        sl = mask('M34 22 C45 24 51 34 53 46 C57 66 60 84 61 102 C56 106 47 107 42 105 C41 86 37 66 30 50 Z', g)
-        h = nap + fold('M52 60 Q44 66 36 62', 2, 1.2, g) + fold('M55 76 Q47 82 40 78', 2, -1, g) + fold('M50 42 Q42 50 34 48', 2.2, -1.1, g)
-        ic.part(sl, far if side < 0 else wool, r=11, puff=1.1, h=h, **wl)
-        ic.part(mask('M41 100 C48 103 56 102 62 99 L63 108 C56 111 48 112 42 110 Z', g), lining, r=4, puff=0.9, ink=1.1, h=nap * 0.4, shadow=0.6, **wl)
-        # Each front panel, hem to collar, its lining turned back along the opening.
-        panel = mask('M8 14 C2 16 -1 20 -1 26 C-4 60 -6 100 -8 138 Q8 142 22 138 C18 104 16 70 22 30 Q20 18 8 14 Z', lambda x, y, s=side: (72 + s * (22 - x + 8), y))
-        h = nap
-        for p, w_, a in (('M42 60 Q36 90 40 132', 2.6, 1.1), ('M50 70 Q46 100 48 134', 2, -0.9), ('M60 96 Q62 116 58 136', 1.8, 0.8)):
-            h = h + fold(p, w_, a, g)
-        ic.part(panel, wool if side > 0 else '#1b1b20', r=13, puff=0.95, h=h, shadow=0.8, **wl)
-        ic.part(ribbon('M9.5 30 C9 60 10 100 12 137', 3, g) & panel, lining, r=1.4, puff=0.6, ink=0.6, h=nap * 0.3, shadow=0.4, **wl)
-        ic.stitch('M33 128 Q24 131 14 129', '#4a4c56', 0.35, 1.8, g, 0.5)
-        # The pocket flap, low on the panel.
-        ic.part(mask('M22 88 L40 86 L41 93 L23 95 Z', g), '#19191e', r=2.4, puff=0.6, ink=1, h=nap * 0.5, shadow=0.7, **wl)
-        # The collar stood up round the neck.
-        ic.part(mask('M3 4 C10 2 18 6 22 14 L30 34 C24 38 18 36 12 30 C8 24 4 14 3 4 Z', g), wool if side > 0 else far, r=6, puff=1, h=nap * 0.6 + fold('M8 8 Q16 18 24 30', 1.6, 0.8, g), shadow=0.9, **wl)
-        ic.stitch('M6 8 C10 16 16 26 25 31', '#4a4c56', 0.35, 1.7, g, 0.5)
-    for y in (52, 72, 92):
-        ic.ball(86, y, 2.4, '#2c2c33', ink=0.7, spec=0.35, gloss=24)
+    near_, far, light, red, dark = '#24272e', '#1e2026', '#343841', '#b5352e', '#15161a'
+    sh = dict(sheen=0.12, spec=0.16, gloss=14)
+    rain = noise(6, 81) * 0.5 + noise(1.6, 82) * 0.05
+    for s in (-1, 1):
+        g = lambda x, y, s=s: (72 + s * x, y)
+        sl = mask('M30 38 C43 40 50 48 53 60 C57 78 60 94 61 108 C56 112 47 113 42 111 C40 94 36 78 28 62 Z', g)
+        h = rain + fold('M53 70 Q44 76 35 71', 2.2, 1.5, g) + fold('M55 79 Q46 86 37 80', 1.8, -1.3, g) + fold('M58 92 Q50 98 41 92', 2.2, 1.3, g) + fold('M51 54 Q42 60 33 57', 2.2, -1.2, g)
+        ic.part(sl, near_ if s < 0 else far, r=11, puff=1.15, h=h, **sh)
+        ic.part(ribbon('M47 45 C52 64 55 84 56 106', 2.6, g) & sl, red, r=1.2, puff=0.8, ink=0.5, shadow=0.4, spec=0.2)
+        ic.part(mask('M40 104 C47 107 56 106 62 103 L63.5 116 C57 120 47 121 41 118 Z', g), dark, r=5, puff=1, ink=1.2, h=rain * 0.4 + fold('M41 111 Q52 114 63 109', 0.9, -0.8, g), **sh)
+    body = mask('M42 38 Q72 30 102 38 C112 46 109 70 110 96 L112 130 Q72 139 32 130 L34 96 C35 70 32 46 42 38 Z')
+    h = rain
+    for p, w, k in (('M38 62 Q48 70 60 66', 2.6, -1.4), ('M106 60 Q96 69 84 65', 2.6, -1.4), ('M37 108 Q50 114 66 107', 2.6, 1.4), ('M107 106 Q94 114 80 108', 2.6, 1.4), ('M36 117 Q50 122 64 117', 2, -1.1)): h = h + fold(p, w, k)
+    ic.part(body, near_, r=14, puff=1, h=h, shadow=0.8, **sh)
+    # The yoke, taped; the slanted pockets and their red pulls; the drawcord at the hem.
+    ic.part(mask('M42 38 Q72 30 102 38 Q109 46 108.6 60 Q90 67 72 67 Q54 67 35.4 60 Q35 46 42 38 Z'), light, r=7, puff=0.7, ink=1, h=rain * 0.6, shadow=0.5, **sh)
+    for s in (-1, 1):
+        g = lambda x, y, s=s: (72 + s * x, y)
+        ic.part(ribbon('M13 106 L27 84', 4.4, g), dark, r=2, puff=0.8, ink=0.8, shadow=0.6, **sh)
+        ic.part(ribbon('M26 85 L29.5 92', 2.4, g), red, r=1.2, puff=1.2, ink=0.6, shadow=0.6, spec=0.3)
+        ic.part(ribbon('M22 124 Q23 131 20 137', 1.9, g), red, r=0.9, puff=1.3, ink=0.5, shadow=0.6)
+    ic.stitch('M34 125 Q72 133.5 110 125', '#50555f', 0.4, 2, None, 0.6)
+    ic.part(ribbon('M72 52 L72 133', 4.6), dark, r=2, puff=0.7, ink=0.9, shadow=0.6, h=0.2 * np.sin(yy * 1.5 * np.pi))
+    ic.part(ribbon('M72 54 L72 132', 1.5), red, r=0.7, puff=1, ink=0, shadow=0, h=0.2 * np.sin(yy * 1.5 * np.pi), spec=0.3)
+    # The hood, lying open round its dark inside; its cords.
+    ic.part('M36 44 C32 18 52 6 72 6 C92 6 112 18 108 44 C100 56 86 60 72 66 C58 60 44 56 36 44 Z', near_, r=12, puff=1.2, h=rain + fold('M44 40 C42 22 56 13 72 13 C88 13 102 22 100 40', 2, 1.2), shadow=1, **sh)
+    ic.part('M47 41 C45 24 58 17 72 17 C86 17 99 24 97 41 C91 50 82 53 72 58 C62 53 53 50 47 41 Z', '#0d0e11', r=8, puff=-0.5, ink=1.3, shadow=0, h=rain * 0.6)
+    ic.stitch('M42 43 C39 22 56 11.5 72 11.5 C88 11.5 105 22 102 43', '#555b66', 0.4, 2, None, 0.6)
+    for s in (-1, 1):
+        g = lambda x, y, s=s: (72 + s * x, y)
+        ic.part(ribbon('M14 53 Q17 64 14 76', 2.2, g), red, r=1.1, puff=1.4, ink=0.6, shadow=0.8, spec=0.2)
+        ic.part(ribbon('M14 75 L14 80', 3.2, g), '#9aa1a8', r=1.5, puff=1.3, ink=0.6, shadow=0.6, metal=0.5, spec=0.4)
     ic.save(OUT + '/top1.webp')
 
 
-def satchel():
-    """The Courier's Satchel (sniper.js satchel): dark leather, a deep flap, its brass buckle, the strap arched over it."""
+def courier():
+    """The Courier's Pack (sniper.js courierPack): brown leather, a deep flap, one brass buckle, two straps to wear it high."""
     ic = Icon()
-    hide, flapc, strap, brass = '#231915', '#2e211a', '#3a2a20', '#c9a24a'
-    lea = dict(spec=0.22, gloss=18, sheen=0.1, grain=0.04)
-    grain = noise(4, 71) * 0.12 + noise(0.9, 72) * 0.02
-    k, h = ribbon('M20 76 C4 52 8 16 44 10 C84 4 132 20 136 40 C140 56 132 68 124 76', 5), 0.12 * np.sin(yy * 2 * np.pi)
-    ic.part(k, strap, r=3, puff=0.7, h=grain * 0.5 + fold('M20 76 C4 52 8 16 44 10 C84 4 132 20 136 40 C140 56 132 68 124 76', 1.4, 0.4), ink=1.2, shadow=0.6, **lea)
-    ic.stitch('M20 72 C6 50 10 17.5 44 11.5 C84 5.5 130 21 134 40', '#8a6a48', 0.35, 1.8, None, 0.55)
-    for x in (20, 124):
-        ic.part(mask(f'M{x - 5} 70 L{x + 5} 70 L{x + 5} 80 L{x - 5} 80 Z'), '#9c8044', r=2, puff=1, ink=1, spec=0.4, gloss=22, shadow=0.7, metal=0.4)
-    bag = mask('M14 76 Q14 70 22 70 L122 70 Q130 70 130 76 L128 124 Q127 134 116 134 L28 134 Q17 134 16 124 Z')
-    ic.part(bag, hide, r=12, puff=1, h=grain + fold('M18 128 Q72 133 126 128', 2.5, -1) + fold('M24 82 Q28 104 24 126', 2.6, 0.8), shadow=0.8, **lea)
-    ic.wash(bag * np.clip((noise(3, 73) - 0.9) * 0.4, 0, 0.25) * ((xx < 26) | (xx > 118) | (yy > 126)), '#6b4a34')
-    flap = mask('M12 66 Q72 58 132 66 L130 114 Q72 124 14 114 Z')
-    ic.part(flap, flapc, r=10, puff=1, h=grain + fold('M16 72 Q72 66 128 72', 2.2, 0.8), shadow=0.9, **lea)
-    ic.stitch('M18 70 Q72 63 126 70 L124.6 110 Q72 118.6 19.4 110 Z', '#a07e56', 0.4, 2, None, 0.6)
-    ic.part(mask('M66 92 L78 92 L78 130 L66 130 Z'), strap, r=2.4, puff=0.7, ink=1, h=grain * 0.4, shadow=0.8, **lea)
-    ic.part(mask('M60 104 L84 104 Q87 104 87 107 L87 119 Q87 122 84 122 L60 122 Q57 122 57 119 L57 107 Q57 104 60 104 Z') & ~mask('M63 108 L81 108 L81 118 L63 118 Z'), brass, r=2.4, puff=1.4, ink=1, shadow=0.8, spec=0.5, gloss=24, metal=0.5)
-    ic.part(mask('M70.6 106 L73.4 106 L73.4 120 L70.6 120 Z'), '#b48c3a', r=1.2, puff=1.2, ink=0.6, metal=0.5, spec=0.5)
+    hide, flapc, edge, brass = '#3a281d', '#4a3324', '#2b1e17', '#c9a24a'
+    lea = dict(spec=0.24, gloss=18, sheen=0.1, grain=0.035)
+    grain = noise(4, 91) * 0.25 + noise(0.8, 92) * 0.025
+    # The shoulder straps showing behind, the grab loop on top.
+    for s in (-1, 1):
+        g = lambda x, y, s=s: (72 + s * x, y)
+        ic.part(ribbon('M22 34 C44 34 60 56 58 88 C57 108 48 120 38 126', 7.6, g), edge, r=3.4, puff=1, h=grain * 0.5, ink=1.2, **lea)
+        ic.stitch('M24 36.5 C43 37 57 57 55.4 88', '#8a6a48', 0.4, 2, g, 0.6)
+    ic.part(ribbon('M58 24 C58 6 86 6 86 24', 6), edge, r=3, puff=1.3, ink=1.2, **lea)
+    for s in (-1, 1):
+        g = lambda x, y, s=s: (72 + s * x, y)
+        ic.part(mask('M36 82 L48 84 Q54 85 54 92 L52 118 Q51 125 44 125 L35 125 Z', g), edge, r=7, puff=1.1, h=grain, **lea)
+        ic.part(mask('M36 79 L49 80 Q55.5 81 55.5 87 L55 94 Q45 98 35 95 Z', g), flapc if s < 0 else hide, r=4, puff=1, ink=1.1, h=grain, shadow=0.8, **lea)
+    bag = mask('M36 40 Q36 28 50 26 L94 26 Q108 28 108 40 L112 122 Q112 136 98 136 L46 136 Q32 136 32 122 Z')
+    ic.part(bag, hide, r=15, puff=1.05, h=grain + fold('M38 106 Q48 116 44 130', 2.6, 1.2) + fold('M106 104 Q96 116 100 130', 2.6, 1.2), shadow=0.8, **lea)
+    ic.part(mask('M32.6 112 Q72 120 111.4 112 L112 122 Q112 136 98 136 L46 136 Q32 136 32 122 Z'), edge, r=7, puff=1, ink=1.1, h=grain, shadow=0.4, **lea)
+    ic.stitch('M36 116 Q72 124 108 116', '#a07e56', 0.45, 2.2, None, 0.6)
+    flap = mask('M33 42 Q33 24 50 22 L94 22 Q111 24 111 42 L112 76 Q110 92 72 98 Q34 92 32 76 Z')
+    ic.part(flap, flapc, r=13, puff=1.05, h=grain + fold('M42 50 Q72 58 102 50', 3.4, 1) + fold('M44 80 Q58 74 64 82', 2, -0.7), shadow=1, **lea)
+    ic.stitch('M36.6 42 Q37 27 51 25.6 L93 25.6 Q107 27 107.4 42 L108 74 Q106 88 72 93.6 Q38 88 36 74 Z', '#b58f62', 0.5, 2.3, None, 0.7)
+    ic.part(mask('M65 60 L79 60 L79 116 L72 121 L65 116 Z'), edge, r=3, puff=0.9, ink=1.1, h=grain * 0.4, shadow=0.9, **lea)
+    for y in (109, 103): ic.part(((xx - 72) ** 2 + (yy - y) ** 2) < 1.6, '#0e0a07', r=1, puff=-0.5, ink=0, shadow=0)
+    ic.part(mask('M61 78 L83 78 Q86 78 86 81 L86 95 Q86 98 83 98 L61 98 Q58 98 58 95 L58 81 Q58 78 61 78 Z') & ~mask('M64 83 L80 83 L80 93 L64 93 Z'), brass, r=2.6, puff=1.5, ink=1.1, shadow=0.9, spec=0.5, gloss=24, metal=0.5)
+    ic.part(mask('M70.4 80 L73.6 80 L73.6 96 L70.4 96 Z'), '#dcb75c', r=1.4, puff=1.3, ink=0.6, metal=0.4, spec=0.5)
     ic.save(OUT + '/back1.webp')
 
 
@@ -281,4 +294,4 @@ def rifle():
     ic.save(OUT + '/gun0.webp', ink=0.4)
 
 
-for f in (sys.argv[2:] and [globals()[n] for n in sys.argv[2:]]) or (cap, cloth, jacket, trousers, pack, coat, satchel, rifle): f()
+for f in (sys.argv[2:] and [globals()[n] for n in sys.argv[2:]]) or (cap, cloth, jacket, trousers, pack, shell, courier, rifle): f()

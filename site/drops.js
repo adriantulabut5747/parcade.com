@@ -5,19 +5,20 @@
 // the canopy settling over and away; a rattle before it breaks into boards; and each item its own claim.
 import { ITEMS, PH, STEPS_PER_SEC } from './sim.js';
 import { CREAM, GOLD, INK, MUZZLE, drawGun, drawItemIcon, outlined, sprite, stamp, star } from './heroes.js';
-import { addShake, fxBurst as burst, fxDust as dust, fxEffect as effect, fxRing as ring, fxShout as shout, fxSmoke as smoke } from './fx.js';
+import { addShake, fxBurst as burst, fxDust as dust, fxEffect as effect, fxRing as ring, fxShout as shout, positionOf, raiseGun } from './fx.js';
 import { play } from './audio.js';
 
 const TAU = Math.PI * 2;
 const STEP_MS = 1000 / STEPS_PER_SEC;
 const kindOf = (i) => (ITEMS[i].rare ? 'chest' : ITEMS[i].gun !== undefined ? 'case' : 'box');
 // Each load's half width and height (its base at 0).
-const SIZE = { case: [27, 18], box: [16, 28], chest: [18, 27] };
+const SIZE = { case: [29, 20], box: [16, 28], chest: [18, 27] };
 const BOARD = ['#a06a33', '#8a5a2a', '#6d431d'];
 
 // The canopy, hem at y 0, six gores, a vent at the crown; its lines down to the load's top corners.
+// kind null: the cloth alone, for after it's landed.
 function canopySprite(rare, kind) {
-  const [hw, h] = SIZE[kind];
+  const [hw, h] = SIZE[kind] ?? [0, 46];
   return sprite(`canopy|${rare ? 1 : 0}|${kind}`, [-44, -104, 88, 108 - h], (g) => {
     const HEM = -60;
     const lit = rare ? GOLD : '#efe8d8';
@@ -26,7 +27,7 @@ function canopySprite(rare, kind) {
     g.strokeStyle = INK;
     g.lineWidth = 1.4;
     g.beginPath();
-    for (const [x0, x1] of [[-36, -hw + 3], [-14, -hw * 0.35], [14, hw * 0.35], [36, hw - 3]]) {
+    if (kind) for (const [x0, x1] of [[-36, -hw + 3], [-14, -hw * 0.35], [14, hw * 0.35], [36, hw - 3]]) {
       g.moveTo(x0, HEM + 1);
       g.lineTo(x1, -h - 2);
     }
@@ -105,15 +106,16 @@ function loadSprite(i) {
       g.fillStyle = '#5c6b55';
       g.fillRect(-hw + 3, -h + 2, hw * 2 - 6, 1.2);
       outlined(g, '#2c3529', () => g.roundRect(-7, -h - 4, 14, 5, 2), 1.4);
-      for (const x of [-hw + 6, hw - 9]) outlined(g, GOLD, () => g.roundRect(x, -h * 0.52, 3, 5, 1), 1.1);
-      outlined(g, '#f0e4c6', () => g.roundRect(-hw + 11, -h + 3.5, hw * 2 - 22, h - 8, 2), 1.2);
+      for (const x of [-hw + 2.4, hw - 5.4]) outlined(g, GOLD, () => g.roundRect(x, -h * 0.52, 3, 5, 1), 1.1);
+      outlined(g, '#f0e4c6', () => g.roundRect(-hw + 7, -h + 3.5, hw * 2 - 14, h - 7, 2), 1.2);
       g.save();
       g.beginPath();
-      g.rect(-hw + 12, -h + 4.5, hw * 2 - 24, h - 10);
+      g.rect(-hw + 8, -h + 4.5, hw * 2 - 16, h - 9);
       g.clip();
       const m = MUZZLE[ITEMS[i].gun] ?? 36;
-      g.translate(0, -h / 2 + 0.6);
-      g.scale(0.4, 0.4);
+      g.translate(0, -h / 2 - 0.6);
+      const k = Math.min(0.78, (hw * 2 - 20) / (m + 10));
+      g.scale(k, k);
       g.translate(-(m - 10) / 2, 0);
       drawGun(g, ITEMS[i].gun, 0, 400);
       g.restore();
@@ -223,19 +225,31 @@ export function dropLand(x, y, i) {
   const kind = kindOf(i);
   const rare = ITEMS[i].rare;
   play('dropthud');
-  dust(x, y, 10, 3.2);
-  burst(x, y - 2, 6, 2.6, ['#8f6438', '#cfa86a'], 2, 14, 0.3);
+  dust(x, y, 4, 2.4);
+  burst(x, y - 2, 8, 2.6, ['#8f6438', '#cfa86a'], 2, 14, 0.3);
   addShake(kind === 'case' ? 2 : 3);
+  // The canopy loses its air: it slides off to one side and lies down flat beside the load, a low heap of cloth, its lines slack, and goes.
   const side = Math.random() < 0.5 ? -1 : 1;
-  effect(900, (g, p) => {
-    const e = 1 - (1 - p) ** 2;
+  const [hw, h] = SIZE[kind];
+  effect(1500, (g, p) => {
+    const e = Math.min(1, p / 0.55);
+    const fall = e * e;
+    const hx = x + side * (hw + 30) * (1 - (1 - e) ** 2);
+    const hy = y - 60 * (1 - fall);
     g.save();
-    g.globalAlpha = 1 - Math.max(0, p - 0.55) / 0.45;
-    g.translate(x + side * 26 * e, y - 60 * (1 - e) + 8 * e);
-    g.rotate(side * 0.5 * e);
-    g.scale(1 + 0.25 * e, Math.max(0.12, 1 - 0.85 * e));
+    g.globalAlpha = 1 - Math.max(0, p - 0.7) / 0.3;
+    g.strokeStyle = INK;
+    g.lineWidth = 1;
+    g.beginPath();
+    for (const k of [-0.6, 0.4]) {
+      g.moveTo(x + side * hw * 0.7, y - h);
+      g.quadraticCurveTo((x + hx) / 2, Math.min(y, hy + 22 * e), hx + k * 34, hy - 1);
+    }
+    g.stroke();
+    g.translate(hx, hy);
+    g.scale(1 + 0.08 * Math.sin(e * 9) * (1 - e), 1 - 0.8 * fall);
     g.translate(0, 60);
-    stamp(g, canopySprite(rare, kind), 0, -60);
+    stamp(g, canopySprite(rare, null));
     g.restore();
   });
 }
@@ -245,8 +259,7 @@ export function dropGone(x, y, i) {
   const kind = kindOf(i);
   const [hw, h] = SIZE[kind];
   play('dropbreak');
-  dust(x, y, 8, 2.4);
-  smoke(x, y - h / 2, 3, 0.8, ['#8a7a64', '#5c5040']);
+  dust(x, y, 5, 2.4);
   const colors = kind === 'case' ? ['#3e4a3a', '#2c3529', '#5c6b55'] : kind === 'chest' ? ['#4a2e16', GOLD, '#5e3a1c'] : BOARD;
   for (let k = 0; k < 6; k++) {
     const vx = (k - 2.5) * 1.1 + (Math.random() - 0.5);
@@ -254,12 +267,18 @@ export function dropGone(x, y, i) {
     const spin = (Math.random() - 0.5) * 0.4;
     const w = hw * (0.5 + Math.random() * 0.5);
     const col = colors[k % colors.length];
-    effect(700, (g, p) => {
-      const s = p * 22;
+    // Up and over, down onto the floor it stood on, a small hop, then they lie flat and go.
+    const rest = y - 2;
+    const top = y - h * (0.25 + 0.5 * Math.random());
+    const down = (-vy + Math.sqrt(vy * vy + 1.4 * (rest - top))) / 0.7;
+    effect(1300, (g, p) => {
+      const s = p * 39;
+      const a = Math.min(s, down);
+      const b = Math.min(Math.max(0, s - down), 7);
       g.save();
-      g.globalAlpha = 1 - p * p;
-      g.translate(x + vx * s, y - h / 2 + vy * s + 0.35 * s * s);
-      g.rotate(spin * s);
+      g.globalAlpha = 1 - Math.max(0, p - 0.65) / 0.35;
+      g.translate(x + vx * (a + b * 0.5), s < down ? top + vy * s + 0.35 * s * s : rest - 0.4 * b * (7 - b));
+      g.rotate(s < down ? spin * s : spin * down * (1 - b / 7));
       outlined(g, col, () => g.roundRect(-w / 2, -2, w, 4, 1), 1.2);
       g.restore();
     });
@@ -267,18 +286,32 @@ export function dropGone(x, y, i) {
 }
 
 // The moment each thing is taken. x, y: over the head (sim.js pushes p.y - PH); feet at y + PH. f: facing.
+// Drawn where they are now, so it stays on someone running.
+let who = null;
+const tied = (dur, draw) => {
+  const { id, x, y } = who;
+  effect(dur, (g, p) => {
+    const at = positionOf(id);
+    const near = at && Math.hypot(at.x - x, at.y - PH - y) < 260;
+    g.save();
+    if (near) g.translate(at.x - x, at.y - PH - y);
+    draw(g, p);
+    g.restore();
+  });
+};
 const PICK = {
   // A gun: the case's lid flies off, the gun comes up into the hands spinning, a rack.
   gun: (x, y, f, it) => {
+    raiseGun(who.id, 300);
     play('pickcase');
     const feet = y + PH;
     for (const s of [-1, 1]) burst(x + s * 10, feet - 8, 3, 3, ['#3e4a3a', '#5c6b55'], 3, 16, 0.3, s);
     let racked = false;
-    effect(320, (g, p) => {
+    tied(320, (g, p) => {
       const e = 1 - (1 - p) ** 3;
       if (p > 0.7 && !racked) {
         racked = true;
-        play('rack');
+        play('gunrack');
       }
       g.save();
       g.globalAlpha = 1 - Math.max(0, p - 0.8) / 0.2;
@@ -289,13 +322,12 @@ const PICK = {
       drawGun(g, it.gun, 0, 400);
       g.restore();
     });
-    ring(x, y + PH * 0.55, 6, 30, CREAM, 220, 3);
   },
   // The shield: six plates fly in from round you and lock into the shell.
   shield: (x, y) => {
     play('pickshield');
     const cy = y + PH * 0.55;
-    effect(420, (g, p) => {
+    tied(420, (g, p) => {
       const e = 1 - (1 - Math.min(1, p / 0.7)) ** 3;
       g.globalAlpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
       for (let k = 0; k < 6; k++) {
@@ -323,14 +355,13 @@ const PICK = {
   boots: (x, y) => {
     play('pickboots');
     const feet = y + PH;
-    for (const s of [-1, 1]) burst(x + s * 5, feet, 7, 4, ['#ffb321', '#ff6a2a', CREAM], 3, 14, -0.05, 0);
-    smoke(x, feet + 2, 3, 1.2);
+    for (const s of [-1, 1]) burst(x + s * 5, feet - 2, 7, 5, ['#ffb321', '#ff6a2a', CREAM], 2.4, 14, 0.12, 0, 'streak');
   },
   // Golden rounds: five gold rounds spin in round you and are gone into the gun.
   golden: (x, y, f) => {
     play('pickgolden');
     const cy = y + PH * 0.55;
-    effect(480, (g, p) => {
+    tied(480, (g, p) => {
       const e = 1 - (1 - p) ** 2;
       for (let k = 0; k < 5; k++) {
         const a = (k / 5) * TAU + p * 6;
@@ -348,7 +379,7 @@ const PICK = {
     play('pickgiant');
     const feet = y + PH;
     for (let k = 0; k < 3; k++) {
-      effect(200 + k * 140, (g, p) => {
+      tied(200 + k * 140, (g, p) => {
         if (p < k / (k + 1.4)) return;
         const u = (p - k / (k + 1.4)) / (1 - k / (k + 1.4));
         g.globalAlpha = 1 - u;
@@ -369,7 +400,7 @@ const PICK = {
   lowg: (x, y) => {
     play('picklowg');
     for (let k = 0; k < 3; k++) {
-      effect(900, (g, p) => {
+      tied(900, (g, p) => {
         const u = Math.max(0, p - k * 0.15) / (1 - k * 0.15);
         if (u <= 0) return;
         g.globalAlpha = (1 - u) * 0.8;
@@ -385,7 +416,7 @@ const PICK = {
   // An extra life: a heart rises off you and beats once.
   life: (x, y) => {
     play('picklife');
-    effect(760, (g, p) => {
+    tied(760, (g, p) => {
       const beat = 1 + 0.25 * Math.exp(-(((p - 0.45) * 9) ** 2));
       g.save();
       g.globalAlpha = 1 - Math.max(0, p - 0.7) / 0.3;
@@ -394,13 +425,13 @@ const PICK = {
       drawItemIcon(g, ITEMS.findIndex((it) => it.id === 'life'));
       g.restore();
     });
-    burst(x, y + 10, 14, 4, ['#ff5a6e', CREAM, GOLD], 3, 24, -0.03);
+    burst(x, y + 10, 14, 4, ['#ff5a6e', CREAM, GOLD], 2.4, 20, 0.04, 0, 'streak');
   },
   // Skills back: a clock hand sweeps a full turn round you.
   refresh: (x, y) => {
     play('pickrefresh');
     const cy = y + PH * 0.5;
-    effect(420, (g, p) => {
+    tied(420, (g, p) => {
       const e = 1 - (1 - p) ** 2;
       g.globalAlpha = 1 - Math.max(0, p - 0.75) / 0.25;
       g.lineCap = 'round';
@@ -418,7 +449,7 @@ const PICK = {
   // Heavy boots: an iron thud, dust.
   heavy: (x, y) => {
     play('pickheavy');
-    dust(x, y + PH, 12, 3);
+    dust(x, y + PH, 6, 3);
     addShake(5);
   },
   // Meteors: a low rumble, a red ring out wide.
@@ -431,7 +462,7 @@ const PICK = {
   borrow: (x, y) => {
     play('pickborrow');
     const cy = y + PH * 0.5;
-    effect(380, (g, p) => {
+    tied(380, (g, p) => {
       const e = 1 - (1 - p) ** 3;
       g.globalAlpha = 1 - Math.max(0, p - 0.7) / 0.3;
       g.save();
@@ -448,7 +479,7 @@ const PICK = {
     play('pickadren');
     const cy = y + PH * 0.5;
     for (const at of [0, 0.32]) {
-      effect(620, (g, p) => {
+      tied(620, (g, p) => {
         const u = (p - at) / 0.68;
         if (u < 0 || u > 1) return;
         g.globalAlpha = 1 - u;
@@ -467,9 +498,11 @@ const PICK = {
 };
 export function pickupFx(f) {
   const it = ITEMS[f.i];
+  who = f;
   (PICK[it.gun !== undefined ? 'gun' : it.id] ?? (() => play('pickup')))(f.x, f.y, f.f || 1, it);
-  shout(it.name, f.x, f.y - 20, it.rare ? GOLD : CREAM, it.rare ? 22 : 17);
-  if (it.rare) burst(f.x, f.y + PH / 2, 18, 5, [GOLD, CREAM], 3, 22, -0.02);
+  // Over a giant's head, and over the heart.
+  shout(it.name, f.x, f.y - (it.id === 'giant' ? 72 : it.id === 'life' ? 44 : 20), it.rare ? GOLD : CREAM, it.rare ? 22 : 17);
+  if (it.rare) burst(f.x, f.y + PH / 2, 14, 6, [GOLD, CREAM], 2.4, 18, 0.02, 0, 'streak');
 }
 
 // Worn: Adrenaline's beat round you while it lasts, once every 0.7 s, thin.

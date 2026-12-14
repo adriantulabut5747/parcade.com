@@ -4378,8 +4378,11 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
           break;
         }
       }
-      // No key prompts on the roof (Adrian, Dec 13): only the chevron over the glass. The climb before it keeps its asks.
+      // The roof's three asks, back at his word (Adrian, Dec 15; off since Dec 13): J only by the glass, then get back, then J once it works.
       const top = view.t + view.h * 0.16;
+      if (ph === 'walk') prompt(g, view, [['J', 'Plant the explosives']], clamp01((NEAR - Math.abs(me.x - HATCH_C[0])) / 15), top);
+      else if (ph === 'back') prompt(g, view, [[side() < 0 ? 'A' : 'D', 'Move back from the glass']], clamp01(inPh() / 300), top);
+      else if (ph === 'ready') prompt(g, view, [['J', 'Detonate']], clamp01((inPh() - 650) / 300), top);
       // Dec 5 (Adrian: "should be similar to Rods' prompts" in the shark film): the dodge asks in a ring (paint.js `ringPrompt`) that fills
       // as your time runs out; made, it pops; missed, it shakes red, the screen flashes red and a card says what to do.
       if (dodge && ph === 'film' && (!dodge.res || clock - dodge.resAt < 2800)) {

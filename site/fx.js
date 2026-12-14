@@ -236,7 +236,7 @@ export function drawBullet(g, b, x) {
     return;
   }
   if (b.g === ROCKET) {
-    bit(x - dir * 16, b.y + rand(-3, 3), -dir * rand(0.5, 2), rand(-1, 1), Math.random() < 0.5 ? '#ffb321' : '#6a6a70', rand(3, 6), 16, 0, 'smoke');
+    bit(x - dir * 16, b.y + rand(-3, 3), -dir * rand(0.5, 2), rand(-1, 1), Math.random() < 0.5 ? '#ffb321' : '#6a6a70', rand(1.4, 2.8), 16, 0, 'smoke');
     // Dec 14: its motor's flame and its fins.
     const tail = 8 + Math.random() * 7;
     g.fillStyle = '#ffb321';
@@ -257,7 +257,11 @@ export function drawBullet(g, b, x) {
       g.lineTo(x - dir * 13, b.y + s * 4);
       g.closePath();
     }, 1.4);
-    outlined(g, '#c8ccd3', () => g.roundRect(x - 13, b.y - 5, 22, 10, 3), 2);
+    outlined(g, '#5c6b47', () => g.roundRect(x - 13, b.y - 4.4, 22, 8.8, 2.6), 1.8);
+    g.fillStyle = 'rgba(255,255,255,.28)';
+    g.fillRect(x - 11, b.y - 3.2, 18, 1.6);
+    g.fillStyle = '#f0e4c6';
+    g.fillRect(x + dir * 3 - 1.4, b.y - 4, 2.8, 8);
     outlined(g, '#d9412b', () => {
       g.moveTo(x + dir * 9, b.y - 5);
       g.lineTo(x + dir * 18, b.y);
@@ -267,20 +271,27 @@ export function drawBullet(g, b, x) {
     return;
   }
   if (b.g === FLAME) {
-    // Dec 14: a tongue of fire, cream at its heart while young, licking up as it goes, dark red at its end. Mine.
+    // Dec 14: a tongue of fire as long as the gap to the next one, so the stream reads as one flame: its head ragged, its root thin, licking
+    // up as it goes, cream at its heart while young, dark red at its end. Mine.
     const age = Math.min(1, 1 - b.t / GUNS[FLAME].life);
-    const r = 4 + age * 11;
-    const fy = b.y + Math.sin(b.id) * age * 10 - age * age * 8;
-    g.globalAlpha = 1 - age * 0.75;
-    g.fillStyle = age < 0.45 ? '#ffb321' : age < 0.75 ? '#f0500f' : '#9a2a14';
-    g.beginPath();
-    g.ellipse(x, fy, r * 1.25, r, 0, 0, Math.PI * 2);
-    g.fill();
-    if (age < 0.55) {
-      g.fillStyle = CREAM;
+    const r = 2.6 + age * 9;
+    const fy = b.y + Math.sin(b.id * 2.4) * age * 8 - age * age * 10;
+    const len = GUNS[FLAME].speed * GUNS[FLAME].cool * (1.5 + Math.abs(Math.sin(b.id * 1.7)));
+    const tongue = (h, back, fwd) => {
+      const tip = fy - h * (0.5 + 0.6 * Math.sin(b.id * 3.1));
       g.beginPath();
-      g.ellipse(x - dir * r * 0.2, fy + r * 0.15, r * 0.6, r * 0.5, 0, 0, Math.PI * 2);
+      g.moveTo(x - dir * back, fy + age * 5);
+      g.quadraticCurveTo(x - dir * back * 0.3, fy - h * 1.1, x + dir * fwd, tip);
+      g.quadraticCurveTo(x + dir * fwd * 0.5, fy + h * 0.1, x + dir * fwd * 0.8, fy + h * 0.5);
+      g.quadraticCurveTo(x, fy + h * 1.2, x - dir * back, fy + age * 5);
       g.fill();
+    };
+    g.globalAlpha = 1 - age * age * 0.8;
+    g.fillStyle = age < 0.35 ? '#ff9a2e' : age < 0.7 ? '#f0500f' : '#9a2a14';
+    tongue(r, len, r * 1.5);
+    if (age < 0.55) {
+      g.fillStyle = age < 0.3 ? CREAM : '#ffd06a';
+      tongue(r * 0.5, len * 0.75, r * 0.7);
     }
     g.globalAlpha = 1;
     return;
@@ -315,29 +326,36 @@ export function drawBullet(g, b, x) {
   if (fam === 'rifle') {
     const len = b.g === BATTLE ? 36 : b.g === CARBINE ? 18 : 26;
     const w = b.g === BATTLE ? 2.6 : 1.8;
-    g.fillStyle = 'rgba(255,190,70,.35)';
-    g.fillRect(dir > 0 ? x - len : x, b.y - w / 2 - 0.7, len, w + 1.4);
-    g.fillStyle = CREAM;
-    g.fillRect(dir > 0 ? x - len * 0.5 : x, b.y - w / 2, len * 0.5, w);
+    tail(g, 'rgba(255,190,70,.4)', x, b.y, dir, len, w / 2 + 0.7);
+    tail(g, CREAM, x, b.y, dir, len * 0.55, w / 2);
     outlined(g, GOLD, () => g.roundRect(x - 3.6, b.y - 1.7, 7.2, 3.4, 1.7), 1.1);
     return;
   }
   if (fam === 'mg') {
     const len = b.g === BELT ? 16 : 12;
-    g.fillStyle = 'rgba(255,120,40,.45)';
-    g.fillRect(dir > 0 ? x - len : x, b.y - 1.4, len, 2.8);
+    tail(g, 'rgba(255,120,40,.5)', x, b.y, dir, len, 1.5);
     outlined(g, '#ffd06a', () => g.roundRect(x - 3, b.y - 1.5, 6, 3, 1.5), 1);
     return;
   }
   if (fam === 'pellet') {
-    g.fillStyle = 'rgba(255,241,184,.4)';
-    g.fillRect(dir > 0 ? x - 9 : x, b.y - 0.8, 9, 1.6);
-    outlined(g, '#c9cdd2', () => g.arc(x, b.y, 1.9, 0, Math.PI * 2), 1);
+    // Each a little ahead or behind, never a ruled column.
+    const px = x - dir * ((b.id * 7) % 5) * 2.4;
+    tail(g, 'rgba(255,241,184,.45)', px, b.y, dir, 11, 1.3);
+    outlined(g, '#c9cdd2', () => g.arc(px, b.y, 1.9, 0, Math.PI * 2), 1);
     return;
   }
   g.fillStyle = 'rgba(255,190,70,.45)';
   g.fillRect(dir > 0 ? x - 18 : x, b.y - 1.5, 18, 3);
   outlined(g, CREAM, () => g.roundRect(x - 5, b.y - 3, 10, 6, 3), 1.5);
+}
+// A round's light behind it, to a point.
+function tail(g, color, x, y, dir, len, w) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(x, y - w);
+  g.lineTo(x - dir * len, y);
+  g.lineTo(x, y + w);
+  g.fill();
 }
 const FAMILY = { [RIFLE]: 'rifle', [CARBINE]: 'rifle', [BATTLE]: 'rifle', [MINIGUN]: 'mg', [DRUM]: 'mg', [BELT]: 'mg', [SHOTGUN]: 'pellet', [SAWNOFF]: 'pellet', [PUMP]: 'pellet' };
 // The Crescent's blade in flight, centred: steel, bright edges, ink.
@@ -355,7 +373,7 @@ const crescentSprite = () =>
     g.moveTo(0, -10);
     g.quadraticCurveTo(13, -2, 6, 6);
     g.stroke();
-    outlined(g, '#6d4524', () => g.arc(-1, 0, 2.6, 0, Math.PI * 2), 1.2);
+    outlined(g, '#6d4524', () => g.roundRect(-5, -1.7, 9, 3.4, 1.6), 1.2);
   });
 
 // Dec 12 revamp (Adrian: every skill's look "outdated"): a cast net, not a wheel of spokes (that read as a web, Tether's). A diamond mesh
@@ -1205,13 +1223,13 @@ function dust(x, y, count, reach) {
   const col = dustOf(x, y);
   for (let i = 0; i < n; i++) {
     const dir = i % 2 ? 1 : -1;
-    bit(x + dir * rand(2, 12), y - rand(0, 4), dir * rand(0.6, reach), -rand(0.1, 0.8), col, rand(3, 7), rand(12, 22), -0.01, 'smoke');
+    bit(x + dir * rand(2, 12), y - rand(0, 4), dir * rand(0.6, reach), -rand(0.1, 0.8), col, rand(2.4, 5), rand(12, 22), -0.01, 'dust');
   }
 }
 
 // Off the floor: a little dust kicked back from the push (Nov 27).
 function kickBack(x, y, f, n) {
-  for (let i = 0; i < n; i++) bit(x - f * rand(2, 6), y - rand(0, 3), -f * rand(0.8, 2.2), -rand(0.2, 0.7), dustOf(x, y), rand(3, 5), rand(10, 16), -0.01, 'smoke');
+  for (let i = 0; i < n; i++) bit(x - f * rand(2, 6), y - rand(0, 3), -f * rand(0.8, 2.2), -rand(0.2, 0.7), dustOf(x, y), rand(2, 4), rand(10, 16), -0.01, 'dust');
 }
 // The second jump (Nov 27: no flip, a drive off nothing): the air pushed down under the feet, two pale flattened rings sinking and
 // spreading, short streaks driven down, a breath of dust. Quiet, no colour.
@@ -5781,11 +5799,11 @@ function bit(x, y, vx, vy, color, size, life, gravity = 0, kind = 'spark') {
   if (particles.length < maxParticles) particles.push({ x, y, vx, vy, color, size, life, max: life, gravity, kind });
 }
 
-function burst(x, y, n, speed, colors, size, life, gravity = 0.08, dir = 0) {
+function burst(x, y, n, speed, colors, size, life, gravity = 0.08, dir = 0, kind = 'spark') {
   for (let i = 0; i < n; i++) {
     const a = dir ? (dir > 0 ? 0 : Math.PI) + rand(-0.7, 0.7) : rand(0, Math.PI * 2);
     const v = rand(speed * 0.3, speed);
-    bit(x, y, Math.cos(a) * v, Math.sin(a) * v, colors[i % colors.length], rand(size * 0.5, size), rand(life * 0.6, life), gravity);
+    bit(x, y, Math.cos(a) * v, Math.sin(a) * v, colors[i % colors.length], rand(size * 0.5, size), rand(life * 0.6, life), gravity, kind);
   }
 }
 
@@ -5831,6 +5849,23 @@ function inkRing(x, y, from, to, color, dur, squash = 1) {
     g.globalAlpha = 1;
   });
 }
+// A barrel's smoke (Dec 14): one thin thread curling up off it and thinning out, never a cloud.
+function wisp(x, y, f, dur = 620) {
+  const s = rand(0, 6);
+  effect(dur, (g, p) => {
+    g.fillStyle = '#d5d2ca';
+    g.globalAlpha = (1 - p) * 0.42;
+    g.beginPath();
+    for (let i = -14; i <= 14; i++) {
+      const v = 1 - Math.abs(i) / 14;
+      const w = Math.sin(v * Math.PI) * (1.1 + p * 1.4) * Math.sign(i);
+      g.lineTo(x + f * (3 + v * 10 + p * 8) + Math.sin(v * 5 + s + p * 5) * (1 + v * 4) + w, y - v * 26 * Math.min(1, p * 2.4) - p * 12);
+    }
+    g.fill();
+    g.globalAlpha = 1;
+  });
+}
+
 function ring(x, y, from, to, color, dur, width = 4) {
   effect(dur, (g, p) => {
     g.globalAlpha = 1 - p;
@@ -5974,6 +6009,10 @@ const heroAt = new Map();
 // lift: how far his barrel is over the line his rounds fly on (client.js `barrelLift`).
 export const noteHero = (id, x, y, f, hero, lift = AIM_LIFT) => heroAt.set(id, { x, y, f, hero, lift });
 export const positionOf = (id) => heroAt.get(id);
+// A crate gun coming up out of its case into the hands (drops.js): the hands are empty till it's there.
+const rising = new Map();
+export const raiseGun = (id, ms) => rising.set(id, performance.now() + ms);
+export const gunRising = (id) => rising.get(id) > performance.now();
 
 // The Sprinter's arc gun (Dec 12): a jagged bolt of lightning, not a beam. Two shapes of it made once per shot and flicked between, a fork
 // or two off it, gold glow round a white core, and sparks where it stops. Where it hits is the sim's; this is only its look.
@@ -6065,7 +6104,7 @@ function shotEffect(f) {
     addShake(6);
   } else if (gun === LASER || gun === ARC) {
     play('laser');
-    const start = x + f.f * 40;
+    const start = x + f.f * (gun === LASER ? 33 : 40);
     const stop = f.to ?? start + f.f * 2200;
     if (gun === ARC) {
       arcBolt(start, stop, y, lineY(stop));
@@ -6078,6 +6117,7 @@ function shotEffect(f) {
       const on = Math.min(1, p / 0.06);
       const thin = p < 0.14 ? 1 : 1 - (p - 0.14) / 0.86;
       const end = start + (stop - start) * on;
+      g.lineCap = 'round';
       for (const [color, width] of [
         [`rgba(70,200,255,${0.28 * thin})`, 26 * thin + 1],
         [`rgba(110,220,255,${0.85 * thin})`, 10 * thin + 0.8],
@@ -6097,25 +6137,40 @@ function shotEffect(f) {
           g.fillRect(start + (end - start) * u - 5, y - 1.4 - 2 * thin, 10, 2.8 + 4 * thin);
         }
       }
+      g.lineCap = 'butt';
     });
     ring(start, y, 3, 24, '#c9f6ff', 220, 3);
     // The barrel cooling: a thin wisp off it.
-    smoke(start - f.f * 8, y - 2, 2, 0.4, ['#e6eef2', '#b9c4ca']);
+    wisp(start - f.f * 4, y - 2, f.f);
     addShake(5);
   } else if (FAMILY[gun] === 'pellet') {
     // Dec 14: the double breaks open, so it throws no hull; the pump's comes out red as it's worked. A grey breath off the muzzle.
     play(gun === SAWNOFF ? 'sawnoff' : gun === PUMP ? 'pump' : 'shotgun');
     const m = gun === SAWNOFF ? 22 : 34;
-    burst(x + f.f * m, y, gun === SAWNOFF ? 14 : 10, gun === SAWNOFF ? 6 : 8, [CREAM, GOLD, '#ff9a2e'], 3, gun === SAWNOFF ? 9 : 12, 0.05, f.f);
-    smoke(x + f.f * (m + 6), y - 2, 3, 0.7, ['#c9c6be', '#8f8c86']);
-    if (gun === PUMP) bit(x + f.f * 8, y, -f.f * rand(2, 3.5), -rand(3, 5), '#d9412b', 4.6, 34, 0.3, 'case');
+    burst(x + f.f * m, y, gun === SAWNOFF ? 14 : 10, gun === SAWNOFF ? 6 : 8, [CREAM, GOLD, '#ff9a2e'], 3, gun === SAWNOFF ? 9 : 12, 0.05, f.f, 'streak');
+    wisp(x + f.f * (m + 2), y - 2, f.f);
+    if (gun === PUMP) bit(x + f.f * 18, y - 2, -f.f * rand(0, 1.2), -rand(3.4, 5), '#d9412b', 4.6, 34, 0.3, 'case');
     addShake(gun === SHOTGUN ? 6 : 5);
   } else if (gun === CRESCENT) {
     play('crescent');
     burst(x + f.f * 16, y, 5, 3, [CREAM, '#c9d0da'], 2, 10, 0, f.f);
   } else if (gun === ROCKET) {
     play('rocketFire');
-    smoke(x - f.f * 18, y, 8);
+    // The tube's backblast: a short cone of fire out behind, sparks, a thread of smoke.
+    effect(150, (g, p) => {
+      g.globalAlpha = 1 - p;
+      for (const [c, l, w] of [['#f0500f', 44, 9], ['#ffb321', 30, 6], [CREAM, 15, 3]]) {
+        g.fillStyle = c;
+        g.beginPath();
+        g.moveTo(x - f.f * 11, y);
+        g.quadraticCurveTo(x - f.f * (13 + l * 0.4), y - w * 1.4, x - f.f * (14 + l * (0.6 + p * 0.6)), y + rand(-2, 2));
+        g.quadraticCurveTo(x - f.f * (13 + l * 0.4), y + w * 1.4, x - f.f * 11, y);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    });
+    burst(x - f.f * 20, y, 8, 6, ['#ffb321', '#f0500f', CREAM], 2.4, 12, 0.05, -f.f, 'streak');
+    wisp(x - f.f * 18, y - 3, -f.f);
     addShake(4);
   } else if (gun === FLAME) {
     play('flame');
@@ -6125,16 +6180,16 @@ function shotEffect(f) {
   } else {
     play(SHOT_SOUND[gun] ?? 'shot');
     // The case, out of the gun's port, tumbling; the belt gun's links with it; the battle rifle's breath of smoke.
-    bit(x + f.f * 16, y, -f.f * rand(1, 3), -rand(2, 4), GOLD, gun === BATTLE ? 4.4 : 3.4, 24, 0.28, 'case');
+    bit(x + f.f * 19, y - 2, -f.f * rand(-0.4, 0.9), -rand(3, 4.4), GOLD, gun === BATTLE ? 4.4 : 3.4, 26, 0.34, 'case');
     if (gun === BELT && Math.random() < 0.5) bit(x + f.f * 8, y + 4, -f.f * rand(0.5, 1.5), rand(0, 1), '#3a3f48', 2.4, 20, 0.3);
     if (gun === BATTLE) {
-      smoke(x + f.f * 46, y - 2, 2, 0.5, ['#c9c6be', '#8f8c86']);
+      wisp(x + f.f * 42, y - 2, f.f);
       addShake(3);
     }
   }
 }
 
-const SHOT_SOUND = { [MINIGUN]: 'minigun', [RIFLE]: 'rifle', [CARBINE]: 'carbine', [BATTLE]: 'battle', [DRUM]: 'drum', [BELT]: 'beltgun' };
+const SHOT_SOUND = { [MINIGUN]: 'minigun', [RIFLE]: 'rifle', [CARBINE]: 'carbine', [BATTLE]: 'battle', [DRUM]: 'drumgun', [BELT]: 'beltgun' };
 export function trigger(f) {
   const { x, y } = f;
   if (f.k.startsWith('vq')) return vesperTrigger(f);
@@ -6145,12 +6200,15 @@ export function trigger(f) {
     if (f.g === LASER) {
       // The laser through someone (Dec 14): white-hot sparks and a scorch ring.
       play('lasersear');
-      burst(x, y, 14, 7, ['#ffffff', '#c9f6ff', '#58e1ff'], 2.6, 16, 0.08, f.f);
-      ring(x, y, 4, 30, '#c9f6ff', 240, 4);
+      burst(x, y - AIM_LIFT, 14, 7, ['#ffffff', '#c9f6ff', '#58e1ff'], 2.6, 16, 0.08, f.f, 'streak');
+      ring(x, y - AIM_LIFT, 4, 30, '#c9f6ff', 240, 4);
       addShake(4);
       return;
     }
-    burst(x, y, 12, 6, [CREAM, GOLD, '#ff9a2e'], 3, 18, 0.1, f.f);
+    // Dec 14: hot streaks on the way it was going, a few back, a small four-point flash where it struck.
+    burst(x, y, 9, 8, [CREAM, GOLD, '#ff9a2e'], 2.8, 13, 0.1, f.f, 'streak');
+    burst(x, y, 4, 4, [CREAM, GOLD], 2.2, 10, 0.1, -f.f, 'streak');
+    effect(110, (g, p) => star(g, x, y, 13 * (1 - p) + 2, CREAM));
     addShake(3);
   } else if (f.k === 'dropland') {
     dropLand(x, y, f.i);
@@ -6396,8 +6454,8 @@ export function trigger(f) {
       addShake(10);
       return;
     }
-    if (f.soft) {
-      // Big Juno's grenades (Nov 29, /rate: the flat disc read as a sticker): a soft white core, a gold-orange ball rising off it, smoke.
+    {
+      // Every blast since Dec 14 (the rocket's old flat orange disc gone), no smoke cloud unless it's his. Big Juno's grenades (Nov 29, /rate: the flat disc read as a sticker): a soft white core, a gold-orange ball rising off it, smoke.
       // Nov 29, later (Adrian: bigger, faster): it pops at once to full size and is gone in a third of a second; a hard white flash,
       // the fireball, a fast shock ring out to the push's edge, shrapnel streaks, then the smoke hangs.
       effect(90, (g, p) => glowAt(g, '255,255,245', x, y, r * (0.55 + p * 0.3), (1 - p) * 1.4));
@@ -6413,33 +6471,12 @@ export function trigger(f) {
       for (let i = 0; i < 18; i++) {
         const a = -Math.PI * rand(0.02, 0.98) + (i % 3 ? 0 : Math.PI * rand(-0.1, 0.1));
         const v = rand(9, 17);
-        bit(x, y - 4, Math.cos(a) * v, Math.sin(a) * v, i % 2 ? '#ffe9a8' : '#ffb04a', rand(2, 3.4), rand(10, 18), 0.35);
+        bit(x, y - 4, Math.cos(a) * v, Math.sin(a) * v, i % 2 ? '#ffe9a8' : '#ffb04a', rand(2, 3.4), rand(10, 18), 0.35, 'streak');
       }
-      burst(x, y, 30, 13, [CREAM, GOLD, '#ff7a1a', '#3a3a40'], 4.5, 26, 0.3);
-      smoke(x, y - 12, 16, 2.8, ['#55555c', '#34343a', '#24242a']);
+      burst(x, y, 30, 13, [CREAM, GOLD, '#ff7a1a', '#3a3a40'], 4.5, 26, 0.3, 0, 'streak');
+      if (f.soft) smoke(x, y - 12, 16, 2.8, ['#55555c', '#34343a', '#24242a']);
       addShake(12);
-      return;
     }
-    effect(160, (g, p) => {
-      g.globalAlpha = 1 - p;
-      g.fillStyle = '#fff3c4';
-      g.beginPath();
-      g.arc(x, y, r * (0.4 + p * 0.5), 0, Math.PI * 2);
-      g.fill();
-      g.globalAlpha = 1;
-    });
-    effect(320, (g, p) => {
-      g.globalAlpha = (1 - p) * 0.9;
-      g.fillStyle = '#ff7a1a';
-      g.beginPath();
-      g.arc(x, y, r * (0.35 + p * 0.55), 0, Math.PI * 2);
-      g.fill();
-      g.globalAlpha = 1;
-    });
-    ring(x, y, r * 0.3, r * 1.1, CREAM, 380, 9);
-    burst(x, y, 30, 12, [CREAM, GOLD, '#ff7a1a', '#6a4f3b'], 5, 30, 0.3);
-    smoke(x, y, 14, 2.6, ['#4c4c52', '#2e2e34']);
-    addShake(13);
   } else if (f.k === 'wave') {
     // Dusk (Dec 14 revamp): the brush stroke she paints in the air, the wave rearing up out of it (drawWave), a little black ink
     // no ring or smoke (they hid her face). No cyan.
@@ -8572,6 +8609,14 @@ export function drawEffects(g, now) {
       g.beginPath();
       g.arc(b.x, b.y, b.size * (1.5 - left * 0.5), 0, Math.PI * 2);
       g.fill();
+    } else if (b.kind === 'dust') {
+      // Dust off the floor (Dec 14: flat rolling tufts, not round discs): wide and low, thinning as it spreads.
+      g.globalAlpha = left * 0.5;
+      const w = b.size * (2 - left);
+      g.beginPath();
+      g.ellipse(b.x, b.y, w, w * 0.42, 0, 0, Math.PI * 2);
+      g.ellipse(b.x - Math.sign(b.vx) * w * 0.7, b.y - w * 0.22, w * 0.55, w * 0.36, 0, 0, Math.PI * 2);
+      g.fill();
     } else if (b.kind === 'drop') {
       // A bead of Shifter's jelly (Dec 12): an ink edge, stretched a little along its fall.
       const st = Math.min(1.6, Math.abs(b.vy) * 0.25);
@@ -8611,6 +8656,14 @@ export function drawEffects(g, now) {
       g.lineWidth = 1.1;
       g.stroke();
       g.fill();
+    } else if (b.kind === 'streak') {
+      // A hot spark (Dec 14): a short line drawn out along its flight, shorter as it slows.
+      g.strokeStyle = b.color;
+      g.lineWidth = b.size * 0.6;
+      g.beginPath();
+      g.moveTo(b.x - b.vx * 1.7, b.y - b.vy * 1.7);
+      g.lineTo(b.x + 0.5, b.y);
+      g.stroke();
     } else if (b.kind === 'case') {
       // A spent case (Dec 14): a brass sliver tumbling end over end, ink-edged.
       const w = b.size * Math.abs(Math.cos(b.life * 0.6)) + 0.8;

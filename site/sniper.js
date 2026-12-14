@@ -52,7 +52,7 @@ const AIM_HOLD = {
   14: { at: [-2.5, 0.6], grip: [7.2, 5], fore: [19.6, 4.6] },
   15: { at: [-1.5, 0.6], grip: [6.2, 5.2], fore: [17.8, 5] },
   16: { at: [-2, 0.6], grip: [7.2, 5.4], fore: [18.6, 3.6] },
-  17: { at: [4.2, -1.2], grip: [8, 0] },
+  17: { at: [5.5, 3.5], grip: [9, 0] },
 };
 const holdOf = (o, held) => (!held ? '' : AIM_HOLD[o.gun] ? o.gun : PISTOL);
 // A shot's kick (Adrian, Dec 14), by gun: back (px, into the shoulder), up (the muzzle's rise, radians), body (the whole of him rocked back
@@ -991,6 +991,49 @@ export function hand(g, p, r, shape, ang, near) {
     g.fill();
   }
 }
+// From a crate, over everyone's own (Dec 14, mine): Rocket boots' red shells, a flame off each heel, long while he's off the floor;
+// Heavy boots' riveted iron.
+function wornBoots(g, r, P, o) {
+  const [L, h] = O.boot;
+  const iron = o.heavy;
+  const t = o.t ?? 0;
+  r.legs.forEach((leg, i) => {
+    g.save();
+    g.translate(leg.e[0], leg.e[1]);
+    g.rotate(P.feet[i]?.ang || 0);
+    if (o.boots) {
+      const len = (o.ground ? 3 : 9) * (0.75 + 0.25 * Math.sin(t * 0.05 + i * 2));
+      for (const [c, k] of [['#f0500f', 1], ['#ffb321', 0.68], ['#fff1b8', 0.36]]) {
+        g.fillStyle = c;
+        g.beginPath();
+        g.moveTo(-L * 0.34, h * 0.45);
+        g.quadraticCurveTo(-L * 0.3 - len * 0.35 * k, h * 0.5 + len * 0.7 * k, -L * 0.2 - len * 0.5 * k, h * 0.5 + len * k);
+        g.quadraticCurveTo(0, h * 0.5 + len * 0.5 * k, L * 0.04, h * 0.45);
+        g.fill();
+      }
+    }
+    const k = iron ? 1.14 : 1.04;
+    g.scale(k, k);
+    inked(g, iron ? '#6f7684' : '#d94f2b', () => {
+      g.moveTo(-L * 0.32, h * 0.55);
+      g.lineTo(L * 0.5, h * 0.55);
+      g.quadraticCurveTo(L * 0.74, h * 0.55, L * 0.74, h * 0.02);
+      g.quadraticCurveTo(L * 0.7, -h * 0.5, L * 0.2, -h * 0.55);
+      g.lineTo(-L * 0.12, -h * 0.75);
+      g.quadraticCurveTo(-L * 0.36, -h * 0.6, -L * 0.34, 0);
+      g.closePath();
+    }, 1.3);
+    g.fillStyle = iron ? '#474d59' : '#f4ead2';
+    g.fillRect(-L * 0.28, h * 0.22, L * 0.96, h * 0.24);
+    g.fillStyle = iron ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.4)';
+    g.fillRect(L * 0.02, -h * 0.42, L * 0.34, h * 0.12);
+    if (iron) {
+      g.fillStyle = '#c3cad6';
+      for (const x of [-L * 0.18, L * 0.14, L * 0.46]) g.fillRect(x, h * 0.28, 1, 1);
+    }
+    g.restore();
+  });
+}
 // sole: its colour (dusk.js: her shadow's is black, Dec 14).
 export function shoe(g, a, ang, near, sole = '#4a3018') {
   const [L, h] = O.boot;
@@ -1417,10 +1460,10 @@ function drawTorso(g, P, r, t, holster) {
   g.save();
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
-  if (coatOn()) coatTails(g, P);
+  if (TOP) jacketBody(g, P);
   g.beginPath();
   torsoPath(g);
-  g.fillStyle = coatOn() ? WOOL.near : COL.camo;
+  g.fillStyle = TOP ? JACKETS[TOP].near : COL.camo;
   g.fill();
   g.save();
   g.clip();
@@ -1471,8 +1514,7 @@ function drawTorso(g, P, r, t, holster) {
   g.lineWidth = 1.6;
   g.stroke();
   const pw = O.bot * 0.95;
-  if (coatOn()) coatFront(g);
-  else for (const x of [-pw * 0.5, pw * 0.04]) {
+  if (!TOP) for (const x of [-pw * 0.5, pw * 0.04]) {
     g.fillStyle = COL.pocket[0];
     g.beginPath();
     g.roundRect(x, -T * 0.44, pw * 0.46, T * 0.22, 0.8);
@@ -1564,147 +1606,209 @@ export const setPack = (on) => (PACK = !!on);
 // the two hats, the two leather coats and the black pack drawn for this body are in git before that day.
 let BAG = false;
 export const setBag = (on) => (BAG = !!on);
-// Dec 14 (Adrian: the vault's two pieces, to go with his black cap and face cloth): top 1 the Cellar Coat, back 1 the Courier's
-// Satchel. heroes.js setWear passes the save's `wear`, on the campaign page only. Looks mine.
+// What he wears from the wardrobe: heroes.js setWear passes the save's `wear`, on the campaign page only. back 1 is the Courier's Pack.
+// top: three jackets to pick from (Dec 15, Adrian turned down the long coat: "i dont like that mafia coat"), looks mine: 1 the Storm
+// Shell, 2 the Breach Rig, 3 the Ridge Bomber. Only the one in heroes.js CLOTHES is in the game; delete the other two once he's picked.
 let TOP = 0;
 let BACKW = 0;
 export const setWearing = (w) => {
-  TOP = w?.top === 1 ? 1 : 0;
-  BACKW = w?.back === 1 ? 1 : 0;
+  TOP = w?.top ?? 0;
+  BACKW = w?.back ?? 0;
 };
 export const outfitKey = () => `${BAG ? 1 : 0}${TOP}${BACKW}${KIT}`;
-// The Cellar Coat: matte black wool (no shine, unlike leather), a wine lining that shows where it parts.
-const WOOL = { near: '#1f1f25', far: '#151519', lining: '#6a1d28', liningD: '#45121a', seam: 'rgba(0,0,0,.5)', nap: 'rgba(170,176,196,' };
-const coatOn = () => TOP === 1;
-// Its skirt, from the hem to the knee, split at the back; the tails swing back with speed. Hip frame, leaned; facing +x.
-function coatTails(g, P) {
-  const flare = clamp(P.vx * 0.018, 0, 3.5) - P.lean * 6;
-  for (const [x0, x1, dx, c] of [[-O.bot - 1.6, -0.2, -1.8, WOOL.far], [-0.4, O.bot + 1.8, 1, WOOL.near]]) {
-    const foot = (x) => x + dx * 0.5 - flare * (x < 0 ? 1.3 : 0.7);
-    inked(g, c, () => {
-      g.moveTo(x0, -1.5);
-      g.lineTo(x1, -1.5);
-      g.lineTo(foot(x1) + dx * 0.4, 13);
-      g.quadraticCurveTo((x0 + x1) / 2 - flare, 14.2, foot(x0) + dx, 12.4);
-      g.closePath();
-    }, 1.1);
+const JACKETS = [
+  null,
+  { near: '#24272e', far: '#191b20', light: '#3b4049', w: 5.4 },
+  { near: '#2b2e34', far: '#1d1f24', light: '#5c626c', w: 4.6 },
+  { near: '#2c2f36', far: '#1b1c21', light: '#3d4149', w: 6 },
+];
+const RED = '#b5352e';
+// A sleeve to the wrist over the whole arm, then what each jacket has on it.
+function jacketSleeve(g, S, A, near) {
+  const K = JACKETS[TOP];
+  const c = near ? K.near : K.far;
+  const w = [lerp(A.j[0], A.e[0], 0.62), lerp(A.j[1], A.e[1], 0.62)];
+  const arm = () => {
+    g.beginPath();
+    g.moveTo(S[0], S[1]);
+    g.lineTo(A.j[0], A.j[1]);
+    g.lineTo(w[0], w[1]);
+  };
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
+  for (const [col, lw] of [[INK, K.w + 1.9], [c, K.w]]) {
+    g.strokeStyle = col;
+    g.lineWidth = lw;
+    arm();
+    g.stroke();
   }
-  // The lining down the front edge of the near tail, and in the split at the back.
-  g.fillStyle = WOOL.lining;
-  g.beginPath();
-  g.moveTo(O.bot + 0.9, -1);
-  g.lineTo(O.bot + 1.5 + 0.5 - flare * 0.7, 12.6);
-  g.lineTo(O.bot + 0.3 - flare * 0.7, 12.8);
-  g.lineTo(O.bot + 0.1, -1);
-  g.closePath();
-  g.fill();
-  g.fillStyle = WOOL.liningD;
-  g.beginPath();
-  g.moveTo(-O.bot * 0.35, 1);
-  g.lineTo(-O.bot * 0.45 - flare * 1.1 + 0.9, 12.8);
-  g.lineTo(-O.bot * 0.45 - flare * 1.1 - 0.5, 12.6);
-  g.closePath();
-  g.fill();
-  g.strokeStyle = WOOL.seam;
-  g.lineWidth = 0.5;
-  g.beginPath();
-  g.moveTo(O.bot * 0.3, 0);
-  g.lineTo(O.bot * 0.4 - flare * 0.8, 12);
-  g.stroke();
-  g.fillStyle = `${WOOL.nap}.08)`;
-  g.fillRect(O.bot * 0.6 - flare * 0.4, 1, 0.8, 9);
+  // Along one bone: x runs down it, y across.
+  const on = (p, q, f) => {
+    g.save();
+    g.translate(p[0], p[1]);
+    g.rotate(angOf(p, q));
+    f(Math.hypot(q[0] - p[0], q[1] - p[1]));
+    g.restore();
+  };
+  if (TOP === 1) {
+    // A taped red seam down the outside, a storm cuff.
+    g.strokeStyle = near ? RED : '#6e231f';
+    g.lineWidth = 0.8;
+    arm();
+    g.stroke();
+    on(A.j, A.e, (l) => inked(g, '#15161a', () => g.roundRect(l * 0.5, -K.w * 0.5 - 0.3, 2.2, K.w + 0.6, 0.6), 0.7));
+  } else if (TOP === 2) {
+    // Plates: a cap on the shoulder with a steel edge, a guard on the forearm.
+    on(A.j, A.e, (l) => {
+      inked(g, near ? '#3c4048' : '#2a2d33', () => g.roundRect(0.4, -3, l * 0.6, 5.2, 1.4), 1);
+      g.fillStyle = K.light;
+      g.fillRect(1.2, -2.2, l * 0.6 - 1.8, 0.6);
+    });
+    on(S, A.j, () => {
+      inked(g, near ? '#454a53' : '#2e3138', () => {
+        g.moveTo(-3, -4);
+        g.quadraticCurveTo(2, -6.2, 7.2, -4);
+        g.lineTo(7.8, 3.4);
+        g.quadraticCurveTo(2, 5.4, -3, 3.6);
+        g.closePath();
+      }, 1.3);
+      // Its lit top, the steel lip, a red bar.
+      g.fillStyle = 'rgba(220,228,240,.16)';
+      g.beginPath();
+      g.ellipse(2.4, -3.4, 3.8, 1, 0, 0, TAU);
+      g.fill();
+      g.strokeStyle = near ? '#a9b0b8' : K.light;
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(6.5, -3.2);
+      g.quadraticCurveTo(7.2, 0, 6.9, 2.8);
+      g.stroke();
+      if (near) {
+        g.fillStyle = RED;
+        g.fillRect(3, -1.6, 1.3, 3.6);
+      }
+    });
+  } else {
+    // Quilting: the sleeve in fat rolls, each lapping the next, lit along its top; a grey ribbed cuff, a red pull on the shoulder.
+    for (const [p, q, n] of [[A.j, w, 2], [S, A.j, 3]]) on(p, q, (l) => {
+      for (let k = n - 1; k >= 0; k--) {
+        const x = (l * (k + 0.5)) / n;
+        inked(g, c, () => g.ellipse(x, 0, l / n * 0.72, K.w * 0.6, 0, 0, TAU), 0.8);
+        g.fillStyle = near ? 'rgba(205,215,235,.2)' : 'rgba(205,215,235,.08)';
+        g.beginPath();
+        g.ellipse(x - 0.1, -K.w * 0.32, l / n * 0.42, 0.75, 0, 0, TAU);
+        g.fill();
+      }
+    });
+    on(A.j, A.e, (l) => {
+      inked(g, near ? '#4d525b' : '#33373e', () => g.roundRect(l * 0.52, -K.w * 0.5, 2.4, K.w, 0.8), 0.7);
+      g.strokeStyle = 'rgba(0,0,0,.45)';
+      g.lineWidth = 0.35;
+      g.beginPath();
+      for (const y of [-1.6, 0, 1.6]) g.moveTo(l * 0.52 + 0.3, y), g.lineTo(l * 0.52 + 2.1, y);
+      g.stroke();
+    });
+    if (near) on(S, A.j, () => inked(g, RED, () => g.roundRect(1.8, 0.6, 0.9, 2.4, 0.3), 0.4));
+  }
+  g.restore();
 }
-// Over the torso's ink: the front edge with the lining in it, a row of black buttons, the deep collar standing up behind the scarf.
-function coatFront(g) {
-  const T = O.torso;
-  const ex = O.top * 0.62;
-  g.strokeStyle = WOOL.lining;
-  g.lineWidth = 0.8;
-  g.beginPath();
-  g.moveTo(ex + 0.6, -T + 1.2);
-  g.quadraticCurveTo(O.bot * 0.78, -T * 0.4, O.bot * 0.74, 0.6);
-  g.stroke();
-  g.strokeStyle = '#08080a';
-  g.lineWidth = 0.6;
-  g.beginPath();
-  g.moveTo(ex, -T + 1.2);
-  g.quadraticCurveTo(O.bot * 0.66, -T * 0.4, O.bot * 0.62, 0.6);
-  g.stroke();
-  for (const k of [0.78, 0.56, 0.34]) inked(g, '#2c2c33', () => g.arc(O.bot * 0.4 + (1 - k) * 0.6, -T * k, 0.7, 0, TAU), 0.5);
-  g.fillStyle = `${WOOL.nap}.1)`;
-  g.fillRect(-O.top * 0.5, -T * 0.86, O.top * 0.7, 0.6);
-  inked(g, WOOL.near, () => {
-    g.moveTo(-O.top - 1.2, -T + 1.6);
-    g.lineTo(-O.top - 0.4, -T - 4.6);
-    g.quadraticCurveTo(0, -T - 3.6, O.top + 0.2, -T - 4.8);
-    g.lineTo(O.top + 1.6, -T + 1);
-    g.quadraticCurveTo(0, -T + 0.2, -O.top - 1.2, -T + 1.6);
-    g.closePath();
-  }, 1.1);
-  g.fillStyle = WOOL.lining;
-  g.fillRect(O.top - 0.2, -T - 4, 0.8, 4.4);
-}
-// The Courier's Satchel: dark leather on a strap, riding at the back of his hip; a deep flap, a brass buckle, worn pale at the corners.
-function satchel(g, P, r) {
+// The jacket below the belt and behind the neck, under the harness. Hip frame, leaned; he faces +x.
+function jacketBody(g, P) {
+  const K = JACKETS[TOP];
   const T = O.torso;
   const B = O.bot;
+  if (TOP === 1) {
+    // The skirt of the shell over the hips, longer behind, its red drawcord; the hood bunched behind his neck.
+    inked(g, K.near, () => {
+      g.moveTo(-B - 0.4, -2);
+      g.lineTo(B + 0.4, -2);
+      g.quadraticCurveTo(B + 1.4, 2, B + 0.6, 4);
+      g.quadraticCurveTo(0, 5.6, -B - 1.8, 6.4);
+      g.quadraticCurveTo(-B - 1.4, 2, -B - 0.4, -2);
+      g.closePath();
+    }, 1.3);
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.fillRect(-B - 0.6, 0, B * 2 + 1, 1.2);
+    inked(g, K.light, () => {
+      g.moveTo(-1, -T - 1);
+      g.quadraticCurveTo(-6, -T - 6, -11.4, -T - 2.6);
+      g.quadraticCurveTo(-13.4, -T + 2.4, -8.6, -T + 4.4);
+      g.quadraticCurveTo(-4, -T + 4.8, -1, -T + 2.4);
+      g.closePath();
+    }, 1.3);
+    g.fillStyle = '#121317';
+    g.beginPath();
+    g.ellipse(-6.6, -T - 0.6, 3.8, 1.7, -0.2, 0, TAU);
+    g.fill();
+  } else if (TOP === 2) {
+    // Plates hung from the belt over the hips, steel along their feet.
+    for (const [x, w, c] of [[-B - 1.6, 6, '#2b2e34'], [1.4, 6.6, '#3c4048']]) {
+      inked(g, c, () => g.roundRect(x, -1.4, w, 6.8, [0.6, 0.6, 2.4, 2.4]), 1.1);
+      g.fillStyle = K.light;
+      g.fillRect(x + 1, 3.8, w - 2, 0.6);
+    }
+  } else {
+    // A ribbed grey hem under the puffed waist, a thick quilted collar.
+    inked(g, '#4d525b', () => g.roundRect(-B - 0.6, -0.6, B * 2 + 1.2, 3.4, 1.2), 1.1);
+    g.strokeStyle = 'rgba(0,0,0,.4)';
+    g.lineWidth = 0.4;
+    g.beginPath();
+    for (let x = -B + 0.6; x < B; x += 1.3) g.moveTo(x, -0.2), g.lineTo(x, 2.4);
+    g.stroke();
+    inked(g, K.light, () => g.roundRect(-O.top - 3.4, -T - 3, O.top * 2 + 5, 5.6, 2.6), 1.2);
+  }
+}
+// The Courier's Pack: a small leather pack worn high between the shoulders (Adrian, Dec 15: "it should always be up, like upper back,
+// not low"), its flap buckled in brass, a strap over the near shoulder.
+function courierPack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const x = -B - 9.6;
+  const y = -T - 2;
+  const w = B + 6.8;
   g.save();
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
-  const swing = clamp(P.vx * 0.006, 0, 1.2);
   g.lineCap = 'round';
-  for (const [c, w] of [[INK, 2.6], ['#3a2a20', 1.4]]) {
+  for (const [c, lw] of [[INK, 3], ['#4a3324', 1.7]]) {
     g.strokeStyle = c;
-    g.lineWidth = w;
+    g.lineWidth = lw;
     g.beginPath();
-    g.moveTo(-B - 2, -T * 0.4);
-    g.lineTo(-3, -T - 1.6);
-    g.lineTo(1.5, -T - 0.4);
+    g.moveTo(-4, -T * 0.46);
+    g.lineTo(-2.4, -T - 1.4);
+    g.lineTo(2, -T - 0.2);
     g.stroke();
   }
-  g.translate(-swing, 0);
-  const bag = () => g.roundRect(-B - 7.5, -T * 0.52, B + 6, T * 0.52 + 3.4, [1.6, 1.6, 3.4, 3.4]);
-  inked(g, '#231915', bag, 1.4);
-  g.save();
-  g.beginPath();
-  bag();
-  g.clip();
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(-B - 7.5, -T * 0.52, 1.6, T);
-  g.fillRect(-B - 7.5, 0.8, B + 6, 3);
-  g.fillStyle = 'rgba(255,214,170,.12)';
-  g.beginPath();
-  g.ellipse(-B - 1.4, -T * 0.2, 0.9, 3, 0.1, 0, TAU);
-  g.fill();
-  g.restore();
-  // The flap, its stitch line, the strap down to the buckle.
-  const flap = () => {
-    g.moveTo(-B - 8, -T * 0.55);
-    g.lineTo(-0.9, -T * 0.55);
-    g.lineTo(-1.1, -T * 0.16);
-    g.quadraticCurveTo(-B / 2 - 4.5, -T * 0.06, -B - 7.8, -T * 0.16);
+  // The side pocket, the body, its worn foot.
+  inked(g, '#2b1e17', () => g.roundRect(x - 2, y + 5.4, 3.6, 5.2, 1.2), 1);
+  inked(g, '#3a281d', () => g.roundRect(x, y, w, 12.4, [3.4, 2, 2, 2.8]), 1.4);
+  g.fillStyle = 'rgba(0,0,0,.34)';
+  g.fillRect(x + 0.8, y + 9.8, w - 1.6, 1.8);
+  // The flap with its stitching, the strap and buckle.
+  inked(g, '#4a3324', () => {
+    g.moveTo(x - 0.6, y + 2.4);
+    g.quadraticCurveTo(x, y - 0.9, x + 3.4, y - 0.9);
+    g.lineTo(x + w - 0.6, y - 0.6);
+    g.lineTo(x + w - 0.4, y + 5.8);
+    g.quadraticCurveTo(x + w / 2, y + 8, x - 0.4, y + 5.8);
     g.closePath();
-  };
-  inked(g, '#2e211a', flap, 1.2);
-  g.setLineDash([0.5, 0.6]);
-  g.strokeStyle = 'rgba(214,180,130,.4)';
-  g.lineWidth = 0.3;
+  }, 1.2);
+  g.fillStyle = 'rgba(255,220,180,.2)';
+  g.fillRect(x + 2.4, y + 0.2, w - 4.4, 0.6);
+  g.setLineDash([0.6, 0.6]);
+  g.strokeStyle = 'rgba(226,190,140,.5)';
+  g.lineWidth = 0.35;
   g.beginPath();
-  g.moveTo(-B - 7, -T * 0.21);
-  g.quadraticCurveTo(-B / 2 - 4.5, -T * 0.11, -1.9, -T * 0.21);
+  g.moveTo(x + 0.6, y + 4.8);
+  g.quadraticCurveTo(x + w / 2, y + 6.8, x + w - 1.2, y + 4.8);
   g.stroke();
   g.setLineDash([]);
-  g.fillStyle = 'rgba(255,214,170,.14)';
-  g.fillRect(-B - 7, -T * 0.53, B + 5, 0.5);
-  const bx = -B / 2 - 4.3;
-  inked(g, '#22180f', () => g.rect(bx - 0.6, -T * 0.13, 1.2, 3.2), 0.5);
-  inked(g, '#c9a24a', () => g.roundRect(bx - 1.3, -T * 0.13 + 0.4, 2.6, 2, 0.5), 0.6);
-  g.fillStyle = '#231915';
-  g.fillRect(bx - 0.6, -T * 0.13 + 0.9, 1.2, 1);
+  inked(g, '#2b1e17', () => g.rect(x + 3, y + 3.4, 1.6, 6), 0.6);
+  inked(g, '#c9a24a', () => g.roundRect(x + 2.3, y + 6, 3, 2.2, 0.5), 0.6);
   g.restore();
 }
 export function backpack(g, P, r) {
-  if (BACKW === 1 && !PACK) return satchel(g, P, r);
+  if (BACKW === 1) return courierPack(g, P, r);
   const T = O.torso;
   const B = O.bot;
   g.save();
@@ -1969,7 +2073,8 @@ function paintBack(g, P, r, t, look) {
   const hs = P.hands || [];
   limb(g, O.limbW, [r.fS, r.farArm.j, r.farArm.e], false);
   wrap(g, r.farArm, r.farArm.j);
-  tube(g, r.fS, r.farArm.j, coatOn() ? 5 : 3.2, coatOn() ? WOOL.far : COL.camoFar, 1.8);
+  if (TOP) jacketSleeve(g, r.fS, r.farArm, false);
+  else tube(g, r.fS, r.farArm.j, 3.2, COL.camoFar, 1.8);
   hand(g, r.farArm.e, O.handR * 0.94, hs[1] || 'fist', angOf(r.farArm.j, r.farArm.e), false);
   if (RIG) glove(g, r.farArm, false);
   for (const i of [1, 0]) {
@@ -2094,7 +2199,8 @@ function pouches(g, P, r) {
 function paintFront(g, r, shape) {
   limb(g, O.limbW, [r.nS, r.nearArm.j, r.nearArm.e], true);
   wrap(g, r.nearArm, r.nearArm.j);
-  tube(g, r.nS, r.nearArm.j, coatOn() ? 5 : 3.2, coatOn() ? WOOL.near : COL.camo, 1.8);
+  if (TOP) jacketSleeve(g, r.nS, r.nearArm, true);
+  else tube(g, r.nS, r.nearArm.j, 3.2, COL.camo, 1.8);
   hand(g, r.nearArm.e, O.handR, shape, angOf(r.nearArm.j, r.nearArm.e), true);
   if (RIG) glove(g, r.nearArm, true);
 }
@@ -2544,6 +2650,7 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
     pc(back, 0, 0);
     // Live parts over the baked back, under the arm and gun (emman.js: the spare trap swinging on its chain at the belt), main pass only.
     if (C.over && !tint) C.over(g, P, r, o, dx);
+    if ((o.boots || o.heavy) && !tint && alpha === 1) wornBoots(g, r, P, o);
     if (held && !tint)
       armed(dx, () => {
         g.save();

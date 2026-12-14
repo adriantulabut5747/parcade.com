@@ -1997,6 +1997,7 @@ export function createTrail(tools) {
   }
 
   // ---------- Clothes (Adrian, Nov 8; laid out again Dec 14: you big on the left, every piece in one view, no parts to open) ----------
+  // Dec 15 (Adrian): the six slots side by side, a new piece below the one you started in. One press wears it; a tick marks what's on.
   // Landing on a piece tries it on; J or a tap puts it on. Pieces you haven't found are dark shapes under a lock.
   // The dev name (Parcore) or ?campaign=1&wardrobe=1 lends you every piece. Never saved as found.
   const lendAll = new URLSearchParams(location.search).has('wardrobe');
@@ -2022,7 +2023,7 @@ export function createTrail(tools) {
     showCloth(k, i);
   }
 
-  // A card a slot, its pieces in it. The gun's is shut for now, nothing in it to press (Adrian, Dec 14: "locked for now").
+  // A column a slot, its pieces down it. The gun's is shut for now, nothing in it to press (Adrian, Dec 14: "locked for now").
   const CLOTH_PARTS = Object.keys(CLOTHES).filter((k) => k !== LOCKED_SLOT).map((k) => [k, CLOTHES[k].map((_, i) => i)]);
   function fillClothes() {
     const all = CLOTH_PARTS.flatMap(([k, list]) => list.map((i) => hasCloth(k, i)));
@@ -2030,12 +2031,12 @@ export function createTrail(tools) {
     $('squad-roster').replaceChildren(
       ...CLOTH_PARTS.map(([k, list]) => {
         const row = Object.assign(document.createElement('div'), { className: 'squad-row' });
-        row.append(...list.map((i) => clothTile(k, i)), Object.assign(document.createElement('small'), { textContent: SLOTS[k] }));
+        row.append(Object.assign(document.createElement('small'), { textContent: SLOTS[k] }), ...list.map((i) => clothTile(k, i)));
         return row;
       }),
       Object.assign(document.createElement('div'), {
         className: 'squad-row shut',
-        innerHTML: `<span class="gear-tile squad-cloth shut" role="img" aria-label="Locked"><canvas class="gear-svg" width="192" height="192"></canvas><i>${lockIcon()}</i></span><small>${SLOTS[LOCKED_SLOT]}</small>`,
+        innerHTML: `<small>${SLOTS[LOCKED_SLOT]}</small><span class="gear-tile squad-cloth shut" role="img" aria-label="Locked"><canvas class="gear-svg" width="192" height="192"></canvas><i>${lockIcon()}</i></span>`,
       }),
     );
     clothesIcon($('squad-roster').querySelector('.squad-row.shut canvas'), LOCKED_SLOT, 0);

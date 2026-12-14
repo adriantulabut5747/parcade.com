@@ -19,7 +19,7 @@ import { walkX } from './campaign.js';
 import { closeSettings, settingsOpen } from './settings.js';
 import { runeIcon } from './runes.js';
 import { drawClubMan, drawWoodGuard, drawRoomMan } from './clubfolk.js';
-import { CLOTHES, KALPE_RED, clothesIcon, drawHero, dropOldSprites, dropSprites, setSpriteScale, setWear, stampHero, stampLabel, hidePack } from './heroes.js';
+import { CLOTHES, KALPE_RED, clothesIcon, drawHero, drawItemIcon, dropOldSprites, dropSprites, setSpriteScale, setWear, stampHero, stampLabel, hidePack } from './heroes.js';
 import { brollySprite, stamp as stampSprite, typedMs } from './heroes.js';
 import { drawPoster, posterTop } from './poster.js';
 import { MAE_THROW_FRAMES, stampMaeAir } from './heroes.js';
@@ -178,7 +178,7 @@ import { BANDS as CLUB_BANDS, FLOOR as CLUB_FLOOR, BLAST_AT } from './club.js';
 import { createTrail } from './trail.js';
 import { GEAR, chainIcon, gearIcon, installGear, lockIcon } from './gear.js';
 import { tuneSteps, BIKE_STEPS, BLIND_STEPS, GHOST_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
-import { BRUTE_K, BUBBLE_STEPS, FREEZE_STEPS, muzzleY } from './sim.js';
+import { BRUTE_K, BUBBLE_STEPS, FREEZE_STEPS, ITEMS, muzzleY } from './sim.js';
 import { levelsOpen, openLevels } from './levels.js';
 // Last, so it can't change the order the art and film modules load in (it reaches scene.js and mech.js).
 import { fillBossCard } from './bosscard.js';
@@ -1177,7 +1177,7 @@ function heroFrame(p, x, y, now, snap) {
   // Foes' name tags are red like Kalpe's in the campaign and Practice (Adrian, Nov 15); PvP keeps team colours.
   o.tag = !isMe && (run || practice) ? KALPE_RED : null;
   // Area 9 strips you to nothing from the cage until the trophy wall gives it all back.
-  o.noGun = (stripped(run?.road, snap.camp) && !['trophy', 'goal'].includes(snap.camp?.ph)) || (!!o.kit && o.kit.k !== 'fling');
+  o.noGun = (stripped(run?.road, snap.camp) && !['trophy', 'goal'].includes(snap.camp?.ph)) || (!!o.kit && o.kit.k !== 'fling') || Fx.gunRising(p.id);
   // Area 2's vault: The Boss in his own look; with the Typewriter in his hands (fx.js draws it) his pistol is away.
   // Set every frame: `o` is reused, so a leftover true put The Boss's look on his men (Area 1, Nov 18).
   o.boss = !!(run?.stop?.vault && p.id === BOSS_ID);
@@ -4296,23 +4296,38 @@ function updateHud(last) {
   if (!run) setObjective('Last one standing');
 }
 
+// The most each crate effect has had since it was taken, for its ring; its icon as a picture, made once.
+const crateFull = {};
+const crateIcons = {};
+function crateIcon(id) {
+  if (!crateIcons[id]) {
+    const c = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
+    const g = c.getContext('2d');
+    g.setTransform(3.6, 0, 0, 3.6, 48, 48);
+    drawItemIcon(g, ITEMS.findIndex((it) => it.id === id));
+    crateIcons[id] = c.toDataURL();
+  }
+  return crateIcons[id];
+}
+
 function updateBuffs(p) {
   const secs = (n) => Math.ceil(n / STEPS_PER_SEC);
   const chips = [];
   if (p.iv > 0) chips.push(['good', `Hidden ${secs(p.iv)}s`]);
   if (p.gun !== PISTOL) chips.push(['gun', `${GUNS[p.gun].name} ${p.ammo}`]);
   if (p.gd > 0) chips.push(['good', `Guard ${secs(p.gd)}s`]);
-  if (p.sh > 0) chips.push(['good', `Shield ${p.sh}`]);
   if (p.sp > 0) chips.push(['good', `Speed ${secs(p.sp)}s`]);
   if (p.sm > 0) chips.push(['good', `Small ${secs(p.sm)}s`]);
   if (p.gh > 0) chips.push(['good', `Shadow ${secs(p.gh)}s`]);
-  if (p.hv > 0) chips.push(['good', `Heavy boots ${secs(p.hv)}s`]);
-  if (p.rb > 0) chips.push(['good', `Rocket boots ${secs(p.rb)}s`]);
-  if (p.gb > 0) chips.push(['good', `Golden ${secs(p.gb)}s`]);
-  if (p.gi > 0) chips.push(['good', `Giant ${secs(p.gi)}s`]);
-  if (p.lg > 0) chips.push(['good', `Low gravity ${secs(p.lg)}s`]);
-  if (p.bgw === 1) chips.push(['good', `Borrowed gear ${secs(p.bgt)}s`]);
-  if (p.adr > 0) chips.push(['good', `Adrenaline ${secs(p.adr)}s`]);
+  // What a crate gave you (Dec 14): its icon, a ring round it running out.
+  for (const [id, n] of [['shield', p.sh], ['heavy', p.hv], ['boots', p.rb], ['golden', p.gb], ['giant', p.gi], ['lowg', p.lg], ['borrow', p.bgw === 1 ? p.bgt : 0], ['adren', p.adr]]) {
+    if (!(n > 0)) {
+      delete crateFull[id];
+      continue;
+    }
+    crateFull[id] = Math.max(crateFull[id] ?? 0, n);
+    chips.push(['crate', id === 'shield' ? n : secs(n), id, (secs(n) * STEPS_PER_SEC) / Math.max(crateFull[id], STEPS_PER_SEC)]);
+  }
   if (p.bl > 0) chips.push(['bad', `Blinded ${secs(p.bl)}s`]);
   if (p.jw > 0) chips.push(['bad', `Held ${secs(p.jw)}s`]);
   if (p.tr > 0) chips.push(['bad', `Slowed ${secs(p.tr)}s`]);
@@ -4325,10 +4340,15 @@ function updateBuffs(p) {
   if (signature === buffSig) return;
   buffSig = signature;
   $('buffs').replaceChildren(
-    ...chips.map(([kind, label]) => {
+    ...chips.map(([kind, label, item, left]) => {
       const chip = document.createElement('span');
       chip.className = `buff ${kind}`;
       chip.textContent = label;
+      if (item) {
+        chip.title = ITEMS.find((it) => it.id === item).name;
+        chip.style.setProperty('--left', item === 'shield' ? label / crateFull[item] : Math.min(1, left));
+        chip.prepend(Object.assign(new Image(), { src: crateIcon(item), alt: chip.title }));
+      }
       return chip;
     }),
   );
@@ -7271,7 +7291,7 @@ function playThrough(i) {
 }
 // Area 3's tally room (Nov 22, tallyroom.js): Seddy is there unless the last thing you did in the War Room was shoot him; the cart's
 // chest (50 coins) and the vault (150 coins; Adrian's numbers) are yours once, kept in the save like any chest's.
-// The vault (Dec 14, Adrian): its 150 coins, the Cellar Coat and the Courier's Satchel, each on its own found card.
+// The vault (Dec 14, Adrian): its 150 coins, the Storm Shell and the Courier's Pack, each on its own found card.
 function wineryRoom() {
   return {
     seddy: save.spared !== false,

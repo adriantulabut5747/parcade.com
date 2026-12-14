@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Dev (Dec 14): the airdrop board (dropsheet.js): every crate gun and power-up on the real rules, one at a time with sound.
-     ?only=laser holds one; &crate=1 a gun's crate; &leave=1 a crate left to break. tools/dropsheet/build.mjs makes the artifact. -->
+     ?only=laser holds one; &crate=1 a gun's crate; &leave=1 a crate left to break. The artifact is this page with dropsheet.js bundled:
+     npx esbuild site/dropsheet.js --bundle --format=esm --minify --outfile=<out>/dropsheet.js, and shots/airdrop-old.jpg beside it. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -43,7 +44,19 @@
   th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #2a2c31; vertical-align: top; }
   th { color: var(--dim); font-weight: 600; }
   td.n { font-weight: 800; color: var(--cream); white-space: nowrap; }
-  .scroll { overflow-x: auto; }
+  h3 { font-size: 18px; margin: 22px 0 4px; color: var(--text); }
+  .rate td:nth-child(1) { font-weight: 700; white-space: nowrap; }
+  .rate td:nth-child(n+2):nth-child(-n+6) { width: 72px; }
+  .rate td:last-child { color: var(--dim); }
+  .old { display: block; width: 100%; height: auto; margin-top: 12px; border: 3px solid var(--ink); border-radius: 10px; }
+  @media (max-width: 720px) {
+    .rate thead { display: none; }
+    .rate tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 10px 0; border-bottom: 1px solid #2a2c31; }
+    .rate td { border: 0; padding: 3px 0; }
+    .rate td:nth-child(1), .rate td:last-child { grid-column: 1 / -1; }
+    .rate td:nth-child(n+2):nth-child(-n+6) { width: auto; }
+    .rate td:nth-child(n+2):nth-child(-n+6)::before { content: attr(data-l); display: block; font-size: 12px; font-weight: 400; color: var(--dim); }
+  }
   .note { font-size: 13px; color: var(--dim); margin-top: 8px; }
   @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
 </style>
@@ -71,7 +84,48 @@
   <div class="grid" id="guns"></div>
   <h2>Power-ups</h2>
   <div class="grid" id="powers"></div>
-  <!--RATINGS-->
+  <h2>Ratings</h2>
+  <p>My scores out of 10 after three rounds of fixing, measured against Ken's Rise at 9.5. They average 8.0, and nothing reached 9. The overall is never more than half a point over the weakest part. The Before scores come from the old picture at the foot. Sounds have no score: I can measure them but not hear them.</p>
+  <h3>The airdrop</h3>
+  <table class="rate"><thead><tr><th>What</th><th>Before</th><th>Look</th><th>Action</th><th>Effects</th><th>Overall</th><th>What holds it back</th></tr></thead><tbody>
+  <tr><td>Parachute and fall</td><td data-l="Before">5</td><td data-l="Look">8.5</td><td data-l="Action">8.5</td><td data-l="Effects">8.5</td><td class="n" data-l="Overall">8.5</td><td data-l="Note">Swings and breathes under its lines. The floor shadow is small from high up.</td></tr>
+  <tr><td>Landing</td><td data-l="Before">4</td><td data-l="Look">8.5</td><td data-l="Action">8.5</td><td data-l="Effects">8</td><td class="n" data-l="Overall">8.5</td><td data-l="Note">The cloth slides off and lies down. It always folds the same way.</td></tr>
+  <tr><td>Left too long</td><td data-l="Before">3</td><td data-l="Look">8</td><td data-l="Action">8</td><td data-l="Effects">8</td><td class="n" data-l="Overall">8</td><td data-l="Note">Rattles, then breaks into boards that bounce and lie. The boards are plain.</td></tr>
+  <tr><td>Gun case</td><td data-l="Before">4</td><td data-l="Look">8</td><td data-l="Action">8.5</td><td data-l="Effects">8</td><td class="n" data-l="Overall">8</td><td data-l="Note">You can read which gun is inside. The Crescent looks small in it.</td></tr>
+  </tbody></table>
+  <h3>Guns</h3>
+  <table class="rate"><thead><tr><th>What</th><th>Before</th><th>Look</th><th>Action</th><th>Effects</th><th>Overall</th><th>What holds it back</th></tr></thead><tbody>
+  <tr><td>Rifle</td><td data-l="Before">4</td><td data-l="Look">8</td><td data-l="Action">8</td><td data-l="Effects">8</td><td class="n" data-l="Overall">8</td><td data-l="Note">Solid, the least special of the three rifles.</td></tr>
+  <tr><td>Carbine (new)</td><td data-l="Before">New</td><td data-l="Look">8</td><td data-l="Action">8</td><td data-l="Effects">7.5</td><td class="n" data-l="Overall">8</td><td data-l="Note">Reads lighter. Its round is close to the rifle's.</td></tr>
+  <tr><td>Battle rifle (new)</td><td data-l="Before">New</td><td data-l="Look">8.5</td><td data-l="Action">8</td><td data-l="Effects">8</td><td class="n" data-l="Overall">8</td><td data-l="Note">Best rifle look, hard kick, a thread of smoke.</td></tr>
+  <tr><td>Shotgun</td><td data-l="Before">5</td><td data-l="Look">8.5</td><td data-l="Action">8.5</td><td data-l="Effects">8</td><td class="n" data-l="Overall">8.5</td><td data-l="Note">The strongest one. Big kick, pellets spread.</td></tr>
+  <tr><td>Sawn-off (new)</td><td data-l="Before">New</td><td data-l="Look">8</td><td data-l="Action">8</td><td data-l="Effects">8</td><td class="n" data-l="Overall">8</td><td data-l="Note">Short and wide. Small in the hands.</td></tr>
+  <tr><td>Pump gun (new)</td><td data-l="Before">New</td><td data-l="Look">8</td><td data-l="Action">7</td><td data-l="Effects">8</td><td class="n" data-l="Overall">7.5</td><td data-l="Note">Red hull flies out, but the hand does not work the pump.</td></tr>
+  <tr><td>Rocket launcher</td><td data-l="Before">4.5</td><td data-l="Look">8.5</td><td data-l="Action">8.5</td><td data-l="Effects">8.5</td><td class="n" data-l="Overall">8.5</td><td data-l="Note">Fire out the back, new blast. The flat orange disc is gone.</td></tr>
+  <tr><td>Minigun</td><td data-l="Before">4.5</td><td data-l="Look">8</td><td data-l="Action">8</td><td data-l="Effects">7.5</td><td class="n" data-l="Overall">8</td><td data-l="Note">The barrels spin now. They stop dead when you let go.</td></tr>
+  <tr><td>Drum gun (new)</td><td data-l="Before">New</td><td data-l="Look">8.5</td><td data-l="Action">7.5</td><td data-l="Effects">7.5</td><td class="n" data-l="Overall">8</td><td data-l="Note">Best looking of the machine guns. The drum does not turn.</td></tr>
+  <tr><td>Belt gun (new)</td><td data-l="Before">New</td><td data-l="Look">8</td><td data-l="Action">7.5</td><td data-l="Effects">7.5</td><td class="n" data-l="Overall">7.5</td><td data-l="Note">The belt hangs still while it fires.</td></tr>
+  <tr><td>Flamethrower</td><td data-l="Before">4.5</td><td data-l="Look">8.5</td><td data-l="Action">7.5</td><td data-l="Effects">8.5</td><td class="n" data-l="Overall">8</td><td data-l="Note">One real flame now, not beads. Almost no kick.</td></tr>
+  <tr><td>Laser</td><td data-l="Before">5</td><td data-l="Look">8</td><td data-l="Action">8.5</td><td data-l="Effects">8.5</td><td class="n" data-l="Overall">8.5</td><td data-l="Note">Straight, wide, through everything, thins to a thread.</td></tr>
+  <tr><td>Crescent (new)</td><td data-l="Before">New</td><td data-l="Look">8</td><td data-l="Action">7.5</td><td data-l="Effects">8</td><td class="n" data-l="Overall">8</td><td data-l="Note">Spins out and back with two trails. The throwing arm barely swings.</td></tr>
+  </tbody></table>
+  <h3>Power-ups</h3>
+  <table class="rate"><thead><tr><th>What</th><th>Before</th><th>Look</th><th>Action</th><th>Effects</th><th>Overall</th><th>What holds it back</th></tr></thead><tbody>
+  <tr><td>Skills refreshed</td><td data-l="Before">6</td><td data-l="Look">8</td><td data-l="Action">8</td><td data-l="Effects">7.5</td><td class="n" data-l="Overall">8</td><td data-l="Note">A clock hand sweeps round you.</td></tr>
+  <tr><td>Borrowed gear (new)</td><td data-l="Before">New</td><td data-l="Look">7.5</td><td data-l="Action">7.5</td><td data-l="Effects">7.5</td><td class="n" data-l="Overall">7.5</td><td data-l="Note">The icon says little until you know it. The L button shows the skill you got.</td></tr>
+  <tr><td>Adrenaline (new)</td><td data-l="Before">New</td><td data-l="Look">8</td><td data-l="Action">7.5</td><td data-l="Effects">7</td><td class="n" data-l="Overall">7.5</td><td data-l="Note">Heartbeat rings, quiet on purpose. May be too quiet.</td></tr>
+  <tr><td>Shield</td><td data-l="Before">6</td><td data-l="Look">8</td><td data-l="Action">8.5</td><td data-l="Effects">8.5</td><td class="n" data-l="Overall">8.5</td><td data-l="Note">Plates fly in and lock. Cracks after the first hit.</td></tr>
+  <tr><td>Heavy boots</td><td data-l="Before">4</td><td data-l="Look">8</td><td data-l="Action">7.5</td><td data-l="Effects">8.5</td><td class="n" data-l="Overall">8</td><td data-l="Note">Iron boots on your real feet now. The claim is only dust.</td></tr>
+  <tr><td>Extra life</td><td data-l="Before">6</td><td data-l="Look">8.5</td><td data-l="Action">8.5</td><td data-l="Effects">8</td><td class="n" data-l="Overall">8.5</td><td data-l="Note">The heart rises and beats once.</td></tr>
+  <tr><td>Rocket boots</td><td data-l="Before">4</td><td data-l="Look">8</td><td data-l="Action">8</td><td data-l="Effects">8.5</td><td class="n" data-l="Overall">8</td><td data-l="Note">Red boots on your feet, flames grow in the air.</td></tr>
+  <tr><td>Golden bullets</td><td data-l="Before">5</td><td data-l="Look">7.5</td><td data-l="Action">8</td><td data-l="Effects">7</td><td class="n" data-l="Overall">7.5</td><td data-l="Note">Rounds spin into the gun. Worn, it is only a star on the barrel.</td></tr>
+  <tr><td>Giant</td><td data-l="Before">5</td><td data-l="Look">7</td><td data-l="Action">8</td><td data-l="Effects">8.5</td><td class="n" data-l="Overall">7.5</td><td data-l="Note">Sharp at full size now, it was blurred. The arrow icon is plain.</td></tr>
+  <tr><td>Low gravity</td><td data-l="Before">4</td><td data-l="Look">8</td><td data-l="Action">8</td><td data-l="Effects">6.5</td><td class="n" data-l="Overall">7</td><td data-l="Note">Nothing shows on the body while it lasts.</td></tr>
+  <tr><td>Meteor shower</td><td data-l="Before">4</td><td data-l="Look">8</td><td data-l="Action">7</td><td data-l="Effects">7.5</td><td class="n" data-l="Overall">7.5</td><td data-l="Note">New icon. The claim is one ring and a rumble.</td></tr>
+  </tbody></table>
+  <h2>Before</h2>
+  <p>The crates, guns, beams and rounds as they were, for comparing.</p>
+  <img class="old" src="./shots/airdrop-old.jpg" alt="The old airdrop: small parachutes, square crates, block-shaped guns, a tilted laser beam and the same round for every gun" width="1469" height="1030">
 </main>
 <script type="module" src="./dropsheet.js"></script>
 </body>

@@ -1067,6 +1067,8 @@ export function borrowGear(p, kind = null) {
   const pick = kind ?? pool[Math.floor(Math.random() * pool.length)];
   Object.assign(p, { h2: pick, cd2: 0, bgw: 1, bgt: BORROW_STEPS });
 }
+// The borrowed gears with a second press: the log, the bike, the mark, the umbrella. Yours comes back once that's over.
+const SECOND = { [NINJA]: 'st', [CASSIO]: 'bk', [DEXTAR]: 'mr', [MAE]: 'ub' };
 export function giveBack(p) {
   Object.assign(p, { h2: p.bgo, cd2: p.bgc ?? 0, bgw: 0, bgt: 0, bgo: null, bgc: 0 });
 }
@@ -1153,7 +1155,10 @@ export function newGame() {
 export function startPick(s) {
   Object.assign(s, { pick: PICK_STEPS, over: 0, win: null });
   clearWorld(s);
-  for (const p of s.players) p.ready = false;
+  for (const p of s.players) {
+    p.ready = false;
+    if (p.bgw) giveBack(p);
+  }
 }
 
 export function startRound(s) {
@@ -1216,6 +1221,7 @@ export function setHero(s, id, hero, h2) {
   const p = s.players.find((pl) => pl.id === id);
   if (!p || !Number.isInteger(hero) || hero < 0 || hero >= HERO_COUNT) return;
   const gear = validGear(hero, h2) ?? randomGear(hero);
+  if (p.bgw) giveBack(p);
   if (s.pick > 0) {
     p.hero = hero;
     p.h2 = gear;
@@ -1474,7 +1480,7 @@ export function movePlayer(p, keys, walls = [], falls = []) {
   // Mae's speed only starts once the spin is over, so she gets all of it.
   if (p.sw > 0 && --p.sw === 0) p.sp = RUSH_STEPS;
   // Borrowed gear: unused when its time is up, or used and its second press (log, bike, mark, umbrella) over: your own L back.
-  if (p.bgw && (p.bgw === 2 ? !(p.st > 0 || p.bk > 0 || p.mr > 0 || p.ub > 0) : !(p.bgt > 0))) giveBack(p);
+  if (p.bgw && !(p.bgw === 2 ? p[SECOND[p.h2]] > 0 : p.bgt > 0)) giveBack(p);
 
   const wanted = (keys & KEY.RIGHT ? 1 : 0) - (keys & KEY.LEFT ? 1 : 0);
   const towing = p.ct > 0;
@@ -1926,6 +1932,7 @@ function act(s, p, did, fromX, fromY) {
       // Nobody to zip to: alone in a room, the press costs nothing.
       p.zp = 0;
       p[coolOf(p, TETHER)] = 0;
+      if (p.bgw === 2 && p.h2 === TETHER) p.bgw = 1;
     }
   }
   if (did & DID.VANISH) say('vanish');

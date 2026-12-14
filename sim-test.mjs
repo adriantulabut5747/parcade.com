@@ -2290,6 +2290,22 @@ assert.ok(a.st > 0 && a.h2 === SIM.NINJA, 'the log out, still on L');
 press(a, KEY.SKILL2);
 movePlayer(a, 0);
 assert.equal(a.bgw, 0, 'swapped back, given back');
+// Your own log out on K doesn't hold a used borrowed gear on L.
+[s, a] = match(SIM.NINJA);
+Object.assign(a, { h2: SIM.SANTA });
+onMain(a);
+press(a, KEY.SKILL);
+SIM.borrowGear(a, SIM.BOURBON);
+press(a, KEY.SKILL2);
+movePlayer(a, 0);
+assert.ok(a.st > 0 && a.bgw === 0 && a.h2 === SIM.SANTA, 'given back with K\'s log still out');
+// A new pick while holding one: the pick stays, not the old L.
+[s, a] = match(TRAPPER);
+SIM.borrowGear(a);
+SIM.startPick(s);
+SIM.setHero(s, a.id, SIM.NINJA, SIM.MAE);
+SIM.spawn(a);
+assert.deepEqual([a.hero, a.h2, a.bgw], [SIM.NINJA, SIM.MAE, 0], 'the new pick stays');
 
 // Adrenaline (Dec 14, Adrian): no wait on the dash while it lasts.
 [s, a] = match(TRAPPER);

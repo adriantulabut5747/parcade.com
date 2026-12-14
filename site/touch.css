@@ -2068,37 +2068,50 @@
 }
 
 :root.touch:not(#_) #squad.loadout[data-tab='clothes'] #squad-roster {
-  gap: calc(6 * var(--c));
+  gap: calc(5 * var(--c));
   padding: 0;
 }
 
 :root.touch:not(#_) #squad .squad-row {
-  flex-flow: column nowrap;
-  align-items: center;
-  justify-content: center;
-  gap: calc(4 * var(--c));
-  min-height: 0;
-  padding: calc(6 * var(--c));
+  gap: calc(7 * var(--c));
+  padding: calc(6 * var(--c)) calc(5 * var(--c));
   border-radius: calc(8 * var(--c));
 }
 
 :root.touch:not(#_) #squad .squad-row small {
-  flex: none;
-  font-size: calc(11.5 * var(--c));
+  font-size: calc(10.5 * var(--c));
   line-height: 1.1;
 }
 
-/* As tall as its card lets it be, always square.
-   shortcut: one piece a slot (Adrian's six, Dec 14); a slot with more wants its tiles in a row here. */
 :root.touch:not(#_) #squad[data-tab='clothes'] #squad-roster .gear-tile {
-  flex: 1 1 0;
-  width: auto;
-  max-width: 100%;
+  width: 100%;
   min-height: 0;
+}
+
+:root.touch:not(#_) #squad #squad-roster .squad-row .gear-tile.worn::after {
+  top: calc(3 * var(--c));
+  right: calc(3 * var(--c));
+  width: calc(16 * var(--c));
 }
 
 :root.touch:not(#_) #squad #squad-roster .squad-row .gear-tile canvas {
   border-radius: calc(6 * var(--c));
+}
+
+/* The narrowest phones: you give width up, so six columns keep their names whole. */
+@container page (max-width: 760px) {
+  :root.touch:not(#_) #squad.loadout[data-tab='clothes'] .squad-body {
+    grid-template-columns: calc(176 * var(--c)) minmax(0, 1fr);
+  }
+
+  :root.touch:not(#_) #squad .squad-row {
+    padding-inline: calc(3 * var(--c));
+  }
+
+  :root.touch:not(#_) #squad .squad-row small {
+    font-size: calc(10 * var(--c));
+    letter-spacing: -0.02em;
+  }
 }
 
 /* ----- Clothes and Runes: the words ----- */

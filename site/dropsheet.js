@@ -1,11 +1,11 @@
 // Dev (Dec 14): the airdrop board. Every crate gun and power-up played on the real rules (sim.js), drawn by the game's own code (fx.js,
-// drops.js, guns.js, heroes.js, art.js), one at a time on a lit stage with its sound. dropsheet.html runs it; tools/dropsheet bundles it
-// into one page for the artifact. ?only=laser starts on one thing and holds it (stills for /rate: wait, then shoot the page);
+// drops.js, guns.js, heroes.js, art.js), one at a time on a lit stage with its sound. dropsheet.html runs it (its head says
+// how the artifact is bundled). ?only=laser starts on one thing and holds it (stills for /rate: wait, then shoot the page);
 // &crate=1 shows a gun's crate; &leave=1 leaves the crate to break.
 import * as S from './sim.js';
 import * as Fx from './fx.js';
 import * as Art from './art.js';
-import { stampHero, drawGun, MUZZLE } from './heroes.js';
+import { stampHero, drawGun, setSpriteScale, MUZZLE } from './heroes.js';
 import { play, setQuiet, unlockAudio } from './audio.js';
 
 const q = new URLSearchParams(location.search);
@@ -28,7 +28,7 @@ const LINE = {
   rocket: 'A blast that throws everyone near it, you too.',
   minigun: 'Six barrels, the fastest rattle, light push per round.',
   drum: 'Drum-fed: a little slower, each round shoves more.',
-  belt: 'Belt-fed: heavier rounds, the most of them.',
+  belt: 'Belt-fed: heavier rounds, the most of the three machine guns.',
   flame: 'A short stream of fire that keeps shoving.',
   laser: 'Through every wall, screen and body in line, and wide.',
   crescent: 'A thrown blade: out, a turn, back through them again.',
@@ -123,6 +123,8 @@ function script() {
 
 function tick() {
   const keys = script();
+  // The kick walks him back; the board holds him in the picture.
+  if (!scene.crate && me.x < 330) me.x = 330;
   S.step(s, (id) => (id === 0 ? keys : 0));
   sceneAt++;
   for (const f of s.fx) Fx.trigger(f);
@@ -143,7 +145,7 @@ function heroOf(p, now) {
   return {
     id: p.id, hero: p.hero, color: COLOR[p.id], f: p.f, x: p.x, y: p.y, vx: p.vx, vy: p.vy, ground: p.g, gun: p.gun, flashGun: p.gun,
     flash: Fx.flashOf(p.id, now), alpha: p.i > 0 ? 0.6 : 1, t: now, j: p.j, shield: p.sh, giant: p.gi > 0, boots: p.rb > 0, heavy: p.hv > 0,
-    golden: p.gb > 0, name: '', label: '',
+    golden: p.gb > 0, noGun: Fx.gunRising(p.id), name: '', label: '',
   };
 }
 
@@ -190,7 +192,7 @@ const crateGuns = GUN_ITEMS.map(([it]) => S.GUNS[it.gun]);
 const reach = (gn) => (gn.beam ? 960 : gn.name === 'Crescent' ? 270 : gn.speed * gn.life);
 const BARS = [
   ['Push a shot', (gn) => gn.knock * (gn.pellets?.length ?? 1)],
-  ['Shots a second', (gn) => S.STEPS_PER_SEC / gn.cool],
+  ['Shots / s', (gn) => S.STEPS_PER_SEC / gn.cool],
   ['Reach', reach],
   ['Rounds', (gn) => gn.ammo],
 ];
@@ -224,7 +226,11 @@ function tile(it, i, box) {
     drawGun(t, it.gun, 0, 400);
   } else {
     t.setTransform(3.1, 0, 0, 3.1, 120, 108);
-    Fx.drawCrate(t, { id: 9000 + i, i, x: 0, y: 0, g: true, t: 999 }, 0);
+    // Twice: the first starts its landing squash, the second is long after.
+    const c0 = { id: 9000 + i, i, x: 0, y: 0, g: true, t: 999 };
+    Fx.drawCrate(t, c0, 0);
+    t.clearRect(-60, -60, 120, 120);
+    Fx.drawCrate(t, c0, 5000);
   }
   b.append(c, Object.assign(document.createElement('span'), { textContent: it.name }));
   b.addEventListener('click', () => {
@@ -236,6 +242,7 @@ function tile(it, i, box) {
 }
 
 {
+  setSpriteScale(3);
   for (const [it, i] of GUN_ITEMS) tile(it, i, $('guns'));
   for (const [it, i] of POWER_ITEMS) tile(it, i, $('powers'));
   $('sound').addEventListener('click', (e) => {
