@@ -161,6 +161,7 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   gold belt (team colour as its ribbon), a sea-silk cape (five springs) and back panel (two), pearl pauldrons, the Tidecaller harpoon
   slung, the conch on a gold chain; the net bag, tunic and jar retired. Same body, hitbox and Bubble Lift. Casts for her kit (seedea.js
   `addSeedeaStates`): the conch to her lips, the harpoon struck down, a two-handed sweep. Rated 8.5 on the design page (stills).
+  Dec 14, Adrian: "Ocean princess": she is the ocean princess, not the tide keeper; her title (client.js `HEROES`) reads "the Ocean Princess".
 
 - **Shifter and Dextar (Dec 12; Adrian: "a full reconstruction, you may revamp their skill too"; his picks: Shifter stays the jelly
   creature with jumping, landing and dashing all different because he is jelly, keep Shrink; Dextar an assassin and a duelist, look B (a
