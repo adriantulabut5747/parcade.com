@@ -459,6 +459,11 @@ def brim():
     for a in range(6):
         t = a * 1.05 + 0.3
         ic.part(ribbon(f'M{88 + 4 * np.cos(t)} {56 + 4 * np.sin(t)} L{88 + 6.2 * np.cos(t)} {56 + 6.2 * np.sin(t)}', 1.2), felt_c, r=0.5, puff=1.2, ink=0.3, shadow=0.5, grain=0.05)
+    # The rattlesnake's rattle on its thong from the back of the brim.
+    ic.part(ribbon('M14 96 C12 104 14 110 12 116', 1.6), band_c, r=0.8, puff=1.2, ink=0.5, shadow=0.7, grain=0.05)
+    for k in range(6):
+        w, y = 4.6 - k * 0.55, 118 + k * 3.6
+        ic.part(disc(12.5, y, w, 2.1), '#d2c29a' if k % 2 == 0 else '#a8966c', r=1.6, puff=1.3, ink=0.6, shadow=0.8, spec=0.25, gloss=18, h=noise(0.6, 305) * 0.05)
     ic.save(OUT + '/cap3.webp')
 
 

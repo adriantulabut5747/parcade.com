@@ -64,7 +64,7 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 - Dec 15, readability round (mine): every set checked at fight size on dark, light and night ground; the blacks lifted to charcoal, the
   Outlaw's leather warmed, the Stalker's olive lightened, and a thin rim light down the back edge of the Don's cape and the duster's tail
   (wardrobe.js `drawCloth` `rim`). Then a crow's feather in the Don's hat band (`CROW`), swept up and back, so his outline isn't a plain
-  fedora's (mine, for uniqueness).
+  fedora's, and a rattlesnake's rattle on a thong from the back of the Outlaw's brim (`HAT.rattle`); both mine, for uniqueness.
 - Try-on pages: the Don https://claude.ai/artifact/HD1Zq5fy3Y1192NV4Lc1kV, the Ronin
   https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg.
 

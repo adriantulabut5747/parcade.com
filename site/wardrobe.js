@@ -1167,13 +1167,14 @@ function nodachiLive(g, P, r) {
 // out behind him, a gun belt, chaps with conchos, spurs that ring. Dust brown on black, bone and silver; no gold but the brass in the belt.
 // References: spaghetti-western silhouettes (the duster's cape and split back, the flat-crowned hat), western concept sheets.
 // ==================================================================================================================================
-const HAT = { felt: '#2b231a', brim: '#231c15', band: '#4c3626', silver: '#d4d7dd', hole: '#d9c9a0' };
+const HAT = { felt: '#2b231a', brim: '#231c15', band: '#4c3626', silver: '#d4d7dd', hole: '#d9c9a0', rattle: '#d2c29a', rattleD: '#a8966c' };
 const RAG = { cloth: '#5e1a17', dot: 'rgba(232,220,196,.7)', fold: 'rgba(0,0,0,.55)' };
 const DUSTER = { coat: '#5c4a37', far: '#443629', dust: 'rgba(210,184,140,.2)', shirt: '#4a3a2c', vest: '#201b1d', button: '#c4c7ce', belt: '#5c3e25', brass: '#d4a444', bone: '#e6dcc2' };
 const CHAPS = { leg: '#26242b', far: '#1b191e', leather: '#6e4629', leatherD: '#4e311b', silver: '#d4d7dd', boot: '#30231a', bootL: '#5c4432' };
 const ROLL = { a: '#702824', b: '#30231f', strap: '#4c3521', rope: '#a08055', can: '#6e6960', canD: '#4a4640' };
 
-// Dead Man's Brim: a flat-brimmed black hat, the crown creased down the middle, a band of silver conchos, a bullet hole through the crown.
+// Dead Man's Brim: a flat-brimmed black hat, the crown creased down the middle, a band of silver conchos, a bullet hole through the crown,
+// a rattlesnake's rattle hanging from the back of the brim.
 function deadMansBrim(g, rx, ry, s) {
   g.save();
   g.translate(0, ry * 0.04);
@@ -1239,6 +1240,15 @@ function deadMansBrim(g, rx, ry, s) {
       g.lineTo(rx * 0.32 + Math.cos(a) * 2.1 * s, -ry * 0.72 + Math.sin(a) * 2.1 * s);
     }
   });
+  // A rattlesnake's rattle on a thong from the back of the brim, hanging by his neck: the one thing on him no other cowboy wears.
+  strokeP(g, HAT.band, 0.7 * s, () => {
+    g.moveTo(-rx * 1.42, -ry * 0.16);
+    g.quadraticCurveTo(-rx * 1.5, ry * 0.06, -rx * 1.44, ry * 0.24);
+  });
+  for (let k = 0; k < 6; k++) {
+    const w = (1.7 - k * 0.2) * s, y = ry * 0.3 + k * 1.45 * s;
+    inked(g, k % 2 ? HAT.rattleD : HAT.rattle, () => g.ellipse(-rx * 1.44, y, w, 0.92 * s, 0, 0, TAU), 0.55);
+  }
   g.restore();
 }
 // The Dust Rag: a black bandana pulled up over the nose, its point hanging below the chin, a worn bone-white pattern along its edges.
