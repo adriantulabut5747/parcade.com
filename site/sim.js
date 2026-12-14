@@ -969,6 +969,32 @@ const GUARD_AGAIN = 15;
 export const GUARD_SLAM = 60;
 export const GLANCE_K = 0.6;
 export const GUARD_PACE = 0.7;
+// Dec 14 nerf (Adrian: "make it 6, six shots, 4 is damaged, 2 is broken, and 0 is gone"; "his shield is only works where he is facing,
+// not all around, casting skills in front of him still immunes it"): the guard covers his front only, and GUARD_SHOTS rounds into its
+// face break it. `gk` counts the shots it has taken since it went up, weighted like the mech's armour (a pistol round 1, a pellet 0.4, a
+// flame lick 0.1, a beam 1). At GUARD_CRACKED left it shows damaged, at GUARD_BROKEN left broken, at none it shatters and drops. Mine,
+// unseen: the timer still ends it as before, skills cast into its face are stopped and cost it nothing, and a broken shield stays off
+// his back until the skill is ready again.
+export const GUARD_SHOTS = 6;
+export const GUARD_CRACKED = 4;
+export const GUARD_BROKEN = 2;
+export const guardLeft = (p) => Math.max(0, GUARD_SHOTS - (p.gk || 0));
+// 0 whole, 1 damaged, 2 about to go.
+export const guardStage = (p) => (guardLeft(p) <= GUARD_BROKEN + 1e-9 ? 2 : guardLeft(p) <= GUARD_CRACKED + 1e-9 ? 1 : 0);
+// Whether something coming in moving along dir (its own direction of travel) meets the guard's face.
+export const guardFaces = (p, dir) => p.gd > 0 && dir === -p.f;
+// A round into its face wears it: a crack when it gets worse, and at none left it shatters.
+function wearGuard(s, p, n) {
+  if (!(p.gd > 0)) return;
+  const was = guardStage(p);
+  p.gk = Math.min(GUARD_SHOTS, (p.gk || 0) + n);
+  const at = { id: p.id, x: p.x + p.f * 26, y: p.y - bodySize(p).h / 2, f: p.f };
+  if (guardLeft(p) <= 1e-9) {
+    p.gk = GUARD_SHOTS;
+    p.gd = 0;
+    s.fx.push({ k: 'guardbreak', ...at });
+  } else if (guardStage(p) !== was) s.fx.push({ k: 'guardcrack', ...at, st: guardStage(p) });
+}
 const BLOCK_FX_GAP = 6;
 const CLONE_THINK = 12;
 const CLONE_FIRE = 18;
@@ -1100,6 +1126,7 @@ export function spawn(p) {
     ds: 0,
     dc: 0,
     gd: 0,
+    gk: 0,
     tr: 0,
     hk: 0,
     ck: 0,
@@ -1313,6 +1340,7 @@ function useSkill(p, slot) {
   if (kind === DUSK) return DID.WAVE;
   if (kind === AQUILLES) {
     p.gd = tuneSteps(p, AQUILLES, 'time');
+    p.gk = 0;
     return DID.GUARD;
   }
   if (kind === ILLUSIONIST) return DID.CLONES;
@@ -1597,11 +1625,12 @@ function trigger(p, keys, stunned) {
   return did;
 }
 
-// A raised guard or a crate shield stops whatever was coming. Returns true if one did.
+// A raised guard (only what comes at its face, Dec 14) or a crate shield stops whatever was coming. dir: the way it travels, 0 for
+// nowhere in particular (it never meets the guard's face). Returns true if one did.
 function blocked(s, p, dir) {
   // gd: on the Bronze Guard's bronze, not a crate's bubble (fx.js draws them apart).
   const say = (gd) => s.fx.push({ k: 'block', id: p.id, x: p.x, y: p.y - bodySize(p).h / 2, f: dir || 1, ...(gd && { gd: 1 }) });
-  if (p.gd > 0) {
+  if (guardFaces(p, dir)) {
     // A minigun mustn't turn the guard into 15 shouts a second.
     if (s.tick - p.lb > BLOCK_FX_GAP) {
       p.lb = s.tick;
@@ -1717,7 +1746,9 @@ function fireGun(s, p, fired) {
     s.fx.push({ k: 'shot', id: p.id, x: p.x, y, f: p.f, g: gun });
     for (const o of hittable(s)) {
       if (o.id === p.id || o.i > 0 || ahead(o.x) <= 0 || !(y + GUN_BEAM_HALF > o.y - hitH(o) && y - GUN_BEAM_HALF < o.y)) continue;
+      const face = guardFaces(o, p.f);
       if (push(s, o, p.f * knock, KNOCK_UP, p.id)) s.fx.push({ k: 'hit', id: o.id, x: o.x, y, f: p.f, g: gun });
+      if (face) wearGuard(s, o, 1);
     }
     for (const c of [...s.clones]) if (c.o !== p.id && ahead(c.x) > 0 && y + GUN_BEAM_HALF > c.y - HIT_H && y - GUN_BEAM_HALF < c.y) popClone(s, c);
     for (const d of s.dogs) if (d.o !== p.id && ahead(d.x) > 0 && y + GUN_BEAM_HALF > d.y - DOG_H && y - GUN_BEAM_HALF < d.y) d.hp--;
@@ -1734,7 +1765,9 @@ function fireGun(s, p, fired) {
     s.fx.push({ k: 'shot', id: p.id, x: p.x, y, f: p.f, g: gun, to: stop?.x });
     for (const o of hittable(s)) {
       if (o.id === p.id || o.i > 0 || !inBeam(o.x) || !inLine(o, y)) continue;
+      const face = guardFaces(o, p.f);
       if (push(s, o, p.f * knock, KNOCK_UP, p.id)) s.fx.push({ k: 'hit', id: o.id, x: o.x, y, f: p.f });
+      if (face) wearGuard(s, o, 1);
     }
     for (const c of [...s.clones]) if (c.o !== p.id && inBeam(c.x) && y > c.y - HIT_H && y < c.y) popClone(s, c);
     for (const d of s.dogs) if (d.o !== p.id && inBeam(d.x) && y > d.y - DOG_H && y < d.y) d.hp--;
@@ -2096,10 +2129,13 @@ function moveBullets(s, playing) {
           else if (b.g !== FLAME) s.fx.push({ k: 'handguard', id: p.id, x, y: b.y, f: Math.sign(b.vx) });
           return false;
         }
-        // Into the Bronze Guard's face: the round glances back the way it came, weaker, now his.
-        if (p.gd > 0 && Math.sign(b.vx) === -p.f && b.g !== ROCKET && b.g !== FLAME && !(s.pierce && b.g === SNIPER_GUN)) {
+        // Into the Bronze Guard's face: the round glances back the way it came, weaker, now his. Every round into it wears it (Dec 14).
+        const face = guardFaces(p, Math.sign(b.vx));
+        const wear = b.dmg ?? GUNS[b.g].dmg ?? 1;
+        if (face && b.g !== ROCKET && b.g !== FLAME && !(s.pierce && b.g === SNIPER_GUN)) {
           Object.assign(b, { vx: -b.vx, vy: -b.vy, k: b.k * GLANCE_K, o: p.id, x: p.x + p.f * reach, t: GUNS[b.g].life });
           s.fx.push({ k: 'glance', id: p.id, x: b.x, y: b.y, f: p.f });
+          wearGuard(s, p, wear);
           return true;
         }
         if (b.g === ROCKET) {
@@ -2110,6 +2146,8 @@ function moveBullets(s, playing) {
         } else if (push(s, p, Math.sign(b.vx) * b.k, KNOCK_UP, b.o)) {
           s.fx.push({ k: b.g === SNIPER_GUN || b.g === SHURIKEN || b.g === SNUFF ? 'hitbig' : 'hit', id: p.id, x: p.x, y: b.y, f: Math.sign(b.vx) });
         }
+        // A rocket, a lick of flame or the campaign's rifle round into the guard's face: stopped by it (in push), and it wears it too.
+        if (face) wearGuard(s, p, wear);
         // Nov 18 (Adrian): in the campaign (`s.pierce`) the rifle's round goes on through everyone in its way, each shoved in full.
         // The Crescent too, everywhere, once each way.
         if ((s.pierce && b.g === SNIPER_GUN && !p.mech) || b.g === CRESCENT) {
@@ -2200,7 +2238,7 @@ function moveTraps(s, playing) {
         s.fx.push({ k: 'trapcrush', id: p.id, x: t.x, y: t.y, f: p.f });
         return false;
       }
-      if (!blocked(s, p, 1)) {
+      if (!blocked(s, p, Math.sign(p.x - t.x))) {
         // Area 8 (Adrian, Nov 24): Emman's traps hold you 1.5 s at every difficulty, nothing after (`s.trapHold`, set by createFight).
         if (s.trapHold) Object.assign(p, { jw: s.trapHold, tr: s.trapHold });
         else if (s.players.find((o) => o.id === t.o)?.tough) Object.assign(p, { jw: TOUGH_TRAP_HOLD, ls: TOUGH_TRAP_SLOW });
@@ -2466,7 +2504,8 @@ function moveVacs(s, playing) {
     for (const c of [...s.clones]) if (c.o !== v.o && Math.hypot(c.x - v.x, c.y - v.y) < VAC_RADIUS) popClone(s, c);
     for (const p of playing) {
       // A dash is the way out. It's fast enough to beat the pull, so nothing else needs to be.
-      if (p.id === v.o || p.i > 0 || p.zp > 0 || p.gd > 0) continue;
+      // The guard (Dec 14: its face only) keeps it off too.
+      if (p.id === v.o || p.i > 0 || p.zp > 0 || guardFaces(p, Math.sign(p.x - v.x))) continue;
       const dx = v.x - p.x;
       const dy = v.y - p.y;
       const far = Math.hypot(dx, dy);
@@ -2474,7 +2513,7 @@ function moveVacs(s, playing) {
       if (!v.hit.includes(p.id)) {
         v.hit.push(p.id);
         // A crate shield gives up one hit to stay out of it, for good.
-        if (blocked(s, p, Math.sign(dx))) {
+        if (blocked(s, p, -Math.sign(dx))) {
           v.safe = [...(v.safe ?? []), p.id];
           continue;
         }
@@ -2859,7 +2898,7 @@ function moveSnares(s, playing) {
     if (r.t === SNARE_WARN) {
       s.fx.push({ k: 'snarespring', id: r.o, x: r.x, y: r.y, f: r.side });
       const p = playing.find((p) => p.id !== r.o && p.i === 0 && Math.abs(p.x - r.x) < SNARE_R && p.y > r.y - SNARE_JUMP && p.y <= r.y + 4 && !s.snares.some((o) => o.c === p.id));
-      if (p && !blocked(s, p, r.side)) {
+      if (p && !blocked(s, p, Math.sign(p.x - r.x) || r.side)) {
         r.c = p.id;
         Object.assign(p, { n: SNARE_HOLD, nf: SNARE_HOLD });
         s.fx.push({ k: 'snare', id: p.id, x: r.x, y: r.y - SNARE_LIFT - PH / 2, f: 1 });
@@ -3593,7 +3632,7 @@ function moveGills(s, playing) {
     }
     for (const p of playing) {
       if (p.id === n.o || p.i > 0 || Math.abs(p.x - n.x) >= GILL_W / 2 + PW / 2 || p.y <= n.top || p.y - PH >= n.bot) continue;
-      if (s.gills.some((o) => o.c === p.id) || s.snares.some((r) => r.c === p.id) || blocked(s, p, Math.sign(p.vx) || 1)) continue;
+      if (s.gills.some((o) => o.c === p.id) || s.snares.some((r) => r.c === p.id) || blocked(s, p, Math.sign(p.x - n.x) || -p.f)) continue;
       n.c = p.id;
       n.hy = Math.max(n.top + PH, Math.min(p.y, n.bot));
       Object.assign(p, { n: GILL_HOLD, nf: GILL_HOLD, x: n.x, y: n.hy, vx: 0, vy: 0, g: false });
@@ -4125,13 +4164,15 @@ function moveBrollies(s, playing) {
   });
 }
 
-// A raised guard knocks away anyone touching it, twice as hard as a pistol hit.
+// A raised guard knocks away anyone touching its face, twice as hard as a pistol hit.
 function guardTouch(s, playing) {
   for (const p of playing) {
     if (!(p.gd > 0)) continue;
     for (const o of playing) {
       if (o.id === p.id || o.i > 0 || o.ck > 0 || Math.abs(o.x - p.x) > GUARD_TOUCH || Math.abs(o.y - p.y) > PH) continue;
       const away = Math.sign(o.x - p.x) || p.f;
+      // Its face only (Dec 14): behind him, you can lean on him like anyone.
+      if (away !== p.f) continue;
       o.ck = GUARD_AGAIN;
       if (push(s, o, away * GUARD_KNOCK, KNOCK_UP, p.id)) s.fx.push({ k: 'hitbig', id: o.id, x: o.x, y: o.y - PH / 2, f: away });
     }
@@ -4819,7 +4860,10 @@ export function step(s, keysOf) {
     // Vesper (the event) is placed by her kit (vesper.js), and fires from it.
     if (p.vq) continue;
     const { x, y } = p;
+    const gd0 = p.gd;
     act(s, p, movePlayer(p, keysOf(p.id), s.walls, s.falls), x, y);
+    // The Bronze Guard's time ran out with shots left (Dec 14 revamp): it swings back onto his back, a glint and the strap (fx.js).
+    if (gd0 === 1 && !(p.gd > 0) && guardLeft(p) > 1e-9) s.fx.push({ k: 'guardoff', id: p.id, x: p.x - p.f * 8, y: p.y - bodySize(p).h * 0.55, f: p.f });
   }
   moveBullets(s, playing);
   moveNets(s, playing);

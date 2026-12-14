@@ -220,7 +220,7 @@ export function createPreview(canvas) {
       hero: p.hero, color: you ? RED : SOLDIER, x: p.x, y: p.y, f: p.f, vx: p.vx, vy: p.vy, j: p.j, ground: p.g, t: now + p.id * 300, gun: p.gun,
       netted: p.n > 0, id: p.id, dash: p.ds > 0, stun: p.hk > 0, hung: false, rope: false, swing: false, kit: null, hitAgo: ago ? now - ago : 1e9,
       warm: 0, teeter: false, absorb: false, skin: p.hero === S.SNIPER && p.sc > 0 && p.gun === S.SNIPER_GUN, blind: p.bl > 0, small: p.sm > 0, giant: false,
-      shield: p.sh, guard: p.gd > 0, boots: false, heavy: false, golden: false, spin: 0, od: p.sp > 0 ? Math.min(1, p.sp / S.SPEED_STEPS) : 0, ammo: p.ammo,
+      shield: p.sh, guard: p.gd > 0, gw: p.gd > 0 ? S.guardStage(p) : 0, boots: false, heavy: false, golden: false, spin: 0, od: p.sp > 0 ? Math.min(1, p.sp / S.SPEED_STEPS) : 0, ammo: p.ammo,
       alpha: p.iv > 0 ? 0.42 : p.sc > 0 && p.gun === S.SNIPER_GUN ? 0.4 : p.gh > 0 ? 0.6 : 1, flash: Fx.flashOf(p.id, now), flashGun: Fx.flashGunOf(p.id), throwing: 0, label: '', isMe: you,
       tag: null, noGun: false, boss: false, soldier: !!p.so, brute: false, wind: 0, plain: you,
       cast: you && L.cast && L.cast.u < 1 ? L.cast : null,

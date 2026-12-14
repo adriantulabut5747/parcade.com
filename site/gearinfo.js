@@ -48,7 +48,7 @@ export const INFO = {
     stats: [CD(), ['Blinds for', 'blind', S, 3], ['Shadow for', 'shadow', S, 3], ['Wave height', 'height', M, 220]],
   },
   [AQUILLES]: {
-    does: ['Slams a shield down in front of you.', 'Anyone in front is thrown back.', 'Shots into it glance back.', 'Nothing shoves you; you walk slowly.'],
+    does: ['Slams a shield down in front of you.', 'Anyone in front is thrown back.', 'Shots into it glance back; six break it.', 'It covers your front only.', 'You walk slowly behind it.'],
     stats: [CD(), ['Lasts', 'time', S, 4]],
   },
   [ILLUSIONIST]: {

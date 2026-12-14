@@ -5810,6 +5810,215 @@ function crocTake(x) {
   const f = x < 480 ? 1 : -1;
   effect(CROC_TAKE_MS, (g, p) => drawCrocTake(g, x, 506, p, performance.now(), f));
 }
+// The Bronze Guard's pieces (Dec 14): the disc cut into wedges along jagged lines, rim pieces bronze and bowl pieces in its colour, thrown
+// out from the face, down under gravity, one bounce on the floor (half a body below where it burst), a slide, then they fade. Revamp (Dec
+// 14, later; mine, unseen): each piece is a solid plate now, its broken thickness showing as a dark edge as it turns, the rim's pieces
+// keep a rivet, the bowl's their paint over bronze; a scatter of small chips and paint flakes with them; once down they lie flat on the
+// floor on a soft shadow instead of standing on end.
+const SHARD_MS = 1500;
+function guardShatter(x, y, f, col) {
+  const floor = y + PH / 2;
+  const R = 23;
+  const parts = [];
+  const cuts = 7;
+  const piece = (pts, cx, cy, vx, vy, rim, small) => ({
+    pts: pts.map(([px, py]) => [px - cx, py - cy]),
+    x0: x + cx,
+    y0: y + cy,
+    vx,
+    vy,
+    spin: rand(-0.24, 0.24) * (small ? 1.6 : 1),
+    a: rand(-0.3, 0.3),
+    fill: rim ? '#c88a40' : col,
+    dark: rim ? '#5a3210' : darken(col),
+    rim,
+    small,
+    th: small ? 0.8 : rim ? 2.2 : 1.6,
+  });
+  for (let i = 0; i < cuts; i++) {
+    const a0 = (i / cuts) * Math.PI * 2 + rand(-0.12, 0.12);
+    const a1 = ((i + 1) / cuts) * Math.PI * 2 + rand(-0.12, 0.12);
+    const mid = (a0 + a1) / 2;
+    // The rim's arc piece and the bowl's wedge inside it, each its own shard.
+    for (const rim of [true, false]) {
+      const r0 = rim ? R * 0.8 : R * rand(0.05, 0.2);
+      const r1 = rim ? R : R * 0.8;
+      const pts = [];
+      const steps = rim ? 4 : 3;
+      for (let k = 0; k <= steps; k++) {
+        const a = a0 + ((a1 - a0) * k) / steps;
+        pts.push([Math.cos(a) * r1, Math.sin(a) * r1]);
+      }
+      // The torn inner edge, jagged.
+      for (let k = steps; k >= 0; k--) {
+        const a = a0 + ((a1 - a0) * k) / steps;
+        const rr = r0 + (k % 2 ? rand(-2, 2.5) : 0);
+        pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+      }
+      const cx = pts.reduce((m, q) => m + q[0], 0) / pts.length;
+      const cy = pts.reduce((m, q) => m + q[1], 0) / pts.length;
+      const out = rim ? rand(3.2, 5.2) : rand(1.8, 3.6);
+      // Out from the middle, more to his side of the face (the hit came at it), up a little.
+      parts.push(piece(pts, cx, cy, Math.cos(mid) * out + f * rand(0.6, 2), Math.sin(mid) * out - rand(2.5, 4.5), rim, false));
+    }
+  }
+  // Small chips and flakes: bronze and paint, quicker and farther.
+  for (let i = 0; i < 12; i++) {
+    const a = rand(0, Math.PI * 2);
+    const s = rand(1.4, 2.8);
+    const pts = [0, 1, 2].map((k) => [Math.cos(k * 2.1 + rand(-0.4, 0.4)) * s, Math.sin(k * 2.1 + rand(-0.4, 0.4)) * s]);
+    const d = rand(4, 18);
+    const out = rand(3, 6.5);
+    parts.push(piece(pts, 0, 0, Math.cos(a) * out + f * rand(0.5, 2.2), Math.sin(a) * out - rand(2, 4), i % 3 === 0, true));
+    parts[parts.length - 1].x0 = x + Math.cos(a) * d;
+    parts[parts.length - 1].y0 = y + Math.sin(a) * d;
+  }
+  const shape = (g, s, dx, dy) => {
+    g.beginPath();
+    s.pts.forEach(([qx, qy], i) => (i ? g.lineTo(qx + dx, qy + dy) : g.moveTo(qx + dx, qy + dy)));
+    g.closePath();
+  };
+  effect(SHARD_MS, (g, p) => {
+    const steps = Math.round((p * SHARD_MS) / 16.7);
+    const fade = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+    for (const s of parts) {
+      let px = s.x0;
+      let py = s.y0;
+      let vx = s.vx;
+      let vy = s.vy;
+      let a = s.a;
+      let spin = s.spin;
+      let bounced = 0;
+      let lie = 0;
+      for (let k = 0; k < steps; k++) {
+        vy += 0.42;
+        px += vx;
+        py += vy;
+        a += spin;
+        if (py > floor) {
+          py = floor;
+          if (bounced++ < 1) {
+            vy = -vy * 0.32;
+            vx *= 0.6;
+            spin *= 0.5;
+          } else {
+            vy = 0;
+            vx *= 0.8;
+            spin *= 0.7;
+            lie = Math.min(1, lie + 0.12);
+          }
+        }
+      }
+      g.save();
+      g.globalAlpha = fade;
+      // Down on the floor: a soft shadow under it.
+      if (py >= floor - 0.5) {
+        g.fillStyle = 'rgba(0,0,0,.28)';
+        g.beginPath();
+        g.ellipse(px, floor + 1, s.small ? 2.4 : 7, s.small ? 0.8 : 1.6, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.translate(px, py - lie * 1.2);
+      // Lying down it flattens (seen edge on, from the side) and its turn eases toward the floor's.
+      g.scale(1, 1 - lie * 0.5);
+      g.rotate(a * (1 - lie * 0.7));
+      // Its broken thickness: the same shape, set back and dark, so a turning piece shows a solid edge.
+      const tx = Math.cos(a + 0.9) * s.th;
+      const ty = Math.sin(a + 0.9) * s.th + s.th * 0.4;
+      shape(g, s, tx, ty);
+      g.fillStyle = s.rim ? '#4a280c' : '#3a2410';
+      g.fill();
+      g.strokeStyle = INK;
+      g.lineWidth = s.small ? 0.8 : 1.3;
+      g.lineJoin = 'round';
+      g.stroke();
+      shape(g, s, 0, 0);
+      const gr = g.createLinearGradient(4, -6, -5, 6);
+      gr.addColorStop(0, s.rim ? '#fff0b8' : s.fill);
+      gr.addColorStop(0.45, s.fill);
+      gr.addColorStop(1, s.dark);
+      g.fillStyle = gr;
+      g.fill();
+      g.stroke();
+      if (!s.small) {
+        // The face's own light, soft, and (rim) a rivet; (bowl) bronze showing where the paint tore.
+        g.save();
+        shape(g, s, 0, 0);
+        g.clip();
+        const sh = g.createRadialGradient(2, -3, 0, 2, -3, 7);
+        sh.addColorStop(0, 'rgba(255,250,230,.42)');
+        sh.addColorStop(1, 'rgba(255,250,230,0)');
+        g.fillStyle = sh;
+        g.fillRect(-12, -12, 24, 24);
+        if (!s.rim) {
+          g.strokeStyle = 'rgba(200,140,70,.75)';
+          g.lineWidth = 1.2;
+          g.beginPath();
+          s.pts.slice(Math.floor(s.pts.length / 2)).forEach(([qx, qy], i) => (i ? g.lineTo(qx, qy) : g.moveTo(qx, qy)));
+          g.stroke();
+        }
+        g.restore();
+        if (s.rim) {
+          g.fillStyle = '#6a3c14';
+          g.beginPath();
+          g.arc(0, 0.3, 0.9, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = '#fff0c8';
+          g.beginPath();
+          g.arc(0.25, -0.05, 0.45, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      g.restore();
+    }
+  });
+}
+// A soft glow on bronze (Dec 14 revamp, mine): light, not a line; it blooms and is gone.
+function guardGlint(x, y, dur, r, hot = '255,246,214') {
+  effect(dur, (g, p) => {
+    const k = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75;
+    const rr = r * (0.7 + p * 0.5);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const f = g.createRadialGradient(x, y, 0, x, y, rr);
+    f.addColorStop(0, `rgba(${hot},${0.75 * k})`);
+    f.addColorStop(0.35, `rgba(255,190,96,${0.35 * k})`);
+    f.addColorStop(1, 'rgba(255,160,60,0)');
+    g.fillStyle = f;
+    g.beginPath();
+    g.arc(x, y, rr, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  });
+}
+// Soft dust rolled out along the floor from a heavy blow (both ways, or mostly toward f), no ring: low soft clouds that drift, slow,
+// swell and thin out, never a hard-edged disc.
+function guardDust(x, y, n, reach, f = 0, dur = 620) {
+  const puffs = [];
+  for (let i = 0; i < n; i++) {
+    const dir = f ? (i % 3 === 0 ? -f : f) : i % 2 ? 1 : -1;
+    puffs.push({ x: x + dir * rand(0, 6), dir, v: rand(0.35, 1) * reach * 14, r: rand(4, 7.5), up: rand(1, 5), a: rand(0.32, 0.46) });
+  }
+  effect(dur, (g, p) => {
+    const e = 1 - (1 - p) ** 3;
+    for (const q of puffs) {
+      const px = q.x + q.dir * q.v * e;
+      const py = y - 2 - q.up * e - q.r * 0.3;
+      const r = q.r * (1 + e * 1.4);
+      const f2 = g.createRadialGradient(px, py, 0, px, py, r);
+      const a = q.a * (1 - p) * Math.min(1, p * 8);
+      f2.addColorStop(0, `rgba(150,136,116,${a})`);
+      f2.addColorStop(0.6, `rgba(120,108,92,${a * 0.6})`);
+      f2.addColorStop(1, 'rgba(110,100,86,0)');
+      g.fillStyle = f2;
+      g.beginPath();
+      g.ellipse(px, py, r, r * 0.7, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+}
+const darken = (hex) => (/^#[0-9a-f]{6}$/i.test(hex) ? '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.5).toString(16).padStart(2, '0')).join('') : hex);
+
 function effect(dur, draw) {
   effects.push({ start: performance.now(), dur, draw });
 }
@@ -6472,16 +6681,42 @@ export function trigger(f) {
     });
     addShake(3);
   } else if (f.k === 'block' && f.gd) {
-    // On the Bronze Guard (Dec 12): bronze chips and a ring off the shield's face, no bubble, no shout.
+    // On the Bronze Guard (Dec 12): bronze chips off the shield's face, no bubble, no shout. Dec 14 revamp: a bloom of light on the bronze
+    // where it struck, no ring.
     play('bronze');
     const sx = x - f.f * 26;
-    burst(sx, y, 9, 5, ['#e0a85a', '#ffe1a0', CREAM], 2.4, 14, 0.12, -f.f);
-    inkRing(sx, y, 6, 20, '#e0a85a', 180, 1.6);
+    burst(sx, y, 9, 5, ['#e0a85a', '#ffe1a0', CREAM], 2.2, 14, 0.12, -f.f);
+    guardGlint(sx, y, 160, 16);
+  } else if (f.k === 'guardcrack') {
+    // The guard gives (Dec 14): a dull split in the bronze, flakes of its paint and chips off its face, a puff of grit, a small kick.
+    // Revamp (later): light where it split instead of a ring; heavier at 2 left.
+    play('guardcrack');
+    const col = f.c || '#a8242a';
+    const big = f.st > 1;
+    burst(x, y, big ? 14 : 9, 4.5, [col, '#c48a46', '#5a3210', col], 2.6, 22, 0.18, -f.f);
+    burst(x, y, 5, 3, ['#ffe1a0', CREAM], 1.6, 10, 0.05);
+    guardGlint(x, y, 200, big ? 26 : 18);
+    addShake(big ? 3 : 2);
+  } else if (f.k === 'guardbreak') {
+    // It goes (Dec 14, "on 0 it will disappear"): a flash of light on its face, then it bursts into its pieces, rim bronze and painted
+    // bowl, tumbling out and down, bouncing once on the floor and lying a moment before they fade; sparks, a little dust, a kick. Revamp
+    // (later): the flash is light, not a flat disc; no ring.
+    play('guardbreak');
+    guardShatter(x, y, f.f, f.c || '#a8242a');
+    burst(x, y, 16, 7, ['#ffe1a0', '#ff9a2e', CREAM], 2.4, 16, 0.1);
+    guardGlint(x, y, 220, 44);
+    guardDust(x, y + PH / 2, 6, 2.4);
+    addShake(6);
+  } else if (f.k === 'guardoff') {
+    // Its time runs out whole (Dec 14 revamp, mine): swung back round onto his back, a glint on the rim and the strap's creak.
+    play('guardoff');
+    guardGlint(x, y, 180, 14);
   } else if (f.k === 'glance') {
-    // A round glancing back off the bronze: a hot spark spray thrown back the way it came.
+    // A round glancing back off the bronze: a hot spark spray thrown back the way it came. Dec 14 revamp: a white-hot bloom where it hit,
+    // no ring.
     play('ricochet');
     burst(x, y, 12, 7, ['#ffe1a0', '#ff9a2e', CREAM], 2.2, 12, 0.1, f.f);
-    inkRing(x, y, 4, 16, '#ffd35c', 160, 1.8);
+    guardGlint(x, y, 120, 12, '255,255,240');
   } else if (f.k === 'block') {
     play('block');
     ring(x, y, 20, 62, '#8ad0ff', 300, 7);
@@ -6677,12 +6912,16 @@ export function trigger(f) {
     smoke(f.fromX, f.fromY, 8, 1.2, ['#b9a98f', '#6e5f4a']);
     smoke(x, y, 8, 1.2, ['#b9a98f', '#6e5f4a']);
   } else if (f.k === 'guard') {
-    // The Bronze Guard (Dec 12): the shield slams down in front of him, a bronze ring, dust thrown both ways along the floor, a jolt.
+    // The Bronze Guard (Dec 12): the shield slams down in front of him, dust thrown both ways along the floor, a jolt. Dec 14 revamp: its
+    // rim flashes as it lands, grit kicks up off the floor under it, the dust rolls out mostly forward; no ring.
     play('shieldslam');
     const sx = x + f.f * 26;
-    inkRing(sx, y, 30, 46, '#e0a85a', 260, 1.2);
-    landBurst(sx, y + PH / 2, 30);
-    burst(sx, y + PH / 2 - 4, 10, 5, ['#e0a85a', CREAM], 2.4, 16, 0.2);
+    const fy = y + PH / 2;
+    guardGlint(sx, y - 6, 220, 26);
+    guardDust(sx, fy, 9, 3.4, f.f);
+    for (let i = 0; i < 9; i++) bit(sx + rand(-6, 6), fy - 2, f.f * rand(0.4, 2.6) + rand(-1, 1), -rand(2, 4), i % 3 ? '#5b4d3c' : '#8a7a66', rand(1.2, 2), rand(10, 16), 0.32);
+    burst(sx, fy - 4, 8, 4, ['#e0a85a', CREAM], 2, 14, 0.2);
+    addShake(3);
     shout('GUARD', x, y - 66, '#e0a85a', 22);
   } else if (f.k === 'clones') {
     // Illusionist: purple smoke that hangs like Shade's, with no shout, so nothing says who is real.
