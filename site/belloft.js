@@ -1101,7 +1101,7 @@ function deckBlock(g, q, pl, seed) {
   const px0 = toR ? pl.x + 16 : pl.x + 22;
   const px1 = toR ? pl.x + pl.w - 22 : pl.x + pl.w - 16;
   block(g, q, { x0: px0, x1: px1, y0: pl.y + 16, y1: FOOT, zf: -10, zb: DZ - 2, rough: 3, seed }, (t, w, h, S) =>
-    ashlar(t, w, h, r, { scale: 1.4, palette: STONE_NEAR, lit: 0.22, round: 4, glow: { at: COALS - pl.y - 16 + 6, reach: 70 }, soot: (x) => clamp01(1 - Math.abs(px0 - S + x - inner) / 120) * 0.9 }),
+    ashlar(t, w, h, r, { scale: 1.4, palette: STONE_NEAR, lit: 0.22, round: 1.4, glow: { at: COALS - pl.y - 16 + 6, reach: 70 }, soot: (x) => clamp01(1 - Math.abs(px0 - S + x - inner) / 120) * 0.9 }),
   );
   // Joist ends out of the pier's inner face, burnt short.
   for (let i = 0; i < 3; i++) {
@@ -1544,85 +1544,124 @@ function rubble(g, x0, x1, yTop, seed, hump = () => 1) {
 }
 // One rounded stone: an irregular outline, a lit top-left shoulder, its foot in shade, an ink edge, the coals' heat low down.
 function stone(g, cx, cy, rad, r, pal = STONE_NEAR) {
-  // Round ten: broken rock, not eggs: six to eight flat faces meeting at slightly eased corners, a flatter base.
+  // Dec 14 (g10: "all those circular kinda rocks are bad looking"): no blobs. Each stone is a broken block: a wide, low
+  // box with one or two corners sheared off at an angle, straight fractured edges meeting at hard corners, and three planes
+  // painted flat like Ken's Rise's rock: a lit top, a mid front face, a dark side turning away. Fracture lines, chips.
+  const w = rad * (1.25 + r() * 0.55);
+  const h = rad * (0.62 + r() * 0.38);
+  const tilt = (r() - 0.5) * 0.35;
+  const x0 = cx - w / 2;
+  const x1 = cx + w / 2;
+  const y0 = cy - h / 2;
+  const y1 = cy + h / 2;
+  const jt = () => (r() - 0.5) * rad * 0.18;
+  // Corners clockwise from top-left; shear one or two of them off.
+  const cut = [r() < 0.6, r() < 0.45, r() < 0.2, r() < 0.3];
+  const cs = () => rad * (0.25 + r() * 0.35);
   const pts = [];
-  const n = 6 + Math.floor(r() * 3);
-  const rot = r() * TAU;
-  const flat = 0.6 + r() * 0.25;
-  for (let i = 0; i < n; i++) {
-    const a = rot + ((i + (r() - 0.5) * 0.5) / n) * TAU;
-    const rr = rad * (0.72 + r() * 0.38);
-    pts.push([cx + Math.cos(a) * rr, cy + Math.min(Math.sin(a) * rr * flat, rad * 0.42)]);
+  const tl = [x0 + jt(), y0 + jt() + tilt * w * 0.5];
+  const tr = [x1 + jt(), y0 + jt() - tilt * w * 0.5];
+  const br = [x1 + jt(), y1 + jt() * 0.4];
+  const bl = [x0 + jt(), y1 + jt() * 0.4];
+  const corner = (c, prev, next, k) => {
+    if (!cut[k]) return pts.push(c);
+    const a = cs();
+    const b = cs();
+    const dp = Math.hypot(prev[0] - c[0], prev[1] - c[1]);
+    const dn = Math.hypot(next[0] - c[0], next[1] - c[1]);
+    pts.push([c[0] + ((prev[0] - c[0]) * a) / dp, c[1] + ((prev[1] - c[1]) * a) / dp]);
+    pts.push([c[0] + ((next[0] - c[0]) * b) / dn, c[1] + ((next[1] - c[1]) * b) / dn]);
+  };
+  corner(tl, bl, tr, 0);
+  // A step knocked out of the top edge on bigger stones.
+  if (rad > 18 && r() < 0.5) {
+    const sx = mix(tl[0], tr[0], 0.35 + r() * 0.3);
+    const sy = mix(tl[1], tr[1], 0.5);
+    pts.push([sx, sy], [sx + rad * 0.12, sy + rad * 0.14]);
   }
-  const L = (p1, p2, u) => [mix(p1[0], p2[0], u), mix(p1[1], p2[1], u)];
-  const smooth = () => {
+  corner(tr, tl, br, 1);
+  corner(br, tr, bl, 2);
+  corner(bl, br, tl, 3);
+  const shape = () => {
     g.beginPath();
-    g.moveTo(...L(pts[0], pts[1], 0.16));
-    for (let i = 0; i < n; i++) {
-      const b1 = pts[(i + 1) % n];
-      g.lineTo(...L(pts[i], b1, 0.84));
-      g.quadraticCurveTo(b1[0], b1[1], ...L(b1, pts[(i + 2) % n], 0.16));
-    }
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts.slice(1)) g.lineTo(p[0], p[1]);
     g.closePath();
   };
   const heat = clamp01((cy - (COALS - 90)) / 90);
   const tone = pal[Math.floor(r() * pal.length)];
-  smooth();
-  const f = g.createLinearGradient(cx - rad * 0.6, cy - rad * 0.7, cx + rad * 0.5, cy + rad * 0.6);
-  f.addColorStop(0, tint(tone, -0.12, [255, 240, 214]));
-  f.addColorStop(0.45, tint(tone, 0.05 + r() * 0.1));
-  f.addColorStop(1, tint(tone, 0.5));
-  g.fillStyle = f;
+  // Its shadow on what it sits on: a flat dark wedge to the lower right, not a round pool.
+  g.fillStyle = 'rgba(6,5,6,.35)';
+  g.beginPath();
+  g.moveTo(bl[0] + w * 0.2, bl[1] - 1);
+  g.lineTo(br[0] + rad * 0.3, br[1] - 2);
+  g.lineTo(br[0] + rad * 0.12, br[1] + rad * 0.14);
+  g.lineTo(bl[0] + w * 0.25, bl[1] + rad * 0.1);
+  g.closePath();
+  g.fill();
+  shape();
+  g.fillStyle = tint(tone, 0.08 + r() * 0.08);
   g.fill();
   g.save();
-  smooth();
+  shape();
   g.clip();
-  // Painted facets, like Ken's Rise's rock: a flat lit plane on the upper left, a dark plane turning away on the lower right, a
-  // few strokes down the face, so each reads as a cut mass, not a gradient.
-  const fa = r() * 0.6 - 0.3;
-  g.fillStyle = 'rgba(255,240,214,.16)';
+  // The three planes. The top plane's lower edge and the side plane's inner edge are straight cuts at an angle.
+  const ty = y0 + h * (0.28 + r() * 0.16);
+  const sx = x1 - w * (0.18 + r() * 0.14);
+  g.fillStyle = tint(tone, -0.16, [255, 238, 210]);
   g.beginPath();
-  g.moveTo(cx - rad * 1.2, cy - rad * 1.2);
-  g.lineTo(cx + rad * (0.5 + fa), cy - rad * 1.2);
-  g.lineTo(cx + rad * (0.1 + fa * 0.5), cy - rad * 0.15);
-  g.lineTo(cx - rad * 1.2, cy + rad * (0.1 - fa * 0.3));
+  g.moveTo(x0 - rad, y0 - rad);
+  g.lineTo(x1 + rad, y0 - rad);
+  g.lineTo(sx + rad * 0.1, ty - h * 0.08 + tilt * 4);
+  g.lineTo(x0 - rad, ty + h * 0.06);
   g.closePath();
   g.fill();
-  g.fillStyle = 'rgba(12,10,16,.26)';
+  g.fillStyle = tint(tone, 0.42);
   g.beginPath();
-  g.moveTo(cx + rad * (0.35 + fa * 0.4), cy - rad * 1.2);
-  g.lineTo(cx + rad * 1.2, cy - rad * 1.2);
-  g.lineTo(cx + rad * 1.2, cy + rad * 1.2);
-  g.lineTo(cx - rad * 0.2, cy + rad * 1.2);
-  g.lineTo(cx + rad * (0.15 + fa * 0.3), cy + rad * 0.1);
+  g.moveTo(sx + rad * 0.1, ty - h * 0.08 + tilt * 4);
+  g.lineTo(x1 + rad, y0 - rad);
+  g.lineTo(x1 + rad, y1 + rad);
+  g.lineTo(sx - rad * 0.08, y1 + rad);
   g.closePath();
   g.fill();
-  g.strokeStyle = 'rgba(20,16,14,.22)';
-  g.lineWidth = Math.max(0.6, rad * 0.04);
-  for (let i = 0, n = rad > 16 ? 3 : 1; i < n; i++) {
-    const sx = cx - rad * 0.5 + r() * rad;
+  // Soft fall-off down the front face into the stone's foot.
+  g.fillStyle = vgrad(g, ty, y1 + 2, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.28)']]);
+  g.fillRect(x0 - 2, ty, w + 4, y1 - ty + 4);
+  // Fractures: straight runs with one kink, a hair of light on their upper lip.
+  for (let i = 0, n = rad > 14 ? 1 + Math.floor(r() * 2) : r() < 0.4 ? 1 : 0; i < n; i++) {
+    const fx = x0 + w * (0.15 + r() * 0.6);
+    const fy = ty + (y1 - ty) * r() * 0.3;
+    const kx = fx + (r() - 0.5) * rad * 0.5;
+    const ky = fy + (y1 - fy) * (0.4 + r() * 0.3);
+    const ex = kx + (r() - 0.5) * rad * 0.4;
+    g.strokeStyle = 'rgba(14,11,9,.75)';
+    g.lineWidth = Math.max(0.8, rad * 0.05);
     g.beginPath();
-    g.moveTo(sx, cy - rad * 0.2);
-    g.lineTo(sx + (r() - 0.5) * 3, cy + rad * (0.3 + r() * 0.4));
+    g.moveTo(fx, fy);
+    g.lineTo(kx, ky);
+    g.lineTo(ex, y1 + 2);
+    g.stroke();
+    g.strokeStyle = 'rgba(255,238,210,.18)';
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.moveTo(fx - 1, fy - 0.8);
+    g.lineTo(kx - 1, ky - 0.8);
     g.stroke();
   }
-  // A crack or a chisel plane across it, now and then.
-  if (r() < 0.4) {
-    g.strokeStyle = 'rgba(14,12,10,.6)';
-    g.lineWidth = 0.8;
-    g.beginPath();
-    g.moveTo(cx - rad * 0.3, cy - rad * 0.6);
-    g.quadraticCurveTo(cx + (r() - 0.5) * rad, cy, cx + rad * 0.2, cy + rad * 0.6);
-    g.stroke();
+  // Pits and a lichen fleck.
+  for (let i = 0; i < 3; i++) {
+    g.fillStyle = r() < 0.75 ? 'rgba(18,14,12,.4)' : 'rgba(130,150,100,.35)';
+    g.fillRect(x0 + r() * w, ty + r() * (y1 - ty), 1 + r() * rad * 0.08, 1 + r() * 1.2);
   }
   if (heat > 0) {
     g.fillStyle = vgrad(g, cy - rad, cy + rad, [[0, 'rgba(255,120,40,0)'], [1, `rgba(255,120,40,${0.45 * heat})`]]);
-    g.fillRect(cx - rad * 1.2, cy - rad, rad * 2.4, rad * 2);
+    g.fillRect(cx - w, cy - rad, w * 2, rad * 2);
   }
   g.restore();
-  smooth();
-  g.strokeStyle = 'rgba(12,10,8,.85)';
-  g.lineWidth = 1.1;
+  shape();
+  g.strokeStyle = 'rgba(12,10,8,.9)';
+  g.lineWidth = Math.max(1, rad * 0.05);
+  g.lineJoin = 'miter';
   g.stroke();
 }
 
