@@ -37,7 +37,7 @@
 import { ffRate, ringPrompt, missCard } from './paint.js';
 import { audioReady, play, setMusicRate, setSong } from './audio.js';
 import { drawBars } from './entrance.js';
-import { drawGun, stamp, wornLook } from './heroes.js';
+import { drawGun, stamp } from './heroes.js';
 import { KEY, DID, PISTOL } from './sim.js';
 import { O, INK, STATES, SNIPER_C, backpack, slungRifle, sniperBody, stand, hand, inked, angOf, walkPose } from './sniper.js';
 import { DROP_ROAD } from './campaign.js';
@@ -211,7 +211,7 @@ const C2 = [X0 + 7, PAR - 2];
 // ---------- The Sniper in his climbing kit, on the game's own body (sniper.js) ----------
 // His campaign look, red scarf: a harness, the launcher in a thigh holster, the rope bag at his hip that empties as the line pays out, a
 // coil over his shoulder once he's hauled it up, the chest pouch with three charges, the detonator on its strap.
-export const LOOK = { color: '#ff5a4d', cape: 'scarf', cap: 'beret', warm: false };
+export const LOOK = { color: '#ff5a4d', warm: false };
 const STRAP = '#3a3d44';
 let rigNow = null;
 function harness(h, P, r, st) {
@@ -665,7 +665,7 @@ export function hero(g, x, y, o, t) {
   const st = { pouch: 3, det: true, led: false, holster: true, launcherIn: true, bag: 1, coil: false, pistol: false, ...o.st };
   // o.gun: something else in his hands (Parker's rifle, raid.js); st.slung: the rifle on his back.
   const gunIn = o.gun !== undefined ? o.gun : st.pistol ? PISTOL : null;
-  sniperBody(g, { t, pose: P, walkD: o.walkD ?? null, run: o.run, vx: o.vx ?? 0, aim: o.aim ?? null, tail }, 0, 0, false, { ...LOOK, ...wornLook() }, o.reach ?? null, gunIn, drawGun, kit({ ...st, shape: o.held || o.reach ? 'grip' : undefined }));
+  sniperBody(g, { t, pose: P, walkD: o.walkD ?? null, run: o.run, vx: o.vx ?? 0, aim: o.aim ?? null, tail }, 0, 0, false, LOOK, o.reach ?? null, gunIn, drawGun, kit({ ...st, shape: o.held || o.reach ? 'grip' : undefined }));
   const r = rigNow;
   if (r && o.held) {
     const H = r.nearArm.e;
@@ -1252,7 +1252,8 @@ function armsOf(m, i, s, clock, ft) {
     } else if (m.stance === 'hip') {
       P.feet = wide(9, -8);
       P.lean = -0.12 * k;
-      near = lerpP([8, -27], [6.5, -18.5], k);
+      // Under the arm at the ribs, not down at the waist (Adrian, Dec 14).
+      near = lerpP([8, -27], [7.5, -25.5], k);
       aim = -0.06;
     } else if (m.stance === 'side') {
       P.feet = wide(9, -9);
@@ -3391,7 +3392,7 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       const gun = up > 0.04;
       // Both hands on it at arm's length along the aim (lastcall.js aimReach's numbers).
       const a = mix(0.9, LAMP_AIM, up) - kickU * 0.14;
-      const near = [mix(7.4, 1.75 + Math.cos(a) * 14, up), mix(-16.6, -28.5 + Math.sin(a) * 14, up)];
+      const near = [1.75 + Math.cos(a) * 14, -28.5 + Math.sin(a) * 14];
       const far = [mix(-1.5, near[0] + Math.cos(a) - 1, up), mix(-15, near[1] + Math.sin(a) + 1.8, up)];
       return hero(g, h.x, G, { f: 1, P, st: { pistol: gun }, aim: gun ? a : null, reach: gun ? [far, near] : null, tilt: -0.14 * up }, clock);
     }
@@ -4377,8 +4378,11 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
           break;
         }
       }
-      // No key prompts on the roof (Adrian, Dec 13): only the chevron over the glass. The climb before it keeps its asks.
+      // The roof's three asks, back at his word (Adrian, Dec 15; off since Dec 13): J only by the glass, then get back, then J once it works.
       const top = view.t + view.h * 0.16;
+      if (ph === 'walk') prompt(g, view, [['J', 'Plant the explosives']], clamp01((NEAR - Math.abs(me.x - HATCH_C[0])) / 15), top);
+      else if (ph === 'back') prompt(g, view, [[side() < 0 ? 'A' : 'D', 'Move back from the glass']], clamp01(inPh() / 300), top);
+      else if (ph === 'ready') prompt(g, view, [['J', 'Detonate']], clamp01((inPh() - 650) / 300), top);
       // Dec 5 (Adrian: "should be similar to Rods' prompts" in the shark film): the dodge asks in a ring (paint.js `ringPrompt`) that fills
       // as your time runs out; made, it pops; missed, it shakes red, the screen flashes red and a card says what to do.
       if (dodge && ph === 'film' && (!dodge.res || clock - dodge.resAt < 2800)) {

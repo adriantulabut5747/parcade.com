@@ -21,7 +21,8 @@ export const LEVELS = {
   extreme: { label: 'Legend', blurb: 'Learns your habits and predicts your moves.', think: 2, horizon: 24, react: 1, notice: 1, noise: 0, fire: 1, lead: true, skill: 1, defend: true, dash: true, rescue: true, crate: 400, edge: true, line: true, predict: true, focus: 0.6 },
 };
 
-const SHOT_RANGE = { [PISTOL]: 220, [SHOTGUN]: 130, [FLAME]: 200, [ROCKET]: 300, [SNIPER_GUN]: 350 };
+// The crate guns (Dec 14): Sawn-off 13, Pump gun 14, Crescent 17.
+const SHOT_RANGE = { [PISTOL]: 220, [SHOTGUN]: 130, [FLAME]: 200, [ROCKET]: 300, [SNIPER_GUN]: 350, 13: 100, 14: 170, 17: 240 };
 const TRACK_STEPS = 48;
 const MAX_THREATS = 24;
 const SEEN_LIMIT = 400;
@@ -474,7 +475,7 @@ function chooseSkill(s, p, b, foe, info, kind, cd) {
   }
   // The second press of these two doesn't wait for the cooldown.
   if (kind === CASSIO && p.bk > 0) {
-    if (!foe || foe.gd > 0 || foe.i > 0) return p.bk < 10 ? 0 : null;
+    if (!foe || shielded(foe, p) || foe.i > 0) return p.bk < 10 ? 0 : null;
     const near = Math.abs(foe.y - p.y) < 30 && Math.abs(foe.x - p.x) < 640 && !lineBlocked(s, p.x, foe.x, muzzleY(p));
     return (near && Math.random() < Math.max(L.skill, 0.05)) || p.bk < 10 ? Math.sign(foe.x - p.x) || p.f : null;
   }
@@ -497,10 +498,10 @@ function chooseSkill(s, p, b, foe, info, kind, cd) {
       if ((kind === BOURBON || kind === HANDLER) && shot) return faceThreat;
       if (kind === SHIFTER && info.threat.kind === 'shot' && p.g) return 0;
     }
-    if (kind === TETHER && (info.doomed || danger) && s.players.some((o) => o.id !== p.id && o.lives > 0 && o.iv === 0 && o.i === 0 && !(o.gd > 0))) return 0;
+    if (kind === TETHER && (info.doomed || danger) && s.players.some((o) => o.id !== p.id && o.lives > 0 && o.iv === 0 && o.i === 0 && !shielded(o, p))) return 0;
   }
 
-  if (!foe || foe.gd > 0 || foe.i > 0 || Math.random() >= (foe.n > 0 || foe.jw > 0 || foe.hk > 0 ? Math.min(1, L.skill * 3) : L.skill)) return null;
+  if (!foe || shielded(foe, p) || foe.i > 0 || Math.random() >= (foe.n > 0 || foe.jw > 0 || foe.hk > 0 ? Math.min(1, L.skill * 3) : L.skill)) return null;
   const dx = foe.x - p.x;
   const across = Math.abs(dx);
   const up = Math.abs(foe.y - p.y);
@@ -582,7 +583,7 @@ function makePlan(s, p, b, foe) {
     if (b.haveHabit) track(b.habit, foe, habitKeys(action, foe), s.walls, s.falls);
     b.trackAt = s.tick;
     const worth = 28 * (L.edge && !hasFloor(foe.x + Math.sign(foe.x - p.x) * 120, foe.y) ? 2 : 1);
-    aim = foe.gd > 0 || foe.i > 0 ? null : { dir: Math.sign(foe.x - p.x) || p.f, track: b.haveHabit ? b.habit : b.track, height: bodySize(foe).h, worth };
+    aim = shielded(foe, p) || foe.i > 0 ? null : { dir: Math.sign(foe.x - p.x) || p.f, track: b.haveHabit ? b.habit : b.track, height: bodySize(foe).h, worth };
   }
   const under = landingOn(p.x, bodySize(p).w / 2, p.y);
   const onStage = under >= 0;
@@ -613,8 +614,11 @@ function makePlan(s, p, b, foe) {
   b.urgent = false;
 }
 
+// Behind a raised guard from where p stands: only its face covers him (Dec 14), so a bot behind him still goes at him.
+const shielded = (foe, p) => foe.gd > 0 && (Math.sign(p.x - foe.x) || foe.f) === foe.f;
+
 function wantShot(s, p, b, foe) {
-  if (!foe || p.c > 0 || foe.gd > 0 || foe.i > 0) return 0;
+  if (!foe || p.c > 0 || shielded(foe, p) || foe.i > 0) return 0;
   const L = b.level;
   const gun = GUNS[p.iv > 0 || p.vr > 0 ? SNUFF : p.gun];
   const dir = Math.sign(foe.x - p.x) || p.f;

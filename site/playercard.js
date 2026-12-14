@@ -14,7 +14,7 @@ import { befriend, cardsMissing, myName, myTitle, playerCard, react, setTitle, s
 import { idleYou } from './bosscard.js';
 import { DIFFICULTIES, RANKS, RUNES, STOPS, chestsFound, medalOf, medalPoints, medalRoad, ownedGear, rankOf } from './campaign.js';
 import { GEAR, gearIcon } from './gear.js';
-import { CLOTHES, clothesIcon } from './heroes.js';
+import { CLOTHES, SLOTS, clothesIcon } from './heroes.js';
 import { runeIcon } from './runes.js';
 import { SNIPER } from './sim.js';
 import { FRAMES, frameEl, frameOf } from './frames.js';
@@ -42,8 +42,8 @@ const TITLES = [
   ['Crimson', 'Reach Crimson rank.', (c) => rankOf(c.points)?.name === 'Crimson'],
 ];
 const TITLE_KEY = 'parcade-title';
-const PART = { cap: 'Head', eyes: 'Eyes', top: 'Torso', bot: 'Legs', cape: 'Cape', back: 'Pack' };
-const CLOTH_ALL = Object.keys(PART).reduce((n, k) => n + CLOTHES[k].length - 1, 0);
+// Pieces there are to find; none since the wardrobe started over (Dec 14), and the row hides till there are.
+const CLOTH_ALL = Object.values(CLOTHES).reduce((n, list) => n + list.length - 1, 0);
 const played = (secs) => (secs == null ? '–' : `${Math.floor(secs / 3600)}h ${String(Math.floor(secs / 60) % 60).padStart(2, '0')}m`);
 const day = (t) => (t ? new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : '–');
 // "Online now" within 3 minutes of the game's last tick, else how long ago.
@@ -59,7 +59,7 @@ export const isOnline = (t) => !!t && Date.now() - new Date(t).getTime() < 3 * 6
 const el = (tag, className, text) => Object.assign(document.createElement(tag), className ? { className } : {}, text == null ? {} : { textContent: text });
 // A closet entry ('cape3') as its slot and piece.
 const clothOf = (id) => {
-  const slot = Object.keys(PART).find((k) => id.startsWith(k) && /^\d+$/.test(id.slice(k.length)));
+  const slot = Object.keys(SLOTS).find((k) => id.startsWith(k) && /^\d+$/.test(id.slice(k.length)));
   const i = slot ? +id.slice(slot.length) : -1;
   return slot && CLOTHES[slot][i] ? [slot, i] : null;
 };
@@ -263,17 +263,18 @@ export function createCard(tools) {
         return t;
       }),
     );
-    const wear = { ...Object.fromEntries(Object.keys(PART).map((k) => [k, 0])), ...(c.wear ?? {}) };
+    const wear = { ...c.wear };
     $('pc-wear').replaceChildren(
       ...(partial
         ? []
-        : Object.entries(PART).map(([k, label]) => {
+        : Object.entries(SLOTS).map(([k, label]) => {
             const row = el('div');
-            row.append(el('dt', '', label), el('dd', '', CLOTHES[k][wear[k]]?.name ?? '–'));
+            row.append(el('dt', '', label), el('dd', '', (CLOTHES[k][wear[k]] ?? CLOTHES[k][0]).name));
             return row;
           })),
     );
     const closet = Array.isArray(x.closet) ? x.closet.map(clothOf).filter(Boolean) : [];
+    $('pc-closet').previousElementSibling.hidden = !CLOTH_ALL;
     $('pc-cloth-count').textContent = partial ? '' : `${closet.length} of ${CLOTH_ALL}`;
     $('pc-closet').replaceChildren(
       ...closet.map(([slot, i]) => {

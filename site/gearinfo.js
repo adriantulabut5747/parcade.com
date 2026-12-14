@@ -16,7 +16,7 @@ const CD = () => ['Cooldown', 'cd', S];
 
 export const INFO = {
   [SNIPER]: {
-    does: ['K swaps your pistol for the rifle.', 'Each round shoves far harder than a pistol shot.', 'In the campaign a round goes through walls and everyone in its line.', 'You fade almost out of sight while you hold it.'],
+    does: ['Swaps your pistol for the rifle.', 'Each round shoves far harder than a pistol shot.', 'In the campaign a round goes through walls and everyone in its line.', 'You fade almost out of sight while you hold it.'],
     stats: [CD(), ['Rounds', 'ammo', N], ['Shove', 'knock', SHOVE]],
   },
   [MAFIA]: {
@@ -48,7 +48,7 @@ export const INFO = {
     stats: [CD(), ['Blinds for', 'blind', S, 3], ['Shadow for', 'shadow', S, 3], ['Wave height', 'height', M, 220]],
   },
   [AQUILLES]: {
-    does: ['Slams a shield down in front of you.', 'Anyone in front is thrown back.', 'Shots into it glance back.', 'Nothing shoves you; you walk slowly.'],
+    does: ['Slams a shield down in front of you.', 'Anyone in front is thrown back.', 'Shots into it glance back; six break it.', 'It covers your front only.', 'You walk slowly behind it.'],
     stats: [CD(), ['Lasts', 'time', S, 4]],
   },
   [ILLUSIONIST]: {

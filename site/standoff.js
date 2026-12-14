@@ -5,6 +5,9 @@
 //   the round's line through the mist and the landing shows itself: him on a knee with Parker's rifle, the bolt, up, running for his car's
 //   wreck, a knee slide into cover; "Come on down, kid."; you sprint off the platform's end onto the hanging cable, swing out, his round
 //   cuts it, you fly the rest and land by the rail's buffer stop, into cover.
+//  THE LESSON (Dec 14, Adrian: "lots of people get stuck here"): in cover you show your head and take it back, he shoots at it, twice; the
+//   third time he shoots and has to reload, and you shoot him. The fight's own rules with a hand on J for you (`autopilot`), so it runs
+//   straight on into the fight. Every third loss (nine hearts) it plays again, once, slower, with the words (`demo.preview`).
 //  THE FIGHT (Adrian's): you crouch behind the stop; hold J and you rise, aim and fire (one second in all); let go and you're down again.
 //   He has the rifle and he's quicker: up while he's aiming, he fires first. Bait him: rise, see his round coming (the world slows while
 //   it flies at you), let go; he works the bolt for 2 s in the open: that's your window. Six hits: two at his car, he runs for the gin
@@ -24,7 +27,7 @@ import { LD, landTop, drawLandingWorld, drawLandingCovers, coverTop, landingOver
 import { carryCamera, mixPose, aimReach, muzzleOf, timeline, base, bossStood, snowfall, rifleHold, boltAt, figLayer, prepFig, putFig, runPose, sitPose, aimFrom, ST, KIT, MUZ_L, LEDGE_END, LIST_AT, foldedList } from './lastcall.js';
 import { drawPaper } from './scene.js';
 import { laserRay } from './paint.js';
-import { PHONE, TAU, canvas, clamp01, bump, ease, easeIn, easeOut, glow, light, line, oval, mix, prompt, readMs, span, lerpP, subtitle, gameBody, dashRun, DASH_RUN } from './film.js';
+import { PHONE, TAU, canvas, clamp01, bump, ease, easeIn, easeOut, glow, light, line, oval, mix, prompt, readMs, span, lerpP, subtitle, titleCard, gameBody, dashRun, DASH_RUN } from './film.js';
 
 const LY = LD.Y;
 const YOU_X = LD.YOU;
@@ -36,9 +39,15 @@ const HEARTS = 3;
 const RISE_MS = 600;
 const UP_MS = 270;
 const EXPOSE = 0.4;
+// A tap always shows your head (Dec 14): the rise runs on to here by itself. Under 100 ms it used to stop short of EXPOSE, so he never
+// fired and the bait looked broken.
+const PEEK_MS = 120;
+// Your losses between two showings of the lesson.
+const LESSON_EVERY = 3;
 // One setting for everyone, the old Very hard (Adrian, Nov 18: no difficulties here): his bolt, how long his glint warns before the shot,
 // how slow the world goes while his round flies at you, how long you stay up after letting go of J (real ms), his round's speed.
-const D = { reload: 1150, tell: 130, slow: 0.55, cancel: 170, rv: 3.4 };
+// Dec 15 (Adrian): the glint 325 (was 130: a hold past 0.18 s was a hit, now 0.35), so you can see it and let go in time; holding on still gets you hit.
+const D = { reload: 1150, tell: 325, slow: 0.55, cancel: 170, rv: 3.4 };
 // His three spots: the cover, how long he stays down after a hit, the camera's zoom. (Adrian, Nov 18: he never fires on your cover; up,
 // he holds his aim on it and waits for your head.)
 const SPOTS = [
@@ -99,22 +108,11 @@ const SO = (() => {
   // Nov 22 (Adrian: the move into cover was too quick, unreal): down on landing, a breath, a turn, a low walk in behind the stop.
   L.after('TURNIN', 700);
   L.after('INCOVER', 1700);
-  // Nov 22 (Adrian): he fires on your stop round after round, the bolt between, while you two talk; then down to load.
-  // Nov 30 (Adrian: shorter, the fight right after): two lines, then he ducks to load and it's yours.
-  L.after('BAR0', 300);
-  L.say('C1', 'The Boss', 'Keep your head down, kid. I’ve got all night.', 600);
-  L.say('C2', '', 'Then take your time.', 400);
-  L.after('RELOAD', 500);
-  L.after('PLAY', 1300);
+  // Dec 14 (Adrian): no talk and no volley here any more; the lesson goes on from this frame.
+  L.after('PLAY', 300);
   return L;
 })();
 const T = SO.T;
-// His rounds into your stop during the talk: up the whole time, the bolt between, the last one's bolt done before he ducks to load.
-// Nov 30 (Adrian: he reloaded too fast): the bolt worked at a real pace here, eye off the scope, then settled back on the laser.
-const BAR_RE = 1800;
-const BAR = [];
-for (let f = T.BAR0 + 350; f + BAR_RE + 150 <= T.RELOAD; f += BAR_RE + 700) BAR.push(f);
-const barAt = (i, m) => [m[0] - 3 + (i % 3) * 3, m[1] - 3 + ((i * 7) % 12)];
 // Where you stand for the list (it lies at lastcall.js LIST_AT, in front of you), and your far hand on it (body units): down to it in the
 // snow, up to read, into your coat. null when it isn't in your hand.
 const READ_X = LIST_AT + 8;
@@ -147,6 +145,8 @@ function flightAt(t) {
   return { x: mix(from[0], LAND_X, u), y: mix(from[1], landTop(LAND_X), u) - 74 * 4 * u * (1 - u), u };
 }
 const rr = (a, b) => a + Math.random() * (b - a);
+// ink.css's --heart, for the plates.
+const HEART = typeof Path2D === 'function' ? new Path2D('M8 13 1.6 6.8A3.6 3.6 0 0 1 8 2.4a3.6 3.6 0 0 1 6.4 4.4Z') : null;
 // Behind cover: down on a knee and hunched over it, the big head low (the plain crouch keeps it over a waist-high cover).
 // drawGun's rifle drawn loose, at the size it has in his hands.
 const RIFLE_K = 0.72;
@@ -195,8 +195,6 @@ export function createStandoff(name, onDone) {
   const prints = [];
   const breaths = [];
   const pocks = [];
-  // When his last round went into your stop in the film (you flinch).
-  let barHitAt = -1e9;
   const shells = [];
   let phase = 'intro';
   let held = 0;
@@ -206,8 +204,7 @@ export function createStandoff(name, onDone) {
   let flashAt = -1e9;
   let flashRgb = '255,236,200';
   let fade = 0;
-  let promptUntil = 0;
-  let firstHit = false;
+  let losses = 0;
   let read = false;
   let reading = false;
   let breathB = 0;
@@ -219,22 +216,48 @@ export function createStandoff(name, onDone) {
   const st = {};
   const boss = {};
   const you = {};
+  // The lesson: peeks (how many times you show your head, the last one for real), n (his shots so far), look (ms of his reload before you
+  // rise), preview (the one after LESSON_EVERY losses: one peek, slower, with words).
+  const demo = { preview: false, peeks: 3, n: 0, look: 0 };
   let round = null;
   let mine = null;
   // The cable's cut pieces, and the rifle loose at the end.
   const piece = { on: false, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, len: 0, at: 0 };
   const loose = { on: false, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, rest: false };
-  function reset() {
-    Object.assign(st, { hearts: HEARTS, hits: 0, spot: 0, from: SPOTS[0].x, moveAt: 0, finalAt: 0, downAt: 0, inAt: S.t });
-    BOSS_WOUNDS.length = 0;
+  // keep: the wound and the pocks of the lesson stay as the fight goes on from it.
+  function reset(keep = false) {
+    Object.assign(st, { hearts: HEARTS, hits: 0, base: 0, hitAt: -1e9, spot: 0, from: SPOTS[0].x, moveAt: 0, finalAt: 0, downAt: 0, inAt: S.t, yours: keep });
+    if (!keep) BOSS_WOUNDS.length = pocks.length = 0;
     Object.assign(boss, { s: 'cover', t: 0, wait: 1300, aim: null, lockOn: null, hurtAt: -1e9, firedAt: -1e9, wound: BOSS_WOUNDS });
-    Object.assign(you, { h: 0, r: 0, spent: false, armed: true, firedAt: -1e9, hurtAt: -1e9, x: YOU_X, letGo: null });
+    Object.assign(you, { h: 0, r: 0, spent: false, armed: true, tap: false, firedAt: -1e9, hurtAt: -1e9, x: YOU_X, letGo: null });
     round = null;
     mine = null;
-    pocks.length = 0;
     loose.on = false;
   }
   reset();
+  // The lesson, then the fight from it. yours: the "Your turn" card over its first moments.
+  function startDemo(preview) {
+    reset(!preview);
+    phase = 'demo';
+    Object.assign(demo, { preview, peeks: preview ? 1 : 3, n: 0, look: preview ? 2200 : 1250 });
+    boss.wait = preview ? 1500 : 300;
+  }
+  function startPlay(yours) {
+    // The lesson's hit counts: five to go.
+    const hits = yours ? st.hits : 0;
+    reset(yours);
+    st.hits = st.base = hits;
+    phase = 'play';
+    if (yours) boss.wait = 1900;
+  }
+  // His brain and your rise run in both.
+  const live = () => phase === 'play' || phase === 'demo';
+  const counts = () => demo.n >= demo.peeks;
+  // His bolt, ms: slower in the lesson, slowest the time you shoot him.
+  const reloadMs = () => (phase !== 'demo' ? D.reload : counts() ? demo.look + RISE_MS + 500 : 1500);
+  // J in the lesson: up once his laser's on your cover, down on his glint; the last time, up again into his reload.
+  const autopilot = () =>
+    (boss.s === 'aim' && !st.hits && boss.t > (demo.preview ? 900 : 450)) || (boss.s === 'lock' && boss.t < 230) || (boss.s === 'reload' && counts() && boss.t > demo.look && !you.spent);
   const cue = (k, at, fn) => S.once(k, at, () => at >= quiet && fn());
   const say = (text) => barks.push({ who: 'The Boss', text, at: S.t, dur: readMs(text) });
   const flash = (rgb = '255,236,200') => ((flashAt = performance.now()), (flashRgb = rgb));
@@ -242,9 +265,14 @@ export function createStandoff(name, onDone) {
   // ---------- Him ----------
   const spotX = () => SPOTS[st.spot].x;
   // His aim's mark: you when you're up, the top of your stop when you're down.
-  const youChest = () => [you.x - 5, LY - 27];
+  // Dec 14: your head, over the stop (it was your chest, behind it: the laser cut through the stop).
+  const youChest = () => [you.x - 4, LY - 42];
   // Nov 22 (Adrian): on the stop's front face below its top, so the laser ends on it, clear of your head behind it.
   const stopTop = () => [LD.STOP[0] + 5, LY - LD.STOP[2] + 5];
+  // Dec 14 (Adrian: the dot sat on the stop): waiting, he holds the laser just over it where your head comes up; it passes on by and
+  // shows its dot only on your head (headAt) as you rise.
+  const overStop = () => [YOU_X - 3, LY - LD.STOP[2] - 1.5];
+  const headAt = () => [you.x - 2 - 4 * ease(you.r), mix(LY - 26, LY - 43, ease(you.r))];
   const exposedB = () => (boss.s === 'rise' && boss.t > 175) || boss.s === 'aim' || boss.s === 'lock' || boss.s === 'reload';
   const exposedY = () => you.r > EXPOSE;
   // In the film: kneeling on the landing with the rifle up at you; the bolt; up; the run; the slide into cover; up to shoot the cable;
@@ -280,23 +308,9 @@ export function createStandoff(name, onDone) {
     if (t < T.AIM2) return bossPose('rise', t - up, x, aimAt(cut(t)), clock);
     if (t < T.FIRE2) return bossPose('lock', 0, x, aimAt(cut(t)), clock);
     const r = t - T.FIRE2;
-    if (t >= T.BAR0 - 400) return barPose(t, x, clock);
     if (r < D.reload) return bossPose('reload', r, x, aimAt(cut(T.SNAP)), clock);
     if (r < D.reload + 250) return bossPose('duck', r - D.reload, x, aimAt(cut(T.SNAP)), clock);
     return bossPose('cover', 0, x, 0, clock);
-  }
-  // On your stop round after round while you talk (BAR), the bolt between; down behind the wreck at RELOAD to load.
-  function barPose(t, x, clock) {
-    let k = BAR.length - 1;
-    while (k > 0 && BAR[k] > t) k--;
-    const r = t - BAR[k];
-    // On the next round's mark once the bolt's shut; the laser on it while he's settled (Nov 30, Adrian: no laser while he fired).
-    const mark = barAt(r >= BAR_RE - REBOLT ? Math.min(k + 1, BAR.length - 1) : k, stopTop());
-    const a = aimFrom(x, 1, [mark[0], mark[1] - LY]);
-    if (t >= T.RELOAD) return t - T.RELOAD < 250 ? bossPose('duck', t - T.RELOAD, x, a, clock) : bossPose('cover', 0, x, 0, clock);
-    if (t < BAR[0] - 200) return bossPose('rise', t - (BAR[0] - 550), x, a, clock);
-    if (r >= 0 && r < BAR_RE) return bossPose('reload', r, x, a, clock, BAR_RE);
-    return { ...bossPose('lock', 0, x, a, clock), laser: mark };
   }
   // A knee slide into cover, turning to face you on it.
   function slide(t, t0, t1, x0, x1) {
@@ -313,7 +327,8 @@ export function createStandoff(name, onDone) {
     const x = spotX();
     const crouchP = () => ({ ...HUNKER(), face: 'cold' });
     const tgt = boss.aim ?? stopTop();
-    const aimA = aimFrom(x, 1, [tgt[0], tgt[1] - LY]);
+    // The barrel, not his shoulder, on the mark: it's GUN_UP over (Dec 14: the laser ran a head over the stop).
+    const aimA = aimFrom(x, 1, [tgt[0], tgt[1] - LY + GUN_UP]);
     if (phase === 'move') {
       const m = t - st.moveAt;
       const nx = spotX();
@@ -343,7 +358,7 @@ export function createStandoff(name, onDone) {
       const reach = [lerpP(up[0], [8, -11], sat), lerpP(up[1], [5, -19], sat)];
       return { x: xx, f: 1, P, reach, rot: -0.3 * bump(span(m, 0, 900)), wound: true };
     }
-    return bossPose(boss.s, boss.t, x, aimA, clock);
+    return bossPose(boss.s, boss.t, x, aimA, clock, reloadMs());
   }
   // His pose in a state s, tt ms into it, at x, his rifle's angle aimA when it's up.
   function bossPose(s, tt, x, aimA, clock, re = D.reload) {
@@ -464,7 +479,7 @@ export function createStandoff(name, onDone) {
       return o(fl.x, fl.y, 1, { ...airPose(fl.u, tuck), face: 'focus' }, { rot, pivot: -22 });
     }
     // Nov 22 (Adrian: it was a slide, too fast): down in the snow from the fall, a breath, up low and turned to him, a crouched walk in
-    // behind the stop (feet from the distance walked), down onto a knee; then flinching at each of his rounds into it.
+    // behind the stop (feet from the distance walked), down onto a knee.
     const low = (P) => ({ ...P, hy: P.hy + 4, lean: (P.lean ?? 0) + 0.38 });
     const walkEnd = T.INCOVER - 400;
     if (t < T.TURNIN) {
@@ -476,9 +491,6 @@ export function createStandoff(name, onDone) {
       return o(x, landTop(x), -1, { ...low(walkPose(LAND_X - x)), face: 'cold' });
     }
     const P = { ...mixPose(low(walkPose(LAND_X - YOU_X)), HUNKER(), ease(span(t, walkEnd, T.INCOVER))), face: 'cold' };
-    const fl = t >= barHitAt ? Math.exp(-(t - barHitAt) / 170) : 0;
-    P.hy += 1.4 * fl;
-    P.lean += 0.16 * fl;
     return o(YOU_X, landTop(YOU_X), -1, P);
   }
   function youPlay(t, clock, b) {
@@ -543,17 +555,17 @@ export function createStandoff(name, onDone) {
     play(c.k === 'steel' ? 'ricochet' : c.k === 'stone' ? 'ping' : 'thunk');
   }
   function fireYou(y, b) {
-    const m = muzzleOf(y.x, y.y, -1, y.aim, y.reach, 9);
+    const m = muzzleOf(y.x, y.y, -1, y.aim, y.reach, 17);
     you.firedAt = S.t;
     play('shot');
     S.K.kick(0.1);
-    if (b && exposedB() && phase === 'play') {
+    if (b && exposedB() && live()) {
       const c = chestB(b);
       mine = { from: m, to: c, at: S.t, hit: true };
       // Where it went in, off the middle of his chest (drawn on his chest wherever it is).
       boss.wound.push([(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 5]);
       st.hits++;
-      firstHit = true;
+      st.hitAt = S.t;
       if (st.hits < 6) {
         hold = 90;
         play('hitbig');
@@ -588,7 +600,6 @@ export function createStandoff(name, onDone) {
     const kind = round.kind;
     const [x, y] = roundAt(round, S.t);
     round = null;
-    if (kind === 'bar') barHitAt = S.t;
     if (kind === 'you' && exposedY() && phase === 'play') {
       st.hearts--;
       you.hurtAt = S.t;
@@ -628,7 +639,7 @@ export function createStandoff(name, onDone) {
   // before your own shot could go: see it and let go, or take it.
   function lockYou() {
     const flight = Math.hypot(youChest()[0] - (spotX() + 30), 6) / D.rv;
-    Object.assign(boss, { s: 'lock', t: 0, lockOn: 'you', tell: Math.max(70, Math.min(D.tell, RISE_MS - you.h - flight - 60)) });
+    Object.assign(boss, { s: 'lock', t: 0, lockOn: 'you', tell: phase === 'demo' ? 420 : Math.max(70, Math.min(D.tell, RISE_MS - you.h - flight - 60)) });
     play('glint');
     play('heartbeat');
   }
@@ -640,7 +651,7 @@ export function createStandoff(name, onDone) {
       case 'cover':
         // He waits you out: never comes up into your sights.
         if (seen) boss.t = Math.min(boss.t, boss.wait - 250);
-        if (boss.t >= boss.wait) Object.assign(boss, { s: 'rise', t: 0, aim: stopTop() });
+        if (boss.t >= boss.wait) Object.assign(boss, { s: 'rise', t: 0, aim: overStop() });
         break;
       case 'rise':
         if (boss.t >= 350) {
@@ -651,7 +662,7 @@ export function createStandoff(name, onDone) {
         break;
       case 'aim': {
         // The laser rests on your stop and stays there (Adrian: he never shoots until your head comes up); then it snaps onto you.
-        const want = stopTop();
+        const want = overStop();
         boss.aim = lerpP(boss.aim ?? want, want, Math.min(1, dt / 120));
         if (seen) lockYou();
         break;
@@ -660,6 +671,7 @@ export function createStandoff(name, onDone) {
         const want = boss.lockOn === 'you' ? youChest() : stopTop();
         boss.aim = lerpP(boss.aim, want, Math.min(1, dt / 50));
         if (boss.t >= boss.tell) {
+          if (phase === 'demo') demo.n++;
           const b = bossPlay(t, S.clock);
           // Where your chest was when he pulled: if you're down by then, it takes the top of your stop.
           fireBoss(b, boss.lockOn === 'you' ? youChest() : stopTop(), boss.lockOn);
@@ -669,16 +681,16 @@ export function createStandoff(name, onDone) {
       }
       case 'reload':
         cue(`bu${boss.firedAt}`, boss.firedAt + BOLT_AT, () => play('boltup'));
-        cue(`bb${boss.firedAt}`, boss.firedAt + BOLT_AT + boltMs(D.reload) * 0.35, () => {
+        cue(`bb${boss.firedAt}`, boss.firedAt + BOLT_AT + boltMs(reloadMs()) * 0.35, () => {
           play('boltback');
           const b = bossPlay(t, S.clock);
           const n = b.reach[1];
           shells.push({ x: b.x + n[0] + 6, y: LY + n[1] - 2, vx: -50 - Math.random() * 30, vy: -120, a: 0, va: 18, rest: false });
         });
-        cue(`ri${boss.firedAt}`, boss.firedAt + BOLT_AT + boltMs(D.reload) * 0.55, () => play('roundin'));
-        cue(`bs${boss.firedAt}`, boss.firedAt + BOLT_AT + boltMs(D.reload) * 0.8, () => play('boltshut'));
+        cue(`ri${boss.firedAt}`, boss.firedAt + BOLT_AT + boltMs(reloadMs()) * 0.55, () => play('roundin'));
+        cue(`bs${boss.firedAt}`, boss.firedAt + BOLT_AT + boltMs(reloadMs()) * 0.8, () => play('boltshut'));
         // Bolt shut, back on your stop, waiting.
-        if (boss.t >= D.reload) Object.assign(boss, { s: 'aim', t: 0 });
+        if (boss.t >= reloadMs()) Object.assign(boss, { s: 'aim', t: 0 });
         break;
       case 'duck':
         if (boss.t >= 250) Object.assign(boss, { s: 'cover', t: 0, wait: rr(...sp.wait), aim: null });
@@ -722,6 +734,12 @@ export function createStandoff(name, onDone) {
       if (t < T.LAND) return [{ x: (y?.x ?? 700) - 30, y: (y?.y ?? 150) - 26, z: 1.9, roll: 0.02 }, 160, 0.5];
       // Talk behind cover: steadier.
       return [playCam(0), 700, t > T.INCOVER ? 0.08 : 0.25];
+    }
+    if (phase === 'demo') {
+      // The two of you close; in on him working the bolt; back out for your shot. The preview holds still, both in it all along.
+      if (!demo.preview && boss.s === 'reload' && counts() && boss.t < demo.look) return [{ x: spotX() + 30, y: LY - 42, z: 2.7 }, 330, 0.2];
+      if (st.hits) return boss.s === 'hurt' ? [{ x: spotX() + 60, y: LY - 48, z: 2.2 }, 300, 0.25] : [playCam(0), 600, 0.2];
+      return [{ x: 698, y: LY - 56, z: 1.9 + you.r * 0.08 }, 420, 0.2];
     }
     if (phase === 'move') {
       const toward = b ? b.x : spotX();
@@ -810,66 +828,131 @@ export function createStandoff(name, onDone) {
     g.drawImage(redVig, view.l, view.t, view.w, view.h);
     g.globalAlpha = 1;
   }
-  function heart(g, x, y, s, full) {
-    g.beginPath();
-    g.moveTo(x, y + s * 0.9);
-    g.bezierCurveTo(x - s * 1.25, y + s * 0.1, x - s * 0.95, y - s * 0.8, x, y - s * 0.25);
-    g.bezierCurveTo(x + s * 0.95, y - s * 0.8, x + s * 1.25, y + s * 0.1, x, y + s * 0.9);
-    g.closePath();
-    g.fillStyle = full ? '#c8302a' : '#2a1414';
-    g.fill();
-    g.strokeStyle = '#050505';
-    g.lineWidth = 1.6;
-    g.stroke();
-    if (full) {
-      g.fillStyle = 'rgba(255,200,180,.55)';
-      g.beginPath();
-      g.ellipse(x - s * 0.42, y - s * 0.18, s * 0.22, s * 0.14, -0.6, 0, TAU);
-      g.fill();
+  // Dec 15 (Adrian: no health on the top bar; his pick "Under each of you"): in the bottom bar, his name over a thin red line in six under
+  // him, your name over your hearts under you, the tip between them. No boxes. A phone's buttons take the bottom, so there they're in the
+  // top corners. Sizes times ink.css's --u.
+  const U = () => {
+    try {
+      return parseFloat(document.documentElement.style.getPropertyValue('--u')) || 1;
+    } catch {
+      return 1;
     }
+  };
+  const TOURNEY = (px) => `italic 800 ${Math.round(px)}px Tourney, Sora, system-ui, sans-serif`;
+  function heart(g, x, y, w, h, on) {
+    if (!HEART) return;
+    g.save();
+    g.translate(x, y);
+    g.scale(w / 18.4, h / 16.4);
+    g.translate(1.2, 1.2);
+    g.fillStyle = g.strokeStyle = '#060708';
+    g.lineWidth = 2.4;
+    g.lineJoin = 'round';
+    g.fill(HEART);
+    g.stroke(HEART);
+    g.restore();
+    g.save();
+    g.translate(x + w * 0.13, y + h * 0.13);
+    g.scale((w * 0.74) / 16, (h * 0.74) / 14);
+    g.fillStyle = on ? '#e8453a' : '#2a241b';
+    g.fill(HEART);
+    g.restore();
   }
   function hud(g, view, a) {
+    a *= clamp01((S.t - st.inAt) / 450);
     if (a <= 0.01) return;
-    const bar = view.h * 0.1;
-    const cy = view.t + bar / 2;
-    const s = Math.max(5, Math.min(9, bar * 0.2));
+    const u = U();
+    const lost = (at) => clamp01(1 - (S.t - at) / 500);
+    const cy = PHONE ? view.t + 34 * u : view.t + view.h * 0.95;
+    const his = view.l + (PHONE ? 130 * u : view.w * 0.19);
+    const mine = view.l + view.w - (PHONE ? 220 * u : view.w * 0.2);
+    const W = (PHONE ? 150 : 228) * u;
     g.save();
     g.globalAlpha = a;
-    g.textBaseline = 'middle';
-    // Yours on the left: your name in gold, three hearts.
-    g.font = `600 ${Math.round(s * 1.25)}px Sora, system-ui, sans-serif`;
-    g.textAlign = 'left';
-    g.fillStyle = '#c9a24a';
-    const lx = view.l + Math.max(16, view.w * 0.04);
-    g.fillText(who.toUpperCase(), lx, cy);
-    const nw = g.measureText(who.toUpperCase()).width;
-    const hurtK = clamp01(1 - (S.t - you.hurtAt) / 500);
-    for (let i = 0; i < HEARTS; i++) {
-      const pulse = i === st.hearts && hurtK > 0 ? 1 + 0.3 * hurtK : 1;
-      heart(g, lx + nw + s * 2.4 + i * s * 2.6, cy, s * pulse, i < st.hearts);
-    }
-    // His in the middle: his name in red, six marks.
     g.textAlign = 'center';
-    g.fillStyle = '#d0463c';
-    const mx = view.l + view.w / 2;
-    g.fillText('THE BOSS', mx, cy - s * 0.9);
-    for (let i = 0; i < 6; i++) {
-      const x = mx + (i - 2.5) * s * 2.2;
-      const y = cy + s * 0.9;
-      const on = i < 6 - st.hits;
-      g.beginPath();
-      g.moveTo(x, y - s * 0.62);
-      g.lineTo(x + s * 0.62, y);
-      g.lineTo(x, y + s * 0.62);
-      g.lineTo(x - s * 0.62, y);
-      g.closePath();
-      g.fillStyle = on ? '#ffd35c' : '#2a2014';
-      g.fill();
-      g.strokeStyle = '#050505';
-      g.lineWidth = 1.4;
-      g.stroke();
-      if (!on) line(g, '#8e1a16', 1, [[x - s * 0.3, y - s * 0.3], [x + s * 0.25, y + s * 0.35]]);
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.strokeStyle = '#060708';
+    g.lineWidth = 4 * u;
+    g.font = TOURNEY((PHONE ? 16 : 21) * u);
+    for (const [name, x, ink] of [['The Boss', his, '#ff8a7f'], [who, mine, '#fff1b8']]) {
+      g.strokeText(name, x, cy - 12 * u);
+      g.fillStyle = ink;
+      g.fillText(name, x, cy - 12 * u);
     }
+    // His six, slanted like the type; the one just lost flares and goes out.
+    const gap = 5 * u;
+    const w = (W - gap * 5) / 6;
+    const h = 7 * u;
+    const top = cy + 9 * u;
+    const piece6 = (x, grow, fill) => {
+      g.fillStyle = fill;
+      g.beginPath();
+      g.moveTo(x + 3 * u - grow, top - grow);
+      g.lineTo(x + w + 3 * u + grow, top - grow);
+      g.lineTo(x + w + grow, top + h + grow);
+      g.lineTo(x - grow, top + h + grow);
+      g.closePath();
+      g.fill();
+    };
+    for (let i = 0; i < 6; i++) {
+      const x = his - W / 2 + i * (w + gap);
+      piece6(x, 2, '#060708');
+      piece6(x, 0, i < 6 - st.hits ? '#e8453a' : '#2a241b');
+      const k = i === 6 - st.hits ? lost(st.hitAt) : 0;
+      if (k > 0) {
+        g.globalAlpha = a * k;
+        piece6(x, 2 * (1 - k), '#fff1b8');
+        g.globalAlpha = a;
+      }
+    }
+    const hw = 20 * u;
+    const hh = 17.5 * u;
+    for (let i = 0; i < HEARTS; i++) {
+      const k = i === st.hearts ? lost(you.hurtAt) : 0;
+      heart(g, mine + (i - 1) * 25 * u - (hw * (1 + 0.3 * k)) / 2, cy + 12 * u - (hh * (1 + 0.3 * k)) / 2, hw * (1 + 0.3 * k), hh * (1 + 0.3 * k), i < st.hearts || k > 0.5);
+    }
+    g.restore();
+  }
+  // The tip (Dec 15, Adrian: "hold to fire and unhold to back, briefly and clearly"): from the start of a try until you've hit him twice.
+  let tipA = 0;
+  function tip(g, view, dt) {
+    const want = phase === 'play' && st.hits - st.base < 2 ? 1 : 0;
+    tipA = clamp01(tipA + (want ? dt : -dt) / 300);
+    if (tipA <= 0) return;
+    const k = Math.max(PHONE ? 1.15 : 1, 1.3 * U());
+    const cx = view.l + view.w / 2;
+    const cy = view.t + view.h * 0.95 - (PHONE ? 6 : 0);
+    g.save();
+    g.translate(cx, cy);
+    g.scale(k, k);
+    g.translate(-cx, -cy);
+    prompt(g, view, [['J', 'Hold to fire'], ['', 'Let go to take cover']], tipA, cy);
+    g.restore();
+  }
+  // After three losses: the name of it on top, each step in a full sentence where the subtitles go.
+  const WHY = [`Tap${PHONE ? '' : ' J'} and he shoots the moment he sees your head.`, 'Stay down. His shot hits your cover.', `Now he has to reload. Hold${PHONE ? '' : ' J'} and shoot him.`, 'Do it again every time he shoots.'];
+  function explain(g, view) {
+    const u = U();
+    const cx = view.l + view.w / 2;
+    g.save();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.strokeStyle = '#060708';
+    g.font = TOURNEY(30 * u);
+    g.lineWidth = 5 * u;
+    const ty = view.t + view.h * 0.05 + 4 * u;
+    g.strokeText('How to beat the Boss', cx, ty);
+    g.fillStyle = '#fff1b8';
+    g.fillText('How to beat the Boss', cx, ty);
+    const words = WHY[st.hits ? 3 : boss.s === 'reload' && boss.t > 300 ? 2 : boss.s === 'lock' || boss.s === 'reload' ? 1 : 0];
+    g.font = `600 ${Math.round((PHONE ? 15 : 19) * u)}px Sora, system-ui, sans-serif`;
+    g.lineWidth = 4 * u;
+    const y = view.t + view.h - view.h * (PHONE ? 0.03 : 0.1) - 30 * u;
+    g.strokeText(words, cx, y);
+    g.fillStyle = '#fff1b8';
+    g.fillText(words, cx, y);
     g.restore();
   }
 
@@ -888,7 +971,7 @@ export function createStandoff(name, onDone) {
       // in cover. Knocked off the landing, it dips and comes back (it used to stop and restart); the last hit fades it under the slow shot.
       if (phase !== 'final') {
         const film = phase === 'intro';
-        setSongLevel(phase === 'down' ? 0.35 : film && S.t >= T.INCOVER ? 0.8 : 1, phase === 'down' ? 0.25 : 0.7);
+        setSongLevel(phase === 'down' ? 0.35 : phase === 'demo' || (film && S.t >= T.INCOVER) ? 0.8 : 1, phase === 'down' ? 0.25 : 0.7);
         setSong(film && S.t < T.DOT ? 'cablequiet' : 'cablerun', 0, film ? 1.6 : 2.5);
       }
       // ---- Time: slow motion while his round flies at you, the hit-stops ----
@@ -898,6 +981,7 @@ export function createStandoff(name, onDone) {
         if (t0 >= T.GLINT - 120 && t0 < T.REVEAL + 100) want = 0.32;
         if (t0 >= T.FIRE2 - 80 && t0 < T.SNAP + 500) want = 0.35;
       } else if (phase === 'play' && round && round.kind === 'you' && you.r > 0.12) want = D.slow;
+      else if (phase === 'demo' && (boss.s === 'lock' || round)) want = demo.preview ? 0.28 : 0.42;
       else if (phase === 'play' && S.t - you.hurtAt < 450) want = 0.4;
       else if (phase === 'final') want = S.t < st.finalAt ? 0.25 : S.t - st.finalAt < 1300 ? 0.3 : 0.75;
       else if (phase === 'down') want = S.t - st.downAt < 420 ? 0.16 : 0.6;
@@ -996,40 +1080,32 @@ export function createStandoff(name, onDone) {
         cue('tocover', T.TURNIN, () => play('cloth'));
         for (let i = 0; i < 3; i++) cue(`crouchstep${i}`, T.TURNIN + 150 + i * 380, () => play('snowstep'));
         cue('kneel', T.INCOVER - 250, () => play('scuff'));
-        BAR.forEach((f, i) => {
-          cue(`barb${i}`, f + BOLT_AT, () => play('boltup'));
-          cue(`barc${i}`, f + BOLT_AT + boltMs(BAR_RE) * 0.35, () => {
-            play('boltback');
-            shells.push({ x: SPOTS[0].x + 8, y: LY - 30, vx: -40, vy: -110, a: 0, va: 16, rest: false });
-          });
-          cue(`bard${i}`, f + BOLT_AT + boltMs(BAR_RE) * 0.8, () => play('boltshut'));
-          cue(`barl${i}`, i ? BAR[i - 1] + BAR_RE : BAR[0] - 200, () => play('laseron'));
-        });
-        // Down behind the wreck, thumbing rounds in.
-        for (let i = 0; i < 3; i++) cue(`load${i}`, T.RELOAD + 350 + i * 280, () => play('roundin'));
-        cue('loaded', T.RELOAD + 1200, () => play('boltshut'));
         if (t >= T.PLAY) {
-          phase = 'play';
-          reset();
-          promptUntil = S.t + 9000;
+          startDemo(false);
         }
       }
       // ---- The fight ----
-      const holding = !!(keys & KEY.SHOOT);
-      if (phase === 'play' || phase === 'move') {
+      const holding = phase === 'demo' ? autopilot() : !!(keys & KEY.SHOOT);
+      if (live() || phase === 'move') {
         const busy = phase === 'move' || S.t - you.hurtAt < 700;
         if (!holding) you.spent = false;
         const lockedUp = you.spent && S.t - you.firedAt < 220;
+        // A tap is a peek: the rise goes on to PEEK_MS on its own.
+        if (phase === 'play' && pressed & KEY.SHOOT && !busy && you.armed) you.tap = true;
+        if (busy || you.h >= PEEK_MS) you.tap = false;
+        const rising = holding || you.tap;
         // Letting go: you stay up D.cancel ms (real time, so the slow motion doesn't buy it back), then drop.
-        if (holding || you.h <= 0) you.letGo = null;
+        if (rising || you.h <= 0) you.letGo = null;
         else if (you.letGo === null) you.letGo = now;
         const stayUp = you.letGo !== null && now - you.letGo < D.cancel && !busy;
-        if (holding && !you.spent && you.armed && !busy) {
+        if (rising && !you.spent && you.armed && !busy) {
           // With his round already coming you can't get your shot off first: duck or take it.
           you.h = Math.min(round?.kind === 'you' ? RISE_MS - 1 : RISE_MS, you.h + fdt);
-        } else if (!lockedUp && !stayUp) you.h = Math.max(0, Math.min(you.h, holding ? RISE_MS : UP_MS) - dt * 8);
+        } else if (!lockedUp && !stayUp) you.h = Math.max(0, Math.min(you.h, holding ? RISE_MS : UP_MS) - (phase === 'demo' ? fdt * 2.4 : dt * 8));
         you.r = clamp01(you.h / UP_MS);
-        if (phase === 'play') think(fdt, t);
+        if (live()) think(fdt, t);
+        // He's hit and back behind the wreck: yours.
+        if (phase === 'demo' && st.hits && boss.s === 'cover' && boss.t > 250) startPlay(true);
         if (phase === 'move' && S.t - st.moveAt > MOVE_MS) phase = 'play';
       }
       const b = phase === 'intro' ? bossFilm(t, S.clock) : bossPlay(t, S.clock);
@@ -1037,7 +1113,7 @@ export function createStandoff(name, onDone) {
       // One shot a rise (Nov 22, Adrian: holding J sometimes fired a burst): you have to drop back under the stop before the next. Without
       // it, J let go and pressed again inside the stay-up grace found you still fully up and fired at once, every flicker of the key.
       if (you.h < UP_MS) you.armed = true;
-      if (phase === 'play' && you.h >= RISE_MS && !you.spent && you.armed) {
+      if (live() && you.h >= RISE_MS && !you.spent && you.armed) {
         you.spent = true;
         you.armed = false;
         fireYou(y, b);
@@ -1056,9 +1132,6 @@ export function createStandoff(name, onDone) {
           fireBoss(b, [PV[0] + Math.sin(ga) * CUT_R, PV[1] + Math.cos(ga) * CUT_R], 'film');
           round.at = T.SNAP - round.len / round.v;
         }
-        // His rounds into your stop while you talk.
-        const m = stopTop();
-        BAR.forEach((f, i) => cue(`bar${i}`, f, () => ((round = null), fireBoss(b, barAt(i, m), 'bar'))));
       }
       if (round) {
         const [, , done] = roundAt(round, t);
@@ -1084,9 +1157,9 @@ export function createStandoff(name, onDone) {
       const ending = phase === 'final' && S.t - st.finalAt > FINAL_MS;
       if (phase === 'down') cue(`stay${st.downAt}`, st.downAt + 700, () => (say(HURT_LINE), play('bodyfall')));
       if (phase === 'down' && S.t - st.downAt > DOWN_MS) {
-        phase = 'play';
-        reset();
-        promptUntil = S.t + 4500;
+        losses++;
+        if (losses % LESSON_EVERY) startPlay(false);
+        else startDemo(true);
       }
       // ---- Bits: embers and smoke off the brazier, cases, breath, prints ----
       ember -= fdt;
@@ -1245,12 +1318,15 @@ export function createStandoff(name, onDone) {
       const lockedAt = phase === 'intro' ? [[T.DOT, T.FIRE1, [y.x + (y.f < 0 ? 6 : -6), mix(-18, HEAD_AT[1], ease(span(t, T.DOT, T.GLINT)))]], [T.AIM2, T.FIRE2, null]] : [];
       let laser = null;
       for (const [a0, a1, at] of lockedAt) if (t > a0 && t < a1) laser = at ?? [PV[0] + Math.sin(swingA(t)) * CUT_R, PV[1] + Math.cos(swingA(t)) * CUT_R];
-      if (phase === 'play' && b && (boss.s === 'aim' || boss.s === 'lock') && boss.aim) laser = boss.aim;
-      if (phase === 'intro' && b?.laser) laser = b.laser;
+      let onHead = false;
+      if (live() && b && (boss.s === 'aim' || boss.s === 'lock') && boss.aim) {
+        laser = boss.aim;
+        onHead = boss.s === 'aim';
+      }
       if (laser && b?.gun) {
         const m = muzzleAt(b);
         // Dec 12 (Adrian): straight out of his barrel; the dot only where it meets what he's on.
-        const [ex, ey, hit] = laserRay(m, [Math.cos(b.aim) * Math.sign(b.f || 1), Math.sin(b.aim)], [[laser[0], laser[1], 12]]);
+        const [ex, ey, hit] = laserRay(m, [Math.cos(b.aim) * Math.sign(b.f || 1), Math.sin(b.aim)], onHead ? (you.r > 0.15 ? [[...headAt(), 6]] : []) : [[laser[0], laser[1], 12]]);
         line(g, 'rgba(255,60,50,.42)', 0.55, [m, [ex, ey]]);
         if (hit) {
           light(g, '255,70,60', ex, ey, 4, 0.9);
@@ -1282,7 +1358,7 @@ export function createStandoff(name, onDone) {
         line(g, 'rgba(255,240,200,.9)', 0.8, [lerpP(mine.from, mine.to, Math.max(0, k - 0.4)), lerpP(mine.from, mine.to, k)]);
       }
       if (y && t - you.firedAt < 90) {
-        const m = muzzleOf(y.x, y.y, -1, y.aim, y.reach, 9);
+        const m = muzzleOf(y.x, y.y, -1, y.aim, y.reach, 17);
         light(g, '255,230,170', m[0], m[1], 26, 1);
       }
       S.bits.draw(g);
@@ -1318,17 +1394,17 @@ export function createStandoff(name, onDone) {
       }
       S.subs(g, view, subs);
       for (const s of barks) if (S.t >= s.at && S.t < s.at + s.dur) subtitle(g, view, s.who, s.text, S.t - s.at, s.dur);
-      const hudA = phase === 'intro' ? 0 : phase === 'final' ? 1 - clamp01((S.t - st.finalAt) / 1200) : 1;
+      const hudA = phase === 'intro' || phase === 'demo' ? 0 : phase === 'final' ? 1 - clamp01((S.t - st.finalAt) / 1200) : 1;
       hud(g, view, hudA);
-      if (phase === 'play' && S.t < promptUntil && !(firstHit && S.t > promptUntil - 6000)) {
-        const a = Math.min(1, (promptUntil - S.t) / 400);
-        prompt(g, view, [['J', 'Hold: rise and fire'], ['J', 'Let go: take cover']], a);
-      }
+      tip(g, view, dt);
+      if (phase === 'demo' && demo.preview) explain(g, view);
+      if (phase === 'play' && st.yours && S.t - st.inAt < 1900) titleCard(g, view, (S.t - st.inAt) / 1900, 'FIRE AFTER THE BOSS', 'Your turn');
       if (ending) S.finish();
       return 'play';
     },
     // A skip lands on the fight (the part you play). In the fight only the dev name can skip; it ends the scene.
     skip() {
+      if (phase === 'demo') return startPlay(true);
       if (phase !== 'intro') return S.finish();
       // Not past the list (Adrian, Nov 22: it matters): a first skip stops at it.
       if (!read) {
@@ -1337,16 +1413,16 @@ export function createStandoff(name, onDone) {
         return;
       }
       S.t = T.PLAY;
-      round = null;
       quiet = S.t;
       Object.assign(piece, { on: false });
+      startPlay(true);
     },
     // The list is yours to close (no Skip over it).
-    playing: () => phase !== 'intro' || reading,
+    playing: () => (phase !== 'intro' && phase !== 'demo') || reading,
     pad: () => false,
     holdShoot: () => phase === 'play' || reading,
     // For the stub test: where he is in his round.
-    peek: () => ({ s: boss.s, round: !!round, phase, hearts: st.hearts, hits: st.hits, spent: you.spent }),
+    peek: () => ({ s: boss.s, round: !!round, phase, hearts: st.hearts, hits: st.hits, spent: you.spent, preview: phase === 'demo' && demo.preview }),
     close() {},
   };
 }

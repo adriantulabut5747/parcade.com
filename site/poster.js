@@ -429,7 +429,9 @@ export const posterTop = (hero, entry = POSTER[hero]) => entry?.top;
 // rifle's butt down by his front boot, leaning out, his near hand loose on the barrel like a staff, his weight on the back leg, the pistol
 // holstered. Every 7 s he glances back and forth, then rocks the rifle and his hand slides down it and back; he blinks on the body's own
 // clock. Numbers mine, unseen. `groundedState(ms)` is what changes, rounded so a caller redraws only when it moves.
-export const GROUNDED = { top: -57, left: -15, right: 31 };
+// Dec 14, Adrian: no rifle pose here any more; he stands as in a fight, the pistol in hand (the glance and rifle fidget went with it).
+// Measured ink box; mid is where the canvas centres him (his body, not the box, so the pistol doesn't push him left).
+export const GROUNDED = { top: -56, left: -19, right: 33, mid: 2 };
 const bump = (s, a, b, e) => {
   const k = Math.max(0, Math.min(1, (s - a) / e, (b - s) / e));
   return k * k * (3 - 2 * k);
@@ -439,33 +441,8 @@ export function groundedState(ms) {
   const look = bump(s, 1.4, 2.0, 0.15) - bump(s, 2.1, 2.9, 0.15) * 0.5;
   return { look: Math.round(look * 4) / 4, fid: Math.round(bump(s, 4.3, 5.7, 0.4) * 12) / 12, blink: ms % 3100 > 2970 };
 }
-export function drawGrounded(g, o, { look = 0, fid = 0, blink = false } = {}) {
-  // The rifle: its butt on the floor at bx, leaning out by `lean` from upright; the hand `at` along it from the butt.
-  const bx = 20.5;
-  const lean = 0.15 - fid * 0.06;
-  const a = -Math.PI / 2 + lean;
-  const dir = [Math.cos(a), Math.sin(a)];
-  const butt = [bx, -0.6];
-  // A size down from the fight's (Adrian: "too big"), the scope toward him.
-  const size = 0.8;
-  const origin = [butt[0] + 7 * size * dir[0], butt[1] + 7 * size * dir[1]];
-  const at = 20 - fid * 3.5;
-  const near = [origin[0] + at * dir[0], origin[1] + at * dir[1]];
-  const P = pose({
-    hx: 3.4,
-    hy: -O.hipH + 0.9,
-    lean: 0.09,
-    // Weight on the back leg, the front boot turned out by the rifle.
-    feet: [{ x: 9, y: 0, ang: -0.06, st: true }, { x: -4, y: 0, ang: 0.04, st: true }],
-    face: 'calm',
-    tilt: -look * 0.06,
-    look: -look,
-    hands: ['fist', 'grip'],
-    gunAt: [origin[0], origin[1], a, size],
-  });
-  slingSag(1);
-  drawHero(g, { f: 1, vx: 0, ground: true, preview: true, ...o, t: blink ? 3000 : 0, gun: SNIPER_GUN, pose: P, reach: [[-6, -14.5], near] });
-  slingSag();
+export function drawGrounded(g, o, { blink = false } = {}) {
+  drawHero(g, { f: 1, vx: 0, ground: true, preview: true, ...o, t: blink ? 3000 : 0 });
 }
 // o as drawHero takes it (hero, color, x, y, scale, t); false when the hero has no poster yet.
 export function drawPoster(g, o, entry = POSTER[o.hero]) {

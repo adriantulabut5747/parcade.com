@@ -1,6 +1,6 @@
 // Area 3's tally room, played (Adrian, Nov 22; the art is tally.js; winery.js drives it from the cellar you play). Adrian's: the two who
 // pushed the cart are in there and fight back; one round each and they fly into the cistern; the chest on the cart, its coins free; the
-// vault with the Crown Leather and the Bagman's Satchel; if Seddy lives (the last thing you did to him in Area 2: let him go, or never
+// vault with its 150 coins (its jacket and pack went with the old wardrobe, Dec 14; new ones to come, docs/clothes.md); if Seddy lives (the last thing you did to him in Area 2: let him go, or never
 // chose) he's up on the gallery and, once the guards are down, calls you up and opens it for you in about three seconds ("Hey, you. Up
 // here." / "I have something for you." / "You could have shot me at that window." / "I know how to unlock the vault." are his lines, and
 // something after it opens); if you shot him, you work the lock yourself: easy but long, 20 s to a minute (his pick: the tumblers, five
@@ -36,7 +36,7 @@ const SPOT_MS = 1100;
 const DRAW_MS = 1500;
 const AIM_MS = 420;
 const GAP_MS = [2200, 2900];
-// Yours (sim.js fireGun's height off the feet; heroes.js MUZZLE 27).
+// Yours, from the barrel held at the shoulder (sniper.js `AIM_HOLD`, Dec 14): 35 out, 29 up.
 const YOUR_V = 2400;
 // Adrian, Nov 28: a normal fight, no hearts and no one-shot. A round pushes as a pistol round does in a fight (sim.js push: the gun's
 // knock times KNOCK_MORE, a little lift; px per step), them and you; whoever goes into the cistern is out. The pistol's own rate.
@@ -140,8 +140,8 @@ export function createTallyRoom(opts) {
     game.shot();
     play('shot');
     opts.kick?.(0.06);
-    const x = me.x + me.f * 27;
-    bullets.push({ x, y: me.y - 18, ox: x, oy: me.y - 18, vx: me.f * YOUR_V, vy: 0, mine: true });
+    const x = me.x + me.f * 35;
+    bullets.push({ x, y: me.y - 29, ox: x, oy: me.y - 29, vx: me.f * YOUR_V, vy: 0, mine: true });
     // A shot near the arch and they know.
     if (mode === 'idle' && me.x < TALK_FROM) alert();
   }
@@ -190,10 +190,11 @@ export function createTallyRoom(opts) {
       if (m.aimAt >= 0 && rt - m.aimAt >= AIM_MS) {
         m.aimAt = -1;
         m.nextShot = rt + mix(GAP_MS[0], GAP_MS[1], Math.random());
-        const mx = m.x + m.f * 24;
-        const my = m.y - 27;
+        const mx = m.x + m.f * 31;
+        const my = m.y - 30;
         const a = Math.atan2(me.y - 20 - my, me.x - mx);
         bullets.push({ x: mx, y: my, ox: mx, oy: my, vx: Math.cos(a) * FOE_V, vy: Math.sin(a) * FOE_V, mine: false });
+        m.shotAt = rt;
         play('shot');
       }
     });
@@ -523,8 +524,8 @@ export function createTallyRoom(opts) {
     } else {
       // On you: the pistol coming up (from hanging at his side to level), walking or running to his spot.
       const aim = mix(1.1, aiming ? -0.02 : 0.05, ease(up));
-      mafiaBody(g, { ...o, ...(m.moving ? { walkD: m.walkD } : { pose: { ...stand(Math.sin(now / 700 + m.id)), face: 'menace' } }), aim }, 0, 0, false, MEN_LOOK, null, PISTOL, drawGun);
-      if (aiming) light(g, '255,230,170', 26, -27, 7, 0.4 + 0.3 * Math.sin(now / 40));
+      mafiaBody(g, { ...o, ...(m.moving ? { walkD: m.walkD } : { pose: { ...stand(Math.sin(now / 700 + m.id)), face: 'menace' } }), aim, shotAgo: rt - (m.shotAt ?? -1e9) }, 0, 0, false, MEN_LOOK, null, PISTOL, drawGun);
+      if (aiming) light(g, '255,230,170', 32, -30, 7, 0.4 + 0.3 * Math.sin(now / 40));
     }
     g.restore();
   }
@@ -618,7 +619,7 @@ export function createTallyRoom(opts) {
       g.beginPath();
       g.rect(LR.VAULT[0] - 120, LR.VAULT[1] - 200, 240, 200 + LR.GAL[2] + TB - LR.VAULT[1]);
       g.clip();
-      drawVault(g, now, { ...vault, items: { jacket: !vault.taken, pack: !vault.taken, coins: !vault.taken }, pins: lock.pins, set: lock.set });
+      drawVault(g, now, { ...vault, items: { coins: !vault.taken, jacket: !vault.taken, pack: !vault.taken }, pins: lock.pins, set: lock.set });
       g.restore();
       drawSeddy(g, now);
       opts.cart(g, LR.CART);

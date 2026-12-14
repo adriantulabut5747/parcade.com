@@ -2,6 +2,10 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 14, **the wardrobe started over** (docs/clothes.md: the slots, what's gone, the finds waiting). **His:** delete every piece but what he
+  wears now; six slots only, the last locked; the slot names (his pick of my three sets); the finds stay and get revamped pieces later;
+  the eyepiece never comes off. **Mine, unseen:** the piece names and lines, the two chests standing shut till then, the vault's bare hanger.
+
 - Dec 14, **PvP: The Bell Loft, Tether's map** (not a campaign area; noted here with the other maps). **His:** a new PvP map on Greenwood's
   floors, its theme and owner hero his to pick from my pitches (not a hero with a map, not Dusk or Euan), the boss arenas as the bar,
   nothing floating, 2.5D; he picked "Tether, The Bell Loft", then "Build it", then had me merge the PR myself. **Mine:** the burnt bell
@@ -112,6 +116,9 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   as dashed "Soon" cells with a "?" (not built: no face, no spoiler); unbeaten ones stay dark shapes. A fight a boss runs from gives no
   medal, so The Boss (3), William (17), Mae (21, 24) and Kalpe (23) aren't in it. Your own card hides the heart until you have one. A
   phone hides the title line and puts the medals first. Rated 8.5 after three rounds (the strip over the figure's head and the rank plate's empty middle hold it); unseen.
+- Dec 14: **Grounded dropped.** **His:** the Clothes display and the Lobby's you no longer hold the rifle; "just hold the pistol instead
+  similar to how he looks on fight". **Mine, unseen:** poster.js `drawGrounded` now draws the fight's standing body with its pistol and
+  the blink only (glance and rifle fidget gone); `GROUNDED.right` 31 → 36 for the aimed pistol.
 - Dec 12, last, later: **you on the card, "Grounded".** **His:** "gun is cropped, maybe we should do a good pose for here, and an idle
   one ... holds the sniper rifle"; his picks: Grounded (of Grounded / Shouldered / Port arms), idle Blink + glance and Rifle fidget (not
   breathing), card and Lobby, always Parker's rifle. **Mine, unseen:** poster.js `drawGrounded` / `groundedState`: the rifle's butt by
@@ -572,6 +579,29 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
 - **Dec 7: the vents' and the lift's light.** **His:** the vent scene and the lift a little darker, and things should cast light; /rate it. **Mine, unseen by him:** vent.js `ductLightMap`/`ductLit` (baked once, multiplied over the duct and you: dark sheet, light only from the War Room's mouth, the shaft over the fan, the slats, the shaft at the far end, and two new floor registers into unseen rooms below, hotel.js `DUCT.regs` 640 and 1340); `shaftLit` (a light map at a sixth of the screen, rebuilt each frame through the camera since the car moves, one reused canvas: dark brick, a warm pool at each landing's door slit, the car's lamp filling the car and leaking round it, the kitchen and hall through their doors, a muzzle flash lighting the doorway, the second duct lit from its grille end and a little from the shaft behind; the lamp tube drawn again on top) in the drop, the lift film, the rip and the second duct, fading to white before the winery stair so the hand-off to winery.js is untouched (luma steps at rip → duct2 under 4). The sitting room's map now starts under the duct's near edge (it had left a step in that line). Rated 8 (texture 8, 3D 8.5, shape 8.5, joins 7.5, light 8.5, fits 9) after three rounds; what holds it under 9 was there before the light: the duct's walls are flat grey panels with evenly spaced seams, the brick wall meets the winery stair's brick on a straight line, the lobby hall's slice ends on a hard edge at the landing wall.
 
 - **Dec 6, night: Area 4's hand-offs, the rifle, the raid's and the tunnel's music.** **His:** after the cable house duel the camera follows the Boss off the lip, then the screen cut and blinked, lighter and glowy before, darker after: no cuts; the rifle's tip went into the ground as you pick it up; subtle simple music under the talk with the Boss; Parcademy's entry cold and scary, not high, quieter under their talk; a legendary sound on Parker's shot; proper transitions and outros; the tunnel the same; /rate it. **Found:** the ledge (lastcall.js `createLedge`) ended at the top of its frame, after `S.begin` had painted it black, so the landing dissolved out of a black frame (brightness 50 → 0 → back up, measured `browser-tests/luma-probe.mjs`); and the landing's camera started on its own framing (zoom 2.5) instead of the ledge's last. The rifle was lifted at 1.1 rad down while you were still crouched. **Mine:** the ledge finishes after drawing (no black frame); `carryCamera` (lastcall.js) starts the standoff's spring where the ledge's stopped, so the dissolve is one picture and the move up to you is one glide (measured 54 → 46 over 2 s, no jump); the rifle comes up from nearly flat (raid.js, 0.22 → 0.48 → 0.3); the duel → raid hand-off measured flat (38 → 38). Music, unheard: Embers, Already Here, Across the Gorge, The Old Line (audio.js; where each plays, docs/mix.md "Area 4, as built"); the tunnel's Lament now comes in at the mouth (it was from the first step, his Nov 22 call, changed by his "do the same on the tunnel"). Measured every song against the sniper shot (`browser-tests/song-meter.mjs`, docs/mix.md "Measuring"): Already Here was 11 dB too quiet and mostly a woodblock and hiss (fixed: a low tick, a rumble, a sub); Last Round (Area 3's fight) and Across the Gorge were louder than Big Juno (a song `trim` now, 0.7 and 0.75). Dev: `?campaign=1&lastcall=cover&fin=ms&hold=1` (the duel's last hit, ms on).
+- **Dec 14: Area 4's standoff taught** (Adrian: "lots of people get stuck here"). **His:** the talk after the landing ("Keep your head
+  down, kid." / "Then take your time.") and his volley at the stop gone; in its place, still a film, you show your head and take it back,
+  he shoots at it, twice; the third time he shoots, he has to reload, and you shoot him; then into the fight; after three losses (nine
+  hearts) a preview and how to beat him; the boss's health and the tip bar clearer; a tip like "fire after the boss". **Mine, unseen:**
+  the lesson runs on the fight's own rules with J pressed for you (standoff.js `autopilot`, phase 'demo'), slow motion on his shots, the
+  camera in on his bolt the third time; its hit counts (five to go), Skip lands on the fight; the words show only on the third peek;
+  the preview (`LESSON_EVERY` 3 losses) one slower peek with "How to beat the Boss" and a sentence per step; his health six red blocks
+  that flash cream as they go; "AIMING" / "RELOADING" (with the time left) over his head; the tip bar three numbered steps on the bottom
+  bar, "1 J Tap: show your head", "2 He shoots: stay down", "3 J He reloads: hold to fire", the one to do now lit cream, a red line
+  running out on step 3 (a phone shows only the step now and marks the fire button "Tap" / "Hold"); "Your turn" ("FIRE AFTER THE BOSS")
+  as the fight starts. A tap always shows your head now (`PEEK_MS` 120): measured, a tap under 100 ms stopped short of where he can see
+  you, so he never fired and the bait looked broken.
+  **Later the same day (his):** "too childish": the tips gone (the three steps, AIMING / RELOADING over his head; "Your turn" and the
+  three-loss preview kept); the health bar "doesn't fit the game, analyze other areas": now the fight HUD's own plates drawn on the film
+  (ink.css Stage 1's numbers: the spine "Area 4", your plate and his, team bar, name, hearts, the count big; his six hearts are the six
+  hits); the laser "should get passed thru": waiting, it skims just over your stop and on with no dot, and the dot shows only on your
+  head as it comes up. **Found (mine):** he aimed with his shoulder while the laser leaves the barrel 9 over (`GUN_UP`), so it ran a head
+  over the stop; and locked on, it went for your chest behind the stop and cut through it: now his barrel goes on the mark, and the lock
+  and the shot on your head. /rate (stills against ink.css): plates 9, laser 9; the phone's plates and the preview's words not shot.
+  **Dec 15 (his):** no health on the top bar; a tip "hold to fire and unhold to back", brief and clear. His picks: health "Under each of
+  you" (bottom bar: his name over a thin red line in six under him, your name and hearts under you, no boxes; a phone's in the top corners)
+  and a longer warning (the glint `D.tell` 325, was 130: measured, a hold past 0.18 s was a hit, now past 0.35; holding on still loses).
+  **Mine:** the words "Hold to fire" / "Let go to take cover", up from the start of a try until you've hit him twice (`tip`).
 - **Dec 14: "He Runs", fourth pass** (Adrian: on the right side he shouldn't jump onto the chandelier beam, just run to his door; "For Parker." out). **His:** no beam from the right (drain's) lip, the left keeps it (his pick of my ask); the line "That's all you had?" (his pick of my four: "Tired now?" his, "Get up.", "Nowhere left to run."). **Mine, unseen:** from the right lip one dash off his knee straight into the door (lastcall.js `escapePath`, `up = side < 0`); the door bursts as he reaches it, not before; you keep firing ~0.5 s after him, the rounds on the jamb; the camera stays low on the floor for it (no pull up to the beam).
 - **Dec 13: "He Runs", third pass** (Adrian: him walking past you unseen was weird; you fire too slowly; "when lights go out, boss
   jumps double and lands on the" beam "and just dashes, quick, no walking"; you vanished at the end without going in the door; make it look
@@ -2151,6 +2181,9 @@ Adrian's asks: the roof's tooltips gone, one guide "Place the explosives" (climb
 dash (`stepped` quiet 650 ms after `dashAt`); the prompts in the Ink look (film.js `prompt`, so every film's prompt plaque changed: the
 `#prompt.box` panel); the floating snow off the roof's left end (factory.js `deckBand`'s marks clipped to the deck). "Get clear of the
 glass" with one A D cap, the 650 ms and the panel's numbers mine.
+
+**Dec 15 (Adrian):** the roof's prompts back, three of them: J "Plant the explosives" only by the glass, then "Move back from the glass",
+then J "Detonate". Mine, unseen: the exact words, and the middle one showing the one key that takes you away from the glass (A or D).
 
 **Dec 13 (Adrian):** every key prompt off the roof (place, get clear, detonate, the J cap; only the gold chevron left) and off Area 4's
 chase (chase.js `tipFor` gone). Touch: the chase and the winery now show the dash key (`pad` 'game'). Mine: the wall climb before the roof
@@ -7758,7 +7791,7 @@ Shade's bomb wrapped in a pale shroud cloth with a candle-lit fuse (the round ca
 navy wave (the navy pot hid the ink); Mae's black wagasa with its red ring (my first red umbrella was wrong); the runes' Heavy Round
 mark now a round on its side, struck, and Final Stand a planted flag (the old marks read as a download arrow and a grave's cross;
 runes.js GLYPHS changed to match, so the world stones and the chest's plate show them too). Rated 9 by the /rate rule (every icon
-8.5 or more): weakest the Ink Well's wave and Ken's net at 24 px. Clothes keep their tiles (heroes.js `clothesIcon`: you wearing the piece, cropped), already the heroes' own ink.
+8.5 or more): weakest the Ink Well's wave and Ken's net at 24 px. Clothes kept their tiles then; since Dec 14 (Adrian: "it should look like an object", then of my Ink Stamp versions "looks so ai", too grey, "snipers appearance is black") each piece is a lit render of what he really wears, `site/clothes`, baked by `tools/clothes/bake.py` off sniper.js's shapes and colours (knit, folds, weave; method and details mine, he hasn't judged them).
 
 
 ## Kalpe detail pass (Dec 10)
@@ -8554,3 +8587,21 @@ Adrian's brother's phone showed the UI "white": every ink edge and text outline 
 
 - **His:** on a phone or tablet a film's ask (Area 1's dash on the climb, Emman, Rods, William, all the rest) marks the real button where it sits, its size going up and down, instead of a drawn key with a word.
 - **Mine, unseen:** the ring that fills with the time goes round that button, red on a miss; a small "Hold" over the ones you hold, "3/12" over the fast taps; the swell stops while it's pressed; up and jump asks mark Jump; other prompts keep only what the press does ("Open the chest"); doors, chests, levers and lessons swell their button too. The hook stays outlined, not swelling (it's in reach of something most of a road), what only lets go of a thing (trolley, crane) keeps its words, and Area 2's Kill / Spare is still a tap on that half of the screen.
+
+## Loadout, Clothes and Runes, compact (Dec 14)
+
+- **His:** the three modals on phones and tablets had a tall empty top bar and looked cheap: compress a lot, body included, drop what's useless, rework all three. Clothes is the only one that shows your character, reusing the player card's. Runes get a live display like the gear's.
+- **Mine, unseen:** the two gear slots sit in the top bar on touch; all 22 pieces fit without a scroll; the live floor now shows on phones too; "From Big Juno, Area 1" gone; a tap only shows a thing, one key under it does the rest (Equip, Swap, Carry, Take off), a PC keeps J and click; every rune plays on two floors at once, Without and With it; Clothes is you on a plinth and six cards, no parts to open (the tiles' object icons are the clothes session's, inkicons.js `CLOTH_ICONS`). The PC got the same Clothes and Runes. A locked rune keeps its floor shut.
+- **Rated (mine):** Loadout 8.5, Runes 8, Clothes 8.5 (7 before the object icons). Left: there is nothing to choose until there's a second piece in a slot.
+
+## Area 2 vault's clothes and the Clothes screen (Dec 14-15)
+
+- **His:** new clothes in the vault that suit the black cap and face cloth; the long coat and the low satchel rejected, a pack always sits on the upper back; the Clothes screen as six slots side by side, new pieces below the first, a simpler equip.
+- **Mine, unseen by him:** the Storm Shell (in the vault until he picks) with the Breach Rig and the Ridge Bomber as options, the Courier's Pack, names and lines, the tick on what's worn. Details in docs/clothes.md.
+
+## Airdrops, crate guns and power-ups (Dec 14-15)
+
+- **His:** the parachute drop kept and improved; each thing has its own claim moment, look on the body and icon; more guns, the Crescent among them, with variations of the rifle, shotgun (the first one stays the strongest) and machine gun, each with its own numbers; the laser goes through everything in line and hits wide, like the rifle's round in the campaign; Borrowed gear (a random gear over L, used before L comes back, gone after 20 s unused, L's own wait running on underneath); Adrenaline; the four cooldown drops merged into one; drops every 15-20 s, everywhere but Area 3.
+- **Mine, unseen and unheard by him:** every look, number, icon and sound; picked up on touch, no button (he left that question open); which ideas he meant by "add all" (what he named, the rest only pitched); the Giant baked sharp; Rocket and Heavy boots drawn on everyone's own feet (sniper.js `wornBoots`); the crate icons with a ring in the fight HUD; sparks as streaks, dust as low tufts and the new blast (every `blast` but Santa's gift), which touch the whole game.
+- **/rate, three rounds:** 8 on average, 7 to 8.5, none at 9. Lowest: Low gravity (nothing on the body), Pump gun (the hand doesn't work the pump), Belt gun (still belt). All scores and reasons: https://claude.ai/artifact/4s3BeKSmM1ccoCS7fiy3eF (the page is site/dropsheet.html).
+- **Before this goes live:** `ITEMS` and `GUNS` in sim.js changed order and length, so the Worker and the page must go up together, or online crates show the wrong thing.

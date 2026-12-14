@@ -248,6 +248,14 @@ export const LASER = 7;
 export const ARC = 8;
 export const SHURIKEN = 9;
 export const SNUFF = 10;
+// Dec 14 (Adrian: "more rifle looks, add 2 shotguns, the current one is the strongest... same with the machine gun"; Crescent his). Every number mine.
+export const CARBINE = 11;
+export const BATTLE = 12;
+export const SAWNOFF = 13;
+export const PUMP = 14;
+export const DRUM = 15;
+export const BELT = 16;
+export const CRESCENT = 17;
 export const GUNS = [
   { name: 'Pistol', cool: 8, recoil: 1.5, speed: 18, life: 40, knock: 21, ammo: 0, mag: 12, reload: secs(0.8) },
   // Nearly instant, at the same range as before (Adrian's call, PvP too). Only the speed changed, not the knockback.
@@ -264,20 +272,44 @@ export const GUNS = [
   { name: 'Shuriken', cool: 10, recoil: 1, speed: 20, life: 34, knock: 28, ammo: 3, hit: 26 },
   // Shade's candle-snuff bolt (Adrian picked it, Nov 13): only fired from hiding, never held. Slow and easy to see, hits harder than the sniper.
   { name: 'Snuff bolt', cool: 8, recoil: 1.5, speed: 11, life: 70, knock: 40, ammo: 0, hit: 8 },
+  // The rifle's two: a light quick one that shoves less, a slow heavy one that reaches far and shoves hard.
+  { name: 'Carbine', cool: 4, recoil: 0.9, speed: 24, life: 30, knock: 12, ammo: 36 },
+  { name: 'Battle rifle', cool: 9, recoil: 2.2, speed: 28, life: 42, knock: 24, ammo: 18 },
+  // The shotgun's two, both under it: short and wide, or three tight pellets that carry further.
+  { name: 'Sawn-off', cool: 12, recoil: 5, speed: 20, life: 7, knock: 11, ammo: 8, pellets: [-4.5, -2.2, 0, 2.2, 4.5], dmg: 0.4 },
+  { name: 'Pump gun', cool: 13, recoil: 4.5, speed: 21, life: 14, knock: 12, ammo: 12, pellets: [-1.4, 0, 1.4], dmg: 0.4 },
+  // The minigun's two: a drum-fed gun, quicker to shove, fewer rounds; a belt-fed one, slower, heavier, more rounds.
+  { name: 'Drum gun', cool: 3, recoil: 1, speed: 22, life: 28, knock: 9, ammo: 32, dmg: 0.6 },
+  { name: 'Belt gun', cool: 4, recoil: 1.4, speed: 24, life: 36, knock: 11, ammo: 45, dmg: 0.7 },
+  // A thrown blade that slows, turns and comes back (CRESCENT_PULL), through everyone, once each way.
+  { name: 'Crescent', cool: 22, recoil: 1, speed: 15, life: 90, knock: 24, ammo: 4, hit: 10 },
 ];
+export const CRESCENT_PULL = 0.42;
+// The laser (Dec 14, Adrian: "like the sniper rifle, penetrates all, like a real laser, its aoe"): through every wall and screen, and
+// anyone whose body is within GUN_BEAM_HALF of its line.
+export const GUN_BEAM_HALF = 14;
 
 // What falls from the sky. Bigger weight = more common.
+// Dec 14: a family's weight shared by its kinds; the three cooldown cuts and the refresh one item (Adrian: "ok"), not rare any more.
 export const ITEMS = [
-  { id: 'rifle', name: 'Rifle', w: 10, gun: RIFLE },
-  { id: 'shotgun', name: 'Shotgun', w: 10, gun: SHOTGUN },
+  { id: 'rifle', name: 'Rifle', w: 4, gun: RIFLE },
+  { id: 'carbine', name: 'Carbine', w: 3, gun: CARBINE },
+  { id: 'battle', name: 'Battle rifle', w: 3, gun: BATTLE },
+  { id: 'shotgun', name: 'Shotgun', w: 4, gun: SHOTGUN },
+  { id: 'sawnoff', name: 'Sawn-off', w: 3, gun: SAWNOFF },
+  { id: 'pump', name: 'Pump gun', w: 3, gun: PUMP },
   { id: 'rocket', name: 'Rocket launcher', w: 6, gun: ROCKET },
-  { id: 'minigun', name: 'Minigun', w: 7, gun: MINIGUN },
+  { id: 'minigun', name: 'Minigun', w: 3, gun: MINIGUN },
+  { id: 'drum', name: 'Drum gun', w: 2, gun: DRUM },
+  { id: 'belt', name: 'Belt gun', w: 2, gun: BELT },
   { id: 'flame', name: 'Flamethrower', w: 7, gun: FLAME },
   { id: 'laser', name: 'Laser', w: 6, gun: LASER },
-  { id: 'cd3', name: 'Cooldown -3 s', w: 10, cut: secs(3) },
-  { id: 'cd5', name: 'Cooldown -5 s', w: 7, cut: secs(5) },
-  { id: 'cd10', name: 'Cooldown -10 s', w: 4, cut: secs(10) },
-  { id: 'refresh', name: 'Skill refreshed', w: 2, rare: true },
+  { id: 'crescent', name: 'Crescent', w: 5, gun: CRESCENT },
+  { id: 'refresh', name: 'Skills refreshed', w: 6 },
+  // Dec 14, Adrian's: a random gear over your L until you use it (BORROW_STEPS, or it's gone); your L's own wait runs on under it.
+  { id: 'borrow', name: 'Borrowed gear', w: 6 },
+  // Dec 14, Adrian's: no wait on the dash for ADREN_STEPS.
+  { id: 'adren', name: 'Adrenaline', w: 6 },
   { id: 'shield', name: 'Shield', w: 8 },
   { id: 'heavy', name: 'Heavy boots', w: 6 },
   { id: 'life', name: 'Extra life', w: 1.5, rare: true },
@@ -295,15 +327,18 @@ const GOLDEN_STEPS = secs(10);
 const GIANT_STEPS = secs(8);
 const LOWG_STEPS = secs(8);
 const METEOR_STEPS = secs(6);
+export const BORROW_STEPS = secs(20);
+export const ADREN_STEPS = secs(6);
 // Meteors stay an endgame surprise: a long round, with someone down to their last life.
 const ENDGAME_AFTER = secs(60);
 
 const FIRST_DROP = secs(8);
 export const DROP_MIN = secs(15);
-const DROP_SPREAD = secs(6);
+// 15 to 20 s apart (Adrian, Dec 14).
+const DROP_SPREAD = secs(5);
 const MAX_CRATES = 2;
 const CRATE_FALL = 1.4;
-const CRATE_STAY = secs(8);
+export const CRATE_STAY = secs(8);
 
 // What movePlayer did this step, as bits, so the server can spawn things and announce them.
 // The gun that fired sits above GUN_SHIFT.
@@ -934,6 +969,32 @@ const GUARD_AGAIN = 15;
 export const GUARD_SLAM = 60;
 export const GLANCE_K = 0.6;
 export const GUARD_PACE = 0.7;
+// Dec 14 nerf (Adrian: "make it 6, six shots, 4 is damaged, 2 is broken, and 0 is gone"; "his shield is only works where he is facing,
+// not all around, casting skills in front of him still immunes it"): the guard covers his front only, and GUARD_SHOTS rounds into its
+// face break it. `gk` counts the shots it has taken since it went up, weighted like the mech's armour (a pistol round 1, a pellet 0.4, a
+// flame lick 0.1, a beam 1). At GUARD_CRACKED left it shows damaged, at GUARD_BROKEN left broken, at none it shatters and drops. Mine,
+// unseen: the timer still ends it as before, skills cast into its face are stopped and cost it nothing, and a broken shield stays off
+// his back until the skill is ready again.
+export const GUARD_SHOTS = 6;
+export const GUARD_CRACKED = 4;
+export const GUARD_BROKEN = 2;
+export const guardLeft = (p) => Math.max(0, GUARD_SHOTS - (p.gk || 0));
+// 0 whole, 1 damaged, 2 about to go.
+export const guardStage = (p) => (guardLeft(p) <= GUARD_BROKEN + 1e-9 ? 2 : guardLeft(p) <= GUARD_CRACKED + 1e-9 ? 1 : 0);
+// Whether something coming in moving along dir (its own direction of travel) meets the guard's face.
+export const guardFaces = (p, dir) => p.gd > 0 && dir === -p.f;
+// A round into its face wears it: a crack when it gets worse, and at none left it shatters.
+function wearGuard(s, p, n) {
+  if (!(p.gd > 0)) return;
+  const was = guardStage(p);
+  p.gk = Math.min(GUARD_SHOTS, (p.gk || 0) + n);
+  const at = { id: p.id, x: p.x + p.f * 26, y: p.y - bodySize(p).h / 2, f: p.f };
+  if (guardLeft(p) <= 1e-9) {
+    p.gk = GUARD_SHOTS;
+    p.gd = 0;
+    s.fx.push({ k: 'guardbreak', ...at });
+  } else if (guardStage(p) !== was) s.fx.push({ k: 'guardcrack', ...at, st: guardStage(p) });
+}
 const BLOCK_FX_GAP = 6;
 const CLONE_THINK = 12;
 const CLONE_FIRE = 18;
@@ -981,7 +1042,7 @@ export const END_HOLD = secs(7);
 export const OUT_MARGIN = 160;
 
 // Everything that counts down on its own. n and st have their own rules below.
-const TIMERS = ['bi', 'cd', 'cd2', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'ls', 'lu', 'dr', 'ub', 'fk', 'vr'];
+const TIMERS = ['bi', 'cd', 'cd2', 'bgc', 'bgt', 'adr', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'ls', 'lu', 'dr', 'ub', 'fk', 'vr'];
 
 // The body walls and floors see, and everything that touches you that isn't gunfire.
 export function bodySize(p) {
@@ -1024,6 +1085,19 @@ function stopAt(s, x, y, r = 6) {
 export const gearOf = (p, slot) => (slot ? p.h2 : (p.h1 ?? p.hero));
 export const hasGear = (p, kind) => gearOf(p, 0) === kind || p.h2 === kind;
 const coolOf = (p, kind) => (gearOf(p, 0) !== kind && p.h2 === kind ? 'cd2' : 'cd');
+// Borrowed gear (Dec 14): `bgw` 1 held, 2 used; `bgo` your own L, `bgc` its wait running on underneath, `bgt` time left to use it.
+export function borrowGear(p, kind = null) {
+  if (!p.bgw) Object.assign(p, { bgo: p.h2 ?? null, bgc: p.cd2 ?? 0 });
+  const own = gearOf(p, 0);
+  const pool = [...Array(HERO_COUNT).keys()].filter((k) => k !== own && k !== p.bgo && k !== p.h2);
+  const pick = kind ?? pool[Math.floor(Math.random() * pool.length)];
+  Object.assign(p, { h2: pick, cd2: 0, bgw: 1, bgt: BORROW_STEPS });
+}
+// The borrowed gears with a second press: the log, the bike, the mark, the umbrella. Yours comes back once that's over.
+const SECOND = { [NINJA]: 'st', [CASSIO]: 'bk', [DEXTAR]: 'mr', [MAE]: 'ub' };
+export function giveBack(p) {
+  Object.assign(p, { h2: p.bgo, cd2: p.bgc ?? 0, bgw: 0, bgt: 0, bgo: null, bgc: 0 });
+}
 // Gear for L when nobody chose: any hero but your own.
 export const randomGear = (hero) => (hero + 1 + Math.floor(Math.random() * (HERO_COUNT - 1))) % HERO_COUNT;
 const validGear = (hero, h2) => (Number.isInteger(h2) && h2 >= 0 && h2 < HERO_COUNT && h2 !== hero ? h2 : null);
@@ -1033,6 +1107,7 @@ export const SPAWN_Y = 100;
 export function spawn(p) {
   // Losing a decoy with a life still starts its cooldown.
   if (p.st > 0) p[coolOf(p, NINJA)] = skillCd(p, NINJA);
+  if (p.bgw) giveBack(p);
   Object.assign(p, {
     x: SPAWN_X[p.id],
     y: SPAWN_Y,
@@ -1053,6 +1128,7 @@ export function spawn(p) {
     ds: 0,
     dc: 0,
     gd: 0,
+    gk: 0,
     tr: 0,
     hk: 0,
     ck: 0,
@@ -1106,7 +1182,10 @@ export function newGame() {
 export function startPick(s) {
   Object.assign(s, { pick: PICK_STEPS, over: 0, win: null });
   clearWorld(s);
-  for (const p of s.players) p.ready = false;
+  for (const p of s.players) {
+    p.ready = false;
+    if (p.bgw) giveBack(p);
+  }
 }
 
 export function startRound(s) {
@@ -1169,6 +1248,7 @@ export function setHero(s, id, hero, h2) {
   const p = s.players.find((pl) => pl.id === id);
   if (!p || !Number.isInteger(hero) || hero < 0 || hero >= HERO_COUNT) return;
   const gear = validGear(hero, h2) ?? randomGear(hero);
+  if (p.bgw) giveBack(p);
   if (s.pick > 0) {
     p.hero = hero;
     p.h2 = gear;
@@ -1266,6 +1346,7 @@ function useSkill(p, slot) {
   if (kind === DUSK) return DID.WAVE;
   if (kind === AQUILLES) {
     p.gd = tuneSteps(p, AQUILLES, 'time');
+    p.gk = 0;
     return DID.GUARD;
   }
   if (kind === ILLUSIONIST) return DID.CLONES;
@@ -1426,6 +1507,8 @@ export function movePlayer(p, keys, walls = [], falls = []) {
   }
   // Mae's speed only starts once the spin is over, so she gets all of it.
   if (p.sw > 0 && --p.sw === 0) p.sp = RUSH_STEPS;
+  // Borrowed gear: unused when its time is up, or used and its second press (log, bike, mark, umbrella) over: your own L back.
+  if (p.bgw && !(p.bgw === 2 ? p[SECOND[p.h2]] > 0 : p.bgt > 0)) giveBack(p);
 
   const wanted = (keys & KEY.RIGHT ? 1 : 0) - (keys & KEY.LEFT ? 1 : 0);
   const towing = p.ct > 0;
@@ -1443,7 +1526,11 @@ export function movePlayer(p, keys, walls = [], falls = []) {
   if (!stunned && !p.mech && !towing) {
     if (keys & KEY.SKILL && !(p.b & KEY.SKILL)) did |= useSkill(p, 0);
     // Two casts can't share one step (one `cs`), so an L press on the very step K cast is dropped.
-    if (keys & KEY.SKILL2 && !(p.b & KEY.SKILL2) && !(did & DID.CAST)) did |= useSkill(p, 1);
+    if (keys & KEY.SKILL2 && !(p.b & KEY.SKILL2) && !(did & DID.CAST)) {
+      const used = useSkill(p, 1);
+      if (used && p.bgw === 1) p.bgw = 2;
+      did |= used;
+    }
   }
 
   const netted = p.n > 0 || p.jw > 0 || stunned;
@@ -1456,7 +1543,7 @@ export function movePlayer(p, keys, walls = [], falls = []) {
   if (!netted && !p.mech && !towing && keys & KEY.DASH && !(p.b & KEY.DASH) && p.dc === 0) {
     p.ds = DASH_STEPS;
     p.i = Math.max(p.i, DASH_STEPS);
-    p.dc = p.rn === 'stand' && p.lives === 1 ? Math.round(DASH_CD / STAND_DASH) : DASH_CD;
+    p.dc = p.adr > 0 ? DASH_STEPS + 1 : p.rn === 'stand' && p.lives === 1 ? Math.round(DASH_CD / STAND_DASH) : DASH_CD;
     if (p.rn === 'quickdraw') {
       p.pm = GUNS[PISTOL].mag;
       p.pr = 0;
@@ -1544,11 +1631,12 @@ function trigger(p, keys, stunned) {
   return did;
 }
 
-// A raised guard or a crate shield stops whatever was coming. Returns true if one did.
+// A raised guard (only what comes at its face, Dec 14) or a crate shield stops whatever was coming. dir: the way it travels, 0 for
+// nowhere in particular (it never meets the guard's face). Returns true if one did.
 function blocked(s, p, dir) {
   // gd: on the Bronze Guard's bronze, not a crate's bubble (fx.js draws them apart).
   const say = (gd) => s.fx.push({ k: 'block', id: p.id, x: p.x, y: p.y - bodySize(p).h / 2, f: dir || 1, ...(gd && { gd: 1 }) });
-  if (p.gd > 0) {
+  if (guardFaces(p, dir)) {
     // A minigun mustn't turn the guard into 15 shouts a second.
     if (s.tick - p.lb > BLOCK_FX_GAP) {
       p.lb = s.tick;
@@ -1656,8 +1744,25 @@ function fireGun(s, p, fired) {
   // Heavy Round: the round that just emptied the magazine.
   const last = p.rn === 'heavy' && gun === PISTOL && p.pm === 0;
   const knock = base * (p.gb > 0 ? 2 : 1) * (p.gi > 0 ? 1.5 : 1) * (last ? HEAVY_ROUND : 1);
+  if (gun === LASER) {
+    // Through everything (Dec 14): every wall and screen in line takes a shot's worth, and anyone within GUN_BEAM_HALF of the line is thrown.
+    const ahead = (x) => (x - p.x) * p.f;
+    for (const w of s.walls) if (w.hp !== undefined && w.o !== p.id && ahead(w.x) > 0 && y > w.y - wallH(w) - GUN_BEAM_HALF && y < w.y + GUN_BEAM_HALF) w.hp--;
+    for (const c of s.screens) if (c.hp > 0 && ahead(c.x) > 0 && y > c.y - SCREEN_H - GUN_BEAM_HALF && y < c.y + GUN_BEAM_HALF) c.hp--;
+    s.fx.push({ k: 'shot', id: p.id, x: p.x, y, f: p.f, g: gun });
+    for (const o of hittable(s)) {
+      if (o.id === p.id || o.i > 0 || ahead(o.x) <= 0 || !(y + GUN_BEAM_HALF > o.y - hitH(o) && y - GUN_BEAM_HALF < o.y)) continue;
+      const face = guardFaces(o, p.f);
+      if (push(s, o, p.f * knock, KNOCK_UP, p.id)) s.fx.push({ k: 'hit', id: o.id, x: o.x, y, f: p.f, g: gun });
+      if (face) wearGuard(s, o, 1);
+    }
+    for (const c of [...s.clones]) if (c.o !== p.id && ahead(c.x) > 0 && y + GUN_BEAM_HALF > c.y - HIT_H && y - GUN_BEAM_HALF < c.y) popClone(s, c);
+    for (const d of s.dogs) if (d.o !== p.id && ahead(d.x) > 0 && y + GUN_BEAM_HALF > d.y - DOG_H && y - GUN_BEAM_HALF < d.y) d.hp--;
+    for (const u of s.turrets) if (u.o !== p.id && ahead(u.x) > 0 && y + GUN_BEAM_HALF > u.y - TURRET_H && y - GUN_BEAM_HALF < u.y) u.hp--;
+    return;
+  }
   if (g.beam) {
-    // The beam stops dead at the first wall or screen in line.
+    // The arc stops dead at the first wall or screen in line.
     const ahead = (x) => (x - p.x) * p.f;
     const stop = [...s.walls.filter((w) => y > w.y - wallH(w) && y < w.y), ...s.screens.filter((c) => c.hp > 0 && y > c.y - SCREEN_H && y < c.y)].filter((w) => ahead(w.x) > 0).sort((m, n) => ahead(m.x) - ahead(n.x))[0];
     const reach = stop ? ahead(stop.x) : Infinity;
@@ -1666,7 +1771,9 @@ function fireGun(s, p, fired) {
     s.fx.push({ k: 'shot', id: p.id, x: p.x, y, f: p.f, g: gun, to: stop?.x });
     for (const o of hittable(s)) {
       if (o.id === p.id || o.i > 0 || !inBeam(o.x) || !inLine(o, y)) continue;
+      const face = guardFaces(o, p.f);
       if (push(s, o, p.f * knock, KNOCK_UP, p.id)) s.fx.push({ k: 'hit', id: o.id, x: o.x, y, f: p.f });
+      if (face) wearGuard(s, o, 1);
     }
     for (const c of [...s.clones]) if (c.o !== p.id && inBeam(c.x) && y > c.y - HIT_H && y < c.y) popClone(s, c);
     for (const d of s.dogs) if (d.o !== p.id && inBeam(d.x) && y > d.y - DOG_H && y < d.y) d.hp--;
@@ -1858,6 +1965,7 @@ function act(s, p, did, fromX, fromY) {
       // Nobody to zip to: alone in a room, the press costs nothing.
       p.zp = 0;
       p[coolOf(p, TETHER)] = 0;
+      if (p.bgw === 2 && p.h2 === TETHER) p.bgw = 1;
     }
   }
   if (did & DID.VANISH) say('vanish');
@@ -1982,6 +2090,12 @@ function bulletStopped(s, b, lo, hi) {
 function moveBullets(s, playing) {
   s.bullets = s.bullets.filter((b) => {
     const from = b.x;
+    // The Crescent slows, turns and comes back; on the turn it can hit everyone again.
+    if (b.g === CRESCENT) {
+      const was = b.vx;
+      b.vx -= (b.d ??= Math.sign(b.vx)) * CRESCENT_PULL;
+      if (Math.sign(was) !== Math.sign(b.vx)) b.hits = [];
+    }
     b.x += b.vx;
     b.y += b.vy;
     b.t--;
@@ -2022,10 +2136,13 @@ function moveBullets(s, playing) {
           else if (b.g !== FLAME) s.fx.push({ k: 'handguard', id: p.id, x, y: b.y, f: Math.sign(b.vx) });
           return false;
         }
-        // Into the Bronze Guard's face: the round glances back the way it came, weaker, now his.
-        if (p.gd > 0 && Math.sign(b.vx) === -p.f && b.g !== ROCKET && b.g !== FLAME && !(s.pierce && b.g === SNIPER_GUN)) {
+        // Into the Bronze Guard's face: the round glances back the way it came, weaker, now his. Every round into it wears it (Dec 14).
+        const face = guardFaces(p, Math.sign(b.vx));
+        const wear = b.dmg ?? GUNS[b.g].dmg ?? 1;
+        if (face && b.g !== ROCKET && b.g !== FLAME && !(s.pierce && b.g === SNIPER_GUN)) {
           Object.assign(b, { vx: -b.vx, vy: -b.vy, k: b.k * GLANCE_K, o: p.id, x: p.x + p.f * reach, t: GUNS[b.g].life });
           s.fx.push({ k: 'glance', id: p.id, x: b.x, y: b.y, f: p.f });
+          wearGuard(s, p, wear);
           return true;
         }
         if (b.g === ROCKET) {
@@ -2036,8 +2153,11 @@ function moveBullets(s, playing) {
         } else if (push(s, p, Math.sign(b.vx) * b.k, KNOCK_UP, b.o)) {
           s.fx.push({ k: b.g === SNIPER_GUN || b.g === SHURIKEN || b.g === SNUFF ? 'hitbig' : 'hit', id: p.id, x: p.x, y: b.y, f: Math.sign(b.vx) });
         }
+        // A rocket, a lick of flame or the campaign's rifle round into the guard's face: stopped by it (in push), and it wears it too.
+        if (face) wearGuard(s, p, wear);
         // Nov 18 (Adrian): in the campaign (`s.pierce`) the rifle's round goes on through everyone in its way, each shoved in full.
-        if (s.pierce && b.g === SNIPER_GUN && !p.mech) {
+        // The Crescent too, everywhere, once each way.
+        if ((s.pierce && b.g === SNIPER_GUN && !p.mech) || b.g === CRESCENT) {
           (b.hits ??= []).push(p.id);
           continue;
         }
@@ -2125,7 +2245,7 @@ function moveTraps(s, playing) {
         s.fx.push({ k: 'trapcrush', id: p.id, x: t.x, y: t.y, f: p.f });
         return false;
       }
-      if (!blocked(s, p, 1)) {
+      if (!blocked(s, p, Math.sign(p.x - t.x))) {
         // Area 8 (Adrian, Nov 24): Emman's traps hold you 1.5 s at every difficulty, nothing after (`s.trapHold`, set by createFight).
         if (s.trapHold) Object.assign(p, { jw: s.trapHold, tr: s.trapHold });
         else if (s.players.find((o) => o.id === t.o)?.tough) Object.assign(p, { jw: TOUGH_TRAP_HOLD, ls: TOUGH_TRAP_SLOW });
@@ -2391,7 +2511,8 @@ function moveVacs(s, playing) {
     for (const c of [...s.clones]) if (c.o !== v.o && Math.hypot(c.x - v.x, c.y - v.y) < VAC_RADIUS) popClone(s, c);
     for (const p of playing) {
       // A dash is the way out. It's fast enough to beat the pull, so nothing else needs to be.
-      if (p.id === v.o || p.i > 0 || p.zp > 0 || p.gd > 0) continue;
+      // The guard (Dec 14: its face only) keeps it off too.
+      if (p.id === v.o || p.i > 0 || p.zp > 0 || guardFaces(p, Math.sign(p.x - v.x))) continue;
       const dx = v.x - p.x;
       const dy = v.y - p.y;
       const far = Math.hypot(dx, dy);
@@ -2399,7 +2520,7 @@ function moveVacs(s, playing) {
       if (!v.hit.includes(p.id)) {
         v.hit.push(p.id);
         // A crate shield gives up one hit to stay out of it, for good.
-        if (blocked(s, p, Math.sign(dx))) {
+        if (blocked(s, p, -Math.sign(dx))) {
           v.safe = [...(v.safe ?? []), p.id];
           continue;
         }
@@ -2784,7 +2905,7 @@ function moveSnares(s, playing) {
     if (r.t === SNARE_WARN) {
       s.fx.push({ k: 'snarespring', id: r.o, x: r.x, y: r.y, f: r.side });
       const p = playing.find((p) => p.id !== r.o && p.i === 0 && Math.abs(p.x - r.x) < SNARE_R && p.y > r.y - SNARE_JUMP && p.y <= r.y + 4 && !s.snares.some((o) => o.c === p.id));
-      if (p && !blocked(s, p, r.side)) {
+      if (p && !blocked(s, p, Math.sign(p.x - r.x) || r.side)) {
         r.c = p.id;
         Object.assign(p, { n: SNARE_HOLD, nf: SNARE_HOLD });
         s.fx.push({ k: 'snare', id: p.id, x: r.x, y: r.y - SNARE_LIFT - PH / 2, f: 1 });
@@ -3518,7 +3639,7 @@ function moveGills(s, playing) {
     }
     for (const p of playing) {
       if (p.id === n.o || p.i > 0 || Math.abs(p.x - n.x) >= GILL_W / 2 + PW / 2 || p.y <= n.top || p.y - PH >= n.bot) continue;
-      if (s.gills.some((o) => o.c === p.id) || s.snares.some((r) => r.c === p.id) || blocked(s, p, Math.sign(p.vx) || 1)) continue;
+      if (s.gills.some((o) => o.c === p.id) || s.snares.some((r) => r.c === p.id) || blocked(s, p, Math.sign(p.x - n.x) || -p.f)) continue;
       n.c = p.id;
       n.hy = Math.max(n.top + PH, Math.min(p.y, n.bot));
       Object.assign(p, { n: GILL_HOLD, nf: GILL_HOLD, x: n.x, y: n.hy, vx: 0, vy: 0, g: false });
@@ -4050,13 +4171,15 @@ function moveBrollies(s, playing) {
   });
 }
 
-// A raised guard knocks away anyone touching it, twice as hard as a pistol hit.
+// A raised guard knocks away anyone touching its face, twice as hard as a pistol hit.
 function guardTouch(s, playing) {
   for (const p of playing) {
     if (!(p.gd > 0)) continue;
     for (const o of playing) {
       if (o.id === p.id || o.i > 0 || o.ck > 0 || Math.abs(o.x - p.x) > GUARD_TOUCH || Math.abs(o.y - p.y) > PH) continue;
       const away = Math.sign(o.x - p.x) || p.f;
+      // Its face only (Dec 14): behind him, you can lean on him like anyone.
+      if (away !== p.f) continue;
       o.ck = GUARD_AGAIN;
       if (push(s, o, away * GUARD_KNOCK, KNOCK_UP, p.id)) s.fx.push({ k: 'hitbig', id: o.id, x: o.x, y: o.y - PH / 2, f: away });
     }
@@ -4124,8 +4247,9 @@ function crateSpot() {
 }
 
 // at: a spot picked earlier (Scavenger's `nc`).
+// fy: the floor it'll land on, for its shadow on the way down.
 export function dropCrate(s, item, at = crateSpot()) {
-  s.crates.push({ id: s.nextId++, i: item, x: at.x, y: -24, t: CRATE_STAY, g: false });
+  s.crates.push({ id: s.nextId++, i: item, x: at.x, y: -24, t: CRATE_STAY, g: false, fy: at.y });
 }
 
 export function applyItem(s, p, item) {
@@ -4135,11 +4259,14 @@ export function applyItem(s, p, item) {
     p.gun = it.gun;
     p.ammo = GUNS[it.gun].ammo;
     p.c = 0;
-  } else if (it.cut) {
-    p.cd = Math.max(0, p.cd - it.cut);
-    p.cd2 = Math.max(0, (p.cd2 ?? 0) - it.cut);
   } else if (it.id === 'refresh') {
     p.cd = p.cd2 = 0;
+    if (p.bgw) p.bgc = 0;
+  } else if (it.id === 'borrow') {
+    borrowGear(p);
+  } else if (it.id === 'adren') {
+    p.adr = ADREN_STEPS;
+    p.dc = 0;
   } else if (it.id === 'shield') {
     p.sh = SHIELD_HITS;
     p.shT = SHIELD_STEPS;
@@ -4163,7 +4290,7 @@ export function applyItem(s, p, item) {
   // Scavenger: what's in it lasts longer (a gun's rounds too).
   if (p.rn === 'scavenger') {
     if (it.gun !== undefined) p.ammo = Math.round(p.ammo * SCAV_MORE);
-    const k = { shield: 'shT', heavy: 'hv', boots: 'rb', golden: 'gb', giant: 'gi' }[it.id];
+    const k = { shield: 'shT', heavy: 'hv', boots: 'rb', golden: 'gb', giant: 'gi', borrow: 'bgt', adren: 'adr' }[it.id];
     if (k) p[k] = Math.round(p[k] * SCAV_MORE);
   }
 }
@@ -4186,6 +4313,7 @@ function moveCrates(s, playing) {
       if (floor) {
         c.y = floor.y;
         c.g = true;
+        s.fx.push({ k: 'dropland', x: c.x, y: c.y, i: c.i });
       }
     }
     const taker = playing.find((p) => !p.mech && overlaps(p, c.x, c.y - 14, 16));
@@ -4193,6 +4321,8 @@ function moveCrates(s, playing) {
       applyItem(s, taker, c.i);
       return false;
     }
+    // Left too long: it breaks up where it stands.
+    if (c.g && c.t <= 0) s.fx.push({ k: 'dropgone', x: c.x, y: c.y, i: c.i });
     return c.t > 0 && c.y < H + 30;
   });
 }
@@ -4737,7 +4867,10 @@ export function step(s, keysOf) {
     // Vesper (the event) is placed by her kit (vesper.js), and fires from it.
     if (p.vq) continue;
     const { x, y } = p;
+    const gd0 = p.gd;
     act(s, p, movePlayer(p, keysOf(p.id), s.walls, s.falls), x, y);
+    // The Bronze Guard's time ran out with shots left (Dec 14 revamp): it swings back onto his back, a glint and the strap (fx.js).
+    if (gd0 === 1 && !(p.gd > 0) && guardLeft(p) > 1e-9) s.fx.push({ k: 'guardoff', id: p.id, x: p.x - p.f * 8, y: p.y - bodySize(p).h * 0.55, f: p.f });
   }
   moveBullets(s, playing);
   moveNets(s, playing);

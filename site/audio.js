@@ -118,6 +118,11 @@ function noise(dur, vol = 0.1, cutoff = 1800, delay = 0, kind = 'lowpass', q = 0
   src.start(t, Math.random() * 0.8, dur);
 }
 
+// A struck bronze plate (Dec 14, the Bronze Guard's revamp): partials spread apart as a real plate's are, the low ones ringing longest.
+function plateHit(f0, dur, vol, delay = 0) {
+  for (const [m, k, d] of [[1, 1, 1], [1.58, 0.55, 0.7], [2.31, 0.38, 0.5], [3.12, 0.22, 0.34], [4.27, 0.12, 0.2]]) tone(f0 * m, f0 * m * 0.995, dur * d, 'sine', vol * k, delay);
+}
+
 // Noise through a band that slides from f0 to f1, swelling in and dying away: grinding and rushing air (Bourbon's shift, Dec 6).
 function bandSweep(dur, vol, f0, f1, delay = 0, q = 1) {
   const src = ac.createBufferSource();
@@ -195,14 +200,42 @@ const SOUNDS = {
     noise(0.018, 0.28, 5000, 0, 'bandpass', 1);
     tone(210, 110, 0.03, 'triangle', 0.17);
   },
-  // Huge low boom, then the pump: back and forward.
+  // Huge low boom (Dec 14: it's a double now, so no pump after it).
   shotgun: () => {
     noise(0.05, 0.7, 2100, 0, 'bandpass', 0.6);
     tone(135, 36, 0.28, 'sine', 0.75);
     noise(0.42, 0.32, 1100);
-    click(0.3);
-    click(0.4);
   },
+  // The crate guns (Dec 14, mine, unheard). Carbine: lighter and higher than the rifle. Battle rifle: a heavy crack and a long tail.
+  carbine: () => (noise(0.022, 0.42, 4600, 0, 'bandpass', 0.9), tone(320, 120, 0.045, 'triangle', 0.26), noise(0.07, 0.08, 2400)),
+  battle: () => (noise(0.05, 0.7, 2600, 0, 'bandpass', 0.6), tone(200, 48, 0.2, 'sine', 0.6), tone(900, 300, 0.03, 'square', 0.06), noise(0.32, 0.18, 900), noise(0.12, 0.05, 700, 0.18)),
+  // Drum gun: a dry quick rattle; belt gun: deeper, a thump under each with the belt's tick.
+  drumgun: () => (noise(0.022, 0.32, 3600, 0, 'bandpass', 1), tone(180, 80, 0.04, 'triangle', 0.22)),
+  beltgun: () => (noise(0.026, 0.36, 2800, 0, 'bandpass', 0.9), tone(140, 60, 0.06, 'sine', 0.35), click(0.03, 0.05)),
+  // Sawn-off: a flatter, louder blast; pump gun: its boom, then the pump worked back and forward.
+  sawnoff: () => (noise(0.07, 0.8, 1700, 0, 'bandpass', 0.5), tone(110, 32, 0.3, 'sine', 0.8), noise(0.3, 0.38, 900)),
+  pump: () => (noise(0.05, 0.62, 2300, 0, 'bandpass', 0.6), tone(150, 40, 0.24, 'sine', 0.65), noise(0.34, 0.26, 1200), click(0.26), noise(0.06, 0.12, 1800, 0.27, 'bandpass', 2), click(0.38), noise(0.05, 0.12, 1500, 0.38, 'bandpass', 2)),
+  // The Crescent leaving the hand: a ring of steel and air cut.
+  crescent: () => (bandSweep(0.32, 0.34, 900, 2600, 0, 3), tone(2400, 2600, 0.25, 'sine', 0.045), click(0, 0.14)),
+  // The airdrop (Dec 14): landing, breaking up, and each thing taken.
+  dropthud: () => (tone(110, 42, 0.3, 'sine', 0.6), noise(0.22, 0.4, 700), click(0.01, 0.15), noise(0.05, 0.12, 2200, 0.05, 'bandpass', 2)),
+  dropbreak: () => (noise(0.1, 0.5, 1600, 0, 'bandpass', 1.2), noise(0.06, 0.3, 2600, 0.07, 'bandpass', 2), tone(220, 90, 0.12, 'triangle', 0.2), noise(0.3, 0.2, 800, 0.05)),
+  pickcase: () => (click(0, 0.25), click(0.05, 0.25), noise(0.08, 0.14, 1400, 0.02, 'bandpass', 1.5)),
+  gunrack: () => (click(0, 0.2), noise(0.05, 0.1, 2000, 0, 'bandpass', 2), click(0.09, 0.24), tone(1200, 1600, 0.06, 'sine', 0.05, 0.1)),
+  pickshield: () => {
+    tone(520, 1040, 0.18, 'sine', 0.12);
+    tone(780, 1560, 0.18, 'sine', 0.06, 0.04);
+    for (let i = 0; i < 6; i++) click(i * 0.045, 0.07);
+  },
+  pickboots: () => (noise(0.35, 0.4, 900, 0, 'bandpass', 0.8), tone(80, 160, 0.3, 'sawtooth', 0.1)),
+  pickgolden: () => [1320, 1568, 1760, 2093, 2637].forEach((f, i) => (tone(f, f, 0.08, 'sine', 0.07, i * 0.05), click(i * 0.05, 0.05))),
+  pickgiant: () => [0, 0.14, 0.28].forEach((d, i) => (tone(90 - i * 15, 40, 0.16, 'sine', 0.2 + i * 0.04, d), noise(0.12, 0.14, 500, d))),
+  picklowg: () => (tone(400, 1200, 0.6, 'sine', 0.08), tone(600, 1800, 0.6, 'sine', 0.04, 0.1)),
+  picklife: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.12, i * 0.09)),
+  pickrefresh: () => (tone(700, 1400, 0.3, 'sine', 0.1), click(0.3, 0.12), tone(1400, 1400, 0.1, 'sine', 0.06, 0.3)),
+  pickheavy: () => (tone(95, 35, 0.35, 'sine', 0.7), noise(0.25, 0.4, 600), click(0, 0.2)),
+  pickborrow: () => (tone(300, 900, 0.25, 'triangle', 0.1), tone(900, 900, 0.15, 'sine', 0.06, 0.22), click(0.22, 0.12)),
+  pickadren: () => (tone(70, 45, 0.14, 'sine', 0.28), tone(70, 45, 0.14, 'sine', 0.22, 0.2), noise(0.06, 0.1, 400, 0, 'lowpass')),
   // A long crack that rolls away across the arena, then the bolt working.
   snipe: () => {
     noise(0.05, 0.85, 2600, 0, 'bandpass', 0.6);
@@ -218,10 +251,13 @@ const SOUNDS = {
     noise(0.45, 0.7, 650);
   },
   flame: () => noise(0.09, 0.5, 950, 0, 'bandpass', 0.6),
+  // Dec 14: a bright zap falling, a low thump under it, the air sizzling down after, a short hum. Mine, unheard.
   laser: () => {
-    tone(2600, 190, 0.17, 'sawtooth', 0.24);
-    tone(1300, 420, 0.22, 'sine', 0.3);
-    noise(0.04, 0.12, 6000, 0, 'highpass');
+    tone(3400, 900, 0.12, 'sine', 0.2);
+    tone(1700, 220, 0.2, 'sawtooth', 0.12);
+    tone(90, 50, 0.3, 'sine', 0.55);
+    bandSweep(0.4, 0.12, 5200, 1400, 0.02, 2);
+    swell(120, 0.5, 0.05, 'sawtooth', 0.05);
   },
   hit: () => (tone(190, 70, 0.1, 'triangle', 0.45), noise(0.06, 0.3, 1400)),
   // Shade's candle-snuff bolt: a breath that puts a flame out, and a low fall.
@@ -536,7 +572,7 @@ const SOUNDS = {
 };
 
 // A gun firing 30 times a second mustn't stack into a roar, so each sound has a minimum gap.
-const GAP = { loftbell: 0.5, loftsilk: 0.12, lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
+const GAP = { drumgun: 0.05, beltgun: 0.06, carbine: 0.05, gunrack: 0.2, dropthud: 0.1, loftbell: 0.5, loftsilk: 0.12, lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
 const lastPlayed = {};
 
 // The menu sounds share one gap: a press whose handler already played one (a gear equipped) doesn't get a second from the click.
@@ -1726,21 +1762,35 @@ Object.assign(SOUNDS, {
     noise(0.03, 0.18, 4200, 0, 'highpass');
   },
   // The Bronze Guard (Dec 12, mine): a round stopped on the bronze, a dull knock and a short low ring; the shield slammed down, a heavy
-  // thud into the floor, the bronze ringing over it, grit.
-  bronze: () => {
-    const f = pitch(1150, 1350);
-    tone(150, 70, 0.08, 'sine', 0.16);
-    tone(f, f * 0.97, 0.38, 'triangle', 0.05);
-    tone(f * 2.76, f * 2.7, 0.22, 'sine', 0.02);
-    noise(0.04, 0.12, 5200, 0, 'highpass');
+  // thud into the floor, the bronze ringing over it, grit. Revamp (Dec 14, Adrian: "revamp everything ... sfx"; mine, unheard): every
+  // bronze sound is a struck plate now (`plateHit`, partials apart like a real one, the low ones longest), not one tone.
+  // A round stopped on it: a knock, a tick, a short dull ring.
+  bronze: () => (tone(160, 70, 0.07, 'sine', 0.18), noise(0.025, 0.16, 3400, 0, 'bandpass', 1.2), plateHit(pitch(620, 700), 0.45, 0.045)),
+  // Slammed down: a heavy thud into the floor, the plate ringing long over it, grit kicked up.
+  shieldslam: () => (
+    tone(110, 40, 0.32, 'sine', 0.45),
+    noise(0.14, 0.36, 380, 0, 'lowpass'),
+    plateHit(420, 1.1, 0.05, 0.01),
+    noise(0.22, 0.07, 2400, 0.05, 'bandpass', 1.1)
+  ),
+  // It gives (Dec 14): a sharp crack, a dead short clank (the plate no longer rings), a tearing hiss.
+  guardcrack: () => (
+    noise(0.05, 0.34, 3000, 0, 'highpass'),
+    tone(150, 70, 0.12, 'sine', 0.22),
+    plateHit(pitch(540, 600), 0.22, 0.06),
+    noise(0.12, 0.12, 1800, 0.03, 'bandpass', 2.5)
+  ),
+  // It breaks: a snap, a low boom, the plate's last ring beating as it dies, then its pieces striking the floor one after another.
+  guardbreak: () => {
+    noise(0.06, 0.5, 3200, 0, 'highpass');
+    tone(130, 42, 0.4, 'sine', 0.45);
+    noise(0.3, 0.4, 1600, 0, 'bandpass', 0.8);
+    plateHit(480, 0.5, 0.05, 0.01);
+    tone(497, 470, 0.45, 'sine', 0.03, 0.01);
+    [0.32, 0.37, 0.45, 0.52, 0.61, 0.72].forEach((d, i) => (plateHit(pitch(1300, 2400), 0.14, 0.02 - i * 0.002, d), noise(0.015, 0.05, 4000, d, 'highpass')));
   },
-  shieldslam: () => {
-    tone(120, 42, 0.28, 'sine', 0.42);
-    noise(0.12, 0.34, 420, 0, 'lowpass');
-    tone(880, 860, 0.7, 'triangle', 0.07, 0.02);
-    tone(2430, 2400, 0.45, 'sine', 0.025, 0.02);
-    noise(0.18, 0.08, 2600, 0.04, 'bandpass', 1.2);
-  },
+  // Its time runs out whole (Dec 14 revamp): swung back onto his back, the strap's creak and a soft clank.
+  guardoff: () => (noise(0.18, 0.06, 900, 0, 'bandpass', 1.5), tone(90, 70, 0.08, 'sine', 0.1, 0.12), plateHit(700, 0.3, 0.025, 0.12)),
   // The rifle close up: the bolt lifted and drawn back, one round pressed in, the bolt run home and locked.
   boltup: () => (click(0, 0.42), tone(900, 700, 0.03, 'square', 0.04)),
   boltback: () => (noise(0.14, 0.2, 3000, 0, 'bandpass', 2), click(0.12, 0.45)),

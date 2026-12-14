@@ -17,7 +17,7 @@ import { CHARGE_SPEED, DISC_HIGH, DISC_REACH, HOOK_PULL, MECH_GUN_Y, bodySize, l
 import { mechKeys, newMechBrain } from './bot.js';
 import { FAN_GUARD, FOE_LEVEL, MAFIA, MASKED, TUNE } from './sim.js';
 import { TLOG_CUT, startHawk, startLog, startRide, startSink, startSub } from './sim.js';
-import { GUNS, RIFLE, VOW_CLIMB, movePlayer, useMap } from './sim.js';
+import { GUNS, RIFLE, VOW_CLIMB, giveBack, movePlayer, useMap } from './sim.js';
 import { BRIDGE_Y, cutSteps, cutsOf, rampY } from './sim.js';
 import { SPRAY_SWEEP, SPRAY_WARN, startSpray } from './sim.js';
 import { BREAK_ROW, JET_WARN, TIDE_STEPS, UNDER_ROW, UNDER_WARN, BREAK_WARN, startBlowholes, startBreaker, startSpringTide, startUndertow } from './sim.js';
@@ -603,7 +603,7 @@ export const BANK_ROAD = {
   end: BANK_ROOM.R,
   chests: [
     { x: DRAWER, y: BANK_FLOOR, coins: 100, id: 'coins2drawer', own: true, what: 'open the drawer' },
-    { x: COATS, y: BANK_FLOOR, cloth: 'cap5', own: true, what: 'take the hat' },
+    { x: COATS, y: BANK_FLOOR, soon: true, own: true, what: 'take the hat' },
   ],
   story: [],
   // The first shot or the first man to see you: a word from them. Mine.
@@ -3470,6 +3470,8 @@ export const ROADS = [
 // you've been caged, so not on the walk out.
 // Area 9: the dogs make you run right, but back left past the kennels, the tunnel and the cage spot is Rods' grotto, and the chest is on its top ledge.
 // `cloth` can be a list: every piece in it comes out together, under the chest's `name`.
+// `soon` (Dec 14, Adrian: keep the chests, revamp what's in them): its old piece is gone and the new one isn't made, so it stands shut, J
+// does nothing and it isn't counted. Give it `cloth` again when its piece is in.
 // A `coins` chest (Adrian, Nov 15) holds coins instead; its `id` goes into the save's `opened` once it's opened.
 const CHESTS = {
   // And inside the lodge (Nov 15), by the den's right wall: 100.
@@ -3503,7 +3505,7 @@ const CHESTS = {
   9: [
     { x: MS_FOX.x, y: MS_FOX.y, fox: true, fed: true, id: 'fox9' },
     { x: 4172, y: 420, coins: 40, id: 'coins9a', old: true },
-    { x: 5424, y: 195, cloth: 'cap4', trunk: true },
+    { x: 5424, y: 195, soon: true, trunk: true },
     { x: 9466, y: 120, coins: 50, id: 'coins9b', old: true },
   ],
   // Area 13's chest on the high ledge over the drains' last stretch: dropped (Dec 5, Adrian).
@@ -3514,13 +3516,13 @@ const CHESTS = {
   // smithy's tall cabinet under the moon's shaft: the armour in a black lacquered chest, 80 coins in the money box beside it (`own`:
   // smithy.js draws both). Spots and the sum mine.
   20: [
-    { x: SMITHY.x + SMITHY.cabinet.x + 28, y: SMITHY.cabinet.y, cloth: ['top3', 'bot3'], name: 'Iron Shadow armour', own: true },
+    { x: SMITHY.x + SMITHY.cabinet.x + 28, y: SMITHY.cabinet.y, soon: true, own: true },
     { x: SMITHY.x + SMITHY.cabinet.x + 60, y: SMITHY.cabinet.y, coins: 80, id: 'coins20loft', own: true },
   ],
 };
 // The Lantern Basin's chests (Dec 7, places mine), for when BASIN_ROAD is hooked in again.
 export const BASIN_CHESTS = [
-  { x: BS.gx(3990), y: BS.gy(250), cloth: ['top3', 'bot3'], name: 'Iron Shadow armour' },
+  { x: BS.gx(3990), y: BS.gy(250), soon: true },
   { x: BS.gx(-1430), y: BS.gy(180), coins: 40, id: 'coins20a' },
   { x: BS.gx(1430), y: BS.gy(345), coins: 50, id: 'coins20b' },
 ];
@@ -3548,7 +3550,7 @@ export const runeOf = (save) => (save.rune && ownsRune(save, save.rune) ? save.r
 export function chestsFound(stop, save, side = false) {
   const finds = !side && stop.hotel ? [{ ids: ['winery-chest'], coins: 50 }, { ids: ['winery-vault'], coins: 150 }] : [];
   for (let r = side ? stop.road?.then : stop.road; r && (side || !r.hidden); r = r.then)
-    for (const c of r.chests ?? []) if (!c.fed && !c.gun && !c.spy) finds.push({ ids: [c.cloth ?? c.id].flat(), coins: c.coins ?? 0 });
+    for (const c of r.chests ?? []) if (!c.fed && !c.gun && !c.spy && !c.soon) finds.push({ ids: [c.cloth ?? c.id].flat(), coins: c.coins ?? 0 });
   const have = new Set([...save.closet, ...save.opened]);
   const found = finds.filter((f) => f.ids.every((id) => have.has(id)));
   const sum = (list) => list.reduce((t, f) => t + f.coins, 0);
@@ -3556,6 +3558,8 @@ export function chestsFound(stop, save, side = false) {
 }
 
 export const CHEST_REACH = 40;
+// What Area 2's vault holds besides its coins (Dec 14, Adrian): the Storm Shell and the Courier's Pack.
+export const VAULT_CLOTHES = ['top1', 'back1'];
 // The outfitter's door is wide: anywhere in it. Jen's counter too.
 const SHOP_REACH = 56;
 const JEN_REACH = 70;
@@ -3588,7 +3592,8 @@ let afterStore = () => {};
 export const onStore = (f) => (afterStore = f);
 // 13 (Dec 10): gear on K, the rifle on L. 14 (Dec 10, later, Adrian: "it should be always L"): back again, the rifle on K and your
 // gear on L; a v13 save has the two the other way round.
-const SAVE_VERSION = 16;
+// v17 (Dec 14, Adrian): the wardrobe started over, so pieces an older save found are gone.
+const SAVE_VERSION = 17;
 
 export function loadSave() {
   try {
@@ -3642,10 +3647,12 @@ export function loadSave() {
       if (owned.includes(kept) && kept !== save.gearK) save.gear = kept;
       // A save past Area 1 from before Juno's grenades (Nov 29): they go on an empty L.
       if (save.gear === null && owned.includes(MAFIA) && save.gearK !== MAFIA) save.gear = MAFIA;
-      save.closet = Array.isArray(closet) ? closet.filter((id) => typeof id === 'string' && isCloth(id)) : [];
-      save.wear = cleanWear(wear);
+      save.closet = v >= 17 && Array.isArray(closet) ? closet.filter((id) => typeof id === 'string' && isCloth(id)) : [];
+      save.wear = cleanWear(v >= 17 ? wear : { frame: wear?.frame });
       save.coins = Number.isInteger(coins) && coins > 0 ? coins : 0;
       save.opened = Array.isArray(opened) ? opened.filter((id) => typeof id === 'string') : [];
+      // The vault was opened before its new pieces were in (Dec 14): they're yours.
+      if (save.opened.includes('winery-vault')) save.closet = [...new Set([...save.closet, ...VAULT_CLOTHES])];
       // Area 2's choice (Adrian, Nov 16): whether you let the Messenger go. null until you've made it. What it leads to is still to talk about.
       save.spared = typeof spared === 'boolean' ? spared : null;
       // Area 3's rules card (Nov 17): shown once a save.
@@ -3681,8 +3688,11 @@ export function yourLevels() {
   return out;
 }
 
-// Clothes (Adrian, Nov 8): `closet` holds what you've found, as 'top2'; each slot's first piece is always yours. `wear` is what's on.
-const isCloth = (id) => /^(cap|eyes|top|bot|cape|back)[1-9]\d*$/.test(id) && Number(id.match(/\d+/)[0]) < CLOTHES[id.match(/^[a-z]+/)[0]].length;
+// Clothes (heroes.js `CLOTHES`): `closet` holds what you've found, as 'top2'; each slot's first piece is always yours. `wear` is what's on.
+const isCloth = (id) => {
+  const [, slot, n] = /^([a-z]+)([1-9]\d*)$/.exec(id) ?? [];
+  return Object.hasOwn(CLOTHES, slot) && Number(n) < CLOTHES[slot].length;
+};
 export const ownsCloth = (closet, slot, i) => i === 0 || closet.includes(slot + i);
 // Only the range is checked: the bag decides what you may put on.
 // Its avatar border (frames.js) rides along as `frame`, so the server's board and cards get it.
@@ -3763,6 +3773,7 @@ export const loadout = (l, k, lockL = false) => {
 };
 // The in-fight bag (Dec 10, Adrian): gear changed mid-fight or mid-road comes in on its full cooldown.
 const swapGear = (me, next) => {
+  if (me.bgw) giveBack(me);
   for (const [slot, key, cd] of [[0, 'h1', 'cd'], [1, 'h2', 'cd2']]) {
     if (me[key] === next[key]) continue;
     me[key] = next[key];
@@ -7637,6 +7648,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       // Adrian, Nov 29: the chest gives back your bag, nothing else to watch.
       if (phaseT === BAG_AT) game.fx.push({ k: 'become', id: HUMAN, x: me.x, y: me.y });
       if (phaseT >= TROPHY_STEPS) {
+        if (me.bgw) giveBack(me);
         me.h2 = ANGLER;
         // Yours again. The door at the end of the room opens, and the way on is through it.
         phase = 'road';
@@ -7670,6 +7682,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       phase = 'cell';
       place(road.cell);
       // Stripped of the gear you took, on both slots (kept for the Garage's chest, Dec 10, later).
+      if (me.bgw) giveBack(me);
       kitTaken = { h1: me.h1, h2: me.h2 };
       Object.assign(me, { h1: null, h2: null });
       at = -1;
@@ -7780,7 +7793,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         game.fx.push({ k: 'trophy', id: HUMAN, x: c.x - 80, y: c.y, f: 1 });
       });
       // Standing at a shut chest, J opens it instead of shooting.
-      const chest = phase === 'road' && me.g ? road.chests.findIndex((c, i) => shown[i] && !chests[i] && Math.abs(c.y - me.y) < 3 && Math.abs(c.x - me.x) < CHEST_REACH) : -1;
+      const chest = phase === 'road' && me.g ? road.chests.findIndex((c, i) => shown[i] && !chests[i] && !c.soon && Math.abs(c.y - me.y) < 3 && Math.abs(c.x - me.x) < CHEST_REACH) : -1;
       if (chest >= 0) {
         mine &= ~KEY.SHOOT;
         if (keys & KEY.SHOOT && !(held & KEY.SHOOT)) {

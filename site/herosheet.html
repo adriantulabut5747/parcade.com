@@ -26,6 +26,9 @@
   const MOVES = [
     ['stand', 1500, () => ({ ground: true, vx: 0 })],
     ['run', 1400, () => ({ ground: true, vx: RUN })],
+    // The aim (Dec 14): a shot standing and on the run; ?g=1 holds another gun (sim.js GUNS).
+    ['shot', 1500, (t) => ({ ground: true, vx: 0, flash: t > 1470 ? 3 : 0 })],
+    ['runshot', 1300, (t) => ({ ground: true, vx: RUN, flash: t > 1270 ? 3 : 0 })],
     ['brake', 1080, (t) => ({ ground: true, vx: t < 900 ? RUN : Math.max(0, RUN * (1 - (t - 900) / 150)) })],
     ['jump', 900, (t) => (t < 700 ? { ground: true, vx: RUN } : { vx: RUN, ...air(700, -12)(t) })],
     ['apex', 1150, (t) => (t < 700 ? { ground: true, vx: RUN } : { vx: RUN, ...air(700, -12)(t) })],
@@ -63,7 +66,7 @@
       fig.insertAdjacentHTML('beforeend', `<figcaption>${hero} · ${name}</figcaption>`);
       document.body.append(fig);
       const g = c.getContext('2d');
-      const o = { id: id++, hero, color: '#d8453a', f: 1, x: 0, y: 0, vx: 0, vy: 0, ground: true, gun: PISTOL, alpha: 1, t: 0, j: 2 };
+      const o = { id: id++, hero, color: '#d8453a', f: 1, x: 0, y: 0, vx: 0, vy: 0, ground: true, gun: +(q.get('g') ?? PISTOL), flashGun: +(q.get('g') ?? PISTOL), flash: 0, alpha: 1, t: 0, j: 2 };
       for (let t = 0; t <= T; t += 16) {
         const s = at(t);
         o.kit = null;

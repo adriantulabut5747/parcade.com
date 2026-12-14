@@ -46,7 +46,7 @@
 // Rods' hook taking him with you, three shots cut in two by his katana in the fall, his hand up then down at the bolt, the slow motion, no stretched arms, the arena's dawn
 // colours, "I said, leave us.", his guard before the card. Mine, unconfirmed: "You're on my list." and the other lines not listed above,
 // every timing, position, shot, sound and picture.
-import { CREAM, GOLD, INK, KALPE_RED, MUZZLE, drawGun, drawHero, drawPose, fanSprite, outlined, sprite, stamp, stampHero, stampPose } from './heroes.js';
+import { CREAM, GOLD, INK, KALPE_RED, MUZZLE, drawHero, drawPose, fanSprite, outlined, sprite, stamp, stampHero, stampPose } from './heroes.js';
 import { FAN_GUARD, H, MAPS, MASKED, NINJA, PISTOL, SNIPER_GUN } from './sim.js';
 import { KIT, SHAKE_ROOM, bakeArena } from './art.js';
 import { cliffLantern as stoneLantern, cliffPine as pine } from './crossing.js';
@@ -1008,7 +1008,8 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
       const kick = T.FIRE.reduce((k, at) => k + 0.18 * Math.max(0, 1 - Math.abs(t - at - 25) / 60) * (t >= at ? 1 : 0), 0);
       rot += norm(norm(gun - (f > 0 ? 0 : Math.PI)) - rot) * w - kick * f;
     }
-    if (w > 0.3) reach = [[9, -17], [11, -16]];
+    // Held as in a fight (sniper.js `AIM_HOLD`, Dec 14), both hands.
+    if (w > 0.3) reach = [[12.3, -27.5], [13.3, -29.3]];
     // Righting yourself for the planks: upright, knees up to take it.
     const right = ease(span(t, T.LANDY - 380, T.LANDY - 60));
     rot *= 1 - right;
@@ -1025,7 +1026,7 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
     return s;
   }
   // Your gun hand when you hold the pistol out at his chest, turned down by `a`, in your units: close in, an easy arm.
-  const gripOf = (a) => [13 * Math.cos(a), -22 + 7 * Math.sin(a)];
+  const gripOf = (a) => [13 * Math.cos(a), -27 + 7 * Math.sin(a)];
   function youMuzzle(t) {
     const y = youAt(t);
     if (!y || y === 'room') return null;
@@ -1035,7 +1036,7 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
       const m = MUZZLE[PISTOL] - 4;
       return { x: y.x + y.f * (grip[0] - 8 + Math.cos(y.gun) * m), y: y.y + grip[1] + Math.sin(y.gun) * m };
     }
-    return worldOf(y, [y.rifle ? MUZZLE[SNIPER_GUN] : MUZZLE[PISTOL], -17]);
+    return worldOf(y, y.rifle ? [MUZZLE[SNIPER_GUN] + 4, -28] : [MUZZLE[PISTOL] + 5, -30]);
   }
 
   // Kalpe in the air without his arms: off the edge on your line, falling to the bell frame. Yanked head first, a tucked flip once he's cut
@@ -1920,14 +1921,9 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
     if (y.gun !== undefined) {
       // The pistol in your hand, close in at his chest; his finger turns it down.
       const grip = gripOf(y.gun);
-      person(g, o, y.x, y.y, { f: y.f, reach: [[grip[0] - 4, grip[1] + 2], grip], alpha, shadow });
-      g.save();
-      g.translate(y.x, y.y);
-      g.scale(y.f, 1);
-      g.translate(grip[0] - 8, grip[1]);
-      g.rotate(y.gun);
-      drawGun(g, PISTOL, 0, now);
-      g.restore();
+      // Where the body holds a gun (sniper.js GRIP_IN_GUN, 7.4 along it), from its back end at grip - 8 (youMuzzle's line).
+      const near = [grip[0] - 8 + Math.cos(y.gun) * 7.4, grip[1] + Math.sin(y.gun) * 7.4 + 0.4];
+      person(g, { ...o, aim: y.gun }, y.x, y.y, { f: y.f, reach: [[near[0] - 1, near[1] + 1.8], near], noGun: false, gun: PISTOL, alpha, shadow });
     } else if (y.rifle) person(g, o, y.x, y.y, { f: y.f, noGun: false, gun: SNIPER_GUN, vector: true, alpha, shadow });
     else if (y.pose !== undefined) person(g, o, y.x, y.y, { f: y.f, pose: y.pose, pose2: y.pose2, pu: y.pu, sy: y.sy ?? 1, vector: true, alpha });
     else {

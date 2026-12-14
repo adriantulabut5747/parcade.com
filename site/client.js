@@ -13,13 +13,13 @@ import * as HookArt from './hookart.js';
 import * as Town from './town.js';
 import { drawCrossingOver } from './crossing.js';
 import { meetKey, BUSY_STOOP, SHOW_FIGHTS, movesKit, williamKit } from './campaign.js';
-import { RUNES, runeOf } from './campaign.js';
+import { RUNES, VAULT_CLOTHES, runeOf } from './campaign.js';
 import { walkX } from './campaign.js';
 // Controllers and remapping (pad.js, through settings.js): a pad sends the keys below, a remapped key is turned back into its default first.
 import { closeSettings, settingsOpen } from './settings.js';
 import { runeIcon } from './runes.js';
 import { drawClubMan, drawWoodGuard, drawRoomMan } from './clubfolk.js';
-import { CLOTHES, KALPE_RED, LEATHER, clothesIcon, drawHero, dropOldSprites, dropSprites, setSpriteScale, setWear, stampHero, stampLabel, hidePack } from './heroes.js';
+import { CLOTHES, KALPE_RED, clothesIcon, drawHero, drawItemIcon, dropOldSprites, dropSprites, setSpriteScale, setWear, stampHero, stampLabel, hidePack } from './heroes.js';
 import { brollySprite, stamp as stampSprite, typedMs } from './heroes.js';
 import { drawPoster, posterTop } from './poster.js';
 import { MAE_THROW_FRAMES, stampMaeAir } from './heroes.js';
@@ -51,7 +51,7 @@ import { RADIO_AT } from './powder.js';
 import { BRUTE_DX, BRUTE_FIGHT, DROP_ROAD, DRAIN_ROAD, SEEDEA_FIGHT } from './campaign.js';
 import * as Drain from './olddrain.js';
 import { GAP as DR_GAP, HEAD as DR_HEAD } from './drainmap.js';
-import { GUARD_BULGE, GUARD_FOLD, GUARD_H, GUARD_LIFE } from './sim.js';
+import { GUARD_BULGE, GUARD_FOLD, GUARD_H, GUARD_LIFE, GUARD_SHOTS, guardLeft, guardStage } from './sim.js';
 import { drawPuck, drawShield, lensAt } from './shield.js';
 import { BRIDGE_Y, BRUTE_MAP, MAFIA, RESPAWN_SAFE, warded } from './sim.js';
 import { setRiseFrom, warmRise } from './mossrise.js';
@@ -173,12 +173,12 @@ import { HOUSE } from './homemap.js';
 import * as Crown from './crown.js';
 import * as Counting from './counting.js';
 import { createBlast } from './crownblast.js';
-import { setPack, setRig } from './sniper.js';
+import { AIM_LIFT, setPack, setRig } from './sniper.js';
 import { BANDS as CLUB_BANDS, FLOOR as CLUB_FLOOR, BLAST_AT } from './club.js';
 import { createTrail } from './trail.js';
 import { GEAR, chainIcon, gearIcon, installGear, lockIcon } from './gear.js';
 import { tuneSteps, BIKE_STEPS, BLIND_STEPS, GHOST_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
-import { BUBBLE_STEPS, FREEZE_STEPS } from './sim.js';
+import { BRUTE_K, BUBBLE_STEPS, FREEZE_STEPS, ITEMS, muzzleY } from './sim.js';
 import { levelsOpen, openLevels } from './levels.js';
 // Last, so it can't change the order the art and film modules load in (it reaches scene.js and mech.js).
 import { fillBossCard } from './bosscard.js';
@@ -245,7 +245,7 @@ const HEROES = [
   { name: 'Rime', skill: 'Whiteout', cd: '25 s cooldown', text: 'Send a slow blizzard rolling forward for 4 seconds. Anyone it reaches is thrown back and slowed to a crawl, again and again, while you keep fighting.' },
   { name: 'Tether', skill: 'Zip Line', cd: '20 s cooldown', text: 'Shoot a web at the nearest enemy, wherever they are, and zip straight to them. They are webbed and slowed for 1 second when you land.' },
   { name: 'Shade', skill: 'Vanish', cd: '25 s cooldown', text: 'Drop a smoke cloud and turn invisible for 6 seconds. Your shot from hiding is a slow candle-snuff bolt that hits harder than a sniper bullet, and it shows you again.' },
-  { name: 'Seedea', skill: 'Bubble Lift', cd: '20 s cooldown', text: 'Set a tide pool on the floor ahead for 7 seconds. Step in and it carries you up to the floor above. An enemy who steps in is sealed in a floating bubble for 1.4 seconds, helpless, and every shot still moves them.' },
+  { name: 'Seedea', title: 'the Ocean Princess', skill: 'Bubble Lift', cd: '20 s cooldown', text: 'Set a tide pool on the floor ahead for 7 seconds. Step in and it carries you up to the floor above. An enemy who steps in is sealed in a floating bubble for 1.4 seconds, helpless, and every shot still moves them.' },
   { name: 'Cassio', skill: 'Road King', cd: '25 s cooldown', text: 'Summon your motorcycle and ride almost twice as fast for 8 seconds. Press again to hurl it sideways: whoever it hits is stunned for 1.5 seconds, then slowed for 1 more.' },
   { name: 'Dextar', skill: 'Marked Blade', cd: '20 s cooldown', text: 'Throw a huge knife that crosses nearly the whole map and marks the first enemy it hits. Press again within 5 seconds to appear behind them and stun them for 1.5 seconds.' },
   { name: 'VI', skill: 'Mind Vortex', cd: '20 s cooldown', text: 'Throw a grenade. When it hits a floor it opens a huge vortex that drags every enemy nearby into the middle and slows them for 2 seconds. A dash can break free.' },
@@ -959,6 +959,8 @@ const heroLook = {};
 const duskFloat = new Map();
 // When each player was last hit, and where, for the Sniper's flinch and flash.
 const lastHit = new Map();
+// When a round last struck a raised guard (Dec 14): the shield jolts back a moment (aquilles.js, heroes.js `guardUp`).
+const guardHitAt = new Map();
 // When a shot last glanced off each player's respawn ward (drawWard's white flash).
 const lastWard = new Map();
 // When Tether's line last caught each player (the 'zipped' effect), so their slow is drawn as silk. ZIP_SLOW in sim.js is 1 s.
@@ -982,7 +984,8 @@ function skillShowing(p, snap) {
   if (p.hero === DUSK) return p.gh > 0;
   if (p.hero === SPRINTER) return p.sp > 0;
   if (p.hero === SHIFTER) return p.sm > 0;
-  if (p.hero === AQUILLES) return p.gd > 0;
+  // A shield that broke (Dec 14) stays off his back until the skill is ready again.
+  if (p.hero === AQUILLES) return p.gd > 0 || (p.gk >= GUARD_SHOTS && p.cd > 0);
   if (p.hero === SHADE) return p.iv > 0;
   if (p.hero === SEEDEA) return snap.fl.some((f) => f.o === p.id);
   if (p.hero === CASSIO) return p.bk > 0;
@@ -996,11 +999,13 @@ function skillShowing(p, snap) {
 
 // Area 14: name tags held back by heroFrame until the gates' front piers are drawn.
 const lateTags = [];
+// His barrel (held at the shoulder, about 29 up at full size) over the line his rounds fly on (sim.js `muzzleY`).
+const barrelLift = (p) => (p.mech || p.vq ? 0 : (18 + AIM_LIFT) * (p.gi > 0 ? 2 : p.br ? BRUTE_K : p.sm > 0 ? 0.5 : 1) - (p.y - muzzleY(p)));
 function heroFrame(p, x, y, now, snap) {
   // The Way Down's two boys, still down behind their woodpile (campaign.js `wayStep`).
   if (p.hid) return;
   const isMe = p.id === myId;
-  Fx.noteHero(p.id, x, y, p.f, p.hero);
+  Fx.noteHero(p.id, x, y, p.f, p.hero, barrelLift(p));
   // Vesper (the event, Dec 14): her own body, not a hero's (vesperart.js).
   if (p.vq) return drawVesper(ctx, x, y, now, p.f, snap.camp);
   const cast = lastCast.get(p.id);
@@ -1156,14 +1161,18 @@ function heroFrame(p, x, y, now, snap) {
   o.giant = p.gi > 0;
   o.shield = p.sh;
   o.guard = p.gd > 0;
+  // How worn the raised guard is (Dec 14): 0 whole, 1 damaged, 2 about to go (aquilles.js `aspisWear`).
+  o.gw = p.gd > 0 ? guardStage(p) : 0;
+  const struck = guardHitAt.get(p.id);
+  o.gj = p.gd > 0 && struck !== undefined ? Math.max(0, 1 - (now - struck) / 140) : 0;
   o.boots = p.rb > 0;
   o.heavy = p.hv > 0;
   o.golden = p.gb > 0;
   o.spin = p.sw > 0 ? p.sw / SPIN_STEPS : 0;
   // Only you can see yourself while you're invisible.
   o.alpha = p.iv > 0 ? 0.42 : p.i > 0 && !(p.ds > 0) && !p.gl ? (warded(p) ? 0.75 : Math.floor(now / 80) % 2 ? 0.4 : 1) : p.sc > 0 && p.gun === SNIPER_GUN ? 0.4 : p.gh > 0 ? (p.hero === DUSK ? 1 : 0.6) : 1;
-  o.flash = isMe ? flash : 0;
-  o.flashGun = flashGun;
+  o.flash = isMe ? flash : Fx.flashOf(p.id, now);
+  o.flashGun = isMe ? flashGun : Fx.flashGunOf(p.id);
   o.cast = cast && cast.u < 1 ? cast : null;
   o.throwing = 0;
   // No name over you while Area 11's floor goes: it would show through it as you drop behind the lip.
@@ -1175,7 +1184,7 @@ function heroFrame(p, x, y, now, snap) {
   // Foes' name tags are red like Kalpe's in the campaign and Practice (Adrian, Nov 15); PvP keeps team colours.
   o.tag = !isMe && (run || practice) ? KALPE_RED : null;
   // Area 9 strips you to nothing from the cage until the trophy wall gives it all back.
-  o.noGun = (stripped(run?.road, snap.camp) && !['trophy', 'goal'].includes(snap.camp?.ph)) || (!!o.kit && o.kit.k !== 'fling');
+  o.noGun = (stripped(run?.road, snap.camp) && !['trophy', 'goal'].includes(snap.camp?.ph)) || (!!o.kit && o.kit.k !== 'fling') || Fx.gunRising(p.id);
   // Area 2's vault: The Boss in his own look; with the Typewriter in his hands (fx.js draws it) his pistol is away.
   // Set every frame: `o` is reused, so a leftover true put The Boss's look on his men (Area 1, Nov 18).
   o.boss = !!(run?.stop?.vault && p.id === BOSS_ID);
@@ -1317,6 +1326,8 @@ function heroFrame(p, x, y, now, snap) {
   if (lean) ctx.restore();
   // Mech William's scanner (Dec 9): you, cloaked, kept as a mask for your red outline over the bay's light (mech.js drawScanGlow).
   if (isMe && p.iv > 0 && snap.camp?.mc?.sc >= 0) Mech.scanGrab(o, (g) => stampHero(g, { ...o, alpha: 1, label: '' }));
+  // Adrenaline (Dec 14): its beat round you while it lasts.
+  if (p.adr > 0) Fx.drawAdrenaline(ctx, x, y, now);
   if (warded(p)) Fx.drawWard(ctx, x, y, p.i / RESPAWN_SAFE, now, now - (lastWard.get(p.id) ?? -1e9), p.gi > 0 ? 140 / 84 : p.sm > 0 ? 56 / 84 : 1);
   const shots = isMe && shotsLeft(p);
   if (shots) Fx.drawAmmoMarks(ctx, x, y - (p.gi > 0 ? 140 : p.sm > 0 ? 56 : 84), shots[0], shots[1]);
@@ -1442,6 +1453,12 @@ function drawMatch(now) {
       if (q.f.k === 'blinded') lastHit.set(q.f.id, { at: now - 70, x: q.f.x });
       if (q.f.k === 'ward') lastWard.set(q.f.id, now);
       if (q.f.k === 'zipped') zippedAt.set(q.f.id, now);
+      if (q.f.k === 'glance' || (q.f.k === 'block' && q.f.gd) || q.f.k === 'guardcrack') guardHitAt.set(q.f.id, now);
+      // The guard's pieces in its holder's colour (Dec 14).
+      if (q.f.k === 'guardbreak' || q.f.k === 'guardcrack') {
+        const who = snaps[snaps.length - 1]?.p.find((p) => p.id === q.f.id);
+        if (who) q.f.c = heroColor(who);
+      }
       // Gunfire in Emman's hollow sends the crows up and the rabbit down its hole.
       if (q.f.k === 'shot' || q.f.k === 'hit' || q.f.k === 'hitbig' || q.f.k === 'blast') Art.startle(now);
       // Mech William's lines go in a bubble over him; his own effects are mech.js's.
@@ -3950,7 +3967,7 @@ function portrait(g, hero, color, t, gun = PISTOL, poster = false) {
     if (drawPoster(g, { hero, color, x: c.width / 2 - size * (gun === SNIPER_GUN ? 14 : 2), y, scale: size, t })) return;
   }
   // A long gun sticks out in front, so its owner stands a little further back to stay centred.
-  const x = c.width / 2 - size * (gun === SNIPER_GUN ? 14 : 2);
+  const x = c.width / 2 - size * (gun === SNIPER_GUN ? 16 : 3);
   // Stood in the middle of a tall frame rather than at its very bottom.
   const y = Math.min(c.height * 0.95, c.height / 2 + size * 34);
   // MAFIA's only stop is Area 3, The Boss (heroOf names him): his face, not his men's.
@@ -4292,21 +4309,38 @@ function updateHud(last) {
   if (!run) setObjective('Last one standing');
 }
 
+// The most each crate effect has had since it was taken, for its ring; its icon as a picture, made once.
+const crateFull = {};
+const crateIcons = {};
+function crateIcon(id) {
+  if (!crateIcons[id]) {
+    const c = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
+    const g = c.getContext('2d');
+    g.setTransform(3.6, 0, 0, 3.6, 48, 48);
+    drawItemIcon(g, ITEMS.findIndex((it) => it.id === id));
+    crateIcons[id] = c.toDataURL();
+  }
+  return crateIcons[id];
+}
+
 function updateBuffs(p) {
   const secs = (n) => Math.ceil(n / STEPS_PER_SEC);
   const chips = [];
   if (p.iv > 0) chips.push(['good', `Hidden ${secs(p.iv)}s`]);
   if (p.gun !== PISTOL) chips.push(['gun', `${GUNS[p.gun].name} ${p.ammo}`]);
-  if (p.gd > 0) chips.push(['good', `Guard ${secs(p.gd)}s`]);
-  if (p.sh > 0) chips.push(['good', `Shield ${p.sh}`]);
+  if (p.gd > 0) chips.push(['good', `Guard ${Math.ceil(guardLeft(p) - 1e-9)} · ${secs(p.gd)}s`]);
   if (p.sp > 0) chips.push(['good', `Speed ${secs(p.sp)}s`]);
   if (p.sm > 0) chips.push(['good', `Small ${secs(p.sm)}s`]);
   if (p.gh > 0) chips.push(['good', `Shadow ${secs(p.gh)}s`]);
-  if (p.hv > 0) chips.push(['good', `Heavy boots ${secs(p.hv)}s`]);
-  if (p.rb > 0) chips.push(['good', `Rocket boots ${secs(p.rb)}s`]);
-  if (p.gb > 0) chips.push(['good', `Golden ${secs(p.gb)}s`]);
-  if (p.gi > 0) chips.push(['good', `Giant ${secs(p.gi)}s`]);
-  if (p.lg > 0) chips.push(['good', `Low gravity ${secs(p.lg)}s`]);
+  // What a crate gave you (Dec 14): its icon, a ring round it running out.
+  for (const [id, n] of [['shield', p.sh], ['heavy', p.hv], ['boots', p.rb], ['golden', p.gb], ['giant', p.gi], ['lowg', p.lg], ['borrow', p.bgw === 1 ? p.bgt : 0], ['adren', p.adr]]) {
+    if (!(n > 0)) {
+      delete crateFull[id];
+      continue;
+    }
+    crateFull[id] = Math.max(crateFull[id] ?? 0, n);
+    chips.push(['crate', id === 'shield' ? n : secs(n), id, (secs(n) * STEPS_PER_SEC) / Math.max(crateFull[id], STEPS_PER_SEC)]);
+  }
   if (p.bl > 0) chips.push(['bad', `Blinded ${secs(p.bl)}s`]);
   if (p.jw > 0) chips.push(['bad', `Held ${secs(p.jw)}s`]);
   if (p.tr > 0) chips.push(['bad', `Slowed ${secs(p.tr)}s`]);
@@ -4319,10 +4353,15 @@ function updateBuffs(p) {
   if (signature === buffSig) return;
   buffSig = signature;
   $('buffs').replaceChildren(
-    ...chips.map(([kind, label]) => {
+    ...chips.map(([kind, label, item, left]) => {
       const chip = document.createElement('span');
       chip.className = `buff ${kind}`;
       chip.textContent = label;
+      if (item) {
+        chip.title = ITEMS.find((it) => it.id === item).name;
+        chip.style.setProperty('--left', item === 'shield' ? label / crateFull[item] : Math.min(1, left));
+        chip.prepend(Object.assign(new Image(), { src: crateIcon(item), alt: chip.title }));
+      }
       return chip;
     }),
   );
@@ -4517,15 +4556,6 @@ const menuDefault = ({ targets }) => targets.find((t) => t.matches('.otile.brows
 // The bag (Adrian, Nov 8): the arrows walk only the gear grid, by rows and columns. K or L puts the gear in that slot, J fights, Esc is Back.
 function squadFocus(dx, dy) {
   const tiles = [...$('squad-roster').querySelectorAll('button')];
-  // Clothes (Ink, Dec 10): the parts column left of the grid. Up and down pick a part; right goes into its pieces.
-  const parts = [...$('squad-parts').querySelectorAll('button')].filter(onScreen);
-  const p = parts.indexOf(document.activeElement);
-  if (p >= 0) {
-    if (dx > 0) return tiles[0] && focusOn(tiles.find((t) => t.matches('.browsing')) ?? tiles[0]);
-    if (!dy || !parts[p + dy]) return;
-    parts[p + dy].click();
-    return $('squad-parts').querySelector('.on')?.focus({ focusVisible: true });
-  }
   // Gear (Dec 12): right off the grid's right edge goes to the level row; left and right walk it, any other way goes back.
   // Dec 13 (Adrian: "fix the gear movements of wasd"): nothing wraps; a way with nothing on it stays put (menuKey's bump).
   const lvs = [...$('squad-lv').querySelectorAll('button')].filter(onScreen);
@@ -4541,7 +4571,7 @@ function squadFocus(dx, dy) {
   if (at < 0) return current && focusOn(current);
   const cols = Math.max(1, tiles.filter((t) => t.offsetTop === tiles[0].offsetTop).length);
   const col = at % cols;
-  if (dx < 0 && col === 0) return parts.length && $('squad-parts').querySelector('.on')?.focus({ focusVisible: true });
+  if (dx < 0 && col === 0) return;
   if (dx > 0 && (col === cols - 1 || at === tiles.length - 1)) return lvs.length && (lvs.find((b) => b.matches('.on')) ?? lvs[0]).focus({ focusVisible: true });
   if (dx) return focusOn(tiles[at + dx]);
   const to = at + dy * cols;
@@ -4551,7 +4581,8 @@ function squadFocus(dx, dy) {
 }
 
 function moveFocus(layer, [dx, dy]) {
-  if (layer.el.id === 'squad') return squadFocus(dx, dy);
+  // Clothes are cards of pieces, not one grid: they walk by place like any menu.
+  if (layer.el.id === 'squad' && layer.el.dataset.tab !== 'clothes') return squadFocus(dx, dy);
   const from = document.activeElement;
   if (!layer.targets.includes(from)) return focusOn(menuDefault(layer));
   // Dec 13 (Adrian: "if i click left it moves to something that isn't the left of it ... nothing on the right, nothing moves"): first
@@ -5674,13 +5705,13 @@ function openRune(id) {
   $('found').hidden = false;
   $('found-ok').focus({ preventScroll: true });
 }
-// More than one piece at once (the winery's vault): the next card after this one.
-const foundNext = [];
+// More than one piece found at once (the vault): each gets its card, one after the other.
+let foundQueue = [];
 $('found-ok').addEventListener('click', () => {
   play('browse');
-  if (foundNext.length) return openFound(...foundNext.shift());
   $('found').hidden = true;
   document.activeElement?.blur?.();
+  if (foundQueue.length) openFound(...foundQueue.shift());
 });
 
 let lesson = null;
@@ -5912,7 +5943,7 @@ function onCamp(c, mine) {
     }
     // Area 9's fox gives nothing: feeding it is the point. Area 1's rifle chest gives the gun, in the room.
     // Area 7's spyglass (Nov 30) shows you the valley, nothing more.
-    if (ch.fed || ch.gun || ch.spy) return;
+    if (ch.fed || ch.gun || ch.spy || ch.soon) return;
     const found = [ch.cloth].flat().filter((id) => !save.closet.includes(id));
     if (!c.cs?.[i] || !found.length) return;
     save = { ...save, closet: [...save.closet, ...found] };
@@ -7272,16 +7303,13 @@ function playThrough(i) {
   showAreaTitle(STOPS[i].area, STOPS[i].name);
 }
 // Area 3's tally room (Nov 22, tallyroom.js): Seddy is there unless the last thing you did in the War Room was shoot him; the cart's
-// chest (50 coins) and the vault (150 coins and two pieces; Adrian's numbers) are yours once, kept in the save like any chest's.
-// A declaration, not a const: the dev entry `?winery=1` calls wineryRoom() at load, before this line runs.
-function VAULT_CLOTH() {
-  return [['top', LEATHER], ['back', 1]];
-}
+// chest (50 coins) and the vault (150 coins; Adrian's numbers) are yours once, kept in the save like any chest's.
+// The vault (Dec 14, Adrian): its 150 coins, the Storm Shell and the Courier's Pack, each on its own found card.
 function wineryRoom() {
   return {
     seddy: save.spared !== false,
     chest: save.opened.includes('winery-chest'),
-    vault: VAULT_CLOTH().every(([k, n]) => save.closet.includes(k + n)),
+    vault: save.opened.includes('winery-vault'),
     busy: () => !$('found').hidden,
     give(what) {
       if (what === 'coins') {
@@ -7291,17 +7319,13 @@ function wineryRoom() {
         showBanner('+50 COINS', 'call');
         return;
       }
-      if (!save.opened.includes('winery-vault')) {
-        save = { ...save, coins: save.coins + 150, opened: [...save.opened, 'winery-vault'] };
-        storeSave(save);
-        showBanner('+150 COINS', 'call');
-      }
-      const found = VAULT_CLOTH().filter(([k, n]) => !save.closet.includes(k + n));
-      if (!found.length) return;
-      save = { ...save, closet: [...save.closet, ...found.map(([k, n]) => k + n)] };
+      if (save.opened.includes('winery-vault')) return;
+      const found = VAULT_CLOTHES.filter((id) => !save.closet.includes(id));
+      save = { ...save, coins: save.coins + 150, opened: [...save.opened, 'winery-vault'], closet: [...save.closet, ...found] };
       storeSave(save);
-      foundNext.push(...found.slice(1));
-      openFound(...found[0]);
+      showBanner('+150 COINS', 'call');
+      foundQueue = found.map((id) => [id.replace(/\d+$/, ''), Number(id.match(/\d+$/)[0])]);
+      if (foundQueue.length) openFound(...foundQueue.shift());
     },
   };
 }

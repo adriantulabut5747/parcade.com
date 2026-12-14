@@ -40,7 +40,7 @@ import { ffRate, takeSkip } from './paint.js';
 import { audioReady, play, setSong } from './audio.js';
 import { drawBars } from './entrance.js';
 import { drawSubtitle } from './rescue.js';
-import { GOLD, drawGun, wornLook } from './heroes.js';
+import { GOLD, drawGun } from './heroes.js';
 import { KEY, PISTOL } from './sim.js';
 import { O, INK, SNIPER_C, backpack, sniperBody, stand, hand, inked, angOf, limb, airPose, STRIDE, walkPose, STATES } from './sniper.js';
 import { SHAKE_ROOM, bakeRoad, drawLavaBack, drawLavaFront, drawRoad, drawRoadBack, roadCamera } from './art.js';
@@ -1124,7 +1124,7 @@ const ORDER = ['hold', 'holdFront', 'sky', 'sea', 'plane', 'range', 'shoulder'];
 // ---------- The Sniper in his jump rig, drawn on the game's own body (sniper.js) ----------
 // His campaign look, red scarf, no rifle (that's what he's going to get): the parachute rig on his back, the harness, a chest pouch that
 // fills with three charges, the detonator on the strap, the altimeter on his wrist, goggles, and the oxygen mask.
-const LOOK = { color: '#ff5a4d', cape: 'scarf', cap: 'beret', warm: false };
+const LOOK = { color: '#ff5a4d', warm: false };
 let rigNow = null;
 const STRAP = '#3a3d44';
 function rigPack(h, P, r) {
@@ -1717,7 +1717,7 @@ export function createDrop(name, onDone, from = 0, freeze = false) {
     }
     g.scale(s * (o.f ?? 1), s);
     const P = o.P ? { ...o.P, face: o.face ?? o.P.face, tilt: o.tilt ?? o.P.tilt ?? 0, look: o.look ?? 0 } : undefined;
-    sniperBody(g, { t, pose: P, walkD: o.walkD ?? null, run: o.run, vx: o.vx ?? 0, tail }, 0, 0, false, { ...LOOK, ...wornLook() }, o.reach ?? null, null, null, jumpRig({ ...o.st, shape: o.held ? 'grip' : undefined }));
+    sniperBody(g, { t, pose: P, walkD: o.walkD ?? null, run: o.run, vx: o.vx ?? 0, tail }, 0, 0, false, LOOK, o.reach ?? null, null, null, jumpRig({ ...o.st, shape: o.held ? 'grip' : undefined }));
     // What his hands hold, over them, then the near mitten again over the grip.
     const r = rigNow;
     if (r && o.held) {
@@ -3038,7 +3038,7 @@ export function createDrop(name, onDone, from = 0, freeze = false) {
       const aiming = aa > 380 && rise < 0.6;
       const mask = 1 - ease(span(aa, T.RISE - T.TOUCH + 500, T.RISE - T.TOUCH + 900));
       const gog = 1 - ease(span(aa, T.RISE - T.TOUCH + 800, T.RISE - T.TOUCH + 1200));
-      o = { P, f: turn > 0.5 && rise < 0.9 ? -1 : 1, held: aa > 300 ? 'gun' : null, aim: aiming ? 0.04 : 0.9, reach: aa < 300 ? [[-2, -12], [9, -6]] : aiming ? [[8, -21], [14, -21]] : null, st: { ...st0, pack: true, mask, goggles: gog, holster: aa <= 300 } };
+      o = { P, f: turn > 0.5 && rise < 0.9 ? -1 : 1, held: aa > 300 ? 'gun' : null, aim: aiming ? 0.04 : 0.9, reach: aa < 300 ? [[-2, -12], [9, -6]] : aiming ? [[9, -27], [14, -28]] : null, st: { ...st0, pack: true, mask, goggles: gog, holster: aa <= 300 } };
       if (aa < 300) knife = { x: hx + 10, y: hy - 7, a: 1.3, glint: 1 - span(aa, 0, 300) };
     }
     // ---- The camera: wide, in close, down with him, a punch on the touch, across to the brazier, then onto play ----

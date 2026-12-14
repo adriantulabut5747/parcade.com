@@ -642,10 +642,6 @@ body[data-screen='map'] #trail.hub:not([hidden]) {
   gap: 14px 24px;
 }
 
-#squad.loadout .squad-side {
-  display: contents;
-}
-
 #squad.loadout .squad-slots {
   grid-column: 1;
   grid-row: 1;
@@ -656,45 +652,9 @@ body[data-screen='map'] #trail.hub:not([hidden]) {
   grid-row: 2 / 4;
 }
 
-#squad.loadout.dressing #squad-roster {
-  grid-row: 1 / 4;
-}
-
-#squad.loadout .squad-vs {
-  grid-column: 2;
-  grid-row: 1 / 4;
-  min-height: 0;
-}
-
 #squad.loadout .squad-words {
   grid-column: 3;
   grid-row: 1 / 3;
-}
-
-#squad.loadout #squad-go {
-  grid-column: 3;
-  grid-row: 3;
-}
-
-#squad.loadout #squad-you-box {
-  border: 2px solid #1c1c1e;
-  border-radius: 0;
-  background:
-    radial-gradient(ellipse at 50% 88%, rgba(217, 176, 74, 0.2), transparent 55%),
-    radial-gradient(ellipse at 50% 40%, #171718, #0b0b0c 70%);
-  box-shadow: none;
-}
-
-#squad.loadout #squad-you-box canvas {
-  flex: 1 1 0;
-  min-height: 0;
-  height: auto;
-}
-
-#squad.loadout .squad-fighter figcaption {
-  border-top: 0;
-  background: none;
-  color: var(--cream);
 }
 
 :where(:root.touch) #squad.loadout .squad-panel {

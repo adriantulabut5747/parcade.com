@@ -67,7 +67,11 @@ function mixPose(A, B, u) {
 const HIP = [7.4, -16.6];
 const HANG = [-1.5, -15];
 function aimReach(a, k = 1, two = 0, fore = 1, far = null) {
-  const near = [mix(HIP[0], 1.75 + Math.cos(a) * 14, k), mix(HIP[1], -28.5 + Math.sin(a) * 14, k)];
+  // A level gun is never at the hip (Adrian, Dec 14): there the low end is the fight's hold, turned at the shoulder with the aim, which is
+  // the hip again for a gun pointed at the floor. Only one pointed well up is still held in close.
+  const lvl = clamp01((a + 0.95) / 0.5);
+  const low = lerpP(HIP, [1.75 + Math.cos(a) * 13.4 - Math.sin(a) * 2, -28.5 + Math.sin(a) * 13.4 + Math.cos(a) * 2], lvl);
+  const near = [mix(low[0], 1.75 + Math.cos(a) * 14, k), mix(low[1], -28.5 + Math.sin(a) * 14, k)];
   const cup = [near[0] + Math.cos(a) * fore - 1, near[1] + Math.sin(a) * fore + 1.8];
   return [far ?? [mix(HANG[0], cup[0], two), mix(HANG[1], cup[1], two)], near];
 }
@@ -1010,7 +1014,7 @@ export function createBehind(name, onDone) {
   // Their guns out at arm's length (the drum gun at the chest, two hands), at his head from the shoulder.
   const muzzle = (m, aim) => {
     const i = MEN.indexOf(m);
-    return muzzleOf(m.x, F, -1, aim, aimReach(aim, GUN_K[i]), i === 1 ? 15 : 10);
+    return muzzleOf(m.x, F, -1, aim, aimReach(aim, GUN_K[i]), i === 1 ? 22 : 17);
   };
   const want = (m) => Math.atan2(-15.5, m.x - 1.75 - EU_X);
   // A man's aim at time t (radians, his units): low, coming up on "One more step", kicking with his own shots.
@@ -1810,9 +1814,9 @@ export function createThrough(name, onDone) {
           else aim = at(bossHead[0], bossHead[1], 1);
         } else if (t >= T.RISE) aim = mix(aim, at(bossHead[0], bossHead[1], 1), ease(span(t, T.L0 - 250, T.L0 + 100)));
         for (const s of [T.SHOT1, T.SHOT2]) if (t > s && t < s + 300) aim -= 0.18 * Math.exp(-(t - s) / 70);
-        // Nov 18 (Adrian: the arm-out aim looked weird): your gun stays in the game's own hold at the hip; R only places the muzzle.
+        // Your gun stays in the game's own hold (at the shoulder since Dec 14, Adrian); R only places the muzzle.
         // Dec 12 (Adrian): on "Hands up." the pistol goes out at arm's length on him, as on Area 4's ledge (createLedge), until you turn
-        // for his men; the hip hold the rest of the time.
+        // for his men; the game's hold the rest of the time.
         const ext = ease(span(t, T.L0 - 250, T.L0 + 100)) * (1 - ease(span(t, T.MEN + 300, T.MEN + 550)));
         const P = y.walkD == null ? { ...stand(Math.sin(S.clock / 700) * 0.5), face: 'cold' } : undefined;
         let reach;
@@ -1823,7 +1827,7 @@ export function createThrough(name, onDone) {
           reach[1] = lerpP(reach[1], [sh[0] + Math.cos(aim) * 14, sh[1] + Math.sin(aim) * 14], ext);
           R = reach;
         }
-        if (R) muzzle = muzzleOf(y.x, F, f < 0 ? -1 : 1, aim, R, 9);
+        if (R) muzzle = muzzleOf(y.x, F, f < 0 ? -1 : 1, aim, R, 17);
         if (y.game) youGame(g, y, { ...throughYou(Math.max(T.OUT, t - 16)), t: t - 16 }, t);
         else hero(g, y.x, y.y, { f, P, walkD: y.walkD, aim, reach, face: 'cold', st: KIT }, S.clock);
         for (const s of [T.SHOT1, T.SHOT2]) if (muzzle && t > s && t < s + 90) light(g, '255,230,170', muzzle[0], muzzle[1], 26, 1);
@@ -2272,8 +2276,8 @@ export function createRunOut(name, onDone, _diff, _how, from = null) {
           you.shot();
           S.K.kick(0.12);
           flashAt = at;
-          const mx = me.x + me.f * 17;
-          const my = me.y - 24;
+          const mx = me.x + me.f * 35;
+          const my = me.y - 29;
           let tx;
           let ty;
           if (at >= R.AT_DOOR) [tx, ty] = [R.dir > 0 ? SP.doorR[1] + 2 : SP.doorR[0] - 2, F - 44];
@@ -2384,8 +2388,8 @@ export function createRunOut(name, onDone, _diff, _how, from = null) {
       }
       // Your muzzle flash: it lights what's near.
       if (flash > 0.3) {
-        const mx = me.x + me.f * 17;
-        light(g, '255,230,170', mx, me.y - 24, 26, flash);
+        const mx = me.x + me.f * 35;
+        light(g, '255,230,170', mx, me.y - 29, 26, flash);
         light(g, '255,214,150', mx, me.y - 20, 170, 0.45 * flash, 100);
       }
       S.bits.draw(g);
@@ -3469,7 +3473,7 @@ export function createLedge(name, onDone) {
         y.reachNow = aimReach(aim, 0, 0, 1, y.far);
         // Held out at arm's length on him (Nov 30, Adrian).
         if (y.ext) y.reachNow[1] = lerpP(y.reachNow[1], [sh[0] + Math.cos(aim) * 14, sh[1] + Math.sin(aim) * 14], y.ext);
-        muzzle = muzzleOf(y.x, y.y, 1, aim, y.reachNow, 9);
+        muzzle = muzzleOf(y.x, y.y, 1, aim, y.reachNow, 17);
       }
       // ---- The crates and the loose rifle, him and you, each lit on a layer of its own; their shadows on the snow ----
       const R = Math.max(1.6, Math.min(PHONE ? 2.6 : 4, S.K.B.a * cam.z));
@@ -3779,7 +3783,8 @@ export function createDinner(name, onDone) {
       const sw = t > T.BOOM ? Math.sin((t - T.BOOM) / 260) * 0.12 * Math.exp(-(t - T.BOOM) / 1800) : 0;
       drawRoom(g, S.K, c, { whole: true, swing: sw, door: 0 });
       drawWingChair(g, SP.euanChair, -1);
-      DIN_MEN.forEach((m, i) => manBody(g, m, { t: c + i * 300, pose: { ...stand(Math.sin(c / 800 + i)), face: t > T.BOOM && t < T.BOOM + 900 ? 'surprised' : 'focus' } }));
+      // His gun in both hands, the muzzle at the floor (Dec 14: it was level at his waist).
+      DIN_MEN.forEach((m, i) => manBody(g, m, { aim: 0.9, reach: aimReach(0.9, 0, 1, 3), t: c + i * 300, pose: { ...stand(Math.sin(c / 800 + i)), face: t > T.BOOM && t < T.BOOM + 900 ? 'surprised' : 'focus' } }));
       // His plate pushed aside, the knife and fork laid on it.
       oval(g, 'rgba(0,0,0,.25)', PLATE_X, TOP + 0.4, 8, 1.4);
       ink(g, '#ece6da', () => g.ellipse(PLATE_X, TOP - 0.8, 7.5, 1.8, 0, 0, TAU), 0.5);

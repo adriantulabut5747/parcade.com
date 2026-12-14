@@ -3,7 +3,7 @@
 // (body, gun arm, head) with a thick outer outline, and stamped. Squash, stretch, flips, the head's lag, afterimages and flashes are live.
 // Timings, effects and the new faces are mine, unconfirmed. Facing right, feet at 0, y down, game pixels.
 import { drawGun, sprite } from './heroes.js';
-import { SNIPER_GUN } from './sim.js';
+import { ARC, FLAME, LASER, MINIGUN, PISTOL, RIFLE, ROCKET, SHOTGUN, SNIPER_GUN } from './sim.js';
 import { castProp, castState } from './casts.js';
 
 export const TAU = Math.PI * 2;
@@ -30,8 +30,57 @@ export const O = {
 };
 const HIPJ = [[1.2, -1], [-1.8, -1.5]];
 const LEG = O.thigh + O.shin;
-// Where every hero holds the gun: the shared gun sprites go here, and the bullets leave from about here.
+// The low hold at the hip: a near hand with no gun in it, and films' own things (a drum gun, a hammer).
 const GRIP = [7.4, -16.6];
+// The fight's hold (Adrian, Dec 14: the gun sat below the waist; hold it as in Area 4's walk up to the Boss and Area 3's "Hands up."): up at
+// the shoulder. Dec 14, later (Adrian: "it should look like he is holding it"): each gun by its own grip. at: the gun's origin from the near
+// shoulder; grip: the near fist on it, in the gun's units (heroes.js `drawGun`); fore: the far hand under it, within the arm's reach.
+const AIM_HOLD = {
+  [PISTOL]: { at: [4.2, -1.2], grip: [9.2, 4.2] },
+  [SNIPER_GUN]: { at: [2, 0.6], grip: [5.8, 4], fore: [15.2, 4] },
+  [RIFLE]: { at: [-0.5, 0.6], grip: [10.8, 6], fore: [17.2, 4.4] },
+  [SHOTGUN]: { at: [-2.5, 0.6], grip: [7.8, 4.4], fore: [19, 5.6] },
+  [ROCKET]: { at: [-2, 0.6], grip: [8, 7.4], fore: [17.5, 6.4] },
+  [MINIGUN]: { at: [-1, 0.6], grip: [3.6, 6.6], fore: [17.4, 5.4] },
+  [FLAME]: { at: [-1, 0.6], grip: [6.8, 4.6], fore: [17.6, 3.4] },
+  [LASER]: { at: [-1, 0.6], grip: [7, 6], fore: [17.6, 4.4] },
+  [ARC]: { at: [-1, 0.6], grip: [4.8, 6], fore: [17.6, 3.6] },
+  // The crate guns (Dec 14, guns.js): Carbine, Battle rifle, Sawn-off, Pump gun, Drum gun, Belt gun; the Crescent held in one hand.
+  11: { at: [0, 0.6], grip: [9.6, 5], fore: [17.6, 4.4] },
+  12: { at: [-1.5, 0.6], grip: [11, 5.6], fore: [18.4, 4] },
+  13: { at: [1, 0.6], grip: [6.6, 5], fore: [13.6, 5.2] },
+  14: { at: [-2.5, 0.6], grip: [7.2, 5], fore: [19.6, 4.6] },
+  15: { at: [-1.5, 0.6], grip: [6.2, 5.2], fore: [17.8, 5] },
+  16: { at: [-2, 0.6], grip: [7.2, 5.4], fore: [18.6, 3.6] },
+  17: { at: [5.5, 3.5], grip: [9, 0] },
+};
+const holdOf = (o, held) => (!held ? '' : AIM_HOLD[o.gun] ? o.gun : PISTOL);
+// A shot's kick (Adrian, Dec 14), by gun: back (px, into the shoulder), up (the muzzle's rise, radians), body (the whole of him rocked back
+// on his heels, radians), tau (ms: how slowly it settles). Looks only; the rules' own push is sim.js `recoil`.
+const RECOIL = {
+  [PISTOL]: { back: 3.4, up: 0.24, body: 0.03, tau: 55 },
+  [SNIPER_GUN]: { back: 6, up: 0.14, body: 0.05, tau: 110 },
+  [RIFLE]: { back: 2.6, up: 0.07, body: 0.02, tau: 45 },
+  [SHOTGUN]: { back: 6, up: 0.16, body: 0.13, tau: 95 },
+  [ROCKET]: { back: 5, up: 0.1, body: 0.15, tau: 130 },
+  [MINIGUN]: { back: 1.8, up: 0.03, body: 0.025, tau: 40 },
+  [FLAME]: { back: 0.9, up: 0.012, body: 0.01, tau: 60 },
+  [LASER]: { back: 4, up: 0.09, body: 0.07, tau: 100 },
+  [ARC]: { back: 3.4, up: 0.1, body: 0.05, tau: 85 },
+  11: { back: 2.2, up: 0.06, body: 0.015, tau: 40 },
+  12: { back: 4.2, up: 0.12, body: 0.05, tau: 80 },
+  13: { back: 5.4, up: 0.24, body: 0.12, tau: 90 },
+  14: { back: 5.6, up: 0.15, body: 0.11, tau: 95 },
+  15: { back: 2, up: 0.05, body: 0.025, tau: 42 },
+  16: { back: 2.4, up: 0.04, body: 0.035, tau: 50 },
+  17: { back: -2.4, up: -0.18, body: 0.04, tau: 90 },
+};
+const KICK_MS = 25;
+// How much of the kick is on, ms after the shot: from k0 (what was left of the last one) to all of it in KICK_MS, then back down, a hair
+// past level, and still.
+const kickAt = (ms, tau, k0 = 0) => (ms < 0 || ms > tau * 6 + KICK_MS ? 0 : ms < KICK_MS ? lerp(k0, 1, ms / KICK_MS) : Math.exp(-(ms - KICK_MS) / tau) * Math.cos(((ms - KICK_MS) / tau) * 1.1));
+// How far over the rules' line (sim.js `muzzleY`) that puts the barrel; fx.js starts the rounds there and brings them down to it.
+export const AIM_LIFT = 11;
 const GRIP_IN_GUN = [7.4, 0.4];
 
 const gaitOf = (name) => {
@@ -675,7 +724,8 @@ function rig(P, nearAt, farAt) {
   const hip = [P.hx, P.hy];
   const sh = add(hip, R(0, -O.torso));
   const nS = add(sh, R(O.top * 0.35, 2));
-  const fS = add(sh, R(-O.top * 0.35, 1.5));
+  // P.brace: side on behind a long gun, the far shoulder forward so that hand reaches the fore-end.
+  const fS = add(sh, R(O.top * (P.brace ? 0.8 : -0.35), 1.5));
   const reachOf = (s, [a, l]) => add(s, rot(0, l * (O.upper + O.fore), -a));
   const nearArm = ik(nS, nearAt || reachOf(nS, P.pist), O.upper, O.fore, 1);
   const farArm = ik(fS, farAt || reachOf(fS, P.arms[1]), O.upper, O.fore, 1);
@@ -695,15 +745,67 @@ function gunAt(P, r) {
 }
 const gripOf = (P) => [GRIP[0] + (P.gunBob?.[0] || 0), GRIP[1] + (P.hy + O.hipH - 0.6) + (P.gunBob?.[1] || 0)];
 
-// A frame's pose and joints, worked out once.
+// The fingers round the gun in the fight's hold, over the gun and the arm: the near fist's knuckles down the grip's front, the trigger
+// finger out along the guard, the thumb over the back; the far hand's fingertips up the side of the fore-end. Every costume's hands.
+function fingers(g, r, long, a = 0) {
+  if (a) {
+    // Turned with the gun, about the fist.
+    const [x, y] = r.nearArm.e;
+    const [fx, fy] = r.farArm.e;
+    const f = rot(fx - x, fy - y, -a);
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    fingers(g, { nearArm: { e: [0, 0] }, farArm: { e: f } }, long);
+    g.restore();
+    return;
+  }
+  const [x, y] = r.nearArm.e;
+  const R = O.handR;
+  const bean = (fill, dx, dy, rx, ry, a) => {
+    inked(g, fill, () => g.ellipse(x + dx, y + dy, rx, ry, a, 0, TAU), 1);
+    g.fillStyle = 'rgba(255,255,255,.2)';
+    g.beginPath();
+    g.ellipse(x + dx, y + dy - ry * 0.3, rx * 0.6, ry * 0.28, a, 0, TAU);
+    g.fill();
+  };
+  for (let i = 2; i >= 0; i--) bean(LIMB, R * 0.62, -R * 0.1 + i * R * 0.5, R * 0.5, R * 0.3, 0.1);
+  bean(LIMB, R * 1.15, -R * 0.66, R * 0.72, R * 0.27, 0);
+  bean(LIMB, -R * 0.3, -R * 0.8, R * 0.62, R * 0.32, -0.25);
+  if (!long) return;
+  const [fx, fy] = r.farArm.e;
+  for (let i = 0; i < 3; i++) bean(LIMB_FAR, fx - x + (i - 1) * R * 0.56, fy - y - R * 0.42, R * 0.27, R * 0.46, 0.12);
+}
+
+// A pose's joints with a gun up at the shoulder by its own grip (`AIM_HOLD`), and where that gun is. aim (films): the arm turns at the
+// shoulder with it, so a gun aimed down hangs low.
+function aimRig(P, r, H, aim = null) {
+  const a = aim ?? (P.gunTilt || 0);
+  const at = add(add(r.nS, aim === null ? H.at : rot(...H.at, a)), P.gunBob || [0, 0]);
+  const on = (p) => add(at, rot(...p, a));
+  if (H.fore) P = { ...P, brace: true };
+  return { P, r: rig(P, on(H.grip), H.fore && on(H.fore)), gun: [...at, a], H };
+}
+// A film's own hand on a gun (`reach`, put at GRIP_IN_GUN, on the slide): the gun stays there and the fist goes down onto its grip, with the
+// far hand if it was cupping it (a long gun's far hand is the film's).
+function gripRig(P, near, far, H, a) {
+  const d = rot(H.grip[0] - GRIP_IN_GUN[0], H.grip[1] - GRIP_IN_GUN[1], a);
+  const cup = !H.fore && far && Math.hypot(far[0] - near[0], far[1] - near[1]) < 5;
+  const r = rig(P, add(near, d), cup ? add(far, d) : far);
+  const o = rot(...H.grip, a);
+  return { P, r, gun: [r.nearArm.e[0] - o[0], r.nearArm.e[1] - o[1], a], H };
+}
+
+// A frame's pose and joints, worked out once per gun held (`AIM_HOLD`; none: the hand low at the hip).
 const frames = new Map();
-function frameOf(state, i) {
-  const key = state + i;
+function frameOf(state, i, hold = '') {
+  const key = hold === '' ? state + i : `${state}${i}g${hold}`;
   let F = frames.get(key);
   if (!F) {
     const P = STATES[state][1](i);
     const r = rig(P, P.free ? null : gripOf(P));
-    F = { key, P, r, gun: gunAt(P, r) };
+    const H = P.free ? null : AIM_HOLD[hold];
+    F = H ? { key, ...aimRig(P, r, H) } : { key, P, r, gun: gunAt(P, r) };
     frames.set(key, F);
   }
   return F;
@@ -734,11 +836,14 @@ export const clubJoints = (state, i) => {
 // For the self-check (sniper-test.mjs): planted boots reach the ground and a held grip is reached.
 export function sniperCheck() {
   const bad = [];
+  const holds = ['', ...Object.keys(AIM_HOLD)];
   for (const [state, [n]] of Object.entries(STATES))
-    for (let i = 0; i < n; i++) {
-      const { P, r } = frameOf(state, i);
-      if (!P.free && r.nearArm.short > 0.05) bad.push(`${state} ${i}: hand off the grip by ${r.nearArm.short.toFixed(2)}`);
-      P.feet.forEach((f, k) => {
+    for (let i = 0; i < n * holds.length; i++) {
+      const hold = holds[Math.floor(i / n)];
+      const { P, r } = frameOf(state, i % n, hold);
+      if (!P.free && r.nearArm.short > 0.05) bad.push(`${state} ${i % n}${hold}: hand off the grip by ${r.nearArm.short.toFixed(2)}`);
+      if (!P.free && AIM_HOLD[hold]?.fore && r.farArm.short > 0.6) bad.push(`${state} ${i % n} gun ${hold}: far hand off it by ${r.farArm.short.toFixed(2)}`);
+      if (!hold) P.feet.forEach((f, k) => {
         if (f.st && r.legs[k].short > 0.3) bad.push(`${state} ${i}: planted boot off by ${r.legs[k].short.toFixed(2)}`);
       });
       for (const v of [P.hx, P.hy, P.lean, r.head[0], r.head[1]]) if (!Number.isFinite(v)) bad.push(`${state} ${i}: not a number`);
@@ -751,8 +856,6 @@ export function sniperCheck() {
 export let SCARF = '#ff5a4d';
 export let SCARF_DARK = '#b8413a';
 export let WARM = false;
-// The hat he wears: his own beret, or the trapper's hat from Area 5's hideout trunk (Nov 15).
-let CAP = 'beret';
 // Area 1's club (Nov 16, Adrian: tactical gear here): a rappel harness, a descender, rope gloves. The page turns it on for that road.
 let RIG = false;
 export const setRig = (on) => (RIG = !!on);
@@ -764,8 +867,6 @@ export function setLook(look) {
     SCARF_DARK = /^#[0-9a-f]{6}$/i.test(SCARF) ? shadeHex(SCARF, 0.72) : SCARF;
   }
   WARM = !!look.warm;
-  // 'beret' is what callers pass for "his own hat": the kit's.
-  CAP = look.cap && look.cap !== 'beret' ? look.cap : COL.cap;
 }
 // His kit (Nov 28, Adrian: black ops, special forces, above all an assassin; the green goes). 'field' is the old green; the other three
 // are mine, shown side by side for him to pick. cap: the hat; mask: a cloth over the lower face; blots: the shirt's camo patches.
@@ -889,6 +990,49 @@ export function hand(g, p, r, shape, ang, near) {
     g.ellipse(p[0], p[1] + r * 0.6, r * 0.55, r * 0.22, 0, 0, TAU);
     g.fill();
   }
+}
+// From a crate, over everyone's own (Dec 14, mine): Rocket boots' red shells, a flame off each heel, long while he's off the floor;
+// Heavy boots' riveted iron.
+function wornBoots(g, r, P, o) {
+  const [L, h] = O.boot;
+  const iron = o.heavy;
+  const t = o.t ?? 0;
+  r.legs.forEach((leg, i) => {
+    g.save();
+    g.translate(leg.e[0], leg.e[1]);
+    g.rotate(P.feet[i]?.ang || 0);
+    if (o.boots) {
+      const len = (o.ground ? 3 : 9) * (0.75 + 0.25 * Math.sin(t * 0.05 + i * 2));
+      for (const [c, k] of [['#f0500f', 1], ['#ffb321', 0.68], ['#fff1b8', 0.36]]) {
+        g.fillStyle = c;
+        g.beginPath();
+        g.moveTo(-L * 0.34, h * 0.45);
+        g.quadraticCurveTo(-L * 0.3 - len * 0.35 * k, h * 0.5 + len * 0.7 * k, -L * 0.2 - len * 0.5 * k, h * 0.5 + len * k);
+        g.quadraticCurveTo(0, h * 0.5 + len * 0.5 * k, L * 0.04, h * 0.45);
+        g.fill();
+      }
+    }
+    const k = iron ? 1.14 : 1.04;
+    g.scale(k, k);
+    inked(g, iron ? '#6f7684' : '#d94f2b', () => {
+      g.moveTo(-L * 0.32, h * 0.55);
+      g.lineTo(L * 0.5, h * 0.55);
+      g.quadraticCurveTo(L * 0.74, h * 0.55, L * 0.74, h * 0.02);
+      g.quadraticCurveTo(L * 0.7, -h * 0.5, L * 0.2, -h * 0.55);
+      g.lineTo(-L * 0.12, -h * 0.75);
+      g.quadraticCurveTo(-L * 0.36, -h * 0.6, -L * 0.34, 0);
+      g.closePath();
+    }, 1.3);
+    g.fillStyle = iron ? '#474d59' : '#f4ead2';
+    g.fillRect(-L * 0.28, h * 0.22, L * 0.96, h * 0.24);
+    g.fillStyle = iron ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.4)';
+    g.fillRect(L * 0.02, -h * 0.42, L * 0.34, h * 0.12);
+    if (iron) {
+      g.fillStyle = '#c3cad6';
+      for (const x of [-L * 0.18, L * 0.14, L * 0.46]) g.fillRect(x, h * 0.28, 1, 1);
+    }
+    g.restore();
+  });
 }
 // sole: its colour (dusk.js: her shadow's is black, Dec 14).
 export function shoe(g, a, ang, near, sole = '#4a3018') {
@@ -1134,11 +1278,9 @@ function drawHead(g, face, blink, look) {
   g.moveTo(mx0 - mr, my0 - 0.5 * s);
   g.quadraticCurveTo(-rx * 0.75, ry * 0.5 + 1.5, -rx * 0.98, ry * 0.3);
   g.stroke();
-  if (CAP === 'hood') return hood(g, rx, ry, s);
+  if (COL.cap === 'hood') return hood(g, rx, ry, s);
   g.translate(0, ry * 0.15);
-  if (CAP === 'trapper') return trapperHat(g, rx, ry, s);
-  if (CAP === 'fedora') return fedoraHat(g, rx, ry, s);
-  if (CAP === 'watch') return watchCap(g, rx, ry, s);
+  if (COL.cap === 'watch') return watchCap(g, rx, ry, s);
   inked(g, COL.beret, () => {
     g.moveTo(-rx * 1.08, -ry * 0.22);
     g.bezierCurveTo(-rx * 1.45, -ry * 0.95, -rx * 0.5, -ry * 1.48, rx * 0.35, -ry * 1.22);
@@ -1304,130 +1446,6 @@ function hood(g, rx, ry, s) {
   g.stroke();
   goldStar(g, -rx * 0.68, ry * 0.08, 2 * s);
 }
-// The black fedora (Area 2's coat check, Nov 17; look mine): a pinched crown dented down the middle, a dark red band, a wide brim snapped
-// down at the front. Drawn where the beret goes.
-function fedoraHat(g, rx, ry, s) {
-  const crown = g.createLinearGradient(0, -ry * 1.5, 0, -ry * 0.3);
-  crown.addColorStop(0, '#30313a');
-  crown.addColorStop(1, '#15161b');
-  inked(g, crown, () => {
-    g.moveTo(-rx * 0.86, -ry * 0.3);
-    g.lineTo(-rx * 0.82, -ry * 1.12);
-    g.quadraticCurveTo(-rx * 0.5, -ry * 1.5, -rx * 0.06, -ry * 1.28);
-    g.quadraticCurveTo(rx * 0.32, -ry * 1.48, rx * 0.74, -ry * 1.16);
-    g.lineTo(rx * 0.9, -ry * 0.34);
-    g.closePath();
-  }, 1.7);
-  g.strokeStyle = 'rgba(0,0,0,.55)';
-  g.lineWidth = 0.7 * s;
-  g.beginPath();
-  g.moveTo(-rx * 0.42, -ry * 1.34);
-  g.quadraticCurveTo(-rx * 0.1, -ry * 1.1, rx * 0.22, -ry * 1.32);
-  g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.1)';
-  g.beginPath();
-  g.ellipse(rx * 0.34, -ry * 1.05, rx * 0.22, ry * 0.08, -0.2, 0, TAU);
-  g.fill();
-  inked(g, '#6e1420', () => g.rect(-rx * 0.86, -ry * 0.58, rx * 1.76, ry * 0.26), 1);
-  inked(g, '#1a1b21', () => {
-    g.moveTo(-rx * 1.36, -ry * 0.32);
-    g.quadraticCurveTo(0, -ry * 0.56, rx * 1.48, -ry * 0.22);
-    g.quadraticCurveTo(rx * 0.3, -ry * 0.12, -rx * 1.36, -ry * 0.22);
-    g.closePath();
-  }, 1.5);
-}
-
-// The trapper's hat (Area 5's hideout trunk, Nov 15; look mine): a leather crown, a thick fox-fur roll round it, the back flap tied up against the
-// crown with a thong, and a fox tail hanging down behind with a white tip. Drawn where the beret goes.
-function trapperHat(g, rx, ry, s) {
-  const FUR = '#d68a44';
-  const FUR_DARK = '#9a5524';
-  // The tail, behind everything: from the back of the crown, curling down past the neck.
-  inked(g, FUR, () => {
-    g.moveTo(-rx * 0.8, -ry * 0.75);
-    g.bezierCurveTo(-rx * 1.5, -ry * 0.6, -rx * 1.65, ry * 0.2, -rx * 1.42, ry * 0.75);
-    g.quadraticCurveTo(-rx * 1.2, ry * 0.95, -rx * 1.05, ry * 0.7);
-    g.bezierCurveTo(-rx * 1.2, ry * 0.15, -rx * 1.05, -ry * 0.35, -rx * 0.62, -ry * 0.5);
-    g.closePath();
-  }, 1.5);
-  inked(g, '#f4ecdc', () => {
-    g.moveTo(-rx * 1.47, ry * 0.5);
-    g.quadraticCurveTo(-rx * 1.46, ry * 0.92, -rx * 1.22, ry * 0.88);
-    g.quadraticCurveTo(-rx * 1.06, ry * 0.8, -rx * 1.1, ry * 0.52);
-    g.quadraticCurveTo(-rx * 1.28, ry * 0.6, -rx * 1.47, ry * 0.5);
-    g.closePath();
-  }, 1.2);
-  g.strokeStyle = 'rgba(90,40,10,.5)';
-  g.lineWidth = 0.6 * s;
-  g.beginPath();
-  for (const k of [0.2, 0.45]) {
-    g.moveTo(-rx * (1.3 + k * 0.2), -ry * 0.2 + k * ry);
-    g.lineTo(-rx * (1.12 + k * 0.1), -ry * 0.25 + k * ry);
-  }
-  g.stroke();
-  // The crown: worn brown leather, a seam over the top, a shine on the sun side.
-  const crown = g.createLinearGradient(0, -ry * 1.5, 0, -ry * 0.3);
-  crown.addColorStop(0, '#8a5a32');
-  crown.addColorStop(1, '#4e2e16');
-  inked(g, crown, () => {
-    g.moveTo(-rx * 1.02, -ry * 0.3);
-    g.bezierCurveTo(-rx * 1.12, -ry * 1.25, -rx * 0.3, -ry * 1.58, rx * 0.25, -ry * 1.5);
-    g.bezierCurveTo(rx * 0.95, -ry * 1.4, rx * 1.1, -ry * 0.95, rx * 1.02, -ry * 0.42);
-    g.closePath();
-  }, 1.7);
-  g.strokeStyle = 'rgba(30,14,4,.55)';
-  g.lineWidth = 0.7 * s;
-  g.setLineDash([1.2 * s, 1 * s]);
-  g.beginPath();
-  g.moveTo(-rx * 0.2, -ry * 1.5);
-  g.quadraticCurveTo(rx * 0.1, -ry * 1.0, rx * 0.05, -ry * 0.5);
-  g.stroke();
-  g.setLineDash([]);
-  g.fillStyle = 'rgba(255,230,190,.22)';
-  g.beginPath();
-  g.ellipse(rx * 0.45, -ry * 1.18, rx * 0.28, ry * 0.12, -0.5, 0, TAU);
-  g.fill();
-  // The back flap, folded up against the crown and tied.
-  inked(g, FUR, () => g.ellipse(-rx * 0.72, -ry * 0.82, rx * 0.34, ry * 0.42, 0.35, 0, TAU), 1.4);
-  g.strokeStyle = '#3a2210';
-  g.lineWidth = 0.8 * s;
-  g.beginPath();
-  g.moveTo(-rx * 0.62, -ry * 1.2);
-  g.quadraticCurveTo(-rx * 0.3, -ry * 1.3, -rx * 0.05, -ry * 1.45);
-  g.stroke();
-  // The fur roll round the brow: thick, clumped along its edges, darker underneath, tips lit.
-  const roll = () => {
-    g.moveTo(-rx * 1.16, -ry * 0.38);
-    for (let k = 0; k <= 8; k++) {
-      const u = k / 8;
-      const x = lerp(-rx * 1.12, rx * 1.12, u);
-      g.lineTo(x, lerp(-ry * 0.42, -ry * 0.64, u) - (k % 2 ? 1.1 : 0) * s);
-    }
-    g.quadraticCurveTo(rx * 1.24, -ry * 0.4, rx * 1.12, -ry * 0.12);
-    for (let k = 8; k >= 0; k--) {
-      const u = k / 8;
-      const x = lerp(-rx * 1.12, rx * 1.12, u);
-      g.lineTo(x, lerp(ry * 0.14, -ry * 0.12, u) + (k % 2 ? 1.1 : 0) * s);
-    }
-    g.quadraticCurveTo(-rx * 1.26, -ry * 0.1, -rx * 1.16, -ry * 0.38);
-    g.closePath();
-  };
-  const fur = g.createLinearGradient(0, -ry * 0.6, 0, ry * 0.12);
-  fur.addColorStop(0, '#eaa862');
-  fur.addColorStop(1, FUR_DARK);
-  inked(g, fur, roll, 1.7);
-  g.strokeStyle = 'rgba(255,236,200,.55)';
-  g.lineWidth = 0.6 * s;
-  g.beginPath();
-  for (let k = 0; k < 7; k++) {
-    const x = lerp(-rx * 0.95, rx * 0.95, k / 6);
-    const y = lerp(-ry * 0.42, -ry * 0.6, k / 6);
-    g.moveTo(x, y + 0.6 * s);
-    g.lineTo(x + 0.8 * s, y + 2 * s);
-  }
-  g.stroke();
-}
-
 export function torsoPath(g) {
   const T = O.torso;
   g.moveTo(-O.bot, 1);
@@ -1437,71 +1455,19 @@ export function torsoPath(g) {
   g.quadraticCurveTo(0, 2.4, -O.bot, 1);
   g.closePath();
 }
-// The cape from under the head: blown back with speed, lifted in the air, hanging the other way when he's upside down.
-function drawCape(g, P, r, t, cape) {
-  const G = P.capeG ?? 1;
-  const len = (cape === 'short' ? O.torso + 3 : O.torso + O.hipH - 4) * G;
-  const s = clamp(P.vx * 0.035 * 0.6, 0, 8) * (cape === 'short' ? 1 : 1.3);
-  const lift = P.air ? 5 : 0;
-  const w = Math.sin(t * (P.vx ? 12 : 2.2)) * (P.vx ? 1.4 : 0.4);
-  const B = add(r.sh, r.R(-O.top - 1.5, 1));
-  const A = add(r.sh, r.R(O.top * 0.3, 1));
-  // capeA: the roll turns the cape against the body, so it keeps hanging back and down.
-  const ca = P.capeA || 0;
-  const hang = (dx, dy) => add(B, rot(dx, dy, ca));
-  const back = hang(-5 - s * 1.6, len - s * 0.7 - lift + w);
-  const front = hang(5 - s * 0.4, len - 1 - s * 0.2 - lift * 0.5 + w * 0.4);
-  const path = () => {
-    g.moveTo(A[0], A[1]);
-    g.quadraticCurveTo((A[0] + B[0]) / 2, B[1] - 2, B[0], B[1]);
-    const mid = hang(-5 - s * 0.6, len * 0.5 + w * 0.5);
-    g.quadraticCurveTo(mid[0], mid[1], back[0], back[1]);
-    if (cape === 'cloak') {
-      for (let k = 1; k < 6; k++) g.lineTo(lerp(back[0], front[0], k / 6), lerp(back[1], front[1], k / 6) + (k % 2 ? -3 : 0.5) * G);
-      g.lineTo(front[0], front[1]);
-    } else g.quadraticCurveTo((back[0] + front[0]) / 2, (back[1] + front[1]) / 2 + 1.5 * G, front[0], front[1]);
-    g.lineTo(A[0] - 1, A[1] + 5 * G);
-    g.closePath();
-  };
-  inked(g, SCARF, path, 1.6);
-  g.save();
-  g.beginPath();
-  path();
-  g.clip();
-  g.fillStyle = 'rgba(40,0,0,.25)';
-  g.beginPath();
-  const sh = hang(-4 - s, len * 0.6);
-  g.ellipse(sh[0], sh[1], 4, Math.abs(len) * 0.6, 0.2 + ca, 0, TAU);
-  g.fill();
-  g.restore();
-  g.strokeStyle = SCARF_DARK;
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(B[0] + 1, B[1] + 2 * G);
-  const fold = hang(-3 - s * 0.4, len * 0.5);
-  g.quadraticCurveTo(fold[0], fold[1], lerp(back[0], front[0], 0.4), lerp(back[1], front[1], 0.4) - 2 * G);
-  g.stroke();
-  if (cape === 'cloak') {
-    inked(g, SCARF, () => g.ellipse(B[0] - 1.5, B[1] - 1, 5, 3.4, -0.4, 0, TAU), 1.4);
-    g.fillStyle = SCARF_DARK;
-    g.beginPath();
-    g.ellipse(B[0] - 0.8, B[1] - 1.2, 2.8, 1.6, -0.4, 0, TAU);
-    g.fill();
-  }
-}
-function drawTorso(g, P, r, t, cape, holster) {
+function drawTorso(g, P, r, t, holster) {
   const T = O.torso;
   g.save();
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
+  if (TOP) jacketBody(g, P);
   g.beginPath();
   torsoPath(g);
-  g.fillStyle = OUTFIT.leather ? HIDE.near : COL.camo;
+  g.fillStyle = TOP ? JACKETS[TOP].near : COL.camo;
   g.fill();
   g.save();
   g.clip();
-  if (OUTFIT.leather) hideTorso(g, P);
-  else if (COL.blots) for (const [x, y, rx, ry, a, c] of [
+  if (COL.blots) for (const [x, y, rx, ry, a, c] of [
     [-0.55, -0.62, 3, 1.9, 0.4, 0], [0.6, -0.2, 3.2, 2, -0.3, 0],
     [0.4, -0.8, 2.2, 1.3, 0.5, 1], [-0.4, -0.18, 2, 1.2, -0.4, 1],
   ]) {
@@ -1548,8 +1514,7 @@ function drawTorso(g, P, r, t, cape, holster) {
   g.lineWidth = 1.6;
   g.stroke();
   const pw = O.bot * 0.95;
-  if (OUTFIT.leather) hideFront(g, P);
-  else for (const x of [-pw * 0.5, pw * 0.04]) {
+  if (!TOP) for (const x of [-pw * 0.5, pw * 0.04]) {
     g.fillStyle = COL.pocket[0];
     g.beginPath();
     g.roundRect(x, -T * 0.44, pw * 0.46, T * 0.22, 0.8);
@@ -1613,29 +1578,14 @@ function drawTorso(g, P, r, t, cape, holster) {
     g.lineTo(x + sway * (1 + k * 0.15) - 0.6, -T + 4.4 + k * 0.8);
     g.stroke();
   }
-  if (cape !== 'scarf') {
-    const cy = -T + 2.4;
-    inked(g, SCARF, () => g.roundRect(-O.top - 1.2, cy - 1.8, O.top * 2 + 2.4, 3.6, 1.8), 1.4);
-    if (cape === 'short') inked(g, GOLD, () => g.arc(O.top * 0.55, cy, 1.6, 0, TAU), 1);
-    else {
-      g.strokeStyle = GOLD;
-      g.lineWidth = 0.8;
-      g.beginPath();
-      g.moveTo(-O.top * 0.3, cy);
-      g.lineTo(O.top * 0.8, cy);
-      g.stroke();
-      for (const x of [-O.top * 0.3, O.top * 0.8]) inked(g, GOLD, () => g.arc(x, cy, 1.1, 0, TAU), 0.8);
-    }
-  } else {
-    g.save();
-    g.translate(O.top * 0.15, -T + 1.5);
-    g.rotate(clamp(-0.08 - P.lean * 0.8 + (P.vx ? 0.1 : 0), -1.2, 1.2));
-    inked(g, SCARF, () => g.roundRect(-1.6, 0, 3.6, 7.5, 1.2), 1.4);
-    g.fillStyle = SCARF_DARK;
-    g.fillRect(-1, 5.8, 2.4, 0.8);
-    g.restore();
-    inked(g, SCARF, () => g.roundRect(-O.top - 1.6, -T - 2.8, O.top * 2 + 3.2, 4.4, 2.2), 1.4);
-  }
+  g.save();
+  g.translate(O.top * 0.15, -T + 1.5);
+  g.rotate(clamp(-0.08 - P.lean * 0.8 + (P.vx ? 0.1 : 0), -1.2, 1.2));
+  inked(g, SCARF, () => g.roundRect(-1.6, 0, 3.6, 7.5, 1.2), 1.4);
+  g.fillStyle = SCARF_DARK;
+  g.fillRect(-1, 5.8, 2.4, 0.8);
+  g.restore();
+  inked(g, SCARF, () => g.roundRect(-O.top - 1.6, -T - 2.8, O.top * 2 + 3.2, 4.4, 2.2), 1.4);
   g.restore();
 }
 // His own rifle, slung across his back when it isn't in his hands: walnut stock with tally marks, cloth-wrapped barrel, gold scope.
@@ -1651,210 +1601,214 @@ export function slungRifle(g, P, r, t) {
 // buckled straps, webbing rows, a side pouch, a tan bedroll on top, a rubbed base, a strap over the shoulder. Hip frame, back is -x. Mine.
 let PACK = false;
 export const setPack = (on) => (PACK = !!on);
-// The campaign Sniper's wardrobe on this body (Adrian, Nov 22): his pack always on his back, every area, film and fight (bag 0 this field
-// pack, 1 the black leather one from the winery's vault; -1 none, outside the campaign), and the black leather jacket (leather). heroes.js
-// setWear sets it, on the campaign page only, so Practice and PvP keep his own look.
-let OUTFIT = { bag: -1, leather: false, duster: false };
-// leather 1: the Crown Leather jacket (black); 2: the Leather Duster (Area 7's cabin, Nov 30: brown, long, cowboy cut).
-export const setOutfit = (o) => {
-  OUTFIT = { bag: Number.isInteger(o?.bag) ? o.bag : -1, leather: !!o?.leather, duster: o?.leather === 2 };
-  HIDE = OUTFIT.duster ? HIDE_BROWN : HIDE_BLACK;
-  return OUTFIT;
+// The campaign Sniper's pack: always on his back, every area, film and fight (Adrian, Nov 22). heroes.js setWear turns it on, on the
+// campaign page only, so Practice and PvP keep his own look. The wardrobe was cut back to what he starts in on Dec 14 (Adrian): the capes,
+// the two hats, the two leather coats and the black pack drawn for this body are in git before that day.
+let BAG = false;
+export const setBag = (on) => (BAG = !!on);
+// What he wears from the wardrobe: heroes.js setWear passes the save's `wear`, on the campaign page only. back 1 is the Courier's Pack.
+// top: three jackets to pick from (Dec 15, Adrian turned down the long coat: "i dont like that mafia coat"), looks mine: 1 the Storm
+// Shell, 2 the Breach Rig, 3 the Ridge Bomber. Only the one in heroes.js CLOTHES is in the game; delete the other two once he's picked.
+let TOP = 0;
+let BACKW = 0;
+export const setWearing = (w) => {
+  TOP = w?.top ?? 0;
+  BACKW = w?.back ?? 0;
 };
-export const outfitKey = () => `${OUTFIT.bag}${OUTFIT.leather ? (OUTFIT.duster ? 'D' : 'L') : ''}${KIT}`;
-// Black hide: the jacket's body and sleeves, near and far, and its shine (cool, so it reads as leather and not cloth). Mine.
-const HIDE_BLACK = { near: '#1f1e24', far: '#141318', shine: 'rgba(190,206,232,', seam: 'rgba(0,0,0,.55)' };
-const HIDE_BROWN = { near: '#6b4428', far: '#4a2e1a', shine: 'rgba(255,214,170,', seam: 'rgba(30,14,4,.55)' };
-let HIDE = HIDE_BLACK;
-// Inside the torso's clip (hip frame, leaned): broad cool highlights down the chest and over the shoulder, darker at the back, the yoke seam.
-function hideTorso(g, P) {
-  const T = O.torso;
-  g.fillStyle = 'rgba(0,0,0,.42)';
-  g.beginPath();
-  g.ellipse(-O.bot * 1.15, -T * 0.45, O.bot * 0.85, T * 0.85, 0, 0, TAU);
-  g.fill();
-  for (const [x, y, rx, ry, a, k] of [[0.55, -0.62, 1.3, 4.4, 0.25, 0.2], [0.72, -0.86, 2.6, 1, 0.1, 0.24], [0.2, -0.22, 0.9, 2.4, 0.3, 0.1]]) {
-    g.fillStyle = `${HIDE.shine}${k})`;
+export const outfitKey = () => `${BAG ? 1 : 0}${TOP}${BACKW}${KIT}`;
+const JACKETS = [
+  null,
+  { near: '#24272e', far: '#191b20', light: '#3b4049', w: 5.4 },
+  { near: '#2b2e34', far: '#1d1f24', light: '#5c626c', w: 4.6 },
+  { near: '#2c2f36', far: '#1b1c21', light: '#3d4149', w: 6 },
+];
+const RED = '#b5352e';
+// A sleeve to the wrist over the whole arm, then what each jacket has on it.
+function jacketSleeve(g, S, A, near) {
+  const K = JACKETS[TOP];
+  const c = near ? K.near : K.far;
+  const w = [lerp(A.j[0], A.e[0], 0.62), lerp(A.j[1], A.e[1], 0.62)];
+  const arm = () => {
     g.beginPath();
-    g.ellipse(x * O.top, y * T, rx, ry, a, 0, TAU);
-    g.fill();
+    g.moveTo(S[0], S[1]);
+    g.lineTo(A.j[0], A.j[1]);
+    g.lineTo(w[0], w[1]);
+  };
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
+  for (const [col, lw] of [[INK, K.w + 1.9], [c, K.w]]) {
+    g.strokeStyle = col;
+    g.lineWidth = lw;
+    arm();
+    g.stroke();
   }
-  g.strokeStyle = HIDE.seam;
-  g.lineWidth = 0.5;
-  g.beginPath();
-  g.moveTo(-O.top, -T * 0.74);
-  g.quadraticCurveTo(0, -T * 0.66, O.top, -T * 0.76);
-  g.stroke();
-  // The waistband: a darker ribbed band at the hem.
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(-O.bot - 1, -1.6, O.bot * 2 + 2, 2.6);
-  void P;
-}
-// Over the torso's ink: the zip down the front edge with its teeth and a gold pull, a zipped chest pocket, the collar turned up at the neck.
-function hideFront(g, P) {
-  const T = O.torso;
-  if (OUTFIT.duster) return dusterFront(g, P);
-  const zx = O.top * 0.62;
-  g.strokeStyle = '#08080a';
-  g.lineWidth = 0.9;
-  g.beginPath();
-  g.moveTo(zx + 0.4, -T + 1);
-  g.quadraticCurveTo(O.bot * 0.7, -T * 0.4, O.bot * 0.66, 0.4);
-  g.stroke();
-  g.strokeStyle = 'rgba(200,206,220,.35)';
-  g.lineWidth = 0.35;
-  g.setLineDash([0.4, 0.5]);
-  g.stroke();
-  g.setLineDash([]);
-  inked(g, GOLD, () => g.roundRect(zx - 0.2, -T * 0.62, 1.1, 2, 0.4), 0.5);
-  // The chest pocket: a slanted zip.
-  g.strokeStyle = '#08080a';
-  g.lineWidth = 0.8;
-  g.beginPath();
-  g.moveTo(-O.top * 0.5, -T * 0.6);
-  g.lineTo(O.top * 0.1, -T * 0.68);
-  g.stroke();
-  g.fillStyle = 'rgba(200,206,220,.3)';
-  g.fillRect(O.top * 0.05, -T * 0.7, 0.8, 0.5);
-  // Collar up: two leather points standing round the neck under the jaw.
-  inked(g, HIDE.near, () => {
-    g.moveTo(-O.top - 0.6, -T + 1.2);
-    g.lineTo(-O.top + 0.6, -T - 3.2);
-    g.quadraticCurveTo(0, -T - 2.2, O.top - 0.6, -T - 3.4);
-    g.lineTo(O.top + 1.2, -T + 0.6);
-    g.quadraticCurveTo(0, -T - 0.2, -O.top - 0.6, -T + 1.2);
-    g.closePath();
-  }, 1.1);
-  g.fillStyle = `${HIDE.shine}.22)`;
-  g.fillRect(-O.top * 0.4, -T - 2.4, O.top, 0.5);
-  void P;
-}
-// The Leather Duster's front (Nov 30): wide lapels open over a dark shirt, three horn buttons, and its long tails hanging over the thighs,
-// split at the back, the near one swinging a little ahead with the lean.
-function dusterFront(g, P) {
-  const T = O.torso;
-  // The tails first, from the hem to the knee.
-  for (const [x0, x1, dx, c] of [[-O.bot - 1.4, -0.4, -1.6, HIDE.far], [-0.2, O.bot + 1.6, 1.2, HIDE.near]]) {
-    inked(g, c, () => {
-      g.moveTo(x0, -1);
-      g.lineTo(x1, -1);
-      g.lineTo(x1 + dx * 0.6 - P.lean * 6, 12.5);
-      g.quadraticCurveTo((x0 + x1) / 2, 13.6, x0 + dx - P.lean * 6, 12);
-      g.closePath();
-    }, 1.1);
+  // Along one bone: x runs down it, y across.
+  const on = (p, q, f) => {
+    g.save();
+    g.translate(p[0], p[1]);
+    g.rotate(angOf(p, q));
+    f(Math.hypot(q[0] - p[0], q[1] - p[1]));
+    g.restore();
+  };
+  if (TOP === 1) {
+    // A taped red seam down the outside, a storm cuff.
+    g.strokeStyle = near ? RED : '#6e231f';
+    g.lineWidth = 0.8;
+    arm();
+    g.stroke();
+    on(A.j, A.e, (l) => inked(g, '#15161a', () => g.roundRect(l * 0.5, -K.w * 0.5 - 0.3, 2.2, K.w + 0.6, 0.6), 0.7));
+  } else if (TOP === 2) {
+    // Plates: a cap on the shoulder with a steel edge, a guard on the forearm.
+    on(A.j, A.e, (l) => {
+      inked(g, near ? '#3c4048' : '#2a2d33', () => g.roundRect(0.4, -3, l * 0.6, 5.2, 1.4), 1);
+      g.fillStyle = K.light;
+      g.fillRect(1.2, -2.2, l * 0.6 - 1.8, 0.6);
+    });
+    on(S, A.j, () => {
+      inked(g, near ? '#454a53' : '#2e3138', () => {
+        g.moveTo(-3, -4);
+        g.quadraticCurveTo(2, -6.2, 7.2, -4);
+        g.lineTo(7.8, 3.4);
+        g.quadraticCurveTo(2, 5.4, -3, 3.6);
+        g.closePath();
+      }, 1.3);
+      // Its lit top, the steel lip, a red bar.
+      g.fillStyle = 'rgba(220,228,240,.16)';
+      g.beginPath();
+      g.ellipse(2.4, -3.4, 3.8, 1, 0, 0, TAU);
+      g.fill();
+      g.strokeStyle = near ? '#a9b0b8' : K.light;
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(6.5, -3.2);
+      g.quadraticCurveTo(7.2, 0, 6.9, 2.8);
+      g.stroke();
+      if (near) {
+        g.fillStyle = RED;
+        g.fillRect(3, -1.6, 1.3, 3.6);
+      }
+    });
+  } else {
+    // Quilting: the sleeve in fat rolls, each lapping the next, lit along its top; a grey ribbed cuff, a red pull on the shoulder.
+    for (const [p, q, n] of [[A.j, w, 2], [S, A.j, 3]]) on(p, q, (l) => {
+      for (let k = n - 1; k >= 0; k--) {
+        const x = (l * (k + 0.5)) / n;
+        inked(g, c, () => g.ellipse(x, 0, l / n * 0.72, K.w * 0.6, 0, 0, TAU), 0.8);
+        g.fillStyle = near ? 'rgba(205,215,235,.2)' : 'rgba(205,215,235,.08)';
+        g.beginPath();
+        g.ellipse(x - 0.1, -K.w * 0.32, l / n * 0.42, 0.75, 0, 0, TAU);
+        g.fill();
+      }
+    });
+    on(A.j, A.e, (l) => {
+      inked(g, near ? '#4d525b' : '#33373e', () => g.roundRect(l * 0.52, -K.w * 0.5, 2.4, K.w, 0.8), 0.7);
+      g.strokeStyle = 'rgba(0,0,0,.45)';
+      g.lineWidth = 0.35;
+      g.beginPath();
+      for (const y of [-1.6, 0, 1.6]) g.moveTo(l * 0.52 + 0.3, y), g.lineTo(l * 0.52 + 2.1, y);
+      g.stroke();
+    });
+    if (near) on(S, A.j, () => inked(g, RED, () => g.roundRect(1.8, 0.6, 0.9, 2.4, 0.3), 0.4));
   }
-  g.strokeStyle = HIDE.seam;
-  g.lineWidth = 0.5;
-  g.beginPath();
-  g.moveTo(-O.bot * 0.4, 1);
-  g.lineTo(-O.bot * 0.5 - P.lean * 4, 11.5);
-  g.stroke();
-  // The shirt between the lapels, the lapels, the buttons.
-  g.fillStyle = '#2a2622';
-  g.beginPath();
-  g.moveTo(O.top * 0.1, -T + 0.6);
-  g.lineTo(O.top * 0.9, -T + 0.6);
-  g.lineTo(O.top * 0.5, -T * 0.45);
-  g.closePath();
-  g.fill();
-  for (const s of [-1, 1]) {
-    inked(g, HIDE.near, () => {
-      const ax = s < 0 ? O.top * 0.1 : O.top * 0.9;
-      g.moveTo(ax, -T + 0.4);
-      g.lineTo(ax + s * 3.2, -T - 1.6);
-      g.lineTo(O.top * 0.5 + s * 1.4, -T * 0.44);
-      g.closePath();
-    }, 0.8);
-  }
-  for (const k of [0.36, 0.22, 0.08]) inked(g, '#d8c09a', () => g.arc(O.top * 0.56, -T * k, 0.75, 0, TAU), 0.5);
-  g.fillStyle = `${HIDE.shine}.2)`;
-  g.fillRect(-O.top * 0.5, -T * 0.86, O.top * 0.6, 0.5);
+  g.restore();
 }
-// A streak of shine along the near sleeve.
-function sleeveShine(g, from, to) {
-  const a = angOf(from, to);
-  const n = [-Math.sin(a), Math.cos(a)];
-  g.strokeStyle = `${HIDE.shine}.26)`;
-  g.lineWidth = 0.8;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(from[0] - n[0] * 1.6 + Math.cos(a) * 0.6, from[1] - n[1] * 1.6 + Math.sin(a) * 0.6);
-  g.lineTo(from[0] - n[0] * 1.6 + Math.cos(a) * 4.4, from[1] - n[1] * 1.6 + Math.sin(a) * 4.4);
-  g.stroke();
-}
-// The black leather pack (the winery's vault, Nov 22; Adrian: a skin for the pack, the kind his men would carry): the field pack's shape,
-// sleeker; black hide with a cool shine, a rounded flap with stitching and a brass buckle, a zipped side pocket, a top grab handle. Mine.
-function leatherPack(g, P, r) {
+// The jacket below the belt and behind the neck, under the harness. Hip frame, leaned; he faces +x.
+function jacketBody(g, P) {
+  const K = JACKETS[TOP];
   const T = O.torso;
   const B = O.bot;
+  if (TOP === 1) {
+    // The skirt of the shell over the hips, longer behind, its red drawcord; the hood bunched behind his neck.
+    inked(g, K.near, () => {
+      g.moveTo(-B - 0.4, -2);
+      g.lineTo(B + 0.4, -2);
+      g.quadraticCurveTo(B + 1.4, 2, B + 0.6, 4);
+      g.quadraticCurveTo(0, 5.6, -B - 1.8, 6.4);
+      g.quadraticCurveTo(-B - 1.4, 2, -B - 0.4, -2);
+      g.closePath();
+    }, 1.3);
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.fillRect(-B - 0.6, 0, B * 2 + 1, 1.2);
+    inked(g, K.light, () => {
+      g.moveTo(-1, -T - 1);
+      g.quadraticCurveTo(-6, -T - 6, -11.4, -T - 2.6);
+      g.quadraticCurveTo(-13.4, -T + 2.4, -8.6, -T + 4.4);
+      g.quadraticCurveTo(-4, -T + 4.8, -1, -T + 2.4);
+      g.closePath();
+    }, 1.3);
+    g.fillStyle = '#121317';
+    g.beginPath();
+    g.ellipse(-6.6, -T - 0.6, 3.8, 1.7, -0.2, 0, TAU);
+    g.fill();
+  } else if (TOP === 2) {
+    // Plates hung from the belt over the hips, steel along their feet.
+    for (const [x, w, c] of [[-B - 1.6, 6, '#2b2e34'], [1.4, 6.6, '#3c4048']]) {
+      inked(g, c, () => g.roundRect(x, -1.4, w, 6.8, [0.6, 0.6, 2.4, 2.4]), 1.1);
+      g.fillStyle = K.light;
+      g.fillRect(x + 1, 3.8, w - 2, 0.6);
+    }
+  } else {
+    // A ribbed grey hem under the puffed waist, a thick quilted collar.
+    inked(g, '#4d525b', () => g.roundRect(-B - 0.6, -0.6, B * 2 + 1.2, 3.4, 1.2), 1.1);
+    g.strokeStyle = 'rgba(0,0,0,.4)';
+    g.lineWidth = 0.4;
+    g.beginPath();
+    for (let x = -B + 0.6; x < B; x += 1.3) g.moveTo(x, -0.2), g.lineTo(x, 2.4);
+    g.stroke();
+    inked(g, K.light, () => g.roundRect(-O.top - 3.4, -T - 3, O.top * 2 + 5, 5.6, 2.6), 1.2);
+  }
+}
+// The Courier's Pack: a small leather pack worn high between the shoulders (Adrian, Dec 15: "it should always be up, like upper back,
+// not low"), its flap buckled in brass, a strap over the near shoulder.
+function courierPack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const x = -B - 9.6;
+  const y = -T - 2;
+  const w = B + 6.8;
   g.save();
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
-  const line2 = (c, w, pts) => {
-    g.strokeStyle = c;
-    g.lineWidth = w;
-    g.beginPath();
-    g.moveTo(pts[0][0], pts[0][1]);
-    for (const p of pts.slice(1)) g.lineTo(p[0], p[1]);
-    g.stroke();
-  };
   g.lineCap = 'round';
-  line2(INK, 2.6, [[-B - 3, -T + 1], [-3, -T - 1.6], [1.5, -T - 0.4]]);
-  line2('#1a191e', 1.4, [[-B - 3, -T + 1], [-3, -T - 1.6], [1.5, -T - 0.4]]);
-  // The side pocket.
-  inked(g, '#16151a', () => g.roundRect(-B - 9, -T * 0.62, 4.2, 7, 1.6), 1.2);
-  line2('rgba(200,206,220,.3)', 0.4, [[-B - 8.4, -T * 0.62 + 1.4], [-B - 5.4, -T * 0.62 + 1.4]]);
-  // The bag.
-  const bag = () => g.roundRect(-B - 6, -T - 0.4, B + 4, T - 0.8, [4, 2.4, 1.8, 3]);
-  inked(g, '#1d1c22', bag, 1.4);
-  g.save();
-  g.beginPath();
-  bag();
-  g.clip();
-  g.fillStyle = 'rgba(0,0,0,.4)';
-  g.fillRect(-B - 6, -T, 1.8, T);
-  g.fillRect(-B - 6, -4.4, B + 5, 4);
-  for (const [x, y, rx, ry, k] of [[-B - 1.6, -T * 0.56, 1, 4.6, 0.24], [-B + 0.4, -T * 0.3, 0.6, 2.4, 0.14]]) {
-    g.fillStyle = `${HIDE.shine}${k})`;
+  for (const [c, lw] of [[INK, 3], ['#4a3324', 1.7]]) {
+    g.strokeStyle = c;
+    g.lineWidth = lw;
     g.beginPath();
-    g.ellipse(x, y, rx, ry, 0.1, 0, TAU);
-    g.fill();
+    g.moveTo(-4, -T * 0.46);
+    g.lineTo(-2.4, -T - 1.4);
+    g.lineTo(2, -T - 0.2);
+    g.stroke();
   }
-  // Stitching round the panel.
-  g.setLineDash([0.5, 0.6]);
-  line2('rgba(210,200,170,.32)', 0.3, [[-B - 4.8, -T + 5], [-B - 4.8, -2.6], [-2.4, -2.6]]);
-  g.setLineDash([]);
-  g.restore();
-  // The flap over the top, rounded, its own shine, the buckle strap.
-  const flap = () => {
-    g.moveTo(-B - 6.6, -T + 0.4);
-    g.quadraticCurveTo(-B - 6.6, -T - 2.6, -B - 2, -T - 2.4);
-    g.lineTo(-2.6, -T - 2.2);
-    g.quadraticCurveTo(-1.6, -T - 1.8, -1.8, -T + 1);
-    g.quadraticCurveTo(-B - 2, -T + 6.6, -B - 6.6, -T + 0.4);
+  // The side pocket, the body, its worn foot.
+  inked(g, '#2b1e17', () => g.roundRect(x - 2, y + 5.4, 3.6, 5.2, 1.2), 1);
+  inked(g, '#3a281d', () => g.roundRect(x, y, w, 12.4, [3.4, 2, 2, 2.8]), 1.4);
+  g.fillStyle = 'rgba(0,0,0,.34)';
+  g.fillRect(x + 0.8, y + 9.8, w - 1.6, 1.8);
+  // The flap with its stitching, the strap and buckle.
+  inked(g, '#4a3324', () => {
+    g.moveTo(x - 0.6, y + 2.4);
+    g.quadraticCurveTo(x, y - 0.9, x + 3.4, y - 0.9);
+    g.lineTo(x + w - 0.6, y - 0.6);
+    g.lineTo(x + w - 0.4, y + 5.8);
+    g.quadraticCurveTo(x + w / 2, y + 8, x - 0.4, y + 5.8);
     g.closePath();
-  };
-  inked(g, '#232228', flap, 1.3);
-  g.fillStyle = `${HIDE.shine}.2)`;
-  g.fillRect(-B - 5, -T - 1.8, B + 1.6, 0.5);
-  inked(g, '#141318', () => g.rect(-B - 2.6, -T + 2.2, 1.6, 4.8), 0.6);
-  inked(g, BRASS_P, () => g.roundRect(-B - 3.1, -T + 5.4, 2.6, 2, 0.4), 0.6);
-  g.fillStyle = '#3a2a10';
-  g.fillRect(-B - 2.3, -T + 6, 1, 0.7);
-  // The grab handle on top.
-  g.strokeStyle = INK;
-  g.lineWidth = 1.9;
+  }, 1.2);
+  g.fillStyle = 'rgba(255,220,180,.2)';
+  g.fillRect(x + 2.4, y + 0.2, w - 4.4, 0.6);
+  g.setLineDash([0.6, 0.6]);
+  g.strokeStyle = 'rgba(226,190,140,.5)';
+  g.lineWidth = 0.35;
   g.beginPath();
-  g.arc(-B - 2.4, -T - 2.6, 1.8, Math.PI, TAU);
+  g.moveTo(x + 0.6, y + 4.8);
+  g.quadraticCurveTo(x + w / 2, y + 6.8, x + w - 1.2, y + 4.8);
   g.stroke();
-  g.strokeStyle = '#1d1c22';
-  g.lineWidth = 0.9;
-  g.stroke();
+  g.setLineDash([]);
+  inked(g, '#2b1e17', () => g.rect(x + 3, y + 3.4, 1.6, 6), 0.6);
+  inked(g, '#c9a24a', () => g.roundRect(x + 2.3, y + 6, 3, 2.2, 0.5), 0.6);
   g.restore();
 }
-const BRASS_P = '#c9a14e';
 export function backpack(g, P, r) {
-  if (OUTFIT.bag === 1) return leatherPack(g, P, r);
+  if (BACKW === 1) return courierPack(g, P, r);
   const T = O.torso;
   const B = O.bot;
   g.save();
@@ -2100,10 +2054,9 @@ function rifleArt(g) {
   for (const [x, y] of [[2.2, 3.5], [19.6, 2.4]]) part('#d9a032', () => g.arc(x, y, 0.55, 0, TAU), 0.4, () => {});
 }
 
-// Behind the gun: cape, the slung rifle, far arm, legs, smock.
+// Behind the gun: the scarf's tail, the slung rifle, far arm, legs, smock.
 function paintBack(g, P, r, t, look) {
-  if (look.cape !== 'scarf') drawCape(g, P, r, t, look.cape);
-  else if (P.vx) {
+  if (P.vx) {
     const base = add(r.sh, r.R(-O.top, -1));
     const tip = add(base, [-5 - P.vx * 0.02, 3 - P.vx * 0.006]);
     inked(g, SCARF, () => {
@@ -2115,12 +2068,13 @@ function paintBack(g, P, r, t, look) {
   }
   // In the campaign his pack is always on (Adrian, Nov 22), the rifle slung over it; films that draw the pack themselves pass noBag.
   // The pack shows with the rifle in his hands too (Nov 28, Adrian: always visible).
-  if ((OUTFIT.bag >= 0 && !look.noBag) || PACK) backpack(g, P, r);
+  if ((BAG && !look.noBag) || PACK) backpack(g, P, r);
   if (look.slung && !PACK) slungRifle(g, P, r, t);
   const hs = P.hands || [];
   limb(g, O.limbW, [r.fS, r.farArm.j, r.farArm.e], false);
   wrap(g, r.farArm, r.farArm.j);
-  tube(g, r.fS, r.farArm.j, OUTFIT.leather ? 5.6 : 3.2, OUTFIT.leather ? HIDE.far : COL.camoFar, 1.8);
+  if (TOP) jacketSleeve(g, r.fS, r.farArm, false);
+  else tube(g, r.fS, r.farArm.j, 3.2, COL.camoFar, 1.8);
   hand(g, r.farArm.e, O.handR * 0.94, hs[1] || 'fist', angOf(r.farArm.j, r.farArm.e), false);
   if (RIG) glove(g, r.farArm, false);
   for (const i of [1, 0]) {
@@ -2136,7 +2090,7 @@ function paintBack(g, P, r, t, look) {
     g.restore();
     shoe(g, L.e, P.feet[i].ang || 0, near);
   }
-  drawTorso(g, P, r, t, look.cape, look.holster);
+  drawTorso(g, P, r, t, look.holster);
   // The harness with its steel eight and the pouches, always on (Nov 28, Adrian: from the vent film, "default anytime anywhere").
   harness(g, P, r);
   if (!look.noGear) pouches(g, P, r);
@@ -2245,8 +2199,8 @@ function pouches(g, P, r) {
 function paintFront(g, r, shape) {
   limb(g, O.limbW, [r.nS, r.nearArm.j, r.nearArm.e], true);
   wrap(g, r.nearArm, r.nearArm.j);
-  tube(g, r.nS, r.nearArm.j, OUTFIT.leather ? 5.6 : 3.2, OUTFIT.leather ? HIDE.near : COL.camo, 1.8);
-  if (OUTFIT.leather) sleeveShine(g, r.nS, r.nearArm.j);
+  if (TOP) jacketSleeve(g, r.nS, r.nearArm, true);
+  else tube(g, r.nS, r.nearArm.j, 3.2, COL.camo, 1.8);
   hand(g, r.nearArm.e, O.handR, shape, angOf(r.nearArm.j, r.nearArm.e), true);
   if (RIG) glove(g, r.nearArm, true);
 }
@@ -2458,6 +2412,10 @@ function watch(o) {
     live.set(id, L);
     if (live.size > 64) live.delete(live.keys().next().value);
   }
+  // A shot: the flash jumps up. Its kick starts from whatever the last one left (an automatic's never drops to nothing between rounds).
+  const flash = o.flash || 0;
+  if (flash > (L.flash || 0) && RECOIL[o.flashGun]) Object.assign(L, { k0: L.shotGun === o.flashGun ? kickAt(t - L.shotAt, RECOIL[o.flashGun].tau, L.k0) : 0, shotAt: t, shotGun: o.flashGun });
+  L.flash = flash;
   // The dive and roll run on the time since the press.
   if (o.dash && !L.dash) Object.assign(L, { dashAt: t, dashF: o.f, rollOff: false, rollPart: 0, rollX: 0, rollTh: 0, airStart: !o.ground });
   L.dash = !!o.dash;
@@ -2611,7 +2569,7 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   const ts = o.small ? 0.5 : o.giant ? 2 : 1;
   TAIL_AT = C === SNIPER_C ? { M0: g.getTransform(), x: o.x ?? 0, y: o.y ?? 0, mx: (o.f || 1) * ts, my: ts, f: o.f || 1, s: ts, id: o.id ?? -1, t } : null;
   const [state, i] = stateOf(o, L, C);
-  const F = frameOf(state, i);
+  const F = frameOf(state, i, holdOf(o, !o.noGun));
   const { P, r } = F;
   // A cast with the gun hand (the horn, the whistle) holsters it.
   const held = !o.noGun && !P.noGun;
@@ -2623,15 +2581,29 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   const sk = o.skin ? 1 : 0;
   // sameBack: a costume whose stamped back doesn't change with its skill (sprinter.js), so turning it on rebakes nothing.
   const bk = C.sameBack ? 0 : sk;
-  const back = sprite(`${C.id}B|${F.key}|${look.color}|${look.cape}|${wk}|${slung ? (PACK ? 2 : 1) : PACK ? 3 : 0}|${holster ? 1 : 0}|${bk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}`, BACK, baked((h) => C.back(h, P, r, tSec, { ...look, slung, holster, skin: o.skin })));
+  const back = sprite(`${C.id}B|${F.key}|${look.color}|${wk}|${slung ? (PACK ? 2 : 1) : PACK ? 3 : 0}|${holster ? 1 : 0}|${bk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}`, BACK, baked((h) => C.back(h, P, r, tSec, { ...look, slung, holster, skin: o.skin })));
   const shape = held ? 'grip' : (P.hands || [])[0] || 'fist';
   // skinFront: a costume whose near arm changes with its skill (dusk.js: the shadow's sleeve is black too).
-  const front = sprite(`${C.id}F|${F.key}|${shape}|${wk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}|${C.skinFront ? sk : ''}`, FRONT, baked((h) => C.front(h, r, shape, P, C.skinFront ? o.skin : undefined)));
+  const front = sprite(`${C.id}F|${F.key}|${shape}|${wk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}|${C.skinFront ? sk : ''}`, FRONT, baked((h) => {
+    C.front(h, r, shape, P, C.skinFront ? o.skin : undefined);
+    if (F.H && held) fingers(h, r, !!F.H.fore);
+  }));
   let face = P.face;
   if (o.flash > 0 && (face === 'calm' || face === 'focus')) face = 'grit';
   const blink = face !== 'shut' && face !== 'ko' && t % 3100 > 2970;
   const lk = Math.round((P.look || 0) * 2) / 2;
-  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${look.cap ?? ''}|${C === SNIPER_C ? KIT : ''}`, HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
+  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${C === SNIPER_C ? KIT : ''}`, HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
+  // A laser sight warns everyone a heavy bullet is coming: off the barrel, level whatever the body does, coming down to the line the round
+  // really flies on as its tracer does (fx.js). Off for the rifle's own kick, or it hangs in the air under the raised barrel.
+  if (o.gun === SNIPER_GUN && !(L.shotGun === SNIPER_GUN && t - L.shotAt < 150)) {
+    const [bx, by] = P.free ? [5, -17 - AIM_LIFT] : F.gun;
+    g.strokeStyle = 'rgba(255,70,70,.5)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(bx + 48, by - 1);
+    g.lineTo(1348, -18);
+    g.stroke();
+  }
   const rolling = state === 'dash';
   const lag = rolling ? [0, 0] : L.lag;
   const tilt = P.lean * 0.25 + (P.tilt || 0) - lag[0] * 0.015;
@@ -2643,8 +2615,21 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   // In Seedea's bubble the whole body rolls slowly back and forth (Dec 13).
   const turn = flip + L.spin + (state === 'float' ? Math.sin(t * 0.0021) * 0.45 : 0);
   const shimmer = o.skin && o.gun === SNIPER_GUN;
-  // A shot's recoil runs back through the gun arm (Nov 27), on the move too. The rifle has its own kick.
-  const rk = o.flash > 0 && o.flashGun !== SNIPER_GUN ? -1.6 * clamp(o.flash / 3, 0, 1) : 0;
+  // A shot's recoil (`RECOIL`): the gun back through the arm, the arm up from the shoulder with it, and all of him rocked on his heels.
+  const RC = held && !P.free ? RECOIL[L.shotGun] : null;
+  const kick = RC ? kickAt(t - L.shotAt, RC.tau, L.k0) : 0;
+  const rk = RC ? -RC.back * kick : 0;
+  const kickUp = RC ? -RC.up * kick : 0;
+  o.slide = L.shotGun === PISTOL ? clamp(kick, 0, 1) : 0; // the pistol's slide (heroes.js `heldGun`)
+  const armed = (dx, paint) => {
+    if (!kickUp) return paint();
+    g.save();
+    g.translate(r.nS[0] + dx, r.nS[1]);
+    g.rotate(kickUp);
+    g.translate(-r.nS[0] - dx, -r.nS[1]);
+    paint();
+    g.restore();
+  };
   const draw = (dx, alpha, tint) => {
     if (alpha !== 1) g.globalAlpha *= alpha;
     const pc = (c, x, y) => {
@@ -2665,15 +2650,17 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
     pc(back, 0, 0);
     // Live parts over the baked back, under the arm and gun (emman.js: the spare trap swinging on its chain at the belt), main pass only.
     if (C.over && !tint) C.over(g, P, r, o, dx);
-    if (held && !tint) {
-      g.save();
-      g.translate(F.gun[0] + dx + rk, F.gun[1]);
-      g.rotate(F.gun[2]);
-      gun();
-      g.restore();
-    }
+    if ((o.boots || o.heavy) && !tint && alpha === 1) wornBoots(g, r, P, o);
+    if (held && !tint)
+      armed(dx, () => {
+        g.save();
+        g.translate(F.gun[0] + dx + rk, F.gun[1]);
+        g.rotate(F.gun[2]);
+        gun();
+        g.restore();
+      });
     // A pose with the hands up in front of the face (P.over, Ken's casts) puts the near arm over the big head.
-    if (!P.over) pc(front, rk, 0);
+    if (!P.over) armed(dx, () => pc(front, rk, 0));
     g.save();
     g.translate(r.head[0] + lag[0] * 0.55 + dx + rk * 0.3, r.head[1] + lag[1] * 0.5);
     g.rotate(tilt);
@@ -2685,6 +2672,7 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   g.save();
   // A turn's first frames still face the old way.
   if (P.mirror) g.scale(-1, 1);
+  if (kick && !rolling) g.rotate(-RC.body * kick);
   if (sq) g.scale(1 / (1 - sq), 1 - sq);
   if (turn) {
     const py = P.hy - O.torso * 0.5;
@@ -2780,12 +2768,21 @@ export function sniperBody(g, o, bob, swing, air, look, reach, gun, draw, C = SN
   else P = idlePose(tSec % 8);
   P = { ...P, hy: P.hy + bob, feet: P.feet, arms: P.arms.map((a) => [...a]) };
   // A film aiming the gun (o.aim, radians, up is negative): the gun turns in the hand instead of lying level.
-  if (o.aim != null) P = { ...P, free: true, pist: [P.pist[0], P.pist[1], o.aim] };
+  // o.shotAgo: ms since he fired, for the fight's kick on a gun the film doesn't place.
+  const kick = o.shotAgo != null && RECOIL[gun] ? kickAt(o.shotAgo, RECOIL[gun].tau) : 0;
+  const aim = o.aim != null ? o.aim - (kick && RECOIL[gun].up * kick) : null;
+  if (kick) P = { ...P, gunBob: [-RECOIL[gun].back * kick, 0] };
+  if (aim != null) P = { ...P, free: true, pist: [P.pist[0], P.pist[1], aim] };
   const near = reach ? [reach[1][0], reach[1][1] + bob] : gun !== null && gun !== undefined ? gripOf(P) : null;
   const far = reach ? [reach[0][0], reach[0][1] + bob] : null;
-  const r = rig(P, near, far);
+  let r = rig(P, near, far);
   setLook(look);
   const held = gun !== null && gun !== undefined;
+  // Portraits and films hold a gun as a fight does (Adrian, Dec 14: "fix all the cutscene"): up at the shoulder, turned with o.aim, or by
+  // its grip where the film puts his hand. A pose that swings the gun itself (free) or sets it down (gunAt) keeps its own.
+  const H = held && !P.gunAt ? AIM_HOLD[gun] : null;
+  const up = !H ? null : reach ? gripRig(P, near, far, H, gunAt(P, r)[2]) : aim != null || !P.free ? aimRig(P, r, H, aim) : null;
+  if (up) ({ P, r } = up);
   const lk = Math.round((P.look || 0) * 2) / 2;
   // His bandanna's tail behind him, when a film says where he is (o.tail: climb.js `hero`, drop.js; see TAIL_AT).
   if (o.tail) {
@@ -2796,7 +2793,7 @@ export function sniperBody(g, o, bob, swing, air, look, reach, gun, draw, C = SN
   withOutline(g, ALL, (h) => {
     C.back(h, P, r, tSec, { ...look, slung: gun !== SNIPER_GUN, holster: gun !== 0, skin: o.skin, drawn: o.drawn });
     if (held) {
-      const ga = gunAt(P, r);
+      const ga = up ? up.gun : gunAt(P, r);
       h.save();
       h.translate(ga[0], ga[1]);
       h.rotate(ga[2]);
@@ -2805,6 +2802,7 @@ export function sniperBody(g, o, bob, swing, air, look, reach, gun, draw, C = SN
       h.restore();
     }
     if (!o.armOut && !P.over) C.front(h, r, held ? 'grip' : reach ? 'open' : 'fist', P, o.skin);
+    if (up) fingers(h, r, !!up.H.fore && !reach, up.gun[2]);
     h.save();
     h.translate(r.head[0], r.head[1]);
     h.rotate(P.lean * 0.25 + (P.tilt || 0));

@@ -1921,7 +1921,7 @@ export function createDescent(name, onDone, diff, how) {
           if (t < b.next) continue;
           b.firedAt = t;
           b.next = t + 1900 + Math.random() * 1600;
-          const m = muzzleOf(b.x, b.y, 1, b.aim, b.reach, BOYS_GUN[b.i] === PISTOL ? 9 : MUZ_L);
+          const m = muzzleOf(b.x, b.y, 1, b.aim, b.reach, BOYS_GUN[b.i] === PISTOL ? 17 : MUZ_L);
           flashes.push({ x: m[0], y: m[1], at: now });
           if (flashes.length > 8) flashes.shift();
           play(BOYS_GUN[b.i] === SHOTGUN ? 'shotgun' : 'shot');
