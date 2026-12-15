@@ -1933,4 +1933,185 @@ def lanternrod():
 TILES.update(cap11=lampsouwester, mask11=fishersmuffler, top12=oldoilskin, bot11=weedwaders, back12=lanternrod)
 
 
+
+# ---------------------------------------------------------------------------------------------------------- The Elder
+EL = dict(lit='#c0b7a4', mid='#958b7a', dark='#544c40', far='#6c6457', plate=('#93897a', '#7a7164', '#a0978a', '#827a6c'), jaw='#b3aa96', crack='#29251f',
+          mossL='#c6ccb0', moss='#8a957a', mossD='#525b44', bronze='#93652e', bronzeL='#c08a46', verd='#60a48a', tusk='#f2ead6', cloth='#5d5a4f',
+          clothF='#403e37', bind='#8a7e66', strap='#4a3a28', red='#d8341f', stem='#f0e6d0')
+stone = dict(spec=0.08, gloss=8, sheen=0.04, grain=0.14)
+mossy = dict(spec=0.03, gloss=5, sheen=0.05, grain=0.12)
+br7 = dict(spec=0.5, gloss=22, metal=0.4)
+
+
+def spiralp(x, y, r, turns=1.6):
+    pts = []
+    n = int(turns * 14)
+    for i in range(n + 1):
+        a = i / 14 * 2 * np.pi
+        d = r * i / n
+        pts.append((x + np.cos(a) * d, y + np.sin(a) * d))
+    return 'M' + ' L'.join(f'{px:.2f} {py:.2f}' for px, py in pts)
+
+
+def cut(ic, path, w=1.6):
+    """A carving worn into the stone: a cut sunk into it."""
+    ic.part(ribbon(path, w), '#2a241c', r=0.5, puff=-0.8, ink=0, shadow=0.25, grain=0.05)
+
+
+def crack(ic, path, w=1.1):
+    ic.part(ribbon(path, w), EL['crack'], r=0.3, puff=-0.6, ink=0, shadow=0.2)
+
+
+def lichens(ic, pts):
+    """Lichen: a crust of small pale and ochre spots."""
+    for i, (x, y, r_) in enumerate(pts):
+        for k, (dx, dy, sz) in enumerate(((0, 0, 1), (0.9, -0.3, 0.6), (-0.6, 0.5, 0.5))):
+            ic.part(disc(x + dx * r_, y + dy * r_, r_ * sz), ('#cecca0', '#b8964a', '#96aa78')[(i + k) % 3], r=r_ * sz, puff=0.5, ink=0, shadow=0.2, grain=0.2)
+
+
+def strandp(ic, x, y, ln, sw, w=3):
+    ic.part(mask(f'M{x - w} {y} Q{x - w * 0.4 + sw} {y + ln * 0.6} {x + sw} {y + ln} Q{x + w * 0.5 + sw} {y + ln * 0.5} {x + w} {y} Z'), EL['mossD'], r=1.2, puff=1, ink=0.7, shadow=0.7, **mossy)
+
+
+def tuftp(ic, x, y, w, h, seed):
+    m = mask(f'M{x - w} {y} Q{x - w * 1.05} {y - h * 0.8} {x - w * 0.4} {y - h} Q{x} {y - h * 1.35} {x + w * 0.45} {y - h * 0.95} Q{x + w * 1.05} {y - h * 0.7} {x + w} {y} Z')
+    ic.part(m, EL['moss'], r=w * 0.5, puff=1.4, ink=1, shadow=0.8, h=curls(seed, 0.35), **mossy)
+
+
+def mosscrown():
+    """The Moss Crown: a crown of old moss gone grey, lumpy over the top, its hem hanging in locks over the brow and longer at the back, a red
+    mushroom at the back and a white one at the front, old strands down the back."""
+    ic = Icon()
+    for x, ln, sw in ((18, 40, -4), (30, 30, -2), (42, 20, 0)): strandp(ic, x, 98, ln, sw, 4)
+    # The inside of the cap under the hem, in shade.
+    ic.part(disc(72, 96, 52, 12), '#2a2e22', r=4, puff=0.6, ink=1, shadow=0.6)
+    crown = mask('M18 92 C12 60 24 34 54 26 C86 18 118 32 126 64 C128 76 126 86 122 92 Z')
+    for x, y, r_ in ((30, 46, 15), (54, 32, 16), (84, 28, 16), (108, 42, 14), (118, 66, 11), (20, 68, 13)): crown = crown | disc(x, y, r_)
+    for i, x in enumerate(range(22, 126, 13)): crown = crown | disc(x, 92 + (5 if i < 3 else 0) - i * 0.8, 7.4, 8 + (4 if i < 3 else 0))
+    ic.part(crown, EL['moss'], r=14, puff=1.3, shadow=0.9, h=curls(1201, 0.45) + noise(2.4, 1202) * 0.2, **mossy)
+    ic.wash(mask('M10 96 C6 60 16 40 30 30 C24 50 24 76 30 104 Z') * 0.32, '#2a3220')
+    ic.wash(np.clip(disc(70, 36, 34, 14).astype(np.float32) * 0.28, 0, 1), EL['mossL'])
+    # A red mushroom at the back, a little white one at the front.
+    ic.part('M33 22 L41 22 L42 40 L32 40 Z', EL['stem'], r=2, puff=1.2, ink=1, shadow=0.8, sheen=0.1)
+    ic.part(mask('M18 26 Q37 0 56 26 Q37 30 18 26 Z'), EL['red'], r=5, puff=1.4, ink=1.1, shadow=0.9, spec=0.3, gloss=20)
+    for x, y, r_ in ((30, 16, 2.6), (42, 14, 2), (48, 21, 1.6), (34, 23, 1.3)): ic.part(disc(x, y, r_), '#ffffff', r=r_, puff=1, ink=0, shadow=0.3)
+    ic.part('M112 50 L118 50 L118 62 L112 62 Z', EL['stem'], r=1.4, puff=1.2, ink=0.8, shadow=0.7)
+    ic.part(mask('M102 52 Q115 34 128 52 Q115 55 102 52 Z'), '#f4e8c8', r=3, puff=1.4, ink=1, shadow=0.8, sheen=0.1)
+    ic.save(OUT + '/cap12.webp')
+
+
+def tuskjaw():
+    """The Tusk Jaw: a heavy carved stone jaw jutting forward, two blunt tusks up out of it, a grey moss moustache over it, a bronze band round
+    the back with a leather thong."""
+    ic = Icon()
+    ic.part(ribbon('M14 52 Q8 70 12 88', 2.4), EL['strap'], r=1, puff=1, ink=0.7, shadow=0.7, sheen=0.1)
+    ic.part(ribbon('M30 70 Q18 64 12 52', 7), EL['bronze'], r=2.4, puff=1.2, ink=1, shadow=0.8, **br7)
+    ic.part(disc(13, 51, 4.6), EL['bronzeL'], r=2, puff=1.4, ink=0.9, shadow=0.8, **br7)
+    ic.part(disc(22, 62, 2), EL['verd'], r=1.2, puff=0.6, ink=0, shadow=0.3)
+    jaw = mask('M24 66 Q70 56 126 60 Q138 88 120 108 Q74 124 26 104 Q16 86 24 66 Z')
+    ic.part(jaw, EL['jaw'], r=12, puff=1.2, shadow=0.9, h=noise(2.6, 1210) * 0.2 + noise(0.8, 1211) * 0.06, **stone)
+    ic.wash(mask('M24 66 Q16 86 26 104 L44 110 Q34 88 40 64 Z') * 0.35, '#3a3228')
+    crack(ic, 'M78 62 L82 82 L76 100')
+    cut(ic, 'M92 84 L100 92 L108 84 M92 94 L100 102 L108 94', 1.6)
+    cut(ic, spiralp(46, 90, 7, 1.5), 1.5)
+    lichens(ic, [(34, 76, 3.4), (112, 100, 2.6)])
+    for x, h, lean in ((44, 26, -0.2), (112, 30, 0.14)):
+        ic.part(mask(f'M{x - 8} 68 Q{x - 7 + lean * 24} {68 - h * 0.6} {x + lean * h} {68 - h} Q{x + 7 + lean * 24} {68 - h * 0.5} {x + 8} 68 Z'), EL['tusk'], r=4, puff=1.5, ink=1, shadow=0.9,
+                h=fold(f'M{x - 3} 66 L{x + lean * h} {70 - h}', 1.4, 0.5), spec=0.25, gloss=18, grain=0.06)
+    for x0, d, ln, col in ((64, -1, 46, EL['moss']), (84, 1, 40, EL['mossL'])):
+        m = mask(f'M{x0 - 14 * d} 46 Q{x0 + 3 * d} 40 {x0 + 12 * d} 50 Q{x0 + 24 * d} {46 + ln * 0.45} {x0 + 18 * d} {46 + ln} Q{x0 + 10 * d} {46 + ln * 0.55} {x0 - 10 * d} 56 Z')
+        ic.part(m, col, r=4, puff=1.3, ink=1, shadow=0.9, h=sum(fold(f'M{x0 + (i * 4 - 4) * d} 50 Q{x0 + (14 + i * 3) * d} {46 + ln * 0.5} {x0 + (14 + i * 2) * d} {42 + ln}', 0.8, -0.5) for i in range(3)), **mossy)
+    ic.save(OUT + '/mask12.webp')
+
+
+def cairnplate():
+    """The Cairn Plate: laid plates of grey stone with worn carvings, cracks and lichen, moss over the shoulders, a carved plate on the near
+    shoulder, a broad leather belt with a stone disc for a buckle, two stone tassets below it."""
+    ic = Icon()
+    for x0, col in ((22, EL['plate'][1]), (76, EL['plate'][0])):
+        ic.part(f'M{x0} 112 L{x0 + 44} 112 L{x0 + 46} 134 Q{x0 + 22} 140 {x0 - 2} 134 Z', col, r=4, puff=1, ink=1.2, shadow=0.9, h=noise(2, x0) * 0.15, **stone)
+    crack(ic, 'M44 116 L46 124 L42 132')
+    cut(ic, spiralp(98, 124, 5, 1.4), 1.3)
+    body = mask('M34 20 L110 20 L120 34 C120 64 122 90 124 112 L20 112 C22 90 24 64 24 34 Z')
+    ic.part(body, EL['mid'], r=12, puff=0.9, shadow=0.8, h=noise(3, 1220) * 0.18, **stone)
+    ic.wash(mask('M24 34 C24 64 22 90 20 112 L38 112 C38 90 40 64 42 30 Z') * 0.32, '#3a3228')
+    for i, (x, y, w, h_) in enumerate(((30, 30, 36, 34), (32, 70, 38, 26), (74, 30, 36, 38), (72, 74, 40, 24))):
+        ic.part(f'M{x + 3} {y} L{x + w - 3} {y} Q{x + w} {y} {x + w} {y + 3} L{x + w} {y + h_ - 3} Q{x + w} {y + h_} {x + w - 3} {y + h_} L{x + 3} {y + h_} Q{x} {y + h_} {x} {y + h_ - 3} L{x} {y + 3} Q{x} {y} {x + 3} {y} Z',
+                EL['plate'][i], r=5, puff=1.0, ink=1, shadow=0.85, h=noise(1.8, 1221 + i) * 0.16, **stone)
+    crack(ic, 'M70 100 L72 80 L68 62 L71 40 M72 80 L80 76')
+    cut(ic, spiralp(48, 46, 8, 1.7), 1.6)
+    cut(ic, 'M80 48 L90 58 L100 48 M80 40 L90 50 L100 40', 1.5)
+    cut(ic, 'M40 82 L62 82 M44 88 L58 88', 1.4)
+    lichens(ic, [(62, 34, 3.2), (104, 92, 2.6), (30, 100, 2.4), (90, 70, 2)])
+    # The belt and its stone buckle.
+    ic.part('M18 100 L126 100 L126 114 L18 114 Z', EL['strap'], r=3, puff=0.9, ink=1, shadow=0.9, h=noise(1.5, 1223) * 0.08, sheen=0.1, spec=0.1)
+    for x in (30, 112): ic.part(disc(x, 107, 2), EL['bronze'], r=1, puff=1.3, ink=0.5, shadow=0.5, **br7)
+    ic.part(disc(74, 107, 10), EL['lit'], r=5, puff=1.4, ink=1.1, shadow=0.9, h=noise(1, 1224) * 0.12, **stone)
+    cut(ic, spiralp(74, 107, 6, 1.4), 1.3)
+    # Moss over the shoulders, strands off the far one, the carved plate on the near shoulder.
+    for x in (16, 26): strandp(ic, x, 30, 22 if x == 16 else 14, -2, 3)
+    tuftp(ic, 30, 30, 18, 14, 1225)
+    tuftp(ic, 70, 24, 14, 8, 1226)
+    ic.part(disc(112, 34, 20, 15), EL['lit'], r=8, puff=1.4, ink=1.2, shadow=0.9, h=noise(1.6, 1227) * 0.16, **stone)
+    cut(ic, spiralp(112, 36, 8, 1.5), 1.5)
+    lichens(ic, [(122, 28, 2.4)])
+    tuftp(ic, 108, 24, 14, 10, 1228)
+    ic.save(OUT + '/top13.webp')
+
+
+def stoneboot(ic, ox, oy, k, near_):
+    """A block of stone for a boot, toes cut in its front (wardrobe.js stoneBoot), front-on."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    ic.part(mask('M-7.6 -6 L7.6 -6 Q8.8 -6 8.8 -4 L8.8 5.6 Q8.8 7.6 6.8 7.6 L-6.8 7.6 Q-8.8 7.6 -8.8 5.6 L-8.8 -4 Q-8.8 -6 -7.6 -6 Z', g), EL['mid'] if near_ else EL['far'], r=2.4 * k, puff=1.1, shadow=0.85, h=noise(1.2, int(ox)) * 0.15, **stone)
+    for x in (-2.4, 2.4): crack(ic, 'M{0} {1} L{2} {3}'.format(*g(x, 7.4), *g(x, 2)), 0.5 * k)
+    ic.part(mask('M-8 -6.4 L8 -6.4 L8 -2.6 L-8 -2.6 Z', g), EL['moss'], r=1 * k, puff=1.2, ink=0.8, shadow=0.7, h=curls(int(oy), 0.3), **mossy)
+
+
+def lichengreaves():
+    """The Lichen Greaves: grey wool trousers, stone over the thighs, a stone disc on each knee, the shins bound in pale cloth, old moss round the
+    ankles, stone boots."""
+    ic = Icon()
+    for s_, near_ in ((1, False), (-1, True)):
+        g = side(s_, 62)
+        col = EL['cloth'] if near_ else EL['clothF']
+        ic.part(mask('M-1 22 L30 20 C31 46 31 84 29 112 Q20 115 11 113 C11 94 8 70 -1 50 Z', g), col, r=12, puff=1.0, shadow=0.8, h=noise(3, 1230 + near_) * 0.08 + weave(2.2, 0.04), sheen=0.06, grain=0.08)
+        ic.part(mask('M-3 26 L32 24 C34 38 32 54 28 62 Q14 66 4 60 C0 50 -2 38 -3 26 Z', g), EL['plate'][0] if near_ else EL['far'], r=6, puff=1.1, ink=1, shadow=0.9, h=noise(1.6, 1232 + near_) * 0.16, **stone)
+        crack(ic, 'M{0} {1} L{2} {3} L{4} {5}'.format(*g(14, 30), *g(16, 44), *g(12, 56)))
+        if near_:
+            cut(ic, 'M{0} {1} L{2} {3} L{4} {5} L{6} {7}'.format(*g(4, 42), *g(10, 48), *g(16, 42), *g(22, 48)), 1.3)
+            lichens(ic, [(*g(24, 34), 2.4)])
+        ic.part(disc(*g(16, 70), 9), EL['lit'] if near_ else EL['mid'], r=4, puff=1.4, ink=1, shadow=0.9, **stone)
+        for i in range(4):
+            y = 82 + i * 7
+            ic.part(ribbon('M{0} {1} L{2} {3}'.format(*g(8, y), *g(28, y + 6)), 3.4), EL['bind'] if near_ else '#5e5546', r=1.2, puff=1, ink=0.7, shadow=0.7, grain=0.12, sheen=0.05)
+    stoneboot(ic, 117, 125, 2.1, False)
+    stoneboot(ic, 98, 130, 2.25, True)
+    ic.part('M27 20 Q62 15 97 20 L98 31 Q62 34 26 31 Z', EL['cloth'], r=3, puff=0.9, shadow=0.8, ink=1, sheen=0.06, grain=0.08)
+    ic.save(OUT + '/bot12.webp')
+
+
+def standingstone():
+    """The Standing Stone: a tall carved slab, spirals and chevrons worn into it, two bronze bands gone green, moss on its top and old strands
+    hanging off it, lichen."""
+    ic = Icon()
+    slab = mask('M44 138 L34 70 Q30 24 62 12 Q92 4 104 30 L114 120 Q100 140 44 138 Z')
+    ic.part(slab, EL['mid'], r=14, puff=1.0, shadow=0.9, h=noise(3, 1240) * 0.22 + noise(0.9, 1241) * 0.06, **stone)
+    ic.wash(mask('M44 138 L34 70 Q30 24 62 12 Q44 30 46 70 L58 138 Z') * 0.34, '#3a3228')
+    ic.wash(np.clip(disc(84, 40, 14, 22).astype(np.float32) * 0.18, 0, 1), '#fff4dc')
+    crack(ic, 'M112 90 L94 94 L88 104 M40 40 L52 46')
+    cut(ic, spiralp(72, 52, 15, 1.8), 2.2)
+    cut(ic, 'M50 82 L74 92 L98 82 M50 96 L74 106 L98 96', 2)
+    cut(ic, 'M54 118 L96 118 M56 126 L94 126', 1.8)
+    lichens(ic, [(48, 30, 4), (98, 112, 3.4), (44, 108, 3)])
+    for y0, y1 in ((22, 30), (100, 108)):
+        band = slab & mask(f'M0 {y0} L144 {y0 - 4} L144 {y1 - 4} L0 {y1} Z')
+        ic.part(band, EL['bronze'], r=2, puff=1.2, ink=1, shadow=0.8, h=noise(1, y0) * 0.1, **br7)
+        for x in (52, 96): ic.part(disc(x, (y0 + y1) / 2 - x / 36, 2.2), EL['verd'], r=1.4, puff=0.6, ink=0, shadow=0.3)
+    for x, ln, sw in ((42, 40, -4), (56, 28, -2)): strandp(ic, x, 18, ln, sw, 3.4)
+    tuftp(ic, 70, 18, 34, 14, 1242)
+    ic.save(OUT + '/back13.webp')
+
+
+TILES.update(cap12=mosscrown, mask12=tuskjaw, top13=cairnplate, bot12=lichengreaves, back13=standingstone)
+
 for n in sys.argv[2:] or TILES: TILES[n]()

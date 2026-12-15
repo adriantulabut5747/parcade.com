@@ -16,6 +16,8 @@
 //   The Wraith:    cap 10 Hollow Hood, mask 10 Pale Veil, top 11 Night Lames, bot 10 Hush Wraps, back 11 Ragged Pall
 // and one in Rods' oilskins (Dec 15, for wg003: "let rods finish then mossback"):
 //   The Lamplighter: cap 11 Lamp Sou'wester, mask 11 Fisher's Muffler, top 12 Old Oilskin, bot 11 Weed Waders, back 12 Lantern Rod
+// and one in Mossback's old stone (Dec 15, the same ask):
+//   The Elder:       cap 12 Moss Crown, mask 12 Tusk Jaw, top 13 Cairn Plate, bot 12 Lichen Greaves, back 13 Standing Stone
 // Long parts (coat hems, the duster, tassels, strips) hang on springs in a fight and a film that says where he is (sniper.js TAIL_AT);
 // portraits draw them at rest. Nothing here touches the module's imports at load: sniper.js imports this file and this file imports
 // sniper.js, so they're only read when something is drawn.
@@ -27,13 +29,13 @@ export const setWardrobe = (w) => {
   for (const k of Object.keys(W)) W[k] = w?.[k] ?? 0;
 };
 // The pieces drawn here, by slot (anything else is sniper.js's own: cap 0, mask 0, top 0-1, bot 0, back 0-1).
-const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
+const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] };
 const SET_OF = {
-  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'lamp' },
-  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'lamp' },
-  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'lamp' },
-  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'lamp' },
-  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'lamp' },
+  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'lamp', 12: 'elder' },
+  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'lamp', 12: 'elder' },
+  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'lamp', 13: 'elder' },
+  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'lamp', 12: 'elder' },
+  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'lamp', 13: 'elder' },
 };
 const on = (slot) => SET_OF[slot][W[slot]] ?? null;
 // Dotted: with two-digit pieces, cap 1 and top 10 would read the same as cap 10 and top 1.
@@ -331,14 +333,15 @@ function maskOf(g, m, rx, ry, s) {
   else if (m === 'leviathan') needleMaw(g, rx, ry, s);
   else if (m === 'wraith') paleVeil(g, rx, ry, s);
   else if (m === 'lamp') fishersMuffler(g, rx, ry, s);
+  else if (m === 'elder') tuskJaw(g, rx, ry, s);
 }
 // The hat's shadow over the brow and eyes (drawn under the eyepiece ring, so only the gold catches light).
 export function hatShade(g, rx, ry) {
   const c = on('cap');
   // The Hollow Hood's dark is its own (hollowHood).
   if (!c || c === 'wraith') return;
-  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, lamp: 0.56 }[c];
-  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, lamp: 0.4 }[c];
+  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, lamp: 0.56, elder: 0.5 }[c];
+  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, lamp: 0.4, elder: 0.32 }[c];
   g.save();
   g.beginPath();
   headPath(g, rx, ry);
@@ -370,6 +373,7 @@ export function wearCap(g, rx, ry, s) {
   else if (c === 'leviathan') anglerHood(g, rx, ry, s);
   else if (c === 'wraith') hollowHood(g, rx, ry, s);
   else if (c === 'lamp') lampSouwester(g, rx, ry, s);
+  else if (c === 'elder') mossCrown(g, rx, ry, s);
   return !!c;
 }
 // The bandanna's tail behind the head, as each mask ties it: fill, edge, width at the knot, links, what's drawn at its end, and its length
@@ -391,6 +395,8 @@ export function tailStyle() {
   // Without the hood, a short muted tail, never the pale of the veil itself, which read as a blade at fight size.
   if (m === 'wraith') return { fill: '#7d8797', edge: 'rgba(30,36,46,.7)', w: 3, n: 4, end: 'rag', len: 0.75 };
   if (m === 'lamp') return { fill: '#d9ccae', edge: 'rgba(120,100,70,.6)', w: 2.6, n: 4, end: 'fringe', len: 0.7 };
+  // The Tusk Jaw's bronze band is closed behind: only a short leather thong hangs off its buckle.
+  if (m === 'elder') return { fill: '#4a3a28', edge: 'rgba(192,138,70,.5)', w: 1.2, n: 3, end: 'point', len: 0.5 };
   return null;
 }
 // The torso, in the hip frame (sniper.js drawTorso). Under: before the torso's fill (behind it). Fill: its cloth. In: inside its clip.
@@ -408,8 +414,9 @@ export function torsoUnder(g, P, t, live) {
   else if (c === 'leviathan') hideUnder(g, P);
   else if (c === 'wraith') lamesUnder(g, P);
   else if (c === 'lamp') oilUnder(g, P);
+  else if (c === 'elder') cairnUnder(g, P);
 }
-export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate, lamp: LMP.mid })[on('top')] ?? null;
+export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate, lamp: LMP.mid, elder: ELD.mid })[on('top')] ?? null;
 export function torsoIn(g, P, t) {
   const c = on('top');
   if (c === 'don') doubleIn(g, P);
@@ -423,6 +430,7 @@ export function torsoIn(g, P, t) {
   else if (c === 'leviathan') hideIn(g, P);
   else if (c === 'wraith') lamesIn(g, P);
   else if (c === 'lamp') oilIn(g, P);
+  else if (c === 'elder') cairnIn(g, P);
 }
 export function torsoFront(g, P, t, holster) {
   const c = on('top');
@@ -437,6 +445,7 @@ export function torsoFront(g, P, t, holster) {
   else if (c === 'leviathan') hideFront(g, P);
   else if (c === 'wraith') lamesFront(g, P);
   else if (c === 'lamp') oilFront(g, P);
+  else if (c === 'elder') cairnFront(g, P);
 }
 // After the scarf: what sits over it (the Don's coat collar, the duster's cape, the mantle's strips).
 export function torsoTop(g, P, t) {
@@ -462,6 +471,7 @@ export function sleeve(g, S, Ar, near) {
   else if (c === 'leviathan') hideSleeve(g, S, Ar, near);
   else if (c === 'wraith') lamesSleeve(g, S, Ar, near);
   else if (c === 'lamp') oilSleeve(g, S, Ar, near);
+  else if (c === 'elder') cairnSleeve(g, S, Ar, near);
   return !!c;
 }
 // After the hand: rings, gloves.
@@ -488,6 +498,7 @@ export function leg(g, hip, L, ang, near, P, t) {
   else if (c === 'leviathan') reefLeg(g, hip, L, ang, near);
   else if (c === 'wraith') hushLeg(g, hip, L, ang, near);
   else if (c === 'lamp') waderLeg(g, hip, L, ang, near);
+  else if (c === 'elder') greaveStoneLeg(g, hip, L, ang, near);
   return !!c;
 }
 // What's over both legs at the hips (the hakama's front pleats).
@@ -508,6 +519,7 @@ export function back(g, P, r, t, live) {
   else if (c === 'leviathan') spineBack(g, P, r);
   else if (c === 'wraith') pallBack(g, P, r);
   else if (c === 'lamp') lampBack(g, P, r);
+  else if (c === 'elder') standingStone(g, P, r);
   return !!c;
 }
 // Behind everything, at rest, when nothing swings them (portraits, films without o.tail): the long parts.
@@ -529,6 +541,7 @@ export function behind(g, P, r, t, live) {
   if (on('back') === 'leviathan') tentacleLive(g, P, r, null);
   if (on('back') === 'wraith') pallLive(g, P, r, null);
   if (on('back') === 'lamp') lampLantern(g, P, r, null);
+  if (on('back') === 'elder') stoneStrands(g, P, r);
 }
 // Live, behind the stamped body: called from sniper.js `under` with TAIL_AT set. head: [x, y, tilt] where the head goes.
 export function under(g, P, r, at, head) {
@@ -551,6 +564,7 @@ export function under(g, P, r, at, head) {
     if (on('back') === 'leviathan') tentacleLive(g, P, r, at);
     if (on('back') === 'wraith') pallLive(g, P, r, at);
     if (on('back') === 'lamp') lampLantern(g, P, r, at);
+    if (on('back') === 'elder') stoneStrands(g, P, r);
   } finally {
     A = null;
   }
@@ -5646,4 +5660,417 @@ function lampLantern(g, P, r) {
     lanternAt(h, full);
     h.restore();
   }, 60, 5);
+}
+
+// ==================================================================================================================================
+// THE ELDER (Dec 15, for wg003: "let rods finish then mossback"; earned by beating Mossback on Legend). Mossback's old stone worn his
+// way: a crown of moss gone grey, a red mushroom at the back and a white one at the front, old strands down the back; a carved stone jaw
+// strapped on in bronze, two blunt tusks up out of it and a grey moss moustache over it; a coat of laid stone plates with worn carvings,
+// cracks and lichen, moss over the shoulders, stone over the upper arms, a carved stone plate on the near shoulder, bronze cuffs gone
+// green; stone over the thighs and knees, bound shins, moss at the ankles and stone feet with their toes cut; and a standing stone carved
+// with spirals strapped to his back, moss on its top and old strands hanging off it. His red stays in his scarf. All five: the carvings
+// wake, a pale green light in every cut.
+// References: Mossback (moss.js: mossHead, jaw, moustache, mossTorso, cuff, anklet, stoneFoot, mossFront). Original: looks, names and
+// lines mine.
+// ==================================================================================================================================
+const ELD = { lit: '#c0b7a4', mid: '#958b7a', dark: '#544c40', far: '#6c6457', farD: '#514a40', plate: ['#93897a', '#7a7164', '#a0978a', '#827a6c'], jaw: '#b3aa96', jawD: '#62594b', crack: '#29251f', mossL: '#c6ccb0', moss: '#8a957a', mossD: '#525b44', bronzeL: '#c08a46', bronze: '#93652e', bronzeD: '#5e3e1a', verd: 'rgba(96,164,138,.8)', tusk: '#d9cfb6', cloth: '#5d5a4f', clothF: '#403e37', bind: '#8a7e66', bindD: '#5e5546', strap: '#4a3a28', rim: 'rgba(235,228,205,.3)' };
+const ELD_LICHEN = ['rgba(206,204,160,.75)', 'rgba(184,150,74,.7)', 'rgba(150,170,120,.6)'];
+const elderFull = () => fullSet() === 'elder';
+function eLichen(g, x, y, r, k = 0) {
+  for (const [dx, dy, sz, c] of [[0, 0, 1, k], [r * 0.9, -r * 0.3, 0.6, k + 1], [-r * 0.6, r * 0.5, 0.5, k + 2], [r * 0.3, r * 0.7, 0.4, k]]) oval(g, ELD_LICHEN[c % 3], x + dx, y + dy, r * sz, r * sz * 0.8);
+}
+// A carving worn into the stone: a dark cut with a pale lower lip; all five, a pale green light in the cut. pts [x, y] or null to lift.
+function eCarve(g, pts, w = 0.8) {
+  const path = (dy) => () => {
+    let up = true;
+    for (const p of pts) {
+      if (!p) {
+        up = true;
+        continue;
+      }
+      if (up) g.moveTo(p[0], p[1] + dy);
+      else g.lineTo(p[0], p[1] + dy);
+      up = false;
+    }
+  };
+  if (elderFull()) {
+    strokeP(g, 'rgba(150,240,200,.22)', w * 3.4, path(0));
+    strokeP(g, 'rgba(20,40,30,.7)', w, path(0));
+    strokeP(g, 'rgba(190,255,225,.95)', w * 0.55, path(0));
+    return;
+  }
+  strokeP(g, 'rgba(30,22,14,.55)', w, path(0));
+  strokeP(g, 'rgba(255,240,210,.18)', w * 0.6, path(w * 0.6));
+}
+const eSpiral = (x, y, r, turns = 1.6) => Array.from({ length: Math.ceil(turns * 14) }, (_, i) => {
+  const a = (i / 14) * TAU;
+  const d = (r * i) / (turns * 14);
+  return [x + Math.cos(a) * d, y + Math.sin(a) * d];
+});
+// A thin strand of old moss hanging off a ledge.
+function eStrand(g, x, y, len, sw = 0, w = 1.1) {
+  inked(g, ELD.mossD, () => {
+    g.moveTo(x - w, y);
+    g.quadraticCurveTo(x - w * 0.45 + sw, y + len * 0.6, x + sw, y + len);
+    g.quadraticCurveTo(x + w * 0.55 + sw, y + len * 0.5, x + w, y);
+    g.closePath();
+  }, 0.6);
+}
+// A heap of moss: a lumpy top over a flat base, x across, y the base, w the half width.
+function eTuft(g, x, y, w, h = 3.4) {
+  inked(g, ELD.moss, () => {
+    g.moveTo(x - w, y + 1);
+    g.quadraticCurveTo(x - w * 1.05, y - h * 0.8, x - w * 0.4, y - h);
+    g.quadraticCurveTo(x, y - h * 1.35, x + w * 0.45, y - h * 0.95);
+    g.quadraticCurveTo(x + w * 1.05, y - h * 0.7, x + w, y + 1);
+    g.closePath();
+  }, 1);
+  oval(g, 'rgba(225,230,200,.26)', x - w * 0.2, y - h * 0.75, w * 0.4, h * 0.22, -0.2);
+}
+const eStone = (g, x0, y0, x1, y1, near = true) => lin(g, x0, y0, x1, y1, near ? ELD.lit : ELD.mid, near ? ELD.dark : '#38342e');
+// Verdigris: green patina in small spots.
+const eVerd = (g, pts) => {
+  for (const [x, y, r] of pts) oval(g, ELD.verd, x, y, r, r * 0.7);
+};
+// The Moss Crown: Mossback's crown of moss gone grey, worn as a cap: tufted over the brow, longer and lower at the back, a red mushroom at
+// the back and a little white one at the front, old strands hanging off the back of it.
+function mossCrown(g, rx, ry, s) {
+  eStrand(g, -rx * 1.0, ry * 0.12, 8 * s, -0.8 * s, 1.2 * s);
+  eStrand(g, -rx * 0.74, ry * 0.02, 5.5 * s, -0.4 * s);
+  // Lumps of moss over the dome, and its hem hanging in rounded locks over the brow, longer at the back.
+  const dome = [[-1.16, 0.22], [-1.3, -0.4], [-1.08, -0.98], [-0.56, -1.36], [0.08, -1.42], [0.62, -1.22], [1.02, -0.86], [1.16, -0.36]];
+  const hem = [[0.9, -0.3], [0.62, -0.36], [0.34, -0.38], [0.06, -0.34], [-0.22, -0.3], [-0.5, -0.16], [-0.78, 0.02], [-1.0, 0.2], [-1.16, 0.22]];
+  const crown = () => {
+    g.moveTo(rx * dome[0][0], ry * dome[0][1]);
+    for (let i = 1; i < dome.length; i++) {
+      const [x0, y0] = dome[i - 1];
+      const [x1, y1] = dome[i];
+      const mx = (x0 + x1) / 2;
+      const my = (y0 + y1) / 2;
+      const d = Math.hypot(mx, my * 0.9) || 1;
+      g.quadraticCurveTo(rx * mx * (1 + 0.16 / d), ry * my * (1 + 0.16 / d), rx * x1, ry * y1);
+    }
+    for (let i = 0; i < hem.length; i++) {
+      const [x0, y0] = i ? hem[i - 1] : dome[dome.length - 1];
+      const [x1, y1] = hem[i];
+      g.quadraticCurveTo(rx * (x0 + x1) / 2, ry * (Math.max(y0, y1) + 0.2), rx * x1, ry * y1);
+    }
+    g.closePath();
+  };
+  inked(g, lin(g, rx * 0.4, -ry * 1.4, -rx * 0.4, ry * 0.1, ELD.mossL, ELD.mossD), crown, 1.8);
+  clipTo(g, crown, () => {
+    for (const [x, y, a, b, r] of [[-0.55, -0.88, 0.32, 0.12, -0.4], [0.2, -1.06, 0.36, 0.11, 0.1], [0.75, -0.66, 0.2, 0.1, 0.6]]) oval(g, 'rgba(225,232,190,.26)', rx * x, ry * y, rx * a, ry * b, r);
+    oval(g, 'rgba(20,30,10,.3)', -rx * 0.95, -ry * 0.4, rx * 0.3, ry * 0.5, 0.4);
+    // The grain of old moss: short curls.
+    strokeP(g, 'rgba(50,56,40,.45)', 0.5 * s, () => {
+      for (const [x, y] of [[-0.6, -0.6], [-0.25, -0.85], [0.15, -0.62], [0.5, -0.88], [0.62, -0.46], [-0.1, -0.42], [-0.75, -0.2]]) {
+        g.moveTo(rx * x - 1.2 * s, ry * y);
+        g.quadraticCurveTo(rx * x, ry * y - 1.2 * s, rx * x + 1.2 * s, ry * y);
+      }
+    });
+  });
+  strokeP(g, ELD.rim, 0.6 * s, () => {
+    g.moveTo(-rx * 0.9, -ry * 0.88);
+    g.quadraticCurveTo(-rx * 0.3, -ry * 1.34, rx * 0.45, -ry * 1.18);
+  });
+  // A red mushroom at the back, a little white one at the front.
+  const mx = -rx * 0.66;
+  const my = -ry * 0.98;
+  inked(g, '#f0e6d0', () => g.roundRect(mx - 1.2 * s, my - 0.6 * s, 2.4 * s, 3.6 * s, 0.8 * s), 0.8);
+  inked(g, '#d8341f', () => {
+    g.moveTo(mx - 3.8 * s, my);
+    g.quadraticCurveTo(mx, my - 6.2 * s, mx + 3.8 * s, my);
+    g.closePath();
+  }, 1);
+  oval(g, '#fff', mx - 0.8 * s, my - 2.3 * s, 0.7 * s, 0.6 * s);
+  oval(g, '#fff', mx + 1.6 * s, my - 1.2 * s, 0.5 * s, 0.45 * s);
+  const wx = rx * 0.84;
+  const wy = -ry * 0.64;
+  inked(g, '#f0e6d0', () => g.roundRect(wx - 0.8 * s, wy - 0.4 * s, 1.6 * s, 2.6 * s, 0.5 * s), 0.7);
+  inked(g, '#f4e8c8', () => {
+    g.moveTo(wx - 2.5 * s, wy);
+    g.quadraticCurveTo(wx, wy - 3.7 * s, wx + 2.5 * s, wy);
+    g.closePath();
+  }, 0.8);
+}
+// The Tusk Jaw: a heavy jaw of carved stone over his mouth and chin, jutting forward, two blunt tusks up out of it, held by a bronze band
+// round to the back of his head; a grey moss moustache drooping over its top.
+function tuskJaw(g, rx, ry, s) {
+  for (const [c, w] of [[INK, 2.6], [ELD.bronze, 1.4]]) strokeP(g, c, w * s, () => {
+    g.moveTo(-rx * 0.2, ry * 0.72);
+    g.quadraticCurveTo(-rx * 0.72, ry * 0.62, -rx * 1.02, ry * 0.3);
+  });
+  inked(g, ELD.bronzeL, () => g.arc(-rx * 0.62, ry * 0.6, 1.2 * s, 0, TAU), 0.6);
+  const jw = () => {
+    g.moveTo(-rx * 0.3, ry * 0.6);
+    g.quadraticCurveTo(rx * 0.5, ry * 0.56, rx * 1.14, ry * 0.58);
+    g.quadraticCurveTo(rx * 1.3, ry * 0.94, rx * 1.0, ry * 1.18);
+    g.quadraticCurveTo(rx * 0.3, ry * 1.32, -rx * 0.4, ry * 1.0);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, ry * 0.55, 0, ry * 1.2, ELD.jaw, ELD.jawD), jw, 1.6);
+  clipTo(g, jw, () => {
+    oval(g, 'rgba(255,240,210,.22)', rx * 0.55, ry * 0.66, rx * 0.4, ry * 0.05);
+    oval(g, 'rgba(30,20,10,.28)', rx * 0.4, ry * 1.04, rx * 0.6, ry * 0.08);
+    oval(g, 'rgba(30,20,10,.3)', -rx * 0.25, ry * 0.85, rx * 0.2, ry * 0.25);
+    strokeP(g, ELD.crack, 0.7 * s, () => {
+      g.moveTo(rx * 0.25, ry * 0.62);
+      g.lineTo(rx * 0.32, ry * 0.86);
+      g.lineTo(rx * 0.24, ry * 1.02);
+    });
+    eCarve(g, [[rx * 0.5, ry * 0.8], [rx * 0.66, ry * 0.94], [rx * 0.82, ry * 0.8], null, [rx * 0.5, ry * 0.92], [rx * 0.66, ry * 1.06], [rx * 0.82, ry * 0.92]], 0.6 * s);
+    eLichen(g, rx * 0.02, ry * 0.98, 1 * s, 1);
+  });
+  for (const [x, h, lean] of [[rx * 0.04, 4.4, -0.2], [rx * 0.9, 5.2, 0.14]]) {
+    const y = ry * 0.62;
+    inked(g, '#f2ead6', () => {
+      g.moveTo(x - 1.4 * s, y + 0.6 * s);
+      g.quadraticCurveTo(x - 1.2 * s + lean * 4 * s, y - h * 0.6 * s, x + lean * h * s, y - h * s);
+      g.quadraticCurveTo(x + 1.3 * s + lean * 4 * s, y - h * 0.5 * s, x + 1.4 * s, y + 0.6 * s);
+      g.closePath();
+    }, 0.9);
+    oval(g, 'rgba(120,100,70,.3)', x + 0.4 * s, y - 0.6 * s, 0.6 * s, 1.2 * s);
+  }
+  // The moustache, two grey locks from under his nose over the jaw.
+  for (const [x0, d, len] of [[rx * 0.12, -1, 6.4], [rx * 0.46, 1, 5.6]]) {
+    const y0 = ry * 0.5;
+    inked(g, d < 0 ? ELD.moss : ELD.mossL, () => {
+      g.moveTo(x0 - 2.6 * d * s, y0 - 0.4 * s);
+      g.quadraticCurveTo(x0 + 0.5 * d * s, y0 - 1.4 * s, x0 + 2.2 * d * s, y0 + 0.4 * s);
+      g.quadraticCurveTo(x0 + 4.2 * d * s, y0 + len * 0.45 * s, x0 + 3.2 * d * s, y0 + len * s);
+      g.quadraticCurveTo(x0 + 2 * d * s, y0 + len * 0.55 * s, x0 - 1.8 * d * s, y0 + 1.6 * s);
+      g.closePath();
+    }, 0.9);
+    strokeP(g, 'rgba(40,44,34,.35)', 0.5 * s, () => {
+      g.moveTo(x0 + 0.6 * d * s, y0 + 0.6 * s);
+      g.quadraticCurveTo(x0 + 3 * d * s, y0 + len * 0.45 * s, x0 + 3 * d * s, y0 + len * 0.85 * s);
+    });
+  }
+}
+// The Cairn Plate's fauld below the torso (behind it): two stone tassets on leather over the hips, moss along their tops.
+function cairnUnder(g, P) {
+  const B = O.bot;
+  for (const [x, w, k] of [[-B - 1.4, 6.6, 1], [1.2, 6.4, 0]]) {
+    const tas = () => {
+      g.moveTo(x, -3.2);
+      g.lineTo(x + w, -3.2);
+      g.lineTo(x + w + 0.6, 4.4);
+      g.quadraticCurveTo(x + w * 0.5, 5.6, x - 0.6, 4.4);
+      g.closePath();
+    };
+    inked(g, eStone(g, 0, -3, 0, 5, !k), tas, 1.2);
+    clipTo(g, tas, () => {
+      strokeP(g, ELD.crack, 0.6, () => {
+        g.moveTo(x + w * 0.4, -2);
+        g.lineTo(x + w * 0.5, 1);
+        g.lineTo(x + w * 0.36, 3.6);
+      });
+      if (!k) eCarve(g, eSpiral(x + w * 0.66, 1.4, 1.5, 1.4), 0.5);
+      eLichen(g, x + w * 0.2, 2.8, 0.8, k);
+    });
+  }
+  void P;
+}
+// Inside the torso: laid plates of grey stone, cracks, worn carvings, lichen.
+function cairnIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  fillP(g, eStone(g, 4, -T - 3, -4, 3), () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 8));
+  oval(g, 'rgba(40,30,15,.32)', -B - 1.5, -T * 0.45, 4.2, T * 0.9);
+  oval(g, 'rgba(255,240,210,.16)', 3.6, -T * 0.72, 2.4, 3.6, 0.3);
+  oval(g, 'rgba(10,8,4,.32)', 0.4, -T - 1.5, 7, 2.6);
+  for (const [i, [x, y, w, h]] of [[-B - 0.6, -T + 1.4, 5.2, 4.8], [-B + 0.2, -6.6, 5.8, 3.8], [1.4, -T + 1.8, 4.8, 5.6], [1, -6.2, 5.4, 3.4]].entries()) {
+    inked(g, ELD.plate[i], () => g.roundRect(x, y, w, h, 1.5), 1);
+    seg(g, 'rgba(255,240,210,.2)', 0.5, x + 1, y + 0.7, x + w - 1, y + 0.7);
+  }
+  strokeP(g, ELD.crack, 0.85, () => {
+    g.moveTo(-1.2, -3.4);
+    g.lineTo(0.2, -7.2);
+    g.lineTo(-1, -9.6);
+    g.lineTo(-0.2, -12);
+    g.moveTo(0.2, -7.2);
+    g.lineTo(2, -8.2);
+  });
+  eCarve(g, eSpiral(-B + 2, -T + 3.8, 1.7), 0.6);
+  eCarve(g, [[2.2, -T + 4.2], [3.8, -T + 5.8], [5.4, -T + 4.2], null, [2.2, -T + 2.8], [3.8, -T + 4.4], [5.4, -T + 2.8]], 0.6);
+  eCarve(g, [[-B + 0.8, -4.6], [-B + 5, -4.6], null, [-B + 1.6, -5.6], [-B + 4.2, -5.6]], 0.5);
+  eLichen(g, -1.8, -11.4, 1.1, 1);
+  eLichen(g, 5.6, -5, 0.9, 2);
+  eLichen(g, -B - 0.4, -2, 0.9);
+  void P;
+}
+// The front: moss over the shoulders and up from the hem, strands hanging off the far shoulder.
+function cairnFront(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  eTuft(g, -O.top - 1.4, -T + 0.4, 3.6, 3);
+  eTuft(g, O.top - 0.4, -T + 0.2, 3, 2.6);
+  eStrand(g, -O.top - 3.2, -T + 0.8, 5, -0.5);
+  eStrand(g, -O.top - 1.2, -T + 1, 3.4, -0.2);
+  // A broad belt of dark leather, a carved stone disc for its buckle.
+  inked(g, ELD.strap, () => g.roundRect(-B - 1, -3.4, B * 2 + 2, 3.2, 1), 1.1);
+  seg(g, 'rgba(255,230,190,.16)', 0.5, -B, -2.9, B, -2.9);
+  for (const x of [-B + 1, B - 1.6]) inked(g, ELD.bronze, () => g.arc(x, -1.8, 0.6, 0, TAU), 0.4);
+  inked(g, eStone(g, 0, -4, 0, 1), () => g.arc(1.8, -1.8, 2.4, 0, TAU), 1);
+  eCarve(g, eSpiral(1.8, -1.8, 1.4, 1.3), 0.45);
+  for (const [x, y, a, b] of [[-B + 0.4, 1, 2.6, 1.1], [B - 0.6, 1.2, 2.6, 1.2]]) inked(g, ELD.moss, () => g.ellipse(x, y, a, b, 0, 0, TAU), 0.8);
+  void P;
+}
+// A stone-clad arm: the stone along it, a thicker shell over the upper arm, a bronze cuff gone green near the wrist; the near arm also
+// wears a carved stone plate on its shoulder with moss on top.
+function cairnSleeve(g, S, Ar, near) {
+  const c = near ? ELD.mid : ELD.far;
+  for (const [col, lw] of [[INK, 7], [c, 5.4]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  along(g, S, Ar.j, (l) => {
+    inked(g, near ? ELD.plate[2] : ELD.farD, () => g.roundRect(-0.4, -4, l * 0.9, 8, 2.6), 1.2);
+    seg(g, near ? 'rgba(255,240,210,.3)' : 'rgba(255,240,210,.1)', 0.8, 1.2, -2.8, l * 0.8, -2.8);
+    seg(g, ELD.crack, 0.6, l * 0.5, -3.6, l * 0.56, -0.6);
+    if (near) eLichen(g, l * 0.3, 1.6, 0.8, 2);
+  });
+  along(g, Ar.j, Ar.e, (l) => {
+    seg(g, ELD.crack, 0.5, l * 0.3, -2, l * 0.36, 0.6);
+    inked(g, lin(g, 0, -3, 0, 3, near ? ELD.bronzeL : ELD.bronze, ELD.bronzeD), () => g.roundRect(l * 0.62, -3.4, l * 0.22, 6.8, 0.9), 0.9);
+    seg(g, 'rgba(255,230,170,.4)', 0.5, l * 0.66, -2.6, l * 0.66, 2.4);
+    if (near) eVerd(g, [[l * 0.74, 1.2, 0.8], [l * 0.7, -1.8, 0.5]]);
+  });
+  if (!near) return;
+  const a = angOf(S, Ar.j);
+  const p = add(S, [Math.cos(a) * 1.6, Math.sin(a) * 1.6 - 0.6]);
+  g.save();
+  g.translate(p[0], p[1]);
+  g.rotate(a - PI / 2);
+  inked(g, eStone(g, -3, -5, 3, 5), () => g.ellipse(0, 0, 5.6, 4.4, 0, 0, TAU), 1.3);
+  oval(g, 'rgba(255,240,210,.16)', 1.6, 1.4, 2.2, 1.1, 0.4);
+  eCarve(g, eSpiral(-0.4, 0.4, 2, 1.4), 0.6);
+  eLichen(g, 2.4, -1.6, 0.8, 1);
+  g.restore();
+  eTuft(g, p[0] - 0.4, p[1] - 2.2, 3.2, 2.4);
+}
+// The Lichen Greaves: grey wool trousers, a shell of stone over the thigh and a stone disc on the knee, the shin bound in pale cloth, old
+// moss round the ankle, a block of stone for a boot with its toes cut.
+function greaveStoneLeg(g, hip, L, ang, near) {
+  const c = near ? ELD.cloth : ELD.clothF;
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  along(g, hip, L.j, (l) => {
+    inked(g, near ? ELD.plate[0] : ELD.farD, () => g.roundRect(l * 0.1, -4.2, l * 0.8, 8.4, 2.6), 1.2);
+    seg(g, near ? 'rgba(255,240,210,.28)' : 'rgba(255,240,210,.1)', 0.8, l * 0.2, -3, l * 0.8, -3);
+    seg(g, ELD.crack, 0.6, l * 0.46, 4, l * 0.54, 0.6);
+    if (near) eCarve(g, [[l * 0.3, -0.6], [l * 0.42, 0.8], [l * 0.54, -0.6], [l * 0.66, 0.8]], 0.5);
+  });
+  along(g, L.j, L.e, (l) => {
+    // Bindings crossed down the shin.
+    for (let k = 0; k < 4; k++) {
+      const x = l * (0.18 + k * 0.13);
+      strokeP(g, near ? ELD.bind : ELD.bindD, 1.1, () => {
+        g.moveTo(x, -2.8);
+        g.lineTo(x + 2, 2.8);
+      });
+      strokeP(g, 'rgba(40,34,24,.45)', 0.4, () => {
+        g.moveTo(x + 0.5, -2.8);
+        g.lineTo(x + 2.5, 2.8);
+      });
+    }
+    // Old moss round the ankle.
+    inked(g, near ? ELD.moss : ELD.mossD, () => g.roundRect(l * 0.74, -3.8, l * 0.2, 7.6, 2), 0.9);
+    if (near) oval(g, 'rgba(225,230,200,.25)', l * 0.82, -2, 1.2, 0.6);
+  });
+  inked(g, eStone(g, -3, -3, 3, 3, near), () => g.arc(L.j[0], L.j[1], 3, 0, TAU), 1.1);
+  if (near) eLichen(g, L.j[0] + 0.6, L.j[1] - 0.6, 0.7, 1);
+  stoneBoot(g, L.e, ang, near);
+}
+function stoneBoot(g, a, ang, near) {
+  const Lb = O.boot[0] * 1.08;
+  const h = O.boot[1] * 1.08;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  inked(g, near ? '#878074' : '#625c52', () => g.roundRect(-Lb * 0.32, -h * 0.52, Lb * 1.04, h * 1.08, h * 0.38), 1.4);
+  oval(g, 'rgba(255,240,210,.18)', Lb * 0.2, -h * 0.28, Lb * 0.3, h * 0.12);
+  strokeP(g, ELD.crack, 0.7, () => {
+    for (const x of [0.48, 0.6]) {
+      g.moveTo(Lb * x, h * 0.54);
+      g.lineTo(Lb * x, h * 0.12);
+    }
+  });
+  fillP(g, 'rgba(20,16,10,.35)', () => g.rect(-Lb * 0.26, h * 0.34, Lb * 0.92, h * 0.2));
+  if (near) eLichen(g, -Lb * 0.06, -h * 0.1, 0.7, 2);
+  g.restore();
+}
+// The Standing Stone: a tall carved slab on his back, leaning back, two bronze bands round it, moss on its top; its strands hang live.
+const STONE_H = 36;
+const STONE_W = 13;
+// The stone's frame: its foot behind the hip, standing up the back, leaned back a little.
+function stoneFrame(P, r) {
+  const p = hipPt(P, r, -6.6, -1);
+  const a = -PI / 2 - 0.42 + P.lean;
+  return { p, a, at: (u, v) => [p[0] + Math.cos(a) * u - Math.sin(a) * v, p[1] + Math.sin(a) * u + Math.cos(a) * v] };
+}
+function standingStone(g, P, r) {
+  const F = stoneFrame(P, r);
+  const H = STONE_H;
+  const Wd = STONE_W;
+  g.save();
+  g.translate(F.p[0], F.p[1]);
+  g.rotate(F.a + PI / 2);
+  // Now up is -y, along the stone; x across it (+x toward his front).
+  const slab = () => {
+    g.moveTo(-Wd * 0.5, 0);
+    g.lineTo(-Wd * 0.56, -H * 0.55);
+    g.quadraticCurveTo(-Wd * 0.5, -H * 0.94, -Wd * 0.1, -H);
+    g.quadraticCurveTo(Wd * 0.36, -H * 1.02, Wd * 0.46, -H * 0.8);
+    g.lineTo(Wd * 0.52, -H * 0.2);
+    g.quadraticCurveTo(Wd * 0.5, 0.6, 0, 0.8);
+    g.closePath();
+  };
+  inked(g, lin(g, Wd * 0.4, -H, -Wd * 0.4, 0, ELD.lit, ELD.dark), slab, 1.6);
+  clipTo(g, slab, () => {
+    oval(g, 'rgba(40,30,15,.3)', -Wd * 0.5, -H * 0.5, Wd * 0.3, H * 0.6);
+    oval(g, 'rgba(255,240,210,.18)', Wd * 0.25, -H * 0.72, Wd * 0.16, H * 0.16, 0.1);
+    strokeP(g, ELD.crack, 0.8, () => {
+      g.moveTo(Wd * 0.5, -H * 0.42);
+      g.lineTo(Wd * 0.16, -H * 0.36);
+      g.lineTo(Wd * 0.06, -H * 0.24);
+      g.moveTo(-Wd * 0.4, -H * 0.86);
+      g.lineTo(-Wd * 0.2, -H * 0.78);
+    });
+    eCarve(g, eSpiral(0, -H * 0.66, 3, 1.8), 0.8);
+    eCarve(g, [[-Wd * 0.3, -H * 0.42], [0, -H * 0.5], [Wd * 0.3, -H * 0.42], null, [-Wd * 0.3, -H * 0.32], [0, -H * 0.4], [Wd * 0.3, -H * 0.32]], 0.7);
+    for (const y of [-0.16, -0.08]) eCarve(g, [[-Wd * 0.22, H * y], [Wd * 0.22, H * y]], 0.6);
+    eLichen(g, -Wd * 0.22, -H * 0.86, 1.3, 1);
+    eLichen(g, Wd * 0.3, -H * 0.12, 1.1, 2);
+    eLichen(g, -Wd * 0.34, -H * 0.24, 0.9);
+  });
+  // Two bronze bands round it, and a strap from the lower one toward his shoulder.
+  for (const y of [-H * 0.86, -H * 0.27]) {
+    clipTo(g, slab, () => fillP(g, lin(g, 0, y - 1.4, 0, y + 1.4, ELD.bronzeL, ELD.bronzeD), () => g.rect(-Wd, y - 1.3, Wd * 2, 2.6)));
+    for (const yy of [y - 1.3, y + 1.3]) clipTo(g, slab, () => seg(g, INK, 0.7, -Wd, yy, Wd, yy));
+    eVerd(g, [[-Wd * 0.3, y + 0.4, 0.7], [Wd * 0.2, y - 0.3, 0.5]]);
+    inked(g, ELD.bronzeL, () => g.arc(Wd * 0.34, y, 0.8, 0, TAU), 0.5);
+  }
+  // Moss on its top.
+  eTuft(g, -Wd * 0.04, -H * 0.97, Wd * 0.5, 3.8);
+  g.restore();
+}
+// The strands off the stone's top: two locks of old moss on their springs; at rest they hang straight down.
+function stoneStrands(g, P, r) {
+  const F = stoneFrame(P, r);
+  for (const [key, v, len, w] of [['moss1', -STONE_W * 0.42, 9, 1.4], ['moss2', -STONE_W * 0.1, 6.5, 1.1]]) {
+    const top = F.at(STONE_H * 0.93, v);
+    hung(g, key, top, 120, (h, p, a, st, u) => {
+      const L = chainPts(p, a, 4, (len * u) / 4, st.ph, 0.3);
+      inked(h, ELD.mossD, () => {
+        poly(h, ribbonPts(L, w * 2 * u, 0.4 * u));
+        h.closePath();
+      }, 0.7 * u);
+    }, 50, 4);
+  }
 }
