@@ -2368,6 +2368,30 @@ export function drawLoftLive(g, view, now) {
     const [sx, sy] = P(POT_SMOKE.x + u * 46 + Math.sin(u * 5 + i) * 4, POT_SMOKE.y - u * 70, POT_SMOKE.z);
     glow(g, '120,122,140', sx, sy, 5 + u * 16, 0.16 * Math.sin(u * Math.PI), 4 + u * 12);
   }
+  // Moths at the lights: a few round Tether's lamp, two at the work bulbs. Small pale wings flicking open and shut on wandering loops.
+  {
+    const [lx, ly] = LAMP_AT();
+    const [fx, fy] = festoonAt(0.5);
+    for (const [cx, cy, n, seed] of [[lx, ly - 6, 3, 0], [fx, fy + 6, 2, 7]]) {
+      for (let i = 0; i < n; i++) {
+        const t = now / 1000 + (seed + i) * 2.3;
+        const x = cx + Math.sin(t * (1.3 + i * 0.4)) * (10 + i * 4) + Math.sin(t * 3.1 + i) * 3;
+        const y = cy + Math.cos(t * (1.7 + i * 0.3)) * (7 + i * 2) + Math.sin(t * 4.3) * 2;
+        const flap = Math.abs(Math.sin(t * 24 + i));
+        g.fillStyle = 'rgba(236,224,196,.85)';
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x - 2.2, y - 1.4 * flap - 0.3);
+        g.lineTo(x - 1.6, y + 0.8);
+        g.closePath();
+        g.moveTo(x, y);
+        g.lineTo(x + 2.2, y - 1.4 * flap - 0.3);
+        g.lineTo(x + 1.6, y + 0.8);
+        g.closePath();
+        g.fill();
+      }
+    }
+  }
   // The bell, swinging from the headstock; the clapper's ball just under the lip, lagging.
   BELL_C ??= bellSprite(q);
   const ang = bellAngle(now);
@@ -2448,6 +2472,7 @@ function bakeLight() {
   glow(a, '255,210,150', wx, wy, 14, 0.7, 10);
   // The ringer's lantern in the belfry, catching the bell's edges; the stair's lit lancet; the left building's lit window.
   glow(a, '255,150,70', 528, 228, 80, 0.45, 60);
+  glow(a, '255,150,70', VX + 20, 292, 56, 0.16, 26);
   glow(a, '255,150,70', VX, 380, 40, 0.3, 50);
   glow(a, '255,150,70', 251, 470, 44, 0.3, 30);
   glow(a, '255,140,60', 693, 470, 34, 0.18, 24);
