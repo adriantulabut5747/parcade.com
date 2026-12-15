@@ -1595,6 +1595,16 @@ body[data-mode='fight'] #stage #plates .them .plate-name {
     linear-gradient(180deg, #101a16, #070a09);
 }
 
+.bc-stage.rose::before {
+  background:
+    radial-gradient(46% 40% at 50% 38%, rgba(255, 220, 150, 0.42), rgba(240, 168, 90, 0.14) 58%, transparent 80%),
+    linear-gradient(180deg, #14244a 0%, #2c4f80 38%, #c9a06c 74%, #6e3628 100%);
+}
+
+.bc-stage.rose .mote {
+  background: #fbeec8;
+}
+
 .bc-stage > i {
   position: absolute;
 }

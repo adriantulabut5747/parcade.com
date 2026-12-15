@@ -6,9 +6,12 @@ import { BOURBON, MAFIA, POACHER, SNIPER, TRAPPER } from './sim.js';
 import { drawHero, getWear, setWear } from './heroes.js';
 import { GROUNDED, drawGrounded, drawPoster, groundedState, posterTop } from './poster.js';
 import { mechPortrait } from './mech.js';
+import { drawVesperStill } from './vesperart.js';
 import { LIST, listNo } from './scene.js';
 
-const STAGE = { [TRAPPER]: 'sun', [POACHER]: 'pit', [BOURBON]: 'hall' };
+// 'vesper' (Dec 14): the event's end card, her on a dusk stage with her rose window's glow behind her (she has no hero number).
+export const VESPER_CARD = 'vesper';
+const STAGE = { [TRAPPER]: 'sun', [POACHER]: 'pit', [BOURBON]: 'hall', [VESPER_CARD]: 'rose' };
 // The figure's box, as the mockup sizes it: [PC width, PC height, phone width, phone height], STRUCK's height on him (%), and whether the
 // picture is turned to face into the card (Ken's stance faces away from it).
 const SIZE = {
@@ -17,6 +20,7 @@ const SIZE = {
   [BOURBON]: [490, 520, 262, 258, 66, false],
 };
 const STAND_IN = [380, 540, 236, 262, 52, false];
+SIZE[VESPER_CARD] = [470, 560, 262, 262, 56, false];
 
 // "20 on the list", or '' for anyone not on Parcademy's list.
 export function rankLine(hero) {
@@ -48,7 +52,7 @@ export function fillBossCard(card, hero, { dead = false, mech = false, color = '
   if (stage.dataset.kind !== kind) {
     stage.dataset.kind = kind;
     stage.className = `bc-stage ${kind}`;
-    stage.innerHTML = `${kind === 'pit' ? '<i class="shafts"></i><i class="flick"></i>' : kind === 'hall' ? '<i class="beam"></i>' : kind === 'sun' ? '<i class="rays"></i>' : ''}${motes()}<i class="sweep"></i><i class="foot"></i><i class="edge"></i>`;
+    stage.innerHTML = `${kind === 'pit' ? '<i class="shafts"></i><i class="flick"></i>' : kind === 'hall' ? '<i class="beam"></i>' : kind === 'sun' || kind === 'rose' ? '<i class="rays"></i>' : ''}${motes()}<i class="sweep"></i><i class="foot"></i><i class="edge"></i>`;
   }
   card.classList.toggle('dead', dead);
   const pose = card.querySelector('.bc-pose');
@@ -107,6 +111,15 @@ export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = fa
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   if (mech) return mechPortrait(g, color);
+  if (hero === VESPER_CARD) {
+    // Her standing (or, beaten, down with her wings folded), feet on the foot, filling the height: drawn she spans 205 by 194 with her
+    // trailing hem, 111 by 117 down (measured).
+    const dead = c.closest('.dead') !== null;
+    const [wide, tall, below] = dead ? [111, 117, 16] : [205, 194, 62];
+    const scale = Math.min((c.height * 0.95) / tall, (c.width * 0.96) / wide);
+    drawVesperStill(g, c.width / 2, c.height * 0.985 - below * scale, scale, dead);
+    return;
+  }
   const top = !stand && posterTop(hero);
   const feet = c.height * 0.985;
   if (top) {
