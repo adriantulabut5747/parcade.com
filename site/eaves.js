@@ -1817,8 +1817,8 @@ function bridgeFrame(g) {
 // Dec 15, later (Adrian: "make it 3d, 4 pillars, meaning add 2 more at the front, and when im below it, make it look like im inside").
 // After the four-legged gate (shikyakumon): posts front and back, tied by through-beams (nuki), a gabled roof of round tiles on two
 // rows of rafters. The back pair stand behind you and are baked with the world; the front pair, their tie and their stone feet are in
-// front of you, on their own layer (`gateFront`), drawn over the fighters and eased out to a ghost while you stand under the roof, when
-// the inside darkens round you and its lantern warms you. The front pair stand a little wider than the back so all four read at once
+// front of you, on their own layer (`gateFront`), drawn over the fighters and always solid; while you stand under the roof the inside
+// darkens round you and its lantern warms you. The front pair stand a little wider than the back so all four read at once
 // (the camera is almost straight in front of the gate, where a true square would hide each back post behind its front one).
 const GZ_B = 10;
 const GZ_F = -11;
@@ -3521,8 +3521,8 @@ export function front(g, view, t, low, lit = true) {
   // Everything that stands in the water, down to its own waterline, over the water.
   const F = S.feet;
   g.drawImage(F.c, F.x, F.y, F.w, F.h);
-  // The gate's front pair over you. Step under its roof and they ease to a ghost, the world past its posts darkens a little and its
-  // lantern warms you: you're inside.
+  // The gate's front pair over you, always solid (Adrian, Dec 15: "dont make the front pillar disappear when im inside"). Step under its
+  // roof and the world past its posts darkens a little and its lantern warms you: you're inside.
   if (S.gate) {
     const dt = Math.min(200, Math.max(0, t - insideAt));
     insideAt = t;
@@ -3538,9 +3538,7 @@ export function front(g, view, t, low, lit = true) {
       g.fillStyle = dark;
       g.fillRect(x0, view.t - SHAKE_ROOM, x1 - x0, view.h + SHAKE_ROOM * 2);
     }
-    g.globalAlpha = 1 - 0.76 * k;
     g.drawImage(S.gate.c, S.gate.box[0], S.gate.box[1], S.gate.box[2], S.gate.box[3]);
-    g.globalAlpha = 1;
     if (k) {
       g.globalCompositeOperation = 'lighter';
       glow(g, '255,166,84', GATE_IN.x, DECK.y - 22, 62, 0.13 * k, 40);

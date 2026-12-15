@@ -8649,7 +8649,8 @@ Adrian's brother's phone showed the UI "white": every ink edge and text outline 
 - **His:** make the roofed gate on the bridge 3D with four pillars, two more at the front; when you're under it, make it feel like
   you're inside.
 - **Mine, unseen by him:** the four-legged gate as the model; the front pair a little wider than the back so all four show; the front
-  pair on a layer over the fighters; the new roof (rolls, laps, end discs, rafter ends, barge boards, ridge courses); inside, the front
-  posts fade to about a quarter, the world past them dims a little and a lantern inside warms you. The gate's floor, the bridge's
+  pair on a layer over the fighters; the new roof (rolls, laps, end discs, rafter ends, barge boards, ridge courses); inside, the world
+  past the posts dims a little and a lantern inside warms you. The gate's floor, the bridge's
   floor and rescue.js's parts are unchanged; the two corner lanterns moved out to the eave's corners.
 - **/rate:** 9 (texture 9, 3D 9, shape 9, joins 8.5, light 9, fits 9).
+- **His, later:** don't make the front pillars disappear when you're inside; keep them. Done: they stay solid.
