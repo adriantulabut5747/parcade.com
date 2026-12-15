@@ -2173,7 +2173,8 @@ function cookFrame(i) {
   const g = c.getContext('2d');
   g.scale(2, 2);
   g.translate(52, 86);
-  folkBody(g, 'stcook', COOK, i, 'stand', glass, { hands: i ? [[6, -25], [12, -26]] : [[8, -27], [12, -28]] });
+  // `&empty` (card stills, Dec 16): an empty frame, no one in it.
+  if (!EMPTY) folkBody(g, 'stcook', COOK, i, 'stand', glass, { hands: i ? [[6, -25], [12, -26]] : [[8, -27], [12, -28]] });
   return (COOK_C[i] = c);
 }
 const BAR = { x0: at(-3300), x1: at(-3000), top: HALL - 34 };

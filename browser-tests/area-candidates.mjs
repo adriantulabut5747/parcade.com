@@ -50,27 +50,32 @@ const AREAS = {
     ['The high walkway over the flue (11330, 70)', 'campaign=1&sunk=1&tp=11330,70', 9000],
     ['The brick steps to the way on (12280, 195)', 'campaign=1&sunk=1&tp=12280,195', 9000],
   ]],
-  13: ['The Kennel Block and the Old Station', [
-    ['Its start', 'campaign=1&cage=1', 9000],
-    ['Out of the cage', 'campaign=1&cage=run', 9000],
-    ['The station (10140, -390)', 'campaign=1&cage=run&tp=10140,-390', 9000],
-    ['On the train', 'campaign=1&cage=train&car=7', 11000],
+  // Dec 16 (Adrian, going to sleep: "do the rest", 5 best each, he picks tomorrow; no people, as 7, 9 and 11). `&empty` now also leaves
+  // out the station's cook, the Garage's men and its driver, and every speech bubble (client.js `drawStory`). clockmap.js STATION, CHECKS.
+  13: ['The Old Station', [
+    ['The workshop, out of the cage', 'campaign=1&cage=run', 9000],
+    ['The lamp room\'s racks (11750, -465)', 'campaign=1&cage=run&tp=11750,-465', 9000],
+    ['The booking hall, the clock stopped at 7:42 (10140, -390)', 'campaign=1&cage=run&tp=10140,-390', 9000],
+    ['On the Boss\'s train in the tunnel', 'campaign=1&cage=train&car=7', 11000],
     ['The Garage', 'campaign=1&cage=garage', 9000],
   ]],
+  // campaign.js HOOK_ROAD (`light`, `rings`, `wrecks`), drownway.js: Rods' brick, then Shade's black.
   14: ['The Drowned Way', [
-    ['Its start', 'campaign=1&drown=1', 9000],
-    ['The brick drains (2240, 345)', 'campaign=1&drown=1&tp=2240,345', 9000],
-    ['(3740, 420)', 'campaign=1&drown=1&tp=3740,420', 9000],
-    ['(5820, 270)', 'campaign=1&drown=1&tp=5820,270', 9000],
-    ['The Veiled Gate (8880, 270)', 'campaign=1&drown=1&tp=8880,270', 9000],
+    ['Rods\' fish racks by the first gate (1600, 345)', 'campaign=1&drown=1&tp=1600,345', 9000],
+    ['Under the rings, Rods\' half-sunk boat (3780, 420)', 'campaign=1&drown=1&tp=3780,420', 9000],
+    ['His raft and the far bank (4480, 420)', 'campaign=1&drown=1&tp=4480,420', 9000],
+    ['Up top by the third gate (5400, 195)', 'campaign=1&drown=1&tp=5400,195', 9000],
+    ['Shade\'s black, her candles (8330, 345)', 'campaign=1&drown=1&tp=8330,345', 9000],
   ]],
+  // homemap.js CHECKS: no people in William's factory (its soldier is a painting), only his dogs and cameras.
   16: ['Mechanic Cave', [
-    ['(2090, 420)', 'campaign=1&home=1&tp=2090,420', 9000],
+    ['His rooms on the ground floor (2090, 420)', 'campaign=1&home=1&tp=2090,420', 9000],
     ['The garden and the fall (3985, 432)', 'campaign=1&home=1&tp=3985,432', 9000],
-    ['(5585, 420)', 'campaign=1&home=1&tp=5585,420', 9000],
-    ['Up a floor (3555, 66)', 'campaign=1&home=1&tp=3555,66', 9000],
-    ['The top floor (4760, -288)', 'campaign=1&home=1&tp=4760,-288', 9000],
+    ['The works floor by the quench steam (5585, 420)', 'campaign=1&home=1&tp=5585,420', 9000],
+    ['Up a floor, over the garden (3555, 66)', 'campaign=1&home=1&tp=3555,66', 9000],
+    ['The balcony before the laser run (4760, -288)', 'campaign=1&home=1&tp=4760,-288', 9000],
   ]],
+  // Its soldiers are its bots (hidden by `&empty`).
   18: ['The Search', [
     ['The store bay', 'campaign=1&store=1', 9000],
     ['The Drive Room', 'campaign=1&drive=1', 9000],

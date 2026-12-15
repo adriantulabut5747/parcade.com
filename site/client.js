@@ -2002,7 +2002,7 @@ function larchFolk(now) {
   if (say) {
     const age = now - say.at;
     const life = Math.max(1600, 900 + say.text.length * 62);
-    if (age < life) Art.drawBubble(ctx, say.text, say.who, say.x, say.y, view, Math.min(1, age / 120, (life - age) / 240), age);
+    if (age < life && !params.has('empty')) Art.drawBubble(ctx, say.text, say.who, say.x, say.y, view, Math.min(1, age / 120, (life - age) / 240), age);
   }
 }
 function drawTownOver(road, now) {
@@ -2422,6 +2422,8 @@ function drawDowned([x, y, f]) {
 const CHAT_NEAR = 240;
 // Lines show once each as you reach them, in order. Replaying a road tells them again.
 function drawStory(road, now) {
+  // Dec 16 (card stills, `&empty`): no speech bubbles, radio lines or subtitles in the picture.
+  if (params.has('empty')) return;
   // A card has your full attention. closeCard gives a showing line back the time it waited. Nobody talks while the floor caves in.
   if (run.card || run.dropAt || run.entrance?.lift) return;
   // Area 13: once the cage has you, the drains' lines are done with (any not reached yet are skipped).
