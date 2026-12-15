@@ -379,7 +379,9 @@ function windowTop(t, x, y, w, h, r, o = {}) {
   t.fillStyle = '#17110f';
   t.fillRect(x - 2, y, w + 4, h);
   // Sashes: two panes a side, the bars dark, the glass catching the fog low down.
-  const gl = vgrad(t, y, y + h, [[0, '#1d2230'], [0.6, '#252a36'], [1, '#4a5470']]);
+  const gl = o.lit
+    ? vgrad(t, y, y + h, [[0, '#7a4a22'], [0.5, '#c88a40'], [1, '#e8b060']])
+    : vgrad(t, y, y + h, [[0, '#1d2230'], [0.6, '#252a36'], [1, '#4a5470']]);
   t.fillStyle = gl;
   t.fillRect(x, y + 2, w, h - 2);
   t.fillStyle = '#20150f';
@@ -481,6 +483,8 @@ function sky(g, left, top0, wide, tall) {
       g.fill();
     }
   }
+  // Mountains far off across the fog, their snow caught by the moon: how high up we are.
+  mountains(g, left, wide);
   // Far below: the town under a sea of fog, flat to the horizon, the moon laid on it; only the tallest tops stand out of it.
   const sea = 372;
   g.fillStyle = vgrad(g, sea - 60, sea, [[0, 'rgba(60,72,104,0)'], [1, 'rgba(60,72,104,.45)']]);
@@ -525,6 +529,42 @@ function sky(g, left, top0, wide, tall) {
       g.closePath();
       g.fill();
     }
+  }
+}
+function mountains(g, left, wide) {
+  const r = seeded(91);
+  for (const [base, amp, col, snow, k] of [[372, 190, '#2c3858', 0.3, 0], [372, 96, '#232d48', 0.18, 1]]) {
+    const pts = [];
+    let x = left - 40;
+    let y = base - amp * 0.3;
+    while (x < left + wide + 60) {
+      const up = r() < 0.5;
+      x += 30 + r() * 60;
+      y = up ? base - amp * (0.5 + r() * 0.5) : base - amp * (0.1 + r() * 0.35);
+      pts.push([x, y]);
+    }
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(left - 40, base + 10);
+    for (const [px, py] of pts) g.lineTo(px, py);
+    g.lineTo(left + wide + 60, base + 10);
+    g.closePath();
+    g.fill();
+    // Snow on each high peak: the lit face toward the moon, a jagged lower edge.
+    for (let i = 0; i < pts.length; i++) {
+      const [px, py] = pts[i];
+      if (py > base - amp * 0.55) continue;
+      const a = pts[i - 1] ?? [px - 40, base];
+      const b = pts[i + 1] ?? [px + 40, base];
+      const d = 0.28 + r() * 0.12;
+      const la = [mix(px, a[0], d), mix(py, a[1], d)];
+      const lb = [mix(px, b[0], d * 1.2), mix(py, b[1], d * 1.2)];
+      fillPoly(g, [[px, py], lb, [mix(px, lb[0], 0.6), lb[1] - 3], [mix(px, lb[0], 0.3), lb[1] + 2], [px, mix(py, lb[1], 0.8)], [mix(px, la[0], 0.5), la[1] - 2], la], `rgba(176,190,224,${snow})`);
+      fillPoly(g, [[px, py], lb, [mix(px, lb[0], 0.4), lb[1] + 1], [px + 1, mix(py, lb[1], 0.7)]], `rgba(220,228,246,${snow * 1.2})`);
+    }
+    // Haze up from the fog over each range.
+    g.fillStyle = vgrad(g, base - amp, base, [[0, 'rgba(60,72,104,0)'], [1, `rgba(60,72,104,${0.5 - k * 0.1})`]]);
+    g.fillRect(left, base - amp, wide, amp);
   }
 }
 // The near fog, over the walls' feet: everything under the roofs goes into it.
@@ -738,7 +778,7 @@ function building(g, q, pl, o) {
       brickCrack(t, at(o.crack), 18, 4, r, 1);
     }
     shadeTop(t, w, h, 22, 0.55);
-    windowTop(t, at(o.win), 448 - (pl.y + 11), 30, 60, r, { arch: !o.render, broken: o.render });
+    windowTop(t, at(o.win), 448 - (pl.y + 11), 30, 60, r, { arch: !o.render, broken: o.render, lit: o.lit });
     // A downpipe on the corner, its brackets.
     if (o.pipe) {
       const px = at(o.pipe);
@@ -825,6 +865,83 @@ function crateStack(g, q, pl) {
   g.fill();
 }
 
+// ---------- The tower crane behind the right storey (round one, Dec 15: g10 "plain and boring") ----------
+
+// Far back, standing up out of the fog: a lattice mast, the cab, the jib out over the town toward the tower, the counter-jib with its
+// weights, a load of bricks on the hook. Moon-lit on its right edges, a red light at each tip and on top. Muted yellow under the haze.
+const CRANE = { x: 960, z: 260, top: 130 };
+function crane(g) {
+  const { x, z, top: yt } = CRANE;
+  const s = sOf(z);
+  const col = '#4c4834';
+  const lit = 'rgba(200,206,226,.35)';
+  const at = (wx, wy) => P(wx, wy, z);
+  const line = (a, b, w, c) => {
+    g.strokeStyle = c;
+    g.lineWidth = w * s;
+    g.beginPath();
+    g.moveTo(...at(...a));
+    g.lineTo(...at(...b));
+    g.stroke();
+  };
+  // The mast: two chords, the lacing zigzag between them.
+  const mw = 16;
+  for (const dx of [0, mw]) line([x + dx, MIST + 40], [x + dx, yt + 18], 2.4, col);
+  for (let y = MIST + 30, k = 0; y > yt + 22; y -= 16, k++) {
+    line([x, y], [x + mw, y - 16], 1.1, col);
+    line([x, y], [x + mw, y], 0.9, col);
+  }
+  line([x + mw, MIST + 40], [x + mw, yt + 18], 0.9, lit);
+  // The jib, a long triangle-section boom out to the left; the counter-jib short to the right; the tie bars up to the peak.
+  const jx = 600;
+  const cx = x + 120;
+  line([jx, yt + 18], [cx, yt + 18], 2.2, col);
+  line([jx, yt + 8], [x, yt + 8], 1.2, col);
+  for (let wx = jx; wx < x; wx += 14) line([wx, yt + 18], [wx + 7, yt + 8], 0.9, col);
+  line([jx, yt + 18], [cx, yt + 18], 0.8, lit);
+  line([x + mw / 2, yt - 26], [jx + 40, yt + 8], 1, col);
+  line([x + mw / 2, yt - 26], [cx - 6, yt + 16], 1, col);
+  line([x + 2, yt + 18], [x + mw / 2, yt - 26], 1.6, col);
+  line([x + mw - 2, yt + 18], [x + mw / 2, yt - 26], 1.6, col);
+  // The counterweights, and the cab under the slewing ring with its one lit pane.
+  const [wx0, wy0] = at(cx - 34, yt + 18);
+  const [wx1, wy1] = at(cx - 6, yt + 42);
+  fillPoly(g, [[wx0, wy0], [wx1, wy0], [wx1, wy1], [wx0, wy1]], '#38362e');
+  g.fillStyle = 'rgba(0,0,0,.4)';
+  g.fillRect(wx0, wy0 + (wy1 - wy0) * 0.5, wx1 - wx0, 0.8);
+  const [kx0, ky0] = at(x - 14, yt + 20);
+  const [kx1, ky1] = at(x + 6, yt + 36);
+  fillPoly(g, [[kx0, ky0], [kx1, ky0], [kx1, ky1], [kx0, ky1]], '#4a4632');
+  g.fillStyle = 'rgba(255,196,120,.55)';
+  g.fillRect(kx0 + 2, ky0 + 3, (kx1 - kx0) * 0.55, (ky1 - ky0) * 0.4);
+  // The trolley out on the jib, its cable down to a pallet of bricks on the hook.
+  const tx = 770;
+  const ty = 262;
+  line([tx, yt + 18], [tx, ty - 8], 0.7, 'rgba(30,30,34,.9)');
+  line([tx + 2, yt + 18], [tx + 2, ty - 8], 0.7, 'rgba(30,30,34,.9)');
+  const [hx, hy] = at(tx + 1, ty - 8);
+  g.fillStyle = '#2a2824';
+  g.fillRect(hx - 2 * s, hy, 4 * s, 5 * s);
+  line([tx + 1, ty - 3], [tx - 14, ty + 4], 0.6, 'rgba(30,30,34,.8)');
+  line([tx + 1, ty - 3], [tx + 16, ty + 4], 0.6, 'rgba(30,30,34,.8)');
+  const [px0, py0] = at(tx - 16, ty + 4);
+  const [px1, py1] = at(tx + 18, ty + 18);
+  fillPoly(g, [[px0, py0], [px1, py0], [px1, py1], [px0, py1]], '#5a3c30');
+  g.fillStyle = 'rgba(20,14,12,.45)';
+  for (let k = 1; k < 3; k++) g.fillRect(px0, py0 + ((py1 - py0) * k) / 3, px1 - px0, 0.6);
+  g.fillStyle = '#3a2c1e';
+  g.fillRect(px0 - 1, py1 - 2, px1 - px0 + 2, 2.5);
+  g.fillStyle = 'rgba(200,206,226,.25)';
+  g.fillRect(px1 - 1.5, py0, 1.5, py1 - py0);
+  // The haze between here and it.
+  for (const [lx, ly] of [[jx, yt + 18], [x + mw / 2, yt - 26], [cx, yt + 18]]) {
+    const [rx, ry] = at(lx, ly);
+    glow(g, '255,60,40', rx, ry, 9, 0.7);
+    g.fillStyle = '#ff6a50';
+    g.fillRect(rx - 1, ry - 1, 2, 2);
+  }
+}
+
 // ---------- The bell tower in the middle (Dec 15, g10: "for the middle one, make it a building too ... no hole or visible gap") ----------
 
 // Old ashlar in courses, each stone its own shade and a hair off true, rain run down it in long streaks (no round stains), the edges
@@ -889,6 +1006,22 @@ function tower(g, q) {
       t.fillStyle = 'rgba(0,0,0,.4)';
       t.fillRect(bx + 26, ly + 2.2, bw - 52, 1.6);
     }
+    // A lantern hung inside on the right, the ringer's: its warm light low on the floor and up the jambs, behind the bell.
+    const lg = t.createRadialGradient(bx + bw - 30, bh - 30, 2, bx + bw - 30, bh - 30, bw * 0.7);
+    lg.addColorStop(0, 'rgba(255,170,80,.55)');
+    lg.addColorStop(0.35, 'rgba(200,110,50,.22)');
+    lg.addColorStop(1, 'rgba(120,60,30,0)');
+    t.fillStyle = lg;
+    t.fillRect(bx, 0, bw, bh);
+    t.fillStyle = '#1a1410';
+    t.fillRect(bx + bw - 31, 13, 1, bh - 56);
+    t.fillRect(bx + bw - 36, bh - 44, 11, 3);
+    t.fillStyle = '#ffc070';
+    t.fillRect(bx + bw - 34.5, bh - 41, 8, 11);
+    t.fillStyle = '#fff0c8';
+    t.fillRect(bx + bw - 32, bh - 38, 3, 6);
+    t.fillStyle = '#1a1410';
+    t.fillRect(bx + bw - 36, bh - 30, 11, 2);
     t.fillStyle = '#2c2016';
     t.fillRect(bx, 4, bw, 9);
     t.fillStyle = 'rgba(255,230,190,.08)';
@@ -907,12 +1040,119 @@ function tower(g, q) {
       t.fillStyle = vgrad(t, sy + 7, sy + 15, [[0, 'rgba(10,10,14,.4)'], [1, 'rgba(10,10,14,0)']]);
       t.fillRect(sx, sy + 7, sw, 8);
     }
+    // The tower clock between the belfry and the string course: a weathered dial in a stone ring, stopped.
+    {
+      const cx = at(VX), cy = yy(298), R = 21;
+      // The ring: dressed voussoirs, lit on the moon side, a soot drip under it.
+      t.fillStyle = vgrad(t, cy + R, cy + R + 40, [[0, 'rgba(14,14,20,.35)'], [1, 'rgba(14,14,20,0)']]);
+      t.fillRect(cx - 6, cy + R, 12, 40);
+      for (let k = 0; k < 16; k++) {
+        const a0 = (k / 16) * TAU, a1 = ((k + 1) / 16) * TAU;
+        const p = [];
+        for (const [a, rr] of [[a0, R + 6], [a1, R + 6], [a1, R], [a0, R]]) p.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+        fillPoly(t, p, tint('#6a696f', r() * 0.1 - 0.04));
+      }
+      t.strokeStyle = 'rgba(10,10,14,.5)';
+      t.lineWidth = 0.8;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * TAU;
+        t.beginPath();
+        t.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+        t.lineTo(cx + Math.cos(a) * (R + 6), cy + Math.sin(a) * (R + 6));
+        t.stroke();
+      }
+      // The dial: old enamel gone the colour of bone, stained down from the top.
+      t.save();
+      t.beginPath();
+      t.arc(cx, cy, R, 0, TAU);
+      t.clip();
+      t.fillStyle = vgrad(t, cy - R, cy + R, [[0, '#7a766c'], [0.6, '#9a9484'], [1, '#8a8474']]);
+      t.fillRect(cx - R, cy - R, R * 2, R * 2);
+      for (let k = 0; k < 7; k++) {
+        const sx = cx - R + r() * R * 2;
+        t.fillStyle = `rgba(60,52,40,${0.08 + r() * 0.1})`;
+        t.fillRect(sx, cy - R, 0.8 + r() * 1.4, R * (0.6 + r()));
+      }
+      t.fillStyle = 'rgba(0,0,0,.25)';
+      t.fillRect(cx - R, cy - R, R * 2, 5);
+      t.restore();
+      // Hour marks: short iron bars, the twelve doubled; one has dropped off.
+      t.strokeStyle = '#2a2622';
+      for (let k = 0; k < 12; k++) {
+        if (k === 4) continue;
+        const a = (k / 12) * TAU - Math.PI / 2;
+        t.lineWidth = k % 3 ? 1 : 1.8;
+        t.beginPath();
+        t.moveTo(cx + Math.cos(a) * (R - 2.5), cy + Math.sin(a) * (R - 2.5));
+        t.lineTo(cx + Math.cos(a) * (R - (k % 3 ? 5.5 : 7)), cy + Math.sin(a) * (R - (k % 3 ? 5.5 : 7)));
+        t.stroke();
+      }
+      // Hands stopped near ten to two, the minute hand bent a touch.
+      t.fillStyle = '#1e1a16';
+      fillPoly(t, [[cx - 1.4, cy + 1], [cx - 12, cy - 6.5], [cx - 11, cy - 8.2], [cx + 1, cy - 1]], '#1e1a16');
+      fillPoly(t, [[cx - 1, cy + 1.2], [cx + 7, cy - 12], [cx + 9.6, cy - 16.5], [cx + 8.4, cy - 17], [cx + 1, cy - 1]], '#1e1a16');
+      t.fillStyle = '#3a342c';
+      t.fillRect(cx - 1.6, cy - 1.6, 3.2, 3.2);
+      // A crack across the dial, and the moon catching the ring's right edge.
+      t.strokeStyle = 'rgba(30,26,22,.6)';
+      t.lineWidth = 0.6;
+      t.beginPath();
+      t.moveTo(cx + R * 0.7, cy - R * 0.7);
+      t.lineTo(cx + 4, cy + 3);
+      t.lineTo(cx + 1, cy + 9);
+      t.lineTo(cx - 5, cy + R * 0.9);
+      t.stroke();
+      t.strokeStyle = 'rgba(200,210,236,.35)';
+      t.lineWidth = 1.2;
+      t.beginPath();
+      t.arc(cx, cy, R + 6, -1.1, 0.6);
+      t.stroke();
+    }
+    // Ivy up the tower's lower left corner: irregular leaf clusters on wandering stems, thinning as it climbs.
+    {
+      const base = h, x0i = S + 6;
+      t.strokeStyle = 'rgba(40,52,30,.8)';
+      t.lineWidth = 0.9;
+      for (let k = 0; k < 4; k++) {
+        let x = x0i + k * 9 + r() * 6, y = base;
+        const top = yy(372) - k * 16 - r() * 20;
+        t.beginPath();
+        t.moveTo(x, y);
+        while (y > top) {
+          y -= 5 + r() * 4;
+          x += (r() - 0.45) * 6;
+          t.lineTo(x, y);
+          if (r() < 0.8) {
+            const n = 2 + ((r() * 3) | 0);
+            for (let j = 0; j < n; j++) {
+              const lx = x + (r() - 0.5) * 12, ly = y + (r() - 0.5) * 8, sz = 2.2 + r() * 2.6 * (y - top) / (base - top + 1);
+              const shade = r();
+              fillPoly(t, [[lx, ly - sz], [lx + sz * 0.9, ly - sz * 0.1], [lx + sz * 0.3, ly + sz * 0.8], [lx - sz * 0.6, ly + sz * 0.4], [lx - sz * 0.8, ly - sz * 0.5]],
+                shade < 0.3 ? '#3e5232' : shade < 0.75 ? '#33462a' : '#4a6038');
+            }
+          }
+        }
+        t.stroke();
+      }
+    }
     // One lancet under the string course, dark, a pointed head of two stones.
     const lx = at(VX - 7);
     const ly = yy(352);
-    t.fillStyle = '#0b0c12';
+    // Lit from inside: the stair's lamp, the glass leaded in small panes.
+    const lw = vgrad(t, ly, ly + 60, [[0, '#d49a50'], [1, '#8a5428']]);
+    t.fillStyle = lw;
     t.fillRect(lx, ly + 10, 14, 50);
-    fillPoly(t, [[lx, ly + 10], [lx + 7, ly], [lx + 14, ly + 10]], '#0b0c12');
+    fillPoly(t, [[lx, ly + 10], [lx + 7, ly], [lx + 14, ly + 10]], '#d49a50');
+    t.strokeStyle = 'rgba(40,24,12,.7)';
+    t.lineWidth = 0.7;
+    t.beginPath();
+    t.moveTo(lx + 7, ly + 2);
+    t.lineTo(lx + 7, ly + 60);
+    for (let k = 1; k < 6; k++) {
+      t.moveTo(lx, ly + 10 + k * 9);
+      t.lineTo(lx + 14, ly + 10 + k * 9);
+    }
+    t.stroke();
     t.strokeStyle = 'rgba(160,166,184,.35)';
     t.lineWidth = 1.4;
     t.beginPath();
@@ -1016,6 +1256,7 @@ function newStoreyLeft(g, q) {
     for (let x = r() * 30; x < w; x += 20 + r() * 50) t.fillRect(x, 2, 2 + r() * 4, 2 + r() * 6);
   });
   top(g, q, pl.x, pl.w, pl.y, (t, w, d) => concreteTop(t, w, d, seeded(479), '#8c8a84'));
+  tarp(g, cols[0] + 12, cols[1], pl.y + SLAB);
   // Starter bars at the back over each column, a little bent, tied with wire.
   for (const cx of cols) {
     for (let k = 0; k < 4; k++) {
@@ -1040,6 +1281,41 @@ function newStoreyLeft(g, q) {
     g.fillRect(tx, ty, 13, 1);
   }
 }
+// A canvas sheet tied up under the floor's back edge between the columns, weathered green, sagging, the folds hanging straight down.
+function tarp(g, x0, x1, y) {
+  const z = DZ - 4;
+  const r = seeded(491);
+  const n = 14;
+  const hem = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    hem.push([mix(x0, x1, u), y + 16 + Math.sin(u * Math.PI) * 7 + (r() - 0.5) * 4 + (u > 0.75 ? (u - 0.75) * 30 : 0)]);
+  }
+  const pts = [P(x0, y, z), P(x1, y, z), ...hem.reverse().map(([x, yy]) => P(x, yy, z))];
+  g.save();
+  pathOf(g, pts);
+  g.clip();
+  const [ax] = P(x0, y, z);
+  const [bx] = P(x1, y, z);
+  const f = g.createLinearGradient(ax, 0, bx, 0);
+  for (let i = 0; i <= 10; i++) f.addColorStop(i / 10, i % 2 ? '#3c4a3a' : '#4a5a46');
+  g.fillStyle = f;
+  g.fillRect(ax - 2, P(x0, y, z)[1] - 2, bx - ax + 4, 80);
+  g.fillStyle = vgrad(g, P(x0, y, z)[1], P(x0, y + 60, z)[1], [[0, 'rgba(0,0,0,.45)'], [0.4, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.25)']]);
+  g.fillRect(ax - 2, P(x0, y, z)[1] - 2, bx - ax + 4, 80);
+  g.restore();
+  g.strokeStyle = 'rgba(14,16,14,.7)';
+  g.lineWidth = 1;
+  pathOf(g, pts);
+  g.stroke();
+  // Its ties at the corners and the middle.
+  for (const x of [x0 + 4, (x0 + x1) / 2, x1 - 4]) {
+    const [tx, ty] = P(x, y, z);
+    g.fillStyle = '#a89470';
+    g.fillRect(tx - 1, ty - 1, 2, 5);
+  }
+}
+
 // Right: the rendered building's new storey, in brick. Two piers at the back built up to a precast floor, the wall from the left one
 // only started, racked back in steps, the last course still open; the floor's far end out over the crates on a builder's steel prop.
 function newStoreyRight(g, q) {
@@ -1124,6 +1400,30 @@ function newStoreyRight(g, q) {
     }
   });
   top(g, q, pl.x, pl.w, pl.y, (t, w, d) => concreteTop(t, w, d, seeded(489), '#85837e'));
+}
+
+// A builder's work light on a tripod at the back of the right storey, turned down onto the new wall: a warm pool on the floor.
+const WORK = { x: 730, z: 10 };
+function workLight(g) {
+  const [x, y] = P(WORK.x, BEAM_R.y, WORK.z);
+  const s = sOf(WORK.z);
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  g.strokeStyle = '#22252a';
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.moveTo(-9, 0);
+  g.lineTo(0, -26);
+  g.lineTo(9, 0);
+  g.moveTo(0, -26);
+  g.lineTo(2, 0);
+  g.stroke();
+  g.fillStyle = '#2c3036';
+  fillPoly(g, [[-8, -34], [6, -36], [8, -24], [-6, -22]], '#2c3036');
+  g.fillStyle = '#fff2c8';
+  fillPoly(g, [[-6, -24.5], [7.5, -26], [6.5, -24], [-5.5, -22.6]], '#fff2c8');
+  g.restore();
 }
 
 // Tether's things: his lamp (amber glass, his colour), silk spools; a winch drum on the right beam.
@@ -1361,12 +1661,13 @@ function crate(g, q, x0, x1, y0, y1, zf, zb, seed, o = {}) {
 export function bakeBellLoft(g, view, left, top0, wide, tall) {
   const q = g.getTransform().a;
   sky(g, left, top0, wide, tall);
+  crane(g);
   // Back to front: the tower behind everything, the right storey's back wall, the chimney stack and the crates, the two buildings,
   // then the new storeys' columns and floors over them, and the fog over every wall's foot.
   tower(g, q);
   chimneyStack(g, q, SILL_L);
   crateStack(g, q, SILL_R);
-  building(g, q, DECK_L, { seed: 71, win: 236, crack: 318, pipe: 368 });
+  building(g, q, DECK_L, { seed: 71, win: 236, crack: 318, pipe: 368, lit: true });
   building(g, q, DECK_R, {
     seed: 79,
     render: true,
@@ -1383,6 +1684,7 @@ export function bakeBellLoft(g, view, left, top0, wide, tall) {
   spool(g, 162, BEAM_L.y, 12, 6);
   spool(g, 152, BEAM_L.y - 12, 12, 5.5);
   winch(g);
+  workLight(g);
   HEAD_C = null;
 }
 
@@ -2003,6 +2305,16 @@ function bakeLight() {
   a.globalCompositeOperation = 'lighter';
   glow(a, '255,160,70', lx, ly - 4, 60, 0.5, 46);
   glow(a, '255,190,110', lx, ly - 4, 16, 0.6, 14);
+  glow(m, '140,100,50', lx, ly, 90, 0.6, 70);
+  // The work light's pool on the right storey's floor and its new wall, warm against the cool.
+  const [wx, wy] = P(WORK.x, BEAM_R.y - 24, WORK.z);
+  glow(m, '150,110,60', wx - 30, wy + 20, 150, 0.9, 80);
+  glow(a, '255,170,90', wx - 30, wy + 26, 120, 0.4, 36);
+  glow(a, '255,210,150', wx, wy, 14, 0.7, 10);
+  // The ringer's lantern in the belfry, catching the bell's edges; the stair's lit lancet; the left building's lit window.
+  glow(a, '255,150,70', 528, 228, 80, 0.45, 60);
+  glow(a, '255,150,70', VX, 380, 40, 0.3, 50);
+  glow(a, '255,150,70', 251, 470, 44, 0.3, 30);
   glow(a, '30,36,56', MOON.x, MOON.y + 60, 240, 0.35, 200);
   glow(a, '36,42,60', MOON.x - 100, MIST + 10, 480, 0.4, 40);
   // The fog's cool light, faint, along each floor's lower edge (it was the street's fire before Dec 15).
