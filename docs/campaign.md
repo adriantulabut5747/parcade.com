@@ -8654,3 +8654,19 @@ Adrian's brother's phone showed the UI "white": every ink edge and text outline 
   floor and rescue.js's parts are unchanged; the two corner lanterns moved out to the eave's corners.
 - **/rate:** 9 (texture 9, 3D 9, shape 9, joins 8.5, light 9, fits 9).
 - **His, later:** don't make the front pillars disappear when you're inside; keep them. Done: they stay solid.
+- **His, later:** the gate's roof stays a platform you can stand on from outside, but from under it a jump bumps your head ("my head
+  wont get pass thru and get bumped"). Done: the floor has `roof` in sim.js (a ceiling 8 under its top for anyone whose middle is
+  under it); bots climb it from 56 past its ends. **Mine:** the 8 and the 56, and that Down still drops you through it to the deck.
+
+## Area 17: the hall's roofs joined to its walls (Dec 15, latest)
+
+- **His:** the background building's roof floats and isn't connected to the walls; analyse what's lacking, fix it, /rate it.
+- **What was lacking (mine):** sky showed under the upper roof's overhanging ends, which ran 50 past an upper storey with nothing
+  under them; both roofs read as thin sheets (no soffit, the eave a single line); only a left hip, no hip ridges; no seam where the
+  upper storey stands on the lower roof; brackets only on every other post.
+- **Mine, the fix:** overhangs cut to 30 on both roofs; a soffit band under each eave; corner rafters (sumigi) from each wall's top
+  corner out to the lifted eave corner, with fanned soffit boards and a corner bracket; hips at both ends (the right darker), hip
+  ridges down them, no spike past the corner; past the upper storey's ends, the lower roof's side slopes rise to under the upper eave;
+  a seam and shade where the upper storey meets the lower roof; brackets on every post; the ridge and its onigawara cut to meet the
+  hips. Still dark and quiet in the background.
+- **/rate:** 9 (texture 9, 3D 9, shape 9, joins 9, light 9, fits 9.5).

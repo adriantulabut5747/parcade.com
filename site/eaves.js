@@ -660,7 +660,7 @@ function moonRoad(g, y0, y1, seed, a0 = 1) {
 // left end turned toward the moon. All low in value and veiled: it should only reward a look.
 const HALL = { x0: 660, x1: 1580, base: 474, terr: 446, eave1: 312, wall2: 284, eave2: 236, ridge: 152 };
 const HALL_LIT = [1, 2, 5, 9, 10];
-function hallRoof(g, x0, x1, eave, top, lift, r, posts = []) {
+function hallRoof(g, x0, x1, eave, top, lift, r, posts = [], wall = null) {
   // A long roof seen from the front: its face from the eave up to the ridge, the eave turning up at the ends, tile rolls running down it.
   const ex = (u) => eave - lift * Math.pow(Math.abs(u * 2 - 1), 3);
   const pts = [];
@@ -671,7 +671,7 @@ function hallRoof(g, x0, x1, eave, top, lift, r, posts = []) {
   const inset = (x1 - x0) * 0.08;
   const face = [[x0 + inset, top], [x1 - inset, top], ...pts.slice().reverse()];
   // The hip at the left end, turned toward the moon: a narrow face, lighter, its tiles running down at a slant.
-  const hip = [[x0 + inset, top], pts[0], [x0 - inset * 0.35, ex(0) + 4]];
+  const hip = [[x0 + inset, top], pts[0], [x0 + inset * 0.12, mix(top, ex(0), 0.45)]];
   path(g, hip);
   g.fillStyle = vgrad(g, top, eave, [[0, '#28324a'], [1, '#1a2236']]);
   g.fill();
@@ -680,15 +680,20 @@ function hallRoof(g, x0, x1, eave, top, lift, r, posts = []) {
   g.clip();
   for (let k = 1; k < 9; k++) {
     const t = k / 9;
-    const [ax, ay] = [mix(x0 + inset, x0 - inset * 0.35, t), mix(top, ex(0) + 4, t)];
+    const [ax, ay] = [mix(x0 + inset, pts[0][0], t), mix(top, pts[0][1], t)];
     g.strokeStyle = 'rgba(160,176,214,.1)';
     g.lineWidth = 1.2;
     g.beginPath();
     g.moveTo(ax, ay);
-    g.lineTo(ax + inset * 0.6, ay - (ex(0) - top) * 0.05);
+    g.lineTo(ax - inset * 0.5, ay - (ex(0) - top) * 0.12);
     g.stroke();
   }
   g.restore();
+  // The hip at the right end, turned from the moon: the same narrow face, darker.
+  const hipR = [[x1 - inset, top], pts[32], [x1 - inset * 0.12, mix(top, ex(1), 0.45)]];
+  path(g, hipR);
+  g.fillStyle = vgrad(g, top, eave, [[0, '#121a2c'], [1, '#0c1220']]);
+  g.fill();
   path(g, face);
   g.fillStyle = vgrad(g, top, eave, [[0, '#1e2740'], [0.55, '#161d30'], [1, '#121827']]);
   g.fill();
@@ -721,11 +726,49 @@ function hallRoof(g, x0, x1, eave, top, lift, r, posts = []) {
   g.restore();
   // The eave: the end discs of the round tiles in a row (each with a faint boss), the flat tiles' scalloped lip between, the dark
   // fascia under them, then in the eave's shade the rafter ends in a row and a bracket set over every post.
+  // The roof's thickness under its tiles: the soffit in deep shade (rafters, boards) from the fascia back to the wall, so the roof sits
+  // on the house and doesn't float; at each corner a diagonal corner rafter (sumigi) out from the wall's top to the lifted eave.
+  path(g, [...pts.map(([x, y]) => [x, y + 1]), ...pts.slice().reverse().map(([x, y]) => [x, y + 11])]);
+  g.fillStyle = 'rgba(5,7,12,.94)';
+  g.fill();
   g.strokeStyle = '#090c14';
   g.lineWidth = 3.4;
   g.beginPath();
   pts.forEach(([x, y], i) => (i ? g.lineTo(x, y + 2.2) : g.moveTo(x, y + 2.2)));
   g.stroke();
+  if (wall) {
+    for (const [wx, ux] of [[wall[0], 0], [wall[1], 1]]) {
+      const [cx, cy] = pts[ux * 32];
+      const wy = ex(ux) + 13;
+      // The soffit's boards running in under the overhang, fanned toward the corner, faint.
+      for (let k = 1; k < 7; k++) {
+        const t = k / 7;
+        const fx = mix(cx, wx, t);
+        g.strokeStyle = 'rgba(120,132,166,.07)';
+        g.lineWidth = 0.6;
+        g.beginPath();
+        g.moveTo(fx, ex(ux) + 4.5 + Math.abs(cy - ex(ux)) * (1 - t));
+        g.lineTo(wx + (ux ? -2 : 2), wy);
+        g.stroke();
+      }
+      g.strokeStyle = '#05070c';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(wx, wy + 2);
+      g.lineTo(cx + (ux ? -2 : 2), cy + 4);
+      g.stroke();
+      g.strokeStyle = 'rgba(150,166,204,.14)';
+      g.lineWidth = 0.6;
+      g.beginPath();
+      g.moveTo(wx, wy + 0.8);
+      g.lineTo(cx + (ux ? -2 : 2), cy + 2.8);
+      g.stroke();
+      // A bracket set at the corner post under it.
+      g.fillStyle = '#0b0e17';
+      g.fillRect(wx - 5, wy + 1, 10, 2.4);
+      g.fillRect(wx - 3, wy + 4.6, 6, 2.2);
+    }
+  }
   for (let x = x0 + 1.5; x < x1 - 1; x += 6.5) {
     const y = ex((x - x0) / (x1 - x0));
     ell(g, '#1a2132', x + 1, y + 0.6, 1.9, 1.7);
@@ -766,6 +809,21 @@ function hallRoof(g, x0, x1, eave, top, lift, r, posts = []) {
     g.fillRect(cx - 1.9, cy + 8, 0.7, 3.6);
     g.fillStyle = '#10141e';
     g.fillRect(cx - 1.1, cy + 13, 2.2, 3.2);
+  }
+  // The hip ridges (kudamune): a stacked-tile ridge down each hip to the corner, its lip lit on the moon's side.
+  for (const [ax, bx, by, lit] of [[x0 + inset, pts[0][0] + 2, pts[0][1] - 1, 0.16], [x1 - inset, pts[32][0] - 2, pts[32][1] - 1, 0.08]]) {
+    g.strokeStyle = '#090c15';
+    g.lineWidth = 3.2;
+    g.beginPath();
+    g.moveTo(ax, top);
+    g.lineTo(bx, by);
+    g.stroke();
+    g.strokeStyle = `rgba(160,174,210,${lit})`;
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.moveTo(ax - 0.8, top - 1);
+    g.lineTo(bx - 0.8, by - 1.2);
+    g.stroke();
   }
   // Bracket sets (tokyo): a bearing block on the post, arms out each side with blocks on their ends, a second tier wider.
   for (const px of posts) {
@@ -939,11 +997,43 @@ function hall(g, r, bare) {
   g.fillRect(u0, eave2 + 6, u1 - u0, 3);
   g.fillStyle = vgrad(g, eave2, eave2 + 22, [[0, 'rgba(4,6,12,.7)'], [1, 'rgba(4,6,12,0)']]);
   g.fillRect(u0, eave2, u1 - u0, 22);
-  hallRoof(g, x0 - 46, x1 + 46, eave1, wall2 + 4, 16, r, posts1.filter((_, k) => k % 2 === 0));
-  hallRoof(g, x0 + 20, x1 - 20, eave2, ridge, 20, r, posts2.filter((_, k) => k % 2 === 0));
+  // The lower roof, round the whole ground storey (its overhang an honest 30, held by corner rafters out of the walls' tops).
+  hallRoof(g, x0 - 30, x1 + 30, eave1, wall2 + 4, 14, r, posts1, [x0, x1]);
+  // Past the upper storey's ends, the lower roof's side slopes rise back to it under the upper roof's overhang: tiles running out
+  // sideways, deep in that overhang's shade (where the sky showed through and the upper roof floated).
+  const ur0 = u0 - 30;
+  const ur1 = u1 + 30;
+  // Each runs from the storey's end out to where the lower roof's hip starts, and straight up to the upper eave's corner rafter.
+  const hip1 = (x1 - x0 + 60) * 0.08;
+  for (const [a, b, d] of [[x0 - 30 + hip1 - 2, u0, -1], [u1, x1 + 30 - hip1 + 2, 1]]) {
+    const poly = d < 0 ? [[a, wall2 + 5], [b, wall2 + 5], [b, eave2 + 4], [a, eave2 + 12]] : [[a, wall2 + 5], [b, wall2 + 5], [b, eave2 + 12], [a, eave2 + 4]];
+    fillPts(g, poly, '#121828');
+    g.save();
+    path(g, poly);
+    g.clip();
+    for (let y = eave2 + 4; y < wall2 + 5; y += 3.1) {
+      g.fillStyle = 'rgba(150,166,204,.07)';
+      g.fillRect(a, y, b - a, 1);
+      g.fillStyle = 'rgba(0,0,0,.25)';
+      g.fillRect(a, y + 1.9, b - a, 0.8);
+    }
+    g.fillStyle = vgrad(g, eave2, wall2 + 5, [[0, 'rgba(3,4,8,.92)'], [0.6, 'rgba(3,4,8,.55)'], [1, 'rgba(3,4,8,.25)']]);
+    g.fillRect(a, eave2, b - a, wall2 + 5 - eave2);
+    g.restore();
+    // Where the slope meets the storey's end: a dark seam and the corner post down to it.
+    g.fillStyle = '#080b12';
+    g.fillRect(d < 0 ? u0 - 3 : u1, eave2 + 2, 3, wall2 + 4 - eave2);
+  }
+  // Where the upper storey stands on the lower roof: a dark seam and its shade on the tiles just below it.
+  g.fillStyle = '#070910';
+  g.fillRect(u0, wall2 + 2, u1 - u0, 2.6);
+  g.fillStyle = vgrad(g, wall2 + 4, wall2 + 12, [[0, 'rgba(3,4,8,.55)'], [1, 'rgba(3,4,8,0)']]);
+  g.fillRect(u0 - 6, wall2 + 4, u1 - u0 + 12, 8);
+  hallRoof(g, ur0, ur1, eave2, ridge, 18, r, posts2, [u0, u1]);
   // The ridge: stacked noshi tiles (thin dark courses, each with a pale lip), a round cap over them, onigawara at its ends.
-  const rx0 = x0 + 90;
-  const rw = x1 - x0 - 180;
+  // Its ends meet the hip ridges where they start, so the ridge neither overhangs the hips nor stops short of them.
+  const rx0 = ur0 + (ur1 - ur0) * 0.08 - 6;
+  const rw = ur1 - ur0 - 2 * (rx0 - ur0);
   for (let k = 0; k < 4; k++) {
     const y = ridge - 2 - k * 2.4;
     g.fillStyle = k % 2 ? '#0c0f19' : '#0e121d';
@@ -955,7 +1045,7 @@ function hall(g, r, bare) {
   g.fillRect(rx0 + 6, ridge - 13, rw - 12, 3.5);
   g.fillStyle = 'rgba(190,196,214,.16)';
   g.fillRect(rx0 + 6, ridge - 13, rw - 12, 0.9);
-  for (const ex of [x0 + 84, x1 - 96]) {
+  for (const ex of [rx0 - 6, rx0 + rw - 6]) {
     g.fillStyle = '#0c0f19';
     g.beginPath();
     g.moveTo(ex, ridge + 2);
