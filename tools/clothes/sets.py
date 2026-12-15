@@ -1762,4 +1762,175 @@ def raggedpall():
 TILES.update(cap10=hollowhood, mask10=paleveil, top11=nightlames, bot10=hushwraps, back11=raggedpall)
 
 
+# ---------------------------------------------------------------------------------------------------------- The Lamplighter
+LP = dict(lit='#f0c860', mid='#e0b44a', dark='#8e6a1e', far='#b8902e', patch='#6f5a3a', rope='#b89a64', ropeD='#9e8252', brass='#c8a050', brassD='#7a5418',
+          toggle='#8a6438', band='#2e2418', wool='#e6dbc2', woolD='#a89a7c', wader='#34463d', waderF='#1e2a24', waderTop='#4f6357', weed='#6f9a62', weedD='#4f7a46',
+          boot='#26332d', rod='#2a2420', cork='#c9a46a', wrap='#a8322a', fish='#e8eee8', net='#c9b48a', flame='#ffd98a', scarf='#ff5a4d')
+oil = dict(spec=0.42, gloss=22, sheen=0.22, grain=0.04)
+wool = dict(sheen=0.06, spec=0.03, gloss=6, grain=0.08)
+rub = dict(spec=0.55, gloss=28, sheen=0.25, grain=0.03)
+br9 = dict(spec=0.6, gloss=28, metal=0.5)
+
+
+def beads(ic, pts, r=1.5):
+    """Beads of water on oilskin: a round drop with a bright point."""
+    for x, y in pts: ic.part(disc(x, y, r), '#f6e7b4', r=r, puff=1.8, ink=0, shadow=0.5, spec=1.0, gloss=40, sheen=0.3)
+
+
+def lampsouwester():
+    """The Lamp Sou'wester: yellow oilskin, the brim long at the back and short at the front, stitched panels up the crown, a dark band with two
+    flies in it, beads of water, and the brass lamp strapped on the front, lit."""
+    ic = Icon()
+    brim = mask('M6 104 C4 84 14 66 36 62 C60 58 96 56 136 66 C138 72 132 76 124 76 C100 72 66 74 46 80 C32 86 24 100 22 122 C16 118 8 112 6 104 Z')
+    ic.part(brim, LP['mid'], r=6, puff=1.0, shadow=0.9, h=fold('M12 104 C14 84 26 72 44 70', 3, -0.9) + fold('M60 66 C90 62 116 64 132 70', 3, 0.7) + noise(3, 1101) * 0.08, **oil)
+    ic.stitch('M12 102 C12 86 22 72 40 68 C64 64 98 62 130 68', LP['dark'], 0.6, 2.2, None, 0.8)
+    crown = mask('M28 70 C24 38 46 16 78 16 C108 16 124 40 120 70 C98 62 50 62 28 70 Z')
+    ic.part(crown, LP['lit'], r=14, puff=1.0, shadow=0.9, h=fold('M52 64 C48 44 56 26 74 18', 2.4, -1.0) + fold('M96 64 C100 44 94 28 80 18', 2.4, -1.0) + noise(3, 1102) * 0.08, **oil)
+    for p in ('M52 64 C48 44 56 26 74 18', 'M96 64 C100 44 94 28 80 18'): ic.stitch(p, LP['dark'], 0.55, 2.2, None, 0.85)
+    ic.wash(mask('M28 70 C24 38 46 16 60 18 C46 30 40 50 42 66 Z') * 0.3, LP['dark'])
+    ic.part('M28 64 C50 56 98 56 121 62 L121 72 C98 66 50 66 28 74 Z', LP['band'], r=2, puff=0.9, ink=0.9, shadow=0.8, spec=0.2, gloss=16)
+    for x, col in ((40, '#a83a26'), (52, '#e2d2a4')):
+        ic.part(mask(f'M{x - 5} {68} Q{x} {62} {x + 5} {66} Q{x} {72} {x - 5} {68} Z'), col, r=1.6, puff=1.2, ink=0.6, shadow=0.7, h=noise(0.6, x) * 0.3, sheen=0.1)
+        ic.part(ribbon(f'M{x + 4} 66 Q{x + 7} 70 {x + 4} 73', 0.9), GOLD, r=0.4, puff=1, ink=0.3, shadow=0.4, **br9)
+    # The lamp: straps round the crown, the brass body, the rim and the lens, lit.
+    for y in (36, 48): ic.part(ribbon(f'M70 {y - 2} L96 {y}', 3), '#3a2a18', r=1, puff=1, ink=0.7, shadow=0.7, sheen=0.1)
+    ic.part('M92 28 L118 28 Q122 28 122 32 L122 54 Q122 58 118 58 L92 58 Q88 58 88 54 L88 32 Q88 28 92 28 Z', LP['brass'], r=4, puff=1.1, ink=1, shadow=0.9, h=fold('M94 32 L94 54', 1.4, 0.8), **br9)
+    ic.part(disc(122, 43, 11), LP['brass'], r=4, puff=1.4, ink=1, shadow=0.9, **br9)
+    lit(ic, disc(122, 43, 7.6), LP['flame'], 1.35)
+    ic.part(disc(119, 40, 2.4), '#ffffff', r=0.6, puff=0.6, ink=0, shadow=0, glow=1.4)
+    beads(ic, [(20, 96), (64, 30), (108, 66), (40, 78)])
+    ic.save(OUT + '/cap11.webp')
+
+
+def fishersmuffler():
+    """The Fisher's Muffler: cream cable-knit wool wound up over the mouth, a ribbed edge, three cables, one stripe of red, knotted at the back
+    with its fringed tail hanging."""
+    ic = Icon()
+    tail = mask('M26 70 C18 88 14 108 18 126 L36 124 C34 106 36 88 40 72 Z')
+    ic.part(tail, LP['woolD'], r=4, puff=0.9, shadow=0.8, h=sum(fold(f'M{22 + i * 4} 76 L{20 + i * 4} 122', 0.7, -0.6) for i in range(4)) + noise(1.2, 1110) * 0.1, **wool)
+    for i in range(6): ic.part(ribbon(f'M{19 + i * 3.2} 124 L{18 + i * 3.4} 136', 1.8), LP['woolD'], r=0.8, puff=1, ink=0.5, shadow=0.6, **wool)
+    body = mask('M30 44 C64 38 102 38 132 46 C136 70 132 96 124 112 C94 122 60 120 34 112 C26 92 26 66 30 44 Z')
+    h = noise(2.4, 1111) * 0.08 + sum(fold(f'M30 {50 + i * 3} C64 {44 + i * 3} 102 {44 + i * 3} 132 {52 + i * 3}', 0.5, 0.5 * (-1) ** i) for i in range(4))
+    for x in (56, 82, 108):
+        for k in range(5):
+            y = 66 + k * 9
+            h = h + fold(f'M{x - 7} {y - 5} L{x} {y} L{x + 7} {y - 5}', 1.3, 1.0)
+    ic.part(body, LP['wool'], r=10, puff=1.0, shadow=0.9, h=h, **wool)
+    ic.part(body & mask('M20 84 C60 92 100 92 140 82 L140 89 C100 99 60 99 20 91 Z'), LP['scarf'], r=1.6, puff=0.8, shadow=0.5, h=noise(1.2, 1112) * 0.1, **wool)
+    ic.wash(mask('M30 44 C26 66 26 92 34 112 L50 116 C44 92 44 66 48 42 Z') * 0.28, '#5a4e3a')
+    ic.part(mask('M22 52 C24 42 40 40 44 50 C46 62 38 70 30 68 C22 66 20 60 22 52 Z'), LP['woolD'], r=6, puff=1.4, ink=1.1, shadow=0.9,
+            h=fold('M24 54 Q32 48 42 56', 1.4, -0.9) + noise(1.2, 1113) * 0.1, **wool)
+    ic.save(OUT + '/mask11.webp')
+
+
+def netbag(ic, x, y):
+    """A net bag hung from a brass ring, a pale cave fish in it, a cork float."""
+    ic.part(f'M{x - 12} {y} L{x + 12} {y} L{x + 14} {y + 26} Q{x} {y + 32} {x - 14} {y + 26} Z', '#4a3e2c', r=4, puff=0.6, shadow=0.8, sheen=0.05)
+    ic.part(mask(f'M{x - 9} {y + 14} Q{x} {y + 4} {x + 9} {y + 13} Q{x} {y + 22} {x - 9} {y + 14} L{x - 14} {y + 9} L{x - 14} {y + 19} Z'), LP['fish'], r=3, puff=1.2, ink=0.8, shadow=0.7, spec=0.5, gloss=26)
+    ic.part(disc(x + 5, y + 12, 1.1), '#111111', r=0.5, puff=1, ink=0, shadow=0)
+    netl = sum(fold(f'M{x - 14 + i * 7} {y} L{x - 6 + i * 7} {y + 28}', 0.45, 0.9) + fold(f'M{x - 6 + i * 7} {y} L{x - 14 + i * 7} {y + 28}', 0.45, 0.9) for i in range(4))
+    ic.wash(np.clip(netl * 1.3, 0, 0.85) * mask(f'M{x - 12} {y} L{x + 12} {y} L{x + 14} {y + 26} Q{x} {y + 32} {x - 14} {y + 26} Z'), LP['net'])
+    ic.part(ribbon(f'M{x - 3} {y - 4} Q{x} {y - 8} {x + 3} {y - 4} Q{x} {y} {x - 3} {y - 4}', 1.6), LP['brass'], r=0.6, puff=1.2, ink=0.6, shadow=0.6, **br9)
+    ic.part(disc(x + 11, y + 2, 4, 2.6), '#c87a3a', r=2, puff=1.4, ink=0.7, shadow=0.7, sheen=0.1)
+
+
+def oldoilskin():
+    """The Old Oilskin: yellow and stained, a stitched yoke, wooden toggles on rope loops, a cross-stitched patch, the rope coil from shoulder
+    to hip, a red belt with a brass buckle, and the net bag with a pale cave fish at the hip."""
+    ic = Icon()
+    body = mask('M34 20 L110 20 L118 34 C118 70 122 104 128 132 Q72 140 16 132 C22 104 26 70 26 34 Z')
+    h = noise(3, 1120) * 0.14 + fold('M44 30 C40 70 38 104 34 132', 4, -1.0) + fold('M100 30 C104 70 108 104 112 132', 4, -0.9) + fold('M70 112 L66 132', 3, -0.8)
+    ic.part(body, LP['mid'], r=12, puff=0.9, shadow=0.8, h=h, **oil)
+    ic.wash(mask('M26 34 C26 70 22 104 16 132 L36 134 C38 104 40 70 42 30 Z') * 0.3, LP['dark'])
+    ic.wash(mask('M16 120 Q72 128 128 120 L130 134 Q72 142 14 134 Z') * 0.35, '#4a3610')
+    ic.part('M30 20 L114 20 L118 34 Q72 44 26 34 Z', mix(LP['mid'], LP['dark'], 0.25), r=4, puff=0.9, ink=0.8, shadow=0.8, h=noise(3, 1121) * 0.05, **oil)
+    ic.stitch('M28 38 Q72 48 116 38', '#ffecb4', 0.5, 2.2, None, 0.7)
+    ic.stitch('M18 124 Q72 132 126 124', '#ffecb4', 0.5, 2.2, None, 0.6)
+    # The front seam, its toggles on rope loops.
+    ic.part(ribbon('M76 22 L80 132', 2), '#5a400e', r=0.8, puff=0.6, ink=0, shadow=0.4)
+    for y in (46, 66):
+        ic.part(ribbon(f'M84 {y - 3} Q92 {y} 84 {y + 3}', 1.6), LP['rope'], r=0.6, puff=1, ink=0.5, shadow=0.6, sheen=0.1)
+        ic.part(f'M68 {y - 2.6} L86 {y - 2.6} Q88 {y} 86 {y + 2.6} L68 {y + 2.6} Q66 {y} 68 {y - 2.6} Z', LP['toggle'], r=2, puff=1.3, ink=0.7, shadow=0.8, h=noise(0.8, y) * 0.2, sheen=0.1)
+    ic.part('M38 48 L60 48 L60 70 L38 70 Z', LP['patch'], r=3, puff=0.8, ink=1, shadow=0.8, h=noise(1.5, 1122) * 0.12, sheen=0.08)
+    for x in (40, 47, 54, 59):
+        for y in (50, 68): ic.part(ribbon(f'M{x - 1.2} {y - 1.2} L{x + 1.2} {y + 1.2} M{x + 1.2} {y - 1.2} L{x - 1.2} {y + 1.2}', 0.7), '#e8d8b0', r=0.3, puff=0.8, ink=0, shadow=0.3)
+    # The rope coil, two laid turns, shoulder to hip.
+    for off, col in ((8, LP['ropeD']), (0, LP['rope'])):
+        p = f'M{24} {26 + off} Q72 {58 + off} {122} {104 + off}'
+        lay = sum(fold(f'M{24 + t * 98 - 3} {26 + off + t * 78 - 4} L{24 + t * 98 + 3} {26 + off + t * 78 + 4}', 0.6, -0.8) for t in np.linspace(0.04, 0.96, 20))
+        ic.part(ribbon(p, 8), col, r=4, puff=1.8, ink=0.9, shadow=0.9, h=lay * 1.4, sheen=0.12, grain=0.08)
+    # The red belt, its brass buckle and keeper.
+    ic.part('M18 104 L126 104 L126 116 L18 116 Z', LP['scarf'], r=3, puff=0.9, ink=1, shadow=0.9, h=noise(1.5, 1123) * 0.08, sheen=0.12, spec=0.15)
+    for x in (36, 44): ic.part(disc(x, 110, 1.4), '#3a0e0a', r=0.6, puff=-0.6, ink=0, shadow=0)
+    ic.part(ribbon('M62 101 L80 101 L80 119 L62 119 Z', 3), LP['brass'], r=1, puff=1.3, ink=0.7, shadow=0.8, **br9)
+    ic.part(ribbon('M66 110 L76 110', 1.4), LP['brassD'], r=0.5, puff=1, ink=0.3, shadow=0.4, **br9)
+    beads(ic, [(96, 32), (52, 84), (104, 80), (86, 94)])
+    netbag(ic, 22, 104)
+    ic.save(OUT + '/top12.webp')
+
+
+def waderboot(ic, ox, oy, k, near_):
+    """A wader's boot: dark rubber, a shine on the toe, a strap and brass buckle, a ridged sole (wardrobe.js waderBoot), front-on."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    ic.part(mask('M-7 3 L7 3 Q8.8 5.4 7.4 7.6 L-7.4 7.6 Q-8.8 5.4 -7 3 Z', g), '#060908', r=0.8 * k, puff=0.7, shadow=0.7, h=sum(fold('M{0} {1} L{2} {3}'.format(*g(-6 + i * 2.4, 4), *g(-6 + i * 2.4, 7.4)), 0.3 * k, -0.6) for i in range(6)))
+    ic.part(mask('M-5.6 -12 L5.6 -12 Q6.6 -4 7 2 Q6.8 5 4 5 L-4 5 Q-6.8 5 -7 2 Q-6.6 -4 -5.6 -12 Z', g), LP['boot'] if near_ else LP['waderF'], r=2.4 * k, puff=1.1, shadow=0.8, **rub)
+    ic.part(mask('M-6.4 -6 L6.4 -6 L6.6 -3.6 L-6.6 -3.6 Z', g), '#3c3226', r=0.6 * k, puff=0.9, ink=0.6, shadow=0.6, sheen=0.1)
+    ic.part(mask('M1 -6.6 L3.6 -6.6 L3.6 -3 L1 -3 Z', g), '#b08a3a', r=0.4 * k, puff=1.1, ink=0.5, shadow=0.5, **br9)
+
+
+def weedwaders():
+    """The Weed Waders: dark rubber to the hip, wet shine down them, a patch at the knee, folded at the thigh with weed caught in the fold,
+    boots with a strap and brass buckle."""
+    ic = Icon()
+    for s_, near_ in ((1, False), (-1, True)):
+        g = side(s_, 62)
+        col = LP['wader'] if near_ else LP['waderF']
+        ic.part(mask('M-1 22 L32 20 C33 46 33 84 31 116 Q22 119 11 117 C11 96 8 70 -1 50 Z', g), col, r=12, puff=1.1,
+                h=noise(3, 1130 + near_) * 0.06 + fold('M{0} {1} L{2} {3}'.format(*g(18, 26), *g(22, 110)), 2.2, 0.9), shadow=0.8, **rub)
+        ic.part(mask('M-3 26 L34 24 L34 40 L-1 44 Z', g), LP['waderTop'] if near_ else '#3a4a41', r=4, puff=1.0, ink=1, shadow=0.9, h=fold('M{0} {1} L{2} {3}'.format(*g(0, 30), *g(32, 28)), 1.4, 0.7), **rub)
+        if near_:
+            ic.part(mask('M12 70 L30 68 L30 84 L12 86 Z', g), '#2a3a32', r=3, puff=0.9, ink=0.8, shadow=0.8, **rub)
+            for x, ln, c in ((4, 22, LP['weed']), (12, 14, LP['weedD']), (22, 18, LP['weed']), (28, 10, LP['weedD'])):
+                ic.part(ribbon('M{0} {1} Q{2} {3} {4} {5}'.format(*g(x, 40), *g(x + 4, 40 + ln * 0.5), *g(x - 1, 40 + ln)), 2.2), c, r=1, puff=1, ink=0.6, shadow=0.7, sheen=0.15)
+            for x, y, r_ in ((18, 96, 2.2), (24, 102, 1.6), (14, 104, 2.6)): ic.part(disc(*g(x, y), r_), '#6e5c3e', r=r_, puff=0.6, ink=0, shadow=0.3)
+    ic.part('M27 20 Q62 15 97 20 L98 31 Q62 34 26 31 Z', LP['wader'], r=3, puff=0.9, shadow=0.8, ink=1, **rub)
+    ic.part(ribbon('M40 18 L44 32 M84 18 L80 32', 3), '#3c3226', r=1, puff=1, ink=0.7, shadow=0.7, sheen=0.1)
+    waderboot(ic, 117, 125, 2.1, False)
+    waderboot(ic, 98, 130, 2.25, True)
+    ic.save(OUT + '/bot11.webp')
+
+
+def lanternrod():
+    """The Lantern Rod: a long tarred rod, cork grip and brass butt, the reel under it, red thread at the guides, the line to the tip, and the
+    lantern hanging off it, lit."""
+    ic = Icon()
+    a = (16, 132); b = (112, 14)
+    ic.part(ribbon(f'M{a[0]} {a[1]} Q70 64 {b[0]} {b[1]}', 4.4) & ~ribbon(f'M{a[0]} {a[1]} L46 96', 30), LP['rod'], r=1.6, puff=1.3, ink=0.9, shadow=0.9, spec=0.6, gloss=30, sheen=0.3)
+    ic.part(ribbon(f'M{a[0]} {a[1]} L46 96', 8), LP['cork'], r=3, puff=1.3, ink=0.9, shadow=0.9, h=sum(fold(f'M{20 + t * 24 - 3} {128 - t * 30 - 3} L{20 + t * 24 + 3} {128 - t * 30 + 3}', 0.5, -0.6) for t in np.linspace(0, 1, 8)), grain=0.1)
+    ic.part(disc(16, 132, 5), LP['brass'], r=3, puff=1.5, ink=0.8, shadow=0.8, **br9)
+    ic.part(disc(56, 92, 8), LP['brass'], r=3, puff=1.4, ink=0.9, shadow=0.9, **br9)
+    ic.part(disc(56, 92, 4.6), '#3a3430', r=2, puff=1, ink=0.6, shadow=0.6, spec=0.4, gloss=20)
+    ic.part(ribbon('M52 92 L60 92', 1.4), LP['brass'], r=0.5, puff=1, ink=0.3, shadow=0.4, **br9)
+    for t in (0.42, 0.6, 0.76, 0.9):
+        x = (1 - t) ** 2 * a[0] + 2 * t * (1 - t) * 70 + t * t * b[0]
+        y = (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * 64 + t * t * b[1]
+        ic.part(disc(x, y, 3.2, 3.2), LP['wrap'], r=1.4, puff=1.2, ink=0.7, shadow=0.7, sheen=0.15)
+        ic.part(disc(x + 2.6, y + 1.6, 1.4), '#d8c89a', r=0.6, puff=1.2, ink=0.5, shadow=0.5, **br9)
+    # The lantern off the tip, on its cord.
+    ic.part(ribbon('M112 14 L118 34', 1.4), '#e8e2d0', r=0.5, puff=1, ink=0.6, shadow=0.6)
+    lx, ly = 118, 36
+    ic.part(ribbon(f'M{lx - 9} {ly + 8} Q{lx} {ly - 6} {lx + 9} {ly + 8}', 1.6), LP['brass'], r=0.6, puff=1.2, ink=0.6, shadow=0.6, **br9)
+    ic.part(f'M{lx - 11} {ly + 12} Q{lx} {ly + 2} {lx + 11} {ly + 12} Z', LP['brass'], r=3, puff=1.3, ink=0.9, shadow=0.8, **br9)
+    ic.part(f'M{lx - 12} {ly + 11} L{lx + 12} {ly + 11} L{lx + 12} {ly + 15} L{lx - 12} {ly + 15} Z', '#9a7228', r=1.2, puff=1.2, ink=0.8, shadow=0.8, **br9)
+    glass = mask(f'M{lx - 9} {ly + 15} L{lx + 9} {ly + 15} L{lx + 9} {ly + 34} L{lx - 9} {ly + 34} Z')
+    lit(ic, glass, LP['flame'], 1.4)
+    ic.part(mask(f'M{lx} {ly + 18} Q{lx + 4.5} {ly + 26} {lx} {ly + 30} Q{lx - 4.5} {ly + 26} {lx} {ly + 18} Z'), '#fffae6', r=1, puff=0.8, ink=0, shadow=0, glow=1.5)
+    for dx in (-5.5, 5.5): ic.part(ribbon(f'M{lx + dx} {ly + 15} L{lx + dx} {ly + 34}', 1.6), '#5a3a10', r=0.5, puff=1, ink=0.3, shadow=0.4, **br9)
+    ic.part(f'M{lx - 12} {ly + 34} L{lx + 12} {ly + 34} L{lx + 12} {ly + 40} L{lx - 12} {ly + 40} Z', '#9a7228', r=1.6, puff=1.2, ink=0.8, shadow=0.8, **br9)
+    ic.save(OUT + '/back12.webp')
+
+
+TILES.update(cap11=lampsouwester, mask11=fishersmuffler, top12=oldoilskin, bot11=weedwaders, back12=lanternrod)
+
+
 for n in sys.argv[2:] or TILES: TILES[n]()

@@ -3753,15 +3753,17 @@ export function storeSave(save) {
 
 // Replaying an old stop never loses your place.
 // Sets a boss gives (Dec 15, wg003: "this rewards will he unlock only if u defeat a boss with the higest difficulty, the mafia for hoss,
-// cowboy for ken, croc trap thingy for emman, ... william is that robot gear! Kalpe is the ronin", and the Shade-style set for Shade).
+// cowboy for ken, croc trap thingy for emman, ... william is that robot gear! Kalpe is the ronin", the Shade-style set for Shade, and later
+// "let rods finish then mossback": the Rods-style set for Rods).
 // Finish the boss's area on the top difficulty (Legend, `extreme`) and the whole set is yours; a boss who gets away counts, since the
-// area is still won. William's two fights both count, and Kalpe's two. Mossback and Rods give none yet. Which areas, and that the
+// area is still won. William's two fights both count, and Kalpe's two. Mossback gives none yet. Which areas, and that the
 // other four sets stay in their chests, are mine. Pieces found in a chest before this keep.
 export const TOP_TIER = 'extreme';
 export const BOSS_SETS = [
   { name: 'The Don', boss: 'The Boss', areas: [3], cloth: ['cap1', 'mask1', 'top2', 'bot1', 'back2'] },
   { name: 'The Outlaw', boss: 'Ken', areas: [6], cloth: ['cap3', 'mask3', 'top4', 'bot3', 'back4'] },
   { name: 'The Stalker', boss: 'Emman', areas: [8], cloth: ['cap4', 'mask4', 'top5', 'bot4', 'back5'] },
+  { name: 'The Lamplighter', boss: 'Rods', areas: [12], cloth: ['cap11', 'mask11', 'top12', 'bot11', 'back12'] },
   { name: 'The Wraith', boss: 'Shade', areas: [15], cloth: ['cap10', 'mask10', 'top11', 'bot10', 'back11'] },
   { name: 'The Machine', boss: 'William', areas: [17, 19], cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'] },
   { name: 'The Ronin', boss: 'Kalpe', areas: [23, 24], cloth: ['cap2', 'mask2', 'top3', 'bot2', 'back3'] },

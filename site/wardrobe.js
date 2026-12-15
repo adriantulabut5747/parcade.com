@@ -14,10 +14,12 @@
 //   The Leviathan: cap 9 Angler Hood, mask 9 Needle Maw, top 10 Barnacle Hide, bot 9 Reef Talons, back 10 Abyss Spine
 // and one in Shade's cloth (Dec 15, for wg003: "something that will look similar to shade"):
 //   The Wraith:    cap 10 Hollow Hood, mask 10 Pale Veil, top 11 Night Lames, bot 10 Hush Wraps, back 11 Ragged Pall
+// and one in Rods' oilskins (Dec 15, for wg003: "let rods finish then mossback"):
+//   The Lamplighter: cap 11 Lamp Sou'wester, mask 11 Fisher's Muffler, top 12 Old Oilskin, bot 11 Weed Waders, back 12 Lantern Rod
 // Long parts (coat hems, the duster, tassels, strips) hang on springs in a fight and a film that says where he is (sniper.js TAIL_AT);
 // portraits draw them at rest. Nothing here touches the module's imports at load: sniper.js imports this file and this file imports
 // sniper.js, so they're only read when something is drawn.
-import { O, INK, GOLD, TAU, PI, lerp, clamp, angOf, inked, poly, headPath, rot, add, limb } from './sniper.js';
+import { O, INK, GOLD, TAU, PI, lerp, clamp, angOf, inked, poly, headPath, rot, add, limb, SCARF, SCARF_DARK } from './sniper.js';
 
 // ---------- What he wears ----------
 const W = { cap: 0, mask: 0, top: 0, bot: 0, back: 0 };
@@ -25,13 +27,13 @@ export const setWardrobe = (w) => {
   for (const k of Object.keys(W)) W[k] = w?.[k] ?? 0;
 };
 // The pieces drawn here, by slot (anything else is sniper.js's own: cap 0, mask 0, top 0-1, bot 0, back 0-1).
-const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11] };
+const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
 const SET_OF = {
-  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith' },
-  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith' },
-  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith' },
-  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith' },
-  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith' },
+  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'lamp' },
+  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'lamp' },
+  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'lamp' },
+  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'lamp' },
+  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'lamp' },
 };
 const on = (slot) => SET_OF[slot][W[slot]] ?? null;
 // Dotted: with two-digit pieces, cap 1 and top 10 would read the same as cap 10 and top 1.
@@ -92,6 +94,8 @@ const baseBox = (B) => {
   // The kasa's brim runs past the plain head box on both sides (about -27 to 28), the croc jaw's snout past its front (25) and both
   // cords below its foot (19); a box that small cut them flat while he ran. The Don's and Outlaw's brims sit close to it too.
   if (c === 'ronin' || c === 'stalker' || c === 'don' || c === 'outlaw') return [-30, -28, 62, 50];
+  // The sou'wester's brim runs 20 behind the head, its lamp's glow (all five) 21 in front.
+  if (c === 'lamp') return [-30, -30, 62, 52];
   return B;
 };
 export const ownsTop = () => !!on('top');
@@ -326,14 +330,15 @@ function maskOf(g, m, rx, ry, s) {
   else if (m === 'machine') ventJaw(g, rx, ry, s);
   else if (m === 'leviathan') needleMaw(g, rx, ry, s);
   else if (m === 'wraith') paleVeil(g, rx, ry, s);
+  else if (m === 'lamp') fishersMuffler(g, rx, ry, s);
 }
 // The hat's shadow over the brow and eyes (drawn under the eyepiece ring, so only the gold catches light).
 export function hatShade(g, rx, ry) {
   const c = on('cap');
   // The Hollow Hood's dark is its own (hollowHood).
   if (!c || c === 'wraith') return;
-  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6 }[c];
-  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42 }[c];
+  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, lamp: 0.56 }[c];
+  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, lamp: 0.4 }[c];
   g.save();
   g.beginPath();
   headPath(g, rx, ry);
@@ -364,6 +369,7 @@ export function wearCap(g, rx, ry, s) {
   else if (c === 'machine') signalHelm(g, rx, ry, s);
   else if (c === 'leviathan') anglerHood(g, rx, ry, s);
   else if (c === 'wraith') hollowHood(g, rx, ry, s);
+  else if (c === 'lamp') lampSouwester(g, rx, ry, s);
   return !!c;
 }
 // The bandanna's tail behind the head, as each mask ties it: fill, edge, width at the knot, links, what's drawn at its end, and its length
@@ -384,6 +390,7 @@ export function tailStyle() {
   if (m === 'leviathan') return { fill: '#1d2b30', edge: 'rgba(159,245,216,.45)', w: 2.2, n: 4, end: 'rag', len: 0.8 };
   // Without the hood, a short muted tail, never the pale of the veil itself, which read as a blade at fight size.
   if (m === 'wraith') return { fill: '#7d8797', edge: 'rgba(30,36,46,.7)', w: 3, n: 4, end: 'rag', len: 0.75 };
+  if (m === 'lamp') return { fill: '#d9ccae', edge: 'rgba(120,100,70,.6)', w: 2.6, n: 4, end: 'fringe', len: 0.7 };
   return null;
 }
 // The torso, in the hip frame (sniper.js drawTorso). Under: before the torso's fill (behind it). Fill: its cloth. In: inside its clip.
@@ -400,8 +407,9 @@ export function torsoUnder(g, P, t, live) {
   else if (c === 'machine') cuirassUnder(g, P);
   else if (c === 'leviathan') hideUnder(g, P);
   else if (c === 'wraith') lamesUnder(g, P);
+  else if (c === 'lamp') oilUnder(g, P);
 }
-export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate })[on('top')] ?? null;
+export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate, lamp: LMP.mid })[on('top')] ?? null;
 export function torsoIn(g, P, t) {
   const c = on('top');
   if (c === 'don') doubleIn(g, P);
@@ -414,6 +422,7 @@ export function torsoIn(g, P, t) {
   else if (c === 'machine') cuirassIn(g, P);
   else if (c === 'leviathan') hideIn(g, P);
   else if (c === 'wraith') lamesIn(g, P);
+  else if (c === 'lamp') oilIn(g, P);
 }
 export function torsoFront(g, P, t, holster) {
   const c = on('top');
@@ -427,6 +436,7 @@ export function torsoFront(g, P, t, holster) {
   else if (c === 'machine') cuirassFront(g, P);
   else if (c === 'leviathan') hideFront(g, P);
   else if (c === 'wraith') lamesFront(g, P);
+  else if (c === 'lamp') oilFront(g, P);
 }
 // After the scarf: what sits over it (the Don's coat collar, the duster's cape, the mantle's strips).
 export function torsoTop(g, P, t) {
@@ -451,6 +461,7 @@ export function sleeve(g, S, Ar, near) {
   else if (c === 'machine') cuirassSleeve(g, S, Ar, near);
   else if (c === 'leviathan') hideSleeve(g, S, Ar, near);
   else if (c === 'wraith') lamesSleeve(g, S, Ar, near);
+  else if (c === 'lamp') oilSleeve(g, S, Ar, near);
   return !!c;
 }
 // After the hand: rings, gloves.
@@ -476,6 +487,7 @@ export function leg(g, hip, L, ang, near, P, t) {
   else if (c === 'machine') greaveLeg(g, hip, L, ang, near);
   else if (c === 'leviathan') reefLeg(g, hip, L, ang, near);
   else if (c === 'wraith') hushLeg(g, hip, L, ang, near);
+  else if (c === 'lamp') waderLeg(g, hip, L, ang, near);
   return !!c;
 }
 // What's over both legs at the hips (the hakama's front pleats).
@@ -495,6 +507,7 @@ export function back(g, P, r, t, live) {
   else if (c === 'machine') rigBack(g, P, r);
   else if (c === 'leviathan') spineBack(g, P, r);
   else if (c === 'wraith') pallBack(g, P, r);
+  else if (c === 'lamp') lampBack(g, P, r);
   return !!c;
 }
 // Behind everything, at rest, when nothing swings them (portraits, films without o.tail): the long parts.
@@ -515,6 +528,7 @@ export function behind(g, P, r, t, live) {
   if (on('top') === 'leviathan') finLive(g, P, r, null);
   if (on('back') === 'leviathan') tentacleLive(g, P, r, null);
   if (on('back') === 'wraith') pallLive(g, P, r, null);
+  if (on('back') === 'lamp') lampLantern(g, P, r, null);
 }
 // Live, behind the stamped body: called from sniper.js `under` with TAIL_AT set. head: [x, y, tilt] where the head goes.
 export function under(g, P, r, at, head) {
@@ -536,6 +550,7 @@ export function under(g, P, r, at, head) {
     if (on('top') === 'leviathan') finLive(g, P, r, at);
     if (on('back') === 'leviathan') tentacleLive(g, P, r, at);
     if (on('back') === 'wraith') pallLive(g, P, r, at);
+    if (on('back') === 'lamp') lampLantern(g, P, r, at);
   } finally {
     A = null;
   }
@@ -5123,4 +5138,512 @@ function pallLive(g, P, r) {
     }
     void pts;
   }, 52, 6);
+}
+
+// ==================================================================================================================================
+// THE LAMPLIGHTER (Dec 15, for wg003: "let rods finish then mossback"; earned by beating Rods on Legend). Rods' oilskins worn his way:
+// the yellow sou'wester, long down the back of the neck, with the brass lamp strapped to its crown; a cream cable-knit muffler over the
+// mouth with one stripe of his red; the old yellow oilskin with its stitched yoke, toggles on rope loops, a cross-stitched patch, the rope
+// coil across the chest and a belt in his red with a brass buckle, a net bag at the back hip with a pale cave fish in it; dark rubber
+// waders folded down at the thigh with weed caught on them; and a long rod over his back with the lantern hanging off its tip.
+// His blank is tarred black where Rods' is bare wood, and his red is in the muffler and the belt. All five: both lights burn.
+// References: Rods (rods.js: rodsHead, rodsTorso, sleeve, waderLeg, boot, rod, lantern). Original: looks, names and lines mine.
+// ==================================================================================================================================
+const LMP = { lit: '#f0c860', mid: '#e0b44a', dark: '#8e6a1e', far: '#b8902e', farD: '#7a5a1a', patch: '#6f5a3a', seam: 'rgba(100,68,10,.75)', thread: 'rgba(255,236,180,.5)', rope: '#b89a64', ropeD: '#9e8252', ropeLine: 'rgba(70,50,22,.8)', brass: '#c8a050', brassL: '#e6c470', brassD: '#7a5418', toggle: '#8a6438', leather: '#3a2a18', wool: '#e6dbc2', woolD: '#a89a7c', woolLine: 'rgba(110,92,62,.6)', wader: '#34463d', waderF: '#1e2a24', waderTop: '#4f6357', waderTopF: '#3a4a41', weed: '#6f9a62', weedD: '#4f7a46', boot: '#26332d', bootF: '#141d19', rod: '#2a2420', cork: '#c9a46a', wrap: '#a8322a', fish: '#e8eee8', net: '#c9b48a' };
+const oval = (g, fill, x, y, a, b, r = 0) => fillP(g, fill, () => g.ellipse(x, y, a, b, r, 0, TAU));
+const seg = (g, c, w, x0, y0, x1, y1) => strokeP(g, c, w, () => {
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+});
+const dashed = (g, c, w, d, f) => {
+  g.setLineDash(d);
+  strokeP(g, c, w, f);
+  g.setLineDash([]);
+};
+// A bead of water on oilskin: its shade and its shine.
+const bead = (g, x, y, k = 1) => {
+  oval(g, 'rgba(110,80,20,.4)', x + 0.3 * k, y + 0.4 * k, 0.6 * k, 0.5 * k);
+  oval(g, 'rgba(255,255,255,.78)', x, y, 0.5 * k, 0.45 * k);
+};
+// A soft warm glow round a light at x, y.
+function warmGlow(g, x, y, R, a) {
+  const gl = g.createRadialGradient(x, y, 0, x, y, R);
+  gl.addColorStop(0, `rgba(255,214,120,${a})`);
+  gl.addColorStop(0.45, `rgba(255,190,90,${a * 0.45})`);
+  gl.addColorStop(1, 'rgba(255,190,90,0)');
+  fillP(g, gl, () => g.arc(x, y, R, 0, TAU));
+}
+// The Lamp Sou'wester: Rods' oilskin hat, the brim long down the back of the neck and short at the front, two stitched panels up the
+// crown, beads of water, a dark band with two flies hooked in it at the back, the chin tie round his jaw, and the brass lamp strapped to
+// the crown's front. All five: the lamp is lit and throws a glow.
+function lampSouwester(g, rx, ry, s) {
+  const full = fullSet() === 'lamp';
+  // The chin tie, from under the brim round the jaw (over a mask, so it holds the muffler in).
+  for (const [c, w] of [[INK, 1.9], ['#6e5320', 0.9]]) strokeP(g, c, w * s, () => {
+    g.moveTo(-rx * 0.62, -ry * 0.1);
+    g.quadraticCurveTo(-rx * 0.45, ry * 1.12, rx * 0.42, ry * 0.97);
+  });
+  const brim = () => {
+    g.moveTo(rx * 1.42, -ry * 0.3);
+    g.quadraticCurveTo(rx * 0.2, -ry * 0.64, -rx * 0.9, -ry * 0.42);
+    g.quadraticCurveTo(-rx * 1.52, -ry * 0.2, -rx * 1.56, ry * 0.82);
+    g.quadraticCurveTo(-rx * 1.12, ry * 0.5, -rx * 0.74, -ry * 0.04);
+    g.quadraticCurveTo(rx * 0.3, -ry * 0.32, rx * 1.42, -ry * 0.3);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, -ry * 0.6, 0, ry * 0.9, '#e6c060', '#a8801e'), brim, 1.8);
+  dashed(g, 'rgba(110,74,10,.7)', 0.5 * s, [1.1 * s, 0.9 * s], () => {
+    g.moveTo(rx * 1.26, -ry * 0.33);
+    g.quadraticCurveTo(rx * 0.2, -ry * 0.52, -rx * 0.85, -ry * 0.32);
+    g.quadraticCurveTo(-rx * 1.38, -ry * 0.12, -rx * 1.42, ry * 0.62);
+  });
+  oval(g, 'rgba(70,46,6,.35)', -rx * 1.18, ry * 0.35, rx * 0.16, ry * 0.4, 0.2);
+  for (const [x, y] of [[-1.22, 0.1], [0.88, -0.37], [-0.3, -0.43]]) bead(g, rx * x, ry * y, s);
+  const crown = () => {
+    g.moveTo(-rx * 0.95, -ry * 0.38);
+    g.bezierCurveTo(-rx * 1.05, -ry * 1.5, rx * 1.05, -ry * 1.5, rx * 0.98, -ry * 0.42);
+    g.quadraticCurveTo(0, -ry * 0.58, -rx * 0.95, -ry * 0.38);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, -ry * 1.4, 0, -ry * 0.3, LMP.lit, LMP.dark), crown, 1.9);
+  clipTo(g, crown, () => {
+    for (const k of [-0.42, 0.38]) dashed(g, LMP.seam, 0.5 * s, [1 * s, 0.8 * s], () => {
+      g.moveTo(rx * k * 1.4, -ry * 0.5);
+      g.quadraticCurveTo(rx * k * 1.1, -ry * 1.1, rx * k * 0.2, -ry * 1.34);
+    });
+    oval(g, 'rgba(255,248,215,.2)', rx * 0.7, -ry * 0.8, rx * 0.18, ry * 0.22, 0.4);
+    oval(g, 'rgba(70,46,6,.28)', -rx * 0.8, -ry * 0.75, rx * 0.3, ry * 0.5);
+    seg(g, 'rgba(110,74,10,.4)', 0.6 * s, -rx * 0.75, -ry * 0.95, -rx * 0.5, -ry * 0.75);
+  });
+  oval(g, 'rgba(255,255,255,.4)', rx * 0.15, -ry * 1.12, rx * 0.36, ry * 0.08, -0.08);
+  // The band, and two flies hooked into it at the back: a rust hackle and a cream one.
+  inked(g, '#2e2418', () => {
+    g.moveTo(-rx * 0.96, -ry * 0.5);
+    g.quadraticCurveTo(0, -ry * 0.72, rx * 0.98, -ry * 0.55);
+    g.lineTo(rx * 0.98, -ry * 0.75);
+    g.quadraticCurveTo(0, -ry * 0.92, -rx * 0.98, -ry * 0.7);
+    g.closePath();
+  }, 0.9);
+  for (const [x, c] of [[-0.62, '#a83a26'], [-0.36, '#e2d2a4']]) {
+    const fx = rx * x;
+    const fy = -ry * 0.66;
+    oval(g, c, fx, fy, 1.6 * s, 0.8 * s, -0.5);
+    oval(g, 'rgba(30,20,10,.5)', fx + 0.7 * s, fy - 0.4 * s, 0.5 * s, 0.5 * s);
+    strokeP(g, '#d8b45a', 0.45 * s, () => g.arc(fx + 1 * s, fy + 0.4 * s, 0.8 * s, -0.5, 2.4));
+  }
+  // The lamp: two straps round the crown, the brass body, its rim and lens.
+  for (const y of [1.0, 0.72]) seg(g, 'rgba(40,30,16,.85)', 0.9 * s, rx * 0.12, -ry * (y + 0.04), rx * 0.52, -ry * y);
+  inked(g, lin(g, 0, -ry * 1.15, 0, -ry * 0.55, LMP.brassL, '#8a6420'), () => g.roundRect(rx * 0.5, -ry * 1.12, rx * 0.5, ry * 0.52, 1.6 * s), 1.2);
+  seg(g, 'rgba(255,240,190,.55)', 0.6 * s, rx * 0.58, -ry * 1.04, rx * 0.58, -ry * 0.68);
+  if (full) warmGlow(g, rx * 1.02, -ry * 0.86, 8 * s, 0.5);
+  inked(g, LMP.brass, () => g.arc(rx * 1.0, -ry * 0.86, 2.6 * s, 0, TAU), 1);
+  inked(g, full ? '#fffbe6' : '#e8dcae', () => g.arc(rx * 1.0, -ry * 0.86, 1.7 * s, 0, TAU), 0.6);
+  oval(g, full ? '#ffffff' : 'rgba(255,255,255,.8)', rx * 0.96, -ry * 0.92, 0.6 * s, 0.6 * s);
+}
+// The Fisher's Muffler: cream wool wound up over the nose and mouth, a ribbed top edge, three cables down it, a stripe of his red low on
+// it, the far side in shade, a knot at the back.
+function fishersMuffler(g, rx, ry, s) {
+  const body = () => {
+    g.moveTo(-rx * 1.08, ry * 0.28);
+    g.quadraticCurveTo(rx * 0.15, ry * 0.8, rx * 1.18, ry * 0.58);
+    g.quadraticCurveTo(rx * 1.3, ry * 0.92, rx * 0.98, ry * 1.2);
+    g.quadraticCurveTo(rx * 0.1, ry * 1.46, -rx * 0.96, ry * 1.04);
+    g.closePath();
+  };
+  // A point on the top edge at t (0 back, 1 front).
+  const edge = (t) => [lerp(lerp(-1.08, 0.15, t), lerp(0.15, 1.18, t), t) * rx, lerp(lerp(0.28, 0.8, t), lerp(0.8, 0.58, t), t) * ry];
+  inked(g, lin(g, 0, ry * 0.4, 0, ry * 1.35, LMP.wool, LMP.woolD), body, 1.4);
+  clipTo(g, body, () => {
+    // The rib along the top: a row of short ticks under the edge.
+    strokeP(g, LMP.woolLine, 0.5 * s, () => {
+      for (let k = 0; k <= 14; k++) {
+        const [x, y] = edge(k / 14);
+        g.moveTo(x, y + 0.6 * s);
+        g.lineTo(x, y + 2.2 * s);
+      }
+    });
+    strokeP(g, LMP.woolLine, 0.7 * s, () => {
+      g.moveTo(-rx * 1.06, ry * 0.5);
+      g.quadraticCurveTo(rx * 0.15, ry * 1.0, rx * 1.24, ry * 0.78);
+    });
+    // The cables: chevrons stacked down three columns.
+    for (const t of [0.34, 0.6, 0.84]) {
+      const [x, y0] = edge(t);
+      for (let k = 0; k < 3; k++) {
+        const y = y0 + ry * (k ? 0.38 + k * 0.15 : 0.2);
+        strokeP(g, LMP.woolLine, 0.6 * s, () => {
+          g.moveTo(x - 1.3 * s, y - 0.9 * s);
+          g.lineTo(x, y);
+          g.lineTo(x + 1.3 * s, y - 0.9 * s);
+        });
+        strokeP(g, 'rgba(255,250,235,.45)', 0.4 * s, () => {
+          g.moveTo(x - 1.2 * s, y - 1.6 * s);
+          g.lineTo(x, y - 0.8 * s);
+          g.lineTo(x + 1.2 * s, y - 1.6 * s);
+        });
+      }
+    }
+    // His red, a stripe low on the wool.
+    strokeP(g, SCARF, 1.2 * s, () => {
+      g.moveTo(-rx * 1.1, ry * 0.7);
+      g.quadraticCurveTo(rx * 0.15, ry * 1.2, rx * 1.3, ry * 0.9);
+    });
+    oval(g, 'rgba(40,32,20,.3)', -rx * 0.88, ry * 0.92, rx * 0.5, ry * 0.5);
+    oval(g, 'rgba(255,252,240,.25)', rx * 0.85, ry * 0.75, rx * 0.25, ry * 0.12, -0.3);
+  });
+  strokeP(g, 'rgba(255,252,240,.7)', 0.5 * s, () => {
+    g.moveTo(-rx * 0.95, ry * 0.38);
+    g.quadraticCurveTo(rx * 0.15, ry * 0.9, rx * 1.1, ry * 0.67);
+  });
+  inked(g, LMP.woolD, () => g.ellipse(-rx * 1.0, ry * 0.42, 1.9 * s, 1.6 * s, 0, 0, TAU), 0.8);
+}
+// The net bag at the back hip (x, y its ring), a pale cave fish in it, a cork float tied on.
+function netBag(g, x, y) {
+  inked(g, 'rgba(40,34,24,.6)', () => g.roundRect(x - 4.5, y, 9, 10, 2.6), 1.3);
+  inked(g, LMP.fish, () => {
+    g.moveTo(x - 3.4, y + 5);
+    g.quadraticCurveTo(x, y + 1.4, x + 3, y + 4.8);
+    g.quadraticCurveTo(x, y + 8, x - 3.4, y + 5);
+    g.lineTo(x - 4.8, y + 3.2);
+    g.lineTo(x - 4.8, y + 6.8);
+    g.closePath();
+  }, 0.8);
+  oval(g, 'rgba(120,150,150,.35)', x - 0.2, y + 5.8, 2.4, 0.7);
+  oval(g, INK, x + 1.6, y + 4.4, 0.45, 0.45);
+  strokeP(g, LMP.net, 0.6, () => {
+    for (let i = 0; i < 4; i++) {
+      g.moveTo(x - 4.5 + i * 2.6, y);
+      g.lineTo(x - 1.5 + i * 2.6, y + 10);
+      g.moveTo(x + 0.5 + i * 2.6, y);
+      g.lineTo(x - 2.5 + i * 2.6, y + 10);
+    }
+  });
+  for (let i = 0; i < 4; i++) for (const yy of [2.5, 7]) oval(g, '#d8c49a', x - 3 + i * 2.6 + (yy > 5 ? -1 : 0.2), y + yy, 0.5, 0.5);
+  inked(g, LMP.brass, () => g.arc(x, y - 0.4, 1.2, 0, TAU), 0.7);
+  inked(g, '#c87a3a', () => g.ellipse(x + 3.2, y + 0.4, 1.7, 1, 0.4, 0, TAU), 0.7);
+  seg(g, '#f0e2c0', 0.6, x + 2.6, y - 0.3, x + 3.8, y + 1.1);
+}
+// The Old Oilskin's skirt below the belt (behind the torso): wider at the hem, stained, its stitched turn-up; the net bag under its back edge.
+function oilUnder(g, P) {
+  const B = O.bot;
+  netBag(g, -B - 1.2, -6);
+  const skirt = () => {
+    g.moveTo(-B - 1.2, -3);
+    g.lineTo(B + 1.2, -3);
+    g.quadraticCurveTo(B + 2.8, 1.5, B + 3, 5);
+    g.quadraticCurveTo(0, 6.2, -B - 3.4, 5);
+    g.quadraticCurveTo(-B - 2.8, 1.5, -B - 1.2, -3);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, -3, 0, 6, LMP.mid, LMP.dark), skirt, 1.3);
+  clipTo(g, skirt, () => {
+    oval(g, 'rgba(70,46,6,.3)', -B - 2, 1, 3.4, 6);
+    // The front opening, folds, the stained hem and its turn-up.
+    seg(g, 'rgba(90,64,14,.9)', 1, 2.8, -3, 3.4, 6);
+    for (const [x0, x1] of [[-3, -4.4], [6, 7.4]]) strokeP(g, 'rgba(100,66,10,.42)', 0.7, () => {
+      g.moveTo(x0, -2);
+      g.quadraticCurveTo(x0 - 0.4, 1.5, x1, 5);
+    });
+    fillP(g, 'rgba(40,30,10,.32)', () => {
+      g.moveTo(-B - 4, 7);
+      g.lineTo(-B - 4, 2.6);
+      for (let i = 0; i < 6; i++) {
+        const x = -B - 4 + ((B * 2 + 8) * (i + 1)) / 6;
+        g.quadraticCurveTo(x - (B * 2 + 8) / 12, i % 2 ? 1.8 : 3.2, x, i % 2 ? 2.6 : 2);
+      }
+      g.lineTo(B + 4, 7);
+      g.closePath();
+    });
+    dashed(g, 'rgba(255,236,180,.45)', 0.4, [1, 0.9], () => {
+      g.moveTo(-B - 2.6, 3.6);
+      g.quadraticCurveTo(0, 4.8, B + 2.4, 3.6);
+    });
+    inked(g, LMP.far, () => g.roundRect(3.8, -1.6, 4.6, 2.3, 0.8), 0.7);
+    oval(g, '#3a2a18', 6.1, -0.3, 0.6, 0.6);
+  });
+  void P;
+}
+function oilIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  fillP(g, lin(g, -6, -T - 3, 6, 4, LMP.lit, LMP.dark), () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 8));
+  oval(g, 'rgba(70,46,6,.3)', -B - 1, -T * 0.45, 4.2, T * 0.9);
+  oval(g, 'rgba(255,250,220,.3)', 4, -T * 0.7, 1.3, 4.6, 0.15);
+  // The doubled yoke over the shoulders, stitched along its edge.
+  fillP(g, 'rgba(150,108,24,.3)', () => {
+    g.moveTo(-B - 3, -T - 4);
+    g.lineTo(B + 3, -T - 4);
+    g.lineTo(B + 3, -T + 3);
+    g.quadraticCurveTo(0, -T + 5, -B - 3, -T + 3);
+    g.closePath();
+  });
+  strokeP(g, 'rgba(90,60,10,.5)', 0.7, () => {
+    g.moveTo(B + 3, -T + 3);
+    g.quadraticCurveTo(0, -T + 5, -B - 3, -T + 3);
+  });
+  dashed(g, LMP.thread, 0.45, [1.1, 0.9], () => {
+    g.moveTo(B + 3, -T + 3.7);
+    g.quadraticCurveTo(0, -T + 5.7, -B - 3, -T + 3.7);
+  });
+  // The storm flap down the front, folds where it bunches at the belt and under the arm.
+  fillP(g, 'rgba(150,108,24,.22)', () => g.rect(2.4, -T - 3, 2.2, T + 8));
+  for (const [x0, y0, cx, cy, x1, y1] of [[-5, -5.4, -3.4, -4.2, -1.4, -4.6], [4.6, -5.6, 5.6, -4.4, 7, -4.8], [-1, -T + 6, -2.2, -T + 7.4, -3.6, -T + 9]]) {
+    strokeP(g, 'rgba(100,66,10,.42)', 0.7, () => {
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(cx, cy, x1, y1);
+    });
+    strokeP(g, 'rgba(255,244,205,.22)', 0.5, () => {
+      g.moveTo(x0, y0 - 0.7);
+      g.quadraticCurveTo(cx, cy - 0.7, x1, y1 - 0.7);
+    });
+  }
+  for (const [x, y] of [[-3.6, -9.6], [5.2, -12], [-5.6, -5.6], [1, -7]]) bead(g, x, y);
+  void P;
+}
+// The front: the seam and its wooden toggles, the patch, the rope coil shoulder to hip, the belt in his red with a brass buckle.
+function oilFront(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  seg(g, 'rgba(90,64,14,.9)', 1.1, 2.2, -T - 1, 2.6, -2.6);
+  for (const y of [-11, -7.4]) {
+    strokeP(g, '#3a2a18', 0.7, () => g.ellipse(4, y + 0.8, 1.4, 0.9, 0, -1.4, 1.4));
+    inked(g, LMP.toggle, () => g.roundRect(0.8, y + 0.1, 3, 1.4, 0.7), 0.6);
+    seg(g, 'rgba(255,230,180,.5)', 0.4, 1.3, y + 0.5, 3.2, y + 0.5);
+  }
+  inked(g, LMP.patch, () => g.roundRect(-5.6, -11.4, 4, 4.2, 1), 0.9);
+  strokeP(g, '#e8d8b0', 0.4, () => {
+    for (const [x, y] of [[-5, -10.8], [-3.6, -10.8], [-2.2, -10.8], [-5, -7.8], [-3.6, -7.8], [-2.2, -7.8], [-5, -9.3], [-2.2, -9.3]]) {
+      g.moveTo(x - 0.4, y - 0.4);
+      g.lineTo(x + 0.4, y + 0.4);
+      g.moveTo(x + 0.4, y - 0.4);
+      g.lineTo(x - 0.4, y + 0.4);
+    }
+  });
+  // The rope: two laid turns from the far shoulder to the near hip, a whipping, the frayed end hanging.
+  const x0 = -O.top - 1.4;
+  const x1 = B + 1.2;
+  const ry = (u, off) => (1 - u) * (1 - u) * (-T + 0.5 + off) + 2 * u * (1 - u) * (-T * 0.55 + off) + u * u * (-4 + off);
+  for (const off of [1.4, 0]) {
+    for (const [c, w] of [[INK, 3.8], [off ? LMP.ropeD : LMP.rope, 2.4]]) strokeP(g, c, w, () => {
+      g.moveTo(x0, -T + 0.5 + off);
+      g.quadraticCurveTo(0, -T * 0.55 + off, x1, -4 + off);
+    });
+    strokeP(g, LMP.ropeLine, 0.55, () => {
+      for (let k = 0; k < 8; k++) {
+        const u = 0.06 + k * 0.12;
+        const x = lerp(x0, x1, u);
+        const y = ry(u, off);
+        g.moveTo(x - 0.8, y - 1.1);
+        g.lineTo(x + 0.8, y + 1.1);
+      }
+    });
+  }
+  seg(g, 'rgba(255,240,200,.35)', 0.5, x0 + 1.2, -T + 0.2, 0, -T * 0.55 - 0.6);
+  for (const dx of [-0.6, 0, 0.6]) {
+    const x = lerp(x0, x1, 0.8) + dx;
+    const y = ry(0.8, 0.7);
+    seg(g, '#4a3418', 0.6, x - 0.4, y - 2.2, x + 0.4, y + 2);
+  }
+  for (const [c, w] of [[INK, 2.8], [LMP.rope, 1.5]]) seg(g, c, w, x1, -4, x1 + 1, 1.4);
+  for (const dx of [-0.6, 0, 0.6]) seg(g, LMP.rope, 0.5, x1 + 1, 1.4, x1 + 1 + dx, 2.9);
+  // The belt in his red: holes, a keeper, the brass buckle and its prong.
+  inked(g, SCARF, () => g.roundRect(-B - 1, -3.2, B * 2 + 2, 3, 1), 1.1);
+  seg(g, SCARF_DARK, 0.6, -B, -0.8, B, -0.8);
+  seg(g, 'rgba(255,255,255,.18)', 0.5, -B, -2.7, B, -2.7);
+  for (const x of [-6.4, -4.8]) oval(g, 'rgba(0,0,0,.55)', x, -1.7, 0.45, 0.45);
+  inked(g, SCARF_DARK, () => g.roundRect(4.6, -3.5, 1.3, 3.6, 0.4), 0.6);
+  inked(g, lin(g, 0, -3.6, 0, 0.4, '#fff1b8', '#b67c1e'), () => g.roundRect(-0.6, -3.8, 4, 4, 0.8), 0.9);
+  inked(g, SCARF_DARK, () => g.roundRect(0.4, -2.8, 2, 2, 0.4), 0.5);
+  seg(g, '#8a5a14', 0.6, 0.2, -1.8, 2.8, -1.8);
+  void P;
+}
+// An oilskin sleeve: lit along its top, creased at the elbow, a darker rolled cuff.
+function oilSleeve(g, S, Ar, near) {
+  const c = near ? LMP.mid : LMP.far;
+  for (const [col, lw] of [[INK, 7], [c, 5.4]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  along(g, S, Ar.j, (l) => {
+    strokeP(g, near ? 'rgba(255,248,215,.4)' : 'rgba(255,248,215,.16)', 0.9, () => {
+      g.moveTo(0.8, -1.7);
+      g.lineTo(l - 0.6, -1.7);
+    });
+    strokeP(g, 'rgba(90,60,10,.35)', 0.8, () => {
+      g.moveTo(0.8, 1.8);
+      g.lineTo(l - 0.6, 1.8);
+    });
+  });
+  along(g, Ar.j, Ar.e, (l) => {
+    for (const k of [1.4, 2.8]) seg(g, 'rgba(90,60,10,.5)', 0.6, k, -2, k + 0.4, 1);
+    inked(g, near ? LMP.dark : LMP.farD, () => g.roundRect(l * 0.66, -3.2, 2.6, 6.4, 0.9), 0.8);
+    seg(g, 'rgba(255,236,180,.35)', 0.4, l * 0.66 + 1.1, -2.4, l * 0.66 + 1.1, 2.4);
+    if (near) bead(g, l * 0.35, -1.2);
+  });
+}
+// The Weed Waders: dark rubber to the hip, shining wet, a patch at the knee, mud up the shin, folded down at the thigh with weed caught in
+// the fold; boots with a strap and brass buckle at the ankle and a ridged sole.
+function waderLeg(g, hip, L, ang, near) {
+  const c = near ? LMP.wader : LMP.waderF;
+  for (const [col, lw] of [[INK, 7.6], [c, 5.8]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.9, 0, TAU));
+  const sh = near ? 'rgba(220,240,230,.24)' : 'rgba(220,240,230,.08)';
+  along(g, hip, L.j, (l) => seg(g, sh, 0.9, l * 0.5, -1.6, l - 0.4, -1.6));
+  along(g, L.j, L.e, (l) => {
+    seg(g, sh, 0.8, 1.4, -1.5, l - 3, -1.5);
+    if (near) {
+      inked(g, '#2a3a32', () => g.roundRect(-1.6, -2.4, 3.6, 4.8, 1.2), 0.6);
+      for (const [k, r] of [[0.55, 0.7], [0.7, 0.5], [0.8, 0.8]]) oval(g, 'rgba(110,92,62,.55)', l * k, (k - 0.6) * 4, r, r * 0.8);
+    }
+  });
+  // The fold at the thigh, and the weed hanging off it.
+  along(g, hip, L.j, (l) => {
+    g.save();
+    g.translate(l * 0.42, 0);
+    inked(g, near ? LMP.waderTop : LMP.waderTopF, () => g.roundRect(-1.4, -4.4, 2.8, 8.8, 1), 1);
+    seg(g, 'rgba(255,255,255,.14)', 0.5, -0.7, -3.6, -0.7, 3.6);
+    if (near) for (const [y, ln, col] of [[-2.4, 3.4, LMP.weed], [-0.8, 2.2, LMP.weedD], [2, 2.6, LMP.weed]]) strokeP(g, col, 0.9, () => {
+      g.moveTo(1, y);
+      g.quadraticCurveTo(1 + ln * 0.5, y + 1, 1 + ln, y - 0.3);
+    });
+    g.restore();
+  });
+  waderBoot(g, L.e, ang, near);
+}
+function waderBoot(g, a, ang, near) {
+  const Lb = O.boot[0] * 1.06;
+  const h = O.boot[1] * 1.04;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  inked(g, near ? LMP.boot : LMP.bootF, () => {
+    g.moveTo(-Lb * 0.3, h * 0.55);
+    g.lineTo(Lb * 0.5, h * 0.55);
+    g.quadraticCurveTo(Lb * 0.72, h * 0.55, Lb * 0.72, h * 0.05);
+    g.quadraticCurveTo(Lb * 0.7, -h * 0.5, Lb * 0.2, -h * 0.5);
+    g.lineTo(-Lb * 0.1, -h * 0.5);
+    g.quadraticCurveTo(-Lb * 0.32, -h * 0.5, -Lb * 0.32, h * 0.05);
+    g.closePath();
+  }, 1.4);
+  fillP(g, '#050807', () => g.rect(-Lb * 0.26, h * 0.26, Lb * 0.9, h * 0.26));
+  g.fillStyle = near ? 'rgba(90,104,98,.7)' : 'rgba(60,70,66,.6)';
+  for (let k = 0; k < 6; k++) g.fillRect(-Lb * 0.2 + k * Lb * 0.14, h * 0.3, Lb * 0.05, h * 0.16);
+  oval(g, near ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.06)', Lb * 0.42, -h * 0.08, Lb * 0.16, h * 0.2, -0.4);
+  inked(g, near ? '#3c3226' : '#201c16', () => g.roundRect(-Lb * 0.3, -h * 0.46, Lb * 0.6, h * 0.26, 0.5), 0.6);
+  inked(g, '#b08a3a', () => g.roundRect(Lb * 0.04, -h * 0.5, Lb * 0.12, h * 0.34, 0.3), 0.4);
+  g.restore();
+}
+// The Lantern Rod: a long rod over his back, butt low behind the hip, the tip up and back past his head, drooping a little: the cork grip,
+// a brass butt cap, the reel, a tarred black blank with red thread at its guides, the line up to the tip. The lantern hangs live (lampLantern).
+const ROD_A = -2.08;
+const ROD_L = 48;
+function rodPoints(P, r) {
+  const n = 9;
+  const p = hipPt(P, r, -4, 3);
+  let x = p[0] - Math.cos(ROD_A + P.lean) * ROD_L * 0.16;
+  let y = p[1] - Math.sin(ROD_A + P.lean) * ROD_L * 0.16;
+  const pts = [[x, y]];
+  const step = (ROD_L * 1.16) / n;
+  for (let i = 1; i <= n; i++) {
+    const u = clamp(((i - 0.5) / n) * 1.16 - 0.16, 0, 1);
+    const an = ROD_A + P.lean - 0.14 * u * u * 2;
+    x += Math.cos(an) * step;
+    y += Math.sin(an) * step;
+    pts.push([x, y]);
+  }
+  return pts;
+}
+function lampRod(g, P, r) {
+  const pts = rodPoints(P, r);
+  const n = pts.length - 1;
+  const at = (u) => {
+    const k = clamp(((u + 0.16) / 1.16) * n, 0, n);
+    const i = Math.min(n - 1, Math.floor(k));
+    return mid(pts[i], pts[i + 1], k - i);
+  };
+  const a = ROD_A + P.lean;
+  const nv = [-Math.sin(a), Math.cos(a)];
+  for (let i = 0; i < n; i++) seg(g, INK, lerp(3.9, 2.3, i / n), pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+  for (let i = 0; i < n; i++) seg(g, LMP.rod, lerp(2.3, 0.8, i / n), pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+  for (let i = 2; i < n - 2; i++) seg(g, 'rgba(220,230,240,.28)', 0.5, pts[i][0] - nv[0] * 0.5, pts[i][1] - nv[1] * 0.5, pts[i + 1][0] - nv[0] * 0.5, pts[i + 1][1] - nv[1] * 0.5);
+  const c0 = at(-0.13);
+  const c1 = at(0.1);
+  for (const [c, w] of [[INK, 4.8], [LMP.cork, 3.2]]) seg(g, c, w, c0[0], c0[1], c1[0], c1[1]);
+  for (const u of [-0.08, -0.02, 0.04]) {
+    const q = at(u);
+    seg(g, 'rgba(110,76,36,.75)', 0.5, q[0] - nv[0] * 1.5, q[1] - nv[1] * 1.5, q[0] + nv[0] * 1.5, q[1] + nv[1] * 1.5);
+  }
+  const bt = at(-0.16);
+  inked(g, LMP.brass, () => g.arc(bt[0], bt[1], 1.5, 0, TAU), 0.8);
+  const rq = at(0.14);
+  const rc = [rq[0] + nv[0] * 3, rq[1] + nv[1] * 3];
+  seg(g, INK, 1.6, rq[0], rq[1], rc[0], rc[1]);
+  inked(g, LMP.brass, () => g.arc(rc[0], rc[1], 2.5, 0, TAU), 0.9);
+  inked(g, '#3a3430', () => g.arc(rc[0], rc[1], 1.5, 0, TAU), 0.5);
+  seg(g, LMP.brass, 0.5, rc[0] - 1.2, rc[1], rc[0] + 1.2, rc[1]);
+  const guides = [0.36, 0.58, 0.78, 0.93].map(at);
+  strokeP(g, 'rgba(240,232,210,.8)', 0.45, () => {
+    g.moveTo(rc[0], rc[1]);
+    for (const q of guides) g.lineTo(q[0] + nv[0], q[1] + nv[1]);
+    g.lineTo(pts[n][0], pts[n][1]);
+  });
+  for (const q of guides) {
+    seg(g, LMP.wrap, 1.9, q[0] - Math.cos(a) * 0.9, q[1] - Math.sin(a) * 0.9, q[0] + Math.cos(a) * 0.9, q[1] + Math.sin(a) * 0.9);
+    inked(g, '#d8c89a', () => g.arc(q[0] + nv[0], q[1] + nv[1], 0.9, 0, TAU), 0.5);
+  }
+}
+// The lantern at 0,0 (its ring), hanging down +y: a wire bail, a brass dome and rim, the flame in caged glass, a brass base.
+function lanternAt(g, full) {
+  for (const [c, w] of [[INK, 1.5], [LMP.brass, 0.6]]) strokeP(g, c, w, () => {
+    g.moveTo(-3.6, 3);
+    g.quadraticCurveTo(0, -2.4, 3.6, 3);
+  });
+  inked(g, LMP.brass, () => g.arc(0, -0.2, 0.9, 0, TAU), 0.7);
+  inked(g, lin(g, -4, 0, 4, 0, LMP.brassL, LMP.brassD), () => {
+    g.moveTo(-4, 4.2);
+    g.quadraticCurveTo(0, 0.6, 4, 4.2);
+    g.closePath();
+  }, 0.9);
+  inked(g, '#9a7228', () => g.roundRect(-4.4, 3.8, 8.8, 1.6, 0.8), 0.9);
+  inked(g, lin(g, 0, 5, 0, 12, full ? '#fffbe0' : '#fff2c0', full ? '#ffb84a' : '#f2a93a'), () => g.roundRect(-3.2, 5.2, 6.4, 6.8, 1.4), 1);
+  inked(g, '#fffae6', () => {
+    g.moveTo(0, 6.3);
+    g.quadraticCurveTo(1.7, 9.1, 0, 10.4);
+    g.quadraticCurveTo(-1.7, 9.1, 0, 6.3);
+    g.closePath();
+  }, 0.4);
+  oval(g, '#ffae3a', 0, 9.6, 0.9, 0.7);
+  for (const dx of [-2.1, 2.1]) seg(g, 'rgba(70,44,10,.9)', 0.8, dx, 5.4, dx, 11.8);
+  seg(g, 'rgba(70,44,10,.7)', 0.6, -3, 8.6, 3, 8.6);
+  seg(g, 'rgba(255,255,255,.75)', 0.6, -2.6, 6, -2.6, 8);
+  inked(g, '#9a7228', () => g.roundRect(-4.4, 11.8, 8.8, 2.2, 1), 0.9);
+  inked(g, LMP.brassD, () => g.roundRect(-1.6, 13.9, 3.2, 1, 0.4), 0.6);
+}
+function lampBack(g, P, r) {
+  lampRod(g, P, r);
+}
+// The lantern on its cord off the rod's tip, swinging with him; all five, it burns brighter and throws a wider glow.
+function lampLantern(g, P, r) {
+  const pts = rodPoints(P, r);
+  const tip = pts[pts.length - 1];
+  const full = fullSet() === 'lamp';
+  hung(g, 'lantern', tip, 170, (h, p, a, st, u) => {
+    const d = [Math.cos(a), Math.sin(a)];
+    const lx = p[0] + d[0] * 6 * u;
+    const ly = p[1] + d[1] * 6 * u;
+    seg(h, INK, 1.3 * u, p[0], p[1], lx, ly);
+    seg(h, '#e8e2d0', 0.6 * u, p[0], p[1], lx, ly);
+    h.save();
+    h.translate(lx, ly);
+    h.rotate(a - PI / 2);
+    h.scale(u * 0.92, u * 0.92);
+    warmGlow(h, 0, 8.5, full ? 18 : 12, full ? 0.42 : 0.26);
+    lanternAt(h, full);
+    h.restore();
+  }, 60, 5);
 }

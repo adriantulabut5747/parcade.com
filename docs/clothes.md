@@ -56,6 +56,7 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 | The Machine | `cap8` Dead Signal Helm | `mask8` Vent Jaw | `top9` Reactor Cuirass | `bot8` Servo Greaves | `back9` Grasp Rig | Beat William on Legend (Area 17 or 19) |
 | The Leviathan | `cap9` Angler Hood | `mask9` Needle Maw | `top10` Barnacle Hide | `bot9` Reef Talons | `back10` Abyss Spine | Area 11, the high deck over the surge channel |
 | The Wraith | `cap10` Hollow Hood | `mask10` Pale Veil | `top11` Night Lames | `bot10` Hush Wraps | `back11` Ragged Pall | Beat Shade on Legend (Area 15) |
+| The Lamplighter | `cap11` Lamp Sou'wester | `mask11` Fisher's Muffler | `top12` Old Oilskin | `bot11` Weed Waders | `back12` Lantern Rod | Beat Rods on Legend (Area 12) |
 
 - The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
   long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
@@ -82,14 +83,21 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   over the dark, not his face. The Night Lames carry two throwing knives on a chest strap and vials on the belt, one glowing; the Hush Wraps
   a thigh knife; the Ragged Pall is torn to points above the boots (`toAnkle`), a short blade under it. All five lets shadow wisps rise off
   the pall's hem in fights and brightens the eyes. Not a copy of Shade: her silver turns to gold, Parker gains throwing knives, and his red scarf and eyepiece stay.
+- The Lamplighter (Dec 15, wg003: "let rods finish then mossback before mergin"; pieces, names, lines and looks mine). Rods' yellow
+  oilskins: the sou'wester long down the neck with the brass lamp on its crown and two flies in the band, the patched and toggled coat with
+  the rope coil across the chest and a net bag holding a pale cave fish, dark rubber waders folded at the thigh with weed in the fold, and a
+  long rod over the back with the lantern swinging off its tip on a spring (wardrobe.js `lampLantern`). Not a copy of Rods: Parker's blank
+  is tarred black, a cream cable-knit muffler covers his mouth, and his red is in the muffler's stripe and the belt; his scarf and eyepiece
+  stay. All five lights both lamps: the hat's lens burns with a glow round it and the lantern's halo widens. The brim and the glow reach
+  past the plain head box, so `headBox` gives the cap -30..32 by -30..22.
 - Boss sets (Dec 15, wg003: "this rewards will unlock only if u defeat a boss with the higest difficulty, the mafia for hoss, cowboy for
   ken, croc trap thingy for emman, none for mossback and rods yet and were workin on shade, william is that robot gear! Kalpe is the
-  ronin"). campaign.js `BOSS_SETS`: a win over that boss on Legend (`TOP_TIER`, the top difficulty) gives all five at once and shows the set
+  ronin", then "let rods finish then mossback": the Lamplighter is Rods'). campaign.js `BOSS_SETS`: a win over that boss on Legend (`TOP_TIER`, the top difficulty) gives all five at once and shows the set
   card; a fight where the boss flees still counts, since the stop is done. William's set comes from either of his fights, Kalpe's from
   either the duel or the fight with Mae. A save that already holds a Legend medal at that stop gets the set on load. Their chests are gone
   (Area 1's two, Area 18's dock) or shut (Area 9's trunk, Area 20's lacquer chest, kept as `soon` so the other chests' indices hold). In the
   closet a locked boss piece shows a Legend medal and "Beat Ken on Legend to earn The Outlaw." The other four sets (Plague Doctor, Berserker,
-  Raider, Leviathan) stay in their chests on any difficulty (mine; wg003 named bosses only for these six). Pieces found in a chest before
+  Raider, Leviathan) stay in their chests on any difficulty (mine; wg003 named bosses only for these seven). Pieces found in a chest before
   Dec 15 stay yours.
 - Area 13 got no find: Adrian dropped its chest on Dec 5.
 - A chest with a set (`cloth: [...]`, `name`) gives all five and shows one card (client.js).
@@ -108,7 +116,7 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg, the Plague Doctor
   https://claude.ai/artifact/X42Jxw6zr2FFTvPeWukx1C, the Berserker https://claude.ai/artifact/SWZgGSdjkajjnAhMXZ9H6S, the Raider
   https://claude.ai/artifact/RwwdP8dt9WMW8WHfWM3edB, the Machine https://claude.ai/artifact/4tGWZzDLfSLN9JmzJoGdmb, the Leviathan
-  https://claude.ai/artifact/LuNechgDsP3W1emdBwRc9Y, the Wraith https://claude.ai/artifact/X5hSVzCZXs2UTW9PLkZFzu.
+  https://claude.ai/artifact/LuNechgDsP3W1emdBwRc9Y, the Wraith https://claude.ai/artifact/X5hSVzCZXs2UTW9PLkZFzu, the Lamplighter https://claude.ai/artifact/31mzHnBxvDU7xonU8nYJYx.
 
 ## The screen
 

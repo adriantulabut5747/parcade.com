@@ -289,10 +289,10 @@ function nearArm(g, sleeve, hand, w = 4.4) {
 export const SLOTS = { cap: 'Headgear', mask: 'Mask', top: 'Jacket', bot: 'Trousers', back: 'Pack', gun: 'Gun Finish' };
 // Shut for now (Adrian): shown with a lock, never opened.
 export const LOCKED_SLOT = 'gun';
-// Ten sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
-// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan, and last The Wraith. One piece per slot each. Four come
-// from chests (campaign.js `CHESTS`); the Don, Outlaw, Stalker, Wraith, Machine and Ronin from beating their boss on Legend (campaign.js
-// `BOSS_SETS`, wg003). Names, lines and looks mine.
+// Eleven sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
+// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan, The Wraith and The Lamplighter. One piece per slot each.
+// Four come from chests (campaign.js `CHESTS`); the Don, Outlaw, Stalker, Lamplighter, Wraith, Machine and Ronin from beating their boss on
+// Legend (campaign.js `BOSS_SETS`, wg003). Names, lines and looks mine.
 export const CLOTHES = {
   cap: [
     { name: 'Watch Cap', line: 'Black wool, cuffed. For the long nights on a ridge.' },
@@ -306,6 +306,7 @@ export const CLOTHES = {
     { name: 'Dead Signal Helm', line: 'Gunmetal, one red line where a face should be. The arm over it is listening too.', set: 'machine' },
     { name: 'Angler Hood', line: 'A deep fish worn as a hood. The lure is the last light most things see.', set: 'leviathan' },
     { name: 'Hollow Hood', line: 'Slate, peaked, nothing inside but two pale eyes and a ring of gold.', set: 'wraith' },
+    { name: "Lamp Sou'wester", line: 'Yellow oilskin, long down the neck, a brass lamp on the crown. Two flies hooked in the band.', set: 'lamp' },
   ],
   mask: [
     { name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' },
@@ -319,6 +320,7 @@ export const CLOTHES = {
     { name: 'Vent Jaw', line: 'Steel from the eyes down, three vents glowing. It hums when he breathes.', set: 'machine' },
     { name: 'Needle Maw', line: 'The jaw of something from the trench, needles up. His face is inside it.', set: 'leviathan' },
     { name: 'Pale Veil', line: 'Wound three times over the mouth. Under the hood, the eyes are all that is left.', set: 'wraith' },
+    { name: "Fisher's Muffler", line: 'Cream cable knit up over the mouth, one stripe of red. Warm when the water is not.', set: 'lamp' },
   ],
   top: [
     { name: 'Field Jacket', line: 'Slate, two pockets. Nothing on it shines.' },
@@ -333,6 +335,7 @@ export const CLOTHES = {
     { name: 'Reactor Cuirass', line: 'Plates over a black flex suit, the core red in the chest. Heat shows at the seams.', set: 'machine' },
     { name: 'Barnacle Hide', line: 'Black-green and crusted, a line of cold lights down the flank.', set: 'leviathan' },
     { name: 'Night Lames', line: 'Slate plates, two knives on the strap, vials on the belt. Nothing on it catches a candle.', set: 'wraith' },
+    { name: 'Old Oilskin', line: 'Patched, toggled, a rope across the chest and a fish in the net bag. It has been in the deep before.', set: 'lamp' },
   ],
   bot: [
     { name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' },
@@ -346,6 +349,7 @@ export const CLOTHES = {
     { name: 'Servo Greaves', line: 'Rams at the knee, mag boots below. The floor hears every step.', set: 'machine' },
     { name: 'Reef Talons', line: 'Scaled to the knee, finned at the calf, three talons webbed for the deep.', set: 'leviathan' },
     { name: 'Hush Wraps', line: 'Bound shins, soft boots, a knife at the thigh. You hear him after.', set: 'wraith' },
+    { name: 'Weed Waders', line: 'Rubber to the hip, folded at the thigh, weed still caught in the fold.', set: 'lamp' },
   ],
   back: [
     { name: 'Field Pack', line: 'Grey canvas. Never off his back.' },
@@ -360,6 +364,7 @@ export const CLOTHES = {
     { name: 'Grasp Rig', line: 'A reactor pack and an arm that rides over his head, claw open. It never sleeps.', set: 'machine' },
     { name: 'Abyss Spine', line: 'Bone spines up the back and three tentacles that drift as if the sea never let go.', set: 'leviathan' },
     { name: 'Ragged Pall', line: 'Torn to the boot tops, a short blade under it. Taken off the one who wore it first.', set: 'wraith' },
+    { name: 'Lantern Rod', line: 'A long rod over the back, a lantern swinging off the tip. In the dark, it is the first thing they see.', set: 'lamp' },
   ],
   gun: [{ name: 'Standard', line: 'Walnut and steel, as it came.' }],
 };
