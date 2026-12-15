@@ -3524,6 +3524,10 @@ const CHESTS = {
   14: [{ x: 1870, y: 120, cloth: ['cap5', 'mask5', 'top6', 'bot5', 'back6'], name: 'The Plague Doctor' }],
   16: [{ x: -175, y: 120, cloth: ['cap7', 'mask7', 'top8', 'bot7', 'back8'], name: 'The Raider' }],
   22: [{ x: 7810, y: 270, cloth: ['cap6', 'mask6', 'top7', 'bot6', 'back7'], name: 'The Berserker' }],
+  // Dec 15, later still (for wg003's robot and monster sets; spots mine): The Machine on the store bay's dock in The Search, just past the
+  // hidden wall, where the carts start; The Leviathan on the Sunken Steps' high deck over the surge channel, up the wall climb.
+  18: [{ x: -1628, y: 420, cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'], name: 'The Machine' }],
+  11: [{ x: 9580, y: 220, cloth: ['cap9', 'mask9', 'top10', 'bot9', 'back10'], name: 'The Leviathan' }],
   // Area 16 (Adrian, Nov 15): on top of the tallest inn, up its balconies (`INN_CLIMB`). Kalpe's Iron Shadow armour.
   // Dec 7 (the Lantern Basin, unhooked later that day): the armour under the cherry at Inn Hill's dark end; 40 on the net loft's balcony,
   // 50 on the Drowned Shrine's ledge (BASIN_CHESTS, kept for when it's hooked again).

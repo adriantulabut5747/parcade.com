@@ -9,6 +9,9 @@
 //   The Plague Doctor: cap 5 Physician's Hat, mask 5 Bone Beak, top 6 Waxed Gown, bot 5 Tarred Boots, back 6 Censer Bag
 //   The Berserker:     cap 6 Horned Helm, mask 6 Mail Veil, top 7 Wolf Pelt, bot 6 Bound Wraps, back 7 Bearded Axe
 //   The Raider:        cap 7 Sun Wrap, mask 7 Grin Veil, top 8 Sand Robe, bot 7 Dune Wraps, back 8 Sun Lance
+// and two more (Dec 15, for wg003: "a robotic vibe techy one and a monster looking one"):
+//   The Machine:   cap 8 Dead Signal Helm, mask 8 Vent Jaw, top 9 Reactor Cuirass, bot 8 Servo Greaves, back 9 Grasp Rig
+//   The Leviathan: cap 9 Angler Hood, mask 9 Needle Maw, top 10 Barnacle Hide, bot 9 Reef Talons, back 10 Abyss Spine
 // Long parts (coat hems, the duster, tassels, strips) hang on springs in a fight and a film that says where he is (sniper.js TAIL_AT);
 // portraits draw them at rest. Nothing here touches the module's imports at load: sniper.js imports this file and this file imports
 // sniper.js, so they're only read when something is drawn.
@@ -20,13 +23,13 @@ export const setWardrobe = (w) => {
   for (const k of Object.keys(W)) W[k] = w?.[k] ?? 0;
 };
 // The pieces drawn here, by slot (anything else is sniper.js's own: cap 0, mask 0, top 0-1, bot 0, back 0-1).
-const MINE = { cap: [1, 2, 3, 4, 5, 6, 7], mask: [1, 2, 3, 4, 5, 6, 7], top: [2, 3, 4, 5, 6, 7, 8], bot: [1, 2, 3, 4, 5, 6, 7], back: [2, 3, 4, 5, 6, 7, 8] };
+const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9], top: [2, 3, 4, 5, 6, 7, 8, 9, 10], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9], back: [2, 3, 4, 5, 6, 7, 8, 9, 10] };
 const SET_OF = {
-  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider' },
-  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider' },
-  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider' },
-  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider' },
-  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider' },
+  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan' },
+  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan' },
+  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan' },
+  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan' },
+  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan' },
 };
 const on = (slot) => SET_OF[slot][W[slot]] ?? null;
 export const wardrobeKey = () => `${W.cap}${W.mask}${W.top}${W.bot}${W.back}`;
@@ -36,7 +39,22 @@ const fullSet = () => {
   return !!s && ['mask', 'top', 'bot', 'back'].every((k) => on(k) === s) ? s : null;
 };
 // The head's picture box (sniper.js HEAD): a beak or horns reach past it, so those pieces widen it.
+// The Machine's and the Leviathan's pieces widen whatever box the rest chose, so they mix with any cap. Measured over a run (drawn edge,
+// then 3 for the ink): the Vent Jaw and Needle Maw hang to 21 and 25 below, the Angler Hood's rod reaches 27 in front.
+const grow = (b, e) => {
+  const x = Math.min(b[0], e[0]);
+  const y = Math.min(b[1], e[1]);
+  return [x, y, Math.max(b[0] + b[2], e[0] + e[2]) - x, Math.max(b[1] + b[3], e[1] + e[3]) - y];
+};
 export const headBox = (B) => {
+  let b = baseBox(B);
+  if (on('cap') === 'machine') b = grow(b, [-21, -25, 42, 42]);
+  if (on('mask') === 'machine') b = grow(b, [-18, -17, 38, 41]);
+  if (on('cap') === 'leviathan') b = grow(b, [-23, -27, 53, 43]);
+  if (on('mask') === 'leviathan') b = grow(b, [-18, -17, 41, 45]);
+  return b;
+};
+const baseBox = (B) => {
   const c = on('cap');
   const m = on('mask');
   if (c === 'berserker') return [-32, -32, 62, 52];
@@ -272,14 +290,16 @@ export function wearMask(g, rx, ry, s) {
   else if (m === 'plague') boneBeak(g, rx, ry, s);
   else if (m === 'berserker') mailVeil(g, rx, ry, s);
   else if (m === 'raider') grinVeil(g, rx, ry, s);
+  else if (m === 'machine') ventJaw(g, rx, ry, s);
+  else if (m === 'leviathan') needleMaw(g, rx, ry, s);
   return !!m;
 }
 // The hat's shadow over the brow and eyes (drawn under the eyepiece ring, so only the gold catches light).
 export function hatShade(g, rx, ry) {
   const c = on('cap');
   if (!c) return;
-  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62 }[c];
-  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4 }[c];
+  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6 }[c];
+  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42 }[c];
   g.save();
   g.beginPath();
   headPath(g, rx, ry);
@@ -307,6 +327,8 @@ export function wearCap(g, rx, ry, s) {
   else if (c === 'plague') physicianHat(g, rx, ry, s);
   else if (c === 'berserker') hornedHelm(g, rx, ry, s);
   else if (c === 'raider') sunWrap(g, rx, ry, s);
+  else if (c === 'machine') signalHelm(g, rx, ry, s);
+  else if (c === 'leviathan') anglerHood(g, rx, ry, s);
   return !!c;
 }
 // The bandanna's tail behind the head, as each mask ties it: fill, edge, width at the knot, links, what's drawn at its end, and its length
@@ -321,6 +343,8 @@ export function tailStyle() {
   if (m === 'plague') return { none: true };
   if (m === 'berserker') return { fill: '#3c2a1e', edge: 'rgba(183,187,194,.5)', w: 1.1, n: 4, end: 'point' };
   if (m === 'raider') return { fill: '#1d2430', edge: 'rgba(120,140,170,.45)', w: 1.6, n: 3, end: 'rag', len: 0.5 };
+  if (m === 'machine') return { fill: '#2a2c31', edge: 'rgba(170,182,204,.4)', w: 1.2, n: 4, end: 'point', len: 0.7 };
+  if (m === 'leviathan') return { fill: '#1d2b30', edge: 'rgba(159,245,216,.45)', w: 2.2, n: 4, end: 'rag', len: 0.8 };
   return null;
 }
 // The torso, in the hip frame (sniper.js drawTorso). Under: before the torso's fill (behind it). Fill: its cloth. In: inside its clip.
@@ -334,8 +358,10 @@ export function torsoUnder(g, P, t, live) {
   else if (c === 'plague') gownUnder(g, P);
   else if (c === 'berserker') peltUnder(g, P);
   else if (c === 'raider') robeUnder(g, P);
+  else if (c === 'machine') cuirassUnder(g, P);
+  else if (c === 'leviathan') hideUnder(g, P);
 }
-export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near })[on('top')] ?? null;
+export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide })[on('top')] ?? null;
 export function torsoIn(g, P, t) {
   const c = on('top');
   if (c === 'don') doubleIn(g, P);
@@ -345,6 +371,8 @@ export function torsoIn(g, P, t) {
   else if (c === 'plague') gownIn(g, P);
   else if (c === 'berserker') peltIn(g, P);
   else if (c === 'raider') robeIn(g, P);
+  else if (c === 'machine') cuirassIn(g, P);
+  else if (c === 'leviathan') hideIn(g, P);
 }
 export function torsoFront(g, P, t, holster) {
   const c = on('top');
@@ -355,6 +383,8 @@ export function torsoFront(g, P, t, holster) {
   else if (c === 'plague') gownFront(g, P);
   else if (c === 'berserker') peltFront(g, P);
   else if (c === 'raider') robeFront(g, P);
+  else if (c === 'machine') cuirassFront(g, P);
+  else if (c === 'leviathan') hideFront(g, P);
 }
 // After the scarf: what sits over it (the Don's coat collar, the duster's cape, the mantle's strips).
 export function torsoTop(g, P, t) {
@@ -375,6 +405,8 @@ export function sleeve(g, S, Ar, near) {
   else if (c === 'plague') gownSleeve(g, S, Ar, near);
   else if (c === 'berserker') peltSleeve(g, S, Ar, near);
   else if (c === 'raider') robeSleeve(g, S, Ar, near);
+  else if (c === 'machine') cuirassSleeve(g, S, Ar, near);
+  else if (c === 'leviathan') hideSleeve(g, S, Ar, near);
   return !!c;
 }
 // After the hand: rings, gloves.
@@ -383,6 +415,8 @@ export function handOver(g, Ar, near) {
   if (on('top') === 'outlaw') gauntlet(g, Ar, near);
   if (on('top') === 'ronin' && near) kote(g, Ar);
   if (on('top') === 'plague') physGlove(g, Ar, near);
+  if (on('top') === 'machine') machineHand(g, Ar, near);
+  if (on('top') === 'leviathan') webClaw(g, Ar, near);
 }
 // A leg: trousers and boot. True when ours.
 export function leg(g, hip, L, ang, near, P, t) {
@@ -394,6 +428,8 @@ export function leg(g, hip, L, ang, near, P, t) {
   else if (c === 'plague') tarLeg(g, hip, L, ang, near);
   else if (c === 'berserker') boundLeg(g, hip, L, ang, near);
   else if (c === 'raider') duneLeg(g, hip, L, ang, near);
+  else if (c === 'machine') greaveLeg(g, hip, L, ang, near);
+  else if (c === 'leviathan') reefLeg(g, hip, L, ang, near);
   return !!c;
 }
 // What's over both legs at the hips (the hakama's front pleats).
@@ -410,6 +446,8 @@ export function back(g, P, r, t, live) {
   else if (c === 'plague') censerBag(g, P, r);
   else if (c === 'berserker') axeBack(g, P, r);
   else if (c === 'raider') lanceBack(g, P, r);
+  else if (c === 'machine') rigBack(g, P, r);
+  else if (c === 'leviathan') spineBack(g, P, r);
   return !!c;
 }
 // Behind everything, at rest, when nothing swings them (portraits, films without o.tail): the long parts.
@@ -426,6 +464,9 @@ export function behind(g, P, r, t, live) {
   if (on('top') === 'berserker') peltLive(g, P, r, null);
   if (on('top') === 'raider') cloakLive(g, P, r, null);
   if (on('back') === 'raider') lanceLive(g, P, r, null);
+  if (on('back') === 'machine') armLive(g, P, r, null);
+  if (on('top') === 'leviathan') finLive(g, P, r, null);
+  if (on('back') === 'leviathan') tentacleLive(g, P, r, null);
 }
 // Live, behind the stamped body: called from sniper.js `under` with TAIL_AT set. head: [x, y, tilt] where the head goes.
 export function under(g, P, r, at, head) {
@@ -443,6 +484,9 @@ export function under(g, P, r, at, head) {
     if (on('top') === 'berserker') peltLive(g, P, r, at);
     if (on('top') === 'raider') cloakLive(g, P, r, at);
     if (on('back') === 'raider') lanceLive(g, P, r, at);
+    if (on('back') === 'machine') armLive(g, P, r, at);
+    if (on('top') === 'leviathan') finLive(g, P, r, at);
+    if (on('back') === 'leviathan') tentacleLive(g, P, r, at);
   } finally {
     A = null;
   }
@@ -3306,4 +3350,1214 @@ function lanceLive(g, P, r) {
       if (full) fillP(h, '#141418', () => h.arc(c[0] + 0.4 * u, c[1] - 0.2 * u, 0.8 * u, 0, TAU));
     });
   }, 40, 5);
+}
+
+// ==================================================================================================================================
+// THE MACHINE. What the foundry sends when it stops sending men: a gunmetal helm with a brow plate over the eyes and one red sensor
+// line, a vented steel jaw, a cuirass round a red reactor core, servo greaves on pistons, and a rig on his back whose servo arm rides up
+// over his head like a sting, its claw open. Gunmetal and black, the gold only as hazard marks, and one colour of light: red.
+// References: industrial exoskeletons and EOD suits (segmented plates over a black flex suit, hydraulic rams at knee and elbow), welding
+// and foundry robots (the jointed arm, the three-finger gripper), radio masts (the whip antenna). Original: no face visor over the eyes.
+// ==================================================================================================================================
+const STEEL = { plate: '#5b616c', plateD: '#3c414a', plateL: 'rgba(226,234,248,.6)', dark: '#2a2e35', suit: '#202227', suitD: '#16171b', rib: 'rgba(0,0,0,.5)', ribL: 'rgba(170,182,204,.22)', seam: 'rgba(0,0,0,.55)', bolt: '#9aa1ad', gold: '#d4a548', goldD: '#8a6a2e', rod: '#c9ced8', cable: '#2a2c31' };
+const RED = { core: '#ff4a32', hot: '#ffd9c8', deep: '#9e1a12', halo: 'rgba(255,70,46,' };
+// A red light: a soft halo, then the hot line or dot. Full set: brighter.
+function redGlow(g, f, w, s, full) {
+  const k = full ? 1.35 : 1;
+  strokeP(g, RED.halo + (0.16 * k).toFixed(2) + ')', w * 3.2, f);
+  strokeP(g, RED.halo + (0.3 * k).toFixed(2) + ')', w * 1.9, f);
+  strokeP(g, RED.core, w, f);
+  strokeP(g, RED.hot, w * 0.4, f);
+  void s;
+}
+function redDot(g, x, y, r, full) {
+  const k = full ? 1.5 : 1;
+  fillP(g, RED.halo + (0.18 * k).toFixed(2) + ')', () => g.arc(x, y, r * 2.6 * k, 0, TAU));
+  fillP(g, RED.halo + '.38)', () => g.arc(x, y, r * 1.6, 0, TAU));
+  fillP(g, RED.core, () => g.arc(x, y, r, 0, TAU));
+  fillP(g, RED.hot, () => g.arc(x - r * 0.2, y - r * 0.2, r * 0.45, 0, TAU));
+}
+// A hex bolt.
+const bolt = (g, x, y, r) => inked(g, STEEL.bolt, () => {
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU + 0.3;
+    if (k) g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    else g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  g.closePath();
+}, 0.35);
+// Gold hazard chevrons inside whatever clip is set, running along x.
+function hazard(g, x0, x1, y0, y1, w) {
+  for (let x = x0 - (y1 - y0); x < x1; x += w * 2) fillP(g, STEEL.gold, () => {
+    g.moveTo(x, y1);
+    g.lineTo(x + w, y1);
+    g.lineTo(x + w + (y1 - y0), y0);
+    g.lineTo(x + (y1 - y0), y0);
+    g.closePath();
+  });
+}
+
+// The Dead Signal Helm: angular gunmetal plates over the head and the back of the neck, a heavy brow plate jutting over the eyes, an
+// audio pod at the temple, one red sensor line along the side, two heat fins swept back.
+function signalHelm(g, rx, ry, s) {
+  const full = fullSet() === 'machine';
+  // The far fin and the antenna, behind.
+  inked(g, STEEL.plateD, () => {
+    g.moveTo(-rx * 0.1, -ry * 1.02);
+    g.lineTo(-rx * 1.12, -ry * 1.56);
+    g.lineTo(-rx * 0.86, -ry * 0.98);
+    g.closePath();
+  }, 1.1);
+  // The neck guard: overlapping plates down the back of the neck.
+  for (let k = 2; k >= 0; k--) {
+    const y = ry * (0.28 + k * 0.28);
+    inked(g, k % 2 ? STEEL.plateD : STEEL.plate, () => {
+      g.moveTo(-rx * 0.5, y - ry * 0.1);
+      g.lineTo(-rx * 1.14, y - ry * 0.16);
+      g.lineTo(-rx * (1.08 - k * 0.06), y + ry * 0.24);
+      g.lineTo(-rx * 0.44, y + ry * 0.2);
+      g.closePath();
+    }, 1.1);
+    strokeP(g, STEEL.plateL, 0.5 * s, () => {
+      g.moveTo(-rx * 0.52, y - ry * 0.08);
+      g.lineTo(-rx * 1.1, y - ry * 0.14);
+    });
+  }
+  // The shell: faceted, a crest down the middle.
+  const shell = () => {
+    g.moveTo(-rx * 1.16, ry * 0.18);
+    g.lineTo(-rx * 1.12, -ry * 0.62);
+    g.lineTo(-rx * 0.6, -ry * 1.12);
+    g.lineTo(rx * 0.3, -ry * 1.2);
+    g.lineTo(rx * 0.96, -ry * 0.8);
+    g.lineTo(rx * 1.18, -ry * 0.16);
+    g.lineTo(rx * 1.1, ry * 0.02);
+    g.lineTo(-rx * 0.36, ry * 0.06);
+    g.lineTo(-rx * 0.72, ry * 0.3);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, shell, 1.8);
+  clipTo(g, shell, () => {
+    // Facets: the back face in shade, the top lit, a panel seam, the crest.
+    fillP(g, 'rgba(0,0,0,.32)', () => {
+      g.moveTo(-rx * 1.3, ry * 0.3);
+      g.lineTo(-rx * 1.3, -ry * 0.7);
+      g.lineTo(-rx * 0.6, -ry * 1.3);
+      g.lineTo(-rx * 0.5, -ry * 0.6);
+      g.lineTo(-rx * 0.62, ry * 0.3);
+      g.closePath();
+    });
+    fillP(g, 'rgba(255,255,255,.07)', () => {
+      g.moveTo(-rx * 0.5, -ry * 1.2);
+      g.lineTo(rx * 0.3, -ry * 1.24);
+      g.lineTo(rx * 0.9, -ry * 0.76);
+      g.lineTo(rx * 0.2, -ry * 0.7);
+      g.closePath();
+    });
+    strokeP(g, STEEL.seam, 0.7 * s, () => {
+      g.moveTo(-rx * 0.5, -ry * 0.62);
+      g.lineTo(-rx * 0.6, -ry * 1.2);
+      g.moveTo(-rx * 0.5, -ry * 0.62);
+      g.lineTo(rx * 0.24, -ry * 0.68);
+      g.lineTo(rx * 0.96, -ry * 0.78);
+    });
+    strokeP(g, STEEL.plateL, 0.6 * s, () => {
+      g.moveTo(-rx * 0.4, -ry * 1.08);
+      g.lineTo(rx * 0.28, -ry * 1.12);
+      g.lineTo(rx * 0.86, -ry * 0.76);
+    });
+    // Wear: bright scratches where the plates take knocks, and louvers at the back of the skull.
+    strokeP(g, 'rgba(225,232,245,.32)', 0.45 * s, () => {
+      for (const [x, y, dx, dy] of [[0.5, -0.86, 0.22, 0.06], [0.62, -0.8, 0.12, 0.08], [-0.2, -0.24, 0.26, -0.04], [0.86, -0.28, 0.14, 0.1]]) {
+        g.moveTo(rx * x, ry * y);
+        g.lineTo(rx * (x + dx), ry * (y + dy));
+      }
+    });
+    for (let k = 0; k < 4; k++) fillP(g, STEEL.suitD, () => g.roundRect(-rx * 1.02 + k * rx * 0.13, -ry * 0.92 + k * ry * 0.05, rx * 0.07, ry * 0.42, rx * 0.03));
+    // The sensor line: a slot cut along the side, lit red from inside.
+    fillP(g, STEEL.suitD, () => g.roundRect(rx * 0.0, -ry * 0.5, rx * 1.1, ry * 0.15, ry * 0.07));
+  });
+  redGlow(g, () => {
+    g.moveTo(rx * 0.06, -ry * 0.43);
+    g.lineTo(rx * 1.06, -ry * 0.43);
+  }, 1.05 * s, s, full);
+  // The near fin: a heat sink swept back off the crown, ribbed.
+  const fin = () => {
+    g.moveTo(rx * 0.1, -ry * 1.12);
+    g.lineTo(-rx * 1.04, -ry * 1.76);
+    g.lineTo(-rx * 0.66, -ry * 1.0);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, fin, 1.2);
+  clipTo(g, fin, () => {
+    for (let k = 0; k < 4; k++) strokeP(g, STEEL.seam, 0.5 * s, () => {
+      g.moveTo(-rx * (0.2 + k * 0.2), -ry * (1.04 + k * 0.1));
+      g.lineTo(-rx * (0.24 + k * 0.2), -ry * (1.2 + k * 0.12));
+    });
+  });
+  strokeP(g, STEEL.plateL, 0.5 * s, () => {
+    g.moveTo(rx * 0.02, -ry * 1.13);
+    g.lineTo(-rx * 0.98, -ry * 1.72);
+  });
+  // The audio pod at the temple: a round housing, its grille, a red pin.
+  inked(g, STEEL.dark, () => g.ellipse(-rx * 0.62, -ry * 0.12, rx * 0.34, ry * 0.36, 0, 0, TAU), 1.2);
+  inked(g, STEEL.plateD, () => g.ellipse(-rx * 0.62, -ry * 0.12, rx * 0.22, ry * 0.24, 0, 0, TAU), 0.7);
+  for (let k = -1; k <= 1; k++) strokeP(g, INK, 0.6 * s, () => {
+    g.moveTo(-rx * 0.74, -ry * (0.12 + k * 0.1));
+    g.lineTo(-rx * 0.5, -ry * (0.12 + k * 0.1));
+  });
+  // The brow plate: heavy, jutting past the face and angled down, so the eyes sit under it.
+  const brow = () => {
+    g.moveTo(-rx * 0.38, ry * 0.02);
+    g.lineTo(rx * 1.12, -ry * 0.12);
+    g.lineTo(rx * 1.36, ry * 0.08);
+    g.lineTo(rx * 1.14, ry * 0.24);
+    g.lineTo(-rx * 0.22, ry * 0.22);
+    g.closePath();
+  };
+  inked(g, STEEL.plateD, brow, 1.4);
+  clipTo(g, brow, () => fillP(g, 'rgba(255,255,255,.1)', () => g.rect(-rx * 0.4, -ry * 0.2, rx * 1.8, ry * 0.2)));
+  strokeP(g, STEEL.plateL, 0.7 * s, () => {
+    g.moveTo(-rx * 0.3, ry * 0.04);
+    g.lineTo(rx * 1.12, -ry * 0.09);
+    g.lineTo(rx * 1.32, ry * 0.08);
+  });
+  bolt(g, rx * 0.16, ry * 0.12, 0.75 * s);
+  bolt(g, rx * 0.84, ry * 0.07, 0.75 * s);
+}
+// The Vent Jaw: a steel jaw from under the eyes to under the chin, three slits at the front lit red, a hose from the cheek back to
+// the neck.
+function ventJaw(g, rx, ry, s) {
+  const full = fullSet() === 'machine';
+  const jaw = () => {
+    g.moveTo(-rx * 0.56, ry * 0.62);
+    g.lineTo(rx * 0.2, ry * 0.58);
+    g.lineTo(rx * 1.16, ry * 0.56);
+    g.lineTo(rx * 1.24, ry * 0.92);
+    g.lineTo(rx * 1.02, ry * 1.26);
+    g.lineTo(rx * 0.2, ry * 1.36);
+    g.lineTo(-rx * 0.44, ry * 1.2);
+    g.closePath();
+  };
+  // The hose, behind the jaw, down to the neck.
+  for (const [c, w] of [[INK, 3.2], [STEEL.cable, 2]]) strokeP(g, c, w * s, () => {
+    g.moveTo(-rx * 0.2, ry * 1.0);
+    g.quadraticCurveTo(-rx * 0.7, ry * 1.3, -rx * 0.8, ry * 1.6);
+  });
+  for (let k = 0; k < 4; k++) strokeP(g, STEEL.ribL, 0.5 * s, () => {
+    const t = k / 4;
+    const x = lerp(-rx * 0.3, -rx * 0.78, t);
+    const y = lerp(ry * 1.06, ry * 1.52, t);
+    g.moveTo(x - 1 * s, y - 0.6 * s);
+    g.lineTo(x + 1 * s, y + 0.6 * s);
+  });
+  inked(g, STEEL.plate, jaw, 1.5);
+  clipTo(g, jaw, () => {
+    fillP(g, 'rgba(0,0,0,.3)', () => g.rect(-rx * 0.6, ry * 0.9, rx * 2, ry * 0.6));
+    fillP(g, 'rgba(0,0,0,.28)', () => g.rect(-rx * 0.6, ry * 0.5, rx * 0.5, ry));
+    strokeP(g, STEEL.seam, 0.6 * s, () => {
+      g.moveTo(rx * 0.3, ry * 0.58);
+      g.lineTo(rx * 0.22, ry * 1.36);
+    });
+    // The slits.
+    for (let k = 0; k < 3; k++) fillP(g, STEEL.suitD, () => g.roundRect(rx * 0.5, ry * (0.72 + k * 0.17), rx * 0.62, ry * 0.08, ry * 0.04));
+  });
+  for (let k = 0; k < 3; k++) redGlow(g, () => {
+    g.moveTo(rx * 0.56, ry * (0.76 + k * 0.17));
+    g.lineTo(rx * 1.06, ry * (0.76 + k * 0.17));
+  }, 0.55 * s, s, full);
+  strokeP(g, STEEL.plateL, 0.6 * s, () => {
+    g.moveTo(-rx * 0.5, ry * 0.63);
+    g.lineTo(rx * 1.14, ry * 0.58);
+  });
+  // The port where the hose goes in.
+  inked(g, STEEL.dark, () => g.ellipse(-rx * 0.16, ry * 0.98, rx * 0.17, ry * 0.17, 0, 0, TAU), 0.9);
+  bolt(g, -rx * 0.16, ry * 0.98, 0.55 * s);
+  bolt(g, rx * 0.36, ry * 1.18, 0.5 * s);
+  // A unit mark stencilled in gold on the cheek: four bars and a slash.
+  for (let k = 0; k < 4; k++) fillP(g, STEEL.gold, () => g.rect(rx * (0.02 + k * 0.07), ry * 0.72, rx * 0.035, ry * 0.2));
+  strokeP(g, STEEL.gold, 0.45 * s, () => {
+    g.moveTo(-rx * 0.02, ry * 0.9);
+    g.lineTo(rx * 0.28, ry * 0.72);
+  });
+}
+// The Reactor Cuirass: a black flex suit under gunmetal plates, a chest plate round a red reactor core, ribbed belly plates, a heavy
+// belt with cells, tasset plates at the hips; segmented forearms on hydraulic rams; on the near shoulder a great plate marked in gold.
+function cuirassUnder(g, P) {
+  const B = O.bot;
+  // Tassets: two hinged plates over the hips, the back one in shade.
+  for (const [x0, col] of [[-B - 1.6, STEEL.plateD], [-B * 0.1, STEEL.plate]]) {
+    const t = () => {
+      g.moveTo(x0, -2.6);
+      g.lineTo(x0 + B * 1.05, -2.6);
+      g.lineTo(x0 + B * 1.12, 5.2);
+      g.lineTo(x0 + 0.6, 5.8);
+      g.closePath();
+    };
+    inked(g, col, t, 1.2);
+    strokeP(g, STEEL.plateL, 0.45, () => {
+      g.moveTo(x0 + 0.4, -1.8);
+      g.lineTo(x0 + B * 1.02, -1.8);
+    });
+    strokeP(g, STEEL.seam, 0.5, () => {
+      g.moveTo(x0 + 0.5, 1.8);
+      g.lineTo(x0 + B * 1.08, 1.6);
+    });
+  }
+  void P;
+}
+function cuirassIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'machine';
+  // The suit's ribbing down the side.
+  for (let k = 0; k < 6; k++) strokeP(g, STEEL.rib, 0.5, () => {
+    g.moveTo(-B - 1, -T + 2 + k * 2.2);
+    g.lineTo(-B * 0.2, -T + 2.4 + k * 2.2);
+  });
+  // The chest plate: from the collar to under the ribs, wrapping the front.
+  const chest = () => {
+    g.moveTo(-B * 0.5, -T - 0.5);
+    g.lineTo(O.top + 2, -T - 0.5);
+    g.lineTo(B + 2, -T * 0.42);
+    g.lineTo(B * 0.2, -T * 0.36);
+    g.lineTo(-B * 0.62, -T * 0.5);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, chest, 1.2);
+  clipTo(g, chest, () => {
+    fillP(g, 'rgba(0,0,0,.3)', () => g.rect(-B, -T - 1, B * 0.6, T));
+    strokeP(g, STEEL.plateL, 0.6, () => {
+      g.moveTo(-B * 0.3, -T + 0.2);
+      g.lineTo(O.top + 1.6, -T + 0.2);
+    });
+  });
+  // Belly plates: three ribbed bands over the suit.
+  for (let k = 0; k < 3; k++) {
+    const y = -T * 0.36 + k * 2.6;
+    inked(g, k % 2 ? STEEL.plateD : STEEL.plate, () => g.roundRect(-B * 0.3, y, B * 1.4, 2.1, 0.6), 0.9);
+    strokeP(g, STEEL.plateL, 0.35, () => {
+      g.moveTo(-B * 0.2, y + 0.4);
+      g.lineTo(B * 1.0, y + 0.4);
+    });
+  }
+  // Between the belly plates the core's heat shows: two red seams.
+  for (let k = 1; k < 3; k++) redGlow(g, () => {
+    g.moveTo(B * 0.1, -T * 0.36 + k * 2.6 - 0.25);
+    g.lineTo(B * 0.95, -T * 0.36 + k * 2.6 - 0.25);
+  }, 0.35, 1, full);
+  // The reactor core: a hex housing, a ring, the red light.
+  const cx = B * 0.36;
+  const cy = -T * 0.68;
+  inked(g, STEEL.dark, () => {
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * TAU + PI / 6;
+      if (k) g.lineTo(cx + Math.cos(a) * 3.1, cy + Math.sin(a) * 3.1);
+      else g.moveTo(cx + Math.cos(a) * 3.1, cy + Math.sin(a) * 3.1);
+    }
+    g.closePath();
+  }, 0.8);
+  fillP(g, RED.deep, () => g.arc(cx, cy, 2.1, 0, TAU));
+  redDot(g, cx, cy, 1.35, full);
+  strokeP(g, 'rgba(0,0,0,.6)', 0.4, () => {
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * TAU;
+      g.moveTo(cx + Math.cos(a) * 1.0, cy + Math.sin(a) * 1.0);
+      g.lineTo(cx + Math.cos(a) * 2.1, cy + Math.sin(a) * 2.1);
+    }
+  });
+  bolt(g, -B * 0.2, -T + 1.6, 0.45);
+  bolt(g, O.top + 0.6, -T * 0.5, 0.45);
+  void P;
+}
+function cuirassFront(g, P) {
+  const B = O.bot;
+  // The belt: heavy webbing, a gold-edged buckle plate, two power cells.
+  inked(g, STEEL.suitD, () => g.roundRect(-B - 0.8, -3.8, B * 2 + 1.8, 3.2, 0.5), 1.1);
+  inked(g, STEEL.plateD, () => g.roundRect(B * 0.3, -4.6, 4, 4.8, 0.6), 0.8);
+  strokeP(g, STEEL.gold, 0.5, () => g.roundRect(B * 0.3 + 0.5, -4.1, 3, 3.8, 0.4));
+  // The buckle is a cell off the reactor: its light through a round port.
+  fillP(g, RED.deep, () => g.arc(B * 0.3 + 2, -2.2, 1.1, 0, TAU));
+  redDot(g, B * 0.3 + 2, -2.2, 0.7, fullSet() === 'machine');
+  for (const x of [-B * 0.5, -B * 0.05]) {
+    inked(g, STEEL.dark, () => g.roundRect(x, -5, 2.2, 4.4, 0.5), 0.7);
+    fillP(g, RED.core, () => g.rect(x + 0.6, -4.4, 1, 0.6));
+  }
+  void P;
+}
+// The servo arm's upper and lower bones in a sleeve: black flex suit, a ram along the outside, segmented plate on the forearm.
+function cuirassSleeve(g, S, Ar, near) {
+  const c = near ? STEEL.suit : STEEL.suitD;
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  // Ribbing on the upper arm.
+  along(g, S, Ar.j, (l) => {
+    for (let k = 1; k < 4; k++) strokeP(g, STEEL.rib, 0.5, () => {
+      g.moveTo(l * k * 0.22 + 1, -2.3);
+      g.lineTo(l * k * 0.22 + 1, 2.3);
+    });
+  });
+  // The forearm: two plates, the near one lit along its top.
+  along(g, Ar.j, Ar.e, (l) => {
+    const col = near ? STEEL.plate : STEEL.plateD;
+    inked(g, col, () => g.roundRect(l * 0.12, -3.1, l * 0.42, 6.2, 1), 0.9);
+    inked(g, col, () => g.roundRect(l * 0.5, -2.9, l * 0.36, 5.8, 1), 0.9);
+    if (near) {
+      strokeP(g, STEEL.plateL, 0.45, () => {
+        g.moveTo(l * 0.16, -2.4);
+        g.lineTo(l * 0.82, -2.2);
+      });
+      fillP(g, STEEL.gold, () => g.rect(l * 0.58, 0.8, l * 0.2, 0.9));
+    }
+  });
+  // The ram: a cylinder on the upper arm, its rod into the forearm.
+  const a = mid(S, Ar.j, 0.28);
+  const b = mid(Ar.j, Ar.e, 0.5);
+  const m = mid(a, b, 0.5);
+  for (const [col, lw] of [[INK, 2.2], [near ? STEEL.rod : '#8e939c', 1]]) strokeP(g, col, lw, () => {
+    g.moveTo(m[0], m[1]);
+    g.lineTo(b[0], b[1]);
+  });
+  for (const [col, lw] of [[INK, 3], [near ? STEEL.plateD : STEEL.dark, 1.8]]) strokeP(g, col, lw, () => {
+    g.moveTo(a[0], a[1]);
+    g.lineTo(m[0], m[1]);
+  });
+  // The elbow joint.
+  inked(g, near ? STEEL.plateD : STEEL.dark, () => g.arc(Ar.j[0], Ar.j[1], 2.3, 0, TAU), 0.8);
+  fillP(g, STEEL.bolt, () => g.arc(Ar.j[0], Ar.j[1], 0.7, 0, TAU));
+  if (near) pauldron(g, S, Ar);
+}
+// The great shoulder plate on the near side: three lames, the top one marked with gold hazard stripes and a red running light.
+function pauldron(g, S, Ar) {
+  const full = fullSet() === 'machine';
+  g.save();
+  // Down the upper arm a little and turned with it, so the jaw never hides it.
+  const q = mid(S, Ar.j, 0.18);
+  g.translate(q[0], q[1]);
+  g.rotate(angOf(S, Ar.j) - PI / 2);
+  g.scale(1.15, 1.15);
+  for (let k = 2; k >= 0; k--) {
+    const lame = () => {
+      g.moveTo(-4.6 + k * 0.4, -1.6 + k * 2.2);
+      g.lineTo(4.8 - k * 0.3, -2 + k * 2.2);
+      g.lineTo(5.4 - k * 0.4, 1.4 + k * 2.2);
+      g.lineTo(-4.2 + k * 0.5, 2 + k * 2.2);
+      g.closePath();
+    };
+    inked(g, k ? STEEL.plateD : STEEL.plate, lame, 1);
+  }
+  const top = () => {
+    g.moveTo(-5.4, 0.4);
+    g.lineTo(-3.4, -4.2);
+    g.lineTo(4.4, -4.6);
+    g.lineTo(6.2, -0.4);
+    g.lineTo(5.4, 1.4);
+    g.lineTo(-4.6, 2);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, top, 1.2);
+  clipTo(g, top, () => {
+    hazard(g, -6, 7, -4.6, -2.6, 1.1);
+    fillP(g, 'rgba(0,0,0,.25)', () => g.rect(-6, 0.2, 13, 3));
+  });
+  strokeP(g, STEEL.plateL, 0.55, () => {
+    g.moveTo(-3.2, -4.0);
+    g.lineTo(4.3, -4.4);
+  });
+  redDot(g, 4.2, 0.2, 0.5, full);
+  bolt(g, -3.2, 0.4, 0.5);
+  g.restore();
+}
+// Armoured knuckles over each hand.
+function machineHand(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? STEEL.plateD : STEEL.dark, () => g.roundRect(l - 3.4, -2.8, 3.4, 5.6, 0.8), 0.8);
+    if (near) strokeP(g, STEEL.plateL, 0.4, () => {
+      g.moveTo(l - 3, -2.2);
+      g.lineTo(l - 0.6, -2.2);
+    });
+  });
+}
+// The Servo Greaves: the flex suit's thigh with a plate on it, a knee cap with a red light, a shin greave, a ram down the back of the
+// calf, mag boots with a thick sole.
+function greaveLeg(g, hip, L, ang, near) {
+  const full = fullSet() === 'machine';
+  const c = near ? STEEL.suit : STEEL.suitD;
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  const pl = near ? STEEL.plate : STEEL.plateD;
+  // The thigh plate.
+  along(g, hip, L.j, (l) => {
+    inked(g, pl, () => g.roundRect(l * 0.16, 0.2, l * 0.6, 3.2, 0.8), 0.8);
+    for (let k = 0; k < 3; k++) strokeP(g, STEEL.rib, 0.45, () => {
+      g.moveTo(l * (0.2 + k * 0.18), -2.6);
+      g.lineTo(l * (0.2 + k * 0.18), 0);
+    });
+  });
+  // The shin: the greave on the front, the ram behind.
+  along(g, L.j, L.e, (l) => {
+    for (const [col, lw] of [[INK, 2], [near ? STEEL.rod : '#8e939c', 0.9]]) strokeP(g, col, lw, () => {
+      g.moveTo(l * 0.1, -2.8);
+      g.lineTo(l * 0.9, -2.6);
+    });
+    inked(g, near ? STEEL.plateD : STEEL.dark, () => g.roundRect(l * 0.08, -3.6, l * 0.36, 1.8, 0.4), 0.6);
+    const gr = () => {
+      g.moveTo(l * 0.12, -0.6);
+      g.lineTo(l * 0.92, -0.2);
+      g.lineTo(l * 0.92, 3.4);
+      g.lineTo(l * 0.1, 3.8);
+      g.closePath();
+    };
+    inked(g, pl, gr, 0.9);
+    if (near) {
+      strokeP(g, STEEL.plateL, 0.45, () => {
+        g.moveTo(l * 0.18, 3.1);
+        g.lineTo(l * 0.88, 2.9);
+      });
+      strokeP(g, STEEL.seam, 0.45, () => {
+        g.moveTo(l * 0.5, -0.4);
+        g.lineTo(l * 0.5, 3.6);
+      });
+    }
+  });
+  // The knee cap.
+  inked(g, pl, () => g.arc(L.j[0], L.j[1], 2.6, 0, TAU), 0.9);
+  if (near) redDot(g, L.j[0] + 0.4, L.j[1] - 0.2, 0.6, full);
+  else fillP(g, RED.deep, () => g.arc(L.j[0], L.j[1], 0.5, 0, TAU));
+  magBoot(g, L.e, ang, near);
+}
+function magBoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  const col = near ? STEEL.plateD : STEEL.dark;
+  inked(g, col, () => {
+    g.moveTo(-Lb * 0.38, -h * 0.74);
+    g.lineTo(Lb * 0.22, -h * 0.74);
+    g.lineTo(Lb * 0.34, -h * 0.2);
+    g.lineTo(Lb * 0.86, -h * 0.08);
+    g.lineTo(Lb * 0.96, h * 0.3);
+    g.lineTo(-Lb * 0.42, h * 0.3);
+    g.closePath();
+  }, 1.4);
+  // The thick sole, ribbed, and the toe cap.
+  inked(g, STEEL.suitD, () => g.roundRect(-Lb * 0.46, h * 0.22, Lb * 1.46, h * 0.36, 0.6), 1);
+  if (near) {
+    for (let k = 0; k < 5; k++) strokeP(g, STEEL.ribL, 0.4, () => {
+      g.moveTo(-Lb * 0.36 + k * Lb * 0.28, h * 0.28);
+      g.lineTo(-Lb * 0.36 + k * Lb * 0.28, h * 0.52);
+    });
+    strokeP(g, STEEL.plateL, 0.5, () => {
+      g.moveTo(Lb * 0.36, -h * 0.16);
+      g.lineTo(Lb * 0.84, -h * 0.04);
+    });
+    // The ankle actuator.
+    inked(g, STEEL.plate, () => g.arc(-Lb * 0.08, -h * 0.42, h * 0.26, 0, TAU), 0.7);
+    fillP(g, STEEL.bolt, () => g.arc(-Lb * 0.08, -h * 0.42, h * 0.09, 0, TAU));
+  }
+  g.restore();
+}
+// The Grasp Rig: a reactor pack between the shoulders with two exhaust stacks over them, coolant fins, a gold hazard band; its servo arm
+// (raLive) rides up out of the pack, over his head, and holds its claw open above his brow.
+function rigBack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'machine';
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  // The stacks, behind the pack, up past the shoulders.
+  for (const [x, h, col] of [[-B - 1.2, 9, STEEL.plateD], [-B - 4.6, 7, STEEL.dark]]) {
+    inked(g, col, () => g.roundRect(x, -T - h, 2.8, h + 4, 0.6), 1);
+    inked(g, STEEL.suitD, () => g.ellipse(x + 1.4, -T - h, 1.6, 0.7, 0, 0, TAU), 0.6);
+    fillP(g, RED.halo + (full ? '.6)' : '.4)'), () => g.ellipse(x + 1.4, -T - h, 1.0, 0.4, 0, 0, TAU));
+    for (let k = 1; k < 3; k++) strokeP(g, STEEL.seam, 0.4, () => {
+      g.moveTo(x, -T - h + k * 2.6);
+      g.lineTo(x + 2.8, -T - h + k * 2.6);
+    });
+  }
+  // The pack.
+  const box = () => {
+    g.moveTo(-B - 0.4, -T - 1.4);
+    g.lineTo(-B - 7.4, -T + 0.2);
+    g.lineTo(-B - 8.2, -T * 0.34);
+    g.lineTo(-B - 1.2, -T * 0.24);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, box, 1.4);
+  clipTo(g, box, () => {
+    fillP(g, 'rgba(0,0,0,.34)', () => g.rect(-B - 9, -T, 4, T));
+    // Coolant fins.
+    for (let k = 0; k < 4; k++) strokeP(g, STEEL.seam, 0.6, () => {
+      g.moveTo(-B - 7.8, -T * 0.86 + k * 1.8);
+      g.lineTo(-B - 4.2, -T * 0.88 + k * 1.8);
+    });
+    hazard(g, -B - 9, -B, -T * 0.4, -T * 0.28, 0.9);
+  });
+  strokeP(g, STEEL.plateL, 0.55, () => {
+    g.moveTo(-B - 1, -T - 1);
+    g.lineTo(-B - 7, -T + 0.4);
+  });
+  // The arm's root on the pack's top: a turret.
+  inked(g, STEEL.dark, () => g.ellipse(-B - 3.6, -T - 0.6, 2.6, 1.6, 0, 0, TAU), 1);
+  g.restore();
+  // The harness straps over the chest.
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  corded(g, STEEL.suitD, 1.2, () => {
+    g.moveTo(-B - 1, -T * 0.3);
+    g.lineTo(O.top + 0.6, -T - 0.2);
+  });
+  g.restore();
+}
+// The servo arm: three segments from the turret, up behind his head, over it, the claw open and pointing down past his brow. Drawn in his
+// own frame (rebuilt from three points mapped to the spring's frame, so it faces where he faces), on a stiff spring: it sways back as he
+// runs and settles when he stops.
+// Points in the body frame mapped wherever the spring draws: the anchor, one unit forward, one unit down. paint gets them back and draws
+// in the body frame (x forward, y down) at the anchor; `sway` is how far the spring leans from straight down, in that frame.
+function rigid(g, key, p0, heavy, paint, kk, dd) {
+  hungMany(g, key, [p0, [p0[0] + 1, p0[1]], [p0[0], p0[1] + 1]], heavy, (h, ks, a, st) => {
+    const fx = [ks[1][0] - ks[0][0], ks[1][1] - ks[0][1]];
+    const dy = [ks[2][0] - ks[0][0], ks[2][1] - ks[0][1]];
+    const det = fx[0] * dy[1] - fx[1] * dy[0];
+    let sw = a - Math.atan2(dy[1], dy[0]);
+    sw = Math.atan2(Math.sin(sw), Math.cos(sw)) * Math.sign(det || 1);
+    h.save();
+    h.translate(ks[0][0], ks[0][1]);
+    h.transform(fx[0], fx[1], dy[0], dy[1], 0, 0);
+    // A film's spring has a string id, so its phase can come back NaN: start it at 0.
+    paint(h, sw, Number.isFinite(st.ph) ? st : { ...st, ph: 0 });
+    h.restore();
+  }, kk, dd);
+}
+// Joints of the servo arm in the body frame from the turret: up and a little back, then forward over the crown, then the wrist down.
+const ARM = [[-0.22, 36], [-0.35, 25], [1.25, 8]];
+function armLive(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'machine';
+  rigid(g, 'servo', hipPt(P, r, -B - 3.6, -T - 0.8), 520, (h, sw, st) => {
+    h.rotate(P.lean);
+    // Back with the wind, never far; a slow idle hunt when he stands still.
+    const k = clamp(sw - 0.12, -0.6, 0.6) * 0.32 + Math.sin(st.ph * 0.5) * 0.025;
+    const pts = [[0, 0]];
+    let ang = -PI / 2 + ARM[0][0] - k;
+    let q = [0, 0];
+    for (let i = 0; i < ARM.length; i++) {
+      if (i) ang = ARM[i][0] + k * (1 + i * 0.6);
+      q = [q[0] + Math.cos(ang) * ARM[i][1], q[1] + Math.sin(ang) * ARM[i][1]];
+      pts.push(q);
+    }
+    const [p, j1, j2, j3] = pts;
+    const bone = (q0, q1, w, col) => {
+      for (const [c, lw] of [[INK, w + 1.6], [col, w]]) strokeP(h, c, lw, () => {
+        h.moveTo(q0[0], q0[1]);
+        h.lineTo(q1[0], q1[1]);
+      }, 'butt');
+    };
+    // The cable along the arm, slack under each joint.
+    const cable = () => {
+      h.moveTo(p[0] - 1.2, p[1]);
+      h.quadraticCurveTo(j1[0] - 5, lerp(p[1], j1[1], 0.5), j1[0] - 1.6, j1[1] + 1);
+      h.quadraticCurveTo(lerp(j1[0], j2[0], 0.5), lerp(j1[1], j2[1], 0.5) + 4, j2[0], j2[1] + 1.4);
+    };
+    strokeP(h, INK, 2.2, cable);
+    strokeP(h, STEEL.cable, 1.1, cable);
+    // Upper bone: a box girder, lit along its top, a gold band. Fore bone: a ram.
+    bone(p, j1, 4.4, STEEL.plateD);
+    along(h, p, j1, (l) => {
+      strokeP(h, STEEL.plateL, 0.5, () => {
+        h.moveTo(2, -1.2);
+        h.lineTo(l - 2, -1.2);
+      });
+      for (let x = 4; x < l - 3; x += 3.2) strokeP(h, STEEL.seam, 0.45, () => {
+        h.moveTo(x, -1.4);
+        h.lineTo(x + 1.6, 1.4);
+      });
+    });
+    // The ram from the root up to the fore bone, its rod bright.
+    const rA = mid(p, j1, 0.3);
+    const rB = mid(j1, j2, 0.32);
+    const rM = mid(rA, rB, 0.55);
+    bone(rA, rM, 2.2, STEEL.dark);
+    bone(rM, rB, 0.9, STEEL.rod);
+    bone(j1, j2, 3.6, STEEL.plate);
+    along(h, j1, j2, (l) => {
+      strokeP(h, STEEL.plateL, 0.5, () => {
+        h.moveTo(2, -1);
+        h.lineTo(l - 2, -1);
+      });
+      clipTo(h, () => h.rect(l * 0.36, -1.4, l * 0.2, 2.8), () => hazard(h, l * 0.3, l * 0.6, -1.4, 1.4, 0.7));
+      fillP(h, STEEL.rod, () => h.rect(l * 0.62, -0.5, l * 0.3, 1));
+    });
+    bone(j2, j3, 2.8, STEEL.plateD);
+    // The joints: hubs with a red pip on the elbow.
+    for (const [q, rr] of [[p, 3.2], [j1, 3], [j2, 2.6]]) {
+      inked(h, STEEL.dark, () => h.arc(q[0], q[1], rr, 0, TAU), 0.9);
+      fillP(h, STEEL.bolt, () => h.arc(q[0], q[1], rr * 0.32, 0, TAU));
+    }
+    // The claw: a palm and three hooked fingers spread, each tipped red.
+    h.save();
+    h.translate(j3[0], j3[1]);
+    h.rotate(angOf(j2, j3));
+    inked(h, STEEL.dark, () => h.roundRect(-1.6, -3.2, 5.2, 6.4, 1.2), 1);
+    strokeP(h, STEEL.plateL, 0.5, () => {
+      h.moveTo(-0.8, -2.6);
+      h.lineTo(3, -2.6);
+    });
+    const open = 0.15 + 0.1 * Math.sin(st.ph * 0.7);
+    for (const [fa, fl, curl] of [[-0.7 - open, 8.4, 1], [0.02, 9.4, 0.5], [0.74 + open, 7.8, -1]]) {
+      const b0 = [3.2, Math.sin(fa) * 2.4];
+      const b1 = [b0[0] + Math.cos(fa) * fl * 0.55, b0[1] + Math.sin(fa) * fl * 0.55];
+      const ca = fa + curl * 0.95;
+      const b2 = [b1[0] + Math.cos(ca) * fl * 0.5, b1[1] + Math.sin(ca) * fl * 0.5];
+      for (const [c, lw] of [[INK, 3.4], [STEEL.plate, 1.8]]) strokeP(h, c, lw, () => {
+        h.moveTo(b0[0], b0[1]);
+        h.lineTo(b1[0], b1[1]);
+        h.lineTo(b2[0], b2[1]);
+      });
+      fillP(h, STEEL.bolt, () => h.arc(b1[0], b1[1], 0.7, 0, TAU));
+      redDot(h, b2[0], b2[1], 0.65, full);
+    }
+    h.restore();
+  }, 70, 9);
+}
+
+// ==================================================================================================================================
+// THE LEVIATHAN. What the deep sends up: a hood of black fish-hide with a crest of spines and a lure on a jointed rod hanging its cold light
+// over his brow, a maw of needle teeth closed round his face, barnacled hide with a line of lights down the flank, talons webbed like a
+// fin's, and three tentacles that drift behind him as if he were still under water. Black-green and bone, one cold light: sea-glass green.
+// References: deep-sea anglerfish (the lure on its rod, needle teeth that fold inward, the frosted eye, the glowing caruncles and filaments),
+// gulper and viperfish jaws, barnacle crust on whale hide, the lateral line of a fish. Original: no squid face, no named sea god.
+// ==================================================================================================================================
+const ABYSS = { hide: '#25363b', hideD: '#172327', hideL: 'rgba(150,215,205,.24)', scale: 'rgba(0,0,0,.34)', belly: '#5d6b63', bellyD: '#434f49', tooth: '#ece5cf', toothD: '#9f957d', gum: '#3e1519', web: '#1b2a2e', webL: 'rgba(140,200,190,.28)', spine: '#cfc6ad', spineD: '#7f7762', barn: '#b7b2a1', barnD: '#77736a', kelp: '#3a4628', kelpL: 'rgba(190,200,140,.3)', gold: '#d4a548', goldD: '#8a6a2e' };
+const LUME = { core: '#e9ffd2', light: '#9ff5d8', halo: 'rgba(120,255,214,' };
+// A cold light: halo, then the bead.
+function lume(g, x, y, r, full, k = 1) {
+  const b = full ? 1.45 : 1;
+  fillP(g, LUME.halo + (0.14 * b * k).toFixed(2) + ')', () => g.arc(x, y, r * 3 * b, 0, TAU));
+  fillP(g, LUME.halo + (0.32 * k).toFixed(2) + ')', () => g.arc(x, y, r * 1.7, 0, TAU));
+  fillP(g, LUME.light, () => g.arc(x, y, r, 0, TAU));
+  fillP(g, LUME.core, () => g.arc(x - r * 0.25, y - r * 0.25, r * 0.45, 0, TAU));
+}
+// Scales inside the current clip: rows of small arcs.
+function scales(g, x0, y0, x1, y1, d, col, w) {
+  for (let y = y0, row = 0; y < y1; y += d * 0.62, row++) strokeP(g, col, w, () => {
+    for (let x = x0 + (row % 2) * d * 0.5; x < x1; x += d) {
+      g.moveTo(x - d * 0.5, y);
+      g.quadraticCurveTo(x, y + d * 0.55, x + d * 0.5, y);
+    }
+  });
+}
+// A barnacle: a cone of plates with a dark slit on top.
+function barnacle(g, x, y, r, lw = 0.6) {
+  inked(g, ABYSS.barn, () => {
+    g.moveTo(x - r, y + r * 0.5);
+    g.lineTo(x - r * 0.55, y - r * 0.5);
+    g.lineTo(x + r * 0.55, y - r * 0.5);
+    g.lineTo(x + r, y + r * 0.5);
+    g.closePath();
+  }, lw);
+  fillP(g, ABYSS.barnD, () => g.ellipse(x, y - r * 0.45, r * 0.42, r * 0.16, 0, 0, TAU));
+  strokeP(g, 'rgba(0,0,0,.35)', lw * 0.6, () => {
+    g.moveTo(x - r * 0.2, y - r * 0.3);
+    g.lineTo(x - r * 0.35, y + r * 0.45);
+    g.moveTo(x + r * 0.25, y - r * 0.3);
+    g.lineTo(x + r * 0.4, y + r * 0.45);
+  });
+}
+// A spine: a tapered bone from p along angle a, bent by `bend`, its tip pale.
+function spineAt(g, p, a, len, w, bend, lw = 1) {
+  const q = [p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len];
+  const c = [lerp(p[0], q[0], 0.5) + Math.cos(a + PI / 2) * len * bend, lerp(p[1], q[1], 0.5) + Math.sin(a + PI / 2) * len * bend];
+  const n = [Math.cos(a + PI / 2) * w, Math.sin(a + PI / 2) * w];
+  inked(g, ABYSS.spine, () => {
+    g.moveTo(p[0] + n[0], p[1] + n[1]);
+    g.quadraticCurveTo(c[0] + n[0] * 0.5, c[1] + n[1] * 0.5, q[0], q[1]);
+    g.quadraticCurveTo(c[0] - n[0] * 0.5, c[1] - n[1] * 0.5, p[0] - n[0], p[1] - n[1]);
+    g.closePath();
+  }, lw);
+  strokeP(g, ABYSS.spineD, w * 0.5, () => {
+    g.moveTo(p[0], p[1]);
+    g.quadraticCurveTo(lerp(p[0], c[0], 0.8), lerp(p[1], c[1], 0.8), lerp(p[0], q[0], 0.45), lerp(p[1], q[1], 0.45));
+  });
+  return { q, c };
+}
+
+// The Angler Hood: the head of a deep fish worn as a hood. A crest of spines down the crown with torn webbing between, a dead frosted eye
+// with a gold ring at the temple, gill slits behind it, a knobbed brow ridge whose fangs hang down in front of his face, and from the crown
+// the rod: jointed, arched forward, its lure glowing over his brow.
+function anglerHood(g, rx, ry, s) {
+  const full = fullSet() === 'leviathan';
+  // The crest: webbing first, then the spines over it.
+  const base = [[-rx * 0.98, -ry * 0.46], [-rx * 0.78, -ry * 0.86], [-rx * 0.38, -ry * 1.08], [rx * 0.06, -ry * 1.14], [rx * 0.46, -ry * 1.02]];
+  const tips = [];
+  base.forEach(([x, y], i) => {
+    const a = -PI / 2 - 0.95 + i * 0.12;
+    const len = ry * (0.62 + (i === 2 ? 0.34 : i === 1 || i === 3 ? 0.2 : 0.02));
+    tips.push([x + Math.cos(a) * len, y + Math.sin(a) * len]);
+  });
+  inked(g, ABYSS.web, () => {
+    g.moveTo(base[0][0], base[0][1]);
+    for (let i = 0; i < tips.length; i++) {
+      g.lineTo(tips[i][0], tips[i][1]);
+      if (i < tips.length - 1) {
+        // A tear between each pair of spines.
+        const m = mid(tips[i], tips[i + 1]);
+        const b = mid(base[i], base[i + 1]);
+        g.lineTo(lerp(m[0], b[0], 0.45 + (i % 2) * 0.15), lerp(m[1], b[1], 0.45 + (i % 2) * 0.15));
+      }
+    }
+    g.lineTo(base[base.length - 1][0], base[base.length - 1][1]);
+    g.closePath();
+  }, 1);
+  base.forEach((p, i) => {
+    const a = Math.atan2(tips[i][1] - p[1], tips[i][0] - p[0]);
+    spineAt(g, p, a, Math.hypot(tips[i][0] - p[0], tips[i][1] - p[1]) + ry * 0.08, 0.95 * s, -0.08, 0.8);
+  });
+  // The rod, behind the hood where it roots: three bone joints arched forward, a filament from the tip down to the lure.
+  const r0 = [rx * 0.28, -ry * 0.94];
+  const r1 = [rx * 0.86, -ry * 1.72];
+  const r2 = [rx * 1.62, -ry * 1.6];
+  const r3 = [rx * 1.86, -ry * 1.02];
+  for (const [c, w] of [[INK, 2.1], [ABYSS.spineD, 1.1]]) strokeP(g, c, w * s, () => {
+    g.moveTo(r0[0], r0[1]);
+    g.quadraticCurveTo(rx * 0.42, -ry * 1.5, r1[0], r1[1]);
+    g.quadraticCurveTo(rx * 1.3, -ry * 1.92, r2[0], r2[1]);
+    g.lineTo(r3[0], r3[1] - ry * 0.18);
+  });
+  strokeP(g, ABYSS.spine, 0.6 * s, () => {
+    g.moveTo(r0[0] + 0.4 * s, r0[1] - 0.4 * s);
+    g.quadraticCurveTo(rx * 0.44, -ry * 1.52, r1[0], r1[1] - 0.5 * s);
+    g.quadraticCurveTo(rx * 1.3, -ry * 1.96, r2[0], r2[1] - 0.4 * s);
+  });
+  for (const q of [r1, r2, [rx * 0.5, -ry * 1.46], [rx * 1.24, -ry * 1.84]]) inked(g, ABYSS.spine, () => g.arc(q[0], q[1], 0.85 * s, 0, TAU), 0.6);
+  // The shell: the fish's skull and cheeks over his head and the back of his neck.
+  const shell = () => {
+    g.moveTo(-rx * 1.14, ry * 0.62);
+    g.quadraticCurveTo(-rx * 1.26, -ry * 0.4, -rx * 0.78, -ry * 0.98);
+    g.quadraticCurveTo(-rx * 0.1, -ry * 1.34, rx * 0.66, -ry * 1.0);
+    g.quadraticCurveTo(rx * 1.12, -ry * 0.62, rx * 1.2, -ry * 0.06);
+    g.lineTo(rx * 0.3, ry * 0.02);
+    g.quadraticCurveTo(-rx * 0.42, ry * 0.0, -rx * 0.52, ry * 0.58);
+    g.closePath();
+  };
+  inked(g, ABYSS.hide, shell, 1.8);
+  clipTo(g, shell, () => {
+    scales(g, -rx * 1.3, -ry * 1.3, rx * 1.3, ry * 0.7, rx * 0.28, ABYSS.scale, 0.55 * s);
+    fillP(g, 'rgba(0,0,0,.36)', () => g.ellipse(-rx * 1.1, ry * 0.1, rx * 0.5, ry * 0.9, 0, 0, TAU));
+    fillP(g, 'rgba(160,230,215,.07)', () => g.ellipse(rx * 0.2, -ry * 0.9, rx * 0.7, ry * 0.22, -0.2, 0, TAU));
+    // Gill slits behind the eye.
+    for (let k = 0; k < 3; k++) {
+      const x = -rx * (0.62 + k * 0.17);
+      const gill = () => {
+        g.moveTo(x, -ry * 0.18);
+        g.quadraticCurveTo(x - rx * 0.12, ry * 0.12, x + rx * 0.02, ry * 0.44);
+      };
+      strokeP(g, INK, 1.3 * s, gill);
+      strokeP(g, 'rgba(120,30,36,.8)', 0.5 * s, gill);
+    }
+  });
+  strokeP(g, ABYSS.hideL, 0.7 * s, () => {
+    g.moveTo(-rx * 0.7, -ry * 0.98);
+    g.quadraticCurveTo(-rx * 0.1, -ry * 1.3, rx * 0.62, -ry * 0.98);
+  });
+  // Wet: hard little glints where the hide curves to the light.
+  for (const [x, y, w] of [[0.1, -1.06, 0.16], [0.7, -0.76, 0.1], [-0.62, -0.86, 0.08]]) fillP(g, 'rgba(235,255,250,.5)', () => g.ellipse(rx * x, ry * y, rx * w, ry * 0.035, -0.3, 0, TAU));
+  // The dead eye: frosted, ringed in gold.
+  inked(g, ABYSS.gold, () => g.arc(-rx * 0.26, -ry * 0.48, rx * 0.21, 0, TAU), 1);
+  fillP(g, '#c9d3cf', () => g.arc(-rx * 0.26, -ry * 0.48, rx * 0.15, 0, TAU));
+  fillP(g, 'rgba(90,110,110,.55)', () => g.arc(-rx * 0.24, -ry * 0.46, rx * 0.08, 0, TAU));
+  fillP(g, 'rgba(255,255,255,.8)', () => g.arc(-rx * 0.31, -ry * 0.54, rx * 0.04, 0, TAU));
+  // The brow ridge: knobbed bone over his eyes, a barnacle on it, and the upper fangs hanging from its front in front of his face.
+  const ridge = () => {
+    g.moveTo(rx * 0.0, -ry * 0.1);
+    g.quadraticCurveTo(rx * 0.6, -ry * 0.3, rx * 1.3, -ry * 0.14);
+    g.lineTo(rx * 1.24, ry * 0.12);
+    g.quadraticCurveTo(rx * 0.6, ry * 0.0, rx * 0.04, ry * 0.12);
+    g.closePath();
+  };
+  inked(g, ABYSS.hideD, ridge, 1.3);
+  for (const [x, y] of [[rx * 0.36, -ry * 0.12], [rx * 0.74, -ry * 0.16], [rx * 1.08, -ry * 0.1]]) fillP(g, ABYSS.hideL, () => g.ellipse(x, y, rx * 0.09, ry * 0.05, 0, 0, TAU));
+  barnacle(g, rx * 0.5, -ry * 0.26, rx * 0.11, 0.5);
+  for (const [x, len, tilt] of [[0.86, 0.36, -0.08], [1.0, 0.5, -0.12], [1.15, 0.4, -0.18]]) fang(g, rx * x, ry * 0.08, ry * len, tilt, 0.85 * s, 1);
+  // The lure: a filament down from the rod's tip to the bulb, three short feelers off it, the cold light.
+  strokeP(g, 'rgba(200,255,235,.55)', 0.5 * s, () => {
+    g.moveTo(r3[0], r3[1] - ry * 0.18);
+    g.lineTo(r3[0], r3[1]);
+  });
+  const e = [r3[0], r3[1] + ry * 0.12];
+  // Its glow: a soft falloff, wider and brighter on the full set.
+  const R = ry * (full ? 0.62 : 0.46);
+  const gl = g.createRadialGradient(e[0], e[1], 0, e[0], e[1], R);
+  gl.addColorStop(0, LUME.halo + (full ? '.42)' : '.3)'));
+  gl.addColorStop(0.45, LUME.halo + (full ? '.16)' : '.1)'));
+  gl.addColorStop(1, LUME.halo + '0)');
+  fillP(g, gl, () => g.arc(e[0], e[1], R, 0, TAU));
+  inked(g, '#2b4a44', () => g.ellipse(e[0], e[1], rx * 0.17, ry * 0.2, 0, 0, TAU), 0.9);
+  lume(g, e[0], e[1] + ry * 0.03, rx * 0.1, full, 1.2);
+  for (const da of [-0.5, 0, 0.5]) strokeP(g, 'rgba(160,255,225,.6)', 0.4 * s, () => {
+    g.moveTo(e[0], e[1] + ry * 0.18);
+    g.quadraticCurveTo(e[0] + da * rx * 0.2, e[1] + ry * 0.36, e[0] + da * rx * 0.34, e[1] + ry * 0.44);
+  });
+}
+// A needle fang from a base point: up (dir -1) or down (dir 1) by len, curved inward (back, -x) by tilt.
+function fang(g, x, y, len, tilt, w, dir) {
+  const tip = [x + len * tilt * 2, y + len * dir];
+  inked(g, ABYSS.tooth, () => {
+    g.moveTo(x - w, y);
+    g.quadraticCurveTo(x - w * 0.3 + len * tilt, y + len * dir * 0.6, tip[0], tip[1]);
+    g.quadraticCurveTo(x + w * 0.5 + len * tilt, y + len * dir * 0.5, x + w, y);
+    g.closePath();
+  }, 0.55);
+  strokeP(g, 'rgba(255,255,255,.55)', w * 0.35, () => {
+    g.moveTo(x - w * 0.3, y + len * dir * 0.1);
+    g.lineTo(lerp(x, tip[0], 0.6) - w * 0.2, lerp(y, tip[1], 0.6));
+  });
+}
+// The Needle Maw: the fish's lower jaw slung under his face, jutting past it, its needle teeth standing up in front of his mouth, barbels
+// trailing from the chin with cold lights at their ends.
+function needleMaw(g, rx, ry, s) {
+  const full = fullSet() === 'leviathan';
+  // Barbels first, behind the jaw.
+  for (const [x0, bx, by, k] of [[0.5, -0.1, 1.9, 1], [0.9, 0.35, 2.0, 0.8]]) {
+    const b = () => {
+      g.moveTo(rx * x0, ry * 1.2);
+      g.quadraticCurveTo(rx * (x0 - 0.2), ry * 1.7, rx * bx, ry * by);
+    };
+    strokeP(g, INK, 1.6 * s, b);
+    strokeP(g, ABYSS.hide, 0.7 * s, b);
+    lume(g, rx * bx, ry * by, 0.45 * s * k, full);
+  }
+  const jaw = () => {
+    g.moveTo(-rx * 0.62, ry * 0.56);
+    g.quadraticCurveTo(rx * 0.3, ry * 0.7, rx * 1.52, ry * 0.42);
+    g.lineTo(rx * 1.5, ry * 0.7);
+    g.lineTo(rx * 1.3, ry * 1.06);
+    g.lineTo(rx * 1.04, ry * 1.18);
+    g.lineTo(rx * 0.3, ry * 1.3);
+    g.quadraticCurveTo(-rx * 0.4, ry * 1.28, -rx * 0.62, ry * 0.56);
+    g.closePath();
+  };
+  // The gum along the lip, then the lower fangs standing up from it (behind the lip), then the jaw itself.
+  strokeP(g, ABYSS.gum, 1.6 * s, () => {
+    g.moveTo(-rx * 0.2, ry * 0.64);
+    g.quadraticCurveTo(rx * 0.4, ry * 0.72, rx * 1.48, ry * 0.46);
+  });
+  for (const [x, len, tilt] of [[0.62, 0.3, -0.1], [0.82, 0.46, -0.14], [0.98, 0.36, -0.1], [1.14, 0.6, -0.2], [1.32, 0.42, -0.16], [1.46, 0.3, -0.12]]) fang(g, rx * x, ry * (0.66 - (x - 0.6) * 0.22), ry * len, tilt, 0.85 * s, -1);
+  inked(g, ABYSS.hide, jaw, 1.6);
+  clipTo(g, jaw, () => {
+    scales(g, -rx, ry * 0.5, rx * 1.6, ry * 1.5, rx * 0.24, ABYSS.scale, 0.5 * s);
+    fillP(g, ABYSS.bellyD, () => g.ellipse(rx * 0.5, ry * 1.42, rx * 1.1, ry * 0.3, -0.05, 0, TAU));
+    fillP(g, 'rgba(0,0,0,.35)', () => g.rect(-rx, ry * 0.4, rx * 0.6, ry));
+  });
+  strokeP(g, ABYSS.hideL, 0.6 * s, () => {
+    g.moveTo(-rx * 0.4, ry * 0.62);
+    g.quadraticCurveTo(rx * 0.3, ry * 0.74, rx * 1.48, ry * 0.46);
+  });
+  // The jaw's hinge ridge and a seam of bone along its lower edge.
+  strokeP(g, 'rgba(0,0,0,.5)', 0.8 * s, () => {
+    g.moveTo(-rx * 0.3, ry * 0.8);
+    g.quadraticCurveTo(-rx * 0.1, ry * 1.06, rx * 0.2, ry * 1.18);
+  });
+  strokeP(g, ABYSS.spineD, 0.7 * s, () => {
+    g.moveTo(rx * 0.3, ry * 1.24);
+    g.lineTo(rx * 1.02, ry * 1.12);
+    g.lineTo(rx * 1.26, ry * 1.0);
+  });
+}
+// The Barnacle Hide: black-green fish-hide with a pale belly in plates, a line of lights down the flank, barnacles crusted on the near
+// shoulder, a kelp rope round the waist tied with a bone toggle capped in gold; a torn fin trails from the small of his back (finLive).
+function hideUnder(g, P) {
+  const B = O.bot;
+  // Short torn fin strips over the hips, the back ones darker.
+  for (let k = 0; k < 5; k++) {
+    const x = -B - 0.6 + k * B * 0.42;
+    inked(g, k % 2 ? ABYSS.hideD : ABYSS.web, () => {
+      g.moveTo(x, -2);
+      g.lineTo(x + B * 0.46, -2);
+      g.lineTo(x + B * 0.34, 4.6 + (k % 3));
+      g.lineTo(x + B * 0.18, 3.2 + (k % 2) * 1.6);
+      g.lineTo(x + 0.2, 5 - (k % 2));
+      g.closePath();
+    }, 0.9);
+  }
+  void P;
+}
+function hideIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'leviathan';
+  clipTo(g, () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 6), () => scales(g, -B - 3, -T, B + 4, 0, 2.2, ABYSS.scale, 0.45));
+  // The belly: pale plates down the front.
+  for (let k = 0; k < 5; k++) {
+    const y = -T + 1.2 + k * 2.5;
+    inked(g, k % 2 ? ABYSS.bellyD : ABYSS.belly, () => g.roundRect(B * 0.18 - k * 0.1, y, B * 1.2 + 1, 2.2, 1), 0.7);
+  }
+  // The lateral line: lights from the shoulder down to the hip.
+  for (let k = 0; k < 6; k++) lume(g, -B * 0.42 + k * 0.6, -T + 2 + k * 2.2, 0.42, full, 0.9);
+  void P;
+}
+function hideFront(g, P) {
+  const B = O.bot;
+  // The kelp rope: two twisted strands, the toggle.
+  for (let k = 0; k < 2; k++) corded(g, ABYSS.kelp, 1, () => {
+    g.moveTo(-B - 0.6, -2.4 + k * 1.2);
+    g.quadraticCurveTo(0, -1.6 + k * 1.2, B + 1.4, -2.6 + k * 1.2);
+  });
+  for (let x = -B; x < B + 1; x += 1.6) strokeP(g, ABYSS.kelpL, 0.4, () => {
+    g.moveTo(x, -2.6);
+    g.lineTo(x + 0.6, -0.8);
+  });
+  inked(g, ABYSS.spine, () => g.roundRect(B * 0.4, -3.4, 1.6, 4.6, 0.7), 0.7);
+  fillP(g, ABYSS.gold, () => g.rect(B * 0.4, -3.4, 1.6, 0.9));
+  fillP(g, ABYSS.gold, () => g.rect(B * 0.4, 0.3, 1.6, 0.9));
+  void P;
+}
+function hideSleeve(g, S, Ar, near) {
+  const full = fullSet() === 'leviathan';
+  const c = near ? ABYSS.hide : ABYSS.hideD;
+  // The fin frill along the back of the forearm, under the sleeve.
+  along(g, Ar.j, Ar.e, (l) => {
+    const pts = [];
+    for (let k = 0; k <= 4; k++) pts.push([l * (0.1 + k * 0.18), 3 + (k % 2 ? 2.6 : 3.6) - k * 0.2]);
+    inked(g, ABYSS.web, () => {
+      g.moveTo(l * 0.06, 1.6);
+      for (const q of pts) g.lineTo(q[0], q[1]);
+      g.lineTo(l * 0.86, 1.6);
+      g.closePath();
+    }, 0.8);
+    for (const q of pts) strokeP(g, near ? ABYSS.spine : ABYSS.spineD, 0.45, () => {
+      g.moveTo(q[0] - 0.6, 1.4);
+      g.lineTo(q[0], q[1]);
+    });
+  });
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  along(g, S, Ar.e, (l) => {
+    for (let x = 1.4; x < l - 1; x += 1.8) strokeP(g, ABYSS.scale, 0.45, () => {
+      g.moveTo(x - 0.9, -1.4);
+      g.quadraticCurveTo(x, -0.2, x + 0.9, -1.4);
+    });
+    if (near) strokeP(g, ABYSS.hideL, 0.45, () => {
+      g.moveTo(1, -2);
+      g.lineTo(l - 1, -2);
+    });
+  });
+  if (near) {
+    // Barnacles crusting the shoulder, one light among them.
+    const q = mid(S, Ar.j, 0.22);
+    barnacle(g, q[0] - 1.4, q[1] - 1.2, 1.3, 0.5);
+    barnacle(g, q[0] + 1, q[1] - 0.4, 1.0, 0.5);
+    barnacle(g, q[0] - 0.2, q[1] + 1.2, 0.8, 0.45);
+    lume(g, q[0] + 0.6, q[1] + 0.8, 0.35, full, 0.8);
+  }
+}
+// Webbed claw gloves: three hooked claws past the knuckles.
+function webClaw(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? ABYSS.hideD : ABYSS.web, () => g.roundRect(l - 3.2, -2.6, 3.2, 5.2, 1), 0.7);
+    for (const y of [-1.6, 0, 1.6]) {
+      inked(g, ABYSS.tooth, () => {
+        g.moveTo(l - 0.4, y - 0.5);
+        g.quadraticCurveTo(l + 2, y - 0.6, l + 2.6, y + 0.9);
+        g.quadraticCurveTo(l + 1.4, y + 0.2, l - 0.4, y + 0.5);
+        g.closePath();
+      }, 0.4);
+    }
+  });
+}
+// The Reef Talons: hide legs scaled down the shin, barnacles at the knee, a fin frill down the calf, and feet like a fish's claws: three
+// talons webbed together.
+function reefLeg(g, hip, L, ang, near) {
+  const full = fullSet() === 'leviathan';
+  const c = near ? ABYSS.hide : ABYSS.hideD;
+  // The calf frill, behind the leg.
+  along(g, L.j, L.e, (l) => {
+    const pts = [];
+    for (let k = 0; k <= 4; k++) pts.push([l * (0.08 + k * 0.2), -(3.2 + (k % 2 ? 2.2 : 3.2) - k * 0.3)]);
+    inked(g, ABYSS.web, () => {
+      g.moveTo(l * 0.04, -1.8);
+      for (const q of pts) g.lineTo(q[0], q[1]);
+      g.lineTo(l * 0.9, -1.8);
+      g.closePath();
+    }, 0.8);
+    for (const q of pts) strokeP(g, ABYSS.spine, 0.45, () => {
+      g.moveTo(q[0] - 0.4, -1.6);
+      g.lineTo(q[0], q[1]);
+    });
+  });
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  along(g, hip, L.e, (l) => {
+    for (let x = 2; x < l - 1; x += 2.2) strokeP(g, ABYSS.scale, 0.5, () => {
+      g.moveTo(x - 1.1, -1.8);
+      g.quadraticCurveTo(x, -0.2, x + 1.1, -1.8);
+      g.moveTo(x, 0.6);
+      g.quadraticCurveTo(x + 1.1, 2.2, x + 2.2, 0.6);
+    });
+  });
+  if (near) {
+    barnacle(g, L.j[0] + 1.2, L.j[1] - 0.6, 1.2, 0.5);
+    barnacle(g, L.j[0] + 0.2, L.j[1] + 1.4, 0.8, 0.45);
+    lume(g, L.j[0] - 0.8, L.j[1] + 0.2, 0.38, full, 0.8);
+  }
+  talonFoot(g, L.e, ang, near);
+}
+function talonFoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  const col = near ? ABYSS.hide : ABYSS.hideD;
+  // The web between the talons, then the foot, then the talons.
+  inked(g, ABYSS.web, () => {
+    g.moveTo(Lb * 0.3, -h * 0.3);
+    g.lineTo(Lb * 1.12, h * 0.1);
+    g.lineTo(Lb * 1.02, h * 0.46);
+    g.lineTo(Lb * 0.3, h * 0.44);
+    g.closePath();
+  }, 0.9);
+  inked(g, col, () => {
+    g.moveTo(-Lb * 0.36, -h * 0.66);
+    g.lineTo(Lb * 0.16, -h * 0.66);
+    g.quadraticCurveTo(Lb * 0.4, -h * 0.2, Lb * 0.66, -h * 0.1);
+    g.lineTo(Lb * 0.7, h * 0.4);
+    g.lineTo(-Lb * 0.4, h * 0.4);
+    g.closePath();
+  }, 1.4);
+  if (near) strokeP(g, ABYSS.hideL, 0.5, () => {
+    g.moveTo(-Lb * 0.2, -h * 0.5);
+    g.lineTo(Lb * 0.14, -h * 0.5);
+  });
+  for (const [y, k] of [[-h * 0.18, 0.9], [h * 0.12, 1.05], [h * 0.38, 0.85]]) inked(g, ABYSS.tooth, () => {
+    g.moveTo(Lb * 0.6, y - 0.7);
+    g.quadraticCurveTo(Lb * (0.6 + 0.36 * k), y - 0.8, Lb * (0.64 + 0.44 * k), y + 1.2);
+    g.quadraticCurveTo(Lb * (0.6 + 0.26 * k), y + 0.4, Lb * 0.6, y + 0.7);
+    g.closePath();
+  }, 0.5);
+  // A spur at the heel.
+  inked(g, ABYSS.tooth, () => {
+    g.moveTo(-Lb * 0.36, -h * 0.1);
+    g.lineTo(-Lb * 0.64, h * 0.1);
+    g.lineTo(-Lb * 0.36, h * 0.24);
+    g.closePath();
+  }, 0.5);
+  g.restore();
+}
+// The Abyss Spine: a ridge of tall spines up the back above his shoulders, webbed, and bone plates down the spine (baked here); three
+// tentacles drift from the small of his back (tentacleLive).
+function spineBack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'leviathan';
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  const roots = [[-B - 0.6, -T * 0.3], [-B - 0.2, -T * 0.6], [-O.top - 0.8, -T * 0.86], [-O.top + 0.6, -T - 0.6]];
+  const ang = [-2.5, -2.3, -2.05, -1.85];
+  const len = [10, 15, 19, 14];
+  const tipsAt = roots.map((p, i) => [p[0] + Math.cos(ang[i]) * len[i], p[1] + Math.sin(ang[i]) * len[i]]);
+  inked(g, ABYSS.web, () => {
+    g.moveTo(roots[0][0], roots[0][1]);
+    for (let i = 0; i < roots.length; i++) {
+      g.lineTo(tipsAt[i][0], tipsAt[i][1]);
+      if (i < roots.length - 1) {
+        const m = mid(tipsAt[i], tipsAt[i + 1]);
+        const b = mid(roots[i], roots[i + 1]);
+        g.lineTo(lerp(m[0], b[0], 0.5), lerp(m[1], b[1], 0.5));
+      }
+    }
+    g.lineTo(roots[roots.length - 1][0], roots[roots.length - 1][1]);
+    g.closePath();
+  }, 1.1);
+  clipTo(g, () => {
+    g.moveTo(roots[0][0], roots[0][1]);
+    for (const q of tipsAt) g.lineTo(q[0], q[1]);
+    g.lineTo(roots[roots.length - 1][0], roots[roots.length - 1][1]);
+    g.closePath();
+  }, () => {
+    for (let i = 0; i < roots.length - 1; i++) strokeP(g, ABYSS.webL, 0.4, () => {
+      g.moveTo(mid(roots[i], roots[i + 1])[0], mid(roots[i], roots[i + 1])[1]);
+      g.lineTo(mid(tipsAt[i], tipsAt[i + 1])[0], mid(tipsAt[i], tipsAt[i + 1])[1]);
+    });
+  });
+  roots.forEach((p, i) => spineAt(g, p, ang[i], len[i] + 1, 1.3, -0.06, 1));
+  // Bone plates down the back.
+  for (let k = 0; k < 4; k++) {
+    const y = -T + 1 + k * 3.2;
+    inked(g, ABYSS.spine, () => g.ellipse(-B - 0.6 + k * 0.2, y, 1.6, 1.2, 0.3, 0, TAU), 0.7);
+  }
+  lume(g, roots[2][0] + 1, roots[2][1] + 1.6, 0.45, full, 0.8);
+  g.restore();
+}
+// The tentacles: three from the small of his back, drifting behind him and curling at their tips, a row of lights under each.
+function tentacleLive(g, P, r) {
+  const B = O.bot;
+  const full = fullSet() === 'leviathan';
+  rigid(g, 'tentacle', hipPt(P, r, -B - 1.2, -3), 160, (h, sw, st) => {
+    h.rotate(P.lean);
+    const back = clamp(sw, -0.8, 1.2);
+    for (const [a0, n, len, w, k] of [[PI * 0.7, 8, 2.1, 3.6, 0], [PI * 0.84, 9, 2.3, 4.2, 1.3], [PI * 0.58, 7, 2, 3, 2.6]]) {
+      // Drift: rest angle eased back by the run, a slow wave down the length, the last links curling up.
+      const L = [[0, 0]];
+      let [x, y] = [0, 0];
+      for (let i = 1; i <= n; i++) {
+        const t = i / n;
+        const b = a0 + back * 0.4 * t + Math.sin(st.ph * 0.6 - i * 0.7 - k) * (0.2 + 0.24 * t) + (t > 0.5 ? (t - 0.5) * 3.4 : 0);
+        x += Math.cos(b) * len;
+        y += Math.sin(b) * len;
+        L.push([x, y]);
+      }
+      const rib = ribbonPts(L, w, 0.6);
+      inked(h, ABYSS.hide, () => poly(h, rib), 1.1);
+      strokeP(h, ABYSS.hideL, 0.4, () => poly(h, ribbonPts(L, w * 0.5, 0.2).slice(0, n + 1)));
+      for (let i = 2; i < n - 1; i += 2) lume(h, L[i][0], L[i][1] + w * 0.22 * (1 - i / n), 0.32 * (1 - i / n * 0.5), full, 0.75);
+    }
+  }, 40, 5);
+}
+// The torn fin from the small of his back: a membrane on bone rays, trailing.
+function finLive(g, P, r) {
+  const B = O.bot;
+  rigid(g, 'fin', hipPt(P, r, -B - 0.4, -1), 200, (h, sw, st) => {
+    h.rotate(P.lean);
+    const back = clamp(sw, -0.6, 1);
+    const rays = [];
+    for (let k = 0; k < 3; k++) {
+      const a0 = PI * (0.54 + k * 0.08) + back * 0.5;
+      rays.push(chainPts([k * -0.5, k * 0.8], a0, 4, 2.2 + k * 0.3, st.ph * 0.8 - k * 0.5, 0.16));
+    }
+    const path = () => {
+      h.moveTo(rays[0][0][0], rays[0][0][1]);
+      for (const p of rays[0]) h.lineTo(p[0], p[1]);
+      for (let k = 1; k < rays.length; k++) {
+        const e = rays[k][rays[k].length - 1];
+        const pe = rays[k - 1][rays[k - 1].length - 1];
+        // The torn edge: a notch between ray ends.
+        h.lineTo(lerp(pe[0], e[0], 0.5) + (k % 2 ? 1 : -0.6), lerp(pe[1], e[1], 0.5) - 1.4);
+        h.lineTo(e[0], e[1]);
+      }
+      const last = rays[rays.length - 1];
+      for (let i = last.length - 1; i >= 0; i--) h.lineTo(last[i][0], last[i][1]);
+      h.closePath();
+    };
+    inked(h, ABYSS.web, path, 1);
+    for (const ray of rays) strokeP(h, ABYSS.spineD, 0.5, () => poly(h, ray));
+  }, 60, 7);
 }
