@@ -52,6 +52,7 @@ import { euanBody } from './euan.js';
 import { williamBody } from './william.js';
 import * as D from './depth.js';
 import { drawFireball, drawShock, drawBlastLight, blastLit, drawThrownShadow, drawDebris, drawEmbers, drawHoleFire, drawShard, drawGlint, GLINT_AT } from './roofblast.js';
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 
 const DW = 960;
 const DH = 540;
@@ -655,6 +656,8 @@ function snowfall(g, K, now, k = 1) {
 // Him, drawn whole on the game's body at world feet x, y. o: { f, P, walkD, run, reach, held, aim, tines, gone, face, tilt, look, st, rot,
 // pivot, wall (boots at the wall point instead), s }.
 export function hero(g, x, y, o, t) {
+  // &empty (the map card stills, Dec 16, Adrian: never the player in a card): films draw no you.
+  if (EMPTY) return;
   g.save();
   g.translate(x, y);
   // His bandanna's tail (sniper.js TAIL_AT): this spot is his feet, unturned and unscaled.

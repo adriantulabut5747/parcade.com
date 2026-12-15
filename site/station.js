@@ -35,6 +35,8 @@ import {
 } from './clockmap.js';
 import { drawFreight, drawEngineRunning, drawOncoming, oncomingX, oncomingLen, FREIGHT, FAR_BED, FS as ONC_S, ONC_LAMP } from './freight.js';
 import { drawBats, calliTrain, calliTrainEyes, calliInkX } from './trainshow.js';
+// &empty (the map card stills, Dec 16, Adrian): no J key, no soldiers or Otto in the picture (clockart.js).
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 
 const STEP_MS = 1000 / 30;
 const BACK = ROOM_BACK;
@@ -2140,6 +2142,7 @@ function drawDoors(g, ck, now, seen) {
   }
 }
 const jKey = (g, x, y, now) => {
+  if (EMPTY) return;
   const push = (Math.floor(now / 220) % 2) * 3;
   box(g, INK, x - 14, y - 14 + push, 28, 26, 7);
   box(g, CREAM, x - 12, y - 12 + push, 24, 22, 5);
