@@ -386,6 +386,24 @@ const SOUNDS = {
   thud: () => (tone(110, 48, 0.16, 'sine', 0.32), noise(0.09, 0.2, 520)),
   whirl: () => [0, 0.24, 0.44, 0.61, 0.75, 0.87].forEach((d, i) => noise(0.15, 0.1 + i * 0.03, 800 + i * 260, d, 'bandpass', 1.6)),
   netfall: () => (noise(0.3, 0.34, 1800, 0, 'bandpass', 0.7), tone(140, 52, 0.36, 'sine', 0.55, 0.04), noise(0.25, 0.3, 700, 0.05), [0.07, 0.12, 0.18, 0.25].forEach((d) => click(d, 0.16))),
+  // Dec 15 (Adrian: "Trapper, just new sfx", and the rocks "upgrade visuals and sfx ... and maybe each shot too"; all mine, unheard).
+  // Trapper's Snare Net: the line swung once round and let go; the mesh clapping shut with its lead weights knocking; a miss settling empty.
+  netcast: () => (noise(0.07, 0.14, 1300, 0, 'bandpass', 1.6), noise(0.07, 0.18, 1600, 0.08, 'bandpass', 1.6), bandSweep(0.3, 0.2, 600, 2200, 0.12, 1.3), tone(210, 150, 0.2, 'triangle', 0.06, 0.12)),
+  netcatch: () => (noise(0.07, 0.36, 2600, 0, 'bandpass', 1.1), tone(125, 60, 0.16, 'sine', 0.32), tone(330, 260, 0.22, 'sawtooth', 0.035, 0.03), [0.03, 0.06, 0.1, 0.15].forEach((d, i) => tone(250 - i * 18, 180, 0.05, 'triangle', 0.13 - i * 0.02, d))),
+  netmiss: () => (noise(0.22, 0.14, 1500, 0, 'bandpass', 0.8), tone(130, 70, 0.12, 'sine', 0.14, 0.05), [0.06, 0.11, 0.17].forEach((d) => tone(230, 170, 0.04, 'triangle', 0.07, d))),
+  // Ken's big net: the heavy line whooshing round faster and faster; his heave and the net climbing away; its ring of weights hitting the floor.
+  bigwhirl: () => [0, 0.3, 0.55, 0.75, 0.9].forEach((d, i) => bandSweep(0.24, 0.12 + i * 0.03, 280 + i * 70, 900 + i * 160, d, 1.2)),
+  bigheave: () => (tone(140, 92, 0.22, 'sawtooth', 0.06), bandSweep(0.7, 0.3, 380, 2600, 0.05, 1), noise(0.45, 0.1, 3200, 0.15, 'highpass')),
+  bignetland: () => (tone(92, 38, 0.45, 'sine', 0.6), noise(0.26, 0.4, 600), [0, 0.025, 0.05, 0.08, 0.11, 0.15].forEach((d, i) => tone(270 - i * 10, 190, 0.05, 'triangle', 0.14 - i * 0.015, d)), noise(0.4, 0.18, 2200, 0.05, 'bandpass', 0.9)),
+  // His rockslide: the slope letting go with grit trickling; a rock landing, bounding and striking you; each shot into it (a sharp chip, then a
+  // deeper crack splitting in), and the third splitting it with its pieces clattering down.
+  rockfall: () => (swell(44, 1.2, 0.3), noise(1.1, 0.16, 420), [0.2, 0.38, 0.52, 0.68, 0.82, 0.94].forEach((d, i) => noise(0.03, 0.08 + (i % 2) * 0.04, 2800, d, 'bandpass', 2))),
+  rockland: () => (tone(80, 32, 0.45, 'sine', 0.75), noise(0.3, 0.5, 500), click(0, 0.3), noise(0.15, 0.2, 2600, 0.03, 'bandpass', 1.4)),
+  rockbump: () => (tone(100, 45, 0.2, 'sine', 0.35), noise(0.1, 0.22, 600)),
+  rockhit: () => (tone(200, 90, 0.12, 'triangle', 0.2), noise(0.08, 0.3, 1800, 0, 'bandpass', 1)),
+  rockchip: () => (noise(0.035, 0.5, 3600, 0, 'bandpass', 1.6), tone(1400, 900, 0.03, 'triangle', 0.12), tone(240, 170, 0.09, 'sine', 0.25), [0.04, 0.08].forEach((d) => noise(0.02, 0.12, 3000, d, 'bandpass', 2))),
+  rockcrack: () => (noise(0.05, 0.55, 2400, 0, 'bandpass', 1.2), tone(180, 110, 0.16, 'sine', 0.35), bandSweep(0.18, 0.22, 3200, 1100, 0.01, 3), [0.07, 0.12, 0.18].forEach((d) => noise(0.025, 0.1, 2800, d, 'bandpass', 2))),
+  rocksmash: () => (tone(110, 30, 0.6, 'sine', 0.8), noise(0.4, 0.6, 900), click(0, 0.4), bandSweep(0.3, 0.3, 2600, 600, 0, 1.5), [0.25, 0.33, 0.41, 0.5, 0.62].forEach((d, i) => tone(220 - i * 15, 150, 0.05, 'triangle', 0.14 - i * 0.02, d))),
   // Emman's kit (Area 4): a two-finger whistle, the bear in its cage and out of it, his hatchet in the rope, a noose whipping up, his hunting horn.
   whistle: () => (tone(1700, 2700, 0.12, 'sine', 0.1), tone(2700, 2200, 0.34, 'sine', 0.1, 0.13)),
   growl: () => (tone(72, 54, 0.9, 'sawtooth', 0.1), noise(0.9, 0.2, 320), tone(96, 70, 0.8, 'triangle', 0.08, 0.1)),
@@ -572,7 +590,7 @@ const SOUNDS = {
 };
 
 // A gun firing 30 times a second mustn't stack into a roar, so each sound has a minimum gap.
-const GAP = { dazzle: 0.1, drumgun: 0.05, beltgun: 0.06, carbine: 0.05, gunrack: 0.2, dropthud: 0.1, loftbell: 0.5, loftsilk: 0.12, lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
+const GAP = { rockchip: 0.07, rockcrack: 0.07, netmiss: 0.1, dazzle: 0.1, drumgun: 0.05, beltgun: 0.06, carbine: 0.05, gunrack: 0.2, dropthud: 0.1, loftbell: 0.5, loftsilk: 0.12, lavapop: 0.15, flame: 0.085, minigun: 0.06, squawk: 1.2, flap: 0.8, hushstep: 0.12, grit: 0.4, dread: 1 };
 const lastPlayed = {};
 
 // The menu sounds share one gap: a press whose handler already played one (a gear equipped) doesn't get a second from the click.
