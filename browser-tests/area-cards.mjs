@@ -21,7 +21,8 @@ const JOBS = [
   // Dec 16 (Adrian's pick, B of five): off the last cliff onto the Mire, no one in it.
   [7, 'campaign=1&root=1&tp=4290,343&empty=1', 9000],
   [8, 'bots=1&level=easy&map=18&empty=1', 4000, 'j'],
-  [9, 'campaign=1&pit=1&tp=4060,120', 9000],
+  // Dec 16 (Adrian's pick, D of five): the Garden in the Mosscave, the light shaft and the gold tortoise.
+  [9, 'campaign=1&pit=1&tp=8000,420&empty=1', 9000],
   [10, 'bots=1&level=easy&map=19&empty=1', 4000, 'j'],
   [11, 'campaign=1&sunk=1&tp=2680,420', 9000],
   [12, 'bots=1&level=easy&map=8&empty=1', 4000, 'j'],
