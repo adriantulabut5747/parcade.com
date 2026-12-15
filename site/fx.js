@@ -88,8 +88,9 @@ MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Broken Bridge')] = { dust: '#cfd8
 // Tether's Bell Loft (Dec 14): ash and soot underfoot; a fall goes into the coals with a spray of sparks.
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Bell Loft')] = { dust: '#8a7a68', splash: ['#ffd8a0', '#ffb060', '#d4541c', '#5a1a08'] };
 // Seedea's Tide Steps (Dec 13): pale coral grit underfoot; a fall goes into the sea with a white crown, as at Mae's pond.
-// Dec 14: the splash warmed to the sunset redraw.
-MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Tide Steps')] = { dust: '#c8bca4', water: true, splash: ['#fff4e6', '#f0dcc4', '#4e7890', '#163a44'] };
+// Dec 14: the splash warmed to the sunset redraw. Dec 15 (Adrian: reuse Ken's Rise's death effect): Ken's splash, in his water's colours,
+// as the sea here is his water now.
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Tide Steps')] = { dust: '#c8bca4', water: true, splash: ['#f2f4ee', '#c4d6d4', '#4e6e70', '#1a2e30'] };
 // Vesper's Rose Window (Dec 14): old roof-stone dust; a fall goes down past the eaves into the dark over the city (pale ash, no splash colour).
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Rose Window')] = { dust: '#a8a294', mist: true, splash: ['#f3ecda', '#d6ccb4', '#8d8577', '#2a3337'] };
 let look = MAP_LOOK[0];

@@ -15636,7 +15636,9 @@ THEMES[BRUTE_MAP] = SUMMIT_THEME;
 // Seedea's Tide Steps (Dec 13), by name: the open sea under the causeway, a slow swell. Dec 14 (Claude, after Adrian said the
 // moonrise art didn't fit the game): retuned to the new sunset bake, slate-blue water, a warm sunlit rim, gold motes.
 const TIDE_MAP = MAPS.findIndex((m) => m.name === 'The Tide Steps');
-THEMES[TIDE_MAP] = { calm: 0.8, stops: ['#3a6076', '#24465a', '#132c3a', '#071620'], rim: '#ffd7a6', crust: 'rgba(255,214,170,.12)', bubble: '#e8c9a6', heat: '246,170,120', mote: '#ffe2a8' };
+// Dec 15 (Adrian: "reuse the water design ... we have on Ken's Rise"): as Ken's, no band here; tidesteps.js drawTideOver lays Ken's water
+// and the palace's reflection over the fight. Mine.
+THEMES[TIDE_MAP] = { ...RIVER_THEME, pit: true };
 // Vesper's Rose Window (Dec 14): no lava or water under it, only the night over the city (rosewindow.js draws all of it).
 THEMES[ROSE_WINDOW] = { pit: true, stops: ['#1e2731', '#111820', '#090c12', '#040506'], rim: '#e9dcc0', crust: 'rgba(233,220,192,.06)', bubble: '#8d8577', heat: '110,110,120', mote: '#e9dcc0' };
 
