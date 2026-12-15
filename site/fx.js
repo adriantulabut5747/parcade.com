@@ -731,143 +731,148 @@ export function drawTrap(g, n, x, y, mine, t) {
   }
 }
 
-// Rime's Whiteout (Dec 13, Adrian's pick A of three: "a rolling snowstorm"): a ball of packed snow the size of its reach (STORM_RADIUS),
-// lumpy, ink-edged and lit from up left like the rest of the game, tumbling the way it rolls; a spiral of wind turning inside it faster;
-// six-armed flakes and wind streaks streaming off its back; snow shed behind it. No glow. Every shape and number mine.
-const SNOW = ['#ffffff', '#eaf6fb', '#c4e3ee', '#8fc3d8'];
-// The lumps: [angle, distance out, radius]; the outermost reach STORM_RADIUS.
-const LUMPS = [[0, 0, 44], [0.2, 44, 26], [1.15, 46, 24], [2.05, 43, 27], [2.95, 46, 24], [3.85, 44, 26], [4.75, 46, 24], [5.6, 43, 25]];
-const stormBody = () =>
-  sprite('storm3', [-STORM_RADIUS - 4, -STORM_RADIUS - 4, STORM_RADIUS * 2 + 8, STORM_RADIUS * 2 + 8], (g) => {
-    const k = STORM_RADIUS / 70;
-    const at = ([a, d, r]) => [Math.cos(a) * d * k, Math.sin(a) * d * k, r * k];
-    // The ink edge: every lump stroked thick first, then all filled over it, so only the outline of the whole shows.
-    g.strokeStyle = 'rgba(70,110,135,.5)';
-    g.lineWidth = 2.4;
-    for (const l of LUMPS) {
-      const [x, y, r] = at(l);
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.stroke();
-    }
-    for (const l of LUMPS) {
-      const [x, y, r] = at(l);
-      g.fillStyle = SNOW[0];
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fill();
-    }
-  });
-// The wind inside it: three tapered white arms on a thin ink edge, a spiral, turned live faster than the ball.
-const stormSwirl = () =>
-  sprite('storm3w', [-60, -60, 120, 120], (g) => {
-    for (let i = 0; i < 3; i++) {
-      const a0 = (i / 3) * Math.PI * 2;
-      g.beginPath();
-      for (let k = 0; k <= 20; k++) {
-        const u = k / 20;
-        const a = a0 + u * 2.4;
-        const r = 10 + u * 42;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (k) g.lineTo(px, py);
-        else g.moveTo(px, py);
-      }
-      for (let k = 20; k >= 0; k--) {
-        const u = k / 20;
-        const a = a0 + u * 2.4 - 0.22 * Math.sin(u * Math.PI);
-        const r = 10 + u * 42 - 5 * Math.sin(u * Math.PI);
-        g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      g.closePath();
-      g.strokeStyle = 'rgba(40,90,120,.7)';
-      g.lineWidth = 1.2;
-      g.stroke();
-      g.fillStyle = 'rgba(236,248,252,.9)';
-      g.fill();
-    }
-  });
-// A six-armed flake, ink under cream.
-const flakeSprite = () =>
-  sprite('flake3', [-7, -7, 14, 14], (g) => {
-    for (const [c, w] of [['rgba(60,110,140,.55)', 2.4], ['#ffffff', 1.2]]) {
+// Rime's Whiteout (Dec 15 redraw, Adrian: "subtle cuz its too big, but make it look like its there"; stats untouched). No ball of snow
+// any more: a squall of driven snow. A faint cold haze the size of a body (about two thirds of the old ball, not its full reach), churning
+// in two drifting lobes; snow streaking through it the way it rolls, thick in the middle and thinning out to its real reach
+// (STORM_RADIUS) so the edge that throws you is still marked; a few flakes tumbling in it; two thin gusts off its back. Every streak has a
+// cool hairline under its white so it reads on the bright maps too. Baked sprites only, nothing made per frame. Every shape and number mine.
+// (Dec 13 before it: a lumpy ink-edged snowball the size of its reach with a three-armed swirl inside, "too thick", then "too big".)
+const STORM_HAZE = () => ilSoftSprite('rimehaze', [[0, '232,244,250', 0.62], [0.45, '214,234,244', 0.34], [1, '200,226,240', 0]]);
+// Its shade: a cool grey-blue under the haze, near nothing on a night map, the body of the squall against a bright sky.
+const STORM_SHADE = () => ilSoftSprite('rimeshade', [[0, '78,112,138', 0.5], [0.55, '90,124,150', 0.26], [1, '100,134,160', 0]]);
+// One streak of driven snow: a short tapered white dash on a cool hairline, pointing +x.
+const streakSprite = () =>
+  sprite('rimestreak', [-9, -3, 18, 6], (g) => {
+    g.lineCap = 'round';
+    for (const [c, w] of [['rgba(46,84,112,.52)', 2.6], ['rgba(250,253,255,.95)', 1.3]]) {
       g.strokeStyle = c;
       g.lineWidth = w;
-      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-7, 0.6);
+      g.quadraticCurveTo(0, -0.4, 7, 0);
+      g.stroke();
+    }
+  });
+// A six-armed flake, small, a cool hairline under the white.
+const flakeSprite = () =>
+  sprite('flake4', [-6, -6, 12, 12], (g) => {
+    g.lineCap = 'round';
+    for (const [c, w] of [['rgba(52,92,120,.45)', 2], ['#ffffff', 1]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
       g.beginPath();
       for (let k = 0; k < 3; k++) {
         const b = (k * Math.PI) / 3;
-        g.moveTo(-Math.cos(b) * 5, -Math.sin(b) * 5);
-        g.lineTo(Math.cos(b) * 5, Math.sin(b) * 5);
+        g.moveTo(-Math.cos(b) * 4, -Math.sin(b) * 4);
+        g.lineTo(Math.cos(b) * 4, Math.sin(b) * 4);
       }
       g.stroke();
     }
   });
-// A wind streak off its back: a long tapering white line on an ink hairline.
+// A gust off its back: a long thin curl of wind, faint.
 const gustSprite = () =>
-  sprite('gust3', [-30, -6, 60, 12], (g) => {
+  sprite('gust4', [-28, -5, 56, 10], (g) => {
     g.lineCap = 'round';
-    for (const [c, w] of [['rgba(11,10,10,.45)', 3.4], ['rgba(255,255,255,.95)', 1.8]]) {
+    for (const [c, w] of [['rgba(40,70,95,.3)', 2.2], ['rgba(246,251,255,.85)', 1]]) {
       g.strokeStyle = c;
       g.lineWidth = w;
       g.beginPath();
-      g.moveTo(-26, 2);
-      g.quadraticCurveTo(0, -3, 26, 0);
+      g.moveTo(-24, 1.5);
+      g.bezierCurveTo(-8, -2.5, 8, 2.5, 24, -1);
       g.stroke();
     }
   });
+// The streaks: [lane (-1 top .. 1 bottom), phase, speed, length]. Lanes bunch toward the middle; a few run the outer reach.
+const SQUALL = Array.from({ length: 30 }, (_, i) => {
+  const h = (n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const outer = i % 5 === 4;
+  const lane = outer ? (h(1) < 0.5 ? -1 : 1) * (0.72 + h(2) * 0.24) : (h(1) * 2 - 1) * (0.25 + 0.4 * h(2));
+  return [lane, h(3), 0.75 + h(4) * 0.6, 0.45 + h(5) * 0.7, outer, (h(6) - 0.5) * 0.3];
+});
+// Grains of snow in the thick of it: [x, y] across its middle (fractions of the reach), phase, size.
+const GRAINS = Array.from({ length: 16 }, (_, i) => {
+  const h = (n) => ((Math.sin(i * 39.346 + n * 11.135) * 24634.6345) % 1 + 1) % 1;
+  return [h(1) * 2 - 1, (h(2) * 2 - 1) * 0.6, h(3), 0.9 + h(4) * 1.1];
+});
+const grainSprite = () =>
+  sprite('rimegrain', [-3, -3, 6, 6], (g) => {
+    g.fillStyle = 'rgba(52,92,120,.4)';
+    g.beginPath();
+    g.arc(0, 0.4, 1.9, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(0, 0, 1.3, 0, Math.PI * 2);
+    g.fill();
+  });
+const FLAKES = [[0.1, -0.2, 0], [0.55, 0.3, 1.7], [0.3, -0.55, 3.1], [0.8, 0.05, 4.4], [0.45, 0.62, 5.2]];
 
 export function drawStorm(g, w, x, y, t) {
   const fade = Math.min(1, w.t / 15);
   // Out of the horn small, full size by 0.4 s.
   const u = clamp(((w.n ?? STORM_LIFE) - w.t) / 12, 0, 1);
-  const grow = 0.25 + 0.75 * (1 - (1 - u) ** 3);
+  const grow = 0.3 + 0.7 * (1 - (1 - u) ** 3);
   const dir = Math.sign(w.vx) || 1;
-  // It tumbles the way it rolls: a full turn for every few of its own widths.
-  const roll = dir * t * 0.0042;
-  // A bob as it rolls, and a squash on the downbeat.
-  const bob = Math.sin(t * 0.012);
+  const R = STORM_RADIUS;
+  const a0 = g.globalAlpha;
   g.save();
-  g.translate(x, y + bob * 2);
-  g.scale(grow * (1 + bob * 0.025), grow * (1 - bob * 0.025));
-  g.globalAlpha = fade;
-  // Wind streaks streaming off its back, behind the ball.
-  for (let k = 0; k < 3; k++) {
-    const ph = (t * 0.0022 + k * 0.33) % 1;
-    g.globalAlpha = fade * Math.sin(ph * Math.PI) * 0.35;
+  g.translate(x, y);
+  g.scale(grow, grow);
+  // Gusts curling off its back, faint, well inside the old ball's span.
+  for (let k = 0; k < 2; k++) {
+    const ph = (t * 0.0019 + k * 0.5) % 1;
+    g.globalAlpha = a0 * fade * Math.sin(ph * Math.PI) * 0.4;
     g.save();
-    g.translate(-dir * (STORM_RADIUS * 0.6 + ph * 70), -46 + ((k * 23) % 92));
-    g.scale(-dir * (0.6 + (k % 3) * 0.25), 1);
+    g.translate(-dir * (R * 0.45 + ph * 46), k ? 12 : -16);
+    g.scale(-dir * (0.7 + k * 0.2), 1);
     stamp(g, gustSprite());
     g.restore();
   }
-  // Dec 13, Adrian: "too thick ... lower opacity": see-through, so it reads as weather passing, not a thing in the way.
-  g.globalAlpha = fade * 0.18;
-  g.save();
-  g.rotate(roll);
-  stamp(g, stormBody());
-  g.restore();
-  g.save();
-  g.rotate(roll * 2.6);
-  g.globalAlpha = fade * 0.5;
-  stamp(g, stormSwirl());
-  g.restore();
-  // Flakes caught in it, riding round faster than the ball and drifting out the back.
-  for (let k = 0; k < 4; k++) {
-    const a = roll * 1.8 + k * 1.6;
-    const r = 26 + ((k * 13) % 34);
-    g.globalAlpha = fade * 0.7;
+  // The haze: two lobes drifting round each other, so it churns and never sits as one round shape. Wider than tall, low, faint.
+  const ch = t * 0.0021;
+  g.globalAlpha = a0;
+  ilSoft(g, STORM_SHADE(), Math.cos(ch) * 5 * dir, 6 + Math.sin(ch) * 3, R * 0.7, R * 0.5, fade * 0.38);
+  ilSoft(g, STORM_HAZE(), Math.cos(ch) * 7 * dir, 4 + Math.sin(ch) * 4, R * 0.66, R * 0.52, fade * 0.5);
+  ilSoft(g, STORM_HAZE(), -Math.cos(ch) * 9 * dir, -6 - Math.sin(ch) * 3, R * 0.5, R * 0.42, fade * 0.36);
+  // The driven snow: each streak runs back to front across its lane, slanting down a little, faded in at the back and out at the front;
+  // a lane's width follows the round of its reach. Faster than the squall itself, so it reads as wind carrying it forward.
+  const slant = 0.2;
+  for (const [lane, ph, sp, len, outer, tilt] of SQUALL) {
+    const p = (ph + t * 0.0011 * sp) % 1;
+    const half = Math.sqrt(1 - lane * lane) * R * (outer ? 0.95 : 0.8);
+    const sx = (p * 2 - 1) * half;
+    const sy = lane * R * 0.62 + (p - 0.5) * half * 2 * slant * 0.5 + Math.sin(p * 6 + ph * 9) * 2.2;
+    const edge = Math.sin(p * Math.PI);
+    g.globalAlpha = a0 * fade * edge * (outer ? 0.45 : 0.85 - Math.abs(lane) * 0.35);
     g.save();
-    g.translate(Math.cos(a) * r, Math.sin(a) * r);
-    g.rotate(t * 0.004 + k);
-    g.scale(0.7 + (k % 3) * 0.2, 0.7 + (k % 3) * 0.2);
+    g.translate(dir * sx, sy);
+    g.rotate(dir * (slant + tilt));
+    g.scale(dir * len * (outer ? 0.8 : 1), 1);
+    stamp(g, streakSprite());
+    g.restore();
+  }
+  // Grains of snow in its thick, drifting forward slower than the streaks and settling a little as they go.
+  for (const [gx, gy, ph, sz] of GRAINS) {
+    const p = (ph + t * 0.0006) % 1;
+    const half = Math.sqrt(Math.max(0, 1 - gy * gy)) * R * 0.62;
+    const px = ((gx * 0.5 + 0.5 + p) % 1) * 2 - 1;
+    g.globalAlpha = a0 * fade * Math.sin(((px + 1) / 2) * Math.PI) * 0.85;
+    stamp(g, grainSprite(), dir * px * half, gy * R * 0.5 + p * 6 - 3);
+  }
+  // Flakes tumbling in its middle, carried round slowly the way it rolls.
+  for (const [r, v, s] of FLAKES) {
+    const a = dir * t * 0.0016 + s;
+    g.globalAlpha = a0 * fade * 0.8;
+    g.save();
+    g.translate(Math.cos(a) * r * R * 0.62, v * R * 0.3 + Math.sin(a) * r * R * 0.35);
+    g.rotate(t * 0.003 + s);
     stamp(g, flakeSprite());
     g.restore();
   }
   g.restore();
-  g.globalAlpha = 1;
+  g.globalAlpha = a0;
   // Snow shed off its back and underside, falling.
-  if (Math.random() < 0.35) bit(x - dir * rand(20, 60), y + rand(-30, 50), -dir * rand(0.5, 2) + w.vx * 0.2, rand(0, 1.4), Math.random() < 0.6 ? '#ffffff' : '#cfe8f1', rand(2, 3.6), 26, 0.06);
+  if (Math.random() < 0.28) bit(x - dir * rand(16, 44), y + rand(-18, 40), -dir * rand(0.4, 1.6) + w.vx * 0.2, rand(0.2, 1.3), Math.random() < 0.6 ? '#ffffff' : '#cfe8f1', rand(1.6, 2.8), 24, 0.05, 'snow');
 }
 
 // Tether's web, drawn tight from hand to target, with sticky fibres branching off along it.
@@ -7249,14 +7254,16 @@ export function trigger(f) {
   } else if (f.k === 'land') {
     landBurst(x, y + 18, f.v ?? 14);
   } else if (f.k === 'storm') {
-    // Rime: a burst of cold, and the blizzard starts to roll.
-    play('wave');
-    inkRing(x, y, 10, 64, '#e6f8ff', 320);
-    burst(x, y, 16, 6, ['#ffffff', '#9fe4f2'], 3, 20, 0.05);
+    // Rime: a cold breath (Dec 15: her own rush of wind, not Dusk's wave), a small ring and a puff of snow; the squall starts to roll.
+    play('blizzard');
+    inkRing(x, y, 8, 44, '#e6f8ff', 300);
+    burst(x, y, 14, 4.5, ['#ffffff', '#d4eef6'], 2.6, 22, 0.04, 0, 'snow');
   } else if (f.k === 'chill') {
+    // Caught in it (Dec 15): the hit, a powdery thump and snow thrown off them the way they go; a thin ring, not a thick one.
     play('hit');
-    ring(x, y, 12, 48, '#e6f8ff', 220, 5);
-    burst(x, y, 12, 6, ['#ffffff', '#9fe4f2'], 3, 16, 0.08, f.f);
+    play('snowpuff');
+    inkRing(x, y, 10, 38, '#e6f8ff', 220);
+    burst(x, y, 12, 5, ['#ffffff', '#d4eef6'], 2.4, 18, 0.06, f.f, 'snow');
     addShake(3);
   } else if (f.k === 'zip') {
     play('throw');
@@ -9401,6 +9408,14 @@ export function drawEffects(g, now) {
       g.fillRect(b.x - w / 2 - 0.6, b.y - hh / 2 - 0.6, w + 1.2, hh + 1.2);
       g.fillStyle = b.color;
       g.fillRect(b.x - w / 2, b.y - hh / 2, w, hh);
+    } else if (b.kind === 'snow') {
+      // A fleck of Rime's snow (Dec 15): round, slowing and swaying as it falls, never a square.
+      b.vx *= 0.95;
+      if (b.vy > 1.1) b.vy = 1.1;
+      b.x += Math.sin(b.life * 0.25 + b.size * 3) * 0.3;
+      g.beginPath();
+      g.arc(b.x, b.y, b.size / 2, 0, Math.PI * 2);
+      g.fill();
     } else if (b.kind === 'paper') {
       b.vx *= 0.93;
       if (b.vy > 1.3) b.vy = 1.3;

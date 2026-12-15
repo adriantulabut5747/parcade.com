@@ -324,6 +324,20 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   What keeps it under 9: the sounds are unheard, the dazzle's white is strong (it may need softening once played), a dazzled human
   can still fire blind.
 
+- **Rime's Whiteout redrawn (Dec 15; Adrian: "Buff rime visual, subtle cuz its too big, but make it look like its there, keep stats as
+  it is"):** looks and sounds only; sim.js untouched (reach `STORM_RADIUS` 70, speed, life, shove, slow, cooldown all as they were).
+  **Mine, unseen in a browser (fx.js `drawStorm`, audio.js):** the snowball is gone. A squall of driven snow: a faint cold haze about
+  two thirds of the old ball's size in two drifting lobes (`rimehaze`), a cool grey-blue shade under it (`rimeshade`: near nothing on
+  a night map, the squall's body against a bright sky), 30 streaks of snow running through it the way it rolls, thick in the middle,
+  a few thin ones out to the real reach so the edge that throws you is still marked, 16 grains drifting slower, five small flakes,
+  two faint gusts off its back, round `snow` flecks shed behind (a new particle kind; no square snow). Every streak, flake and grain
+  has a cool hairline under its white. All baked and stamped, no gradient per frame. Cast: a smaller ring and a puff of snow, its own
+  sound `blizzard` (a rising rush of wind, a hiss of snow, a faint ice shimmer) in place of Dusk's `wave`; caught: a thin ink ring in
+  place of the thick white one, snow thrown off the way they go, `snowpuff` under the hit. /rate (node stills of the game's own
+  drawing): the old ball 6 (puffy and cartoonish, a body and a half tall, Dusk's sound, square snow); now 8. Under 9: the sounds are
+  unheard, it has never been watched moving in a browser, the visible core is smaller than the reach on purpose (the outer streaks
+  carry the edge), nothing kicks up off the floor under it.
+
 - **Tether and Cassio (Dec 12; Adrian: "do the rest, Thether and Casio next", same brief as Dextar and Shifter: full reconstruction,
   /rate each part; his picks: Tether stays the spider climber with Zip Line, Cassio stays the biker with Road King, both on the shared
   body. Every shape, colour and number below is mine, unseen):**
