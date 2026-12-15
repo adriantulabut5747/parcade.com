@@ -1053,6 +1053,116 @@ function ashlar(t, w, h, r, o = {}) {
 
 // The tower: its face set back behind the floors, from under the cornice down into the fog. The open belfry with the bell's beam,
 // a string course, one lancet, quoins at the corners, the moon on its right.
+// Round eight of the Dec 15 rate loop: the tower's slate spire, standing on the tower behind the cornice, so the middle has a shape
+// you know at a glance. Two faces, the right one in the moon; slates laid in pointed courses; an iron weathervane cut as a spider.
+function spire(g) {
+  const z = TOWER.z + 4;
+  const base = HEAD.y + 6;
+  const ap = [VX, 64];
+  const L = [TOWER.x0 + 14, base], R = [TOWER.x1 - 14, base];
+  const pp = ([x, y]) => P(x, y, z);
+  const r = seeded(931);
+  const face = (a, b, c, col) => fillPoly(g, [pp(a), pp(b), pp(c)], col);
+  // The hip runs from the apex down to the base's middle: the left face in shadow, the right in the moon.
+  const mid = [VX + 18, base];
+  face(L, ap, mid, '#2e323f');
+  face(mid, ap, R, '#485064');
+  // Slate courses: rows of pointed slates, each a little different in tone, the joints staggered.
+  for (let y = base - 6; y > ap[1] + 8; y -= 6) {
+    const u = (base - y) / (base - ap[1]);
+    const xl = mix(L[0], ap[0], u), xr = mix(R[0], ap[0], u), xm = mix(mid[0], ap[0], u);
+    let x = xl + ((y / 6) % 2) * 5;
+    while (x < xr - 4) {
+      const w = 9 + r() * 3;
+      const lit = x + w / 2 > xm;
+      const c = tint(lit ? '#4c5468' : '#30343f', r() * 0.12 - 0.05);
+      fillPoly(g, [pp([x, y]), pp([Math.min(x + w, xr), y]), pp([Math.min(x + w, xr), y + 4]), pp([x + w / 2, y + 6]), pp([x, y + 4])], c);
+      x += w;
+    }
+    const [a0, a1] = [pp([xl, y + 6]), pp([xr, y + 6])];
+    g.strokeStyle = 'rgba(10,12,20,.35)';
+    g.lineWidth = 0.6;
+    g.beginPath();
+    g.moveTo(...a0);
+    g.lineTo(...a1);
+    g.stroke();
+  }
+  // The hip's lead roll caught by the moon, the outer edges inked.
+  g.strokeStyle = 'rgba(200,212,240,.55)';
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.moveTo(...pp(mid));
+  g.lineTo(...pp(ap));
+  g.lineTo(...pp(R));
+  g.stroke();
+  g.strokeStyle = 'rgba(8,10,16,.8)';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(...pp(L));
+  g.lineTo(...pp(ap));
+  g.stroke();
+  // A small lucarne on the lit face: a gabled slot, dark inside.
+  const lc = [VX + 52, base - 34];
+  fillPoly(g, [pp([lc[0] - 9, lc[1] + 14]), pp([lc[0] - 9, lc[1]]), pp([lc[0], lc[1] - 9]), pp([lc[0] + 9, lc[1]]), pp([lc[0] + 9, lc[1] + 14])], '#3a4258');
+  fillPoly(g, [pp([lc[0] - 5, lc[1] + 14]), pp([lc[0] - 5, lc[1] + 2]), pp([lc[0], lc[1] - 3]), pp([lc[0] + 5, lc[1] + 2]), pp([lc[0] + 5, lc[1] + 14])], '#141822');
+  // The finial and the vane: an iron rod, a ball-less knop, the arrow, and Tether's spider riding it.
+  const [tx, ty] = pp(ap);
+  const s = sOf(z);
+  g.save();
+  g.translate(tx, ty);
+  g.scale(s * 1.5, s * 1.5);
+  g.shadowColor = 'rgba(190,204,236,.55)';
+  g.shadowBlur = 3;
+  g.strokeStyle = '#15171c';
+  g.fillStyle = '#15171c';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(0, -30);
+  g.stroke();
+  fillPoly(g, [[-3, -8], [0, -13], [3, -8], [0, -6]], '#15171c');
+  // The cardinal arms.
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(-9, -16);
+  g.lineTo(9, -16);
+  g.stroke();
+  // The arrow, swung a little off true.
+  g.save();
+  g.translate(0, -26);
+  g.rotate(-0.12);
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(-15, 0);
+  g.lineTo(15, 0);
+  g.stroke();
+  fillPoly(g, [[15, 0], [9, -3.5], [10, 0], [9, 3.5]], '#15171c');
+  fillPoly(g, [[-15, 0], [-19, -4], [-13, -1], [-19, 4]], '#15171c');
+  // The spider: body and head, eight bent legs.
+  fillPoly(g, [[-2, -2], [2, -2], [3, -5], [0, -8], [-3, -5]], '#15171c');
+  fillPoly(g, [[-1.6, -8], [1.6, -8], [1, -10.4], [-1, -10.4]], '#15171c');
+  g.lineWidth = 0.8;
+  for (const sd of [-1, 1]) {
+    for (let k = 0; k < 4; k++) {
+      const yy = -3.5 - k * 1.3;
+      g.beginPath();
+      g.moveTo(sd * 2, yy);
+      g.lineTo(sd * (6 + k * 0.6), yy - 3 + k * 0.6);
+      g.lineTo(sd * (8 + k), yy + 1.5 + k * 0.8);
+      g.stroke();
+    }
+  }
+  g.restore();
+  // The moon on the rod's right edge.
+  g.strokeStyle = 'rgba(200,212,240,.4)';
+  g.lineWidth = 0.6;
+  g.beginPath();
+  g.moveTo(0.9, -2);
+  g.lineTo(0.9, -30);
+  g.stroke();
+  g.restore();
+}
+
 function tower(g, q) {
   const r = seeded(511);
   const { x0, x1, z } = TOWER;
@@ -1797,6 +1907,7 @@ export function bakeBellLoft(g, view, left, top0, wide, tall) {
   crane(g);
   // Back to front: the tower behind everything, the right storey's back wall, the chimney stack and the crates, the two buildings,
   // then the new storeys' columns and floors over them, and the fog over every wall's foot.
+  spire(g);
   tower(g, q);
   chimneyStack(g, q, SILL_L);
   crateStack(g, q, SILL_R);
@@ -2560,10 +2671,10 @@ export function drawLoftOver(g, eye, now) {
     g.stroke();
   }
   g.restore();
-  // Round nine: a grade over everything, the way Ken's Rise glows: cool violet held in the top, the fog's pale blue lifted low.
+  // Round nine (and the Dec 15 rate loop's eighth): a grade over everything: cool violet held in the top, the town's warmth low in the fog.
   g.save();
   g.globalCompositeOperation = 'soft-light';
-  g.fillStyle = vgrad(g, eye.t, eye.t + eye.h, [[0, 'rgba(120,110,200,.35)'], [0.5, 'rgba(128,128,128,0)'], [1, 'rgba(170,186,224,.32)']]);
+  g.fillStyle = vgrad(g, eye.t, eye.t + eye.h, [[0, 'rgba(96,104,230,.42)'], [0.45, 'rgba(128,128,128,0)'], [0.8, 'rgba(200,170,160,.12)'], [1, 'rgba(255,160,100,.34)']]);
   g.fillRect(eye.l, eye.t, eye.w, eye.h);
   g.restore();
   g.drawImage(VIG(), eye.l, eye.t, eye.w, eye.h);
