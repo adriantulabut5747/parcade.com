@@ -3447,6 +3447,8 @@ function drawWorld(now) {
   floods = null;
   snuffs = null;
   if (snaps.length) drawMatch(now);
+  // Mae's gate (Dec 15): its front posts ease to a ghost while you stand under its roof (eaves.js).
+  Eaves.setYou(me);
   if (bayPit) Bay.drawPit(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   else if (!indoors) Art.drawLavaFront(ctx, lv, now);
   if (grind) Bench.drawGrindFront(ctx, lv, now);

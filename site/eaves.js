@@ -1813,162 +1813,293 @@ function bridgeFrame(g) {
   spandrels(g, -PIER_Z + 4, LACQUER, 6511);
   PIERS.forEach((p, i) => cantilevers(g, p, i, -PIER_Z + 4, LACQUER, 6521 + i * 50));
 }
-const GATE_Z = 7;
-function gatePosts(g) {
-  const { x, y, w } = GATE;
-  const foot = DECK.y;
-  const xs = [x + 12, x + w - 12];
-  // The beam under the roof and the tie beam (nuki), through the posts and out past them, their ends in gilt sleeves.
-  member(g, x + 2, y + 10, x + w - 2, y + 10, GATE_Z, 5, 6, LACQUER, 111, { noEnds: [0, 1] });
-  member(g, x + 4, y + 34, x + w - 4, y + 34, GATE_Z, 5.5, 6.4, LACQUER, 112, { noEnds: [0, 1] });
-  // The stone bases (soseki): dressed blocks, chamfered, the posts' feet sat in them.
-  for (const px of xs) box(g, [px - 7, foot - 3, GATE_Z], [px + 7, foot - 3, GATE_Z], [0, 1, 0], 3, [0, 0, 1], 6, { lit: GRANITE.lit, body: GRANITE.body, shade: GRANITE.shade, dark: GRANITE.dark, end: [124, 126, 134] }, 6601 + px, { noEnds: [0, 1] });
-  onPlane(g, VX, GATE_Z - 3.2, () => {
-    for (const ex of [[x + 2, 1], [x + w - 2, -1]]) {
-      for (const by of [y + 10, y + 34]) {
-        const x0 = ex[1] > 0 ? ex[0] : ex[0] - 5;
-        g.fillStyle = '#6e5020';
-        g.fillRect(x0, by - 2.9, 5, 5.8);
-        g.fillStyle = GILT;
-        g.fillRect(x0, by - 2.9, 5, 1.8);
-        g.fillStyle = 'rgba(30,18,6,.7)';
-        g.fillRect(ex[1] > 0 ? x0 + 4.4 : x0, by - 2.9, 0.6, 5.8);
-      }
+// ---------- The gate on the bridge: four posts under a deep tiled roof, you inside it ----------
+// Dec 15, later (Adrian: "make it 3d, 4 pillars, meaning add 2 more at the front, and when im below it, make it look like im inside").
+// After the four-legged gate (shikyakumon): posts front and back, tied by through-beams (nuki), a gabled roof of round tiles on two
+// rows of rafters. The back pair stand behind you and are baked with the world; the front pair, their tie and their stone feet are in
+// front of you, on their own layer (`gateFront`), drawn over the fighters and eased out to a ghost while you stand under the roof, when
+// the inside darkens round you and its lantern warms you. The front pair stand a little wider than the back so all four read at once
+// (the camera is almost straight in front of the gate, where a true square would hide each back post behind its front one).
+const GZ_B = 10;
+const GZ_F = -11;
+const ROOF_Z = 20;
+const ROOF_DROP = 12;
+const POSTS_B = GATE ? [GATE.x + 19, GATE.x + GATE.w - 19] : [];
+const POSTS_F = GATE ? [GATE.x + 7, GATE.x + GATE.w - 7] : [];
+const NUKI_Y = GATE ? GATE.y + 27 : 0;
+// A round lacquer post on its stone at depth z: the moon's sheen down its left, the grain faint, gilt bands at its head and foot.
+function roundPost(g, px, z, top, foot, seed) {
+  box(g, [px - 6.5, foot - 3, z], [px + 6.5, foot - 3, z], [0, 1, 0], 3, [0, 0, 1], 5.5, { ...GRANITE, end: [124, 126, 134] }, seed, { noEnds: [0, 1] });
+  onPlane(g, VX, z, () => {
+    const r = 4.1;
+    const post = g.createLinearGradient(px - r, 0, px + r, 0);
+    post.addColorStop(0, '#2e2018');
+    post.addColorStop(0.16, '#715440');
+    post.addColorStop(0.3, '#3c2a1e');
+    post.addColorStop(0.68, '#1a120c');
+    post.addColorStop(1, '#070504');
+    g.fillStyle = '#040302';
+    g.fillRect(px - r - 0.5, top, 2 * r + 1, foot - 6 - top);
+    g.fillStyle = post;
+    g.fillRect(px - r, top, 2 * r, foot - 6 - top);
+    const rr = seeded(seed);
+    for (let k = 0; k < 3; k++) {
+      const gx = px - 2 + rr() * 4.4;
+      g.fillStyle = `rgba(0,0,0,${(0.18 + rr() * 0.12).toFixed(3)})`;
+      g.fillRect(gx, top + 6 + rr() * 8, 0.35, foot - top - 26);
     }
-  });
-  onPlane(g, VX, GATE_Z - 3.5, () => {
-    for (const px of xs) {
-      // A round post: lacquer with its sheen down the moon's side, the grain showing faintly through, worn at the foot.
-      const post = g.createLinearGradient(px - 4, 0, px + 4, 0);
-      post.addColorStop(0, '#3e2c20');
-      post.addColorStop(0.18, '#6e5240');
-      post.addColorStop(0.32, '#3a281c');
-      post.addColorStop(0.7, '#1a120c');
-      post.addColorStop(1, '#090604');
-      g.fillStyle = '#050302';
-      g.fillRect(px - 4.4, y + 7, 8.8, foot - 6 - y - 7);
-      g.fillStyle = post;
-      g.fillRect(px - 3.9, y + 7, 7.8, foot - 6 - y - 7);
-      g.fillStyle = 'rgba(0,0,0,.25)';
-      for (const gx of [px - 1.2, px + 1.6]) g.fillRect(gx, y + 16, 0.35, foot - y - 30);
-      g.fillStyle = 'rgba(150,112,80,.12)';
-      g.fillRect(px - 3.9, foot - 18, 7.8, 10);
-      // Gilt bands, round like the post.
-      for (const cy of [y + 12, foot - 11]) {
-        const band = g.createLinearGradient(px - 4.6, 0, px + 4.6, 0);
-        band.addColorStop(0, '#a07c36');
-        band.addColorStop(0.22, '#f0d48e');
-        band.addColorStop(0.45, '#c9a24a');
-        band.addColorStop(1, '#4a3614');
-        g.fillStyle = band;
-        g.fillRect(px - 4.6, cy, 9.2, 3);
-        g.fillStyle = 'rgba(30,18,6,.6)';
-        g.fillRect(px - 4.6, cy + 2.4, 9.2, 0.6);
-      }
+    // Worn to the wood where hands and feet rub, low down.
+    g.fillStyle = 'rgba(150,112,80,.12)';
+    g.fillRect(px - r, foot - 19, 2 * r, 11);
+    for (const [cy, h] of [[top + 1, 3.2], [foot - 11, 3.4]]) {
+      const band = g.createLinearGradient(px - r - 0.6, 0, px + r + 0.6, 0);
+      band.addColorStop(0, '#9a7632');
+      band.addColorStop(0.2, '#f0d48e');
+      band.addColorStop(0.42, '#c9a24a');
+      band.addColorStop(1, '#3e2c10');
+      g.fillStyle = band;
+      g.fillRect(px - r - 0.6, cy, 2 * r + 1.2, h);
+      g.fillStyle = 'rgba(30,18,6,.65)';
+      g.fillRect(px - r - 0.6, cy + h - 0.6, 2 * r + 1.2, 0.6);
+      g.fillStyle = 'rgba(255,240,200,.35)';
+      g.fillRect(px - r - 0.6, cy, 2 * r + 1.2, 0.4);
     }
-    // The plaque with their crest.
-    const pcx = x + w / 2;
-    g.fillStyle = '#080504';
-    g.fillRect(pcx - 13, y + 13, 26, 18);
-    g.fillStyle = LACQ[1];
-    g.fillRect(pcx - 12, y + 14, 24, 16);
-    g.fillStyle = 'rgba(160,140,120,.08)';
-    g.fillRect(pcx - 12, y + 14, 24, 5);
-    g.strokeStyle = GILT;
-    g.lineWidth = 0.8;
-    g.strokeRect(pcx - 10.5, y + 15.5, 21, 13);
-    clanCrest(g, pcx, y + 22, 4.6, '#d6b060', LACQ[1]);
-    // Its shade on the deck behind them.
-    g.fillStyle = 'rgba(4,6,12,.3)';
-    g.fillRect(x + 4, foot - 2, w - 8, 3);
+    // Its shade on the stone and the boards at its foot.
+    g.fillStyle = 'rgba(4,6,12,.35)';
+    g.fillRect(px + r - 0.5, foot - 6, 5, 1.2);
   });
 }
+// A through-beam across a pair of posts at depth z, out past them each side, its ends sleeved in gilt, a wedge where it leaves a post.
+function nuki(g, xs, z, pal, seed) {
+  const [a, b] = xs;
+  member(g, a - 9, NUKI_Y, b + 9, NUKI_Y, z, 4.6, 5.2, pal, seed, { noEnds: [0, 1] });
+  onPlane(g, VX, z - 2.7, () => {
+    for (const [ex, d] of [[a - 9, 1], [b + 9, -1]]) {
+      const x0 = d > 0 ? ex : ex - 4.6;
+      g.fillStyle = '#6e5020';
+      g.fillRect(x0, NUKI_Y - 2.5, 4.6, 5);
+      g.fillStyle = GILT;
+      g.fillRect(x0, NUKI_Y - 2.5, 4.6, 1.6);
+      g.fillStyle = 'rgba(30,18,6,.7)';
+      g.fillRect(d > 0 ? x0 + 4 : x0, NUKI_Y - 2.5, 0.6, 5);
+    }
+    for (const px of xs)
+      for (const d of [-1, 1]) {
+        const wx = px + d * 5.4;
+        fillPts(g, [[wx - 0.9, NUKI_Y - 3.4], [wx + 0.9, NUKI_Y - 3.4], [wx + 0.6, NUKI_Y + 2.6], [wx - 0.6, NUKI_Y + 2.6]], '#2a1d14');
+        g.fillStyle = 'rgba(150,112,80,.3)';
+        g.fillRect(wx - 0.9, NUKI_Y - 3.4, 1.8, 0.5);
+      }
+  });
+}
+// Behind you: the back pair, their tie, the lantern hung from the ridge beam inside.
+function gateBack(g) {
+  const foot = DECK.y;
+  nuki(g, POSTS_B, GZ_B, LACQUER_BACK, 7101);
+  POSTS_B.forEach((px, i) => roundPost(g, px, GZ_B, GATE.y + 6, foot, 7111 + i));
+  onPlane(g, VX, GATE_IN.z, () => {
+    const { x, y, s } = GATE_IN;
+    g.strokeStyle = '#120c06';
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(x, GATE.y + 8);
+    g.lineTo(x, y);
+    g.stroke();
+    chochin(g, x, y, s);
+    clanCrest(g, x, y + 4 + s * 1.3, s * 0.5, 'rgba(70,26,10,.8)', 'rgba(255,210,140,.0)');
+  });
+}
+// In front of you: the front pair, their tie (drawn on its own layer, over the fighters).
+function gateFront(g) {
+  const foot = DECK.y;
+  POSTS_F.forEach((px, i) => roundPost(g, px, GZ_F, GATE.y + 8, foot, 7211 + i));
+  nuki(g, POSTS_F, GZ_F, LACQUER, 7201);
+}
+// The roof: gabled, its ridge the floor you stand on, both slopes sagging a little (sori) and lifting at the corners; round tiles in
+// rolls down the front slope with their laps, end discs along the eave, a lacquer fascia, two rows of rafter ends under it, barge boards
+// at the gables, a stacked ridge with an end tile standing at each end.
 function gateRoof(g) {
   const { x, y, w } = GATE;
-  const x0 = x - 3;
-  const x1 = x + w + 3;
-  const lift = (u) => 3.5 * Math.pow(Math.abs(u * 2 - 1), 3);
-  const eave = (u, z) => P(mix(x0 - 3, x1 + 3, u), y + 8 - lift(u), z);
-  // The back slope, seen thin over the ridge.
-  path(g, [P(x0, y + 2, 0), P(x1, y + 2, 0), ...Array.from({ length: 13 }, (_, k) => eave(1 - k / 12, DZ + 3))]);
-  g.fillStyle = '#272c37';
-  g.fill();
-  // The front slope: tile rolls running down it, lit on the moon's side, the channels dark between; the eave curling up at the corners.
-  const front = Array.from({ length: 13 }, (_, k) => eave(k / 12, -DZ - 3));
-  path(g, [P(x0, y + 2, 0), P(x1, y + 2, 0), ...front.slice().reverse()]);
-  g.fillStyle = vgrad(g, y, y + 22, [[0, '#4a5262'], [1, '#2c323e']]);
+  const xr0 = x - 3;
+  const xr1 = x + w + 3;
+  const xe0 = x - 9;
+  const xe1 = x + w + 9;
+  const lift = (u) => 4.2 * Math.pow(Math.abs(u * 2 - 1), 3);
+  const sag = (s) => s * 1.32 - 0.32 * s * s;
+  // A point on the front slope: u along it (0 left gable, 1 right), s down it (0 ridge, 1 eave).
+  const at = (u, s, dz = 0) => P(mix(mix(xr0, xr1, u), mix(xe0, xe1, u), s), y + 4 + (ROOF_DROP - 4) * sag(s) - lift(u) * s * s, -(ROOF_Z * s) - dz);
+  const N = 24;
+  const edge = (s) => Array.from({ length: N + 1 }, (_, k) => at(k / N, s));
+  const ridge = edge(0);
+  const eave = edge(1);
+  // The slope's body: dark under the tiles, lighter toward the ridge (the moon catches the upper rolls).
+  path(g, [...ridge, ...eave.slice().reverse()]);
+  g.fillStyle = vgrad(g, y + 2, y + 26, [[0, '#3b4252'], [1, '#1d212a']]);
   g.fill();
   g.save();
-  path(g, [P(x0, y + 2, 0), P(x1, y + 2, 0), ...front.slice().reverse()]);
+  path(g, [...ridge, ...eave.slice().reverse()]);
   g.clip();
-  for (let xx = x0 + 3; xx < x1 - 1; xx += 6.2) {
-    const u = (xx - x0) / (x1 - x0);
-    const [ax, ay] = P(xx, y + 2, 0);
-    const [bx, by] = eave(u, -DZ - 3);
-    g.lineCap = 'butt';
-    g.strokeStyle = 'rgba(8,10,16,.55)';
-    g.lineWidth = 2.2;
+  // Rolls (marugawara) over the pans (hiragawara): each roll a tube lit on its left, its shadow on the pan to its right, laps every course.
+  const rolls = Math.round((xe1 - xe0) / 6);
+  const wv = wander(1209, 1, 9);
+  for (let i = 0; i <= rolls; i++) {
+    const u = (i + 0.5) / (rolls + 1);
+    const du = 1.15 / (xe1 - xe0);
+    const S = 16;
+    const L = [];
+    const Rt = [];
+    const Sh = [];
+    for (let k = 0; k <= S; k++) {
+      const s = k / S;
+      L.push(at(u - du, s, 0.1));
+      Rt.push(at(u + du, s, 0.1));
+      Sh.push(at(u + du * 2.6, s));
+    }
+    // The pan's channel shadow, then the roll.
+    fillPts(g, [...Rt, ...Sh.slice().reverse()], 'rgba(6,8,12,.55)');
+    fillPts(g, [...L, ...Rt.slice().reverse()], rgb([78, 86, 102], Math.round(wv(i * 6) * 8)));
+    g.strokeStyle = 'rgba(170,182,206,.42)';
+    g.lineWidth = 0.55;
     g.beginPath();
-    g.moveTo(ax + 3.1, ay);
-    g.lineTo(bx + 3.1 + (bx - ax) * 0.06, by);
+    L.forEach(([px, py], k) => (k ? g.lineTo(px + 0.25, py) : g.moveTo(px + 0.25, py)));
     g.stroke();
-    g.strokeStyle = '#6b7487';
-    g.lineWidth = 1.6;
+    g.strokeStyle = 'rgba(8,10,14,.6)';
+    g.lineWidth = 0.45;
     g.beginPath();
-    g.moveTo(ax - 0.4, ay);
-    g.lineTo(bx - 0.4, by);
+    Rt.forEach(([px, py], k) => (k ? g.lineTo(px - 0.2, py) : g.moveTo(px - 0.2, py)));
     g.stroke();
-    g.strokeStyle = 'rgba(200,210,232,.35)';
-    g.lineWidth = 0.6;
-    g.beginPath();
-    g.moveTo(ax - 1, ay);
-    g.lineTo(bx - 1, by);
-    g.stroke();
+    // Laps: each course's lower lip a shade darker under it, the upper edge of the next lit.
+    for (let k = 1; k < 10; k++) {
+      const s = k / 10;
+      const [ax, ay] = at(u - du, s);
+      const [bx, by] = at(u + du, s);
+      g.fillStyle = 'rgba(6,8,12,.5)';
+      g.fillRect(ax, Math.min(ay, by), bx - ax, 0.55);
+      g.fillStyle = 'rgba(190,200,220,.18)';
+      g.fillRect(ax, Math.min(ay, by) - 0.45, bx - ax, 0.4);
+    }
+  }
+  // Age: a few soft drifts of dark down the slope where rain runs, a little lichen near the eave.
+  const rr = seeded(1213);
+  for (let k = 0; k < 7; k++) {
+    const u = rr();
+    const [cx, cy] = at(u, 0.35 + rr() * 0.5);
+    ell(g, `rgba(10,12,16,${(0.12 + rr() * 0.1).toFixed(3)})`, cx, cy, 2 + rr() * 5, 4 + rr() * 5);
+  }
+  for (let k = 0; k < 10; k++) {
+    const [cx, cy] = at(rr(), 0.8 + rr() * 0.18);
+    ell(g, `rgba(120,132,108,${(0.08 + rr() * 0.08).toFixed(3)})`, cx, cy, 1 + rr() * 2, 0.6 + rr() * 0.6);
   }
   g.restore();
-  // The eave: a lacquer fascia under the tile ends, gilt at the corners, the soffit's shade under it.
-  const under = front.map(([ex, ey]) => [ex, ey + 4]);
-  path(g, [...front, ...under.slice().reverse()]);
-  g.fillStyle = LACQ[2];
-  g.fill();
-  front.forEach(([ex, ey], k) => {
-    if (k === 0 || k === front.length - 1) return;
-    ell(g, '#3a414f', ex, ey + 0.6, 2.1, 1.7);
-    ell(g, 'rgba(190,200,224,.3)', ex - 0.6, ey, 0.9, 0.7);
-  });
-  for (const k of [0, front.length - 1]) {
-    const [ex, ey] = front[k];
-    ell(g, GILT, ex, ey + 1.5, 2.6, 2.8);
-    ell(g, GILT_LIT, ex - 0.7, ey + 0.8, 1, 1);
+  // Barge boards (hafu) at the gables: their thick top edge down each end of the slope, gilt caps at the ridge and the eave.
+  for (const u of [0, 1]) {
+    const pts = Array.from({ length: 13 }, (_, k) => at(u, k / 12, 0.4));
+    const d = u ? 1 : -1;
+    fillPts(g, [...pts.map(([px, py]) => [px + d * 0.4, py]), ...pts.slice().reverse().map(([px, py]) => [px + d * 3.2, py + 0.6])], u ? '#160f0a' : '#2a1e16');
+    g.strokeStyle = u ? 'rgba(90,70,54,.4)' : 'rgba(170,132,100,.5)';
+    g.lineWidth = 0.5;
+    g.beginPath();
+    pts.forEach(([px, py], k) => (k ? g.lineTo(px + d * 0.5, py) : g.moveTo(px + d * 0.5, py)));
+    g.stroke();
+    for (const k of [3, 7]) {
+      const [px, py] = pts[k];
+      fillPts(g, [[px + d * 0.4, py - 1.4], [px + d * 3.2, py - 1.1], [px + d * 3.2, py + 1.9], [px + d * 0.4, py + 1.6]], GILT);
+      ell(g, '#5a4218', px + d * 1.8, py + 0.3, 0.55, 0.55);
+    }
   }
-  // The ridge you stand on: a cream mortar cap over a dark tile course, its top crest the brightest line in the middle of the picture.
-  const [r0x, r0y] = P(x0 - 1, y, 0);
-  const [r1x] = P(x1 + 1, y, 0);
-  g.fillStyle = '#20242d';
-  g.fillRect(r0x, r0y + 1.6, r1x - r0x, 3);
+  // The eave: a lacquer fascia following the curve, round end tiles along its top, rafter ends in two rows under it.
+  const fascia = eave.map(([px, py]) => [px, py + 0.6]);
+  const under = eave.map(([px, py]) => [px, py + 3.8]);
+  path(g, [...fascia, ...under.slice().reverse()]);
+  g.fillStyle = vgrad(g, eave[N / 2][1], eave[N / 2][1] + 4, [[0, '#3a2a1e'], [0.3, '#22170f'], [1, '#0c0806']]);
+  g.fill();
+  g.strokeStyle = 'rgba(160,124,92,.3)';
+  g.lineWidth = 0.4;
+  g.beginPath();
+  fascia.forEach(([px, py], k) => (k ? g.lineTo(px, py + 0.25) : g.moveTo(px, py + 0.25)));
+  g.stroke();
+  // Two rows of rafter ends: flying rafters (square, gilt-capped) over base rafters (round), the soffit's shade behind them.
+  const soff = eave.map(([px, py]) => [px, py + 3.6]);
+  const soff2 = eave.map(([px, py]) => [px, py + 8.2]);
+  path(g, [...soff, ...soff2.slice().reverse()]);
+  g.fillStyle = 'rgba(6,5,6,.92)';
+  g.fill();
+  for (let i = 1; i < rolls; i++) {
+    const u = i / rolls;
+    const [px, py] = at(u, 1, -0.8);
+    fillPts(g, [[px - 1.1, py + 4], [px + 1.1, py + 4], [px + 1.1, py + 5.9], [px - 1.1, py + 5.9]], '#2a1e15');
+    g.fillStyle = 'rgba(201,162,74,.75)';
+    g.fillRect(px - 1.1, py + 4, 2.2, 0.55);
+    g.fillStyle = 'rgba(255,236,190,.25)';
+    g.fillRect(px - 1.1, py + 4, 0.6, 1.9);
+    if (i % 2) continue;
+    const [qx, qy] = at(u + 0.5 / rolls, 1, -1.6);
+    ell(g, '#1f160f', qx, qy + 7.1, 0.95, 0.95);
+    ell(g, 'rgba(160,124,90,.35)', qx - 0.3, qy + 6.8, 0.4, 0.4);
+  }
+  // End discs (nokimarugawara) on each roll's foot, a raised boss on each; pans between them curled.
+  for (let i = 0; i <= rolls; i++) {
+    const u = (i + 0.5) / (rolls + 1);
+    const [px, py] = at(u, 1, 0.3);
+    ell(g, '#14171d', px, py + 0.5, 1.75, 1.6);
+    ell(g, '#3c4352', px, py + 0.3, 1.45, 1.3);
+    ell(g, 'rgba(200,210,230,.38)', px - 0.45, py - 0.2, 0.6, 0.45);
+    ell(g, '#20242c', px + 0.1, py + 0.45, 0.55, 0.5);
+  }
+  // Gilt corner caps where the eave lifts.
+  for (const k of [0, N]) {
+    const [px, py] = eave[k];
+    ell(g, GILT, px, py + 2.2, 2.4, 2.6);
+    ell(g, GILT_LIT, px - 0.7, py + 1.4, 0.9, 0.9);
+    ell(g, 'rgba(40,26,8,.7)', px + 0.6, py + 3.4, 1.2, 0.7);
+  }
+  // The ridge you stand on: courses of flat tiles stacked (noshigawara), each lip lit, under a cream mortar cap whose top line is the
+  // brightest thing in the middle of the picture.
+  const [r0x, r0y] = P(xr0 - 1, y, 0);
+  const [r1x] = P(xr1 + 1, y, 0);
+  g.fillStyle = '#14171d';
+  g.fillRect(r0x, r0y + 1.6, r1x - r0x, 4.6);
+  for (const [cy, a] of [[r0y + 2.6, 0.32], [r0y + 4.1, 0.24]]) {
+    g.fillStyle = `rgba(160,172,196,${a})`;
+    g.fillRect(r0x, cy, r1x - r0x, 0.45);
+    g.fillStyle = 'rgba(0,0,0,.4)';
+    g.fillRect(r0x, cy + 0.45, r1x - r0x, 0.5);
+  }
   g.fillStyle = '#b9b2a0';
   g.fillRect(r0x, r0y, r1x - r0x, 2);
-  const wv = wander(1205, 1, 12);
+  const wr = wander(1205, 1, 12);
   for (let xx = r0x; xx < r1x; xx += 3) {
-    g.fillStyle = `rgba(255,250,232,${(0.5 + 0.25 * wv(xx)).toFixed(3)})`;
+    g.fillStyle = `rgba(255,250,232,${(0.5 + 0.25 * wr(xx)).toFixed(3)})`;
     g.fillRect(xx, r0y, 3.1, 0.9);
   }
-  // An end tile standing up at each end of the ridge, a small gold disc on it.
-  for (const ex of [r0x - 1, r1x + 1]) {
-    g.fillStyle = '#1c2029';
+  // An end tile (onigawara) standing at each end, a gilt crest disc on it, its lit left edge.
+  for (const ex of [r0x - 1.5, r1x + 1.5]) {
+    g.fillStyle = '#171a21';
     g.beginPath();
-    g.moveTo(ex - 4, r0y + 4.5);
-    g.lineTo(ex - 3.5, r0y - 5);
-    g.quadraticCurveTo(ex, r0y - 9, ex + 3.5, r0y - 5);
-    g.lineTo(ex + 4, r0y + 4.5);
+    g.moveTo(ex - 4.4, r0y + 6.2);
+    g.lineTo(ex - 4, r0y - 4.5);
+    g.quadraticCurveTo(ex - 3.4, r0y - 9.4, ex, r0y - 9.6);
+    g.quadraticCurveTo(ex + 3.4, r0y - 9.4, ex + 4, r0y - 4.5);
+    g.lineTo(ex + 4.4, r0y + 6.2);
     g.closePath();
     g.fill();
-    ell(g, GILT, ex, r0y - 1.6, 1.7, 1.7);
-    g.fillStyle = 'rgba(200,210,232,.3)';
-    g.fillRect(ex - 3.3, r0y - 4, 0.8, 7);
+    g.fillStyle = 'rgba(200,210,232,.32)';
+    g.fillRect(ex - 3.9, r0y - 4.5, 0.8, 10);
+    ell(g, '#5a4218', ex, r0y - 1.2, 2.1, 2.1);
+    ell(g, GILT, ex - 0.1, r0y - 1.4, 1.75, 1.75);
+    ell(g, GILT_LIT, ex - 0.6, r0y - 1.9, 0.6, 0.6);
   }
 }
-export const GATE_LAMPS = GATE ? [{ x: GATE.x + 4, y: GATE.y + 13, s: 3.8 }, { x: GATE.x + GATE.w - 4, y: GATE.y + 13, s: 3.8 }] : [];
+export const GATE_LAMPS = GATE ? [{ x: GATE.x - 4, y: GATE.y + 20, s: 3.8 }, { x: GATE.x + GATE.w + 4, y: GATE.y + 20, s: 3.8 }] : [];
+const GATE_IN = GATE ? { x: GATE.x + GATE.w / 2, y: GATE.y + 33, s: 4.4, z: 3 } : null;
+// Where the gate's front layer sits in the world, and whether you're under its roof (feet on the bridge between the front posts).
+const GATE_BOX = GATE ? [GATE.x - 30, GATE.y - 14, GATE.w + 60, DECK.y - GATE.y + 34] : null;
+const underGate = (p) => !!p && !!GATE && p.x > POSTS_F[0] - 2 && p.x < POSTS_F[1] + 2 && p.y > GATE.y + 24 && p.y < DECK.y + 3;
+let you = null;
+let inside = 0;
+let insideAt = 0;
+// client.js: you (the predicted you), each frame before the front is drawn; null when there's no you.
+export const setYou = (p) => (you = p ? { x: p.x, y: p.y } : null);
 const gateLampAt = (l) => P(l.x, l.y + l.s * 1.6, -DZ - 1);
 
 // ---------- Lanterns: paper chochin glowing from inside, black lacquer caps, a cord, a gold hook ----------
@@ -3085,11 +3216,25 @@ export function arena(g, view, left, top, wide, tall, platforms, bare = false) {
   banner(wg, DECK.x + 14, DECK.y, 1);
   banner(wg, DECK.x + DECK.w - 14, DECK.y, -1);
   floor(wg, DECK, q, 2101, { caps: PIERS.map(([a, b]) => (a + b) / 2 - 2), leaves: 6 });
-  gatePosts(wg);
+  gateBack(wg);
   gateRoof(wg);
   onPlane(wg, VX, -DZ - 1, () => GATE_LAMPS.forEach((l) => lantern(wg, l)));
   // The light: a moonlit map multiplied over the world, the lanterns' warmth added, both masked to it (the War Room's way).
   light(WL, q, left, top, wide, tall, bare);
+  // The gate's front pair on their own layer, over the fighters: lit by the same light, the roof's eave cut out of them (it's nearer).
+  const GB = GATE_BOX;
+  const GL = mk(GB[2], GB[3], q);
+  const RM = mk(GB[2], GB[3], q);
+  const gl = GL.getContext('2d');
+  const rm = RM.getContext('2d');
+  for (const c of [gl, rm]) c.setTransform(q, 0, 0, q, -GB[0] * q, -GB[1] * q);
+  gateFront(gl);
+  gateRoof(rm);
+  gl.setTransform(1, 0, 0, 1, 0, 0);
+  gl.globalCompositeOperation = 'destination-out';
+  gl.drawImage(RM, 0, 0);
+  gl.globalCompositeOperation = 'source-over';
+  light(GL, q, GB[0], GB[1], GB[2], GB[3], bare, top);
   // The crane, its light painted in (the escape draws these same parts).
   if (!bare) {
     tower(wg, true);
@@ -3121,7 +3266,7 @@ export function arena(g, view, left, top, wide, tall, platforms, bare = false) {
   ftg.fillStyle = vgrad(ftg, 0, 14 * q, [[0, 'rgba(0,0,0,0)'], [0.2, 'rgba(0,0,0,1)'], [0.45, 'rgba(0,0,0,.7)'], [1, 'rgba(0,0,0,0)']]);
   ftg.fillRect(0, 0, FT.width, FT.height);
   const feet = { c: FT, x: left, y: fy, w: wide, h: bottom - fy };
-  STATE[bare ? 1 : 0] = { refl, feet, left, wide };
+  STATE[bare ? 1 : 0] = { refl, feet, left, wide, gate: { c: GL, box: GB } };
   // Onto the picture: the reflection on the water, then the world.
   g.globalAlpha = 0.7;
   g.drawImage(R, left, WATER, wide, refl.h);
@@ -3134,7 +3279,7 @@ export function arena(g, view, left, top, wide, tall, platforms, bare = false) {
 
 // The light map (low res), multiplied, then the warm map added, both masked to the world layer.
 const LQ = 6;
-function light(WL, q, left, top, wide, tall, bare) {
+function light(WL, q, left, top, wide, tall, bare, gtop = top) {
   const lw = Math.ceil(wide / LQ) + 1;
   const lh = Math.ceil(tall / LQ) + 1;
   const M = canvas(lw, lh);
@@ -3142,7 +3287,7 @@ function light(WL, q, left, top, wide, tall, bare) {
   const mg = M.getContext('2d');
   const ag = A.getContext('2d');
   for (const c of [mg, ag]) c.setTransform(1 / LQ, 0, 0, 1 / LQ, -left / LQ, -top / LQ);
-  mg.fillStyle = vgrad(mg, top, WATER + 30, [[0, 'rgb(236,238,252)'], [0.55, 'rgb(214,218,240)'], [0.85, 'rgb(170,178,214)'], [1, 'rgb(120,130,176)']]);
+  mg.fillStyle = vgrad(mg, gtop, WATER + 30, [[0, 'rgb(236,238,252)'], [0.55, 'rgb(214,218,240)'], [0.85, 'rgb(170,178,214)'], [1, 'rgb(120,130,176)']]);
   mg.fillRect(left, top, wide, tall);
   // The moon's side: a wide soft lift over the tree, the rock and the bridge's left half.
   glow(mg, '255,252,242', MX + 90, MY + 290, 520, 0.5, 300);
@@ -3153,6 +3298,8 @@ function light(WL, q, left, top, wide, tall, bare) {
   sheet(mg, AO, DECK.x + DECK.w / 2, 478, DECK.w * 0.5, 20, 0.35);
   sheet(mg, AO, GATE.x + GATE.w / 2, GATE.y + 18, GATE.w * 0.55, 12, 0.55);
   sheet(mg, AO, GATE.x + GATE.w / 2, DECK.y - 4, GATE.w * 0.5, 8, 0.3);
+  // Inside the gate, under its roof: the back posts and the rail behind you in its shade.
+  sheet(mg, AO, GATE.x + GATE.w / 2, GATE.y + 40, GATE.w * 0.42, 30, 0.4);
   sheet(mg, AO, ROCK.x + ROCK.w / 2, WATER - 6, 50, 14, 0.4);
   sheet(mg, AO, 20, 452, 150, 18, 0.45);
   sheet(mg, AO, 40, 300, 120, 90, 0.25);
@@ -3168,6 +3315,9 @@ function light(WL, q, left, top, wide, tall, bare) {
     glow(ag, '255,168,80', lx + (l.x < GATE.x + GATE.w / 2 ? 14 : -14), DECK.y - 1, 54, 0.5, 9);
   }
   glow(ag, '255,168,80', GATE.x + GATE.w / 2, DECK.y - 2, 90, 0.28, 10);
+  // The lantern inside, on the posts round it and the boards under it.
+  glow(ag, '255,150,62', GATE_IN.x, GATE_IN.y + 11, 40, 0.5, 34);
+  glow(ag, '255,168,80', GATE_IN.x, DECK.y - 1, 46, 0.3, 8);
   for (let x = HALL.x0 + 8, i = 0; x < HALL.x1 - 8; x += 64, i++) if (HALL_LIT.includes(i)) glow(ag, '255,166,86', x + 32, HALL.terr - 30, 60, 0.22, 46);
   if (!bare) for (const s of EAVES_LANTERNS) glow(ag, '255,150,62', s.x + 30, s.y + 16, 80, 0.22, 60);
   glow(ag, '110,124,168', MX, MY + 320, 300, 0.12, 180);
@@ -3198,6 +3348,7 @@ export function sun(x, y, lit = true) {
   for (const pl of PLATS) if (x > pl.x - 4 && x < pl.x + pl.w + 4 && pl.y < y - 34 && pl.y > y - 110) s -= 0.26;
   if (lit) for (const l of EAVES_LANTERNS) s += Math.max(0, 1 - Math.hypot(x - l.x, y - l.y - 20) / 100) * 0.42;
   for (const l of GATE_LAMPS) s += Math.max(0, 1 - Math.hypot(x - l.x, y - l.y - 30) / 90) * 0.3;
+  if (GATE_IN) s += Math.max(0, 1 - Math.hypot(x - GATE_IN.x, y - GATE_IN.y - 24) / 60) * 0.22;
   return clamp01(s);
 }
 
@@ -3262,6 +3413,10 @@ export function back(g, view, t, low, lit = true) {
     const [lx, ly] = gateLampAt(l);
     glow(g, '255,160,70', lx, ly, 22, 0.22 * flick(i + 7));
   });
+  if (GATE_IN) {
+    const [lx, ly] = P(GATE_IN.x, GATE_IN.y + 4 + GATE_IN.s * 1.3, GATE_IN.z);
+    glow(g, '255,160,70', lx, ly, 26, 0.24 * flick(11));
+  }
   // Fireflies: soft warm-green points drifting and blinking, anchored in the world.
   if (!low)
     for (const f of FLIES) {
@@ -3366,4 +3521,30 @@ export function front(g, view, t, low, lit = true) {
   // Everything that stands in the water, down to its own waterline, over the water.
   const F = S.feet;
   g.drawImage(F.c, F.x, F.y, F.w, F.h);
+  // The gate's front pair over you. Step under its roof and they ease to a ghost, the world past its posts darkens a little and its
+  // lantern warms you: you're inside.
+  if (S.gate) {
+    const dt = Math.min(200, Math.max(0, t - insideAt));
+    insideAt = t;
+    inside += ((underGate(you) ? 1 : 0) - inside) * Math.min(1, dt / 170);
+    const k = inside < 0.004 ? 0 : inside;
+    if (k) {
+      const cx = GATE.x + GATE.w / 2;
+      const cy = DECK.y - 26;
+      const dark = g.createRadialGradient(cx, cy, 54, cx, cy, 420);
+      dark.addColorStop(0, 'rgba(4,6,14,0)');
+      dark.addColorStop(0.35, `rgba(4,6,14,${(0.14 * k).toFixed(3)})`);
+      dark.addColorStop(1, `rgba(4,6,14,${(0.26 * k).toFixed(3)})`);
+      g.fillStyle = dark;
+      g.fillRect(x0, view.t - SHAKE_ROOM, x1 - x0, view.h + SHAKE_ROOM * 2);
+    }
+    g.globalAlpha = 1 - 0.76 * k;
+    g.drawImage(S.gate.c, S.gate.box[0], S.gate.box[1], S.gate.box[2], S.gate.box[3]);
+    g.globalAlpha = 1;
+    if (k) {
+      g.globalCompositeOperation = 'lighter';
+      glow(g, '255,166,84', GATE_IN.x, DECK.y - 22, 62, 0.13 * k, 40);
+      g.globalCompositeOperation = 'source-over';
+    }
+  }
 }
