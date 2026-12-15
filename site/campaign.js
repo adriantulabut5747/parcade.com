@@ -3477,12 +3477,9 @@ export const ROADS = [
 // does nothing and it isn't counted. Give it `cloth` again when its piece is in.
 // A `coins` chest (Adrian, Nov 15) holds coins instead; its `id` goes into the save's `opened` once it's opened.
 const CHESTS = {
-  // Area 1, The Drop (Dec 15, for wg003's four new sets; spots mine): The Outlaw in a chest at the far left of the depot yard, behind
-  // where you start; The Don on the hut's roof, up the crates. Each gives the whole set (heroes.js CLOTHES, `set`).
-  1: [
-    { x: 1830, y: 420, cloth: ['cap3', 'mask3', 'top4', 'bot3', 'back4'], name: 'The Outlaw' },
-    { x: 3596, y: 244, cloth: ['cap1', 'mask1', 'top2', 'bot1', 'back2'], name: 'The Don' },
-  ],
+  // Area 1, The Drop (Dec 15, for wg003's four new sets): The Outlaw and The Don had chests here that day; later the same day (wg003:
+  // "rewards will be unlock only if u defeat a boss with the higest difficulty") both come from their bosses instead (BOSS_SETS), so the
+  // two chests are gone.
   // And inside the lodge (Nov 15), by the den's right wall: 100.
   // Keyed by area: since Nov 16 (the hotel is Area 2) every road here is one higher than its comments' old numbers, since Nov 17
   // (the hotel's fight became Area 3, The Winery) one more, and since Nov 18 (Area 4, the cable house) one more again, and since Nov 20
@@ -3514,8 +3511,8 @@ const CHESTS = {
   9: [
     { x: MS_FOX.x, y: MS_FOX.y, fox: true, fed: true, id: 'fox9' },
     { x: 4172, y: 420, coins: 40, id: 'coins9a', old: true },
-    // Dec 15: the trappers' trunk holds The Stalker, the set made from the pit's crocs.
-    { x: 5424, y: 195, trunk: true, cloth: ['cap4', 'mask4', 'top5', 'bot4', 'back5'], name: 'The Stalker' },
+    // Dec 15: the trappers' trunk held The Stalker; later that day the set is Emman's to give, on Legend (BOSS_SETS), so it stands shut.
+    { x: 5424, y: 195, trunk: true, soon: true },
     { x: 9466, y: 120, coins: 50, id: 'coins9b', old: true },
   ],
   // Area 13's chest on the high ledge over the drains' last stretch: dropped (Dec 5, Adrian).
@@ -3524,9 +3521,8 @@ const CHESTS = {
   14: [{ x: 1870, y: 120, cloth: ['cap5', 'mask5', 'top6', 'bot5', 'back6'], name: 'The Plague Doctor' }],
   16: [{ x: -175, y: 120, cloth: ['cap7', 'mask7', 'top8', 'bot7', 'back8'], name: 'The Raider' }],
   22: [{ x: 7810, y: 270, cloth: ['cap6', 'mask6', 'top7', 'bot6', 'back7'], name: 'The Berserker' }],
-  // Dec 15, later still (for wg003's robot and monster sets; spots mine): The Machine on the store bay's dock in The Search, just past the
-  // hidden wall, where the carts start; The Leviathan on the Sunken Steps' high deck over the surge channel, up the wall climb.
-  18: [{ x: -1628, y: 420, cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'], name: 'The Machine' }],
+  // Dec 15, later still (for wg003's robot and monster sets; spots mine): The Leviathan on the Sunken Steps' high deck over the surge
+  // channel, up the wall climb. The Machine's chest on the store bay's dock in The Search went that evening: it's William's (BOSS_SETS).
   11: [{ x: 9580, y: 220, cloth: ['cap9', 'mask9', 'top10', 'bot9', 'back10'], name: 'The Leviathan' }],
   // Area 16 (Adrian, Nov 15): on top of the tallest inn, up its balconies (`INN_CLIMB`). Kalpe's Iron Shadow armour.
   // Dec 7 (the Lantern Basin, unhooked later that day): the armour under the cherry at Inn Hill's dark end; 40 on the net loft's balcony,
@@ -3535,8 +3531,8 @@ const CHESTS = {
   // smithy's tall cabinet under the moon's shaft: the armour in a black lacquered chest, 80 coins in the money box beside it (`own`:
   // smithy.js draws both). Spots and the sum mine.
   20: [
-    // Dec 15: the lacquered chest holds The Ronin.
-    { x: SMITHY.x + SMITHY.cabinet.x + 28, y: SMITHY.cabinet.y, own: true, cloth: ['cap2', 'mask2', 'top3', 'bot2', 'back3'], name: 'The Ronin' },
+    // Dec 15: the lacquered chest held The Ronin; that evening the set became Kalpe's to give (BOSS_SETS), and the chest stands shut.
+    { x: SMITHY.x + SMITHY.cabinet.x + 28, y: SMITHY.cabinet.y, own: true, soon: true },
     { x: SMITHY.x + SMITHY.cabinet.x + 60, y: SMITHY.cabinet.y, coins: 80, id: 'coins20loft', own: true },
   ],
 };
@@ -3673,6 +3669,10 @@ export function loadSave() {
       save.opened = Array.isArray(opened) ? opened.filter((id) => typeof id === 'string') : [];
       // The vault was opened before its new pieces were in (Dec 14): they're yours.
       if (save.opened.includes('winery-vault')) save.closet = [...new Set([...save.closet, ...VAULT_CLOTHES])];
+      // A boss already beaten on Legend before its set came from it (Dec 15): the set is yours. Bosses who get away keep no medal, so only
+      // the fights with one (and The Boss's road medal) can be read back.
+      const legend = STOPS.slice(0, save.done).flatMap((st, k) => (st.kind === 'fight' && (save.medals[st.hero] === TOP_TIER || save.roadMedals[k] === TOP_TIER) ? [st.area] : []));
+      Object.assign(save, earnSets(save, legend));
       // Area 2's choice (Adrian, Nov 16): whether you let the Messenger go. null until you've made it. What it leads to is still to talk about.
       save.spared = typeof spared === 'boolean' ? spared : null;
       // Area 3's rules card (Nov 17): shown once a save.
@@ -3752,6 +3752,28 @@ export function storeSave(save) {
 }
 
 // Replaying an old stop never loses your place.
+// Sets a boss gives (Dec 15, wg003: "this rewards will he unlock only if u defeat a boss with the higest difficulty, the mafia for hoss,
+// cowboy for ken, croc trap thingy for emman, ... william is that robot gear! Kalpe is the ronin", and the Shade-style set for Shade).
+// Finish the boss's area on the top difficulty (Legend, `extreme`) and the whole set is yours; a boss who gets away counts, since the
+// area is still won. William's two fights both count, and Kalpe's two. Mossback and Rods give none yet. Which areas, and that the
+// other four sets stay in their chests, are mine. Pieces found in a chest before this keep.
+export const TOP_TIER = 'extreme';
+export const BOSS_SETS = [
+  { name: 'The Don', boss: 'The Boss', areas: [3], cloth: ['cap1', 'mask1', 'top2', 'bot1', 'back2'] },
+  { name: 'The Outlaw', boss: 'Ken', areas: [6], cloth: ['cap3', 'mask3', 'top4', 'bot3', 'back4'] },
+  { name: 'The Stalker', boss: 'Emman', areas: [8], cloth: ['cap4', 'mask4', 'top5', 'bot4', 'back5'] },
+  { name: 'The Wraith', boss: 'Shade', areas: [15], cloth: ['cap10', 'mask10', 'top11', 'bot10', 'back11'] },
+  { name: 'The Machine', boss: 'William', areas: [17, 19], cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'] },
+  { name: 'The Ronin', boss: 'Kalpe', areas: [23, 24], cloth: ['cap2', 'mask2', 'top3', 'bot2', 'back3'] },
+];
+// The boss set a piece belongs to, if any (the wardrobe's lock says who to beat).
+export const bossSetOf = (id) => BOSS_SETS.find((b) => b.cloth.includes(id)) ?? null;
+// A save with these areas' sets earned: every piece in the closet.
+const earnSets = (save, areas) => {
+  const ids = BOSS_SETS.filter((b) => b.areas.some((a) => areas.includes(a))).flatMap((b) => b.cloth);
+  return ids.every((id) => save.closet.includes(id)) ? save : { ...save, closet: [...new Set([...save.closet, ...ids])] };
+};
+
 export function finishStop(save, i) {
   const stop = STOPS[i];
   // A boss who got away (`flees`) gives nothing yet: no hero, no medal (The Boss's medal is a road's, `medalRoad`).
@@ -3772,6 +3794,8 @@ export function finishStop(save, i) {
     const had = save.roadMedals?.[i];
     next.roadMedals = { ...save.roadMedals, [i]: had && TIERS.indexOf(had) > TIERS.indexOf(won) ? had : won };
   }
+  // A boss's set, on Legend (BOSS_SETS). Fights only: a road in the same area never gives it.
+  if (stop.kind === 'fight' && (save.diff ?? 'medium') === TOP_TIER) return earnSets(next, [stop.area]);
   return next;
 }
 

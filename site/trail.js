@@ -5,7 +5,7 @@ import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalOf, medalPoints
 import { board, cardsMissing, myFriends, myMail, myName, news as liveNews, onAccountChange, signedIn } from './account.js';
 import { createCard, isOnline, seenText } from './playercard.js';
 import { NEWS } from './news.js';
-import { RUNES, chestsFound, levelIn, ownsRune, runeOf } from './campaign.js';
+import { DIFFICULTIES, RUNES, TOP_TIER, bossSetOf, chestsFound, levelIn, ownsRune, runeOf } from './campaign.js';
 import { INFO, levelled, statsAt } from './gearinfo.js';
 import { createPreview } from './gearpreview.js';
 import { runeIcon } from './runes.js';
@@ -2090,7 +2090,13 @@ export function createTrail(tools) {
   // The dev name (Parcore) or ?campaign=1&wardrobe=1 lends you every piece. Never saved as found.
   const lendAll = new URLSearchParams(location.search).has('wardrobe');
   const hasCloth = (k, i) => lendAll || isDev(save) || ownsCloth(save.closet, k, i);
-  const clothWords = (k, i) => (hasCloth(k, i) ? CLOTHES[k][i] : { name: 'Not found yet', line: 'Look for it in a chest.' });
+  // A boss's set (Dec 15, BOSS_SETS) says who to beat, and on what, instead of where to look.
+  const clothWords = (k, i) => {
+    if (hasCloth(k, i)) return CLOTHES[k][i];
+    const b = bossSetOf(`${k}${i}`);
+    if (b) return { name: 'Not earned yet', line: `Beat ${b.boss} on ${DIFFICULTIES[TOP_TIER].label} to earn ${b.name}.` };
+    return { name: 'Not found yet', line: 'Look for it in a chest.' };
+  };
   let tab = 'gear';
 
   function showCloth(k, i) {
@@ -2143,6 +2149,8 @@ export function createTrail(tools) {
     clothesIcon(art, k, i);
     tile.append(art);
     if (!mine) tile.insertAdjacentHTML('beforeend', `<i>${lockIcon()}</i>`);
+    // A boss's piece wears the top difficulty's gem on its lock: that's what earns it.
+    if (!mine && bossSetOf(`${k}${i}`)) tile.insertAdjacentHTML('beforeend', `<b class="boss-gem medal-${TOP_TIER}" aria-hidden="true"></b>`);
     tile.addEventListener('focus', () => showCloth(k, i));
     tile.addEventListener('click', () => wearCloth(k, i));
     return tile;

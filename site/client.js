@@ -13,7 +13,7 @@ import * as HookArt from './hookart.js';
 import * as Town from './town.js';
 import { drawCrossingOver } from './crossing.js';
 import { meetKey, BUSY_STOOP, SHOW_FIGHTS, movesKit, williamKit } from './campaign.js';
-import { RUNES, VAULT_CLOTHES, runeOf } from './campaign.js';
+import { RUNES, TOP_TIER, VAULT_CLOTHES, bossSetOf, runeOf } from './campaign.js';
 import { walkX } from './campaign.js';
 // Controllers and remapping (pad.js, through settings.js): a pad sends the keys below, a remapped key is turned back into its default first.
 import { closeSettings, settingsOpen } from './settings.js';
@@ -5575,11 +5575,26 @@ function toMap(at) {
   // The map has to be showing, or it has no height to draw to.
   setScreen('map');
   trail.open(save, at);
+  showSetEarned();
 }
 
 function finish() {
+  const had = save.closet;
   save = finishStop(save, run.i);
   storeSave(save);
+  // A boss's set earned on Legend (Dec 15, BOSS_SETS): its card waits for the end screen or the map, never over a film.
+  const got = save.closet.filter((id) => !had.includes(id));
+  const set = got.length ? bossSetOf(got[0]) : null;
+  if (set) setEarned = { set, got };
+}
+let setEarned = null;
+function showSetEarned() {
+  if (!setEarned) return;
+  const { set, got } = setEarned;
+  setEarned = null;
+  const [, slot, n] = got[0].match(/^([a-z]+)(\d+)$/);
+  const names = set.cloth.map((id) => { const [, k, j] = id.match(/^([a-z]+)(\d+)$/); return CLOTHES[k][j].name; });
+  openFound(slot, Number(n), set.name, `${set.boss} beaten on ${DIFFICULTIES[TOP_TIER].label}. ${names.slice(0, -1).join(', ')} and ${names.at(-1)}. All in your bag.`);
 }
 
 // A boss absorbed: the medal and the gear you took.
@@ -5716,6 +5731,7 @@ function showEnd({ tone, verdict, line = '', them = {}, tiles = [], reward = nul
   card.classList.toggle('no-boss', them.hero == null);
   if (them.hero != null) fillBossCard(card, them.hero, { dead: them.state === 'down', mech: !!them.mech, color: COLORS[1] });
   releaseControls();
+  showSetEarned();
 }
 
 // ---------- The gear lesson (Adrian, Nov 8): once, after the first boss you absorb (Big Juno since Dec 10; Two skills is Area 5's). Plain words, one idea a page. The words are mine. ----------

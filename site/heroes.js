@@ -289,9 +289,10 @@ function nearArm(g, sleeve, hand, w = 4.4) {
 export const SLOTS = { cap: 'Headgear', mask: 'Mask', top: 'Jacket', bot: 'Trousers', back: 'Pack', gun: 'Gun Finish' };
 // Shut for now (Adrian): shown with a lock, never opened.
 export const LOCKED_SLOT = 'gun';
-// Nine sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
-// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan. One piece per slot each, found in the campaign (campaign.js `CHESTS`). Names, lines and
-// looks mine.
+// Ten sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
+// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan, and last The Wraith. One piece per slot each. Four come
+// from chests (campaign.js `CHESTS`); the Don, Outlaw, Stalker, Wraith, Machine and Ronin from beating their boss on Legend (campaign.js
+// `BOSS_SETS`, wg003). Names, lines and looks mine.
 export const CLOTHES = {
   cap: [
     { name: 'Watch Cap', line: 'Black wool, cuffed. For the long nights on a ridge.' },
@@ -304,6 +305,7 @@ export const CLOTHES = {
     { name: 'Sun Wrap', line: 'Bleached by a hundred noons. The goggles come down when the sand does.', set: 'raider' },
     { name: 'Dead Signal Helm', line: 'Gunmetal, one red line where a face should be. The arm over it is listening too.', set: 'machine' },
     { name: 'Angler Hood', line: 'A deep fish worn as a hood. The lure is the last light most things see.', set: 'leviathan' },
+    { name: 'Hollow Hood', line: 'Slate, peaked, nothing inside but two pale eyes and a ring of gold.', set: 'wraith' },
   ],
   mask: [
     { name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' },
@@ -316,6 +318,7 @@ export const CLOTHES = {
     { name: 'Grin Veil', line: 'Blue-black, painted with teeth. His own are behind it.', set: 'raider' },
     { name: 'Vent Jaw', line: 'Steel from the eyes down, three vents glowing. It hums when he breathes.', set: 'machine' },
     { name: 'Needle Maw', line: 'The jaw of something from the trench, needles up. His face is inside it.', set: 'leviathan' },
+    { name: 'Pale Veil', line: 'Wound three times over the mouth. Under the hood, the eyes are all that is left.', set: 'wraith' },
   ],
   top: [
     { name: 'Field Jacket', line: 'Slate, two pockets. Nothing on it shines.' },
@@ -329,6 +332,7 @@ export const CLOTHES = {
     { name: 'Sand Robe', line: 'A rust sash, a row of brass rounds, a cloak to the heels in rags.', set: 'raider' },
     { name: 'Reactor Cuirass', line: 'Plates over a black flex suit, the core red in the chest. Heat shows at the seams.', set: 'machine' },
     { name: 'Barnacle Hide', line: 'Black-green and crusted, a line of cold lights down the flank.', set: 'leviathan' },
+    { name: 'Night Lames', line: 'Slate plates, two knives on the strap, vials on the belt. Nothing on it catches a candle.', set: 'wraith' },
   ],
   bot: [
     { name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' },
@@ -341,6 +345,7 @@ export const CLOTHES = {
     { name: 'Dune Wraps', line: 'Loose to the knee, bound below. The rust boots make no sound.', set: 'raider' },
     { name: 'Servo Greaves', line: 'Rams at the knee, mag boots below. The floor hears every step.', set: 'machine' },
     { name: 'Reef Talons', line: 'Scaled to the knee, finned at the calf, three talons webbed for the deep.', set: 'leviathan' },
+    { name: 'Hush Wraps', line: 'Bound shins, soft boots, a knife at the thigh. You hear him after.', set: 'wraith' },
   ],
   back: [
     { name: 'Field Pack', line: 'Grey canvas. Never off his back.' },
@@ -354,6 +359,7 @@ export const CLOTHES = {
     { name: 'Sun Lance', line: 'Taller than he is. The black pennant shows which way he rode.', set: 'raider' },
     { name: 'Grasp Rig', line: 'A reactor pack and an arm that rides over his head, claw open. It never sleeps.', set: 'machine' },
     { name: 'Abyss Spine', line: 'Bone spines up the back and three tentacles that drift as if the sea never let go.', set: 'leviathan' },
+    { name: 'Ragged Pall', line: 'Torn to the boot tops, a short blade under it. Taken off the one who wore it first.', set: 'wraith' },
   ],
   gun: [{ name: 'Standard', line: 'Walnut and steel, as it came.' }],
 };
@@ -363,7 +369,8 @@ let wear = WEAR0;
 // In the campaign his scarf is always red (Adrian, Nov 8), portraits included. Elsewhere the scarf is his team colour.
 const SCARF_RED = '#ff5a4d';
 let red = false;
-const wearKey = (w) => Object.keys(SLOTS).map((k) => w[k] ?? 0).join('');
+// Dotted, so cap 1 with top 10 and cap 10 with top 1 are two keys.
+const wearKey = (w) => Object.keys(SLOTS).map((k) => w[k] ?? 0).join('.');
 export const getWear = () => wear;
 export const setWear = (w) => {
   wear = w;

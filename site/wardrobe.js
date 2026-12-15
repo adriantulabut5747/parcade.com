@@ -12,6 +12,8 @@
 // and two more (Dec 15, for wg003: "a robotic vibe techy one and a monster looking one"):
 //   The Machine:   cap 8 Dead Signal Helm, mask 8 Vent Jaw, top 9 Reactor Cuirass, bot 8 Servo Greaves, back 9 Grasp Rig
 //   The Leviathan: cap 9 Angler Hood, mask 9 Needle Maw, top 10 Barnacle Hide, bot 9 Reef Talons, back 10 Abyss Spine
+// and one in Shade's cloth (Dec 15, for wg003: "something that will look similar to shade"):
+//   The Wraith:    cap 10 Hollow Hood, mask 10 Pale Veil, top 11 Night Lames, bot 10 Hush Wraps, back 11 Ragged Pall
 // Long parts (coat hems, the duster, tassels, strips) hang on springs in a fight and a film that says where he is (sniper.js TAIL_AT);
 // portraits draw them at rest. Nothing here touches the module's imports at load: sniper.js imports this file and this file imports
 // sniper.js, so they're only read when something is drawn.
@@ -23,16 +25,17 @@ export const setWardrobe = (w) => {
   for (const k of Object.keys(W)) W[k] = w?.[k] ?? 0;
 };
 // The pieces drawn here, by slot (anything else is sniper.js's own: cap 0, mask 0, top 0-1, bot 0, back 0-1).
-const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9], top: [2, 3, 4, 5, 6, 7, 8, 9, 10], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9], back: [2, 3, 4, 5, 6, 7, 8, 9, 10] };
+const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11] };
 const SET_OF = {
-  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan' },
-  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan' },
-  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan' },
-  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan' },
-  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan' },
+  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith' },
+  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith' },
+  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith' },
+  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith' },
+  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith' },
 };
 const on = (slot) => SET_OF[slot][W[slot]] ?? null;
-export const wardrobeKey = () => `${W.cap}${W.mask}${W.top}${W.bot}${W.back}`;
+// Dotted: with two-digit pieces, cap 1 and top 10 would read the same as cap 10 and top 1.
+export const wardrobeKey = () => `${W.cap}.${W.mask}.${W.top}.${W.bot}.${W.back}`;
 // The Boss in the Don's pieces (Dec 16, Adrian: "use our mafia clothes as reference ... wear him a cape too"): boss.js runs f with W set to
 // his pieces, then puts yours back. cape: { len, flare } longer and thrown wider than yours. He never wears your red scarf (keepsScarf).
 let CAPE = { len: 0, flare: 0 };
@@ -308,6 +311,11 @@ function drawCloth(g, cols, fill, opts = {}) {
 // The head, after the face: the mask over the nose and mouth, and the hat's shade over the eyes. True when a mask of ours is on.
 export function wearMask(g, rx, ry, s) {
   const m = on('mask');
+  // Under the Hollow Hood the mask goes on over the hood's dark, so the hood draws it (hollowHood).
+  if (m && on('cap') !== 'wraith') maskOf(g, m, rx, ry, s);
+  return !!m;
+}
+function maskOf(g, m, rx, ry, s) {
   if (m === 'don') blackSilk(g, rx, ry, s);
   else if (m === 'ronin') oniMenpo(g, rx, ry, s);
   else if (m === 'outlaw') dustRag(g, rx, ry, s);
@@ -317,12 +325,13 @@ export function wearMask(g, rx, ry, s) {
   else if (m === 'raider') grinVeil(g, rx, ry, s);
   else if (m === 'machine') ventJaw(g, rx, ry, s);
   else if (m === 'leviathan') needleMaw(g, rx, ry, s);
-  return !!m;
+  else if (m === 'wraith') paleVeil(g, rx, ry, s);
 }
 // The hat's shadow over the brow and eyes (drawn under the eyepiece ring, so only the gold catches light).
 export function hatShade(g, rx, ry) {
   const c = on('cap');
-  if (!c) return;
+  // The Hollow Hood's dark is its own (hollowHood).
+  if (!c || c === 'wraith') return;
   const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6 }[c];
   const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42 }[c];
   g.save();
@@ -354,12 +363,15 @@ export function wearCap(g, rx, ry, s) {
   else if (c === 'raider') sunWrap(g, rx, ry, s);
   else if (c === 'machine') signalHelm(g, rx, ry, s);
   else if (c === 'leviathan') anglerHood(g, rx, ry, s);
+  else if (c === 'wraith') hollowHood(g, rx, ry, s);
   return !!c;
 }
 // The bandanna's tail behind the head, as each mask ties it: fill, edge, width at the knot, links, what's drawn at its end, and its length
 // (len, a share of his own; the Grin Veil's knot is short).
 export function tailStyle() {
   const m = on('mask');
+  // The Hollow Hood is closed behind: his own band's tail and any mask's ends are tucked in.
+  if (on('cap') === 'wraith') return { none: true };
   if (m === 'don') return { fill: '#141418', edge: 'rgba(150,150,170,.35)', w: 2.4, n: 6, end: 'fringe' };
   if (m === 'ronin') return { fill: '#8e1b1f', edge: '#c33a32', w: 1.3, n: 6, end: 'tassel' };
   if (m === 'outlaw') return { fill: '#5e1a17', edge: 'rgba(232,220,196,.55)', w: 2.8, n: 4, end: 'point' };
@@ -370,6 +382,8 @@ export function tailStyle() {
   if (m === 'raider') return { fill: '#1d2430', edge: 'rgba(120,140,170,.45)', w: 1.6, n: 3, end: 'rag', len: 0.5 };
   if (m === 'machine') return { fill: '#2a2c31', edge: 'rgba(170,182,204,.4)', w: 1.2, n: 4, end: 'point', len: 0.7 };
   if (m === 'leviathan') return { fill: '#1d2b30', edge: 'rgba(159,245,216,.45)', w: 2.2, n: 4, end: 'rag', len: 0.8 };
+  // Without the hood, a short muted tail, never the pale of the veil itself, which read as a blade at fight size.
+  if (m === 'wraith') return { fill: '#7d8797', edge: 'rgba(30,36,46,.7)', w: 3, n: 4, end: 'rag', len: 0.75 };
   return null;
 }
 // The torso, in the hip frame (sniper.js drawTorso). Under: before the torso's fill (behind it). Fill: its cloth. In: inside its clip.
@@ -385,8 +399,9 @@ export function torsoUnder(g, P, t, live) {
   else if (c === 'raider') robeUnder(g, P);
   else if (c === 'machine') cuirassUnder(g, P);
   else if (c === 'leviathan') hideUnder(g, P);
+  else if (c === 'wraith') lamesUnder(g, P);
 }
-export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide })[on('top')] ?? null;
+export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate })[on('top')] ?? null;
 export function torsoIn(g, P, t) {
   const c = on('top');
   if (c === 'don') doubleIn(g, P);
@@ -398,6 +413,7 @@ export function torsoIn(g, P, t) {
   else if (c === 'raider') robeIn(g, P);
   else if (c === 'machine') cuirassIn(g, P);
   else if (c === 'leviathan') hideIn(g, P);
+  else if (c === 'wraith') lamesIn(g, P);
 }
 export function torsoFront(g, P, t, holster) {
   const c = on('top');
@@ -410,6 +426,7 @@ export function torsoFront(g, P, t, holster) {
   else if (c === 'raider') robeFront(g, P);
   else if (c === 'machine') cuirassFront(g, P);
   else if (c === 'leviathan') hideFront(g, P);
+  else if (c === 'wraith') lamesFront(g, P);
 }
 // After the scarf: what sits over it (the Don's coat collar, the duster's cape, the mantle's strips).
 export function torsoTop(g, P, t) {
@@ -418,6 +435,7 @@ export function torsoTop(g, P, t) {
   else if (c === 'stalker') mantleTop(g, P, t);
   else if (c === 'plague') gownCape(g, P);
   else if (c === 'berserker') peltTop(g, P);
+  else if (c === 'wraith') lamesClasp(g, P);
   if (on('back') === 'don') overcoatCollar(g, P);
 }
 // A sleeve over the whole arm, its cuff, and what's on it. True when ours.
@@ -432,6 +450,7 @@ export function sleeve(g, S, Ar, near) {
   else if (c === 'raider') robeSleeve(g, S, Ar, near);
   else if (c === 'machine') cuirassSleeve(g, S, Ar, near);
   else if (c === 'leviathan') hideSleeve(g, S, Ar, near);
+  else if (c === 'wraith') lamesSleeve(g, S, Ar, near);
   return !!c;
 }
 // After the hand: rings, gloves.
@@ -442,6 +461,7 @@ export function handOver(g, Ar, near) {
   if (on('top') === 'plague') physGlove(g, Ar, near);
   if (on('top') === 'machine') machineHand(g, Ar, near);
   if (on('top') === 'leviathan') webClaw(g, Ar, near);
+  if (on('top') === 'wraith') wraithCuff(g, Ar, near);
 }
 // A leg: trousers and boot. True when ours.
 export function leg(g, hip, L, ang, near, P, t) {
@@ -455,6 +475,7 @@ export function leg(g, hip, L, ang, near, P, t) {
   else if (c === 'raider') duneLeg(g, hip, L, ang, near);
   else if (c === 'machine') greaveLeg(g, hip, L, ang, near);
   else if (c === 'leviathan') reefLeg(g, hip, L, ang, near);
+  else if (c === 'wraith') hushLeg(g, hip, L, ang, near);
   return !!c;
 }
 // What's over both legs at the hips (the hakama's front pleats).
@@ -473,6 +494,7 @@ export function back(g, P, r, t, live) {
   else if (c === 'raider') lanceBack(g, P, r);
   else if (c === 'machine') rigBack(g, P, r);
   else if (c === 'leviathan') spineBack(g, P, r);
+  else if (c === 'wraith') pallBack(g, P, r);
   return !!c;
 }
 // Behind everything, at rest, when nothing swings them (portraits, films without o.tail): the long parts.
@@ -492,6 +514,7 @@ export function behind(g, P, r, t, live) {
   if (on('back') === 'machine') armLive(g, P, r, null);
   if (on('top') === 'leviathan') finLive(g, P, r, null);
   if (on('back') === 'leviathan') tentacleLive(g, P, r, null);
+  if (on('back') === 'wraith') pallLive(g, P, r, null);
 }
 // Live, behind the stamped body: called from sniper.js `under` with TAIL_AT set. head: [x, y, tilt] where the head goes.
 export function under(g, P, r, at, head) {
@@ -512,6 +535,7 @@ export function under(g, P, r, at, head) {
     if (on('back') === 'machine') armLive(g, P, r, at);
     if (on('top') === 'leviathan') finLive(g, P, r, at);
     if (on('back') === 'leviathan') tentacleLive(g, P, r, at);
+    if (on('back') === 'wraith') pallLive(g, P, r, at);
   } finally {
     A = null;
   }
@@ -4596,4 +4620,507 @@ function finLive(g, P, r) {
     inked(h, ABYSS.web, path, 1);
     for (const ray of rays) strokeP(h, ABYSS.spineD, 0.5, () => poly(h, ray));
   }, 60, 7);
+}
+
+// ==================================================================================================================================
+// THE WRAITH (Dec 15, for wg003: "something that will look similar to shade"; earned by beating Shade on Legend). Shade's own cloth worn
+// his way: the deep slate hood with its peak pulled up and back and nothing inside it but two pale eyes and his gold eyepiece, a pale veil
+// wound over the mouth, a cuirass of lames with throwing knives on the chest strap and dark vials on the belt, a plated near shoulder,
+// cross-bound bracers and shins, soft strapped boots, and a ragged pall to the boot tops with her short blade across the small of his back.
+// Her slate and pale; his metal is gold where hers is silver. All five: the eyes burn brighter and shadow curls off the pall's hem.
+// References: Shade (shade.js: shadeHead, cloak, pauldron, softBoot, vial, knife, shortBlade). Original: looks, names and lines mine.
+// ==================================================================================================================================
+const WR8 = { cloth: '#3a4556', clothL: '#55647a', clothD: '#222b38', far: '#2a3342', deep: '#151b25', void: '#05070b', plate: '#566175', plateD: '#2a3442', plateL: 'rgba(190,204,222,.3)', pale: '#c2cad6', paleD: '#727c8b', paleLine: 'rgba(50,60,74,.5)', wrap: '#8a95a6', wrapD: '#5c6676', leather: '#3b2c21', leatherL: '#6a4e36', steel: '#c9d1dc', steelD: '#8e99a8', gold: '#d4a548', goldL: '#f0cf7a', goldD: '#8a6a2e', eye: '#d7f4ff', rim: 'rgba(178,192,212,.55)' };
+const lin = (g, x0, y0, x1, y1, a, b) => {
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
+  gr.addColorStop(0, a);
+  gr.addColorStop(1, b);
+  return gr;
+};
+// What his face is doing, for the eyes inside the hood (sniper.js drawHead tells us before it draws).
+let FACE = ['calm', false, 0];
+export const seeFace = (f, blink, look) => (FACE = [f, !!blink, look || 0]);
+// The hood's opening, toward the way he faces: centre and radii.
+const opening = (rx, ry) => [rx * 0.24 + FACE[2] * rx * 0.06, ry * 0.36, rx * 0.8, ry * 0.86];
+// Pale eyes in the dark at his own eyes' places, a soft cold glint round them; squinting, blinking, out cold or hurt as his face is.
+function wraithEyes(g, rx, ry, s) {
+  const [f, blink, look] = FACE;
+  const full = fullSet() === 'wraith';
+  const lx = look * rx * 0.1;
+  const pts = [[-rx * 0.06 + lx, ry * 0.42, 1], [rx * 0.46 + lx, ry * 0.42, 0.86]];
+  const ko = f === 'ko' || f === 'coldKo';
+  const shut = blink || f === 'shut';
+  const sq = { effort: 0.5, grit: 0.6, angry: 0.62, cold: 0.62, focus: 0.8 }[f] ?? 1;
+  if (!ko && !shut) for (const [x, y] of pts) {
+    const R = (full ? 4.6 : 3.6) * s;
+    const gl = g.createRadialGradient(x, y, 0, x, y, R);
+    gl.addColorStop(0, `rgba(215,244,255,${full ? 0.34 : 0.22})`);
+    gl.addColorStop(1, 'rgba(215,244,255,0)');
+    fillP(g, gl, () => g.arc(x, y, R, 0, TAU));
+  }
+  g.fillStyle = WR8.eye;
+  g.strokeStyle = WR8.eye;
+  g.lineCap = 'round';
+  for (const [i, [x, y, w]] of pts.entries()) {
+    g.beginPath();
+    if (ko) {
+      g.lineWidth = 0.7 * s;
+      for (let a = 0; a < 3.2 * PI; a += 0.25) g.lineTo(x + Math.cos(a) * a * 0.21 * s, y + Math.sin(a) * a * 0.21 * s);
+      g.stroke();
+    } else if (f === 'hurt') {
+      const d = i === 0 ? 1 : -1;
+      g.lineWidth = 1 * s;
+      g.moveTo(x - d * 1.2 * s, y - 1.4 * s);
+      g.lineTo(x + d * 1 * s, y);
+      g.lineTo(x - d * 1.2 * s, y + 1.4 * s);
+      g.stroke();
+    } else if (shut) {
+      g.lineWidth = 0.9 * s;
+      g.moveTo(x - 1.4 * s * w, y);
+      g.quadraticCurveTo(x, y + 1 * s, x + 1.4 * s * w, y);
+      g.stroke();
+    } else {
+      // An angry squint slants down toward the middle; the rest only squash.
+      const tilt = f === 'angry' || f === 'cold' || f === 'grit' ? (i === 0 ? 0.35 : -0.35) : 0;
+      g.ellipse(x, y, 1.15 * s * w, 2 * s * sq, tilt, 0, TAU);
+      g.fill();
+    }
+  }
+}
+// The Hollow Hood: Shade's hood cut to his head. Deep slate cloth, the peak pulled up and back with its tip gone limp, the crown seam
+// stitched in gold, a rolled rim round an opening with nothing in it: the dark, his two pale eyes, and the gold of his eyepiece.
+function hollowHood(g, rx, ry, s) {
+  const look = FACE[2];
+  const hood = () => {
+    g.moveTo(-rx * 1.12, ry * 0.95);
+    g.bezierCurveTo(-rx * 1.32, -ry * 0.2, -rx * 1.05, -ry * 1.05, -rx * 0.35, -ry * 1.3);
+    g.quadraticCurveTo(-rx * 0.3, -ry * 1.62, -rx * 0.52, -ry * 1.78);
+    g.quadraticCurveTo(-rx * 0.05, -ry * 1.66, rx * 0.12, -ry * 1.36);
+    g.bezierCurveTo(rx * 0.95, -ry * 1.2, rx * 1.26, -ry * 0.5, rx * 1.2, ry * 0.4);
+    g.quadraticCurveTo(rx * 1.14, ry * 1.02, rx * 0.7, ry * 1.14);
+    g.quadraticCurveTo(0, ry * 1.27, -rx * 1.12, ry * 0.95);
+    g.closePath();
+  };
+  inked(g, lin(g, -rx, -ry * 1.4, rx * 0.6, ry, WR8.clothL, WR8.clothD), hood, 1.7);
+  clipTo(g, hood, () => {
+    fillP(g, 'rgba(10,14,20,.38)', () => g.ellipse(-rx * 1.05, ry * 0.2, rx * 0.45, ry * 1.2, 0, 0, TAU));
+    fillP(g, 'rgba(150,168,192,.16)', () => g.ellipse(-rx * 0.55, -ry * 0.72, rx * 0.4, ry * 0.5, -0.5, 0, TAU));
+    fillP(g, 'rgba(10,14,20,.3)', () => g.ellipse(rx * 0.3, ry * 1.12, rx * 0.9, ry * 0.25, 0, 0, TAU));
+  });
+  // The seam up the crown to the peak, stitched in gold; a fold from the peak down the side.
+  strokeP(g, 'rgba(12,16,24,.55)', 0.9, () => {
+    g.moveTo(-rx * 0.98, ry * 0.3);
+    g.quadraticCurveTo(-rx * 0.95, -ry * 0.95, -rx * 0.42, -ry * 1.4);
+  });
+  g.setLineDash([1.1 * s, 1.3 * s]);
+  strokeP(g, 'rgba(222,178,86,.75)', 0.55 * s, () => {
+    g.moveTo(-rx * 0.9, ry * 0.25);
+    g.quadraticCurveTo(-rx * 0.86, -ry * 0.88, -rx * 0.36, -ry * 1.32);
+  });
+  g.setLineDash([]);
+  strokeP(g, 'rgba(10,14,20,.45)', 1, () => {
+    g.moveTo(-rx * 0.05, -ry * 1.28);
+    g.quadraticCurveTo(-rx * 0.4, -ry * 0.5, -rx * 0.55, ry * 0.55);
+  });
+  strokeP(g, WR8.rim, 0.7 * s, () => {
+    g.moveTo(-rx * 0.9, -ry * 0.95);
+    g.quadraticCurveTo(-rx * 0.5, -ry * 1.3, -rx * 0.36, -ry * 1.36);
+  });
+  // The opening: the lining, the dark inside it, the rolled rim round it.
+  const [fx, fy, ex, ey] = opening(rx, ry);
+  inked(g, WR8.deep, () => g.ellipse(fx, fy, ex, ey, 0, 0, TAU), 1.2);
+  fillP(g, WR8.void, () => g.ellipse(fx + rx * 0.06, fy + ry * 0.02, ex * 0.85, ey * 0.87, 0, 0, TAU));
+  wraithEyes(g, rx, ry, s);
+  // A mask of the set's sits over the dark (any other mask too, its ties and knot cut off behind the opening, where the hood hides them),
+  // then his eyepiece: the gold is the one warm thing in there.
+  const m = on('mask');
+  if (m) clipTo(g, () => g.rect(fx - ex * 0.92, -ry * 4, rx * 6, ry * 8), () => maskOf(g, m, rx, ry, s));
+  const mx0 = -rx * 0.06 + look * rx * 0.1;
+  const my0 = ry * 0.42;
+  const mr = 4.3 * s;
+  fillP(g, 'rgba(150,215,255,.16)', () => g.arc(mx0, my0, mr, 0, TAU));
+  strokeP(g, INK, 1.4 * s, () => g.arc(mx0, my0, mr, 0, TAU));
+  strokeP(g, '#d9a440', 0.7 * s, () => g.arc(mx0, my0, mr, 0, TAU));
+  fillP(g, 'rgba(255,255,255,.75)', () => g.ellipse(mx0 + mr * 0.45, my0 - mr * 0.5, 0.9 * s, 0.45 * s, -0.6, 0, TAU));
+  // The rolled rim over all of it.
+  strokeP(g, WR8.cloth, 2.4 * s, () => g.ellipse(fx, fy, ex, ey, 0, -3.3, 0.6));
+  strokeP(g, WR8.rim, 0.8 * s, () => g.ellipse(fx, fy, ex * 1.07, ey * 1.07, 0, -2.7, -0.7));
+  strokeP(g, INK, 0.9 * s, () => g.ellipse(fx, fy, ex * 0.86, ey * 0.87, 0, -3.3, 0.6));
+}
+// The Pale Veil: Shade's pale scarf wound up over his nose and mouth, three turns of it, knotted behind; under the hood it fills the
+// bottom of the dark, so the eyes are all that's left.
+function paleVeil(g, rx, ry, s) {
+  const top = () => {
+    g.moveTo(-rx * 1.1, ry * 0.32);
+    g.quadraticCurveTo(rx * 0.1, ry * 0.88, rx * 1.16, ry * 0.64);
+  };
+  const body = () => {
+    top();
+    g.lineTo(rx * 1.3, ry * 1.4);
+    g.lineTo(-rx * 1.3, ry * 1.4);
+    g.closePath();
+  };
+  const paint = () => {
+    fillP(g, lin(g, 0, ry * 0.45, 0, ry * 1.25, WR8.pale, WR8.paleD), body);
+    // The turns: a line under each, lit along its top edge.
+    for (const k of [0.26, 0.5]) {
+      strokeP(g, WR8.paleLine, 0.9 * s, () => {
+        g.moveTo(-rx * 1.1, ry * (0.32 + k));
+        g.quadraticCurveTo(rx * 0.1, ry * (0.88 + k), rx * 1.2, ry * (0.64 + k * 0.9));
+      });
+      strokeP(g, 'rgba(240,244,250,.35)', 0.5 * s, () => {
+        g.moveTo(-rx * 1.0, ry * (0.38 + k));
+        g.quadraticCurveTo(rx * 0.1, ry * (0.94 + k), rx * 1.2, ry * (0.7 + k * 0.9));
+      });
+    }
+    // A fold pulled toward the knot, and the far side in shade.
+    strokeP(g, WR8.paleLine, 0.7 * s, () => {
+      g.moveTo(-rx * 0.9, ry * 0.45);
+      g.quadraticCurveTo(-rx * 0.3, ry * 0.9, rx * 0.1, ry * 1.25);
+    });
+    fillP(g, 'rgba(20,26,36,.32)', () => g.ellipse(-rx * 0.85, ry * 0.95, rx * 0.5, ry * 0.5, 0, 0, TAU));
+  };
+  clipTo(g, () => headPath(g, rx, ry), paint);
+  if (on('cap') === 'wraith') {
+    const [fx, fy, ex, ey] = opening(rx, ry);
+    clipTo(g, () => g.ellipse(fx, fy, ex, ey, 0, 0, TAU), paint);
+  }
+  strokeP(g, INK, 1.1 * s, top);
+  strokeP(g, 'rgba(244,247,251,.75)', 0.5 * s, () => {
+    g.moveTo(-rx * 0.95, ry * 0.42);
+    g.quadraticCurveTo(rx * 0.1, ry * 0.97, rx * 1.1, ry * 0.73);
+  });
+  inked(g, WR8.paleD, () => g.ellipse(-rx * 0.98, ry * 0.42, 1.7 * s, 1.4 * s, 0, 0, TAU), 0.8);
+}
+// The cuirass's tattered skirt: short slate strips over the hips, torn to points.
+function lamesUnder(g, P) {
+  const B = O.bot;
+  for (let k = 0; k < 6; k++) {
+    const x = -B - 1 + k * B * 0.36;
+    const L = 4.2 + ((k * 7) % 4) * 0.9;
+    inked(g, k % 2 ? WR8.clothD : WR8.cloth, () => {
+      g.moveTo(x, -2);
+      g.lineTo(x + B * 0.44, -2);
+      g.lineTo(x + B * 0.36, L - 1.2);
+      g.lineTo(x + B * 0.24, L - 2.4 + (k % 2));
+      g.lineTo(x + B * 0.1, L);
+      g.closePath();
+    }, 0.9);
+  }
+  void P;
+}
+function lamesIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  fillP(g, lin(g, 0, -T - 1, 0, 1, WR8.plate, WR8.plateD), () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 8));
+  fillP(g, 'rgba(10,14,20,.3)', () => g.ellipse(-B, -T * 0.45, 3.5, T * 0.8, 0, 0, TAU));
+  fillP(g, 'rgba(255,255,255,.09)', () => g.ellipse(O.top * 0.5, -T * 0.75, 2.2, 3.4, 0.3, 0, TAU));
+  // The lames below the chest, each lapping the one under it.
+  for (const y of [-T * 0.42, -T * 0.26, -T * 0.1]) {
+    strokeP(g, 'rgba(12,16,24,.6)', 0.9, () => {
+      g.moveTo(-B - 1, y + 0.8);
+      g.lineTo(B + 1, y - 0.2);
+    });
+    strokeP(g, 'rgba(160,176,198,.24)', 0.5, () => {
+      g.moveTo(-B - 1, y + 1.6);
+      g.lineTo(B + 1, y + 0.6);
+    });
+  }
+  void P;
+}
+// A throwing knife standing in its loop on the strap at 0,0: a leaf blade up, the loop below.
+function throwKnife(g) {
+  inked(g, WR8.steel, () => {
+    g.moveTo(-0.9, 0);
+    g.quadraticCurveTo(-1, -3, 0, -4.8);
+    g.quadraticCurveTo(1, -3, 0.9, 0);
+    g.closePath();
+  }, 0.8);
+  strokeP(g, 'rgba(90,100,116,.8)', 0.4, () => {
+    g.moveTo(0, -0.6);
+    g.lineTo(0, -4);
+  });
+  inked(g, WR8.leather, () => g.roundRect(-1.5, 0, 3, 1.8, 0.5), 0.8);
+}
+// A dark glass vial hanging off the belt at x, smoke curling in it.
+function darkVial(g, x, c) {
+  inked(g, '#232c38', () => {
+    g.moveTo(x + 0.5, -0.4);
+    g.lineTo(x + 1.9, -0.4);
+    g.lineTo(x + 1.9, 0.6);
+    g.quadraticCurveTo(x + 2.8, 1.2, x + 2.7, 3.2);
+    g.quadraticCurveTo(x + 2.6, 4.6, x + 1.2, 4.6);
+    g.quadraticCurveTo(x - 0.2, 4.6, x - 0.3, 3.2);
+    g.quadraticCurveTo(x - 0.4, 1.2, x + 0.5, 0.6);
+    g.closePath();
+  }, 0.9);
+  strokeP(g, c, 0.6, () => {
+    g.moveTo(x + 0.3, 3.6);
+    g.quadraticCurveTo(x + 1.3, 2, x + 2.2, 3.4);
+    g.quadraticCurveTo(x + 1.6, 4.2, x + 0.8, 3.2);
+  });
+  inked(g, WR8.goldD, () => g.roundRect(x + 0.3, -1.4, 1.8, 1.3, 0.4), 0.7);
+  fillP(g, 'rgba(255,255,255,.28)', () => g.ellipse(x + 0.4, 2.2, 0.35, 0.7, 0, 0, TAU));
+}
+// The chest strap with two knives and a gold buckle; the belt, dark leather and gold, three vials off it.
+function lamesFront(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  corded(g, WR8.leather, 1.5, () => {
+    g.moveTo(-O.top, -T + 1);
+    g.lineTo(B - 0.5, -3.5);
+  });
+  const sa = Math.atan2(-3.5 - (-T + 1), B - 0.5 + O.top);
+  for (const u of [0.22, 0.44]) {
+    g.save();
+    g.translate(lerp(-O.top, B - 0.5, u), lerp(-T + 1, -3.5, u));
+    g.rotate(sa - 0.9);
+    throwKnife(g);
+    g.restore();
+  }
+  g.save();
+  g.translate(lerp(-O.top, B - 0.5, 0.74), lerp(-T + 1, -3.5, 0.74));
+  g.rotate(sa);
+  inked(g, WR8.gold, () => g.roundRect(-1.3, -1.3, 2.6, 2.6, 0.5), 0.8);
+  inked(g, WR8.leather, () => g.roundRect(-0.5, -0.5, 1, 1, 0.2), 0.4);
+  g.restore();
+  inked(g, WR8.leather, () => g.roundRect(-B - 1, -3.4, B * 2 + 2, 3.2, 1.2), 1.2);
+  strokeP(g, WR8.leatherL, 0.5, () => {
+    g.moveTo(-B, -3);
+    g.lineTo(B, -3);
+  });
+  inked(g, WR8.gold, () => g.roundRect(B - 3.6, -3.8, 2.8, 4, 0.7), 0.8);
+  fillP(g, WR8.goldD, () => g.ellipse(B - 2.2, -1.8, 0.6, 1, 0, 0, TAU));
+  darkVial(g, -6.2, 'rgba(150,162,180,.55)');
+  darkVial(g, -3, 'rgba(150,162,180,.55)');
+  darkVial(g, 3.2, 'rgba(215,244,255,.9)');
+  void P;
+}
+// After the scarf: the gold crescent clasp pinned at his throat.
+function lamesClasp(g, P) {
+  const T = O.torso;
+  g.save();
+  g.translate(O.top - 0.4, -T + 1.4);
+  inked(g, lin(g, -2, -2, 2, 2, WR8.goldL, WR8.goldD), () => {
+    g.arc(0, 0, 2.3, -2.2, 2.2);
+    g.arc(0.9, 0, 1.7, 2, -2, true);
+    g.closePath();
+  }, 0.9);
+  fillP(g, WR8.eye, () => g.arc(-0.9, 0, 0.55, 0, TAU));
+  g.restore();
+  void P;
+}
+// The near pauldron: three slate plates lapping down the arm, gold rivets.
+function wraithPauldron(g, S, Ar) {
+  g.save();
+  const q = mid(S, Ar.j, 0.08);
+  g.translate(q[0], q[1]);
+  g.rotate(angOf(S, Ar.j) - PI / 2);
+  for (let i = 2; i >= 0; i--) {
+    const y = -2.4 + i * 2.5;
+    const w = 4.5 + i * 0.3;
+    inked(g, lin(g, 0, y, 0, y + 3.2, WR8.plate, WR8.plateD), () => {
+      g.moveTo(-w, y + 0.4);
+      g.quadraticCurveTo(0, y - 1.4, w, y + 0.4);
+      g.lineTo(w - 0.3, y + 2.9);
+      g.quadraticCurveTo(0, y + 1.7, -w + 0.3, y + 2.9);
+      g.closePath();
+    }, 1);
+    strokeP(g, WR8.plateL, 0.5, () => {
+      g.moveTo(-w + 1, y + 0.3);
+      g.lineTo(w - 1.4, y + 0.1);
+    });
+    fillP(g, WR8.gold, () => g.arc(w - 1.4, y + 1.4, 0.5, 0, TAU));
+  }
+  g.restore();
+}
+// A cross-bound band along a bone from u0 to u1 of its length: the wrap, its ink, the X of the binding.
+function crossBand(g, p, q, u0, u1, w, fill, x) {
+  along(g, p, q, (l) => {
+    inked(g, fill, () => g.roundRect(l * u0, -w / 2, l * (u1 - u0), w, 0.6), 0.9);
+    strokeP(g, 'rgba(20,26,36,.6)', 0.55, () => {
+      for (let k = 0; k < x; k++) {
+        const a = l * lerp(u0, u1, k / x);
+        const b = l * lerp(u0, u1, (k + 1) / x);
+        g.moveTo(a, -w / 2);
+        g.lineTo(b, w / 2);
+        g.moveTo(a, w / 2);
+        g.lineTo(b, -w / 2);
+      }
+    });
+  });
+}
+function lamesSleeve(g, S, Ar, near) {
+  const c = near ? WR8.cloth : WR8.far;
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  if (near) along(g, S, Ar.j, (l) => strokeP(g, 'rgba(150,168,192,.2)', 0.6, () => {
+    g.moveTo(1, -1.8);
+    g.lineTo(l - 0.5, -1.8);
+  }));
+  crossBand(g, Ar.j, Ar.e, 0.44, 0.86, 5, near ? WR8.wrap : WR8.wrapD, 2);
+  if (near) wraithPauldron(g, S, Ar);
+}
+// A leather cuff at the wrist, a gold stud.
+function wraithCuff(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? WR8.leather : '#2a1f17', () => g.roundRect(l * 0.82, -2.7, l * 0.14, 5.4, 0.6), 0.8);
+    if (near) fillP(g, WR8.gold, () => g.arc(l * 0.89, 0, 0.55, 0, TAU));
+  });
+}
+// The Hush Wraps: slate trousers, the shins cross-bound in pale wraps, a knife strapped to the near thigh, soft strapped boots.
+function hushLeg(g, hip, L, ang, near) {
+  const c = near ? WR8.cloth : WR8.far;
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  if (near) {
+    strokeP(g, 'rgba(0,0,0,.35)', 0.7, () => {
+      const p = mid(hip, L.j, 0.6);
+      g.moveTo(p[0] - 1.4, p[1]);
+      g.quadraticCurveTo(L.j[0], L.j[1] + 1.2, L.j[0] + 1.4, L.j[1] + 1.8);
+    });
+    // The thigh knife: a sheath on two straps, its hilt up.
+    along(g, hip, L.j, (l) => {
+      for (const x of [l * 0.3, l * 0.62]) strokeP(g, WR8.leather, 1.1, () => {
+        g.moveTo(x, -3);
+        g.lineTo(x, 3);
+      });
+      inked(g, '#2a221c', () => g.roundRect(l * 0.22, 0.6, l * 0.5, 1.9, 0.6), 0.7);
+      inked(g, WR8.gold, () => g.roundRect(l * 0.14, 0.4, 1, 2.3, 0.3), 0.5);
+    });
+  }
+  crossBand(g, L.j, L.e, 0.42, 0.88, 5.8, near ? WR8.wrap : WR8.wrapD, 3);
+  hushBoot(g, L.e, ang, near);
+}
+function hushBoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  inked(g, near ? '#262d39' : '#1a1f29', () => {
+    g.moveTo(-Lb * 0.32, h * 0.46);
+    g.lineTo(Lb * 0.52, h * 0.46);
+    g.quadraticCurveTo(Lb * 0.76, h * 0.42, Lb * 0.72, h * 0.0);
+    g.quadraticCurveTo(Lb * 0.6, -h * 0.42, Lb * 0.16, -h * 0.52);
+    g.lineTo(-Lb * 0.14, -h * 0.58);
+    g.quadraticCurveTo(-Lb * 0.36, -h * 0.4, -Lb * 0.32, h * 0.46);
+    g.closePath();
+  }, 1.4);
+  strokeP(g, '#10141b', 0.9, () => {
+    g.moveTo(-Lb * 0.28, h * 0.38);
+    g.lineTo(Lb * 0.6, h * 0.38);
+  });
+  strokeP(g, near ? '#4a5466' : '#343c4a', 1.1, () => {
+    g.moveTo(Lb * 0.08, -h * 0.46);
+    g.lineTo(Lb * 0.2, h * 0.34);
+  });
+  if (near) {
+    fillP(g, WR8.gold, () => g.arc(Lb * 0.14, -h * 0.04, 0.55, 0, TAU));
+    strokeP(g, 'rgba(255,255,255,.14)', 0.6, () => {
+      g.moveTo(Lb * 0.3, -h * 0.3);
+      g.lineTo(Lb * 0.56, -h * 0.02);
+    });
+  }
+  g.restore();
+}
+// Her short blade (shade.js shortBlade) in his colours: steel, a wrapped hilt, a gold ring pommel and guard. Hilt up from 0,0.
+function hushBlade(g, len = 8.6) {
+  inked(g, lin(g, -1, 0, 1, 0, WR8.steel, WR8.steelD), () => {
+    g.moveTo(-1.1, 0);
+    g.lineTo(-1.1, len);
+    g.lineTo(0, len + 1.6);
+    g.lineTo(1.1, len);
+    g.lineTo(1.1, 0);
+    g.closePath();
+  }, 0.9);
+  inked(g, '#2a221c', () => g.roundRect(-1.3, -6, 2.6, 6, 0.8), 0.9);
+  strokeP(g, WR8.wrap, 0.5, () => {
+    for (let y = -5.4; y < -0.6; y += 1.3) {
+      g.moveTo(-1.2, y);
+      g.lineTo(1.2, y + 0.9);
+    }
+  });
+  strokeP(g, INK, 1.6, () => g.arc(0, -7.3, 1.3, 0, TAU));
+  strokeP(g, WR8.gold, 0.8, () => g.arc(0, -7.3, 1.3, 0, TAU));
+  inked(g, WR8.gold, () => g.roundRect(-2.6, -0.6, 5.2, 1.4, 0.6), 0.8);
+}
+// The Ragged Pall's baked part: her short blade across the small of his back, hilt up behind, and the pall's collar at his shoulders.
+function pallBack(g, P, r) {
+  const T = O.torso;
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  g.save();
+  g.translate(-O.bot + 0.6, -T * 0.42);
+  g.rotate(-0.75);
+  hushBlade(g);
+  g.restore();
+  // The gathered collar behind his neck, where the pall hangs from.
+  inked(g, WR8.cloth, () => {
+    g.moveTo(-O.top - 3.4, -T + 1.2);
+    g.quadraticCurveTo(-O.top - 2.4, -T - 3.4, O.top * 0.4, -T - 2.6);
+    g.lineTo(O.top * 0.2, -T + 0.4);
+    g.quadraticCurveTo(-O.top, -T - 0.6, -O.top - 3.4, -T + 1.2);
+    g.closePath();
+  }, 1);
+  strokeP(g, WR8.rim, 0.6, () => {
+    g.moveTo(-O.top - 2.6, -T - 1.2);
+    g.quadraticCurveTo(-O.top - 1.6, -T - 3, O.top * 0.3, -T - 2.4);
+  });
+  g.restore();
+}
+// The pall itself: slate to the boot tops from the back of his shoulders, its hem torn into long points that flutter; all five, shadow
+// curls off the hem and rises.
+function pallLive(g, P, r) {
+  const T = O.torso;
+  const full = fullSet() === 'wraith';
+  const top = [hipPt(P, r, -O.top - 4.4, -T + 1.2), hipPt(P, r, -O.top - 2.2, -T - 1.8), hipPt(P, r, 0, -T - 2.4), hipPt(P, r, O.top * 0.7, -T - 2)];
+  hungMany(g, 'pall', top, 230, (h, ks, a, st, u) => {
+    // A film's spring has a string id, so its phase can come back NaN (see rigid): start it at 0.
+    const ph = Number.isFinite(st.ph) ? st.ph : 0;
+    const lens = [26, 27.4, 26.4, 23].map((v) => v * u);
+    const amp = 0.07 + 0.22 * st.sp + WIND * 0.2;
+    // Its back edge stands off him even at rest, so the pall reads as a shape behind him and not only as a hem under him.
+    const flare = 0.3 + 0.38 * Math.min(1, st.sp + WIND);
+    // The hem stops at the boot tops and the points at the ankle (the Raider's rule: nothing drags on the floor).
+    const lim = -(O.ankleH + 3.2) * u;
+    const cols = toAnkle(clothCols(ks, lens, (j) => a + (1 - j * 0.3) * flare, 7, ph, amp), lim);
+    // The torn points first, so the hem's ink sits over their roots.
+    const pts = [];
+    for (let j = 0; j < cols.length - 1; j++) {
+      const e = cols[j][cols[j].length - 1];
+      const f = cols[j + 1][cols[j + 1].length - 1];
+      for (let k = 0; k < 2; k++) {
+        const p = mid(e, f, (k + 0.35) / 2);
+        const L = toAnkle([chainPts(p, a + (1 - j * 0.3) * flare, 3, (1.1 + ((j * 2 + k) % 3) * 0.55) * u, ph + j * 1.3 + k, 0.28 + 0.3 * st.sp)], -O.ankleH * u)[0];
+        pts.push(L);
+        inked(h, (j + k) % 2 ? WR8.clothD : WR8.cloth, () => poly(h, ribbonPts(L, 2.6 * u, 0.3 * u)), 0.7 * u);
+      }
+    }
+    drawCloth(h, cols, lin(h, cols[1][0][0], cols[1][0][1], cols[1][cols[1].length - 1][0], cols[1][cols[1].length - 1][1], WR8.clothL, WR8.clothD), { u, lining: WR8.deep, liningW: 2.6 * u, ridge: 'rgba(150,168,192,.2)', rim: WR8.rim });
+    if (full && A) {
+      // Shadow off the hem: dark tongues rising behind him and fading (Shade's wisps, on the pall's own clock).
+      const t = ph;
+      for (let i = 0; i < 5; i++) {
+        const k = (((t / 9 + i * 0.21) % 1) + 1) % 1;
+        const c = cols[Math.min(cols.length - 1, i % cols.length)];
+        const e = c[c.length - 1];
+        const s0 = ((1 - k) * 2.6 + 0.8) * u;
+        const x = e[0] + Math.sin(t * 0.7 + i * 2.3) * 1.6 * u - k * 3 * u * Math.sign(A ? A.mx : 1);
+        const y = e[1] - k * 14 * u;
+        const gw = h.createRadialGradient(x, y, 0, x, y, s0 * 1.5);
+        gw.addColorStop(0, `rgba(6,8,12,${(0.55 * Math.sin(k * PI)).toFixed(3)})`);
+        gw.addColorStop(1, 'rgba(6,8,12,0)');
+        fillP(h, gw, () => h.ellipse(x, y, s0, s0 * 1.5, Math.sin(t + i) * 0.5, 0, TAU));
+      }
+    }
+    void pts;
+  }, 52, 6);
 }

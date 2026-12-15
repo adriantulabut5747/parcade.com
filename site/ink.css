@@ -5211,6 +5211,17 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
   color: #6f6858;
 }
 
+/* A piece a boss gives on Legend (Dec 15): the Crimson gem in its corner, under the lock. */
+#squad.dressing #squad-roster .gear-tile.shut .boss-gem {
+  position: absolute;
+  right: 6%;
+  bottom: 6%;
+  width: 30%;
+  aspect-ratio: 1;
+  background: var(--medal-img) center / contain no-repeat;
+  pointer-events: none;
+}
+
 #squad.dressing #squad-roster .gear-tile.shut i svg {
   width: calc(26 * var(--u));
   height: calc(26 * var(--u));
@@ -6509,6 +6520,11 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 #bag-lesson #lesson-next,
 #found #found-ok {
   align-self: center;
+}
+
+/* Over the map and the end screen too: a set earned from a boss shows there (Dec 15). */
+#found {
+  z-index: 30;
 }
 
 #bag-lesson:not([hidden]),

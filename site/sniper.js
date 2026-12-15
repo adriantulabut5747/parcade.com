@@ -1206,6 +1206,7 @@ export function drawFace(g, f, blink, look = 0, brows = true) {
 }
 // The head at 0,0: pale and shaded toward the chin, the scar, the monocle on its chain, the beret with its band, leaves and gold star.
 function drawHead(g, face, blink, look) {
+  WR.seeFace(face, blink, look);
   const rx = O.headRx;
   const ry = O.headRy;
   const s = ry / 12;

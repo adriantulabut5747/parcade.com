@@ -1600,4 +1600,166 @@ def abyssspine():
 TILES.update(cap8=signalhelm, mask8=ventjaw, top9=cuirass, bot8=greaves, back9=grasprig, cap9=anglerhood, mask9=needlemaw, top10=barnaclehide, bot9=reeftalons, back10=abyssspine)
 
 
+
+# ---------------------------------------------------------------------------------------------------------- The Wraith
+WR = dict(cloth='#3a4556', clothL='#55647a', clothD='#222b38', far='#2a3342', deep='#151b25', void='#05070b', plate='#566175', plateD='#2a3442',
+          pale='#c2cad6', paleD='#727c8b', wrap='#8a95a6', wrapD='#5c6676', leather='#3b2c21', leatherL='#6a4e36', steel='#c9d1dc', steelD='#8e99a8', eye='#d7f4ff')
+cl8 = dict(sheen=0.12, spec=0.05, gloss=8, grain=0.05)
+pl8 = dict(spec=0.35, gloss=20, sheen=0.15, metal=0.25, grain=0.04)
+gd8 = dict(spec=0.55, gloss=26, metal=0.5)
+
+
+def paleeye(ic, x, y, w, h):
+    """A pale eye in the dark: an almond lit from inside, its bloom on the void."""
+    m = mask(f'M{x - w} {y} Q{x} {y - h} {x + w} {y} Q{x} {y + h * 0.7} {x - w} {y} Z')
+    lit(ic, m, WR['eye'], 1.35)
+    ic.part(disc(x - w * 0.2, y - h * 0.15, h * 0.32), '#ffffff', r=0.4, puff=0.4, ink=0, shadow=0, glow=1.4)
+
+
+def knife(ic, x, y, ln, a, w=2.6):
+    """A throwing knife: steel leaf blade, wrapped grip, a gold pommel ring."""
+    c, s_ = np.cos(a), np.sin(a)
+    px, py = -s_, c
+    tip = (x + c * ln, y + s_ * ln)
+    mid_ = (x + c * ln * 0.45, y + s_ * ln * 0.45)
+    ic.part(f'M{mid_[0] + px * w} {mid_[1] + py * w} Q{x + c * ln * 0.8 + px * w * 0.9} {y + s_ * ln * 0.8 + py * w * 0.9} {tip[0]} {tip[1]} Q{x + c * ln * 0.8 - px * w * 0.9} {y + s_ * ln * 0.8 - py * w * 0.9} {mid_[0] - px * w} {mid_[1] - py * w} Z',
+            WR['steel'], r=0.8, puff=1.2, ink=0.7, shadow=0.7, metal=0.65, spec=0.75, gloss=32, h=fold(f'M{mid_[0]} {mid_[1]} L{tip[0]} {tip[1]}', 0.6, 0.6))
+    ic.part(ribbon(f'M{x} {y} L{mid_[0]} {mid_[1]}', w * 1.1), WR['leather'], r=0.8, puff=1.2, ink=0.7, shadow=0.7,
+            h=sum(fold(f'M{x + c * t + px * 3} {y + s_ * t + py * 3} L{x + c * t - px * 3} {y + s_ * t - py * 3}', 0.5, -0.6) for t in np.linspace(1, ln * 0.42, 5)), sheen=0.1)
+    ic.part(disc(x - c * 2, y - s_ * 2, 2.3), GOLD, r=0.8, puff=1.2, ink=0.6, shadow=0.6, **gd8)
+
+
+def vial(ic, x, y, glow_=False):
+    ic.part(f'M{x - 3.4} {y} L{x + 3.4} {y} L{x + 3.8} {y + 12} Q{x} {y + 15} {x - 3.8} {y + 12} Z', '#1c2430', r=1.6, puff=1.1, ink=0.8, shadow=0.7, spec=0.8, gloss=36, sheen=0.3)
+    if glow_: lit(ic, mask(f'M{x - 2.6} {y + 5} L{x + 2.6} {y + 5} L{x + 2.9} {y + 11.4} Q{x} {y + 13.4} {x - 2.9} {y + 11.4} Z'), WR['eye'], 1.1)
+    ic.part(f'M{x - 2.2} {y - 3.4} L{x + 2.2} {y - 3.4} L{x + 2.2} {y + 0.4} L{x - 2.2} {y + 0.4} Z', WR['leather'], r=0.6, puff=1.2, ink=0.6, shadow=0.6)
+
+
+def hollowhood():
+    """The Hollow Hood: Shade's peaked slate hood, a gold seam up its crown, and inside nothing but the dark, two pale eyes and a gold ring round one."""
+    ic = Icon()
+    nap = noise(3, 1001) * 0.22 + noise(0.6, 1002) * 0.04
+    hood = mask('M16 132 C10 106 14 70 30 46 C44 26 62 12 92 4 C88 18 96 28 110 40 C126 56 134 84 132 112 C130 124 126 132 120 136 Z')
+    h = nap + fold('M92 6 C80 30 62 52 46 82', 3, 1.2) + fold('M30 52 C28 80 30 106 34 130', 4, -1.2) + fold('M110 42 C114 70 116 100 112 132', 4, -1.0)
+    h = h + fold('M50 120 C70 128 96 128 116 120', 5, 0.8)
+    ic.part(hood, WR['cloth'], r=14, puff=1.0, h=h, shadow=0.9, **cl8)
+    ic.wash(mask('M16 132 C10 106 14 70 30 46 L46 82 L40 134 Z') * 0.35, WR['deep'])
+    # The peak, pulled forward over the opening.
+    ic.part(mask('M92 4 C98 20 112 32 120 44 C108 40 96 40 86 44 C88 30 90 16 92 4 Z'), WR['clothL'], r=4, puff=1.1, ink=1, shadow=0.9, h=fold('M92 8 L100 36', 1.4, 0.7) + nap * 0.5, **cl8)
+    ic.stitch('M90 8 C78 30 60 52 44 84 C38 98 36 116 36 132', GOLD, 0.7, 2.6, None, 0.9)
+    # The opening: the dark, ringed with a rolled rim.
+    hole = mask('M50 66 C58 48 82 42 104 48 C118 56 122 76 118 96 C112 114 94 122 74 120 C56 116 46 96 50 66 Z')
+    ic.part(hole, WR['void'], r=8, puff=-1.4, ink=1.2, shadow=0, h=0, spec=0, sheen=0)
+    ic.wash(np.clip(blur(hole.astype(np.float32), 3 * S) - 0.45, 0, 0.5), WR['deep'])
+    ic.part(ribbon('M50 66 C58 48 82 42 104 48 C118 56 122 76 118 96 C112 114 94 122 74 120 C56 116 46 96 50 66', 4.4) & ~hole, WR['clothL'], r=2.2, puff=1.3, ink=0.9, shadow=0.8,
+            h=sum(fold(f'M{72 + 40 * np.cos(t)} {84 + 36 * np.sin(t)} L{72 + 46 * np.cos(t)} {84 + 42 * np.sin(t)}', 0.8, -0.5) for t in np.linspace(0, 2 * np.pi, 14)), **cl8)
+    paleeye(ic, 72, 84, 9, 6)
+    paleeye(ic, 100, 82, 8, 5.4)
+    ring = disc(100, 82, 12.5) & ~disc(100, 82, 10)
+    ic.part(ring, GOLD, r=0.8, puff=1.3, ink=0.6, shadow=0.6, **gd8)
+    ic.part(ribbon('M112 84 Q118 90 119 104', 0.9), GOLD, r=0.3, puff=1, ink=0.3, shadow=0.3, **gd8)
+    ic.save(OUT + '/cap10.webp')
+
+
+def paleveil():
+    """The Pale Veil: a pale cloth wound three times over the mouth, its turns overlapping, knotted at the back with two short torn tails."""
+    ic = Icon()
+    for p, w in (('M30 66 C20 80 14 98 18 118 L24 126 L28 114 L32 124 C34 104 34 86 38 72 Z', 0), ('M38 66 C36 86 40 104 48 120 L52 112 L58 118 C52 100 48 84 46 68 Z', 1)):
+        ic.part(p, WR['paleD'] if w else WR['wrap'], r=4, puff=0.9, h=fold(p.split(' L')[0].replace('Z', ''), 1.6, 0.6) + noise(2, 1011 + w) * 0.12, shadow=0.8, **cl8)
+    ic.part(mask('M24 52 C26 42 42 42 46 52 C48 62 40 70 32 68 C24 66 22 58 24 52 Z'), WR['wrapD'], r=6, puff=1.4, ink=1.1, shadow=0.9,
+            h=fold('M26 54 Q34 50 44 56', 1.4, -0.9) + fold('M28 62 Q34 58 42 62', 1.2, -0.7), **cl8)
+    for i, (y0, y1, col) in enumerate(((36, 64, WR['pale']), (56, 86, WR['wrap']), (76, 104, WR['pale']))):
+        band = mask(f'M40 {y0 + 4} C70 {y0 - 6} 104 {y0 - 4} 130 {y0 + 6} C132 {(y0 + y1) / 2} 128 {y1 - 4} 122 {y1} C96 {y1 + 6} 66 {y1 + 4} 42 {y1 - 2} C38 {(y0 + y1) / 2} 38 {y0 + 10} 40 {y0 + 4} Z')
+        h = fold(f'M44 {y0 + 8} C70 {y0 + 2} 104 {y0 + 4} 128 {y0 + 12}', 2.4, 0.9) + fold(f'M46 {y1 - 4} C70 {y1} 100 {y1} 122 {y1 - 4}', 2.4, -0.8)
+        h = h + fold(f'M60 {y0 + 4} L68 {y1}', 2, -0.7) + fold(f'M96 {y0 + 2} L102 {y1}', 2, -0.6) + noise(3, 1013 + i) * 0.1
+        ic.part(band, col, r=8, puff=1.0, h=h, shadow=0.9, **cl8)
+        ic.stitch(f'M46 {y1 - 5} C70 {y1 - 1} 100 {y1 - 1} 122 {y1 - 5}', WR['paleD'], 0.4, 2, None, 0.5)
+    ic.save(OUT + '/mask10.webp')
+
+
+def nightlames():
+    """The Night Lames: slate plates over a dark wrap, torn strips at the hip, a strap across the chest holding two knives, a belt of vials with a gold buckle, a gold crescent at the throat, a three-plate pauldron."""
+    ic = Icon()
+    for i in range(7):
+        x = 30 + i * 12
+        ic.part(f'M{x} 116 L{x + 13} 116 L{x + 10} {136 + (i % 3) * 2} L{x + 6} {130 + (i % 2) * 3} L{x + 1} {137 - (i % 2) * 2} Z', WR['clothD'] if i % 2 else WR['cloth'], r=2, puff=0.6, shadow=0.8, h=noise(1, 1020 + i) * 0.1, **cl8)
+    body = mask('M36 24 L108 24 L112 38 C110 70 112 100 114 122 Q72 128 30 122 C32 100 34 70 32 38 Z')
+    ic.part(body, WR['clothD'], r=12, puff=0.9, h=noise(3, 1021) * 0.2 + weave(2.6, 0.05), shadow=0.8, **cl8)
+    for i in range(4):
+        y = 30 + i * 18
+        ic.part(f'M{40 + i} {y} L{104 - i} {y} L{106 - i} {y + 17} Q72 {y + 21} {38 + i} {y + 17} Z', WR['plate'] if i % 2 == 0 else mix(WR['plate'], WR['plateD'], 0.45),
+                r=5, puff=0.8, shadow=0.9, h=noise(3, 1030 + i) * 0.05 + fold(f'M42 {y + 3} L102 {y + 3}', 1.2, 0.7), **pl8)
+    # The strap across, its two knives.
+    strap = ribbon('M38 30 L106 100', 7)
+    ic.part(strap & body, WR['leather'], r=2, puff=1, ink=1, shadow=0.9, h=noise(1.5, 1040) * 0.1, sheen=0.12, spec=0.12, grain=0.08)
+    ic.stitch('M36 34 L102 104', WR['leatherL'], 0.4, 2, None, 0.6)
+    knife(ic, 52, 44, 34, 0.79, 3.4)
+    knife(ic, 70, 63, 34, 0.79, 3.4)
+    # The belt, its gold buckle, its vials.
+    ic.part('M30 102 L114 102 L114 114 L30 114 Z', WR['leather'], r=3, puff=0.9, ink=1, shadow=0.9, h=noise(1.5, 1041) * 0.1, sheen=0.12, spec=0.12)
+    ic.part(ribbon('M64 100 L80 100 L80 116 L64 116 Z', 2.2), GOLD, r=0.8, puff=1.2, ink=0.6, shadow=0.7, **gd8)
+    for x, g_ in ((90, True), (100, False), (46, False)): vial(ic, x, 104, g_)
+    # The gold crescent at the throat.
+    ic.part('M60 18 Q72 34 84 18 Q72 26 60 18 Z', GOLD, r=1.4, puff=1.4, ink=0.7, shadow=0.8, **gd8)
+    # The pauldron on his near shoulder: three plates riveted in gold.
+    for i in (2, 1, 0):
+        pm = mask(f'M{8 + i * 2} {26 + i * 10} L{48 - i} {20 + i * 10} L{50 - i * 2} {36 + i * 10} L{10 + i * 2} {42 + i * 10} Z')
+        ic.part(pm, WR['plate'] if i == 0 else WR['plateD'], r=4, puff=0.9, shadow=1, h=noise(3, 1050 + i) * 0.05, **pl8)
+        for x in (16 + i * 2, 40 - i): ic.part(disc(x, 30 + i * 10, 1.7), GOLD, r=0.6, puff=1.2, ink=0.5, shadow=0.5, **gd8)
+    ic.save(OUT + '/top11.webp')
+
+
+def hushboot(ic, ox, oy, k, near_):
+    """A soft boot: wrapped to the ankle, a thin sole, a gold stud (wardrobe.js hushBoot), front-on."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    ic.part(mask('M-6.8 3 L6.8 3 Q8.6 5.4 7.2 7.6 L-7.2 7.6 Q-8.6 5.4 -6.8 3 Z', g), WR['deep'], r=0.8 * k, puff=0.7, shadow=0.7, sheen=0.1)
+    ic.part(mask('M-5 -12 L5 -12 Q6.2 -4 6.8 2 Q6.6 5 4 5 L-4 5 Q-6.6 5 -6.8 2 Q-6.2 -4 -5 -12 Z', g), WR['far'] if not near_ else WR['cloth'], r=2.2 * k, puff=1, shadow=0.8,
+            h=sum(fold('M{0} {1} L{2} {3}'.format(*g(-6, -10 + i * 3.4), *g(6, -8.4 + i * 3.4)), 0.35 * k, -0.6) for i in range(4)), **cl8)
+    ic.part(disc(*g(3, -2), 1.1 * k), GOLD, r=0.4 * k, puff=1.2, ink=0.5, shadow=0.5, **gd8)
+
+
+def hushwraps():
+    """The Hush Wraps: slate legs, shins bound in grey cross wraps, a knife at the near thigh, soft boots that make no sound."""
+    ic = Icon()
+    for s, near_ in ((1, False), (-1, True)):
+        g = side(s, 62)
+        ic.part(mask('M-1 18 L32 16 C33 44 33 84 31 116 Q22 119 11 117 C11 96 8 70 -1 50 Z', g), WR['cloth'] if near_ else WR['far'], r=12, puff=1.0,
+                h=noise(3, 1060 + near_) * 0.2 + fold('M{0} {1} L{2} {3}'.format(*g(16, 20), *g(20, 64)), 2, -0.8), shadow=0.8, **cl8)
+        wr = mask('M10 70 L32 68 L31 112 L12 114 Z', g)
+        h = sum(fold('M{0} {1} L{2} {3}'.format(*g(8, 70 + i * 6), *g(34, 76 + i * 6)), 1.0, 0.7) + fold('M{0} {1} L{2} {3}'.format(*g(8, 76 + i * 6), *g(34, 70 + i * 6)), 1.0, 0.5) for i in range(8))
+        ic.part(wr, WR['wrap'] if near_ else WR['wrapD'], r=4, puff=1, shadow=0.9, h=h, **cl8)
+        if near_:
+            ic.part(mask('M4 30 L30 28 L30 36 L4 38 Z', g), WR['leather'], r=2, puff=1, ink=1, shadow=0.9, sheen=0.12, spec=0.12)
+            knife(ic, *g(14, 30), 24, np.pi / 2 + 0.12, 2.4)
+    ic.part('M29 15 Q62 11 95 15 L95.5 26 Q62 30 28.5 26 Z', WR['leather'], r=3, puff=0.8, shadow=0.8, ink=1, sheen=0.12, spec=0.15)
+    ic.part(ribbon('M56 14 L68 14 L68 27 L56 27 Z', 1.8), GOLD, r=0.6, puff=1.2, ink=0.5, shadow=0.6, **gd8)
+    hushboot(ic, 117, 125, 2.1, False)
+    hushboot(ic, 98, 130, 2.25, True)
+    ic.save(OUT + '/bot10.webp')
+
+
+def raggedpall():
+    """The Ragged Pall: a slate cloak hung from the shoulders, torn to ragged points at the hem, its dark lining showing; a short blade across under it."""
+    ic = Icon()
+    hem = [(14, 128), (24, 138), (32, 124), (42, 140), (52, 126), (62, 138), (72, 128), (84, 141), (94, 126), (104, 137), (114, 124), (124, 136), (130, 122)]
+    path = 'M40 12 C30 40 20 80 14 128 ' + ' '.join(f'L{x} {y}' for x, y in hem[1:]) + ' C124 80 112 40 104 12 Z'
+    lining = mask('M14 128 ' + ' '.join(f'L{x} {y}' for x, y in hem[1:]) + ' L128 110 Q72 122 16 112 Z')
+    ic.part(lining, WR['deep'], r=3, puff=0.6, shadow=0.6, **cl8)
+    pall = mask(path) & ~(lining & mask('M0 116 Q72 128 144 116 L144 144 L0 144 Z'))
+    h = noise(3, 1070) * 0.2
+    for x0, x1 in ((48, 30), (62, 56), (82, 88), (96, 114)): h = h + fold(f'M{x0} 20 Q{(x0 + x1) / 2} 70 {x1} 120', 3.2, -1.1)
+    ic.part(pall, mix(WR['clothL'], WR['clothD'], (yy / 144)[..., None] ** 0.8 if False else np.clip(yy / 150, 0, 1)[..., None]), r=10, puff=1, h=h, shadow=0.9, **cl8)
+    # The short blade across the small of the back, its grip wrapped.
+    ic.part(ribbon('M24 96 L104 82', 4.6), WR['steel'], r=1, puff=1.2, ink=0.8, shadow=0.8, metal=0.6, spec=0.7, gloss=32, h=fold('M26 95 L104 82', 0.8, 0.6))
+    ic.part(ribbon('M104 82 L128 78', 5), WR['leather'], r=1.2, puff=1.2, ink=0.8, shadow=0.8, h=sum(fold(f'M{106 + i * 4} 76 L{107 + i * 4} 86', 0.6, -0.6) for i in range(6)), sheen=0.1)
+    ic.part(ribbon('M103 74 L106 90', 2.6), GOLD, r=0.8, puff=1.2, ink=0.6, shadow=0.7, **gd8)
+    # The collar at the top.
+    ic.part('M34 8 Q72 0 110 8 L106 22 Q72 16 38 22 Z', WR['cloth'], r=4, puff=1.2, ink=1, shadow=0.9, h=fold('M38 14 Q72 8 106 14', 1.6, 0.8), **cl8)
+    ic.part('M64 10 Q72 22 80 10 Q72 15 64 10 Z', GOLD, r=1, puff=1.3, ink=0.6, shadow=0.7, **gd8)
+    ic.save(OUT + '/back11.webp')
+
+
+TILES.update(cap10=hollowhood, mask10=paleveil, top11=nightlames, bot10=hushwraps, back11=raggedpall)
+
+
 for n in sys.argv[2:] or TILES: TILES[n]()

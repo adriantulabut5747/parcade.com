@@ -2,6 +2,11 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 15, wg003: **boss sets on Legend** (docs/clothes.md). **His:** six sets come only from beating a boss on the top difficulty:
+  the Don for The Boss, the Outlaw for Ken, the Stalker for Emman, the Machine for William, the Ronin for Kalpe, and a new Shade-like
+  set (The Wraith) for Shade; none for Mossback and Rods yet. **Mine:** which fights count (both of William's, both of Kalpe's, a fled
+  boss's stop too), the old chests for those sets removed (Area 1's two, Area 18's dock) or shut (Area 9, Area 20), the other four sets
+  left in their chests, a save with a Legend medal there gets the set on load, the closet's lock line and medal. Unseen in play.
 - Dec 15: **Area 1's train, the rooms hold you in.** **His:** you must clear a room's men before you leave it (he walked out the
   dining car's front door, climbed past the rail and couldn't get back down the hatch). **Mine:** each railed room's front door is
   two risers floor to roof that stop only you (sim.js `you`: his men and every shot go through), tagged `rail` so they come down with
