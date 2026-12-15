@@ -115,7 +115,7 @@ import * as Bench from './workbench.js';
 import { listenHome, noteBench } from './williamsound.js';
 import * as Bay from './longbay.js';
 Art.setArenaBake(Bench.WORK_MAP, Bench.bakeWorkbench);
-// Tether's PvP map, The Bell Loft in 2.5D (Dec 14, belloft.js): Greenwood's floors in her burnt bell tower, a web over the coals.
+// Tether's PvP map, The Bell Loft in 2.5D (Dec 14, belloft.js): Greenwood's floors on rooftops high over the fog, a web under the bell tower.
 import * as Loft from './belloft.js';
 Art.setArenaBake(Loft.LOFT_MAP, Loft.bakeBellLoft);
 Art.setArenaThumb(Loft.LOFT_MAP, Loft.drawLoftStill);
@@ -263,7 +263,7 @@ const heroOf = (h) => (h !== MAFIA && HEROES[h]) || BOSS_INFO;
 // Not an event's arena (Dec 14: Vesper's Rose Window is hers alone).
 const MAP_CARDS = [null, ...MAPS.map((_, i) => i).filter((i) => !MAPS[i].event)];
 const MAP_BLURB = ['Lava under a black iron forge', 'A huge forest and a poison swamp', 'A golden temple and quicksand', 'VI’s home: floating islands over the void', 'Paper screens, secret doors, moonlit water'];
-MAP_BLURB[Loft.LOFT_MAP] = 'Tether’s burnt bell tower: a web over the coals';
+MAP_BLURB[Loft.LOFT_MAP] = 'Tether’s rooftops high over the fog: a web under the bell tower';
 // Kalpe is red in the Campaign (Adrian, Nov 13); his men keep his side's blue, so they don't read as The Boss's red men.
 // Area 1's tower men (ids past the six colours) wear the guards' colour.
 const heroColor = (p) => (run && p.hero === NINJA && !p.kind ? KALPE_RED : COLORS[p.kind === 'guard' || p.kind === 'club' || p.blade || p.tower ? 1 : p.id]);

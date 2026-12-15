@@ -1269,7 +1269,7 @@ export function bakeArena(view, q, map = 0, bare = false) {
     // handed in by client.js: importing it here closed an import loop through rootwater.js).
     BAKES[map](g, view, left, top, wide, tall, bare);
   } else if (map === BELL_LOFT && BAKES[map]) {
-    // Tether's PvP map, The Bell Loft in 2.5D (Dec 14): Greenwood's floors in her burnt bell tower (belloft.js, handed in by client.js).
+    // Tether's PvP map, The Bell Loft in 2.5D (Dec 14; Dec 15 rooftops over fog): Greenwood's floors (belloft.js, handed in by client.js).
     BAKES[map](g, view, left, top, wide, tall, bare);
   } else if (map !== 7 && BAKES[map]) {
     // Dec 13: a map whose whole picture is handed in (Seedea's Tide Steps, tidesteps.js; Dec 14, Vesper's Rose Window, rosewindow.js).
@@ -15617,7 +15617,8 @@ THEMES[SPEAK_MAP] = { ...THEMES[VAULT_MAP] };
 const SEWER_THEME = { cave: true, calm: 0.5, stops: ['#7d8a5a', '#3c4a2c', '#18200f', '#060904'], rim: '#d6e2b0', crust: 'rgba(200,214,150,.14)', bubble: '#a6b47a', heat: '150,170,90', mote: '#e2e6b0' };
 const SUMMIT_THEME = { clouds: true, fog: true, night: true, stops: ['#b4bfd6', '#6e7a98', '#2e3854', '#0c1222'], rim: '#cdd6e8', crust: 'rgba(255,255,255,.2)', bubble: '#b4bfd6', heat: '70,90,140', mote: '#c8d4ec' };
 // Tether's Bell Loft (Dec 14): the tower's fallen floors burning down to coals under the web, dark crust over orange, warm light up.
-THEMES[BELL_LOFT] = { stops: ['#ff9440', '#d4541c', '#6e200c', '#240a04'], rim: '#ffd8a0', crust: 'rgba(20,10,6,.72)', bubble: '#ffb060', heat: '255,120,40', mote: '#ffb060' };
+// Dec 15 (g10): no lava under the Bell Loft, fog far below (belloft.js paints it); the band's strip in the map tab is the fog's colour.
+THEMES[BELL_LOFT] = { pit: true, stops: ['#6e7a98', '#56607c', '#3e465e', '#262c3c'], rim: '#c8d0e4', crust: 'rgba(200,210,230,.06)', bubble: '#8a94ae', heat: '120,130,160', mote: '#c8d0e4' };
 const HAZARD_THUMB = THEMES.map((theme) => theme.stops[1]);
 // Dec 5 (Adrian: "a grinder!"): William's fight has no molten pit; the grinder bed under the floors is workbench.js's, live (`pit`:
 // no band, no lava light; cool `heat`, so no warm under-light). Area 18 uses it too (Dec 8); the old iron (`WORK_IRON`) only on the old road.
