@@ -10,14 +10,15 @@
 //  - the sun is setting low on the right (Ken's Rise's light, the War Room's way): a light map multiplied over the world (sun warm, shade
 //    violet, darker deep in the stone, occlusion under every lip) and a warm one added (the sun's gold, the lanterns), real cast shadows
 //    toward the low sun (`sunCell`);
-//  - painted sky, cloud banks lit from under, far islands in haze, the sea with the sun's path.
+//  - painted sky, cloud banks lit from under, far islands in haze, the sea with the sun's path. Dec 15 (Adrian: the background looked
+//    cheap): repainted with Ken's Rise's sunrise methods, and its cloud, mist, rays and gulls move (see The backdrop).
 // Style: the flat painted look of Areas 1-6 (shapes, bands, lit edges, no noise, no outlines). The floors (sim.js `TIDE_STEPS`) are
 // Adrian's approved layout; every shape, colour and number drawn here is mine.
 //
-// Live (drawTideLive): the urns' water, the lanterns' flames, the sun's glints on the sea. Her kit, live and flat (no per-frame gradients):
+// Live (drawTideLive): the moving sky with the palace laid back over it, the urns' water, the lanterns' flames, the sun's glints on the sea. Her kit, live and flat (no per-frame gradients):
 // Undertow's chevrons then its streaks; the Blowholes' rings then their jets; the Breaker's wave down the causeway; Spring Tide's crest
 // line and its sea.
-import { TAU, canvas, clamp01, glow, mix, seeded, vgrad, hgrad } from './paint.js';
+import { TAU, PHONE, canvas, clamp01, glow, mix, seeded, vgrad, hgrad } from './paint.js';
 import { DZ, onPlane as onPlaneV, pr as prV } from './depth.js';
 import { groundTop, groundLip, rockFace } from './larchground.js';
 import { RISE_DX, RISE_DY } from './larchmap.js';
@@ -74,14 +75,6 @@ const LANTERNS = [
 const LAMP_Z = DZ - 5;
 
 // ---------- Palette ----------
-const SKY = [
-  [0, '#27325f'],
-  [0.3, '#4c4e7e'],
-  [0.55, '#8e6a84'],
-  [0.75, '#d88a74'],
-  [0.9, '#f2ad72'],
-  [1, '#f9d08e'],
-];
 // The palace's limestone: four tones from lit to deep, the mortar.
 const LIME = ['#b9a587', '#9c8a71', '#83735f', '#67594b'];
 const MORTAR = '#52473c';
@@ -171,217 +164,490 @@ function faces(g, pts) {
 }
 
 // ---------- Sky, far sea ----------
+// ---------- The backdrop ----------
+// Dec 15 (Adrian: "focus on the background, it looks so so cheap"): repainted the way Ken's Rise's sunrise is (sunrise.js): a deep sky
+// from navy to gold with stars still out overhead, soft printed rays, high streaks and two cumulus banks lit from under, all soft-edged
+// (glows, not flat ellipses); a far archipelago of crag-lined peaks, each split along its spine into a sun face and a shade face with
+// ribs and a lit rim, their feet lost in haze; a near headland of layered rock with turf and a ruined lighthouse; a sea arch and a
+// stack against the sun; the sea with swells, the sun's path and mist. Cloud, mist, rays and gulls move (drawTideSky). Every shape,
+// colour and number mine; the methods are Ken's Rise's.
+const poly = fillPts;
+// A line between control points, broken up (midpoint displacement), as sunrise.js `crag`.
+function crag(r, ctrl, rough, n) {
+  let pts = ctrl;
+  for (let k = 0; k < n; k++, rough *= 0.52) {
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1];
+      const [bx, by] = pts[i];
+      out.push([(ax + bx) / 2 + (r() - 0.5) * rough * 0.4, (ay + by) / 2 + (r() - 0.5) * rough], pts[i]);
+    }
+    pts = out;
+  }
+  return pts;
+}
+// A soft ray: tiny, so stretched it has no edge anywhere (sunrise.js `raySprite`).
+let ray = null;
+function raySprite() {
+  if (ray) return ray;
+  ray = canvas(12, 48);
+  const g = ray.getContext('2d');
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 12; x++) {
+      const v = y / 47;
+      const half = 0.8 + v * 4.2;
+      const a = clamp01(1 - Math.abs(x + 0.5 - 6) / half) * (1 - v);
+      g.fillStyle = `rgba(255,${Math.round(184 - v * 40)},${Math.round(110 - v * 30)},${a.toFixed(3)})`;
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  return ray;
+}
+// A cumulus bank: a heap of lobes, a warm rim showing round its bottom, the body cool and violet over it, wisps torn off its ends.
+function cumulus(g, x, y, w, h, r, warm = 1) {
+  const lobes = [];
+  const n = 11 + Math.floor(w / 22);
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1);
+    const round = Math.sin(u * PI);
+    const rr = h * (0.18 + 0.5 * round * (0.4 + r() * 0.6));
+    lobes.push([x - w / 2 + u * w + (r() - 0.5) * 18, y - rr * 0.5 + (r() - 0.5) * h * 0.3 - (i % 3 === 0 ? round * h * 0.25 : 0), rr]);
+  }
+  const heap = (dx, dy, k) => {
+    g.beginPath();
+    for (const [cx, cy, rr] of lobes) {
+      g.moveTo(cx + dx + rr * k * 1.5, cy + dy);
+      g.ellipse(cx + dx, cy + dy, rr * k * 1.5, rr * k, 0, 0, TAU);
+    }
+  };
+  const was = g.globalAlpha;
+  g.globalAlpha = was * warm;
+  heap(0, 0, 1);
+  g.fillStyle = vgrad(g, y - h, y + h * 0.2, [
+    [0, 'rgba(255,170,120,.5)'],
+    [0.7, '#ff9e6a'],
+    [1, '#f6a476'],
+  ]);
+  g.fill();
+  heap(-2, -h * 0.1, 0.97);
+  g.fillStyle = vgrad(g, y - h * 1.2, y, [
+    [0, '#4a5c8c'],
+    [0.5, '#6e6c8e'],
+    [0.8, '#b87e80'],
+    [1, '#e48c6a'],
+  ]);
+  g.fill();
+  glow(g, '60,80,128', x - w * 0.12, y - h * 0.65, w * 0.42, 0.42, h * 0.3);
+  g.globalAlpha = was;
+  for (let i = 0; i < 5; i++) {
+    const s = r() < 0.5 ? -1 : 1;
+    glow(g, '236,160,130', x + s * (w * 0.4 + r() * w * 0.3), y - r() * h * 0.4, 26 + r() * 44, 0.5 * warm, 2 + r() * 3);
+  }
+  glow(g, '255,184,120', x, y + 2, w * 0.6, 0.3 * warm, h * 0.3);
+}
 function paintSky(g, left, top, wide) {
   const r = seeded(4411);
-  g.fillStyle = vgrad(g, top, HORIZON, SKY);
-  g.fillRect(left, top, wide, HORIZON - top + 1);
-  // The sun's halo, wide and warm, then its disc sitting low.
-  glow(g, '255,196,140', SUN.x, SUN.y, 520, 0.38, 260);
-  glow(g, '255,222,170', SUN.x, SUN.y, 220, 0.6, 160);
-  glow(g, '255,244,214', SUN.x, SUN.y, 70, 0.9);
-  ell(g, '#fff3d2', SUN.x, SUN.y, 24, 24);
-  ell(g, '#fffaea', SUN.x - 3, SUN.y - 3, 17, 17);
-  // Its rays fanning up and to the left, faint wedges.
+  const b = HORIZON + 2;
+  // Navy overhead, steel blue, a pale band, gold, then rose and fire on the sea's rim.
+  g.fillStyle = '#0c1736';
+  g.fillRect(left, top, wide, b - top);
+  g.fillStyle = vgrad(g, -40, b, [
+    [0, '#0c1736'],
+    [0.22, '#1a3262'],
+    [0.42, '#30598a'],
+    [0.56, '#7c9cb4'],
+    [0.67, '#e2d0aa'],
+    [0.79, '#ffbe72'],
+    [0.9, '#ff9258'],
+    [1, '#f47a5a'],
+  ]);
+  g.fillRect(left, -40, wide, b + 40);
+  // The first stars, overhead only.
+  for (let i = 0; i < 260; i++) {
+    const x = -600 + r() * 2200;
+    const y = -60 + r() * 200;
+    const s = 0.6 + r() * 0.9;
+    g.fillStyle = `rgba(236,242,255,${((0.25 + r() * 0.5) * clamp01((70 - y) / 110)).toFixed(3)})`;
+    g.fillRect(x, y, s, s);
+  }
+  // The sun's light in the sky: a wide warm fan over the sea's rim, then its heart.
+  glow(g, '255,140,80', SUN.x, SUN.y + 50, 820, 0.5, 170);
+  glow(g, '255,180,100', SUN.x, SUN.y + 10, 380, 0.7, 200);
+  glow(g, '255,224,160', SUN.x, SUN.y, 170, 0.85, 140);
+  // Long rays printed faintly into the sky (the moving ones are live).
   g.save();
   g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 11; i++) {
-    const a = PI * (0.98 + i * 0.055) + (r() - 0.5) * 0.04;
-    const w = 0.012 + r() * 0.02;
-    g.fillStyle = `rgba(255,214,160,${(0.014 + r() * 0.02).toFixed(3)})`;
-    g.beginPath();
-    g.moveTo(SUN.x, SUN.y);
-    g.lineTo(SUN.x + Math.cos(a - w) * 1400, SUN.y + Math.sin(a - w) * 1400);
-    g.lineTo(SUN.x + Math.cos(a + w) * 1400, SUN.y + Math.sin(a + w) * 1400);
-    g.closePath();
-    g.fill();
+  for (let i = 0; i < 15; i++) {
+    const a = -PI * 1.02 + (i / 14) * PI * 0.62 + (r() - 0.5) * 0.1;
+    const wd = 26 + r() * 70;
+    g.save();
+    g.translate(SUN.x, SUN.y);
+    g.rotate(a - PI / 2);
+    g.globalAlpha = 0.08;
+    g.drawImage(raySprite(), -wd / 2, 0, wd, 420 + r() * 480);
+    g.restore();
   }
   g.restore();
-  // High streaks of cloud, violet above, gold underneath where the sun catches them.
-  for (const [x, y, w, k] of [
-    [-260, 46, 520, 0.7],
-    [300, 22, 380, 0.5],
-    [640, 70, 460, 0.8],
-    [80, 118, 300, 0.6],
-    [1060, 40, 400, 0.6],
-    [-40, 170, 260, 0.5],
-  ])
-    streak(g, x, y, w, k, r);
-  // Banks of cloud low on the horizon, lit from under and from the right.
-  bank(g, -320, 330, 520, 62, r, 0.55);
-  bank(g, 200, 352, 300, 30, r, 0.45);
-  bank(g, 1040, 318, 520, 70, r, 1);
-  bank(g, 640, 360, 180, 22, r, 0.9);
-}
-function streak(g, x, y, w, k, r) {
-  for (let i = 0; i < 4; i++) {
-    const cx = x + r() * w;
-    const cw = w * (0.25 + r() * 0.35);
-    const cy = y + (r() - 0.5) * 12;
-    const lit = clamp01(0.4 + (cx - 300) / 900);
-    ell(g, `rgba(120,96,140,${(0.32 * k).toFixed(3)})`, cx, cy, cw / 2, 3 + r() * 3);
-    ell(g, `rgba(255,${Math.round(170 + lit * 50)},${Math.round(140 + lit * 30)},${(0.36 * k * (0.5 + lit)).toFixed(3)})`, cx + 6, cy + 2.5, cw * 0.42, 1.6 + r() * 1.4);
+  // High streaks, lit underneath, long and thin, most of them toward the sun.
+  for (let i = 0; i < 70; i++) {
+    const x = -600 + r() * 2200;
+    const y = -20 + r() * 230;
+    const len = 50 + r() * 130;
+    const near = clamp01(1 - Math.abs(x - SUN.x) / 700);
+    g.save();
+    g.translate(x, y);
+    g.rotate((x - SUN.x) * 0.00012 + (r() - 0.5) * 0.09);
+    for (let k = 0; k < 3; k++) {
+      const dx = (r() - 0.5) * len;
+      const dy = (r() - 0.5) * 9;
+      const part = len * (0.35 + r() * 0.35);
+      glow(g, '50,64,110', dx, dy - 2.4, part, 0.3, 5 + r() * 5);
+      glow(g, y > 90 ? '255,170,120' : '255,146,132', dx + 6, dy + 2, part * 0.8, 0.2 + near * 0.45, 3 + r() * 3);
+    }
+    g.restore();
   }
-}
-function bank(g, x, y, w, h, r, k) {
-  const puffs = [];
-  for (let i = 0; i < 9; i++) {
-    const u = i / 8;
-    puffs.push([x + u * w + (r() - 0.5) * 30, y - Math.sin(u * PI) * h * (0.6 + r() * 0.5), w * (0.08 + r() * 0.06), h * (0.35 + r() * 0.25)]);
-  }
-  // The shade body, then each puff's lit underside toward the sun, then a bright rim on the sun's side.
-  for (const [px, py, rx, ry] of puffs) ell(g, '#7a6586', px, py, rx * 1.1, ry);
-  g.fillStyle = '#7a6586';
-  g.fillRect(x - 10, y - 8, w + 20, 20);
-  for (const [px, py, rx, ry] of puffs) ell(g, `rgba(232,${Math.round(140 + 30 * k)},126,${(0.55 + 0.3 * k).toFixed(3)})`, px + rx * 0.18, py + ry * 0.4, rx * 0.95, ry * 0.55);
-  for (const [px, py, rx, ry] of puffs) ell(g, `rgba(255,226,178,${(0.25 + 0.45 * k).toFixed(3)})`, px + rx * 0.45, py + ry * 0.62, rx * 0.55, ry * 0.22);
-  // Its foot fades into the haze over the horizon.
-  g.fillStyle = vgrad(g, y - 6, y + 14, [
-    [0, 'rgba(240,170,120,0)'],
-    [1, 'rgba(240,176,124,.85)'],
+  // Three great banks standing off over the sea.
+  cumulus(g, -150, 250, 320, 46, r, 0.85);
+  cumulus(g, 1080, 236, 360, 56, r, 1);
+  cumulus(g, 360, 300, 260, 30, r, 0.75);
+  // The sun, low, its foot nearly on the sea's rim.
+  glow(g, '255,246,214', SUN.x, SUN.y, SUN_R * 2.8, 0.9);
+  g.fillStyle = vgrad(g, SUN.y - SUN_R, SUN.y + SUN_R, [
+    [0, '#fffdf0'],
+    [0.6, '#fff0b8'],
+    [1, '#ffcc74'],
   ]);
-  g.fillRect(x - 20, y - 6, w + 40, 20);
+  g.beginPath();
+  g.arc(SUN.x, SUN.y, SUN_R, 0, TAU);
+  g.fill();
 }
-// A far island: a ridge on the horizon with a stack or two off its end, flat in the haze's colour.
-function isle(g, x, w, h, col, r, stacks = 1) {
-  const pts = [[x, HORIZON + 1]];
-  const n = 10;
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    const bump = Math.sin(u * PI) ** 0.7 * h * (0.75 + r() * 0.35);
-    pts.push([x + u * w, HORIZON - bump]);
-  }
-  pts.push([x + w, HORIZON + 1]);
-  fillPts(g, pts, col);
-  for (let i = 0; i < stacks; i++) {
-    const sx = x + w + 14 + i * 18 + r() * 10;
-    const sh = h * (0.5 + r() * 0.5);
-    fillPts(g, [[sx - 5, HORIZON + 1], [sx - 4, HORIZON - sh], [sx + 1, HORIZON - sh - 3], [sx + 5, HORIZON - sh + 2], [sx + 6, HORIZON + 1]], col);
-  }
+const SUN_R = 26;
+
+// One far peak of the archipelago, out of the sea: the face toward the sun warm rose-gold, the other in blue shade, ribs down both, a
+// lit rim on the edge facing the light; far ones paler. As sunrise.js `peak`, without the snow.
+function seaPeak(g, [x, y, hw], r, far) {
+  const foot = HORIZON + 2;
+  const left = crag(r, [[x - hw * 1.3, foot], [x - hw * 0.64, mix(y, foot, 0.6)], [x - hw * 0.24, mix(y, foot, 0.2)], [x, y]], 26, 4);
+  const right = crag(r, [[x, y], [x + hw * 0.2, mix(y, foot, 0.22)], [x + hw * 0.66, mix(y, foot, 0.62)], [x + hw * 1.3, foot]], 26, 4);
+  const sunRight = x < SUN.x;
+  const all = [...left, ...right];
+  poly(g, all, vgrad(g, y, foot, far ? [[0, '#7a7ea6'], [0.6, '#9a8ea6'], [1, '#d6a698']] : [[0, '#4a5a86'], [0.55, '#5c6688'], [1, '#a88890']]));
+  clipTo(g, all, () => {
+    const spine = crag(r, [[x, y], [x - (sunRight ? 1 : -1) * hw * 0.12, mix(y, foot, 0.45)], [x + (sunRight ? -1 : 1) * hw * 0.02, foot]], 18, 4);
+    const lit = sunRight ? right : left;
+    const dark = sunRight ? left : right;
+    poly(g, [...spine, ...(sunRight ? [...lit].reverse() : lit)], vgrad(g, y, foot, [[0, `rgba(255,150,96,${far ? 0.45 : 0.6})`], [1, 'rgba(255,170,110,.25)']]));
+    poly(g, [...spine, ...(sunRight ? dark : [...dark].reverse())], `rgba(18,32,74,${far ? 0.2 : 0.32})`);
+    for (let k = 0; k < 5; k++) {
+      const end = x + (k - 2) * hw * 0.34 + (r() - 0.5) * hw * 0.2;
+      const from = mix(y, foot, 0.06 + Math.abs(k - 2) * 0.1 + r() * 0.08);
+      const rib = crag(r, [[mix(x, end, 0.25), from], [mix(x, end, 0.65), mix(from, foot, 0.5)], [end, foot]], 10, 3);
+      const wide = 10 + r() * hw * 0.1;
+      for (const [side, fill] of [
+        [sunRight ? 1 : -1, 'rgba(255,170,110,.18)'],
+        [sunRight ? -1 : 1, 'rgba(16,34,74,.22)'],
+      ])
+        poly(g, [...rib, ...rib.map(([px, py], i) => [px + side * wide * (i / (rib.length - 1)), py]).reverse()], fill);
+    }
+    // Green on the lower slopes, in the evening's haze.
+    const green = crag(r, [[x - hw * 1.4, mix(y, foot, 0.55)], [x, mix(y, foot, 0.62)], [x + hw * 1.4, mix(y, foot, 0.5)]], 16, 4);
+    poly(g, [...green, [x + hw * 1.4, foot + 2], [x - hw * 1.4, foot + 2]], far ? 'rgba(96,112,110,.25)' : 'rgba(58,84,82,.35)');
+  });
+  seg(g, 'rgba(255,214,150,.6)', 1.1, sunRight ? right : left);
 }
+const haze = (g, l, w, y0, y1, a, rgb = '255,206,170') => {
+  g.fillStyle = vgrad(g, y0, y1, [
+    [0, `rgba(${rgb},0)`],
+    [0.6, `rgba(${rgb},${a})`],
+    [1, `rgba(${rgb},0)`],
+  ]);
+  g.fillRect(l, y0, w, y1 - y0);
+};
 function paintFar(g, left, wide) {
-  const r = seeded(7781);
-  // The farthest, almost the sky's colour; then nearer and darker, the lit sides toward the sun.
-  isle(g, -420, 260, 22, '#c88a86', r, 2);
-  isle(g, 1180, 300, 26, '#d79c88', r, 1);
-  isle(g, -150, 150, 14, '#b8808a', r, 0);
-  isle(g, -300, 180, 40, '#8f6c84', r, 1);
-  isle(g, 1080, 120, 46, '#9a7486', r, 2);
-  // A far lighthouse on the left isle's crest, its lamp lit.
-  fillPts(g, [[-196, HORIZON - 36], [-192, HORIZON - 62], [-186, HORIZON - 62], [-182, HORIZON - 36]], '#7c6078');
-  fillPts(g, [[-194, HORIZON - 62], [-189, HORIZON - 70], [-184, HORIZON - 62]], '#6c536c');
-  glow(g, '255,220,150', -189, HORIZON - 64, 18, 0.9);
-  // Haze lying on the horizon.
-  g.fillStyle = vgrad(g, HORIZON - 26, HORIZON + 4, [
-    [0, 'rgba(246,190,140,0)'],
-    [1, 'rgba(246,196,146,.55)'],
-  ]);
-  g.fillRect(left, HORIZON - 26, wide, 30);
+  // A low far line of land nearly the sky's own colour, then the archipelago's peaks, far ones first.
+  const rr = seeded(311);
+  const back = [];
+  for (let x = -700; x <= 1700; x += 120) {
+    const s = seeded((x / 120 + 900) * 53);
+    s();
+    back.push([x, Math.abs(x - SUN.x) < 200 ? HORIZON - 4 - s() * 6 : HORIZON - 14 - s() * 34]);
+  }
+  poly(g, [[back[0][0], HORIZON + 3], ...crag(rr, back, 22, 4), [back.at(-1)[0], HORIZON + 3]], vgrad(g, HORIZON - 50, HORIZON, [[0, '#d69a86'], [1, '#e8b494']]));
+  for (const [p, far] of [
+    [[-430, 282, 150], 1],
+    [[1290, 292, 170], 1],
+    [[-220, 244, 200], 0],
+    [[70, 296, 120], 1],
+    [[1120, 268, 140], 0],
+  ])
+    seaPeak(g, p, seeded(Math.round(p[0]) + 5000), far);
+  // A lighthouse on the far point left of the near isle, its lamp lit.
+  const lx = -46;
+  poly(g, [[lx - 4, HORIZON - 30], [lx - 2.6, HORIZON - 58], [lx + 2.6, HORIZON - 58], [lx + 4, HORIZON - 30]], '#e2cfc0');
+  poly(g, [[lx - 2.6, HORIZON - 58], [lx + 2.6, HORIZON - 58], [lx + 4, HORIZON - 30], [lx + 1, HORIZON - 30]], '#b89aa0');
+  poly(g, [[lx - 3.4, HORIZON - 58], [lx, HORIZON - 64], [lx + 3.4, HORIZON - 58]], '#5a4a66');
+  glow(g, '255,226,160', lx, HORIZON - 60, 22, 0.9);
+  // The feet in gold haze; the sun's spill along the rim.
+  haze(g, left, wide, HORIZON - 70, HORIZON + 8, 0.7);
+  glow(g, '255,220,150', SUN.x, HORIZON - 4, 260, 0.6, 26);
 }
 function paintSea(g, left, wide, bottom) {
   const r = seeded(5197);
   g.fillStyle = vgrad(g, HORIZON, bottom, [
-    [0, '#d9a087'],
-    [0.05, '#a68494'],
-    [0.2, '#5f6f90'],
-    [0.42, '#3e6274'],
-    // Dec 15: toward Ken's water's top colour where the near sea starts (drawTideOver), so the two read as one sea.
+    [0, '#f0a87e'],
+    [0.04, '#c4919a'],
+    [0.16, '#7a7c9c'],
+    [0.34, '#4d6a86'],
     [0.6, '#46686f'],
     [1, '#2c474c'],
   ]);
   g.fillRect(left, HORIZON, wide, bottom - HORIZON);
-  // Swells: long darker troughs and lighter faces, closer together toward the horizon.
-  for (let y = HORIZON + 3; y < bottom; y += 2.5 + (y - HORIZON) * 0.09) {
-    const k = clamp01((y - HORIZON) / 140);
-    for (let x = left + r() * 80; x < left + wide; x += 40 + r() * (60 + k * 120)) {
-      const w = 20 + r() * (30 + k * 110);
-      g.fillStyle = r() < 0.5 ? `rgba(20,36,58,${(0.1 + k * 0.12).toFixed(3)})` : `rgba(240,190,170,${(0.08 + (1 - k) * 0.1).toFixed(3)})`;
-      g.fillRect(x, y, w, 0.8 + k * 1.4);
+  // Swells: soft long troughs and lit faces, closer together toward the horizon; lit faces warmer toward the sun.
+  for (let y = HORIZON + 3; y < bottom; y += 3 + (y - HORIZON) * 0.08) {
+    const k = clamp01((y - HORIZON) / 120);
+    for (let x = left + r() * 80; x < left + wide; x += 50 + r() * (70 + k * 120)) {
+      const w = 26 + r() * (30 + k * 100);
+      const toward = clamp01(1 - Math.abs(x - SUN.x) / 520);
+      if (r() < 0.55) glow(g, '22,36,64', x, y + 1, w, 0.12 + k * 0.1, 0.8 + k * 1.2);
+      else glow(g, toward > 0.2 ? '255,196,150' : '214,190,206', x, y, w * 0.8, 0.1 + toward * 0.25, 0.6 + k * 0.8);
     }
   }
-  // The sun's path: a column of gold dashes under it, wider and broken nearer.
+  // The sun's path: gold, broken, wider nearer.
   g.save();
   g.globalCompositeOperation = 'lighter';
+  glow(g, '255,200,130', SUN.x, HORIZON + 30, 90, 0.35, 34);
   for (let y = HORIZON + 1; y < bottom; y += 2 + (y - HORIZON) * 0.05) {
     const k = (y - HORIZON) / (bottom - HORIZON);
-    const half = 18 + k * 120;
+    const half = 14 + k * 110;
     for (let i = 0; i < 3 + k * 4; i++) {
       const x = SUN.x + (r() - 0.5) * 2 * half * (0.3 + r() * 0.7);
-      g.fillStyle = `rgba(255,${Math.round(200 + r() * 40)},150,${(0.5 * (1 - k * 0.8) * (0.4 + r() * 0.6)).toFixed(3)})`;
-      g.fillRect(x, y, 4 + r() * (8 + k * 26), 0.8 + k * 1.6);
+      glow(g, `255,${Math.round(204 + r() * 36)},150`, x, y, 3 + r() * (6 + k * 20), 0.55 * (1 - k * 0.7) * (0.4 + r() * 0.6), 0.8 + k * 1.2);
     }
   }
   g.restore();
 }
 
-// The nearer sea, out past the open sides: a headland on the left with a ruined watchtower, two stacks on the right standing against the
-// sun, all in the evening haze (nobody can reach them: they stand well back, small and pale), gulls, the mist on the water.
+// The near sea out past the open sides: on the left a headland of layered rock, turf on its back and a ruined lighthouse; on the right a
+// sea arch and a stack against the sun; mist on the water. They stand well back (nobody can reach them).
+const MID_SEA = 414;
+// The headland's line: its back running off left, its face dropping to the sea toward the middle.
+const HEAD = [
+  [-470, MID_SEA],
+  [-470, 262],
+  [-400, 254],
+  [-330, 258],
+  [-250, 250],
+  [-176, 256],
+  [-120, 262],
+  [-84, 272],
+  [-64, 290],
+  [-50, 318],
+  [-36, 340],
+  [-30, 366],
+  [-14, 384],
+  [8, 400],
+  [40, MID_SEA],
+];
+// A layered rock mass: its body, beds across it, a sun face on the edges that face the light, a shade under each bed.
+function rockMass(g, pts, r, body, litSide) {
+  poly(g, pts, body);
+  clipTo(g, pts, () => {
+    const [x0, , x1] = [Math.min(...pts.map((p) => p[0])), 0, Math.max(...pts.map((p) => p[0]))];
+    const top = Math.min(...pts.map((p) => p[1]));
+    // Blocks broken out of the face: each a facet turned toward the sun or away from it, with a lit edge on its sun side.
+    for (let i = 0; i < Math.round((x1 - x0) / 9); i++) {
+      const cx = x0 + r() * (x1 - x0);
+      const cy = top + 10 + r() * (MID_SEA - top - 10);
+      const bw = 10 + r() * 26;
+      const bh = 8 + r() * 18;
+      const toward = r() < 0.5;
+      const f = crag(r, [[cx - bw / 2, cy], [cx + bw / 2, cy - bh * 0.15], [cx + bw / 2 + 3, cy + bh], [cx - bw / 2 - 2, cy + bh * 0.9], [cx - bw / 2, cy]], 3, 2);
+      poly(g, f, toward === litSide > 0 ? 'rgba(255,160,110,.12)' : 'rgba(18,24,58,.18)');
+      seg(g, toward === litSide > 0 ? 'rgba(255,196,150,.22)' : 'rgba(20,22,52,.3)', 0.9, f.slice(0, Math.ceil(f.length / 2)));
+    }
+    // A few long beds, not the whole way across.
+    for (let y = top + 14; y < MID_SEA - 8; y += 16 + r() * 18) {
+      const tilt = (r() - 0.5) * 4;
+      const a = x0 + r() * (x1 - x0) * 0.5;
+      const b = a + (x1 - x0) * (0.3 + r() * 0.5);
+      const bed = crag(r, [[a, y], [(a + b) / 2, y + tilt], [b, y + tilt * 2]], 4, 3);
+      poly(g, [...bed, ...bed.map(([px, py]) => [px, py + 2 + r() * 2]).reverse()], 'rgba(20,24,52,.2)');
+      seg(g, 'rgba(255,190,150,.16)', 0.9, bed);
+    }
+    // The light: warm across the face toward the sun, cool off the shoulder away from it.
+    g.fillStyle = hgrad(g, x0, x1, litSide > 0 ? [[0, 'rgba(18,28,64,.3)'], [0.6, 'rgba(18,28,64,0)'], [1, 'rgba(255,150,96,.32)']] : [[0, 'rgba(255,150,96,.36)'], [0.5, 'rgba(255,150,96,0)'], [1, 'rgba(18,28,64,.3)']]);
+    g.fillRect(x0, top, x1 - x0, MID_SEA - top);
+    // Darker and wetter at the sea.
+    g.fillStyle = vgrad(g, MID_SEA - 26, MID_SEA, [
+      [0, 'rgba(16,24,44,0)'],
+      [1, 'rgba(16,24,44,.45)'],
+    ]);
+    g.fillRect(x0, MID_SEA - 26, x1 - x0, 26);
+  });
+}
 function paintMid(g, left, wide) {
   const r = seeded(6607);
-  // The headland: a cliff face toward the middle and the sun, its top a long slope of turf.
-  const head = [
-    [-260, 412],
-    [-260, 282],
-    [-190, 278],
-    [-120, 284],
-    [-66, 292],
-    [-40, 300],
-    [-28, 318],
-    [-20, 346],
-    [-10, 372],
-    [6, 396],
-    [30, 412],
-  ];
-  fillPts(g, head, '#6e5c78');
-  clipTo(g, head, () => {
-    // The face toward the sun lit warm, beds across it, the turf over the top in haze.
-    fillPts(g, [[-40, 300], [-28, 318], [-20, 346], [-10, 372], [6, 396], [30, 412], [-60, 412], [-60, 300]], '#8a6b7c');
-    for (let y = 306; y < 412; y += 9 + r() * 6) seg(g, 'rgba(70,50,80,.35)', 1, [[-60, y], [-30 + (y - 300) * 0.3, y + 2], [10 + (y - 300) * 0.3, y + 1]]);
-    seg(g, 'rgba(255,200,170,.35)', 1.2, [[-40, 300], [-28, 318], [-20, 346], [-10, 372], [6, 396], [30, 412]]);
-    fillPts(g, [[-260, 278], [-190, 274], [-120, 280], [-66, 288], [-40, 296], [-40, 306], [-260, 300]], '#7a7a70');
-    g.fillStyle = vgrad(g, 380, 412, [
-      [0, 'rgba(60,52,80,0)'],
-      [1, 'rgba(60,52,80,.4)'],
-    ]);
-    g.fillRect(-260, 380, 300, 32);
-  });
-  // The watchtower on its crest, broken off at the top, a window lit by the sun through it.
-  const t = [[-150, 282], [-149, 236], [-140, 230], [-136, 238], [-128, 233], [-127, 283]];
-  fillPts(g, t, '#76647e');
-  fillPts(g, [[-134, 236], [-128, 233], [-127, 283], [-134, 283]], '#8d7280');
-  fillPts(g, box(-142, 250, -138, 258), '#f3c48c');
-  // Two stacks on the right, dark against the sun, rimmed gold on the side toward it.
-  for (const st of [
-    [[904, 414], [908, 380], [904, 352], [911, 330], [918, 318], [930, 312], [938, 318], [942, 336], [948, 360], [946, 388], [954, 414]],
-    [[962, 414], [966, 392], [964, 372], [970, 356], [978, 352], [984, 360], [983, 380], [988, 400], [992, 414]],
-  ]) {
-    fillPts(g, st, '#5c4a66');
-    clipTo(g, st, () => {
-      for (let y = 320; y < 414; y += 7 + r() * 5) seg(g, 'rgba(40,28,50,.35)', 1, [[880, y], [1000, y + 3]]);
-    });
-    seg(g, 'rgba(255,200,140,.75)', 1.2, st.slice(0, Math.ceil(st.length / 2)));
-    const [tx, ty] = st[Math.floor(st.length / 2)];
-    ell(g, '#6a6a5c', tx, ty + 1, 8, 2.6);
+  // The headland: its back crag line, body, beds, turf on top running down its back.
+  const head = HEAD.map(([x, y], i) => [x, y]);
+  rockMass(g, head, r, vgrad(g, 250, MID_SEA, [[0, '#6c6488'], [0.5, '#5a5478'], [1, '#3c3c5c']]), 1);
+  // The face toward the sun, its edge lit.
+  seg(g, 'rgba(255,196,150,.7)', 1.4, HEAD.slice(7, 14));
+  // Turf: a cap on its back with a lip hanging over the rock, sea pinks in it.
+  const turf = crag(r, HEAD.slice(1, 9), 3, 3);
+  const under = turf.map(([x, y], i) => [x, y + 6 + Math.sin(i * 1.7) * 2.6 + (i % 4 === 0 ? 4 : 0)]);
+  poly(g, [...turf, ...under.reverse()], '#4e6a4c');
+  seg(g, 'rgba(160,176,110,.7)', 1.6, turf.map(([x, y]) => [x, y + 0.5]));
+  seg(g, 'rgba(255,200,140,.45)', 1, turf.slice(Math.floor(turf.length * 0.6)).map(([x, y]) => [x, y + 0.2]));
+  for (let i = 0; i < 26; i++) {
+    const x = -460 + r() * 360;
+    const [, y] = turf.reduce((a, p) => (Math.abs(p[0] - x) < Math.abs(a[0] - x) ? p : a));
+    ell(g, r() < 0.5 ? 'rgba(236,150,176,.7)' : 'rgba(196,206,140,.6)', x, y + 2 + r() * 2, 1.4, 1);
   }
-  // Foam at their feet, mist lying on the water, gulls.
+  // The ruined lighthouse on its crown: a round tower lit on the side toward the sun, its top broken, a window catching the light.
+  const tx = -230;
+  const ty = 252;
+  const tw = 13;
+  const shaft = [[tx - tw, ty + 4], [tx - tw + 2.5, ty - 70], [tx - 4, ty - 74], [tx + 1, ty - 68], [tx + 5, ty - 78], [tx + tw - 2.5, ty - 72], [tx + tw, ty + 4]];
+  poly(g, shaft, hgrad(g, tx - tw, tx + tw, [[0, '#4c4866'], [0.45, '#6e6684'], [0.8, '#b8949a'], [1, '#d8a890']]));
+  clipTo(g, shaft, () => {
+    for (let y = ty - 70; y < ty + 4; y += 7) seg(g, 'rgba(30,28,56,.25)', 0.8, [[tx - tw, y], [tx + tw, y + 0.6]]);
+    poly(g, box(tx - tw - 2, ty - 50, tx + tw + 2, ty - 46), 'rgba(40,36,64,.35)');
+  });
+  seg(g, 'rgba(255,206,160,.75)', 1.1, [[tx + tw - 2.5, ty - 72], [tx + tw, ty + 4]]);
+  poly(g, [[tx + 2, ty - 40], [tx + 2, ty - 30], [tx + 7, ty - 30], [tx + 7, ty - 40]], '#ffd598');
+  glow(g, '255,210,150', tx + 4.5, ty - 35, 10, 0.7);
+  // Its fallen stones on the turf.
+  for (const [dx, s] of [[-26, 4], [20, 3], [28, 2.4]]) ell(g, '#5e5878', tx + dx, ty + 3 - s * 0.4, s * 1.3, s * 0.8);
+  // The sea arch on the right: two legs and a lintel of the same rock, the sun's gold round its left edges, the sky through it.
+  const arch = [
+    [928, MID_SEA],
+    [932, 360],
+    [928, 330],
+    [936, 304],
+    [954, 290],
+    [990, 284],
+    [1032, 290],
+    [1060, 300],
+    [1078, 322],
+    [1082, 360],
+    [1090, MID_SEA],
+    [1052, MID_SEA],
+    [1050, 372],
+    [1040, 346],
+    [1022, 336],
+    [996, 334],
+    [976, 342],
+    [966, 362],
+    [962, MID_SEA],
+  ];
+  rockMass(g, arch, r, vgrad(g, 284, MID_SEA, [[0, '#5a5478'], [1, '#34344e']]), -1);
+  seg(g, 'rgba(255,200,140,.8)', 1.3, arch.slice(0, 6));
+  seg(g, 'rgba(255,200,140,.4)', 1, arch.slice(13, 18).reverse());
+  poly(g, crag(r, [[940, 300], [960, 287], [996, 281], [1036, 288], [1058, 298], [1036, 292], [996, 286], [960, 291]], 2, 2), '#4c6248');
+  // A lone stack off its foot.
+  const st = [[1104, MID_SEA], [1108, 384], [1106, 360], [1114, 346], [1124, 342], [1132, 352], [1130, 380], [1136, MID_SEA]];
+  rockMass(g, st, r, '#3a3a56', -1);
+  seg(g, 'rgba(255,200,140,.7)', 1.1, st.slice(0, 5));
+  // Foam at the feet, lapping round each.
   for (const [x0, x1] of [
-    [-260, 32],
-    [906, 990],
+    [-470, 44],
+    [926, 966],
+    [1048, 1094],
+    [1102, 1140],
   ])
-    for (let x = x0; x < x1; x += 6) ell(g, 'rgba(255,236,220,.45)', x, 413 + r() * 1.5, 3 + r() * 4, 0.8);
-  g.fillStyle = vgrad(g, 396, 440, [
-    [0, 'rgba(240,186,160,0)'],
-    [0.5, 'rgba(240,190,164,.22)'],
-    [1, 'rgba(240,186,160,0)'],
-  ]);
-  g.fillRect(left, 396, wide, 44);
-  for (const [x, y, s] of [
-    [140, 150, 1],
-    [168, 138, 0.8],
-    [610, 96, 0.7],
-    [780, 186, 1.1],
-    [808, 176, 0.8],
-  ])
-    seg(g, 'rgba(60,44,70,.75)', 1.3 * s, [[x - 6 * s, y - 2 * s], [x - 2.5 * s, y - 3 * s], [x, y], [x + 2.5 * s, y - 3 * s], [x + 6 * s, y - 2 * s]]);
+    for (let x = x0; x < x1; x += 5) glow(g, '255,240,228', x, MID_SEA + r() * 1.5, 4 + r() * 5, 0.5, 1.2);
+  // Mist lying on the water between them and the palace.
+  haze(g, left, wide, 392, 440, 0.3, '244,196,176');
+}
+
+// ---------- The backdrop, live ----------
+// The drifting banks, baked once as a strip that repeats (as sunrise.js `strip`); a soft fog sprite; gulls.
+const STRIP = { W: 1800, H: 170 };
+const strips = new Map();
+function strip(k) {
+  if (strips.has(k)) return strips.get(k);
+  const q = PHONE ? 0.4 : 0.55;
+  const c = canvas(STRIP.W * q, STRIP.H * q);
+  const g = c.getContext('2d');
+  g.scale(q, q);
+  const r = seeded(7101 + k * 77);
+  for (let i = 0; i < (k ? 5 : 4); i++) {
+    const w = k ? 110 + r() * 120 : 190 + r() * 170;
+    const x = (i + 0.2 + r() * 0.6) * (STRIP.W / (k ? 5 : 4));
+    const cx = Math.max(w, Math.min(STRIP.W - w, x));
+    cumulus(g, cx, 110 + r() * 40, w, k ? 16 + r() * 12 : 30 + r() * 22, r, k ? 0.8 : 0.95);
+  }
+  strips.set(k, c);
+  return c;
+}
+let fog = null;
+function fogSprite() {
+  if (fog) return fog;
+  fog = canvas(384, 64);
+  const g = fog.getContext('2d');
+  const r = seeded(4404);
+  for (let i = 0; i < 16; i++) glow(g, '255,226,214', 60 + r() * 264, 30 + (r() - 0.5) * 16, 34 + r() * 26, 0.5, 9 + r() * 9);
+  return fog;
+}
+const wrap = (v, m) => ((v % m) + m) % m;
+function gull(g, x, y, s, flap) {
+  g.moveTo(x - s, y - flap * s * 0.7);
+  g.quadraticCurveTo(x - s * 0.4, y - s * 0.3 - flap * s * 0.15, x, y + s * 0.14);
+  g.quadraticCurveTo(x + s * 0.4, y - s * 0.3 - flap * s * 0.15, x + s, y - flap * s * 0.7);
+}
+// Over the baked sky and sea, under the palace (drawTideLive lays the palace back over it): the sun breathing with its rays turning, two
+// layers of cloud crossing, mist on the far sea, gulls. l, w: what to cover across.
+function drawTideSky(g, now, l, w) {
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  glow(g, '255,200,130', SUN.x, SUN.y, 96 + Math.sin(now / 1900) * 7, 0.2 + Math.sin(now / 2600) * 0.04);
+  for (let i = 0; i < 9; i++) {
+    const a = -1.9 + (i / 8) * 2.4 + Math.sin(now / 9000 + i * 1.9) * 0.09;
+    g.save();
+    g.translate(SUN.x, SUN.y);
+    g.rotate(PI + a);
+    g.globalAlpha = 0.08 + 0.07 * Math.max(0, Math.sin(now / (2300 + i * 170) + i * 2.7));
+    g.drawImage(raySprite(), -24 - (i % 3) * 12, 26, 48 + (i % 3) * 24, 320 + ((i * 137) % 240));
+    g.restore();
+  }
+  g.restore();
+  for (const [k, y, sp, a] of [
+    [1, 40, 0.0035, 0.8],
+    [0, -100, 0.0065, 0.95],
+  ]) {
+    const off = wrap(now * sp + k * 700, STRIP.W);
+    g.globalAlpha = a;
+    for (let x = l - STRIP.W + wrap(off - l, STRIP.W); x < l + w; x += STRIP.W) g.drawImage(strip(k), x, y, STRIP.W, STRIP.H);
+  }
+  for (const [y, hh, ww, sp, a, n] of [
+    [356, 30, 430, 0.006, 0.45, 4],
+    [392, 40, 560, -0.009, 0.5, 4],
+  ]) {
+    const span = w + ww * 2;
+    g.globalAlpha = a;
+    for (let i = 0; i < n; i++) {
+      const x = l - ww + wrap(now * sp + (i * span) / n + y * 7, span);
+      g.drawImage(fogSprite(), x, y + Math.sin(now / 4100 + i * 2.3 + y) * 5, ww, hh);
+    }
+  }
+  g.globalAlpha = 1;
+  g.strokeStyle = 'rgba(24,28,56,.8)';
+  g.lineCap = 'round';
+  for (const [cycle, delay, y, s, n] of [
+    [26000, 0, 118, 6, 7],
+    [34000, 15000, 210, 4, 5],
+  ]) {
+    const u = wrap(now + delay, cycle) / cycle;
+    const bx = l + w + 140 - u * (w + 300);
+    g.lineWidth = s * 0.24;
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const rank = Math.ceil(i / 2);
+      const side = i % 2 ? 1 : -1;
+      gull(g, bx + rank * s * 2.8, y + side * rank * s * 1.3 + Math.sin(u * 6 + i) * 3 + Math.sin(now / 900 + i) * 1.5, s, Math.sin(now / 150 + i * 1.3));
+    }
+    g.stroke();
+  }
 }
 
 // ---------- The world's shapes ----------
@@ -1721,6 +1987,9 @@ export function bakeTideSteps(g, view, left, top, wide, tall) {
   paintWorld(wg);
   lightWorld(W, q, left, top);
   g.drawImage(W, left, top, wide, tall);
+  // Dec 15 (backdrop): the palace's part of the world layer, laid again each frame over the moving sky (drawTideLive), as Ken's Rise does.
+  const y0 = Math.max(top, 30);
+  WORLD = { c: W, q, left, top, x: 80, y: y0, w: 800, h: top + tall - y0 };
   // Dec 15 (Adrian: "reuse the water design and death effect we have on Ken's Rise"): the sea at the arena's foot is Ken's river now,
   // laid over everything each frame (drawTideOver), with the world's reflection in it. This bakes that reflection exactly as Ken's Rise
   // does (kenrise.js bakeKenRise): the world over the waterline flipped under it, half size and smeared, tinted the water's colour,
@@ -1747,6 +2016,7 @@ export function bakeTideSteps(g, view, left, top, wide, tall) {
   }
 }
 let REFL = null;
+let WORLD = null;
 
 // ---------- Over the fight ----------
 // Dec 15: Ken's Rise's water at Seedea's feet (kenrise.js drawRiseOver, its river, reflection, glints, rim, foam and mist, with his colours,
@@ -1839,6 +2109,12 @@ export function drawTideOver(g, seen, now) {
 // ---------- Live ----------
 // The urns' water falling into the pools, the lanterns' flames, the sun's glints. Over the bake, under the fighters.
 export function drawTideLive(g, now) {
+  // The sky moving behind the palace, then the palace laid back over it.
+  drawTideSky(g, now, -220, 1400);
+  if (WORLD) {
+    const { c, q, left, top, x, y, w, h } = WORLD;
+    g.drawImage(c, (x - left) * q, (y - top) * q, w * q, h * q, x, y, w, h);
+  }
   const P = PL();
   for (const [x, k] of TOWERS) {
     const pl = P[1 + k * 2];
