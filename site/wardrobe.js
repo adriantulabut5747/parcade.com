@@ -41,6 +41,9 @@ export const headBox = (B) => {
   const m = on('mask');
   if (c === 'berserker') return [-32, -32, 62, 52];
   if (m === 'plague' || c === 'plague') return [-26, -30, 62, 50];
+  // The kasa's brim runs past the plain head box on both sides (about -27 to 28), the croc jaw's snout past its front (25) and both
+  // cords below its foot (19); a box that small cut them flat while he ran. The Don's and Outlaw's brims sit close to it too.
+  if (c === 'ronin' || c === 'stalker' || c === 'don' || c === 'outlaw') return [-30, -28, 62, 50];
   return B;
 };
 export const ownsTop = () => !!on('top');

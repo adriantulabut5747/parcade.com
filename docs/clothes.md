@@ -76,6 +76,9 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   Outlaw's leather warmed, the Stalker's olive lightened, and a thin rim light down the back edge of the Don's cape and the duster's tail
   (wardrobe.js `drawCloth` `rim`). Then a crow's feather in the Don's hat band (`CROW`), swept up and back, so his outline isn't a plain
   fedora's, and a rattlesnake's rattle on a thong from the back of the Outlaw's brim (`HAT.rattle`); both mine, for uniqueness.
+- Dec 15, wg003: the Ronin's kasa and the Stalker's croc jaw were cut flat at the front (and the kasa a little at the back) while he
+  ran. The head sprite's box (sniper.js `HEAD`) was narrower than both hats; wardrobe.js `headBox` now gives the Don, Ronin, Outlaw and
+  Stalker caps a box of -30..32 by -28..22, measured from each hat's drawn edge plus room for the ink outline.
 - Try-on pages: the Don https://claude.ai/artifact/HD1Zq5fy3Y1192NV4Lc1kV, the Ronin
   https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg, the Plague Doctor
   https://claude.ai/artifact/X42Jxw6zr2FFTvPeWukx1C, the Berserker https://claude.ai/artifact/SWZgGSdjkajjnAhMXZ9H6S, the Raider
