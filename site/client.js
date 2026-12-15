@@ -259,11 +259,25 @@ HEROES[MAFIA] = { name: 'Big Juno', full: 'Big Juno', tone: 'juno', skill: 'Frag
 // A stop's boss who isn't one of the heroes (The Boss, Area 2) reads as BOSS_INFO.
 // MAFIA's slot is Big Juno's grenades in the bag; a stop with MAFIA as its boss is The Boss.
 const heroOf = (h) => (h !== MAFIA && HEROES[h]) || BOSS_INFO;
-// Every map, the campaign's too (Adrian, Nov 29: for fights with a friend). Random picks only from PVP_LIST (the first five and The Bell Loft).
-// Not an event's arena (Dec 14: Vesper's Rose Window is hers alone).
-const MAP_CARDS = [null, ...MAPS.map((_, i) => i).filter((i) => !MAPS[i].event)];
-const MAP_BLURB = ['Lava under a black iron forge', 'A huge forest and a poison swamp', 'A golden temple and quicksand', 'VI’s home: floating islands over the void', 'Paper screens, secret doors, moonlit water'];
-MAP_BLURB[Loft.LOFT_MAP] = 'Tether’s burnt bell tower: a web over the coals';
+// The host's maps: Random and PVP_LIST (Dec 15, Adrian: every 2.5D arena but William's; the flat ones gone). Nov 29 to Dec 14 it was every
+// map but an event's.
+const MAP_CARDS = [null, ...PVP_LIST];
+// A line under each map's name. Mine, unseen (Dec 15), but The Bell Loft's (Dec 14).
+const MAP_BLURB = [];
+for (const [name, line] of [
+  ['Harry’s Grotto', 'Harry’s flooded fishery: two boats, a jetty, a shark under them'],
+  ['The Hush', 'Shade’s hall of shrouds, lit by candles'],
+  ['The Five Eaves', 'Mae’s bridge over a dark pond, a crane on the right'],
+  ['The Gorge Rig', 'Kalpe’s training rig over a misty gorge at dawn'],
+  ['The Vault', 'The Boss’s gold vault under the Grand Hotel'],
+  ['The Speakeasy', 'The Boss’s speakeasy: one floor, a long drop either side'],
+  ['Ken’s Rise', 'The top of Ken’s crag over Larchfall at sunrise'],
+  ['The Kill Pit', 'Emman’s game pit, crocs waiting in the wallow'],
+  ['Bourbon’s Hall', 'Bourbon’s torn floor, held up over the dark'],
+  ['The Bell Loft', 'Tether’s burnt bell tower: a web over the coals'],
+  ['The Tide Steps', 'Seedea’s sea palace at sunset'],
+])
+  MAP_BLURB[MAPS.findIndex((m) => m.name === name)] = line;
 // Kalpe is red in the Campaign (Adrian, Nov 13); his men keep his side's blue, so they don't read as The Boss's red men.
 // Area 1's tower men (ids past the six colours) wear the guards' colour.
 const heroColor = (p) => (run && p.hero === NINJA && !p.kind ? KALPE_RED : COLORS[p.kind === 'guard' || p.kind === 'club' || p.blade || p.tower ? 1 : p.id]);
@@ -346,7 +360,8 @@ const local = !hasRoom && !practice && params.get('local') === '1' && !isTouch
       lives: LIVES_OF.includes(Number(params.get('lives'))) ? Number(params.get('lives')) : LIVES,
       bots: Math.max(0, Math.min(3, Number(params.get('lbots')) | 0)),
       level: isLevel(params.get('level')) ? params.get('level') : 'medium',
-      map: /^\d$/.test(params.get('lmap') ?? '') && Number(params.get('lmap')) < MAPS.length ? Number(params.get('lmap')) : null,
+      // Any PvP map (Dec 15: was one digit only, so The Bell Loft came out as Random).
+      map: /^\d+$/.test(params.get('lmap') ?? '') && PVP_LIST.includes(Number(params.get('lmap'))) ? Number(params.get('lmap')) : null,
       room: null,
       pick: null,
       picking: true,

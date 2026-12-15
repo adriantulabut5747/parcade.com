@@ -2,6 +2,18 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 15, **PvP's maps: the 2.5D arenas** (not a campaign area; noted here with the other maps). **His:** "remove them all, and update the
+  pvp maps, it should cover all the maps, everything, except williams and those 5 flat ones, remove all flat ones" (after my pitch of three
+  ways to redo the five flat maps). **Mine, unseen:** which arenas count as 2.5D (sim.js `PVP_NAMES`: Harry's Grotto, The Hush, The Five
+  Eaves, The Gorge Rig, The Vault, The Speakeasy, Ken's Rise, The Kill Pit, Bourbon's Hall, The Bell Loft, The Tide Steps); out as flat:
+  the first five, Hunter's Hollow, Bourbon's Grove, The Broken Ridge (their floors are in as The Kill Pit, Bourbon's Hall, Ken's Rise),
+  The Vow, The Broken Bridge (draws as The Forge outside its road); out as William's: The Workbench, The Mech Bay; The Rose Window stays
+  Vesper's. Taken out of PvP only: their data and art stay for the campaign. The host's map list, Random, the same-screen setup and the
+  server's check all read the one list; a saved same-screen pick of a flat map goes back to Random. Each map's line under its name;
+  Harry's Grotto's third and fourth spawn split (they shared 480). Same screen's `lmap` took one digit only, so The Bell Loft came out
+  as Random: fixed. Checked in node: sim-test, every PvP arena baked and drawn 240 frames on a stub canvas (no gradient per frame), four
+  hard bots finish a round on each. Needs a Worker deploy (the server's map check and Random).
+
 - Dec 14, **the wardrobe started over** (docs/clothes.md: the slots, what's gone, the finds waiting). **His:** delete every piece but what he
   wears now; six slots only, the last locked; the slot names (his pick of my three sets); the finds stay and get revamped pieces later;
   the eyepiece never comes off. **Mine, unseen:** the piece names and lines, the two chests standing shut till then, the vault's bare hanger.

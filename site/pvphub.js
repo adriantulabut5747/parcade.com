@@ -32,6 +32,8 @@ export function setupLine(s, MAPS, LEVELS) {
 export function createPvpHub(d) {
   const root = d.$('pvp');
   let setup = loadSetup();
+  // A map saved before Dec 15 that's no longer PvP's (the five flat ones) goes back to Random.
+  if (setup.map !== null && !d.PVP_LIST.includes(setup.map)) setup.map = null;
   let step = 'choose';
   let keySet = 'kb1';
   let capture = null;
