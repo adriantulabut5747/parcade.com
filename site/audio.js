@@ -949,6 +949,9 @@ const BEDS = {
   // Mech William's molten pit (Dec 9, Adrian: "this kinda bubbling sound"): a deep slow heave, a thick boil pulsing under it, a faint
   // simmer on top. Its pops are `lavapop`, one per bubble that bursts on screen (longbay.js). Mine, unheard.
   lava: (to) => (bedHiss(to, 85, 0.8, 0.14, 0.35), bedHiss(to, 260, 1.3, 0.05, 2.3), bedHiss(to, 900, 2.5, 0.012, 5.5)),
+  // The Storm Keep's rain (Dec 15, the game's first): its wide hiss on the roofs, a low roar of it on the valley under it in slow gusts, the
+  // patter of drops on tile and timber over the top. Mine, unheard.
+  rain: (to) => (bedHiss(to, 2600, 0.6, 0.05, 0.09), bedHiss(to, 380, 0.7, 0.07, 0.17), bedHiss(to, 6200, 1.6, 0.014, 7.3)),
 };
 const bedGain = {};
 let bedSeen = 0;
@@ -2617,6 +2620,8 @@ Object.assign(SOUNDS, {
   snowstep: () => (noise(0.09, 0.12, 1300 + Math.random() * 500, 0, 'bandpass', 1.6), noise(0.05, 0.05, 3800, 0.02, 'highpass')),
   sneeze: () => (noise(0.26, 0.05, 1200, 0, 'bandpass', 1), noise(0.12, 0.25, 2500, 0.34, 'bandpass', 0.8), tone(270, 160, 0.12, 'sawtooth', 0.05, 0.34)),
   thunder: () => (tone(50, 30, 2.6, 'sine', 0.22), noise(2.6, 0.14, 240), noise(1.2, 0.05, 600, 0.25)),
+  // The Storm Keep (Dec 15): lightning striking a mast right above you: a split crack, the bang, the long tearing roll after it. Mine, unheard.
+  strike: () => (noise(0.05, 0.9, 5200, 0, 'highpass'), click(0, 0.6), noise(0.25, 0.7, 1600, 0.02, 'bandpass', 0.6), tone(90, 32, 1.6, 'sine', 0.55, 0.02), noise(2.2, 0.3, 300, 0.12), noise(1.4, 0.12, 900, 0.3)),
   whoosh: () => (noise(0.7, 0.32, 1400, 0, 'bandpass', 0.7), tone(500, 140, 0.6, 'sine', 0.05)),
 });
 

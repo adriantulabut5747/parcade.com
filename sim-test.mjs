@@ -2870,14 +2870,14 @@ startRound(s);
 assert.equal(a.kos + a.hits + b.falls, 0, 'a new round starts clean');
 
 // Maps: every platform reachable from the one below, with a spawn over a platform.
-assert.equal(MAPS.length, 24, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26); the 22nd The Bell Loft, PvP (Dec 14); the 23rd Seedea’s Tide Steps (Dec 13); the 24th the event’s Rose Window (Dec 14)');
+assert.equal(MAPS.length, 25, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26); the 22nd The Bell Loft, PvP (Dec 14); the 23rd Seedea’s Tide Steps (Dec 13); the 24th the event’s Rose Window (Dec 14); the 25th Mae and Kalpe’s Storm Keep, 2.5D and in PvP (Dec 15)');
 assert.equal(PVP_MAPS, 5);
 // Dec 15 (Adrian): PvP is every 2.5D arena but William's; the five flat ones and every other flat map are out.
 {
   const named = (n) => MAPS.findIndex((m) => m.name === n);
   assert.deepEqual(
     PVP_LIST,
-    ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'The Speakeasy', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps'].map(named),
+    ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'The Speakeasy', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps', 'The Storm Keep'].map(named),
   );
   assert.ok(PVP_LIST.includes(BELL_LOFT));
   for (let m = 0; m < PVP_MAPS; m++) assert.ok(!PVP_LIST.includes(m), `${MAPS[m].name}: flat, out of PvP`);
