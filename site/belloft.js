@@ -464,8 +464,8 @@ function sky(g, left, top0, wide, tall) {
   g.restore();
   // Thin cloud drawn out in long soft streaks, feathered in passes, catching the moon near it.
   const rc = seeded(31);
-  for (const [cx, cy, len, th] of [[600, 128, 560, 11], [960, 176, 320, 8], [170, 78, 440, 9], [320, 200, 280, 7]]) {
-    const near = clamp01(1 - Math.hypot(cx - mx, cy - my) / 460);
+  for (const [cx, cy, len, th] of [[600, 128, 560, 11], [960, 176, 320, 8], [170, 78, 440, 9], [320, 200, 280, 7], [60, 140, 380, 12], [250, 36, 300, 7]]) {
+    const near = Math.max(0.28, clamp01(1 - Math.hypot(cx - mx, cy - my) / 460));
     const hump = Array.from({ length: 13 }, () => 0.6 + rc() * 0.8);
     for (const [k, al] of [[2, 0.07], [1.3, 0.1], [0.7, 0.14]]) {
       g.fillStyle = `rgba(${Math.round(mix(44, 130, near))},${Math.round(mix(56, 140, near))},${Math.round(mix(86, 170, near))},${al * (1 + near)})`;
@@ -1447,6 +1447,36 @@ function newStoreyRight(g, q) {
 }
 
 // A builder's work light on a tripod at the back of the right storey, turned down onto the new wall: a warm pool on the floor.
+// A festoon of work bulbs strung under the right slab's back edge, pier to prop: the builders' light, left on.
+const FEST = { x0: 706, x1: 846, y: BEAM_R.y + SLAB + 2, z: DZ - 4, sag: 14, n: 7 };
+function festoonAt(u) {
+  const { x0, x1, y, z, sag } = FEST;
+  return P(mix(x0, x1, u), y + Math.sin(u * Math.PI) * sag, z);
+}
+function festoon(g) {
+  g.strokeStyle = '#1c1a18';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const [x, y] = festoonAt(i / 24);
+    if (i) g.lineTo(x, y);
+    else g.moveTo(x, y);
+  }
+  g.stroke();
+  const r = seeded(881);
+  for (let i = 1; i < FEST.n; i++) {
+    const [x, y] = festoonAt(i / FEST.n);
+    const dead = i === 4;
+    g.fillStyle = '#26241f';
+    g.fillRect(x - 1, y, 2, 2.4);
+    g.fillStyle = dead ? '#4a4640' : '#ffd38a';
+    fillPoly(g, [[x - 1.6, y + 2.4], [x + 1.6, y + 2.4], [x + 1.9, y + 4.6], [x, y + 6.2 + r() * 0.4], [x - 1.9, y + 4.6]], g.fillStyle);
+    if (!dead) {
+      g.fillStyle = 'rgba(255,250,230,.9)';
+      g.fillRect(x - 0.5, y + 3.2, 1, 1.4);
+    }
+  }
+}
 const WORK = { x: 730, z: 10 };
 function workLight(g) {
   const [x, y] = P(WORK.x, BEAM_R.y, WORK.z);
@@ -1730,6 +1760,7 @@ export function bakeBellLoft(g, view, left, top0, wide, tall) {
   spool(g, 152, BEAM_L.y - 12, 12, 5.5);
   winch(g);
   workLight(g);
+  festoon(g);
   HEAD_C = null;
 }
 
@@ -2361,6 +2392,11 @@ function bakeLight() {
   glow(a, '255,150,70', VX, 380, 40, 0.3, 50);
   glow(a, '255,150,70', 251, 470, 44, 0.3, 30);
   glow(a, '255,140,60', 693, 470, 34, 0.18, 24);
+  for (let i = 1; i < FEST.n; i++) {
+    if (i === 4) continue;
+    const [x, y] = festoonAt(i / FEST.n);
+    glow(a, '255,170,90', x, y + 4, 16, 0.4, 14);
+  }
   // The town's light rising through the fog from far below: low, warm, soft, strongest in the gaps between the buildings.
   for (const [x, rx, al] of [[40, 200, 0.5], [480, 260, 0.55], [930, 200, 0.45]]) glow(a, '150,74,30', x, MIST + 70, rx, al, 70);
   glow(a, '30,36,56', MOON.x, MOON.y + 60, 240, 0.35, 200);
