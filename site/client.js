@@ -3495,6 +3495,8 @@ function drawWorld(now) {
   // Area 6, Ken's Rise (Nov 21): the river, mist, motes, the near ground and the corners down, over what the camera shows.
   // Not on Area 7's road (its map is KEN_RISE too): the Rise's opaque river band and near ground covered all of Rootwater.
   else if (currentMap === KEN_RISE && !road?.root && snaps.length) Rise.drawRiseOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
+  // Seedea's Tide Steps (Dec 15): Ken's Rise's water at the palace's foot, its reflection, the sun's motes and the corners down.
+  else if (currentMap === TIDE_STEPS && !road && snaps.length) Tide.drawTideOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   // Area 8, the Kill Pit (Nov 24): the shafts, motes, fireflies, leaves, the canopy and the near bank, over what the camera shows.
   // Area 9 past the pit (Nov 25): its gates' near posts, the cave's roof, the light, the air (mosslife.js). Nov 26: in the pit too, with
   // the pit's own over it, fading out as the camera leaves the pit for the land (no swap to hide any more).

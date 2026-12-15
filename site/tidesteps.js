@@ -41,28 +41,35 @@ const BOT = 540;
 // The sun, low over the sea on the right; light comes from it a little above level (the march's rise per unit, as Ken's Rise).
 const SUN = { x: 872, y: 318 };
 const SUN_K = 0.3;
-// The maidens' towers: x of the tower's middle, which pool bastion it stands behind, its side.
+// Dec 15 (Adrian: the floors looked random, the top "a half terrace with no meaning", the gate's posts not standing on anything): one
+// building now. The maidens' towers stand on the two terraces (P1, P3) and carry the throne bridge (P6) between them on one stone arch;
+// the gate stands on the bridge round the throne as its canopy; the dais (P2) sits under the arch. x of each tower's middle, which
+// terrace it stands on (0 left, 1 right). Its inner face is the bridge's end.
 const TOWERS = [
-  [255, 0],
-  [705, 1],
+  [299, 0],
+  [661, 1],
 ];
-const TOWER_Z = DZ + 8;
-const TOWER_TOP = 214;
-// The urn's mouth: the maiden stands 6 in from the tower's middle on its dome, her urn tipped toward the middle, its mouth 25 in and 141 up.
+// On the terrace, just inside its back edge, so its foot is on the stone.
+const TOWER_Z = DZ - 4;
+const TOWER_TOP = 150;
+// The urn's mouth: the maiden stands 6 out from the tower's middle on its dome, her urn tipped outward over the terrace, its mouth 25 out
+// and 73 over the tower's top.
 const URN_IN = 25;
-const URN_Y = 141;
-// The gate's posts (sim.js widened the bridge to 320 on Dec 13; the posts stay at its middle +-84), set behind the bridge's back edge.
-const POST_X = [396, 564];
-const POST_W = 24;
-const GATE_Z = DZ + 10;
-const GATE_TOP = 104;
-const ARCH_R = 84;
-// Lanterns: two on posts at the back of the causeway, two hung from the arch inside the posts.
+const URN_Y = 77;
+// The gate: two posts standing on the bridge's deck either side of the throne, the arch over it.
+const POST_X = [424, 536];
+const POST_W = 20;
+const GATE_Z = DZ - 4;
+const GATE_TOP = 130;
+const ARCH_R = 56;
+// The bridge's arch: its underside, a shallow curve from the towers (252) to its crown (226).
+const SOFFIT = (x) => 226 + 26 * ((x - 480) / 160) ** 2;
+// Lanterns: two on posts at the back of the causeway between the terraces and the dais, two hung under the bridge's arch over the dais.
 const LANTERNS = [
-  [318, 420],
-  [642, 420],
-  [402, 128],
-  [558, 128],
+  [367, 420],
+  [593, 420],
+  [428, 254],
+  [532, 254],
 ];
 const LAMP_Z = DZ - 5;
 
@@ -276,8 +283,10 @@ function paintSea(g, left, wide, bottom) {
     [0, '#d9a087'],
     [0.05, '#a68494'],
     [0.2, '#5f6f90'],
-    [0.5, '#365a72'],
-    [1, '#1d3a4c'],
+    [0.42, '#3e6274'],
+    // Dec 15: toward Ken's water's top colour where the near sea starts (drawTideOver), so the two read as one sea.
+    [0.6, '#46686f'],
+    [1, '#2c474c'],
   ]);
   g.fillRect(left, HORIZON, wide, bottom - HORIZON);
   // Swells: long darker troughs and lighter faces, closer together toward the horizon.
@@ -377,25 +386,26 @@ function paintMid(g, left, wide) {
 
 // ---------- The world's shapes ----------
 const P0 = () => PL()[0];
-// The left sea stack under its ledge (P4): sandstone, wider at the sea, undercut a little below its turf. Behind the left bastion.
+// The left sea stack under its ledge (P4): the rock, wider at the sea, up to the stone terrace built on its top (CAP_H under the floor).
+// Dec 15: its right foot leans on the left terrace's block.
+const CAP_H = 18;
 const STACK_L = [
-  [125, 270],
-  [235, 270],
-  [240, 283],
-  [236, 300],
-  [243, 326],
-  [239, 360],
-  [247, 404],
-  [244, 452],
-  [252, BOT],
+  [127, 270 + CAP_H],
+  [233, 270 + CAP_H],
+  [239, 300],
+  [236, 318],
+  [243, 340],
+  [239, 368],
+  [246, 404],
+  [243, 452],
+  [250, BOT],
   [108, BOT],
   [114, 480],
   [109, 440],
   [117, 398],
   [111, 356],
   [121, 322],
-  [114, 296],
-  [120, 281],
+  [116, 302],
 ];
 const STACK_R = flip(STACK_L);
 // The two pool bastions (P1, P3): squared limestone, battered out a little to the sea.
@@ -419,8 +429,19 @@ const causewayPts = (pl) => [
   [pl.x - 3, pl.y + 30],
 ];
 const ARCHES = [-190, -64, 64, 190].map((dx) => ({ x: 480 + dx, r: 34, spring: 470 }));
-// The bridge (P6): a slab 15 deep.
+// The bridge (P6): its deck 15 deep, then the arch's spandrels down to its underside, from tower to tower.
 const DECK_D = 15;
+const bridgePts = (pl, top = pl.y) => {
+  const pts = [
+    [pl.x, top],
+    [pl.x + pl.w, top],
+  ];
+  for (let i = 0; i <= 24; i++) {
+    const x = pl.x + pl.w - (i / 24) * pl.w;
+    pts.push([x, SOFFIT(x)]);
+  }
+  return pts;
+};
 
 // ---------- Rock: the sea stacks ----------
 // Dec 14 (Adrian: Ken's Rise is one of his best): the stacks are painted by the same hands as Ken's Rise's crags, Larchfall's ground
@@ -604,15 +625,12 @@ function seaWear(g, x0, x1, top, seed) {
   for (let i = 0; i < 2; i++) tuft(g, mix(x0 + 14, x1 - 14, hash(seed, 70 + i)), top + 40 + hash(seed, 75 + i) * 120, 5 + hash(seed, 80 + i) * 2, seed + i);
   wetBand(g, x0 - 20, x1 + 20, seed);
 }
-// A sea stack: its sides, its front in the game's rock, the sea's marks, then its turf top and the shoulder down each end toward the middle.
+// A sea stack: its sides, its front in the game's rock, the sea's marks, then (Dec 15, Adrian: the grass top didn't join the palace) a
+// terrace of the palace's own stone built on its top: a course of blocks bedded on the rock, flagged like every floor, thrift growing in
+// the joint between stone and rock.
 function seaStack(g, pts, pl, seed) {
   const { sides, cap } = prism(pts, -DZ, DZ);
-  const onTop = (f) => f.ny < -0.6 && Math.abs(f.a[1] - pl.y) < 1 && Math.abs(f.b[1] - pl.y) < 1;
-  for (const f of sides) {
-    if (!f.seen) continue;
-    if (onTop(f)) fillPts(g, f.quad, '#5c7735');
-    else rockSide(g, f, STACK_TONE, -DZ, DZ);
-  }
+  for (const f of sides) if (f.seen && f.ny > -0.6) rockSide(g, f, STACK_TONE, -DZ, DZ);
   const xs = cap.map(([x]) => x);
   const x0 = Math.min(...xs);
   const x1 = Math.max(...xs);
@@ -622,32 +640,28 @@ function seaStack(g, pts, pl, seed) {
     g.fill();
     inLarch(g, () => rockFace(g, { a: x0 + RISE_DX, b: x1 + RISE_DX, top: y0 - RISE_DY }, x0 + RISE_DX, x1 + RISE_DX, y0 - RISE_DY));
     seaWear(g, x0, x1, y0, seed);
+    // The terrace's shade on the rock under it.
+    g.fillStyle = vgrad(g, y0, y0 + 16, [
+      [0, 'rgba(30,18,36,.5)'],
+      [1, 'rgba(30,18,36,0)'],
+    ]);
+    g.fillRect(x0 - 4, y0, x1 - x0 + 8, 16);
   });
   faces(g, cap);
-  const run = flatRun(pl.x, pl.x + pl.w, pl.y);
-  const tops = sides.filter(onTop);
-  g.save();
-  outline(g, [cap, ...tops.map((f) => [[f.quad[0][0], f.quad[0][1] - 26], [f.quad[1][0], f.quad[1][1] - 26], f.quad[2], f.quad[3]])]);
-  g.clip();
-  inLarch(g, () => {
-    groundTop(g, run, run.a, run.b, () => false, []);
-    groundLip(g, run, run.a, run.b, campion);
+  const t = { x: pl.x - 3, y: pl.y, w: pl.w + 6 };
+  limeBlock(g, box(t.x, t.y, t.x + t.w, t.y + CAP_H), t, seed + 7, {
+    course: 9,
+    front: (c) => {
+      const [fx0, fy] = c[0];
+      const [fx1] = c[1];
+      g.fillStyle = '#c8954a';
+      g.fillRect(fx0, fy + 5.4, fx1 - fx0, 0.9);
+    },
   });
-  g.restore();
-  for (const [ex, dir] of [
-    [pl.x, -1],
-    [pl.x + pl.w, 1],
-  ]) {
-    const i = pts.findIndex(([px, py]) => Math.abs(px - ex) < 1 && Math.abs(py - pl.y) < 1);
-    if (i < 0) continue;
-    const nb = pts[(i + dir + pts.length) % pts.length];
-    const f = sides.find((q) => (q.a === pts[i] && q.b === nb) || (q.b === pts[i] && q.a === nb));
-    if (f?.seen && Math.abs(f.ny) < 0.75) endBand(g, pts, i, dir, pl.y, -DZ, DZ, sunOn(f.nx, f.ny, 0) > 0.35);
-  }
-  // Sea pinks in clumps along the back of the turf.
-  for (let i = 0; i < pl.w / 24; i++) {
-    const [px, py] = pr(mix(pl.x + 10, pl.x + pl.w - 10, hash(seed, i + 90)), pl.y, DZ - 4 - hash(seed, i + 91) * 6);
-    tuft(g, px, py, 5 + hash(seed, i + 92) * 3, seed + i);
+  // Thrift in the joint under the terrace, a little more on the side out of the wind.
+  for (let i = 0; i < pl.w / 18; i++) {
+    const [px, py] = pr(mix(pl.x + 6, pl.x + pl.w - 6, hash(seed, i + 90)), pl.y + CAP_H + 1, -DZ);
+    tuft(g, px, py, 4 + hash(seed, i + 92) * 3, seed + i);
   }
 }
 
@@ -912,7 +926,7 @@ function maidenTower(g, x, pl, side) {
   onPlane(g, TOWER_Z, () => {
     const R = 21;
     const top = TOWER_TOP;
-    const foot = pl.y + 6;
+    const foot = pl.y + 2;
     // The shaft: courses of curved blocks, shaded as a cylinder.
     g.save();
     path(g, box(x - R, top, x + R, foot));
@@ -937,9 +951,13 @@ function maidenTower(g, x, pl, side) {
         seg(g, 'rgba(90,76,62,.45)', 0.9, [[bx, y - 11 + 2.4 * Math.cos(u * PI * 0.5)], [bx, y + 2.4 * Math.cos(u * PI * 0.5)]]);
       }
     }
-    // A slit window half way, dark, lit sill.
-    fillPts(g, [[x + 3, 266], [x + 9, 266], [x + 9, 288], [x + 3, 288]], '#1e1a24');
-    seg(g, 'rgba(255,234,200,.6)', 1, [[x + 2, 289], [x + 10, 289]]);
+    // A string course where the bridge meets it, a slit window above and below it, dark, lit sills.
+    fillPts(g, box(x - R, 189, x + R, 195), LIME[2]);
+    seg(g, 'rgba(255,240,214,.55)', 1, [[x - R, 189], [x + R, 189]]);
+    for (const wy of [236, 290]) {
+      fillPts(g, [[x - side * 3 - 3, wy], [x - side * 3 + 3, wy], [x - side * 3 + 3, wy + 20], [x - side * 3 - 3, wy + 20]], '#1e1a24');
+      seg(g, 'rgba(255,234,200,.6)', 1, [[x - side * 3 - 4, wy + 21], [x - side * 3 + 4, wy + 21]]);
+    }
     g.restore();
     // The cornice: a lip stepping out, lit on top.
     for (const [dy, dr, c] of [
@@ -976,8 +994,8 @@ function maidenTower(g, x, pl, side) {
     });
     ell(g, COPPER[3], x, top - 4, R + 2, 2.4);
     // The maiden on top, then the banner down the front.
-    maiden(g, x + side * -6, top - 30, -side);
-    banner(g, x - 9, top + 4, 18, 70, x);
+    maiden(g, x + side * 6, top - 30, side);
+    banner(g, x - 9, top + 4, 18, 30, x);
   });
 }
 // The maiden: a robed figure in pale stone on a small plinth, one hand on the urn on her shoulder, the urn tipped toward the middle. f is
@@ -1040,7 +1058,7 @@ function banner(g, x, y, w, h, seed) {
 // The gate: two posts from the causeway behind the bridge, capitals, the arch of voussoirs over the throne, coral grown over it (orange
 // and pink fans and branches, as a reef that has stood a long time), kelp hanging from its crown.
 // The gate's outline at one depth: its two posts with their capitals, and the arch's band over them.
-function gateShape(g) {
+function gateShape(g, foot = DECK_Y) {
   const cx = 480;
   const cy = GATE_TOP - 8;
   const r0 = ARCH_R - POST_W / 2 - 2;
@@ -1054,13 +1072,52 @@ function gateShape(g) {
     const a = PI + (i / 30) * PI;
     band.push([cx + Math.cos(a) * r0, cy + 0.8 * Math.sin(a) * r0]);
   }
-  return [band, ...POST_X.map((px) => box(px - POST_W / 2 - 5, GATE_TOP - 8, px + POST_W / 2 + 5, 420))];
+  return [band, ...POST_X.map((px) => box(px - POST_W / 2 - 5, GATE_TOP - 8, px + POST_W / 2 + 5, foot))];
 }
+// The deck the gate stands on (P6's top).
+const DECK_Y = 195;
 function gate(g) {
+  // The niche it frames (Dec 15): a back wall of sea-blue tiles behind the throne, a gold wave across it, the arch's shade at its head,
+  // so the top floor is the throne's own room and not a ledge.
+  onPlane(g, DZ, () => {
+    const cx = 480;
+    const cy = GATE_TOP - 8;
+    const r0 = ARCH_R - POST_W / 2 - 2;
+    const niche = [[POST_X[0], DECK_Y], [POST_X[0], cy]];
+    for (let i = 0; i <= 24; i++) {
+      const a = PI + (i / 24) * PI;
+      niche.push([cx + Math.cos(a) * (r0 + 2), cy + 0.8 * Math.sin(a) * (r0 + 2)]);
+    }
+    niche.push([POST_X[1], cy], [POST_X[1], DECK_Y]);
+    fillPts(g, niche, '#1f4f5c');
+    clipTo(g, niche, () => {
+      for (let y = DECK_Y - 6, k = 0; y > cy - r0; y -= 6, k++) {
+        for (let x = POST_X[0] - (k % 2) * 3; x < POST_X[1]; x += 6) {
+          const t = hash(x * 3 + y, 7);
+          g.fillStyle = t < 0.3 ? '#2a6672' : t < 0.75 ? '#23596a' : '#1a4656';
+          g.fillRect(x + 0.4, y + 0.4, 5.2, 5.2);
+        }
+      }
+      seg(g, '#d9a650', 1.4, [[POST_X[0], 160], [452, 154], [470, 162], [490, 154], [510, 162], [POST_X[1], 156]]);
+      g.fillStyle = vgrad(g, cy - r0, cy + 30, [
+        [0, 'rgba(14,10,30,.6)'],
+        [1, 'rgba(14,10,30,0)'],
+      ]);
+      g.fillRect(POST_X[0], cy - r0 - 4, POST_X[1] - POST_X[0], r0 + 34);
+      for (const px of POST_X) {
+        const side = px < 480 ? 1 : -1;
+        g.fillStyle = hgrad(g, px, px + side * 12, [
+          [0, 'rgba(14,10,30,.45)'],
+          [1, 'rgba(14,10,30,0)'],
+        ]);
+        g.fillRect(Math.min(px, px + side * 12), cy - r0, 12, DECK_Y - cy + r0);
+      }
+    });
+  });
   // Its thickness: the gate's outline set further back, the strip of it showing above and inside the front being the arch's top and
   // the posts' sides toward the middle (lit on the left post, in shade on the right).
   onPlane(g, GATE_Z + 16, () => {
-    const [band, pl, pr2] = gateShape(g);
+    const [band, pl, pr2] = gateShape(g, DECK_Y + 10);
     fillPts(g, band, LIME[0]);
     fillPts(g, pl, LIME[1]);
     fillPts(g, pr2, LIME[3]);
@@ -1070,8 +1127,8 @@ function gate(g) {
     for (const px of POST_X) {
       const x0 = px - POST_W / 2;
       const x1 = px + POST_W / 2;
-      const post = box(x0, GATE_TOP, x1, 420);
-      ashlar(g, post, x0, x1, GATE_TOP, 420, px, { course: 12 });
+      const post = box(x0, GATE_TOP, x1, DECK_Y);
+      ashlar(g, post, x0, x1, GATE_TOP, DECK_Y, px, { course: 11 });
       // A cylinder's light across it: shade on the left, lit on the right.
       g.fillStyle = hgrad(g, x0, x1, [
         [0, 'rgba(50,30,50,.4)'],
@@ -1079,14 +1136,16 @@ function gate(g) {
         [0.85, 'rgba(255,220,180,.15)'],
         [1, 'rgba(255,220,180,.3)'],
       ]);
-      g.fillRect(x0, GATE_TOP, x1 - x0, 420 - GATE_TOP);
+      g.fillRect(x0, GATE_TOP, x1 - x0, DECK_Y - GATE_TOP);
       // The capital: two steps out, lit.
       fillPts(g, box(x0 - 5, GATE_TOP - 8, x1 + 5, GATE_TOP - 2), LIME[1]);
       fillPts(g, box(x0 - 3, GATE_TOP - 2, x1 + 3, GATE_TOP + 3), LIME[2]);
       seg(g, '#fff0d4', 1, [[x0 - 5, GATE_TOP - 8], [x1 + 5, GATE_TOP - 8]]);
-      // The base on the causeway.
-      fillPts(g, box(x0 - 4, 408, x1 + 4, 420), LIME[2]);
-      seg(g, 'rgba(255,236,206,.5)', 1, [[x0 - 4, 408], [x1 + 4, 408]]);
+      // The base on the deck: two steps out.
+      fillPts(g, box(x0 - 3, DECK_Y - 12, x1 + 3, DECK_Y - 6), LIME[1]);
+      fillPts(g, box(x0 - 5, DECK_Y - 6, x1 + 5, DECK_Y), LIME[2]);
+      seg(g, 'rgba(255,236,206,.55)', 1, [[x0 - 3, DECK_Y - 12], [x1 + 3, DECK_Y - 12]]);
+      seg(g, 'rgba(255,236,206,.45)', 1, [[x0 - 5, DECK_Y - 6], [x1 + 5, DECK_Y - 6]]);
     }
     // The arch.
     const cx = 480;
@@ -1137,9 +1196,9 @@ function gate(g) {
       [1.9, 1.2],
     ]) {
       const a = PI * u;
-      coralClump(g, cx + Math.cos(a) * (r1 - 3), cy + SY * Math.sin(a) * (r1 - 3), 10 * s, a, r);
+      coralClump(g, cx + Math.cos(a) * (r1 - 3), cy + SY * Math.sin(a) * (r1 - 3), 8 * s, a, r);
     }
-    for (const px of POST_X) coralClump(g, px + (px < 480 ? -6 : 6), GATE_TOP - 9, 10, -PI / 2 + (px < 480 ? -0.3 : 0.3), r);
+    for (const px of POST_X) coralClump(g, px + (px < 480 ? -6 : 6), GATE_TOP - 9, 8, -PI / 2 + (px < 480 ? -0.3 : 0.3), r);
   });
 }
 // A clump of coral grown on stone: an encrusting mound of lumps (lit on the sun's side, dark under), branching coral and a fan out of it,
@@ -1184,63 +1243,61 @@ function coralFan(g, x, y, s, a, r) {
   }
   seg(g, 'rgba(255,170,170,.6)', 0.9, fan.slice(6));
 }
-// The bridge's brackets: a curved limestone strut from each post out under the deck's end, behind the fighters' line.
-function brackets(g, pl) {
-  onPlane(g, DZ - 2, () => {
-    for (const [px, ex] of [
-      [POST_X[0], pl.x + 10],
-      [POST_X[1], pl.x + pl.w - 10],
-    ]) {
-      const s = Math.sign(ex - px);
-      const y0 = pl.y + DECK_D;
-      const foot = [px - s * 4, 300];
-      const band = [];
-      for (let i = 0; i <= 12; i++) {
-        const u = i / 12;
-        band.push([mix(foot[0], ex, u), mix(foot[1], y0, Math.sqrt(u)) ]);
-      }
-      const lower = band.map(([x, y], i) => [x, y + 10 - i * 0.4]);
-      const strut = [...band, [ex, y0], ...lower.reverse()];
-      fillPts(g, strut, LIME[2]);
-      seg(g, 'rgba(255,236,206,.5)', 1, band);
-      seg(g, 'rgba(40,24,40,.4)', 1.2, lower);
-      for (let i = 2; i < 12; i += 2) seg(g, MORTAR, 0.9, [band[i], [band[i][0], band[i][1] + 9]]);
-    }
-  });
-}
-// The bridge deck: a limestone slab, the frieze along its front, the balustrade along its back.
+// The throne bridge (P6): one stone arch from tower to tower, its deck flagged like every floor, the wave frieze under its coping, a
+// ring of voussoirs along its underside with a carved shell for its keystone; the balustrade along its back from each tower to the gate.
 function bridge(g, pl) {
-  // The balustrade at the back edge: little turned balusters under a rail, lit on their right.
   onPlane(g, DZ - 2, () => {
     const y = pl.y;
-    fillPts(g, box(pl.x + 2, y - 26, pl.x + pl.w - 2, y - 21), LIME[1]);
-    seg(g, '#fff0d4', 1, [[pl.x + 2, y - 26], [pl.x + pl.w - 2, y - 26]]);
-    for (let x = pl.x + 8; x < pl.x + pl.w - 4; x += 10) {
-      if (Math.abs(x - TIDE_THRONE[0]) < 44) continue;
-      const b = [[x - 2, y], [x + 2, y], [x + 3, y - 6], [x + 1.6, y - 12], [x + 3, y - 18], [x + 2, y - 21], [x - 2, y - 21], [x - 3, y - 18], [x - 1.6, y - 12], [x - 3, y - 6]];
-      fillPts(g, b, LIME[2]);
-      seg(g, 'rgba(255,236,206,.6)', 0.8, [[x + 2.6, y - 6], [x + 1.4, y - 12], [x + 2.6, y - 18]]);
-    }
-    // Posts at each end and either side of the throne.
-    for (const x of [pl.x + 3, pl.x + pl.w - 3, TIDE_THRONE[0] - 48, TIDE_THRONE[0] + 48]) {
-      fillPts(g, box(x - 4, y - 30, x + 4, y), LIME[1]);
-      fillPts(g, box(x - 5, y - 33, x + 5, y - 29), LIME[0]);
-      g.fillStyle = 'rgba(255,240,214,.4)';
-      g.fillRect(x + 2, y - 29, 2, 29);
+    for (const [a, b] of [
+      [pl.x + 2, POST_X[0] - POST_W / 2 - 6],
+      [POST_X[1] + POST_W / 2 + 6, pl.x + pl.w - 2],
+    ]) {
+      fillPts(g, box(a, y - 26, b, y - 21), LIME[1]);
+      seg(g, '#fff0d4', 1, [[a, y - 26], [b, y - 26]]);
+      for (let x = a + 7; x < b - 4; x += 10) {
+        const q = [[x - 2, y], [x + 2, y], [x + 3, y - 6], [x + 1.6, y - 12], [x + 3, y - 18], [x + 2, y - 21], [x - 2, y - 21], [x - 3, y - 18], [x - 1.6, y - 12], [x - 3, y - 6]];
+        fillPts(g, q, LIME[2]);
+        seg(g, 'rgba(255,236,206,.6)', 0.8, [[x + 2.6, y - 6], [x + 1.4, y - 12], [x + 2.6, y - 18]]);
+      }
+      // A newel at each end.
+      for (const x of [a + 2, b - 2]) {
+        fillPts(g, box(x - 4, y - 30, x + 4, y), LIME[1]);
+        fillPts(g, box(x - 5, y - 33, x + 5, y - 29), LIME[0]);
+        g.fillStyle = 'rgba(255,240,214,.4)';
+        g.fillRect(x + 2, y - 29, 2, 29);
+      }
     }
   });
-  const pts = box(pl.x, pl.y, pl.x + pl.w, pl.y + DECK_D);
-  limeBlock(g, pts, pl, 6151, {
-    course: 7.5,
+  limeBlock(g, bridgePts(pl), pl, 6151, {
+    course: 9,
     front: (cap) => {
       const [x0, y0] = cap[0];
       const [x1] = cap[1];
       waveFrieze(g, x0, x1, y0 + 4.6, 8, 61);
       g.fillStyle = '#c8954a';
       g.fillRect(x0, y0 + 12.4, x1 - x0, 1);
+      // The voussoirs along the underside, lit where they face right, the keystone proud.
+      const N = 17;
+      for (let i = 0; i < N; i++) {
+        const xa = pl.x + (i / N) * pl.w;
+        const xb = pl.x + ((i + 1) / N) * pl.w;
+        const key = i === (N - 1) / 2;
+        const up = key ? 16 : 10;
+        const q = [pr(xa, SOFFIT(xa), -DZ), pr(xa, SOFFIT(xa) - up, -DZ), pr(xb, SOFFIT(xb) - up, -DZ), pr(xb, SOFFIT(xb), -DZ)];
+        fillPts(g, q, key ? LIME[0] : i % 2 ? LIME[1] : LIME[2]);
+        seg(g, MORTAR, 0.9, [q[0], q[1]]);
+      }
+      const ring = [];
+      for (let i = 0; i <= 32; i++) {
+        const x = pl.x + (i / 32) * pl.w;
+        ring.push(pr(x, SOFFIT(x) + 0.4, -DZ));
+      }
+      seg(g, 'rgba(40,24,40,.5)', 1.4, ring);
+      seg(g, 'rgba(255,230,196,.4)', 1, ring.slice(16));
+      const [kx, ky] = pr(480, SOFFIT(480) - 7, -DZ);
+      shellRelief(g, kx, ky, 7);
     },
   });
-  // Its underside's shade on what's under it is the light map's.
 }
 // The throne: a great scallop shell standing open at the back of the bridge, its ribs fanning from the hinge, each rib ending in a round
 // lobe, pearl-pink inside with its ribs lit on the sun's side, the two ears at the hinge; in front of it a stone seat with a sea-green
@@ -1345,9 +1402,9 @@ function lanternBody(g, x, y) {
 function dressCauseway(g, pl) {
   const r = seeded(3301);
   for (const [x, k] of [
-    [244, 0],
-    [258, 1],
-    [712, 0],
+    [346, 0],
+    [356, 1],
+    [614, 0],
   ]) {
     onPlane(g, DZ - 4 - k * 4, () => amphora(g, x, pl.y, r, k));
   }
@@ -1357,19 +1414,19 @@ function dressCauseway(g, pl) {
       g.strokeStyle = i % 2 ? '#8d6e48' : '#a7865a';
       g.lineWidth = 2;
       g.beginPath();
-      g.ellipse(700, pl.y - 2 - i * 1.6, 9 - i, 2.6, 0, 0, TAU);
+      g.ellipse(728, pl.y - 2 - i * 1.6, 9 - i, 2.6, 0, 0, TAU);
       g.stroke();
     }
     // Shells and a starfish near the bastions.
     for (const [sx, c] of [
-      [372, SHELL[1]],
-      [380, SHELL[2]],
-      [596, SHELL[0]],
+      [384, SHELL[1]],
+      [391, SHELL[2]],
+      [572, SHELL[0]],
     ]) {
       ell(g, c, sx, pl.y - 1.6, 3.4, 2);
       ell(g, 'rgba(255,255,255,.4)', sx + 0.8, pl.y - 2.4, 1.4, 0.6);
     }
-    star(g, 604, pl.y - 1.2);
+    star(g, 581, pl.y - 1.2);
   });
 }
 function amphora(g, x, y, r, k) {
@@ -1467,11 +1524,11 @@ function solids() {
   const out = [];
   const add = (id, pts) => out.push([id, pts]);
   // Back to front, so where two overlap on screen the nearer owns the cell.
-  for (const [i, [x]] of TOWERS.entries()) add(10 + i, box(x - 22, 180, x + 22, P[1].y));
-  for (const [i, px] of POST_X.entries()) add(8 + i, box(px - POST_W / 2, GATE_TOP - 8, px + POST_W / 2, 420));
-  add(1, prism(STACK_L, -DZ, DZ).cap);
-  add(2, prism(STACK_R, -DZ, DZ).cap);
-  add(7, prism(box(P[6].x, P[6].y - 34, P[6].x + P[6].w, P[6].y + DECK_D), -DZ, DZ).cap);
+  for (const [i, [x]] of TOWERS.entries()) add(10 + i, box(x - 22, TOWER_TOP - 30, x + 22, P[1].y));
+  for (const [i, px] of POST_X.entries()) add(8 + i, box(px - POST_W / 2, GATE_TOP - 8, px + POST_W / 2, DECK_Y));
+  add(1, prism([[P[4].x - 3, P[4].y], [P[4].x + P[4].w + 3, P[4].y], ...STACK_L.slice(1)], -DZ, DZ).cap);
+  add(2, prism([...STACK_R.slice(0, -1), [P[5].x - 3, P[5].y], [P[5].x + P[5].w + 3, P[5].y]], -DZ, DZ).cap);
+  add(7, prism(bridgePts(P[6], P[6].y - 34), -DZ, DZ).cap);
   add(3, prism(bastion(P[1]), -DZ, DZ).cap);
   add(4, prism(bastion(P[3]), -DZ, DZ).cap);
   add(5, prism(plinth(P[2]), -DZ, DZ).cap);
@@ -1569,9 +1626,10 @@ function lightWorld(W, q, l, t) {
   const P = PL();
   mg.globalCompositeOperation = 'multiply';
   for (const pl of [P[0], P[1], P[2], P[3], P[4], P[5]]) glow(mg, AO, ...pr(pl.x + pl.w / 2, pl.y + 26, -DZ), pl.w * 0.55, 0.32, 12);
-  glow(mg, AO, ...pr(480, P[6].y + 26, -DZ), 150, 0.45, 14);
+  glow(mg, AO, ...pr(480, SOFFIT(480) + 4, -DZ), 150, 0.3, 14);
   glow(mg, AO, ...pr(480, P[2].y, 0), 70, 0.4, 8);
-  for (const px of POST_X) glow(mg, AO, ...pr(px, 418, DZ), 26, 0.55, 8);
+  for (const px of POST_X) glow(mg, AO, ...pr(px, DECK_Y, GATE_Z), 20, 0.5, 8);
+  for (const [x] of TOWERS) for (const e of [P[6].x, P[6].x + P[6].w]) glow(mg, AO, ...pr(e, P[6].y + 30, -DZ), 30, 0.35 * (Math.abs(x - e) < 30), 8);
   for (const [x, k] of TOWERS) glow(mg, AO, ...pr(x, P[1 + k * 2].y, DZ), 40, 0.5, 8);
   for (const a of ARCHES) glow(mg, AO, ...pr(a.x, a.spring - a.r - 6, -DZ), a.r * 1.4, 0.25, 10);
   // Warmth: each lantern's pool, the sun's bounce off the sea up the stones' feet.
@@ -1604,18 +1662,17 @@ function lightWorld(W, q, l, t) {
 // ---------- The world ----------
 function paintWorld(g) {
   const P = PL();
-  // Back to front: the towers and the gate behind everything, the sea stacks, the bridge's brackets and deck, the bastions, the stack in
-  // the middle, the causeway in front of all.
-  for (const [x, k] of TOWERS) maidenTower(g, x, P[1 + k * 2], k ? 1 : -1);
-  gate(g);
-  for (const [x, y] of LANTERNS.slice(2)) lanternHung(g, x, y);
+  // Back to front: the sea stacks with their terraces, the two terraces, the towers standing on them, the lanterns hung under the
+  // bridge, the bridge, the gate and the throne on its deck, the dais, the causeway in front of all.
   seaStack(g, STACK_L, P[4], 911);
   seaStack(g, STACK_R, P[5], 977);
-  brackets(g, P[6]);
-  throne(g, TIDE_THRONE[0], TIDE_THRONE[1]);
-  bridge(g, P[6]);
   limeBlock(g, bastion(P[1]), P[1], 1301, { front: bastionFront(P[1]) });
   limeBlock(g, bastion(P[3]), P[3], 1367, { front: bastionFront(P[3]) });
+  for (const [x, k] of TOWERS) maidenTower(g, x, P[1 + k * 2], k ? 1 : -1);
+  for (const [x, y] of LANTERNS.slice(2)) lanternHung(g, x, y);
+  bridge(g, P[6]);
+  gate(g);
+  throne(g, TIDE_THRONE[0], TIDE_THRONE[1]);
   limeBlock(g, plinth(P[2]), P[2], 1543, {
     front: (cap) => {
       const [x0, y0] = cap[0];
@@ -1664,6 +1721,119 @@ export function bakeTideSteps(g, view, left, top, wide, tall) {
   paintWorld(wg);
   lightWorld(W, q, left, top);
   g.drawImage(W, left, top, wide, tall);
+  // Dec 15 (Adrian: "reuse the water design and death effect we have on Ken's Rise"): the sea at the arena's foot is Ken's river now,
+  // laid over everything each frame (drawTideOver), with the world's reflection in it. This bakes that reflection exactly as Ken's Rise
+  // does (kenrise.js bakeKenRise): the world over the waterline flipped under it, half size and smeared, tinted the water's colour,
+  // fading with depth. Mine.
+  const rh = Math.min(220, bottom - SEA, SEA - top);
+  REFL = null;
+  if (rh > 4) {
+    const R = canvas(Math.max(1, Math.round((wide * q) / 2)), Math.max(1, Math.round((rh * q) / 3)));
+    const rg = R.getContext('2d');
+    rg.setTransform(1, 0, 0, -1, 0, R.height);
+    rg.drawImage(W, 0, (SEA - rh - top) * q, W.width, rh * q, 0, 0, R.width, R.height);
+    rg.setTransform(1, 0, 0, 1, 0, 0);
+    rg.globalCompositeOperation = 'source-atop';
+    rg.fillStyle = 'rgba(30,58,60,.45)';
+    rg.fillRect(0, 0, R.width, R.height);
+    rg.globalCompositeOperation = 'destination-in';
+    rg.fillStyle = vgrad(rg, 0, R.height, [
+      [0, 'rgba(0,0,0,.8)'],
+      [0.5, 'rgba(0,0,0,.35)'],
+      [1, 'rgba(0,0,0,0)'],
+    ]);
+    rg.fillRect(0, 0, R.width, R.height);
+    REFL = { c: R, x: left, w: wide, h: rh };
+  }
+}
+let REFL = null;
+
+// ---------- Over the fight ----------
+// Dec 15: Ken's Rise's water at Seedea's feet (kenrise.js drawRiseOver, its river, reflection, glints, rim, foam and mist, with his colours,
+// so a fall here looks and splashes as it does there: fx.js gives this map his splash too), then the sun's motes and the corners down.
+// Ken's near ground is left out: there is only sea in front of her palace. Mine, ported from Ken's.
+let waterFill = null;
+let vig = null;
+let vigKey = '';
+function vigSprite(w, h) {
+  const key = `${Math.round(w)}x${Math.round(h)}`;
+  if (vig && key === vigKey) return vig;
+  vigKey = key;
+  vig = canvas(256, 144);
+  const g = vig.getContext('2d');
+  const f = g.createRadialGradient(128, 70, 40, 128, 72, 150);
+  f.addColorStop(0, 'rgba(10,12,24,0)');
+  f.addColorStop(0.7, 'rgba(10,12,24,.16)');
+  f.addColorStop(1, 'rgba(10,12,24,.5)');
+  g.fillStyle = f;
+  g.fillRect(0, 0, 256, 144);
+  return vig;
+}
+// Where the sea meets stone: the two stacks' feet and the causeway's ends.
+const WET_FEET = [110, 126, 236, 250, 710, 724, 834, 850];
+// seen: the world on screen ({ l, t, w, h }).
+export function drawTideOver(g, seen, now) {
+  const { l, t, w, h } = seen;
+  if (!waterFill) {
+    waterFill = g.createLinearGradient(0, SEA, 0, SEA + 150);
+    waterFill.addColorStop(0, '#4e7074');
+    waterFill.addColorStop(0.22, '#2c474c');
+    waterFill.addColorStop(1, '#0c1a1e');
+  }
+  const bottom = t + h + 30;
+  if (bottom > SEA) {
+    g.fillStyle = waterFill;
+    g.beginPath();
+    g.moveTo(l - 30, bottom);
+    for (let x = l - 30; x <= l + w + 30; x += 16) g.lineTo(x, SEA + Math.sin(x / 31 + now / 600) * 1.2 + Math.sin(x / 13 - now / 380) * 0.6);
+    g.lineTo(l + w + 30, bottom);
+    g.fill();
+    // The palace's reflection, in thin slices that sway against each other.
+    if (REFL) {
+      const { c, x, w: rw, h: rh } = REFL;
+      const n = 14;
+      for (let i = 0; i < n; i++) {
+        const sy = (c.height * i) / n;
+        const dy = rh / n;
+        const sway = Math.sin(now / 520 + i * 1.3) * (0.6 + i * 0.25);
+        g.drawImage(c, 0, sy, c.width, c.height / n, x + sway, SEA + 1 + dy * i, rw, dy + 0.5);
+      }
+    }
+    // Glints toward the sun, drifting.
+    for (let i = 0; i < 26; i++) {
+      const u = ((i * 0.618 + now / 26000) % 1 + 1) % 1;
+      const x = SUN.x - 260 + u * 520;
+      const y = SEA + 4 + ((i * 0.37) % 1) * 30;
+      const a = (1 - Math.abs(x - SUN.x) / 260) * (0.4 + 0.4 * Math.sin(now / 300 + i * 2.1));
+      if (a <= 0.02) continue;
+      g.fillStyle = `rgba(255,214,150,${a.toFixed(2)})`;
+      g.fillRect(x, y, 6 + (i % 4) * 3, 1);
+    }
+    g.strokeStyle = 'rgba(220,236,236,.6)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    for (let x = l - 30; x <= l + w + 30; x += 10) g.lineTo(x, SEA - 0.5 + Math.sin(x / 31 + now / 600) * 1.2);
+    g.stroke();
+    // Foam where the sea meets the stone, lapping.
+    for (const fx of WET_FEET) for (let k = 0; k < 3; k++) glow(g, '236,244,246', fx + Math.sin(now / 500 + k * 2 + fx) * 6, SEA + 2 + k * 4, 20 - k * 4, 0.35, 4);
+    // Mist off the sea, drifting.
+    for (let i = 0; i < 6; i++) {
+      const u = ((now / 30000 + i / 6) % 1 + 1) % 1;
+      glow(g, '236,236,240', l - 200 + u * (w + 400), SEA - 14 - Math.sin(i * 1.7) * 8, 140, 0.18, 26);
+    }
+  }
+  // Motes drifting in the low sun, brighter toward it.
+  for (let i = 0; i < 40; i++) {
+    const fx = (i * 0.618034) % 1;
+    const fy = (i * 0.414214 + 0.17) % 1;
+    const x = l + ((((fx * w + now * 0.01 * (1 + (i % 3)) + Math.sin(now / 1700 + i) * 20) % w) + w) % w);
+    const y = t + ((((fy * h - now * 0.004) % h) + h) % h);
+    const s = clamp01(1.2 - Math.hypot(x - SUN.x, (y - SUN.y) * 1.4) / 520);
+    if (s < 0.15) continue;
+    g.fillStyle = `rgba(255,232,184,${(0.45 * s * (0.5 + 0.5 * Math.sin(now / 600 + i))).toFixed(2)})`;
+    g.fillRect(x, y, 1.4, 1.4);
+  }
+  g.drawImage(vigSprite(w, h), l, t, w, h);
 }
 
 // ---------- Live ----------
@@ -1673,13 +1843,13 @@ export function drawTideLive(g, now) {
   for (const [x, k] of TOWERS) {
     const pl = P[1 + k * 2];
     const side = k ? 1 : -1;
-    // The urn's mouth (maidenTower: the maiden at x - side * 6, her urn 15 out toward the middle), on the towers' plane.
-    const [ux, uy] = pr(x - side * URN_IN, URN_Y, TOWER_Z);
+    // The urn's mouth (maidenTower: the maiden at x + side * 6, her urn 15 further out), on the towers' plane.
+    const [ux, uy] = pr(x + side * URN_IN, URN_Y, TOWER_Z);
     const [, fy] = pr(0, pl.y, DZ - 3);
     const len = fy - uy;
     // The stream: out of the mouth toward the middle, then falling, widening as it goes; pale, its lit edge toward the sun, streaks
     // running down it.
-    const at = (u) => [ux - side * 7 * Math.sqrt(u), uy + len * u * u * 0.85 + len * u * 0.15];
+    const at = (u) => [ux + side * 7 * Math.sqrt(u), uy + len * u * u * 0.85 + len * u * 0.15];
     const N = 14;
     const L = [];
     const R = [];
@@ -1993,14 +2163,14 @@ export function drawTide(g, tx, mix0, now) {
   }
   const level = tideLevel(t);
   if (level >= TIDE_OUT - 1) return;
-  // The water, flat, from its surface down past the screen.
+  // The water, flat, from its surface down past the screen. Dec 15: in Ken's Rise's water colours, as the sea under the palace now is.
   g.globalAlpha = 0.62;
-  g.fillStyle = '#2f7f8a';
+  g.fillStyle = '#4e7074';
   g.fillRect(LIMIT.l, level, LIMIT.r - LIMIT.l, H + 200 - level);
   g.globalAlpha = 0.35;
-  g.fillStyle = '#1a5562';
+  g.fillStyle = '#2c474c';
   g.fillRect(LIMIT.l, level + 22, LIMIT.r - LIMIT.l, H + 200 - level);
-  // Its crest: a rolling white line, and the moon's path on it.
+  // Its crest: a rolling white line, and the low sun's glints on it.
   g.globalAlpha = 0.95;
   g.strokeStyle = INK;
   g.lineWidth = 4;

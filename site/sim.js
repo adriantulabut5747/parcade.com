@@ -795,16 +795,21 @@ export const MAPS = [
   },
   {
     // Campaign only, Seedea's fight (Dec 12, Adrian: a new arena, not floating, unique; wide open sides where you fall, thinner floors, like
-    // William's, Emman's and Ken's; the arch feet were too much floor, so they went). Her sea palace at moonrise: a causeway between two sea
-    // spires, the pools a step up at its ends, the stack in the middle with a blowhole, a cliff ledge on each spire and the throne bridge across
-    // the coral gate. 125 open each side, like the Workbench. Drawn in tidesteps.js. The layout and numbers are mine (the design doc).
+    // William's, Emman's and Ken's; the arch feet were too much floor, so they went). Dec 15 (Adrian: the floors looked random, make it one
+    // clean building): her sea palace at sunset as one building. A causeway between two sea stacks; two stone terraces on it, each carrying
+    // a maiden's tower; the dais between them under the throne bridge's arch; a stone terrace on each stack; the throne bridge across the
+    // top, carried by the towers, with the coral gate standing on it. 125 open each side, like the Workbench. Drawn in tidesteps.js. The
+    // layout and numbers are mine (the design doc).
     name: 'The Tide Steps',
     spawn: [340, 620, 260, 700],
     platforms: [
       { x: 220, y: 420, w: 520 },
-      { x: 205, y: 345, w: 100 },
-      { x: 420, y: 345, w: 120 },
-      { x: 655, y: 345, w: 100 },
+      // Dec 15 (Adrian: "floors looks random", make it cleaner): the two terraces stand clear of the rock ledges' ends and the dais is
+      // wider, so each reads as one part of one building (the dais is where the throne bridge's arch springs over; the towers stand on
+      // the terraces and carry the bridge). Mine.
+      { x: 245, y: 345, w: 90 },
+      { x: 400, y: 345, w: 160 },
+      { x: 625, y: 345, w: 90 },
       { x: 125, y: 270, w: 110 },
       { x: 725, y: 270, w: 110 },
       // Dec 13: the bridge reaches out to 85 short of each ledge, so the top is a jump away for players and bots (bot.js navFor); at 188 wide
