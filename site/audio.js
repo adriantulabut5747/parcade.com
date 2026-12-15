@@ -312,6 +312,11 @@ const SOUNDS = {
   bubbleseal: () => (tone(140, 420, 0.22, 'sine', 0.22), noise(0.16, 0.12, 900, 0, 'bandpass', 1.2), tone(600, 1100, 0.05, 'sine', 0.08, 0.1), tone(760, 1400, 0.05, 'sine', 0.07, 0.18)),
   bubblepop: () => (noise(0.03, 0.26, 3200, 0, 'bandpass', 2), tone(1300, 420, 0.07, 'sine', 0.18), tone(900, 1700, 0.04, 'sine', 0.06, 0.04)),
   liftup: () => (noise(0.4, 0.22, 900, 0, 'bandpass', 0.7), [0, 0.09, 0.17, 0.27, 0.36].forEach((d, i) => tone(380 + i * 120, 900 + i * 160, 0.06, 'sine', 0.08, d))),
+  // Rime's Whiteout (Dec 15, mine, unheard): a cold rush of wind rising off her breath, a hiss of driven snow on it, a faint glassy
+  // shimmer of ice. Low enough to sit under the guns.
+  blizzard: () => (bandSweep(0.75, 0.13, 420, 1500, 0, 0.7), noise(0.6, 0.06, 6000, 0.08, 'highpass'), tone(2093, 2080, 0.5, 'sine', 0.012, 0.1), tone(3136, 3120, 0.35, 'sine', 0.007, 0.16)),
+  // Thrown by it: a soft powdery thump of snow.
+  snowpuff: () => (noise(0.2, 0.16, 1600, 0, 'bandpass', 0.8), noise(0.12, 0.05, 5200, 0.02, 'highpass')),
   icelock: () => (noise(0.12, 0.22, 4200, 0, 'bandpass', 1.6), [0, 0.04, 0.09].forEach((d) => click(d, 0.12)), tone(2400, 3100, 0.08, 'sine', 0.04)),
   iceshatter: () => (noise(0.18, 0.28, 5200, 0, 'bandpass', 1.2), [0.02, 0.07, 0.13, 0.2].forEach((d, i) => tone(2600 + i * 400, 2200 + i * 300, 0.05, 'sine', 0.07, d))),
   // Area 1's sewer (Dec 6, Adrian: "random sfx ... some jump thingy" before the jump: it played `water`, a splash with rising blips):
