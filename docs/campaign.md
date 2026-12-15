@@ -8623,3 +8623,51 @@ Adrian's brother's phone showed the UI "white": every ink edge and text outline 
 - **Mine, unseen and unheard by him:** every look, number, icon and sound; picked up on touch, no button (he left that question open); which ideas he meant by "add all" (what he named, the rest only pitched); the Giant baked sharp; Rocket and Heavy boots drawn on everyone's own feet (sniper.js `wornBoots`); the crate icons with a ring in the fight HUD; sparks as streaks, dust as low tufts and the new blast (every `blast` but Santa's gift), which touch the whole game.
 - **/rate, three rounds:** 8 on average, 7 to 8.5, none at 9. Lowest: Low gravity (nothing on the body), Pump gun (the hand doesn't work the pump), Belt gun (still belt). All scores and reasons: https://claude.ai/artifact/4s3BeKSmM1ccoCS7fiy3eF (the page is site/dropsheet.html).
 - **Before this goes live:** `ITEMS` and `GUNS` in sim.js changed order and length, so the Worker and the page must go up together, or online crates show the wrong thing.
+
+## Area 17: the crane in the Five Eaves rebuilt (Dec 15)
+
+- **His:** enhance Mae's arena now; the crane looked bad; research real cranes; keep it wooden but more realistic, better textures and
+  more 3D; fix and upgrade it ("this crates", which I read as the crane, so I did the crane and added crates too); leave the outro film,
+  it gets redone later.
+- **Mine, unseen by him:** the research picks (harbour and treadwheel cranes, Japanese timber framing); every shape, colour and number of
+  the new tower, arm, hoist, cask and crates; the timber-box drawing (`box`, `grainFace`, `endGrain`); the windlass on the top deck; the
+  stone crib in place of the netted stone; the decks' plain timber edge in place of lacquer and gold. Platforms, `EAVES_CRANE` and
+  rescue.js's boxes unchanged; rescue.js still draws the same parts.
+- **/rate:** in the pull request with the stills.
+
+## Area 17: the bridge, the hall and the clouds in the Five Eaves (Dec 15, later)
+
+- **His:** upgrade the bridge; revamp the building on the right but keep it subtle, so it doesn't draw the eye unless you look at it;
+  make the clouds realistic.
+- **Mine, unseen by him:** the research picks (Kintai-kyo and drum bridges, hongawara halls, moonlit stratocumulus); the cutwaters,
+  capstone course, laminated ribs, stacked cantilevers, cross ties, koran rail with giboshi and the gate's 3D beams and bases; the
+  hall's tile rolls, end discs, brackets, hip, wind bell, ridge, shoji, shutters and lattice windows; the cloud method and where the
+  four clouds sit (one a little longer). Platforms, the gate's ridge floor, `GATE_LAMPS`, `EAVES_*` and rescue.js's parts unchanged.
+- **/rate:** in the pull request with the stills.
+
+## Area 17: the gate on the bridge, four posts and inside (Dec 15, latest)
+
+- **His:** make the roofed gate on the bridge 3D with four pillars, two more at the front; when you're under it, make it feel like
+  you're inside.
+- **Mine, unseen by him:** the four-legged gate as the model; the front pair a little wider than the back so all four show; the front
+  pair on a layer over the fighters; the new roof (rolls, laps, end discs, rafter ends, barge boards, ridge courses); inside, the world
+  past the posts dims a little and a lantern inside warms you. The gate's floor, the bridge's
+  floor and rescue.js's parts are unchanged; the two corner lanterns moved out to the eave's corners.
+- **/rate:** 9 (texture 9, 3D 9, shape 9, joins 8.5, light 9, fits 9).
+- **His, later:** don't make the front pillars disappear when you're inside; keep them. Done: they stay solid.
+- **His, later:** the gate's roof stays a platform you can stand on from outside, but from under it a jump bumps your head ("my head
+  wont get pass thru and get bumped"). Done: the floor has `roof` in sim.js (a ceiling 8 under its top for anyone whose middle is
+  under it); bots climb it from 56 past its ends. **Mine:** the 8 and the 56, and that Down still drops you through it to the deck.
+
+## Area 17: the hall's roofs joined to its walls (Dec 15, latest)
+
+- **His:** the background building's roof floats and isn't connected to the walls; analyse what's lacking, fix it, /rate it.
+- **What was lacking (mine):** sky showed under the upper roof's overhanging ends, which ran 50 past an upper storey with nothing
+  under them; both roofs read as thin sheets (no soffit, the eave a single line); only a left hip, no hip ridges; no seam where the
+  upper storey stands on the lower roof; brackets only on every other post.
+- **Mine, the fix:** overhangs cut to 30 on both roofs; a soffit band under each eave; corner rafters (sumigi) from each wall's top
+  corner out to the lifted eave corner, with fanned soffit boards and a corner bracket; hips at both ends (the right darker), hip
+  ridges down them, no spike past the corner; past the upper storey's ends, the lower roof's side slopes rise to under the upper eave;
+  a seam and shade where the upper storey meets the lower roof; brackets on every post; the ridge and its onigawara cut to meet the
+  hips. Still dark and quiet in the background.
+- **/rate:** 9 (texture 9, 3D 9, shape 9, joins 9, light 9, fits 9.5).
