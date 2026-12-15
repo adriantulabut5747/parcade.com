@@ -372,39 +372,116 @@ function sky(g, left, top, wide, tall) {
   for (const c of CLOUDS) if (c.x + c.w > left && c.x < left + wide) cloud(g, c);
 }
 const BRIGHT = [[-310, 60], [-120, 150], [330, 30], [520, 150], [640, 40], [1010, 30], [1180, 70], [1420, 24], [-520, 110], [1620, 90]];
+// Clouds as a moonlit night really shows them (Dec 15, after photographs of stratocumulus under a full moon): no outline at all,
+// a mass of soft cells with a flatter, darker base, the tops toward the moon silvered, a bright lining only on the edge that
+// faces the moon and only near it, thin parts letting the sky through, a few torn wisps trailing off the ends.
 const CLOUDS = [
-  { x: 96, y: 128, w: 220, h: 9, seed: 31 },
-  { x: 700, y: 30, w: 420, h: 20, seed: 32 },
-  { x: -520, y: 62, w: 330, h: 16, seed: 33 },
-  { x: 1180, y: 132, w: 360, h: 14, seed: 34 },
+  { x: 70, y: 134, w: 280, h: 14, seed: 31, wisps: 3 },
+  { x: 700, y: 34, w: 440, h: 22, seed: 32, wisps: 2 },
+  { x: -520, y: 66, w: 330, h: 16, seed: 33, wisps: 2 },
+  { x: 1180, y: 136, w: 360, h: 14, seed: 34, wisps: 2 },
 ];
-function cloud(g, { x, y, w, h, seed }) {
+function cloud(g, { x, y, w, h, seed, wisps = 2 }) {
+  const q = g.getTransform().a;
   const r = seeded(seed);
-  const lumps = [];
-  const n = Math.max(4, Math.round(w / 34));
-  for (let i = 0; i < n; i++) {
-    const u = (i + 0.5) / n;
-    const s = Math.sin(u * Math.PI);
-    // Round billows, taller in the middle, never a flat lens.
-    const rx = (w / n) * (0.75 + r() * 0.45);
-    lumps.push([x + u * w + (r() - 0.5) * 12, y - h * (0.2 + s * 0.7 + r() * 0.3), rx, Math.min(rx * (0.55 + s * 0.25), h * 1.7)]);
-  }
-  const shape = (dy) => {
-    g.beginPath();
-    g.moveTo(x, y + dy);
-    for (const [lx, ly, rx, ry] of lumps) g.ellipse(lx, ly + dy, rx, ry, 0, 0, TAU);
-    g.ellipse(x + w / 2, y - h * 0.1 + dy, w * 0.48, h * 0.35, 0, 0, TAU);
+  const pad = h * 3 + 40;
+  const bx0 = x - pad;
+  const by0 = y - h * 4 - pad;
+  const bw = w + 2 * pad;
+  const bh = h * 5 + 2 * pad;
+  const k = Math.max(0.5, q / 2);
+  const mk2 = () => {
+    const c = canvas(Math.ceil(bw * k), Math.ceil(bh * k));
+    const cg = c.getContext('2d');
+    cg.setTransform(k, 0, 0, k, -bx0 * k, -by0 * k);
+    return [c, cg];
   };
-  const near = clamp01(1 - Math.hypot(x + w / 2 - MX, y - MY) / 700);
-  g.save();
-  shape(0);
-  g.clip();
-  g.fillStyle = `rgba(${Math.round(120 + near * 80)},${Math.round(134 + near * 76)},${Math.round(172 + near * 50)},.6)`;
-  g.fillRect(x - w, y - h * 3, w * 3, h * 5);
-  shape(Math.max(2, h * 0.22));
-  g.fillStyle = vgrad(g, y - h * 1.6, y + h * 0.4, [[0, 'rgba(26,38,70,.95)'], [0.65, 'rgba(22,34,64,.75)'], [1, 'rgba(22,34,64,0)']]);
-  g.fill();
-  g.restore();
+  // The cells: bigger and higher in the middle, a few heaped turrets, all sitting on one base line.
+  const cells = [];
+  const n = Math.round(w / 7);
+  for (let i = 0; i < n; i++) {
+    const u = r();
+    const prof = Math.pow(Math.sin(u * Math.PI), 0.7);
+    const rr = h * (0.45 + r() * 0.8) * (0.45 + prof * 0.75);
+    cells.push([x + u * w, y - rr * 0.5 - h * prof * r() * 0.7, rr]);
+  }
+  for (let i = 0; i < 3; i++) {
+    const u = 0.2 + r() * 0.6;
+    const rr = h * (0.8 + r() * 0.5);
+    cells.push([x + u * w, y - h * (0.9 + r() * 0.6), rr]);
+  }
+  // Torn wisps off the ends, stretched along the wind.
+  const tails = [];
+  for (let i = 0; i < wisps; i++) {
+    const side = i % 2 ? 1 : -1;
+    const ax = side > 0 ? x + w * (0.85 + r() * 0.2) : x + w * (0.15 - r() * 0.2);
+    tails.push([ax, y - h * (0.2 + r() * 0.5), h * (2.2 + r() * 2.4), h * (0.22 + r() * 0.18), side]);
+  }
+  const mass = (cg, rgbs, grow = 1, dx = 0, dy = 0, a = 1) => {
+    for (const [cx, cy, rr] of cells) glow(cg, rgbs, cx + dx, cy + dy, rr * 1.5 * grow, 0.95 * a, rr * 1.15 * grow);
+    for (const [cx, cy, rx, ry] of tails) for (let k2 = 0; k2 < 3; k2++) glow(cg, rgbs, cx + dx + (k2 - 1) * rx * 0.45, cy + dy + (k2 - 1) * ry * 0.6, rx * (1 - Math.abs(k2 - 1) * 0.35) * grow, 0.4 * a, ry * grow);
+  };
+  // The body: one soft mass, then its own colour laid on it (top slate-blue, base darker than the sky's glow).
+  const [M, mg] = mk2();
+  mass(mg, '255,255,255', 1, 0, 0, 0.9);
+  mass(mg, '255,255,255', 0.75, 0, 0, 0.6);
+  // Each cell's denser core, firmer edged, so the cells read as heaps and not as a smear.
+  for (let pass = 0; pass < 2; pass++) for (const [cx, cy, rr] of cells) glow(mg, '255,255,255', cx, cy, rr * 0.95, 0.85, rr * 0.8, true);
+  // A flatter base: the underside eased off below the base line.
+  mg.save();
+  mg.globalCompositeOperation = 'destination-out';
+  mg.fillStyle = vgrad(mg, y + h * 0.15, y + h * 1.1, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]);
+  mg.fillRect(bx0, y + h * 0.15, bw, bh);
+  mg.restore();
+  const mdx = MX - (x + w / 2);
+  const mdy = MY - y;
+  const md = Math.hypot(mdx, mdy) || 1;
+  const near = clamp01(1 - md / 640);
+  const [ux, uy] = [mdx / md, mdy / md];
+  const [L, lg] = mk2();
+  lg.drawImage(M, bx0, by0, bw, bh);
+  lg.globalCompositeOperation = 'source-in';
+  lg.fillStyle = vgrad(lg, y - h * 2.4, y + h * 0.6, [[0, `rgb(${Math.round(64 - near * 12)},${Math.round(78 - near * 10)},${Math.round(114 - near * 8)})`], [0.55, `rgb(${Math.round(40 - near * 8)},${Math.round(52 - near * 8)},${Math.round(84 - near * 6)})`], [1, 'rgb(22,30,56)']]);
+  lg.fillRect(bx0, by0, bw, bh);
+  // Moonlight on the side of each cell that faces the moon (a smaller, shifted mass), only where there is cloud.
+  lg.globalCompositeOperation = 'source-atop';
+  for (const [cx, cy, rr] of cells) glow(lg, '176,188,220', cx + ux * rr * 0.4, cy + uy * rr * 0.4 - rr * 0.25, rr * 0.8, (0.2 + near * 0.18) * (1 - near * 0.65), rr * 0.6, true);
+  // Shade in the folds between cells, and the base.
+  for (const [cx, cy, rr] of cells) if (r() < 0.55) glow(lg, '14,20,40', cx - ux * rr * 0.55, cy + rr * 0.55, rr * 0.85, 0.42, rr * 0.5);
+  lg.fillStyle = vgrad(lg, y - h * 0.4, y + h * 0.6, [[0, 'rgba(10,14,30,0)'], [1, 'rgba(10,14,30,.55)']]);
+  lg.fillRect(bx0, y - h * 0.4, bw, bh);
+  lg.globalCompositeOperation = 'source-over';
+  // The silver lining: the band of the mass nearest the moon, where it is thin and backlit.
+  if (near > 0.2) {
+    const [E, eg] = mk2();
+    eg.drawImage(M, bx0, by0, bw, bh);
+    eg.globalCompositeOperation = 'destination-out';
+    eg.drawImage(M, bx0 - ux * h * 0.35, by0 - uy * h * 0.35, bw, bh);
+    eg.drawImage(M, bx0 - ux * h * 0.2, by0 - uy * h * 0.2, bw, bh);
+    eg.globalCompositeOperation = 'source-in';
+    eg.fillStyle = 'rgb(246,242,224)';
+    eg.fillRect(bx0, by0, bw, bh);
+    // Strongest right by the moon, fading along the cloud.
+    eg.globalCompositeOperation = 'destination-in';
+    eg.setTransform(1, 0, 0, 1, 0, 0);
+    const [sx, sy] = [(MX - bx0) * k, (MY - by0) * k];
+    const rg = eg.createRadialGradient(sx, sy, MR * k * 0.6, sx, sy, MR * k * 4.2);
+    rg.addColorStop(0, 'rgba(0,0,0,1)');
+    rg.addColorStop(0.45, 'rgba(0,0,0,.45)');
+    rg.addColorStop(1, `rgba(0,0,0,${(0.12 * near).toFixed(3)})`);
+    eg.fillStyle = rg;
+    eg.fillRect(0, 0, E.width, E.height);
+    lg.globalAlpha = Math.min(1, 1.1 * near);
+    lg.drawImage(E, bx0, by0, bw, bh);
+    lg.globalAlpha = 1;
+    // Where it crosses the moon, the disc's light comes through the thin edge as a glow in the cloud.
+    if (Math.abs(MX - (x + w / 2)) < w / 2 + MR && Math.abs(MY - y) < h * 3 + MR) {
+      lg.globalCompositeOperation = 'source-atop';
+      glow(lg, '236,232,214', MX, MY + MR * 0.5, MR * 1.3, 0.22, MR * 0.8);
+      lg.globalCompositeOperation = 'source-over';
+    }
+  }
+  g.drawImage(L, bx0, by0, bw, bh);
 }
 
 // ---------- The far valley (painted at half size and softened, so the sharp floors stand off it) ----------
@@ -577,130 +654,321 @@ function moonRoad(g, y0, y1, seed, a0 = 1) {
 }
 
 // ---------- Their home: the great hall on the far bank (scenery: dark, hazed, nothing lit like a ledge) ----------
+// Dec 15 rebuild after real halls (a temple's hondo, a lord's goten): hongawara roofs (round tiles over flat, end discs along the
+// eave, a stacked-tile ridge with onigawara), rafter ends and bracket sets in the eave's shade, posts and head beams framing the
+// bays, shoji in fine kumiko with a few lit, rain shutters closed on others, plaster and lattice windows upstairs, a hip at the
+// left end turned toward the moon. All low in value and veiled: it should only reward a look.
 const HALL = { x0: 660, x1: 1580, base: 474, terr: 446, eave1: 312, wall2: 284, eave2: 236, ridge: 152 };
-function hallRoof(g, x0, x1, eave, top, lift, r) {
+const HALL_LIT = [1, 2, 5, 9, 10];
+function hallRoof(g, x0, x1, eave, top, lift, r, posts = []) {
   // A long roof seen from the front: its face from the eave up to the ridge, the eave turning up at the ends, tile rolls running down it.
   const ex = (u) => eave - lift * Math.pow(Math.abs(u * 2 - 1), 3);
   const pts = [];
-  for (let k = 0; k <= 24; k++) {
-    const u = k / 24;
+  for (let k = 0; k <= 32; k++) {
+    const u = k / 32;
     pts.push([mix(x0, x1, u), ex(u)]);
   }
   const inset = (x1 - x0) * 0.08;
-  path(g, [[x0 + inset, top], [x1 - inset, top], ...pts.slice().reverse()]);
-  g.fillStyle = vgrad(g, top, eave, [[0, '#1c2438'], [1, '#121827']]);
+  const face = [[x0 + inset, top], [x1 - inset, top], ...pts.slice().reverse()];
+  // The hip at the left end, turned toward the moon: a narrow face, lighter, its tiles running down at a slant.
+  const hip = [[x0 + inset, top], pts[0], [x0 - inset * 0.35, ex(0) + 4]];
+  path(g, hip);
+  g.fillStyle = vgrad(g, top, eave, [[0, '#28324a'], [1, '#1a2236']]);
   g.fill();
   g.save();
-  path(g, [[x0 + inset, top], [x1 - inset, top], ...pts.slice().reverse()]);
+  path(g, hip);
   g.clip();
-  // Tile rolls: soft lit columns, the moon catching each one's left side; quiet, never a hard grid.
-  for (let x = x0; x < x1; x += 7) {
+  for (let k = 1; k < 9; k++) {
+    const t = k / 9;
+    const [ax, ay] = [mix(x0 + inset, x0 - inset * 0.35, t), mix(top, ex(0) + 4, t)];
+    g.strokeStyle = 'rgba(160,176,214,.1)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(ax, ay);
+    g.lineTo(ax + inset * 0.6, ay - (ex(0) - top) * 0.05);
+    g.stroke();
+  }
+  g.restore();
+  path(g, face);
+  g.fillStyle = vgrad(g, top, eave, [[0, '#1e2740'], [0.55, '#161d30'], [1, '#121827']]);
+  g.fill();
+  g.save();
+  path(g, face);
+  g.clip();
+  // Round tiles (marugawara) over the flat: each roll a little cylinder, lit on the moon's side, the channel between in shade,
+  // each tile's lap a soft dark seam a hand's length down, the seams staggered roll to roll.
+  for (let x = x0, i = 0; x < x1; x += 6.5, i++) {
     const u = (x - x0) / (x1 - x0);
     const yb = ex(u);
-    const a = 0.08 + 0.05 * hash(x, 3);
+    const a = 0.07 + 0.04 * hash(x, 3);
+    g.fillStyle = 'rgba(0,0,0,.2)';
+    g.fillRect(x + 3.4, top, 2.4, yb - top);
     g.fillStyle = `rgba(150,166,204,${a.toFixed(3)})`;
-    g.fillRect(x, top, 2.2, yb - top);
-    g.fillStyle = 'rgba(0,0,0,.18)';
-    g.fillRect(x + 4, top, 1.4, yb - top);
+    g.fillRect(x, top, 1.3, yb - top);
+    g.fillStyle = `rgba(150,166,204,${(a * 0.45).toFixed(3)})`;
+    g.fillRect(x + 1.3, top, 1.2, yb - top);
+    g.fillStyle = 'rgba(0,0,0,.12)';
+    for (let y = top + (i % 2) * 4.5; y < yb - 2; y += 9) g.fillRect(x, y, 3.2, 0.7);
   }
-  // Moonlight across the roof as one soft sheet, brighter toward the moon.
-  g.fillStyle = vgrad(g, top, eave, [[0, 'rgba(160,176,214,.12)'], [1, 'rgba(160,176,214,0)']]);
-  g.fillRect(x0, top, x1 - x0, eave - top);
+  // Age: soft darker drifts where lichen and soot sit, a paler run where rain washes it.
+  for (let k = 0; k < Math.round((x1 - x0) / 120); k++) {
+    const cx = mix(x0, x1, r());
+    ell(g, r() < 0.6 ? 'rgba(6,8,14,.14)' : 'rgba(170,184,214,.05)', cx, mix(top, eave, 0.35 + r() * 0.5), 20 + r() * 40, 5 + r() * 6);
+  }
+  // Moonlight across the roof as one soft sheet, brighter toward the ridge; the lower slope where it curves flatter darker.
+  g.fillStyle = vgrad(g, top, eave, [[0, 'rgba(160,176,214,.12)'], [0.7, 'rgba(160,176,214,0)'], [1, 'rgba(4,6,12,.12)']]);
+  g.fillRect(x0 - inset, top, x1 - x0 + 2 * inset, eave - top);
   g.restore();
-  // The eave's thickness: a dark lacquer edge (no lit top: it isn't a floor), the tile ends a soft row in it.
-  g.strokeStyle = '#0a0d16';
-  g.lineWidth = 4;
+  // The eave: the end discs of the round tiles in a row (each with a faint boss), the flat tiles' scalloped lip between, the dark
+  // fascia under them, then in the eave's shade the rafter ends in a row and a bracket set over every post.
+  g.strokeStyle = '#090c14';
+  g.lineWidth = 3.4;
   g.beginPath();
-  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y + 1) : g.moveTo(x, y + 1)));
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y + 2.2) : g.moveTo(x, y + 2.2)));
   g.stroke();
-  g.strokeStyle = 'rgba(120,132,166,.22)';
-  g.lineWidth = 0.8;
+  for (let x = x0 + 1.5; x < x1 - 1; x += 6.5) {
+    const y = ex((x - x0) / (x1 - x0));
+    ell(g, '#1a2132', x + 1, y + 0.6, 1.9, 1.7);
+    ell(g, 'rgba(150,166,204,.16)', x + 0.4, y + 0.1, 1, 0.8);
+    ell(g, 'rgba(0,0,0,.35)', x + 1.4, y + 0.9, 0.6, 0.6);
+  }
+  g.strokeStyle = 'rgba(120,132,166,.16)';
+  g.lineWidth = 0.6;
   g.beginPath();
-  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y - 0.8) : g.moveTo(x, y - 0.8)));
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y - 1.6) : g.moveTo(x, y - 1.6)));
   g.stroke();
-  void r;
+  // Rafter ends (taruki): small square ends in a row under the fascia, catching a little of the water's light.
+  for (let x = x0 + 4; x < x1 - 3; x += 4.2) {
+    const y = ex((x - x0) / (x1 - x0)) + 4;
+    g.fillStyle = 'rgba(110,122,156,.14)';
+    g.fillRect(x, y, 1.8, 1.8);
+    g.fillStyle = 'rgba(0,0,0,.3)';
+    g.fillRect(x, y + 1.8, 1.8, 0.5);
+  }
+  // A bronze wind bell (futaku) hung from the corner that turns up at the left end, its clapper plate under it.
+  {
+    const [cx, cy] = pts[1];
+    g.strokeStyle = 'rgba(10,12,18,.8)';
+    g.lineWidth = 0.5;
+    g.beginPath();
+    g.moveTo(cx, cy + 3);
+    g.lineTo(cx, cy + 7);
+    g.stroke();
+    g.fillStyle = '#141824';
+    g.beginPath();
+    g.moveTo(cx - 1.4, cy + 7);
+    g.lineTo(cx + 1.4, cy + 7);
+    g.lineTo(cx + 2.4, cy + 12);
+    g.lineTo(cx - 2.4, cy + 12);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(176,150,92,.3)';
+    g.fillRect(cx - 1.9, cy + 8, 0.7, 3.6);
+    g.fillStyle = '#10141e';
+    g.fillRect(cx - 1.1, cy + 13, 2.2, 3.2);
+  }
+  // Bracket sets (tokyo): a bearing block on the post, arms out each side with blocks on their ends, a second tier wider.
+  for (const px of posts) {
+    const y = ex((px - x0) / (x1 - x0)) + 6.5;
+    const tier = (yy, w, h) => {
+      g.fillStyle = '#0b0e17';
+      g.fillRect(px - w / 2, yy, w, h);
+      for (const bx of [px - w / 2, px - 1.6, px + w / 2 - 3.2]) {
+        g.fillStyle = '#121725';
+        g.fillRect(bx, yy - 2, 3.2, 2.2);
+        g.fillStyle = 'rgba(150,166,204,.12)';
+        g.fillRect(bx, yy - 2, 3.2, 0.5);
+      }
+      g.fillStyle = 'rgba(150,166,204,.08)';
+      g.fillRect(px - w / 2, yy, 0.8, h);
+    };
+    tier(y + 2, 18, 2.2);
+    tier(y + 6.6, 11, 2.2);
+    g.fillStyle = '#0d111b';
+    g.fillRect(px - 2.5, y + 8.8, 5, 3);
+  }
 }
 function hall(g, r, bare) {
   const { x0, x1, base, terr, eave1, wall2, eave2, ridge } = HALL;
-  // The stone terrace out of the water: big dressed blocks, damp at the foot, steps down to a landing at its left end.
-  g.fillStyle = '#1a2032';
+  // The stone terrace out of the water: big dressed blocks, each its own grey with a soft lit top and a dark foot, damp at the water,
+  // steps down to a landing at its left end.
+  g.fillStyle = '#161c2c';
   g.fillRect(x0 - 10, terr, x1 - x0 + 20, base - terr + 2);
   for (let y = terr, row = 0; y < base; y += 9, row++) {
-    for (let x = x0 - 10 - (row % 2) * 13; x < x1 + 10; x += 22 + hash(x, y) * 8) {
-      g.fillStyle = `rgba(${150 + hash(x, y + 1) * 40},${160 + hash(x, y + 2) * 30},${190},${(0.05 + hash(x, y + 3) * 0.06).toFixed(3)})`;
-      g.fillRect(Math.max(x0 - 10, x) + 0.6, y + 0.6, 21, 8);
+    for (let x = x0 - 10 - (row % 2) * 13; x < x1 + 10; ) {
+      const w = 20 + hash(x, y) * 10;
+      const a = Math.max(x0 - 10, x);
+      g.fillStyle = `rgba(${130 + hash(x, y + 1) * 40},${142 + hash(x, y + 2) * 30},${176},${(0.06 + hash(x, y + 3) * 0.06).toFixed(3)})`;
+      g.fillRect(a + 0.6, y + 0.6, x + w - a - 1.2, 7.8);
+      g.fillStyle = 'rgba(170,184,214,.07)';
+      g.fillRect(a + 0.6, y + 0.6, x + w - a - 1.2, 0.8);
+      g.fillStyle = 'rgba(4,6,12,.25)';
+      g.fillRect(a + 0.6, y + 7.4, x + w - a - 1.2, 1);
+      x += w;
     }
   }
-  g.fillStyle = vgrad(g, base - 12, base + 2, [[0, 'rgba(10,16,24,0)'], [1, 'rgba(10,16,24,.7)']]);
-  g.fillRect(x0 - 10, base - 12, x1 - x0 + 20, 14);
+  g.fillStyle = vgrad(g, base - 14, base + 2, [[0, 'rgba(10,18,22,0)'], [1, 'rgba(10,18,22,.72)']]);
+  g.fillRect(x0 - 10, base - 14, x1 - x0 + 20, 16);
   for (let k = 0; k < 4; k++) {
-    g.fillStyle = k % 2 ? '#1d2436' : '#222a3e';
+    g.fillStyle = k % 2 ? '#1b2234' : '#20283c';
     g.fillRect(x0 - 40 + k * 8, terr + k * 7, 34, 7);
     g.fillStyle = 'rgba(160,176,214,.12)';
     g.fillRect(x0 - 40 + k * 8, terr + k * 7, 34, 0.9);
+    g.fillStyle = 'rgba(4,6,12,.3)';
+    g.fillRect(x0 - 40 + k * 8, terr + k * 7 + 6, 34, 1);
   }
-  // The veranda's posts, its low rail, the ground storey behind: posts, shoji (a few lit, most dim), a deep shade under the eave.
-  g.fillStyle = '#121725';
+  // The ground storey: deep in the veranda's shade, one bay between each pair of posts.
+  g.fillStyle = '#0f1420';
   g.fillRect(x0, eave1 + 4, x1 - x0, terr - eave1 - 4);
   const bay = 64;
+  const posts1 = [];
   for (let x = x0 + 8, i = 0; x < x1 - 8; x += bay, i++) {
-    const lit = [1, 2, 5, 9, 10].includes(i);
+    posts1.push(x + 1.5);
+    const lit = HALL_LIT.includes(i);
+    const shut = !lit && i % 3 === 0;
     const w = bay - 10;
     const top = eave1 + 26;
     const h = terr - top - 18;
-    g.fillStyle = lit ? '#6a5236' : '#1c2233';
-    g.fillRect(x + 5, top, w, h);
-    if (lit) {
-      g.fillStyle = vgrad(g, top, top + h, [[0, 'rgba(255,196,120,.55)'], [1, 'rgba(255,170,90,.25)']]);
+    if (shut) {
+      // Rain shutters (amado) closed: upright boards, each edge a faint line, a bar across.
+      g.fillStyle = '#151a28';
       g.fillRect(x + 5, top, w, h);
+      for (let bx = x + 5; bx < x + 5 + w; bx += 6.8) {
+        g.fillStyle = 'rgba(150,166,204,.06)';
+        g.fillRect(bx, top, 0.7, h);
+        g.fillStyle = 'rgba(0,0,0,.3)';
+        g.fillRect(bx + 6, top, 0.6, h);
+      }
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      g.fillRect(x + 5, top + h * 0.5, w, 1.4);
+    } else {
+      // Shoji: paper in a fine grid (kumiko), a heavier frame, a wainscot board at the foot; the lit ones warm, brighter low
+      // where the lamp stands, the grid printed dark on them.
+      g.fillStyle = lit ? '#5e4a32' : '#1a2030';
+      g.fillRect(x + 5, top, w, h);
+      if (lit) {
+        g.fillStyle = vgrad(g, top, top + h, [[0, 'rgba(255,190,116,.38)'], [0.7, 'rgba(255,176,96,.5)'], [1, 'rgba(255,160,80,.3)']]);
+        g.fillRect(x + 5, top, w, h);
+      }
+      const grid = lit ? 'rgba(40,24,10,.55)' : 'rgba(8,10,18,.35)';
+      g.fillStyle = grid;
+      for (const panel of [0, 1]) {
+        const px = x + 5 + (panel * w) / 2;
+        const pw = w / 2;
+        g.fillRect(px, top, 1.2, h);
+        for (let k = 1; k < 4; k++) g.fillRect(px + (k * pw) / 4, top, 0.5, h - 7);
+        for (let k = 1; k < 8; k++) g.fillRect(px, top + (k * (h - 7)) / 8, pw, 0.5);
+      }
+      g.fillStyle = lit ? 'rgba(46,30,14,.8)' : '#111622';
+      g.fillRect(x + 5, top + h - 7, w, 7);
+      if (lit) {
+        // Someone's shadow on the paper, now and then (a seated figure, soft).
+        if (i === 5) ell(g, 'rgba(60,34,14,.35)', x + 5 + w * 0.62, top + h - 14, 5, 8);
+        g.fillStyle = 'rgba(255,214,160,.18)';
+        g.fillRect(x + 5, top, w, 0.8);
+      }
     }
-    g.fillStyle = lit ? 'rgba(40,24,10,.55)' : 'rgba(8,10,18,.4)';
-    for (let k = 1; k < 4; k++) g.fillRect(x + 5 + (k * w) / 4, top, 0.8, h);
-    for (let k = 1; k < 5; k++) g.fillRect(x + 5, top + (k * h) / 5, w, 0.8);
-    g.fillStyle = '#0c0f19';
+    // The post: round, its moonlit side a soft line, its foot on a stone.
+    g.fillStyle = '#0b0e17';
     g.fillRect(x - 2, eave1 + 6, 7, terr - eave1 - 6);
     g.fillStyle = 'rgba(150,166,204,.12)';
-    g.fillRect(x - 2, eave1 + 6, 1.5, terr - eave1 - 6);
+    g.fillRect(x - 1.2, eave1 + 6, 1.2, terr - eave1 - 6);
+    g.fillStyle = 'rgba(150,166,204,.05)';
+    g.fillRect(x + 0.2, eave1 + 6, 1.6, terr - eave1 - 6);
+    g.fillStyle = '#171c2a';
+    g.fillRect(x - 3.5, terr - 18, 10, 2.5);
   }
+  // Head beam (nageshi) across the posts, and the transom over the shoji.
+  g.fillStyle = '#0c101a';
+  g.fillRect(x0, eave1 + 18, x1 - x0, 5);
+  g.fillStyle = 'rgba(150,166,204,.08)';
+  g.fillRect(x0, eave1 + 18, x1 - x0, 0.8);
   // The house's end: a heavy corner post, the wall going dark as it turns away from the moon.
   g.fillStyle = vgrad(g, eave1, terr, [[0, '#0a0d16'], [1, '#0d111b']]);
   g.fillRect(x0 - 4, eave1 + 2, 9, terr - eave1 - 2);
   g.fillStyle = 'rgba(150,166,204,.14)';
   g.fillRect(x0 - 4, eave1 + 2, 1.2, terr - eave1 - 2);
+  // The veranda (engawa): its board edge catching a little light, a low rail with small posts.
+  g.fillStyle = '#121725';
+  g.fillRect(x0 - 6, terr - 3, x1 - x0 + 12, 3);
+  g.fillStyle = 'rgba(150,166,204,.1)';
+  g.fillRect(x0 - 6, terr - 3, x1 - x0 + 12, 0.7);
   g.fillStyle = '#0d111c';
   g.fillRect(x0, terr - 16, x1 - x0, 2.5);
-  for (let x = x0 + 4; x < x1; x += 16) g.fillRect(x, terr - 16, 1.6, 16);
+  g.fillRect(x0, terr - 9, x1 - x0, 1.4);
+  for (let x = x0 + 4; x < x1; x += 16) {
+    g.fillRect(x, terr - 16, 1.8, 13);
+    g.fillStyle = 'rgba(150,166,204,.07)';
+    g.fillRect(x, terr - 16, 0.6, 13);
+    g.fillStyle = '#0d111c';
+  }
+  g.fillStyle = 'rgba(150,166,204,.08)';
+  g.fillRect(x0, terr - 16, x1 - x0, 0.6);
   g.fillStyle = vgrad(g, eave1, eave1 + 30, [[0, 'rgba(4,6,12,.75)'], [1, 'rgba(4,6,12,0)']]);
   g.fillRect(x0, eave1, x1 - x0, 30);
-  // The upper storey, set back, a row of high windows, then the great roof.
+  // The upper storey, set back: posts, plaster panels gone blue in the night, lattice windows (renji), one lit in four.
+  const u0 = x0 + 70;
+  const u1 = x1 - 70;
   g.fillStyle = '#111624';
-  g.fillRect(x0 + 70, eave2 + 2, x1 - x0 - 140, wall2 - eave2 + 2);
+  g.fillRect(u0, eave2 + 2, u1 - u0, wall2 - eave2 + 2);
+  const posts2 = [];
   for (let x = x0 + 96, i = 0; x < x1 - 96; x += 46, i++) {
     const lit = i % 4 === 2;
-    g.fillStyle = lit ? 'rgba(220,160,90,.5)' : '#1a2032';
+    // The plaster panel round the window.
+    g.fillStyle = 'rgba(120,134,170,.12)';
+    g.fillRect(x - 6, eave2 + 8, 42, wall2 - eave2 - 10);
+    g.fillStyle = 'rgba(4,6,12,.3)';
+    g.fillRect(x - 6, wall2 - 8, 42, 6);
+    g.fillStyle = lit ? 'rgba(220,160,90,.5)' : '#171d2e';
     g.fillRect(x, eave2 + 16, 30, 22);
-    g.fillStyle = 'rgba(8,10,18,.5)';
-    g.fillRect(x + 14.6, eave2 + 16, 0.8, 22);
+    g.fillStyle = lit ? 'rgba(40,24,10,.6)' : 'rgba(6,8,14,.7)';
+    for (let bx = x + 2; bx < x + 30; bx += 3.6) g.fillRect(bx, eave2 + 16, 1.2, 22);
+    g.fillStyle = 'rgba(8,10,18,.8)';
+    g.fillRect(x - 1, eave2 + 15, 32, 1.4);
+    g.fillRect(x - 1, eave2 + 37.6, 32, 1.6);
+    g.fillStyle = 'rgba(150,166,204,.1)';
+    g.fillRect(x - 1, eave2 + 39.2, 32, 0.6);
+    // A post between the panels.
+    g.fillStyle = '#0b0e17';
+    g.fillRect(x - 10, eave2 + 6, 4, wall2 - eave2 - 4);
+    g.fillStyle = 'rgba(150,166,204,.1)';
+    g.fillRect(x - 10, eave2 + 6, 0.9, wall2 - eave2 - 4);
+    posts2.push(x - 8);
   }
+  g.fillStyle = '#0c101a';
+  g.fillRect(u0, eave2 + 6, u1 - u0, 3);
   g.fillStyle = vgrad(g, eave2, eave2 + 22, [[0, 'rgba(4,6,12,.7)'], [1, 'rgba(4,6,12,0)']]);
-  g.fillRect(x0 + 70, eave2, x1 - x0 - 140, 22);
-  hallRoof(g, x0 - 46, x1 + 46, eave1, wall2 + 4, 16, r);
-  hallRoof(g, x0 + 20, x1 - 20, eave2, ridge, 20, r);
-  // The ridge: a heavy dark beam with a pale mortar line, an end tile at each end with a small gold disc.
+  g.fillRect(u0, eave2, u1 - u0, 22);
+  hallRoof(g, x0 - 46, x1 + 46, eave1, wall2 + 4, 16, r, posts1.filter((_, k) => k % 2 === 0));
+  hallRoof(g, x0 + 20, x1 - 20, eave2, ridge, 20, r, posts2.filter((_, k) => k % 2 === 0));
+  // The ridge: stacked noshi tiles (thin dark courses, each with a pale lip), a round cap over them, onigawara at its ends.
+  const rx0 = x0 + 90;
+  const rw = x1 - x0 - 180;
+  for (let k = 0; k < 4; k++) {
+    const y = ridge - 2 - k * 2.4;
+    g.fillStyle = k % 2 ? '#0c0f19' : '#0e121d';
+    g.fillRect(rx0 + k * 1.5, y, rw - k * 3, 2.4);
+    g.fillStyle = 'rgba(160,172,204,.1)';
+    g.fillRect(rx0 + k * 1.5, y, rw - k * 3, 0.5);
+  }
   g.fillStyle = '#0b0e17';
-  g.fillRect(x0 + 90, ridge - 7, x1 - x0 - 180, 9);
-  g.fillStyle = 'rgba(190,196,214,.18)';
-  g.fillRect(x0 + 90, ridge - 3, x1 - x0 - 180, 1.2);
+  g.fillRect(rx0 + 6, ridge - 13, rw - 12, 3.5);
+  g.fillStyle = 'rgba(190,196,214,.16)';
+  g.fillRect(rx0 + 6, ridge - 13, rw - 12, 0.9);
   for (const ex of [x0 + 84, x1 - 96]) {
     g.fillStyle = '#0c0f19';
     g.beginPath();
     g.moveTo(ex, ridge + 2);
-    g.lineTo(ex + 2, ridge - 20);
-    g.quadraticCurveTo(ex + 6, ridge - 27, ex + 10, ridge - 20);
-    g.lineTo(ex + 12, ridge + 2);
+    g.lineTo(ex + 1, ridge - 18);
+    g.quadraticCurveTo(ex + 2, ridge - 28, ex + 8, ridge - 26);
+    g.quadraticCurveTo(ex + 14, ridge - 24, ex + 12, ridge - 18);
+    g.lineTo(ex + 14, ridge + 2);
     g.closePath();
     g.fill();
-    ell(g, 'rgba(201,162,74,.6)', ex + 6, ridge - 10, 2.4, 2.4);
+    g.fillStyle = 'rgba(160,172,204,.12)';
+    g.fillRect(ex + 1, ridge - 18, 0.8, 19);
+    ell(g, 'rgba(201,162,74,.45)', ex + 7, ridge - 10, 2.4, 2.4);
+    ell(g, 'rgba(10,8,4,.6)', ex + 7, ridge - 10, 1, 1);
   }
   // The crane's shadow on the house: the moon is behind your left shoulder, so it falls right and a little down on the wall.
   if (!bare) {
@@ -1069,254 +1337,533 @@ function wetStone(g, x, w, h, z = -DZ) {
   });
 }
 
-// ---------- Kalpe's bridge: granite piers, lacquer ribs, the deck, the rail at its back, the gate on it ----------
+// ---------- Kalpe's bridge: granite piers with cutwaters, laminated lacquer arch ribs, the deck, the rail at its back, the gate ----------
+// Dec 15 rebuild after real arched timber bridges (Kintai-kyo, the drum bridges of shrine gardens): dressed granite piers with a
+// cutwater to the front and a capstone course; stacked cantilever beams (hanegi) out of each pier under the deck's ends; two
+// laminated ribs bound with iron bands, tied together across, spandrel posts up to the deck; a koran rail with giboshi on its posts.
 const PIERS = DECK ? [[DECK.x + 8, DECK.x + 52], [DECK.x + DECK.w - 52, DECK.x + DECK.w - 8]] : [];
 const PIER_Z = 13;
-// One face of a pier in the world's numbers: big granite blocks in courses on one grid (so a side and its front share every joint),
-// each its own tone, a faint lit top edge, a damp band at the water with a wandering top.
-function ashlar(g, x0, x1, y0, y1, seed, dark = 0) {
-  const r = seeded(seed);
-  g.fillStyle = rgb(STONE[2], -dark);
-  g.fillRect(x0, y0, x1 - x0, y1 - y0);
-  for (let y = y0, row = 0; y < y1; row++) {
-    const h = 11 + (row % 3) * 2;
-    for (let x = x0 - (row % 2) * 11; x < x1; ) {
-      const bw = 16 + r() * 12;
-      const a = Math.max(x0, x);
-      const b = Math.min(x1, x + bw);
-      if (b - a > 1) {
-        g.fillStyle = rgb(STONE[1], (r() - 0.5) * 16 - dark);
-        g.fillRect(a + 0.5, y + 0.5, b - a - 1, Math.min(h, y1 - y) - 1);
-        g.fillStyle = `rgba(220,226,240,${(0.1 + r() * 0.08).toFixed(3)})`;
-        g.fillRect(a + 0.5, y + 0.5, b - a - 1, 0.8);
-        g.fillStyle = 'rgba(10,12,18,.25)';
-        g.fillRect(a + 0.5, y + Math.min(h, y1 - y) - 1.6, b - a - 1, 1.1);
-      }
-      x += bw;
-    }
+const CAP_Y = DECK ? DECK.y + 9 : 0;
+const BODY_Y = CAP_Y + 8;
+const PROW = 9;
+// Granite in moonlight, and black lacquer over keyaki: worn to the wood on its arrises, a dull sheen on its faces.
+const GRANITE = { lit: [134, 134, 136], body: [82, 84, 90], shade: [40, 42, 50], dark: [16, 17, 22] };
+const LACQUER = { lit: [108, 82, 62], body: [56, 41, 31], shade: [24, 18, 13], dark: [26, 18, 12], end: [132, 98, 66] };
+const LACQUER_BACK = { lit: [60, 48, 40], body: [30, 23, 19], shade: [14, 11, 9], dark: [16, 11, 8], end: [70, 54, 40] };
+// Courses by height (world numbers from the cap down), one list for every face of a pier so its joints meet round the corners.
+const COURSES = (() => {
+  const out = [];
+  for (let y = BODY_Y, k = 0; y < WATER + 14; k++) {
+    const h = [12, 14, 11, 13][k % 4];
+    out.push([y, Math.min(h, WATER + 14 - y)]);
     y += h;
   }
-  const wl = wander(seed + 7, 2.2, 7);
-  path(g, [...Array.from({ length: Math.ceil((x1 - x0) / 3) + 1 }, (_, i) => [x0 + i * 3, y1 - 11 + wl(x0 + i * 3)]), [x1, y1], [x0, y1]]);
-  g.fillStyle = 'rgba(14,22,22,.55)';
-  g.fill();
-}
-function pier(g, [x0, x1], i) {
-  const top = DECK.y + 9;
-  const out = [[x0, top], [x1, top], [x1 + 3, WATER], [x0 - 3, WATER]];
-  // The side facing the middle: the same courses carried round, in shade.
-  for (const f of sides(VX, out, PIER_Z)) {
-    if (Math.abs(f.n[0]) < 0.5) continue;
-    g.save();
-    path(g, f.q);
-    g.clip();
-    // The front's stone carried round, in shade; each course a joint from the front edge straight back to the back edge, at the
-    // front's own course heights (same rows as ashlar's), so the courses meet at the corner.
-    const [q0, q1, q2, q3] = f.q;
-    const [tp, bt, bkT, bkB] = q0[1] < q1[1] ? [q0, q1, q3, q2] : [q1, q0, q2, q3];
-    path(g, f.q);
-    g.fillStyle = vgrad(g, tp[1], bt[1], [[0, rgb(STONE[1], -20)], [1, rgb(STONE[2], -26)]]);
-    g.fill();
-    const H = WATER - top;
-    const along = (u) => [mix(tp[0], bt[0], u), mix(tp[1], bt[1], u), mix(bkT[0], bkB[0], u), mix(bkT[1], bkB[1], u)];
-    for (let y = 0, row = 0; y < H - 2; row++) {
-      y += 11 + (row % 3) * 2;
-      const [fx, fy, kx, ky] = along(Math.min(1, y / H));
-      g.strokeStyle = 'rgba(8,10,16,.4)';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(fx, fy - 1);
-      g.lineTo(kx, ky - 1);
-      g.stroke();
-      g.strokeStyle = 'rgba(200,208,226,.06)';
-      g.beginPath();
-      g.moveTo(fx, fy);
-      g.lineTo(kx, ky);
-      g.stroke();
-      // One upright joint half way back on every other course.
-      if (row % 2) {
-        const [fx0, fy0, kx0, ky0] = along(Math.max(0, (y - 11 - (row % 3) * 2) / H));
-        g.strokeStyle = 'rgba(8,10,16,.35)';
-        g.beginPath();
-        g.moveTo(mix(fx0, kx0, 0.5), mix(fy0, ky0, 0.5));
-        g.lineTo(mix(fx, kx, 0.5), mix(fy, ky, 0.5) - 1);
-        g.stroke();
+  return out;
+})();
+// One face of dressed granite on the screen quad q (u along, v down: v=0 at world y0, v=1 at world y1), W world units wide.
+// Blocks in courses, each its own grey, pillowed (lit chamfer on top and toward the moon, a dark foot), a few spalled corners and
+// lichen patches, rain streaks down from the joints, the damp band and the tide line at the water.
+function stoneFace(g, q, W, y0, y1, f, seed, o = {}) {
+  const M = faceMap(q);
+  const r = seeded(seed);
+  const H = y1 - y0;
+  const vy = (y) => (y - y0) / H;
+  fillPts(g, q, rgb(tone(GRANITE, f), -26));
+  g.save();
+  path(g, q);
+  g.clip();
+  const jw = 0.7;
+  COURSES.forEach(([cy, ch], row) => {
+    if (cy + ch < y0 || cy > y1) return;
+    const rr = seeded(seed * 7 + row * 131 + (o.course ?? 0));
+    let u = -(o.shift ?? 0) - rr() * 14 - (row % 2) * 9;
+    while (u < W) {
+      const bw = 15 + rr() * 14 + (row % 4 === 0 ? 6 : 0);
+      const a = Math.max(0, u) / W;
+      const b = Math.min(W, u + bw) / W;
+      u += bw;
+      if (b - a < 0.6 / W) continue;
+      const t = (rr() - 0.5) * 18;
+      const va = vy(cy) + jw / H;
+      const vb = vy(cy + ch) - jw / H;
+      const du = jw / W;
+      const body = tone(GRANITE, f);
+      polyUV(g, M, [[a + du, va], [b - du, va], [b - du, vb], [a + du, vb]], rgb(body, t));
+      // Pillow: the block's face bellies out, so its top and the moon's side catch light, its foot and far side go dark.
+      const ch1 = 1.3 / H;
+      polyUV(g, M, [[a + du, va], [b - du, va], [b - du - 1.2 / W, va + ch1], [a + du + 1.2 / W, va + ch1]], rgb(GRANITE.lit, 10 + t, 0.22 + f * 0.3));
+      if (o.litLeft !== false) polyUV(g, M, [[a + du, va], [a + du + 1.3 / W, va + ch1], [a + du + 1.3 / W, vb - ch1], [a + du, vb]], rgb(GRANITE.lit, t, 0.1 + f * 0.18));
+      polyUV(g, M, [[a + du, vb - 1.6 / H], [b - du, vb - 1.6 / H], [b - du, vb], [a + du, vb]], 'rgba(10,12,18,.32)');
+      polyUV(g, M, [[b - du - 1.1 / W, va], [b - du, va], [b - du, vb], [b - du - 1.1 / W, vb]], 'rgba(10,12,18,.2)');
+      // A soft tonal patch on most blocks (the grain of the stone, big and quiet, never speckle).
+      if (rr() < 0.7) polyUV(g, M, ovalUV(mix(a, b, 0.25 + rr() * 0.5), mix(va, vb, 0.3 + rr() * 0.4), (b - a) * (0.18 + rr() * 0.2), (vb - va) * 0.3), rr() < 0.5 ? 'rgba(230,232,240,.06)' : 'rgba(14,16,24,.1)');
+      // A spalled corner now and then: a chip out of the arris, its broken face in shade.
+      if (rr() < 0.16) {
+        const right = rr() < 0.5;
+        const cu = right ? b - du : a + du;
+        const s = right ? -1 : 1;
+        polyUV(g, M, [[cu, va], [cu + s * (3 + rr() * 3) / W, va], [cu, va + (3 + rr() * 2) / H]], 'rgba(12,14,20,.55)');
+        polyUV(g, M, [[cu + s * 0.6 / W, va + 0.5 / H], [cu + s * 2.4 / W, va + 0.5 / H], [cu + s * 0.6 / W, va + 2 / H]], rgb(GRANITE.lit, 0, 0.18));
+      }
+      // Lichen: pale grey-green rosettes on the lit, dry upper courses.
+      if (cy < WATER - 30 && rr() < 0.18) {
+        const lu = mix(a, b, rr());
+        const lv = mix(va, vb, rr());
+        polyUV(g, M, ovalUV(lu, lv, (2 + rr() * 3) / W, (1.5 + rr() * 2) / H), 'rgba(150,164,140,.2)');
+        polyUV(g, M, ovalUV(lu + 0.6 / W, lv + 0.3 / H, 1.1 / W, 0.8 / H), 'rgba(176,186,160,.22)');
       }
     }
-    // Damp at the foot, as on the front.
-    const [lx, ly, lkx, lky] = along(1 - 11 / H);
-    path(g, [[lx, ly], [lkx, lky], bkB, bt]);
-    g.fillStyle = 'rgba(14,22,22,.55)';
-    g.fill();
+  });
+  // Rain streaks: soft dark runs down from a few joints, longest under the cap.
+  for (let k = 0; k < Math.round(W / 9); k++) {
+    const su = r();
+    const sv = vy(BODY_Y) + r() * 0.1;
+    const len = 0.15 + r() * 0.35;
+    polyUV(g, M, [[su - 0.6 / W, sv], [su + (1 + r() * 2) / W, sv], [su + 0.4 / W, sv + len], [su - 0.2 / W, sv + len * 0.9]], `rgba(12,14,20,${(0.07 + r() * 0.07).toFixed(3)})`);
+  }
+  // The damp: dark and faintly green to a wandering line, the tide mark a pale band over it.
+  const wl = wander(seed + 7, 2.2, 7);
+  const top = [];
+  for (let s = 0; s <= 1.0001; s += 0.04) top.push([s, vy(WATER - 12 + wl(s * W + seed))]);
+  polyUV(g, M, [...top, [1, 1.2], [0, 1.2]], 'rgba(12,22,20,.55)');
+  lineUV(g, M, top.map(([u, v]) => [u, v - 1.2 / H]), 'rgba(196,204,206,.12)', 1.1);
+  polyUV(g, M, [...top.map(([u, v]) => [u, v + 3 / H]), [1, 1.2], [0, 1.2]], 'rgba(30,46,38,.25)');
+  g.restore();
+}
+// The capstone course: long slabs out past the pier on every side, a chamfered lit edge, butterfly cramps across their joints,
+// the shadow it throws on the stone under it.
+function capCourse(g, [x0, x1], i) {
+  const zf = -PIER_Z - 3;
+  const inner = i === 0 ? x1 + 3 : x0 - 3;
+  const sq = [P(inner, CAP_Y, zf), P(inner, CAP_Y, PIER_Z + 3), P(inner, CAP_Y + 8, PIER_Z + 3), P(inner, CAP_Y + 8, zf)];
+  fillPts(g, sq, rgb(tone(GRANITE, litOf([i === 0 ? 1 : -1, 0, 0]) * 0.8), -12));
+  // Its shadow on the pier's face and the cutwater's cap below it.
+  const sh = [P(x0 - 3, CAP_Y + 8, zf + 3), P(x1 + 3, CAP_Y + 8, zf + 3), P(x1 + 3, CAP_Y + 13, zf + 3), P(x0 - 3, CAP_Y + 13, zf + 3)];
+  g.fillStyle = vgrad(g, sh[0][1], sh[2][1], [[0, 'rgba(6,8,14,.55)'], [1, 'rgba(6,8,14,0)']]);
+  path(g, sh);
+  g.fill();
+  const q = [P(x0 - 3, CAP_Y, zf), P(x1 + 3, CAP_Y, zf), P(x1 + 3, CAP_Y + 8, zf), P(x0 - 3, CAP_Y + 8, zf)];
+  const f = litOf([0, 0, -1]) * 0.85;
+  const W = x1 - x0 + 6;
+  const r = seeded(6201 + i);
+  const M = faceMap(q);
+  fillPts(g, q, rgb(tone(GRANITE, f), -16));
+  // Three slabs, each its own grey; the chamfer along the top catching the moon; the arris below in shade.
+  let u = 0;
+  for (let k = 0; k < 3; k++) {
+    const w = k < 2 ? (0.28 + r() * 0.12) : 1 - u;
+    const a = u;
+    const b = Math.min(1, u + w);
+    polyUV(g, M, [[a + 0.5 / W, 0.04], [b - 0.5 / W, 0.04], [b - 0.5 / W, 0.96], [a + 0.5 / W, 0.96]], rgb(tone(GRANITE, f), -14 + (r() - 0.5) * 14));
+    polyUV(g, M, ovalUV(mix(a, b, 0.3 + r() * 0.4), 0.55, (b - a) * 0.3, 0.3), r() < 0.5 ? 'rgba(220,222,230,.05)' : 'rgba(10,12,18,.12)');
+    if (k) {
+      // A butterfly cramp let in across the joint, flush, dark iron, a rust stain under it.
+      const c = a;
+      polyUV(g, M, [[c - 3 / W, 0.3], [c, 0.42], [c + 3 / W, 0.3], [c + 3 / W, 0.62], [c, 0.5], [c - 3 / W, 0.62]], 'rgba(22,22,26,.85)');
+      polyUV(g, M, [[c - 1.5 / W, 0.62], [c + 1 / W, 0.62], [c + 0.6 / W, 1], [c - 1.2 / W, 1]], RUST + '.16)');
+    }
+    u = b;
+  }
+  polyUV(g, M, [[0, 0], [1, 0], [1, 0.14], [0, 0.14]], rgb(GRANITE.lit, 6, 0.42));
+  polyUV(g, M, [[0, 0.84], [1, 0.84], [1, 1], [0, 1]], 'rgba(8,10,16,.4)');
+  lineUV(g, M, [[0, 0.14], [1, 0.14]], 'rgba(8,10,16,.25)', 0.4);
+}
+function pier(g, [x0, x1], i) {
+  const xc = (x0 + x1) / 2;
+  const zf = -PIER_Z;
+  const foot = WATER + 14;
+  // The side toward the middle (the batter: 3 out at the water).
+  const inner = i === 0 ? 1 : -1;
+  const xi = i === 0 ? x1 : x0;
+  const sq = [P(xi, BODY_Y, zf), P(xi, BODY_Y, PIER_Z), P(xi + inner * 3, foot, PIER_Z), P(xi + inner * 3, foot, zf)];
+  stoneFace(g, sq, 2 * PIER_Z, BODY_Y, foot, litOf([inner, 0, 0]) * 0.8, 6111 + i, { shift: PIER_Z * 2 + 7, litLeft: false });
+  // The front: a cutwater to the front, its two faces meeting on a sharp arris, a pyramid cap on it under the slab.
+  const ct = BODY_Y + 5;
+  const tip = [xc, zf - PROW];
+  const L = [[x0, zf], tip];
+  const R = [tip, [x1, zf]];
+  // The flat face above the cutwater's cap.
+  const fq = [P(x0, BODY_Y, zf), P(x1, BODY_Y, zf), P(x1, ct, zf), P(x0, ct, zf)];
+  stoneFace(g, fq, x1 - x0, BODY_Y, ct, litOf([0, 0, -1]), 6121 + i);
+  const wL = Math.hypot(xc - x0, PROW);
+  const nL = [-PROW / wL, 0, -(xc - x0) / wL];
+  const nR = [PROW / wL, 0, -(xc - x0) / wL];
+  for (const [[a, b], n, k] of [[L, nL, 0], [R, nR, 1]]) {
+    const ax = a[0] + (a[0] < xc ? -3 : a[0] > xc ? 3 : 0);
+    const bx = b[0] + (b[0] < xc ? -3 : b[0] > xc ? 3 : 0);
+    const q = [P(a[0], ct, a[1]), P(b[0], ct, b[1]), P(bx, foot, b[1]), P(ax, foot, a[1])];
+    stoneFace(g, q, wL, ct, foot, litOf(n), 6131 + i * 7 + k, { shift: k * wL, course: k * 3 });
+  }
+  // The arris of the cutwater: a lit line where the moon's face turns.
+  g.strokeStyle = 'rgba(214,222,236,.3)';
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.moveTo(...P(xc, ct + 2, zf - PROW));
+  g.lineTo(...P(xc, WATER - 6, zf - PROW));
+  g.stroke();
+  // Its cap: two sloped faces up to the pier's face.
+  const apex = [xc, BODY_Y - 0.5, zf];
+  const ltop = [x0 - 1, ct, zf + 0.5];
+  const rtop = [x1 + 1, ct, zf + 0.5];
+  const tp = [xc, ct + 0.5, zf - PROW - 1];
+  const cL = [P3(ltop), P3(apex), P3(tp)];
+  const cR = [P3(apex), P3(rtop), P3(tp)];
+  fillPts(g, cL, rgb(tone(GRANITE, litOf([-0.45, -0.75, -0.48]) * 0.85), -4));
+  fillPts(g, cR, rgb(tone(GRANITE, litOf([0.45, -0.75, -0.48]) * 0.85), -10));
+  // Weathered darker toward its foot, where spray reaches.
+  for (const tri of [cL, cR]) {
+    g.save();
+    path(g, tri);
+    g.clip();
+    g.fillStyle = vgrad(g, tri[1][1], tri[2][1] + 2, [[0, 'rgba(8,10,16,0)'], [1, 'rgba(8,10,16,.3)']]);
+    g.fillRect(...P(x0 - 4, BODY_Y - 2, zf - PROW - 2), x1 - x0 + 10, 14);
     g.restore();
   }
-  onPlane(g, VX, -PIER_Z, () => {
-    g.save();
-    path(g, out);
-    g.clip();
-    ashlar(g, x0 - 4, x1 + 4, top, WATER, 6101 + i);
-    // The moon on the pier's left edge; its shade toward the arch.
-    g.fillStyle = vgrad(g, top, WATER, [[0, 'rgba(6,8,16,.42)'], [1, 'rgba(6,8,16,.1)']]);
-    g.fillRect(x0 - 4, top, x1 - x0 + 8, 14);
-    g.restore();
-    g.fillStyle = 'rgba(210,218,236,.22)';
-    g.fillRect(x0 - 0.5, top + 10, 1, WATER - top - 20);
+  g.strokeStyle = 'rgba(230,234,244,.32)';
+  g.lineWidth = 0.7;
+  g.beginPath();
+  g.moveTo(...P3(apex));
+  g.lineTo(...P3(tp));
+  g.stroke();
+  g.strokeStyle = 'rgba(8,10,16,.5)';
+  g.beginPath();
+  g.moveTo(...P3(ltop));
+  g.lineTo(...P3(tp));
+  g.lineTo(...P3(rtop));
+  g.stroke();
+  capCourse(g, [x0, x1], i);
+  // A stone corbel out of the inner side at the water, where the ribs spring.
+  const cx0 = i === 0 ? x1 + 3 : x0 - 13;
+  box(g, [cx0, 488, 0], [cx0 + 10, 488, 0], [0, 1, 0], 6, [0, 0, 1], PIER_Z + 0.5, { lit: GRANITE.lit, body: GRANITE.body, shade: GRANITE.shade, dark: GRANITE.dark, end: [130, 134, 144] }, 6141 + i, { noEnds: [0, 1], lift: -0.22 });
+}
+// The ribs: their centre line, from corbel to corbel, rising 50 at the crown.
+const RIB_A = PIERS.length ? PIERS[0][1] + 4 : 0;
+const RIB_B = PIERS.length ? PIERS[1][0] - 4 : 0;
+const ribY = (x) => 482 - Math.sin(clamp01((x - RIB_A) / (RIB_B - RIB_A)) * Math.PI) * 46;
+const RIB_W = 12;
+const RIB_T = 7;
+const ribN = (x) => {
+  const dy = ribY(x + 0.5) - ribY(x - 0.5);
+  const l = Math.hypot(1, dy);
+  return [dy / l, -1 / l];
+};
+const ribAt = (x, v) => {
+  const [nx, ny] = ribN(x);
+  return [x + nx * (0.5 - v) * RIB_W, ribY(x) + ny * (0.5 - v) * RIB_W];
+};
+// One laminated rib at depth z: three layers glued and pegged, their scarf joints staggered, iron bands with bolts round it,
+// the lacquer's sheen along its back, worn to the wood on the arris, gilt shoes where it beds on the corbels.
+function rib(g, z, pal, seed, lift = 0) {
+  const zf = z - RIB_T / 2;
+  const zb = z + RIB_T / 2;
+  const N = Math.ceil((RIB_B - RIB_A) / 3);
+  const xs = Array.from({ length: N + 1 }, (_, k) => mix(RIB_A, RIB_B, k / N));
+  // Its back (the extrados), seen from above, lit where it faces the moon.
+  for (let k = 0; k < N; k++) {
+    const [a, b] = [xs[k], xs[k + 1]];
+    const [ax, ay] = ribAt(a, 0);
+    const [bx, by] = ribAt(b, 0);
+    const n = ribN((a + b) / 2);
+    const f = litOf([n[0], n[1], 0]) + lift;
+    fillPts(g, [P(ax - 0.2, ay, zf), P(bx + 0.2, by, zf), P(bx + 0.2, by, zb), P(ax - 0.2, ay, zb)], rgb(tone(pal, f)));
+  }
+  // A sheen down the middle of the back, and the worn arris at its front edge.
+  const line = (v, zz) => xs.map((x) => P(...ribAt(x, v), zz));
+  const stroke = (pts, c, w) => {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.stroke();
+  };
+  const wv = wander(seed + 3, 1, 24);
+  for (let k = 0; k < N; k++) {
+    const s = wv(xs[k]);
+    const x = xs[k];
+    const n = ribN(x);
+    const f = litOf([n[0], n[1], 0]);
+    const [ax, ay] = ribAt(x, 0);
+    const [bx, by] = ribAt(xs[k + 1], 0);
+    stroke([P(ax, ay, z - 0.6), P(bx, by, z - 0.6)], `rgba(210,206,196,${(Math.max(0, 0.06 + 0.12 * f + 0.06 * s) * (1 + lift)).toFixed(3)})`, 1.2);
+    stroke([P(ax, ay, zf + 0.3), P(bx, by, zf + 0.3)], rgb(pal.end, 10, Math.max(0, 0.22 + 0.2 * s) * (1 + lift * 2)), 0.7);
+  }
+  // The front face.
+  const front = [...line(0, zf), ...line(1, zf).reverse()];
+  const ff = litOf([0, 0, -1]) + lift;
+  path(g, front);
+  g.fillStyle = rgb(tone(pal, ff));
+  g.fill();
+  g.save();
+  path(g, front);
+  g.clip();
+  const r = seeded(seed);
+  // Weathering: the lacquer gone dull in long patches, darker runs where water sits on the lower curve.
+  for (let k = 0; k < 9; k++) {
+    const x = mix(RIB_A, RIB_B, r());
+    const [px, py] = P(...ribAt(x, 0.5), zf);
+    ell(g, r() < 0.5 ? 'rgba(170,150,130,.07)' : 'rgba(6,4,2,.16)', px, py, 10 + r() * 22, 3.2, Math.atan2(-ribN(x)[0], -ribN(x)[1]) * -1);
+  }
+  // The three layers: two glue lines along it, and each layer's scarf joints, staggered so none line up.
+  for (const v of [1 / 3, 2 / 3]) stroke(line(v, zf), 'rgba(4,3,2,.7)', 0.5);
+  for (let layer = 0; layer < 3; layer++) {
+    const v0 = layer / 3;
+    const v1 = (layer + 1) / 3;
+    for (let x = RIB_A + 30 + layer * 26 + r() * 10; x < RIB_B - 22; x += 72 + r() * 16) {
+      const [a0, a1] = ribAt(x - 3, v0 + 0.02);
+      const [b0, b1] = ribAt(x + 3, v1 - 0.02);
+      stroke([P(a0, a1, zf), P(b0, b1, zf)], 'rgba(4,3,2,.8)', 0.55);
+      const [c0, c1] = ribAt(x + 0.8, v0 + 0.06);
+      ell(g, rgb(pal.end, -30), ...P(c0, c1, zf), 0.7, 0.7);
+    }
+  }
+  // Grain: long faint runs following the curve.
+  for (let k = 0; k < 7; k++) {
+    const v = (k + 0.5) / 7 + (r() - 0.5) * 0.06;
+    let x = RIB_A + r() * 30;
+    while (x < RIB_B - 6) {
+      const x1 = Math.min(RIB_B - 4, x + 30 + r() * 60);
+      const pts = [];
+      for (let xx = x; xx <= x1; xx += 3) pts.push(P(...ribAt(xx, v + Math.sin(xx / 13 + k) * 0.03), zf));
+      stroke(pts, r() < 0.6 ? 'rgba(0,0,0,.22)' : rgb(pal.end, -20, 0.14), 0.35);
+      x = x1 + 10 + r() * 30;
+    }
+  }
+  // The lit arris along the top of the face, the dark one along its foot.
+  stroke(line(0.03, zf), rgb(pal.lit, 30, 0.42 * (1 + lift)), 0.6);
+  stroke(line(0.97, zf), 'rgba(0,0,0,.5)', 0.8);
+  g.restore();
+  // Iron bands round it at the joints of the spandrel posts: across the face and over its back, bolted through.
+  for (const x of RIB_BANDS) {
+    const n = ribN(x);
+    const [t0x, t0y] = ribAt(x - 1.5, 0);
+    const [t1x, t1y] = ribAt(x + 1.5, 0);
+    const [b0x, b0y] = ribAt(x - 1.5, 1);
+    const [b1x, b1y] = ribAt(x + 1.5, 1);
+    const fi = litOf([n[0], n[1], 0]) + lift;
+    fillPts(g, [P(t0x, t0y, zf - 0.3), P(t1x, t1y, zf - 0.3), P(t1x, t1y, zb), P(t0x, t0y, zb)], `rgb(${Math.round(34 + fi * 40)},${Math.round(35 + fi * 40)},${Math.round(40 + fi * 44)})`);
+    fillPts(g, [P(t0x, t0y, zf - 0.3), P(t1x, t1y, zf - 0.3), P(b1x, b1y + 0.4, zf - 0.3), P(b0x, b0y + 0.4, zf - 0.3)], `rgb(${Math.round(24 + (ff - lift) * 30 + lift * 30)},${Math.round(25 + ff * 30)},${Math.round(29 + ff * 34)})`);
+    fillPts(g, [P(t1x, t1y, zf - 0.3), P(t1x + 2.4, t1y + 0.6, zf), P(b1x + 1.6, b1y + 1.5, zf), P(b1x, b1y, zf - 0.3)], RUST + `${(0.2 * (1 + lift)).toFixed(3)})`);
+    stroke([P(t0x, t0y, zf - 0.3), P(b0x, b0y, zf - 0.3)], `rgba(190,196,210,${(0.14 + 0.2 * (1 + lift)).toFixed(3)})`, 0.35);
+    for (const v of [0.3, 0.72]) {
+      const [bx, by] = P(...ribAt(x, v), zf - 0.3);
+      ell(g, '#0b0c0e', bx, by, 0.8, 0.8);
+      ell(g, `rgba(170,176,190,${(0.16 + 0.2 * (1 + lift)).toFixed(3)})`, bx - 0.25, by - 0.25, 0.3, 0.3);
+    }
+  }
+  // The gilt shoes (kazari kanagu) where it beds on the corbels: copper gilt, hammered, studded, dulled to bronze.
+  for (const [x, d] of [[RIB_A, 1], [RIB_B, -1]]) {
+    const xs2 = d > 0 ? [x - 1, x + 9] : [x - 9, x + 1];
+    const pts = [...[0, 1].map((k) => P(...ribAt(xs2[k], -0.06), zf - 0.4)), ...[1, 0].map((k) => P(...ribAt(xs2[k], 1.06), zf - 0.4))];
+    fillPts(g, pts, lift < -0.1 ? '#4c3a1c' : '#7a5a22');
+    const pts2 = [...[0, 1].map((k) => P(...ribAt(xs2[k], 0.04), zf - 0.5)), ...[1, 0].map((k) => P(...ribAt(xs2[k], 0.3), zf - 0.5))];
+    fillPts(g, pts2, lift < -0.1 ? 'rgba(160,126,60,.5)' : GILT);
+    stroke([P(...ribAt(xs2[d > 0 ? 1 : 0], -0.06), zf - 0.4), P(...ribAt(xs2[d > 0 ? 1 : 0], 1.06), zf - 0.4)], 'rgba(20,12,4,.8)', 0.6);
+    for (const v of [0.2, 0.5, 0.8]) {
+      const [sx, sy] = P(...ribAt(x + d * 6.5, v), zf - 0.5);
+      ell(g, lift < -0.1 ? '#8a7040' : GILT_LIT, sx, sy, 0.7, 0.7);
+    }
+  }
+}
+// Where the spandrel posts stand on the rib (and its bands are).
+const RIB_BANDS = PIERS.length ? Array.from({ length: 9 }, (_, k) => mix(RIB_A + 46, RIB_B - 46, k / 8)) : [];
+function spandrels(g, z, pal, seed) {
+  RIB_BANDS.forEach((x, k) => {
+    const [, ty] = ribAt(x, 0);
+    if (ty - CAP_Y < 3) return;
+    member(g, x, ty + 0.5, x, CAP_Y - 1, z, 4.6, 4.6, pal, seed + k * 13, { noEnds: [0, 1] });
   });
 }
-// The arch rib from pier to pier (it springs from stone corbels in the piers' faces), struts up to the deck, its gilt worn in places.
-const ribY = (x) => {
-  const [a, b] = [PIERS[0][1], PIERS[1][0]];
-  const u = (x - a) / (b - a);
-  return 486 - Math.sin(clamp01(u) * Math.PI) * 50;
-};
-function rib(g, dark) {
-  const [a, b] = [PIERS[0][1] - 4, PIERS[1][0] + 4];
-  const top = DECK.y + 9;
-  for (let x = a + 30, k = 0; x < b - 24; x += 25 + (k++ % 2) * 3) timber(g, x, top, x, ribY(x) - 3, 4.2, WOOD, 61);
-  g.lineCap = 'round';
-  g.beginPath();
-  for (let x = a; x <= b; x += 4) g.lineTo(x, ribY(x));
-  g.strokeStyle = LACQ[3];
-  g.lineWidth = 11;
-  g.stroke();
-  g.strokeStyle = LACQ[1];
-  g.lineWidth = 8;
-  g.stroke();
-  g.strokeStyle = LACQ[0];
-  g.lineWidth = 3;
-  g.beginPath();
-  for (let x = a; x <= b; x += 4) g.lineTo(x, ribY(x) - 2.4);
-  g.stroke();
-  // The gilt along its crown: segments, worn through here and there.
-  const wv = wander(dark ? 71 : 72, 1, 16);
-  for (let x = a + 4; x < b - 4; x += 4) {
-    const s = wv(x);
-    if (s < -0.35) continue;
-    g.strokeStyle = s > 0.4 ? GILT_LIT : GILT;
-    g.globalAlpha = 0.55 + 0.3 * s;
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(x, ribY(x) - 3.8);
-    g.lineTo(x + 4, ribY(x + 4) - 3.8);
-    g.stroke();
-  }
-  g.globalAlpha = 1;
-  // The corbels: a dressed block out of each pier, the rib's end bedded on it under an iron shoe, its shade down the pier.
-  for (const [cx, d] of [[PIERS[0][1], 1], [PIERS[1][0], -1]]) {
-    const x0 = d > 0 ? cx : cx - 14;
-    fillPts(g, [[x0, 492], [x0 + 14, 492], [x0 + (d > 0 ? 4 : 10), 500], [d > 0 ? x0 : x0 + 14, 500]], 'rgba(6,8,16,.35)');
-    g.fillStyle = rgb(STONE[2]);
-    g.fillRect(x0, 480, 14, 12);
-    g.fillStyle = rgb(STONE[0], -20);
-    g.fillRect(x0, 480, 14, 1.6);
-    g.fillStyle = IRON[2];
-    g.fillRect(d > 0 ? x0 + 1 : x0 + 4, 474, 9, 7);
-    bolt(g, d > 0 ? x0 + 5.5 : x0 + 8.5, 477.5, 0.9);
-  }
+// Cross ties between the ribs, seen from above between the posts, wedged through with pegs.
+function crossTies(g, pal) {
+  RIB_BANDS.filter((_, k) => k % 2 === 1).forEach((x, k) => {
+    const [, ty] = ribAt(x + 6, 0);
+    depthTie(g, x + 6, ty - 1.5, PIER_Z - 4, -PIER_Z + 4, 4, 4.4, pal, 6301 + k * 7);
+  });
 }
+// The stacked cantilevers out of each pier's inner side (hanegi): the top one longest, each end capped in gilt copper.
+function cantilevers(g, [x0, x1], i, z, pal, seed) {
+  const d = i === 0 ? 1 : -1;
+  const face = i === 0 ? x1 : x0;
+  [[CAP_Y + 2.6, 30], [CAP_Y + 8, 21], [CAP_Y + 13.4, 12]].forEach(([y, len], k) => {
+    const a = face - d * 2;
+    const b = face + d * len;
+    member(g, Math.min(a, b), y, Math.max(a, b), y, z, 5.2, 7, pal, seed + k * 19, { noEnds: d > 0 ? [0] : [1] });
+    // The cap on its end: a sleeve of gilt copper over the last few units, studded, its edge dark.
+    const zf = z - 3.5;
+    const e0 = b - d * 4;
+    const q = [P(e0, y - 2.9, zf - 0.2), P(b + d * 0.3, y - 2.9, zf - 0.2), P(b + d * 0.3, y + 2.9, zf - 0.2), P(e0, y + 2.9, zf - 0.2)];
+    fillPts(g, q, z > 0 ? '#4c3a1c' : '#80602a');
+    fillPts(g, [q[0], q[1], P(b + d * 0.3, y - 1.4, zf - 0.2), P(e0, y - 1.4, zf - 0.2)], z > 0 ? 'rgba(170,134,64,.5)' : GILT);
+    const end = [P(b + d * 0.3, y - 2.9, zf - 0.2), P(b + d * 0.3, y - 2.9, z + 3.7), P(b + d * 0.3, y + 2.9, z + 3.7), P(b + d * 0.3, y + 2.9, zf - 0.2)];
+    fillPts(g, end, z > 0 ? '#3a2c16' : '#5e4620');
+    for (const v of [-1.2, 1.4]) ell(g, z > 0 ? '#8a7040' : GILT_LIT, ...P(e0 + d * 2, y + v, zf - 0.3), 0.55, 0.55);
+  });
+}
+// The rail at the deck's back (koran): squared lacquer posts, a broad top rail (kasagi), a mid rail, a sill on the deck;
+// bronze giboshi on the end and middle posts; their names cut small in the top rail.
+const RAIL_Z = DZ - 2;
 function railBack(g) {
   const x0 = DECK.x + 2;
   const x1 = DECK.x + DECK.w - 2;
   const y = DECK.y;
   const n = 8;
+  const pal = LACQUER;
   const xs = Array.from({ length: n + 1 }, (_, k) => x0 + 4 + (k * (x1 - x0 - 8)) / n);
-  for (const [ry, th] of [[33, 4.4], [17, 3]]) timber(g, x0, y - ry, x1, y - ry, th, [[120, 92, 70], [58, 40, 28], [30, 20, 14], [10, 6, 4]], 81 + ry);
+  member(g, x0, y - 2, x1, y - 2, RAIL_Z, 3.4, 4, pal, 8101, { lift: -0.08 });
+  member(g, x0 + 2, y - 17, x1 - 2, y - 17, RAIL_Z, 2.8, 3.4, pal, 8102);
+  xs.forEach((x, k) => member(g, x, y, x, y - 32, RAIL_Z, 5.4, 5.4, pal, 8110 + k * 7, { noEnds: [0] }));
+  member(g, x0 - 3, y - 33.6, x1 + 3, y - 33.6, RAIL_Z, 3.6, 6.6, pal, 8103);
+  // The top rail's ends: gilt caps.
+  for (const [ex, d] of [[x0 - 3, 1], [x1 + 3, -1]]) {
+    const q = [P(ex, y - 35.4, RAIL_Z - 3.3), P(ex + d * 4, y - 35.4, RAIL_Z - 3.3), P(ex + d * 4, y - 31.8, RAIL_Z - 3.3), P(ex, y - 31.8, RAIL_Z - 3.3)];
+    fillPts(g, q, '#7a5a22');
+    fillPts(g, [q[0], q[1], P(ex + d * 4, y - 34.4, RAIL_Z - 3.3), P(ex, y - 34.4, RAIL_Z - 3.3)], GILT);
+  }
+  // Giboshi: a collar, the bulb drawn to a point, the moon on its left, its foot in shade.
   xs.forEach((x, k) => {
-    timber(g, x, y, x, y - 34, 5.5, [[110, 84, 62], [52, 36, 26], [26, 18, 12], [8, 5, 3]], 90 + k);
-    if (k === 0 || k === n || k === n / 2) {
-      g.fillStyle = GILT;
-      g.beginPath();
-      g.moveTo(x - 3.6, y - 34);
-      g.quadraticCurveTo(x - 3.6, y - 40, x, y - 43);
-      g.quadraticCurveTo(x + 3.6, y - 40, x + 3.6, y - 34);
-      g.closePath();
-      g.fill();
-      g.fillStyle = GILT_LIT;
-      g.fillRect(x - 2.4, y - 38, 1, 3);
-      g.fillStyle = '#7a5a22';
-      g.fillRect(x - 3.8, y - 35, 7.6, 1.6);
-    }
+    if (!(k === 0 || k === n || k === n / 2)) return;
+    const [bx, by] = P(x, y - 35.6, RAIL_Z);
+    const s = sOf(RAIL_Z);
+    const bulb = g.createLinearGradient(bx - 4 * s, 0, bx + 4 * s, 0);
+    bulb.addColorStop(0, '#f0d898');
+    bulb.addColorStop(0.28, '#c9a24a');
+    bulb.addColorStop(0.7, '#6e5222');
+    bulb.addColorStop(1, '#2c200c');
+    g.fillStyle = '#4a3616';
+    g.fillRect(bx - 3.6 * s, by - 2.4 * s, 7.2 * s, 2.6 * s);
+    g.fillStyle = bulb;
+    g.fillRect(bx - 3.2 * s, by - 2.2 * s, 6.4 * s, 1.2 * s);
+    g.beginPath();
+    g.moveTo(bx - 3 * s, by - 2.6 * s);
+    g.bezierCurveTo(bx - 5.4 * s, by - 6 * s, bx - 3.2 * s, by - 9.4 * s, bx, by - 12.4 * s);
+    g.bezierCurveTo(bx + 3.2 * s, by - 9.4 * s, bx + 5.4 * s, by - 6 * s, bx + 3 * s, by - 2.6 * s);
+    g.closePath();
+    g.fill();
+    ell(g, 'rgba(255,244,210,.55)', bx - 1.7 * s, by - 6.4 * s, 0.7 * s, 1.6 * s, -0.3);
+    g.fillStyle = 'rgba(40,28,10,.5)';
+    g.fillRect(bx - 3 * s, by - 3.6 * s, 6 * s, 0.6 * s);
   });
   // Two names cut into the top rail (Nov 8, his: too small to read), near the middle.
   g.strokeStyle = 'rgba(14,8,4,.6)';
   g.lineWidth = 0.5;
   g.beginPath();
   for (let k = 0; k < 6; k++) {
-    const nx = 470 + k * 3.2;
-    g.moveTo(nx, y - 34);
-    g.lineTo(nx + 1.4, y - 32);
+    const [nx, ny] = P(470 + k * 3.2, y - 34.6, RAIL_Z - 3.4);
+    g.moveTo(nx, ny);
+    g.lineTo(nx + 1.4, ny + 1.6);
   }
   g.stroke();
 }
 // Their banner on a pole at each end of the bridge, the cloth toward the gate: black, their crest in gold, a gold hem. No red.
 function banner(g, x, foot, f) {
   const top = foot - 92;
-  timber(g, x, foot, x, top, 3.4, [[120, 92, 70], [58, 40, 28], [30, 20, 14], [10, 6, 4]], 99);
-  ell(g, GILT, x, top - 2, 2.2, 2.6);
-  timber(g, x, top + 6, x + f * 18, top + 6, 2.2, [[120, 92, 70], [58, 40, 28], [30, 20, 14], [10, 6, 4]], 98);
-  const cx0 = Math.min(x + f * 2, x + f * 18);
-  const cw = 16;
-  const ct = top + 7;
-  const cb = top + 66;
-  g.fillStyle = '#0c0a0c';
-  g.beginPath();
-  g.moveTo(cx0, ct);
-  g.lineTo(cx0 + cw, ct);
-  g.quadraticCurveTo(cx0 + cw + f * 1.2, (ct + cb) / 2, cx0 + cw, cb);
-  g.lineTo(cx0 + cw / 2, cb - 4);
-  g.lineTo(cx0, cb);
-  g.quadraticCurveTo(cx0 + f * 1.2, (ct + cb) / 2, cx0, ct);
-  g.fill();
-  // Two soft folds, the moon on the one facing it.
-  g.fillStyle = 'rgba(160,170,200,.1)';
-  g.fillRect(cx0 + cw * 0.18, ct, cw * 0.18, cb - ct - 6);
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(cx0 + cw * 0.62, ct, cw * 0.16, cb - ct - 6);
-  g.fillStyle = '#7a5a22';
-  g.fillRect(cx0, ct, cw, 2);
-  clanCrest(g, cx0 + cw / 2, ct + 15, 5, '#d0aa58', '#0c0a0c');
-  for (const dy of [32, 44]) {
-    g.fillStyle = 'rgba(201,162,74,.55)';
-    g.save();
-    g.translate(cx0 + cw / 2, ct + dy);
-    g.rotate(Math.PI / 4);
-    g.fillRect(-1.6, -1.6, 3.2, 3.2);
-    g.restore();
-  }
+  const BZ = DZ - 4;
+  member(g, x, foot, x, top, BZ, 3.6, 3.6, LACQUER, 99, { noEnds: [0] });
+  onPlane(g, VX, BZ, () => {
+    const knob = g.createLinearGradient(x - 2.4, 0, x + 2.4, 0);
+    knob.addColorStop(0, '#ecd08a');
+    knob.addColorStop(0.4, '#b48c3c');
+    knob.addColorStop(1, '#3c2c10');
+    g.fillStyle = knob;
+    g.beginPath();
+    g.ellipse(x, top - 2.4, 2.3, 2.8, 0, 0, TAU);
+    g.fill();
+  });
+  member(g, x, top + 6, x + f * 18, top + 6, BZ, 2.4, 2.4, LACQUER, 98);
+  onPlane(g, VX, BZ, () => {
+    const cx0 = Math.min(x + f * 2, x + f * 18);
+    const cw = 16;
+    const ct = top + 7;
+    const cb = top + 66;
+    g.fillStyle = '#0c0a0c';
+    g.beginPath();
+    g.moveTo(cx0, ct);
+    g.lineTo(cx0 + cw, ct);
+    g.quadraticCurveTo(cx0 + cw + f * 1.2, (ct + cb) / 2, cx0 + cw, cb);
+    g.lineTo(cx0 + cw / 2, cb - 4);
+    g.lineTo(cx0, cb);
+    g.quadraticCurveTo(cx0 + f * 1.2, (ct + cb) / 2, cx0, ct);
+    g.fill();
+    // Two soft folds, the moon on the one facing it.
+    g.fillStyle = 'rgba(160,170,200,.1)';
+    g.fillRect(cx0 + cw * 0.18, ct, cw * 0.18, cb - ct - 6);
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.fillRect(cx0 + cw * 0.62, ct, cw * 0.16, cb - ct - 6);
+    g.fillStyle = '#7a5a22';
+    g.fillRect(cx0, ct, cw, 2);
+    clanCrest(g, cx0 + cw / 2, ct + 15, 5, '#d0aa58', '#0c0a0c');
+    for (const dy of [32, 44]) {
+      g.fillStyle = 'rgba(201,162,74,.55)';
+      g.save();
+      g.translate(cx0 + cw / 2, ct + dy);
+      g.rotate(Math.PI / 4);
+      g.fillRect(-1.6, -1.6, 3.2, 3.2);
+      g.restore();
+    }
+  });
 }
-// The gate on the deck: two round lacquer posts on stone bases at the deck's back half, a tie beam with their crest on a plaque, and a
-// low tiled roof whose ridge is the floor you stand on (the brightest line), the eaves turning up at the corners, a lantern at each.
+// The whole bridge under its deck, back to front.
+function bridgeFrame(g) {
+  rib(g, PIER_Z - 4, LACQUER_BACK, 6401, -0.22);
+  spandrels(g, PIER_Z - 4, LACQUER_BACK, 6411);
+  PIERS.forEach((p, i) => cantilevers(g, p, i, PIER_Z - 4, LACQUER_BACK, 6421 + i * 50));
+  crossTies(g, LACQUER_BACK);
+  PIERS.forEach((p, i) => pier(g, p, i));
+  rib(g, -PIER_Z + 4, LACQUER, 6501);
+  spandrels(g, -PIER_Z + 4, LACQUER, 6511);
+  PIERS.forEach((p, i) => cantilevers(g, p, i, -PIER_Z + 4, LACQUER, 6521 + i * 50));
+}
 const GATE_Z = 7;
 function gatePosts(g) {
   const { x, y, w } = GATE;
   const foot = DECK.y;
   const xs = [x + 12, x + w - 12];
-  onPlane(g, VX, GATE_Z, () => {
-    // The beam under the roof and the tie beam, through the posts and out past them.
-    timber(g, x + 2, y + 10, x + w - 2, y + 10, 5, [[96, 70, 52], [46, 32, 24], [24, 16, 12], [8, 5, 3]], 111);
-    timber(g, x + 4, y + 34, x + w - 4, y + 34, 5.5, [[96, 70, 52], [46, 32, 24], [24, 16, 12], [8, 5, 3]], 112);
-    for (const ex of [x + 2, x + w - 6]) {
-      g.fillStyle = GILT;
-      g.fillRect(ex, y + 31.3, 4, 5.4);
+  // The beam under the roof and the tie beam (nuki), through the posts and out past them, their ends in gilt sleeves.
+  member(g, x + 2, y + 10, x + w - 2, y + 10, GATE_Z, 5, 6, LACQUER, 111, { noEnds: [0, 1] });
+  member(g, x + 4, y + 34, x + w - 4, y + 34, GATE_Z, 5.5, 6.4, LACQUER, 112, { noEnds: [0, 1] });
+  // The stone bases (soseki): dressed blocks, chamfered, the posts' feet sat in them.
+  for (const px of xs) box(g, [px - 7, foot - 3, GATE_Z], [px + 7, foot - 3, GATE_Z], [0, 1, 0], 3, [0, 0, 1], 6, { lit: GRANITE.lit, body: GRANITE.body, shade: GRANITE.shade, dark: GRANITE.dark, end: [124, 126, 134] }, 6601 + px, { noEnds: [0, 1] });
+  onPlane(g, VX, GATE_Z - 3.2, () => {
+    for (const ex of [[x + 2, 1], [x + w - 2, -1]]) {
+      for (const by of [y + 10, y + 34]) {
+        const x0 = ex[1] > 0 ? ex[0] : ex[0] - 5;
+        g.fillStyle = '#6e5020';
+        g.fillRect(x0, by - 2.9, 5, 5.8);
+        g.fillStyle = GILT;
+        g.fillRect(x0, by - 2.9, 5, 1.8);
+        g.fillStyle = 'rgba(30,18,6,.7)';
+        g.fillRect(ex[1] > 0 ? x0 + 4.4 : x0, by - 2.9, 0.6, 5.8);
+      }
     }
+  });
+  onPlane(g, VX, GATE_Z - 3.5, () => {
     for (const px of xs) {
-      g.fillStyle = rgb(STONE[2]);
-      g.fillRect(px - 7, foot - 6, 14, 6);
-      g.fillStyle = rgb(STONE[0], -16);
-      g.fillRect(px - 7, foot - 6, 14, 1.2);
+      // A round post: lacquer with its sheen down the moon's side, the grain showing faintly through, worn at the foot.
       const post = g.createLinearGradient(px - 4, 0, px + 4, 0);
-      post.addColorStop(0, '#5a4230');
-      post.addColorStop(0.3, '#2e2017');
-      post.addColorStop(1, '#0c0705');
-      g.fillStyle = '#060403';
+      post.addColorStop(0, '#3e2c20');
+      post.addColorStop(0.18, '#6e5240');
+      post.addColorStop(0.32, '#3a281c');
+      post.addColorStop(0.7, '#1a120c');
+      post.addColorStop(1, '#090604');
+      g.fillStyle = '#050302';
       g.fillRect(px - 4.4, y + 7, 8.8, foot - 6 - y - 7);
       g.fillStyle = post;
-      g.fillRect(px - 3.8, y + 7, 7.6, foot - 6 - y - 7);
+      g.fillRect(px - 3.9, y + 7, 7.8, foot - 6 - y - 7);
+      g.fillStyle = 'rgba(0,0,0,.25)';
+      for (const gx of [px - 1.2, px + 1.6]) g.fillRect(gx, y + 16, 0.35, foot - y - 30);
+      g.fillStyle = 'rgba(150,112,80,.12)';
+      g.fillRect(px - 3.9, foot - 18, 7.8, 10);
+      // Gilt bands, round like the post.
       for (const cy of [y + 12, foot - 11]) {
-        g.fillStyle = '#7a5a22';
-        g.fillRect(px - 4.4, cy, 8.8, 3);
-        g.fillStyle = GILT;
-        g.fillRect(px - 4.4, cy, 6.4, 2.2);
+        const band = g.createLinearGradient(px - 4.6, 0, px + 4.6, 0);
+        band.addColorStop(0, '#a07c36');
+        band.addColorStop(0.22, '#f0d48e');
+        band.addColorStop(0.45, '#c9a24a');
+        band.addColorStop(1, '#4a3614');
+        g.fillStyle = band;
+        g.fillRect(px - 4.6, cy, 9.2, 3);
+        g.fillStyle = 'rgba(30,18,6,.6)';
+        g.fillRect(px - 4.6, cy + 2.4, 9.2, 0.6);
       }
     }
     // The plaque with their crest.
@@ -1325,6 +1872,8 @@ function gatePosts(g) {
     g.fillRect(pcx - 13, y + 13, 26, 18);
     g.fillStyle = LACQ[1];
     g.fillRect(pcx - 12, y + 14, 24, 16);
+    g.fillStyle = 'rgba(160,140,120,.08)';
+    g.fillRect(pcx - 12, y + 14, 24, 5);
     g.strokeStyle = GILT;
     g.lineWidth = 0.8;
     g.strokeRect(pcx - 10.5, y + 15.5, 21, 13);
@@ -2531,14 +3080,10 @@ export function arena(g, view, left, top, wide, tall, platforms, bare = false) {
   rockBlock(wg);
   // The bridge: back rib, piers, front rib, the deck, the rail, the gate on it, the banners, the gate's roof.
   // The back rib sits in the shade under the deck.
-  planeLayer(wg, 11, (lg) => rib(lg, true), 'rgba(6,10,24,.55)', [PIERS[0][0] - 10, DECK.y, PIERS[1][1] + 10, WATER + 12]);
-  for (const pr0 of PIERS) pier(wg, pr0, PIERS.indexOf(pr0));
-  onPlane(wg, VX, -11, () => rib(wg, false));
-  onPlane(wg, VX, DZ - 2, () => railBack(wg));
-  onPlane(wg, VX, DZ - 4, () => {
-    banner(wg, DECK.x + 14, DECK.y, 1);
-    banner(wg, DECK.x + DECK.w - 14, DECK.y, -1);
-  });
+  bridgeFrame(wg);
+  railBack(wg);
+  banner(wg, DECK.x + 14, DECK.y, 1);
+  banner(wg, DECK.x + DECK.w - 14, DECK.y, -1);
   floor(wg, DECK, q, 2101, { caps: PIERS.map(([a, b]) => (a + b) / 2 - 2), leaves: 6 });
   gatePosts(wg);
   gateRoof(wg);
@@ -2623,7 +3168,7 @@ function light(WL, q, left, top, wide, tall, bare) {
     glow(ag, '255,168,80', lx + (l.x < GATE.x + GATE.w / 2 ? 14 : -14), DECK.y - 1, 54, 0.5, 9);
   }
   glow(ag, '255,168,80', GATE.x + GATE.w / 2, DECK.y - 2, 90, 0.28, 10);
-  for (let x = HALL.x0 + 8, i = 0; x < HALL.x1 - 8; x += 64, i++) if ([1, 2, 5, 9, 10].includes(i)) glow(ag, '255,166,86', x + 32, HALL.terr - 30, 60, 0.22, 46);
+  for (let x = HALL.x0 + 8, i = 0; x < HALL.x1 - 8; x += 64, i++) if (HALL_LIT.includes(i)) glow(ag, '255,166,86', x + 32, HALL.terr - 30, 60, 0.22, 46);
   if (!bare) for (const s of EAVES_LANTERNS) glow(ag, '255,150,62', s.x + 30, s.y + 16, 80, 0.22, 60);
   glow(ag, '110,124,168', MX, MY + 320, 300, 0.12, 180);
   // The floors' tops keep their warm boards under the cool moon (the brightest thing you see is where you stand).

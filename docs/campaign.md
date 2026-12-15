@@ -8633,3 +8633,13 @@ Adrian's brother's phone showed the UI "white": every ink edge and text outline 
   stone crib in place of the netted stone; the decks' plain timber edge in place of lacquer and gold. Platforms, `EAVES_CRANE` and
   rescue.js's boxes unchanged; rescue.js still draws the same parts.
 - **/rate:** in the pull request with the stills.
+
+## Area 17: the bridge, the hall and the clouds in the Five Eaves (Dec 15, later)
+
+- **His:** upgrade the bridge; revamp the building on the right but keep it subtle, so it doesn't draw the eye unless you look at it;
+  make the clouds realistic.
+- **Mine, unseen by him:** the research picks (Kintai-kyo and drum bridges, hongawara halls, moonlit stratocumulus); the cutwaters,
+  capstone course, laminated ribs, stacked cantilevers, cross ties, koran rail with giboshi and the gate's 3D beams and bases; the
+  hall's tile rolls, end discs, brackets, hip, wind bell, ridge, shoji, shutters and lattice windows; the cloud method and where the
+  four clouds sit (one a little longer). Platforms, the gate's ridge floor, `GATE_LAMPS`, `EAVES_*` and rescue.js's parts unchanged.
+- **/rate:** in the pull request with the stills.
