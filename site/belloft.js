@@ -589,6 +589,54 @@ function fogBank(g, left, wide, bottom) {
 
 // The left ledge: the top of a broad chimney stack that rises from the street behind the left building. A stone cap to stand on,
 // a corbelled course under it, soot down from the top, a crack, an iron tie plate, and two pots at the back, one with a cowl.
+// An iron cat ladder fixed up the stack's face for the sweep, from the fog to just under the cap; one rung gone, one bent, rust weeping
+// down from each bracket.
+function catLadder(g) {
+  const z = -DZ + 3;
+  const x0 = SILL_L.x + 26, x1 = x0 + 13, yt = SILL_L.y + 18, yb = FOOT;
+  const pp = (x, y) => P(x, y, z);
+  // Rust stains under the wall brackets, drawn first, on the brick.
+  for (let y = yt + 6; y < yb; y += 46) {
+    for (const x of [x0 - 3, x1 + 1]) {
+      const [a, b] = pp(x, y);
+      const [, c] = pp(x, y + 26);
+      g.fillStyle = vgrad(g, b, c, [[0, 'rgba(120,60,30,.35)'], [1, 'rgba(120,60,30,0)']]);
+      g.fillRect(a, b, 2.4, c - b);
+    }
+  }
+  const rail = (x) => {
+    const [a, b] = pp(x, yt);
+    const [, d] = pp(x, yb);
+    g.fillStyle = '#24262a';
+    g.fillRect(a - 1.2, b, 2.4, d - b);
+    g.fillStyle = 'rgba(190,204,236,.25)';
+    g.fillRect(a + 0.6, b, 0.7, d - b);
+  };
+  rail(x0);
+  rail(x1);
+  g.strokeStyle = '#2c2e33';
+  g.lineWidth = 1.4;
+  let k = 0;
+  for (let y = yt + 4; y < yb; y += 9, k++) {
+    if (k === 7) continue;
+    const [a, b] = pp(x0, y);
+    const [c, d] = pp(x1, y);
+    g.beginPath();
+    g.moveTo(a, b);
+    if (k === 3) g.quadraticCurveTo((a + c) / 2, b + 3, c, d);
+    else g.lineTo(c, d);
+    g.stroke();
+  }
+  // Wall brackets, and the hoop at the top to step off onto the cap.
+  for (let y = yt + 6; y < yb; y += 46) {
+    for (const x of [x0 - 3, x1 + 1]) {
+      const [a, b] = pp(x, y);
+      g.fillStyle = '#1c1d20';
+      g.fillRect(a, b - 1, 2.4, 2.4);
+    }
+  }
+}
+
 function chimneyStack(g, q, pl) {
   const r = seeded(501);
   const bx0 = pl.x + 8;
@@ -1922,6 +1970,7 @@ export function bakeBellLoft(g, view, left, top0, wide, tall) {
   spire(g);
   tower(g, q);
   chimneyStack(g, q, SILL_L);
+  catLadder(g);
   crateStack(g, q, SILL_R);
   building(g, q, DECK_L, { seed: 71, win: 236, crack: 318, pipe: 368, lit: true, box: true });
   building(g, q, DECK_R, {
