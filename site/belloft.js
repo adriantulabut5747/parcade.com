@@ -421,6 +421,11 @@ function windowTop(t, x, y, w, h, r, o = {}) {
 function sky(g, left, top0, wide, tall) {
   g.fillStyle = vgrad(g, top0, top0 + tall, [[0, '#0a1124'], [0.32, '#16223e'], [0.55, '#2a3760'], [0.7, '#3d4670'], [1, '#3a3e60']]);
   g.fillRect(left, top0, wide, tall);
+  // The last of the dusk, low in the west behind the mountains: a rose-amber band that the ranges stand up against, the moon
+  // rising opposite. Ken's Rise has its sun; this has the day just gone.
+  glow(g, '255,136,104', left + 40, 330, 640, 0.42, 210);
+  glow(g, '255,190,140', left, 352, 380, 0.3, 90);
+  glow(g, '196,118,170', left + 380, 300, 560, 0.16, 180);
   const r = seeded(77);
   for (let i = 0; i < 150; i++) {
     const x = left + r() * wide;
@@ -2687,7 +2692,7 @@ function bakeLight() {
   glow(m, '140,100,50', lx, ly, 120, 1, 90);
   // Dark: the top corners, under the decks' fascias and the beams.
   m.globalCompositeOperation = 'multiply';
-  for (const [x, y, r, k] of [[-60, -40, 400, 0.5], [1020, -40, 300, 0.2]]) glow(m, '60,60,80', x, y, r, k, r * 0.8);
+  for (const [x, y, r, k] of [[-60, -40, 340, 0.35], [1020, -40, 300, 0.2]]) glow(m, '60,60,80', x, y, r, k, r * 0.8);
   for (const pl of [DECK_L, DECK_R]) glow(m, '70,66,72', pl.x + pl.w / 2, pl.y + 46, pl.w * 0.6, 0.7, 26);
   for (const pl of [BEAM_L, BEAM_R]) glow(m, '80,76,82', pl.x + pl.w / 2, pl.y + 34, pl.w * 0.55, 0.5, 16);
   glow(m, '70,70,80', VX, HEAD.y + 40, 200, 0.4, 20);
@@ -2714,6 +2719,9 @@ function bakeLight() {
     const [x, y] = festoonAt(i / FEST.n);
     glow(a, '255,170,90', x, y + 4, 16, 0.4, 14);
   }
+  // The dusk's last light low in the west, behind the left-hand ranges (round thirteen).
+  glow(a, '130,64,26', -40, 260, 460, 0.7, 170);
+  glow(a, '96,52,40', 200, 230, 360, 0.4, 140);
   // The town's light rising through the fog from far below: low, warm, soft, strongest in the gaps between the buildings.
   for (const [x, rx, al] of [[40, 200, 0.5], [480, 260, 0.55], [930, 200, 0.45]]) glow(a, '150,74,30', x, MIST + 70, rx, al, 70);
   glow(a, '30,36,56', MOON.x, MOON.y + 60, 240, 0.35, 200);
