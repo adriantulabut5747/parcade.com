@@ -36,7 +36,7 @@ so they show them too. The vault draws both inside (tally.js `hungShell`, `hungP
 (client.js `foundQueue`). A save that opened the vault before gets them on load (campaign.js `VAULT_CLOTHES`). Icons: bake.py `shell`,
 `courier` (`python tools/clothes/bake.py [outDir] [name ...]`).
 
-## The four sets (Dec 15, for wg003)
+## The sets (Dec 15, for wg003)
 
 wg003 on the first Don and Ronin: "theyre not that intimidating and looks funny, fix both, upgrade and revamp", then "2 more sets ...
 more intimidating ... a cowboy one, and something jungly ... make it look like they fit on the game and specially on parker". Pieces,
@@ -50,12 +50,23 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 | The Ronin | `cap2` Split Kasa | `mask2` Oni Menpo | `top3` Ash Haori | `bot2` Ash Hakama | `back3` Nodachi | Area 20, the swordsmith's chest |
 | The Outlaw | `cap3` Dead Man's Brim | `mask3` Dust Rag | `top4` Long Ride Duster | `bot3` Rattler Chaps | `back4` Trail Roll | Area 1, the yard's left end |
 | The Stalker | `cap4` Croc Jaw | `mask4` Mud Veil | `top5` Ghillie Mantle | `bot4` Swamp Wraps | `back5` Croc Hide Pack | Area 9, the trappers' trunk |
+| The Plague Doctor | `cap5` Physician's Hat | `mask5` Bone Beak | `top6` Waxed Gown | `bot5` Tarred Boots | `back6` Censer Bag | Area 14, the Drowned Way's side shelf |
+| The Berserker | `cap6` Horned Helm | `mask6` Mail Veil | `top7` Wolf Pelt | `bot6` Bound Wraps | `back7` Bearded Axe | Area 22, on Every Blade's pillar |
+| The Raider | `cap7` Sun Wrap | `mask7` Grin Veil | `top8` Sand Robe | `bot7` Dune Wraps | `back8` Sun Lance | Area 16, the cave's ash ledge |
 
 - The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
   long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
 - Long parts hang on springs in fights and in films that pass `tail` (the cape, the duster's split tails, the mantle's strips, the
   nodachi's red cord, the canteen); portraits draw them at rest (`behind`). The spur rowels spin as he runs.
 - All five of the Don gives him a gold signet; all five of the Stalker, a croc-tooth necklace.
+- The last three (Dec 15, wg003: "generate me another 3"; pieces, names, lines and looks mine). References: the 17th-century plague
+  physician's waxed gown, beaked mask and wide hat; Norse mail, horned and spectacle-less iron helms, wolf pelts and the Dane axe; desert
+  raiders' wound head cloths, veils, bandoliers and long lances. Original takes, not anyone's character: the Raider has no eye goggles worn
+  down, no mouth grille and no hooked staff; the goggles ride up on the wrap and the veil is painted with a grin. All five of the Plague
+  Doctor tucks a herb sprig at his collar and brightens the censer's embers; of the Berserker, a gold glint in the wolf's eye and a bright
+  edge on the axe; of the Raider, a curved dagger in the sash and a black mark in the pennant's sun. The helm's horns and the beak reach past
+  the head's picture box, so `headBox` widens it for those pieces (sniper.js).
+- Area 13 got no find: Adrian dropped its chest on Dec 5.
 - A chest with a set (`cloth: [...]`, `name`) gives all five and shows one card (client.js).
 - Tiles: hand-modelled in relief like bake.py's, front-on as objects, in `tools/clothes/sets.py` (`python tools/clothes/sets.py [outDir]
   [cap1 ...]`; needs numpy, scipy, Pillow). Colours are wardrobe.js's palettes: change one there, change it here. (Dec 15 second round, for
@@ -66,7 +77,9 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   (wardrobe.js `drawCloth` `rim`). Then a crow's feather in the Don's hat band (`CROW`), swept up and back, so his outline isn't a plain
   fedora's, and a rattlesnake's rattle on a thong from the back of the Outlaw's brim (`HAT.rattle`); both mine, for uniqueness.
 - Try-on pages: the Don https://claude.ai/artifact/HD1Zq5fy3Y1192NV4Lc1kV, the Ronin
-  https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg.
+  https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg, the Plague Doctor
+  https://claude.ai/artifact/X42Jxw6zr2FFTvPeWukx1C, the Berserker https://claude.ai/artifact/SWZgGSdjkajjnAhMXZ9H6S, the Raider
+  https://claude.ai/artifact/RwwdP8dt9WMW8WHfWM3edB.
 
 ## The screen
 
