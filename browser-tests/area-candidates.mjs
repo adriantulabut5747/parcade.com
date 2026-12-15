@@ -40,12 +40,14 @@ const AREAS = {
     ['The Garden, the tortoise\'s floor (8000, 420)', 'campaign=1&pit=1&tp=8000,420', 9000],
     ['The floating stones over the cave water (9280, 120)', 'campaign=1&pit=1&tp=9280,120', 9000],
   ]],
+  // Dec 16 (Adrian: 11 next, as 7 and 9). Its one person, the old smith (sunkmap.js SMITH, 10260), kept out of frame; each spot before
+  // the thing that sets off there (the rocks past 2700, the head past 5790, the flue past 10640). sunkmap.js FLAGS, FLOORS.
   11: ['The Sunken Steps', [
-    ['The first steps (2680, 420)', 'campaign=1&sunk=1&tp=2680,420', 9000],
-    ['(4060, 420)', 'campaign=1&sunk=1&tp=4060,420', 9000],
-    ['High (5600, 195)', 'campaign=1&sunk=1&tp=5600,195', 9000],
-    ['(8520, 340)', 'campaign=1&sunk=1&tp=8520,340', 9000],
-    ['Near the end (11760, 345)', 'campaign=1&sunk=1&tp=11760,345', 9000],
+    ['Under the drowned town\'s wall (2680, 420)', 'campaign=1&sunk=1&tp=2680,420', 9000],
+    ['The hatchery and the root up to the hidden cave (4060, 420)', 'campaign=1&sunk=1&tp=4060,420', 9000],
+    ['The statue on its plinth (5600, 195)', 'campaign=1&sunk=1&tp=5600,195', 9000],
+    ['Where the moss turns to brick (7560, 420)', 'campaign=1&sunk=1&tp=7560,420', 9000],
+    ['The outfall and the drains (8520, 340)', 'campaign=1&sunk=1&tp=8520,340', 9000],
   ]],
   13: ['The Kennel Block and the Old Station', [
     ['Its start', 'campaign=1&cage=1', 9000],
