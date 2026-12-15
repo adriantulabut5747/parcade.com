@@ -514,7 +514,8 @@ export const MAPS = [
     name: 'Harry’s Grotto',
     // Dec 10 (Adrian: "too big, it's hard to kill someone"): squeezed in toward the middle, open water wider either side, and the two
     // high corner floors (the lamp gantry, the wall jib) gone. Every number mine. fishery.js keeps their lamps on the walls.
-    spawn: [240, 720, 480, 480],
+    // Dec 15: the third and fourth came in on the same spot (480); now on the top shelf, apart, as the other maps do (mine).
+    spawn: [240, 720, 420, 540],
     platforms: [
       // The boats: yours on the left, his on the right.
       { x: 145, y: 420, w: 190, boat: true },
@@ -862,11 +863,16 @@ export const VOW_CLIMB = (() => {
   const head = MAPS.find((m) => m.name === 'The Vow').platforms[1];
   return { dx, dy, start: { x: 480 + dx, y: 420 + dy }, fall: dy + H + 40, flights, head, platforms: [...rig, ...flights, head] };
 })();
-// Rooms choose from the first few. The rest are the campaign's, so an older Worker and the map tab never meet them.
+// The first five maps, the original flat PvP maps. Out of PvP since Dec 15 (below); the campaign's maps start past them.
 export const PVP_MAPS = 5;
-// The PvP maps, for Random and the map lists: the first five and those appended after the campaign's (Dec 14: The Bell Loft).
 export const BELL_LOFT = MAPS.findIndex((m) => m.name === 'The Bell Loft');
-export const PVP_LIST = [...Array.from({ length: PVP_MAPS }, (_, i) => i), BELL_LOFT];
+// The PvP maps, for Random, the map lists and what a host may pick. Dec 15 (Adrian: "remove them all, and update the pvp maps, it should
+// cover all the maps, everything, except williams and those 5 flat ones, remove all flat ones"): every arena drawn in 2.5D, by name so a
+// new map can't shift them. Out: the first five (flat); Hunter's Hollow, Bourbon's Grove and The Broken Ridge (flat, and their floors are
+// in PvP anyway as The Kill Pit, Bourbon's Hall and Ken's Rise); The Vow (flat); The Broken Bridge (outside its road it draws as The
+// Forge); William's two (The Workbench, The Mech Bay); an event's arena (The Rose Window, Vesper's alone). Which are 2.5D is mine.
+export const PVP_NAMES = ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'The Speakeasy', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps'];
+export const PVP_LIST = PVP_NAMES.map((name) => MAPS.findIndex((m) => m.name === name));
 
 // One-way platforms: you land on top and jump up through them.
 // Rooms can share a server process, so whatever moves things calls useMap first, in the same breath.
@@ -1290,7 +1296,8 @@ function wallSpot(p, gap = WALL_GAP) {
 
 // Only the host chooses, and null means random. Alone in a room, it takes effect straight away.
 export function chooseMap(s, id, map) {
-  if (id !== s.host || !(map === null || (Number.isInteger(map) && map >= 0 && map < MAPS.length && !MAPS[map].event))) return;
+  // Dec 15: only a PvP map (Nov 29 to Dec 14 it was any map but an event's). Practice's ?map=N sets `choice` itself, so it still reaches any.
+  if (id !== s.host || !(map === null || PVP_LIST.includes(map))) return;
   s.choice = map;
   if (map !== null && s.pick > 0) s.map = map;
   if (s.players.length === 1 && s.pick === 0 && s.players[0].hero !== null) startRound(s);

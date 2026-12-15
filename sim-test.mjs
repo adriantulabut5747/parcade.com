@@ -2839,7 +2839,22 @@ assert.equal(a.kos + a.hits + b.falls, 0, 'a new round starts clean');
 // Maps: every platform reachable from the one below, with a spawn over a platform.
 assert.equal(MAPS.length, 24, 'the 18th is Ken’s Rise (Nov 21), the 19th the Kill Pit (Nov 24), the 20th Bourbon’s Hall (Nov 26), on old floors on purpose; the 21st Area 1’s brute’s Broken Bridge (Nov 26); the 22nd The Bell Loft, PvP (Dec 14); the 23rd Seedea’s Tide Steps (Dec 13); the 24th the event’s Rose Window (Dec 14)');
 assert.equal(PVP_MAPS, 5);
-assert.deepEqual(PVP_LIST, [0, 1, 2, 3, 4, BELL_LOFT], 'the Bell Loft is PvP, past the campaign’s maps');
+// Dec 15 (Adrian): PvP is every 2.5D arena but William's; the five flat ones and every other flat map are out.
+{
+  const named = (n) => MAPS.findIndex((m) => m.name === n);
+  assert.deepEqual(
+    PVP_LIST,
+    ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'The Speakeasy', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps'].map(named),
+  );
+  assert.ok(PVP_LIST.includes(BELL_LOFT));
+  for (let m = 0; m < PVP_MAPS; m++) assert.ok(!PVP_LIST.includes(m), `${MAPS[m].name}: flat, out of PvP`);
+  for (const n of ['Hunter’s Hollow', 'Bourbon’s Grove', 'The Broken Ridge', 'The Vow', 'The Broken Bridge']) assert.ok(!PVP_LIST.includes(named(n)), `${n}: flat, out of PvP`);
+  for (const n of ['The Workbench', 'The Mech Bay']) assert.ok(!PVP_LIST.includes(named(n)), `${n}: William’s, out of PvP`);
+  for (const m of PVP_LIST) {
+    assert.ok(m >= 0 && !MAPS[m].event && !MAPS[m].w, `${MAPS[m]?.name}: a PvP map is a plain arena`);
+    assert.equal(new Set(MAPS[m].spawn).size, 4, `${MAPS[m].name}: four players come in on four spots`);
+  }
+}
 assert.deepEqual(MAPS[BELL_LOFT].platforms, MAPS[1].platforms, 'the Bell Loft keeps Greenwood’s floors (Adrian, Dec 14)');
 assert.deepEqual(MAPS[BELL_LOFT].spawn, MAPS[1].spawn);
 for (const map of MAPS) {
@@ -2888,21 +2903,24 @@ assert.equal(seen.size, PVP_LIST.length, 'random covers every PvP map, and never
 for (const m of seen) assert.ok(PVP_LIST.includes(m));
 chooseMap(s, 0, MAPS.length);
 assert.equal(s.choice, null, 'no map past the last');
-chooseMap(s, 0, PVP_MAPS);
-assert.equal(s.choice, PVP_MAPS, 'the host can choose a campaign map (Nov 29)');
+chooseMap(s, 0, 0);
+assert.equal(s.choice, null, 'a flat map is no host pick (Dec 15)');
+chooseMap(s, 0, MAPS.findIndex((m) => m.name === 'The Workbench'));
+assert.equal(s.choice, null, 'nor William’s (Dec 15)');
+const P0 = PVP_LIST[0];
 chooseMap(s, 0, null);
 s.pick = 100;
-chooseMap(s, 1, 2);
+chooseMap(s, 1, P0);
 assert.equal(s.choice, null, 'only the host');
-chooseMap(s, 0, 2);
-assert.equal(s.choice, 2);
-assert.equal(s.map, 2);
-for (const bad of [MAPS.length, -1, 1.5, '1', {}]) {
+chooseMap(s, 0, P0);
+assert.equal(s.choice, P0);
+assert.equal(s.map, P0);
+for (const bad of [MAPS.length, -1, 1.5, String(P0), {}, 2]) {
   chooseMap(s, 0, bad);
-  assert.equal(s.choice, 2, 'a bad map is ignored');
+  assert.equal(s.choice, P0, 'a bad map is ignored');
 }
 startRound(s);
-assert.equal(s.map, 2);
+assert.equal(s.map, P0);
 chooseMap(s, 0, null);
 assert.equal(s.choice, null, 'back to random');
 removePlayer(s, 0);
@@ -2911,9 +2929,9 @@ removePlayer(s, 1);
 assert.equal(s.host, null);
 // Alone, changing the map restarts at once.
 [s, a] = match(SNIPER);
-chooseMap(s, 0, 1);
-assert.equal(s.map, 1);
-assert.equal(PLATFORMS, MAPS[1].platforms);
+chooseMap(s, 0, BELL_LOFT);
+assert.equal(s.map, BELL_LOFT);
+assert.equal(PLATFORMS, MAPS[BELL_LOFT].platforms);
 useMap0();
 
 // Rooms sharing one process can't mix up their maps.
