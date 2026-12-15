@@ -8622,3 +8622,14 @@ Adrian's brother's phone showed the UI "white": every ink edge and text outline 
 - **Mine, unseen and unheard by him:** every look, number, icon and sound; picked up on touch, no button (he left that question open); which ideas he meant by "add all" (what he named, the rest only pitched); the Giant baked sharp; Rocket and Heavy boots drawn on everyone's own feet (sniper.js `wornBoots`); the crate icons with a ring in the fight HUD; sparks as streaks, dust as low tufts and the new blast (every `blast` but Santa's gift), which touch the whole game.
 - **/rate, three rounds:** 8 on average, 7 to 8.5, none at 9. Lowest: Low gravity (nothing on the body), Pump gun (the hand doesn't work the pump), Belt gun (still belt). All scores and reasons: https://claude.ai/artifact/4s3BeKSmM1ccoCS7fiy3eF (the page is site/dropsheet.html).
 - **Before this goes live:** `ITEMS` and `GUNS` in sim.js changed order and length, so the Worker and the page must go up together, or online crates show the wrong thing.
+
+## Area 17: the crane in the Five Eaves rebuilt (Dec 15)
+
+- **His:** enhance Mae's arena now; the crane looked bad; research real cranes; keep it wooden but more realistic, better textures and
+  more 3D; fix and upgrade it ("this crates", which I read as the crane, so I did the crane and added crates too); leave the outro film,
+  it gets redone later.
+- **Mine, unseen by him:** the research picks (harbour and treadwheel cranes, Japanese timber framing); every shape, colour and number of
+  the new tower, arm, hoist, cask and crates; the timber-box drawing (`box`, `grainFace`, `endGrain`); the windlass on the top deck; the
+  stone crib in place of the netted stone; the decks' plain timber edge in place of lacquer and gold. Platforms, `EAVES_CRANE` and
+  rescue.js's boxes unchanged; rescue.js still draws the same parts.
+- **/rate:** in the pull request with the stills.

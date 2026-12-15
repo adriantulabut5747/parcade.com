@@ -15,7 +15,7 @@
 // the gate on it with a floor on top, the crane on the right facing left with four decks and the platform its arm holds, the round-leaved
 // tree (scenery), the rock, the big hall behind (their home), night, a strong moon, stars and meteors, their banners at the bridge's ends.
 import { TAU, canvas, clamp01, glow, mix, seeded, vgrad } from './paint.js';
-import { DZ, drawTop, onPlane, pr, sides } from './depth.js';
+import { DZ, FOC, VY, drawTop, onPlane, pr, sOf, sides } from './depth.js';
 import { MAPS } from './sim.js';
 import { EAVES_CRANE, EAVES_LANTERNS, EAVES_MOON, LAVA_Y, SHAKE_ROOM, clanCrest, drawMeteor } from './art.js';
 import { sprite, stamp } from './heroes.js';
@@ -1481,50 +1481,260 @@ export function lantern(g, { x, y, s, k }) {
   stamp(g, lanternSprite(k ?? 'one', s), x, y);
 }
 
-// ---------- The crane: squared timbers, iron, rope; its light painted in (Mae's escape draws these same parts live) ----------
-const FOOT0 = WATER + 22;
-const legL = (y) => mix(DECKS[0].x + 16, C.cx - 12, (FOOT0 - y) / (FOOT0 - C.mastTop));
-const legR = (y) => mix(DECKS[0].x + DECKS[0].w - 16, C.cx + 12, (FOOT0 - y) / (FOOT0 - C.mastTop));
-function towerFrame(g, back) {
-  const levels = [WATER - 4, ...DECKS.map((d) => d.y + 14), C.mastTop + 6];
-  const pal = back ? OLDWOOD : WOOD;
-  // The braces in every band between two levels, bolted where they cross.
-  for (let i = 0; i < levels.length - 1; i++) {
-    const [a, b] = [levels[i], levels[i + 1]];
-    timber(g, legL(a) + 3, a - 2, legR(b) - 3, b + 2, 3.6, pal, 200 + i);
-    timber(g, legR(a) - 3, a - 2, legL(b) + 3, b + 2, 3.6, pal, 210 + i);
-    bolt(g, (legL(a) + legR(b) + legR(a) + legL(b)) / 4, (a + b) / 2, 1.1);
+// ---------- The crane (Dec 15 rebuild): real squared timbers in 3D, Japanese joinery, iron, hemp; its light painted in ----------
+// Adrian, Dec 15: "Crane looks so bad, research for some cranes ... more realistic, more good textures and 3dness", still wooden.
+// What real timber cranes and timber frames have that the old one lacked is in docs/2.5d.md ("Area 17's crane"). In short: heavy
+// posts on stone footings, every member a box you see two or three faces of (`box`: the faces the camera can see, each lit by its
+// own normal), wood that reads as wood (grain that wanders round knots, drying checks, end grain with rings on every cut end,
+// silvered tops, damp feet), joints you can believe (nuki through-ties with their wedges, lapped braces with pegs, iron straps and
+// staples with rust under them), a jib built as two timber trusses with iron tie rods, a stone-filled crib for counterweight, a real
+// windlass with handspikes, a pulley block and hook. Mae's escape (rescue.js) draws these same parts, so their boxes and EAVES_CRANE
+// are unchanged.
+const CAM = [VX, VY, -FOC];
+const LDIR = (() => {
+  const v = [-0.46, -0.7, -0.55];
+  const l = Math.hypot(...v);
+  return v.map((k) => k / l);
+})();
+// Weathered sugi in moonlight: [lit, body, shade, dark edge], the cut ends warmer; the decks' and crates' boards a touch fresher.
+const AGED = { lit: [150, 136, 116], body: [94, 80, 66], shade: [46, 40, 36], dark: [18, 15, 13], end: [160, 126, 90] };
+const FRESH = { lit: [166, 136, 100], body: [108, 84, 60], shade: [54, 42, 32], dark: [20, 14, 10], end: [176, 138, 94] };
+const RUST = 'rgba(112,58,28,';
+const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const P3 = (p) => P(p[0], p[1], p[2]);
+const tone = (pal, f) => {
+  const [a, b, k] = f < 0.5 ? [pal.shade, pal.body, f / 0.5] : [pal.body, pal.lit, (f - 0.5) / 0.5];
+  return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
+};
+const litOf = (n) => clamp01(0.12 + 0.88 * Math.max(0, dot3(n, LDIR)));
+// A face's points: u along it, v across, both 0 to 1, on the screen quad q (start v0, end v0, end v1, start v1).
+const faceMap = (q) => (u, v) => [mix(mix(q[0][0], q[1][0], u), mix(q[3][0], q[2][0], u), v), mix(mix(q[0][1], q[1][1], u), mix(q[3][1], q[2][1], u), v)];
+function polyUV(g, M, pts, c) {
+  g.beginPath();
+  pts.forEach(([u, v], i) => {
+    const [x, y] = M(u, v);
+    if (i) g.lineTo(x, y);
+    else g.moveTo(x, y);
+  });
+  g.closePath();
+  g.fillStyle = c;
+  g.fill();
+}
+function lineUV(g, M, pts, c, w) {
+  g.beginPath();
+  pts.forEach(([u, v], i) => {
+    const [x, y] = M(u, v);
+    if (i) g.lineTo(x, y);
+    else g.moveTo(x, y);
+  });
+  g.strokeStyle = c;
+  g.lineWidth = w;
+  g.stroke();
+}
+const ovalUV = (u0, v0, ru, rv, n = 14) => Array.from({ length: n }, (_, i) => [u0 + Math.cos((i / n) * TAU) * ru, v0 + Math.sin((i / n) * TAU) * rv]);
+// The long face of a timber: L long and W wide (world units), lit f. Painted shapes only: weathering in long soft patches, grain in a few
+// long lines that wander and part round a knot, a drying check or two on wide faces, worn arrises, the end in the water damp.
+function grainFace(g, q, L, W, f, pal, seed, o = {}) {
+  const M = faceMap(q);
+  const r = seeded(seed);
+  const base = tone(pal, f);
+  fillPts(g, q, rgb(base));
+  g.save();
+  path(g, q);
+  g.clip();
+  // Weathering: silver where the weather beats, darker runs where water sits.
+  const np = Math.max(1, Math.round(L / 34));
+  for (let i = 0; i < np; i++) {
+    const lit = r() < 0.55;
+    polyUV(g, M, ovalUV(r(), 0.25 + r() * 0.5, (8 + r() * 22) / L, 0.25 + r() * 0.3), lit ? `rgba(214,214,206,${(0.05 + r() * 0.07).toFixed(3)})` : `rgba(16,11,8,${(0.08 + r() * 0.1).toFixed(3)})`);
   }
-  // Stone footings in the water under each leg.
-  for (const lx of [legL(WATER), legR(WATER)]) {
-    g.fillStyle = rgb(STONE[2], back ? -20 : -6);
-    g.fillRect(lx - 10, WATER - 9, 20, 10);
-    g.fillStyle = rgb(STONE[0], back ? -40 : -24);
-    g.fillRect(lx - 10, WATER - 9, 20, 1.4);
-    g.fillStyle = 'rgba(8,14,16,.55)';
-    g.fillRect(lx - 10, WATER - 4, 20, 5);
+  // A knot (or none), the grain parting round it.
+  const knot = L > 26 && W > 3.5 && r() < Math.min(0.85, L / 90) ? { u: 0.18 + r() * 0.64, v: 0.3 + r() * 0.4, s: 0.9 + r() * 1.1 } : null;
+  const n = Math.max(2, Math.min(7, Math.round(W / 1.7)));
+  for (let i = 0; i < n; i++) {
+    const v0 = (i + 0.3 + r() * 0.4) / n;
+    const amp = (0.02 + r() * 0.05) * (W > 6 ? 1 : 0.6);
+    const lam = 16 + r() * 40;
+    const ph = r() * TAU;
+    let u = r() * 0.15;
+    while (u < 0.98) {
+      const u1 = Math.min(1, u + (18 + r() * 60) / L);
+      const pts = [];
+      for (let s = u; s <= u1 + 1e-6; s += Math.max(0.01, 2.5 / L)) {
+        let v = v0 + amp * Math.sin((s * L) / lam + ph);
+        if (knot) {
+          const d = (s - knot.u) * L;
+          const push = (knot.s * 2.4) / W;
+          v += Math.sign(v - knot.v || 1) * push * Math.exp(-((d / (knot.s * 4)) ** 2));
+        }
+        pts.push([s, v]);
+      }
+      lineUV(g, M, pts, rgb(pal.dark, 0, 0.22 + r() * 0.16), 0.32 + r() * 0.22);
+      u = u1 + (4 + r() * 14) / L;
+    }
   }
-  // The legs, a lit face toward the moon.
-  timber(g, legL(WATER - 6), WATER - 6, legL(C.mastTop), C.mastTop, 9, pal, 221);
-  timber(g, legR(WATER - 6), WATER - 6, legR(C.mastTop), C.mastTop, 9, pal, 222);
-  for (const lx of [legL(WATER - 6), legR(WATER - 6)]) {
-    g.fillStyle = IRON[1];
-    g.fillRect(lx - 5.5, WATER - 14, 11, 4);
-    bolt(g, lx - 2.5, WATER - 12, 0.9);
-    bolt(g, lx + 2.5, WATER - 12, 0.9);
+  if (knot) {
+    const ku = (knot.s * 1.5) / L;
+    const kv = (knot.s * 0.85) / W;
+    polyUV(g, M, ovalUV(knot.u, knot.v, ku * 1.7, kv * 1.6), rgb(pal.dark, 30, 0.28));
+    polyUV(g, M, ovalUV(knot.u, knot.v, ku, kv), rgb(pal.dark, 6, 0.85));
+    polyUV(g, M, ovalUV(knot.u - ku * 0.25, knot.v - kv * 0.25, ku * 0.4, kv * 0.4), rgb(pal.end, -40, 0.5));
   }
-  // A bearer under every deck, bolted to both legs, knee braces out to the deck's overhanging ends (nothing floats).
-  for (const d of DECKS) {
-    const by = d.y + 13;
-    timber(g, d.x + 4, by, d.x + d.w - 4, by, 6.5, pal, 230 + d.y);
-    const kl = legL(d.y + 44);
-    const kr = legR(d.y + 44);
-    if (kl - d.x > 12) timber(g, kl, d.y + 44, d.x + 8, by + 2, 4, pal, 240 + d.y);
-    if (d.x + d.w - kr > 12) timber(g, kr, d.y + 44, d.x + d.w - 8, by + 2, 4, pal, 250 + d.y);
-    for (const bx of [legL(by), legR(by)]) bolt(g, bx, by, 1.3);
+  // Drying checks: thin dark splits along the grain, a lit lip on their light side.
+  if (W >= 6 && L > 24) {
+    const nc = 1 + (r() < 0.45 ? 1 : 0);
+    for (let k = 0; k < nc; k++) {
+      const ua = r() * 0.5;
+      const ub = Math.min(0.97, ua + 0.2 + r() * 0.4);
+      const vc = 0.32 + r() * 0.36;
+      const w = (0.45 + r() * 0.5) / W;
+      const top = [];
+      const bot = [];
+      for (let s = 0; s <= 1.0001; s += 0.1) {
+        const u = mix(ua, ub, s);
+        const v = vc + Math.sin(s * 5 + k) * 0.03;
+        const h = w * Math.sin(s * Math.PI) ** 0.7;
+        top.push([u, v - h]);
+        bot.push([u, v + h]);
+      }
+      polyUV(g, M, [...top, ...bot.reverse()], 'rgba(10,7,5,.8)');
+      lineUV(g, M, top.map(([u, v]) => [u, v - 0.6 / W]), rgb(pal.lit, 10, 0.3), 0.3);
+    }
+  }
+  // The damp end (in or near the water).
+  if (o.wet != null) {
+    const u0 = o.wet;
+    const dir = u0 < 0.5 ? 1 : -1;
+    for (let k = 0; k < 4; k++) polyUV(g, M, [[u0, 0], [u0 + dir * (0.05 + k * 0.05), 0], [u0 + dir * (0.05 + k * 0.05), 1], [u0, 1]], 'rgba(10,14,16,.16)');
+  }
+  // The arrises: worn soft, a lit line on the edge toward the moon, a dark one on the other.
+  const e0 = M(0.5, 0);
+  const e1 = M(0.5, 1);
+  const lightFirst = (e0[0] - e1[0]) * -0.55 + (e0[1] - e1[1]) * -0.83 > 0;
+  const lv = lightFirst ? 0 : 1;
+  lineUV(g, M, [[0, lv ? 1 - 0.5 / W : 0.5 / W], [1, lv ? 1 - 0.5 / W : 0.5 / W]], rgb(pal.lit, 20, 0.32 * (0.4 + f)), 0.45);
+  polyUV(g, M, [[0, 1 - lv], [1, 1 - lv], [1, Math.abs(1 - lv - 1.4 / W)], [0, Math.abs(1 - lv - 1.4 / W)]], 'rgba(8,6,4,.22)');
+  g.restore();
+  g.strokeStyle = rgb(pal.dark, 0, 0.65);
+  g.lineWidth = 0.35;
+  path(g, q);
+  g.stroke();
+  return M;
+}
+// A cut end: warmer, growth rings round the pith (often off the face: the timber was sawn from part of a log), one radial check.
+function endGrain(g, q, f, pal, seed) {
+  const M = faceMap(q);
+  const r = seeded(seed);
+  fillPts(g, q, rgb(tone({ lit: pal.end, body: add3(pal.end, [-40, -36, -30]), shade: add3(pal.end, [-90, -80, -66]) }, f)));
+  g.save();
+  path(g, q);
+  g.clip();
+  const pu = 0.2 + r() * 0.6;
+  const pv = r() < 0.5 ? 0.3 + r() * 0.4 : r() < 0.5 ? -0.3 : 1.3;
+  for (let k = 1; k <= 6; k++) lineUV(g, M, [...ovalUV(pu, pv, k * 0.17, k * 0.17, 20), ovalUV(pu, pv, k * 0.17, k * 0.17, 20)[0]], rgb(pal.dark, 30, 0.22), 0.3);
+  const a = r() * TAU;
+  lineUV(g, M, [[pu, pv], [pu + Math.cos(a) * 0.9, pv + Math.sin(a) * 0.9]], 'rgba(10,7,5,.6)', 0.4);
+  // Saw-cut ends darken at the rim (weather gets in there first).
+  polyUV(g, M, [[0, 0], [1, 0], [1, 0.12], [0, 0.12]], 'rgba(12,9,6,.25)');
+  polyUV(g, M, [[0, 0.88], [1, 0.88], [1, 1], [0, 1]], 'rgba(12,9,6,.25)');
+  g.restore();
+  g.strokeStyle = rgb(pal.dark, 0, 0.7);
+  g.lineWidth = 0.35;
+  path(g, q);
+  g.stroke();
+}
+// A squared timber as a box: from s to e (3D), half sizes h1 along e1 and h2 along e2. Draws the faces the camera sees, farthest first.
+// o.straps: iron bands at these distances from s (world units); o.pegs: peg heads on the front at these distances; o.wet: the damp end.
+function box(g, s, e, e1, h1, e2, h2, pal = AGED, seed = 1, o = {}) {
+  const d = [e[0] - s[0], e[1] - s[1], e[2] - s[2]];
+  const L = Math.hypot(...d) || 1;
+  const dir = d.map((k) => k / L);
+  const C = (p, a, b) => add3(add3(p, e1, a * h1), e2, b * h2);
+  const faces = [];
+  for (const sg of [-1, 1]) {
+    faces.push({ n: e1.map((k) => k * sg), pts: [C(s, sg, -1), C(e, sg, -1), C(e, sg, 1), C(s, sg, 1)], W: 2 * h2, long: true });
+    faces.push({ n: e2.map((k) => k * sg), pts: [C(s, -1, sg), C(e, -1, sg), C(e, 1, sg), C(s, 1, sg)], W: 2 * h1, long: true });
+  }
+  faces.push({ n: dir.map((k) => -k), pts: [C(s, -1, -1), C(s, 1, -1), C(s, 1, 1), C(s, -1, 1)], end: 0 });
+  faces.push({ n: dir, pts: [C(e, -1, -1), C(e, 1, -1), C(e, 1, 1), C(e, -1, 1)], end: 1 });
+  const seen = [];
+  for (const fc of faces) {
+    const c = fc.pts.reduce((a, p) => add3(a, p, 0.25), [0, 0, 0]);
+    if (dot3(fc.n, [CAM[0] - c[0], CAM[1] - c[1], CAM[2] - c[2]]) <= 0) continue;
+    fc.z = c[2] - Math.abs(c[1] - CAM[1]) * 0.001;
+    seen.push(fc);
+  }
+  seen.sort((a, b) => b.z - a.z);
+  let k = 0;
+  for (const fc of seen) {
+    const q = fc.pts.map(P3);
+    const f = litOf(fc.n) + (o.lift ?? 0);
+    if (fc.end != null) {
+      if (!o.noEnds || !o.noEnds.includes(fc.end)) endGrain(g, q, f, pal, seed + 17 * k++);
+      else fillPts(g, q, rgb(tone(pal, f), -10));
+      continue;
+    }
+    const M = grainFace(g, q, L, fc.W, f, pal, seed + 31 * k++, { wet: o.wet });
+    for (const at of o.straps ?? []) strapUV(g, M, at / L, 3.2 / L, fc.W, f);
+    if (fc.n[2] < -0.9) for (const at of o.pegs ?? []) pegUV(g, M, at / L, 0.5, 1.5 / L, 1.5 / fc.W);
   }
 }
-// Draws a layer through a plane at depth z with a wash over it (the back frame, further from the moon).
+// The same box along x-y at depth z (a post, a brace, a beam): w across in its plane, t deep.
+function member(g, ax, ay, bx, by, z, w, t, pal, seed, o) {
+  const L = Math.hypot(bx - ax, by - ay) || 1;
+  box(g, [ax, ay, z], [bx, by, z], [-(by - ay) / L, (bx - ax) / L, 0], w / 2, [0, 0, 1], t / 2, pal, seed, o);
+}
+// A tie running back in depth at (x, y), from z0 to z1: h tall, w wide.
+function depthTie(g, x, y, z0, z1, h, w, pal, seed, o) {
+  box(g, [x, y, z0], [x, y, z1], [0, 1, 0], h / 2, [1, 0, 0], w / 2, pal, seed, o);
+}
+// An iron band round a timber at u (0 to 1): its face, a lit upper edge, two clench nails, rust run down under it.
+function strapUV(g, M, u, du, W, f) {
+  polyUV(g, M, [[u + du * 0.5, 0.04], [u + du * 1.9, 0.1], [u + du * 1.6, 0.96], [u + du * 0.5, 0.96]], RUST + '.16)');
+  polyUV(g, M, [[u - du / 2, -0.04], [u + du / 2, -0.04], [u + du / 2, 1.04], [u - du / 2, 1.04]], `rgb(${Math.round(30 + f * 34)},${Math.round(31 + f * 34)},${Math.round(36 + f * 38)})`);
+  lineUV(g, M, [[u - du / 2, 0], [u - du / 2, 1]], `rgba(190,196,210,${(0.12 + f * 0.25).toFixed(3)})`, 0.35);
+  lineUV(g, M, [[u + du / 2, 0], [u + du / 2, 1]], 'rgba(0,0,0,.55)', 0.35);
+  if (W > 3) for (const v of [0.28, 0.72]) {
+    const [x, y] = M(u, v);
+    ell(g, '#0d0e11', x, y, 0.75, 0.75);
+    ell(g, `rgba(170,176,190,${(0.2 + f * 0.3).toFixed(3)})`, x - 0.22, y - 0.22, 0.3, 0.3);
+  }
+}
+// A peg (komisen) driven through a joint: its end grain flush with the face, a shadow ring.
+function pegUV(g, M, u, v, du, dv) {
+  polyUV(g, M, [[u - du * 0.7, v - dv * 0.6], [u + du * 0.7, v - dv * 0.6], [u + du * 0.7, v + dv * 0.6], [u - du * 0.7, v + dv * 0.6]], 'rgba(10,7,4,.7)');
+  polyUV(g, M, [[u - du * 0.5, v - dv * 0.45], [u + du * 0.5, v - dv * 0.45], [u + du * 0.5, v + dv * 0.45], [u - du * 0.5, v + dv * 0.45]], rgb(AGED.end, -24));
+}
+// An iron staple (kasugai) across a joint on a front face, at world points a and b.
+function staple(g, a, b, f = 0.6) {
+  const [ax, ay] = a;
+  const [bx, by] = b;
+  const L = Math.hypot(bx - ax, by - ay) || 1;
+  const nx = (-(by - ay) / L) * 0.9;
+  const ny = ((bx - ax) / L) * 0.9;
+  fillPts(g, [[ax + nx, ay + ny + 0.4], [bx + nx, by + ny + 0.4], [bx + nx, by + ny + 3.6], [ax + nx, ay + ny + 3.6]], RUST + '.2)');
+  fillPts(g, [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]], '#17181c');
+  g.strokeStyle = `rgba(180,186,200,${(0.15 + f * 0.25).toFixed(3)})`;
+  g.lineWidth = 0.35;
+  g.beginPath();
+  g.moveTo(ax + nx, ay + ny);
+  g.lineTo(bx + nx, by + ny);
+  g.stroke();
+  for (const [x, y] of [a, b]) ell(g, '#0b0c0e', x, y, 1.1, 1.1);
+}
+// A bolt with its square washer plate, lit on the moon's side.
+function boltPlate(g, x, y, s = 1.6) {
+  g.fillStyle = '#121317';
+  g.fillRect(x - s * 1.5, y - s * 1.5, s * 3, s * 3);
+  g.fillStyle = 'rgba(160,166,180,.22)';
+  g.fillRect(x - s * 1.5, y - s * 1.5, s * 3, s * 0.5);
+  ell(g, '#08090b', x, y, s * 0.95, s * 0.95);
+  ell(g, '#3a3c44', x - s * 0.15, y - s * 0.15, s * 0.65, s * 0.65);
+  ell(g, 'rgba(200,206,220,.35)', x - s * 0.35, y - s * 0.35, s * 0.25, s * 0.25);
+}
+
+// A plane of the picture painted into its own layer and washed with the night (a frame behind another reads as further off).
 function planeLayer(g, z, fn, wash, [bx0, by0, bx1, by1]) {
   const m = g.getTransform();
   const dx = Math.floor(m.a * bx0 + m.e);
@@ -1544,6 +1754,290 @@ function planeLayer(g, z, fn, wash, [bx0, by0, bx1, by1]) {
   g.drawImage(L, dx, dy);
   g.restore();
 }
+// ---------- The tower ----------
+const FOOT0 = WATER + 22;
+const legL = (y) => mix(DECKS[0].x + 16, C.cx - 12, (FOOT0 - y) / (FOOT0 - C.mastTop));
+const legR = (y) => mix(DECKS[0].x + DECKS[0].w - 16, C.cx + 12, (FOOT0 - y) / (FOOT0 - C.mastTop));
+// Frames: the front posts' middle at z -8, the back ones' at +8 (inside the decks' fronts at -DZ, so the decks pass in front of them).
+const ZF = -8;
+const ZB = 8;
+const POST_W = 12;
+const POST_T = 9;
+const FOOT_Y = WATER - 11;
+// A footing (soseki): a field stone standing out of the pond, rounded by the water, its top dressed flat for the post.
+function footing(g, x, z, seed) {
+  const r = seeded(seed);
+  const w = 12 + r() * 3;
+  const top = FOOT_Y;
+  const fp = (p) => P(p[0], p[1], z - 4);
+  // The body: a lumpy dome from below the waterline up to the dressed top.
+  const body = [];
+  for (let i = 0; i <= 14; i++) {
+    const a = Math.PI + (i / 14) * Math.PI;
+    const k = 0.92 + r() * 0.14;
+    body.push([x + Math.cos(a) * w * 1.18 * k, WATER + 3 + Math.sin(a) * (WATER + 3 - top) * (0.94 + r() * 0.08)]);
+  }
+  fillPts(g, body.map(fp), rgb(STONE[2], -4));
+  // Lit facets toward the moon (upper left), a darker run on the shade side.
+  const facet = body.slice(1, 8).concat([[x - w * 0.15, top + 6], [x - w * 0.5, WATER + 2]]);
+  fillPts(g, facet.map(fp), rgb(STONE[1], -6));
+  fillPts(g, body.slice(2, 6).concat([[x - w * 0.55, top + 4]]).map(fp), rgb(STONE[0], -48));
+  fillPts(g, body.slice(10, 15).concat([[x + w * 0.4, WATER + 3]]).map(fp), 'rgba(6,8,14,.35)');
+  // The dressed top, seen from above.
+  g.beginPath();
+  for (let i = 0; i <= 20; i++) {
+    const a = (i / 20) * TAU;
+    const [px, py] = P(x + Math.cos(a) * w * 0.72, top, z - 4 + Math.sin(a) * 6);
+    if (i) g.lineTo(px, py);
+    else g.moveTo(px, py);
+  }
+  g.fillStyle = rgb(STONE[1], 6);
+  g.fill();
+  g.strokeStyle = 'rgba(8,10,14,.5)';
+  g.lineWidth = 0.4;
+  g.stroke();
+  // Wet up to a line above the water, moss in the joint.
+  const [lx, ly] = P(x - w * 1.15, WATER - 2, z - 4);
+  const [rx] = P(x + w * 1.15, WATER - 2, z - 4);
+  fillPts(g, [[lx, ly - 2], [rx, ly - 2], [rx, ly + 6], [lx, ly + 6]], 'rgba(6,12,16,.4)');
+  for (let i = 0; i < 4; i++) ell(g, 'rgba(58,82,52,.75)', mix(lx, rx, 0.1 + r() * 0.8), ly - 2.2, 1.6 + r() * 2, 0.8);
+}
+// One band of the frame (between two levels) in one plane: the two posts, the bearer under the deck above, knee braces out to its ends,
+// an X of braces lapped and pegged where they cross, a nuki through-tie at mid-height with its wedges.
+function frameBand(g, z, y0, y1, deck, pal, seed, band) {
+  const r = seeded(seed);
+  const back = z > 0;
+  const lift = back ? -0.16 : 0;
+  const o = { lift };
+  // Posts.
+  for (const [leg, k] of [[legL, 0], [legR, 1]]) {
+    const top = deck ? y1 + 9 : y1;
+    member(g, leg(y0), y0, leg(top), top, z, POST_W, POST_T, pal, seed + k * 7, { ...o, wet: band === 0 ? 0 : null, noEnds: band === 0 ? [] : [0, 1], straps: band === 0 ? [3, 16] : [] });
+  }
+  const yt = deck ? deck.y + 9 : y1;
+  const xl = (y) => legL(y) + POST_W / 2;
+  const xr = (y) => legR(y) - POST_W / 2;
+  // The X: both braces from just over the band's foot to just under the bearer, the second lapped over the first, a peg through both.
+  const ya = y0 - (band === 0 ? 14 : 6);
+  const yb = yt + 4;
+  if (ya - yb > 30 && band !== 4) {
+    member(g, xl(ya), ya, xr(yb), yb, z + 1.2, 6, 4.5, pal, seed + 21, { ...o, noEnds: [0, 1] });
+    member(g, xr(ya), ya, xl(yb), yb, z - 1.2, 6, 4.5, pal, seed + 22, { ...o, noEnds: [0, 1] });
+    if (!back) {
+      const cxm = (xl(ya) + xr(yb) + xr(ya) + xl(yb)) / 4;
+      const [px, py] = P(cxm, (ya + yb) / 2, z - 3.6);
+      ell(g, 'rgba(8,6,4,.75)', px, py, 1.3, 1.3);
+      ell(g, rgb(AGED.end, -20), px - 0.15, py - 0.15, 0.9, 0.9);
+      // Staples where the braces meet the posts.
+      for (const [x, y, sx] of [[xl(ya), ya, 1], [xr(yb), yb, -1], [xr(ya), ya, -1], [xl(yb), yb, 1]]) {
+        const a = P(x - sx * 4, y + (y === ya ? -3 : 3), z - 3.8);
+        const b = P(x + sx * 4, y + (y === ya ? -6 : 6), z - 3.8);
+        staple(g, a, b);
+      }
+    }
+  }
+  // The nuki: a flat tie through both posts at mid-height, sticking out past them, a wedge driven down through each end.
+  if (band === 0 || band === 4) {
+    const yn = band === 0 ? WATER - 22 : mix(y0, yt, 0.5);
+    const x0 = legL(yn) - POST_W / 2 - 9;
+    const x1 = legR(yn) + POST_W / 2 + 9;
+    member(g, x0, yn, x1, yn, z, 7, 4, pal, seed + 31, o);
+    for (const ex of [x0 + 4.5, x1 - 4.5]) member(g, ex - 0.6, yn - 7.5, ex + 0.6, yn + 6.5, z - 1, 3, 3.4, FRESH, seed + Math.round(ex), { ...o, lift: lift - 0.05 });
+  }
+  if (!deck) return;
+  // The bearer: a heavy beam under the deck's front, its ends cut square past the posts, a knee brace from each post out to it.
+  const by = deck.y + 9 + 4.5;
+  if (back) member(g, deck.x + 3, by, deck.x + deck.w - 3, by, z, 9, 9, pal, seed + 41, { ...o, straps: [legL(by) - deck.x - 3, legR(by) - deck.x - 3] });
+  const ky = back ? by + 3 : deck.y + 8;
+  const kl = legL(ky + 27);
+  const kr = legR(ky + 27);
+  if (kl - deck.x > 14) member(g, kl, ky + 27, deck.x + 12, ky, z - 0.5, 5, 5, pal, seed + 51, o);
+  if (deck.x + deck.w - kr > 14) member(g, kr, ky + 27, deck.x + deck.w - 12, ky, z - 0.5, 5, 5, pal, seed + 52, o);
+}
+// The ties back in depth between the frames (the tower is a box, not two ladders): under each deck and at each nuki.
+function sideTies(g, y0, yt, deck, seed) {
+  const pts = [];
+  if (deck) pts.push(deck.y + 13.5);
+  if (y0 - yt > 50) pts.push(mix(y0, yt, 0.5));
+  for (const y of pts) {
+    depthTie(g, legL(y), y, ZB, ZF, 7, 6, AGED, seed + Math.round(y), { lift: -0.06 });
+    depthTie(g, legR(y), y, ZB, ZF, 7, 6, AGED, seed + Math.round(y) + 3, { lift: -0.06 });
+  }
+}
+// The windlass on the top deck: a drum on two trestles, the hoist rope wound on it and up to the mast, handspikes in its head.
+function windlass(g) {
+  const top = DECKS[3];
+  const wx = C.cx - 3;
+  const wy = top.y - 10;
+  const z = DZ - 7;
+  // Trestles: two small A-frames.
+  for (const sx of [-10, 10]) {
+    member(g, wx + sx - 4, top.y, wx + sx, wy - 2, z, 3, 3.5, AGED, 3301 + sx, { noEnds: [0] });
+    member(g, wx + sx + 4, top.y, wx + sx, wy - 2, z, 3, 3.5, AGED, 3311 + sx, { noEnds: [0] });
+  }
+  // The drum: a short log on its axle, lit on top, rope turns across it.
+  const R = 5.2;
+  const [a] = [P(wx - 8, wy, z)];
+  const [b] = [P(wx + 8, wy, z)];
+  const k = sOf(z);
+  const rr = R * k;
+  g.fillStyle = vgrad(g, a[1] - rr, a[1] + rr, [[0, rgb(FRESH.lit, -10)], [0.4, rgb(FRESH.body)], [1, rgb(FRESH.dark, 10)]]);
+  g.fillRect(a[0], a[1] - rr, b[0] - a[0], rr * 2);
+  g.strokeStyle = HEMP[1];
+  g.lineWidth = 1;
+  for (let i = 0; i < 6; i++) {
+    const x = mix(a[0] + 1.5, b[0] - 3.5, i / 5);
+    g.beginPath();
+    g.moveTo(x, a[1] - rr + 0.4);
+    g.quadraticCurveTo(x + 1.4, a[1], x + 2, a[1] + rr - 0.4);
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(10,7,4,.55)';
+  g.lineWidth = 0.4;
+  g.strokeRect(a[0], a[1] - rr, b[0] - a[0], rr * 2);
+  // The head toward us (left, facing the middle): end grain, four handspike sockets, two spikes in them.
+  ell(g, rgb(FRESH.end, -30), a[0], a[1], rr * 0.42, rr * 1.06);
+  ell(g, rgb(FRESH.end, -6), a[0] - 0.3, a[1], rr * 0.34, rr * 0.92);
+  ell(g, '#0d0e11', a[0] - 0.3, a[1], 0.8, 0.8);
+  for (const [ang, len] of [[-2.3, 13], [0.6, 11]]) {
+    const ex = a[0] + Math.cos(ang) * len * 0.45;
+    const ey = a[1] + Math.sin(ang) * len;
+    g.strokeStyle = rgb(AGED.dark);
+    g.lineWidth = 2.4;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(a[0] - 0.5, a[1]);
+    g.lineTo(ex, ey);
+    g.stroke();
+    g.strokeStyle = rgb(AGED.body, 10);
+    g.lineWidth = 1.4;
+    g.stroke();
+    g.strokeStyle = rgb(AGED.lit, 0, 0.6);
+    g.lineWidth = 0.5;
+    g.beginPath();
+    g.moveTo(a[0] - 0.9, a[1] - 0.4);
+    g.lineTo(ex - 0.4, ey - 0.4);
+    g.stroke();
+  }
+  g.lineCap = 'butt';
+  // A pawl on the right trestle against a ratchet ring.
+  ell(g, '#16171b', b[0] + 0.5, b[1], rr * 0.5, rr * 1.12);
+  g.strokeStyle = '#0c0d10';
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.moveTo(b[0] + 4, b[1] - rr - 3);
+  g.lineTo(b[0] + 1.2, b[1] - rr * 0.6);
+  g.stroke();
+  // The rope off the drum's top, up to the sheave at the mast's foot.
+  rope(g, ropeAB(mix(a[0], b[0], 0.75), a[1] - rr, C.cx - 5, C.mastTop + 12, 0.6), 1.4);
+}
+// The cap on the mast's head: a bolster the four posts are housed into, an iron collar, the slewing plate the arm turns on.
+function mastCap(g) {
+  const y = C.mastTop;
+  box(g, [C.cx - 17, y + 5, 0], [C.cx + 17, y + 5, 0], [0, 1, 0], 5, [0, 0, 1], 12, AGED, 3401, { straps: [8, 26] });
+  // The slewing plate: an iron disc seen from above, its bolts round the rim.
+  g.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * TAU;
+    const [px, py] = P(C.cx + Math.cos(a) * 11, y - 0.4, Math.sin(a) * 9);
+    if (i) g.lineTo(px, py);
+    else g.moveTo(px, py);
+  }
+  g.fillStyle = '#1c1d22';
+  g.fill();
+  g.strokeStyle = 'rgba(170,176,190,.3)';
+  g.lineWidth = 0.4;
+  g.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + 0.2;
+    const [px, py] = P(C.cx + Math.cos(a) * 9, y - 0.6, Math.sin(a) * 7.4);
+    ell(g, '#0a0b0d', px, py, 0.6, 0.45);
+  }
+}
+// Cargo on the bottom deck: lashed crates and a coil of hemp, standing at the back of the floor (scenery).
+function crate(g, x0, w, h, d, foot, z0, seed, o = {}) {
+  const r = seeded(seed);
+  const s = [x0, foot - h / 2, z0];
+  const e = [x0 + w, foot - h / 2, z0];
+  // The box itself, faces as planks between battens.
+  const faces = [];
+  const C3 = (p, a, b) => [p[0], p[1] + a * (h / 2), p[2] + b * (d / 2)];
+  faces.push({ n: [0, -1, 0], pts: [C3(s, -1, 1), C3(e, -1, 1), C3(e, -1, -1), C3(s, -1, -1)], L: w, W: d, kind: 'top' });
+  faces.push({ n: [0, 0, -1], pts: [C3(s, -1, -1), C3(e, -1, -1), C3(e, 1, -1), C3(s, 1, -1)], L: w, W: h, kind: 'front' });
+  faces.push({ n: [-1, 0, 0], pts: [C3(s, -1, 1), C3(s, -1, -1), C3(s, 1, -1), C3(s, 1, 1)], L: d, W: h, kind: 'side' });
+  for (const fc of faces) {
+    const c = fc.pts.reduce((a, p) => add3(a, p, 0.25), [0, 0, 0]);
+    if (dot3(fc.n, [CAM[0] - c[0], CAM[1] - c[1], CAM[2] - c[2]]) <= 0) continue;
+    const q = fc.pts.map(P3);
+    const M = faceMap(q);
+    const f = litOf(fc.n);
+    const pal = FRESH;
+    fillPts(g, q, rgb(pal.dark, 4));
+    // Planks: along u on the front and top, gaps between them.
+    const nb = Math.max(2, Math.round(fc.W / 6));
+    for (let i = 0; i < nb; i++) {
+      const v0 = i / nb + 0.35 / fc.W;
+      const v1 = (i + 1) / nb - 0.35 / fc.W;
+      const t = (r() - 0.5) * 22;
+      const pq = [M(0, v0), M(1, v0), M(1, v1), M(0, v1)];
+      grainFace(g, pq, fc.L, (v1 - v0) * fc.W, clamp01(f + t / 200), pal, seed + i * 13 + fc.L);
+    }
+    // Battens round the edge (the box's frame), a diagonal one across the front.
+    const bu = 2.4 / fc.L;
+    const bv = 2.4 / fc.W;
+    const bat = (pts) => polyUV(g, M, pts, rgb(tone(pal, clamp01(f + 0.08)), -4));
+    if (fc.kind !== 'top') {
+      bat([[0, 0], [bu, 0], [bu, 1], [0, 1]]);
+      bat([[1 - bu, 0], [1, 0], [1, 1], [1 - bu, 1]]);
+      bat([[0, 0], [1, 0], [1, bv], [0, bv]]);
+      bat([[0, 1 - bv], [1, 1 - bv], [1, 1], [0, 1]]);
+      if (fc.kind === 'front') bat([[bu, 1 - bv], [bu + bu * 1.4, 1 - bv], [1 - bu, bv], [1 - bu - bu * 1.4, bv]]);
+      for (const [u, v] of [[bu / 2, bv / 2], [1 - bu / 2, bv / 2], [bu / 2, 1 - bv / 2], [1 - bu / 2, 1 - bv / 2]]) {
+        const [px, py] = M(u, v);
+        ell(g, '#101114', px, py, 0.55, 0.55);
+      }
+      lineUV(g, M, [[0, 0], [1, 0]], rgb(pal.lit, 16, 0.4 * f + 0.1), 0.4);
+    }
+    g.strokeStyle = 'rgba(10,7,4,.7)';
+    g.lineWidth = 0.4;
+    path(g, q);
+    g.stroke();
+  }
+  // Rope lashing over the top and down the front.
+  if (o.lash) {
+    const ux = x0 + w * o.lash;
+    const pts = [P(ux, foot - h, z0 + d / 2), P(ux, foot - h, z0 - d / 2), P(ux + 0.6, foot - 1, z0 - d / 2)];
+    rope(g, pts, 1.1);
+  }
+  // Its shadow on the deck in front of it.
+  const [sx0, sy0] = P(x0 - 1, foot, z0 - d / 2 - 0.5);
+  const [sx1] = P(x0 + w + 1, foot, z0 - d / 2 - 0.5);
+  fillPts(g, [[sx0, sy0], [sx1, sy0], [sx1 - 1, sy0 + 1.6], [sx0 + 1, sy0 + 1.6]], 'rgba(6,6,12,.35)');
+}
+// A working deck: the boards as before (the floor you stand on), but a plain timber edge beam with its cut end instead of lacquer and
+// gold, so the crane reads as a work frame and the bridge as the house's. Same depth, same top.
+function craneDeck(g, d, q, seed) {
+  const h = 9;
+  // The edge beam: its front at -DZ, its top under the boards.
+  member(g, d.x - 3, d.y + h / 2, d.x + d.w + 3, d.y + h / 2, -DZ + 3, h, 6, AGED, seed, { straps: [12, d.w - 6] });
+  // The boards' ends along the end that faces the middle, over the joist's end.
+  for (const f of sides(VX, [[d.x - 3, d.y], [d.x + d.w + 3, d.y], [d.x + d.w + 3, d.y + 4], [d.x - 3, d.y + 4]])) {
+    if (Math.abs(f.n[0]) < 0.5) continue;
+    const M = faceMap(f.q);
+    polyUV(g, M, [[0, 0], [1, 0], [1, 1], [0, 1]], rgb(AGED.end, -50));
+    for (let k = 0; k < 4; k++) polyUV(g, M, [[k / 4 + 0.02, 0.1], [(k + 1) / 4 - 0.02, 0.1], [(k + 1) / 4 - 0.02, 0.9], [k / 4 + 0.02, 0.9]], rgb(AGED.end, -22 - k * 6));
+  }
+  drawTop(g, VX, plankTop(d.x - 3, d.x + d.w + 3, seed, [178, 152, 118], q, { pw: 8 }), d.y, 24);
+  // Iron dogs holding the boards to the edge beam, every so often along the nosing.
+  onPlane(g, VX, -DZ, () => {
+    for (let x = d.x + 7; x < d.x + d.w - 4; x += 21) {
+      g.fillStyle = '#111215';
+      g.fillRect(x, d.y - 0.3, 3, 2.2);
+      g.fillStyle = 'rgba(170,176,190,.3)';
+      g.fillRect(x, d.y - 0.3, 3, 0.5);
+    }
+  });
+}
 const TOWER_BOX = [700, 76, 962, 532];
 // lanterns: false leaves the lanterns off (the escape stamps them itself, falling).
 export function tower(g, lanterns = true) {
@@ -1556,30 +2050,38 @@ export function tower(g, lanterns = true) {
   const L = canvas(m.a * (bx1 - bx0) + 2, m.d * (by1 - by0) + 2);
   const lg = L.getContext('2d');
   lg.setTransform(m.a, 0, 0, m.d, m.e - dx, m.f - dy);
-  planeLayer(lg, 11, (bg) => towerFrame(bg, true), 'rgba(8,12,28,.5)', TOWER_BOX);
-  onPlane(lg, VX, -11, () => towerFrame(lg, false));
-  // The hoist's windlass on the top deck, its rope up to the mast head.
-  const top = DECKS[3];
-  const wx = C.cx - 18;
-  const wy = top.y - 16;
-  onPlane(lg, VX, DZ - 6, () => {
-    rope(lg, ropeAB(C.cx - 6, C.mastTop + 8, wx + 2, wy - 6), 1.4);
-    timber(lg, wx - 9, top.y, wx - 6, wy - 2, 2.6, WOOD, 301);
-    timber(lg, wx + 9, top.y, wx + 6, wy - 2, 2.6, WOOD, 302);
-    ell(lg, '#1a120c', wx, wy, 7.4, 7.4);
-    ell(lg, rgb(WOOD[1]), wx, wy, 6.4, 6.4);
-    lg.strokeStyle = HEMP[1];
-    lg.lineWidth = 1.2;
-    for (let k = -2; k <= 2; k++) {
-      lg.beginPath();
-      lg.moveTo(wx - 5, wy + k * 2.2);
-      lg.lineTo(wx + 5, wy + k * 2.2 + 0.6);
-      lg.stroke();
+  // Stone footings first, back pair then front.
+  for (const z of [ZB, ZF]) for (const leg of [legL, legR]) footing(lg, leg(FOOT_Y), z, 3201 + z * 3 + (leg === legL ? 0 : 1));
+  // Bottom up: each band's back frame, the ties in depth, its front frame, then the deck over it (higher decks sit further up and
+  // cover the tops of what holds them; what stands on a deck is drawn after it).
+  const bands = [
+    [FOOT_Y, DECKS[0].y, DECKS[0]],
+    [DECKS[0].y, DECKS[1].y, DECKS[1]],
+    [DECKS[1].y, DECKS[2].y, DECKS[2]],
+    [DECKS[2].y, DECKS[3].y, DECKS[3]],
+    [DECKS[3].y, C.mastTop + 10, null],
+  ];
+  bands.forEach(([y0, y1, deck], i) => {
+    frameBand(lg, ZB, y0, y1, deck, AGED, 3501 + i * 97, i);
+    if (i === 4) windlass(lg);
+    sideTies(lg, y0, deck ? deck.y + 9 : y1, deck, 3601 + i * 13);
+    frameBand(lg, ZF, y0, y1, deck, AGED, 3551 + i * 97, i);
+    if (i === 1) {
+      // Cargo on the bottom deck's far end, out past the right leg: a lashed crate with a smaller one on it.
+      const d = DECKS[0];
+      crate(lg, d.x + d.w - 24, 21, 15, 15, d.y, 1, 3701, { lash: 0.62 });
+      crate(lg, d.x + d.w - 20, 13, 9, 10, d.y - 15, 2, 3711, { lash: 0.45 });
     }
-    timber(lg, wx + 6, wy, wx + 13, wy - 7, 1.6, OLDWOOD, 303);
+    if (deck) craneDeck(lg, deck, q, 3301 + (3 - i) * 17);
+    else mastCap(lg);
   });
-  // The decks, top first (higher is further back), weathered boards.
-  DECKS.slice().reverse().forEach((d, i) => floor(lg, d, q, 3301 + i * 17, { tone: [164, 140, 110], h: 9 }));
+  // The night over it all, deepest at the foot where the hall's shadow and the pond are.
+  lg.save();
+  lg.setTransform(1, 0, 0, 1, 0, 0);
+  lg.globalCompositeOperation = 'source-atop';
+  lg.fillStyle = vgrad(lg, 0, L.height, [[0, 'rgba(10,16,36,.06)'], [0.6, 'rgba(8,12,30,.14)'], [1, 'rgba(6,10,24,.36)']]);
+  lg.fillRect(0, 0, L.width, L.height);
+  lg.restore();
   if (lanterns) onPlane(lg, VX, -DZ + 3, () => EAVES_LANTERNS.forEach((s) => lantern(lg, s)));
   // The lanterns' warmth on the timbers and on the deck below each one.
   const W2 = canvas(L.width, L.height);
@@ -1589,7 +2091,7 @@ export function tower(g, lanterns = true) {
     const [lx, ly] = P(s.x, s.y + s.s * 1.6, -DZ + 3);
     glow(wg, '255,150,60', lx, ly, 46, 0.42);
     const below = DECKS.filter((d) => d.y > s.y + 20).sort((a, b) => a.y - b.y)[0];
-    if (below) glow(wg, '255,170,80', lx, below.y + 1, 44, 0.42, 8);
+    if (below) glow(wg, '255,170,80', lx, below.y + 1, 48, 0.55, 8);
   }
   glow(wg, '255,150,60', C.cx, 300, 90, 0.12, 160);
   wg.setTransform(1, 0, 0, 1, 0, 0);
@@ -1603,185 +2105,365 @@ export function tower(g, lanterns = true) {
   g.drawImage(L, dx, dy);
   g.restore();
 }
-// The arm: a king post on the mast, two squared chords out to the tip over the gate laced between, iron at the joints, stays from the
-// king post's head, the counterweight (a dressed stone in an iron cradle) off the tail, the sheave at the tip, the hoist rope back.
-export function arm(g) {
-  const { cx, mastTop, head, pivot, tip, tail } = C;
-  const chord = (dy) => (u) => [mix(tail.x, tip.x, u), mix(tail.y + dy, tip.y + dy * 0.4, u)];
-  const upper = chord(-8);
-  const lower = chord(8);
-  timber(g, cx, mastTop + 6, cx, head - 2, 7, WOOD, 401);
-  const N = 14;
+
+// ---------- The arm ----------
+// Two timber trusses side by side (z -TZ and +TZ) on the king post: top and bottom chords spliced once, timber diagonals, iron tie
+// rods for the verticals (the Howe way), ties across the top between them, stays from the king post's head; the counterweight a crib
+// of stones on the tail; a sheave between the chords at the tip.
+const TZ = 6.5;
+const upperAt = (u) => [mix(C.tail.x + 6, C.tip.x - 3, u), mix(C.tail.y - 11, C.tip.y - 4.5, u)];
+const lowerAt = (u) => [mix(C.tail.x + 6, C.tip.x - 3, u), mix(C.tail.y + 9, C.tip.y + 4.5, u)];
+const PANELS = 9;
+function truss(g, z, front) {
+  const lift = front ? -0.06 : -0.2;
+  const pal = AGED;
+  const N = PANELS;
+  // Diagonals first (they sit between the chords), all leaning toward the middle panel (Howe: they push, the rods pull).
   for (let k = 0; k < N; k++) {
-    const a = (k % 2 ? upper : lower)(k / N);
-    const b = (k % 2 ? lower : upper)((k + 1) / N);
-    timber(g, a[0], a[1], b[0], b[1], 2.4, OLDWOOD, 410 + k);
+    const u0 = k / N;
+    const u1 = (k + 1) / N;
+    const toTip = k >= N / 2;
+    const [a, b] = toTip ? [lowerAt(u0), upperAt(u1)] : [upperAt(u0), lowerAt(u1)];
+    member(g, a[0], a[1], b[0], b[1], z, 3.6, 3.4, pal, 4101 + k + (front ? 0 : 50), { lift, noEnds: [0, 1] });
   }
-  for (const c of [upper, lower]) timber(g, c(0)[0], c(0)[1], c(1)[0], c(1)[1], 5.2, WOOD, 430);
-  for (let k = 0; k <= N; k += 2) {
-    const [ux, uy] = upper(k / N);
-    const [lx, ly] = lower((k + 1) / N);
-    bolt(g, ux, uy, 1);
-    if (k < N) bolt(g, lx, ly, 1);
-  }
-  // Stays: from the head to near the tip and to the tail, taut.
-  rope(g, ropeAB(cx, head, tip.x + 8, tip.y - 7, 1.2), 1.3);
-  rope(g, ropeAB(cx, head, tail.x, tail.y - 7, 0.6), 1.3);
-  // The counterweight: a dressed granite block in an iron cradle, hung from the tail.
-  const kx = tail.x - 8;
-  rope(g, ropeAB(kx - 6, tail.y + 6, kx - 12, tail.y + 30), 1.4);
-  rope(g, ropeAB(kx + 6, tail.y + 6, kx + 12, tail.y + 30), 1.4);
-  // A rounded field stone in a rope net (its look matches the garden's stones, not a dressed block).
-  const sx0 = tail.x - 26;
-  const sy0 = tail.y + 30;
-  const stone = () => {
+  // The chords, spliced once (a scarf with two straps).
+  const splice = 0.52;
+  for (const [at, h, sd] of [[upperAt, 6, 1], [lowerAt, 5.5, 2]]) {
+    const [a, m1, b] = [at(0), at(splice), at(1)];
+    member(g, m1[0] - 3, m1[1], b[0], b[1], z, h, 5, pal, 4211 + sd + (front ? 0 : 50), { lift, noEnds: [0] });
+    member(g, a[0], a[1], m1[0] + 3, m1[1], z, h, 5, pal, 4201 + sd + (front ? 0 : 50), { lift, noEnds: [1], straps: [Math.hypot(m1[0] - a[0], m1[1] - a[1]) - 4] });
+    // The scarf's slanted cut, a strap on the far side of it.
+    const [c0, c1] = [P(m1[0] - 2, m1[1] - h / 2, z - 2.5), P(m1[0] + 2, m1[1] + h / 2, z - 2.5)];
+    g.strokeStyle = 'rgba(10,7,5,.8)';
+    g.lineWidth = 0.5;
     g.beginPath();
-    g.moveTo(sx0 + 4, sy0 + 4);
-    g.bezierCurveTo(sx0 + 14, sy0 - 3, sx0 + 30, sy0 - 2, sx0 + 37, sy0 + 8);
-    g.bezierCurveTo(sx0 + 42, sy0 + 18, sx0 + 38, sy0 + 31, sx0 + 26, sy0 + 34);
-    g.bezierCurveTo(sx0 + 14, sy0 + 37, sx0 - 2, sy0 + 32, sx0 - 3, sy0 + 21);
-    g.bezierCurveTo(sx0 - 4, sy0 + 12, sx0 - 1, sy0 + 7, sx0 + 4, sy0 + 4);
-    g.closePath();
-  };
-  stone();
-  g.fillStyle = vgrad(g, sy0 - 2, sy0 + 36, [[0, rgb(STONE[1], 2)], [0.6, rgb(STONE[2], -4)], [1, rgb(STONE[3], -6)]]);
-  g.fill();
-  g.save();
-  stone();
-  g.clip();
-  // Moon from the left: lit on its upper left, the right half turned away.
-  ell(g, 'rgba(206,214,234,.16)', sx0 + 10, sy0 + 8, 12, 7, -0.4);
-  ell(g, 'rgba(6,8,14,.32)', sx0 + 32, sy0 + 24, 14, 16, 0.3);
-  // The net: ropes crossing over it, gathered up to the two hangers.
-  g.strokeStyle = 'rgba(120,96,64,.9)';
-  g.lineWidth = 1.1;
-  g.beginPath();
+    g.moveTo(c0[0], c0[1]);
+    g.lineTo(c1[0], c1[1]);
+    g.stroke();
+    const [d0, d1] = [P(m1[0] - 7.5, m1[1] - h / 2 - 0.3, z - 2.6), P(m1[0] - 4.5, m1[1] + h / 2 + 0.3, z - 2.6)];
+    fillPts(g, [[d0[0], d0[1]], [d1[0], d0[1]], [d1[0], d1[1]], [d0[0], d1[1]]], '#17181c');
+    boltPlate(g, (d0[0] + d1[0]) / 2, (d0[1] + d1[1]) / 2, 0.55);
+  }
+  // Iron rods at each panel point, a plate and nut where they come through each chord.
+  for (let k = 1; k < N; k++) {
+    const [ux, uy] = upperAt(k / N);
+    const [lx, ly] = lowerAt(k / N);
+    const a = P(ux, uy - 3.4, z - 2.6);
+    const b = P(lx, ly + 3.2, z - 2.6);
+    g.strokeStyle = '#0c0d10';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(a[0], a[1]);
+    g.lineTo(b[0], b[1]);
+    g.stroke();
+    g.strokeStyle = 'rgba(170,176,190,.3)';
+    g.lineWidth = 0.35;
+    g.beginPath();
+    g.moveTo(a[0] - 0.35, a[1]);
+    g.lineTo(b[0] - 0.35, b[1]);
+    g.stroke();
+    if (front) for (const p of [a, b]) boltPlate(g, p[0], p[1], 0.75);
+  }
+}
+export function arm(g) {
+  const { cx, mastTop, head, tip, tail } = C;
+  // The back truss.
+  truss(g, TZ, false);
+  // Ties across between the trusses, on the top chord at every other panel point.
+  for (let k = 0; k <= PANELS; k += 2) {
+    const [x, y] = upperAt(k / PANELS);
+    depthTie(g, x, y - 4.2, TZ + 2, -TZ - 2, 3, 3.4, AGED, 4301 + k, { lift: 0.04 });
+  }
+  // The king post, standing up through the arm between the trusses.
+  box(g, [cx, mastTop + 2, 0], [cx, head - 3, 0], [1, 0, 0], 5.5, [0, 0, 1], 5, AGED, 4401, { straps: [8, mastTop - head - 6], noEnds: [0] });
+  const [sx, sy] = [tip.x + 1, tip.y + 1];
+  // The hoist rope over the sheave and back along inside the arm to the mast, then down past the cap to the windlass.
+  rope(g, [[sx - 6.4, sy - 0.5], [sx - 5.2, sy - 4], [sx - 2, sy - 6.4], [sx + 3, sy - 6.2], ...ropeAB(sx + 6, sy - 5, cx - 6, mastTop - 4, 3.2).slice(1), [cx - 6, mastTop + 6]], 1.25);
+  // The front truss.
+  truss(g, -TZ, true);
+  // The sheave at the tip: a wheel of oak on an iron axle, out past the chords' ends.
+  ell(g, '#0b0c0e', sx, sy, 7.2, 7.2);
+  ell(g, rgb(FRESH.body, -14), sx, sy, 6.2, 6.2);
+  ell(g, rgb(FRESH.lit, -30), sx - 0.8, sy - 0.8, 4.4, 4.4);
+  ell(g, rgb(FRESH.body, -20), sx, sy, 3.4, 3.4);
+  g.strokeStyle = 'rgba(14,9,5,.8)';
+  g.lineWidth = 0.6;
   for (let k = 0; k < 4; k++) {
-    g.moveTo(sx0 - 4 + k * 12, sy0 - 2);
-    g.quadraticCurveTo(sx0 + 4 + k * 12, sy0 + 20, sx0 + 14 + k * 8, sy0 + 38);
-    g.moveTo(sx0 + 42 - k * 12, sy0 - 2);
-    g.quadraticCurveTo(sx0 + 32 - k * 12, sy0 + 20, sx0 + 22 - k * 8, sy0 + 38);
-  }
-  g.stroke();
-  g.restore();
-  for (const [hx, hy] of [[kx - 12, tail.y + 30], [kx + 12, tail.y + 30]]) {
-    ell(g, IRON[2], hx, hy + 1, 2.4, 1.6);
-    bolt(g, hx, hy + 1, 0.7);
-  }
-  // The hoist rope back along the arm to the windlass.
-  rope(g, ropeAB(tip.x + 2, tip.y + 7, cx - 6, mastTop + 8, 2.5), 1.2);
-  // The pivot pin and the head.
-  bolt(g, pivot.x, pivot.y, 3.4);
-  bolt(g, cx, head, 2.6);
-  // The sheave at the tip: a wheel in iron cheeks.
-  g.fillStyle = IRON[2];
-  g.fillRect(tip.x - 5, tip.y - 6, 10, 15);
-  ell(g, rgb(WOOD[2]), tip.x, tip.y + 2, 7, 7);
-  ell(g, rgb(WOOD[1]), tip.x, tip.y + 2, 5.4, 5.4);
-  g.strokeStyle = rgb(WOOD[3]);
-  g.lineWidth = 0.9;
-  for (let k = 0; k < 3; k++) {
-    const a = (k / 3) * Math.PI;
+    const a = (k / 4) * Math.PI + 0.3;
     g.beginPath();
-    g.moveTo(tip.x + Math.cos(a) * 5, tip.y + 2 + Math.sin(a) * 5);
-    g.lineTo(tip.x - Math.cos(a) * 5, tip.y + 2 - Math.sin(a) * 5);
+    g.moveTo(sx + Math.cos(a) * 1.6, sy + Math.sin(a) * 1.6);
+    g.lineTo(sx + Math.cos(a) * 6, sy + Math.sin(a) * 6);
+    g.moveTo(sx - Math.cos(a) * 1.6, sy - Math.sin(a) * 1.6);
+    g.lineTo(sx - Math.cos(a) * 6, sy - Math.sin(a) * 6);
     g.stroke();
   }
-  bolt(g, tip.x, tip.y + 2, 1.6);
+  boltPlate(g, sx, sy, 1.1);
+  // Iron cheeks either side of the sheave, bolted to both chords' ends.
+  for (const [x, y0, y1] of [[sx, upperAt(1)[1] - 2, lowerAt(1)[1] + 2]]) {
+    const [a, b] = [P(x - 1.6, y0, -TZ - 3), P(x + 1.6, y1, -TZ - 3)];
+    fillPts(g, [[a[0] - 6, a[1]], [a[0], a[1]], [a[0], b[1]], [a[0] - 6, b[1]]], '#14151a');
+    g.fillStyle = 'rgba(170,176,190,.3)';
+    g.fillRect(a[0] - 6, a[1], 6, 0.6);
+    boltPlate(g, a[0] - 3, a[1] + 2.4, 0.6);
+    boltPlate(g, a[0] - 3, b[1] - 2.4, 0.6);
+  }
+  // The arm's collar on the king post: two iron bands round the post where the chords pass it, the pivot pin's head between.
+  const uK = (tail.x + 6 - cx) / (tail.x + 6 - tip.x + 3);
+  for (const [y, h] of [[upperAt(uK)[1], 4], [lowerAt(uK)[1], 3.6]]) {
+    const [a, b] = [P(cx - 6.4, y - h / 2, -TZ - 3), P(cx + 6.4, y + h / 2, -TZ - 3)];
+    fillPts(g, [[a[0], b[1] + 0.6], [b[0], b[1] + 0.6], [b[0] + 0.6, b[1] + 3.4], [a[0] + 0.6, b[1] + 3.4]], RUST + '.22)');
+    fillPts(g, [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]], '#17181c');
+    g.fillStyle = 'rgba(176,182,196,.32)';
+    g.fillRect(a[0], a[1], b[0] - a[0], 0.6);
+    boltPlate(g, cx - 3.4, (a[1] + b[1]) / 2, 0.7);
+    boltPlate(g, cx + 3.4, (a[1] + b[1]) / 2, 0.7);
+  }
+  boltPlate(g, cx, mix(upperAt(uK)[1], lowerAt(uK)[1], 0.5), 1.5);
+  // The counterweight: a crib of squared timbers on the tail, field stones packed in it, an iron band round it.
+  const cw0 = tail.x - 48;
+  const cw1 = tail.x + 4;
+  const cyTop = upperAt(0)[1] - 26;
+  const cyBot = upperAt(0)[1] - 3;
+  const zc = 9;
+  // Stones behind the crib's bars: seen on its front and its top.
+  const rs = seeded(4501);
+  const stone = (x, y, z, s) => {
+    const [px, py] = P(x, y, z);
+    const k = s * sOf(z);
+    ell(g, rgb(STONE[3], -6), px + 0.3, py + 0.5, k * 1.12, k * 0.86);
+    ell(g, rgb(STONE[2], (rs() - 0.5) * 16), px, py, k, k * 0.78);
+    ell(g, rgb(STONE[0], -30 + (rs() - 0.5) * 16), px - k * 0.28, py - k * 0.26, k * 0.5, k * 0.36);
+  };
+  // The crib's back and floor in shade first, then the stones, then its bars over them.
+  fillPts(g, [P(cw0, cyBot, zc), P(cw1, cyBot, zc), P(cw1, cyTop, zc), P(cw0, cyTop, zc)], rgb(AGED.dark, 6));
+  for (let y = cyBot - 4; y > cyTop + 2; y -= 6.5) for (let x = cw0 + 5; x < cw1 - 3; x += 7.5) stone(x + (rs() - 0.5) * 3, y + (rs() - 0.5) * 2, (rs() - 0.5) * 10, 3.2 + rs() * 1.4);
+  for (let z = zc - 3; z > -zc + 2; z -= 5.5) for (let x = cw0 + 5; x < cw1 - 3; x += 7) stone(x + (rs() - 0.5) * 3, cyTop + 1.5, z, 3 + rs() * 1.2);
+  // Corner posts and rails, front and the side facing the middle.
+  for (const x of [cw0, cw1]) box(g, [x, cyBot + 1, -zc], [x, cyTop - 2, -zc], [1, 0, 0], 2.4, [0, 0, 1], 2.4, AGED, 4601 + x, { noEnds: [0] });
+  box(g, [cw0, cyBot + 1, zc], [cw0, cyTop - 2, zc], [1, 0, 0], 2.4, [0, 0, 1], 2.4, AGED, 4611, { noEnds: [0], lift: -0.1 });
+  for (const y of [cyTop + 1, mix(cyTop, cyBot, 0.5), cyBot - 1]) {
+    member(g, cw0 - 2, y, cw1 + 2, y, -zc, 3.4, 3.4, AGED, 4621 + Math.round(y), { lift: 0.04 });
+    depthTie(g, cw0, y, zc, -zc, 3.4, 3.4, AGED, 4631 + Math.round(y));
+  }
+  // The iron band round it, and the chains down to the bottom chord.
+  for (const x of [cw0 + 14, cw1 - 14]) {
+    const [a, b] = [P(x - 1.4, cyTop - 0.5, -zc - 1.8), P(x + 1.4, cyBot + 0.5, -zc - 1.8)];
+    fillPts(g, [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]], '#15161a');
+    g.fillStyle = 'rgba(170,176,190,.3)';
+    g.fillRect(a[0], a[1], 0.6, b[1] - a[1]);
+    fillPts(g, [[a[0] - 0.4, b[1]], [b[0] + 0.4, b[1]], [b[0] + 1.2, b[1] + 5], [a[0] + 0.4, b[1] + 5]], RUST + '.2)');
+  }
+  // Stays: from the king post's head to the tip and two points on the way, and back to the tail. A served eye on each.
+  const hx = cx;
+  const hy = head - 1;
+  for (const [x, y, sag] of [[tip.x + 10, upperAt(0.97)[1] - 3, 1.4], [upperAt(0.6)[0], upperAt(0.6)[1] - 3.5, 1], [upperAt(0.06)[0] + 3, upperAt(0.06)[1] - 3.5, 0.4]]) {
+    rope(g, ropeAB(hx, hy, x, y, sag), 1.35);
+    g.strokeStyle = '#0c0d10';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.arc(x, y + 0.8, 1.4, 0, TAU);
+    g.stroke();
+  }
+  // The head: an iron ring the stays are made fast to, over the king post's cap.
+  g.strokeStyle = '#0b0c0e';
+  g.lineWidth = 1.9;
+  g.beginPath();
+  g.arc(hx, hy - 1.5, 2.6, 0, TAU);
+  g.stroke();
+  g.strokeStyle = 'rgba(190,196,210,.35)';
+  g.lineWidth = 0.5;
+  g.beginPath();
+  g.arc(hx - 0.3, hy - 1.8, 2.6, Math.PI * 1.05, Math.PI * 1.7);
+  g.stroke();
 }
-// The hoist: the fall rope, the block and hook, a spreader bar, four slings (the back two in shade), and the platform it carries.
+
+// ---------- The hoist ----------
+// The fall rope, a pulley block (two oak cheeks, the sheave inside, an iron strap and hook), a spreader beam with iron eyes, four slings,
+// and the platform it carries: a heavy cargo pallet on two runners, iron at its corners.
 export function hoist(g) {
   const { tip } = C;
   const q = Math.abs(g.getTransform().a) || 1;
   const by = HANG.y - 46;
-  rope(g, [[tip.x, tip.y + 8], [tip.x, by - 4]], 1.5);
-  // The block: cheeks of oak, an iron strap, the hook under it.
-  g.fillStyle = rgb(WOOD[3]);
-  g.fillRect(tip.x - 6, by - 5, 12, 15);
-  g.fillStyle = rgb(WOOD[1]);
-  g.fillRect(tip.x - 5, by - 4, 10, 13);
-  g.fillStyle = rgb(WOOD[0], -10);
-  g.fillRect(tip.x - 5, by - 4, 3, 13);
-  g.fillStyle = IRON[1];
-  g.fillRect(tip.x - 6, by + 1, 12, 2.4);
-  bolt(g, tip.x, by + 2.2, 1);
-  g.strokeStyle = IRON[2];
-  g.lineWidth = 2.2;
+  const x = tip.x;
+  rope(g, [[x - 5.4, tip.y + 2], [x - 5.4, by - 9]], 1.5);
+  rope(g, [[x + 5.4, tip.y + 2], [x + 5.4, by - 9]], 1.5);
+  // The block: a box of two cheeks, the rope going round the sheave inside it.
+  box(g, [x, by - 10, 0], [x, by + 8, 0], [1, 0, 0], 7.4, [0, 0, 1], 5, FRESH, 4701, { straps: [3, 15] });
+  ell(g, '#0b0c0e', x, by - 9.2, 5.6, 1.6);
+  rope(g, [[x - 5.4, by - 9.4], [x - 3, by - 10.6], [x + 3, by - 10.6], [x + 5.4, by - 9.4]], 1.3);
+  // The hook: forged iron under the block, a shackle, lit on its outside curve.
+  const hy = by + 11;
+  g.fillStyle = '#121317';
+  g.fillRect(x - 1.6, by + 7.5, 3.2, 4.5);
+  g.lineCap = 'round';
+  for (const [c, w] of [['#0a0b0d', 3.6], ['#3a3d46', 2.3]]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(x, hy);
+    g.lineTo(x, hy + 3.5);
+    g.arc(x - 3.8, hy + 3.5, 3.8, 0, Math.PI * 0.92);
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(200,206,220,.4)';
+  g.lineWidth = 0.6;
   g.beginPath();
-  g.arc(tip.x, by + 15, 3.4, -Math.PI * 0.5, Math.PI * 0.9);
+  g.arc(x - 3.8, hy + 3.5, 4.7, 0.1, Math.PI * 0.6);
   g.stroke();
-  // The spreader and its two short legs up to the hook.
-  const sy = by + 24;
-  const s0 = HANG.x + 10;
-  const s1 = HANG.x + HANG.w - 10;
-  rope(g, ropeAB(tip.x, by + 17, s0 + 4, sy), 1.2);
-  rope(g, ropeAB(tip.x, by + 17, s1 - 4, sy), 1.2);
-  timber(g, s0, sy, s1, sy, 4, WOOD, 501);
-  // The back slings, then the platform, then the front slings over its front.
+  g.lineCap = 'butt';
+  // The spreader: a squared beam, iron eyes at its ends, the two legs up to the hook.
+  const sy = by + 26;
+  const s0 = HANG.x + 9;
+  const s1 = HANG.x + HANG.w - 9;
+  rope(g, ropeAB(x - 3.4, hy + 5.2, s0 + 3, sy - 3), 1.25);
+  rope(g, ropeAB(x - 3.4, hy + 5.2, s1 - 3, sy - 3), 1.25);
+  member(g, s0 - 2, sy, s1 + 2, sy, 0, 4.4, 4.4, AGED, 4801, { straps: [4, s1 - s0] });
+  for (const ex of [s0 + 2, s1 - 2]) {
+    g.strokeStyle = '#0c0d10';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.arc(ex, sy + 3, 1.6, 0, TAU);
+    g.stroke();
+  }
+  // The back slings, then the pallet, then the front slings over its front.
   const corners = (z) => [P(HANG.x + 3, HANG.y + 1, z), P(HANG.x + HANG.w - 3, HANG.y + 1, z)];
   const [b0, b1] = corners(DZ - 2);
-  rope(g, [[s0 + 2, sy + 1], b0], 1.1, ['#9a8a6c', '#6e5f46', '#3a3022']);
-  rope(g, [[s1 - 2, sy + 1], b1], 1.1, ['#9a8a6c', '#6e5f46', '#3a3022']);
-  floor(g, HANG, q, 3501, { tone: [172, 144, 110] });
-  // Iron corner straps on its frame.
-  onPlane(g, VX, -DZ, () => {
-    for (const cx of [HANG.x - 2, HANG.x + HANG.w - 2]) {
-      g.fillStyle = IRON[2];
-      g.fillRect(cx - 2, HANG.y + 0.5, 4, 8.5);
-      bolt(g, cx, HANG.y + 4.5, 0.8);
+  const BACK_HEMP = ['#9a8a6c', '#6e5f46', '#3a3022'];
+  rope(g, [[s0 + 2, sy + 4.4], b0], 1.1, BACK_HEMP);
+  rope(g, [[s1 - 2, sy + 4.4], b1], 1.1, BACK_HEMP);
+  // Two runners under it, running across, their ends showing under the edge beam.
+  for (const zr of [DZ - 5, -DZ + 5]) for (const xr of [HANG.x + 10, HANG.x + HANG.w - 22]) {
+    box(g, [xr, HANG.y + 13, zr], [xr + 12, HANG.y + 13, zr], [0, 1, 0], 3, [0, 0, 1], 3.2, AGED, 4901 + xr + zr, { lift: zr > 0 ? -0.15 : 0 });
+  }
+  for (const zr of [DZ - 5, -DZ + 5]) depthTie(g, HANG.x + 4, HANG.y + 11, DZ - 3, -DZ + 3, 4, 5, AGED, 4911 + zr);
+  craneDeck(g, HANG, q, 3501);
+  // Iron corner plates, front.
+  onPlane(g, VX, -DZ - 0.3, () => {
+    for (const cx of [HANG.x - 3, HANG.x + HANG.w - 3]) {
+      g.fillStyle = '#25272d';
+      g.fillRect(cx + 1, HANG.y - 0.3, 4, 9.6);
+      g.fillStyle = 'rgba(170,176,190,.3)';
+      g.fillRect(cx + 1, HANG.y - 0.3, 4, 0.6);
+      g.fillRect(cx + 1, HANG.y - 0.3, 0.5, 9.6);
+      ell(g, '#08090b', cx + 3, HANG.y + 3, 0.7, 0.7);
+      ell(g, '#08090b', cx + 3, HANG.y + 6.6, 0.7, 0.7);
     }
   });
   const [f0, f1] = corners(-DZ + 1);
-  rope(g, [[s0 + 2, sy + 1], f0], 1.3);
-  rope(g, [[s1 - 2, sy + 1], f1], 1.3);
+  rope(g, [[s0 + 2, sy + 4.4], f0], 1.3);
+  rope(g, [[s1 - 2, sy + 4.4], f1], 1.3);
 }
-// Mae's escape: the cask of lantern oil on the crane's bottom deck (scenery; only the escape's rifle sets it off).
+// Mae's escape: the cask of lantern oil on the crane's bottom deck (scenery; only the escape's rifle sets it off). A cedar taru: staves
+// round a belly, two braided bamboo hoops, a black lacquered band with their crest in gold (the escape's glint comes off its gilt rim),
+// the lid's chime and boards, a plug, oil run down its side.
 export function barrel(g, x = 748, y = 420) {
-  ell(g, 'rgba(4,6,12,.45)', x + 1, y, 13, 2.6);
-  const staves = () => {
+  const H = 26;
+  const top = y - H;
+  const halfAt = (t) => 8.2 + Math.sin(t * Math.PI) * 3.2;
+  ell(g, 'rgba(4,6,12,.5)', x + 1.5, y, 14, 2.8);
+  const outline = () => {
     g.beginPath();
-    g.moveTo(x - 8, y);
-    g.quadraticCurveTo(x - 11.5, y - 13, x - 8, y - 26);
-    g.lineTo(x + 8, y - 26);
-    g.quadraticCurveTo(x + 11.5, y - 13, x + 8, y);
+    for (let i = 0; i <= 16; i++) g.lineTo(x - halfAt(i / 16), top + (i / 16) * H);
+    for (let i = 16; i >= 0; i--) g.lineTo(x + halfAt(i / 16), top + (i / 16) * H);
     g.closePath();
   };
-  staves();
-  g.fillStyle = '#0a0604';
-  g.lineWidth = 1.6;
-  g.strokeStyle = '#0a0604';
-  g.stroke();
-  const side = g.createLinearGradient(x - 11, 0, x + 11, 0);
-  side.addColorStop(0, '#4a3524');
-  side.addColorStop(0.35, '#33241a');
-  side.addColorStop(1, '#120c08');
-  g.fillStyle = side;
-  staves();
+  outline();
+  g.fillStyle = '#0c0805';
   g.fill();
-  g.strokeStyle = 'rgba(0,0,0,.45)';
-  g.lineWidth = 0.7;
-  g.beginPath();
-  for (const ddx of [-5, -1.5, 2, 5.5]) {
-    g.moveTo(x + ddx, y - 25);
-    g.quadraticCurveTo(x + ddx * 1.35, y - 13, x + ddx, y - 1);
-  }
+  g.strokeStyle = '#0c0805';
+  g.lineWidth = 1.4;
   g.stroke();
-  for (const hy of [y - 22, y - 4]) {
-    g.fillStyle = IRON[2];
-    g.fillRect(x - 10, hy - 1.5, 20, 3);
-    g.fillStyle = 'rgba(170,176,190,.3)';
-    g.fillRect(x - 10, hy - 1.5, 20, 0.8);
+  // Staves: each its own tone, lit from the left, their joints following the belly.
+  const NS = 9;
+  const r = seeded(4991);
+  for (let s = 0; s < NS; s++) {
+    const a0 = -Math.PI / 2 + (s / NS) * Math.PI;
+    const a1 = -Math.PI / 2 + ((s + 1) / NS) * Math.PI;
+    const lit = clamp01(0.85 - (((a0 + a1) / 2 + Math.PI / 2) / Math.PI) * 0.95);
+    const t = (r() - 0.5) * 18;
+    const pts = [];
+    for (let i = 0; i <= 12; i++) pts.push([x + Math.sin(a0) * halfAt(i / 12) + 0.25, top + (i / 12) * H]);
+    for (let i = 12; i >= 0; i--) pts.push([x + Math.sin(a1) * halfAt(i / 12) - 0.25, top + (i / 12) * H]);
+    fillPts(g, pts, rgb(tone(FRESH, lit), t));
+    // A grain line or two down the stave.
+    g.strokeStyle = rgb(FRESH.dark, 0, 0.3);
+    g.lineWidth = 0.3;
+    g.beginPath();
+    const am = (a0 + a1) / 2 + (r() - 0.5) * 0.12;
+    for (let i = 1; i <= 11; i++) {
+      const px = x + Math.sin(am) * halfAt(i / 12);
+      if (i === 1) g.moveTo(px, top + (i / 12) * H);
+      else g.lineTo(px, top + (i / 12) * H);
+    }
+    g.stroke();
   }
-  g.fillStyle = GILT;
-  g.fillRect(x - 11, y - 14.5, 22, 2.4);
-  ell(g, '#2a1d14', x, y - 26, 8, 2.2);
-  ell(g, 'rgba(160,130,100,.3)', x - 1.5, y - 26.4, 5, 1.2);
-  g.fillStyle = 'rgba(200,180,150,.22)';
-  g.fillRect(x - 7, y - 24, 1.6, 20);
-  g.fillStyle = '#1a120c';
-  g.fillRect(x - 2, y - 30, 4, 4);
-  g.fillStyle = 'rgba(14,8,4,.65)';
-  g.fillRect(x + 4, y - 12, 1.8, 12);
+  // The lacquered band at the belly, gilt at its rims, the crest on the front.
+  const band = (y0, y1, c) => {
+    const t0 = (y0 - top) / H;
+    const t1 = (y1 - top) / H;
+    g.beginPath();
+    for (let i = 0; i <= 8; i++) g.lineTo(x - halfAt(mix(t0, t1, i / 8)) - 0.3, mix(y0, y1, i / 8));
+    for (let i = 8; i >= 0; i--) g.lineTo(x + halfAt(mix(t0, t1, i / 8)) + 0.3, mix(y0, y1, i / 8));
+    g.closePath();
+    g.fillStyle = c;
+    g.fill();
+  };
+  band(y - 17, y - 10.5, '#140c08');
+  band(y - 17, y - 16.2, GILT);
+  band(y - 11.3, y - 10.5, '#8a6a2a');
+  band(y - 16.9, y - 16.5, 'rgba(255,236,170,.5)');
+  g.save();
+  g.beginPath();
+  g.rect(x - 9, y - 17, 13, 7);
+  g.clip();
+  clanCrest(g, x - 2.5, y - 13.7, 2.6, GILT);
+  g.restore();
+  // Bamboo hoops: braided bands, the plait as slanted ticks, lit on the left.
+  for (const [y0, y1] of [[top + 2, top + 6], [y - 6.5, y - 2.5]]) {
+    band(y0 - 0.4, y1 + 0.4, '#1a1408');
+    const t0 = (y0 - top) / H;
+    const hw = halfAt(t0 + 0.04);
+    const gr = g.createLinearGradient(x - hw, 0, x + hw, 0);
+    gr.addColorStop(0, '#d8c48e');
+    gr.addColorStop(0.35, '#a99268');
+    gr.addColorStop(1, '#3e3422');
+    band(y0, y1, gr);
+    g.strokeStyle = 'rgba(40,30,14,.55)';
+    g.lineWidth = 0.35;
+    g.beginPath();
+    for (let k = -hw + 0.8; k < hw; k += 1.6) {
+      g.moveTo(x + k, y0 + 0.2);
+      g.lineTo(x + k + 1, y1 - 0.2);
+    }
+    g.stroke();
+  }
+  // The lid, seen from just above: the chime (the staves' ends) round it, two boards, the plug.
+  ell(g, '#120c08', x, top, halfAt(0) + 0.6, 2.9);
+  ell(g, rgb(FRESH.end, -36), x, top, halfAt(0), 2.4);
+  ell(g, rgb(FRESH.end, -12), x - 0.4, top + 0.2, halfAt(0) - 1.6, 1.7);
+  g.strokeStyle = 'rgba(30,20,10,.6)';
+  g.lineWidth = 0.35;
+  g.beginPath();
+  g.moveTo(x - 4, top - 1.1);
+  g.lineTo(x - 3.4, top + 1.6);
+  g.moveTo(x + 2, top - 1.4);
+  g.lineTo(x + 2.6, top + 1.5);
+  g.stroke();
+  g.fillStyle = '#1c130c';
+  g.fillRect(x - 2, top - 4, 4, 4);
+  g.fillStyle = rgb(FRESH.end, -10);
+  g.fillRect(x - 2, top - 4.6, 4, 1.3);
+  // Oil run down the shade side, a glossy line in it.
+  fillPts(g, [[x + 5.2, top + 1], [x + 6.4, top + 1], [x + 7.6, top + 11], [x + 6.6, y - 1], [x + 5.6, y - 1], [x + 6.2, top + 11]], 'rgba(16,10,4,.6)');
+  g.strokeStyle = 'rgba(255,220,160,.25)';
+  g.lineWidth = 0.35;
+  g.beginPath();
+  g.moveTo(x + 5.8, top + 2);
+  g.lineTo(x + 6.8, top + 11);
+  g.stroke();
+  // The moon's catch on the lit staves.
+  g.fillStyle = 'rgba(236,228,206,.16)';
+  g.fillRect(x - 8.5, top + 6.5, 1.4, 10.5);
 }
 
 // ---------- The fight's picture ----------
