@@ -822,7 +822,42 @@ function building(g, q, pl, o) {
       brickCrack(t, at(o.crack), 18, 4, r, 1);
     }
     shadeTop(t, w, h, 22, 0.55);
-    windowTop(t, at(o.win), 448 - (pl.y + 11), 30, 60, r, { arch: !o.render, broken: o.render, lit: o.lit });
+    const wh = o.box ? 40 : 60;
+    windowTop(t, at(o.win), 448 - (pl.y + 11), 30, wh, r, { arch: !o.render, broken: o.render, lit: o.lit });
+    // Under the lit window, someone still lives here: a window box of geraniums, the trailing stems hanging over its front.
+    if (o.box) {
+      const bx = at(o.win) - 5, by = 448 - (pl.y + 11) + wh, bw = 40;
+      for (let i = 0; i < 14; i++) {
+        const fx = bx + 3 + r() * (bw - 6), fy = by - 2 - r() * 7;
+        fillPoly(t, [[fx, fy - 2.4], [fx + 2.2, fy], [fx + 0.6, fy + 2.2], [fx - 2, fy + 0.8], [fx - 1.6, fy - 1.6]], r() < 0.5 ? '#3c5a30' : '#2f4a28');
+      }
+      for (let i = 0; i < 6; i++) {
+        const fx = bx + 4 + r() * (bw - 8), fy = by - 6 - r() * 5;
+        fillPoly(t, [[fx, fy - 1.8], [fx + 1.8, fy - 0.4], [fx + 1.2, fy + 1.6], [fx - 1.2, fy + 1.6], [fx - 1.8, fy - 0.4]], r() < 0.6 ? '#b8443a' : '#d86a52');
+      }
+      t.fillStyle = '#4a3020';
+      t.fillRect(bx, by, bw, 7);
+      t.fillStyle = 'rgba(255,214,160,.22)';
+      t.fillRect(bx, by, bw, 1);
+      t.fillStyle = 'rgba(0,0,0,.3)';
+      t.fillRect(bx, by + 5, bw, 2);
+      t.fillStyle = 'rgba(0,0,0,.25)';
+      t.fillRect(bx + 1, by + 7, bw - 2, 3);
+      t.strokeStyle = '#2f4a28';
+      t.lineWidth = 0.8;
+      for (const sx of [bx + 6, bx + 31]) {
+        let x = sx, y = by + 6;
+        t.beginPath();
+        t.moveTo(x, y);
+        for (let k = 0; k < 4; k++) {
+          x += (r() - 0.5) * 4;
+          y += 4 + r() * 2;
+          t.lineTo(x, y);
+          fillPoly(t, [[x, y - 1.6], [x + 1.8, y], [x, y + 1.6], [x - 1.8, y]], '#355230');
+        }
+        t.stroke();
+      }
+    }
     // A downpipe on the corner, its brackets.
     if (o.pipe) {
       const px = at(o.pipe);
@@ -1765,7 +1800,7 @@ export function bakeBellLoft(g, view, left, top0, wide, tall) {
   tower(g, q);
   chimneyStack(g, q, SILL_L);
   crateStack(g, q, SILL_R);
-  building(g, q, DECK_L, { seed: 71, win: 236, crack: 318, pipe: 368, lit: true });
+  building(g, q, DECK_L, { seed: 71, win: 236, crack: 318, pipe: 368, lit: true, box: true });
   building(g, q, DECK_R, {
     seed: 79,
     render: true,
