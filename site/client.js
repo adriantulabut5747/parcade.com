@@ -3447,6 +3447,8 @@ function drawWorld(now) {
   floods = null;
   snuffs = null;
   if (snaps.length) drawMatch(now);
+  // Mae's gate (Dec 15): under its roof the world past its posts dims a little and its lantern warms you; the front posts stay solid (eaves.js).
+  Eaves.setYou(me);
   if (bayPit) Bay.drawPit(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   else if (!indoors) Art.drawLavaFront(ctx, lv, now);
   if (grind) Bench.drawGrindFront(ctx, lv, now);

@@ -608,7 +608,9 @@ export const MAPS = [
       // A small rock by the tree on the left, then the bridge deck and the beam across the top of its gate.
       { x: 50, y: 420, w: 70 },
       { x: 250, y: 420, w: 380 },
-      { x: 380, y: 345, w: 120 },
+      // The gate's roof (Dec 15, Adrian): "if im outside and jump, i can stand on that roofted platform", but under it "my head wont get
+      // pass thru and get bumped". `roof`: a floor from above, a ceiling from below.
+      { x: 380, y: 345, w: 120, roof: true },
       // Past a gap of water, a timber crane (Adrian, Nov 8: the pagoda became a crane): four decks up its tower, each one narrower.
       // The great hall behind it is scenery.
       { x: 730, y: 420, w: 200 },
@@ -1423,6 +1425,7 @@ function ride(b, half, falls) {
 // `y + ramp` at its right. You keep to it walking up or down (within RAMP_SNAP a step), land on it from above, and step off its ends
 // onto the floors it meets. Only floors marked `ramp` do any of this, so every other map moves as it always did.
 const RAMP_SNAP = 14;
+const ROOF_T = 8;
 export const rampY = (pl, x) => pl.y + pl.ramp * Math.max(0, Math.min(1, (x - pl.x) / pl.w));
 function moveBody(b, half, h, walls, dropping, freeDrop = false) {
   const oldX = b.x;
@@ -1447,6 +1450,18 @@ function moveBody(b, half, h, walls, dropping, freeDrop = false) {
   }
   b.y += b.vy;
   b.g = false;
+  // A `roof` floor (Area 17's gate, Dec 15, Adrian) stops a head coming up from under it, ROOF_T under its top (the roof's thickness).
+  // Only with your middle under it, so a jump from beside its edge still carries you up past it and onto it.
+  if (b.vy < 0) {
+    for (const pl of PLATFORMS) {
+      if (!pl.roof || b.x <= pl.x || b.x >= pl.x + pl.w) continue;
+      const under = pl.y + ROOF_T;
+      if (oldY - h >= under && b.y - h < under) {
+        b.y = under + h;
+        b.vy = 0;
+      }
+    }
+  }
   // `thru`: a man shot off for good falls past every floor (Area 7's swingman, Adrian, Nov 30: no landing on the ground under him).
   if (b.vy >= 0 && !b.thru) {
     for (const pl of PLATFORMS) {
