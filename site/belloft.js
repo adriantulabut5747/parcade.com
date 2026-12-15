@@ -1263,6 +1263,30 @@ function concreteTop(t, w, d, r, base) {
     t.fillStyle = r() < 0.5 ? 'rgba(30,30,34,.06)' : 'rgba(240,240,236,.06)';
     t.fillRect(r() * w, r() * d, 8 + r() * 30, 0.8 + r() * 1.4);
   }
+  // Last night's rain lying in the low spots: a darker wet rim, the water showing the sky, the moon's streak across it.
+  for (let k = 0; k < 2; k++) {
+    const cx = w * (0.22 + k * 0.45 + r() * 0.12), cy = d * (0.35 + r() * 0.3), rx = 16 + r() * 16, ry = d * (0.16 + r() * 0.08);
+    const pts = [];
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * TAU + r() * 0.3;
+      const k2 = 0.7 + r() * 0.4;
+      pts.push([cx + Math.cos(a) * rx * k2, cy + Math.sin(a) * ry * k2]);
+    }
+    fillPoly(t, pts.map(([x, y]) => [cx + (x - cx) * 1.25, cy + (y - cy) * 1.3]), 'rgba(40,40,46,.2)');
+    t.save();
+    t.beginPath();
+    t.moveTo(...pts[0]);
+    for (const p of pts) t.lineTo(...p);
+    t.closePath();
+    t.clip();
+    t.fillStyle = vgrad(t, cy - ry, cy + ry, [[0, '#2c3554'], [1, '#4a5880']]);
+    t.fillRect(cx - rx * 1.2, cy - ry * 1.2, rx * 2.4, ry * 2.4);
+    t.fillStyle = 'rgba(214,222,244,.5)';
+    t.fillRect(cx + rx * 0.1, cy - ry * 0.25, rx * 0.7, 0.9);
+    t.fillStyle = 'rgba(214,222,244,.25)';
+    t.fillRect(cx - rx * 0.2, cy + ry * 0.15, rx * 0.5, 0.7);
+    t.restore();
+  }
   t.fillStyle = vgrad(t, 0, d * 0.5, [[0, 'rgba(14,14,18,.32)'], [1, 'rgba(14,14,18,0)']]);
   t.fillRect(0, 0, w, d * 0.5);
   t.fillStyle = 'rgba(255,250,240,.14)';
