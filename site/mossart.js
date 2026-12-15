@@ -1633,9 +1633,12 @@ const nearPost = () => {
   });
 };
 // you: your position and name tag, stamped again over it (heroes.js puts it 66 over your feet), so the post never cuts it.
+const STILL_TAG = typeof location !== 'undefined' && /[?&](still|empty)\b/.test(location.search);
 export function drawLiftPost(g, l, right, you) {
   if (LIFTS[0].x + 160 > l && LIFTS[0].x - 80 < right) stamp(g, nearPost());
   const x = LIFTS[0].x + LIFTS[0].w + 10;
+  // Dec 16: not on a card still (`&still`, `&empty` draw no you and no tag).
+  if (STILL_TAG) return;
   if (you?.label && Math.abs(you.x - x) < 70) stamp(g, labelSprite(you.label, CREAM), you.x, you.y - 66);
 }
 const raftSprite = () =>
