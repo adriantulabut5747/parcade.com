@@ -419,7 +419,7 @@ function windowTop(t, x, y, w, h, r, o = {}) {
 }
 
 function sky(g, left, top0, wide, tall) {
-  g.fillStyle = vgrad(g, top0, top0 + tall, [[0, '#0b1325'], [0.4, '#15213a'], [0.62, '#26345a'], [1, '#33395a']]);
+  g.fillStyle = vgrad(g, top0, top0 + tall, [[0, '#0a1124'], [0.32, '#16223e'], [0.55, '#2a3760'], [0.7, '#3d4670'], [1, '#3a3e60']]);
   g.fillRect(left, top0, wide, tall);
   const r = seeded(77);
   for (let i = 0; i < 150; i++) {
@@ -515,6 +515,15 @@ function sky(g, left, top0, wide, tall) {
   g.fillRect(left, sea - 8, wide, top0 + tall - sea + 8);
   glow(g, '190,204,236', MOON.x - 40, sea + 6, 420, 0.3, 16);
   glow(g, '170,186,222', MOON.x - 80, sea + 20, 260, 0.2, 10);
+  // The town under the fog shows only as its light: warm patches where the streets glow up through it, far off and soft.
+  for (const [x, y, rx, al] of [[60, sea + 14, 260, 0.38], [330, sea + 20, 170, 0.26], [800, sea + 12, 220, 0.3], [1000, sea + 18, 160, 0.26]]) {
+    glow(g, '255,150,80', x, y, rx, al, rx * 0.22);
+  }
+  // A few windows still lit in the far tops that stand out of it.
+  for (const [x, y] of [[-20, sea - 8], [24, sea - 2], [272, sea - 6], [303, sea - 14], [872, sea], [952, sea - 18], [1000, sea - 6]]) {
+    g.fillStyle = 'rgba(255,190,110,.55)';
+    g.fillRect(x, y, 1.6, 2);
+  }
   // Long low swells on the fog's top, each feathered, a little lighter than the fog under it.
   const rf = seeded(43);
   for (let i = 0; i < 9; i++) {
@@ -533,7 +542,7 @@ function sky(g, left, top0, wide, tall) {
 }
 function mountains(g, left, wide) {
   const r = seeded(91);
-  for (const [base, amp, col, snow, k] of [[372, 190, '#2c3858', 0.3, 0], [372, 96, '#232d48', 0.18, 1]]) {
+  for (const [base, amp, col, snow, k] of [[372, 230, '#3a4670', 0.22, 0], [372, 160, '#2e3a5e', 0.28, 1], [372, 84, '#232c48', 0.16, 2]]) {
     const pts = [];
     let x = left - 40;
     let y = base - amp * 0.3;
@@ -574,6 +583,8 @@ function fogBank(g, left, wide, bottom) {
   g.fillStyle = '#4e5874';
   g.fillRect(left, MIST + 70, wide, bottom - MIST - 70);
   glow(g, '170,184,220', MOON.x - 120, MIST + 6, 520, 0.16, 26);
+  // The town's light coming up through the fog from far below: warm, low and soft.
+  for (const [x, rx, al] of [[60, 220, 0.34], [480, 300, 0.3], [900, 240, 0.28]]) glow(g, '255,146,78', x, MIST + 60, rx, al, 60);
 }
 
 // The left ledge: the top of a broad chimney stack that rises from the street behind the left building. A stone cap to stand on,
@@ -2350,6 +2361,8 @@ function bakeLight() {
   glow(a, '255,150,70', VX, 380, 40, 0.3, 50);
   glow(a, '255,150,70', 251, 470, 44, 0.3, 30);
   glow(a, '255,140,60', 693, 470, 34, 0.18, 24);
+  // The town's light rising through the fog from far below: low, warm, soft, strongest in the gaps between the buildings.
+  for (const [x, rx, al] of [[40, 200, 0.5], [480, 260, 0.55], [930, 200, 0.45]]) glow(a, '150,74,30', x, MIST + 70, rx, al, 70);
   glow(a, '30,36,56', MOON.x, MOON.y + 60, 240, 0.35, 200);
   glow(a, '36,42,60', MOON.x - 100, MIST + 10, 480, 0.4, 40);
   // The fog's cool light, faint, along each floor's lower edge (it was the street's fire before Dec 15).
