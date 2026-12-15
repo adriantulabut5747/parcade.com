@@ -1541,6 +1541,39 @@ for (let i = 0; i < SLIDE_WARN + 150; i++) {
   run(s, 1);
 }
 assert.ok(!rockHit(), 'dashed through');
+// Dec 15: a rock takes three pistol shots: two chip it (cracked, then about to split), the third splits it. Ken's own shots go through.
+{
+  [s, a, b] = match(TRAPPER, SNIPER);
+  startSlide(s, 0, PLATFORMS[0].y, 1);
+  for (let i = 0; i < SLIDE_WARN + 60 && !s.boulders.some((r) => r.g); i++) {
+    onMain(a, 100);
+    onMain(b, 900);
+    run(s, 1);
+  }
+  const rock = s.boulders.find((r) => r.g);
+  assert.ok(rock, 'a rock on the floor');
+  const shoot = (o) => {
+    s.fx.length = 0;
+    rock.vx = 0;
+    s.bullets.push({ id: s.nextId++, x: rock.x - rock.r - 14, y: rock.y - rock.r, vx: 18, vy: 0, o, t: 10, k: 10, g: PISTOL });
+    for (let i = 0; i < 3; i++) {
+      onMain(a, 100);
+      onMain(b, 900);
+      rock.vx = 0;
+      run(s, 1);
+    }
+  };
+  shoot(0);
+  assert.equal(rock.hp, 3, "Ken's own shot goes through his rock");
+  shoot(1);
+  assert.ok(s.fx.some((f) => f.k === 'rockchip' && f.st === 1), 'first shot cracks it');
+  shoot(1);
+  assert.ok(s.fx.some((f) => f.k === 'rockchip' && f.st === 2), 'second shot: about to split');
+  assert.ok(s.boulders.includes(rock));
+  shoot(1);
+  assert.ok(s.fx.some((f) => f.k === 'rocksmash'), 'third shot splits it');
+  assert.ok(!s.boulders.includes(rock), 'gone');
+}
 // Dec 6: on Ken's Rise the rocks break off the cliff lip on the side they roll from and come down on the row's end, every row.
 {
   const rise = MAPS.findIndex((m) => m.name === 'Ken’s Rise');

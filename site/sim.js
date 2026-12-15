@@ -2091,6 +2091,8 @@ function pierced(s, b, lo, hi) {
   for (const d of s.dogs) if (d.o !== b.o && crosses(d.x, DOG_W / 2 + 6) && b.y > d.y - DOG_H && b.y < d.y && once(d)) d.hp -= dmg;
   for (const d of s.bears) if (d.o !== b.o && d.st >= BEAR.ROAR && d.st !== BEAR.FLEE && crosses(d.x, BEAR_W / 2) && b.y > d.y - BEAR_H && b.y < d.y && once(d)) d.hp -= dmg;
   for (const u of s.turrets) if (u.o !== b.o && crosses(u.x, TURRET_W / 2) && b.y > u.y - TURRET_H && b.y < u.y && once(u)) u.hp -= dmg;
+  // Ken's rocks (Dec 15): the rifle's round chips each one in its line once and goes on.
+  for (const r of [...s.boulders]) if (r.o !== b.o && crosses(r.x, r.r) && b.y > r.y - r.r * 2 && b.y < r.y + 2 && once(r)) chipBoulder(s, r, dmg, dir, b.y, b.g);
   return false;
 }
 // The free round flies twice the rifle's range, so a line the width of the screen is all in reach.
@@ -2122,6 +2124,15 @@ function bulletStopped(s, b, lo, hi) {
       // Emman's bear takes shots like a dog once it's out of the cage, until it runs.
       s.bears.find((d) => d.o !== b.o && d.st >= BEAR.ROAR && d.st !== BEAR.FLEE && crosses(d.x, BEAR_W / 2) && b.y > d.y - BEAR_H && b.y < d.y));
   const turret = !wall && !clone && !dog && s.turrets.find((u) => u.o !== b.o && crosses(u.x, TURRET_W / 2) && b.y > u.y - TURRET_H && b.y < u.y);
+  // Ken's rocks (Dec 15): a round stops in one and chips it; a rocket splits it whole.
+  const rock = !wall && !clone && !dog && !turret && boulderAt(s, b, lo, hi);
+  if (rock) {
+    if (b.g === ROCKET) {
+      chipBoulder(s, rock, BOULDER_HP, dir, b.y, b.g);
+      blast(s, b.x, b.y, ROCKET_RADIUS, b.k, undefined, false, b.o);
+    } else chipBoulder(s, rock, b.dmg ?? GUNS[b.g].dmg ?? 1, dir, b.y, b.g);
+    return true;
+  }
   if (turret) {
     if (b.g === ROCKET) blast(s, b.x, b.y, ROCKET_RADIUS, b.k, undefined, false, b.o);
     else {
@@ -2257,7 +2268,7 @@ function moveNets(s, playing) {
       const held = p.mech ? MECH_NET : n.h ?? NET_STEPS;
       // nf: how long this net holds in all, for its animation.
       Object.assign(p, { n: held, nf: held });
-      s.fx.push({ k: 'snare', id: p.id, x: p.x, y: p.y - PH / 2, f: Math.sign(n.vx), ...(p.mech && { mech: 1 }) });
+      s.fx.push({ k: 'snare', id: p.id, x: p.x, y: p.y - PH / 2, f: Math.sign(n.vx), net: 1, ...(p.mech && { mech: 1 }) });
       return false;
     }
     if (n.t <= 0 || stopAt(s, n.x, n.y)) {
@@ -2715,6 +2726,21 @@ export const BOULDER_SPEED = 8.5;
 const BOULDER_FALL = 9;
 const BOULDER_KNOCK = 42;
 const BOULDER_LIFT = -10;
+// Dec 15 (Adrian: "make em destructable via shooting 3 times"): a rock takes BOULDER_HP shots' worth, weighted like the guard's (a pistol
+// round 1, a pellet 0.4, a minigun round 0.5, a flame lick 0.1); a rocket breaks it at once. Each shot chips it ('rockchip', with how
+// cracked it is now), the last splits it apart ('rocksmash'). His own shots never touch his rocks. Mine, unseen.
+export const BOULDER_HP = 3;
+// 0 whole, 1 cracked, 2 about to split.
+export const boulderStage = (b) => ((b.hp ?? BOULDER_HP) > BOULDER_HP - 1 + 1e-9 ? 0 : (b.hp ?? BOULDER_HP) > 1 + 1e-9 ? 1 : 2);
+// A shot into a rock: chip it, or split it at none left. Returns nothing; the caller stops the round.
+function chipBoulder(s, r, dmg, dir, y, g) {
+  r.hp = (r.hp ?? BOULDER_HP) - dmg;
+  if (r.hp <= 1e-9) {
+    s.boulders = s.boulders.filter((o) => o !== r);
+    s.fx.push({ k: 'rocksmash', id: r.o, x: r.x, y: r.y, f: dir, r: r.r, s: r.id });
+  } else if (g !== FLAME || Math.random() < 0.15) s.fx.push({ k: 'rockchip', id: r.o, x: r.x - dir * r.r * 0.8, y, f: dir, r: r.r, st: boulderStage(r), s: r.id });
+}
+const boulderAt = (s, b, lo, hi) => s.boulders.find((r) => r.o !== b.o && lo < r.x + r.r && hi > r.x - r.r && b.y > r.y - r.r * 2 && b.y < r.y + 2);
 // Big throw: he whirls it BIG_WIND overhead, it goes up, its shadow follows you BIG_FOLLOW, stops, and BIG_DROP later it lands.
 // Anyone under it, feet on that floor or jumping less than BIG_REACH_UP, is held BIG_HOLD. It lies there BIG_LIE before he pulls it back.
 export const BIG_WIND = secs(0.9);
@@ -2754,8 +2780,8 @@ function moveSlides(s) {
       const r = Math.round(15 + Math.random() * 7);
       // Falling, it ignores every floor above its row (`to`); landed, it rolls like anything else.
       const lip = MAPS[s.map].slideFrom?.[sl.f > 0 ? 0 : 1];
-      if (lip) s.boulders.push({ id: s.nextId++, o: sl.o, ...offLip(lip, sl), f: sl.f, r, to: sl.y, g: false, hit: [] });
-      else s.boulders.push({ id: s.nextId++, o: sl.o, x: sl.x, y: -10, vx: 0, vy: BOULDER_FALL, f: sl.f, r, to: sl.y, g: false, hit: [] });
+      if (lip) s.boulders.push({ id: s.nextId++, o: sl.o, ...offLip(lip, sl), f: sl.f, r, to: sl.y, g: false, hit: [], hp: BOULDER_HP });
+      else s.boulders.push({ id: s.nextId++, o: sl.o, x: sl.x, y: -10, vx: 0, vy: BOULDER_FALL, f: sl.f, r, to: sl.y, g: false, hit: [], hp: BOULDER_HP });
     } else if (after < 0 && after % 9 === 0) {
       const lip = MAPS[s.map].slideFrom?.[sl.f > 0 ? 0 : 1];
       s.fx.push({ k: 'quake', id: sl.o, x: sl.x, y: sl.y, f: sl.f, ...(lip && { lx: lip[0], ly: lip[1] }) });
@@ -2815,7 +2841,8 @@ function moveBigNets(s, playing) {
         if (blocked(s, p, Math.sign(p.x - n.x) || 1)) continue;
         Object.assign(p, { n: BIG_HOLD, nf: BIG_HOLD, vx: 0 });
         n.c = 1;
-        s.fx.push({ k: 'snare', id: p.id, x: p.x, y: p.y - PH / 2, f: 1 });
+        n.cx = p.x;
+        s.fx.push({ k: 'snare', id: p.id, x: p.x, y: p.y - PH / 2, f: 1, net: 2 });
       }
     }
     return n.t < BIG_LAND + BIG_LIE;
