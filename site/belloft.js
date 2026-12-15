@@ -1275,6 +1275,43 @@ function tower(g, q) {
     t.fillRect(bx, 4, bw, 9);
     t.fillStyle = 'rgba(255,230,190,.08)';
     t.fillRect(bx, 4, bw, 1);
+    // An old orb web filling the belfry's lower left corner, Tether's own: radials fanned from the corner, a spiral laid across them,
+    // one sector torn out; the lantern across the belfry just catching the threads.
+    {
+      const ox = bx + 1, oy = bh - 1, R = 46;
+      const spokes = 9;
+      const ang = (k) => -Math.PI / 2 + (k / (spokes - 1)) * (Math.PI / 2);
+      t.strokeStyle = 'rgba(214,206,186,.28)';
+      t.lineWidth = 0.55;
+      t.beginPath();
+      for (let k = 0; k < spokes; k++) {
+        const a = ang(k);
+        const rr = R * (0.85 + r() * 0.2);
+        t.moveTo(ox, oy);
+        t.lineTo(ox + Math.cos(a) * rr, oy + Math.sin(a) * rr);
+      }
+      t.stroke();
+      t.strokeStyle = 'rgba(224,214,190,.22)';
+      t.lineWidth = 0.45;
+      t.beginPath();
+      for (let ring = 8; ring < R; ring += 4.2) {
+        for (let k = 0; k < spokes - 1; k++) {
+          if (ring > 26 && k >= 5 && k <= 6) continue;
+          const a0 = ang(k), a1 = ang(k + 1);
+          const r0 = ring + k * 0.35, r1 = ring + (k + 1) * 0.35;
+          const mx2 = ox + Math.cos((a0 + a1) / 2) * (r0 + r1) / 2 * 0.94, my2 = oy + Math.sin((a0 + a1) / 2) * (r0 + r1) / 2 * 0.94;
+          t.moveTo(ox + Math.cos(a0) * r0, oy + Math.sin(a0) * r0);
+          t.quadraticCurveTo(mx2, my2, ox + Math.cos(a1) * r1, oy + Math.sin(a1) * r1);
+        }
+      }
+      t.stroke();
+      // The torn sector's loose ends, drifting.
+      t.strokeStyle = 'rgba(224,214,190,.2)';
+      t.beginPath();
+      t.moveTo(ox + Math.cos(ang(5)) * 30, oy + Math.sin(ang(5)) * 30);
+      t.quadraticCurveTo(ox + 30, oy - 20, ox + 36, oy - 12);
+      t.stroke();
+    }
     // Its reveals: the wall's thickness, lit on the left jamb (the moon is right and behind), dark on the right.
     t.fillStyle = 'rgba(150,160,186,.16)';
     t.fillRect(bx, 0, 7, bh);
