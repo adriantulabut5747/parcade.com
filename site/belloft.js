@@ -2479,6 +2479,30 @@ export function drawLoftLive(g, view, now) {
     const [sx, sy] = P(POT_SMOKE.x + u * 46 + Math.sin(u * 5 + i) * 4, POT_SMOKE.y - u * 70, POT_SMOKE.z);
     glow(g, '120,122,140', sx, sy, 5 + u * 16, 0.16 * Math.sin(u * Math.PI), 4 + u * 12);
   }
+  // Two bats out over the town, crossing the moon now and then on a lazy looping path, wings beating out of step.
+  for (let i = 0; i < 2; i++) {
+    const per = 16000 + i * 3700;
+    const u = ((now + i * 6100) % per) / per;
+    if (u > 0.55) continue;
+    const v = u / 0.55;
+    const x = mix(1010, 640, v) + Math.sin(v * 9 + i) * 18;
+    const y = MOON.y + 16 - Math.sin(v * Math.PI) * 22 + Math.sin(v * 23 + i * 2) * 6 + i * 16;
+    const beat = Math.sin(now / 55 + i * 1.7);
+    const span = 8 + i;
+    g.fillStyle = 'rgba(14,14,22,.9)';
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x - span * 0.5, y - 2 - beat * 3);
+    g.lineTo(x - span, y - beat * 4);
+    g.lineTo(x - span * 0.6, y + 1);
+    g.lineTo(x - 1, y + 1.6);
+    g.lineTo(x + 1, y + 1.6);
+    g.lineTo(x + span * 0.6, y + 1);
+    g.lineTo(x + span, y - beat * 4);
+    g.lineTo(x + span * 0.5, y - 2 - beat * 3);
+    g.closePath();
+    g.fill();
+  }
   // Moths at the lights: a few round Tether's lamp, two at the work bulbs. Small pale wings flicking open and shut on wandering loops.
   {
     const [lx, ly] = LAMP_AT();
