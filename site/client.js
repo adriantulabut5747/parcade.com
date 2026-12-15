@@ -181,7 +181,7 @@ import { tuneSteps, BIKE_STEPS, BLIND_STEPS, GHOST_STEPS, AQUILLES, CASSIO, DASH
 import { BRUTE_K, BUBBLE_STEPS, FREEZE_STEPS, ITEMS, muzzleY } from './sim.js';
 import { levelsOpen, openLevels } from './levels.js';
 // Last, so it can't change the order the art and film modules load in (it reaches scene.js and mech.js).
-import { fillBossCard } from './bosscard.js';
+import { VESPER_CARD, fillBossCard } from './bosscard.js';
 
 const SERVER = location.port === '8766' ? `ws://${location.hostname}:8787` : 'wss://parcade.adriantulabut5747.workers.dev';
 const STEP_MS = 1000 / STEPS_PER_SEC;
@@ -7526,6 +7526,7 @@ function eventEnd(won) {
     tone: won ? 'won' : 'lost',
     verdict: won ? 'Victory' : 'Defeated',
     line: won ? 'The Moth Queen has fallen. Her candle is out.' : 'Vesper still stands.',
+    them: { hero: VESPER_CARD, name: 'Vesper', state: won ? 'down' : 'up' },
     tiles: [lives, hers].filter(Boolean),
     tipLabel: won ? '' : 'Tip',
     tip: won ? '' : 'Break all three lanterns and she comes down. Hit her then, before she rises.',

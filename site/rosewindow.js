@@ -1,16 +1,19 @@
-// The Rose Window (Dec 14): Vesper's arena for the event below the shop (vesper.js). A cathedral's roof over a sleeping city at dusk,
-// going to eclipse across her five lives. The user's pick, "Rose Window", built to the approved design: the two eaves are the nave roofs'
-// parapets, the drop between them the crossing well with the chapel candle at its foot, the gargoyle ledges stand on pinnacles off the
-// eaves, the sills jut from the facade under its lancets and the hood stone crowns the rose window. Every ledge stands on stone (nothing
-// floats); only her light bridges hang in the air, and they're light, not stone.
-// Layers, the Ken's Rise way (docs/2.5d.md): the sky, moon and city are live behind the bake (they change by life); the cathedral is baked
+// The Rose Window: Vesper's arena for the event below the shop (vesper.js). Rebuilt Dec 15 after the user's note on PR 17 ("doesnt look
+// natural"), to the way Ken's Rise, Bourbon's Hall and the Fishery are built (/mnt/project-files/vesper-arena-v3/analysis.md): the
+// floors are separate standing pieces with sky between them, each showing what holds it up. The two eaves are the ruined nave walls, the
+// gargoyle ledges stand on piers, the sills are timber scaffold decks lashed to poles, and the hood is the keystone of a broken arch over
+// the drop. Ruined towers frame both edges; the cathedral's west front with its rose window stands behind, pale and hazed. Every ledge
+// stands on stone or timber (nothing floats); only her light bridges hang in the air, and they're light. The pieces are in roseruin.js.
+// Layers, the Ken's Rise way (docs/2.5d.md): the sky, moon and city are live behind the bake (they change by life); the ruin is baked
 // once with an alpha (art.js `setArenaBake`, `clear`); the lanterns, bridges and the night's dark are live over it, before the fighters;
 // her gust, lure, column, moths, health and the vignette go over everyone. Floors at DZ 16, the camera at the arena's middle.
 // Style: flat painted, black and gold, her light cream and gold (CLAUDE.md: no purple, no coloured glows). Shapes and colours mine.
 import { canvas, seeded, glow, light, vgrad, clamp01, TAU } from './paint.js';
+import { drawGrain, drawVignette } from './filmfx.js';
 import { LANTERN_UP, MAPS, ROSE_WINDOW } from './sim.js';
 import { DZ, pr, sOf } from './depth.js';
-import { drawVesperDeath } from './vesperart.js';
+import { drawVesperDeath, drawVesperStill } from './vesperart.js';
+import { GARGOYLE_MOUTHS, bakeRoseRuin, drawWestFront } from './roseruin.js';
 import { BRIDGES, CANDLE, DROP, FALL_SCENE, GUST_CROSS, GUST_REACH, GUST_TALL, LANTERNS, LIFE_NAMES, ROSE, SPOKES, lightFloor } from './vesper.js';
 
 const VX = 480;
@@ -20,20 +23,17 @@ const P = (x, y, z) => pr(VX, x, y, z, VY);
 const LIGHT = '243,223,162';
 const CREAM = '#e9dcc0';
 const GOLD = '#f3dfa2';
-const ASH = '#8d8577';
-const INKY = '#0d1013';
-const STONE = ['#20262a', '#2e353a', '#3f474c', '#59625f', '#8a8c80', '#b9b29c'];
-const LEAD = ['#1b2125', '#262d32', '#343c42', '#4a535a'];
-// The sky by life: top, middle, horizon. Dusk orange, twilight rose-slate, nightfall blue-black, midnight, eclipse.
+// The sky by life: top, middle, horizon. Dec 15 (matched to the Workbench, the user's pick): a navy night from the first life, the
+// dusk only a low warm band at the horizon; twilight slate, nightfall and midnight navy to black, eclipse near black.
 const SKIES = [
-  ['#27303c', '#6a5c5a', '#cf9560'],
-  ['#1e2530', '#4d4a50', '#93706a'],
-  ['#10161f', '#1c2634', '#34404e'],
-  ['#090c12', '#111820', '#1e2731'],
-  ['#040506', '#090b0d', '#121518'],
+  ['#16233e', '#31436a', '#a8875e'],
+  ['#121d35', '#28385a', '#6c6458'],
+  ['#0e1729', '#1e2b46', '#394258'],
+  ['#09101c', '#131d30', '#242d3e'],
+  ['#040506', '#08090c', '#101316'],
 ];
 // How dark the night lies over the stone, by life (eclipse leaves the ledges as faint cream outlines).
-const NIGHT = [0, 0.12, 0.26, 0.38, 0.62];
+const NIGHT = [0, 0.1, 0.22, 0.32, 0.55];
 const SKY_TOP = -260;
 const SKY_BOT = 760;
 const HORIZON = 470;
@@ -168,6 +168,45 @@ function citySprite() {
   return (cityC = c);
 }
 
+// Cloud banks (Dec 15, the Workbench's night sky): soft navy heaps, their tops caught by the moon, drawn once.
+const CLOUD_X = -360;
+const CLOUD_Y = 250;
+let cloudC = null;
+function cloudSprite() {
+  if (cloudC) return cloudC;
+  const c = canvas(1700, 260);
+  const g = c.getContext('2d');
+  const r = seeded(6203);
+  // Three rows, the far one highest and palest; each a run of overlapping round heaps over a flat foot.
+  const rows = [
+    { y: 120, h: [26, 52], body: '#2a3450', top: '#4a5674', a: 0.6 },
+    { y: 165, h: [30, 64], body: '#212a40', top: '#414d6a', a: 0.85 },
+    { y: 215, h: [34, 70], body: '#192134', top: '#36425e', a: 1 },
+  ];
+  for (const row of rows) {
+    g.globalAlpha = row.a;
+    let x = -40 + r() * 60;
+    while (x < 1740) {
+      const w = 70 + r() * 150;
+      const h = row.h[0] + r() * (row.h[1] - row.h[0]);
+      // The heap, then its lit crown: the same heap shifted down and clipped to it, so the light is a crescent along its top.
+      g.fillStyle = row.top;
+      g.beginPath();
+      g.ellipse(x + w / 2, row.y, w / 2, h, 0, Math.PI, 0);
+      g.fill();
+      g.fillStyle = row.body;
+      g.beginPath();
+      g.ellipse(x + w / 2 - w * 0.06, row.y + h * 0.16, w / 2 * 0.98, h * 0.9, 0, Math.PI, 0);
+      g.fill();
+      x += w * (0.45 + r() * 0.3);
+    }
+    g.fillStyle = row.body;
+    g.fillRect(0, row.y - 1, 1700, 260 - row.y + 1);
+  }
+  g.globalAlpha = 1;
+  return (cloudC = c);
+}
+
 // The sky, the moon going to eclipse, the stars, the city and its waking windows. Before the arena's bake.
 export function drawRoseSky(g, view, now, c) {
   const vq = c?.vq;
@@ -183,13 +222,21 @@ export function drawRoseSky(g, view, now, c) {
     }
   }
   // The moon: a halo while it's whole, then the shadow comes across it; at the eclipse a thin cream ring is all that's left.
-  const shade = [1.9, 1.35, 0.9, 0.45, 0][k];
-  glow(g, LIGHT, MOON.x, MOON.y, 110, 0.32 * clamp01(shade / 1.2) + 0.05);
+  const shade = [2.3, 1.35, 0.9, 0.45, 0][k];
+  glow(g, '220,226,240', MOON.x, MOON.y, 120, 0.16 * clamp01(shade / 1.2) + 0.04);
   g.drawImage(moonSprite(), MOON.x - 48, MOON.y - 48);
-  g.fillStyle = SKIES[k][0];
-  g.beginPath();
-  g.arc(MOON.x - shade * MOON.r, MOON.y + shade * 4, MOON.r + 1.5, 0, TAU);
-  g.fill();
+  // The earth's shadow, only ever on the moon itself (it used to show as a dark disc in the sky beside it).
+  if (shade < 2) {
+    g.save();
+    g.beginPath();
+    g.arc(MOON.x, MOON.y, MOON.r + 0.5, 0, TAU);
+    g.clip();
+    g.fillStyle = SKIES[k][0];
+    g.beginPath();
+    g.arc(MOON.x - shade * MOON.r, MOON.y + shade * 4, MOON.r + 1.5, 0, TAU);
+    g.fill();
+    g.restore();
+  }
   if (life === 5) {
     g.strokeStyle = `rgba(233,220,192,${(0.6 + 0.2 * Math.sin(now / 700)).toFixed(3)})`;
     g.lineWidth = 1.6;
@@ -198,7 +245,14 @@ export function drawRoseSky(g, view, now, c) {
     g.stroke();
     glow(g, LIGHT, MOON.x, MOON.y, 60, 0.18);
   }
+  // Low banks of cloud along the horizon, the moon's side lit, fading as the night deepens.
+  g.globalAlpha = [0.95, 0.85, 0.65, 0.45, 0.2][k];
+  g.drawImage(cloudSprite(), CLOUD_X, CLOUD_Y);
+  g.globalAlpha = 1;
   g.drawImage(citySprite(), CITY_X, CITY_Y);
+  // The city asleep under the night's blue, behind the clouds' foot.
+  g.fillStyle = 'rgba(16,22,34,.38)';
+  g.fillRect(view.l - 40, CITY_Y - 60, view.w + 80, SKY_BOT - CITY_Y + 60);
   // The night over the city, deeper each life.
   if (NIGHT[k] > 0) {
     g.fillStyle = `rgba(4,6,9,${(NIGHT[k] * 0.8).toFixed(3)})`;
@@ -216,8 +270,7 @@ export function drawRoseSky(g, view, now, c) {
   }
 }
 
-// ---------- The cathedral (baked once) ----------
-// A face from four screen points.
+// A face from screen points (the light bridges' slabs).
 function face(g, pts, fill) {
   g.fillStyle = fill;
   g.beginPath();
@@ -226,488 +279,11 @@ function face(g, pts, fill) {
   g.closePath();
   g.fill();
 }
-// A stone ledge in 2.5D: its top (flags, the brightest line on screen at its front lip), its front (a cornice: a lit band, a dark
-// undercut, a moulding), and the end facing the middle. `deep`: how far its front face runs down.
-function ledge(g, pl, deep, r, o = {}) {
-  const { x, y, w } = pl;
-  const x1 = x + w;
-  const bl = P(x, y, DZ);
-  const br = P(x1, y, DZ);
-  const fl = P(x, y, -DZ);
-  const fr = P(x1, y, -DZ);
-  // The end that faces the middle.
-  const endX = x1 < VX ? x1 : x > VX ? x : null;
-  if (endX !== null) {
-    const a = P(endX, y, DZ);
-    const b = P(endX, y, -DZ);
-    const c = P(endX, y + deep, -DZ);
-    const d = P(endX, y + deep, DZ);
-    face(g, [a, b, c, d], STONE[1]);
-    g.fillStyle = 'rgba(0,0,0,.25)';
-    face(g, [a, b, [b[0], b[1] + 4], [a[0], a[1] + 4]], STONE[2]);
-  }
-  // The top: worn flags.
-  face(g, [bl, br, fr, fl], o.top ?? STONE[4]);
-  g.save();
-  g.beginPath();
-  g.moveTo(bl[0], bl[1]);
-  g.lineTo(br[0], br[1]);
-  g.lineTo(fr[0], fr[1]);
-  g.lineTo(fl[0], fl[1]);
-  g.closePath();
-  g.clip();
-  g.strokeStyle = 'rgba(32,36,38,.35)';
-  g.lineWidth = 0.8;
-  const step = o.flag ?? 26;
-  for (let fx = x + step * (0.4 + r() * 0.4); fx < x1 - 4; fx += step * (0.7 + r() * 0.6)) {
-    const [ax, ay] = P(fx, y, DZ);
-    const [bx, by] = P(fx + (r() - 0.5) * 4, y, -DZ);
-    g.beginPath();
-    g.moveTo(ax, ay);
-    g.lineTo(bx, by);
-    g.stroke();
-  }
-  // A seam along the middle, and wear where everyone stands (abs z under 6).
-  const [m0x, m0y] = P(x, y, 0);
-  const [m1x, m1y] = P(x1, y, 0);
-  g.beginPath();
-  g.moveTo(m0x, m0y + 0.5);
-  g.lineTo(m1x, m1y + 0.5);
-  g.stroke();
-  g.fillStyle = 'rgba(255,248,226,.09)';
-  face(g, [P(x, y, 6), P(x1, y, 6), P(x1, y, -6), P(x, y, -6)], 'rgba(255,248,226,.09)');
-  // Moss and soot in the back corners.
-  for (let i = 0; i < Math.max(2, w / 60); i++) {
-    const sx = x + r() * w;
-    const [px, py] = P(sx, y, DZ - 3);
-    g.fillStyle = r() < 0.5 ? 'rgba(70,82,64,.35)' : 'rgba(20,22,24,.3)';
-    g.beginPath();
-    g.ellipse(px, py, 6 + r() * 12, 1.6, 0, 0, TAU);
-    g.fill();
-  }
-  g.restore();
-  // The front: lit lip, the cornice, its undercut.
-  const lip = 4;
-  face(g, [fl, fr, [fr[0], fr[1] + lip], [fl[0], fl[1] + lip]], STONE[5]);
-  face(g, [[fl[0], fl[1] + lip], [fr[0], fr[1] + lip], [fr[0], fr[1] + deep * sOf(-DZ)], [fl[0], fl[1] + deep * sOf(-DZ)]], o.front ?? STONE[2]);
-  const fy = fl[1];
-  const fx0 = fl[0];
-  const fx1 = fr[0];
-  // Moulding bands.
-  g.fillStyle = STONE[3];
-  g.fillRect(fx0, fy + lip + 2, fx1 - fx0, 2);
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(fx0, fy + lip + 4, fx1 - fx0, 3);
-  if (deep > 22) {
-    // A corbel table: a row of little arches under the eave.
-    g.fillStyle = STONE[1];
-    for (let ax = fx0 + 6; ax < fx1 - 10; ax += 16) {
-      g.beginPath();
-      g.arc(ax + 6, fy + lip + 14, 5, Math.PI, 0);
-      g.lineTo(ax + 11, fy + lip + 20);
-      g.lineTo(ax + 1, fy + lip + 20);
-      g.closePath();
-      g.fill();
-    }
-    g.fillStyle = 'rgba(0,0,0,.4)';
-    g.fillRect(fx0, fy + lip + 20, fx1 - fx0, 4);
-  }
-  // Shade under the lip on whatever is below.
-  g.fillStyle = 'rgba(0,0,0,.28)';
-  g.fillRect(fx0, fy + deep * sOf(-DZ), fx1 - fx0, 5);
-}
 
-// A pinnacle: a square stone shaft with a gabled cap and a little spire, standing from `top` down to `foot`.
-function pinnacle(g, x, top, foot, w, z, r, spire = 46) {
-  const s = sOf(z);
-  const X = (u) => VX + (u - VX) * s;
-  const Y = (v) => VY + (v - VY) * s;
-  g.fillStyle = STONE[2];
-  g.fillRect(X(x - w / 2), Y(top), w * s, (foot - top) * s);
-  g.fillStyle = STONE[3];
-  g.fillRect(X(x - w / 2), Y(top), 3 * s, (foot - top) * s);
-  g.fillStyle = 'rgba(0,0,0,.3)';
-  g.fillRect(X(x + w / 2 - 4), Y(top), 4 * s, (foot - top) * s);
-  // Courses.
-  g.fillStyle = 'rgba(0,0,0,.22)';
-  for (let v = top + 14 + r() * 8; v < foot; v += 18 + r() * 6) g.fillRect(X(x - w / 2), Y(v), w * s, 1.2);
-  // Cap and spire with crockets.
-  g.fillStyle = STONE[3];
-  g.beginPath();
-  g.moveTo(X(x - w / 2 - 3), Y(top));
-  g.lineTo(X(x), Y(top - 16));
-  g.lineTo(X(x + w / 2 + 3), Y(top));
-  g.fill();
-  g.fillStyle = STONE[2];
-  g.beginPath();
-  g.moveTo(X(x - 5), Y(top - 10));
-  g.lineTo(X(x), Y(top - 10 - spire));
-  g.lineTo(X(x + 5), Y(top - 10));
-  g.fill();
-  g.fillStyle = STONE[3];
-  for (let v = top - 18; v > top - 6 - spire; v -= 10) {
-    const u = (top - 10 - v) / spire;
-    g.fillRect(X(x - 5 * (1 - u) - 3), Y(v), 3, 2);
-    g.fillRect(X(x + 5 * (1 - u)), Y(v), 3, 2);
-  }
-  g.fillStyle = CREAM;
-  g.beginPath();
-  g.arc(X(x), Y(top - 12 - spire), 2, 0, TAU);
-  g.fill();
-}
-
-// A gargoyle's head under the outer end of its ledge, mouth open toward the arena's side (moth dust pours from it before a gust).
-export const GARGOYLE_MOUTHS = [
-  [146, 362],
-  [814, 362],
-];
-function gargoyle(g, x, y, dir) {
-  g.save();
-  g.translate(x, y);
-  g.scale(dir, 1);
-  // Neck out of the stone, a heavy brow, horns, the open jaw.
-  g.fillStyle = STONE[2];
-  g.beginPath();
-  g.moveTo(18, -6);
-  g.quadraticCurveTo(4, -12, -10, -8);
-  g.quadraticCurveTo(-20, -6, -24, 2);
-  g.lineTo(-30, 4);
-  g.lineTo(-24, 8);
-  g.quadraticCurveTo(-14, 6, -10, 12);
-  g.quadraticCurveTo(-2, 20, 18, 16);
-  g.closePath();
-  g.fill();
-  g.fillStyle = STONE[3];
-  g.beginPath();
-  g.moveTo(-6, -10);
-  g.quadraticCurveTo(-2, -22, 6, -24);
-  g.quadraticCurveTo(2, -16, 2, -9);
-  g.fill();
-  g.fillStyle = INKY;
-  g.beginPath();
-  g.moveTo(-28, 5);
-  g.lineTo(-16, 3);
-  g.lineTo(-18, 10);
-  g.closePath();
-  g.fill();
-  // A cold eye, and the lit brow.
-  g.fillStyle = 'rgba(233,220,192,.5)';
-  g.beginPath();
-  g.arc(-12, -3, 1.6, 0, TAU);
-  g.fill();
-  g.strokeStyle = STONE[4];
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.moveTo(-22, 0);
-  g.quadraticCurveTo(-12, -9, 4, -8);
-  g.stroke();
-  // Wings folded down its back.
-  g.fillStyle = STONE[1];
-  g.beginPath();
-  g.moveTo(6, -4);
-  g.lineTo(20, -18);
-  g.lineTo(16, 6);
-  g.closePath();
-  g.fill();
-  g.restore();
-}
-
-// The facade behind the play floors: the gable, two pinnacles, the lancets over the sills, the rose window under the hood stone.
-function facade(g, r) {
-  const z = 70;
-  const s = sOf(z);
-  const X = (u) => VX + (u - VX) * s;
-  const Y = (v) => VY + (v - VY) * s;
-  const L = 226;
-  const R = 734;
-  // The wall and its gable.
-  g.fillStyle = STONE[1];
-  g.beginPath();
-  g.moveTo(X(L), Y(700));
-  g.lineTo(X(L), Y(40));
-  g.lineTo(X(480), Y(-120));
-  g.lineTo(X(R), Y(40));
-  g.lineTo(X(R), Y(700));
-  g.closePath();
-  g.fill();
-  // Courses of stone, wider low down.
-  g.strokeStyle = 'rgba(0,0,0,.18)';
-  g.lineWidth = 1;
-  for (let v = -100; v < 700; v += 16) {
-    g.beginPath();
-    g.moveTo(X(L), Y(v));
-    g.lineTo(X(R), Y(v));
-    g.stroke();
-    const off = (v / 16) % 2 ? 0 : 20;
-    for (let u = L + off; u < R; u += 40) {
-      g.beginPath();
-      g.moveTo(X(u), Y(v));
-      g.lineTo(X(u), Y(v + 16));
-      g.stroke();
-    }
-  }
-  // Keep the courses off the sky over the gable.
-  g.save();
-  g.globalCompositeOperation = 'destination-out';
-  for (const side of [-1, 1]) {
-    g.beginPath();
-    g.moveTo(X(480), Y(-121));
-    g.lineTo(X(480 + side * 260), Y(-121));
-    g.lineTo(X(480 + side * 260), Y(41));
-    g.closePath();
-    g.fill();
-  }
-  g.restore();
-  // The gable's coping, lit.
-  g.strokeStyle = STONE[4];
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(X(L - 6), Y(44));
-  g.lineTo(X(480), Y(-124));
-  g.lineTo(X(R + 6), Y(44));
-  g.stroke();
-  // A little statue niche at the gable's top: the cathedral's own Lady of the Lamp, her lamp dark.
-  g.fillStyle = INKY;
-  g.beginPath();
-  g.moveTo(X(466), Y(-10));
-  g.lineTo(X(466), Y(-50));
-  g.quadraticCurveTo(X(480), Y(-70), X(494), Y(-50));
-  g.lineTo(X(494), Y(-10));
-  g.fill();
-  g.fillStyle = STONE[3];
-  g.beginPath();
-  g.ellipse(X(480), Y(-44), 4, 5, 0, 0, TAU);
-  g.fill();
-  g.fillRect(X(476), Y(-40), 8, 28);
-  // Pinnacles at its corners.
-  pinnacle(g, L - 2, -10, 700, 26, z, r, 70);
-  pinnacle(g, R + 2, -10, 700, 26, z, r, 70);
-  // The lancets over the sills: tall, pointed, dark glass with lead lines, a dim warm light deep inside.
-  for (const cx of [340, 620]) {
-    const top = 120;
-    const bot = 262;
-    g.fillStyle = STONE[3];
-    g.beginPath();
-    g.moveTo(X(cx - 40), Y(bot));
-    g.lineTo(X(cx - 40), Y(top + 30));
-    g.quadraticCurveTo(X(cx - 40), Y(top - 8), X(cx), Y(top - 22));
-    g.quadraticCurveTo(X(cx + 40), Y(top - 8), X(cx + 40), Y(top + 30));
-    g.lineTo(X(cx + 40), Y(bot));
-    g.fill();
-    g.fillStyle = '#151a1e';
-    g.beginPath();
-    g.moveTo(X(cx - 32), Y(bot));
-    g.lineTo(X(cx - 32), Y(top + 30));
-    g.quadraticCurveTo(X(cx - 32), Y(top - 2), X(cx), Y(top - 14));
-    g.quadraticCurveTo(X(cx + 32), Y(top - 2), X(cx + 32), Y(top + 30));
-    g.lineTo(X(cx + 32), Y(bot));
-    g.fill();
-    // Dull panes, cream and amber, no colour that glows.
-    for (let v = top; v < bot - 6; v += 14) {
-      for (const u of [-24, -8, 8]) {
-        g.fillStyle = r() < 0.5 ? 'rgba(160,140,104,.28)' : 'rgba(110,102,88,.25)';
-        g.fillRect(X(cx + u), Y(v), 15 * s, 12 * s);
-      }
-    }
-    g.fillStyle = STONE[3];
-    g.fillRect(X(cx - 1.5), Y(top - 12), 3 * s, (bot - top + 12) * s);
-  }
-}
-
-// The rose window: tracery round its middle, twelve petals, a ring of quatrefoils, dark glass lit from behind by her.
-function roseWindow(g) {
-  const z = 60;
-  const s = sOf(z);
-  const [cx, cy] = [VX + (ROSE.x - VX) * s, VY + (ROSE.y - VY) * s];
-  const R = 112 * s;
-  // The deep stone ring, then the glass.
-  g.fillStyle = STONE[3];
-  g.beginPath();
-  g.arc(cx, cy, R + 12, 0, TAU);
-  g.fill();
-  g.fillStyle = STONE[0];
-  g.beginPath();
-  g.arc(cx, cy, R + 4, 0, TAU);
-  g.fill();
-  g.fillStyle = '#1a1d1f';
-  g.beginPath();
-  g.arc(cx, cy, R, 0, TAU);
-  g.fill();
-  // Glass: warm cream panes, brighter to the middle, where her lamp is behind it.
-  for (let ring = 0; ring < 3; ring++) {
-    const r0 = (R * ring) / 3;
-    const r1 = (R * (ring + 1)) / 3;
-    for (let k = 0; k < 12 * (ring + 1); k++) {
-      const a0 = (k / (12 * (ring + 1))) * TAU;
-      const a1 = ((k + 1) / (12 * (ring + 1))) * TAU;
-      const warm = 0.42 - ring * 0.1 + ((k * 7) % 5) * 0.025;
-      g.fillStyle = `rgba(${k % 3 ? '214,190,138' : '178,158,120'},${warm.toFixed(3)})`;
-      g.beginPath();
-      g.arc(cx, cy, r1 - 1.2, a0 + 0.02, a1 - 0.02);
-      g.arc(cx, cy, r0 + 1.2, a1 - 0.02, a0 + 0.02, true);
-      g.closePath();
-      g.fill();
-    }
-  }
-  // Tracery: twelve spokes, petal arcs, the hub.
-  g.strokeStyle = STONE[4];
-  g.lineCap = 'round';
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * TAU - Math.PI / 2;
-    g.lineWidth = 3.2;
-    g.beginPath();
-    g.moveTo(cx + Math.cos(a) * R * 0.18, cy + Math.sin(a) * R * 0.18);
-    g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
-    g.stroke();
-    const b = a + TAU / 24;
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(cx + Math.cos(b) * R * 0.66, cy + Math.sin(b) * R * 0.66, R * 0.2, 0, TAU);
-    g.stroke();
-  }
-  g.lineWidth = 2.4;
-  for (const k of [0.33, 1]) {
-    g.beginPath();
-    g.arc(cx, cy, R * k, 0, TAU);
-    g.stroke();
-  }
-  g.fillStyle = STONE[4];
-  g.beginPath();
-  g.arc(cx, cy, R * 0.12, 0, TAU);
-  g.fill();
-  // Her light behind it.
-  light(g, LIGHT, cx, cy, R * 1.25, 0.22);
-  g.lineCap = 'butt';
-}
-
-// The nave roofs behind the eaves: lead, ribbed, rising toward the facade; under each eave the clerestory wall down out of sight.
-function nave(g, pl, r, left) {
-  const { x, y, w } = pl;
-  const x1 = x + w;
-  // The roof's far slope over the eave, seen at a grazing angle.
-  const b0 = P(x, y, DZ);
-  const b1 = P(x1, y, DZ);
-  const t0 = P(x, y - 46, DZ + 120);
-  const t1 = P(x1, y - 46, DZ + 120);
-  face(g, [t0, t1, b1, b0], LEAD[1]);
-  g.strokeStyle = LEAD[3];
-  g.lineWidth = 1;
-  for (let u = x + 14; u < x1; u += 22) {
-    const a = P(u, y, DZ);
-    const b = P(u, y - 46, DZ + 120);
-    g.beginPath();
-    g.moveTo(a[0], a[1]);
-    g.lineTo(b[0], b[1]);
-    g.stroke();
-  }
-  g.fillStyle = 'rgba(233,220,192,.06)';
-  face(g, [t0, t1, P(x1, y - 40, DZ + 100), P(x, y - 40, DZ + 100)], 'rgba(233,220,192,.07)');
-  // The clerestory under the eave: wall, buttresses, tall dark windows.
-  const f0 = P(x, y + 26, -DZ);
-  const f1 = P(x1, y + 26, -DZ);
-  g.fillStyle = STONE[1];
-  g.fillRect(f0[0], f0[1], f1[0] - f0[0], 480);
-  for (let u = x + 30; u < x1 - 20; u += 70) {
-    const [wx, wy] = P(u, y + 60, -DZ);
-    g.fillStyle = INKY;
-    g.beginPath();
-    g.moveTo(wx, wy + 90);
-    g.lineTo(wx, wy + 14);
-    g.quadraticCurveTo(wx + 12, wy - 6, wx + 24, wy + 14);
-    g.lineTo(wx + 24, wy + 90);
-    g.fill();
-    g.fillStyle = 'rgba(160,140,104,.16)';
-    g.fillRect(wx + 3, wy + 18, 8, 70);
-    g.fillRect(wx + 13, wy + 18, 8, 70);
-    // A buttress beside it.
-    g.fillStyle = STONE[2];
-    g.fillRect(wx + 40, wy - 10, 14, 200);
-    g.fillStyle = STONE[3];
-    g.fillRect(wx + 40, wy - 10, 3, 200);
-  }
-  // The outer corner: a tower's edge into the gap, lit by the moon on the right side.
-  const ex = left ? f0[0] : f1[0] - 18;
-  g.fillStyle = left ? STONE[2] : STONE[3];
-  g.fillRect(ex, f0[1] - 4, 18, 480);
-  g.fillStyle = 'rgba(0,0,0,.25)';
-  g.fillRect(ex + (left ? 14 : 0), f0[1] - 4, 4, 480);
-  // Long shade down the wall from the cornice.
-  g.fillStyle = 'rgba(0,0,0,.2)';
-  g.fillRect(f0[0], f0[1], f1[0] - f0[0], 10);
-}
-
-// The crossing well between the eaves: its walls going down into the dark, the chapel candle at the foot.
-function well(g) {
-  const a = P(DROP.x, 420, -DZ);
-  const b = P(DROP.x + DROP.w, 420, -DZ);
-  g.fillStyle = '#0b0e10';
-  g.fillRect(a[0], a[1] + 20, b[0] - a[0], 400);
-  // Its far wall, faintly lit from below.
-  g.fillStyle = 'rgba(243,223,162,.05)';
-  g.fillRect(a[0] + 10, a[1] + 60, b[0] - a[0] - 20, 300);
-  // A small altar, and the candle on it (its flame is live).
-  const [cx, cy] = P(CANDLE.x, CANDLE.y, 30);
-  g.fillStyle = STONE[2];
-  g.fillRect(cx - 26, cy, 52, 40);
-  g.fillStyle = STONE[3];
-  g.fillRect(cx - 30, cy - 3, 60, 5);
-  g.fillStyle = CREAM;
-  g.fillRect(cx - 3, cy - 18, 6, 18);
-  g.fillStyle = 'rgba(233,220,192,.55)';
-  g.fillRect(cx - 3, cy - 18, 2, 18);
-}
-
-// The bake: the cathedral over transparency (the sky and city are drawn live behind it).
+// ---------- The ruin (baked once; roseruin.js) ----------
+export { GARGOYLE_MOUTHS };
 export function bakeRoseWindow(g, view, left, top, wide, tall) {
-  const r = seeded(7714);
-  const pl = plats();
-  const [eaveL, eaveR, gargL, gargR, sillL, sillR, hood] = pl;
-  facade(g, r);
-  roseWindow(g);
-  well(g);
-  nave(g, eaveL, r, true);
-  nave(g, eaveR, r, false);
-  // The pinnacles under the gargoyle ledges, standing on the eaves (a short spire behind each, at the back of its floor).
-  for (const gl of [gargL, gargR]) {
-    const cx = gl.x + gl.w / 2;
-    pinnacle(g, cx, gl.y - 2, eaveL.y, 44, 8, r, 0);
-    pinnacle(g, cx, gl.y - 62, gl.y, 16, DZ + 6, r, 34);
-  }
-  // Corbels under the sills and the hood stone, into the wall.
-  for (const sl of [sillL, sillR, hood]) {
-    for (const u of [sl.x + 14, sl.x + sl.w - 26]) {
-      const [cx, cy] = P(u, sl.y + 14, -DZ + 6);
-      g.fillStyle = STONE[2];
-      g.beginPath();
-      g.moveTo(cx, cy);
-      g.lineTo(cx + 12, cy);
-      g.lineTo(cx + 12, cy + 22);
-      g.quadraticCurveTo(cx + 6, cy + 10, cx, cy + 4);
-      g.closePath();
-      g.fill();
-    }
-  }
-  // Higher floors behind lower ones.
-  for (const l of [hood, sillL, sillR]) ledge(g, l, 14, r, { flag: 22 });
-  for (const l of [gargL, gargR]) ledge(g, l, 16, r, { flag: 22 });
-  gargoyle(g, GARGOYLE_MOUTHS[0][0] + 10, GARGOYLE_MOUTHS[0][1] - 2, 1);
-  gargoyle(g, GARGOYLE_MOUTHS[1][0] - 10, GARGOYLE_MOUTHS[1][1] - 2, -1);
-  ledge(g, eaveL, 30, r, { flag: 30 });
-  ledge(g, eaveR, 30, r, { flag: 30 });
-  // The lanterns' iron brackets, baked; the lanterns themselves are live.
-  for (const l of LANTERNS) {
-    const [bx, by] = P(l.x, l.y, DZ - 6);
-    g.fillStyle = '#1a1c1e';
-    g.fillRect(bx - 1.5, by - 4, 3, 4);
-    g.fillRect(bx - 7, by - 1, 14, 2);
-  }
-  // Her light from the window over the stone near it, and the moon's cool rim on the right, then a vignette into the dark below.
-  light(g, LIGHT, VX, 300, 330, 0.08, 260);
-  g.save();
-  g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = vgrad(g, 380, top + tall, [[0, 'rgba(0,0,0,0)'], [0.45, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,.75)']]);
-  g.fillRect(left, 380, wide, top + tall - 380);
-  g.restore();
+  bakeRoseRuin(g, left, top, wide, tall);
 }
 bakeRoseWindow.clear = true;
 
@@ -856,6 +432,18 @@ export function drawRoseLive(g, view, now, c) {
     g.ellipse(cx, cy - 3, 2.6, 6 * k, 0, 0, TAU);
     g.fill();
   }
+  // Each lit lantern's warm pool on the stone round it and the top it stands on (Dec 15, the Workbench's lamp pools; live, since they
+  // break). Dimmer as it cracks.
+  const has = vq?.la ?? [3, 3, 3];
+  g.globalCompositeOperation = 'lighter';
+  LANTERNS.forEach((l, i) => {
+    const hp = has[i] ?? 0;
+    if (hp <= 0) return;
+    const k = (hp === 3 ? 1 : 0.55 + hp * 0.12) * (0.94 + 0.06 * Math.sin(now / 210 + i * 2));
+    glow(g, '255,200,146', l.x, l.y - 14, 160, 0.28 * k, 120);
+    glow(g, '255,220,174', l.x, l.y - 1, 80, 0.45 * k, 10);
+  });
+  g.globalCompositeOperation = 'source-over';
   if (!vq) {
     // Before the room's first word (the page building): the lanterns lit.
     LANTERNS.forEach((l, i) => lanternAt(g, l, 3, now, i));
@@ -881,18 +469,6 @@ export function drawRoseLive(g, view, now, c) {
 }
 
 // ---------- Over everyone ----------
-let vigC = null;
-function vignette() {
-  if (vigC) return vigC;
-  const c = canvas(256, 144);
-  const g = c.getContext('2d');
-  const rg = g.createRadialGradient(128, 72, 40, 128, 72, 150);
-  rg.addColorStop(0, 'rgba(0,0,0,0)');
-  rg.addColorStop(1, 'rgba(0,0,0,.7)');
-  g.fillStyle = rg;
-  g.fillRect(0, 0, 256, 144);
-  return (vigC = c);
-}
 let barC = null;
 let barKey = '';
 // Her name, the life she's on, and her health, at the top of the arena.
@@ -942,10 +518,37 @@ export function moth(g, x, y, now, k = 1, s = 1) {
   g.fillRect(x - 0.8, y - 3, 1.6, 6);
 }
 
+// The light over everyone (Dec 15, the Workbench's light map): the fighters and the world under one low-res map multiplied over the view,
+// cool in the night, warm round her window, black down the well; the moon keeps its own light. Then each lit lantern's warm haze is
+// added, so whoever stands by one is lit by it. The world's own dark is baked (stoneLight), so this one is mild.
+const LBOX = [-260, -300, 1480, 1100];
+const LK = 0.25;
+let LMO = null;
+function bakeOverLight() {
+  LMO = canvas(Math.ceil(LBOX[2] * LK), Math.ceil(LBOX[3] * LK));
+  const m = LMO.getContext('2d');
+  m.scale(LK, LK);
+  m.translate(-LBOX[0], -LBOX[1]);
+  m.fillStyle = vgrad(m, LBOX[1], LBOX[1] + LBOX[3], [[0, '#c6ccda'], [0.5, '#c4c8d2'], [0.66, '#bcbcc2'], [0.76, '#a2a2aa'], [1, '#6c6c74']]);
+  m.fillRect(LBOX[0], LBOX[1], LBOX[2], LBOX[3]);
+  m.globalCompositeOperation = 'lighter';
+  glow(m, '255,255,255', MOON.x, MOON.y, 46, 0.9);
+  glow(m, '255,214,170', ROSE.x, ROSE.y, 240, 0.32, 180);
+  for (const f of plats()) glow(m, '120,112,100', f.x + f.w / 2, f.y - 22, f.w / 2 + 30, 0.4, 34);
+}
 export function drawRoseOver(g, view, now, c) {
   const vq = c?.vq;
   if (!vq) return;
   if (c.ph === 'fall' && c.vf) drawVesperDeath(g, c.vf, clamp01(c.t / FALL_SCENE), now);
+  if (!LMO) bakeOverLight();
+  g.globalCompositeOperation = 'multiply';
+  g.drawImage(LMO, (view.l - LBOX[0]) * LK, (view.t - LBOX[1]) * LK, view.w * LK, view.h * LK, view.l, view.t, view.w, view.h);
+  g.globalCompositeOperation = 'lighter';
+  LANTERNS.forEach((l, i) => {
+    const hp = vq.la?.[i] ?? 0;
+    if (hp > 0) glow(g, '255,206,150', l.x, l.y - 20, 90, 0.1 * (hp === 3 ? 1 : 0.7), 70);
+  });
+  g.globalCompositeOperation = 'source-over';
   // The gust: a pale band of dust and wind sweeping out from her along your row, both ways.
   if (vq.gu && vq.gu[0] === 1) {
     const [, a, , row, gx] = vq.gu;
@@ -1009,57 +612,65 @@ export function drawRoseOver(g, view, now, c) {
     g.fillStyle = `rgba(214,204,182,${(0.35 * Math.sin(u * Math.PI)).toFixed(3)})`;
     g.fillRect(x, y, 1.6, 1.6);
   }
-  g.globalAlpha = 0.55 + NIGHT[lifeOf(vq) - 1] * 0.5;
-  g.drawImage(vignette(), view.l, view.t, view.w, view.h);
-  g.globalAlpha = 1;
+  // The lens every night arena wears (the Workbench's): vignette and film grain.
+  drawVignette(g, view, 0.75 + NIGHT[lifeOf(vq) - 1] * 0.3);
+  drawGrain(g, view, now, 0.06);
   if (vq.md !== 'dead') healthBar(g, view, vq);
 }
 
-// The event card's picture (trail.js's lobby): the rose window at dusk with her shape in front of it. On a 2D canvas of any size.
+// The event card's picture (trail.js's lobby): a crop of her arena at the first life, the same art as the fight (Dec 15): the navy
+// night and its cloud banks, the moon, the cathedral front hazed behind with the rose window lit, and her own body in front of it,
+// flying. The words sit on the left, so the left is kept dark. On a 2D canvas of any size.
 export function paintEventCard(c, now = 0) {
   const g = c.getContext('2d');
   const w = c.width;
   const h = c.height;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = vgrad(g, 0, h, [[0, SKIES[0][0]], [0.6, SKIES[0][1]], [1, SKIES[0][2]]]);
+  const [a, m, hz] = SKIES[0];
+  g.fillStyle = vgrad(g, 0, h, [[0, a], [0.55, m], [1, hz]]);
   g.fillRect(0, 0, w, h);
-  const s = h / 140;
+  // World units to the card: the rose window's middle at 72% across, a little above halfway; k world units a card pixel.
+  const k = h / 400;
+  const z = sOf(60);
+  const rx = VX + (ROSE.x - VX) * z;
+  const ry = VY + (ROSE.y - VY) * z;
   const cx = w * 0.72;
-  const cy = h * 0.55;
-  // The window.
-  g.fillStyle = STONE[1];
-  g.beginPath();
-  g.arc(cx, cy, 64 * s, 0, TAU);
-  g.fill();
-  g.fillStyle = 'rgba(214,190,138,.45)';
-  g.beginPath();
-  g.arc(cx, cy, 54 * s, 0, TAU);
-  g.fill();
-  g.strokeStyle = STONE[4];
-  g.lineWidth = 2 * s;
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * TAU;
-    g.beginPath();
-    g.moveTo(cx, cy);
-    g.lineTo(cx + Math.cos(a) * 54 * s, cy + Math.sin(a) * 54 * s);
-    g.stroke();
-  }
-  glow(g, LIGHT, cx, cy, 80 * s, 0.4);
-  // Her outline: wings wide, a long gown.
-  g.fillStyle = '#1b2023';
-  g.beginPath();
-  g.moveTo(cx, cy - 26 * s);
-  g.quadraticCurveTo(cx - 60 * s, cy - 50 * s, cx - 70 * s, cy - 6 * s);
-  g.quadraticCurveTo(cx - 40 * s, cy + 4 * s, cx - 8 * s, cy + 10 * s);
-  g.lineTo(cx - 14 * s, cy + 50 * s);
-  g.lineTo(cx + 14 * s, cy + 50 * s);
-  g.lineTo(cx + 8 * s, cy + 10 * s);
-  g.quadraticCurveTo(cx + 40 * s, cy + 4 * s, cx + 70 * s, cy - 6 * s);
-  g.quadraticCurveTo(cx + 60 * s, cy - 50 * s, cx, cy - 26 * s);
-  g.fill();
-  g.fillStyle = CREAM;
-  for (const dx of [-3, 3]) g.fillRect(cx + dx * s - 1, cy - 20 * s, 2 * s, 1.5 * s);
-  for (let i = 0; i < 6; i++) moth(g, w * (0.1 + i * 0.1), h * (0.3 + ((i * 37) % 50) / 100), now + i * 300, 0.8, s * 0.8);
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(0, h * 0.86, w, h * 0.14);
+  const cy = h * 0.56;
+  g.save();
+  g.translate(cx, cy);
+  g.scale(k, k);
+  g.translate(-rx, -ry);
+  glow(g, '220,226,240', 790, 120, 90, 0.12);
+  g.drawImage(moonSprite(), 790 - 48, 120 - 48);
+  g.drawImage(cloudSprite(), CLOUD_X, CLOUD_Y + 40);
+  // The front, painted as in the bake, with the same haze over it.
+  const back = canvas(w, h);
+  const b = back.getContext('2d');
+  b.setTransform(k, 0, 0, k, cx - rx * k, cy - ry * k);
+  drawWestFront(b, false);
+  b.setTransform(1, 0, 0, 1, 0, 0);
+  b.globalCompositeOperation = 'source-atop';
+  b.fillStyle = 'rgba(40,48,64,.38)';
+  b.fillRect(0, 0, w, h);
+  b.fillStyle = 'rgba(8,10,14,.62)';
+  b.fillRect(0, 0, w, h);
+  g.restore();
+  g.drawImage(back, 0, 0);
+  // Her window's light, and her in front of it.
+  g.globalCompositeOperation = 'lighter';
+  glow(g, '255,206,150', cx, cy, h * 0.6, 0.16);
+  glow(g, '255,226,186', cx, cy, h * 0.3, 0.25);
+  g.globalCompositeOperation = 'source-over';
+  drawVesperStill(g, cx, cy + h * 0.34, h / 150, false, now);
+  for (let i = 0; i < 5; i++) moth(g, w * (0.48 + i * 0.1), h * (0.18 + ((i * 37) % 50) / 100), now + i * 300, 0.7, h / 220);
+  // The words' side and the foot kept dark.
+  g.fillStyle = (() => {
+    const gr = g.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, 'rgba(8,10,14,.86)');
+    gr.addColorStop(0.42, 'rgba(8,10,14,.6)');
+    gr.addColorStop(0.62, 'rgba(8,10,14,0)');
+    return gr;
+  })();
+  g.fillRect(0, 0, w, h);
+  drawVignette(g, { l: 0, t: 0, w, h }, 0.6);
 }
