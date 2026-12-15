@@ -811,7 +811,9 @@ function onSnapshot(s) {
     // doesn't hitch.
     if (left < speakLives && speakLives !== Infinity && !runOutWarm) {
       runOutWarm = true;
-      (window.requestIdleCallback ?? setTimeout)(() => warmRunOut(), 500);
+      // requestIdleCallback takes an options object, not ms (a bare 500 threw mid-snapshot).
+      if (window.requestIdleCallback) requestIdleCallback(() => warmRunOut(), { timeout: 2000 });
+      else setTimeout(() => warmRunOut(), 500);
     }
     speakLives = left;
   } else speakLives = Infinity;
@@ -1018,7 +1020,8 @@ const lateTags = [];
 const barrelLift = (p) => (p.mech || p.vq ? 0 : (18 + AIM_LIFT) * (p.gi > 0 ? 2 : p.br ? BRUTE_K : p.sm > 0 ? 0.5 : 1) - (p.y - muzzleY(p)));
 function heroFrame(p, x, y, now, snap) {
   // The Way Down's two boys, still down behind their woodpile (campaign.js `wayStep`).
-  if (p.hid) return;
+  // &empty (the arena card stills, Adrian, Dec 16: the arena alone, no one in it).
+  if (p.hid || params.has('empty')) return;
   const isMe = p.id === myId;
   Fx.noteHero(p.id, x, y, p.f, p.hero, barrelLift(p));
   // Vesper (the event, Dec 14): her own body, not a hero's (vesperart.js).
@@ -1416,6 +1419,8 @@ function cloneFrame(c, x, y, now) {
 function markOffscreen(p, x, y) {
   // A road's guards wait up ahead; only you need finding.
   if (run?.road && p.id !== myId) return;
+  // The map card stills (?still=1, Adrian, Dec 16): no ring for anyone flung off screen.
+  if (params.has('still')) return;
   // Area 20's walk in: the camera follows you, so the arena's edges mean nothing yet. Nor does the top while it follows you up (Area 16).
   if ((run?.stop?.climb && !run.settled) || seen !== view) return;
   const left = view.l + 16;
@@ -2601,7 +2606,8 @@ function bayCam(now) {
   const [x] = ownPosition(Math.min(1, stepClock / STEP_MS));
   const last = snaps[snaps.length - 1];
   const boss = last?.p.find((p) => p.mech && p.lives > 0);
-  let want = x;
+  // &camx (the card stills, Dec 16): held on that x, the freight cage in the middle.
+  let want = Number(params.get('camx')) || x;
   let z = 1;
   // His knockout film: held on the edge he goes over, and the floor William crawls out onto.
   if (last?.camp?.ph === 'wreck') want = last.camp.wx - last.camp.wf * 160;
@@ -4255,8 +4261,8 @@ function buildCards() {
   browse(ROSTER[0], false);
 }
 
-// Tale of the Tape (Adrian, Dec 8): you left of a black spine, the others right of it. The spine holds the area's number, or VS
-// outside the campaign; a road has no foe plate, so its place name stands there instead (and the bottom-right tag goes, tape.css).
+// Corner stocks (Adrian, Dec 15; the Tale of the Tape's spine and plates before it): top left, you first, then the others, each a face
+// in a ring, the name and the hearts. A road shows only its place (a phone's; a PC has it bottom right).
 function hudPlate(p) {
   const mine = p.id === myId;
   const plate = document.createElement('div');
@@ -4275,7 +4281,7 @@ function hudPlate(p) {
   const words = document.createElement('span');
   words.className = 'plate-words';
   words.append(name, lives);
-  plate.append(Object.assign(document.createElement('i'), { className: 'bar' }), words, Object.assign(document.createElement('b'), { className: 'num lives-num', textContent: p.lives }));
+  plate.append(hudFace(p), words);
   // Same screen (Dec 13): one screen for everyone, so each person's own dash, K and L sit under their plate, filling as they cool.
   if (local && !p.bot && p.hero !== null) {
     const cds = Object.assign(document.createElement('span'), { className: 'plate-cds' });
@@ -4284,6 +4290,16 @@ function hudPlate(p) {
   }
   return plate;
 }
+
+// The plate's face: the hero drawn big into a round canvas, head in the middle (once per plate, on a lives change).
+function hudFace(p) {
+  const c = Object.assign(document.createElement('canvas'), { className: 'face', width: 128, height: 128 });
+  if (p.hero === null) return c;
+  const s = 128 / 40;
+  drawHero(c.getContext('2d'), { hero: p.hero, color: COLORS[p.id], x: 64, y: 64 + s * HEAD_Y, f: 1, vx: 0, ground: true, t: 0, scale: s, preview: true, noGun: true, boss: p.hero === MAFIA });
+  return c;
+}
+const HEAD_Y = 42;
 
 // The area's number and place, as the bottom-right tag shows them ("Area 6 · Ken's Rise"); empty outside the campaign.
 const areaTag = () => (run && !$('area-tag').hidden ? $('area-tag').textContent : '');
@@ -4294,27 +4310,17 @@ function updateHud(last) {
   const signature = last.p.map((p) => `${p.id}:${p.hero}:${p.lives}:${p.wins}`).join() + myId + tag;
   if (signature !== plateSig) {
     plateSig = signature;
-    const [, area, place] = areaParts(tag);
-    const shown = last.p.filter((p) => (!run?.road || p.id === myId) && p.kind !== 'guard');
-    const side = (cls, plates) => {
-      const el = document.createElement('div');
-      el.className = `side ${cls}`;
-      el.append(...plates);
-      return el;
-    };
-    const rest = shown.filter((p) => p.id !== myId).map(hudPlate);
+    const [, , place] = areaParts(tag);
+    const shown = run?.road ? [] : last.p.filter((p) => p.kind !== 'guard').sort((a, b) => (b.id === myId) - (a.id === myId));
+    const plates = shown.map(hudPlate);
     if (run?.road && place) {
       const where = Object.assign(document.createElement('div'), { className: 'plate place', innerHTML: '<span class="plate-words"><span class="plate-name"></span></span>' });
       where.querySelector('.plate-name').textContent = place;
       where.querySelector('.plate-name').classList.toggle('ink-kv', misreads(place));
-      rest.push(where);
+      plates.push(where);
     }
-    const spine = document.createElement('div');
-    spine.className = 'spine';
-    spine.innerHTML = area ? `<small>Area</small><b class="num">${area}</b>` : '<b class="num">VS</b>';
-    const them = side('them', rest);
-    them.classList.toggle('many', rest.length > 1);
-    $('plates').replaceChildren(side('you', shown.filter((p) => p.id === myId).map(hudPlate)), spine, them);
+    $('plates').classList.toggle('many', shown.length > 2);
+    $('plates').replaceChildren(...plates);
   }
   if (run?.stop?.mech) Mech.armourHud($('plates'), last.p.find((p) => p.mech), last.camp?.mc);
   if (local) for (const cell of $('plates').querySelectorAll('.plate-cds i')) {
@@ -4664,7 +4670,7 @@ function pressFocused(layer) {
   // The pick: J on a hero goes on to L's gear, J there locks both in.
   else if (el.matches('.otile')) $('op-l').focus({ focusVisible: true }), play('pick');
   else if (el.id === 'op-l') $('lock').click();
-  else if (el.closest('.as-browse') && !el.matches('.as-peek')) $('trail-go').click();
+  else if (el.closest('.as-browse')) $('trail-go').click();
   else if (el.tagName === 'INPUT') el.focus();
   else el.click();
 }
@@ -5337,12 +5343,14 @@ function startStop(i, part = 0, retry = false) {
   // Mae's escape puts the crane's lanterns out; any fight starts with them lit.
   Art.setEavesCrane(true);
   // Bottom right, quiet: where you are (Adrian, Nov 8).
-  $('area-tag').textContent = stop.dev ? MAPS[stop.map].name : `Area ${stop.area} · ${road?.name ?? (brute ? STOPS[i].road.name : MAPS[stop.map]?.name) ?? ''}`;
+  $('area-tag').textContent = stop.dev ? MAPS[stop.map].name : `Area ${stop.area} · ${road?.name ?? (brute ? STOPS[i].road.name : stop.name ?? heroOf(stop.hero).name) ?? ''}`;
   // Nov 30: Larchfall's road opens on Area 4's last stretch, The Way Down; its own name comes up where the shelf begins (wayBeat).
   if (road?.way && road.start.x < road.way.END) {
     run.titleAfter = true;
     $('area-tag').textContent = `Area ${STOPS[i - 1]?.area ?? stop.area - 1} · ${road.way.name}`;
   }
+  // Dec 15, Adrian: the difficulty under it, small and quiet (ink.css `#area-tag::after`).
+  $('area-tag').dataset.diff = DIFFICULTIES[save.diff ?? 'medium']?.label ?? '';
   $('area-tag').hidden = false;
   // Area 20's face-off waits for the far end of the walk, with the second half of its entrance (onCamp).
   // A 'talk' retry with no face-off of its own (Emman's: his talk is in his film) takes a rematch line.
@@ -5365,7 +5373,7 @@ function startStop(i, part = 0, retry = false) {
       walk() {
         if (run !== at) return;
         document.body.classList.remove('cinema', 'escape', 'hud-out');
-        showAreaTitle(stop.area, MAPS[stop.map].name);
+        showAreaTitle(stop.area, stop.name ?? heroOf(stop.hero).name);
       },
     });
     document.body.classList.add('escape');
@@ -6812,7 +6820,10 @@ else if (campaignPage) {
   else if (save.name && params.has('hotel')) playHotel(1);
   // Nov 17: `?campaign=1&bank=1` the counting house on its own (the hotel stop's part 1).
   // Nov 20: `?campaign=1&larch=1` opens Area 5, Larchfall, on its own.
-  else if (save.name && params.has('larch')) startStop(STOPS.findIndex((s) => s.road?.larch));
+  else if (save.name && params.has('larch')) {
+    startStop(STOPS.findIndex((s) => s.road?.larch));
+    if (params.has('tp')) ws.send(JSON.stringify({ tp: params.get('tp').split(',').map(Number) }));
+  }
   // Dec 6: `?campaign=1&root=1` opens Area 7, Rootwater, on Ken's Rise (to see the Rise's cliffs from its road).
   else if (save.name && params.has('root')) {
     startStop(STOPS.findIndex((s) => s.road?.root));
@@ -7087,11 +7098,12 @@ function playClimb(i, from = 0, freeze = false, at = null) {
   Fx.clearEffects();
   view.l = (W - view.w) / 2;
   releaseControls();
+  // Dec 15: the climb ends under the lantern's iron and the dinner opens on the same iron going past, so the dissolve is short.
   scene = createClimb(save.name, () => nextScene(() => createDinner(save.name, () => {
     keepFrame();
     endScene();
     startStop(i + 1);
-  })), from, freeze, at);
+  }), 120), from, freeze, at);
   setScreen('scene');
 }
 // Area 1's sky over the backdrop's top: snow.js's darkest night colour, a star tile laid on the world (so it doesn't slide with you).
@@ -7260,8 +7272,9 @@ function playDuct(i) {
   setScreen('scene');
 }
 // One film into the next, fading from the last one's picture.
-function nextScene(make) {
-  keepFrame();
+// ms: the dissolve's length (keepFrame's own when left out).
+function nextScene(make, ms) {
+  keepFrame(ms);
   $('prompt').hidden = true;
   $('scene-close').hidden = true;
   sceneSig = '';
@@ -7455,6 +7468,7 @@ function startEvent(diff, retry = false) {
   setRig(false);
   Pit.PIT_ROAD.live = false;
   $('area-tag').textContent = `Event · ${MAPS[ROSE_WINDOW].name}`;
+  $('area-tag').dataset.diff = DIFFICULTIES[diff]?.label ?? '';
   $('area-tag').hidden = false;
   // Her lines on a first meeting, a short one after (EVENT_STOP `again`); Try again goes straight in.
   const talk = retry ? [] : openingLines(stop, save.met);

@@ -124,9 +124,8 @@ export function boardTop(g, r, x0, x1, y, wood = ['#1e1209', '#33200f', '#4a2e18
 }
 // Walnut herringbone seen from above (The Boss's side): drawn flat 32 deep and squeezed into the top, so the blocks foreshorten; each
 // block its own tone, a waxed sheen band across the middle, the back in shadow, the near edge lit. Mine.
-export function parquetTop(g, r, x0, x1, y) {
-  const b = y + TB;
-  const f = y + TF;
+// b, f, d (Dec 15, the Speakeasy): a floor deeper than a room's, its back and near edge on screen and its depth in world units.
+export function parquetTop(g, r, x0, x1, y, b = y + TB, f = y + TF, d = 32) {
   g.save();
   g.beginPath();
   g.rect(x0, b, x1 - x0, f - b);
@@ -134,12 +133,12 @@ export function parquetTop(g, r, x0, x1, y) {
   g.fillStyle = '#20120a';
   g.fillRect(x0, b, x1 - x0, f - b);
   g.translate(0, b);
-  g.scale(1, (f - b) / 32);
+  g.scale(1, (f - b) / d);
   const L = 14;
   const W = 4.6;
   const tones = ['#3e2416', '#4a2c1a', '#36200f', '#442818', '#2e1a0e'];
   for (let cx = x0 - 20; cx < x1 + 20; cx += L * 0.7071 * 2) {
-    for (let cy = -20, k = 0; cy < 52; cy += W * 1.4142, k++) {
+    for (let cy = -20, k = 0; cy < d + 20; cy += W * 1.4142, k++) {
       for (const s of [-1, 1]) {
         g.save();
         g.translate(cx + (s > 0 ? L * 0.7071 : 0), cy);

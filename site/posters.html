@@ -14,16 +14,15 @@
 </head>
 <body>
 <script type="module">
-  import { SNIPER, TRAPPER, ANGLER, SNIPER_GUN, PISTOL } from './sim.js';
+  import { SNIPER, TRAPPER, SNIPER_GUN, PISTOL } from './sim.js';
   import { drawHero } from './heroes.js';
-  import { drawPoster, posterTop, HARRY_POSTERS } from './poster.js';
+  import { drawPoster, posterTop } from './poster.js';
   const ids = (new URLSearchParams(location.search).get('h') ?? `${SNIPER},${TRAPPER}`).split(',').map(Number);
   const GOLD = '#ffc94d';
   // ?k=3 bakes each canvas three times finer, for close stills (with url-shot's DPR).
   const K = +(new URLSearchParams(location.search).get('k') ?? 1);
   for (const hero of ids) {
-    // Harry's tries side by side, each under its letter.
-    const tries = hero === ANGLER ? Object.entries(HARRY_POSTERS) : [['poster', undefined]];
+    const tries = [['poster', undefined]];
     for (const [label, entry] of [['old', null], ...tries]) {
       const poster = entry !== null;
       const fig = document.createElement('figure');

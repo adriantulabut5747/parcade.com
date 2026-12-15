@@ -1,10 +1,13 @@
 // Poster stances for the Area end (Dec 9, Adrian: "like a poster, just them standing, with their specialty"; he asked for the Sniper and
 // Ken first). Each hero in a signature pose with one beat of their kit frozen, drawn once when the screen opens. Poses and props mine, unseen.
 // Feet at (0, 0), facing right, hero units; `top` is the highest point drawn, so the frame can make room.
-import { ANGLER, BOURBON, POACHER, SHADE, SNIPER, SNIPER_GUN, TRAPPER } from './sim.js';
+import { ANGLER, BOURBON, DRUM, MAFIA, POACHER, SHADE, SNIPER, SNIPER_GUN, TRAPPER } from './sim.js';
+import { bossPoster } from './boss.js';
 import { INK, drawHero } from './heroes.js';
-import { O, slingSag, stand } from './sniper.js';
-import { drawHook, paintBear, stoneBit } from './fx.js';
+import { O, STATES, slingSag, stand } from './sniper.js';
+import { addRodsStates, lureLantern, posterRod } from './rods.js';
+import { capeWind } from './wardrobe.js';
+import { stoneBit } from './fx.js';
 
 const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 const GRIP_IN_GUN = [7.4, 0.4]; // sniper.js: where the hand sits on any gun
@@ -16,6 +19,7 @@ const onGun = (hand, a, [x, y]) => {
 };
 // The pose's hands, feet and lean on the shared body (sniper.js stand()).
 const pose = (set) => Object.assign(stand(), set);
+const PI = Math.PI;
 // Paint in the hero's own units (feet at 0,0), over or under drawHero.
 const into = (g, o, paint) => {
   g.save();
@@ -49,197 +53,94 @@ const BOURBON_POSTER = {
     lift(1);
   },
 };
-// Harry (Dec 10, Adrian: "let's do Harry", his poster; then no shark, the lamp lit behind him, a pose; then A's stance, "but i dont want
-// him holding a gun, try something different"). Square on, the near arm out to you, the far fist on his hip, the rod on his back with its
-// lantern hanging lit (rods.js draws it whenever the pose has no `rod`). Three things in the hand; all mine, unseen. Reach points in his own
-// units, props in world units (HX). Dev: posters.html?h=10 shows all three; elsewhere `?harry=b` or `c` (A by default).
+// Harry: his body is drawn BUFF (HX) times the shared one, so reach points are in its own units, props in world units.
 const HX = 1.1;
 const harryAt = (o) => ({ ...o, x: o.x + 3 * o.scale, noGun: true });
-const harryStance = (face, nearHand) =>
-  pose({ feet: [{ x: 8, y: 0, ang: 0, st: true }, { x: -7, y: 0, ang: 0.05, st: true }], hy: -15.6, lean: -0.02, face, hands: [nearHand, 'fist'], nearHand });
-// A pale cave fish, head up at x, y, its tail's stem 21 below: blind white eye, a blue-grey back, the tail fin. In world units.
-function caveFish(g, x, y, tail = true) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(0.12);
-  const ink = (fill, path, w = 1.1) => {
+// Harry, again (Dec 16, Adrian: "i dont like rods and emmans, so were buffing them"). He turned down three tries that day (The Heave, Gill
+// Net, The Boot: "redo harry, give me something better"; they're in git before this) and on Dec 10 the lantern in hand, the hook, the
+// shark, the pistol and the fish held up. His own poses come from rods.js STATES.
+const harryPose = (state, i, set) => {
+  addRodsStates();
+  return { ...STATES[state][1](i), face: 'menace', ...set };
+};
+// An iron mooring bollard standing on the floor, its cap's top at y: a dark post, a wider mushroom cap, a lit edge, a rust streak.
+const bollard = (g, x, y) => {
+  const ink = (fill, path) => {
     g.beginPath();
     path();
     g.fillStyle = fill;
     g.fill();
+    g.lineWidth = 1.4;
     g.strokeStyle = INK;
-    g.lineWidth = w;
-    g.lineJoin = 'round';
     g.stroke();
   };
-  // Tail (left off when a fist holds it: the poster draws its own fanned out of the fist), then the body over it.
-  if (tail) ink('#b9c2bd', () => {
-    g.moveTo(-0.6, 21);
-    g.lineTo(-4.6, 27.5);
-    g.quadraticCurveTo(-0.2, 25.6, 0.4, 24.4);
-    g.quadraticCurveTo(1.4, 25.8, 4.8, 27);
-    g.lineTo(1.2, 21);
+  g.lineJoin = 'round';
+  ink('#2c3034', () => g.roundRect(x - 7.5, -2.4, 15, 2.6, 0.8));
+  ink('#3a3f44', () => {
+    g.moveTo(x - 4.6, -2.2);
+    g.lineTo(x - 4, y + 3);
+    g.lineTo(x + 4, y + 3);
+    g.lineTo(x + 4.6, -2.2);
     g.closePath();
   });
-  ink('#dfe3d8', () => {
-    g.moveTo(0, -1);
-    g.bezierCurveTo(4.6, 2, 5, 13, 1.4, 21.6);
-    g.lineTo(-1, 21.6);
-    g.bezierCurveTo(-4.6, 13, -4.2, 2, 0, -1);
-    g.closePath();
-  }, 1.3);
-  // Its back down one side, a fin, the gill line, the eye.
-  g.fillStyle = 'rgba(96,118,124,.55)';
+  ink('#454b51', () => g.ellipse(x, y + 1.8, 7, 2.6, 0, 0, PI * 2));
+  g.fillStyle = 'rgba(220,228,236,.35)';
   g.beginPath();
-  g.moveTo(-0.4, 0);
-  g.bezierCurveTo(-3.8, 3, -4, 13, -1, 21);
-  g.bezierCurveTo(-2.2, 13, -2, 4, -0.4, 0);
+  g.ellipse(x - 1, y + 1.1, 5, 1.1, 0, PI, PI * 2);
   g.fill();
-  ink('#c6cec8', () => {
-    g.moveTo(3.6, 9);
-    g.lineTo(6.6, 12.6);
-    g.lineTo(3.8, 13);
-    g.closePath();
-  }, 0.8);
-  g.strokeStyle = 'rgba(40,40,40,.6)';
-  g.lineWidth = 0.7;
-  g.beginPath();
-  g.moveTo(-2.6, 5.4);
-  g.quadraticCurveTo(0.4, 7, 3, 5);
-  g.stroke();
-  ink('#f4f6ee', () => g.arc(0.8, 2.6, 1.1, 0, Math.PI * 2), 0.6);
-  g.restore();
-}
-const HARRY_TRIES = {
-  // A, The Catch: a big pale cave fish held out by the tail, hanging head down, for you to see.
-  a: {
-    top: -72,
-    draw(g, o) {
-      o = harryAt(o);
-      const near = [16.5, -26];
-      drawHero(g, { ...o, pose: harryStance('cold', 'fist'), reach: [[-7, -17], near] });
-      into(g, o, () => {
-        const [hx, hy] = [near[0] * HX, near[1] * HX];
-        // Held by the tail (Adrian): turned head down, the tail's narrow stem in his fist, the fin fanned up out of the top of it.
-        g.save();
-        g.translate(hx, hy);
-        g.rotate(Math.PI - 0.08);
-        g.scale(0.95, 0.95);
-        g.translate(-0.1, -22.4);
-        caveFish(g, 0, 0, false);
-        g.restore();
-        // Water still running off its nose.
-        g.fillStyle = 'rgba(200,226,236,.8)';
-        for (const [dx, dy, r] of [[2.6, 26, 0.9], [3.1, 29.8, 0.65]]) {
-          g.beginPath();
-          g.ellipse(hx + dx, hy + dy, r * 0.8, r, 0, 0, Math.PI * 2);
-          g.fill();
-        }
-        // His fist closed round the stem, over the fish: the fingers' creases across its front, the thumb over the top.
-        const R = 4.15 * HX;
-        g.fillStyle = '#1d1b1a';
-        g.strokeStyle = INK;
-        g.lineWidth = 1.5;
-        g.beginPath();
-        g.arc(hx, hy, R, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-        // The tail fin fanned up out of the top of his fist, then the thumb over its root.
-        g.fillStyle = '#b9c2bd';
-        g.strokeStyle = INK;
-        g.lineWidth = 1.2;
-        g.beginPath();
-        g.moveTo(hx - 1.4, hy - R * 0.7);
-        g.quadraticCurveTo(hx - 3.4, hy - R - 3, hx - 6.2, hy - R - 6.4);
-        g.quadraticCurveTo(hx - 1.6, hy - R - 3.6, hx + 0.2, hy - R - 2.4);
-        g.quadraticCurveTo(hx + 2.2, hy - R - 3.8, hx + 6, hy - R - 6.8);
-        g.quadraticCurveTo(hx + 3.6, hy - R - 2.6, hx + 1.8, hy - R * 0.7);
-        g.closePath();
-        g.fill();
-        g.stroke();
-        g.strokeStyle = 'rgba(70,84,88,.5)';
-        g.lineWidth = 0.5;
-        g.beginPath();
-        for (const [ex, ey] of [[-4.6, -5.4], [-2.2, -3.4], [2.6, -3.6], [4.6, -5.6]]) {
-          g.moveTo(hx + 0.2, hy - R * 0.8);
-          g.lineTo(hx + ex, hy - R + ey);
-        }
-        g.stroke();
-        g.fillStyle = '#1d1b1a';
-        g.strokeStyle = INK;
-        g.lineWidth = 1.3;
-        g.beginPath();
-        g.ellipse(hx - 0.4, hy - R * 0.72, R * 0.6, R * 0.32, -0.2, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-        g.strokeStyle = 'rgba(255,255,255,.2)';
-        g.lineWidth = 0.55;
-        g.beginPath();
-        for (const k of [-0.15, 0.32]) {
-          g.moveTo(hx + R * 0.15, hy + R * k);
-          g.quadraticCurveTo(hx + R * 0.75, hy + R * (k + 0.06), hx + R * 0.92, hy + R * (k + 0.2));
-        }
-        g.stroke();
-        g.fillStyle = 'rgba(255,255,255,.12)';
-        g.beginPath();
-        g.ellipse(hx - R * 0.2, hy - R * 0.85, R * 0.32, R * 0.14, -0.25, 0, Math.PI * 2);
-        g.fill();
-      });
-    },
-  },
-  // B, The Bait: his barbed hook dangling on a short length of line from his fist, turning.
-  b: {
-    top: -72,
-    draw(g, o) {
-      o = harryAt(o);
-      const near = [16.5, -26];
-      drawHero(g, { ...o, pose: harryStance('menace', 'fist'), reach: [[-7, -17], near] });
-      into(g, o, () => {
-        const [x, y] = [near[0] * HX + 0.5, near[1] * HX + 2];
-        const hook = [x + 1, y + 16];
-        for (const [color, width] of [[INK, 2.4], ['#dfe6ee', 0.9]]) {
-          g.strokeStyle = color;
-          g.lineWidth = width;
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(hook[0], hook[1]);
-          g.stroke();
-        }
-        g.translate(hook[0] - 1.6, hook[1] + 0.6);
-        g.scale(0.6, 0.6);
-        drawHook(g, { f: 1 }, 0, 0, null);
-      });
-    },
-  },
-  // C, You're Next: the near arm straight out, one finger pointed at you.
-  c: {
-    top: -72,
-    draw(g, o) {
-      o = harryAt(o);
-      const near = [17, -28];
-      drawHero(g, { ...o, pose: harryStance('menace', 'fist'), reach: [[-7, -17], near] });
-      into(g, o, () => {
-        // The finger out of the front of the fist, level, a knuckle crease on it (the mitten hands have none of their own).
-        const [x, y] = [near[0] * HX, near[1] * HX];
-        g.fillStyle = '#1d1b1a';
-        g.strokeStyle = INK;
-        g.lineWidth = 1.2;
-        g.beginPath();
-        g.ellipse(x + 6.6, y - 0.6, 4, 1.5, 0.04, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-        g.strokeStyle = 'rgba(255,255,255,.18)';
-        g.lineWidth = 0.5;
-        g.beginPath();
-        g.moveTo(x + 4.4, y - 1.6);
-        g.lineTo(x + 9, y - 1.4);
-        g.stroke();
-      });
-    },
+  g.fillStyle = 'rgba(150,80,40,.45)';
+  g.fillRect(x + 1.5, y + 4.5, 1, y * -0.55);
+  g.fillStyle = 'rgba(255,255,255,.12)';
+  g.fillRect(x - 3.2, y + 4, 1.1, -y - 6.5);
+};
+const HARRY_POSTER = {
+  top: -72,
+  wide: [78, 12],
+  draw(g, o) {
+    o = harryAt(o);
+    const P = harryPose('rorest', 0, {
+      feet: [{ x: 10, y: -9, ang: -0.05, st: true }, { x: -8, y: 0, ang: 0.06, st: true }],
+      lean: 0.06,
+      tilt: 0.06,
+      over: false,
+      rodOut: true,
+      hands: ['fist', 'fist'],
+    });
+    delete P.rod;
+    const fist = [18, -22];
+    into(g, o, () => bollard(g, 10 * HX, -9 * HX));
+    drawHero(g, { ...o, pose: P, reach: [[-4, -17], fist] });
+    let tip;
+    into(g, { ...o, scale: o.scale * HX }, () => (tip = posterRod(g, fist, -1.9, 1.6, 1.55)));
+    into(g, o, () => lureLantern(g, tip[0] * HX, tip[1] * HX));
   },
 };
-const harryPick = () => HARRY_TRIES[(globalThis.location && new URLSearchParams(location.search).get('harry')) || 'a'] ?? HARRY_TRIES.a;
 
+// Emman, again (Dec 16, Adrian: "i dont like rods and emmans, so were buffing them"; the Boss's card set the bar). He took A The
+// Woodsman of three tries ("go A on emman"; B The Swing and C Beast at Heel are in git before this), none of them the ones he turned
+// down on Dec 9 (the trap held up, the hatchet thrown or flipped, the horn, the crouch over a trap). emman.js `P.axeIn` puts the felling
+// axe in his hands. Dec 16, Adrian: "rotate his axe, it should be facing down": its head hangs low and forward, the haft up across him,
+// the far fist by the knob at his chest and the near one down the haft. Numbers mine.
+const EMMAN_POSTER = {
+  top: -60,
+  wide: [64, 8],
+  draw(g, o) {
+    const a = 2.45;
+    const top = [7, -24];
+    const P = pose({
+      feet: [{ x: 9, y: 0, ang: 0, st: true }, { x: -9, y: 0, ang: 0.06, st: true }],
+      hy: -15.4,
+      lean: -0.03,
+      tilt: 0.05,
+      face: 'menace',
+      hands: ['fist', 'fist'],
+      nearHand: 'fist',
+      axeIn: [top, a],
+      axeOut: false,
+    });
+    drawHero(g, { ...o, pose: P, noGun: true, reach: [top, [top[0] + Math.sin(a) * 9, top[1] - Math.cos(a) * 9]] });
+  },
+};
 
 // Shade (Dec 10, Adrian: "lets do shade next!"). Two sets of three tries; he took C of the second ("lets do C, but make that sword a lil
 // longer"). Mine, unseen: the pose and the crescent. Her body is drawn BUFF (1.08) times the shared one: reach points in its units.
@@ -386,44 +287,38 @@ const POSTER = {
       });
     },
   },
-  // Big Game (Adrian's pick, Dec 9, of six): his bear reared up behind him roaring (fx.js paintBear, its fight pose r3, 0.8 the size, buffed),
-  // Emman in front, the hatchet hanging loose in his near fist, the far fist on his hip, a hard stare. Mine: the numbers. Faces right
-  // here; the end screen mirrors the boss's side (tape.css .end-them canvas), so both look at you.
-  [POACHER]: {
-    top: -98,
+  [POACHER]: EMMAN_POSTER,
+  [BOURBON]: BOURBON_POSTER,
+  [ANGLER]: HARRY_POSTER,
+  [SHADE]: SHADE_POSTER,
+  // The Boss: The Typewriter (Dec 16, Adrian: "the coolest pose card", in the Don's clothes with a cape). Mine, unseen: square on and
+  // planted, the drum gun held up by its grip in front of his near shoulder, the muzzle at the sky beside his brim; the far fist on his hip; a lit cigar under the
+  // mustache, chin down so his eyes sit in the brim's shade; the long cape thrown out behind him, its oxblood lining showing.
+  [MAFIA]: {
+    top: -62,
+    wide: [62, -2],
     draw(g, o) {
-      // The pair sits right of the frame's middle so the bear's back stays in it.
-      o = { ...o, x: o.x + 11 * o.scale };
-      into(g, o, () => {
-        g.translate(-6, 0);
-        g.scale(0.8, 0.8);
-        paintBear(g, { rear: 1, still: 1, mouth: 1, buff: 1, bare: 1 });
-      });
       const P = pose({
-        feet: [{ x: 7, y: 0, ang: 0, st: true }, { x: -7, y: 0, ang: 0.06, st: true }],
-        hy: -15.6,
-        lean: 0.02,
+        feet: [{ x: 9, y: 0, ang: 0, st: true }, { x: -9, y: 0, ang: 0.06, st: true }],
+        hy: -15.2,
+        lean: -0.04,
+        tilt: 0.1,
         face: 'menace',
-        hands: ['fist', 'fist'],
-        nearHand: 'fist',
-        holdAxe: 0.15,
-        axeOut: true,
+        hands: ['grip', 'fist'],
+        nearHand: 'grip',
       });
-      // skin: no spare trap at the belt (a scribble at this size).
-      drawHero(g, { ...o, pose: P, noGun: true, skin: true, reach: [[-7, -17], [10, -14]] });
+      bossPoster(true);
+      drawHero(g, { ...o, boss: true, gun: DRUM, pose: P, aim: -1.1, reach: [[-7.5, -16.5], [7, -22]] });
+      bossPoster(false);
     },
   },
-  [BOURBON]: BOURBON_POSTER,
-  get [ANGLER]() {
-    return harryPick();
-  },
-  [SHADE]: SHADE_POSTER,
 };
 
-export const HARRY_POSTERS = HARRY_TRIES;
 
 // entry: a poster other than the hero's own (posters.html, to show Bourbon's three tries).
 export const posterTop = (hero, entry = POSTER[hero]) => entry?.top;
+// [width in units the card must fit, how far right of the middle he stands] for a stance wider than a body (a gun out, a cape).
+export const posterWide = (hero, entry = POSTER[hero]) => entry?.wide;
 
 // You on the player card and the Lobby's plinth (Dec 12, Adrian's pick "Grounded" of three, idle: blink + glance, rifle fidget): the
 // rifle's butt down by his front boot, leaning out, his near hand loose on the barrel like a staff, his weight on the back leg, the pistol
@@ -448,6 +343,12 @@ export function drawGrounded(g, o, { blink = false } = {}) {
 export function drawPoster(g, o, entry = POSTER[o.hero]) {
   const p = entry;
   if (!p) return false;
-  p.draw(g, { f: 1, vx: 0, ground: true, preview: true, t: 0, ...o });
+  // Emman's bearskin thrown out behind him on the wind, as the Boss's cape (Dec 16).
+  if (o.hero === POACHER) capeWind(0.8);
+  try {
+    p.draw(g, { f: 1, vx: 0, ground: true, preview: true, t: 0, ...o });
+  } finally {
+    capeWind();
+  }
   return true;
 }

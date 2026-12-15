@@ -162,7 +162,7 @@ Suspects come from a code search on Dec 13 for causes 1 and 9. They're **candida
 | 4 The Cable House | Done Dec 13, about 60 fps at 4x | Not measured: most of the chase as played |
 | 5 Larchfall | Done Dec 5, 9 and 13 (laptop entering 32 → 61 fps) | House sides turn live, 7% at 4x: look-changing, his call |
 | 6 Ken | Not run. Draws through `drawLarchWorld`, so it has Larchfall's fix | Scratch: kenrise.js:1780 |
-| 7 Rootwater | Not run | Holds the most canvas memory seen (428 MB). Scratch: cliffs.js:267 |
+| 7 Rootwater | Dec 15: the stuck start fixed (a NaN camera, not speed). Speed not measured (PC busy) | A 2.4 s build under Loading, then hitches of 0.1-0.7 s in its first 4 s (`warmRootPit`, kenrise.js `roadBake` x10). Holds the most canvas memory seen (428 MB). Scratch: cliffs.js:267 |
 | 8 The Kill Pit | Not run as a fight | Its road pictures are kept sharper (Dec 5) |
 | 9 Out of the Pit | Done Dec 5 | 12.7 screens of pixels a frame: try causes 14-16 |
 | 10 Bourbon | Not run | Scratch: mosshall.js:506 |

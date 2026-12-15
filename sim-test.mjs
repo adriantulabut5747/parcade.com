@@ -2877,12 +2877,13 @@ assert.equal(PVP_MAPS, 5);
   const named = (n) => MAPS.findIndex((m) => m.name === n);
   assert.deepEqual(
     PVP_LIST,
-    ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'The Speakeasy', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps'].map(named),
+    ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps'].map(named),
   );
   assert.ok(PVP_LIST.includes(BELL_LOFT));
   for (let m = 0; m < PVP_MAPS; m++) assert.ok(!PVP_LIST.includes(m), `${MAPS[m].name}: flat, out of PvP`);
   for (const n of ['Hunter’s Hollow', 'Bourbon’s Grove', 'The Broken Ridge', 'The Vow', 'The Broken Bridge']) assert.ok(!PVP_LIST.includes(named(n)), `${n}: flat, out of PvP`);
   for (const n of ['The Workbench', 'The Mech Bay']) assert.ok(!PVP_LIST.includes(named(n)), `${n}: William’s, out of PvP`);
+  assert.ok(!PVP_LIST.includes(named('The Speakeasy')), 'The Speakeasy: campaign only');
   for (const m of PVP_LIST) {
     assert.ok(m >= 0 && !MAPS[m].event && !MAPS[m].w, `${MAPS[m]?.name}: a PvP map is a plain arena`);
     assert.equal(new Set(MAPS[m].spawn).size, 4, `${MAPS[m].name}: four players come in on four spots`);
@@ -4628,6 +4629,18 @@ assert.deepEqual(MAPS.find((m) => m.name === 'Bourbon’s Hall').spawn, MAPS.fin
   assert.ok(d.x < door.x - WALL_W, 'out through the door');
   for (let t = 0; t < 60; t++) movePlayer(d, KEY.RIGHT, [door], []);
   assert.ok(d.x < door.x, 'not back in');
+}
+// Area 1's room front doors (Dec 15): a `you` wall stops you and lets his men (`kind`) through.
+{
+  const [, d] = match(SNIPER, SNIPER);
+  const door = { x: 500, y: PLATFORMS[0].y, you: 1 };
+  onMain(d, 440);
+  for (let t = 0; t < 60; t++) movePlayer(d, KEY.RIGHT, [door], []);
+  assert.ok(d.x < door.x, 'you stay in the room');
+  d.kind = 'guard';
+  for (let t = 0; t < 60; t++) movePlayer(d, KEY.RIGHT, [door], []);
+  assert.ok(d.x > door.x + WALL_W, 'his men go out');
+  delete d.kind;
 }
 // A fight's own floors (`plat`, Area 1's bridge, Nov 30) hold every step and still score, unlike a road's `floors`.
 {

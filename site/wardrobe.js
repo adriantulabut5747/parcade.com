@@ -30,6 +30,31 @@ const SET_OF = {
 };
 const on = (slot) => SET_OF[slot][W[slot]] ?? null;
 export const wardrobeKey = () => `${W.cap}${W.mask}${W.top}${W.bot}${W.back}`;
+// The Boss in the Don's pieces (Dec 16, Adrian: "use our mafia clothes as reference ... wear him a cape too"): boss.js runs f with W set to
+// his pieces, then puts yours back. cape: { len, flare } longer and thrown wider than yours. He never wears your red scarf (keepsScarf).
+let CAPE = { len: 0, flare: 0 };
+let DRESSED = false;
+export function dressed(w, cape, f) {
+  const keep = { ...W };
+  const was = [CAPE, DRESSED];
+  Object.assign(W, w);
+  CAPE = cape;
+  DRESSED = true;
+  try {
+    return f();
+  } finally {
+    Object.assign(W, keep);
+    [CAPE, DRESSED] = was;
+  }
+}
+export const keepsScarf = () => !DRESSED;
+// Emman and Harry (Dec 16, Adrian: "revamp both charaters similar to what we did on boss, just a small revamp"): the Widow's Cape in their
+// own colours (cape.col: near, lining, liningD), hanging at rest behind their own bodies; and a hat's shade over the eyes under their own hats.
+export const capeAtRest = (g, P, r, cape) => dressed({ back: 2 }, cape, () => overcoatLive(g, P, r));
+export const brimShade = (g, rx, ry) => dressed({ cap: 1 }, CAPE, () => hatShade(g, rx, ry));
+// A poster throws every cape drawn while it's set out behind on the wind (0-1).
+let WIND = 0;
+export const capeWind = (k = 0) => (WIND = k);
 // All five of one set: its small extra (the Don's gold signet, the Stalker's croc-tooth necklace).
 const fullSet = () => {
   const s = on('cap');
@@ -805,17 +830,19 @@ function overcoatLive(g, P, r) {
   const T = O.torso;
   const top = [hipPt(P, r, -O.top - 3.6, -T - 2), hipPt(P, r, -O.top - 1.2, -T - 2.8), hipPt(P, r, O.top * 0.6, -T - 2.2)];
   hungMany(g, 'cape', top, 240, (h, ks, a, st, u) => {
-    const lens = [T + 6, T + 5.4, T + 3].map((v) => v * u);
-    const amp = 0.06 + 0.2 * st.sp;
+    const lens = [T + 6, T + 5.4, T + 3].map((v) => (v + CAPE.len) * u);
+    const sp = Math.min(1, st.sp + CAPE.flare + WIND);
+    const K = CAPE.col ?? COAT;
+    const amp = 0.06 + 0.2 * sp;
     // The back edge flares out more than the front, and more the faster he goes.
-    const cols = clothCols(ks, lens, (j) => a + (1 - j) * (0.2 + 0.3 * st.sp), 5, st.ph, amp);
-    drawCloth(h, cols, COAT.near, { u, lining: COAT.lining, liningW: 3.2 * u, rim: 'rgba(196,200,222,.5)' });
+    const cols = clothCols(ks, lens, (j) => a + (1 - j) * (0.2 + 0.3 * sp), CAPE.len ? 8 : 5, st.ph, amp);
+    drawCloth(h, cols, K.near, { u, lining: K.lining, liningW: 3.2 * u, rim: 'rgba(196,200,222,.5)' });
     // Where it lifts, the lining shows: a red wedge along the back edge, growing with speed.
-    if (st.sp > 0.08) {
+    if (sp > 0.08) {
       const c = cols[0];
       const d = cols[1];
-      const k = clamp(st.sp * 1.4, 0, 1);
-      inked(h, COAT.liningD, () => {
+      const k = clamp(sp * 1.4, 0, 1);
+      inked(h, K.liningD, () => {
         h.moveTo(c[1][0], c[1][1]);
         for (let i = 2; i < c.length; i++) h.lineTo(c[i][0], c[i][1]);
         for (let i = d.length - 1; i >= 2; i--) h.lineTo(lerp(c[i][0], d[i][0], 0.35 * k), lerp(c[i][1], d[i][1], 0.35 * k));
@@ -1225,7 +1252,7 @@ function nodachiLive(g, P, r) {
 // ==================================================================================================================================
 const HAT = { felt: '#2b231a', brim: '#231c15', band: '#4c3626', silver: '#d4d7dd', hole: '#d9c9a0', rattle: '#d2c29a', rattleD: '#a8966c' };
 const RAG = { cloth: '#5e1a17', dot: 'rgba(232,220,196,.7)', fold: 'rgba(0,0,0,.55)' };
-const DUSTER = { coat: '#5c4a37', far: '#443629', dust: 'rgba(210,184,140,.2)', shirt: '#4a3a2c', vest: '#201b1d', button: '#c4c7ce', belt: '#5c3e25', brass: '#d4a444', bone: '#e6dcc2' };
+const DUSTER = { coat: '#5c4a37', far: '#443629', dust: 'rgba(210,184,140,.2)', shirt: '#4a3a2c', vest: '#201b1d', button: '#c4c7ce', belt: '#5c3e25', brass: '#d4a444', bone: '#e6dcc2', lining: 'rgba(196,170,128,.35)', rim: 'rgba(228,204,156,.42)' };
 const CHAPS = { leg: '#26242b', far: '#1b191e', leather: '#6e4629', leatherD: '#4e311b', silver: '#d4d7dd', boot: '#30231a', bootL: '#5c4432' };
 const ROLL = { a: '#702824', b: '#30231f', strap: '#4c3521', rope: '#a08055', can: '#6e6960', canD: '#4a4640' };
 
@@ -1471,7 +1498,7 @@ function gauntlet(g, Ar, near) {
   });
 }
 // The split tails of the duster from the hips to the shins, swinging, their hems dusty.
-function dusterLive(g, P, r) {
+function dusterLive(g, P, r, _at, C = DUSTER) {
   const B = O.bot;
   const top = [hipPt(P, r, -B - 2.2, 2), hipPt(P, r, -B * 0.4, 2.6), hipPt(P, r, B * 0.4, 2.6), hipPt(P, r, B + 1.2, 2.4)];
   hungMany(g, 'duster', top, 230, (h, ks, a, st, u) => {
@@ -1482,9 +1509,18 @@ function dusterLive(g, P, r) {
     const back = clothCols(ks.slice(0, 2), lens.slice(0, 2), (j) => a + (1 - j * 0.5) * flare, 5, st.ph, amp);
     const front = clothCols(ks.slice(2), lens.slice(2), (j) => a + (0.3 - j * 0.2) * flare, 5, st.ph + 0.8, amp * 0.8);
     for (const cols of [front, back]) {
-      drawCloth(h, cols, cols === back ? DUSTER.coat : DUSTER.far, { u, lining: 'rgba(196,170,128,.35)', liningW: 2 * u, rim: cols === back ? 'rgba(228,204,156,.42)' : null });
+      drawCloth(h, cols, cols === back ? C.coat : C.far, { u, lining: C.lining, liningW: 2 * u, rim: cols === back ? C.rim : null });
     }
   }, 58, 6.5);
+}
+// Ken's long hide coat (ken.js, Dec 15): the duster's split tails in his colours. at: sniper.js tailAt() in a fight, null at rest.
+export function coatTails(g, P, r, at, C) {
+  A = at;
+  try {
+    dusterLive(g, P, r, at, C);
+  } finally {
+    A = null;
+  }
 }
 // Rattler Chaps: black trousers under dark leather chaps with a row of silver conchos down the outside, pointed boots with star spurs.
 function chapLeg(g, hip, L, ang, near, P, t) {

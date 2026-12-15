@@ -474,13 +474,16 @@
         <!-- Home: The Lobby (Ink, Dec 10, Adrian's pick of three; it replaces the Deck). One poster for the picked area fills the pane: its
              ground, its boss in his stance, the number and name; its foot is the face-off (you and your kit against him, the reward,
              Fight). Under it the chapter's areas as tiles, the picked one in the middle (A/D or a click), then the chapter's progress. -->
-        <!-- Play's areas (Dec 12, Adrian: "a really full reconstruction ... easy to understand, not overwhelming, accessible"; "do all 3, and
-             the player can switch"). One modal: the chapter and its progress on the head, a List / Card / Path switch (L cycles it, the
-             pick kept), the chapter in that view, and one details panel for the picked area: its picture, number, kind, name, one line,
-             reward, your best, one main button. trail.js `select`, `setMode`. -->
-        <div class="hub-pane hub-map as" data-pane="map" data-mode="list">
+        <!-- Play's areas, "Acts" (Dec 15, Adrian: "go with your picks ... fix all the flaws"): the chapter's six regions as plates along
+             the top (each five areas, its progress and points), the open region's five areas as tall cards (the picked one wide, its boss
+             in it), and one foot: the picked area's line, what you win, the difficulty as a medal track (L steps it), the side quest's key
+             and one main button. A / D walk the cards across regions, W / S the regions. trail.js `select`, `fillRegions`, `fillTrack`. -->
+        <div class="hub-pane hub-map acts" data-pane="map">
+          <!-- Spotlight (Dec 15, Adrian's pick of three): the picked area's still fills the screen, its boss stands on the right. -->
+          <div id="ac-stage" class="ac-stage" aria-hidden="true"><i id="ac-still" class="ac-still"></i></div>
+          <canvas id="as-boss" aria-hidden="true"></canvas>
           <header class="as-head">
-            <div class="as-prog"><b id="as-count"></b><span class="as-bar" aria-hidden="true"><i id="as-bar"></i></span></div>
+            <div class="as-prog"><b id="as-count"></b><span class="as-bar" aria-hidden="true"><i id="as-bar"></i></span><span id="as-pts" class="as-pts"></span></div>
             <span class="ink-gap"></span>
             <!-- Your coins and the Dev menu live here, not on the Lobby (Dec 12, his). -->
             <span id="hub-coins" class="hub-chip" role="img" aria-label="Coins"></span>
@@ -499,31 +502,26 @@
             </div>
             <button id="lb-back" class="ink-x in-row hub-back-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           </header>
-          <div class="as-body">
-            <ol id="as-list" class="as-list as-browse" aria-label="Areas"></ol>
-            <div id="as-path" class="as-path as-browse" role="group" aria-label="Areas"></div>
-            <button id="as-prev" class="as-peek as-browse" type="button"></button>
-            <section id="as-detail" class="as-detail" aria-live="polite">
-              <div id="as-art" class="as-art">
-                <canvas id="as-boss" aria-hidden="true"></canvas>
-                <span id="as-lock" class="as-lock" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" /><path d="M17 22v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="4" /></svg></span>
+          <section id="as-detail" class="ac-foot" aria-live="polite">
+            <div class="ac-about">
+              <p class="as-kicker"><b id="as-no"></b><span id="as-kind"></span><span id="as-stamp" class="as-stamp"></span></p>
+              <h2 id="trail-name" class="ac-title"></h2>
+              <p id="trail-text" class="as-text"></p>
+              <span id="as-win" class="as-fact"><span id="as-win-art" class="as-fact-art"></span><span class="as-fact-words"><small id="as-win-label"></small><b id="as-win-name"></b></span></span>
+              <div id="ac-diff" class="ac-diff">
+                <p class="ac-diff-head"><small>Difficulty</small><kbd>L</kbd></p>
+                <div id="ac-track" class="ac-track" role="radiogroup" aria-label="Difficulty"></div>
+                <p id="ac-track-line" class="ac-track-line"></p>
               </div>
-              <div class="as-words">
-                <p class="as-kicker"><b id="as-no"></b><span id="as-kind"></span><span id="as-stamp" class="as-stamp"></span></p>
-                <h2 id="trail-name" class="as-name"></h2>
-                <p id="trail-text" class="as-text"></p>
-                <div class="as-facts">
-                  <span id="as-win" class="as-fact"><span id="as-win-art" class="as-fact-art"></span><span class="as-fact-words"><small id="as-win-label"></small><b id="as-win-name"></b></span></span>
-                  <span id="as-best" class="as-fact"><span class="as-fact-art"><i id="as-best-gem" class="lb-gem"></i></span><span class="as-fact-words"><small>Your best</small><b id="as-best-name"></b></span></span>
-                </div>
-                <div class="as-acts">
-                  <button id="as-side" class="key as-side" type="button" hidden></button>
-                  <span class="ink-gap"></span>
-                  <button id="trail-go" class="key key-gold key-big as-go" type="button"></button>
-                </div>
-              </div>
-            </section>
-            <button id="as-next" class="as-peek as-browse" type="button"></button>
+            </div>
+            <div class="as-acts">
+              <button id="as-side" class="key as-side" type="button" hidden></button>
+              <button id="trail-go" class="key key-gold key-big as-go" type="button"></button>
+            </div>
+          </section>
+          <div class="ac-strip">
+            <nav id="ac-regions" class="ac-regions" aria-label="Regions"></nav>
+            <div id="ac-cards" class="ac-cards" role="group" aria-label="Areas"></div>
           </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="ch2" hidden>
@@ -962,6 +960,12 @@
           <button id="pf-clothes" class="key" type="button">Clothes</button>
           <button id="pf-runes" class="key" type="button">Runes</button>
           <span class="ink-gap"></span>
+          <!-- The difficulty, the areas' medal track (Dec 15): change it here before the fight. -->
+          <div class="ac-diff pf-diff-track">
+            <p class="ac-diff-head"><small>Difficulty</small></p>
+            <div id="pf-track" class="ac-track" role="radiogroup" aria-label="Difficulty"></div>
+            <p id="pf-track-line" class="ac-track-line"></p>
+          </div>
           <button id="pf-go" class="key key-gold key-big" type="button">Fight</button>
         </div>
       </section>
@@ -985,7 +989,8 @@
           <button id="diff-back" class="ink-x" hidden type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <h2 id="diff-title" class="title">Choose your difficulty</h2>
           <div id="diff-cards"></div>
-          <p class="diff-note">Beat a boss to earn its medal. You can change this on the map at any time.</p>
+          <p id="diff-about" class="diff-about" aria-live="polite"></p>
+          <p class="diff-note">Clear an area to earn its medal. You can change this before any area.</p>
           <div class="diff-foot"><button id="diff-go" class="key key-gold" type="button">Medium</button></div>
         </div>
       </section>

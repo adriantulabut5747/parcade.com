@@ -2,6 +2,39 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 15: **Area 1's train, the rooms hold you in.** **His:** you must clear a room's men before you leave it (he walked out the
+  dining car's front door, climbed past the rail and couldn't get back down the hatch). **Mine:** each railed room's front door is
+  two risers floor to roof that stop only you (sim.js `you`: his men and every shot go through), tagged `rail` so they come down with
+  the roof rail (campaign.js `moveRails`). Unseen.
+- Dec 15, latest: **Area 3, The Boss's room becomes a billiard room** (planning, step 1 built). **His:** the long table becomes a billiard
+  table "so that its more entertaining", the same oversize as the old table (the floors unchanged); the table and chairs "doesnt fit
+  well on this 2d world", draft the table first; balls and cues later, looks only, pushed about when stepped on; The Speakeasy out of
+  PvP ("this map is for campaign only"); the films are weird (bad walks, bad talk) and boring ("all people who played this just skipped
+  them"): Behind the Wall gets my pitch A "The Break" (the Boss playing alone, the Illusionist's impossible shot, he fights with the
+  balls, no card wall or floating), Through the Wall to be planned (my pitches: A "Chalk", he plays a shot through the talk and snaps
+  the cue; B a standoff down the table, the 8 ball rolled at you); Let Him Come becomes the Boss playing: close on the cue ball, the cue
+  hits it, pull out, Vic's report. Worry of his: holding a cue is hard to animate, plan so nothing goes wrong. **Mine, unseen:**
+  speakeasy.js `table` (baize in mahogany rails, six brass-rimmed pockets, pearl sights, apron with gold inlay, leather drop pockets,
+  six turned legs; a racked draft of balls, r 2.3, no purple ball, and the cue ball), the fight's chairs gone, the candelabrum and its
+  flames gone (the films still draw their chairs live until they're redone); sim.js `PVP_NAMES` without The Speakeasy (needs a Worker
+  deploy to reach live rooms).
+  **Then, same day. His:** "fix the 3dness": the floor thicker so the table moves farther back and there's more space in front; /rate
+  everything clean, check angles and perspective, Lantern Row's platforms as the reference. **Mine, unseen:** the one floor runs z +16 to
+  -32 (a room's is 16 each way; his call here), its ends cut on true perspective about x 515, the table's feet at z +6..+13 behind where
+  everyone walks (its top unchanged, so it shows less leg: apron 6.5, the hanging pockets dropped), the rug and the chairs gone; the
+  coping laid as stones with their own lit shoulders and sagging crests (the ruled cream line gone), the ends as three dressed curb
+  stones, quoins at both front corners, the arcade flush with them, the lamps' spill over the floor's front, the drain grate on the new
+  corner. /rate: round 1 7 (ruled near edge, flat end bars, cut corners, rug stripe, leg blobs), round 2 7 (dashed crests over black),
+  round 3 8.5 (stopped at three rounds). Left: short table legs, the coping stones a little alike, the end curbs plain. Also fixed:
+  client.js threw on the first life lost in this fight (`requestIdleCallback` given 500 for its options).
+  **Then. His:** "higher those legs"; the coping stones too alike and the end stones plain; "you may remove the chair too, were redoing
+  the cutscene anyway". **Mine, unseen:** the table's front feet at z +2 (just behind where everyone walks), apron 4.6, turned legs
+  (collar, neck, vase belly, ankle ring, ball foot, a gleam down the near flank); the wing chairs gone from the room, the fight and the
+  films (`drawWingChair` draws only the sitter a film hands it; the Boss sits on nothing until the films are redone); each coping stone
+  its own height, bed tone (carried over the dark in `copeLight`), some warmer or cooler, weathered, spalled at a corner or worn in a
+  dip; the end curbs' stones each their own tone, chips, a crack on some, a lit inner shoulder. /rate round 4 9 (texture 9, 3D 9,
+  shape 9, joins 9, light 8.5, fit 9). Left: the coping's rhythm still a little even; the end stones are small at play size.
+
 - Dec 15, **PvP's maps: the 2.5D arenas** (not a campaign area; noted here with the other maps). **His:** "remove them all, and update the
   pvp maps, it should cover all the maps, everything, except williams and those 5 flat ones, remove all flat ones" (after my pitch of three
   ways to redo the five flat maps). **Mine, unseen:** which arenas count as 2.5D (sim.js `PVP_NAMES`: Harry's Grotto, The Hush, The Five
@@ -596,6 +629,55 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
 - **Dec 7: the vents' and the lift's light.** **His:** the vent scene and the lift a little darker, and things should cast light; /rate it. **Mine, unseen by him:** vent.js `ductLightMap`/`ductLit` (baked once, multiplied over the duct and you: dark sheet, light only from the War Room's mouth, the shaft over the fan, the slats, the shaft at the far end, and two new floor registers into unseen rooms below, hotel.js `DUCT.regs` 640 and 1340); `shaftLit` (a light map at a sixth of the screen, rebuilt each frame through the camera since the car moves, one reused canvas: dark brick, a warm pool at each landing's door slit, the car's lamp filling the car and leaking round it, the kitchen and hall through their doors, a muzzle flash lighting the doorway, the second duct lit from its grille end and a little from the shaft behind; the lamp tube drawn again on top) in the drop, the lift film, the rip and the second duct, fading to white before the winery stair so the hand-off to winery.js is untouched (luma steps at rip → duct2 under 4). The sitting room's map now starts under the duct's near edge (it had left a step in that line). Rated 8 (texture 8, 3D 8.5, shape 8.5, joins 7.5, light 8.5, fits 9) after three rounds; what holds it under 9 was there before the light: the duct's walls are flat grey panels with evenly spaced seams, the brick wall meets the winery stair's brick on a straight line, the lobby hall's slice ends on a hard edge at the landing wall.
 
 - **Dec 6, night: Area 4's hand-offs, the rifle, the raid's and the tunnel's music.** **His:** after the cable house duel the camera follows the Boss off the lip, then the screen cut and blinked, lighter and glowy before, darker after: no cuts; the rifle's tip went into the ground as you pick it up; subtle simple music under the talk with the Boss; Parcademy's entry cold and scary, not high, quieter under their talk; a legendary sound on Parker's shot; proper transitions and outros; the tunnel the same; /rate it. **Found:** the ledge (lastcall.js `createLedge`) ended at the top of its frame, after `S.begin` had painted it black, so the landing dissolved out of a black frame (brightness 50 → 0 → back up, measured `browser-tests/luma-probe.mjs`); and the landing's camera started on its own framing (zoom 2.5) instead of the ledge's last. The rifle was lifted at 1.1 rad down while you were still crouched. **Mine:** the ledge finishes after drawing (no black frame); `carryCamera` (lastcall.js) starts the standoff's spring where the ledge's stopped, so the dissolve is one picture and the move up to you is one glide (measured 54 → 46 over 2 s, no jump); the rifle comes up from nearly flat (raid.js, 0.22 → 0.48 → 0.3); the duel → raid hand-off measured flat (38 → 38). Music, unheard: Embers, Already Here, Across the Gorge, The Old Line (audio.js; where each plays, docs/mix.md "Area 4, as built"); the tunnel's Lament now comes in at the mouth (it was from the first step, his Nov 22 call, changed by his "do the same on the tunnel"). Measured every song against the sniper shot (`browser-tests/song-meter.mjs`, docs/mix.md "Measuring"): Already Here was 11 dB too quiet and mostly a woodblock and hiss (fixed: a low tick, a rumble, a sub); Last Round (Area 3's fight) and Across the Gorge were louder than Big Juno (a song `trim` now, 0.7 and 0.75). Dev: `?campaign=1&lastcall=cover&fin=ms&hold=1` (the duel's last hit, ms on).
+- **Dec 15: Area 4's cable house rebuilt, "Through His Scope / Last Draw"** (lastcall.js `createLedge`). **His:** "so boring, most people skip
+  it"; keep your dash and double jump into the shot, everything else goes; research cinematography; /rate my ideas; his go on my top-rated
+  round-2 pitch ("continue"). **Mine, unseen in motion:** he got there first (the third crate open, the rifle up from the first frame);
+  it opens in his scope on the door (a round field, duplex crosshair, his breath swaying it), you burst out and skid, his dot on you, he
+  holds his breath and the music goes (`setSongLevel` 0), the crack, the scope opens past the frame's corners as the camera pulls back to
+  you with the round flying in (first ask ~5 s in, was ~24); dash, jump, jump, air dash, J as before, the music back on your dash; your
+  hit: a punch in on him, he reels to the lip, tips over in slow motion and catches the lower cut rope (clinging at chest height: a hang
+  on the deck or a hand up over the head hid his hands behind the big head or crossed his face), the list falls out of his coat onto the
+  snow as he reels; you sprint over and stop over him (414, where standoff.js picks you up); one held two-shot for his line "Pull me up
+  and you get every name, kid." (mine); his free hand into his coat "for the names" comes out with a pocket pistol (the old unused
+  `derringer` redrawn: gunmetal, pearl grip); a quick draw (`GATES` DRAW, `timed` 1500 ms on real time, the ring filling; a miss: his
+  shot, a black dip, again); your round takes the pistol out over the gorge, he looks at you and lets go, the camera down after him into
+  the mist (`LEDGE_END` unchanged). Gone: the stumble, the three-crate search and its two lines, the slow bolt close-up, the kneel, "hold
+  D", the four-line talk, the snow and the kick. ~16 s watched (was ~45). Dev `?campaign=1&lastcall=ledge&at=ms&hold=1` (a start past
+  your shots marks them done). /cutscene from stills: story 8.5, camera 8, bodies 8, effects 8, light 8.5: **8**. Left: the tip off the
+  deck into the rope and every move judged from stills only; his hands on the rope are small dark shapes; he hangs right against the
+  deck's end; the quick draw is a second J right after the first (a ring instead of a freeze to tell it apart).
+- **Dec 15, later: the cable house's opening rebuilt, "Crates and the bolt"** (lastcall.js `createLedge`). **His:** the scope is gone
+  ("unreal, doesn't fit the 2D world"); the run made no sense (why not shoot it out from far?), find a reason; he rejected my first two
+  (pistol out of range, the list held over the gorge) and had me rate a new set; his pick A. **Mine, unseen in motion:** a wide side-on
+  shot of the whole ledge, door to station (z 1.0 easing in); his hat over two crates stacked right in front of him (`CRATES` 0-1, drawn
+  over him on their own lit layer `figS`), Parker's crate open behind him; you burst out, stop and fire on the game's own body (its
+  shot), the tracer ends on his crate (snow off its top, no splinters: his Dec 6 rule); he comes up and answers into the lintel over your
+  head (a push in on you under the snow coming down); the music goes; he ducks and works the bolt (`RE0`), and on its clack you run (the
+  game's run, `shootPath`; in his round's slow motion your stride slows with the world, `bodyT`); he's down for every bolt and up only to
+  fire (`duckAt`, the rifle held at the shoulder of the crouch); at the top of your jumps he's coming up on you, the laser on you, and you
+  fire down over his crates (`YOU_HIT`). First ask ~4.6 s in. The rest (the tip onto the rope, his line, the quick draw, the fall) as the
+  first build. /cutscene from stills: story 8.5, camera 8, bodies 8, effects 8, light 8.5: **8**. Left: the snow off the lintel is
+  unseen (a held still can't catch it); his duck and rise is a blend of the crouch, so his legs fold oddly (hidden by the crates); as you
+  hit him the jerked-out rifle shows as a dark shape at the stack's left edge for a few frames; the whip pan from you to his bolt close-up is fast.
+- **Dec 15, latest: the cable house's end rebuilt** (lastcall.js `createLedge`, after your hit). **His:** the run after the hit was too
+  fast and not the game's; the talk was bad ("check the context first, base it on their first talk"); no hanging on the edge: down in
+  the snow as before, you talk, he pulls a pistol (a quick bit of play, you shoot), he's shot and thrown, a paper falls out of him by
+  accident, you read it (standoff.js, as before). **Mine, unseen in motion:** (then, his: the run in looked childish, walk only, slowly, the talk starting on
+  the way, zoom out) up off the landing and a slow walk at him with the pistol on him (`WALK_V` 50 a second, the film walk's steps paced
+  by distance), one wide frame held from the landing through the talk (z 2.3), the first line about a second into the walk, stopping
+  over him at `Y_TO` during the second; he staggers back from his crates and sits down hard in the snow
+  short of the lip (`B_DOWN`, the old Nov 28 sit); one held two-shot for the talk, on their Speakeasy talk (his lines there): you "Hands
+  up." / the Boss "You walked a long way, kid." / you "The names." / the Boss "I've still got my hands, kid." (the wording here mine);
+  his hand into his coat, out with the pocket pistol, the quick draw as before (1.5 s, a miss his shot and a black dip); your round in
+  his chest throws him back over the lip, the pistol out of his hand into the gorge, the list out of his coat onto the snow at
+  `LIST_AT`; two steps to the lip and a look down after him (`YOU_AT`), where standoff.js picks you up. The rope hang, its line and
+  the pistol shot out of his hand are gone. /cutscene from stills: story 8.5, camera 8, bodies 7.5, effects 8, light 8.5: **8**.
+  Left: the sit and the throw are pose blends, not seen moving; the walk is the film walk (the game has none), unseen moving; the talk
+  runs ~9 s at full reading time, the walk ~3.6 s of it.
+  - Dec 16 (Adrian: drop "I've still got my hands, kid.", six lines instead of four): the Boss "Those names would bury you." / you
+    "Last time I ask." / the Boss "Then come and take them, kid." (the three lines mine, unseen); his menace face and the reach for the
+    pistol now on the last one (`L6`). The talk runs about 13 s.
+- **Dec 15, after that (his):** the talk framed with the two of you centred (the frame slides with your walk, z 2.3 to 2.6, held once you stop); the Boss's drawn pocket pistol gone for the game's own pistol (PISTOL, the silver slide, held by its grip at his shoulder as the fight does). The lower landing's lesson (standoff.js): two peeks, not three; after your round he says "You got me there, kid." from behind the wreck, then the fight, Cable Run jumping to its chorus (bar 12, `cueSong`). **Mine:** the line's exact wording (his "something like"), bar 12 as the chorus. Judged from stills (gun, framing); the lesson and the music unseen and unheard.
 - **Dec 14: Area 4's standoff taught** (Adrian: "lots of people get stuck here"). **His:** the talk after the landing ("Keep your head
   down, kid." / "Then take your time.") and his volley at the stop gone; in its place, still a film, you show your head and take it back,
   he shoots at it, twice; the third time he shoots, he has to reload, and you shoot him; then into the fight; after three losses (nine
@@ -2206,6 +2288,86 @@ then J "Detonate". Mine, unseen: the exact words, and the middle one showing the
 chase (chase.js `tipFor` gone). Touch: the chase and the winery now show the dash key (`pad` 'game'). Mine: the wall climb before the roof
 keeps its dash ring and "Climb back", as the film waits on them.
 
+### Dec 15: the climb cut from 46 s to 38 s
+
+Why: players' feedback, Areas 1-4 too much film; they skip. Adrian's: the climb film at 30-40 s, not 20; the rain of fire kept at 3.7 s;
+six of the window fight's twelve lines cut ("Clear.", "What is that thing?", "Why won't it break?", "Keep shooting!", "Get back to the
+door!", "Put me down!"); the slam of three gone; the wall bounds 0.6 s (were 0.7). Mine, unseen: the room fades in on the two at the table
+just before "Hands up, both of you, slowly." (climb.js `SKIP`: the wait, the clock, the rattle, the kick, the peek and "Clear." never
+play); the men walk in quicker (`IN_V` .24, `STACK_GAP` 220); the puck's flight 1.1 s (was 1.4); Greg to the wave to the cards to the
+magnet each 0.2 s tighter; the three he held drop to the floor as the last is flung (`dropped`); four rain-of-fire camera keys pulled back
+inside the rain (since Nov 27 they sat past the empties, so the reload shot never showed). The window fight 21.8 s (was 29.2), the film to
+the roof 37.6 s (was 46.2); the blast after the roof unchanged. Speed the same (60 fps, 8.3 screens a frame, none over 40 ms). The old
+file: `backups/climb-2026-12-15/climb.js` (also git: climb.js was clean at commit 86a2719).
+
+### Dec 15: the roof blast and "Let him come." rebuilt
+
+First pass that day, his pick "cut on the boom" (the climb ending 80 ms into the blast's white, the dinner coming up out of it). His
+verdict: "too fast, I prefer seeing the roof explode, remove the falling sign; upgrade and revamp that roof explosion, a real good
+explosion, cinematography and good sfx; an object flying toward us that transitions to the next cut, which is Vic; enhance the camera
+of Vic and the Boss talking." I pitched rated ideas; **his pick: my recommendation**: he walks away from it, the explosion rebuilt in
+layers, full sound with ringing ears, a piece of it flying at the lens into the dinner, real coverage for the talk; the GRAND sign stays
+up; all three lines kept (his wording). He also asked for War Room light, movie polish, /rate before sending, the game's own movement.
+
+**Mine, unseen (judged from stills; sound unheard):**
+- **The blast** (climb.js `N`, `boomStep`, `boomShot`; the looks in the new roofblast.js). J, the click, the charges beep six times
+  faster and faster; he stands, turns his back and walks off on the game's walk (60/s on the slowed clock, `bclock`); one camera on a
+  critically damped spring: a snap in on his thumb, a whip low and wide (glass one side, him walking out the other), a slow pull out
+  wide at 2.9 s. The boom at 1.0 s: 50 ms at speed, a 130 ms hit-stop under a short white, 0.3x slow to 1.3 s, back to speed by 1.9 s.
+  A flat painted fireball (one mass, its tones nested, cooling inside out, the stem burning out so the smoke lifts off as a cap), a
+  ring of snow across the deck, a thin ring of air, burning pieces of the lantern on arcs that land and burn out, embers, fire in the
+  mouth (rocket.js `drawFire`), its light over the night, his long shadow and a warm rim on him. The roof is baked again without its
+  glass under the flash (the sign no longer falls: `SIGN_T`, `drawSign` and its bakes deleted). First built with a torn iron sheet
+  flying at the lens 3 s later; **his verdict: "so random"; the flying thing must be one of the blast's own pieces of glass, exactly when
+  it goes, sold by zooms and cuts.** His pick of my three (glint match cut / hits the lens and cracks / whips past): **the glint match
+  cut.** Now one shard out of the burst (`drawShard`) leaves the size of the other bits and grows steadily at the lens in the slow motion
+  while the camera pushes in on the fire (`N.PUSH`); it fills the frame, its edge flares into a star and a warm white (`drawGlint`,
+  `N.FLARE` 2.4 s after the boom), and the film ends on that white. The wide on the burning roof went with the iron.
+  Then **his call: "why is he walking off when it explodes? make him just stand there covering his face."** I built him standing with
+  a forearm over his face; **his verdict: "keep him sitting, on one knee", the arm raise rejected ("the anatomy is bad")**. My rated
+  ideas (A doesn't flinch 8, B brace 8.5, C duck behind cover 6.5); built B with A's calm, **mine**: down on one knee from the moment
+  he's ready (`kneelIn`, smooth from the crouch) to the white; on the flash he ducks into it (shoulders forward, chin down, eyes off
+  the glare, grit), the fist with the detonator dropped onto his front knee, rocked back by the blast, then his head comes up and he
+  watches it burn. No arm goes up. Through the blast he's drawn after its light (under it his black ink went brown-grey), so he's a
+  dark figure on one knee against the fire with a small warm edge. The shock ring runs under him; the last push frames the fire left,
+  him right (z 2.4). Rated 8.5 (story 8.5, camera 8.5, bodies 8.5, effects 8.5, light 8.5); left: the duck is small at the wide.
+- **Sound**: beeps, a step on the snow per stride, the boom (`roofboom`, `blast`, `glass`, `rumble`), ears gone a beat after the crack
+  (audio.js `deafen`: every sound closed down to its lows, a high ring over it that isn't muffled, the world back over 1.9 s), the fire
+  crackling back, a dog far off, glass still falling, a whoosh as the shard comes, its glint.
+- **The dinner** (lastcall.js `createDinner`, ~12.9 s, was 9.7): opens out of the climb's white on the glint of the wine glass's rim at
+  the same spot in the frame (`GLINT_AT`; the white held a beat: the room's first bake lands there), on the wine glass close, the room jolting (speakeasy.js `speakJolt`: lamps swing, candles gutter), plaster, the
+  fleck into the wine with a ring; a slow pull back as he lifts the glass to the lamp; Vic heard before he's seen; one held two-shot for
+  his report (no cut per line, his Dec 12 rule); on the pour, down with the wine to the floor and up to Vic's face; "Let him come." close
+  on the Boss, his chin up; up to the lamps, the dust in their light, black. A light map like the War Room's (`dinLightMap`, baked once,
+  multiplied over the room and everyone; speakeasy.js `drawSpeakGlow` draws the bulbs, cones with dust, candles and sconces over it;
+  `speakLamp` shares the lamps' swing). client.js `nextScene(make, ms)`: a 120 ms dissolve between them (the frames match).
+- **Dev**: `?campaign=1&climb=1&at=38000&boom` starts him ready right of the glass and fires by itself; the dinner `?campaign=1&lastcall=dinner`.
+- **Rated 8.5** (the blast: story 8.5, camera 8.5, bodies 8, effects 8.5, light 8.5; the dinner the same) after four rounds of stills.
+  **Left:** the mouth's flames are rocket.js's spiky three-tone tongues; the glazing bars fly as black sticks; plaster falls as small squares; the turn and the detonator going away happen inside the whip, unseen
+  at full speed but not drawn as a move.
+- **Speed**: the blast 9.6 screens a frame, the dinner 10.9 (was 6.6-7.5; the close-ups make the outlined bodies big), both 60 fps here,
+  the dinner 60 even at CPU throttle 4 (worst frame 33 ms). One ~117 ms stall at the hand-off (the speakeasy's first bake), under the
+  held white. The files before this pass: `backups/blast-dinner-2026-12-15/` (the climb cut kept; lastcall.js from git).
+- **Dec 15, third pass on the dinner. His:** "why is the billiard pool looking like that? and what is that object above the pool too?
+  rmeove that, also, scramble that pool, like they were playing, i said remove the charis too, so now, make the boss kinda watchin on the
+  billiard, still holding his glass / and then delay the rock explostion effect thingy, after the zoomout on the glass, thats when the
+  explosion happen where you can see like dust falling on the roof, and then the mafia reporter came, upgrade vic too, make him look more
+  like a mafia boss secretary". The object was the old dinner plate, left floating over the felt once the long table became the billiard
+  table; the Boss was sitting on nothing (the chairs were already gone). **Mine, unseen:** the rack gone for ten balls left mid-game, one
+  on a middle pocket's lip (speakeasy.js `table`, so the fight's table too); the plate gone; the Boss on his feet where his chair was
+  (`BOSS_X`), head down to the baize, far hand at the small of his back, the glass at his chest, a glance up at the ceiling at the boom;
+  his cue laid on the felt by his end (live, film only); the boom moved from 0 to 2.6 s (`DN` BOOM), after the glint and a slow pull back
+  that settles wide with the ceiling in frame; then the jolt and 240 motes of dust sifting off the beam and the cracks through the lamps'
+  light (`dinDust`/`drawDust`, drawn over the light map), a few plaster flakes; in on him for the fleck and the look; Vic 1.7 s later.
+  The film ~15.8 s (was 12.9). Vic redrawn as captains.js's sixth look (`VIC`, used by boss.js `vicBody`, so Area 2's vault film too):
+  a midnight three-piece with a fine stripe, an oxblood waistcoat, a gold watch chain, starched collar, black tie with its bar, white
+  folded square, a hard side part, the Boss's brown leather ledger under his far arm (gilt edges), a stone fedora; a composed face (no
+  glare lids); the hat held upright at his waist by its front brim, a little smaller than worn (on end at his chest it crossed his chin).
+  "Let him come."'s close raised so his face clears the subtitle. Dev `&at=ms&hold`. Rated 8 (story 8.5, camera 8, bodies 8, effects 8,
+  light 8.5). **Left:** in the wide he's small in the right corner; the dust motes are tiny squares; the held hat is a cheat in size;
+  the film now draws 14 screens a frame (10.9 before; the close-ups' outlined bodies), median 16.7 ms, p90 33 ms here: an /optimize
+  pass would bring it down.
+
 ## Rootwater (Area 7)
 
 - **Dec 7: the end into Area 8, "through the ferns"; deeper floors; ferns everywhere.** **His:** the end of Area 7 didn't feel connected to
@@ -2572,6 +2734,32 @@ keeps its dash ring and "Climb back", as the film waits on them.
   2460 with a third step up to a summit at 34 (`SUMMIT`), its trees, bushes, ferns, stones and fissures past 1700 laid by a seeded
   walk; bake box 1580 wide.
 
+
+### Dec 15: the War Room's captains redrawn
+
+**His call:** "those captains at the war room are so cheap looking; more like a mafia, more detailed, each with their personality, really
+intimidating, not weak looking, quality; they're bosses, captains"; the Don set (wardrobe.js) as the reference; /rate their looks.
+
+**Mine (rated, built, unseen by him):** a new file, site/captains.js, on sniper.js's body through boss.js `captainBody` (the Messenger,
+Seddy, untouched: not a captain, his glasses Adrian's). Each keeps his name, his job at the table and his old marks:
+- The Accountant: charcoal homburg, steel rectangular spectacles, grey hair slicked flat, a chalk-stripe three-piece, gold watch chain,
+  fountain pen, hollow cheeks.
+- The Enforcer: tweed flat cap, built wider, no jacket: black shirt rolled over thick forearms, oxblood braces, a shoulder holster with
+  a revolver's butt, brass knuckles, the taped broken nose, stubble.
+- The Old Man: pearl-grey fedora, heavy white brows, a midnight double-breasted suit with shawl lapels, a white silk scarf over his
+  shoulders and down the front, a gold crest pin, a signet ring.
+- The Smoker: black stingy-brim trilby, a pale scar through the brow and down the cheek, stubble, navy chalk-stripe double-breasted
+  suit, black shirt, white tie.
+- The Young One: white fedora, slick quiff, an ivory suit over a black shirt, gold tie and chain, a big gold watch, two-tone shoes.
+
+Every one: hard faces (narrowed eyes, heavy upper lids cut on a slant, `lids`; never an open mouth: surprised and worried read cold),
+the brim's shade over the top of the eyes, padded shoulders, a light rim down the back so dark suits stand off the panelling, gold tie
+bars and links. The hat a shot knocks off is his own (`capHat`; warroom.js `who`). They sit up tall (warroom.js `SEAT_HY` -21; the
+table's 2.5D felt came to their chins, which read weak). Stills: `capsheet.html?big=1` (`&c=0,1` who, `&don=1` the Don beside them).
+
+Rated from 4.5-5 each before to **8** (heads 8.5, hats 8.5, clothes 7.5, values 8, fits 8.5). **Left:** the chibi body's torso is small
+and the near arm hangs over it, so the shirt, tie and waistcoat mostly show only once their guns are up; dark suits are still close to
+the dark wood in the wide.
 ### Dec 6, latest: Ken's right cliff curled down, its top dressed, the island's corner, nothing rides the screen
 
 **His (from four screenshots):** the tall flat cliff (kenrise.js `CLIFF_R`, seen behind the hill) is "so bad": curl it down slowly, in a
@@ -8622,3 +8810,72 @@ Adrian's brother's phone showed the UI "white": every ink edge and text outline 
 - **Mine, unseen and unheard by him:** every look, number, icon and sound; picked up on touch, no button (he left that question open); which ideas he meant by "add all" (what he named, the rest only pitched); the Giant baked sharp; Rocket and Heavy boots drawn on everyone's own feet (sniper.js `wornBoots`); the crate icons with a ring in the fight HUD; sparks as streaks, dust as low tufts and the new blast (every `blast` but Santa's gift), which touch the whole game.
 - **/rate, three rounds:** 8 on average, 7 to 8.5, none at 9. Lowest: Low gravity (nothing on the body), Pump gun (the hand doesn't work the pump), Belt gun (still belt). All scores and reasons: https://claude.ai/artifact/4s3BeKSmM1ccoCS7fiy3eF (the page is site/dropsheet.html).
 - **Before this goes live:** `ITEMS` and `GUNS` in sim.js changed order and length, so the Worker and the page must go up together, or online crates show the wrong thing.
+
+## Fight HUD: corner stocks (Dec 15)
+
+- **His:** the top bar (spine + plates) gone, even in boss fights; of three pitches (over the head, corner stocks, bottom ledger) he took corner stocks, with everyone together on the left, the player first.
+- **Mine, unseen by him:** a face in a ring (team colour; campaign you gold, the foe red), name over hearts, no box, no lives number; 3-4 players the others a size down; a road shows nothing up there on a PC (place stays bottom right), only the place on a phone; same screen's cooldown cells beside the hearts; faces drawn once per lives change (client.js `hudFace`, `HEAD_Y`). /rate adapted to a HUD: 8.5 (tall hats touch the ring; four players stack a quarter of the screen down the left).
+
+## Rootwater stuck after Ken (Dec 15)
+
+**His:** "rootwater is lagging, after i absorbed ken, its stuck there." **Mine:** the road camera was NaN from the first frame (art.js
+`roadCamera` read a fourth `leanLeft` number, Area 1's depot `edge`, that Rootwater's [480, 1180, 0.5] never had), so the Rise's road
+picture threw every frame. A missing edge now means the usual look ahead, as before Dec 14. Details in docs/area-optimizer-log.md.
+
+## Play's areas: "Acts" and the difficulty track (Dec 15)
+
+**His:** revamp the modal Play opens (where you pick an area, not the home), mark every flaw, research how top games do it, a
+difficulty selector near the start of a run so players know what they're playing on; then "go with your picks, fix all the flaws,
+/rate it until 10/10". The review: https://claude.ai/artifact/XLwu5WbXxFm3K8mmKkYowA (today's screen 4.5, 18 flaws). **Mine, unseen:**
+layout "Acts": the six regions as plates on top (count, points, bar), their five areas as tall cards (the picked one grows, its
+name in Tourney, the boss card's figure standing in it), one foot with the words, the reward or what L is locked to, the difficulty
+and Fight / Run; the old list, path, prev/next, big still and lock box gone. Difficulty "A, the medal track": the five tiers as their
+medal gems in the foot and on the pre-fight, the one you won here ticked, a line saying what this tier earns here ("Hard · Jade, +1 pt
+over your Silver") and its blurb; L steps it on the areas pane. Kept: one campaign-wide difficulty (save.diff), the coins in the header
+(his Dec 12), the boss card and its numeral as they were (his). The Back Room's lamp is off behind Play (its cord crossed the cards).
+Not built: a gem on the fight HUD. Dec 15 later (Adrian: "the colorings are too much... it should be all silent, except the one that really needs the color"): no gold left on it; numbers, bars, points, kicker, stamps and the reward in the text's greys and creams, the medal gems grey except the picked card's and the picked tier's (mine: which ones keep colour; the coin's own gold kept). Locked cards show a card back (faint ink hatch, thin inner frame, the lock in a sunk ring), never a picture. Rated in four rounds of stills (PC 1600 and 1280, phone 844): 8, 9, 9.5, 9.5. Left: the hidden cave's
+tip starts "A side quest." under a kicker that says so (his wording, not changed; suggest dropping it).
+
+**Spotlight (Dec 15, later).** **His:** "its still kinda looks bad... it needs more"; then, of three mockups
+(https://claude.ai/artifact/DeHo5QhpBjMuiYqALLYxJC: A Spotlight, B Poster and list, C Acts lit), "lets do spotlight". **Mine, unseen:**
+the picked area's still fills the screen (shaded left, top and foot), its boss big on the right (`#as-boss`, drawStance), its name huge
+on the left over the kicker, its line, what you win and the medal track; along the foot the regions as a row of dots with only the
+open one named, over its five areas as small pictures; Fight bottom right. Locked: the card back's hatch and a big faint lock; no still
+yet: a dark stage lit where the boss stands. The Back Room no longer runs behind Play (backroom.js's lamp switch undone). Keys follow
+the stack: track, regions, cards; W / S between them, A / D along. The stills re-shot at 1600 x 900 pixels (area-cards.mjs, same
+framing) so the full-screen picture isn't soft.
+**Title and tabs (Dec 15, later).** **His:** the name on one line only, shrinking to fit when it's long, on phones and tablets
+too; the region dots were "unclear ... hard to notice it exist": a common switcher instead; then "remove all the 'the'" on the tabs
+and one font for every tab and card, the open one only a colour change. **Mine, unseen:** trail.js `fitTitle` (no wrap, the size
+scaled down to the box after every pick, resize and font load); the regions as text tabs with an underline, a small lock on a locked
+one, the count on a PC only; "The" dropped from the strip's card names too (the title keeps it); no K/V font swap on tabs or
+cards; the picked card no bolder; the side quest key stacked under Fight (it was clipped under the cards).
+**Polish (Dec 16).** **His:** "more more more professional ... this is where most people would stay": margins, spacing, colours,
+visibility, textures, every animation not cheap; rate the ideas, build them, rate the result. **Mine, unseen:** a pick crossfades the
+picture (trail.js `select` adds a layer, the old goes at 450 ms) and drifts it in from 1.045x over 18 s; the words rise in one by
+one and the boss steps in from the right (`.anew`, replayed only on a new pick); a new region's cards slide in in turn; reduced
+motion turns it all off. Deeper left and top shades, a corner vignette, a faint fixed grain over the picture. The column's spacing
+evened (as much room over it as under the track); the track in one sunk groove, the unpicked gems lighter; the progress bar filled
+cream; locked tabs a step lighter (they vanished over bright stills). The strip as wide as its cards with the tabs' rule; the picked
+card lifted on a deeper shadow, a card under the mouse lifts halfway (PC only, no transitions on touch); Fight's foot on the cards'
+foot. The boss's boots fade into the ground (they ended on the canvas's straight foot); on a phone he's smaller and stands clear of the
+tabs; the locked lock smaller. Rated 8.5 against a shipped game's menu (spacing 8.5, legibility 8.5, colour 8.5, motion 8.5, texture
+8, joins 8): what holds it under 9 is the boss as a flat sticker over a painted still, and a locked area's mostly empty screen.
+**The grain everywhere (Dec 16).** **His:** "i like that texture, noise thingy, apply that everywhere, like everywhere the ui touch
+that you think it would fit". **Mine, unseen:** which surfaces: every kit panel, well, key, chip, close, tab bar, tile, the Lobby's
+cards and board, and the dims behind the modals; cream faces (main keys, picked tabs, stamps) get ink specks instead. Not on the fight
+HUD's words, the pictures, or anything a canvas draws. ink.css "The grain", `--ink-grain` / `--ink-grain-dark`.
+**The Lobby's three cards (Dec 16).** **His (desktop):** the shop, event and news cards "are not aligned properly, smaller em and
+make sure they have good margins and spacings" (the shop ran into Friends at 1600 x 900, overlapped it below that). **Mine, unseen:**
+all three one size, 300 x 110 (the shop's shape; 350 wide before), 12 apart, one title size and inset; the news pips in its card's top
+right, so its foot is level with Play's; the gap under Friends now 47-59 px from 1280 x 720 to 1600 x 900. Under 820 tall the news
+line is one row and the event's two; Vesper moved right on her card (rosewindow.js, 72% to 84%) to clear the words.
+**The name centred (Dec 16).** **His:** "center that parcade text on the top middle", widening the plate if needed, "lmk if you have
+better solution". **Mine:** the top bar's sides take equal shares (`1fr auto 1fr`), so "Parcade" sits on the screen's middle at any
+width; the plate and the rail under it keep their widths.
+Then **his:** "still add width to the left top bar ... the spaces between the title text on the middle is uneven"; built (the plate
+as wide as the chips, 380), then "revert that, its too long": reverted, the name stays centred with uneven room.
+
+## Area names (Dec 16)
+
+Adrian: a boss area is named for the boss only (Area 8 "Emman", Area 19 "Mech William"), on the title card, the home, the pre-fight, the end card and the bottom-right tag (client.js, trail.js: `stop.name ?? heroOf(stop.hero).name`; the maps keep their names for PvP). Only "Rootwater" kept among the roads; three new names each pitched. His picks, same day: 1 Frostline, 2 The Grand Hotel (kept), 4 Cable House, 5 Larchfall (kept), 9 Mossreach, 11 Sunken Steps, 14 Brickwater, 18 Hookyard, 20 Lantern Row (kept), 22 Bladewind (campaign.js road `name`s; every part of Area 1 and 18 renamed with it). Then 13 Kennel Line (my pitch, his pick), 16 Mechanic Cave (kept).

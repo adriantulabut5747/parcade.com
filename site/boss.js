@@ -1,9 +1,11 @@
 // The Boss and his man Vic on the reworked body (sniper.js), for the intro "Let Him Come" (intro.js). Nov 15 (Adrian: the intro's people
-// in the new anatomy). Vic keeps his look: dark pinstripe suit, white collar, black tie with a gold bar, gold pocket square, a trilby; he
+// in the new anatomy). Vic's look is captains.js's sixth since Dec 15 (the Boss's secretary: three-piece, oxblood waistcoat, ledger, fedora); he
 // walks with his feet planted by distance and takes the hat off to his chest. The Boss keeps his: dark overcoat over a red tie, his hat with
 // the red band and gold crown, the mustache, a gold ring; seated, legs crossed, the cigar hand on the armrest or up at his mouth.
 // Every shape, colour, size and pose here is mine, unconfirmed.
-import { O, TAU, INK, GOLD, lerp, clamp, smooth, rot, add, stand, inked, limb, hand, shoe, tube, headPath, drawFace, torsoPath, angOf, sniperBody, stampSniper, STATES, SCARF } from './sniper.js';
+import { CAPTAIN_LOOKS, capHat, VIC } from './captains.js';
+import { O, TAU, INK, GOLD, lerp, clamp, smooth, rot, add, stand, inked, limb, hand, shoe, tube, headPath, drawFace, torsoPath, angOf, sniperBody, stampSniper, STATES, SCARF, SNIPER_C } from './sniper.js';
+import { dressed as wearDon, hatShade, wearCap } from './wardrobe.js';
 
 const ell = (g, fill, x, y, a, b, r = 0) => {
   g.fillStyle = fill;
@@ -235,8 +237,9 @@ function trilby(g) {
 }
 // Where the hand takes the brim, in the hat's own coords: under the brim's front, then its middle once it's at his chest.
 // Worked out on first use: sniper.js and heroes.js import each other through this file, so O isn't there yet while modules load.
-const GRAB = () => [O.headRx * 0.9, O.headRy * BRIM_Y + 0.6];
-const HOLD = () => [0, O.headRy * BRIM_Y];
+// Dec 15: on his new fedora (captains.js), whose brim runs through the head's middle and snaps down at the front.
+const GRAB = () => [O.headRx * 1.3, O.headRy * 0.24];
+const HOLD = () => [O.headRx * 1.15, O.headRy * 0.2];
 const NOD = 0.35;
 const REST = [6, -14.7];
 const CHEST = [9.6, -17];
@@ -266,32 +269,34 @@ export function vicBody(g, { walkD = null, hat = 0, t = 0 }) {
     if (hat > 0) hands = [FAR, off ? [lerp(grab[0], CHEST[0], down), lerp(grab[1], CHEST[1], down)] : [lerp(REST[0], grab[0], reach), lerp(REST[1], grab[1], reach)]];
   }
   let rig = null;
+  // Dec 15 (Adrian: "make him look more like a mafia boss secretary"): his look is captains.js's sixth.
+  const V = CAPTAIN_LOOKS[VIC];
   const C = {
-    id: 'vic',
+    id: off ? 'vic2b' : 'vic2',
     maxK: SHARP,
-    back: (h, P2, r) => {
-      arm(h, r.fS, r.farArm, SUIT_D, false, 'fist');
-      legs(h, P2, r, '#24252b', '#17181c');
-      jacket(h, P2, r, { cloth: SUIT, dark: SUIT_D, hem: 5.5, stripes: true, tie: '#0c0c10', bar: true, square: '#d9a441' });
-    },
+    back: V.bare.back,
     front: (h, r) => {
       rig = r;
-      arm(h, r.nS, r.nearArm, SUIT, true, hands ? 'open' : 'fist');
+      V.bare.front(h, r, hands ? 'open' : 'fist');
     },
-    head: headOf('#ecc29c', (h, rx, ry) => slick(h, rx, ry, '#15100c', -0.48), (h) => !off && trilby(h)),
+    head: (off ? V.bare : V.hat).head,
   };
   sniperBody(g, { t, walkD, pose: P }, 0, 0, false, LOOK, hands, null, null, C);
   if (!off || !rig) return;
   // The hat in his hand, over him (the head is drawn last inside the body, and would hide it), and his fist over its brim.
   const at = rig.nearArm.e;
-  const a = lerp(headTurn(NOD), 1.3, down);
+  const a = lerp(headTurn(NOD), 0.12, down);
+  // Held upright by its front brim against his waist, a little smaller than worn (turned on end at his chest, a hat as wide as his
+  // big head crossed his chin).
+  const sc = lerp(1, 0.78, down);
   const Hd = HOLD();
-  const gp = [lerp(G[0], Hd[0], down), lerp(G[1], Hd[1], down)];
+  const gp = [lerp(G[0], Hd[0], down) * sc, lerp(G[1], Hd[1], down) * sc];
   const o = rot(gp[0], gp[1], a);
   g.save();
   g.translate(at[0] - o[0], at[1] - o[1]);
   g.rotate(a);
-  trilby(g);
+  g.scale(sc, sc);
+  capHat(g, VIC, false);
   g.restore();
   hand(g, at, O.handR, 'grip', angOf(rig.nearArm.j, at), true);
 }
@@ -1435,9 +1440,13 @@ function bossHead(o) {
     g.lineWidth = 1.6;
     g.stroke();
     bossHair(g, rx, ry);
+    // On his feet, the Undertaker Fedora's shade over his eyes first, then the hat over all.
+    if (o.don && o.hat) asDon(() => hatShade(g, rx, ry));
     drawFace(g, face, blink, lk);
+    if (o.don && cigar) smoke(g, rx, ry, true);
     mustache(g, rx, ry);
-    if (o.hat) fedora(g, rx, ry);
+    if (o.don && o.hat) asDon(() => wearCap(g, rx, ry, ry / 12));
+    else if (o.hat) fedora(g, rx, ry);
     else if (o.crown) headCrown(g, rx, ry);
   };
 }
@@ -1657,23 +1666,38 @@ export function bossBody(g, { lift = 0, t = 0, bare = false, hat = !bare, pose =
 }
 
 // ---------- The Boss on his feet (Area 2's vault, Nov 16): the fight, and the hotel's films ----------
-// The same man as the seated one, the overcoat falling to the knee. His pocket square is the team colour (the one thing).
+// Dec 16 (Adrian: "use our mafia clothes as reference ... yes you are changing his appearance ... wear him a cape too so that he is more
+// intimidating"): on his feet he wears the Don's pieces (wardrobe.js), the Undertaker Fedora over his own face (no Black Silk: the
+// mustache is his), the Pallbearer Double, the Wake Pinstripes and the Widow's Cape let down to his calves. His gold ring stays. Seated
+// he keeps the old overcoat for now. The length and flare are mine, unseen.
+const BOSS_W = { cap: 1, mask: 0, top: 2, bot: 1, back: 2 };
+let capeFlare = 0;
+let cigar = false;
+// His poster (poster.js): the cape thrown out behind him and a lit cigar under the mustache; everything else draws it hanging, no cigar.
+export const bossPoster = (on) => {
+  capeFlare = on ? 1 : 0;
+  cigar = !!on;
+};
+const asDon = (f) => wearDon(BOSS_W, { len: 9 + capeFlare * 3, flare: capeFlare }, f);
 export const BOSS_STAND = {
   id: 'bossS',
   maxK: SHARP,
-  back: (h, P, r, t, look) => {
-    arm(h, r.fS, r.farArm, COAT_D, false, 'fist');
-    legs(h, P, r, '#1e1f25', '#141519');
-    bossSuit(h, P, r, 11, look.color);
+  back: (h, P, r, t, look) => asDon(() => SNIPER_C.back(h, P, r, t, { ...look, slung: false, holster: false })),
+  front: (h, r, shape) => {
+    asDon(() => SNIPER_C.front(h, r, shape));
+    const a = angOf(r.nearArm.j, r.nearArm.e);
+    const [x, y] = r.nearArm.e;
+    const p = rot(O.handR * 0.4, -O.handR * 0.55, a);
+    inked(h, GOLD, () => h.ellipse(x + p[0], y + p[1], 1.2, 0.8, a, 0, TAU), 0.6);
+    ell(h, '#b81c1c', x + p[0], y + p[1], 0.55, 0.45);
   },
-  front: (h, r, shape) => bossArm(h, r, shape),
-  head: bossHead({ hat: true }),
+  head: bossHead({ hat: true, don: true }),
 };
 // In the fight (heroes.js stampHero, MAFIA with `o.boss`), and on his feet in films after it: Area 3 on, the crown gone (the Illusionist
 // kicked his hat off and took it); he picks the hat back up before the fight (Through the Wall), so it looks the same as BOSS_STAND.
 const BOSS_BARE = { ...BOSS_STAND, id: 'bossB' };
 // Bareheaded, between the kick and picking the hat back up.
-const BOSS_HATLESS = { ...BOSS_STAND, id: 'bossH', head: bossHead({ hat: false, crown: false }) };
+const BOSS_HATLESS = { ...BOSS_STAND, id: 'bossH', head: bossHead({ hat: false, crown: false, don: true }) };
 export const stampBoss = (g, o, look, gun) => stampSniper(g, o, { ...look, cape: 'none' }, gun, BOSS_BARE);
 // o.bare: the crown gone; o.hatless: the hat off too.
 export const bossStandBody = (g, o, reach = null, gun = null, draw = null, look = LOOK) => sniperBody(g, o, 0, 0, false, { ...look, cape: 'none' }, reach, gun, draw, o.hatless ? BOSS_HATLESS : o.bare ? BOSS_BARE : BOSS_STAND);
@@ -1936,8 +1960,11 @@ const CAP_H = CAPTAINS.map((m, i) => ({
     mobHat(h);
   }),
 }));
+// Dec 15 (Adrian: "so cheap looking"): the five captains are redrawn in captains.js; the Messenger keeps his look here.
+const capC = (k, hat) => (k < MESSENGER ? CAPTAIN_LOOKS[k][hat ? 'hat' : 'bare'] : (hat ? CAP_H : CAP_C)[k]);
 export const captainBody = (g, k, o, reach = null, gun = null, draw = null, color = '#c8423a') =>
-  sniperBody(g, o, 0, 0, false, { color, warm: false, cape: 'none' }, reach, gun, draw, (o.hat ? CAP_H : CAP_C)[k]);
+  sniperBody(g, o, 0, 0, false, { color, warm: false, cape: 'none' }, reach, gun, draw, capC(k, o.hat));
+export { capHat };
 // The fedora on its own, its brim's middle at 0,0 (body units, like the head it came off).
 export function drawFedora(g, ...colours) {
   g.save();

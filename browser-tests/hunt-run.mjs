@@ -41,7 +41,7 @@ const { STOPS, createRoad } = await import('../site/campaign.js');
 const { KEY, ANGLER } = await import('../site/sim.js');
 const { BEATS, CATCH, FLAGS, SLUICE, HALL } = await import('../site/huntmap.js');
 
-const stop = STOPS.find((s) => s.road?.name === 'The Cage');
+const stop = STOPS.find((s) => s.road?.name === 'Kennel Line');
 const road = stop.road;
 let snap;
 let seq = 0;

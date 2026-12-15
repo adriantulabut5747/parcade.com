@@ -871,7 +871,8 @@ export const BELL_LOFT = MAPS.findIndex((m) => m.name === 'The Bell Loft');
 // new map can't shift them. Out: the first five (flat); Hunter's Hollow, Bourbon's Grove and The Broken Ridge (flat, and their floors are
 // in PvP anyway as The Kill Pit, Bourbon's Hall and Ken's Rise); The Vow (flat); The Broken Bridge (outside its road it draws as The
 // Forge); William's two (The Workbench, The Mech Bay); an event's arena (The Rose Window, Vesper's alone). Which are 2.5D is mine.
-export const PVP_NAMES = ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'The Speakeasy', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps'];
+// Dec 15, later (Adrian: "remove the pvp map ... this map is for campaign only"): The Speakeasy out, The Boss's billiard room.
+export const PVP_NAMES = ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps'];
 export const PVP_LIST = PVP_NAMES.map((name) => MAPS.findIndex((m) => m.name === name));
 
 // One-way platforms: you land on top and jump up through them.
@@ -1090,7 +1091,7 @@ export const hitH = (p) => bodySize(p).h * (p.mech || p.vq || p.sm > 0 ? 1 : HIT
 const inLine = (p, y) => y > p.y - hitH(p) && y < p.y;
 // Kalpe out of sight in his kit (`hid`) is out of play.
 const hittable = (s) => s.players.filter((p) => p.hero !== null && p.lives > 0 && !p.hid);
-const wallAt = (s, x, y, r = 0) => s.walls.find((w) => !w.foe && Math.abs(x - w.x) < WALL_W / 2 + r && y > w.y - wallH(w) - r && y < w.y + r);
+const wallAt = (s, x, y, r = 0) => s.walls.find((w) => !w.foe && !w.you && Math.abs(x - w.x) < WALL_W / 2 + r && y > w.y - wallH(w) - r && y < w.y + r);
 const cloneAt = (s, owner, x, y, r) => s.clones.find((c) => c.o !== owner && Math.abs(x - c.x) < PW / 2 + r && y > c.y - PH - r && y < c.y + r);
 const screenAt = (s, x, y, r = 0) => s.screens.find((c) => c.hp > 0 && Math.abs(x - c.x) < SCREEN_W / 2 + r && y > c.y - SCREEN_H - r && y < c.y + r);
 export const inFall = (falls, x, half = PW / 2) => falls.some((f) => Math.abs(x - f.x) < FALL_W / 2 + half + FALL_NEAR);
@@ -1437,6 +1438,8 @@ function moveBody(b, half, h, walls, dropping, freeDrop = false) {
     if (w.out && Math.sign(b.x - oldX) === w.out) continue;
     // A `foe` wall stops only the campaign's men (`kind`): Area 1's train, so a man shot off the crates can't land on the next roof (Adrian, Nov 28).
     if (w.foe && !b.kind) continue;
+    // A `you` wall stops only you, never his men or shots (Area 1's room front doors, Dec 15).
+    if (w.you && b.kind) continue;
     // An `on` wall stands on a floor at that height: it never stops anyone whose feet are below it (Area 1's drain, Dec 12).
     if (w.on && oldY > w.on) continue;
     // The whole path counts, so a huge hit can't throw someone through a wall.
@@ -1767,7 +1770,7 @@ function hitClone(s, c, n, dir, k, g) {
 function shuffleSpots(s, p) {
   const fits = (x) => {
     for (const w of s.walls) {
-      if (w.foe) continue;
+      if (w.foe || w.you) continue;
       const reach = PW / 2 + WALL_W / 2;
       if (p.y > w.y - wallH(w) && p.y - PH < w.y && Math.min(p.x, x) < w.x + reach && Math.max(p.x, x) > w.x - reach) return false;
     }
@@ -2089,7 +2092,7 @@ function pierced(s, b, lo, hi) {
     return true;
   };
   for (const w of s.walls) {
-    if (w.foe || !crosses(w.x, WALL_W / 2) || b.y <= w.y - wallH(w) || b.y >= w.y || !once(w)) continue;
+    if (w.foe || w.you || !crosses(w.x, WALL_W / 2) || b.y <= w.y - wallH(w) || b.y >= w.y || !once(w)) continue;
     if (w.o !== b.o) w.hp -= dmg;
     if (!w.riser) s.fx.push({ k: w.ice ? 'icehit' : 'wallhit', id: b.o, x: w.x, y: b.y, f: dir, g: b.g, thru: 1 });
   }
@@ -2122,7 +2125,7 @@ function bulletStopped(s, b, lo, hi) {
     return true;
   }
   if (guardOn(s, b, lo, hi)) return true;
-  const wall =s.walls.find((w) => !w.foe && crosses(w.x, WALL_W / 2) && b.y > w.y - wallH(w) && b.y < w.y);
+  const wall =s.walls.find((w) => !w.foe && !w.you && crosses(w.x, WALL_W / 2) && b.y > w.y - wallH(w) && b.y < w.y);
   const clone = !wall && s.clones.find((c) => c.o !== b.o && crosses(c.x, PW / 2 + 6) && b.y > c.y - HIT_H && b.y < c.y);
   const dog =
     !wall &&

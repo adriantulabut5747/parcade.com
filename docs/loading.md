@@ -68,3 +68,7 @@ mark says "Couldn't load. Refresh the page." Tested with trail.js blocked. Mine,
 
 `showAreaTitle` while the mark is up only keeps the title (`loading.title`); `holdForLoad` shows it the moment the mark goes, for its full
 time. His call; the build mine, unseen by him.
+
+## Dec 15 (Adrian: "the loading box blocks the area tag")
+
+The bottom-right tag ("Area N · place") is hidden while `#loading-mark` shows (ink.css, `body:has(...)`), and shows when loading is done. Under it, his ask: the difficulty (Easy ... Legend), smaller and dim gold (`data-diff`, `#area-tag::after`). His calls; the build mine, unseen by him.

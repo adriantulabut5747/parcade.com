@@ -130,3 +130,12 @@ His CPU was full (two other sessions' test Chromes were running the game on abou
 a freeze by itself: climb.js `filmKit.setup` throws away the hotel's wall (up to 3900 px wide) and the sky on **any** change of quality,
 and builds them again in that frame. In 6 traced runs, all 7 quality steps were followed by a frame of 0.7-1.1 s, with the old governor and
 with today's. It's the first thing to fix in Area 1 (cause 1); drop.js has the same line.
+
+**Area 7, Rootwater (Dec 15).** His: "rootwater is lagging, after i absorbed ken, its stuck there". Not a speed problem: the road camera
+was NaN from its first frame, so kenrise.js `drawRiseRoad` threw every frame (about 50 a second) and nothing on the road drew right.
+Cause: Rootwater's `leanLeft` is [x0, x1, at] (Nov 29); the Dec 14 commit taught art.js `roadCamera` a fourth number (`edge`, for Area
+1's depot) and read it unconditionally, `(ll[1] - ll[3]) / view.w` = NaN, which `rootCam` then fed back into itself through `view.l`.
+Fix: a missing edge uses the usual look ahead (art.js), the same easing as before Dec 14. Checked: BEFORE 100+ errors in 3 s and camera
+null; AFTER 0 errors, camera at -70 (Ken's fight frame on you), a still shows the road open. Speed after the fix not measured: the PC
+was 63% busy (other sessions). Left: the 2.4 s start build (under Loading) and short hitches in its first 4 s.
+

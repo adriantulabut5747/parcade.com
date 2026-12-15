@@ -9,6 +9,7 @@
 // size and timing here is mine, unconfirmed.
 import { O, STATES, SCARF, SCARF_DARK, WARM, WARMC, TAU, PI, INK, clamp, lerp, smooth, win, add, rot, stand, inked, limb, hand, tube, headPath, drawFace, angOf, stampSniper, sniperBody } from './sniper.js';
 import { ANGLER } from './sim.js';
+import { brimShade } from './wardrobe.js';
 
 export const BUFF = 1.1;
 const ell = (g, fill, x, y, a, b, r = 0) => {
@@ -369,6 +370,15 @@ function hangLantern(g, x, y, d) {
   g.drawImage(LANT, -6, -3, 12, 20);
   g.restore();
 }
+// The lantern hung straight down from x, y (poster.js's Lure: off the rod's tip like an anglerfish's light).
+export const lureLantern = (g, x, y) => hangLantern(g, x, y, [0, 1]);
+// The rod in his near fist from p (his own units), drawn over the body with the fist again on its grip (`P.rodOut` leaves the back rod off). Returns the tip.
+export function posterRod(g, p, a, bend, len = 1.3) {
+  addRodsStates();
+  const e = rod(g, p, a, ROD_LEN * len, bend);
+  hand(g, p, FIST, 'fist', a, true);
+  return e;
+}
 // The rod's blank from p along a, `bend` more at the tip (0 straight): points from the butt (0.18 behind p) to the tip.
 const RN = 9;
 function rodPts(p, a, len, bend) {
@@ -561,6 +571,7 @@ function rodsHead(g, face, blink, look) {
   g.strokeStyle = INK;
   g.lineWidth = 1.6;
   g.stroke();
+  brimShade(g, rx, ry);
   drawFace(g, face, blink, look);
   // The chin tie, from under the brim round the jaw.
   for (const [c, w] of [[INK, 1.9], ['#6e5320', 0.9]]) {
@@ -980,8 +991,10 @@ function waderLeg(g, hip, L, ang, near) {
 
 // While stamping a fight's sprites the back rod is left out of the bake: rodsUnder draws it live on its springs.
 let STAMP = false;
+// Dec 16 (Adrian: "revamp both charaters similar to what we did on boss, just a small revamp"): his sou'wester's shade over his eyes
+// (rodsHead). A cape was tried the same day and taken off ("the cape on harry is too much").
 function rodsBack(g, P, r, t, look) {
-  if (P.rod === undefined && !STAMP) filmRod(g, P, r, t);
+  if (P.rod === undefined && !STAMP && !P.rodOut) filmRod(g, P, r, t);
   const hs = P.hands || [];
   limb(g, ARM_W, [r.fS, r.farArm.j, r.farArm.e], false);
   sleeve(g, r.fS, r.farArm.j, r.farArm.e, OIL.far, false);

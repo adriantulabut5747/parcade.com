@@ -205,3 +205,22 @@ are under the dark light map, and composite any extra pass for several bodies in
 - **Stills of motion:** `INIT` in url-shot.mjs runs a script before the page loads; slow the clock with it (wrap `performance.now` and
   `requestAnimationFrame` by K) and take a `BURST` to see a jump or fall frame by frame. `EVAL` can press keys on a timer (A/D in time
   with a swing) to reach a played beat.
+- **A match cut that hands off** (Dec 15, Area 1's roof into "Let him come."; roofblast.js `drawShard`, `drawGlint`): the thing that
+  flies at the lens must be one of the event's own pieces, leaving with it (Adrian threw out a torn iron sheet arriving 3 s later as
+  "so random"). Born the size of the other bits, its distance falls away exponentially so it grows steadily; push the camera in so it
+  travels less. It flares into a glint and a white at a fixed point of the frame (`GLINT_AT`); the next film opens out of the white on
+  its own glint at that same point (its first camera solved for it), so the dissolve can be short (client.js `nextScene(make, 120)`).
+  Hold the white a beat in the second film: its first bakes land there.
+- **A flat painted fireball** (Dec 15, roofblast.js `drawFireball`): one mass (lobes round a rim, one big filler in the middle), each
+  hotter tone the same mass shrunk toward its hot base. Shrinking every lobe about its own middle gave each lobe its own rings (polka
+  dots); grey haze puffs drawn over it greyed its heart; a stem left on the mouth as it cools reads as a black ball (burn it out bottom
+  up). A slowed world clock (`bclock`) runs the fire, the pieces and the walk; the flash, sounds and camera stay on real time.
+- **A film people skip** (Dec 15, Area 4's cable house, Adrian: "most people just skip it"): the fix was length and agency, not polish.
+  Count the ms to the first ask (it was ~24 s of a man opening crates) and cut to the bone: enter late (he already has the rifle),
+  leave early (no walk-up, no long talk). Leone's tension is stretch then release: a held breath, the music gone, then the crack. A POV through a scope was rejected (Adrian, Dec 15: "unreal, doesn't fit
+  the 2D world"): stay side on. Give the why of a move on screen before it ("why not shoot from far?" his cover takes your round, his
+  answer makes standing still a loss, the bolt's clack is the window), and draw the player on the game's own body (film.js `gameBody`)
+  so a run, a shot or a dash looks as it plays. A timed ask (`timed`
+  on a gate: the ring fills on real time, the world still) tells a second J ask apart from a frozen one.
+- **Hanging the big-headed body**: a hand on a deck at head height or up over the head is hidden by the head or crosses the face.
+  Cling to a rope at chest height (the rope down his front, both hands under the head) and let one hand go for the next beat.

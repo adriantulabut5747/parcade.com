@@ -112,7 +112,7 @@ const fight = (hero, more) => ({ kind: 'fight', hero, ...more });
 const road = (as, more) => ({ kind: 'road', as, ...more });
 // Area 4 (Adrian, Nov 18): no road of its own, only films and the parts you play in them (lastcall.js: the chase, the cable house, the
 // Illusionist in the chair and the rifle). client.js `playFilms`. Its name and tip are mine.
-const CABLE_FILMS = { name: 'The Cable House', tip: 'Run him down.', checks: [], chests: [] };
+const CABLE_FILMS = { name: 'Cable House', tip: 'Run him down.', checks: [], chests: [] };
 // Area 2 (Adrian, Nov 28): films and the parts you play in them, no road: the War Room, the vent, the lift, out of the second vent onto
 // the winery's top floor, the rope, the cellar, the charges, the Illusionist's side of the wall (client.js playHotel). The Counting House
 // (BANK_ROAD) is dropped, its drawer and fedora with it (his call); kept unhooked. The tip is mine.
@@ -217,7 +217,7 @@ export const REGIONS = [
   // Nov 28 (Adrian): the Counting House gone; Area 2 runs from the War Room through the winery to the Illusionist's boom; Area 3 is
   // "The Boss": the wall blowing in, the talk, his fight. No area moved, so no save bump.
   // Nov 20 (Adrian): Area 5 is Larchfall, Ken's village, before his fight; every area after moved up one again (save v11): Ken is Area 6.
-  { name: 'The High Pass', look: 'peak', stops: [road(SNIPER), road(SNIPER, { name: 'The Grand Hotel', hotel: true }), fight(MAFIA, { name: 'The Boss' }), road(SNIPER, { name: 'The Cable House', films: CABLE_FILMS }), road(SNIPER, { name: 'Larchfall', use: LARCH_ROAD, song: 'larch' })] },
+  { name: 'The High Pass', look: 'peak', stops: [road(SNIPER), road(SNIPER, { name: 'The Grand Hotel', hotel: true }), fight(MAFIA, { name: 'The Boss' }), road(SNIPER, { name: 'Cable House', films: CABLE_FILMS }), road(SNIPER, { name: 'Larchfall', use: LARCH_ROAD, song: 'larch' })] },
   // Dec 8 (Adrian): five areas a region, so the home page's list reads 1-5, 6-10... Only trail.js reads the grouping; play order is unchanged.
   { name: 'The Hunting Wood', look: 'wood', stops: [fight(TRAPPER), road(TRAPPER, { song: 'rootwater' }), fight(POACHER), road(POACHER, { song: 'rootwater' }), fight(BOURBON)] },
   { name: 'The Drowned Caves', look: 'cave', stops: [road(BOURBON), fight(ANGLER), road(ANGLER), road(ANGLER), fight(SHADE)] },
@@ -1128,7 +1128,7 @@ const TRAIN_FLOORS = [
   { x: T_OPEN.x, y: TRAIN_DECK, w: T_OPEN.w },
 ].map((p) => ({ ...p, tr: true }));
 export const TRAIN_ROAD = {
-  name: 'The Drop',
+  name: 'Frostline',
   map: 0,
   gate: null,
   train: true,
@@ -1276,7 +1276,7 @@ export const DRAIN_ROAD = {
   chests: [{ x: DR.ALCOVE, y: 420, coins: 30, mob: true, id: 'coins1drain', what: 'open the chest' }],
 };
 export const DROP_ROAD = {
-  name: 'The Drop',
+  name: 'Frostline',
   map: 0,
   gate: null,
   // `snow`: snow.js draws it; chute, tent, fire: where those stand; wall: the factory's back corner, where he climbs.
@@ -1364,7 +1364,7 @@ DROP_ROAD.first = TRAIN_ROAD;
 // where you start, still for `hold` steps, then `v` a step; every overhang behind it goes, and if it reaches you it's a fall; past the
 // yard's flag it stops). Juno's grenades on L (`as`); the stubs are gone with the blast. Numbers mine.
 DROP_ROAD.then = {
-  name: 'The Drop',
+  name: 'Frostline',
   map: 0,
   gate: null,
   snow: DROP_SNOW,
@@ -1622,7 +1622,7 @@ const CAGE_ROAD = {
   indoor: true,
   // Dec 8 (Adrian): no flags seen anywhere in Area 13; the checkpoints still work (art.js, huntart.js).
   noFlags: true,
-  name: 'The Cage',
+  name: 'Kennel Line',
   map: GROTTO,
   arena: GROTTO,
   hunt: { to: HUNT_HALL.x1 + 40 },
@@ -1750,7 +1750,7 @@ const CAGE_ROAD = {
 // then carries you back. bars: plank walls that one hook tears down. `grab` floors are reached only with the hook. My calls: the name, the layout, every
 // line and number, and that a ring costs no wait, so swinging from one ring to the next flows.
 const HOOK_ROAD = {
-  name: 'The Drowned Way',
+  name: 'Brickwater',
   map: GROTTO,
   // Its picture is drownway.js's (Nov 29, Adrian: Rods' brick like Areas 11-13, then Shade's black). It starts on the far side of the
   // door you leave Area 13 by (his pick, Nov 29; it was William's room till then): the door at the back of the first walk.
@@ -2511,7 +2511,7 @@ export const BASIN_ROAD = {
 // stands on them `belt` a step; `glass` is the foundry's glass roof (scenery), `sky` the skylight you break.
 // Kept, unhooked since Dec 7 (Adrian: a full redo of Area 18); its art is still in art.js (`search`).
 export const SEARCH_OLD = {
-  name: 'The Search',
+  name: 'Hookyard',
   map: WORKBENCH,
   arena: WORKBENCH,
   // Where its floors turn from his works to the bridge's landing, to the cableway, and where the foundry begins (art.js).
@@ -2625,7 +2625,7 @@ export const SEARCH_OLD = {
 // are a long drop (`pit`), not the grinder.
 export const DRIVE_ROAD = {
   indoor: true,
-  name: 'The Search',
+  name: 'Hookyard',
   map: WORKBENCH,
   arena: WORKBENCH,
   drive: true,
@@ -2688,7 +2688,7 @@ export const DRIVE_ROAD = {
 // store: dock [x0, x1] (its floor), the trolley's start (left end) and size, its track (left end's range), the vent's grille (centre).
 export const SEARCH_ROAD = {
   indoor: true,
-  name: 'The Search',
+  name: 'Hookyard',
   map: WORKBENCH,
   arena: WORKBENCH,
   // Dec 7, later (Adrian: the box too small, the vent higher, the room a room you go into, zoomed like William's house): `door` the
@@ -2757,7 +2757,7 @@ export const SEARCH_ROAD = {
 // and it's gone for good (Adrian: no refill), until a fall puts you back at a flag before it. So nobody waits on one for long.
 const LOW_BEAM = { beam: true, plank: true, crumble: true, wait: 36 };
 export const CROSSING_ROAD = {
-  name: 'Every Blade',
+  name: 'Bladewind',
   map: EAVES,
   arena: EAVES,
   // Where its ground changes: the far bank, the valley's rock, and the gorge's lip, where the river pours off into the cloud sea.
@@ -2915,7 +2915,7 @@ export const CROSSING_ROAD = {
 const PIT_ROAD = {
   // Its flags are the indoor stand from the Mosscave on (art.js drawFlag).
   indoor: MS_CAVE_X,
-  name: 'Out of the Pit',
+  name: 'Mossreach',
   map: KILL_PIT,
   pit: true,
   moss: true,
@@ -3173,7 +3173,7 @@ export const HIDDEN_ROAD = {
 };
 export const SUNK_ROAD = {
   indoor: true,
-  name: 'The Sunken Steps',
+  name: 'Sunken Steps',
   map: GROVE,
   arena: GROVE,
   sunk: { rolls: SK_ROLLS, head: SK_HEAD, surge: SK_SURGE, flue: SK_FLUE, hole: SK_HOLE, smith: SK_SMITH },
@@ -3226,7 +3226,7 @@ export const SUNKEN_OLD = {
     // Sunken ruins over black water, crawling with his little ones, then down into a dark water cave (Adrian, Nov 6: no river, no sky, only sunlight through holes in the roof).
     // Three floors (`climb`) are too high for any jump: you raise his wall and stand on it (Adrian's call, Nov 5). In the cave the floors have holes, and `crumble` floors give way
     // a moment after you step on them. The end looks like an ordinary way down, but at `goal` the floor caves in (`drop`) and you fall into Rods' grotto for Area 8.
-    name: 'The Sunken Steps',
+    name: 'Sunken Steps',
     map: GROVE,
     arena: GROVE,
     // On his right-hand slab, which is 780-860 since Nov 6. The road's first floor starts 90 past it, as before.
@@ -6167,6 +6167,9 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   // Area 1's train (Nov 28, latest, Adrian): a brass rail right of each royal car's hatch, three rows high so no jump clears it, until
   // that room's men are out (moveRails). No top to stand on (sim.js `rail`).
   if (road.train) for (const [i, c] of RAILED.entries()) for (let k = 0; k < 3; k++) game.walls.push({ id: -9000 - i * 4 - k, o: -1, x: railX(c), y: c.top - k * WALL_H, hp: 1e9, t: 1e9, full: 1e9, riser: 1, rail: i + 1 });
+  // Dec 15 (Adrian: he walked out the front door with the men alive, climbed past the rail and couldn't get back down): the front door
+  // holds you in too (sim.js `you`: the men still go out through it), floor to roof, and opens with the rail.
+  if (road.train) for (const [i, c] of RAILED.entries()) for (const [k, y] of [TRAIN_DECK, c.top + WALL_H].entries()) game.walls.push({ id: -9100 - i * 2 - k, o: -1, x: c.x + c.w - WALL_W / 2, y, hp: 1e9, t: 1e9, full: 1e9, riser: 1, rail: i + 1, you: 1 });
   const railsDown = RAILED.map(() => 0);
   // Area 10's barricade: a stack of walls like a gate, until one hook tears it down.
   const barWalls = (i) => {

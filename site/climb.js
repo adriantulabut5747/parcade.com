@@ -28,14 +28,15 @@
 //  K  He rises on the deck; the bars slide away and the camera eases into the one you play with.
 // The roof: walk and jump (the game's run and jumps); J anywhere: he walks to the glass, kneels, three charges, a beep each; then a tip
 // to get clear; past FAR the controls lock, the detonator comes up, J only. Then:
-//  N  The click, a beat of silence, the boom: white, slow motion, glass and bars in the air, a ring of snow blown off the roof, the smoke
-//     column; low behind him, him shielding and rising; push in on the hole, the War Room's light coming up out of it.
+//  N  The click, the charges beeping faster, he stands his ground; the boom, his forearm over his face: a hit-stop, slow motion,
+//     the fireball, glass and bars and burning pieces in the air, a ring of snow across the deck, his shadow thrown long; in on the fire
+//     as one shard of the glass tumbles at the lens and flares white (the dinner opens on the wine glass's glint in the same spot).
 // The Way Down (createRopeIn) is no longer played (the hotel's War Room film starts on the glass going).
 // Painted in road units on a 960 x 540 frame scaled to cover the screen (like drop.js); the wall baked once while it's black (again, under
 // the blast's white, without the glass); the rest live. Only the `now` it's given (cineNow); K asks to skip (client.js). No canvas filter
 // or shadowBlur; no gradient made per frame.
 import { ffRate, ringPrompt, missCard } from './paint.js';
-import { audioReady, play, setMusicRate, setSong } from './audio.js';
+import { audioReady, play, playAt, deafen, setMusicRate, setSong } from './audio.js';
 import { drawBars } from './entrance.js';
 import { drawGun, stamp } from './heroes.js';
 import { KEY, DID, PISTOL } from './sim.js';
@@ -50,6 +51,7 @@ import { drawHound, GREG_SIZE } from './fx.js';
 import { euanBody } from './euan.js';
 import { williamBody } from './william.js';
 import * as D from './depth.js';
+import { drawFireball, drawShock, drawBlastLight, blastLit, drawThrownShadow, drawDebris, drawEmbers, drawHoleFire, drawShard, drawGlint, GLINT_AT } from './roofblast.js';
 
 const DW = 960;
 const DH = 540;
@@ -147,7 +149,7 @@ at('CLIMB', 4300);
 // hand while he's out from the wall, boots back on it. BOUND ms and about BOUND_UP units a bound. Mine.
 // Nov 17 (Adrian: the climb looked unrealistic, smooth it): the hand that holds stays put on the rope while he rises past it, the other
 // reaches up over it; he never stops dead between bounds, he swings out and back on the rope like a weight on it; a little slower.
-const BOUND = 700;
+const BOUND = 600;
 const BOUND_UP = 44;
 // Where a hand takes the rope (high, over his head) and where it's let go (low, at his chest), body units.
 const GRIP_HI = [9.6, -46];
@@ -172,11 +174,14 @@ const MUZ = [X0 - 26 + 14, G - 31];
 at('PAUSE', T.CLIMB + S1.n * BOUND);
 // A shot behind the window above him; he freezes and looks up; the wall fades away on the room (the fight, below: FT, from FIGHT).
 at('FIGHT', T.PAUSE + 700);
-// After your J on the detonator (ms since it).
-// Nov 27, later (Adrian): the blast drops the GRAND sign: its letters go out one by one, the lattice buckles, it tips back off the far side
-// of the roof (SIGN_T, ms after the boom). SIGN is the shot that watches it go.
-const N = { CLICK: 0, WIDE: 240, BOOM: 560, STOP: 130, LOW: 1800, RISE_UP: 2900, SIGN: 3000, PUSH: 4700, END: 5700 };
-const SIGN_T = { DIE: [350, 600, 850, 1100, 1350], BUCKLE: 2300, TIP: 2700, DOWN: 3550 };
+// After your J on the detonator (ms since it; past BOOM the slow motion stretches the world, not these). Dec 15, second pass (Adrian:
+// "too fast, I prefer seeing the roof explode, remove the falling sign"; his picks from my rated list: he walks away, the explosion
+// rebuilt with sound and ringing ears; later, his: no walk, he stays down on one knee, no arm up): the click, the charges beeping faster,
+// he holds his kneel facing the glass as the camera whips low and wide (WHIP); BOOM, a hit-stop under the flash (STOP, ms after it), slow to SLOW, back to speed by EASE. Third pass (Adrian: the
+// flying thing must be one of the blast's own pieces of glass, at the moment it goes, sold by the camera; his pick: the glint match
+// cut): from PUSH the camera pushes in on the fire while one shard out of the burst tumbles at the lens; it fills the frame, its edge
+// flares (FLARE) and the dinner opens on the wine glass's glint in the same spot (roofblast.js drawShard, drawGlint). Times mine.
+const N = { CLICK: 0, BEEPS: [180, 400, 580, 720, 820, 900], WHIP: 380, BOOM: 1000, STOP: 130, SLOW: 1700, EASE: 2400, PUSH: 1500, FLARE: 3400 };
 // The walk to the corner, at a walk.
 const WALK_FROM = STAND_X - 180;
 
@@ -375,6 +380,17 @@ function crouchP(depth = 1) {
   P.face = 'focus';
   return P;
 }
+// From standing (0) down onto one knee (1), smoothly: the hip lowers and the back knee goes down to the deck.
+function kneelIn(k) {
+  const a = stand();
+  const b = kneelP();
+  const P = stand();
+  P.hy = mix(a.hy, b.hy, k);
+  P.feet = a.feet.map((f, i) => ({ ...b.feet[i], x: mix(f.x, b.feet[i].x, k), y: mix(f.y, b.feet[i].y, k), ang: mix(f.ang || 0, b.feet[i].ang, k) }));
+  P.lean = mix(a.lean || 0, b.lean, k);
+  P.face = 'focus';
+  return P;
+}
 function kneelP() {
   const P = stand();
   P.hy = -10.5;
@@ -564,15 +580,7 @@ function drawPlace(g, K, c, now, opts = {}) {
   g.drawImage(sky.c, sx, sy, sky.w, sky.h);
   K.camera(g, c);
   const road = DROP_ROAD;
-  if (opts.signOut) {
-    g.save();
-    g.beginPath();
-    g.rect(v.l, v.t, v.r - v.l, v.b - v.t);
-    g.rect(X0 + F.NEON.x - 70, G + F.ON - 260, F.NEON.w + 140, 256);
-    g.clip('evenodd');
-    Snow.drawSnowWorld(g, road, null, v.l, v.r, now);
-    g.restore();
-  } else Snow.drawSnowWorld(g, road, null, v.l, v.r, now);
+  Snow.drawSnowWorld(g, road, null, v.l, v.r, now);
   const w = K.wall();
   g.drawImage(w.c, X0 + w.box[0], G + w.box[1], w.box[2], w.box[3]);
   Snow.drawSnowFloors(g, road, v.l, v.r);
@@ -920,7 +928,7 @@ const FIGHT_LOOK = { color: '#c8423a', warm: false };
 const DOOR = { x: X0 + 120, w: 40, h: 80 };
 // Where they stand in the doorway, and how fast they walk in (units/ms).
 const IN_X = DOOR.x + 20;
-const IN_V = 0.16;
+const IN_V = 0.24;
 const ILL_X = X0 + 690;
 const WIL_X = X0 + 742;
 const GREG_X = WIL_X + 8;
@@ -947,14 +955,19 @@ const GUNS = {
 };
 
 // The fight's timeline (ms from FIGHT). Nov 27, later (Adrian's pick A): the same beats cut hard, about a third shorter.
-const FT = { WAIT: 900, CARD: 1700, GROWL: 2100, RATTLE: 2400, KICK: 2800 };
+// Dec 15 (Adrian: players skip, the climb too long; his picks): the room fades in on the two at the table just before "Hands up";
+// everything before it (the wait, the rattle, the kick, the peek, "Clear.") is SKIP ms of the old timeline that's never played, so
+// its beats sit below zero. FADE: the wall fading off the room.
+const FADE = 900;
+const SKIP = 5630 - FADE;
+const FT = { WAIT: 900 - SKIP, CARD: 1700 - SKIP, GROWL: 2100 - SKIP, RATTLE: 2400 - SKIP, KICK: 2800 - SKIP };
 FT.PEEK = FT.KICK + 600;
 FT.CLEAR_L = FT.PEEK + 1300;
 FT.CLEAR_R = FT.CLEAR_L + 600;
 FT.CALL = FT.CLEAR_R + 600;
 FT.STACK = FT.CALL + 300;
 // When each man is through the door and walking, and when he's on his spot.
-const STACK_GAP = 280;
+const STACK_GAP = 220;
 const inAt = (i) => FT.STACK + (i - 1) * STACK_GAP;
 const goAt = (i) => (i === 0 ? FT.CALL + 500 : inAt(i) + (i === 1 ? 1000 : 440));
 const arriveAt = (i) => goAt(i) + (MEN[i].x - IN_X - 4) / IN_V;
@@ -962,7 +975,7 @@ FT.SET = Math.max(...MEN.map((m, i) => arriveAt(i))) + 300;
 FT.SAY2 = FT.SET + 400;
 FT.THROW = FT.SAY2 + 550;
 FT.RELEASE = FT.THROW + 200;
-FT.LAND = FT.RELEASE + 1400;
+FT.LAND = FT.RELEASE + 1100;
 FT.OPEN = FT.LAND + 2400;
 FT.FIRE = FT.LAND + 2200;
 FT.FIRE_END = FT.FIRE + 3200;
@@ -971,17 +984,17 @@ FT.WHISTLE = FT.LOOK_UP + 400;
 FT.FOLD = FT.WHISTLE + 200;
 FT.GREG = FT.WHISTLE + 250;
 FT.GREG_HIT = FT.WHISTLE + 1000;
-FT.WAVE = FT.GREG_HIT + 700;
+FT.WAVE = FT.GREG_HIT + 500;
 FT.WAVE_HIT = FT.WAVE + 200;
-FT.CARDS = FT.WAVE + 800;
+FT.CARDS = FT.WAVE + 600;
 FT.CARDS_HIT = FT.CARDS + 150;
-FT.MAG = FT.CARDS + 900;
-FT.STAND = FT.MAG + 800;
+FT.MAG = FT.CARDS + 700;
+FT.STAND = FT.MAG + 600;
 FT.LIFT = FT.STAND + 500;
-FT.SLAM = FT.LIFT + 1100;
-FT.PULL = FT.SLAM + 700;
-FT.HELD = FT.PULL + 1000;
-FT.FLING = FT.HELD + 1000;
+// Dec 15 (Adrian): no slam; the ones he lifted hang till the last man is flung, then drop.
+FT.PULL = FT.LIFT + 800;
+FT.HELD = FT.PULL + 900;
+FT.FLING = FT.HELD + 900;
 // The last man's flight: across the room in a blink, slow through the glass, then he drops straight at you (Nov 27, later: the dodge).
 const FLING_FAST = 240;
 const FLY_A = X0 + 470;
@@ -1005,19 +1018,14 @@ FT.GROUND = Math.round(FT.OUT + FALL_S * 1000);
 FT.END = FT.GROUND + 1500;
 // Two rounds that glance back at the nervous one's feet and the door frame by him: he flinches.
 const RICO_NEAR = [FT.FIRE + 1100, FT.FIRE + 2300];
-// What his men say (subtitles). Mine; Dec 6 (Adrian) took four of my rewrites and kept the rest.
+// What his men say (subtitles). Mine; Dec 6 (Adrian) took four of my rewrites and kept the rest. Dec 15 (Adrian): six of the twelve cut
+// ("Clear.", "What is that thing?", "Why won't it break?", "Keep shooting!", "Get back to the door!", "Put me down!").
 const FIGHT_LINES = [
-  [FT.CLEAR_L + 250, 'Clear.'],
   [FT.CLEAR_R + 400, 'Hands up, both of you, slowly.'],
   [FT.SAY2, 'I said hands up!'],
-  [FT.LAND + 300, 'What is that thing?'],
   [FT.FIRE - 1000, 'Open fire!'],
-  [FT.FIRE + 1000, 'Why won’t it break?'],
-  [FT.FIRE + 2100, 'Keep shooting!'],
   [FT.FIRE_END + 200, 'I’m out, reloading!'],
   [FT.WHISTLE + 500, 'Shoot the dog!'],
-  [FT.MAG + 200, 'Get back to the door!'],
-  [FT.LIFT + 300, 'Put me down!'],
   [FT.PULL + 300, 'Wait. Please, wait.'],
 ];
 // ---------- His men, on keys ----------
@@ -1038,17 +1046,16 @@ const knock = (t, x0, x1, face = 'hurt') => [
 ];
 // Lifted off the floor where he lies, turned upright, kicking.
 const lifted = (t, x, lift) => [KEY_(t, x, { p: 'down', face: 'ko', lift: -18, r: LIE }), KEY_(t + 700, x + 6, { p: 'float', face: 'surprised', lift, r: -0.25, e: 'out' })];
-// Slammed into the ceiling, then the floor (a bounce off it).
-const slammed = (t, x, lift) => [
+// Dropped when his hold lets go (Dec 15: was slammed into the ceiling first): down onto the floor, a bounce off it.
+const DROP_MS = 340;
+const dropped = (t, x, lift) => [
   KEY_(t, x, { p: 'float', face: 'surprised', lift, r: -0.25 }),
-  KEY_(t + 140, x, { p: 'hit', face: 'hurt', lift: 56, r: -0.1, e: 'in' }),
-  KEY_(t + 260, x, { p: 'hit', face: 'hurt', lift: 52, r: -0.4, e: 'out' }),
-  KEY_(t + 480, x - 4, { p: 'down', face: 'ko', lift: -16, r: LIE - 0.2, e: 'in' }),
-  KEY_(t + 600, x - 6, { p: 'down', face: 'ko', lift: -10, r: LIE + 0.1, e: 'out' }),
-  KEY_(t + 760, x - 8, { p: 'down', face: 'ko', lift: -18, r: LIE, e: 'in' }),
+  KEY_(t + DROP_MS, x - 4, { p: 'down', face: 'ko', lift: -16, r: LIE - 0.2, e: 'in' }),
+  KEY_(t + DROP_MS + 120, x - 6, { p: 'down', face: 'ko', lift: -10, r: LIE + 0.1, e: 'out' }),
+  KEY_(t + DROP_MS + 280, x - 8, { p: 'down', face: 'ko', lift: -18, r: LIE, e: 'in' }),
 ];
 // Disarmed by the magnet: hands up, backing to the door.
-const disarmed = (x, to) => [KEY_(FT.MAG, x, { p: 'aim', face: 'grit' }), KEY_(FT.MAG + 200, x, { p: 'up', face: 'worried', gun: false }), KEY_(FT.MAG + 500, x, { p: 'up', face: 'worried', gun: false }), KEY_(FT.MAG + 1300, to, { p: 'walk', face: 'worried', e: 'lin', gun: false }), KEY_(FT.LIFT, to, { p: 'up', face: 'worried', gun: false })];
+const disarmed = (x, to) => [KEY_(FT.MAG, x, { p: 'aim', face: 'grit' }), KEY_(FT.MAG + 200, x, { p: 'up', face: 'worried', gun: false }), KEY_(FT.MAG + 500, x, { p: 'up', face: 'worried', gun: false }), KEY_(FT.MAG + 1000, to, { p: 'walk', face: 'worried', e: 'lin', gun: false }), KEY_(FT.LIFT, to, { p: 'up', face: 'worried', gun: false })];
 // In: the point man peeks round the jamb (gun first), looks, steps into the doorway, clears left, swings right and sees them, waves the
 // rest in, then walks to his spot covering them. The others come out of the corridor's dark one by one; the second buttonhooks the left
 // corner; each walks in with his gun up to his spot.
@@ -1079,10 +1086,12 @@ function entryKeys(i) {
 }
 MEN[0].keys = [...entryKeys(0), ...knock(FT.GREG_HIT, MEN[0].x, X0 + 210)];
 MEN[1].keys = [...entryKeys(1), ...knock(FT.WAVE_HIT, MEN[1].x, X0 + 128, 'surprised')];
-MEN[2].keys = [...entryKeys(2), ...knock(FT.CARDS_HIT, MEN[2].x, X0 + 176), ...lifted(FT.LIFT, X0 + 158, 40), ...slammed(FT.SLAM, X0 + 162, 40)];
-MEN[3].keys = [...entryKeys(3), ...knock(FT.CARDS_HIT + 40, MEN[3].x, X0 + 104), ...lifted(FT.LIFT + 120, X0 + 86, 30), ...slammed(FT.SLAM + 60, X0 + 90, 30)];
-MEN[4].keys = [...entryKeys(4), ...disarmed(MEN[4].x, X0 + 214), KEY_(FT.LIFT + 700, X0 + 218, { p: 'float', face: 'surprised', lift: 46, r: -0.2, e: 'out' }), ...slammed(FT.SLAM + 120, X0 + 222, 46)];
+MEN[2].keys = [...entryKeys(2), ...knock(FT.CARDS_HIT, MEN[2].x, X0 + 176), ...lifted(FT.LIFT, X0 + 158, 40), ...dropped(FT.FLING + 40, X0 + 164, 40)];
+MEN[3].keys = [...entryKeys(3), ...knock(FT.CARDS_HIT + 40, MEN[3].x, X0 + 104), ...lifted(FT.LIFT + 120, X0 + 86, 30), ...dropped(FT.FLING + 80, X0 + 92, 30)];
+MEN[4].keys = [...entryKeys(4), ...disarmed(MEN[4].x, X0 + 214), KEY_(FT.LIFT + 700, X0 + 218, { p: 'float', face: 'surprised', lift: 46, r: -0.2, e: 'out' }), ...dropped(FT.FLING + 120, X0 + 218, 46)];
 MEN[5].keys = [...entryKeys(5), ...disarmed(MEN[5].x, X0 + 112), KEY_(FT.LIFT + 700, X0 + 114, { p: 'float', face: 'surprised', lift: 40, r: -0.2, e: 'out' }), KEY_(FT.PULL, X0 + 114, { p: 'float', face: 'surprised', lift: 40, r: -0.2 }), KEY_(FT.HELD, FLY_A, { p: 'float', face: 'worried', lift: 34, r: 0.1, e: 'io' }), KEY_(FT.FLING, FLY_A, { p: 'float', face: 'worried', lift: 34, r: 0.1 })];
+// Dec 15: every key in time order (the cut timeline packs them closer; a key out of order would jump).
+for (const m of MEN) if (m.keys.some((k, i) => i && k.t < m.keys[i - 1].t)) throw new Error(`climb.js: man ${MEN.indexOf(m)}'s keys out of order`);
 // Every round each man fires (ms from FIGHT): the drums long and steady, the stick in bursts, the pump a shell at a time, the revolvers
 // left and right, the nervous one's pistol ragged and empty first.
 MEN.forEach((m, i) => {
@@ -1436,7 +1445,7 @@ function drawFlung(g, ft, clock) {
 // When each comes off (ms from FIGHT) and how it leaves (units/ms, radians/ms). Then a little simulation, run once per hat: gravity, air
 // (much more of it outside, where it sways and drifts down), the ceiling and the side wall inside, bounces on the floor that die out,
 // settling upright or crown-down and rocking to rest. Sampled every 20 ms.
-const HAT_OFF = [FT.GREG_HIT, FT.WAVE_HIT, FT.CARDS_HIT, FT.CARDS_HIT + 40, FT.SLAM + 260, FT.GLASS];
+const HAT_OFF = [FT.GREG_HIT, FT.WAVE_HIT, FT.CARDS_HIT, FT.CARDS_HIT + 40, FT.FLING + 120 + DROP_MS, FT.GLASS];
 const HAT_V = [[-0.16, -0.36, -0.02], [-0.42, -0.22, -0.034], [-0.1, -0.42, 0.024], [-0.22, -0.3, -0.03], [0.03, 0.06, 0.012], [-0.3, -0.05, -0.012]];
 const HAT_CROWN = 13;
 function hatStart(i) {
@@ -2970,17 +2979,15 @@ function drawFight(g, ft, clock, fxIn) {
   drawShield(g, ft, clock);
   drawFire(g, ft, clock);
   // The Illusionist: seated with his cards; the crown card down; not looking up, even in the fire; then he does; the fan of cards;
-  // standing; his hand lifting them, the fist, the draw, the fling.
+  // standing; his hand lifting them, the draw, the fling.
   {
     const stood = ease(span(ft, FT.STAND, FT.STAND + 500));
     const flick = Math.max(bump(span(ft, FT.CARD - 200, FT.CARD + 200)), bump(span(ft, FT.SAY2 - 350, FT.SAY2)), bump(span(ft, FT.CARDS - 200, FT.CARDS + 260)));
-    const raise = ease(span(ft, FT.LIFT - 200, FT.LIFT + 200)) * (1 - ease(span(ft, FT.SLAM - 60, FT.SLAM + 40)) * 0.5);
-    const fist = bump(span(ft, FT.SLAM - 60, FT.SLAM + 300));
+    const raise = ease(span(ft, FT.LIFT - 200, FT.LIFT + 200)) * (1 - ease(span(ft, FT.PULL - 160, FT.PULL + 40)) * 0.5);
     const draw = ease(span(ft, FT.PULL, FT.HELD));
     const fling = ease(span(ft, FT.FLING - 60, FT.FLING + 100));
     let near = lerpP([9, -18], [15, -24], flick);
     near = lerpP(near, [12, -40], raise);
-    near = lerpP(near, [14, -30], fist);
     near = lerpP(near, [7, -32], draw * (1 - fling));
     near = lerpP(near, [17, -27], fling);
     const seat = { ...seatedPose(), face: flick > 0.3 || raise > 0.3 ? 'focus' : 'calm' };
@@ -3128,14 +3135,10 @@ function drawFight(g, ft, clock, fxIn) {
 // Where the fight's camera looks, keyed (ms from FIGHT). Keys close together are whip pans; the rest slow moves. After the fling it
 // rides with him.
 const ZF = RM.floor;
-const ROOMW = { x: X0 + 384, y: ZF - 60, z: 1.18, hand: 0.4 };
 const AT_TWO = { x: X0 + 664, y: ZF - 44, z: 2.6, hand: 0.5 };
 const AT_DOOR = { x: DOOR.x + 22, y: ZF - 48, z: 2.6, hand: 0.6 };
+// Keys before 0 belong to the beats SKIP cut (Dec 15); they're kept so the timeline reads whole, and never reached.
 const FIGHT_KEYS = [
-  [1400, ROOMW],
-  [1900, ROOMW],
-  [3600, AT_TWO],
-  [4400, { ...AT_TWO, x: X0 + 668, z: 2.9 }],
   // The handle tried: a whip to the door; it's kicked in, a pull back; the slow push in on the peek; with him as he clears left, right.
   [FT.RATTLE - 60, { ...AT_TWO, x: X0 + 668, z: 2.9 }],
   [FT.RATTLE + 200, AT_DOOR],
@@ -3165,10 +3168,11 @@ const FIGHT_KEYS = [
   [FT.OPEN + 260, { x: X0 + 420, y: ZF - 52, z: 1.65, hand: 1.2 }],
   [FT.FIRE + 1300, { x: X0 + 432, y: ZF - 52, z: 1.75, hand: 1.2 }],
   [FT.FIRE + 1480, { x: X0 + 600, y: ZF - 46, z: 3.2, hand: 0.9 }],
-  [FT.FIRE + 2500, { x: X0 + 606, y: ZF - 46, z: 3.5, hand: 0.9 }],
-  [FT.FIRE + 2680, { x: X0 + 330, y: ZF - 40, z: 3.0, hand: 0.7 }],
-  [FT.FIRE + 3700, { x: X0 + 220, y: ZF - 42, z: 3.1, hand: 0.7 }],
-  [FT.FIRE + 3880, { x: X0 + 700, y: ZF - 50, z: 3.6, hand: 0.4 }],
+  // Dec 15: these four were still timed for the longer rain of fire before Nov 27, past the empties (so the reload shot never showed).
+  [FT.FIRE + 2000, { x: X0 + 606, y: ZF - 46, z: 3.5, hand: 0.9 }],
+  [FT.FIRE + 2180, { x: X0 + 330, y: ZF - 40, z: 3.0, hand: 0.7 }],
+  [FT.FIRE + 2650, { x: X0 + 220, y: ZF - 42, z: 3.1, hand: 0.7 }],
+  [FT.FIRE + 2830, { x: X0 + 700, y: ZF - 50, z: 3.6, hand: 0.4 }],
   [FT.FIRE_END - 200, { x: X0 + 698, y: ZF - 50, z: 3.8, hand: 0.4 }],
   [FT.FIRE_END, { x: X0 + 310, y: ZF - 44, z: 2.7, hand: 0.6 }],
   [FT.LOOK_UP - 100, { x: X0 + 300, y: ZF - 42, z: 3.1, hand: 0.6 }],
@@ -3178,25 +3182,26 @@ const FIGHT_KEYS = [
   [FT.WHISTLE + 250, { x: X0 + 738, y: ZF - 50, z: 3.3, hand: 0.4 }],
   [FT.WHISTLE + 450, { x: X0 + 560, y: ZF - 46, z: 2.4, hand: 1 }],
   [FT.GREG_HIT + 50, { x: X0 + 400, y: ZF - 44, z: 2.6, hand: 1 }],
-  [FT.GREG_HIT + 500, { x: X0 + 310, y: ZF - 40, z: 2.7, hand: 0.8 }],
+  [FT.GREG_HIT + 350, { x: X0 + 310, y: ZF - 40, z: 2.7, hand: 0.8 }],
   [FT.WAVE - 100, { x: X0 + 700, y: ZF - 46, z: 2.8, hand: 0.8 }],
   [FT.WAVE + 50, { x: X0 + 700, y: ZF - 46, z: 2.8, hand: 0.8 }],
   [FT.WAVE + 230, { x: X0 + 280, y: ZF - 46, z: 2.5, hand: 1 }],
-  [FT.WAVE + 600, { x: X0 + 230, y: ZF - 46, z: 2.5, hand: 0.8 }],
+  [FT.WAVE + 450, { x: X0 + 230, y: ZF - 46, z: 2.5, hand: 0.8 }],
   [FT.CARDS - 20, { x: X0 + 460, y: ZF - 50, z: 1.9, hand: 0.8 }],
   [FT.CARDS + 550, { x: X0 + 440, y: ZF - 50, z: 1.9, hand: 0.6 }],
   [FT.MAG - 50, { x: X0 + 430, y: ZF - 56, z: 1.6, hand: 0.6 }],
-  [FT.MAG + 800, { x: X0 + 420, y: ZF - 56, z: 1.6, hand: 0.5 }],
+  [FT.MAG + 550, { x: X0 + 420, y: ZF - 56, z: 1.6, hand: 0.5 }],
   [FT.STAND, { x: X0 + 688, y: ZF - 50, z: 3.2, hand: 0.4 }],
   [FT.STAND + 500, { x: X0 + 688, y: ZF - 54, z: 3.4, hand: 0.4 }],
   [FT.LIFT + 200, { x: X0 + 340, y: ZF - 60, z: 1.55, hand: 0.6 }],
-  [FT.LIFT + 1300, { x: X0 + 330, y: ZF - 62, z: 1.75, hand: 0.5 }],
+  [FT.LIFT + 650, { x: X0 + 330, y: ZF - 62, z: 1.75, hand: 0.5 }],
   [FT.PULL, { x: X0 + 290, y: ZF - 56, z: 2.0, hand: 0.6 }],
   [FT.HELD, { x: X0 + 540, y: ZF - 56, z: 2.5, hand: 0.5 }],
   [FT.FLING, { x: X0 + 556, y: ZF - 56, z: 2.9, hand: 0.3 }],
 ];
+if (FIGHT_KEYS.some(([t], i) => i && t <= FIGHT_KEYS[i - 1][0])) throw new Error('climb.js: FIGHT_KEYS out of order at ' + FIGHT_KEYS.findIndex(([t], i) => i && t <= FIGHT_KEYS[i - 1][0]) + ': ' + FIGHT_KEYS.map(([t]) => t).join(' '));
 // The cutaway's opacity: the wall fading away at the start, and back over the room once he's out of the window.
-const cutA = (ft) => (ft < 0 ? 0 : ft < FT.WAIT ? ease(ft / FT.WAIT) : ft < FT.GLASS + 40 ? 1 : 1 - ease(span(ft, FT.GLASS + 40, FT.GLASS + 260)));
+const cutA = (ft) => (ft < 0 ? 0 : ft < FADE ? ease(ft / FADE) : ft < FT.GLASS + 40 ? 1 : 1 - ease(span(ft, FT.GLASS + 40, FT.GLASS + 260)));
 
 // Back on the climb once the fight's done. Over the top (Adrian: hands on the roof first, then he pulls himself up): one glove on the
 // coping, the other, the press up, a knee on the stone, over onto the deck, up. Then the roof is yours.
@@ -3276,14 +3281,21 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
   // After your J: ms since the press.
   const after = () => (firedAt < 0 ? -1 : clock - firedAt);
   const boomed = () => after() >= N.BOOM;
-  // The speed ramp after the boom: slow, easing back.
+  // The speed ramp after the boom: 50 ms of it at speed, a hit-stop, slow, easing back.
   const warp = () => {
     const u = after() - N.BOOM;
-    if (u < 0) return 1;
-    if (u < N.STOP) return 0;
-    if (u < 800) return 0.28;
-    return mix(0.28, 1, ease(clamp01((u - 800) / 900)));
+    if (u < 50) return 1;
+    if (u < 50 + N.STOP) return 0.04;
+    if (u < N.SLOW) return 0.3;
+    return mix(0.3, 1, ease(clamp01((u - N.SLOW) / (N.EASE - N.SLOW))));
   };
+  // The world's ms since the boom (slowed with it): what the fire, the pieces and his walk run on.
+  let bclock = 0;
+  // The boom's camera, on a critically damped spring (bcam, its velocity bvel).
+  let bcam = null;
+  const bvel = { x: 0, y: 0, z: 0, roll: 0 };
+  // Dev (?campaign=1&climb=1&at=38000&boom): starts him ready by the glass, charges set, and fires by itself, for stills.
+  const DEV_BOOM = typeof location !== 'undefined' && /[?&]boom(&|=|$)/.test(location.search);
 
   // ---------- Where he is on the wall ----------
   // A bound: he rises through every bound without ever stopping dead (u - sin(2πu)/2π: slow on the wall, fastest out in the air), and
@@ -3490,21 +3502,27 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       return hero(g, me.x, me.y, { f: me.f, P, reach: [[7, -16], near], held, st }, clock);
     }
     if (ph === 'ready' || ph === 'boom') {
-      if (ph === 'ready' || after() < N.LOW) {
-        // Low, the detonator up, looking back at the glass (held there through the click).
-        const rt = ph === 'ready' ? inPh() : 1e6;
-        const down = ease(span(rt, 0, 300));
-        const P = { ...crouchP(down), face: 'focus' };
-        const detUp = ease(span(rt, 200, 600));
-        const press = firedAt >= 0 ? bump(span(after(), N.CLICK, N.CLICK + 260)) : 0;
-        const breath = Math.sin(clock / 900) * 0.4;
-        return hero(g, me.x, me.y, { f: -side(), P, reach: [[7, -18 + breath], lerpP([8, -14], [10, -22 + breath - press * 1.2], detUp)], held: detUp > 0.2 ? 'det' : null, cover: rt > 450, led: Math.floor(clock / 400) % 2 === 0, st, look: -0.2 }, clock);
-      }
-      // After the boom: shielding his head, then up.
-      const u = after();
-      const rise = ease(span(u, N.RISE_UP, N.RISE_UP + 600));
-      const P = { ...(rise < 1 ? crouchP(1 - rise * 0.8) : stand(Math.sin(clock / 700))), face: rise > 0.5 ? 'focus' : 'grit' };
-      return hero(g, me.x, me.y, { f: -side(), P, reach: [lerpP([10, -34], [7, -16], rise), lerpP([12, -40], [8, -14], rise)], tilt: 0.25 * (1 - rise), st }, clock);
+      // Dec 15, fourth pass (Adrian: "keep him sitting, on one knee"; the arm over the face rejected): down on one knee from the moment
+      // he's ready to the white, the detonator in his near hand. On the flash he ducks into it: shoulders down and forward, chin down,
+      // eyes off the glare, the fist with the detonator dropped onto his front knee; the blast rocks him back; then the head comes
+      // back up and he watches it burn. No arm goes up (his arms are short against the big head).
+      const rt = ph === 'ready' ? inPh() : 1e6;
+      const u = ph === 'boom' ? after() : -1e6;
+      const down = ease(span(rt, 0, 380));
+      const P = kneelIn(down);
+      const detUp = ease(span(rt, 200, 600));
+      const press = firedAt >= 0 ? bump(span(u, N.CLICK, N.CLICK + 260)) : 0;
+      const duck = ease(span(u, N.BOOM - 40, N.BOOM + 110)) * (1 - ease(span(u, N.BOOM + 700, N.BOOM + 1400)));
+      const rock = ph === 'boom' && boomed() ? bump(span(bclock, 0, 700)) : 0;
+      const breath = Math.sin(clock / 900) * 0.4;
+      P.lean += 0.3 * duck - 0.12 * rock;
+      P.face = duck > 0.3 ? 'grit' : 'focus';
+      const hold = [10, -22 + breath - press * 1.2];
+      // The fist on the front knee (the front foot's knee, within the arm's reach from the near shoulder).
+      const knee = [11, -11];
+      const near = lerpP(lerpP([8, -14], hold, detUp), knee, ease(span(u, N.BOOM - 40, N.BOOM + 140)));
+      const far = lerpP([7, -18 + breath], [6, -12], duck);
+      return hero(g, me.x, me.y, { f: -side(), P, reach: [far, near], held: detUp > 0.2 ? 'det' : null, cover: rt > 450, led: Math.floor(clock / 400) % 2 === 0, st, look: -0.2 - 0.6 * duck, tilt: 0.32 * duck - 0.06 * rock }, clock);
     }
     if (ph === 'walk' || ph === 'back') return game.draw(g, me, clock);
     // A shot just fired: the pistol out, level.
@@ -3605,7 +3623,6 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
     once('quiet', T.PAUSE, () => setSong('junohold'));
     once('rest', T.PAUSE + 100, () => play('exhale'));
     const F0 = T.FIGHT;
-    for (let i = 0; i < 4; i++) once(`tick${i}`, F0 + FT.WAIT + i * 900, () => play(i % 2 ? 'clocktock' : 'clocktick'));
     // A body hitting the floor hard: the thud, the boards shaking, dust off them where he lands.
     const fall = (i) => {
       kick = Math.max(kick, 4);
@@ -3683,15 +3700,10 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       ['gc', FT.MAG + 600, () => play('clank')],
       ['sd', FT.STAND, () => play('cloth')],
       ['lf', FT.LIFT, () => (play('whisper'), play('drone'))],
-      ['sl', FT.SLAM + 140, () => {
-        kick = 9;
-        pop = 0.2;
-        play('slam');
-        for (let k = 0; k < 10; k++) fxIn.puff({ x: RM.x0 + 60 + k * 18, y: RM.ceil + 4, vx: 0, vy: 0.02, r: 6, grow: 0.02, a: 0.35, rgb: '200,180,150', life: 1200 });
-      }],
-      ['sf', FT.SLAM + 480, () => ((kick = 6), play('slamboom'))],
       ['pl', FT.PULL, () => play('whoosh')],
       ['fl', FT.FLING, () => ((kick = 10), play('swoosh'), play('whoosh'))],
+      // Dec 15: the three he held drop as the last one goes (the slam's gone).
+      ...[2, 3, 4].map((i) => [`dr${i}`, FT.FLING + (i - 1) * 40 + DROP_MS, () => fall(i)]),
       ['gl', FT.GLASS, () => {
         kick = 8;
         pop = 0.16;
@@ -3707,7 +3719,8 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
         for (let i = 0; i < 10; i++) fx.puff({ x: x + (i - 5) * 6, y: G - 4, vx: (i - 5) * 0.02, vy: -0.02, r: 6, grow: 0.025, a: 0.5, rgb: '235,240,250', life: 1100 });
       }],
     ];
-    for (const [k, at0, fn] of cues) once(k, F0 + at0, fn);
+    // Cues below zero belong to the beats SKIP cut (Dec 15): never played.
+    for (const [k, at0, fn] of cues) if (at0 >= 0) once(k, F0 + at0, fn);
     once('back', T.GO2 - 300, () => (play('exhale'), setSong('junoclimb')));
     for (const [k, when, p] of [['hand1', T.HAND1, C1], ['hand2', T.HAND2, C2]]) {
       once(k, when, () => {
@@ -3727,7 +3740,7 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
     for (let i = 0; i < 90; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.3;
       const v = 0.25 + Math.random() * 0.65;
-      const bar = i % 5 === 0;
+      const bar = i % 9 === 0;
       fx.add({ k: bar ? 'chip' : 'glass', x: cx + (Math.random() - 0.5) * 60, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.15, va: (Math.random() - 0.5) * 0.04, w: bar ? 9 + Math.random() * 12 : 2.5 + Math.random() * 5, h: bar ? 1.8 : 2 + Math.random() * 4, c: '#2a2e34', life: 5000 + Math.random() * 3000 });
     }
     for (let i = 0; i < 40; i++) {
@@ -3735,13 +3748,13 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       const v = 0.3 + Math.random() * 0.7;
       fx.add({ k: 'spark', x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, light: true, life: 900 + Math.random() * 900, through: true });
     }
+    // The snow blown off the deck: fine (Dec 15: bigger flakes read as white dots).
     for (let i = 0; i < 60; i++) {
       const d = i % 2 ? 1 : -1;
-      fx.add({ k: 'snow', x: cx + d * (10 + Math.random() * 30), y: DECK - 6 - Math.random() * 10, vx: d * (0.2 + Math.random() * 0.4), vy: -0.05 - Math.random() * 0.15, w: 1.5 + Math.random() * 2.5, light: true, life: 1600 + Math.random() * 800, through: true });
+      fx.add({ k: 'snow', x: cx + d * (10 + Math.random() * 30), y: DECK - 6 - Math.random() * 10, vx: d * (0.2 + Math.random() * 0.4), vy: -0.05 - Math.random() * 0.15, w: 0.6 + Math.random() * 0.9, light: true, life: 1600 + Math.random() * 800, through: true });
       fx.puff({ x: cx + d * (20 + i * 4), y: DECK - 8, vx: d * 0.12, vy: -0.01, r: 10, grow: 0.03, a: 0.32, rgb: '220,230,245', life: 1400 });
     }
-    for (let i = 0; i < 14; i++) fx.puff({ x: cx + (Math.random() - 0.5) * 30, y: cy - Math.random() * 30, vx: (Math.random() - 0.5) * 0.06, vy: -0.05 - Math.random() * 0.08, r: 20 + Math.random() * 20, grow: 0.06, a: 0.9, hot: 380 + Math.random() * 300, life: 1800 + Math.random() * 1200 });
-    for (let i = 0; i < 26; i++) fx.puff({ x: cx + (Math.random() - 0.5) * 40, y: cy - 10, vx: 0.012 + (Math.random() - 0.5) * 0.03, vy: -0.03 - Math.random() * 0.05, r: 16 + Math.random() * 16, grow: 0.025, a: 0.6, rgb: '58,54,52', life: 4500 + Math.random() * 2500 });
+    // Dec 15: the fireball and its smoke are roofblast.js's now (the glowing "hot" puffs read as suns, the grey ones greyed its heart).
   }
 
   // ---------- The camera ----------
@@ -3750,8 +3763,16 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
   const TWO = { x: X0 + 40, y: STOP_Y - 62, z: 2.2, hand: 0.5 };
   // The fight's camera: the pan off him onto the room, its keys, then riding with the last man out of the window, down to the snow, and
   // back up to him.
+  const keyCam = (ft) => {
+    let i = 0;
+    while (i < FIGHT_KEYS.length - 2 && FIGHT_KEYS[i + 1][0] <= ft) i++;
+    const [a, A] = FIGHT_KEYS[i];
+    const [b, B] = FIGHT_KEYS[i + 1];
+    return mixCam(A, B, ease(span(ft, a, b)));
+  };
   function fightCam(ft) {
-    if (ft < FT.WAIT) return mixCam(TWO, ROOMW, ease(ft / FT.WAIT));
+    // Dec 15: off him straight onto the two at the table, where the keys pick up.
+    if (ft < FADE) return mixCam(TWO, keyCam(FADE), ease(ft / FADE));
     if (ft >= FT.RELEASE && ft < FT.OPEN) {
       const start = FIGHT_KEYS.find((k) => k[0] === FT.RELEASE)[1];
       const ride = (p) => ({ x: p.x - 4, y: p.y - 6, z: 5.4, roll: -0.03, hand: 0.25 });
@@ -3761,13 +3782,7 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       if (tl < 400) return mixCam(ride(puckAt(FT.LAND)), close, ease(tl / 400));
       return mixCam(close, FIGHT_KEYS.find((k) => k[0] === FT.OPEN)[1], ease(span(tl, 900, FT.OPEN - FT.LAND)));
     }
-    if (ft < FT.FLING) {
-      let i = 0;
-      while (i < FIGHT_KEYS.length - 2 && FIGHT_KEYS[i + 1][0] <= ft) i++;
-      const [a, A] = FIGHT_KEYS[i];
-      const [b, B] = FIGHT_KEYS[i + 1];
-      return mixCam(A, B, ease(span(ft, a, b)));
-    }
+    if (ft < FT.FLING) return keyCam(ft);
     // The fling: the camera snaps along with him down the room, then slows with him at the glass.
     const h = flungHip(Math.min(ft, FT.GLASS)).p;
     const ride = { x: h[0] + 34, y: h[1] - 6, z: mix(2.6, 3.2, ease(span(ft, FT.FLING + FLING_FAST, FT.GLASS))), hand: 0.3 };
@@ -3820,18 +3835,40 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
   }
   // Which side of the glass he got clear on: 1 right, -1 left. The detonator shots mirror to it.
   const side = () => (me.x < HATCH_C[0] ? -1 : 1);
-  function boomShot(u) {
-    // N: the click, the wide, the boom, the low angle, the push in on the hole.
+  // N, on one spring (Dec 15): a snap in on his thumb; a whip low and wide as he turns, him and the glass both in it, held through the
+  // boom with a roll in it; then a slow pull out wide on the roof burning.
+  function boomShot(u, dt) {
     const s = side();
-    if (u < N.WIDE) return { x: me.x - 10 * s, y: me.y - 22, z: 6.4, hand: 0.3 };
-    if (u < N.LOW) return { x: (me.x + HATCH_C[0]) / 2, y: PAR - 110, z: 1.0, roll: u > N.BOOM ? 0.03 * s * Math.exp(-(u - N.BOOM) / 600) : 0, hand: 0.3 };
-    const LOW = { x: me.x - 36 * s, y: me.y - 34, z: 2.3, hand: 1.6 };
-    if (u < N.SIGN) return LOW;
-    // The sign: wide on it from the deck as it dies and tips away, then the push in on the hole.
-    const SG = { x: X0 + F.NEON.x + F.NEON.w / 2 - 60, y: G + F.ON - 125, z: 1.3, hand: 0.5 };
-    if (u < N.PUSH) return mixCam(LOW, SG, ease(span(u, N.SIGN, N.SIGN + 700)));
-    const p = ease(span(u, N.PUSH, N.END));
-    return mixCam(SG, { x: HATCH_C[0] + 20 * s, y: HATCH_C[1] - 30, z: 2.6, hand: 0.6 }, p);
+    let want;
+    let tau;
+    if (u < N.WHIP) {
+      want = { x: me.x - 10 * s, y: me.y - 22, z: 5.2, roll: 0 };
+      tau = 110;
+    } else if (u < N.PUSH) {
+      // The glass at one side of the frame, him at the other third standing his ground.
+      const ahead = me.x + s * 40;
+      const d = Math.abs(ahead - HATCH_C[0]);
+      const z = clamp(960 / (d * 1.55), 1.4, 2.3);
+      const e = u - N.BOOM;
+      want = { x: HATCH_C[0] + (ahead - HATCH_C[0]) * 0.56, y: DECK - 125 / z, z, roll: e > 0 ? -0.035 * s * Math.exp(-e / 900) : 0 };
+      tau = 240;
+    } else {
+      // A slow push as the shard comes: the fire on the left third, him on the right holding his guard (he stays in, Dec 15).
+      want = { x: HATCH_C[0] + s * 125, y: G + F.LANTERN.foot - 64, z: 2.4, roll: -0.02 * s };
+      tau = 900;
+    }
+    if (!bcam) bcam = { roll: 0, ...(cam ?? want) };
+    // Critically damped (smooth-damp): no overshoot, no instant moves.
+    const w = 2 / tau;
+    const x = w * dt;
+    const ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    for (const k of ['x', 'y', 'z', 'roll']) {
+      const ch = bcam[k] - want[k];
+      const tmp = (bvel[k] + w * ch) * dt;
+      bvel[k] = (bvel[k] - w * tmp) * ex;
+      bcam[k] = want[k] + (ch + tmp) * ex;
+    }
+    return { ...bcam, hand: 0.3 };
   }
   function playCam() {
     if (ph === 'plant' && plant) {
@@ -3984,45 +4021,40 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       me.vx *= Math.pow(0.8, dt / 16);
       me.x = clamp(me.x + (me.vx * dt) / 1000, BAR_L, BAR_R);
       if (inPh() > 260) now1('detcover', () => play('detclick'));
-      if (inPh() > 650 && pressed & KEY.SHOOT) {
+      if (inPh() > 650 && (pressed & KEY.SHOOT || (DEV_BOOM && inPh() > 900))) {
         firedAt = clock;
         enter('boom');
       }
     }
   }
-  function boomStep() {
+  function boomStep(dt) {
     const u = after();
     if (u >= N.CLICK + 120) now1('click', () => (play('detclick'), setSong('none')));
+    // The charges answer, faster and faster.
+    N.BEEPS.forEach((b, i) => u >= b && now1(`beep${i}`, () => play('beep')));
+    if (u >= N.BOOM - 40) now1('duck', () => play('cloth'));
     if (u >= N.BOOM && !fired.has('blasted')) {
       fired.add('blasted');
-      // Under the white of the flash: the roof baked again without its glass and its sign (the sign's pictures baked now too).
-      F.setSignDown(true);
-      for (let n = 5; n >= 0; n--) signPic(n);
-      K.unglass();
-      F.setGlassOut(true);
       kick = 26;
       play('roofboom');
+      play('blast');
       play('glass');
-      play('ring');
+      play('rumble');
+      deafen(1900);
       blast();
+      // The roof baked again without its glass, under the flash (the sign stays up: Adrian, Dec 15).
+      K.unglass();
+      F.setGlassOut(true);
     }
-    if (u >= N.BOOM + 900) now1('debris', () => play('crumble'));
-    // The sign: each letter out with a spit of sparks, the groan, the tip, the crash behind the roof.
-    const v = u - N.BOOM;
-    SIGN_T.DIE.forEach((d, i) => {
-      if (v >= d) now1(`die${i}`, () => {
-        play('breaker');
-        for (let j = 0; j < 8; j++) fx.add({ k: 'spark', x: letterX(i) + (Math.random() - 0.5) * 30, y: G + F.SIGN.base - 30 - (Math.random() < 0.5 ? 0 : F.SIGN.row) - Math.random() * 40, vx: (Math.random() - 0.5) * 0.2, vy: -0.05 + Math.random() * 0.1, light: true, life: 400 + Math.random() * 500, through: true });
-      });
-    });
-    if (v >= SIGN_T.BUCKLE) now1('buckle', () => ((kick = Math.max(kick, 3)), play('cranegroan')));
-    if (v >= SIGN_T.TIP) now1('tip', () => play('creak'));
-    if (v >= SIGN_T.DOWN) now1('down', () => {
-      kick = 12;
-      play('crash');
-      play('thud');
-      for (let i = 0; i < 18; i++) fx.puff({ x: X0 + F.NEON.x + (i / 17) * F.NEON.w, y: G + F.ON - 8, vx: (Math.random() - 0.5) * 0.04, vy: -0.03 - Math.random() * 0.05, r: 14 + Math.random() * 12, grow: 0.03, a: 0.45, rgb: i % 2 ? '220,230,245' : '90,86,82', life: 2200 + Math.random() * 1200 });
-    });
+    const e = u - N.BOOM;
+    if (e >= 900) now1('debris', () => play('crumble'));
+    // The ears coming back: the fire, a dog below, the glass still falling.
+    for (let k = 0; k < 6; k++) if (e >= 1500 + k * 420) now1(`fire${k}`, () => play('crackle'));
+    if (e >= 2300) now1('bark', () => playAt('bark', -side() * 0.4, 0.35));
+    if (e >= 2600) now1('tinkle', () => playAt('glass', -side() * 0.3, 0.3));
+    // The shard coming: the air off it, then its glint.
+    if (u >= N.FLARE - 900) now1('shard', () => play('whoosh'));
+    if (u >= N.FLARE - 380) now1('glint', () => play('glint'));
   }
 
   // ---------- Drawing ----------
@@ -4054,43 +4086,8 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       g.closePath();
     }, 0.9);
   }
-  // The GRAND HOTEL sign once the blast has it (Nov 27, later, Adrian): drawn live from the wall's own art (factory.js paintSign), its letters out
-  // one by one with a flicker, the lattice buckling, then it tips back off the far side of the roof (shorter as it goes away from you) and
-  // drops behind the deck. Each lit state baked once, under the flash.
-  const signPics = [];
-  const SIGN_BOX = [F.NEON.x - 70, F.ON - 250, F.NEON.w + 140, 252];
-  function signPic(n) {
-    if (signPics[n]) return signPics[n];
-    const k = Math.min(K.px, 2);
-    const c = canvas(SIGN_BOX[2] * k, SIGN_BOX[3] * k);
-    const h = c.getContext('2d');
-    h.scale(k, k);
-    h.translate(-SIGN_BOX[0], -SIGN_BOX[1]);
-    F.paintSign(h, [0, 1, 2, 3, 4].map((i) => (i >= 5 - n ? 1 : 0)));
-    return (signPics[n] = c);
-  }
-  const letterX = (i) => X0 + F.NEON.x + F.NEON.w - (F.NEON.w / 5) * (i + 0.5);
-  function drawSign(g, u) {
-    let n = 5;
-    for (const d of SIGN_T.DIE) if (u >= d) n--;
-    const next = SIGN_T.DIE[5 - n];
-    if (next != null && u > next - 140 && Math.floor(u / 45) % 2 === 0) n = Math.max(0, n - 1);
-    const tip = easeIn(span(u, SIGN_T.TIP, SIGN_T.DOWN));
-    if (tip >= 1) return;
-    const buckle = u > SIGN_T.BUCKLE ? Math.sin((u - SIGN_T.BUCKLE) / 45) * 1.2 * (1 - tip) * span(u, SIGN_T.BUCKLE, SIGN_T.BUCKLE + 200) : 0;
-    const deck = G + F.ON - 4;
-    g.save();
-    g.beginPath();
-    g.rect(X0 + SIGN_BOX[0] - 20, deck - 400, SIGN_BOX[2] + 40, 400);
-    g.clip();
-    g.translate(X0 + buckle, deck + tip * tip * 16);
-    g.scale(1, Math.max(0.02, Math.cos((tip * Math.PI) / 2)));
-    g.drawImage(signPic(n), SIGN_BOX[0], SIGN_BOX[1] - (F.ON - 4), SIGN_BOX[2], SIGN_BOX[3]);
-    g.restore();
-  }
   function drawOutside(g, c, tt) {
-    drawPlace(g, K, c, clock, { hole: boomed() ? Math.max(1, after() - N.BOOM) : 0, signOut: boomed() });
-    if (boomed()) drawSign(g, after() - N.BOOM);
+    drawPlace(g, K, c, clock, { hole: boomed() ? Math.max(1, after() - N.BOOM) : 0 });
     // The fight: the room as a cutaway over the wall (faded through a buffer so the people don't go see-through).
     const ft = ph === 'film' && tt >= T.PAUSE && tt < T.GO2 ? tt - T.FIGHT : null;
     if (ft !== null) {
@@ -4118,9 +4115,22 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
     drawCharges(g);
     drawMarker(g);
     if (me.dash > 0) for (let i = 0; i < 3; i++) line(g, 'rgba(240,236,226,.45)', 1.2, [[me.x - me.f * (16 + i * 8), me.y - 12 - i * 11], [me.x - me.f * (56 + i * 12), me.y - 12 - i * 11]]);
-    const r = ph === 'film' ? drawFilmHero(g, tt) : drawMe(g);
+    // The blast throws his shadow long across the deck.
+    const be = boomed() ? bclock : -1;
+    if (be >= 0) drawThrownShadow(g, me.x, me.y, HATCH_C[0], blastLit(be));
+    // The shock ring runs along the deck under his boots, never over him (over him it read as him going see-through).
+    if (be >= 0) drawShock(g, HATCH_C[0], G + F.LANTERN.foot + 2, DECK - F.DECK_D, DECK + 1, be);
+    // Through the blast he's drawn last, over its light (under it his black ink went brown-grey): a dark figure on one knee against the fire.
+    const late = be >= 0 && ph !== 'film';
+    const r = ph === 'film' ? drawFilmHero(g, tt) : late ? null : drawMe(g);
     // The road's night light over the world and him (snow.js), so the film opens where the road left off.
     Snow.drawSnowLight(g, DROP_ROAD, K.seen(c));
+    // The blast (roofblast.js), over the night: it gives light, so nothing darkens it. Behind him in depth, clear of him in x.
+    if (be >= 0) {
+      const mouth = G + F.LANTERN.foot + 2;
+      drawHoleFire(g, HATCH_C[0], mouth, be, clock);
+      drawFireball(g, HATCH_C[0], mouth, be, clock);
+    }
     // The lamp over the back door, shot out: its bulb dark, the corner gone dark round it (for the rest of the film).
     const sn = ph === 'film' ? tt - T.SNUFF : 1e6;
     if (sn >= 0) {
@@ -4191,12 +4201,14 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
         }
       }
     }
-    // The blast's light washing the roof.
-    if (boomed()) {
-      const e = after() - N.BOOM;
-      const k = Math.exp(-e / 700);
-      addGlow(g, '255,170,90', HATCH_C[0], HATCH_C[1] - 30, 260, 0.7 * k, 160);
-      addGlow(g, '255,230,190', HATCH_C[0], HATCH_C[1], 80, Math.max(0, 1 - e / 250));
+    // What the blast throws, and its light over everything (his side toward it lit warm).
+    if (be >= 0) {
+      const mouth = G + F.LANTERN.foot + 2;
+      drawDebris(g, HATCH_C[0], mouth - 6, DECK - F.DECK_D, DECK, be, clock);
+      drawEmbers(g, HATCH_C[0], mouth, be, clock);
+      drawBlastLight(g, HATCH_C[0], mouth, be, clock);
+      if (late) drawMe(g);
+      light(g, '255,170,90', me.x - side() * 14, me.y - 24, 14, 0.2 * Math.min(1, blastLit(be)), 32);
     }
     fx.draw(g);
     snowfall(g, K, clock, 1);
@@ -4236,6 +4248,15 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
           t = T.PLAY;
           enter('walk');
           setSong('junoclimb');
+          if (DEV_BOOM) {
+            // Ready on the right of the glass, the charges set (fires by itself in 'ready').
+            plant = { x: KNEEL_R, f: -1, at: -1e9, chg: [] };
+            placed = 3;
+            me.x = HATCH_C[0] + FAR;
+            me.f = -1;
+            enter('ready');
+            setSong('junohold');
+          }
         }
         return 'play';
       }
@@ -4307,11 +4328,13 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
           enter('walk');
         }
       } else if (ph === 'boom') {
-        boomStep();
-        if (after() >= N.END) {
+        // Ends only once a frame wholly under the glint's white has been drawn, so the hand-off holds it and the dinner opens out of it.
+        if (fired.has('covered')) {
           finish(true);
           return 'play';
         }
+        boomStep(dt);
+        if (fired.has('blasted')) bclock += dt * warp();
       } else playStep(dt, keys, pressed);
       const fft = ph === 'film' ? t - T.FIGHT : -1;
       // Slow motion: William's throw and the puck's flight, easing back as the shield finishes; the man through the glass.
@@ -4329,7 +4352,7 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       // The camera: the film's shots; on the roof, eased after what it wants.
       let c0;
       if (ph === 'film') c0 = shotAt(t);
-      else if (ph === 'boom') c0 = boomShot(after());
+      else if (ph === 'boom') c0 = boomShot(after(), dt);
       else {
         if (!cam) cam = shotAt(T.PLAY);
         cam = mixCam(cam, playCam(), 1 - Math.exp(-dt / 320));
@@ -4348,7 +4371,8 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
       g.fillRect(0, 0, g.canvas.width, g.canvas.height);
       drawOutside(g, c, t);
       const e = boomed() ? after() - N.BOOM : -1;
-      const flash = e < 0 ? 0 : e < 90 ? 1 : Math.max(0, 1 - (e - 90) / 500) * 0.85;
+      // A short white: the hit-stop shows the fireball frozen through its tail.
+      const flash = e < 0 ? 0 : e < 50 ? 1 : Math.max(0, 1 - (e - 50) / 380) * 0.9;
       // Up from black at the start.
       const black = ph === 'film' && t < 500 && !enterAt ? 1 - t / 500 : 0;
       // Speed lines on a whip pan (the camera crossing more than a frame's width a second).
@@ -4366,6 +4390,19 @@ export function createClimb(name, onDone, from = 0, freeze = false, enterAt = nu
         }
       }
       lastCam = c0;
+      // One shard of the lantern's glass out of the burst, at the lens; its glint fills the frame (roofblast.js).
+      const su = ph === 'boom' ? span(after(), N.BOOM + 40, N.FLARE - 150) : 0;
+      if (su > 0) {
+        K.world(g);
+        const sc = K.B.s;
+        const from = [view.l + view.w / 2 + (HATCH_C[0] - c.x) * c.z * sc, view.t + view.h / 2 + (G + F.LANTERN.foot - 30 - c.y) * c.z * sc];
+        const to = [view.l + view.w * GLINT_AT[0], view.t + view.h * GLINT_AT[1]];
+        const corner = drawShard(g, view, su, from, to, clock);
+        const k = ease(span(after(), N.FLARE - 700, N.FLARE));
+        const at = corner ? lerpP(corner, to, ease(span(su, 0.7, 1))) : to;
+        drawGlint(g, view, at, k, ease(span(after(), N.FLARE - 260, N.FLARE)), clock);
+        if (after() >= N.FLARE) now1('covered', () => {});
+      }
       const inMs = enterAt ? 1100 : 600;
       K.post(g, view, t, { flash: Math.max(flash, pop), black, bars: ph === 'film' && t < inMs ? ease(clamp01(t / inMs)) : bars, grain: !playing(), vig: playing() ? 0.6 : ph === 'film' && t < inMs ? mix(0.6, 1, t / inMs) : 1 });
       // His men's words in the fight.
