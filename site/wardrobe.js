@@ -41,6 +41,8 @@ export const headBox = (B) => {
   const m = on('mask');
   if (c === 'berserker') return [-32, -32, 62, 52];
   if (m === 'plague' || c === 'plague') return [-26, -30, 62, 50];
+  // The Grin Veil's point reaches 17 below the head's middle, a unit off the plain box's foot (18): room so it's never cut flat.
+  if (m === 'raider' || c === 'raider') return [-26, -28, 52, 50];
   // The kasa's brim runs past the plain head box on both sides (about -27 to 28), the croc jaw's snout past its front (25) and both
   // cords below its foot (19); a box that small cut them flat while he ran. The Don's and Outlaw's brims sit close to it too.
   if (c === 'ronin' || c === 'stalker' || c === 'don' || c === 'outlaw') return [-30, -28, 62, 50];
@@ -178,6 +180,18 @@ function ribbonPts(L, w0, w1) {
 function clothCols(tops, lens, a, n, ph, amp) {
   return tops.map((t, j) => chainPts(t, a(j), n, lens[j] / n, ph + j * 0.55, amp));
 }
+// A hem that stops at his boots: a column that would fall past lim (y in the frame it's drawn in, the ground at 0, down positive) is drawn
+// up about its root, shorter, so a long coat hangs to the ankle and never lies along the floor or through it. Swung back, nothing changes.
+function toAnkle(cols, lim) {
+  return cols.map((c) => {
+    const [x0, y0] = c[0];
+    let lo = y0;
+    for (const p of c) lo = Math.max(lo, p[1]);
+    if (lo <= lim) return c;
+    const k = Math.max(0.25, (lim - y0) / (lo - y0));
+    return c.map(([x, y]) => [x0 + (x - x0) * k, y0 + (y - y0) * k]);
+  });
+}
 function clothPath(g, cols) {
   g.moveTo(cols[0][0][0], cols[0][0][1]);
   for (const c of cols) g.lineTo(c[0][0], c[0][1]);
@@ -303,7 +317,8 @@ export function tailStyle() {
   if (m === 'ronin') return { fill: '#8e1b1f', edge: '#c33a32', w: 1.3, n: 6, end: 'tassel' };
   if (m === 'outlaw') return { fill: '#5e1a17', edge: 'rgba(232,220,196,.55)', w: 2.8, n: 4, end: 'point' };
   if (m === 'stalker') return { fill: '#1f2418', edge: 'rgba(120,130,80,.5)', w: 2.2, n: 5, end: 'rag' };
-  if (m === 'plague') return { fill: '#3a2a1e', edge: 'rgba(207,164,72,.55)', w: 1.2, n: 3, end: 'point' };
+  // The Physician's Hat has no knot: the hood is closed behind (Dec 15, wg003: the strip behind his head read as hair).
+  if (m === 'plague') return { none: true };
   if (m === 'berserker') return { fill: '#3c2a1e', edge: 'rgba(183,187,194,.5)', w: 1.1, n: 4, end: 'point' };
   if (m === 'raider') return { fill: '#1d2430', edge: 'rgba(120,140,170,.45)', w: 1.6, n: 3, end: 'rag', len: 0.5 };
   return null;
@@ -1962,36 +1977,32 @@ const CENSER = { bag: '#3b2a1f', bagD: '#2a1e16', clasp: '#cfa448', brass: '#c79
 // The Physician's Hat: a waxed hood round the whole head and neck, the face cut out, and over it a tall black hat with a wide flat brim,
 // a leather band and a brass buckle. Tall where the others are low: the silhouette is the hat and the beak.
 function physicianHat(g, rx, ry, s) {
+  // The hood: fitted close round the back of the head and down to the collar, one smooth shape, nothing loose behind (Dec 15, wg003: the
+  // old one's bulge and the strip behind it read as hair).
   const hood = () => {
-    g.moveTo(rx * 1.02, -ry * 0.16);
-    g.quadraticCurveTo(rx * 0.2, -ry * 0.02, -rx * 0.36, ry * 0.0);
-    g.quadraticCurveTo(-rx * 0.66, ry * 0.42, -rx * 0.52, ry * 0.98);
-    g.quadraticCurveTo(-rx * 0.42, ry * 1.22, -rx * 0.12, ry * 1.32);
-    g.lineTo(-rx * 0.56, ry * 1.46);
-    g.quadraticCurveTo(-rx * 1.34, ry * 1.24, -rx * 1.26, ry * 0.3);
-    g.quadraticCurveTo(-rx * 1.2, -ry * 0.92, -rx * 0.1, -ry * 1.12);
-    g.quadraticCurveTo(rx * 0.92, -ry * 1.02, rx * 1.02, -ry * 0.16);
+    g.moveTo(rx * 1.0, -ry * 0.12);
+    g.quadraticCurveTo(rx * 0.2, -ry * 0.02, -rx * 0.34, ry * 0.04);
+    g.quadraticCurveTo(-rx * 0.6, ry * 0.4, -rx * 0.46, ry * 0.92);
+    g.quadraticCurveTo(-rx * 0.3, ry * 1.12, rx * 0.06, ry * 1.18);
+    g.lineTo(-rx * 0.2, ry * 1.34);
+    g.quadraticCurveTo(-rx * 0.96, ry * 1.3, -rx * 1.08, ry * 0.56);
+    g.quadraticCurveTo(-rx * 1.14, -ry * 0.84, -rx * 0.1, -ry * 1.06);
+    g.quadraticCurveTo(rx * 0.9, -ry * 0.98, rx * 1.0, -ry * 0.12);
     g.closePath();
   };
   inked(g, WAX.hood, hood, 1.6);
   clipTo(g, hood, () => {
-    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(-rx * 1.1, ry * 0.5, rx * 0.4, ry * 1.0, 0.1, 0, TAU));
-    // Folds where it gathers under the jaw and the waxed shine on the crown of the head.
-    strokeP(g, WAX.fold, 0.9 * s, () => {
-      g.moveTo(-rx * 0.9, ry * 0.4);
-      g.quadraticCurveTo(-rx * 0.84, ry * 1.0, -rx * 0.5, ry * 1.3);
-      g.moveTo(-rx * 1.1, ry * 0.7);
-      g.quadraticCurveTo(-rx * 1.0, ry * 1.1, -rx * 0.8, ry * 1.38);
-    });
+    // The back of the hood turned from the light, and one waxed shine round its curve.
+    fillP(g, 'rgba(0,0,0,.34)', () => g.ellipse(-rx * 0.98, ry * 0.4, rx * 0.3, ry * 0.9, 0.1, 0, TAU));
     strokeP(g, WAX.sheen, 0.8 * s, () => {
-      g.moveTo(-rx * 1.12, ry * 0.2);
-      g.quadraticCurveTo(-rx * 1.1, ry * 0.9, -rx * 0.74, ry * 1.32);
+      g.moveTo(-rx * 0.86, ry * 0.0);
+      g.quadraticCurveTo(-rx * 0.9, ry * 0.7, -rx * 0.56, ry * 1.12);
     });
   });
   // The edge round the face, stitched.
   strokeP(g, 'rgba(220,200,170,.3)', 0.45 * s, () => {
-    g.moveTo(-rx * 0.42, ry * 0.08);
-    g.quadraticCurveTo(-rx * 0.6, ry * 0.42, -rx * 0.48, ry * 0.94);
+    g.moveTo(-rx * 0.4, ry * 0.1);
+    g.quadraticCurveTo(-rx * 0.56, ry * 0.42, -rx * 0.44, ry * 0.9);
   });
   g.save();
   g.translate(rx * 0.05, -ry * 0.04);
@@ -2058,67 +2069,69 @@ function physicianHat(g, rx, ry, s) {
 }
 // The Bone Beak: a waxed leather face piece to just under the eyes, and out of it a long curved beak of bone-white leather, stitched down
 // its ridge, two breathing holes, a brass ring at the root. Herbs inside, the line says.
+// Dec 15 (wg003: the beak sat wrong): its root now sits on the nose, under and between the eyes, so both eyes show over it; it reaches
+// out and down past the face, shorter, the curve of a bird's bill.
 function boneBeak(g, rx, ry, s) {
-  // The face piece, under the beak.
+  // The face piece, from under the eyes to the chin.
   clipTo(g, () => headPath(g, rx, ry), () => {
     fillP(g, BEAK.face, () => {
-      g.moveTo(-rx * 1.2, ry * 0.5);
-      g.quadraticCurveTo(0, ry * 0.7, rx * 1.2, ry * 0.5);
+      g.moveTo(-rx * 1.2, ry * 0.6);
+      g.quadraticCurveTo(0, ry * 0.8, rx * 1.2, ry * 0.66);
       g.lineTo(rx * 1.2, ry * 1.2);
       g.lineTo(-rx * 1.2, ry * 1.2);
       g.closePath();
     });
-    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(-rx * 0.8, ry * 0.95, rx * 0.5, ry * 0.4, 0, 0, TAU));
+    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(-rx * 0.8, ry * 0.98, rx * 0.5, ry * 0.36, 0, 0, TAU));
   });
   strokeP(g, INK, 1.1 * s, () => {
-    g.moveTo(-rx * 1.05, ry * 0.52);
-    g.quadraticCurveTo(0, ry * 0.7, rx * 1.05, ry * 0.52);
+    g.moveTo(-rx * 1.0, ry * 0.62);
+    g.quadraticCurveTo(0, ry * 0.8, rx * 1.0, ry * 0.68);
   });
   const beak = () => {
-    g.moveTo(rx * 0.36, ry * 0.5);
-    g.quadraticCurveTo(rx * 1.5, ry * 0.32, rx * 2.3, ry * 1.18);
-    g.quadraticCurveTo(rx * 2.42, ry * 1.42, rx * 2.3, ry * 1.48);
-    g.quadraticCurveTo(rx * 2.2, ry * 1.3, rx * 1.9, ry * 1.2);
-    g.quadraticCurveTo(rx * 1.2, ry * 1.04, rx * 0.46, ry * 1.08);
-    g.quadraticCurveTo(rx * 0.22, ry * 0.8, rx * 0.36, ry * 0.5);
+    g.moveTo(rx * 0.12, ry * 0.7);
+    g.quadraticCurveTo(rx * 1.1, ry * 0.6, rx * 1.7, ry * 0.98);
+    g.quadraticCurveTo(rx * 1.96, ry * 1.18, rx * 1.92, ry * 1.4);
+    g.quadraticCurveTo(rx * 1.78, ry * 1.26, rx * 1.5, ry * 1.2);
+    g.quadraticCurveTo(rx * 0.9, ry * 1.12, rx * 0.26, ry * 1.06);
+    g.quadraticCurveTo(rx * 0.02, ry * 0.88, rx * 0.12, ry * 0.7);
     g.closePath();
   };
   inked(g, BEAK.bone, beak, 1.6);
   clipTo(g, beak, () => {
     // Rounded: dark underneath, a shine along the ridge.
     fillP(g, BEAK.boneS, () => {
-      g.moveTo(rx * 0.3, ry * 0.92);
-      g.quadraticCurveTo(rx * 1.4, ry * 0.86, rx * 2.2, ry * 1.2);
-      g.lineTo(rx * 2.2, ry * 1.4);
-      g.lineTo(rx * 0.3, ry * 1.4);
+      g.moveTo(rx * 0.1, ry * 0.94);
+      g.quadraticCurveTo(rx * 1.0, ry * 0.92, rx * 1.86, ry * 1.18);
+      g.lineTo(rx * 1.9, ry * 1.5);
+      g.lineTo(rx * 0.1, ry * 1.5);
       g.closePath();
     });
     strokeP(g, 'rgba(255,250,235,.55)', 0.8 * s, () => {
-      g.moveTo(rx * 0.6, ry * 0.52);
-      g.quadraticCurveTo(rx * 1.5, ry * 0.42, rx * 2.12, ry * 1.0);
+      g.moveTo(rx * 0.4, ry * 0.72);
+      g.quadraticCurveTo(rx * 1.1, ry * 0.66, rx * 1.66, ry * 1.04);
     });
     // The stitched seam down the middle.
     g.setLineDash([0.9 * s, 0.8 * s]);
     strokeP(g, BEAK.seam, 0.45 * s, () => {
-      g.moveTo(rx * 0.5, ry * 0.76);
-      g.quadraticCurveTo(rx * 1.5, ry * 0.66, rx * 2.26, ry * 1.26);
+      g.moveTo(rx * 0.32, ry * 0.86);
+      g.quadraticCurveTo(rx * 1.1, ry * 0.8, rx * 1.84, ry * 1.26);
     });
     g.setLineDash([]);
   });
   // The breathing holes near the root.
-  for (const [x, y] of [[0.72, 0.64], [0.9, 0.66]]) fillP(g, BEAK.vent, () => g.ellipse(rx * x, ry * y, 0.55 * s, 0.4 * s, 0.2, 0, TAU));
-  // The brass ring round the root, and the strap up behind it.
+  for (const [x, y] of [[0.5, 0.8], [0.66, 0.8]]) fillP(g, BEAK.vent, () => g.ellipse(rx * x, ry * y, 0.5 * s, 0.36 * s, 0.2, 0, TAU));
+  // The brass ring round the root.
   inked(g, WAX.brass, () => {
-    g.moveTo(rx * 0.3, ry * 0.46);
-    g.quadraticCurveTo(rx * 0.56, ry * 0.42, rx * 0.62, ry * 0.5);
-    g.quadraticCurveTo(rx * 0.5, ry * 0.8, rx * 0.66, ry * 1.06);
-    g.quadraticCurveTo(rx * 0.5, ry * 1.12, rx * 0.36, ry * 1.1);
-    g.quadraticCurveTo(rx * 0.2, ry * 0.8, rx * 0.3, ry * 0.46);
+    g.moveTo(rx * 0.08, ry * 0.68);
+    g.quadraticCurveTo(rx * 0.3, ry * 0.64, rx * 0.36, ry * 0.7);
+    g.quadraticCurveTo(rx * 0.26, ry * 0.9, rx * 0.38, ry * 1.06);
+    g.quadraticCurveTo(rx * 0.24, ry * 1.1, rx * 0.14, ry * 1.08);
+    g.quadraticCurveTo(-rx * 0.02, ry * 0.88, rx * 0.08, ry * 0.68);
     g.closePath();
   }, 0.8);
   strokeP(g, 'rgba(255,240,200,.6)', 0.4 * s, () => {
-    g.moveTo(rx * 0.52, ry * 0.5);
-    g.quadraticCurveTo(rx * 0.42, ry * 0.8, rx * 0.54, ry * 1.02);
+    g.moveTo(rx * 0.26, ry * 0.72);
+    g.quadraticCurveTo(rx * 0.18, ry * 0.88, rx * 0.28, ry * 1.02);
   });
 }
 // The Waxed Gown: black and oiled so nothing sticks, closed to the throat with a row of brass buttons, a short skirt over the thighs here
@@ -2128,11 +2141,11 @@ function gownUnder(g, P) {
   const skirt = () => {
     g.moveTo(-B - 1.4, -3);
     g.lineTo(B + 1, -3);
-    g.lineTo(B + 3.4, 10.4);
-    g.quadraticCurveTo(B * 0.6, 11.2, B * 0.3, 10.6);
+    g.lineTo(B + 2.2, 10);
+    g.quadraticCurveTo(B * 0.6, 10.8, B * 0.3, 10.2);
     g.lineTo(B * 0.12, 4.6);
-    g.lineTo(-B * 0.1, 10.8);
-    g.quadraticCurveTo(-B - 1, 11.4, -B - 3.4, 10.4);
+    g.lineTo(-B * 0.1, 10.4);
+    g.quadraticCurveTo(-B - 0.6, 11, -B - 2.4, 10);
     g.closePath();
   };
   inked(g, WAX.coat, skirt, 1.3);
@@ -2149,8 +2162,8 @@ function gownUnder(g, P) {
     });
     // The hem catching the light.
     strokeP(g, 'rgba(214,222,240,.4)', 0.8, () => {
-      g.moveTo(B * 0.32, 10.6);
-      g.quadraticCurveTo(B * 0.6, 11.1, B + 3.2, 10.3);
+      g.moveTo(B * 0.32, 10.2);
+      g.quadraticCurveTo(B * 0.6, 10.7, B + 2, 9.9);
     });
     fillP(g, 'rgba(0,0,0,.3)', () => g.rect(-B - 4, -3, 4, 13));
   });
@@ -2251,16 +2264,18 @@ function physGlove(g, Ar, near) {
     });
   });
 }
-// The tails: one long panel from the hips to the ankles behind, split up the back, the oiled black lit down its edge.
+// The tails: one panel from the hips to the boot tops behind, split up the back, the oiled black lit down its edge. Cut to his size (Dec 15,
+// wg003: the coat was too big and lay along the floor): narrower, a little flare, and the hem never past the ankle (toAnkle).
 function gownLive(g, P, r) {
   const B = O.bot;
-  const top = [hipPt(P, r, -B - 3.8, 1.6), hipPt(P, r, -B * 1.1, 2.4), hipPt(P, r, -B * 0.2, 2.8), hipPt(P, r, B * 0.6, 2.8), hipPt(P, r, B + 1.6, 2.6)];
+  const top = [hipPt(P, r, -B - 2.2, 1.8), hipPt(P, r, -B * 0.7, 2.4), hipPt(P, r, B * 0.1, 2.6), hipPt(P, r, B * 0.8, 2.6)];
   hungMany(g, 'gown', top, 260, (h, ks, a, st, u) => {
-    const lens = [17.4, 17.8, 17.2, 16.4, 15.4].map((v) => v * u);
-    const amp = 0.06 + 0.18 * st.sp;
-    const flare = 0.26 + 0.3 * st.sp;
-    const back = clothCols(ks.slice(0, 3), lens.slice(0, 3), (j) => a + (1 - j * 0.45) * flare, 6, st.ph, amp);
-    const front = clothCols(ks.slice(2), lens.slice(2), (j) => a + (0.35 - j * 0.15) * flare, 6, st.ph + 0.6, amp * 0.8);
+    const lens = [12.2, 12.4, 11.8, 11].map((v) => v * u);
+    const amp = 0.05 + 0.16 * st.sp;
+    const flare = 0.14 + 0.5 * st.sp;
+    const lim = -(O.ankleH + 1.4) * u;
+    const back = toAnkle(clothCols(ks.slice(0, 3), lens.slice(0, 3), (j) => a + (1 - j * 0.45) * flare, 6, st.ph, amp), lim);
+    const front = toAnkle(clothCols(ks.slice(2), lens.slice(2), (j) => a + (0.3 - j * 0.2) * flare, 6, st.ph + 0.6, amp * 0.8), lim);
     drawCloth(h, front, WAX.far, { u });
     drawCloth(h, back, WAX.coat, { u, rim: 'rgba(214,222,240,.55)', ridge: 'rgba(205,214,232,.22)' });
   }, 56, 6.5);
@@ -2968,48 +2983,67 @@ function sunWrap(g, rx, ry, s) {
   });
 }
 // The Grin Veil: blue-black cloth from just under the eyes to a point on his chest, a grin of long bone-white teeth painted across it.
+// Dec 15 (wg003: the mask was badly drawn and set, the teeth came out past it): a cloth veil fitted to the face like a scarf, from under
+// the eyes to the chin and tucked into the collar, a short point under the chin. On it a painted grin: a dark mouth slit, the teeth inside
+// it and clipped to it, so nothing leaves the cloth.
 function grinVeil(g, rx, ry, s) {
+  const edge = () => {
+    g.moveTo(-rx * 1.0, ry * 0.5);
+    g.quadraticCurveTo(rx * 0.1, ry * 0.82, rx * 1.02, ry * 0.66);
+  };
   const veil = () => {
-    g.moveTo(-rx * 0.6, ry * 0.52);
-    g.quadraticCurveTo(rx * 0.4, ry * 0.66, rx * 1.12, ry * 0.5);
-    g.quadraticCurveTo(rx * 1.2, ry * 0.94, rx * 1.0, ry * 1.26);
-    g.lineTo(rx * 0.5, ry * 1.86);
-    g.lineTo(rx * 0.1, ry * 1.3);
-    g.quadraticCurveTo(-rx * 0.4, ry * 1.32, -rx * 0.56, ry * 1.12);
+    edge();
+    g.quadraticCurveTo(rx * 1.04, ry * 0.94, rx * 0.84, ry * 1.12);
+    g.quadraticCurveTo(rx * 0.62, ry * 1.28, rx * 0.4, ry * 1.4);
+    g.quadraticCurveTo(rx * 0.2, ry * 1.18, -rx * 0.1, ry * 1.06);
+    g.quadraticCurveTo(-rx * 0.8, ry * 1.0, -rx * 1.0, ry * 0.5);
     g.closePath();
   };
-  inked(g, GRIN.cloth, veil, 1.5);
+  inked(g, GRIN.cloth, veil, 1.4);
   clipTo(g, veil, () => {
-    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(-rx * 0.4, ry * 1.0, rx * 0.4, ry * 0.6, 0, 0, TAU));
-    strokeP(g, GRIN.fold, 0.9 * s, () => {
-      g.moveTo(rx * 0.1, ry * 0.7);
-      g.quadraticCurveTo(rx * 0.3, ry * 1.2, rx * 0.5, ry * 1.8);
-      g.moveTo(-rx * 0.2, ry * 0.8);
-      g.quadraticCurveTo(0, ry * 1.1, rx * 0.12, ry * 1.3);
+    fillP(g, 'rgba(0,0,0,.42)', () => g.ellipse(-rx * 0.7, ry * 0.9, rx * 0.5, ry * 0.4, 0, 0, TAU));
+    strokeP(g, GRIN.fold, 0.8 * s, () => {
+      g.moveTo(rx * 0.24, ry * 1.02);
+      g.quadraticCurveTo(rx * 0.32, ry * 1.2, rx * 0.4, ry * 1.36);
     });
     strokeP(g, GRIN.clothL, 0.7 * s, () => {
-      g.moveTo(rx * 0.7, ry * 0.62);
-      g.quadraticCurveTo(rx * 0.9, ry * 1.0, rx * 0.7, ry * 1.5);
+      g.moveTo(rx * 0.86, ry * 0.74);
+      g.quadraticCurveTo(rx * 0.94, ry * 0.92, rx * 0.78, ry * 1.08);
     });
-    // The painted grin: a long curved mouth of narrow teeth, top and bottom, worn at the edges.
-    const T = 7;
+  });
+  // The hem along the top, a lighter line under the eyes.
+  strokeP(g, GRIN.clothL, 0.6 * s, () => {
+    g.moveTo(-rx * 0.5, ry * 0.68);
+    g.quadraticCurveTo(rx * 0.1, ry * 0.84, rx * 0.96, ry * 0.7);
+  });
+  // The painted mouth: a slit wider at the near corner, inside the veil with a margin all round.
+  const mouth = () => {
+    g.moveTo(rx * 0.0, ry * 0.88);
+    g.quadraticCurveTo(rx * 0.44, ry * 0.92, rx * 0.88, ry * 0.8);
+    g.quadraticCurveTo(rx * 0.86, ry * 0.98, rx * 0.74, ry * 1.06);
+    g.quadraticCurveTo(rx * 0.36, ry * 1.12, rx * 0.04, ry * 1.0);
+    g.closePath();
+  };
+  fillP(g, '#0d1016', mouth);
+  clipTo(g, mouth, () => {
+    // Narrow teeth top and bottom, meeting in the middle, every third one aged.
+    const T = 8;
     for (let i = 0; i < T; i++) {
       const k = i / (T - 1);
-      const x = lerp(rx * 0.06, rx * 1.12, k);
-      const y = ry * (0.98 - Math.sin(k * PI) * 0.1 + k * 0.06);
-      const h = ry * (0.16 + Math.sin(k * PI) * 0.06);
-      for (const d of [-1, 1]) fillP(g, i % 3 === 2 ? GRIN.boneD : GRIN.bone, () => {
-        g.moveTo(x - rx * 0.065, y);
-        g.lineTo(x + rx * 0.065, y);
-        g.lineTo(x, y + d * h);
+      const x = lerp(rx * 0.08, rx * 0.8, k);
+      const top = ry * (0.88 - k * 0.04 - Math.sin(k * PI) * 0.02);
+      const bot = ry * (1.0 + Math.sin(k * PI) * 0.06 - k * 0.04);
+      const half = (bot - top) * 0.55;
+      const w = rx * 0.045;
+      for (const [y, d] of [[top - ry * 0.02, 1], [bot + ry * 0.02, -1]]) fillP(g, i % 3 === 2 ? GRIN.boneD : GRIN.bone, () => {
+        g.moveTo(x - w, y);
+        g.lineTo(x + w, y);
+        g.lineTo(x, y + d * half);
         g.closePath();
       });
     }
-    strokeP(g, 'rgba(0,0,0,.7)', 0.7 * s, () => {
-      g.moveTo(rx * 0.02, ry * 0.98);
-      g.quadraticCurveTo(rx * 0.6, ry * 0.86, rx * 1.16, ry * 1.04);
-    });
   });
+  strokeP(g, 'rgba(230,220,196,.5)', 0.45 * s, mouth);
 }
 // The Sand Robe: a long bleached robe, a rust sash wound at the waist, a brass bandolier across the chest, robe skirts over the thighs.
 function robeUnder(g, P) {
@@ -3133,10 +3167,12 @@ function cloakLive(g, P, r) {
   const T = O.torso;
   const top = [hipPt(P, r, -O.top - 3.6, -T + 0.6), hipPt(P, r, -O.top - 1.6, -T - 1.6), hipPt(P, r, 0, -T - 2.2), hipPt(P, r, O.top * 0.8, -T - 1.8)];
   hungMany(g, 'cloak', top, 200, (h, ks, a, st, u) => {
-    const lens = [26, 28, 27, 24].map((v) => v * u);
+    const lens = [24, 25.4, 24.6, 22].map((v) => v * u);
     const amp = 0.08 + 0.22 * st.sp;
     const flare = 0.2 + 0.4 * st.sp;
-    const cols = clothCols(ks, lens, (j) => a + (1 - j * 0.3) * flare, 7, st.ph, amp);
+    // The hem stops at the boot tops and its strips at the ankle (Dec 15, wg003: the cape dragged along the floor).
+    const lim = -(O.ankleH + 3.2) * u;
+    const cols = toAnkle(clothCols(ks, lens, (j) => a + (1 - j * 0.3) * flare, 7, st.ph, amp), lim);
     drawCloth(h, cols, ROBE.cloak, { u, lining: ROBE.band, liningW: 2.4 * u, ridge: 'rgba(255,236,200,.18)', rim: 'rgba(240,220,180,.5)' });
     // The shredded hem: strips of cloth off the bottom, each its own length, fluttering.
     for (let j = 0; j < cols.length - 1; j++) {
@@ -3144,7 +3180,7 @@ function cloakLive(g, P, r) {
       const f = cols[j + 1][cols[j + 1].length - 1];
       for (let k = 0; k < 3; k++) {
         const p = mid(e, f, (k + 0.5) / 3);
-        const L = chainPts(p, a + (1 - j * 0.3) * flare, 2, (1.8 + ((j * 3 + k) % 4) * 0.9) * u, st.ph + j + k, 0.3 + 0.3 * st.sp);
+        const L = toAnkle([chainPts(p, a + (1 - j * 0.3) * flare, 2, (1.2 + ((j * 3 + k) % 4) * 0.5) * u, st.ph + j + k, 0.3 + 0.3 * st.sp)], -O.ankleH * u)[0];
         inked(h, ROBE.fray, () => poly(h, ribbonPts(L, 1.4 * u, 0.5 * u)), 0.6 * u);
       }
     }

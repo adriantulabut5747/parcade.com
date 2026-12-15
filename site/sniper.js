@@ -2394,6 +2394,7 @@ function tailUnder(g, o, head) {
   const amp = 0.3 + 0.2 * sp;
   // A set's mask ties its own tail (wardrobe.js): colour, edge, width, length.
   const ST = BAG ? WR.tailStyle() : null;
+  if (ST?.none) return;
   const seg = TAIL_SEG * s * (ST?.len ?? 1);
   // Body units to feet-frame units (1 in a fight, his size in a film).
   const u = s / Math.abs(A.my);
