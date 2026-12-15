@@ -31,12 +31,14 @@ const AREAS = {
     ['Emman\'s camp under the kapok (8720, 284)', 'campaign=1&root=1&tp=8720,284', 9000],
     ['The taiga before the Kill Pit (10700, 175)', 'campaign=1&root=1&tp=10700,175', 9000],
   ]],
+  // Dec 16 (Adrian: 9 next, as Area 7). No people walk Area 9 (the man ahead went Nov 25), only its animals; flags and floors no beast
+  // comes along (mossmap.js FLAGS, FLOORS).
   9: ['Out of the Pit', [
-    ['The green shelf (4060, 120)', 'campaign=1&pit=1&tp=4060,120', 9000],
-    ['Further on (6040, 195)', 'campaign=1&pit=1&tp=6040,195', 9000],
-    ['Low ground (8000, 420)', 'campaign=1&pit=1&tp=8000,420', 9000],
-    ['The Mosscave (10110, 195)', 'campaign=1&pit=1&tp=10110,195', 9000],
-    ['The hideout (11010, 345)', 'campaign=1&pit=1&tp=11010,345', 9000],
+    ['The green shelf and the troop\'s trees (2160, 195)', 'campaign=1&pit=1&tp=2160,195', 9000],
+    ['Up by the lift and the deck (4060, 120)', 'campaign=1&pit=1&tp=4060,120', 9000],
+    ['The Mosscave\'s mouth under the hill (7010, 270)', 'campaign=1&pit=1&tp=7010,270', 9000],
+    ['The Garden, the tortoise\'s floor (8000, 420)', 'campaign=1&pit=1&tp=8000,420', 9000],
+    ['The floating stones over the cave water (9280, 120)', 'campaign=1&pit=1&tp=9280,120', 9000],
   ]],
   11: ['The Sunken Steps', [
     ['The first steps (2680, 420)', 'campaign=1&sunk=1&tp=2680,420', 9000],

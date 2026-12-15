@@ -18,7 +18,8 @@ const JOBS = [
   // Dec 16 (Adrian): at the blacksmith, no one in the village and no J tags.
   [5, 'campaign=1&larch=1&tp=2200,395&empty=1', 9000],
   [6, 'bots=1&level=easy&map=17&empty=1', 4000, 'j'],
-  [7, 'campaign=1&root=1&tp=4600,405', 9000],
+  // Dec 16 (Adrian's pick, B of five): off the last cliff onto the Mire, no one in it.
+  [7, 'campaign=1&root=1&tp=4290,343&empty=1', 9000],
   [8, 'bots=1&level=easy&map=18&empty=1', 4000, 'j'],
   [9, 'campaign=1&pit=1&tp=4060,120', 9000],
   [10, 'bots=1&level=easy&map=19&empty=1', 4000, 'j'],
