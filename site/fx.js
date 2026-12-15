@@ -2,7 +2,7 @@
 import { PHONE, cueKey, glow as glowAt, waterRim, waterGlints } from './paint.js';
 import { drawNade } from './powder.js';
 import { BRUTE_K, LASER_FADE, LASER_LIVE, LASER_WARN, MAPS, STEPS_PER_SEC, TURRET_HP, TURRET_WARM } from './sim.js';
-import { BIG_FOLLOW, BIG_LAND, BIG_LIE, BIG_R, BIG_WIND, SLIDE_WARN } from './sim.js';
+import { BIG_FOLLOW, BIG_LAND, BIG_LIE, BIG_R, BIG_WIND, SLIDE_WARN, boulderStage } from './sim.js';
 import { BEAR, BEAR_H, BEAR_HP, BEAR_ROAR, CAGE_HANG, CAGE_W, CAGE_WARN, DRIVE_LIVE, DRIVE_WARN, PH, PLATFORMS, SNARE_HOLD, SNARE_LIFT, SNARE_R, SNARE_WARN } from './sim.js';
 import { ARC, GUNS, DECOY_STEPS, DOG_HP, FALL_STEPS, FALL_W, FLAME, H, LASER, MINIGUN, NET_STEPS, PISTOL, RIFLE, ROCKET, SHOTGUN, SHURIKEN, SNIPER_GUN, SNUFF, VAC_RADIUS, VAC_STEPS, W, WALL_H, WALL_HP, WALL_STEPS, WALL_W } from './sim.js';
 import { play, playAt } from './audio.js';
@@ -381,7 +381,7 @@ const crescentSprite = () =>
 // Dec 12 revamp (Adrian: every skill's look "outdated"): a cast net, not a wheel of spokes (that read as a web, Tether's). A diamond mesh
 // of cream cord bellied out a little at its middle, a heavier rope round its rim, lead weights hung on the rim, the throwing line's
 // ring at the top. Mine.
-export function netShape(g, r, spin) {
+export function netShape(g, r, spin, weights = true) {
   if (r < 1) return;
   g.save();
   g.rotate(spin);
@@ -432,7 +432,7 @@ export function netShape(g, r, spin) {
   g.lineWidth = 1;
   g.stroke();
   g.setLineDash([]);
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < (weights ? 8 : 0); i++) {
     const a = (i / 8) * Math.PI * 2 + 0.2;
     const w = r * 1.04 * (1 + 0.05 * Math.sin(a * 3));
     const x = Math.cos(a) * w;
@@ -731,143 +731,148 @@ export function drawTrap(g, n, x, y, mine, t) {
   }
 }
 
-// Rime's Whiteout (Dec 13, Adrian's pick A of three: "a rolling snowstorm"): a ball of packed snow the size of its reach (STORM_RADIUS),
-// lumpy, ink-edged and lit from up left like the rest of the game, tumbling the way it rolls; a spiral of wind turning inside it faster;
-// six-armed flakes and wind streaks streaming off its back; snow shed behind it. No glow. Every shape and number mine.
-const SNOW = ['#ffffff', '#eaf6fb', '#c4e3ee', '#8fc3d8'];
-// The lumps: [angle, distance out, radius]; the outermost reach STORM_RADIUS.
-const LUMPS = [[0, 0, 44], [0.2, 44, 26], [1.15, 46, 24], [2.05, 43, 27], [2.95, 46, 24], [3.85, 44, 26], [4.75, 46, 24], [5.6, 43, 25]];
-const stormBody = () =>
-  sprite('storm3', [-STORM_RADIUS - 4, -STORM_RADIUS - 4, STORM_RADIUS * 2 + 8, STORM_RADIUS * 2 + 8], (g) => {
-    const k = STORM_RADIUS / 70;
-    const at = ([a, d, r]) => [Math.cos(a) * d * k, Math.sin(a) * d * k, r * k];
-    // The ink edge: every lump stroked thick first, then all filled over it, so only the outline of the whole shows.
-    g.strokeStyle = 'rgba(70,110,135,.5)';
-    g.lineWidth = 2.4;
-    for (const l of LUMPS) {
-      const [x, y, r] = at(l);
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.stroke();
-    }
-    for (const l of LUMPS) {
-      const [x, y, r] = at(l);
-      g.fillStyle = SNOW[0];
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fill();
-    }
-  });
-// The wind inside it: three tapered white arms on a thin ink edge, a spiral, turned live faster than the ball.
-const stormSwirl = () =>
-  sprite('storm3w', [-60, -60, 120, 120], (g) => {
-    for (let i = 0; i < 3; i++) {
-      const a0 = (i / 3) * Math.PI * 2;
-      g.beginPath();
-      for (let k = 0; k <= 20; k++) {
-        const u = k / 20;
-        const a = a0 + u * 2.4;
-        const r = 10 + u * 42;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (k) g.lineTo(px, py);
-        else g.moveTo(px, py);
-      }
-      for (let k = 20; k >= 0; k--) {
-        const u = k / 20;
-        const a = a0 + u * 2.4 - 0.22 * Math.sin(u * Math.PI);
-        const r = 10 + u * 42 - 5 * Math.sin(u * Math.PI);
-        g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      g.closePath();
-      g.strokeStyle = 'rgba(40,90,120,.7)';
-      g.lineWidth = 1.2;
-      g.stroke();
-      g.fillStyle = 'rgba(236,248,252,.9)';
-      g.fill();
-    }
-  });
-// A six-armed flake, ink under cream.
-const flakeSprite = () =>
-  sprite('flake3', [-7, -7, 14, 14], (g) => {
-    for (const [c, w] of [['rgba(60,110,140,.55)', 2.4], ['#ffffff', 1.2]]) {
+// Rime's Whiteout (Dec 15 redraw, Adrian: "subtle cuz its too big, but make it look like its there"; stats untouched). No ball of snow
+// any more: a squall of driven snow. A faint cold haze the size of a body (about two thirds of the old ball, not its full reach), churning
+// in two drifting lobes; snow streaking through it the way it rolls, thick in the middle and thinning out to its real reach
+// (STORM_RADIUS) so the edge that throws you is still marked; a few flakes tumbling in it; two thin gusts off its back. Every streak has a
+// cool hairline under its white so it reads on the bright maps too. Baked sprites only, nothing made per frame. Every shape and number mine.
+// (Dec 13 before it: a lumpy ink-edged snowball the size of its reach with a three-armed swirl inside, "too thick", then "too big".)
+const STORM_HAZE = () => ilSoftSprite('rimehaze', [[0, '232,244,250', 0.62], [0.45, '214,234,244', 0.34], [1, '200,226,240', 0]]);
+// Its shade: a cool grey-blue under the haze, near nothing on a night map, the body of the squall against a bright sky.
+const STORM_SHADE = () => ilSoftSprite('rimeshade', [[0, '78,112,138', 0.5], [0.55, '90,124,150', 0.26], [1, '100,134,160', 0]]);
+// One streak of driven snow: a short tapered white dash on a cool hairline, pointing +x.
+const streakSprite = () =>
+  sprite('rimestreak', [-9, -3, 18, 6], (g) => {
+    g.lineCap = 'round';
+    for (const [c, w] of [['rgba(46,84,112,.52)', 2.6], ['rgba(250,253,255,.95)', 1.3]]) {
       g.strokeStyle = c;
       g.lineWidth = w;
-      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-7, 0.6);
+      g.quadraticCurveTo(0, -0.4, 7, 0);
+      g.stroke();
+    }
+  });
+// A six-armed flake, small, a cool hairline under the white.
+const flakeSprite = () =>
+  sprite('flake4', [-6, -6, 12, 12], (g) => {
+    g.lineCap = 'round';
+    for (const [c, w] of [['rgba(52,92,120,.45)', 2], ['#ffffff', 1]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
       g.beginPath();
       for (let k = 0; k < 3; k++) {
         const b = (k * Math.PI) / 3;
-        g.moveTo(-Math.cos(b) * 5, -Math.sin(b) * 5);
-        g.lineTo(Math.cos(b) * 5, Math.sin(b) * 5);
+        g.moveTo(-Math.cos(b) * 4, -Math.sin(b) * 4);
+        g.lineTo(Math.cos(b) * 4, Math.sin(b) * 4);
       }
       g.stroke();
     }
   });
-// A wind streak off its back: a long tapering white line on an ink hairline.
+// A gust off its back: a long thin curl of wind, faint.
 const gustSprite = () =>
-  sprite('gust3', [-30, -6, 60, 12], (g) => {
+  sprite('gust4', [-28, -5, 56, 10], (g) => {
     g.lineCap = 'round';
-    for (const [c, w] of [['rgba(11,10,10,.45)', 3.4], ['rgba(255,255,255,.95)', 1.8]]) {
+    for (const [c, w] of [['rgba(40,70,95,.3)', 2.2], ['rgba(246,251,255,.85)', 1]]) {
       g.strokeStyle = c;
       g.lineWidth = w;
       g.beginPath();
-      g.moveTo(-26, 2);
-      g.quadraticCurveTo(0, -3, 26, 0);
+      g.moveTo(-24, 1.5);
+      g.bezierCurveTo(-8, -2.5, 8, 2.5, 24, -1);
       g.stroke();
     }
   });
+// The streaks: [lane (-1 top .. 1 bottom), phase, speed, length]. Lanes bunch toward the middle; a few run the outer reach.
+const SQUALL = Array.from({ length: 30 }, (_, i) => {
+  const h = (n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const outer = i % 5 === 4;
+  const lane = outer ? (h(1) < 0.5 ? -1 : 1) * (0.72 + h(2) * 0.24) : (h(1) * 2 - 1) * (0.25 + 0.4 * h(2));
+  return [lane, h(3), 0.75 + h(4) * 0.6, 0.45 + h(5) * 0.7, outer, (h(6) - 0.5) * 0.3];
+});
+// Grains of snow in the thick of it: [x, y] across its middle (fractions of the reach), phase, size.
+const GRAINS = Array.from({ length: 16 }, (_, i) => {
+  const h = (n) => ((Math.sin(i * 39.346 + n * 11.135) * 24634.6345) % 1 + 1) % 1;
+  return [h(1) * 2 - 1, (h(2) * 2 - 1) * 0.6, h(3), 0.9 + h(4) * 1.1];
+});
+const grainSprite = () =>
+  sprite('rimegrain', [-3, -3, 6, 6], (g) => {
+    g.fillStyle = 'rgba(52,92,120,.4)';
+    g.beginPath();
+    g.arc(0, 0.4, 1.9, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(0, 0, 1.3, 0, Math.PI * 2);
+    g.fill();
+  });
+const FLAKES = [[0.1, -0.2, 0], [0.55, 0.3, 1.7], [0.3, -0.55, 3.1], [0.8, 0.05, 4.4], [0.45, 0.62, 5.2]];
 
 export function drawStorm(g, w, x, y, t) {
   const fade = Math.min(1, w.t / 15);
   // Out of the horn small, full size by 0.4 s.
   const u = clamp(((w.n ?? STORM_LIFE) - w.t) / 12, 0, 1);
-  const grow = 0.25 + 0.75 * (1 - (1 - u) ** 3);
+  const grow = 0.3 + 0.7 * (1 - (1 - u) ** 3);
   const dir = Math.sign(w.vx) || 1;
-  // It tumbles the way it rolls: a full turn for every few of its own widths.
-  const roll = dir * t * 0.0042;
-  // A bob as it rolls, and a squash on the downbeat.
-  const bob = Math.sin(t * 0.012);
+  const R = STORM_RADIUS;
+  const a0 = g.globalAlpha;
   g.save();
-  g.translate(x, y + bob * 2);
-  g.scale(grow * (1 + bob * 0.025), grow * (1 - bob * 0.025));
-  g.globalAlpha = fade;
-  // Wind streaks streaming off its back, behind the ball.
-  for (let k = 0; k < 3; k++) {
-    const ph = (t * 0.0022 + k * 0.33) % 1;
-    g.globalAlpha = fade * Math.sin(ph * Math.PI) * 0.35;
+  g.translate(x, y);
+  g.scale(grow, grow);
+  // Gusts curling off its back, faint, well inside the old ball's span.
+  for (let k = 0; k < 2; k++) {
+    const ph = (t * 0.0019 + k * 0.5) % 1;
+    g.globalAlpha = a0 * fade * Math.sin(ph * Math.PI) * 0.4;
     g.save();
-    g.translate(-dir * (STORM_RADIUS * 0.6 + ph * 70), -46 + ((k * 23) % 92));
-    g.scale(-dir * (0.6 + (k % 3) * 0.25), 1);
+    g.translate(-dir * (R * 0.45 + ph * 46), k ? 12 : -16);
+    g.scale(-dir * (0.7 + k * 0.2), 1);
     stamp(g, gustSprite());
     g.restore();
   }
-  // Dec 13, Adrian: "too thick ... lower opacity": see-through, so it reads as weather passing, not a thing in the way.
-  g.globalAlpha = fade * 0.18;
-  g.save();
-  g.rotate(roll);
-  stamp(g, stormBody());
-  g.restore();
-  g.save();
-  g.rotate(roll * 2.6);
-  g.globalAlpha = fade * 0.5;
-  stamp(g, stormSwirl());
-  g.restore();
-  // Flakes caught in it, riding round faster than the ball and drifting out the back.
-  for (let k = 0; k < 4; k++) {
-    const a = roll * 1.8 + k * 1.6;
-    const r = 26 + ((k * 13) % 34);
-    g.globalAlpha = fade * 0.7;
+  // The haze: two lobes drifting round each other, so it churns and never sits as one round shape. Wider than tall, low, faint.
+  const ch = t * 0.0021;
+  g.globalAlpha = a0;
+  ilSoft(g, STORM_SHADE(), Math.cos(ch) * 5 * dir, 6 + Math.sin(ch) * 3, R * 0.7, R * 0.5, fade * 0.38);
+  ilSoft(g, STORM_HAZE(), Math.cos(ch) * 7 * dir, 4 + Math.sin(ch) * 4, R * 0.66, R * 0.52, fade * 0.5);
+  ilSoft(g, STORM_HAZE(), -Math.cos(ch) * 9 * dir, -6 - Math.sin(ch) * 3, R * 0.5, R * 0.42, fade * 0.36);
+  // The driven snow: each streak runs back to front across its lane, slanting down a little, faded in at the back and out at the front;
+  // a lane's width follows the round of its reach. Faster than the squall itself, so it reads as wind carrying it forward.
+  const slant = 0.2;
+  for (const [lane, ph, sp, len, outer, tilt] of SQUALL) {
+    const p = (ph + t * 0.0011 * sp) % 1;
+    const half = Math.sqrt(1 - lane * lane) * R * (outer ? 0.95 : 0.8);
+    const sx = (p * 2 - 1) * half;
+    const sy = lane * R * 0.62 + (p - 0.5) * half * 2 * slant * 0.5 + Math.sin(p * 6 + ph * 9) * 2.2;
+    const edge = Math.sin(p * Math.PI);
+    g.globalAlpha = a0 * fade * edge * (outer ? 0.45 : 0.85 - Math.abs(lane) * 0.35);
     g.save();
-    g.translate(Math.cos(a) * r, Math.sin(a) * r);
-    g.rotate(t * 0.004 + k);
-    g.scale(0.7 + (k % 3) * 0.2, 0.7 + (k % 3) * 0.2);
+    g.translate(dir * sx, sy);
+    g.rotate(dir * (slant + tilt));
+    g.scale(dir * len * (outer ? 0.8 : 1), 1);
+    stamp(g, streakSprite());
+    g.restore();
+  }
+  // Grains of snow in its thick, drifting forward slower than the streaks and settling a little as they go.
+  for (const [gx, gy, ph, sz] of GRAINS) {
+    const p = (ph + t * 0.0006) % 1;
+    const half = Math.sqrt(Math.max(0, 1 - gy * gy)) * R * 0.62;
+    const px = ((gx * 0.5 + 0.5 + p) % 1) * 2 - 1;
+    g.globalAlpha = a0 * fade * Math.sin(((px + 1) / 2) * Math.PI) * 0.85;
+    stamp(g, grainSprite(), dir * px * half, gy * R * 0.5 + p * 6 - 3);
+  }
+  // Flakes tumbling in its middle, carried round slowly the way it rolls.
+  for (const [r, v, s] of FLAKES) {
+    const a = dir * t * 0.0016 + s;
+    g.globalAlpha = a0 * fade * 0.8;
+    g.save();
+    g.translate(Math.cos(a) * r * R * 0.62, v * R * 0.3 + Math.sin(a) * r * R * 0.35);
+    g.rotate(t * 0.003 + s);
     stamp(g, flakeSprite());
     g.restore();
   }
   g.restore();
-  g.globalAlpha = 1;
+  g.globalAlpha = a0;
   // Snow shed off its back and underside, falling.
-  if (Math.random() < 0.35) bit(x - dir * rand(20, 60), y + rand(-30, 50), -dir * rand(0.5, 2) + w.vx * 0.2, rand(0, 1.4), Math.random() < 0.6 ? '#ffffff' : '#cfe8f1', rand(2, 3.6), 26, 0.06);
+  if (Math.random() < 0.28) bit(x - dir * rand(16, 44), y + rand(-18, 40), -dir * rand(0.4, 1.6) + w.vx * 0.2, rand(0.2, 1.3), Math.random() < 0.6 ? '#ffffff' : '#cfe8f1', rand(1.6, 2.8), 24, 0.05, 'snow');
 }
 
 // Tether's web, drawn tight from hand to target, with sticky fibres branching off along it.
@@ -1876,47 +1881,219 @@ export function liftNow(now) {
 const STONE = ['#8a8178', '#5d564f', '#b3a998', '#3e3833'];
 const DUST = ['#a89c8a', '#6e655a'];
 
-// A lumpy round of ridge granite, lit from the top left, with two cracks. One sprite per size.
-const boulderSprite = (r) =>
-  sprite(`boulder${r}`, [-r - 4, -r - 4, r * 2 + 8, r * 2 + 8], (g) => {
-    const lumpy = (scale) => {
-      for (let i = 0; i <= 11; i++) {
-        const a = (i / 11) * Math.PI * 2;
-        const d = r * scale * (1 + Math.sin(i * 2.7 + r) * 0.07 + Math.sin(i * 5.3) * 0.04);
-        if (i) g.lineTo(Math.cos(a) * d, Math.sin(a) * d);
-        else g.moveTo(Math.cos(a) * d, Math.sin(a) * d);
+// Dec 15 revamp (Adrian: "upgrade visuals ... make em destructable via shooting 3 times, destroying animation, texture"; and, of another
+// map's rocks, "circular rocks are bad looking"): every rock is a broken block of the Rise's own grey stone, not a round. Its outline is
+// seven to nine corners, each face lit by which way it turns (top left lit, the underside in shade), edges between the faces, a bed or two
+// of the stone's grain, lichen on some, a contact shade low right. Four shapes (by id), and three states (by shots left): whole; cracked,
+// a corner knocked off showing raw pale stone; about to split, cracks right across it and a second corner gone. All mine, unseen.
+const ROCK_TONES = [
+  ['#4e5059', '#6c6f78', '#8a8d95', '#a9abb1'],
+  ['#55504b', '#736c64', '#918980', '#ada59a'],
+  ['#4a4e57', '#666b75', '#848a93', '#a3a8b0'],
+  ['#51565a', '#6f7574', '#8d9391', '#abb0ad'],
+];
+const RAW = ['#b3aca1', '#cfc8bb'];
+const rockHash = (a, b) => {
+  const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+// The outline, around (0, 0), radius about r: corners and how far each sits out. `v` picks the shape.
+export function rockPoly(r, v) {
+  const h = (k) => rockHash(v * 17 + 3, k);
+  const n = 7 + (v % 3);
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5 + (h(i) - 0.5) * 0.5) / n) * Math.PI * 2 + v * 0.7;
+    const d = r * (0.86 + h(i + 20) * 0.18);
+    pts.push([Math.cos(a) * d, Math.sin(a) * d * (0.88 + (v % 2) * 0.1)]);
+  }
+  return pts;
+}
+// The stone's faces: the outline split along chords between its corners (a break runs nearly across, then each half breaks again), so
+// the faces are irregular plates, not slices round a point. Also the pieces it splits into.
+function splitPoly(P, i, j) {
+  const A = [];
+  const B = [];
+  for (let k = i; ; k = (k + 1) % P.length) {
+    A.push(P[k]);
+    if (k === j) break;
+  }
+  for (let k = j; ; k = (k + 1) % P.length) {
+    B.push(P[k]);
+    if (k === i) break;
+  }
+  return [A, B];
+}
+export function rockFaces(r, v) {
+  const P = rockPoly(r, v);
+  const n = P.length;
+  const i0 = v % n;
+  const [A, B] = splitPoly(P, i0, (i0 + Math.floor(n / 2)) % n);
+  const out = [];
+  for (const [Q, sd] of [[A, 1], [B, 2]]) {
+    if (Q.length >= 5) {
+      const k = 1 + Math.floor(rockHash(v, sd) * (Q.length - 3));
+      // A break from the middle of the chord out to a corner, kinked.
+      const mid = [(Q[0][0] + Q[Q.length - 1][0]) / 2 + (rockHash(v, sd + 4) - 0.5) * r * 0.2, (Q[0][1] + Q[Q.length - 1][1]) / 2 + (rockHash(v, sd + 5) - 0.5) * r * 0.2];
+      out.push([mid, ...Q.slice(0, k + 1)], [mid, ...Q.slice(k)]);
+    } else out.push(Q);
+  }
+  return out;
+}
+// A corner knocked off: the outline with corner i cut back to a raw face between its neighbours.
+function knock(pts, i, k) {
+  const n = pts.length;
+  const [ax, ay] = pts[(i + n - 1) % n];
+  const [bx, by] = pts[i];
+  const [cx, cy] = pts[(i + 1) % n];
+  const p = [ax + (bx - ax) * (1 - k), ay + (by - ay) * (1 - k)];
+  const q = [cx + (bx - cx) * (1 - k), cy + (by - cy) * (1 - k)];
+  const m = [(p[0] + q[0]) / 2 - bx * 0.1, (p[1] + q[1]) / 2 - by * 0.1];
+  return { pts: [...pts.slice(0, i), p, m, q, ...pts.slice(i + 1)], face: [p, m, q, [bx * 0.9, by * 0.9]] };
+}
+// Its outline and raw faces in a state (0 whole, 1 cracked, 2 about to split). Cached: the client strokes it every frame.
+const shapes = new Map();
+function rockShape(r, v, st) {
+  const key = `${r},${v},${st}`;
+  let o = shapes.get(key);
+  if (o) return o;
+  let pts = rockPoly(r, v);
+  const raw = [];
+  if (st >= 1) {
+    const k = knock(pts, (v + 1) % pts.length, 0.4);
+    pts = k.pts;
+    raw.push(k.face);
+  }
+  if (st >= 2) {
+    const k = knock(pts, (Math.floor(pts.length / 2) + v + 3) % pts.length, 0.36);
+    pts = k.pts;
+    raw.push(k.face);
+  }
+  o = { pts, raw };
+  shapes.set(key, o);
+  return o;
+}
+function rockPath(g, pts) {
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+}
+// A jagged crack from a to b, ink with a pale lip beside it.
+function crack(g, a, b, w, sd) {
+  const pts = [a];
+  for (let i = 1; i < 4; i++) {
+    const t = i / 4;
+    const j = (rockHash(sd, i) - 0.5) * w * 3.2;
+    pts.push([a[0] + (b[0] - a[0]) * t - (b[1] - a[1]) * 0.08 * j, a[1] + (b[1] - a[1]) * t + (b[0] - a[0]) * 0.08 * j]);
+  }
+  pts.push(b);
+  const line = (c, lw, dx, dy) => {
+    g.strokeStyle = c;
+    g.lineWidth = lw;
+    g.lineJoin = 'miter';
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy)));
+    g.stroke();
+  };
+  line('rgba(236,230,218,.4)', w * 0.55, -0.9, -0.7);
+  line('#16141a', w, 0, 0);
+}
+// The stone itself, turning with the rock: its faces (each its own value), the grain, mottling, lichen, raw corners and cracks. The light
+// isn't in it: drawBoulder lays the sun's light and the underside's shade over it, fixed, so a tumbling rock stays lit from above.
+const boulderSprite = (r, v = 0, st = 0) =>
+  sprite(`rock${r},${v},${st}`, [-r - 4, -r - 4, r * 2 + 8, r * 2 + 8], (g) => {
+    const tone = ROCK_TONES[v % 4];
+    const { pts, raw } = rockShape(r, v, st);
+    g.save();
+    rockPath(g, pts);
+    g.fillStyle = tone[1];
+    g.fill();
+    g.clip();
+    const faces = rockFaces(r, v);
+    faces.forEach((F, i) => {
+      g.fillStyle = tone[[1, 2, 0, 2, 1, 3][(i + v) % 6]];
+      g.globalAlpha = 0.85;
+      rockPath(g, F);
+      g.fill();
+    });
+    g.globalAlpha = 1;
+    // The breaks between faces: a dark line and a pale one beside it.
+    for (const F of faces) {
+      g.strokeStyle = 'rgba(22,20,28,.42)';
+      g.lineWidth = 1.2;
+      rockPath(g, F);
+      g.stroke();
+      g.strokeStyle = 'rgba(244,240,230,.14)';
+      g.lineWidth = 1;
+      g.save();
+      g.translate(-0.9, -0.9);
+      rockPath(g, F);
+      g.stroke();
+      g.restore();
+    }
+    // Mottling: small irregular patches, a shade lighter or darker.
+    for (let i = 0; i < 7; i++) {
+      const mx = (rockHash(v + 51, i) - 0.5) * r * 1.5;
+      const my = (rockHash(v + 61, i) - 0.5) * r * 1.4;
+      const ms = r * (0.08 + rockHash(v + 71, i) * 0.12);
+      g.fillStyle = i % 2 ? 'rgba(255,250,240,.08)' : 'rgba(14,12,20,.12)';
+      g.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + i;
+        const d = ms * (0.7 + rockHash(i, k + v) * 0.6);
+        g.lineTo(mx + Math.cos(a) * d * 1.4, my + Math.sin(a) * d);
       }
       g.closePath();
-    };
-    const body = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
-    body.addColorStop(0, STONE[2]);
-    body.addColorStop(0.55, STONE[0]);
-    body.addColorStop(1, STONE[1]);
-    outlined(g, body, () => lumpy(1), 2.5);
-    g.save();
-    g.beginPath();
-    lumpy(1);
-    g.clip();
-    g.fillStyle = 'rgba(30,24,20,.28)';
-    g.beginPath();
-    g.arc(r * 0.35, r * 0.4, r * 0.95, 0, Math.PI * 2);
-    g.fill();
+      g.fill();
+    }
+    // The grain: a bed or two across it.
+    g.strokeStyle = 'rgba(20,18,26,.26)';
+    g.lineWidth = Math.max(0.8, r * 0.05);
+    for (let b = 0; b < 1 + (v % 2); b++) {
+      const yb = r * (0.05 + b * 0.36) - r * 0.08;
+      g.beginPath();
+      g.moveTo(-r * 1.1, yb + r * 0.1 * (v % 2 ? 1 : -1));
+      g.lineTo(-r * 0.2, yb + r * 0.04);
+      g.lineTo(r * 0.3, yb + r * 0.07);
+      g.lineTo(r * 1.1, yb - r * 0.07 * (v % 2 ? -1 : 1));
+      g.stroke();
+    }
+    // Lichen on two of the four: flecks of grey-green and ochre.
+    if (v % 2 === 0) {
+      for (let i = 0; i < 6; i++) {
+        g.fillStyle = i % 3 ? 'rgba(150,164,110,.8)' : 'rgba(196,160,84,.75)';
+        const lx = -r * 0.6 + rockHash(v + 31, i) * r * 0.8;
+        const ly = -r * 0.65 + rockHash(v + 41, i) * r * 0.55;
+        g.beginPath();
+        g.ellipse(lx, ly, 0.9 + rockHash(v, i) * r * 0.07, 0.7 + rockHash(v + 2, i) * r * 0.045, 0.4, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    // Raw faces where corners came off: pale, unweathered, a ragged dark rim.
+    for (const f of raw) {
+      g.fillStyle = RAW[0];
+      rockPath(g, f);
+      g.fill();
+      g.fillStyle = RAW[1];
+      g.globalAlpha = 0.7;
+      rockPath(g, [f[0], f[1], [(f[0][0] + f[3][0]) / 2, (f[0][1] + f[3][1]) / 2]]);
+      g.fill();
+      g.globalAlpha = 1;
+      g.strokeStyle = 'rgba(20,18,22,.6)';
+      g.lineWidth = 1;
+      rockPath(g, f);
+      g.stroke();
+    }
+    // Cracks: one from the first broken corner in toward the middle; then one right across and a branch.
+    const n = pts.length;
+    if (st >= 1) crack(g, raw[0][3], [r * 0.05, r * 0.08], Math.max(1.3, r * 0.085), v + 5);
+    if (st >= 2) {
+      const a = pts[(v + 4) % n];
+      const b = pts[(v + 4 + Math.floor(n / 2)) % n];
+      crack(g, [a[0] * 0.97, a[1] * 0.97], [b[0] * 0.97, b[1] * 0.97], Math.max(1.6, r * 0.11), v + 7);
+      crack(g, [r * 0.05, r * 0.08], [pts[(v + 2) % n][0] * 0.92, pts[(v + 2) % n][1] * 0.92], Math.max(1.1, r * 0.075), v + 9);
+    }
     g.restore();
-    g.strokeStyle = STONE[3];
-    g.lineWidth = 1.4;
-    g.beginPath();
-    g.moveTo(-r * 0.2, -r * 0.7);
-    g.lineTo(r * 0.05, -r * 0.2);
-    g.lineTo(-r * 0.15, r * 0.25);
-    g.moveTo(r * 0.05, -r * 0.2);
-    g.lineTo(r * 0.5, -r * 0.05);
-    g.moveTo(-r * 0.75, r * 0.15);
-    g.lineTo(-r * 0.4, r * 0.35);
-    g.stroke();
-    g.fillStyle = 'rgba(255,248,232,.35)';
-    g.beginPath();
-    g.ellipse(-r * 0.4, -r * 0.45, r * 0.22, r * 0.12, -0.6, 0, Math.PI * 2);
-    g.fill();
   });
 
 // The warning: the ground shakes where the rocks will land, pebbles and dust run down from the top of the screen onto that spot,
@@ -2019,7 +2196,10 @@ export function drawSlide(g, sl, t, by) {
   g.lineCap = 'butt';
 }
 
-// Falling, a shadow grows on the ledge it's headed for, with streaks above it. Rolling, it turns with the ground and kicks up dust.
+// Falling, a shadow grows on the ledge it's headed for. Rolling, it tumbles with the ground, a contact shade under it, grit kicked up.
+// Its face shows how many shots it has left (sim.js `boulderStage`), and a shot makes it jolt for a moment (`rockKick`).
+const rockKick = new Map();
+const rockTurn = (x, y, r) => (x + y * 0.2) / r;
 export function drawBoulder(g, b, x, y) {
   const { r } = b;
   if (b.to > 0) {
@@ -2028,20 +2208,138 @@ export function drawBoulder(g, b, x, y) {
     g.beginPath();
     g.ellipse(x, b.to + 1, r * (0.6 + near * 0.6), 4 + near * 3, 0, 0, Math.PI * 2);
     g.fill();
-    g.strokeStyle = 'rgba(243,225,176,.4)';
-    g.lineWidth = 2;
+  } else if (b.g) {
+    g.fillStyle = 'rgba(8,6,10,.38)';
     g.beginPath();
-    for (const dx of [-r * 0.6, 0, r * 0.6]) {
-      g.moveTo(x + dx, y - r * 2 - 6);
-      g.lineTo(x + dx, y - r * 2 - 30 - Math.abs(dx));
-    }
-    g.stroke();
-  } else if (b.g && Math.random() < 0.35) smoke(x - b.f * r * 0.6, y - 3, 1, 0.9, DUST);
+    g.ellipse(x + r * 0.15, y + 0.5, r * 0.95, 3.6, 0, 0, Math.PI * 2);
+    g.fill();
+    if (Math.random() < 0.3) bit(x - b.f * r * rand(0.4, 0.8), y - rand(1, 4), -b.f * rand(0.3, 1), -rand(0.05, 0.3), DUST[rand(0, 1) < 0.5 ? 0 : 1], rand(2.4, 4), rand(14, 22), -0.005, 'dust');
+    if (Math.random() < 0.18) bit(x - b.f * r * 0.5, y - 2, -b.f * rand(0.8, 2.4), -rand(1, 3), STONE[rand(0, 1) < 0.5 ? 0 : 2], rand(1.6, 3), 18, 0.22, 'chip');
+  }
+  const kick = rockKick.get(b.id);
+  const k = kick ? clamp(1 - (performance.now() - kick.at) / 120, 0, 1) : 0;
+  const v = (b.id ?? 0) % 4;
+  const st = boulderStage(b);
+  const turn = rockTurn(x, y, r) + (kick ? kick.f * 0.06 * k : 0);
   g.save();
-  g.translate(x, y - r);
-  g.rotate((x + y * 0.2) / r);
-  stamp(g, boulderSprite(r));
+  g.translate(x + (kick ? kick.f * 2.5 * k : 0), y - r);
+  g.rotate(turn);
+  stamp(g, boulderSprite(r, v, st));
+  // The light, fixed while it turns: the sun on its upper left, shade under it, a cool bounce on its lower rim. Then its ink edge.
+  const { pts } = rockShape(r, v, st);
+  g.save();
+  rockPath(g, pts);
+  g.clip();
+  g.rotate(-turn);
+  g.fillStyle = 'rgba(255,240,214,.08)';
+  g.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 1.25);
+  g.fillStyle = 'rgba(255,240,214,.12)';
+  g.beginPath();
+  g.moveTo(-r * 1.2, r * 0.1);
+  g.lineTo(-r * 0.3, -r * 0.18);
+  g.lineTo(r * 0.5, -r * 0.42);
+  g.lineTo(r * 1.2, -r * 0.6);
+  g.lineTo(r * 1.2, -r * 1.2);
+  g.lineTo(-r * 1.2, -r * 1.2);
+  g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(14,12,22,.26)';
+  g.beginPath();
+  g.moveTo(-r * 1.2, r * 0.42);
+  g.lineTo(-r * 0.2, r * 0.3);
+  g.lineTo(r * 0.5, r * 0.05);
+  g.lineTo(r * 1.2, -r * 0.2);
+  g.lineTo(r * 1.2, r * 1.2);
+  g.lineTo(-r * 1.2, r * 1.2);
+  g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(14,12,22,.22)';
+  g.fillRect(-r * 1.2, r * 0.62, r * 2.4, r);
   g.restore();
+  rockPath(g, pts);
+  g.strokeStyle = INK;
+  g.lineWidth = 2;
+  g.lineJoin = 'round';
+  g.stroke();
+  g.restore();
+}
+
+// Grit and chips of the Rise's grey (Dec 15): `bit`s of kind 'chip', thrown out (dir 0: all round) and falling.
+const CHIP_TONES = ['#6d717b', '#8e929b', '#4a4d57', '#a39d94'];
+function chips(x, y, n, speed, size, dir) {
+  const count = maxParticles < 300 ? Math.ceil(n / 2) : n;
+  for (let i = 0; i < count; i++) {
+    const a = dir ? (dir > 0 ? 0 : Math.PI) + rand(-0.9, 0.5) * (dir > 0 ? 1 : -1) : rand(Math.PI, Math.PI * 2);
+    const v = rand(speed * 0.35, speed);
+    bit(x, y, Math.cos(a) * v, Math.sin(a) * v - 1, CHIP_TONES[i % 4], rand(size * 0.5, size), rand(20, 34), 0.26, 'chip');
+  }
+}
+// The rock split: wedges of its outline (as it last turned) from a point near its middle, each thrown out from it, spinning, falling onto
+// the floor it lay on, a bounce, then they lie and fade. Each wedge keeps the value of the face it carries.
+function rockSplit(f) {
+  const r = f.r;
+  const v = (f.s ?? 0) % 4;
+  const tone = ROCK_TONES[v];
+  const turn = rockTurn(f.x, f.y, r);
+  const cx = f.x;
+  const cy = f.y - r;
+  const pieces = [];
+  // It comes apart along its own faces, the bigger faces broken once more.
+  const faces = rockFaces(r, v).flatMap((F) => (F.length >= 5 ? splitPoly(F, 0, Math.floor(F.length / 2)) : [F]));
+  faces.forEach((poly, i) => {
+    const mx = poly.reduce((a2, p) => a2 + p[0], 0) / poly.length;
+    const my = poly.reduce((a2, p) => a2 + p[1], 0) / poly.length;
+    const wx = mx * Math.cos(turn) - my * Math.sin(turn);
+    const wy = mx * Math.sin(turn) + my * Math.cos(turn);
+    const lit = wy < -r * 0.15 ? 2 : wy > r * 0.2 ? 0 : 1;
+    pieces.push({ poly: poly.map(([px, py]) => [px - mx, py - my]), x: cx + wx, y: cy + wy, vx: wx * 0.18 + f.f * 0.8 + rand(-0.4, 0.4), vy: -2.4 + wy * 0.1 - rand(0, 1.6), a: turn, w: rand(-0.2, 0.2), c: tone[lit + (i % 2)], rest: 0 });
+  });
+  const floor = f.y;
+  let last = performance.now();
+  effect(1100, (g, p) => {
+    const now = performance.now();
+    const steps = Math.min(4, Math.max(0, Math.round((now - last) / 16.7)));
+    last = now;
+    for (let s1 = 0; s1 < steps; s1++) {
+      for (const q of pieces) {
+        if (q.rest > 1) continue;
+        q.vy += 0.42;
+        q.x += q.vx;
+        q.y += q.vy;
+        q.a += q.w;
+        if (q.y > floor - 3 && q.vy > 0) {
+          q.y = floor - 3;
+          q.vy *= -0.32;
+          q.vx *= 0.55;
+          q.w *= 0.5;
+          if (++q.rest > 1) (q.vx = 0, q.vy = 0, q.w = 0);
+        }
+      }
+    }
+    g.globalAlpha = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25;
+    for (const q of pieces) {
+      g.save();
+      g.translate(q.x, q.y);
+      g.rotate(q.a);
+      rockPath(g, q.poly);
+      g.fillStyle = q.c;
+      g.fill();
+      // Its broken side, pale, on the edge that faced the middle.
+      g.strokeStyle = RAW[0];
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(q.poly[0][0], q.poly[0][1]);
+      g.lineTo(q.poly[q.poly.length - 1][0], q.poly[q.poly.length - 1][1]);
+      g.stroke();
+      rockPath(g, q.poly);
+      g.strokeStyle = INK;
+      g.lineWidth = 1.6;
+      g.lineJoin = 'round';
+      g.stroke();
+      g.restore();
+    }
+    g.globalAlpha = 1;
+  });
 }
 
 // The big net. Whirling: spun flat over his head on its rope, faster and wider as it winds up. Thrown: it goes up and out of sight.
@@ -2052,9 +2350,10 @@ export function drawBigNet(g, n, x, t, by) {
   const hand = by && { x: by.x + (by.f || 1) * 16, y: by.y - 37 };
   const top = view.t - 90;
   const rope = (fx, fy, tx, ty, sag) => {
+    // Dec 15: the net's own rim rope (netShape's tan), not a cream cord.
     for (const [color, width] of [
-      [INK, 3.5],
-      [CREAM, 1.5],
+      [INK, 3],
+      ['#c8a868', 1.4],
     ]) {
       g.strokeStyle = color;
       g.lineWidth = width;
@@ -2120,77 +2419,94 @@ export function drawBigNet(g, n, x, t, by) {
     g.ellipse(x, n.y + 2, BIG_R, 10, 0, 0, Math.PI * 2);
     g.stroke();
     g.setLineDash([]);
-    // Its two edges, standing up off the floor.
-    g.beginPath();
-    for (const side of [-1, 1]) {
-      g.moveTo(x + side * BIG_R, n.y + 2);
-      g.lineTo(x + side * BIG_R, n.y - 12 - u * 6);
-    }
-    g.stroke();
+    // Dec 15: its lead weights' shadows round the ring, sharpening as it comes (no posts standing up off the floor).
     g.globalAlpha = 1;
+    g.fillStyle = `rgba(8,6,4,${0.2 + u * 0.4})`;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + 0.2;
+      g.beginPath();
+      g.ellipse(x + Math.cos(a) * BIG_R * grow, n.y + 2 + Math.sin(a) * 10 * grow, 3.4, 1.6, 0, 0, Math.PI * 2);
+      g.fill();
+    }
     // The last 0.4 s: down out of the sky, opening as it comes, its rope trailing back to him.
     const down = 1 - (BIG_LAND - n.t) / 12;
     if (down > 0) {
       const e = down * down;
       const cy = top + (n.y - 30 - top) * e;
       if (hand) rope(hand.x, hand.y, x, cy, 30);
-      g.strokeStyle = 'rgba(243,225,176,.45)';
-      g.lineWidth = 2;
-      g.beginPath();
-      for (const dx of [-0.8, -0.3, 0.3, 0.8]) {
-        g.moveTo(x + dx * BIG_R, cy - 14);
-        g.lineTo(x + dx * BIG_R, cy - 60 - Math.abs(dx) * 20);
-      }
-      g.stroke();
-      disc(x, cy, BIG_R * (0.55 + e * 0.5), 0.38, t * 0.004);
+      // Dec 15: spread wide as it drops, the same cast net as his Snare Net (netShape), weights swinging out on its rim.
+      disc(x, cy, BIG_R * (0.55 + e * 0.5), 0.3 + 0.1 * (1 - e), t * 0.004);
     }
     return;
   }
+  // Landed (Dec 15, Adrian: "fix that, it should be similar to the one we have rn, the skill"): his Snare Net's own mesh, rim rope and lead
+  // weights, lying spread on the floor in the arena's depth. Anyone caught wears the Snare Net's drape (drawSnare, drawn with them); the
+  // floor net's middle is gathered up into it, so the mesh runs from their hem out to the weights. Then he hauls it back: it slides toward
+  // him and bunches, its weights dragging, and is gone.
   const k = (n.t - BIG_LAND) / BIG_LIE;
-  const drag = by ? Math.sign(by.x - x) * k * k * 30 : 0;
-  const cx = x + drag;
-  const tall = n.c ? 44 : 22;
-  g.globalAlpha = 1 - Math.max(0, k - 0.6) / 0.4;
-  if (hand) rope(hand.x, hand.y, cx + Math.sign(hand.x - cx) * BIG_R * 0.8, n.y - 4, 20);
-  const dome = () => {
-    g.moveTo(cx - BIG_R, n.y);
-    g.quadraticCurveTo(cx, n.y - tall * 2, cx + BIG_R, n.y);
-    g.closePath();
-  };
+  const pull = by ? Math.sign(by.x - x) || 1 : 1;
+  const haul = k * k;
+  const cx = x + pull * haul * 34;
+  const squeeze = 1 - haul * 0.45;
+  const R = BIG_R * squeeze;
+  const at = n.c ? (n.cx ?? x) + pull * haul * 34 : null;
+  g.globalAlpha = 1 - Math.max(0, k - 0.65) / 0.35;
+  // Its shade on the floor.
+  g.fillStyle = 'rgba(8,6,4,.26)';
   g.beginPath();
-  dome();
-  g.fillStyle = 'rgba(243,225,176,.16)';
+  g.ellipse(cx, n.y + 1.5, R + 4, 9, 0, 0, Math.PI * 2);
   g.fill();
   g.save();
-  g.beginPath();
-  dome();
-  g.clip();
-  for (const [color, width] of [
-    [INK, 3],
-    [CREAM, 1.4],
-  ]) {
-    g.strokeStyle = color;
-    g.lineWidth = width;
+  if (at !== null) {
+    // The middle taken up into the drape: clip it out round the caught one's feet.
     g.beginPath();
-    for (let i = -9; i <= 9; i++) {
-      const s = cx + i * 13;
-      g.moveTo(s - 50, n.y + 4);
-      g.lineTo(s + 50, n.y - 96);
-      g.moveTo(s + 50, n.y + 4);
-      g.lineTo(s - 50, n.y - 96);
-    }
-    g.stroke();
+    g.rect(cx - R - 20, n.y - 40, (R + 20) * 2, 60);
+    g.ellipse(at, n.y + 1, 22, 5.5, 0, 0, Math.PI * 2);
+    g.clip('evenodd');
   }
+  g.translate(cx, n.y + 1);
+  g.scale(1, 0.15);
+  netShape(g, R, 0.3, false);
   g.restore();
-  g.beginPath();
-  dome();
-  g.strokeStyle = INK;
-  g.lineWidth = 3;
-  g.stroke();
-  g.strokeStyle = CREAM;
-  g.lineWidth = 1.5;
-  g.stroke();
-  for (let i = 0; i < 5; i++) outlined(g, GOLD, () => g.arc(cx - BIG_R + 8 + i * ((BIG_R * 2 - 16) / 4), n.y - 2, 4, 0, Math.PI * 2), 2);
+  // The weights, at their own size, sitting on the floor (the near ones a little lower and larger), dragging a groove while it's hauled.
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.2;
+    const near = Math.sin(a);
+    const wx = cx + Math.cos(a) * R * 1.03;
+    const wy = n.y + 1 + near * R * 0.155;
+    const sz = 1 + near * 0.12;
+    g.fillStyle = 'rgba(8,6,4,.35)';
+    g.beginPath();
+    g.ellipse(wx + 1, wy + 1.6, 3.6 * sz, 1.4, 0, 0, Math.PI * 2);
+    g.fill();
+    outlined(g, '#565b63', () => g.ellipse(wx, wy - 1.6 * sz, 3 * sz, 2.3 * sz, 0, 0, Math.PI * 2), 1.2);
+    g.fillStyle = 'rgba(220,226,234,.55)';
+    g.fillRect(wx - 1.4, wy - 3 * sz, 1.2, 1);
+  }
+  // Caught: cords from the drape's hem down to the floor net, so the two are one net.
+  if (at !== null) {
+    for (const [color, width] of [
+      [INK, 2],
+      ['#c8a868', 0.9],
+    ]) {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      for (const side of [-1, 1]) {
+        for (const d of [0.3, 0.65]) {
+          const fx2 = at + side * (14 + d * 5);
+          const fy2 = n.y - 3 - d * 2;
+          const tx2 = at + side * (26 + d * (R - 30));
+          const ty2 = n.y + 1 + (d - 0.5) * 4;
+          g.moveTo(fx2, fy2);
+          g.quadraticCurveTo((fx2 + tx2) / 2, Math.max(fy2, ty2) + 2, tx2, ty2);
+        }
+      }
+      g.stroke();
+    }
+  }
+  // The throwing line back to his fists, off the rim's near side.
+  if (hand) rope(hand.x, hand.y, cx + pull * R * 0.95, n.y - 2, 20);
   g.globalAlpha = 1;
 }
 
@@ -6985,7 +7301,7 @@ export function trigger(f) {
     shout('5 ROUNDS', x, y - 70, GOLD, 22);
   } else if (f.k === 'throw') {
     // Trapper: the rope whirls round in a circle before it lets go.
-    play('throw');
+    play('netcast');
     effect(150, (g, p) => {
       const at = positionOf(f.id) || f;
       g.strokeStyle = `rgba(243,225,176,${1 - p})`;
@@ -6995,13 +7311,15 @@ export function trigger(f) {
       g.stroke();
     });
   } else if (f.k === 'snare') {
-    // Trapper: the net slams shut and rope fibres fly off.
-    play('snare');
+    // Trapper: the net slams shut and rope fibres fly off. Dec 15: his nets (the Snare Net, Ken's big net) clap shut with their weights; the
+    // ground snare keeps its own snap.
+    play(f.net ? 'netcatch' : 'snare');
     ring(x, y, 54, 16, '#f3e1b0', 200, 6);
     burst(x, y, 16, 6, ['#f3e1b0', '#cdb27a'], 3, 20, 0.2);
     shout('TRAPPED', x, y - 62, '#f3e1b0', 24);
     addShake(4);
   } else if (f.k === 'netdrop') {
+    play('netmiss');
     effect(420, (g, p) => {
       g.save();
       g.globalAlpha = 1 - p;
@@ -7249,14 +7567,16 @@ export function trigger(f) {
   } else if (f.k === 'land') {
     landBurst(x, y + 18, f.v ?? 14);
   } else if (f.k === 'storm') {
-    // Rime: a burst of cold, and the blizzard starts to roll.
-    play('wave');
-    inkRing(x, y, 10, 64, '#e6f8ff', 320);
-    burst(x, y, 16, 6, ['#ffffff', '#9fe4f2'], 3, 20, 0.05);
+    // Rime: a cold breath (Dec 15: her own rush of wind, not Dusk's wave), a small ring and a puff of snow; the squall starts to roll.
+    play('blizzard');
+    inkRing(x, y, 8, 44, '#e6f8ff', 300);
+    burst(x, y, 14, 4.5, ['#ffffff', '#d4eef6'], 2.6, 22, 0.04, 0, 'snow');
   } else if (f.k === 'chill') {
+    // Caught in it (Dec 15): the hit, a powdery thump and snow thrown off them the way they go; a thin ring, not a thick one.
     play('hit');
-    ring(x, y, 12, 48, '#e6f8ff', 220, 5);
-    burst(x, y, 12, 6, ['#ffffff', '#9fe4f2'], 3, 16, 0.08, f.f);
+    play('snowpuff');
+    inkRing(x, y, 10, 38, '#e6f8ff', 220);
+    burst(x, y, 12, 5, ['#ffffff', '#d4eef6'], 2.4, 18, 0.06, f.f, 'snow');
     addShake(3);
   } else if (f.k === 'zip') {
     play('throw');
@@ -7685,51 +8005,86 @@ export function trigger(f) {
       g.globalAlpha = 1;
     });
   } else if (f.k === 'slidewarn') {
-    play('avalanche');
+    play('rockfall');
     addShake(3);
     // Dec 6: where the map has cliffs (Ken's Rise), the stones and dust come off the lip the rocks will break from.
-    if (f.lx !== undefined) (burst(f.lx, f.ly + 4, 10, 2, STONE, 3, 40, 0.3), smoke(f.lx, f.ly + 6, 4, 1.4, DUST));
-    else burst(x, view.t + 4, 10, 2, STONE, 3, 40, 0.3);
+    if (f.lx !== undefined) (chips(f.lx, f.ly + 4, 10, 2.2, 3, 0), smoke(f.lx, f.ly + 6, 4, 1.4, DUST));
+    else chips(x, view.t + 4, 10, 2.2, 3, 0);
   } else if (f.k === 'quake') {
     addShake(2.5);
-    if (f.lx !== undefined) burst(f.lx + rand(-10, 10), f.ly + 4, 3, 1.5, STONE, 3, 44, 0.35);
-    else burst(x + rand(-18, 18), view.t + 4, 3, 1.5, STONE, 3, 44, 0.35);
+    if (f.lx !== undefined) chips(f.lx + rand(-10, 10), f.ly + 4, 3, 1.5, 2.6, 0);
+    else chips(x + rand(-18, 18), view.t + 4, 3, 1.5, 2.6, 0);
     smoke(x + rand(-14, 14), y - 4, 1, 0.8, DUST);
   } else if (f.k === 'boulderland') {
-    // The first time each one hits the ledge: a heavy crack, chips, a dust ring.
-    play('boulder');
+    // Dec 15: the first time each one hits the ledge: a heavy crack, chips of its own grey, dust rolling out low along the floor.
+    play('rockland');
     addShake(7);
-    smoke(x, y - 4, 10, 2.4, DUST);
-    burst(x, y - 4, 16, 6, STONE, 3.6, 26, 0.35);
+    smoke(x, y - 4, 8, 2.4, DUST);
+    dust(x, y, 10, 3.2);
+    chips(x, y - 4, 12, 5, 3.4, 0);
     effect(380, (g, p) => {
-      g.globalAlpha = (1 - p) * 0.7;
-      g.strokeStyle = CREAM;
-      g.lineWidth = 3 * (1 - p) + 0.5;
+      g.globalAlpha = (1 - p) * 0.45;
+      g.strokeStyle = DUST[0];
+      g.lineWidth = 2.4 * (1 - p) + 0.5;
       g.beginPath();
-      g.ellipse(x, y, 20 + p * 70, 4 + p * 8, 0, 0, Math.PI * 2);
+      g.ellipse(x, y, 18 + p * 60, 3 + p * 6, 0, 0, Math.PI * 2);
       g.stroke();
       g.globalAlpha = 1;
     });
   } else if (f.k === 'boulderbump') {
-    play('thud');
+    play('rockbump');
     addShake(1 + f.r / 12);
-    burst(x, y - 2, 3, 2.5, STONE, 2.4, 16, 0.3, -f.f);
+    chips(x, y - 2, 3, 2.5, 2.4, -f.f);
+    dust(x, y, 2, 1.6);
   } else if (f.k === 'boulderhit') {
     play('hitbig');
-    play('boulder');
+    play('rockhit');
     addShake(9);
-    burst(x, y, 20, 8, [CREAM, ...STONE], 4, 24, 0.25, f.f);
-    ring(x, y, 10, 80, CREAM, 340, 6);
+    chips(x, y, 12, 7, 3.6, f.f);
+    burst(x, y, 6, 6, [CREAM], 2.4, 14, 0.2, f.f);
+    ring(x, y, 10, 70, CREAM, 300, 4);
+  } else if (f.k === 'rockchip') {
+    // Dec 15: a shot into one of Ken's rocks: a pale spark where it struck, grit flying back the way the shot came, a puff of stone dust;
+    // the rock jolts away from it and its face cracks further (the sprite's state). A heavier sound as it gets worse.
+    play(f.st === 0 ? 'rockchip' : 'rockcrack');
+    addShake(f.st ? 1.6 : 0.8);
+    rockKick.set(f.s ?? -1, { at: performance.now(), f: f.f });
+    chips(x, y, 4 + f.st * 3, 3.4, 2.6, -f.f);
+    for (let i = 0; i < 2 + f.st; i++) bit(x - f.f * rand(2, 8), y + rand(-4, 4), -f.f * rand(0.3, 1.1), -rand(0.1, 0.5), DUST[i % 2], rand(2.6, 4.2), rand(14, 22), -0.01, 'dust');
+    effect(110, (g, p) => {
+      g.globalAlpha = 1 - p;
+      g.fillStyle = '#fff6dc';
+      g.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3;
+        const d = (i % 2 ? 2 : 7 + f.st * 2) * (1 - p * 0.4);
+        g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+      }
+      g.closePath();
+      g.fill();
+      g.globalAlpha = 1;
+    });
+    // A flake comes off as it cracks: one bigger chip dropping off the face.
+    if (f.st) bit(x - f.f * 2, y + 2, -f.f * rand(1, 2.2), -rand(1.5, 3), ROCK_TONES[0][3], 4.2, 34, 0.3, 'chip');
+  } else if (f.k === 'rocksmash') {
+    // Dec 15: the third shot splits it: its own outline broken into wedges that fly apart and tumble down onto the floor, a burst of grit
+    // and a low cloud of its dust.
+    play('rocksmash');
+    addShake(5);
+    rockSplit(f);
+    chips(x, y - f.r, 14, 5.4, 3.2, 0);
+    for (let i = 0; i < 8; i++) bit(x + rand(-f.r, f.r), y - rand(4, f.r * 1.6), rand(-1.4, 1.4), -rand(0.2, 0.8), DUST[i % 2], rand(4, 7), rand(20, 30), -0.005, 'dust');
+    dust(x, y, 8, 2.8);
   } else if (f.k === 'bigwhirl') {
-    play('whirl');
+    play('bigwhirl');
   } else if (f.k === 'bigthrow') {
-    play('throw');
+    play('bigheave');
     burst(x, y - 40, 8, 3, ['#f3e1b0', '#cdb27a'], 2.4, 18, 0.1);
   } else if (f.k === 'bignetland') {
     // Down it comes: the floor takes the weights, dust blows out along its hem.
-    play('netfall');
+    play('bignetland');
     addShake(6);
-    for (let i = -3; i <= 3; i++) smoke(x + (i * BIG_R) / 3, y - 4, 2, 1.6, DUST);
+    for (let i = -3; i <= 3; i++) for (let j = 0; j < 2; j++) bit(x + (i * BIG_R) / 3 + rand(-6, 6), y - rand(1, 5), Math.sign(i || rand(-1, 1)) * rand(0.6, 2), -rand(0.05, 0.4), DUST[j], rand(3, 5.5), rand(18, 28), -0.005, 'dust');
     burst(x, y - 10, 14, 5, ['#f3e1b0', '#cdb27a'], 3, 22, 0.2);
   } else if (f.k === 'whistle') {
     // Emman's kit (Area 4): two fingers, one sharp call to the canopy, and the cage starts down.
@@ -9393,6 +9748,21 @@ export function drawEffects(g, now) {
       g.moveTo(b.x - b.vx * 1.7, b.y - b.vy * 1.7);
       g.lineTo(b.x + 0.5, b.y);
       g.stroke();
+    } else if (b.kind === 'chip') {
+      // A chip of stone (Dec 15, Ken's rocks): a small broken wedge tumbling, ink-edged; it skids out on the floor it lands on.
+      const a = b.life * 0.45 + b.size * 3;
+      const s1 = b.size;
+      const c = Math.cos(a);
+      const sn = Math.sin(a);
+      g.beginPath();
+      g.moveTo(b.x + c * s1, b.y + sn * s1);
+      g.lineTo(b.x - sn * s1 * 0.7, b.y + c * s1 * 0.7);
+      g.lineTo(b.x - c * s1 * 0.8, b.y - sn * s1 * 0.5);
+      g.closePath();
+      g.lineWidth = 1.4;
+      g.strokeStyle = INK;
+      g.stroke();
+      g.fill();
     } else if (b.kind === 'case') {
       // A spent case (Dec 14): a brass sliver tumbling end over end, ink-edged.
       const w = b.size * Math.abs(Math.cos(b.life * 0.6)) + 0.8;
@@ -9401,6 +9771,14 @@ export function drawEffects(g, now) {
       g.fillRect(b.x - w / 2 - 0.6, b.y - hh / 2 - 0.6, w + 1.2, hh + 1.2);
       g.fillStyle = b.color;
       g.fillRect(b.x - w / 2, b.y - hh / 2, w, hh);
+    } else if (b.kind === 'snow') {
+      // A fleck of Rime's snow (Dec 15): round, slowing and swaying as it falls, never a square.
+      b.vx *= 0.95;
+      if (b.vy > 1.1) b.vy = 1.1;
+      b.x += Math.sin(b.life * 0.25 + b.size * 3) * 0.3;
+      g.beginPath();
+      g.arc(b.x, b.y, b.size / 2, 0, Math.PI * 2);
+      g.fill();
     } else if (b.kind === 'paper') {
       b.vx *= 0.93;
       if (b.vy > 1.3) b.vy = 1.3;
