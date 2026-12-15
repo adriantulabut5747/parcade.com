@@ -6349,13 +6349,14 @@ console.log('Lantern Row ok');
 }
 
 
-// ---------- Area 20, The Vow (Adrian, Nov 14): both of them, 4 lives each, and it opens on Kalpe's rig with a climb up to it ----------
+// ---------- Area 20, Mae and Kalpe (Adrian, Nov 14): both of them, 4 lives each, and it opens on Kalpe's rig with a climb up to it.
+// Since Dec 15 on the Storm Keep (the user's pick) in place of The Vow; the climb, the lives and the face-off are as they were. ----------
 {
   const { VOW_CLIMB } = await import('./site/sim.js');
   const i = 23;
   const stop = STOPS[i];
   assert.ok(stop.open && stop.name === 'Mae & Kalpe' && stop.hero === MAE && stop.also === NINJA, 'Area 21 is Mae and Kalpe together');
-  assert.equal(MAPS[stop.map].name, 'The Vow');
+  assert.equal(MAPS[stop.map].name, 'The Storm Keep');
   assert.equal(stop.lives, 4);
   assert.ok(!unlockedHeroes(i + 1).includes(MAE) && !unlockedHeroes(i + 1).includes(NINJA), 'nothing unlocks until the ending is built');
   const arena = MAPS[stop.map].platforms;
@@ -6447,6 +6448,64 @@ console.log('Lantern Row ok');
   assert.ok(flat[0].x < stop.start.boss[0] && stop.start.also[0] < flat[0].x + flat[0].w, 'both on the court');
   useMap(0);
   console.log('The Vow ok');
+}
+
+// ---------- The Storm Keep's lightning (Dec 15): a gold crackle on a mast, then the bolt throws whoever is on that roof; once they've
+// lost half their hearts the crown is struck off and stays gone. Campaign only. ----------
+{
+  const S = await import('./site/sim.js');
+  const KS = await import('./site/keepstorm.js');
+  const stop = STOPS.find((s) => s.name === 'Mae & Kalpe');
+  const floors = MAPS[S.STORM_KEEP].platforms;
+  const crown = floors[S.STORM_CROWN];
+  assert.equal(S.STORM_CROWN, floors.length - 1, 'the crown is the last floor');
+  assert.ok(floors.every((p) => p === crown || p.y > crown.y), 'and the highest');
+  let last = null;
+  const seen = [];
+  const room = createFight(stop, SNIPER, (m) => {
+    last = m;
+    for (const f of m.x ?? []) seen.push({ ...f, at: m.camp.t });
+  });
+  room.send('{"go":1}');
+  room.tick();
+  const me = room.game.players[0];
+  const [mae, kalpe] = room.game.players.slice(1);
+  Object.assign(me, { x: floors[1].x + 40, y: floors[1].y, vx: 0, vy: 0, g: true });
+  room.tick();
+  assert.equal(last.camp.ph, 'fight');
+  // Stand on the crown until the first bolt (put back every step: they come for you meanwhile).
+  let thrown = null;
+  for (let n = 0; n < 12 * 30 && !thrown; n++) {
+    Object.assign(me, { x: crown.x + 30, y: crown.y, vx: 0, vy: 0, g: true, lives: 5, i: 0 });
+    room.tick();
+    if (seen.some((f) => f.k === 'keepbolt')) thrown = { vx: me.vx, vy: me.vy };
+  }
+  const spark = seen.find((f) => f.k === 'keepspark');
+  const bolt = seen.find((f) => f.k === 'keepbolt');
+  assert.ok(spark && bolt, 'a crackle, then a bolt');
+  assert.ok(spark.at >= 5 * 30 && spark.at <= 7 * 30, `the first crackle about 6 s in, got ${spark.at}`);
+  assert.equal(bolt.at - spark.at, KS.SPARK, 'the bolt a crackle-length later');
+  assert.ok(thrown && thrown.vy < 0 && Math.abs(thrown.vx) > 5, 'whoever is on the struck roof is thrown');
+  assert.ok(!room.game.plat || room.game.plat.includes(crown), 'the crown stands while they have their hearts');
+  // Half their hearts gone: the next bolt takes the crown, and it stays gone.
+  mae.lives = 2;
+  kalpe.lives = 2;
+  for (let n = 0; n < 12 * 30 && !seen.some((f) => f.k === 'keepbreak'); n++) {
+    Object.assign(me, { lives: 5, x: floors[0].x + 40, y: floors[0].y, vx: 0, vy: 0, g: true });
+    room.tick();
+  }
+  assert.ok(seen.some((f) => f.k === 'keepbolt' && f.f === 2), 'the crown bolt is the big one');
+  assert.ok(seen.some((f) => f.k === 'keepbreak'), 'the crown breaks off');
+  assert.ok(!room.game.plat.includes(crown) && room.game.plat.length === floors.length - 1, 'and is no floor any more');
+  assert.ok(last.camp.ks.br >= 0, 'the page hears it broke');
+  for (let n = 0; n < 20 * 30; n++) {
+    Object.assign(me, { lives: 5 });
+    room.tick();
+  }
+  assert.ok(!room.game.plat.includes(crown), 'it stays gone');
+  assert.ok(seen.filter((f) => f.k === 'keepbreak').length === 1, 'it breaks once');
+  useMap(0);
+  console.log('The Storm Keep ok');
 }
 
 // ---------- Area 3, the first boss (Adrian, Nov 17, later: the tutorial): no kit, no crates, 5 lives that run out ----------

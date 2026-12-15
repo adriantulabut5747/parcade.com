@@ -87,7 +87,10 @@ const SPEAK_MAP = MAPS.findIndex((m) => m.name === 'The Speakeasy');
 import { createTeaOpen, teaEntrance } from './tea.js';
 import { RIG_MAP } from './rig.js';
 import { rigSun } from './rigart.js';
-import { VOW_CLIMB, KEN_RISE, KILL_PIT, MOSS_HALL, PVP_LIST, TIDE_STEPS, UNDER_WARN, JET_WARN, BREAK_WARN, TIDE_RISE, ROSE_WINDOW, H as SIM_H } from './sim.js';
+import { VOW_CLIMB, KEN_RISE, KILL_PIT, MOSS_HALL, PVP_LIST, TIDE_STEPS, UNDER_WARN, JET_WARN, BREAK_WARN, TIDE_RISE, ROSE_WINDOW, STORM_KEEP, H as SIM_H } from './sim.js';
+// Area 20's fight and a PvP map, The Storm Keep (Dec 15, stormkeep.js): Kalpe and Mae's castle in the game's first storm; the crown
+// breaks off in the campaign fight (keepstorm.js).
+import * as Keep from './stormkeep.js';
 import * as Tide from './tidesteps.js';
 // The event under the shop (Dec 14): Vesper, the Moth Queen, on the Rose Window (vesper.js her fight, rosewindow.js the arena,
 // vesperart.js her).
@@ -100,6 +103,7 @@ import * as Fish from './fishery.js';
 import { HALL_AT, HALL_SEAM, SEAM as SUNK_DRAINS } from './sunkmap.js';
 import { CAVE_X, DECK, LIFTS } from './mossmap.js';
 Art.setArenaBake(MOSS_HALL, Hall.bakeMossHall);
+Art.setArenaBake(STORM_KEEP, Keep.bakeStormKeep);
 // Seedea's sea palace (Dec 13, tidesteps.js).
 Art.setArenaBake(TIDE_STEPS, Tide.bakeTideSteps);
 // Rods' fight, the Fishery (Nov 28, fishery.js): its boats float on his flood (`bt`), drawn where the view's snapshots have them, or where
@@ -798,10 +802,13 @@ function onSnapshot(s) {
     if (s.camp.ph === 'climb') usePlatforms(VOW_CLIMB.platforms);
     else if (run.climb) useMap(currentMap);
     run.climb = s.camp.ph === 'climb';
-    // The hall burns as they lose hearts, and stays burned once they're down.
-    const lost = s.p.reduce((n, p) => n + (p.id !== myId ? Math.max(0, run.stop.lives - p.lives) : 0), 0);
-    run.burnt = Math.max(run.burnt ?? 0, Vow.burnOf(lost));
-    Vow.setVowBurn(run.burnt);
+    // The Vow's hall burned as they lost hearts; the Storm Keep (Dec 15) has its storm instead (keepstorm.js), so only a stop still on
+    // The Vow burns it.
+    if (!run.stop.keep) {
+      const lost = s.p.reduce((n, p) => n + (p.id !== myId ? Math.max(0, run.stop.lives - p.lives) : 0), 0);
+      run.burnt = Math.max(run.burnt ?? 0, Vow.burnOf(lost));
+      Vow.setVowBurn(run.burnt);
+    }
   }
   // Area 3's speakeasy: every life lost shakes the room (speakeasy.js speakJolt).
   if (currentMap === SPEAK_MAP && !run?.road) {
@@ -1318,7 +1325,9 @@ function heroFrame(p, x, y, now, snap) {
     const eaves = !run?.road && Art.isEavesMap(currentMap);
     // Kalpe's rig (Dec 11, rebuilt): the dawn high in the rig, the gorge's blue low, the lanterns (rigart.js).
     const rig = !run?.road && currentMap === RIG_MAP;
-    const dip = Larch.litHero(ctx, o, (g) => stampHero(g, o), rpit ? Pit.pitSun(o.x - RW_PIT_DX, o.y - RW_PIT_DY - 26) : pit ? Pit.pitSun(o.x, o.y - 26) : run?.road && !run.road.root ? null : eaves ? Art.eavesSun(o.x, o.y - 26) : rig ? rigSun(o.x, o.y - 26) : Rise.riseSun(o.x, o.y - 26 + (run?.road?.root ? Root.riseLift : 0)), pit || rpit ? Pit.PIT_SHADE : run?.road && !run.road.root ? 0.4 : eaves || rig ? 0.32 : Rise.RISE_SHADE);
+    // The Storm Keep (Dec 15): the storm's cool light, the lanterns, the flash of a strike (stormkeep.js `keepSun`).
+    const keep = !run?.road && currentMap === STORM_KEEP;
+    const dip = Larch.litHero(ctx, o, (g) => stampHero(g, o), rpit ? Pit.pitSun(o.x - RW_PIT_DX, o.y - RW_PIT_DY - 26) : pit ? Pit.pitSun(o.x, o.y - 26) : run?.road && !run.road.root ? null : eaves ? Art.eavesSun(o.x, o.y - 26) : rig ? rigSun(o.x, o.y - 26) : keep ? Keep.keepSun(o.x, o.y - 26) : Rise.riseSun(o.x, o.y - 26 + (run?.road?.root ? Root.riseLift : 0)), pit || rpit ? Pit.PIT_SHADE : run?.road && !run.road.root ? 0.4 : eaves || rig ? 0.32 : keep ? Keep.KEEP_SHADE : Rise.RISE_SHADE);
     o.label = tag;
     o.y += dip;
     // Area 7's end: your name fades as you near the low crib, so Emman's film (no tags) doesn't drop it in one frame.
@@ -2793,8 +2802,10 @@ function pitCam() {
 // The whole way in as one picture (vow.js), the rig's own at its start. Baked again only if the screen changes.
 function drawClimbPic() {
   const key = `${view.w},${view.h},${quality}`;
-  if (run.climbPic?.key !== key) run.climbPic = Object.assign(Vow.bakeClimb(view, quality, Art.bakeArena(view, quality, RIG_MAP)), { key });
-  Vow.drawClimb(ctx, run.climbPic);
+  // Dec 15: the Storm Keep's own way in (stormkeep.js), the rig at its start the same way.
+  const Pic = run.stop.keep ? { bake: Keep.bakeKeepClimb, draw: Keep.drawKeepClimb } : { bake: Vow.bakeClimb, draw: Vow.drawClimb };
+  if (run.climbPic?.key !== key) run.climbPic = Object.assign(Pic.bake(view, quality, Art.bakeArena(view, quality, RIG_MAP)), { key });
+  Pic.draw(ctx, run.climbPic);
 }
 
 // Area 14's skylight: the camera settles in on you as you stamp on the glass, and goes down a little way with you when it breaks.
@@ -3431,6 +3442,9 @@ function drawWorld(now) {
     if (currentMap === Loft.LOFT_MAP && !road) Loft.drawLoftLive(ctx, view, now);
   }
   if (run?.stop?.climb && !run.settled) drawClimbPic();
+  // The Storm Keep: its crown (whole, falling or broken), the lanterns, the far lightning, the rain, the mist; over the walk in's picture
+  // too, which is in the same world (stormkeep.js).
+  if (currentMap === STORM_KEEP && !road) Keep.drawKeepLive(ctx, view, now, snaps.at(-1)?.camp?.ks, quality < 1);
   ent?.back?.(ctx, cn);
   // A film with its own water up over the map's (Rods' flood, fishfilm.js `noLava`) hides the map's band under it.
   // Area 18's Drive Room (Dec 8): its pit is dark, no lava.
@@ -3540,6 +3554,8 @@ function drawWorld(now) {
     Bench.drawWorkbenchOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   } else if (currentMap === KILL_PIT && snaps.length) Pit.drawPitOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
   else if (currentMap === ROSE_WINDOW && snaps.length) Rose.drawRoseOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now, snaps.at(-1).camp);
+  // The Storm Keep: the near rain, the splashes, the eaves' drips, a strike's crackle and bolt (stormkeep.js).
+  else if (currentMap === STORM_KEEP && !road && snaps.length) Keep.drawKeepOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now, snaps.at(-1).camp?.ks, quality < 1);
   // Indoor flags' lit lanterns through the room's dark (art.js).
   if (road) Art.drawFlagLamps(ctx, now);
   ent?.front?.(ctx, cn);
@@ -4434,7 +4450,7 @@ function campObjective(ph, c) {
     return run.road.stealth ? 'Stay unseen' : 'Reach the end';
   }
   if (ph === 'claim') return 'Absorb the power';
-  if (ph === 'climb') return 'Reach the shrine';
+  if (ph === 'climb') return run.stop.keep ? 'Reach the keep' : 'Reach the shrine';
   return ph === 'intro' || ph === 'fight' ? `Knock ${campaignName()} out` : '';
 }
 
@@ -5357,7 +5373,10 @@ function startStop(i, part = 0, retry = false) {
   // Area 9 plays its cage, its talk, its gate and its trophy wall over the road itself.
   if (road?.capture) run.entrance = createCage(road, cageHooks);
   // Area 20 (tea.js, Nov 15): the first half of "The Tea's Hot" over the frozen walk, then the walk, while they sit at their tea.
-  if (stop.climb) {
+  // Dec 15: the film is The Vow's (the cherry, the dawn, the hall that burns), so the Storm Keep's walk starts at once under the area's
+  // title; its face-off comes when you land (below).
+  if (stop.climb && stop.keep) showAreaTitle(stop.area, MAPS[stop.map].name);
+  else if (stop.climb) {
     Vow.lightVow(0);
     Vow.setVowTea(null);
     const at = run;
@@ -6030,7 +6049,12 @@ function onCamp(c, mine) {
     run.settled = true;
     hideBanner();
     run.talk = { lines: openingLines(run.stop, save.met), i: -1, age: 0, held: keys, last: 0 };
-    run.entrance = teaEntrance(run.stop, 0, BOSS_ID, (show, instant) => showBossCard(run.stop.hero, show, instant, run.stop.name), save.met.includes(meetKey(run.stop)), youName());
+    // The Storm Keep (Dec 15): no film yet; their card over the rain, then the face-off's lines, then the fight.
+    if (run.stop.keep) {
+      const at = run;
+      showBossCard(run.stop.hero, true, false, run.stop.name);
+      setTimeout(() => run === at && showBossCard(run.stop.hero, false, false), RETRY_CARD_MS);
+    } else run.entrance = teaEntrance(run.stop, 0, BOSS_ID, (show, instant) => showBossCard(run.stop.hero, show, instant, run.stop.name), save.met.includes(meetKey(run.stop)), youName());
     document.body.classList.add('cinema');
   }
   if (c.ph === 'side') {

@@ -1,6 +1,6 @@
 // The maps: each one's background, platforms and moving hazard. No game rules here.
 // The platforms never move; a wider screen only shows more of the world around them.
-import { BELL_LOFT, BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, ROSE_WINDOW, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
+import { BELL_LOFT, BRUTE_MAP, H, HANDLER, KEN_RISE, KILL_PIT, MOSS_HALL, ROSE_WINDOW, STORM_KEEP, LASER_OVER, MAPS, SCREEN_H, SCREEN_HP, SCREEN_W, SNIPER_GUN, W, WALL_W, laserRows } from './sim.js';
 import { drawRuneChest } from './runes.js';
 import { babySprite } from './little.js';
 export { babySprite, paintBaby } from './little.js';
@@ -15641,6 +15641,8 @@ const TIDE_MAP = MAPS.findIndex((m) => m.name === 'The Tide Steps');
 THEMES[TIDE_MAP] = { ...RIVER_THEME, pit: true };
 // Vesper's Rose Window (Dec 14): no lava or water under it, only the night over the city (rosewindow.js draws all of it).
 THEMES[ROSE_WINDOW] = { pit: true, stops: ['#1e2731', '#111820', '#090c12', '#040506'], rim: '#e9dcc0', crust: 'rgba(233,220,192,.06)', bubble: '#8d8577', heat: '110,110,120', mote: '#e9dcc0' };
+// The Storm Keep (Dec 15, stormkeep.js): its own ravine and mist under the bases; no lava band.
+THEMES[STORM_KEEP] = { pit: true, stops: ['#2c3850', '#1c2638', '#101724', '#070a10'], rim: '#c8d2e4', crust: 'rgba(200,210,228,.06)', bubble: '#7e889a', heat: '100,110,130', mote: '#c8d2e4' };
 
 let theme = THEMES[0];
 let waterTown = null;

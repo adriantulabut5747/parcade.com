@@ -836,6 +836,27 @@ export const MAPS = [
       { x: 430, y: 195, w: 100 },
     ],
   },
+  {
+    // Area 20 rebuilt (Dec 15, the user: Kalpe and Mae's cherry map out, "epic", their pick "Storm Keep", "a japanese one ... with tons of
+    // foliages, bamboos maybe", "it would rain ... it didnt rain here yet"; still the fight where they both die, floors that break, in
+    // PvP once 2.5D). Their clan's castle keep on its stone base in the first storm of the game (stormkeep.js paints it, keepstorm.js
+    // runs its lightning and the top tier's fall). Ken's Rise's side air (96 each side), rows 75 apart. In order: the terrace on the
+    // stone base where they fall; the two turret walks (the west one is where the walk in lands); the keep's first gallery; the turret
+    // roofs and the keep's second roof; the crown at the top, which breaks off halfway through their fight (`STORM_CROWN`). Mine: every
+    // number.
+    name: 'The Storm Keep',
+    spawn: [300, 660, 158, 802],
+    platforms: [
+      { x: 250, y: 420, w: 460 },
+      { x: 96, y: 345, w: 124 },
+      { x: 352, y: 345, w: 256 },
+      { x: 742, y: 345, w: 122 },
+      { x: 146, y: 270, w: 104 },
+      { x: 402, y: 270, w: 156 },
+      { x: 706, y: 270, w: 110 },
+      { x: 420, y: 195, w: 120 },
+    ],
+  },
 ];
 export const ROSE_WINDOW = MAPS.findIndex((m) => m.name === 'The Rose Window');
 export const KEN_RISE = MAPS.findIndex((m) => m.name === 'Ken’s Rise');
@@ -843,9 +864,12 @@ export const BRUTE_MAP = MAPS.findIndex((m) => m.name === 'The Broken Bridge');
 export const KILL_PIT = MAPS.findIndex((m) => m.name === 'The Kill Pit');
 export const MOSS_HALL = MAPS.findIndex((m) => m.name === 'Bourbon’s Hall');
 export const TIDE_STEPS = MAPS.findIndex((m) => m.name === 'The Tide Steps');
+export const STORM_KEEP = MAPS.findIndex((m) => m.name === 'The Storm Keep');
+// The Storm Keep's crown (its last floor): it breaks off once Mae and Kalpe have lost half their hearts between them (keepstorm.js).
+export const STORM_CROWN = MAPS[STORM_KEEP].platforms.length - 1;
 // Area 20's way in (Adrian, Nov 14): it opens on Kalpe's rig as Area 19 left it, and you walk on to the right, off his far ledge and
-// along the mountain at the same height, until a last leap onto the stair head (Adrian: no stair, horizontal, a little longer). One
-// world, in the arena's numbers: the rig sits `dx` to the left of it. Mine: every number.
+// along the mountain at the same height, until a last leap onto the stair head (Adrian: no stair, horizontal, a little longer; since
+// Dec 15, The Storm Keep's west turret walk). One world, in the arena's numbers: the rig sits `dx` to the left of it. Mine: every number.
 export const VOW_CLIMB = (() => {
   const dx = -1900;
   const dy = 0;
@@ -855,12 +879,13 @@ export const VOW_CLIMB = (() => {
     { x: -890, y: 420, w: 220 },
     { x: -600, y: 420, w: 160 },
     { x: -380, y: 360, w: 110 },
-    { x: -210, y: 420, w: 90 },
+    { x: -160, y: 420, w: 110 },
   ];
   // You stand where the rig's fight leaves you: the middle of its long bridge. Of the arena's floors only the stair head is there on
   // the walk (Adrian, Nov 15): a jump can't land you on the hall's veranda or the court, so you always arrive on the stone where the
-  // entrance puts you. The rest come with the fight (`useMap`).
-  const head = MAPS.find((m) => m.name === 'The Vow').platforms[1];
+  // entrance puts you. The rest come with the fight (`useMap`). Dec 15: the arena is The Storm Keep now, and the last leap lands on
+  // its west turret walk, a row up from where the stair head was (the same ledges lead there; stormkeep.js paints them in the rain).
+  const head = MAPS.find((m) => m.name === 'The Storm Keep').platforms[1];
   return { dx, dy, start: { x: 480 + dx, y: 420 + dy }, fall: dy + H + 40, flights, head, platforms: [...rig, ...flights, head] };
 })();
 // The first five maps, the original flat PvP maps. Out of PvP since Dec 15 (below); the campaign's maps start past them.
@@ -871,7 +896,9 @@ export const BELL_LOFT = MAPS.findIndex((m) => m.name === 'The Bell Loft');
 // new map can't shift them. Out: the first five (flat); Hunter's Hollow, Bourbon's Grove and The Broken Ridge (flat, and their floors are
 // in PvP anyway as The Kill Pit, Bourbon's Hall and Ken's Rise); The Vow (flat); The Broken Bridge (outside its road it draws as The
 // Forge); William's two (The Workbench, The Mech Bay); an event's arena (The Rose Window, Vesper's alone). Which are 2.5D is mine.
-export const PVP_NAMES = ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'The Speakeasy', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps'];
+// Dec 15 (the user: Area 20's new keep "joins PvP once 2.5D"): The Storm Keep, its floors as they stand, the crown whole (no break,
+// no strikes: those are Mae and Kalpe's fight; in PvP the storm is only weather).
+export const PVP_NAMES = ['Harry’s Grotto', 'The Hush', 'The Five Eaves', 'The Gorge Rig', 'The Vault', 'The Speakeasy', 'Ken’s Rise', 'The Kill Pit', 'Bourbon’s Hall', 'The Bell Loft', 'The Tide Steps', 'The Storm Keep'];
 export const PVP_LIST = PVP_NAMES.map((name) => MAPS.findIndex((m) => m.name === name));
 
 // One-way platforms: you land on top and jump up through them.
