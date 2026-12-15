@@ -95,6 +95,8 @@ MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Bell Loft')] = { dust: '#8a7a68',
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Tide Steps')] = { dust: '#c8bca4', water: true, splash: ['#f2f4ee', '#c4d6d4', '#4e6e70', '#1a2e30'] };
 // Vesper's Rose Window (Dec 14): old roof-stone dust; a fall goes down past the eaves into the dark over the city (pale ash, no splash colour).
 MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Rose Window')] = { dust: '#a8a294', mist: true, splash: ['#f3ecda', '#d6ccb4', '#8d8577', '#2a3337'] };
+// The Storm Keep (Dec 15): wet stone and tile grit underfoot; a fall goes down past the castle's stone base into the ravine's mist.
+MAP_LOOK[MAPS.findIndex((m) => m.name === 'The Storm Keep')] = { dust: '#8e96a4', mist: true, splash: ['#e8ecf4', '#c4ccd8', '#7e889a', '#2c3444'] };
 let look = MAP_LOOK[0];
 // A map without its own entry borrows the first one's, rather than breaking every effect (Rods' grotto once had none, and every landing threw).
 // Dec 5 (Adrian: "why is there a shark here"): Rods' shark is his fight's only; Areas 13-14's roads run on his map without it.
@@ -7434,6 +7436,21 @@ export function trigger(f) {
     burst(x, y - 4, 26, 12, ['#2a2622', '#5a4a3a', '#8a7a66', '#1a1816'], 4.5, 36, 0.32);
   } else if (f.k === 'loadcut') {
     play('crack');
+  } else if (f.k === 'keepspark') {
+    // The Storm Keep (Dec 15, keepstorm.js): a mast starting to crackle, the warning before its bolt (the arcs are stormkeep.js's).
+    play('crackle');
+    play('zap');
+  } else if (f.k === 'keepbolt') {
+    // The bolt hits the mast: the crack, a hard shake, white and gold sparks off its tip.
+    play('strike');
+    addShake(f.f === 2 ? 12 : 8);
+    burst(x, y - 4, 22, 9, ['#ffffff', '#fff2c8', '#e8c060', '#c9a24a'], 2.2, 22, 0.16);
+  } else if (f.k === 'keepbreak') {
+    // The crown going: its roof and storey breaking off and falling past the keep (drawn in stormkeep.js), tiles and splinters off it.
+    play('cavein');
+    play('crumble');
+    addShake(14);
+    burst(x, y + 6, 36, 10, ['#5a6374', '#3c4352', '#171b23', '#c9a24a', '#231a14'], 3.4, 46, 0.34);
   } else if (f.k === 'bridgego') {
     play('cavein');
     play('crumble');

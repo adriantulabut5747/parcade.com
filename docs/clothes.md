@@ -53,6 +53,8 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 | The Plague Doctor | `cap5` Physician's Hat | `mask5` Bone Beak | `top6` Waxed Gown | `bot5` Tarred Boots | `back6` Censer Bag | Area 14, the Drowned Way's side shelf |
 | The Berserker | `cap6` Horned Helm | `mask6` Mail Veil | `top7` Wolf Pelt | `bot6` Bound Wraps | `back7` Bearded Axe | Area 22, on Every Blade's pillar |
 | The Raider | `cap7` Sun Wrap | `mask7` Grin Veil | `top8` Sand Robe | `bot7` Dune Wraps | `back8` Sun Lance | Area 16, the cave's ash ledge |
+| The Machine | `cap8` Dead Signal Helm | `mask8` Vent Jaw | `top9` Reactor Cuirass | `bot8` Servo Greaves | `back9` Grasp Rig | Area 18, the store bay's dock |
+| The Leviathan | `cap9` Angler Hood | `mask9` Needle Maw | `top10` Barnacle Hide | `bot9` Reef Talons | `back10` Abyss Spine | Area 11, the high deck over the surge channel |
 
 - The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
   long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
@@ -66,6 +68,13 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   Doctor tucks a herb sprig at his collar and brightens the censer's embers; of the Berserker, a gold glint in the wolf's eye and a bright
   edge on the axe; of the Raider, a curved dagger in the sash and a black mark in the pennant's sun. The helm's horns and the beak reach past
   the head's picture box, so `headBox` widens it for those pieces (sniper.js).
+- Two more (Dec 15, wg003: "a robotic vibe techy one and a monster looking one"; pieces, names, lines, spots and looks mine).
+  References: industrial robot arms and exosuit frames, riot and bomb-squad helmets, hazard striping, power armour plating; the deep
+  sea anglerfish's lure and needle teeth, barnacled whale hide, lionfish and frill-shark spines, kraken arms. Original takes, not anyone's
+  character. The Machine's Grasp Rig is a servo arm over his shoulder and the Leviathan's Abyss Spine trails three tentacles; both hang on
+  springs (wardrobe.js `rigid`, drawn in the body frame so they turn with him), and the Barnacle Hide's dorsal fin sways too. All five of
+  the Machine brightens its red lights and the claw; of the Leviathan, its lights and a wider halo round the lure. A film's spring id is
+  a string, so `rigid` guards its NaN phase. Both helmets reach past the head's box: `headBox` widens it.
 - Area 13 got no find: Adrian dropped its chest on Dec 5.
 - A chest with a set (`cloth: [...]`, `name`) gives all five and shows one card (client.js).
 - Tiles: hand-modelled in relief like bake.py's, front-on as objects, in `tools/clothes/sets.py` (`python tools/clothes/sets.py [outDir]
@@ -82,7 +91,8 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 - Try-on pages: the Don https://claude.ai/artifact/HD1Zq5fy3Y1192NV4Lc1kV, the Ronin
   https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg, the Plague Doctor
   https://claude.ai/artifact/X42Jxw6zr2FFTvPeWukx1C, the Berserker https://claude.ai/artifact/SWZgGSdjkajjnAhMXZ9H6S, the Raider
-  https://claude.ai/artifact/RwwdP8dt9WMW8WHfWM3edB.
+  https://claude.ai/artifact/RwwdP8dt9WMW8WHfWM3edB, the Machine https://claude.ai/artifact/4tGWZzDLfSLN9JmzJoGdmb, the Leviathan
+  https://claude.ai/artifact/LuNechgDsP3W1emdBwRc9Y.
 
 ## The screen
 

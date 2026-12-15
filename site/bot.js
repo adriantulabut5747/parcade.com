@@ -338,7 +338,9 @@ function routeCost(x, at, goal, nav) {
   const pl = PLATFORMS[nav.next[goal.at]?.[at]];
   // A floor came or went since the goal was picked: plain distance until the next plan.
   if (hops === undefined || !pl) return Math.abs(x - goal.x);
-  const hopX = Math.max(pl.x + 20, Math.min(pl.x + pl.w - 20, x));
+  let hopX = Math.max(pl.x + 20, Math.min(pl.x + pl.w - 20, x));
+  // A `roof` (Area 17's gate) is climbed from beside it: under it a jump only bumps your head.
+  if (pl.roof && PLATFORMS[at] && PLATFORMS[at].y > pl.y) hopX = x < pl.x + pl.w / 2 ? Math.min(x, pl.x - 56) : Math.max(x, pl.x + pl.w + 56);
   return (hops === Infinity ? 6 : hops) * 100 + Math.abs(x - hopX) + Math.abs(hopX - goal.x);
 }
 

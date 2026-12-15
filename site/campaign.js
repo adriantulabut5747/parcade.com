@@ -17,7 +17,8 @@ import { CHARGE_SPEED, DISC_HIGH, DISC_REACH, HOOK_PULL, MECH_GUN_Y, bodySize, l
 import { mechKeys, newMechBrain } from './bot.js';
 import { FAN_GUARD, FOE_LEVEL, MAFIA, MASKED, TUNE } from './sim.js';
 import { TLOG_CUT, startHawk, startLog, startRide, startSink, startSub } from './sim.js';
-import { GUNS, RIFLE, VOW_CLIMB, giveBack, movePlayer, useMap } from './sim.js';
+import { GUNS, RIFLE, STORM_KEEP, VOW_CLIMB, giveBack, movePlayer, useMap } from './sim.js';
+import { keepStorm } from './keepstorm.js';
 import { BRIDGE_Y, cutSteps, cutsOf, rampY } from './sim.js';
 import { SPRAY_SWEEP, SPRAY_WARN, startSpray } from './sim.js';
 import { BREAK_ROW, JET_WARN, TIDE_STEPS, UNDER_ROW, UNDER_WARN, BREAK_WARN, startBlowholes, startBreaker, startSpringTide, startUndertow } from './sim.js';
@@ -104,7 +105,6 @@ const BAY_OLD = [
 ];
 export const EAVES = MAPS.findIndex((m) => m.name === 'The Five Eaves');
 const RIG = MAPS.findIndex((m) => m.name === 'The Gorge Rig');
-const VOW = MAPS.findIndex((m) => m.name === 'The Vow');
 
 // Adrian's formation, region by region, every stop in order (Nov 7: Area 10 on is his list). This one list sets the campaign and the pick screen's order. He expects to change it.
 // fight(hero) unlocks that hero; road(hero) locks you to them. `also` is a second boss or a second hero on a road; `name` labels a stop that isn't a plain hero fight.
@@ -709,20 +709,23 @@ const NAMED_FIGHTS = new Map([
     },
   ],
   [
-    // Area 20, Mae and Kalpe together (Adrian, Nov 14): their shrine on the cliff, "The Vow", a big cherry in the middle; 4 lives each, just
-    // the two of them; it opens on his rig and you walk right to it (`climb`, VOW_CLIMB). Their joint moves, the entrance, the face-off and
-    // the ending (they both die here) are to talk about, so for now they fight with their own skills and the stop just ends when both are out.
+    // Area 20, Mae and Kalpe together (Adrian, Nov 14): 4 lives each, just the two of them; it opens on his rig and you walk right to it
+    // (`climb`, VOW_CLIMB). Their joint moves, the entrance, the face-off and the ending (they both die here) are to talk about, so for now
+    // they fight with their own skills and the stop just ends when both are out. Dec 15 (the user): their arena is The Storm Keep, their
+    // clan's castle in the game's first rain, not the cherry shrine; `keep` runs its lightning and the crown's fall (keepstorm.js).
     'Mae & Kalpe',
     {
       level: { ...LEVELS.hard, skill: 0.22 },
       alsoLevel: { ...LEVELS.hard, skill: 0.22 },
-      map: VOW,
+      map: STORM_KEEP,
       meet: 2000 + MAE,
       lives: 4,
       climb: true,
-      // Mine: you on the stair head; the two of them where the entrance (tea.js) leaves them, past their tea table, facing you.
-      start: { you: [115, 420], boss: [506, 420], also: [556, 420] },
-      // The entrance, "The Tea's Hot" (tea.js, Adrian picked it Nov 15), holds the whole talk as subtitles; after its card, two words.
+      keep: true,
+      // Mine: you on the west turret walk, where the walk in lands; the two of them on the terrace below the keep, facing you.
+      start: { you: [150, 345], boss: [506, 420], also: [556, 420] },
+      // The entrance, "The Tea's Hot" (tea.js, Adrian picked it Nov 15), held the whole talk as subtitles; it is The Vow's (the cherry,
+      // the dawn, the hall that burns), so on the keep (Dec 15) it doesn't play yet: their card when you land, then these two words.
       // `by: 'also'` is Kalpe. Mine, unconfirmed.
       intro: [{ text: 'Kalpe.' }, { by: 'also', text: 'I know.' }],
       again: [[{ text: 'Kalpe.' }, { by: 'also', text: 'I know.' }]],
@@ -3521,6 +3524,10 @@ const CHESTS = {
   14: [{ x: 1870, y: 120, cloth: ['cap5', 'mask5', 'top6', 'bot5', 'back6'], name: 'The Plague Doctor' }],
   16: [{ x: -175, y: 120, cloth: ['cap7', 'mask7', 'top8', 'bot7', 'back8'], name: 'The Raider' }],
   22: [{ x: 7810, y: 270, cloth: ['cap6', 'mask6', 'top7', 'bot6', 'back7'], name: 'The Berserker' }],
+  // Dec 15, later still (for wg003's robot and monster sets; spots mine): The Machine on the store bay's dock in The Search, just past the
+  // hidden wall, where the carts start; The Leviathan on the Sunken Steps' high deck over the surge channel, up the wall climb.
+  18: [{ x: -1628, y: 420, cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'], name: 'The Machine' }],
+  11: [{ x: 9580, y: 220, cloth: ['cap9', 'mask9', 'top10', 'bot9', 'back10'], name: 'The Leviathan' }],
   // Area 16 (Adrian, Nov 15): on top of the tallest inn, up its balconies (`INN_CLIMB`). Kalpe's Iron Shadow armour.
   // Dec 7 (the Lantern Basin, unhooked later that day): the armour under the cherry at Inn Hill's dark end; 40 on the net loft's balcony,
   // 50 on the Drowned Shrine's ledge (BASIN_CHESTS, kept for when it's hooked again).
@@ -5563,6 +5570,8 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
   // Area 1's brute: his size (`br`, sim.js bodySize), his kit and his bridge.
   const bk = stop.brute && bruteKit(game, stop);
   const bridge = stop.brute && bruteBridge(game);
+  // Area 20's Storm Keep (Dec 15): the lightning on its masts and the crown's fall, by the hearts they've lost (keepstorm.js).
+  const keep = stop.keep && keepStorm(game, () => bosses.reduce((n, p) => n + Math.max(0, (stop.lives ?? 0) - p.lives), 0));
   if (bk) {
     game.players[BOSS].br = 1;
     const plain = bossKeys;
@@ -5806,6 +5815,7 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
       if (bk && phase === 'fight' && !still) bk.step();
       if (bridge && !still) bridge.step();
       if (bay && !still) bay.step();
+      if (keep && phase === 'fight' && !still) keep.step();
       t++;
       if (phase === 'wreck' && t >= WRECK_STEPS) {
         bossDown(game.players[BOSS]);
@@ -5855,7 +5865,7 @@ export function createFight(stop, gear, receive, difficulty = 'medium', k = SNIP
       }
       // br: Big Juno, drawn as himself lying there (Dec 6, Adrian: his body came out white).
       const body = from && { h: stop.hero, ...(stop.brute && { br: 1 }), x: spot.x, y: spot.y, fx: from.x, fy: from.y, deathSteps: DEATH_STEPS, swapAt: SWAP_AT };
-      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, t, ...body, ...(fling && { bf: fling }), ...(kit?.wk && { wk: kit.wk() }), ...(mk && !from && mk.camp()), ...(bk && !from && bk.camp()), ...(bridge && { bb: bridge.camp() }), ...(bay && { by: bay.camp() }), ...wreck } })));
+      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, t, ...body, ...(fling && { bf: fling }), ...(kit?.wk && { wk: kit.wk() }), ...(mk && !from && mk.camp()), ...(bk && !from && bk.camp()), ...(bridge && { bb: bridge.camp() }), ...(bay && { by: bay.camp() }), ...(keep && { ks: keep.camp() }), ...wreck } })));
       game.fx = [];
     },
   };
