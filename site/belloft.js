@@ -766,6 +766,39 @@ function building(g, q, pl, o) {
         }
         t.stroke();
       }
+      // A ghost sign left of the window: the rope-maker's name painted on the render long ago, mostly weathered off.
+      {
+        const sx = at(wx0 + 10), sy = 16, sw = 68, sh = 30;
+        t.save();
+        t.beginPath();
+        t.rect(sx, sy, sw, sh);
+        t.clip();
+        t.fillStyle = 'rgba(58,40,34,.55)';
+        t.fillRect(sx, sy, sw, sh);
+        t.fillStyle = 'rgba(214,196,160,.55)';
+        t.textAlign = 'center';
+        t.textBaseline = 'middle';
+        t.font = 'bold 8px serif';
+        t.fillText('TETHER & SON', sx + sw / 2, sy + 10);
+        t.font = 'bold 7px serif';
+        t.fillText('ROPE & RIGGING', sx + sw / 2, sy + 22);
+        t.fillStyle = 'rgba(214,196,160,.4)';
+        t.fillRect(sx + 6, sy + 16, sw - 12, 0.8);
+        // Weathered: the render's own colour flaking back over the paint, heaviest where rain runs down.
+        for (let i = 0; i < 70; i++) {
+          const fx = sx + r() * sw, fy = sy + r() * sh;
+          const fw = 1 + r() * 7, fh = 0.8 + r() * 3;
+          t.fillStyle = `rgba(138,129,112,${0.4 + r() * 0.5})`;
+          fillPoly(t, [[fx, fy], [fx + fw, fy + r() * 1.5], [fx + fw * 0.8, fy + fh], [fx + r() * 2, fy + fh * 0.9]], t.fillStyle);
+        }
+        for (let i = 0; i < 6; i++) {
+          t.fillStyle = 'rgba(138,129,112,.45)';
+          t.fillRect(sx + r() * sw, sy, 1 + r() * 2, sh);
+        }
+        t.restore();
+        t.textAlign = 'start';
+        t.textBaseline = 'alphabetic';
+      }
       // Small timber brackets under the eave.
       for (let x = at(wx0) + 14; x < at(wx1) - 6; x += 31) {
         t.fillStyle = '#3a2a1c';
@@ -1122,10 +1155,10 @@ function tower(g, q) {
           y -= 5 + r() * 4;
           x += (r() - 0.45) * 6;
           t.lineTo(x, y);
-          if (r() < 0.8) {
-            const n = 2 + ((r() * 3) | 0);
+          if (r() < 0.92) {
+            const n = 3 + ((r() * 3) | 0);
             for (let j = 0; j < n; j++) {
-              const lx = x + (r() - 0.5) * 12, ly = y + (r() - 0.5) * 8, sz = 2.2 + r() * 2.6 * (y - top) / (base - top + 1);
+              const lx = x + (r() - 0.5) * 12, ly = y + (r() - 0.5) * 8, sz = 2.6 + r() * 3.4 * (y - top) / (base - top + 1);
               const shade = r();
               fillPoly(t, [[lx, ly - sz], [lx + sz * 0.9, ly - sz * 0.1], [lx + sz * 0.3, ly + sz * 0.8], [lx - sz * 0.6, ly + sz * 0.4], [lx - sz * 0.8, ly - sz * 0.5]],
                 shade < 0.3 ? '#3e5232' : shade < 0.75 ? '#33462a' : '#4a6038');
@@ -1673,6 +1706,7 @@ export function bakeBellLoft(g, view, left, top0, wide, tall) {
     render: true,
     grey: true,
     win: 678,
+    lit: true,
     holes: [[612, 32, 15, 9], [792, 44, 24, 11], [748, 12, 10, 6]],
     cracks: [[640, 4], [762, 18]],
   });
@@ -2315,6 +2349,7 @@ function bakeLight() {
   glow(a, '255,150,70', 528, 228, 80, 0.45, 60);
   glow(a, '255,150,70', VX, 380, 40, 0.3, 50);
   glow(a, '255,150,70', 251, 470, 44, 0.3, 30);
+  glow(a, '255,140,60', 693, 470, 34, 0.18, 24);
   glow(a, '30,36,56', MOON.x, MOON.y + 60, 240, 0.35, 200);
   glow(a, '36,42,60', MOON.x - 100, MIST + 10, 480, 0.4, 40);
   // The fog's cool light, faint, along each floor's lower edge (it was the street's fire before Dec 15).
