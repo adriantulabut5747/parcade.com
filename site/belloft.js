@@ -2740,6 +2740,11 @@ function bakeLight() {
   // The dusk's last light low in the west, behind the left-hand ranges (round thirteen).
   glow(a, '130,64,26', -40, 260, 460, 0.7, 170);
   glow(a, '96,52,40', 200, 230, 360, 0.4, 140);
+  // The dusk catches the tower's west face: a warm wash down its left edge, fading into the stone and down into the fog.
+  {
+    const x0 = P(TOWER.x0, 0, TOWER.z)[0];
+    glow(a, '150,80,40', x0 + 12, 290, 34, 0.45, 120);
+  }
   // The town's light rising through the fog from far below: low, warm, soft, strongest in the gaps between the buildings.
   for (const [x, rx, al] of [[40, 200, 0.5], [480, 260, 0.55], [930, 200, 0.45]]) glow(a, '150,74,30', x, MIST + 70, rx, al, 70);
   glow(a, '30,36,56', MOON.x, MOON.y + 60, 240, 0.35, 200);
