@@ -289,8 +289,8 @@ function nearArm(g, sleeve, hand, w = 4.4) {
 export const SLOTS = { cap: 'Headgear', mask: 'Mask', top: 'Jacket', bot: 'Trousers', back: 'Pack', gun: 'Gun Finish' };
 // Shut for now (Adrian): shown with a lock, never opened.
 export const LOCKED_SLOT = 'gun';
-// Seven sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
-// The Plague Doctor, The Berserker, The Raider. One piece per slot each, found in the campaign (campaign.js `CHESTS`). Names, lines and
+// Nine sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
+// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan. One piece per slot each, found in the campaign (campaign.js `CHESTS`). Names, lines and
 // looks mine.
 export const CLOTHES = {
   cap: [
@@ -302,6 +302,8 @@ export const CLOTHES = {
     { name: "Physician's Hat", line: 'Tall, black and waxed, over a hood that keeps the air out.', set: 'plague' },
     { name: 'Horned Helm', line: "Riveted iron, a goat's horns swept back, the brow set in a scowl.", set: 'berserker' },
     { name: 'Sun Wrap', line: 'Bleached by a hundred noons. The goggles come down when the sand does.', set: 'raider' },
+    { name: 'Dead Signal Helm', line: 'Gunmetal, one red line where a face should be. The arm over it is listening too.', set: 'machine' },
+    { name: 'Angler Hood', line: 'A deep fish worn as a hood. The lure is the last light most things see.', set: 'leviathan' },
   ],
   mask: [
     { name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' },
@@ -312,6 +314,8 @@ export const CLOTHES = {
     { name: 'Bone Beak', line: 'Long, pale, stuffed with dried herbs. Nothing he breathes is yours.', set: 'plague' },
     { name: 'Mail Veil', line: 'Iron rings from the eyes down. Nobody has seen him smile.', set: 'berserker' },
     { name: 'Grin Veil', line: 'Blue-black, painted with teeth. His own are behind it.', set: 'raider' },
+    { name: 'Vent Jaw', line: 'Steel from the eyes down, three vents glowing. It hums when he breathes.', set: 'machine' },
+    { name: 'Needle Maw', line: 'The jaw of something from the trench, needles up. His face is inside it.', set: 'leviathan' },
   ],
   top: [
     { name: 'Field Jacket', line: 'Slate, two pockets. Nothing on it shines.' },
@@ -323,6 +327,8 @@ export const CLOTHES = {
     { name: 'Waxed Gown', line: 'Black and oiled to the ankle, brass to the throat. Three vials on the belt.', set: 'plague' },
     { name: 'Wolf Pelt', line: 'Over a mail shirt. The wolf still watches the way he came.', set: 'berserker' },
     { name: 'Sand Robe', line: 'A rust sash, a row of brass rounds, a cloak to the heels in rags.', set: 'raider' },
+    { name: 'Reactor Cuirass', line: 'Plates over a black flex suit, the core red in the chest. Heat shows at the seams.', set: 'machine' },
+    { name: 'Barnacle Hide', line: 'Black-green and crusted, a line of cold lights down the flank.', set: 'leviathan' },
   ],
   bot: [
     { name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' },
@@ -333,6 +339,8 @@ export const CLOTHES = {
     { name: 'Tarred Boots', line: 'Black to the knee, two buckles each. They have walked every ward.', set: 'plague' },
     { name: 'Bound Wraps', line: 'Leather crossed knee to ankle, fur at the boot. Made for snow.', set: 'berserker' },
     { name: 'Dune Wraps', line: 'Loose to the knee, bound below. The rust boots make no sound.', set: 'raider' },
+    { name: 'Servo Greaves', line: 'Rams at the knee, mag boots below. The floor hears every step.', set: 'machine' },
+    { name: 'Reef Talons', line: 'Scaled to the knee, finned at the calf, three talons webbed for the deep.', set: 'leviathan' },
   ],
   back: [
     { name: 'Field Pack', line: 'Grey canvas. Never off his back.' },
@@ -344,6 +352,8 @@ export const CLOTHES = {
     { name: 'Censer Bag', line: "A physician's bag and a brass censer on a chain. The smoke arrives first.", set: 'plague' },
     { name: 'Bearded Axe', line: 'Carried head down. The edge is the only clean thing on him.', set: 'berserker' },
     { name: 'Sun Lance', line: 'Taller than he is. The black pennant shows which way he rode.', set: 'raider' },
+    { name: 'Grasp Rig', line: 'A reactor pack and an arm that rides over his head, claw open. It never sleeps.', set: 'machine' },
+    { name: 'Abyss Spine', line: 'Bone spines up the back and three tentacles that drift as if the sea never let go.', set: 'leviathan' },
   ],
   gun: [{ name: 'Standard', line: 'Walnut and steel, as it came.' }],
 };

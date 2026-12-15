@@ -1284,4 +1284,320 @@ def lance():
 TILES.update(cap5=physhat, mask5=beak, top6=gown, bot5=tarred, back6=censer, cap6=helm, mask6=mailveil, top7=wolfpelt, bot6=bound, back7=axe, cap7=sunwrap, mask7=grinveil, top8=robe, bot7=dune, back8=lance)
 
 
+# ---------------------------------------------------------------------------------------------------------- The Machine
+STEEL = dict(plate='#5b616c', plateD='#3c414a', dark='#2a2e35', suit='#202227', suitD='#16171b', bolt='#9aa1ad', rod='#c9ced8', cable='#2a2c31')
+RED, REDD = '#ff4a32', '#9e1a12'
+fe8 = dict(spec=0.5, gloss=26, sheen=0.2, metal=0.45, grain=0.04)
+
+
+def lit(ic, m, col=RED, k=1.25):
+    """A light: lit from inside, a soft bloom washed onto what's round it."""
+    ic.part(m, col, r=1.2, puff=0.6, ink=0.5, shadow=0, glow=k, spec=0.6, gloss=30)
+    ic.wash(np.clip(blur((m if not isinstance(m, str) else mask(m)).astype(np.float32), 2.2 * S) * 0.7, 0, 0.45), col)
+
+
+def hexbolt(ic, x, y, r=2.2):
+    ic.part(mask(' '.join(('M' if i == 0 else 'L') + f'{x + r * np.cos(i / 6 * 2 * np.pi + 0.3):.2f} {y + r * np.sin(i / 6 * 2 * np.pi + 0.3):.2f}' for i in range(6)) + ' Z'), STEEL['bolt'], r=0.8, puff=1.2, ink=0.6, shadow=0.6, **fe8)
+
+
+def chevrons(m, x0, x1, y0, y1, w):
+    """Gold hazard stripes inside m."""
+    k = np.zeros_like(m)
+    for x in np.arange(x0 - (y1 - y0), x1, w * 2):
+        k |= mask(f'M{x} {y1} L{x + w} {y1} L{x + w + (y1 - y0)} {y0} L{x + (y1 - y0)} {y0} Z')
+    return k & m
+
+
+def signalhelm():
+    """The Dead Signal Helm: faceted gunmetal over the head and neck, a brow plate jutting over the eyes, a red sensor line, heat fins swept back."""
+    ic = Icon()
+    # The far fin, the neck guard, the shell, the near fin, the audio pod, the brow plate.
+    ic.part('M66 34 L18 8 L34 40 Z', STEEL['plateD'], r=3, puff=1, shadow=0.8, **fe8)
+    for i in range(3):
+        y = 86 + i * 12
+        ic.part(f'M44 {y - 4} L12 {y - 6} L{16 + i * 3} {y + 10} L46 {y + 8} Z', STEEL['plate'] if i % 2 == 0 else STEEL['plateD'], r=3, puff=1, shadow=0.8, h=fold(f'M44 {y - 2} L14 {y - 4}', 1, 0.6), **fe8)
+    shell = mask('M10 92 L12 50 L36 24 L84 20 L118 40 L130 72 L126 80 L48 82 L34 96 Z')
+    h = noise(3, 801) * 0.08 + fold('M36 26 L46 62 L84 60 L118 42', 1.2, -0.9) + fold('M40 30 L84 26 L116 44', 1.4, 0.8)
+    ic.part(shell, STEEL['plate'], r=10, puff=0.55, h=h, shadow=0.9, **fe8)
+    ic.wash(mask('M10 92 L12 50 L36 24 L46 62 L40 96 Z') * 0.4, '#141619')
+    for i in range(4):
+        ic.part(f'M{18 + i * 7} {44 + i * 2} L{22 + i * 7} {44 + i * 2} L{22 + i * 7} {66 + i * 2} L{18 + i * 7} {66 + i * 2} Z', STEEL['suitD'], r=1, puff=-0.6, ink=0.4, shadow=0)
+    ic.part('M66 54 L124 54 L124 62 L66 62 Z', STEEL['suitD'], r=1.5, puff=-0.8, ink=0.6, shadow=0)
+    lit(ic, mask('M69 56.5 L121 56.5 L121 59.5 L69 59.5 Z'))
+    ic.part('M70 22 L14 -4 L32 30 Z', STEEL['plate'], r=3, puff=1.1, shadow=0.9, h=sum(fold(f'M{60 - i * 9} {22 - i * 4} L{58 - i * 9} {14 - i * 4}', 0.6, -0.7) for i in range(4)), **fe8)
+    ic.part(disc(36, 72, 12), STEEL['dark'], r=4, puff=1.2, shadow=0.9, **fe8)
+    ic.part(disc(36, 72, 7.5), STEEL['plateD'], r=2, puff=-0.6, ink=0.8, shadow=0.4, h=sum(fold(f'M30 {72 + i * 3} L42 {72 + i * 3}', 0.5, -0.6) for i in (-1, 0, 1)), **fe8)
+    brow = mask('M44 82 L118 74 L136 84 L124 96 L50 94 Z')
+    ic.part(brow, STEEL['plateD'], r=4, puff=0.9, shadow=1, h=fold('M48 84 L118 76 L132 84', 1, 0.8), **fe8)
+    for x, y in ((62, 88), (104, 85)): hexbolt(ic, x, y, 2.6)
+    # Scuffs.
+    ic.wash(sum(ribbon(f'M{a} {b} L{a + c} {b + d}', 0.7).astype(np.float32) for a, b, c, d in ((88, 30, 14, 4), (96, 34, 8, 4), (52, 66, 16, -2))) * 0.4, '#e2e8f4')
+    ic.save(OUT + '/cap8.webp')
+
+
+def ventjaw():
+    """The Vent Jaw: a steel jaw from under the eyes to under the chin, three slits lit red, a hose to the neck, a gold unit mark."""
+    ic = Icon()
+    ic.part(ribbon('M40 76 C22 92 18 112 30 130', 9), STEEL['cable'], r=4, puff=1.4, shadow=0.9, h=sum(fold(f'M{20 + i * 0.6} {84 + i * 7} L{34 + i * 0.4} {88 + i * 7}', 0.8, -1.2) for i in range(7)), spec=0.3, gloss=16, sheen=0.15, grain=0.04)
+    jaw = mask('M18 32 L60 28 L126 26 L132 58 L116 92 L60 102 L24 88 Z')
+    ic.part(jaw, STEEL['plate'], r=8, puff=0.6, shadow=0.9, h=noise(3, 811) * 0.06 + fold('M64 28 L60 102', 1, -0.8), **fe8)
+    ic.wash(mask('M18 58 L132 58 L116 92 L60 102 L24 88 Z') * 0.3, '#141619')
+    for i in range(3):
+        y = 44 + i * 13
+        ic.part(f'M78 {y} L124 {y - 1} L124 {y + 6} L78 {y + 7} Z', STEEL['suitD'], r=1.5, puff=-0.8, ink=0.6, shadow=0)
+        lit(ic, mask(f'M81 {y + 2} L121 {y + 1.4} L121 {y + 4.2} L81 {y + 4.8} Z'))
+    ic.part(disc(40, 74, 8), STEEL['dark'], r=3, puff=1.2, shadow=0.8, **fe8)
+    hexbolt(ic, 40, 74, 3)
+    for i in range(4):
+        ic.part(f'M{30 + i * 6} 42 L{33 + i * 6} 42 L{33 + i * 6} 58 L{30 + i * 6} 58 Z', GOLD, r=0.8, puff=0.6, ink=0.4, shadow=0.3, spec=0.3)
+    ic.part(ribbon('M27 56 L56 42', 2), GOLD, r=0.6, puff=0.6, ink=0.4, shadow=0.3, spec=0.3)
+    ic.save(OUT + '/mask8.webp')
+
+
+def cuirass():
+    """The Reactor Cuirass: gunmetal plates over a black flex suit, a red reactor core in a hex housing, ribbed belly plates with heat in the seams, a heavy belt, a hazard-marked pauldron."""
+    ic = Icon()
+    suit = mask('M36 26 L108 26 L112 40 C110 70 112 104 114 134 Q72 140 30 134 C32 104 34 70 32 40 Z')
+    ic.part(suit, STEEL['suit'], r=10, puff=0.9, h=sum(fold(f'M30 {40 + i * 6} L40 {40 + i * 6}', 0.8, -0.8) for i in range(14)) + weave(2.4, 0.05), shadow=0.8, sheen=0.12, spec=0.08, gloss=10, grain=0.05)
+    chest = mask('M38 28 L106 28 L110 66 L72 74 L34 66 Z')
+    ic.part(chest, STEEL['plate'], r=8, puff=0.6, shadow=0.9, h=noise(3, 821) * 0.06 + fold('M72 30 L72 72', 1.4, 0.8), **fe8)
+    for i in range(3):
+        y = 78 + i * 11
+        ic.part(f'M44 {y} L100 {y} L100 {y + 8} L44 {y + 8} Z', STEEL['plate'] if i % 2 == 0 else STEEL['plateD'], r=3, puff=0.8, shadow=0.9, **fe8)
+        if i: lit(ic, mask(f'M50 {y - 2.4} L94 {y - 2.4} L94 {y - 1} L50 {y - 1} Z'), k=1)
+    hx = mask(' '.join(('M' if i == 0 else 'L') + f'{72 + 15 * np.cos(i / 6 * 2 * np.pi + np.pi / 6):.2f} {50 + 15 * np.sin(i / 6 * 2 * np.pi + np.pi / 6):.2f}' for i in range(6)) + ' Z')
+    ic.part(hx, STEEL['dark'], r=4, puff=1, shadow=1, **fe8)
+    ic.part(disc(72, 50, 10), REDD, r=3, puff=-0.5, ink=0.8, shadow=0, glow=0.9)
+    lit(ic, disc(72, 50, 6.5), k=1.35)
+    ic.part(disc(70, 48, 2.6), '#ffd9c8', r=1, puff=0.6, ink=0, shadow=0, glow=1.2)
+    for x, y in ((46, 34), (98, 34), (46, 62), (98, 62)): hexbolt(ic, x, y, 2.2)
+    belt = mask('M30 112 L114 112 L114 124 L30 124 Z')
+    ic.part(belt, STEEL['suitD'], r=3, puff=0.8, shadow=0.9, spec=0.15, gloss=12, sheen=0.1)
+    ic.part('M62 108 L82 108 L82 128 L62 128 Z', STEEL['plateD'], r=3, puff=0.9, shadow=0.9, **fe8)
+    ic.part(ribbon('M65 111 L79 111 L79 125 L65 125 Z', 1.6), GOLD, r=0.6, puff=0.8, ink=0.4, shadow=0.3, spec=0.5, metal=0.5)
+    lit(ic, disc(72, 118, 3.4))
+    # The pauldron over the left shoulder (his near one as you look at him), three lames, its top marked in gold.
+    for i in (2, 1, 0):
+        ic.part(f'M{10 + i * 2} {28 + i * 10} L{50 - i} {22 + i * 10} L{52 - i * 2} {38 + i * 10} L{12 + i * 2} {44 + i * 10} Z', STEEL['plateD'] if i else STEEL['plate'], r=4, puff=0.9, shadow=1, **fe8)
+    top = mask('M6 30 L16 10 L50 8 L58 24 L52 34 L10 40 Z')
+    ic.part(top, STEEL['plate'], r=5, puff=0.8, shadow=1, h=noise(3, 822) * 0.05, **fe8)
+    ic.part(chevrons(top, 6, 58, 10, 20, 4.5), GOLD, r=0.8, puff=0.3, ink=0.3, shadow=0.2, spec=0.4, metal=0.3)
+    hexbolt(ic, 20, 30, 2.4)
+    ic.save(OUT + '/top9.webp')
+
+
+def magboot(ic, ox, oy, k, near_):
+    """A mag boot: a plated shell, a thick ribbed sole, the ankle actuator (wardrobe.js magBoot), front-on."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    ic.part(mask('M-7 4 L7 4 L7.4 9 L-7.4 9 Z', g), STEEL['suitD'], r=1.2 * k, puff=0.8, shadow=0.8, h=sum(fold('M{0} {1} L{2} {3}'.format(*g(-6 + i * 2.4, 4.6), *g(-6 + i * 2.4, 8.4)), 0.3 * k, -0.4) for i in range(6)), spec=0.15, gloss=12)
+    ic.part(mask('M-6 -12 L6 -12 L6.6 4.4 L-6.6 4.4 Z', g), STEEL['plateD'] if near_ else STEEL['dark'], r=2 * k, puff=0.8, shadow=0.9, **fe8)
+    ic.part(disc(*g(0, -6), 2.6 * k), STEEL['plate'], r=1 * k, puff=1.2, shadow=0.7, **fe8)
+
+
+def greaves():
+    """The Servo Greaves: the flex suit's legs under thigh plates, knee caps with a red light, shin greaves on rams, mag boots."""
+    ic = Icon()
+    for s, near_ in ((1, False), (-1, True)):
+        g = side(s, 62)
+        col = STEEL['suit'] if near_ else STEEL['suitD']
+        ic.part(mask('M-1 18 L32 16 C33 44 33 84 31 116 Q22 119 11 117 C11 96 8 70 -1 50 Z', g), col, r=12, puff=1.0, h=sum(fold('M{0} {1} L{2} {3}'.format(*g(2, 24 + i * 5), *g(30, 24 + i * 5)), 0.7, -0.6) for i in range(18)), sheen=0.12, spec=0.08, gloss=10, grain=0.05)
+        pl = STEEL['plate'] if near_ else STEEL['plateD']
+        ic.part(mask('M4 22 L30 20 L30 52 L8 54 Z', g), pl, r=5, puff=0.7, shadow=0.9, **fe8)
+        ic.part(mask('M12 72 L32 70 L31 110 L13 112 Z', g), pl, r=4, puff=0.7, shadow=0.9, h=fold('M{0} {1} L{2} {3}'.format(*g(22, 72), *g(22, 110)), 1, -0.7), **fe8)
+        ic.part(ribbon('M{0} {1} L{2} {3}'.format(*g(9, 70), *g(10, 108)), 3), STEEL['rod'], r=1.2, puff=1.4, ink=0.7, shadow=0.7, metal=0.6, spec=0.7)
+        ic.part(disc(*g(21, 62), 8), pl, r=4, puff=1.2, shadow=1, **fe8)
+        if near_: lit(ic, disc(*g(21, 62), 2.6))
+        else: ic.part(disc(*g(21, 62), 2.2), REDD, r=1, puff=0.5, ink=0.5, shadow=0, glow=0.8)
+    ic.part('M29 15 Q62 11 95 15 L95.5 26 Q62 30 28.5 26 Z', STEEL['suitD'], r=3, puff=0.8, shadow=0.8, ink=1, spec=0.2, gloss=14)
+    magboot(ic, 117, 125, 2.1, False)
+    magboot(ic, 98, 130, 2.25, True)
+    ic.save(OUT + '/bot8.webp')
+
+
+def grasprig():
+    """The Grasp Rig: a reactor pack with two exhaust stacks, coolant fins and a hazard band, its servo arm reared up, the claw open."""
+    ic = Icon()
+    # The arm first (behind the pack): turret, a box girder up, a ram, the fore bone, the claw.
+    for p, w, col in (('M60 70 L36 22', 11, STEEL['plateD']), ('M36 22 L92 12', 9, STEEL['plate']), ('M92 12 L112 34', 7, STEEL['plateD'])):
+        ic.part(ribbon(p, w), col, r=3, puff=1.1, shadow=0.9, h=noise(2, 831) * 0.04, **fe8)
+    ic.part(ribbon('M54 58 L62 22', 4), STEEL['dark'], r=1.5, puff=1.3, shadow=0.7, **fe8)
+    ic.part(ribbon('M62 22 L70 16', 2), STEEL['rod'], r=0.8, puff=1.3, shadow=0.5, metal=0.7, spec=0.8)
+    ic.part(chevrons(ribbon('M50 19 L66 16', 9), 46, 70, 11, 24, 2.6), GOLD, r=0.6, puff=0.4, ink=0.3, shadow=0.2, spec=0.4, metal=0.3)
+    for x, y, r in ((36, 22, 8), (92, 12, 7)):
+        ic.part(disc(x, y, r), STEEL['dark'], r=3, puff=1.2, shadow=0.9, **fe8)
+        ic.part(disc(x, y, r * 0.35), STEEL['bolt'], r=1, puff=1.2, ink=0.4, shadow=0.4, **fe8)
+    ic.part(mask('M106 30 L120 30 L122 42 L104 42 Z'), STEEL['dark'], r=2, puff=1, shadow=0.9, **fe8)
+    for a, tip in ((-1, (100, 62)), (0, (116, 66)), (1, (132, 58))):
+        mid_ = (113 + a * 9, 50)
+        ic.part(ribbon(f'M{113 + a * 4} 40 L{mid_[0]} {mid_[1]} L{tip[0]} {tip[1]}', 4.4), STEEL['plate'], r=1.6, puff=1.3, shadow=0.9, **fe8)
+        lit(ic, disc(*tip, 2.8))
+    # The pack: stacks over it, the box, its fins and band.
+    for x, h, col in ((30, 40, STEEL['dark']), (46, 46, STEEL['plateD'])):
+        ic.part(f'M{x} {120 - h - 20} L{x + 12} {120 - h - 20} L{x + 12} 90 L{x} 90 Z', col, r=3, puff=1.1, shadow=0.9, h=sum(fold(f'M{x} {110 - h + i * 8} L{x + 12} {110 - h + i * 8}', 0.6, -0.6) for i in range(3)), **fe8)
+        lit(ic, mask(f'M{x + 2} {120 - h - 22} L{x + 10} {120 - h - 22} L{x + 10} {120 - h - 18} L{x + 2} {120 - h - 18} Z'), k=0.9)
+    box = mask('M20 76 L96 70 L104 132 L26 138 Z')
+    ic.part(box, STEEL['plate'], r=8, puff=0.6, shadow=1, h=noise(3, 832) * 0.06 + sum(fold(f'M30 {84 + i * 7} L66 {82 + i * 7}', 0.8, -0.9) for i in range(4)), **fe8)
+    ic.part(chevrons(box & mask('M0 114 L144 108 L144 122 L0 128 Z'), 10, 110, 108, 128, 4), GOLD, r=0.6, puff=0.3, ink=0.3, shadow=0.2, spec=0.4, metal=0.3)
+    ic.part(disc(60, 70, 13, 7), STEEL['dark'], r=3, puff=1.1, shadow=0.9, **fe8)
+    for x, y in ((28, 84), (92, 80), (32, 130), (98, 126)): hexbolt(ic, x, y, 2.2)
+    ic.save(OUT + '/back9.webp')
+
+
+# ---------------------------------------------------------------------------------------------------------- The Leviathan
+AB = dict(hide='#25363b', hideD='#172327', belly='#5d6b63', bellyD='#434f49', tooth='#ece5cf', gum='#3e1519', web='#1b2a2e', spine='#cfc6ad', spineD='#7f7762', barn='#b7b2a1', barnD='#77736a', kelp='#3a4628')
+GLOW = '#9ff5d8'
+wet = dict(spec=0.5, gloss=30, sheen=0.25, grain=0.04)
+
+
+def scl(d=4.4, a=0.45):
+    """Fish scales as a height map: offset rows of rounded plates, each raised at its free edge."""
+    v = yy / (d * 0.62)
+    row = np.floor(v)
+    u = xx / d + 0.5 * (row % 2)
+    du = (u - np.floor(u) - 0.5) * d
+    dv = (v - row) * d * 0.62
+    return a * np.clip(1 - np.hypot(du, dv * 1.4) / (d * 0.62), 0, 1)
+
+
+def glowdot(ic, x, y, r, k=1.2):
+    lit(ic, disc(x, y, r), GLOW, k)
+    ic.part(disc(x - r * 0.25, y - r * 0.25, r * 0.4), '#e9ffd2', r=0.5, puff=0.5, ink=0, shadow=0, glow=1.3)
+
+
+def tooth(ic, x, y, ln, tilt, w, up=True):
+    d = -1 if up else 1
+    tip = (x + ln * tilt * 2, y + ln * d)
+    ic.part(f'M{x - w} {y} Q{x - w * 0.3 + ln * tilt} {y + ln * d * 0.6} {tip[0]} {tip[1]} Q{x + w * 0.5 + ln * tilt} {y + ln * d * 0.5} {x + w} {y} Z', AB['tooth'], r=w * 0.6, puff=1.4, ink=0.7, shadow=0.8, spec=0.45, gloss=28, sheen=0.15)
+
+
+def barn(ic, x, y, r):
+    ic.part(f'M{x - r} {y + r * 0.5} L{x - r * 0.55} {y - r * 0.5} L{x + r * 0.55} {y - r * 0.5} L{x + r} {y + r * 0.5} Z', AB['barn'], r=r * 0.4, puff=1.2, ink=0.6, shadow=0.8, h=noise(0.6, int(x * 7 + y)) * 0.2, spec=0.2, gloss=14, grain=0.08)
+    ic.part(disc(x, y - r * 0.45, r * 0.42, r * 0.16), AB['barnD'], r=0.5, puff=-0.6, ink=0.3, shadow=0)
+
+
+def bonespine(ic, p, q, w, bend=0.0):
+    mx, my = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
+    a = np.arctan2(q[1] - p[1], q[0] - p[0]) + np.pi / 2
+    c = (mx + np.cos(a) * bend, my + np.sin(a) * bend)
+    nx, ny = np.cos(a) * w, np.sin(a) * w
+    ic.part(f'M{p[0] + nx} {p[1] + ny} Q{c[0] + nx * 0.5} {c[1] + ny * 0.5} {q[0]} {q[1]} Q{c[0] - nx * 0.5} {c[1] - ny * 0.5} {p[0] - nx} {p[1] - ny} Z', AB['spine'], r=w * 0.6, puff=1.3, ink=0.8, shadow=0.8, spec=0.3, gloss=18, grain=0.06)
+
+
+def anglerhood():
+    """The Angler Hood: a deep fish's head as a hood, a crest of spines with torn webbing, a frosted eye ringed in gold, gill slits, a knobbed brow with fangs, and the rod arched forward with its lure alight."""
+    ic = Icon()
+    base = [(26, 72), (32, 52), (50, 38), (72, 34), (92, 40)]
+    tips = [(4, 52), (8, 22), (28, 4), (58, 6), (80, 20)]
+    web = 'M26 72 ' + ' '.join(f'L{t[0]} {t[1]} L{(t[0] + tips[i + 1][0]) / 2 * 0.55 + (b[0] + base[i + 1][0]) / 2 * 0.45:.1f} {(t[1] + tips[i + 1][1]) / 2 * 0.55 + (b[1] + base[i + 1][1]) / 2 * 0.45:.1f}' for i, (t, b) in enumerate(zip(tips[:-1], base[:-1]))) + ' L80 20 L92 40 Z'
+    ic.part(web, AB['web'], r=3, puff=0.5, shadow=0.7, h=noise(1.5, 901) * 0.1, sheen=0.2, spec=0.1)
+    for b, t in zip(base, tips): bonespine(ic, b, t, 2.2, -2)
+    # The rod: bone joints arched forward to the lure.
+    ic.part(ribbon('M84 40 Q86 14 104 10 Q124 6 128 26 L128 34', 4.4), AB['spineD'], r=1.6, puff=1.3, shadow=0.8, spec=0.3, gloss=18)
+    for x, y in ((86, 24), (104, 10), (122, 12), (128, 28)): ic.part(disc(x, y, 3), AB['spine'], r=1.2, puff=1.3, ink=0.6, shadow=0.7, spec=0.3)
+    shell = mask('M14 110 C6 80 16 48 40 38 C66 28 98 34 112 52 C122 64 124 80 122 92 L86 94 C64 94 46 98 40 118 Z')
+    ic.part(shell, AB['hide'], r=12, puff=0.9, h=scl(4.6, 0.5) + noise(3, 902) * 0.1, shadow=0.9, **wet)
+    ic.wash(mask('M14 110 C6 80 16 48 34 40 L40 118 Z') * 0.35, '#0b1214')
+    for i in range(3):
+        x = 30 - i * 7
+        ic.part(ribbon(f'M{x} 74 Q{x - 5} 88 {x + 1} 102', 2.6), '#5a1a20', r=1, puff=-1, ink=0.8, shadow=0)
+    ic.part(disc(56, 62, 9), GOLD, r=3, puff=1.2, ink=0.8, shadow=0.8, spec=0.5, metal=0.5)
+    ic.part(disc(56, 62, 6.4), '#c9d3cf', r=3, puff=1.4, ink=0.4, shadow=0.4, spec=0.7, gloss=34)
+    ic.part(disc(57, 63, 3), '#5c6e6e', r=1.5, puff=0.8, ink=0, shadow=0)
+    brow = mask('M62 86 Q92 76 128 84 L124 98 Q92 92 64 100 Z')
+    ic.part(brow, AB['hideD'], r=4, puff=1.1, shadow=1, h=sum(np.exp(-(((xx - x) / 4) ** 2 + ((yy - 86) / 3) ** 2)) * 1.2 for x in (76, 96, 114)), **wet)
+    barn(ic, 88, 80, 5)
+    for x, ln, t in ((104, 22, -0.08), (114, 30, -0.12), (124, 24, -0.16)): tooth(ic, x, 96, ln, t, 2.6, up=False)
+    # The lure.
+    ic.part(ribbon('M128 34 L128 42', 1), '#bff8e4', r=0.4, puff=1, ink=0.3, shadow=0)
+    ic.part(disc(128, 50, 9, 10), '#2b4a44', r=4, puff=1.3, shadow=0.7, spec=0.6, gloss=30)
+    glowdot(ic, 128, 51, 5.6, 1.4)
+    for dx in (-6, 0, 6): ic.part(ribbon(f'M128 58 Q{128 + dx * 0.6} 64 {128 + dx} 68', 0.9), GLOW, r=0.4, puff=1, ink=0.3, shadow=0, glow=1.1)
+    ic.save(OUT + '/cap9.webp')
+
+
+def needlemaw():
+    """The Needle Maw: a fish's lower jaw worn under the face, jutting, its needle teeth standing up, barbels trailing with cold lights."""
+    ic = Icon()
+    for p, tip in (('M66 92 Q56 120 40 132', (40, 132)), ('M92 92 Q88 118 78 136', (78, 136))):
+        ic.part(ribbon(p, 3.4), AB['hide'], r=1.4, puff=1.3, shadow=0.8, **wet)
+        glowdot(ic, *tip, 3.6)
+    ic.part(ribbon('M22 48 Q70 60 132 34', 5), AB['gum'], r=2, puff=0.8, ink=0.8, shadow=0.6, spec=0.4, gloss=24)
+    for x, ln, t in ((40, 18, -0.08), (56, 28, -0.12), (72, 22, -0.08), (88, 38, -0.16), (106, 28, -0.14), (122, 20, -0.1)):
+        tooth(ic, x, 52 - (x - 30) * 0.18, ln, t, 3)
+    jaw = mask('M14 46 Q70 62 136 32 L134 58 L120 84 L100 94 L50 100 Q16 96 14 46 Z')
+    ic.part(jaw, AB['hide'], r=10, puff=0.9, h=scl(4, 0.45) + noise(3, 911) * 0.1, shadow=1, **wet)
+    ic.wash(mask('M14 70 Q70 110 136 60 L120 84 L100 94 L50 100 Q16 96 14 70 Z') * 0.4, AB['bellyD'])
+    ic.part(ribbon('M50 96 L100 90 L120 80', 2), AB['spineD'], r=0.8, puff=1.2, ink=0.5, shadow=0.6, spec=0.3)
+    ic.save(OUT + '/mask9.webp')
+
+
+def barnaclehide():
+    """The Barnacle Hide: scaled black-green hide, a pale belly in plates, a line of lights down the flank, barnacles on the shoulder, a kelp rope with a bone toggle capped in gold."""
+    ic = Icon()
+    body = mask('M36 26 L108 26 L112 40 C110 70 112 104 116 138 Q72 144 28 138 C32 104 34 70 32 40 Z')
+    ic.part(body, AB['hide'], r=12, puff=0.9, h=scl(4.4, 0.5) + noise(3, 921) * 0.1, shadow=0.8, **wet)
+    for i in range(6):
+        y = 32 + i * 13
+        ic.part(f'M{52 + i} {y} L{92 - i} {y} Q{94 - i} {y + 6} {90 - i} {y + 11} L{54 + i} {y + 11} Q{50 + i} {y + 6} {52 + i} {y} Z', AB['belly'] if i % 2 == 0 else AB['bellyD'], r=4, puff=0.9, shadow=0.8, spec=0.3, gloss=20, sheen=0.15, grain=0.05)
+    for i in range(6): glowdot(ic, 40 + i * 0.6, 36 + i * 15, 2.4, 1.1)
+    for i in range(6): glowdot(ic, 104 - i * 0.6, 36 + i * 15, 2.4, 1.1)
+    # A torn fin skirt below the rope.
+    for i in range(7):
+        x = 30 + i * 12
+        ic.part(f'M{x} 120 L{x + 13} 120 L{x + 10} {138 + (i % 3) * 2} L{x + 6} {132 + (i % 2) * 3} L{x + 1} {139 - (i % 2) * 2} Z', AB['web'] if i % 2 else AB['hideD'], r=2, puff=0.6, shadow=0.8, sheen=0.2)
+    for k in (0, 1):
+        ic.part(ribbon(f'M28 {112 + k * 5} Q72 {120 + k * 5} 116 {110 + k * 5}', 4.4), AB['kelp'], r=1.8, puff=1.3, shadow=0.9, h=sum(fold(f'M{30 + i * 6} {108 + k * 5} L{33 + i * 6} {120 + k * 5}', 0.6, -0.7) for i in range(15)), spec=0.2, gloss=14, grain=0.08)
+    ic.part('M80 106 L88 106 L88 130 L80 130 Z', AB['spine'], r=2.5, puff=1.3, ink=0.8, shadow=0.9, spec=0.3, gloss=18)
+    for y in (106, 126): ic.part(f'M79.5 {y} L88.5 {y} L88.5 {y + 4} L79.5 {y + 4} Z', GOLD, r=1, puff=1.2, ink=0.6, shadow=0.6, spec=0.5, metal=0.5)
+    for x, y, r in ((26, 30, 7), (40, 24, 5.5), (18, 42, 5), (32, 40, 4), (112, 28, 4.5)): barn(ic, x, y, r)
+    glowdot(ic, 30, 33, 2)
+    ic.save(OUT + '/top10.webp')
+
+
+def talonfoot(ic, ox, oy, k, near_):
+    """A webbed foot of three talons with a heel spur (wardrobe.js talonFoot), front-on."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    ic.part(mask('M-7 0 L7 0 L8 7 L-8 7 Z', g), AB['web'], r=1 * k, puff=0.5, shadow=0.7, sheen=0.2)
+    ic.part(mask('M-5.6 -12 L5.6 -12 L6.4 3 L-6.4 3 Z', g), AB['hide'] if near_ else AB['hideD'], r=2.2 * k, puff=1, shadow=0.8, h=scl(3, 0.3), **wet)
+    for x in (-5, 0, 5):
+        ic.part(mask('M{0} {1} Q{2} {3} {4} {5} Q{6} {7} {8} {9} Z'.format(*g(x - 1.4, 3), *g(x - 1.2, 7), *g(x + 0.6, 11), *g(x + 0.6, 7), *g(x + 1.4, 3))), AB['tooth'], r=0.6 * k, puff=1.3, ink=0.6, shadow=0.8, spec=0.45, gloss=26)
+
+
+def reeftalons():
+    """The Reef Talons: scaled hide legs, barnacles at the knee, a fin frill down each calf, webbed feet of three talons."""
+    ic = Icon()
+    for s, near_ in ((1, False), (-1, True)):
+        g = side(s, 62)
+        frill = 'M{0} {1} L{2} {3} L{4} {5} L{6} {7} L{8} {9} L{10} {11} L{12} {13} Z'.format(*g(30, 70), *g(42, 74), *g(38, 84), *g(44, 92), *g(39, 100), *g(43, 108), *g(31, 112))
+        ic.part(mask(frill), AB['web'], r=2, puff=0.5, shadow=0.8, sheen=0.25)
+        for y in (74, 92, 108): ic.part(ribbon('M{0} {1} L{2} {3}'.format(*g(31, y - 2), *g(42, y)), 1.2), AB['spineD'], r=0.5, puff=1.2, ink=0.4, shadow=0.5)
+        ic.part(mask('M-1 20 L32 18 C33 44 33 84 31 116 Q22 119 11 117 C11 96 8 70 -1 50 Z', g), AB['hide'] if near_ else AB['hideD'], r=12, puff=1.0, h=scl(4.2, 0.45) + noise(3, 931) * 0.08, shadow=0.8, **wet)
+        if near_:
+            for dx, dy, r in ((22, 60, 5.5), (14, 66, 4), (26, 68, 3.4)): barn(ic, *g(dx, dy), r)
+            glowdot(ic, *g(18, 58), 2)
+    ic.part(ribbon('M30 20 Q62 26 94 20', 6), AB['kelp'], r=2.2, puff=1.3, shadow=0.8, h=sum(fold(f'M{32 + i * 6} 16 L{35 + i * 6} 24', 0.6, -0.7) for i in range(11)), spec=0.2, gloss=14, grain=0.08)
+    talonfoot(ic, 117, 124, 2.1, False)
+    talonfoot(ic, 98, 129, 2.25, True)
+    ic.save(OUT + '/bot9.webp')
+
+
+def abyssspine():
+    """The Abyss Spine: a ridge of tall bone spines webbed together over bone plates, and three tentacles curling below, lights along them."""
+    ic = Icon()
+    for path, w, seed in (('M64 96 C40 106 22 118 18 130 C16 138 26 140 30 132', 12, 941), ('M74 100 C70 118 76 132 92 136 C102 138 104 128 96 124', 13, 942), ('M84 94 C104 100 122 112 128 128 C130 136 120 138 118 130', 10, 943)):
+        ic.part(ribbon(path, w) & ~ribbon(path[-14:] if False else 'M0 0', 0), AB['hide'], r=5, puff=1.2, h=noise(1.2, seed) * 0.12, shadow=0.9, **wet)
+    for x, y in ((40, 112), (28, 124), (76, 120), (88, 132), (106, 110), (120, 122)): glowdot(ic, x, y, 2.4)
+    roots = [(46, 92), (58, 80), (72, 72), (88, 74)]
+    tips = [(8, 64), (16, 28), (44, 4), (84, 18)]
+    web = 'M46 92 ' + ' '.join(f'L{t[0]} {t[1]} L{(t[0] + tips[i + 1][0] + r[0] + roots[i + 1][0]) / 4:.1f} {(t[1] + tips[i + 1][1] + r[1] + roots[i + 1][1]) / 4:.1f}' for i, (t, r) in enumerate(zip(tips[:-1], roots[:-1]))) + ' L84 18 L88 74 Z'
+    ic.part(web, AB['web'], r=3, puff=0.5, shadow=0.8, h=noise(1.5, 944) * 0.1, sheen=0.25, spec=0.1)
+    for r, t in zip(roots, tips): bonespine(ic, r, t, 3.4, -3)
+    for i in range(4): ic.part(disc(56 + i * 10, 96 - i * 3, 7, 5), AB['spine'], r=3, puff=1.2, ink=0.8, shadow=0.9, spec=0.3, gloss=18, grain=0.06)
+    glowdot(ic, 74, 84, 2.6)
+    ic.save(OUT + '/back10.webp')
+
+
+TILES.update(cap8=signalhelm, mask8=ventjaw, top9=cuirass, bot8=greaves, back9=grasprig, cap9=anglerhood, mask9=needlemaw, top10=barnaclehide, bot9=reeftalons, back10=abyssspine)
+
+
 for n in sys.argv[2:] or TILES: TILES[n]()
