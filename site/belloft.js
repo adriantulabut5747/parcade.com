@@ -1034,8 +1034,20 @@ function ashlar(t, w, h, r, o = {}) {
     let x = -r() * 34;
     while (x < w) {
       const l = 24 + r() * 34;
-      t.fillStyle = tint(STONE[Math.floor(r() * STONE.length)], r() * 0.1 - 0.04);
+      // Round ten: a few stones that aren't the first build's: warmer sandstone repairs, a sooted one, lichen low down.
+      const kind = o.mixed ? r() : 1;
+      const base = kind < 0.07 ? '#625a52' : kind < 0.11 ? '#454349' : STONE[Math.floor(r() * STONE.length)];
+      t.fillStyle = tint(base, r() * 0.1 - 0.04);
       t.fillRect(x + 0.6, y + 0.6 + (r() - 0.5) * 0.4, l - 1.2, ch - 1.1);
+      if (o.mixed && y > h * 0.45 && r() < 0.16) {
+        t.fillStyle = `rgba(84,102,64,${0.12 + r() * 0.12})`;
+        t.fillRect(x + 0.6 + r() * l * 0.3, y + ch * 0.4, l * (0.3 + r() * 0.5), ch * 0.6);
+      }
+      if (o.mixed && r() < 0.06) {
+        const cx = r() < 0.5 ? x + 0.6 : x + l - 0.6;
+        const sd = cx === x + 0.6 ? 1 : -1;
+        fillPoly(t, [[cx, y + 0.6], [cx + sd * (3 + r() * 4), y + 0.6], [cx, y + 3 + r() * 4]], '#2e2e34');
+      }
       t.fillStyle = 'rgba(226,230,240,.04)';
       t.fillRect(x + 0.6, y + 0.6, l - 1.2, 0.8);
       x += l;
@@ -1168,7 +1180,7 @@ function tower(g, q) {
   const { x0, x1, z } = TOWER;
   const y0 = HEAD.y + 24;
   block(g, q, { x0, x1, y0, y1: FOOT, zf: z, zb: z + 2, rough: 0.9, seed: 512 }, (t, w, h, S) => {
-    ashlar(t, w, h, r);
+    ashlar(t, w, h, r, { mixed: true });
     const at = (x) => S + x - x0;
     const yy = (y) => y - y0;
     // Quoins: long and short stones up each corner, paler than the walling.
