@@ -2582,6 +2582,24 @@ export function drawLoftLive(g, view, now) {
     const [sx, sy] = P(POT_SMOKE.x + u * 46 + Math.sin(u * 5 + i) * 4, POT_SMOKE.y - u * 70, POT_SMOKE.z);
     glow(g, '120,122,140', sx, sy, 5 + u * 16, 0.16 * Math.sin(u * Math.PI), 4 + u * 12);
   }
+  // The lamp's flame breathing: a soft warm pulse over the baked glow, never steady. Dust turning slow in the belfry lantern's light.
+  {
+    const [lx, ly] = LAMP_AT();
+    const fl = 0.5 + 0.3 * Math.sin(now / 90) * Math.sin(now / 237 + 1.3) + 0.2 * Math.sin(now / 53);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    glow(g, '255,150,60', lx, ly - 4, 34, 0.08 + fl * 0.08, 28);
+    for (let i = 0; i < 9; i++) {
+      const t = now / 1000 + i * 3.1;
+      const x = 520 + Math.sin(t * 0.21 + i) * 20 + Math.sin(t * 0.7) * 3;
+      const y = 224 + Math.cos(t * 0.17 + i * 2) * 18;
+      const [px, py] = P(x, y, TOWER.z - 2);
+      const a = 0.18 + 0.22 * Math.max(0, Math.sin(t * 0.9 + i));
+      g.fillStyle = `rgba(255,214,160,${a})`;
+      g.fillRect(px, py, 1, 1);
+    }
+    g.restore();
+  }
   // Two bats out over the town, crossing the moon now and then on a lazy looping path, wings beating out of step.
   for (let i = 0; i < 2; i++) {
     const per = 16000 + i * 3700;
