@@ -3516,6 +3516,11 @@ const CHESTS = {
     { x: 9466, y: 120, coins: 50, id: 'coins9b', old: true },
   ],
   // Area 13's chest on the high ledge over the drains' last stretch: dropped (Dec 5, Adrian).
+  // Dec 15, later (for wg003's next three sets; spots mine): The Plague Doctor on the Drowned Way's high side shelf over the first long
+  // floor, The Raider up the Mechanic Cave's ash zig-zag at its left end, The Berserker on Every Blade's tall pillar.
+  14: [{ x: 1870, y: 120, cloth: ['cap5', 'mask5', 'top6', 'bot5', 'back6'], name: 'The Plague Doctor' }],
+  16: [{ x: -175, y: 120, cloth: ['cap7', 'mask7', 'top8', 'bot7', 'back8'], name: 'The Raider' }],
+  22: [{ x: 7810, y: 270, cloth: ['cap6', 'mask6', 'top7', 'bot6', 'back7'], name: 'The Berserker' }],
   // Area 16 (Adrian, Nov 15): on top of the tallest inn, up its balconies (`INN_CLIMB`). Kalpe's Iron Shadow armour.
   // Dec 7 (the Lantern Basin, unhooked later that day): the armour under the cherry at Inn Hill's dark end; 40 on the net loft's balcony,
   // 50 on the Drowned Shrine's ledge (BASIN_CHESTS, kept for when it's hooked again).

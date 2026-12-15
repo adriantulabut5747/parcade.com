@@ -2392,9 +2392,9 @@ function tailUnder(g, o, head) {
   }
   const sp = Math.min(1, Math.hypot(T.vx, T.vy) / 300);
   const amp = 0.3 + 0.2 * sp;
-  const seg = TAIL_SEG * s;
-  // A set's mask ties its own tail (wardrobe.js): colour, edge, width.
+  // A set's mask ties its own tail (wardrobe.js): colour, edge, width, length.
   const ST = BAG ? WR.tailStyle() : null;
+  const seg = TAIL_SEG * s * (ST?.len ?? 1);
   // Body units to feet-frame units (1 in a fight, his size in a film).
   const u = s / Math.abs(A.my);
   // Drawn in the feet frame: a ribbon tapering from the knot to a cut point.
@@ -2642,7 +2642,7 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   if (o.flash > 0 && (face === 'calm' || face === 'focus')) face = 'grit';
   const blink = face !== 'shut' && face !== 'ko' && t % 3100 > 2970;
   const lk = Math.round((P.look || 0) * 2) / 2;
-  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${C === SNIPER_C ? KIT + WR.wardrobeKey() : ''}`, HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
+  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${C === SNIPER_C ? KIT + WR.wardrobeKey() : ''}`, C === SNIPER_C ? WR.headBox(HEAD) : HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
   // A laser sight warns everyone a heavy bullet is coming: off the barrel, level whatever the body does, coming down to the line the round
   // really flies on as its tracer does (fx.js). Off for the rifle's own kick, or it hangs in the air under the raised barrel.
   if (o.gun === SNIPER_GUN && !(L.shotGun === SNIPER_GUN && t - L.shotAt < 150)) {

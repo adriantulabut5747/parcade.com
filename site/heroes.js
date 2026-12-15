@@ -289,8 +289,9 @@ function nearArm(g, sleeve, hand, w = 4.4) {
 export const SLOTS = { cap: 'Headgear', mask: 'Mask', top: 'Jacket', bot: 'Trousers', back: 'Pack', gun: 'Gun Finish' };
 // Shut for now (Adrian): shown with a lock, never opened.
 export const LOCKED_SLOT = 'gun';
-// Four sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker. One piece per slot
-// each, found in the campaign (campaign.js `CHESTS`, `SET_FINDS`). Names, lines and looks mine.
+// Seven sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
+// The Plague Doctor, The Berserker, The Raider. One piece per slot each, found in the campaign (campaign.js `CHESTS`). Names, lines and
+// looks mine.
 export const CLOTHES = {
   cap: [
     { name: 'Watch Cap', line: 'Black wool, cuffed. For the long nights on a ridge.' },
@@ -298,6 +299,9 @@ export const CLOTHES = {
     { name: 'Split Kasa', line: 'Black lacquered straw. The notch is where a blade missed.', set: 'ronin' },
     { name: "Dead Man's Brim", line: 'Flat and black, three conchos, a rattle at the back. The hole came with it.', set: 'outlaw' },
     { name: 'Croc Jaw', line: "The Kill Pit's biggest, worn as a helm. Its eye still watches.", set: 'stalker' },
+    { name: "Physician's Hat", line: 'Tall, black and waxed, over a hood that keeps the air out.', set: 'plague' },
+    { name: 'Horned Helm', line: "Riveted iron, a goat's horns swept back, the brow set in a scowl.", set: 'berserker' },
+    { name: 'Sun Wrap', line: 'Bleached by a hundred noons. The goggles come down when the sand does.', set: 'raider' },
   ],
   mask: [
     { name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' },
@@ -305,6 +309,9 @@ export const CLOTHES = {
     { name: 'Oni Menpo', line: 'Black iron, bone teeth. The snarl is the mask’s, not his.', set: 'ronin' },
     { name: 'Dust Rag', line: 'Up over the nose. The posters never got his face.', set: 'outlaw' },
     { name: 'Mud Veil', line: 'Swamp cloth hanging in strips. Smells like the pit.', set: 'stalker' },
+    { name: 'Bone Beak', line: 'Long, pale, stuffed with dried herbs. Nothing he breathes is yours.', set: 'plague' },
+    { name: 'Mail Veil', line: 'Iron rings from the eyes down. Nobody has seen him smile.', set: 'berserker' },
+    { name: 'Grin Veil', line: 'Blue-black, painted with teeth. His own are behind it.', set: 'raider' },
   ],
   top: [
     { name: 'Field Jacket', line: 'Slate, two pockets. Nothing on it shines.' },
@@ -313,6 +320,9 @@ export const CLOTHES = {
     { name: 'Ash Haori', line: 'Black over crimson, one great shoulder plate, a short blade in the sash.', set: 'ronin' },
     { name: 'Long Ride Duster', line: 'Dust brown, a shoulder cape, a gun belt. The tails ride out behind.', set: 'outlaw' },
     { name: 'Ghillie Mantle', line: 'Bound olive wraps under shredded burlap. He stops, and he is gone.', set: 'stalker' },
+    { name: 'Waxed Gown', line: 'Black and oiled to the ankle, brass to the throat. Three vials on the belt.', set: 'plague' },
+    { name: 'Wolf Pelt', line: 'Over a mail shirt. The wolf still watches the way he came.', set: 'berserker' },
+    { name: 'Sand Robe', line: 'A rust sash, a row of brass rounds, a cloak to the heels in rags.', set: 'raider' },
   ],
   bot: [
     { name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' },
@@ -320,6 +330,9 @@ export const CLOTHES = {
     { name: 'Ash Hakama', line: 'Wide charcoal pleats, bound shins, straw sandals.', set: 'ronin' },
     { name: 'Rattler Chaps', line: 'Dark range leather, silver conchos. The spurs ring when he walks.', set: 'outlaw' },
     { name: 'Swamp Wraps', line: 'Mud to the knee and bound tight. The boots never dry.', set: 'stalker' },
+    { name: 'Tarred Boots', line: 'Black to the knee, two buckles each. They have walked every ward.', set: 'plague' },
+    { name: 'Bound Wraps', line: 'Leather crossed knee to ankle, fur at the boot. Made for snow.', set: 'berserker' },
+    { name: 'Dune Wraps', line: 'Loose to the knee, bound below. The rust boots make no sound.', set: 'raider' },
   ],
   back: [
     { name: 'Field Pack', line: 'Grey canvas. Never off his back.' },
@@ -328,6 +341,9 @@ export const CLOTHES = {
     { name: 'Nodachi', line: 'A long blade across the back. The red cord shows which way the wind goes.', set: 'ronin' },
     { name: 'Trail Roll', line: 'A blanket, a rope and a canteen. Everything a long ride needs.', set: 'outlaw' },
     { name: 'Croc Hide Pack', line: 'Hide from the pit, a parang down the side.', set: 'stalker' },
+    { name: 'Censer Bag', line: "A physician's bag and a brass censer on a chain. The smoke arrives first.", set: 'plague' },
+    { name: 'Bearded Axe', line: 'Carried head down. The edge is the only clean thing on him.', set: 'berserker' },
+    { name: 'Sun Lance', line: 'Taller than he is. The black pennant shows which way he rode.', set: 'raider' },
   ],
   gun: [{ name: 'Standard', line: 'Walnut and steel, as it came.' }],
 };
