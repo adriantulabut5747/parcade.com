@@ -1180,18 +1180,21 @@ def grinveil():
     face = mask('M14 34 C42 26 102 26 130 34 C130 62 120 82 104 92 L72 138 L40 92 C24 82 14 62 14 34 Z')
     h = wv + fold('M30 40 C40 64 54 92 70 132', 3, -1.4) + fold('M114 40 C104 64 90 92 74 132', 3, -1.4) + fold('M18 34 Q72 26 126 34', 3, 1)
     ic.part(face, cloth, r=12, puff=0.95, h=h, shadow=0.9, **cot)
-    # The grin: a curved row of long teeth above and below a dark line, worn.
+    # The grin (Dec 15, wg003: the teeth ran out past the mask): a dark painted mouth well inside the cloth, the teeth inside it.
+    ic.part(mask('M34 62 Q72 70 112 60 Q74 96 34 62 Z'), '#0d1016', r=1.2, puff=-0.4, ink=0.5, shadow=0.2, h=wv * 0.3)
     wear = np.clip(noise(1.2, 612) * 0.5 + 0.75, 0.4, 1)
-    for i in range(11):
-        t = i / 10
-        x = 22 + t * 100
-        y = 66 + 8 * np.sin(t * np.pi)
-        tall = 10 + 4 * np.sin(t * np.pi)
-        col = boneD if i % 4 == 3 else bone
-        ic.part(mask(f'M{x - 3.6} {y} L{x + 3.6} {y} L{x} {y - tall} Z'), col, r=1, puff=0.4, ink=0, shadow=0, h=wv * 0.5, grain=0.1)
-        ic.part(mask(f'M{x - 3.6} {y + 1} L{x + 3.6} {y + 1} L{x} {y + 1 + tall * 0.9} Z'), col, r=1, puff=0.4, ink=0, shadow=0, h=wv * 0.5, grain=0.1)
+    q = lambda a, b, c, t: (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c
+    for i in range(8):
+        x = 45 + i * 8
+        t = (x - 34) / 78
+        top = q(62, 70, 60, t)
+        bot = q(60, 96, 62, (112 - x) / 78)
+        half = (bot - top) * 0.5
+        w = min(3, half * 0.5)
+        col = boneD if i % 3 == 2 else bone
+        ic.part(mask(f'M{x - w} {top + 1.2} L{x + w} {top + 1.2} L{x} {top + half * 0.9} Z'), col, r=0.8, puff=0.4, ink=0, shadow=0, h=wv * 0.5, grain=0.1)
+        ic.part(mask(f'M{x - w} {bot - 1.2} L{x + w} {bot - 1.2} L{x} {bot - half * 0.9} Z'), col, r=0.8, puff=0.4, ink=0, shadow=0, h=wv * 0.5, grain=0.1)
     ic.wash(np.clip(noise(0.8, 613) * 0.25, 0, 0.25) * (1 - wear), cloth)
-    ic.part(ribbon('M18 66 C46 74 98 74 126 66', 1.6), '#0a0c10', r=0.6, puff=-0.3, ink=0, shadow=0)
     ic.save(OUT + '/mask7.webp')
 
 
