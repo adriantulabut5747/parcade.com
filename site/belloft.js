@@ -2825,5 +2825,48 @@ export function drawLoftOver(g, eye, now) {
   g.fillStyle = vgrad(g, eye.t, eye.t + eye.h, [[0, 'rgba(96,104,230,.42)'], [0.45, 'rgba(128,128,128,0)'], [0.8, 'rgba(200,170,160,.12)'], [1, 'rgba(255,160,100,.34)']]);
   g.fillRect(eye.l, eye.t, eye.w, eye.h);
   g.restore();
+  // Round fifteen: the nearest roofs, right under the camera at the frame's bottom corners, dark and soft against the fog, so the
+  // eye reads depth from the very front to the mountains. A parapet with two pots on the left, an iron railing's end on the right.
+  g.save();
+  g.filter = 'blur(2px)';
+  g.fillStyle = '#12141c';
+  const bl = eye.l, br = eye.l + eye.w, bb = eye.t + eye.h;
+  g.beginPath();
+  g.moveTo(bl - 10, bb + 10);
+  g.lineTo(bl - 10, bb - 34);
+  g.lineTo(bl + 96, bb - 38);
+  g.lineTo(bl + 104, bb - 30);
+  g.lineTo(bl + 120, bb + 10);
+  g.closePath();
+  g.fill();
+  for (const [x, w, h] of [[bl + 22, 14, 26], [bl + 44, 12, 20]]) {
+    g.beginPath();
+    g.moveTo(x, bb - 36);
+    g.lineTo(x + 1, bb - 36 - h);
+    g.lineTo(x + w - 1, bb - 36 - h);
+    g.lineTo(x + w, bb - 36);
+    g.closePath();
+    g.fill();
+    g.fillRect(x - 1.5, bb - 38 - h, w + 3, 3);
+  }
+  g.strokeStyle = '#12141c';
+  g.lineWidth = 2.4;
+  g.beginPath();
+  g.moveTo(br + 10, bb - 26);
+  g.lineTo(br - 120, bb - 22);
+  for (let x = br - 110; x < br; x += 18) {
+    g.moveTo(x, bb - 25);
+    g.lineTo(x, bb + 10);
+  }
+  g.stroke();
+  // A warm rim of the town's light along the parapet's top edge.
+  g.filter = 'none';
+  g.strokeStyle = 'rgba(255,170,110,.22)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(bl, bb - 34);
+  g.lineTo(bl + 96, bb - 38);
+  g.stroke();
+  g.restore();
   g.drawImage(VIG(), eye.l, eye.t, eye.w, eye.h);
 }
