@@ -2076,4 +2076,362 @@ def stoneflail():
 TILES.update(cap12=wardensallet, mask12=wardenbevor, top13=flutedplate, bot12=wardengreaves, back13=stoneflail)
 
 
+
+
+# ---------------------------------------------------------------------------------------------------------- The Mourner (the other version's Wraith)
+MOWR = dict(lit='#5d6b82', cloth='#3f4a5c', clothD='#283141', deep='#111620', lame='#2a303d', lameD='#1b2029', pale='#cfd5de', paleD='#8b94a3', silver='#e8edf4', silverD='#8f9bad', strap='#38312c', thread='#15171c')
+wool = dict(sheen=0.12, spec=0.06, gloss=10, grain=0.05)
+plate = dict(spec=0.45, gloss=24, sheen=0.18, metal=0.35, grain=0.03)
+SMOKE = '#9aa6b9'
+
+
+def ringm(x, y, R, w):
+    return disc(x, y, R + w / 2) & ~disc(x, y, R - w / 2)
+
+
+def crescentpart(ic, x, y, r, k=0.0):
+    m = disc(x, y, r) & ~disc(x + r * 0.42, y - r * 0.18, r * 0.82)
+    ic.part(m, MOWR['silver'], r=r * 0.35, puff=1.3, ink=0.7, shadow=0.8, spec=0.7, gloss=32, metal=0.55, glow=k)
+
+
+def smoke(ic, path, w, a=0.35):
+    ic.wash(np.clip(blur(ribbon(path, w).astype(np.float32), 2.5 * S) * a, 0, a), SMOKE)
+
+
+def snuffer():
+    """The Snuffer Cowl: slate wool drawn up to a stiff point swept back, a silver ring and cap at the tip, the opening rolled and dark inside, a thread of smoke off the point."""
+    ic = Icon()
+    nap = noise(5, 1001) * 0.3 + twill(0.03)
+    smoke(ic, 'M14 18 C8 10 14 4 6 -2', 5, 0.3)
+    cowl = mask('M30 132 C18 112 16 84 24 62 C30 42 34 30 22 12 C46 20 72 30 92 46 C112 62 126 86 128 108 C126 120 120 128 112 132 Z')
+    h = nap + fold('M30 20 C46 40 52 70 50 104', 3, 1.4) + fold('M44 34 C66 52 76 80 76 110', 3, -1.1) + fold('M28 70 C34 94 40 112 44 130', 2.4, 1)
+    ic.part(cowl, MOWR['cloth'], r=14, puff=1.0, h=h, shadow=0.9, **wool)
+    ic.wash(mask('M30 132 C18 112 16 84 24 62 C28 50 30 40 26 30 L40 132 Z') * 0.4, MOWR['deep'])
+    # The opening: a deep black oval, its rolled rim.
+    hole = mask('M62 132 C60 104 74 82 98 78 C116 80 124 100 120 132 Z')
+    ic.part(hole, '#07090d', r=6, puff=-0.8, ink=0.6, shadow=0)
+    ic.part(ribbon('M62 132 C60 104 74 82 98 78 C116 80 124 100 120 132', 5) & ~hole, MOWR['lit'], r=2.2, puff=1.3, ink=0.8, shadow=0.8, h=sum(fold(f'M{70 + i * 8} 80 L{66 + i * 9} 90', 0.6, -0.5) for i in range(6)), **wool)
+    ic.stitch('M28 60 C40 50 44 36 30 16', MOWR['paleD'], 0.45, 2, None, 0.5)
+    # The silver ring near the tip, the cap on it.
+    ic.part(ribbon('M24 30 Q32 24 40 26', 3.2), MOWR['silver'], r=1.2, puff=1.3, ink=0.7, shadow=0.8, spec=0.7, gloss=30, metal=0.55)
+    ic.part(mask('M14 6 L28 14 L22 20 Z'), MOWR['silver'], r=1, puff=1.3, ink=0.7, shadow=0.8, spec=0.7, gloss=30, metal=0.55)
+    ic.save(OUT + '/cap13.webp')
+
+
+def hush():
+    """The Sewn Hush: a porcelain half-face from the eyes down, glazed and cracked, ash run from the eyes, the mouth sewn shut with black thread."""
+    ic = Icon()
+    face = mask('M22 46 C40 38 104 38 122 46 C126 76 118 106 96 124 C84 132 60 132 48 124 C26 106 18 76 22 46 Z')
+    ic.part(face, MOWR['pale'], r=16, puff=1.1, h=noise(1.2, 1011) * 0.06 + fold('M72 46 L72 120', 5, 0.5), shadow=0.9, spec=0.55, gloss=30, sheen=0.2, grain=0.01)
+    ic.wash(mask('M22 46 C26 80 34 104 48 124 L40 124 Q18 90 22 46 Z') * 0.4, MOWR['paleD'])
+    # Ash run from the eye line.
+    for x, l in ((44, 30), (50, 18), (94, 26), (100, 14)):
+        ic.wash(np.clip(blur(ribbon(f'M{x} 46 Q{x - 1} {46 + l * 0.5} {x + 1} {46 + l}', 2.2).astype(np.float32), 1.2 * S) * 0.75, 0, 0.7), '#2a2d33')
+    ic.part(ribbon('M86 50 L82 62 L88 70 L84 84', 0.9), '#5d6470', r=0.4, puff=-0.6, ink=0, shadow=0)
+    # The mouth: a seam crossed by five stitches.
+    ic.part(ribbon('M48 98 Q72 104 96 98', 1.4), '#1d1f24', r=0.6, puff=-0.8, ink=0.3, shadow=0)
+    for i in range(5):
+        x = 52 + i * 10
+        y = 99 + 2 * np.sin((i + 0.5) / 5 * np.pi)
+        ic.part(ribbon(f'M{x - 2} {y - 5} L{x + 2} {y + 5}', 1.5), MOWR['thread'], r=0.6, puff=1.2, ink=0.4, shadow=0.6, spec=0.2)
+    # The strap behind each side.
+    for s in (-1, 1):
+        ic.part(mask(f'M{72 + s * 50} 52 L{72 + s * 62} 50 L{72 + s * 62} 58 L{72 + s * 48} 62 Z'), MOWR['strap'], r=1.2, puff=0.9, ink=0.8, shadow=0.8, spec=0.2, gloss=16)
+    ic.save(OUT + '/mask13.webp')
+
+
+def lames():
+    """The Grave Lames: black laminar plates down the chest, silver-riveted; a pale mourner's shroud wound at the throat with a silver crescent clasp; a belt of smoke vials and three silver knives; slate sleeves, bracers wrapped in pale."""
+    ic = Icon()
+    for s in (-1, 1):
+        g = side(s)
+        sl = mask('M34 22 C46 24 54 34 56 48 C60 70 62 92 62 110 C56 114 48 114 42 112 C42 92 38 70 32 52 Z', g)
+        ic.part(sl, MOWR['cloth'] if s < 0 else MOWR['clothD'], r=10, puff=1.05, h=noise(5, 1021) * 0.25 + fold('M56 60 Q46 66 38 62', 2, 1.2, g), **wool)
+        ic.part(mask('M40 84 C48 86 58 86 62 84 L64 112 C56 116 46 116 40 112 Z', g), MOWR['lame'], r=3, puff=1.1, ink=1, shadow=0.8, **plate)
+        for i in range(3):
+            y = 88 + i * 8
+            ic.part(ribbon('M{0} {1} L{2} {3} M{2} {1} L{0} {3}'.format(*g(42, y), *g(60, y + 6)), 1.2), MOWR['pale'] if s < 0 else MOWR['paleD'], r=0.5, puff=1.2, ink=0.4, shadow=0.5)
+    body = mask('M36 22 L108 22 L112 34 C110 70 112 104 114 130 Q72 136 30 130 C32 104 34 70 32 34 Z')
+    ic.part(body, MOWR['clothD'], r=12, puff=0.9, h=noise(5, 1022) * 0.25, shadow=0.8, **wool)
+    for i in range(6):
+        y = 40 + i * 12
+        lm = mask(f'M40 {y} Q72 {y - 4} 104 {y} L104 {y + 13} Q72 {y + 9} 40 {y + 13} Z')
+        ic.part(lm, MOWR['lame'] if i % 2 == 0 else MOWR['lameD'], r=3, puff=1.0, ink=1, shadow=0.9, **plate)
+        ic.part(ribbon(f'M42 {y + 0.8} Q72 {y - 3.2} 102 {y + 0.8}', 0.8), MOWR['silverD'], r=0.4, puff=1, ink=0, shadow=0, spec=0.6, metal=0.4)
+        for x in (46, 98): ic.ball(x, y + 6, 1.5, MOWR['silver'], spec=0.7, gloss=30, metal=0.6)
+    # The belt, the vials, the knives.
+    ic.part(mask('M32 104 Q72 112 112 104 L112 114 Q72 122 32 114 Z'), MOWR['strap'], r=3, puff=0.8, ink=1, shadow=0.9, spec=0.25, gloss=16, grain=0.05)
+    ic.part(mask('M66 104 L78 104 L78 118 L66 118 Z') & ~mask('M69 107 L75 107 L75 115 L69 115 Z'), MOWR['silver'], r=1.4, puff=1.3, ink=0.8, shadow=0.8, spec=0.7, metal=0.6)
+    for i, x in enumerate((40, 48, 56)):
+        ic.part(mask(f'M{x - 2.6} 112 L{x + 2.6} 112 L{x + 2.6} 126 Q{x} 129 {x - 2.6} 126 Z'), '#4a5262', r=2.2, puff=1.4, ink=0.7, shadow=0.9, spec=0.8, gloss=36)
+        smoke(ic, f'M{x} 110 Q{x - 3} 102 {x + 1} 94', 2.5, 0.3)
+    ic.part(ribbon('M86 34 L102 112', 4), MOWR['strap'], r=1.5, puff=1, ink=0.8, shadow=0.8, spec=0.2, gloss=14)
+    for i in range(3):
+        y = 54 + i * 18
+        x = 89 + (y - 34) / 78 * 16
+        ic.part(mask(f'M{x - 7} {y - 1.4} L{x + 6} {y - 1.6} L{x + 9} {y} L{x + 6} {y + 1.6} L{x - 7} {y + 1.4} Z'), MOWR['silver'], r=0.8, puff=1.3, ink=0.6, shadow=0.8, spec=0.8, gloss=34, metal=0.65)
+        ic.part(mask(f'M{x - 12} {y - 1.6} L{x - 7} {y - 1.6} L{x - 7} {y + 1.6} L{x - 12} {y + 1.6} Z'), '#1c1a1a', r=0.6, puff=1.2, ink=0.6, shadow=0.6)
+    # The shroud at the throat, its hanging end, the crescent.
+    ic.part('M40 14 C56 6 88 6 104 14 C106 24 96 32 72 32 C48 32 38 24 40 14 Z', MOWR['pale'], r=6, puff=1.2, ink=1, shadow=1, h=sum(fold(f'M{46 + i * 9} 12 Q{50 + i * 9} 22 {48 + i * 9} 30', 1.4, 0.9) for i in range(7)), sheen=0.18, spec=0.12, gloss=14, grain=0.04)
+    ic.part('M52 26 C48 44 50 60 44 74 L54 72 C58 58 58 42 60 28 Z', MOWR['paleD'], r=3, puff=1.1, ink=0.9, shadow=0.9, h=fold('M54 30 Q52 50 48 70', 1.2, 0.8), sheen=0.14, grain=0.04)
+    crescentpart(ic, 72, 30, 7.5, 0.25)
+    ic.save(OUT + '/top14.webp')
+
+
+def mo_hushboot(ic, ox, oy, k, near_):
+    """A soft black boot, pale wraps crossed over the shin, an instep strap with a silver catch (wardrobe.js hushBoot), front-on."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    ic.part(mask('M-5 -12 L5 -12 L5.4 -2 C8 -1 11 1 12 3.6 L-5.6 3.6 Z', g), '#16181d' if near_ else '#101216', r=2.4 * k, puff=1.0, shadow=0.8, h=fold('M5 -1 Q8 0 11 3', 0.6, 0.6, g), sheen=0.14, spec=0.2, gloss=16, grain=0.04)
+    ic.part(ribbon('M{0} {1} L{2} {3}'.format(*g(2, -2), *g(7, 2)), 1.2 * k), MOWR['strap'], r=0.4 * k, puff=1, ink=0.4, shadow=0.5)
+    ic.ball(*g(4.6, 0), 0.9 * k, MOWR['silver'], spec=0.7, gloss=30, metal=0.6)
+    ic.part(mask('M-5.8 3.4 L12.2 3.4 L12 5.2 L-5.6 5.2 Z', g), '#0b0a09', r=0.6 * k, puff=0.8, ink=0.5, shadow=0.5)
+
+
+def mo_hushwraps():
+    """The Hush Wraps: slate trousers, pale cloth wrapped crosswise from knee to ankle, soft black boots."""
+    ic = Icon()
+    for s, near_ in ((1, False), (-1, True)):
+        g = side(s, 62)
+        ic.part(mask('M-1 20 L32 18 C33 44 33 84 31 124 Q22 127 11 125 C11 96 8 70 -1 50 Z', g), MOWR['cloth'] if near_ else MOWR['clothD'], r=12, puff=1.0, h=noise(5, 1031) * 0.25 + fold('M24 26 Q20 50 23 66', 1.1, 0.45, g), **wool)
+        for i in range(5):
+            y = 70 + i * 11
+            ic.part(ribbon('M{0} {1} L{2} {3}'.format(*g(9, y), *g(31, y + 8)), 3), MOWR['pale'] if near_ else MOWR['paleD'], r=1, puff=1.2, ink=0.6, shadow=0.7, sheen=0.14, grain=0.05)
+            ic.part(ribbon('M{0} {1} L{2} {3}'.format(*g(31, y), *g(10, y + 8)), 3), MOWR['paleD'] if near_ else '#6d7584', r=1, puff=1.2, ink=0.6, shadow=0.7, sheen=0.1, grain=0.05)
+    ic.part('M29 15 Q62 11 95 15 L95.5 26 Q62 30 28.5 26 Z', MOWR['strap'], r=3, puff=0.8, shadow=0.8, ink=1, spec=0.28, gloss=18, sheen=0.12, grain=0.05)
+    ic.ball(62, 20.5, 3.4, MOWR['silver'], spec=0.7, gloss=30, metal=0.6)
+    mo_hushboot(ic, 116, 124, 2.5, False)
+    mo_hushboot(ic, 96, 130, 2.7, True)
+    ic.save(OUT + '/bot13.webp')
+
+
+def tshroud():
+    """The Tattered Shroud: slate wool to the boots, torn in tongues at the hem, smoke trailing off it, a short blade across the yoke with a ring pommel."""
+    ic = Icon()
+    nap = noise(5, 1041) * 0.3 + twill(0.03)
+    tongues = 'M20 116 ' + ' '.join(f'L{20 + i * 13 + 6} {128 + (i % 2) * 10 + (i % 3) * 2} L{20 + i * 13 + 13} {118}' for i in range(8)) + ' L124 116 Z'
+    ic.part(tongues, MOWR['clothD'], r=3, puff=0.8, shadow=0.8, **wool)
+    sh = mask('M40 18 C30 50 24 84 20 120 Q72 128 124 120 C120 84 114 50 104 18 C90 10 54 10 40 18 Z')
+    h = nap + sum(fold(f'M{52 + i * 10} 22 C{48 + i * 12} 60 {40 + i * 15} 90 {34 + i * 16} 120', 2.6, (-1) ** i * 1.2) for i in range(5))
+    ic.part(sh, MOWR['cloth'], r=14, puff=1.0, h=h, shadow=0.9, **wool)
+    for x in (30, 58, 92, 118): smoke(ic, f'M{x} 126 Q{x - 10} 134 {x - 22} 138', 4, 0.3)
+    # The yoke and the blade across it.
+    ic.part('M42 14 C56 6 88 6 102 14 L100 28 C86 22 58 22 44 28 Z', MOWR['clothD'], r=4, puff=1.1, ink=1, shadow=1, **wool)
+    ic.part(mask('M36 64 L100 40 L104 44 L40 70 Z'), MOWR['silver'], r=1, puff=1.3, ink=0.8, shadow=0.9, spec=0.8, gloss=34, metal=0.65)
+    ic.part(mask('M100 40 L114 34 L118 40 L104 46 Z'), '#1c1a1a', r=1, puff=1.2, ink=0.8, shadow=0.8)
+    ic.part(ringm(122, 36, 4, 1.6), MOWR['silver'], r=0.8, puff=1.3, ink=0.6, shadow=0.8, spec=0.7, metal=0.6)
+    crescentpart(ic, 72, 20, 5.5)
+    ic.save(OUT + '/back14.webp')
+
+
+
+# ---------------------------------------------------------------------------------------------------------- The Barrow King
+BK = dict(stoneL='#c4beaf', stone='#99927f', stoneD='#615b4f', stoneDD='#3d3933', crack='#26221c', moss='#8e927c', mossL='#b9bca6', mossD='#5f6453', mossDD='#3c4035', hide='#57493a', hideD='#3b3128', thong='#6a4a30', bronze='#94703a', bronzeD='#4d3a1c', verd='#6e9c7c', tusk='#e2d6b6', tuskD='#9c8d6c', cap='#b2362a', capL='#efe2cc', stalk='#d8cdb5', ember='#ffb44c')
+stn = dict(sheen=0.06, spec=0.05, gloss=8, grain=0.12)
+mos = dict(sheen=0.1, spec=0.03, gloss=6, grain=0.18)
+hid = dict(sheen=0.1, spec=0.12, gloss=12, grain=0.08)
+bro = dict(spec=0.55, gloss=26, sheen=0.2, metal=0.5, grain=0.04)
+
+
+def spiralp(x, y, r, n=2.2, k=40):
+    pts = []
+    for i in range(k + 1):
+        t = i / k
+        a = t * n * 2 * np.pi
+        pts.append(f'{x + np.cos(a) * r * t:.2f} {y + np.sin(a) * r * t:.2f}')
+    return 'M' + ' L'.join(pts)
+
+
+def lichenspots(ic, x, y, r, seed=0):
+    """A crust of pale and ochre lichen."""
+    cols = ['#d6d2a4', '#be9646', '#9cb07c']
+    for i, (dx, dy, q) in enumerate(((0, 0, 1), (r * 0.9, -r * 0.3, 0.6), (-r * 0.7, r * 0.5, 0.5), (r * 0.3, r * 0.7, 0.4))):
+        ic.wash(disc(x + dx, y + dy, r * q, r * q * 0.8) * 0.75, cols[(seed + i) % 3])
+
+
+def carve(ic, path, w=1.6, ember=False):
+    """A cut in stone: a dark groove; with ember, lit from inside like a coal."""
+    if ember:
+        lit(ic, ribbon(path, w), BK['ember'], 1.25)
+    else:
+        ic.part(ribbon(path, w), '#2a241b', r=0.5, puff=-0.8, ink=0, shadow=0)
+
+
+def stonepart(ic, pts, col, seed, sh=0.9):
+    path = 'M' + ' L'.join(f'{x} {y}' for x, y in pts) + ' Z'
+    m = mask(path)
+    ic.part(m, col, r=6, puff=0.9, h=noise(1.4, seed) * 0.35 + noise(0.4, seed + 1) * 0.12, shadow=sh, **stn)
+    return m
+
+
+def strand(x, y, l, b, w):
+    """A tapered strand along a curve, wide at its root, as a path."""
+    pts = []
+    for t in np.linspace(0, 1, 9):
+        px = x + b * 2 * t * (1 - t) * 1.2 + b * 0.4 * t * t
+        py = y + l * t
+        pts.append((px, py, w * (1 - 0.8 * t) / 2))
+    left = [(px - hw, py) for px, py, hw in pts]
+    right = [(px + hw, py) for px, py, hw in reversed(pts)]
+    return 'M' + ' L'.join(f'{a:.2f} {c:.2f}' for a, c in left + right) + ' Z'
+
+
+def strands(ic, roots, ln, seed, w=3.4, cols=(BK['mossD'], BK['moss'], BK['mossL'], BK['moss'])):
+    """Moss hanging in soft tapering clumps, each its own length and curl, lighter strands over darker."""
+    rng = np.random.default_rng(seed)
+    w = w * 1.7
+    for i, (x, y) in enumerate(roots):
+        for j in range(3):
+            l = ln * (0.5 + 0.5 * rng.random()) * (1 - 0.18 * j)
+            b = (rng.random() - 0.5) * 10
+            col = BK['mossDD'] if j == 0 else cols[(i + j) % len(cols)]
+            ic.part(mask(strand(x + (j - 1) * w * 0.35, y, l, b, w * (0.75 + 0.35 * rng.random()) * (1 - 0.15 * j))), col, r=1.4, puff=1.3, ink=0.35 if j else 0.5, shadow=0.5, h=noise(0.9, seed + i * 7 + j) * 0.4, **mos)
+
+
+def shroom(ic, x, y, k=1.0):
+    for dx, h, r in ((0, 9, 6), (7, 5.5, 4)):
+        ic.part(mask(f'M{x + dx * k - 1.2 * k} {y} L{x + dx * k + 1.2 * k} {y} L{x + dx * k + 1 * k} {y - h * k} L{x + dx * k - 1 * k} {y - h * k} Z'), BK['stalk'], r=0.8, puff=1.1, ink=0.6, shadow=0.6)
+        ic.part(mask(f'M{x + dx * k - r * k} {y - h * k} Q{x + dx * k} {y - (h + r * 1.4) * k} {x + dx * k + r * k} {y - h * k} Z'), BK['cap'], r=1.6 * k, puff=1.3, ink=0.7, shadow=0.7, spec=0.35, gloss=20)
+        for fx, fy in ((-0.4, -0.3), (0.3, -0.5), (0.0, -0.15)):
+            ic.ball(x + (dx + fx * r) * k, y - (h - fy * r + 0.2 * r) * k, 0.55 * k, BK['capL'], ink=0.2, spec=0.2)
+
+
+def hengecrown():
+    """The Henge Crown: a stone circlet over a cap of old moss, four standing stones off it with broken tops, the tall one's spiral lit like a coal, lichen, Bourbon's red mushroom, grey strands hanging behind."""
+    ic = Icon()
+    strands(ic, [(18, 100), (126, 100)], 22, 1201)
+    ic.part(mask('M26 98 C26 62 48 48 72 48 C96 48 118 62 118 98 Z'), BK['mossD'], r=12, puff=1.0, h=noise(0.8, 1202) * 0.6 + noise(0.25, 1203) * 0.3, shadow=0.8, **mos)
+    stonepart(ic, [(38, 86), (34, 50), (42, 30), (54, 38), (58, 86)], BK['stone'], 1204)
+    stonepart(ic, [(86, 86), (88, 40), (100, 28), (108, 44), (106, 86)], BK['stone'], 1205)
+    ic.wash(mask('M34 86 L34 50 L42 30 L44 86 Z') * 0.35, '#1d1a14')
+    band = mask('M10 88 Q72 70 134 88 L134 110 Q72 128 10 110 Z')
+    ic.part(band, BK['stone'], r=6, puff=0.9, h=noise(1.4, 1206) * 0.3 + fold('M10 90 Q72 74 134 90', 2.4, 0.8), shadow=0.9, **stn)
+    for x in (30, 58, 88, 116): ic.part(ribbon(f'M{x} {80 + abs(x - 72) * -0.1 + 2} L{x + 1} {118 - abs(x - 72) * 0.15}', 1.2), BK['crack'], r=0.4, puff=-0.6, ink=0, shadow=0)
+    carve(ic, 'M14 100 ' + ' '.join(f'L{14 + i * 11.6:.1f} {100 - (i % 2) * 7 + abs(i - 5) * 0.6:.1f}' for i in range(1, 11)), 1.5)
+    lichenspots(ic, 40, 102, 4, 0)
+    lichenspots(ic, 104, 100, 3.4, 1)
+    stonepart(ic, [(16, 96), (12, 56), (22, 40), (34, 50), (36, 96)], BK['stoneL'], 1207)
+    stonepart(ic, [(56, 92), (52, 30), (62, 8), (74, 4), (86, 20), (90, 92)], BK['stoneL'], 1208)
+    stonepart(ic, [(108, 94), (110, 52), (122, 40), (132, 52), (130, 96)], BK['stoneL'], 1209)
+    for pts in (((12, 56), (22, 40), (24, 96), (16, 96)), ((52, 30), (62, 8), (64, 92), (56, 92)), ((110, 52), (114, 46), (116, 94), (108, 94))):
+        ic.wash(mask('M' + ' L'.join(f'{x} {y}' for x, y in pts) + ' Z') * 0.32, '#1d1a14')
+    ic.part(ribbon('M76 10 L72 30 L76 44', 1.2), BK['crack'], r=0.4, puff=-0.6, ink=0, shadow=0)
+    carve(ic, spiralp(71, 56, 11), 2.0, True)
+    lichenspots(ic, 82, 76, 3.5, 2)
+    lichenspots(ic, 24, 70, 3, 1)
+    lichenspots(ic, 124, 66, 2.6, 0)
+    ic.part(mask('M62 6 L74 2 L86 18 L84 20 L72 8 L64 10 Z'), BK['moss'], r=1.5, puff=1.2, ink=0.6, shadow=0.6, **mos)
+    strands(ic, [(40, 92), (96, 92), (118, 96)], 14, 1210, 3)
+    shroom(ic, 96, 92, 1.0)
+    ic.save(OUT + '/cap14.webp')
+
+
+def tuskjawpic():
+    """The Tusk Jaw: a stone jaw-guard with a jagged mouth carved across, two yellowed tusks hooked up off its corners, a beard of grey moss below, a hide thong round the back."""
+    ic = Icon()
+    ic.part(ribbon('M30 62 Q14 54 2 58', 6), BK['thong'], r=2, puff=1.1, shadow=0.8, **hid)
+    ic.part(ribbon('M114 62 Q130 54 142 58', 6), BK['thong'], r=2, puff=1.1, shadow=0.8, **hid)
+    strands(ic, [(38, 98), (50, 104), (62, 106), (74, 108), (86, 106), (98, 104), (108, 98)], 36, 1211, 4.2, (BK['mossD'], BK['mossL'], BK['moss'], '#d6d8c6'))
+    plate = mask('M24 60 L58 50 L86 50 L120 60 L124 86 L110 104 L72 112 L34 104 L20 86 Z')
+    ic.part(plate, BK['stone'], r=10, puff=1.0, h=noise(1.4, 1212) * 0.35 + noise(0.4, 1213) * 0.12 + fold('M30 62 Q72 50 114 62', 3, 0.8), shadow=0.9, **stn)
+    ic.wash(mask('M20 86 L24 60 L40 56 L44 108 L34 104 Z') * 0.3, '#1d1a14')
+    carve(ic, 'M34 82 ' + ' '.join(f'L{34 + i * 9.5:.1f} {82 + (-7 if i % 2 else 5)}' for i in range(1, 9)), 2.2)
+    lichenspots(ic, 46, 66, 4, 2)
+    lichenspots(ic, 100, 94, 3, 0)
+    for s in (-1, 1):
+        bx = 72 + s * 40
+        tip = (72 + s * 52, 12)
+        t = mask(f'M{bx - s * 7} 70 Q{72 + s * 42} 42 {tip[0]} {tip[1]} Q{72 + s * 68} 50 {bx + s * 8} 62 Z')
+        ic.part(t, BK['tusk'], r=4, puff=1.3, h=0.3 * np.sin(yy * 1.4), shadow=0.9, spec=0.3, gloss=18, sheen=0.15, grain=0.05)
+        ic.wash(mask(f'M{bx - s * 7} 70 Q{72 + s * 44} 56 {72 + s * 46} 48 L{bx + s * 8} 62 Z') * 0.4, '#7a6a48')
+    ic.save(OUT + '/mask14.webp')
+
+
+def cairnmail():
+    """The Cairn Mail: a weathered hide jerkin laced with flat stones, a stone pauldron carved with a spiral, bronze cuffs, a hide belt and its bronze disc, a mantle of grey moss over the shoulders."""
+    ic = Icon()
+    for s in (-1, 1):
+        g = side(s)
+        ic.part(mask('M34 22 C46 24 54 34 56 48 C60 70 62 92 62 110 C56 114 48 114 42 112 C42 92 38 70 32 52 Z', g), BK['hide'] if s < 0 else BK['hideD'], r=10, puff=1.05, h=noise(2, 1221 + s) * 0.25 + fold('M56 60 Q46 66 38 62', 2, 1.2, g), **hid)
+        ic.part(mask('M38 86 C46 88 58 88 62 86 L63 108 C56 112 46 112 40 108 Z', g), BK['bronze'] if s < 0 else BK['bronzeD'], r=3, puff=1.2, ink=1, shadow=0.8, **bro)
+        for y in (93, 99): ic.part(ribbon('M{0} {1} L{2} {3}'.format(*g(40, y), *g(62, y + 0.5)), 0.9), '#3a2a12', r=0.3, puff=-0.6, ink=0, shadow=0)
+    body = mask('M36 22 L108 22 L112 34 C110 70 112 104 114 132 L96 126 L84 136 L72 128 L58 136 L46 126 L30 132 C32 104 34 70 32 34 Z')
+    ic.part(body, BK['hide'], r=12, puff=0.9, h=noise(2, 1223) * 0.25 + noise(0.5, 1224) * 0.08, shadow=0.8, **hid)
+    for i, pts in enumerate((((44, 50), (74, 46), (78, 70), (46, 74)), ((78, 48), (102, 52), (100, 76), (80, 72)), ((46, 78), (72, 76), (74, 100), (48, 102)), ((76, 78), (100, 80), (98, 102), (76, 102)))):
+        m = stonepart(ic, pts, BK['stone'] if i % 3 else BK['stoneL'], 1225 + i, 0.8)
+        cx = sum(p[0] for p in pts) / 4
+        cy = sum(p[1] for p in pts) / 4
+        lichenspots(ic, cx + 4, cy + 4, 2.4, i)
+        for dx in (-6, 6): ic.part(ribbon(f'M{cx + dx} {pts[0][1] - 3} L{cx + dx + 1} {pts[0][1] + 4}', 1.6), BK['thong'], r=0.5, puff=1.2, ink=0.6, shadow=0.6)
+    ic.part(mask('M32 106 Q72 114 112 106 L112 118 Q72 126 32 118 Z'), BK['hideD'], r=3, puff=0.8, ink=1, shadow=0.9, **hid)
+    ic.part(disc(72, 114, 9), BK['bronze'], r=3, puff=1.3, ink=1, shadow=0.9, **bro)
+    carve(ic, spiralp(72, 114, 6, 1.8), 1.2, True)
+    # The moss mantle.
+    strands(ic, [(28 + i * 8.8, 34 + abs(i - 5) * 1.2) for i in range(11)], 20, 1229)
+    ic.part(mask('M22 30 C34 8 110 8 122 30 C116 40 104 42 96 40 C82 34 62 34 48 40 C38 42 26 40 22 30 Z'), BK['moss'], r=8, puff=1.0, h=noise(0.8, 1230) * 0.6 + noise(0.25, 1231) * 0.3, shadow=0.9, **mos)
+    ic.part(disc(72, 22, 20, 9), '#2a2620', r=4, puff=-0.8, ink=1, shadow=0)
+    # The pauldron on the near shoulder.
+    stonepart(ic, [(4, 34), (14, 16), (40, 12), (52, 26), (46, 46), (12, 50)], BK['stoneL'], 1232)
+    stonepart(ic, [(8, 48), (44, 44), (48, 60), (12, 64)], BK['stone'], 1233)
+    carve(ic, spiralp(28, 30, 8), 1.6, True)
+    lichenspots(ic, 42, 36, 3, 1)
+    ic.save(OUT + '/top15.webp')
+
+
+def barrowboot(ic, ox, oy, k, near_):
+    """A barrow boot (wardrobe.js barrowBoot): hide wrapped and tied with thongs, a slab of stone under the foot and over the toe."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    ic.part(mask('M-5.6 -10 L5 -10 C6 -4 9 -3 12 -2 L13 3 L-6 3 Z', g), BK['hide'] if near_ else BK['hideD'], r=2.4 * k, puff=1.0, shadow=0.8, **hid)
+    for y in (-7.5, -4): ic.part(mask(f'M-5.6 {y} L5.4 {y + 0.8} L5.4 {y + 2} L-5.6 {y + 1.2} Z', g), BK['thong'], r=0.4 * k, puff=1.1, ink=0.5, shadow=0.6)
+    stone = BK['stone'] if near_ else BK['stoneD']
+    ic.part(mask('M5.4 -3.4 L10 -3.2 L13.8 2.8 L5.4 3 Z', g), stone, r=1.2 * k, puff=1.0, h=noise(1, 1239) * 0.3, ink=0.8, shadow=0.8, **stn)
+    ic.part(mask('M-6.6 2.6 L14.2 2.4 L14 6.8 L-6.4 7 Z', g), stone, r=1.2 * k, puff=1.0, h=noise(1, 1240) * 0.3, ink=0.8, shadow=0.8, **stn)
+    lichenspots(ic, *g(1, 4.8), 1.1 * k, int(near_))
+
+
+def barrowgreaves():
+    """The Barrow Greaves: hide leggings, a stone plate down each shin bound on with roots, moss at the knee, stone-shod boots."""
+    ic = Icon()
+    for s, near_ in ((1, False), (-1, True)):
+        g = side(s, 62)
+        ic.part(mask('M-1 20 L32 18 C33 44 33 84 31 118 Q22 121 11 119 C11 96 8 70 -1 50 Z', g), BK['hide'] if near_ else BK['hideD'], r=12, puff=1.0, h=noise(2, 1241 + s) * 0.25, **hid)
+        sh = [g(12, 64), g(32, 62), g(31, 112), g(14, 114)]
+        stonepart(ic, sh, BK['stoneL'] if near_ else BK['stone'], 1243 + s)
+        for y in (74, 98):
+            ic.part(ribbon('M{0} {1} Q{2} {3} {4} {5}'.format(*g(8, y), *g(22, y + 5), *g(36, y - 2)), 2.2), '#4a3a26', r=0.8, puff=1.3, ink=0.7, shadow=0.7, grain=0.15)
+        lichenspots(ic, *g(24, 104), 2.6, int(near_))
+        strands(ic, [g(16, 56), g(24, 58), g(31, 55)], 12, 1245 + s, 3)
+    ic.part('M29 15 Q62 11 95 15 L95.5 26 Q62 30 28.5 26 Z', BK['hideD'], r=3, puff=0.8, shadow=0.8, ink=1, **hid)
+    ic.part(disc(62, 20, 6), BK['bronze'], r=2, puff=1.3, ink=0.9, shadow=0.8, **bro)
+    barrowboot(ic, 112, 124, 2.3, False)
+    barrowboot(ic, 92, 128, 2.5, True)
+    ic.save(OUT + '/bot14.webp')
+
+
+def standingstonepic():
+    """The Standing Stone: a menhir broken across the top, a spiral and a cup-and-ring carved on it and lit like coals, lichen, moss on its crown and strands off its bronze band, two hide straps, Bourbon's red mushroom at its foot."""
+    ic = Icon()
+    for y in (52, 112): ic.part(ribbon(f'M18 {y - 8} Q72 {y + 8} 126 {y - 8}', 5), BK['thong'], r=1.6, puff=1, ink=0.8, shadow=0.8, **hid)
+    pts = [(48, 136), (40, 80), (42, 26), (60, 4), (92, 18), (100, 80), (96, 138)]
+    stonepart(ic, pts, BK['stoneL'], 1251)
+    ic.wash(mask('M48 136 L40 80 L42 26 L54 20 L58 136 Z') * 0.35, '#1d1a14')
+    ic.part(ribbon('M86 22 L80 46 L86 70 L80 96', 1.4), BK['crack'], r=0.4, puff=-0.6, ink=0, shadow=0)
+    carve(ic, spiralp(68, 46, 13), 2.2, True)
+    carve(ic, 'M72 100 Q82 100 82 108 Q82 116 72 116 Q62 116 62 108 Q62 100 72 100 Z', 1.8, True)
+    ic.part(disc(72, 108, 2.4), '#2a241b', r=1, puff=-0.8, ink=0, shadow=0)
+    lichenspots(ic, 86, 122, 4, 0)
+    lichenspots(ic, 50, 64, 3.4, 2)
+    lichenspots(ic, 88, 32, 2.6, 1)
+    ic.part(mask('M50 14 L62 2 L92 16 L88 22 L64 12 L54 22 Z'), BK['moss'], r=2, puff=1.2, ink=0.7, shadow=0.7, **mos)
+    band = mask('M36 76 Q72 84 104 76 L104 88 Q72 96 36 88 Z')
+    ic.part(band, BK['bronze'], r=3, puff=1.2, ink=1, shadow=0.9, **bro)
+    ic.wash(np.clip(blur(disc(48, 84, 6).astype(np.float32), 1.5 * S) * 0.5, 0, 0.5), BK['verd'])
+    strands(ic, [(42, 90), (52, 92), (62, 94), (82, 94), (92, 92), (100, 90)], 30, 1252)
+    shroom(ic, 100, 136, 1.1)
+    ic.save(OUT + '/back15.webp')
+
+
+
+TILES.update(cap13=snuffer, mask13=hush, top14=lames, bot13=mo_hushwraps, back14=tshroud, cap14=hengecrown, mask14=tuskjawpic, top15=cairnmail, bot14=barrowgreaves, back15=standingstonepic)
+
+
 for n in sys.argv[2:] or TILES: TILES[n]()

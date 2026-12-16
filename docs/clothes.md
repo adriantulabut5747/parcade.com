@@ -58,6 +58,8 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 | The Wraith | `cap10` Hollow Hood | `mask10` Pale Veil | `top11` Night Lames | `bot10` Hush Wraps | `back11` Ragged Pall | Beat Shade on Legend (Area 15) |
 | The Breacher | `cap11` Boarding Helm | `mask11` Breach Mask | `top12` Boarding Smock | `bot11` Hobnail Puttees | `back12` Grapnel | Beat Harry (Rods) on Legend (Area 12) |
 | The Warden | `cap12` Warden's Sallet | `mask12` Warden's Bevor | `top13` Fluted Plate | `bot12` Warden's Greaves | `back13` Stone Flail | Beat Bourbon (Mossback) on Legend (Area 10) |
+| The Mourner | `cap13` Snuffer Cowl | `mask13` Sewn Hush | `top14` Grave Lames | `bot13` Mourning Wraps | `back14` Tattered Shroud | Beat Shade on Legend (Area 15), with the Wraith |
+| The Barrow King | `cap14` Henge Crown | `mask14` Tusk Jaw | `top15` Cairn Mail | `bot14` Barrow Greaves | `back15` Standing Stone | Beat Bourbon (Mossback) on Legend (Area 10), with the Warden |
 
 - The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
   long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
@@ -99,6 +101,12 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   the flail: an iron-shod haft over the shoulder and, on a short chain, a broken lump of his carved stone ringed with iron spikes, swinging on
   a spring (wardrobe.js `flailHead`). His scarf and eyepiece stay. All five lights the stone's spiral green. The sallet's tail and the
   bevor reach past the plain head box, so `headBox` grows for both.
+- The Mourner and the Barrow King (Dec 16, wg003: "Push bot those clothes alright? Cuz u made 2 clothes for shade and mossback"). Both were
+  drawn in the other version of this work (branch clothes/mossback, where the Mourner was called the Wraith); here they're second sets for
+  Shade and Bourbon, so one Legend win over either gives both of that boss's sets. Ported as drawn: wardrobe.js `mo*` functions and `MOURN`
+  for the Mourner (renamed from that branch's `WRAITH` and `lames*`, since this build has its own Wraith), `BARROW` and `hengeCrown` on
+  for the Barrow King; their tiles from sets.py come out the same as that branch's. The Mourner's cowl smoke, live on a spring there, is
+  drawn at rest here (this build has no live hook over the head), and the Hush Wraps are renamed Mourning Wraps (the Wraith has Hush Wraps).
 - Boss sets (Dec 15, wg003: "this rewards will unlock only if u defeat a boss with the higest difficulty, the mafia for hoss, cowboy for
   ken, croc trap thingy for emman, none for mossback and rods yet and were workin on shade, william is that robot gear! Kalpe is the
   ronin", then "let rods finish then mossback": the Breacher is Rods', the Warden Mossback's). campaign.js `BOSS_SETS`: a win over that boss on Legend (`TOP_TIER`, the top difficulty) gives all five at once and shows the set

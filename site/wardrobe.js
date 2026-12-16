@@ -28,13 +28,13 @@ export const setWardrobe = (w) => {
   for (const k of Object.keys(W)) W[k] = w?.[k] ?? 0;
 };
 // The pieces drawn here, by slot (anything else is sniper.js's own: cap 0, mask 0, top 0-1, bot 0, back 0-1).
-const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] };
+const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] };
 const SET_OF = {
-  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden' },
-  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden' },
-  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden' },
-  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden' },
-  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden' },
+  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow' },
+  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow' },
+  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow' },
+  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow' },
+  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow' },
 };
 const on = (slot) => SET_OF[slot][W[slot]] ?? null;
 // Dotted: with two-digit pieces, cap 1 and top 10 would read the same as cap 10 and top 1.
@@ -88,6 +88,12 @@ export const headBox = (B) => {
   // The Sallet's tail reaches 26.3 behind whatever box a mask chose.
   if (on('cap') === 'warden') b = grow(b, [-30, -20, 30, 20]);
   if (on('mask') === 'warden') b = grow(b, [-18, -17, 40, 38]);
+  // The Mourner's Snuffer Cowl points back to 23.5 behind, and with the whole set on its smoke rises to 28.5 behind and 30.5 up; the
+  // Barrow King's Tusk Jaw hangs to 18.8 below (Dec 16, measured over every cap and face).
+  // Either hat worn with the Ronin's or the Stalker's mask: those hang to 18.8 below too (their own hats' boxes allow for it).
+  if (on('cap') === 'mourner') b = grow(b, fullSet() === 'mourner' ? [-32, -34, 32, 56] : [-27, -26, 27, 48]);
+  if (on('cap') === 'barrow') b = grow(b, [-24, -26, 48, 48]);
+  if (on('mask') === 'barrow') b = grow(b, [-18, -17, 40, 39]);
   return b;
 };
 const baseBox = (B) => {
@@ -340,14 +346,16 @@ function maskOf(g, m, rx, ry, s) {
   else if (m === 'wraith') paleVeil(g, rx, ry, s);
   else if (m === 'breach') breachMask(g, rx, ry, s);
   else if (m === 'warden') wardenBevor(g, rx, ry, s);
+  else if (m === 'mourner') moSewnHush(g, rx, ry, s);
+  else if (m === 'barrow') tuskJaw(g, rx, ry, s);
 }
 // The hat's shadow over the brow and eyes (drawn under the eyepiece ring, so only the gold catches light).
 export function hatShade(g, rx, ry) {
   const c = on('cap');
   // The Hollow Hood's dark is its own (hollowHood).
   if (!c || c === 'wraith') return;
-  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, breach: 0.62, warden: 0.6 }[c];
-  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, breach: 0.4, warden: 0.36 }[c];
+  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, breach: 0.62, warden: 0.6, mourner: 0.9, barrow: 0.7 }[c];
+  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, breach: 0.4, warden: 0.36, mourner: 0.66, barrow: 0.5 }[c];
   g.save();
   g.beginPath();
   headPath(g, rx, ry);
@@ -380,6 +388,8 @@ export function wearCap(g, rx, ry, s) {
   else if (c === 'wraith') hollowHood(g, rx, ry, s);
   else if (c === 'breach') boardingHelm(g, rx, ry, s);
   else if (c === 'warden') wardenSallet(g, rx, ry, s);
+  else if (c === 'mourner') moSnufferCowl(g, rx, ry, s);
+  else if (c === 'barrow') hengeCrown(g, rx, ry, s);
   return !!c;
 }
 // The bandanna's tail behind the head, as each mask ties it: fill, edge, width at the knot, links, what's drawn at its end, and its length
@@ -404,6 +414,7 @@ export function tailStyle() {
   if (m === 'breach') return { fill: '#1e2125', edge: 'rgba(160,170,182,.45)', w: 1.2, n: 3, end: 'point', len: 0.45 };
   // The bevor's leather strap, buckled behind the neck.
   if (m === 'warden') return { fill: '#2a2018', edge: 'rgba(216,169,94,.45)', w: 1.2, n: 3, end: 'point', len: 0.45 };
+  if (m === 'mourner' || m === 'barrow') return { none: true };
   return null;
 }
 // The torso, in the hip frame (sniper.js drawTorso). Under: before the torso's fill (behind it). Fill: its cloth. In: inside its clip.
@@ -422,8 +433,10 @@ export function torsoUnder(g, P, t, live) {
   else if (c === 'wraith') lamesUnder(g, P);
   else if (c === 'breach') smockUnder(g, P);
   else if (c === 'warden') faulds(g, P);
+  else if (c === 'mourner') moLamesUnder(g, P);
+  else if (c === 'barrow') cairnUnder(g, P);
 }
-export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate, breach: BRC.smock, warden: WDN.coat })[on('top')] ?? null;
+export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate, breach: BRC.smock, warden: WDN.coat, mourner: MOURN.cloth, barrow: BARROW.hide })[on('top')] ?? null;
 export function torsoIn(g, P, t) {
   const c = on('top');
   if (c === 'don') doubleIn(g, P);
@@ -438,6 +451,8 @@ export function torsoIn(g, P, t) {
   else if (c === 'wraith') lamesIn(g, P);
   else if (c === 'breach') smockIn(g, P);
   else if (c === 'warden') coatIn(g, P);
+  else if (c === 'mourner') moLamesIn(g, P);
+  else if (c === 'barrow') cairnIn(g, P);
 }
 export function torsoFront(g, P, t, holster) {
   const c = on('top');
@@ -453,6 +468,8 @@ export function torsoFront(g, P, t, holster) {
   else if (c === 'wraith') lamesFront(g, P);
   else if (c === 'breach') rigFront(g, P);
   else if (c === 'warden') flutedFront(g, P);
+  else if (c === 'mourner') moLamesFront(g, P);
+  else if (c === 'barrow') cairnFront(g, P);
 }
 // After the scarf: what sits over it (the Don's coat collar, the duster's cape, the mantle's strips).
 export function torsoTop(g, P, t) {
@@ -462,6 +479,8 @@ export function torsoTop(g, P, t) {
   else if (c === 'plague') gownCape(g, P);
   else if (c === 'berserker') peltTop(g, P);
   else if (c === 'wraith') lamesClasp(g, P);
+  else if (c === 'mourner') moLamesTop(g, P);
+  else if (c === 'barrow') cairnTop(g, P, t);
   if (on('back') === 'don') overcoatCollar(g, P);
 }
 // A sleeve over the whole arm, its cuff, and what's on it. True when ours.
@@ -479,6 +498,8 @@ export function sleeve(g, S, Ar, near) {
   else if (c === 'wraith') lamesSleeve(g, S, Ar, near);
   else if (c === 'breach') smockSleeve(g, S, Ar, near);
   else if (c === 'warden') plateSleeve(g, S, Ar, near);
+  else if (c === 'mourner') moLamesSleeve(g, S, Ar, near);
+  else if (c === 'barrow') cairnSleeve(g, S, Ar, near);
   return !!c;
 }
 // After the hand: rings, gloves.
@@ -492,6 +513,7 @@ export function handOver(g, Ar, near) {
   if (on('top') === 'wraith') wraithCuff(g, Ar, near);
   if (on('top') === 'breach') breachGlove(g, Ar, near);
   if (on('top') === 'warden') wardenGauntlet(g, Ar, near);
+  if (on('top') === 'mourner') moWraithGlove(g, Ar, near);
 }
 // A leg: trousers and boot. True when ours.
 export function leg(g, hip, L, ang, near, P, t) {
@@ -508,6 +530,8 @@ export function leg(g, hip, L, ang, near, P, t) {
   else if (c === 'wraith') hushLeg(g, hip, L, ang, near);
   else if (c === 'breach') puttLeg(g, hip, L, ang, near);
   else if (c === 'warden') plateLeg(g, hip, L, ang, near);
+  else if (c === 'mourner') moHushLeg(g, hip, L, ang, near);
+  else if (c === 'barrow') greaveLegB(g, hip, L, ang, near);
   return !!c;
 }
 // What's over both legs at the hips (the hakama's front pleats).
@@ -529,6 +553,8 @@ export function back(g, P, r, t, live) {
   else if (c === 'wraith') pallBack(g, P, r);
   else if (c === 'breach') grapnelBack(g, P, r);
   else if (c === 'warden') flailBack(g, P, r);
+  else if (c === 'mourner') moShroudBack(g, P, r);
+  else if (c === 'barrow') standingStone(g, P, r);
   return !!c;
 }
 // Behind everything, at rest, when nothing swings them (portraits, films without o.tail): the long parts.
@@ -551,6 +577,8 @@ export function behind(g, P, r, t, live) {
   if (on('back') === 'wraith') pallLive(g, P, r, null);
   if (on('back') === 'breach' || on('top') === 'breach') breachLive(g, P, r);
   if (on('back') === 'warden') flailHead(g, P, r);
+  if (on('back') === 'mourner') moShroudLive(g, P, r, null);
+  if (on('back') === 'barrow') stoneLive(g, P, r, null);
 }
 // Live, behind the stamped body: called from sniper.js `under` with TAIL_AT set. head: [x, y, tilt] where the head goes.
 export function under(g, P, r, at, head) {
@@ -574,6 +602,8 @@ export function under(g, P, r, at, head) {
     if (on('back') === 'wraith') pallLive(g, P, r, at);
     if (on('back') === 'breach' || on('top') === 'breach') breachLive(g, P, r);
     if (on('back') === 'warden') flailHead(g, P, r);
+    if (on('back') === 'mourner') moShroudLive(g, P, r, at);
+    if (on('back') === 'barrow') stoneLive(g, P, r, at);
   } finally {
     A = null;
   }
@@ -6083,4 +6113,1103 @@ function flailHead(g, P, r) {
     inked(h, lin(h, -3, 0, 3, 0, WDN.steelL, WDN.steelD), () => h.roundRect(-2.6, 0.6, 5.2, 2.4, 0.8), 0.9);
     h.restore();
   }, 48, 5);
+}
+
+// ==================================================================================================================================
+// THE MOURNER (built as "The Wraith" in the other version; renamed here, since this build has a Wraith). In the style of Shade (wg003, Dec 16: "a new set in the style of the boss Shade"): her slate, her pale and her silver, but
+// worn by a mourner who came back. A hood drawn up into a snuffer's cone with a silver ring at its point, the face inside it dark; a
+// porcelain mask from the eyes down with the mouth sewn shut; black lames under a pale shroud wound at the throat and pinned with a silver
+// crescent; a slate cloak to the boots, torn at the hem, that trails smoke. References: the pleurants (the hooded mourners round the tombs
+// of the Dukes of Burgundy, their faces lost in the cowl), laminar armour (lames riveted on leather), a church candle snuffer (the cone
+// and its ring), the stitched mouths of folk-tale revenants. Original: no named character's mask, hood or blade. Unlocked by beating Shade
+// on Legend (campaign.js `BOSS_SETS`).
+// ==================================================================================================================================
+const MOURN = { lit: '#5d6b82', cloth: '#3f4a5c', clothD: '#283141', deep: '#111620', far: '#232b38', clothL: 'rgba(178,194,216,.5)', lame: '#2a303d', lameD: '#1b2029', lameL: 'rgba(200,212,232,.45)', pale: '#cfd5de', paleD: '#8b94a3', paleS: '#f1f4f8', silver: '#e8edf4', silverD: '#8f9bad', strap: '#38312c', strapD: '#211c19', ash: 'rgba(30,33,40,', thread: '#15171c', smoke: 'rgba(150,162,182,' };
+// A silver highlight dot (rivets, the ring's catch of light).
+const moSilverDot = (g, x, y, r) => {
+  inked(g, MOURN.silver, () => g.arc(x, y, r, 0, TAU), Math.max(0.3, r * 0.5));
+  fillP(g, 'rgba(255,255,255,.85)', () => g.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, TAU));
+};
+// The crescent: a silver moon on its back, horns up.
+function moCrescent(g, x, y, r, glow) {
+  if (glow) {
+    const gl = g.createRadialGradient(x, y, 0, x, y, r * 3);
+    gl.addColorStop(0, 'rgba(220,232,255,.45)');
+    gl.addColorStop(1, 'rgba(220,232,255,0)');
+    fillP(g, gl, () => g.arc(x, y, r * 3, 0, TAU));
+  }
+  inked(g, MOURN.silver, () => {
+    g.arc(x, y, r, 0.15 * PI, 0.85 * PI);
+    g.arc(x, y - r * 0.42, r * 0.78, 0.92 * PI, 0.08 * PI, true);
+    g.closePath();
+  }, Math.max(0.4, r * 0.32));
+  strokeP(g, 'rgba(255,255,255,.9)', r * 0.18, () => g.arc(x, y, r * 0.72, 0.35 * PI, 0.65 * PI));
+}
+// Smoke puffs drifting up and back from x, y (cheap: three to five soft discs, a grey under each so it reads on pale ground).
+function moWisp(g, x, y, ph, back, n, u, o0) {
+  for (let i = 0; i < n; i++) {
+    const k = (ph * 0.3 + i / n) % 1;
+    const px = x + (back * 7 * k + Math.sin(ph + i * 2.3) * 1.4 * k) * u;
+    const py = y - (1 + 9 * k) * u;
+    const rad = (0.9 + 2.4 * k) * u;
+    const o = o0 * (1 - k);
+    fillP(g, `rgba(30,34,42,${(o * 0.6).toFixed(3)})`, () => g.arc(px + 0.3 * u, py + 0.4 * u, rad * 1.05, 0, TAU));
+    fillP(g, `${MOURN.smoke}${o.toFixed(3)})`, () => g.arc(px, py, rad, 0, TAU));
+  }
+}
+
+// The Snuffer Cowl: slate wool over the back and crown of his head, drawn up behind into a stiff point swept back, a silver snuffer ring
+// round it and its tip capped in silver like the snuffer's bell; the front falls deep over the brow and a heavy rolled rim rounds the
+// opening, the face inside it in deep shade (hatShade). Its seam is stitched up the back, as Shade's is. Swept back and stiff, never
+// flopped forward: a soft cone that falls forward reads as a nightcap.
+const moCOWL_TIP = (rx, ry) => [-rx * 1.78, -ry * 1.5];
+// A point on a quadratic curve.
+const moQpt = (a, c, b, t) => [(1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]];
+function moSnufferCowl(g, rx, ry, s) {
+  const full = fullSet() === 'mourner';
+  const tip = moCOWL_TIP(rx, ry);
+  // The point's two edges: up the back from the skull, and down its front to the crown.
+  const back = [[-rx * 0.98, -ry * 1.08], [-rx * 1.3, -ry * 1.22], tip];
+  const front = [tip, [-rx * 0.92, -ry * 1.56], [-rx * 0.1, -ry * 1.3]];
+  const opening = () => {
+    g.quadraticCurveTo(rx * 0.6, -ry * 0.14, -rx * 0.38, -ry * 0.02);
+    g.quadraticCurveTo(-rx * 0.7, ry * 0.5, -rx * 0.42, ry * 1.08);
+  };
+  const hood = () => {
+    g.moveTo(-rx * 1.04, ry * 1.06);
+    g.bezierCurveTo(-rx * 1.36, ry * 0.12, -rx * 1.26, -ry * 0.7, -rx * 0.98, -ry * 1.08);
+    // The point: up and back to the tip, then its front edge down to the crown.
+    g.quadraticCurveTo(back[1][0], back[1][1], tip[0], tip[1]);
+    g.quadraticCurveTo(front[1][0], front[1][1], front[2][0], front[2][1]);
+    // Over the brow, the front drawn down to a point past it, the way a cowl's edge falls.
+    g.bezierCurveTo(rx * 0.7, -ry * 1.24, rx * 1.2, -ry * 0.7, rx * 1.34, ry * 0.12);
+    opening();
+    g.quadraticCurveTo(-rx * 0.8, ry * 1.16, -rx * 1.04, ry * 1.06);
+    g.closePath();
+  };
+  const grad = g.createLinearGradient(-rx, -ry * 1.8, rx * 0.6, ry);
+  grad.addColorStop(0, MOURN.lit);
+  grad.addColorStop(0.55, MOURN.cloth);
+  grad.addColorStop(1, MOURN.clothD);
+  inked(g, grad, hood, 1.8);
+  clipTo(g, hood, () => {
+    // Wool light: the back of the skull in shade, a soft light down the point, shade inside the fall of the brow.
+    fillP(g, 'rgba(8,11,17,.38)', () => g.ellipse(-rx * 1.1, ry * 0.3, rx * 0.46, ry * 1.1, 0, 0, TAU));
+    fillP(g, 'rgba(170,188,214,.16)', () => g.ellipse(-rx * 0.74, -ry * 1.5, rx * 0.16, ry * 0.42, 0.35, 0, TAU));
+    fillP(g, 'rgba(8,11,17,.42)', () => g.ellipse(rx * 0.9, -ry * 0.06, rx * 0.5, ry * 0.18, 0.1, 0, TAU));
+    // Folds gathering into the point.
+    strokeP(g, 'rgba(8,11,17,.5)', 0.9 * s, () => {
+      g.moveTo(-rx * 1.24, -ry * 1.72);
+      g.quadraticCurveTo(-rx * 0.86, -ry * 1.2, -rx * 0.5, -ry * 0.7);
+      g.moveTo(-rx * 0.96, -ry * 1.6);
+      g.quadraticCurveTo(-rx * 0.4, -ry * 1.14, rx * 0.1, -ry * 0.8);
+    });
+    strokeP(g, 'rgba(190,204,226,.22)', 0.6 * s, () => {
+      g.moveTo(-rx * 1.1, -ry * 1.7);
+      g.quadraticCurveTo(-rx * 0.7, -ry * 1.24, -rx * 0.3, -ry * 0.86);
+    });
+  });
+  // The seam up the back to the point, stitched in pale thread.
+  strokeP(g, 'rgba(8,11,17,.6)', 0.9 * s, () => {
+    g.moveTo(-rx * 1.0, ry * 0.4);
+    g.quadraticCurveTo(-rx * 1.1, -ry * 1.0, -rx * 1.22, -ry * 1.62);
+  });
+  g.setLineDash([1.1 * s, 1.2 * s]);
+  strokeP(g, 'rgba(190,204,226,.55)', 0.5 * s, () => {
+    g.moveTo(-rx * 0.92, ry * 0.34);
+    g.quadraticCurveTo(-rx * 1.02, -ry * 0.96, -rx * 1.14, -ry * 1.58);
+  });
+  g.setLineDash([]);
+  strokeP(g, MOURN.clothL, 0.7 * s, () => {
+    g.moveTo(tip[0] + rx * 0.1, tip[1] + ry * 0.06);
+    g.quadraticCurveTo(-rx * 0.7, -ry * 1.66, -rx * 0.1, -ry * 1.38);
+    g.bezierCurveTo(rx * 0.66, -ry * 1.3, rx * 1.14, -ry * 0.76, rx * 1.26, -ry * 0.06);
+  });
+  // The snuffer ring round the point: a silver band, a fine line of light.
+  const ra = moQpt(...back, 0.72);
+  const rb = moQpt(...front, 0.38);
+  for (const [c, w] of [[INK, 2.9], [MOURN.silverD, 2.1], [MOURN.silver, 1.1]]) strokeP(g, c, w * s, () => {
+    g.moveTo(ra[0], ra[1]);
+    g.quadraticCurveTo(lerp(ra[0], rb[0], 0.5) + rx * 0.06, lerp(ra[1], rb[1], 0.5) + ry * 0.08, rb[0], rb[1]);
+  }, 'butt');
+  strokeP(g, 'rgba(255,255,255,.85)', 0.4 * s, () => {
+    g.moveTo(ra[0] + rx * 0.05, ra[1] - ry * 0.02);
+    g.quadraticCurveTo(lerp(ra[0], rb[0], 0.5) + rx * 0.06, lerp(ra[1], rb[1], 0.5) + ry * 0.02, rb[0] - rx * 0.03, rb[1] - ry * 0.05);
+  });
+  // The tip capped in silver, the snuffer's bell.
+  const cb = moQpt(...back, 0.88);
+  const cf = moQpt(...front, 0.14);
+  inked(g, MOURN.silver, () => {
+    g.moveTo(tip[0], tip[1]);
+    g.lineTo(cf[0], cf[1]);
+    g.quadraticCurveTo(lerp(cb[0], cf[0], 0.5) + 0.4 * s, lerp(cb[1], cf[1], 0.5) + 0.6 * s, cb[0], cb[1]);
+    g.closePath();
+  }, 0.6);
+  // The rolled rim round the opening and the fallen front: thick wool, a cold light along it, ink inside it.
+  const rim = () => {
+    g.moveTo(rx * 1.34, ry * 0.12);
+    opening();
+  };
+  strokeP(g, INK, 3.4 * s, rim);
+  strokeP(g, MOURN.cloth, 2.4 * s, rim);
+  strokeP(g, 'rgba(196,210,230,.5)', 0.7 * s, () => {
+    g.moveTo(rx * 1.24, ry * 0.02);
+    g.quadraticCurveTo(rx * 0.6, -ry * 0.26, -rx * 0.34, -ry * 0.12);
+    g.quadraticCurveTo(-rx * 0.62, ry * 0.2, -rx * 0.68, ry * 0.5);
+  });
+  strokeP(g, 'rgba(6,8,12,.75)', 0.9 * s, () => {
+    g.moveTo(rx * 1.2, ry * 0.22);
+    g.quadraticCurveTo(rx * 0.6, -ry * 0.02, -rx * 0.3, ry * 0.1);
+  });
+  // Unworn by the wind (portraits, the wardrobe), the full set's smoke rises from the point; live, overHead draws it on its spring.
+  if (full) moWisp(g, tip[0], tip[1] - 0.6 * s, 1.3, -0.4, 4, s, 0.5);
+}
+// The Sewn Hush: a porcelain plate from under the eyes to the chin, standing a little proud of the face. Its mouth is sewn shut with black
+// thread; ash runs down from both eyes; a hairline crack from the cheek. Bound behind by the cowl (no knot of its own).
+function moSewnHush(g, rx, ry, s) {
+  const full = fullSet() === 'mourner';
+  const plate = () => {
+    g.moveTo(-rx * 0.56, ry * 0.7);
+    g.quadraticCurveTo(-rx * 0.1, ry * 0.6, rx * 0.3, ry * 0.68);
+    g.quadraticCurveTo(rx * 0.62, ry * 0.7, rx * 0.86, ry * 0.5);
+    // The nose's ridge, then down the front past the sewn mouth to the chin.
+    g.quadraticCurveTo(rx * 1.08, ry * 0.42, rx * 1.2, ry * 0.66);
+    g.lineTo(rx * 1.12, ry * 0.78);
+    g.quadraticCurveTo(rx * 1.18, ry * 0.9, rx * 1.12, ry * 1.02);
+    g.quadraticCurveTo(rx * 1.04, ry * 1.2, rx * 0.68, ry * 1.24);
+    g.quadraticCurveTo(rx * 0.0, ry * 1.26, -rx * 0.5, ry * 1.04);
+    g.closePath();
+  };
+  const gr = g.createLinearGradient(rx * 0.9, ry * 0.5, -rx * 0.4, ry * 1.2);
+  gr.addColorStop(0, MOURN.paleS);
+  gr.addColorStop(0.45, MOURN.pale);
+  gr.addColorStop(1, MOURN.paleD);
+  inked(g, gr, plate, 1.4);
+  clipTo(g, plate, () => {
+    // Shade under the cheekbone and along the jaw's turn.
+    fillP(g, 'rgba(40,48,62,.3)', () => g.ellipse(rx * 0.3, ry * 1.12, rx * 0.7, ry * 0.16, -0.05, 0, TAU));
+    fillP(g, 'rgba(40,48,62,.28)', () => g.ellipse(-rx * 0.4, ry * 0.9, rx * 0.3, ry * 0.4, 0, 0, TAU));
+    // Ash run from each eye: from under the eyepiece and the bare eye, dark at the top, thinning.
+    for (const [x, len, w] of [[rx * 0.46, ry * 0.46, 1.3], [-rx * 0.1, ry * 0.36, 1.1]]) {
+      const ash = g.createLinearGradient(0, ry * 0.62, 0, ry * 0.62 + len);
+      ash.addColorStop(0, MOURN.ash + '.85)');
+      ash.addColorStop(1, MOURN.ash + '0)');
+      fillP(g, ash, () => {
+        g.moveTo(x - w * s, ry * 0.6);
+        g.quadraticCurveTo(x - w * 0.2 * s, ry * 0.62 + len * 0.6, x + 0.2 * s, ry * 0.62 + len);
+        g.quadraticCurveTo(x + w * 0.4 * s, ry * 0.62 + len * 0.5, x + w * s, ry * 0.6);
+        g.closePath();
+      });
+    }
+    // The crack, from the top edge down across the cheek.
+    strokeP(g, 'rgba(30,34,42,.75)', 0.45 * s, () => {
+      g.moveTo(rx * 0.08, ry * 0.62);
+      g.lineTo(rx * 0.16, ry * 0.76);
+      g.lineTo(rx * 0.1, ry * 0.84);
+      g.lineTo(rx * 0.22, ry * 0.98);
+      g.moveTo(rx * 0.16, ry * 0.76);
+      g.lineTo(rx * 0.26, ry * 0.8);
+    });
+    // A hard glaze down the front, the porcelain's own shine.
+    strokeP(g, 'rgba(255,255,255,.8)', 0.6 * s, () => {
+      g.moveTo(rx * 1.02, ry * 0.56);
+      g.quadraticCurveTo(rx * 1.08, ry * 0.7, rx * 1.02, ry * 0.8);
+    });
+  });
+  // The mouth: a hard seam, sewn across with black thread, each stitch pulled tight.
+  const m0 = [rx * 0.6, ry * 0.95];
+  const m1 = [rx * 1.14, ry * 0.92];
+  strokeP(g, 'rgba(20,22,28,.9)', 0.8 * s, () => {
+    g.moveTo(m0[0], m0[1]);
+    g.quadraticCurveTo(rx * 0.88, ry * 0.97, m1[0], m1[1]);
+  });
+  for (let k = 0; k < 5; k++) {
+    const x = lerp(m0[0] + rx * 0.04, m1[0] - rx * 0.06, k / 4);
+    const y = lerp(m0[1], m1[1], k / 4) + 0.15 * s;
+    strokeP(g, MOURN.thread, 0.55 * s, () => {
+      g.moveTo(x - 0.35 * s, y - 1.1 * s);
+      g.lineTo(x + 0.35 * s, y + 1.1 * s);
+    });
+    fillP(g, 'rgba(20,22,28,.8)', () => {
+      g.arc(x - 0.35 * s, y - 1.1 * s, 0.22 * s, 0, TAU);
+      g.arc(x + 0.35 * s, y + 1.1 * s, 0.22 * s, 0, TAU);
+    });
+  }
+  // A light along the plate's top edge, so it holds its shape against the shade above it.
+  strokeP(g, 'rgba(255,255,255,.55)', 0.5 * s, () => {
+    g.moveTo(-rx * 0.4, ry * 0.7);
+    g.quadraticCurveTo(-rx * 0.1, ry * 0.63, rx * 0.3, ry * 0.7);
+    g.quadraticCurveTo(rx * 0.62, ry * 0.72, rx * 0.84, ry * 0.54);
+  });
+  // With the whole set the bare eye catches a cold light in the cowl's dark.
+  if (full) {
+    const gl = g.createRadialGradient(5.8, 5, 0, 5.8, 5, 3.2 * s);
+    gl.addColorStop(0, 'rgba(214,228,255,.55)');
+    gl.addColorStop(1, 'rgba(214,228,255,0)');
+    fillP(g, gl, () => g.arc(5.8, 5, 3.2 * s, 0, TAU));
+    fillP(g, 'rgba(240,246,255,.95)', () => g.arc(6.3, 4.3, 0.55 * s, 0, TAU));
+  }
+}
+
+// The Grave Lames: rows of black lames riveted over slate wool, a short skirt of torn slate strips over the hips, a pale shroud wound
+// round the throat and over the near shoulder pinned with the silver crescent, a strap across the chest with three throwing knives, smoke
+// vials on the belt. The near sleeve carries the set when the rifle is up: a plated pauldron edged in silver and the forearm cross-bound
+// in pale wraps, both drawn over the gun.
+function moLamesUnder(g, P) {
+  const B = O.bot;
+  // Torn strips over the hips, alternately slate and deep.
+  for (let k = 0; k < 6; k++) {
+    const x = -B - 1.2 + k * B * 0.4;
+    const L = 5.4 + ((k * 7) % 3) * 0.9;
+    inked(g, k % 2 ? MOURN.far : MOURN.cloth, () => {
+      g.moveTo(x, -2.2);
+      g.lineTo(x + B * 0.46, -2.2);
+      g.lineTo(x + B * 0.42, L - 1.2);
+      g.lineTo(x + B * 0.3, L - 0.2);
+      g.lineTo(x + B * 0.22, L - 1.6);
+      g.lineTo(x + B * 0.08, L + 0.4);
+      g.lineTo(x + 0.1, L - 1);
+      g.closePath();
+    }, 0.9);
+  }
+  // The light along the front strips' edge.
+  strokeP(g, MOURN.clothL, 0.5, () => {
+    g.moveTo(B * 0.9, -1.8);
+    g.lineTo(B * 1.0, 4.4);
+  });
+  void P;
+}
+function moLamesIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  // Slate wool at the shoulders, the back in shade.
+  fillP(g, 'rgba(0,0,0,.28)', () => g.rect(-B - 2, -T - 1, B * 0.8, T + 2));
+  // The lames: six bands down the chest and belly, each overlapping the one below, lit along the top, a rivet at the front.
+  for (let k = 0; k < 6; k++) {
+    const y = -T * 0.7 + k * 1.95;
+    const lame = () => g.roundRect(-B - 1.6, y, B * 2 + 3.6, 2.3, 0.6);
+    inked(g, k % 2 ? MOURN.lameD : MOURN.lame, lame, 0.7);
+    strokeP(g, MOURN.lameL, 0.4, () => {
+      g.moveTo(-B * 0.4, y + 0.45);
+      g.lineTo(B + 1.4, y + 0.45);
+    });
+    moSilverDot(g, B * 0.72 - k * 0.12, y + 1.15, 0.38);
+  }
+  // The leather they're laced to, showing at the side.
+  strokeP(g, MOURN.strapD, 0.7, () => {
+    g.moveTo(-B * 0.5, -T * 0.7);
+    g.lineTo(-B * 0.56, -0.6);
+  });
+  void P;
+}
+function moLamesFront(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  // The belt: black leather, a plain iron buckle, three smoke vials in loops.
+  inked(g, MOURN.strapD, () => g.roundRect(-B - 0.6, -3.2, B * 2 + 1.4, 2.4, 0.5), 1);
+  inked(g, MOURN.silverD, () => g.roundRect(B * 0.5, -3.6, 2.2, 3.1, 0.4), 0.6);
+  fillP(g, MOURN.strapD, () => g.rect(B * 0.5 + 0.6, -3, 1, 1.9));
+  for (let k = 0; k < 3; k++) {
+    const x = -B * 0.62 + k * 2.1;
+    const dy = (k % 2) * 0.3;
+    inked(g, '#1e2430', () => g.roundRect(x - 0.7, -4.4 + dy, 1.4, 4.2, 0.6), 0.55);
+    fillP(g, 'rgba(160,172,192,.55)', () => g.roundRect(x - 0.42, -3.2 + dy, 0.84, 2.4, 0.4));
+    inked(g, '#4a3a2c', () => g.rect(x - 0.55, -5.1 + dy, 1.1, 0.9), 0.35);
+  }
+  // The knife strap, shoulder to hip, and three knives in it, blades up.
+  corded(g, MOURN.strap, 1.4, () => {
+    g.moveTo(O.top + 1.2, -T + 0.6);
+    g.lineTo(-B * 0.2, -2.8);
+  });
+  for (let k = 0; k < 3; k++) {
+    const p = [lerp(O.top + 0.8, -B * 0.1, 0.22 + k * 0.2), lerp(-T + 0.6, -2.8, 0.22 + k * 0.2)];
+    // The blade, leaf-shaped, standing up out of its loop; then the grip below.
+    inked(g, MOURN.silver, () => {
+      g.moveTo(p[0] - 0.55, p[1]);
+      g.quadraticCurveTo(p[0] - 0.7, p[1] - 2.2, p[0] + 0.3, p[1] - 3.6);
+      g.quadraticCurveTo(p[0] + 0.75, p[1] - 2, p[0] + 0.55, p[1]);
+      g.closePath();
+    }, 0.45);
+    strokeP(g, MOURN.silverD, 0.3, () => {
+      g.moveTo(p[0], p[1] - 0.2);
+      g.lineTo(p[0] + 0.2, p[1] - 3);
+    });
+    inked(g, MOURN.strapD, () => g.rect(p[0] - 0.45, p[1], 0.9, 1.6), 0.35);
+  }
+}
+// After the scarf: the shroud round the throat and over the near shoulder, its end hanging down the chest, the crescent pinning it.
+function moLamesTop(g, P) {
+  const T = O.torso;
+  const full = fullSet() === 'mourner';
+  const wrap = () => {
+    g.moveTo(-O.top - 2.6, -T - 1.6);
+    g.quadraticCurveTo(-O.top * 0.2, -T - 3.4, O.top + 2.4, -T - 1.2);
+    g.quadraticCurveTo(O.top + 3.4, -T + 1.6, O.top + 1.6, -T + 3);
+    g.quadraticCurveTo(-O.top * 0.2, -T + 2.4, -O.top - 2.4, -T + 1.6);
+    g.closePath();
+  };
+  // The hanging end, from the knot down over the chest to a torn point.
+  const end = () => {
+    g.moveTo(O.top + 0.6, -T + 1.2);
+    g.quadraticCurveTo(O.top + 2.6, -T + 4.6, O.top + 1.6, -T + 8.6);
+    g.lineTo(O.top + 0.9, -T + 7.6);
+    g.lineTo(O.top + 0.2, -T + 9.2);
+    g.quadraticCurveTo(-O.top * 0.1, -T + 5, O.top - 1.4, -T + 1.8);
+    g.closePath();
+  };
+  inked(g, MOURN.paleD, end, 1.1);
+  clipTo(g, end, () => strokeP(g, MOURN.pale, 0.9, () => {
+    g.moveTo(O.top + 1.4, -T + 2);
+    g.quadraticCurveTo(O.top + 2.2, -T + 5, O.top + 1.4, -T + 8);
+  }));
+  inked(g, MOURN.pale, wrap, 1.2);
+  clipTo(g, wrap, () => {
+    // The wound folds round the throat.
+    strokeP(g, 'rgba(70,80,96,.55)', 0.6, () => {
+      g.moveTo(-O.top - 1.6, -T - 0.4);
+      g.quadraticCurveTo(-O.top * 0.1, -T - 2.2, O.top + 1.6, -T - 0.2);
+      g.moveTo(-O.top - 1.2, -T + 0.8);
+      g.quadraticCurveTo(0, -T - 0.6, O.top + 2.2, -T + 1.4);
+    });
+    fillP(g, 'rgba(60,70,86,.4)', () => g.ellipse(-O.top - 1.6, -T, 2, 2.4, 0, 0, TAU));
+  });
+  strokeP(g, 'rgba(255,255,255,.6)', 0.5, () => {
+    g.moveTo(-O.top - 1.4, -T - 2);
+    g.quadraticCurveTo(-O.top * 0.2, -T - 3.2, O.top + 1.8, -T - 1.3);
+  });
+  moCrescent(g, O.top + 1.2, -T + 0.8, 1.5, full);
+}
+function moLamesSleeve(g, S, Ar, near) {
+  const c = near ? MOURN.cloth : MOURN.far;
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  // The forearm: a black bracer cross-bound in pale wraps (on both arms; brighter on the near one).
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? MOURN.lame : MOURN.lameD, () => g.roundRect(l * 0.2, -2.5, l * 0.74, 5, 1), 0.8);
+    const wrapC = near ? MOURN.pale : MOURN.paleD;
+    for (let k = 0; k < 3; k++) {
+      const x = l * (0.26 + k * 0.22);
+      strokeP(g, INK, 1.4, () => {
+        g.moveTo(x, -2.4);
+        g.lineTo(x + l * 0.16, 2.4);
+        g.moveTo(x + l * 0.16, -2.4);
+        g.lineTo(x, 2.4);
+      });
+      strokeP(g, wrapC, 0.7, () => {
+        g.moveTo(x, -2.4);
+        g.lineTo(x + l * 0.16, 2.4);
+        g.moveTo(x + l * 0.16, -2.4);
+        g.lineTo(x, 2.4);
+      });
+    }
+  });
+  if (!near) return;
+  // The pauldron: three lames over the shoulder, a size up so it reads at fight size, slate lit from above and every lame edged in silver,
+  // the top one with a pale crescent struck in it and a silver rivet; drawn over the gun with the near arm.
+  along(g, S, Ar.j, (l) => {
+    g.save();
+    g.scale(1.22, 1.22);
+    for (let k = 2; k >= 0; k--) {
+      const x = -1.4 + k * 1.9;
+      const pl = () => {
+        g.moveTo(x, -3.8 + k * 0.3);
+        g.quadraticCurveTo(x + 2.6, -4.4 + k * 0.3, x + 3.4, -1.2);
+        g.lineTo(x + 3.2, 3.6 - k * 0.3);
+        g.quadraticCurveTo(x + 1.2, 4.4 - k * 0.3, x - 0.4, 3.4 - k * 0.3);
+        g.closePath();
+      };
+      inked(g, k ? MOURN.cloth : MOURN.lit, pl, 0.9);
+      strokeP(g, MOURN.silver, k ? 0.5 : 0.75, () => {
+        g.moveTo(x + 0.2, -3.5 + k * 0.3);
+        g.quadraticCurveTo(x + 2.4, -4 + k * 0.3, x + 3.1, -1.2);
+        g.lineTo(x + 2.9, 3.2 - k * 0.3);
+      });
+    }
+    moCrescent(g, 0.6, 0.6, 1.2, false);
+    moSilverDot(g, 0.9, -2.2, 0.5);
+    g.restore();
+    void l;
+  });
+}
+// Black gloves, a silver ring of knuckle plate.
+function moWraithGlove(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? '#1c2029' : '#14171d', () => g.roundRect(l - 3, -2.4, 2.6, 4.8, 0.7), 0.6);
+    if (near) strokeP(g, MOURN.silverD, 0.5, () => {
+      g.moveTo(l - 0.7, -1.8);
+      g.lineTo(l - 0.7, 1.8);
+    });
+  });
+}
+// The Hush Wraps: slate trousers, a pale wrap crossed from knee to ankle, soft black boots strapped at the instep (no heel to ring).
+function moHushLeg(g, hip, L, ang, near) {
+  const c = near ? MOURN.cloth : MOURN.far;
+  for (const [col, lw] of [[INK, 7.2], [c, 5.4]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.7, 0, TAU));
+  if (near) strokeP(g, MOURN.clothL, 0.5, () => {
+    const a = mid(hip, L.j, 0.15);
+    g.moveTo(a[0] + 1.8, a[1]);
+    g.lineTo(L.j[0] + 1.8, L.j[1]);
+  });
+  // The shin: the wrap crossed four times down to the boot.
+  along(g, L.j, L.e, (l) => {
+    const wc = near ? MOURN.pale : MOURN.paleD;
+    for (let k = 0; k < 4; k++) {
+      const x = l * (0.08 + k * 0.22);
+      const d = l * 0.2;
+      for (const [col, w] of [[INK, 1.5], [wc, 0.8]]) strokeP(g, col, w, () => {
+        g.moveTo(x, -2.9);
+        g.lineTo(x + d, 2.9);
+        g.moveTo(x + d, -2.9);
+        g.lineTo(x, 2.9);
+      });
+    }
+  });
+  moHushBoot(g, L.e, ang, near);
+}
+function moHushBoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  const col = near ? '#1d222c' : '#13161d';
+  inked(g, col, () => {
+    g.moveTo(-Lb * 0.3, -h * 0.86);
+    g.lineTo(Lb * 0.12, -h * 0.86);
+    g.quadraticCurveTo(Lb * 0.26, -h * 0.24, Lb * 0.62, -h * 0.16);
+    g.quadraticCurveTo(Lb * 0.92, -h * 0.06, Lb * 0.86, h * 0.4);
+    g.lineTo(-Lb * 0.32, h * 0.4);
+    g.closePath();
+  }, 1.4);
+  // The strap over the instep and its silver catch; a soft sole, no heel.
+  for (const [cc, w] of [[INK, 1.6], [MOURN.strap, 0.9]]) strokeP(g, cc, w, () => {
+    g.moveTo(Lb * 0.1, -h * 0.76);
+    g.lineTo(Lb * 0.36, h * 0.34);
+  });
+  fillP(g, MOURN.silver, () => g.arc(Lb * 0.22, -h * 0.26, 0.4, 0, TAU));
+  inked(g, '#0c0e12', () => g.rect(-Lb * 0.34, h * 0.34, Lb * 1.22, h * 0.14), 0.5);
+  if (near) fillP(g, 'rgba(180,196,220,.3)', () => g.ellipse(Lb * 0.52, -h * 0.06, Lb * 0.14, h * 0.07, 0.25, 0, TAU));
+  g.restore();
+}
+// The Tattered Shroud: the cloak's yoke across the back of his shoulders and a short blade across the small of his back (baked); the
+// cloak itself hangs from the shoulders to the boots on a spring, its hem torn into tongues (shroudLive). With the whole set, smoke trails
+// off the hem as he moves.
+function moShroudBack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  inked(g, MOURN.cloth, () => {
+    g.moveTo(-O.top - 3.8, -T - 2.2);
+    g.quadraticCurveTo(-O.top, -T - 3.8, O.top + 1, -T - 1.6);
+    g.lineTo(O.top, -T + 3);
+    g.lineTo(-O.bot - 3.2, -T + 5);
+    g.closePath();
+  }, 1.3);
+  strokeP(g, MOURN.clothL, 0.6, () => {
+    g.moveTo(-O.top - 3, -T - 2.4);
+    g.quadraticCurveTo(-O.top, -T - 3.6, O.top + 0.6, -T - 1.8);
+  });
+  // The blade across the small of the back, grip toward the near hand: dark scabbard, silver chape, a ring pommel.
+  g.save();
+  g.translate(-B - 1, -3.6);
+  g.rotate(-0.22);
+  inked(g, '#171b23', () => g.roundRect(-9, -1, 10, 2, 0.8), 0.9);
+  fillP(g, MOURN.silverD, () => g.rect(-9, -1, 1.6, 2));
+  inked(g, MOURN.silverD, () => g.rect(1, -1.6, 0.9, 3.2), 0.5);
+  inked(g, MOURN.strap, () => g.roundRect(1.9, -0.7, 3.4, 1.4, 0.4), 0.5);
+  for (let x = 2.3; x < 5.2; x += 0.8) strokeP(g, MOURN.strapD, 0.35, () => {
+    g.moveTo(x, -0.7);
+    g.lineTo(x + 0.4, 0.7);
+  });
+  strokeP(g, INK, 1.3, () => g.arc(6.2, 0, 0.9, 0, TAU));
+  strokeP(g, MOURN.silver, 0.6, () => g.arc(6.2, 0, 0.9, 0, TAU));
+  g.restore();
+  g.restore();
+}
+function moShroudLive(g, P, r) {
+  const T = O.torso;
+  const full = fullSet() === 'mourner';
+  const top = [hipPt(P, r, -O.top - 3.8, -T - 2), hipPt(P, r, -O.top - 1.4, -T - 2.8), hipPt(P, r, O.top * 0.5, -T - 2.2)];
+  hungMany(g, 'shroud', top, 250, (h, ks, a, st, u) => {
+    const sp = Math.min(1, st.sp + WIND);
+    const amp = 0.06 + 0.2 * sp;
+    // To the boots and no further: the tongues of the hem hang below the cloth, so the cloth stops short of the ankle by their length.
+    const tongue = 3.2 * u;
+    const lim = -(O.ankleH + 1.4) * u - tongue;
+    const lens = [T + 22, T + 21, T + 18].map((v) => v * u);
+    // Heavy wet wool: it trails at a run but never lifts into a wing (capped at about 30 degrees off the hang, the fan kept narrow).
+    const ah = PI / 2 + clamp(a - PI / 2, -0.52, 0.52);
+    const cols = toAnkle(clothCols(ks, lens, (j) => ah + (1 - j) * (0.1 + 0.16 * sp), 7, st.ph, amp), lim);
+    // The torn hem: tongues of cloth down from each column end and between them, alternately long and short, swinging a little. Drawn first,
+    // so the cloth covers their roots.
+    const ends = cols.map((c) => c[c.length - 1]);
+    const pre = cols.map((c) => c[c.length - 2]);
+    for (let j = 0; j < ends.length; j++) {
+      const e = ends[j];
+      const dx = e[0] - pre[j][0];
+      const dy = e[1] - pre[j][1];
+      const dl = Math.hypot(dx, dy) || 1;
+      const [ux, uy, nx, ny] = [dx / dl, dy / dl, -dy / dl, dx / dl];
+      for (const [k, len, w] of j < ends.length - 1 ? [[0, 1, 1.6], [0.5, 0.62, 1.3]] : [[0, 0.8, 1.4]]) {
+        const b0 = k ? mid(e, ends[j + 1]) : e;
+        const b = [b0[0] - ux * 1.2 * u, b0[1] - uy * 1.2 * u];
+        const L = tongue * len * (j % 2 ? 0.78 : 1) + 1.2 * u;
+        const wob = Math.sin(st.ph * 1.3 + j * 1.9 + k * 3) * (0.15 + 0.35 * sp);
+        const tx = b[0] + ux * L + nx * wob * L * 0.5;
+        const ty = b[1] + uy * L + ny * wob * L * 0.5;
+        inked(h, j % 2 || k ? MOURN.clothD : MOURN.cloth, () => {
+          h.moveTo(b[0] + nx * w * u, b[1] + ny * w * u);
+          h.lineTo(tx, ty);
+          h.lineTo(b[0] - nx * w * u, b[1] - ny * w * u);
+          h.closePath();
+        }, 0.9 * u);
+      }
+    }
+    drawCloth(h, cols, MOURN.cloth, { u, rim: 'rgba(196,210,230,.55)', ridge: 'rgba(190,204,226,.18)' });
+    // With the whole set, smoke off the hem: more of it the faster he goes.
+    if (full) {
+      const back = -0.4 - 1.2 * sp;
+      for (let j = 0; j < 2; j++) moWisp(h, ends[j][0], ends[j][1], st.ph + j * 1.7, back, 3, u, 0.22 + 0.25 * sp);
+    }
+  }, 55, 6.5);
+}
+
+// ==================================================================================================================================
+// THE BARROW KING. Mossback's set (wg003, Dec 15: "continue building bourbon or mossbacks clothes, give me creative unique one similar to
+// the rest"; in the game he is Bourbon): what was buried under the hill with his stones and got up again. A crown of five standing stones
+// on a stone circlet over a mane of old grey moss; a stone jaw with two yellowed tusks and a moss beard; a hide jerkin laced with flat
+// stones, a carved stone pauldron and bronze cuffs; stone-shod greaves bound with roots; and on his back a standing stone of his own,
+// carved with a spiral, grey moss hanging off its bronze band. Bourbon's own bleached stone, grey moss, lichen, bronze and one red cap of
+// mushroom; with the whole set the carvings glow like coals under the moss. References: Neolithic stone circles and their menhirs, Bronze
+// Age barrows and their grave goods (bronze cuffs and torcs), cup-and-ring and spiral carvings on Scottish and Irish stones, Pictish
+// warrior stelae; old stone golems for the tusks. Original: no named film's or game's warden. Unlocked by beating Bourbon on Legend.
+// ==================================================================================================================================
+const BARROW = { stoneL: '#c4beaf', stone: '#99927f', stoneD: '#615b4f', stoneDD: '#3d3933', crack: '#26221c', moss: '#8e927c', mossL: '#b9bca6', mossD: '#5f6453', mossDD: '#3c4035', hide: '#68583f', hideD: '#45392b', hideL: 'rgba(230,206,170,.2)', thong: '#6a4a30', bronze: '#94703a', bronzeL: '#d9b06a', bronzeD: '#4d3a1c', verd: 'rgba(110,156,124,', tusk: '#e2d6b6', tuskD: '#9c8d6c', tuskT: '#4a3f2c', cap: '#b2362a', capL: '#efe2cc', stalk: '#d8cdb5', ember: '#ffb44c', emberC: '#fff0c8', halo: 'rgba(255,150,50,' };
+const BARROW_LICHEN = ['rgba(214,210,164,.8)', 'rgba(190,150,70,.75)', 'rgba(156,176,124,.65)'];
+// Lichen: a crust of small pale and ochre spots.
+function barrowLichen(g, x, y, r, k = 0) {
+  for (const [dx, dy, q, c] of [[0, 0, 1, k], [r * 0.9, -r * 0.3, 0.6, k + 1], [-r * 0.7, r * 0.5, 0.5, k + 2], [r * 0.3, r * 0.7, 0.4, k]])
+    fillP(g, BARROW_LICHEN[c % 3], () => g.ellipse(x + dx, y + dy, r * q, r * q * 0.8, 0, 0, TAU));
+}
+// A carved line in stone: a dark cut and a pale lower lip; on the full set lit from inside like a coal.
+function barrowCut(g, path, w, lit) {
+  if (lit) {
+    strokeP(g, BARROW.halo + '.32)', w * 3.4, path);
+    strokeP(g, BARROW.ember, w * 1.1, path);
+    strokeP(g, BARROW.emberC, w * 0.4, path);
+    return;
+  }
+  strokeP(g, 'rgba(28,22,14,.7)', w, path);
+  g.save();
+  g.translate(0, w * 0.55);
+  strokeP(g, 'rgba(255,244,214,.2)', w * 0.55, path);
+  g.restore();
+}
+// A spiral of n turns at x, y out to radius r, as a path.
+const spiralPath = (g, x, y, r, n = 2.2) => {
+  for (let i = 0; i <= 40; i++) {
+    const k = i / 40;
+    const a = k * n * TAU;
+    const q = r * k;
+    if (i) g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+    else g.moveTo(x, y);
+  }
+};
+// A rough stone outline: a polygon through pts with each corner pushed a little in or out (fixed per seed), drawn with soft corners.
+function roughPath(g, pts, seed = 0) {
+  const n = pts.length;
+  const p = pts.map(([x, y], i) => [x + Math.sin(seed * 3.1 + i * 2.3) * 0.25, y + Math.cos(seed * 1.7 + i * 1.9) * 0.25]);
+  const m = (i) => mid(p[i % n], p[(i + 1) % n]);
+  g.moveTo(...m(n - 1));
+  for (let i = 0; i < n; i++) g.quadraticCurveTo(p[i][0], p[i][1], ...m(i));
+  g.closePath();
+}
+// Moss: a shaggy hanging edge. Strands down from the points of a line, each its own length and bend, inked as one mass first so the edge
+// reads against a dark ground, then lit strands over dark ones.
+function mossFringe(g, pts, len, s, seed = 0, cols = [BARROW.mossDD, BARROW.moss, BARROW.mossL]) {
+  const strands = [];
+  const rnd = (k) => {
+    const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = 0; j < 3; j++) {
+      const k = i * 3 + j;
+      const [x, y] = pts[i];
+      const l = len * (0.35 + 0.65 * rnd(k));
+      const ox = (j - 1) * 0.6 * s + (rnd(k + 50) - 0.5) * 0.4 * s;
+      const bend = (rnd(k + 100) - 0.5) * 2.4 * s;
+      strands.push([x + ox, y, l, bend, j]);
+    }
+  }
+  // Each strand a thin curl, wider at the root: two strokes, the root's half heavier.
+  const path = ([x, y, l, bend], k0, k1) => () => {
+    const p = (t) => [x + bend * 2 * t * (1 - t) * 1.2 + bend * 0.4 * t * t, y + l * t];
+    const a = p(k0);
+    g.moveTo(a[0], a[1]);
+    for (let t = k0 + 0.1; t <= k1 + 0.001; t += 0.1) g.lineTo(...p(t));
+  };
+  for (const st of strands) strokeP(g, INK, 2.1 * s, path(st, 0, 0.55));
+  for (const st of strands) strokeP(g, INK, 1.5 * s, path(st, 0.45, 1));
+  for (const st of strands) {
+    const c = cols[st[4] === 1 ? 0 : 1];
+    strokeP(g, c, 1.2 * s, path(st, 0, 0.55));
+    strokeP(g, c, 0.65 * s, path(st, 0.45, 1));
+  }
+  for (const st of strands) if (st[4] === 2) strokeP(g, cols[2], 0.45 * s, path(st, 0, 0.7));
+}
+// The red mushroom on Bourbon's crown: two caps on pale stalks, white flecks.
+function barrowShroom(g, x, y, k) {
+  for (const [dx, h, r] of [[0, 2.4, 1.6], [1.9, 1.5, 1.05]]) {
+    inked(g, BARROW.stalk, () => g.rect(x + dx * k - 0.35 * k, y - h * k, 0.7 * k, h * k), 0.3 * k);
+    inked(g, BARROW.cap, () => {
+      g.ellipse(x + dx * k, y - h * k, r * k, r * 0.62 * k, 0, PI, TAU);
+      g.closePath();
+    }, 0.45 * k);
+    for (const [fx, fy] of [[-0.4, -0.3], [0.35, -0.45], [0.05, -0.15]]) fillP(g, BARROW.capL, () => g.arc(x + (dx + fx * r) * k, y - (h - fy * r) * k - 0.4 * r * k, 0.18 * k, 0, TAU));
+  }
+}
+
+// The Henge Crown: a cap of dark old moss over the skull and the back of the head, long grey strands off it behind; round it a thick stone
+// circlet, and up off the circlet four standing stones, broken-topped and leaning out, the tallest over the brow, carved and crusted with
+// lichen; Bourbon's red mushroom at the foot of the back stone. With the whole set the spiral on the tall stone glows and two coals show
+// for eyes under the brow.
+// Each stone: [where along the ring (-1 back, 1 front), height (share of ry), lean, width (share of rx)].
+const HENGE = [[-0.92, 0.5, -0.22, 0.2], [-0.4, 0.78, -0.1, 0.25], [0.22, 0.96, 0.06, 0.27], [0.76, 0.54, 0.2, 0.21]];
+const ringTop = (rx, ry, x) => [rx * x, -ry * (0.6 - 0.14 * x - 0.08 * (1 - x * x))];
+const hengeStone = (rx, ry, i) => {
+  const [x, h, lean, wk] = HENGE[i];
+  const [bx, by] = ringTop(rx, ry, x);
+  const w = rx * wk;
+  const top = by - ry * h;
+  const L = lean * ry * h;
+  // A broken top: one shoulder higher than the other.
+  return [[bx - w, by + ry * 0.06], [bx - w * 1.08 + L * 0.5, by - ry * h * 0.5], [bx - w * 0.82 + L, top + ry * 0.12], [bx - w * 0.1 + L, top], [bx + w * 0.7 + L, top + ry * 0.2], [bx + w * 1.04 + L * 0.5, by - ry * h * 0.45], [bx + w, by + ry * 0.06]];
+};
+function jagPath(g, pts) {
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (const p of pts.slice(1)) g.lineTo(p[0], p[1]);
+  g.closePath();
+}
+function hengeCrown(g, rx, ry, s) {
+  const full = fullSet() === 'barrow';
+  // The moss cap: over the skull and the back of the head to the ear, its front edge on the brow.
+  const hood = () => {
+    g.moveTo(rx * 1.0, -ry * 0.12);
+    g.bezierCurveTo(rx * 1.04, -ry * 0.8, rx * 0.4, -ry * 1.1, -rx * 0.3, -ry * 1.06);
+    g.bezierCurveTo(-rx * 1.06, -ry * 0.98, -rx * 1.22, -ry * 0.3, -rx * 1.12, ry * 0.34);
+    g.quadraticCurveTo(-rx * 0.8, ry * 0.42, -rx * 0.52, ry * 0.26);
+    g.quadraticCurveTo(-rx * 0.3, -ry * 0.04, rx * 0.1, -ry * 0.08);
+    g.quadraticCurveTo(rx * 0.5, -ry * 0.14, rx * 1.0, -ry * 0.12);
+    g.closePath();
+  };
+  const hg = g.createLinearGradient(rx * 0.6, -ry, -rx, ry * 0.4);
+  hg.addColorStop(0, BARROW.moss);
+  hg.addColorStop(0.5, BARROW.mossD);
+  hg.addColorStop(1, BARROW.mossDD);
+  // The long strands off the back of the cap, behind it.
+  mossFringe(g, [[-rx * 1.1, ry * 0.2], [-rx * 0.94, ry * 0.3], [-rx * 0.76, ry * 0.34], [-rx * 0.6, ry * 0.28]], ry * 0.62, s, 1);
+  inked(g, hg, hood, 1.6);
+  clipTo(g, hood, () => {
+    for (let k = 0; k < 14; k++) {
+      const x = -rx * 1.1 + ((k * 37) % 20) * rx * 0.11;
+      const y = -ry * 0.9 + ((k * 23) % 17) * ry * 0.08;
+      strokeP(g, k % 3 ? 'rgba(20,22,14,.45)' : 'rgba(200,206,180,.3)', 0.5 * s, () => {
+        g.moveTo(x, y);
+        g.quadraticCurveTo(x - rx * 0.06, y + ry * 0.14, x - rx * 0.12, y + ry * 0.3);
+      });
+    }
+  });
+  // The circlet: a band of stone round the head over the moss.
+  const band = () => {
+    const a = ringTop(rx, ry, -1.12);
+    const b = ringTop(rx, ry, 1.1);
+    g.moveTo(a[0], a[1]);
+    g.quadraticCurveTo(0, -ry * 0.78, b[0], b[1]);
+    g.lineTo(rx * 1.14, -ry * 0.12);
+    g.quadraticCurveTo(0, -ry * 0.26, -rx * 1.16, -ry * 0.22);
+    g.closePath();
+  };
+  const drawStone = (i) => {
+    const pts = hengeStone(rx, ry, i);
+    const far = i === 0 || i === 1;
+    const sg = g.createLinearGradient(pts[4][0], pts[3][1], pts[0][0], pts[0][1]);
+    sg.addColorStop(0, far ? BARROW.stone : BARROW.stoneL);
+    sg.addColorStop(1, far ? BARROW.stoneDD : BARROW.stoneD);
+    inked(g, sg, () => jagPath(g, pts), 1.4);
+    clipTo(g, () => jagPath(g, pts), () => {
+      // The shaded back face, the lit broken top, a crack, lichen.
+      fillP(g, 'rgba(20,16,10,.34)', () => jagPath(g, [pts[0], pts[1], pts[2], [lerp(pts[2][0], pts[3][0], 0.4), pts[3][1] + ry * 0.04], [lerp(pts[0][0], pts[6][0], 0.34), pts[0][1]]]));
+      fillP(g, 'rgba(255,248,226,.4)', () => jagPath(g, [pts[3], pts[4], [pts[4][0] - rx * 0.06, pts[4][1] + ry * 0.07], [pts[3][0], pts[3][1] + ry * 0.07]]));
+      strokeP(g, BARROW.crack, 0.5 * s, () => {
+        g.moveTo(pts[3][0] + rx * 0.02, pts[3][1] + ry * 0.06);
+        g.lineTo(pts[3][0] - rx * 0.05, pts[3][1] + ry * 0.24);
+        g.lineTo(pts[3][0] + rx * 0.01, pts[3][1] + ry * 0.38);
+      });
+      barrowLichen(g, pts[5][0] - rx * 0.07, pts[5][1] + ry * 0.04, 0.8 * s, i);
+    });
+  };
+  for (const i of [0, 1]) drawStone(i);
+  // Bourbon's red mushroom at the foot of the back stone.
+  barrowShroom(g, -rx * 0.66, ringTop(rx, ry, -0.66)[1] + ry * 0.02, 0.8 * s);
+  // The band, over the stones' feet.
+  const bg = g.createLinearGradient(0, -ry * 0.72, 0, -ry * 0.12);
+  bg.addColorStop(0, BARROW.stoneL);
+  bg.addColorStop(0.5, BARROW.stone);
+  bg.addColorStop(1, BARROW.stoneD);
+  inked(g, bg, band, 1.7);
+  clipTo(g, band, () => {
+    // Joints between the band's blocks, a worn zigzag carved round it, lichen, its lower half in shade.
+    for (const x of [-0.7, -0.15, 0.4, 0.88]) strokeP(g, BARROW.crack, 0.55 * s, () => {
+      g.moveTo(rx * x, -ry * 0.8);
+      g.lineTo(rx * x + rx * 0.03, ry * 0.1);
+    });
+    fillP(g, 'rgba(20,16,10,.32)', () => g.rect(-rx * 1.3, -ry * 0.24, rx * 2.6, ry * 0.3));
+    barrowCut(g, () => {
+      for (let k = 0; k <= 10; k++) {
+        const x = -rx * 1.0 + k * rx * 0.21;
+        const y = -ry * (0.38 - 0.07 * (x / rx)) + (k % 2 ? -ry * 0.06 : ry * 0.04);
+        if (k) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      }
+    }, 0.5 * s, false);
+    barrowLichen(g, -rx * 0.5, -ry * 0.3, 0.9 * s, 1);
+    barrowLichen(g, rx * 0.62, -ry * 0.24, 0.7 * s, 2);
+  });
+  for (const i of [2, 3]) drawStone(i);
+  // The tall stone's spiral: worn in; on the full set lit.
+  const t2 = hengeStone(rx, ry, 2);
+  barrowCut(g, () => spiralPath(g, lerp(t2[0][0], t2[6][0], 0.5) + rx * 0.02, lerp(t2[0][1], t2[3][1], 0.55), rx * 0.13, 2.2), 0.45 * s, full);
+  // Under the brow, on the full set: two coals for eyes.
+  if (full) for (const ex of [-0.76, 5.8]) {
+    fillP(g, BARROW.halo + '.4)', () => g.ellipse(ex, 4.9, 1.9, 1.1, 0, 0, TAU));
+    fillP(g, BARROW.ember, () => g.ellipse(ex, 4.95, 0.95, 0.42, 0, 0, TAU));
+    fillP(g, BARROW.emberC, () => g.ellipse(ex + 0.2, 4.9, 0.36, 0.16, 0, 0, TAU));
+  }
+}
+// The Tusk Jaw: a stone jaw-guard from under the nose to under the chin, a grimace carved across it, two yellowed tusks up off its corners
+// (the near one long, past the cheek; the far one short, behind it), a beard of grey moss hanging off its chin, a hide thong round the head.
+function tuskJaw(g, rx, ry, s) {
+  // The thong round the back of the head.
+  clipTo(g, () => headPath(g, rx, ry), () => {
+    for (const [c, w] of [[INK, 2.2], [BARROW.thong, 1.3]]) strokeP(g, c, w * s, () => {
+      g.moveTo(rx * 0.3, ry * 0.74);
+      g.quadraticCurveTo(-rx * 0.4, ry * 0.5, -rx * 1.1, ry * 0.46);
+    });
+  });
+  // The far tusk, behind the plate.
+  const tusk = (x0, y0, x1, y1, cx, cy, w, near) => {
+    const path = () => {
+      g.moveTo(x0 - w, y0);
+      g.quadraticCurveTo(cx - w * 0.4, cy, x1, y1);
+      g.quadraticCurveTo(cx + w * 0.7, cy + w * 0.4, x0 + w, y0);
+      g.closePath();
+    };
+    const tg = g.createLinearGradient(x0, y0, x1, y1);
+    tg.addColorStop(0, near ? '#c9b88e' : BARROW.tuskD);
+    tg.addColorStop(0.45, near ? BARROW.tusk : '#bfae88');
+    tg.addColorStop(1, near ? '#fbf5e6' : BARROW.tusk);
+    inked(g, tg, path, 1.1);
+    clipTo(g, path, () => {
+      for (let k = 1; k < 4; k++) {
+        const q = moQpt([x0, y0], [cx, cy], [x1, y1], k * 0.22);
+        strokeP(g, 'rgba(90,70,40,.45)', 0.35 * s, () => {
+          g.moveTo(q[0] - w, q[1] + w * 0.3);
+          g.lineTo(q[0] + w, q[1] - w * 0.3);
+        });
+      }
+    });
+  };
+  tusk(rx * 0.84, ry * 0.72, rx * 1.06, ry * 0.3, rx * 1.12, ry * 0.56, 1.6 * s, false);
+  // The moss beard, under the plate.
+  mossFringe(g, [[rx * 0.34, ry * 1.06], [rx * 0.62, ry * 1.14], [rx * 0.9, ry * 1.12]], ry * 0.4, s, 7, [BARROW.mossD, BARROW.mossL, '#d6d8c6']);
+  // The plate.
+  const plate = () => roughPath(g, [[rx * 0.18, ry * 0.68], [rx * 0.7, ry * 0.6], [rx * 1.14, ry * 0.62], [rx * 1.22, ry * 0.86], [rx * 1.06, ry * 1.1], [rx * 0.66, ry * 1.2], [rx * 0.2, ry * 1.08]], 4);
+  const pg = g.createLinearGradient(rx * 1.1, ry * 0.6, rx * 0.2, ry * 1.2);
+  pg.addColorStop(0, BARROW.stoneL);
+  pg.addColorStop(0.5, BARROW.stone);
+  pg.addColorStop(1, BARROW.stoneD);
+  inked(g, pg, plate, 1.4);
+  clipTo(g, plate, () => {
+    fillP(g, 'rgba(20,16,10,.3)', () => g.ellipse(rx * 0.3, ry * 0.94, rx * 0.3, ry * 0.3, 0, 0, TAU));
+    // The carved grimace: a jagged mouth cut across, fangs of stone.
+    barrowCut(g, () => {
+      g.moveTo(rx * 0.5, ry * 0.86);
+      for (let k = 1; k <= 8; k++) g.lineTo(rx * (0.5 + k * 0.08), ry * (0.86 + (k % 2 ? -0.07 : 0.05) + 0.01 * k));
+    }, 0.6 * s, false);
+    barrowLichen(g, rx * 0.4, ry * 0.74, 0.7 * s, 2);
+    strokeP(g, 'rgba(255,246,220,.35)', 0.6 * s, () => {
+      g.moveTo(rx * 0.5, ry * 0.65);
+      g.quadraticCurveTo(rx * 0.86, ry * 0.6, rx * 1.12, ry * 0.66);
+    });
+  });
+  // The near tusk: up and out from the plate's front corner, over the gun, like a boar's; the far one shorter behind it.
+  tusk(rx * 1.02, ry * 0.74, rx * 1.3, ry * 0.18, rx * 1.42, ry * 0.52, 2.3 * s, true);
+}
+// The Cairn Mail: a dark hide jerkin, flat stones laced onto it over the chest and belly, a hide belt with a bronze disc carved in a
+// spiral, a mantle of grey moss over the shoulders; on the near shoulder a carved stone pauldron, bronze cuffs on both forearms.
+function cairnUnder(g, P) {
+  const B = O.bot;
+  // The jerkin's skirt over the hips, cut in three tabs.
+  inked(g, BARROW.hideD, () => {
+    g.moveTo(-B - 1.4, -2.6);
+    g.lineTo(B + 1.4, -2.6);
+    g.lineTo(B + 1.8, 3.8);
+    g.lineTo(B * 0.4, 3.2);
+    g.lineTo(0, 4.4);
+    g.lineTo(-B * 0.5, 3.4);
+    g.lineTo(-B - 1.8, 4);
+    g.closePath();
+  }, 1.1);
+  void P;
+}
+function cairnIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  // Hide: scuffs and a seam, the back in shade.
+  fillP(g, 'rgba(0,0,0,.32)', () => g.rect(-B - 2, -T - 1, B * 0.8, T + 2));
+  for (const [x, y] of [[-B * 0.4, -T * 0.7], [B * 0.3, -T * 0.4], [-B * 0.1, -T * 0.2]]) fillP(g, BARROW.hideL, () => g.ellipse(x, y, 1.2, 0.5, 0.3, 0, TAU));
+  // The laced stones: three flat plates over the chest and belly, each tied on with two thongs.
+  const plates = [[[-B * 0.5, -T * 0.66], [B * 0.4, -T * 0.7], [B * 0.6, -T * 0.42], [-B * 0.3, -T * 0.38]], [[-B * 0.6, -T * 0.34], [B * 0.2, -T * 0.36], [B * 0.4, -T * 0.08], [-B * 0.5, -T * 0.06]], [[B * 0.26, -T * 0.34], [B * 1.1, -T * 0.32], [B * 1.2, -T * 0.06], [B * 0.44, -T * 0.06]]];
+  plates.forEach((pts, i) => {
+    const sg = g.createLinearGradient(pts[1][0], pts[1][1], pts[3][0], pts[3][1]);
+    sg.addColorStop(0, BARROW.stoneL);
+    sg.addColorStop(1, BARROW.stoneD);
+    inked(g, sg, () => roughPath(g, pts, i + 9), 0.9);
+    clipTo(g, () => roughPath(g, pts, i + 9), () => barrowLichen(g, pts[2][0] - 1.4, pts[2][1] - 1, 0.7, i));
+    for (const k of [0.25, 0.75]) {
+      const a = mid(pts[0], pts[1], k);
+      corded(g, BARROW.thong, 0.6, () => {
+        g.moveTo(a[0], a[1] - 0.9);
+        g.lineTo(a[0] + 0.2, a[1] + 0.9);
+      });
+    }
+  });
+  void P;
+}
+function cairnFront(g, P) {
+  const B = O.bot;
+  const full = fullSet() === 'barrow';
+  inked(g, BARROW.hide, () => g.roundRect(-B - 0.8, -3.4, B * 2 + 1.8, 2.6, 0.5), 1);
+  // The bronze disc buckle, a spiral cut in it.
+  const c = [B * 0.5, -2.1];
+  const dg = g.createRadialGradient(c[0] + 0.6, c[1] - 0.7, 0.2, c[0], c[1], 2.4);
+  dg.addColorStop(0, BARROW.bronzeL);
+  dg.addColorStop(1, BARROW.bronzeD);
+  inked(g, dg, () => g.arc(c[0], c[1], 2.2, 0, TAU), 0.8);
+  fillP(g, BARROW.verd + '.45)', () => g.ellipse(c[0] - 0.8, c[1] + 0.8, 0.9, 0.6, 0, 0, TAU));
+  barrowCut(g, () => spiralPath(g, c[0], c[1], 1.5, 1.8), 0.3, full);
+  void P;
+}
+// After the scarf: the moss mantle over the shoulders, shaggy, its strands over the chest.
+function cairnTop(g, P, t) {
+  const T = O.torso;
+  const sway = Math.sin(t * (P.vx ? 9 : 2.2)) * (P.vx ? 0.45 : 0.2);
+  const base = () => {
+    g.moveTo(-O.top - 3.8, -T - 2.2);
+    g.quadraticCurveTo(-O.top * 0.2, -T - 4.2, O.top + 2.6, -T - 1.2);
+    g.lineTo(O.top + 2.2, -T + 2.4);
+    g.quadraticCurveTo(-O.top * 0.4, -T + 1.4, -O.top - 4, -T + 2.2);
+    g.closePath();
+  };
+  const mg = g.createLinearGradient(0, -T - 4, 0, -T + 3);
+  mg.addColorStop(0, BARROW.mossL);
+  mg.addColorStop(1, BARROW.mossD);
+  inked(g, mg, base, 1.2);
+  const pts = [];
+  for (let k = 0; k < 9; k++) pts.push([-O.top - 3.4 + k * 1.45 + sway * 0.3, -T + 1.2 - Math.abs(k - 4) * 0.12]);
+  mossFringe(g, pts.filter((_, k) => k % 2 === 0), 3.2, 1, 11);
+  strokeP(g, 'rgba(230,232,210,.3)', 0.5, () => {
+    g.moveTo(-O.top - 3.2, -T - 2.5);
+    g.quadraticCurveTo(-O.top * 0.2, -T - 4.2, O.top + 2.2, -T - 1.4);
+  });
+}
+function cairnSleeve(g, S, Ar, near) {
+  const c = near ? BARROW.hide : BARROW.hideD;
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  // The bronze cuff on the forearm: wide, three ribs, green where it's old.
+  along(g, Ar.j, Ar.e, (l) => {
+    const cg = g.createLinearGradient(0, -3.2, 0, 3.2);
+    cg.addColorStop(0, near ? BARROW.bronzeL : '#6e5330');
+    cg.addColorStop(1, near ? BARROW.bronzeD : '#33270f');
+    inked(g, cg, () => g.roundRect(l * 0.34, -3.1, l * 0.46, 6.2, 0.9), 0.9);
+    for (const k of near ? [0.46, 0.57, 0.68] : [0.57]) strokeP(g, 'rgba(50,34,14,.5)', 0.4, () => {
+      g.moveTo(l * k, -2.8);
+      g.lineTo(l * k, 2.8);
+    });
+    if (near) fillP(g, BARROW.verd + '.5)', () => g.ellipse(l * 0.62, 1.6, 1.2, 0.7, 0, 0, TAU));
+  });
+  if (!near) return;
+  // The stone pauldron: a carved slab over the shoulder, two tiers, laced on, lichen and a cut spiral; on the full set the spiral glows.
+  along(g, S, Ar.j, () => {
+    const tiers = [[[-3.6, -4.6], [3.4, -4.4], [4.6, 0.6], [2.6, 2.4], [-3.0, 2.2], [-4.4, -0.4]], [[-2.2, 0.6], [4.4, 0.8], [5.4, 4.0], [-1.6, 4.0]]];
+    tiers.forEach((pts, i) => {
+      const sg = g.createLinearGradient(0, -5, 0, 4);
+      sg.addColorStop(0, BARROW.stoneL);
+      sg.addColorStop(1, BARROW.stoneD);
+      inked(g, sg, () => roughPath(g, pts, 20 + i), 1.1);
+      clipTo(g, () => roughPath(g, pts, 20 + i), () => {
+        fillP(g, 'rgba(20,16,10,.3)', () => g.rect(-6, i ? 2.6 : 0.6, 12, 4));
+        strokeP(g, 'rgba(255,248,226,.35)', 0.5, () => {
+          g.moveTo(pts[0][0] + 0.6, pts[0][1] + 0.6);
+          g.lineTo(pts[1][0] - 0.6, pts[1][1] + 0.6);
+        });
+        barrowLichen(g, pts[2][0] - 1.6, pts[2][1] - 1.2, 0.7, i + 1);
+      });
+    });
+    barrowCut(g, () => spiralPath(g, 0, -1.4, 1.9, 2), 0.42, fullSet() === 'barrow');
+    corded(g, BARROW.thong, 0.6, () => {
+      g.moveTo(-3.8, -1.6);
+      g.lineTo(-5.4, -2.6);
+    });
+  });
+}
+// The Barrow Greaves: dark hide leggings; a stone plate down the shin bound on with roots, moss at the knee; hide boots shod in stone.
+function greaveLegB(g, hip, L, ang, near) {
+  const c = near ? BARROW.hide : BARROW.hideD;
+  for (const [col, lw] of [[INK, 7], [c, 5.2]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.6, 0, TAU));
+  // The shin stone, front of the shin, knee to ankle; roots wound round it.
+  along(g, L.j, L.e, (l) => {
+    const pts = [[l * 0.04, -0.6], [l * 0.02, 3.9], [l * 0.86, 3.8], [l * 0.94, -0.2], [l * 0.5, -1.2]];
+    const sg = g.createLinearGradient(0, 3.6, 0, 0);
+    sg.addColorStop(0, near ? BARROW.stoneL : BARROW.stone);
+    sg.addColorStop(1, near ? BARROW.stoneD : BARROW.stoneDD);
+    inked(g, sg, () => roughPath(g, pts, near ? 30 : 31), 0.9);
+    if (near) clipTo(g, () => roughPath(g, pts, 30), () => barrowLichen(g, l * 0.6, 2.6, 0.6, 2));
+    for (const k of [0.3, 0.66]) {
+      for (const [col, w] of [[INK, 1.4], ['#4a3a26', 0.8]]) strokeP(g, col, w, () => {
+        g.moveTo(l * k - 0.6, -3.4);
+        g.quadraticCurveTo(l * k + 0.6, 0, l * k - 0.2, 3.8);
+      });
+    }
+  });
+  // Moss over the knee.
+  if (near) mossFringe(g, [[L.j[0] - 0.6, L.j[1] - 1.6], [L.j[0] + 1.2, L.j[1] - 1.4]], 2.6, 1, 13);
+  barrowBoot(g, L.e, ang, near);
+}
+function barrowBoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  // Hide upper, wrapped.
+  inked(g, near ? BARROW.hide : BARROW.hideD, () => {
+    g.moveTo(-Lb * 0.32, -h * 1.0);
+    g.lineTo(Lb * 0.18, -h * 1.0);
+    g.quadraticCurveTo(Lb * 0.32, -h * 0.3, Lb * 0.7, -h * 0.16);
+    g.lineTo(Lb * 0.84, h * 0.16);
+    g.lineTo(-Lb * 0.34, h * 0.16);
+    g.closePath();
+  }, 1.2);
+  for (const y of [-h * 0.7, -h * 0.36]) corded(g, BARROW.thong, 0.6, () => {
+    g.moveTo(-Lb * 0.32, y);
+    g.lineTo(Lb * 0.2, y + h * 0.08);
+  });
+  // The stone toe and sole: a flat slab under the foot, its toe capped.
+  inked(g, near ? BARROW.stone : BARROW.stoneD, () => roughPath(g, [[-Lb * 0.42, h * 0.12], [Lb * 0.5, h * 0.06], [Lb * 0.66, -h * 0.3], [Lb * 0.96, h * 0.02], [Lb * 0.96, h * 0.46], [-Lb * 0.42, h * 0.46]], near ? 40 : 41), 1);
+  if (near) {
+    strokeP(g, 'rgba(255,248,226,.4)', 0.4, () => {
+      g.moveTo(Lb * 0.56, -h * 0.18);
+      g.lineTo(Lb * 0.86, h * 0.04);
+    });
+    barrowLichen(g, Lb * 0.1, h * 0.3, 0.5, 1);
+  }
+  g.restore();
+}
+// The Standing Stone: a menhir of his own on his back, from the small of the back to over his shoulder, held by a bronze band and two hide
+// straps; a spiral and cup-and-ring marks carved on it (lit on the full set), lichen, moss on its top. Grey moss hangs off the band and
+// swings (stoneLive).
+const STONE_X = (B) => -B - 8.4;
+function standingStone(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'barrow';
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  const x0 = STONE_X(B);
+  // Leaning back off his shoulders, broken across the top.
+  const pts = [[x0, 2], [x0 - 1.4, -T * 0.5], [x0 - 2.4, -T - 8.6], [x0 + 0.8, -T - 13.6], [x0 + 5.4, -T - 10.6], [x0 + 6.8, -T * 0.4], [x0 + 6.4, 2.4]];
+  const sg = g.createLinearGradient(x0 + 6, -T - 12, x0 - 1, 2);
+  sg.addColorStop(0, BARROW.stoneL);
+  sg.addColorStop(0.5, BARROW.stone);
+  sg.addColorStop(1, BARROW.stoneD);
+  inked(g, sg, () => jagPath(g, pts), 1.6);
+  clipTo(g, () => jagPath(g, pts), () => {
+    fillP(g, 'rgba(20,16,10,.34)', () => jagPath(g, [pts[0], pts[1], pts[2], [x0 - 0.6, -T - 9.6], [x0 + 0.8, -T * 0.5], [x0 + 1.4, 2.4]]));
+    fillP(g, 'rgba(255,248,226,.36)', () => jagPath(g, [pts[3], pts[4], [x0 + 5, -T - 9.4], [x0 + 0.9, -T - 12.4]]));
+    strokeP(g, BARROW.crack, 0.55, () => {
+      g.moveTo(x0 + 4.4, -T - 10.4);
+      g.lineTo(x0 + 3.4, -T - 6.4);
+      g.lineTo(x0 + 4.2, -T - 2);
+      g.lineTo(x0 + 3.6, -T + 2);
+    });
+    barrowLichen(g, x0 + 4.6, -T * 0.3, 1, 0);
+    barrowLichen(g, x0 + 0.6, -T - 6, 0.8, 2);
+    fillP(g, 'rgba(255,248,226,.3)', () => g.rect(x0 + 5.8, -T - 8, 0.6, T + 6));
+    // Moss on its top.
+    fillP(g, BARROW.moss, () => g.ellipse(x0 + 1.6, -T - 12.6, 3, 1.5, -0.5, 0, TAU));
+    fillP(g, BARROW.mossL, () => g.ellipse(x0 + 2, -T - 13.2, 1.6, 0.6, -0.5, 0, TAU));
+  });
+  mossFringe(g, [[x0 - 1.8, -T - 9.6], [x0 - 0.4, -T - 11.6]], 4, 0.8, 19);
+  // The carvings: a spiral high up, a cup-and-ring lower down.
+  barrowCut(g, () => spiralPath(g, x0 + 2.2, -T - 5, 2.2, 2.2), 0.45, full);
+  barrowCut(g, () => {
+    g.arc(x0 + 2.8, -T * 0.38, 1.6, 0, TAU);
+    g.moveTo(x0 + 2.8 + 0.5, -T * 0.38);
+    g.arc(x0 + 2.8, -T * 0.38, 0.5, 0, TAU);
+  }, 0.4, full);
+  // The bronze band round it, and the two straps from it over the shoulder and round the waist.
+  const bb = () => g.roundRect(x0 - 1.6, -T * 0.72, 8.8, 2.2, 0.5);
+  const bg = g.createLinearGradient(0, -T * 0.72, 0, -T * 0.72 + 2.2);
+  bg.addColorStop(0, '#b08a4c');
+  bg.addColorStop(1, BARROW.bronzeD);
+  inked(g, bg, bb, 0.9);
+  fillP(g, BARROW.verd + '.5)', () => g.ellipse(x0 + 1.4, -T * 0.72 + 1.4, 1.6, 0.6, 0, 0, TAU));
+  for (const [x, y, x1, y1, w] of [[x0 + 6.8, -T * 0.68, -O.top + 1, -T - 1.4, 1.3], [x0 + 6.4, -1.6, -B + 0.6, -2.6, 1.2]]) {
+    strokeP(g, INK, w + 0.8, () => {
+      g.moveTo(x, y);
+      g.lineTo(x1, y1);
+    });
+    strokeP(g, BARROW.thong, w, () => {
+      g.moveTo(x, y);
+      g.lineTo(x1, y1);
+    });
+  }
+  // Bourbon's mushroom at its foot.
+  barrowShroom(g, x0 + 5, 1.8, 0.8);
+  g.restore();
+}
+// The moss hanging off the band: five shaggy strands on one spring, cut to different lengths, all above the knee.
+function stoneLive(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const tops = [];
+  for (let k = 0; k < 5; k++) tops.push(hipPt(P, r, STONE_X(B) - 1 + k * 1.9, -T * 0.72 + 2));
+  hungMany(g, 'barrow', tops, 200, (h, ks, a, st, u) => {
+    const lens = [9, 13, 7, 11, 6];
+    const cols = [BARROW.mossD, BARROW.moss, BARROW.mossDD, BARROW.mossL, BARROW.moss];
+    for (let k = 0; k < ks.length; k++) {
+      const L = chainPts(ks[k], a + (2 - k) * (0.03 + 0.08 * st.sp), 4, (lens[k] / 4) * u, st.ph + k * 0.8, 0.12 + 0.3 * st.sp);
+      inked(h, cols[k], () => poly(h, ribbonPts(L, 1.8 * u, 0.5 * u)), 0.6 * u);
+    }
+  }, 60, 6);
 }

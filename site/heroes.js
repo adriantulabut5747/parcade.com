@@ -289,9 +289,9 @@ function nearArm(g, sleeve, hand, w = 4.4) {
 export const SLOTS = { cap: 'Headgear', mask: 'Mask', top: 'Jacket', bot: 'Trousers', back: 'Pack', gun: 'Gun Finish' };
 // Shut for now (Adrian): shown with a lock, never opened.
 export const LOCKED_SLOT = 'gun';
-// Twelve sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
-// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan, The Wraith, The Breacher and The Warden. One piece per
-// slot each. Four come from chests (campaign.js `CHESTS`); the Don, Outlaw, Stalker, Warden, Breacher, Wraith, Machine and Ronin from beating their boss on
+// Fourteen sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
+// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan, The Wraith, The Breacher, The Warden, The Mourner and The Barrow King. One piece per
+// slot each. Four come from chests (campaign.js `CHESTS`); the Don, Outlaw, Stalker, Warden, Barrow King, Breacher, Wraith, Mourner, Machine and Ronin from beating their boss on
 // Legend (campaign.js `BOSS_SETS`, wg003). Names, lines and looks mine.
 export const CLOTHES = {
   cap: [
@@ -308,6 +308,8 @@ export const CLOTHES = {
     { name: 'Hollow Hood', line: 'Slate, peaked, nothing inside but two pale eyes and a ring of gold.', set: 'wraith' },
     { name: 'Boarding Helm', line: 'Steel under a rag cover, five tallies scratched on the side and one shark tooth on a cord. Taken off a boat, with the tooth.', set: 'breach' },
     { name: "Warden's Sallet", line: 'Blackened steel with a long tail down the neck, red under it. The visor stays up so they can see who it is.', set: 'warden' },
+    { name: 'Snuffer Cowl', line: 'Slate wool drawn to a point, a silver snuffer ring at the tip. The face inside is dark.', set: 'mourner' },
+    { name: 'Henge Crown', line: 'Five standing stones on a ring of rock, old moss under it. The hill it came from is empty now.', set: 'barrow' },
   ],
   mask: [
     { name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' },
@@ -323,6 +325,8 @@ export const CLOTHES = {
     { name: 'Pale Veil', line: 'Wound three times over the mouth. Under the hood, the eyes are all that is left.', set: 'wraith' },
     { name: 'Breach Mask', line: 'Black rubber, a brass grille and two filter cans. The air in there is not for sharing.', set: 'breach' },
     { name: "Warden's Bevor", line: 'Steel up to the nose, a row of breath holes punched in it. Whatever he says comes out cold.', set: 'warden' },
+    { name: 'Sewn Hush', line: 'Pale porcelain from the eyes down, the mouth sewn shut. Ash runs from the eyes.', set: 'mourner' },
+    { name: 'Tusk Jaw', line: 'A stone jaw, two yellowed tusks, a beard of grey moss. It was carved to look like him.', set: 'barrow' },
   ],
   top: [
     { name: 'Field Jacket', line: 'Slate, two pockets. Nothing on it shines.' },
@@ -339,6 +343,8 @@ export const CLOTHES = {
     { name: 'Night Lames', line: 'Slate plates, two knives on the strap, vials on the belt. Nothing on it catches a candle.', set: 'wraith' },
     { name: 'Boarding Smock', line: "Quilted charcoal under a leather rig, a trench knife up the front, and the gaff off the back of the belt. The gaff was Harry's.", set: 'breach' },
     { name: 'Fluted Plate', line: 'A blackened breastplate, fluted, bronze at the edges. It has turned a lot of things aside.', set: 'warden' },
+    { name: 'Grave Lames', line: "Black lames under a mourner's shroud, a silver crescent at the throat, three knives on the strap.", set: 'mourner' },
+    { name: 'Cairn Mail', line: 'Flat stones laced over hide, a stone on the shoulder, bronze on the arms. Buried with him, and back.', set: 'barrow' },
   ],
   bot: [
     { name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' },
@@ -354,6 +360,8 @@ export const CLOTHES = {
     { name: 'Hush Wraps', line: 'Bound shins, soft boots, a knife at the thigh. You hear him after.', set: 'wraith' },
     { name: 'Hobnail Puttees', line: 'Wound tight to the knee, a pad on it, nails in the soles. Loud on a deck, on purpose.', set: 'breach' },
     { name: "Warden's Greaves", line: 'Plate from thigh to pointed toe, a fan at each knee. Every step rings.', set: 'warden' },
+    { name: 'Mourning Wraps', line: 'Pale wraps crossed to the knee over soft boots. Nobody hears him come.', set: 'mourner' },
+    { name: 'Barrow Greaves', line: 'Stone on the shins, bound with roots, shod in rock. Moss grows where he stands too long.', set: 'barrow' },
   ],
   back: [
     { name: 'Field Pack', line: 'Grey canvas. Never off his back.' },
@@ -370,6 +378,8 @@ export const CLOTHES = {
     { name: 'Ragged Pall', line: 'Torn to the boot tops, a short blade under it. Taken off the one who wore it first.', set: 'wraith' },
     { name: 'Grapnel', line: 'Four iron prongs over the shoulder, rope wound round the shaft. Whatever it catches comes to him.', set: 'breach' },
     { name: 'Stone Flail', line: 'A corner broken off the old stone in that hall, spiked with iron, on a chain. Bourbon will know it.', set: 'warden' },
+    { name: 'Tattered Shroud', line: 'Slate to the boots, torn at the hem. What trails off it is smoke.', set: 'mourner' },
+    { name: 'Standing Stone', line: 'A menhir of his own on a bronze band, the spiral still cut in it. Moss hangs off it like a beard.', set: 'barrow' },
   ],
   gun: [{ name: 'Standard', line: 'Walnut and steel, as it came.' }],
 };
