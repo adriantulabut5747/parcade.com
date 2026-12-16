@@ -62,12 +62,12 @@ const AREAS = {
   // Dec 16, later (Adrian: "something that the boss is centered like on the cutscene where the cage is still there"): the Kennel Block's
   // talk held on a line (cage.js `line`, `hold`, `age`), the cage still hung. campaign.js `talk`: 2 his first, 31 the beat as the others
   // run out, 32-35 you and him alone. `&empty` keeps his crew's Otto out (clockart.js) and the subtitles (rescue.js); `&still` the bars.
-  '13b': ['The Kennel Block: The Boss in the chair', [
-    ['His first line, Kalpe at him (line 2)', 'campaign=1&cage=catch&line=2&hold=1&age=2500', 9000],
-    ['The beat as they run out (line 31)', 'campaign=1&cage=catch&line=31&hold=1&age=2500', 9000],
-    ['You ask why he covered for you (line 32)', 'campaign=1&cage=catch&line=32&hold=1&age=2500', 9000],
-    ['"Because you can still hurt them" (line 33)', 'campaign=1&cage=catch&line=33&hold=1&age=2500', 9000],
-    ['"That was business, kid" (line 35)', 'campaign=1&cage=catch&line=35&hold=1&age=2500', 9000],
+  '13b': ['The Kennel Block: The Boss in the chair, the cage hung', [
+    ['The film\'s wide: him, the cage, the tank (line 35)', 'campaign=1&cage=catch&line=35&hold=1&age=2500', 9000],
+    ['The film\'s shot past the cage down at him (line 34)', 'campaign=1&cage=catch&line=34&hold=1&age=2500', 9000],
+    ['Centred on him, the cage up right (looking up)', 'campaign=1&cage=catch&line=33&hold=1&age=2500&shot=-240,-100,1.3', 9000],
+    ['Centred on him, wider, more of the room', 'campaign=1&cage=catch&line=33&hold=1&age=2500&shot=-240,-120,1.12', 9000],
+    ['Him and the cage between them, closer', 'campaign=1&cage=catch&line=35&hold=1&age=2500&shot=-150,-110,1.45', 9000],
   ]],
   // campaign.js HOOK_ROAD (`light`, `rings`, `wrecks`), drownway.js: Rods' brick, then Shade's black.
   14: ['The Drowned Way', [
