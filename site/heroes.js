@@ -290,8 +290,8 @@ export const SLOTS = { cap: 'Headgear', mask: 'Mask', top: 'Jacket', bot: 'Trous
 // Shut for now (Adrian): shown with a lock, never opened.
 export const LOCKED_SLOT = 'gun';
 // Fifteen sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
-// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan, The Wraith, The Breacher, The Warden, The Mourner, The Barrow King and The Deep Diver. One piece per
-// slot each. Four come from chests (campaign.js `CHESTS`); the Don, Outlaw, Stalker, Warden, Barrow King, Breacher, Deep Diver, Wraith, Mourner, Machine and Ronin from beating their boss on
+// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan, The Wraith, The Breacher, The Warden, The Mourner, The Barrow King, The Deep Diver and The Handler. One piece per
+// slot each. Four come from chests (campaign.js `CHESTS`); the Don, Outlaw, Stalker, Warden, Barrow King, Breacher, Deep Diver, Wraith, Mourner, Handler, Machine and Ronin from beating their boss on
 // Legend (campaign.js `BOSS_SETS`, wg003). Names, lines and looks mine.
 export const CLOTHES = {
   cap: [
@@ -311,6 +311,7 @@ export const CLOTHES = {
     { name: 'Snuffer Cowl', line: 'Slate wool drawn to a point, a silver snuffer ring at the tip. The face inside is dark.', set: 'mourner' },
     { name: 'Henge Crown', line: 'Five standing stones on a ring of rock, old moss under it. The hill it came from is empty now.', set: 'barrow' },
     { name: 'Drowned Helm', line: 'Brass gone green, the glass cracked. Something lit is still down there with him.', set: 'diver' },
+    { name: 'K9 Cap', line: 'Black, the brim pulled low, K9 across the front and a paw on the side. The headset is for calling the dogs off. Usually.', set: 'handler' },
   ],
   mask: [
     { name: 'Face Cloth', line: 'Black cotton, knotted at the back. Eyes only.' },
@@ -329,6 +330,7 @@ export const CLOTHES = {
     { name: 'Sewn Hush', line: 'Pale porcelain from the eyes down, the mouth sewn shut. Ash runs from the eyes.', set: 'mourner' },
     { name: 'Tusk Jaw', line: 'A stone jaw, two yellowed tusks, a beard of grey moss. It was carved to look like him.', set: 'barrow' },
     { name: 'Breather', line: 'Black rubber over the mouth, a brass valve on the cheek. Every breath is a hiss.', set: 'diver' },
+    { name: "Handler's Mask", line: 'Plain black over the nose and mouth. The dogs know him by his smell, not his face.', set: 'handler' },
   ],
   top: [
     { name: 'Field Jacket', line: 'Slate, two pockets. Nothing on it shines.' },
@@ -348,6 +350,7 @@ export const CLOTHES = {
     { name: 'Grave Lames', line: "Black lames under a mourner's shroud, a silver crescent at the throat, three knives on the strap.", set: 'mourner' },
     { name: 'Cairn Mail', line: 'Flat stones laced over hide, a stone on the shoulder, bronze on the arms. Buried with him, and back.', set: 'barrow' },
     { name: 'Diving Dress', line: 'Canvas and rubber under a brass corselet, lead on the chest. Made to sink.', set: 'diver' },
+    { name: 'Bite Coat', line: "Padded dark olive, a jute bite sleeve on the forearm, a leather lead and a treat pouch on the belt, a remote on the strap. The remote was William's.", set: 'handler' },
   ],
   bot: [
     { name: 'Night Trousers', line: 'Black, padded at the knee. Boots to match.' },
@@ -366,6 +369,7 @@ export const CLOTHES = {
     { name: 'Mourning Wraps', line: 'Pale wraps crossed to the knee over soft boots. Nobody hears him come.', set: 'mourner' },
     { name: 'Barrow Greaves', line: 'Stone on the shins, bound with roots, shod in rock. Moss grows where he stands too long.', set: 'barrow' },
     { name: 'Lead Boots', line: 'Brass toes, lead soles, strapped to the knee. He walks where others float.', set: 'diver' },
+    { name: 'Kennel Cargos', line: 'Black, hard knee caps, a pouch on the thigh, boots laced to the shin. Built for kneeling beside something with teeth.', set: 'handler' },
   ],
   back: [
     { name: 'Field Pack', line: 'Grey canvas. Never off his back.' },
@@ -385,6 +389,7 @@ export const CLOTHES = {
     { name: 'Tattered Shroud', line: 'Slate to the boots, torn at the hem. What trails off it is smoke.', set: 'mourner' },
     { name: 'Standing Stone', line: 'A menhir of his own on a bronze band, the spiral still cut in it. Moss hangs off it like a beard.', set: 'barrow' },
     { name: 'Air Tank', line: 'Riveted steel, a hose to the helm, a gutting hook on the strap. It swings.', set: 'diver' },
+    { name: 'Tug Pack', line: 'K9 on the flap, a long line coiled on top, a bite tug hung off the bottom. Every tooth mark on it is a good day.', set: 'handler' },
   ],
   gun: [{ name: 'Standard', line: 'Walnut and steel, as it came.' }],
 };

@@ -2309,7 +2309,10 @@ function withOutline(g, box, paint, cap = 4) {
   lg.rect(0, 0, w, h);
   lg.clip();
   lg.setTransform(k, 0, 0, k, -box[0] * k, -box[1] * k);
+  // Lettering on the clothes is painted the right way round for the way he faces (wardrobe.js `facingLeft`).
+  WR.facingLeft(m.a * m.d - m.b * m.c < 0);
   paint(lg);
+  WR.facingLeft(false);
   lg.restore();
   // Outline only the part this body uses: the layer keeps the size of the biggest close-up ever drawn.
   outlineCanvas(layer, Math.max(1, 0.85 * k), w, h);
@@ -2635,7 +2638,10 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   const sk = o.skin ? 1 : 0;
   // sameBack: a costume whose stamped back doesn't change with its skill (sprinter.js), so turning it on rebakes nothing.
   const bk = C.sameBack ? 0 : sk;
-  const back = sprite(`${C.id}B|${F.key}|${look.color}|${wk}|${slung ? (PACK ? 2 : 1) : PACK ? 3 : 0}|${holster ? 1 : 0}|${bk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}`, BACK, baked((h) => C.back(h, P, r, tSec, { ...look, slung, holster, skin: o.skin })));
+  // Clothes with lettering bake a second set of sprites facing left, the letters turned back so they read (wardrobe.js `lettered`).
+  const lf = C === SNIPER_C && WR.lettered() && (o.f || 1) < 0 !== !!P.mirror ? 'L' : '';
+  WR.facingLeft(lf);
+  const back = sprite(`${C.id}B|${F.key}|${look.color}|${wk}|${slung ? (PACK ? 2 : 1) : PACK ? 3 : 0}|${holster ? 1 : 0}|${bk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}${lf}`, BACK, baked((h) => C.back(h, P, r, tSec, { ...look, slung, holster, skin: o.skin })));
   const shape = held ? 'grip' : (P.hands || [])[0] || 'fist';
   // skinFront: a costume whose near arm changes with its skill (dusk.js: the shadow's sleeve is black too).
   const front = sprite(`${C.id}F|${F.key}|${shape}|${wk}|${RIG && C === SNIPER_C ? 'r' : ''}|${C === SNIPER_C ? outfitKey() : ''}|${C.skinFront ? sk : ''}`, FRONT, baked((h) => {
@@ -2646,7 +2652,8 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   if (o.flash > 0 && (face === 'calm' || face === 'focus')) face = 'grit';
   const blink = face !== 'shut' && face !== 'ko' && t % 3100 > 2970;
   const lk = Math.round((P.look || 0) * 2) / 2;
-  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${C === SNIPER_C ? KIT + WR.wardrobeKey() : ''}`, C === SNIPER_C ? WR.headBox(HEAD) : HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
+  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${C === SNIPER_C ? KIT + WR.wardrobeKey() : ''}${lf}`, C === SNIPER_C ? WR.headBox(HEAD) : HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
+  WR.facingLeft(false);
   // A laser sight warns everyone a heavy bullet is coming: off the barrel, level whatever the body does, coming down to the line the round
   // really flies on as its tracer does (fx.js). Off for the rifle's own kick, or it hangs in the air under the raised barrel.
   if (o.gun === SNIPER_GUN && !(L.shotGun === SNIPER_GUN && t - L.shotAt < 150)) {
