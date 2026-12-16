@@ -56,8 +56,8 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 | The Machine | `cap8` Dead Signal Helm | `mask8` Vent Jaw | `top9` Reactor Cuirass | `bot8` Servo Greaves | `back9` Grasp Rig | Beat William on Legend (Area 17 or 19) |
 | The Leviathan | `cap9` Angler Hood | `mask9` Needle Maw | `top10` Barnacle Hide | `bot9` Reef Talons | `back10` Abyss Spine | Area 11, the high deck over the surge channel |
 | The Wraith | `cap10` Hollow Hood | `mask10` Pale Veil | `top11` Night Lames | `bot10` Hush Wraps | `back11` Ragged Pall | Beat Shade on Legend (Area 15) |
-| The Lamplighter | `cap11` Lamp Sou'wester | `mask11` Fisher's Muffler | `top12` Old Oilskin | `bot11` Weed Waders | `back12` Lantern Rod | Beat Harry (Rods) on Legend (Area 12) |
-| The Elder | `cap12` Moss Crown | `mask12` Tusk Jaw | `top13` Cairn Plate | `bot12` Lichen Greaves | `back13` Standing Stone | Beat Bourbon (Mossback) on Legend (Area 10) |
+| The Breacher | `cap11` Boarding Helm | `mask11` Breach Mask | `top12` Boarding Smock | `bot11` Hobnail Puttees | `back12` Grapnel | Beat Harry (Rods) on Legend (Area 12) |
+| The Warden | `cap12` Warden's Sallet | `mask12` Warden's Bevor | `top13` Fluted Plate | `bot12` Warden's Greaves | `back13` Stone Flail | Beat Bourbon (Mossback) on Legend (Area 10) |
 
 - The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
   long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
@@ -84,22 +84,24 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   over the dark, not his face. The Night Lames carry two throwing knives on a chest strap and vials on the belt, one glowing; the Hush Wraps
   a thigh knife; the Ragged Pall is torn to points above the boots (`toAnkle`), a short blade under it. All five lets shadow wisps rise off
   the pall's hem in fights and brightens the eyes. Not a copy of Shade: her silver turns to gold, Parker gains throwing knives, and his red scarf and eyepiece stay.
-- The Lamplighter (Dec 15, wg003: "let rods finish then mossback before mergin"; pieces, names, lines and looks mine). Rods' yellow
-  oilskins: the sou'wester long down the neck with the brass lamp on its crown and two flies in the band, the patched and toggled coat with
-  the rope coil across the chest and a net bag holding a pale cave fish, dark rubber waders folded at the thigh with weed in the fold, and a
-  long rod over the back with the lantern swinging off its tip on a spring (wardrobe.js `lampLantern`). Not a copy of Rods: Parker's blank
-  is tarred black, a cream cable-knit muffler covers his mouth, and his red is in the muffler's stripe and the belt; his scarf and eyepiece
-  stay. All five lights both lamps: the hat's lens burns with a glow round it and the lantern's halo widens. The brim and the glow reach
-  past the plain head box, so `headBox` gives the cap -30..32 by -30..22.
-- The Elder (Dec 15, wg003: "let rods finish then mossback before mergin"; pieces, names, lines and looks mine). Mossback's old
-  stone and moss: a lumpy moss crown with a red mushroom and a white one and two strands down the back, a carved stone jaw strapped on in
-  bronze with two ivory tusks and a moss moustache, a coat of laid stone plates with spiral and chevron carvings and a carved stone-disc
-  buckle on a dark belt, stone greaves with crossed shin bindings and moss anklets, and a standing stone bound to the back in bronze with
-  two moss locks swinging off its top on springs (wardrobe.js `stoneStrands`). Not a copy of Mossback: Parker stays upright and quick, the
-  stone is worn and carved rather than a shell, and his scarf and eyepiece stay. All five lights the carvings a pale green.
+- The Breacher (Dec 16, wg003 on the first try, the Lamplighter: "they look like the boss enemythemslef, it shlhld be differet!!";
+  pieces, names, lines and looks mine). Rods' reward, not Rods: the gear of whoever boards his boat. A steel helmet with a flared skirt
+  under a torn green rag cover tied on with cord, chalk tallies on its front and a shark's tooth on the back lug; a black rubber gas mask
+  with a brass grille and two olive filter cans; an olive quilted smock under a crossed leather rig with three pouches, a trench knife and a
+  brass buckle; dark trousers, leather knee pads, khaki puttees and hobnailed boots; a four-pronged grapnel over the shoulder with its rope's
+  knotted end swinging (wardrobe.js `breachLive`). The one nod to Rods is his gaff, taken and hung off the back of the belt on a chain. His
+  scarf and eyepiece stay. All five hangs three teeth off the lug and puffs vapour from the grille. The mask's grille and the helmet's
+  skirt reach past the plain head box, so `headBox` grows for both.
+- The Warden (Dec 16, wg003 on the first try, the Elder: "they look like the boss enemythemslef, it shlhld be differet!!"; pieces, names,
+  lines and looks mine). Mossback's reward, not Mossback: a knight who kept him. A dark sallet with a keel, a long tail over a red lining
+  and the visor raised on its pivot; a steel bevor with two rows of breath holes; a fluted breastplate and gorget over a black coat, three
+  lames of fauld over red cloth, a lamed pauldron; steel cuisses, knee cops with side fans, greaves and sabatons. The nod to Mossback is
+  the flail: an iron-shod haft over the shoulder and, on a short chain, a broken lump of his carved stone ringed with iron spikes, swinging on
+  a spring (wardrobe.js `flailHead`). His scarf and eyepiece stay. All five lights the stone's spiral green. The sallet's tail and the
+  bevor reach past the plain head box, so `headBox` grows for both.
 - Boss sets (Dec 15, wg003: "this rewards will unlock only if u defeat a boss with the higest difficulty, the mafia for hoss, cowboy for
   ken, croc trap thingy for emman, none for mossback and rods yet and were workin on shade, william is that robot gear! Kalpe is the
-  ronin", then "let rods finish then mossback": the Lamplighter is Rods', the Elder Mossback's). campaign.js `BOSS_SETS`: a win over that boss on Legend (`TOP_TIER`, the top difficulty) gives all five at once and shows the set
+  ronin", then "let rods finish then mossback": the Breacher is Rods', the Warden Mossback's). campaign.js `BOSS_SETS`: a win over that boss on Legend (`TOP_TIER`, the top difficulty) gives all five at once and shows the set
   card; a fight where the boss flees still counts, since the stop is done. William's set comes from either of his fights, Kalpe's from
   either the duel or the fight with Mae. A save that already holds a Legend medal at that stop gets the set on load. Their chests are gone
   (Area 1's two, Area 18's dock) or shut (Area 9's trunk, Area 20's lacquer chest, kept as `soon` so the other chests' indices hold). In the
@@ -123,7 +125,7 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg, the Plague Doctor
   https://claude.ai/artifact/X42Jxw6zr2FFTvPeWukx1C, the Berserker https://claude.ai/artifact/SWZgGSdjkajjnAhMXZ9H6S, the Raider
   https://claude.ai/artifact/RwwdP8dt9WMW8WHfWM3edB, the Machine https://claude.ai/artifact/4tGWZzDLfSLN9JmzJoGdmb, the Leviathan
-  https://claude.ai/artifact/LuNechgDsP3W1emdBwRc9Y, the Wraith https://claude.ai/artifact/X5hSVzCZXs2UTW9PLkZFzu, the Lamplighter https://claude.ai/artifact/31mzHnBxvDU7xonU8nYJYx, the Elder https://claude.ai/artifact/BnDvos96oC2248iRCeid3g.
+  https://claude.ai/artifact/LuNechgDsP3W1emdBwRc9Y, the Wraith https://claude.ai/artifact/X5hSVzCZXs2UTW9PLkZFzu, the Breacher https://claude.ai/artifact/31mzHnBxvDU7xonU8nYJYx, the Warden https://claude.ai/artifact/BnDvos96oC2248iRCeid3g.
 
 ## The screen
 
