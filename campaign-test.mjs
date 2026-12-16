@@ -6361,6 +6361,14 @@ console.log('Lantern Row ok');
   assert.ok(!unlockedHeroes(i + 1).includes(MAE) && !unlockedHeroes(i + 1).includes(NINJA), 'nothing unlocks until the ending is built');
   const arena = MAPS[stop.map].platforms;
   for (const [x, y] of [stop.start.you, stop.start.boss, stop.start.also]) assert.ok(arena.some((pl) => pl.y === y && x > pl.x && x < pl.x + pl.w), `Area 20 spot ${x},${y} has a floor`);
+  // Real air to fall into (Dec 16, the user: "theres no gap, where could they possible fall?"): open sky at both sides, Ken's Rise
+  // wide, and a breach in the middle that no floor covers at any height.
+  const covered = (x) => arena.some((p) => x >= p.x && x <= p.x + p.w);
+  const left = Math.min(...arena.map((p) => p.x)), right = 960 - Math.max(...arena.map((p) => p.x + p.w));
+  assert.ok(left >= 94 && left <= 145 && right >= 94 && right <= 145, `side air like Ken's Rise, got ${left} and ${right}`);
+  let open = 0;
+  for (let x = left + 1; x < 960 - right; x++) open = covered(x) ? open : open + 1;
+  assert.ok(open >= 40, `a drop in the middle, got ${open}`);
   // The rig's floors are all there, moved as one; the start is the middle of its long bridge, where Area 19 left you.
   const rig = MAPS[STOPS[22].map].platforms;
   for (const p of rig) assert.ok(VOW_CLIMB.platforms.some((f) => f.x === p.x + VOW_CLIMB.dx && f.y === p.y + VOW_CLIMB.dy && f.w === p.w), `the rig's floor at ${p.x},${p.y} is on the climb`);
