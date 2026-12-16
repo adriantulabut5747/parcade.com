@@ -442,7 +442,7 @@ export function clothesIcon(c, slot, i = 0) {
 // A buckskin jacket with a fringe along the hem, open over a dark shirt. Ken's, and his boys copy it.
 // Ken, reworked on the Sniper's body (ken.js, look A, Nov 15). Portraits and films; fights stamp him in stampHero.
 // drawn: Kalpe's blade is out in his hand (a film), so his back scabbard shows empty (kalpe.js backBlade).
-const kenLook = (o) => ({ color: o.color, warm: !!o.warm, drawn: !!o.drawn });
+const kenLook = (o) => ({ color: o.color, warm: !!o.warm, drawn: !!o.drawn, bare: !!o.bare });
 function trapper(g, o, bob, swing, air) {
   kenBody(g, o, bob, swing, air, kenLook(o), reach, o.sniperGun, drawGun);
 }

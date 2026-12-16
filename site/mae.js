@@ -396,7 +396,7 @@ function maeTorso(g, P, r, look) {
   g.translate(r.hip[0], r.hip[1]);
   g.rotate(P.lean);
   // The wagasa slung like a sword: the grip up over her far shoulder, the tip down by her near hip.
-  if (!look.skin) {
+  if (!look.skin && !look.bare) {
     g.save();
     g.translate(-13, -T - 9);
     g.rotate(2.45);

@@ -48,7 +48,7 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
   ~25 long, a sprung base angle pointing into the wind he feels, a flag's wave always running down it, faster with speed. Films too (Dec 5, Adrian: every film): sniperBody draws it when given `o.tail`, passed by climb.js `hero`, drop.js and heroes.js `drawHero` (not portraits); films on the game's body already had it. A cut or respawn carries it along instead of resetting it.
 - **Films wear his clothes (Adrian, Nov 26; since Dec 14 there is one outfit, so `wornLook` is gone: the first new piece brings it back):** what he wears in the game is what films show. climb.js `hero` (every film's Sniper) and
   drop.js spread heroes.js `wornLook()` (cape, hat) over their `LOOK`; the pack and jacket already came through `setOutfit`.
-- Two gear slots (Adrian, Nov 8): `hero`/`cd` is K, `h2`/`cd2` is L (`KEY.SKILL2`, `ALL_KEYS` 255). `useSkill(p, slot)` reads the slot's gear; `p.cs` says which skill a CAST was (an L press on the step K cast is dropped). A skill sits in one slot at most, so its state (`st`, `bk`, `mr`, `ub`...) needs no slot; `hasGear` / `coolOf` find it. Only K changes your picture (`sk`). `setHero(s, id, hero, h2)` picks random gear for a bad or duplicate `h2`; bosses and road foes have `h2: null`. Practice bots get `randomGear`.
+- Two gear slots (Adrian, Nov 8): `hero`/`cd` is K, `h2`/`cd2` is L (`KEY.SKILL2`, `ALL_KEYS` 255). `useSkill(p, slot)` reads the slot's gear; `p.cs` says which skill a CAST was (an L press on the step K cast is dropped). A skill sits in one slot at most, so its state (`st`, `bk`, `mr`, `ub`...) needs no slot; `hasGear` / `coolOf` find it. Only K changes your picture (`sk`). `setHero(s, id, hero, h2)` picks random gear for a bad or duplicate `h2`; bosses and road foes have `h2: null`. Practice bots get `randomGear`. **Since Dec 16 (see "Second skills" below), in PvP L is the hero's own second skill (`secondOf(hero)`, gear ids 40 on, `isSecond`), so no PvP player borrows another hero's gear; the campaign still sets its own L from the bag.**
 - **The dash is a dive and a front handspring (Adrian, Nov 27: "dives on the floor, then a flip or safety roll, as realistic as
   possible"; rated with /rate on anatomy):** sniper.js `DIVE_K`, `SPRING_K`, `LAND_K`, `DASH`, `rollState`, `rollSeat`. The dash's 267 ms
   are a push off and a low dive arc (legs trailing, toes pointed), the free hand to the floor; then both hands down, a handstand with
@@ -377,3 +377,49 @@ Moved out of CLAUDE.md on Nov 22: each hero's look and kit casts, gear levels, t
     chest, a sleeveless denim cut over the jacket with his own winged-wheel patch on the back (replaces the shoulder badge), a wrench
     in the back pocket, fingerless glove cuffs and a brass ring on the near fist. No rules changed. Rated after (stills): Tether 7.5,
     Cassio 8; the chest coil and Tether's carabiners mostly hide behind the gun at play size.
+
+## Second skills (Dec 16)
+
+Every hero has two skills of their own in PvP: K as before, and a new second skill on L. Rooms, Practice and same screen all use it.
+
+**Adrian's calls:** every hero gets a second skill of their own in place of the borrowed hero gear on L ("instead were making it 2 skills
+for them, not that op"); Ken's is the big throw from his boss fight, Emman's the bear, William's the turret, Shade's darkness where enemies
+see only eyes; the rest new, not taken from boss kits ("i said i want new ones"); Shifter's Cling and Rods' Driftwood Ledge removed; Mae's
+Downpour replaced (his "Go with your picks" on my replacements); borrowed gear removed from PvP ("1 remove it"); the campaign unchanged,
+second skills to come later from chests and secret ones; the preview's clips kept, and the bag's live preview restyled to match; the
+three bugs below fixed. **Mine:** the other picks, numbers, looks, sounds and icons.
+
+| Hero | L | What it does |
+|---|---|---|
+| Sniper | Ricochet Round | One heavy round that bounces once off a floor or wall; a big shove on the first enemy |
+| Ken | Big Throw | His boss fight's big throw: it follows the nearest enemy, then drops and holds them |
+| Kalpe | Caltrops | Spikes over a patch of floor ahead: slowed, no dash while on them |
+| Sprinter | Slide Tackle | A low slide under shots; anyone hit is tripped |
+| Shifter | Prop Disguise | Turns into a crate; a few shots break it |
+| Santa | Ribbon Wrap | A thrown spool wraps the first enemy: no shooting for a moment |
+| Dusk | Ink Slip | Melts into ink and slides; shots pass over; rises further on |
+| Aquilles | Spear Throw | A slow spear: a big shove and a short stun |
+| Euan (Illusionist) | Switcheroo | A thrown card; on a hit you swap places |
+| Emman | The Bear | The bear charges along the enemy's floor once |
+| Rods | Slippery Catch | A thrown fish; whoever it hits slips and falls |
+| William | Turret | A turret that shoots the nearest enemy, beside Greg |
+| Bourbon | Stone Spike | A line of spikes out of the floor ahead pops people up; a jump clears it |
+| Rime | Black Ice | A strip of ice ahead: anyone on it slides |
+| Tether | Safety Line | An anchor where you stand; the first fall in its time yanks you back |
+| Shade | Darkness | Every enemy's screen goes dark but for eyes |
+| Seedea | Siren Song | The nearest enemy walks toward her for a moment; a dash breaks it |
+| Cassio | Engine Roar | A light shove ahead, and no skills for a moment |
+| Dextar | Parry | A short window: shots and thrown things go back at their sender |
+| Vi | Mind Flip | The nearest enemy's left and right swap for a moment |
+| Mae | Parasol Throw | Her parasol thrown out and back, shoving whoever it meets |
+
+- Rules: sim.js `castSecond` (the cast), `moveSeconds` (tosses, parasols, lines, darks, yanks each step), `SECOND_TIMERS` (what one leaves
+  on a player), cooldowns and sizes in `TUNE`; snapshot keys `ts`, `ps`, `ln`, `dk`, `yk`. Tests in sim-test.mjs ("second skills").
+- Bots: bot.js `chooseSecond`.
+- Drawing and sounds in fights: second.js (`trigger` for each `s2…` fx, `drawBack`, `drawFront`, `look`, `drawHero`, `drawOver`,
+  `drawDark`), hooked into client.js. The art and sounds are the preview's (skillclips.js), baked once; no gradient per frame.
+- Pick screen: on L's slot the big picture plays the hero's clip (second.js `preview`), with its sounds the first time round.
+- Names `GEAR[40…]` in gear.js, icons skillicons.js `SECOND_ICONS`.
+- Bugs fixed with it: Bourbon's wall and Seedea's pad could be cast over open air; Seedea's pad spent its cooldown on an air cast; audio.js
+  had seven sound keys written twice (slam, snuff, growl, yelp, snore, tick, bell), the second silently winning.
+

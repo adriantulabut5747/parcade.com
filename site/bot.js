@@ -5,7 +5,7 @@ import {
   ANGLER, AQUILLES, BIKE_HIT, CASSIO, DEXTAR, DOG_REACH, DUSK, GIFT_RADIUS, GUARD_TOUCH, GUNS, H, HANDLER, HOOK_HIT, ILLUSIONIST, KEY, MAE, KNIFE_HIT, MAX_RUN, METEOR_RADIUS, BOURBON, NET_RADIUS, NINJA, OUT_MARGIN, PISTOL, PLATFORMS,
   POACHER, RIME, ROCKET, ROCKET_RADIUS, SANTA, SCREEN_H, SEEDEA, SHADE, SHIFTER, SHOTGUN, FLAME, SNIPER, SNIPER_GUN, SPRINTER, STORM_RADIUS, TETHER, TRAP_REACH, TRAPPER, VAC_RADIUS, VI, W, WALL_H, WALL_W, WAVE_HEIGHT, bodySize, gearOf, hasGear, movePlayer, muzzleY, SNUFF, tune,
 } from './sim.js';
-import { DASH_SPEED, DASH_STEPS, floodTop } from './sim.js';
+import { DASH_SPEED, DASH_STEPS, floodTop, isSecond, S2 } from './sim.js';
 
 // think: steps between plans. horizon: steps tried ahead. react: steps before it reacts to a new threat. notice: chance it reacts at all.
 // noise: randomness in its choices. fire: chance it takes a shot it could take. lead: aims where you'll be. skill: chance per step it uses a skill it has a reason to use.
@@ -255,6 +255,8 @@ function readThreats(s, p, b) {
   for (const g of s.gifts) if (g.o !== p.id && notice(s, b, g.id)) add({ kind: 'gift', x: g.x + g.vx * g.t * 0.5, y: g.y, ttl: g.t, r: g.r, cost: HIT_WEIGHT.gift, push: 0 });
   for (const d of s.dogs) if (d.o !== p.id && notice(s, b, d.id) && within(d.x, d.y, 300)) add({ kind: 'dog', x: d.x, y: d.y, ttl: d.t, cost: HIT_WEIGHT.dog, push: d.f });
   for (const t of s.traps) if (t.o !== p.id && t.g && notice(s, b, t.id) && within(t.x, t.y, 200)) add({ kind: 'trap', x: t.x, y: t.y, r: t.r ?? TRAP_REACH, ttl: 999, cost: HIT_WEIGHT.trap, push: 0 });
+  // A second skill's patch on the floor (caltrops, stone spikes, black ice, Dec 16): kept off, like a trap.
+  for (const l of s.lines ?? []) if (l.o !== p.id && within((l.x0 + l.x1) / 2, l.y, 300)) add({ kind: 'trap', x: (l.x0 + l.x1) / 2, y: l.y, r: (l.x1 - l.x0) / 2 + 10, ttl: 999, cost: HIT_WEIGHT.trap * 0.6, push: 0 });
   for (const o of s.players) {
     if (o.id === p.id || o.lives <= 0 || o.hero === null) continue;
     if (o.gd > 0 && within(o.x, o.y, 160) && b.level.defend) add({ kind: 'guard', x: o.x, y: o.y, ttl: o.gd, cost: HIT_WEIGHT.guard, push: Math.sign(p.x - o.x) || 1 });
@@ -502,6 +504,7 @@ function chooseSkill(s, p, b, foe, info, kind, cd) {
     return landed && ((info.doomed && (L.rescue || L.defend)) || (caught && L.defend)) ? 0 : null;
   }
   if (cd > 0) return null;
+  if (isSecond(kind)) return chooseSecond(s, p, b, foe, info, kind - S2);
 
   if (L.defend) {
     if (danger) {
@@ -570,6 +573,60 @@ function chooseSkill(s, p, b, foe, info, kind, cd) {
       return p.g && up < 40 && across < 220 && (onEdge || !L.edge || Math.random() < 0.1) ? face : null;
     case VI:
       return across > 140 && across < 400 && up < 60 ? face : null;
+    default:
+      return null;
+  }
+}
+
+// The second skills (Dec 16), on L in PvP. Same shape as chooseSkill: the way to face, 0 for either, null for not now.
+function chooseSecond(s, p, b, foe, info, h) {
+  const L = b.level;
+  const danger = info.hitIn >= 0 && info.hitIn <= URGENT_STEPS;
+  if (L.defend && danger) {
+    if (h === DEXTAR) return info.threat ? Math.sign(info.threat.x - p.x) || p.f : 0;
+    if (h === SHIFTER) return 0;
+    if ((h === SPRINTER || h === DUSK) && p.g && info.threat?.kind === 'shot') return 0;
+  }
+  if (!foe || shielded(foe, p) || foe.i > 0 || Math.random() >= (foe.n > 0 || foe.jw > 0 || foe.hk > 0 ? Math.min(1, L.skill * 3) : L.skill)) return null;
+  const dx = foe.x - p.x;
+  const across = Math.abs(dx);
+  const up = Math.abs(foe.y - p.y);
+  const face = Math.sign(dx) || p.f;
+  const clear = !lineBlocked(s, p.x, foe.x, muzzleY(p));
+  switch (h) {
+    case SNIPER:
+      return up < 18 && across > 120 && clear ? face : null;
+    case TRAPPER:
+      return up < 30 && across < 500 && clear ? face : null;
+    // A line on the floor ahead, where the enemy is about to walk.
+    case NINJA:
+    case BOURBON:
+    case RIME:
+      return p.g && up < 20 && across > 40 && across < 220 ? face : null;
+    case SPRINTER:
+      return p.g && up < 20 && across < 200 ? face : null;
+    case SANTA:
+    case AQUILLES:
+    case ILLUSIONIST:
+    case ANGLER:
+    case MAE:
+      return up < 30 && across < 300 && clear ? face : null;
+    // Something that goes after you by itself.
+    case POACHER:
+    case HANDLER:
+    case SHADE:
+      return across < 600 ? 0 : null;
+    // Out before the fight, so a shove off the edge pulls her back.
+    case TETHER:
+      return p.g && across < 300 && (L.rescue || L.defend) ? 0 : null;
+    case SEEDEA:
+      return across < 380 && up < 100 ? 0 : null;
+    case VI:
+      return across < 500 ? 0 : null;
+    case CASSIO:
+      return across < 140 && up < 40 ? face : null;
+    case DEXTAR:
+      return across < 120 && up < 30 ? face : null;
     default:
       return null;
   }
