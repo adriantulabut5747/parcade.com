@@ -53,13 +53,15 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 | The Plague Doctor | `cap5` Physician's Hat | `mask5` Bone Beak | `top6` Waxed Gown | `bot5` Tarred Boots | `back6` Censer Bag | Area 14, the Drowned Way's side shelf |
 | The Berserker | `cap6` Horned Helm | `mask6` Mail Veil | `top7` Wolf Pelt | `bot6` Bound Wraps | `back7` Bearded Axe | Area 22, on Every Blade's pillar |
 | The Raider | `cap7` Sun Wrap | `mask7` Grin Veil | `top8` Sand Robe | `bot7` Dune Wraps | `back8` Sun Lance | Area 16, the cave's ash ledge |
-| The Machine | `cap8` Dead Signal Helm | `mask8` Vent Jaw | `top9` Reactor Cuirass | `bot8` Servo Greaves | `back9` Grasp Rig | Beat William on Legend (Area 17 or 19) |
+| The Machine | `cap8` Dead Signal Helm | `mask8` Vent Jaw | `top9` Reactor Cuirass | `bot8` Servo Greaves | `back9` Grasp Rig | Beat Mech William on Legend (Area 19) |
 | The Leviathan | `cap9` Angler Hood | `mask9` Needle Maw | `top10` Barnacle Hide | `bot9` Reef Talons | `back10` Abyss Spine | Area 11, the high deck over the surge channel |
 | The Wraith | `cap10` Hollow Hood | `mask10` Pale Veil | `top11` Night Lames | `bot10` Hush Wraps | `back11` Ragged Pall | Beat Shade on Legend (Area 15) |
 | The Breacher | `cap11` Boarding Helm | `mask11` Breach Mask | `top12` Boarding Smock | `bot11` Hobnail Puttees | `back12` Grapnel | Beat Harry (Rods) on Legend (Area 12) |
 | The Warden | `cap12` Warden's Sallet | `mask12` Warden's Bevor | `top13` Fluted Plate | `bot12` Warden's Greaves | `back13` Stone Flail | Beat Bourbon (Mossback) on Legend (Area 10) |
 | The Mourner | `cap13` Snuffer Cowl | `mask13` Sewn Hush | `top14` Grave Lames | `bot13` Mourning Wraps | `back14` Tattered Shroud | Beat Shade on Legend (Area 15), with the Wraith |
 | The Barrow King | `cap14` Henge Crown | `mask14` Tusk Jaw | `top15` Cairn Mail | `bot14` Barrow Greaves | `back15` Standing Stone | Beat Bourbon (Mossback) on Legend (Area 10), with the Warden |
+| The Deep Diver | `cap15` Drowned Helm | `mask15` Breather | `top16` Diving Dress | `bot15` Lead Boots | `back16` Air Tank | Beat Harry (Rods) on Legend (Area 12), with the Breacher |
+| The Handler | `cap16` K9 Cap | `mask16` Handler's Mask | `top17` Bite Coat | `bot16` Kennel Cargos | `back17` Tug Pack | Beat William on Legend (Area 17) |
 
 - The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
   long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
@@ -107,11 +109,27 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   for the Mourner (renamed from that branch's `WRAITH` and `lames*`, since this build has its own Wraith), `BARROW` and `hengeCrown` on
   for the Barrow King; their tiles from sets.py come out the same as that branch's. The Mourner's cowl smoke, live on a spring there, is
   drawn at rest here (this build has no live hook over the head), and the Hush Wraps are renamed Mourning Wraps (the Wraith has Hush Wraps).
+- The Deep Diver (Dec 16, wg003 said yes to it as a second set for Rods). Ported the same way from that branch: a brass helm with a cracked,
+  green-lit glass, a rubber breather, a canvas diving dress under a brass corselet, lead boots and an air tank with a gutting hook on a
+  spring (wardrobe.js `drownedHelm`, `DIVER`). Its bubbles from the helm are drawn at rest, so `headBox` grows for the full set.
+- The Handler (Dec 16, wg003: "lets do william next, which is a handler vibe, the one robot we did is for mech william"; reworked the same
+  day on "Doenst look like a dog handler, fix that more"; pieces, names, lines and looks mine). William's reward, not William: the man who
+  runs his dogs. A black ball cap, brim low, K9 big on the crown, a paw patch on the front and a headset cup over the ear with a red
+  light; a plain black half mask over the nose and mouth with a round vent (a snarling dog's muzzle came first; wg003: "Love all except on the
+  mask, give me a simplier human one"); a dark olive padded bite coat
+  with a paw patch on the shoulder, a webbing strap with a brass whistle, a tan treat pouch, a brown leather lead coiled on the belt with
+  its loose end swinging, and a jute bite sleeve scored with teeth on the near forearm; black cargos with a thigh pouch, hard knee caps
+  and laced boots; an olive pack with a K9 patch, a leather long line coiled on top, a choke chain over its side and a jute bite tug
+  swinging off its foot (wardrobe.js `handlerLive`). The one nod to William is his remote, clipped to the strap, its light on. His
+  scarf and eyepiece stay. All five brightens both red lights. The cap's brim and the mask's front reach past the plain head box, so
+  `headBox` grows for both. The K9 on the cap and pack is the first lettering on clothes: the hero's sprites are painted facing right and
+  turned, so sniper.js tells the wardrobe which way he faces while painting (wardrobe.js `facingLeft`) and keys the lettered sprites by
+  it (`lettered`), and the letters read the right way round both ways. The Machine moved to Mech William (Area 19) the same day.
 - Boss sets (Dec 15, wg003: "this rewards will unlock only if u defeat a boss with the higest difficulty, the mafia for hoss, cowboy for
   ken, croc trap thingy for emman, none for mossback and rods yet and were workin on shade, william is that robot gear! Kalpe is the
   ronin", then "let rods finish then mossback": the Breacher is Rods', the Warden Mossback's). campaign.js `BOSS_SETS`: a win over that boss on Legend (`TOP_TIER`, the top difficulty) gives all five at once and shows the set
-  card; a fight where the boss flees still counts, since the stop is done. William's set comes from either of his fights, Kalpe's from
-  either the duel or the fight with Mae. A save that already holds a Legend medal at that stop gets the set on load. Their chests are gone
+  card; a fight where the boss flees still counts, since the stop is done. William's fight gives the Handler and Mech William's the
+  Machine (Dec 16, wg003); Kalpe's set comes from either the duel or the fight with Mae. A save that already holds a Legend medal at that stop gets the set on load. Their chests are gone
   (Area 1's two, Area 18's dock) or shut (Area 9's trunk, Area 20's lacquer chest, kept as `soon` so the other chests' indices hold). In the
   closet a locked boss piece shows a Legend medal and "Beat Ken on Legend to earn The Outlaw." The other four sets (Plague Doctor, Berserker,
   Raider, Leviathan) stay in their chests on any difficulty (mine; wg003 named bosses only for these eight). Pieces found in a chest before
@@ -133,7 +151,8 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg, the Plague Doctor
   https://claude.ai/artifact/X42Jxw6zr2FFTvPeWukx1C, the Berserker https://claude.ai/artifact/SWZgGSdjkajjnAhMXZ9H6S, the Raider
   https://claude.ai/artifact/RwwdP8dt9WMW8WHfWM3edB, the Machine https://claude.ai/artifact/4tGWZzDLfSLN9JmzJoGdmb, the Leviathan
-  https://claude.ai/artifact/LuNechgDsP3W1emdBwRc9Y, the Wraith https://claude.ai/artifact/X5hSVzCZXs2UTW9PLkZFzu, the Breacher https://claude.ai/artifact/31mzHnBxvDU7xonU8nYJYx, the Warden https://claude.ai/artifact/BnDvos96oC2248iRCeid3g.
+  https://claude.ai/artifact/LuNechgDsP3W1emdBwRc9Y, the Wraith https://claude.ai/artifact/X5hSVzCZXs2UTW9PLkZFzu, the Breacher https://claude.ai/artifact/31mzHnBxvDU7xonU8nYJYx, the Warden https://claude.ai/artifact/BnDvos96oC2248iRCeid3g, the Handler
+  https://claude.ai/artifact/Q611EiCiHjkahLtYNc22LW.
 
 ## The screen
 

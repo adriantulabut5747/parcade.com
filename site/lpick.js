@@ -8,6 +8,7 @@ import { DEVICE_NAMES, deviceName, keyName, keysOf, navOf, padPause, padsIn, res
 import { padOn } from './pad.js';
 import { botHero } from './localroom.js';
 import { setupLine } from './pvphub.js';
+import { secondOf } from './sim.js';
 
 const COLS = 7;
 const COUNTDOWN = 3000;
@@ -22,7 +23,7 @@ export function seatMarkup({ HEROES, GEAR, gearIcon }, { n, dev, state, ready, h
       <div class="lp-words">${H.title ? `<small class="lp-sub">${H.title}</small>` : ''}<h2 class="lp-name${/[KV]/.test(H.name) ? ' ink-kv' : ''}">${H.name}</h2></div>
       <div class="lp-kit">
         <div class="lp-slot"><span class="lp-key">K</span><span class="lp-ico">${gearIcon(hero)}</span><span class="lp-slot-words"><small>Skill 1 · their own</small><b>${GEAR[hero]?.[2] ?? H.skill}</b></span></div>
-        <div class="lp-slot${picking ? ' picking' : ''}${lGear ? '' : ' empty'}"><span class="lp-key">L</span><span class="lp-ico">${lGear ? gearIcon(gear) : ''}</span><span class="lp-slot-words"><small>Skill 2 · any other hero’s gear</small><b>${lGear ? lGear[2] : 'Pick a hero first'}</b></span>${picking ? '<span class="lp-arrows" aria-hidden="true"><i>◀</i><i>▶</i></span>' : ''}</div>
+        <div class="lp-slot${picking ? ' picking' : ''}${lGear ? '' : ' empty'}"><span class="lp-key">L</span><span class="lp-ico">${lGear ? gearIcon(gear) : ''}</span><span class="lp-slot-words"><small>Skill 2 · their own</small><b>${lGear ? lGear[2] : 'Pick a hero first'}</b></span>${picking ? '<span class="lp-arrows" aria-hidden="true"><i>◀</i><i>▶</i></span>' : ''}</div>
       </div>
       ${does ? `<p class="lp-does">${does}</p>` : ''}`;
 }
@@ -91,7 +92,8 @@ export function createLocalPick(d) {
   });
 
   // Gear for L: every other hero's, in the roster's order.
-  const gearsFor = (hero) => d.ROSTER.filter((h) => h !== hero);
+  // Dec 16 (Adrian): L is the hero's own second skill, so there's only the one to look at.
+  const gearsFor = (hero) => [secondOf(hero)];
 
   // ---------- Seats ----------
   const people = () => seats.filter((s) => s && !s.bot);
@@ -154,12 +156,12 @@ export function createLocalPick(d) {
       return;
     }
     if (s.bot) {
-      el.innerHTML = unknownMarkup({ n: i + 1, dev: `Bot · ${d.LEVELS[d.cfg.level]?.label ?? ''}`, state: 'Ready', name: 'CPU', line: 'A random hero and gear each match' });
+      el.innerHTML = unknownMarkup({ n: i + 1, dev: `Bot · ${d.LEVELS[d.cfg.level]?.label ?? ''}`, state: 'Ready', name: 'CPU', line: 'A random hero each match' });
       return;
     }
     const hero = s.phase === 'hero' ? d.ROSTER[s.cur] : s.hero;
     const gear = s.phase === 'hero' ? null : gearsFor(s.hero)[s.g];
-    const state = { hero: 'Choosing a hero', gear: 'Choosing gear for L', ready: 'Ready' }[s.phase];
+    const state = { hero: 'Choosing a hero', gear: 'Skill 2', ready: 'Ready' }[s.phase];
     const picking = s.phase === 'gear';
     el.innerHTML = seatMarkup(d, { n: i + 1, dev: deviceName(s.dev), state, ready: s.phase === 'ready', hero, gear, picking, does: big && picking ? d.GEAR[gear][5] : '' });
     seatArt(el, hero, TINT[i], d);

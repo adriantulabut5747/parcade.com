@@ -7,7 +7,7 @@ import { LEVELS, botKeys as brainKeys, newBrain } from './bot.js';
 import { KEG, kegAt, BAG_AT, BOSS_INFO, ABSORB_STEPS, ROAD_HOOK_CD, ROAD_VANISH_CD, LOCK_REACH, DIFFICULTIES, DROP_SHAKE, LIST_STEPS, FLY_STEPS, GROVE, HOLLOW, ROAD_COOL, ROSTER, STOPS, canPlay, cleanName, isDev, createFight, createRoad, finishStop, flyerAt, forge, forgeCost, foughtAs, loadSave, nextLine, passed, openingLines, ownedGear, storeSave, lockedKeys, stripped, unlockedHeroes } from './campaign.js';
 import * as Fx from './fx.js';
 import * as Casts from './casts.js';
-import { CLONE_STEPS, DAZZLE_STEPS, RIME, SANTA, TETHER, VI } from './sim.js';
+import { CLONE_STEPS, DAZZLE_STEPS, RIME, SANTA, TETHER, VI, secondOf, isSecond } from './sim.js';
 import * as Mech from './mech.js';
 import * as HookArt from './hookart.js';
 import * as Town from './town.js';
@@ -184,6 +184,8 @@ import { GEAR, chainIcon, gearIcon, installGear, lockIcon } from './gear.js';
 import { tuneSteps, BIKE_STEPS, BLIND_STEPS, GHOST_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
 import { BRUTE_K, BUBBLE_STEPS, FREEZE_STEPS, ITEMS, muzzleY } from './sim.js';
 import { levelsOpen, openLevels } from './levels.js';
+// Every hero's own second skill in a fight (Dec 16).
+import * as Second from './second.js';
 // Last, so it can't change the order the art and film modules load in (it reaches scene.js and mech.js).
 import { VESPER_CARD, fillBossCard } from './bosscard.js';
 
@@ -396,7 +398,7 @@ const lastCast = new Map();
 const CAST_FX = { equip: SNIPER, throw: TRAPPER, decoy: NINJA, speed: SPRINTER, shrink: SHIFTER, wave: DUSK, guard: AQUILLES, clones: ILLUSIONIST, cast: ANGLER, dogcall: HANDLER, wallup: BOURBON, storm: RIME, zip: TETHER, vanish: SHADE, fallup: SEEDEA, mount: CASSIO, bikethrow: CASSIO, knife: DEXTAR, lob: -1 };
 const LOBS = [SANTA, POACHER, MAE, VI, MAFIA];
 function noteCast(f, now) {
-  let g = CAST_FX[f.k];
+  let g = CAST_FX[f.k] ?? (Second.FX.has(f.k) ? Second.castOf(f) : undefined);
   if (g === undefined || f.town) return;
   if (g === -1) {
     const cs = snaps[snaps.length - 1]?.p.find((p) => p.id === f.id)?.cs;
@@ -948,7 +950,7 @@ function runSteps() {
   if (stepClock >= STEP_MS) stepClock = 0;
 }
 
-// h2: the gear for L. Left empty, the room picks one at random.
+// h2: the gear for L. Since Dec 16 the room always gives L the hero's own second skill, so it's only sent for old rooms.
 function sendHero(h, h2 = browsingGear) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   unlockAudio();
@@ -1219,6 +1221,8 @@ function heroFrame(p, x, y, now, snap) {
   // His tell (Dec 5): the wind-up 0-1 is his own pose now (boss.js `juwind`), the throw follows when it ends.
   o.wind = o.brute && snap.camp?.bt?.mv === 'wind' ? Math.min(1, snap.camp.bt.mt / 8) : 0;
   if (o.boss && snap.ty?.some((m) => m.o === p.id)) o.noGun = true;
+  // A second skill's pose (slid, tripped, bound) or Mae's empty hand (second.js).
+  Second.look(o, p, snap, now);
   if (run?.entrance?.hero(ctx, o, p.id, cineNow(now))) return;
   // Area 18's crane (Dec 8): you at its pendant, or hanging from its hook (driveroad.js).
   if (run?.road?.drive && p.id === myId && craneHeld(snap.camp)) return DriveRoad.drawYou(ctx, o, x, y, now, snap.camp.kr);
@@ -1349,8 +1353,9 @@ function heroFrame(p, x, y, now, snap) {
     stampHero(ctx, o);
     o.label = tag;
     lateTags.push({ ...o });
-  } else stampHero(ctx, o);
+  } else if (!Second.drawHero(ctx, o, p, x, y, now, stampHero)) stampHero(ctx, o);
   if (lean) ctx.restore();
+  Second.drawOver(ctx, o, p, x, y, now, snap);
   // Mech William's scanner (Dec 9): you, cloaked, kept as a mask for your red outline over the bay's light (mech.js drawScanGlow).
   if (isMe && p.iv > 0 && snap.camp?.mc?.sc >= 0) Mech.scanGrab(o, (g) => stampHero(g, { ...o, alpha: 1, label: '' }));
   // Adrenaline (Dec 14): its beat round you while it lasts.
@@ -1502,6 +1507,7 @@ function drawMatch(now) {
       if (q.f.k === 'mechsay') run.bark = { text: q.f.text, at: now };
       else if (Crown.FX.has(q.f.k)) Crown.trigger(q.f, now);
       else if (Counting.FX.has(q.f.k)) Counting.trigger(q.f, now);
+      else if (Second.FX.has(q.f.k)) Second.trigger(q.f, now);
       else if (!(mechOn() && Mech.mechTrigger(q.f, now, BOSS_ID))) Fx.trigger(q.f);
       // A fall in William's fight goes into the grinder bed: the take (workbench.js; his fight only, Adrian, Dec 5).
       if (q.f.k === 'ko' && currentMap === Bench.WORK_MAP && !run?.road && q.f.y >= SIM_H - 2) {
@@ -1586,6 +1592,8 @@ function drawMatch(now) {
   // Mae's lantern fire burns on the boards under everyone's feet.
   for (const f of b.fe ?? []) Fx.drawFire(ctx, f, now, mix);
   for (const k of b.camp?.kb ?? []) drawDowned(k);
+  // The second skills on the floor (caltrops, spikes, black ice) and Tether's line.
+  Second.drawBack(ctx, a, b, mix, now);
   // Seedea's fight (Dec 13): Spring Tide's sea, the Undertow, the Breaker, the Blowholes' jets, all behind the fighters so you see who goes
   // with the water (tidesteps.js). Only sent while something is out.
   if (b.tx) Tide.drawTide(ctx, b.tx, mix, now);
@@ -1604,6 +1612,8 @@ function drawMatch(now) {
     const [x, y] = ownPosition(Math.min(1, stepClock / STEP_MS));
     heroFrame(me, x, y, now, b);
   }
+  // What the second skills throw: spool, spear, card, fish, Mae's parasol.
+  Second.drawFront(ctx, a, b, mix, now);
   // Area 14: the gates' front piers stand in front of whoever is passing through.
   if (run?.road?.drown && run.road.gates) Art.drawGateFronts(ctx, run.road, seen.l, seen.l + seen.w);
   for (const o of lateTags.splice(0)) stampLabel(ctx, o);
@@ -3626,6 +3636,8 @@ function drawWorld(now) {
   if (run?.talk && screen === 'play') drawTalk(now);
   if (run?.lastAt && run.stop.last && screen === 'play') drawLastWords(now);
   if (run?.bark && screen === 'play') drawBark(now);
+  // Shade's darkness (her second skill): every screen but hers goes black but for eyes.
+  if (me && me.lives > 0 && screen === 'play' && snaps.length) Second.drawDark(ctx, snaps[snaps.length - 1], myId, Fx.positionOf(myId), Math.min(1, stepClock / STEP_MS), now);
   // Blindness comes last, so nothing shows through it. Only the blinded player's screen is dark.
   if (me && me.bl > 0 && me.lives > 0 && screen === 'play') {
     const at = Fx.positionOf(myId);
@@ -4044,20 +4056,26 @@ function drawPortraits(now) {
   }
   if (screen === 'pick' && detailArt.canvas.offsetParent) {
     fitCanvas(detailArt.canvas);
-    portrait(detailArt, browsing, color, now, gunFor(browsing));
+    // On L's slot the picture plays that hero's second skill (Second.preview), from the top each time the slot is reached.
+    const onL = onGear();
+    if (!onL || lookHero !== browsing) lookAt = onL ? now : null;
+    lookHero = onL ? browsing : null;
+    if (!onL || !Second.preview(detailArt, browsing, lookAt, now)) portrait(detailArt, browsing, color, now, gunFor(browsing));
   }
 }
+let lookAt = null;
+let lookHero = null;
 
 // Browsing shows a hero's details; locking in is a separate press, so you can read them all first.
 // Dec 13 (Adrian: "use the one we have on the same screen pvp area"): same screen's steps on this screen's own buttons. J on a hero goes
 // to L's slot, left and right change its gear, J locks both in, K steps back (`pickNav`, `pressFocused`, `menuBack`).
-const gearsFor = (h) => ROSTER.filter((g) => g !== h);
+// Dec 16 (Adrian): L is the hero's own second skill now, so there's only the one.
+const gearsFor = (h) => [secondOf(h)];
 const onGear = () => document.activeElement === $('op-l');
 const heroTile = () => $('roster').querySelector('.browsing');
 function browse(h, byHand = true) {
   browsing = h;
-  // Your hero's own gear is on K, so it can't be on L as well: walking past that hero lends L another, and gives yours back after.
-  browsingGear = wantGear === null || wantGear === h ? gearsFor(h)[0] : wantGear;
+  browsingGear = secondOf(h);
   if (byHand) {
     browsed = true;
     unlockAudio();
@@ -4075,6 +4093,7 @@ function browse(h, byHand = true) {
 
 // L's gear, one along.
 function cycleGear(d) {
+  if (gearsFor(browsing).length < 2) return;
   const all = gearsFor(browsing);
   wantGear = browsingGear = all[(all.indexOf(browsingGear) + d + all.length) % all.length];
   browsed = true;
@@ -4120,7 +4139,7 @@ function drawOther(el, p, last, invite) {
   }
   el.style.setProperty('--c', COLORS[p.id]);
   const n = p.id + 1;
-  if (bot) el.innerHTML = unknownMarkup({ n, dev: `Bot · ${LEVELS[practice.level].label}`, state: 'Ready', name: 'CPU', line: 'A random hero and gear each round' });
+  if (bot) el.innerHTML = unknownMarkup({ n, dev: `Bot · ${LEVELS[practice.level].label}`, state: 'Ready', name: 'CPU', line: 'A random hero each round' });
   else if (!known) el.innerHTML = unknownMarkup({ n, dev: 'Player', state: 'Choosing', name: 'Choosing', line: 'You see their hero once they lock in' });
   else {
     el.innerHTML = seatMarkup({ HEROES, GEAR, gearIcon }, { n, dev: 'Player', state: last.pk ? 'Ready' : 'In the fight', ready: p.ready, hero: p.hero, gear: p.h2 });
@@ -4157,7 +4176,7 @@ function updatePick(last) {
   card.style.setProperty('--c', color);
   card.dataset.state = locked ? 'ready' : onGear() ? 'gear' : 'hero';
   $('op-pn').textContent = `P${(myId ?? 0) + 1}`;
-  $('op-state').textContent = locked ? 'Ready' : onGear() ? 'Choosing gear for L' : 'Choosing a hero';
+  $('op-state').textContent = locked ? 'Ready' : onGear() ? 'Skill 2' : 'Choosing a hero';
   $('op-stamp').hidden = !locked;
   const about = GEAR[onGear() ? browsingGear : browsing];
   $('op-does').replaceChildren(Object.assign(document.createElement('b'), { textContent: about[2] }), ` ${about[5]}`);

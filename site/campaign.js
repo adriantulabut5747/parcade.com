@@ -3522,7 +3522,7 @@ const CHESTS = {
   16: [{ x: -175, y: 120, cloth: ['cap7', 'mask7', 'top8', 'bot7', 'back8'], name: 'The Raider' }],
   22: [{ x: 7810, y: 270, cloth: ['cap6', 'mask6', 'top7', 'bot6', 'back7'], name: 'The Berserker' }],
   // Dec 15, later still (for wg003's robot and monster sets; spots mine): The Leviathan on the Sunken Steps' high deck over the surge
-  // channel, up the wall climb. The Machine's chest on the store bay's dock in The Search went that evening: it's William's (BOSS_SETS).
+  // channel, up the wall climb. The Machine's chest on the store bay's dock in The Search went that evening: it's Mech William's (BOSS_SETS).
   11: [{ x: 9580, y: 220, cloth: ['cap9', 'mask9', 'top10', 'bot9', 'back10'], name: 'The Leviathan' }],
   // Area 16 (Adrian, Nov 15): on top of the tallest inn, up its balconies (`INN_CLIMB`). Kalpe's Iron Shadow armour.
   // Dec 7 (the Lantern Basin, unhooked later that day): the armour under the cherry at Inn Hill's dark end; 40 on the net loft's balcony,
@@ -3670,8 +3670,9 @@ export function loadSave() {
       // The vault was opened before its new pieces were in (Dec 14): they're yours.
       if (save.opened.includes('winery-vault')) save.closet = [...new Set([...save.closet, ...VAULT_CLOTHES])];
       // A boss already beaten on Legend before its set came from it (Dec 15): the set is yours. Bosses who get away keep no medal, so only
-      // the fights with one (and The Boss's road medal) can be read back.
-      const legend = STOPS.slice(0, save.done).flatMap((st, k) => (st.kind === 'fight' && (save.medals[st.hero] === TOP_TIER || save.roadMedals[k] === TOP_TIER) ? [st.area] : []));
+      // the fights with one (and The Boss's road medal) can be read back. A medal is kept by hero, so a boss who got away doesn't borrow
+      // the medal of his later fight (Dec 16: Mech William's Legend win isn't a Legend win over William, the Handler's lock).
+      const legend = STOPS.slice(0, save.done).flatMap((st, k) => (st.kind === 'fight' && ((!st.flees && save.medals[st.hero] === TOP_TIER) || save.roadMedals[k] === TOP_TIER) ? [st.area] : []));
       Object.assign(save, earnSets(save, legend));
       // Area 2's choice (Adrian, Nov 16): whether you let the Messenger go. null until you've made it. What it leads to is still to talk about.
       save.spared = typeof spared === 'boolean' ? spared : null;
@@ -3757,9 +3758,11 @@ export function storeSave(save) {
 // "let rods finish then mossback": a set for Rods, then one for Mossback; Dec 16, "they look like the boss enemythemslef, it shlhld be
 // differet!!": those two are Parker's own gear, the Breacher and the Warden, with one thing taken from the boss).
 // Then "Push bot those clothes alright? Cuz u made 2 clothes for shade and mossback": Shade and Bourbon each give a second set too, the
-// Mourner and the Barrow King, both from one Legend win.
+// Mourner and the Barrow King, both from one Legend win. Then a yes to the Deep Diver as Harry's second set, next to the Breacher. Then
+// "lets do william next, which is a handler vibe, the one robot we did is for mech william": the Machine is Mech William's, and William
+// gives the Handler, Parker's own gear with William's remote on the strap.
 // Finish the boss's area on the top difficulty (Legend, `extreme`) and the whole set is yours; a boss who gets away counts, since the
-// area is still won. William's two fights both count, and Kalpe's two. `boss` is the name the game shows (Rods is Harry, Mossback is
+// area is still won. William's fight gives the Handler and Mech William's the Machine; Kalpe's two fights both count. `boss` is the name the game shows (Rods is Harry, Mossback is
 // Bourbon), since the closet lock and the set card print it. Which areas, and that the
 // other four sets stay in their chests, are mine. Pieces found in a chest before this keep.
 export const TOP_TIER = 'extreme';
@@ -3770,9 +3773,11 @@ export const BOSS_SETS = [
   { name: 'The Warden', boss: 'Bourbon', areas: [10], cloth: ['cap12', 'mask12', 'top13', 'bot12', 'back13'] },
   { name: 'The Barrow King', boss: 'Bourbon', areas: [10], cloth: ['cap14', 'mask14', 'top15', 'bot14', 'back15'] },
   { name: 'The Breacher', boss: 'Harry', areas: [12], cloth: ['cap11', 'mask11', 'top12', 'bot11', 'back12'] },
+  { name: 'The Deep Diver', boss: 'Harry', areas: [12], cloth: ['cap15', 'mask15', 'top16', 'bot15', 'back16'] },
   { name: 'The Wraith', boss: 'Shade', areas: [15], cloth: ['cap10', 'mask10', 'top11', 'bot10', 'back11'] },
   { name: 'The Mourner', boss: 'Shade', areas: [15], cloth: ['cap13', 'mask13', 'top14', 'bot13', 'back14'] },
-  { name: 'The Machine', boss: 'William', areas: [17, 19], cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'] },
+  { name: 'The Handler', boss: 'William', areas: [17], cloth: ['cap16', 'mask16', 'top17', 'bot16', 'back17'] },
+  { name: 'The Machine', boss: 'Mech William', areas: [19], cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'] },
   { name: 'The Ronin', boss: 'Kalpe', areas: [23, 24], cloth: ['cap2', 'mask2', 'top3', 'bot2', 'back3'] },
 ];
 // The boss set a piece belongs to, if any (the wardrobe's lock says who to beat).

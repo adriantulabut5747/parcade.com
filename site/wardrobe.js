@@ -17,6 +17,8 @@
 // and two of Parker's own for beating Rods and Mossback (Dec 16, for wg003: "it should be different!!", not copies of the bosses):
 //   The Breacher: cap 11 Boarding Helm, mask 11 Breach Mask, top 12 Boarding Smock, bot 11 Hobnail Puttees, back 12 Grapnel
 //   The Warden:   cap 12 Warden's Sallet, mask 12 Warden's Bevor, top 13 Fluted Plate, bot 12 Warden's Greaves, back 13 Stone Flail
+// and one of Parker's own for beating William (Dec 16, for wg003: "william ... a handler vibe"; the Machine is Mech William's):
+//   The Handler:  cap 16 K9 Cap, mask 16 Handler's Mask, top 17 Bite Coat, bot 16 Kennel Cargos, back 17 Tug Pack
 // Long parts (coat hems, the duster, tassels, strips) hang on springs in a fight and a film that says where he is (sniper.js TAIL_AT);
 // portraits draw them at rest. Nothing here touches the module's imports at load: sniper.js imports this file and this file imports
 // sniper.js, so they're only read when something is drawn.
@@ -28,13 +30,13 @@ export const setWardrobe = (w) => {
   for (const k of Object.keys(W)) W[k] = w?.[k] ?? 0;
 };
 // The pieces drawn here, by slot (anything else is sniper.js's own: cap 0, mask 0, top 0-1, bot 0, back 0-1).
-const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] };
+const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] };
 const SET_OF = {
-  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow' },
-  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow' },
-  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow' },
-  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow' },
-  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow' },
+  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow', 15: 'diver', 16: 'handler' },
+  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow', 15: 'diver', 16: 'handler' },
+  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow', 16: 'diver', 17: 'handler' },
+  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow', 15: 'diver', 16: 'handler' },
+  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow', 16: 'diver', 17: 'handler' },
 };
 const on = (slot) => SET_OF[slot][W[slot]] ?? null;
 // Dotted: with two-digit pieces, cap 1 and top 10 would read the same as cap 10 and top 1.
@@ -94,6 +96,11 @@ export const headBox = (B) => {
   if (on('cap') === 'mourner') b = grow(b, fullSet() === 'mourner' ? [-32, -34, 32, 56] : [-27, -26, 27, 48]);
   if (on('cap') === 'barrow') b = grow(b, [-24, -26, 48, 48]);
   if (on('mask') === 'barrow') b = grow(b, [-18, -17, 40, 39]);
+  // The full Deep Diver's bubbles rise to 26.8 above the Drowned Helm; the helm with the Ronin's or Stalker's mask, as above.
+  if (on('cap') === 'diver') b = grow(b, fullSet() === 'diver' ? [-24, -30, 48, 52] : [-24, -26, 48, 48]);
+  // The K9 Cap's brim reaches 24 in front, the Handler's Mask 17; the cap with the Ronin's or Stalker's mask, as above.
+  if (on('cap') === 'handler') b = grow(b, [-23, -26, 50, 48]);
+  if (on('mask') === 'handler') b = grow(b, [-19, -18, 41, 38]);
   return b;
 };
 const baseBox = (B) => {
@@ -348,14 +355,16 @@ function maskOf(g, m, rx, ry, s) {
   else if (m === 'warden') wardenBevor(g, rx, ry, s);
   else if (m === 'mourner') moSewnHush(g, rx, ry, s);
   else if (m === 'barrow') tuskJaw(g, rx, ry, s);
+  else if (m === 'diver') breather(g, rx, ry, s);
+  else if (m === 'handler') handlerMask(g, rx, ry, s);
 }
 // The hat's shadow over the brow and eyes (drawn under the eyepiece ring, so only the gold catches light).
 export function hatShade(g, rx, ry) {
   const c = on('cap');
   // The Hollow Hood's dark is its own (hollowHood).
   if (!c || c === 'wraith') return;
-  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, breach: 0.62, warden: 0.6, mourner: 0.9, barrow: 0.7 }[c];
-  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, breach: 0.4, warden: 0.36, mourner: 0.66, barrow: 0.5 }[c];
+  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, breach: 0.62, warden: 0.6, mourner: 0.9, barrow: 0.7, diver: 0.36, handler: 0.6 }[c];
+  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, breach: 0.4, warden: 0.36, mourner: 0.66, barrow: 0.5, diver: 0.5, handler: 0.34 }[c];
   g.save();
   g.beginPath();
   headPath(g, rx, ry);
@@ -390,6 +399,8 @@ export function wearCap(g, rx, ry, s) {
   else if (c === 'warden') wardenSallet(g, rx, ry, s);
   else if (c === 'mourner') moSnufferCowl(g, rx, ry, s);
   else if (c === 'barrow') hengeCrown(g, rx, ry, s);
+  else if (c === 'diver') drownedHelm(g, rx, ry, s);
+  else if (c === 'handler') k9Cap(g, rx, ry, s);
   return !!c;
 }
 // The bandanna's tail behind the head, as each mask ties it: fill, edge, width at the knot, links, what's drawn at its end, and its length
@@ -414,7 +425,9 @@ export function tailStyle() {
   if (m === 'breach') return { fill: '#1e2125', edge: 'rgba(160,170,182,.45)', w: 1.2, n: 3, end: 'point', len: 0.45 };
   // The bevor's leather strap, buckled behind the neck.
   if (m === 'warden') return { fill: '#2a2018', edge: 'rgba(216,169,94,.45)', w: 1.2, n: 3, end: 'point', len: 0.45 };
-  if (m === 'mourner' || m === 'barrow') return { none: true };
+  if (m === 'mourner' || m === 'barrow' || m === 'diver') return { none: true };
+  // The muzzle's leather strap, buckled behind the head.
+  if (m === 'handler') return { fill: '#281b11', edge: 'rgba(232,200,120,.4)', w: 1.2, n: 3, end: 'point', len: 0.45 };
   return null;
 }
 // The torso, in the hip frame (sniper.js drawTorso). Under: before the torso's fill (behind it). Fill: its cloth. In: inside its clip.
@@ -435,8 +448,10 @@ export function torsoUnder(g, P, t, live) {
   else if (c === 'warden') faulds(g, P);
   else if (c === 'mourner') moLamesUnder(g, P);
   else if (c === 'barrow') cairnUnder(g, P);
+  else if (c === 'diver') dressUnder(g, P);
+  else if (c === 'handler') biteCoatUnder(g, P);
 }
-export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate, breach: BRC.smock, warden: WDN.coat, mourner: MOURN.cloth, barrow: BARROW.hide })[on('top')] ?? null;
+export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate, breach: BRC.smock, warden: WDN.coat, mourner: MOURN.cloth, barrow: BARROW.hide, diver: DIVER.canvas, handler: HND.coat })[on('top')] ?? null;
 export function torsoIn(g, P, t) {
   const c = on('top');
   if (c === 'don') doubleIn(g, P);
@@ -453,6 +468,8 @@ export function torsoIn(g, P, t) {
   else if (c === 'warden') coatIn(g, P);
   else if (c === 'mourner') moLamesIn(g, P);
   else if (c === 'barrow') cairnIn(g, P);
+  else if (c === 'diver') dressIn(g, P);
+  else if (c === 'handler') biteCoatIn(g, P);
 }
 export function torsoFront(g, P, t, holster) {
   const c = on('top');
@@ -470,6 +487,8 @@ export function torsoFront(g, P, t, holster) {
   else if (c === 'warden') flutedFront(g, P);
   else if (c === 'mourner') moLamesFront(g, P);
   else if (c === 'barrow') cairnFront(g, P);
+  else if (c === 'diver') dressFront(g, P);
+  else if (c === 'handler') biteCoatFront(g, P);
 }
 // After the scarf: what sits over it (the Don's coat collar, the duster's cape, the mantle's strips).
 export function torsoTop(g, P, t) {
@@ -481,6 +500,7 @@ export function torsoTop(g, P, t) {
   else if (c === 'wraith') lamesClasp(g, P);
   else if (c === 'mourner') moLamesTop(g, P);
   else if (c === 'barrow') cairnTop(g, P, t);
+  else if (c === 'diver') dressTop(g, P);
   if (on('back') === 'don') overcoatCollar(g, P);
 }
 // A sleeve over the whole arm, its cuff, and what's on it. True when ours.
@@ -500,6 +520,8 @@ export function sleeve(g, S, Ar, near) {
   else if (c === 'warden') plateSleeve(g, S, Ar, near);
   else if (c === 'mourner') moLamesSleeve(g, S, Ar, near);
   else if (c === 'barrow') cairnSleeve(g, S, Ar, near);
+  else if (c === 'diver') dressSleeve(g, S, Ar, near);
+  else if (c === 'handler') biteSleeve(g, S, Ar, near);
   return !!c;
 }
 // After the hand: rings, gloves.
@@ -514,6 +536,8 @@ export function handOver(g, Ar, near) {
   if (on('top') === 'breach') breachGlove(g, Ar, near);
   if (on('top') === 'warden') wardenGauntlet(g, Ar, near);
   if (on('top') === 'mourner') moWraithGlove(g, Ar, near);
+  if (on('top') === 'diver') diverMitt(g, Ar, near);
+  if (on('top') === 'handler') handlerGlove(g, Ar, near);
 }
 // A leg: trousers and boot. True when ours.
 export function leg(g, hip, L, ang, near, P, t) {
@@ -532,6 +556,8 @@ export function leg(g, hip, L, ang, near, P, t) {
   else if (c === 'warden') plateLeg(g, hip, L, ang, near);
   else if (c === 'mourner') moHushLeg(g, hip, L, ang, near);
   else if (c === 'barrow') greaveLegB(g, hip, L, ang, near);
+  else if (c === 'diver') leadLeg(g, hip, L, ang, near);
+  else if (c === 'handler') kennelLeg(g, hip, L, ang, near);
   return !!c;
 }
 // What's over both legs at the hips (the hakama's front pleats).
@@ -555,6 +581,8 @@ export function back(g, P, r, t, live) {
   else if (c === 'warden') flailBack(g, P, r);
   else if (c === 'mourner') moShroudBack(g, P, r);
   else if (c === 'barrow') standingStone(g, P, r);
+  else if (c === 'diver') tankBack(g, P, r);
+  else if (c === 'handler') tugPack(g, P, r);
   return !!c;
 }
 // Behind everything, at rest, when nothing swings them (portraits, films without o.tail): the long parts.
@@ -579,6 +607,8 @@ export function behind(g, P, r, t, live) {
   if (on('back') === 'warden') flailHead(g, P, r);
   if (on('back') === 'mourner') moShroudLive(g, P, r, null);
   if (on('back') === 'barrow') stoneLive(g, P, r, null);
+  if (on('back') === 'diver') gutLive(g, P, r, null);
+  if (on('back') === 'handler' || on('top') === 'handler') handlerLive(g, P, r);
 }
 // Live, behind the stamped body: called from sniper.js `under` with TAIL_AT set. head: [x, y, tilt] where the head goes.
 export function under(g, P, r, at, head) {
@@ -604,6 +634,8 @@ export function under(g, P, r, at, head) {
     if (on('back') === 'warden') flailHead(g, P, r);
     if (on('back') === 'mourner') moShroudLive(g, P, r, at);
     if (on('back') === 'barrow') stoneLive(g, P, r, at);
+    if (on('back') === 'diver') gutLive(g, P, r, at);
+    if (on('back') === 'handler' || on('top') === 'handler') handlerLive(g, P, r);
   } finally {
     A = null;
   }
@@ -7212,4 +7244,984 @@ function stoneLive(g, P, r) {
       inked(h, cols[k], () => poly(h, ribbonPts(L, 1.8 * u, 0.5 * u)), 0.6 * u);
     }
   }, 60, 6);
+}
+
+// ==================================================================================================================================
+// THE DEEP DIVER. Harry's set (wg003 calls him Rods; Dec 16: "brass diving helmet with a cracked, green-glowing porthole, lead boots, an air
+// hose to a back tank and a gutting hook"): what walks up out of the lake after the line went slack. A brass helmet gone green, its front
+// glass cracked and something lit behind the crack; a rubber breather over the mouth; a canvas diving dress under a brass corselet with a
+// lead weight on the chest and a depth gauge on the wrist; lead boots with brass toes; a riveted tank on the back with a hose up to the
+// helm and a gutting hook swinging off the strap. References: the standard diving dress (the copper-and-brass helmet bolted to its
+// corselet, the faceplate and side lights with their guard bars, weighted boots, the air hose at the back of the helmet), rebreather
+// mouthpieces, a fish-gutting gaff. Original: no named film's or game's diver. Unlocked by beating Harry on Legend (campaign.js).
+// ==================================================================================================================================
+const DIVER = { brass: '#9a7634', brassL: '#d8b86e', brassD: '#4f3a18', verd: 'rgba(95,150,122,', copper: '#8a5a34', canvas: '#575141', canvasD: '#3b372d', canvasL: 'rgba(226,214,172,.28)', rubber: '#1d1e21', rubberL: 'rgba(200,206,216,.3)', lead: '#555a62', leadD: '#363a40', leadL: 'rgba(226,232,242,.45)', strap: '#4a3322', strapD: '#2e2016', glow: '#8dff9a', glowC: '#eaffd8', halo: 'rgba(120,255,150,', steel: '#8d939c', steelD: '#4d525a', wood: '#5a3e26' };
+// A brass bolt head.
+const bolt6 = (g, x, y, r) => {
+  inked(g, DIVER.brass, () => g.arc(x, y, r, 0, TAU), Math.max(0.3, r * 0.45));
+  fillP(g, 'rgba(255,240,200,.7)', () => g.arc(x - r * 0.3, y - r * 0.3, r * 0.38, 0, TAU));
+};
+// Green light: a soft halo and a hot line (the crack, the gauge's needle).
+function greenLine(g, path, w, full) {
+  strokeP(g, DIVER.halo + (full ? '.4)' : '.26)'), w * (full ? 4.2 : 3.2), path);
+  strokeP(g, DIVER.glow, w * 1.1, path);
+  strokeP(g, DIVER.glowC, w * 0.45, path);
+}
+// Bubbles rising from x, y: small rings drifting up, wobbling.
+function bubbles(g, x, y, ph, back, n, u, o0) {
+  for (let i = 0; i < n; i++) {
+    const k = (ph * 0.25 + i / n) % 1;
+    const px = x + (back * 5 * k + Math.sin(ph * 2 + i * 2.1) * 0.9) * u;
+    const py = y - (1 + 11 * k) * u;
+    const r = (0.45 + 0.5 * ((i * 7) % 3) / 2) * u;
+    const o = o0 * (1 - k * 0.8);
+    strokeP(g, `rgba(10,30,24,${(o * 0.7).toFixed(3)})`, 0.7 * u, () => g.arc(px, py, r + 0.25 * u, 0, TAU));
+    strokeP(g, `rgba(200,255,220,${o.toFixed(3)})`, 0.45 * u, () => g.arc(px, py, r, 0, TAU));
+    fillP(g, `rgba(255,255,255,${(o * 0.9).toFixed(3)})`, () => g.arc(px - r * 0.35, py - r * 0.35, r * 0.28, 0, TAU));
+  }
+}
+
+// The Drowned Helm: a brass dome close round his head, bolted at the neck; a big front glass with a guard ring of bolts, cracked across and
+// glowing green from behind the crack (his face dim behind it); a barred side light; the air inlet at the back where the hose goes on; green
+// bloom where the brass has sat in the lake. Fitted tight: no wider than the head's own outline by more than a rim.
+const HELM_TOP = (rx, ry) => [rx * 0.05, -ry * 1.24];
+function drownedHelm(g, rx, ry, s) {
+  const full = fullSet() === 'diver';
+  const pc = [rx * 0.14, ry * 0.42];
+  const pr = rx * 0.6;
+  const dome = () => g.ellipse(0, -ry * 0.04, rx * 1.16, ry * 1.14, 0, 0, TAU);
+  // The air inlet: a bent brass pipe at the back of the helmet.
+  for (const [c, w] of [[INK, 4.2], [DIVER.brassD, 2.9], [DIVER.brass, 1.6]]) strokeP(g, c, w * s, () => {
+    g.moveTo(-rx * 0.9, -ry * 0.5);
+    g.quadraticCurveTo(-rx * 1.36, -ry * 0.56, -rx * 1.38, -ry * 0.1);
+  });
+  inked(g, DIVER.brass, () => g.roundRect(-rx * 1.48, -ry * 0.12, rx * 0.22, ry * 0.18, 0.6 * s), 0.7);
+  // The dome, with the front glass cut out of it.
+  const gr = g.createLinearGradient(rx * 0.6, -ry * 1.1, -rx * 0.8, ry * 0.9);
+  gr.addColorStop(0, DIVER.brassL);
+  gr.addColorStop(0.35, DIVER.brass);
+  gr.addColorStop(1, DIVER.brassD);
+  g.save();
+  g.beginPath();
+  g.rect(-rx * 3, -ry * 3, rx * 6, ry * 6);
+  g.arc(pc[0], pc[1], pr, 0, TAU, true);
+  g.clip();
+  inked(g, gr, dome, 1.8);
+  clipTo(g, dome, () => {
+    // Copper showing where the brass has worn, green bloom from the lake, the back in shade.
+    fillP(g, 'rgba(138,90,52,.35)', () => g.ellipse(-rx * 0.2, -ry * 0.9, rx * 0.5, ry * 0.2, -0.3, 0, TAU));
+    for (const [x, y, a, b] of [[-0.9, 0.5, 0.36, 0.5], [-0.3, -0.7, 0.24, 0.16], [0.7, -0.6, 0.18, 0.12], [-0.6, 1.0, 0.5, 0.18], [0.9, 0.9, 0.2, 0.24]])
+      fillP(g, DIVER.verd + '.55)', () => g.ellipse(rx * x, ry * y, rx * a, ry * b, 0.4, 0, TAU));
+    fillP(g, 'rgba(20,14,6,.35)', () => g.ellipse(-rx * 1.1, ry * 0.2, rx * 0.5, ry * 1.2, 0, 0, TAU));
+    // A riveted seam over the crown.
+    strokeP(g, 'rgba(60,42,16,.7)', 0.8 * s, () => {
+      g.moveTo(-rx * 0.6, ry * 0.95);
+      g.quadraticCurveTo(-rx * 0.95, -ry * 0.6, -rx * 0.1, -ry * 1.1);
+    });
+    for (let k = 0; k < 5; k++) {
+      const q = moQpt([-rx * 0.6, ry * 0.95], [-rx * 0.95, -ry * 0.6], [-rx * 0.1, -ry * 1.1], 0.12 + k * 0.2);
+      fillP(g, DIVER.brassL, () => g.arc(q[0] + 0.5 * s, q[1], 0.42 * s, 0, TAU));
+    }
+    // The hard shine on the dome's top.
+    fillP(g, 'rgba(255,248,220,.4)', () => g.ellipse(rx * 0.2, -ry * 0.86, rx * 0.4, ry * 0.09, -0.25, 0, TAU));
+    // Silt and rust run down from the seams.
+    for (const [x, y, l] of [[0.5, -0.5, 0.5], [0.85, -0.1, 0.7], [-0.2, 0.2, 0.6]]) strokeP(g, 'rgba(60,34,14,.45)', 0.9 * s, () => {
+      g.moveTo(rx * x, ry * y);
+      g.lineTo(rx * x + 0.3 * s, ry * (y + l));
+    });
+  });
+  g.restore();
+  // The side light: a small round window behind the face with three guard bars.
+  const sc = [-rx * 0.66, ry * 0.12];
+  inked(g, '#0f1714', () => g.arc(sc[0], sc[1], rx * 0.22, 0, TAU), 0.6);
+  fillP(g, DIVER.halo + (full ? '.32)' : '.18)'), () => g.arc(sc[0], sc[1], rx * 0.18, 0, TAU));
+  strokeP(g, INK, 2.2 * s, () => g.arc(sc[0], sc[1], rx * 0.24, 0, TAU));
+  strokeP(g, DIVER.brass, 1.2 * s, () => g.arc(sc[0], sc[1], rx * 0.24, 0, TAU));
+  for (const dy of [-0.11, 0, 0.11]) strokeP(g, DIVER.brassD, 0.7 * s, () => {
+    g.moveTo(sc[0] - rx * 0.2, sc[1] + ry * dy);
+    g.lineTo(sc[0] + rx * 0.2, sc[1] + ry * dy);
+  });
+  // The front glass: dark green water over his face, the light from the crack, a reflection.
+  clipTo(g, () => g.arc(pc[0], pc[1], pr, 0, TAU), () => {
+    // Black water inside: the face is gone, only two eyes lit from the crack.
+    fillP(g, 'rgba(4,16,12,.88)', () => g.arc(pc[0], pc[1], pr, 0, TAU));
+    const gl = g.createRadialGradient(pc[0] + pr * 0.3, pc[1] + pr * 0.1, 0, pc[0] + pr * 0.3, pc[1] + pr * 0.1, pr * 1.2);
+    gl.addColorStop(0, DIVER.halo + (full ? '.3)' : '.18)'));
+    gl.addColorStop(1, DIVER.halo + '0)');
+    fillP(g, gl, () => g.arc(pc[0], pc[1], pr, 0, TAU));
+    for (const ex of [-0.76, 5.8]) {
+      fillP(g, DIVER.halo + (full ? '.45)' : '.3)'), () => g.ellipse(ex, 5.2, 2.1, 1.3, 0, 0, TAU));
+      fillP(g, DIVER.glow, () => g.ellipse(ex, 5.2, 1.05, 0.55, 0, 0, TAU));
+      fillP(g, DIVER.glowC, () => g.ellipse(ex + 0.2, 5.1, 0.4, 0.22, 0, 0, TAU));
+    }
+    strokeP(g, 'rgba(230,255,240,.55)', 0.9 * s, () => g.arc(pc[0], pc[1], pr * 0.78, -2.5, -1.7));
+    strokeP(g, 'rgba(230,255,240,.3)', 0.5 * s, () => g.arc(pc[0], pc[1], pr * 0.66, -2.4, -1.9));
+  });
+  // The crack: from the rim in, splitting, lit from behind.
+  const crack = () => {
+    const c = (x, y) => [pc[0] + pr * x, pc[1] + pr * y];
+    const P0 = [c(0.96, 0.16), c(0.64, 0.32), c(0.4, 0.56), c(0.04, 0.64)];
+    g.moveTo(...P0[0]);
+    for (const q of P0.slice(1)) g.lineTo(...q);
+    const b0 = c(0.64, 0.32);
+    g.moveTo(b0[0], b0[1]);
+    g.lineTo(...c(0.92, 0.02));
+    const b1 = c(0.4, 0.56);
+    g.moveTo(b1[0], b1[1]);
+    g.lineTo(...c(0.5, 0.8));
+    // A second split off the top of the rim.
+    g.moveTo(...c(0.42, -0.92));
+    for (const q of [c(0.3, -0.56), c(0.02, -0.44), c(-0.3, -0.56)]) g.lineTo(...q);
+    const b2 = c(0.3, -0.56);
+    g.moveTo(b2[0], b2[1]);
+    g.lineTo(...c(0.52, -0.36));
+  };
+  greenLine(g, crack, 0.45 * s, full);
+  // The guard ring: thick brass, six bolts.
+  strokeP(g, INK, 3.6 * s, () => g.arc(pc[0], pc[1], pr + 0.6 * s, 0, TAU));
+  strokeP(g, DIVER.brassD, 2.6 * s, () => g.arc(pc[0], pc[1], pr + 0.6 * s, 0, TAU));
+  strokeP(g, DIVER.brassL, 0.8 * s, () => g.arc(pc[0], pc[1], pr + 0.9 * s, -2.8, -0.6));
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU + 0.3;
+    bolt6(g, pc[0] + Math.cos(a) * (pr + 0.6 * s), pc[1] + Math.sin(a) * (pr + 0.6 * s), 0.75 * s);
+  }
+  // The neck ring: the bolted flange where the helm meets the corselet.
+  const nk = () => g.roundRect(-rx * 0.92, ry * 0.98, rx * 1.84, ry * 0.24, ry * 0.08);
+  inked(g, DIVER.brassD, nk, 1.2);
+  strokeP(g, DIVER.brassL, 0.5 * s, () => {
+    g.moveTo(-rx * 0.84, ry * 1.02);
+    g.lineTo(rx * 0.84, ry * 1.02);
+  });
+  for (let k = 0; k < 5; k++) bolt6(g, -rx * 0.7 + k * rx * 0.35, ry * 1.1, 0.6 * s);
+  // The top valve: a little brass wheel on the crown.
+  const t0 = HELM_TOP(rx, ry);
+  inked(g, DIVER.brassD, () => g.rect(t0[0] - 0.5 * s, t0[1], 1 * s, ry * 0.16), 0.5);
+  inked(g, DIVER.brass, () => g.ellipse(t0[0], t0[1], 1.7 * s, 0.6 * s, 0, 0, TAU), 0.6);
+  // Unworn by the wind, the full set's bubbles rise from the valve; live, overHead draws them.
+  if (full) bubbles(g, t0[0], t0[1] - 0.6 * s, 1.1, -0.3, 4, s, 0.85);
+}
+// The Breather: a black rubber muzzle over mouth and nose, a brass valve drum on the cheek, a ribbed hose from it back under the jaw, a strap
+// round the head. Under the Drowned Helm it shows through the glass.
+function breather(g, rx, ry, s) {
+  // The strap round the back of the head.
+  clipTo(g, () => headPath(g, rx, ry), () => {
+    for (const [c, w] of [[INK, 2.6], [DIVER.rubber, 1.6]]) strokeP(g, c, w * s, () => {
+      g.moveTo(rx * 0.4, ry * 0.62);
+      g.quadraticCurveTo(-rx * 0.3, ry * 0.36, -rx * 1.1, ry * 0.3);
+    });
+  });
+  // The hose: from the drum back and down under the jaw, ribbed.
+  const hose = () => {
+    g.moveTo(rx * 0.36, ry * 0.98);
+    g.quadraticCurveTo(rx * 0.1, ry * 1.42, -rx * 0.56, ry * 1.18);
+  };
+  strokeP(g, INK, 3.4 * s, hose);
+  strokeP(g, DIVER.rubber, 2.4 * s, hose);
+  g.setLineDash([0.5 * s, 0.7 * s]);
+  strokeP(g, DIVER.rubberL, 2.2 * s, hose, 'butt');
+  g.setLineDash([]);
+  const muz = () => {
+    g.moveTo(rx * 0.3, ry * 0.66);
+    g.quadraticCurveTo(rx * 0.8, ry * 0.5, rx * 1.16, ry * 0.62);
+    g.quadraticCurveTo(rx * 1.3, ry * 0.86, rx * 1.12, ry * 1.08);
+    g.quadraticCurveTo(rx * 0.7, ry * 1.22, rx * 0.3, ry * 1.06);
+    g.closePath();
+  };
+  inked(g, DIVER.rubber, muz, 1.3);
+  clipTo(g, muz, () => {
+    strokeP(g, DIVER.rubberL, 0.6 * s, () => {
+      g.moveTo(rx * 0.5, ry * 0.66);
+      g.quadraticCurveTo(rx * 0.9, ry * 0.56, rx * 1.14, ry * 0.7);
+    });
+    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(rx * 0.7, ry * 1.14, rx * 0.5, ry * 0.12, 0, 0, TAU));
+  });
+  // The exhale valve at the front: a short brass can with slots.
+  inked(g, DIVER.brass, () => g.roundRect(rx * 1.16, ry * 0.78, rx * 0.22, ry * 0.22, 0.6 * s), 0.8);
+  for (const dy of [0.84, 0.92]) strokeP(g, DIVER.brassD, 0.45 * s, () => {
+    g.moveTo(rx * 1.2, ry * dy);
+    g.lineTo(rx * 1.34, ry * dy);
+  });
+  // The valve drum on the cheek.
+  inked(g, DIVER.brass, () => g.arc(rx * 0.42, ry * 0.88, rx * 0.2, 0, TAU), 0.9);
+  strokeP(g, DIVER.brassD, 0.6 * s, () => g.arc(rx * 0.42, ry * 0.88, rx * 0.12, 0, TAU));
+  fillP(g, 'rgba(255,240,200,.65)', () => g.arc(rx * 0.37, ry * 0.83, rx * 0.05, 0, TAU));
+}
+
+// The Diving Dress: tan canvas, a brass corselet over the shoulders bolted at its rim, a lead weight hung on the chest, a leather belt with
+// a brass buckle; on the near wrist a brass depth gauge, its needle lit green, and both cuffs in black rubber; heavy rubber mitts.
+function dressUnder(g, P) {
+  const B = O.bot;
+  // The dress's seat and a canvas flap over the hips.
+  inked(g, DIVER.canvas, () => {
+    g.moveTo(-B - 1.2, -2.4);
+    g.lineTo(B + 1.2, -2.4);
+    g.lineTo(B + 1.6, 3.4);
+    g.quadraticCurveTo(0, 4.6, -B - 1.6, 3.4);
+    g.closePath();
+  }, 1.1);
+  strokeP(g, 'rgba(0,0,0,.4)', 0.6, () => {
+    g.moveTo(-B * 0.2, -2);
+    g.lineTo(-B * 0.3, 3.8);
+  });
+  void P;
+}
+function dressIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  // Canvas weave: faint crossing lines, the back in shade.
+  for (let k = -4; k < 6; k++) strokeP(g, DIVER.canvasL, 0.3, () => {
+    g.moveTo(-B - 2 + k * 2.4, -T - 1);
+    g.lineTo(-B - 2 + k * 2.4 + 6, 1);
+  });
+  fillP(g, 'rgba(0,0,0,.3)', () => g.rect(-B - 2, -T - 1, B * 0.8, T + 2));
+  // A patch sewn over a tear, low on the belly.
+  inked(g, DIVER.canvasD, () => g.rect(-B * 0.1, -T * 0.34, 3.2, 2.6), 0.5);
+  g.setLineDash([0.5, 0.5]);
+  strokeP(g, DIVER.canvasL, 0.35, () => g.rect(-B * 0.1 + 0.4, -T * 0.34 + 0.4, 2.4, 1.8));
+  g.setLineDash([]);
+  void P;
+}
+function dressFront(g, P) {
+  const B = O.bot;
+  // The belt: wide leather, a brass buckle, a coil of line hanging off it.
+  inked(g, DIVER.strap, () => g.roundRect(-B - 0.8, -3.6, B * 2 + 1.8, 2.8, 0.5), 1);
+  inked(g, DIVER.brass, () => g.roundRect(B * 0.4, -4, 2.6, 3.6, 0.5), 0.7);
+  fillP(g, DIVER.strap, () => g.rect(B * 0.4 + 0.7, -3.3, 1.2, 2.2));
+  strokeP(g, INK, 1.4, () => g.ellipse(-B * 0.4, -0.4, 1.7, 2.2, 0.2, 0, TAU));
+  strokeP(g, '#8a7a56', 0.7, () => g.ellipse(-B * 0.4, -0.4, 1.7, 2.2, 0.2, 0, TAU));
+  strokeP(g, '#8a7a56', 0.5, () => g.ellipse(-B * 0.4, -0.4, 1.1, 1.6, 0.2, 0, TAU));
+  void P;
+}
+// After the scarf: the corselet over both shoulders, bolted, and the lead weight strapped on the chest below it.
+function dressTop(g, P) {
+  const T = O.torso;
+  const full = fullSet() === 'diver';
+  // The lead weight: a heavy plate hung from the corselet's front bolts.
+  for (const x of [O.top - 1.2, O.top + 1.6]) strokeP(g, DIVER.strapD, 0.7, () => {
+    g.moveTo(x, -T + 4);
+    g.lineTo(x - 0.4, -T + 6.2);
+  });
+  const wt = () => {
+    g.moveTo(O.top - 2.6, -T + 6);
+    g.lineTo(O.top + 3, -T + 6);
+    g.lineTo(O.top + 2.4, -T + 10.6);
+    g.quadraticCurveTo(O.top + 0.2, -T + 11.6, O.top - 2, -T + 10.6);
+    g.closePath();
+  };
+  inked(g, DIVER.lead, wt, 1.1);
+  clipTo(g, wt, () => {
+    fillP(g, 'rgba(0,0,0,.3)', () => g.rect(O.top - 3, -T + 6, 1.6, 6));
+    strokeP(g, DIVER.leadL, 0.5, () => {
+      g.moveTo(O.top - 2, -T + 6.6);
+      g.lineTo(O.top + 2.4, -T + 6.6);
+    });
+  });
+  for (const [x, y] of [[O.top - 1.4, -T + 7.4], [O.top + 1.8, -T + 7.4]]) fillP(g, DIVER.leadD, () => g.arc(x, y, 0.45, 0, TAU));
+  // The corselet: brass over the shoulders and down the top of the chest and back, its rim bolted.
+  const cors = () => {
+    g.moveTo(-O.top - 3.8, -T - 1.6);
+    g.quadraticCurveTo(-O.top * 0.2, -T - 4, O.top + 2.8, -T - 1.2);
+    g.quadraticCurveTo(O.top + 3.8, -T + 2.4, O.top + 2.4, -T + 5);
+    g.quadraticCurveTo(-O.top * 0.2, -T + 5.8, -O.top - 3.6, -T + 3.8);
+    g.closePath();
+  };
+  const gr = g.createLinearGradient(O.top + 2, -T - 3, -O.top - 3, -T + 5);
+  gr.addColorStop(0, DIVER.brassL);
+  gr.addColorStop(0.4, DIVER.brass);
+  gr.addColorStop(1, DIVER.brassD);
+  inked(g, gr, cors, 1.3);
+  clipTo(g, cors, () => {
+    for (const [x, y, a, b] of [[-O.top - 1, -T + 2.4, 1.8, 1.2], [O.top * 0.4, -T + 3.6, 1.4, 0.8], [-O.top * 0.4, -T - 1.4, 1, 0.7]])
+      fillP(g, DIVER.verd + '.55)', () => g.ellipse(x, y, a, b, 0.3, 0, TAU));
+    fillP(g, 'rgba(255,246,210,.5)', () => g.ellipse(O.top * 0.6, -T - 1.2, 2.4, 0.5, -0.2, 0, TAU));
+  });
+  // The rim bolts, with wing nuts on the front two.
+  for (let k = 0; k < 6; k++) {
+    const q = moQpt([-O.top - 3.4, -T + 3.4], [-O.top * 0.2, -T + 5.4], [O.top + 2.2, -T + 4.6], k / 5);
+    bolt6(g, q[0], q[1] - 0.2, 0.55);
+  }
+  for (const x of [O.top - 1.2, O.top + 1.6]) {
+    inked(g, DIVER.brass, () => {
+      g.ellipse(x - 0.9, -T + 4.1, 0.8, 0.4, -0.4, 0, TAU);
+      g.ellipse(x + 0.9, -T + 4.1, 0.8, 0.4, 0.4, 0, TAU);
+    }, 0.4);
+  }
+  // A green glint off the corselet from the helm's glass (full set).
+  if (full) fillP(g, DIVER.halo + '.22)', () => g.ellipse(O.top + 1.6, -T - 0.6, 2.6, 1.6, 0, 0, TAU));
+}
+function dressSleeve(g, S, Ar, near) {
+  const c = near ? DIVER.canvas : DIVER.canvasD;
+  for (const [col, lw] of [[INK, 6.6], [c, 5]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  if (near) strokeP(g, DIVER.canvasL, 0.6, () => {
+    g.moveTo(S[0] + 0.6, S[1] - 1.8);
+    g.lineTo(Ar.j[0] + 0.6, Ar.j[1] - 1.8);
+  });
+  // The rubber cuff at the wrist.
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? DIVER.rubber : '#141517', () => g.roundRect(l * 0.66, -3, l * 0.3, 6, 0.8), 0.8);
+    if (!near) return;
+    // The depth gauge strapped on the forearm, over the gun: a brass case, a pale face, the needle lit green.
+    const cx = l * 0.4;
+    inked(g, DIVER.strapD, () => g.rect(cx - 1.2, -3, 2.4, 6), 0.5);
+    inked(g, DIVER.brass, () => g.arc(cx, 0, 2.2, 0, TAU), 0.8);
+    fillP(g, '#d9dccf', () => g.arc(cx, 0, 1.55, 0, TAU));
+    for (let k = 0; k < 5; k++) {
+      const a = -PI * 0.9 + k * PI * 0.45;
+      strokeP(g, '#2a2a2a', 0.25, () => {
+        g.moveTo(cx + Math.cos(a) * 1.1, Math.sin(a) * 1.1);
+        g.lineTo(cx + Math.cos(a) * 1.45, Math.sin(a) * 1.45);
+      });
+    }
+    greenLine(g, () => {
+      g.moveTo(cx, 0);
+      g.lineTo(cx + 1.15, 0.65);
+    }, 0.3, fullSet() === 'diver');
+    fillP(g, 'rgba(255,255,255,.6)', () => g.ellipse(cx - 0.5, -0.6, 0.6, 0.3, -0.5, 0, TAU));
+  });
+  // A patch at the elbow.
+  if (near) inked(g, DIVER.canvasD, () => g.arc(Ar.j[0], Ar.j[1], 1.6, 0, TAU), 0.5);
+}
+// Heavy rubber mitts, three fingers.
+function diverMitt(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? DIVER.rubber : '#121315', () => g.roundRect(l - 3.4, -2.9, 3.4, 5.8, 1.2), 0.8);
+    if (near) strokeP(g, DIVER.rubberL, 0.45, () => {
+      g.moveTo(l - 2.8, -2.4);
+      g.lineTo(l - 0.8, -2.4);
+    });
+  });
+}
+// The Lead Boots: canvas legs padded at the knee with strapped leather, and the boots: lead soles a hand thick, brass toe caps, leather
+// uppers strapped at the instep and the ankle. Heavy: the sole is drawn deeper than any other boot.
+function leadLeg(g, hip, L, ang, near) {
+  const c = near ? DIVER.canvas : DIVER.canvasD;
+  for (const [col, lw] of [[INK, 7.6], [c, 5.8]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.9, 0, TAU));
+  if (near) strokeP(g, DIVER.canvasL, 0.6, () => {
+    const a = mid(hip, L.j, 0.12);
+    g.moveTo(a[0] + 1.8, a[1]);
+    g.lineTo(L.j[0] + 1.8, L.j[1]);
+  });
+  // The knee pad, strapped.
+  inked(g, near ? DIVER.strap : DIVER.strapD, () => g.ellipse(L.j[0] + 0.6, L.j[1], 2.4, 2.8, angOf(hip, L.j), 0, TAU), 0.8);
+  if (near) fillP(g, 'rgba(255,220,180,.25)', () => g.ellipse(L.j[0] + 1, L.j[1] - 0.8, 1, 0.6, 0, 0, TAU));
+  leadBoot(g, L.e, ang, near);
+}
+function leadBoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  // The leather upper, high and wide.
+  inked(g, near ? DIVER.strap : DIVER.strapD, () => {
+    g.moveTo(-Lb * 0.34, -h * 1.1);
+    g.lineTo(Lb * 0.16, -h * 1.1);
+    g.quadraticCurveTo(Lb * 0.3, -h * 0.3, Lb * 0.66, -h * 0.2);
+    g.lineTo(Lb * 0.86, h * 0.24);
+    g.lineTo(-Lb * 0.36, h * 0.24);
+    g.closePath();
+  }, 1.3);
+  // Straps at the ankle and the instep, brass buckles.
+  for (const [x0, y0, x1, y1] of [[-Lb * 0.34, -h * 0.62, Lb * 0.18, -h * 0.62], [Lb * 0.12, -h * 0.5, Lb * 0.4, h * 0.2]]) {
+    corded(g, DIVER.strapD, 0.8, () => {
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
+    });
+    fillP(g, DIVER.brass, () => g.rect(lerp(x0, x1, 0.5) - 0.4, lerp(y0, y1, 0.5) - 0.4, 0.8, 0.8));
+  }
+  // The brass toe cap.
+  inked(g, DIVER.brass, () => {
+    g.moveTo(Lb * 0.48, -h * 0.24);
+    g.quadraticCurveTo(Lb * 0.86, -h * 0.26, Lb * 0.92, h * 0.24);
+    g.lineTo(Lb * 0.48, h * 0.24);
+    g.closePath();
+  }, 0.8);
+  fillP(g, 'rgba(255,246,210,.6)', () => g.ellipse(Lb * 0.68, -h * 0.06, Lb * 0.1, h * 0.06, 0.3, 0, TAU));
+  // The lead sole: thick, grey, three bolts along it.
+  inked(g, near ? DIVER.lead : DIVER.leadD, () => g.roundRect(-Lb * 0.4, h * 0.2, Lb * 1.36, h * 0.36, 0.5), 1);
+  if (near) strokeP(g, DIVER.leadL, 0.4, () => {
+    g.moveTo(-Lb * 0.3, h * 0.27);
+    g.lineTo(Lb * 0.86, h * 0.27);
+  });
+  for (let k = 0; k < 3; k++) fillP(g, DIVER.leadD, () => g.arc(-Lb * 0.18 + k * Lb * 0.42, h * 0.4, 0.4, 0, TAU));
+  g.restore();
+}
+// The Air Tank: a riveted steel tank high on the back with a brass valve, a hose from it up to the helm's inlet (the head covers its end),
+// the harness; the gutting hook hangs off the harness at the hip and swings (gutLive).
+function tankBack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  const x0 = -B - 7.2;
+  const w = 5.4;
+  const tank = () => g.roundRect(x0, -T - 0.6, w, T - 1.2, w / 2);
+  const gr = g.createLinearGradient(x0, 0, x0 + w, 0);
+  gr.addColorStop(0, DIVER.steelD);
+  gr.addColorStop(0.6, DIVER.steel);
+  gr.addColorStop(1, DIVER.steelD);
+  inked(g, gr, tank, 1.3);
+  clipTo(g, tank, () => {
+    for (const y of [-T + 3, -T * 0.4]) {
+      fillP(g, 'rgba(0,0,0,.35)', () => g.rect(x0, y, w, 0.9));
+      for (let k = 0; k < 3; k++) fillP(g, '#c3c8cf', () => g.arc(x0 + 1 + k * 1.7, y + 0.45, 0.3, 0, TAU));
+    }
+    fillP(g, 'rgba(255,255,255,.35)', () => g.rect(x0 + w * 0.62, -T, 0.7, T));
+    // Rust run and lake green on the steel.
+    fillP(g, 'rgba(140,70,30,.35)', () => g.ellipse(x0 + 1.4, -T * 0.25, 1, 2.4, 0, 0, TAU));
+    fillP(g, DIVER.verd + '.4)', () => g.ellipse(x0 + 3.6, -3, 1.6, 1.2, 0, 0, TAU));
+  });
+  // The valve on top and the hose from it up toward the back of the helm.
+  inked(g, DIVER.brass, () => g.roundRect(x0 + w / 2 - 1, -T - 2.6, 2, 2.2, 0.4), 0.7);
+  inked(g, DIVER.brass, () => g.ellipse(x0 + w / 2, -T - 2.8, 1.6, 0.55, 0, 0, TAU), 0.5);
+  const hose = () => {
+    g.moveTo(x0 + w / 2 + 0.6, -T - 2);
+    g.bezierCurveTo(x0 - 1, -T - 6, x0 + 1, -T - 11, -O.top * 0.6, -T - 9);
+  };
+  strokeP(g, INK, 3.2, hose);
+  strokeP(g, DIVER.rubber, 2.2, hose);
+  g.setLineDash([0.5, 0.7]);
+  strokeP(g, DIVER.rubberL, 2, hose, 'butt');
+  g.setLineDash([]);
+  // The harness strap over the shoulder.
+  corded(g, DIVER.strap, 1.4, () => {
+    g.moveTo(x0 + w, -T + 1);
+    g.lineTo(-O.top + 1, -T - 1.2);
+  });
+  g.restore();
+}
+// The gutting hook: a wooden grip on a cord from the harness at the hip, a long curved steel hook below it, on a spring.
+function gutLive(g, P, r) {
+  const full = fullSet() === 'diver';
+  hung(g, 'gut', hipPt(P, r, -O.bot - 2.2, -1.4), 180, (h, p, a, st, u) => {
+    const L = chainPts(p, a, 2, 1.6 * u, st.ph, 0.16 + 0.24 * st.sp);
+    corded(h, '#8a7a56', 0.5 * u, () => poly(h, L));
+    const e = L[L.length - 1];
+    const d = [Math.cos(a), Math.sin(a)];
+    const n = [-d[1], d[0]];
+    const at = (l, w) => [e[0] + (d[0] * l + n[0] * w) * u, e[1] + (d[1] * l + n[1] * w) * u];
+    // The grip.
+    const g0 = at(0, 0);
+    const g1 = at(3.4, 0);
+    for (const [c, w] of [[INK, 2.2], [DIVER.wood, 1.4]]) strokeP(h, c, w * u, () => {
+      h.moveTo(g0[0], g0[1]);
+      h.lineTo(g1[0], g1[1]);
+    });
+    // The hook: a steel shank on, then curling forward and back up to a point.
+    const q0 = at(3.4, 0);
+    const q1 = at(7.6, 0.3);
+    const q2 = at(9.6, -2.6);
+    const q3 = at(7, -3.2);
+    const hook = () => {
+      h.moveTo(q0[0], q0[1]);
+      h.lineTo(q1[0], q1[1]);
+      h.quadraticCurveTo(q2[0], q2[1], q3[0], q3[1]);
+    };
+    strokeP(h, INK, 1.9 * u, hook);
+    strokeP(h, DIVER.steel, 1 * u, hook);
+    strokeP(h, 'rgba(255,255,255,.6)', 0.35 * u, () => {
+      h.moveTo(q0[0], q0[1]);
+      h.lineTo(q1[0], q1[1]);
+    });
+    // Rust at the bend; on the full set, a drop of the lake's green on the point.
+    fillP(h, 'rgba(140,60,30,.7)', () => h.arc(q2[0], q2[1], 0.5 * u, 0, TAU));
+    if (full) fillP(h, DIVER.glow, () => h.arc(q3[0], q3[1], 0.4 * u, 0, TAU));
+  }, 60, 4.5);
+}
+
+// ==================================================================================================================================
+// THE HANDLER (Dec 16, for wg003: "lets do william next, which is a handler vibe"; earned by beating William on Legend; the Machine is
+// Mech William's. Reworked the same day on "Doenst look like a dog handler, fix that more"). Not William's coveralls and goggles: Parker
+// as the man who runs the dogs. A black ball cap, brim low, K9 big on the crown and a paw patch on the front, a headset cup over the ear
+// with its red light; a plain black half mask over the nose and mouth, a round vent at the mouth (wg003 asked for a simpler human one); a
+// dark olive padded coat with a paw patch on the shoulder, a webbing strap across it with a brass whistle, a tan treat pouch on the hip,
+// a brown leather lead coiled on the belt with its loose end swinging, and the near forearm in a jute bite sleeve, scored with teeth;
+// black cargo trousers, hard knee caps, laced boots; and an olive pack on his back, a K9 patch on its flap, a leather long line coiled on
+// top, a choke chain over its side and a jute bite tug swinging off its foot. The one thing taken from William: his remote, clipped to
+// the strap, its red light on. All five: both red lights burn brighter.
+// Original: looks, names and lines mine.
+// ==================================================================================================================================
+const HND = { shellD: '#131519', rail: '#1a1c20', olive: '#3f4434', oliveL: '#646a52', oliveD: '#262a1f', coat: '#33372b', coatL: '#5c634b', coatD: '#181a14', coatF: '#24271e', juteL: '#d0b27c', juteD: '#6c5533', leather: '#4a3424', leatherD: '#281b11', steelL: '#b4bcc6', steelD: '#2c3036', brassL: '#e8c878', brassD: '#6e5218', cargo: '#2b2e33', cargoF: '#1d1f23', pad: '#17181c', boot: '#18181b', web: '#1d1f23', webL: 'rgba(170,180,196,.35)', chain: '#8b939c', remote: '#22262a', cap: '#1c1d21', capL: '#4a4d55', capD: '#0e0f12', k9: '#ece4d2', patch: '#b89a66', mask: '#26292d', maskL: '#4a4f57', maskD: '#101114', lead: '#7a4a26', leadL: '#a8703e' };
+const handlerFull = () => fullSet() === 'handler';
+// A red light that burns brighter with all five (the Machine's redDot, warmed up).
+const hRed = (g, x, y, r) => redDot(g, x, y, r, handlerFull());
+// Lettering (the K9 on the Handler's cap and pack) has to be drawn back to front when the hero faces left: his sprites are painted facing
+// right and turned when they're stamped. sniper.js says which way he faces while it paints, and keys the sprites that carry letters by it.
+let LEFT = false;
+export function facingLeft(v) {
+  LEFT = !!v;
+}
+export const lettered = () => on('cap') === 'handler' || on('back') === 'handler';
+// A paw print: the pad and four toes, r across.
+function pawPrint(g, x, y, r, col) {
+  fillP(g, col, () => {
+    g.ellipse(x, y + r * 0.28, r * 0.5, r * 0.4, 0, 0, TAU);
+    for (const [dx, dy, k] of [[-0.62, -0.16, 0.2], [-0.24, -0.56, 0.22], [0.24, -0.56, 0.22], [0.62, -0.16, 0.2]]) {
+      g.moveTo(x + dx * r + k * r, y + dy * r);
+      g.ellipse(x + dx * r, y + dy * r, k * r, k * r * 1.25, dx * 0.5, 0, TAU);
+    }
+  });
+}
+// "K9" in stencil strokes, h tall, its left foot at x, centred on y.
+function k9Text(g, x, y, h, col, w) {
+  const K = () => {
+    g.moveTo(x, y - h / 2);
+    g.lineTo(x, y + h / 2);
+    g.moveTo(x + h * 0.52, y - h / 2);
+    g.lineTo(x + h * 0.04, y + h * 0.02);
+    g.lineTo(x + h * 0.54, y + h / 2);
+  };
+  const N = () => {
+    g.moveTo(x + h * 1.18, y - h * 0.2);
+    g.arc(x + h * 0.94, y - h * 0.2, h * 0.24, 0, TAU);
+    g.moveTo(x + h * 1.18, y - h * 0.2);
+    g.quadraticCurveTo(x + h * 1.2, y + h * 0.36, x + h * 0.78, y + h / 2);
+  };
+  // When the hero faces left his body is drawn mirrored: turn the letters back so they still read K9. Drawn straight onto a mirrored
+  // canvas the transform says so; baked into a sprite (or a film's layer), sniper.js says so (`facingLeft`).
+  const m = g.getTransform ? g.getTransform() : null;
+  const flip = LEFT !== !!(m && m.a * m.d - m.b * m.c < 0);
+  g.save();
+  if (flip) {
+    const cx = x + h * 0.6;
+    g.translate(cx, 0);
+    g.scale(-1, 1);
+    g.translate(-cx, 0);
+  }
+  for (const [c, lw] of [[INK, w + 1.1], [col, w]]) {
+    strokeP(g, c, lw, K, 'butt');
+    strokeP(g, c, lw, N);
+  }
+  g.restore();
+}
+// The K9 Cap: a black six-panel cap, the stiff brim pulled low so the eyes sit under it, K9 stitched big on the side, a paw on the
+// front panel; a headset cup over the ear on a band across the crown, its red light on, the cable down behind the jaw.
+function k9Cap(g, rx, ry, s) {
+  // The headset's cable, under everything.
+  corded(g, HND.rail, 0.8 * s, () => {
+    g.moveTo(-rx * 0.7, ry * 0.42);
+    g.quadraticCurveTo(-rx * 0.86, ry * 0.8, -rx * 0.66, ry * 1.06);
+  });
+  // The cap sits low and close: the crown hugs the top of the head, the brim just over the brow (wg003: "Lower the cap, i dont like
+  // that biggy forehead"). The ear cup below stays on the ear.
+  g.save();
+  g.translate(0, ry * 0.12);
+  g.scale(1, 0.86);
+  const crown = () => {
+    g.moveTo(-rx * 1.1, -ry * 0.18);
+    g.bezierCurveTo(-rx * 1.24, -ry * 0.9, -rx * 0.62, -ry * 1.32, rx * 0.06, -ry * 1.28);
+    g.quadraticCurveTo(rx * 0.98, -ry * 1.2, rx * 1.08, -ry * 0.34);
+    g.quadraticCurveTo(0, -ry * 0.5, -rx * 1.1, -ry * 0.18);
+    g.closePath();
+  };
+  inked(g, lin(g, rx * 0.4, -ry * 1.3, -rx * 0.6, -ry * 0.2, HND.capL, HND.cap), crown, 1.8);
+  clipTo(g, crown, () => {
+    fillP(g, 'rgba(0,0,0,.42)', () => g.ellipse(-rx * 1.0, -ry * 0.5, rx * 0.42, ry * 0.8, 0.1, 0, TAU));
+    // The panel seams down from the button, the sweatband's edge lit along the bottom.
+    for (const [x1, y1] of [[-rx * 0.62, -ry * 0.3], [rx * 0.36, -ry * 0.42]]) {
+      strokeP(g, 'rgba(0,0,0,.6)', 0.6 * s, () => {
+        g.moveTo(rx * 0.02, -ry * 1.26);
+        g.quadraticCurveTo(lerp(rx * 0.02, x1, 0.4) - rx * 0.12, lerp(-ry * 1.26, y1, 0.4), x1, y1);
+      });
+    }
+    oval(g, 'rgba(220,228,238,.16)', rx * 0.32, -ry * 1.02, rx * 0.42, ry * 0.12, -0.25);
+    // K9 on the side panel, big.
+    k9Text(g, -rx * 0.14, -ry * 0.8, ry * 0.42, HND.k9, 0.95 * s);
+  });
+  oval(g, HND.cap, rx * 0.03, -ry * 1.27, 1.1 * s, 0.7 * s);
+  // The paw on the front panel, on a round tan patch.
+  inked(g, HND.patch, () => g.ellipse(rx * 0.74, -ry * 0.74, rx * 0.2, ry * 0.22, -0.3, 0, TAU), 0.8);
+  pawPrint(g, rx * 0.74, -ry * 0.75, rx * 0.17, '#1a1714');
+  // The brim: stiff, curved, pulled low over the brow; its underside dark, its edge lit.
+  const brim = () => {
+    g.moveTo(rx * 0.5, -ry * 0.46);
+    g.quadraticCurveTo(rx * 1.36, -ry * 0.56, rx * 1.84, -ry * 0.2);
+    g.quadraticCurveTo(rx * 1.9, -ry * 0.06, rx * 1.72, -ry * 0.02);
+    g.quadraticCurveTo(rx * 1.16, -ry * 0.1, rx * 0.52, -ry * 0.22);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, -ry * 0.56, 0, 0, HND.capL, HND.capD), brim, 1.6);
+  clipTo(g, brim, () => fillP(g, 'rgba(0,0,0,.45)', () => g.rect(rx * 0.4, -ry * 0.2, rx * 1.6, ry * 0.3)));
+  strokeP(g, 'rgba(220,228,238,.45)', 0.5 * s, () => {
+    g.moveTo(rx * 0.62, -ry * 0.44);
+    g.quadraticCurveTo(rx * 1.34, -ry * 0.52, rx * 1.78, -ry * 0.2);
+  });
+  // Two rows of stitching round the brim.
+  dashed(g, 'rgba(210,214,220,.35)', 0.35 * s, [0.8, 0.7], () => {
+    g.moveTo(rx * 0.7, -ry * 0.36);
+    g.quadraticCurveTo(rx * 1.3, -ry * 0.42, rx * 1.66, -ry * 0.16);
+  });
+  // The headset: its band over the crown, the padded cup over the ear, the red light on its face.
+  strokeP(g, INK, 2.4 * s, () => {
+    g.moveTo(-rx * 0.56, -ry * 0.16);
+    g.quadraticCurveTo(-rx * 0.5, -ry * 1.0, rx * 0.06, -ry * 1.32);
+  });
+  strokeP(g, HND.rail, 1.2 * s, () => {
+    g.moveTo(-rx * 0.56, -ry * 0.16);
+    g.quadraticCurveTo(-rx * 0.5, -ry * 1.0, rx * 0.06, -ry * 1.32);
+  });
+  g.restore();
+  inked(g, lin(g, 0, -ry * 0.2, 0, ry * 0.5, '#3c4048', HND.shellD), () => g.roundRect(-rx * 0.84, -ry * 0.2, rx * 0.54, ry * 0.66, 3 * s), 1.4);
+  inked(g, HND.olive, () => g.roundRect(-rx * 0.75, -ry * 0.1, rx * 0.36, ry * 0.46, 2 * s), 0.6);
+  hRed(g, -rx * 0.48, ry * 0.28, 0.7 * s);
+}
+// The Handler's Mask: a plain fitted half mask, black, from below the eyes to the chin, shaped over the nose; a round vent at the mouth, a
+// seam down the middle, a strap back to the ear.
+function handlerMask(g, rx, ry, s) {
+  const top = () => {
+    g.moveTo(-rx * 1.1, ry * 0.5);
+    g.quadraticCurveTo(-rx * 0.1, ry * 0.68, rx * 0.66, ry * 0.5);
+  };
+  clipTo(g, () => headPath(g, rx, ry), () => {
+    fillP(g, lin(g, 0, ry * 0.5, 0, ry * 1.2, HND.mask, HND.maskD), () => {
+      top();
+      g.lineTo(rx * 1.2, ry * 0.5);
+      g.lineTo(rx * 1.2, ry * 1.3);
+      g.lineTo(-rx * 1.2, ry * 1.3);
+      g.closePath();
+    });
+    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(-rx * 0.8, ry * 0.9, rx * 0.5, ry * 0.5, 0, 0, TAU));
+  });
+  strokeP(g, INK, 1.1 * s, top);
+  // Below the eyes, the front shifted down with it (wg003: "lower the mask too cus eyes are blocked").
+  g.save();
+  g.translate(0, ry * 0.2);
+  g.scale(1, 0.9);
+  // Over the nose and mouth it stands off the face a little.
+  const front = () => {
+    g.moveTo(rx * 0.56, ry * 0.32);
+    g.quadraticCurveTo(rx * 1.06, ry * 0.22, rx * 1.2, ry * 0.5);
+    g.quadraticCurveTo(rx * 1.26, ry * 0.78, rx * 1.04, ry * 1.0);
+    g.quadraticCurveTo(rx * 0.8, ry * 1.14, rx * 0.5, ry * 1.1);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, ry * 0.24, 0, ry * 1.1, HND.maskL, HND.maskD), front, 1.3);
+  // The lit edge over the bridge of the nose, the seam down the middle.
+  strokeP(g, 'rgba(220,228,238,.42)', 0.5 * s, () => {
+    g.moveTo(rx * 0.66, ry * 0.32);
+    g.quadraticCurveTo(rx * 1.04, ry * 0.28, rx * 1.16, ry * 0.5);
+  });
+  dashed(g, 'rgba(200,206,214,.3)', 0.35 * s, [0.8, 0.7], () => {
+    g.moveTo(rx * 1.0, ry * 0.32);
+    g.quadraticCurveTo(rx * 1.16, ry * 0.62, rx * 1.02, ry * 0.96);
+  });
+  // The vent: a round grille over the mouth.
+  inked(g, '#141518', () => g.ellipse(rx * 0.86, ry * 0.8, rx * 0.17, ry * 0.18, 0, 0, TAU), 0.8);
+  for (const [x, y] of [[0.8, 0.74], [0.92, 0.74], [0.8, 0.86], [0.92, 0.86], [0.86, 0.8]]) oval(g, '#4a4e55', rx * x, ry * y, 0.35 * s, 0.35 * s);
+  // The strap back to the ear.
+  strokeP(g, INK, 1.6 * s, () => {
+    g.moveTo(rx * 0.5, ry * 0.62);
+    g.quadraticCurveTo(-rx * 0.1, ry * 0.56, -rx * 0.7, ry * 0.46);
+  });
+  strokeP(g, HND.web, 0.8 * s, () => {
+    g.moveTo(rx * 0.5, ry * 0.62);
+    g.quadraticCurveTo(-rx * 0.1, ry * 0.56, -rx * 0.7, ry * 0.46);
+  });
+  g.restore();
+}
+// The Bite Coat's skirt below the belt: short, padded, dark olive.
+function biteCoatUnder(g, P) {
+  const B = O.bot;
+  const skirt = () => {
+    g.moveTo(-B - 1.4, -3);
+    g.lineTo(B + 1.4, -3);
+    g.lineTo(B + 1.8, 3.8);
+    g.quadraticCurveTo(0, 4.8, -B - 2.2, 4);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, -3, 0, 4, HND.coat, HND.coatD), skirt, 1.3);
+  clipTo(g, skirt, () => {
+    oval(g, 'rgba(0,0,0,.35)', -B - 1, 0.4, 3, 5);
+    for (const x of [-4.2, -0.6, 3]) seg(g, 'rgba(0,0,0,.5)', 0.7, x, -2.8, x + 0.3, 4.2);
+    seg(g, RIM, 0.5, -B, 3.4, B + 1, 3.2);
+  });
+  void P;
+}
+// The coat inside the torso: padded channels down it, a stand collar up round the neck.
+function biteCoatIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  fillP(g, lin(g, 6, -T - 3, -6, 3, HND.coatL, HND.coatD), () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 8));
+  oval(g, 'rgba(0,0,0,.34)', -B - 1, -T * 0.45, 4.4, T * 0.9);
+  // The padding: channels sewn across, each lit along its top.
+  for (let k = 0; k < 4; k++) {
+    const y = -T + 2 + k * 3.2;
+    seg(g, 'rgba(0,0,0,.55)', 0.7, -B - 4, y + 0.6, B + 6, y - 0.2);
+    seg(g, 'rgba(190,200,216,.16)', 0.6, -B - 4, y + 1.4, B + 6, y + 0.6);
+  }
+  // The stand collar.
+  inked(g, lin(g, 0, -T - 4, 0, -T, HND.coatL, HND.coatD), () => g.roundRect(-3.8, -T - 4.2, 8.4, 4, 1.4), 1);
+  seg(g, RIM, 0.5, -3, -T - 3.6, 3.8, -T - 3.6);
+  void P;
+}
+// The front: a webbing strap from the near shoulder across to the far hip, William's remote clipped on it, a brass whistle on a cord,
+// a zip down the front, and the belt with its buckle and the coiled lead.
+function biteCoatFront(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  // The zip down the front edge.
+  seg(g, 'rgba(0,0,0,.6)', 0.8, B - 0.6, -T + 0.4, B - 0.2, -3.2);
+  seg(g, 'rgba(200,206,216,.3)', 0.4, B - 1.1, -T + 0.6, B - 0.7, -3.2);
+  // The strap.
+  const s0 = [O.top + 0.2, -T + 0.4];
+  const s1 = [-B + 0.6, -3];
+  for (const [c, w] of [[INK, 3.4], [HND.web, 2.2]]) seg(g, c, w, s0[0], s0[1], s1[0], s1[1]);
+  seg(g, HND.webL, 0.4, s0[0] + 0.3, s0[1] - 0.8, s1[0] + 0.3, s1[1] - 0.8);
+  // The whistle's cord from the collar, the brass whistle at the chest.
+  strokeP(g, '#1a1a1d', 0.5, () => {
+    g.moveTo(2.4, -T - 0.6);
+    g.quadraticCurveTo(3.4, -T * 0.66, 4.2, -T * 0.54);
+  });
+  g.save();
+  g.translate(4.4, -T * 0.52);
+  g.rotate(0.5);
+  inked(g, lin(g, 0, -1, 0, 1, HND.brassL, HND.brassD), () => g.roundRect(-0.6, -0.9, 3.4, 1.8, 0.8), 0.6);
+  oval(g, HND.brassD, 2.4, 0.9, 1, 0.8);
+  g.restore();
+  // William's remote on the strap: his black box, the short aerial, two grey keys and the red light.
+  const m = mid(s0, s1, 0.34);
+  g.save();
+  g.translate(m[0], m[1]);
+  g.rotate(angOf(s0, s1) - PI / 2);
+  seg(g, INK, 1.1, 0.8, -2.6, 1.6, -5.4);
+  seg(g, '#5a6068', 0.45, 0.8, -2.6, 1.6, -5.4);
+  inked(g, HND.remote, () => g.roundRect(-1.8, -2.6, 3.8, 5.4, 0.8), 0.9);
+  inked(g, HND.leatherD, () => g.roundRect(-0.9, 0.6, 1.8, 2.2, 0.3), 0.4);
+  fillP(g, '#3a3f44', () => {
+    g.rect(-1.2, 1.6, 1.1, 0.9);
+    g.rect(0.2, 1.6, 1.1, 0.9);
+  });
+  hRed(g, 0.6, -1.2, 0.65);
+  g.restore();
+  // The belt: black webbing, a steel cobra buckle, a carabiner on the hip and the coiled lead hung from it.
+  inked(g, HND.web, () => g.roundRect(-B - 1, -3.4, B * 2 + 2, 3.2, 0.8), 1.1);
+  seg(g, 'rgba(170,180,196,.25)', 0.5, -B, -2.9, B, -2.9);
+  inked(g, lin(g, 0, -4, 0, 0.2, HND.steelL, HND.steelD), () => g.roundRect(0.4, -4, 3.4, 4.4, 0.6), 0.9);
+  fillP(g, HND.steelD, () => g.rect(1.2, -3, 1.8, 2.4));
+  // The treat pouch on the front hip: tan canvas, a drawstring mouth, a paw on its face.
+  inked(g, lin(g, 0, -4, 0, 3, HND.juteL, HND.juteD), () => g.roundRect(B - 4.6, -3.2, 4.6, 5.6, 1.6), 1);
+  fillP(g, 'rgba(0,0,0,.3)', () => g.rect(B - 4.2, -3, 3.8, 1));
+  pawPrint(g, B - 2.3, 0.4, 2, '#3a2614');
+  const cx = -1.8;
+  for (const [c, w] of [[INK, 1.6], [HND.steelL, 0.7]]) strokeP(g, c, w, () => g.ellipse(cx, -0.6, 1.1, 1.8, 0, 0, TAU));
+  // The lead: three long loops of brown leather hung off the carabiner, down over the thigh.
+  for (const i of [0, 1, 2]) {
+    const f = () => g.ellipse(cx - 0.6 + i * 0.4, 3.4 + i * 0.7, 2.4 - i * 0.2, 4 + i * 0.7, 0.18, 0, TAU);
+    strokeP(g, INK, 2.3, f);
+    strokeP(g, i % 2 ? HND.lead : HND.leadL, 1.3, f);
+  }
+  void P;
+}
+// A padded sleeve. The near forearm wears the bite sleeve: a fat jute roll from the elbow to the wrist, leather-bound, scored with teeth.
+function biteSleeve(g, S, Ar, near) {
+  const c = near ? HND.coat : HND.coatF;
+  for (const [col, lw] of [[INK, 7.2], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  along(g, S, Ar.j, (l) => {
+    seg(g, near ? 'rgba(190,200,216,.3)' : 'rgba(190,200,216,.1)', 0.8, 0.8, -1.8, l - 0.6, -1.8);
+    for (const k of [0.35, 0.65]) seg(g, 'rgba(0,0,0,.55)', 0.6, l * k, -2.6, l * k + 0.6, 2.6);
+  });
+  if (near) {
+    // The K9 patch on the near shoulder: tan, a black paw on it.
+    along(g, S, Ar.j, (l) => {
+      inked(g, HND.patch, () => g.roundRect(l * 0.2, -3, 4.2, 5.4, 1), 0.8);
+      pawPrint(g, l * 0.2 + 2.1, -0.2, 2.6, '#1a1714');
+    });
+  }
+  if (!near) {
+    // The far sleeve: a hard elbow cap and a strapped cuff.
+    inked(g, HND.pad, () => g.ellipse(Ar.j[0], Ar.j[1], 2.8, 2.5, 0, 0, TAU), 0.8);
+    along(g, Ar.j, Ar.e, (l) => inked(g, '#141418', () => g.roundRect(l * 0.66, -3.1, 2.6, 6.2, 0.8), 0.7));
+    return;
+  }
+  along(g, Ar.j, Ar.e, (l) => {
+    const x0 = -0.8;
+    const x1 = l + 0.4;
+    const roll = () => g.roundRect(x0, -4.6, x1 - x0, 9.2, 3.4);
+    inked(g, lin(g, 0, -4.6, 0, 4.6, HND.juteL, HND.juteD), roll, 1.5);
+    clipTo(g, roll, () => {
+      // The weave: fine crossing lines.
+      for (let x = x0; x < x1 + 6; x += 1.3) seg(g, 'rgba(90,66,36,.35)', 0.35, x, -4.6, x - 3, 4.6);
+      fillP(g, 'rgba(60,40,20,.35)', () => g.rect(x0, 1.6, x1 - x0, 3.2));
+      seg(g, 'rgba(255,236,196,.5)', 0.7, x0 + 1, -3.4, x1 - 1, -3.4);
+      // Teeth: two arcs of punctures and a torn scuff.
+      for (const [cx2, cy, a] of [[l * 0.42, -1.2, 0.2], [l * 0.7, 1.2, -0.3]]) {
+        for (let i = 0; i < 5; i++) {
+          const t = (i - 2) * 0.32 + a;
+          oval(g, '#3a2614', cx2 + Math.sin(t) * 2.4, cy - Math.cos(t) * 1.4 + 1.2, 0.42, 0.32);
+        }
+      }
+      fillP(g, 'rgba(250,232,196,.45)', () => g.ellipse(l * 0.22, 0.6, 1.4, 0.5, 0.4, 0, TAU));
+    });
+    // Leather bands at both ends and one round the middle.
+    for (const [x, w] of [[x0, 1.8], [l * 0.5 - 0.8, 1.6], [x1 - 1.8, 1.8]]) {
+      inked(g, HND.leather, () => g.roundRect(x, -4.8, w, 9.6, 0.6), 0.8);
+      seg(g, 'rgba(255,220,170,.3)', 0.4, x + 0.4, -4.2, x + 0.4, 4.2);
+    }
+  });
+}
+// Black glove backs with a hard knuckle.
+function handlerGlove(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? '#1a1b1f' : '#111214', () => g.roundRect(l - 1.4, -2.4, 2.6, 4.8, 0.9), 0.7);
+    if (near) seg(g, 'rgba(190,200,216,.35)', 0.5, l - 0.6, -1.8, l - 0.6, 1.8);
+  });
+}
+// The Kennel Cargos: black, a pocket on the thigh and an olive pouch strapped below it, hard knee caps, laced boots to the shin.
+function kennelLeg(g, hip, L, ang, near) {
+  const c = near ? HND.cargo : HND.cargoF;
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  along(g, hip, L.j, (l) => {
+    seg(g, near ? 'rgba(180,190,204,.26)' : 'rgba(180,190,204,.08)', 0.8, l * 0.15, -1.8, l * 0.85, -1.8);
+    if (near) {
+      inked(g, '#33373c', () => g.roundRect(l * 0.2, -0.8, l * 0.36, 3.2, 0.6), 0.6);
+      inked(g, lin(g, 0, -1, 0, 3, HND.oliveL, HND.oliveD), () => g.roundRect(l * 0.58, -0.4, l * 0.3, 3.4, 0.8), 0.7);
+      seg(g, '#16171a', 0.7, l * 0.56, 1.2, l * 0.9, 1.2);
+    }
+  });
+  along(g, L.j, L.e, (l) => {
+    seg(g, near ? 'rgba(180,190,204,.22)' : 'rgba(180,190,204,.06)', 0.7, l * 0.2, -1.6, l * 0.5, -1.6);
+  });
+  // The hard knee cap on its strap.
+  inked(g, lin(g, 0, -3, 0, 3, near ? '#3a3d44' : '#24262a', HND.pad), () => g.ellipse(L.j[0] + 0.4, L.j[1], 3.2, 3.4, 0, 0, TAU), 1);
+  if (near) oval(g, 'rgba(220,228,238,.3)', L.j[0] + 1, L.j[1] - 1.2, 1.3, 0.7, -0.4);
+  kennelBoot(g, L, ang, near);
+}
+function kennelBoot(g, L, ang, near) {
+  const a = L.e;
+  const Lb = O.boot[0] * 1.04;
+  const h = O.boot[1] * 1.08;
+  // The shaft laced up the shin.
+  along(g, L.j, L.e, (l) => {
+    inked(g, near ? HND.boot : '#0f0f11', () => g.roundRect(l * 0.52, -3.4, l * 0.5, 6.8, 1.2), 1);
+    if (near) for (let k = 0; k < 3; k++) seg(g, 'rgba(200,206,216,.4)', 0.45, l * (0.58 + k * 0.13), 2.2, l * (0.64 + k * 0.13), 3.2);
+  });
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  inked(g, near ? HND.boot : '#0f0f11', () => {
+    g.moveTo(-Lb * 0.34, -h * 0.6);
+    g.lineTo(Lb * 0.16, -h * 0.6);
+    g.quadraticCurveTo(Lb * 0.3, -h * 0.1, Lb * 0.6, -h * 0.08);
+    g.quadraticCurveTo(Lb * 0.9, -h * 0.02, Lb * 0.86, h * 0.3);
+    g.lineTo(-Lb * 0.36, h * 0.3);
+    g.closePath();
+  }, 1.4);
+  // The lug sole.
+  inked(g, '#0b0b0c', () => g.roundRect(-Lb * 0.4, h * 0.22, Lb * 1.3, h * 0.36, 0.5), 0.9);
+  if (near) {
+    for (let k = 0; k < 5; k++) fillP(g, '#2a2b30', () => g.rect(-Lb * 0.3 + k * Lb * 0.24, h * 0.44, Lb * 0.1, h * 0.14));
+    oval(g, 'rgba(220,228,238,.22)', Lb * 0.5, -h * 0.02, Lb * 0.14, h * 0.12, -0.3);
+  }
+  g.restore();
+}
+// The Tug Pack: an olive pack between the shoulders, K9 in white on a black patch on its flap, a leather long line coiled and strapped on
+// its top, a choke chain draped over its side; the bite tug hangs off its foot (live, handlerLive).
+function tugPack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  const box = () => g.roundRect(-B - 8.4, -T - 1.2, 8, T * 0.74, 1.8);
+  inked(g, lin(g, -B, -T, -B - 8, -T * 0.3, HND.oliveL, HND.oliveD), box, 1.4);
+  clipTo(g, box, () => {
+    fillP(g, 'rgba(0,0,0,.34)', () => g.rect(-B - 9, -T - 2, 3.2, T));
+    seg(g, 'rgba(220,226,206,.35)', 0.5, -B - 8, -T - 0.7, -B - 1, -T - 0.7);
+    // The flap's edge, stitched.
+    seg(g, 'rgba(0,0,0,.5)', 0.6, -B - 8.4, -T + 2.4, -B - 0.4, -T + 2.4);
+  });
+  // The K9 patch on the flap.
+  inked(g, '#141416', () => g.roundRect(-B - 7.6, -T + 3.2, 6.4, 4.4, 0.8), 0.8);
+  k9Text(g, -B - 6.7, -T + 5.4, 3, HND.k9, 0.75);
+  // The chain draped over its side.
+  const links = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    links.push([-B - 8.6 + t * 7.2, -T * 0.34 + Math.sin(t * PI) * 2.2]);
+  }
+  for (let i = 1; i < links.length; i++) {
+    const m = mid(links[i - 1], links[i]);
+    const an = angOf(links[i - 1], links[i]);
+    for (const [c, w] of [[INK, 1.4], [HND.chain, 0.6]]) strokeP(g, c, w, () => g.ellipse(m[0], m[1], 1.1, i % 2 ? 0.65 : 0.3, an, 0, TAU));
+  }
+  // The long line, coiled on top, two straps round it.
+  for (const [i, dy] of [0, 0.7, 1.4].entries()) {
+    const f = () => g.ellipse(-B - 4.4 + i * 0.2, -T - 2.6 - dy * 0.4, 5.4 - i * 0.3, 1.9, -0.05, 0, TAU);
+    strokeP(g, INK, 2.1, f);
+    strokeP(g, i % 2 ? HND.lead : HND.leadL, 1.1, f);
+  }
+  for (const x of [-B - 7, -B - 2.2]) inked(g, HND.web, () => g.roundRect(x, -T - 5, 1.3, 4.6, 0.4), 0.6);
+  g.restore();
+  // The shoulder strap over the chest.
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  corded(g, HND.web, 1.2, () => {
+    g.moveTo(-B - 1, -T * 0.34);
+    g.lineTo(O.top + 0.6, -T - 0.2);
+  });
+  g.restore();
+}
+// Live: the bite tug off the pack's foot, a jute roll on a short strap, swinging as he runs; and the lead's loose end off the belt,
+// leather, its snap at the end. Both hang straight when nothing swings them.
+function handlerLive(g, P, r) {
+  if (on('back') === 'handler') {
+    const foot = hipPt(P, r, -O.bot - 4.6, -O.torso * 0.28);
+    hung(g, 'tug', foot, 260, (h, p, a, st, u) => {
+      const c = chainPts(p, a, 2, 1.8 * u, st.ph, 0.12);
+      strokeP(h, INK, 1.9 * u, () => poly(h, c));
+      strokeP(h, HND.leather, 1 * u, () => poly(h, c));
+      const e = c[c.length - 1];
+      h.save();
+      h.translate(e[0], e[1]);
+      h.rotate(a);
+      h.scale(u, u);
+      // The roll: across the strap's end, its handles out at both ends.
+      for (const sx of [-1, 1]) for (const [col, w] of [[INK, 1.6], [HND.leather, 0.8]]) strokeP(h, col, w, () => h.ellipse(2.4, sx * 4.4, 1.6, 1.2, 0, 0, TAU));
+      const roll = () => h.roundRect(0.4, -4.2, 4.2, 8.4, 2);
+      inked(h, lin(h, 0, 0, 4.6, 0, HND.juteL, HND.juteD), roll, 1.2);
+      clipTo(h, roll, () => {
+        for (let y = -5; y < 5; y += 1.2) seg(h, 'rgba(90,66,36,.4)', 0.35, 0.4, y, 4.6, y + 2.4);
+        for (const y of [-2.2, 2.2]) fillP(h, HND.leather, () => h.rect(0.4, y - 0.6, 4.2, 1.2));
+        for (const [x, y] of [[1.6, -0.6], [3, 0.4], [2, 3.2]]) oval(h, '#3a2614', x, y, 0.35, 0.3);
+      });
+      h.restore();
+    }, 50, 5);
+  }
+  if (on('top') === 'handler') {
+    // The lead's loose end, off the carabiner on the hip.
+    const at = hipPt(P, r, -1.8, 2.2);
+    hung(g, 'leadSnap', at, 160, (h, p, a, st, u) => {
+      const c = chainPts(p, a, 5, 1.9 * u, st.ph, 0.3);
+      strokeP(h, INK, 2 * u, () => poly(h, c));
+      strokeP(h, HND.lead, 1.1 * u, () => poly(h, c));
+      strokeP(h, 'rgba(255,214,170,.35)', 0.4 * u, () => poly(h, c.slice(0, 4)));
+      const e = c[c.length - 1];
+      h.save();
+      h.translate(e[0], e[1]);
+      h.rotate(a - PI / 2);
+      h.scale(u, u);
+      inked(h, lin(h, -1, 0, 1, 0, HND.steelL, HND.steelD), () => h.roundRect(-0.9, 0, 1.8, 3.4, 0.7), 0.6);
+      for (const [col, w] of [[INK, 1.4], [HND.steelL, 0.6]]) strokeP(h, col, w, () => h.arc(0, 4.2, 1, 0, PI));
+      h.restore();
+    }, 60, 6);
+  }
 }

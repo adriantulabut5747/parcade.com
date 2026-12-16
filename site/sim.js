@@ -36,6 +36,17 @@ export const DEXTAR = 18;
 export const VI = 19;
 export const MAE = 20;
 export const HERO_COUNT = 21;
+// Second skills (Dec 16, below with castSecond): kind S2 + hero is that hero's second skill.
+export const S2 = 40;
+export const secondOf = (hero) => S2 + hero;
+export const isSecond = (k) => Number.isInteger(k) && k >= S2 && k < S2 + HERO_COUNT;
+// The hero a second skill belongs to.
+export const ownerOf = (k) => (isSecond(k) ? k - S2 : k);
+
+// The timers a second skill puts on someone (in TIMERS): sd sliding, ik in the ink, pd a crate, rw wrapped (no shooting), mf left and right
+// swapped, sg walking to the song (toward sgx), cq slowed by caltrops, nd no dash, ns no skills, py the parry, tl the safety line out
+// (anchored at tax, tay), dn down on the floor (dk: 1 tripped, 2 slipped, 3 speared) for the picture, ic on black ice.
+export const SECOND_TIMERS = ['sd', 'ik', 'pd', 'rw', 'mf', 'sg', 'cq', 'nd', 'ns', 'py', 'tl', 'dn', 'ic'];
 // Not a pickable hero: the people guarding a campaign road. Past HERO_COUNT, so a room can never choose it.
 export const LOOKOUT = 21;
 export const KEN_BOY = 22;
@@ -219,6 +230,10 @@ export const TUNE = {
   [DEXTAR]: { cd: [20, 19, 18, 17, 15], time: [5, 5.5, 6, 7, 8] },
   [VI]: { cd: [20, 19, 18, 17, 15], slow: [2, 2.2, 2.5, 2.8, 3.2] },
 };
+// Dec 16: the second skills' cooldowns (PvP is level 1). Mine, from the preview.
+for (const [h, cd] of [[SNIPER, 15], [TRAPPER, 20], [NINJA, 16], [SPRINTER, 12], [SHIFTER, 20], [SANTA, 18], [DUSK, 15], [AQUILLES, 20], [ILLUSIONIST, 18], [POACHER, 25], [ANGLER, 16], [HANDLER, 25], [BOURBON, 16], [RIME, 18], [TETHER, 25], [SHADE, 25], [SEEDEA, 20], [CASSIO, 22], [DEXTAR, 15], [VI, 22], [MAE, 16]]) {
+  TUNE[S2 + h] = { cd: [cd, cd - 1, cd - 2, cd - 3, cd - 5] };
+}
 // A levelled time in steps.
 export const tuneSteps = (p, kind, key) => Math.round(secs(tune(p, kind, key)));
 // Everyone but you takes the room's level from the difficulty (Adrian, Nov 13), Campaign and Practice alike. `s.lv` sets it; PvP never does.
@@ -922,15 +937,19 @@ export const PVP_LIST = PVP_NAMES.map((name) => MAPS.findIndex((m) => m.name ===
 export let PLATFORMS = MAPS[0].platforms;
 let SPAWN_X = MAPS[0].spawn;
 let DOORS = [];
+// How wide the world is, where a second skill's line on the floor stops.
+let MAP_W = W;
 export function useMap(i) {
   PLATFORMS = MAPS[i].platforms;
   SPAWN_X = MAPS[i].spawn;
   DOORS = MAPS[i].doors ?? [];
+  MAP_W = MAPS[i].w ?? W;
 }
 // A campaign road isn't a map: it has floors far past the arena's width, and no room ever runs on it.
 export function usePlatforms(list) {
   PLATFORMS = list;
   DOORS = [];
+  MAP_W = Infinity;
 }
 
 const GRAVITY = 1.6;
@@ -1109,7 +1128,7 @@ export const END_HOLD = secs(7);
 export const OUT_MARGIN = 160;
 
 // Everything that counts down on its own. n and st have their own rules below.
-const TIMERS = ['bi', 'cd', 'cd2', 'bgc', 'bgt', 'adr', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'ls', 'lu', 'dr', 'ub', 'fk', 'vr', 'dz', 'shf'];
+const TIMERS = ['bi', 'cd', 'cd2', 'bgc', 'bgt', 'adr', 'sp', 'sm', 'bl', 'shT', 'hv', 'rb', 'gb', 'gi', 'lg', 'i', 'c', 'sl', 'dc', 'gd', 'tr', 'hk', 'ck', 'iv', 'lt', 'zp', 'sk', 'sc', 'gh', 'fz', 'jw', 'bk', 'mr', 'ss', 'ls', 'lu', 'dr', 'ub', 'fk', 'vr', 'dz', 'shf', ...SECOND_TIMERS];
 
 // The body walls and floors see, and everything that touches you that isn't gunfire.
 export function bodySize(p) {
@@ -1165,9 +1184,8 @@ const SECOND = { [NINJA]: 'st', [CASSIO]: 'bk', [DEXTAR]: 'mr', [MAE]: 'ub' };
 export function giveBack(p) {
   Object.assign(p, { h2: p.bgo, cd2: p.bgc ?? 0, bgw: 0, bgt: 0, bgo: null, bgc: 0 });
 }
-// Gear for L when nobody chose: any hero but your own.
-export const randomGear = (hero) => (hero + 1 + Math.floor(Math.random() * (HERO_COUNT - 1))) % HERO_COUNT;
-const validGear = (hero, h2) => (Number.isInteger(h2) && h2 >= 0 && h2 < HERO_COUNT && h2 !== hero ? h2 : null);
+// Dec 16 (Adrian): in PvP, L is your hero's own second skill, whatever was asked for (`secondOf`). The campaign sets its own L.
+export const randomGear = (hero) => secondOf(hero);
 
 // Everyone respawns this high and falls in.
 export const SPAWN_Y = 100;
@@ -1233,11 +1251,12 @@ export function spawn(p) {
     ub: 0,
     sw: 0,
     thru: 0,
+    ...SECOND_CLEAR,
   });
 }
 
 export function clearWorld(s) {
-  Object.assign(s, { bullets: [], nets: [], gifts: [], waves: [], crates: [], rocks: [], clones: [], traps: [], hooks: [], dogs: [], walls: [], storms: [], zips: [], falls: [], bikes: [], knives: [], vacs: [], brollies: [], turrets: [], lasers: [], slides: [], boulders: [], bignets: [], bears: [], snares: [], drives: [], sinks: [], lashes: [], littles: [], floods: [], guards: [], boats: null, swings: [], gills: [], lurks: [], veils: [], snuffs: [], procs: [], lanterns: [], fires: [], twirls: [], glides: [], soars: [], fans: [], kalpe: [], sprays: [], unders: [], blows: [], breaks: [], tide: null, screens: (MAPS[s.map].screens ?? []).map((c) => ({ ...c, hp: SCREEN_HP, t: 0 })), meteors: 0 });
+  Object.assign(s, { bullets: [], nets: [], gifts: [], waves: [], crates: [], rocks: [], clones: [], traps: [], hooks: [], dogs: [], walls: [], storms: [], zips: [], falls: [], bikes: [], knives: [], vacs: [], brollies: [], turrets: [], lasers: [], slides: [], boulders: [], bignets: [], bears: [], snares: [], drives: [], sinks: [], lashes: [], littles: [], floods: [], guards: [], boats: null, swings: [], gills: [], lurks: [], veils: [], snuffs: [], procs: [], lanterns: [], fires: [], twirls: [], glides: [], soars: [], fans: [], kalpe: [], sprays: [], unders: [], blows: [], breaks: [], tosses: [], parasols: [], lines: [], darks: [], yanks: [], tide: null, screens: (MAPS[s.map].screens ?? []).map((c) => ({ ...c, hp: SCREEN_HP, t: 0 })), meteors: 0 });
 }
 
 export function newGame() {
@@ -1309,12 +1328,12 @@ export function removePlayer(s, id) {
 
 // Heroes change only on the pick screen, except that practising alone may switch any time
 // and someone who joined mid-round picks once to enter it.
-// `h2` is the gear for L: any other hero's. Anything else and the room picks one at random.
-export function setHero(s, id, hero, h2) {
+// `h2` (Dec 16): ignored. L is always the hero's own second skill now.
+export function setHero(s, id, hero) {
   useMap(s.map);
   const p = s.players.find((pl) => pl.id === id);
   if (!p || !Number.isInteger(hero) || hero < 0 || hero >= HERO_COUNT) return;
-  const gear = validGear(hero, h2) ?? randomGear(hero);
+  const gear = secondOf(hero);
   if (p.bgw) giveBack(p);
   if (s.pick > 0) {
     p.hero = hero;
@@ -1329,12 +1348,14 @@ export function setHero(s, id, hero, h2) {
   }
 }
 
-// Where a wall would stand: in front of you, on your own level, or on the first floor below if you're in the air.
+// Where a wall (or Seedea's pad) would stand: in front of you on your own floor, or failing that the first floor below. None: nowhere.
+// Dec 16 fix: on the ground it stood at your height whatever was under it, so off a ledge it stood over open air (1456 of 6820 test
+// casts on Bourbon's wall, 2710 on Seedea's pad, on all 11 PvP maps).
 function wallSpot(p, gap = WALL_GAP) {
   const x = p.x + p.f * gap;
-  if (p.g) return { x, y: p.y };
-  const floors = PLATFORMS.filter((pl) => pl.y > p.y && x > pl.x && x < pl.x + pl.w);
-  return floors.length ? { x, y: Math.min(...floors.map((pl) => pl.y)) } : null;
+  if (p.g && floorAt(x, p.y)) return { x, y: p.y };
+  const floors = PLATFORMS.filter((pl) => x > pl.x && x < pl.x + pl.w && yOn(pl, x) > p.y + (p.g ? 0.5 : 0));
+  return floors.length ? { x, y: Math.min(...floors.map((pl) => yOn(pl, x))) } : null;
 }
 
 // Only the host chooses, and null means random. Alone in a room, it takes effect straight away.
@@ -1347,10 +1368,12 @@ export function chooseMap(s, id, map) {
 }
 
 // `slot` 0 is K (your hero's own gear), 1 is L. `kind` is whose skill that slot holds.
-function useSkill(p, slot) {
+function useSkill(p, slot, walls = []) {
   const kind = gearOf(p, slot);
   const cd = slot ? 'cd2' : 'cd';
   if (kind === null || kind === undefined) return 0;
+  // Cassio's roar: no skills at all for a moment.
+  if (p.ns > 0) return 0;
   // Which skill a CAST was, since several share the bit.
   p.cs = kind;
   if (kind === NINJA && p.st > 0) {
@@ -1375,9 +1398,15 @@ function useSkill(p, slot) {
     Object.assign(p, { sx: p.x, sy: p.y, st: Math.round(secs(tune(p, NINJA, 'log'))) });
     return DID.DECOY;
   }
-  // No floor to stand it on means no wall, and the cooldown isn't spent.
-  const spot = kind === BOURBON && wallSpot(p);
-  if (kind === BOURBON && !spot) return 0;
+  // No floor to stand it on means no wall, and the cooldown isn't spent. Seedea's pad the same (Dec 16 fix: it spent it, and no pad).
+  const spot = (kind === BOURBON && wallSpot(p)) || (kind === SEEDEA && wallSpot(p, FALL_GAP));
+  if ((kind === BOURBON || kind === SEEDEA) && !spot) return 0;
+  if (kind === SEEDEA) [p.lx, p.ly] = [spot.x, spot.y];
+  if (isSecond(kind)) {
+    if (!secondReady(p, kind, walls)) return 0;
+    p[cd] = skillCd(p, kind);
+    return DID.CAST;
+  }
   p[cd] = p.tough && kind === BOURBON ? TOUGH_WALL_CD : skillCd(p, kind);
   // Only your own hero's skill changes your picture.
   if (kind === p.hero) p.sk = kind === RIME ? tuneSteps(p, RIME, 'time') : SKIN_STEPS;
@@ -1593,8 +1622,12 @@ export function movePlayer(p, keys, walls = [], falls = []) {
   // Borrowed gear: unused when its time is up, or used and its second press (log, bike, mark, umbrella) over: your own L back.
   if (p.bgw && !(p.bgw === 2 ? p[SECOND[p.h2]] > 0 : p.bgt > 0)) giveBack(p);
 
-  const wanted = (keys & KEY.RIGHT ? 1 : 0) - (keys & KEY.LEFT ? 1 : 0);
+  // Vi's Mind Flip swaps your left and right; Seedea's song walks you to her (a dash breaks it, below).
+  const pressed = ((keys & KEY.RIGHT ? 1 : 0) - (keys & KEY.LEFT ? 1 : 0)) * (p.mf > 0 ? -1 : 1);
+  const wanted = p.sg > 0 && Math.abs(p.sgx - p.x) > 10 ? Math.sign(p.sgx - p.x) : p.sg > 0 ? 0 : pressed;
   const towing = p.ct > 0;
+  // Off the floor, a slide is a fall like any other, and the ink lets her go.
+  if (!p.g) p.sd = p.ik = 0;
   // In a net you can still turn to aim, but your feet don't work. On the trolley you keep facing it, pulling it walking backwards.
   if (wanted && !towing) p.f = wanted;
   // Area 1's rope (Nov 16): the road room hangs you on it and moves you. You can turn and shoot, nothing else.
@@ -1605,25 +1638,28 @@ export function movePlayer(p, keys, walls = [], falls = []) {
   }
   // Hooked, Mae mid-spin or in Seedea's bubble: you can't do anything at all until it ends, but hits still land.
   const stunned = p.hk > 0 || p.sw > 0 || p.bb > 0;
+  // A second skill that holds you (Dec 16): a crate, the ink, the slide, the parry. No steering, jumping, dashing or other skills.
+  const held = p.pd > 0 || p.ik > 0 || p.sd > 0 || p.py > 0;
   // The mech's skill is Greg in the basket, and its fight room drops his turrets itself.
-  if (!stunned && !p.mech && !towing) {
-    if (keys & KEY.SKILL && !(p.b & KEY.SKILL)) did |= useSkill(p, 0);
+  if (!stunned && !held && !p.mech && !towing) {
+    if (keys & KEY.SKILL && !(p.b & KEY.SKILL)) did |= useSkill(p, 0, walls);
     // Two casts can't share one step (one `cs`), so an L press on the very step K cast is dropped.
     if (keys & KEY.SKILL2 && !(p.b & KEY.SKILL2) && !(did & DID.CAST)) {
-      const used = useSkill(p, 1);
+      const used = useSkill(p, 1, walls);
       if (used && p.bgw === 1) p.bgw = 2;
       did |= used;
     }
   }
 
-  const netted = p.n > 0 || p.jw > 0 || stunned;
+  const netted = p.n > 0 || p.jw > 0 || stunned || held;
   if (p.n > 0) p.n--;
   const dir = netted ? 0 : wanted;
-  const pace = (p.sp > 0 ? SPEED_BOOST : 1) * (p.gh > 0 ? GHOST_RUSH : 1) * (p.sm > 0 ? SHRINK_RUSH : 1) * (p.bl > 0 ? BLIND_SLOW : 1) * (p.tr > 0 ? TRAP_SLOW : 1) * (p.fz > 0 ? FREEZE_SLOW : 1) * (p.bk > 0 ? BIKE_RUSH : 1) * (p.ss > 0 ? SOFT_SLOW : 1) * (p.ls > 0 ? LIGHT_SLOW : 1) * (p.mech ? MECH_PACE : 1) * (towing ? CART_PACE : 1) * (p.gd > 0 ? GUARD_PACE : 1);
+  const pace = (p.cq > 0 ? CALTROP_PACE : 1) * (p.sp > 0 ? SPEED_BOOST : 1) * (p.gh > 0 ? GHOST_RUSH : 1) * (p.sm > 0 ? SHRINK_RUSH : 1) * (p.bl > 0 ? BLIND_SLOW : 1) * (p.tr > 0 ? TRAP_SLOW : 1) * (p.fz > 0 ? FREEZE_SLOW : 1) * (p.bk > 0 ? BIKE_RUSH : 1) * (p.ss > 0 ? SOFT_SLOW : 1) * (p.ls > 0 ? LIGHT_SLOW : 1) * (p.mech ? MECH_PACE : 1) * (towing ? CART_PACE : 1) * (p.gd > 0 ? GUARD_PACE : 1);
   const top = MAX_RUN * pace;
   // Everyone's dash. It wipes out any knockback you're carrying, but it can't break a net.
   // While it lasts, everything passes through you: shots, nets, hooks, traps, blasts (Adrian, Nov 6). Respawn safety (`i`) already does exactly that.
-  if (!netted && !p.mech && !towing && keys & KEY.DASH && !(p.b & KEY.DASH) && p.dc === 0) {
+  if (!netted && !p.mech && !towing && keys & KEY.DASH && !(p.b & KEY.DASH) && p.dc === 0 && !(p.nd > 0)) {
+    p.sg = 0;
     p.ds = DASH_STEPS;
     p.i = Math.max(p.i, DASH_STEPS);
     p.dc = p.adr > 0 ? DASH_STEPS + 1 : p.rn === 'stand' && p.lives === 1 ? Math.round(DASH_CD / STAND_DASH) : DASH_CD;
@@ -1640,13 +1676,23 @@ export function movePlayer(p, keys, walls = [], falls = []) {
     p.vx = p.f * DASH_SPEED;
     p.vy = 0;
     if (p.ds === 0) p.vx = p.f * MAX_RUN;
+  } else if (p.sd > 0) {
+    // Sprinter's slide: straight on along the floor, slowing.
+    p.vx = p.f * SLIDE2_V * (0.45 + (0.55 * p.sd) / SLIDE2_STEPS);
+    p.vy = Math.min(p.vy + GRAVITY, MAX_FALL);
+  } else if (p.ik > 0) {
+    // Dusk's ink: down for INK_SINK, sliding, up for the last INK_SINK. It stops at the floor's end rather than go off it.
+    const going = p.ik > INK_SINK && p.ik <= INK2_STEPS - INK_SINK;
+    p.vx = going ? p.f * INK2_V : 0;
+    if (going && !floorAt(p.x + p.f * (INK2_V + PW / 2), p.y)) p.vx = 0;
+    p.vy = Math.min(p.vy + GRAVITY, MAX_FALL);
   } else if (p.bb > 0) {
     // In the bubble: no gravity, it drifts up and slows as it nears its pop, and a hit's push carries it, dying off.
     p.vx *= BUBBLE_DRAG;
     p.vy += (-BUBBLE_RISE * (0.2 + 0.8 * Math.min(1, p.bb / BUBBLE_STEPS)) - p.vy) * 0.25;
   } else {
     // Under top speed you steer freely; above it (knockback) only friction slows you, so hits carry.
-    if (dir && p.vx * dir < top) p.vx = Math.min(p.vx * dir + (p.g ? ACCEL_GROUND : ACCEL_AIR) * pace, top) * dir;
+    if (dir && p.vx * dir < top) p.vx = Math.min(p.vx * dir + (p.g ? ACCEL_GROUND * (p.ic > 0 ? ICE_GRIP : 1) : ACCEL_AIR) * pace, top) * dir;
     if (!dir || Math.abs(p.vx) > top) p.vx *= p.g ? (p.sl > 0 ? GRIP_SLIDE : GRIP_GROUND) : p.lg > 0 ? GRIP_LOW : GRIP_AIR;
     p.vy = Math.min(p.vy + (p.lg > 0 ? LOW_GRAVITY : GRAVITY), MAX_FALL);
   }
@@ -1679,7 +1725,8 @@ export function movePlayer(p, keys, walls = [], falls = []) {
   }
   // Walking off a ledge spends the ground jump. A one-jump man keeps his: it's the one that saves him after a shove.
   if (!p.g && p.j === jumps && !p.oj) p.j = jumps - 1;
-  return did | trigger(p, keys, stunned || towing);
+  // Wrapped in ribbon, a crate, in the ink or sliding: no shooting.
+  return did | trigger(p, keys, stunned || towing || held || p.rw > 0);
 }
 
 // The trigger: a shot whenever the gun is ready and J is held. Remembers the keys for next step's presses.
@@ -1719,6 +1766,19 @@ function trigger(p, keys, stunned) {
 function blocked(s, p, dir) {
   // gd: on the Bronze Guard's bronze, not a crate's bubble (fx.js draws them apart).
   const say = (gd) => s.fx.push({ k: 'block', id: p.id, x: p.x, y: p.y - bodySize(p).h / 2, f: dir || 1, ...(gd && { gd: 1 }) });
+  // Dextar's parry turns anything aside; Shifter's crate takes CRATE2_HITS, then breaks (Dec 16).
+  if (p.py > 0) {
+    if (s.tick - p.lb > BLOCK_FX_GAP) {
+      p.lb = s.tick;
+      s.fx.push({ k: 's2deflect', id: p.id, x: p.x + p.f * 14, y: p.y - PH / 2, f: p.f });
+    }
+    return true;
+  }
+  if (p.pd > 0) {
+    if (++p.pdh >= CRATE2_HITS) p.pd = 0;
+    s.fx.push({ k: p.pd ? 's2cratehit' : 's2cratebreak', id: p.id, x: p.x, y: p.y - 14, f: dir || 1 });
+    return true;
+  }
   if (guardFaces(p, dir)) {
     // A minigun mustn't turn the guard into 15 shouts a second.
     if (s.tick - p.lb > BLOCK_FX_GAP) {
@@ -1878,7 +1938,7 @@ function fireGun(s, p, fired) {
     for (const c of s.screens) if (c.hp > 0 && ahead(c.x) > 0 && y > c.y - SCREEN_H - GUN_BEAM_HALF && y < c.y + GUN_BEAM_HALF) c.hp--;
     s.fx.push({ k: 'shot', id: p.id, x: p.x, y, f: p.f, g: gun });
     for (const o of hittable(s)) {
-      if (o.id === p.id || o.i > 0 || ahead(o.x) <= 0 || !(y + GUN_BEAM_HALF > o.y - hitH(o) && y - GUN_BEAM_HALF < o.y)) continue;
+      if (o.id === p.id || o.i > 0 || ducked(o) || ahead(o.x) <= 0 || !(y + GUN_BEAM_HALF > o.y - hitH(o) && y - GUN_BEAM_HALF < o.y)) continue;
       const face = guardFaces(o, p.f);
       if (push(s, o, p.f * knock, KNOCK_UP, p.id)) s.fx.push({ k: 'hit', id: o.id, x: o.x, y, f: p.f, g: gun });
       if (face) wearGuard(s, o, 1);
@@ -1897,7 +1957,7 @@ function fireGun(s, p, fired) {
     if (stop && stop.hp !== undefined && stop.o !== p.id) stop.hp--;
     s.fx.push({ k: 'shot', id: p.id, x: p.x, y, f: p.f, g: gun, to: stop?.x });
     for (const o of hittable(s)) {
-      if (o.id === p.id || o.i > 0 || !inBeam(o.x) || !inLine(o, y)) continue;
+      if (o.id === p.id || o.i > 0 || ducked(o) || !inBeam(o.x) || !inLine(o, y)) continue;
       const face = guardFaces(o, p.f);
       if (push(s, o, p.f * knock, KNOCK_UP, p.id)) s.fx.push({ k: 'hit', id: o.id, x: o.x, y, f: p.f });
       if (face) wearGuard(s, o, 1);
@@ -1966,9 +2026,12 @@ function toBrolly(s, p) {
 
 // The skills that came after the bits ran out. Each one's state says which press this was.
 function cast(s, p, say, y) {
+  if (isSecond(p.cs)) return castSecond(s, p, say, y);
   if (p.cs === SEEDEA) {
-    // On the floor ahead, as Bourbon's wall finds one (spent even with none under it: rare, off an edge in the air). One pad each.
-    const spot = wallSpot({ x: p.x, y: p.y, f: p.f, g: p.g }, FALL_GAP);
+    // On the floor ahead, as Bourbon's wall finds one. One pad each.
+    // Found at the press (useSkill), so the cooldown is only spent on a pad.
+    const spot = p.lx === undefined ? wallSpot({ x: p.x, y: p.y, f: p.f, g: p.g }, FALL_GAP) : { x: p.lx, y: p.ly };
+    delete p.lx;
     if (!spot) return;
     s.falls = s.falls.filter((f) => f.o !== p.id);
     s.falls.push({ id: s.nextId++, o: p.id, x: spot.x, y: spot.y, t: FALL_STEPS, bh: tuneSteps(p, SEEDEA, 'hold') });
@@ -2245,6 +2308,16 @@ function moveBullets(s, playing) {
     b.x += b.vx;
     b.y += b.vy;
     b.t--;
+    // The Sniper's ricochet round (Dec 16): the first wall or world edge it meets turns it back once, and it goes on.
+    if (b.rc) {
+      const edge = b.x < 0 ? 0 : b.x > MAP_W ? MAP_W : null;
+      const wall = edge === null && s.walls.find((w) => !w.foe && !w.you && b.y > w.y - wallH(w) && b.y < w.y && Math.min(from, b.x) < w.x + WALL_W / 2 && Math.max(from, b.x) > w.x - WALL_W / 2);
+      if (edge !== null || wall) {
+        const at = edge ?? wall.x - Math.sign(b.vx) * (WALL_W / 2);
+        Object.assign(b, { x: at - (b.x - at), vx: -b.vx, rc: 0 });
+        s.fx.push({ k: 's2ricochet', id: b.o, x: at, y: b.y, f: -Math.sign(b.vx) });
+      }
+    }
     // Check the whole path, so a fast bullet can't jump over a player between steps.
     const lo = Math.min(from, b.x);
     const hi = Math.max(from, b.x);
@@ -2262,7 +2335,7 @@ function moveBullets(s, playing) {
       if (!(s.pierce && b.g === SNIPER_GUN)) return false;
     }
     for (const p of playing) {
-      if (p.id === b.o || (p.i > 0 && !warded(p)) || b.hits?.includes(p.id)) continue;
+      if (p.id === b.o || (p.i > 0 && !warded(p)) || b.hits?.includes(p.id) || ducked(p)) continue;
       // A road's crew (Area 15's masked men) never shoot each other.
       if (p.crew && p.crew === s.players.find((o) => o.id === b.o)?.crew) continue;
       const extra = GUNS[b.g].hit ?? 0;
@@ -2273,6 +2346,12 @@ function moveBullets(s, playing) {
           (b.hits ??= []).push(p.id);
           s.fx.push({ k: 'ward', id: p.id, x: p.x, y: b.y, f: Math.sign(b.vx) });
           continue;
+        }
+        // Dextar's parry (Dec 16): the round goes back the way it came, his now, at full strength. A rocket or flame is only stopped (push).
+        if (p.py > 0 && b.g !== ROCKET && b.g !== FLAME) {
+          Object.assign(b, { vx: -b.vx, vy: -b.vy, o: p.id, x: p.x - Math.sign(b.vx) * reach, t: Math.max(b.t, GUNS[b.g].life) });
+          s.fx.push({ k: 's2deflect', id: p.id, x: b.x, y: b.y, f: Math.sign(b.vx) });
+          return true;
         }
         if (handUp(s, p, Math.sign(b.vx))) {
           // On the lens (Dec 9): mechfx.js draws it h = PH * MECH_K + 20 tall, bulging 0.38 of that (shield.js bulgeOf).
@@ -2904,7 +2983,7 @@ function moveBigNets(s, playing) {
       for (const p of playing) {
         if (p.id === n.o || p.i > 0 || Math.abs(p.x - n.x) > BIG_R || p.y < n.y - BIG_REACH_UP || p.y > n.y + 4) continue;
         if (blocked(s, p, Math.sign(p.x - n.x) || 1)) continue;
-        Object.assign(p, { n: BIG_HOLD, nf: BIG_HOLD, vx: 0 });
+        Object.assign(p, { n: n.h ?? BIG_HOLD, nf: n.h ?? BIG_HOLD, vx: 0 });
         n.c = 1;
         n.cx = p.x;
         s.fx.push({ k: 'snare', id: p.id, x: p.x, y: p.y - PH / 2, f: 1, net: 2 });
@@ -4393,7 +4472,9 @@ export function isEndgame(s) {
 
 // Picks what falls next. roll is 0 to 1, so the test can pass exact values.
 export function chooseItem(s, roll = Math.random()) {
-  const open = ITEMS.filter((it) => !it.endgame || isEndgame(s));
+  // Dec 16 (Adrian: "remove it"): no borrowed gear where everyone has their own two skills, which is PvP.
+  const own2 = s.players.some((p) => isSecond(p.h2));
+  const open = ITEMS.filter((it) => (!it.endgame || isEndgame(s)) && !(own2 && it.id === 'borrow'));
   let left = roll * open.reduce((sum, it) => sum + it.w, 0);
   for (const it of open) {
     left -= it.w;
@@ -5084,6 +5165,7 @@ export function step(s, keysOf) {
   moveBreaks(s, playing);
   moveFans(s, playing);
   guardTouch(s, playing);
+  moveSeconds(s, playing);
 
   // A road has no score, and its floors run far past the arena's sides. Its room handles falls itself.
   const inMatch = s.floors ? [] : s.players.filter((p) => p.hero !== null);
@@ -5115,6 +5197,9 @@ export function step(s, keysOf) {
       }
       // Kalpe's moves end with him.
       s.kalpe = s.kalpe.filter((m) => m.o !== p.id);
+      // A yank back to Tether's anchor, and the song toward Seedea, end with either of them.
+      s.yanks = s.yanks.filter((k) => k.o !== p.id);
+      for (const o of s.players) if (o.sgo === p.id) o.sg = 0;
       if (p.lives > 0) spawn(p);
     }
   }
@@ -5130,7 +5215,394 @@ export function step(s, keysOf) {
 
 // What everyone is sent each step. Short keys, because a phone's connection pays for every byte.
 export function snapshotOf(s) {
-  return { t: 's', k: s.tick, p: s.players, u: s.bullets, n: s.nets, gr: s.gifts, v: s.waves, c: s.crates, r: s.rocks, cl: s.clones, tp: s.traps, hk: s.hooks, dg: s.dogs, wl: s.walls, sm: s.storms, zs: s.zips, fl: s.falls, bi: s.bikes, kn: s.knives, vg: s.vacs, ub: s.brollies, tu: s.turrets, lz: s.lasers, ...(s.guards.length && { sd: s.guards }), sn: s.screens.map((c) => c.hp), ...(s.slides.length && { sl: s.slides }), ...(s.boulders.length && { bo: s.boulders }), ...(s.bignets.length && { bn: s.bignets }), ...(s.bears.length && { be: s.bears }), ...(s.snares.length && { sr: s.snares }), ...(s.drives.length && { dv: s.drives }), ...(s.lashes.length && { rl: s.lashes }), ...(s.littles.length && { lo: s.littles }), ...(s.floods.length && { fd: s.floods }), ...(s.swings.length && { rs: s.swings }), ...(s.gills.length && { gn: s.gills }), ...(s.lurks.length && { lk: s.lurks }), ...(s.veils.length && { vl: s.veils }), ...(s.snuffs.length && { sf: s.snuffs }), ...(s.procs.length && { pc: s.procs.map(({ id, x, y, t }) => ({ id, x, y, t })) }), ...(s.lanterns.length && { la: s.lanterns }), ...(s.fires.length && { fe: s.fires }), ...(s.twirls.length && { tw: s.twirls }), ...(s.glides.length && { gw: s.glides }), ...(s.fans.length && { fa: s.fans }), ...(s.kalpe.length && { kp: s.kalpe }), ...(s.sprays.length && { ty: s.sprays }), ...(s.unders.length && { uw: s.unders }), ...(s.blows.length && { jh: s.blows }), ...(s.breaks.length && { bw: s.breaks }), ...(s.tide && { tx: { o: s.tide.o, t: s.tide.t } }), ...(s.grove && { gv: { o: s.grove.o, f: s.grove.f, to: s.grove.to, t: s.grove.t, ...(s.sinks.length && { sk: s.sinks.map((k) => [k.i, k.t, k.up]) }), ...(s.grove.ls && { ls: s.grove.ls.t }) } }), ...(s.boats && { bt: s.boats.filter((pl) => pl.boat).map((pl) => pl.y) }), ...(s.nc && { nc: s.nc }), x: s.fx, o: s.over, w: s.win, pk: s.pick, m: s.map, ch: s.choice, h: s.host };
+  return { t: 's', k: s.tick, p: s.players, u: s.bullets, n: s.nets, gr: s.gifts, v: s.waves, c: s.crates, r: s.rocks, cl: s.clones, tp: s.traps, hk: s.hooks, dg: s.dogs, wl: s.walls, sm: s.storms, zs: s.zips, fl: s.falls, bi: s.bikes, kn: s.knives, vg: s.vacs, ub: s.brollies, tu: s.turrets, lz: s.lasers, ...(s.guards.length && { sd: s.guards }), sn: s.screens.map((c) => c.hp), ...(s.slides.length && { sl: s.slides }), ...(s.boulders.length && { bo: s.boulders }), ...(s.bignets.length && { bn: s.bignets }), ...(s.bears.length && { be: s.bears }), ...(s.snares.length && { sr: s.snares }), ...(s.drives.length && { dv: s.drives }), ...(s.lashes.length && { rl: s.lashes }), ...(s.littles.length && { lo: s.littles }), ...(s.floods.length && { fd: s.floods }), ...(s.swings.length && { rs: s.swings }), ...(s.gills.length && { gn: s.gills }), ...(s.lurks.length && { lk: s.lurks }), ...(s.veils.length && { vl: s.veils }), ...(s.snuffs.length && { sf: s.snuffs }), ...(s.procs.length && { pc: s.procs.map(({ id, x, y, t }) => ({ id, x, y, t })) }), ...(s.lanterns.length && { la: s.lanterns }), ...(s.fires.length && { fe: s.fires }), ...(s.twirls.length && { tw: s.twirls }), ...(s.glides.length && { gw: s.glides }), ...(s.fans.length && { fa: s.fans }), ...(s.kalpe.length && { kp: s.kalpe }), ...(s.sprays.length && { ty: s.sprays }), ...(s.unders.length && { uw: s.unders }), ...(s.blows.length && { jh: s.blows }), ...(s.breaks.length && { bw: s.breaks }), ...(s.tide && { tx: { o: s.tide.o, t: s.tide.t } }), ...(s.grove && { gv: { o: s.grove.o, f: s.grove.f, to: s.grove.to, t: s.grove.t, ...(s.sinks.length && { sk: s.sinks.map((k) => [k.i, k.t, k.up]) }), ...(s.grove.ls && { ls: s.grove.ls.t }) } }), ...(s.boats && { bt: s.boats.filter((pl) => pl.boat).map((pl) => pl.y) }), ...(s.nc && { nc: s.nc }), ...(s.tosses.length && { ts: s.tosses }), ...(s.parasols.length && { ps: s.parasols }), ...(s.lines.length && { ln: s.lines.map(({ id, o, k, x0, x1, y, t, full }) => ({ id, o, k, x0, x1, y, t, full })) }), ...(s.darks.length && { dk: s.darks }), ...(s.yanks.length && { yk: s.yanks }), x: s.fx, o: s.over, w: s.win, pk: s.pick, m: s.map, ch: s.choice, h: s.host };
+}
+
+// ---------- Second skills (Dec 16) ----------
+// Adrian (Dec 15-16): in PvP every hero has two skills of their own, K the old one and L a new one, in place of another hero's gear on
+// L ("1 remove it": no borrowed gear in PvP either). The campaign keeps its gear bag as it is: the second skills come to it later, from
+// chests and secret ones. His picks: Ken's big throw, Emman's bear, William's turret, Shade's darkness. The other 17, every number and
+// every rule here are mine, from the preview he passed on Dec 16 (one of each, with sounds, on the game's own sprites).
+// Kind S2 + hero is that hero's second skill, so gear.js, inkicons.js and TUNE key them like any other gear.
+// Floor rules (Dec 16, tested on every floor list the game ships): a skill laid on the floor (caltrops, spikes, black ice) and a slide
+// (Sprinter, Dusk) only work on the ground; pressed in the air, or with under MIN_LINE of floor ahead, nothing happens and the cooldown
+// isn't spent. A line is cut at the floor's end, a wall or the world's edge, rides its floor if the floor moves, and touches only feet on it.
+
+// The floor at a point, at exactly that height (ramps sloped), or nothing.
+const yOn = (pl, x) => (pl.ramp ? rampY(pl, x) : pl.y);
+const floorAt = (x, y) => PLATFORMS.find((pl) => x >= pl.x && x <= pl.x + pl.w && Math.abs(yOn(pl, x) - y) <= 0.5);
+const MIN_LINE = 24;
+// The stretch you can walk on from a floor without leaving the ground: it, and any floor that meets its end at the same height.
+function runOf(pl) {
+  let lo = pl.x;
+  let hi = pl.x + pl.w;
+  const used = new Set([pl]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const q of PLATFORMS) {
+      if (used.has(q) || q.boat || q.free || pl.boat || pl.free) continue;
+      if (Math.abs(q.x - hi) <= 2 && Math.abs(yOn(q, q.x) - yOn(pl, hi)) <= 0.5) [hi, grew] = [q.x + q.w, used.add(q)];
+      else if (Math.abs(q.x + q.w - lo) <= 2 && Math.abs(yOn(q, q.x + q.w) - yOn(pl, lo)) <= 0.5) [lo, grew] = [q.x, used.add(q)];
+    }
+  }
+  return [lo, hi, [...used].map((q) => PLATFORMS.indexOf(q))];
+}
+// A line of up to len px on your own floor ahead of you, or null (not cast, cooldown kept).
+function castLine(p, walls, len) {
+  if (!p.g) return null;
+  const pl = floorAt(p.x, p.y);
+  if (!pl) return null;
+  const [rlo, rhi, run] = runOf(pl);
+  const lo = Math.max(rlo, 0);
+  const hi = Math.min(rhi, MAP_W);
+  const a = p.x + p.f * 6;
+  let b = p.f > 0 ? Math.min(hi, p.x + len) : Math.max(lo, p.x - len);
+  for (const w of walls) {
+    if (Math.abs(w.y - p.y) > 2 || w.x + WALL_W / 2 <= Math.min(a, b) || w.x - WALL_W / 2 >= Math.max(a, b)) continue;
+    b = p.f > 0 ? Math.min(b, w.x - WALL_W / 2) : Math.max(b, w.x + WALL_W / 2);
+  }
+  if ((b - a) * p.f < MIN_LINE) return null;
+  return { x0: Math.min(a, b), x1: Math.max(a, b), y: p.y, run, f: p.f, py: PLATFORMS[run[0]].y };
+}
+const lineY = (ln, x) => {
+  for (const i of ln.run) {
+    const q = PLATFORMS[i];
+    if (q && x >= q.x && x <= q.x + q.w) return yOn(q, x);
+  }
+  return ln.y;
+};
+// After the floors move: the line rides its floor, and keeps only what still has floor under it. False when too little is left.
+function keepLine(ln) {
+  const q = PLATFORMS[ln.run[0]];
+  if (!q) return false;
+  if (q.y !== ln.py) {
+    ln.y += q.y - ln.py;
+    ln.py = q.y;
+  }
+  const on = (x) => !!floorAt(x, lineY(ln, x));
+  while (ln.x0 < ln.x1 && !on(ln.x0)) ln.x0 += 2;
+  while (ln.x1 > ln.x0 && !on(ln.x1)) ln.x1 -= 2;
+  for (let x = ln.x0; x <= ln.x1; x += 4) if (!on(x)) ln.x1 = x - 2;
+  return ln.x1 - ln.x0 >= MIN_LINE;
+}
+// Feet on the line: on the ground, at its height, and over it.
+const onLine = (p, ln) => p.g && p.x + PW / 4 > ln.x0 && p.x - PW / 4 < ln.x1 && Math.abs(p.y - lineY(ln, Math.max(ln.x0, Math.min(ln.x1, p.x)))) <= 1.5;
+
+// Numbers. Steps unless named.
+const RICO_SPEED = 40;
+const RICO_LIFE = 60;
+const RICO_KNOCK = 40;
+const BIG_HOLD2 = secs(1);
+export const CALTROP_LEN = 110;
+export const CALTROP_LIFE = secs(6);
+const CALTROP_SLOW = secs(1);
+const CALTROP_PACE = 0.55;
+export const SLIDE2_STEPS = Math.round(secs(0.55));
+const SLIDE2_V = 13;
+const TRIP_STEPS = Math.round(secs(0.6));
+const TRIP_KNOCK = 9;
+export const CRATE2_STEPS = secs(3);
+const CRATE2_HITS = 2;
+const SPOOL_SPEED = 13;
+const SPOOL_LIFE = Math.round(secs(0.8));
+export const WRAP_STEPS = secs(1.5);
+export const INK2_STEPS = Math.round(secs(1.2));
+const INK2_V = 8.5;
+const SPEAR_SPEED = 11;
+const SPEAR_LIFE = Math.round(secs(0.9));
+const SPEAR_KNOCK = 44;
+const SPEAR_STUN = Math.round(secs(0.5));
+const CARD_SPEED = 16;
+const CARD_LIFE = Math.round(secs(0.6));
+const FISH_SPEED = 12;
+const FISH_LIFE = Math.round(secs(0.7));
+export const SLIP_STEPS = Math.round(secs(0.6));
+const TURRET2 = { hp: 4, warm: secs(2), life: secs(10) };
+export const SPIKE_LEN = 150;
+export const SPIKE_RISE = Math.round(secs(0.15));
+export const SPIKE_LIFE = Math.round(secs(1.3));
+const SPIKE_POP = -13;
+export const ICE_LEN = 170;
+export const ICE_LIFE = secs(6);
+export const LINE2_STEPS = secs(6);
+const YANK_STEPS = 9;
+const LINE_DROP = 90;
+export const DARK2 = { w: Math.round(secs(0.5)), d: Math.round(secs(2.5)), l: Math.round(secs(0.5)) };
+const SIREN_REACH = 420;
+export const SIREN_STEPS = Math.round(secs(1.2));
+const ROAR_REACH = 150;
+const ROAR_KNOCK = 14;
+export const ROAR_MUTE = secs(2);
+export const PARRY_STEPS = Math.round(secs(0.5));
+const PARRY_STUN = Math.round(secs(0.5));
+export const FLIP_STEPS = Math.round(secs(1.5));
+const FLIP_REACH = 640;
+const PARASOL_SPEED = 16;
+const PARASOL_PULL = 0.43;
+const PARASOL_LIFE = secs(4);
+const PARASOL_KNOCK = 16;
+const PARASOL_STUN = Math.round(secs(0.5));
+const TOSS_HIT = 14;
+const INK_SINK = 6;
+// Black ice: how much grip you get to change direction with.
+const ICE_GRIP = 0.3;
+
+export const SECOND_CLEAR = Object.fromEntries([...SECOND_TIMERS, 'pdh'].map((k) => [k, 0]));
+// Under the shots: sliding low, or down in the ink.
+const ducked = (p) => p.sd > 0 || p.ik > 0;
+
+// The press, from movePlayer (so the client predicts it): false when it can't happen here, and the cooldown isn't spent.
+// Slides and the ink start here; everything else starts in castSecond.
+function secondReady(p, kind, walls) {
+  const h = kind - S2;
+  if (h === NINJA || h === BOURBON || h === RIME) {
+    const ln = castLine(p, walls, h === NINJA ? CALTROP_LEN : h === BOURBON ? SPIKE_LEN : ICE_LEN);
+    if (!ln) return false;
+    p.ln2 = ln;
+    return true;
+  }
+  if (h === SPRINTER) {
+    if (!p.g) return false;
+    Object.assign(p, { sd: SLIDE2_STEPS, sdh: [], vx: p.f * SLIDE2_V });
+    return true;
+  }
+  if (h === DUSK) {
+    if (!p.g) return false;
+    Object.assign(p, { ik: INK2_STEPS, vx: 0 });
+    return true;
+  }
+  if (h === SHIFTER) Object.assign(p, { pd: CRATE2_STEPS, pdh: 0, vx: 0 });
+  if (h === DEXTAR) p.py = PARRY_STEPS;
+  return true;
+}
+
+// What a second skill does once pressed (from cast).
+function castSecond(s, p, say, y) {
+  const h = p.cs - S2;
+  const toss = (k, speed, life) => {
+    s.tosses.push({ id: s.nextId++, o: p.id, k, x: p.x + p.f * PW, y, vx: p.f * speed, t: life });
+    say(`s2throw`, { h });
+  };
+  const refund = () => {
+    p[coolOf(p, p.cs)] = 0;
+  };
+  if (h === SNIPER) {
+    s.bullets.push({ id: s.nextId++, x: p.x + p.f * PW, y: muzzleY(p), vx: p.f * RICO_SPEED, vy: 0, o: p.id, t: RICO_LIFE, k: RICO_KNOCK, g: SNIPER_GUN, rc: 1 });
+    p.vx -= p.f * GUNS[SNIPER_GUN].recoil;
+    say('s2rico');
+  } else if (h === TRAPPER) {
+    throwBigNet(s, p);
+    s.bignets[s.bignets.length - 1].h = BIG_HOLD2;
+  } else if (h === NINJA || h === BOURBON || h === RIME) {
+    const ln = p.ln2;
+    delete p.ln2;
+    if (!ln) return refund();
+    // One patch each of a kind.
+    s.lines = s.lines.filter((l) => !(l.o === p.id && l.k === h));
+    const life = h === NINJA ? CALTROP_LIFE : h === BOURBON ? SPIKE_LIFE : ICE_LIFE;
+    s.lines.push({ id: s.nextId++, o: p.id, k: h, ...ln, t: life, full: life, hit: [] });
+    say(h === NINJA ? 's2caltrops' : h === BOURBON ? 's2spikes' : 's2ice', { x: (ln.x0 + ln.x1) / 2, y: ln.y, x0: ln.x0, x1: ln.x1 });
+  } else if (h === SPRINTER) say('s2slide');
+  else if (h === SHIFTER) say('s2crate');
+  else if (h === SANTA) toss(SANTA, SPOOL_SPEED, SPOOL_LIFE);
+  else if (h === DUSK) say('s2ink');
+  else if (h === AQUILLES) toss(AQUILLES, SPEAR_SPEED, SPEAR_LIFE);
+  else if (h === ILLUSIONIST) toss(ILLUSIONIST, CARD_SPEED, CARD_LIFE);
+  else if (h === ANGLER) toss(ANGLER, FISH_SPEED, FISH_LIFE);
+  else if (h === POACHER) {
+    const foe = nearestFoe(s, p.id, p);
+    if (!foe) return refund();
+    looseBear(s, p.id, foe);
+  } else if (h === HANDLER) {
+    // One out at a time.
+    s.turrets = s.turrets.filter((u) => u.o !== p.id || !u.s2);
+    throwTurret(s, p);
+    Object.assign(s.turrets[s.turrets.length - 1], { s2: 1, hp: TURRET2.hp, c: TURRET2.warm, t: TURRET2.life });
+  } else if (h === TETHER) {
+    Object.assign(p, { tl: LINE2_STEPS, tax: p.x, tay: p.y });
+    say('s2anchor');
+  } else if (h === SHADE) {
+    s.darks = s.darks.filter((d) => d.o !== p.id);
+    s.darks.push({ id: s.nextId++, o: p.id, t: 0, ...DARK2 });
+    say('s2dark');
+  } else if (h === SEEDEA) {
+    const foe = s.players.filter((o) => o.id !== p.id && o.hero !== null && o.lives > 0 && !(o.i > 0) && !(o.iv > 0) && Math.hypot(o.x - p.x, o.y - p.y) < SIREN_REACH).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    if (!foe || blocked(s, foe, 0)) return refund();
+    Object.assign(foe, { sg: SIREN_STEPS, sgx: p.x, sgo: p.id });
+    credit(s, foe, p.id);
+    say('s2siren', { to: foe.id });
+  } else if (h === CASSIO) {
+    say('s2roar');
+    for (const o of hittable(s)) {
+      const ahead = (o.x - p.x) * p.f;
+      if (o.id === p.id || o.i > 0 || ahead < -PW / 2 || ahead > ROAR_REACH || Math.abs(o.y - p.y) > PH * 1.5) continue;
+      if (!push(s, o, p.f * ROAR_KNOCK, KNOCK_UP, p.id)) continue;
+      endSkills(s, o);
+      o.ns = ROAR_MUTE;
+      s.fx.push({ k: 's2muted', id: o.id, x: o.x, y: o.y - PH, f: p.f });
+    }
+  } else if (h === DEXTAR) say('s2parry');
+  else if (h === VI) {
+    const foe = nearestFoe(s, p.id, p);
+    if (!foe || Math.hypot(foe.x - p.x, foe.y - p.y) > FLIP_REACH) return refund();
+    say('s2flip', { to: 'o' in foe ? -1 : foe.id, tx: foe.x, ty: foe.y - PH });
+    // A copy just goes.
+    if ('o' in foe) return popClone(s, foe);
+    if (blocked(s, foe, 0)) return;
+    foe.mf = FLIP_STEPS;
+    credit(s, foe, p.id);
+  } else if (h === MAE) {
+    s.parasols = s.parasols.filter((u) => u.o !== p.id);
+    s.parasols.push({ id: s.nextId++, o: p.id, x: p.x + p.f * PW, y, vx: p.f * PARASOL_SPEED, f: p.f, t: 0, hit: 0 });
+    say('s2parasol');
+  }
+}
+
+// Cassio's roar: whatever skill they have running stops now.
+function endSkills(s, o) {
+  if (o.st > 0) {
+    o[coolOf(o, NINJA)] = skillCd(o, NINJA);
+    o.st = 0;
+  }
+  Object.assign(o, { sp: 0, sm: 0, gd: 0, iv: 0, vr: 0, gh: 0, bk: 0, mr: 0, ub: 0, pd: 0, ik: 0, sd: 0, tl: 0, py: 0, sk: 0 });
+  if (o.mk >= 0) o.mk = -1;
+  s.brollies = s.brollies.filter((u) => u.o !== o.id);
+}
+
+// Everything a second skill leaves in the world, after everyone has moved.
+function moveSeconds(s, playing) {
+  const foesOf = (id) => playing.filter((p) => p.id !== id && !(p.i > 0));
+  // Thrown straight: the spool, the spear, the card, the fish.
+  s.tosses = moveThrown(s, s.tosses, playing, TOSS_HIT, (p, n) => {
+    const dir = Math.sign(n.vx) || 1;
+    credit(s, p, n.o);
+    if (n.k === SANTA) {
+      p.rw = WRAP_STEPS;
+      s.fx.push({ k: 's2wrap', id: p.id, x: p.x, y: p.y - PH / 2, f: dir });
+    } else if (n.k === AQUILLES) {
+      if (push(s, p, dir * SPEAR_KNOCK, KNOCK_UP * 1.4, n.o)) Object.assign(p, { hk: SPEAR_STUN, dn: SPEAR_STUN, dk: 3 });
+      s.fx.push({ k: 's2spearhit', id: p.id, x: p.x, y: p.y - PH / 2, f: dir });
+    } else if (n.k === ILLUSIONIST) {
+      const by = s.players.find((o) => o.id === n.o);
+      if (by && by.lives > 0) {
+        const at = { x: by.x, y: by.y };
+        s.fx.push({ k: 's2swap', id: by.id, x: by.x, y: by.y - PH / 2, f: dir, tx: p.x, ty: p.y - PH / 2 });
+        Object.assign(by, { x: p.x, y: p.y, vx: 0, vy: 0, g: false });
+        Object.assign(p, { x: at.x, y: at.y, vx: 0, vy: 0, g: false });
+      }
+    } else if (n.k === ANGLER) {
+      Object.assign(p, { hk: SLIP_STEPS, dn: SLIP_STEPS, dk: 2, vx: dir * 3 });
+      s.fx.push({ k: 's2slip', id: p.id, x: p.x, y: p.y - PH / 2, f: dir });
+    }
+  });
+  // The parasol: out, slowing, turning, and back to her hand. The first enemy it meets each way is knocked back a step and stunned.
+  s.parasols = s.parasols.filter((u) => {
+    const by = s.players.find((o) => o.id === u.o);
+    if (!by || by.lives <= 0 || ++u.t > PARASOL_LIFE) return false;
+    const back = u.t > PARASOL_SPEED / PARASOL_PULL;
+    if (!back) u.vx -= u.f * PARASOL_PULL;
+    else {
+      const dx = by.x - u.x;
+      const dy = by.y - PH / 2 - u.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 22) {
+        s.fx.push({ k: 's2catch', id: by.id, x: by.x, y: by.y - PH / 2, f: by.f });
+        return false;
+      }
+      const sp = Math.min(PARASOL_SPEED, Math.abs(u.vx) + PARASOL_PULL * 1.5);
+      u.vx = (dx / d) * sp;
+      u.y += (dy / d) * sp;
+    }
+    u.x += u.vx;
+    if (stopAt(s, u.x, u.y)) u.t = Math.max(u.t, Math.ceil(PARASOL_SPEED / PARASOL_PULL) + 1);
+    const way = back ? 2 : 1;
+    if (!(u.hit & way)) {
+      for (const p of foesOf(u.o)) {
+        if (!overlaps(p, u.x, u.y, TOSS_HIT)) continue;
+        u.hit |= way;
+        const dir = Math.sign(u.vx) || u.f;
+        if (push(s, p, dir * PARASOL_KNOCK, KNOCK_UP, u.o)) {
+          p.hk = Math.max(p.hk ?? 0, PARASOL_STUN);
+          s.fx.push({ k: 's2parasolhit', id: p.id, x: p.x, y: u.y, f: dir });
+        }
+        break;
+      }
+    }
+    return true;
+  });
+  // Lines on the floor.
+  s.lines = s.lines.filter((ln) => {
+    if (--ln.t <= 0 || !keepLine(ln)) return false;
+    const age = ln.full - ln.t;
+    for (const p of foesOf(ln.o)) {
+      if (!onLine(p, ln)) continue;
+      if (ln.k === NINJA) {
+        if (!(p.cq > 0)) s.fx.push({ k: 's2prick', id: p.id, x: p.x, y: p.y, f: p.f });
+        Object.assign(p, { cq: CALTROP_SLOW, nd: 2 });
+        credit(s, p, ln.o);
+      } else if (ln.k === RIME) {
+        p.sl = Math.max(p.sl ?? 0, 2);
+        p.ic = 2;
+        credit(s, p, ln.o);
+      } else if (ln.k === BOURBON && age >= SPIKE_RISE && age < SPIKE_RISE + secs(0.6) && !ln.hit.includes(p.id)) {
+        ln.hit.push(p.id);
+        if (push(s, p, 0, SPIKE_POP, ln.o)) s.fx.push({ k: 's2spikehit', id: p.id, x: p.x, y: p.y, f: p.f });
+      }
+    }
+    return true;
+  });
+  // The darkness over everyone but its caster.
+  s.darks = s.darks.filter((d) => {
+    d.t++;
+    if (d.t === d.w) s.fx.push({ k: 's2darkout', id: d.o, x: W / 2, y: H / 2, f: 1 });
+    if (d.t === d.w + d.d) s.fx.push({ k: 's2darkback', id: d.o, x: W / 2, y: H / 2, f: 1 });
+    return d.t < d.w + d.d + d.l;
+  });
+  // Tether's yank back to her anchor.
+  s.yanks = s.yanks.filter((k) => {
+    const p = s.players.find((o) => o.id === k.o);
+    if (!p || p.lives <= 0) return false;
+    const u = ++k.t / YANK_STEPS;
+    const e = 1 - (1 - u) ** 2;
+    Object.assign(p, { x: k.x0 + (k.x - k.x0) * e, y: k.y0 + (k.y - k.y0) * e - Math.sin(Math.PI * u) * 30, vx: 0, vy: 0, g: false });
+    if (k.t < YANK_STEPS) return true;
+    Object.assign(p, { x: k.x, y: k.y - 1, zp: 0 });
+    return false;
+  });
+  for (const p of playing) {
+    // The slide: whoever it reaches is swept off their feet, once a slide.
+    if (p.sd > 0) {
+      for (const o of foesOf(p.id)) {
+        if ((p.sdh ??= []).includes(o.id) || Math.abs(o.x - p.x) > PW + 4 || Math.abs(o.y - p.y) > PH / 2) continue;
+        p.sdh.push(o.id);
+        if (push(s, o, p.f * TRIP_KNOCK, KNOCK_UP, p.id)) {
+          Object.assign(o, { hk: TRIP_STEPS, dn: TRIP_STEPS, dk: 1 });
+          s.fx.push({ k: 's2trip', id: o.id, x: o.x, y: o.y - PH / 3, f: p.f });
+        }
+      }
+    }
+    // The parry: anyone touching him is stunned.
+    if (p.py > 0) {
+      for (const o of foesOf(p.id)) {
+        if (o.hk > 0 || Math.abs(o.x - p.x) > PW + 6 || Math.abs(o.y - p.y) > PH) continue;
+        o.hk = PARRY_STUN;
+        credit(s, o, p.id);
+        s.fx.push({ k: 's2parried', id: o.id, x: o.x, y: o.y - PH / 2, f: Math.sign(o.x - p.x) || 1 });
+      }
+    }
+    // The song: she's where they walk to, wherever she goes.
+    if (p.sg > 0) {
+      const by = s.players.find((o) => o.id === p.sgo);
+      if (by && by.lives > 0) p.sgx = by.x;
+      else p.sg = 0;
+    }
+    // The safety line: the first fall well below the anchor, or off the side, and it pulls her back.
+    if (p.tl > 0 && !(p.zp > 0) && !p.g && (p.y > p.tay + LINE_DROP || p.x < -10 || p.x > (MAPS[s.map]?.w ?? W) + 10)) {
+      s.yanks.push({ id: s.nextId++, o: p.id, x0: p.x, y0: p.y, x: p.tax, y: p.tay, t: 0 });
+      s.fx.push({ k: 's2yank', id: p.id, x: p.x, y: p.y - PH / 2, f: p.f, tx: p.tax, ty: p.tay });
+      Object.assign(p, { tl: 0, zp: YANK_STEPS + 1, vx: 0, vy: 0, n: 0, hk: 0 });
+    }
+  }
 }
 
 // ---------- Mech William (Area 14). Only his fight room sets `mech` on a player and `s.mech` on the game, so PvP and Practice never meet any of it. ----------

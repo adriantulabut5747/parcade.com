@@ -623,3 +623,6 @@ export function castLean(cs) {
   if (!c) return [0, 0];
   return [c.lean ? keyed(c.lean, cs.u) * 0.8 : 0, c.dip ? keyed(c.dip, cs.u) * 0.6 : 0];
 }
+
+// The cast table (Dec 16), so the second skills' clips (skillclips.js) can add their own moves to it.
+export { C as CASTS, REST_NEAR, REST_FAR, MOUTH };
