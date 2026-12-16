@@ -2434,4 +2434,159 @@ def standingstonepic():
 TILES.update(cap13=snuffer, mask13=hush, top14=lames, bot13=mo_hushwraps, back14=tshroud, cap14=hengecrown, mask14=tuskjawpic, top15=cairnmail, bot14=barrowgreaves, back15=standingstonepic)
 
 
+# ---------------------------------------------------------------------------------------------------------- The Deep Diver
+DV = dict(brass='#9a7634', brassL='#d8b86e', brassD='#4f3a18', verd='#5f967a', canvas='#575141', canvasD='#3b372d', rubber='#1d1e21', lead='#555a62', leadD='#363a40', strap='#4a3322', strapD='#2e2016', glow='#8dff9a', steel='#8d939c', steelD='#4d525a', wood='#5a3e26')
+br = dict(spec=0.6, gloss=28, sheen=0.2, metal=0.55, grain=0.03)
+rub = dict(spec=0.4, gloss=26, sheen=0.25, grain=0.02)
+can = dict(sheen=0.08, spec=0.05, gloss=8, grain=0.06)
+
+
+def bloom(ic, m, a=0.5):
+    """Green lake bloom on brass."""
+    ic.wash(np.clip(blur(m.astype(np.float32), 1.5 * S) * a, 0, a) * (noise(1.2, int(a * 100)) > 0.1), DV['verd'])
+
+
+def bolt(ic, x, y, r=2.2):
+    ic.ball(x, y, r, DV['brass'], spec=0.7, gloss=30, metal=0.6)
+
+
+def drownhelm():
+    """The Drowned Helm: a brass helmet gone green in the lake, bolted to its neck ring, the front glass cracked across and two green eyes lit behind it, a barred side light, the air pipe at the back."""
+    ic = Icon()
+    ic.part(ribbon('M24 70 Q8 66 8 88', 7), DV['brass'], r=2.5, puff=1.3, shadow=0.8, **br)
+    dome = mask('M18 96 C10 56 34 18 74 16 C112 16 134 48 130 86 C128 100 122 110 114 116 L30 116 C24 110 20 104 18 96 Z')
+    ic.part(dome, DV['brass'], r=18, puff=1.0, h=noise(4, 1101) * 0.05 + fold('M38 104 C26 70 40 34 70 20', 2.6, 1.2), shadow=0.9, **br)
+    bloom(ic, dome & (noise(0.5, 1102) > 0.3), 0.55)
+    ic.wash(mask('M18 96 C10 56 34 18 60 18 L40 116 L30 116 C24 110 20 104 18 96 Z') * 0.35, '#1b1208')
+    for i in range(6):
+        t = 0.1 + i * 0.16
+        bolt(ic, 38 - 12 * np.sin(t * np.pi) + t * 30, 104 - t * 86, 1.5)
+    # The side light, barred.
+    ic.part(disc(34, 70, 11), '#0f1714', r=3, puff=-0.5, ink=1, shadow=0)
+    lit(ic, disc(34, 70, 7), DV['glow'], 0.4)
+    ic.part(ringm(34, 70, 12, 3), DV['brass'], r=1.2, puff=1.3, ink=0.8, shadow=0.8, **br)
+    for dy in (-5, 0, 5): ic.part(ribbon(f'M23 {70 + dy} L45 {70 + dy}', 1.6), DV['brassD'], r=0.6, puff=1.2, ink=0.5, shadow=0.6, **br)
+    # The front glass: black water, two eyes, the crack.
+    ic.part(disc(84, 70, 27), '#061410', r=8, puff=-0.6, ink=1, shadow=0, spec=0.8, gloss=40)
+    for x in (74, 96):
+        lit(ic, mask(f'M{x - 6} 72 Q{x} 66 {x + 6} 72 Q{x} 75 {x - 6} 72 Z'), DV['glow'], 1.3)
+    for p in ('M110 64 L98 80 L88 88 L64 92', 'M98 80 L108 92', 'M96 46 L90 58 L78 60 L64 56', 'M90 58 L100 64'):
+        lit(ic, ribbon(p, 2), DV['glow'], 1.3)
+    ic.part(ribbon('M66 56 Q72 48 82 46', 1.6), '#dff5ea', r=0.5, puff=1, ink=0, shadow=0, spec=0.8)
+    ic.part(ringm(84, 70, 29, 6), DV['brass'], r=2.5, puff=1.3, ink=1, shadow=0.9, **br)
+    for i in range(6):
+        a = i / 6 * 2 * np.pi + 0.3
+        bolt(ic, 84 + 29 * np.cos(a), 70 + 29 * np.sin(a), 2.4)
+    # The neck ring.
+    ic.part('M22 112 L124 112 L126 126 L20 126 Z', DV['brassD'], r=3, puff=1.1, ink=1, shadow=0.9, **br)
+    for i in range(6): bolt(ic, 30 + i * 17, 119, 2.2)
+    ic.part('M70 8 L78 8 L78 16 L70 16 Z', DV['brassD'], r=1, puff=1.1, ink=0.6, shadow=0.7, **br)
+    ic.part(disc(74, 7, 8, 3), DV['brass'], r=1.2, puff=1.2, ink=0.6, shadow=0.7, **br)
+    ic.save(OUT + '/cap15.webp')
+
+
+def breatherpic():
+    """The Breather: a black rubber muzzle over mouth and nose, a brass valve drum on the cheek, the exhale can at the front, a ribbed hose and the head strap."""
+    ic = Icon()
+    hose = 'M48 96 Q40 124 14 120'
+    ic.part(ribbon(hose, 12), DV['rubber'], r=4, puff=1.2, shadow=0.9, h=0.4 * np.sin((xx + yy) * 0.6), **rub)
+    ic.part(ribbon('M60 66 Q30 50 4 52', 7), DV['rubber'], r=2.5, puff=1.1, shadow=0.8, **rub)
+    muz = mask('M40 62 C70 48 108 52 128 62 C136 80 130 102 118 110 C96 120 62 120 42 108 C34 92 34 76 40 62 Z')
+    ic.part(muz, DV['rubber'], r=16, puff=1.1, h=fold('M50 70 Q84 60 120 70', 3, 0.8) + fold('M52 104 Q84 112 116 102', 3, -0.8), shadow=0.9, **rub)
+    ic.part('M120 76 L138 76 L138 98 L120 98 Z', DV['brass'], r=2, puff=1.3, ink=1, shadow=0.9, **br)
+    for y in (82, 90): ic.part(ribbon(f'M123 {y} L135 {y}', 1.4), DV['brassD'], r=0.4, puff=-0.6, ink=0.3, shadow=0)
+    ic.part(disc(56, 88, 15), DV['brass'], r=4, puff=1.3, ink=1, shadow=0.9, **br)
+    ic.part(ringm(56, 88, 9, 1.6), DV['brassD'], r=0.6, puff=-0.6, ink=0.3, shadow=0)
+    bloom(ic, disc(56, 88, 15) & disc(50, 96, 8), 0.5)
+    ic.save(OUT + '/mask15.webp')
+
+
+def divingdress():
+    """The Diving Dress: tan canvas, a brass corselet bolted over the shoulders with wing nuts, a lead weight hung on the chest, a belt with a coil of line, rubber cuffs, a depth gauge on the wrist lit green."""
+    ic = Icon()
+    weave = noise(5, 1121) * 0.2 + twill(0.06)
+    for s in (-1, 1):
+        g = side(s)
+        sl = mask('M34 22 C46 24 54 34 56 48 C60 70 62 92 62 110 C56 114 48 114 42 112 C42 92 38 70 32 52 Z', g)
+        ic.part(sl, DV['canvas'] if s < 0 else DV['canvasD'], r=10, puff=1.05, h=weave + fold('M56 60 Q46 66 38 62', 2, 1.2, g), **can)
+        ic.part(mask('M40 100 C48 102 58 102 62 100 L64 116 C56 120 46 120 40 116 Z', g), DV['rubber'], r=3, puff=1.1, ink=1, shadow=0.8, **rub)
+    ic.part(disc(*side(-1)(50, 86), 7), DV['brass'], r=2.4, puff=1.3, ink=0.9, shadow=0.9, **br)
+    ic.part(disc(*side(-1)(50, 86), 5), '#d9dccf', r=2, puff=1.1, ink=0.4, shadow=0.3, spec=0.6, gloss=34)
+    lit(ic, ribbon('M{0} {1} L{2} {3}'.format(*side(-1)(50, 86), *side(-1)(46, 89)), 0.9), DV['glow'], 1.2)
+    body = mask('M36 22 L108 22 L112 34 C110 70 112 104 114 134 Q72 140 30 134 C32 104 34 70 32 34 Z')
+    ic.part(body, DV['canvas'], r=12, puff=0.9, h=weave + fold('M56 60 C54 90 52 110 50 134', 2.6, 1) + fold('M90 60 C92 90 94 110 96 134', 2.6, -1), shadow=0.8, **can)
+    ic.part('M80 96 L94 96 L94 108 L80 108 Z', DV['canvasD'], r=2, puff=0.9, ink=0.8, shadow=0.7, **can)
+    ic.stitch('M81.5 97.5 L92.5 97.5 L92.5 106.5 L81.5 106.5 Z', '#8a8266', 0.4, 1.4, None, 0.6)
+    ic.part(mask('M32 110 Q72 118 112 110 L112 122 Q72 130 32 122 Z'), DV['strap'], r=3, puff=0.8, ink=1, shadow=0.9, spec=0.25, gloss=16, grain=0.05)
+    ic.part(mask('M64 110 L78 110 L78 126 L64 126 Z') & ~mask('M67 113 L75 113 L75 123 L67 123 Z'), DV['brass'], r=1.4, puff=1.3, ink=0.8, shadow=0.8, **br)
+    ic.part(ringm(44, 128, 7.5, 2.4), '#8a7a56', r=0.8, puff=1.3, ink=0.6, shadow=0.7, grain=0.1)
+    # The corselet and its bolts.
+    cors = mask('M24 26 C36 6 108 6 120 26 C124 40 116 52 104 54 C88 48 56 48 40 54 C28 52 20 40 24 26 Z')
+    ic.part(cors, DV['brass'], r=10, puff=1.0, h=fold('M30 40 Q72 26 114 40', 3, 0.8), shadow=0.9, **br)
+    bloom(ic, cors & (noise(0.6, 1122) > 0.25), 0.5)
+    ic.part(disc(72, 26, 22, 10), '#2a2620', r=4, puff=-0.8, ink=1, shadow=0)
+    for i in range(8):
+        t = i / 7
+        bolt(ic, 30 + t * 84, 46 + 6 * np.sin(t * np.pi), 2.2)
+    for x in (58, 86):
+        ic.part(mask(f'M{x - 7} 50 Q{x - 4} 46 {x} 50 Q{x + 4} 46 {x + 7} 50 Q{x + 4} 54 {x} 51 Q{x - 4} 54 {x - 7} 50 Z'), DV['brass'], r=1, puff=1.3, ink=0.6, shadow=0.8, **br)
+    # The lead weight on the chest.
+    for x in (60, 84): ic.part(ribbon(f'M{x} 54 L{x - 2} 64', 2), DV['strapD'], r=0.6, puff=1, ink=0.6, shadow=0.6)
+    lw = mask('M52 64 L92 64 L88 92 Q72 98 56 92 Z')
+    ic.part(lw, DV['lead'], r=6, puff=1.0, h=noise(1, 1123) * 0.15, shadow=0.9, spec=0.3, gloss=16, sheen=0.15, metal=0.3, grain=0.08)
+    for x in (60, 84): ic.ball(x, 70, 2, DV['leadD'], spec=0.3, gloss=16)
+    ic.save(OUT + '/top16.webp')
+
+
+def leadboot(ic, ox, oy, k, near_):
+    """A diver's boot (wardrobe.js leadBoot), front-on: leather upper strapped twice, a brass toe cap, a thick lead sole bolted."""
+    g = lambda x, y: (ox + x * k, oy + y * k)
+    ic.part(mask('M-5.6 -10 L5 -10 C6 -4 9 -3 12 -2 L13 3 L-6 3 Z', g), DV['strap'] if near_ else DV['strapD'], r=2.4 * k, puff=1.0, shadow=0.8, spec=0.28, gloss=18, sheen=0.12, grain=0.05)
+    for y in (-6, -2):
+        ic.part(mask(f'M-5.6 {y} L6 {y} L6 {y + 1.6} L-5.6 {y + 1.6} Z', g), DV['strapD'], r=0.4 * k, puff=1, ink=0.5, shadow=0.6)
+        ic.part(mask(f'M0 {y - 0.3} L2 {y - 0.3} L2 {y + 1.9} L0 {y + 1.9} Z', g), DV['brass'], r=0.3 * k, puff=1.2, ink=0.4, shadow=0.6, **br)
+    ic.part(mask('M6 -3 Q12 -3 13.4 3 L6 3 Z', g), DV['brass'], r=1 * k, puff=1.3, ink=0.7, shadow=0.8, **br)
+    ic.part(mask('M-6.4 3 L13.8 3 L13.6 7.4 L-6.2 7.4 Z', g), DV['lead'] if near_ else DV['leadD'], r=1 * k, puff=1.0, ink=0.8, shadow=0.8, spec=0.3, gloss=16, metal=0.3, grain=0.08)
+    for x in (-3, 3.4, 9.8): ic.ball(*g(x, 5.2), 0.7 * k, DV['leadD'], spec=0.3, gloss=16)
+
+
+def leadboots():
+    """The Lead Boots: canvas legs, leather knee pads strapped on, leather uppers with brass toe caps, lead soles a hand thick."""
+    ic = Icon()
+    weave = noise(5, 1131) * 0.2 + twill(0.06)
+    for s, near_ in ((1, False), (-1, True)):
+        g = side(s, 62)
+        ic.part(mask('M-1 20 L32 18 C33 44 33 84 31 118 Q22 121 11 119 C11 96 8 70 -1 50 Z', g), DV['canvas'] if near_ else DV['canvasD'], r=12, puff=1.0, h=weave + fold('M12 104 Q22 109 31 104', 2, 1, g), **can)
+        ic.part(mask('M10 58 C14 48 30 48 33 58 C34 68 30 76 22 76 C14 76 10 68 10 58 Z', g), DV['strap'] if near_ else DV['strapD'], r=5, puff=1.2, ink=1, shadow=0.9, spec=0.28, gloss=18, sheen=0.12, grain=0.05)
+        for y in (54, 72): ic.part(ribbon('M{0} {1} L{2} {3}'.format(*g(8, y), *g(34, y)), 1.8), DV['strapD'], r=0.6, puff=1, ink=0.6, shadow=0.6)
+    ic.part('M29 15 Q62 11 95 15 L95.5 26 Q62 30 28.5 26 Z', DV['strap'], r=3, puff=0.8, shadow=0.8, ink=1, spec=0.28, gloss=18, sheen=0.12, grain=0.05)
+    ic.part('M56 13 L68 13 L68 28 L56 28 Z', DV['brass'], r=1.8, puff=1.2, ink=0.9, shadow=0.8, **br)
+    leadboot(ic, 112, 124, 2.3, False)
+    leadboot(ic, 92, 128, 2.5, True)
+    ic.save(OUT + '/bot15.webp')
+
+
+def airtank():
+    """The Air Tank: riveted steel gone to rust and lake green, a brass valve, the hose up to the helm, the harness, and the gutting hook on its cord."""
+    ic = Icon()
+    ic.part(ribbon('M72 14 C40 0 26 20 22 40', 8), DV['rubber'], r=3, puff=1.2, shadow=0.9, h=0.4 * np.sin((xx + yy) * 0.6), **rub)
+    tank = mask('M48 30 C48 18 96 18 96 30 L96 118 C96 132 48 132 48 118 Z')
+    ic.part(tank, '#62686f', r=18, puff=1.0, h=noise(3, 1141) * 0.05, shadow=0.9, spec=0.35, gloss=22, sheen=0.15, metal=0.4, grain=0.05)
+    ic.wash(mask('M48 30 L60 22 L60 126 L48 118 Z') * 0.4, '#1d2024')
+    ic.wash(np.clip(blur(ribbon('M58 70 L60 110', 5).astype(np.float32), 2 * S) * 0.5, 0, 0.5), '#8c4a22')
+    ic.wash(np.clip(blur(disc(86, 104, 8).astype(np.float32), 2 * S) * 0.5, 0, 0.5), DV['verd'])
+    for y in (44, 98):
+        ic.part(mask(f'M47 {y} L97 {y} L97 {y + 5} L47 {y + 5} Z'), DV['steelD'], r=1, puff=1.1, ink=0.6, shadow=0.7, spec=0.4, metal=0.4)
+        for x in range(52, 96, 7): ic.ball(x, y + 2.5, 1.2, '#c3c8cf', spec=0.7, gloss=30, metal=0.6)
+    ic.part('M66 10 L78 10 L78 22 L66 22 Z', DV['brass'], r=1.8, puff=1.2, ink=0.9, shadow=0.8, **br)
+    ic.part(disc(72, 9, 9, 3.4), DV['brass'], r=1.4, puff=1.2, ink=0.7, shadow=0.8, **br)
+    for y in (40, 104): ic.part(ribbon(f'M30 {y - 6} Q72 {y + 6} 114 {y - 6}', 4), DV['strap'], r=1.5, puff=1, ink=0.8, shadow=0.8, spec=0.2, gloss=14)
+    # The gutting hook: a cord, a wooden grip, the steel hook.
+    ic.part(ribbon('M110 98 Q114 108 112 116', 1.4), '#8a7a56', r=0.5, puff=1.2, ink=0.4, shadow=0.5)
+    ic.part(ribbon('M112 116 L112 128', 5), DV['wood'], r=1.6, puff=1.2, ink=0.8, shadow=0.8, spec=0.2, grain=0.08)
+    ic.part(ribbon('M112 128 L112 138 Q112 144 120 142 Q126 138 122 132', 2.6), DV['steel'], r=0.8, puff=1.3, ink=0.7, shadow=0.8, spec=0.8, gloss=34, metal=0.65)
+    ic.save(OUT + '/back16.webp')
+TILES.update(cap15=drownhelm, mask15=breatherpic, top16=divingdress, bot15=leadboots, back16=airtank)
+
+
 for n in sys.argv[2:] or TILES: TILES[n]()

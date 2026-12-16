@@ -60,6 +60,7 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 | The Warden | `cap12` Warden's Sallet | `mask12` Warden's Bevor | `top13` Fluted Plate | `bot12` Warden's Greaves | `back13` Stone Flail | Beat Bourbon (Mossback) on Legend (Area 10) |
 | The Mourner | `cap13` Snuffer Cowl | `mask13` Sewn Hush | `top14` Grave Lames | `bot13` Mourning Wraps | `back14` Tattered Shroud | Beat Shade on Legend (Area 15), with the Wraith |
 | The Barrow King | `cap14` Henge Crown | `mask14` Tusk Jaw | `top15` Cairn Mail | `bot14` Barrow Greaves | `back15` Standing Stone | Beat Bourbon (Mossback) on Legend (Area 10), with the Warden |
+| The Deep Diver | `cap15` Drowned Helm | `mask15` Breather | `top16` Diving Dress | `bot15` Lead Boots | `back16` Air Tank | Beat Harry (Rods) on Legend (Area 12), with the Breacher |
 
 - The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
   long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
@@ -107,6 +108,9 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   for the Mourner (renamed from that branch's `WRAITH` and `lames*`, since this build has its own Wraith), `BARROW` and `hengeCrown` on
   for the Barrow King; their tiles from sets.py come out the same as that branch's. The Mourner's cowl smoke, live on a spring there, is
   drawn at rest here (this build has no live hook over the head), and the Hush Wraps are renamed Mourning Wraps (the Wraith has Hush Wraps).
+- The Deep Diver (Dec 16, wg003 said yes to it as a second set for Rods). Ported the same way from that branch: a brass helm with a cracked,
+  green-lit glass, a rubber breather, a canvas diving dress under a brass corselet, lead boots and an air tank with a gutting hook on a
+  spring (wardrobe.js `drownedHelm`, `DIVER`). Its bubbles from the helm are drawn at rest, so `headBox` grows for the full set.
 - Boss sets (Dec 15, wg003: "this rewards will unlock only if u defeat a boss with the higest difficulty, the mafia for hoss, cowboy for
   ken, croc trap thingy for emman, none for mossback and rods yet and were workin on shade, william is that robot gear! Kalpe is the
   ronin", then "let rods finish then mossback": the Breacher is Rods', the Warden Mossback's). campaign.js `BOSS_SETS`: a win over that boss on Legend (`TOP_TIER`, the top difficulty) gives all five at once and shows the set

@@ -3757,7 +3757,7 @@ export function storeSave(save) {
 // "let rods finish then mossback": a set for Rods, then one for Mossback; Dec 16, "they look like the boss enemythemslef, it shlhld be
 // differet!!": those two are Parker's own gear, the Breacher and the Warden, with one thing taken from the boss).
 // Then "Push bot those clothes alright? Cuz u made 2 clothes for shade and mossback": Shade and Bourbon each give a second set too, the
-// Mourner and the Barrow King, both from one Legend win.
+// Mourner and the Barrow King, both from one Legend win. Then a yes to the Deep Diver as Harry's second set, next to the Breacher.
 // Finish the boss's area on the top difficulty (Legend, `extreme`) and the whole set is yours; a boss who gets away counts, since the
 // area is still won. William's two fights both count, and Kalpe's two. `boss` is the name the game shows (Rods is Harry, Mossback is
 // Bourbon), since the closet lock and the set card print it. Which areas, and that the
@@ -3770,6 +3770,7 @@ export const BOSS_SETS = [
   { name: 'The Warden', boss: 'Bourbon', areas: [10], cloth: ['cap12', 'mask12', 'top13', 'bot12', 'back13'] },
   { name: 'The Barrow King', boss: 'Bourbon', areas: [10], cloth: ['cap14', 'mask14', 'top15', 'bot14', 'back15'] },
   { name: 'The Breacher', boss: 'Harry', areas: [12], cloth: ['cap11', 'mask11', 'top12', 'bot11', 'back12'] },
+  { name: 'The Deep Diver', boss: 'Harry', areas: [12], cloth: ['cap15', 'mask15', 'top16', 'bot15', 'back16'] },
   { name: 'The Wraith', boss: 'Shade', areas: [15], cloth: ['cap10', 'mask10', 'top11', 'bot10', 'back11'] },
   { name: 'The Mourner', boss: 'Shade', areas: [15], cloth: ['cap13', 'mask13', 'top14', 'bot13', 'back14'] },
   { name: 'The Machine', boss: 'William', areas: [17, 19], cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'] },
