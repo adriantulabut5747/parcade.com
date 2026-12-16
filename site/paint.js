@@ -3,6 +3,8 @@ export const DW = 960;
 export const DH = 540;
 export const TAU = Math.PI * 2;
 export const PHONE = !!document.documentElement?.classList.contains('touch');
+// &empty (the map card stills, Dec 16, Adrian: no UI at all): no keycaps, ring prompts, miss cards or yellow arrows in the picture.
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 export const ease = (u) => u * u * (3 - 2 * u);
 export const easeOut = (u) => 1 - (1 - u) ** 3;
 export const easeIn = (u) => u * u * u;
@@ -222,6 +224,7 @@ export function light(g, rgb, x, y, r, a, ry = r) {
 
 // A keycap: cream cap, dark Sora letter, raised (CLAUDE.md). x, y is its middle, in world units; s scales it.
 export function keycap(g, x, y, label, s = 1, a = 1) {
+  if (EMPTY) return;
   if (PHONE) return cueKey(label);
   const w = (label.length > 1 ? 14 + label.length * 7 : 20) * s;
   const h = 20 * s;
@@ -254,6 +257,7 @@ export function keycap(g, x, y, label, s = 1, a = 1) {
 // to the view. On a phone there's no ring on the picture: the button itself is marked (`cueKey`), the same ring round it, with only a count
 // ('3/12') or, with `hold`, "Hold" over it.
 export function ringPrompt(g, view, key, word, u, o = {}) {
+  if (EMPTY) return;
   const s = view.h / 420;
   const pop = o.pop ?? 0;
   const fail = o.fail ?? 0;
@@ -309,6 +313,7 @@ export function ringPrompt(g, view, key, word, u, o = {}) {
 }
 // What went wrong, big over the picture, and what to do: shown `show` ms from a miss. age in ms.
 export function missCard(g, view, word, hint, age, show = 2800, side = 0.3) {
+  if (EMPTY) return;
   if (age < 0 || age > show) return;
   const s = view.h / 360;
   const a = Math.min(1, age / 120) * (1 - ease(span(age, show - 400, show)));
@@ -341,6 +346,7 @@ export function missCard(g, view, word, hint, age, show = 2800, side = 0.3) {
 // The yellow arrow (Adrian's name for it, Nov 30): a small gold chevron bobbing over what you can use or where to go (first the War
 // Room's markers, then the cellar's end wall). now: ms, for the bob.
 export function yellowArrow(g, x, y, now, a = 1) {
+  if (EMPTY) return 0;
   const b = Math.sin(now / 260) * 3;
   g.save();
   g.globalAlpha = a;

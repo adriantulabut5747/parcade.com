@@ -476,8 +476,10 @@ export function createCage(road, hooks) {
     }
     return { x: lensAt.x, y: lensAt.y, z: lensAt.z };
   }
+  // Dev stills (Dec 16, card stills): &shot=x,y,zoom holds the camera there instead of the line's own shot.
+  const devShot = dev?.get('shot')?.split(',').map(Number);
   const shotOf = (i) => {
-    const s = SHOTS[Math.max(0, Math.min(SHOTS.length - 1, i))];
+    const s = devShot?.length === 3 && devShot.every(Number.isFinite) ? devShot : SHOTS[Math.max(0, Math.min(SHOTS.length - 1, i))];
     return { x: X(s[0]), y: F + s[1], z: s[2] };
   };
 
@@ -2335,6 +2337,17 @@ export function createCage(road, hooks) {
         drawCellLife(g, now);
         drawKennel(g, now);
         drawMachine(g, now);
+        // Dec 16 (card stills, &empty): you aren't drawn, and the hung cage goes round you (hero), so here it hangs on its own, empty.
+        if (dev?.has('empty') && rig && !ripped && !sentFree) {
+          const c = rig.pose();
+          g.save();
+          g.translate(c.x, c.y);
+          g.rotate(c.rot);
+          stamp(g, cageSprite(0), 0, 0);
+          g.globalAlpha = 0.74;
+          stamp(g, cageSprite(1), 0, 0);
+          g.restore();
+        }
       }
       // The gate's dogs come up to the bars at a trot from wherever the pack was, never faster than a dog runs.
 

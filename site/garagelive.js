@@ -10,6 +10,7 @@ import { stampSoldier } from './clockart.js';
 import { STATES } from './sniper.js';
 import { ROOM_BACK, ROOM_FRONT } from './depth.js';
 import { BAY, BAY_DECKS, BAY_JUNK, GFORK, JUNK, MEN, dockFloor } from './clockmap.js';
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 import { createDebris } from './debris.js';
 // climb.js loads late: a static import here reorders the module graph and rescue.js reads art.js's LAVA_Y before it's set (the same as
 // garage.js's mechbody.js). Only the grate's drop needs it, long after the page loads.
@@ -603,7 +604,8 @@ function seated(i) {
   const g = c.getContext('2d');
   g.scale(2, 2);
   g.translate(52, 86);
-  folkBody(g, 'gworker', WORKER, i, 'sit', () => {}, i ? { face: 'grit' } : {});
+  // `&empty` (card stills, Dec 16): an empty frame, no one in it.
+  if (!EMPTY) folkBody(g, 'gworker', WORKER, i, 'sit', () => {}, i ? { face: 'grit' } : {});
   return (SEAT[i] = c);
 }
 function forkArt(g, f, now) {
@@ -711,6 +713,8 @@ function folkSprite(key, pose, face = 'worried') {
 const crushAt = new Map();
 // `under`: the bodies down on the floor, drawn before the forklift (its wheels go over them); the rest after it.
 function drawMen(g, sm, now, under) {
+  // Dec 16 (card stills, `&empty`: no people): no men, workers or soldiers in the Garage.
+  if (EMPTY) return;
   (sm.m ?? []).forEach((m, i) => {
     const [x, fc, shot, st, turned, state, t, bx, by, ba, crushed, worker] = m;
     const v = (i * 3 + 2) % 6;

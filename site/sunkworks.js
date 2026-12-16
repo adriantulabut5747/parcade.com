@@ -13,6 +13,7 @@ import { smithBody } from './smith.js';
 import { brickWall } from './sunkart.js';
 import { FLOORS, SMITH, SURGE, WATER_Y } from './sunkmap.js';
 import { playAt } from './audio.js';
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 
 const { ell, seg, fillPts, curve } = J;
 const TAU = Math.PI * 2;
@@ -1333,6 +1334,14 @@ export function drawSmithy(g, vx, now, l, right) {
     }
   });
   stamp(g, anvilSprite(), SX + 2, F);
+  // Dec 16 (card stills, `&empty`: no people): the anvil, the tub and its toad without the smith or his work.
+  if (EMPTY) {
+    g.save();
+    g.translate(SX + 50, F - 20);
+    stamp(g, toadSprite());
+    g.restore();
+    return;
+  }
   // Beats 0-2 he strikes; beat 3 he lifts the piece off the anvil, looks it over and flicks it into the tub (quenched past 0.7).
   const looking = Math.floor(cyc) % 4 === 3;
   const raise = looking ? clamp01(ph / 0.14) * (1 - clamp01((ph - 0.56) / 0.06)) : 0;

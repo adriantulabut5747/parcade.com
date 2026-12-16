@@ -460,7 +460,8 @@ export const subtitleSprite = (who, text, wide, radio = false) => {
 };
 // Every film's subtitles (Adrian, Nov 16): over the picture just above the bottom bar, where films put them, not in the bar.
 export function drawSubtitle(g, v, who, text, age, show, radio = false) {
-  if (age < 0 || age >= show) return;
+  // &empty (the map card stills, Dec 16, Adrian: no UI at all): no subtitles.
+  if (age < 0 || age >= show || (typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty'))) return;
   sawLine(show - age, typedMs(text) - age, text);
   // A phone's stays between the move control and the buttons.
   const { name, words } = subtitleSprite(who, text, Math.round(PHONE ? v.w * 0.62 : Math.min(v.w * 0.86, 680)), radio);
