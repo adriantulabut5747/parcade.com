@@ -9,6 +9,7 @@
 // swings on a short chain at the belt, all drawn live around his baked sprites (`emmanUnder`, `emmanOver`). Sleeves now reach the elbow, rolled;
 // trousers run down into laced hobnail boots (the shins were bare); the hatchet he throws hangs at the back of his belt until he draws it.
 import { jawTrap } from './trap.js';
+import { brimShade, capeAtRest } from './wardrobe.js';
 import { O, STATES, SCARF, SCARF_DARK, WARM, WARMC, TAU, PI, INK, GOLD, clamp, lerp, smooth, win, add, rot, stand, inked, limb, hand, tube, headPath, drawFace, torsoPath, angOf, stampSniper, sniperBody } from './sniper.js';
 
 const ell = (g, fill, x, y, a, b, r = 0) => {
@@ -81,7 +82,10 @@ const boyOf = (o) => {
   const id = Math.abs(o.id ?? 0);
   return id < BY_ID.length ? BY_ID[id] : id % BOYS.length;
 };
+// True while one of his trappers is drawn (the first wears LOOK0 too): they keep the flat cap and get no bearskin.
+let BOYNOW = false;
 function withBoy(k, fn) {
+  BOYNOW = true;
   LOOK = BOYS[k].look;
   VEST = BOYS[k].vest;
   try {
@@ -89,6 +93,7 @@ function withBoy(k, fn) {
   } finally {
     LOOK = LOOK0;
     VEST = VEST0;
+    BOYNOW = false;
   }
 }
 const ROPE = '#cdb98a';
@@ -596,8 +601,12 @@ function swayOf(o, r) {
 function emmanUnder(g, P, r, o, dx, head, boy) {
   const S = swayOf(o, r);
   if (!boy) {
+    g.save();
+    g.translate(dx, 0);
+    capeAtRest(g, P, r, CAPE);
+    g.restore();
     const a = add(axeAt(r), r.R(S.nx * 0.5, S.ny));
-    drawAxe(g, [a[0] + dx, a[1]], P.lean - 1.0 + S.ny * 0.03 - S.nx * 0.04, true);
+    if (!P.axeIn) drawAxe(g, [a[0] + dx, a[1]], P.lean - 1.0 + S.ny * 0.03 - S.nx * 0.04, true);
     const p = peltAt(r);
     drawPelt(g, [p[0] + dx, p[1]], P.lean + S.pb, (h) => turnTo(downIn(h, S.tl)), true);
   }
@@ -858,8 +867,119 @@ function emmanHead(g, face, blink, look) {
   g.strokeStyle = INK;
   g.lineWidth = 1.6;
   g.stroke();
+  brimShade(g, rx, ry);
   drawFace(g, face, blink, look);
-  (HATS[LOOK.hat] ?? cap)(g, rx, ry, ry / 12);
+  if (BOYNOW) (HATS[LOOK.hat] ?? cap)(g, rx, ry, ry / 12);
+  else bearHead(g, rx, ry, ry / 12);
+}
+// The bear's head worn as a hat, head frame (front +x): its scalp over his skull and down the back of his head into the cape, two round
+// ears, the upper muzzle out over his brow with its canines hanging just above his eyes, the black nose, the bear's own small eye. The fur
+// is one soft mass (Adrian, Dec 5: no spiky fur), shaded, never tufted.
+function bearHead(g, rx, ry, s) {
+  const B = BEAR;
+  // Ears first, behind the scalp's edge.
+  for (const [x, y, k] of [[-0.5, -1.0, 0.95], [0.22, -1.12, 1]]) {
+    inked(g, B.coat, () => g.ellipse(rx * x, ry * y, rx * 0.25 * k, ry * 0.23 * k, 0, 0, TAU), 1.4);
+    ell(g, B.inner, rx * (x + 0.02), ry * (y + 0.03), rx * 0.13 * k, ry * 0.12 * k);
+  }
+  const scalp = () => {
+    g.moveTo(-rx * 1.14, ry * 0.95);
+    g.quadraticCurveTo(-rx * 1.28, -ry * 0.25, -rx * 0.72, -ry * 0.9);
+    g.quadraticCurveTo(-rx * 0.1, -ry * 1.3, rx * 0.52, -ry * 1.0);
+    g.quadraticCurveTo(rx * 0.95, -ry * 0.72, rx * 0.9, -ry * 0.12);
+    g.lineTo(rx * 0.2, ry * 0.0);
+    g.quadraticCurveTo(-rx * 0.6, -ry * 0.04, -rx * 0.78, ry * 0.4);
+    g.quadraticCurveTo(-rx * 0.86, ry * 0.7, -rx * 0.82, ry * 1.0);
+    g.closePath();
+  };
+  inked(g, B.coat, scalp, 1.7);
+  g.save();
+  g.beginPath();
+  scalp();
+  g.clip();
+  // The far side and the nape in shade, a soft light over the crown, a few long smooth strokes of fur laid back.
+  ell(g, 'rgba(20,10,4,.45)', -rx * 1.0, ry * 0.1, rx * 0.42, ry * 1.0);
+  ell(g, 'rgba(255,225,180,.12)', rx * 0.1, -ry * 0.82, rx * 0.5, ry * 0.18, -0.15);
+  g.strokeStyle = 'rgba(20,10,4,.35)';
+  g.lineWidth = 0.6 * s;
+  g.lineCap = 'round';
+  for (const [x0, y0, x1, y1] of [[0.4, -0.86, -0.3, -0.7], [0.2, -0.6, -0.55, -0.3], [-0.2, -0.95, -0.8, -0.55], [-0.6, 0.0, -0.95, 0.6]]) {
+    g.beginPath();
+    g.moveTo(rx * x0, ry * y0);
+    g.quadraticCurveTo(rx * ((x0 + x1) / 2), ry * ((y0 + y1) / 2 - 0.08), rx * x1, ry * y1);
+    g.stroke();
+  }
+  g.restore();
+  // Canines and incisors under the muzzle, over the eye line.
+  for (const [x, len] of [[0.5, 4], [0.78, 1.6], [0.98, 1.6], [1.2, 3.6]]) {
+    inked(g, B.claw, () => {
+      g.moveTo(rx * x - 0.9 * s, ry * 0.08);
+      g.lineTo(rx * x + 0.1 * s, ry * 0.08 + len * s);
+      g.lineTo(rx * x + 0.9 * s, ry * 0.08);
+      g.closePath();
+    }, 0.6);
+  }
+  // The upper muzzle out over his brow: a blunt rounded snout, pale at its end.
+  const muzzle = () => {
+    g.moveTo(-rx * 0.05, -ry * 0.7);
+    g.quadraticCurveTo(rx * 0.8, -ry * 0.78, rx * 1.38, -ry * 0.38);
+    g.quadraticCurveTo(rx * 1.66, -ry * 0.18, rx * 1.52, ry * 0.08);
+    g.quadraticCurveTo(rx * 0.9, ry * 0.16, rx * 0.25, ry * 0.12);
+    g.quadraticCurveTo(-rx * 0.2, -ry * 0.12, -rx * 0.05, -ry * 0.7);
+    g.closePath();
+  };
+  inked(g, B.coat, muzzle, 1.7);
+  g.save();
+  g.beginPath();
+  muzzle();
+  g.clip();
+  ell(g, B.muzzle, rx * 1.28, -ry * 0.1, rx * 0.42, ry * 0.3, -0.2);
+  ell(g, 'rgba(20,10,4,.4)', rx * 0.6, ry * 0.1, rx * 0.9, ry * 0.14);
+  ell(g, 'rgba(255,225,180,.14)', rx * 0.7, -ry * 0.6, rx * 0.5, ry * 0.08, 0.1);
+  g.restore();
+  // The nose at the tip, lit; the mouth's line back from it.
+  inked(g, B.nose, () => g.ellipse(rx * 1.52, -ry * 0.26, rx * 0.16, ry * 0.12, 0.3, 0, TAU), 0.8);
+  ell(g, 'rgba(255,255,255,.35)', rx * 1.5, -ry * 0.3, rx * 0.05, ry * 0.03);
+  line(g, 'rgba(20,10,4,.6)', 0.6 * s, rx * 1.5, -ry * 0.12, rx * 1.1, ry * 0.02);
+  // The bear's eye under a heavy brow, small and dark, a glint.
+  inked(g, B.coat, () => g.ellipse(rx * 0.42, -ry * 0.68, rx * 0.22, ry * 0.14, -0.15, 0, TAU), 1.1);
+  ell(g, B.nose, rx * 0.46, -ry * 0.66, rx * 0.08, ry * 0.07);
+  ell(g, 'rgba(255,255,255,.7)', rx * 0.49, -ry * 0.69, 0.4 * s, 0.4 * s);
+}
+// The bear's near foreleg over his near shoulder and down his chest to a paw with four cream claws. Hip frame drawn here (torso's).
+function bearPaw(g, P, r) {
+  const T = O.torso;
+  const B = BEAR;
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  const leg = () => {
+    g.moveTo(-O.top * 0.4, -T - 2.4);
+    g.quadraticCurveTo(O.top * 0.9, -T - 2.6, O.top * 1.2, -T * 0.72);
+    g.quadraticCurveTo(O.top * 1.3, -T * 0.5, O.top * 1.05, -T * 0.42);
+    g.lineTo(O.top * 0.2, -T * 0.46);
+    g.quadraticCurveTo(O.top * 0.35, -T * 0.78, -O.top * 0.2, -T - 0.4);
+    g.closePath();
+  };
+  inked(g, B.coat, leg, 1.4);
+  g.save();
+  g.beginPath();
+  leg();
+  g.clip();
+  ell(g, 'rgba(255,225,180,.12)', O.top * 0.6, -T - 1.4, O.top * 0.7, 0.9, 0.2);
+  ell(g, 'rgba(20,10,4,.35)', O.top * 0.4, -T * 0.5, O.top * 0.9, 1.2);
+  g.restore();
+  // Four claws curling out of the paw's foot.
+  for (let k = 0; k < 4; k++) {
+    const x = O.top * (0.3 + k * 0.24);
+    inked(g, B.claw, () => {
+      g.moveTo(x - 0.5, -T * 0.45);
+      g.quadraticCurveTo(x + 0.3, -T * 0.45 + 2.2, x - 0.2, -T * 0.45 + 2.8);
+      g.quadraticCurveTo(x + 0.9, -T * 0.45 + 1.6, x + 0.55, -T * 0.45);
+      g.closePath();
+    }, 0.5);
+  }
+  g.restore();
 }
 // The trappers' other hats (Dec 6), in head units like `cap`: the front is +x.
 const HATS = {
@@ -1258,8 +1378,16 @@ function emmanTorso(g, P, r, look, boy) {
   g.restore();
 }
 // Films and portraits (drawn whole, no frame-to-frame state): the axe still, the pelt swung back by the walk, its tail swaying slowly.
+// Dec 16 (Adrian: "revamp both charaters similar to what we did on boss, just a small revamp, characteristics should stay"; then "give me
+// a different more unique cape for emman ... the croc head thingy ... actually, do a bear instead"): a bearskin, his own bear's colours
+// (fx.js BEAR_C). The hide down his back to mid-calf as his cape, its suede underside showing at the hem, behind the axe and fox pelt; the
+// head worn as his hat (`bearHead`); a foreleg over his near shoulder, its paw on his chest (`bearPaw`). His trappers keep their hats and
+// get none of it. Shapes, colours and length mine.
+const BEAR = { coat: '#4b3121', dark: '#2a1a10', light: '#7d5a3c', muzzle: '#b39270', nose: '#17100b', claw: '#efe4c8', suede: '#8c6a48', suedeD: '#6a4c30', inner: '#6e4a34' };
+const CAPE = { len: 8, flare: 0.35, col: { near: BEAR.coat, lining: BEAR.suede, liningD: BEAR.suedeD } };
 function filmBack(g, P, r, t) {
-  drawAxe(g, axeAt(r), P.lean - 1.0, false);
+  capeAtRest(g, P, r, CAPE);
+  if (!P.axeIn) drawAxe(g, axeAt(r), P.lean - 1.0, false);
   const sw = clamp((P.vx || 0) * 0.002, 0, 0.3);
   const tail = clamp(-(P.vx || 0) * 0.03 + (P.air ? 0.3 : 0), -0.6, 0.6) + 0.1 * Math.sin(t * 1.7);
   drawPelt(g, peltAt(r), P.lean + sw, tail - P.lean - sw, false);
@@ -1433,6 +1561,7 @@ function emmanBack(g, P, r, t, look, boy) {
   for (const i of [1, 0]) emmanLeg(g, r.hips[i], r.legs[i], P.feet[i].ang || 0, i === 0);
   if (!boy && !P.axeOut) beltHatchet(g, P, r);
   emmanTorso(g, P, r, look, boy);
+  if (!boy) bearPaw(g, P, r);
 }
 // The near arm, and the hatchet in its fist while he winds up to throw it.
 function emmanFront(g, r, shape, P) {
@@ -1446,6 +1575,8 @@ function emmanFront(g, r, shape, P) {
     hatchet(g);
     g.restore();
   }
+  // A poster's felling axe in his hands (poster.js `axeIn`: [sling point, angle] in the body frame), off his back, under the near fist.
+  if (P?.axeIn) drawAxe(g, P.axeIn[0], P.axeIn[1], false);
   // nearHand: a poster's own shape for the empty near hand (poster.js: a fist round the hatchet's haft).
   hand(g, r.nearArm.e, O.handR, P?.nearHand ?? shape, na, true);
 }

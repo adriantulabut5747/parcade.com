@@ -20,6 +20,9 @@ import { BARRELS, CART, CEIL, CELL, DARK, GEAR, DOORS, FLOORS, FORK, GATE, HURDL
 import { TAU, INKD, ell, poly, seg, box, panel, rivet, contact, wear, crate, drum, keg, forklift, hang, banner, planks, stones, moss, sackPile, PROP, duct } from './clockwh.js';
 // Dec 8: the cell is the Kennel Block (kennel.js paints it, docs/kennel.md).
 import { vaultWall, kennelWall, kennelFloor, kennelProps, PROPS_BOX, KENNEL_FACE, kennelLights } from './kennel.js';
+// &empty (the map card stills, Dec 16, Adrian: a road's card keeps its own people, never its bots): Area 13's soldiers, Otto and the
+// runners stay out of the picture.
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 
 const STEP_MS = 1000 / 30;
 const clamp = (u) => Math.max(0, Math.min(1, u));
@@ -223,6 +226,7 @@ export const ottoHeadAt = (kind, i) => {
 };
 // Stamped like the soldiers; returns where the hammer's head is.
 export function stampOtto(g, kind, i, x, y, f = 1) {
+  if (EMPTY) return;
   const c = ottoSprite(kind, i);
   g.save();
   g.translate(x, y);
@@ -237,6 +241,7 @@ export function stampOtto(g, kind, i, x, y, f = 1) {
 // William and Shade on the run (Dec 8, Adrian: across the armoury's gallery, right to left, before the lip): baked frames of their run.
 const RUNNERS = new Map();
 export function stampRunner(g, who, i, x, y, f = 1, alpha = 1) {
+  if (EMPTY) return;
   const key = `${who}${i}`;
   let c = RUNNERS.get(key);
   if (!c) {
@@ -257,6 +262,7 @@ export function stampRunner(g, who, i, x, y, f = 1, alpha = 1) {
   g.restore();
 }
 export function stampSoldier(g, kind, i, x, y, f = 1, size = 1, v = 0) {
+  if (EMPTY) return;
   const c = soldier(kind, i, v);
   g.save();
   g.translate(x, y);

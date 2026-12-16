@@ -17,6 +17,7 @@ import { TAU, INKD, ell, poly, seg, panel, contact, bricks, column, pipe, drum, 
 import { BAY, BAY_DOWN, GARAGE_HOOKS, MOUTH, SILL, BED, WINDOW } from './clockmap.js';
 import { drawLive, forkNow, smooth } from './garagelive.js';
 import { drawCraneHooks, drawHookFront } from './hookart.js';
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 // mechbody.js loads late (Dec 9): a static import here reorders the module graph and rescue.js reads art.js's LAVA_Y before it's
 // set. The back chunks that hold his parts re-bake once it's in (the Garage comes long after the page loads).
 let paintMechPart = null;
@@ -974,7 +975,8 @@ function driverArt(awake) {
   const g = c.getContext('2d');
   g.scale(2, 2);
   g.translate(52, 86);
-  folkBody(g, 'gdriver', DRIVE, 0, k, () => {}, {});
+  // `&empty` (card stills, Dec 16): an empty frame, no one in it.
+  if (!EMPTY) folkBody(g, 'gdriver', DRIVE, 0, k, () => {}, {});
   return c;
 }
 

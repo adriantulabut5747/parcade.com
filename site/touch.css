@@ -121,27 +121,6 @@
 }
 
 /* ===================== The fight HUD ===================== */
-/* The name over its hearts, the lives big beside them: on one line the boss's plate ran under the bag key. */
-:root.touch:not(#_) #stage #plates .plate-words {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(3 * var(--u));
-  min-width: 0;
-}
-
-:root.touch:not(#_) #stage #plates .side.you .plate-words {
-  align-items: flex-end;
-}
-
-:root.touch:not(#_) #stage #plates .lives i {
-  width: calc(10 * var(--u));
-  height: calc(9 * var(--u));
-}
-
-:root.touch:not(#_) #stage #plates .plate-name {
-  font-size: calc(13 * var(--u));
-}
-
 /* The face-off before a fight: Next and Skip sat on the fire button. The right thumb's keys wait until it's over. */
 :root.touch:not(#_) body:has(#talk-keys:not([hidden])) :is(#shoot, #jump, #dash, #skill, #skill2, #rounds) {
   visibility: hidden;
@@ -643,58 +622,7 @@
   --cine-key: max(32px, calc(32 * var(--u)));
 }
 
-/* ===================== Play's areas ===================== */
-:root.touch:not(#_) #trail#trail .hub-map.as[data-mode='list'] .as-body {
-  grid-template-columns: minmax(268px, calc(310 * var(--u))) minmax(0, 1fr);
-}
-
-:root.touch:not(#_) #trail#trail .as-row-name {
-  font-size: max(12px, calc(13 * var(--u)));
-}
-
-:root.touch:not(#_) #trail#trail .as-thumb {
-  width: calc(54 * var(--u));
-  height: calc(34 * var(--u));
-}
-
 /* The picked area reads down one column, its button along the foot (three columns left its name a 57 px sliver). */
-:root.touch:not(#_) #trail#trail .hub-map.as:not([data-mode='path']) .as-words {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  flex: 1 1 0;
-  gap: calc(6 * var(--u));
-  min-height: 0;
-  padding: var(--pad);
-  border-radius: calc(14 * var(--u));
-}
-
-:root.touch:not(#_) #trail#trail .hub-map.as:not([data-mode='path']) .as-facts {
-  align-self: stretch;
-  justify-content: flex-start;
-}
-
-:root.touch:not(#_) #trail#trail .hub-map.as:not([data-mode='path']) .as-acts {
-  align-self: stretch;
-  margin-top: auto;
-}
-
-:root.touch:not(#_) #trail#trail .hub-map.as:not([data-mode='path']) .as-go {
-  flex: 1;
-}
-
-:root.touch:not(#_) #trail#trail .as-kicker {
-  white-space: nowrap;
-}
-
-:root.touch:not(#_) #trail#trail .hub-map.as #trail-name {
-  font-size: calc(30 * var(--u));
-}
-
-:root.touch:not(#_) #trail#trail .hub-map.as #trail-text {
-  font-size: max(12px, calc(13 * var(--u)));
-}
 
 :root.touch:not(#_) #trail.hub .hub-pane .hub-tabs {
   align-self: flex-start;
@@ -1145,7 +1073,6 @@
   }
 }
 
-
 /* ===================== Settings and the gear box: as tall as what's in them ===================== */
 /* Settings hangs from the top margin, so its X holds still from tab to tab. */
 :root.touch:not(#_) #settings:not([hidden]) {
@@ -1201,20 +1128,8 @@
 /* ===================== Tablets ===================== */
 @container page (min-height: 560px) {
   /* Room for the picture over the words. */
-  :root.touch:not(#_) #trail#trail .hub-map.as[data-mode='list'] .as-art {
-    display: block;
-    flex: 1 1 0;
-    border-radius: calc(14 * var(--u)) calc(14 * var(--u)) 0 0;
-  }
 
-  :root.touch:not(#_) #trail#trail .hub-map.as[data-mode='list'] .as-words {
-    flex: none;
-    border-radius: 0 0 calc(14 * var(--u)) calc(14 * var(--u));
-  }
 
-  :root.touch:not(#_) #trail#trail .hub-map.as[data-mode='list'] .as-detail {
-    justify-content: stretch;
-  }
 
   :root.touch:not(#_) #pf-pop #pf-pop-items .gear-tile {
     width: calc(72 * var(--u));

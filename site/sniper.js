@@ -1206,6 +1206,7 @@ export function drawFace(g, f, blink, look = 0, brows = true) {
 }
 // The head at 0,0: pale and shaded toward the chin, the scar, the monocle on its chain, the beret with its band, leaves and gold star.
 function drawHead(g, face, blink, look) {
+  WR.seeFace(face, blink, look);
   const rx = O.headRx;
   const ry = O.headRy;
   const s = ry / 12;
@@ -1523,7 +1524,7 @@ function drawTorso(g, P, r, t, holster) {
   const pw = O.bot * 0.95;
   if (WT) {
     WR.torsoFront(g, P, t, holster);
-    torsoScarf(g, P, t);
+    if (WR.keepsScarf()) torsoScarf(g, P, t);
     WR.torsoTop(g, P, t);
     g.restore();
     return;
@@ -2083,7 +2084,7 @@ function rifleArt(g) {
 // Behind the gun: the scarf's tail, the slung rifle, far arm, legs, smock.
 function paintBack(g, P, r, t, look) {
   WR.behind(g, P, r, t, LIVE);
-  if (P.vx) {
+  if (P.vx && WR.keepsScarf()) {
     const base = add(r.sh, r.R(-O.top, -1));
     const tip = add(base, [-5 - P.vx * 0.02, 3 - P.vx * 0.006]);
     inked(g, SCARF, () => {
@@ -2349,6 +2350,7 @@ const TAIL_SEG = 5;
 // Where he is: M0 the canvas at his feet before he's turned, x, y that spot in the world, mx, my world units per M0 unit (f * s, s in a
 // fight; 1, 1 in a film, whose M0 is unscaled), f his facing, s his size, id, t. Set by stampSniper, or by a film for one sniperBody.
 let TAIL_AT = null;
+export const tailAt = () => TAIL_AT;
 function tailUnder(g, o, head) {
   const A = TAIL_AT;
   if (!A) return;
@@ -2394,6 +2396,7 @@ function tailUnder(g, o, head) {
   const amp = 0.3 + 0.2 * sp;
   // A set's mask ties its own tail (wardrobe.js): colour, edge, width, length.
   const ST = BAG ? WR.tailStyle() : null;
+  if (ST?.none) return;
   const seg = TAIL_SEG * s * (ST?.len ?? 1);
   // Body units to feet-frame units (1 in a fight, his size in a film).
   const u = s / Math.abs(A.my);
@@ -2616,7 +2619,8 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   const L = watch(o);
   const t = o.t ?? 0;
   const ts = o.small ? 0.5 : o.giant ? 2 : 1;
-  TAIL_AT = C === SNIPER_C ? { M0: g.getTransform(), x: o.x ?? 0, y: o.y ?? 0, mx: (o.f || 1) * ts, my: ts, f: o.f || 1, s: ts, id: o.id ?? -1, t } : null;
+  // Every costume gets it (ken.js swings his coat tails on it); only the Sniper's own hooks draw his bandanna and set pieces.
+  TAIL_AT = { M0: g.getTransform(), x: o.x ?? 0, y: o.y ?? 0, mx: (o.f || 1) * ts, my: ts, f: o.f || 1, s: ts, id: o.id ?? -1, t };
   LIVE = C === SNIPER_C;
   const [state, i] = stateOf(o, L, C);
   const F = frameOf(state, i, holdOf(o, !o.noGun));

@@ -629,12 +629,13 @@ export function paintEventCard(c, now = 0) {
   const [a, m, hz] = SKIES[0];
   g.fillStyle = vgrad(g, 0, h, [[0, a], [0.55, m], [1, hz]]);
   g.fillRect(0, 0, w, h);
-  // World units to the card: the rose window's middle at 72% across, a little above halfway; k world units a card pixel.
+  // World units to the card: the rose window's middle at 84% across (72% until Dec 16: the card got narrower and her wing met the
+  // words), a little above halfway; k world units a card pixel.
   const k = h / 400;
   const z = sOf(60);
   const rx = VX + (ROSE.x - VX) * z;
   const ry = VY + (ROSE.y - VY) * z;
-  const cx = w * 0.72;
+  const cx = w * 0.84;
   const cy = h * 0.56;
   g.save();
   g.translate(cx, cy);
@@ -667,8 +668,8 @@ export function paintEventCard(c, now = 0) {
   g.fillStyle = (() => {
     const gr = g.createLinearGradient(0, 0, w, 0);
     gr.addColorStop(0, 'rgba(8,10,14,.86)');
-    gr.addColorStop(0.42, 'rgba(8,10,14,.6)');
-    gr.addColorStop(0.62, 'rgba(8,10,14,0)');
+    gr.addColorStop(0.55, 'rgba(8,10,14,.6)');
+    gr.addColorStop(0.72, 'rgba(8,10,14,0)');
     return gr;
   })();
   g.fillRect(0, 0, w, h);

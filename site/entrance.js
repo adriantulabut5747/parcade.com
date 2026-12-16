@@ -545,8 +545,10 @@ function handOf(k) {
 // A phone's films have no bars (Adrian, Nov 23): client.js turns them off while one plays.
 let noBars = false;
 export const setNoBars = (on) => (noBars = on);
+// Dec 16 (the map card stills, `&still`): a card is the picture alone, no movie bars.
+const STILL_BARS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('still');
 export function drawBars(g, view, amount) {
-  if (amount <= 0 || noBars) return;
+  if (amount <= 0 || noBars || STILL_BARS) return;
   const h = view.h * 0.1 * amount;
   g.fillStyle = '#060708';
   g.fillRect(view.l - 40, view.t - 40, view.w + 80, h + 40);

@@ -36,6 +36,8 @@ import { drawDrownCrate, drawDrownDoorway, drawDrownGate, drawDrownGateFront, dr
 // Area 14 (drownart.js): world drawing put at depth z on its 2.5D road, as it was everywhere else.
 const back = (g, road, l, right, z, fn) => (road.drown ? onPlane(g, (l + right) / 2, z, fn) : fn());
 import { BABY_FLAT, BABY_FLOWN, BABY_SPEED, BAR_H, BEAM_H, CRUMBLE_STEPS, DROP_HOP, DROP_SHAKE, GATE_H, ROOF_GAP, VAULT_STEPS, WATCH_HALF, logAt } from './campaign.js';
+// The card stills (browser-tests/area-cards.mjs): `&empty` draws a place without its people or prompts.
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 
 export const LAVA_Y = 492;
 // Baked past the screen edge, so a camera shake never shows what's behind it.
@@ -1257,7 +1259,7 @@ export function bakeArena(view, q, map = 0, bare = false) {
   } else if (map === VAULT_MAP) {
     bakeVault(g, view, r, left, top, wide, tall, platforms);
   } else if (map === SPEAK_MAP) {
-    bakeSpeakeasy(g, view, r, left, top, wide, tall, { chairs: true });
+    bakeSpeakeasy(g, view, r, left, top, wide, tall);
   } else if (map === KEN_RISE) {
     // Area 6, Ken's Rise (Nov 21): his old floors as the top of the Rise over Larchfall, lit (kenrise.js).
     bakeKenRise(g, view, left, top, wide, tall);
@@ -3527,7 +3529,8 @@ export function roadCamera(road, x, view) {
   const ahead = road.lookAhead ?? 0.38;
   let at = ahead;
   if (ll) {
-    const near = Math.min(ahead, (ll[1] - ll[3]) / view.w);
+    // No edge (Rootwater's [x0, x1, at]): the usual look ahead past x1, as before Dec 14 (a missing edge made the camera NaN, stuck).
+    const near = ll[3] === undefined ? ahead : Math.min(ahead, (ll[1] - ll[3]) / view.w);
     at = x < ll[1] ? ll[2] + (near - ll[2]) * clamp((x - ll[0]) / (ll[1] - ll[0]), 0, 1) : near + (ahead - near) * clamp((x - ll[1]) / 400, 0, 1);
   }
   // Area 1's walk to the bridge (Nov 29, later): `leanAhead` [x0, x1, at] eases you toward `at` of the view from x0 to x1, so Big Juno at
@@ -15366,7 +15369,8 @@ export function drawRoad(g, road, view, camp, tick, mix, now) {
   if (road.root) drawRootLive(g, road, camp, l, right, now);
   if (road.larch) {
     drawLarchLive(g, l, right, now);
-    drawLarchFolk(g, l, right, now);
+    // &empty (the card stills, Adrian, Dec 16): the village without its people.
+    if (!EMPTY) drawLarchFolk(g, l, right, now);
   }
   if (road.cave) drawCaveFloors(g, road, camp, l, right, now);
   if (road.search) drawSearchLive(g, road, camp, l, right, tick, mix, now);

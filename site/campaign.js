@@ -112,7 +112,7 @@ const fight = (hero, more) => ({ kind: 'fight', hero, ...more });
 const road = (as, more) => ({ kind: 'road', as, ...more });
 // Area 4 (Adrian, Nov 18): no road of its own, only films and the parts you play in them (lastcall.js: the chase, the cable house, the
 // Illusionist in the chair and the rifle). client.js `playFilms`. Its name and tip are mine.
-const CABLE_FILMS = { name: 'The Cable House', tip: 'Run him down.', checks: [], chests: [] };
+const CABLE_FILMS = { name: 'Cable House', tip: 'Run him down.', checks: [], chests: [] };
 // Area 2 (Adrian, Nov 28): films and the parts you play in them, no road: the War Room, the vent, the lift, out of the second vent onto
 // the winery's top floor, the rope, the cellar, the charges, the Illusionist's side of the wall (client.js playHotel). The Counting House
 // (BANK_ROAD) is dropped, its drawer and fedora with it (his call); kept unhooked. The tip is mine.
@@ -217,7 +217,7 @@ export const REGIONS = [
   // Nov 28 (Adrian): the Counting House gone; Area 2 runs from the War Room through the winery to the Illusionist's boom; Area 3 is
   // "The Boss": the wall blowing in, the talk, his fight. No area moved, so no save bump.
   // Nov 20 (Adrian): Area 5 is Larchfall, Ken's village, before his fight; every area after moved up one again (save v11): Ken is Area 6.
-  { name: 'The High Pass', look: 'peak', stops: [road(SNIPER), road(SNIPER, { name: 'The Grand Hotel', hotel: true }), fight(MAFIA, { name: 'The Boss' }), road(SNIPER, { name: 'The Cable House', films: CABLE_FILMS }), road(SNIPER, { name: 'Larchfall', use: LARCH_ROAD, song: 'larch' })] },
+  { name: 'The High Pass', look: 'peak', stops: [road(SNIPER), road(SNIPER, { name: 'The Grand Hotel', hotel: true }), fight(MAFIA, { name: 'The Boss' }), road(SNIPER, { name: 'Cable House', films: CABLE_FILMS }), road(SNIPER, { name: 'Larchfall', use: LARCH_ROAD, song: 'larch' })] },
   // Dec 8 (Adrian): five areas a region, so the home page's list reads 1-5, 6-10... Only trail.js reads the grouping; play order is unchanged.
   { name: 'The Hunting Wood', look: 'wood', stops: [fight(TRAPPER), road(TRAPPER, { song: 'rootwater' }), fight(POACHER), road(POACHER, { song: 'rootwater' }), fight(BOURBON)] },
   { name: 'The Drowned Caves', look: 'cave', stops: [road(BOURBON), fight(ANGLER), road(ANGLER), road(ANGLER), fight(SHADE)] },
@@ -1131,7 +1131,7 @@ const TRAIN_FLOORS = [
   { x: T_OPEN.x, y: TRAIN_DECK, w: T_OPEN.w },
 ].map((p) => ({ ...p, tr: true }));
 export const TRAIN_ROAD = {
-  name: 'The Drop',
+  name: 'Frostline',
   map: 0,
   gate: null,
   train: true,
@@ -1279,7 +1279,7 @@ export const DRAIN_ROAD = {
   chests: [{ x: DR.ALCOVE, y: 420, coins: 30, mob: true, id: 'coins1drain', what: 'open the chest' }],
 };
 export const DROP_ROAD = {
-  name: 'The Drop',
+  name: 'Frostline',
   map: 0,
   gate: null,
   // `snow`: snow.js draws it; chute, tent, fire: where those stand; wall: the factory's back corner, where he climbs.
@@ -1367,7 +1367,7 @@ DROP_ROAD.first = TRAIN_ROAD;
 // where you start, still for `hold` steps, then `v` a step; every overhang behind it goes, and if it reaches you it's a fall; past the
 // yard's flag it stops). Juno's grenades on L (`as`); the stubs are gone with the blast. Numbers mine.
 DROP_ROAD.then = {
-  name: 'The Drop',
+  name: 'Frostline',
   map: 0,
   gate: null,
   snow: DROP_SNOW,
@@ -1625,7 +1625,7 @@ const CAGE_ROAD = {
   indoor: true,
   // Dec 8 (Adrian): no flags seen anywhere in Area 13; the checkpoints still work (art.js, huntart.js).
   noFlags: true,
-  name: 'The Cage',
+  name: 'Kennel Line',
   map: GROTTO,
   arena: GROTTO,
   hunt: { to: HUNT_HALL.x1 + 40 },
@@ -1753,7 +1753,7 @@ const CAGE_ROAD = {
 // then carries you back. bars: plank walls that one hook tears down. `grab` floors are reached only with the hook. My calls: the name, the layout, every
 // line and number, and that a ring costs no wait, so swinging from one ring to the next flows.
 const HOOK_ROAD = {
-  name: 'The Drowned Way',
+  name: 'Brickwater',
   map: GROTTO,
   // Its picture is drownway.js's (Nov 29, Adrian: Rods' brick like Areas 11-13, then Shade's black). It starts on the far side of the
   // door you leave Area 13 by (his pick, Nov 29; it was William's room till then): the door at the back of the first walk.
@@ -2514,7 +2514,7 @@ export const BASIN_ROAD = {
 // stands on them `belt` a step; `glass` is the foundry's glass roof (scenery), `sky` the skylight you break.
 // Kept, unhooked since Dec 7 (Adrian: a full redo of Area 18); its art is still in art.js (`search`).
 export const SEARCH_OLD = {
-  name: 'The Search',
+  name: 'Hookyard',
   map: WORKBENCH,
   arena: WORKBENCH,
   // Where its floors turn from his works to the bridge's landing, to the cableway, and where the foundry begins (art.js).
@@ -2628,7 +2628,7 @@ export const SEARCH_OLD = {
 // are a long drop (`pit`), not the grinder.
 export const DRIVE_ROAD = {
   indoor: true,
-  name: 'The Search',
+  name: 'Hookyard',
   map: WORKBENCH,
   arena: WORKBENCH,
   drive: true,
@@ -2691,7 +2691,7 @@ export const DRIVE_ROAD = {
 // store: dock [x0, x1] (its floor), the trolley's start (left end) and size, its track (left end's range), the vent's grille (centre).
 export const SEARCH_ROAD = {
   indoor: true,
-  name: 'The Search',
+  name: 'Hookyard',
   map: WORKBENCH,
   arena: WORKBENCH,
   // Dec 7, later (Adrian: the box too small, the vent higher, the room a room you go into, zoomed like William's house): `door` the
@@ -2760,7 +2760,7 @@ export const SEARCH_ROAD = {
 // and it's gone for good (Adrian: no refill), until a fall puts you back at a flag before it. So nobody waits on one for long.
 const LOW_BEAM = { beam: true, plank: true, crumble: true, wait: 36 };
 export const CROSSING_ROAD = {
-  name: 'Every Blade',
+  name: 'Bladewind',
   map: EAVES,
   arena: EAVES,
   // Where its ground changes: the far bank, the valley's rock, and the gorge's lip, where the river pours off into the cloud sea.
@@ -2918,7 +2918,7 @@ export const CROSSING_ROAD = {
 const PIT_ROAD = {
   // Its flags are the indoor stand from the Mosscave on (art.js drawFlag).
   indoor: MS_CAVE_X,
-  name: 'Out of the Pit',
+  name: 'Mossreach',
   map: KILL_PIT,
   pit: true,
   moss: true,
@@ -3176,7 +3176,7 @@ export const HIDDEN_ROAD = {
 };
 export const SUNK_ROAD = {
   indoor: true,
-  name: 'The Sunken Steps',
+  name: 'Sunken Steps',
   map: GROVE,
   arena: GROVE,
   sunk: { rolls: SK_ROLLS, head: SK_HEAD, surge: SK_SURGE, flue: SK_FLUE, hole: SK_HOLE, smith: SK_SMITH },
@@ -3229,7 +3229,7 @@ export const SUNKEN_OLD = {
     // Sunken ruins over black water, crawling with his little ones, then down into a dark water cave (Adrian, Nov 6: no river, no sky, only sunlight through holes in the roof).
     // Three floors (`climb`) are too high for any jump: you raise his wall and stand on it (Adrian's call, Nov 5). In the cave the floors have holes, and `crumble` floors give way
     // a moment after you step on them. The end looks like an ordinary way down, but at `goal` the floor caves in (`drop`) and you fall into Rods' grotto for Area 8.
-    name: 'The Sunken Steps',
+    name: 'Sunken Steps',
     map: GROVE,
     arena: GROVE,
     // On his right-hand slab, which is 780-860 since Nov 6. The road's first floor starts 90 past it, as before.
@@ -3477,12 +3477,9 @@ export const ROADS = [
 // does nothing and it isn't counted. Give it `cloth` again when its piece is in.
 // A `coins` chest (Adrian, Nov 15) holds coins instead; its `id` goes into the save's `opened` once it's opened.
 const CHESTS = {
-  // Area 1, The Drop (Dec 15, for wg003's four new sets; spots mine): The Outlaw in a chest at the far left of the depot yard, behind
-  // where you start; The Don on the hut's roof, up the crates. Each gives the whole set (heroes.js CLOTHES, `set`).
-  1: [
-    { x: 1830, y: 420, cloth: ['cap3', 'mask3', 'top4', 'bot3', 'back4'], name: 'The Outlaw' },
-    { x: 3596, y: 244, cloth: ['cap1', 'mask1', 'top2', 'bot1', 'back2'], name: 'The Don' },
-  ],
+  // Area 1, The Drop (Dec 15, for wg003's four new sets): The Outlaw and The Don had chests here that day; later the same day (wg003:
+  // "rewards will be unlock only if u defeat a boss with the higest difficulty") both come from their bosses instead (BOSS_SETS), so the
+  // two chests are gone.
   // And inside the lodge (Nov 15), by the den's right wall: 100.
   // Keyed by area: since Nov 16 (the hotel is Area 2) every road here is one higher than its comments' old numbers, since Nov 17
   // (the hotel's fight became Area 3, The Winery) one more, and since Nov 18 (Area 4, the cable house) one more again, and since Nov 20
@@ -3514,8 +3511,8 @@ const CHESTS = {
   9: [
     { x: MS_FOX.x, y: MS_FOX.y, fox: true, fed: true, id: 'fox9' },
     { x: 4172, y: 420, coins: 40, id: 'coins9a', old: true },
-    // Dec 15: the trappers' trunk holds The Stalker, the set made from the pit's crocs.
-    { x: 5424, y: 195, trunk: true, cloth: ['cap4', 'mask4', 'top5', 'bot4', 'back5'], name: 'The Stalker' },
+    // Dec 15: the trappers' trunk held The Stalker; later that day the set is Emman's to give, on Legend (BOSS_SETS), so it stands shut.
+    { x: 5424, y: 195, trunk: true, soon: true },
     { x: 9466, y: 120, coins: 50, id: 'coins9b', old: true },
   ],
   // Area 13's chest on the high ledge over the drains' last stretch: dropped (Dec 5, Adrian).
@@ -3524,6 +3521,9 @@ const CHESTS = {
   14: [{ x: 1870, y: 120, cloth: ['cap5', 'mask5', 'top6', 'bot5', 'back6'], name: 'The Plague Doctor' }],
   16: [{ x: -175, y: 120, cloth: ['cap7', 'mask7', 'top8', 'bot7', 'back8'], name: 'The Raider' }],
   22: [{ x: 7810, y: 270, cloth: ['cap6', 'mask6', 'top7', 'bot6', 'back7'], name: 'The Berserker' }],
+  // Dec 15, later still (for wg003's robot and monster sets; spots mine): The Leviathan on the Sunken Steps' high deck over the surge
+  // channel, up the wall climb. The Machine's chest on the store bay's dock in The Search went that evening: it's William's (BOSS_SETS).
+  11: [{ x: 9580, y: 220, cloth: ['cap9', 'mask9', 'top10', 'bot9', 'back10'], name: 'The Leviathan' }],
   // Area 16 (Adrian, Nov 15): on top of the tallest inn, up its balconies (`INN_CLIMB`). Kalpe's Iron Shadow armour.
   // Dec 7 (the Lantern Basin, unhooked later that day): the armour under the cherry at Inn Hill's dark end; 40 on the net loft's balcony,
   // 50 on the Drowned Shrine's ledge (BASIN_CHESTS, kept for when it's hooked again).
@@ -3531,8 +3531,8 @@ const CHESTS = {
   // smithy's tall cabinet under the moon's shaft: the armour in a black lacquered chest, 80 coins in the money box beside it (`own`:
   // smithy.js draws both). Spots and the sum mine.
   20: [
-    // Dec 15: the lacquered chest holds The Ronin.
-    { x: SMITHY.x + SMITHY.cabinet.x + 28, y: SMITHY.cabinet.y, own: true, cloth: ['cap2', 'mask2', 'top3', 'bot2', 'back3'], name: 'The Ronin' },
+    // Dec 15: the lacquered chest held The Ronin; that evening the set became Kalpe's to give (BOSS_SETS), and the chest stands shut.
+    { x: SMITHY.x + SMITHY.cabinet.x + 28, y: SMITHY.cabinet.y, own: true, soon: true },
     { x: SMITHY.x + SMITHY.cabinet.x + 60, y: SMITHY.cabinet.y, coins: 80, id: 'coins20loft', own: true },
   ],
 };
@@ -3669,6 +3669,10 @@ export function loadSave() {
       save.opened = Array.isArray(opened) ? opened.filter((id) => typeof id === 'string') : [];
       // The vault was opened before its new pieces were in (Dec 14): they're yours.
       if (save.opened.includes('winery-vault')) save.closet = [...new Set([...save.closet, ...VAULT_CLOTHES])];
+      // A boss already beaten on Legend before its set came from it (Dec 15): the set is yours. Bosses who get away keep no medal, so only
+      // the fights with one (and The Boss's road medal) can be read back.
+      const legend = STOPS.slice(0, save.done).flatMap((st, k) => (st.kind === 'fight' && (save.medals[st.hero] === TOP_TIER || save.roadMedals[k] === TOP_TIER) ? [st.area] : []));
+      Object.assign(save, earnSets(save, legend));
       // Area 2's choice (Adrian, Nov 16): whether you let the Messenger go. null until you've made it. What it leads to is still to talk about.
       save.spared = typeof spared === 'boolean' ? spared : null;
       // Area 3's rules card (Nov 17): shown once a save.
@@ -3748,6 +3752,37 @@ export function storeSave(save) {
 }
 
 // Replaying an old stop never loses your place.
+// Sets a boss gives (Dec 15, wg003: "this rewards will he unlock only if u defeat a boss with the higest difficulty, the mafia for hoss,
+// cowboy for ken, croc trap thingy for emman, ... william is that robot gear! Kalpe is the ronin", the Shade-style set for Shade, and later
+// "let rods finish then mossback": a set for Rods, then one for Mossback; Dec 16, "they look like the boss enemythemslef, it shlhld be
+// differet!!": those two are Parker's own gear, the Breacher and the Warden, with one thing taken from the boss).
+// Then "Push bot those clothes alright? Cuz u made 2 clothes for shade and mossback": Shade and Bourbon each give a second set too, the
+// Mourner and the Barrow King, both from one Legend win.
+// Finish the boss's area on the top difficulty (Legend, `extreme`) and the whole set is yours; a boss who gets away counts, since the
+// area is still won. William's two fights both count, and Kalpe's two. `boss` is the name the game shows (Rods is Harry, Mossback is
+// Bourbon), since the closet lock and the set card print it. Which areas, and that the
+// other four sets stay in their chests, are mine. Pieces found in a chest before this keep.
+export const TOP_TIER = 'extreme';
+export const BOSS_SETS = [
+  { name: 'The Don', boss: 'The Boss', areas: [3], cloth: ['cap1', 'mask1', 'top2', 'bot1', 'back2'] },
+  { name: 'The Outlaw', boss: 'Ken', areas: [6], cloth: ['cap3', 'mask3', 'top4', 'bot3', 'back4'] },
+  { name: 'The Stalker', boss: 'Emman', areas: [8], cloth: ['cap4', 'mask4', 'top5', 'bot4', 'back5'] },
+  { name: 'The Warden', boss: 'Bourbon', areas: [10], cloth: ['cap12', 'mask12', 'top13', 'bot12', 'back13'] },
+  { name: 'The Barrow King', boss: 'Bourbon', areas: [10], cloth: ['cap14', 'mask14', 'top15', 'bot14', 'back15'] },
+  { name: 'The Breacher', boss: 'Harry', areas: [12], cloth: ['cap11', 'mask11', 'top12', 'bot11', 'back12'] },
+  { name: 'The Wraith', boss: 'Shade', areas: [15], cloth: ['cap10', 'mask10', 'top11', 'bot10', 'back11'] },
+  { name: 'The Mourner', boss: 'Shade', areas: [15], cloth: ['cap13', 'mask13', 'top14', 'bot13', 'back14'] },
+  { name: 'The Machine', boss: 'William', areas: [17, 19], cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'] },
+  { name: 'The Ronin', boss: 'Kalpe', areas: [23, 24], cloth: ['cap2', 'mask2', 'top3', 'bot2', 'back3'] },
+];
+// The boss set a piece belongs to, if any (the wardrobe's lock says who to beat).
+export const bossSetOf = (id) => BOSS_SETS.find((b) => b.cloth.includes(id)) ?? null;
+// A save with these areas' sets earned: every piece in the closet.
+const earnSets = (save, areas) => {
+  const ids = BOSS_SETS.filter((b) => b.areas.some((a) => areas.includes(a))).flatMap((b) => b.cloth);
+  return ids.every((id) => save.closet.includes(id)) ? save : { ...save, closet: [...new Set([...save.closet, ...ids])] };
+};
+
 export function finishStop(save, i) {
   const stop = STOPS[i];
   // A boss who got away (`flees`) gives nothing yet: no hero, no medal (The Boss's medal is a road's, `medalRoad`).
@@ -3768,6 +3803,8 @@ export function finishStop(save, i) {
     const had = save.roadMedals?.[i];
     next.roadMedals = { ...save.roadMedals, [i]: had && TIERS.indexOf(had) > TIERS.indexOf(won) ? had : won };
   }
+  // A boss's set, on Legend (BOSS_SETS). Fights only: a road in the same area never gives it.
+  if (stop.kind === 'fight' && (save.diff ?? 'medium') === TOP_TIER) return earnSets(next, [stop.area]);
   return next;
 }
 
@@ -6173,6 +6210,9 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   // Area 1's train (Nov 28, latest, Adrian): a brass rail right of each royal car's hatch, three rows high so no jump clears it, until
   // that room's men are out (moveRails). No top to stand on (sim.js `rail`).
   if (road.train) for (const [i, c] of RAILED.entries()) for (let k = 0; k < 3; k++) game.walls.push({ id: -9000 - i * 4 - k, o: -1, x: railX(c), y: c.top - k * WALL_H, hp: 1e9, t: 1e9, full: 1e9, riser: 1, rail: i + 1 });
+  // Dec 15 (Adrian: he walked out the front door with the men alive, climbed past the rail and couldn't get back down): the front door
+  // holds you in too (sim.js `you`: the men still go out through it), floor to roof, and opens with the rail.
+  if (road.train) for (const [i, c] of RAILED.entries()) for (const [k, y] of [TRAIN_DECK, c.top + WALL_H].entries()) game.walls.push({ id: -9100 - i * 2 - k, o: -1, x: c.x + c.w - WALL_W / 2, y, hp: 1e9, t: 1e9, full: 1e9, riser: 1, rail: i + 1, you: 1 });
   const railsDown = RAILED.map(() => 0);
   // Area 10's barricade: a stack of walls like a gate, until one hook tears it down.
   const barWalls = (i) => {

@@ -37,6 +37,8 @@ import { propSprite } from './casts.js';
 import { BUBBLE_STEPS, DOG_STEPS, FREEZE_STEPS, LIFT_H, STORM_LIFE, STORM_RADIUS, WAVE_LIFE } from './sim.js';
 export { DOG, DOG_COATS, drawHound };
 import { CREAM, GOLD, INK, drawBike, drawHero, drawKnife, outlined, sprite, stamp, star, brollySprite } from './heroes.js';
+// The card stills (browser-tests/area-cards.mjs): `&empty` draws a place without its people or prompts.
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // The title screen's fight plays behind a menu, so it doesn't shake the screen.
@@ -1527,6 +1529,8 @@ const softTagSprite = (verb, key) =>
     g.fillText(word, x, 0);
   });
 export function drawGrabTag(g, ht, ready, key, t) {
+  // &empty (the card stills, Adrian, Dec 16): no J tags over doors and boards.
+  if (EMPTY) return;
   const [k, x, y] = ht;
   const r = GRAB_SIZE[k];
   // A phone marks its button (paint.js `cueKey`); the hook's only outlines (`.lit`), as it's in reach of something most of a road.

@@ -6,8 +6,9 @@
 // Dec 5 detail pass (Adrian: "do the same" as Harry's Dec 4 pass: same clothes and styling, more decoration, better textures, physics; every
 // detail and number mine, unseen): the feather and the net roll ride on springs, drawn live under his baked sprites (`kenUnder`); the net roll
 // trails a loose corner with two lead sinkers that always hangs down. Elbow-length fringed sleeves, full trousers, moccasins.
-import { O, STATES, SCARF, SCARF_DARK, WARM, WARMC, TAU, PI, INK, GOLD, clamp, lerp, smooth, win, add, stand, inked, limb, hand, tube, headPath, drawFace, torsoPath, angOf, stampSniper, sniperBody } from './sniper.js';
+import { O, STATES, SCARF, SCARF_DARK, WARM, WARMC, TAU, PI, INK, GOLD, clamp, lerp, smooth, win, add, stand, inked, limb, hand, tube, headPath, drawFace, torsoPath, angOf, stampSniper, sniperBody, tailAt } from './sniper.js';
 import { jawTrap } from './emman.js';
+import { coatTails } from './wardrobe.js';
 
 const ell = (g, fill, x, y, a, b, r = 0) => {
   g.fillStyle = fill;
@@ -16,7 +17,8 @@ const ell = (g, fill, x, y, a, b, r = 0) => {
   g.fill();
 };
 const ramp = (t, a, e) => smooth(clamp((t - a) / e, 0, 1));
-const KEN0 = { shirt: '#c88c50', sleeve: '#c88c50', sleeveFar: '#9e6a36', pants: '#5a3a20', pantsFar: '#42291a', shade: 'rgba(60,30,8,.3)' };
+// Dec 15 (Adrian: "he looks so cheap", make him more like the Outlaw set): smoked hide instead of bright tan, near-black trousers.
+const KEN0 = { shirt: '#8e5c32', sleeve: '#8e5c32', sleeveFar: '#66401e', pants: '#2e2721', pantsFar: '#221d19', shade: 'rgba(40,20,6,.34)' };
 let KEN = KEN0;
 
 // ---------- His poses ----------
@@ -146,7 +148,9 @@ const dash = (g, c, w, d, path) => {
   g.stroke();
   g.setLineDash([]);
 };
-const HIDE0 = { lit: '#e0a868', dark: '#94622f', thread: 'rgba(255,232,190,.55)', seam: 'rgba(70,40,14,.55)', fringe: '#b07a42' };
+const HIDE0 = { lit: '#b8844e', dark: '#5a3718', thread: 'rgba(255,232,190,.5)', seam: 'rgba(50,28,10,.55)', fringe: '#8a5a30' };
+// His coat's long split tails (wardrobe.js coatTails, the Outlaw duster's on its spring), Ken only, not his boys.
+const TAILS = { coat: '#6e4828', far: '#4e321b', lining: 'rgba(214,170,116,.38)', rim: 'rgba(240,204,150,.4)' };
 let HIDE = HIDE0;
 const BRASS = '#c9a24a';
 
@@ -401,6 +405,12 @@ function swayOf(o, r) {
 // Drawn live under his baked sprites each frame (sniper.js stampSniper, C.under), the frame already mirrored, flipped or rolled; head is
 // where the head sprite goes ([x, y, tilt]), so the feather sits in the hat and the head covers its base.
 function kenUnder(g, P, r, o, dx, head, boy) {
+  if (!boy) {
+    g.save();
+    g.translate(dx, 0);
+    coatTails(g, P, r, tailAt(), TAILS);
+    g.restore();
+  }
   const S = swayOf(o, r);
   if (!o.skin && !boy) {
     // The world's down, swung by the pendulum, carried into this frame.
@@ -426,10 +436,9 @@ function kenUnder(g, P, r, o, dx, head, boy) {
 // ---------- His look ----------
 // While stamping a fight's sprites the feather and the net roll are left out of the bake: kenUnder draws them live on their springs.
 let STAMP = false;
-// The hat (Dec 5, Adrian: the band red only, never team colour; more like a cowboy's): a tall crown pinched at the front with a crease down
-// the top, sweat-darkened above the band; a red band stitched and knotted at the back; a wide brim curled up at the front and back, its
-// curl's underside showing, stitched round, nicked at the front. The feather is drawn first, behind the crown (films; in a fight kenUnder
-// draws it). Shapes and shades mine.
+// The hat (Dec 5, Adrian: the band red only, never team colour; more like a cowboy's. Dec 15, Adrian: like the Outlaw set's hat): the
+// Dead Man's Brim's shape (wardrobe.js) in dark oiled brown, a flat stiff brim, a low creased crown, his red band knotted at the back, the
+// brim's shadow over his eyes. The feather is drawn first, behind the crown (films; in a fight kenUnder draws it). Shades mine.
 const BAND = '#b9412a';
 const BAND_DARK = '#7a2418';
 // His boys' looks (Dec 6, Adrian: "add variations, like the trappers; do well on each one's appearance"): five men, each his own hat,
@@ -437,7 +446,7 @@ const BAND_DARK = '#7a2418';
 // net and horn). Hats: Ken's tall cowboy, a low flat-crowned black one, a fur cap with its flaps tied up, a knit watch cap. Coats: the
 // fringed buckskin, a grey wool coat with toggles, a dark leather coat with a fur collar, a red check coat with a cartridge belt across,
 // a sheepskin-collared suede. Every colour and shape mine, unseen.
-const HAT0 = { kind: 'cowboy', crown: '#8a5c2c', brim: '#6e4622', band: BAND, bandDark: BAND_DARK, feather: true };
+const HAT0 = { kind: 'cowboy', crown: '#47301e', brim: '#3a2718', band: BAND, bandDark: BAND_DARK, feather: true };
 const HEAD0 = { skin: ['#f8d6b6', '#f0c4a0', '#bf8c66'], hair: '#5a3a1e', beard: 'rgba(120,80,50,.24)' };
 const LEGS0 = { moc: ['#4a2f18', '#2e1d10'], fur: ['#e3d3b0', '#c6b590'] };
 let HAT = HAT0;
@@ -641,91 +650,16 @@ function hat(g, rx, ry) {
   if (HAT.kind === 'knit') return knitCap(g, rx, ry);
   if (HAT.kind === 'flat') return flatHat(g, rx, ry);
   if (!STAMP && HAT.feather) featherAt(g, 0, false);
-  const crown = () => {
-    g.moveTo(-rx * 0.9, -ry * 0.2);
-    g.bezierCurveTo(-rx * 0.98, -ry * 0.9, -rx * 0.88, -ry * 1.5, -rx * 0.5, -ry * 1.6);
-    g.quadraticCurveTo(-rx * 0.2, -ry * 1.66, 0, -ry * 1.46);
-    g.quadraticCurveTo(rx * 0.18, -ry * 1.64, rx * 0.45, -ry * 1.58);
-    g.bezierCurveTo(rx * 0.72, -ry * 1.52, rx * 0.66, -ry * 1.0, rx * 0.9, -ry * 0.2);
-    g.closePath();
-  };
-  g.beginPath();
-  crown();
-  g.fillStyle = HAT.crown;
-  g.fill();
   g.save();
-  g.clip();
-  ell(g, 'rgba(40,20,5,.3)', -rx * 0.92, -ry * 0.8, rx * 0.4, ry * 0.95);
-  ell(g, 'rgba(255,230,180,.16)', rx * 0.3, -ry * 1.2, rx * 0.28, ry * 0.14, -0.2);
-  // The crease down the top and the pinch at the front, each a dark crease with a lit edge.
-  for (const [x0, y0, cx, cy, x1, y1] of [[0, -1.47, 0.04, -1.2, 0.02, -0.95], [0.55, -1.52, 0.5, -1.2, 0.62, -0.85], [-0.55, -1.58, -0.62, -1.3, -0.6, -1.05]]) {
-    g.lineCap = 'round';
-    g.strokeStyle = 'rgba(40,20,5,.28)';
-    g.lineWidth = 0.5;
-    g.beginPath();
-    g.moveTo(rx * x0, ry * y0);
-    g.quadraticCurveTo(rx * cx, ry * cy, rx * x1, ry * y1);
-    g.stroke();
-    g.strokeStyle = 'rgba(255,226,170,.1)';
-    g.lineWidth = 0.4;
-    g.beginPath();
-    g.moveTo(rx * x0 + 0.6, ry * y0);
-    g.quadraticCurveTo(rx * cx + 0.6, ry * cy, rx * x1 + 0.6, ry * y1);
-    g.stroke();
-  }
-  // The front face of the pinch in shadow; sweat darkening the leather above the band; scuffs.
-  ell(g, 'rgba(40,20,5,.2)', rx * 0.82, -ry * 0.95, rx * 0.16, ry * 0.6);
-  g.fillStyle = 'rgba(50,26,8,.25)';
-  g.beginPath();
-  g.moveTo(-rx * 1.1, -ry * 0.5);
-  g.quadraticCurveTo(-rx * 0.5, -ry * 0.7, 0, -ry * 0.6);
-  g.quadraticCurveTo(rx * 0.5, -ry * 0.74, rx * 1.1, -ry * 0.56);
-  g.lineTo(rx * 1.1, -ry * 0.3);
-  g.lineTo(-rx * 1.1, -ry * 0.3);
-  g.closePath();
-  g.fill();
-  for (const [x, y, a] of [[0.6, -1.1, 0.4], [-0.35, -1.25, -0.3], [0.2, -0.85, 0.2]]) ell(g, 'rgba(255,230,190,.14)', rx * x, ry * y, 1.1, 0.5, a);
-  // The band, red, stitched along both edges.
-  g.fillStyle = HAT.band;
-  g.fillRect(-rx * 1.1, -ry * 0.5, rx * 2.2, ry * 0.3);
-  g.fillStyle = HAT.bandDark;
-  g.fillRect(-rx * 1.1, -ry * 0.25, rx * 2.2, ry * 0.05);
-  line(g, 'rgba(255,255,255,.2)', 0.4, -rx * 1.1, -ry * 0.48, rx * 1.1, -ry * 0.48);
-  dash(g, 'rgba(255,230,210,.45)', 0.3, [0.7, 0.6], () => {
-    g.moveTo(-rx * 1.1, -ry * 0.43);
-    g.lineTo(rx * 1.1, -ry * 0.43);
-    g.moveTo(-rx * 1.1, -ry * 0.29);
-    g.lineTo(rx * 1.1, -ry * 0.29);
-  });
-  g.restore();
-  g.beginPath();
-  crown();
-  g.strokeStyle = INK;
-  g.lineWidth = 1.7;
-  g.stroke();
-  // The band's knot at the back, its two short tails just under the brim.
-  // Short (rate round 3: long, they hung beside his face like a red strip).
-  for (const [x1, y1] of [[-1.12, 0.12], [-1.0, 0.18]]) {
-    for (const [c, w] of [[INK, 1.9], [HAT.band, 0.9]]) {
-      g.strokeStyle = c;
-      g.lineWidth = w;
-      g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(-rx * 0.88, -ry * 0.34);
-      g.quadraticCurveTo(-rx * 1.04, -ry * 0.1, rx * x1, ry * y1);
-      g.stroke();
-    }
-  }
-  inked(g, HAT.bandDark, () => g.ellipse(-rx * 0.9, -ry * 0.34, 1.3, 1, 0, 0, TAU), 0.7);
-  // The brim: dipped at the middle, curled up at the front and the back.
+  g.translate(0, ry * 0.04);
+  g.rotate(0.06);
+  // The brim: flat and stiff, wide, a touch down at the front (the Outlaw's Dead Man's Brim, wardrobe.js), stitched round, nicked.
   const brim = () => {
-    g.moveTo(-rx * 1.78, -ry * 0.5);
-    g.quadraticCurveTo(-rx * 1.45, -ry * 0.05, -rx * 0.8, -ry * 0.14);
-    g.quadraticCurveTo(rx * 0.2, -ry * 0.26, rx * 1.2, -ry * 0.14);
-    g.quadraticCurveTo(rx * 1.72, -ry * 0.06, rx * 1.85, -ry * 0.46);
-    g.quadraticCurveTo(rx * 1.82, ry * 0.1, rx * 1.2, ry * 0.06);
-    g.quadraticCurveTo(rx * 0.2, -ry * 0.04, -rx * 0.8, ry * 0.08);
-    g.quadraticCurveTo(-rx * 1.75, ry * 0.14, -rx * 1.78, -ry * 0.5);
+    g.moveTo(-rx * 1.66, -ry * 0.34);
+    g.quadraticCurveTo(-rx * 1.76, -ry * 0.12, -rx * 1.4, -ry * 0.08);
+    g.lineTo(rx * 1.5, ry * 0.18);
+    g.quadraticCurveTo(rx * 1.86, ry * 0.2, rx * 1.84, ry * 0.02);
+    g.quadraticCurveTo(rx * 0.3, -ry * 0.18, -rx * 1.66, -ry * 0.34);
     g.closePath();
   };
   inked(g, HAT.brim, brim, 1.7);
@@ -733,27 +667,81 @@ function hat(g, rx, ry) {
   g.beginPath();
   brim();
   g.clip();
-  // The underside of each curl, the underside along the lower edge, a stitched edge, the lit top.
-  ell(g, 'rgba(30,14,4,.42)', rx * 1.72, -ry * 0.12, rx * 0.16, ry * 0.3, 0.3);
-  ell(g, 'rgba(30,14,4,.42)', -rx * 1.64, -ry * 0.1, rx * 0.16, ry * 0.32, -0.3);
-  g.fillStyle = 'rgba(30,14,4,.3)';
-  g.beginPath();
-  g.moveTo(-rx * 1.8, ry * 0.04);
-  g.quadraticCurveTo(rx * 0.2, -ry * 0.12, rx * 1.9, ry * 0.0);
-  g.lineTo(rx * 1.9, ry * 0.2);
-  g.lineTo(-rx * 1.8, ry * 0.2);
-  g.closePath();
-  g.fill();
-  dash(g, 'rgba(255,226,170,.45)', 0.3, [0.7, 0.6], () => {
-    g.moveTo(-rx * 1.7, -ry * 0.42);
-    g.quadraticCurveTo(-rx * 1.42, -ry * 0.04, -rx * 0.8, -ry * 0.1);
-    g.quadraticCurveTo(rx * 0.2, -ry * 0.22, rx * 1.2, -ry * 0.1);
-    g.quadraticCurveTo(rx * 1.68, -ry * 0.03, rx * 1.78, -ry * 0.38);
+  ell(g, 'rgba(20,10,4,.35)', -rx * 0.2, ry * 0.12, rx * 1.9, ry * 0.1, 0.08);
+  dash(g, 'rgba(255,226,170,.32)', 0.3, [0.7, 0.6], () => {
+    g.moveTo(-rx * 1.56, -ry * 0.27);
+    g.quadraticCurveTo(rx * 0.3, -ry * 0.1, rx * 1.72, ry * 0.06);
   });
   g.restore();
-  line(g, 'rgba(255,230,180,.25)', 0.5, -rx * 0.5, -ry * 0.16, rx * 0.9, -ry * 0.17);
-  // A nick out of the brim's front edge.
-  line(g, INK, 0.9, rx * 1.4, ry * 0.04, rx * 1.36, -ry * 0.04);
+  line(g, 'rgba(255,226,170,.24)', 0.6, -rx * 1.6, -ry * 0.31, rx * 0.3, -ry * 0.16);
+  line(g, INK, 0.9, rx * 1.36, ry * 0.18, rx * 1.32, ry * 0.08);
+  // The crown: low and flat-topped, a deep crease down the middle, pinched in each side.
+  const crown = () => {
+    g.moveTo(-rx * 0.86, -ry * 0.2);
+    g.lineTo(-rx * 0.8, -ry * 0.96);
+    g.quadraticCurveTo(-rx * 0.6, -ry * 1.08, -rx * 0.2, -ry * 1.0);
+    g.quadraticCurveTo(rx * 0.05, -ry * 0.9, rx * 0.3, -ry * 1.0);
+    g.quadraticCurveTo(rx * 0.72, -ry * 1.1, rx * 0.84, -ry * 0.92);
+    g.lineTo(rx * 0.94, -ry * 0.02);
+    g.quadraticCurveTo(0, -ry * 0.16, -rx * 0.86, -ry * 0.2);
+    g.closePath();
+  };
+  inked(g, HAT.crown, crown, 1.8);
+  g.save();
+  g.beginPath();
+  crown();
+  g.clip();
+  ell(g, 'rgba(0,0,0,.42)', -rx * 0.85, -ry * 0.6, rx * 0.35, ry * 0.7);
+  ell(g, 'rgba(0,0,0,.45)', rx * 0.78, -ry * 0.62, rx * 0.12, ry * 0.24);
+  g.fillStyle = 'rgba(210,184,140,.2)';
+  g.fillRect(-rx, -ry * 1.2, rx * 2, ry * 0.3);
+  // Sweat dark above the band, a scuff or two.
+  g.fillStyle = 'rgba(30,14,4,.3)';
+  g.fillRect(-rx, -ry * 0.56, rx * 2, ry * 0.16);
+  for (const [x, y, a] of [[0.5, -0.78, 0.4], [-0.4, -0.7, -0.3]]) ell(g, 'rgba(255,230,190,.12)', rx * x, ry * y, 1.1, 0.5, a);
+  g.strokeStyle = 'rgba(0,0,0,.7)';
+  g.lineWidth = 1;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-rx * 0.5, -ry * 0.98);
+  g.quadraticCurveTo(0, -ry * 0.82, rx * 0.6, -ry * 0.96);
+  g.stroke();
+  g.restore();
+  line(g, 'rgba(255,226,170,.24)', 0.55, -rx * 0.7, -ry * 1.04, -rx * 0.22, -ry * 1.0);
+  // The band, red, stitched along both edges.
+  const band = () => {
+    g.moveTo(-rx * 0.85, -ry * 0.4);
+    g.quadraticCurveTo(0, -ry * 0.46, rx * 0.92, -ry * 0.22);
+    g.lineTo(rx * 0.94, -ry * 0.04);
+    g.quadraticCurveTo(0, -ry * 0.2, -rx * 0.86, -ry * 0.22);
+    g.closePath();
+  };
+  inked(g, HAT.band, band, 1);
+  g.save();
+  g.beginPath();
+  band();
+  g.clip();
+  g.fillStyle = HAT.bandDark;
+  g.fillRect(-rx, -ry * 0.24, rx * 2, ry * 0.4);
+  dash(g, 'rgba(255,230,210,.45)', 0.3, [0.7, 0.6], () => {
+    g.moveTo(-rx * 0.85, -ry * 0.35);
+    g.quadraticCurveTo(0, -ry * 0.41, rx * 0.92, -ry * 0.17);
+  });
+  g.restore();
+  // The band's knot at the back, its two short tails just under the brim (long, they hung by his face like a red strip: Dec 5 rate).
+  for (const [x1, y1] of [[-1.1, 0.02], [-0.98, 0.08]]) {
+    for (const [c, w] of [[INK, 1.9], [HAT.band, 0.9]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-rx * 0.86, -ry * 0.3);
+      g.quadraticCurveTo(-rx * 1.0, -ry * 0.14, rx * x1, ry * y1);
+      g.stroke();
+    }
+  }
+  inked(g, HAT.bandDark, () => g.ellipse(-rx * 0.86, -ry * 0.3, 1.3, 1, 0, 0, TAU), 0.7);
+  g.restore();
 }
 // His jaw (Dec 5, /rate round 1): a faint stubble shade, no outline. Adrian turned down a short mustache (sad), thin tufts and a boxed beard;
 // a rendered sheet of eight more showed every shaped beard on this head reads as a strap or a mask (the eyes sit close to the brim), so
@@ -772,6 +760,20 @@ function beard(g, rx, ry) {
   g.lineTo(-rx * 1.2, ry * 1.3);
   g.closePath();
   g.fill();
+  g.restore();
+}
+// The brim's shadow over his brow and eyes, as the wardrobe's hats cast it (wardrobe.js hatShade), so the eyes look out of it.
+function hatShade(g, rx, ry) {
+  g.save();
+  g.beginPath();
+  headPath(g, rx, ry);
+  g.clip();
+  const sh = g.createLinearGradient(0, -ry * 0.3, 0, ry * 0.75);
+  sh.addColorStop(0, 'rgba(22,12,6,.6)');
+  sh.addColorStop(0.72, 'rgba(22,12,6,.46)');
+  sh.addColorStop(1, 'rgba(22,12,6,0)');
+  g.fillStyle = sh;
+  g.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ry * 1.75);
   g.restore();
 }
 // The head at 0,0: pale, shaded toward the chin and under the brim, brown hair at the nape, a short beard, eyes only (brows and mouth when he
@@ -821,6 +823,7 @@ function kenHead(g, face, blink, look) {
   g.lineWidth = 1.6;
   g.stroke();
   beard(g, rx, ry);
+  if (HAT.kind === 'cowboy') hatShade(g, rx, ry);
   drawFace(g, face, blink, look);
   hat(g, rx, ry);
 }
@@ -1265,6 +1268,7 @@ function filmNet(g, P, r, t) {
   drawNet(g, p[0], p[1], P.lean, [Math.sin(sw), Math.cos(sw)], false);
 }
 function kenBack(g, P, r, t, look, boy) {
+  if (!STAMP && !boy) coatTails(g, P, r, null, TAILS);
   if (!STAMP && !look.skin && !boy) filmNet(g, P, r, t);
   const hs = P.hands || [];
   limb(g, O.limbW, [r.fS, r.farArm.j, r.farArm.e], false);

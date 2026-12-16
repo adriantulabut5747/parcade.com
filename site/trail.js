@@ -1,11 +1,11 @@
 // The campaign map: one long painted world you drag sideways, with a road through every stop.
 // The world is a canvas under plain buttons, so scrolling is the browser's own and costs nothing per frame.
 import { CLOTHES, CREAM, GOLD, INK, LOCKED_SLOT, SLOTS, WEAR0, clothesIcon, getWear, setWear } from './heroes.js';
-import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalOf, medalPoints, ownedGear, ownsCloth, rankOf, unlockedHeroes } from './campaign.js';
+import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalOf, medalPoints, medalRoad, ownedGear, ownsCloth, rankOf, unlockedHeroes } from './campaign.js';
 import { board, cardsMissing, myFriends, myMail, myName, news as liveNews, onAccountChange, signedIn } from './account.js';
 import { createCard, isOnline, seenText } from './playercard.js';
 import { NEWS } from './news.js';
-import { RUNES, chestsFound, levelIn, ownsRune, runeOf } from './campaign.js';
+import { DIFFICULTIES, RUNES, TOP_TIER, bossSetOf, chestsFound, levelIn, ownsRune, runeOf } from './campaign.js';
 import { INFO, levelled, statsAt } from './gearinfo.js';
 import { createPreview } from './gearpreview.js';
 import { runeIcon } from './runes.js';
@@ -1029,18 +1029,16 @@ export function createTrail(tools) {
     }
   };
 
-  // ---------- Play's areas (Dec 12, Adrian: "a really full reconstruction, a more professional one ... easy to understand and not
-  // overwhelming and most importantly accessible"; "do all 3, and the player can switch") ----------
-  // One modal, three ways to browse the chapter: List (every area a row; Up / Down), Card (the picked one big, its neighbours peeking;
-  // Left / Right) and Path (thirty stops on a winding line; the arrows walk it). L or the switch on the head changes the view; the pick
-  // is kept (this browser). One details panel for the picked area: its picture (the area's still, the boss on it), number, kind and state,
-  // name, one line, the reward, your best, one main button; a side quest is a second key there. Gone, his "remove anything": the gear
-  // cells and VS (the pre-fight has them), the segmented bar, A / D, the silhouettes and flags. Layout and words mine.
+  // ---------- Play's areas: "Acts" (Dec 15, Adrian: "go with your picks, lets go and fix all the flaws"; my pick of three) ----------
+  // The chapter's six regions as plates along the top (five areas each: progress and points), the open region's five areas as tall
+  // cards (the picked one wide, its boss standing in it), and one foot: the picked area's line, what you win, the difficulty as a medal
+  // track (the one you'll play ringed, your best here lit; L steps it), a side quest's key and one main button. A / D walk the cards and
+  // on across regions, W / S change region, J plays. Before it (Dec 12): one long list (Card and Path dropped the same day).
   const KIND = { fight: 'Boss', road: 'Road', side: 'Side quest' };
   const SHOTS = 18;
   const hub = $('trail');
   const areas = hub.querySelector('.hub-map');
-  const nameOf = (stop) => (stop.kind === 'fight' ? (stop.name ?? MAPS[stop.map]?.name ?? heroOf(stop.hero).name) : (stop.name ?? stop.road?.name ?? 'The road'));
+  const nameOf = (stop) => (stop.kind === 'fight' ? (stop.name ?? heroOf(stop.hero).name) : (stop.name ?? stop.road?.name ?? 'The road'));
   const sideOf = (n) => map.sides.find((x) => x.of === n);
   const ICON = {
     done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -1050,55 +1048,44 @@ export function createTrail(tools) {
   // Where a stop stands for you: cleared, next (your furthest open one), open but not built yet, or locked.
   const stateOf = (i) => (beat(i) ? 'done' : i === save.done ? (STOPS[i].open ? 'next' : 'soon') : 'locked');
   const STATE_WORD = { done: 'Cleared', next: 'Next', soon: 'Soon', locked: 'Locked' };
+  const TIERS = Object.keys(DIFFICULTIES);
+  const regionOf = (i) => map.spans.find((s) => i >= s.first && i <= s.last);
+  // A region opens once you reach its first area.
+  const regionOpen = (s) => seenAt(s.first) || beat(s.first);
+  // Whether a stop gives a medal: a fight you win, or a built road (and The Boss, who runs; campaign.js `medalRoad`).
+  const scores = (i, side) => !side && (medalRoad(STOPS[i]) || (STOPS[i].kind === 'fight' && !STOPS[i].flees));
 
-  // List: a row per area, a side quest's row under its stop.
-  const rows = [];
-  for (const n of map.nodes) {
-    const li = document.createElement('li');
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'as-row' });
-    b.innerHTML = `<i class="as-state"></i><b class="as-num num"></b><span class="as-thumb"></span><span class="as-row-name"></span><small class="as-row-kind"></small><i class="as-row-gem lb-gem"></i>`;
-    b.addEventListener('click', () => (onBrowse(), select(n.i)));
-    li.append(b);
-    $('as-list').append(li);
-    rows.push({ n, b, side: false });
-    const side = sideOf(n);
-    if (side) {
-      const sli = Object.assign(document.createElement('li'), { className: 'as-sub' });
-      const sb = Object.assign(document.createElement('button'), { type: 'button', className: 'as-row' });
-      sb.innerHTML = `<i class="as-state"></i><b class="as-num num"></b><span class="as-thumb"></span><span class="as-row-name"></span><small class="as-row-kind">Side quest</small><i class="as-row-gem lb-gem"></i>`;
-      sb.addEventListener('click', () => (onBrowse(), select(n.i, true)));
-      sli.append(sb);
-      $('as-list').append(sli);
-      rows.push({ n, b: sb, side: true });
-    }
-  }
-  // Path: thirty stops in rows of ten that wind (the second row runs back), a stop's number in its ring.
-  const PATH_ROW = 10;
-  const nodes = map.nodes.map((n, k) => {
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'as-node' });
-    b.innerHTML = `<i class="as-state"></i><b class="num"></b>`;
-    b.addEventListener('click', () => (onBrowse(), select(n.i)));
-    const row = Math.floor(k / PATH_ROW);
-    const col = row % 2 ? PATH_ROW - 1 - (k % PATH_ROW) : k % PATH_ROW;
-    b.style.gridRow = String(row * 2 + 1);
-    b.style.gridColumn = String(col + 1);
-    b.dataset.col = col;
-    $('as-path').append(b);
-    return { n, b, row, col };
+  // The regions: a plate each, its name, how many of its areas you've cleared, its points, a thin bar.
+  const regionKeys = map.spans.map((s) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ac-region' });
+    b.innerHTML = `<b class="ac-region-name"></b><span class="ac-region-meta"><span class="ac-region-count"></span><span class="ac-region-pts"></span></span><i class="ac-region-bar"><i></i></i>`;
+    b.addEventListener('click', () => (onBrowse(), openRegion(s)));
+    $('ac-regions').append(b);
+    return { s, b };
   });
-  // Each row's line, behind its stops; the turns between rows: a short bend at the row's end.
-  for (let r = 0; r < Math.ceil(nodes.length / PATH_ROW); r++) {
-    const track = Object.assign(document.createElement('i'), { className: 'as-track' });
-    track.style.gridRow = String(r * 2 + 1);
-    $('as-path').prepend(track);
-  }
-  for (let r = 0; r < Math.ceil(nodes.length / PATH_ROW) - 1; r++) {
-    const bend = Object.assign(document.createElement('i'), { className: 'as-bend' });
-    bend.style.gridRow = String(r * 2 + 2);
-    bend.style.gridColumn = String(r % 2 ? 1 : PATH_ROW);
-    $('as-path').append(bend);
-  }
-  for (const [id, step] of [['as-prev', -1], ['as-next', 1]]) $(id).addEventListener('click', () => (onBrowse(), stepPick(step)));
+  // The areas: a card each (all thirty built once; only the open region's show). Its still, its medal, a side quest's tag, its number,
+  // name and kind. Locked: a lock, the number, and on the first one only what opens it.
+  const cards = map.nodes.map((n) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ac-card as-browse' });
+    b.innerHTML = `<span class="as-thumb"></span><i class="ac-gem lb-gem" hidden></i><span class="ac-sq" hidden>Side quest</span><span class="ac-words"><b class="ac-num"></b><span class="ac-name"></span><small class="ac-kind"></small></span>`;
+    b.addEventListener('click', () => (onBrowse(), select(n.i)));
+    $('ac-cards').append(b);
+    return { n, b };
+  });
+  // The difficulty: five gems, one per medal (Dec 15, mine: the medal track). The one you'll play ringed, your best on this area lit;
+  // a click or L sets it for the whole campaign, as the difficulty box does (client.js `onDiff`).
+  // The pre-fight carries the same track (its own gems, filled together).
+  const makeTrack = (host) =>
+    TIERS.map((tier) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ac-tier' });
+      b.setAttribute('role', 'radio');
+      b.innerHTML = `<i class="lb-gem medal-${tier}"></i>`;
+      b.addEventListener('click', () => pickTier(tier));
+      host.append(b);
+      return { tier, b };
+    });
+  const trackKeys = makeTrack($('ac-track'));
+  const pfTrackKeys = makeTrack($('pf-track'));
 
   // A thumbnail (Dec 12, Adrian: "keep the area thumbnail images"): the area's still once reached; a reached boss with no still yet, him
   // drawn small (once, when it shows: drawStance sizes to the box); locked, a lock.
@@ -1120,82 +1107,144 @@ export function createTrail(tools) {
     }
   }
 
-  // The views. Card shows no list; List and Path keep the details beside or under them.
-  // List only since Dec 12 (Adrian: "lets do list only"): the switch is gone; Card and Path's code stays, unreached.
-  const MODES = ['list'];
-  let mode = 'list';
-  function setMode(m) {
-    mode = m;
-    areas.dataset.mode = m;
-    markPicked();
-    requestAnimationFrame(() => (drawAreaBoss(), paintThumbs()));
+  // A region's area to open on: where you're up to if it's there, else its last one you've reached, else its first.
+  function openRegion(s) {
+    if (!regionOpen(s)) return;
+    let at = s.first;
+    for (let i = s.first; i <= s.last; i++) if (seenAt(i)) at = i;
+    select(at);
+    focusPicked();
   }
-  setMode(mode);
+  // A / D: the next card, on into the next region while it's open.
+  function stepPick(dx) {
+    const to = picked + dx;
+    if (to < 0 || to >= STOPS.length || !regionOpen(regionOf(to))) return false;
+    select(to);
+    return true;
+  }
+  function stepTier(dx) {
+    const at = TIERS.indexOf(save.diff ?? 'medium');
+    const to = TIERS[Math.max(0, Math.min(TIERS.length - 1, at + dx))];
+    if (to !== save.diff) pickTier(to);
+    (document.activeElement?.closest('#pf-track') ? pfTrackKeys : trackKeys).find((t) => t.tier === to).b.focus({ preventScroll: true });
+  }
+  function pickTier(tier) {
+    save = onDiff(tier);
+    refresh();
+    fillTrack();
+    fillGo();
+    if (!pf.hidden) fillPrefight();
+  }
 
-  // The order the keys walk: the list's rows (side quests in their place) in List, the stops elsewhere.
-  const order = () => (mode === 'list' ? rows.map((r) => [r.n.i, r.side]) : map.nodes.map((n) => [n.i, false]));
-  function stepPick(step) {
-    const list = order();
-    const at = list.findIndex(([i, s]) => i === picked && s === (pickedSide && mode === 'list'));
-    const next = list[Math.max(0, Math.min(list.length - 1, (at < 0 ? 0 : at) + step))];
-    select(next[0], next[1]);
-  }
-  // The path's neighbour on screen: left / right along its row, up / down a row in the same column.
-  function pathStep([dx, dy]) {
-    const at = nodes.find((x) => x.n.i === picked) ?? nodes[0];
-    const to = nodes.find((x) => x.row === at.row + dy && x.col === at.col + dx);
-    if (to) select(to.n.i);
-  }
-  // Keys over the areas (keyboard and pad; client.js's `navKey` turns a key into a move, remaps included): List walks Up / Down,
-  // Card Left / Right, Path all four; the picked one takes focus, so J (Enter) presses its main button.
+  // Keys over the areas (keyboard and pad; client.js's `navKey` turns a key into a move, remaps included), by place, as Spotlight stacks
+  // them (the track up left, the regions over the strip, the cards at the foot): on the cards A / D walk them (on across regions), W goes
+  // up to the regions, S to the main button. On the regions A / D open the next, W goes up to the track, S back to the cards. On the track
+  // A / D change it, S comes back down. From the main button W goes back to the cards. J on a card presses the main button
+  // (client.js `pressFocused`).
   addEventListener(
     'keydown',
     (e) => {
       // Only on the home itself: the pane stays 'areas' after Fight, and in play this ate WASD and the arrows (Dec 12).
       if (hub.hidden || document.body.dataset.screen !== 'map' || paneOpen() !== 'areas' || [...document.querySelectorAll('.overlay:not(#trail)')].some((o) => !o.hidden && o.getClientRects().length)) return;
       const d = tools.navKey?.(e);
-      if (!d || e.target.closest?.('#as-modes, .hub-tabs')) return;
+      if (!d || e.target.closest?.('.hub-tabs, .as-head')) return;
+      const [dx, dy] = d;
+      const t = e.target;
+      if (t.closest?.('#ac-track')) {
+        if (dx) stepTier(dx);
+        else if (dy > 0) regionKeys.find((r) => r.s === regionOf(picked)).b.focus({ preventScroll: true });
+        else return;
+      } else if (t.closest?.('#ac-regions')) {
+        const k = regionKeys.findIndex((r) => r.b === t.closest('.ac-region'));
+        const r = regionKeys[k + dx];
+        if (dx && r && regionOpen(r.s)) (openRegion(r.s), r.b.focus({ preventScroll: true }));
+        else if (dy > 0) focusPicked();
+        else if (dy < 0 && !$('ac-diff').hidden) trackKeys.find((k) => k.b.tabIndex === 0).b.focus({ preventScroll: true });
+        else if (!dx) return;
+      } else if (t.closest?.('#as-detail')) {
+        if (dy < 0) focusPicked();
+        else return;
+      } else if (dx) {
+        stepPick(dx);
+        focusPicked();
+      } else if (dy < 0) regionKeys.find((r) => r.s === regionOf(picked)).b.focus({ preventScroll: true });
+      else ([$('trail-go'), $('as-side'), trackKeys.find((k) => k.b.tabIndex === 0).b].find((b) => !b.hidden)).focus({ preventScroll: true });
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.repeat && mode === 'card') return;
-      if (mode === 'path') pathStep(d);
-      else if (mode === 'list' ? d[1] : d[0]) stepPick(mode === 'list' ? d[1] : d[0]);
-      else return;
       onBrowse();
-      focusPicked();
     },
     true,
   );
   function focusPicked() {
-    const el = mode === 'list' ? rows.find((r) => r.n.i === picked && r.side === pickedSide)?.b : mode === 'path' ? nodes.find((x) => x.n.i === picked)?.b : null;
-    (el ?? ($('trail-go').hidden ? $('as-next') : $('trail-go'))).focus({ preventScroll: true });
+    cards[picked]?.b.focus({ preventScroll: true });
   }
 
-  // The picked one marked in every view; the list keeps it in sight; the card's neighbours named on their peeks.
+  // The picked card marked, its region's cards shown, its region's plate lit.
   function markPicked() {
     if (!save) return;
-    for (const r of rows) {
-      const on = r.n.i === picked && r.side === pickedSide;
-      r.b.classList.toggle('picked', on);
+    const s = regionOf(picked);
+    for (const c of cards) {
+      const on = c.n.i === picked;
+      c.b.hidden = c.n.i < s.first || c.n.i > s.last;
+      // A side quest's card names the quest while it's the one picked.
+      const side = sideOf(c.n);
+      if (side && seenAt(c.n.i)) {
+        const [, name, kind] = c.b.querySelector('.ac-words').children;
+        name.textContent = on && pickedSide ? side.name : nameOf(STOPS[c.n.i]);
+        kind.textContent = on && pickedSide ? 'Side quest' : KIND[STOPS[c.n.i].kind];
+      }
+      c.b.classList.toggle('picked', on);
+      c.b.classList.toggle('side-on', on && pickedSide);
+      c.b.setAttribute('aria-current', on ? 'true' : 'false');
+    }
+    for (const r of regionKeys) {
+      const on = r.s === s;
+      r.b.classList.toggle('on', on);
       r.b.setAttribute('aria-current', on ? 'true' : 'false');
-      if (on && mode === 'list' && areas.getClientRects().length) r.b.scrollIntoView({ block: 'nearest' });
     }
-    for (const x of nodes) {
-      x.b.classList.toggle('picked', x.n.i === picked);
-      x.b.setAttribute('aria-current', x.n.i === picked ? 'true' : 'false');
+  }
+
+  // The track for the picked area: the one you'll play ringed, your best here lit, and one line: its name, its medal and what it adds
+  // to your points here (or that it's your best already), then what it's like.
+  function fillTrack() {
+    const now = save.diff ?? null;
+    const gives = scores(picked, pickedSide);
+    const best = gives && beat(picked) ? medalOf(save, picked) : null;
+    for (const { tier, b } of [...trackKeys, ...pfTrackKeys]) {
+      const d = DIFFICULTIES[tier];
+      b.classList.toggle('on', tier === now);
+      b.classList.toggle('won', tier === best);
+      b.setAttribute('aria-checked', String(tier === now));
+      b.setAttribute('aria-label', `${d.label}, ${d.medal} medal${tier === best ? ', your best here' : ''}`);
+      b.title = `${d.label} · ${d.medal}`;
+      b.tabIndex = tier === (now ?? 'medium') ? 0 : -1;
     }
-    const k = map.nodes.findIndex((n) => n.i === picked);
-    for (const [id, nk] of [['as-prev', k - 1], ['as-next', k + 1]]) {
-      const n = map.nodes[nk];
-      const b = $(id);
-      b.hidden = !n;
-      if (!n) continue;
-      const st = stateOf(n.i);
-      b.className = `as-peek as-browse ${id === 'as-prev' ? 'prev' : 'next'} ${st}`;
-      b.innerHTML = `<span class="as-thumb"></span><b class="num">${STOPS[n.i].area}</b><span class="as-peek-name">${st === 'locked' ? 'Locked' : nameOf(STOPS[n.i])}</span>`;
-      setThumb(b.firstElementChild, STOPS[n.i], st === 'locked' ? 'locked' : 'stop');
-      b.setAttribute('aria-label', `${id === 'as-prev' ? 'Previous' : 'Next'}: Area ${STOPS[n.i].area}`);
+    const line = $('ac-track-line');
+    const head = document.createElement('b');
+    const about = document.createElement('span');
+    if (!now) {
+      head.textContent = 'Pick one';
+      about.textContent = 'How hard the bosses and the men on the roads fight.';
+    } else {
+      const d = DIFFICULTIES[now];
+      const pts = (n) => `${n} ${n === 1 ? 'pt' : 'pts'}`;
+      const gain = !gives ? 'no medal here' : !best ? `${d.medal}, ${pts(d.pts)}` : TIERS.indexOf(now) > TIERS.indexOf(best) ? `${d.medal}, +${pts(d.pts - DIFFICULTIES[best].pts)} over your ${DIFFICULTIES[best].medal}` : `your best here: ${DIFFICULTIES[best].medal}`;
+      head.textContent = `${d.label} · ${gain}`;
+      about.textContent = d.blurb;
     }
+    line.replaceChildren(head, about);
+    $('pf-track-line').replaceChildren(head.cloneNode(true), about.cloneNode(true));
+  }
+
+  // The main button: only when there's something to do; its word by kind and whether you've done it; its name says the difficulty too.
+  function fillGo() {
+    const go = $('trail-go');
+    const can = canPlay(picked, save.done);
+    const fight = STOPS[picked].kind === 'fight' && !pickedSide;
+    go.hidden = !can;
+    go.disabled = !can;
+    go.textContent = fight ? (beat(picked) ? 'Fight again' : 'Fight') : beat(picked) && !pickedSide ? 'Run again' : 'Run';
+    go.setAttribute('aria-label', `${go.textContent} on ${DIFFICULTIES[save.diff ?? 'medium'].label}`);
   }
 
   // A boss in his stance, lit, or his dark shape (the player card's medal cells use it).
@@ -1209,8 +1258,23 @@ export function createTrail(tools) {
     g.globalCompositeOperation = 'source-over';
   }
 
-  // The details' picture: the area's still (once reached), and the boss on it on a fight.
+  // The area's name on one line (Dec 15, Adrian: "if it exceed the font size adapts and smaller itself", PC, tablet and phone): drawn
+  // at its full size first, then shrunk by as much as it overflows its box (ink.css `.ac-title`: as wide as the room left of the boss).
+  function fitTitle() {
+    const t = $('trail-name');
+    t.style.fontSize = '';
+    if (!t.getClientRects().length || t.scrollWidth <= t.clientWidth) return;
+    const full = parseFloat(getComputedStyle(t).fontSize);
+    t.style.fontSize = `${Math.floor((full * t.clientWidth * 0.97) / t.scrollWidth)}px`;
+  }
+  // Tourney arrives after the first measure: measure again once it's in.
+  document.fonts?.ready.then(() => save && fitTitle());
+
+  // The picked area's boss (a fight you've reached): drawn in his stance, standing over the strip on the right.
   let areaBoss = null;
+  // The pick and region last shown, so the rise-ins (`select`) play only on a change.
+  let lastShown = null;
+  let lastRegion = null;
   function drawAreaBoss() {
     const c = $('as-boss');
     c.hidden = areaBoss === null;
@@ -1218,7 +1282,7 @@ export function createTrail(tools) {
     drawStance(c, areaBoss.hero, { mech: areaBoss.mech, flip: !cardFlip(areaBoss.hero) });
   }
 
-  // The picked area in the details. side: the side quest under stop i (Area 11's hidden cave) rather than the stop.
+  // The picked area: its card, and the foot. side: the side quest under stop i (Area 11's hidden cave) rather than the stop.
   function select(i, side = false) {
     picked = i;
     pickedSide = side && map.sides.some((s) => s.i === i);
@@ -1234,14 +1298,37 @@ export function createTrail(tools) {
     const road = pickedSide ? stop.road.then : stop.road;
     const known = pickedSide ? can : seen;
     const st = pickedSide ? (can ? 'next' : 'locked') : stateOf(i);
-    // The kicker: number, kind, state.
+    // The kicker: number, kind (not on a locked one: its number is the title then), state.
     $('as-no').textContent = `Area ${stop.area}`;
-    $('as-kind').textContent = KIND[pickedSide ? 'side' : stop.kind];
+    $('as-no').hidden = !known;
+    $('as-kind').textContent = known ? KIND[pickedSide ? 'side' : stop.kind] : '';
+    $('as-kind').hidden = !known;
     $('as-stamp').textContent = pickedSide && can ? 'Open' : STATE_WORD[st];
     $('as-stamp').className = `as-stamp ${st}`;
-    // The name; a locked one is only its number (no spoilers, no "Locked" twice).
+    // The name, big over the picture; a locked one is only its number.
     $('trail-name').textContent = !known ? `Area ${stop.area}` : pickedSide ? road.name : stop.mech ? `Mech ${heroOf(stop.hero).name}` : nameOf(stop);
     $('trail-name').classList.toggle('ink-kv', misreads($('trail-name').textContent));
+    // The picture behind everything: the area's still once reached (a side quest's area's too); else a dark stage, the boss on it.
+    const still = known && stop.area <= SHOTS;
+    // A new picture crossfades over the old one (ink.css `.ac-still`), the old one goes once it's covered.
+    const look = !known ? 'locked' : still ? `shots/area-${stop.area}.jpg` : 'dark';
+    const was = $('ac-still');
+    if (was.dataset.look !== look) {
+      const pic = document.createElement('i');
+      pic.id = 'ac-still';
+      pic.className = `ac-still${still ? '' : known ? ' dark' : ' locked'}`;
+      pic.dataset.look = look;
+      if (still) pic.style.backgroundImage = `url('${look}')`;
+      was.removeAttribute('id');
+      was.after(pic);
+      setTimeout(() => was.remove(), 450);
+    }
+    // The words and the boss rise in again, only when the pick changes (ink.css `.anew`).
+    const replay = (el) => (el.classList.remove('anew'), void el.offsetWidth, el.classList.add('anew'));
+    if (`${i}${pickedSide}` !== lastShown) [$('as-detail'), $('as-boss')].forEach(replay);
+    if (regionOf(i) !== lastRegion) replay($('ac-cards'));
+    lastShown = `${i}${pickedSide}`;
+    lastRegion = regionOf(i);
     const prev = STOPS[Math.max(0, i - 1)];
     $('trail-text').textContent = pickedSide
       ? can
@@ -1256,40 +1343,28 @@ export function createTrail(tools) {
             : fight
               ? `Defeat ${boss.full} and absorb the power of ${boss.skill}.`
               : `${stop.road.tip}${stop.road.checks.length ? ' Reach the gate at the far end.' : ''}`;
-    // The picture.
-    const art = $('as-art');
-    art.classList.toggle('locked', !known);
-    art.style.backgroundImage = known && stop.area <= SHOTS ? `url('shots/area-${stop.area}.jpg')` : '';
-    $('as-lock').hidden = known;
+    // The boss stands big on the right.
     areaBoss = fight && seen ? { hero: stop.hero, mech: !!stop.mech } : null;
-    drawAreaBoss();
-    // The facts: what you win (a fight) or what your L is locked to (a road); your best medal on a boss you've beaten.
-    const shown = fight ? stop.hero : stop.as;
+    // What you win (a fight) or what your L is locked to (a road).
+    const shown = fight ? stop.hero : pickedSide ? null : stop.as;
     $('as-win').hidden = !known || shown == null;
     if (known && shown != null) {
       $('as-win-art').innerHTML = gearIcon(shown);
       $('as-win-label').textContent = fight ? (beat(i) ? 'You won' : 'Win') : stop.own ? 'Your own gear' : 'L locked to';
       $('as-win-name').textContent = GEAR[shown][1];
     }
-    const m = !pickedSide && beat(i) ? medalOf(save, i) : null;
-    $('as-best').hidden = !DIFFICULTIES[m];
-    if (DIFFICULTIES[m]) {
-      $('as-best-gem').className = `lb-gem medal-${m}`;
-      $('as-best-name').textContent = `${DIFFICULTIES[m].label} medal`;
-    }
-    // A side quest here: its own key beside the main one.
-    const sq = !pickedSide && map.sides.find((s) => s.i === i);
+    // A side quest here: its own key beside the main one, and from it, the way back to its area.
+    const sq = map.sides.find((s) => s.i === i);
     $('as-side').hidden = !sq || !canPlay(i, save.done);
-    if (sq) $('as-side').textContent = `Side quest: ${sq.name}`;
-    // One main button, only when there's something to do.
-    const go = $('trail-go');
-    go.hidden = !can;
-    go.disabled = !can;
-    go.textContent = fight ? (beat(i) ? 'Fight again' : 'Fight') : beat(i) && !pickedSide ? 'Run again' : 'Run';
+    if (sq) $('as-side').textContent = pickedSide ? `Back to Area ${stop.area}` : `Side quest: ${sq.name}`;
+    // The difficulty and the one main button, only when there's something to do.
+    $('ac-diff').hidden = !can;
+    fillTrack();
+    fillGo();
     markPicked();
-    requestAnimationFrame(paintThumbs);
+    requestAnimationFrame(() => (paintThumbs(), drawAreaBoss(), fitTitle()));
   }
-  $('as-side').addEventListener('click', () => (onBrowse(), select(picked, true)));
+  $('as-side').addEventListener('click', () => (onBrowse(), select(picked, !pickedSide)));
 
   // Your face at the top bar's far right, in what you wear.
   // Drawn whole off screen, then only his head (x 18-50, y 17-49 of 72) fills the circle: the whole body reads as nothing at 38 px.
@@ -1323,34 +1398,52 @@ export function createTrail(tools) {
     $('hub-play-area').textContent = next ? `Area ${next.area}` : 'Chapter 1';
     $('hub-play-name').textContent = next ? nameOf(next) : 'Cleared';
     $('hub-play-name').classList.toggle('ink-kv', misreads($('hub-play-name').textContent));
-    // Play's areas: each row and stop's state, name and medal.
-    for (const r of rows) {
-      const stop = STOPS[r.n.i];
-      const st = r.side ? (canPlay(r.n.i, save.done) ? 'next' : 'locked') : stateOf(r.n.i);
+    // Play's areas: each card's state, still, name and medal; each region's count and points.
+    for (const c of cards) {
+      const i = c.n.i;
+      const stop = STOPS[i];
+      const st = stateOf(i);
       const known = st !== 'locked';
-      const [icon, num, thumb, name, , gem] = r.b.children;
+      // By class: the picked card also holds the boss's canvas.
+      const [thumb, gem, sq, words] = ['.as-thumb', '.ac-gem', '.ac-sq', '.ac-words'].map((q) => c.b.querySelector(q));
       setThumb(thumb, stop, known ? 'stop' : 'locked');
-      r.b.className = `as-row ${st}${r.picked ? ' picked' : ''}`;
-      icon.innerHTML = ICON[st === 'soon' ? 'locked' : st];
-      num.textContent = r.side ? '' : stop.area;
-      name.textContent = r.side ? sideOf(r.n).name : known ? nameOf(stop) : 'Locked';
-      if (!r.side) r.b.querySelector('.as-row-kind').textContent = known ? KIND[stop.kind] : '';
-      const m = !r.side && st === 'done' ? medalOf(save, r.n.i) : null;
-      gem.className = `as-row-gem lb-gem${DIFFICULTIES[m] ? ` medal-${m}` : ''}`;
+      for (const s of ['done', 'next', 'soon', 'locked']) c.b.classList.toggle(s, s === st);
+      const [num, name, kind] = words.children;
+      num.textContent = stop.area;
+      // Locked: no name, no kind; the first one says what opens it.
+      // No "The" on the strip (Adrian, Dec 15: "too long and unnecessary"); the title above keeps it.
+      name.textContent = known ? (stop.mech ? `Mech ${heroOf(stop.hero).name}` : nameOf(stop)).replace(/^The /, '') : '';
+      kind.textContent = known ? `${KIND[stop.kind]}${st === 'next' ? ' · Next' : st === 'soon' ? ' · Soon' : ''}` : i === save.done + 1 ? `After Area ${STOPS[save.done].area}` : 'Locked';
+      const m = st === 'done' && scores(i, false) ? medalOf(save, i) : null;
+      gem.className = `ac-gem lb-gem${DIFFICULTIES[m] ? ` medal-${m}` : ''}`;
       gem.hidden = !DIFFICULTIES[m];
-      r.b.setAttribute('aria-label', `${r.side ? 'Side quest' : `Area ${stop.area}`}: ${name.textContent}, ${STATE_WORD[st].toLowerCase()}${DIFFICULTIES[m] ? `, ${DIFFICULTIES[m].label} medal` : ''}`);
+      gem.title = DIFFICULTIES[m] ? `${DIFFICULTIES[m].medal} medal` : '';
+      const side = sideOf(c.n);
+      sq.hidden = !side || !canPlay(i, save.done);
+      c.b.setAttribute('aria-label', `Area ${stop.area}${known ? `: ${name.textContent}, ${KIND[stop.kind]}` : ''}, ${STATE_WORD[st].toLowerCase()}${DIFFICULTIES[m] ? `, ${DIFFICULTIES[m].medal} medal` : ''}${sq.hidden ? '' : ', has a side quest'}`);
     }
-    for (const x of nodes) {
-      const stop = STOPS[x.n.i];
-      const st = stateOf(x.n.i);
-      x.b.className = `as-node ${st}${x.n.i === picked ? ' picked' : ''}`;
-      x.b.children[0].innerHTML = st === 'done' ? ICON.done : st === 'next' ? ICON.next : '';
-      x.b.children[1].textContent = stop.area;
-      x.b.title = st === 'locked' ? `Area ${stop.area} · Locked` : `Area ${stop.area} · ${nameOf(stop)}`;
-      x.b.setAttribute('aria-label', `Area ${stop.area}: ${st === 'locked' ? 'locked' : `${nameOf(stop)}, ${STATE_WORD[st].toLowerCase()}`}`);
+    for (const { s, b } of regionKeys) {
+      const open = regionOpen(s);
+      let won = 0;
+      let pts = 0;
+      for (let i = s.first; i <= s.last; i++) {
+        if (beat(i)) won++;
+        if (beat(i) && scores(i, false)) pts += DIFFICULTIES[medalOf(save, i)]?.pts ?? 0;
+      }
+      const all = s.last - s.first + 1;
+      const [name, meta, bar] = b.children;
+      name.textContent = s.region.name.replace(/^The /, '');
+      meta.children[0].textContent = `${won}/${all}`;
+      meta.children[1].textContent = pts ? `${pts} ${pts === 1 ? 'pt' : 'pts'}` : '';
+      bar.firstElementChild.style.width = `${(100 * won) / all}%`;
+      b.disabled = !open;
+      b.classList.toggle('locked', !open);
+      b.classList.toggle('done', won === all);
+      b.setAttribute('aria-label', `${s.region.name}: ${open ? `${won} of ${all} cleared${pts ? `, ${pts} points` : ''}` : 'locked'}`);
     }
     const doneCount = Math.min(save.done, STOPS.length);
     $('as-count').textContent = `${doneCount} of ${STOPS.length} cleared`;
+    $('as-pts').textContent = `${points} ${points === 1 ? 'pt' : 'pts'}`;
     $('as-bar').style.width = `${(100 * doneCount) / STOPS.length}%`;
     $('hub-progress').textContent = `Chapter 1 · ${doneCount} of ${STOPS.length} cleared`;
     drawNext();
@@ -1363,12 +1456,6 @@ export function createTrail(tools) {
   // Fight. 'ch2', 'pvp', 'practice': their panel. Back (K) goes home to the lobby. The still behind is the area you're up to, or on
   // 'areas' the picked one. Layout and words mine, from his picks.
   const hereArea = () => STOPS[Math.min(save.done, STOPS.length - 1)].area;
-  // The areas' modal wears the picked area's still (Dec 12): behind its poster, dark while the area's locked.
-  function setStill(area) {
-    const pane = hub.querySelector('.hub-map');
-    pane.classList.toggle('still-dark', area === null);
-    if (area !== null) pane.style.setProperty('--still', `url('shots/area-${Math.min(area, SHOTS)}.jpg')`);
-  }
   // You, standing, drawn once at the size on screen (a slow breath is CSS's, so nothing redraws per frame).
   const drawLobbyYou = () => {
     const c = $('hub-you');
@@ -1426,7 +1513,8 @@ export function createTrail(tools) {
       t.setAttribute('aria-selected', String(on));
     }
     hub.classList.remove('show-board');
-    if (v === 'areas' || v === 'ch2' || v === 'pvp') requestAnimationFrame(() => backRoom.start());
+    // Play's Spotlight covers the screen with its own picture (Dec 15), so the Back Room runs only behind Chapter 2 and PvP.
+    if (v === 'ch2' || v === 'pvp') requestAnimationFrame(() => backRoom.start());
     if (v === 'areas') {
       select(picked, pickedSide);
       fit();
@@ -2002,7 +2090,13 @@ export function createTrail(tools) {
   // The dev name (Parcore) or ?campaign=1&wardrobe=1 lends you every piece. Never saved as found.
   const lendAll = new URLSearchParams(location.search).has('wardrobe');
   const hasCloth = (k, i) => lendAll || isDev(save) || ownsCloth(save.closet, k, i);
-  const clothWords = (k, i) => (hasCloth(k, i) ? CLOTHES[k][i] : { name: 'Not found yet', line: 'Look for it in a chest.' });
+  // A boss's set (Dec 15, BOSS_SETS) says who to beat, and on what, instead of where to look.
+  const clothWords = (k, i) => {
+    if (hasCloth(k, i)) return CLOTHES[k][i];
+    const b = bossSetOf(`${k}${i}`);
+    if (b) return { name: 'Not earned yet', line: `Beat ${b.boss} on ${DIFFICULTIES[TOP_TIER].label} to earn ${b.name}.` };
+    return { name: 'Not found yet', line: 'Look for it in a chest.' };
+  };
   let tab = 'gear';
 
   function showCloth(k, i) {
@@ -2055,6 +2149,8 @@ export function createTrail(tools) {
     clothesIcon(art, k, i);
     tile.append(art);
     if (!mine) tile.insertAdjacentHTML('beforeend', `<i>${lockIcon()}</i>`);
+    // A boss's piece wears the top difficulty's gem on its lock: that's what earns it.
+    if (!mine && bossSetOf(`${k}${i}`)) tile.insertAdjacentHTML('beforeend', `<b class="boss-gem medal-${TOP_TIER}" aria-hidden="true"></b>`);
     tile.addEventListener('focus', () => showCloth(k, i));
     tile.addEventListener('click', () => wearCloth(k, i));
     return tile;
@@ -2205,7 +2301,7 @@ export function createTrail(tools) {
     $('pf-diff').lastChild.textContent = DIFFICULTIES[diff].label;
     fillKit();
     $('pf-area').textContent = stop.area;
-    const place = stop.name ?? MAPS[stop.map]?.name;
+    const place = stop.name ?? heroOf(stop.hero).name;
     $('pf-place').textContent = place ? `· ${place} ·` : '';
     const lives = stop.lives ?? LIVES;
     $('pf-foe-lives').innerHTML = '<i class="on"></i>'.repeat(lives);
@@ -2442,6 +2538,8 @@ export function createTrail(tools) {
     diffPick = tier;
     for (const c of $('diff-cards').children) c.classList.toggle('picked', c.dataset.diff === tier);
     $('diff-go').textContent = DIFFICULTIES[tier].label;
+    // A phone's cards have no room for what each is like: the picked one's line shows under them (Dec 15).
+    $('diff-about').textContent = DIFFICULTIES[tier].blurb;
   }
   function setDiff(tier) {
     save = onDiff(tier);
@@ -2494,10 +2592,11 @@ export function createTrail(tools) {
     if (e.target === squad) $('squad-close').click();
   });
 
-  // A new screen size redraws the poster's boss and you at it.
+  // A new screen size redraws the poster's boss and you at it, and fits the area's name again.
   function fit() {
     if (!save) return;
     drawAreaBoss();
+    fitTitle();
     drawLobbyYou();
   }
 
@@ -2716,12 +2815,10 @@ export function createTrail(tools) {
     prefight() {
       if (STOPS[picked]?.kind === 'fight') openPrefight();
     },
-    // L over Play's areas: the next view (List, Card, Path; Dec 12). Not taken anywhere else.
+    // L over Play's areas: the difficulty one step harder, round to Easy after Legend (Dec 15; it cycled List / Card / Path before).
     view() {
-      if (MODES.length < 2 || hub.hidden || paneOpen() !== 'areas') return false;
-      onBrowse();
-      setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
-      focusPicked();
+      if (hub.hidden || paneOpen() !== 'areas' || !diffBox.hidden || !pf.hidden) return false;
+      pickTier(TIERS[(TIERS.indexOf(save.diff ?? 'medium') + 1) % TIERS.length]);
       return true;
     },
     // The in-fight bag (Dec 10, Adrian): E or its button in a fight or on a road. Gear and clothes change, runes don't; `done(save)` on close.

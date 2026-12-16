@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Dev (Dec 15): the War Room's five captains and the Messenger big (boss.js captainBody), standing and seated, hat on and off, beside
+     the Sniper in the Don set (wardrobe.js) for reference. ?k=6 the scale. For /rate on their looks. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Captain sheet</title>
+<style>
+  body { margin: 0; background: #0b0b0c; color: #c9b98a; font: 600 13px Sora, system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
+  figure { margin: 0; background: #4a4038; border: 2px solid #26262b; }
+  figcaption { padding: 3px 8px; background: #141416; }
+  canvas { display: block; width: 300px; height: 340px; }
+  body.big canvas { width: 600px; height: 680px; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { captainBody, seatedPose, CAPTAIN_NAMES } from './boss.js';
+  import { stand, sniperBody } from './sniper.js';
+  import { setWardrobe } from './wardrobe.js';
+  import { setWearing } from './sniper.js';
+  const q = new URLSearchParams(location.search);
+  const K = +(q.get('k') ?? 6);
+  if (q.has('big')) document.body.classList.add('big');
+  const fig = (label, draw) => {
+    const f = document.createElement('figure');
+    const c = document.createElement('canvas');
+    c.width = 600;
+    c.height = 680;
+    f.append(c);
+    f.insertAdjacentHTML('beforeend', `<figcaption>${label}</figcaption>`);
+    document.body.append(f);
+    const g = c.getContext('2d');
+    g.setTransform(K * 1.0, 0, 0, K * 1.0, 300, 600);
+    draw(g);
+  };
+  const who = (q.get('c') ?? '0,1,2,3,4,5').split(',').map(Number);
+  for (const k of who) {
+    fig(`${CAPTAIN_NAMES[k]} · stand, hat`, (g) => captainBody(g, k, { t: 0, pose: { ...stand(0), face: 'focus' }, hat: true }, null));
+    fig(`${CAPTAIN_NAMES[k]} · seated`, (g) => captainBody(g, k, { t: 0, pose: { ...seatedPose(), hy: -15, face: 'focus' }, hat: true }, [[6, -15.5], [9.5, -15.5]]));
+    fig(`${CAPTAIN_NAMES[k]} · no hat`, (g) => captainBody(g, k, { t: 0, pose: { ...stand(0), face: 'angry' }, hat: false }, null));
+  }
+  if (q.has('don')) {
+    setWearing?.({ cap: 1, mask: 1, top: 2, bot: 1, back: 2 });
+    setWardrobe({ cap: 1, mask: 1, top: 2, bot: 1, back: 2 });
+    fig('Reference · the Don set', (g) => sniperBody(g, { t: 0, pose: { ...stand(0), face: 'focus' } }, 0, 0, false, { color: '#c8423a', warm: false, cape: 'none' }, null, null, null));
+  }
+</script>
+</body>
+</html>

@@ -52,7 +52,7 @@ const { createCage } = await import('../site/cage.js');
 const K = await import('../site/clockmap.js');
 const { SNIPER, KEY } = await import('../site/sim.js');
 
-const stop = STOPS.find((s) => s.road?.name === 'The Cage');
+const stop = STOPS.find((s) => s.road?.name === 'Kennel Line');
 const road = stop.road;
 let snap;
 let seq = 0;

@@ -4,7 +4,7 @@
 // warm stage. Greyed under a red STRUCK once he's beaten. The look is the mockup's (mine, his OK to build); ink.css styles it.
 import { BOURBON, MAFIA, POACHER, SNIPER, TRAPPER } from './sim.js';
 import { drawHero, getWear, setWear } from './heroes.js';
-import { GROUNDED, drawGrounded, drawPoster, groundedState, posterTop } from './poster.js';
+import { GROUNDED, drawGrounded, drawPoster, groundedState, posterTop, posterWide } from './poster.js';
 import { mechPortrait } from './mech.js';
 import { LIST, listNo } from './scene.js';
 import { drawVesperStill } from './vesperart.js';
@@ -19,6 +19,7 @@ const SIZE = {
   [POACHER]: [430, 552, 258, 262, 76, false],
   [BOURBON]: [490, 520, 262, 258, 66, false],
   [VESPER_CARD]: [440, 540, 256, 262, 58, false],
+  [MAFIA]: [470, 560, 262, 262, 58, false],
 };
 const STAND_IN = [380, 540, 236, 262, 52, false];
 
@@ -123,9 +124,9 @@ export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = fa
   if (top) {
     // The stance fills the box from its feet to its highest point (Ken's lasso); your kneeling shot is long (the rifle), so it's sized
     // by its width and stands back a little to stay centred.
-    const long = hero === SNIPER;
-    const scale = Math.min((c.height * 0.97) / -top, c.width / (long ? 96 : 52));
-    if (drawPoster(g, { hero, color, x: c.width / 2 - (long ? scale * 14 : 0), y: feet, scale, t: 0 })) return;
+    const [span, shift] = hero === SNIPER ? [96, 14] : posterWide(hero) ?? [52, 0];
+    const scale = Math.min((c.height * 0.97) / -top, c.width / span);
+    if (drawPoster(g, { hero, color, x: c.width / 2 - scale * shift, y: feet, scale, t: 0 })) return;
   }
   const scale = Math.min((c.height * 0.86) / 64, c.width / 64); // the aimed gun reaches 35 out, so he stands back to fit it
   drawHero(g, { hero, color, x: c.width / 2 - scale * 5, y: feet, f: 1, vx: 0, ground: true, t: 0, scale, preview: true, boss: hero === MAFIA });

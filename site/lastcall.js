@@ -29,7 +29,8 @@ import { hero, gunArt } from './climb.js';
 import { drawGun, MAFIA_RED } from './heroes.js';
 import { mafiaBody, bossBody, bossStandBody, seatedPose, bossHat, HAT_C, bossHeadAt, vicBody } from './boss.js';
 import { euanBody } from './euan.js';
-import { SP, bakeSpeakeasy, drawSpeakLive, drawWingChair, doorLeaf, setDoorInside } from './speakeasy.js';
+import { SP, bakeSpeakeasy, drawSpeakLive, drawWingChair, doorLeaf, setDoorInside, speakJolt, drawSpeakGlow } from './speakeasy.js';
+import { drawGlint, GLINT_AT } from './roofblast.js';
 import { bakeBasement, LAMPS } from './basement.js';
 import { CH, snowTop, lampAt, footShade, drawCableFar, drawCableWorld, drawCableLive, drawCableLamps, lightOver, drawCableMist, drawCableFront } from './cablehouse.js';
 import { createChase, warmChase } from './chase.js';
@@ -37,7 +38,7 @@ import { warmPaper } from './scene.js';
 import { ffRate, takeSkip, laserRay } from './paint.js';
 import { drawGrade } from './filmfx.js';
 export { createChase };
-import { DW, DH, PHONE, TAU, canvas, clamp01, bump, ease, easeIn, easeIO, easeOut, filmKit, gameYou, gameBody, dashRun, DASH_MS, DASH_RUN, glow, ink, light, line, makeBits, mix, oval, prompt, readMs, seeded, span, subtitle, titleCard, vgrad, hgrad, INK } from './film.js';
+import { DW, DH, PHONE, TAU, canvas, clamp01, bump, ease, easeIn, easeIO, easeOut, filmKit, gameYou, gameBody, dashRun, DASH_MS, DASH_RUN, glow, ink, light, line, makeBits, mix, oval, prompt, ringPrompt, readMs, seeded, span, subtitle, titleCard, vgrad, hgrad, INK } from './film.js';
 
 const F = SP.F;
 const ST = (name, i = 0) => STATES[name][1](i);
@@ -2427,25 +2428,30 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // dash / double jump / air dash / J in slow motion with the film frozen for each, the hit and the dropped rifle, the walk, the push,
 // sunrise. Mine, unconfirmed: every shot, pose, timing, number, sound and line.
 const B_DOOR = (CH.DOOR[0] + CH.DOOR[1]) / 2;
-const B_TRIP = -150;
-// The three crates against the station's wall, people walk in front of them: [middle x, width, height]. The third is the rifle's.
-const CRATES = [[288, 22, 17], [316, 24, 21], [404, 46, 12]];
+// The crates: [middle x, width, height]. Dec 15: two stacked as his cover right in front of him (the top one sat on the bottom one),
+// the third behind him, the rifle's, open.
+const CRATES = [[368, 30, 15], [369, 25, 11], [404, 46, 12]];
+const STACK_H = CRATES[0][2] + CRATES[1][2];
 // How deep a crate is front to back: its lid's height when stood open.
 const LID_D = 9;
-const B_C1 = 272;
-const B_C2 = 300;
 const B_AIM = 372;
-const B_DOWN = 432;
 // Nov 22 (Adrian: after the dash you stood frozen; run at him instead, and start farther back so the run doesn't bring you too close):
 // you wait for his first round at Y_STOP, dash to Y_DASH and run on to Y_D1, where his second freezes you for the jump.
 // Nov 28 (Adrian: the new dash and jumps here): the game's dash and handspring cover DASH_RUN, so you wait farther back, just out of the
 // door, to keep the run at him after it.
-const Y_STOP = -350;
+// Dec 15: you step out of the door to X_OUT and fire; on his bolt you run, X_F when he fires, Y_STOP (in the slow motion) at the freeze.
+const X_OUT = -352;
+const Y_STOP = -200;
+const X_F = Y_STOP - 22;
 const Y_DASH = Y_STOP + DASH_RUN;
 const Y_D1 = 90;
 const Y_LAND = Y_D1 + 112;
-const Y_TO = 392;
-const WALK_V = 70;
+// Dec 15, later: where he goes down in the snow, short of the lip, and where you stop over him for the talk.
+const B_DOWN = 448;
+const Y_TO = 382;
+// Dec 15, latest (Adrian: the run in "like a stupid child"; walk, slowly, the talk starting on the way): your walk, in units a film
+// ms (sniper.js's walk gait is 75 a second; slower here, its steps paced by distance so the feet never skate).
+const WALK_V = 0.05;
 // The rifle's round, in units a film ms, and how far short of you it freezes; the muzzle past the hand.
 const V = 0.55;
 const SHORT = 48;
@@ -2455,72 +2461,97 @@ const AIM1 = [Y_STOP + 2, -25];
 // when it gets there to pass under your boots.
 const AIM2 = [Y_D1, -23];
 const SHORT2 = 100;
+// Dec 15 (Adrian: "so boring, most people skip it"; keep the dash and double jump, the rest goes): he got there first. Second build
+// (Adrian: the scope was unreal for a 2D world, and why run at a rifle instead of shooting it out from far? his pick A of my rated
+// reasons, "Crates and the bolt"): a wide side-on shot of the ledge, his hat over two stacked crates at the station. You burst out and
+// fire: the crate takes it. He comes up and answers into the lintel over your head (snow down on you): a pistol against a rifle behind
+// cover is a fight you lose standing still. The music goes; he ducks and works the bolt, and on its clack you run. He comes up and fires:
+// your dash; down, the bolt, up, fires: your jumps; at the top you're over his crates, the shot you couldn't get from the ground (the
+// first ask ~4.4 s in, was ~24). Your hit throws him back off the lip; he catches the cut rope, the list fallen out of his coat onto the
+// snow. One line; his hand into his coat for the names comes out with a pocket pistol: a quick draw (J before the ring closes, a miss a
+// black dip and again). His gun shot out of his hand, he looks at you and lets go. Line, shots, timings mine.
 const CL = (() => {
   const L = timeline();
-  L.beat('DOOR', 2900);
-  L.after('OUT', 120);
-  L.after('STUMBLE', 1900);
-  L.after('UP', 800);
-  L.after('ARRIVE', 2600);
-  L.after('LID1', 200);
-  L.say('S1', 'The Boss', 'Where did I put it?', 250);
-  L.after('TO2', 100);
-  L.after('LID2', 500);
-  L.say('S2', 'The Boss', 'Come on. Come on.', 300);
+  L.beat('DOOR', 1100);
   L.after('YOU', 100);
-  L.after('BACK3', 2400);
-  L.after('LID3', 900);
-  L.after('FOUND', 800);
-  L.after('CLOSE', 600);
-  L.after('BOLTUP', 500);
-  L.after('BOLTBACK', 300);
-  L.after('ROUNDIN', 400);
-  L.after('BOLTSHUT', 400);
-  L.after('RAISE', 600);
-  L.after('LASER', 900);
-  L.after('ONYOU', 700);
-  L.after('WIDE', 1700);
-  L.after('FIRE1', 900);
+  L.after('STOP', 240);
+  // Your round into his crate (no splinters, Adrian's Dec 6 rule: the tracer ends on it, snow off its top).
+  L.after('SHOT0', 220);
+  L.after('THUNK', 160);
+  // Up over the crates, his answer into the lintel over your head; down behind them, the bolt; on its clack you run.
+  L.after('RISE0', 300);
+  L.after('ANSWER', 380);
+  L.after('BOLT0', 330);
+  L.after('GO', 250);
+  L.after('RISE1', 200);
+  L.after('DOT', 230);
+  L.after('FIRE1', 220);
   L.after('G1', Math.round((Math.hypot(B_AIM - MUZ_L - 12 - AIM1[0], 5) - SHORT) / V));
-  L.after('BOLT2', 1150);
-  L.after('FIRE2', 1000);
+  // Down for the bolt while you dash and run, up and the second round.
+  L.after('FIRE2', 1100);
   L.after('G2', Math.round((Math.hypot(B_AIM - MUZ_L - 12 - AIM2[0], 2) - SHORT2) / V));
   L.after('G3', 330);
   L.after('G4', 900);
   L.after('LAND', 520);
-  // Nov 30 (Adrian): on one knee, then up slowly before the walk is yours (KNEEL_HOLD, KNEEL_UP).
-  L.after('WALK', 2200);
-  // Nov 28 (Adrian, his picks from my drafts: B and C's lines, "Snow", then a hard kick; the reach was unclear): you say nothing and take
-  // one more step; his hand scoops snow on the last line, throws it in your face, he comes up at you; eyes shut you catch him, the list
-  // slips out of his coat onto your feet; you shove him off and kick him hard in the chest: out flat past the lip first, then down.
-  L.say('L1', 'The Boss', 'Go on, then. Finish it.', 500);
-  L.after('STEP', 250);
-  L.after('STEPPED', 900);
-  L.say('L2', 'The Boss', 'Kill me and the list dies with me, kid.', 300);
-  L.say('L3', '', 'Then I’ll search the body.', 450);
-  L.say('L4', 'The Boss', 'Let me up and I’ll give you every name.', 450);
-  L.after('SNOW', 150);
-  L.after('LUNGE', 240);
-  L.after('CATCH', 220);
-  L.after('SHOVE', 700);
-  L.after('KICK', 280);
-  L.after('OVER', 110);
-  L.after('END', 2600);
+  // Dec 15, later (Adrian): he's thrown down in the snow by the lip (SAT); you get up off the landing and walk to him, slowly, the
+  // pistol on him (WALK), the talk starting on the way; you stop over him (THERE, set below from the walk's length).
+  L.after('SAT', 730);
+  // The talk, on their first one at the Speakeasy (his lines there, Dec 8: "Hands up.", "Then you walked a long way for nothing, kid.",
+  // "I've still got my hands, kid."): yours and his again, here. Mine, unseen.
+  L.say('L1', '', 'Hands up.', 500);
+  L.say('L2', 'The Boss', 'You walked a long way, kid.', 250);
+  L.say('L3', '', 'The names.', 200);
+  // Dec 16 (Adrian: not "I've still got my hands, kid.", and six lines, not four): L4-L6 mine.
+  L.say('L4', 'The Boss', 'Those names would bury you.', 200);
+  L.say('L5', '', 'Last time I ask.', 200);
+  L.say('L6', 'The Boss', 'Then come and take them, kid.', 200);
+  // His hand into his coat; the pocket pistol out, low; the quick draw waits at DRAW. Your round throws him over the lip; you walk to it
+  // and look down after him (STEP), where standoff.js takes you on.
+  L.after('REACH', 50);
+  L.after('DRAW', 600);
+  L.after('STEP', 900);
+  L.after('END', 1700);
+  L.T.WALK = L.T.LAND + 350;
+  L.T.THERE = L.T.WALK + Math.round((Y_TO - Y_LAND) / WALK_V);
   return L;
 })();
-// His reloads after each round (Nov 20, Adrian: the rifle sat frozen; he should be seen working it, and take his time): the first while you
-// come out of your dash, the second all through your jump, flip and air dash, done just before your shot, his laser back on you in the air.
+// The quick draw: real ms you have before his pistol is on you.
+const DRAW_MS = 1500;
+// At the lip, where you end looking down after him (standoff.js picks you up there).
+const YOU_AT = 414;
+// His reloads after each round (Nov 20, Adrian: the rifle sat frozen; he should be seen working it, and take his time), each down behind
+// the crates (Dec 15): after his answer (its clack sends you), while you come out of your dash, and all through your jumps; up again
+// (RISE1-3) to fire, the last time on you in the air.
+const RE0 = CL.T.BOLT0 + 60;
+const RE0_MS = 640;
 const RE1 = CL.T.G1 + 150;
-const RE1_MS = 1000;
+const RE1_MS = 800;
+const RISE2 = CL.T.G1 + 850;
 const RE2 = CL.T.FIRE2 + 200;
-const RE2_MS = CL.T.G4 - 160 - RE2;
+const RISE3 = CL.T.G4 - 450;
+const RE2_MS = CL.T.G4 - 300 - RE2;
+// How far down behind the crates he is (1 down, 0 up and aiming), and his rifle's angle down there (muzzle up by his shoulder).
+function duckAt(t) {
+  const T = CL.T;
+  const k = (a, ms = 230) => ease(span(t, a, a + ms));
+  return clamp01(1 - k(T.RISE0, 250) + k(T.BOLT0, 200) - k(T.RISE1) + k(T.G1 + 150, 200) - k(RISE2) + k(T.FIRE2 + 150, 200) - k(RISE3));
+}
+const DUCK_A = -1.05;
+// Where your round meets the crate; the lintel over your head his answer hits; where your round from the air takes him.
+const CRATE_HIT = [CRATES[1][0] - CRATES[1][1] / 2 + 1, -CRATES[0][2] - 5];
+const LINTEL = [CH.DOOR[1] + 2, -64];
+const YOU_HIT = [B_AIM + 1, -31];
+// Your body's own clock through the run (gameBody's stride): in the slow motion of his first round your legs slow with the world.
+const RUN_V = (X_F - X_OUT) / (CL.T.FIRE1 - CL.T.GO);
+const RUN_K = (Y_STOP - X_F) / RUN_V / (CL.T.G1 - CL.T.FIRE1);
+const bodyT = (t) => (t <= CL.T.FIRE1 ? t : t <= CL.T.G1 ? CL.T.FIRE1 + (t - CL.T.FIRE1) * RUN_K : t - (CL.T.G1 - CL.T.FIRE1) * (1 - RUN_K));
 // What each freeze waits for. walk: hold right until you reach him.
 const GATES = [
   { at: 'G1', key: KEY.DASH, keys: [['Shift', 'Dash through it']] },
   { at: 'G2', key: KEY.JUMP, keys: [['Space', 'Jump']] },
   { at: 'G3', key: KEY.JUMP, keys: [['Space', 'Jump again']] },
   { at: 'G4', key: KEY.SHOOT, keys: [['J', 'Shoot']] },
-  { at: 'WALK', walk: true, keys: [['D', 'Walk to him']] },
+  { at: 'DRAW', key: KEY.SHOOT, timed: DRAW_MS, keys: [['J', 'Shoot first']] },
 ];
 const runPose = (d) => ST('run', Math.floor(((((d / STRIDE.run) % 1) + 1) % 1) * 12));
 const sitPose = () => ({ ...stand(), hy: -5.5, lean: -0.16, feet: [{ x: 15, y: 0, ang: -0.25, st: true }, { x: 11, y: 0, ang: -0.15, st: true }], face: 'calm' });
@@ -2596,138 +2627,84 @@ function boltAt(t, at, ms) {
   return { on: k(0, 0.15) * (1 - k(0.88, 1)), up: k(0.15, 0.28) * (1 - k(0.7, 0.8)), back: k(0.3, 0.45) * (1 - k(0.58, 0.7)), round: k(0.45, 0.57) };
 }
 
-// Him at t: { x, y, f, P, reach, gun, aim, rot }. null before he's out. you: where you are, for the aim.
-function cableBoss(t, clock, you) {
+// Him at t: { x, y, f, P, reach, gun, aim, bolt, rot, wound, falling, pistol, mark }. you: where you are, for the aim. d: the quick
+// draw (u 0-1: his pocket pistol coming up onto you, in real time; shot: your round has taken it; u0: where it was then).
+function cableBoss(t, clock, you, d = { u: 0, shot: false, u0: 0 }) {
   const T = CL.T;
-  if (t < T.OUT) return null;
   const br = Math.sin(clock / 340);
-  if (t < T.STUMBLE) {
-    const u = span(t, T.OUT, T.STUMBLE);
-    const x = mix(B_DOOR, B_TRIP, u * (0.7 + 0.3 * u));
-    return { x, y: 0, f: 1, P: { ...runPose(x - B_DOOR), face: 'menace' }, run: true };
-  }
-  if (t < T.UP) {
-    // His boot goes on the ice: down onto a hand and a knee, the snow sprays, up again.
-    const u = span(t, T.STUMBLE, T.UP);
-    const x = mix(B_TRIP, B_TRIP + 26, easeOut(u));
-    const k = u < 0.5 ? easeOut(u / 0.5) : 1 - ease((u - 0.5) / 0.5);
-    return { x, y: 0, f: 1, P: { ...mixPose(runPose(x - B_DOOR), ST('crouch', 0), k), face: 'cold' } };
-  }
-  if (t < T.ARRIVE) {
-    const u = span(t, T.UP, T.ARRIVE);
-    const x = mix(B_TRIP + 26, B_C1, 1 - (1 - u) ** 1.6);
-    const stop = ease(span(u, 0.85, 1));
-    return { x, y: 0, f: 1, P: { ...mixPose(runPose(x - B_DOOR), bendPose(br, 0.5), stop), face: 'menace' }, run: stop < 0.5 };
-  }
-  // The first two crates: bent over each, the lid up, both hands digging through the straw.
-  if (t < T.BACK3 + 100) {
-    const at2 = t >= T.TO2;
-    const walk = span(t, T.TO2, T.TO2 + 420);
-    const x = at2 ? mix(B_C1, B_C2, ease(walk)) : B_C1;
-    const c = CRATES[at2 ? 1 : 0];
-    const lidAt = at2 ? T.LID2 : T.LID1;
-    const lx = c[0] - x;
-    const dig = Math.sin(clock / 110);
-    let near = handAt(t, [[lidAt - 300, [4, -16]], [lidAt, [lx - 6, -c[2] - 2]], [lidAt + 300, [lx - 4, -c[2] - 10]], [lidAt + 500, [lx - 2, -c[2] + 3]]]);
-    let far = handAt(t, [[lidAt - 300, [-1, -15]], [lidAt + 350, [-1, -15]], [lidAt + 550, [lx - 7, -c[2] + 2]]]);
-    if (t > lidAt + 550) {
-      near = [near[0] + dig * 2, near[1] + Math.abs(dig) * 1.5];
-      far = [far[0] - dig * 1.6, far[1] + Math.abs(Math.cos(clock / 110)) * 1.5];
-    }
-    if (at2 && walk < 1) return { x, y: 0, f: 1, P: { ...walkPose(x - B_C1), face: 'menace' } };
-    return { x, y: 0, f: 1, P: { ...bendPose(br, 1), face: 'menace' }, reach: [far, near] };
-  }
-  // Across to the long one; down on it; the lid; the rifle out of the straw.
-  if (t < T.FOUND) {
-    const u = span(t, T.BACK3 + 100, T.LID3 - 100);
-    const x = mix(B_C2, B_AIM, ease(u));
-    if (u < 1) return { x, y: 0, f: 1, P: { ...walkPose(x - B_C2), face: 'menace' } };
-    const lx = CRATES[2][0] - CRATES[2][1] / 2 - x;
-    const down = ease(span(t, T.LID3 - 100, T.LID3 + 200));
-    const near = handAt(t, [[T.LID3 - 100, [4, -16]], [T.LID3 + 100, [lx + 4, -13]], [T.LID3 + 400, [lx + 14, -20]], [T.FOUND, [lx + 10, -9]]]);
-    return { x, y: 0, f: 1, P: { ...mixPose(stand(br), ST('crouch', 2), down), face: 'focus' }, reach: [[-1, -14], near] };
-  }
-  // Up with it, still facing the crates; the bolt worked, slow (the close-up); turned on you, the laser.
-  const T1 = t < T.G1 + 150;
+  // Dec 15: down behind his two crates (he got there first, the rifle's crate open behind him), up only to fire: at your lintel, ahead
+  // of you as you run, at you; down again for each bolt.
   if (t < T.G4) {
-    const up = ease(span(t, T.FOUND, T.CLOSE));
-    const f = turned(t, 1, [[T.RAISE, -1]], 340);
-    const facing = f < 0 ? -1 : 1;
-    // On you the whole time, your middle (Nov 30, Adrian: the second laser sat on the floor).
-    const target = [you?.x ?? Y_STOP, (you?.y ?? 0) - 24];
-    let a = mix(1, -0.3, up);
-    if (t > T.RAISE) a = mix(-0.3, aimFrom(B_AIM, facing, target), ease(span(t, T.RAISE + 200, T.LASER)));
+    const duck = ease(duckAt(t));
+    const target = t < T.BOLT0 ? LINTEL : t < T.G1 + 10 ? [AIM1[0], -24] : you ? [you.x, (you.y ?? 0) - 24] : [Y_D1, -24];
+    let a = mix(aimFrom(B_AIM, -1, target), DUCK_A, duck);
     // The kick of each shot.
-    for (const F of [T.FIRE1, T.FIRE2]) if (t > F) a -= 0.32 * Math.exp(-(t - F) / 140);
-    const bolt = boltAt(t, T.BOLTUP - 100, T.RAISE - T.BOLTUP) ?? boltAt(t, RE1, RE1_MS) ?? boltAt(t, RE2, RE2_MS);
-    // Working it after a shot the muzzle dips a little and comes back.
-    if (bolt && t > T.FIRE1) a += 0.1 * bolt.on;
-    const P = { ...mixPose(ST('crouch', 2), stand(br), up), face: T1 || t > T.FIRE2 ? 'focus' : 'menace' };
+    for (const F of [T.ANSWER, T.FIRE1, T.FIRE2]) if (t > F) a -= 0.32 * Math.exp(-(t - F) / 140);
+    const bolt = boltAt(t, RE0, RE0_MS) ?? boltAt(t, RE1, RE1_MS) ?? boltAt(t, RE2, RE2_MS);
+    // Working it the muzzle dips a little and comes back.
+    if (bolt) a += 0.1 * bolt.on;
+    const P = { ...mixPose(stand(br), ST('crouch', 0), duck), face: 'focus' };
     if (t > T.G1 && t < T.G1 + 700) P.face = 'alarm';
-    for (const F of [T.FIRE1, T.FIRE2]) if (t > F && t < F + 400) P.lean -= 0.12 * bump(span(t, F, F + 400));
-    const tremble = t > T.LASER ? [Math.sin(clock / 47) * 0.3, Math.cos(clock / 53) * 0.3] : [0, 0];
-    const R = rifleHold(a, mix(0.35, 0.75, up), bolt);
+    for (const F of [T.ANSWER, T.FIRE1, T.FIRE2]) if (t > F && t < F + 400) P.lean -= 0.12 * bump(span(t, F, F + 400));
+    const tremble = t > T.DOT && duck < 0.5 ? [Math.sin(clock / 47) * 0.3, Math.cos(clock / 53) * 0.3] : [0, 0];
+    // The rifle held at the shoulder wherever the pose puts it (down low behind the crates too, no long arms).
+    const sh = shoulderOf(P);
+    const R = rifleHold(a, 0.75, bolt).map(([x, y]) => [x + sh[0] - 1.5, y + sh[1] + 28.5]);
     R[1] = [R[1][0] + tremble[0], R[1][1] + tremble[1]];
-    return { x: B_AIM, y: 0, f, P, reach: R, gun: true, aim: a, bolt };
+    return { x: B_AIM, y: 0, f: -1, P, reach: R, gun: true, aim: a, bolt };
   }
-  // Your round in his body: thrown back off his feet, the rifle gone out of his hands; down in the snow.
-  if (t < T.SNOW + 60) {
-    // Nov 30 (Adrian: his arms just vanished, it didn't look like a hit): the round snaps his chest back where he stands, the hands jerk
-    // open out in front (the rifle flips up out of them, back over him), two staggering steps back with the far hand grabbing at the air
-    // in front of him and the near hand going to the wound, the knees give, he sits down hard, the far hand on the snow. The hands
-    // stay below his head: the near arm is drawn under it (sniper.js sniperBody), so a hand up past the hat vanished.
+  // Your round in his body (Nov 30, Adrian: the chest snaps back where he stands, the hands jerk open, the rifle flips up out of them
+  // and back over the lip). Dec 15, later (Adrian: no hanging on the edge; down in the snow as before): two staggering steps back, the
+  // knees give, he sits down hard in the snow short of the lip, the far hand on the snow, the near one at the wound.
+  const R0 = rifleHold(aimFrom(B_AIM, -1, [Y_D1 + 100, -102]), 0.75);
+  const open = [[11, -31], [17, -27]];
+  const reeling = [[15, -31], [6, -21]];
+  const down = [[10, -5], [5, -19]];
+  if (!d.shot || t < T.DRAW) {
     const jolt = Math.exp(-Math.max(0, t - T.G4) / 160);
-    const back = easeOut(span(t, T.G4 + 60, T.G4 + 950));
-    const x = mix(B_AIM, B_DOWN, back);
-    const sat = ease(span(t, T.G4 + 700, T.G4 + 1250));
+    const x = mix(B_AIM, B_DOWN, easeOut(span(t, T.G4 + 60, T.G4 + 950)));
+    const sat = ease(span(t, T.G4 + 700, T.SAT));
     const reel = { ...walkPose(B_AIM - x), face: 'alarm' };
     reel.lean = -0.1 - 0.4 * jolt;
     reel.tilt = -0.3 * jolt;
     reel.hy += 2.2 * jolt + 2.5 * ease(span(t, T.G4 + 450, T.G4 + 700));
     const P = { ...mixPose(reel, sitPose(), sat), face: sat < 1 ? 'alarm' : 'cold' };
     P.hy += Math.sin(clock / 700) * 0.3 * sat;
-    const R0 = rifleHold(aimFrom(B_AIM, -1, [Y_D1 + 100, -102]), 0.75);
-    const open = [[11, -31], [17, -27]];
-    const reeling = [[15, -31], [6, -21]];
-    const down = [[10, -5], [5, -19]];
+    if (t > T.L6) P.face = 'menace';
     const k1 = easeOut(span(t, T.G4, T.G4 + 110));
     const k2 = ease(span(t, T.G4 + 200, T.G4 + 650));
     const reach = [0, 1].map((i) => lerpP(lerpP(lerpP(R0[i], open[i], k1), reeling[i], k2), down[i], sat));
-    // Nov 28 (Adrian, "Snow"): through his last line his free hand slides down to the snow by him, closes on a fistful, and throws it.
-    reach[1] = lerpP(reach[1], [13, -1], ease(span(t, T.L4 + 200, T.L4 + 700)));
-    reach[1] = lerpP(reach[1], [17, -32], easeOut(span(t, T.SNOW - 40, T.SNOW + 60)));
-    reach[0] = lerpP(reach[0], [16, -29], easeOut(span(t, T.SNOW - 40, T.SNOW + 60)));
-    if (t > T.L4) P.face = 'focus';
-    if (t > T.SNOW - 40) P.face = 'menace';
-    return { x, y: 0, f: -1, P, reach, wound: true };
+    // On his last line the near hand into his coat; out with a pistol, low; in the quick draw (real time) it comes up onto you.
+    // Dec 15 (Adrian: "it doesn't look like a gun"): the game's own pistol (heroes.js PISTOL, the silver slide), its size, held by its
+    // grip as the fight holds it (aimReach at his shoulder, the arm turned with the aim), not the drawn pocket pistol.
+    let pistol = null;
+    if (t > T.REACH) {
+      const COAT = [3, -14];
+      reach[1] = lerpP(reach[1], COAT, ease(span(t, T.REACH, T.REACH + 300)));
+      if (t > T.REACH + 300) {
+        const up = ease(d.u);
+        const sh = shoulderOf(P);
+        const onYou = Math.atan2((you?.y ?? 0) - 26 - sh[1], x - sh[0] - (you?.x ?? Y_TO));
+        const a = mix(0.75, onYou, up);
+        const n = aimReach(a, 1)[1];
+        reach[1] = lerpP(COAT, [n[0] + sh[0] - 1.5, n[1] + sh[1] + 28.5], ease(span(t, T.REACH + 300, T.DRAW - 200)));
+        pistol = { x: x - reach[1][0], y: reach[1][1], a };
+      }
+    }
+    return { x, y: 0, f: -1, P, reach, wound: true, pistol };
   }
-  // Up off the snow at you, low, both hands out for you; then the two of you locked, him driving you back a step.
-  const LUNGED = { ...stand(br), lean: 0.42, hy: -O.hipH + 2.5, feet: [{ x: 9, y: 0, ang: 0, st: true }, { x: -12, y: 0, ang: 0.35, st: true }], face: 'menace' };
-  if (t < T.SHOVE) {
-    const up = ease(span(t, T.SNOW + 60, T.CATCH));
-    const x = mix(B_DOWN, 418, up) - 6 * ease(span(t, T.CATCH, T.CATCH + 220));
-    const P = { ...mixPose(sitPose(), LUNGED, up), face: 'menace' };
-    if (t > T.CATCH) P.lean = 0.3 + 0.04 * Math.sin(clock / 45);
-    const hands = lerpP([17, -32], [14, -31], up);
-    return { x: x + (t > T.CATCH ? Math.sin(clock / 60) * 0.6 : 0), y: 0, f: -1, P, reach: [hands, [hands[0] + 1, hands[1] + 3]], wound: true };
-  }
-  // Shoved off you: back a step and a half, upright, the arms still out.
-  if (t < T.KICK) {
-    const u = easeOut(span(t, T.SHOVE, T.SHOVE + 220));
-    const P = { ...mixPose(LUNGED, stand(br), u), lean: mix(0.3, -0.12, u), face: 'alarm' };
-    return { x: mix(412, 422, u), y: 0, f: -1, P, reach: [[12, -30], [13, -26]], wound: true };
-  }
-  // Your boot in his chest, hard (Adrian, Nov 28: out flat first, then down): off his feet, folded round the kick, out over the lip
-  // nearly level, then the drop takes him, turning back; the arms clawing at nothing.
-  const s = (t - T.KICK) / 1000;
+  // Your round first: it throws him back off the snow, folded round it, out over the lip, the pistol and the list out of him; the drop
+  // takes him, turning back, the arms clawing at nothing.
+  const s = (t - T.DRAW) / 1000;
   const claw = Math.sin(clock / 120);
-  const fold = easeOut(span(s, 0, 0.12)) * (1 - ease(span(s, 0.25, 0.6)));
-  const P = { ...mixPose(airPose(0.9, 0), ST('hit', 3), fold), face: 'alarm' };
-  const reach = [lerpP([2 + claw * 2, -42], [15, -26], fold), lerpP([9 - claw * 2, -40], [16, -22], fold)];
-  return { x: 422 + 360 * s, y: -95 * s + 450 * s * s, f: -1, P, rot: -(0.25 + 1.5 * s), reach, falling: t >= T.OVER, wound: true };
+  const fold = easeOut(span(s, 0, 0.1)) * (1 - ease(span(s, 0.2, 0.55)));
+  const P = { ...mixPose(mixPose(sitPose(), airPose(0.9, 0), ease(span(s, 0.05, 0.4))), ST('hit', 3), fold), face: 'alarm' };
+  const reach = [lerpP([2 + claw * 2, -42], [15, -20], fold), lerpP([9 - claw * 2, -40], [16, -16], fold)];
+  const x = B_DOWN + 300 * s;
+  return { x, y: -60 * s + 450 * s * s, f: -1, P, rot: -(0.2 + 1.5 * s), reach, falling: x > CH.EDGE, wound: true };
 }
 // Nov 22 (Adrian): the Parcademy list falls out of his coat and lies in the snow; standoff.js opens with you looking over the lip for him,
-// then picking it up and reading it. Nov 28 (Adrian): it falls before the kick, onto your feet, as you grapple. LIST_AT: where it lands.
+// then picking it up and reading it. Dec 15: it slips out of his coat as your last round throws him over. LIST_AT: where it lands.
 const LIST_AT = 403;
 // The list folded small: its middle at x, y, turned a.
 function foldedList(g, x, y, a = 0) {
@@ -2739,39 +2716,32 @@ function foldedList(g, x, y, a = 0) {
   oval(g, 'rgba(120,14,12,.6)', -2, 1.2, 0.9, 0.7);
   g.restore();
 }
-// Out of his coat while you two are locked (from T.CATCH), fluttering down onto your boot at LIST_AT. null before.
+// Out of his coat as he's thrown (from DRAW + 40), fluttering down onto the snow at LIST_AT. null before.
 function listDrop(t) {
   const T = CL.T;
-  if (t < T.CATCH + 200) return null;
-  const u = span(t, T.CATCH + 200, T.CATCH + 950);
+  if (t < T.DRAW + 40) return null;
+  const u = span(t, T.DRAW + 40, T.DRAW + 900);
   const k = 1 - u;
-  return [mix(410, LIST_AT, ease(u)) + Math.sin(u * 9) * 3 * k, mix(-25, snowTop(LIST_AT) - 1.2, easeIn(u)), Math.sin(u * 11) * 0.9 * k];
+  return [mix(B_DOWN - 4, LIST_AT, ease(u)) + Math.sin(u * 9) * 3 * k, mix(-25, snowTop(LIST_AT) - 1.2, easeIn(u)), Math.sin(u * 11) * 0.9 * k];
 }
-// You at t: { x, y, f, P, aim (null: on him), up (0-1 from low to on him), far, rot, dash }. null before you're out. walkX: where the
-// walk to him has got you (null before it).
-function cableYou(t, clock, walkX, walking) {
+// You at t: { x, y, f, P, aim (null: on him), up (0-1 from low to on him), far, rot, ext, game }. null before you're out.
+function cableYou(t, clock) {
   const T = CL.T;
-  if (t < T.YOU + 200) return null;
+  if (t < T.YOU) return null;
   const br = Math.sin(clock / 800) * 0.5;
   const LOW = 0.6;
   const rest = [4, -16];
   const me = (x, y, P, o = {}) => ({ x, y, f: 1, P, aim: LOW, far: rest, ...o });
-  // Out of the door and a few steps along the ledge, the pistol low.
-  if (t < T.ONYOU) {
-    const u = span(t, T.YOU + 300, T.YOU + 1000);
-    const x = mix(B_DOOR, Y_STOP, u);
-    return me(x, 0, u > 0 && u < 1 ? { ...walkPose(x - B_DOOR), face: 'cold' } : { ...stand(br), face: 'cold' });
-  }
-  // The laser on you: set, weight down, ready (held so through the freeze on his round).
-  if (t <= T.G1) return me(Y_STOP, 0, { ...mixPose(stand(br), ST('crouch', 0), 0.3 * ease(span(t, T.ONYOU, T.ONYOU + 400))), face: 'focus' });
-  // Through his two rounds on the game's own body (shootPath); the aim only matters for your shot's muzzle.
+  // Dec 15: out of the door, your shot, the run and his two rounds, all on the game's own body (shootPath: its run, its shot, its dash and
+  // jumps); the aim only matters for your shot's muzzle. bt: the body's own clock (slowed with the world in his first round).
   const s = shootPath(t);
   if (s) {
-    const before = { ...(shootPath(t - 16) ?? { x: Y_STOP, y: 0 }), t: t - 16 };
-    return me(s.x, s.y, { ...stand(br), face: 'focus' }, { game: s, before });
+    const bt = bodyT(t);
+    const before = { ...shootPath(Math.max(T.YOU, t - 16)), t: bt - 16 };
+    return me(s.x, s.y, { ...stand(br), face: 'focus' }, { game: s, before, bt });
   }
   // Nov 30 (Adrian): out of the air flip the pistol comes up on him at arm's length, as if you're about to shoot (J fires); it stays on
-  // him down to the snow, through the kneel, the rise, the walk (A and D) and the talk, until his snow hits you.
+  // him from then on.
   const air = (m) => ({ ...airPose(m, 0), face: 'focus' });
   if (t < T.G4) {
     const up = ease(span(t, AIR_DONE - 20, AIR_DONE + 160));
@@ -2781,64 +2751,24 @@ function cableYou(t, clock, walkX, walking) {
     const u = span(t, T.G4, T.LAND);
     return me(mix(Y_D1 + 100, Y_LAND, u), -78 * (1 - easeIn(u)), air(mix(0.45, 1, u)), { up: 1, ext: 1 });
   }
-  if (t < T.WALK || walkX === null) {
-    const k = ease(span(t, T.LAND + KNEEL_HOLD, T.LAND + KNEEL_UP));
-    const knee = { ...STATES.crouch[1](7 * k), face: k < 0.6 ? 'focus' : 'cold' };
-    let P = mixPose(air(1), knee, easeOut(span(t, T.LAND, T.LAND + 110)));
-    P = { ...mixPose(P, stand(br), span(t, T.LAND + KNEEL_UP - 250, T.LAND + KNEEL_UP)), face: knee.face };
-    return me(Y_LAND, 0, P, { up: 1, ext: 1, far: lerpP(SNOW_HAND, rest, ease(span(t, T.LAND + KNEEL_HOLD, T.LAND + KNEEL_HOLD + 600))) });
+  // Dec 15, latest (Adrian: walk to him, slowly): down off the landing, up, and a slow walk at him with the pistol on him (the walk's
+  // steps paced by distance, sniper.js walkPose), talking on the way; you stop over him at Y_TO.
+  if (t < T.WALK) {
+    const P = mixPose(mixPose(air(1), ST('crouch', 2), easeOut(span(t, T.LAND, T.LAND + 90))), stand(br), ease(span(t, T.LAND + 120, T.WALK)));
+    return me(Y_LAND, 0, { ...P, face: 'cold' }, { up: 1, ext: 1 });
   }
-  if (t < T.STEP) {
-    const x = walkX;
-    return me(x, 0, walking ? { ...walkPose(x - Y_LAND), face: 'cold' } : { ...stand(br), face: 'cold' }, { up: 1, ext: 1 });
+  if (t < T.THERE) {
+    const x = Y_LAND + WALK_V * (t - T.WALK);
+    return me(x, 0, { ...walkPose(x - Y_LAND), face: 'cold' }, { up: 1, ext: 1 });
   }
-  // The arm out on him until his snow hits you; from the grapple on the pistol's back at the hip.
-  const at = (x, P, o = {}) => me(x, 0, P, { up: 1, ext: t < T.CATCH ? 1 : 0, ...o });
-  // One more step in, saying nothing (Adrian, Nov 28).
-  const ME = Y_TO + 10;
-  if (t < T.SNOW) {
-    const u = span(t, T.STEP, T.STEPPED);
-    const x = mix(Y_TO, ME, ease(u));
-    return at(x, u > 0 && u < 1 ? { ...walkPose(x - Y_TO), face: 'cold' } : { ...stand(br), face: 'cold' });
-  }
-  // The snow in your face: eyes shut, the head turned off it, the free hand up; then braced for him, eyes still shut.
-  if (t < T.CATCH) {
-    const k = easeOut(span(t, T.SNOW + 40, T.SNOW + 160));
-    const brace = ease(span(t, T.LUNGE, T.CATCH));
-    const P = { ...stand(br), face: 'shut', lean: -0.12 * k + 0.22 * brace, tilt: -0.22 * k * (1 - brace) };
-    P.hy += 1.5 * brace;
-    return at(ME, P, { far: lerpP(rest, [6, -40], k * (1 - brace)), up: 1 - 0.7 * k, ext: 1 - k });
-  }
-  // Locked with him and driven back a step, the free hand fisted in his coat (the list slips out of it onto your boot).
-  const X = ME - 6;
-  const CHAMBER = { x: 9, y: -11, ang: -0.2 };
-  const BOOT = { x: 18, y: -16, ang: -0.55 };
-  const foot = (P, a, b, u) => [{ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), ang: mix(a.ang, b.ang, u), st: false }, P.feet[1]];
-  if (t < T.SHOVE) {
-    const back = ease(span(t, T.CATCH, T.CATCH + 220));
-    const P = { ...stand(br), face: 'shut', lean: 0.22, hy: -O.hipH + 1.5 };
-    P.feet = [{ x: 6, y: 0, ang: 0, st: true }, { x: -9, y: 0, ang: 0.3, st: true }];
-    return at(mix(ME, X, back) + (t > T.CATCH ? Math.sin(clock / 60) * 0.4 : 0), P, { far: [13, -27], up: 0.3 });
-  }
-  // Shove him off you, eyes open, the knee coming up; then the boot driven flat into his chest, leaning back behind it.
-  if (t < T.KICK) {
-    const sh = bump(span(t, T.SHOVE, T.SHOVE + 260));
-    const knee = ease(span(t, T.SHOVE + 120, T.KICK - 60));
-    const ext = easeOut(span(t, T.KICK - 60, T.KICK));
-    const P = { ...stand(br), face: knee > 0.3 ? 'cold' : 'shut', lean: 0.1 * sh - 0.08 * knee - 0.22 * ext };
-    const base = { x: P.feet[0].x, y: 0, ang: 0 };
-    P.feet = knee < 0.02 ? P.feet : foot(P, foot(P, base, CHAMBER, knee)[0], BOOT, ext);
-    return at(X, P, { far: lerpP([13, -27], [18, -27], sh), up: mix(0.3, 1, knee) });
-  }
-  // Held out a moment, set down; then the last few steps to stand where standoff.js picks you up (414), looking down after him.
-  const down = ease(span(t, T.KICK + 260, T.KICK + 520));
-  const P = { ...stand(br), face: 'cold', lean: -0.3 * (1 - down) };
-  if (down < 1) P.feet = foot(P, BOOT, { x: P.feet[0].x, y: 0, ang: 0 }, down);
-  const walkOn = span(t, T.OVER + 600, T.OVER + 1400);
-  const x = mix(X, 414, ease(walkOn));
-  if (walkOn > 0 && walkOn < 1) return at(x, { ...walkPose(x - X), face: 'cold' });
-  if (t > T.OVER + 1400) P.tilt = 0.14;
-  return at(x, P);
+  // Over him, the pistol on him at arm's length; once he's gone, lowered, two steps to the lip and a look down after him (standoff.js
+  // picks you up so).
+  const gone = ease(span(t, T.DRAW + 400, T.DRAW + 1000));
+  const u = span(t, T.STEP, T.STEP + 700);
+  const x = mix(Y_TO, YOU_AT, ease(u));
+  const P = u > 0 && u < 1 ? { ...walkPose(x - Y_TO), face: 'cold' } : { ...stand(br), face: 'cold' };
+  P.tilt = 0.14 * ease(span(t, T.STEP + 500, T.STEP + 1000));
+  return me(x, 0, P, { up: 1 - gone, ext: 1 - gone });
 }
 // Your path through his two rounds (Nov 28, Adrian: the new dash and jumps here). It's drawn on the game's own body (film.js gameBody),
 // which plays the dive and handspring, the launch, the drive off nothing, the air flip and the landing from it. null outside it. Each
@@ -2846,8 +2776,12 @@ function cableYou(t, clock, walkX, walking) {
 function shootPath(t) {
   const T = CL.T;
   // Nov 30: it hands over to cableYou's own body once the air flip is done (AIR_FLIP_MS 300 after G3 + 340), to aim at him.
-  if (t <= T.G1 || t >= AIR_DONE) return null;
+  if (t < T.YOU || t >= AIR_DONE) return null;
   const at = { f: 1, j: 2, ground: true, y: 0 };
+  // Dec 15: out of the door at a run and stopped for your shot; on his bolt, the run at him (in the slow motion of his round, slowed).
+  if (t < T.STOP) return { ...at, x: mix(B_DOOR, X_OUT, span(t, T.YOU, T.STOP)), run: 6.5 };
+  if (t < T.GO) return { ...at, x: X_OUT, run: 0 };
+  if (t <= T.G1) return { ...at, x: t < T.FIRE1 ? mix(X_OUT, X_F, span(t, T.GO, T.FIRE1)) : mix(X_F, Y_STOP, span(t, T.FIRE1, T.G1)), run: 6.5 };
   if (t <= T.G2) {
     // Through the round on the dash, then on at him (a jog in the slow motion: the run's speed is held so it stays a run).
     const u = t - T.G1;
@@ -2868,11 +2802,6 @@ function shootPath(t) {
 }
 const AIR_DONE = CL.T.G3 + 660;
 const airHold = (t) => span(t, CL.T.G3 + 520, CL.T.G4);
-// The landing (Nov 30, Adrian: one knee, a cool landing, then up slowly): down on one knee with the free hand on the snow (sniper.js
-// crouchPose, the game's hard landing), held KNEEL_HOLD, up over to KNEEL_UP; the free hand off the snow early in the rise.
-const KNEEL_HOLD = 500;
-const KNEEL_UP = 1900;
-const SNOW_HAND = [9, -3];
 // The near shoulder for a pose (body units, facing right): where an arm held out at him starts.
 const shoulderOf = (P) => [(P.hx ?? 0) + 1.5 + 12 * Math.sin(P.lean ?? 0), (P.hy ?? -O.hipH) - 12 * Math.cos(P.lean ?? 0)];
 // A round in flight, seen in the slow motion (Nov 20, Adrian: the old streak looked bad): the air it tore (a wake that widens, wavers
@@ -3072,10 +3001,12 @@ export function createLedge(name, onDone) {
   const figY = figLayer();
   const youGame = gameBody(71);
   const figC = figLayer();
+  const figS = figLayer();
   // The rifle out of his hands, spinning, onto the snow.
   const loose = { on: false, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, rest: false };
   // Each of his rounds: where it left the muzzle, and its line.
-  const rounds = [{ at: 'FIRE1', gate: 'G1', to: AIM1 }, { at: 'FIRE2', gate: 'G2', to: AIM2 }].map((r) => ({ ...r, from: null, d: null }));
+  // Dec 15: his answer first, quick (no slow motion), into the lintel over your head.
+  const rounds = [{ at: 'ANSWER', to: LINTEL, quick: true }, { at: 'FIRE1', gate: 'G1', to: AIM1 }, { at: 'FIRE2', gate: 'G2', to: AIM2 }].map((r) => ({ ...r, from: null, d: null }));
   let lastB = null;
   let lastY = null;
   let breathB = 0;
@@ -3084,29 +3015,30 @@ export function createLedge(name, onDone) {
   let drift = 0;
   let gi = 0;
   let waiting = false;
-  let walkX = null;
-  let walking = false;
   let held = 0;
   let dim = 0;
   let flashAt = -1e9;
   let quiet = -1;
   let laserOn = false;
+  // The quick draw: real ms waited, his pistol's rise (0-1), a miss (when he fired; a black dip, then again), your hit on it.
+  const draw = { ms: 0, u: 0, missAt: -1e9, shot: false, u0: 0 };
+  // His pistol once your round takes it: spinning out over the gorge.
+  const pistolOut = { on: false, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0 };
+  let lastPistol = null;
+  let lastChest = null;
   // Sounds once; those a skip went past stay quiet.
   const cue = (k, at, fn) => S.once(k, at, () => at >= quiet && fn());
-  // Slow motion: the close-up, each round on its way (slowest just before it freezes), the air, your hit, the push.
+  // Slow motion: each round on its way (slowest just before it freezes), the air, your hit, his tip over the lip, the quick draw's shot.
   const slowTo = (t, g, from = 1, k = 0.2) => mix(from, k, span(t, g.f, g.f + 60)) * mix(1, 0.4, span(t, g.at - 80, g.at));
   const speed = (t) => {
-    if (t >= T.CLOSE && t < T.RAISE) return 0.45;
     // The first round flies farther now (you're farther back): less slow, so it takes about as long as it did.
     if (t >= T.FIRE1 && t < T.G1) return slowTo(t, { f: T.FIRE1, at: T.G1 }, 1, 0.53);
     if (t >= T.G1 && t < T.G1 + 500) return mix(0.3, 1, ease(span(t, T.G1 + 150, T.G1 + 500)));
     if (t >= T.FIRE2 && t < T.G2) return slowTo(t, { f: T.FIRE2, at: T.G2 });
     if (t >= T.G2 && t < T.G3) return 0.35 * mix(1, 0.4, span(t, T.G3 - 80, T.G3));
     if (t >= T.G3 && t < T.G4) return 0.35 * mix(1, 0.4, span(t, T.G4 - 80, T.G4));
-    if (t >= T.G4 && t < T.G4 + 1100) return mix(0.25, 1, ease(span(t, T.G4 + 400, T.G4 + 1100)));
-    // The snow and his lunge a touch slow; after the kick's hit-stop, slow while he goes out flat over the lip.
-    if (t >= T.SNOW && t < T.CATCH) return 0.6;
-    if (t >= T.KICK && t < T.KICK + 900) return mix(0.4, 1, ease(span(t, T.KICK + 450, T.KICK + 900)));
+    if (t >= T.G4 && t < T.SAT) return mix(0.25, 1, ease(span(t, T.G4 + 300, T.G4 + 900)));
+    if (t >= T.DRAW && t < T.DRAW + 700) return mix(0.35, 1, ease(span(t, T.DRAW + 250, T.DRAW + 700)));
     return 1;
   };
   const roundAt = (r, t) => {
@@ -3127,63 +3059,54 @@ export function createLedge(name, onDone) {
     const v = [gx - 7.4, gy - 0.4];
     return [b.x + b.f * (n[0] + v[0] * c - v[1] * sn), b.y + n[1] + v[0] * sn + v[1] * c];
   };
+  // His pistol's muzzle, in the world (the hand is on the gun's GRIP_IN_GUN; the muzzle 14.6 on along it, 1.2 under; he faces left).
+  const pistolMuzzle = (p) => [p.x - (Math.cos(p.a) * 14.6 - Math.sin(p.a) * 1.2), p.y + Math.sin(p.a) * 14.6 + Math.cos(p.a) * 1.2];
   const ropesAt = (clock) => [0.1 * Math.sin(clock / 1700) + 0.05 * Math.sin(clock / 640), 0.08 * Math.sin(clock / 1500 + 2) + 0.04 * Math.sin(clock / 700)];
+  // You burst the door open; it swings back and settles half shut.
   const doorAt = (t) => {
     if (t < T.DOOR) return 0;
-    const a = Math.min(1, easeOut(span(t, T.DOOR, T.DOOR + 260)) * (1 + 0.12 * Math.sin(span(t, T.DOOR + 200, T.DOOR + 1400) * Math.PI * 3) * (1 - span(t, T.DOOR, T.DOOR + 1600))));
-    const shut = a * (1 - 0.8 * ease(span(t, T.DOOR + 2500, T.DOOR + 4500)));
-    return t < T.YOU ? shut : mix(shut, 1, easeOut(span(t, T.YOU, T.YOU + 300)));
+    const a = Math.min(1, easeOut(span(t, T.DOOR, T.DOOR + 200)) * (1 + 0.12 * Math.sin(span(t, T.DOOR + 200, T.DOOR + 1400) * Math.PI * 3) * (1 - span(t, T.DOOR, T.DOOR + 1600))));
+    return a * (1 - 0.6 * ease(span(t, T.DOOR + 2500, T.DOOR + 4500)));
   };
-  const gustAt = (t) => Math.max(bump(span(t, 0, T.ARRIVE)) * 0.6, bump(span(t, T.KICK, T.END)) * 0.8);
+  const gustAt = (t) => Math.max(bump(span(t, 0, T.FIRE1)) * 0.5, bump(span(t, T.DRAW, T.END + 600)) * 0.8);
   // The camera: one kind of shot per beat (docs/cutscenes.md); [target, tau, handheld].
   function shot(t, b, y) {
     const bx = b?.x ?? B_DOOR;
     const yx = y?.x ?? B_DOOR;
-    if (t < T.DOOR - 300) {
-      const u = ease(span(t, 0, T.DOOR - 300));
-      return [{ x: mix(160, -330, u), y: mix(-300, -60, u), z: mix(1.12, 1.9, u) }, 380, 0.3];
+    // Dec 15: wide and side on, the whole ledge, the door to his crates (a western's two ends of a street), easing in a little.
+    // His answer lands over your head: in on you under the snow coming down, his bolt's clack heard off frame.
+    if (t >= T.ANSWER + 120 && t < T.GO) return [{ x: X_OUT + 70, y: -42, z: 1.9 }, 280, 0.3];
+    if (t < T.GO) {
+      const k = ease(span(t, 0, T.GO));
+      return [{ x: -14 + 18 * k, y: -86, z: 1.0 + 0.07 * k }, 700, 0.1];
     }
-    if (t < T.STUMBLE) return [{ x: bx + 80, y: -46, z: 2.25 }, 260, 0.7];
-    if (t < T.UP + 250) return [{ x: bx + 30, y: -30, z: 3.0 }, 150, 0.9];
-    if (t < T.ARRIVE) return [{ x: 250, y: -56, z: 1.95 }, 260, 0.6];
-    if (t < T.TO2) return [{ x: 290, y: -34, z: 3.3 }, 320, 0.5];
-    if (t < T.YOU) return [{ x: 312, y: -32, z: mix(3.3, 3.9, span(t, T.TO2, T.YOU)) }, 300, 0.7];
-    if (t < T.BACK3) return [{ x: B_DOOR + 46, y: -44, z: 2.7 }, 160, 0.4];
-    if (t < T.FOUND) return [{ x: 372, y: -38, z: 2.9 }, 220, 0.5];
-    if (t < T.CLOSE) return [{ x: bx + 10, y: -24, z: 4.4 }, 260, 0.4];
-    if (t < T.RAISE) {
-      const n = b.reach[1];
-      return [{ x: bx + b.f * (n[0] + 8), y: n[1] - 2, z: 8.5 }, 200, 0.12];
-    }
-    if (t < T.ONYOU) return [{ x: 300, y: -50, z: mix(3.2, 2.1, ease(span(t, T.RAISE, T.LASER))) }, 500, 0.3];
-    if (t < T.WIDE) return [{ x: yx + 10, y: -34, z: 4.4 }, 180, 0.2];
-    if (t < T.FIRE1) return [{ x: (yx + bx) / 2, y: -58, z: 1.08 }, 220, 0.25];
-    const r1 = roundAt(rounds[0], Math.min(t, T.G1));
-    if (t < T.G1 + 100 && r1) return [{ x: r1[0] + 10, y: -28, z: 4.2, roll: -0.02 }, 70, 0.15];
+    // On his bolt's clack: with you as you run at him, room ahead for his round coming in.
+    if (t < T.G1 + 100) return [{ x: yx + 170, y: -40, z: 1.65 }, 520, 0.25];
     if (t < T.G1 + 380) return [{ x: yx + 30, y: -34, z: 3.2 }, 200, 0.4];
-    // Across to him working the bolt.
-    if (t < T.BOLT2) return [{ x: bx - 16, y: -32, z: 3.6 }, 240, 0.35];
+    // Across to him down behind his crates working the bolt.
+    if (t < RISE2) return [{ x: bx - 18, y: -28, z: 3.4 }, 240, 0.35];
     if (t < T.FIRE2) return [{ x: (yx + bx) / 2, y: -50, z: 1.75 }, 400, 0.3];
-    const r2 = roundAt(rounds[1], Math.min(t, T.G2));
+    const r2 = roundAt(rounds[2], Math.min(t, T.G2));
     if (t < T.G2 && r2) return [{ x: r2[0] + 10, y: -20, z: 4.2, roll: 0.02 }, 70, 0.15];
     if (t < T.G3 + 250) return [{ x: yx + 26, y: y.y - 28, z: 2.9 }, 160, 0.3];
     // Out wide through your flip and air dash: him racking the bolt, the rifle coming back up on you.
     if (t < T.G4) return [{ x: (yx + bx) / 2 + 8, y: -52, z: 2.1 }, 300, 0.3];
-    if (t < T.G4 + 900) return [{ x: bx - 10, y: -30, z: 3.4 }, 140, 0.6];
-    if (t < T.WALK) return [{ x: 370, y: -40, z: 2.5 }, 500, 0.3];
-    if (t < T.L1) return [{ x: (yx + bx) / 2, y: -40, z: 2.6 }, 400, 0.3];
-    if (t < T.SNOW) {
-      const s = subs.find((q) => t >= q.at && t < q.at + q.dur);
-      if (s?.who === 'The Boss') return [{ x: bx - 8, y: -20, z: 4 }, 380, 0.15];
-      if (s) return [{ x: yx + 4, y: -42, z: 4 }, 380, 0.15];
-      return [{ x: (yx + bx) / 2, y: -38, z: 2.8 }, 450, 0.25];
+    // Your hit: in on him (a punch on the hit-stop), with him as he reels back to the lip.
+    if (t < T.SAT + 150) return [{ x: bx - 10, y: -26, z: 3.2 + 0.5 * Math.exp(-Math.max(0, t - T.G4) / 180) }, 160, 0.5];
+    // Dec 15, latest (Adrian: zoom out): one wide frame held from the landing to his last line, your whole walk and the talk in it (no
+    // moves on talk); then a slow push in on the two of you as his hand goes into his coat and comes out.
+    const TWO = { x: (Y_TO + B_DOWN) / 2, y: -20 };
+    // Dec 15, later (Adrian: "center them when they're talking"): the frame keeps the two of you in its middle, sliding slowly with your
+    // walk (the spring's 800 ms over a 50/s walk), held once you stop over him.
+    const walked = clamp01((t - T.WALK) / (T.THERE - T.WALK));
+    if (t < T.REACH) return [{ x: (mix(Y_LAND, Y_TO, walked) + B_DOWN) / 2, y: -34, z: mix(2.3, 2.6, ease(walked)) }, 800, 0];
+    if (!draw.shot) {
+      const push = t < T.DRAW ? 0.35 * ease(span(t, T.REACH, T.DRAW)) : 0.35 + 0.45 * ease(draw.u);
+      return [{ x: TWO.x, y: mix(-34, TWO.y, ease(push / 0.8)), z: mix(2.6, 3.0, ease(span(t, T.REACH, T.REACH + 900))) + push }, 900, 0];
     }
-    // The snow in your face, on you; the two of you locked; out wider for the kick, to see him go out flat.
-    if (t < T.LUNGE) return [{ x: yx + 6, y: -40, z: 4.4 }, 200, 0.12];
-    if (t < T.KICK - 100) return [{ x: (yx + bx) / 2, y: -34, z: 3.5 }, 260, 0.2];
-    if (t < T.OVER + 150) return [{ x: (yx + bx) / 2 + 24, y: -36, z: 2.6 }, 240, 0.3];
+    if (!b?.falling) return [{ x: TWO.x + 20, y: TWO.y, z: 3.0 }, 220, 0.5];
     // Down after him into the mist, held there (standoff.js opens on this framing: LEDGE_END).
-    if (b?.falling && b.y < 150) return [{ x: Math.min(540, b.x), y: Math.min(110, b.y - 10), z: 2.3, roll: 0.02 }, 260, 0.6];
+    if (b.y < 150) return [{ x: Math.min(540, b.x), y: Math.min(110, b.y - 10), z: 2.3, roll: 0.02 }, 260, 0.6];
     return [{ ...LEDGE_END }, 700, 0.3];
   }
   return {
@@ -3197,6 +3120,11 @@ export function createLedge(name, onDone) {
       held = keys;
       if (LEDGE_DEV.at && S.t === 0) {
         S.t = S.clock = LEDGE_DEV.at;
+        // Earlier one-shots marked fired, not run (no pile of old bursts in a dev still).
+        S.quiet = quiet = LEDGE_DEV.at;
+        // Past your shots: the rifle long gone over the lip, his pistol shot away.
+        if (LEDGE_DEV.at > T.G4 + 1500) Object.assign(loose, { on: true, rest: true, x: 1e4, y: 1e4 });
+        if (LEDGE_DEV.at > T.DRAW) Object.assign(draw, { shot: true, u0: 1 });
         while (GATES[gi] && T[GATES[gi].at] <= LEDGE_DEV.at) gi++;
       }
       // ---- Time: slow motion, the hit-stop, and each freeze waiting on you ----
@@ -3213,88 +3141,110 @@ export function createLedge(name, onDone) {
           waiting = true;
           // The standoff's list (Dec 13), while the world stands still.
           if (gi === 0) warmPaper();
-          if (!gate.walk) play('marked');
+          play('marked');
         }
       }
-      walking = false;
-      if (waiting) {
-        let go = false;
-        if (gate.walk) {
-          const dir = keys & KEY.RIGHT ? 1 : keys & KEY.LEFT ? -1 : 0;
-          const from = walkX ?? Y_LAND;
-          walkX = clamp(from + (dir * WALK_V * dt) / 1000, Y_LAND - 40, Y_TO);
-          walking = walkX !== from;
-          go = walkX >= Y_TO;
-        } else go = !!(pressed & gate.key);
-        if (go) {
-          waiting = false;
-          gi++;
+      // The quick draw (Dec 15): his pistol comes up on real time; at the top he fires: a black dip, and again from the bottom.
+      const missAge = now - draw.missAt;
+      if (waiting && gate.timed) {
+        if (missAge >= 600 && draw.ms >= gate.timed) draw.ms = 0;
+        if (missAge > 600) draw.ms += LEDGE_DEV.hold ? 0 : dt;
+        draw.u = clamp01(draw.ms / gate.timed);
+        if (draw.ms >= gate.timed && missAge > 600) {
+          draw.missAt = now;
+          play('shot');
+          play('hitbig');
+          S.K.kick(0.5);
           flashAt = now;
-          if (gate.at === 'G1') (play('dash'), play('blink'), play('slowout'));
-          if (gate.at === 'G2') play('hop');
-          if (gate.at === 'G3') (play('hop2'), play('whoosh'));
-          if (gate.at === 'G4') {
-            hold = 120;
-            play('shot');
-            play('slowshot');
-            S.K.kick(0.35);
-          }
         }
       }
-      const frozen = waiting && !gate?.walk;
+      if (waiting && (!gate.timed || now - draw.missAt > 600) && pressed & gate.key) {
+        waiting = false;
+        gi++;
+        flashAt = now;
+        if (gate.at === 'G1') (play('dash'), play('blink'), play('slowout'));
+        if (gate.at === 'G2') play('hop');
+        if (gate.at === 'G3') (play('hop2'), play('whoosh'));
+        if (gate.at === 'G4') {
+          hold = 120;
+          play('shot');
+          play('slowshot');
+          S.K.kick(0.35);
+        }
+        if (gate.at === 'DRAW') {
+          hold = 130;
+          draw.shot = true;
+          draw.u0 = draw.u;
+          play('shot');
+          play('ricochet');
+          S.K.kick(0.3);
+        }
+      }
+      const frozen = waiting;
       S.t += fdt;
-      S.clock += frozen ? dt * 0.03 : waiting ? dt : fdt;
+      S.clock += frozen ? dt * 0.03 : fdt;
       const t = S.t;
       S.bits.step(frozen ? 0 : fdt);
       S.K.decay(dt);
-      // ---- Music (Dec 6, Adrian: small here, like The Well; docs/mix.md): the chase's Cable Run carries out of the door with him and
-      // shifts slowly into The Ledge as he starts on the crates; it plays under the lessons and the talk and on into the standoff.
-      if (t >= T.ARRIVE) setSong('cablequiet', 0, 4);
+      // ---- Music (docs/mix.md): the chase's Cable Run carries in; Dec 15: gone while he holds his breath, back on your dash; The Ledge
+      // (small, like The Well) once he's caught on the lip, on into the standoff. Dec 15: gone after his answer, the bolt in silence.
+      const hush = t >= T.ANSWER + 300 && gi === 0;
+      setSongLevel(hush ? 0 : 1, hush ? 0.12 : 0.35);
+      if (t >= T.SAT) setSong('cablequiet', 0, 3);
       // ---- Sound ----
       cue('gale', 0, () => play('gale'));
-      [0, 9000, 20000, 34000, 50000, 66000].forEach((d, i) => cue(`wind${i}`, d + 900, () => play('wind')));
+      [0, 9000, 20000, 34000].forEach((d, i) => cue(`wind${i}`, d + 900, () => play('wind')));
       cue('door', T.DOOR, () => {
         play('door');
+        play('creak');
         play('gust');
-        S.K.kick(0.22);
+        S.K.kick(0.15);
         S.bits.burst('snow', B_DOOR + 16, -30, 26, { dir: 0, spread: 1.4, v: 140, g: 120, life: 1500, drag: 1.2, s: 0.8 });
       });
-      cue('trip', T.STUMBLE, () => {
+      cue('stop', T.STOP, () => {
         play('scuff');
-        play('snowland');
-        S.K.kick(0.18);
-        S.bits.burst('snow', B_TRIP + 14, -3, 20, { dir: -Math.PI / 2 + 0.5, spread: 1.4, v: 110, g: 420, life: 1000, floor: 0 });
+        S.bits.burst('snow', X_OUT + 8, -2, 10, { dir: -Math.PI / 2 + 0.6, spread: 1.2, v: 80, g: 380, life: 800, floor: 0, s: 0.6 });
       });
-      for (const [k, at, c] of [['lid1', T.LID1, 0], ['lid2', T.LID2, 1], ['lid3', T.LID3, 2]])
-        cue(k, at + 150, () => {
-          play('plank');
-          S.bits.burst('snow', CRATES[c][0], -CRATES[c][2] - 2, 10, { dir: -Math.PI / 2, spread: 1.6, v: 50, g: 260, life: 800, floor: 0, s: 0.6 });
-        });
-      for (const [k, at] of [['dig1', T.LID1 + 600], ['dig1b', T.LID1 + 1300], ['dig2', T.LID2 + 600], ['dig2b', T.LID2 + 1300]]) cue(k, at, () => play('rustle'));
-      cue('youdoor', T.YOU, () => (play('creak'), play('door')));
-      cue('found', T.FOUND, () => (play('rustle'), play('equip')));
-      cue('slowc', T.CLOSE, () => play('slowin'));
-      cue('boltup', T.BOLTUP, () => play('boltup'));
-      cue('boltback', T.BOLTBACK, () => play('boltback'));
-      cue('roundin', T.ROUNDIN, () => play('roundin'));
-      cue('boltshut', T.BOLTSHUT, () => play('boltshut'));
-      cue('raise', T.RAISE, () => (play('slowout'), play('cloth')));
-      cue('laser', T.LASER, () => play('laseron'));
-      cue('beat', T.ONYOU + 200, () => play('heartbeat'));
+      // Your round: the crack, the tracer, the crate takes it (snow off its top, nothing broken: Adrian's Dec 6 rule).
+      cue('shot0', T.SHOT0, () => {
+        play('shot');
+        S.K.kick(0.15);
+        S.bits.burst('puff', X_OUT + 24, -28, 5, { dir: 0, spread: 0.6, v: 80, drag: 4, g: -25, life: 1600, s: 0.11, c: '#a49c94' });
+        S.bits.add({ k: 'brass', x: X_OUT + 6, y: -30, vx: -30, vy: -130, vr: 30, g: 520, drag: 0.3, life: 2500, floor: -2 });
+      });
+      cue('thunk', T.THUNK, () => {
+        play('thunk');
+        S.bits.burst('snow', CRATE_HIT[0] + 2, -STACK_H - 1, 14, { dir: -Math.PI / 2 - 0.5, spread: 1.1, v: 70, g: 260, life: 1100, floor: 0, s: 0.6 });
+        S.bits.burst('puff', CRATE_HIT[0], CRATE_HIT[1], 4, { dir: Math.PI, spread: 1, v: 30, drag: 4, g: -10, life: 900, s: 0.07, c: '#d6dce6' });
+      });
+      cue('rise0', T.RISE0, () => play('cloth'));
+      // His answer into the lintel over your head: snow shaken down onto you.
+      cue('lintel', T.ANSWER + 150, () => {
+        hold = 90;
+        play('thunk');
+        S.K.kick(0.35);
+        S.bits.burst('snow', LINTEL[0] + 6, LINTEL[1] - 2, 34, { dir: Math.PI / 2, spread: 1.1, v: 45, g: 240, life: 1600, floor: 0, s: 1.1 });
+        S.bits.burst('snow', LINTEL[0] + 2, LINTEL[1] - 3, 10, { dir: -0.2, spread: 0.8, v: 90, g: 260, life: 900, floor: 0, s: 0.8 });
+        S.bits.burst('puff', LINTEL[0] + 2, LINTEL[1], 5, { dir: 0, spread: 1.2, v: 40, drag: 4, g: -8, life: 1100, s: 0.09, c: '#d6dce6' });
+      });
+      cue('beat', T.BOLT0, () => play('heartbeat'));
+      cue('go', T.GO, () => (play('scuff'), S.bits.burst('snow', X_OUT - 4, -2, 10, { dir: -Math.PI / 2 - 0.7, spread: 1, v: 90, g: 380, life: 800, floor: 0, s: 0.6 })));
+      cue('laser', T.DOT, () => play('laseron'));
       cue('fire1', T.FIRE1, () => {
         hold = 140;
         play('snipe');
         play('slowin');
-        S.K.kick(0.4);
+        S.K.kick(0.5);
       });
-      for (const [k, at, ms] of [['re1', RE1, RE1_MS], ['re2', RE2, RE2_MS]]) {
+      cue('answer', T.ANSWER, () => (play('snipe'), S.K.kick(0.45)));
+      for (const [k, at, ms] of [['re0', RE0, RE0_MS], ['re1', RE1, RE1_MS], ['re2', RE2, RE2_MS]]) {
         cue(k + 'u', at + ms * 0.15, () => play('boltup'));
         cue(k + 'b', at + ms * 0.3, () => play('boltback'));
         cue(k + 's', at + ms * 0.6, () => play('boltshut'));
         cue(k + 'c', at + ms * 0.75, () => play('casing'));
       }
       cue('laser3', T.G4 - 100, () => play('laseron'));
-      cue('laser2', T.BOLT2 + 300, () => play('laseron'));
+      cue('laser2', RISE2 + 180, () => play('laseron'));
       cue('fire2', T.FIRE2, () => {
         hold = 140;
         play('snipe');
@@ -3306,36 +3256,22 @@ export function createLedge(name, onDone) {
         play('hitbig');
         S.K.kick(0.3);
       });
-      cue('sat', T.G4 + 1050, () => (play('bodyfall'), play('snowland'), S.bits.burst('snow', B_DOWN, -2, 16, { dir: -Math.PI / 2, spread: 2.2, v: 70, g: 300, life: 900, floor: 0 })));
+      cue('listout', T.G4 + 250, () => play('rustle'));
       cue('land', T.LAND, () => (play('snowland'), S.bits.burst('snow', Y_LAND, -2, 10, { dir: -Math.PI / 2, spread: 2.2, v: 60, g: 300, life: 800, floor: 0 })));
-      cue('rise', T.LAND + KNEEL_HOLD, () => play('cloth'));
-      cue('scoop', T.L4 + 500, () => play('snowstep'));
-      // The fistful out of his hand up into your face.
-      cue('snow', T.SNOW, () => {
-        play('whoosh');
-        S.bits.burst('snow', B_DOWN - 16, -28, 30, { dir: Math.PI + 0.25, spread: 0.55, v: 260, g: 220, drag: 1.6, life: 650, s: 0.8 });
-      });
-      cue('snowhit', T.SNOW + 110, () => (play('snowland'), S.bits.burst('snow', Y_TO + 16, -40, 14, { dir: -Math.PI / 2, spread: 2.6, v: 60, g: 260, life: 700, floor: 0, s: 0.6 })));
-      cue('lunge', T.LUNGE, () => (play('scuff'), play('cloth')));
-      cue('catch', T.CATCH, () => (play('hit'), play('cloth'), S.K.kick(0.15)));
-      cue('listout', T.CATCH + 220, () => play('rustle'));
-      cue('shove', T.SHOVE, () => play('heave'));
-      cue('kick', T.KICK, () => {
-        hold = 90;
-        play('hitbig');
-        play('heave');
-        S.K.kick(0.45);
-        S.bits.burst('snow', 424, -2, 18, { dir: -Math.PI / 2 + 0.7, spread: 1.1, v: 120, g: 320, life: 900, floor: 0, s: 0.8 });
-      });
-      cue('over', T.OVER, () => (play('whoosh'), play('gale')));
-      const y = cableYou(t, S.clock, walkX, walking);
+      cue('sat', T.G4 + 1050, () => (play('bodyfall'), play('snowland'), S.bits.burst('snow', B_DOWN, -2, 16, { dir: -Math.PI / 2, spread: 2.2, v: 70, g: 300, life: 900, floor: 0 })));
+      cue('reach', T.REACH, () => play('cloth'));
+      cue('drawn', T.REACH + 320, () => play('grab'));
+      cue('thrown', T.DRAW, () => (play('hitbig'), play('whoosh')));
+      cue('over', T.DRAW + 300, () => play('gale'));
+      const y = cableYou(t, S.clock);
       // Held on J (G4) he's still aiming at you: at t === G4 the pose would already be your round's first frame.
-      const b = cableBoss(waiting && gate.at === 'G4' ? T.G4 - 1 : t, S.clock, y);
+      const b = cableBoss(waiting && gate.at === 'G4' ? T.G4 - 1 : t, S.clock, y, draw);
       // No blink caught in a freeze (the clock crawls there, so one would hold the eyes shut for seconds).
       const eyeT = waiting && S.clock % 3100 > 2960 ? S.clock - 150 : S.clock;
       // ---- His rounds: where they left the muzzle; the rifle loose once you've hit him ----
       for (const r of rounds) {
         if (r.from || t < T[r.at] || !b?.gun) continue;
+        const loud = T[r.at] >= quiet;
         r.from = muzzleAt(b);
         const dx = r.to[0] - r.from[0];
         const dy = r.to[1] - r.from[1];
@@ -3344,10 +3280,10 @@ export function createLedge(name, onDone) {
         // The blast: smoke out ahead of the muzzle and out of the brake's sides, sparks, the snow under it lifted.
         const ang = Math.atan2(r.d[1], r.d[0]);
         const [mx, my] = r.from;
-        S.bits.burst('puff', mx, my, 10, { dir: ang, spread: 0.5, v: 130, drag: 4, g: -30, life: 2600, s: 0.2, c: '#a49c94' });
-        for (const sg of [-1, 1]) S.bits.burst('puff', mx - r.d[0] * 3, my - r.d[1] * 3, 3, { dir: ang + sg * 1.5, spread: 0.4, v: 70, drag: 4, g: -30, life: 2000, s: 0.14, c: '#a49c94' });
-        S.bits.burst('spark', mx, my, 7, { dir: ang, spread: 0.5, v: 260, g: 200, life: 220 });
-        S.bits.burst('snow', mx + r.d[0] * 8, -3, 10, { dir: -Math.PI / 2, spread: 1.4, v: 70, g: 260, life: 900, floor: 0, s: 0.6 });
+        if (loud) S.bits.burst('puff', mx, my, 10, { dir: ang, spread: 0.5, v: 130, drag: 4, g: -30, life: 2600, s: 0.2, c: '#a49c94' });
+        if (loud) for (const sg of [-1, 1]) S.bits.burst('puff', mx - r.d[0] * 3, my - r.d[1] * 3, 3, { dir: ang + sg * 1.5, spread: 0.4, v: 70, drag: 4, g: -30, life: 2000, s: 0.14, c: '#a49c94' });
+        if (loud) S.bits.burst('spark', mx, my, 7, { dir: ang, spread: 0.5, v: 260, g: 200, life: 220 });
+        if (loud) S.bits.burst('snow', mx + r.d[0] * 8, -3, 10, { dir: -Math.PI / 2, spread: 1.4, v: 70, g: 260, life: 900, floor: 0, s: 0.6 });
       }
       // A thread of smoke off the muzzle after each shot, following the rifle.
       if (b?.gun && fdt > 0)
@@ -3361,7 +3297,7 @@ export function createLedge(name, onDone) {
           S.bits.add({ k: 'puff', x: m[0], y: m[1], vx: (Math.random() - 0.5) * 6, vy: -10 - Math.random() * 8, g: -6, drag: 0.6, life: 1700, s: 0.03 + 0.07 * (1 - age / 2400), c: '#b2aba4' });
         }
       // The spent case out of the port as the bolt comes back, a breath of smoke after it.
-      for (const [k, at, ms] of [['ej1', RE1, RE1_MS], ['ej2', RE2, RE2_MS]])
+      for (const [k, at, ms] of [['ej0', RE0, RE0_MS], ['ej1', RE1, RE1_MS], ['ej2', RE2, RE2_MS]])
         cue(k, at + ms * 0.4, () => {
           if (!b?.gun) return;
           const [ex, ey] = gunPt(b, BOLT_ROOT[0] + 1, -3.6);
@@ -3397,6 +3333,22 @@ export function createLedge(name, onDone) {
           }
         }
       }
+      // Dec 15: his pocket pistol, out of his hand as your round throws him: out over the gorge, spinning, down into the mist.
+      if (b?.pistol) lastPistol = b.pistol;
+      if (draw.shot && !pistolOut.on && lastPistol) {
+        Object.assign(pistolOut, { on: true, x: lastPistol.x, y: lastPistol.y, vx: 170, vy: -120, a: lastPistol.a, va: 14 });
+        if (lastChest) {
+          S.bits.burst('puff', lastChest[0], lastChest[1], 4, { dir: Math.PI, spread: 0.8, v: 40, drag: 4, g: -10, life: 700, s: 0.08, c: '#3a3036' });
+          S.bits.burst('puff', lastChest[0] + 4, lastChest[1], 5, { dir: -0.2, spread: 0.7, v: 70, drag: 5, g: 30, life: 600, s: 0.1, c: '#8e1a16' });
+        }
+      }
+      if (pistolOut.on) {
+        const s = fdt / 1000;
+        pistolOut.vy += 700 * s;
+        pistolOut.x += pistolOut.vx * s;
+        pistolOut.y += pistolOut.vy * s;
+        pistolOut.a += pistolOut.va * s;
+      }
       // ---- Prints in the snow, footsteps, breath ----
       if (b && !b.rot && b.y === 0) {
         if (lastB === null || Math.abs(b.x - lastB) > 21) {
@@ -3408,8 +3360,8 @@ export function createLedge(name, onDone) {
         }
         breathB -= fdt;
         if (breathB <= 0) {
-          breathB = t < T.FOUND ? 420 : 1000;
-          breaths.push({ x: b.x + b.f * 10, y: (b.P?.hy ?? -16) - 25, vx: b.f * 15, vy: -8, t: 0, life: 1500, r: t < T.FOUND ? 4 : 3 });
+          breathB = 1000;
+          breaths.push({ x: b.x + b.f * 10, y: (b.P?.hy ?? -16) - 25, vx: b.f * 15, vy: -8, t: 0, life: 1500, r: 3 });
         }
       }
       if (y && y.y === 0) {
@@ -3463,7 +3415,8 @@ export function createLedge(name, onDone) {
       // Your aim: low, or on his chest; a kick on your shot.
       let muzzle = null;
       if (y) {
-        const chest = b ? [b.x + b.f * 4, b.y + (b.P?.hy ?? -16) - 8] : [y.x + 100, -24];
+        // On his chest, or on his pocket pistol once it's out (Dec 15).
+        const chest = b?.mark ?? (b ? [b.x + b.f * 4, b.y + (b.P?.hy ?? -16) - 8] : [y.x + 100, -24]);
         // From the shoulder of the pose he's in (low on the kneel, high in the air).
         const sh = shoulderOf(y.P);
         const at = Math.atan2(chest[1] - (y.y + sh[1]), chest[0] - (y.x + sh[0]));
@@ -3479,9 +3432,8 @@ export function createLedge(name, onDone) {
       const R = Math.max(1.6, Math.min(PHONE ? 2.6 : 4, S.K.B.a * cam.z));
       const lamp = lampAt(S.clock, gust);
       prepFig(figC, [250, -120, 230, 125], R, (h) => {
-        crate(h, CRATES[0], ease(span(t, T.LID1, T.LID1 + 350)), 0);
-        crate(h, CRATES[1], ease(span(t, T.LID2, T.LID2 + 350)), 1);
-        crate(h, CRATES[2], ease(span(t, T.LID3, T.LID3 + 350)), 2);
+        // Dec 15: the rifle's crate already open (he got there first); his two stacked in front of him go on figS, over him.
+        crate(h, CRATES[2], 1, 2);
         if (loose.on && loose.x < CH.EDGE + 10) {
           h.save();
           h.translate(loose.x, loose.y);
@@ -3504,6 +3456,16 @@ export function createLedge(name, onDone) {
         drawGun(g, SNIPER_GUN, 0, 0);
         g.restore();
       }
+      if (pistolOut.on && pistolOut.y < 300) {
+        g.save();
+        g.globalAlpha = 1 - clamp01((pistolOut.y - 40) / 160);
+        g.translate(pistolOut.x, pistolOut.y);
+        g.scale(-1, 1);
+        g.rotate(pistolOut.a);
+        g.translate(-7.4, -0.4);
+        drawGun(g, PISTOL, 0, 0);
+        g.restore();
+      }
       if (b) {
         prepFig(figB, [b.x - 75, b.y - 100, 150, 185], R, (h) => {
           if (b.rot) {
@@ -3512,7 +3474,8 @@ export function createLedge(name, onDone) {
             h.translate(-b.x, -(b.y - 20));
           }
           const bolt = b.bolt;
-          bossStood(h, b.x, b.y, b.f, { t: eyeT, pose: b.P, reach: b.reach, gun: b.gun ? SNIPER_GUN : null, aim: b.gun ? b.aim : null, draw: (hh, gun, gy, gt) => (drawGun(hh, gun, gy, gt), boltArt(hh, bolt)) });
+          if (b.pistol) bossStood(h, b.x, b.y, b.f, { t: eyeT, pose: b.P, reach: b.reach, gun: PISTOL, aim: b.pistol.a });
+          else bossStood(h, b.x, b.y, b.f, { t: eyeT, pose: b.P, reach: b.reach, gun: b.gun ? SNIPER_GUN : null, aim: b.gun ? b.aim : null, draw: (hh, gun, gy, gt) => (drawGun(hh, gun, gy, gt), boltArt(hh, bolt)) });
           // Where your round went in: a small dark stain on his coat, spreading a little.
           if (b.wound) {
             const k = 0.6 + 0.4 * span(t, T.G4, T.G4 + 2500);
@@ -3521,7 +3484,7 @@ export function createLedge(name, onDone) {
         });
       }
       const drawYou = (h, o) =>
-        o.game ? youGame(h, o.game, o.before, t, t > T.G4 && t < T.G4 + 100 ? 2 : 0) : hero(h, o.x, o.y, { f: o.f, P: o.P, aim: o.aimNow ?? o.aim, reach: o.reachNow, face: o.P.face, look: o.P.look ?? 0, st: KIT, rot: o.rot, pivot: -18 }, eyeT);
+        o.game ? youGame(h, o.game, o.before, o.bt ?? t, (t > T.G4 && t < T.G4 + 100) || (t > T.SHOT0 && t < T.SHOT0 + 100) ? 2 : 0) : hero(h, o.x, o.y, { f: o.f, P: o.P, aim: o.aimNow ?? o.aim, reach: o.reachNow, face: o.P.face, look: o.P.look ?? 0, st: KIT, rot: o.rot, pivot: -18 }, eyeT);
       if (y) prepFig(figY, [y.x - 60, y.y - 104, 120, 118], R, (h) => drawYou(h, y));
       if (!PHONE) {
         const lights = [[B_DOOR, 0.45 * door], [CH.POST, 0.4], [lamp[0], 0.42]];
@@ -3531,7 +3494,7 @@ export function createLedge(name, onDone) {
           wallShadow(g, F, o.x, lamp[0], 0.3);
         }
       }
-      if (b && !b.falling) footShade(g, b.x, 16, -b.y);
+      if (b && b.y === 0) footShade(g, b.x, 16, 0);
       if (y) footShade(g, y.x, 15, -y.y);
       // The world dims while it waits on you (Ken's net lesson).
       dim += ((frozen ? 0.38 : 0) - dim) * Math.min(1, dt / 160);
@@ -3545,11 +3508,25 @@ export function createLedge(name, onDone) {
         putFig(g, figB);
         g.globalAlpha = 1;
       }
+      // His cover, in front of him (dimmed with the world while it waits: its own dark shape laid over it).
+      prepFig(figS, [CRATES[0][0] - 22, -STACK_H - 10, 44, 14 + STACK_H], R, (h) => {
+        crate(h, CRATES[0], 0, 0);
+        h.save();
+        h.translate(0, -CRATES[0][2]);
+        crate(h, CRATES[1], 0, 1);
+        h.restore();
+      });
+      putFig(g, figS);
+      if (dim > 0.01) {
+        g.globalAlpha = dim;
+        g.drawImage(figS.C, 0, 0, figS.W, figS.H, figS.box[0], figS.box[1], figS.box[2], figS.box[3]);
+        g.globalAlpha = 1;
+      }
       if (y) putFig(g, figY);
       const ld = listDrop(t);
       if (ld) foldedList(g, ...ld);
       // The laser: from his muzzle to its dot on you.
-      const lw = [[T.LASER, T.FIRE1], [T.BOLT2 + 300, T.FIRE2], [T.G4 - 100, T.G4 + 1]].find(([a0, a1]) => t > a0 && t < a1);
+      const lw = [[T.DOT, T.FIRE1], [RISE2 + 180, T.FIRE2], [T.G4 - 100, T.G4 + 1]].find(([a0, a1]) => t > a0 && t < a1);
       laserOn = !!b?.gun && !!lw;
       if (laserOn) {
         const m = muzzleAt(b);
@@ -3563,7 +3540,12 @@ export function createLedge(name, onDone) {
         }
       }
       // His rounds in the slow motion: the slug, the air it tears, its wake (drawRound).
+      // Dec 15: your round into his crate and his answer into the lintel: quick tracers, gone where they hit.
+      if (t >= T.SHOT0 && t < T.THUNK) tracer(g, [X_OUT + 24, -28], CRATE_HIT, span(t, T.SHOT0, T.THUNK));
+      const ans = rounds[0];
+      if (ans.from && t >= T.ANSWER && t < T.ANSWER + 150) tracer(g, ans.from, LINTEL, span(t, T.ANSWER, T.ANSWER + 150));
       for (const r of rounds) {
+        if (r.quick) continue;
         const p = roundAt(r, t);
         // Nov 30 (Adrian: the first vanished before it reached you; it flies 1.1 s): on past you after its freeze, then gone off frame.
         if (!p || t > T[r.gate] + 700) continue;
@@ -3572,25 +3554,38 @@ export function createLedge(name, onDone) {
       // Your round, out of the air into his chest.
       if (muzzle && t > T.G4 && t < T.G4 + 60) {
         const k = span(t, T.G4, T.G4 + 50);
-        const hit = [B_AIM + 2, -24];
+        const hit = YOU_HIT;
         const l = Math.hypot(hit[0] - muzzle[0], hit[1] - muzzle[1]) || 1;
         drawRound(g, muzzle, lerpP(muzzle, hit, k), [(hit[0] - muzzle[0]) / l, (hit[1] - muzzle[1]) / l], S.clock, 0.7);
       }
       cue('youfire', T.G4, () => {
         if (!muzzle) return;
-        const a0 = Math.atan2(-24 - muzzle[1], B_AIM + 2 - muzzle[0]);
+        const a0 = Math.atan2(YOU_HIT[1] - muzzle[1], YOU_HIT[0] - muzzle[0]);
         S.bits.burst('puff', muzzle[0], muzzle[1], 6, { dir: a0, spread: 0.6, v: 90, drag: 4, g: -25, life: 2000, s: 0.13, c: '#a49c94' });
         S.bits.add({ k: 'brass', x: muzzle[0] - 8, y: muzzle[1] - 1, vx: -30, vy: -130, vr: 30, g: 520, drag: 0.3, life: 3000 });
       });
       // A little blood out of his back where it hit, a few drops on the snow.
       // A puff of his coat and a red mist out of his back (no sparks: it's cloth, not steel).
       cue('spark', T.G4 + 50, () => {
-        S.bits.burst('puff', B_AIM + 2, -24, 4, { dir: Math.PI, spread: 0.8, v: 40, drag: 4, g: -10, life: 700, s: 0.08, c: '#3a3036' });
-        S.bits.burst('puff', B_AIM + 6, -24, 5, { dir: -0.2, spread: 0.7, v: 70, drag: 5, g: 30, life: 600, s: 0.1, c: '#8e1a16' });
-        S.bits.burst('chip', B_AIM + 4, -24, 14, { dir: -0.3, spread: 0.9, v: 120, g: 520, life: 900, floor: 0, s: 0.45, c: '#8e1a16' });
+        S.bits.burst('puff', YOU_HIT[0], YOU_HIT[1], 4, { dir: Math.PI, spread: 0.8, v: 40, drag: 4, g: -10, life: 700, s: 0.08, c: '#3a3036' });
+        S.bits.burst('puff', YOU_HIT[0] + 4, YOU_HIT[1], 5, { dir: -0.2, spread: 0.7, v: 70, drag: 5, g: 30, life: 600, s: 0.1, c: '#8e1a16' });
+        S.bits.burst('chip', YOU_HIT[0] + 2, YOU_HIT[1], 14, { dir: -0.3, spread: 0.9, v: 120, g: 520, life: 900, floor: 0, s: 0.45, c: '#8e1a16' });
       });
-      // While it waits: a ring pulsing round you.
-      if (frozen && y) {
+      // Dec 15, the quick draw: your round onto his pistol; his, onto you when you're late.
+      // Dec 15, later: your round into his chest, where it was when you fired.
+      if (b && !draw.shot) lastChest = [b.x + b.f * 4, b.y + (b.P?.hy ?? -16) - 8];
+      const toGun = lastChest;
+      if (muzzle && toGun && draw.shot && t >= T.DRAW && t < T.DRAW + 60) {
+        const l = Math.hypot(toGun[0] - muzzle[0], toGun[1] - muzzle[1]) || 1;
+        drawRound(g, muzzle, lerpP(muzzle, toGun, span(t, T.DRAW, T.DRAW + 50)), [(toGun[0] - muzzle[0]) / l, (toGun[1] - muzzle[1]) / l], S.clock, 0.7);
+      }
+      cue('youdraw', T.DRAW, () => {
+        if (!muzzle || !toGun) return;
+        S.bits.burst('puff', muzzle[0], muzzle[1], 6, { dir: Math.atan2(toGun[1] - muzzle[1], toGun[0] - muzzle[0]), spread: 0.6, v: 90, drag: 4, g: -25, life: 2000, s: 0.13, c: '#a49c94' });
+        S.bits.add({ k: 'brass', x: muzzle[0] - 8, y: muzzle[1] - 1, vx: -30, vy: -130, vr: 30, g: 520, drag: 0.3, life: 3000 });
+      });
+      // While it waits: a ring pulsing round you (the quick draw has its own ring, the time running out).
+      if (frozen && y && !gate.timed) {
         const pulse = (now / 700) % 1;
         g.strokeStyle = `rgba(255,246,214,${(0.7 * (1 - pulse)).toFixed(3)})`;
         g.lineWidth = 1.2;
@@ -3606,9 +3601,19 @@ export function createLedge(name, onDone) {
       }
       for (const r of rounds) if (r.from && t > T[r.at] && t < T[r.at] + 130) muzzleFlash(g, r.from, r.d, span(t, T[r.at], T[r.at] + 130), 1);
       if (muzzle && t > T.G4 && t < T.G4 + 90) {
-        const l = Math.hypot(B_AIM + 2 - muzzle[0], -24 - muzzle[1]) || 1;
-        muzzleFlash(g, muzzle, [(B_AIM + 2 - muzzle[0]) / l, (-24 - muzzle[1]) / l], span(t, T.G4, T.G4 + 90), 0.55);
+        const l = Math.hypot(YOU_HIT[0] - muzzle[0], YOU_HIT[1] - muzzle[1]) || 1;
+        muzzleFlash(g, muzzle, [(YOU_HIT[0] - muzzle[0]) / l, (YOU_HIT[1] - muzzle[1]) / l], span(t, T.G4, T.G4 + 90), 0.55);
       }
+      if (t > T.SHOT0 && t < T.SHOT0 + 90) {
+        const l = Math.hypot(CRATE_HIT[0] - X_OUT, CRATE_HIT[1] + 28) || 1;
+        muzzleFlash(g, [X_OUT + 24, -28], [(CRATE_HIT[0] - X_OUT) / l, (CRATE_HIT[1] + 28) / l], span(t, T.SHOT0, T.SHOT0 + 90), 0.55);
+      }
+      if (muzzle && toGun && draw.shot && t >= T.DRAW && t < T.DRAW + 90) {
+        const l = Math.hypot(toGun[0] - muzzle[0], toGun[1] - muzzle[1]) || 1;
+        muzzleFlash(g, muzzle, [(toGun[0] - muzzle[0]) / l, (toGun[1] - muzzle[1]) / l], span(t, T.DRAW, T.DRAW + 90), 0.55);
+      }
+      const missAt = now - draw.missAt;
+      if (b?.pistol && missAt < 90) muzzleFlash(g, pistolMuzzle(b.pistol), [-Math.cos(b.pistol.a), Math.sin(b.pistol.a)], missAt / 90, 0.4);
       S.bits.draw(g);
       const seen = S.K.seen(cam);
       drawCableMist(g, S.clock, seen.l, seen.r);
@@ -3617,28 +3622,29 @@ export function createLedge(name, onDone) {
       drawCableFront(g, cam.x, cam.y, 1 - span(cam.y, -36, 6));
       // ---- The finish: grade, vignette, grain, bars, flash, subtitles; what to press while it waits ----
       // No black at the end: it ends in the mist, and the lower landing (standoff.js) opens in the same mist.
-      const black = t < 1200 ? 1 - t / 1200 : 0;
+      // A miss in the quick draw: his shot, then a black dip (the draw starts again under it).
+      const dip = missAt < 1000 ? (missAt < 400 ? span(missAt, 150, 400) : 1 - span(missAt, 650, 1000)) : 0;
+      const black = Math.max(t < 800 ? 1 - t / 800 : 0, dip);
       let flash = 0;
-      for (const F of [T.FIRE1, T.FIRE2]) if (t > F && t < F + 120) flash = 0.2 * (1 - span(t, F, F + 120));
+      for (const F of [T.ANSWER, T.FIRE1, T.FIRE2]) if (t > F && t < F + 120) flash = 0.2 * (1 - span(t, F, F + 120));
       flash = Math.max(flash, 0.3 * (1 - clamp01((now - flashAt) / 220)));
       S.K.post(g, view, { black, bars: 1, vig: 1, grain: 0.06, tint: 'rgba(70,34,26,.08)', flash, flashRgb: '255,236,200' });
       S.subs(g, view, subs);
-      if (waiting) prompt(g, view, gate.keys, Math.min(1, 0.5 + 0.5 * Math.sin(now / 180) ** 2));
+      if (waiting && gate.timed) ringPrompt(g, view, 'J', 'SHOOT', draw.u, { side: 0.22, fail: missAt < 600 ? missAt / 600 : 0, a: missAt < 600 ? 1 - span(missAt, 400, 600) : 1 });
+      else if (waiting) prompt(g, view, gate.keys, Math.min(1, 0.5 + 0.5 * Math.sin(now / 180) ** 2));
       // Dec 6 (Adrian: a blink into the landing): finished after the frame is drawn, so the standoff dissolves from this picture, not from
       // the black S.begin painted (it ended at the top of the frame).
       if (t >= T.END) S.finish();
       return 'play';
     },
-    // A skip lands on the next part you play: the wide shot before his first round. Past it (only the dev name can skip there), it ends the film.
+    // A skip lands on the next part you play: your run on his bolt, before his first round. Past it (only the dev name can skip there), it ends the film.
     skip() {
-      if (gi >= GATES.length || S.t >= T.WIDE) return S.finish();
-      if (S.t < T.WIDE) {
-        S.t = T.WIDE;
-        quiet = S.t;
-      }
+      if (gi >= GATES.length || S.t >= T.GO) return S.finish();
+      S.t = S.clock = T.GO;
+      quiet = S.t;
     },
-    playing: () => gi < GATES.length && S.t >= T.WIDE,
-    pad: () => (gi < GATES.length && S.t >= T.WIDE ? 'game' : false),
+    playing: () => gi < GATES.length && S.t >= T.GO,
+    pad: () => (gi < GATES.length && S.t >= T.GO ? 'game' : false),
     close() {},
   };
 }
@@ -3703,13 +3709,15 @@ function wallShadow(g, F, x, lampX, a) {
   g.drawImage(F.C, 0, 0, F.W, F.H, F.box[0] - x, F.box[1], F.box[2], F.box[3]);
   g.restore();
 }
-function derringer(g, x, y, a) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(a);
-  ink(g, '#c9a24a', () => g.rect(-1, -1.4, 6, 2.2), 0.5);
-  ink(g, '#3a2414', () => g.rect(-2.4, -0.4, 2.2, 3.6), 0.5);
-  g.restore();
+// A quick round (Dec 15: yours into his crate, his answer into the lintel): a short hot streak, gone where it hits (Adrian's Dec 6 rule:
+// no holes, no splinters). u 0-1 from the muzzle to there.
+function tracer(g, from, to, u) {
+  const l = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  const d = [(to[0] - from[0]) / l, (to[1] - from[1]) / l];
+  const p = lerpP(from, to, u);
+  const tail = Math.min(70, u * l);
+  line(g, 'rgba(255,206,140,.32)', 1.7, [[p[0] - d[0] * tail, p[1] - d[1] * tail], p]);
+  line(g, 'rgba(255,246,224,.95)', 0.7, [[p[0] - d[0] * tail * 0.45, p[1] - d[1] * tail * 0.45], p]);
 }
 // The cable house's last framing (in the mist under the lip); the lower landing (standoff.js) opens on it, so the two meet.
 export const LEDGE_END = { x: 500, y: 110, z: 2.2, roll: 0 };
@@ -3720,56 +3728,144 @@ export { mixPose, aimReach, muzzleOf, timeline, base, bossStood, snowfall, rifle
 // LET HIM COME (createDinner, after Area 1's roof blast; Nov 27, later, Adrian: the vault and its gold dropped; The Boss at dinner at the
 // speakeasy's long table, where you go in Area 3 and where he and the Illusionist talk; quick, straight to the point, Vic reports, The
 // Boss's ego; the lines "Someone just blew in the War Room’s roof." / "Should I send the men up?" / "Let him come.").
-// Nov 30 redo (Adrian: it was boring, make it shorter; the camera locked, the Boss on the right of the frame, a little closer; Vic walks
-// in from the left, a normal walk, no door, and reports). ~9.7 s (was ~12.5). Mine, unseen: the boom drops a fleck of plaster into his
-// wine, he holds the glass up to look at it; Vic reports on the walk in; on "send the men up?" the Boss pours the spoiled wine out on
-// the floor; "Let him come."; Vic puts his hat back on and walks out the way he came. One man stands behind the chair.
+// Nov 30 redo (Adrian: it was boring, make it shorter; Vic walks in from the left, a normal walk, no door, and reports). Mine, unseen:
+// the boom drops a fleck of plaster into his wine, he holds the glass up to look at it; on "send the men up?" the Boss pours the spoiled
+// wine out on the floor; "Let him come."; Vic puts his hat back on and walks out the way he came. One man stands behind the chair.
+// Dec 15, second pass (Adrian: "enhance the camera panning and cinematography of Vic and the Boss talking"; his picks from my rated
+// list): it opens out of the climb's white on the glint of the wine glass's rim, where the blast's shard flared (his pick of three, the
+// glint match cut), close on the glass, the room shaking, the fleck dropping in with a ring; a slow pull back as he lifts the glass to the
+// lamp; Vic's steps before Vic; one held two-shot for his report (no cut per line: his Dec 12 rule); on the pour, down with the wine to
+// the floor and up to Vic's face; "Let him come." close on the Boss, chin up to the ceiling; up to the lamps, the dust in their light,
+// black. A light map like the War Room's (baked once, multiplied over the room and everyone, the lamps, candles and sconces drawn again
+// over it). Camera, light and times mine. ~13 s.
 // ======================================================================================================================================
 const DN = (() => {
   const L = timeline();
   L.beat('OPEN', 0);
-  L.after('BOOM', 450);
-  L.after('VIC', 450);
-  L.say('L1', 'Vic', 'Someone just blew a hole in the War Room’s roof.', 400);
+  // Dec 15, third pass (Adrian: "delay the rock explosion ... after the zoomout on the glass"): the room is quiet until the pull back
+  // has settled wide; then the roof's boom lands down here.
+  L.after('BOOM', 2600);
+  L.after('VIC', 1700);
+  L.say('L1', 'Vic', 'Someone just blew a hole in the War Room’s roof.', 600);
   L.say('L2', 'Vic', 'Should I send the men up?', 100);
-  L.say('L3', 'The Boss', 'Let him come.', 250);
-  L.after('END', 500);
+  L.say('L3', 'The Boss', 'Let him come.', 1100);
+  L.after('END', 1700);
   return L;
 })();
-// His plate at the table's end by his chair, one man behind the chair. The shot never moves: the Boss in the right quarter.
-const PLATE_X = SP.table[1] - 24;
+// Dec 15, third pass (Adrian: no chairs; "make the boss kinda watchin on the billiard, still holding his glass"): on his feet at the
+// table's end where his chair was, facing down its length; one man behind him.
+const BOSS_X = SP.bossChair;
 const DIN_MEN = [{ ...MEN[1], x: 664 }];
-const DIN_CAM = { x: 556, y: F - 38, z: 3.3 };
-// Nov 30, later (Adrian: he ran, too close to the Boss): the walk gait's own pace (75/s at its peak), and he reports from far off,
-// near the frame's left edge (it shows 410-702), ~170 from the chair.
+// Nov 30, later (Adrian: he ran, too close to the Boss): the walk gait's own pace (75/s at its peak), and he reports from far off.
 const VIC_FROM = 360;
 const VIC_TO = 458;
 const VIC_WALK = 1450;
 // A steady walk that slows over its last fifth into the stop.
 const walkIn = (u) => (u <= 0.8 ? u : 0.8 + (u - 0.8) - (u - 0.8) ** 2 / 0.4) / 0.9;
+// The light map: the room at about 40% with warm pools under the lamps, round the candles and the sconces, a little on the Boss.
+const DL = [-320, -90, 1600, 780];
+let dinLight = null;
+function dinLightMap() {
+  if (dinLight) return dinLight;
+  const k = 0.25;
+  const c = canvas(DL[2] * k, DL[3] * k);
+  const g = c.getContext('2d');
+  g.scale(k, k);
+  g.translate(-DL[0], -DL[1]);
+  g.fillStyle = 'rgb(98,90,104)';
+  g.fillRect(DL[0], DL[1], DL[2], DL[3]);
+  g.globalCompositeOperation = 'lighter';
+  const pool = (x, y, rx, ry, rgb, a) => {
+    const f = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    f.addColorStop(0, `rgba(${rgb},${a})`);
+    f.addColorStop(0.55, `rgba(${rgb},${a * 0.45})`);
+    f.addColorStop(1, `rgba(${rgb},0)`);
+    g.save();
+    g.translate(x, y);
+    g.scale(rx, ry);
+    g.fillStyle = f;
+    g.beginPath();
+    g.arc(0, 0, 1, 0, TAU);
+    g.fill();
+    g.restore();
+  };
+  for (const lx of SP.lamps) {
+    pool(lx, 352, 18, 12, '255,240,210', 0.9);
+    pool(lx, 372, 52, 44, '255,214,160', 0.5);
+    pool(lx, SP.table[2] + 2, 86, 26, '255,222,172', 0.55);
+    pool(lx, F, 110, 30, '255,210,160', 0.22);
+  }
+  pool((SP.table[0] + SP.table[1]) / 2, 352, 70, 56, '255,200,140', 0.42);
+  for (const [sx, sy] of SP.sconces) pool(sx, sy + 20, 70, 110, '255,210,160', 0.42);
+  pool(SP.bossChair - 6, F - 40, 70, 60, '255,206,150', 0.16);
+  dinLight = c;
+  return c;
+}
+// The boom's dust off the ceiling: motes sifting down from the beam and the ceiling's cracks, slow, drifting, catching the lamps' light;
+// most from a few cracks in thin streams, the rest loose. [x, y0, delay ms, fall /s, sway, size, alpha].
+function dinDust() {
+  const cracks = [446, 474, 503, 531, 559, 598, 622];
+  return Array.from({ length: 240 }, (_, i) => {
+    const r = Math.random;
+    const x = i % 5 < 3 ? cracks[i % cracks.length] + (r() - 0.5) * 4 : 432 + r() * 210;
+    return [x, 300 + r() * 12, 2400 * r() ** 2, 26 + r() * 40, 0.5 + r() * 2, 0.45 + r() * 0.7, 0.4 + r() * 0.5];
+  });
+}
+function drawDust(g, motes, u) {
+  for (const [x0, y0, d, v, sw, s, a] of motes) {
+    const age = (u - d) / 1000;
+    if (age < 0) continue;
+    const y = y0 + v * age;
+    if (y > F) continue;
+    const x = x0 + Math.sin(age * 1.7 + x0) * sw * Math.min(1, age);
+    // Brighter in the lamps' cones.
+    let near = 0;
+    for (const lx of SP.lamps) if (y > 350) near = Math.max(near, Math.exp(-((x - lx) ** 2) / 1600));
+    g.fillStyle = `rgba(236,222,196,${(a * Math.min(1, age * 4) * (1 - (y - y0) / (F - y0)) * (0.5 + 0.9 * near)).toFixed(3)})`;
+    g.fillRect(x, y, s, s * 1.4);
+  }
+}
+// Dev: `?campaign=1&lastcall=dinner&at=ms` starts at ms, `&hold` freezes there (for stills).
+const DN_DEV = (() => {
+  try {
+    const p = new URLSearchParams(location.search);
+    return p.get('lastcall') === 'dinner' ? { at: Number(p.get('at')) || 0, hold: p.has('hold') } : { at: 0, hold: false };
+  } catch {
+    return { at: 0, hold: false };
+  }
+})();
 export function createDinner(name, onDone) {
   void name;
+  let motes = null;
   const S = base(onDone);
   const T = DN.T;
+  const ARRIVE = T.VIC + VIC_WALK;
+  const OUT = T.L3 + 1300;
   return {
     frame(g, view, q, keys, now) {
       if (S.done) return 'play';
       const dt = S.begin(g, view, q, keys, now);
       if (dt < 0) return 'play';
-      S.t += dt;
-      S.clock += dt;
+      if (DN_DEV.at && S.t === 0) S.t = S.clock = S.quiet = DN_DEV.at;
+      const fdt = DN_DEV.hold ? 0 : dt;
+      S.t += fdt;
+      S.clock += fdt;
       const t = S.t;
       const c = S.clock;
-      S.bits.step(dt);
+      S.bits.step(fdt);
       S.K.decay(dt);
-      const ARRIVE = T.VIC + VIC_WALK;
-      const OUT = T.L3 + 1100;
+      // The roof's boom landing down here: the room jolts (the lamps swing, the candles gutter), dust sifts off the ceiling through the
+      // lamps' light, a few flakes of plaster drop onto the baize, the glass rings.
       S.once('boom', T.BOOM, () => {
-        play('farboom');
-        S.bits.burst('drop', (SP.table[0] + SP.table[1]) / 2, F - 110, 16, { v: 20, g: 90, drag: 1, life: 2200, w: 140, h: 10, floor: F - 1, c: 'rgba(200,190,170,.55)' });
+        S.K.kick(0.55);
+        speakJolt(c);
+        play('rumble');
+        S.bits.burst('drop', (SP.table[0] + SP.table[1]) / 2, 306, 10, { dir: Math.PI / 2, spread: 0.6, v: 30, g: 120, drag: 1, life: 2600, w: 160, h: 6, floor: F - 1, c: 'rgba(206,196,176,.6)' });
       });
+      if (!motes && t >= T.BOOM) motes = dinDust();
       S.once('glass', T.BOOM + 120, () => play('cup'));
       S.once('plink', T.BOOM + 700, () => play('cup'));
+      // Vic heard before he's seen.
       for (let k = 0; k < 3; k++) S.once(`step${k}`, T.VIC + 200 + k * 520, () => play('woodstep'));
       S.once('pour', T.L2 + 800, () => play('pour'));
       for (let k = 0; k < 2; k++) S.once(`out${k}`, OUT + 150 + k * 420, () => play('woodstep'));
@@ -3777,32 +3873,64 @@ export function createDinner(name, onDone) {
         S.finish();
         return 'play';
       }
-      // Locked off, no hand (Adrian, Nov 30).
-      S.K.camera(g, DIN_CAM, c, 0);
-      // The room: the lamps swing a little after the boom.
-      const sw = t > T.BOOM ? Math.sin((t - T.BOOM) / 260) * 0.12 * Math.exp(-(t - T.BOOM) / 1800) : 0;
-      drawRoom(g, S.K, c, { whole: true, swing: sw, door: 0 });
-      drawWingChair(g, SP.euanChair, -1);
-      // His gun in both hands, the muzzle at the floor (Dec 14: it was level at his waist).
-      DIN_MEN.forEach((m, i) => manBody(g, m, { aim: 0.9, reach: aimReach(0.9, 0, 1, 3), t: c + i * 300, pose: { ...stand(Math.sin(c / 800 + i)), face: t > T.BOOM && t < T.BOOM + 900 ? 'surprised' : 'focus' } }));
-      // His plate pushed aside, the knife and fork laid on it.
-      oval(g, 'rgba(0,0,0,.25)', PLATE_X, TOP + 0.4, 8, 1.4);
-      ink(g, '#ece6da', () => g.ellipse(PLATE_X, TOP - 0.8, 7.5, 1.8, 0, 0, TAU), 0.5);
-      ink(g, '#6a3018', () => g.ellipse(PLATE_X - 1, TOP - 1.8, 3.4, 1.2, 0, 0, TAU), 0.4);
-      line(g, '#d8dce2', 0.8, [[PLATE_X + 1, TOP - 1.4], [PLATE_X + 8, TOP - 1]]);
-      line(g, '#c8ccd4', 0.7, [[PLATE_X - 7, TOP - 1.2], [PLATE_X - 2, TOP - 1.6]]);
       // The Boss's glass: swirled until the boom, held up to look at the fleck in it, poured out at Vic's feet, lowered empty.
       const swirl = 1 - ease(span(t, T.BOOM + 600, T.BOOM + 900));
-      const peek = ease(span(t, T.BOOM + 800, T.BOOM + 1300)) * (1 - ease(span(t, T.L2 + 300, T.L2 + 700)));
+      const peek = ease(span(t, T.BOOM + 900, T.BOOM + 1700)) * (1 - ease(span(t, T.L2 + 300, T.L2 + 700)));
       const out = ease(span(t, T.L2 + 300, T.L2 + 700)) * (1 - ease(span(t, T.L3 - 200, T.L3 + 300)));
       const tip = -2 * ease(span(t, T.L2 + 600, T.L2 + 1000)) * (1 - ease(span(t, T.L2 + 1800, T.L2 + 2200)));
       const fill = 0.5 * (1 - span(t, T.L2 + 800, T.L2 + 1700));
-      const rest = [10 + Math.cos(c / 260) * 0.6 * swirl, -22 + Math.sin(c / 260) * 0.4 * swirl];
-      const near = [mix(mix(rest[0], 13, peek), 17, out), mix(mix(rest[1], -31, peek), -21, out)];
-      const gx = SP.bossChair - near[0];
+      // On his feet: the glass at his chest, up to the lamp at eye height, out at arm's length to pour.
+      const rest = [9 + Math.cos(c / 260) * 0.6 * swirl, -27 + Math.sin(c / 260) * 0.4 * swirl];
+      const near = [mix(mix(rest[0], 12, peek), 16, out), mix(mix(rest[1], -38, peek), -27, out)];
+      const gx = BOSS_X - near[0];
       const gy = F + near[1];
+      // The camera (one spring, no cut): the glass close; a slow pull back, wide, the Boss over his table and the ceiling in frame; the
+      // boom, the dust; in on him and the glass; the two-shot held through the report; down with the wine and up to Vic; close on the
+      // Boss; up to the lamps.
+      let want;
+      let tau = 500;
+      // The glint on the rim, where the shard's was in the climb's last frame (roofblast.js GLINT_AT): the match.
+      const rim = [gx + 2.6, gy - 8.6];
+      const vs = S.K.B.s;
+      if (t < 900) want = { x: rim[0] - ((GLINT_AT[0] - 0.5) * view.w) / (9.5 * vs), y: rim[1] - ((GLINT_AT[1] - 0.5) * view.h) / (9.5 * vs), z: 9.5 };
+      else if (t < T.BOOM + 900) {
+        want = { x: 556, y: F - 74, z: 2.7 };
+        tau = 850;
+      } else if (t < T.VIC + 500) {
+        want = { x: BOSS_X - 24, y: F - 52, z: 4.2 };
+        tau = 700;
+      } else if (t < T.L2 + 500) {
+        want = { x: 548, y: F - 40, z: 3.4 };
+        tau = 650;
+      } else if (t < T.L2 + 1500) {
+        want = { x: gx - 14, y: F - 12, z: 5.6 };
+        tau = 300;
+      } else if (t < T.L3 - 400) {
+        want = { x: VIC_TO + 4, y: F - 40, z: 5 };
+        tau = 420;
+      } else if (t < T.L3 + 1400) {
+        want = { x: BOSS_X - 6, y: F - 40, z: 7 };
+        tau = 380;
+      } else {
+        want = { x: 515, y: 318, z: 3.2 };
+        tau = 1300;
+      }
+      const cam = S.cam({ roll: 0, ...want }, tau, dt);
+      S.K.camera(g, cam, c, 0);
+      const sw = t > T.BOOM ? Math.sin((t - T.BOOM) / 260) * 0.12 * Math.exp(-(t - T.BOOM) / 1800) : 0;
+      drawRoom(g, S.K, c, { whole: true, swing: sw, door: 0 });
+      // His cue laid on the baize by his end, the game his and paused: maple shaft, white ferrule, a dark butt with a brass ring.
+      line(g, 'rgba(0,0,0,.35)', 1.6, [[591, TOP + 0.4], [546, TOP - 3.2]]);
+      line(g, INK, 1.7, [[590, TOP - 0.6], [545, TOP - 4.2]]);
+      line(g, '#b8925e', 0.9, [[576, TOP - 1.7], [546, TOP - 4.1]]);
+      line(g, '#2a140a', 1.3, [[590, TOP - 0.6], [576, TOP - 1.7]]);
+      line(g, '#c9a24a', 1.3, [[576.6, TOP - 1.65], [575.4, TOP - 1.75]]);
+      line(g, '#ece6d4', 0.9, [[546.5, TOP - 4.05], [545, TOP - 4.2]]);
+      // His gun in both hands, the muzzle at the floor (Dec 14: it was level at his waist).
+      DIN_MEN.forEach((m, i) => manBody(g, m, { aim: 0.9, reach: aimReach(0.9, 0, 1, 3), t: c + i * 300, pose: { ...stand(Math.sin(c / 800 + i)), face: t > T.BOOM && t < T.BOOM + 900 ? 'surprised' : 'focus' } }));
       // The fleck of plaster, straight down into the bowl.
-      if (t > T.BOOM + 100 && t < T.BOOM + 700) oval(g, '#cfc6b4', gx, mix(F - 130, gy - 8, easeIn(span(t, T.BOOM + 100, T.BOOM + 700))), 0.7, 0.7);
+      const FLECK = T.BOOM + 650;
+      if (t > T.BOOM + 100 && t < FLECK) oval(g, '#cfc6b4', gx, mix(F - 130, gy - 8, easeIn(span(t, T.BOOM + 100, FLECK))), 0.7, 0.7);
       // The wine off the rim (rim: the bowl's top, 9 over the hand, turned by the tip) and its pool on the floor by the chair.
       if (fill > 0 && tip < -1.2) S.bits.burst('drop', gx + 9 * Math.sin(tip), gy - 9 * Math.cos(tip), 1, { dir: Math.PI / 2, spread: 0.4, v: 25, g: 420, life: 700, floor: F - 0.5, c: '#6e0c1a' });
       const pool = span(t, T.L2 + 900, T.L2 + 1900);
@@ -3824,19 +3952,44 @@ export function createDinner(name, onDone) {
         }
         g.restore();
       }
-      // The Boss: never looks at Vic; cold from the fleck on.
-      const P = { ...seatedPose(), face: t > T.BOOM + 900 ? 'cold' : 'calm' };
-      drawWingChair(g, SP.bossChair, 1, (h, f) => {
-        h.scale(f, 1);
-        bossBody(h, { t: c, pose: P, reach: [FAR_REST, near] });
-      });
+      // The Boss: watching the game, head down to the baize; a glance up at the ceiling at the boom; never looks at Vic; cold from the
+      // fleck on; on "Let him come." his chin comes up to the ceiling. His far hand at the small of his back.
+      const up = ease(span(t, T.L3 - 100, T.L3 + 500));
+      const glance = bump(span(t, T.BOOM + 150, T.BOOM + 1300));
+      const watch = 1 - ease(span(t, T.BOOM + 100, T.BOOM + 500));
+      const P = { ...stand(Math.sin(c / 900) * 0.5), face: t > T.BOOM + 900 ? 'cold' : 'calm' };
+      P.tilt = 0.14 * watch - 0.14 * glance - 0.16 * up;
+      bossStood(g, BOSS_X, F, -1, { t: c, pose: P, bare: false, reach: [[-4, -21], near] });
       g.save();
       g.translate(gx, gy);
       g.rotate(tip);
       glass(g, 0, 4, fill);
+      // The fleck's ring on the wine.
+      const ring = span(t, FLECK, FLECK + 700);
+      if (ring > 0 && ring < 1 && fill > 0) {
+        g.strokeStyle = `rgba(255,214,214,${(0.7 * (1 - ring)).toFixed(3)})`;
+        g.lineWidth = 0.25;
+        g.beginPath();
+        g.ellipse(0, -1.4 - 6.6 * fill, 0.4 + 2.2 * ring, 0.12 + 0.5 * ring, 0, 0, TAU);
+        g.stroke();
+      }
       g.restore();
       S.bits.draw(g);
-      const black = t < 500 ? 1 - ease(t / 500) : t > T.END - 500 ? ease(span(t, T.END - 500, T.END)) : 0;
+      // The light: the room and everyone in it multiplied down to the lamps' pools; what gives light drawn again over it.
+      g.globalCompositeOperation = 'multiply';
+      g.drawImage(dinLightMap(), DL[0], DL[1], DL[2], DL[3]);
+      g.globalCompositeOperation = 'source-over';
+      drawSpeakGlow(g, c, sw);
+      // The dust lit over the multiply (it catches the light), gone once it has settled.
+      if (motes && t < T.BOOM + 7000) drawDust(g, motes, t - T.BOOM);
+      // Out of the climb's white: the glint on the wine glass's rim, where the shard's was, shrinking (held a beat first: the room's
+      // first bake lands under the white).
+      if (t < 1300) {
+        S.K.world(g);
+        const at = [view.l + view.w / 2 + (rim[0] - cam.x) * cam.z * vs, view.t + view.h / 2 + (rim[1] - cam.y) * cam.z * vs];
+        drawGlint(g, view, at, 1 - ease(span(t, 100, 1200)), 1 - ease(span(t, 80, 400)), c);
+      }
+      const black = t > T.END - 600 ? ease(span(t, T.END - 600, T.END)) : 0;
       S.K.post(g, view, { black, bars: 1, vig: 1, grain: 0.06 });
       S.subs(g, view, DN.subs);
       return 'play';

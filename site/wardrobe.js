@@ -9,10 +9,18 @@
 //   The Plague Doctor: cap 5 Physician's Hat, mask 5 Bone Beak, top 6 Waxed Gown, bot 5 Tarred Boots, back 6 Censer Bag
 //   The Berserker:     cap 6 Horned Helm, mask 6 Mail Veil, top 7 Wolf Pelt, bot 6 Bound Wraps, back 7 Bearded Axe
 //   The Raider:        cap 7 Sun Wrap, mask 7 Grin Veil, top 8 Sand Robe, bot 7 Dune Wraps, back 8 Sun Lance
+// and two more (Dec 15, for wg003: "a robotic vibe techy one and a monster looking one"):
+//   The Machine:   cap 8 Dead Signal Helm, mask 8 Vent Jaw, top 9 Reactor Cuirass, bot 8 Servo Greaves, back 9 Grasp Rig
+//   The Leviathan: cap 9 Angler Hood, mask 9 Needle Maw, top 10 Barnacle Hide, bot 9 Reef Talons, back 10 Abyss Spine
+// and one in Shade's cloth (Dec 15, for wg003: "something that will look similar to shade"):
+//   The Wraith:    cap 10 Hollow Hood, mask 10 Pale Veil, top 11 Night Lames, bot 10 Hush Wraps, back 11 Ragged Pall
+// and two of Parker's own for beating Rods and Mossback (Dec 16, for wg003: "it should be different!!", not copies of the bosses):
+//   The Breacher: cap 11 Boarding Helm, mask 11 Breach Mask, top 12 Boarding Smock, bot 11 Hobnail Puttees, back 12 Grapnel
+//   The Warden:   cap 12 Warden's Sallet, mask 12 Warden's Bevor, top 13 Fluted Plate, bot 12 Warden's Greaves, back 13 Stone Flail
 // Long parts (coat hems, the duster, tassels, strips) hang on springs in a fight and a film that says where he is (sniper.js TAIL_AT);
 // portraits draw them at rest. Nothing here touches the module's imports at load: sniper.js imports this file and this file imports
 // sniper.js, so they're only read when something is drawn.
-import { O, INK, GOLD, TAU, PI, lerp, clamp, angOf, inked, poly, headPath, rot, add, limb } from './sniper.js';
+import { O, INK, GOLD, TAU, PI, lerp, clamp, angOf, inked, poly, headPath, rot, add, limb, SCARF, SCARF_DARK } from './sniper.js';
 
 // ---------- What he wears ----------
 const W = { cap: 0, mask: 0, top: 0, bot: 0, back: 0 };
@@ -20,30 +28,87 @@ export const setWardrobe = (w) => {
   for (const k of Object.keys(W)) W[k] = w?.[k] ?? 0;
 };
 // The pieces drawn here, by slot (anything else is sniper.js's own: cap 0, mask 0, top 0-1, bot 0, back 0-1).
-const MINE = { cap: [1, 2, 3, 4, 5, 6, 7], mask: [1, 2, 3, 4, 5, 6, 7], top: [2, 3, 4, 5, 6, 7, 8], bot: [1, 2, 3, 4, 5, 6, 7], back: [2, 3, 4, 5, 6, 7, 8] };
+const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] };
 const SET_OF = {
-  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider' },
-  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider' },
-  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider' },
-  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider' },
-  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider' },
+  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow' },
+  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow' },
+  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow' },
+  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow' },
+  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow' },
 };
 const on = (slot) => SET_OF[slot][W[slot]] ?? null;
-export const wardrobeKey = () => `${W.cap}${W.mask}${W.top}${W.bot}${W.back}`;
+// Dotted: with two-digit pieces, cap 1 and top 10 would read the same as cap 10 and top 1.
+export const wardrobeKey = () => `${W.cap}.${W.mask}.${W.top}.${W.bot}.${W.back}`;
+// The Boss in the Don's pieces (Dec 16, Adrian: "use our mafia clothes as reference ... wear him a cape too"): boss.js runs f with W set to
+// his pieces, then puts yours back. cape: { len, flare } longer and thrown wider than yours. He never wears your red scarf (keepsScarf).
+let CAPE = { len: 0, flare: 0 };
+let DRESSED = false;
+export function dressed(w, cape, f) {
+  const keep = { ...W };
+  const was = [CAPE, DRESSED];
+  Object.assign(W, w);
+  CAPE = cape;
+  DRESSED = true;
+  try {
+    return f();
+  } finally {
+    Object.assign(W, keep);
+    [CAPE, DRESSED] = was;
+  }
+}
+export const keepsScarf = () => !DRESSED;
+// Emman and Harry (Dec 16, Adrian: "revamp both charaters similar to what we did on boss, just a small revamp"): the Widow's Cape in their
+// own colours (cape.col: near, lining, liningD), hanging at rest behind their own bodies; and a hat's shade over the eyes under their own hats.
+export const capeAtRest = (g, P, r, cape) => dressed({ back: 2 }, cape, () => overcoatLive(g, P, r));
+export const brimShade = (g, rx, ry) => dressed({ cap: 1 }, CAPE, () => hatShade(g, rx, ry));
+// A poster throws every cape drawn while it's set out behind on the wind (0-1).
+let WIND = 0;
+export const capeWind = (k = 0) => (WIND = k);
 // All five of one set: its small extra (the Don's gold signet, the Stalker's croc-tooth necklace).
 const fullSet = () => {
   const s = on('cap');
   return !!s && ['mask', 'top', 'bot', 'back'].every((k) => on(k) === s) ? s : null;
 };
 // The head's picture box (sniper.js HEAD): a beak or horns reach past it, so those pieces widen it.
+// The Machine's and the Leviathan's pieces widen whatever box the rest chose, so they mix with any cap. Measured over a run (drawn edge,
+// then 3 for the ink): the Vent Jaw and Needle Maw hang to 21 and 25 below, the Angler Hood's rod reaches 27 in front.
+const grow = (b, e) => {
+  const x = Math.min(b[0], e[0]);
+  const y = Math.min(b[1], e[1]);
+  return [x, y, Math.max(b[0] + b[2], e[0] + e[2]) - x, Math.max(b[1] + b[3], e[1] + e[3]) - y];
+};
 export const headBox = (B) => {
+  let b = baseBox(B);
+  if (on('cap') === 'machine') b = grow(b, [-21, -25, 42, 42]);
+  if (on('mask') === 'machine') b = grow(b, [-18, -17, 38, 41]);
+  if (on('cap') === 'leviathan') b = grow(b, [-23, -27, 53, 43]);
+  if (on('mask') === 'leviathan') b = grow(b, [-18, -17, 41, 45]);
+  // The Breach Mask's cans hang to 19.3 below, the Warden's Bevor to 18.3 (Dec 16, measured over every cap and face).
+  if (on('mask') === 'breach') b = grow(b, [-18, -17, 40, 39]);
+  // The Sallet's tail reaches 26.3 behind whatever box a mask chose.
+  if (on('cap') === 'warden') b = grow(b, [-30, -20, 30, 20]);
+  if (on('mask') === 'warden') b = grow(b, [-18, -17, 40, 38]);
+  // The Mourner's Snuffer Cowl points back to 23.5 behind, and with the whole set on its smoke rises to 28.5 behind and 30.5 up; the
+  // Barrow King's Tusk Jaw hangs to 18.8 below (Dec 16, measured over every cap and face).
+  // Either hat worn with the Ronin's or the Stalker's mask: those hang to 18.8 below too (their own hats' boxes allow for it).
+  if (on('cap') === 'mourner') b = grow(b, fullSet() === 'mourner' ? [-32, -34, 32, 56] : [-27, -26, 27, 48]);
+  if (on('cap') === 'barrow') b = grow(b, [-24, -26, 48, 48]);
+  if (on('mask') === 'barrow') b = grow(b, [-18, -17, 40, 39]);
+  return b;
+};
+const baseBox = (B) => {
   const c = on('cap');
   const m = on('mask');
   if (c === 'berserker') return [-32, -32, 62, 52];
   if (m === 'plague' || c === 'plague') return [-26, -30, 62, 50];
+  // The Grin Veil's point reaches 17 below the head's middle, a unit off the plain box's foot (18): room so it's never cut flat.
+  if (m === 'raider' || c === 'raider') return [-26, -28, 52, 50];
   // The kasa's brim runs past the plain head box on both sides (about -27 to 28), the croc jaw's snout past its front (25) and both
   // cords below its foot (19); a box that small cut them flat while he ran. The Don's and Outlaw's brims sit close to it too.
   if (c === 'ronin' || c === 'stalker' || c === 'don' || c === 'outlaw') return [-30, -28, 62, 50];
+  // The Boarding Helm's skirt and rag strips reach 22 behind the head; the Warden's Sallet's tail 28 behind.
+  if (c === 'breach') return [-30, -30, 62, 52];
+  if (c === 'warden') return [-34, -30, 66, 52];
   return B;
 };
 export const ownsTop = () => !!on('top');
@@ -119,7 +184,8 @@ function swing(key, k, heavy = 160, kk = 70, dd = 8) {
   let T = SW.get(id);
   const breeze = 34;
   if (!T || t < T.t || t - T.t > 500) {
-    T = { t, ax, ay, vx: 0, vy: 0, a: Math.atan2(heavy, -A.f * breeze), av: 0, ph: (A.id * 1.7) % TAU };
+    // A film's id is a name ('film'): its wave starts at 0, not NaN, so a chain hung off it stays where it hangs.
+    T = { t, ax, ay, vx: 0, vy: 0, a: Math.atan2(heavy, -A.f * breeze), av: 0, ph: ((Number(A.id) || 0) * 1.7) % TAU };
     SW.set(id, T);
     if (SW.size > 400) SW.delete(SW.keys().next().value);
   } else if (t > T.t) {
@@ -177,6 +243,18 @@ function ribbonPts(L, w0, w1) {
 // A hanging cloth: its top runs along `tops`, each column falls `lens[j]` along angle a(j) in n rows, bent by the wave. Returns columns.
 function clothCols(tops, lens, a, n, ph, amp) {
   return tops.map((t, j) => chainPts(t, a(j), n, lens[j] / n, ph + j * 0.55, amp));
+}
+// A hem that stops at his boots: a column that would fall past lim (y in the frame it's drawn in, the ground at 0, down positive) is drawn
+// up about its root, shorter, so a long coat hangs to the ankle and never lies along the floor or through it. Swung back, nothing changes.
+function toAnkle(cols, lim) {
+  return cols.map((c) => {
+    const [x0, y0] = c[0];
+    let lo = y0;
+    for (const p of c) lo = Math.max(lo, p[1]);
+    if (lo <= lim) return c;
+    const k = Math.max(0.25, (lim - y0) / (lo - y0));
+    return c.map(([x, y]) => [x0 + (x - x0) * k, y0 + (y - y0) * k]);
+  });
 }
 function clothPath(g, cols) {
   g.moveTo(cols[0][0][0], cols[0][0][1]);
@@ -251,6 +329,11 @@ function drawCloth(g, cols, fill, opts = {}) {
 // The head, after the face: the mask over the nose and mouth, and the hat's shade over the eyes. True when a mask of ours is on.
 export function wearMask(g, rx, ry, s) {
   const m = on('mask');
+  // Under the Hollow Hood the mask goes on over the hood's dark, so the hood draws it (hollowHood).
+  if (m && on('cap') !== 'wraith') maskOf(g, m, rx, ry, s);
+  return !!m;
+}
+function maskOf(g, m, rx, ry, s) {
   if (m === 'don') blackSilk(g, rx, ry, s);
   else if (m === 'ronin') oniMenpo(g, rx, ry, s);
   else if (m === 'outlaw') dustRag(g, rx, ry, s);
@@ -258,14 +341,21 @@ export function wearMask(g, rx, ry, s) {
   else if (m === 'plague') boneBeak(g, rx, ry, s);
   else if (m === 'berserker') mailVeil(g, rx, ry, s);
   else if (m === 'raider') grinVeil(g, rx, ry, s);
-  return !!m;
+  else if (m === 'machine') ventJaw(g, rx, ry, s);
+  else if (m === 'leviathan') needleMaw(g, rx, ry, s);
+  else if (m === 'wraith') paleVeil(g, rx, ry, s);
+  else if (m === 'breach') breachMask(g, rx, ry, s);
+  else if (m === 'warden') wardenBevor(g, rx, ry, s);
+  else if (m === 'mourner') moSewnHush(g, rx, ry, s);
+  else if (m === 'barrow') tuskJaw(g, rx, ry, s);
 }
 // The hat's shadow over the brow and eyes (drawn under the eyepiece ring, so only the gold catches light).
 export function hatShade(g, rx, ry) {
   const c = on('cap');
-  if (!c) return;
-  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62 }[c];
-  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4 }[c];
+  // The Hollow Hood's dark is its own (hollowHood).
+  if (!c || c === 'wraith') return;
+  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, breach: 0.62, warden: 0.6, mourner: 0.9, barrow: 0.7 }[c];
+  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, breach: 0.4, warden: 0.36, mourner: 0.66, barrow: 0.5 }[c];
   g.save();
   g.beginPath();
   headPath(g, rx, ry);
@@ -293,19 +383,38 @@ export function wearCap(g, rx, ry, s) {
   else if (c === 'plague') physicianHat(g, rx, ry, s);
   else if (c === 'berserker') hornedHelm(g, rx, ry, s);
   else if (c === 'raider') sunWrap(g, rx, ry, s);
+  else if (c === 'machine') signalHelm(g, rx, ry, s);
+  else if (c === 'leviathan') anglerHood(g, rx, ry, s);
+  else if (c === 'wraith') hollowHood(g, rx, ry, s);
+  else if (c === 'breach') boardingHelm(g, rx, ry, s);
+  else if (c === 'warden') wardenSallet(g, rx, ry, s);
+  else if (c === 'mourner') moSnufferCowl(g, rx, ry, s);
+  else if (c === 'barrow') hengeCrown(g, rx, ry, s);
   return !!c;
 }
 // The bandanna's tail behind the head, as each mask ties it: fill, edge, width at the knot, links, what's drawn at its end, and its length
 // (len, a share of his own; the Grin Veil's knot is short).
 export function tailStyle() {
   const m = on('mask');
+  // The Hollow Hood is closed behind: his own band's tail and any mask's ends are tucked in.
+  if (on('cap') === 'wraith') return { none: true };
   if (m === 'don') return { fill: '#141418', edge: 'rgba(150,150,170,.35)', w: 2.4, n: 6, end: 'fringe' };
   if (m === 'ronin') return { fill: '#8e1b1f', edge: '#c33a32', w: 1.3, n: 6, end: 'tassel' };
   if (m === 'outlaw') return { fill: '#5e1a17', edge: 'rgba(232,220,196,.55)', w: 2.8, n: 4, end: 'point' };
   if (m === 'stalker') return { fill: '#1f2418', edge: 'rgba(120,130,80,.5)', w: 2.2, n: 5, end: 'rag' };
-  if (m === 'plague') return { fill: '#3a2a1e', edge: 'rgba(207,164,72,.55)', w: 1.2, n: 3, end: 'point' };
+  // The Physician's Hat has no knot: the hood is closed behind (Dec 15, wg003: the strip behind his head read as hair).
+  if (m === 'plague') return { none: true };
   if (m === 'berserker') return { fill: '#3c2a1e', edge: 'rgba(183,187,194,.5)', w: 1.1, n: 4, end: 'point' };
   if (m === 'raider') return { fill: '#1d2430', edge: 'rgba(120,140,170,.45)', w: 1.6, n: 3, end: 'rag', len: 0.5 };
+  if (m === 'machine') return { fill: '#2a2c31', edge: 'rgba(170,182,204,.4)', w: 1.2, n: 4, end: 'point', len: 0.7 };
+  if (m === 'leviathan') return { fill: '#1d2b30', edge: 'rgba(159,245,216,.45)', w: 2.2, n: 4, end: 'rag', len: 0.8 };
+  // Without the hood, a short muted tail, never the pale of the veil itself, which read as a blade at fight size.
+  if (m === 'wraith') return { fill: '#7d8797', edge: 'rgba(30,36,46,.7)', w: 3, n: 4, end: 'rag', len: 0.75 };
+  // The Breach Mask's rubber straps close behind: only a short strap end hangs off the buckle.
+  if (m === 'breach') return { fill: '#1e2125', edge: 'rgba(160,170,182,.45)', w: 1.2, n: 3, end: 'point', len: 0.45 };
+  // The bevor's leather strap, buckled behind the neck.
+  if (m === 'warden') return { fill: '#2a2018', edge: 'rgba(216,169,94,.45)', w: 1.2, n: 3, end: 'point', len: 0.45 };
+  if (m === 'mourner' || m === 'barrow') return { none: true };
   return null;
 }
 // The torso, in the hip frame (sniper.js drawTorso). Under: before the torso's fill (behind it). Fill: its cloth. In: inside its clip.
@@ -319,8 +428,15 @@ export function torsoUnder(g, P, t, live) {
   else if (c === 'plague') gownUnder(g, P);
   else if (c === 'berserker') peltUnder(g, P);
   else if (c === 'raider') robeUnder(g, P);
+  else if (c === 'machine') cuirassUnder(g, P);
+  else if (c === 'leviathan') hideUnder(g, P);
+  else if (c === 'wraith') lamesUnder(g, P);
+  else if (c === 'breach') smockUnder(g, P);
+  else if (c === 'warden') faulds(g, P);
+  else if (c === 'mourner') moLamesUnder(g, P);
+  else if (c === 'barrow') cairnUnder(g, P);
 }
-export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near })[on('top')] ?? null;
+export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate, breach: BRC.smock, warden: WDN.coat, mourner: MOURN.cloth, barrow: BARROW.hide })[on('top')] ?? null;
 export function torsoIn(g, P, t) {
   const c = on('top');
   if (c === 'don') doubleIn(g, P);
@@ -330,6 +446,13 @@ export function torsoIn(g, P, t) {
   else if (c === 'plague') gownIn(g, P);
   else if (c === 'berserker') peltIn(g, P);
   else if (c === 'raider') robeIn(g, P);
+  else if (c === 'machine') cuirassIn(g, P);
+  else if (c === 'leviathan') hideIn(g, P);
+  else if (c === 'wraith') lamesIn(g, P);
+  else if (c === 'breach') smockIn(g, P);
+  else if (c === 'warden') coatIn(g, P);
+  else if (c === 'mourner') moLamesIn(g, P);
+  else if (c === 'barrow') cairnIn(g, P);
 }
 export function torsoFront(g, P, t, holster) {
   const c = on('top');
@@ -340,6 +463,13 @@ export function torsoFront(g, P, t, holster) {
   else if (c === 'plague') gownFront(g, P);
   else if (c === 'berserker') peltFront(g, P);
   else if (c === 'raider') robeFront(g, P);
+  else if (c === 'machine') cuirassFront(g, P);
+  else if (c === 'leviathan') hideFront(g, P);
+  else if (c === 'wraith') lamesFront(g, P);
+  else if (c === 'breach') rigFront(g, P);
+  else if (c === 'warden') flutedFront(g, P);
+  else if (c === 'mourner') moLamesFront(g, P);
+  else if (c === 'barrow') cairnFront(g, P);
 }
 // After the scarf: what sits over it (the Don's coat collar, the duster's cape, the mantle's strips).
 export function torsoTop(g, P, t) {
@@ -348,6 +478,9 @@ export function torsoTop(g, P, t) {
   else if (c === 'stalker') mantleTop(g, P, t);
   else if (c === 'plague') gownCape(g, P);
   else if (c === 'berserker') peltTop(g, P);
+  else if (c === 'wraith') lamesClasp(g, P);
+  else if (c === 'mourner') moLamesTop(g, P);
+  else if (c === 'barrow') cairnTop(g, P, t);
   if (on('back') === 'don') overcoatCollar(g, P);
 }
 // A sleeve over the whole arm, its cuff, and what's on it. True when ours.
@@ -360,6 +493,13 @@ export function sleeve(g, S, Ar, near) {
   else if (c === 'plague') gownSleeve(g, S, Ar, near);
   else if (c === 'berserker') peltSleeve(g, S, Ar, near);
   else if (c === 'raider') robeSleeve(g, S, Ar, near);
+  else if (c === 'machine') cuirassSleeve(g, S, Ar, near);
+  else if (c === 'leviathan') hideSleeve(g, S, Ar, near);
+  else if (c === 'wraith') lamesSleeve(g, S, Ar, near);
+  else if (c === 'breach') smockSleeve(g, S, Ar, near);
+  else if (c === 'warden') plateSleeve(g, S, Ar, near);
+  else if (c === 'mourner') moLamesSleeve(g, S, Ar, near);
+  else if (c === 'barrow') cairnSleeve(g, S, Ar, near);
   return !!c;
 }
 // After the hand: rings, gloves.
@@ -368,6 +508,12 @@ export function handOver(g, Ar, near) {
   if (on('top') === 'outlaw') gauntlet(g, Ar, near);
   if (on('top') === 'ronin' && near) kote(g, Ar);
   if (on('top') === 'plague') physGlove(g, Ar, near);
+  if (on('top') === 'machine') machineHand(g, Ar, near);
+  if (on('top') === 'leviathan') webClaw(g, Ar, near);
+  if (on('top') === 'wraith') wraithCuff(g, Ar, near);
+  if (on('top') === 'breach') breachGlove(g, Ar, near);
+  if (on('top') === 'warden') wardenGauntlet(g, Ar, near);
+  if (on('top') === 'mourner') moWraithGlove(g, Ar, near);
 }
 // A leg: trousers and boot. True when ours.
 export function leg(g, hip, L, ang, near, P, t) {
@@ -379,6 +525,13 @@ export function leg(g, hip, L, ang, near, P, t) {
   else if (c === 'plague') tarLeg(g, hip, L, ang, near);
   else if (c === 'berserker') boundLeg(g, hip, L, ang, near);
   else if (c === 'raider') duneLeg(g, hip, L, ang, near);
+  else if (c === 'machine') greaveLeg(g, hip, L, ang, near);
+  else if (c === 'leviathan') reefLeg(g, hip, L, ang, near);
+  else if (c === 'wraith') hushLeg(g, hip, L, ang, near);
+  else if (c === 'breach') puttLeg(g, hip, L, ang, near);
+  else if (c === 'warden') plateLeg(g, hip, L, ang, near);
+  else if (c === 'mourner') moHushLeg(g, hip, L, ang, near);
+  else if (c === 'barrow') greaveLegB(g, hip, L, ang, near);
   return !!c;
 }
 // What's over both legs at the hips (the hakama's front pleats).
@@ -395,6 +548,13 @@ export function back(g, P, r, t, live) {
   else if (c === 'plague') censerBag(g, P, r);
   else if (c === 'berserker') axeBack(g, P, r);
   else if (c === 'raider') lanceBack(g, P, r);
+  else if (c === 'machine') rigBack(g, P, r);
+  else if (c === 'leviathan') spineBack(g, P, r);
+  else if (c === 'wraith') pallBack(g, P, r);
+  else if (c === 'breach') grapnelBack(g, P, r);
+  else if (c === 'warden') flailBack(g, P, r);
+  else if (c === 'mourner') moShroudBack(g, P, r);
+  else if (c === 'barrow') standingStone(g, P, r);
   return !!c;
 }
 // Behind everything, at rest, when nothing swings them (portraits, films without o.tail): the long parts.
@@ -411,6 +571,14 @@ export function behind(g, P, r, t, live) {
   if (on('top') === 'berserker') peltLive(g, P, r, null);
   if (on('top') === 'raider') cloakLive(g, P, r, null);
   if (on('back') === 'raider') lanceLive(g, P, r, null);
+  if (on('back') === 'machine') armLive(g, P, r, null);
+  if (on('top') === 'leviathan') finLive(g, P, r, null);
+  if (on('back') === 'leviathan') tentacleLive(g, P, r, null);
+  if (on('back') === 'wraith') pallLive(g, P, r, null);
+  if (on('back') === 'breach' || on('top') === 'breach') breachLive(g, P, r);
+  if (on('back') === 'warden') flailHead(g, P, r);
+  if (on('back') === 'mourner') moShroudLive(g, P, r, null);
+  if (on('back') === 'barrow') stoneLive(g, P, r, null);
 }
 // Live, behind the stamped body: called from sniper.js `under` with TAIL_AT set. head: [x, y, tilt] where the head goes.
 export function under(g, P, r, at, head) {
@@ -428,6 +596,14 @@ export function under(g, P, r, at, head) {
     if (on('top') === 'berserker') peltLive(g, P, r, at);
     if (on('top') === 'raider') cloakLive(g, P, r, at);
     if (on('back') === 'raider') lanceLive(g, P, r, at);
+    if (on('back') === 'machine') armLive(g, P, r, at);
+    if (on('top') === 'leviathan') finLive(g, P, r, at);
+    if (on('back') === 'leviathan') tentacleLive(g, P, r, at);
+    if (on('back') === 'wraith') pallLive(g, P, r, at);
+    if (on('back') === 'breach' || on('top') === 'breach') breachLive(g, P, r);
+    if (on('back') === 'warden') flailHead(g, P, r);
+    if (on('back') === 'mourner') moShroudLive(g, P, r, at);
+    if (on('back') === 'barrow') stoneLive(g, P, r, at);
   } finally {
     A = null;
   }
@@ -805,17 +981,19 @@ function overcoatLive(g, P, r) {
   const T = O.torso;
   const top = [hipPt(P, r, -O.top - 3.6, -T - 2), hipPt(P, r, -O.top - 1.2, -T - 2.8), hipPt(P, r, O.top * 0.6, -T - 2.2)];
   hungMany(g, 'cape', top, 240, (h, ks, a, st, u) => {
-    const lens = [T + 6, T + 5.4, T + 3].map((v) => v * u);
-    const amp = 0.06 + 0.2 * st.sp;
+    const lens = [T + 6, T + 5.4, T + 3].map((v) => (v + CAPE.len) * u);
+    const sp = Math.min(1, st.sp + CAPE.flare + WIND);
+    const K = CAPE.col ?? COAT;
+    const amp = 0.06 + 0.2 * sp;
     // The back edge flares out more than the front, and more the faster he goes.
-    const cols = clothCols(ks, lens, (j) => a + (1 - j) * (0.2 + 0.3 * st.sp), 5, st.ph, amp);
-    drawCloth(h, cols, COAT.near, { u, lining: COAT.lining, liningW: 3.2 * u, rim: 'rgba(196,200,222,.5)' });
+    const cols = clothCols(ks, lens, (j) => a + (1 - j) * (0.2 + 0.3 * sp), CAPE.len ? 8 : 5, st.ph, amp);
+    drawCloth(h, cols, K.near, { u, lining: K.lining, liningW: 3.2 * u, rim: 'rgba(196,200,222,.5)' });
     // Where it lifts, the lining shows: a red wedge along the back edge, growing with speed.
-    if (st.sp > 0.08) {
+    if (sp > 0.08) {
       const c = cols[0];
       const d = cols[1];
-      const k = clamp(st.sp * 1.4, 0, 1);
-      inked(h, COAT.liningD, () => {
+      const k = clamp(sp * 1.4, 0, 1);
+      inked(h, K.liningD, () => {
         h.moveTo(c[1][0], c[1][1]);
         for (let i = 2; i < c.length; i++) h.lineTo(c[i][0], c[i][1]);
         for (let i = d.length - 1; i >= 2; i--) h.lineTo(lerp(c[i][0], d[i][0], 0.35 * k), lerp(c[i][1], d[i][1], 0.35 * k));
@@ -1225,7 +1403,7 @@ function nodachiLive(g, P, r) {
 // ==================================================================================================================================
 const HAT = { felt: '#2b231a', brim: '#231c15', band: '#4c3626', silver: '#d4d7dd', hole: '#d9c9a0', rattle: '#d2c29a', rattleD: '#a8966c' };
 const RAG = { cloth: '#5e1a17', dot: 'rgba(232,220,196,.7)', fold: 'rgba(0,0,0,.55)' };
-const DUSTER = { coat: '#5c4a37', far: '#443629', dust: 'rgba(210,184,140,.2)', shirt: '#4a3a2c', vest: '#201b1d', button: '#c4c7ce', belt: '#5c3e25', brass: '#d4a444', bone: '#e6dcc2' };
+const DUSTER = { coat: '#5c4a37', far: '#443629', dust: 'rgba(210,184,140,.2)', shirt: '#4a3a2c', vest: '#201b1d', button: '#c4c7ce', belt: '#5c3e25', brass: '#d4a444', bone: '#e6dcc2', lining: 'rgba(196,170,128,.35)', rim: 'rgba(228,204,156,.42)' };
 const CHAPS = { leg: '#26242b', far: '#1b191e', leather: '#6e4629', leatherD: '#4e311b', silver: '#d4d7dd', boot: '#30231a', bootL: '#5c4432' };
 const ROLL = { a: '#702824', b: '#30231f', strap: '#4c3521', rope: '#a08055', can: '#6e6960', canD: '#4a4640' };
 
@@ -1471,7 +1649,7 @@ function gauntlet(g, Ar, near) {
   });
 }
 // The split tails of the duster from the hips to the shins, swinging, their hems dusty.
-function dusterLive(g, P, r) {
+function dusterLive(g, P, r, _at, C = DUSTER) {
   const B = O.bot;
   const top = [hipPt(P, r, -B - 2.2, 2), hipPt(P, r, -B * 0.4, 2.6), hipPt(P, r, B * 0.4, 2.6), hipPt(P, r, B + 1.2, 2.4)];
   hungMany(g, 'duster', top, 230, (h, ks, a, st, u) => {
@@ -1482,9 +1660,18 @@ function dusterLive(g, P, r) {
     const back = clothCols(ks.slice(0, 2), lens.slice(0, 2), (j) => a + (1 - j * 0.5) * flare, 5, st.ph, amp);
     const front = clothCols(ks.slice(2), lens.slice(2), (j) => a + (0.3 - j * 0.2) * flare, 5, st.ph + 0.8, amp * 0.8);
     for (const cols of [front, back]) {
-      drawCloth(h, cols, cols === back ? DUSTER.coat : DUSTER.far, { u, lining: 'rgba(196,170,128,.35)', liningW: 2 * u, rim: cols === back ? 'rgba(228,204,156,.42)' : null });
+      drawCloth(h, cols, cols === back ? C.coat : C.far, { u, lining: C.lining, liningW: 2 * u, rim: cols === back ? C.rim : null });
     }
   }, 58, 6.5);
+}
+// Ken's long hide coat (ken.js, Dec 15): the duster's split tails in his colours. at: sniper.js tailAt() in a fight, null at rest.
+export function coatTails(g, P, r, at, C) {
+  A = at;
+  try {
+    dusterLive(g, P, r, at, C);
+  } finally {
+    A = null;
+  }
 }
 // Rattler Chaps: black trousers under dark leather chaps with a row of silver conchos down the outside, pointed boots with star spurs.
 function chapLeg(g, hip, L, ang, near, P, t) {
@@ -1962,36 +2149,32 @@ const CENSER = { bag: '#3b2a1f', bagD: '#2a1e16', clasp: '#cfa448', brass: '#c79
 // The Physician's Hat: a waxed hood round the whole head and neck, the face cut out, and over it a tall black hat with a wide flat brim,
 // a leather band and a brass buckle. Tall where the others are low: the silhouette is the hat and the beak.
 function physicianHat(g, rx, ry, s) {
+  // The hood: fitted close round the back of the head and down to the collar, one smooth shape, nothing loose behind (Dec 15, wg003: the
+  // old one's bulge and the strip behind it read as hair).
   const hood = () => {
-    g.moveTo(rx * 1.02, -ry * 0.16);
-    g.quadraticCurveTo(rx * 0.2, -ry * 0.02, -rx * 0.36, ry * 0.0);
-    g.quadraticCurveTo(-rx * 0.66, ry * 0.42, -rx * 0.52, ry * 0.98);
-    g.quadraticCurveTo(-rx * 0.42, ry * 1.22, -rx * 0.12, ry * 1.32);
-    g.lineTo(-rx * 0.56, ry * 1.46);
-    g.quadraticCurveTo(-rx * 1.34, ry * 1.24, -rx * 1.26, ry * 0.3);
-    g.quadraticCurveTo(-rx * 1.2, -ry * 0.92, -rx * 0.1, -ry * 1.12);
-    g.quadraticCurveTo(rx * 0.92, -ry * 1.02, rx * 1.02, -ry * 0.16);
+    g.moveTo(rx * 1.0, -ry * 0.12);
+    g.quadraticCurveTo(rx * 0.2, -ry * 0.02, -rx * 0.34, ry * 0.04);
+    g.quadraticCurveTo(-rx * 0.6, ry * 0.4, -rx * 0.46, ry * 0.92);
+    g.quadraticCurveTo(-rx * 0.3, ry * 1.12, rx * 0.06, ry * 1.18);
+    g.lineTo(-rx * 0.2, ry * 1.34);
+    g.quadraticCurveTo(-rx * 0.96, ry * 1.3, -rx * 1.08, ry * 0.56);
+    g.quadraticCurveTo(-rx * 1.14, -ry * 0.84, -rx * 0.1, -ry * 1.06);
+    g.quadraticCurveTo(rx * 0.9, -ry * 0.98, rx * 1.0, -ry * 0.12);
     g.closePath();
   };
   inked(g, WAX.hood, hood, 1.6);
   clipTo(g, hood, () => {
-    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(-rx * 1.1, ry * 0.5, rx * 0.4, ry * 1.0, 0.1, 0, TAU));
-    // Folds where it gathers under the jaw and the waxed shine on the crown of the head.
-    strokeP(g, WAX.fold, 0.9 * s, () => {
-      g.moveTo(-rx * 0.9, ry * 0.4);
-      g.quadraticCurveTo(-rx * 0.84, ry * 1.0, -rx * 0.5, ry * 1.3);
-      g.moveTo(-rx * 1.1, ry * 0.7);
-      g.quadraticCurveTo(-rx * 1.0, ry * 1.1, -rx * 0.8, ry * 1.38);
-    });
+    // The back of the hood turned from the light, and one waxed shine round its curve.
+    fillP(g, 'rgba(0,0,0,.34)', () => g.ellipse(-rx * 0.98, ry * 0.4, rx * 0.3, ry * 0.9, 0.1, 0, TAU));
     strokeP(g, WAX.sheen, 0.8 * s, () => {
-      g.moveTo(-rx * 1.12, ry * 0.2);
-      g.quadraticCurveTo(-rx * 1.1, ry * 0.9, -rx * 0.74, ry * 1.32);
+      g.moveTo(-rx * 0.86, ry * 0.0);
+      g.quadraticCurveTo(-rx * 0.9, ry * 0.7, -rx * 0.56, ry * 1.12);
     });
   });
   // The edge round the face, stitched.
   strokeP(g, 'rgba(220,200,170,.3)', 0.45 * s, () => {
-    g.moveTo(-rx * 0.42, ry * 0.08);
-    g.quadraticCurveTo(-rx * 0.6, ry * 0.42, -rx * 0.48, ry * 0.94);
+    g.moveTo(-rx * 0.4, ry * 0.1);
+    g.quadraticCurveTo(-rx * 0.56, ry * 0.42, -rx * 0.44, ry * 0.9);
   });
   g.save();
   g.translate(rx * 0.05, -ry * 0.04);
@@ -2058,67 +2241,69 @@ function physicianHat(g, rx, ry, s) {
 }
 // The Bone Beak: a waxed leather face piece to just under the eyes, and out of it a long curved beak of bone-white leather, stitched down
 // its ridge, two breathing holes, a brass ring at the root. Herbs inside, the line says.
+// Dec 15 (wg003: the beak sat wrong): its root now sits on the nose, under and between the eyes, so both eyes show over it; it reaches
+// out and down past the face, shorter, the curve of a bird's bill.
 function boneBeak(g, rx, ry, s) {
-  // The face piece, under the beak.
+  // The face piece, from under the eyes to the chin.
   clipTo(g, () => headPath(g, rx, ry), () => {
     fillP(g, BEAK.face, () => {
-      g.moveTo(-rx * 1.2, ry * 0.5);
-      g.quadraticCurveTo(0, ry * 0.7, rx * 1.2, ry * 0.5);
+      g.moveTo(-rx * 1.2, ry * 0.6);
+      g.quadraticCurveTo(0, ry * 0.8, rx * 1.2, ry * 0.66);
       g.lineTo(rx * 1.2, ry * 1.2);
       g.lineTo(-rx * 1.2, ry * 1.2);
       g.closePath();
     });
-    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(-rx * 0.8, ry * 0.95, rx * 0.5, ry * 0.4, 0, 0, TAU));
+    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(-rx * 0.8, ry * 0.98, rx * 0.5, ry * 0.36, 0, 0, TAU));
   });
   strokeP(g, INK, 1.1 * s, () => {
-    g.moveTo(-rx * 1.05, ry * 0.52);
-    g.quadraticCurveTo(0, ry * 0.7, rx * 1.05, ry * 0.52);
+    g.moveTo(-rx * 1.0, ry * 0.62);
+    g.quadraticCurveTo(0, ry * 0.8, rx * 1.0, ry * 0.68);
   });
   const beak = () => {
-    g.moveTo(rx * 0.36, ry * 0.5);
-    g.quadraticCurveTo(rx * 1.5, ry * 0.32, rx * 2.3, ry * 1.18);
-    g.quadraticCurveTo(rx * 2.42, ry * 1.42, rx * 2.3, ry * 1.48);
-    g.quadraticCurveTo(rx * 2.2, ry * 1.3, rx * 1.9, ry * 1.2);
-    g.quadraticCurveTo(rx * 1.2, ry * 1.04, rx * 0.46, ry * 1.08);
-    g.quadraticCurveTo(rx * 0.22, ry * 0.8, rx * 0.36, ry * 0.5);
+    g.moveTo(rx * 0.12, ry * 0.7);
+    g.quadraticCurveTo(rx * 1.1, ry * 0.6, rx * 1.7, ry * 0.98);
+    g.quadraticCurveTo(rx * 1.96, ry * 1.18, rx * 1.92, ry * 1.4);
+    g.quadraticCurveTo(rx * 1.78, ry * 1.26, rx * 1.5, ry * 1.2);
+    g.quadraticCurveTo(rx * 0.9, ry * 1.12, rx * 0.26, ry * 1.06);
+    g.quadraticCurveTo(rx * 0.02, ry * 0.88, rx * 0.12, ry * 0.7);
     g.closePath();
   };
   inked(g, BEAK.bone, beak, 1.6);
   clipTo(g, beak, () => {
     // Rounded: dark underneath, a shine along the ridge.
     fillP(g, BEAK.boneS, () => {
-      g.moveTo(rx * 0.3, ry * 0.92);
-      g.quadraticCurveTo(rx * 1.4, ry * 0.86, rx * 2.2, ry * 1.2);
-      g.lineTo(rx * 2.2, ry * 1.4);
-      g.lineTo(rx * 0.3, ry * 1.4);
+      g.moveTo(rx * 0.1, ry * 0.94);
+      g.quadraticCurveTo(rx * 1.0, ry * 0.92, rx * 1.86, ry * 1.18);
+      g.lineTo(rx * 1.9, ry * 1.5);
+      g.lineTo(rx * 0.1, ry * 1.5);
       g.closePath();
     });
     strokeP(g, 'rgba(255,250,235,.55)', 0.8 * s, () => {
-      g.moveTo(rx * 0.6, ry * 0.52);
-      g.quadraticCurveTo(rx * 1.5, ry * 0.42, rx * 2.12, ry * 1.0);
+      g.moveTo(rx * 0.4, ry * 0.72);
+      g.quadraticCurveTo(rx * 1.1, ry * 0.66, rx * 1.66, ry * 1.04);
     });
     // The stitched seam down the middle.
     g.setLineDash([0.9 * s, 0.8 * s]);
     strokeP(g, BEAK.seam, 0.45 * s, () => {
-      g.moveTo(rx * 0.5, ry * 0.76);
-      g.quadraticCurveTo(rx * 1.5, ry * 0.66, rx * 2.26, ry * 1.26);
+      g.moveTo(rx * 0.32, ry * 0.86);
+      g.quadraticCurveTo(rx * 1.1, ry * 0.8, rx * 1.84, ry * 1.26);
     });
     g.setLineDash([]);
   });
   // The breathing holes near the root.
-  for (const [x, y] of [[0.72, 0.64], [0.9, 0.66]]) fillP(g, BEAK.vent, () => g.ellipse(rx * x, ry * y, 0.55 * s, 0.4 * s, 0.2, 0, TAU));
-  // The brass ring round the root, and the strap up behind it.
+  for (const [x, y] of [[0.5, 0.8], [0.66, 0.8]]) fillP(g, BEAK.vent, () => g.ellipse(rx * x, ry * y, 0.5 * s, 0.36 * s, 0.2, 0, TAU));
+  // The brass ring round the root.
   inked(g, WAX.brass, () => {
-    g.moveTo(rx * 0.3, ry * 0.46);
-    g.quadraticCurveTo(rx * 0.56, ry * 0.42, rx * 0.62, ry * 0.5);
-    g.quadraticCurveTo(rx * 0.5, ry * 0.8, rx * 0.66, ry * 1.06);
-    g.quadraticCurveTo(rx * 0.5, ry * 1.12, rx * 0.36, ry * 1.1);
-    g.quadraticCurveTo(rx * 0.2, ry * 0.8, rx * 0.3, ry * 0.46);
+    g.moveTo(rx * 0.08, ry * 0.68);
+    g.quadraticCurveTo(rx * 0.3, ry * 0.64, rx * 0.36, ry * 0.7);
+    g.quadraticCurveTo(rx * 0.26, ry * 0.9, rx * 0.38, ry * 1.06);
+    g.quadraticCurveTo(rx * 0.24, ry * 1.1, rx * 0.14, ry * 1.08);
+    g.quadraticCurveTo(-rx * 0.02, ry * 0.88, rx * 0.08, ry * 0.68);
     g.closePath();
   }, 0.8);
   strokeP(g, 'rgba(255,240,200,.6)', 0.4 * s, () => {
-    g.moveTo(rx * 0.52, ry * 0.5);
-    g.quadraticCurveTo(rx * 0.42, ry * 0.8, rx * 0.54, ry * 1.02);
+    g.moveTo(rx * 0.26, ry * 0.72);
+    g.quadraticCurveTo(rx * 0.18, ry * 0.88, rx * 0.28, ry * 1.02);
   });
 }
 // The Waxed Gown: black and oiled so nothing sticks, closed to the throat with a row of brass buttons, a short skirt over the thighs here
@@ -2128,11 +2313,11 @@ function gownUnder(g, P) {
   const skirt = () => {
     g.moveTo(-B - 1.4, -3);
     g.lineTo(B + 1, -3);
-    g.lineTo(B + 3.4, 10.4);
-    g.quadraticCurveTo(B * 0.6, 11.2, B * 0.3, 10.6);
+    g.lineTo(B + 2.2, 10);
+    g.quadraticCurveTo(B * 0.6, 10.8, B * 0.3, 10.2);
     g.lineTo(B * 0.12, 4.6);
-    g.lineTo(-B * 0.1, 10.8);
-    g.quadraticCurveTo(-B - 1, 11.4, -B - 3.4, 10.4);
+    g.lineTo(-B * 0.1, 10.4);
+    g.quadraticCurveTo(-B - 0.6, 11, -B - 2.4, 10);
     g.closePath();
   };
   inked(g, WAX.coat, skirt, 1.3);
@@ -2149,8 +2334,8 @@ function gownUnder(g, P) {
     });
     // The hem catching the light.
     strokeP(g, 'rgba(214,222,240,.4)', 0.8, () => {
-      g.moveTo(B * 0.32, 10.6);
-      g.quadraticCurveTo(B * 0.6, 11.1, B + 3.2, 10.3);
+      g.moveTo(B * 0.32, 10.2);
+      g.quadraticCurveTo(B * 0.6, 10.7, B + 2, 9.9);
     });
     fillP(g, 'rgba(0,0,0,.3)', () => g.rect(-B - 4, -3, 4, 13));
   });
@@ -2251,16 +2436,18 @@ function physGlove(g, Ar, near) {
     });
   });
 }
-// The tails: one long panel from the hips to the ankles behind, split up the back, the oiled black lit down its edge.
+// The tails: one panel from the hips to the boot tops behind, split up the back, the oiled black lit down its edge. Cut to his size (Dec 15,
+// wg003: the coat was too big and lay along the floor): narrower, a little flare, and the hem never past the ankle (toAnkle).
 function gownLive(g, P, r) {
   const B = O.bot;
-  const top = [hipPt(P, r, -B - 3.8, 1.6), hipPt(P, r, -B * 1.1, 2.4), hipPt(P, r, -B * 0.2, 2.8), hipPt(P, r, B * 0.6, 2.8), hipPt(P, r, B + 1.6, 2.6)];
+  const top = [hipPt(P, r, -B - 2.2, 1.8), hipPt(P, r, -B * 0.7, 2.4), hipPt(P, r, B * 0.1, 2.6), hipPt(P, r, B * 0.8, 2.6)];
   hungMany(g, 'gown', top, 260, (h, ks, a, st, u) => {
-    const lens = [17.4, 17.8, 17.2, 16.4, 15.4].map((v) => v * u);
-    const amp = 0.06 + 0.18 * st.sp;
-    const flare = 0.26 + 0.3 * st.sp;
-    const back = clothCols(ks.slice(0, 3), lens.slice(0, 3), (j) => a + (1 - j * 0.45) * flare, 6, st.ph, amp);
-    const front = clothCols(ks.slice(2), lens.slice(2), (j) => a + (0.35 - j * 0.15) * flare, 6, st.ph + 0.6, amp * 0.8);
+    const lens = [12.2, 12.4, 11.8, 11].map((v) => v * u);
+    const amp = 0.05 + 0.16 * st.sp;
+    const flare = 0.14 + 0.5 * st.sp;
+    const lim = -(O.ankleH + 1.4) * u;
+    const back = toAnkle(clothCols(ks.slice(0, 3), lens.slice(0, 3), (j) => a + (1 - j * 0.45) * flare, 6, st.ph, amp), lim);
+    const front = toAnkle(clothCols(ks.slice(2), lens.slice(2), (j) => a + (0.3 - j * 0.2) * flare, 6, st.ph + 0.6, amp * 0.8), lim);
     drawCloth(h, front, WAX.far, { u });
     drawCloth(h, back, WAX.coat, { u, rim: 'rgba(214,222,240,.55)', ridge: 'rgba(205,214,232,.22)' });
   }, 56, 6.5);
@@ -2968,48 +3155,67 @@ function sunWrap(g, rx, ry, s) {
   });
 }
 // The Grin Veil: blue-black cloth from just under the eyes to a point on his chest, a grin of long bone-white teeth painted across it.
+// Dec 15 (wg003: the mask was badly drawn and set, the teeth came out past it): a cloth veil fitted to the face like a scarf, from under
+// the eyes to the chin and tucked into the collar, a short point under the chin. On it a painted grin: a dark mouth slit, the teeth inside
+// it and clipped to it, so nothing leaves the cloth.
 function grinVeil(g, rx, ry, s) {
+  const edge = () => {
+    g.moveTo(-rx * 1.0, ry * 0.5);
+    g.quadraticCurveTo(rx * 0.1, ry * 0.82, rx * 1.02, ry * 0.66);
+  };
   const veil = () => {
-    g.moveTo(-rx * 0.6, ry * 0.52);
-    g.quadraticCurveTo(rx * 0.4, ry * 0.66, rx * 1.12, ry * 0.5);
-    g.quadraticCurveTo(rx * 1.2, ry * 0.94, rx * 1.0, ry * 1.26);
-    g.lineTo(rx * 0.5, ry * 1.86);
-    g.lineTo(rx * 0.1, ry * 1.3);
-    g.quadraticCurveTo(-rx * 0.4, ry * 1.32, -rx * 0.56, ry * 1.12);
+    edge();
+    g.quadraticCurveTo(rx * 1.04, ry * 0.94, rx * 0.84, ry * 1.12);
+    g.quadraticCurveTo(rx * 0.62, ry * 1.28, rx * 0.4, ry * 1.4);
+    g.quadraticCurveTo(rx * 0.2, ry * 1.18, -rx * 0.1, ry * 1.06);
+    g.quadraticCurveTo(-rx * 0.8, ry * 1.0, -rx * 1.0, ry * 0.5);
     g.closePath();
   };
-  inked(g, GRIN.cloth, veil, 1.5);
+  inked(g, GRIN.cloth, veil, 1.4);
   clipTo(g, veil, () => {
-    fillP(g, 'rgba(0,0,0,.4)', () => g.ellipse(-rx * 0.4, ry * 1.0, rx * 0.4, ry * 0.6, 0, 0, TAU));
-    strokeP(g, GRIN.fold, 0.9 * s, () => {
-      g.moveTo(rx * 0.1, ry * 0.7);
-      g.quadraticCurveTo(rx * 0.3, ry * 1.2, rx * 0.5, ry * 1.8);
-      g.moveTo(-rx * 0.2, ry * 0.8);
-      g.quadraticCurveTo(0, ry * 1.1, rx * 0.12, ry * 1.3);
+    fillP(g, 'rgba(0,0,0,.42)', () => g.ellipse(-rx * 0.7, ry * 0.9, rx * 0.5, ry * 0.4, 0, 0, TAU));
+    strokeP(g, GRIN.fold, 0.8 * s, () => {
+      g.moveTo(rx * 0.24, ry * 1.02);
+      g.quadraticCurveTo(rx * 0.32, ry * 1.2, rx * 0.4, ry * 1.36);
     });
     strokeP(g, GRIN.clothL, 0.7 * s, () => {
-      g.moveTo(rx * 0.7, ry * 0.62);
-      g.quadraticCurveTo(rx * 0.9, ry * 1.0, rx * 0.7, ry * 1.5);
+      g.moveTo(rx * 0.86, ry * 0.74);
+      g.quadraticCurveTo(rx * 0.94, ry * 0.92, rx * 0.78, ry * 1.08);
     });
-    // The painted grin: a long curved mouth of narrow teeth, top and bottom, worn at the edges.
-    const T = 7;
+  });
+  // The hem along the top, a lighter line under the eyes.
+  strokeP(g, GRIN.clothL, 0.6 * s, () => {
+    g.moveTo(-rx * 0.5, ry * 0.68);
+    g.quadraticCurveTo(rx * 0.1, ry * 0.84, rx * 0.96, ry * 0.7);
+  });
+  // The painted mouth: a slit wider at the near corner, inside the veil with a margin all round.
+  const mouth = () => {
+    g.moveTo(rx * 0.0, ry * 0.88);
+    g.quadraticCurveTo(rx * 0.44, ry * 0.92, rx * 0.88, ry * 0.8);
+    g.quadraticCurveTo(rx * 0.86, ry * 0.98, rx * 0.74, ry * 1.06);
+    g.quadraticCurveTo(rx * 0.36, ry * 1.12, rx * 0.04, ry * 1.0);
+    g.closePath();
+  };
+  fillP(g, '#0d1016', mouth);
+  clipTo(g, mouth, () => {
+    // Narrow teeth top and bottom, meeting in the middle, every third one aged.
+    const T = 8;
     for (let i = 0; i < T; i++) {
       const k = i / (T - 1);
-      const x = lerp(rx * 0.06, rx * 1.12, k);
-      const y = ry * (0.98 - Math.sin(k * PI) * 0.1 + k * 0.06);
-      const h = ry * (0.16 + Math.sin(k * PI) * 0.06);
-      for (const d of [-1, 1]) fillP(g, i % 3 === 2 ? GRIN.boneD : GRIN.bone, () => {
-        g.moveTo(x - rx * 0.065, y);
-        g.lineTo(x + rx * 0.065, y);
-        g.lineTo(x, y + d * h);
+      const x = lerp(rx * 0.08, rx * 0.8, k);
+      const top = ry * (0.88 - k * 0.04 - Math.sin(k * PI) * 0.02);
+      const bot = ry * (1.0 + Math.sin(k * PI) * 0.06 - k * 0.04);
+      const half = (bot - top) * 0.55;
+      const w = rx * 0.045;
+      for (const [y, d] of [[top - ry * 0.02, 1], [bot + ry * 0.02, -1]]) fillP(g, i % 3 === 2 ? GRIN.boneD : GRIN.bone, () => {
+        g.moveTo(x - w, y);
+        g.lineTo(x + w, y);
+        g.lineTo(x, y + d * half);
         g.closePath();
       });
     }
-    strokeP(g, 'rgba(0,0,0,.7)', 0.7 * s, () => {
-      g.moveTo(rx * 0.02, ry * 0.98);
-      g.quadraticCurveTo(rx * 0.6, ry * 0.86, rx * 1.16, ry * 1.04);
-    });
   });
+  strokeP(g, 'rgba(230,220,196,.5)', 0.45 * s, mouth);
 }
 // The Sand Robe: a long bleached robe, a rust sash wound at the waist, a brass bandolier across the chest, robe skirts over the thighs.
 function robeUnder(g, P) {
@@ -3133,10 +3339,12 @@ function cloakLive(g, P, r) {
   const T = O.torso;
   const top = [hipPt(P, r, -O.top - 3.6, -T + 0.6), hipPt(P, r, -O.top - 1.6, -T - 1.6), hipPt(P, r, 0, -T - 2.2), hipPt(P, r, O.top * 0.8, -T - 1.8)];
   hungMany(g, 'cloak', top, 200, (h, ks, a, st, u) => {
-    const lens = [26, 28, 27, 24].map((v) => v * u);
+    const lens = [24, 25.4, 24.6, 22].map((v) => v * u);
     const amp = 0.08 + 0.22 * st.sp;
     const flare = 0.2 + 0.4 * st.sp;
-    const cols = clothCols(ks, lens, (j) => a + (1 - j * 0.3) * flare, 7, st.ph, amp);
+    // The hem stops at the boot tops and its strips at the ankle (Dec 15, wg003: the cape dragged along the floor).
+    const lim = -(O.ankleH + 3.2) * u;
+    const cols = toAnkle(clothCols(ks, lens, (j) => a + (1 - j * 0.3) * flare, 7, st.ph, amp), lim);
     drawCloth(h, cols, ROBE.cloak, { u, lining: ROBE.band, liningW: 2.4 * u, ridge: 'rgba(255,236,200,.18)', rim: 'rgba(240,220,180,.5)' });
     // The shredded hem: strips of cloth off the bottom, each its own length, fluttering.
     for (let j = 0; j < cols.length - 1; j++) {
@@ -3144,7 +3352,7 @@ function cloakLive(g, P, r) {
       const f = cols[j + 1][cols[j + 1].length - 1];
       for (let k = 0; k < 3; k++) {
         const p = mid(e, f, (k + 0.5) / 3);
-        const L = chainPts(p, a + (1 - j * 0.3) * flare, 2, (1.8 + ((j * 3 + k) % 4) * 0.9) * u, st.ph + j + k, 0.3 + 0.3 * st.sp);
+        const L = toAnkle([chainPts(p, a + (1 - j * 0.3) * flare, 2, (1.2 + ((j * 3 + k) % 4) * 0.5) * u, st.ph + j + k, 0.3 + 0.3 * st.sp)], -O.ankleH * u)[0];
         inked(h, ROBE.fray, () => poly(h, ribbonPts(L, 1.4 * u, 0.5 * u)), 0.6 * u);
       }
     }
@@ -3270,4 +3478,3738 @@ function lanceLive(g, P, r) {
       if (full) fillP(h, '#141418', () => h.arc(c[0] + 0.4 * u, c[1] - 0.2 * u, 0.8 * u, 0, TAU));
     });
   }, 40, 5);
+}
+
+// ==================================================================================================================================
+// THE MACHINE. What the foundry sends when it stops sending men: a gunmetal helm with a brow plate over the eyes and one red sensor
+// line, a vented steel jaw, a cuirass round a red reactor core, servo greaves on pistons, and a rig on his back whose servo arm rides up
+// over his head like a sting, its claw open. Gunmetal and black, the gold only as hazard marks, and one colour of light: red.
+// References: industrial exoskeletons and EOD suits (segmented plates over a black flex suit, hydraulic rams at knee and elbow), welding
+// and foundry robots (the jointed arm, the three-finger gripper), radio masts (the whip antenna). Original: no face visor over the eyes.
+// ==================================================================================================================================
+const STEEL = { plate: '#5b616c', plateD: '#3c414a', plateL: 'rgba(226,234,248,.6)', dark: '#2a2e35', suit: '#202227', suitD: '#16171b', rib: 'rgba(0,0,0,.5)', ribL: 'rgba(170,182,204,.22)', seam: 'rgba(0,0,0,.55)', bolt: '#9aa1ad', gold: '#d4a548', goldD: '#8a6a2e', rod: '#c9ced8', cable: '#2a2c31' };
+const RED = { core: '#ff4a32', hot: '#ffd9c8', deep: '#9e1a12', halo: 'rgba(255,70,46,' };
+// A red light: a soft halo, then the hot line or dot. Full set: brighter.
+function redGlow(g, f, w, s, full) {
+  const k = full ? 1.35 : 1;
+  strokeP(g, RED.halo + (0.16 * k).toFixed(2) + ')', w * 3.2, f);
+  strokeP(g, RED.halo + (0.3 * k).toFixed(2) + ')', w * 1.9, f);
+  strokeP(g, RED.core, w, f);
+  strokeP(g, RED.hot, w * 0.4, f);
+  void s;
+}
+function redDot(g, x, y, r, full) {
+  const k = full ? 1.5 : 1;
+  fillP(g, RED.halo + (0.18 * k).toFixed(2) + ')', () => g.arc(x, y, r * 2.6 * k, 0, TAU));
+  fillP(g, RED.halo + '.38)', () => g.arc(x, y, r * 1.6, 0, TAU));
+  fillP(g, RED.core, () => g.arc(x, y, r, 0, TAU));
+  fillP(g, RED.hot, () => g.arc(x - r * 0.2, y - r * 0.2, r * 0.45, 0, TAU));
+}
+// A hex bolt.
+const bolt = (g, x, y, r) => inked(g, STEEL.bolt, () => {
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU + 0.3;
+    if (k) g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    else g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  g.closePath();
+}, 0.35);
+// Gold hazard chevrons inside whatever clip is set, running along x.
+function hazard(g, x0, x1, y0, y1, w) {
+  for (let x = x0 - (y1 - y0); x < x1; x += w * 2) fillP(g, STEEL.gold, () => {
+    g.moveTo(x, y1);
+    g.lineTo(x + w, y1);
+    g.lineTo(x + w + (y1 - y0), y0);
+    g.lineTo(x + (y1 - y0), y0);
+    g.closePath();
+  });
+}
+
+// The Dead Signal Helm: angular gunmetal plates over the head and the back of the neck, a heavy brow plate jutting over the eyes, an
+// audio pod at the temple, one red sensor line along the side, two heat fins swept back.
+function signalHelm(g, rx, ry, s) {
+  const full = fullSet() === 'machine';
+  // The far fin and the antenna, behind.
+  inked(g, STEEL.plateD, () => {
+    g.moveTo(-rx * 0.1, -ry * 1.02);
+    g.lineTo(-rx * 1.12, -ry * 1.56);
+    g.lineTo(-rx * 0.86, -ry * 0.98);
+    g.closePath();
+  }, 1.1);
+  // The neck guard: overlapping plates down the back of the neck.
+  for (let k = 2; k >= 0; k--) {
+    const y = ry * (0.28 + k * 0.28);
+    inked(g, k % 2 ? STEEL.plateD : STEEL.plate, () => {
+      g.moveTo(-rx * 0.5, y - ry * 0.1);
+      g.lineTo(-rx * 1.14, y - ry * 0.16);
+      g.lineTo(-rx * (1.08 - k * 0.06), y + ry * 0.24);
+      g.lineTo(-rx * 0.44, y + ry * 0.2);
+      g.closePath();
+    }, 1.1);
+    strokeP(g, STEEL.plateL, 0.5 * s, () => {
+      g.moveTo(-rx * 0.52, y - ry * 0.08);
+      g.lineTo(-rx * 1.1, y - ry * 0.14);
+    });
+  }
+  // The shell: faceted, a crest down the middle.
+  const shell = () => {
+    g.moveTo(-rx * 1.16, ry * 0.18);
+    g.lineTo(-rx * 1.12, -ry * 0.62);
+    g.lineTo(-rx * 0.6, -ry * 1.12);
+    g.lineTo(rx * 0.3, -ry * 1.2);
+    g.lineTo(rx * 0.96, -ry * 0.8);
+    g.lineTo(rx * 1.18, -ry * 0.16);
+    g.lineTo(rx * 1.1, ry * 0.02);
+    g.lineTo(-rx * 0.36, ry * 0.06);
+    g.lineTo(-rx * 0.72, ry * 0.3);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, shell, 1.8);
+  clipTo(g, shell, () => {
+    // Facets: the back face in shade, the top lit, a panel seam, the crest.
+    fillP(g, 'rgba(0,0,0,.32)', () => {
+      g.moveTo(-rx * 1.3, ry * 0.3);
+      g.lineTo(-rx * 1.3, -ry * 0.7);
+      g.lineTo(-rx * 0.6, -ry * 1.3);
+      g.lineTo(-rx * 0.5, -ry * 0.6);
+      g.lineTo(-rx * 0.62, ry * 0.3);
+      g.closePath();
+    });
+    fillP(g, 'rgba(255,255,255,.07)', () => {
+      g.moveTo(-rx * 0.5, -ry * 1.2);
+      g.lineTo(rx * 0.3, -ry * 1.24);
+      g.lineTo(rx * 0.9, -ry * 0.76);
+      g.lineTo(rx * 0.2, -ry * 0.7);
+      g.closePath();
+    });
+    strokeP(g, STEEL.seam, 0.7 * s, () => {
+      g.moveTo(-rx * 0.5, -ry * 0.62);
+      g.lineTo(-rx * 0.6, -ry * 1.2);
+      g.moveTo(-rx * 0.5, -ry * 0.62);
+      g.lineTo(rx * 0.24, -ry * 0.68);
+      g.lineTo(rx * 0.96, -ry * 0.78);
+    });
+    strokeP(g, STEEL.plateL, 0.6 * s, () => {
+      g.moveTo(-rx * 0.4, -ry * 1.08);
+      g.lineTo(rx * 0.28, -ry * 1.12);
+      g.lineTo(rx * 0.86, -ry * 0.76);
+    });
+    // Wear: bright scratches where the plates take knocks, and louvers at the back of the skull.
+    strokeP(g, 'rgba(225,232,245,.32)', 0.45 * s, () => {
+      for (const [x, y, dx, dy] of [[0.5, -0.86, 0.22, 0.06], [0.62, -0.8, 0.12, 0.08], [-0.2, -0.24, 0.26, -0.04], [0.86, -0.28, 0.14, 0.1]]) {
+        g.moveTo(rx * x, ry * y);
+        g.lineTo(rx * (x + dx), ry * (y + dy));
+      }
+    });
+    for (let k = 0; k < 4; k++) fillP(g, STEEL.suitD, () => g.roundRect(-rx * 1.02 + k * rx * 0.13, -ry * 0.92 + k * ry * 0.05, rx * 0.07, ry * 0.42, rx * 0.03));
+    // The sensor line: a slot cut along the side, lit red from inside.
+    fillP(g, STEEL.suitD, () => g.roundRect(rx * 0.0, -ry * 0.5, rx * 1.1, ry * 0.15, ry * 0.07));
+  });
+  redGlow(g, () => {
+    g.moveTo(rx * 0.06, -ry * 0.43);
+    g.lineTo(rx * 1.06, -ry * 0.43);
+  }, 1.05 * s, s, full);
+  // The near fin: a heat sink swept back off the crown, ribbed.
+  const fin = () => {
+    g.moveTo(rx * 0.1, -ry * 1.12);
+    g.lineTo(-rx * 1.04, -ry * 1.76);
+    g.lineTo(-rx * 0.66, -ry * 1.0);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, fin, 1.2);
+  clipTo(g, fin, () => {
+    for (let k = 0; k < 4; k++) strokeP(g, STEEL.seam, 0.5 * s, () => {
+      g.moveTo(-rx * (0.2 + k * 0.2), -ry * (1.04 + k * 0.1));
+      g.lineTo(-rx * (0.24 + k * 0.2), -ry * (1.2 + k * 0.12));
+    });
+  });
+  strokeP(g, STEEL.plateL, 0.5 * s, () => {
+    g.moveTo(rx * 0.02, -ry * 1.13);
+    g.lineTo(-rx * 0.98, -ry * 1.72);
+  });
+  // The audio pod at the temple: a round housing, its grille, a red pin.
+  inked(g, STEEL.dark, () => g.ellipse(-rx * 0.62, -ry * 0.12, rx * 0.34, ry * 0.36, 0, 0, TAU), 1.2);
+  inked(g, STEEL.plateD, () => g.ellipse(-rx * 0.62, -ry * 0.12, rx * 0.22, ry * 0.24, 0, 0, TAU), 0.7);
+  for (let k = -1; k <= 1; k++) strokeP(g, INK, 0.6 * s, () => {
+    g.moveTo(-rx * 0.74, -ry * (0.12 + k * 0.1));
+    g.lineTo(-rx * 0.5, -ry * (0.12 + k * 0.1));
+  });
+  // The brow plate: heavy, jutting past the face and angled down, so the eyes sit under it.
+  const brow = () => {
+    g.moveTo(-rx * 0.38, ry * 0.02);
+    g.lineTo(rx * 1.12, -ry * 0.12);
+    g.lineTo(rx * 1.36, ry * 0.08);
+    g.lineTo(rx * 1.14, ry * 0.24);
+    g.lineTo(-rx * 0.22, ry * 0.22);
+    g.closePath();
+  };
+  inked(g, STEEL.plateD, brow, 1.4);
+  clipTo(g, brow, () => fillP(g, 'rgba(255,255,255,.1)', () => g.rect(-rx * 0.4, -ry * 0.2, rx * 1.8, ry * 0.2)));
+  strokeP(g, STEEL.plateL, 0.7 * s, () => {
+    g.moveTo(-rx * 0.3, ry * 0.04);
+    g.lineTo(rx * 1.12, -ry * 0.09);
+    g.lineTo(rx * 1.32, ry * 0.08);
+  });
+  bolt(g, rx * 0.16, ry * 0.12, 0.75 * s);
+  bolt(g, rx * 0.84, ry * 0.07, 0.75 * s);
+}
+// The Vent Jaw: a steel jaw from under the eyes to under the chin, three slits at the front lit red, a hose from the cheek back to
+// the neck.
+function ventJaw(g, rx, ry, s) {
+  const full = fullSet() === 'machine';
+  const jaw = () => {
+    g.moveTo(-rx * 0.56, ry * 0.62);
+    g.lineTo(rx * 0.2, ry * 0.58);
+    g.lineTo(rx * 1.16, ry * 0.56);
+    g.lineTo(rx * 1.24, ry * 0.92);
+    g.lineTo(rx * 1.02, ry * 1.26);
+    g.lineTo(rx * 0.2, ry * 1.36);
+    g.lineTo(-rx * 0.44, ry * 1.2);
+    g.closePath();
+  };
+  // The hose, behind the jaw, down to the neck.
+  for (const [c, w] of [[INK, 3.2], [STEEL.cable, 2]]) strokeP(g, c, w * s, () => {
+    g.moveTo(-rx * 0.2, ry * 1.0);
+    g.quadraticCurveTo(-rx * 0.7, ry * 1.3, -rx * 0.8, ry * 1.6);
+  });
+  for (let k = 0; k < 4; k++) strokeP(g, STEEL.ribL, 0.5 * s, () => {
+    const t = k / 4;
+    const x = lerp(-rx * 0.3, -rx * 0.78, t);
+    const y = lerp(ry * 1.06, ry * 1.52, t);
+    g.moveTo(x - 1 * s, y - 0.6 * s);
+    g.lineTo(x + 1 * s, y + 0.6 * s);
+  });
+  inked(g, STEEL.plate, jaw, 1.5);
+  clipTo(g, jaw, () => {
+    fillP(g, 'rgba(0,0,0,.3)', () => g.rect(-rx * 0.6, ry * 0.9, rx * 2, ry * 0.6));
+    fillP(g, 'rgba(0,0,0,.28)', () => g.rect(-rx * 0.6, ry * 0.5, rx * 0.5, ry));
+    strokeP(g, STEEL.seam, 0.6 * s, () => {
+      g.moveTo(rx * 0.3, ry * 0.58);
+      g.lineTo(rx * 0.22, ry * 1.36);
+    });
+    // The slits.
+    for (let k = 0; k < 3; k++) fillP(g, STEEL.suitD, () => g.roundRect(rx * 0.5, ry * (0.72 + k * 0.17), rx * 0.62, ry * 0.08, ry * 0.04));
+  });
+  for (let k = 0; k < 3; k++) redGlow(g, () => {
+    g.moveTo(rx * 0.56, ry * (0.76 + k * 0.17));
+    g.lineTo(rx * 1.06, ry * (0.76 + k * 0.17));
+  }, 0.55 * s, s, full);
+  strokeP(g, STEEL.plateL, 0.6 * s, () => {
+    g.moveTo(-rx * 0.5, ry * 0.63);
+    g.lineTo(rx * 1.14, ry * 0.58);
+  });
+  // The port where the hose goes in.
+  inked(g, STEEL.dark, () => g.ellipse(-rx * 0.16, ry * 0.98, rx * 0.17, ry * 0.17, 0, 0, TAU), 0.9);
+  bolt(g, -rx * 0.16, ry * 0.98, 0.55 * s);
+  bolt(g, rx * 0.36, ry * 1.18, 0.5 * s);
+  // A unit mark stencilled in gold on the cheek: four bars and a slash.
+  for (let k = 0; k < 4; k++) fillP(g, STEEL.gold, () => g.rect(rx * (0.02 + k * 0.07), ry * 0.72, rx * 0.035, ry * 0.2));
+  strokeP(g, STEEL.gold, 0.45 * s, () => {
+    g.moveTo(-rx * 0.02, ry * 0.9);
+    g.lineTo(rx * 0.28, ry * 0.72);
+  });
+}
+// The Reactor Cuirass: a black flex suit under gunmetal plates, a chest plate round a red reactor core, ribbed belly plates, a heavy
+// belt with cells, tasset plates at the hips; segmented forearms on hydraulic rams; on the near shoulder a great plate marked in gold.
+function cuirassUnder(g, P) {
+  const B = O.bot;
+  // Tassets: two hinged plates over the hips, the back one in shade.
+  for (const [x0, col] of [[-B - 1.6, STEEL.plateD], [-B * 0.1, STEEL.plate]]) {
+    const t = () => {
+      g.moveTo(x0, -2.6);
+      g.lineTo(x0 + B * 1.05, -2.6);
+      g.lineTo(x0 + B * 1.12, 5.2);
+      g.lineTo(x0 + 0.6, 5.8);
+      g.closePath();
+    };
+    inked(g, col, t, 1.2);
+    strokeP(g, STEEL.plateL, 0.45, () => {
+      g.moveTo(x0 + 0.4, -1.8);
+      g.lineTo(x0 + B * 1.02, -1.8);
+    });
+    strokeP(g, STEEL.seam, 0.5, () => {
+      g.moveTo(x0 + 0.5, 1.8);
+      g.lineTo(x0 + B * 1.08, 1.6);
+    });
+  }
+  void P;
+}
+function cuirassIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'machine';
+  // The suit's ribbing down the side.
+  for (let k = 0; k < 6; k++) strokeP(g, STEEL.rib, 0.5, () => {
+    g.moveTo(-B - 1, -T + 2 + k * 2.2);
+    g.lineTo(-B * 0.2, -T + 2.4 + k * 2.2);
+  });
+  // The chest plate: from the collar to under the ribs, wrapping the front.
+  const chest = () => {
+    g.moveTo(-B * 0.5, -T - 0.5);
+    g.lineTo(O.top + 2, -T - 0.5);
+    g.lineTo(B + 2, -T * 0.42);
+    g.lineTo(B * 0.2, -T * 0.36);
+    g.lineTo(-B * 0.62, -T * 0.5);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, chest, 1.2);
+  clipTo(g, chest, () => {
+    fillP(g, 'rgba(0,0,0,.3)', () => g.rect(-B, -T - 1, B * 0.6, T));
+    strokeP(g, STEEL.plateL, 0.6, () => {
+      g.moveTo(-B * 0.3, -T + 0.2);
+      g.lineTo(O.top + 1.6, -T + 0.2);
+    });
+  });
+  // Belly plates: three ribbed bands over the suit.
+  for (let k = 0; k < 3; k++) {
+    const y = -T * 0.36 + k * 2.6;
+    inked(g, k % 2 ? STEEL.plateD : STEEL.plate, () => g.roundRect(-B * 0.3, y, B * 1.4, 2.1, 0.6), 0.9);
+    strokeP(g, STEEL.plateL, 0.35, () => {
+      g.moveTo(-B * 0.2, y + 0.4);
+      g.lineTo(B * 1.0, y + 0.4);
+    });
+  }
+  // Between the belly plates the core's heat shows: two red seams.
+  for (let k = 1; k < 3; k++) redGlow(g, () => {
+    g.moveTo(B * 0.1, -T * 0.36 + k * 2.6 - 0.25);
+    g.lineTo(B * 0.95, -T * 0.36 + k * 2.6 - 0.25);
+  }, 0.35, 1, full);
+  // The reactor core: a hex housing, a ring, the red light.
+  const cx = B * 0.36;
+  const cy = -T * 0.68;
+  inked(g, STEEL.dark, () => {
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * TAU + PI / 6;
+      if (k) g.lineTo(cx + Math.cos(a) * 3.1, cy + Math.sin(a) * 3.1);
+      else g.moveTo(cx + Math.cos(a) * 3.1, cy + Math.sin(a) * 3.1);
+    }
+    g.closePath();
+  }, 0.8);
+  fillP(g, RED.deep, () => g.arc(cx, cy, 2.1, 0, TAU));
+  redDot(g, cx, cy, 1.35, full);
+  strokeP(g, 'rgba(0,0,0,.6)', 0.4, () => {
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * TAU;
+      g.moveTo(cx + Math.cos(a) * 1.0, cy + Math.sin(a) * 1.0);
+      g.lineTo(cx + Math.cos(a) * 2.1, cy + Math.sin(a) * 2.1);
+    }
+  });
+  bolt(g, -B * 0.2, -T + 1.6, 0.45);
+  bolt(g, O.top + 0.6, -T * 0.5, 0.45);
+  void P;
+}
+function cuirassFront(g, P) {
+  const B = O.bot;
+  // The belt: heavy webbing, a gold-edged buckle plate, two power cells.
+  inked(g, STEEL.suitD, () => g.roundRect(-B - 0.8, -3.8, B * 2 + 1.8, 3.2, 0.5), 1.1);
+  inked(g, STEEL.plateD, () => g.roundRect(B * 0.3, -4.6, 4, 4.8, 0.6), 0.8);
+  strokeP(g, STEEL.gold, 0.5, () => g.roundRect(B * 0.3 + 0.5, -4.1, 3, 3.8, 0.4));
+  // The buckle is a cell off the reactor: its light through a round port.
+  fillP(g, RED.deep, () => g.arc(B * 0.3 + 2, -2.2, 1.1, 0, TAU));
+  redDot(g, B * 0.3 + 2, -2.2, 0.7, fullSet() === 'machine');
+  for (const x of [-B * 0.5, -B * 0.05]) {
+    inked(g, STEEL.dark, () => g.roundRect(x, -5, 2.2, 4.4, 0.5), 0.7);
+    fillP(g, RED.core, () => g.rect(x + 0.6, -4.4, 1, 0.6));
+  }
+  void P;
+}
+// The servo arm's upper and lower bones in a sleeve: black flex suit, a ram along the outside, segmented plate on the forearm.
+function cuirassSleeve(g, S, Ar, near) {
+  const c = near ? STEEL.suit : STEEL.suitD;
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  // Ribbing on the upper arm.
+  along(g, S, Ar.j, (l) => {
+    for (let k = 1; k < 4; k++) strokeP(g, STEEL.rib, 0.5, () => {
+      g.moveTo(l * k * 0.22 + 1, -2.3);
+      g.lineTo(l * k * 0.22 + 1, 2.3);
+    });
+  });
+  // The forearm: two plates, the near one lit along its top.
+  along(g, Ar.j, Ar.e, (l) => {
+    const col = near ? STEEL.plate : STEEL.plateD;
+    inked(g, col, () => g.roundRect(l * 0.12, -3.1, l * 0.42, 6.2, 1), 0.9);
+    inked(g, col, () => g.roundRect(l * 0.5, -2.9, l * 0.36, 5.8, 1), 0.9);
+    if (near) {
+      strokeP(g, STEEL.plateL, 0.45, () => {
+        g.moveTo(l * 0.16, -2.4);
+        g.lineTo(l * 0.82, -2.2);
+      });
+      fillP(g, STEEL.gold, () => g.rect(l * 0.58, 0.8, l * 0.2, 0.9));
+    }
+  });
+  // The ram: a cylinder on the upper arm, its rod into the forearm.
+  const a = mid(S, Ar.j, 0.28);
+  const b = mid(Ar.j, Ar.e, 0.5);
+  const m = mid(a, b, 0.5);
+  for (const [col, lw] of [[INK, 2.2], [near ? STEEL.rod : '#8e939c', 1]]) strokeP(g, col, lw, () => {
+    g.moveTo(m[0], m[1]);
+    g.lineTo(b[0], b[1]);
+  });
+  for (const [col, lw] of [[INK, 3], [near ? STEEL.plateD : STEEL.dark, 1.8]]) strokeP(g, col, lw, () => {
+    g.moveTo(a[0], a[1]);
+    g.lineTo(m[0], m[1]);
+  });
+  // The elbow joint.
+  inked(g, near ? STEEL.plateD : STEEL.dark, () => g.arc(Ar.j[0], Ar.j[1], 2.3, 0, TAU), 0.8);
+  fillP(g, STEEL.bolt, () => g.arc(Ar.j[0], Ar.j[1], 0.7, 0, TAU));
+  if (near) pauldron(g, S, Ar);
+}
+// The great shoulder plate on the near side: three lames, the top one marked with gold hazard stripes and a red running light.
+function pauldron(g, S, Ar) {
+  const full = fullSet() === 'machine';
+  g.save();
+  // Down the upper arm a little and turned with it, so the jaw never hides it.
+  const q = mid(S, Ar.j, 0.18);
+  g.translate(q[0], q[1]);
+  g.rotate(angOf(S, Ar.j) - PI / 2);
+  g.scale(1.15, 1.15);
+  for (let k = 2; k >= 0; k--) {
+    const lame = () => {
+      g.moveTo(-4.6 + k * 0.4, -1.6 + k * 2.2);
+      g.lineTo(4.8 - k * 0.3, -2 + k * 2.2);
+      g.lineTo(5.4 - k * 0.4, 1.4 + k * 2.2);
+      g.lineTo(-4.2 + k * 0.5, 2 + k * 2.2);
+      g.closePath();
+    };
+    inked(g, k ? STEEL.plateD : STEEL.plate, lame, 1);
+  }
+  const top = () => {
+    g.moveTo(-5.4, 0.4);
+    g.lineTo(-3.4, -4.2);
+    g.lineTo(4.4, -4.6);
+    g.lineTo(6.2, -0.4);
+    g.lineTo(5.4, 1.4);
+    g.lineTo(-4.6, 2);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, top, 1.2);
+  clipTo(g, top, () => {
+    hazard(g, -6, 7, -4.6, -2.6, 1.1);
+    fillP(g, 'rgba(0,0,0,.25)', () => g.rect(-6, 0.2, 13, 3));
+  });
+  strokeP(g, STEEL.plateL, 0.55, () => {
+    g.moveTo(-3.2, -4.0);
+    g.lineTo(4.3, -4.4);
+  });
+  redDot(g, 4.2, 0.2, 0.5, full);
+  bolt(g, -3.2, 0.4, 0.5);
+  g.restore();
+}
+// Armoured knuckles over each hand.
+function machineHand(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? STEEL.plateD : STEEL.dark, () => g.roundRect(l - 3.4, -2.8, 3.4, 5.6, 0.8), 0.8);
+    if (near) strokeP(g, STEEL.plateL, 0.4, () => {
+      g.moveTo(l - 3, -2.2);
+      g.lineTo(l - 0.6, -2.2);
+    });
+  });
+}
+// The Servo Greaves: the flex suit's thigh with a plate on it, a knee cap with a red light, a shin greave, a ram down the back of the
+// calf, mag boots with a thick sole.
+function greaveLeg(g, hip, L, ang, near) {
+  const full = fullSet() === 'machine';
+  const c = near ? STEEL.suit : STEEL.suitD;
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  const pl = near ? STEEL.plate : STEEL.plateD;
+  // The thigh plate.
+  along(g, hip, L.j, (l) => {
+    inked(g, pl, () => g.roundRect(l * 0.16, 0.2, l * 0.6, 3.2, 0.8), 0.8);
+    for (let k = 0; k < 3; k++) strokeP(g, STEEL.rib, 0.45, () => {
+      g.moveTo(l * (0.2 + k * 0.18), -2.6);
+      g.lineTo(l * (0.2 + k * 0.18), 0);
+    });
+  });
+  // The shin: the greave on the front, the ram behind.
+  along(g, L.j, L.e, (l) => {
+    for (const [col, lw] of [[INK, 2], [near ? STEEL.rod : '#8e939c', 0.9]]) strokeP(g, col, lw, () => {
+      g.moveTo(l * 0.1, -2.8);
+      g.lineTo(l * 0.9, -2.6);
+    });
+    inked(g, near ? STEEL.plateD : STEEL.dark, () => g.roundRect(l * 0.08, -3.6, l * 0.36, 1.8, 0.4), 0.6);
+    const gr = () => {
+      g.moveTo(l * 0.12, -0.6);
+      g.lineTo(l * 0.92, -0.2);
+      g.lineTo(l * 0.92, 3.4);
+      g.lineTo(l * 0.1, 3.8);
+      g.closePath();
+    };
+    inked(g, pl, gr, 0.9);
+    if (near) {
+      strokeP(g, STEEL.plateL, 0.45, () => {
+        g.moveTo(l * 0.18, 3.1);
+        g.lineTo(l * 0.88, 2.9);
+      });
+      strokeP(g, STEEL.seam, 0.45, () => {
+        g.moveTo(l * 0.5, -0.4);
+        g.lineTo(l * 0.5, 3.6);
+      });
+    }
+  });
+  // The knee cap.
+  inked(g, pl, () => g.arc(L.j[0], L.j[1], 2.6, 0, TAU), 0.9);
+  if (near) redDot(g, L.j[0] + 0.4, L.j[1] - 0.2, 0.6, full);
+  else fillP(g, RED.deep, () => g.arc(L.j[0], L.j[1], 0.5, 0, TAU));
+  magBoot(g, L.e, ang, near);
+}
+function magBoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  const col = near ? STEEL.plateD : STEEL.dark;
+  inked(g, col, () => {
+    g.moveTo(-Lb * 0.38, -h * 0.74);
+    g.lineTo(Lb * 0.22, -h * 0.74);
+    g.lineTo(Lb * 0.34, -h * 0.2);
+    g.lineTo(Lb * 0.86, -h * 0.08);
+    g.lineTo(Lb * 0.96, h * 0.3);
+    g.lineTo(-Lb * 0.42, h * 0.3);
+    g.closePath();
+  }, 1.4);
+  // The thick sole, ribbed, and the toe cap.
+  inked(g, STEEL.suitD, () => g.roundRect(-Lb * 0.46, h * 0.22, Lb * 1.46, h * 0.36, 0.6), 1);
+  if (near) {
+    for (let k = 0; k < 5; k++) strokeP(g, STEEL.ribL, 0.4, () => {
+      g.moveTo(-Lb * 0.36 + k * Lb * 0.28, h * 0.28);
+      g.lineTo(-Lb * 0.36 + k * Lb * 0.28, h * 0.52);
+    });
+    strokeP(g, STEEL.plateL, 0.5, () => {
+      g.moveTo(Lb * 0.36, -h * 0.16);
+      g.lineTo(Lb * 0.84, -h * 0.04);
+    });
+    // The ankle actuator.
+    inked(g, STEEL.plate, () => g.arc(-Lb * 0.08, -h * 0.42, h * 0.26, 0, TAU), 0.7);
+    fillP(g, STEEL.bolt, () => g.arc(-Lb * 0.08, -h * 0.42, h * 0.09, 0, TAU));
+  }
+  g.restore();
+}
+// The Grasp Rig: a reactor pack between the shoulders with two exhaust stacks over them, coolant fins, a gold hazard band; its servo arm
+// (raLive) rides up out of the pack, over his head, and holds its claw open above his brow.
+function rigBack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'machine';
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  // The stacks, behind the pack, up past the shoulders.
+  for (const [x, h, col] of [[-B - 1.2, 9, STEEL.plateD], [-B - 4.6, 7, STEEL.dark]]) {
+    inked(g, col, () => g.roundRect(x, -T - h, 2.8, h + 4, 0.6), 1);
+    inked(g, STEEL.suitD, () => g.ellipse(x + 1.4, -T - h, 1.6, 0.7, 0, 0, TAU), 0.6);
+    fillP(g, RED.halo + (full ? '.6)' : '.4)'), () => g.ellipse(x + 1.4, -T - h, 1.0, 0.4, 0, 0, TAU));
+    for (let k = 1; k < 3; k++) strokeP(g, STEEL.seam, 0.4, () => {
+      g.moveTo(x, -T - h + k * 2.6);
+      g.lineTo(x + 2.8, -T - h + k * 2.6);
+    });
+  }
+  // The pack.
+  const box = () => {
+    g.moveTo(-B - 0.4, -T - 1.4);
+    g.lineTo(-B - 7.4, -T + 0.2);
+    g.lineTo(-B - 8.2, -T * 0.34);
+    g.lineTo(-B - 1.2, -T * 0.24);
+    g.closePath();
+  };
+  inked(g, STEEL.plate, box, 1.4);
+  clipTo(g, box, () => {
+    fillP(g, 'rgba(0,0,0,.34)', () => g.rect(-B - 9, -T, 4, T));
+    // Coolant fins.
+    for (let k = 0; k < 4; k++) strokeP(g, STEEL.seam, 0.6, () => {
+      g.moveTo(-B - 7.8, -T * 0.86 + k * 1.8);
+      g.lineTo(-B - 4.2, -T * 0.88 + k * 1.8);
+    });
+    hazard(g, -B - 9, -B, -T * 0.4, -T * 0.28, 0.9);
+  });
+  strokeP(g, STEEL.plateL, 0.55, () => {
+    g.moveTo(-B - 1, -T - 1);
+    g.lineTo(-B - 7, -T + 0.4);
+  });
+  // The arm's root on the pack's top: a turret.
+  inked(g, STEEL.dark, () => g.ellipse(-B - 3.6, -T - 0.6, 2.6, 1.6, 0, 0, TAU), 1);
+  g.restore();
+  // The harness straps over the chest.
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  corded(g, STEEL.suitD, 1.2, () => {
+    g.moveTo(-B - 1, -T * 0.3);
+    g.lineTo(O.top + 0.6, -T - 0.2);
+  });
+  g.restore();
+}
+// The servo arm: three segments from the turret, up behind his head, over it, the claw open and pointing down past his brow. Drawn in his
+// own frame (rebuilt from three points mapped to the spring's frame, so it faces where he faces), on a stiff spring: it sways back as he
+// runs and settles when he stops.
+// Points in the body frame mapped wherever the spring draws: the anchor, one unit forward, one unit down. paint gets them back and draws
+// in the body frame (x forward, y down) at the anchor; `sway` is how far the spring leans from straight down, in that frame.
+function rigid(g, key, p0, heavy, paint, kk, dd) {
+  hungMany(g, key, [p0, [p0[0] + 1, p0[1]], [p0[0], p0[1] + 1]], heavy, (h, ks, a, st) => {
+    const fx = [ks[1][0] - ks[0][0], ks[1][1] - ks[0][1]];
+    const dy = [ks[2][0] - ks[0][0], ks[2][1] - ks[0][1]];
+    const det = fx[0] * dy[1] - fx[1] * dy[0];
+    let sw = a - Math.atan2(dy[1], dy[0]);
+    sw = Math.atan2(Math.sin(sw), Math.cos(sw)) * Math.sign(det || 1);
+    h.save();
+    h.translate(ks[0][0], ks[0][1]);
+    h.transform(fx[0], fx[1], dy[0], dy[1], 0, 0);
+    // A film's spring has a string id, so its phase can come back NaN: start it at 0.
+    paint(h, sw, Number.isFinite(st.ph) ? st : { ...st, ph: 0 });
+    h.restore();
+  }, kk, dd);
+}
+// Joints of the servo arm in the body frame from the turret: up and a little back, then forward over the crown, then the wrist down.
+const ARM = [[-0.22, 36], [-0.35, 25], [1.25, 8]];
+function armLive(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'machine';
+  rigid(g, 'servo', hipPt(P, r, -B - 3.6, -T - 0.8), 520, (h, sw, st) => {
+    h.rotate(P.lean);
+    // Back with the wind, never far; a slow idle hunt when he stands still.
+    const k = clamp(sw - 0.12, -0.6, 0.6) * 0.32 + Math.sin(st.ph * 0.5) * 0.025;
+    const pts = [[0, 0]];
+    let ang = -PI / 2 + ARM[0][0] - k;
+    let q = [0, 0];
+    for (let i = 0; i < ARM.length; i++) {
+      if (i) ang = ARM[i][0] + k * (1 + i * 0.6);
+      q = [q[0] + Math.cos(ang) * ARM[i][1], q[1] + Math.sin(ang) * ARM[i][1]];
+      pts.push(q);
+    }
+    const [p, j1, j2, j3] = pts;
+    const bone = (q0, q1, w, col) => {
+      for (const [c, lw] of [[INK, w + 1.6], [col, w]]) strokeP(h, c, lw, () => {
+        h.moveTo(q0[0], q0[1]);
+        h.lineTo(q1[0], q1[1]);
+      }, 'butt');
+    };
+    // The cable along the arm, slack under each joint.
+    const cable = () => {
+      h.moveTo(p[0] - 1.2, p[1]);
+      h.quadraticCurveTo(j1[0] - 5, lerp(p[1], j1[1], 0.5), j1[0] - 1.6, j1[1] + 1);
+      h.quadraticCurveTo(lerp(j1[0], j2[0], 0.5), lerp(j1[1], j2[1], 0.5) + 4, j2[0], j2[1] + 1.4);
+    };
+    strokeP(h, INK, 2.2, cable);
+    strokeP(h, STEEL.cable, 1.1, cable);
+    // Upper bone: a box girder, lit along its top, a gold band. Fore bone: a ram.
+    bone(p, j1, 4.4, STEEL.plateD);
+    along(h, p, j1, (l) => {
+      strokeP(h, STEEL.plateL, 0.5, () => {
+        h.moveTo(2, -1.2);
+        h.lineTo(l - 2, -1.2);
+      });
+      for (let x = 4; x < l - 3; x += 3.2) strokeP(h, STEEL.seam, 0.45, () => {
+        h.moveTo(x, -1.4);
+        h.lineTo(x + 1.6, 1.4);
+      });
+    });
+    // The ram from the root up to the fore bone, its rod bright.
+    const rA = mid(p, j1, 0.3);
+    const rB = mid(j1, j2, 0.32);
+    const rM = mid(rA, rB, 0.55);
+    bone(rA, rM, 2.2, STEEL.dark);
+    bone(rM, rB, 0.9, STEEL.rod);
+    bone(j1, j2, 3.6, STEEL.plate);
+    along(h, j1, j2, (l) => {
+      strokeP(h, STEEL.plateL, 0.5, () => {
+        h.moveTo(2, -1);
+        h.lineTo(l - 2, -1);
+      });
+      clipTo(h, () => h.rect(l * 0.36, -1.4, l * 0.2, 2.8), () => hazard(h, l * 0.3, l * 0.6, -1.4, 1.4, 0.7));
+      fillP(h, STEEL.rod, () => h.rect(l * 0.62, -0.5, l * 0.3, 1));
+    });
+    bone(j2, j3, 2.8, STEEL.plateD);
+    // The joints: hubs with a red pip on the elbow.
+    for (const [q, rr] of [[p, 3.2], [j1, 3], [j2, 2.6]]) {
+      inked(h, STEEL.dark, () => h.arc(q[0], q[1], rr, 0, TAU), 0.9);
+      fillP(h, STEEL.bolt, () => h.arc(q[0], q[1], rr * 0.32, 0, TAU));
+    }
+    // The claw: a palm and three hooked fingers spread, each tipped red.
+    h.save();
+    h.translate(j3[0], j3[1]);
+    h.rotate(angOf(j2, j3));
+    inked(h, STEEL.dark, () => h.roundRect(-1.6, -3.2, 5.2, 6.4, 1.2), 1);
+    strokeP(h, STEEL.plateL, 0.5, () => {
+      h.moveTo(-0.8, -2.6);
+      h.lineTo(3, -2.6);
+    });
+    const open = 0.15 + 0.1 * Math.sin(st.ph * 0.7);
+    for (const [fa, fl, curl] of [[-0.7 - open, 8.4, 1], [0.02, 9.4, 0.5], [0.74 + open, 7.8, -1]]) {
+      const b0 = [3.2, Math.sin(fa) * 2.4];
+      const b1 = [b0[0] + Math.cos(fa) * fl * 0.55, b0[1] + Math.sin(fa) * fl * 0.55];
+      const ca = fa + curl * 0.95;
+      const b2 = [b1[0] + Math.cos(ca) * fl * 0.5, b1[1] + Math.sin(ca) * fl * 0.5];
+      for (const [c, lw] of [[INK, 3.4], [STEEL.plate, 1.8]]) strokeP(h, c, lw, () => {
+        h.moveTo(b0[0], b0[1]);
+        h.lineTo(b1[0], b1[1]);
+        h.lineTo(b2[0], b2[1]);
+      });
+      fillP(h, STEEL.bolt, () => h.arc(b1[0], b1[1], 0.7, 0, TAU));
+      redDot(h, b2[0], b2[1], 0.65, full);
+    }
+    h.restore();
+  }, 70, 9);
+}
+
+// ==================================================================================================================================
+// THE LEVIATHAN. What the deep sends up: a hood of black fish-hide with a crest of spines and a lure on a jointed rod hanging its cold light
+// over his brow, a maw of needle teeth closed round his face, barnacled hide with a line of lights down the flank, talons webbed like a
+// fin's, and three tentacles that drift behind him as if he were still under water. Black-green and bone, one cold light: sea-glass green.
+// References: deep-sea anglerfish (the lure on its rod, needle teeth that fold inward, the frosted eye, the glowing caruncles and filaments),
+// gulper and viperfish jaws, barnacle crust on whale hide, the lateral line of a fish. Original: no squid face, no named sea god.
+// ==================================================================================================================================
+const ABYSS = { hide: '#25363b', hideD: '#172327', hideL: 'rgba(150,215,205,.24)', scale: 'rgba(0,0,0,.34)', belly: '#5d6b63', bellyD: '#434f49', tooth: '#ece5cf', toothD: '#9f957d', gum: '#3e1519', web: '#1b2a2e', webL: 'rgba(140,200,190,.28)', spine: '#cfc6ad', spineD: '#7f7762', barn: '#b7b2a1', barnD: '#77736a', kelp: '#3a4628', kelpL: 'rgba(190,200,140,.3)', gold: '#d4a548', goldD: '#8a6a2e' };
+const LUME = { core: '#e9ffd2', light: '#9ff5d8', halo: 'rgba(120,255,214,' };
+// A cold light: halo, then the bead.
+function lume(g, x, y, r, full, k = 1) {
+  const b = full ? 1.45 : 1;
+  fillP(g, LUME.halo + (0.14 * b * k).toFixed(2) + ')', () => g.arc(x, y, r * 3 * b, 0, TAU));
+  fillP(g, LUME.halo + (0.32 * k).toFixed(2) + ')', () => g.arc(x, y, r * 1.7, 0, TAU));
+  fillP(g, LUME.light, () => g.arc(x, y, r, 0, TAU));
+  fillP(g, LUME.core, () => g.arc(x - r * 0.25, y - r * 0.25, r * 0.45, 0, TAU));
+}
+// Scales inside the current clip: rows of small arcs.
+function scales(g, x0, y0, x1, y1, d, col, w) {
+  for (let y = y0, row = 0; y < y1; y += d * 0.62, row++) strokeP(g, col, w, () => {
+    for (let x = x0 + (row % 2) * d * 0.5; x < x1; x += d) {
+      g.moveTo(x - d * 0.5, y);
+      g.quadraticCurveTo(x, y + d * 0.55, x + d * 0.5, y);
+    }
+  });
+}
+// A barnacle: a cone of plates with a dark slit on top.
+function barnacle(g, x, y, r, lw = 0.6) {
+  inked(g, ABYSS.barn, () => {
+    g.moveTo(x - r, y + r * 0.5);
+    g.lineTo(x - r * 0.55, y - r * 0.5);
+    g.lineTo(x + r * 0.55, y - r * 0.5);
+    g.lineTo(x + r, y + r * 0.5);
+    g.closePath();
+  }, lw);
+  fillP(g, ABYSS.barnD, () => g.ellipse(x, y - r * 0.45, r * 0.42, r * 0.16, 0, 0, TAU));
+  strokeP(g, 'rgba(0,0,0,.35)', lw * 0.6, () => {
+    g.moveTo(x - r * 0.2, y - r * 0.3);
+    g.lineTo(x - r * 0.35, y + r * 0.45);
+    g.moveTo(x + r * 0.25, y - r * 0.3);
+    g.lineTo(x + r * 0.4, y + r * 0.45);
+  });
+}
+// A spine: a tapered bone from p along angle a, bent by `bend`, its tip pale.
+function spineAt(g, p, a, len, w, bend, lw = 1) {
+  const q = [p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len];
+  const c = [lerp(p[0], q[0], 0.5) + Math.cos(a + PI / 2) * len * bend, lerp(p[1], q[1], 0.5) + Math.sin(a + PI / 2) * len * bend];
+  const n = [Math.cos(a + PI / 2) * w, Math.sin(a + PI / 2) * w];
+  inked(g, ABYSS.spine, () => {
+    g.moveTo(p[0] + n[0], p[1] + n[1]);
+    g.quadraticCurveTo(c[0] + n[0] * 0.5, c[1] + n[1] * 0.5, q[0], q[1]);
+    g.quadraticCurveTo(c[0] - n[0] * 0.5, c[1] - n[1] * 0.5, p[0] - n[0], p[1] - n[1]);
+    g.closePath();
+  }, lw);
+  strokeP(g, ABYSS.spineD, w * 0.5, () => {
+    g.moveTo(p[0], p[1]);
+    g.quadraticCurveTo(lerp(p[0], c[0], 0.8), lerp(p[1], c[1], 0.8), lerp(p[0], q[0], 0.45), lerp(p[1], q[1], 0.45));
+  });
+  return { q, c };
+}
+
+// The Angler Hood: the head of a deep fish worn as a hood. A crest of spines down the crown with torn webbing between, a dead frosted eye
+// with a gold ring at the temple, gill slits behind it, a knobbed brow ridge whose fangs hang down in front of his face, and from the crown
+// the rod: jointed, arched forward, its lure glowing over his brow.
+function anglerHood(g, rx, ry, s) {
+  const full = fullSet() === 'leviathan';
+  // The crest: webbing first, then the spines over it.
+  const base = [[-rx * 0.98, -ry * 0.46], [-rx * 0.78, -ry * 0.86], [-rx * 0.38, -ry * 1.08], [rx * 0.06, -ry * 1.14], [rx * 0.46, -ry * 1.02]];
+  const tips = [];
+  base.forEach(([x, y], i) => {
+    const a = -PI / 2 - 0.95 + i * 0.12;
+    const len = ry * (0.62 + (i === 2 ? 0.34 : i === 1 || i === 3 ? 0.2 : 0.02));
+    tips.push([x + Math.cos(a) * len, y + Math.sin(a) * len]);
+  });
+  inked(g, ABYSS.web, () => {
+    g.moveTo(base[0][0], base[0][1]);
+    for (let i = 0; i < tips.length; i++) {
+      g.lineTo(tips[i][0], tips[i][1]);
+      if (i < tips.length - 1) {
+        // A tear between each pair of spines.
+        const m = mid(tips[i], tips[i + 1]);
+        const b = mid(base[i], base[i + 1]);
+        g.lineTo(lerp(m[0], b[0], 0.45 + (i % 2) * 0.15), lerp(m[1], b[1], 0.45 + (i % 2) * 0.15));
+      }
+    }
+    g.lineTo(base[base.length - 1][0], base[base.length - 1][1]);
+    g.closePath();
+  }, 1);
+  base.forEach((p, i) => {
+    const a = Math.atan2(tips[i][1] - p[1], tips[i][0] - p[0]);
+    spineAt(g, p, a, Math.hypot(tips[i][0] - p[0], tips[i][1] - p[1]) + ry * 0.08, 0.95 * s, -0.08, 0.8);
+  });
+  // The rod, behind the hood where it roots: three bone joints arched forward, a filament from the tip down to the lure.
+  const r0 = [rx * 0.28, -ry * 0.94];
+  const r1 = [rx * 0.86, -ry * 1.72];
+  const r2 = [rx * 1.62, -ry * 1.6];
+  const r3 = [rx * 1.86, -ry * 1.02];
+  for (const [c, w] of [[INK, 2.1], [ABYSS.spineD, 1.1]]) strokeP(g, c, w * s, () => {
+    g.moveTo(r0[0], r0[1]);
+    g.quadraticCurveTo(rx * 0.42, -ry * 1.5, r1[0], r1[1]);
+    g.quadraticCurveTo(rx * 1.3, -ry * 1.92, r2[0], r2[1]);
+    g.lineTo(r3[0], r3[1] - ry * 0.18);
+  });
+  strokeP(g, ABYSS.spine, 0.6 * s, () => {
+    g.moveTo(r0[0] + 0.4 * s, r0[1] - 0.4 * s);
+    g.quadraticCurveTo(rx * 0.44, -ry * 1.52, r1[0], r1[1] - 0.5 * s);
+    g.quadraticCurveTo(rx * 1.3, -ry * 1.96, r2[0], r2[1] - 0.4 * s);
+  });
+  for (const q of [r1, r2, [rx * 0.5, -ry * 1.46], [rx * 1.24, -ry * 1.84]]) inked(g, ABYSS.spine, () => g.arc(q[0], q[1], 0.85 * s, 0, TAU), 0.6);
+  // The shell: the fish's skull and cheeks over his head and the back of his neck.
+  const shell = () => {
+    g.moveTo(-rx * 1.14, ry * 0.62);
+    g.quadraticCurveTo(-rx * 1.26, -ry * 0.4, -rx * 0.78, -ry * 0.98);
+    g.quadraticCurveTo(-rx * 0.1, -ry * 1.34, rx * 0.66, -ry * 1.0);
+    g.quadraticCurveTo(rx * 1.12, -ry * 0.62, rx * 1.2, -ry * 0.06);
+    g.lineTo(rx * 0.3, ry * 0.02);
+    g.quadraticCurveTo(-rx * 0.42, ry * 0.0, -rx * 0.52, ry * 0.58);
+    g.closePath();
+  };
+  inked(g, ABYSS.hide, shell, 1.8);
+  clipTo(g, shell, () => {
+    scales(g, -rx * 1.3, -ry * 1.3, rx * 1.3, ry * 0.7, rx * 0.28, ABYSS.scale, 0.55 * s);
+    fillP(g, 'rgba(0,0,0,.36)', () => g.ellipse(-rx * 1.1, ry * 0.1, rx * 0.5, ry * 0.9, 0, 0, TAU));
+    fillP(g, 'rgba(160,230,215,.07)', () => g.ellipse(rx * 0.2, -ry * 0.9, rx * 0.7, ry * 0.22, -0.2, 0, TAU));
+    // Gill slits behind the eye.
+    for (let k = 0; k < 3; k++) {
+      const x = -rx * (0.62 + k * 0.17);
+      const gill = () => {
+        g.moveTo(x, -ry * 0.18);
+        g.quadraticCurveTo(x - rx * 0.12, ry * 0.12, x + rx * 0.02, ry * 0.44);
+      };
+      strokeP(g, INK, 1.3 * s, gill);
+      strokeP(g, 'rgba(120,30,36,.8)', 0.5 * s, gill);
+    }
+  });
+  strokeP(g, ABYSS.hideL, 0.7 * s, () => {
+    g.moveTo(-rx * 0.7, -ry * 0.98);
+    g.quadraticCurveTo(-rx * 0.1, -ry * 1.3, rx * 0.62, -ry * 0.98);
+  });
+  // Wet: hard little glints where the hide curves to the light.
+  for (const [x, y, w] of [[0.1, -1.06, 0.16], [0.7, -0.76, 0.1], [-0.62, -0.86, 0.08]]) fillP(g, 'rgba(235,255,250,.5)', () => g.ellipse(rx * x, ry * y, rx * w, ry * 0.035, -0.3, 0, TAU));
+  // The dead eye: frosted, ringed in gold.
+  inked(g, ABYSS.gold, () => g.arc(-rx * 0.26, -ry * 0.48, rx * 0.21, 0, TAU), 1);
+  fillP(g, '#c9d3cf', () => g.arc(-rx * 0.26, -ry * 0.48, rx * 0.15, 0, TAU));
+  fillP(g, 'rgba(90,110,110,.55)', () => g.arc(-rx * 0.24, -ry * 0.46, rx * 0.08, 0, TAU));
+  fillP(g, 'rgba(255,255,255,.8)', () => g.arc(-rx * 0.31, -ry * 0.54, rx * 0.04, 0, TAU));
+  // The brow ridge: knobbed bone over his eyes, a barnacle on it, and the upper fangs hanging from its front in front of his face.
+  const ridge = () => {
+    g.moveTo(rx * 0.0, -ry * 0.1);
+    g.quadraticCurveTo(rx * 0.6, -ry * 0.3, rx * 1.3, -ry * 0.14);
+    g.lineTo(rx * 1.24, ry * 0.12);
+    g.quadraticCurveTo(rx * 0.6, ry * 0.0, rx * 0.04, ry * 0.12);
+    g.closePath();
+  };
+  inked(g, ABYSS.hideD, ridge, 1.3);
+  for (const [x, y] of [[rx * 0.36, -ry * 0.12], [rx * 0.74, -ry * 0.16], [rx * 1.08, -ry * 0.1]]) fillP(g, ABYSS.hideL, () => g.ellipse(x, y, rx * 0.09, ry * 0.05, 0, 0, TAU));
+  barnacle(g, rx * 0.5, -ry * 0.26, rx * 0.11, 0.5);
+  for (const [x, len, tilt] of [[0.86, 0.36, -0.08], [1.0, 0.5, -0.12], [1.15, 0.4, -0.18]]) fang(g, rx * x, ry * 0.08, ry * len, tilt, 0.85 * s, 1);
+  // The lure: a filament down from the rod's tip to the bulb, three short feelers off it, the cold light.
+  strokeP(g, 'rgba(200,255,235,.55)', 0.5 * s, () => {
+    g.moveTo(r3[0], r3[1] - ry * 0.18);
+    g.lineTo(r3[0], r3[1]);
+  });
+  const e = [r3[0], r3[1] + ry * 0.12];
+  // Its glow: a soft falloff, wider and brighter on the full set.
+  const R = ry * (full ? 0.62 : 0.46);
+  const gl = g.createRadialGradient(e[0], e[1], 0, e[0], e[1], R);
+  gl.addColorStop(0, LUME.halo + (full ? '.42)' : '.3)'));
+  gl.addColorStop(0.45, LUME.halo + (full ? '.16)' : '.1)'));
+  gl.addColorStop(1, LUME.halo + '0)');
+  fillP(g, gl, () => g.arc(e[0], e[1], R, 0, TAU));
+  inked(g, '#2b4a44', () => g.ellipse(e[0], e[1], rx * 0.17, ry * 0.2, 0, 0, TAU), 0.9);
+  lume(g, e[0], e[1] + ry * 0.03, rx * 0.1, full, 1.2);
+  for (const da of [-0.5, 0, 0.5]) strokeP(g, 'rgba(160,255,225,.6)', 0.4 * s, () => {
+    g.moveTo(e[0], e[1] + ry * 0.18);
+    g.quadraticCurveTo(e[0] + da * rx * 0.2, e[1] + ry * 0.36, e[0] + da * rx * 0.34, e[1] + ry * 0.44);
+  });
+}
+// A needle fang from a base point: up (dir -1) or down (dir 1) by len, curved inward (back, -x) by tilt.
+function fang(g, x, y, len, tilt, w, dir) {
+  const tip = [x + len * tilt * 2, y + len * dir];
+  inked(g, ABYSS.tooth, () => {
+    g.moveTo(x - w, y);
+    g.quadraticCurveTo(x - w * 0.3 + len * tilt, y + len * dir * 0.6, tip[0], tip[1]);
+    g.quadraticCurveTo(x + w * 0.5 + len * tilt, y + len * dir * 0.5, x + w, y);
+    g.closePath();
+  }, 0.55);
+  strokeP(g, 'rgba(255,255,255,.55)', w * 0.35, () => {
+    g.moveTo(x - w * 0.3, y + len * dir * 0.1);
+    g.lineTo(lerp(x, tip[0], 0.6) - w * 0.2, lerp(y, tip[1], 0.6));
+  });
+}
+// The Needle Maw: the fish's lower jaw slung under his face, jutting past it, its needle teeth standing up in front of his mouth, barbels
+// trailing from the chin with cold lights at their ends.
+function needleMaw(g, rx, ry, s) {
+  const full = fullSet() === 'leviathan';
+  // Barbels first, behind the jaw.
+  for (const [x0, bx, by, k] of [[0.5, -0.1, 1.9, 1], [0.9, 0.35, 2.0, 0.8]]) {
+    const b = () => {
+      g.moveTo(rx * x0, ry * 1.2);
+      g.quadraticCurveTo(rx * (x0 - 0.2), ry * 1.7, rx * bx, ry * by);
+    };
+    strokeP(g, INK, 1.6 * s, b);
+    strokeP(g, ABYSS.hide, 0.7 * s, b);
+    lume(g, rx * bx, ry * by, 0.45 * s * k, full);
+  }
+  const jaw = () => {
+    g.moveTo(-rx * 0.62, ry * 0.56);
+    g.quadraticCurveTo(rx * 0.3, ry * 0.7, rx * 1.52, ry * 0.42);
+    g.lineTo(rx * 1.5, ry * 0.7);
+    g.lineTo(rx * 1.3, ry * 1.06);
+    g.lineTo(rx * 1.04, ry * 1.18);
+    g.lineTo(rx * 0.3, ry * 1.3);
+    g.quadraticCurveTo(-rx * 0.4, ry * 1.28, -rx * 0.62, ry * 0.56);
+    g.closePath();
+  };
+  // The gum along the lip, then the lower fangs standing up from it (behind the lip), then the jaw itself.
+  strokeP(g, ABYSS.gum, 1.6 * s, () => {
+    g.moveTo(-rx * 0.2, ry * 0.64);
+    g.quadraticCurveTo(rx * 0.4, ry * 0.72, rx * 1.48, ry * 0.46);
+  });
+  for (const [x, len, tilt] of [[0.62, 0.3, -0.1], [0.82, 0.46, -0.14], [0.98, 0.36, -0.1], [1.14, 0.6, -0.2], [1.32, 0.42, -0.16], [1.46, 0.3, -0.12]]) fang(g, rx * x, ry * (0.66 - (x - 0.6) * 0.22), ry * len, tilt, 0.85 * s, -1);
+  inked(g, ABYSS.hide, jaw, 1.6);
+  clipTo(g, jaw, () => {
+    scales(g, -rx, ry * 0.5, rx * 1.6, ry * 1.5, rx * 0.24, ABYSS.scale, 0.5 * s);
+    fillP(g, ABYSS.bellyD, () => g.ellipse(rx * 0.5, ry * 1.42, rx * 1.1, ry * 0.3, -0.05, 0, TAU));
+    fillP(g, 'rgba(0,0,0,.35)', () => g.rect(-rx, ry * 0.4, rx * 0.6, ry));
+  });
+  strokeP(g, ABYSS.hideL, 0.6 * s, () => {
+    g.moveTo(-rx * 0.4, ry * 0.62);
+    g.quadraticCurveTo(rx * 0.3, ry * 0.74, rx * 1.48, ry * 0.46);
+  });
+  // The jaw's hinge ridge and a seam of bone along its lower edge.
+  strokeP(g, 'rgba(0,0,0,.5)', 0.8 * s, () => {
+    g.moveTo(-rx * 0.3, ry * 0.8);
+    g.quadraticCurveTo(-rx * 0.1, ry * 1.06, rx * 0.2, ry * 1.18);
+  });
+  strokeP(g, ABYSS.spineD, 0.7 * s, () => {
+    g.moveTo(rx * 0.3, ry * 1.24);
+    g.lineTo(rx * 1.02, ry * 1.12);
+    g.lineTo(rx * 1.26, ry * 1.0);
+  });
+}
+// The Barnacle Hide: black-green fish-hide with a pale belly in plates, a line of lights down the flank, barnacles crusted on the near
+// shoulder, a kelp rope round the waist tied with a bone toggle capped in gold; a torn fin trails from the small of his back (finLive).
+function hideUnder(g, P) {
+  const B = O.bot;
+  // Short torn fin strips over the hips, the back ones darker.
+  for (let k = 0; k < 5; k++) {
+    const x = -B - 0.6 + k * B * 0.42;
+    inked(g, k % 2 ? ABYSS.hideD : ABYSS.web, () => {
+      g.moveTo(x, -2);
+      g.lineTo(x + B * 0.46, -2);
+      g.lineTo(x + B * 0.34, 4.6 + (k % 3));
+      g.lineTo(x + B * 0.18, 3.2 + (k % 2) * 1.6);
+      g.lineTo(x + 0.2, 5 - (k % 2));
+      g.closePath();
+    }, 0.9);
+  }
+  void P;
+}
+function hideIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'leviathan';
+  clipTo(g, () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 6), () => scales(g, -B - 3, -T, B + 4, 0, 2.2, ABYSS.scale, 0.45));
+  // The belly: pale plates down the front.
+  for (let k = 0; k < 5; k++) {
+    const y = -T + 1.2 + k * 2.5;
+    inked(g, k % 2 ? ABYSS.bellyD : ABYSS.belly, () => g.roundRect(B * 0.18 - k * 0.1, y, B * 1.2 + 1, 2.2, 1), 0.7);
+  }
+  // The lateral line: lights from the shoulder down to the hip.
+  for (let k = 0; k < 6; k++) lume(g, -B * 0.42 + k * 0.6, -T + 2 + k * 2.2, 0.42, full, 0.9);
+  void P;
+}
+function hideFront(g, P) {
+  const B = O.bot;
+  // The kelp rope: two twisted strands, the toggle.
+  for (let k = 0; k < 2; k++) corded(g, ABYSS.kelp, 1, () => {
+    g.moveTo(-B - 0.6, -2.4 + k * 1.2);
+    g.quadraticCurveTo(0, -1.6 + k * 1.2, B + 1.4, -2.6 + k * 1.2);
+  });
+  for (let x = -B; x < B + 1; x += 1.6) strokeP(g, ABYSS.kelpL, 0.4, () => {
+    g.moveTo(x, -2.6);
+    g.lineTo(x + 0.6, -0.8);
+  });
+  inked(g, ABYSS.spine, () => g.roundRect(B * 0.4, -3.4, 1.6, 4.6, 0.7), 0.7);
+  fillP(g, ABYSS.gold, () => g.rect(B * 0.4, -3.4, 1.6, 0.9));
+  fillP(g, ABYSS.gold, () => g.rect(B * 0.4, 0.3, 1.6, 0.9));
+  void P;
+}
+function hideSleeve(g, S, Ar, near) {
+  const full = fullSet() === 'leviathan';
+  const c = near ? ABYSS.hide : ABYSS.hideD;
+  // The fin frill along the back of the forearm, under the sleeve.
+  along(g, Ar.j, Ar.e, (l) => {
+    const pts = [];
+    for (let k = 0; k <= 4; k++) pts.push([l * (0.1 + k * 0.18), 3 + (k % 2 ? 2.6 : 3.6) - k * 0.2]);
+    inked(g, ABYSS.web, () => {
+      g.moveTo(l * 0.06, 1.6);
+      for (const q of pts) g.lineTo(q[0], q[1]);
+      g.lineTo(l * 0.86, 1.6);
+      g.closePath();
+    }, 0.8);
+    for (const q of pts) strokeP(g, near ? ABYSS.spine : ABYSS.spineD, 0.45, () => {
+      g.moveTo(q[0] - 0.6, 1.4);
+      g.lineTo(q[0], q[1]);
+    });
+  });
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  along(g, S, Ar.e, (l) => {
+    for (let x = 1.4; x < l - 1; x += 1.8) strokeP(g, ABYSS.scale, 0.45, () => {
+      g.moveTo(x - 0.9, -1.4);
+      g.quadraticCurveTo(x, -0.2, x + 0.9, -1.4);
+    });
+    if (near) strokeP(g, ABYSS.hideL, 0.45, () => {
+      g.moveTo(1, -2);
+      g.lineTo(l - 1, -2);
+    });
+  });
+  if (near) {
+    // Barnacles crusting the shoulder, one light among them.
+    const q = mid(S, Ar.j, 0.22);
+    barnacle(g, q[0] - 1.4, q[1] - 1.2, 1.3, 0.5);
+    barnacle(g, q[0] + 1, q[1] - 0.4, 1.0, 0.5);
+    barnacle(g, q[0] - 0.2, q[1] + 1.2, 0.8, 0.45);
+    lume(g, q[0] + 0.6, q[1] + 0.8, 0.35, full, 0.8);
+  }
+}
+// Webbed claw gloves: three hooked claws past the knuckles.
+function webClaw(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? ABYSS.hideD : ABYSS.web, () => g.roundRect(l - 3.2, -2.6, 3.2, 5.2, 1), 0.7);
+    for (const y of [-1.6, 0, 1.6]) {
+      inked(g, ABYSS.tooth, () => {
+        g.moveTo(l - 0.4, y - 0.5);
+        g.quadraticCurveTo(l + 2, y - 0.6, l + 2.6, y + 0.9);
+        g.quadraticCurveTo(l + 1.4, y + 0.2, l - 0.4, y + 0.5);
+        g.closePath();
+      }, 0.4);
+    }
+  });
+}
+// The Reef Talons: hide legs scaled down the shin, barnacles at the knee, a fin frill down the calf, and feet like a fish's claws: three
+// talons webbed together.
+function reefLeg(g, hip, L, ang, near) {
+  const full = fullSet() === 'leviathan';
+  const c = near ? ABYSS.hide : ABYSS.hideD;
+  // The calf frill, behind the leg.
+  along(g, L.j, L.e, (l) => {
+    const pts = [];
+    for (let k = 0; k <= 4; k++) pts.push([l * (0.08 + k * 0.2), -(3.2 + (k % 2 ? 2.2 : 3.2) - k * 0.3)]);
+    inked(g, ABYSS.web, () => {
+      g.moveTo(l * 0.04, -1.8);
+      for (const q of pts) g.lineTo(q[0], q[1]);
+      g.lineTo(l * 0.9, -1.8);
+      g.closePath();
+    }, 0.8);
+    for (const q of pts) strokeP(g, ABYSS.spine, 0.45, () => {
+      g.moveTo(q[0] - 0.4, -1.6);
+      g.lineTo(q[0], q[1]);
+    });
+  });
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  along(g, hip, L.e, (l) => {
+    for (let x = 2; x < l - 1; x += 2.2) strokeP(g, ABYSS.scale, 0.5, () => {
+      g.moveTo(x - 1.1, -1.8);
+      g.quadraticCurveTo(x, -0.2, x + 1.1, -1.8);
+      g.moveTo(x, 0.6);
+      g.quadraticCurveTo(x + 1.1, 2.2, x + 2.2, 0.6);
+    });
+  });
+  if (near) {
+    barnacle(g, L.j[0] + 1.2, L.j[1] - 0.6, 1.2, 0.5);
+    barnacle(g, L.j[0] + 0.2, L.j[1] + 1.4, 0.8, 0.45);
+    lume(g, L.j[0] - 0.8, L.j[1] + 0.2, 0.38, full, 0.8);
+  }
+  talonFoot(g, L.e, ang, near);
+}
+function talonFoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  const col = near ? ABYSS.hide : ABYSS.hideD;
+  // The web between the talons, then the foot, then the talons.
+  inked(g, ABYSS.web, () => {
+    g.moveTo(Lb * 0.3, -h * 0.3);
+    g.lineTo(Lb * 1.12, h * 0.1);
+    g.lineTo(Lb * 1.02, h * 0.46);
+    g.lineTo(Lb * 0.3, h * 0.44);
+    g.closePath();
+  }, 0.9);
+  inked(g, col, () => {
+    g.moveTo(-Lb * 0.36, -h * 0.66);
+    g.lineTo(Lb * 0.16, -h * 0.66);
+    g.quadraticCurveTo(Lb * 0.4, -h * 0.2, Lb * 0.66, -h * 0.1);
+    g.lineTo(Lb * 0.7, h * 0.4);
+    g.lineTo(-Lb * 0.4, h * 0.4);
+    g.closePath();
+  }, 1.4);
+  if (near) strokeP(g, ABYSS.hideL, 0.5, () => {
+    g.moveTo(-Lb * 0.2, -h * 0.5);
+    g.lineTo(Lb * 0.14, -h * 0.5);
+  });
+  for (const [y, k] of [[-h * 0.18, 0.9], [h * 0.12, 1.05], [h * 0.38, 0.85]]) inked(g, ABYSS.tooth, () => {
+    g.moveTo(Lb * 0.6, y - 0.7);
+    g.quadraticCurveTo(Lb * (0.6 + 0.36 * k), y - 0.8, Lb * (0.64 + 0.44 * k), y + 1.2);
+    g.quadraticCurveTo(Lb * (0.6 + 0.26 * k), y + 0.4, Lb * 0.6, y + 0.7);
+    g.closePath();
+  }, 0.5);
+  // A spur at the heel.
+  inked(g, ABYSS.tooth, () => {
+    g.moveTo(-Lb * 0.36, -h * 0.1);
+    g.lineTo(-Lb * 0.64, h * 0.1);
+    g.lineTo(-Lb * 0.36, h * 0.24);
+    g.closePath();
+  }, 0.5);
+  g.restore();
+}
+// The Abyss Spine: a ridge of tall spines up the back above his shoulders, webbed, and bone plates down the spine (baked here); three
+// tentacles drift from the small of his back (tentacleLive).
+function spineBack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'leviathan';
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  const roots = [[-B - 0.6, -T * 0.3], [-B - 0.2, -T * 0.6], [-O.top - 0.8, -T * 0.86], [-O.top + 0.6, -T - 0.6]];
+  const ang = [-2.5, -2.3, -2.05, -1.85];
+  const len = [10, 15, 19, 14];
+  const tipsAt = roots.map((p, i) => [p[0] + Math.cos(ang[i]) * len[i], p[1] + Math.sin(ang[i]) * len[i]]);
+  inked(g, ABYSS.web, () => {
+    g.moveTo(roots[0][0], roots[0][1]);
+    for (let i = 0; i < roots.length; i++) {
+      g.lineTo(tipsAt[i][0], tipsAt[i][1]);
+      if (i < roots.length - 1) {
+        const m = mid(tipsAt[i], tipsAt[i + 1]);
+        const b = mid(roots[i], roots[i + 1]);
+        g.lineTo(lerp(m[0], b[0], 0.5), lerp(m[1], b[1], 0.5));
+      }
+    }
+    g.lineTo(roots[roots.length - 1][0], roots[roots.length - 1][1]);
+    g.closePath();
+  }, 1.1);
+  clipTo(g, () => {
+    g.moveTo(roots[0][0], roots[0][1]);
+    for (const q of tipsAt) g.lineTo(q[0], q[1]);
+    g.lineTo(roots[roots.length - 1][0], roots[roots.length - 1][1]);
+    g.closePath();
+  }, () => {
+    for (let i = 0; i < roots.length - 1; i++) strokeP(g, ABYSS.webL, 0.4, () => {
+      g.moveTo(mid(roots[i], roots[i + 1])[0], mid(roots[i], roots[i + 1])[1]);
+      g.lineTo(mid(tipsAt[i], tipsAt[i + 1])[0], mid(tipsAt[i], tipsAt[i + 1])[1]);
+    });
+  });
+  roots.forEach((p, i) => spineAt(g, p, ang[i], len[i] + 1, 1.3, -0.06, 1));
+  // Bone plates down the back.
+  for (let k = 0; k < 4; k++) {
+    const y = -T + 1 + k * 3.2;
+    inked(g, ABYSS.spine, () => g.ellipse(-B - 0.6 + k * 0.2, y, 1.6, 1.2, 0.3, 0, TAU), 0.7);
+  }
+  lume(g, roots[2][0] + 1, roots[2][1] + 1.6, 0.45, full, 0.8);
+  g.restore();
+}
+// The tentacles: three from the small of his back, drifting behind him and curling at their tips, a row of lights under each.
+function tentacleLive(g, P, r) {
+  const B = O.bot;
+  const full = fullSet() === 'leviathan';
+  rigid(g, 'tentacle', hipPt(P, r, -B - 1.2, -3), 160, (h, sw, st) => {
+    h.rotate(P.lean);
+    const back = clamp(sw, -0.8, 1.2);
+    for (const [a0, n, len, w, k] of [[PI * 0.7, 8, 2.1, 3.6, 0], [PI * 0.84, 9, 2.3, 4.2, 1.3], [PI * 0.58, 7, 2, 3, 2.6]]) {
+      // Drift: rest angle eased back by the run, a slow wave down the length, the last links curling up.
+      const L = [[0, 0]];
+      let [x, y] = [0, 0];
+      for (let i = 1; i <= n; i++) {
+        const t = i / n;
+        const b = a0 + back * 0.4 * t + Math.sin(st.ph * 0.6 - i * 0.7 - k) * (0.2 + 0.24 * t) + (t > 0.5 ? (t - 0.5) * 3.4 : 0);
+        x += Math.cos(b) * len;
+        y += Math.sin(b) * len;
+        L.push([x, y]);
+      }
+      const rib = ribbonPts(L, w, 0.6);
+      inked(h, ABYSS.hide, () => poly(h, rib), 1.1);
+      strokeP(h, ABYSS.hideL, 0.4, () => poly(h, ribbonPts(L, w * 0.5, 0.2).slice(0, n + 1)));
+      for (let i = 2; i < n - 1; i += 2) lume(h, L[i][0], L[i][1] + w * 0.22 * (1 - i / n), 0.32 * (1 - i / n * 0.5), full, 0.75);
+    }
+  }, 40, 5);
+}
+// The torn fin from the small of his back: a membrane on bone rays, trailing.
+function finLive(g, P, r) {
+  const B = O.bot;
+  rigid(g, 'fin', hipPt(P, r, -B - 0.4, -1), 200, (h, sw, st) => {
+    h.rotate(P.lean);
+    const back = clamp(sw, -0.6, 1);
+    const rays = [];
+    for (let k = 0; k < 3; k++) {
+      const a0 = PI * (0.54 + k * 0.08) + back * 0.5;
+      rays.push(chainPts([k * -0.5, k * 0.8], a0, 4, 2.2 + k * 0.3, st.ph * 0.8 - k * 0.5, 0.16));
+    }
+    const path = () => {
+      h.moveTo(rays[0][0][0], rays[0][0][1]);
+      for (const p of rays[0]) h.lineTo(p[0], p[1]);
+      for (let k = 1; k < rays.length; k++) {
+        const e = rays[k][rays[k].length - 1];
+        const pe = rays[k - 1][rays[k - 1].length - 1];
+        // The torn edge: a notch between ray ends.
+        h.lineTo(lerp(pe[0], e[0], 0.5) + (k % 2 ? 1 : -0.6), lerp(pe[1], e[1], 0.5) - 1.4);
+        h.lineTo(e[0], e[1]);
+      }
+      const last = rays[rays.length - 1];
+      for (let i = last.length - 1; i >= 0; i--) h.lineTo(last[i][0], last[i][1]);
+      h.closePath();
+    };
+    inked(h, ABYSS.web, path, 1);
+    for (const ray of rays) strokeP(h, ABYSS.spineD, 0.5, () => poly(h, ray));
+  }, 60, 7);
+}
+
+// ==================================================================================================================================
+// THE WRAITH (Dec 15, for wg003: "something that will look similar to shade"; earned by beating Shade on Legend). Shade's own cloth worn
+// his way: the deep slate hood with its peak pulled up and back and nothing inside it but two pale eyes and his gold eyepiece, a pale veil
+// wound over the mouth, a cuirass of lames with throwing knives on the chest strap and dark vials on the belt, a plated near shoulder,
+// cross-bound bracers and shins, soft strapped boots, and a ragged pall to the boot tops with her short blade across the small of his back.
+// Her slate and pale; his metal is gold where hers is silver. All five: the eyes burn brighter and shadow curls off the pall's hem.
+// References: Shade (shade.js: shadeHead, cloak, pauldron, softBoot, vial, knife, shortBlade). Original: looks, names and lines mine.
+// ==================================================================================================================================
+const WR8 = { cloth: '#3a4556', clothL: '#55647a', clothD: '#222b38', far: '#2a3342', deep: '#151b25', void: '#05070b', plate: '#566175', plateD: '#2a3442', plateL: 'rgba(190,204,222,.3)', pale: '#c2cad6', paleD: '#727c8b', paleLine: 'rgba(50,60,74,.5)', wrap: '#8a95a6', wrapD: '#5c6676', leather: '#3b2c21', leatherL: '#6a4e36', steel: '#c9d1dc', steelD: '#8e99a8', gold: '#d4a548', goldL: '#f0cf7a', goldD: '#8a6a2e', eye: '#d7f4ff', rim: 'rgba(178,192,212,.55)' };
+const lin = (g, x0, y0, x1, y1, a, b) => {
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
+  gr.addColorStop(0, a);
+  gr.addColorStop(1, b);
+  return gr;
+};
+// What his face is doing, for the eyes inside the hood (sniper.js drawHead tells us before it draws).
+let FACE = ['calm', false, 0];
+export const seeFace = (f, blink, look) => (FACE = [f, !!blink, look || 0]);
+// The hood's opening, toward the way he faces: centre and radii.
+const opening = (rx, ry) => [rx * 0.24 + FACE[2] * rx * 0.06, ry * 0.36, rx * 0.8, ry * 0.86];
+// Pale eyes in the dark at his own eyes' places, a soft cold glint round them; squinting, blinking, out cold or hurt as his face is.
+function wraithEyes(g, rx, ry, s) {
+  const [f, blink, look] = FACE;
+  const full = fullSet() === 'wraith';
+  const lx = look * rx * 0.1;
+  const pts = [[-rx * 0.06 + lx, ry * 0.42, 1], [rx * 0.46 + lx, ry * 0.42, 0.86]];
+  const ko = f === 'ko' || f === 'coldKo';
+  const shut = blink || f === 'shut';
+  const sq = { effort: 0.5, grit: 0.6, angry: 0.62, cold: 0.62, focus: 0.8 }[f] ?? 1;
+  if (!ko && !shut) for (const [x, y] of pts) {
+    const R = (full ? 4.6 : 3.6) * s;
+    const gl = g.createRadialGradient(x, y, 0, x, y, R);
+    gl.addColorStop(0, `rgba(215,244,255,${full ? 0.34 : 0.22})`);
+    gl.addColorStop(1, 'rgba(215,244,255,0)');
+    fillP(g, gl, () => g.arc(x, y, R, 0, TAU));
+  }
+  g.fillStyle = WR8.eye;
+  g.strokeStyle = WR8.eye;
+  g.lineCap = 'round';
+  for (const [i, [x, y, w]] of pts.entries()) {
+    g.beginPath();
+    if (ko) {
+      g.lineWidth = 0.7 * s;
+      for (let a = 0; a < 3.2 * PI; a += 0.25) g.lineTo(x + Math.cos(a) * a * 0.21 * s, y + Math.sin(a) * a * 0.21 * s);
+      g.stroke();
+    } else if (f === 'hurt') {
+      const d = i === 0 ? 1 : -1;
+      g.lineWidth = 1 * s;
+      g.moveTo(x - d * 1.2 * s, y - 1.4 * s);
+      g.lineTo(x + d * 1 * s, y);
+      g.lineTo(x - d * 1.2 * s, y + 1.4 * s);
+      g.stroke();
+    } else if (shut) {
+      g.lineWidth = 0.9 * s;
+      g.moveTo(x - 1.4 * s * w, y);
+      g.quadraticCurveTo(x, y + 1 * s, x + 1.4 * s * w, y);
+      g.stroke();
+    } else {
+      // An angry squint slants down toward the middle; the rest only squash.
+      const tilt = f === 'angry' || f === 'cold' || f === 'grit' ? (i === 0 ? 0.35 : -0.35) : 0;
+      g.ellipse(x, y, 1.15 * s * w, 2 * s * sq, tilt, 0, TAU);
+      g.fill();
+    }
+  }
+}
+// The Hollow Hood: Shade's hood cut to his head. Deep slate cloth, the peak pulled up and back with its tip gone limp, the crown seam
+// stitched in gold, a rolled rim round an opening with nothing in it: the dark, his two pale eyes, and the gold of his eyepiece.
+function hollowHood(g, rx, ry, s) {
+  const look = FACE[2];
+  const hood = () => {
+    g.moveTo(-rx * 1.12, ry * 0.95);
+    g.bezierCurveTo(-rx * 1.32, -ry * 0.2, -rx * 1.05, -ry * 1.05, -rx * 0.35, -ry * 1.3);
+    g.quadraticCurveTo(-rx * 0.3, -ry * 1.62, -rx * 0.52, -ry * 1.78);
+    g.quadraticCurveTo(-rx * 0.05, -ry * 1.66, rx * 0.12, -ry * 1.36);
+    g.bezierCurveTo(rx * 0.95, -ry * 1.2, rx * 1.26, -ry * 0.5, rx * 1.2, ry * 0.4);
+    g.quadraticCurveTo(rx * 1.14, ry * 1.02, rx * 0.7, ry * 1.14);
+    g.quadraticCurveTo(0, ry * 1.27, -rx * 1.12, ry * 0.95);
+    g.closePath();
+  };
+  inked(g, lin(g, -rx, -ry * 1.4, rx * 0.6, ry, WR8.clothL, WR8.clothD), hood, 1.7);
+  clipTo(g, hood, () => {
+    fillP(g, 'rgba(10,14,20,.38)', () => g.ellipse(-rx * 1.05, ry * 0.2, rx * 0.45, ry * 1.2, 0, 0, TAU));
+    fillP(g, 'rgba(150,168,192,.16)', () => g.ellipse(-rx * 0.55, -ry * 0.72, rx * 0.4, ry * 0.5, -0.5, 0, TAU));
+    fillP(g, 'rgba(10,14,20,.3)', () => g.ellipse(rx * 0.3, ry * 1.12, rx * 0.9, ry * 0.25, 0, 0, TAU));
+  });
+  // The seam up the crown to the peak, stitched in gold; a fold from the peak down the side.
+  strokeP(g, 'rgba(12,16,24,.55)', 0.9, () => {
+    g.moveTo(-rx * 0.98, ry * 0.3);
+    g.quadraticCurveTo(-rx * 0.95, -ry * 0.95, -rx * 0.42, -ry * 1.4);
+  });
+  g.setLineDash([1.1 * s, 1.3 * s]);
+  strokeP(g, 'rgba(222,178,86,.75)', 0.55 * s, () => {
+    g.moveTo(-rx * 0.9, ry * 0.25);
+    g.quadraticCurveTo(-rx * 0.86, -ry * 0.88, -rx * 0.36, -ry * 1.32);
+  });
+  g.setLineDash([]);
+  strokeP(g, 'rgba(10,14,20,.45)', 1, () => {
+    g.moveTo(-rx * 0.05, -ry * 1.28);
+    g.quadraticCurveTo(-rx * 0.4, -ry * 0.5, -rx * 0.55, ry * 0.55);
+  });
+  strokeP(g, WR8.rim, 0.7 * s, () => {
+    g.moveTo(-rx * 0.9, -ry * 0.95);
+    g.quadraticCurveTo(-rx * 0.5, -ry * 1.3, -rx * 0.36, -ry * 1.36);
+  });
+  // The opening: the lining, the dark inside it, the rolled rim round it.
+  const [fx, fy, ex, ey] = opening(rx, ry);
+  inked(g, WR8.deep, () => g.ellipse(fx, fy, ex, ey, 0, 0, TAU), 1.2);
+  fillP(g, WR8.void, () => g.ellipse(fx + rx * 0.06, fy + ry * 0.02, ex * 0.85, ey * 0.87, 0, 0, TAU));
+  wraithEyes(g, rx, ry, s);
+  // A mask of the set's sits over the dark (any other mask too, its ties and knot cut off behind the opening, where the hood hides them),
+  // then his eyepiece: the gold is the one warm thing in there.
+  const m = on('mask');
+  if (m) clipTo(g, () => g.rect(fx - ex * 0.92, -ry * 4, rx * 6, ry * 8), () => maskOf(g, m, rx, ry, s));
+  const mx0 = -rx * 0.06 + look * rx * 0.1;
+  const my0 = ry * 0.42;
+  const mr = 4.3 * s;
+  fillP(g, 'rgba(150,215,255,.16)', () => g.arc(mx0, my0, mr, 0, TAU));
+  strokeP(g, INK, 1.4 * s, () => g.arc(mx0, my0, mr, 0, TAU));
+  strokeP(g, '#d9a440', 0.7 * s, () => g.arc(mx0, my0, mr, 0, TAU));
+  fillP(g, 'rgba(255,255,255,.75)', () => g.ellipse(mx0 + mr * 0.45, my0 - mr * 0.5, 0.9 * s, 0.45 * s, -0.6, 0, TAU));
+  // The rolled rim over all of it.
+  strokeP(g, WR8.cloth, 2.4 * s, () => g.ellipse(fx, fy, ex, ey, 0, -3.3, 0.6));
+  strokeP(g, WR8.rim, 0.8 * s, () => g.ellipse(fx, fy, ex * 1.07, ey * 1.07, 0, -2.7, -0.7));
+  strokeP(g, INK, 0.9 * s, () => g.ellipse(fx, fy, ex * 0.86, ey * 0.87, 0, -3.3, 0.6));
+}
+// The Pale Veil: Shade's pale scarf wound up over his nose and mouth, three turns of it, knotted behind; under the hood it fills the
+// bottom of the dark, so the eyes are all that's left.
+function paleVeil(g, rx, ry, s) {
+  const top = () => {
+    g.moveTo(-rx * 1.1, ry * 0.32);
+    g.quadraticCurveTo(rx * 0.1, ry * 0.88, rx * 1.16, ry * 0.64);
+  };
+  const body = () => {
+    top();
+    g.lineTo(rx * 1.3, ry * 1.4);
+    g.lineTo(-rx * 1.3, ry * 1.4);
+    g.closePath();
+  };
+  const paint = () => {
+    fillP(g, lin(g, 0, ry * 0.45, 0, ry * 1.25, WR8.pale, WR8.paleD), body);
+    // The turns: a line under each, lit along its top edge.
+    for (const k of [0.26, 0.5]) {
+      strokeP(g, WR8.paleLine, 0.9 * s, () => {
+        g.moveTo(-rx * 1.1, ry * (0.32 + k));
+        g.quadraticCurveTo(rx * 0.1, ry * (0.88 + k), rx * 1.2, ry * (0.64 + k * 0.9));
+      });
+      strokeP(g, 'rgba(240,244,250,.35)', 0.5 * s, () => {
+        g.moveTo(-rx * 1.0, ry * (0.38 + k));
+        g.quadraticCurveTo(rx * 0.1, ry * (0.94 + k), rx * 1.2, ry * (0.7 + k * 0.9));
+      });
+    }
+    // A fold pulled toward the knot, and the far side in shade.
+    strokeP(g, WR8.paleLine, 0.7 * s, () => {
+      g.moveTo(-rx * 0.9, ry * 0.45);
+      g.quadraticCurveTo(-rx * 0.3, ry * 0.9, rx * 0.1, ry * 1.25);
+    });
+    fillP(g, 'rgba(20,26,36,.32)', () => g.ellipse(-rx * 0.85, ry * 0.95, rx * 0.5, ry * 0.5, 0, 0, TAU));
+  };
+  clipTo(g, () => headPath(g, rx, ry), paint);
+  if (on('cap') === 'wraith') {
+    const [fx, fy, ex, ey] = opening(rx, ry);
+    clipTo(g, () => g.ellipse(fx, fy, ex, ey, 0, 0, TAU), paint);
+  }
+  strokeP(g, INK, 1.1 * s, top);
+  strokeP(g, 'rgba(244,247,251,.75)', 0.5 * s, () => {
+    g.moveTo(-rx * 0.95, ry * 0.42);
+    g.quadraticCurveTo(rx * 0.1, ry * 0.97, rx * 1.1, ry * 0.73);
+  });
+  inked(g, WR8.paleD, () => g.ellipse(-rx * 0.98, ry * 0.42, 1.7 * s, 1.4 * s, 0, 0, TAU), 0.8);
+}
+// The cuirass's tattered skirt: short slate strips over the hips, torn to points.
+function lamesUnder(g, P) {
+  const B = O.bot;
+  for (let k = 0; k < 6; k++) {
+    const x = -B - 1 + k * B * 0.36;
+    const L = 4.2 + ((k * 7) % 4) * 0.9;
+    inked(g, k % 2 ? WR8.clothD : WR8.cloth, () => {
+      g.moveTo(x, -2);
+      g.lineTo(x + B * 0.44, -2);
+      g.lineTo(x + B * 0.36, L - 1.2);
+      g.lineTo(x + B * 0.24, L - 2.4 + (k % 2));
+      g.lineTo(x + B * 0.1, L);
+      g.closePath();
+    }, 0.9);
+  }
+  void P;
+}
+function lamesIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  fillP(g, lin(g, 0, -T - 1, 0, 1, WR8.plate, WR8.plateD), () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 8));
+  fillP(g, 'rgba(10,14,20,.3)', () => g.ellipse(-B, -T * 0.45, 3.5, T * 0.8, 0, 0, TAU));
+  fillP(g, 'rgba(255,255,255,.09)', () => g.ellipse(O.top * 0.5, -T * 0.75, 2.2, 3.4, 0.3, 0, TAU));
+  // The lames below the chest, each lapping the one under it.
+  for (const y of [-T * 0.42, -T * 0.26, -T * 0.1]) {
+    strokeP(g, 'rgba(12,16,24,.6)', 0.9, () => {
+      g.moveTo(-B - 1, y + 0.8);
+      g.lineTo(B + 1, y - 0.2);
+    });
+    strokeP(g, 'rgba(160,176,198,.24)', 0.5, () => {
+      g.moveTo(-B - 1, y + 1.6);
+      g.lineTo(B + 1, y + 0.6);
+    });
+  }
+  void P;
+}
+// A throwing knife standing in its loop on the strap at 0,0: a leaf blade up, the loop below.
+function throwKnife(g) {
+  inked(g, WR8.steel, () => {
+    g.moveTo(-0.9, 0);
+    g.quadraticCurveTo(-1, -3, 0, -4.8);
+    g.quadraticCurveTo(1, -3, 0.9, 0);
+    g.closePath();
+  }, 0.8);
+  strokeP(g, 'rgba(90,100,116,.8)', 0.4, () => {
+    g.moveTo(0, -0.6);
+    g.lineTo(0, -4);
+  });
+  inked(g, WR8.leather, () => g.roundRect(-1.5, 0, 3, 1.8, 0.5), 0.8);
+}
+// A dark glass vial hanging off the belt at x, smoke curling in it.
+function darkVial(g, x, c) {
+  inked(g, '#232c38', () => {
+    g.moveTo(x + 0.5, -0.4);
+    g.lineTo(x + 1.9, -0.4);
+    g.lineTo(x + 1.9, 0.6);
+    g.quadraticCurveTo(x + 2.8, 1.2, x + 2.7, 3.2);
+    g.quadraticCurveTo(x + 2.6, 4.6, x + 1.2, 4.6);
+    g.quadraticCurveTo(x - 0.2, 4.6, x - 0.3, 3.2);
+    g.quadraticCurveTo(x - 0.4, 1.2, x + 0.5, 0.6);
+    g.closePath();
+  }, 0.9);
+  strokeP(g, c, 0.6, () => {
+    g.moveTo(x + 0.3, 3.6);
+    g.quadraticCurveTo(x + 1.3, 2, x + 2.2, 3.4);
+    g.quadraticCurveTo(x + 1.6, 4.2, x + 0.8, 3.2);
+  });
+  inked(g, WR8.goldD, () => g.roundRect(x + 0.3, -1.4, 1.8, 1.3, 0.4), 0.7);
+  fillP(g, 'rgba(255,255,255,.28)', () => g.ellipse(x + 0.4, 2.2, 0.35, 0.7, 0, 0, TAU));
+}
+// The chest strap with two knives and a gold buckle; the belt, dark leather and gold, three vials off it.
+function lamesFront(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  corded(g, WR8.leather, 1.5, () => {
+    g.moveTo(-O.top, -T + 1);
+    g.lineTo(B - 0.5, -3.5);
+  });
+  const sa = Math.atan2(-3.5 - (-T + 1), B - 0.5 + O.top);
+  for (const u of [0.22, 0.44]) {
+    g.save();
+    g.translate(lerp(-O.top, B - 0.5, u), lerp(-T + 1, -3.5, u));
+    g.rotate(sa - 0.9);
+    throwKnife(g);
+    g.restore();
+  }
+  g.save();
+  g.translate(lerp(-O.top, B - 0.5, 0.74), lerp(-T + 1, -3.5, 0.74));
+  g.rotate(sa);
+  inked(g, WR8.gold, () => g.roundRect(-1.3, -1.3, 2.6, 2.6, 0.5), 0.8);
+  inked(g, WR8.leather, () => g.roundRect(-0.5, -0.5, 1, 1, 0.2), 0.4);
+  g.restore();
+  inked(g, WR8.leather, () => g.roundRect(-B - 1, -3.4, B * 2 + 2, 3.2, 1.2), 1.2);
+  strokeP(g, WR8.leatherL, 0.5, () => {
+    g.moveTo(-B, -3);
+    g.lineTo(B, -3);
+  });
+  inked(g, WR8.gold, () => g.roundRect(B - 3.6, -3.8, 2.8, 4, 0.7), 0.8);
+  fillP(g, WR8.goldD, () => g.ellipse(B - 2.2, -1.8, 0.6, 1, 0, 0, TAU));
+  darkVial(g, -6.2, 'rgba(150,162,180,.55)');
+  darkVial(g, -3, 'rgba(150,162,180,.55)');
+  darkVial(g, 3.2, 'rgba(215,244,255,.9)');
+  void P;
+}
+// After the scarf: the gold crescent clasp pinned at his throat.
+function lamesClasp(g, P) {
+  const T = O.torso;
+  g.save();
+  g.translate(O.top - 0.4, -T + 1.4);
+  inked(g, lin(g, -2, -2, 2, 2, WR8.goldL, WR8.goldD), () => {
+    g.arc(0, 0, 2.3, -2.2, 2.2);
+    g.arc(0.9, 0, 1.7, 2, -2, true);
+    g.closePath();
+  }, 0.9);
+  fillP(g, WR8.eye, () => g.arc(-0.9, 0, 0.55, 0, TAU));
+  g.restore();
+  void P;
+}
+// The near pauldron: three slate plates lapping down the arm, gold rivets.
+function wraithPauldron(g, S, Ar) {
+  g.save();
+  const q = mid(S, Ar.j, 0.08);
+  g.translate(q[0], q[1]);
+  g.rotate(angOf(S, Ar.j) - PI / 2);
+  for (let i = 2; i >= 0; i--) {
+    const y = -2.4 + i * 2.5;
+    const w = 4.5 + i * 0.3;
+    inked(g, lin(g, 0, y, 0, y + 3.2, WR8.plate, WR8.plateD), () => {
+      g.moveTo(-w, y + 0.4);
+      g.quadraticCurveTo(0, y - 1.4, w, y + 0.4);
+      g.lineTo(w - 0.3, y + 2.9);
+      g.quadraticCurveTo(0, y + 1.7, -w + 0.3, y + 2.9);
+      g.closePath();
+    }, 1);
+    strokeP(g, WR8.plateL, 0.5, () => {
+      g.moveTo(-w + 1, y + 0.3);
+      g.lineTo(w - 1.4, y + 0.1);
+    });
+    fillP(g, WR8.gold, () => g.arc(w - 1.4, y + 1.4, 0.5, 0, TAU));
+  }
+  g.restore();
+}
+// A cross-bound band along a bone from u0 to u1 of its length: the wrap, its ink, the X of the binding.
+function crossBand(g, p, q, u0, u1, w, fill, x) {
+  along(g, p, q, (l) => {
+    inked(g, fill, () => g.roundRect(l * u0, -w / 2, l * (u1 - u0), w, 0.6), 0.9);
+    strokeP(g, 'rgba(20,26,36,.6)', 0.55, () => {
+      for (let k = 0; k < x; k++) {
+        const a = l * lerp(u0, u1, k / x);
+        const b = l * lerp(u0, u1, (k + 1) / x);
+        g.moveTo(a, -w / 2);
+        g.lineTo(b, w / 2);
+        g.moveTo(a, w / 2);
+        g.lineTo(b, -w / 2);
+      }
+    });
+  });
+}
+function lamesSleeve(g, S, Ar, near) {
+  const c = near ? WR8.cloth : WR8.far;
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  if (near) along(g, S, Ar.j, (l) => strokeP(g, 'rgba(150,168,192,.2)', 0.6, () => {
+    g.moveTo(1, -1.8);
+    g.lineTo(l - 0.5, -1.8);
+  }));
+  crossBand(g, Ar.j, Ar.e, 0.44, 0.86, 5, near ? WR8.wrap : WR8.wrapD, 2);
+  if (near) wraithPauldron(g, S, Ar);
+}
+// A leather cuff at the wrist, a gold stud.
+function wraithCuff(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? WR8.leather : '#2a1f17', () => g.roundRect(l * 0.82, -2.7, l * 0.14, 5.4, 0.6), 0.8);
+    if (near) fillP(g, WR8.gold, () => g.arc(l * 0.89, 0, 0.55, 0, TAU));
+  });
+}
+// The Hush Wraps: slate trousers, the shins cross-bound in pale wraps, a knife strapped to the near thigh, soft strapped boots.
+function hushLeg(g, hip, L, ang, near) {
+  const c = near ? WR8.cloth : WR8.far;
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  if (near) {
+    strokeP(g, 'rgba(0,0,0,.35)', 0.7, () => {
+      const p = mid(hip, L.j, 0.6);
+      g.moveTo(p[0] - 1.4, p[1]);
+      g.quadraticCurveTo(L.j[0], L.j[1] + 1.2, L.j[0] + 1.4, L.j[1] + 1.8);
+    });
+    // The thigh knife: a sheath on two straps, its hilt up.
+    along(g, hip, L.j, (l) => {
+      for (const x of [l * 0.3, l * 0.62]) strokeP(g, WR8.leather, 1.1, () => {
+        g.moveTo(x, -3);
+        g.lineTo(x, 3);
+      });
+      inked(g, '#2a221c', () => g.roundRect(l * 0.22, 0.6, l * 0.5, 1.9, 0.6), 0.7);
+      inked(g, WR8.gold, () => g.roundRect(l * 0.14, 0.4, 1, 2.3, 0.3), 0.5);
+    });
+  }
+  crossBand(g, L.j, L.e, 0.42, 0.88, 5.8, near ? WR8.wrap : WR8.wrapD, 3);
+  hushBoot(g, L.e, ang, near);
+}
+function hushBoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  inked(g, near ? '#262d39' : '#1a1f29', () => {
+    g.moveTo(-Lb * 0.32, h * 0.46);
+    g.lineTo(Lb * 0.52, h * 0.46);
+    g.quadraticCurveTo(Lb * 0.76, h * 0.42, Lb * 0.72, h * 0.0);
+    g.quadraticCurveTo(Lb * 0.6, -h * 0.42, Lb * 0.16, -h * 0.52);
+    g.lineTo(-Lb * 0.14, -h * 0.58);
+    g.quadraticCurveTo(-Lb * 0.36, -h * 0.4, -Lb * 0.32, h * 0.46);
+    g.closePath();
+  }, 1.4);
+  strokeP(g, '#10141b', 0.9, () => {
+    g.moveTo(-Lb * 0.28, h * 0.38);
+    g.lineTo(Lb * 0.6, h * 0.38);
+  });
+  strokeP(g, near ? '#4a5466' : '#343c4a', 1.1, () => {
+    g.moveTo(Lb * 0.08, -h * 0.46);
+    g.lineTo(Lb * 0.2, h * 0.34);
+  });
+  if (near) {
+    fillP(g, WR8.gold, () => g.arc(Lb * 0.14, -h * 0.04, 0.55, 0, TAU));
+    strokeP(g, 'rgba(255,255,255,.14)', 0.6, () => {
+      g.moveTo(Lb * 0.3, -h * 0.3);
+      g.lineTo(Lb * 0.56, -h * 0.02);
+    });
+  }
+  g.restore();
+}
+// Her short blade (shade.js shortBlade) in his colours: steel, a wrapped hilt, a gold ring pommel and guard. Hilt up from 0,0.
+function hushBlade(g, len = 8.6) {
+  inked(g, lin(g, -1, 0, 1, 0, WR8.steel, WR8.steelD), () => {
+    g.moveTo(-1.1, 0);
+    g.lineTo(-1.1, len);
+    g.lineTo(0, len + 1.6);
+    g.lineTo(1.1, len);
+    g.lineTo(1.1, 0);
+    g.closePath();
+  }, 0.9);
+  inked(g, '#2a221c', () => g.roundRect(-1.3, -6, 2.6, 6, 0.8), 0.9);
+  strokeP(g, WR8.wrap, 0.5, () => {
+    for (let y = -5.4; y < -0.6; y += 1.3) {
+      g.moveTo(-1.2, y);
+      g.lineTo(1.2, y + 0.9);
+    }
+  });
+  strokeP(g, INK, 1.6, () => g.arc(0, -7.3, 1.3, 0, TAU));
+  strokeP(g, WR8.gold, 0.8, () => g.arc(0, -7.3, 1.3, 0, TAU));
+  inked(g, WR8.gold, () => g.roundRect(-2.6, -0.6, 5.2, 1.4, 0.6), 0.8);
+}
+// The Ragged Pall's baked part: her short blade across the small of his back, hilt up behind, and the pall's collar at his shoulders.
+function pallBack(g, P, r) {
+  const T = O.torso;
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  g.save();
+  g.translate(-O.bot + 0.6, -T * 0.42);
+  g.rotate(-0.75);
+  hushBlade(g);
+  g.restore();
+  // The gathered collar behind his neck, where the pall hangs from.
+  inked(g, WR8.cloth, () => {
+    g.moveTo(-O.top - 3.4, -T + 1.2);
+    g.quadraticCurveTo(-O.top - 2.4, -T - 3.4, O.top * 0.4, -T - 2.6);
+    g.lineTo(O.top * 0.2, -T + 0.4);
+    g.quadraticCurveTo(-O.top, -T - 0.6, -O.top - 3.4, -T + 1.2);
+    g.closePath();
+  }, 1);
+  strokeP(g, WR8.rim, 0.6, () => {
+    g.moveTo(-O.top - 2.6, -T - 1.2);
+    g.quadraticCurveTo(-O.top - 1.6, -T - 3, O.top * 0.3, -T - 2.4);
+  });
+  g.restore();
+}
+// The pall itself: slate to the boot tops from the back of his shoulders, its hem torn into long points that flutter; all five, shadow
+// curls off the hem and rises.
+function pallLive(g, P, r) {
+  const T = O.torso;
+  const full = fullSet() === 'wraith';
+  const top = [hipPt(P, r, -O.top - 4.4, -T + 1.2), hipPt(P, r, -O.top - 2.2, -T - 1.8), hipPt(P, r, 0, -T - 2.4), hipPt(P, r, O.top * 0.7, -T - 2)];
+  hungMany(g, 'pall', top, 230, (h, ks, a, st, u) => {
+    // A film's spring has a string id, so its phase can come back NaN (see rigid): start it at 0.
+    const ph = Number.isFinite(st.ph) ? st.ph : 0;
+    const lens = [26, 27.4, 26.4, 23].map((v) => v * u);
+    const amp = 0.07 + 0.22 * st.sp + WIND * 0.2;
+    // Its back edge stands off him even at rest, so the pall reads as a shape behind him and not only as a hem under him.
+    const flare = 0.3 + 0.38 * Math.min(1, st.sp + WIND);
+    // The hem stops at the boot tops and the points at the ankle (the Raider's rule: nothing drags on the floor).
+    const lim = -(O.ankleH + 3.2) * u;
+    const cols = toAnkle(clothCols(ks, lens, (j) => a + (1 - j * 0.3) * flare, 7, ph, amp), lim);
+    // The torn points first, so the hem's ink sits over their roots.
+    const pts = [];
+    for (let j = 0; j < cols.length - 1; j++) {
+      const e = cols[j][cols[j].length - 1];
+      const f = cols[j + 1][cols[j + 1].length - 1];
+      for (let k = 0; k < 2; k++) {
+        const p = mid(e, f, (k + 0.35) / 2);
+        const L = toAnkle([chainPts(p, a + (1 - j * 0.3) * flare, 3, (1.1 + ((j * 2 + k) % 3) * 0.55) * u, ph + j * 1.3 + k, 0.28 + 0.3 * st.sp)], -O.ankleH * u)[0];
+        pts.push(L);
+        inked(h, (j + k) % 2 ? WR8.clothD : WR8.cloth, () => poly(h, ribbonPts(L, 2.6 * u, 0.3 * u)), 0.7 * u);
+      }
+    }
+    drawCloth(h, cols, lin(h, cols[1][0][0], cols[1][0][1], cols[1][cols[1].length - 1][0], cols[1][cols[1].length - 1][1], WR8.clothL, WR8.clothD), { u, lining: WR8.deep, liningW: 2.6 * u, ridge: 'rgba(150,168,192,.2)', rim: WR8.rim });
+    if (full && A) {
+      // Shadow off the hem: dark tongues rising behind him and fading (Shade's wisps, on the pall's own clock).
+      const t = ph;
+      for (let i = 0; i < 5; i++) {
+        const k = (((t / 9 + i * 0.21) % 1) + 1) % 1;
+        const c = cols[Math.min(cols.length - 1, i % cols.length)];
+        const e = c[c.length - 1];
+        const s0 = ((1 - k) * 2.6 + 0.8) * u;
+        const x = e[0] + Math.sin(t * 0.7 + i * 2.3) * 1.6 * u - k * 3 * u * Math.sign(A ? A.mx : 1);
+        const y = e[1] - k * 14 * u;
+        const gw = h.createRadialGradient(x, y, 0, x, y, s0 * 1.5);
+        gw.addColorStop(0, `rgba(6,8,12,${(0.55 * Math.sin(k * PI)).toFixed(3)})`);
+        gw.addColorStop(1, 'rgba(6,8,12,0)');
+        fillP(h, gw, () => h.ellipse(x, y, s0, s0 * 1.5, Math.sin(t + i) * 0.5, 0, TAU));
+      }
+    }
+    void pts;
+  }, 52, 6);
+}
+
+// ==================================================================================================================================
+// THE BREACHER (Dec 16, for wg003: "it should be different!!"; earned by beating Rods on Legend). Not Harry's oilskins: Parker's own
+// boarding gear for taking a boat. A steel helmet with a flared skirt under a rag cover tied down with cord, rivets, tally marks scratched
+// on its side and one of Harry's shark teeth tied on; a black rubber respirator, a round brass grille at the front and two filter cans
+// angled down; a short charcoal smock, quilted, under a leather chest rig with three pouches and a trench knife up the front; dark
+// trousers, puttees wound to the knee, a leather knee pad and hobnail boots; and an iron grapnel slung up his back, its four prongs over
+// his shoulder, rope wound round its shaft and a knotted end swinging. The one thing taken from Harry: his gaff, hanging off the back of
+// the belt on a short chain. His red stays in the scarf. All five: three teeth on the helmet, and the grille breathes out.
+// Original: looks, names and lines mine.
+// ==================================================================================================================================
+const BRC = { steel: '#46525c', steelL: '#93a1ad', steelD: '#252c33', steelF: '#323b43', rag: '#5f6b58', ragL: '#7d8a72', ragD: '#3b4436', cord: '#a8925e', cordD: '#6e5d36', leather: '#5e4128', leatherL: '#8a6440', leatherD: '#382617', brass: '#b8913e', brassL: '#e6c472', brassD: '#6e5218', rubber: '#1e2125', rubberL: '#4c535c', can: '#4f5a44', canD: '#323a2c', smock: '#4f564c', smockL: '#737b6b', smockD: '#2b3029', smockF: '#384035', trouser: '#2e3236', trouserF: '#1f2225', putt: '#6d6754', puttL: '#8c8570', puttD: '#48443a', boot: '#2a1e15', bootF: '#1a130d', nail: '#a9b0b6', iron: '#3a3f44', ironL: '#8a939c', ironD: '#1c1f22', rope: '#b49c66', ropeD: '#8a7448', ropeLine: 'rgba(60,44,20,.8)', tooth: '#f3eedf', toothD: '#b8ae94', chalk: 'rgba(235,232,220,.8)', haft: '#6a4a2c' };
+const oval = (g, fill, x, y, a, b, r = 0) => fillP(g, fill, () => g.ellipse(x, y, a, b, r, 0, TAU));
+const seg = (g, c, w, x0, y0, x1, y1) => strokeP(g, c, w, () => {
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+});
+const dashed = (g, c, w, d, f) => {
+  g.setLineDash(d);
+  strokeP(g, c, w, f);
+  g.setLineDash([]);
+};
+const breachFull = () => fullSet() === 'breach';
+// A shark tooth hanging point down from x, y (its root at the top), k its size.
+function sharkTooth(g, x, y, k, a = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  inked(g, lin(g, -k, 0, k, 0, BRC.tooth, BRC.toothD), () => {
+    g.moveTo(-k * 0.7, 0);
+    g.quadraticCurveTo(-k * 0.5, k * 1.2, k * 0.12, k * 2.2);
+    g.quadraticCurveTo(k * 0.3, k * 1.1, k * 0.7, 0);
+    g.closePath();
+  }, 0.7);
+  for (let i = 0; i < 3; i++) seg(g, 'rgba(120,110,90,.6)', 0.3, -k * 0.5 + i * 0.1, k * (0.4 + i * 0.5), -k * 0.3 + i * 0.1, k * (0.5 + i * 0.5));
+  fillP(g, BRC.cordD, () => g.rect(-k * 0.75, -k * 0.35, k * 1.5, k * 0.45));
+  g.restore();
+}
+// The Boarding Helm: a steel helmet whose skirt flares out over the ears and the back of the neck, a short peak over the brow; a rag
+// cover over the dome, strips loose at the back, tied down with cord; two lugs, rivets round the rim, tally marks scratched on the side
+// and Harry's tooth on a cord off the band. All five: three teeth.
+function boardingHelm(g, rx, ry, s) {
+  const shell = () => {
+    g.moveTo(rx * 1.3, -ry * 0.02);
+    g.quadraticCurveTo(rx * 1.24, -ry * 0.2, rx * 1.04, -ry * 0.28);
+    g.quadraticCurveTo(rx * 1.02, -ry * 1.14, -rx * 0.04, -ry * 1.22);
+    g.quadraticCurveTo(-rx * 1.12, -ry * 1.16, -rx * 1.16, -ry * 0.3);
+    g.quadraticCurveTo(-rx * 1.3, ry * 0.2, -rx * 1.46, ry * 0.6);
+    g.quadraticCurveTo(-rx * 1.1, ry * 0.66, -rx * 0.74, ry * 0.42);
+    g.quadraticCurveTo(-rx * 0.6, ry * 0.08, -rx * 0.34, -ry * 0.06);
+    g.quadraticCurveTo(rx * 0.4, -ry * 0.16, rx * 1.3, -ry * 0.02);
+    g.closePath();
+  };
+  // The loose strips of the cover behind, under the shell.
+  for (const [x, y, ln, a, c] of [[-0.9, -0.5, 0.9, 0.5, BRC.ragD], [-0.7, -0.75, 1.1, 0.3, BRC.rag], [-1.02, -0.2, 0.7, 0.7, BRC.ragD]]) {
+    const p0 = [rx * x, ry * y];
+    const p1 = [p0[0] - rx * 0.5 - Math.sin(a) * 2, p0[1] + ry * ln];
+    inked(g, c, () => {
+      g.moveTo(p0[0] + 1.3 * s, p0[1]);
+      g.quadraticCurveTo(p0[0] - rx * 0.5, p0[1] + ry * ln * 0.5, p1[0] + 0.6 * s, p1[1]);
+      g.lineTo(p1[0] - 1.2 * s, p1[1] - 0.6 * s);
+      g.quadraticCurveTo(p0[0] - rx * 0.7, p0[1] + ry * ln * 0.4, p0[0] - 1.3 * s, p0[1]);
+      g.closePath();
+    }, 0.8);
+  }
+  inked(g, lin(g, rx, -ry, -rx, ry * 0.4, BRC.steelL, BRC.steelD), shell, 1.8);
+  clipTo(g, shell, () => {
+    fillP(g, 'rgba(0,0,0,.42)', () => g.ellipse(-rx * 1.1, ry * 0.1, rx * 0.5, ry * 0.9, 0.3, 0, TAU));
+    // The flare: the skirt turned out, its underside dark.
+    fillP(g, 'rgba(0,0,0,.35)', () => {
+      g.moveTo(-rx * 1.5, ry * 0.62);
+      g.quadraticCurveTo(-rx * 1.1, ry * 0.5, -rx * 0.7, ry * 0.36);
+      g.lineTo(-rx * 0.7, ry * 0.7);
+      g.closePath();
+    });
+    strokeP(g, 'rgba(210,222,232,.45)', 0.7 * s, () => {
+      g.moveTo(-rx * 1.36, ry * 0.42);
+      g.quadraticCurveTo(-rx * 1.12, ry * 0.0, -rx * 0.5, -ry * 0.24);
+      g.quadraticCurveTo(rx * 0.4, -ry * 0.36, rx * 1.1, -ry * 0.14);
+    });
+    // The rag cover over the dome, tied down with cord round the band.
+    const rag = () => {
+      g.moveTo(-rx * 1.2, -ry * 0.46);
+      g.quadraticCurveTo(-rx * 1.1, -ry * 1.3, 0, -ry * 1.3);
+      g.quadraticCurveTo(rx * 1.1, -ry * 1.24, rx * 1.08, -ry * 0.44);
+      g.quadraticCurveTo(rx * 0.5, -ry * 0.62, 0, -ry * 0.52);
+      g.quadraticCurveTo(-rx * 0.6, -ry * 0.62, -rx * 1.2, -ry * 0.46);
+      g.closePath();
+    };
+    inked(g, lin(g, rx * 0.5, -ry * 1.3, -rx * 0.5, -ry * 0.4, BRC.ragL, BRC.ragD), rag, 1);
+    clipTo(g, rag, () => {
+      for (const [x, y, a, b] of [[0.4, -1.0, 0.3, 0.12], [-0.5, -0.8, 0.26, 0.1], [0.1, -0.7, 0.2, 0.08]]) oval(g, 'rgba(30,36,26,.4)', rx * x, ry * y, rx * a, ry * b, 0.3);
+      for (const [x0, x1] of [[-0.6, -0.3], [0.1, 0.4], [0.6, 0.8]]) strokeP(g, 'rgba(30,36,26,.5)', 0.6 * s, () => {
+        g.moveTo(rx * x0, -ry * 1.24);
+        g.quadraticCurveTo(rx * (x0 + 0.1), -ry * 0.9, rx * x1, -ry * 0.58);
+      });
+      oval(g, 'rgba(220,230,200,.22)', rx * 0.4, -ry * 1.08, rx * 0.28, ry * 0.08, -0.2);
+    });
+  });
+  // The cord round the band, its knot at the side.
+  corded(g, BRC.cord, 1.1 * s, () => {
+    g.moveTo(-rx * 1.16, -ry * 0.44);
+    g.quadraticCurveTo(-rx * 0.5, -ry * 0.6, 0, -ry * 0.52);
+    g.quadraticCurveTo(rx * 0.5, -ry * 0.62, rx * 1.08, -ry * 0.44);
+  });
+  inked(g, BRC.cordD, () => g.ellipse(rx * 0.08, -ry * 0.53, 1.3 * s, 1 * s, 0, 0, TAU), 0.5);
+  // The lug and rivets along the rim.
+  inked(g, BRC.steelD, () => g.ellipse(-rx * 0.46, -ry * 0.3, 1.6 * s, 1.3 * s, 0, 0, TAU), 0.7);
+  oval(g, BRC.steelL, -rx * 0.5, -ry * 0.34, 0.5 * s, 0.4 * s);
+  for (const [x, y] of [[0.62, -0.2], [0.2, -0.16], [-0.86, 0.06], [-1.08, 0.38]]) {
+    oval(g, INK, rx * x, ry * y, 0.75 * s, 0.75 * s);
+    oval(g, BRC.steelL, rx * x - 0.15 * s, ry * y - 0.15 * s, 0.45 * s, 0.45 * s);
+  }
+  // Tally marks scratched on the side, between the band and the rim: five, struck through.
+  strokeP(g, BRC.chalk, 0.5 * s, () => {
+    for (let i = 0; i < 4; i++) {
+      g.moveTo(-rx * (1.0 - i * 0.09), -ry * 0.36);
+      g.lineTo(-rx * (1.03 - i * 0.09), -ry * 0.12);
+    }
+    g.moveTo(-rx * 1.08, -ry * 0.16);
+    g.lineTo(-rx * 0.7, -ry * 0.32);
+  });
+  // The peak's lit edge.
+  strokeP(g, 'rgba(230,238,246,.6)', 0.6 * s, () => {
+    g.moveTo(rx * 0.7, -ry * 0.12);
+    g.lineTo(rx * 1.26, -ry * 0.04);
+  });
+  // The tooth (or three) on a cord off the band.
+  // Off the lug, over the side of the skirt behind the ear, clear of his eyes.
+  const teeth = breachFull() ? [[-0.86, 0.85, 0.25], [-0.66, 1.1, 0.1], [-0.46, 0.85, -0.05]] : [[-0.62, 1.1, 0.1]];
+  corded(g, BRC.cordD, 0.5 * s, () => {
+    g.moveTo(-rx * 0.46, -ry * 0.3);
+    g.quadraticCurveTo(-rx * 0.66, -ry * 0.02, -rx * 0.92, -ry * 0.08);
+  });
+  for (const [x, k, a] of teeth) sharkTooth(g, rx * x, -ry * (0.1 - Math.abs(x + 0.66) * 0.2), k * 2 * s, a);
+}
+// The Breach Mask: black rubber over the lower face, moulded to it, strapped behind the head; a round brass-rimmed grille out in front
+// and two olive filter cans angled down and forward off the cheeks (the far one behind). All five: the grille breathes out.
+function breachMask(g, rx, ry, s) {
+  // The straps round the back of the head.
+  for (const [y0, y1] of [[0.62, 0.3], [1.02, 1.0]]) corded(g, BRC.rubber, 1.4 * s, () => {
+    g.moveTo(rx * 0.1, ry * y0);
+    g.quadraticCurveTo(-rx * 0.5, ry * (y0 + y1) * 0.5, -rx * 1.02, ry * y1);
+  });
+  inked(g, BRC.brass, () => g.roundRect(-rx * 0.5, ry * 0.4, 2 * s, 1.6 * s, 0.4 * s), 0.5);
+  // The far can, behind the face.
+  canAt(g, rx * 0.66, ry * 0.98, 0.55, s, false);
+  const face = () => {
+    g.moveTo(-rx * 0.1, ry * 0.5);
+    g.quadraticCurveTo(rx * 0.5, ry * 0.34, rx * 1.12, ry * 0.5);
+    g.quadraticCurveTo(rx * 1.42, ry * 0.8, rx * 1.3, ry * 1.12);
+    g.quadraticCurveTo(rx * 1.0, ry * 1.42, rx * 0.4, ry * 1.38);
+    g.quadraticCurveTo(-rx * 0.1, ry * 1.3, -rx * 0.2, ry * 0.98);
+    g.quadraticCurveTo(-rx * 0.26, ry * 0.7, -rx * 0.1, ry * 0.5);
+    g.closePath();
+  };
+  inked(g, lin(g, rx, ry * 0.4, -rx * 0.2, ry * 1.3, BRC.rubberL, BRC.rubber), face, 1.6);
+  clipTo(g, face, () => {
+    fillP(g, 'rgba(0,0,0,.4)', () => g.rect(-rx * 0.3, ry * 1.06, rx * 1.8, ry * 0.4));
+    strokeP(g, 'rgba(200,210,222,.35)', 0.7 * s, () => {
+      g.moveTo(rx * 0.1, ry * 0.52);
+      g.quadraticCurveTo(rx * 0.7, ry * 0.42, rx * 1.16, ry * 0.58);
+    });
+    // The moulded ridge over the cheek and the seam down the jaw.
+    strokeP(g, 'rgba(0,0,0,.55)', 0.7 * s, () => {
+      g.moveTo(rx * 0.2, ry * 0.56);
+      g.quadraticCurveTo(rx * 0.1, ry * 0.96, rx * 0.36, ry * 1.3);
+    });
+    strokeP(g, 'rgba(170,180,190,.25)', 0.5 * s, () => {
+      g.moveTo(rx * 0.28, ry * 0.58);
+      g.quadraticCurveTo(rx * 0.18, ry * 0.96, rx * 0.44, ry * 1.28);
+    });
+  });
+  // The near can, off the cheek, angled down and forward.
+  canAt(g, rx * 0.42, ry * 1.06, 0.62, s, true);
+  // The grille: a brass ring out in front, a dark mesh inside it.
+  const gx = rx * 1.16;
+  const gy = ry * 0.92;
+  inked(g, lin(g, gx - 3, gy - 3, gx + 3, gy + 3, BRC.brassL, BRC.brassD), () => g.ellipse(gx, gy, 3.2 * s, 3.6 * s, 0, 0, TAU), 1.1);
+  inked(g, '#141618', () => g.ellipse(gx + 0.3 * s, gy, 2.1 * s, 2.5 * s, 0, 0, TAU), 0.5);
+  strokeP(g, 'rgba(150,160,170,.6)', 0.35 * s, () => {
+    for (let i = -2; i <= 2; i++) {
+      g.moveTo(gx - 1.8 * s, gy + i * 0.9 * s);
+      g.lineTo(gx + 2.3 * s, gy + i * 0.9 * s);
+    }
+  });
+  oval(g, 'rgba(255,248,220,.7)', gx - 1.2 * s, gy - 2.4 * s, 0.9 * s, 0.4 * s, -0.4);
+  if (breachFull()) for (const [dx, dy, r, a] of [[4.2, -0.6, 1.6, 0.3], [6.4, -1.6, 2.2, 0.2], [8.8, -2.8, 2.8, 0.12]]) oval(g, `rgba(220,228,232,${a})`, gx + dx * s, gy + dy * s, r * s, r * 0.8 * s);
+}
+// A filter can at x, y off the mask, tipped down and forward: an olive drum with a brass band and a ribbed brass cap at its end.
+function canAt(g, x, y, k, s, near) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(0.95);
+  const L = 9 * k * s;
+  const R = 3.2 * k * s * (near ? 1 : 0.9);
+  inked(g, near ? BRC.rubber : '#141618', () => g.roundRect(-R * 0.7, -R * 0.7, R * 1.2, R * 1.4, R * 0.3), 0.8);
+  inked(g, lin(g, 0, -R, 0, R, near ? '#748062' : BRC.canD, near ? BRC.canD : '#20261c'), () => g.roundRect(R * 0.2, -R, L, R * 2, R * 0.4), 1.1);
+  if (near) {
+    seg(g, 'rgba(230,240,210,.3)', 0.6 * s, R * 0.6, -R * 0.6, L - R * 0.2, -R * 0.6);
+    inked(g, BRC.brass, () => g.rect(R * 0.2 + L * 0.36, -R, L * 0.12, R * 2), 0.6);
+  }
+  inked(g, near ? BRC.brass : BRC.brassD, () => g.ellipse(R * 0.2 + L, 0, R * 0.45, R, 0, 0, TAU), 0.9);
+  if (near) strokeP(g, BRC.brassD, 0.4 * s, () => {
+    for (const d of [-0.5, 0, 0.5]) {
+      g.moveTo(R * 0.2 + L, R * d - R * 0.2);
+      g.lineTo(R * 0.2 + L, R * d + R * 0.2);
+    }
+  });
+  g.restore();
+}
+// The Boarding Smock's skirt below the belt: short, quilted, split at the side.
+function smockUnder(g, P) {
+  const B = O.bot;
+  const skirt = () => {
+    g.moveTo(-B - 1.2, -3);
+    g.lineTo(B + 1.2, -3);
+    g.lineTo(B + 1.8, 3.4);
+    g.quadraticCurveTo(0, 4.4, -B - 2, 3.6);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, -3, 0, 4, BRC.smock, BRC.smockD), skirt, 1.3);
+  clipTo(g, skirt, () => {
+    oval(g, 'rgba(0,0,0,.3)', -B - 1, 0.4, 3, 5);
+    dashed(g, 'rgba(160,170,180,.35)', 0.45, [0.9, 0.8], () => {
+      for (const x of [-4, 0, 4]) {
+        g.moveTo(x, -2.6);
+        g.lineTo(x + 0.4, 3.6);
+      }
+    });
+    seg(g, 'rgba(0,0,0,.55)', 0.8, 2.8, -3, 3.2, 4.2);
+  });
+  void P;
+}
+function smockIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  fillP(g, lin(g, 6, -T - 3, -6, 3, BRC.smockL, BRC.smockD), () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 8));
+  oval(g, 'rgba(0,0,0,.3)', -B - 1, -T * 0.45, 4.2, T * 0.9);
+  // Quilting: diamonds stitched over it.
+  dashed(g, 'rgba(150,160,172,.3)', 0.45, [0.8, 0.7], () => {
+    for (let i = -4; i < 5; i++) {
+      g.moveTo(-B - 4 + i * 3.4, -T - 4);
+      g.lineTo(-B - 4 + i * 3.4 + T + 8, 4);
+      g.moveTo(-B - 4 + i * 3.4 + T + 8, -T - 4);
+      g.lineTo(-B - 4 + i * 3.4, 4);
+    }
+  });
+  // The collar stood up round the neck.
+  inked(g, BRC.smockD, () => g.roundRect(-3.6, -T - 3.6, 8, 3.4, 1.2), 0.9);
+  void P;
+}
+// The Chest Rig: two leather straps over the shoulders crossing to the belt, three pouches across the chest with brass snaps, a trench
+// knife up the front in its sheath, the belt and its brass frame buckle.
+function rigFront(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  for (const [x0, y0, x1, y1] of [[-O.top - 0.6, -T + 0.4, B - 0.6, -2.6], [O.top - 0.2, -T + 0.2, -B + 1, -2.6]]) {
+    for (const [c, w] of [[INK, 3], [BRC.leather, 1.8]]) seg(g, c, w, x0, y0, x1, y1);
+    seg(g, 'rgba(255,220,170,.25)', 0.4, x0 + 0.4, y0 - 0.5, x1 + 0.4, y1 - 0.5);
+  }
+  // Three pouches.
+  for (const [i, x] of [-4.6, -1, 2.6].entries()) {
+    const y = -9.2 + (i === 1 ? -0.3 : 0);
+    inked(g, lin(g, 0, y, 0, y + 4.6, BRC.leatherL, BRC.leatherD), () => g.roundRect(x, y, 3.2, 4.6, 0.8), 0.9);
+    inked(g, BRC.leatherD, () => {
+      g.moveTo(x - 0.2, y + 0.2);
+      g.lineTo(x + 3.4, y + 0.2);
+      g.lineTo(x + 3.2, y + 2);
+      g.quadraticCurveTo(x + 1.6, y + 2.6, x, y + 2);
+      g.closePath();
+    }, 0.6);
+    oval(g, BRC.brassL, x + 1.6, y + 1.7, 0.55, 0.55);
+    seg(g, 'rgba(255,220,170,.3)', 0.4, x + 0.5, y + 3, x + 0.5, y + 4.1);
+  }
+  // The trench knife: its sheath down the front strap, the brass knuckle guard up at the chest.
+  const kx = 4.6;
+  inked(g, BRC.leatherD, () => g.roundRect(kx - 1, -6.4, 2, 6, 0.8), 0.7);
+  inked(g, BRC.haft, () => g.roundRect(kx - 0.8, -10.6, 1.6, 3.8, 0.6), 0.6);
+  for (const [c, w] of [[INK, 1.6], [BRC.brass, 0.8]]) strokeP(g, c, w, () => {
+    g.moveTo(kx + 0.6, -6.6);
+    g.quadraticCurveTo(kx + 2.6, -8.6, kx + 0.8, -10.8);
+  });
+  inked(g, BRC.brassL, () => g.roundRect(kx - 1.4, -7, 2.8, 0.9, 0.3), 0.5);
+  // The belt, webbing, and its brass frame buckle.
+  inked(g, BRC.leatherD, () => g.roundRect(-B - 1, -3.4, B * 2 + 2, 3.2, 0.8), 1.1);
+  seg(g, 'rgba(255,220,170,.2)', 0.5, -B, -2.9, B, -2.9);
+  inked(g, lin(g, 0, -4, 0, 0.2, BRC.brassL, BRC.brassD), () => g.roundRect(-0.4, -3.9, 3.8, 4.2, 0.4), 0.9);
+  inked(g, BRC.leatherD, () => g.rect(0.5, -3, 2, 2.4), 0.5);
+  for (const x of [-B + 0.8, B - 1.6]) inked(g, BRC.leather, () => g.roundRect(x, -4.4, 1.6, 4.4, 0.4), 0.6);
+  void P;
+}
+// A quilted smock sleeve: lit along its top, a leather patch at the elbow, a strapped cuff.
+function smockSleeve(g, S, Ar, near) {
+  const c = near ? BRC.smock : BRC.smockF;
+  for (const [col, lw] of [[INK, 7], [c, 5.4]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  along(g, S, Ar.j, (l) => {
+    seg(g, near ? 'rgba(190,200,212,.35)' : 'rgba(190,200,212,.12)', 0.8, 0.8, -1.7, l - 0.6, -1.7);
+    dashed(g, 'rgba(150,160,172,.3)', 0.4, [0.8, 0.7], () => {
+      for (const k of [0.3, 0.6]) {
+        g.moveTo(l * k, -2.4);
+        g.lineTo(l * k + 1, 2.4);
+      }
+    });
+  });
+  inked(g, near ? BRC.leather : BRC.leatherD, () => g.ellipse(Ar.j[0], Ar.j[1], 3, 2.6, 0, 0, TAU), 0.8);
+  if (near) oval(g, 'rgba(255,220,170,.25)', Ar.j[0] + 0.4, Ar.j[1] - 1, 1.3, 0.6);
+  along(g, Ar.j, Ar.e, (l) => {
+    seg(g, near ? 'rgba(190,200,212,.3)' : 'rgba(190,200,212,.1)', 0.7, 2, -1.6, l * 0.6, -1.6);
+    inked(g, near ? BRC.leatherD : '#22180f', () => g.roundRect(l * 0.64, -3.2, 2.8, 6.4, 0.8), 0.8);
+    if (near) inked(g, BRC.brass, () => g.roundRect(l * 0.64 + 0.9, -1, 1, 1.6, 0.2), 0.4);
+  });
+}
+// Leather knuckles on the near glove, brass studs on them.
+function breachGlove(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? BRC.leatherD : '#20150c', () => g.roundRect(l - 2.2, -2.6, 3, 5.2, 0.8), 0.7);
+    if (near) for (const y of [-1.4, 0, 1.4]) oval(g, BRC.brassL, l + 0.2, y, 0.45, 0.45);
+  });
+}
+// The Breaching Trousers: dark, a leather pad strapped on the knee, puttees wound from ankle to below the knee, hobnail boots.
+function puttLeg(g, hip, L, ang, near) {
+  const c = near ? BRC.trouser : BRC.trouserF;
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  along(g, hip, L.j, (l) => {
+    seg(g, near ? 'rgba(180,190,200,.22)' : 'rgba(180,190,200,.08)', 0.8, l * 0.2, -1.8, l * 0.8, -1.8);
+    if (near) {
+      // A cargo pocket on the thigh.
+      inked(g, '#34393e', () => g.roundRect(l * 0.34, -0.6, l * 0.34, 3.2, 0.6), 0.6);
+      seg(g, 'rgba(0,0,0,.5)', 0.5, l * 0.34, 0.6, l * 0.68, 0.6);
+    }
+  });
+  along(g, L.j, L.e, (l) => {
+    // The puttees: a wound band, each turn lit at its top edge.
+    const pc = near ? BRC.putt : BRC.puttD;
+    inked(g, pc, () => g.roundRect(l * 0.16, -3.2, l * 0.8, 6.4, 1.4), 1);
+    for (let k = 0; k < 6; k++) {
+      const x = l * (0.2 + k * 0.13);
+      strokeP(g, 'rgba(40,36,26,.6)', 0.6, () => {
+        g.moveTo(x, -3);
+        g.lineTo(x + 1.6, 3);
+      });
+      if (near) strokeP(g, 'rgba(220,214,190,.3)', 0.4, () => {
+        g.moveTo(x + 0.5, -3);
+        g.lineTo(x + 2.1, 3);
+      });
+    }
+    if (near) inked(g, BRC.cordD, () => g.roundRect(l * 0.16, -3.2, 1, 6.4, 0.3), 0.4);
+  });
+  // The knee pad, strapped.
+  inked(g, lin(g, 0, -3, 0, 3, near ? BRC.leatherL : BRC.leather, BRC.leatherD), () => g.ellipse(L.j[0], L.j[1], 3.3, 3, 0, 0, TAU), 1);
+  if (near) oval(g, 'rgba(255,220,170,.3)', L.j[0] + 0.6, L.j[1] - 1, 1.3, 0.7);
+  hobBoot(g, L.e, ang, near);
+}
+function hobBoot(g, a, ang, near) {
+  const Lb = O.boot[0] * 1.04;
+  const h = O.boot[1] * 1.06;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  inked(g, near ? BRC.boot : BRC.bootF, () => {
+    g.moveTo(-Lb * 0.34, -h * 0.6);
+    g.lineTo(Lb * 0.16, -h * 0.6);
+    g.quadraticCurveTo(Lb * 0.3, -h * 0.1, Lb * 0.6, -h * 0.08);
+    g.quadraticCurveTo(Lb * 0.86, -h * 0.02, Lb * 0.84, h * 0.3);
+    g.lineTo(-Lb * 0.36, h * 0.3);
+    g.closePath();
+  }, 1.4);
+  inked(g, '#120c08', () => g.roundRect(-Lb * 0.4, h * 0.22, Lb * 1.28, h * 0.34, 0.5), 0.9);
+  if (near) {
+    for (let k = 0; k < 6; k++) oval(g, BRC.nail, -Lb * 0.28 + k * Lb * 0.2, h * 0.5, 0.45, 0.35);
+    oval(g, 'rgba(255,230,200,.2)', Lb * 0.5, -h * 0.02, Lb * 0.14, h * 0.12, -0.3);
+    strokeP(g, BRC.leatherL, 0.4, () => {
+      for (const y of [-0.44, -0.24]) {
+        g.moveTo(-Lb * 0.1, h * y);
+        g.lineTo(Lb * 0.14, h * y);
+      }
+    });
+  }
+  g.restore();
+}
+// The Grapnel: an iron shaft slung up his back from behind the hip, rope wound round it, its four prongs opened over his shoulder (the far
+// two darker); its ring at the foot, where the rope's knotted end hangs live (grapnelRope).
+// Up and back (-PI/2 - 0.5; PI isn't ready while sniper.js loads this file).
+const GRAP_A = -1.96;
+const GRAP_L = 32;
+function grapFrame(P, r) {
+  const p = hipPt(P, r, -6.2, 1.4);
+  const a = GRAP_A + P.lean;
+  return { p, a, at: (u, v = 0) => [p[0] + Math.cos(a) * u - Math.sin(a) * v, p[1] + Math.sin(a) * u + Math.cos(a) * v] };
+}
+function grapnelBack(g, P, r) {
+  const F = grapFrame(P, r);
+  g.save();
+  g.translate(F.p[0], F.p[1]);
+  g.rotate(F.a);
+  // Now +x runs up the shaft, +y across it.
+  const L = GRAP_L;
+  // The far prongs, darker, behind.
+  for (const sgn of [1, -1]) prong(g, L, sgn * 0.55, 0.95, true);
+  for (const [c, w] of [[INK, 3.6], [BRC.iron, 2.2]]) seg(g, c, w, 0, 0, L, 0);
+  seg(g, 'rgba(200,210,220,.35)', 0.5, 2, -0.6, L - 1, -0.6);
+  // The rope wound round the shaft.
+  for (let k = 0; k < 7; k++) {
+    const x = L * 0.2 + k * 1.6;
+    for (const [c, w] of [[INK, 1.7], [k % 2 ? BRC.ropeD : BRC.rope, 1]]) seg(g, c, w, x, -1.9, x + 1.2, 1.9);
+  }
+  // The ring at the foot.
+  for (const [c, w] of [[INK, 2], [BRC.iron, 1]]) strokeP(g, c, w, () => g.arc(-1.8, 0, 1.8, 0, TAU));
+  // The crown where the prongs meet, and the near prongs.
+  inked(g, '#6c767f', () => g.ellipse(L, 0, 2.4, 2.8, 0, 0, TAU), 1);
+  for (const sgn of [1, -1]) prong(g, L, sgn * 1.05, 1.25, false);
+  oval(g, 'rgba(220,228,236,.4)', L + 0.4, -1, 0.8, 0.6);
+  g.restore();
+}
+// One prong out of the crown at L along the shaft, bent back down like a fish hook, side the angle it opens at.
+function prong(g, L, side, k, far) {
+  const pts = [[L, 0], [L + 4.2 * k, side * 3.2], [L + 5.6 * k, side * 6.4], [L + 3.4 * k, side * 8.4], [L + 1 * k, side * 7.6]];
+  const P2 = curvePts(pts, 4);
+  for (const [c, w] of [[INK, far ? 2.6 : 3.2], [far ? BRC.iron : '#6c767f', far ? 1.3 : 1.8]]) strokeP(g, c, w, () => poly(g, P2));
+  if (!far) strokeP(g, 'rgba(225,232,240,.7)', 0.5, () => poly(g, P2.slice(1, 10)));
+  // The barbed point.
+  const t = P2[P2.length - 1];
+  inked(g, far ? BRC.ironD : BRC.ironL, () => {
+    g.moveTo(t[0] - 1.4 * k, t[1] - side * 0.4);
+    g.lineTo(t[0] + 0.6, t[1] + side * 0.8);
+    g.lineTo(t[0] + 0.8, t[1] - side * 1.2);
+    g.closePath();
+  }, 0.6);
+}
+// The rope's knotted end off the grapnel's ring, and Harry's gaff on its chain off the back of the belt: both swing.
+function breachLive(g, P, r) {
+  if (on('back') === 'breach') {
+    const F = grapFrame(P, r);
+    const ring = F.at(-3.4);
+    hung(g, 'grapRope', ring, 120, (h, p, a, st, u) => {
+      const L = chainPts(p, a + 0.2, 5, (2.6 * u), st.ph, 0.35);
+      for (const [c, w] of [[INK, 2.6], [BRC.rope, 1.4]]) strokeP(h, c, w * u, () => poly(h, L));
+      strokeP(h, BRC.ropeLine, 0.4 * u, () => {
+        for (let i = 1; i < L.length; i++) {
+          const q = mid(L[i - 1], L[i]);
+          h.moveTo(q[0] - 0.6 * u, q[1] - 0.6 * u);
+          h.lineTo(q[0] + 0.6 * u, q[1] + 0.6 * u);
+        }
+      });
+      const e = L[L.length - 1];
+      inked(h, BRC.rope, () => h.arc(e[0], e[1], 1.5 * u, 0, TAU), 0.8 * u);
+      for (const d of [-0.6, 0, 0.6]) seg(h, BRC.ropeD, 0.4 * u, e[0] + d * u, e[1] + 1 * u, e[0] + d * 1.6 * u, e[1] + 2.6 * u);
+    }, 55, 5);
+  }
+  if (on('top') === 'breach') {
+    const B = O.bot;
+    const at = hipPt(P, r, -B - 0.6, -1.6);
+    hung(g, 'gaff', at, 190, (h, p, a, st, u) => {
+      const c = chainPts(p, a, 3, 1.6 * u, st.ph, 0.2);
+      for (let i = 1; i < c.length; i++) strokeP(h, BRC.ironL, 0.6 * u, () => h.ellipse(...mid(c[i - 1], c[i]), 0.9 * u, 0.5 * u, angOf(c[i - 1], c[i]), 0, TAU));
+      const e = c[c.length - 1];
+      h.save();
+      h.translate(e[0], e[1]);
+      h.rotate(a - PI / 2 + Math.sin(st.ph) * 0.1 * st.sp);
+      h.scale(u, u);
+      // Down +y: a short ash handle bound in cord, then the steel hook curving back up to its point.
+      inked(h, BRC.haft, () => h.roundRect(-0.9, 0, 1.8, 6.4, 0.6), 0.8);
+      for (const y of [1.2, 2.2, 3.2]) seg(h, BRC.cordD, 0.5, -0.9, y, 0.9, y + 0.4);
+      inked(h, BRC.brass, () => h.roundRect(-1.1, 6, 2.2, 1, 0.3), 0.5);
+      const hook = () => {
+        h.moveTo(0, 7);
+        h.lineTo(0, 10.6);
+        h.quadraticCurveTo(0, 13.8, 2.8, 13.6);
+        h.quadraticCurveTo(5, 13.2, 4.6, 10.4);
+      };
+      strokeP(h, INK, 2.2, hook);
+      strokeP(h, BRC.steelL, 1.1, hook);
+      inked(h, BRC.steelL, () => {
+        h.moveTo(4, 10.8);
+        h.lineTo(4.7, 8.6);
+        h.lineTo(5.4, 10.8);
+        h.closePath();
+      }, 0.5);
+      h.restore();
+    }, 60, 5);
+  }
+}
+
+// ==================================================================================================================================
+// THE WARDEN (Dec 16, for wg003: "it should be different!!"; earned by beating Mossback on Legend). Not Bourbon's moss and stone: Parker in
+// blackened plate. A sallet with a long tail down the back of the neck, a keel along its top and its visor raised off the eyes, a red
+// lining under its tail; a steel bevor over the mouth up to the nose, punched with breath holes; a fluted breastplate in blackened steel
+// over a black arming coat, bronze along its edges and a gorget at the throat, lames over the hips; layered plate on the shoulders,
+// couters at the elbows; cuisses, knee cops with a fan, greaves and pointed sabatons; and a flail slung across his back. The one thing
+// taken from Bourbon: the flail's head is a broken corner of his carved stone, spiked with iron, on its chain. All five: the carving
+// on it wakes, a pale green light in its cuts.
+// Original: looks, names and lines mine.
+// ==================================================================================================================================
+const WDN = { steel: '#4a515e', steelL: '#9ca6b4', steelH: '#c2cad4', steelD: '#1d2026', steelF: '#2a2e34', coat: '#1f1d22', coatL: '#3b3840', coatF: '#151418', bronze: '#a87a3a', bronzeL: '#d8a95e', bronzeD: '#5e4019', red: '#7e1c1c', redD: '#4a0f10', stone: '#958b7a', stoneL: '#c0b7a4', stoneD: '#544c40', crack: '#29251f', haft: '#4a3424', haftL: '#76563a', glow: 'rgba(150,240,190,.95)' };
+const wardenFull = () => fullSet() === 'warden';
+// A plate's lit edge along a path.
+const rimLine = (g, w, f) => strokeP(g, 'rgba(214,222,232,.55)', w, f);
+// The Warden's Sallet: a rounded bowl, a keel along its top, the tail sweeping long down behind the neck with a red lining under it, a
+// riveted band, and the visor raised up on its pivot so the eye slit sits on the brow.
+function wardenSallet(g, rx, ry, s) {
+  const bowl = () => {
+    g.moveTo(rx * 1.18, ry * 0.02);
+    g.quadraticCurveTo(rx * 1.2, -ry * 1.04, rx * 0.06, -ry * 1.24);
+    g.quadraticCurveTo(-rx * 0.96, -ry * 1.24, -rx * 1.2, -ry * 0.5);
+    g.quadraticCurveTo(-rx * 1.5, ry * 0.1, -rx * 2.0, ry * 0.5);
+    g.quadraticCurveTo(-rx * 1.5, ry * 0.58, -rx * 1.0, ry * 0.42);
+    g.quadraticCurveTo(-rx * 0.62, ry * 0.3, -rx * 0.5, ry * 0.0);
+    g.quadraticCurveTo(rx * 0.3, -ry * 0.1, rx * 1.18, ry * 0.02);
+    g.closePath();
+  };
+  // The red lining under the tail.
+  inked(g, WDN.red, () => {
+    g.moveTo(-rx * 1.96, ry * 0.52);
+    g.quadraticCurveTo(-rx * 1.5, ry * 0.76, -rx * 0.9, ry * 0.5);
+    g.lineTo(-rx * 1.0, ry * 0.36);
+    g.closePath();
+  }, 1);
+  inked(g, lin(g, rx * 0.8, -ry, -rx * 1.2, ry * 0.4, WDN.steelL, WDN.steelD), bowl, 1.8);
+  clipTo(g, bowl, () => {
+    fillP(g, 'rgba(0,0,0,.45)', () => g.ellipse(-rx * 1.3, ry * 0.2, rx * 0.8, ry * 0.5, 0.3, 0, TAU));
+    oval(g, 'rgba(230,238,246,.4)', rx * 0.4, -ry * 0.86, rx * 0.34, ry * 0.12, -0.3);
+    // Flutes running back down the tail.
+    for (const k of [0.2, 0.36]) strokeP(g, 'rgba(0,0,0,.45)', 0.7 * s, () => {
+      g.moveTo(-rx * 0.6, -ry * (0.4 - k));
+      g.quadraticCurveTo(-rx * 1.3, ry * (0.1 + k * 0.4), -rx * 1.9, ry * (0.46 + k * 0.1));
+    });
+    rimLine(g, 0.5 * s, () => {
+      g.moveTo(-rx * 0.62, -ry * 0.14);
+      g.quadraticCurveTo(-rx * 1.3, ry * 0.24, -rx * 1.88, ry * 0.46);
+    });
+  });
+  // The keel along the top.
+  for (const [c, w] of [[INK, 2.6], [WDN.steelL, 1.2]]) strokeP(g, c, w * s, () => {
+    g.moveTo(rx * 0.9, -ry * 0.74);
+    g.quadraticCurveTo(rx * 0.3, -ry * 1.32, -rx * 0.6, -ry * 1.1);
+    g.quadraticCurveTo(-rx * 1.1, -ry * 0.8, -rx * 1.3, -ry * 0.3);
+  });
+  rimLine(g, 0.4 * s, () => {
+    g.moveTo(rx * 0.6, -ry * 1.06);
+    g.quadraticCurveTo(rx * 0.1, -ry * 1.3, -rx * 0.5, -ry * 1.16);
+  });
+  // The band round the bowl, bronze, riveted.
+  const band = () => {
+    g.moveTo(-rx * 1.2, -ry * 0.3);
+    g.quadraticCurveTo(0, -ry * 0.46, rx * 1.18, -ry * 0.3);
+    g.lineTo(rx * 1.18, -ry * 0.16);
+    g.quadraticCurveTo(0, -ry * 0.3, -rx * 1.2, -ry * 0.12);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, -ry * 0.46, 0, -ry * 0.12, WDN.bronzeL, WDN.bronzeD), band, 0.9);
+  for (let k = 0; k < 5; k++) oval(g, WDN.bronzeL, rx * (-0.9 + k * 0.48), -ry * (0.26 - 0.02 * Math.cos(k)), 0.55 * s, 0.55 * s);
+  // The raised visor: a plate up over the brow on its pivot, its eye slit dark, its lower edge lit.
+  const vis = () => {
+    g.moveTo(-rx * 0.1, -ry * 0.46);
+    g.quadraticCurveTo(rx * 0.7, -ry * 0.72, rx * 1.3, -ry * 0.5);
+    g.lineTo(rx * 1.34, -ry * 0.22);
+    g.quadraticCurveTo(rx * 0.7, -ry * 0.3, -rx * 0.06, -ry * 0.1);
+    g.closePath();
+  };
+  inked(g, lin(g, 0, -ry * 0.7, 0, -ry * 0.1, WDN.steelL, WDN.steel), vis, 1.2);
+  fillP(g, '#08090b', () => {
+    g.moveTo(rx * 0.36, -ry * 0.42);
+    g.quadraticCurveTo(rx * 0.9, -ry * 0.52, rx * 1.3, -ry * 0.4);
+    g.lineTo(rx * 1.3, -ry * 0.33);
+    g.quadraticCurveTo(rx * 0.9, -ry * 0.42, rx * 0.38, -ry * 0.33);
+    g.closePath();
+  });
+  rimLine(g, 0.6 * s, () => {
+    g.moveTo(rx * 0.1, -ry * 0.12);
+    g.quadraticCurveTo(rx * 0.7, -ry * 0.3, rx * 1.3, -ry * 0.24);
+  });
+  inked(g, WDN.bronze, () => g.arc(-rx * 0.08, -ry * 0.3, 1.5 * s, 0, TAU), 0.8);
+  oval(g, WDN.bronzeL, -rx * 0.12, -ry * 0.34, 0.5 * s, 0.5 * s);
+}
+// The Warden's Bevor: a steel plate cupping the chin and mouth up to the nose, a keel down its front, a row of breath holes, a bronze rim
+// at the top and a strap round the back of the neck.
+function wardenBevor(g, rx, ry, s) {
+  corded(g, '#2a2018', 1.4 * s, () => {
+    g.moveTo(-rx * 0.2, ry * 0.92);
+    g.quadraticCurveTo(-rx * 0.7, ry * 0.84, -rx * 1.04, ry * 0.7);
+  });
+  const plate = () => {
+    g.moveTo(-rx * 0.26, ry * 0.56);
+    g.quadraticCurveTo(rx * 0.5, ry * 0.4, rx * 1.2, ry * 0.5);
+    g.lineTo(rx * 1.34, ry * 0.86);
+    g.quadraticCurveTo(rx * 1.3, ry * 1.32, rx * 0.6, ry * 1.46);
+    g.quadraticCurveTo(-rx * 0.1, ry * 1.48, -rx * 0.36, ry * 1.12);
+    g.closePath();
+  };
+  inked(g, lin(g, rx, ry * 0.4, -rx * 0.3, ry * 1.4, WDN.steelL, WDN.steelD), plate, 1.6);
+  clipTo(g, plate, () => {
+    fillP(g, 'rgba(0,0,0,.42)', () => g.rect(-rx * 0.4, ry * 1.12, rx * 1.9, ry * 0.4));
+    fillP(g, 'rgba(0,0,0,.3)', () => g.rect(-rx * 0.4, ry * 0.4, rx * 0.4, ry * 1.2));
+    // The keel down its front.
+    strokeP(g, 'rgba(0,0,0,.6)', 0.8 * s, () => {
+      g.moveTo(rx * 1.24, ry * 0.6);
+      g.quadraticCurveTo(rx * 1.2, ry * 1.1, rx * 0.86, ry * 1.42);
+    });
+    rimLine(g, 0.6 * s, () => {
+      g.moveTo(rx * 1.16, ry * 0.58);
+      g.quadraticCurveTo(rx * 1.1, ry * 1.08, rx * 0.78, ry * 1.38);
+    });
+    // The breath holes.
+    for (let k = 0; k < 4; k++) oval(g, '#08090b', rx * (0.5 + k * 0.17), ry * (0.86 + k * 0.03), 0.6 * s, 0.6 * s);
+  });
+  // A bronze rim along its top.
+  for (const [c, w] of [[INK, 2], [WDN.bronze, 1]]) strokeP(g, c, w * s, () => {
+    g.moveTo(-rx * 0.24, ry * 0.58);
+    g.quadraticCurveTo(rx * 0.5, ry * 0.42, rx * 1.2, ry * 0.52);
+  });
+  oval(g, WDN.bronzeL, -rx * 0.1, ry * 0.98, 0.7 * s, 0.7 * s);
+}
+// Below the belt: three steel lames over the hips, a red cloth hanging under them at the back.
+function faulds(g, P) {
+  const B = O.bot;
+  inked(g, WDN.redD, () => g.roundRect(-B - 2, -2, 4, 7, 1), 1);
+  for (let i = 2; i >= 0; i--) {
+    const y = -3 + i * 2.2;
+    const w = B + 1.4 + i * 0.5;
+    const lame = () => {
+      g.moveTo(-w, y);
+      g.lineTo(w, y);
+      g.quadraticCurveTo(w + 0.6, y + 1.4, w + 0.4, y + 2.8);
+      g.quadraticCurveTo(0, y + 3.4, -w - 0.4, y + 2.8);
+      g.quadraticCurveTo(-w - 0.6, y + 1.4, -w, y);
+      g.closePath();
+    };
+    inked(g, lin(g, 0, y, 0, y + 3, WDN.steelL, WDN.steelD), lame, 1);
+    rimLine(g, 0.4, () => {
+      g.moveTo(-w + 1, y + 0.6);
+      g.lineTo(w - 1, y + 0.6);
+    });
+    if (i === 2) for (const x of [-w + 1.2, w - 1.4]) oval(g, WDN.bronzeL, x, y + 1.6, 0.45, 0.45);
+  }
+  void P;
+}
+function coatIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  fillP(g, lin(g, 6, -T - 3, -6, 3, WDN.coatL, WDN.coat), () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 8));
+  oval(g, 'rgba(0,0,0,.35)', -B - 1, -T * 0.45, 4.2, T * 0.9);
+  void P;
+}
+// The Fluted Plate: a blackened breastplate over the chest and belly, its flutes fanning up from the waist, bronze along its edges, a lit
+// keel; a gorget round the throat; the belt with a bronze buckle.
+function flutedFront(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  const brest = () => {
+    g.moveTo(-B + 0.4, -T + 1.6);
+    g.quadraticCurveTo(0, -T + 0.4, B + 1.2, -T + 2.4);
+    g.quadraticCurveTo(B + 2.4, -T * 0.5, B + 0.8, -3);
+    g.lineTo(-B + 0.2, -3);
+    g.quadraticCurveTo(-B - 0.8, -T * 0.5, -B + 0.4, -T + 1.6);
+    g.closePath();
+  };
+  inked(g, lin(g, B, -T, -B, -2, WDN.steelL, WDN.steelD), brest, 1.3);
+  clipTo(g, brest, () => {
+    oval(g, 'rgba(0,0,0,.45)', -B, -T * 0.5, 3.4, T * 0.6);
+    // The flutes fanning up from the waist.
+    for (const dx of [-5.4, -3, 3.2, 5.8]) {
+      strokeP(g, 'rgba(0,0,0,.5)', 0.8, () => {
+        g.moveTo(dx * 0.3 + 1, -3.4);
+        g.quadraticCurveTo(dx * 0.7 + 1, -T * 0.5, dx + 1, -T + 1.4);
+      });
+      rimLine(g, 0.4, () => {
+        g.moveTo(dx * 0.3 + 1.6, -3.4);
+        g.quadraticCurveTo(dx * 0.7 + 1.6, -T * 0.5, dx + 1.6, -T + 1.4);
+      });
+    }
+    // The keel down the middle, its hard light.
+    seg(g, 'rgba(0,0,0,.5)', 1, 1.6, -T + 1, 1.2, -3);
+    oval(g, 'rgba(230,238,246,.45)', 3.4, -T * 0.62, 1.2, 3.2, 0.15);
+  });
+  // Bronze along the arm holes and neck.
+  for (const [c, w] of [[INK, 1.8], [WDN.bronze, 0.9]]) strokeP(g, c, w, () => {
+    g.moveTo(-B + 0.4, -T + 1.6);
+    g.quadraticCurveTo(0, -T + 0.4, B + 1.2, -T + 2.4);
+  });
+  // The gorget: two lames round the throat.
+  for (const [y, w] of [[-T - 1.2, 4.8], [-T + 0.2, 5.6]]) {
+    inked(g, lin(g, 0, y - 1, 0, y + 1.6, WDN.steelL, WDN.steelD), () => g.roundRect(-w + 1, y - 1, w * 2 - 0.4, 2.2, 1), 0.9);
+    rimLine(g, 0.4, () => {
+      g.moveTo(-w + 2, y - 0.5);
+      g.lineTo(w - 0.4, y - 0.5);
+    });
+  }
+  // The belt and its bronze buckle.
+  inked(g, '#1a1410', () => g.roundRect(-B - 1, -3.6, B * 2 + 2, 2.8, 0.8), 1.1);
+  inked(g, lin(g, 0, -4, 0, -0.4, WDN.bronzeL, WDN.bronzeD), () => g.roundRect(0, -4.2, 3.4, 3.8, 0.6), 0.9);
+  inked(g, '#1a1410', () => g.rect(0.9, -3.3, 1.6, 2), 0.5);
+  void P;
+}
+// A plated arm: the black coat sleeve, layered lames over the shoulder (bigger on the near arm), a couter with its fan at the elbow, a
+// vambrace with bronze at the wrist.
+function plateSleeve(g, S, Ar, near) {
+  const c = near ? WDN.coat : WDN.coatF;
+  for (const [col, lw] of [[INK, 7], [c, 5.4]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  const pl = near ? WDN.steel : WDN.steelF;
+  along(g, S, Ar.j, (l) => {
+    inked(g, lin(g, 0, -3.6, 0, 3.6, near ? WDN.steelL : WDN.steel, WDN.steelD), () => g.roundRect(l * 0.3, -3.4, l * 0.62, 6.8, 2), 1);
+    if (near) rimLine(g, 0.5, () => {
+      g.moveTo(l * 0.36, -2.6);
+      g.lineTo(l * 0.86, -2.6);
+    });
+  });
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, lin(g, 0, -3.2, 0, 3.2, near ? WDN.steelL : WDN.steel, WDN.steelD), () => g.roundRect(l * 0.24, -3.1, l * 0.6, 6.2, 1.8), 1);
+    inked(g, near ? WDN.bronze : WDN.bronzeD, () => g.roundRect(l * 0.8, -3.2, 1.4, 6.4, 0.5), 0.7);
+    if (near) rimLine(g, 0.45, () => {
+      g.moveTo(l * 0.3, -2.4);
+      g.lineTo(l * 0.78, -2.4);
+    });
+  });
+  // The couter and its fan.
+  inked(g, pl, () => g.arc(Ar.j[0], Ar.j[1], 2.9, 0, TAU), 1);
+  const a = angOf(Ar.j, Ar.e) + PI / 2;
+  inked(g, pl, () => g.ellipse(Ar.j[0] + Math.cos(a) * 2.4, Ar.j[1] + Math.sin(a) * 2.4, 2.4, 1.4, a, 0, TAU), 0.8);
+  if (near) oval(g, 'rgba(230,238,246,.5)', Ar.j[0] + 0.6, Ar.j[1] - 1, 1, 0.6);
+  // The pauldron: three lames over the shoulder.
+  const sa = angOf(S, Ar.j);
+  g.save();
+  g.translate(S[0], S[1]);
+  g.rotate(sa - PI / 2);
+  const k = near ? 1 : 0.82;
+  for (let i = 2; i >= 0; i--) {
+    const y = -1 + i * 2.2 * k;
+    inked(g, lin(g, 0, y - 3, 0, y + 3, near ? WDN.steelL : WDN.steel, WDN.steelD), () => g.ellipse(0, y, (5.4 - i * 0.6) * k, 3 * k, 0, PI * 1.02, PI * 1.98 + 0.001, true), 1);
+  }
+  inked(g, lin(g, 0, -5, 0, 2, near ? WDN.steelL : WDN.steel, WDN.steelD), () => g.ellipse(0, -1.4, 5.6 * k, 4.2 * k, 0, 0, TAU), 1.2);
+  if (near) {
+    rimLine(g, 0.5, () => g.ellipse(0, -1.6, 4.4, 3.2, 0, PI * 1.15, PI * 1.85));
+    for (const x of [-3, 3]) oval(g, WDN.bronzeL, x, -0.2, 0.5, 0.5);
+  }
+  g.restore();
+}
+function wardenGauntlet(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, lin(g, 0, -2.6, 0, 2.6, near ? WDN.steelL : WDN.steel, WDN.steelD), () => g.roundRect(l - 2.4, -2.7, 3.2, 5.4, 1), 0.7);
+    if (near) seg(g, 'rgba(0,0,0,.5)', 0.4, l - 1, -2.4, l - 1, 2.4);
+  });
+}
+// The Warden's Greaves: cuisses fluted over the black hose, a knee cop with its fan, a greave down the shin, pointed sabatons in lames.
+function plateLeg(g, hip, L, ang, near) {
+  const c = near ? WDN.coat : WDN.coatF;
+  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
+  const hi = near ? WDN.steelL : WDN.steel;
+  along(g, hip, L.j, (l) => {
+    inked(g, lin(g, 0, -3.8, 0, 3.8, hi, WDN.steelD), () => g.roundRect(l * 0.14, -3.8, l * 0.76, 6.4, 2), 1.1);
+    strokeP(g, 'rgba(0,0,0,.5)', 0.6, () => {
+      g.moveTo(l * 0.2, -1.2);
+      g.lineTo(l * 0.86, -1.2);
+    });
+    if (near) rimLine(g, 0.5, () => {
+      g.moveTo(l * 0.2, -2.8);
+      g.lineTo(l * 0.84, -2.8);
+    });
+  });
+  along(g, L.j, L.e, (l) => {
+    inked(g, lin(g, 0, -3.4, 0, 3.4, hi, WDN.steelD), () => g.roundRect(l * 0.12, -3.3, l * 0.78, 6.4, 2), 1.1);
+    if (near) {
+      rimLine(g, 0.5, () => {
+        g.moveTo(l * 0.18, -2.3);
+        g.lineTo(l * 0.84, -2.3);
+      });
+      seg(g, 'rgba(0,0,0,.45)', 0.5, l * 0.2, 0.6, l * 0.86, 0.6);
+    }
+  });
+  // The knee cop and its side fan.
+  const kc = near ? WDN.steel : WDN.steelF;
+  const a = angOf(hip, L.j) + PI / 2;
+  inked(g, lin(g, 0, -3, 0, 3, hi, WDN.steelD), () => g.ellipse(L.j[0] + Math.cos(a) * 1.6, L.j[1] + Math.sin(a) * 1.6, 2.6, 2.2, a, 0, TAU), 0.9);
+  inked(g, lin(g, 0, -3, 0, 3, hi, kc), () => g.arc(L.j[0], L.j[1], 3, 0, TAU), 1);
+  if (near) {
+    oval(g, 'rgba(230,238,246,.5)', L.j[0] + 0.8, L.j[1] - 1.1, 1, 0.6);
+    oval(g, WDN.bronzeL, L.j[0], L.j[1], 0.55, 0.55);
+  }
+  sabaton(g, L.e, ang, near);
+}
+function sabaton(g, a, ang, near) {
+  const Lb = O.boot[0] * 1.1;
+  const h = O.boot[1];
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  const hi = near ? WDN.steelL : WDN.steel;
+  inked(g, lin(g, 0, -h, 0, h, hi, WDN.steelD), () => {
+    g.moveTo(-Lb * 0.34, -h * 0.6);
+    g.lineTo(Lb * 0.1, -h * 0.6);
+    g.quadraticCurveTo(Lb * 0.4, -h * 0.3, Lb * 0.7, -h * 0.02);
+    g.lineTo(Lb * 1.02, h * 0.2);
+    g.lineTo(Lb * 0.7, h * 0.36);
+    g.lineTo(-Lb * 0.36, h * 0.36);
+    g.closePath();
+  }, 1.4);
+  fillP(g, '#0c0d10', () => g.rect(-Lb * 0.34, h * 0.2, Lb * 1.04, h * 0.18));
+  strokeP(g, 'rgba(0,0,0,.6)', 0.5, () => {
+    for (const x of [0.22, 0.38, 0.54]) {
+      g.moveTo(Lb * x, -h * (0.46 - x * 0.6));
+      g.lineTo(Lb * (x - 0.06), h * 0.2);
+    }
+  });
+  if (near) rimLine(g, 0.5, () => {
+    g.moveTo(Lb * 0.12, -h * 0.5);
+    g.quadraticCurveTo(Lb * 0.44, -h * 0.24, Lb * 0.96, h * 0.16);
+  });
+  g.restore();
+}
+// The Stone Flail: an ash haft banded in steel across his back, foot behind the hip, head up past the far shoulder; off its head, a
+// chain, and on the chain (flailHead) the broken corner of Bourbon's carved stone, spiked with iron.
+const FLAIL_A = -2.3;
+const FLAIL_L = 30;
+function flailFrame(P, r) {
+  const p = hipPt(P, r, -2.4, 1.6);
+  const a = FLAIL_A + P.lean;
+  return { p, a, at: (u, v = 0) => [p[0] + Math.cos(a) * u - Math.sin(a) * v, p[1] + Math.sin(a) * u + Math.cos(a) * v] };
+}
+function flailBack(g, P, r) {
+  const F = flailFrame(P, r);
+  g.save();
+  g.translate(F.p[0], F.p[1]);
+  g.rotate(F.a);
+  const L = FLAIL_L;
+  for (const [c, w] of [[INK, 3.8], [WDN.haft, 2.4]]) seg(g, c, w, 0, 0, L, 0);
+  seg(g, 'rgba(255,220,180,.25)', 0.5, 1, -0.7, L - 2, -0.7);
+  // Grip wrapped in leather, steel bands, the iron cap where the chain's ring sits.
+  for (let k = 0; k < 4; k++) seg(g, '#1a1410', 0.8, 1 + k * 1.4, -1.2, 1.8 + k * 1.4, 1.2);
+  for (const x of [L * 0.45, L * 0.75]) inked(g, WDN.steel, () => g.rect(x, -1.5, 1.2, 3), 0.6);
+  inked(g, lin(g, 0, -2, 0, 2, WDN.steelL, WDN.steelD), () => g.roundRect(L - 1, -1.8, 3.4, 3.6, 0.8), 0.9);
+  for (const [c, w] of [[INK, 1.8], [WDN.steelL, 0.8]]) strokeP(g, c, w, () => g.arc(L + 3.2, 0, 1.3, 0, TAU));
+  g.restore();
+}
+function flailHead(g, P, r) {
+  const F = flailFrame(P, r);
+  const top = F.at(FLAIL_L + 4.4);
+  const glow = wardenFull();
+  hung(g, 'flail', top, 260, (h, p, a, st, u) => {
+    const c = chainPts(p, a, 4, 1.9 * u, st.ph, 0.15);
+    for (let i = 1; i < c.length; i++) {
+      const m = mid(c[i - 1], c[i]);
+      const an = angOf(c[i - 1], c[i]);
+      for (const [col, w] of [[INK, 1.4], [WDN.steelL, 0.6]]) strokeP(h, col, w * u, () => h.ellipse(m[0], m[1], 1.2 * u, (i % 2 ? 0.7 : 0.35) * u, an, 0, TAU));
+    }
+    const e = c[c.length - 1];
+    h.save();
+    h.translate(e[0], e[1]);
+    h.rotate(a - PI / 2 + Math.sin(st.ph * 0.7) * 0.2 * st.sp);
+    h.scale(u, u);
+    // Down +y: an iron collar, then the stone: a broken wedge, its old face carved with a spiral, iron spikes driven through it.
+    for (const [sx, sy, ln, an] of [[-4.6, 5.4, 3, -2.6], [4.8, 4.6, 3, -0.5], [-3.4, 10.6, 3.2, 2.4], [4.2, 10, 3.2, 0.7], [0.4, 12.6, 3.2, PI / 2], [0.2, 2.8, 2, -PI / 2 + 0.6]]) {
+      inked(h, WDN.steelL, () => {
+        h.moveTo(sx + Math.cos(an + PI / 2) * 1, sy + Math.sin(an + PI / 2) * 1);
+        h.lineTo(sx + Math.cos(an) * ln, sy + Math.sin(an) * ln);
+        h.lineTo(sx + Math.cos(an - PI / 2) * 1, sy + Math.sin(an - PI / 2) * 1);
+        h.closePath();
+      }, 0.7);
+    }
+    const rock = () => {
+      h.moveTo(-1.8, 2.4);
+      h.lineTo(3.6, 2.8);
+      h.lineTo(5.6, 6.4);
+      h.lineTo(4.8, 10.8);
+      h.lineTo(1.2, 12.8);
+      h.lineTo(-3.4, 11.4);
+      h.lineTo(-5.4, 6.8);
+      h.closePath();
+    };
+    inked(h, lin(h, 4, 2, -4, 12, WDN.stoneL, WDN.stoneD), rock, 1.4);
+    clipTo(h, rock, () => {
+      fillP(h, 'rgba(30,24,16,.35)', () => h.ellipse(-4, 8, 2.6, 5, 0, 0, TAU));
+      // The broken side, darker and rough.
+      fillP(h, 'rgba(40,34,26,.5)', () => {
+        h.moveTo(3.6, 2.8);
+        h.lineTo(5.6, 6.4);
+        h.lineTo(4.8, 10.8);
+        h.lineTo(2.4, 8);
+        h.closePath();
+      });
+      strokeP(h, WDN.crack, 0.6, () => {
+        h.moveTo(-1, 3);
+        h.lineTo(0, 5.4);
+        h.lineTo(-1.6, 7.4);
+      });
+      // The carving: a spiral, like the stone it came from.
+      const sp = [];
+      for (let i = 0; i <= 18; i++) {
+        const t = i / 18;
+        const an = t * TAU * 1.5;
+        sp.push([-0.6 + Math.cos(an) * t * 2.6, 7.8 + Math.sin(an) * t * 2.4]);
+      }
+      strokeP(h, glow ? WDN.glow : 'rgba(30,24,16,.8)', glow ? 0.8 : 0.7, () => poly(h, sp));
+      if (glow) {
+        const gl = h.createRadialGradient(-0.6, 7.8, 0, -0.6, 7.8, 6);
+        gl.addColorStop(0, 'rgba(150,240,190,.35)');
+        gl.addColorStop(1, 'rgba(150,240,190,0)');
+        fillP(h, gl, () => h.arc(-0.6, 7.8, 6, 0, TAU));
+      }
+      oval(h, 'rgba(255,245,220,.25)', 2, 4, 1.6, 0.8, 0.3);
+    });
+    inked(h, lin(h, -3, 0, 3, 0, WDN.steelL, WDN.steelD), () => h.roundRect(-2.6, 0.6, 5.2, 2.4, 0.8), 0.9);
+    h.restore();
+  }, 48, 5);
+}
+
+// ==================================================================================================================================
+// THE MOURNER (built as "The Wraith" in the other version; renamed here, since this build has a Wraith). In the style of Shade (wg003, Dec 16: "a new set in the style of the boss Shade"): her slate, her pale and her silver, but
+// worn by a mourner who came back. A hood drawn up into a snuffer's cone with a silver ring at its point, the face inside it dark; a
+// porcelain mask from the eyes down with the mouth sewn shut; black lames under a pale shroud wound at the throat and pinned with a silver
+// crescent; a slate cloak to the boots, torn at the hem, that trails smoke. References: the pleurants (the hooded mourners round the tombs
+// of the Dukes of Burgundy, their faces lost in the cowl), laminar armour (lames riveted on leather), a church candle snuffer (the cone
+// and its ring), the stitched mouths of folk-tale revenants. Original: no named character's mask, hood or blade. Unlocked by beating Shade
+// on Legend (campaign.js `BOSS_SETS`).
+// ==================================================================================================================================
+const MOURN = { lit: '#5d6b82', cloth: '#3f4a5c', clothD: '#283141', deep: '#111620', far: '#232b38', clothL: 'rgba(178,194,216,.5)', lame: '#2a303d', lameD: '#1b2029', lameL: 'rgba(200,212,232,.45)', pale: '#cfd5de', paleD: '#8b94a3', paleS: '#f1f4f8', silver: '#e8edf4', silverD: '#8f9bad', strap: '#38312c', strapD: '#211c19', ash: 'rgba(30,33,40,', thread: '#15171c', smoke: 'rgba(150,162,182,' };
+// A silver highlight dot (rivets, the ring's catch of light).
+const moSilverDot = (g, x, y, r) => {
+  inked(g, MOURN.silver, () => g.arc(x, y, r, 0, TAU), Math.max(0.3, r * 0.5));
+  fillP(g, 'rgba(255,255,255,.85)', () => g.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, TAU));
+};
+// The crescent: a silver moon on its back, horns up.
+function moCrescent(g, x, y, r, glow) {
+  if (glow) {
+    const gl = g.createRadialGradient(x, y, 0, x, y, r * 3);
+    gl.addColorStop(0, 'rgba(220,232,255,.45)');
+    gl.addColorStop(1, 'rgba(220,232,255,0)');
+    fillP(g, gl, () => g.arc(x, y, r * 3, 0, TAU));
+  }
+  inked(g, MOURN.silver, () => {
+    g.arc(x, y, r, 0.15 * PI, 0.85 * PI);
+    g.arc(x, y - r * 0.42, r * 0.78, 0.92 * PI, 0.08 * PI, true);
+    g.closePath();
+  }, Math.max(0.4, r * 0.32));
+  strokeP(g, 'rgba(255,255,255,.9)', r * 0.18, () => g.arc(x, y, r * 0.72, 0.35 * PI, 0.65 * PI));
+}
+// Smoke puffs drifting up and back from x, y (cheap: three to five soft discs, a grey under each so it reads on pale ground).
+function moWisp(g, x, y, ph, back, n, u, o0) {
+  for (let i = 0; i < n; i++) {
+    const k = (ph * 0.3 + i / n) % 1;
+    const px = x + (back * 7 * k + Math.sin(ph + i * 2.3) * 1.4 * k) * u;
+    const py = y - (1 + 9 * k) * u;
+    const rad = (0.9 + 2.4 * k) * u;
+    const o = o0 * (1 - k);
+    fillP(g, `rgba(30,34,42,${(o * 0.6).toFixed(3)})`, () => g.arc(px + 0.3 * u, py + 0.4 * u, rad * 1.05, 0, TAU));
+    fillP(g, `${MOURN.smoke}${o.toFixed(3)})`, () => g.arc(px, py, rad, 0, TAU));
+  }
+}
+
+// The Snuffer Cowl: slate wool over the back and crown of his head, drawn up behind into a stiff point swept back, a silver snuffer ring
+// round it and its tip capped in silver like the snuffer's bell; the front falls deep over the brow and a heavy rolled rim rounds the
+// opening, the face inside it in deep shade (hatShade). Its seam is stitched up the back, as Shade's is. Swept back and stiff, never
+// flopped forward: a soft cone that falls forward reads as a nightcap.
+const moCOWL_TIP = (rx, ry) => [-rx * 1.78, -ry * 1.5];
+// A point on a quadratic curve.
+const moQpt = (a, c, b, t) => [(1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]];
+function moSnufferCowl(g, rx, ry, s) {
+  const full = fullSet() === 'mourner';
+  const tip = moCOWL_TIP(rx, ry);
+  // The point's two edges: up the back from the skull, and down its front to the crown.
+  const back = [[-rx * 0.98, -ry * 1.08], [-rx * 1.3, -ry * 1.22], tip];
+  const front = [tip, [-rx * 0.92, -ry * 1.56], [-rx * 0.1, -ry * 1.3]];
+  const opening = () => {
+    g.quadraticCurveTo(rx * 0.6, -ry * 0.14, -rx * 0.38, -ry * 0.02);
+    g.quadraticCurveTo(-rx * 0.7, ry * 0.5, -rx * 0.42, ry * 1.08);
+  };
+  const hood = () => {
+    g.moveTo(-rx * 1.04, ry * 1.06);
+    g.bezierCurveTo(-rx * 1.36, ry * 0.12, -rx * 1.26, -ry * 0.7, -rx * 0.98, -ry * 1.08);
+    // The point: up and back to the tip, then its front edge down to the crown.
+    g.quadraticCurveTo(back[1][0], back[1][1], tip[0], tip[1]);
+    g.quadraticCurveTo(front[1][0], front[1][1], front[2][0], front[2][1]);
+    // Over the brow, the front drawn down to a point past it, the way a cowl's edge falls.
+    g.bezierCurveTo(rx * 0.7, -ry * 1.24, rx * 1.2, -ry * 0.7, rx * 1.34, ry * 0.12);
+    opening();
+    g.quadraticCurveTo(-rx * 0.8, ry * 1.16, -rx * 1.04, ry * 1.06);
+    g.closePath();
+  };
+  const grad = g.createLinearGradient(-rx, -ry * 1.8, rx * 0.6, ry);
+  grad.addColorStop(0, MOURN.lit);
+  grad.addColorStop(0.55, MOURN.cloth);
+  grad.addColorStop(1, MOURN.clothD);
+  inked(g, grad, hood, 1.8);
+  clipTo(g, hood, () => {
+    // Wool light: the back of the skull in shade, a soft light down the point, shade inside the fall of the brow.
+    fillP(g, 'rgba(8,11,17,.38)', () => g.ellipse(-rx * 1.1, ry * 0.3, rx * 0.46, ry * 1.1, 0, 0, TAU));
+    fillP(g, 'rgba(170,188,214,.16)', () => g.ellipse(-rx * 0.74, -ry * 1.5, rx * 0.16, ry * 0.42, 0.35, 0, TAU));
+    fillP(g, 'rgba(8,11,17,.42)', () => g.ellipse(rx * 0.9, -ry * 0.06, rx * 0.5, ry * 0.18, 0.1, 0, TAU));
+    // Folds gathering into the point.
+    strokeP(g, 'rgba(8,11,17,.5)', 0.9 * s, () => {
+      g.moveTo(-rx * 1.24, -ry * 1.72);
+      g.quadraticCurveTo(-rx * 0.86, -ry * 1.2, -rx * 0.5, -ry * 0.7);
+      g.moveTo(-rx * 0.96, -ry * 1.6);
+      g.quadraticCurveTo(-rx * 0.4, -ry * 1.14, rx * 0.1, -ry * 0.8);
+    });
+    strokeP(g, 'rgba(190,204,226,.22)', 0.6 * s, () => {
+      g.moveTo(-rx * 1.1, -ry * 1.7);
+      g.quadraticCurveTo(-rx * 0.7, -ry * 1.24, -rx * 0.3, -ry * 0.86);
+    });
+  });
+  // The seam up the back to the point, stitched in pale thread.
+  strokeP(g, 'rgba(8,11,17,.6)', 0.9 * s, () => {
+    g.moveTo(-rx * 1.0, ry * 0.4);
+    g.quadraticCurveTo(-rx * 1.1, -ry * 1.0, -rx * 1.22, -ry * 1.62);
+  });
+  g.setLineDash([1.1 * s, 1.2 * s]);
+  strokeP(g, 'rgba(190,204,226,.55)', 0.5 * s, () => {
+    g.moveTo(-rx * 0.92, ry * 0.34);
+    g.quadraticCurveTo(-rx * 1.02, -ry * 0.96, -rx * 1.14, -ry * 1.58);
+  });
+  g.setLineDash([]);
+  strokeP(g, MOURN.clothL, 0.7 * s, () => {
+    g.moveTo(tip[0] + rx * 0.1, tip[1] + ry * 0.06);
+    g.quadraticCurveTo(-rx * 0.7, -ry * 1.66, -rx * 0.1, -ry * 1.38);
+    g.bezierCurveTo(rx * 0.66, -ry * 1.3, rx * 1.14, -ry * 0.76, rx * 1.26, -ry * 0.06);
+  });
+  // The snuffer ring round the point: a silver band, a fine line of light.
+  const ra = moQpt(...back, 0.72);
+  const rb = moQpt(...front, 0.38);
+  for (const [c, w] of [[INK, 2.9], [MOURN.silverD, 2.1], [MOURN.silver, 1.1]]) strokeP(g, c, w * s, () => {
+    g.moveTo(ra[0], ra[1]);
+    g.quadraticCurveTo(lerp(ra[0], rb[0], 0.5) + rx * 0.06, lerp(ra[1], rb[1], 0.5) + ry * 0.08, rb[0], rb[1]);
+  }, 'butt');
+  strokeP(g, 'rgba(255,255,255,.85)', 0.4 * s, () => {
+    g.moveTo(ra[0] + rx * 0.05, ra[1] - ry * 0.02);
+    g.quadraticCurveTo(lerp(ra[0], rb[0], 0.5) + rx * 0.06, lerp(ra[1], rb[1], 0.5) + ry * 0.02, rb[0] - rx * 0.03, rb[1] - ry * 0.05);
+  });
+  // The tip capped in silver, the snuffer's bell.
+  const cb = moQpt(...back, 0.88);
+  const cf = moQpt(...front, 0.14);
+  inked(g, MOURN.silver, () => {
+    g.moveTo(tip[0], tip[1]);
+    g.lineTo(cf[0], cf[1]);
+    g.quadraticCurveTo(lerp(cb[0], cf[0], 0.5) + 0.4 * s, lerp(cb[1], cf[1], 0.5) + 0.6 * s, cb[0], cb[1]);
+    g.closePath();
+  }, 0.6);
+  // The rolled rim round the opening and the fallen front: thick wool, a cold light along it, ink inside it.
+  const rim = () => {
+    g.moveTo(rx * 1.34, ry * 0.12);
+    opening();
+  };
+  strokeP(g, INK, 3.4 * s, rim);
+  strokeP(g, MOURN.cloth, 2.4 * s, rim);
+  strokeP(g, 'rgba(196,210,230,.5)', 0.7 * s, () => {
+    g.moveTo(rx * 1.24, ry * 0.02);
+    g.quadraticCurveTo(rx * 0.6, -ry * 0.26, -rx * 0.34, -ry * 0.12);
+    g.quadraticCurveTo(-rx * 0.62, ry * 0.2, -rx * 0.68, ry * 0.5);
+  });
+  strokeP(g, 'rgba(6,8,12,.75)', 0.9 * s, () => {
+    g.moveTo(rx * 1.2, ry * 0.22);
+    g.quadraticCurveTo(rx * 0.6, -ry * 0.02, -rx * 0.3, ry * 0.1);
+  });
+  // Unworn by the wind (portraits, the wardrobe), the full set's smoke rises from the point; live, overHead draws it on its spring.
+  if (full) moWisp(g, tip[0], tip[1] - 0.6 * s, 1.3, -0.4, 4, s, 0.5);
+}
+// The Sewn Hush: a porcelain plate from under the eyes to the chin, standing a little proud of the face. Its mouth is sewn shut with black
+// thread; ash runs down from both eyes; a hairline crack from the cheek. Bound behind by the cowl (no knot of its own).
+function moSewnHush(g, rx, ry, s) {
+  const full = fullSet() === 'mourner';
+  const plate = () => {
+    g.moveTo(-rx * 0.56, ry * 0.7);
+    g.quadraticCurveTo(-rx * 0.1, ry * 0.6, rx * 0.3, ry * 0.68);
+    g.quadraticCurveTo(rx * 0.62, ry * 0.7, rx * 0.86, ry * 0.5);
+    // The nose's ridge, then down the front past the sewn mouth to the chin.
+    g.quadraticCurveTo(rx * 1.08, ry * 0.42, rx * 1.2, ry * 0.66);
+    g.lineTo(rx * 1.12, ry * 0.78);
+    g.quadraticCurveTo(rx * 1.18, ry * 0.9, rx * 1.12, ry * 1.02);
+    g.quadraticCurveTo(rx * 1.04, ry * 1.2, rx * 0.68, ry * 1.24);
+    g.quadraticCurveTo(rx * 0.0, ry * 1.26, -rx * 0.5, ry * 1.04);
+    g.closePath();
+  };
+  const gr = g.createLinearGradient(rx * 0.9, ry * 0.5, -rx * 0.4, ry * 1.2);
+  gr.addColorStop(0, MOURN.paleS);
+  gr.addColorStop(0.45, MOURN.pale);
+  gr.addColorStop(1, MOURN.paleD);
+  inked(g, gr, plate, 1.4);
+  clipTo(g, plate, () => {
+    // Shade under the cheekbone and along the jaw's turn.
+    fillP(g, 'rgba(40,48,62,.3)', () => g.ellipse(rx * 0.3, ry * 1.12, rx * 0.7, ry * 0.16, -0.05, 0, TAU));
+    fillP(g, 'rgba(40,48,62,.28)', () => g.ellipse(-rx * 0.4, ry * 0.9, rx * 0.3, ry * 0.4, 0, 0, TAU));
+    // Ash run from each eye: from under the eyepiece and the bare eye, dark at the top, thinning.
+    for (const [x, len, w] of [[rx * 0.46, ry * 0.46, 1.3], [-rx * 0.1, ry * 0.36, 1.1]]) {
+      const ash = g.createLinearGradient(0, ry * 0.62, 0, ry * 0.62 + len);
+      ash.addColorStop(0, MOURN.ash + '.85)');
+      ash.addColorStop(1, MOURN.ash + '0)');
+      fillP(g, ash, () => {
+        g.moveTo(x - w * s, ry * 0.6);
+        g.quadraticCurveTo(x - w * 0.2 * s, ry * 0.62 + len * 0.6, x + 0.2 * s, ry * 0.62 + len);
+        g.quadraticCurveTo(x + w * 0.4 * s, ry * 0.62 + len * 0.5, x + w * s, ry * 0.6);
+        g.closePath();
+      });
+    }
+    // The crack, from the top edge down across the cheek.
+    strokeP(g, 'rgba(30,34,42,.75)', 0.45 * s, () => {
+      g.moveTo(rx * 0.08, ry * 0.62);
+      g.lineTo(rx * 0.16, ry * 0.76);
+      g.lineTo(rx * 0.1, ry * 0.84);
+      g.lineTo(rx * 0.22, ry * 0.98);
+      g.moveTo(rx * 0.16, ry * 0.76);
+      g.lineTo(rx * 0.26, ry * 0.8);
+    });
+    // A hard glaze down the front, the porcelain's own shine.
+    strokeP(g, 'rgba(255,255,255,.8)', 0.6 * s, () => {
+      g.moveTo(rx * 1.02, ry * 0.56);
+      g.quadraticCurveTo(rx * 1.08, ry * 0.7, rx * 1.02, ry * 0.8);
+    });
+  });
+  // The mouth: a hard seam, sewn across with black thread, each stitch pulled tight.
+  const m0 = [rx * 0.6, ry * 0.95];
+  const m1 = [rx * 1.14, ry * 0.92];
+  strokeP(g, 'rgba(20,22,28,.9)', 0.8 * s, () => {
+    g.moveTo(m0[0], m0[1]);
+    g.quadraticCurveTo(rx * 0.88, ry * 0.97, m1[0], m1[1]);
+  });
+  for (let k = 0; k < 5; k++) {
+    const x = lerp(m0[0] + rx * 0.04, m1[0] - rx * 0.06, k / 4);
+    const y = lerp(m0[1], m1[1], k / 4) + 0.15 * s;
+    strokeP(g, MOURN.thread, 0.55 * s, () => {
+      g.moveTo(x - 0.35 * s, y - 1.1 * s);
+      g.lineTo(x + 0.35 * s, y + 1.1 * s);
+    });
+    fillP(g, 'rgba(20,22,28,.8)', () => {
+      g.arc(x - 0.35 * s, y - 1.1 * s, 0.22 * s, 0, TAU);
+      g.arc(x + 0.35 * s, y + 1.1 * s, 0.22 * s, 0, TAU);
+    });
+  }
+  // A light along the plate's top edge, so it holds its shape against the shade above it.
+  strokeP(g, 'rgba(255,255,255,.55)', 0.5 * s, () => {
+    g.moveTo(-rx * 0.4, ry * 0.7);
+    g.quadraticCurveTo(-rx * 0.1, ry * 0.63, rx * 0.3, ry * 0.7);
+    g.quadraticCurveTo(rx * 0.62, ry * 0.72, rx * 0.84, ry * 0.54);
+  });
+  // With the whole set the bare eye catches a cold light in the cowl's dark.
+  if (full) {
+    const gl = g.createRadialGradient(5.8, 5, 0, 5.8, 5, 3.2 * s);
+    gl.addColorStop(0, 'rgba(214,228,255,.55)');
+    gl.addColorStop(1, 'rgba(214,228,255,0)');
+    fillP(g, gl, () => g.arc(5.8, 5, 3.2 * s, 0, TAU));
+    fillP(g, 'rgba(240,246,255,.95)', () => g.arc(6.3, 4.3, 0.55 * s, 0, TAU));
+  }
+}
+
+// The Grave Lames: rows of black lames riveted over slate wool, a short skirt of torn slate strips over the hips, a pale shroud wound
+// round the throat and over the near shoulder pinned with the silver crescent, a strap across the chest with three throwing knives, smoke
+// vials on the belt. The near sleeve carries the set when the rifle is up: a plated pauldron edged in silver and the forearm cross-bound
+// in pale wraps, both drawn over the gun.
+function moLamesUnder(g, P) {
+  const B = O.bot;
+  // Torn strips over the hips, alternately slate and deep.
+  for (let k = 0; k < 6; k++) {
+    const x = -B - 1.2 + k * B * 0.4;
+    const L = 5.4 + ((k * 7) % 3) * 0.9;
+    inked(g, k % 2 ? MOURN.far : MOURN.cloth, () => {
+      g.moveTo(x, -2.2);
+      g.lineTo(x + B * 0.46, -2.2);
+      g.lineTo(x + B * 0.42, L - 1.2);
+      g.lineTo(x + B * 0.3, L - 0.2);
+      g.lineTo(x + B * 0.22, L - 1.6);
+      g.lineTo(x + B * 0.08, L + 0.4);
+      g.lineTo(x + 0.1, L - 1);
+      g.closePath();
+    }, 0.9);
+  }
+  // The light along the front strips' edge.
+  strokeP(g, MOURN.clothL, 0.5, () => {
+    g.moveTo(B * 0.9, -1.8);
+    g.lineTo(B * 1.0, 4.4);
+  });
+  void P;
+}
+function moLamesIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  // Slate wool at the shoulders, the back in shade.
+  fillP(g, 'rgba(0,0,0,.28)', () => g.rect(-B - 2, -T - 1, B * 0.8, T + 2));
+  // The lames: six bands down the chest and belly, each overlapping the one below, lit along the top, a rivet at the front.
+  for (let k = 0; k < 6; k++) {
+    const y = -T * 0.7 + k * 1.95;
+    const lame = () => g.roundRect(-B - 1.6, y, B * 2 + 3.6, 2.3, 0.6);
+    inked(g, k % 2 ? MOURN.lameD : MOURN.lame, lame, 0.7);
+    strokeP(g, MOURN.lameL, 0.4, () => {
+      g.moveTo(-B * 0.4, y + 0.45);
+      g.lineTo(B + 1.4, y + 0.45);
+    });
+    moSilverDot(g, B * 0.72 - k * 0.12, y + 1.15, 0.38);
+  }
+  // The leather they're laced to, showing at the side.
+  strokeP(g, MOURN.strapD, 0.7, () => {
+    g.moveTo(-B * 0.5, -T * 0.7);
+    g.lineTo(-B * 0.56, -0.6);
+  });
+  void P;
+}
+function moLamesFront(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  // The belt: black leather, a plain iron buckle, three smoke vials in loops.
+  inked(g, MOURN.strapD, () => g.roundRect(-B - 0.6, -3.2, B * 2 + 1.4, 2.4, 0.5), 1);
+  inked(g, MOURN.silverD, () => g.roundRect(B * 0.5, -3.6, 2.2, 3.1, 0.4), 0.6);
+  fillP(g, MOURN.strapD, () => g.rect(B * 0.5 + 0.6, -3, 1, 1.9));
+  for (let k = 0; k < 3; k++) {
+    const x = -B * 0.62 + k * 2.1;
+    const dy = (k % 2) * 0.3;
+    inked(g, '#1e2430', () => g.roundRect(x - 0.7, -4.4 + dy, 1.4, 4.2, 0.6), 0.55);
+    fillP(g, 'rgba(160,172,192,.55)', () => g.roundRect(x - 0.42, -3.2 + dy, 0.84, 2.4, 0.4));
+    inked(g, '#4a3a2c', () => g.rect(x - 0.55, -5.1 + dy, 1.1, 0.9), 0.35);
+  }
+  // The knife strap, shoulder to hip, and three knives in it, blades up.
+  corded(g, MOURN.strap, 1.4, () => {
+    g.moveTo(O.top + 1.2, -T + 0.6);
+    g.lineTo(-B * 0.2, -2.8);
+  });
+  for (let k = 0; k < 3; k++) {
+    const p = [lerp(O.top + 0.8, -B * 0.1, 0.22 + k * 0.2), lerp(-T + 0.6, -2.8, 0.22 + k * 0.2)];
+    // The blade, leaf-shaped, standing up out of its loop; then the grip below.
+    inked(g, MOURN.silver, () => {
+      g.moveTo(p[0] - 0.55, p[1]);
+      g.quadraticCurveTo(p[0] - 0.7, p[1] - 2.2, p[0] + 0.3, p[1] - 3.6);
+      g.quadraticCurveTo(p[0] + 0.75, p[1] - 2, p[0] + 0.55, p[1]);
+      g.closePath();
+    }, 0.45);
+    strokeP(g, MOURN.silverD, 0.3, () => {
+      g.moveTo(p[0], p[1] - 0.2);
+      g.lineTo(p[0] + 0.2, p[1] - 3);
+    });
+    inked(g, MOURN.strapD, () => g.rect(p[0] - 0.45, p[1], 0.9, 1.6), 0.35);
+  }
+}
+// After the scarf: the shroud round the throat and over the near shoulder, its end hanging down the chest, the crescent pinning it.
+function moLamesTop(g, P) {
+  const T = O.torso;
+  const full = fullSet() === 'mourner';
+  const wrap = () => {
+    g.moveTo(-O.top - 2.6, -T - 1.6);
+    g.quadraticCurveTo(-O.top * 0.2, -T - 3.4, O.top + 2.4, -T - 1.2);
+    g.quadraticCurveTo(O.top + 3.4, -T + 1.6, O.top + 1.6, -T + 3);
+    g.quadraticCurveTo(-O.top * 0.2, -T + 2.4, -O.top - 2.4, -T + 1.6);
+    g.closePath();
+  };
+  // The hanging end, from the knot down over the chest to a torn point.
+  const end = () => {
+    g.moveTo(O.top + 0.6, -T + 1.2);
+    g.quadraticCurveTo(O.top + 2.6, -T + 4.6, O.top + 1.6, -T + 8.6);
+    g.lineTo(O.top + 0.9, -T + 7.6);
+    g.lineTo(O.top + 0.2, -T + 9.2);
+    g.quadraticCurveTo(-O.top * 0.1, -T + 5, O.top - 1.4, -T + 1.8);
+    g.closePath();
+  };
+  inked(g, MOURN.paleD, end, 1.1);
+  clipTo(g, end, () => strokeP(g, MOURN.pale, 0.9, () => {
+    g.moveTo(O.top + 1.4, -T + 2);
+    g.quadraticCurveTo(O.top + 2.2, -T + 5, O.top + 1.4, -T + 8);
+  }));
+  inked(g, MOURN.pale, wrap, 1.2);
+  clipTo(g, wrap, () => {
+    // The wound folds round the throat.
+    strokeP(g, 'rgba(70,80,96,.55)', 0.6, () => {
+      g.moveTo(-O.top - 1.6, -T - 0.4);
+      g.quadraticCurveTo(-O.top * 0.1, -T - 2.2, O.top + 1.6, -T - 0.2);
+      g.moveTo(-O.top - 1.2, -T + 0.8);
+      g.quadraticCurveTo(0, -T - 0.6, O.top + 2.2, -T + 1.4);
+    });
+    fillP(g, 'rgba(60,70,86,.4)', () => g.ellipse(-O.top - 1.6, -T, 2, 2.4, 0, 0, TAU));
+  });
+  strokeP(g, 'rgba(255,255,255,.6)', 0.5, () => {
+    g.moveTo(-O.top - 1.4, -T - 2);
+    g.quadraticCurveTo(-O.top * 0.2, -T - 3.2, O.top + 1.8, -T - 1.3);
+  });
+  moCrescent(g, O.top + 1.2, -T + 0.8, 1.5, full);
+}
+function moLamesSleeve(g, S, Ar, near) {
+  const c = near ? MOURN.cloth : MOURN.far;
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  // The forearm: a black bracer cross-bound in pale wraps (on both arms; brighter on the near one).
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? MOURN.lame : MOURN.lameD, () => g.roundRect(l * 0.2, -2.5, l * 0.74, 5, 1), 0.8);
+    const wrapC = near ? MOURN.pale : MOURN.paleD;
+    for (let k = 0; k < 3; k++) {
+      const x = l * (0.26 + k * 0.22);
+      strokeP(g, INK, 1.4, () => {
+        g.moveTo(x, -2.4);
+        g.lineTo(x + l * 0.16, 2.4);
+        g.moveTo(x + l * 0.16, -2.4);
+        g.lineTo(x, 2.4);
+      });
+      strokeP(g, wrapC, 0.7, () => {
+        g.moveTo(x, -2.4);
+        g.lineTo(x + l * 0.16, 2.4);
+        g.moveTo(x + l * 0.16, -2.4);
+        g.lineTo(x, 2.4);
+      });
+    }
+  });
+  if (!near) return;
+  // The pauldron: three lames over the shoulder, a size up so it reads at fight size, slate lit from above and every lame edged in silver,
+  // the top one with a pale crescent struck in it and a silver rivet; drawn over the gun with the near arm.
+  along(g, S, Ar.j, (l) => {
+    g.save();
+    g.scale(1.22, 1.22);
+    for (let k = 2; k >= 0; k--) {
+      const x = -1.4 + k * 1.9;
+      const pl = () => {
+        g.moveTo(x, -3.8 + k * 0.3);
+        g.quadraticCurveTo(x + 2.6, -4.4 + k * 0.3, x + 3.4, -1.2);
+        g.lineTo(x + 3.2, 3.6 - k * 0.3);
+        g.quadraticCurveTo(x + 1.2, 4.4 - k * 0.3, x - 0.4, 3.4 - k * 0.3);
+        g.closePath();
+      };
+      inked(g, k ? MOURN.cloth : MOURN.lit, pl, 0.9);
+      strokeP(g, MOURN.silver, k ? 0.5 : 0.75, () => {
+        g.moveTo(x + 0.2, -3.5 + k * 0.3);
+        g.quadraticCurveTo(x + 2.4, -4 + k * 0.3, x + 3.1, -1.2);
+        g.lineTo(x + 2.9, 3.2 - k * 0.3);
+      });
+    }
+    moCrescent(g, 0.6, 0.6, 1.2, false);
+    moSilverDot(g, 0.9, -2.2, 0.5);
+    g.restore();
+    void l;
+  });
+}
+// Black gloves, a silver ring of knuckle plate.
+function moWraithGlove(g, Ar, near) {
+  along(g, Ar.j, Ar.e, (l) => {
+    inked(g, near ? '#1c2029' : '#14171d', () => g.roundRect(l - 3, -2.4, 2.6, 4.8, 0.7), 0.6);
+    if (near) strokeP(g, MOURN.silverD, 0.5, () => {
+      g.moveTo(l - 0.7, -1.8);
+      g.lineTo(l - 0.7, 1.8);
+    });
+  });
+}
+// The Hush Wraps: slate trousers, a pale wrap crossed from knee to ankle, soft black boots strapped at the instep (no heel to ring).
+function moHushLeg(g, hip, L, ang, near) {
+  const c = near ? MOURN.cloth : MOURN.far;
+  for (const [col, lw] of [[INK, 7.2], [c, 5.4]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.7, 0, TAU));
+  if (near) strokeP(g, MOURN.clothL, 0.5, () => {
+    const a = mid(hip, L.j, 0.15);
+    g.moveTo(a[0] + 1.8, a[1]);
+    g.lineTo(L.j[0] + 1.8, L.j[1]);
+  });
+  // The shin: the wrap crossed four times down to the boot.
+  along(g, L.j, L.e, (l) => {
+    const wc = near ? MOURN.pale : MOURN.paleD;
+    for (let k = 0; k < 4; k++) {
+      const x = l * (0.08 + k * 0.22);
+      const d = l * 0.2;
+      for (const [col, w] of [[INK, 1.5], [wc, 0.8]]) strokeP(g, col, w, () => {
+        g.moveTo(x, -2.9);
+        g.lineTo(x + d, 2.9);
+        g.moveTo(x + d, -2.9);
+        g.lineTo(x, 2.9);
+      });
+    }
+  });
+  moHushBoot(g, L.e, ang, near);
+}
+function moHushBoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  const col = near ? '#1d222c' : '#13161d';
+  inked(g, col, () => {
+    g.moveTo(-Lb * 0.3, -h * 0.86);
+    g.lineTo(Lb * 0.12, -h * 0.86);
+    g.quadraticCurveTo(Lb * 0.26, -h * 0.24, Lb * 0.62, -h * 0.16);
+    g.quadraticCurveTo(Lb * 0.92, -h * 0.06, Lb * 0.86, h * 0.4);
+    g.lineTo(-Lb * 0.32, h * 0.4);
+    g.closePath();
+  }, 1.4);
+  // The strap over the instep and its silver catch; a soft sole, no heel.
+  for (const [cc, w] of [[INK, 1.6], [MOURN.strap, 0.9]]) strokeP(g, cc, w, () => {
+    g.moveTo(Lb * 0.1, -h * 0.76);
+    g.lineTo(Lb * 0.36, h * 0.34);
+  });
+  fillP(g, MOURN.silver, () => g.arc(Lb * 0.22, -h * 0.26, 0.4, 0, TAU));
+  inked(g, '#0c0e12', () => g.rect(-Lb * 0.34, h * 0.34, Lb * 1.22, h * 0.14), 0.5);
+  if (near) fillP(g, 'rgba(180,196,220,.3)', () => g.ellipse(Lb * 0.52, -h * 0.06, Lb * 0.14, h * 0.07, 0.25, 0, TAU));
+  g.restore();
+}
+// The Tattered Shroud: the cloak's yoke across the back of his shoulders and a short blade across the small of his back (baked); the
+// cloak itself hangs from the shoulders to the boots on a spring, its hem torn into tongues (shroudLive). With the whole set, smoke trails
+// off the hem as he moves.
+function moShroudBack(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  inked(g, MOURN.cloth, () => {
+    g.moveTo(-O.top - 3.8, -T - 2.2);
+    g.quadraticCurveTo(-O.top, -T - 3.8, O.top + 1, -T - 1.6);
+    g.lineTo(O.top, -T + 3);
+    g.lineTo(-O.bot - 3.2, -T + 5);
+    g.closePath();
+  }, 1.3);
+  strokeP(g, MOURN.clothL, 0.6, () => {
+    g.moveTo(-O.top - 3, -T - 2.4);
+    g.quadraticCurveTo(-O.top, -T - 3.6, O.top + 0.6, -T - 1.8);
+  });
+  // The blade across the small of the back, grip toward the near hand: dark scabbard, silver chape, a ring pommel.
+  g.save();
+  g.translate(-B - 1, -3.6);
+  g.rotate(-0.22);
+  inked(g, '#171b23', () => g.roundRect(-9, -1, 10, 2, 0.8), 0.9);
+  fillP(g, MOURN.silverD, () => g.rect(-9, -1, 1.6, 2));
+  inked(g, MOURN.silverD, () => g.rect(1, -1.6, 0.9, 3.2), 0.5);
+  inked(g, MOURN.strap, () => g.roundRect(1.9, -0.7, 3.4, 1.4, 0.4), 0.5);
+  for (let x = 2.3; x < 5.2; x += 0.8) strokeP(g, MOURN.strapD, 0.35, () => {
+    g.moveTo(x, -0.7);
+    g.lineTo(x + 0.4, 0.7);
+  });
+  strokeP(g, INK, 1.3, () => g.arc(6.2, 0, 0.9, 0, TAU));
+  strokeP(g, MOURN.silver, 0.6, () => g.arc(6.2, 0, 0.9, 0, TAU));
+  g.restore();
+  g.restore();
+}
+function moShroudLive(g, P, r) {
+  const T = O.torso;
+  const full = fullSet() === 'mourner';
+  const top = [hipPt(P, r, -O.top - 3.8, -T - 2), hipPt(P, r, -O.top - 1.4, -T - 2.8), hipPt(P, r, O.top * 0.5, -T - 2.2)];
+  hungMany(g, 'shroud', top, 250, (h, ks, a, st, u) => {
+    const sp = Math.min(1, st.sp + WIND);
+    const amp = 0.06 + 0.2 * sp;
+    // To the boots and no further: the tongues of the hem hang below the cloth, so the cloth stops short of the ankle by their length.
+    const tongue = 3.2 * u;
+    const lim = -(O.ankleH + 1.4) * u - tongue;
+    const lens = [T + 22, T + 21, T + 18].map((v) => v * u);
+    // Heavy wet wool: it trails at a run but never lifts into a wing (capped at about 30 degrees off the hang, the fan kept narrow).
+    const ah = PI / 2 + clamp(a - PI / 2, -0.52, 0.52);
+    const cols = toAnkle(clothCols(ks, lens, (j) => ah + (1 - j) * (0.1 + 0.16 * sp), 7, st.ph, amp), lim);
+    // The torn hem: tongues of cloth down from each column end and between them, alternately long and short, swinging a little. Drawn first,
+    // so the cloth covers their roots.
+    const ends = cols.map((c) => c[c.length - 1]);
+    const pre = cols.map((c) => c[c.length - 2]);
+    for (let j = 0; j < ends.length; j++) {
+      const e = ends[j];
+      const dx = e[0] - pre[j][0];
+      const dy = e[1] - pre[j][1];
+      const dl = Math.hypot(dx, dy) || 1;
+      const [ux, uy, nx, ny] = [dx / dl, dy / dl, -dy / dl, dx / dl];
+      for (const [k, len, w] of j < ends.length - 1 ? [[0, 1, 1.6], [0.5, 0.62, 1.3]] : [[0, 0.8, 1.4]]) {
+        const b0 = k ? mid(e, ends[j + 1]) : e;
+        const b = [b0[0] - ux * 1.2 * u, b0[1] - uy * 1.2 * u];
+        const L = tongue * len * (j % 2 ? 0.78 : 1) + 1.2 * u;
+        const wob = Math.sin(st.ph * 1.3 + j * 1.9 + k * 3) * (0.15 + 0.35 * sp);
+        const tx = b[0] + ux * L + nx * wob * L * 0.5;
+        const ty = b[1] + uy * L + ny * wob * L * 0.5;
+        inked(h, j % 2 || k ? MOURN.clothD : MOURN.cloth, () => {
+          h.moveTo(b[0] + nx * w * u, b[1] + ny * w * u);
+          h.lineTo(tx, ty);
+          h.lineTo(b[0] - nx * w * u, b[1] - ny * w * u);
+          h.closePath();
+        }, 0.9 * u);
+      }
+    }
+    drawCloth(h, cols, MOURN.cloth, { u, rim: 'rgba(196,210,230,.55)', ridge: 'rgba(190,204,226,.18)' });
+    // With the whole set, smoke off the hem: more of it the faster he goes.
+    if (full) {
+      const back = -0.4 - 1.2 * sp;
+      for (let j = 0; j < 2; j++) moWisp(h, ends[j][0], ends[j][1], st.ph + j * 1.7, back, 3, u, 0.22 + 0.25 * sp);
+    }
+  }, 55, 6.5);
+}
+
+// ==================================================================================================================================
+// THE BARROW KING. Mossback's set (wg003, Dec 15: "continue building bourbon or mossbacks clothes, give me creative unique one similar to
+// the rest"; in the game he is Bourbon): what was buried under the hill with his stones and got up again. A crown of five standing stones
+// on a stone circlet over a mane of old grey moss; a stone jaw with two yellowed tusks and a moss beard; a hide jerkin laced with flat
+// stones, a carved stone pauldron and bronze cuffs; stone-shod greaves bound with roots; and on his back a standing stone of his own,
+// carved with a spiral, grey moss hanging off its bronze band. Bourbon's own bleached stone, grey moss, lichen, bronze and one red cap of
+// mushroom; with the whole set the carvings glow like coals under the moss. References: Neolithic stone circles and their menhirs, Bronze
+// Age barrows and their grave goods (bronze cuffs and torcs), cup-and-ring and spiral carvings on Scottish and Irish stones, Pictish
+// warrior stelae; old stone golems for the tusks. Original: no named film's or game's warden. Unlocked by beating Bourbon on Legend.
+// ==================================================================================================================================
+const BARROW = { stoneL: '#c4beaf', stone: '#99927f', stoneD: '#615b4f', stoneDD: '#3d3933', crack: '#26221c', moss: '#8e927c', mossL: '#b9bca6', mossD: '#5f6453', mossDD: '#3c4035', hide: '#68583f', hideD: '#45392b', hideL: 'rgba(230,206,170,.2)', thong: '#6a4a30', bronze: '#94703a', bronzeL: '#d9b06a', bronzeD: '#4d3a1c', verd: 'rgba(110,156,124,', tusk: '#e2d6b6', tuskD: '#9c8d6c', tuskT: '#4a3f2c', cap: '#b2362a', capL: '#efe2cc', stalk: '#d8cdb5', ember: '#ffb44c', emberC: '#fff0c8', halo: 'rgba(255,150,50,' };
+const BARROW_LICHEN = ['rgba(214,210,164,.8)', 'rgba(190,150,70,.75)', 'rgba(156,176,124,.65)'];
+// Lichen: a crust of small pale and ochre spots.
+function barrowLichen(g, x, y, r, k = 0) {
+  for (const [dx, dy, q, c] of [[0, 0, 1, k], [r * 0.9, -r * 0.3, 0.6, k + 1], [-r * 0.7, r * 0.5, 0.5, k + 2], [r * 0.3, r * 0.7, 0.4, k]])
+    fillP(g, BARROW_LICHEN[c % 3], () => g.ellipse(x + dx, y + dy, r * q, r * q * 0.8, 0, 0, TAU));
+}
+// A carved line in stone: a dark cut and a pale lower lip; on the full set lit from inside like a coal.
+function barrowCut(g, path, w, lit) {
+  if (lit) {
+    strokeP(g, BARROW.halo + '.32)', w * 3.4, path);
+    strokeP(g, BARROW.ember, w * 1.1, path);
+    strokeP(g, BARROW.emberC, w * 0.4, path);
+    return;
+  }
+  strokeP(g, 'rgba(28,22,14,.7)', w, path);
+  g.save();
+  g.translate(0, w * 0.55);
+  strokeP(g, 'rgba(255,244,214,.2)', w * 0.55, path);
+  g.restore();
+}
+// A spiral of n turns at x, y out to radius r, as a path.
+const spiralPath = (g, x, y, r, n = 2.2) => {
+  for (let i = 0; i <= 40; i++) {
+    const k = i / 40;
+    const a = k * n * TAU;
+    const q = r * k;
+    if (i) g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+    else g.moveTo(x, y);
+  }
+};
+// A rough stone outline: a polygon through pts with each corner pushed a little in or out (fixed per seed), drawn with soft corners.
+function roughPath(g, pts, seed = 0) {
+  const n = pts.length;
+  const p = pts.map(([x, y], i) => [x + Math.sin(seed * 3.1 + i * 2.3) * 0.25, y + Math.cos(seed * 1.7 + i * 1.9) * 0.25]);
+  const m = (i) => mid(p[i % n], p[(i + 1) % n]);
+  g.moveTo(...m(n - 1));
+  for (let i = 0; i < n; i++) g.quadraticCurveTo(p[i][0], p[i][1], ...m(i));
+  g.closePath();
+}
+// Moss: a shaggy hanging edge. Strands down from the points of a line, each its own length and bend, inked as one mass first so the edge
+// reads against a dark ground, then lit strands over dark ones.
+function mossFringe(g, pts, len, s, seed = 0, cols = [BARROW.mossDD, BARROW.moss, BARROW.mossL]) {
+  const strands = [];
+  const rnd = (k) => {
+    const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = 0; j < 3; j++) {
+      const k = i * 3 + j;
+      const [x, y] = pts[i];
+      const l = len * (0.35 + 0.65 * rnd(k));
+      const ox = (j - 1) * 0.6 * s + (rnd(k + 50) - 0.5) * 0.4 * s;
+      const bend = (rnd(k + 100) - 0.5) * 2.4 * s;
+      strands.push([x + ox, y, l, bend, j]);
+    }
+  }
+  // Each strand a thin curl, wider at the root: two strokes, the root's half heavier.
+  const path = ([x, y, l, bend], k0, k1) => () => {
+    const p = (t) => [x + bend * 2 * t * (1 - t) * 1.2 + bend * 0.4 * t * t, y + l * t];
+    const a = p(k0);
+    g.moveTo(a[0], a[1]);
+    for (let t = k0 + 0.1; t <= k1 + 0.001; t += 0.1) g.lineTo(...p(t));
+  };
+  for (const st of strands) strokeP(g, INK, 2.1 * s, path(st, 0, 0.55));
+  for (const st of strands) strokeP(g, INK, 1.5 * s, path(st, 0.45, 1));
+  for (const st of strands) {
+    const c = cols[st[4] === 1 ? 0 : 1];
+    strokeP(g, c, 1.2 * s, path(st, 0, 0.55));
+    strokeP(g, c, 0.65 * s, path(st, 0.45, 1));
+  }
+  for (const st of strands) if (st[4] === 2) strokeP(g, cols[2], 0.45 * s, path(st, 0, 0.7));
+}
+// The red mushroom on Bourbon's crown: two caps on pale stalks, white flecks.
+function barrowShroom(g, x, y, k) {
+  for (const [dx, h, r] of [[0, 2.4, 1.6], [1.9, 1.5, 1.05]]) {
+    inked(g, BARROW.stalk, () => g.rect(x + dx * k - 0.35 * k, y - h * k, 0.7 * k, h * k), 0.3 * k);
+    inked(g, BARROW.cap, () => {
+      g.ellipse(x + dx * k, y - h * k, r * k, r * 0.62 * k, 0, PI, TAU);
+      g.closePath();
+    }, 0.45 * k);
+    for (const [fx, fy] of [[-0.4, -0.3], [0.35, -0.45], [0.05, -0.15]]) fillP(g, BARROW.capL, () => g.arc(x + (dx + fx * r) * k, y - (h - fy * r) * k - 0.4 * r * k, 0.18 * k, 0, TAU));
+  }
+}
+
+// The Henge Crown: a cap of dark old moss over the skull and the back of the head, long grey strands off it behind; round it a thick stone
+// circlet, and up off the circlet four standing stones, broken-topped and leaning out, the tallest over the brow, carved and crusted with
+// lichen; Bourbon's red mushroom at the foot of the back stone. With the whole set the spiral on the tall stone glows and two coals show
+// for eyes under the brow.
+// Each stone: [where along the ring (-1 back, 1 front), height (share of ry), lean, width (share of rx)].
+const HENGE = [[-0.92, 0.5, -0.22, 0.2], [-0.4, 0.78, -0.1, 0.25], [0.22, 0.96, 0.06, 0.27], [0.76, 0.54, 0.2, 0.21]];
+const ringTop = (rx, ry, x) => [rx * x, -ry * (0.6 - 0.14 * x - 0.08 * (1 - x * x))];
+const hengeStone = (rx, ry, i) => {
+  const [x, h, lean, wk] = HENGE[i];
+  const [bx, by] = ringTop(rx, ry, x);
+  const w = rx * wk;
+  const top = by - ry * h;
+  const L = lean * ry * h;
+  // A broken top: one shoulder higher than the other.
+  return [[bx - w, by + ry * 0.06], [bx - w * 1.08 + L * 0.5, by - ry * h * 0.5], [bx - w * 0.82 + L, top + ry * 0.12], [bx - w * 0.1 + L, top], [bx + w * 0.7 + L, top + ry * 0.2], [bx + w * 1.04 + L * 0.5, by - ry * h * 0.45], [bx + w, by + ry * 0.06]];
+};
+function jagPath(g, pts) {
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (const p of pts.slice(1)) g.lineTo(p[0], p[1]);
+  g.closePath();
+}
+function hengeCrown(g, rx, ry, s) {
+  const full = fullSet() === 'barrow';
+  // The moss cap: over the skull and the back of the head to the ear, its front edge on the brow.
+  const hood = () => {
+    g.moveTo(rx * 1.0, -ry * 0.12);
+    g.bezierCurveTo(rx * 1.04, -ry * 0.8, rx * 0.4, -ry * 1.1, -rx * 0.3, -ry * 1.06);
+    g.bezierCurveTo(-rx * 1.06, -ry * 0.98, -rx * 1.22, -ry * 0.3, -rx * 1.12, ry * 0.34);
+    g.quadraticCurveTo(-rx * 0.8, ry * 0.42, -rx * 0.52, ry * 0.26);
+    g.quadraticCurveTo(-rx * 0.3, -ry * 0.04, rx * 0.1, -ry * 0.08);
+    g.quadraticCurveTo(rx * 0.5, -ry * 0.14, rx * 1.0, -ry * 0.12);
+    g.closePath();
+  };
+  const hg = g.createLinearGradient(rx * 0.6, -ry, -rx, ry * 0.4);
+  hg.addColorStop(0, BARROW.moss);
+  hg.addColorStop(0.5, BARROW.mossD);
+  hg.addColorStop(1, BARROW.mossDD);
+  // The long strands off the back of the cap, behind it.
+  mossFringe(g, [[-rx * 1.1, ry * 0.2], [-rx * 0.94, ry * 0.3], [-rx * 0.76, ry * 0.34], [-rx * 0.6, ry * 0.28]], ry * 0.62, s, 1);
+  inked(g, hg, hood, 1.6);
+  clipTo(g, hood, () => {
+    for (let k = 0; k < 14; k++) {
+      const x = -rx * 1.1 + ((k * 37) % 20) * rx * 0.11;
+      const y = -ry * 0.9 + ((k * 23) % 17) * ry * 0.08;
+      strokeP(g, k % 3 ? 'rgba(20,22,14,.45)' : 'rgba(200,206,180,.3)', 0.5 * s, () => {
+        g.moveTo(x, y);
+        g.quadraticCurveTo(x - rx * 0.06, y + ry * 0.14, x - rx * 0.12, y + ry * 0.3);
+      });
+    }
+  });
+  // The circlet: a band of stone round the head over the moss.
+  const band = () => {
+    const a = ringTop(rx, ry, -1.12);
+    const b = ringTop(rx, ry, 1.1);
+    g.moveTo(a[0], a[1]);
+    g.quadraticCurveTo(0, -ry * 0.78, b[0], b[1]);
+    g.lineTo(rx * 1.14, -ry * 0.12);
+    g.quadraticCurveTo(0, -ry * 0.26, -rx * 1.16, -ry * 0.22);
+    g.closePath();
+  };
+  const drawStone = (i) => {
+    const pts = hengeStone(rx, ry, i);
+    const far = i === 0 || i === 1;
+    const sg = g.createLinearGradient(pts[4][0], pts[3][1], pts[0][0], pts[0][1]);
+    sg.addColorStop(0, far ? BARROW.stone : BARROW.stoneL);
+    sg.addColorStop(1, far ? BARROW.stoneDD : BARROW.stoneD);
+    inked(g, sg, () => jagPath(g, pts), 1.4);
+    clipTo(g, () => jagPath(g, pts), () => {
+      // The shaded back face, the lit broken top, a crack, lichen.
+      fillP(g, 'rgba(20,16,10,.34)', () => jagPath(g, [pts[0], pts[1], pts[2], [lerp(pts[2][0], pts[3][0], 0.4), pts[3][1] + ry * 0.04], [lerp(pts[0][0], pts[6][0], 0.34), pts[0][1]]]));
+      fillP(g, 'rgba(255,248,226,.4)', () => jagPath(g, [pts[3], pts[4], [pts[4][0] - rx * 0.06, pts[4][1] + ry * 0.07], [pts[3][0], pts[3][1] + ry * 0.07]]));
+      strokeP(g, BARROW.crack, 0.5 * s, () => {
+        g.moveTo(pts[3][0] + rx * 0.02, pts[3][1] + ry * 0.06);
+        g.lineTo(pts[3][0] - rx * 0.05, pts[3][1] + ry * 0.24);
+        g.lineTo(pts[3][0] + rx * 0.01, pts[3][1] + ry * 0.38);
+      });
+      barrowLichen(g, pts[5][0] - rx * 0.07, pts[5][1] + ry * 0.04, 0.8 * s, i);
+    });
+  };
+  for (const i of [0, 1]) drawStone(i);
+  // Bourbon's red mushroom at the foot of the back stone.
+  barrowShroom(g, -rx * 0.66, ringTop(rx, ry, -0.66)[1] + ry * 0.02, 0.8 * s);
+  // The band, over the stones' feet.
+  const bg = g.createLinearGradient(0, -ry * 0.72, 0, -ry * 0.12);
+  bg.addColorStop(0, BARROW.stoneL);
+  bg.addColorStop(0.5, BARROW.stone);
+  bg.addColorStop(1, BARROW.stoneD);
+  inked(g, bg, band, 1.7);
+  clipTo(g, band, () => {
+    // Joints between the band's blocks, a worn zigzag carved round it, lichen, its lower half in shade.
+    for (const x of [-0.7, -0.15, 0.4, 0.88]) strokeP(g, BARROW.crack, 0.55 * s, () => {
+      g.moveTo(rx * x, -ry * 0.8);
+      g.lineTo(rx * x + rx * 0.03, ry * 0.1);
+    });
+    fillP(g, 'rgba(20,16,10,.32)', () => g.rect(-rx * 1.3, -ry * 0.24, rx * 2.6, ry * 0.3));
+    barrowCut(g, () => {
+      for (let k = 0; k <= 10; k++) {
+        const x = -rx * 1.0 + k * rx * 0.21;
+        const y = -ry * (0.38 - 0.07 * (x / rx)) + (k % 2 ? -ry * 0.06 : ry * 0.04);
+        if (k) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      }
+    }, 0.5 * s, false);
+    barrowLichen(g, -rx * 0.5, -ry * 0.3, 0.9 * s, 1);
+    barrowLichen(g, rx * 0.62, -ry * 0.24, 0.7 * s, 2);
+  });
+  for (const i of [2, 3]) drawStone(i);
+  // The tall stone's spiral: worn in; on the full set lit.
+  const t2 = hengeStone(rx, ry, 2);
+  barrowCut(g, () => spiralPath(g, lerp(t2[0][0], t2[6][0], 0.5) + rx * 0.02, lerp(t2[0][1], t2[3][1], 0.55), rx * 0.13, 2.2), 0.45 * s, full);
+  // Under the brow, on the full set: two coals for eyes.
+  if (full) for (const ex of [-0.76, 5.8]) {
+    fillP(g, BARROW.halo + '.4)', () => g.ellipse(ex, 4.9, 1.9, 1.1, 0, 0, TAU));
+    fillP(g, BARROW.ember, () => g.ellipse(ex, 4.95, 0.95, 0.42, 0, 0, TAU));
+    fillP(g, BARROW.emberC, () => g.ellipse(ex + 0.2, 4.9, 0.36, 0.16, 0, 0, TAU));
+  }
+}
+// The Tusk Jaw: a stone jaw-guard from under the nose to under the chin, a grimace carved across it, two yellowed tusks up off its corners
+// (the near one long, past the cheek; the far one short, behind it), a beard of grey moss hanging off its chin, a hide thong round the head.
+function tuskJaw(g, rx, ry, s) {
+  // The thong round the back of the head.
+  clipTo(g, () => headPath(g, rx, ry), () => {
+    for (const [c, w] of [[INK, 2.2], [BARROW.thong, 1.3]]) strokeP(g, c, w * s, () => {
+      g.moveTo(rx * 0.3, ry * 0.74);
+      g.quadraticCurveTo(-rx * 0.4, ry * 0.5, -rx * 1.1, ry * 0.46);
+    });
+  });
+  // The far tusk, behind the plate.
+  const tusk = (x0, y0, x1, y1, cx, cy, w, near) => {
+    const path = () => {
+      g.moveTo(x0 - w, y0);
+      g.quadraticCurveTo(cx - w * 0.4, cy, x1, y1);
+      g.quadraticCurveTo(cx + w * 0.7, cy + w * 0.4, x0 + w, y0);
+      g.closePath();
+    };
+    const tg = g.createLinearGradient(x0, y0, x1, y1);
+    tg.addColorStop(0, near ? '#c9b88e' : BARROW.tuskD);
+    tg.addColorStop(0.45, near ? BARROW.tusk : '#bfae88');
+    tg.addColorStop(1, near ? '#fbf5e6' : BARROW.tusk);
+    inked(g, tg, path, 1.1);
+    clipTo(g, path, () => {
+      for (let k = 1; k < 4; k++) {
+        const q = moQpt([x0, y0], [cx, cy], [x1, y1], k * 0.22);
+        strokeP(g, 'rgba(90,70,40,.45)', 0.35 * s, () => {
+          g.moveTo(q[0] - w, q[1] + w * 0.3);
+          g.lineTo(q[0] + w, q[1] - w * 0.3);
+        });
+      }
+    });
+  };
+  tusk(rx * 0.84, ry * 0.72, rx * 1.06, ry * 0.3, rx * 1.12, ry * 0.56, 1.6 * s, false);
+  // The moss beard, under the plate.
+  mossFringe(g, [[rx * 0.34, ry * 1.06], [rx * 0.62, ry * 1.14], [rx * 0.9, ry * 1.12]], ry * 0.4, s, 7, [BARROW.mossD, BARROW.mossL, '#d6d8c6']);
+  // The plate.
+  const plate = () => roughPath(g, [[rx * 0.18, ry * 0.68], [rx * 0.7, ry * 0.6], [rx * 1.14, ry * 0.62], [rx * 1.22, ry * 0.86], [rx * 1.06, ry * 1.1], [rx * 0.66, ry * 1.2], [rx * 0.2, ry * 1.08]], 4);
+  const pg = g.createLinearGradient(rx * 1.1, ry * 0.6, rx * 0.2, ry * 1.2);
+  pg.addColorStop(0, BARROW.stoneL);
+  pg.addColorStop(0.5, BARROW.stone);
+  pg.addColorStop(1, BARROW.stoneD);
+  inked(g, pg, plate, 1.4);
+  clipTo(g, plate, () => {
+    fillP(g, 'rgba(20,16,10,.3)', () => g.ellipse(rx * 0.3, ry * 0.94, rx * 0.3, ry * 0.3, 0, 0, TAU));
+    // The carved grimace: a jagged mouth cut across, fangs of stone.
+    barrowCut(g, () => {
+      g.moveTo(rx * 0.5, ry * 0.86);
+      for (let k = 1; k <= 8; k++) g.lineTo(rx * (0.5 + k * 0.08), ry * (0.86 + (k % 2 ? -0.07 : 0.05) + 0.01 * k));
+    }, 0.6 * s, false);
+    barrowLichen(g, rx * 0.4, ry * 0.74, 0.7 * s, 2);
+    strokeP(g, 'rgba(255,246,220,.35)', 0.6 * s, () => {
+      g.moveTo(rx * 0.5, ry * 0.65);
+      g.quadraticCurveTo(rx * 0.86, ry * 0.6, rx * 1.12, ry * 0.66);
+    });
+  });
+  // The near tusk: up and out from the plate's front corner, over the gun, like a boar's; the far one shorter behind it.
+  tusk(rx * 1.02, ry * 0.74, rx * 1.3, ry * 0.18, rx * 1.42, ry * 0.52, 2.3 * s, true);
+}
+// The Cairn Mail: a dark hide jerkin, flat stones laced onto it over the chest and belly, a hide belt with a bronze disc carved in a
+// spiral, a mantle of grey moss over the shoulders; on the near shoulder a carved stone pauldron, bronze cuffs on both forearms.
+function cairnUnder(g, P) {
+  const B = O.bot;
+  // The jerkin's skirt over the hips, cut in three tabs.
+  inked(g, BARROW.hideD, () => {
+    g.moveTo(-B - 1.4, -2.6);
+    g.lineTo(B + 1.4, -2.6);
+    g.lineTo(B + 1.8, 3.8);
+    g.lineTo(B * 0.4, 3.2);
+    g.lineTo(0, 4.4);
+    g.lineTo(-B * 0.5, 3.4);
+    g.lineTo(-B - 1.8, 4);
+    g.closePath();
+  }, 1.1);
+  void P;
+}
+function cairnIn(g, P) {
+  const T = O.torso;
+  const B = O.bot;
+  // Hide: scuffs and a seam, the back in shade.
+  fillP(g, 'rgba(0,0,0,.32)', () => g.rect(-B - 2, -T - 1, B * 0.8, T + 2));
+  for (const [x, y] of [[-B * 0.4, -T * 0.7], [B * 0.3, -T * 0.4], [-B * 0.1, -T * 0.2]]) fillP(g, BARROW.hideL, () => g.ellipse(x, y, 1.2, 0.5, 0.3, 0, TAU));
+  // The laced stones: three flat plates over the chest and belly, each tied on with two thongs.
+  const plates = [[[-B * 0.5, -T * 0.66], [B * 0.4, -T * 0.7], [B * 0.6, -T * 0.42], [-B * 0.3, -T * 0.38]], [[-B * 0.6, -T * 0.34], [B * 0.2, -T * 0.36], [B * 0.4, -T * 0.08], [-B * 0.5, -T * 0.06]], [[B * 0.26, -T * 0.34], [B * 1.1, -T * 0.32], [B * 1.2, -T * 0.06], [B * 0.44, -T * 0.06]]];
+  plates.forEach((pts, i) => {
+    const sg = g.createLinearGradient(pts[1][0], pts[1][1], pts[3][0], pts[3][1]);
+    sg.addColorStop(0, BARROW.stoneL);
+    sg.addColorStop(1, BARROW.stoneD);
+    inked(g, sg, () => roughPath(g, pts, i + 9), 0.9);
+    clipTo(g, () => roughPath(g, pts, i + 9), () => barrowLichen(g, pts[2][0] - 1.4, pts[2][1] - 1, 0.7, i));
+    for (const k of [0.25, 0.75]) {
+      const a = mid(pts[0], pts[1], k);
+      corded(g, BARROW.thong, 0.6, () => {
+        g.moveTo(a[0], a[1] - 0.9);
+        g.lineTo(a[0] + 0.2, a[1] + 0.9);
+      });
+    }
+  });
+  void P;
+}
+function cairnFront(g, P) {
+  const B = O.bot;
+  const full = fullSet() === 'barrow';
+  inked(g, BARROW.hide, () => g.roundRect(-B - 0.8, -3.4, B * 2 + 1.8, 2.6, 0.5), 1);
+  // The bronze disc buckle, a spiral cut in it.
+  const c = [B * 0.5, -2.1];
+  const dg = g.createRadialGradient(c[0] + 0.6, c[1] - 0.7, 0.2, c[0], c[1], 2.4);
+  dg.addColorStop(0, BARROW.bronzeL);
+  dg.addColorStop(1, BARROW.bronzeD);
+  inked(g, dg, () => g.arc(c[0], c[1], 2.2, 0, TAU), 0.8);
+  fillP(g, BARROW.verd + '.45)', () => g.ellipse(c[0] - 0.8, c[1] + 0.8, 0.9, 0.6, 0, 0, TAU));
+  barrowCut(g, () => spiralPath(g, c[0], c[1], 1.5, 1.8), 0.3, full);
+  void P;
+}
+// After the scarf: the moss mantle over the shoulders, shaggy, its strands over the chest.
+function cairnTop(g, P, t) {
+  const T = O.torso;
+  const sway = Math.sin(t * (P.vx ? 9 : 2.2)) * (P.vx ? 0.45 : 0.2);
+  const base = () => {
+    g.moveTo(-O.top - 3.8, -T - 2.2);
+    g.quadraticCurveTo(-O.top * 0.2, -T - 4.2, O.top + 2.6, -T - 1.2);
+    g.lineTo(O.top + 2.2, -T + 2.4);
+    g.quadraticCurveTo(-O.top * 0.4, -T + 1.4, -O.top - 4, -T + 2.2);
+    g.closePath();
+  };
+  const mg = g.createLinearGradient(0, -T - 4, 0, -T + 3);
+  mg.addColorStop(0, BARROW.mossL);
+  mg.addColorStop(1, BARROW.mossD);
+  inked(g, mg, base, 1.2);
+  const pts = [];
+  for (let k = 0; k < 9; k++) pts.push([-O.top - 3.4 + k * 1.45 + sway * 0.3, -T + 1.2 - Math.abs(k - 4) * 0.12]);
+  mossFringe(g, pts.filter((_, k) => k % 2 === 0), 3.2, 1, 11);
+  strokeP(g, 'rgba(230,232,210,.3)', 0.5, () => {
+    g.moveTo(-O.top - 3.2, -T - 2.5);
+    g.quadraticCurveTo(-O.top * 0.2, -T - 4.2, O.top + 2.2, -T - 1.4);
+  });
+}
+function cairnSleeve(g, S, Ar, near) {
+  const c = near ? BARROW.hide : BARROW.hideD;
+  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
+    g.moveTo(S[0], S[1]);
+    g.lineTo(Ar.j[0], Ar.j[1]);
+    g.lineTo(Ar.e[0], Ar.e[1]);
+  });
+  // The bronze cuff on the forearm: wide, three ribs, green where it's old.
+  along(g, Ar.j, Ar.e, (l) => {
+    const cg = g.createLinearGradient(0, -3.2, 0, 3.2);
+    cg.addColorStop(0, near ? BARROW.bronzeL : '#6e5330');
+    cg.addColorStop(1, near ? BARROW.bronzeD : '#33270f');
+    inked(g, cg, () => g.roundRect(l * 0.34, -3.1, l * 0.46, 6.2, 0.9), 0.9);
+    for (const k of near ? [0.46, 0.57, 0.68] : [0.57]) strokeP(g, 'rgba(50,34,14,.5)', 0.4, () => {
+      g.moveTo(l * k, -2.8);
+      g.lineTo(l * k, 2.8);
+    });
+    if (near) fillP(g, BARROW.verd + '.5)', () => g.ellipse(l * 0.62, 1.6, 1.2, 0.7, 0, 0, TAU));
+  });
+  if (!near) return;
+  // The stone pauldron: a carved slab over the shoulder, two tiers, laced on, lichen and a cut spiral; on the full set the spiral glows.
+  along(g, S, Ar.j, () => {
+    const tiers = [[[-3.6, -4.6], [3.4, -4.4], [4.6, 0.6], [2.6, 2.4], [-3.0, 2.2], [-4.4, -0.4]], [[-2.2, 0.6], [4.4, 0.8], [5.4, 4.0], [-1.6, 4.0]]];
+    tiers.forEach((pts, i) => {
+      const sg = g.createLinearGradient(0, -5, 0, 4);
+      sg.addColorStop(0, BARROW.stoneL);
+      sg.addColorStop(1, BARROW.stoneD);
+      inked(g, sg, () => roughPath(g, pts, 20 + i), 1.1);
+      clipTo(g, () => roughPath(g, pts, 20 + i), () => {
+        fillP(g, 'rgba(20,16,10,.3)', () => g.rect(-6, i ? 2.6 : 0.6, 12, 4));
+        strokeP(g, 'rgba(255,248,226,.35)', 0.5, () => {
+          g.moveTo(pts[0][0] + 0.6, pts[0][1] + 0.6);
+          g.lineTo(pts[1][0] - 0.6, pts[1][1] + 0.6);
+        });
+        barrowLichen(g, pts[2][0] - 1.6, pts[2][1] - 1.2, 0.7, i + 1);
+      });
+    });
+    barrowCut(g, () => spiralPath(g, 0, -1.4, 1.9, 2), 0.42, fullSet() === 'barrow');
+    corded(g, BARROW.thong, 0.6, () => {
+      g.moveTo(-3.8, -1.6);
+      g.lineTo(-5.4, -2.6);
+    });
+  });
+}
+// The Barrow Greaves: dark hide leggings; a stone plate down the shin bound on with roots, moss at the knee; hide boots shod in stone.
+function greaveLegB(g, hip, L, ang, near) {
+  const c = near ? BARROW.hide : BARROW.hideD;
+  for (const [col, lw] of [[INK, 7], [c, 5.2]]) strokeP(g, col, lw, () => {
+    g.moveTo(hip[0], hip[1]);
+    g.lineTo(L.j[0], L.j[1]);
+    g.lineTo(L.e[0], L.e[1]);
+  }, 'butt');
+  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.6, 0, TAU));
+  // The shin stone, front of the shin, knee to ankle; roots wound round it.
+  along(g, L.j, L.e, (l) => {
+    const pts = [[l * 0.04, -0.6], [l * 0.02, 3.9], [l * 0.86, 3.8], [l * 0.94, -0.2], [l * 0.5, -1.2]];
+    const sg = g.createLinearGradient(0, 3.6, 0, 0);
+    sg.addColorStop(0, near ? BARROW.stoneL : BARROW.stone);
+    sg.addColorStop(1, near ? BARROW.stoneD : BARROW.stoneDD);
+    inked(g, sg, () => roughPath(g, pts, near ? 30 : 31), 0.9);
+    if (near) clipTo(g, () => roughPath(g, pts, 30), () => barrowLichen(g, l * 0.6, 2.6, 0.6, 2));
+    for (const k of [0.3, 0.66]) {
+      for (const [col, w] of [[INK, 1.4], ['#4a3a26', 0.8]]) strokeP(g, col, w, () => {
+        g.moveTo(l * k - 0.6, -3.4);
+        g.quadraticCurveTo(l * k + 0.6, 0, l * k - 0.2, 3.8);
+      });
+    }
+  });
+  // Moss over the knee.
+  if (near) mossFringe(g, [[L.j[0] - 0.6, L.j[1] - 1.6], [L.j[0] + 1.2, L.j[1] - 1.4]], 2.6, 1, 13);
+  barrowBoot(g, L.e, ang, near);
+}
+function barrowBoot(g, a, ang, near) {
+  const [Lb, h] = O.boot;
+  g.save();
+  g.translate(a[0], a[1]);
+  g.rotate(ang);
+  // Hide upper, wrapped.
+  inked(g, near ? BARROW.hide : BARROW.hideD, () => {
+    g.moveTo(-Lb * 0.32, -h * 1.0);
+    g.lineTo(Lb * 0.18, -h * 1.0);
+    g.quadraticCurveTo(Lb * 0.32, -h * 0.3, Lb * 0.7, -h * 0.16);
+    g.lineTo(Lb * 0.84, h * 0.16);
+    g.lineTo(-Lb * 0.34, h * 0.16);
+    g.closePath();
+  }, 1.2);
+  for (const y of [-h * 0.7, -h * 0.36]) corded(g, BARROW.thong, 0.6, () => {
+    g.moveTo(-Lb * 0.32, y);
+    g.lineTo(Lb * 0.2, y + h * 0.08);
+  });
+  // The stone toe and sole: a flat slab under the foot, its toe capped.
+  inked(g, near ? BARROW.stone : BARROW.stoneD, () => roughPath(g, [[-Lb * 0.42, h * 0.12], [Lb * 0.5, h * 0.06], [Lb * 0.66, -h * 0.3], [Lb * 0.96, h * 0.02], [Lb * 0.96, h * 0.46], [-Lb * 0.42, h * 0.46]], near ? 40 : 41), 1);
+  if (near) {
+    strokeP(g, 'rgba(255,248,226,.4)', 0.4, () => {
+      g.moveTo(Lb * 0.56, -h * 0.18);
+      g.lineTo(Lb * 0.86, h * 0.04);
+    });
+    barrowLichen(g, Lb * 0.1, h * 0.3, 0.5, 1);
+  }
+  g.restore();
+}
+// The Standing Stone: a menhir of his own on his back, from the small of the back to over his shoulder, held by a bronze band and two hide
+// straps; a spiral and cup-and-ring marks carved on it (lit on the full set), lichen, moss on its top. Grey moss hangs off the band and
+// swings (stoneLive).
+const STONE_X = (B) => -B - 8.4;
+function standingStone(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const full = fullSet() === 'barrow';
+  g.save();
+  g.translate(r.hip[0], r.hip[1]);
+  g.rotate(P.lean);
+  const x0 = STONE_X(B);
+  // Leaning back off his shoulders, broken across the top.
+  const pts = [[x0, 2], [x0 - 1.4, -T * 0.5], [x0 - 2.4, -T - 8.6], [x0 + 0.8, -T - 13.6], [x0 + 5.4, -T - 10.6], [x0 + 6.8, -T * 0.4], [x0 + 6.4, 2.4]];
+  const sg = g.createLinearGradient(x0 + 6, -T - 12, x0 - 1, 2);
+  sg.addColorStop(0, BARROW.stoneL);
+  sg.addColorStop(0.5, BARROW.stone);
+  sg.addColorStop(1, BARROW.stoneD);
+  inked(g, sg, () => jagPath(g, pts), 1.6);
+  clipTo(g, () => jagPath(g, pts), () => {
+    fillP(g, 'rgba(20,16,10,.34)', () => jagPath(g, [pts[0], pts[1], pts[2], [x0 - 0.6, -T - 9.6], [x0 + 0.8, -T * 0.5], [x0 + 1.4, 2.4]]));
+    fillP(g, 'rgba(255,248,226,.36)', () => jagPath(g, [pts[3], pts[4], [x0 + 5, -T - 9.4], [x0 + 0.9, -T - 12.4]]));
+    strokeP(g, BARROW.crack, 0.55, () => {
+      g.moveTo(x0 + 4.4, -T - 10.4);
+      g.lineTo(x0 + 3.4, -T - 6.4);
+      g.lineTo(x0 + 4.2, -T - 2);
+      g.lineTo(x0 + 3.6, -T + 2);
+    });
+    barrowLichen(g, x0 + 4.6, -T * 0.3, 1, 0);
+    barrowLichen(g, x0 + 0.6, -T - 6, 0.8, 2);
+    fillP(g, 'rgba(255,248,226,.3)', () => g.rect(x0 + 5.8, -T - 8, 0.6, T + 6));
+    // Moss on its top.
+    fillP(g, BARROW.moss, () => g.ellipse(x0 + 1.6, -T - 12.6, 3, 1.5, -0.5, 0, TAU));
+    fillP(g, BARROW.mossL, () => g.ellipse(x0 + 2, -T - 13.2, 1.6, 0.6, -0.5, 0, TAU));
+  });
+  mossFringe(g, [[x0 - 1.8, -T - 9.6], [x0 - 0.4, -T - 11.6]], 4, 0.8, 19);
+  // The carvings: a spiral high up, a cup-and-ring lower down.
+  barrowCut(g, () => spiralPath(g, x0 + 2.2, -T - 5, 2.2, 2.2), 0.45, full);
+  barrowCut(g, () => {
+    g.arc(x0 + 2.8, -T * 0.38, 1.6, 0, TAU);
+    g.moveTo(x0 + 2.8 + 0.5, -T * 0.38);
+    g.arc(x0 + 2.8, -T * 0.38, 0.5, 0, TAU);
+  }, 0.4, full);
+  // The bronze band round it, and the two straps from it over the shoulder and round the waist.
+  const bb = () => g.roundRect(x0 - 1.6, -T * 0.72, 8.8, 2.2, 0.5);
+  const bg = g.createLinearGradient(0, -T * 0.72, 0, -T * 0.72 + 2.2);
+  bg.addColorStop(0, '#b08a4c');
+  bg.addColorStop(1, BARROW.bronzeD);
+  inked(g, bg, bb, 0.9);
+  fillP(g, BARROW.verd + '.5)', () => g.ellipse(x0 + 1.4, -T * 0.72 + 1.4, 1.6, 0.6, 0, 0, TAU));
+  for (const [x, y, x1, y1, w] of [[x0 + 6.8, -T * 0.68, -O.top + 1, -T - 1.4, 1.3], [x0 + 6.4, -1.6, -B + 0.6, -2.6, 1.2]]) {
+    strokeP(g, INK, w + 0.8, () => {
+      g.moveTo(x, y);
+      g.lineTo(x1, y1);
+    });
+    strokeP(g, BARROW.thong, w, () => {
+      g.moveTo(x, y);
+      g.lineTo(x1, y1);
+    });
+  }
+  // Bourbon's mushroom at its foot.
+  barrowShroom(g, x0 + 5, 1.8, 0.8);
+  g.restore();
+}
+// The moss hanging off the band: five shaggy strands on one spring, cut to different lengths, all above the knee.
+function stoneLive(g, P, r) {
+  const T = O.torso;
+  const B = O.bot;
+  const tops = [];
+  for (let k = 0; k < 5; k++) tops.push(hipPt(P, r, STONE_X(B) - 1 + k * 1.9, -T * 0.72 + 2));
+  hungMany(g, 'barrow', tops, 200, (h, ks, a, st, u) => {
+    const lens = [9, 13, 7, 11, 6];
+    const cols = [BARROW.mossD, BARROW.moss, BARROW.mossDD, BARROW.mossL, BARROW.moss];
+    for (let k = 0; k < ks.length; k++) {
+      const L = chainPts(ks[k], a + (2 - k) * (0.03 + 0.08 * st.sp), 4, (lens[k] / 4) * u, st.ph + k * 0.8, 0.12 + 0.3 * st.sp);
+      inked(h, cols[k], () => poly(h, ribbonPts(L, 1.8 * u, 0.5 * u)), 0.6 * u);
+    }
+  }, 60, 6);
 }

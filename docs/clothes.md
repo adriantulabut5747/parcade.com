@@ -46,13 +46,20 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 
 | Set | Headgear | Mask | Jacket | Trousers | Pack | Found |
 | --- | --- | --- | --- | --- | --- | --- |
-| The Don | `cap1` Undertaker Fedora | `mask1` Black Silk | `top2` Pallbearer Double | `bot1` Wake Pinstripes | `back2` Widow's Cape | Area 1, on the hut roof |
-| The Ronin | `cap2` Split Kasa | `mask2` Oni Menpo | `top3` Ash Haori | `bot2` Ash Hakama | `back3` Nodachi | Area 20, the swordsmith's chest |
-| The Outlaw | `cap3` Dead Man's Brim | `mask3` Dust Rag | `top4` Long Ride Duster | `bot3` Rattler Chaps | `back4` Trail Roll | Area 1, the yard's left end |
-| The Stalker | `cap4` Croc Jaw | `mask4` Mud Veil | `top5` Ghillie Mantle | `bot4` Swamp Wraps | `back5` Croc Hide Pack | Area 9, the trappers' trunk |
+| The Don | `cap1` Undertaker Fedora | `mask1` Black Silk | `top2` Pallbearer Double | `bot1` Wake Pinstripes | `back2` Widow's Cape | Beat The Boss on Legend (Area 3) |
+| The Ronin | `cap2` Split Kasa | `mask2` Oni Menpo | `top3` Ash Haori | `bot2` Ash Hakama | `back3` Nodachi | Beat Kalpe on Legend (Area 23 or 24) |
+| The Outlaw | `cap3` Dead Man's Brim | `mask3` Dust Rag | `top4` Long Ride Duster | `bot3` Rattler Chaps | `back4` Trail Roll | Beat Ken on Legend (Area 6) |
+| The Stalker | `cap4` Croc Jaw | `mask4` Mud Veil | `top5` Ghillie Mantle | `bot4` Swamp Wraps | `back5` Croc Hide Pack | Beat Emman on Legend (Area 8) |
 | The Plague Doctor | `cap5` Physician's Hat | `mask5` Bone Beak | `top6` Waxed Gown | `bot5` Tarred Boots | `back6` Censer Bag | Area 14, the Drowned Way's side shelf |
 | The Berserker | `cap6` Horned Helm | `mask6` Mail Veil | `top7` Wolf Pelt | `bot6` Bound Wraps | `back7` Bearded Axe | Area 22, on Every Blade's pillar |
 | The Raider | `cap7` Sun Wrap | `mask7` Grin Veil | `top8` Sand Robe | `bot7` Dune Wraps | `back8` Sun Lance | Area 16, the cave's ash ledge |
+| The Machine | `cap8` Dead Signal Helm | `mask8` Vent Jaw | `top9` Reactor Cuirass | `bot8` Servo Greaves | `back9` Grasp Rig | Beat William on Legend (Area 17 or 19) |
+| The Leviathan | `cap9` Angler Hood | `mask9` Needle Maw | `top10` Barnacle Hide | `bot9` Reef Talons | `back10` Abyss Spine | Area 11, the high deck over the surge channel |
+| The Wraith | `cap10` Hollow Hood | `mask10` Pale Veil | `top11` Night Lames | `bot10` Hush Wraps | `back11` Ragged Pall | Beat Shade on Legend (Area 15) |
+| The Breacher | `cap11` Boarding Helm | `mask11` Breach Mask | `top12` Boarding Smock | `bot11` Hobnail Puttees | `back12` Grapnel | Beat Harry (Rods) on Legend (Area 12) |
+| The Warden | `cap12` Warden's Sallet | `mask12` Warden's Bevor | `top13` Fluted Plate | `bot12` Warden's Greaves | `back13` Stone Flail | Beat Bourbon (Mossback) on Legend (Area 10) |
+| The Mourner | `cap13` Snuffer Cowl | `mask13` Sewn Hush | `top14` Grave Lames | `bot13` Mourning Wraps | `back14` Tattered Shroud | Beat Shade on Legend (Area 15), with the Wraith |
+| The Barrow King | `cap14` Henge Crown | `mask14` Tusk Jaw | `top15` Cairn Mail | `bot14` Barrow Greaves | `back15` Standing Stone | Beat Bourbon (Mossback) on Legend (Area 10), with the Warden |
 
 - The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
   long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
@@ -66,6 +73,49 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
   Doctor tucks a herb sprig at his collar and brightens the censer's embers; of the Berserker, a gold glint in the wolf's eye and a bright
   edge on the axe; of the Raider, a curved dagger in the sash and a black mark in the pennant's sun. The helm's horns and the beak reach past
   the head's picture box, so `headBox` widens it for those pieces (sniper.js).
+- Two more (Dec 15, wg003: "a robotic vibe techy one and a monster looking one"; pieces, names, lines, spots and looks mine).
+  References: industrial robot arms and exosuit frames, riot and bomb-squad helmets, hazard striping, power armour plating; the deep
+  sea anglerfish's lure and needle teeth, barnacled whale hide, lionfish and frill-shark spines, kraken arms. Original takes, not anyone's
+  character. The Machine's Grasp Rig is a servo arm over his shoulder and the Leviathan's Abyss Spine trails three tentacles; both hang on
+  springs (wardrobe.js `rigid`, drawn in the body frame so they turn with him), and the Barnacle Hide's dorsal fin sways too. All five of
+  the Machine brightens its red lights and the claw; of the Leviathan, its lights and a wider halo round the lure. A film's spring id is
+  a string, so `rigid` guards its NaN phase. Both helmets reach past the head's box: `headBox` widens it.
+- The Wraith (Dec 15, wg003: "something that will look similar to shade"; pieces, names, lines and looks mine). Shade's own slate and pale
+  colours and his peaked hood with its gold seam; inside the hood, nothing but the dark and two pale eyes that blink, squint and swirl with
+  his face (sniper.js `drawHead` tells wardrobe.js `seeFace`), his gold eyepiece ring floating round one. Under the hood any mask is drawn
+  over the dark, not his face. The Night Lames carry two throwing knives on a chest strap and vials on the belt, one glowing; the Hush Wraps
+  a thigh knife; the Ragged Pall is torn to points above the boots (`toAnkle`), a short blade under it. All five lets shadow wisps rise off
+  the pall's hem in fights and brightens the eyes. Not a copy of Shade: her silver turns to gold, Parker gains throwing knives, and his red scarf and eyepiece stay.
+- The Breacher (Dec 16, wg003 on the first try, the Lamplighter: "they look like the boss enemythemslef, it shlhld be differet!!";
+  pieces, names, lines and looks mine). Rods' reward, not Rods: the gear of whoever boards his boat. A steel helmet with a flared skirt
+  under a torn green rag cover tied on with cord, chalk tallies on its front and a shark's tooth on the back lug; a black rubber gas mask
+  with a brass grille and two olive filter cans; an olive quilted smock under a crossed leather rig with three pouches, a trench knife and a
+  brass buckle; dark trousers, leather knee pads, khaki puttees and hobnailed boots; a four-pronged grapnel over the shoulder with its rope's
+  knotted end swinging (wardrobe.js `breachLive`). The one nod to Rods is his gaff, taken and hung off the back of the belt on a chain. His
+  scarf and eyepiece stay. All five hangs three teeth off the lug and puffs vapour from the grille. The mask's grille and the helmet's
+  skirt reach past the plain head box, so `headBox` grows for both.
+- The Warden (Dec 16, wg003 on the first try, the Elder: "they look like the boss enemythemslef, it shlhld be differet!!"; pieces, names,
+  lines and looks mine). Mossback's reward, not Mossback: a knight who kept him. A dark sallet with a keel, a long tail over a red lining
+  and the visor raised on its pivot; a steel bevor with two rows of breath holes; a fluted breastplate and gorget over a black coat, three
+  lames of fauld over red cloth, a lamed pauldron; steel cuisses, knee cops with side fans, greaves and sabatons. The nod to Mossback is
+  the flail: an iron-shod haft over the shoulder and, on a short chain, a broken lump of his carved stone ringed with iron spikes, swinging on
+  a spring (wardrobe.js `flailHead`). His scarf and eyepiece stay. All five lights the stone's spiral green. The sallet's tail and the
+  bevor reach past the plain head box, so `headBox` grows for both.
+- The Mourner and the Barrow King (Dec 16, wg003: "Push bot those clothes alright? Cuz u made 2 clothes for shade and mossback"). Both were
+  drawn in the other version of this work (branch clothes/mossback, where the Mourner was called the Wraith); here they're second sets for
+  Shade and Bourbon, so one Legend win over either gives both of that boss's sets. Ported as drawn: wardrobe.js `mo*` functions and `MOURN`
+  for the Mourner (renamed from that branch's `WRAITH` and `lames*`, since this build has its own Wraith), `BARROW` and `hengeCrown` on
+  for the Barrow King; their tiles from sets.py come out the same as that branch's. The Mourner's cowl smoke, live on a spring there, is
+  drawn at rest here (this build has no live hook over the head), and the Hush Wraps are renamed Mourning Wraps (the Wraith has Hush Wraps).
+- Boss sets (Dec 15, wg003: "this rewards will unlock only if u defeat a boss with the higest difficulty, the mafia for hoss, cowboy for
+  ken, croc trap thingy for emman, none for mossback and rods yet and were workin on shade, william is that robot gear! Kalpe is the
+  ronin", then "let rods finish then mossback": the Breacher is Rods', the Warden Mossback's). campaign.js `BOSS_SETS`: a win over that boss on Legend (`TOP_TIER`, the top difficulty) gives all five at once and shows the set
+  card; a fight where the boss flees still counts, since the stop is done. William's set comes from either of his fights, Kalpe's from
+  either the duel or the fight with Mae. A save that already holds a Legend medal at that stop gets the set on load. Their chests are gone
+  (Area 1's two, Area 18's dock) or shut (Area 9's trunk, Area 20's lacquer chest, kept as `soon` so the other chests' indices hold). In the
+  closet a locked boss piece shows a Legend medal and "Beat Ken on Legend to earn The Outlaw." The other four sets (Plague Doctor, Berserker,
+  Raider, Leviathan) stay in their chests on any difficulty (mine; wg003 named bosses only for these eight). Pieces found in a chest before
+  Dec 15 stay yours.
 - Area 13 got no find: Adrian dropped its chest on Dec 5.
 - A chest with a set (`cloth: [...]`, `name`) gives all five and shows one card (client.js).
 - Tiles: hand-modelled in relief like bake.py's, front-on as objects, in `tools/clothes/sets.py` (`python tools/clothes/sets.py [outDir]
@@ -82,7 +132,8 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 - Try-on pages: the Don https://claude.ai/artifact/HD1Zq5fy3Y1192NV4Lc1kV, the Ronin
   https://claude.ai/artifact/4rdqVpaMPSiyN6c9nsbuyN, the Outlaw https://claude.ai/artifact/U31fvS3zHs5GGztKCJMRpy, the Stalker https://claude.ai/artifact/RUywZXTTXsaWQzHxmq3mNg, the Plague Doctor
   https://claude.ai/artifact/X42Jxw6zr2FFTvPeWukx1C, the Berserker https://claude.ai/artifact/SWZgGSdjkajjnAhMXZ9H6S, the Raider
-  https://claude.ai/artifact/RwwdP8dt9WMW8WHfWM3edB.
+  https://claude.ai/artifact/RwwdP8dt9WMW8WHfWM3edB, the Machine https://claude.ai/artifact/4tGWZzDLfSLN9JmzJoGdmb, the Leviathan
+  https://claude.ai/artifact/LuNechgDsP3W1emdBwRc9Y, the Wraith https://claude.ai/artifact/X5hSVzCZXs2UTW9PLkZFzu, the Breacher https://claude.ai/artifact/31mzHnBxvDU7xonU8nYJYx, the Warden https://claude.ai/artifact/BnDvos96oC2248iRCeid3g.
 
 ## The screen
 
@@ -92,11 +143,13 @@ scrolls when a column outgrows it.
 
 ## Finds waiting for a new piece
 
-Adrian: keep the finds, revamp what's in them. Area 9's trunk and Area 20's lacquer chest hold the Stalker and the Ronin since Dec 15.
+Adrian: keep the finds, revamp what's in them. Area 9's trunk and Area 20's lacquer chest held the Stalker and the Ronin on Dec 15; since
+those sets moved to their bosses on Legend the two stand shut again.
 
 | Where | Held | Until then |
 | --- | --- | --- |
 | Unhooked: the Counting House's coat check, the Lantern Basin's chest | Black Fedora; Iron Shadow armour | `soon` |
+| Area 9, the trappers' trunk; Area 20, the swordsmith's lacquer chest | The Stalker; the Ronin (now boss sets) | `soon` |
 
 Deleted with no find in play: Leather Duster, Ghost Mask, Short Cape, Ragged Cloak, Range Cap, Field Beret, Ember Scope, Eyepatch, Flight
 Jacket, Dune Shirt, Camo Smock, Camo Trousers, Sand Cargos, Night Fatigues. All of it is in git before Dec 14 (`28292a8`).

@@ -19,6 +19,7 @@ import * as SV from './servers.js';
 import * as FO from './foundry.js';
 import * as MS from './machineshop.js';
 import { CAR, carRopes, carShaft, drawCar } from './worklift.js';
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 
 const { rgb, blend, ell, seg, fillPts, curve } = J;
 const { L1, L2, L3, LAWN } = HM;
@@ -3440,6 +3441,8 @@ function drawTopLift(g) {
 }
 // The J keycap over a thing you can work: cream cap, dark Sora letter.
 function keycap(g, x, y) {
+  // &empty (the map card stills, Dec 16): no UI in the picture.
+  if (EMPTY) return;
   if (PHONE) return cueKey('J');
   g.fillStyle = 'rgba(20,18,16,.85)';
   g.fillRect(x - 13, y - 13, 26, 24);

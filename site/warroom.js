@@ -27,7 +27,7 @@ import { bakeCellar, bakeStair, bakeStairFront } from './cellar.js';
 import { bakeTally } from './tally.js';
 import { T as VT, planClimb, grilleAt, grilleTug, climbPose, inHole } from './ventclimb.js';
 import { cigar } from './lastcall.js';
-import { captainBody, seatedPose, drawFedora, MESSENGER } from './boss.js';
+import { captainBody, seatedPose, drawFedora, MESSENGER, capHat } from './boss.js';
 import { WR, PANES, CHAIRS, LIFT_DIAL, LIFT_PLATE, bakeWarRoom, bakeWarLight, drawLampBeam, footShadow, drawTable, drawLamp, drawGlassWall, drawRoofHole, drawVentGrille, drawLiftLive } from './hotel.js';
 import { DH, DW, PHONE, TAU, canvas, clamp01, ease, easeIn, easeIO, easeOut, filmKit, GRAIN, glow, keycap, lerpP, light, line, gameYou, makeBits, mix, oval, prompt, readMs, span, subtitle, titleCard, yellowArrow, INK } from './film.js';
 
@@ -65,6 +65,8 @@ const MEN0 = [
   { k: 1, x: 1032, f: -1, seat: false, s: MAN_S, act: 'paper', jump: 560, drawT: 1350 },
 ];
 const STARTLE = 260;
+// A captain's hip when seated (boss.js `seatedPose` has -11): his shoulders and collar clear the table's felt (its 2.5D top runs back past WR.top, -22: -15 still left only their eyes over it).
+const SEAT_HY = -21;
 const REACH = 380;
 
 // Shoulder of a pose (body units, facing right), for aiming a hand.
@@ -217,7 +219,7 @@ export function createWarRoom(name, onDone, from = 0) {
     // His hat goes first, spinning off the way the round was going (Adrian: hats on all of them).
     if (m.hatOn) {
       m.hatOn = false;
-      launch('hat', [cx - dir * 2, cy - 11 * m.s], dir * (70 + m.k * 14), -240, dir * 7, { s: m.s, f: m.f });
+      launch('hat', [cx - dir * 2, cy - 11 * m.s], dir * (70 + m.k * 14), -240, dir * 7, { s: m.s, f: m.f, who: m.k });
     }
     bits.burst('spark', cx, cy, 10, { v: 260, g: 300, life: 700, s: 1.2, dir: Math.atan2(b.vy, b.vx), spread: 1.4 });
     bits.burst('paper', cx, cy, 4, { v: 120, g: 60, drag: 1.4, life: 4200, s: 0.9 });
@@ -410,7 +412,8 @@ export function createWarRoom(name, onDone, from = 0) {
   }
   // A captain's pose and hands now, from the world clock: busy, startled, reaching to the waist, the gun coming up at you.
   function drawManNow(g, m) {
-    let P = m.seat ? { ...seatedPose() } : { ...stand(Math.sin(clock / 600) * 0.3) };
+    // Dec 15 (Adrian: the captains looked weak): sat up tall in the high-backed chairs, so the table no longer comes to their chins.
+    let P = m.seat ? { ...seatedPose(), hy: SEAT_HY } : { ...stand(Math.sin(clock / 600) * 0.3) };
     const since = wt - m.jump;
     if (m.k === 4 && since > 0) {
       // The Young One: half out of his chair as he draws.
@@ -554,7 +557,9 @@ export function createWarRoom(name, onDone, from = 0) {
       g.translate(0, -7 * p.s * (1 - Math.cos(p.a)));
       g.rotate(p.a);
       g.scale(p.s * (p.f ?? 1), p.s);
-      drawFedora(g);
+      // His own hat (captains.js, Dec 15); the Messenger's is the plain fedora.
+      if (p.who !== undefined && p.who < MESSENGER) capHat(g, p.who);
+      else drawFedora(g);
       g.restore();
       return;
     }
@@ -1671,7 +1676,7 @@ export function createWarRoom(name, onDone, from = 0) {
       m.landed = true;
       if (m.hatOn) {
         m.hatOn = false;
-        props.push({ k: 'hat', x: m.x + m.f * 30, y: -2, vx: 0, vy: 0, a: 0.08, va: 0, s: m.s, f: m.f });
+        props.push({ k: 'hat', x: m.x + m.f * 30, y: -2, vx: 0, vy: 0, a: 0.08, va: 0, s: m.s, f: m.f, who: m.k });
       }
     }
     wt = Math.max(wt, 4000);

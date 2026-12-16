@@ -900,6 +900,24 @@ export function setUnderwater(on) {
   waterSwell.gain.setTargetAtTime(on ? 0.025 : 0, t, on ? 0.08 : 0.35);
 }
 
+// Deafened by a blast (Dec 15, Area 1's roof): a beat after the crack every sound closes down to its lows, a high ring sits over them
+// (straight to the master, so it's never muffled itself), and the world opens back over `ms`. Mine.
+export function deafen(ms = 1800) {
+  if (muted || !ac || ac.state !== 'running') return;
+  const t = ac.currentTime;
+  const s = ms / 1000;
+  const f = sfx.frequency;
+  f.cancelScheduledValues(t);
+  f.setValueAtTime(20000, t + 0.1);
+  f.exponentialRampToValueAtTime(260, t + 0.22);
+  f.setValueAtTime(260, t + 0.22 + s * 0.35);
+  f.exponentialRampToValueAtTime(20000, t + 0.22 + s);
+  out = master;
+  tone(3520, 3490, s * 1.25, 'sine', 0.03, 0.12);
+  tone(3960, 3930, s * 0.9, 'sine', 0.01, 0.2);
+  out = null;
+}
+
 // ---------- Beds: machine sounds that run on (Area 18's hall, Dec 9; mine, unheard) ----------
 // Each bed is built once, the first time it's wanted, and runs on silent after. `setBeds({ name: 0..1 })` every frame sets their levels;
 // a bed left out goes to 0, and if no frame calls it for 0.25 s (another screen, the road left) they all fade out by themselves.

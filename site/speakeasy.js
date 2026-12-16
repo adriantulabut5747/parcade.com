@@ -6,10 +6,11 @@
 // the long walnut table under a hanging oak cask beam with two green lamps; the mirrored back bar, THE CROWN in gilt, the gin at its right
 // end (the hidden chest); the smugglers' door under a bottle shelf; the drain; his contraband casks. Over it all three brick barrel bays on
 // piers, the hotel's footings in section above.
-// Also the wing chair that turns (drawWingChair). The chase's basement is basement.js.
+// The chase's basement is basement.js.
 // Imports only paint.js and cellar.js (art.js bakes the fight's picture from here), never a body: the bodies are lastcall.js's.
 import { canvas, glow, light, ink, line, oval, poly, seeded, vgrad, hgrad, mix, TAU, INK } from './paint.js';
-import { BRASS, brickWall, brickFill, weather, cask, rack, crate, stencil, caged, TB, TF, POST_FOOT, BACK_FOOT, DUCT_BACK, DUCT_FRONT, parquetTop } from './cellar.js';
+import { BRASS, brickWall, brickFill, weather, cask, rack, crate, stencil, caged, TB, TF, DUCT_BACK, DUCT_FRONT, parquetTop } from './cellar.js';
+import { yAt, sOf, roomVY, DZ } from './depth.js';
 
 const FONT = (s, w = 800) => `${w} ${s}px Sora, system-ui, sans-serif`;
 const WALNUT = '#3a2214';
@@ -229,6 +230,17 @@ const SOF = 4; // the arch's underside
 const DSC = 6; // the leaf's and the stair's sprites, pixels per unit
 const FB = F + TB; // the wall's foot: the floor's back edge
 const FOOT = FB - 6; // the sill's top: the leaf stands on it, the skirting stops at it
+// Dec 15 (Adrian: "make the floor ... thicker? wider? so that the pool table moves a lil farther ... more space on the front area"): the
+// one floor runs deeper toward us than a room's 16 (his call here), back edge kept at the wall, near edge at z FZ; the billiard table's
+// feet set back behind where everyone walks (z TZ). Both ends in true perspective about the room's middle (VXR), as Lantern Row's are.
+const FZ = -32;
+const VYR = roomVY(F);
+const FF = yAt(F, FZ, VYR); // the floor's near edge on screen
+const zY = (z) => yAt(F, z, VYR);
+const VXR = 515;
+const zX = (x, z) => VXR + (x - VXR) * sOf(z);
+// Dec 15, later (Adrian: "higher those legs"): the front feet just behind the walking line (z 2), the apron thinner.
+const TZ = [2, 10];
 // The round-headed opening from a to b, its crown at top, down to the wall's foot.
 function archPath(g, a, b, top) {
   const rr = (b - a) / 2;
@@ -561,37 +573,68 @@ export function doorLeaf(g, x0, x1, top, open = 0, shade = 0) {
   g.restore();
 }
 // The floor in a stretch, 2.5D (Nov 22, Adrian: Area 3 like Areas 1 and 2): a dark stone skirting at the wall's foot, then the floor's
-// top seen from above (walnut herringbone, everyone on its middle line F), the rug lying on it under the table (deep red, a gold border,
+// top seen from above (walnut herringbone, everyone on its middle line F), (Dec 15: the rug that lay under the table gone with it; was deep red, a gold border,
 // fringe at its ends), the table's shadow on it.
-function floor(g, r, x0, x1, rug = null) {
+function floor(g, r, x0, x1) {
   const b = F + TB;
-  ink(g, '#2a241c', () => g.rect(x0, b - 7, x1 - x0, 7), 0.8);
+  const [xb0, xb1, xf0, xf1] = [zX(x0, DZ), zX(x1, DZ), zX(x0, FZ), zX(x1, FZ)];
+  ink(g, '#2a241c', () => g.rect(xb0, b - 7, xb1 - xb0, 7), 0.8);
   g.fillStyle = 'rgba(255,220,180,.08)';
-  g.fillRect(x0, b - 7, x1 - x0, 0.8);
-  for (let x = x0 + 10 + r() * 10; x < x1 - 6; x += 34 + r() * 14) line(g, 'rgba(0,0,0,.5)', 0.8, [[x, b - 7], [x, b]]);
-  parquetTop(g, r, x0, x1, F);
-  if (rug) {
-    const [a, e] = rug;
-    const r0 = b + 2.6;
-    const r1 = F + TF - 2.4;
-    g.fillStyle = vgrad(g, r0, r1, [[0, '#2a0c0a'], [1, '#4a1612']]);
-    g.fillRect(a, r0, e - a, r1 - r0);
-    g.strokeStyle = 'rgba(201,162,74,.55)';
-    g.lineWidth = 0.7;
-    g.strokeRect(a + 3, r0 + 1.4, e - a - 6, r1 - r0 - 2.8);
-    g.strokeStyle = 'rgba(201,162,74,.3)';
-    g.strokeRect(a + 6, r0 + 3, e - a - 12, r1 - r0 - 6);
-    for (let k = 0; k < (e - a) / 14; k++) oval(g, 'rgba(120,40,30,.5)', a + 10 + k * 14, F, 3, 1.6);
-    for (const x of [a, e]) for (let y = r0 + 0.5; y < r1; y += 1.4) line(g, 'rgba(220,200,160,.45)', 0.4, [[x, y], [x + (x === a ? -2.4 : 2.4), y + 0.4]]);
-    g.fillStyle = 'rgba(255,214,170,.12)';
-    g.fillRect(a, r1 - 0.8, e - a, 0.8);
-  }
+  g.fillRect(xb0, b - 7, xb1 - xb0, 0.8);
+  for (let x = xb0 + 10 + r() * 10; x < xb1 - 6; x += 34 + r() * 14) line(g, 'rgba(0,0,0,.5)', 0.8, [[x, b - 7], [x, b]]);
+  g.save();
+  g.beginPath();
+  g.moveTo(xb0, b);
+  g.lineTo(xb1, b);
+  g.lineTo(xf1, FF);
+  g.lineTo(xf0, FF);
+  g.closePath();
+  g.clip();
+  parquetTop(g, r, xf0, xf1, F, b, FF, DZ - FZ);
+  g.restore();
 }
 // A gap: walls of old brick going down to black water far below (the cistern), or a drain's throat with a torn grate.
 // The floor's front (Nov 17, later): a dressed stone coping lit along its top, joints and chips, and the footing under it falling away
 // into black, so the one floor reads as the thing you stand on.
-function floorFront(g, r, x0, x1) {
-  const f = F + TF;
+// Dec 15 (/rate: one ruled cream line ran the whole near edge): the coping's lit crests and the curbs', each its own stone with its own
+// sag, laid down by floorFront and drawn again after the room's dark (copeLight) so they stay the brightest lines.
+let copeLit = [];
+let copeFace = [];
+// A stone's own tone (Dec 15, /rate: the coping stones were too alike): hex lightened or darkened by k, warmed (+) or cooled (-) by warm.
+const tone = (hex, k, warm = 0) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.max(0, Math.min(255, Math.round(v * (1 + k) + (i === 0 ? warm : i === 2 ? -warm : 0)))));
+  return `rgb(${c})`;
+};
+function copeLight(g) {
+  // Round 2: each stone's rounded shoulder lit from the lamps, fading down its face, so the coping reads as stone, not a dashed rule.
+  for (const [a, b, d, lam, rad, k, warm] of copeFace) {
+    // Round 4: the stone's own tone shown over the dark too (the dark pass evened them out): a darker or a paler, warmer or cooler face.
+    g.fillStyle = k < 0 ? `rgba(6,4,3,${(-k * 1.1).toFixed(3)})` : `rgba(${warm < 0 ? '200,206,200' : '236,210,170'},${(k * 0.34).toFixed(3)})`;
+    g.beginPath();
+    g.roundRect(a + 0.9, FF + 1.6, b - a - 1.8, d - 2, rad);
+    g.fill();
+    g.fillStyle = vgrad(g, FF - 1.4, FF + d, [[0, `rgba(255,222,180,${(0.2 + 0.26 * lam).toFixed(3)})`], [0.3, `rgba(255,214,170,${(0.09 + 0.12 * lam).toFixed(3)})`], [1, 'rgba(255,214,170,0)']]);
+    g.beginPath();
+    g.roundRect(a + 0.9, FF - 1, b - a - 1.8, d + 0.6, rad);
+    g.fill();
+  }
+  for (const [p, q, sag, a, w] of copeLit) {
+    g.strokeStyle = `rgba(255,232,196,${a.toFixed(3)})`;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(...p);
+    g.quadraticCurveTo((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + sag, ...q);
+    g.stroke();
+  }
+}
+function floorFront(g, r, xa, xb) {
+  const f = FF;
+  copeLit = [];
+  copeFace = [];
+  // Dec 15: the near edge in perspective, its corners further out than the floor's ends (the play line's are exact).
+  const x0 = zX(xa, FZ);
+  const x1 = zX(xb, FZ);
   // Nov 27 (/rate: the coping was one ruled bar, its ends plain posts): the footing tucked in under the coping's ends.
   brickWall(g, r, x0 + 4, f + 9, x1 - 4, f + 140, 5, 12);
   g.fillStyle = vgrad(g, f + 9, f + 150, [[0, 'rgba(0,0,0,.6)'], [0.45, 'rgba(0,0,0,.86)'], [1, 'rgba(0,0,0,.98)']]);
@@ -601,20 +644,57 @@ function floorFront(g, r, x0, x1) {
   const blocks = [];
   for (let x = x0; x < x1 - 4; ) {
     const len = Math.min(x1 - x, 26 + r() * 20);
-    blocks.push([x, x1 - x - len < 14 ? x1 : x + len, 9.2 + r() * 1.6]);
+    blocks.push([x, x1 - x - len < 14 ? x1 : x + len, 8.4 + r() * 3.2]);
     x = blocks[blocks.length - 1][1];
   }
   for (const [a, b, d] of blocks) {
     const endL = a === x0;
     const endR = b === x1;
     const rad = [endL ? 4 : 1.4, endR ? 4 : 1.4, endR ? 3 : 1.6, endL ? 3 : 1.6];
-    ink(g, '#3e352a', () => g.roundRect(a + 0.4, f - 1.4, b - a - 0.8, d + 1.4, rad), 0.7);
-    g.fillStyle = vgrad(g, f - 1.4, f + d, [[0, '#8a7c64'], [0.12, '#76695a'], [0.26, '#5c5142'], [0.42, '#4a4034'], [1, '#2a221a']]);
+    // Each stone its own bed: lighter or darker, now and then a warmer or a cooler one; a weathered one darker down its face.
+    const k = (r() - 0.5) * 0.5;
+    const warm = r() < 0.3 ? 7 + r() * 5 : r() < 0.25 ? -6 - r() * 4 : 0;
+    ink(g, tone('#3e352a', k, warm), () => g.roundRect(a + 0.4, f - 1.4, b - a - 0.8, d + 1.4, rad), 0.7);
+    g.fillStyle = vgrad(g, f - 1.4, f + d, [[0, tone('#8a7c64', k, warm)], [0.12, tone('#76695a', k, warm)], [0.26, tone('#5c5142', k, warm)], [0.42, tone('#4a4034', k, warm)], [1, tone('#2a221a', k, warm)]]);
     g.beginPath();
     g.roundRect(a + 0.9, f - 1, b - a - 1.8, d + 0.6, rad.map((v) => Math.max(0.5, v - 0.6)));
     g.fill();
-    // The crest: the brightest line, stopping short of each joint.
-    line(g, `rgba(255,236,200,${(0.34 + r() * 0.14).toFixed(3)})`, 0.6 + r() * 0.4, [[a + (endL ? 4 : 2), f - 0.6 + (r() - 0.5) * 0.3], [b - (endR ? 4 : 2), f - 0.6 + (r() - 0.5) * 0.3]]);
+    if (r() < 0.35) {
+      const wx = a + (b - a) * (0.2 + r() * 0.5);
+      g.fillStyle = 'rgba(10,8,6,.22)';
+      g.beginPath();
+      g.ellipse(wx, f + d * 0.62, (b - a) * (0.16 + r() * 0.12), d * 0.32, 0, 0, TAU);
+      g.fill();
+    }
+    // A spalled corner on some: a chunk off the top of one end, its broken face in shade.
+    if (r() < 0.3) {
+      const left = r() < 0.5;
+      const cx = left ? a + 0.9 : b - 0.9;
+      const s2 = left ? 1 : -1;
+      g.fillStyle = 'rgba(12,9,7,.75)';
+      g.beginPath();
+      g.moveTo(cx, f - 1);
+      g.lineTo(cx + s2 * (3 + r() * 3), f - 1);
+      g.quadraticCurveTo(cx + s2 * 2.2, f + 1.2, cx, f + 2.6 + r() * 1.5);
+      g.closePath();
+      g.fill();
+    }
+    // A worn dip in the shoulder on some, where the crest's light breaks.
+    const dip = r() < 0.4 ? a + (b - a) * (0.25 + r() * 0.5) : null;
+    // The crest: the brightest line, stopping short of each joint, brighter under the lamps; its own sag (copeLight draws it).
+    const lam = Math.max(0, 1 - Math.abs((a + b) / 2 - VXR) / 440);
+    const lit = lam * (0.5 + r() * 0.8) * (1 + k);
+    copeFace.push([a, b, d, lit, rad.map((v) => Math.max(0.5, v - 0.6)), k, warm]);
+    const ca = 0.16 + 0.32 * lam * (0.75 + r() * 0.5) + r() * 0.08;
+    const pa = [a + (endL ? 4 : 1.6), f - 0.7 + (r() - 0.5) * 0.4];
+    const pb = [b - (endR ? 4 : 1.6), f - 0.7 + (r() - 0.5) * 0.4];
+    const sag = (r() - 0.5) * 0.9;
+    if (dip === null) copeLit.push([pa, pb, sag, ca, 0.7 + r() * 0.3]);
+    else {
+      copeLit.push([pa, [dip - 2.5, f - 0.5], sag * 0.5, ca, 0.8]);
+      copeLit.push([[dip + 2.5, f - 0.5], pb, sag * 0.5, ca * 0.85, 0.7]);
+      oval(g, 'rgba(0,0,0,.32)', dip, f + 0.5, 2.8, 0.9);
+    }
     // Chips in the crest and the face.
     for (let k = 0; k < (b - a) / 18; k++) {
       const cx = a + 4 + r() * (b - a - 8);
@@ -629,23 +709,51 @@ function floorFront(g, r, x0, x1) {
   }
   // The top's ends: a stone curb along each, leaning back toward the room's middle (depth.js's camera), rounding into the coping.
   // Its back corner is pulled in toward the camera's middle like the War Room's (depth.js), so the end leans; past it, the gap's dark.
-  for (const [ex, d] of [[x0, 1], [x1, -1]]) {
-    const back = ex + d * 9;
-    g.fillStyle = '#030202';
-    g.beginPath();
-    g.moveTo(ex - d * 0.5, F + TB - 0.5);
-    g.lineTo(back, F + TB - 0.5);
-    g.lineTo(ex - d * 0.5, f + 1);
-    g.closePath();
-    g.fill();
-    ink(g, '#4e4538', () => {
-      g.moveTo(back, F + TB);
-      g.lineTo(back + d * 6, F + TB);
-      g.lineTo(ex + d * 7, f - 1);
-      g.quadraticCurveTo(ex + d * 2, f - 1.6, ex, f + 1);
+  // Dec 15: the top is cut on its true slant now (floor()), so only the curb is drawn here.
+  // Dec 15 (/rate: each end was one flat grey bar): laid as three dressed stones of their own length, each from a lit inner arris to a
+  // dark outer one, dark joints, the front one rounding into the coping.
+  for (const [ex, d, xe] of [[x0, 1, xa], [x1, -1, xb]]) {
+    const back = zX(xe, DZ);
+    const at = (u, w) => [back + (ex - back) * u + d * w, F + TB + (f - 1 - F - TB) * u];
+    const cuts = [0, 0.28 + r() * 0.08, 0.6 + r() * 0.08, 1];
+    for (let k = 0; k < 3; k++) {
+      const u0 = cuts[k] + (k ? 0.012 : 0);
+      const u1 = cuts[k + 1] - (k < 2 ? 0.012 : 0);
+      const w0 = 5.4 + u0 * 1.8;
+      const w1 = 5.4 + u1 * 1.8;
+      const quad = (o0, o1) => {
+        g.moveTo(...at(u0, o0 * w0));
+        g.lineTo(...at(u0, o1 * w0));
+        g.lineTo(...at(u1, o1 * w1));
+        g.lineTo(...at(u1, o0 * w1));
+        g.closePath();
+      };
+      // Round 4 (/rate: plain): each its own tone, the outer arris in shade, a lit inner shoulder, chips, a hairline crack on some.
+      const kk = (k === 1 ? -0.18 : 0.08) + (r() - 0.5) * 0.24;
+      const warm = r() < 0.35 ? 6 + r() * 4 : 0;
+      ink(g, tone('#554c3e', kk, warm), () => quad(0, 1), 0.6);
+      g.fillStyle = 'rgba(0,0,0,.3)';
+      g.beginPath();
+      quad(0, 0.38);
+      g.fill();
+      g.fillStyle = `rgba(255,226,186,${(0.07 + r() * 0.05).toFixed(3)})`;
+      g.beginPath();
+      quad(0.66, 0.95);
+      g.fill();
+      for (let c = 0; c < 1 + Math.floor(r() * 2); c++) oval(g, 'rgba(0,0,0,.3)', ...at(u0 + (u1 - u0) * (0.2 + r() * 0.6), w0 * (0.45 + r() * 0.4)), 0.9 + r() * 0.8, 0.45);
+      if (r() < 0.45) {
+        const uc = u0 + (u1 - u0) * (0.3 + r() * 0.4);
+        line(g, 'rgba(0,0,0,.35)', 0.45, [at(uc, w0 * 0.15), at(uc + 0.03, w0 * 0.55), at(uc + 0.015, w0 * 0.9)]);
+      }
+      copeLit.push([at(u0 + 0.02, w0 - 0.9), at(u1 - 0.02, w1 - 0.9), (r() - 0.5) * 0.5, (0.17 + 0.07 * k + r() * 0.07) * (1 + kk), 0.6]);
+    }
+    ink(g, tone('#554c3e', (r() - 0.5) * 0.2), () => {
+      g.moveTo(...at(0.97, 0));
+      g.lineTo(...at(0.97, 7.2));
+      g.quadraticCurveTo(ex + d * 3, f - 1.6, ex + d * 0.5, f + 1);
       g.closePath();
-    }, 0.7);
-    line(g, 'rgba(255,236,200,.22)', 0.6, [[back + d * 5.4, F + TB + 0.6], [ex + d * 6.4, f - 1.6]]);
+    }, 0.6);
+    copeLit.push([at(0.975, 6.2), [ex + d * 2.4, f - 0.9], -0.3, 0.2, 0.6]);
   }
 }
 function gap(g, r, x0, x1, kind) {
@@ -668,13 +776,15 @@ function gap(g, r, x0, x1, kind) {
     g.fillStyle = hgrad(g, sx, sx + d * 14, [[0, 'rgba(0,0,0,.8)'], [1, 'rgba(0,0,0,0)']]);
     g.fillRect(Math.min(sx, sx + d * 14), b, 14, 240);
   }
-  if (kind === 'cistern') {
-    // The water and the ladder: undercroft() (Nov 22, second pass).
-  } else {
+  void kind;
+}
+// The drain's grate (Dec 15: out of gap(), drawn after the floor's front so it hangs off the near edge's corner).
+function drainGrate(g, x0) {
+  {
     // The drain's grate, torn open (Nov 27: was a fan of loose bars): one iron grate hanging off the near lip on its hinge, swung down
     // and a little twisted, its frame and bars in perspective, the far half in the dark.
-    const hx = x0 + 4;
-    const P = (u, v) => [hx + u * 46 - v * 6, F + TF - 1 + v * 40 + u * 6];
+    const hx = zX(x0, FZ) + 4;
+    const P = (u, v) => [hx + u * 46 - v * 6, FF - 1 + v * 40 + u * 6];
     const quad = (u0, v0, u1, v1) => {
       const [a, b2, c, d2] = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
       g.moveTo(...a);
@@ -692,9 +802,9 @@ function gap(g, r, x0, x1, kind) {
     for (let k = 1; k < 7; k++) line(g, '#222228', 1.1, [P(k / 7, 0), P(k / 7, 1)]);
     line(g, '#222228', 1.2, [P(0, 0.5), P(1, 0.5)]);
     line(g, 'rgba(255,230,190,.16)', 0.5, [P(0.02, 0.02), P(0.98, 0.02)]);
-    for (const u of [0.15, 0.85]) ink(g, '#2a2a30', () => g.roundRect(P(u, 0)[0] - 2.5, F + TF - 3, 5, 3.4, 1), 0.5);
-    g.fillStyle = vgrad(g, F + TF + 10, F + TF + 50, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.8)']]);
-    g.fillRect(x0, F + TF + 10, 60, 40);
+    for (const u of [0.15, 0.85]) ink(g, '#2a2a30', () => g.roundRect(P(u, 0)[0] - 2.5, FF - 3, 5, 3.4, 1), 0.5);
+    g.fillStyle = vgrad(g, FF + 10, FF + 50, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.8)']]);
+    g.fillRect(hx - 4, FF + 10, 60, 40);
   }
 }
 // Under the floor (Nov 22, second pass, Adrian: the boss's arena didn't look 3D, lacked detail): the floor is a stone slab on an arcade of
@@ -703,10 +813,13 @@ function gap(g, r, x0, x1, kind) {
 // waterline, the piers' dark reflections. The lamps' reflections are drawn after the room's dark (reflections()). Mine.
 const ARC = [240, 377, 515, 653, 790];
 function undercroft(g, r, bottom) {
-  const s0 = F + TF + 12;
+  const s0 = FF + 12;
   const W = SP.WATER;
   const a = SP.gap1[1];
   const b = SP.gap2[0];
+  // Dec 15: its ends flush with the coping's near corners (quoins() dresses them).
+  const xL = zX(a, FZ);
+  const xR = zX(b, FZ);
   // Through the arches, in perspective (depth.js's camera over the room's middle): the water's surface running back under the floor to
   // the far wall, two more rows of piers going into the dark, each standing in its own reflection.
   const VX = 515;
@@ -714,13 +827,13 @@ function undercroft(g, r, bottom) {
   const ax = (x, z) => VX + (x - VX) * (1000 / (1000 + z));
   const far = at(W, 110);
   g.fillStyle = '#020202';
-  g.fillRect(a - 12, s0, b - a + 24, W - s0);
+  g.fillRect(xL, s0, xR - xL, W - s0);
   g.save();
   g.globalAlpha = 0.22;
   brickWall(g, r, a, s0, b, far, 4, 10);
   g.restore();
   g.fillStyle = vgrad(g, far, W, [[0, '#020504'], [0.5, '#061009'], [1, '#0c1a14']]);
-  g.fillRect(a - 12, far, b - a + 24, W - far);
+  g.fillRect(xL, far, xR - xL, W - far);
   for (let i = 0; i < 70; i++) {
     const u = r();
     const y = far + (W - far) * u * u;
@@ -740,10 +853,10 @@ function undercroft(g, r, bottom) {
       g.fillRect(x - w / 2, wl, w, (wl - s0) * 0.35);
     }
     g.fillStyle = `rgba(0,0,0,${(0.5 - k * 0.5).toFixed(3)})`;
-    g.fillRect(a - 12, s0, b - a + 24, wl - s0);
+    g.fillRect(xL, s0, xR - xL, wl - s0);
   }
   g.fillStyle = vgrad(g, s0, far + 10, [[0, 'rgba(0,0,0,.85)'], [1, 'rgba(0,0,0,.2)']]);
-  g.fillRect(a - 12, s0, b - a + 24, far + 10 - s0);
+  g.fillRect(xL, s0, xR - xL, far + 10 - s0);
   // The water, wall to wall, and its ripples.
   g.fillStyle = vgrad(g, W, bottom, [[0, '#0a1712'], [0.35, '#050b09'], [1, '#010202']]);
   g.fillRect(SP.WL[1], W, SP.WR[0] - SP.WL[1], bottom - W);
@@ -759,7 +872,7 @@ function undercroft(g, r, bottom) {
   for (let i = 0; i + 1 < ARC.length; i++) bays.push([ARC[i] + 11, ARC[i + 1] - 11]);
   g.save();
   g.beginPath();
-  g.rect(a - 12, s0, b - a + 24, W + 4 - s0);
+  g.rect(xL, s0, xR - xL, W + 4 - s0);
   for (const [l, e] of bays) {
     const m = (l + e) / 2;
     g.moveTo(l, W + 4);
@@ -769,18 +882,18 @@ function undercroft(g, r, bottom) {
     g.closePath();
   }
   g.clip('evenodd');
-  brickWall(g, r, a - 12, s0, b + 12, W + 4, 5, 10);
+  brickWall(g, r, xL, s0, xR, W + 4, 5, 10);
   g.fillStyle = vgrad(g, s0, W + 4, [[0, 'rgba(0,0,0,.3)'], [0.15, 'rgba(0,0,0,.1)'], [0.7, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,.7)']]);
-  g.fillRect(a - 12, s0, b - a + 24, W + 4 - s0);
+  g.fillRect(xL, s0, xR - xL, W + 4 - s0);
   // Wet near the water, weed at the line.
   g.fillStyle = 'rgba(8,14,10,.55)';
-  g.fillRect(a - 12, W - 14, b - a + 24, 18);
+  g.fillRect(xL, W - 14, xR - xL, 18);
   g.fillStyle = 'rgba(70,100,60,.35)';
-  g.fillRect(a - 12, W - 3, b - a + 24, 2);
+  g.fillRect(xL, W - 3, xR - xL, 2);
   g.restore();
   // The slab's shadow on the arch faces under its lip.
   g.fillStyle = 'rgba(0,0,0,.55)';
-  g.fillRect(a - 12, s0, b - a + 24, 3);
+  g.fillRect(xL, s0, xR - xL, 3);
   // Voussoirs round each arch, a keystone at the crown, the intrados catching the light from above.
   for (const [l, e] of bays) {
     const m = (l + e) / 2;
@@ -833,6 +946,25 @@ function undercroft(g, r, bottom) {
   // The cistern's iron ladder, from the gap's coping into the water.
   for (const lx of [SP.gap1[1] - 26, SP.gap1[1] - 14]) line(g, '#1a1a1c', 1.6, [[lx, F + TB + 2], [lx, W + 4]]);
   for (let y = F + TB + 8; y < W; y += 9) line(g, '#1a1a1c', 1.2, [[SP.gap1[1] - 26, y], [SP.gap1[1] - 14, y]]);
+}
+// Dec 15 (/rate: the floor's front ended on a hard vertical cut into the cistern and the drain): each corner of the slab's face dressed
+// in quoins, long and short stones in turn laid inside an even outer arris, fading into the dark with the arcade.
+function quoins(g, r) {
+  const y0 = FF + 10;
+  const y1 = SP.WATER + 3;
+  for (const [ex, d] of [[zX(SP.gap1[1], FZ), 1], [zX(SP.gap2[0], FZ), -1]]) {
+    let k = 0;
+    for (let y = y0; y < y1; y += 8, k++) {
+      const w = k % 2 ? 9 : 15;
+      const x = d > 0 ? ex : ex - w;
+      ink(g, k % 2 ? '#3d372d' : '#463f33', () => g.roundRect(x + 0.3, y + 0.3, w - 0.6, 7.4, 1), 0.5);
+      g.fillStyle = 'rgba(255,226,186,.08)';
+      g.fillRect(x + 1, y + 0.8, w - 2, 0.7);
+      if (r() < 0.4) oval(g, 'rgba(0,0,0,.25)', x + w * (0.3 + r() * 0.4), y + 3 + r() * 3, 1.4, 0.6);
+    }
+    g.fillStyle = vgrad(g, y0, y1, [[0, 'rgba(0,0,0,.15)'], [0.4, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,.85)']]);
+    g.fillRect(d > 0 ? ex : ex - 15, y0, 15, y1 - y0);
+  }
 }
 // The lamps, the candles, the sconces and the bar broken into streaks on the water; drawn after the room's dark so they glow. Mine.
 function reflections(g, r) {
@@ -950,309 +1082,128 @@ export function brandyGlass(g, x, y, fill = 0.45) {
   g.stroke();
   line(g, 'rgba(255,255,255,.7)', 0.45, [[x - 3.4, y - 9.4], [x - 3.8, y - 6.6]]);
 }
-// The long table in 2.5D (Nov 22, the War Room's table's way): a block on the floor's middle line, its top seen from above (the linen
-// cloth, the red runner down its length, you on its middle line ty), the cloth hanging over the near edge in folds and longer at the ends,
-// the back legs dark under it, the four turned front legs (z -12) down to the floor with a stretcher; what's on it stands on its middle
-// line. Mine.
-function table(g, r, bare = false) {
+// The Boss's billiard table (Dec 15, Adrian: "make it into a billiard board instead so that its more entertaining"; the same size as the
+// long table it replaces, oversize on purpose, so the fight's floor and the films' places stay). In 2.5D the War Room's way: the baize
+// seen from above inside a mahogany rail (everyone stands on its middle line ty), six pockets with brass rims, pearl sights on the rails;
+// an apron with a gold inlay (the hanging pockets dropped at /rate: they read as extra legs); six turned legs, the back three dark. The racked balls
+// and the cue ball are a draft (they go live later, pushed by feet). No purple ball (house rule: purple is VI's). Mine, unseen.
+const BALL_R = 2.3;
+const BALLS = ['#d8a82c', '#2c4c96', '#a82a20', '#2a6a5c', '#c8641e', '#2f6a3a', '#6a1c18', '#141414'];
+function table(g, r) {
   const [t0, t1, ty] = SP.table;
   const tb = ty + TB;
   const tf = ty + TF;
-  oval(g, 'rgba(0,0,0,.5)', (t0 + t1) / 2, F + 1, (t1 - t0) * 0.56, 8);
-  // The back legs and the back of the cloth's drop, in the table's shadow.
-  for (const lx of [t0 + 10, t1 - 16]) {
-    g.fillStyle = '#120a05';
-    g.fillRect(lx, tb + 4, 5, F + BACK_FOOT - tb - 4);
+  const a0 = t0 - 7;
+  const a1 = t1 + 7;
+  const mid = (t0 + t1) / 2;
+  const AP = 4.6;
+  const fb = tb + 2.6;
+  const ff = tf - 3.2;
+  // Dec 15: its feet set back on the floor (TZ), behind where everyone walks; its shadow there.
+  const footF = zY(TZ[0]);
+  const footB = zY(TZ[1]);
+  oval(g, 'rgba(0,0,0,.5)', mid, (footF + footB) / 2, (t1 - t0) * 0.58, (footF - footB) / 2 + 2.5);
+  // The back legs in the table's shadow.
+  for (const lx of [t0 + 12, mid - 3, t1 - 19]) {
+    g.fillStyle = '#100804';
+    g.fillRect(lx, tb + 6, 7, footB - tb - 6);
   }
-  for (const lx of [t0 + 8, t0 + 64, t1 - 64, t1 - 14]) {
-    ink(g, WALNUT_D, () => g.rect(lx, tf + 8, 6, F + POST_FOOT - tf - 8), 0.9);
-    oval(g, '#2e1a0e', lx + 3, tf + 18, 4.2, 2.6);
-    oval(g, '#2e1a0e', lx + 3, F + POST_FOOT - 8, 4.4, 2.4);
-    g.fillStyle = 'rgba(255,214,160,.12)';
-    g.fillRect(lx + 1, tf + 8, 1, F + POST_FOOT - tf - 8);
+  // The near legs: heavy, turned, a collar under the apron, a bulb, a ball foot.
+  // Dec 15 (/rate: at the corners leg and pocket read as one blob): stepped in clear of the corner pockets.
+  for (const lx of [t0 + 10, mid, t1 - 10]) {
+    const y0 = tf + AP;
+    const y1 = footF;
+    oval(g, 'rgba(0,0,0,.5)', lx, y1, 6, 1.4);
+    // Turned: a collar, a neck, the vase's belly, a ring at the ankle, a ball foot ([u down the leg, half width]).
+    const prof = [[0, 4.4], [0.1, 4.4], [0.14, 2.8], [0.22, 3.2], [0.38, 4.8], [0.52, 5.2], [0.66, 3.6], [0.76, 2.3], [0.8, 3.3], [0.84, 2.3], [0.88, 3.6], [0.97, 3.6], [1, 2.8]];
+    const P = (u, w) => [lx + w, y0 + (y1 - y0) * u];
+    ink(g, '#2e140a', () => {
+      g.moveTo(...P(0, -4.4));
+      for (const [u, w] of prof) g.lineTo(...P(u, w));
+      for (const [u, w] of [...prof].reverse()) g.lineTo(...P(u, -w));
+      g.closePath();
+    }, 0.7);
+    // The lamps' gleam down its near flank, and a dark core on the far one, following the turning.
+    g.strokeStyle = 'rgba(255,206,160,.22)';
+    g.lineWidth = 0.7;
+    g.beginPath();
+    for (const [k, [u, w]] of prof.entries()) g[k ? 'lineTo' : 'moveTo'](...P(u, (lx < VXR ? 1 : -1) * w * 0.45));
+    g.stroke();
+    for (const u of [0.14, 0.76, 0.84]) line(g, 'rgba(0,0,0,.45)', 0.5, [P(u, -2.4), P(u, 2.4)]);
   }
-  line(g, WALNUT_D, 3, [[t0 + 11, F + POST_FOOT - 12], [t1 - 11, F + POST_FOOT - 12]]);
-  // The top: linen from above, darker toward the back, the runner, a crease or two.
-  g.fillStyle = vgrad(g, tb, tf, [[0, '#9c9480'], [0.5, '#c8bea6'], [1, '#ddd3bc']]);
-  g.fillRect(t0 - 6, tb, t1 - t0 + 12, tf - tb);
-  for (const cx of [t0 + 48, (t0 + t1) / 2 + 6, t1 - 40]) line(g, 'rgba(90,70,50,.18)', 0.6, [[cx, tb + 1], [cx + 2, tf - 1]]);
-  g.fillStyle = '#5a1414';
-  g.fillRect(t0 + 4, ty - 3.4, t1 - t0 - 8, 6.8);
-  g.fillStyle = 'rgba(201,162,74,.6)';
-  g.fillRect(t0 + 4, ty - 3.4, t1 - t0 - 8, 0.6);
-  g.fillRect(t0 + 4, ty + 2.8, t1 - t0 - 8, 0.6);
-  g.fillStyle = 'rgba(0,0,0,.25)';
-  g.fillRect(t0 - 6, tb, t1 - t0 + 12, 1.4);
-  // The cloth's drop over the near edge: a hand's width, longer at the ends in folds; the runner's end hanging over it.
-  g.fillStyle = vgrad(g, tf, tf + 18, [[0, '#d9cfb8'], [0.5, '#bdb39c'], [1, '#8a8070']]);
+  // The apron: polished mahogany, a gold inlay line.
+  ink(g, vgrad(g, tf, tf + AP, [[0, '#5a2a14'], [0.4, '#3e1c0c'], [1, '#22100a']]), () => g.roundRect(a0, tf - 1, a1 - a0, AP + 1, [0, 0, 3, 3]), 0.9);
+  line(g, 'rgba(201,162,74,.5)', 0.5, [[a0 + 3, tf + 2], [a1 - 3, tf + 2]]);
+  // The rail's top, darker toward the back.
+  g.fillStyle = vgrad(g, tb - 1, tf, [[0, '#2a1208'], [1, '#5e2c16']]);
   g.beginPath();
-  g.moveTo(t0 - 6, tf);
-  g.lineTo(t1 + 6, tf);
-  g.lineTo(t1 + 8, tf + 17);
-  g.quadraticCurveTo(t1 + 3, tf + 19, t1 - 2, tf + 16);
-  g.lineTo(t1 - 4, tf + 9);
-  g.lineTo(t0 + 4, tf + 9);
-  g.lineTo(t0 + 2, tf + 16);
-  g.quadraticCurveTo(t0 - 3, tf + 19, t0 - 8, tf + 17);
-  g.closePath();
+  g.roundRect(a0, tb - 1, a1 - a0, tf - tb + 1, 2.5);
   g.fill();
-  g.strokeStyle = 'rgba(40,30,20,.5)';
-  g.lineWidth = 0.7;
-  g.stroke();
-  for (const fx of [t0 - 3, t0 + 1, t1 - 1, t1 + 3]) line(g, 'rgba(80,60,40,.35)', 0.6, [[fx, tf + 5], [fx + (fx < t0 + 5 ? -1 : 1), tf + 15]]);
-  for (let x = t0 + 20; x < t1 - 10; x += 22) line(g, 'rgba(80,60,40,.18)', 0.5, [[x, tf + 1], [x + 1, tf + 8.5]]);
+  // The baize: darker toward the back, the cushions' noses along its edges, the head string and the two spots in faint chalk.
+  g.fillStyle = vgrad(g, fb, ff, [[0, '#10301e'], [1, '#22583a']]);
+  g.fillRect(t0, fb, t1 - t0, ff - fb);
+  g.fillStyle = 'rgba(0,0,0,.4)';
+  g.fillRect(t0, fb, t1 - t0, 1.1);
+  g.fillRect(t0, fb, 1.4, ff - fb);
+  g.fillRect(t1 - 1.4, fb, 1.4, ff - fb);
+  g.fillStyle = '#2c6a46';
+  g.fillRect(t0, ff - 1, t1 - t0, 1);
+  const head = t0 + (t1 - t0) * 0.25;
+  const foot = t1 - (t1 - t0) * 0.25;
+  line(g, 'rgba(230,240,220,.1)', 0.5, [[head, fb + 1], [head, ff - 1.2]]);
+  for (const sx of [head, foot]) oval(g, 'rgba(230,240,220,.25)', sx, ty, 0.7, 0.45);
+  // Six pockets on the rail's corners and middles, brass rims, black mouths.
+  for (const [px, py] of [[t0 - 1.5, fb - 0.6], [mid, fb - 1.2], [t1 + 1.5, fb - 0.6], [t0 - 1.5, ff + 0.6], [mid, ff + 1], [t1 + 1.5, ff + 0.6]]) {
+    oval(g, '#8a6a2a', px, py, 4.2, 2.2);
+    oval(g, '#050302', px, py, 3.3, 1.6);
+  }
+  // Pearl sights on the rails, three each side of the middle pockets.
+  for (let k = 1; k < 8; k++) {
+    if (k === 4) continue;
+    const sx = t0 + ((t1 - t0) * k) / 8;
+    oval(g, 'rgba(236,226,200,.8)', sx, tf - 1.6, 0.8, 0.45);
+    oval(g, 'rgba(236,226,200,.35)', sx, tb + 0.6, 0.7, 0.35);
+  }
   // The near edge: the brightest line on the table.
-  g.fillStyle = 'rgba(255,248,230,.75)';
-  g.fillRect(t0 - 6, tf - 1, t1 - t0 + 12, 1);
+  g.fillStyle = 'rgba(255,200,150,.22)';
+  g.fillRect(a0, tf - 0.8, a1 - a0, 0.8);
   void r;
-  // A candelabrum in the middle (flames live), the decanter, glasses at the two ends, ashtrays, cards.
-  const cx = (t0 + t1) / 2;
-  ink(g, '#8a6a2a', () => g.rect(cx - 1.4, ty - 22, 2.8, 22), 0.6);
-  ink(g, '#8a6a2a', () => g.ellipse(cx, ty - 1, 6, 1.6, 0, 0, TAU), 0.5);
-  g.strokeStyle = '#8a6a2a';
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.moveTo(cx - 12, ty - 26);
-  g.quadraticCurveTo(cx - 12, ty - 18, cx, ty - 18);
-  g.quadraticCurveTo(cx + 12, ty - 18, cx + 12, ty - 26);
-  g.stroke();
-  for (const dx of [-12, 0, 12]) {
-    ink(g, '#8a6a2a', () => g.rect(cx + dx - 2.2, ty - (dx ? 28 : 26), 4.4, 2), 0.4);
-    ink(g, '#ece2c8', () => g.rect(cx + dx - 1.1, ty - (dx ? 36 : 35), 2.2, 8), 0.4);
-  }
-  // The decanter and a glass poured beside it (Nov 27: brandy now, not wine, so the run-out's fire can catch; a film holding them bakes
-  // the table without them, o.bare).
-  if (!bare) {
-    decanterArt(g, cx + 34, ty);
-    brandyGlass(g, cx + 48, ty, 0.45);
-  }
-  for (const ash of [t0 + 26, t1 - 30]) {
-    ink(g, '#3a3c40', () => g.ellipse(ash, ty - 1, 5, 1.4, 0, 0, TAU), 0.5);
-    line(g, '#e8e0cc', 0.9, [[ash - 2, ty - 2], [ash + 4, ty - 3]]);
-  }
-  for (let k = 0; k < 4; k++) ink(g, '#ece6d8', () => g.rect(cx - 44 + k * 1.2, ty - 1.4 - k * 0.6, 7, 1.2), 0.3);
+  // A game left half played (Dec 15, Adrian: "scramble that pool, like they were playing"; the racked triangle read as a heap): ten balls
+  // left where they stopped, one at a middle pocket's lip, the cue ball among them. [along the bed 0-1, back to front 0-1, number].
+  const LEFT = [[0.47, 0.06, 2], [0.88, 0.14, 14], [0.5, 0.22, 10], [0.62, 0.3, 1], [0.17, 0.36, 6], [0.83, 0.46, 12], [0.31, 0.56, 0], [0.72, 0.62, 3], [0.56, 0.72, 8], [0.38, 0.86, 5], [0.66, 0.9, 11]];
+  for (const [u, v, num] of LEFT) ball(g, t0 + 6 + (t1 - t0 - 12) * u, fb + 2.6 + (ff - fb - 3.4) * v, num);
 }
-// The chair that turns (films) or stands (fight). a: 0 its back to us (the sitter hidden), 1 side on facing left, -1 side on facing right.
-// Oxblood leather, brass nails, wings; drawn by squeezing the back panel and growing the side view, eased by the caller. sitter(g, f)
-// draws whoever sits in it, side on, facing f, feet at 0 (lastcall.js), between the chair's back and its arm.
-// Nov 22, second pass (Adrian: the chairs looked bad and glitchy): redrawn with depth, seen a little from above like everything else: the
-// seat's cushion and the arms show their tops, the far legs and far arm sit higher and darker than the near ones, the back has its
-// thickness and a rolled top, buttoned leather, brass nails, a soft shadow. Baked once into sprites (no gradient per frame); whoever sits
-// in it is drawn over the whole chair, his hand resting on the near arm.
-const CH_K = 4;
-const CH_BOX = [-36, -92, 72, 98];
-let chairC = null;
-function chairPart(paint) {
-  const c = canvas(CH_BOX[2] * CH_K, CH_BOX[3] * CH_K);
-  const g = c.getContext('2d');
-  g.scale(CH_K, CH_K);
-  g.translate(-CH_BOX[0], -CH_BOX[1]);
-  paint(g);
-  return c;
-}
-const LEA = '#4e1611';
-const LEA_D = '#33100c';
-const LEA_L = '#6e2419';
-function chairSprites() {
-  if (chairC) return chairC;
-  const nails = (g, x0, x1, y) => {
-    for (let x = x0; x <= x1; x += 2.6) oval(g, '#c9a24a', x, y, 0.55, 0.55);
-  };
-  const leg = (g, x, y0, y1, c) => {
-    g.fillStyle = c;
-    g.beginPath();
-    g.moveTo(x - 1.8, y0);
-    g.lineTo(x + 1.8, y0);
-    g.lineTo(x + 1.1, y1);
-    g.lineTo(x - 1.1, y1);
-    g.closePath();
-    g.fill();
-    oval(g, '#8a6a2a', x, y1, 1.3, 0.6);
-  };
-  const shadow = chairPart((g) => {
+// One ball standing on the baize at x, y (its foot): its shadow, the ball shaded from the lamps above, a stripe or a number spot.
+function ball(g, x, y, num) {
+  oval(g, 'rgba(0,0,0,.4)', x + 0.5, y + 0.2, BALL_R + 0.4, 0.8);
+  const cy = y - BALL_R;
+  const c = num === 0 ? '#ece6d4' : BALLS[(num - 1) % 8];
+  if (num > 8) {
+    ink(g, '#ece6d4', () => g.arc(x, cy, BALL_R, 0, TAU), 0.35);
     g.save();
-    g.scale(1, 0.16);
-    glow(g, '0,0,0', 0, -4, 30, 0.55);
+    g.beginPath();
+    g.arc(x, cy, BALL_R - 0.2, 0, TAU);
+    g.clip();
+    g.fillStyle = c;
+    g.fillRect(x - BALL_R, cy - 1, BALL_R * 2, 2);
     g.restore();
-  });
-  // The side view, facing right, all of it behind the sitter (Nov 22, third pass, Adrian: the arm covered the Boss, the back was a slab):
-  // scaled to a seated man: the seat at -17, the arms just above it so his hand rests on the near one (lastcall.js HAND.arm), the back up
-  // to about his head, a wing with piping; far legs and far arm higher and darker; light from the room's lamps on the upper faces.
-  const sideA = chairPart((g) => {
-    leg(g, -14, -9, -3, '#1a0e08');
-    leg(g, 12, -9, -3, '#1a0e08');
-    // The far arm, just showing over the seat.
-    g.fillStyle = LEA_D;
-    g.beginPath();
-    g.roundRect(-9, -25, 22, 12, 3);
-    g.fill();
-    g.fillStyle = '#521a13';
-    g.beginPath();
-    g.roundRect(-9, -25.5, 22, 3, 1.5);
-    g.fill();
-    // The back: leaning back a touch, a rolled top; its edge lit; buttoned.
-    g.fillStyle = LEA;
-    g.beginPath();
-    g.moveTo(-16, -11);
-    g.lineTo(-21, -50);
-    g.quadraticCurveTo(-22, -60, -14, -60);
-    g.quadraticCurveTo(-7, -60, -7.5, -52);
-    g.lineTo(-6, -12);
-    g.closePath();
-    g.fill();
-    g.fillStyle = LEA_L;
-    g.beginPath();
-    g.moveTo(-20.5, -52);
-    g.quadraticCurveTo(-20, -59.5, -14, -59.4);
-    g.quadraticCurveTo(-9, -59.4, -8, -55);
-    g.quadraticCurveTo(-13, -57, -20.5, -52);
-    g.closePath();
-    g.fill();
-    g.fillStyle = 'rgba(255,214,176,.14)';
-    g.beginPath();
-    g.moveTo(-19.6, -48);
-    g.lineTo(-16.2, -14);
-    g.lineTo(-14.8, -14);
-    g.lineTo(-18.2, -48);
-    g.closePath();
-    g.fill();
-    for (let k = 0; k < 4; k++) oval(g, 'rgba(0,0,0,.45)', -13.5 + (k % 2) * 1.6 - k * 0.6, -48 + k * 9, 0.75, 0.75);
-    // The wing: from the back's top forward and down round where his head goes; piping along its edge.
-    g.fillStyle = '#44130f';
-    g.beginPath();
-    g.moveTo(-9, -55);
-    g.quadraticCurveTo(-1, -54, 0, -45);
-    g.quadraticCurveTo(0, -37, -6, -32);
-    g.lineTo(-8, -32);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = '#7a2a1e';
-    g.lineWidth = 0.8;
-    g.beginPath();
-    g.moveTo(-9, -55);
-    g.quadraticCurveTo(-1, -54, 0, -45);
-    g.quadraticCurveTo(0, -37, -6, -32);
-    g.stroke();
-    // The seat: its skirt with brass nails, the cushion's top seen from above, its front face.
-    g.fillStyle = LEA_D;
-    g.fillRect(-15, -12, 30, 6);
-    nails(g, -13, 13, -7.6);
-    g.fillStyle = LEA_L;
-    g.beginPath();
-    g.roundRect(-11, -19.5, 25, 3.6, 1.6);
-    g.fill();
-    g.fillStyle = LEA;
-    g.beginPath();
-    g.roundRect(-11, -16.5, 25, 4.5, 1.5);
-    g.fill();
-    // The near arm, at the seat's height: its top lit, a rolled scroll at the front, nails along its foot, its shadow on the skirt.
-    g.fillStyle = 'rgba(0,0,0,.35)';
-    g.fillRect(-8, -11, 23, 3);
-    g.fillStyle = LEA;
-    g.beginPath();
-    g.roundRect(-8, -22, 22, 11, 3);
-    g.fill();
-    g.fillStyle = LEA_L;
-    g.beginPath();
-    g.roundRect(-8, -23, 22, 3.4, 1.7);
-    g.fill();
-    g.fillStyle = 'rgba(255,214,176,.2)';
-    g.fillRect(-6, -22.6, 18, 0.6);
-    g.fillStyle = LEA_L;
-    g.beginPath();
-    g.arc(13.5, -18.5, 4, 0, TAU);
-    g.fill();
-    g.strokeStyle = 'rgba(0,0,0,.4)';
-    g.lineWidth = 0.6;
-    g.beginPath();
-    g.arc(13.5, -18.5, 2.2, 0.3, TAU * 0.85);
-    g.stroke();
-    nails(g, -6, 11, -12);
-    leg(g, -12, -6, 0, '#2c170b');
-    leg(g, 14, -6, 0, '#2c170b');
-  });
-  const sideB = null;
-  // The back to us: winged, up to about a seated man's head, its top's thickness seen from above, the arms' tops either side, four legs
-  // (the far pair higher).
-  const back = chairPart((g) => {
-    for (const lx of [-17, 17]) leg(g, lx * 0.9, -12, -4, '#1a0e08');
-    for (const sx of [-1, 1]) {
-      g.fillStyle = LEA_D;
-      g.beginPath();
-      g.roundRect(sx > 0 ? 16 : -27, -26, 11, 15, 3);
-      g.fill();
-      g.fillStyle = LEA_L;
-      g.beginPath();
-      g.roundRect(sx > 0 ? 16 : -27, -27, 11, 3.6, 1.8);
-      g.fill();
-    }
-    g.fillStyle = LEA;
-    g.beginPath();
-    g.moveTo(-20, -10);
-    g.lineTo(-22, -46);
-    g.quadraticCurveTo(-27, -52, -23, -59);
-    g.quadraticCurveTo(0, -70, 23, -59);
-    g.quadraticCurveTo(27, -52, 22, -46);
-    g.lineTo(20, -10);
-    g.closePath();
-    g.fill();
-    g.fillStyle = LEA_L;
-    g.beginPath();
-    g.moveTo(-23, -59);
-    g.quadraticCurveTo(0, -70, 23, -59);
-    g.quadraticCurveTo(0, -66, -23, -56);
-    g.closePath();
-    g.fill();
-    g.fillStyle = hgrad(g, -24, 24, [[0, 'rgba(0,0,0,.4)'], [0.45, 'rgba(255,190,150,.07)'], [1, 'rgba(0,0,0,.45)']]);
-    g.beginPath();
-    g.moveTo(-20, -10);
-    g.lineTo(-22, -46);
-    g.quadraticCurveTo(-27, -52, -23, -59);
-    g.quadraticCurveTo(0, -70, 23, -59);
-    g.quadraticCurveTo(27, -52, 22, -46);
-    g.lineTo(20, -10);
-    g.closePath();
-    g.fill();
-    for (let row = 0; row < 3; row++) for (let k = -2; k <= 2; k++) {
-      const bx = k * 7.5 + (row % 2) * 3.7 - 1.8;
-      const by = -50 + row * 11;
-      oval(g, 'rgba(0,0,0,.5)', bx, by, 1, 1);
-      line(g, 'rgba(0,0,0,.2)', 0.5, [[bx, by], [bx + 3.7, by + 5.5]]);
-      line(g, 'rgba(0,0,0,.2)', 0.5, [[bx, by], [bx - 3.7, by + 5.5]]);
-    }
-    for (const sx of [-1, 1]) line(g, 'rgba(0,0,0,.4)', 0.7, [[sx * 20.5, -46], [sx * 19.5, -12]]);
-    nails(g, -19, 19, -12);
-    for (const lx of [-18, 18]) leg(g, lx, -10, 0, '#2c170b');
-  });
-  return (chairC = { shadow, sideA, sideB, back });
+  } else {
+    ink(g, c, () => g.arc(x, cy, BALL_R, 0, TAU), 0.35);
+    if (num) oval(g, '#ece6d4', x - 0.2, cy + 0.1, 0.75, 0.7);
+  }
+  oval(g, 'rgba(0,0,0,.28)', x + 0.4, cy + 0.9, BALL_R * 0.8, BALL_R * 0.45);
+  oval(g, 'rgba(255,255,255,.75)', x - 0.8, cy - 0.9, 0.6, 0.45);
 }
-const stampChair = (g, c) => g.drawImage(c, CH_BOX[0], CH_BOX[1], CH_BOX[2], CH_BOX[3]);
+// Dec 15 (Adrian: "you may remove the chair too, were redoing the cutscene anyway"): the wing chairs are gone from the room, the
+// fight and the films. The films still call this for whoever sat in one (sitter(g, f), side on facing f, feet at 0) until they're
+// redone; a turned-away chair (a 0) drew no sitter, so it draws nothing now.
 export function drawWingChair(g, x, a, sitter = null, y = F) {
-  const S = chairSprites();
-  const back = Math.cos((Math.abs(a) * Math.PI) / 2);
   const side = Math.sin((Math.abs(a) * Math.PI) / 2);
-  const f = a >= 0 ? -1 : 1;
+  if (!sitter || side <= 0.02) return;
   g.save();
   g.translate(x, y);
-  stampChair(g, S.shadow);
-  if (side > 0.02) {
-    g.save();
-    g.scale(side * f, 1);
-    stampChair(g, S.sideA);
-    g.restore();
-    if (sitter) {
-      g.save();
-      g.scale(side, 1);
-      sitter(g, f);
-      g.restore();
-    }
-  }
-  if (back > 0.02) {
-    g.save();
-    g.scale(back, 1);
-    stampChair(g, S.back);
-    g.restore();
-  }
+  g.scale(side, 1);
+  sitter(g, a >= 0 ? -1 : 1);
   g.restore();
 }
 
@@ -1319,19 +1270,17 @@ export function bakeSpeakeasy(g, view, r, left, top, wide, tall, o = {}) {
   }
 
   // The cistern, the one floor, the drain (2.5D: the floor's top painted over the wall's foot), the table standing on it.
+  // Dec 15: both voids first, so the floor's near corners (out past its ends in perspective) lie over them.
   gap(g, r, ...SP.gap1, 'cistern');
-  floor(g, r, SP.gap1[1], SP.gap2[0], [SP.table[0] - 20, SP.table[1] + 24]);
+  gap(g, r, ...SP.gap2, 'drain');
+  floor(g, r, SP.gap1[1], SP.gap2[0]);
   floorFront(g, r, SP.gap1[1], SP.gap2[0]);
   doorSill(g, SP.doorR[0], SP.doorR[1]);
-  gap(g, r, ...SP.gap2, 'drain');
   undercroft(g, r, B);
-  table(g, r, !!o.bare);
-  // The fight (o.chairs, art.js): both chairs baked in where the two sat, pulled 12 clear of the table's ends so they don't cut into its
-  // cloth (Nov 22, second pass). The films draw theirs live, turning.
-  if (o.chairs) {
-    drawWingChair(g, SP.bossChair + 12, 1);
-    drawWingChair(g, SP.euanChair - 12, -1);
-  }
+  quoins(g, r);
+  drainGrate(g, SP.gap2[0]);
+  // Dec 15 (Adrian: the table and chairs didn't fit): a billiard table, no chairs in the fight. The films still draw theirs live.
+  table(g, r);
 
   // The left wall in section, whole or blown, and the right wall in section.
   wallL(g, r, o.whole);
@@ -1355,6 +1304,8 @@ export function bakeSpeakeasy(g, view, r, left, top, wide, tall, o = {}) {
   for (const [sx, sy] of SP.sconces) glow(g, '255,176,104', sx, sy + 70, 46, 0.12, 120);
   for (const lx of SP.lamps) glow(g, '255,214,150', lx, F + 2, 64, 0.3, 9);
   glow(g, '255,200,130', (SP.table[0] + SP.table[1]) / 2, F + 2, 150, 0.12, 10);
+  // Dec 15 (/rate): the deeper floor's front half under the lamps' spill too, so the near edge doesn't sit on a black stripe.
+  glow(g, '255,196,130', VXR, (F + FF) / 2 + 4, 330, 0.1, 16);
   glow(g, '255,190,120', (SP.bar[0] + SP.bar[1]) / 2, F - 2, 260, 0.08, 10);
   // The lamps on the table's top.
   for (const lx of SP.lamps) glow(g, '255,224,170', lx, SP.table[2], 40, 0.14, 8);
@@ -1366,11 +1317,8 @@ export function bakeSpeakeasy(g, view, r, left, top, wide, tall, o = {}) {
   // The floors' fronts over the dark: the brightest lines in the picture, so every place to stand reads.
   reflections(g, r);
   // 2.5D: on the near edges; the beam's is drawn live with it.
-  for (const [a, b] of [[SP.gap1[1], SP.gap2[0]]]) {
-    g.fillStyle = hgrad(g, a, b, [[0, 'rgba(200,180,150,.5)'], [0.5, 'rgba(244,226,190,.95)'], [1, 'rgba(200,180,150,.5)']]);
-    g.fillRect(a, F + TF - 1.2, b - a, 2.2);
-  }
-  g.fillStyle = 'rgba(250,240,220,.8)';
+  copeLight(g);
+  g.fillStyle = 'rgba(255,200,150,.12)';
   g.fillRect(SP.table[0] - 6, SP.table[2] + TF - 1.2, SP.table[1] - SP.table[0] + 12, 1.4);
 }
 // The mirrored back bar along the middle bay: a walnut cabinet, the mirror with THE CROWN, two glass shelves of bottles, the gin at the
@@ -1504,11 +1452,10 @@ function wallL(g, r, whole) {
 }
 
 // ---------- Its live layer (the fight and the films) ----------
-// The lamps under the beam swaying a hair, their pools; the sconces; candle flames; motes in the light; smoke hanging under the vault;
+// The lamps under the beam swaying a hair, their pools; the sconces; motes in the light; smoke hanging under the vault;
 // drips into the cistern with rings; the men's door (open 0-1, from the fight's Call or a film).
 export function drawSpeakLive(g, now, o = {}) {
   const t = now;
-  const j = jolt(t);
   const pw = o.power ?? 1;
   // The beam on its chains, the two green-shaded lamps under it.
   const [b0, b1, by] = SP.beam;
@@ -1546,10 +1493,8 @@ export function drawSpeakLive(g, now, o = {}) {
   SP.lamps.forEach((lx, i) => {
     // A film that shot this one down draws it itself (lastcall.js fallenLamp).
     if (o.lampOff === i) return;
-    const sw = Math.sin(t / 2300 + i) * 0.03 + (o.swing ?? 0) * Math.sin(t / 260 + i) + 0.32 * j * Math.sin((t - joltAt) / 230 + i * 0.7);
+    const { sw, ex, ey } = speakLamp(i, t, o.swing);
     const ly = by + 9;
-    const ex = lx + Math.sin(sw) * 22;
-    const ey = ly + Math.cos(sw) * 22;
     line(g, '#141416', 1, [[lx, ly], [ex, ey]]);
     ink(g, '#1d4a32', () => {
       g.moveTo(ex - 11, ey + 8);
@@ -1576,10 +1521,6 @@ export function drawSpeakLive(g, now, o = {}) {
     }
     light(g, '255,214,160', sx, sy - 2, 30, 0.3 * pw * (0.94 + 0.06 * Math.sin(t / 151 + i)), 26);
   });
-  // The candelabrum's three flames (a draft through the breach leans them; a film's `wind` and `dim`: someone walking past).
-  const cx = (SP.table[0] + SP.table[1]) / 2;
-  const lean = o.wind ?? (o.whole ? 0 : 0.7);
-  for (const [k, dx] of [-12, 0, 12].entries()) flame(g, cx + dx, SP.table[2] - (dx ? 36 : 35), t, k, lean + j * 1.5 * Math.sin(t / 90 + k), (o.dim ?? 1) * (1 - 0.45 * j));
   // Dust and smoke hanging in the lamps' light, drifting toward the breach.
   for (let k = 0; k < 26; k++) {
     const u = (t / 14000 + k * 0.137) % 1;
@@ -1609,11 +1550,6 @@ export function drawSpeakLive(g, now, o = {}) {
       g.stroke();
     }
   }
-  // The fight's room: both chairs where the two sat, empty (the films draw them themselves, turning).
-  if (o.chairs) {
-    drawWingChair(g, SP.bossChair, 1);
-    drawWingChair(g, SP.euanChair, -1);
-  }
   drawLever(g, o.lever ?? 0);
   // His men's door, open while two of them come through (a film).
   if ((o.door ?? 0) > 0) {
@@ -1638,6 +1574,34 @@ function drawLever(g, u) {
   const [tx, ty] = leverTip(u);
   line(g, '#4a4c52', 1.6, [[x, y], [tx, ty]]);
   ink(g, '#9a2a22', () => g.ellipse(tx, ty, 2.2, 2.2, 0, 0, TAU), 0.6);
+}
+// Lamp i's swing at t and where its shade hangs (ex, ey: the shade's top; the bulb is 8.6 under it). Shared with lastcall.js's dinner.
+export function speakLamp(i, t, swing = 0) {
+  const j = jolt(t);
+  const sw = Math.sin(t / 2300 + i) * 0.03 + (swing ?? 0) * Math.sin(t / 260 + i) + 0.32 * j * Math.sin((t - joltAt) / 230 + i * 0.7);
+  const lx = SP.lamps[i];
+  const ly = SP.beam[2] + 9;
+  return { sw, ex: lx + Math.sin(sw) * 22, ey: ly + Math.cos(sw) * 22 };
+}
+// Dec 15 (the dinner's light map, lastcall.js): what gives light, drawn again over a multiplied light map so it isn't darkened with the
+// room: each bulb, its cone with dust turning in it, the candles, the sconces. Mine.
+export function drawSpeakGlow(g, t, swing = 0) {
+  for (let i = 0; i < SP.lamps.length; i++) {
+    const { ex, ey } = speakLamp(i, t, swing);
+    const fl = 0.92 + 0.08 * Math.sin(t / 97 + i * 2) * Math.sin(t / 311 + i);
+    cone(g, ex, ey + 9, SP.table[2] - ey - 9, 30, 0.09 * fl);
+    light(g, '255,224,170', ex, ey + 9, 14, 0.7 * fl, 6);
+    light(g, '255,214,150', ex, ey + 14, 34, 0.22 * fl, 18);
+    for (let k = 0; k < 14; k++) {
+      const u = (t / 9000 + k * 0.071 + i * 0.37) % 1;
+      const d = SP.table[2] - ey - 12;
+      const y = ey + 12 + u * d;
+      const x = ex + Math.sin(k * 2.3 + t / 1700) * (4 + 13 * u) + Math.sin(t / 900 + k) * 2;
+      g.fillStyle = `rgba(255,232,190,${(0.5 * Math.sin(u * Math.PI)).toFixed(3)})`;
+      g.fillRect(x, y, 0.8, 0.8);
+    }
+  }
+  for (const [sx, sy] of SP.sconces) light(g, '255,220,170', sx, sy - 2, 18, 0.35, 16);
 }
 // Nov 17, later (Adrian: the first boss, the most epic): a life lost anywhere in the fight shakes the room. The lamps swing, the candles
 // gutter, dust sifts down off the vault (client.js calls speakJolt). jolt(t): 1 at the hit, easing to 0 over JOLT_MS. Mine, all of it.
@@ -1717,20 +1681,6 @@ function cone(g, x, y, h, w, a) {
   g.drawImage(coneC, x - w, y, w * 2, h);
   g.globalAlpha = 1;
   g.globalCompositeOperation = op;
-}
-function flame(g, x, y, t, i, wind, dim = 1) {
-  const f = (0.8 + 0.2 * Math.sin(t / 47 + i * 3) * Math.sin(t / 133 + i)) * dim;
-  const lean = Math.sin(t / 290 + i) * 0.6 - wind;
-  const h = 5 * f;
-  light(g, '255,170,80', x, y - 3, 30, 0.2 * f);
-  g.fillStyle = '#ffcf70';
-  g.beginPath();
-  g.moveTo(x - 1.3, y);
-  g.quadraticCurveTo(x - 1.6, y - h * 0.5, x + lean, y - h);
-  g.quadraticCurveTo(x + 1.6, y - h * 0.5, x + 1.3, y);
-  g.closePath();
-  g.fill();
-  oval(g, '#fff6e0', x, y - 1.2, 0.7, 1.4);
 }
 // The gin's end of the back bar swinging out on its hidden hinge (u 0-1), the chest in the niche behind it, its lid (lid 0-1).
 export function drawGinNiche(g, u, lid = 0, t = 0) {
