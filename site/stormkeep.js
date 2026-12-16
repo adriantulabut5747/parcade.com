@@ -41,6 +41,8 @@ const BASE_Z = 64;
 const BACK_Z = 104;
 // The roofs' tile skirts under the ridges you stand on.
 const SKIRT = 26;
+// How far the eaves stand out toward you past the floor's front (deep eaves: the roofs read as solids hanging over the walls).
+const EAVE_Z = -DZ - 18;
 // Where the stone bases go down into the ravine's mist.
 const FOOT = 660;
 const MIST_Y = 488;
@@ -426,12 +428,40 @@ function battered(b, fn) {
 }
 // One base's front face: the stones in courses following the flare (kirikomi-hagi: big squared granite fitted tight), each its own width
 // and tone, pillowed (a lit bevel on its top and left, its foot and right side in shade), wet runs from the top, moss low down.
-function stoneFace(g, x0, x1, top, seed, F = 46, dark = 0, z0 = -DZ) {
+// `broke`: the end (-1 left, 1 right) the breach tore: its upper courses' corner stones gone, stepped back into the wall's rubble core
+// under the coping, so that end reads as broken stone, not a clean box.
+function stoneFace(g, x0, x1, top, seed, F = 46, dark = 0, z0 = -DZ, broke = 0) {
   const r = seeded(seed);
   const edge = (side, y) => (side < 0 ? x0 - flare(top, y, F) : x1 + flare(top, y, F));
+  // The courses first (their own draw), so the outline can follow a broken end's steps.
+  const rr = seeded(seed + 991);
+  const rows = [];
+  for (let y = top + 1, row = 0; y < FOOT; row++) {
+    const h = 20 + (row % 2) * 5 + (y - top) * 0.03 + rr() * 8;
+    const ins = broke && row > 0 ? Math.max(0, 58 - row * 9 + rr() * 20) : 0;
+    rows.push([y, h, ins]);
+    y += h;
+  }
+  const at = (side, y, ins) => edge(side, y) - (side === broke ? side * ins : 0);
   const outline = [];
-  for (let y = top; y <= FOOT; y += 6) outline.push(P(edge(-1, y), y, zFace(top, y, z0)));
-  for (let y = FOOT; y >= top; y -= 6) outline.push(P(edge(1, y), y, zFace(top, y, z0)));
+  for (const [y, h, ins] of rows) outline.push(P(at(-1, y, ins), y, zFace(top, y, z0)), P(at(-1, y + h, ins), y + h, zFace(top, y + h, z0)));
+  for (const [y, h, ins] of rows.slice().reverse()) outline.push(P(at(1, y + h, ins), y + h, zFace(top, y + h, z0)), P(at(1, y, ins), y, zFace(top, y, z0)));
+  // The rubble core showing where the corner stones fell: dark packed rubble set back in the gap.
+  if (broke) {
+    const core = [];
+    for (const [y, h] of rows) core.push(P(edge(broke, y), y, zFace(top, y, z0) + 18), P(edge(broke, y + h), y + h, zFace(top, y + h, z0) + 18));
+    for (const [y, h, ins] of rows.slice().reverse()) core.push(P(at(broke, y + h, ins) - broke * 2, y + h, zFace(top, y + h, z0)), P(at(broke, y, ins) - broke * 2, y, zFace(top, y, z0)));
+    fillPts(g, core, rgb(STONE[3], -8));
+    const cr = seeded(seed + 993);
+    for (const [y, h, ins] of rows) {
+      if (ins < 4) continue;
+      for (let k = 0; k < ins / 7; k++) {
+        const [cx, cy] = P(edge(broke, y) - broke * cr() * ins, y + cr() * h, zFace(top, y, z0) + 12);
+        ell(g, rgb(STONE[2], -10 - cr() * 16), cx, cy, 2.5 + cr() * 4, 1.8 + cr() * 2.4);
+        ell(g, rgb(STONE[1], -14, 0.5), cx - 0.8, cy - 0.8, 1.2 + cr() * 1.6, 0.7);
+      }
+    }
+  }
   g.save();
   path(g, outline);
   g.clip();
@@ -439,11 +469,10 @@ function stoneFace(g, x0, x1, top, seed, F = 46, dark = 0, z0 = -DZ) {
   const [, sy1] = P(x0, FOOT, zFace(top, FOOT, z0));
   g.fillStyle = vgrad(g, sy0, sy1, [[0, 'rgba(6,8,12,1)'], [1, 'rgba(6,8,12,1)']]);
   g.fillRect(VX - 1200, sy0 - 2, 2400, sy1 - sy0 + 4);
-  let y = top + 1;
-  for (let row = 0; y < FOOT; row++) {
-    const h = 16 + (row % 2) * 4 + (y - top) * 0.02 + r() * 4;
-    const L = edge(-1, y + h / 2);
-    const R = edge(1, y + h / 2);
+  for (let row = 0; row < rows.length; row++) {
+    const [y, h, ins] = rows[row];
+    const L = at(-1, y + h / 2, ins);
+    const R = at(1, y + h / 2, ins);
     const deep = clamp01((y - top) / 200);
     // The row laid between its top's and its foot's own depths, so each row meets the next with no step.
     const ty = yAt(y, zFace(top, y, z0));
@@ -453,69 +482,122 @@ function stoneFace(g, x0, x1, top, seed, F = 46, dark = 0, z0 = -DZ) {
     g.save();
     g.translate(VX * (1 - sm), ty - y * k);
     g.scale(sm, k);
-    // One squared stone from a to b in this row (b - a its width), its tone, and whether it's a corner stone (sangi-zumi: long and
-    // short in turn up the arris, dressed lighter, the arris itself lit, so the base reads as a block with a corner, not a sheet).
-    const stone = (x, w, tone, corner) => {
-      const a = x + 1.1;
-      const b = x + w - 1.1;
-      const t0 = y + 1;
-      const t1 = y + h - 1;
-      const c = 3.2;
-      g.beginPath();
-      g.moveTo(a + c, t0);
-      g.lineTo(b - c, t0);
-      g.quadraticCurveTo(b, t0, b, t0 + c);
-      g.lineTo(b, t1 - c);
-      g.quadraticCurveTo(b, t1, b - c, t1);
-      g.lineTo(a + c, t1);
-      g.quadraticCurveTo(a, t1, a, t1 - c);
-      g.lineTo(a, t0 + c);
-      g.quadraticCurveTo(a, t0, a + c, t0);
-      g.closePath();
-      g.fillStyle = rgb(STONE[1], tone);
+    // One stone from x to x + w in this row (uchikomi-hagi: big rough-dressed granite, each its own shape): chamfered corners of its own,
+    // faces bowed a little, standing proud of the dark joints. Lit by the sky on its top and left rim, its foot and right side in shade,
+    // a soft pillow of light on its face, so every stone is a lump with a front, not a tile. `corner`: a sangi-zumi corner stone (long and
+    // short in turn up the arris), dressed smoother and lighter, the arris lit.
+    const stone = (x, w, tone, corner, ya = y, yb = y + h) => {
+      const gap = corner ? 1.4 : 1.8 + r() * 0.8;
+      const a = x + gap;
+      const b = x + w - gap;
+      const t0 = ya + gap + (corner ? 0 : -1.5 + r() * 4);
+      const t1 = yb - gap + (corner ? 0 : -2.5 + r() * 6);
+      const ch = () => (corner ? 2.4 : 3 + r() * Math.min(9, (t1 - t0) * 0.42));
+      const [c0, c1, c2, c3] = [ch(), ch(), ch(), ch()];
+      const bow = (k) => (corner ? 0 : (r() - 0.5) * k);
+      const [mt, mr, mb, ml] = [bow(2.4), bow(1.6), bow(2.4), bow(1.6)];
+      const mx = mix(a, b, 0.3 + r() * 0.4);
+      // Rounded corners of its own radius each, faces bowed: a rough boulder face, not a tile.
+      const shp = (dx, dy) => {
+        g.beginPath();
+        g.moveTo(a + c0 + dx, t0 + dy);
+        g.lineTo(mx + dx, t0 + mt + dy);
+        g.lineTo(b - c1 + dx, t0 + dy);
+        g.quadraticCurveTo(b + dx, t0 + dy, b + dx, t0 + c1 + dy);
+        g.lineTo(b + mr + dx, mix(t0, t1, 0.5) + dy);
+        g.lineTo(b + dx, t1 - c2 + dy);
+        g.quadraticCurveTo(b + dx, t1 + dy, b - c2 + dx, t1 + dy);
+        g.lineTo(mx + dx, t1 + mb + dy);
+        g.lineTo(a + c3 + dx, t1 + dy);
+        g.quadraticCurveTo(a + dx, t1 + dy, a + dx, t1 - c3 + dy);
+        g.lineTo(a + ml + dx, mix(t0, t1, 0.5) + dy);
+        g.lineTo(a + dx, t0 + c0 + dy);
+        g.quadraticCurveTo(a + dx, t0 + dy, a + c0 + dx, t0 + dy);
+        g.closePath();
+      };
+      // Its shadow on the joint under and right of it: the stone stands proud.
+      shp(1.6, 2.2);
+      g.fillStyle = 'rgba(2,3,6,.85)';
       g.fill();
+      shp(0, 0);
       g.save();
       g.clip();
-      g.fillStyle = rgb(STONE[0], tone + 8, 0.5);
-      g.fillRect(a, t0, b - a, 2.4);
-      g.fillRect(a, t0, 2.2, t1 - t0);
-      g.fillStyle = 'rgba(8,10,16,.42)';
-      g.fillRect(a, t1 - 3.6, b - a, 3.6);
-      g.fillRect(b - 2.6, t0, 2.6, t1 - t0);
-      if (r() < 0.5) ell(g, rgb(STONE[0], tone, 0.16), a + (b - a) * (0.3 + r() * 0.4), t0 + h * 0.4, (b - a) * 0.3, h * 0.22);
-      if (r() < 0.12) {
-        g.strokeStyle = 'rgba(8,10,16,.5)';
-        g.lineWidth = 0.8;
+      // The shade on its foot and right side (everything outside the face set up and left), the lit rim on its top and left (sky from
+      // above-left: the face set up-left, less the face set down-right), the face between.
+      g.fillStyle = 'rgba(14,16,24,1)';
+      g.fillRect(a - 4, t0 - 4, b - a + 8, t1 - t0 + 8);
+      g.fillStyle = rgb(STONE[1], tone - 34);
+      g.fillRect(a - 4, t0 - 4, b - a + 8, t1 - t0 + 8);
+      shp(-2.2, -2.6);
+      g.fillStyle = rgb(STONE[0], tone + (corner ? 40 : 34));
+      g.fill();
+      g.save();
+      shp(1.5, 2);
+      g.clip();
+      shp(-2.2, -2.6);
+      g.fillStyle = rgb(STONE[1], tone);
+      g.fill();
+      g.restore();
+      // The pillow: a soft light on the upper face, the stone's bulge.
+      ell(g, rgb(STONE[0], tone + 14, corner ? 0.22 : 0.18 + r() * 0.12), mix(a, b, 0.38 + r() * 0.14), mix(t0, t1, 0.34), (b - a) * 0.34, (t1 - t0) * 0.24);
+      // Wet: a dark streak run down from its top now and then; a fleck of sheen.
+      if (r() < 0.3) {
+        const sx = mix(a, b, 0.2 + r() * 0.6);
+        g.fillStyle = 'rgba(8,10,16,.32)';
+        g.fillRect(sx, t0, 1.4 + r() * 3, (t1 - t0) * (0.5 + r() * 0.5));
+      }
+      if (r() < 0.35) ell(g, 'rgba(200,212,236,.22)', mix(a, b, 0.2 + r() * 0.6), t0 + 3, 2 + r() * 4, 0.8);
+      if (!corner && r() < 0.1) {
+        g.strokeStyle = 'rgba(6,8,12,.55)';
+        g.lineWidth = 0.9;
         g.beginPath();
-        g.moveTo(a + r() * (b - a), t0);
-        g.lineTo(a + r() * (b - a), t0 + h * 0.5);
-        g.lineTo(a + r() * (b - a), t1);
+        g.moveTo(mix(a, b, r()), t0);
+        g.lineTo(mix(a, b, r()), mix(t0, t1, 0.5));
+        g.lineTo(mix(a, b, r()), t1);
         g.stroke();
       }
       g.restore();
       if (corner) {
-        g.fillStyle = rgb(STONE[0], tone + 22, 0.55);
-        g.fillRect(corner < 0 ? a : b - 1.8, t0, 1.8, t1 - t0);
+        g.fillStyle = rgb(STONE[0], tone + 34, 0.7);
+        g.fillRect(corner < 0 ? a : b - 2, t0, 2, t1 - t0);
       }
-      if (r() < 0.05 + deep * 0.22) ell(g, `rgba(${40 + r() * 18},${62 + r() * 18},46,${(0.6 + r() * 0.3).toFixed(3)})`, a + r() * (b - a), t1, 4 + r() * 9, 1.6 + r() * 1.4);
+      // Moss in the joint at its foot, more low down where it stays wet.
+      if (r() < 0.06 + deep * 0.3) ell(g, `rgba(${40 + r() * 18},${64 + r() * 18},46,${(0.65 + r() * 0.3).toFixed(3)})`, a + r() * (b - a), t1 + 0.6, 4 + r() * 10, 1.4 + r() * 1.4);
     };
-    let x = L - r() * 24;
+    // Small pinning stones (kaiishi) wedged into the joints between the big ones.
+    const pin = (x) => {
+      const pw = 6 + r() * 6;
+      const py = y + h * (0.3 + r() * 0.4);
+      ell(g, 'rgba(2,3,6,.7)', x + 0.8, py + 1, pw * 0.5, 2.6);
+      ell(g, rgb(STONE[1], -10 - deep * 20), x, py, pw * 0.5, 2.4);
+      ell(g, rgb(STONE[0], -4 - deep * 20, 0.5), x - 1, py - 0.8, pw * 0.3, 0.9);
+    };
+    let x = L - r() * 40;
     while (x < R) {
-      const w = 20 + r() * 34 + (r() < 0.16 ? 30 : 0);
-      stone(x, w, (r() - 0.5) * 34 + (r() < 0.12 ? -18 : 0) - dark - 16 - deep * 26);
+      const w = 30 + r() * 50 + (r() < 0.22 ? 34 : 0);
+      const tone = (r() - 0.5) * 40 + (r() < 0.14 ? -22 : 0) - dark - 16 - deep * 46;
+      // Now and then two smaller stones stacked in the course's height, so the courses don't read as rows of equal tiles.
+      if (w < 50 && h > 24 && r() < 0.16) {
+        const ys = y + h * (0.38 + r() * 0.24);
+        stone(x, w, tone + 6, 0, y, ys);
+        stone(x + (r() - 0.5) * 6, w, tone - 6, 0, ys, y + h);
+      } else stone(x, w, tone);
+      if (r() < 0.35 && x > L + 20) pin(x);
       x += w;
     }
     const long = 40 + r() * 8;
     const short = 22 + r() * 5;
     const ct = 2 - dark - deep * 22 + (r() - 0.5) * 10;
-    stone(L, row % 2 ? long : short, ct, -1);
-    stone(R - (row % 2 ? short : long), row % 2 ? short : long, ct - 6, 1);
+    // On a broken end the corner stones are gone where the courses step back: a rough stone, darker, takes the end.
+    if (broke < 0 && ins > 0) stone(L, 30 + r() * 16, ct - 22);
+    else stone(L, row % 2 ? long : short, ct, -1);
+    if (broke > 0 && ins > 0) stone(R - 30 - r() * 16, 30 + r() * 16, ct - 26);
+    else stone(R - (row % 2 ? short : long), row % 2 ? short : long, ct - 6, 1);
     g.restore();
-    y += h;
   }
   // The coping's shadow on the courses under its lip (the lip stands out over the face), so the top and the face read as one block.
-  g.fillStyle = vgrad(g, sy0, sy0 + 26, [[0, 'rgba(4,6,10,.62)'], [0.45, 'rgba(4,6,10,.28)'], [1, 'rgba(4,6,10,0)']]);
-  g.fillRect(VX - 1200, sy0, 2400, 26);
+  g.fillStyle = vgrad(g, sy0, sy0 + 22, [[0, 'rgba(2,3,6,.8)'], [0.35, 'rgba(2,3,6,.4)'], [1, 'rgba(2,3,6,0)']]);
+  g.fillRect(VX - 1200, sy0, 2400, 22);
   // Rain run down the face from the top: long soft dark streaks; a wet sheen on the upper courses.
   for (let i = 0; i < (x1 - x0) / 22; i++) {
     const sx = P(x0 + r() * (x1 - x0), top, z0)[0];
@@ -754,6 +836,9 @@ function posts(g, pl, foot, xs, back) {
       g.fillRect(px - w / 2, pl.y + 8, w, foot - 6 - pl.y - 8);
       g.fillStyle = 'rgba(206,214,234,.16)';
       g.fillRect(px - w / 2, pl.y + 8, 1.2, foot - 6 - pl.y - 8);
+      // Its far side in shade, so it reads as a square post, not a strip.
+      g.fillStyle = 'rgba(0,0,0,.45)';
+      g.fillRect(px + w * 0.12, pl.y + 8, w * 0.38, foot - 6 - pl.y - 8);
       // A gold band at the head and over the footing.
       for (const by of [pl.y + 11, foot - 11]) {
         g.fillStyle = GILT_DK;
@@ -785,6 +870,9 @@ function wallFace(g, b, z, seed, win = [], low = null, lit = 1, winAt = 0.5) {
       g.fillStyle = vgrad(g, y0, bl, [[0, 'rgba(40,44,56,.22)'], [1, 'rgba(40,44,56,0)']]);
       g.fillRect(sx, y0, 3 + r() * 8, (bl - y0) * (0.4 + r() * 0.6));
     }
+    // The eave's shadow (or the deck's, over the keep's first storey) across the wall's head: hard under the lip, fading down.
+    g.fillStyle = vgrad(g, y0, y0 + 26, [[0, 'rgba(6,8,14,.72)'], [0.3, 'rgba(6,8,14,.42)'], [1, 'rgba(6,8,14,0)']]);
+    g.fillRect(x0, y0, x1 - x0, 26);
     // Posts showing through the plaster at the corners and between bays (the frame).
     for (const px of [x0, x1 - 5, ...(x1 - x0 > 120 ? [mix(x0, x1, 0.33), mix(x0, x1, 0.66)] : [])]) {
       g.fillStyle = BOARD[1];
@@ -907,7 +995,7 @@ function skirt(g, pl, seed, wide = 14) {
   const lift = (u) => 7 * Math.pow(Math.abs(u * 2 - 1), 4);
   const n = 24;
   const ridge = Array.from({ length: n + 1 }, (_, k) => P(mix(pl.x - 2, pl.x + pl.w + 2, k / n), y + 1, -DZ));
-  const eave = Array.from({ length: n + 1 }, (_, k) => P(mix(x0, x1, k / n), y + SKIRT - lift(k / n), -DZ - 12));
+  const eave = Array.from({ length: n + 1 }, (_, k) => P(mix(x0, x1, k / n), y + SKIRT - 5 - lift(k / n), EAVE_Z));
   // The hip ends: from the ridge's ends down to the eave's corners, seen toward the middle.
   const endL = [ridge[0], eave[0], P(x0 + 6, y + SKIRT - 7, DZ + 8), P(pl.x - 2, y + 1, DZ)];
   const endR = [ridge[n], eave[n], P(x1 - 6, y + SKIRT - 7, DZ + 8), P(pl.x + pl.w + 2, y + 1, DZ)];
@@ -1146,7 +1234,7 @@ function lampPic(s) {
 // The hanging lanterns, where they hang from (screen points, under the eaves' corners and the gallery's beam), and how big.
 const LAMPS = (() => {
   const out = [];
-  const eaveAt = (pl, end, wide = 14) => P(end ? pl.x + pl.w + wide - 8 : pl.x - wide + 8, pl.y + SKIRT + 1, -DZ - 10);
+  const eaveAt = (pl, end, wide = 14) => P(end ? pl.x + pl.w + wide - 8 : pl.x - wide + 8, pl.y + SKIRT - 4, EAVE_Z + 2);
   for (const [pl, s] of [[KROOF, 4.2], [CROWN, 3.6], [WROOF, 3.6], [EROOF, 3.6]]) for (const end of [0, 1]) out.push({ at: eaveAt(pl, end), s, crown: pl === CROWN });
   for (const x of [GAL.x + 34, GAL.x + GAL.w - 34]) out.push({ at: P(x, GAL.y + 9, -DZ + 2), s: 4.4 });
   for (const t of TURRETS) out.push({ at: P(t.walk.x + (t.walk.x < VX ? 18 : t.walk.w - 18), t.walk.y + 9, -DZ + 2), s: 3.8 });
@@ -1266,7 +1354,7 @@ function world(wg, q, left, wide) {
   // What's left of the outer wall west of the breach: its stone base, its paving, the earthen wall along its back, broken at the breach.
   battered(40, () => {
     stoneSide(wg, BREACH[0], WLEDGE.y + 7, 1, 3711, 0);
-    stoneFace(wg, WLEDGE.x, BREACH[0], WLEDGE.y + 7, 3712, 0, 6);
+    stoneFace(wg, WLEDGE.x, BREACH[0], WLEDGE.y + 7, 3712, 0, 6, -DZ, 1);
   });
   dobei(wg, WLEDGE.x + 4, BREACH[0] - 20, WLEDGE.y, 3713);
   drawTop(wg, VX, paving(WLEDGE.x, BREACH[0], 3714, q), WLEDGE.y, 24);
@@ -1275,7 +1363,7 @@ function world(wg, q, left, wide) {
   // The terrace: the keep's base, its paving, its coping. Straight ends, so nothing leans out over the air beside it.
   battered(40, () => {
     stoneSide(wg, TER.x + TER.w, TER.y + 7, 1, 3702, 0);
-    stoneFace(wg, TER.x, TER.x + TER.w, TER.y + 7, 3703, 0);
+    stoneFace(wg, TER.x, TER.x + TER.w, TER.y + 7, 3703, 0, 0, -DZ, -1);
   });
   drawTop(wg, VX, paving(TER.x, TER.x + TER.w, 3704, q), TER.y, 24);
   onPlane(wg, VX, -DZ, () => copingFront(wg, TER.x, TER.x + TER.w, TER.y, 3705));
