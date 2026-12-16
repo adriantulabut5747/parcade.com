@@ -847,16 +847,29 @@ export const MAPS = [
     // roofs and the keep's second roof; the crown at the top, which breaks off halfway through their fight (`STORM_CROWN`). Mine: every
     // number.
     name: 'The Storm Keep',
-    spawn: [300, 660, 158, 802],
+    // Dec 15, second pass (the user: "theres no gap, where could they possible fall? ... its okay if its unsymetric"): open air to fall
+    // into everywhere a floor ends, as on the favourites (about 100 a side), and a breach in the outer wall left of middle to drop
+    // through. The keep stands right of middle on its own base; the west turret stands back from its walk; the east gate tower is
+    // smaller and lower. Mine: every number.
+    spawn: [285, 650, 165, 818],
     platforms: [
-      { x: 250, y: 420, w: 460 },
-      { x: 96, y: 345, w: 124 },
-      { x: 352, y: 345, w: 256 },
-      { x: 742, y: 345, w: 122 },
-      { x: 146, y: 270, w: 104 },
-      { x: 402, y: 270, w: 156 },
-      { x: 706, y: 270, w: 110 },
-      { x: 420, y: 195, w: 120 },
+      // The terrace: the top of the keep's stone base.
+      { x: 430, y: 420, w: 330 },
+      // The west turret's walk (the walk in lands here), out over the drop on brackets.
+      { x: 100, y: 345, w: 130 },
+      // The keep's gallery.
+      { x: 470, y: 345, w: 250 },
+      // The east gate tower's walk.
+      { x: 782, y: 345, w: 80 },
+      // The west turret's roof, the keep's roof, the gate tower's roof.
+      { x: 118, y: 270, w: 110 },
+      { x: 520, y: 270, w: 150 },
+      { x: 752, y: 270, w: 96 },
+      // West of the breach: what's left of the outer wall's top, and the builders' bamboo scaffold over the breach.
+      { x: 210, y: 420, w: 150 },
+      { x: 282, y: 345, w: 104 },
+      // The crown (keep's top storey): last, it breaks (STORM_CROWN).
+      { x: 548, y: 195, w: 94 },
     ],
   },
 ];
@@ -881,7 +894,7 @@ export const VOW_CLIMB = (() => {
     { x: -890, y: 420, w: 220 },
     { x: -600, y: 420, w: 160 },
     { x: -380, y: 360, w: 110 },
-    { x: -160, y: 420, w: 110 },
+    { x: -150, y: 420, w: 110 },
   ];
   // You stand where the rig's fight leaves you: the middle of its long bridge. Of the arena's floors only the stair head is there on
   // the walk (Adrian, Nov 15): a jump can't land you on the hall's veranda or the court, so you always arrive on the stone where the
