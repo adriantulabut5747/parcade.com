@@ -8,6 +8,8 @@ import { drawSubtitle } from './rescue.js';
 import { KEY, DID, SNIPER, PISTOL, STEPS_PER_SEC, movePlayer, usePlatforms } from './sim.js';
 
 import { DW, DH, TAU, PHONE, ease, easeOut, easeIn, easeIO, clamp01, mix, span, bump, lerpP, wob, canvas, seeded, INK, GOLD, CREAM, oval, line, ink, poly, vgrad, hgrad, glow, light, promptSeen, cueKey, keycap, ringPrompt, missCard, yellowArrow } from './paint.js';
+// &empty (the map card stills, Dec 16, Adrian): no prompt rows and no you in the picture.
+const EMPTY = typeof location !== 'undefined' && new URLSearchParams(location.search).has('empty');
 export { DW, DH, TAU, PHONE, ease, easeOut, easeIn, easeIO, clamp01, mix, span, bump, lerpP, wob, canvas, seeded, INK, GOLD, CREAM, oval, line, ink, poly, vgrad, hgrad, glow, light, ffRate, takeSkip } from './paint.js';
 
 // ---------- Bits that fly: shards, sparks, papers, smoke, snow ----------
@@ -307,7 +309,7 @@ export { keycap, ringPrompt, missCard, yellowArrow };
 // items: [[key, words], ...], key '' for none, 'A D' for two. A phone shows the words alone and marks the keys' own buttons (paint.js
 // `cueKey`), so the words never name a button.
 export function prompt(g, view, items, a = 1, y = null) {
-  if (a <= 0) return;
+  if (a <= 0 || EMPTY) return;
   promptSeen.at = performance.now();
   if (PHONE) for (const [k] of items) if (k) for (const one of k.split(' ')) cueKey(one);
   g.save();
@@ -494,6 +496,7 @@ export function gameYou(floors, dashCd = FILM_DASH_CD) {
     },
     // hitAgo: ms since a hit (the game's hit pose and flash), if the scene has them.
     draw(g, me, t, hitAgo = 1e9) {
+      if (EMPTY) return;
       Object.assign(o, { x: me.x, y: me.y, f: p.f, vx: p.vx, vy: p.vy, ground: p.g, j: p.j, dash: p.ds > 0, t, flash, hitAgo });
       stampHero(g, o);
     },

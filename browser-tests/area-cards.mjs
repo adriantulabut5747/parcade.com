@@ -18,19 +18,26 @@ const JOBS = [
   // Dec 16 (Adrian): at the blacksmith, no one in the village and no J tags.
   [5, 'campaign=1&larch=1&tp=2200,395&empty=1', 9000],
   [6, 'bots=1&level=easy&map=17&empty=1', 4000, 'j'],
-  [7, 'campaign=1&root=1&tp=4600,405', 9000],
+  // Dec 16 (Adrian's pick, B of five): off the last cliff onto the Mire, no one in it.
+  [7, 'campaign=1&root=1&tp=4290,343&empty=1', 9000],
   [8, 'bots=1&level=easy&map=18&empty=1', 4000, 'j'],
-  [9, 'campaign=1&pit=1&tp=4060,120', 9000],
+  // Dec 16 (Adrian's pick, D of five): the Garden in the Mosscave, the light shaft and the gold tortoise.
+  [9, 'campaign=1&pit=1&tp=8000,420&empty=1', 9000],
   [10, 'bots=1&level=easy&map=19&empty=1', 4000, 'j'],
-  [11, 'campaign=1&sunk=1&tp=2680,420', 9000],
+  // Dec 16 (Adrian's pick, B of the drains' five): the smithy, without the smith (sunkworks.js `&empty`).
+  [11, 'campaign=1&sunk=1&tp=10180,345&empty=1', 9000],
   [12, 'bots=1&level=easy&map=8&empty=1', 4000, 'j'],
-  [13, 'campaign=1&cage=run', 9000],
-  [14, 'campaign=1&drown=1', 9000],
+  // Dec 16 (Adrian's pick, E of five): The Boss in his chair after the talk, the cage hung empty over the kennels (cage.js `&empty`, `&shot`).
+  [13, 'campaign=1&cage=catch&line=35&hold=1&age=2500&empty=1&shot=-150,-110,1.45', 9000],
+  // Dec 16 (Adrian's pick, D of five): up top by the third gate, Shade's black, no one in it.
+  [14, 'campaign=1&drown=1&tp=5400,195&empty=1', 9000],
   [15, 'bots=1&level=easy&map=9&empty=1', 4000, 'j'],
-  [16, 'campaign=1&home=1&tp=3985,432', 9000],
+  // Dec 16 (Adrian's pick, A of five): his rooms on the ground floor, the car and the vault door.
+  [16, 'campaign=1&home=1&tp=2090,420&empty=1', 9000],
   [17, 'bots=1&level=easy&map=10&empty=1', 4000, 'j'],
   // Dec 11 (the Lobby's tiles and backdrop): the store bay at Area 18's start, Mech William's bay.
-  [18, 'campaign=1&store=1', 9000],
+  // Dec 16 (Adrian's pick, D of five): the Hangar, just inside its torn wall.
+  [18, 'campaign=1&drive=hangar&empty=1', 9000],
   // Dec 16: from the campaign (Practice can't open the bay), his film jumped to its end, the fight just begun, the crushed cage centred.
   [19, 'campaign=1&mech=1&fr=99999&empty=1&camx=1005', 16000],
 ];
