@@ -261,7 +261,6 @@ const SOUNDS = {
   },
   hit: () => (tone(190, 70, 0.1, 'triangle', 0.45), noise(0.06, 0.3, 1400)),
   // Shade's candle-snuff bolt: a breath that puts a flame out, and a low fall.
-  snuff: () => (noise(0.28, 0.4, 900, 0, 'bandpass', 1.2), tone(260, 110, 0.3, 'sine', 0.3)),
   hitbig: () => (tone(150, 34, 0.32, 'sawtooth', 0.4), noise(0.26, 0.8, 1200)),
   equip: () => (click(0, 0.35), click(0.1, 0.35), tone(1250, 1500, 0.2, 'sine', 0.22, 0.19)),
   throw: () => (tone(170, 620, 0.25, 'sine', 0.3), noise(0.25, 0.2, 900)),
@@ -279,7 +278,6 @@ const SOUNDS = {
   // The menus (Dec 11, Adrian: "those tiny sfx sounds, just subtle but adds a lot of professionalism", every screen, in game too):
   // `tick` as the highlight moves (keys, pad, the mouse onto a button), `pick` a press (J, Enter, a click), `back` for Back and Close.
   // Sines and a breath of noise, well under everything; client.js plays them for every button. Mine, unheard.
-  tick: () => (tone(2350, 2150, 0.028, 'sine', 0.02), noise(0.012, 0.028, 4600, 0, 'bandpass', 1.6)),
   pick: () => (tone(700, 1050, 0.045, 'sine', 0.06), tone(1400, 1400, 0.09, 'sine', 0.02, 0.03), noise(0.014, 0.05, 3200, 0, 'bandpass', 1.3)),
   back: () => (tone(940, 620, 0.06, 'sine', 0.055), noise(0.014, 0.045, 2400, 0, 'bandpass', 1.3)),
   // Nothing that way (Dec 13, Adrian: "nothing moves, just sounds"): a soft low knock. Mine, unheard.
@@ -359,10 +357,8 @@ const SOUNDS = {
   warn: () => tone(1320, 1318, 0.05, 'sine', 0.022),
   boxdrop: () => (tone(170, 72, 0.12, 'triangle', 0.22), noise(0.08, 0.2, 900), click(0.01, 0.08)),
   splinter: () => (click(0, 0.2), tone(110, 50, 0.25, 'sine', 0.3), motor([[0, 140], [0.06, 80], [0.4, 70]], 0.05), chew(5, 22, 0.25, 0.02)),
-  slam: () => (tone(90, 45, 0.5, 'sawtooth', 0.32), noise(0.18, 0.55, 1600), tone(784, 784, 0.25, 'triangle', 0.14, 0.04)),
   // Area 5's puzzles and Emman's entrance (Nov 6): a stone plate going down, a log gate hauled up or dropping, a lift's ropes, boughs shaken off, a chain.
   // B3's reader asleep under his paper (winery.js): a slow, low snore; the snort as the shouting wakes him.
-  snore: () => (noise(0.9, 0.05, 260, 0, 'bandpass', 3), tone(92, 78, 0.8, 'sawtooth', 0.01)),
   snort: () => (noise(0.18, 0.2, 420, 0, 'bandpass', 2), tone(130, 70, 0.2, 'sawtooth', 0.04)),
   // Chess pieces raining down on floorboards, one after another (winery.js, the flip).
   chessflip: () => [0, 0.05, 0.13, 0.17, 0.26, 0.31, 0.42, 0.55].forEach((d, i) => (click(d, 0.13 - i * 0.01), tone(1800 + (i % 3) * 320, 1500, 0.025, 'triangle', 0.04, d))),
@@ -411,12 +407,10 @@ const SOUNDS = {
   rocksmash: () => (tone(110, 30, 0.6, 'sine', 0.8), noise(0.4, 0.6, 900), click(0, 0.4), bandSweep(0.3, 0.3, 2600, 600, 0, 1.5), [0.25, 0.33, 0.41, 0.5, 0.62].forEach((d, i) => tone(220 - i * 15, 150, 0.05, 'triangle', 0.14 - i * 0.02, d))),
   // Emman's kit (Area 4): a two-finger whistle, the bear in its cage and out of it, his hatchet in the rope, a noose whipping up, his hunting horn.
   whistle: () => (tone(1700, 2700, 0.12, 'sine', 0.1), tone(2700, 2200, 0.34, 'sine', 0.1, 0.13)),
-  growl: () => (tone(72, 54, 0.9, 'sawtooth', 0.1), noise(0.9, 0.2, 320), tone(96, 70, 0.8, 'triangle', 0.08, 0.1)),
   roar: () => (tone(118, 68, 1.1, 'sawtooth', 0.22), tone(170, 92, 1, 'sawtooth', 0.12, 0.05), noise(1.1, 0.42, 700, 0, 'bandpass', 0.6), noise(0.9, 0.24, 1600, 0.1, 'bandpass', 0.9), tone(60, 40, 1.2, 'sine', 0.4)),
   maul: () => (tone(140, 70, 0.3, 'sawtooth', 0.16), noise(0.2, 0.36, 2200, 0, 'bandpass', 1.1)),
   chop: () => (tone(260, 120, 0.08, 'triangle', 0.3), noise(0.08, 0.35, 1800)),
   skid: () => (noise(0.38, 0.3, 900, 0, 'bandpass', 0.9), tone(90, 60, 0.3, 'sine', 0.22)),
-  yelp: () => (tone(620, 300, 0.18, 'sawtooth', 0.1), tone(520, 260, 0.22, 'triangle', 0.1, 0.16)),
   whip: () => (noise(0.06, 0.5, 4200, 0, 'highpass'), tone(1300, 280, 0.14, 'sine', 0.12), click(0.02, 0.3), noise(0.3, 0.2, 1400, 0.05, 'bandpass', 1.2)),
   horn: () => (swell(196, 0.7, 0.07, 'sawtooth'), swell(392, 0.7, 0.05, 'triangle'), swell(147, 1.1, 0.07, 'sawtooth', 0.62), swell(294, 1.1, 0.05, 'triangle', 0.62), noise(1.6, 0.04, 500, 0, 'bandpass', 1)),
   // Bourbon's kit (Area 6): the ground gathering under him and his landing on it, a stone grinding up through the floor, his little ones.
@@ -538,7 +532,6 @@ const SOUNDS = {
   alarm: () => [0, 0.22, 0.44].forEach((d) => (tone(880, 620, 0.2, 'sawtooth', 0.1, d), tone(1320, 930, 0.2, 'triangle', 0.05, d))),
   fall: () => (noise(0.45, 0.22, 900, 0, 'bandpass', 0.7), tone(520, 140, 0.4, 'sine', 0.05)),
   // Area 17, Kalpe's rig: the bronze bell, struck by its log for every life lost. A dull knock, a low hum, and slightly sour partials ringing out.
-  bell: () => (noise(0.05, 0.14, 900, 0, 'bandpass', 2), tone(147, 146, 3.6, 'sine', 0.16), tone(294.7, 293, 2.6, 'sine', 0.06), tone(398, 396, 1.8, 'sine', 0.035), tone(563, 560, 1.1, 'triangle', 0.015)),
   vanish: () =>(noise(0.4, 0.2, 1400, 0, 'bandpass', 0.6), tone(300, 120, 0.3, 'sine', 0.08)),
   // Area 18: Kalpe's bell from across the gorge, the rig's low bronze one, a touch farther off.
   toll: () => (noise(0.05, 0.08, 900, 0, 'bandpass', 2), tone(147, 146, 3.6, 'sine', 0.13), tone(294.7, 293, 2.6, 'sine', 0.05), tone(398, 396, 1.8, 'sine', 0.03), tone(563, 560, 1.1, 'triangle', 0.012)),
@@ -5808,3 +5801,10 @@ Object.assign(SOUNDS, {
   ),
   loftsilk: () => (tone(150, 118, 0.22, 'triangle', 0.05), tone(302, 240, 0.14, 'sine', 0.025), noise(0.08, 0.04, 2600, 0, 'bandpass', 3)),
 });
+
+// The second skills' sounds (Dec 16, skillsfx.js): built on the same voices, added to SOUNDS by name.
+export const SYN = { tone, swell, noise, plateHit, bandSweep, motor, click, get ac() { return ac; }, get bus() { return out ?? sfx; } };
+export function addSounds(o) {
+  Object.assign(SOUNDS, o);
+}
+export const hasSound = (k) => k in SOUNDS;

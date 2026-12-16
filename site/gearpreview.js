@@ -9,6 +9,7 @@ import * as S from './sim.js';
 import { stampHero } from './heroes.js';
 import * as Fx from './fx.js';
 import { castMs } from './casts.js';
+import { hall, block, FY as HALL_FY } from './skillclips.js';
 
 const FL = 200;
 // The camera: a 310 x 215 window on the floor.
@@ -227,28 +228,66 @@ export function createPreview(canvas) {
     };
   };
 
-  function draw(now) {
-    const w = canvas.width, h = canvas.height;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    // A lit wall behind (Dec 14): he's all in black, and on near-black he was a hole.
-    g.fillStyle = '#3b342a';
-    g.fillRect(0, 0, w, h);
+  // Where each floor sits on the canvas: one floor on the foot of the box, or two, each on the foot of its half.
+  function placing(w, h) {
     const k = Math.min(w / VIEW.w, h / VIEW.h);
     const ox = (w - VIEW.w * k) / 2;
-    // A floor sits on the foot of its share of the canvas, whatever the box's shape: the spare height is wall.
-    const foot = VIEW.y + VIEW.h;
+    if (!lanes[0].rune) return [{ k, x: ox - VIEW.x * k, y: h - (VIEW.y + VIEW.h) * k, top: 0, h }];
+    const half = h / 2;
+    return lanes.map((L, i) => ({ k, x: ox - VIEW.x * k, y: i * half + half - (LANE_Y + LANE_H) * k, top: i * half, h: half }));
+  }
+  // The stage behind (Dec 16, Adrian: "upgrade the old ones into this style"): the second skills preview's hall, lamp-lit stone with a
+  // stone floor, any raised floor as cut stone, and a soft dark edge, baked once per size and floor set so a frame only copies it.
+  let back = null;
+  function backdrop(w, h, at) {
+    const key = `${w}x${h}:${lanes.length}:${JSON.stringify(lanes[0].s.floors)}`;
+    if (back?.key === key) return back.c;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const b = c.getContext('2d');
+    b.fillStyle = '#16130f';
+    b.fillRect(0, 0, w, h);
+    const art = hall(at[0].k * 1.2);
+    for (const [i, p] of at.entries()) {
+      b.save();
+      b.beginPath();
+      b.rect(0, p.top, w, p.h);
+      b.clip();
+      b.setTransform(p.k, 0, 0, p.k, p.x, p.y);
+      // The hall's floor top lies on this floor: the hall's middle under the middle of the view.
+      b.drawImage(art, VIEW.x + VIEW.w / 2 - 480, FL - HALL_FY, 960, 540);
+      for (const [j, f] of lanes[i].s.floors.entries()) if (f.y < FL) block(b, f.x, f.x + f.w, f.y, f.y + 18, 7 + j);
+      b.restore();
+    }
+    const v = b.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+    v.addColorStop(0, 'rgba(0,0,0,0)');
+    v.addColorStop(1, 'rgba(0,0,0,.42)');
+    b.fillStyle = v;
+    b.fillRect(0, 0, w, h);
+    back = { key, c };
+    return c;
+  }
+
+  function draw(now) {
+    const w = canvas.width, h = canvas.height;
+    const at = placing(w, h);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(backdrop(w, h, at), 0, 0);
     if (!lanes[0].rune) {
-      g.setTransform(k, 0, 0, k, ox - VIEW.x * k, h - foot * k);
+      const p = at[0];
+      g.setTransform(p.k, 0, 0, p.k, p.x, p.y);
       return drawLane(lanes[0], now);
     }
     const half = h / 2;
+    const k = at[0].k;
     lanes.forEach((L, i) => {
       const top = i * half;
       g.save();
       g.beginPath();
       g.rect(0, top, w, half);
       g.clip();
-      g.setTransform(k, 0, 0, k, ox - VIEW.x * k, top + half - (LANE_Y + LANE_H) * k);
+      g.setTransform(k, 0, 0, k, at[i].x, at[i].y);
       drawLane(L, now);
       if (L.rune.show) drawCount(g, L.s.players[0], L.rune.show);
       g.font = '700 10px Sora, sans-serif';
@@ -271,17 +310,17 @@ export function createPreview(canvas) {
   function drawLane(L, now) {
     const { s, cast } = L;
     const YOU = L.you;
-    for (const f of s.floors) {
-      g.fillStyle = '#060708';
+    // The floors are in the backdrop. Each body's shade on the floor under it, smaller and fainter the higher it is.
+    for (const p of s.players) {
+      let fy = null;
+      for (const f of s.floors) if (p.x >= f.x - 4 && p.x <= f.x + f.w + 4 && f.y >= p.y - 2 && (fy === null || f.y < fy)) fy = f.y;
+      const up = fy === null ? 1e9 : fy - p.y;
+      const a = Math.max(0, 1 - up / 140);
+      if (a <= 0) continue;
+      g.fillStyle = `rgba(0,0,0,${(0.34 * a).toFixed(3)})`;
       g.beginPath();
-      g.roundRect(f.x - 3, f.y - 3, f.w + 6, (f.y < FL ? 12 : 40) + 6, 6);
+      g.ellipse(p.x, fy + 1, 14 * (0.6 + 0.4 * a), 3, 0, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = '#231c15';
-      g.beginPath();
-      g.roundRect(f.x, f.y, f.w, f.y < FL ? 12 : 40, 4);
-      g.fill();
-      g.fillStyle = '#8a6c42';
-      g.fillRect(f.x, f.y, f.w, 6);
     }
     if (cast) cast.u = (now - cast.at) / (castMs(cast.g) || 1);
     for (const p of s.players) Fx.noteHero(p.id, p.x, p.y, p.f, p.hero);

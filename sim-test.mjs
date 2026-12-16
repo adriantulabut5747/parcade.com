@@ -118,6 +118,9 @@ import {
   removePlayer,
   setHero,
   randomGear,
+  secondOf,
+  isSecond,
+  S2,
   hasGear,
   ALL_KEYS,
   startRound,
@@ -382,20 +385,15 @@ setHero(s, 2, NINJA);
 assert.equal(late.hero, NINJA);
 assert.equal(late.lives, LIVES);
 
-// ---------- Two gear slots (Adrian, Nov 8): K is your hero's own skill, L one other hero's gear, each on its own cooldown. ----------
+// ---------- Two gear slots (Adrian, Nov 8): K is your hero's own skill, L on its own cooldown. Dec 16 (Adrian): in PvP, L is the hero's own second skill. ----------
 assert.equal(ALL_KEYS, Object.values(KEY).reduce((x, y) => x | y), 'the room accepts the L key');
 s = newGame();
 a = addPlayer(s, 0);
 setHero(s, 0, TRAPPER, SANTA);
-assert.deepEqual([a.hero, a.h2], [TRAPPER, SANTA], 'the gear you chose goes on L');
-setHero(s, 0, TRAPPER, TRAPPER);
-assert.ok(a.h2 !== TRAPPER && Number.isInteger(a.h2), 'your own gear can’t go on L as well, so the room picks another');
+assert.deepEqual([a.hero, a.h2], [TRAPPER, secondOf(TRAPPER)], 'L is your own second skill, whatever was asked for');
 setHero(s, 0, TRAPPER, 'net');
-assert.ok(a.h2 !== TRAPPER && a.h2 >= 0 && a.h2 < HERO_COUNT, 'nor can nonsense');
-for (let h = 0; h < HERO_COUNT; h++) for (let i = 0; i < 40; i++) {
-  const g = randomGear(h);
-  assert.ok(g !== h && g >= 0 && g < HERO_COUNT, `random gear for ${h}: ${g}`);
-}
+assert.equal(a.h2, secondOf(TRAPPER), 'nonsense changes nothing');
+for (let h = 0; h < HERO_COUNT; h++) assert.equal(randomGear(h), secondOf(h), `random gear for ${h} is its own second skill`);
 
 // Each slot fires its own skill and starts only its own cooldown.
 [s, a, b] = match(TRAPPER, SNIPER);
@@ -465,7 +463,7 @@ assert.equal(press(a) & DID.GIFT, DID.GIFT, 'K tosses the gift');
 assert.equal(a.sk, 0, 'the Sniper’s picture stays');
 assert.ok(hasGear(a, SANTA) && hasGear(a, TRAPPER) && !hasGear(a, SNIPER));
 
-// Practice bots play by the same rules: each gets another hero's gear on L.
+// Practice bots play by the same rules: each has their own second skill on L (Dec 16).
 {
   const { createPractice } = await import('./site/practice.js');
   const room = createPractice(3, 'easy', () => {});
@@ -473,8 +471,8 @@ assert.ok(hasGear(a, SANTA) && hasGear(a, TRAPPER) && !hasGear(a, SNIPER));
   room.tick();
   room.tick();
   const [me, ...bots] = room.game.players;
-  assert.deepEqual([me.hero, me.h2], [SNIPER, TRAPPER]);
-  assert.ok(bots.every((p) => Number.isInteger(p.h2) && p.h2 !== p.hero), 'every bot has a second gear');
+  assert.deepEqual([me.hero, me.h2], [SNIPER, secondOf(SNIPER)]);
+  assert.ok(bots.every((p) => p.h2 === secondOf(p.hero)), 'every bot has their own second skill');
 }
 
 // Every hero's cooldown, as agreed.
@@ -2462,7 +2460,7 @@ SIM.borrowGear(a);
 SIM.startPick(s);
 SIM.setHero(s, a.id, SIM.NINJA, SIM.MAE);
 SIM.spawn(a);
-assert.deepEqual([a.hero, a.h2, a.bgw], [SIM.NINJA, SIM.MAE, 0], 'the new pick stays');
+assert.deepEqual([a.hero, a.h2, a.bgw], [SIM.NINJA, SIM.secondOf(SIM.NINJA), 0], 'the new pick stays');
 
 // Adrenaline (Dec 14, Adrian): no wait on the dash while it lasts.
 [s, a] = match(TRAPPER);
@@ -5052,6 +5050,308 @@ for (const [name, tune] of Object.entries(SONGS)) assert.equal(tune.steps, tune.
     assert.equal(f.last().camp.ph, 'lost', 'no lives left: lost');
   }
   useMap(0);
+}
+
+// ---------- Second skills (Dec 16): L is the hero's own second skill in PvP. ----------
+{
+  const L = (s, p, more = 0) => {
+    step(s, (id) => (id === p.id ? KEY.SKILL2 | more : 0));
+    step(s, none);
+  };
+  const duel = (h, foeHero = TRAPPER) => {
+    const [s, a, b] = match(h, foeHero);
+    a.h2 = secondOf(h);
+    b.h2 = secondOf(foeHero);
+    onMain(a, 400);
+    onMain(b, 520);
+    a.f = 1;
+    b.f = -1;
+    Object.assign(b, { lives: 9 });
+    return [s, a, b];
+  };
+  for (let h = 0; h < HERO_COUNT; h++) {
+    assert.ok(isSecond(secondOf(h)) && !isSecond(h), `second skill kind for ${h}`);
+    assert.ok(SIM.TUNE[secondOf(h)]?.cd?.[0] > 0, `a cooldown for hero ${h}'s second skill`);
+    assert.ok(SIM.skillCd({ hero: h }, secondOf(h)) > 0);
+  }
+
+  // Every hero's second skill, fired in a real round, never throws or leaves a player somewhere strange.
+  for (let h = 0; h < HERO_COUNT; h++) {
+    const [s, a, b] = duel(h, (h + 7) % HERO_COUNT);
+    L(s, a);
+    assert.ok(a.cd2 > 0, `hero ${h}: L starts its cooldown`);
+    for (let i = 0; i < 300; i++) step(s, (id) => [KEY.LEFT, KEY.RIGHT | KEY.SHOOT, KEY.JUMP, KEY.SKILL2, KEY.SKILL, KEY.DASH][(i + id * 3) % 6]);
+    for (const p of s.players) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), `hero ${h}: positions stay numbers`);
+    SIM.snapshotOf(s);
+  }
+
+  // Lines (caltrops, stone spikes, black ice) lie only on floor, stop at the ledge, and an air press over nothing costs nothing.
+  for (const h of [NINJA, BOURBON, SIM.RIME]) {
+    let [s, a] = duel(h);
+    onMain(a, 640);
+    L(s, a);
+    const ln = s.lines.find((l) => l.o === a.id);
+    assert.ok(ln && ln.x1 <= 690 + 0.5 && ln.x0 >= 640 - 1, `hero ${h}: the line stops at the ledge, got ${ln?.x0}..${ln?.x1}`);
+    assert.equal(ln.y, 410, 'on the floor');
+    [s, a] = duel(h);
+    Object.assign(a, { x: 20, y: 60, g: false, vy: 0, f: -1 });
+    L(s, a);
+    assert.equal(a.cd2, 0, `hero ${h}: pressed over open air, no line and no cooldown`);
+  }
+
+  // Bourbon's wall and Seedea's lift pad: never over open air (fixed Dec 16). Off the ledge: on the floor below, or nothing.
+  {
+    let [s, a] = duel(BOURBON);
+    onMain(a, 685);
+    a.f = 1;
+    assert.equal(press(a, KEY.SKILL) & DID.CAST, 0, 'no wall over the drop');
+    assert.equal(a.cd, 0, 'and no cooldown spent');
+    [s, a] = duel(SEEDEA);
+    onMain(a, 685);
+    a.f = 1;
+    assert.equal(press(a, KEY.SKILL) & DID.CAST, 0, 'no pad over the drop');
+    assert.equal(a.cd, 0);
+    // Seedea's air press over nothing keeps her cooldown (it used to spend it with no pad).
+    [s, a] = duel(SEEDEA);
+    Object.assign(a, { x: 20, y: 60, g: false, f: -1 });
+    press(a, KEY.SKILL);
+    assert.equal(a.cd, 0, 'an air press over nothing keeps the cooldown');
+    // Over a floor below, she still gets her pad, on that floor.
+    [s, a] = duel(SEEDEA);
+    Object.assign(a, { x: 470, y: 200, g: false, f: 1 });
+    step(s, (id) => (id === a.id ? KEY.SKILL : 0));
+    assert.ok(a.cd > 0, 'pad on the floor below');
+  }
+
+  // Caltrops slow you and take your dash.
+  {
+    const [s, a, b] = duel(NINJA);
+    L(s, a);
+    const ln = s.lines.find((l) => l.o === a.id);
+    onMain(b, (ln.x0 + ln.x1) / 2);
+    run(s, 2);
+    assert.ok(b.cq > 0 && b.nd > 0, 'pricked: slowed, no dash');
+    assert.equal(movePlayer(b, KEY.DASH) & DID.DASH, 0, 'no dash on caltrops');
+  }
+
+  // Black ice: you slide on it.
+  {
+    const [s, a, b] = duel(SIM.RIME);
+    L(s, a);
+    const ln = s.lines.find((l) => l.o === a.id);
+    onMain(b, (ln.x0 + ln.x1) / 2);
+    run(s, 2);
+    assert.ok(b.ic > 0 && b.sl > 0, 'on the ice');
+  }
+
+  // Stone spikes pop a foe standing on them up, once.
+  {
+    const [s, a, b] = duel(BOURBON);
+    L(s, a);
+    const ln = s.lines.find((l) => l.o === a.id);
+    onMain(b, (ln.x0 + ln.x1) / 2);
+    let up = false;
+    for (let i = 0; i < 30; i++) {
+      step(s, none);
+      if (b.vy < -5) up = true;
+    }
+    assert.ok(up, 'popped up');
+  }
+
+  // Slide tackle: low under shots, trips who it reaches.
+  {
+    const [s, a, b] = duel(SPRINTER);
+    L(s, a);
+    assert.ok(a.sd > 0, 'sliding');
+    for (let i = 0; i < 12; i++) step(s, none);
+    assert.ok(b.dn > 0 || b.hk > 0, 'tripped');
+    const [s2, c, d] = duel(SPRINTER, SNIPER);
+    c.sd = 10;
+    d.gun = PISTOL;
+    d.ammo = 12;
+    s2.bullets.push({ id: 999, x: c.x + 40, y: c.y - 20, vx: -20, vy: 0, o: d.id, t: 10, k: 20, g: PISTOL });
+    c.vx = 0;
+    step(s2, none);
+    step(s2, none);
+    step(s2, none);
+    assert.ok(s2.bullets.find((x) => x.id === 999)?.x < c.x - 10, 'the shot goes over the slide');
+  }
+
+  // Prop disguise: a crate that takes two hits, then breaks.
+  {
+    const [s, a, b] = duel(SHIFTER);
+    L(s, a);
+    assert.ok(a.pd > 0);
+    assert.equal(push(s, a, 20, 0, b.id), false, 'first hit: the crate holds');
+    assert.ok(a.pd > 0);
+    assert.equal(push(s, a, 20, 0, b.id), false, 'second hit: the crate breaks');
+    assert.equal(a.pd, 0, 'out of the crate');
+    assert.notEqual(push(s, a, 20, 0, b.id), false, 'the next hit lands');
+  }
+
+  // Ribbon wrap: wrapped, you can't shoot.
+  {
+    const [s, a, b] = duel(SANTA, SNIPER);
+    L(s, a);
+    for (let i = 0; i < 20 && !(b.rw > 0); i++) step(s, none);
+    assert.ok(b.rw > 0, 'wrapped');
+    b.gun = PISTOL;
+    b.ammo = 12;
+    const shots = s.bullets.length;
+    step(s, (id) => (id === b.id ? KEY.SHOOT : 0));
+    assert.equal(s.bullets.length, shots, 'no shooting while wrapped');
+  }
+
+  // Ink slip: shots pass over, and the slide stops at the ledge.
+  {
+    const [s, a] = duel(DUSK);
+    onMain(a, 600);
+    a.f = 1;
+    L(s, a);
+    assert.ok(a.ik > 0);
+    for (let i = 0; i < 60; i++) step(s, none);
+    assert.ok(a.g && a.y === 410 && a.x < 690, `still on the floor at ${a.x}`);
+  }
+
+  // Spear throw shoves and drops; switcheroo swaps; slippery catch drops.
+  {
+    let [s, a, b] = duel(AQUILLES);
+    L(s, a);
+    let down = false;
+    for (let i = 0; i < 20; i++) {
+      step(s, none);
+      if (b.dn > 0 && b.vx > 10) down = true;
+    }
+    assert.ok(down, 'speared: shoved and down');
+    [s, a, b] = duel(SIM.ILLUSIONIST);
+    L(s, a);
+    for (let i = 0; i < 20; i++) step(s, none);
+    assert.ok(a.x > b.x, 'swapped places');
+    [s, a, b] = duel(SIM.ANGLER);
+    L(s, a);
+    let slipped = false;
+    for (let i = 0; i < 20; i++) {
+      step(s, none);
+      if (b.dn > 0 && b.dk === 2) slipped = true;
+    }
+    assert.ok(slipped, 'slipped');
+  }
+
+  // The bear, the turret, Ken's big throw and the darkness each put one thing in the world.
+  {
+    let [s, a] = duel(SIM.POACHER);
+    L(s, a);
+    assert.equal(s.bears.length, 1, 'a bear');
+    [s, a] = duel(SIM.HANDLER);
+    L(s, a);
+    assert.equal(s.turrets.filter((t) => t.o === a.id).length, 1, 'a turret');
+    [s, a] = duel(TRAPPER);
+    L(s, a);
+    assert.equal(s.bignets.length, 1, 'a big net');
+    [s, a] = duel(SIM.SHADE);
+    L(s, a);
+    assert.equal(s.darks.length, 1, 'the dark');
+    run(s, 200);
+    assert.equal(s.darks.length, 0, 'and it lifts');
+  }
+
+  // Safety line: knocked off, you're pulled back to the anchor.
+  {
+    const [s, a] = duel(SIM.TETHER);
+    L(s, a);
+    assert.ok(a.tl > 0);
+    const [ax, ay] = [a.tax, a.tay];
+    Object.assign(a, { x: 230, y: 470, g: false, vx: -10, vy: 6 });
+    for (let i = 0; i < 20; i++) step(s, none);
+    assert.ok(Math.abs(a.x - ax) < 2 && Math.abs(a.y - ay) < 2, `back at the anchor, got ${a.x},${a.y}`);
+  }
+
+  // Siren song: you walk toward Seedea; a dash breaks it.
+  {
+    const [s, a, b] = duel(SEEDEA);
+    onMain(b, 700 - 30);
+    L(s, a);
+    assert.ok(b.sg > 0, 'singing');
+    const x = b.x;
+    step(s, (id) => (id === b.id ? KEY.RIGHT : 0));
+    step(s, (id) => (id === b.id ? KEY.RIGHT : 0));
+    assert.ok(b.x < x, 'walks to her, whatever you press');
+    step(s, (id) => (id === b.id ? KEY.DASH : 0));
+    assert.equal(b.sg, 0, 'a dash breaks it');
+  }
+
+  // Engine roar: shoved back, and no skills for a while.
+  {
+    const [s, a, b] = duel(SIM.CASSIO);
+    onMain(b, 480);
+    L(s, a);
+    assert.ok(b.ns > 0 && b.vx > 0, 'shoved and muted');
+    assert.equal(press(b, KEY.SKILL) & DID.CAST, 0, 'no skill while muted');
+  }
+
+  // Parry: a shot comes back, his.
+  {
+    const [s, a, b] = duel(DEXTAR, SNIPER);
+    L(s, a);
+    assert.ok(a.py > 0);
+    s.bullets.push({ id: 999, x: a.x + 40, y: a.y - 20, vx: -20, vy: 0, o: b.id, t: 10, k: 20, g: PISTOL });
+    step(s, none);
+    step(s, none);
+    const shot = s.bullets.find((x) => x.id === 999);
+    assert.ok(shot && shot.vx > 0 && shot.o === a.id, 'sent back');
+    assert.ok(Math.abs(a.vx) < 1, 'and he is not moved');
+  }
+
+  // Mind flip: your left and right swap.
+  {
+    const [s, a, b] = duel(SIM.VI);
+    L(s, a);
+    assert.ok(b.mf > 0);
+    const x = b.x;
+    for (let i = 0; i < 4; i++) movePlayer(b, KEY.RIGHT);
+    assert.ok(b.x < x, 'right walks left');
+  }
+
+  // Parasol: out and back, and caught.
+  {
+    const [s, a, b] = duel(MAE);
+    onMain(b, 600);
+    L(s, a);
+    assert.equal(s.parasols.length, 1);
+    let hit = false;
+    for (let i = 0; i < 150 && s.parasols.length; i++) {
+      step(s, none);
+      if (b.hk > 0 || b.vx > 4) hit = true;
+    }
+    assert.ok(hit, 'it hits on the way');
+    assert.equal(s.parasols.length, 0, 'caught or gone');
+  }
+
+  // Ricochet round: turns back once at the world edge.
+  {
+    const [s, a, b] = duel(SNIPER);
+    onMain(a, 300);
+    onMain(b, 420);
+    a.f = -1;
+    L(s, a);
+    let back = false;
+    for (let i = 0; i < 30; i++) {
+      step(s, none);
+      if (b.vx > 10) back = true;
+    }
+    assert.ok(back, 'came back and hit the foe behind');
+  }
+
+  // Borrowed gear isn't dropped where everyone has their own two skills (Dec 16, Adrian: "remove it").
+  {
+    const [s] = duel(SNIPER);
+    const borrow = item('borrow');
+    for (let i = 0; i < 400; i++) assert.notEqual(SIM.chooseItem(s, i / 400), borrow, 'no borrowed gear in PvP');
+    for (const p of s.players) p.h2 = SANTA;
+    let seen = false;
+    for (let i = 0; i < 400; i++) if (SIM.chooseItem(s, i / 400) === borrow) seen = true;
+    assert.ok(seen, 'the campaign bag still can');
+  }
 }
 
 console.log('game sim ok');
