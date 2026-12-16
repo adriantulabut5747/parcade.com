@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const args = process.argv.slice(2);
 const outDir = resolve(args[0] && isNaN(Number(args[0])) ? args.shift() : 'card-candidates');
-const only = args.map(Number);
+const only = args.map(String); // an area's number, or a second set's key like 13b
 mkdirSync(outDir, { recursive: true });
 // [label, query, wait ms after load, keys to press first]. Roads: &empty hides you and the road's bots (heroFrame), its soldiers and
 // Otto (clockart.js), every J key, arrow, prompt row and subtitle (paint.js, film.js, rescue.js); its own people and animals stay.
@@ -58,6 +58,16 @@ const AREAS = {
     ['The booking hall, the clock stopped at 7:42 (10140, -390)', 'campaign=1&cage=run&tp=10140,-390', 9000],
     ['On the Boss\'s train in the tunnel', 'campaign=1&cage=train&car=7', 11000],
     ['The Garage', 'campaign=1&cage=garage', 9000],
+  ]],
+  // Dec 16, later (Adrian: "something that the boss is centered like on the cutscene where the cage is still there"): the Kennel Block's
+  // talk held on a line (cage.js `line`, `hold`, `age`), the cage still hung. campaign.js `talk`: 2 his first, 31 the beat as the others
+  // run out, 32-35 you and him alone. `&empty` keeps his crew's Otto out (clockart.js) and the subtitles (rescue.js); `&still` the bars.
+  '13b': ['The Kennel Block: The Boss in the chair', [
+    ['His first line, Kalpe at him (line 2)', 'campaign=1&cage=catch&line=2&hold=1&age=2500', 9000],
+    ['The beat as they run out (line 31)', 'campaign=1&cage=catch&line=31&hold=1&age=2500', 9000],
+    ['You ask why he covered for you (line 32)', 'campaign=1&cage=catch&line=32&hold=1&age=2500', 9000],
+    ['"Because you can still hurt them" (line 33)', 'campaign=1&cage=catch&line=33&hold=1&age=2500', 9000],
+    ['"That was business, kid" (line 35)', 'campaign=1&cage=catch&line=35&hold=1&age=2500', 9000],
   ]],
   // campaign.js HOOK_ROAD (`light`, `rings`, `wrecks`), drownway.js: Rods' brick, then Shade's black.
   14: ['The Drowned Way', [
@@ -138,7 +148,7 @@ async function report(area, name, frames) {
     const g = c.getContext('2d');
     g.fillStyle = '#0b0a0a'; g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = '#fff1b8'; g.font = 'italic bold 38px sans-serif'; g.textBaseline = 'middle';
-    g.fillText(${JSON.stringify(`Area ${area}: ${name}`)}, GAP + 4, HEAD / 2 + 4);
+    g.fillText(${JSON.stringify(`Area ${parseInt(area)}: ${name}`)}, GAP + 4, HEAD / 2 + 4);
     for (let i = 0; i < frames.length; i++) {
       const [letter, label, data] = frames[i];
       const x = GAP + (i % COLS) * (W + GAP), y = HEAD + Math.floor(i / COLS) * (H + CAP + GAP);
@@ -161,7 +171,7 @@ async function report(area, name, frames) {
   return r.result?.result?.value;
 }
 
-for (const [area, [name, list]] of Object.entries(AREAS).filter(([a]) => !only.length || only.includes(Number(a)))) {
+for (const [area, [name, list]] of Object.entries(AREAS).filter(([a]) => !only.length || only.includes(a))) {
   const frames = [];
   for (const [i, job] of list.entries()) {
     const letter = 'ABCDEF'[i];
