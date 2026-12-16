@@ -56,8 +56,8 @@ names, lines and looks mine, unseen by Adrian in play. All drawn in `site/wardro
 | The Machine | `cap8` Dead Signal Helm | `mask8` Vent Jaw | `top9` Reactor Cuirass | `bot8` Servo Greaves | `back9` Grasp Rig | Beat William on Legend (Area 17 or 19) |
 | The Leviathan | `cap9` Angler Hood | `mask9` Needle Maw | `top10` Barnacle Hide | `bot9` Reef Talons | `back10` Abyss Spine | Area 11, the high deck over the surge channel |
 | The Wraith | `cap10` Hollow Hood | `mask10` Pale Veil | `top11` Night Lames | `bot10` Hush Wraps | `back11` Ragged Pall | Beat Shade on Legend (Area 15) |
-| The Lamplighter | `cap11` Lamp Sou'wester | `mask11` Fisher's Muffler | `top12` Old Oilskin | `bot11` Weed Waders | `back12` Lantern Rod | Beat Rods on Legend (Area 12) |
-| The Elder | `cap12` Moss Crown | `mask12` Tusk Jaw | `top13` Cairn Plate | `bot12` Lichen Greaves | `back13` Standing Stone | Beat Mossback on Legend (Area 10) |
+| The Lamplighter | `cap11` Lamp Sou'wester | `mask11` Fisher's Muffler | `top12` Old Oilskin | `bot11` Weed Waders | `back12` Lantern Rod | Beat Harry (Rods) on Legend (Area 12) |
+| The Elder | `cap12` Moss Crown | `mask12` Tusk Jaw | `top13` Cairn Plate | `bot12` Lichen Greaves | `back13` Standing Stone | Beat Bourbon (Mossback) on Legend (Area 10) |
 
 - The Don keeps Adrian's earlier calls: no fiddle case, no hair, a black mask, the hat low with no forehead or bald back of the head, and no
   long coat ("i dont like that mafia coat"), so his back piece is a hip-length opera cape with an oxblood lining that kicks out as he runs.
