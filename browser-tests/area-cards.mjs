@@ -27,7 +27,8 @@ const JOBS = [
   // Dec 16 (Adrian's pick, B of the drains' five): the smithy, without the smith (sunkworks.js `&empty`).
   [11, 'campaign=1&sunk=1&tp=10180,345&empty=1', 9000],
   [12, 'bots=1&level=easy&map=8&empty=1', 4000, 'j'],
-  [13, 'campaign=1&cage=run', 9000],
+  // Dec 16 (Adrian's pick, E of five): The Boss in his chair after the talk, the cage hung empty over the kennels (cage.js `&empty`, `&shot`).
+  [13, 'campaign=1&cage=catch&line=35&hold=1&age=2500&empty=1&shot=-150,-110,1.45', 9000],
   // Dec 16 (Adrian's pick, D of five): up top by the third gate, Shade's black, no one in it.
   [14, 'campaign=1&drown=1&tp=5400,195&empty=1', 9000],
   [15, 'bots=1&level=easy&map=9&empty=1', 4000, 'j'],

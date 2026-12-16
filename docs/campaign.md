@@ -8928,3 +8928,19 @@ Adrian: a boss area is named for the boss only (Area 8 "Emman", Area 19 "Mech Wi
   a seam and shade where the upper storey meets the lower roof; brackets on every post; the ridge and its onigawara cut to meet the
   hips. Still dark and quiet in the background.
 - **/rate:** 9 (texture 9, 3D 9, shape 9, joins 9, light 9, fits 9.5).
+
+## Map card stills for Areas 7, 9, 11, 13, 14, 16 and 18 (Dec 16)
+
+- **His:** no UI on a card at all (no HUD, no key tags, no off-screen rings); fight arenas alone; roads keep the people that belong to the
+  place, never bots or players; five candidates each, shown once as one labelled report, he picks. Area 2 stays. Area 7: remove all
+  people, the best viewpoint of the scenery. Area 11: more brick, in the sewer, like the blacksmith. Area 13: The Boss centred with the
+  cage still hung, like the film. Shot on GitHub's machines (his call), with a temporary workflow taken out before the merge.
+- **His picks:** 7 B (off the last cliff onto the Mire), 9 D (the Garden, the light shaft and the gold tortoise), 11 B (the smithy,
+  without the smith), 13 E (The Boss in his chair after the talk, the cage hung empty), 14 D (up by the third gate), 16 A (his rooms, the
+  car and the vault door), 18 D (the Hangar, inside its torn wall).
+- **Mine:** every candidate's spot and wording; what `&empty` hides (the lift post's name tag, the smith and his work, the Garage's men
+  and driver, the cook, speech bubbles, the story lines, movie bars on stills); the hung cage drawn empty when you're hidden; the
+  `&shot` camera hold for Area 13 and E's framing (The Boss sits a little left of centre).
+- **Still open, his to answer:** Area 3's card has three small dark guns on the floor and a stand with a red light by the door;
+  Larchfall's animals still draw under `&empty`.
+
