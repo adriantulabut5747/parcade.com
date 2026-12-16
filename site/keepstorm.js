@@ -11,11 +11,12 @@ const sec = (s) => Math.round(s * STEPS_PER_SEC);
 const FLOORS = MAPS[STORM_KEEP].platforms;
 // The masts a bolt can find: the crown's finial, each turret's ridge, and the keep's second roof once the crown is gone. `pl` is the
 // floor the bolt throws people off; `x` the mast (screen x), `top` its tip.
+const mid = (i) => FLOORS[i].x + FLOORS[i].w / 2;
 export const KEEP_MASTS = [
-  { pl: STORM_CROWN, x: 480, top: 120 },
-  { pl: 4, x: 198, top: 214 },
-  { pl: 6, x: 761, top: 214 },
-  { pl: 5, x: 480, top: 222 },
+  { pl: STORM_CROWN, x: mid(STORM_CROWN), top: 120 },
+  { pl: 4, x: mid(4), top: FLOORS[4].y - 4 },
+  { pl: 6, x: mid(6), top: FLOORS[6].y - 4 },
+  { pl: 5, x: mid(5), top: FLOORS[5].y - 4 },
 ];
 export const SPARK = sec(1.5);
 // How long the bolt shows, and how long the broken crown's pieces fall (stormkeep.js draws both from these).

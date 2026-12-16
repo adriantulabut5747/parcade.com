@@ -29,9 +29,15 @@ export const KEEP_MAP = STORM_KEEP;
 const VX = 480;
 const P = (x, y, z) => pr(VX, x, y, z);
 const FLOORS = MAPS[STORM_KEEP].platforms;
-const [TER, WWALK, GAL, EWALK, WROOF, KROOF, EROOF, CROWN] = FLOORS;
+const [TER, WWALK, GAL, EWALK, WROOF, KROOF, EROOF, WLEDGE, SCAF, CROWN] = FLOORS;
+// The keep stands right of middle (Dec 15, second pass): its middle, and a keep x drawn round 480 moved onto it.
+const KC = KROOF.x + KROOF.w / 2;
+const kx = (x) => KC + x - 480;
+// The breach in the outer wall, between what's left of the wall's top and the keep's terrace: open air down into the ravine.
+const BREACH = [WLEDGE.x + WLEDGE.w, TER.x];
 // The buildings' fronts, just behind the floors' back edges, and how deep they run back.
 const WALL_Z = 20;
+const BASE_Z = 64;
 const BACK_Z = 104;
 // The roofs' tile skirts under the ridges you stand on.
 const SKIRT = 26;
@@ -40,12 +46,15 @@ const FOOT = 660;
 const MIST_Y = 488;
 
 // The buildings, in the world's numbers: the keep's three storeys (the third, the crown, is its own layer), each turret's two.
-const K1 = { x0: 330, x1: 630, y0: GAL.y, y1: TER.y + 3 };
-const K2 = { x0: 398, x1: 562, y0: KROOF.y + SKIRT - 2, y1: GAL.y + 2 };
-const K3 = { x0: 434, x1: 526, y0: CROWN.y + SKIRT - 2, y1: KROOF.y + 2 };
+const K1 = { x0: kx(330), x1: kx(630), y0: GAL.y, y1: TER.y + 3 };
+const K2 = { x0: kx(398), x1: kx(562), y0: KROOF.y + SKIRT - 2, y1: GAL.y + 2 };
+const K3 = { x0: kx(434), x1: kx(526), y0: CROWN.y + SKIRT - 2, y1: KROOF.y + 2 };
+// The west turret: a tall plastered tower standing back from the play line on its own stone base, its walk out in front over the drop.
+// The east gate tower: smaller, one room on its walk, the walk on timber legs braced down into the ravine (open, so you see the air).
+const K1_WIN = [kx(366), kx(418), kx(542), kx(594)];
 const TURRETS = [
-  { up: { x0: 150, x1: 232, y0: WROOF.y + SKIRT - 2, y1: WWALK.y + 2 }, low: { x0: 124, x1: 236, y0: WWALK.y, y1: 386 }, base: { x0: 126, x1: 270, y: 386 }, roof: WROOF, walk: WWALK },
-  { up: { x0: 728, x1: 810, y0: EROOF.y + SKIRT - 2, y1: EWALK.y + 2 }, low: { x0: 724, x1: 836, y0: EWALK.y, y1: 386 }, base: { x0: 690, x1: 834, y: 386 }, roof: EROOF, walk: EWALK },
+  { up: { x0: 134, x1: 214, y0: WROOF.y + SKIRT - 2, y1: WWALK.y + 2 }, low: { x0: 128, x1: 220, y0: WWALK.y, y1: 462 }, base: { x0: 130, x1: 218, y: 462 }, roof: WROOF, walk: WWALK },
+  { up: { x0: 768, x1: 834, y0: EROOF.y + SKIRT - 2, y1: EWALK.y + 2 }, legs: [EWALK.x + 10, EWALK.x + EWALK.w - 12], roof: EROOF, walk: EWALK },
 ];
 
 // ---------- Small helpers (eaves.js's) ----------
@@ -101,8 +110,8 @@ function sky(g, left, top, wide, tall) {
   glow(g, '150,164,200', 140, 120, 420, 0.16, 200);
   glow(g, '150,164,200', 900, 170, 380, 0.11, 170);
   // Behind the keep the cloud thins: a pale break the castle stands dark against (its silhouette reads first).
-  glow(g, '112,128,168', 480, 250, 420, 0.42, 190);
-  glow(g, '150,164,204', 480, 280, 220, 0.22, 90);
+  glow(g, '112,128,168', KC, 250, 420, 0.42, 190);
+  glow(g, '150,164,204', KC, 280, 220, 0.22, 90);
   // Three banks of cloud, far to near; each one lobed mass with a pale crown and a dark ragged belly.
   cloudBank(g, left, wide, 300, 46, 9101, [[38, 50, 74], [62, 76, 104], [26, 34, 52]], 0.75);
   cloudBank(g, left, wide, 190, 64, 9131, [[28, 38, 60], [58, 70, 98], [16, 22, 36]], 0.85);
@@ -216,7 +225,7 @@ function far(g, left, wide) {
   const r = seeded(9341);
   for (let i = 0; i < Math.round(wide / 34); i++) {
     const x = x0 + r() * (x1 - x0);
-    if (x > 300 && x < 660) continue;
+    if (x > kx(300) && x < kx(660)) continue;
     const y = 452 + r() * 22;
     g.fillStyle = `rgba(255,${190 + r() * 30},${110 + r() * 40},${(0.35 + r() * 0.4).toFixed(3)})`;
     g.fillRect(x, y, 1.2 + r() * 1.4, 1 + r() * 0.8);
@@ -406,8 +415,15 @@ const flare = (top, y, F = 46) => F * Math.pow(clamp01((y - top) / (FOOT - top))
 // A castle base is battered: its face leans back as it rises, so its foot stands out toward you and its top meets the coping at the
 // floor's front (z -DZ). The depth of the face at height y; each course is drawn on its own plane, so the lower courses spread wider and
 // the wall reads as a slope in depth, not a flat sheet.
-const BATTER = 120;
+let BATTER = 120;
 const zFace = (top, y, z0 = -DZ) => z0 - BATTER * Math.pow(clamp01((y - top) / (FOOT - top)), 1.25);
+// A shallower batter for a base with air beside it (so its foot doesn't lean out over where a fighter falls).
+function battered(b, fn) {
+  const was = BATTER;
+  BATTER = b;
+  fn();
+  BATTER = was;
+}
 // One base's front face: the stones in courses following the flare (kirikomi-hagi: big squared granite fitted tight), each its own width
 // and tone, pillowed (a lit bevel on its top and left, its foot and right side in shade), wet runs from the top, moss low down.
 function stoneFace(g, x0, x1, top, seed, F = 46, dark = 0, z0 = -DZ) {
@@ -534,26 +550,26 @@ function ivy(g, r, x0, x1, top) {
   }
 }
 // The end of a base facing the middle: the stones carried round the corner (the same courses, in shade), back to BACK_Z.
-function stoneSide(g, x, top, side, seed, F = 46) {
+function stoneSide(g, x, top, side, seed, F = 46, z0 = -DZ) {
   // side -1: the base's left end (seen when it's right of the middle); 1: its right end.
   if ((side > 0 && x > VX) || (side < 0 && x < VX)) return;
   const r = seeded(seed);
   const zb = BACK_Z;
   const ex = (y) => x + side * flare(top, y, F);
   const out = [];
-  for (let y = top; y <= FOOT; y += 6) out.push(P(ex(y), y, zFace(top, y)));
+  for (let y = top; y <= FOOT; y += 6) out.push(P(ex(y), y, zFace(top, y, z0)));
   for (let y = FOOT; y >= top; y -= 6) out.push(P(ex(y), y, zb));
   g.save();
   path(g, out);
   g.clip();
-  const [ax, ay] = P(ex(top), top, -DZ);
-  const [, by] = P(ex(FOOT), FOOT, zFace(top, FOOT));
+  const [ax, ay] = P(ex(top), top, z0);
+  const [, by] = P(ex(FOOT), FOOT, zFace(top, FOOT, z0));
   g.fillStyle = vgrad(g, ay, by, [[0, rgb(STONE[2], -14)], [0.5, rgb(STONE[3], 0)], [1, rgb(STONE[3], -12)]]);
   g.fillRect(Math.min(ax, VX) - 300, ay - 40, 600 + Math.abs(ax - VX), by - ay + 80);
   let y = top + 1;
   for (let row = 0; y < FOOT; row++) {
     const h = 16 + (row % 2) * 4 + (y - top) * 0.02 + r() * 4;
-    const [fx, fy] = P(ex(y), y, zFace(top, y));
+    const [fx, fy] = P(ex(y), y, zFace(top, y, z0));
     const [kx, ky] = P(ex(y), y, zb);
     g.strokeStyle = 'rgba(6,8,12,.5)';
     g.lineWidth = 1.2;
@@ -569,8 +585,8 @@ function stoneSide(g, x, top, side, seed, F = 46) {
     g.stroke();
     for (let k = 0; k < 2; k++) {
       const u = 0.12 + r() * 0.5;
-      const za = mix(zFace(top, y), zb, u);
-      const zc = mix(zFace(top, y + h), zb, u);
+      const za = mix(zFace(top, y, z0), zb, u);
+      const zc = mix(zFace(top, y + h, z0), zb, u);
       const [jx, jy] = P(ex(y), y, za);
       const [jx2, jy2] = P(ex(y + h), y + h, zc);
       g.strokeStyle = 'rgba(6,8,12,.36)';
@@ -1164,9 +1180,10 @@ function toro(g, x, foot) {
 // ---------- The keep's crown: its top storey, its roof, the mast with the clan's banner ----------
 function crown(g, q) {
   wallSide(g, K3, 3301, mix(K3.y0, K3.y1, 0.82));
-  wallFace(g, K3, WALL_Z, 3311, [462, 498], mix(K3.y0, K3.y1, 0.82), 1, 0.7);
+  wallFace(g, K3, WALL_Z, 3311, [kx(462), kx(498)], mix(K3.y0, K3.y1, 0.82), 1, 0.7);
   // The mast: iron, up from the ridge's back to a gold spike (the bolt finds it).
   onPlane(g, VX, 8, () => {
+    g.translate(KEEP_MASTS[0].x - 480, 0);
     g.fillStyle = '#0c0d10';
     g.fillRect(478, KEEP_MASTS[0].top, 4, CROWN.y - KEEP_MASTS[0].top + 2);
     g.fillStyle = 'rgba(200,210,232,.25)';
@@ -1209,42 +1226,63 @@ function banner(g, now, x, top, z = 8) {
 // The keep's world, onto `wg` (the world layer); `bare` leaves its crown out (the crown is its own layer). `left`/`wide`: the box.
 function world(wg, q, left, wide) {
   const right = left + wide;
-  // Far back: bamboo and pines on the hill behind, hazed, filling the gaps between the buildings.
-  bamboo(wg, 4101, Math.max(left, -300), 330, 470, 290, 0.85, Math.round((330 - Math.max(left, -300)) / 22));
-  bamboo(wg, 4111, 630, Math.min(right, 1260), 470, 290, 0.85, Math.round((Math.min(right, 1260) - 630) / 22));
-  pine(wg, 4121, 300, 470, 1.25, 1, 0.75);
-  pine(wg, 4131, 660, 470, 1.15, -1, 0.75);
-  bamboo(wg, 4141, Math.max(left, -300), 300, 520, 270, 0.55, Math.round((300 - Math.max(left, -300)) / 18));
-  bamboo(wg, 4151, 660, Math.min(right, 1260), 520, 270, 0.55, Math.round((Math.min(right, 1260) - 660) / 18));
+  // Far back: bamboo and pines on the hill behind, hazed, filling the gaps between the buildings, and rising out of the breach.
+  bamboo(wg, 4101, Math.max(left, -300), K1.x0, 470, 290, 0.85, Math.round((K1.x0 - Math.max(left, -300)) / 22));
+  bamboo(wg, 4111, K1.x1, Math.min(right, 1260), 470, 290, 0.85, Math.round((Math.min(right, 1260) - K1.x1) / 22));
+  pine(wg, 4121, kx(300), 470, 1.25, 1, 0.75);
+  pine(wg, 4131, 260, 470, 1.05, -1, 0.75);
+  bamboo(wg, 4141, Math.max(left, -300), 240, 520, 270, 0.55, Math.round((240 - Math.max(left, -300)) / 18));
+  bamboo(wg, 4151, 860, Math.min(right, 1260), 520, 270, 0.55, Math.round((Math.min(right, 1260) - 860) / 18));
+  bamboo(wg, 4241, BREACH[0] + 6, BREACH[1] - 4, 660, 430, 0.6, 4, { w: 4.5 });
   // The keep's second storey and its roof (the floor over it).
   wallSide(wg, K2, 3401, mix(K2.y0, K2.y1, 0.9));
-  wallFace(wg, K2, WALL_Z, 3411, [424, 462, 498, 536], mix(K2.y0, K2.y1, 0.9), 1, 1);
+  wallFace(wg, K2, WALL_Z, 3411, [kx(424), kx(462), kx(498), kx(536)], mix(K2.y0, K2.y1, 0.9), 1, 1);
   roofFloor(wg, KROOF, q, 3421, { wide: 18 });
   // The keep's first storey, behind the gallery.
   wallSide(wg, K1, 3501, mix(K1.y0, K1.y1, 0.8));
-  wallFace(wg, K1, WALL_Z, 3511, [366, 418, 542, 594], mix(K1.y0, K1.y1, 0.8), 1, 0.8);
-  // The turrets: upper storey, roof, lower storey, base; then their walks.
+  wallFace(wg, K1, WALL_Z, 3511, K1_WIN, mix(K1.y0, K1.y1, 0.8), 1, 0.8);
+  // The towers: the upper room and its roof; the west turret's lower storey on its stone base (set back, behind the play line, so you
+  // fall past its face), the gate tower's legs.
   TURRETS.forEach((t, i) => {
     const s = 3600 + i * 100;
+    if (t.legs) legs(wg, t, s + 9);
     wallSide(wg, t.up, s + 1, mix(t.up.y0, t.up.y1, 0.82));
     wallFace(wg, t.up, WALL_Z, s + 2, [mix(t.up.x0, t.up.x1, 0.32), mix(t.up.x0, t.up.x1, 0.68)], mix(t.up.y0, t.up.y1, 0.82), 1, 0.7);
     roofFloor(wg, t.roof, q, s + 3, { wide: 14 });
-    // The base: stone from under the lower storey down into the mist.
-    stoneSide(wg, i ? t.base.x0 : t.base.x1, t.base.y, i ? -1 : 1, s + 4, 40);
-    stoneFace(wg, t.base.x0, t.base.x1, t.base.y, s + 5, 40, 6);
-    wallSide(wg, t.low, s + 6, mix(t.low.y0, t.low.y1, 0.72));
-    wallFace(wg, t.low, WALL_Z, s + 7, [], mix(t.low.y0, t.low.y1, 0.72));
-    // The base's top: a stone coping the lower storey stands on.
-    drawTop(wg, VX, coping(t.base.x0, t.base.x1, s + 8, q), t.base.y, 12);
-    onPlane(wg, VX, -DZ, () => copingFront(wg, t.base.x0, t.base.x1, t.base.y, s + 9));
+    if (!t.base) return;
+    // Its footing is far back down the slope and fades into the mist, so the drop off the ledge's west end, past the tower, reads as air.
+    battered(46, () => {
+      stoneSide(wg, t.base.x1, t.base.y, 1, s + 4, 0, BASE_Z);
+      stoneFace(wg, t.base.x0, t.base.x1, t.base.y, s + 5, 0, 10, BASE_Z);
+    });
+    onPlane(wg, VX, BASE_Z - 4, () => {
+      wg.fillStyle = vgrad(wg, t.base.y - 10, t.base.y + 120, [[0, 'rgba(22,32,52,0)'], [0.35, 'rgba(22,32,52,.55)'], [1, 'rgba(18,26,44,.92)']]);
+      wg.fillRect(t.base.x0 - 30, t.base.y - 10, t.base.x1 - t.base.x0 + 60, 400);
+    });
+    wallSide(wg, t.low, s + 6, mix(t.low.y0, t.low.y1, 0.62));
+    wallFace(wg, t.low, WALL_Z, s + 7, [mix(t.low.x0, t.low.x1, 0.5)], mix(t.low.y0, t.low.y1, 0.62), 0.7, 0.35);
+    onPlane(wg, VX, WALL_Z, () => copingFront(wg, t.base.x0 - 3, t.base.x1 + 3, t.base.y, s + 9));
   });
-  // The terrace: the keep's base, its paving, its coping.
-  stoneSide(wg, TER.x, TER.y + 7, -1, 3701, 52);
-  stoneSide(wg, TER.x + TER.w, TER.y + 7, 1, 3702, 52);
-  stoneFace(wg, TER.x, TER.x + TER.w, TER.y + 7, 3703, 52);
+  // What's left of the outer wall west of the breach: its stone base, its paving, the earthen wall along its back, broken at the breach.
+  battered(40, () => {
+    stoneSide(wg, BREACH[0], WLEDGE.y + 7, 1, 3711, 0);
+    stoneFace(wg, WLEDGE.x, BREACH[0], WLEDGE.y + 7, 3712, 0, 6);
+  });
+  dobei(wg, WLEDGE.x + 4, BREACH[0] - 20, WLEDGE.y, 3713);
+  drawTop(wg, VX, paving(WLEDGE.x, BREACH[0], 3714, q), WLEDGE.y, 24);
+  onPlane(wg, VX, -DZ, () => copingFront(wg, WLEDGE.x, BREACH[0], WLEDGE.y, 3715));
+  rubble(wg, 3716);
+  // The terrace: the keep's base, its paving, its coping. Straight ends, so nothing leans out over the air beside it.
+  battered(40, () => {
+    stoneSide(wg, TER.x + TER.w, TER.y + 7, 1, 3702, 0);
+    stoneFace(wg, TER.x, TER.x + TER.w, TER.y + 7, 3703, 0);
+  });
   drawTop(wg, VX, paving(TER.x, TER.x + TER.w, 3704, q), TER.y, 24);
   onPlane(wg, VX, -DZ, () => copingFront(wg, TER.x, TER.x + TER.w, TER.y, 3705));
   for (const t of TORO) toro(wg, t.x, TER.y);
+  // The builders' scaffold over the breach: bamboo poles lashed with rope, a slatted deck; the poles over the wall stand on its paving,
+  // the far ones go down into the ravine.
+  scaffold(wg, SCAF, q, 3751);
   // The gallery: back posts, the deck, its rail, the front posts down to the terrace.
   const gx = [GAL.x + 12, GAL.x + 92, GAL.x + GAL.w - 92, GAL.x + GAL.w - 12];
   posts(wg, GAL, TER.y, gx, true);
@@ -1253,28 +1291,230 @@ function world(wg, q, left, wide) {
   rail(wg, { x: GAL.x, y: GAL.y, w: 58 }, 3802);
   rail(wg, { x: GAL.x + GAL.w - 58, y: GAL.y, w: 58 }, 3803);
   posts(wg, GAL, TER.y, gx, false);
-  // The turret walks: posts down to the base's coping where it's under them, knee braces under the ends that reach past it.
+  // The tower walks: out over the drop on knee braces back to the tower (the gate tower's on its legs).
   TURRETS.forEach((t, i) => {
     const w = t.walk;
-    const inner = i ? [t.base.x0 + 14, t.base.x0 + 64] : [t.base.x1 - 64, t.base.x1 - 14];
-    const xs = inner.filter((x) => x > w.x + 4 && x < w.x + w.w - 4);
-    posts(wg, w, t.base.y, xs, true);
-    knees(wg, w, i ? w.x + w.w - 10 : w.x + 10, i ? t.base.x1 : t.base.x0, t.base.y);
-    deck(wg, w, q, 3900 + i * 10, xs);
-    // The rail along the walk's outer half (over the drop); its inner half opens on the turret's door.
-    rail(wg, i ? { x: w.x + w.w - 64, y: w.y, w: 64 } : { x: w.x, y: w.y, w: 64 }, 3901 + i * 10);
-    posts(wg, w, t.base.y, xs, false);
+    if (t.base) {
+      knees(wg, w, w.x + 12, t.low.x0 + 10, w.y + 62);
+      knees(wg, w, w.x + w.w - 12, t.low.x1 - 10, w.y + 62);
+    }
+    deck(wg, w, q, 3900 + i * 10, t.legs ?? []);
+    // The rail along the walk's outer end (over the drop); the rest opens on the tower's door.
+    rail(wg, i ? { x: w.x + w.w - 50, y: w.y, w: 50 } : { x: w.x, y: w.y, w: 56 }, 3901 + i * 10);
   });
-  // Foreground: the bamboo and pines that frame both edges, darkest, standing at the turrets' feet and beyond.
-  pine(wg, 4201, 40, 560, 1.4, 1, 0.1);
-  pine(wg, 4211, 930, 560, 1.4, -1, 0.1);
-  bamboo(wg, 4221, Math.max(left, -320), 70, 640, 90, 0.12, Math.round((70 - Math.max(left, -320)) / 16), { w: 6, bend: 34 });
-  bamboo(wg, 4231, 890, Math.min(right, 1280), 640, 90, 0.12, Math.round((Math.min(right, 1280) - 890) / 16), { w: 6, bend: 34 });
-  // Under the gaps between the bases, bamboo and ferns down the slope into the mist.
-  bamboo(wg, 4241, 236, 270, 640, 400, 0.3, 4, { w: 4.5 });
-  bamboo(wg, 4251, 690, 724, 640, 400, 0.3, 4, { w: 4.5 });
+  // Foreground: a black pine and a few bamboo at the very edges only, so the air beside the outer floors stays open.
+  pine(wg, 4201, 10, 600, 1.3, 1, 0.1);
+  pine(wg, 4211, 955, 600, 1.3, -1, 0.1);
+  bamboo(wg, 4221, Math.max(left, -320), 34, 660, 90, 0.12, Math.round((34 - Math.max(left, -320)) / 22), { w: 6, bend: 34 });
+  bamboo(wg, 4231, 930, Math.min(right, 1280), 660, 90, 0.12, Math.round((Math.min(right, 1280) - 930) / 22), { w: 6, bend: 34 });
   const fr = seeded(4261);
-  for (const x of [232, 262, 702, 728]) fern(wg, fr, x, 500 + fr() * 30, 1.1, 0.3);
+  for (const x of [WLEDGE.x + 6, BREACH[0] - 8, TER.x + 8, TER.x + TER.w - 8]) fern(wg, fr, x, 470 + fr() * 30, 1, 0.3);
+}
+// The gate tower's legs: four timber posts from under its walk down into the ravine, X-braced between them (open: the air shows through).
+function legs(g, t, seed) {
+  const w = t.walk;
+  const r = seeded(seed);
+  const foot = FOOT + 40;
+  for (const z of [34, 4]) {
+    onPlane(g, VX, z, () => {
+      const [a, b] = t.legs;
+      const back = z > 10;
+      const post = (x) => {
+        g.fillStyle = LACQ[3];
+        g.fillRect(x - 4.6, w.y + 6, 9.2, foot - w.y);
+        g.fillStyle = back ? LACQ[2] : LACQ[1];
+        g.fillRect(x - 4, w.y + 6, 8, foot - w.y);
+        g.fillStyle = 'rgba(206,214,234,.14)';
+        g.fillRect(x - 4, w.y + 6, 1.1, foot - w.y);
+        for (const by of [w.y + 12, w.y + 92, w.y + 172]) {
+          g.fillStyle = GILT_DK;
+          g.fillRect(x - 4.6, by, 9.2, 2.6);
+          g.fillStyle = GILT;
+          g.fillRect(x - 4.6, by, 6.4, 2);
+        }
+      };
+      // The braces: an X in each bay, and a tie beam at each bay's head.
+      g.lineCap = 'round';
+      for (let y = w.y + 14; y < foot - 20; y += 80) {
+        const y1 = Math.min(foot, y + 80);
+        g.fillStyle = back ? LACQ[3] : LACQ[2];
+        g.fillRect(a, y - 2, b - a, 5);
+        for (const [x0, x1] of [[a, b], [b, a]]) {
+          g.strokeStyle = LACQ[3];
+          g.lineWidth = 4.4;
+          g.beginPath();
+          g.moveTo(x0, y + 4);
+          g.lineTo(x1, y1 - 4);
+          g.stroke();
+          g.strokeStyle = back ? LACQ[2] : LACQ[1];
+          g.lineWidth = 3.2;
+          g.stroke();
+        }
+        // A rope lashing where the braces cross.
+        ell(g, 'rgba(120,96,64,.8)', (a + b) / 2, (y + y1) / 2, 3.4, 2.6, r());
+      }
+      post(a);
+      post(b);
+    });
+  }
+}
+// The builders' scaffold: bamboo poles front and back, rope at every joint, ledger poles, diagonal braces; a deck of split bamboo slats.
+const CANE = [[142, 150, 92], [104, 114, 66], [70, 78, 46]];
+function scaffold(g, pl, q, seed) {
+  const r = seeded(seed);
+  const xs = [pl.x + 6, pl.x + pl.w * 0.5, pl.x + pl.w - 6];
+  const footOf = (x) => (x < BREACH[0] - 4 ? WLEDGE.y + 1 : FOOT + 40);
+  for (const z of [26, -4]) {
+    onPlane(g, VX, z, () => {
+      const back = z > 10;
+      const c = back ? CANE[2] : CANE[1];
+      const cane = (x0, y0, x1, y1, w) => {
+        g.strokeStyle = 'rgba(10,12,8,.85)';
+        g.lineWidth = w + 1.2;
+        g.beginPath();
+        g.moveTo(x0, y0);
+        g.lineTo(x1, y1);
+        g.stroke();
+        g.strokeStyle = rgb(c);
+        g.lineWidth = w;
+        g.stroke();
+        g.strokeStyle = rgb(CANE[0], 0, back ? 0.18 : 0.35);
+        g.lineWidth = 0.9;
+        g.beginPath();
+        g.moveTo(x0 - w * 0.25, y0);
+        g.lineTo(x1 - w * 0.25, y1);
+        g.stroke();
+      };
+      const knot = (x, y) => ell(g, 'rgba(150,118,74,.9)', x, y, 3.2, 2.2, r() * 0.6);
+      for (const x of xs) {
+        const f = footOf(x);
+        cane(x, pl.y - 30, x, f, 4.6);
+        // Nodes up the pole.
+        for (let y = pl.y; y < f; y += 26 + r() * 8) {
+          g.fillStyle = 'rgba(10,12,8,.6)';
+          g.fillRect(x - 2.6, y, 5.2, 1.4);
+        }
+        if (f < FOOT) ell(g, 'rgba(4,6,10,.5)', x, f, 7, 1.6);
+      }
+      // Ledgers: one at the deck, one at the top as a guard, one lower down.
+      cane(xs[0] - 6, pl.y + 7, xs[2] + 6, pl.y + 7, 3.6);
+      cane(xs[0] - 4, pl.y - 26, xs[2] + 4, pl.y - 26, 3);
+      cane(xs[0] - 4, pl.y + 46, xs[2] + 4, pl.y + 46, 3);
+      for (const x of xs) {
+        knot(x, pl.y + 7);
+        knot(x, pl.y - 26);
+        knot(x, pl.y + 46);
+      }
+      // Diagonals in each bay under the deck.
+      cane(xs[0], pl.y + 46, xs[1], pl.y + 8, 2.8);
+      cane(xs[1], pl.y + 46, xs[2], pl.y + 8, 2.8);
+      if (!back) cane(xs[2], pl.y + 46, xs[2] - 30, footOf(xs[2]) - 120, 2.8);
+      // A coil of rope and a straw cover thrown over the guard, wet.
+      if (!back) {
+        g.strokeStyle = 'rgba(132,104,66,.9)';
+        g.lineWidth = 1.4;
+        for (let k = 0; k < 3; k++) {
+          g.beginPath();
+          g.ellipse(xs[0] + 14, pl.y - 18 + k * 1.5, 7, 5, 0, 0, TAU);
+          g.stroke();
+        }
+      }
+    });
+  }
+  // The deck: split bamboo slats, lengthwise, lashed; its front a bundled cane.
+  const w = pl.w + 8;
+  const k = Math.max(1, q * 1.25);
+  const c = canvas(w * k, 2 * DZ * k);
+  const sg = c.getContext('2d');
+  sg.scale(k, k);
+  sg.fillStyle = '#12140c';
+  sg.fillRect(0, 0, w, 2 * DZ);
+  for (let z = 0; z < 2 * DZ; z += 3.2) {
+    sg.fillStyle = rgb(CANE[1], (r() - 0.5) * 26 - 12);
+    sg.fillRect(0, z + 0.4, w, 2.4);
+    sg.fillStyle = rgb(CANE[0], 0, 0.25);
+    sg.fillRect(0, z + 0.4, w, 0.6);
+  }
+  for (let x = 6; x < w; x += 24 + r() * 10) {
+    sg.fillStyle = 'rgba(150,118,74,.8)';
+    sg.fillRect(x, 0, 1.6, 2 * DZ);
+  }
+  c.box = [pl.x - 4, 0, w, 2 * DZ];
+  drawTop(g, VX, c, pl.y, 16);
+  onPlane(g, VX, -DZ, () => {
+    g.fillStyle = 'rgba(10,12,8,.9)';
+    g.fillRect(pl.x - 5, pl.y - 0.5, pl.w + 10, 7);
+    g.fillStyle = rgb(CANE[1], -6);
+    g.fillRect(pl.x - 4, pl.y, pl.w + 8, 2.8);
+    g.fillStyle = rgb(CANE[2]);
+    g.fillRect(pl.x - 4, pl.y + 3, pl.w + 8, 2.6);
+    g.fillStyle = rgb(CANE[0], 0, 0.4);
+    g.fillRect(pl.x - 4, pl.y, pl.w + 8, 0.8);
+    for (let x = pl.x; x < pl.x + pl.w; x += 18) ell(g, 'rgba(150,118,74,.85)', x, pl.y + 3, 1.6, 3);
+    for (let x = pl.x + 4; x < pl.x + pl.w; x += 9 + r() * 12) ell(g, 'rgba(200,210,232,.5)', x, pl.y + 7, 0.6, 1.2);
+  });
+}
+// An earthen wall (dobei) along the back of the outer wall's top: white plaster over a stone footing, a tiled cap; its end at the breach
+// broken off, ragged, its tiles gone.
+function dobei(g, x0, x1, y, seed) {
+  const r = seeded(seed);
+  onPlane(g, VX, 2 * DZ - 2, () => {
+    const top = y - 34;
+    const edge = [];
+    for (let yy = top - 4; yy <= y; yy += 5) edge.push([x1 + (r() - 0.5) * 10 - (yy < top + 8 ? 12 : 0), yy]);
+    // The plaster, its broken end ragged.
+    path(g, [[x0, top], ...edge, [x0, y]]);
+    g.fillStyle = rgb(PLASTER[1], -40);
+    g.fill();
+    g.save();
+    g.clip();
+    g.fillStyle = 'rgba(40,36,32,.5)';
+    g.fillRect(x0, y - 8, x1 - x0 + 10, 8);
+    for (let k = 0; k < (x1 - x0) / 14; k++) {
+      g.fillStyle = 'rgba(20,24,34,.22)';
+      g.fillRect(x0 + r() * (x1 - x0), top + 4, 1.4 + r() * 3, 10 + r() * 20);
+    }
+    g.fillStyle = 'rgba(70,58,46,.8)';
+    for (const [px, py] of edge) ell(g, 'rgba(70,58,46,.55)', px - 3, py, 4, 2.6, r());
+    g.restore();
+    // The tiled cap, stopping short of the break.
+    const cx1 = x1 - 16;
+    fillPts(g, [[x0 - 8, top + 3], [cx1 + 4, top + 3], [cx1, top - 9], [x0 - 4, top - 9]], TILE[1]);
+    for (let x = x0 - 4; x < cx1 - 2; x += 6) {
+      g.fillStyle = TILE[0];
+      g.fillRect(x, top - 8, 3.6, 10);
+    }
+    g.fillStyle = 'rgba(8,10,16,.55)';
+    g.fillRect(x0, top + 3, cx1 - x0, 4);
+    g.fillStyle = SKYLIT(0.55);
+    g.fillRect(x0 - 4, top - 10, cx1 - x0 + 4, 1.6);
+    // Two tiles hanging loose at the cap's broken end.
+    fillPts(g, [[cx1 - 2, top - 4], [cx1 + 6, top + 3], [cx1 + 3, top + 6], [cx1 - 4, top]], TILE[1]);
+  });
+}
+// The breach's rubble: blocks and a broken roof-end fallen down the slope into the mist, under where the wall gave way.
+function rubble(g, seed) {
+  const r = seeded(seed);
+  const [a, b] = BREACH;
+  for (let k = 0; k < 9; k++) {
+    const x = mix(a - 10, b + 10, r());
+    const y = 520 + r() * 110;
+    const z = -30 - r() * 60;
+    onPlane(g, VX, z, () => {
+      const w = 12 + r() * 18;
+      const h = 8 + r() * 8;
+      g.save();
+      g.translate(x, y);
+      g.rotate((r() - 0.5) * 0.7);
+      g.fillStyle = rgb(STONE[2], -10 - (y - 520) * 0.15);
+      g.fillRect(-w / 2, -h / 2, w, h);
+      g.fillStyle = rgb(STONE[0], -30, 0.4);
+      g.fillRect(-w / 2, -h / 2, w, 1.6);
+      g.fillStyle = 'rgba(6,8,12,.5)';
+      g.fillRect(-w / 2, h / 2 - 2, w, 2);
+      g.restore();
+    });
+  }
 }
 // Knee braces under a walk's end that reaches past its base: from under the deck back and down into the turret's base.
 function knees(g, w, x, edge, foot) {
@@ -1418,9 +1658,9 @@ function light(L, q, left, top, wide, tall, crownOnly = false) {
     sheet(mg, AO, pl.x + pl.w / 2, pl.y + 75, pl.w * 0.45, 10, 0.4);
   }
   sheet(mg, AO, TER.x + TER.w / 2, TER.y + 26, TER.w * 0.55, 18, 0.45);
-  for (const t of TURRETS) sheet(mg, AO, (t.base.x0 + t.base.x1) / 2, t.base.y + 22, 90, 16, 0.4);
-  // The gaps between the bases, down into the dark.
-  for (const x of [245, 715]) sheet(mg, AO, x, 470, 50, 120, 0.5);
+  for (const t of TURRETS) if (t.base) sheet(mg, AO, (t.base.x0 + t.base.x1) / 2, t.base.y + 22, 70, 16, 0.4);
+  // The breach, down into the dark.
+  sheet(mg, AO, (BREACH[0] + BREACH[1]) / 2, 480, 40, 120, 0.5);
   // Warmth: every lantern, the windows, the stone lanterns.
   ag.fillStyle = '#000';
   ag.fillRect(left, top, wide, tall);
@@ -1431,12 +1671,12 @@ function light(L, q, left, top, wide, tall, crownOnly = false) {
     glow(ag, '255,168,80', lx, ly + 30, 70, 0.3, 26);
   }
   if (!crownOnly) {
-    for (const [x, y] of [[372, 388], [440, 388], [520, 388], [588, 388], [440, 318], [520, 318], [198, 316], [761, 316]]) glow(ag, '255,166,86', x, y, 40, 0.2, 26);
+    for (const [x, y] of [...K1_WIN.map((x) => [x, 388]), [kx(440), 318], [kx(520), 318], ...TURRETS.map((t) => [(t.up.x0 + t.up.x1) / 2, 316])]) glow(ag, '255,166,86', x, y, 40, 0.2, 26);
     for (const t of TORO) {
       glow(ag, '255,160,72', t.x, TER.y - 30, 50, 0.5, 40);
       glow(ag, '255,170,90', t.x, TER.y - 2, 70, 0.4, 10);
     }
-  } else glow(ag, '255,166,86', 480, CROWN.y + 50, 40, 0.3, 30);
+  } else glow(ag, '255,166,86', KC, CROWN.y + 50, 40, 0.3, 30);
   // The floors' tops keep a little warmth (the brightest thing you see is where you stand).
   for (const pl of FLOORS) glow(ag, '70,62,54', ...P(pl.x + pl.w / 2, pl.y, 0), pl.w * 0.6, 0.6, 8);
   const tmp = canvas(L.width, L.height);
@@ -1673,7 +1913,7 @@ export function drawKeepLive(g, view, now, ks, low = false) {
     g.globalCompositeOperation = 'source-over';
   }
   // The banner on the mast (it falls with the crown).
-  if (br < 0) banner(g, now, 480, KEEP_MASTS[0].top);
+  if (br < 0) banner(g, now, KEEP_MASTS[0].x, KEEP_MASTS[0].top);
   // Far rain behind the fighters.
   rainOver(g, view, now, 'far', 0.62, 1, low ? 0.35 : 0.55);
   // Mist drifting through the ravine, in slow sheets.
@@ -1695,7 +1935,7 @@ export function drawKeepLive(g, view, now, ks, low = false) {
   // A far bolt in the cloud now and then, small and behind everything (weather only).
   if (f.a > 0.3 && hash(f.k, 11) < 0.5) {
     const bx = view.l + 80 + f.x * (view.w - 160);
-    if (Math.abs(bx - 480) > 160) bolt(g, f.k, bx, view.t - 10, 330 + hash(f.k, 13) * 60, 0.45 * f.a, 0.6);
+    if (Math.abs(bx - KC) > 160) bolt(g, f.k, bx, view.t - 10, 330 + hash(f.k, 13) * 60, 0.45 * f.a, 0.6);
   }
 }
 // The crown's three pieces when it breaks (jagged cuts, docs/2.5d.md: never plumb), and the stump left on the keep's roof.
@@ -1703,13 +1943,13 @@ const CUT_Y = K3.y0 + 22;
 const CUT = (() => {
   const r = seeded(5201);
   const pts = [];
-  for (let x = CROWN_BOX[0]; x <= CROWN_BOX[0] + CROWN_BOX[2]; x += 9) pts.push([x, CUT_Y + (r() - 0.5) * 10 + (x > 470 && x < 500 ? -6 : 0)]);
+  for (let x = CROWN_BOX[0]; x <= CROWN_BOX[0] + CROWN_BOX[2]; x += 9) pts.push([x, CUT_Y + (r() - 0.5) * 10 + (x > kx(470) && x < kx(500) ? -6 : 0)]);
   return pts;
 })();
 const PIECES = [
-  { x0: CROWN_BOX[0], x1: 452, vx: -0.9, spin: -0.012, lag: 3 },
-  { x0: 452, x1: 506, vx: 0.2, spin: 0.006, lag: 0 },
-  { x0: 506, x1: CROWN_BOX[0] + CROWN_BOX[2], vx: 1.1, spin: 0.014, lag: 6 },
+  { x0: CROWN_BOX[0], x1: kx(452), vx: -0.9, spin: -0.012, lag: 3 },
+  { x0: kx(452), x1: kx(506), vx: 0.2, spin: 0.006, lag: 0 },
+  { x0: kx(506), x1: CROWN_BOX[0] + CROWN_BOX[2], vx: 1.1, spin: 0.014, lag: 6 },
 ];
 function drawCrown(g, now, br) {
   const [bx, by, bw, bh] = CROWN_BOX;
@@ -1735,7 +1975,7 @@ function drawCrown(g, now, br) {
   g.beginPath();
   edge.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.stroke();
-  for (const sx of [K3.x0 + 3, 470, 498, K3.x1 - 5]) {
+  for (const sx of [K3.x0 + 3, kx(470), kx(498), K3.x1 - 5]) {
     const near = CUT.reduce((m, p) => (Math.abs(p[0] - sx) < Math.abs(m[0] - sx) ? p : m), CUT[0]);
     const [px, py] = [sx, near[1] + 1];
     g.fillStyle = LACQ[2];
