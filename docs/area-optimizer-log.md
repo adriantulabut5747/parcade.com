@@ -139,3 +139,57 @@ Fix: a missing edge uses the usual look ahead (art.js), the same easing as befor
 null; AFTER 0 errors, camera at -70 (Ken's fight frame on you), a still shows the road open. Speed after the fix not measured: the PC
 was 63% busy (other sessions). Left: the 2.4 s start build (under Loading) and short hitches in its first 4 s.
 
+
+**Area 11, The Sunken Steps, and its hidden cave (Dec 18).** His: "/optimize area 11". It already kept its pictures and baked one at a time
+ahead of you; the trouble was that each one took a whole long frame. Measured gliding along the road in one load (260-450 units a second by
+stretch, then the whole road at 650 as a second pair), 4x CPU, BEFORE and AFTER in turn; the PC was 70-100% busy from other sessions, so trust the stalls more than the fps.
+
+| Cause | Before (4x CPU) | After |
+|---|---|---|
+| `paintNow`: one pixel read back after every picture painted ahead, meant to hide a hitch (cause 20) | 60-340 ms a picture | gone, in Areas 1's drain, 13 and 14 too (shared) |
+| Walls, roofs, pillars, the house, the cliff, floor faces, the temple: each painted in one frame (cause 12) | 60-150 ms each, about 50 on the road | in steps of 4 ms a frame; finished at once only if wanted early |
+| The cave-in's camera closing in to 2.5x remade every picture in its frame, twice, as the floor shook (cause 8) | about 1 s of stalls in 2 s | painted that sharp on the walk up to it: none |
+| A 4 Mpx backdrop painted at the start and at every quality step, never shown (cause 21) | 4-11 Mpx a step | only its size |
+| The headwall and the smithy built as they came on screen (cause 2) | 83 and 71 ms | ahead |
+| Everywhere: the GPU-reset canary reading a pixel once a second (cause 20) | up to 1.1 s just after a load, 50-126 ms in play | Safari only, the one browser that needs it |
+| Everywhere: the home's news card turning every 8 s behind a fight | 65 ms | only on the home |
+
+| 4x CPU | Stalls (long tasks) | fps | Quality held |
+|---|---|---|---|
+| Whole road | 4.1 s (52) → 0.06 s (1) | 45 → 57 | 1.0 → 1.12 and up |
+| Caves | 1.5 s (20) → 0.07 s (1) | 51 → 58 | 1.40 → 1.75 |
+| Drains | 1.9 s (25) → 0.14 s (2) | 50 → 57 | 1.0 → 1.75 |
+| Hidden cave | 1.4 s (19) → 0.06 s (1) | 54 → 59 | 1.40 → 1.75 |
+| The end and the cave-in | 2.1 s (22) → 0.25 s (1, the test's teleport) | 46 → 57 | 1.0 → 1.75 |
+| Laptop 1366x768, caves | 0.7 s (9) → 0.06 s (1) | 53 → 58 | same |
+| Phone, drains | 0.7 s (10) → none | 54 → 58 | 0.87 → 1.08 |
+| No graphics card, caves (1x) | worst freeze 818 → 233 ms | 17 → 17 | floor |
+
+The look: old against new drawn at the same moment at 16 spots, plus 4 walked up to so their pictures were painted in steps: at most 5
+levels of 255, on 30 to 1,700 values of 4.7 million; old against old (the cave half) gives 2 on as many. One brick tone changed on purpose by a hair showed at
+every drain spot (90,000 to 230,000 values). Recovery from a GPU reset without the canary: crashed the test Chrome's GPU in Area 11, the page
+came back into it by itself. Left: a picture drawn from a sharper one than it needs on the last 800 units (as after any quality step);
+five full-screen passes a frame (sky, two light maps, the wall, the vignette), each the look itself.
+
+**Area 12, Harry's Fishery and its film (Dec 18).** His: "now do /optimize 12". The film and the fight ran at 60 in quiet stretches even at 4x;
+the trouble was what one slow moment set off. BEFORE and AFTER in turn, twice for the quality step; PC 13-36% busy for those runs, more for some others.
+
+| Cause | Before (4x CPU) | After |
+|---|---|---|
+| **In every area:** each quality step, down and up, painted the whole arena again in that frame, here five full canvases (cause 1, client.js `applyQuality`) | 307-341 ms, then often a second step | kept while as sharp: nothing built |
+| The drowned basin's light net and bed painted as you go under (cause 2) | 125 ms on the plunge | under the Loading mark (`warmDeep`, `warmFisheryOver`) |
+| The shaft's walls built again at a quality step (cause 1) | 74 ms even at 1x | kept (`>= q`) |
+| The light map: up to four new canvases a frame while the camera zooms (cause 9) | new each frame | only grow (fishery.js `room`) |
+| **In every area:** a step back up threw away sprites still as sharp as it asked (heroes.js `setSpriteScale`) | all rebuilt | only the less sharp |
+
+| 4x CPU | Before | After |
+|---|---|---|
+| Fight, one quality step | worst frame 317, 333 ms; 7-8 big canvases | 100, 100 ms; none |
+| Film start on a 1366x768 laptop, 16 s | 6 slow frames, worst 117 ms | none |
+| Film, first 45 s | worst 125 ms | nothing over 63 ms after the start |
+
+The look: the arena, then 40 frames of a camera zooming and drifting with the water in and out, old against new: at most 6 levels of 255.
+Broken on purpose (the kept canvas used at its full size): 51 off on 2.3 million values. The same forced step on nine other stops: no
+errors, the same picture. The page comes back from a GPU reset by itself. Left: after a step down the arena is drawn from a sharper picture
+than it needs. Opened straight at an ask (`&at=`), the first prompt takes 110-170 ms: its font isn't loaded yet; from the menus it is.
+hitch.mjs `DROP=1` used to change the window's shape (1500x844), which always repaints an arena; it's 1600x900 now, a real step.

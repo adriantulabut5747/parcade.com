@@ -835,6 +835,10 @@ function paintSky(g, r, left, top, wide, tall) {
   glow(g, '255,140,76', SUN.x, SUN.y, 860, 360, 0.34);
   glow(g, '255,180,110', SUN.x, SUN.y + 6, 420, 150, 0.42);
   glow(g, '255,214,152', SUN.x, SUN.y + 14, 170, 52, 0.5);
+  paintSkyLife(g, r, left, top, wide);
+}
+// The stars and the long thin clouds (duel.js's cliff top has the same ones over its own fill).
+function paintSkyLife(g, r, left, top, wide) {
   // Stars, high, thinning toward the glow.
   for (let i = 0; i < wide / 8; i++) {
     const x = left + r() * wide;
@@ -876,6 +880,8 @@ function paintSky(g, r, left, top, wide, tall) {
     g.fill();
   }
 }
+
+export { paintSkyLife, poly, vgrad, hgrad, glow, wander, ridge, mistBank, conifer, rgb, mixC };
 
 // ---------- The far valley (painted at half the bake's pixels, then softened) ----------
 

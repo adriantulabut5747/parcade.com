@@ -2002,7 +2002,7 @@ export function mechTrigger(f, now, bossId) {
 // Called every snapshot of his fight. setSong ignores a song that's already playing.
 export function mechMusic(c, boss) {
   if (!c) return;
-  // Dec 10 (Adrian): one theme from his entrance's disc to the knockout, its layers by stage (audio.js 'mechfight').
+  // One theme from his landing in his entrance to the knockout, its layers by stage (audio.js 'mechfight').
   if (c.ph === 'fight' && boss) (setSong('mechfight'), setMechTier(mechStage(boss)));
   else if (c.ph === 'wreck') setSong(c.t < WRECK.QUIET * STEPS_PER_SEC ? 'none' : 'mechend');
 }

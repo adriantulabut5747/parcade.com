@@ -333,6 +333,9 @@ const SOUNDS = {
   // Air being dragged inward: rising, then swallowed.
   vortex: () => (noise(0.7, 0.42, 620, 0, 'bandpass', 1.1), tone(60, 240, 0.6, 'sine', 0.42), tone(1200, 200, 0.6, 'sine', 0.1)),
   paper: () => noise(0.05, 0.32, 3400, 0, 'bandpass', 1.8),
+  // Lantern Row's festival (Dec 16, mine, unheard): a gallery target torn off its string; the clappers that end a round.
+  target: () => (noise(0.04, 0.22, 2600, 0, 'bandpass', 1.4), tone(700, 380, 0.06, 'triangle', 0.08)),
+  clack: () => (tone(2300, 2150, 0.025, 'square', 0.035), tone(1900, 1800, 0.03, 'square', 0.03, 0.09)),
   // A boss's entrance (Nov 6): hands slapping rock, a line shot up, the rope taking his weight, a heavy landing, the title card.
   grab: () => (noise(0.06, 0.4, 1100), tone(160, 90, 0.08, 'triangle', 0.3)),
   line: () => (noise(0.3, 0.32, 2600, 0, 'bandpass', 1.4), tone(600, 1900, 0.28, 'sine', 0.12)),
@@ -963,6 +966,8 @@ const BEDS = {
   // The Storm Keep's rain (Dec 15, the game's first): its wide hiss on the roofs, a low roar of it on the valley under it in slow gusts, the
   // patter of drops on tile and timber over the top. Mine, unheard.
   rain: (to) => (bedHiss(to, 2600, 0.6, 0.05, 0.09), bedHiss(to, 380, 0.7, 0.07, 0.17), bedHiss(to, 6200, 1.6, 0.014, 7.3)),
+  // Area 14's canal in flood (Dec 17, canal.js): its low roar in the brick, the race of it over that, a hiss of torn foam. Mine, unheard.
+  race: (to) => (bedHiss(to, 130, 0.8, 0.16, 0.4), bedHiss(to, 480, 0.7, 0.08, 0.9), bedHiss(to, 2300, 0.8, 0.014, 2.7)),
 };
 const bedGain = {};
 let bedSeen = 0;
@@ -2818,6 +2823,15 @@ function junoKeys(chord, s, when, step, bar, k) {
   if (r) ep(r, when, step * 2.6, 0.034 * k);
 }
 Object.assign(SOUNDS, {
+  // Behind the Wall (Dec 17): the cue into the ball, the ball down the felt and dead against a shoe, the lamps' fizz, the
+  // light back on with him in it, the card stopping the cue (steel), the cut cue on the floor.
+  cuehit: () => (click(0, 0.5), tone(2300, 1800, 0.035, 'triangle', 0.16), tone(980, 720, 0.07, 'sine', 0.14), noise(0.03, 0.2, 2600, 0, 'bandpass', 1.6)),
+  ballroll: () => (noise(1.3, 0.07, 520, 0, 'bandpass', 1.1), swell(92, 1.2, 0.02)),
+  balltick: () => (click(0, 0.3), tone(1500, 1250, 0.05, 'sine', 0.1), tone(260, 190, 0.07, 'sine', 0.12)),
+  lampfizz: () => (tone(118, 116, 0.16, 'square', 0.04), [0, 0.03, 0.08, 0.12].forEach((d) => noise(0.025, 0.2, 4200, d, 'bandpass', 2)), click(0.15, 0.4)),
+  whoomp: () => (tone(96, 30, 0.75, 'sine', 0.62), tone(190, 60, 0.18, 'triangle', 0.16), noise(0.4, 0.26, 340), noise(0.7, 0.035, 5200, 0.02, 'bandpass', 0.8)),
+  shing: () => (noise(0.16, 0.5, 2600, 0, 'bandpass', 0.8), noise(0.5, 0.1, 6800, 0.03, 'bandpass', 2.2), tone(3150, 3080, 0.9, 'sine', 0.05, 0.03), tone(4730, 4640, 0.6, 'sine', 0.028, 0.03), tone(6240, 6180, 0.35, 'sine', 0.014, 0.03), tone(86, 28, 0.9, 'sine', 0.66, 0.05)),
+  cueclatter: () => [0, 0.1, 0.17, 0.22].forEach((d, i) => (click(d, 0.3 - i * 0.06), tone(760 - i * 50, 560, 0.06, 'triangle', 0.1 - i * 0.02, d))),
   // The needle dragged off the record when the shooting starts (The Rocket): a fast falling scrape and a thump.
   needle: () => (noise(0.22, 0.12, 2600, 0, 'bandpass', 2.5), tone(900, 120, 0.22, 'sawtooth', 0.04), tone(110, 50, 0.12, 'sine', 0.2, 0.18)),
 });
@@ -3010,27 +3024,9 @@ for (const name of ['junoradio', 'junoradioold', 'junobuild', 'juno', 'junofire'
   }
 }
 
-// ---------- Mech William's theme (Dec 10, Adrian: one hip-hop boss theme, Juno's for reference, building with the fight) ----------
-// 'mechfight', from the disc in his entrance (hoistfilm.js) to the knockout, one song that grows by stage (`setMechTier`, mech.js
-// mechMusic) and never changes. Juno's kit (kick, 808, crack and clap, swung hats) at 92, half time, so it walks like the mech: the snare
-// on 3, the 808 under the kicks with slides. His own sound on top: an anvil struck on the off beats (his foundry), servo ticks in the gaps,
-// a low brass riff stabbing the chord, and a hook on the horns every sixteen bars, its D against E flat (his menace). Stage 2: sixteenth
-// hats with rolls, the answer on the brass, low strings driving, war toms into each fourth bar. Stage 3 (the red lights): the snare on 2
-// and 4 too, a choir, timpani, the hook on trumpets doubled an octave down, triplet rolls. His: hip-hop, beats, the one theme, building
-// by stage, Juno's for reference. Mine, unheard by him: every note, sound and level.
+// Mech William's stage, 1 to 3 (mech.js mechMusic): his song grows with it ("Iron Cathedral", after No Way Out below).
 let mechTier = 1;
 export const setMechTier = (n) => (mechTier = Math.max(1, Math.min(3, n | 0)));
-const MF_CHORDS = [Dm, Dm, Bb, A, Gm, Gm, Eb, A, Dm, Dm, Bb, C, Gm, Bb, A, A];
-const MF_HOOK = [
-  62, 3, 62, 1, 65, 2, 62, 2, 69, 4, 67, 2, 65, 2,
-  63, 6, 62, 2, 0, 8,
-  70, 3, 69, 1, 67, 2, 65, 2, 67, 4, 62, 4,
-  61, 8, 0, 8,
-  74, 3, 74, 1, 77, 2, 74, 2, 81, 4, 79, 2, 77, 2,
-  75, 6, 74, 2, 0, 8,
-  70, 3, 72, 1, 74, 2, 77, 2, 76, 4, 73, 4,
-  74, 8, 0, 8,
-];
 // An anvil: two clangs that don't agree (an iron bar's partials), quick to die, a tick of the hammer on it.
 function anvil(when, vol) {
   for (const [hz, k, d] of [[1180, 1, 0.22], [1730, 0.6, 0.16], [2650, 0.3, 0.09]]) {
@@ -3046,76 +3042,6 @@ function anvil(when, vol) {
     o.stop(when + d + 0.02);
   }
   drumNoise('bandpass', 3600, 0.03, vol * 0.8, when);
-}
-function mechBeat(chord, s, when, step, bar) {
-  const k = mechTier;
-  const root = low(chord);
-  const odd = bar % 2 === 1;
-  const fourth = bar % 4 === 3;
-  // Each phrase opens on a hit: crash, a low boom, the brass on the chord.
-  if (s === 0 && bar % 8 === 0) {
-    crash(when, 0.05);
-    boom(noteHz(root), 0.14, when);
-    for (const n of chord.slice(1)) musicNote(n - 12, step * 3, when, { vol: 0.014, cut: 1100, attack: 0.01, release: 0.25, detune: 6 });
-  }
-  // Half time: kicks with the 808 under them; the snare and clap on 3 (and 2 and 4 in stage 3).
-  const kicks = odd ? [0, 3, 10] : k >= 2 ? [0, 10, 14] : [0, 10];
-  if (kicks.includes(s)) {
-    kick(when, s === 0 ? 0.28 : 0.22);
-    eight(s === 14 ? root + 7 : root, when, step * (s === 0 ? 7 : s === 3 ? 2.5 : 3.5), k >= 2 ? 0.13 : 0.11, s === 10 && odd ? root + 12 : s === 14 ? root : root);
-  }
-  if (s === 8) (crack(when, 0.15), clap(when, 0.06));
-  if (k >= 3 && (s === 4 || s === 12)) crack(when, 0.07);
-  if (odd && s === 15) crack(when, 0.035);
-  // The anvil on the off beats.
-  if (s === 6 || s === 14) anvil(when, s === 6 ? 0.022 : 0.016);
-  if (k >= 2 && s === 3 && fourth) anvil(when, 0.014);
-  // Hats: swung eighths; sixteenths and rolls from stage 2; triplet rolls in stage 3.
-  if (k === 1) {
-    if (s % 2 === 0) hat(swung(s, when, step), s % 4 === 2 ? 0.014 : 0.009, s === 14 && !odd);
-  } else {
-    hat(swung(s, when, step), s % 4 === 2 ? 0.016 : s % 2 ? 0.006 : 0.01, s === 14 && !odd);
-    if (odd && s >= 12) hat(when + step / 2, 0.007);
-    if (k >= 3 && fourth && s >= 12) for (const q of [1, 2]) hat(when + (step * q) / 3, 0.008);
-  }
-  // The low brass riff: the root stabbed on 1, the "a" of 1 and the "and" of 2; the fifth answering in stage 2.
-  if (s === 0 || s === 3 || s === 6) trumpets(root + 12, step * (s === 6 ? 2.2 : 1.3), when, s === 0 ? 0.02 : 0.015);
-  if (k >= 2 && (s === 10 || s === 11)) trumpets(root + 19, step * (s === 11 ? 2 : 0.9), when, 0.014);
-  // Servo ticks in the gaps: the chord, high and dry.
-  if (s % 4 === 1 || s === 15) musicNote(chord[1 + ((bar + s) % 3)] + 24, step * 0.35, when, { type: 'square', vol: 0.0045, cut: 2600, attack: 0.002, release: 0.03 });
-  // Stage 2: low strings driving sixteenths on the root, the flat second on the off accents; war toms into each fourth bar.
-  if (k >= 2) {
-    musicNote(root + 12 + (s % 8 === 7 ? 1 : 0), step * 0.6, when, { vol: s % 4 === 0 ? 0.02 : 0.011, cut: 1100, attack: 0.004, release: 0.05, detune: 3 });
-    if (fourth && s >= 12) boom(noteHz(root + 12 - (s - 12) * 2), 0.08, when);
-  }
-  // Stage 3: the choir on the chord, timpani on 1 and 3.
-  if (k >= 3) {
-    if (s === 0) for (const [n, p] of [[chord[1], -0.4], [chord[2], 0.4], [chord[3], 0]]) choir(n, step * 15, when, 0.012, p);
-    if (s === 0 || s === 8) boom(noteHz(root) * 0.5, 0.16, when);
-  }
-}
-SONGS.mechfight = {
-  bpm: 92,
-  brass: 0.034,
-  // The hook: low and muted in stage 1, the horns in 2, trumpets doubled an octave down in 3.
-  lead(n, dur, when, vol) {
-    if (mechTier === 1) return musicNote(n - 12, dur, when, { vol: vol * 0.5, cut: 900, attack: 0.03, release: 0.2, detune: 4 });
-    if (mechTier === 2) return horn(n, dur, when, vol * 0.45);
-    trumpets(n, dur, when, vol);
-    musicNote(n - 12, dur, when + 0.006, { vol: vol * 0.55, cut: 1300, attack: 0.03, release: 0.18 });
-  },
-  chords: MF_CHORDS,
-  melody: [...MF_HOOK, 0, 128],
-  backing: mechBeat,
-};
-{
-  const tune = SONGS.mechfight;
-  tune.notes = {};
-  tune.steps = 0;
-  for (let i = 0; i < tune.melody.length; i += 2) {
-    if (tune.melody[i]) tune.notes[tune.steps] = [tune.melody[i], tune.melody[i + 1]];
-    tune.steps += tune.melody[i + 1];
-  }
 }
 
 // ---------- The climb film on Juno's record (Dec 6, Adrian: the same theme, but different, connected; beats when things happen) ----------
@@ -4411,6 +4337,13 @@ Object.assign(SOUNDS, {
   jaws: () => (bandSweep(0.4, 0.3, 280, 1400, 0, 0.9), click(0.3, 0.5), noise(0.14, 0.5, 1700, 0.3, 'bandpass', 1), tone(170, 48, 0.42, 'sawtooth', 0.26, 0.3), tone(110, 36, 0.6, 'sine', 0.45, 0.3), noise(1, 0.34, 900, 0.42)),
 });
 GAP.bubble = 0.9;
+// Area 14's giant turtle (Dec 18, beast.js). Mine, unheard: an eye as big as your head coming unstuck; its cry, a low animal note that
+// climbs and breaks, air rushing under it; the same cry heard under water, far and round.
+Object.assign(SOUNDS, {
+  eyeopen: () => (bandSweep(0.4, 0.2, 260, 900, 0, 2.2), noise(0.07, 0.22, 1500, 0.06, 'bandpass', 2), tone(64, 46, 0.7, 'sine', 0.35)),
+  bellow: () => (tone(58, 94, 0.5, 'sawtooth', 0.26), tone(94, 50, 1.3, 'sawtooth', 0.26, 0.42), tone(117, 186, 0.5, 'triangle', 0.2), tone(186, 98, 1.2, 'triangle', 0.18, 0.42), bandSweep(1.7, 0.4, 260, 760, 0, 1.1), noise(1, 0.16, 1500, 0.35, 'bandpass', 1.4), tone(44, 30, 1.8, 'sine', 0.5)),
+  whale: () => (tone(72, 108, 0.9, 'sine', 0.3), tone(108, 61, 1.5, 'sine', 0.3, 0.85), tone(216, 122, 1.4, 'triangle', 0.05, 0.85), bandSweep(2.2, 0.1, 120, 380, 0, 2)),
+});
 // Area 13 (Dec 9, Adrian: the shark's leap "looks so unreal"; the catch "give me all the ... sfx that would fit"). Mine, every number.
 // The drains and the pump hall are brick: these ring in the music's stone hall (`inHall`: a share sent wet into it, scaled by playAt's
 // gain so a far one is far in the echo too; the echo itself isn't panned).
@@ -5053,10 +4986,207 @@ export function musicHit() {
 }
 // Strings and air rising from now, `sec` long, into where the hit will come (the rocket's flight, the fall off Otto's lip). Was a snare
 // roll (Dec 9, his: "tons of snare ... sounds childish").
-export function musicRise(sec) {
-  if (!songBus || SONGS[song]?.backing !== noWayOut) return;
-  rise(ac.currentTime + 0.02, sec, 0.026);
+export function musicRise(sec, vol = 0.026) {
+  if (!songBus || (song !== 'cagerun' && song !== 'mechlift')) return;
+  rise(ac.currentTime + 0.02, sec, vol);
 }
+
+// ---------- Mech William: the lift and the fight (Dec 17) ----------
+// Adrian: the old one (hip-hop, 92, half time) "so bad and boring ... make it really look elegant, the chorus should start when mech
+// william revealed and its like a really epic battlefight, mech type music ... adrenaline, fight!". Mine, unheard: every note and level.
+// Two songs at 140 in D minor. The film's length is the player's (five asks), so the chorus can't be reached by counting bars: 'mechlift'
+// holds the tension for as long as it takes, and 'mechfight' opens on its chorus, started on his landing (hoistfilm.js 'hland').
+const IC_CHORUS = [Dm, Bb, F, C, Gm, Dm, Eb, A, Dm, Bb, F, C, Bb, C, Dm, Dm];
+// The chorus, the machine, the strings' verse, a build onto B flat, the chorus a half step up, the cathedral (half time), a build onto A.
+const IC_CHORDS = [
+  ...IC_CHORUS,
+  Dm, Dm, Eb, Dm, Dm, Dm, Bb, A,
+  Gm, Dm, Bb, F, Gm, Dm, Eb, A,
+  Gm, Gm, Bb, Bb,
+  ...IC_CHORUS.map(up1),
+  Bb, F, C, Dm, Gm, Bb, C, Dm,
+  Eb, Eb, A, A,
+];
+const IC = { MACHINE: 16, VERSE: 24, BUILD: 32, LIFTED: 36, CATHEDRAL: 52, LAST: 60 };
+const IC_THEME = [
+  74, 6, 69, 2, 74, 4, 76, 4,
+  77, 10, 76, 2, 74, 4,
+  72, 6, 69, 2, 72, 4, 77, 4,
+  76, 12, 72, 2, 74, 2,
+  70, 6, 74, 2, 79, 8,
+  77, 6, 76, 2, 74, 8,
+  75, 6, 74, 2, 75, 4, 79, 4,
+  76, 8, 73, 8,
+  81, 6, 74, 2, 81, 4, 79, 4,
+  77, 10, 79, 2, 81, 4,
+  81, 6, 77, 2, 72, 4, 77, 4,
+  79, 12, 76, 2, 77, 2,
+  77, 6, 74, 2, 77, 4, 82, 4,
+  79, 6, 76, 2, 79, 4, 81, 4,
+  81, 4, 79, 2, 77, 2, 76, 4, 77, 4,
+  74, 14, 0, 2,
+];
+const IC_BRASS = {
+  ...lineOf(IC_THEME),
+  ...lineOf(IC_THEME.map((v, i) => (i % 2 || !v ? v : v + 1)), IC.LIFTED * 16),
+};
+// The machine's answer on the low brass, the verse on violins, the cathedral's long line on horns.
+const IC_LOW = lineOf([0, 24, 62, 2, 65, 2, 69, 4, 70, 12, 67, 4, 69, 16, 0, 24, 69, 2, 74, 2, 77, 4, 77, 6, 74, 2, 70, 8, 73, 16], IC.MACHINE * 16);
+const IC_VIOLINS = lineOf([70, 8, 69, 4, 67, 4, 69, 12, 65, 4, 74, 8, 72, 4, 70, 4, 72, 12, 69, 4, 70, 4, 74, 4, 79, 8, 77, 8, 74, 8, 75, 8, 79, 8, 76, 8, 73, 8], IC.VERSE * 16);
+const IC_LONG = lineOf([74, 12, 77, 4, 81, 12, 79, 4, 79, 8, 76, 8, 77, 16, 74, 12, 79, 4, 82, 8, 81, 4, 79, 4, 79, 8, 84, 8, 81, 16], IC.CATHEDRAL * 16);
+// The running strings: the chord's three upper notes and the first an octave up, in sixteenths, never still.
+const IC_RUN = [0, 1, 2, 3, 2, 1, 2, 1, 0, 1, 2, 3, 2, 3, 2, 1];
+const runNote = (chord, s) => (IC_RUN[s] === 3 ? chord[1] + 12 : chord[1 + IC_RUN[s]]);
+// The fiddles: No Way Out's bow, brighter, so they cut over the drums.
+const fiddle = (n, when, dur, vol) => musicNote(n, dur, when, { vol: vol * 2, cut: 3600, attack: 0.005, release: 0.06, detune: 4 });
+// The second trumpet: the chord's nearest note at least a third under the tune.
+const under = (n, chord) => Math.max(...chord.flatMap((c) => [c, c + 12, c + 24]).filter((c) => c <= n - 3));
+// The machine's guitar: one saw a string, tuned down to the bass's own root, through the drive. Muted is a piston, open rings.
+function piston(r, when, dur, vol, open = false) {
+  for (const [n, d] of open ? [[r, -6], [r + 7, 6], [r + 12, -3]] : [[r, -6], [r + 7, 6]]) musicNote(n, dur, when, { vol, cut: open ? 2400 : 800, attack: 0.003, release: open ? 0.3 : 0.04, detune: d, to: crunch() });
+}
+// The machine's riff, semitones over the root at each sixteenth it strikes.
+const IC_RIFF = { 0: 0, 2: 0, 3: 0, 6: 3, 8: 0, 10: 0, 11: 1, 14: -2 };
+const IC_KICKS = [null, [0, 6, 8, 14], [0, 3, 6, 8, 11, 14], [0, 2, 3, 6, 8, 10, 11, 14]];
+function engine(r, s, when, step, k, vol = 1) {
+  if (IC_KICKS[k].includes(s)) kick(when, (s % 8 ? 0.22 : 0.3) * vol);
+  if (s === 0 || s === 8) eight(r, when, step * 5, 0.08 * vol);
+  // The backbeat is a war drum with his anvil on it.
+  if (s === 4 || s === 12) (backbeat(when, 0.2 * vol), anvil(when, 0.016 * vol));
+  if (s % 2 === 0) hat(when, (s % 4 === 2 ? 0.014 : 0.008) * vol);
+  if (k >= 2 && (s % 8 === 0 || s % 8 === 3 || s % 8 === 6)) okedo(when, s % 8 ? 0.03 : 0.045, s < 8 ? -0.35 : 0.35);
+}
+// Four bars climbing: war drums in quarters, then eighths, the brass swelling, strings and air rising over the last two. No snare roll.
+function climbing(chord, s, when, step, b) {
+  const r = low(chord);
+  if (s % 4 === 0) (kick(when, 0.26), eight(r, when, step * 2, 0.09));
+  if (s % (b >= 2 ? 2 : 4) === 0) (okedo(when, 0.05 + b * 0.012, s % 4 ? 0.3 : -0.3), piston(r, when, step * 0.6, 0.2 + b * 0.04));
+  fiddle(runNote(chord, s) + (b >= 2 ? 12 : 0), when, step * 0.8, 0.007 + b * 0.0012);
+  if (s) return;
+  odaiko(when, 0.12);
+  for (const n of chord.slice(1)) horn(n + (b >= 2 ? 12 : 0), step * 15, when, 0.016 + b * 0.005);
+  if (b === 2) rise(when, step * 32, 0.02);
+}
+function ironCathedral(chord, s, when, step, bar) {
+  const k = mechTier;
+  const r = low(chord);
+  const i = bar * 16 + s;
+  if (bar >= IC.LAST) return climbing(chord, s, when, step, bar - IC.LAST);
+  if (bar >= IC.BUILD && bar < IC.LIFTED) return climbing(chord, s, when, step, bar - IC.BUILD);
+  const lifted = bar >= IC.LIFTED && bar < IC.CATHEDRAL;
+  if (bar < IC.MACHINE || lifted) {
+    // The chorus: the theme on trumpets, doubled an octave down; the second trumpet from its second half on (all of it lifted, or red).
+    const b = lifted ? bar - IC.LIFTED : bar;
+    engine(r, s, when, step, lifted ? Math.max(2, k) : k);
+    if (s === 0 && b % 8 === 0) (braam(r, when, step * 20, 0.028), odaiko(when, 0.2));
+    if (s === 0 && b % 4 === 0) crash(when, b ? 0.035 : 0.05);
+    if (s === 0) {
+      piston(r, when, step * 5.4, 0.3, true);
+      horn(r + 12, step * 15, when, 0.018);
+      for (const [j, n] of brVoices(chord).entries()) choir(n, step * 14, when, k >= 3 || lifted ? 0.034 : 0.026, (j - 1) * 0.4);
+    } else if (s >= 6 && s in IC_RIFF) piston(r, when, step * 0.6, s === 6 || s === 11 ? 0.32 : 0.22);
+    fiddle(runNote(chord, s), when, step * 0.85, 0.0075);
+    const t = IC_BRASS[i];
+    if (t) {
+      const dur = t[1] * step * 0.94;
+      trumpets(t[0], dur, when, 0.046);
+      musicNote(t[0] - 12, dur, when + 0.006, { vol: 0.026, cut: 1500, attack: 0.02, release: 0.18 });
+      if (b >= 8 || lifted || k >= 3) musicNote(under(t[0], chord), dur, when + 0.004, { vol: 0.03, cut: 3000, attack: 0.03, release: 0.16, detune: 5 });
+    }
+    if (k >= 3 && s === 14) shout(r, when, step * 0.6, 0.012);
+    return;
+  }
+  if (bar < IC.VERSE) {
+    // The machine: the riff bare, his anvils striking round it, a braam on every fourth bar, the low brass answering.
+    const b = bar - IC.MACHINE;
+    engine(r, s, when, step, k);
+    if (s === 0 && b % 4 === 0) (braam(r, when, step * 18, 0.034), odaiko(when, 0.2), crash(when, 0.03));
+    if (s in IC_RIFF) piston(r + IC_RIFF[s], when, step * (s % 8 === 6 ? 1.6 : 0.7), s % 8 === 6 || s === 0 ? 0.36 : 0.26);
+    if (s === 7 || s === 15) anvil(when, 0.011);
+    fiddle(r + 24 + (s % 8 === 6 ? 1 : 0), when, step * 0.7, 0.007);
+    const t = IC_LOW[i];
+    if (t) (trumpets(t[0], t[1] * step * 0.94, when, 0.036), trumpets(t[0] - 12, t[1] * step * 0.94, when, 0.02));
+    return;
+  }
+  if (bar < IC.BUILD) {
+    // The verse: the violins sing over the pistons, the cellos an octave under them.
+    engine(r, s, when, step, k, 0.9);
+    if (s === 0 && bar === IC.VERSE) crash(when, 0.035);
+    if (s in IC_RIFF) piston(r, when, step * 0.6, s % 8 ? 0.2 : 0.28);
+    if (s === 0) (horn(r + 12, step * 15, when, 0.018), horn(chord[2], step * 15, when, 0.01));
+    if (s % 2 === 0) fiddle(runNote(chord, s), when, step * 1.5, 0.007);
+    const t = IC_VIOLINS[i];
+    if (t) {
+      const dur = t[1] * step * 0.97;
+      for (const d of [-7, 7]) musicNote(t[0], dur, when, { vol: 0.036, cut: 4200, attack: 0.05, release: 0.22, detune: d });
+      musicNote(t[0] - 12, dur, when, { vol: 0.03, cut: 1200, attack: 0.06, release: 0.22 });
+    }
+    return;
+  }
+  // The cathedral: half time and huge, the choir and horns on the long line; the strings never stop running under it.
+  if (s === 0) {
+    const b = bar - IC.CATHEDRAL;
+    if (b % 4 === 0) (braam(r, when, step * 20, 0.03), crash(when, 0.04));
+    (kick(when, 0.32), odaiko(when, 0.2), eight(r, when, step * 10, 0.12), piston(r, when, step * 13, 0.28, true));
+    for (const [j, n] of brVoices(chord).entries()) choir(n, step * 15, when, 0.04, (j - 1) * 0.4);
+    horn(r + 12, step * 15, when, 0.022);
+  }
+  if (s === 8) (backbeat(when, 0.24), anvil(when, 0.02));
+  if (s === 10 || s === 14) (kick(when, 0.2), odaiko(when, 0.07, 0.3));
+  if (k >= 2 && s % 8 % 3 === 0) okedo(when, 0.03, s < 8 ? -0.35 : 0.35);
+  fiddle(runNote(chord, s) + (s % 2 ? 12 : 0), when, step * 0.85, 0.0085);
+  const t = IC_LONG[i];
+  if (t) (trumpets(t[0], t[1] * step * 0.96, when, 0.038), horn(t[0] - 12, t[1] * step * 0.96, when, 0.03));
+}
+SONGS.mechfight = { bpm: 140, brass: 0, chords: IC_CHORDS, backing: ironCathedral, notes: {}, steps: IC_CHORDS.length * 16 };
+
+// 'mechlift', "Going Down": the film up to his landing, cued by its moments (`LIFT_CUE`, cueSong). The ride: a drone, a slow heart, the
+// cable ticking. The disc: the machine wakes, a layer every four bars, the theme's first notes low on the horns. The fall: no beat, the
+// choir and the strings pouring down. The dark: the heart again, on A, so the chorus lands home.
+const LIFT_CHORDS = [
+  Dm, Dm, Dm, Dm, Dm, Dm, Dm, Dm,
+  Dm, Dm, Eb, Dm, Dm, Dm, Bb, A, Dm, Dm, Eb, Dm, Gm, Gm, Bb, A, Dm, Eb, Dm, A,
+  Bb, Bb, Gm, Gm, Eb, Eb, A, A,
+  A, A, A, A, A, A, A, A,
+];
+export const LIFT_CUE = { ride: 0, disc: 128, saw: 192, fall: 448, dark: 576 };
+const LIFT_HORNS = lineOf([74, 6, 69, 2, 74, 4, 76, 4, 77, 16, 74, 6, 69, 2, 74, 4, 76, 4, 75, 8, 73, 8], 256);
+function goingDown(chord, s, when, step, bar) {
+  const r = low(chord);
+  const heart = (vol) => {
+    if (s === 0 || s === 3) (boom(52, s ? vol * 0.65 : vol, when), odaiko(when, s ? vol * 0.2 : vol * 0.35));
+  };
+  if (s === 0) musicNote(r, step * 16, when, { vol: 0.032, cut: 420, attack: 0.2, release: 0.6 });
+  if (bar < 8) {
+    heart(0.26);
+    if (s % 4 === 2) anvil(when, 0.0035);
+    if (s === 0) fiddle(r + 24 + (bar % 2), when, step * 15, 0.006);
+    return;
+  }
+  if (bar < 28) {
+    const b = bar - 8;
+    if (s === 0 && b % 4 === 0) (braam(r, when, step * 18, b ? 0.028 : 0.04), odaiko(when, 0.18));
+    fiddle(r + 24 + (s % 8 === 6 ? 1 : 0) + (b >= 12 && s % 2 ? 12 : 0), when, step * 0.75, 0.0085);
+    if (s % 4 === 0) (kick(when, 0.24), s % 8 || eight(r, when, step * 4, 0.07));
+    if (s === 4 || s === 12) (okedo(when, 0.07), anvil(when, 0.014));
+    if (s % 2 === 0) hat(when, s % 4 ? 0.011 : 0.006);
+    if (b >= 4 && s in IC_RIFF) piston(r, when, step * 0.6, s % 8 ? 0.2 : 0.28);
+    if (b >= 8 && s === 0) for (const n of brVoices(chord)) choir(n, step * 14, when, 0.026);
+    const h = LIFT_HORNS[bar * 16 + s];
+    if (h) trumpets(h[0] - 12, h[1] * step * 0.95, when, 0.034);
+    return;
+  }
+  if (bar < 36) {
+    if (s === 0 && bar % 4 === 0) braam(r, when, step * 24, 0.045);
+    if (s % 4 === 0) odaiko(when, s ? 0.07 : 0.16, s % 8 ? 0.3 : -0.3);
+    fiddle(chord[3 - (s % 3)] + 24 - Math.floor(s / 3) * 2, when, step * 0.9, 0.0085);
+    if (s === 0) for (const n of brVoices(chord)) choir(n, step * 15, when, 0.04);
+    if (s === 0) horn(r + 12, step * 15, when, 0.026);
+    return;
+  }
+  heart(0.24);
+}
+SONGS.mechlift = { bpm: 140, brass: 0, trim: 1.2, chords: LIFT_CHORDS, backing: goingDown, notes: {}, steps: LIFT_CHORDS.length * 16 };
 
 // His kit (fx.js) and his house (williamsound.js).
 // A bark: a voice snapping up and falling, through a dog's mouth (three resonances), breath on it. Greg's, and his house's dogs'.

@@ -1674,11 +1674,12 @@ const BOSS_W = { cap: 1, mask: 0, top: 2, bot: 1, back: 2 };
 let capeFlare = 0;
 let cigar = false;
 // His poster (poster.js): the cape thrown out behind him and a lit cigar under the mustache; everything else draws it hanging, no cigar.
+// on: true, or how far out the cape is thrown (0-1; his live poster lets the gust do the rest, wardrobe.js `capeWind`).
 export const bossPoster = (on) => {
-  capeFlare = on ? 1 : 0;
+  capeFlare = on === true ? 1 : +on || 0;
   cigar = !!on;
 };
-const asDon = (f) => wearDon(BOSS_W, { len: 9 + capeFlare * 3, flare: capeFlare }, f);
+const asDon = (f) => wearDon(BOSS_W, { len: capeFlare ? 12 : 9, flare: capeFlare }, f);
 export const BOSS_STAND = {
   id: 'bossS',
   maxK: SHARP,

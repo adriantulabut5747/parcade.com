@@ -102,10 +102,14 @@ levels every frame; leave them as they are.
 | Winery: the look down the well, the top floor, the tie, the rope | The Well (`winelook`), crossfade | 1 |
 | Winery: the cart, off the rope | The Cart (`winecart`), crossfade | 1 |
 | Cellar, tally room, vault | fades to silent | |
-| Behind the wall: the walk in, the cards, the build, the fire | Back Room, The Deal, Fire (`speakquiet`, `speakbuild`, `speakdrop`) | 1 |
+| Behind the wall (Dec 17): the Boss at his shot | Back Room (`speakquiet`), the room's own gramophone | 1 |
+| The lights blink and he's there | the needle's scratch, 0.2 s out (the record stopping, on purpose) | |
+| The talk | Back Room again, in over 3 s from the first line | 0.7 |
+| Five seconds before the guns | The Deal (`speakbuild`), crossfade | 1 |
+| "Fire." | Fire (`speakdrop`) | 1 |
 | The cards cross the room in slow motion | silent (a hush on action) | |
-| The first hit, the Boss down, the case, the hat, the talk | Cards Down (`speakfall`), kept; 0.8 from the first line | 1, then 0.8 |
-| He vanishes, the Boss glares, the wall blows in (Area 3) | fades to silent over 1.8 s | |
+| The first man hit, on through the case and the talk | Cards Down (`speakfall`); 0.8 from "You will regret this!" | 1, then 0.8 |
+| He's gone; the crushed card, the thumps | 1.8 s out, then quiet into the boom | |
 
 Code: warroom.js (the `ridelow` line in `roam`, the level by `K.post`), vent.js (the `shot` lines at the top of `frame`), winery.js (the
 `setSongLevel(1, 0.7)` line before its `setSong`).
@@ -218,6 +222,8 @@ Code: fishfilm.js (the music lines after `lastT = t` in `tick`), catch.js (the `
 | **She's unseen** (Adrian: "silent, really muted"): her vanish and its flickers between bolts (`iv` or `vr`) | The Shroud | 0.06 of the above, down in about 0.4 s; only her steps (`hushstep`, panned), her landing grit and your heart are left |
 | She shows | The Shroud, back up over about 1.5 s under `shadeout` (not when she comes out of a curl or a figure: those have `shadelunge` and her Procession's own) | as above |
 | Her body down to the absorb | as every boss (client.js), shroud.js holds off | 0.2 |
+| Mech William: "Freight" up to his landing (Dec 17) | Going Down (`mechlift`), in over 2 s; jumps on the disc, the fall and the crash | 1 |
+| His landing, the card, the talk, the fight (Dec 17, his: the chorus on the reveal) | Iron Cathedral (`mechfight`), cut in on the landing | 1 (0.8 after a Skip, till FIGHT!) |
 | Into Area 16, her hall (Dec 9, his: the same in the Mechanic Cave before William's house) | The Shroud carried, Lanterns Out in over 8 s (`carrySong`) | 1 |
 | Area 16 from William's back door (homemap.js `HOUSE`, x 1500) on (Dec 9, his: "very very techy") | Clockwork House (`williamhouse`), 3 s crossfade at the door, carried up his lift | 1 |
 | "The Smoke" (William's entrance) | silence over 2.5 s (was a cut), Proof of Concept (`williamfight`) from his turn | 1 |

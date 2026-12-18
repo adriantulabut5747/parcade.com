@@ -5,11 +5,10 @@
 // and the list (20 to 11) pressed on you; the chair turning on the Illusionist; (Nov 29: Parker was never one of them; the old "We did." / turned-rat beat is gone); the
 // rifle hidden behind the gin. Subtitles, never bubbles. Mine, unconfirmed: every shot, timing, pose, number and the exact words but his.
 //
-//  BEHIND THE WALL (createBehind, cut to from the winery's cellar once the charges are on; ~60 s, fourth pass Nov 17, Adrian's script):
-//   close on the Illusionist's face in the dark, his eye's glint; the camera moves to the Boss in his chair on the right, his three men
-//   by him; the talk; two fingers for "Fire."; every round stopped in a wall of cards, the rounds raining out of it, the empty click; the
-//   cards cut the three down in slow motion; he walks the table over the dinner; the crown handed over and floated across; a card on the
-//   Boss's hat; gone in cards; a breath, then straight into the boom (no beeps, no cut back to you).
+//  BEHIND THE WALL (createBehind, cut to from the winery's cellar once the charges are on; ~59 s, Dec 17, Adrian): the Boss at his billiard
+//   shot; the lamps blink and the Illusionist is stood on the table, the cue ball stopped by his shoe; the talk; "Fire."; every round stopped
+//   in a wall of cards, the rounds raining out of it, the empty click; the cards cut the three down in slow motion; he walks the table,
+//   takes the Black Case from under the Boss's nose and turns his back; the Boss's cue cut in two on one card; gone in cards; three thumps through the left wall, into the boom.
 //  THROUGH THE WALL (createThrough, from Behind the Wall's last frame; ~25 s): the wall blows in on him in his chair in slow motion; he's up and
 //   turned, lost; you out of the smoke, across the bridge, pistol up; "Who are you?"; two of his men through the door onto the bridge,
 //   two shots, both into the cistern; "Parker's brother."; his face goes cold; the drum gun from under the table; the card. The fight.
@@ -27,9 +26,9 @@ import { KEY, DID, PISTOL, SNIPER, SNIPER_GUN, MAFIA, MAPS, STEPS_PER_SEC, moveP
 import { O, STATES, STRIDE, stand, airPose, rot, walkPose } from './sniper.js';
 import { hero, gunArt } from './climb.js';
 import { drawGun, MAFIA_RED } from './heroes.js';
-import { mafiaBody, bossBody, bossStandBody, seatedPose, bossHat, HAT_C, bossHeadAt, vicBody } from './boss.js';
+import { mafiaBody, bossBody, bossStandBody, vicBody } from './boss.js';
 import { euanBody } from './euan.js';
-import { SP, bakeSpeakeasy, drawSpeakLive, drawWingChair, doorLeaf, setDoorInside, speakJolt, drawSpeakGlow } from './speakeasy.js';
+import { SP, ball, bakeSpeakeasy, drawSpeakLive, drawWingChair, doorLeaf, setDoorInside, speakJolt, drawSpeakGlow } from './speakeasy.js';
 import { drawGlint, GLINT_AT } from './roofblast.js';
 import { bakeBasement, LAMPS } from './basement.js';
 import { CH, snowTop, lampAt, footShade, drawCableFar, drawCableWorld, drawCableLive, drawCableLamps, lightOver, drawCableMist, drawCableFront } from './cablehouse.js';
@@ -78,18 +77,11 @@ function aimReach(a, k = 1, two = 0, fore = 1, far = null) {
 }
 // Where that gun's round leaves, in the world: x0, y0 the feet, f the facing, R aimReach's, len the barrel past the hand.
 const muzzleOf = (x0, y0, f, a, R, len = 10) => [x0 + f * (R[1][0] + Math.cos(a) * len), y0 + R[1][1] + Math.sin(a) * len - 1.5];
-// The middle of the Boss's head for any pose of his (boss.js bossHeadAt is the seated one), and the card stood on it: [x, y, turn], body
-// units facing right.
+// The middle of the Boss's head for any pose of his, body units facing right.
 function headSpot(P) {
   const sh = rot(0, -O.torso, P.lean);
   const hd = rot(1, -(O.headRy - 1.5), P.lean * 0.5);
   return [P.hx + sh[0] + hd[0], P.hy + sh[1] + hd[1]];
-}
-function cardSpot(P) {
-  const [x, y] = headSpot(P);
-  const a = P.lean * 0.25 + (P.tilt || 0);
-  const top = rot(0.6, -O.headRy - 3.4, a);
-  return [x + top[0], y + top[1], a];
 }
 // The camera eases to each shot: tau small is a whip on the beat, large a slow move (never an instant cut, CLAUDE.md).
 // c0: where it starts (a film carrying on from the last one's camera, carryCamera); else on its first target.
@@ -186,23 +178,23 @@ function base(onDone, wait = true, keepSong = false) {
 // The room, baked at the film's sharpness. whole: the left wall not blown yet.
 const PIC = [-320, -90, 1600, 780];
 const pics = new Map();
-function speakPic(px, whole, bare = false) {
+function speakPic(px, whole, bare = false, noCue = false) {
   const k = Math.min(px, 2.4);
-  const key = `${+whole}|${+bare}`;
+  const key = `${+whole}|${+bare}|${+noCue}`;
   let p = pics.get(key);
   if (p?.k >= k) return p;
   const c = canvas(PIC[2] * k, PIC[3] * k);
   const g = c.getContext('2d');
   g.scale(k, k);
   g.translate(-PIC[0], -PIC[1]);
-  bakeSpeakeasy(g, null, seeded(4217 + 16 * 991), PIC[0], PIC[1], PIC[2], PIC[3], { whole, bare });
+  bakeSpeakeasy(g, null, seeded(4217 + 16 * 991), PIC[0], PIC[1], PIC[2], PIC[3], { whole, bare, noCue });
   p = { c, k };
   pics.set(key, p);
   if (pics.size > 2) pics.delete(pics.keys().next().value);
   return p;
 }
 function drawRoom(g, K, now, o = {}) {
-  g.drawImage(speakPic(K.px, !!o.whole, !!o.bare).c, PIC[0], PIC[1], PIC[2], PIC[3]);
+  g.drawImage(speakPic(K.px, !!o.whole, !!o.bare, !!o.noCue).c, PIC[0], PIC[1], PIC[2], PIC[3]);
   drawSpeakLive(g, now, o);
 }
 
@@ -210,8 +202,8 @@ function drawRoom(g, K, now, o = {}) {
 // his face; bx: where he lay (Nov 17: they are flung down the drain now, FLING). The fight and later films draw their guns (drawBodies).
 const EU_X = 446;
 const MEN = [
-  // Dec 6, second pass: 0 a step left, clear of the case on the table behind him.
-  { x: 556, y: F, id: 0, gun: 'p', fall: -1, bx: 554 },
+  // Dec 17: 0 clear of the case on the table behind him.
+  { x: 544, y: F, id: 0, gun: 'p', fall: -1, bx: 542 },
   // Dec 6: 1 and 2 a step further right, clear of the case behind the chair.
   { x: 688, y: F, id: 1, gun: 'd', shades: true, fall: 1, bx: 692 },
   { x: 730, y: F, id: 2, gun: 'p', fall: 1, bx: 738 },
@@ -554,28 +546,36 @@ function snowfall(g, K, now, wind = 1) {
 // a wall of cards; the rounds raining out of it; the empty click; the cards cutting the three down in slow motion; the walk down the table
 // over the dinner; the crown handed over without a word and floated across; a card on the Boss's hat; gone in cards; then the boom, with
 // no cut back to you (the winery hands straight to createThrough). Slow on purpose. Mine: every shot, timing, pose and number.
+// Dec 17, later (Adrian: the 23 s "Already Done" was "too fast and too weird" and told too little; "i prefer the old one, but start at the
+// boss playing billiards ..., then illusioner pops, then same thing as the old one"): that film's opening, then the old film on the
+// table, with the cue cut on a card in place of the hat kick, the card on the Boss's head and the shove.
 const BW = (() => {
   const L = timeline();
-  // Fourth pass (Adrian, Nov 17): open on his face, the camera moves to the Boss and his men (no laughing), fewer lines, faster, and the
-  // boom straight after he's gone (no beeps).
   L.beat('OPEN', 0);
-  // Dec 6 (Adrian): he walks in out of the dark on the left, the camera with him, to where he stands; then his eye, then the pan.
-  L.after('ARRIVE', 3600);
-  L.after('EYE', 300);
-  L.after('PAN', 1100);
-  L.after('PUFF', 1600);
-  L.say('L1', 'The Boss', 'You’ve got a death wish, coming here.', 2000, 300);
+  // The Boss down on his shot; the cue ball away down the table.
+  L.after('STRIKE', 2400);
+  // The lamps fizz, the room goes black for six frames, and he's there.
+  L.after('BUZZ', 400);
+  L.after('DARK', 150);
+  L.after('ON', 110);
+  // The ball runs into his shoe; up him to the eye.
+  L.after('STOP', 800);
+  L.after('GLINT', 800);
+  L.after('WIDE', 600);
+  L.after('BUP', 150);
+  L.say('L1', 'The Boss', 'You’ve got a death wish, coming here.', 900, 300);
   // Dec 6 (Adrian: the crown is The Black Case now; second pass: it sits on the table by the Boss, no chain, nothing floats). Lines mine.
   L.say('L3', 'Illusionist', 'Give us the case back.', 500);
   L.say('L4', 'The Boss', 'What case?', 500, 200);
   // The camera drifts down the table to it: the case, by the Boss's elbow.
   L.after('LOOK', 150);
   L.say('L9', 'Illusionist', 'Last chance. Hand it over.', 1900, 200);
-  // His ring taps the chair's arm twice.
+  // His cue knocks on the floor twice.
   L.after('TAP', 600);
   L.say('L10', 'The Boss', 'Come and take it.', 1100, 300);
-  L.after('CARDS', 1200);
-  L.after('FINGERS', 2000);
+  L.after('CARDS', 900);
+  // The cue up off the floor and levelled at him.
+  L.after('POINT', 1700);
   L.say('FIRE', 'The Boss', 'Fire.', 600);
   const f0 = L.T.FIRE;
   L.beat('WALLUP', f0 + 150);
@@ -589,59 +589,37 @@ const BW = (() => {
   L.after('STEP', 1800);
   // Already floating since the orbit, so he drifts onto the table instead of hopping (Adrian, Nov 17).
   // Dec 8 (Adrian: it looked glitched): up higher over the table, a hover, then he drops onto the cloth; a thud, the lamps swing.
-  L.after('UP', 1900);
-  L.after('STOOD', 2400);
+  L.after('UP', 1400);
+  L.after('STOOD', 1500);
   // Dec 6, second pass (Adrian: no chain, no floating): he stops at the case, bends and takes it by the handle, lifts it off the cloth
-  // and carries it the last step to the table's end. Then the insult (Adrian, Nov 17): he kicks the Boss's hat off and sets a card on his
-  // bare head in its place (Dec 8, Adrian: no crown). The hat stays on the floor (Through picks it up).
+  // and carries it the last steps to the table's end, over the Boss.
   L.after('TAKE', 700);
   L.after('LIFT', 450);
   L.after('FWD', 700);
-  L.after('KICK', 900);
-  L.after('HIT', 230);
-  L.after('LAND', 950);
-  L.after('CROUCH', 250);
-  L.after('CARD', 900);
-  L.after('SET', 1300);
-  L.say('L18', 'Illusionist', 'There. That fits you better.', 700, 200);
-  // Adrian, Nov 18: he comes up out of his chair for his line; the Illusionist shoves him back down into it without touching him.
-  L.after('BRISE', 300);
-  L.say('L19', 'The Boss', 'Nobody does this to me!', 550);
-  L.after('SHOVE', 250);
-  L.after('SLAMMED', 420);
-  L.say('L20', 'Illusionist', 'I just did.', 700, 200);
-  L.say('L21', 'The Boss', 'You will regret this!', 600);
-  L.say('L22', 'Illusionist', 'Someone wants your head.', 600, 300);
+  // Dec 17 (Adrian's pick "A", for the hat kick, the card and the shove): he turns his back to go; the Boss swings the cue at it with both
+  // hands; one card in the air stops it, and he never looks. A breath, and the top of the cue slides off.
+  L.after('TURN', 1200);
+  L.after('WIND', 450);
+  L.after('CUT', 800);
+  L.after('SLIDE', 900);
+  L.after('BACK', 1050);
+  L.say('L21', 'The Boss', 'You will regret this!', 350);
+  L.say('L22', 'Illusionist', 'Someone wants your head.', 500, 300);
   L.after('VANISH', 200);
-  // Dec 8 (Adrian: prepare the transition): the cards settle and the room goes still with the Boss glaring at the empty spot; then a
-  // low threat on its way (audio.js `approach`): three thumps through the left wall, dust off it, the lamps swaying, the room dimming,
-  // the camera drifting to that wall; createThrough opens on the boom. Mine.
-  L.after('SETTLE', 1500);
+  // One card of his left in the air: the Boss crushes it. Then the threat on its way (audio.js `approach`): three thumps through the left
+  // wall, the camera drifting to it; createThrough opens on the boom.
+  L.after('CRUSH', 800);
+  L.after('SETTLE', 1000);
   L.after('END', 3300);
   // The guns come up during "death wish".
   L.T.GUNS = L.T.L1 + 1500;
   return L;
 })();
 const TOP = SP.table[2];
-// The Boss's near hand (his units: facing right, feet at 0; the chair turns him to face left). Rest on the chair's arm, the cigar at his
-// mouth, his hat's brim, held out, two fingers up, the fist raised.
-// On his feet: at his side, the fist up shaking, thrown up as he's shoved.
-const HAND = { arm: [9.5, -15.5], lift: [10, -18.6], mouth: [4.5, -26], talk: [6.5, -22], out: [15, -27], low: [13, -23], two: [10.5, -18], fist: [10, -25], side: [5, -17], shake: [11, -34], fling: [3, -38] };
-const FAR_REST = [6, -15.5];
-const BOSS_KEYS = (() => {
-  const T = BW.T;
-  return [
-    [0, 'arm'], [T.PUFF + 300, 'arm'], [T.PUFF + 1000, 'mouth'], [T.PUFF + 1900, 'mouth'], [T.PUFF + 2700, 'arm'],
-    [T.L4 - 1100, 'arm'], [T.L4 - 500, 'mouth'], [T.L4, 'talk'], [T.L4 + 1300, 'arm'],
-    // Dec 6: the ring on the chair's arm, twice, then a hand turned out on "Come and take it."
-    [T.TAP, 'arm'], [T.TAP + 380, 'lift'], [T.TAP + 520, 'arm'], [T.TAP + 760, 'lift'], [T.TAP + 900, 'arm'], [T.L10 - 100, 'arm'], [T.L10 + 300, 'talk'], [T.L10 + 1500, 'arm'],
-    [T.FIRE - 300, 'arm'], [T.FIRE, 'two'], [T.FIRE + 1000, 'two'], [T.FIRE + 1500, 'arm'],
-    // Dec 6: his hand comes up after the case as it's lifted off the table by his elbow, and drops.
-    [T.TAKE - 200, 'arm'], [T.LIFT + 150, 'out'], [T.FWD + 200, 'out'], [T.FWD + 700, 'arm'],
-    [T.HIT, 'arm'], [T.HIT + 180, 'low'], [T.LAND + 300, 'low'], [T.LAND + 900, 'arm'],
-    [T.BRISE, 'arm'], [T.BRISE + 450, 'side'], [T.L19 - 150, 'side'], [T.L19 + 120, 'shake'], [T.SHOVE + 40, 'shake'], [T.SHOVE + 240, 'fling'], [T.SLAMMED, 'arm'],
-  ].map(([t, k]) => [t, HAND[k]]);
-})();
+// Where he stands on the table, under the left lamp; the Boss; the cue ball, from the Boss's end to the toe of his shoe.
+const EX = 468;
+const BX = SP.bossChair;
+const BALL_X = [588.5, EX + 13.5];
 // A point along timed keys, eased between each pair.
 function keyed(keys, t) {
   if (t <= keys[0][0]) return keys[0][1];
@@ -662,19 +640,19 @@ const SHOTS = (() => {
   for (let k = 0; k < 16; k++) s.push({ m: 1, at: k * 68 }, { m: 1, at: 1250 + k * 68 });
   for (const at of [140, 560, 980, 1400, 1820]) s.push({ m: 0, at });
   for (const at of [300, 760, 1180, 1620, 2080]) s.push({ m: 2, at });
-  return s.map((o) => ({ ...o, y: F - 9 - r() * 44, dx: r() * 3 - 1.5, drop: r() })).sort((a, b) => a.at - b.at);
+  return s.map((o) => ({ ...o, y: TOP - 5 - r() * 44, dx: r() * 3 - 1.5, drop: r() })).sort((a, b) => a.at - b.at);
 })();
 const FLY = 70;
-const WALL_X = EU_X + 19;
+const WALL_X = EX + 19;
 // The cards: a fan out of his sleeve, a wall in front of him, a slow orbit, then at the men.
 const NC = 15;
 const mixP = (A, B, u) => ({ x: mix(A.x, B.x, u), y: mix(A.y, B.y, u), a: mix(A.a, B.a, u), sq: mix(A.sq, B.sq, u), s: mix(A.s ?? 1, B.s ?? 1, u), front: u < 0.5 ? A.front : B.front });
 function wallPos(i, c) {
-  return { x: WALL_X + Math.sin(i * 2.3 + c / 380) * 1.4, y: F - 7 - (i / (NC - 1)) * 50 + Math.sin(c / 520 + i) * 1.1, a: Math.sin(i * 1.7) * 0.22, sq: 0.32 + 0.12 * Math.sin(c / 260 + i * 1.3), front: true };
+  return { x: WALL_X + Math.sin(i * 2.3 + c / 380) * 1.4, y: TOP - 7 - (i / (NC - 1)) * 50 + Math.sin(c / 520 + i) * 1.1, a: Math.sin(i * 1.7) * 0.22, sq: 0.32 + 0.12 * Math.sin(c / 260 + i * 1.3), front: true };
 }
 function orbitPos(i, c, lift = 0) {
   const ph = (i / NC) * TAU + c / 1300;
-  return { x: EU_X + 2 + Math.cos(ph) * 30, y: F - 30 - lift +Math.sin(ph) * 4 + (((i * 7) % NC) / NC - 0.5) * 40 + Math.sin(c / 700 + i) * 1.5, a: Math.cos(ph) * 0.4, sq: 0.25 + 0.75 * Math.abs(Math.sin(ph)), front: Math.sin(ph) > 0 };
+  return { x: EX + 2 + Math.cos(ph) * 30, y: TOP - 30 - lift + Math.sin(ph) * 4 + (((i * 7) % NC) / NC - 0.5) * 40 + Math.sin(c / 700 + i) * 1.5, a: Math.cos(ph) * 0.4, sq: 0.25 + 0.75 * Math.abs(Math.sin(ph)), front: Math.sin(ph) > 0 };
 }
 const launchOf = (i) => BW.T.FLICK + 120 + (i % 3) * 110 + Math.floor(i / 3) * 18;
 const HIT_AT = (m) => BW.T.FLICK + 120 + m * 110 + 420;
@@ -804,6 +782,74 @@ function playingCard(g, p) {
   g.fill();
   g.restore();
 }
+// The same card crushed in a fist at x, y: two bent corners of it sticking out, each with its gold edge.
+function crushedCard(g, x, y, s = 1) {
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  const corner = (pts, gold) => {
+    ink(g, '#25232b', () => {
+      pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b)));
+      g.closePath();
+    }, 0.7);
+    line(g, '#c9a24a', 0.5, gold);
+  };
+  corner([[-1.6, -2.6], [-2.8, -7.2], [1.4, -6.4], [2, -2.8]], [[-1.9, -3.4], [-1.9, -6.3], [0.8, -5.6], [1.1, -3.6]]);
+  corner([[-2.8, -1.6], [-7.4, -2.6], [-6.4, 1.6], [-2.6, 1.8]], [[-3.4, -1], [-6.4, -1.7], [-5.6, 0.8], [-3.4, 1]]);
+  g.restore();
+}
+// ---------- The cue ----------
+// Its length.
+const CUE_L = 48;
+// Where the card takes it, and where the top of it ends on the floor (its middle).
+const CUE_CUT = 0.6;
+const TOP_AT = [571, F - 1.2];
+// The part of a cue between two fractions of its length, butt (0) to tip (1), from world point p at angle a: a dark butt, a brass ring, a
+// maple shaft, the white ferrule, the blue tip.
+function drawCue(g, p, a, from = 0, to = 1) {
+  const at = (u) => [p[0] + Math.cos(a) * CUE_L * u, p[1] + Math.sin(a) * CUE_L * u];
+  const part = (c, w, u0, u1) => {
+    const b0 = Math.max(u0, from);
+    const b1 = Math.min(u1, to);
+    if (b1 > b0) line(g, c, w, [at(b0), at(b1)]);
+  };
+  line(g, INK, 2.9, [at(from), at(to)]);
+  part('#3a1a0e', 2, 0, 0.36);
+  part('#c9a24a', 2, 0.36, 0.385);
+  part('#c49a62', 1.5, 0.385, 0.95);
+  part('rgba(255,236,196,.5)', 0.45, 0.39, 0.94);
+  part('#ece6d4', 1.4, 0.95, 0.985);
+  part('#33566e', 1.4, 0.985, 1);
+}
+// The Boss at his shot and after it. The cue hangs off the near hand (H) at a fraction of its length (s) and an angle (a), so hand and cue
+// can't come apart; up: 0 down on the shot, 1 on his feet with it stood on the floor like a cane; point: levelled at the Illusionist.
+// His units (facing right).
+function bossCue(t) {
+  const T = BW.T;
+  const up = easeIO(span(t, T.BUP, T.BUP + 750));
+  // Two slow feathers, drawn back, through the ball.
+  const pull = 2.2 * bump(span(t, 500, 1250)) + 2.6 * bump(span(t, 1250, 1950)) + 5 * ease(span(t, 1950, T.STRIKE - 70)) * (1 - easeIn(span(t, T.STRIKE - 70, T.STRIKE)));
+  const past = 2.4 * easeOut(span(t, T.STRIKE, T.STRIKE + 160)) * (1 - up);
+  // Knocked on the floor twice; then up at him till the cards have stopped the first burst, and down.
+  const knock = [T.TAP + 380, T.TAP + 760].reduce((a, k) => a + 3.4 * bump(span(t, k, k + 150)), 0);
+  const point = easeIO(span(t, T.POINT - 450, T.POINT + 250)) * (1 - easeIO(span(t, T.CEASE - 300, T.CEASE + 500)));
+  const H = [mix(mix(17.5, 14.6, up), 13.5, point), mix(mix(-35.6, -18, up), -24.5, point) - knock];
+  const a = mix(mix(-0.12, -Math.PI / 2, up), -0.24, point);
+  const s = mix(mix(0.6 + (pull - past) / CUE_L, 0.375, up), 0.3, point);
+  const rear = 0.16 * CUE_L;
+  const end = (h, b, k) => [h[0] - Math.cos(b) * CUE_L * k, h[1] - Math.sin(b) * CUE_L * k];
+  const butt = end(H, a, s);
+  if (t < T.WIND) return { up, H, a, butt, far: [mix(butt[0] + Math.cos(a) * rear, -3, up), mix(butt[1] + Math.sin(a) * rear, -14.5, up)] };
+  // Both hands on the butt: up over his shoulder, over the top and down at the man's back; then what's left of it, lowered.
+  const w = easeIO(span(t, T.WIND, T.WIND + 480));
+  const d = easeIn(span(t, T.CUT - 170, T.CUT));
+  const low = easeIO(span(t, T.SLIDE + 350, T.SLIDE + 950));
+  const to = (p, q, u) => [mix(p[0], q[0], u), mix(p[1], q[1], u)];
+  const h = to(to(to(H, [7, -38], w), [13, -36.5], d), [13, -21], low);
+  const b = mix(mix(mix(a, -2.2 - 0.12 * ease(span(t, T.WIND + 480, T.CUT - 170)), w), -0.85, d), -0.95, low);
+  const k = mix(s, 0.14, w);
+  return { up, H: h, a: b, butt: end(h, b, k), far: to(to([-3, -14.5], end(h, b, 0.12), w), [-3, -14.5], low), w, d, low };
+}
 // The Illusionist: where he is, his pose and his hands (world units from his feet, facing right).
 const EU_REST = [[-1, -14.5], [3.5, -13.5]];
 const EU_KEYS = (() => {
@@ -814,32 +860,17 @@ const EU_KEYS = (() => {
     [T.ORBIT, 'low'], [T.ORBIT + 800, 'up'], [T.FLICK - 350, 'cock'], [T.FLICK, 'cock'], [T.FLICK + 140, 'flick'], [T.FLICK + 900, 'flick'], [T.FELL, 'rest'],
   ].map(([t, k]) => [t, P[k]]);
 })();
-const EU_CROUCH = (() => {
-  const T = BW.T;
-  const P = { down: [-14, -17.8], knee: [13, -10], hold: [14, -17], send: [20, -25] };
-  return [
-    // The case stood on the table at his side as he crouches, let go, then the card.
-    [0, 'down'], [T.CROUCH + 500, 'down'], [T.CROUCH + 850, 'knee'], [T.CARD - 150, 'hold'], [T.CARD + 300, 'send'], [T.CARD + 900, 'hold'],
-    // His palm out at the Boss on his feet: the shove.
-    [T.SHOVE - 220, 'hold'], [T.SHOVE + 40, 'send'], [T.SLAMMED + 500, 'send'], [T.SLAMMED + 1000, 'hold'],
-    // Back down to the handle before he goes: he takes it with him.
-    [T.VANISH - 750, 'hold'], [T.VANISH - 250, 'down'],
-  ].map(([t, k]) => [t, P[k]]);
-})();
-// Dec 6, second pass: at the case, his near hand down to its handle, then up to carry it; swung back out of the kick's way; down to
-// stand it on the table as he crouches.
+// Dec 6, second pass: at the case, his near hand down to its handle, then up to carry it.
 const CARRY = [8, -20.5];
-const KICK_BACK = [-9, -18.5];
 const EU_TAKE = (() => {
   const T = BW.T;
   const P = { rest: [3.5, -13.5], grip: [14, -17.8], carry: CARRY };
   return [[0, 'rest'], [T.TAKE - 450, 'rest'], [T.TAKE, 'grip'], [T.LIFT, 'grip'], [T.LIFT + 450, 'carry']].map(([t, k]) => [t, P[k]]);
 })();
-const WALK_A = EU_X + 20;
-const WALK_B = SP.table[1] - 14;
-const WALK_C = 576;
-// The intro: in out of the dark from here to EU_X.
-const EU_IN = EU_X - 190;
+const WALK_A = EX + 30;
+const WALK_B = SP.table[1] - 25;
+const WALK_C = 558;
+const WALK_D = 568;
 // Telekinesis (Adrian, Nov 17): he rises off the floor as the cards start to orbit, a slow bob while he floats.
 const LIFT = 18;
 // How high over the cloth he hangs before the drop.
@@ -850,181 +881,238 @@ function liftOf(t) {
 }
 function euanAt(t) {
   const T = BW.T;
-  // Dec 6 (Adrian): in out of the dark on the left, walking, to his spot.
-  if (t < T.ARRIVE) {
-    const u = span(t, 0, T.ARRIVE);
-    const x = mix(EU_IN, EU_X, 1 - (1 - u) ** 1.6);
-    return { x, y: F, walkD: x - EU_X, hand: null };
-  }
-  if (t < T.STEP) return withHand({ x: EU_X, y: F - liftOf(t), stand: true, near: keyed(EU_KEYS, t) });
+  if (t < T.STEP) return withHand({ x: EX, y: TOP - liftOf(t), stand: true, near: keyed(EU_KEYS, t) });
   if (t < T.UP) {
-    // Dec 8: drifts up and over to hang above the table's end, holds a breath, then drops onto the cloth (the thud at UP).
-    const fly = easeIO(span(t, T.STEP, T.UP - 520));
+    // Drifts up and forward over the cloth, holds a breath, then drops onto it (the thud at UP).
+    const fly = easeIO(span(t, T.STEP, T.UP - 420));
     const drop = easeIn(span(t, T.UP - 260, T.UP));
     const hover = TOP - HOVER + Math.sin(t / 300) * 0.8 * (1 - drop);
-    return withHand({ x: mix(EU_X, WALK_A, fly), y: mix(mix(F - liftOf(t), hover, fly), TOP, drop), stand: true, near: EU_REST[1] });
+    return withHand({ x: mix(EX, WALK_A, fly), y: mix(mix(TOP - liftOf(t), hover, fly), TOP, drop), stand: true, near: EU_REST[1] });
   }
   if (t < T.STOOD) {
     const u = span(t, T.UP, T.STOOD);
-    const x = mix(WALK_A, WALK_C, (u * 0.85 + 0.15 * easeIO(u)));
-    return { x, y: TOP, walkD: x - EU_X, hand: null };
+    const x = mix(WALK_A, WALK_C, u * 0.85 + 0.15 * easeIO(u));
+    return { x, y: TOP, walkD: x - EX, hand: null };
   }
   if (t < T.FWD) return withHand({ x: WALK_C, y: TOP, stand: true, near: keyed(EU_TAKE, t) });
-  // The last step to the table's end, the case in his hand.
+  // The last steps to the table's end, the case in his hand.
   if (t < T.FWD + 600) {
     const x = mix(WALK_C, WALK_B, easeIO(span(t, T.FWD, T.FWD + 600)));
-    return { x, y: TOP, walkD: x - EU_X, hand: CARRY };
+    return { x, y: TOP, walkD: x - EX, hand: CARRY };
   }
-  if (t < T.KICK) return withHand({ x: WALK_B, y: TOP, stand: true, near: CARRY });
-  // The kick: the near leg snaps out at the hat, holds a beat, comes back down; the case swung back out of its way.
-  if (t < T.CROUCH) {
-    const k = t < T.HIT ? easeOut(span(t, T.KICK, T.HIT)) : 1 - ease(span(t, T.HIT + 140, T.HIT + 520));
-    return { x: WALK_B, y: TOP, kick: k, near: EU_REST[1], hand: [mix(CARRY[0], KICK_BACK[0], k), mix(CARRY[1], KICK_BACK[1], k)] };
+  if (t < T.TURN) return withHand({ x: WALK_B, y: TOP, stand: true, near: CARRY });
+  // His back to the Boss and a step away; round again once the cue's in two.
+  if (t < T.TURN + 420) {
+    const x = mix(WALK_B, WALK_D, easeOut(span(t, T.TURN, T.TURN + 420)));
+    return { x, y: TOP, f: -1, walkD: WALK_B - x, hand: CARRY };
   }
-  const crouch = ease(span(t, T.CROUCH, T.CROUCH + 600));
-  const near = keyed(EU_CROUCH, t);
-  return { x: WALK_B, y: TOP, crouch, near, hand: [mix(CARRY[0], near[0], crouch), mix(CARRY[1], near[1], crouch)] };
+  const sign = ease(span(t, T.CUT - 420, T.CUT - 200)) * (1 - ease(span(t, T.BACK - 250, T.BACK)));
+  return { ...withHand({ x: WALK_D, y: TOP, stand: true, near: CARRY }), f: t < T.BACK ? -1 : 1, far: [mix(EU_REST[0][0], -9, sign), mix(EU_REST[0][1], -21, sign)] };
 }
 // The near hand as drawn (his units), for the case and every effect off his palm.
 const withHand = (e) => ({ ...e, hand: e.near });
-// His kick (k 0 standing, 1 the near boot out level at the hat), leaning back over the planted foot.
-function kickOf(k) {
-  const P = stand();
-  const f = P.feet[0];
-  return { ...P, face: 'calm', lean: P.lean - 0.24 * k, hy: P.hy + 0.6 * k, feet: [{ x: mix(f.x, 15, k), y: mix(f.y, -13, k), ang: mix(f.ang ?? 0, -0.8, k), st: k < 0.1 }, P.feet[1]] };
-}
 function drawEuan(g, e, clock) {
   g.save();
   g.translate(e.x, e.y);
+  g.scale(e.f ?? 1, 1);
   // Walking with the case: the near hand carries it, the far arm hangs.
   if (e.walkD != null) euanBody(g, { t: clock, walkD: e.walkD }, 0, 0, false, EUAN_LOOK, e.hand ? [EU_REST[0], e.hand] : null, null, null);
-  else if (e.kick != null) euanBody(g, { t: clock, pose: kickOf(e.kick) }, 0, 0, false, EUAN_LOOK, [[mix(-1, -7, e.kick), mix(-14.5, -21, e.kick)], e.hand], null, null);
-  else if (e.crouch != null) {
-    const P = { ...mixPose(stand(), ST('crouch', 1), e.crouch), face: 'calm' };
-    euanBody(g, { t: clock, pose: P }, 0, 0, false, EUAN_LOOK, [[mix(-1, 4, e.crouch), mix(-14.5, -9, e.crouch)], e.hand], null, null);
-  } else euanBody(g, { t: clock, pose: { ...stand(Math.sin(clock / 900) * 0.6), face: 'calm' } }, 0, 0, false, EUAN_LOOK, [EU_REST[0], e.hand], null, null);
+  else euanBody(g, { t: clock, pose: { ...stand(Math.sin(clock / 900) * 0.6), face: 'calm' } }, 0, 0, false, EUAN_LOOK, [e.far ?? EU_REST[0], e.hand], null, null);
   g.restore();
 }
 // His near hand in the world.
-const euanHand = (e) => (e.hand ? [e.x + e.hand[0], e.y + e.hand[1]] : null);
-// The Boss in his chair (facing left: his units are mirrored), the cigar, the two fingers, the crown in his hand.
-const bossW = (p) => [SP.bossChair - p[0], F + p[1]];
-// The glass his boot catches on the table, and the Boss's own.
-const KICK_X = 488;
-// The Black Case at rest (second pass, Adrian: on the table, nothing floats): stood on the cloth by the Boss's elbow, at CASE_S. He
-// stops at WALK_C, takes it by the handle, carries it the last step to WALK_B.
+const euanHand = (e) => (e.hand ? [e.x + (e.f ?? 1) * e.hand[0], e.y + e.hand[1]] : null);
+// The Black Case at rest: stood on the cloth up the table from the Boss, at CASE_S. He stops at WALK_C, takes it by the handle, carries
+// it the last steps to WALK_B.
 const CASE_S = 1.3;
-const CASE_X = 590;
+const CASE_X = 572;
 const CASE_REST = TOP - 5.5 * CASE_S;
 // From the hand on the handle to the case's middle.
 const CASE_HANG = CASE_HANDLE * CASE_S - 0.6;
-// The card set on his head (Dec 8: no crown any more).
-const POP = BW.T.SET - 120;
 // The thumps through the wall after he's gone (ms past SETTLE; audio.js `approach` lands them).
 const THUMPS = [900, 1900, 2700];
-function bossFace(t) {
-  const T = BW.T;
-  // Never wacky (Adrian, Nov 17): a hard stare, a held look while his men go, cold fury from the kick on.
-  if (t >= T.TAKE) return 'cold';
-  if (t >= T.GO + 300) return 'focus';
-  return 'menace';
+// The first man stands by the table's left end; with him popped up on the table next to him he runs round to the others.
+const M0_FROM = 388;
+// Once the camera is wide again, so he never crosses the close-up.
+const M0_RUN = BW.T.WIDE + 60;
+function man0At(t) {
+  const u = span(t, M0_RUN, M0_RUN + 950);
+  return { x: mix(M0_FROM, MEN[0].x, u), u };
+}
+// Where the cue meets the card, in the world.
+function cutPoint() {
+  const Q = bossCue(BW.T.CUT);
+  return [BX - Q.butt[0] - Math.cos(Q.a) * CUE_L * CUE_CUT, F + Q.butt[1] + Math.sin(Q.a) * CUE_L * CUE_CUT];
+}
+// The top of the cue: still in line for a breath, then along the cut, down onto the table's rail, off it and flat on the floor.
+const FALL_1 = 230;
+const FALL_2 = 330;
+function drawCueTop(g, t) {
+  const Q = bossCue(BW.T.CUT);
+  const a0 = Math.PI - Q.a;
+  const d = t - BW.T.SLIDE;
+  const slide = ease(clamp01(d / 120));
+  const m = ((1 + CUE_CUT) / 2) * CUE_L;
+  const from = [BX - Q.butt[0] + Math.cos(a0) * m - 2.2 * slide, F + Q.butt[1] + Math.sin(a0) * m + 1.6 * slide];
+  const rail = [from[0] - 4, TOP - 0.5];
+  const u = clamp01((d - 120) / FALL_1);
+  const v = clamp01((d - 120 - FALL_1) / FALL_2);
+  const x = mix(mix(from[0], rail[0], u), TOP_AT[0], v);
+  const y = v > 0 ? mix(rail[1], TOP_AT[1], v * v) - 7 * bump(v) : mix(from[1], rail[1], u * u);
+  const a = mix(mix(a0, Math.PI + 0.25, u), 0, v);
+  drawCue(g, [x - Math.cos(a) * m, y - Math.sin(a) * m], a, CUE_CUT, 1);
 }
 export function createBehind(name, onDone) {
   void name;
   const S = base(onDone, false);
   const T = BW.T;
-  let kickAt = -1;
   let flashAt = -1e9;
-  // Slow motion while the cards cross the room.
-  const speed = (t) => (t < T.FLICK + 80 ? 1 : t < T.FLICK + 760 ? mix(1, 0.2, ease(span(t, T.FLICK + 80, T.FLICK + 280))) : mix(0.2, 1, ease(span(t, T.FLICK + 760, T.FLICK + 1300))));
-  const I = (z, dx = 0, dy = 0) => ({ x: EU_X + 8 + dx, y: F - 42 + dy, z });
-  const B = (z, dx = 0, dy = 0) => ({ x: SP.bossChair - 12 + dx, y: F - 38 + dy, z });
-  // Dec 6 pass (docs/cutscenes.md "Making it a movie"): talk shots held and reached on slow springs (0.8-1.5 s), whips only on the
-  // action; every line its own kind of shot. tau in ms.
+  // Slow motion while the cards cross the room; a hit-stop on the cue.
+  const speed = (t) => (t >= T.CUT && t < T.CUT + 20 ? 0.15 : t < T.FLICK + 80 ? 1 : t < T.FLICK + 760 ? mix(1, 0.2, ease(span(t, T.FLICK + 80, T.FLICK + 280))) : mix(0.2, 1, ease(span(t, T.FLICK + 760, T.FLICK + 1300))));
+  // The room's supply: a fizz, black, a pop as it's back.
+  const power = (t) => {
+    if (t < T.BUZZ || t > T.ON + 420) return 1;
+    if (t < T.DARK) return Math.sin(t / 11) * Math.sin(t / 5.3) > 0.1 ? 0.35 : 0.95;
+    if (t < T.ON) return 0;
+    return 1 + 0.5 * (1 - ease(span(t, T.ON, T.ON + 420)));
+  };
+  const I = (z, dx = 0, dy = 0) => ({ x: EX + 8 + dx, y: TOP - 34 + dy, z });
+  const B = (z, dx = 0, dy = 0) => ({ x: BX - 14 + dx, y: F - 43 + dy, z });
+  // Talk shots held and reached on slow springs, whips only on the action (docs/cutscenes.md "Making it a movie"). tau in ms.
   function shot(t, e) {
-    // Dec 6 (Adrian): with him as he walks in out of the dark, a little ahead of him; a slow push in on his face as he stops, the eye's
-    // glint; then the slow pan across the room to the Boss and his men.
-    if (t < T.ARRIVE - 300) return [{ x: e.x + 30, y: F - 44, z: 3.0 }, 450];
-    if (t < T.PAN) return [I(mix(3.9, 4.5, span(t, T.ARRIVE - 300, T.PAN)), 0, -7), 1000];
-    if (t < T.PUFF) return [{ x: 676, y: F - 46, z: mix(2.4, 2.55, span(t, T.PAN, T.PUFF)) }, 1300];
-    if (t < T.GUNS - 300) return [B(mix(3.2, 3.45, span(t, T.PUFF, T.GUNS))), 1100];
-    // Their guns come up: the three and the Boss, the room between.
-    if (t < T.L3 - 220) return [{ x: 640, y: F - 46, z: 2.4 }, 900];
-    if (t < T.L4 - 220) return [I(3.5), 1100];
-    if (t < T.LOOK) return [B(3.6), 1000];
-    // "What case?": along the table to it, by his elbow, his face past it.
-    if (t < T.L9 - 250) return [{ x: CASE_X + 10, y: TOP - 10, z: 5.2 }, 1000];
-    // "Last chance.": from behind him, his shoulder at the frame's edge, the Boss and his guns down the room.
-    if (t < T.TAP - 120) return [{ x: EU_X + 112, y: F - 48, z: 2.7 }, 1100];
-    // The ring tapping the chair's arm, "Come and take it."
-    if (t < T.CARDS - 200) return [B(4.0, -2, 2), 900];
-    if (t < T.FINGERS - 100) return [{ x: EU_X + 13, y: F - 25, z: 5.2 }, 700];
-    if (t < T.GO + 120) return [{ x: SP.bossChair - 11, y: F - 22, z: 5 }, 600];
-    if (t < T.GO + 900) return [{ x: 650, y: F - 42, z: 2.45, roll: 0.012 }, 150];
-    if (t < T.GO + 1800) return [{ x: EU_X + 14, y: F - 34, z: 3.3 }, 220];
-    if (t < T.RAIN) return [{ x: 575, y: F - 58, z: 1.75 }, 380];
-    if (t < T.CLICK - 200) return [{ x: EU_X + 18, y: F - 22, z: 3.6 }, 520];
-    if (t < T.ORBIT) return [{ x: MEN[2].x - 12, y: F - 34, z: 3.8 }, 300];
-    if (t < T.FLICK) return [{ x: EU_X + 6, y: F - 36, z: mix(2.9, 3.3, span(t, T.ORBIT, T.FLICK)) }, 650];
-    if (t < T.FELL) return [{ x: mix(EU_X + 40, 640, easeIO(span(t, T.FLICK + 100, T.FLICK + 800))), y: F - 40, z: 2.6 }, 260];
-    if (t < T.STEP) return [{ x: 540, y: F - 58, z: 1.6 }, 1100];
-    if (t < T.STOOD - 1100) return [{ x: e.x + 26, y: TOP - 30, z: 2.7 }, 600];
-    // Over the table's end: him standing over the Boss; then down to the cuff on the chair's leg, held still so the card flies into
-    // the frame; up with the case over the chair's back into his hand; in on his wrist as the cuff locks.
-    if (t < T.TAKE - 250) return [{ x: WALK_C + 22, y: F - 54, z: 3.0 }, 900];
-    if (t < T.FWD) return [{ x: CASE_X + 2, y: TOP - 14, z: 5.0 }, 650];
-    if (t < T.KICK - 250) return [{ x: WALK_B + 13, y: TOP - 22, z: 4.3 }, 650];
-    // The kick in a two-shot; the hat's flight to the floor; close on his bare head; the card set on it.
-    if (t < T.HIT + 450) return [{ x: 612, y: F - 48, z: 3.4 }, 500];
-    if (t < T.LAND + 150) return [{ x: 640, y: F - 38, z: 3.1 }, 380];
-    if (t < T.SET + 500) return [B(4.4, 4, -9), 600];
-    // Lines here sit just over the bottom bar: the Boss's face is kept above them (Dec 6 stills).
-    if (t < T.L18 - 200) return [{ x: 612, y: F - 46, z: 3.6 }, 800];
-    if (t < T.BRISE - 100) return [{ x: WALK_B + 10, y: TOP - 20, z: 3.9 }, 800];
-    // He comes up out of his chair into a two-shot, in on him for his line, then wide enough for the shove back down.
-    if (t < T.L19 - 150) return [{ x: 614, y: F - 50, z: 3.3 }, 320];
-    if (t < T.SHOVE - 120) return [{ x: SP.bossChair - 12, y: F - 54, z: 4.0 }, 400];
-    if (t < T.L20 - 200) return [{ x: 614, y: F - 46, z: 3.1 }, 150];
-    if (t < T.L21 - 200) return [{ x: WALK_B + 10, y: TOP - 20, z: 3.9 }, 800];
-    if (t < T.L22 - 200) return [B(4.4, 4, -2), 800];
-    if (t < T.VANISH) return [{ x: 614, y: F - 44, z: mix(3.5, 3.9, span(t, T.L22, T.VANISH)) }, 900];
-    if (t < T.SETTLE) return [{ x: 606, y: F - 54, z: 3.2 }, 700];
-    // The threat: a slow drift away from him to the left wall, where it's coming from; it ends on createThrough's first framing, so
-    // the boom opens on the same picture (docs/cutscenes.md: no cuts between parts).
-    return [{ x: 150, y: F - 62, z: 1.9 }, 1500];
+    if (t < T.STRIKE - 100) return [{ x: 596, y: F - 43, z: mix(3.9, 4.15, span(t, 0, T.STRIKE)) }, 900];
+    // Down the table with the ball, to where he'll be.
+    if (t < T.ON + 330) return [{ x: 512, y: F - 56, z: 3.1 }, 260];
+    // The ball into his shoe, low on the felt; up him to the eye.
+    if (t < T.STOP + 260) return [{ x: EX + 20, y: TOP - 4, z: 7.4 }, 150];
+    if (t < T.WIDE) return [{ x: EX + 8, y: TOP - 40, z: 6.2 }, 260];
+    if (t < T.L1 - 100) return [{ x: 576, y: F - 52, z: 2.5 }, 430];
+    if (t < T.GUNS - 300) return [B(4.1, -8), 800];
+    // Their guns come up: all five, the room between.
+    if (t < T.L3 - 220) return [{ x: 592, y: F - 48, z: 2.5 }, 800];
+    if (t < T.L4 - 220) return [I(3.6), 1000];
+    if (t < T.LOOK) return [B(3.8), 1000];
+    // "What case?": along the table to it.
+    if (t < T.L9 - 250) return [{ x: CASE_X + 6, y: TOP - 8, z: 5 }, 1000];
+    if (t < T.TAP - 120) return [{ x: EX + 84, y: F - 54, z: 2.9 }, 1100];
+    if (t < T.CARDS - 200) return [B(4.1, 0, 4), 900];
+    if (t < T.POINT - 250) return [{ x: EX + 13, y: TOP - 25, z: 5.2 }, 650];
+    if (t < T.GO + 120) return [{ x: 604, y: F - 42, z: 3.9 }, 550];
+    if (t < T.GO + 900) return [{ x: 612, y: F - 48, z: 2.45, roll: 0.012 }, 150];
+    if (t < T.GO + 1800) return [{ x: EX + 18, y: TOP - 30, z: 3.5 }, 220];
+    if (t < T.RAIN) return [{ x: 584, y: F - 58, z: 1.9 }, 380];
+    if (t < T.CLICK - 200) return [{ x: EX + 18, y: TOP - 20, z: 4 }, 520];
+    if (t < T.ORBIT) return [{ x: MEN[2].x - 16, y: F - 36, z: 3.8 }, 300];
+    if (t < T.FLICK) return [{ x: EX + 6, y: TOP - 40, z: mix(2.9, 3.3, span(t, T.ORBIT, T.FLICK)) }, 650];
+    if (t < T.FELL) return [{ x: mix(EX + 40, 650, easeIO(span(t, T.FLICK + 100, T.FLICK + 800))), y: F - 46, z: 2.6 }, 260];
+    if (t < T.STEP) return [{ x: 560, y: F - 58, z: 1.8 }, 1000];
+    if (t < T.STOOD - 700) return [{ x: e.x + 30, y: TOP - 34, z: 2.8 }, 600];
+    if (t < T.TAKE - 250) return [{ x: WALK_C + 26, y: F - 52, z: 3.2 }, 800];
+    if (t < T.FWD) return [{ x: CASE_X + 4, y: TOP - 16, z: 5 }, 650];
+    if (t < T.TURN) return [{ x: 612, y: F - 52, z: 3.6 }, 700];
+    // His back, the cue going up behind it; in on the card that stops it; down with what falls.
+    if (t < T.CUT - 60) return [{ x: 600, y: F - 56, z: 3.7 }, 600];
+    if (t < T.SLIDE - 60) return [{ x: 599, y: F - 56, z: 4.8 }, 420];
+    if (t < T.L21 - 250) return [{ x: 599, y: F - 45, z: 3.9 }, 380];
+    if (t < T.L22 - 200) return [B(4.4, 2), 800];
+    if (t < T.VANISH) return [{ x: 610, y: F - 54, z: mix(3.5, 3.9, span(t, T.L22, T.VANISH)) }, 900];
+    if (t < T.CRUSH) return [{ x: 608, y: F - 48, z: 3.5 }, 600];
+    if (t < T.SETTLE + 150) return [{ x: 614, y: F - 38, z: 5 }, 480];
+    // The threat: a slow drift to the left wall, where it's coming from; it ends on createThrough's first framing (no cut between the two).
+    return [{ x: 150, y: F - 62, z: 1.9 }, 1100];
   }
-  // The Black Case, frame by frame (Dec 6, second pass: no chain, nothing floats). rest: on the table by the Boss's elbow; held: in
-  // his near hand by the handle (lifted off the cloth, carried, swung back through the kick), never lower than the table; down: stood
-  // on the table at his side while he crouches, until he takes it up again to go. Returns { held, x, y, a }.
-  const DOWN = { x: WALK_B - 14, y: TOP - 5.5 * CASE_S, a: 0 };
+  // The Black Case: on the cloth, then in his near hand by the handle, never lower than the table. Returns { held, x, y, a }.
   function caseAt(t, e) {
-    const T = BW.T;
     if (t < T.LIFT) return { held: false, x: CASE_X, y: CASE_REST, a: 0 };
-    if (t >= T.CROUCH + 500 && t < T.VANISH - 250) return { held: false, ...DOWN };
-    const h = euanHand(e) ?? [e.x + CARRY[0], e.y + CARRY[1]];
-    // A small sway from the walk and the kick, none at rest.
-    const sway = (e.walkD != null ? Math.sin(e.walkD / 6) * 0.06 : 0) + (e.kick ? -0.18 * e.kick : 0);
-    return { held: true, x: h[0] - Math.sin(sway) * CASE_HANG, y: Math.min(h[1] + Math.cos(sway) * CASE_HANG, TOP - 5.5 * CASE_S), a: sway };
+    const h = euanHand(e);
+    const sway = e.walkD != null ? Math.sin(e.walkD / 6) * 0.06 : 0;
+    return { held: true, x: h[0] - Math.sin(sway) * CASE_HANG, y: Math.min(h[1] + Math.cos(sway) * CASE_HANG, CASE_REST), a: sway };
   }
   function drawCase(g, cs) {
-    // Its shadow on the cloth when it's on or near the table.
-    const lift = TOP - 5.5 * CASE_S - cs.y;
+    const lift = CASE_REST - cs.y;
     if (lift < 14) oval(g, `rgba(0,0,0,${(0.45 * (1 - lift / 14)).toFixed(3)})`, cs.x, TOP - 0.3, 9 * CASE_S, 1.1);
     caseArt(g, cs.x, cs.y, cs.a, CASE_S);
   }
+  const shade = (g, x, y, r = 10, a = 0.34) => oval(g, `rgba(0,0,0,${a})`, x, y + 0.2, r, 1.5);
   // Their guns out at arm's length (the drum gun at the chest, two hands), at his head from the shoulder.
   const muzzle = (m, aim) => {
     const i = MEN.indexOf(m);
     return muzzleOf(m.x, F, -1, aim, aimReach(aim, GUN_K[i]), i === 1 ? 22 : 17);
   };
-  const want = (m) => Math.atan2(-15.5, m.x - 1.75 - EU_X);
-  // A man's aim at time t (radians, his units): low, coming up on "One more step", kicking with his own shots.
+  const want = (m) => Math.atan2(TOP - 42 - (F - 28.5), m.x - 1.75 - EX);
+  // A man's aim (radians, his units): low, coming up on "death wish", kicking with his own shots.
   function aimOf(i, m, t) {
     const up = ease(span(t, T.GUNS + i * 140, T.GUNS + 480 + i * 140));
     let a = mix(1.15, want(m), up);
     for (const s of SHOTS) if (s.m === i && t >= T.GO + s.at && t < T.GO + s.at + 110) a -= 0.09 * (1 - (t - T.GO - s.at) / 110);
-    if (i === 2) for (const c of [0, 450, 850]) if (t >= T.CLICK + c && t < T.CLICK + c + 120) a -= 0.03;
+    if (i === 2) for (const k of [0, 450, 850]) if (t >= T.CLICK + k && t < T.CLICK + k + 120) a -= 0.03;
     return a;
+  }
+  function drawMan(g, i, t, c) {
+    const m = MEN[i];
+    const hit = HIT_AT(i);
+    if (t >= hit) {
+      const x = hitX(i);
+      flung(g, { ...m, x }, i, t - hit, c);
+      // His gun out of his hand, spinning down to the floor where he stood (drawBodies keeps it there).
+      if (t < hit + 420) {
+        const u = (t - hit) / 420;
+        const [gx, gy] = gunSpot(m);
+        restGun(g, m, mix(x - 12, gx, u), mix(F - 22, gy, u * u) - bump(u) * 8, (1 - u) * 7, ease(span(u, 0.7, 1)));
+      }
+      return;
+    }
+    const A = manAct(i, t);
+    const aim = aimOf(i, m, t) + A.aim;
+    const armed = t >= T.GUNS + i * 140;
+    const up = ease(span(t, T.GUNS + i * 140, T.GUNS + 480 + i * 140));
+    const P = stand(armed ? 0 : Math.sin(c / 800 + i));
+    // The start he gives them.
+    const jump = bump(span(t, T.ON + 300 + i * 70, T.ON + 620 + i * 70));
+    const r = i ? null : man0At(t);
+    const x = r ? r.x : m.x;
+    const run = r && r.u > 0 && r.u < 1;
+    shade(g, x + A.dx, F);
+    manBody(g, { ...m, x }, {
+      f: r && r.u < 1 ? 1 : A.f, t: c + i * 300, dx: A.dx, dy: A.dy - 1.5 * jump, ...(run ? { walkD: x - M0_FROM, run: true } : {}),
+      pose: run ? null : { ...P, face: t > T.ON + 300 && t < T.L1 ? 'alarm' : A.face, lean: P.lean + A.lean - 0.14 * jump, tilt: A.tilt - 0.1 * jump },
+      aim, reach: armed ? aimReach(aim, A.k * up, A.two, i === 1 ? 3 : 1, A.far) : null, noGun: !armed,
+    });
+  }
+  // His rounds in the air; the flash and its light go on over the light map.
+  function rounds(g, i, t, hot) {
+    const m = MEN[i];
+    for (const s of SHOTS) {
+      const a = T.GO + s.at;
+      if (s.m !== i || t < a || t > a + FLY) continue;
+      const aim = aimOf(i, m, t);
+      const [mx, my] = muzzle(m, aim);
+      const u = (t - a) / FLY;
+      if (!hot) {
+        const v = Math.max(0, u - 0.35);
+        line(g, 'rgba(255,236,180,.85)', 0.9, [[mix(mx, WALL_X, v), mix(my, s.y, v)], [mix(mx, WALL_X, u), mix(my, s.y, u)]]);
+        continue;
+      }
+      if (u < 0.5) light(g, '255,214,140', mx, my, 30, 0.9 * (1 - u * 2));
+      if (u >= 0.3) continue;
+      const k = 1 - u / 0.3;
+      g.save();
+      g.translate(mx, my);
+      g.rotate(Math.atan2(Math.sin(aim), -Math.cos(aim)));
+      g.fillStyle = `rgba(255,190,90,${0.85 * k})`;
+      g.beginPath();
+      g.moveTo(0, -1.6);
+      g.lineTo(3 + 6 * k, 0);
+      g.lineTo(0, 1.6);
+      g.moveTo(0.5, -0.4);
+      g.lineTo(2.5 + 2 * k, -3);
+      g.lineTo(1.5, 0);
+      g.lineTo(2.5 + 2 * k, 3);
+      g.lineTo(0.5, 0.4);
+      g.fill();
+      oval(g, `rgba(255,250,225,${k})`, 1.2, 0, 1.6, 0.9);
+      g.restore();
+    }
   }
   return {
     frame(g, view, q, keys, now) {
@@ -1039,30 +1127,37 @@ export function createBehind(name, onDone) {
       const c = S.clock;
       S.bits.step(dt * sp);
       S.K.decay(dt);
-      // ---- Music (Dec 6, Adrian: the plane's music made for this room, audio.js speak*) ----
+      // ---- Music: the gramophone is the room's own; the needle jumps as he comes. Then the room's songs (audio.js speak*). ----
       S.once('m0', 0, () => setSong('speakquiet'));
-      S.once('mbuild', T.GO - 5000, () => setSong('speakbuild'));
+      S.once('mstop', T.DARK, () => (play('needle'), setSong('none', 0, 0.2)));
+      S.once('mtalk0', T.L1 - 300, () => (setSongLevel(0.7, 0.3), setSong('speakquiet', 0, 3)));
+      S.once('mbuild', T.GO - 5000, () => (setSongLevel(1, 1.5), setSong('speakbuild')));
       S.once('mdrop', T.GO, () => setSong('speakdrop'));
-      // Silence while the cards cross the room in slow motion; the heavy one on the first hit.
+      // Silence while the cards cross the room in slow motion; the heavy one on the first hit, kept on under the talk (docs/mix.md).
       S.once('mhush', T.FLICK, () => setSong('none'));
       S.once('mfall', HIT_AT(0), () => setSong('speakfall'));
-      // Dec 6 (Adrian: after the kill the music was "so cool ... entertaining", then dropped into "something boring" as he took the case;
-      // keep it, or shift slowly; docs/mix.md "Keep what's working"): Cards Down plays on through the case, the hat and the talk, a touch
-      // lower under the lines, and fades out with him into the quiet before the wall blows in. (It cut to Back Room at STOOD.)
-      S.once('mtalk', T.L18 - 600, () => setSongLevel(0.8, 0.7));
+      S.once('mtalk', T.L21 - 600, () => setSongLevel(0.8, 0.7));
       S.once('mout', T.VANISH, () => setSong('none', 0, 1.8));
       // ---- Sound ----
-      for (let k = 0; k * 560 + 350 < T.ARRIVE - 200; k++) S.once(`inst${k}`, 350 + k * 560, () => play('woodstep'));
-      S.once('eye', T.EYE, () => (play('glint'), play('drone')));
-      S.once('pan', T.PAN, () => play('cloth'));
-      S.once('puff', T.PUFF + 900, () => play('cigar'));
-      S.once('exhale', T.PUFF + 1900, () => play('exhale'));
+      S.once('strike', T.STRIKE, () => play('cuehit'));
+      S.once('roll', T.STRIKE + 40, () => play('ballroll'));
+      S.once('fizz', T.BUZZ, () => play('lampfizz'));
+      S.once('on', T.ON, () => {
+        play('whoomp');
+        speakJolt(c);
+        S.K.kick(0.34);
+      });
+      S.once('stop', T.STOP, () => play('balltick'));
+      S.once('eye', T.GLINT, () => (play('glint'), play('drone')));
+      S.once('back', T.ON + 420, () => play('scuff'));
+      [100, 350, 600, 850].forEach((d, i) => S.once(`run${i}`, M0_RUN + d, () => play('woodstep')));
+      S.once('bup', T.BUP + 100, () => play('cloth'));
+      S.once('cane', T.BUP + 730, () => play('woodstep'));
       S.once('guns', T.GUNS, () => (play('gunsup'), S.K.kick(0.08)));
-      S.once('puff2', T.L4 - 500, () => play('cigar'));
-      S.once('tap1', T.TAP + 520, () => play('tick'));
-      S.once('tap2', T.TAP + 900, () => play('tick'));
+      S.once('tap1', T.TAP + 520, () => play('woodstep'));
+      S.once('tap2', T.TAP + 900, () => play('woodstep'));
       S.once('cards', T.CARDS + 100, () => (play('riffle'), play('drone')));
-      S.once('beat', T.FINGERS, () => play('heartbeat'));
+      S.once('beat', T.POINT - 200, () => (play('heartbeat'), play('cloth')));
       S.once('wall', T.WALLUP, () => (play('cardburst'), play('whoosh')));
       S.once('burst1', T.GO, () => play('typewriter'));
       S.once('burst2', T.GO + 1250, () => play('typewriter'));
@@ -1082,7 +1177,7 @@ export function createBehind(name, onDone) {
           S.bits.burst('spark', WALL_X - 1, s.y, 4, { v: 150, g: 300, life: 260, dir: 0, spread: 1.8, s: 0.7 });
           // Card dust and a gold fleck off the wall where it stopped.
           S.bits.burst('puff', WALL_X + 1, s.y, 1, { v: 20, g: -4, drag: 2, life: 1200, s: 0.3, c: '#4a4440' });
-          if (k % 2) S.bits.burst('drop', WALL_X, s.y, 2, { v: 60, g: 300, life: 700, dir: 0, spread: 2, floor: F - 1, c: 'rgba(201,162,74,.9)' });
+          if (k % 2) S.bits.burst('drop', WALL_X, s.y, 2, { v: 60, g: 300, life: 700, dir: 0, spread: 2, floor: TOP - 0.6, c: 'rgba(201,162,74,.9)' });
         });
         S.once(`r${k}`, T.RAIN + s.drop * 1100 + 420, () => k % 2 === 0 && play('casing'));
       });
@@ -1091,60 +1186,53 @@ export function createBehind(name, onDone) {
       S.once('flick', T.FLICK, () => (play('cardflick'), play('slowin')));
       // Each man hit hard: the cards burst off him, he's flung right, over the floor and down the drain.
       MEN.forEach((_, i) => {
-        const m = { x: hitX(i) };
+        const x = hitX(i);
         S.once(`hit${i}`, HIT_AT(i), () => {
           play('hitbig');
           play('thud');
           S.K.kick(0.38);
           flashAt = S.t;
-          S.bits.burst('card', m.x - 4, F - 26, 10, { v: 120, g: 120, drag: 1.4, life: 1400, s: 0.75, vr: 16, w: 6, h: 14, dir: Math.PI, spread: 1.6, floor: F - 1 });
-          S.bits.burst('spark', m.x - 6, F - 26, 8, { v: 180, g: 300, life: 300, dir: Math.PI, spread: 1.2, s: 0.8 });
-          S.bits.burst('puff', m.x, F - 24, 4, { v: 50, g: -4, drag: 1.4, life: 1200, s: 0.9, w: 10, h: 16, c: '#3a3430' });
+          S.bits.burst('card', x - 4, F - 26, 10, { v: 120, g: 120, drag: 1.4, life: 1400, s: 0.75, vr: 16, w: 6, h: 14, dir: Math.PI, spread: 1.6, floor: F - 1 });
+          S.bits.burst('spark', x - 6, F - 26, 8, { v: 180, g: 300, life: 300, dir: Math.PI, spread: 1.2, s: 0.8 });
+          S.bits.burst('puff', x, F - 24, 4, { v: 50, g: -4, drag: 1.4, life: 1200, s: 0.9, w: 10, h: 16, c: '#3a3430' });
         });
         S.once(`fly${i}`, HIT_AT(i) + 60, () => play('whoosh'));
         S.once(`gun${i}`, HIT_AT(i) + 420, () => play('casing'));
         S.once(`fall${i}`, HIT_AT(i) + FLING[i].D + 500, () => play('splash'));
       });
       S.once('slowout', T.FLICK + 900, () => play('slowout'));
-      S.once('hop', T.UP, () => (play('thud'), play('scuff'), play('cup'), S.K.kick(0.16)));
-      S.once('kick', T.KICK + 60, () => play('whoosh'));
-      S.once('hathit', T.HIT, () => (play('thud'), play('cloth'), S.K.kick(0.22)));
-      S.once('hatland', T.LAND, () => (play('scuff'), S.bits.burst('puff', 664, F - 2, 3, { v: 30, g: -3, drag: 2, life: 1300, s: 0.45, w: 8, c: '#5a5048' })));
-      // The case: the card into the cuff's lock, the cuff springing open, the chain off the leg, the case into his hand, the cuff on.
+      S.once('hop', T.UP, () => (play('thud'), play('scuff'), S.K.kick(0.16)));
+      [300, 700, 1100].forEach((d, k) => S.once(`step${k}`, T.UP + d, () => play('woodstep')));
       S.once('take', T.TAKE, () => play('cloth'));
       S.once('lift', T.LIFT + 80, () => play('scuff'));
       [150, 450].forEach((d, k) => S.once(`fwd${k}`, T.FWD + d, () => play('woodstep')));
-      S.once('setdown', T.CROUCH + 480, () => play('thud'));
-      S.once('takeup', T.VANISH - 260, () => play('cloth'));
-      S.once('card', T.CARD + 250, () => play('cardflick'));
-      // The card set on his bare head (Dec 8: no crown under the hat any more).
-      S.once('set', POP, () => play('tick'));
+      S.once('turn', T.TURN + 60, () => play('cloth'));
+      [120, 360].forEach((d, k) => S.once(`away${k}`, T.TURN + d, () => play('woodstep')));
+      S.once('duck', T.WIND, () => setSongLevel(0.45, 0.6));
+      S.once('wind', T.WIND + 80, () => play('cloth'));
+      S.once('swing', T.CUT - 170, () => play('whoosh'));
+      S.once('cut', T.CUT, () => {
+        play('shing');
+        S.K.kick(0.24);
+        S.bits.burst('spark', ...cutPoint(), 7, { v: 150, g: 260, life: 260, dir: Math.PI, spread: 2.4, s: 0.6 });
+      });
+      S.once('slide', T.SLIDE, () => play('crack'));
+      S.once('rail', T.SLIDE + 120 + FALL_1, () => play('tick'));
+      S.once('floor', T.SLIDE + 120 + FALL_1 + FALL_2, () => play('cueclatter'));
+      S.once('vanish', T.VANISH, () => {
+        play('cardburst');
+        play('vanish');
+        play('whoosh');
+        S.bits.burst('card', WALK_D + 4, TOP - 26, 56, { v: 170, g: 45, drag: 1.5, life: 2600, s: 0.8, vr: 14, w: 16, h: 30, floor: F - 1 });
+      });
+      S.once('snatch', T.CRUSH, () => play('cardflick'));
+      S.once('crush', T.CRUSH + 200, () => (play('rustle'), play('cueclatter')));
       // The threat on its way, and a thump through the left wall with each beat of it.
       S.once('approach', T.SETTLE, () => play('approach'));
       THUMPS.forEach((d, i) => S.once(`thump${i}`, T.SETTLE + d, () => {
         S.K.kick(0.05 + i * 0.035);
         S.bits.burst('drop', 40 + Math.random() * 60, F - 150, 4 + i * 3, { v: 10, g: 160, life: 1600, w: 40, floor: F - 1, c: 'rgba(200,190,170,.6)' });
       }));
-      // Up out of his chair; the shove; slammed back down into it, dust shaken off the beam.
-      S.once('brise', T.BRISE + 60, () => (play('cloth'), play('woodstep')));
-      S.once('shove', T.SHOVE, () => {
-        play('whoosh');
-        play('hum');
-        S.K.kick(0.3);
-        const e = euanAt(T.SHOVE);
-        const [px, py] = euanHand(e) ?? [e.x + 20, e.y - 25];
-        S.bits.burst('puff', px + 2, py, 10, { v: 120, g: -4, drag: 2.4, life: 900, s: 0.55, dir: 0, spread: 0.7, c: '#121014' });
-        S.bits.burst('drop', px + 2, py, 12, { v: 160, g: -10, drag: 2, life: 700, dir: 0, spread: 0.9, c: 'rgba(70,64,76,.9)' });
-      });
-      S.once('slam', T.SLAMMED, () => (play('slam'), play('cup'), S.K.kick(0.32), S.bits.burst('drop', (SP.table[0] + SP.table[1]) / 2, F - 110, 16, { v: 20, g: 90, drag: 1, life: 2200, w: 140, h: 10, floor: F - 1, c: 'rgba(200,190,170,.55)' })));
-      S.once('vanish', T.VANISH, () => {
-        play('cardburst');
-        play('vanish');
-        play('whoosh');
-        const e = euanAt(T.VANISH - 1);
-        S.bits.burst('card', e.x + 10, e.y - 26, 64, { v: 170, g: 45, drag: 1.5, life: 2800, s: 0.9, vr: 14, w: 16, h: 30, floor: F - 1 });
-        S.bits.burst('puff', e.x + 8, e.y - 26, 10, { v: 40, g: -6, drag: 1.2, life: 1800, s: 1.2, w: 12, h: 30, c: '#1a1618' });
-      });
       if (t >= T.END) {
         S.finish();
         return 'play';
@@ -1153,190 +1241,59 @@ export function createBehind(name, onDone) {
       const [target, tau] = shot(t, e);
       const cam = S.cam(target, tau, dt);
       const firing = t > T.GO && t < T.CEASE + 300;
-      S.K.camera(g, cam, c, firing ? 0.7 : 0.35);
+      S.K.camera(g, cam, c, firing ? 0.7 : 0.25);
       // ---- The room ----
-      const slam = t > T.SLAMMED ? Math.exp(-(t - T.SLAMMED) / 260) : 0;
-      // The lamps swing a little on his landing and on each thump through the wall.
-      const shake = [T.UP, ...THUMPS.map((d) => T.SETTLE + d)].reduce((a, at, i) => a + (t > at ? Math.exp(-(t - at) / 700) * (i ? 0.025 + i * 0.012 : 0.05) : 0), 0);
-      const near = Math.abs(e.x - (SP.table[0] + SP.table[1]) / 2);
-      const pass = e.y < F - 10 ? Math.max(0, 1 - near / 28) : 0;
-      drawRoom(g, S.K, c, { whole: true, swing: 0.1 * slam + shake, wind: pass * 2.4 + slam * 1.5, dim: 1 - pass * 0.55 });
+      const pw = power(t);
+      // The lamps swing a little on his landing and on each thump; the near one gives way as he passes under it.
+      const swing = [T.UP, ...THUMPS.map((d) => T.SETTLE + d)].reduce((a, at, i) => a + (t > at ? Math.exp(-(t - at) / 700) * (i ? 0.025 + i * 0.012 : 0.05) : 0), 0);
+      drawRoom(g, S.K, c, { whole: true, noCue: true, swing, power: Math.min(1, pw) });
       if (t >= HIT_AT(0) + 420) drawBodies(g, S.K.px, MEN.map((m, i) => t >= HIT_AT(i) + 420));
-      // Wine: the Boss's glass, and the one the Illusionist's boot catches (tipped, the wine running off the cloth).
-      glass(g, SP.bossChair - 62, TOP + (slam > 0.05 ? -Math.abs(Math.sin(c / 30)) * 2 * slam : 0), 0.6);
-      if (kickAt < 0 && t > T.UP && e.x > KICK_X - 7) {
-        kickAt = t;
-        play('cup');
-      }
-      if (kickAt >= 0) S.once('pour', kickAt + 160, () => play('pour'));
-      if (kickAt < 0) glass(g, KICK_X, TOP, 0.5);
-      else {
-        const k = ease(span(t, kickAt, kickAt + 280));
-        const run = easeOut(span(t, kickAt + 150, kickAt + 1600));
-        oval(g, 'rgba(96,10,20,.85)', KICK_X + 4 + run * 8, TOP - 0.2, 2 + run * 10, 0.9);
-        if (t < kickAt + 3200 && Math.random() < 0.18) S.bits.add({ k: 'drop', x: KICK_X + 13 + run * 6, y: TOP + 6, vx: 0, vy: 0, g: 500, life: 700, floor: F - 1, c: 'rgba(110,14,24,.9)' });
-        g.save();
-        g.translate(KICK_X + k * 7, TOP);
-        g.rotate(k * Math.PI * 0.5);
-        glass(g, 0, 0, 0.5 * (1 - run));
-        g.restore();
-      }
-      // The Black Case: on the table, behind the men on the floor and him on the cloth; in his hand it's drawn with him.
+      // The cue ball: away fast, slowing, stopped dead by his shoe.
+      const bu = span(t, T.STRIKE, T.STOP);
+      ball(g, mix(BALL_X[0], BALL_X[1], 1.6 * bu - 0.6 * bu * bu), TOP, 0);
       const cs = caseAt(t, e);
-      if (!cs.held && t < T.VANISH) drawCase(g, cs);
-      // The empty chair at the table's left end, the one he won't sit in.
-      drawWingChair(g, SP.euanChair, -1);
-      // ---- His men ----
-      MEN.forEach((m, i) => {
-        const hit = HIT_AT(i);
-        if (t >= hit) {
-          const x = hitX(i);
-          flung(g, { ...m, x }, i, t - hit, c);
-          // His gun out of his hand, spinning down to the floor where he stood (drawBodies keeps it there).
-          if (t < hit + 420) {
-            const u = (t - hit) / 420;
-            const [gx, gy] = gunSpot(m);
-            restGun(g, m, mix(x - 12, gx, u), mix(F - 22, gy, u * u) - bump(u) * 8, (1 - u) * 7, ease(span(u, 0.7, 1)));
-          }
-          return;
-        }
-        const A = manAct(i, t);
-        const aim = aimOf(i, m, t) + A.aim;
-        const armed = t >= T.GUNS + i * 140;
-        const up = ease(span(t, T.GUNS + i * 140, T.GUNS + 480 + i * 140));
-        const P = stand(Math.sin(c / 800 + i));
-        manBody(g, m, { f: A.f, t: c + i * 300, pose: { ...P, face: A.face, lean: P.lean + A.lean, tilt: A.tilt }, aim, dx: A.dx, dy: A.dy, reach: armed ? aimReach(aim, A.k * up, A.two, i === 1 ? 3 : 1, A.far) : null, noGun: !armed });
-        // His rounds: the flash, the tracer to the cards.
-        for (const s of SHOTS) {
-          if (s.m !== i) continue;
-          const a = T.GO + s.at;
-          if (t < a || t > a + FLY) continue;
-          const [mx, my] = muzzle(m, aim);
-          const u = (t - a) / FLY;
-          const x1 = mix(mx, WALL_X, u);
-          const y1 = mix(my, s.y, u);
-          if (u < 0.5) light(g, '255,214,140', mx, my, 30, 0.9 * (1 - u * 2));
-          // The flash itself: a short hot cone out of the barrel with two prongs.
-          if (u < 0.3) {
-            const k = 1 - u / 0.3;
-            g.save();
-            g.translate(mx, my);
-            g.rotate(Math.atan2(Math.sin(aim), -Math.cos(aim)));
-            g.fillStyle = `rgba(255,190,90,${0.85 * k})`;
-            g.beginPath();
-            g.moveTo(0, -1.6);
-            g.lineTo(3 + 6 * k, 0);
-            g.lineTo(0, 1.6);
-            g.moveTo(0.5, -0.4);
-            g.lineTo(2.5 + 2 * k, -3);
-            g.lineTo(1.5, 0);
-            g.lineTo(2.5 + 2 * k, 3);
-            g.lineTo(0.5, 0.4);
-            g.fill();
-            oval(g, `rgba(255,250,225,${k})`, 1.2, 0, 1.6, 0.9);
-            g.restore();
-          }
-          const v = Math.max(0, u - 0.35);
-          line(g, 'rgba(255,236,180,.85)', 0.9, [[mix(mx, WALL_X, v), mix(my, s.y, v)], [x1, y1]]);
-        }
-      });
-      // ---- The Boss ----
-      let hand = keyed(BOSS_KEYS, t);
-      // His hand shakes with rage from the kick until he finds his voice.
-      if (t > T.TAKE && t < T.BRISE) hand = [hand[0] + Math.sin(c / 37) * 0.35, hand[1] + Math.sin(c / 29) * 0.3];
-      // The fist pumping through his line.
-      if (t > T.L19 && t < T.SHOVE) hand = [hand[0], hand[1] + Math.sin((t - T.L19) / 70) * 1.2];
-      // Dec 8 (Adrian): no crown; the hat is off from the kick on, his bare head under it.
-      const bare = true;
-      const hatOn = t < T.HIT;
-      const face = bossFace(t);
-      // The cards cross the room in slow motion and he throws his forearms up across his face (Adrian, Nov 17), then lowers them.
+      if (!cs.held) drawCase(g, cs);
+      // ---- His men (the far ones first; the first one's on the near side of the table while he runs round) ----
+      const running = t < M0_RUN + 950;
+      for (const i of running ? [2, 1] : [2, 1, 0]) {
+        rounds(g, i, t, false);
+        drawMan(g, i, t, c);
+      }
+      // ---- The Boss and his cue (the cue behind him: his far hand has the butt, the near one is the bridge) ----
+      const Q = bossCue(t);
+      const letGo = T.CRUSH - 260;
+      const butt = [BX - Q.butt[0], F + Q.butt[1]];
+      const ang = Math.PI - Q.a;
+      shade(g, BX, F, 11);
+      const drop = easeIn(span(t, letGo, letGo + 420));
+      drawCue(g, [mix(butt[0], BX - 14.6, drop), mix(butt[1], F - 1.2, drop)], mix(ang, Math.PI + 0.03, drop), 0, t < T.CUT ? 1 : CUE_CUT);
+      const down = 1 - Q.up;
+      const look = ease(span(t, T.ON + 350, T.ON + 800));
+      const grab = ease(span(t, letGo, T.CRUSH));
+      const fist = ease(span(t, T.CRUSH + 60, T.CRUSH + 300));
+      const rage = t > T.CRUSH + 250 ? Math.sin(c / 31) * 0.45 : 0;
+      const near = [mix(mix(Q.H[0], 15.4, grab), 14, fist) + rage, mix(mix(Q.H[1], -27, grab), -21, fist) + rage * 0.5];
+      // The far hand: up across his face as the cards cross the room; out after the case, and down.
       const guard = t < T.FELL + 400 ? ease(span(t, T.FLICK - 250, T.FLICK + 250)) : 1 - ease(span(t, T.FELL + 400, T.FELL + 1100));
-      let far = FAR_REST;
-      if (guard > 0) {
-        far = [mix(FAR_REST[0], 9.5, guard), mix(FAR_REST[1], -31, guard)];
-        hand = [mix(hand[0], 8, guard), mix(hand[1], -36.5, guard)];
-      }
-      const seat = seatedPose();
-      // Nov 18 (Adrian): up out of his chair for "Nobody does this to me!", leaning in at him; the Illusionist's palm shoves him back
-      // and down into it (thrown back, arms up, then the chair takes him).
-      const shove = span(t, T.SHOVE, T.SLAMMED);
-      const up = t < T.SHOVE ? ease(span(t, T.BRISE, T.BRISE + 520)) : 1 - easeIn(shove);
-      const bossX = SP.bossChair + bump(shove) * 5;
-      let bossP = { ...seat, face, lean: seat.lean - 0.12 * guard, tilt: 0.12 * guard };
-      if (up > 0) {
-        const P = mixPose(seat, { ...stand(), lean: 0.16 }, up);
-        bossP = { ...P, face: 'cold', lean: P.lean - 0.45 * bump(shove), tilt: -0.2 * bump(shove) };
-        far = t < T.SHOVE ? [mix(FAR_REST[0], 1, up), mix(FAR_REST[1], -16, up)] : [mix(1, -2, bump(shove)), mix(-16, -34, bump(shove))];
-        drawWingChair(g, SP.bossChair, 1);
-        bossStood(g, bossX, F, -1, { t: c, pose: bossP, bare: true, hatless: true, reach: [far, hand] });
-      } else {
-        drawWingChair(g, SP.bossChair, 1, (h, f) => {
-          h.scale(f, 1);
-          bossBody(h, { t: c, bare, hat: hatOn, pose: bossP, reach: [far, hand] });
-        });
-      }
-      const hw = [bossX - hand[0], F + hand[1]];
-      // The cigar in his fingers.
-      const cig = [hw[0] - 1, hw[1] - 1.5];
-      const draw = t > T.PUFF + 1000 && t < T.PUFF + 1900 ? 1 : 0;
-      const tip = cigar(g, cig, c, draw);
-      // The smoke: a thin ribbon off the ash that curls and breaks up as it climbs, then spreads into haze.
-      for (let k = 0; k < 12; k++) {
-        const u = (c / 4200 + k / 12) % 1;
-        const curl = Math.sin(u * 7 + c / 650 + k * 0.4) * (0.6 + u * 7);
-        glow(g, '196,190,182', tip[0] - u * 10 + curl, tip[1] - 1 - u * 54, 1.2 + u * 12, 0.3 * (1 - u) * Math.min(1, u * 10));
-      }
-      // A fleck of ash now and then.
-      if (Math.random() < 0.012) S.bits.add({ k: 'drop', x: tip[0], y: tip[1] + 0.6, vx: (Math.random() - 0.5) * 6, vy: 4, g: 60, drag: 2, life: 1600, floor: F - 1, c: 'rgba(170,164,156,.8)' });
-      if (t > T.PUFF + 1900 && t < T.PUFF + 3600) {
-        const u = span(t, T.PUFF + 1900, T.PUFF + 3600);
-        glow(g, '200,194,186', SP.bossChair - 12 - u * 22, F - 30 - u * 14, 6 + u * 22, 0.3 * (1 - u));
-      }
-      // Two fingers lifted off the chair's arm.
-      const two = t > T.FIRE - 200 && t < T.FIRE + 1400 ? clamp01(1 - Math.hypot(hand[0] - HAND.two[0], hand[1] - HAND.two[1]) / 2.5) : 0;
-      if (two > 0) {
-        line(g, '#0b0a0a', 1.5, [[hw[0] - 0.6, hw[1] - 1], [hw[0] - 1.4, hw[1] - 1 - 4 * two]]);
-        line(g, '#0b0a0a', 1.5, [[hw[0] + 1.2, hw[1] - 1], [hw[0] + 0.9, hw[1] - 1 - 4.4 * two]]);
-      }
-      // His hat: knocked off his head by the boot, spinning up and over to the floor past his chair, and left there.
-      if (!hatOn) {
-        const [hx, hy] = bossW(bossHeadAt());
-        const on = [hx, hy + HAT_C];
-        const down = [664, F - 8.5];
-        let p;
-        let a = 0;
-        if (t < T.LAND) {
-          const u = span(t, T.HIT, T.LAND);
-          p = [mix(on[0], down[0], easeOut(u)), mix(on[1], down[1], u * u) - 4 * 26 * u * (1 - u)];
-          a = TAU * easeOut(u);
-        } else {
-          const d = t - T.LAND;
-          p = down;
-          a = 0.22 * Math.sin(d / 45) * Math.exp(-d / 180);
-        }
-        g.save();
-        g.translate(p[0], p[1]);
-        g.rotate(a);
-        g.scale(-1, 1);
-        bossHat(g);
-        g.restore();
-      }
-      // The card set on his bare head, standing up on his hair; it stays.
-      if (t >= T.CARD + 300) {
-        const eh = [WALK_B + 20, TOP - 25];
-        // On his head wherever it goes (he stands and is shoved back down with it on).
-        const cs = cardSpot(bossP);
-        const at = [bossX - cs[0], F + cs[1]];
-        const u = easeIO(span(t, T.CARD + 300, T.SET));
-        playingCard(g, { x: mix(eh[0], at[0], u), y: mix(eh[1], at[1], u) - bump(u) * 8, a: mix(1.2, 0.08 - cs[2], u) + (u < 1 ? Math.sin(u * 9) * 0.3 : 0), sq: u < 1 ? Math.max(0.3, Math.abs(Math.cos(u * 5))) : 1, s: 0.85 });
-      }
+      const reachOut = ease(span(t, T.LIFT, T.LIFT + 450)) * (1 - ease(span(t, T.FWD + 500, T.FWD + 1100)));
+      const far = [mix(mix(Q.far[0], 10, guard), 15, reachOut), mix(mix(Q.far[1], -33, guard), -26, reachOut)];
+      const talk = t > T.L21 && t < T.L21 + 1200 ? Math.sin((t - T.L21) / 90) * 0.02 : 0;
+      const st = stand(Math.sin(c / 900) * 0.5);
+      // His weight into the swing: back over the rear foot, then the front one out.
+      const back = (Q.w ?? 0) * (1 - (Q.d ?? 0));
+      const into = (Q.d ?? 0) * (1 - (Q.low ?? 0));
+      const bossP = {
+        ...st, hx: st.hx - 1.5 * down, hy: st.hy + 0.8 * down, lean: mix(st.lean, 0.2, down) + 0.08 * fist - 0.14 * guard + 0.06 * reachOut - 0.14 * back + 0.16 * into + talk,
+        feet: st.feet.map((p, i) => ({ ...p, x: p.x + (i ? -3 : 3.5) * Math.max(down, into) })),
+        tilt: -0.1 * back + 0.12 * (Q.low ?? 0) * (1 - ease(span(t, T.BACK, T.L21))) + down * mix(-0.05, -0.18, look) + 0.06 * fist + 0.12 * guard, face: t < T.ON ? 'calm' : t >= T.TAKE ? 'cold' : t >= T.GO + 300 ? 'focus' : 'menace',
+      };
+      bossStood(g, BX, F, -1, { t: c, pose: bossP, bare: true, reach: [far, near] });
       // ---- The Illusionist ----
       const hand2 = euanHand(e) ?? [e.x + 12, e.y - 20];
       const cards = t < T.FELL ? Array.from({ length: NC }, (_, i) => cardPos(i, t, c, hand2)) : [];
       for (const p of cards) if (p && !p.front) playingCard(g, p);
-      // Telekinesis (Adrian, Nov 18: it didn't read as floating): a dark aura holds him up from the orbit until he's set down on the
-      // table, through it on the way: a smoky dark glow, motes circling him, ash rising off his coat, smoke pouring from under his feet.
+      // Telekinesis (Adrian, Nov 18: it didn't read as floating): a dark aura holds him up from the orbit until he's set down: a smoky dark
+      // glow, motes circling him, ash rising off his coat, smoke pouring from under his feet.
       const aura = t < T.UP ? clamp01(liftOf(t) / LIFT) * (1 - span(t, T.UP - 400, T.UP)) : 0;
       const motes = (front) => {
         for (let k = 0; k < 18; k++) {
@@ -1348,7 +1305,7 @@ export function createBehind(name, onDone) {
           oval(g, k % 3 ? `rgba(18,14,22,${0.85 * aura})` : `rgba(100,94,108,${0.7 * aura})`, x, y, 1.1 + (k % 3) * 0.35, 0.8 + (k % 2) * 0.3);
         }
       };
-      if (aura > 0.02 && t < T.VANISH) {
+      if (aura > 0.02) {
         glow(g, '8,6,10', e.x + 2, e.y - 24, 30, 0.5 * aura, 36);
         glow(g, '0,0,0', e.x + 2, e.y + 2, 15, 0.55 * aura, 5);
         motes(false);
@@ -1360,34 +1317,39 @@ export function createBehind(name, onDone) {
           else S.bits.add({ k: 'drop', x: e.x + 2 + (r() - 0.5) * 20, y: e.y - 6 - r() * 40, vx: (r() - 0.5) * 6, vy: -8 - r() * 10, g: -14, life: 900 + r() * 600, c: r() < 0.5 ? 'rgba(14,12,16,.9)' : 'rgba(90,84,96,.85)' });
         }
       }
-      if (t < T.VANISH) {
-        // His shadow left on the floor while he floats.
-        const up = t < T.UP ? F - e.y : 0;
-        if (up > 0.5) oval(g, `rgba(0,0,0,${0.3 * Math.max(0, 1 - up / 30)})`, e.x + 2, F - 0.5, Math.max(3, 8 - up * 0.15), 1.1);
+      if (t >= T.ON && t < T.VANISH) {
+        // His shadow stays on the cloth while he floats.
+        const up = TOP - e.y;
+        shade(g, e.x + 1, TOP, Math.max(4, 10 - up * 0.15), 0.34 * Math.max(0.2, 1 - up / 40));
         drawEuan(g, e, c);
-        // The case in his hand, then hanging off the cuff on his wrist.
         if (cs.held) drawCase(g, cs);
         if (aura > 0.02) motes(true);
-        // The shove: dark ripples off his palm across to the Boss.
-        if (t > T.SHOVE - 40 && t < T.SHOVE + 460) {
-          const [px, py] = euanHand(e) ?? [e.x + 20, e.y - 25];
-          for (const d of [0, 0.25, 0.5]) {
-            const v = clamp01((span(t, T.SHOVE - 40, T.SHOVE + 460) - d) / (1 - d));
-            if (v <= 0 || v >= 1) continue;
-            g.strokeStyle = `rgba(12,10,14,${0.7 * (1 - v)})`;
-            g.lineWidth = 0.6 + 2.2 * (1 - v);
-            g.beginPath();
-            g.ellipse(px + 2 + 16 * v, py, 2 + 5 * v, 4 + 16 * v, 0, -1.25, 1.25);
-            g.stroke();
-          }
-        }
       }
-      // The dark he stands in, lifting as they talk; light enough at the open that his face reads.
-      const dark = 0.45 * (1 - ease(span(t, T.PAN, T.L3)));
-      if (dark > 0) {
-        glow(g, '0,0,0', EU_X + 2, F - 30, 60, dark, 56);
+      if (running) drawMan(g, 0, t, c);
+      // The swing's trail: where its tip has just been, gone right after.
+      const trail = span(t, T.CUT - 160, T.CUT) * (1 - ease(span(t, T.CUT, T.CUT + 180)));
+      if (trail > 0) {
+        const tips = Array.from({ length: 9 }, (_, i) => {
+          const R = bossCue(Math.min(t, T.CUT) - i * 11);
+          return [BX - R.butt[0] - Math.cos(R.a) * CUE_L * 0.97, F + R.butt[1] + Math.sin(R.a) * CUE_L * 0.97];
+        });
+        for (let i = 1; i < tips.length; i++) line(g, `rgba(250,232,196,${(0.5 * trail * (1 - i / tips.length)).toFixed(3)})`, 3.4 * (1 - i / tips.length) + 0.4, [tips[i - 1], tips[i]]);
       }
-      // Rounds hanging in the cards, then sliding out and down to the floor.
+      if (t >= T.CUT) drawCueTop(g, t);
+      // The card that stops it: off his shoulder into the cue's way, still; back to his hand as he turns round, and gone.
+      if (t > T.CUT - 380 && t < T.BACK + 200) {
+        const [cx, cy] = cutPoint();
+        const u = easeOut(span(t, T.CUT - 380, T.CUT - 90));
+        const v = easeIO(span(t, T.BACK - 200, T.BACK + 200));
+        playingCard(g, { x: mix(mix(e.x + 10, cx - 1, u), e.x + 6, v), y: mix(mix(TOP - 22, cy, u), TOP - 20, v) - 5 * bump(u), a: mix(-5, 0.62, u) + 5 * v, sq: mix(Math.abs(Math.cos(u * 7)), 1, ease(span(u, 0.7, 1))), s: 1.05 * (1 - 0.9 * v) });
+      }
+      // The air he pushed aside as he came: dust low over the felt, out both ways from his feet and thinning.
+      const dust = span(t, T.ON, T.ON + 900);
+      if (dust > 0 && dust < 1) for (const d of [-1, 1]) for (let k = 0; k < 4; k++) {
+        const o = easeOut(dust) * (26 + k * 13);
+        glow(g, '226,204,164', EX + 2 + d * (8 + o), TOP - 2 - k * 0.8 - dust * 3, 7 + o * 0.3, 0.34 * (1 - dust) * (1 - k * 0.16), 2.6 + dust * 3.4);
+      }
+      // Rounds hanging in the cards, then sliding out and down onto the cloth.
       for (const s of SHOTS) {
         const hitAt = T.GO + s.at + FLY;
         if (t < hitAt) continue;
@@ -1396,30 +1358,67 @@ export function createBehind(name, onDone) {
         let x = WALL_X - 1.5 + s.dx;
         if (t > drop) {
           const k = (t - drop) / 1000;
-          x -= Math.min(4, k * 16);
-          y = Math.min(F - 1.2, s.y + 0.5 * 700 * k * k);
+          x += (s.drop * 22 - 11) * Math.min(1, k * 2.4);
+          y = Math.min(TOP - 0.8, s.y + 0.5 * 700 * k * k);
         }
         oval(g, '#b88a3a', x, y, 1.3, 0.8);
         g.fillStyle = 'rgba(255,240,200,.7)';
         g.fillRect(x - 0.5, y - 0.6, 0.8, 0.4);
       }
       for (const p of cards) if (p && p.front) playingCard(g, p);
-      // A flicker on the card wall under fire.
-      if (firing) light(g, '255,214,140', WALL_X, F - 32, 22, 0.12 + 0.1 * Math.random(), 30);
       // Smoke from the barrels.
       if (firing && Math.random() < 0.4) {
         const m = MEN[Math.floor(Math.random() * 3)];
-        S.bits.add({ k: 'puff', x: m.x - 20, y: F - 20, vx: -10 - Math.random() * 10, vy: -8, g: -4, drag: 0.8, life: 2600, s: 0.8, c: '#8a8278' });
+        S.bits.add({ k: 'puff', x: m.x - 20, y: F - 32, vx: -10 - Math.random() * 10, vy: -8, g: -4, drag: 0.8, life: 2600, s: 0.8, c: '#8a8278' });
       }
       S.bits.draw(g);
+      // One card of the burst comes down to the Boss: out of the air, into his fist.
+      if (t >= T.VANISH + 60) {
+        const hand = [BX - near[0], F + near[1]];
+        const u = span(t, T.VANISH + 60, T.CRUSH);
+        if (u < 1) playingCard(g, { x: mix(WALK_D + 2, hand[0] - 2, easeIO(u)) + Math.sin(u * 8) * 2.5 * (1 - u), y: mix(TOP - 40, hand[1] - 1, u) - 14 * bump(u), a: Math.sin(u * 9) * 0.6, sq: Math.max(0.25, Math.abs(Math.cos(u * 10))), s: 0.85 });
+        else if (fist < 0.5) playingCard(g, { x: hand[0] - 2, y: hand[1] - 1, a: 0.25, sq: 1 - 0.5 * fist, s: 0.85 - 0.5 * fist });
+        else crushedCard(g, hand[0], hand[1], 0.95);
+      }
       // Gun smoke hanging over their end of the room, thickening through the fire and thinning out slowly after.
       const haze = clamp01((t - T.GO) / 2600) * (1 - clamp01((t - T.CEASE - 2000) / 8000));
       if (haze > 0) for (let k = 0; k < 4; k++) glow(g, '150,142,132', 560 + k * 55 + Math.sin(c / 2300 + k * 1.7) * 12, F - 24 - (k % 2) * 10 + Math.sin(c / 1700 + k) * 3, 60, 0.13 * haze, 24);
-      const black = (t < 1200 ? 1 - ease(t / 1200) : 0) + 0.6 * ease(span(t, T.SETTLE + 600, T.END));
-      // The lens (docs/cutscenes.md): a warm grade toward the lamps, under the kit's vignette and grain.
+      // ---- The light: the lamps' pools multiplied over the room and everyone in it, what gives light drawn again over it ----
+      // Eased off on the way to the left wall: createThrough's room has no map, and opens on this frame.
+      g.globalCompositeOperation = 'multiply';
+      g.globalAlpha = 1 - ease(span(t, T.SETTLE + 600, T.END - 300));
+      g.drawImage(dinLightMap(true), DL[0], DL[1], DL[2], DL[3]);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+      if (pw < 1) {
+        g.fillStyle = `rgba(2,2,4,${(0.93 * (1 - pw)).toFixed(3)})`;
+        g.fillRect(DL[0], DL[1], DL[2], DL[3]);
+      }
+      drawSpeakGlow(g, c, swing, pw);
+      if (firing) {
+        for (const i of [2, 1, 0]) rounds(g, i, t, true);
+        // A flicker on the card wall under fire.
+        light(g, '255,214,140', WALL_X, TOP - 32, 22, 0.12 + 0.1 * Math.random(), 30);
+      }
+      // The eye's glint: a small four-point star, up and gone.
+      const gl = bump(span(t, T.GLINT - 40, T.GLINT + 460));
+      if (gl > 0) {
+        const [x, y] = [EX + 8.6, TOP - 40.2];
+        light(g, '255,224,150', x, y, 8, 0.55 * gl);
+        g.fillStyle = `rgba(255,246,220,${gl.toFixed(3)})`;
+        g.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const r = k % 2 ? 0.7 : (k % 4 ? 6 : 9) * gl;
+          const b = (k * Math.PI) / 4;
+          g.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r);
+        }
+        g.closePath();
+        g.fill();
+      }
       S.K.world(g);
       drawGrade(g, view, '#f4e6d0', 0.85);
-      S.K.post(g, view, { black, bars: 1, vig: 1, grain: 0.06, flash: 0.2 * Math.max(0, 1 - (t - flashAt) / 160) });
+      const black = (t < 900 ? 1 - ease(t / 900) : 0) + 0.2 * ease(span(t, T.SETTLE + 600, T.END));
+      S.K.post(g, view, { black, bars: 1, vig: 1, grain: 0.06, flashRgb: '255,214,160', flash: 0.08 * Math.max(0, 1 - (t - flashAt) / 150) });
       S.subs(g, view, BW.subs);
       return 'play';
     },
@@ -1479,11 +1478,9 @@ const TW = (() => {
   L.after('FLICK', 400);
   L.after('RISEB', 350);
   L.after('WALKB', 600);
-  L.after('BEND', 900);
-  L.after('UPB', 500);
-  L.after('LIFT', 400);
-  L.after('HATON', 500);
-  L.after('TURN', 300);
+  // Dec 17: his hat was never knocked off (Behind the Wall), so there's none to pick up; a breath with his back to you, and round.
+  L.after('STOOD', 900);
+  L.after('TURN', 550);
   L.say('L6', '', 'You’re still here.', 500);
   L.say('L7', 'The Boss', 'I’ve still got my hands, kid.', 400, 300);
   L.after('CARD', 300);
@@ -1499,7 +1496,6 @@ const YOU_END = 380;
 const YOU_MID = 366;
 const LAND_X = 310;
 const WAIT_X = 352;
-const HAT_AT = [664, F - 8.5];
 const BOSS_END = 650;
 // ms into "I've still got my hands, kid." his pistol comes out (his open hands shown before it).
 const DRAW = 1100;
@@ -1620,8 +1616,8 @@ export function createThrough(name, onDone) {
     // Dec 12 (Adrian: on "He's no friend of mine" you talk off screen): close on him for his two lines, then back down the table to
     // both of you for yours, held wide; only a slow, slight move in as he bends for his hat.
     if (t < T.L4C - 300) return [B(mix(4.0, 4.3, span(t, T.L4, T.L4C))), 400];
-    if (t < T.BEND - 300) return [{ x: 492, y: F - 46, z: 2.15 }, 450];
-    if (t < T.HATON + 400) return [{ x: 605, y: F - 45, z: 2.5 }, 1100];
+    if (t < T.STOOD - 300) return [{ x: 492, y: F - 46, z: 2.15 }, 450];
+    if (t < T.TURN + 100) return [{ x: 605, y: F - 45, z: 2.5 }, 1100];
     if (t < T.L7 - 100) return [TABLE, 400];
     // In on him for the draw.
     if (t < T.CARD) return [{ x: BOSS_END - 10, y: F - 34, z: 3.4 }, 420];
@@ -1685,8 +1681,6 @@ export function createThrough(name, onDone) {
       S.once('cold', T.FACE + 500, () => play('heartbeat'));
       S.once('flick', T.FLICK, () => play('cardflick'));
       S.once('rise', T.RISEB, () => (play('cloth'), play('woodstep')));
-      S.once('pick', T.BEND + 350, () => play('cloth'));
-      S.once('haton', T.HATON - 60, () => play('cloth'));
       S.once('draw', T.L7 + DRAW, () => play('cloth'));
       S.once('cock', T.L7 + DRAW + 350, () => play('tick'));
       S.once('card', T.CARD, () => play('sting'));
@@ -1699,6 +1693,9 @@ export function createThrough(name, onDone) {
       S.K.camera(g, cam, S.clock, t < 900 ? 0.2 : 0.5);
       drawRoom(g, S.K, S.clock, { swing: 0.25 * Math.exp(-t / 3000) });
       drawBodies(g, S.K.px);
+      // The two halves of the cue where they fell (Behind the Wall).
+      drawCue(g, [BX - 14.6, F - 1.2], Math.PI + 0.03, 0, CUE_CUT);
+      drawCue(g, [TOP_AT[0] - ((1 + CUE_CUT) / 2) * CUE_L, TOP_AT[1]], 0, CUE_CUT, 1);
       // ---- The Boss ----
       // Where his head is, for your pistol.
       let bossHead = [BOSS_END, F - 50];
@@ -1716,24 +1713,20 @@ export function createThrough(name, onDone) {
         const lean = 0.1 * bump(span(t, T.L2 - 200, T.MEN + 600)) + 0.2 * ease(span(t, T.L4 - 300, T.L4 + 900)) * (1 - ease(span(t, T.FLICK - 200, T.RISEB)));
         let nb = [mix(10, 15, palm), mix(-20, -25, palm)];
         nb = [mix(nb[0], 15, point), mix(nb[1], -28, point)];
-        const seat = seatedPose();
-        const P = { ...seat, face, lean: seat.lean + lean };
-        drawWingChair(g, x0, 1, (h, f) => {
-          h.scale(f, 1);
-          bossBody(h, { t: S.clock, bare: true, pose: P, reach: [[6, -15.5], [mix(nb[0], 5, flick), mix(nb[1], -44, flick)]] });
-        });
+        // Dec 17: on his feet (his chair went on Dec 15 and he sat on nothing), as Behind the Wall leaves him.
+        const st = stand(Math.sin(S.clock / 700) * 0.5);
+        const P = { ...st, face, lean: st.lean + lean };
+        bossStood(g, x0, F, -1, { t: S.clock, pose: P, bare: true, reach: [[-3, -14.5], [mix(nb[0], 16, flick), mix(nb[1], -27, flick)]] });
         if (point > 0.3) {
           const w = [x0 - nb[0], F + nb[1]];
           line(g, '#0b0a0a', 1.5, [[w[0] - 0.8, w[1] - 0.6], [w[0] - 0.8 - 4.4 * point, w[1] - 1.2]]);
         }
         const hs = headSpot(P);
         bossHead = [x0 - hs[0], F + hs[1]];
-        const cs = cardSpot(P);
-        if (t < T.FLICK) playingCard(g, { x: x0 - cs[0], y: F + cs[1], a: 0.08 - cs[2], sq: 1, s: 0.85 });
-        S.once('cardoff', T.FLICK, () => S.bits.add({ k: 'card', x: x0 - cs[0], y: F + cs[1], vx: 40, vy: -60, g: 120, drag: 1.2, life: 5000, s: 0.85, vr: 9, floor: F - 1 }));
-      } else drawWingChair(g, SP.bossChair, 1);
-      // The hat: on the floor where it landed, then in his hand, then on.
-      let hatAt = t < T.BEND + 350 ? { x: HAT_AT[0], y: HAT_AT[1], f: -1, a: 0 } : null;
+        const held = [x0 - mix(nb[0], 16, flick), F + mix(nb[1], -27, flick)];
+        if (t < T.FLICK) crushedCard(g, held[0], held[1], 0.95);
+        S.once('cardoff', T.FLICK, () => S.bits.add({ k: 'card', x: held[0], y: held[1], vx: -70, vy: -60, g: 120, drag: 1.2, life: 5000, s: 0.85, vr: 9, floor: F - 1 }));
+      }
       if (t >= T.RISEB) {
         let x = SP.bossChair;
         let f = -1;
@@ -1742,37 +1735,20 @@ export function createThrough(name, onDone) {
         let reach = null;
         let gun = null;
         let aim = null;
-        if (t < T.WALKB) P = mixPose(seatedPose(), stand(), ease(span(t, T.RISEB, T.WALKB)));
-        else if (t < T.BEND) {
-          // A few steps past his chair to the hat, turned toward it.
-          const u = span(t, T.WALKB, T.BEND);
+        if (t < T.WALKB) P = stand(Math.sin(S.clock / 700) * 0.5);
+        else if (t < T.STOOD) {
+          // A few steps off, his back to you.
+          const u = span(t, T.WALKB, T.STOOD);
           // Turns are quick (Adrian, Nov 17: a slow flip reads as a squashed spin).
           f = mix(-1, 1, ease(span(t, T.WALKB, T.WALKB + 90)));
           x = mix(SP.bossChair, BOSS_END, ease(u));
           walkD = x - SP.bossChair;
-        } else if (t < T.LIFT) {
-          // Down for it and up with it.
-          f = 1;
-          x = BOSS_END;
-          const down = t < T.UPB ? ease(span(t, T.BEND, T.UPB - 100)) : 1 - ease(span(t, T.UPB, T.LIFT));
-          P = mixPose(stand(), ST('crouch', 1), down);
-          const grab = [HAT_AT[0] - BOSS_END - 1, HAT_AT[1] - F - 3];
-          reach = [[-3, -14], t < T.UPB ? [mix(6, grab[0], down), mix(-14, grab[1], down)] : [mix(9, grab[0], down), mix(-20, grab[1], down)]];
-        } else if (t < T.HATON) {
-          // The hat up onto his head, his head bowed down into it (Adrian, Nov 17).
-          f = 1;
-          x = BOSS_END;
-          const u = ease(span(t, T.LIFT, T.HATON));
-          const bow = ease(span(t, T.LIFT, T.LIFT + 300));
-          P = { ...stand(), lean: 0.16 * bow, tilt: 0.32 * bow };
-          reach = [[-3, -14], [mix(9, 8, u), mix(-20, -44.5, u)]];
         } else {
-          // On; his head comes back up; back round to face you, quickly. On "I've still got my hands" the pistol comes out from under
+          // Back round to face you, quickly. On "I've still got my hands" the pistol comes out from under
           // the coat and stays low at his side (Adrian, Nov 17: ready for the fight).
           x = BOSS_END;
           f = mix(1, -1, ease(span(t, T.TURN - 40, T.TURN + 50)));
-          const bow = 1 - ease(span(t, T.HATON, T.HATON + 350));
-          P = { ...stand(Math.sin(S.clock / 600) * 0.5), lean: 0.16 * bow, tilt: 0.32 * bow };
+          P = stand(Math.sin(S.clock / 600) * 0.5);
           // Nov 18: on "I've still got my hands" he shows them, open, then draws.
           const go = T.L7 + DRAW;
           const show = ease(span(t, T.L7 + 100, T.L7 + 450)) * (1 - ease(span(t, go - 300, go - 60)));
@@ -1784,21 +1760,8 @@ export function createThrough(name, onDone) {
           }
         }
         if (P) P = { ...P, face: 'cold' };
-        const hatless = t < T.HATON;
-        bossStood(g, x, F, f, { t: S.clock, pose: P, walkD, face: 'cold', reach, hatless, gun, aim });
+        bossStood(g, x, F, f, { t: S.clock, pose: P, walkD, face: 'cold', reach, gun, aim });
         bossHead = [x, F - 50];
-        if (reach && t >= T.BEND + 350 && t < T.HATON) {
-          const hand = reach[1];
-          hatAt = { x: x + f * hand[0], y: F + hand[1] - 5, f, a: -0.2 * f };
-        }
-      }
-      if (hatAt) {
-        g.save();
-        g.translate(hatAt.x, hatAt.y);
-        g.rotate(hatAt.a);
-        g.scale(hatAt.f, 1);
-        bossHat(g);
-        g.restore();
       }
       // ---- You ----
       const y = t > T.OUT ? throughYou(t) : null;
@@ -3765,14 +3728,16 @@ const walkIn = (u) => (u <= 0.8 ? u : 0.8 + (u - 0.8) - (u - 0.8) ** 2 / 0.4) / 
 // The light map: the room at about 40% with warm pools under the lamps, round the candles and the sconces, a little on the Boss.
 const DL = [-320, -90, 1600, 780];
 let dinLight = null;
-function dinLightMap() {
-  if (dinLight) return dinLight;
+let dealLight = null;
+// deal (Dec 17, Behind the Wall): the same lamps, the dark lifted a little and a pool on each of his men, so all five read.
+function dinLightMap(deal = false) {
+  if (deal ? dealLight : dinLight) return deal ? dealLight : dinLight;
   const k = 0.25;
   const c = canvas(DL[2] * k, DL[3] * k);
   const g = c.getContext('2d');
   g.scale(k, k);
   g.translate(-DL[0], -DL[1]);
-  g.fillStyle = 'rgb(98,90,104)';
+  g.fillStyle = deal ? 'rgb(124,114,122)' : 'rgb(98,90,104)';
   g.fillRect(DL[0], DL[1], DL[2], DL[3]);
   g.globalCompositeOperation = 'lighter';
   const pool = (x, y, rx, ry, rgb, a) => {
@@ -3798,7 +3763,9 @@ function dinLightMap() {
   pool((SP.table[0] + SP.table[1]) / 2, 352, 70, 56, '255,200,140', 0.42);
   for (const [sx, sy] of SP.sconces) pool(sx, sy + 20, 70, 110, '255,210,160', 0.42);
   pool(SP.bossChair - 6, F - 40, 70, 60, '255,206,150', 0.16);
-  dinLight = c;
+  if (deal) for (const [x, a] of [[MEN[0].x, 0.3], [EX, 0.3], [BX, 0.3], [(MEN[1].x + MEN[2].x) / 2, 0.42]]) pool(x, F - 34, 74, 66, '255,210,158', a);
+  if (deal) dealLight = c;
+  else dinLight = c;
   return c;
 }
 // The boom's dust off the ceiling: motes sifting down from the beam and the ceiling's cracks, slow, drifting, catching the lamps' light;

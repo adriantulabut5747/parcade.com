@@ -5,9 +5,9 @@ const ctx = new Proxy({}, {
   get(o, k) {
     if (k in o) return o[k];
     if (k === 'measureText') return () => ({ width: 10 });
-    if (k === 'getTransform') return () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
+    if (k === 'getTransform') return () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse() { return this; }, multiply() { return this; }, transformPoint: (p) => ({ x: p?.x ?? 0, y: p?.y ?? 0 }) });
     if (k === 'createRadialGradient' || k === 'createLinearGradient' || k === 'createPattern') return () => ({ addColorStop: noop });
-    if (k === 'getImageData') return () => ({ data: new Uint8ClampedArray(4) });
+    if (k === 'getImageData' || k === 'createImageData') return (a, b, w = a, h = b) => ({ data: new Uint8ClampedArray(4 * Math.max(1, w * h)) });
     if (k === 'canvas') return { ...el(), width: 100, height: 100 };
     if (['setTransform', 'translate', 'rotate', 'scale', 'drawImage', 'fillRect', 'moveTo', 'lineTo'].includes(k)) return (...a) => { if (a.some((v) => typeof v === 'number' && !Number.isFinite(v))) throw new Error(k + ' got ' + a.join(',')); };
     if (k === 'arc' || k === 'ellipse') return (...a) => { if (a[2] < 0 || (k === 'ellipse' && a[3] < 0)) throw new Error(k + ' negative radius ' + a.join(',')); };

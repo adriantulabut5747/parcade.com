@@ -22,10 +22,13 @@ export const JUMP_OFF = -14;
 
 // list: the hooks [x, top, length] (Dec 10: Area 13's Garage hangs its own on the same rules, garagerun.js). touch: a hook in reach
 // takes you by itself, no J (the Garage's, Dec 10, Adrian); there Down and dash let go too, and the hook you dropped from can't take you
-// again till you land (Dec 12, Adrian: you fall along it and it caught you again).
-export function createHooks(game, me, list = HOOKS, touch = false) {
+// again till you land (Dec 12, Adrian: you fall along it and it caught you again). feel: the numbers it swings on, `SW` or the Garage's
+// slower ones (Dec 18); its `float` is gravity given back each step while you fly off a hook.
+export function createHooks(game, me, list = HOOKS, touch = false, feel = SW) {
   const OFF = KEY.SHOOT | KEY.JUMP | (touch ? KEY.DOWN | KEY.DASH : 0);
   let dropped = -1;
+  // Flung off a hook and still in the air (`feel.float`).
+  let flung = false;
   const st = list.map(() => ({ th: 0, w: 0, cd: 0 }));
   let on = -1;
   let r = 0;
@@ -58,7 +61,7 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
         const dx = me.x - x;
         const dy = me.y - up - top;
         const t = Math.max(0, Math.min(1, (dx * sx + dy * sy) / L));
-        if (Math.hypot(dx - t * L * sx, dy - t * L * sy) < SW.reach) return [k, t];
+        if (Math.hypot(dx - t * L * sx, dy - t * L * sy) < feel.reach) return [k, t];
       }
     }
     return [-1, 0];
@@ -66,7 +69,13 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
   function grab(k, t) {
     const s = st[k];
     on = k;
-    r = Math.max(Math.min(60, list[k][2]), t * list[k][2]);
+    const [x, top, L] = list[k];
+    r = Math.max(Math.min(60, L), t * L);
+    // The Garage's (Dec 18): the chain comes to your hands, not you to the chain (you jumped up to 57 px in a step).
+    if (touch) {
+      s.th = Math.atan2(me.x - x, me.y - HAND - top);
+      r = Math.max(60, Math.min(L, Math.hypot(me.x - x, me.y - HAND - top)));
+    }
     // Your speed along the arc carries into the swing; the hook's own swing adds to it.
     s.w = 0.5 * s.w + (me.vx * Math.cos(s.th) - me.vy * Math.sin(s.th)) / r;
     me.ds = 0;
@@ -75,46 +84,52 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
     fx('swinggrab');
   }
   // Off: flung on along the arc; jump adds a jump off it. knocked: a hit already threw you, keep its speed.
-  function letGo(jump, knocked = false) {
+  // drop (Down): you only fall, no lift or float.
+  function letGo(jump, knocked = false, drop = false) {
     const s = st[on];
     if (!knocked) {
-      const v = s.w * r * SW.launch;
-      const vx = Math.max(-SW.vmax, Math.min(SW.vmax, v * Math.cos(s.th)));
-      const vy = Math.max(-SW.vmax, Math.min(SW.vmax, -v * Math.sin(s.th))) + SW.lift;
+      const v = s.w * r * feel.launch;
+      const vx = Math.max(-feel.vmax, Math.min(feel.vmax, v * Math.cos(s.th)));
+      const vy = Math.max(-feel.vmax, Math.min(feel.vmax, -v * Math.sin(s.th))) + (drop ? 0 : feel.lift);
       Object.assign(me, { vx, vy: jump ? Math.min(vy, JUMP_OFF) : vy, j: 1 });
       if (vx) me.f = Math.sign(vx);
+      flung = !drop;
       fx('swingoff');
     }
     Object.assign(me, { ro: 0, g: false });
     // The hook swings on without you, lighter.
     s.w *= 0.6;
-    s.cd = SW.cd;
+    s.cd = feel.cd;
     if (touch) dropped = on;
     on = -1;
   }
   function swing() {
     const s = st[on];
     const L = list[on][2];
-    let a = (-SW.g / r) * Math.sin(s.th);
+    let a = (-feel.g / r) * Math.sin(s.th);
     const v = s.w * r;
     // How high this swing would reach (its top's cosine), from its energy now.
-    const cosTop = Math.cos(s.th) - (v * v) / (2 * SW.g * r);
+    const cosTop = Math.cos(s.th) - (v * v) / (2 * feel.g * r);
     if (pump) {
       if (pump * s.w >= 0 || Math.abs(v) < 1.5) {
-        if (cosTop > Math.cos(SW.amax)) a += (pump * SW.pump * Math.cos(s.th)) / r;
-      } else a -= (Math.sign(s.w) * SW.brake) / r;
+        if (cosTop > Math.cos(feel.amax)) a += (pump * feel.pump * Math.cos(s.th)) / r;
+      } else a -= (Math.sign(s.w) * feel.brake) / r;
       s.w += a;
-    } else s.w = (s.w + a) * SW.damp;
+    } else s.w = (s.w + a) * feel.damp;
     // Never past the cap, however fast you came in: the speed that just reaches it.
-    if (Math.cos(s.th) - (r * s.w * s.w) / (2 * SW.g) < Math.cos(SW.cap)) {
-      const room = Math.cos(s.th) - Math.cos(SW.cap);
-      s.w = room > 0 ? Math.sign(s.w) * Math.sqrt((2 * SW.g * room) / r) : 0;
-      if (room <= 0) s.th = Math.sign(s.th) * SW.cap;
+    if (Math.cos(s.th) - (r * s.w * s.w) / (2 * feel.g) < Math.cos(feel.cap)) {
+      const room = Math.cos(s.th) - Math.cos(feel.cap);
+      if (room > 0) s.w = Math.sign(s.w) * Math.sqrt((2 * feel.g * room) / r);
+      else {
+        // At the cap only the way out stops: on its way back it falls (Dec 18: it froze up there).
+        if (s.w * s.th > 0) s.w = 0;
+        s.th = Math.sign(s.th) * feel.cap;
+      }
     }
     const w0 = s.w;
     s.th += s.w;
     // Down the chain to the hook.
-    r = Math.min(L, r + SW.slide);
+    r = Math.min(L, r + feel.slide);
     if (Math.abs(s.w) > 0.002) me.f = s.w > 0 ? 1 : -1;
     hang();
     return w0;
@@ -129,7 +144,7 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
       if (on >= 0) {
         pump = (k & KEY.RIGHT ? 1 : 0) - (k & KEY.LEFT ? 1 : 0);
         if (!(fresh & OFF)) return 0;
-        letGo(!!(fresh & KEY.JUMP));
+        letGo(!!(fresh & KEY.JUMP), false, !!(fresh & KEY.DOWN));
         hush = k & OFF;
         return k & ~hush;
       }
@@ -148,7 +163,7 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
           return 0;
         }
         // In the air, a J that found nothing waits a moment for a hook (and still fires).
-        if (fresh & KEY.SHOOT && !me.g) want = SW.buffer;
+        if (fresh & KEY.SHOOT && !me.g) want = feel.buffer;
       }
       return k & ~hush;
     },
@@ -156,10 +171,12 @@ export function createHooks(game, me, list = HOOKS, touch = false) {
     step(done) {
       if (want > 0) want--;
       if (me.g) dropped = -1;
+      if (me.g || on >= 0 || me.hk > 0) flung = false;
+      else if (flung && feel.float && !me.ds) me.vy -= feel.float;
       st.forEach((s, k) => {
         if (s.cd) s.cd--;
         if (k === on) return;
-        s.w = (s.w - (SW.g / list[k][2]) * Math.sin(s.th)) * 0.99;
+        s.w = (s.w - (feel.g / list[k][2]) * Math.sin(s.th)) * 0.99;
         s.th += s.w;
       });
       if (dev && !done && on < 0 && me.lives > 0) {

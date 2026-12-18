@@ -16,7 +16,7 @@ import { JUNGLE as J } from './rootwater.js';
 import { beam as beam0, lantern, logV as logV0 } from './larchfall.js';
 import { BOBS, CAVE_X, END, FLOORS, FOX, GATES, LIFTS, NOTES, PLATES, WATERS, bobY } from './mossmap.js';
 import { trapSprite } from './fx.js';
-import { slabs as slabs0 } from './slabs.js';
+import { slabsSteps as slabsSteps0 } from './slabs.js';
 
 const { rgb, blend, ell, seg, fillPts, curve, puff, LEAF, MOSS, BARK } = J;
 // Larchfall's timber, by its middle and with its colour as numbers.
@@ -74,7 +74,6 @@ let warmC = null;
 let warmLeft = Infinity;
 const BUSY = {};
 let made = 0;
-let lastMade = [];
 const spend = () => {
   if (WARM && warmLeft-- <= 0) throw BUSY;
   made++;
@@ -115,7 +114,6 @@ function baked(key, box, paint, q) {
     paint(g, c);
     e = { c, box, q };
     CACHE.set(k, e);
-    lastMade = [c];
   }
   return e;
 }
@@ -178,7 +176,12 @@ function outline(p) {
 // ---------- Rock ----------
 const RG = { seam: [30, 30, 32], dark: [58, 58, 60], mid: [88, 86, 84], lit: [128, 120, 106], sun: [176, 160, 128] };
 // Natural slabs (the green shelf): slabs.js (Dec 5), with moss lying on the ledges of what stands out (`moss` how often, `mossC` its colour).
-export const slabs = (g, xa, xb, ya, yb, P, seed, o = {}) => slabs0(g, xa, xb, ya, yb, P, seed, { ...o, mat: (c, top, sd) => cushion(c, top, sd, o.mossC ?? MOSS) });
+export const slabsSteps = (g, xa, xb, ya, yb, P, seed, o = {}) => slabsSteps0(g, xa, xb, ya, yb, P, seed, { ...o, mat: (c, top, sd) => cushion(c, top, sd, o.mossC ?? MOSS) });
+// A painter in steps (`yield`) painted at once; one that isn't in steps has painted already.
+export const finish = (it) => {
+  if (it?.next) while (!it.next().done);
+};
+export const slabs = (...a) => finish(slabsSteps(...a));
 // Moss lying along a ledge (its points left to right): one soft mat, swelling and thinning, its shade under it, lit along its top, a ragged
 // foot with threads hanging; never a string of balls.
 export function cushion(g, line, seed, C = MOSS, k = 1, threads = 0.18) {
@@ -448,12 +451,13 @@ function greenFace(g, p, xa, xb, foot) {
   trimTop(g, at, xa, xb);
   lip(g, at, xa, xb, p.top, p.x0);
 }
-function caveFace(g, p, xa, xb, foot) {
+const caveFace = (...a) => finish(caveFaceSteps(...a));
+function* caveFaceSteps(g, p, xa, xb, foot) {
   const at = (x) => Y(p, x);
   const y0 = Math.min(p.y, p.y + p.rp);
   const r = seeded(p.x0 * 5 + 29);
   if (p.float) return floatFace(g, p, xa, xb, foot, at, r);
-  slabs(g, xa, xb, y0 - 6, foot + 6, RC, 211, { moss: 0.4, mossC: CAVE_MOSS });
+  yield* slabsSteps(g, xa, xb, y0 - 6, foot + 6, RC, 211, { moss: 0.4, mossC: CAVE_MOSS });
   if (!p.cave && p.x0 < CAVE_X + 340) {
     // The shelf's own stone carries on in, and cools over a long stretch: one rock, no join.
     const k = g.getTransform().a || 1;
@@ -642,22 +646,47 @@ function paintTop(g, p) {
 }
 
 // ---------- A block, live ----------
+const pieceKey = (p) => `${p.key ?? ''}${p.bob === undefined ? '' : 'b'}${p.x0},${p.y}`;
+const faceBox = (p) => [p.x0 - (p.jl ? 2 : WRAP), p.x1 + (p.jr ? 2 : WRAP), Math.min(p.y, p.y + p.rp) - 16];
+function startFace(p, q) {
+  const foot = footOf(p);
+  const [xa, xb, yt] = faceBox(p);
+  const c = canvas((xb - xa) * q, (foot + 2 - yt) * q);
+  const g = c.getContext('2d');
+  g.setTransform(q, 0, 0, q, -xa * q, -yt * q);
+  return { key: pieceKey(p), q, c, it: (p.face ?? (inCave(p) ? caveFaceSteps : greenFace))(g, p, xa, xb, foot) };
+}
+// Dec 18 (Area 11's speed pass): a piece's face, its dearest part, painted ahead a few ms a call (`bakeAhead`); bakePiece takes it from
+// here, finishing it if it's wanted early. Whether this call had painting to do.
+let faceJob = null;
+export const faceWaiting = () => !!faceJob;
+function stepFace(p) {
+  const q = sharp();
+  const key = pieceKey(p);
+  if (CACHE.get(`piece${key}`)?.q >= q) return false;
+  if (faceJob?.key !== key || faceJob.q !== q) faceJob = startFace(p, q);
+  if (!faceJob.it) return false;
+  if (stepFor(faceJob.it)) faceJob.it = null;
+  return true;
+}
+// Runs a painter's steps for about 4 ms. Whether it's done.
+export function stepFor(it) {
+  if (!it.next) return true;
+  for (const t = performance.now(); performance.now() - t < 4; ) if (it.next().done) return true;
+  return false;
+}
 function bakePiece(p) {
   const q = sharp();
-  const key = `${p.key ?? ''}${p.bob === undefined ? '' : 'b'}${p.x0},${p.y}`;
+  const key = pieceKey(p);
   const foot = footOf(p);
-  const xa = p.x0 - (p.jl ? 2 : WRAP);
-  const xb = p.x1 + (p.jr ? 2 : WRAP);
-  const yt = Math.min(p.y, p.y + p.rp) - 16;
+  const [xa, xb, yt] = faceBox(p);
   let e = CACHE.get(`piece${key}`);
   if (e?.q >= q) return e;
   spend();
-  const face = canvas((xb - xa) * q, (foot + 2 - yt) * q);
-  {
-    const g = face.getContext('2d');
-    g.setTransform(q, 0, 0, q, -xa * q, -yt * q);
-    (p.face ?? (inCave(p) ? caveFace : greenFace))(g, p, xa, xb, foot);
-  }
+  const job = faceJob?.key === key && faceJob.q === q ? faceJob : startFace(p, q);
+  if (job === faceJob) faceJob = null;
+  finish(job.it);
+  const face = job.c;
   // `p.outline`: a piece with a shape of its own (Area 13's first walk, its arch under Rods' ledge).
   const out = p.outline ? p.outline(p) : outline(p);
   // The front: the face cut to the outline.
@@ -708,7 +737,6 @@ function bakePiece(p) {
   }
   e = { box: [xa, yt, xb - xa, foot - yt], front, top, halo, L: p.jl ? null : strip(false), R: p.jr ? null : strip(true), foot, yt, q };
   CACHE.set(`piece${key}`, e);
-  lastMade = [front, top, halo, e.L?.c, e.R?.c].filter(Boolean);
   return e;
 }
 // Roots and moss hanging off a floating stone, over its front and past its underside.
@@ -2567,12 +2595,12 @@ export const postSprite = () => lampPost();
 export const plateArt = (w, down, cave = 1) => plateSprite(w, down, cave);
 // Area 11 (sunkart.js) draws pieces outside drawMossWorld: it sets the bakes' sharpness from its own transform and empties the cache
 // of what's far from its camera, as drawMossWorld does for Area 9.
-// Area 11's bake-ahead (sunkart.js warmAhead): at most one new picture of a piece or its dressing, painted now (`paintNow`) so
-// it's ready, not the frame it first shows. Whether it baked one.
+// Area 11's bake-ahead (sunkart.js warmAhead): at most one new picture of a piece or its dressing. Whether it baked one. Dec 18: it used
+// to read a pixel back to have it painted there and then; that stopped the page for the graphics card, 60-340 ms a picture on a slow PC,
+// and the browser paints it at the frame's end anyway.
 let aheadC = null;
-// A canvas's drawing is only painted when it's first needed; reading a pixel back paints it now.
-export const paintNow = (c) => c.getContext('2d').getImageData(0, 0, 1, 1);
 export function bakeAhead(p, vx, dressed, l, right) {
+  if (stepFace(p)) return true;
   aheadC ??= canvas(2, 2);
   const g = aheadC.getContext('2d');
   const was = made;
@@ -2587,9 +2615,14 @@ export function bakeAhead(p, vx, dressed, l, right) {
     WARM = false;
     warmLeft = Infinity;
   }
-  if (made === was) return false;
-  lastMade.forEach(paintNow);
-  return true;
+  return made !== was;
+}
+// Runs `f` with the pieces' sharpness at v (a closer shot's, painted ahead).
+export function atSharp(v, f) {
+  const was = SHARP;
+  SHARP = v;
+  f();
+  SHARP = was;
 }
 export function pieceFrame(g, l, right) {
   SHARP = LOCK || g.getTransform().a;

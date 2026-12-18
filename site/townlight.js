@@ -86,7 +86,8 @@ function lightsOf(road, L) {
     a.push([rgb, n.x, n.y + 6, 30, 0.2, 30]);
   }
   // The stalls' lamps, and the stone lanterns.
-  for (const s of L.stalls) {
+  // (The gallery's chalkboard too: by the light of the shop behind it and Tora's stall, Dec 17.)
+  for (const s of [...L.stalls, ...(road.fest ? [{ x: road.fest.gallery.names, y: gy(road.fest.gallery.names) }] : [])]) {
     m.push(['160,116,56', s.x, s.y - 56, 130, 0.75, 80]);
     a.push(['255,184,104', s.x, s.y - 60, 70, 0.1, 50]);
   }
@@ -110,9 +111,9 @@ function lightsOf(road, L) {
     m.push(['150,110,56', x, 470, 90, 0.6, 50]);
     a.push(['255,190,112', x, 466, 30, 0.16, 30]);
   }
-  // The Lantern Gate's great lantern.
-  m.push(['170,128,64', 1760, 196, 200, 0.7, 150]);
-  a.push(['255,200,130', 1760, 196, 80, 0.12, 90]);
+  // The Lantern Gate's great lantern (town.js GATE_X, moved Dec 17).
+  m.push(['170,128,64', 1745, 196, 200, 0.7, 150]);
+  a.push(['255,200,130', 1745, 196, 80, 0.12, 90]);
   for (const o of EXTRA) {
     const [r, g, b] = (o.color ?? '255,190,110').split(',').map(Number);
     m.push([`${Math.round(r * 0.62)},${Math.round(g * 0.6)},${Math.round(b * 0.5)}`, o.x, o.y, o.r, 0.7 * (o.k ?? 1), o.ry ?? o.r]);
@@ -134,9 +135,22 @@ function bake(road, L) {
   // The night: the sky keeps nearly its own light, the town under it cool and moonlit, the quay walls and the water darker.
   const at = (y) => Math.max(0, Math.min(1, (y - Y0) / H));
   const f = m.createLinearGradient(0, Y0, 0, Y0 + H);
-  for (const [y, c] of [[Y0, '#e4e8f6'], [-520, '#dde2f4'], [-200, '#bcc4e4'], [160, '#9aa4d0'], [440, '#929cca'], [LAVA_Y, '#8590c0'], [Y0 + H, '#7882b0']]) f.addColorStop(at(y), c);
+  // Dec 17: the sky keeps all its own light (the map greyed the moon); what stands in it is shaded by its own box below.
+  for (const [y, c] of [[Y0, '#ffffff'], [60, '#ffffff'], [230, '#e8ecfa'], [330, '#b4bde2'], [440, '#98a3d0'], [LAVA_Y, '#8b96c6'], [Y0 + H, '#7882b0']]) f.addColorStop(at(y), c);
   m.fillStyle = f;
   m.fillRect(X0, Y0, W, H);
+  // The night on every house and roof house: cool, a little deeper low down, soft-edged where its eaves meet the sky.
+  const inNight = (x0, y0, x1, y1) => {
+    const n = m.createLinearGradient(0, y0, 0, y1);
+    n.addColorStop(0, '#b2bbe0');
+    n.addColorStop(1, '#98a3d0');
+    m.globalCompositeOperation = 'darken';
+    m.fillStyle = n;
+    m.fillRect(x0, y0, x1 - x0, y1 - y0);
+    m.globalCompositeOperation = 'source-over';
+  };
+  for (const h of road.town.houses) inNight(h.x - 1, (h.kind === 'kura' ? 255 : SHOP_TOP - STOREY * h.floors) - 8 + h.dy, h.x + h.w + 1, 420 + h.dy);
+  for (const p of road.platforms) if (p.roof) inNight(p.x - 1, p.y, p.x + p.w + 1, 470);
   // Under each street's lip the quay wall falls into shade, deepest at its foot.
   for (const p of road.platforms) {
     if (!p.street && !p.bridge && !p.stair) continue;

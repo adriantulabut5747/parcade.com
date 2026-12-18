@@ -302,7 +302,7 @@ function pack(g, P) {
     // Heat-tempered band and soot at the lip.
     g.save();
     g.translate(x1, y1);
-    g.rotate(Math.atan2(y1 + 118, x1 - x0) - Math.PI / 2);
+    g.rotate(Math.atan2(y1 + 118, x1 - x0) + Math.PI / 2);
     g.fillStyle = 'rgba(70,90,140,.35)';
     g.fillRect(-4.5, 2, 9, 7);
     g.fillStyle = 'rgba(150,110,40,.3)';
@@ -661,7 +661,8 @@ function cockpit(g, team, empty) {
 
 // A whole frame. o: { stage, wear, pose, i, team }.
 export function paintRobot(g, o) {
-  const P = bodyPose(o.pose, o.i);
+  // o.P: a pose of its own (poster.js's Mech William).
+  const P = o.P ?? bodyPose(o.pose, o.i);
   const k = 1 + (1 - P.sq) * 0.4;
   const upper = () => {
     g.translate(0, P.bob);

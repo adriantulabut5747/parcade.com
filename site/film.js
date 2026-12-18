@@ -401,7 +401,7 @@ const STEP = 1000 / STEPS_PER_SEC;
 const MOVES = KEY.LEFT | KEY.RIGHT | KEY.JUMP | KEY.DOWN | KEY.DASH;
 // The game's dash waits 7 s behind a HUD ring; a film has no HUD, so 1 s unless the scene asks for the game's (dashCd, in steps).
 const FILM_DASH_CD = STEPS_PER_SEC;
-const youLook = (id) => ({ hero: SNIPER, color: '#ff5a4d', id, alpha: 1, label: '', isMe: true, tag: null, gun: PISTOL, flashGun: PISTOL, throwing: 0, hitAgo: 1e9, kit: null, skin: false, spin: 0, small: false, giant: false, noGun: false, netted: false, stun: false, hung: false, rope: false, teeter: false, absorb: false, warm: false });
+export const youLook = (id) => ({ hero: SNIPER, color: '#ff5a4d', id, alpha: 1, label: '', isMe: true, tag: null, gun: PISTOL, flashGun: PISTOL, throwing: 0, hitAgo: 1e9, kit: null, skin: false, spin: 0, small: false, giant: false, noGun: false, netted: false, stun: false, hung: false, rope: false, teeter: false, absorb: false, warm: false });
 // The game's own body on a film's own path (Nov 28, Adrian: films use the new dash and jumps). Each frame give it where the path is at
 // film time t and a moment before: { x, y, f, ground, j (jumps left), dash }; sniper.js works out the dive and handspring, the launch, the
 // second jump, the air flip and the landing from that as it does in a fight. A freeze holds t, so it holds the pose. id: one per body.

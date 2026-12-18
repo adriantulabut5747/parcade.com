@@ -12,8 +12,10 @@
 //  - Life: pigeons on the ridges, a cat, windows that go out and come on.
 //  - The valley stair: three kinds of stone lantern lit one by one ahead of you, pines of their own shapes, a painted maple and cherry, the
 //    clan's banners waving in strips, the fox at the gate, her figure on the gate, the valley beyond.
+import { farHouse } from './townsky.js';
 import { INK, outlined, sprite, stamp } from './heroes.js';
-import { seeded, glow } from './paint.js';
+import { cloudPine, crown, wood } from './towntrees.js';
+import { canvas, seeded, glow } from './paint.js';
 import { DZ, OVER, onPlane, drawTop, pr, sOf } from './depth.js';
 import { addTownLight, addTownShade } from './townlight.js';
 
@@ -802,45 +804,49 @@ const thingsSprite = (pl, i, keep) =>
 // Where a gap runs between two roofs: the canal going back between their footings to the next row, its far walls dim, a door lit, a little
 // arched bridge over it. On a plane behind the houses' ends.
 const LANE_Z = DZ + 46;
+const laneHouses = [];
+function laneHouse(k) {
+  if (!laneHouses[k]) {
+    const c = (laneHouses[k] = canvas(400, 664));
+    const g = c.getContext('2d');
+    g.scale(2, 2);
+    g.translate(100, 330);
+    farHouse(g, k, false);
+    // Nearer than the far town, out of the haze: darker.
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(5,8,18,.5)';
+    g.fillRect(-100, -330, 200, 332);
+    g.globalCompositeOperation = 'source-over';
+  }
+  return laneHouses[k];
+}
 const laneSprite = (a, b, top) =>
   sprite(`tln_${a}`, [a - 40, top - 40, b - a + 80, WATER + 60 - top], (g) => {
     const r = seeded(6100 + a);
     const w = b - a;
-    // The far row: its roofs a low ragged line of eaves (never a ruled top), its walls in shade under them.
-    g.fillStyle = vf(g, top - 40, WATER, '#0e1626', '#070b14');
-    g.beginPath();
-    g.moveTo(a - 40, WATER + 60);
-    for (let x = a - 40; x <= b + 40; ) {
-      const rw = 30 + r() * 40;
-      const ry = top - 20 + r() * 34;
-      g.lineTo(x, ry + 6);
-      g.quadraticCurveTo(x + 4, ry, x + 10, ry - 2);
-      g.lineTo(x + rw - 10, ry - 2);
-      g.quadraticCurveTo(x + rw - 4, ry, x + rw, ry + 6);
-      x += rw;
-    }
-    g.lineTo(b + 40, WATER + 60);
-    g.closePath();
-    g.fill();
-    for (let x = a - 30; x < b + 30; x += 40 + r() * 30) {
-      const hh = 30 + r() * 80;
-      g.fillStyle = 'rgba(255,255,255,.025)';
-      g.fillRect(x, top + 20 + r() * 40, 3, hh);
-    }
-    // A lit door low down, its light on the water.
+    // Houses down the lane (Dec 17: it was one dark lump with a notched top): two or three of the far town's, each its own height under the
+    // decks, the nearest in the middle, the night closing in under them.
+    const H = WATER - top;
+    const row = w > 130 ? [[0.06, 0.8], [0.94, 0.74], [0.48, 0.96]] : [[0.12, 0.78], [0.8, 0.94]];
+    row.forEach(([u, q], n) => {
+      const k = (Math.floor(r() * 7) + n * 2) % 7;
+      const tall = [3, 4, 2, 3, 3, 2, 4][k] * 42 + 34;
+      const s = Math.min(1.05, Math.max(0.72, (H * q) / tall));
+      g.save();
+      g.translate(a + w * u, WATER - 8);
+      g.scale(r() < 0.5 ? s : -s, s);
+      // Its own canvas: the painter fades its foot out, which must not eat the house behind.
+      g.drawImage(laneHouse(k), -100, -330, 200, 332);
+      g.restore();
+    });
+    g.fillStyle = vf(g, WATER - 120, WATER, 'rgba(8,12,24,0)', 'rgba(8,12,24,.92)');
+    g.fillRect(a - 40, WATER - 120, w + 80, 180);
     const dx = a + w * (0.3 + r() * 0.4);
     g.fillStyle = 'rgba(255,190,110,.55)';
     g.fillRect(dx - 7, WATER - 46, 14, 26);
     g.fillStyle = 'rgba(40,26,12,.8)';
     g.fillRect(dx - 1, WATER - 46, 2, 26);
     glowIn(g, dx, WATER - 32, 34);
-    // A small window or two higher up.
-    for (let k = 0; k < 2; k++) if (r() < 0.7) {
-      const wx = a + 10 + r() * (w - 20);
-      const wy = top + 20 + r() * (WATER - top - 110);
-      g.fillStyle = 'rgba(255,200,130,.32)';
-      g.fillRect(wx - 5, wy, 10, 12);
-    }
     // The canal between the footings: dark water with the door's light broken on it.
     g.fillStyle = '#060a12';
     g.fillRect(a - 40, WATER - 14, w + 80, 74);
@@ -956,12 +962,15 @@ const plankSprite = (key, x, w) =>
     g.fillRect(x, D - 1.4, w, 1.4);
   });
 // The drying deck on its posts: posts front and back down to the roof, braces, a beam, a rail at the back, bamboo poles with washing.
-const hoshiPosts = (H, z) =>
-  sprite(`thoshi${z}`, [H.x - 10, H.y - 4, H.w + 20, 306 - H.y], (g) => {
+// Each post stands on what's under it: the roof, or a step up the firewall (Dec 17).
+const hoshiPosts = (F, z) =>
+  sprite(`thoshi${z}`, [F.hoshi.x - 10, F.hoshi.y - 4, F.hoshi.w + 20, 306 - F.hoshi.y], (g) => {
+    const H = F.hoshi;
     const back = z > 0;
     const c = back ? ['#3a2c20', '#18100a'] : ['#5a4430', '#24180e'];
+    const foot = (x) => fireSteps(F).find((o) => x + 3 > o.x && x - 3 < o.x + 30)?.y ?? 300;
     for (let x = H.x + 6; x < H.x + H.w; x += (H.w - 12) / 3) {
-      outlined(g, hf(g, x - 3, x + 3, c[0], c[1]), () => g.rect(x - 3, H.y, 6, 300 - H.y), 1);
+      outlined(g, hf(g, x - 3, x + 3, c[0], c[1]), () => g.rect(x - 3, H.y, 6, foot(x) - H.y), 1);
     }
     const mid = (H.y + 300) / 2;
     for (let x = H.x + 6; x < H.x + H.w - 20; x += (H.w - 12) / 3) ln(g, c[1], 2.4, x, mid + 40, x + (H.w - 12) / 3, mid - 30);
@@ -1003,32 +1012,31 @@ const hoshiRail = (H) =>
     }
   });
 // The firewall at the fire roof's end: a white plaster wall on a black-boarded foot, its tiled cap, standing the deck's depth.
+// Dec 17 (Adrian: walkable): one storey (campaign.js FIRE.top), so the plaster is a band over the boards (`BAND` under its top).
+const BAND = 30;
 const wallFront = (F) =>
   sprite('tfirewall', [F.wall - 12, F.top - 18, 54, 302 - F.top + 18], (g) => {
     const x0 = F.wall;
     const x1 = F.wall + 30;
+    const band = F.top + BAND;
     g.fillStyle = vf(g, F.top, 300, '#d8d2c0', '#a8a290', '#6a6658');
     g.fillRect(x0, F.top, 30, 300 - F.top);
     // Its foot in black boards, a moulded band over them.
-    g.fillStyle = vf(g, 230, 300, '#2e241c', '#120c08');
-    g.fillRect(x0, 230, 30, 70);
+    g.fillStyle = vf(g, band, 300, '#2e241c', '#120c08');
+    g.fillRect(x0, band, 30, 300 - band);
     for (let x = x0 + 4; x < x1; x += 6) {
       g.fillStyle = 'rgba(0,0,0,.4)';
-      g.fillRect(x, 230, 1, 70);
+      g.fillRect(x, band, 1, 300 - band);
     }
     g.fillStyle = '#e6e0ce';
-    g.fillRect(x0, 226, 30, 4);
-    // Old plaster: a few soft stains and a crack.
-    ell(g, 'rgba(40,34,24,.1)', x0 + 12, 130, 10, 30);
-    ln(g, 'rgba(40,34,24,.4)', 0.8, x0 + 20, 90, x0 + 17, 112, x0 + 21, 128);
-    // Its frame showing through the plaster: two tie beams and their bolts, so it reads as a wall, not a post.
-    for (const y of [F.top + 58, F.top + 128]) {
+    g.fillRect(x0, band - 4, 30, 4);
+    // Old plaster: a soft stain.
+    ell(g, 'rgba(40,34,24,.1)', x0 + 12, F.top + 18, 9, 6);
+    // Its frame showing through the plaster: a tie beam and its bolts, so it reads as a wall, not a post.
+    for (const y of [F.top + 12]) {
       outlined(g, vf(g, y, y + 7, LAC[0], LAC[2]), () => g.rect(x0, y, 30, 7), 1);
       for (const bx of [x0 + 8, x0 + 22]) ell(g, '#8a7a5a', bx, y + 3.5, 1.4, 1.4);
     }
-    // A crest in the middle, the clan's, faded.
-    outlined(g, 'rgba(0,0,0,0)', () => g.arc(x0 + 15, F.top + 96, 8, 0, Math.PI * 2), 1.2);
-    ell(g, 'rgba(60,40,30,.35)', x0 + 15, F.top + 96, 5, 5);
     // The edges' timber, the cap's shade.
     for (const x of [x0, x1 - 4]) {
       g.fillStyle = LAC[1];
@@ -1039,6 +1047,37 @@ const wallFront = (F) =>
     // The cap: a little tiled roof over the wall, flared both ways.
     tiles(g, x0 - 2, x1 + 2, F.top - 12, F.top, seeded(77), 8, 8);
   });
+
+// Dec 17 (Adrian: every stair walkable): timber steps up the firewall's left face, `F.step` high and a wall wide, the last one the
+// wall's own top (campaign.js `FIRE_WALL`: a slope under them). Each a box of dark boards, its plank top seen from above.
+const fireSteps = (F) => {
+  const n = (300 - F.top) / F.step;
+  return Array.from({ length: n - 1 }, (_, k) => ({ k, x: F.wall - (n - 1 - k) * 30, y: 300 - F.step * (k + 1) }));
+};
+const stepFront = (o) =>
+  sprite(`tfirestepf${o.k}`, [o.x - 1, o.y - 1, 32, 302 - o.y], (g) => {
+    g.fillStyle = vf(g, o.y, 300, LAC[0], LAC[2]);
+    g.fillRect(o.x, o.y, 30, 300 - o.y);
+    for (let x = o.x + 5; x < o.x + 30; x += 7) {
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      g.fillRect(x, o.y + 3, 1, 297 - o.y);
+    }
+    // The nosing: a lit edge, its shade under.
+    g.fillStyle = 'rgba(255,236,206,.34)';
+    g.fillRect(o.x, o.y, 30, 1.3);
+    g.fillStyle = 'rgba(0,0,0,.4)';
+    g.fillRect(o.x, o.y + 1.3, 30, 2);
+  });
+function drawFireSteps(g, F, vx, vy) {
+  let below = 300;
+  for (const o of fireSteps(F)) {
+    // The side toward the middle, from its top down to the step under it, when the middle is to its left.
+    if (vx < o.x) quad(g, '#1a120c', [pr(vx, o.x, o.y, -DZ, vy), pr(vx, o.x, o.y, DZ, vy), pr(vx, o.x, below, DZ, vy), pr(vx, o.x, below, -DZ, vy)]);
+    drawTop(g, vx, plankSprite(`tfirestep${o.k}`, o.x, 30), o.y, 6, vy);
+    onPlane(g, vx, -DZ, () => stamp(g, stepFront(o)), vy);
+    below = o.y;
+  }
+}
 
 // ---------- Drawing: called by town.js ----------
 let ROOFS = null;
@@ -1054,7 +1093,7 @@ function roofsOf(road) {
     ...road.checks.map((c) => [c.x - 70, c.x + 70]),
     ...road.props.filter((p) => p.k === 'post').map((p) => [p.x - 50, p.x + 50]),
     ...road.teases.filter((e) => e.at).map((e) => [e.at.x - 60, e.at.x + 60]),
-    ...(road.fire ? [[road.fire.x - 30, road.fire.x + road.fire.w + 30], [road.fire.hoshi.x - 10, road.fire.hoshi.x + road.fire.hoshi.w + 10], [road.fire.wall - 30, road.fire.wall + 40]] : []),
+    ...(road.fire ? [[road.fire.x - 30, road.fire.x + road.fire.w + 30], [road.fire.hoshi.x - 10, road.fire.hoshi.x + road.fire.hoshi.w + 10], [road.fire.wall - 30 * ((300 - road.fire.top) / road.fire.step) - 20, road.fire.wall + 40]] : []),
   ];
   ROOFS = { src: road.platforms, list, keep, index: new Map(list.map((p, i) => [p, i])) };
   return ROOFS;
@@ -1141,7 +1180,7 @@ function drawFire(g, F, vx, vy, now) {
   if (sideX !== null) {
     const q = [pr(vx, sideX, F.top, -DZ, vy), pr(vx, sideX, F.top, DZ, vy), pr(vx, sideX, 300, DZ, vy), pr(vx, sideX, 300, -DZ, vy)];
     quad(g, sideX === X0 ? '#8a8474' : '#a8a292', q);
-    const q2 = [pr(vx, sideX, 230, -DZ, vy), pr(vx, sideX, 230, DZ, vy), pr(vx, sideX, 300, DZ, vy), pr(vx, sideX, 300, -DZ, vy)];
+    const q2 = [pr(vx, sideX, F.top + BAND, -DZ, vy), pr(vx, sideX, F.top + BAND, DZ, vy), pr(vx, sideX, 300, DZ, vy), pr(vx, sideX, 300, -DZ, vy)];
     quad(g, '#1a120c', q2);
     g.fillStyle = 'rgba(8,10,22,.3)';
     quad(g, 'rgba(8,10,22,.25)', q);
@@ -1149,15 +1188,16 @@ function drawFire(g, F, vx, vy, now) {
   const capTop = [pr(vx, X0 - 6, F.top - 10, -DZ - 3, vy), pr(vx, X1 + 6, F.top - 10, -DZ - 3, vy), pr(vx, X1 + 6, F.top - 10, DZ + 3, vy), pr(vx, X0 - 6, F.top - 10, DZ + 3, vy)];
   quad(g, '#3e4656', capTop);
   onPlane(g, vx, -DZ, () => stamp(g, wallFront(F)), vy);
+  drawFireSteps(g, F, vx, vy);
   // The tower: back frame, landings, front frame, roof, bell.
   onPlane(g, vx, DZ - 3, () => stamp(g, towerFrame(F, 1)), vy);
   const H = F.hoshi;
-  onPlane(g, vx, DZ - 4, () => stamp(g, hoshiPosts(H, 1)), vy);
+  onPlane(g, vx, DZ - 4, () => stamp(g, hoshiPosts(F, 1)), vy);
   onPlane(g, vx, DZ - 2, () => stamp(g, hoshiRail(H)), H.y - OVER);
   for (const y of F.lands) drawTop(g, vx, plankSprite('tfireplank', F.x - 4, F.w + 8), y, 6, y - OVER);
   drawTop(g, vx, plankSprite('thoshiplank', H.x, H.w), H.y, 8, H.y - OVER);
   onPlane(g, vx, -DZ + 3, () => stamp(g, towerFrame(F, -1)), vy);
-  onPlane(g, vx, -DZ + 4, () => stamp(g, hoshiPosts(H, -1)), vy);
+  onPlane(g, vx, -DZ + 4, () => stamp(g, hoshiPosts(F, -1)), vy);
   // The ladder up the front-left leg: rails and rungs from the roof to the top landing.
   onPlane(g, vx, -DZ + 1, () => {
     const x = F.x + 8;
@@ -1259,143 +1299,6 @@ export function resetRoofs() {
   MAE_GATE.at = 0;
 }
 
-// ---------- The far sky over the roofs ----------
-// Two ranges of hills far off (the farther paler in the haze), the castle on its hill with a few lit windows, a watchtower, a hill village's
-// lights; thin cloud lying across the sky, one band across the moon. They hardly move as you walk (most of the way to the sky).
-const FAR_P = 0.88;
-const FAR_W = 2600;
-const rangeSprite = (k) =>
-  sprite(`tfar${k}`, [0, -40, FAR_W, 420], (g) => {
-    const r = seeded(800 + k * 17);
-    const base = 380;
-    // Quiet: a step over the sky's own navy, the nearer range a little lighter.
-    const col = k ? ['#172238', '#111829'] : ['#1d2a44', '#162036'];
-    g.fillStyle = vf(g, 40, base, col[0], col[1]);
-    g.beginPath();
-    g.moveTo(0, base);
-    let y = 240 + k * 40;
-    for (let x = 0; x <= FAR_W; x += 30) {
-      y = clamp(y + (r() - 0.5) * 30 + Math.sin(x / (240 + k * 90)) * 6, 150 + k * 60, 300 + k * 30);
-      g.lineTo(x, y);
-    }
-    g.lineTo(FAR_W, base);
-    g.closePath();
-    g.fill();
-    // The moon's side of each rise faintly lit; a haze along the foot.
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = vf(g, 200, base, 'rgba(150,170,210,0)', `rgba(150,170,210,${k ? 0.08 : 0.14})`, 'rgba(150,170,210,0)');
-    g.fillRect(0, 200, FAR_W, base - 200);
-    g.globalCompositeOperation = 'source-over';
-    if (k) {
-      // The castle on its hill: a stone base, three tiers, white walls, dark roofs, a few windows lit.
-      const cx = 820;
-      const by = 232;
-      g.fillStyle = '#18223a';
-      // Its hill runs down into the range under it: no bottom edge in the sky.
-      g.fillStyle = vf(g, by - 6, base, '#18223a', col[1]);
-      g.beginPath();
-      g.moveTo(cx - 220, base);
-      g.quadraticCurveTo(cx - 150, by + 50, cx - 40, by);
-      g.quadraticCurveTo(cx, by - 8, cx + 50, by - 2);
-      g.quadraticCurveTo(cx + 170, by + 50, cx + 240, base);
-      g.closePath();
-      g.fill();
-      for (const [w, h, y0] of [[74, 22, by - 26], [56, 18, by - 46], [40, 16, by - 64]]) {
-        g.fillStyle = '#2a3654';
-        g.fillRect(cx - w / 2, y0, w, h);
-        g.fillStyle = '#0e1424';
-        g.beginPath();
-        g.moveTo(cx - w / 2 - 10, y0 + 2);
-        g.quadraticCurveTo(cx, y0 - 12, cx + w / 2 + 10, y0 + 2);
-        g.lineTo(cx + w / 2 + 4, y0 + 5);
-        g.lineTo(cx - w / 2 - 4, y0 + 5);
-        g.closePath();
-        g.fill();
-        for (let x = cx - w / 2 + 6; x < cx + w / 2 - 4; x += 9) if (hash(x, y0) < 0.35) {
-          g.fillStyle = 'rgba(255,200,130,.6)';
-          g.fillRect(x, y0 + h * 0.45, 3, 4);
-        }
-      }
-      // A watchtower on the next rise, a lamp in it.
-      const tx = 1880;
-      g.fillStyle = '#121a2e';
-      g.fillRect(tx - 5, 210, 3, 46);
-      g.fillRect(tx + 6, 210, 3, 46);
-      g.fillRect(tx - 9, 200, 22, 10);
-      g.beginPath();
-      g.moveTo(tx - 13, 202);
-      g.lineTo(tx + 2, 186);
-      g.lineTo(tx + 17, 202);
-      g.fill();
-      g.fillStyle = 'rgba(255,190,110,.7)';
-      g.fillRect(tx, 203, 3, 4);
-      // A village on the far slope: warm specks, in loose clusters.
-      for (let k2 = 0; k2 < 26; k2++) {
-        const vx = 1300 + r() * 420;
-        const vy = 270 + r() * 60;
-        g.fillStyle = `rgba(255,${180 + Math.floor(r() * 40)},110,${(0.3 + r() * 0.4).toFixed(2)})`;
-        g.fillRect(vx, vy, 2, 2);
-      }
-    }
-  });
-const cloudSprite = (k) =>
-  sprite(`tcloud${k}`, [-260, -20, 520, 40], (g) => {
-    const r = seeded(70 + k);
-    // A thin wisp: many soft puffs along a gently bending line, thickest in its middle and frayed at both ends, never a ruled bar; the
-    // top of each puff faintly lit by the moon.
-    const bend = r() * 6;
-    for (let i = 0; i < 46; i++) {
-      const u = i / 45;
-      const taper = Math.sin(Math.PI * u) ** 0.7;
-      const x = -236 + u * 472 + (r() - 0.5) * 14;
-      const y = Math.sin(u * 3 + bend) * 5 + (r() - 0.5) * 5 * taper;
-      const rx = 10 + r() * 22 * taper;
-      const ry = 1.5 + r() * 5 * taper;
-      g.fillStyle = `rgba(52,64,96,${(0.1 + 0.14 * taper).toFixed(3)})`;
-      g.beginPath();
-      g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-      g.fill();
-      if (r() < 0.5) {
-        g.fillStyle = `rgba(160,178,216,${(0.05 + 0.07 * taper).toFixed(3)})`;
-        g.beginPath();
-        g.ellipse(x - 3, y - ry * 0.5, rx * 0.6, ry * 0.4, 0, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-  });
-export function drawRoofSky(g, road, view, now) {
-  const t = road.town;
-  if (!t) return;
-  // Over the roofs and the stair: faded in from the empty end, out past the gate (the valley's own sky takes it).
-  const mid = view.l + view.w / 2;
-  const k = clamp((mid - (t.roofs - 900)) / 600, 0, 1);
-  if (k <= 0) return;
-  g.globalAlpha = k;
-  // Their ridges just over the back row's roofs (world y 120 and down), so the near town stands in front of them; a little height parallax.
-  // Far off, they sit still on the screen as you climb (the castle always under the moon, never over it), and the ground under them is
-  // filled down past the screen's foot, so they never end on a line.
-  for (const [n, p, y0, foot] of [[1, FAR_P, -6, '#111829'], [0, 0.93, 70, '#162036']]) {
-    const ox = view.l * p;
-    const from = Math.floor((view.l - ox - FAR_W) / FAR_W);
-    const y = view.t + y0;
-    g.fillStyle = foot;
-    for (let j = from; j <= from + 2; j++) {
-      const x = j * FAR_W + ox + (n ? 700 : 0);
-      stamp(g, rangeSprite(n), x, y);
-      g.fillRect(x, y + 379, FAR_W, view.h);
-    }
-  }
-  // Cloud: three thin wisps drifting slowly across, in the screen (the sky's own).
-  for (let c = 0; c < 3; c++) {
-    const span = view.w + 600;
-    const x = view.l - 300 + ((hash(c, 4) * span + now * (0.004 + c * 0.002)) % span);
-    const y = view.t + 60 + c * 46 + hash(c, 9) * 20;
-    g.globalAlpha = k * (0.9 - c * 0.2);
-    stamp(g, cloudSprite(c), x, y);
-  }
-  g.globalAlpha = 1;
-}
-
 // ---------- The valley stair ----------
 // Three kinds of stone lantern (tall kasuga, wide snow-viewing yukimi, low oki), each dark until someone ahead of you has lit it: they come
 // on one by one up the stair as you climb, a spark and the paper warming. Pines in their own shapes. Mine.
@@ -1468,121 +1371,29 @@ function paintLantern(g, k, on) {
 }
 const lanternSprite = (k, on) => sprite(`tsl${k}${on}`, [-34, -86, 68, 88], (g) => paintLantern(g, k, on));
 const glowAt = { kasuga: -54, yukimi: -41, oki: -17 };
-// Pines in three shapes: a cloud-pruned one leaning off the stair, a tall black pine, a low spreading juniper. Pads in two greens, lit on top.
-function pad(g, x, y, w, h) {
-  ell(g, '#0c1a12', x, y + 1, w, h);
-  ell(g, '#1e3a28', x, y, w * 0.96, h * 0.86);
-  ell(g, '#2e5238', x - w * 0.15, y - h * 0.35, w * 0.7, h * 0.45);
-  for (let k = -2; k <= 2; k++) ell(g, 'rgba(120,160,120,.22)', x + k * w * 0.3, y - h * 0.55, w * 0.14, h * 0.2);
-}
+// Pines in three shapes: a cloud-pruned one leaning off the stair, a tall black pine, a low spreading juniper; a maple and a cherry. Dec 17:
+// all painted by towntrees.js, as the street's (they were flat green lozenges and stacked flat lobes).
 const pineSprite = (k) =>
-  sprite(`tsp${k}`, [-80, -170, 160, 172], (g) => {
-    const trunk = (pts, w) => {
-      g.strokeStyle = '#1a120c';
-      g.lineWidth = w + 2;
-      g.lineCap = 'round';
-      g.beginPath();
-      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-      g.stroke();
-      g.strokeStyle = '#4a3424';
-      g.lineWidth = w;
-      g.stroke();
-      g.strokeStyle = 'rgba(200,160,120,.2)';
-      g.lineWidth = w * 0.3;
-      g.stroke();
-    };
-    if (k === 'cloud') {
-      trunk([[0, 0], [4, -30], [-10, -60], [8, -90], [20, -104]], 7);
-      trunk([[-6, -58], [-34, -66]], 4);
-      trunk([[6, -86], [38, -92]], 3.5);
-      pad(g, -40, -70, 22, 8);
-      pad(g, 42, -96, 20, 7);
-      pad(g, 18, -112, 26, 9);
-      pad(g, -4, -46, 16, 6);
-    } else if (k === 'tall') {
-      trunk([[0, 0], [-4, -60], [4, -120], [0, -150]], 8);
-      for (const [x, y, w] of [[-26, -60, 30], [24, -84, 28], [-20, -110, 24], [14, -134, 20], [0, -154, 14]]) {
-        trunk([[0, y + 8], [x * 0.8, y + 2]], 3);
-        pad(g, x, y, w, 9);
-      }
-    } else {
-      trunk([[0, 0], [10, -14], [34, -20]], 6);
-      trunk([[2, -8], [-26, -18]], 4);
-      pad(g, -32, -24, 26, 10);
-      pad(g, 38, -26, 32, 11);
-      pad(g, 6, -32, 22, 9);
-    }
+  sprite(`tsp${k}`, [-96, -196, 192, 200], (g) => {
+    const r = seeded({ cloud: 611, tall: 622, low: 633 }[k]);
     ell(g, 'rgba(0,0,0,.3)', 0, 1, 24, 3);
-  });
-// A maple and a cherry painted as masses: a lobed outline in three tones (shade under, mid, moonlit top), a few clusters breaking the edge,
-// the trunk and two limbs showing through. No stacked circles.
-function lobed(g, cx, cy, rx, ry, n, jag, seed) {
-  g.beginPath();
-  for (let i = 0; i <= n * 4; i++) {
-    const a = (i / (n * 4)) * Math.PI * 2;
-    const lobe = Math.abs(Math.sin((a * n) / 2));
-    const k = 1 - jag + jag * lobe + (hash(i, seed) - 0.5) * 0.08;
-    const x = cx + Math.cos(a) * rx * k;
-    const y = cy + Math.sin(a) * ry * k;
-    i ? g.lineTo(x, y) : g.moveTo(x, y);
-  }
-  g.closePath();
-}
-const treeSprite = (k) =>
-  sprite(`tst${k}`, [-110, -230, 220, 232], (g) => {
-    const cols = k === 'maple' ? ['#4a1c10', '#8a3a1c', '#c0602a', '#e8a050'] : ['#6a3a48', '#b87888', '#e8b4c0', '#fbe4ea'];
-    g.strokeStyle = '#1a100a';
-    g.lineCap = 'round';
-    g.lineWidth = 10;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.quadraticCurveTo(-6, -60, 4, -110);
-    g.stroke();
-    g.strokeStyle = '#3e2a1c';
-    g.lineWidth = 7;
-    g.stroke();
-    ln(g, '#3e2a1c', 4, 2, -90, -40, -130);
-    ln(g, '#3e2a1c', 3.4, 4, -100, 46, -146);
-    // Masses: back, then front clusters, each lit on top.
-    const masses = k === 'maple' ? [[-46, -150, 52, 34], [40, -160, 56, 36], [0, -188, 50, 30], [-6, -138, 60, 30]] : [[-50, -146, 50, 30], [44, -156, 52, 32], [0, -184, 46, 28], [0, -132, 56, 26]];
-    masses.forEach(([x, y, rx, ry], i) => {
-      g.fillStyle = cols[0];
-      lobed(g, x, y + 4, rx, ry, 7, 0.2, i);
-      g.fill();
-      g.fillStyle = cols[1];
-      lobed(g, x - 2, y, rx * 0.94, ry * 0.86, 7, 0.22, i + 9);
-      g.fill();
-      g.fillStyle = cols[2];
-      lobed(g, x - 8, y - ry * 0.3, rx * 0.66, ry * 0.5, 6, 0.25, i + 19);
-      g.fill();
-      g.fillStyle = cols[3];
-      lobed(g, x - 12, y - ry * 0.5, rx * 0.3, ry * 0.2, 5, 0.3, i + 29);
-      g.globalAlpha = 0.7;
-      g.fill();
-      g.globalAlpha = 1;
-    });
-    // Clusters breaking the outline: small leaf groups, as pointed fans on a maple, five-petal dots on a cherry.
-    const r = seeded(k === 'maple' ? 41 : 43);
-    for (let i = 0; i < 40; i++) {
-      const a = r() * Math.PI * 2;
-      const [mx, my, rx, ry] = masses[i % masses.length];
-      const x = mx + Math.cos(a) * rx * (0.9 + r() * 0.2);
-      const y = my + Math.sin(a) * ry * (0.9 + r() * 0.2);
-      g.fillStyle = cols[1 + Math.floor(r() * 3)];
-      if (k === 'maple') {
-        g.beginPath();
-        for (let p = 0; p < 5; p++) {
-          const b = -Math.PI / 2 + (p - 2) * 0.55;
-          g.moveTo(x, y);
-          g.lineTo(x + Math.cos(b - 0.2) * 4, y + Math.sin(b - 0.2) * 4);
-          g.lineTo(x + Math.cos(b) * 6, y + Math.sin(b) * 6);
-          g.lineTo(x + Math.cos(b + 0.2) * 4, y + Math.sin(b + 0.2) * 4);
-        }
-        g.fill();
-      } else ell(g, g.fillStyle, x, y, 2.4, 2);
+    if (k === 'cloud') cloudPine(g, r, [[0, 0], [5, -28], [-9, -58], [7, -90], [22, -112]], 11, [[-46, -72, 62, 2], [50, -98, 56, 3], [22, -124, 62, 4], [-12, -48, 38, 1]]);
+    else if (k === 'tall') cloudPine(g, r, [[0, 0], [-7, -44], [5, -88], [-3, -128], [2, -162]], 13, [[-40, -66, 66, 1], [42, -88, 62, 2], [-32, -116, 56, 3], [28, -140, 48, 3], [2, -170, 48, 4]]);
+    else {
+      wood(g, r, [[0, 0], [8, -10], [26, -18], [44, -24]], 10, 4, { roots: true });
+      cloudPine(g, r, [[0, 0], [-6, -10], [-20, -18], [-34, -26]], 8, [[-44, -32, 70, 3], [48, -34, 78, 0], [2, -44, 60, 1]]);
     }
-    // Fallen leaves round its foot.
-    for (let i = 0; i < 18; i++) ell(g, cols[1 + (i % 3)], (r() - 0.5) * 90, -1 + r() * 2, 2.4, 1.1);
+  });
+const treeSprite = (k) =>
+  sprite(`tst${k}`, [-128, -256, 256, 262], (g) => {
+    const r = seeded(k === 'maple' ? 41 : 43);
+    const pal = k === 'maple' ? ['#401510', '#86301a', '#cc6230', '#f0a860'] : ['#6a2c34', '#c0646a', '#f0aeac', '#ffe6dc'];
+    ell(g, 'rgba(6,8,14,.3)', 3, 1, 30, 4);
+    wood(g, r, [[0, 0], [-8, -46], [6, -86], [2, -116]], 17, 10, { roots: true });
+    const M = k === 'maple' ? [[-58, -150, 54, 30], [60, -160, 56, 32], [2, -206, 58, 34], [-30, -186, 48, 26], [10, -146, 44, 20]] : [[-62, -152, 52, 30], [62, -166, 56, 34], [-16, -206, 60, 36], [34, -198, 44, 26], [2, -150, 42, 20]];
+    for (const [x, y] of M) wood(g, r, [[2, -104], [x * 0.5, (-104 + y) / 2 + 6], [x, y + 6]], 8, 2.6);
+    for (const [x, y, rx, ry] of M) crown(g, r, x, y, rx, ry, pal, k === 'maple' ? {} : { len: 5, wid: 3.4 });
+    for (let i = 0; i < 46; i++) ell(g, pal[1 + (i % 3)], (r() + r() - 1) * 104, -3 + r() * 5, 1.5 + r(), 0.9);
   });
 // The fox at the gate: sits and watches; when you come up the last flight it turns and trots off past the gate.
 const FOX = { x: 13990, run: 0 };

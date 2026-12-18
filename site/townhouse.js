@@ -8,11 +8,15 @@
 // recesses. `marketLights` hands townlight.js the lit windows, read off the same painter, so the light map's pools sit on them.
 import { INK, outlined, sprite, stamp } from './heroes.js';
 import { shopGoods, townLanternSprite } from './art.js';
+import { markBalcony, markEave, reliefEnd, reliefStart } from './townrelief.js';
 
 // The first canal's near bank: every house before it (they start at the Night Market, 2150).
 const MARKET_TO = 4350;
 // And the swordsmith's (Dec 11), the old tall inn past the kimono house: the same kit.
-export const isMarket = (h) => (h.kind === 'smithy' || (h.x > 2000 && h.x < MARKET_TO)) && LOOK[h.shop] && h.kind !== 'kura' && h.kind !== 'armory';
+// Dec 17: the canal quarter's blade shop and net loft and the empty end's pottery too (they were the last of the old flat kit).
+const ALSO = { 4720: 'blade', 5340: 'nets', 8316: 'pottery' };
+const lookOf = (h) => LOOK[ALSO[h.x] ?? h.shop];
+export const isMarket = (h) => !!ALSO[h.x] || ((h.kind === 'smithy' || (h.x > 2000 && h.x < MARKET_TO)) && !!LOOK[h.shop] && h.kind !== 'kura' && h.kind !== 'armory');
 
 const SHOP = 310;
 const STOREY = 90;
@@ -31,6 +35,11 @@ const LOOK = {
   home: { roof: 'gable', peak: 96, storeys: ['mushi', 'shoji|bal', 'pair'], ground: 'home' },
   // The swordsmith's (Dec 11): soot-dark plaster, the forge open to the street on the left, his door on the right, his workers' rooms
   // upstairs, a tall clay flue on the roof.
+  // Dec 17: the blade polisher's (soot-dark, red lattice over the shop, a front gable on a hipped roof), the net loft on the canal (a plain
+  // long roof: its ridge is the way over the gate, so its height stays), the pottery at the empty end (shut, dark, its kiln's flue).
+  blade: { roof: 'irimoya', soot: true, storeys: ['lattice', 'shoji|bal', 'pair'], ground: 'blade' },
+  nets: { roof: 'hira', storeys: ['screens', 'mushi'], ground: 'nets' },
+  pottery: { roof: 'hira', chimney: true, soot: true, dark: true, storeys: ['mushiLattice', 'mushi'], ground: 'pottery' },
   forge: { roof: 'hira', chimney: true, soot: true, storeys: ['mushi', 'pair'], ground: 'forge' },
 };
 
@@ -163,6 +172,7 @@ function eave(g, x0, x1, y, { ov = 12, tile = 12, lift = 4, shade = 30, soffit =
   const a = x0 - ov;
   const b = x1 + ov;
   const edge = (x) => y + 1 - lift * Math.abs((2 * (x - a)) / (b - a) - 1) ** 5;
+  if (ov) markEave(a - 3, b + 3, y - tile - 1, y + soffit + 1);
   const sh = g.createLinearGradient(0, y, 0, y + shade);
   sh.addColorStop(0, 'rgba(6,8,16,.66)');
   sh.addColorStop(0.35, 'rgba(6,8,16,.3)');
@@ -379,25 +389,36 @@ function footing(g, w, r, y = 412) {
 }
 
 // A balcony at a storey's foot: the floor's edge with the dark under it, balusters, the rail lit along its top.
+// Dec 17: on the wall only its shade; the floor's edge and the rail stand out over the street (townrelief.js).
 function balcony(g, w, y, r) {
   g.fillStyle = vf(g, y - 30, y, 'rgba(6,6,12,0)', 'rgba(6,6,12,.42)');
   g.fillRect(0, y - 30, w, 30);
+  g.fillStyle = vf(g, y - 2, y + 22, 'rgba(6,6,12,.7)', 'rgba(6,6,12,0)');
+  g.fillRect(0, y - 2, w, 24);
+  markBalcony(`m${w},${y}`, -8, w + 8, y, (p) => railing(p, w, y));
+}
+function railing(g, w, y) {
   outlined(g, vf(g, y - 2, y + 8, TIM[0], TIM[2]), () => g.rect(-8, y - 2, w + 16, 9), 1.3);
   g.fillStyle = 'rgba(255,220,170,.2)';
   g.fillRect(-8, y - 1.6, w + 16, 0.9);
-  g.fillStyle = vf(g, y + 7, y + 22, 'rgba(6,6,12,.6)', 'rgba(6,6,12,0)');
-  g.fillRect(-6, y + 7, w + 12, 15);
+  // Joist ends under its edge, a turned cap on each post.
+  for (let x = 2; x < w; x += 15) outlined(g, vf(g, y + 6, y + 12, TIM[0], TIM[2]), () => g.rect(x, y + 6.4, 5, 5), 0.8);
   for (let x = -5; x < w + 6; x += 8) {
+    g.fillStyle = INK;
+    g.fillRect(x - 0.6, y - 26, 3.6, 24);
     g.fillStyle = TIM[1];
     g.fillRect(x, y - 26, 2.4, 24);
-    g.fillStyle = 'rgba(255,220,170,.14)';
+    g.fillStyle = 'rgba(255,220,170,.2)';
     g.fillRect(x, y - 26, 0.7, 24);
   }
   timber(g, -7, y - 9, w + 14, 3);
   timber(g, -8, y - 30, w + 16, 4.4);
-  g.fillStyle = 'rgba(200,214,236,.28)';
+  g.fillStyle = 'rgba(200,214,236,.34)';
   g.fillRect(-8, y - 29.6, w + 16, 0.9);
-  for (const x of [-8, w / 2 - 2, w + 4]) timber(g, x, y - 32, 5, 32);
+  for (const x of [-8, w / 2 - 2, w + 4]) {
+    timber(g, x, y - 32, 5, 32);
+    outlined(g, TIM[1], () => g.ellipse(x + 2.5, y - 33.6, 3, 2.4, 0, 0, Math.PI * 2), 0.9);
+  }
 }
 
 // A potted plant on a balcony.
@@ -819,7 +840,7 @@ function storey(g, h, look, i, kind, r, K) {
     g.fillStyle = 'rgba(255,220,170,.18)';
     g.fillRect(0, y1 - 19.4, w, 0.9);
   }
-  const lit = () => r() < 0.72;
+  const lit = () => r() < 0.72 && !look.dark;
   if (type === 'mushi' || type === 'attic') {
     for (let k = 0; k < n; k++) mushiko(g, mid(k), y0 + (type === 'attic' ? 30 : 22), Math.min(70, bw - 34), type === 'attic' ? 20 : 26, lit(), r);
   } else if (type === 'mushiLattice') {
@@ -836,7 +857,7 @@ function storey(g, h, look, i, kind, r, K) {
     }
   } else if (type === 'shoji' || type === 'screens' || type === 'futon') {
     for (let k = 0; k < n; k++) {
-      const on = type === 'screens' || lit();
+      const on = (type === 'screens' && !look.dark) || lit();
       shoji(g, mid(k) - bw * 0.36, y0 + 12, bw * 0.72, 50, on, r, { who: type === 'screens' && k % 2 === 0 });
       if (!on || r() < 0.4) sudare(g, mid(k) - bw * 0.36, y0 + 12, bw * 0.72, 14 + r() * 18);
     }
@@ -989,6 +1010,9 @@ function ground(g, h, look, r, K) {
     sweets: [['open', 0.38], ['koshi', 0.62]],
     tea: [['koshi', 0.3], ['open', 0.36], ['koshi', 0.34]],
     home: [['koshi', 0.38], ['door', 0.26], ['koshi', 0.36]],
+    blade: [['koshi', 0.3], ['open', 0.44], ['door', 0.26]],
+    nets: [['open', 0.44], ['door', 0.2], ['koshi', 0.36]],
+    pottery: [['koshi', 0.44], ['open', 0.56]],
   }[look.ground];
   let x = 0;
   const pw = 10;
@@ -997,8 +1021,12 @@ function ground(g, h, look, r, K) {
     const x1 = x + w * f;
     if (kind === 'open') {
       inside(g, x0, x1, top + 8, r);
-      if (shop === 'noodle' || shop === 'sweets' || shop === 'tea') shopGoods(g, shop, x0, x1 - x0, r);
+      if (shop !== 'lantern') shopGoods(g, shop, x0, x1 - x0, r);
       W.door = [x0, x1 - x0];
+      if (look.dark) {
+        g.fillStyle = 'rgba(8,10,22,.72)';
+        g.fillRect(x0, top + 8, x1 - x0, 412 - top - 8);
+      }
       W.lights.push([(x0 + x1) / 2, 372, x1 - x0, 70]);
       if (shop === 'sweets') sudare(g, x0 + 4, top + 10, x1 - x0 - 8, 26);
     } else if (kind === 'lanterns') {
@@ -1122,7 +1150,7 @@ function forgeFront(g, h, r, K) {
 // ---------- The house ----------
 
 function paintHouse(g, h, K) {
-  const look = LOOK[h.shop];
+  const look = lookOf(h);
   const r = seeded(9100 + h.x);
   const base = SHOP - STOREY * h.floors;
   W = {
@@ -1209,7 +1237,7 @@ function paintHouse(g, h, K) {
 
 // The sprite: one per house, its street at 420.
 const boxOf = (h) => {
-  const look = LOOK[h.shop];
+  const look = lookOf(h);
   const base = SHOP - STOREY * h.floors;
   const up = look.tower ? 250 : look.kura ? 200 : look.chimney ? CHIMNEY_UP + 30 : look.roof === 'gable' ? look.peak + 30 : 140;
   return [-90, base - up, h.w + 180, 436 - (base - up)];
@@ -1226,18 +1254,20 @@ function planOf(h) {
   if (!p) {
     const c = document.createElement('canvas');
     c.width = c.height = 1;
+    reliefStart();
     paintHouse(c.getContext('2d'), h, KIT);
-    p = { lights: W.lights, door: W.door };
+    p = { lights: W.lights, door: W.door, relief: reliefEnd() };
     plans.set(h.x, p);
   }
   return p;
 }
 export const marketLights = (h) => planOf(h).lights;
+export const marketRelief = (h) => planOf(h).relief;
 export const marketDoor = (h) => planOf(h).door;
 
 // A side running back from the street (town.js `sideSprite`): plaster and timber, or the storehouse's black, storeys with their eaves.
 export function paintMarketSide(g, h, side, D, top) {
-  const look = LOOK[h.shop];
+  const look = lookOf(h);
   const r = seeded(9300 + h.x);
   const wall = look.kura ? vf(g, top, 420, '#16171c', '#2a2c33') : vf(g, -120, 330, '#3e3e46', '#6e675c', '#968a74');
   g.fillStyle = wall;
@@ -1268,7 +1298,7 @@ const hsh = (n) => {
   return v - Math.floor(v);
 };
 export function drawMarketLife(g, h, now) {
-  if (LOOK[h.shop]?.ground === 'forge') forgeLife(g, h, now);
+  if (lookOf(h)?.ground === 'forge') forgeLife(g, h, now);
   const papers = marketLights(h).filter((l) => l[4] === 'paper');
   if (!papers.length) return;
   for (let k = 0; k < Math.min(2, papers.length); k++) {

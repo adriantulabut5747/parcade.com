@@ -42,15 +42,29 @@
       })();
       // Dec 11 (Adrian: a black screen with only the two top keys, no sign of loading): a game that never started (a script that failed to
       // load or threw while starting) showed nothing. "Loading" shows from the first paint (#loading-mark), client.js sets `booted`; a
-      // failure before that reloads the page, twice at most, then says so.
+      // failure before that reloads the page. Dec 18 (Adrian, 5 times in a day): the usual cause is the browser keeping an old script beside a
+      // new one, and a reload, his or ours, uses the same kept copies. So every script and style is fetched again past the cache first.
+      // Six goes, the later ones 4 s apart (a file being saved right now), then it says so.
+      performance.setResourceTimingBufferSize?.(2000);
+      let healing = false;
       addEventListener(
         'error',
         (e) => {
-          if (window.booted || !(e instanceof ErrorEvent || e.target?.tagName === 'SCRIPT')) return;
-          const n = +(sessionStorage.getItem('parcade-boot') || 0);
-          if (n < 2) return sessionStorage.setItem('parcade-boot', n + 1), setTimeout(() => location.reload(), 1200);
-          const m = document.getElementById('loading-mark');
-          if (m) m.textContent = "Couldn't load. Refresh the page.";
+          if (window.booted || healing || !(e instanceof ErrorEvent || e.target?.tagName === 'SCRIPT')) return;
+          healing = true;
+          const n = +(sessionStorage.getItem('parcade-heal') || 0);
+          if (n >= 6) {
+            sessionStorage.removeItem('parcade-heal');
+            const m = document.getElementById('loading-mark');
+            if (m) m.textContent = "Couldn't load. Refresh the page.";
+            return;
+          }
+          sessionStorage.setItem('parcade-heal', n + 1);
+          setTimeout(async () => {
+            const files = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin) && /\.(m?js|css)(\?|$)/.test(u));
+            await Promise.all([...new Set(files)].map((u) => fetch(u, { cache: 'reload' }).then((r) => r.blob()).catch(() => {})));
+            location.reload();
+          }, n < 2 ? 300 : 4000);
         },
         true,
       );
@@ -94,6 +108,20 @@
       <div id="area-tag" hidden></div>
       <!-- Dec 10: shown while the next area builds its pictures (client.js `loadInto`). -->
       <div id="loading-mark">Loading</div>
+      <!-- Dec 17, Adrian's pick B ("Five Hearts"): a start from a menu or the map loads on this card instead of black (client.js `startLoading`). -->
+      <div id="loading-card" hidden aria-live="polite">
+        <div class="lc-where"></div>
+        <div class="lc-word">PARCADE</div>
+        <div class="lc-rule"><i></i></div>
+        <div class="lc-hearts" aria-hidden="true">
+          <svg viewBox="0 0 40 38"><path class="lc-off" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /><path class="lc-on" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /></svg>
+          <svg viewBox="0 0 40 38"><path class="lc-off" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /><path class="lc-on" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /></svg>
+          <svg viewBox="0 0 40 38"><path class="lc-off" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /><path class="lc-on" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /></svg>
+          <svg viewBox="0 0 40 38"><path class="lc-off" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /><path class="lc-on" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /></svg>
+          <svg viewBox="0 0 40 38"><path class="lc-off" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /><path class="lc-on" d="M20 35C6 25 2 18 2 12a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z" /></svg>
+        </div>
+        <div class="lc-tip"></div>
+      </div>
       <div id="feed" aria-live="polite"></div>
       <div id="banner" hidden></div>
       <div id="boss-card" hidden><span id="bc-tag"></span><b id="bc-name"></b><span id="bc-title"></span></div>
@@ -158,7 +186,7 @@
       <button id="talk-next" class="key key-gold" type="button">Next</button>
       <button id="talk-skip" class="key key-small" type="button">Skip</button>
     </div>
-    <button id="scene-skip" class="key key-small" type="button">Skip</button>
+    <button id="scene-skip" class="key key-small" type="button">Skip <kbd>Esc</kbd></button>
     <button id="scene-pause" class="round-key" type="button" aria-label="Pause">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" /></svg>
     </button>
@@ -166,15 +194,18 @@
     <button id="scene-close" class="key key-gold" type="button" hidden>Close</button>
 
     <section id="skip-ask" class="overlay" role="alertdialog" aria-modal="true" aria-labelledby="skip-ask-title" aria-describedby="skip-ask-text" hidden>
+      <!-- Dec 17 (Adrian): Continue (lit), Skip, Lobby, each with its icon; a film's pause card. -->
       <div class="skip-panel box">
-        <button class="ink-x" type="button" aria-label="Keep watching"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="ink-x" type="button" aria-label="Continue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <p class="skip-kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Cutscene paused</p>
         <h2 id="skip-ask-title" class="title">Skip the cutscene?</h2>
         <p id="skip-ask-text">You might lose track of the story and miss things that matter later.</p>
         <div class="skip-keys">
-          <button id="skip-map" class="key key-small" type="button" hidden>Return to map</button>
-          <button id="skip-yes" class="key key-small" type="button">Skip</button>
-          <button id="skip-no" class="key key-gold" type="button">Keep watching <kbd>K</kbd></button>
+          <button id="skip-no" class="key key-gold ink-row" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Continue</span><kbd>Esc</kbd></button>
+          <button id="skip-yes" class="key ink-row" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5v11l7-5.5zM12.5 6.5v11l7-5.5zM20.5 6v12"/></svg><span>Skip</span></button>
+          <button id="skip-map" class="key ink-row" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v9.5h4.5V15h3v4.5H18V10"/></svg><span>Lobby</span></button>
         </div>
+        <p class="skip-hint" aria-hidden="true"><kbd>W</kbd><kbd>S</kbd> move <kbd>J</kbd> choose</p>
       </div>
     </section>
 
@@ -209,8 +240,10 @@
           <button class="key fullscreen-toggle fullscreen-word" type="button">Fullscreen</button>
           <button class="key settings-open" type="button">Settings</button>
         </div>
+        <!-- Dec 17 (Adrian: "do the same here so they're uniformed"): the skip card's rows, Continue lit and first. -->
         <div class="menu-actions">
-          <a id="leave" class="key key-small" href="./">Leave room</a>
+          <button id="menu-continue" class="key key-gold ink-row" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Continue</span><kbd>Esc</kbd></button>
+          <a id="leave" class="key ink-row" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4 12h16"/></svg><span>Leave room</span></a>
         </div>
       </div>
       <aside class="menu-keys box">
@@ -480,8 +513,9 @@
              and one main button. A / D walk the cards across regions, W / S the regions. trail.js `select`, `fillRegions`, `fillTrack`. -->
         <div class="hub-pane hub-map acts" data-pane="map">
           <!-- Spotlight (Dec 15, Adrian's pick of three): the picked area's still fills the screen, its boss stands on the right. -->
-          <div id="ac-stage" class="ac-stage" aria-hidden="true"><i id="ac-still" class="ac-still"></i></div>
-          <canvas id="as-boss" aria-hidden="true"></canvas>
+          <!-- Dec 17 (his pick C, "Route"): the boss stands inside the stage, so on a PC his live air stays in its frame; a phone's stage
+               still covers the page, so he stands where he did. -->
+          <div id="ac-stage" class="ac-stage" aria-hidden="true"><i id="ac-still" class="ac-still"></i><canvas id="as-boss" aria-hidden="true"></canvas></div>
           <header class="as-head">
             <div class="as-prog"><b id="as-count"></b><span class="as-bar" aria-hidden="true"><i id="as-bar"></i></span><span id="as-pts" class="as-pts"></span></div>
             <span class="ink-gap"></span>
@@ -507,9 +541,12 @@
               <p class="as-kicker"><b id="as-no"></b><span id="as-kind"></span><span id="as-stamp" class="as-stamp"></span></p>
               <h2 id="trail-name" class="ac-title"></h2>
               <p id="trail-text" class="as-text"></p>
-              <span id="as-win" class="as-fact"><span id="as-win-art" class="as-fact-art"></span><span class="as-fact-words"><small id="as-win-label"></small><b id="as-win-name"></b></span></span>
+              <div class="as-facts">
+                <span id="as-win" class="as-fact"><span id="as-win-art" class="as-fact-art"></span><span class="as-fact-words"><small id="as-win-label"></small><b id="as-win-name"></b></span></span>
+                <span id="as-set" class="as-fact" hidden><canvas id="as-set-art" class="as-fact-art as-set-art" width="96" height="96"></canvas><span class="as-fact-words"><small id="as-set-label"></small><b id="as-set-name"></b></span></span>
+              </div>
               <div id="ac-diff" class="ac-diff">
-                <p class="ac-diff-head"><small>Difficulty</small><kbd>L</kbd></p>
+                <p class="ac-diff-head"><small>Difficulty</small><kbd>L</kbd><span id="ac-diff-hint" class="ac-diff-hint" hidden>Each one wins a piece</span></p>
                 <div id="ac-track" class="ac-track" role="radiogroup" aria-label="Difficulty"></div>
                 <p id="ac-track-line" class="ac-track-line"></p>
               </div>
@@ -522,13 +559,6 @@
           <div class="ac-strip">
             <nav id="ac-regions" class="ac-regions" aria-label="Regions"></nav>
             <div id="ac-cards" class="ac-cards" role="group" aria-label="Areas"></div>
-          </div>
-        </div>
-        <div class="hub-pane hub-panel" data-pane="ch2" hidden>
-          <div class="ink-mode box">
-            <button class="ink-x hub-back-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-            <h2 class="hub-panel-title">Chapter 2</h2>
-            <p class="hub-panel-text">Opens once Chapter 1 is done.</p>
           </div>
         </div>
         <div class="hub-pane hub-panel" data-pane="friends" hidden>

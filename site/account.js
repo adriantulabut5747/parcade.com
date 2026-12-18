@@ -205,6 +205,8 @@ async function stats() {
   if (secs) $('acct-time').textContent = played(secs);
 }
 const close = () => ($('account').hidden = true);
+// The start screen's press, signed out (trail.js `lift`).
+export const openStartCard = () => show('start');
 
 function label() {
   // Under your name at the top bar's right (Dec 8): the name is already above it.
@@ -636,6 +638,20 @@ export async function board(kind) {
   return error ? null : data;
 }
 
+// Tora's gallery in Lantern Row (Dec 17, Adrian): its own board, a chalkboard by the stall. Rows { place, name, score, me }: the top 10 and your
+// own; null offline or before schema.sql's Dec 17 part is run.
+export async function galleryBoard() {
+  await clientReady;
+  if (!sb) return null;
+  await sb.auth.getSession();
+  const { data, error } = await sb.rpc('gallery_board');
+  return error ? null : data;
+}
+// A round's score, signed in only; the database keeps your best.
+export async function galleryShot(score) {
+  if (profile && score > 0) await sb.rpc('gallery_shot', { s: score });
+}
+
 // ---------- Player cards and friends (Dec 11, Adrian: "we can stalk other players as well"; supabase/schema.sql, its last part) ----------
 // Each resolves to null offline, signed out where it needs you, or before that SQL has been run (`missing` then says so).
 let missing = false;
@@ -690,7 +706,10 @@ export async function startAccount(setName) {
   // The Card (Dec 8): on the plain home page, to a visitor with no stored session (Supabase keeps it under sb-…) who hasn't picked guest.
   // Not on dev links, and not on the way back from Google (?code=).
   const fresh = ['', '?campaign=1'].includes(location.search) && !location.hash.includes('access_token') && !localStorage.getItem(GUEST) && !Object.keys(localStorage).some((k) => k.startsWith('sb-'));
-  if (fresh) show('start');
+  // The start screen first (Dec 17, Adrian): up, its first press opens the card over its still (trail.js `lift`).
+  const title = $('hub-title');
+  if (fresh && title && !title.hidden) title.classList.add('ask');
+  else if (fresh) show('start');
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     sb = createClient(BASE, KEY);
@@ -698,6 +717,7 @@ export async function startAccount(setName) {
   } catch {
     // No network or no CDN: guest only, as before accounts.
     $('account-open').hidden = true;
+    title?.classList.remove('ask');
     close();
     clientLoaded();
     return;

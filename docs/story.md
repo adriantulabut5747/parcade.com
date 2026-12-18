@@ -56,6 +56,10 @@ cut or shot), ask whether it's Parker's. If it is, write it in the ledger below 
 - **King Henry is Number 11**, in Parcademy (Adrian, Nov 29): the last name in the Sniper's half, Area 30's fight. Kalpe's "Henry
   needs us in the valley." (campaign.js) stands. The Nov 17 note that Henry was "off the paper" is overridden: he's on it.
 - **Henry's title is "the Cataract"** (Adrian, Dec 1). **Rods is Harry** from Dec 1 ("Harry the Angler"); older notes say Rods.
+- **Parker is a girl** (Adrian, Dec 17, overrides every "he" and "brother" for Parker in these notes): "basically just sniper but girl
+  version with a pony tail, same clothes". Her name may change. In play so far only as a shadow on Chapter 2's locked page (parker.js).
+  Open: the lines in play that call her him or a brother (listed in docs/campaign.md, "Parker's shadow"), and whether the eyepatch and
+  bandanna below still stand.
 - **Parker's look** (Adrian, Nov 29): close to the Sniper's, a bit varied: no glasses, an eyepatch instead, and a bandanna. On
   sniper.js's body like every reworked hero; the rest (colours, coat, gear, which eye) undecided.
 

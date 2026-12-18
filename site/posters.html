@@ -14,16 +14,37 @@
 </head>
 <body>
 <script type="module">
+  import './art.js'; // the game's load order (mechbody.js's imports cycle otherwise)
   import { SNIPER, TRAPPER, SNIPER_GUN, PISTOL } from './sim.js';
   import { drawHero } from './heroes.js';
-  import { drawPoster, posterTop } from './poster.js';
-  const ids = (new URLSearchParams(location.search).get('h') ?? `${SNIPER},${TRAPPER}`).split(',').map(Number);
+  import { DUO_POSTER, drawPoster, posterTop, posterWide } from './poster.js';
+  import { MECH_POSTER_TOP, MECH_POSTER_WIDE, drawMechPoster } from './poster.js';
   const GOLD = '#ffc94d';
   // ?k=3 bakes each canvas three times finer, for close stills (with url-shot's DPR).
   const K = +(new URLSearchParams(location.search).get('k') ?? 1);
+  // ?mech=1: Mech William's poster, at the boss card's pose box shape.
+  const mechTries = new URLSearchParams(location.search).get('mech');
+  if (mechTries) {
+    const fig = document.createElement('figure');
+    const c = document.createElement('canvas');
+    c.width = 720 * K;
+    c.height = 900 * K;
+    fig.append(c);
+    fig.insertAdjacentHTML('beforeend', '<figcaption>Mech William</figcaption>');
+    document.body.append(fig);
+    const g = c.getContext('2d');
+    const [span, shift] = MECH_POSTER_WIDE;
+    const scale = Math.min((c.height * 0.9) / -MECH_POSTER_TOP, (c.width * 0.96) / span);
+    const y = c.height * 0.95;
+    g.fillStyle = '#26262b';
+    g.fillRect(0, y, c.width, 10);
+    drawMechPoster(g, { x: c.width / 2 - scale * shift, y, scale, color: GOLD });
+  }
+  const ids = mechTries ? [] : (new URLSearchParams(location.search).get('h') ?? `${SNIPER},${TRAPPER}`).split(',').map((h) => (h === 'duo' ? h : Number(h)));
   for (const hero of ids) {
-    const tries = [['poster', undefined]];
-    for (const [label, entry] of [['old', null], ...tries]) {
+    // ?h=duo: Mae and Kalpe's pair poster.
+    const tries = hero === 'duo' ? [['poster', DUO_POSTER]] : [['old', null], ['poster', undefined]];
+    for (const [label, entry] of tries) {
       const poster = entry !== null;
       const fig = document.createElement('figure');
       const c = document.createElement('canvas');
@@ -40,7 +61,9 @@
       let size = Math.min(c.width, c.height * 1.05) / 80;
       const top = poster && posterTop(hero, entry);
       if (top) size = Math.min(size, (c.height * 0.48) / (-top - 34));
-      const x = c.width / 2 - size * (gun === SNIPER_GUN ? 14 : 2);
+      const [span, shift] = (poster && posterWide(hero, entry)) || [0, gun === SNIPER_GUN ? 14 : 2];
+      if (span) size = Math.min(size, (c.width * 0.94) / span);
+      const x = c.width / 2 - size * shift;
       const y = Math.min(c.height * 0.95, c.height / 2 + size * 34);
       g.fillStyle = '#26262b';
       g.fillRect(c.width * 0.12, y, c.width * 0.76, 10);

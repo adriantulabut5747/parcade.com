@@ -2,6 +2,67 @@
 
 Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area numbers in older notes are older: each note says how far to shift them.
 
+- Dec 17: **Kalpe's entrance "The Duel" rebuilt** (duel.js, duelcliff.js; the game's HUD calls his area 23; dev
+  `?campaign=1&kalpe=1&duel=ms&hold`, `&met=1` the rematch; `node browser-tests/duel-run.mjs`; the film before it in
+  `backups/duel-2026-12-17/`). 94 s, was 136; the rematch 17 s. **His:** "all the movements and anatomy doesn't feel like they're the ones
+  we use in game", "same film, revamped, trim a little bit, the useless ones", better lines, Lantern Row's platforms and the War Room's
+  light as the measure; his yes to the plan, the trims and my draft of the lines. **What changed:** everyone is the fight's own stamped
+  body (walks by the ground covered, its jumps, landings, hits and cloth) with film poses of that body where the fight has none
+  (`addDuelStates`); his smoke is his kit's seal, your hook is Harry's cast, his people come in on the grapple, his long blade cuts the
+  line and three rounds; one spring camera with no cuts, the lens; the cliff top a paved terrace in 2.5D with its own light map. **Cut:**
+  his finger on your gun, the kunai spin, "You brought an army" / "To watch.", three lines at the edge. **Mine, unseen by him:** the cell
+  lines ("You said you'd finish me when you got back." / "I did go back. Your cage was empty.") said on the walk, after "Walk with me.",
+  so nobody walks in silence; the kunai thrown back to the man who threw it; you taking a step nearer on "Where is the case?"; where
+  everyone stands; every time, shot and sound (none of it heard by me). **Found on the way, in fights too:** his hat's front brim was cut
+  off by his head's sprite box (`headBox`), his coat tail wasn't drawn on his first frame (`wave`). Rated 8.5 from stills after three
+  rounds. **Then his "make it 10/10, don't stop"; mine, unseen:** on "Nobody kills Parker." he walks up to your muzzle, turns his
+  back on it to look out over the drop, walks back to the lip, and turns at the sound of you running; a gust off the gorge when he turns
+  to you; you shy back from the knife (`dzshy`); eyes opening between the trees before the twig; near trunks and ferns past the lens on
+  the walk in; everyone on the cliff lit by it (the night by how far from the lip, the dawn down their right side, each lantern they
+  pass), gone by the fight; men and he breathe while they hold a pose (`dzreadyb`, `dzfanb`, `dzguardb`); in the air you hold your
+  facing, track him over your head and finish it as a backflip, then turn in the air before the planks (it was a mirror pop); the
+  camera eases into every move and looks ahead of the fall (you slid out of the frame's foot). Rated 9 from stills, sound unheard; not
+  10: close shots show the sprites' soft edges (the game's 2 px a unit cap), his facing still flips in one frame as he passes over you
+  (the game does the same in the air), the talk is the eyes-only faces' limit.
+
+- Dec 17: **The bosses' live air** (posterfx.js). **His:** "birds got croped, make it not cropped ... same with the rest of the
+  characters ... add effects, particles, glows ... fit well on the whole area". **Found cut:** Shade's crows, Kalpe's lantern light (a box),
+  Emman's and Bourbon's capes, Mech William's sparks; the pair's petals stood in a box. **Mine, unseen by him:** the crows, petals, leaves
+  and sparks moved off the posters onto two canvases round the boss (one behind, one in front), bigger than his own and fading at their
+  edges, live at 30 fps: cards and cigar (The Boss), leaves and wind (Ken), embers (Emman), floating rock and green light (Bourbon), rain,
+  moths and lantern (Harry), the murder wheeling, feathers, eyes (Shade), welding (William), jets and sparks (the mech), petals and far
+  lanterns (Mae), wind, leaves, the falling lantern (Kalpe; whole since later that day, his: the two cut halves "are cropped, cutted"; now the cord is cut, mine), petals, leaves, lanterns (the pair). On Play's areas and the boss cards; none
+  when he's struck. Emman's and Bourbon's cards fit wider (`wide`), so they stand a little smaller. The heat tint on the mech's stacks
+  was drawn above them (mechbody.js `pack`), in his fight too: fixed. Rated 8: Areas 19-24 have no still behind the boss yet.
+
+- Dec 17, last: **Behind the Wall: the old film back, behind the billiards opening** (lastcall.js `createBehind`, ~59 s, was ~66; dev
+  `?campaign=1&lastcall=behind&at=ms&hold`). **His:** "Already Done" (next entry) is "too fast and too weird" and tells too little; he
+  prefers the old one: open on the Boss at billiards as built, the Illusionist pops, then the old film, with "the area where he kicks the
+  boss and kinda puts a card on his head" replaced. **His pick for that: A, the cue** (`TURN` to `BACK`): the Boss swings it at him, one card stops it, he never
+  looks, the top half slides off (not picked: B the shot finished for him, C the Boss shoots him into cards and he's behind him). Mine in
+  it: he turns his back and takes a step away first, so "never looks" reads side-on; the swing's trail; the top half off the table's rail
+  onto the floor; the Boss keeps the stump through his line; both halves on the floor in Through the Wall. **Mine, unseen by him:** all of it played on the table (the wall, the float, the
+  rounds onto the felt); the Boss on his feet with his cue instead of the chair, cigar and two fingers: it knocks on the floor twice, and
+  points at him for "Fire."; `MEN[0]` at 544, starting at the table's left end and running round to the others; the glass he kicked over
+  gone (the cue ball's there); "Nobody does this to me!", "I just did.", "There. That fits you better." out with the insult; the light
+  map; the crushed card, then the old three thumps; no sound heard by me. Rated 8.5 from stills and a slowed run.
+- Dec 17, later (**replaced the same day**, above): **Behind the Wall, "Already Done", built** (lastcall.js `createBehind`, ~23 s, was ~66; dev
+  `?campaign=1&lastcall=behind&at=ms&hold`). **His:** plan A with the flicker opening and good sfx, about 20 s, the go to build; no hat
+  kick, card on his head or shove. **Mine, unseen by him:** every shot and time; the Boss standing at his shot (cue behind him, the hands
+  placed off the cue so they can't part); no chalking (his arm can't reach a stood cue's tip: he straightens with it like a cane
+  instead); one of his three moved to the table's left end (`MEN[0]` 388, so the fight finds that gun there too; he's thrown left into
+  the cistern); the guns fall whole, not into cards (the fight draws them on the floor); the case out on the table under the second
+  lamp; the falling card's close-up and his boots gone from it; the smear, four afterimages, one impact frame; the dinner's light map
+  with the dark lifted (`dinLightMap(true)`); nine sounds (audio.js `cuehit` to `cueclatter`), unheard; the record stops on a needle
+  scratch and comes back quietly, not warped. Through the Wall, only what followed from it: the Boss on his feet (his chair went on Dec
+  15), his hat on, the crushed card thrown away, no hat to pick up (about 2 s shorter). Its own redo is still to plan. Rated 8.
+- Dec 17: **Behind the Wall replanned short** (the planning). **His:** the film (~66 s) is boring and much of it useless:
+  cut the hat kick, the knock, the card set on his head and the rest; make it quick, effects and things happening in split seconds, the
+  Illusionist fast like anime ("like you wont notice they even did it, like it happen for 0.5"); a really catchy opening; **every pitch
+  must say how each beat reads in this 2D world** (my "card in the pocket, the ball stops on it" opening was too hard to build side-on).
+  **Mine:** pitches A "Already Done", B "The Impossible Shot" (my pick, his Dec 15 "The Break"), C "Blink"; anime tricks (smear,
+  impact frame, the delayed effect, slow-motion snap); openings "The Ball Stops", "Nobody There" (dropped: not 2D), "The Flicker".
+  Through the Wall loses its hat and card beats if this goes ahead.
 - Dec 15, wg003: **boss sets on Legend** (docs/clothes.md). **His:** six sets come only from beating a boss on the top difficulty:
   the Don for The Boss, the Outlaw for Ken, the Stalker for Emman, the Machine for William, the Ronin for Kalpe, and a new Shade-like
   set (The Wraith) for Shade; none for Mossback and Rods yet. **Mine:** which fights count (both of William's, both of Kalpe's, a fled
@@ -198,6 +259,10 @@ Moved out of CLAUDE.md on Nov 22. Dated build notes per area, newest first. Area
   locked), `countOnline` (the Friends key's tag), news from account.js `news()` with news.js as the fallback, five quiet board rows.
   supabase/schema.sql's last part rewritten before he ran any of it: player_card's new fields, `reactions` + `react`, `news` (seeded with
   news.js's four). Run in Supabase Dec 13 (below, the accounts notes). Checked with faked Supabase answers at 1600 x 900 and 844 x 390.
+- Dec 17: **a fighter missing from the home's fight.** **His:** "sometimes the other one is invisible, fix it". It was Shade: a vanished
+  foe isn't drawn, and on the home nobody is you, so she left the show for up to 6 s. **Mine:** she's drawn there at 0.75 (client.js
+  `drawMatch`, `heroFrame`; 0.42, your own vanish's, was lost against the dark arenas). Fights are unchanged. Also second.js `look` readies
+  its poses first: the first slide, trip or wrap of a page threw and dropped that frame's fighters, in PvP and Practice too.
 - Dec 12: **the home's last open flaws.** **His:** "check them, based on our plan, what else". **Mine, unseen:** the fight behind the
   Lobby drew P1-P4 over its fighters (client.js `nameOf` label, now off while `attract` runs; call-outs off in fx.js `shout`); Play's J
   cap to its top right corner on a PC so "Mech William" isn't cut; the areas' foot without your name and rank (top left already); a word
@@ -4097,6 +4162,89 @@ docs/loading.md.
   The Storm Coast and The Drift are cut. The 11 heroes no Chapter 1 area hands you (Euan, Shifter, Sprinter, Aquilles, Santa, Seedea,
   Rime, Tether, Cassio, Dextar, VI) stay on the pick screen in the old order (`ROSTER` lists them after the map's).
 
+- **Dec 18, newest: you split ways** (beast.js's dive, canal.js, canalrun.js, canalart.js, undertow.js). **His:** he turned down "It Takes
+  You Under" (below): "make him go somewhere, like we split ways, maybe theres a tunnel below and he goes there, but i cant go there ... i
+  dont want him being that long on underwater too, i prefer the old one". So: it breaks the gate and takes you under as before, then goes
+  down a shaft in the canal's bed, the shaft's roof comes in behind it, and the current takes you on to the right into the Dec 17 swim
+  (arches, sills, pipes, floating junk, the shark you lie flat under). It's under water with you about 3 s. **Mine, unseen by him:** where
+  and how the shaft lies, you turned over once in its wake, its broken chain streaming after it, no roller and no bait soldier (both his
+  complaints about the old swim, so they stay out), the stretch where the roller chased you filled with a pipe, a sill, an arch and a grate,
+  every time and sound. Straight through is 22 s by the test's bot. /rate from stills and a live run: 8.5 (story 9, camera 8.5, bodies 8.5,
+  effects 8.5, light 8). Left: the shaft and the shark's stretch are dim; the cut rock over the tunnel is a big dark patch for half a
+  second. 60 fps, no flash or jump at the hand-off; the dive about 31 fps on a 4x slowed PC. Unplayed by a person, sounds unheard. The
+  turned-down version is kept in `backups/brickwater-split-2026-12-18/`.
+- **Dec 18, turned down the same day: "It Takes You Under", from the turtle into the canal** (beast.js's dive, canal.js, canalrun.js, canalart.js, undertow.js
+  new; backups in `backups/brickwater-tow-2026-12-18/`). **His:** the old way in out: "what we need to fix is the transition", "that barrel
+  that follows me ... came from knowhere and its so random"; of my three he took A: one shot, it breaks the gate, you go under on its chain,
+  it rams the walls and you swim round what flies back, it sticks in the last gate, you pull the ring off its collar, it looks at you and
+  goes, it comes back and takes the shark's bite on its shell. And "theres 2 of us when he came": a drowned soldier as bait in front of the
+  shark had no look number and wore your clothes; he's gone, one of you at every step (stills of a live run). **Mine, unseen by him:**
+  you hang at its side on the chain, not behind its tail (its head and the walls would be off the screen); it's a ring you pull, 14 presses,
+  24 s of air, back off when it gathers; five walls, five roof teeth; GET DOWN; the rock and old gatepost that hide where cave and tunnel
+  meet; every time and number, all sounds. No roller, no white flash, no bait. /rate from stills and a live run: 8.5 (story 9, camera 9,
+  bodies 8.5, effects 8, light 8.5). Left: the two of you are dark on dark while it tows you, the shark's stretch is dim, the cut rock over
+  the tunnel is a big dark patch for about half a second. 60 fps on the way in and over the hand-off; 37 at worst on a 4x slowed PC.
+  Unplayed by a person, sounds unheard.
+- **Dec 18, later still: "Harry's Other Pet", Area 14's end** (beast.js, beastrun.js, beastart.js; backups in
+  `backups/brickwater-beast-2026-12-18/`). **His:** "Return to Sender" out ("so cringe"), the door out, "something unexpected, like the cage,
+  or like before fighting harry" that throws you into the river; of my three he took A: the last ring is on a collar, the hill you stand on is
+  a giant old turtle Harry chained here, it runs for the river with you on it, you play that. volley.js, volleyart.js, the keg and the
+  boarded door deleted. **Mine, unseen by him:** it's scared, not angry (he didn't answer); "It knows this coat." and "That hill is moving!";
+  every beat and number of the ride (about 28 s: trunks on rock stacks to jump, trunks slung on roots and stone teeth to drop flat under, two
+  boulders off the neck, Parcademy's log walk it goes through with two soldiers on it, the weir it rears over, which throws you whatever you
+  do, L on the collar in half a second; three marks); Harry's sluice with the iron drum the swim is chased by; it looks back at you once under
+  water; the bellow and its underwater call; Riptide from the chain's snap on. The cave runs 10,000 further, its own rock and light, one dark
+  stretch. /rate from stills, three rounds: 8.5 (story 9, camera 8.5, bodies 8.5, effects 8.5, light 8.5; texture 9, shape 8.5, joins 8.5).
+  Left: trunks repeat three pictures, the roots a hung trunk is on are a little straight, the far wall repeats, at its darkest you're hard to
+  see in dark clothes. Unplayed by a person, sounds unheard. 60 fps here, about 49 on a 4x slowed PC. The `bars` rule (campaign.js, art.js:
+  the hook rips a barricade) is kept, no road uses it.
+- **Dec 18, later: Area 14's order** (backups in `backups/brickwater-order-2026-12-18/`). **His:** "i dont like that area, what i actually
+  meant here is, first its gonna be that cave design, then the water game, after that is the shade area ... it should be the cave then water
+  then that blacky shade area". Before this her black stone began at the lookouts' bank, so you walked 1,300 of it, and had the keg fight in
+  it, before the swim. **Now:** HOOK_ROAD is the mossy cave to its boarded door (the fight's hall too: rough rock round the door, the floor
+  that breaks is turf), SHORE_ROAD is only hers; drownway.js paints one or the other (`HERS`, `half`), the blend between them is gone.
+  **Mine, unseen by him:** a sun hole over the high ledge, two caverns and creepers on the new stretch, jars and a log on the ledge, the
+  light down a third toward the door, her candles gone from the cave, the fall you came down still running behind you at the start of her
+  half. Her half itself is unchanged from x 6330 on. The fight's closer look keeps the pictures it has (`holdSharp`): no hitch left in it.
+- **Dec 18: Area 14's fight at the door, the canal joined, the fishing things gone** (volley.js rules, volleyart.js, caveprops.js,
+  cavelife.js; backups in `backups/brickwater-fight-2026-12-18/`). **His:** "Return to Sender", his pick of three after he turned down my
+  first three (Lights Out, Cut Loose, Tug of War: the first was her own Area 15 fight over again, I rated it 8.5 without checking): you
+  throw Harry's keg at the boarded door and it comes flying back, only a mask and eyes in the hole; L slings it back, faster each time,
+  once from behind you; a miss blows up and you retry; the fuse runs out between you, the floor breaks, the canal has you whatever you
+  did. "remove those fishes, like crates too cuz they dont belong here anymore, give me something better and add more along the way".
+  **Mine, unseen by him:** five sends (the third a lob, the last two off the ledge behind you), every step count and window, a press too
+  early deadens L for 10 steps and mashing starts it over, burning planks that keep you off the door, she never speaks, the camera in at
+  1.32, no speech bubbles during it, the canal's song from the first one back. The door moved 80 right (x 6400) for room to fly; its first
+  floor is two pieces now, the near one (`sweep`) goes. Past the canal the road is `SHORE_ROAD` (the same floors and pictures, `swept`):
+  parts 'canal' and 'shore' of the stop. Gone: the fish rack, the crates, drums, his net on the wall and on the wreck, the crate lids on
+  the water. Instead: glowing caps, a hollow log with eyes in it, great leaves, painted jars, a bronze bell, a fallen stone face, the ribs
+  of something huge, a shell turned to stone; frogs, a heron on the wreck, lily pads, a turtle's log; the plate is a carved slab, its weight
+  a stone bound in rope. Lines changed (both were mine): "A loose stone. Heavy enough for a plate.", and the lessons say stone. Map card
+  reshot at the flooded hall (his "up top by the third gate" has no gate now; he should pick). /rate from stills: props 8.5 (texture 8.5,
+  3D 8, shape 9, joins 8.5, light 8.5, fits 9; the props are flat pictures standing at the back of the floor, the leaves a little clean
+  beside the rock), the fight 8.5, unplayed by a person, its sounds unheard. 60 fps here, one 0.1 s hitch as the keg goes through the door
+  (the zoom's new sharpness); on a 4x slowed PC about 4 s of black before the swim while the canal bakes.
+- **Dec 17, later: Area 14's brick half is a mossy cave** (drowncave.js, called by drownway.js; gate 1 in drownart.js). Adrian's: gates 2 and
+  3 out; "for all the brick part there, were changing it to similar to this mossy cave vibe too! so no more bricks there now!"; who you meet
+  before the canal is Shade herself, whatever happens you're pushed in; the swim is hard. Mine, unseen: the two rocks where gate 2 stood (the
+  far one at 300) under a great fallen-in hole with roots, the stream over the flooded hall, caverns seen through the far wall, the springs,
+  gate 1 hewn from rough rock, the iron throat you drop in by, seven sun holes (`HOLES`; no lamps left), the light map greener, two story
+  lines about plates cut with their gates (x 2240, 4760), her music from a fixed x 5650 (it was gate 3's). Shade's half unchanged (only gate
+  3, its plates, its crates and the rock at 5440 went). The swim eased: longer warnings, slower drum, breath back in 1.7 s, dash in 2.4 s,
+  near misses pass, the logs either side of the shark gone, a fifth mark at 3390. /rate: 8.5 after four rounds (texture 8.5, 3D 8.5, shape 8.5,
+  joins 8.5, light 9, fits 9). Left: the roof's underside has no depth of its own (one lip line), the lintel of gate 1 is still cut square,
+  moss repeats on the far wall, the bank at 4850 is green grass a little too long into her black. Still to do: Shade's fight (pitched), joining
+  the canal in, a name (it has no brick now; his wording), the map card (site/shots/area-14.jpg still shows gate 3).
+- **Dec 17: Area 14's canal, a swim** (canal.js, canalrun.js, canalart.js; not joined to the road yet). Adrian's: Brickwater is boring; keep
+  its start, take 2 gates out of the middle, keep all of Shade's end; before her a fight with someone new and powerful (undecided; falling
+  early is a retry), then you're pushed into a canal: one straight line, 20-25 s, the current pushes you, lots of objects, swim up or down,
+  sometimes lie flat on the bed; the shark for a moment. After the first look: "an underground abandoned sewer", sunlight only, some of it
+  caves, overgrown, lots of things fallen in, a waterfall at the end (William's garden fall, look and sound) that lands you in Shade's area.
+  Mine, unseen: the rolling iron drum behind you (over you once, then it breaks on the gate), spiked logs that kill, one hit winds you and a
+  second while winded kills, Shift bursts through loose things, four marks, a Parcademy soldier taken by the shark, every layout, shape,
+  sound and time, the ending film (dive, swim up, the jump onto her stone, her candle going out). /rate: 8.5 after four rounds (texture 8.5,
+  3D 8.5, shape 8.5, joins 8.5, light 9, fits 9). Left: the hollow's far rocks still a little like cut cards, the white water under a pour
+  is dotty close up, the water's middle is plain between things. Still to do: who you fight, the 2 gates, joining it in.
 - **Nov 28: Area 14, The Drowned Way, in 2.5D** (Adrian: "make everything on area 14 into 2.5d", then "go do it"). drownart.js, road flag `drown`: every cave floor past William's room is an Area 9 block in live perspective (mossart.js `drawPieceAt`, as Area 11 does) in Rods' own stone (`grottoFace`: Area 9's cool RW slate, drip runs, the glowcaps' light near the top, black at the water; `grottoTop`: wet slate, flat stones, standing water, glowcaps at the back edge; rims that swell and dip); the `side`/`shelf` ledges hang as floating stones; fronts run under the water; one floor ahead baked every 4 frames. art.js `back` puts the rest at a depth on this road only: props, chest, door, beams, the gates' stone frames and lamps and the boarded arch's stone at the back of the floor (`DZ - 5` / `DZ - 4`, soft contact shade under the gates and arch), the cave roof behind (`DZ + 20`), William's gears further back (60), the wreck out in the water (`DZ + 24`); the raft is a thin deck (`drownRaft`, `DUCT_DZ`); client.js `drawShade` puts the snuffed lanterns at the back and the eyes on the far wall (70). Rings, gate bars, the arch's planks, plates and crates stay on the play line, where you meet them. The catwalk at the start is art.js `drawDeck` (the Area 13 session's). All mine, unseen. Test: `node browser-tests/drown-run.mjs`. `/rate` (two rounds): texture 8.5, 3D 8.5, shape 8.5, joins 8.5, light 8.5, fits 8: **8.5**, under his 9. Left: the gate posts and the arch are still the old flat sprites (no side faces); Area 9's green moss dressing on Rods' grotto; William's workshop backdrop (its girders) shows to about x 3000 (his "really connected" fade, left alone); one light pool (`light` x 4480) lands on open water.
 
 - **Nov 27: the Boss's door in the speakeasy, taller** (Adrian: fix the door he leaves by, make it taller, then the run-out's script;
@@ -4353,7 +4501,7 @@ docs/loading.md.
 - Area 17's end (Adrian, Nov 8; docs/mae-escape.md, `rescue.js`): Mae doesn't die (`flees: 'rescue'`): Kalpe swings in on a grapple, catches her, lands on the bridge, the talk (set A), "Fire.", smoke; his six (3 masked men, 3 fan girls) pin you on the left rock behind Bourbon's wall; you shoot the oil cask on the crane's bottom deck (`EAVES_BARREL`, in the fight's picture too, inert); the crane falls right into a log bridge. ~67 s, full every time, K asks, J moves the talk. No absorb, unlock or medal. Nov 13 (Adrian): the talk is film subtitles in the bottom bar (no bubbles), four lines reworded (mine, docs/mae-escape.md); Mae carried at his waist; four more masked men guard the bridge and go in his smoke; all ten stand in poses (`stampPose`). Nov 15 (Adrian): all ten swing in on grapple lines (`swinger`, like duel.js's `swingOf`); down the scope the scene holds until you press J or tap (`pulled`, `HOLD`, `firePrompt`); you stand idle the whole scene (`youO` drops your run). Next is Area 18, the road over the crane (below). The six's fate is left unclear on purpose.
 - Area 18, Every Blade (`CROSSING_ROAD`, docs/crossing.md, rules `site/blades.js`, art `site/crossing.js`; rebuilt Nov 14, second pass the same day, nobody has played or seen it): Kalpe's "Every blade I own will be waiting" kept. Starts on the left rock in Mae's arena (now off a shore that runs off screen, `shore`), ends at the foot of his rig (`gate: null`), ~13,400. Four stretches: the sinking wreck (`sink` floors), Mae's girls with curving war fans (`cv` fans in sim.js; a fan through a garden lantern drops it as fire), the valley's masked men in smoke (`swap` men leave a log), the gorge's bell (`walks`: cut as you reach them, they swing down and fall away, no climbing; two low beams under each but the last; jump off the last one for the cliff's ledge; the last two men on pinnacles after it). His people stand on `perch`/`pillar` floors with 170 of open water round them and nothing under, so a hit sends them in. Nov 15 (Adrian): Kalpe and Mae no longer run past (removed entirely); the two men on pinnacles at the end are gone; past the bell's last walk a grassy cliff top (`meadow` floor in crossing.js, the duel's grass, pine and stone lantern `cliffPine`/`cliffLantern`, shared with duel.js) runs to the goal at 14000, with the film's two low steps drawn past it; his men (not the girls) use a dimmer brain (`MEN_LEVEL` in blades.js: no shot dodging, no dash, no rescue, slower). The river pours off the gorge's lip as a waterfall into the cloud sea (art.js `split`/`bothSides`, `drawWaterfall`). Clan houses on a far bank, torii, bamboo, cherries, banners, dummies, a watchtower, a waterwheel, fireflies (`drawDressing`). Sunrise, not day (Adrian): navy sky with an orange band, `dawn` clouds; rig.js `sky` takes `hour` (0 the road, ~5:15; 1 Kalpe's arena, ~5:30, still night, Adrian Nov 14). Adrian's (Nov 14): no mafia, no boat, Every Blade, one idea per stretch, Kalpe ahead and fast and jumping, longer, curving fans, smoke not dark, the swing playable but no climbing, wide gaps round enemies, no water-to-cloud swap, ninja houses and decoration, no island at the start, the Boss hint moved to a later road. Mine, unconfirmed: layout, every number, the wreck, the lanterns, the log swap, which walk is cut when, the waterfall, every house and decoration, lines (`mine: true`), sounds.
 - Area 17, Mae's kit (`moves` + `soar` on her fight, `maeKit`; sim `dropLanterns`/`startTwirl`/`startGlide`/`startSoar`, art `drawLantern`/`drawFire`/`drawTwirl`/`drawGlideLine`/`drawFan` in fx.js, poses `stampMaeAir` in heroes.js, `gl` on her picks the pose): Lantern Fall (5 lanterns let down over the floors nearest you 1 s, cut one by one, drift down; shot in the air they pop; landed they burn 5 s and throw you up and out like the Furnace Floor), The Twirl (1 s wind-up, 1.5 s pull toward her inside 230, then the shut throws anyone inside 74), Umbrella Glide (only on a row you share: 1 s lane mark, then she glides the whole row over the water, 46 push; nothing cancels it, not a shot, net or hook (Adrian, Nov 8)), the Long Glide (once, on her respawn at 3 hearts: off the crane's top, a jump, a nearly level 6 s glide to over the tree, ~16 throws of slow war fans at you, out of reach until she lands on the rock; then at once an Umbrella Glide home along the bottom row to the crane, `startGlide(..., dir)`). At her last heart (`rally: 1`) all three guards come back fresh: a smoke bomb on each spot, and 0.6 s later they stand in it in formation (`rally`/`rallyIn` in the fight room; Adrian, Nov 13: no instant spawn). Through the whole Twirl a hit moves her `TWIRL_HOLD` (12%) as far (Adrian, Nov 13: her weakest moment). Her intro has a fifth line, her "Fire!" after your "Then come down." (Adrian, Nov 13). Lantern 12/30, twirl 20/28, glide 27/24, `apart` 5. Adrian's: the four moves, the fire 5 s and blocking, everything about the Long Glide's path and fans and her being out of reach, the glide home after it, the uncancellable glide, the guards back at 1 heart (Nov 8). Numbers, the fire's bounce, art, sounds and barks mine, unconfirmed.
-- Area 19, Kalpe (`BUILT_FIGHTS` NINJA, map 13 The Gorge Rig, built Nov 14; nobody has played the kit): still night at ~5:30 with an orange band (Adrian, Nov 14, after a sunrise he rejected); the rock shelf at the towers’ foot is gone, so there’s nowhere to stand left of the long bridge (Adrian: harder). A duel (Adrian, Nov 14): no masked men in the fight. Song `kalpe`. Entrance "The Duel" (`site/duel.js`, built Nov 14, fourth pass Nov 14, unseen by Adrian; shot list in its header, ~135 s, rematch ~20 s; Adrian's fourth-pass notes: real walks (`walk`, feet planted by distance; `drawPose` in heroes.js eases between stances), slower with pauses, the list named not shown ("You're on my list.", mine), his people face you and spring up at the bolt, "To watch." zooms out on everyone, a real shove, his smoke teleport behind you, a far throw then a long slow hook, ninja stars, a tucked backflip, the arena's dawn colours on the cliff (`SKY` from rig.js), "I said, leave us." before they go, his guard (`stance` pose) before the card; Nov 15: turns always quick (`TURN_MS`), the shove sends him over the edge and he teleports while falling, he tries to dodge the hook, his people run to the lip instead of vanishing, music under all of it but the freeze (`ashes`, then `kalpe`), the boulder girl stays on her boulder, nobody within `ROOM_AT_LIP` of you; fan girls' hands now show over their fans everywhere; Nov 15 later: the fall is real falling (one gravity `G` per screen, parabolas between the push and the line going taut, `paths`/`fall`), the air fight cut to your shot and his block, then his two kunai knocked away by your pistol, the hook head hidden once it bites and the line gone at the cut, a crouched landing, his people swing in on grapple lines (`swingOf`); one sunrise sky for the whole film in world space (`dawnFill`, the rig's `SKY` colours from high over the cliff down to the floor), the rig baked under it (rig.js `setRigSky`) and drawn over the fight's picture until after the landings; you're walking from the first frame under a 1.8 s fade; the freeze holds capes and breaths (`frozeAt`)): you walk in from the left (a path, two low steps) onto the cliff top above the rig (left of and above the arena; the scene bakes it, `bakeRim`, and asks for camera room `west`/`high`), ambushed, the frozen ambush he walks through in colour (ducks under a fan, takes the kunai), the standoff, "Walk with me." to the lip; at the edge you work the bolt of Parker's rifle and he knows it by the sound, you hold up the hit list, "Did you kill him?" "I pushed."; you shove him, he dashes behind you and pushes you off; in slow motion (story time `WARP`) Rods' hook pulls him off after you, he draws his katana and cuts the line, then (Nov 15, Adrian: the old air fight was unnatural) cuts three pistol rounds in two (`CUTS`, `T.CUT`, `T.FIRE`/`T.BLOCK`); at the bolt his hand goes up and comes down a moment later; his people drop in round him and go on "Leave us.", then watch as eyes on the gorge walls for the whole fight (rig.js `setRigWatch`); he stamps on the bell frame, it tolls, card, "Draw." No lantern, no snapped kunai, no Mae (Adrian). **No stretched arms** (Adrian, Nov 14: use bodies, not stretching): every `reach` hand is capped at `ARM` (15) from the shoulder by `arm()`; place bodies so things are in reach. Lines in `TALK`: the edge talk is Adrian's (approved Nov 14), the rest mine. Run `node browser-tests/duel-run.mjs` after edits. Adrian's: the duel, the ambush, his ego, no interrupting, the talk above the cliff, his people dropping in and leaving when told, the frozen ambush (pitch A), walking in from the left, the rifle/list/Parker talk, the shove, his dash and push, Rods' hook, kunai from backflips dodged and shot, slow motion. Everything else mine. Kit (`moves`, `kalpeKit`; sim `startLog`/`startRide`/`startSub`/`startHawk`, one list `s.kalpe`, `moveKalpe`; art `drawKalpe` in fx.js): Swing Log (he cuts a tie, a training log swings through your row and back, a jump clears it), Zipline (grapple past you to a post over a floor, he rides it blade out; a hit snaps it), Substitution (smoke, he’s `hid` and out of play, three shadows (his shape in black smoke, Adrian Nov 15; they sway and breathe very slightly, `shadowFigure` in fx.js), the real one twitches 0.5 s before he bursts out and cuts; shoot it first and he’s knocked out, no cut), Falling Hawk (grapple up out of sight, a ring follows you then stops, he lands in it), Shadow Step (`startSink`, Adrian picked it Nov 15: he sinks into his shadow, it slides along your floor after you, stops, swells, and he rises out of it throwing you up; jump or dash). Ride 4/26, log 10/24, sink 17/26, sub 24/28, hawk 32/30, `apart` 5. Adrian’s: the four moves, the Zipline first at 4 s, the grapple never hooks you. Numbers, art, sounds, barks, face-off lines mine, unconfirmed. Ending (Adrian, Nov 14): he runs off (`flees: 'run'`, `runoff.js`, ~7.5 s, no line, a double jump; Nov 15: his hook bites the great line by the pine, high, the camera chasing its tip, then he's hauled up over the far ledge), no absorb, unlock or medal, and `fled()` goes straight into Area 20 (no map, no bag); the shots and timings are mine.
+- Area 19, Kalpe (`BUILT_FIGHTS` NINJA, map 13 The Gorge Rig, built Nov 14; nobody has played the kit): still night at ~5:30 with an orange band (Adrian, Nov 14, after a sunrise he rejected); the rock shelf at the towers’ foot is gone, so there’s nowhere to stand left of the long bridge (Adrian: harder). A duel (Adrian, Nov 14): no masked men in the fight. Song `kalpe`. Entrance "The Duel" (rebuilt Dec 17, the note at the top; what follows here is the old film; `site/duel.js`, built Nov 14, fourth pass Nov 14, unseen by Adrian; shot list in its header, ~135 s, rematch ~20 s; Adrian's fourth-pass notes: real walks (`walk`, feet planted by distance; `drawPose` in heroes.js eases between stances), slower with pauses, the list named not shown ("You're on my list.", mine), his people face you and spring up at the bolt, "To watch." zooms out on everyone, a real shove, his smoke teleport behind you, a far throw then a long slow hook, ninja stars, a tucked backflip, the arena's dawn colours on the cliff (`SKY` from rig.js), "I said, leave us." before they go, his guard (`stance` pose) before the card; Nov 15: turns always quick (`TURN_MS`), the shove sends him over the edge and he teleports while falling, he tries to dodge the hook, his people run to the lip instead of vanishing, music under all of it but the freeze (`ashes`, then `kalpe`), the boulder girl stays on her boulder, nobody within `ROOM_AT_LIP` of you; fan girls' hands now show over their fans everywhere; Nov 15 later: the fall is real falling (one gravity `G` per screen, parabolas between the push and the line going taut, `paths`/`fall`), the air fight cut to your shot and his block, then his two kunai knocked away by your pistol, the hook head hidden once it bites and the line gone at the cut, a crouched landing, his people swing in on grapple lines (`swingOf`); one sunrise sky for the whole film in world space (`dawnFill`, the rig's `SKY` colours from high over the cliff down to the floor), the rig baked under it (rig.js `setRigSky`) and drawn over the fight's picture until after the landings; you're walking from the first frame under a 1.8 s fade; the freeze holds capes and breaths (`frozeAt`)): you walk in from the left (a path, two low steps) onto the cliff top above the rig (left of and above the arena; the scene bakes it, `bakeRim`, and asks for camera room `west`/`high`), ambushed, the frozen ambush he walks through in colour (ducks under a fan, takes the kunai), the standoff, "Walk with me." to the lip; at the edge you work the bolt of Parker's rifle and he knows it by the sound, you hold up the hit list, "Did you kill him?" "I pushed."; you shove him, he dashes behind you and pushes you off; in slow motion (story time `WARP`) Rods' hook pulls him off after you, he draws his katana and cuts the line, then (Nov 15, Adrian: the old air fight was unnatural) cuts three pistol rounds in two (`CUTS`, `T.CUT`, `T.FIRE`/`T.BLOCK`); at the bolt his hand goes up and comes down a moment later; his people drop in round him and go on "Leave us.", then watch as eyes on the gorge walls for the whole fight (rig.js `setRigWatch`); he stamps on the bell frame, it tolls, card, "Draw." No lantern, no snapped kunai, no Mae (Adrian). **No stretched arms** (Adrian, Nov 14: use bodies, not stretching): every `reach` hand is capped at `ARM` (15) from the shoulder by `arm()`; place bodies so things are in reach. Lines in `TALK`: the edge talk is Adrian's (approved Nov 14), the rest mine. Run `node browser-tests/duel-run.mjs` after edits. Adrian's: the duel, the ambush, his ego, no interrupting, the talk above the cliff, his people dropping in and leaving when told, the frozen ambush (pitch A), walking in from the left, the rifle/list/Parker talk, the shove, his dash and push, Rods' hook, kunai from backflips dodged and shot, slow motion. Everything else mine. Kit (`moves`, `kalpeKit`; sim `startLog`/`startRide`/`startSub`/`startHawk`, one list `s.kalpe`, `moveKalpe`; art `drawKalpe` in fx.js): Swing Log (he cuts a tie, a training log swings through your row and back, a jump clears it), Zipline (grapple past you to a post over a floor, he rides it blade out; a hit snaps it), Substitution (smoke, he’s `hid` and out of play, three shadows (his shape in black smoke, Adrian Nov 15; they sway and breathe very slightly, `shadowFigure` in fx.js), the real one twitches 0.5 s before he bursts out and cuts; shoot it first and he’s knocked out, no cut), Falling Hawk (grapple up out of sight, a ring follows you then stops, he lands in it), Shadow Step (`startSink`, Adrian picked it Nov 15: he sinks into his shadow, it slides along your floor after you, stops, swells, and he rises out of it throwing you up; jump or dash). Ride 4/26, log 10/24, sink 17/26, sub 24/28, hawk 32/30, `apart` 5. Adrian’s: the four moves, the Zipline first at 4 s, the grapple never hooks you. Numbers, art, sounds, barks, face-off lines mine, unconfirmed. Ending (Adrian, Nov 14): he runs off (`flees: 'run'`, `runoff.js`, ~7.5 s, no line, a double jump; Nov 15: his hook bites the great line by the pine, high, the camera chasing its tip, then he's hauled up over the far ledge), no absorb, unlock or medal, and `fled()` goes straight into Area 20 (no map, no bag); the shots and timings are mine.
 - Area 20 since Dec 15: The Storm Keep replaces The Vow as Mae and Kalpe's arena (map `STORM_KEEP`, appended to MAPS; The Vow's map, vow.js and tea.js stay in the repo, unhooked from this stop). The user's calls: the Storm Keep idea (rain, the game's first), a Japanese castle with tons of foliage and bamboo, still the fight where they both die, floors that move or break, in PvP once 2.5D, "build it on a branch", then "merge it after". Mine, unconfirmed: the layout and every number (eight floors: terrace, gallery, two turret walks, three roofs, the crown), the lightning (keepstorm.js: a gold crackle 1.5 s before a bolt that throws whoever is on that roof, first at 6 s, then every 8 s down to 5 as they lose hearts; at half their hearts the crown breaks off for good), the look (black lacquer, gold, white plaster, battered stone bases, mist), the walk's last ledge moved to -160 so the leap onto the west turret walk is a double jump, the arrival (the boss card, then "Kalpe." / "I know."; the tea film is The Vow's and doesn't play here). Second pass, Dec 16 (the user: "theres no gap, where could they possible fall? ... its okay if its unsymetric"): the first layout had drops beside the terrace in code, but the art painted stone wall to wall over them. Now ten floors and real air: 100 and 98 of open sky at the sides, a breach in the outer wall between the west ledge and the terrace (43 wide that nothing covers, more under the bamboo scaffold), the keep off centre to the east, a stone west tower whose footing fades into the mist far back, a gate tower on open lacquer legs to the east, a bamboo scaffold over the breach. Floors: terrace, west walk, gallery, east walk, three roofs, west ledge, scaffold, crown. The walk's last ledge is now at -150. Bolts on the turrets now land on the roof itself. campaign-test checks the side air (94 to 145) and the middle drop (40 or more). Not done: an entrance film for the keep, their ending.
 - Area 20, Mae & Kalpe (`NAMED_FIGHTS` 'Mae & Kalpe', map 14 The Vow, built Nov 14; nobody has played or seen it): Adrian's: their shrine burning (pitch A), a cliff fight with a big cherry in the middle, 4 lives each (you keep 5), just the two of them, and it opens on Area 19's rig and you walk right to it (Nov 14, second pass: he dropped my stair climb as undynamic and foggy; horizontal, a little longer). The room's `climb` phase (`VOW_CLIMB` in sim.js: the rig's floors moved `dx` left of the arena at the same height, four ledges with a boulder hop, then a cut rope bridge you double jump onto the stair head) moves only your feet; a miss puts you on the last floor you stood on; of the arena's floors only the stair head exists on the walk (`VOW_CLIMB.head`, Adrian, Nov 15: a jump can't land you on the veranda), and reaching it starts the fight. The cherry has no crown platform (Adrian, Nov 15): one smooth trunk forking into two boughs in the blossom (`trunkPath`). Sunrise, no moon, the sun behind the cherry (`SUN`); the mountain between rig and arena is a tall wall with a sheer cliff on its right (`FACE`), which also hides the rig's night sky (Adrian, Nov 14). Its face (pitch C, Adrian): three buttresses, a cleft with falls from a cave mouth (`FALL`, drawn live by `falls` with Area 18's sheets, scenery only, dropping through the gap between the first two ledges), moss, vines, a shelf with pines, a lit niche; placement mine. The client's `climbCam` follows you from the first frame (held inside the walk's picture; no off-screen arrow during the walk), and after you land eases into the arena's framing; it draws `bakeClimb`'s picture (the rig's own sky colours, so no seam) until then. The second boss is `also` (id 2, crew with her, `alsoLevel`); the fight ends only when both are out. The hall burns in 4 stages by hearts they've lost together (`burnOf`: 2/4/6 of 8); the cherry never catches; Practice shows a stage with `&burn=N` (`?bots=2&level=easy&map=14&burn=3`). Entrance "The Tea's Hot" (`site/tea.js`, docs/tea.md, built Nov 15, unseen by Adrian): two halves round the walk. Part 1 plays when the area starts (Kalpe runs your walk and falls onto their court; Mae's tea under the cherry with Dusk and the Illusionist as a teaser of the next bosses; Number One's order to fall back, refused; Dusk paints a stroke in the air with her brush that opens like a door and steps through it (Nov 15, redone, mine), the Illusionist in copies and cards, one card in the trunk; the red thread, the poured cup, "He walked a long way." is the last line (Adrian, Nov 15: the Parker lines cut, straight up into the sun); a card lands at your boots on the rig, where you stand idle), then you walk while they sit at their tea; Part 2 plays when you land (the room gets no `go` during the walk, so it waits in `intro`): "Mae. Kalpe.", she shoots the paper lantern on their hall's left eave with her pistol and the fire starts there (Nov 15, Adrian: her gun, not the umbrella; `lightVow`: the fire's floor; vow.js hides that lantern once lit), the draw (her pistol up), the card, face-off "Kalpe." / "I know." (`by: 'also'`). Their spots are 506 / 556 so they face you. Run `node browser-tests/tea-run.mjs` after edits. Nov 15 (Adrian: really sitting, a smooth aimed pour, smooth animations): kneeling is drawn as folded legs (`foldedShin`/`foldedThigh`, `SEAT` 3), hands aim through the lean (`unitsOf` inverts `worldOf`), every hand move starts and ends at `REST`, the pour holds the spout over the cup (`POUR_TIP`) with an arcing stream and the cup filling. Lines Adrian's (approved Nov 15), everything else in docs/tea.md mine. Not built yet (his: to talk about): their joint moves, the ending (they both die here; for now `flees: 'vow'` shows "MAE & KALPE FALL" and goes to the map, no unlock or medal). Mine, unconfirmed: the layout and every number, the walk's ledges, the cut bridge, the crest marker, the moon and dawn, the hall on its stage, roof, crest, rope, plaques, guardians, lanterns, torii, the burn's stages and look, the song (`eaves`), every word.
 - Area 16's opening (Adrian, Nov 9): no walking from the summit bay into the town. A lift cage stands in the bay's shutter (`lift` on the road, `liftcage` prop); J there (room phase `lift`) plays `lift.js` over the frozen room: gate slams, down the tower against the mountain, through the cloud sea, the town's lights below, Harrow's call on the radio card (J moves it on, K asks to skip), Greg growling at his voice, "Easy.", landing, Greg runs out. Then the page sends `landed` and you're at the lift's foot in the yard (`liftfoot` prop, a cliff and steel tower). Nov 13 (Adrian: it looked shut, nobody found it): the cage is drawn open (faint back mesh, lit floor, gold step edge) and a TAKE LIFT tag (`drawGrabTag` kind `lift`) hangs over it until the ride, faint until you stand in it. Two hidden walls (`lift.walls`) keep the bay and the foot apart; past the bay the camera never looks left of `lift.left`; before the ride the bay looks out on the summit (`drawSummitOut`), after it a fall goes back to the foot. Adrian's: the lift, a long ride, reporting William on the radio card, Greg along and growling, peace (no turrets, no brake). The call's lines, shots, timings, art and sounds are mine, unconfirmed.
@@ -8791,6 +8939,7 @@ Adrian's brother's phone showed the UI "white": every ink edge and text outline 
 ## Sign-in card and tips on phones and tablets (Dec 14)
 
 - **His:** the first sign-in card has no ✕ and a click outside does nothing: Google, Sign in with your name (or Make an account from there) or Play as guest are the only ways on. A click or tap outside a tip card closes it. Area 1's tips cut as too repetitive: the train's Double jump, every tip in the Old Drain (its Jump), the depot's Double jump (its Dash ones were already gone).
+- **His, Dec 17:** signed out, the start screen (logo, Press any key, ©) comes first; its first press opens the Card over the same still with the words hidden (no Lobby behind), and the Lobby comes once the Card closes (account.js `openStartCard`, trail.js `lift`, ink.css `.hub-title.asking`). Mine: offline it skips the Card as before.
 - **Mine, unseen:** signed out, the ✕ on Sign in and Create an account goes back to the first card, not out (account.js), so guest stays reachable; the climb film's Shift / Dash ring is an ask you play, not a tip, so it stays.
 
 
@@ -8949,3 +9098,277 @@ Adrian: a boss area is named for the boss only (Area 8 "Emman", Area 19 "Mech Wi
 - **Still open, his to answer:** Area 3's card has three small dark guns on the floor and a stand with a red light by the door;
   Larchfall's animals still draw under `&empty`.
 
+## Lantern Row: the festival night (Dec 16)
+
+Adrian: analyse Lantern Row, what would make it "more more more entertaining"; then his pick A of three ("Festival night"), and "remove
+all watchmen". His: both watchmen gone (Lantern Row and the unhooked Basin; the watchman's line "Greg doesn't walk with strangers." with
+him), and direction A. Everything below is mine, unseen by him:
+- **The gallery** (festival.js, campaign.js `FEST.gallery`): Tora's yatai on Inn Row (x 7480, red and cream canvas, a prize shelf of
+  daruma, boxes and kokeshi dolls, cork guns on the counter, town.js `STALLS.gallery`). J at the counter starts a 24 s round with your own
+  pistol: paper targets (rings, a moon, a koi) are let down on strings from a rope across the street ahead (7600-7780) at a standing
+  shot, a jump and a double jump; three gold ones on the top row are worth 3. Walk off the counter and it ends (a jump up onto
+  the inn's balcony over it doesn't). 14 points the first
+  time pays 60 coins (`gallery20`); a round's score shows as a banner; Tora's board shows the score and time, then the best. The crowd
+  doesn't duck at gallery shots. Line: Tora, "Hit the gold ones and the prize is yours." (`mine: true`).
+- **The shrine** carried down the market by eight men: built Dec 16, removed whole Dec 17 (Adrian: "not a fan of those guys holding a
+  thingy ... remove it"). Don't pitch processions or crowds carrying things again.
+- **The roof cords** (`FEST.cords`): four strings of festival lanterns between bamboo poles over the roofs where the masked men come
+  (8830, 9310, 10160, 12395; never over a flag). A shot through a lantern drops the whole string: Mae's lanterns (sim.js), bursting on
+  whoever they hit and burning where they land for 5 s; they spare you. Back up after a fall.
+- Sounds (audio.js, mine, unheard): `target`, `clack`.
+- Not built, waiting on him: Jen selling clothes (which pieces and prices, since the boss sets and finds are being reworked), and a
+  festival mask as the gallery's prize (a new Mask piece is a wardrobe job).
+- **The gallery as a real score game, with a database and a list of names** (Dec 17). Adrian's: "add a db here and a real leaderboards for
+  players ... like a real semi minigame"; the list "on a paper only ... like a banner, so that even if I'm just passing by, I can see names".
+  First a wide banner across the wall (his: "more subtle ... not that big, make it look realistic"), then a small worn paper pasted up
+  there (his: "no"). Now, his: "wooden board thingy, a horiz one, and like chalkboard, every name is variated, hand written, not just
+  perfectly written ... put it below too, you may move one of those shops". A slate in a wooden frame on two posts at x 7304
+  (`FEST.gallery.names`, festart.js `drawFestNames`), behind whoever walks by. Mine: the mask stall it replaced moved to the market (x
+  2460); ten handwriting fonts (Google Fonts, loaded only on this road), each name its own hand, size, lean and chalk colour, the
+  numbers all Tora's; your name yellow and underlined, past the tenth up in the corner; the ledge with chalk and felt, the rain board.
+  A guest is told once a run "Sign in to get on the list". Mine too: targets come faster and stay shorter through
+  the 24 s; every 5 hits with none got away makes each worth one more, to 4 (Tora's slate shows it); gold only in the second part, so
+  every round's most is the same 142 (`maxScore`); prize 60 coins now at 30 points (14 before); 1.5 s between rounds; "No. 3 on the
+  list" called out when you climb. Signed-in accounts only. supabase/schema.sql, its last part: table `gallery`, `gallery_shot` (keeps
+  your best, refuses over 150), `gallery_board` (top 10 and yours; a tie to whoever shot first); account.js `galleryShot` /
+  `galleryBoard`. Tested on a local Postgres. **The SQL isn't run in Supabase yet: until then the board stands empty.** The score is the
+  browser's word under that cap: a cheat could claim up to 150.
+- Fixed Dec 17: the pistol's kick (about 4 px a shot) walked you off the counter and ended the round after a dozen shots; you're held
+  at the counter now unless you press left or right.
+- Why Jen's shop and the mask aren't in: the clothes (wardrobe.js, the sets) are being reworked in another session right now; a shop
+  or a prize piece on top of that would collide. Both wait for his word.
+- /rate, four rounds at 2x (Dec 16). Round 1 all three 6 (bare ruled poles, a floating board, poles through the bearers' heads, a gold
+  "V" for a phoenix, unlit lanterns). Fixed since: poles as bamboo in stone tubs with streamers, the board on the stall's post, poles
+  on the shoulders, the phoenix redrawn, a shadow under the shrine, the lanterns over the light map with a glow, kokeshi for the
+  triangle "tops", the crowd parting for the shrine. Round 4: gallery 8, shrine 8.5, cords 8.5; overall 8 (under 9). Left: the
+  gallery's poles stand on the street and townsfolk pass in front of or behind them at the tubs; its targets are small (r 11) over a
+  busy inn front; the crowd that stops for the shrine stands behind it on the same line rather than clearly at the house fronts
+  (the street is too shallow to show the step back); the shrine passes in front of stalls' awnings, which is right but busy. Not heard:
+  the taiko, clack and target sounds. campaign-test's Lantern Row block passes (the whole file still stops earlier, at the turret
+  check on line 2358).
+
+## Lantern Row: the whole road's art pass (Dec 17)
+
+His: "lets continue revamping the whole lantern row area", with his standing brief (triple A, War Room light, research what's lacking,
+no unfinished or random textures, angles and perspective right, /rate before sending). The Mech Bay (x 0-1030) left alone, his rule.
+Everything below is mine, unseen by him. Backups of every file as it was: the session's scratch folder `bk/` (not kept in the repo).
+
+What was wrong, from stills before (harsh baseline 6): the light map greyed the moon; the far town was boxes cut at their tile edges;
+every tree crown was a pile of visible discs ("coins"); a mauve cherry and a ginkgo stacked at 8220; the water barely reflected; eaves
+and balconies were painted flat on the fronts; a striped circus tent at 2045 and a half-struck striped tent at 8220; three old flat-kit
+houses with blue app-icon plaques; white crystal splashes; a dead dark quay wall; bright green wall tufts; three hard rings behind the
+teases on the roofs.
+
+- **The sky** (new site/townsky.js, `drawTownSky`): one sky for the whole road (it was three). A dithered dome, a star river, the moon
+  with soft seas and a glow, cloud banks, two hill ranges with soft folds and woods (the "spurs" read as searchlights, gone), the castle
+  through the haze, the far town in two rows of whole houses, haze between them. On the high roofs the rows climb with the camera and
+  the hills sink a little, so you don't get one bare hill.
+- **Trees** (new site/towntrees.js: `tuft`, `crown`, `wood`, `pinePad`, `cloudPine`): every crown is a crowd of clumps whose every leaf
+  takes its tone from where it sits (the moon high right); bark in four tones with cracks; cloud-pruned pines from needle fans. Used by
+  townleaves.js, town.js `TREES` and `pine`, townroofs.js. The ginkgo and street bamboo gone; the plum's blossom is single five-petal
+  flowers along long shoots; the cherry at the empty end one cloud.
+- **Relief** (new site/townrelief.js): the house painters mark each eave and balcony as they paint (`markEave`, `markBalcony`); town.js
+  stands them 11 nearer the street (`drawRelief`): the eave band slides over the wall as you walk, with a shade under it; a balcony's
+  rail and posts are their own sprite, its boards seen from above, its end facing the middle. Market houses, the onsen street, the
+  kimono house's three eaves.
+- **The last three old houses** (blade 4720, net loft 5340, pottery 8316) on townhouse.js's kit (`ALSO`; looks `blade`, `nets`, `pottery`,
+  the pottery shut and dark with its kiln flue). The fish house's ridge (the gate climb, y 80) and the drying deck are untouched. Wood
+  plaques everywhere (the blue ones gone); flags aged a step and printed (icon, rule, wave hem); flower colours calmer.
+- **The lots** (new site/townrest.js): a tea rest at 2045 (big red paper umbrella, red-felt bench, gold folding screen with a pine,
+  brazier and kettle with steam, a paper lamp) and a wayside shrine at 8270 under the cherry (stone base, bark roof, straw rope, two
+  stone foxes, three candles that flicker). Both light the light map.
+- **The quay**: a lantern on an iron arm on every other market pier (townbank.js `pierLamp`), its light on the stones; wall ferns
+  fewer and in shade.
+- **The water** (townwater.js): the town upside down in it, from the canvas itself (`grabTownMirror` in the water's back pass, so people
+  and name tags stay out; laid back in 30 sliding bands, fading); ripples and lantern light are strokes with soft ends (they were cut
+  rectangles); a breaker is spray now (a fan of fine drops with mist, single drops thrown clear, wet runs, foam) where it was lumps.
+- **Light** (townlight.js): the sky keeps its own light, every house and roof house is night-shaded in its own box (margins 1, so no
+  dark halo round them).
+- **Roofs**: the lanes between roof houses show two or three real houses going back (darkened, the far town's painter) where there was
+  one notched dark lump; the teases' three rings are one soft glow (client.js).
+- **Cost**: the mirror is about 1 ms a frame (4.5 at CPU 4x: 29.5 against 25 average over five spots). It's off on the low quality step.
+- **/rate**, three rounds (stills b0, c0-c1, c2-c3), against Ken's Rise 9.5: texture 8.5, 3D 8.5, natural shape 8.5, joins 8.5, light
+  8.5, fits 8.5; **overall 8.5, under 9.** Left: the hills on the high roofs are a broad plain slope with only dot woods (11900-12500);
+  the plum is still a bit bright for the night; the market quay wall between the pier lanterns is still a wide dark band; the
+  gallery's red-and-cream stall and the sweets stall are the loudest colours on the street (his festival, kept); the stair's terraces
+  (townground.js, the middle session's file) not touched; reflections are dim where the quay is dark (true, but quiet).
+- **Later Dec 17, his bug report** (stills of the teahouse corner): "when i move closer, a object suddenly appear, and tree also
+  floats, that black thing box thingy on the background just popups". Mine, all fixed: the black box was the lane floor beside a row's
+  open end (town.js `laneSprite`): it was drawn only once the camera passed the house's corner, so it popped in whole, and it was
+  near black to a hard back edge, which stood up against the sky once the old back row was gone. Now it is drawn from anywhere (it
+  lies on the ground), in the street's stone, fading out toward the back; a gap open on both sides lays one lane, not two. The tree
+  was a big tree behind the street standing on nothing at the market's end: they stand further back now (townleaves.js margin 70,
+  was 10) with a shrub at each foot. Also found: the market's last lantern cord ran off the teahouse into the sky over the stair
+  (cords now hang only between two house fronts), and the cherry (380 wide) was culled at 150 and popped in at the screen's edges.
+
+## Area 17's outro fitted to the rebuilt Five Eaves (Dec 16)
+
+- **His:** "lets fix outro of mae now" (Dec 15 he'd asked to leave it while the arena was rebuilt).
+- **Mine, unseen by him:** a pass, not a redo: the shots, talk and timings stay; what changed is in docs/mae-escape.md "The Dec 16
+  pass" (spring camera, zooms brought down, sharper bake, soft blast light, Mae's ponytail on the deck, the lens, the last shot on
+  the wreck, a dev start).
+- **Kept, his:** Bourbon's wall is Fx's wall, Ken's Rise's grassy block (his Nov 26 call: that wall everywhere), so it shows green.
+- **/cutscene rating, round 2:** story 8, camera 8, motion and bodies 7, atmosphere and effects 7.5, light and lens 7.5; overall 7.5.
+  Left: Kalpe, Mae and the six are stamped poses (not the game's body, docs/cutscenes.md Dec 12), Mae carried as a sideways stamp;
+  close shots at the rock pin against the arena's left edge, so you sit off centre; no light map on the bodies; the grapple line
+  stays hanging from the arm after the swing; judged from held stills only.
+
+## Kalpe's men, each his own (Dec 17)
+
+- **His:** fix all the ninjas first, Lantern Row's too: all detailed and varied, not similar; each a different personality with his own
+  details, from research on what ninja carried; still uniformed, one group.
+- **Mine, unseen by him:** the eight men and everything about them (docs/heroes.md, masked men, Dec 17); the uniform kept from Dec 12
+  (persimmon cloth) with the clan crest added to every hood; personality through lids, slit, lower face, headgear and kit (no new
+  poses); shuffled per load like the soldiers; films number their men (`v`: rescue.js's six and bridge guard, duel.js's ambush and
+  guard), fights use each man's id. Fan guards untouched (they're Mae's, not ninjas).
+- **Rating (stills on herosheet.html and Mae's outro, 6x and 2x):** 8. Left: chest kit (the shuriken bandolier, the rope's strap) is
+  half under the raised gun in a fight; the smoke man's eggs and ash are small at play size; all eight share the same stance and
+  build save the Breaker; the hood is one shape on all.
+
+## Kalpe's men and Mae's fan girls, redone (Dec 17)
+
+- **His:** the men "still look all the same", and the fan girls too (six): redo both, every one different like Ken's and Emman's
+  boys, same theme and styling, really intimidating.
+- **Mine, unseen by him (stills only):** the men now differ in cloth colour and head shape, not just kit. Eight cloths (indigo,
+  ash, oxblood, rust, night, olive, tea, soot) and eight heads: the Oni (kabuto with horns, red fanged oni mask, kanabo, 1.12
+  size), the Monk (a tengai basket hat over the whole head, shakuhachi), the Fox (full white kitsune mask with ears), the Veteran
+  (jingasa, iron half mask, scar), the Wraith (night hood, painted skull jaw, two tails, blowgun), the Brute (shaved, war-paint band,
+  1.15 size, kusarigama), the Tengu (red long-nosed half mask, rope), the Iron Hood (chain-mail hood, lacquer mask, twin blades).
+  What ties them: the jacket's cut, team sash, hemp wraps, tabi, hip blade, the clan crest on every jacket's back shoulder.
+- **The fan girls (mine):** six in mae.js `GIRLS`: the Hannya (long black hime hair, black lacquer, crimson, gold horns on a steel
+  brow plate, red fanged demon half mask), the Crane (white bob, bone lacquer, black band, kabuki-red paint), the Widow (bun with two
+  blade pins, indigo lacquer, black veil with gold beads, kohl), the Ember (auburn tail out of a red kabuto with a gold crescent,
+  black lacquer menpo), the Viper (shaved sides, a ridge and braid, green lacquer, claw marks, gold earring), the Gilded (twin buns,
+  bronze lacquer, red hachimaki, steel mouth guard). Each her own fan colours; three wear a shoulder plate. What ties them: the
+  lacquered cuirass edged in gold, the three skirt plates, the cream crossed collar, team sash, black arm guard, the war fan. All
+  scowl. Shuffled per load like the men (`girlOf`).
+- **Rating (stills, herosheet `men=1` / `girls=1`, stand, run, jump):** 8. Left: the faces share the one eye style (the uniform);
+  the Viper's ridge reads a little like a cap; the Crane's white hair is flat; poses and build are one for all six girls.
+- **Thrown out, his (same day):** "so bad, some are bald, some have makeup and whites ... I want them to be just ninjas, not that
+  intimidating but cool, detailed and realistic", the scowl lids ("eyebrows") don't fit. **Redone (mine, unseen):** all fourteen are
+  hooded, masked shinobi in dark dyes, no brows (drawFace `brows` false), no paint, no white. Men: the Shade, Hound, Chain (mail hood),
+  Thorn, Blade, Smoke, Veteran, Reed; each his dye, face (the hood's cloth, a separate tied cloth in another dye, dark lacquer or
+  iron), a steel hachigane or none, tail, kit. Girls (kunoichi): the Mist, Rook, Lark, Wren, Moth, Kite; the same hoods, hair out of
+  the back (low tail, high tail, braid, bun with a steel pin, loose, two tails), a dark cuirass, a dye collar, hemp wraps, dim fans,
+  a tanto, stars or a thigh kunai. /rate from stills: 8 each; under 9 because the men share one build and pose, the dyes carry most
+  of the difference at play size, and the kit is small next to the raised gun.
+
+## Area 17's outro revamped (Dec 17)
+
+- **His:** "continue revamping the cutscene". The shot list and the talk stay his.
+- **Mine, unseen by him:** the carry, the light, the closer camera, the wall at full height, the effects, the end 1.2 s sooner, the hills'
+  step fixed in the arena itself. Details and the flaws left: docs/mae-escape.md "The Dec 17 pass". Rated 8, from stills.
+
+## Area 17's outro, second pass, and the hanging platform (Dec 17)
+
+- **His:** the notes (physics, the wall, no teleport, the carry, idles, camera and effects, game moves, no J, no scope) and four picks:
+  Rifle on him, Over the roof, Real, but fair (the platform, fight and film), and "check the wall; fix it only if the film is wrong".
+- **Mine, unseen:** everything in docs/mae-escape.md "The Dec 17 second pass", and the platform's rule: sim.js `moveHang`, a pendulum
+  and a stretchy rope moved by the speed the floor gives or takes from whoever stands on it (running, landing, a shove), a 3.4 s swing
+  held to 14 px each way, a 2 px sag per person (2 at most), a 9 px dip at most, about 4 s to die away; it carries you (`carrySlab`)
+  and never throws you off. Drawn live (eaves.js `drawHoist`: the ropes lean, the pallet stays level), out of the arena's bake. The page
+  predicts you on it (`hg` in the snapshot). PvP (The Five Eaves is a PvP map) gets it only after a Worker deploy; until then it hangs
+  still there.
+
+## The boss set's track says a win takes every easier piece (Dec 17)
+
+- **His:** the Spotlight's piece track was unclear: say that a win on Hard gets all three pieces, on the top difficulty all of them, and teach it.
+- The rule was already that (campaign.js `earnSets`); only the words and the dimmed tiles said one each. **Mine, unseen:** the hint (later shortened, below); under the track "Wins the K9 Cap" (one new), "Wins 3 pieces, Easy to Hard" (several), "Wins the whole set, all 5 pieces"; the unowned easier pieces the pick also wins lit with a gold edge (trail.js class `gets`, ink.css); the bag's lock line "Beat X on Hard or harder".
+- **Same day, his:** "stuff moves when i click on each piece ... switching areas shouldn't move, keep the spacings", phone and desktop. **Mine:** every part of the Spotlight's words one fixed height (ink.css, "Dec 17 ... the words keep one height"): the kicker, the name's line box, the area's line three rows on a PC and two on touch (clamped), the gear row, the difficulty kept in place unseen on a stop without one (class `off`, not `hidden`), the line under the track, the hint one row (shortened to "Beat X: that piece and every easier one"). The phone now keeps the area's line on a boss with a set and drops the empty gear row instead. Measured on every area and difficulty at 1600x900, 1366x768, 1920x1080, an iPad (1180x820) and two phones (844x390, 667x375): nothing above the line under the track moves (1 px rounding on touch); that line sits lower on a boss with a set (its slots are taller); nothing reaches the region tabs (12 picks on a 844x390 phone did before).
+
+## A film's Skip and its pause card (Dec 17)
+
+His: an Esc cap on the film's Skip button (none on a phone); the skip box's three as Continue, Skip, Lobby (Lobby = the campaign's
+Back to map, so campaign page only), Continue the lit one; icons; "surprise me", phones and tablets fitted too.
+Mine, unseen by him: Continue focused first (Skip was, Dec 13, so Esc then J skipped; now Esc, J continues); the card as one stack of
+wide rows, each an icon chip (play, skip-to-end, house, the pause menu's 2.4 stroke) with Esc on Continue's row and a cream pointer
+beside the row you're on; a gold "Cutscene paused" kicker over his title and line (words kept); an "↑ ↓ Move · J Select" hint on a PC;
+on touch the card lies in two columns, words left, the stack right under the X. index.html `#skip-ask`, ink.css and touch.css
+`#skip-ask`, client.js `confirmSkip`. Rated 9 from stills at 1600 x 900, 844 x 390, 667 x 375 and 1180 x 820 after two rounds.
+
+## Lantern Row: stairs and bridges you walk (Dec 17)
+
+- **Adrian's:** "walking straight doesn't step up, I need to jump": make the stairs and bridges walkable and fix how they look. His
+  picks: low steps (not ramps, not hidden slopes under the old blocks), humped bridges, and every stair: Inn Row's steps, the valley
+  stair and the fire tower's firewall too.
+- **Mine, unseen:** steps 19 high (campaign.js `STEP`, two where there was one; the valley stair three of 16.7 a rise), each stair a
+  slope under its treads (`townFlights`, `stairFlights`, `flight`), half a tread before its foot to its top step, so feet stay within
+  half a step of a tread's top; the stone steps are drawn as before (townground.js, townbank.js's cheek walls), no more riser walls.
+  sim.js `ease`: a street floor gives way to a slope under your middle that's higher, or that you've walked onto past its end, so you
+  go up and down with no pop (sim-test checks it). Bridges (`TOWN_BRIDGES`, `bridgeFloors`): 90 of slope from the street at each end,
+  a level crest of 80 (the third bridge's gate tower stands on it), drawn humped: the face clipped under the line, the coping and the
+  deck sheared onto each slope (townground.js `humpOf`, `deckY`, `humpCoping`, `drawHumpTop`), the rail on the line; the cart at the
+  gate tilted onto the slope (towngate.js). To make room: the Lantern Gate 15 left (town.js `GATE_X`, townlight.js), its step at 1626,
+  the market stair at 2010 (clear of the gate's plinth and the tea rest), the canal stair at 3780 (the garden, its plum and its two
+  people moved to its foot, 4068), Inn Row's step at 7220, the yard's stone lantern to 1535, the one at bridge 2 to 5256. The
+  firewall (`FIRE.top` 224): one storey, four timber steps up its face (townroofs.js `fireSteps`), its top a floor; the next roof is
+  a jump off it; the drying deck's posts stand on the steps. Dropped: "The fire tower is the only way over." and the objective
+  "Climb the fire tower". campaign-test walks the whole street both ways, the valley stair and the firewall with no jump key.
+- **Open:** whether the firewall should stay a wall (the tower climb is optional now); the steeper two-step stairs (0.84) if they feel
+  quick; no /rate yet, four stills looked clean.
+
+## The boss posters come alive (Dec 17)
+
+Adrian: the boss poses "look bad and cheap", add cool idle animations; of three pitches he took **B** (breathing for all, plus a beat of
+each boss's own every few seconds); then "revamp, add more, enhance, don't stop until it's 10/10, /rate it". Every beat, timing and number
+is mine, unseen by him; rated 9 on frame sheets (idlesheet.html), not 10: see below. What each boss does: docs/files.md, poster.js "Live
+idle". Mine besides: capes ripple and gust on the card's clock (the Boss's swings between half and fully thrown, his picked look at the top
+of the gust), Mae's hair and Kalpe's coat take the gust as a headwind, bosses with no poster or air (William) idle on the body's own loop,
+phones redraw at 15 fps. Rating, last round: Ken, Shade, Mech William, Harry, the Boss, Kalpe, Mae, Bourbon 9; Emman, Mae and Kalpe
+together 8.5. Then (his) "make it 10": glances slide (eighth steps in portraits), the air keeps its lights on the moving parts (it had come
+apart: Harry's lantern light, Shade's eyes, the Boss's ember, Mech William's jets stayed where they'd been) and answers every beat; the
+Boss's ember, which sat a unit off his cigar's tip since Dec 16, put on it. Rated 9.5 from stills, bursts and an emulated phone (mine, not
+round up): the last half point is how it feels at speed, which only playing it shows, and a real phone. The Lobby's small card stays still
+(my call, kept calm and cheap).
+Then the pause menu the same (his: "do the same here so they're uniformed"): its foot is the skip card's rows (`.ink-row`, shared),
+Continue (cream, Esc cap, focused first as the gold key) over Lobby (K cap, house; was "Back to map"); off the campaign Leave room /
+practice / match keep their words with the arrow. One stack on a PC, two halves on a phone. The skip card's hint took the menu's words
+("W S move, J choose"). Mine: the layout, unseen by him.
+
+## Play's areas: "Route" on a PC (Dec 17)
+
+Adrian asked for a full redo of Play's area page ("put the pose character preview on the left side instead? good margins ... PROFESSIONAL LOOKING"), static mockups first, PC first. I made three beside today's on a canvas artifact ("Play area page: three layouts", https://claude.ai/artifact/Hx6HCqKGNSaj8YyopPBESy): A Boss Left, B Letterbox, C Route. I recommended A; **he picked C** ("go put C, that thing is so clean asf").
+
+Built (PC only; a phone keeps Spotlight, its layout not done yet): the chapter down a rail panel on the left (chapter tabs and progress on its head, each region a row with a tick or a lock, the open region's areas as numbered stops on a line under its row, the picked one a cream face, a side quest's tag in place of the kind); the picked area's still in a framed stage in the middle, the boss standing on it facing right, his live air clipped to the frame (`#as-boss` now sits inside `#ac-stage`); the kicker, name, line, gear and set stacked, the difficulty pieces and Fight across the foot in a column on the right; coins, Dev and ✕ over it. Keys: W / S walk the stops (on across regions), D crosses to the words, A comes back; on the words W / S go between the track and the main key. His: the layout. Mine: every size, the rail's rows and line, the stage's shading and floor shadow, the keys, the tag swap. Stills checked at 1600 x 900, 1280 x 720, 1920 x 1080 and a phone (unchanged); unseen by him.
+
+**Later the same day, his:** the area's still behind the whole page (no frame, the left and right columns straight on it), and the left list holding every area, 1 to 30, under its region's header, scrolling. Built: the stage covers the page again with a shade behind each column; no panel behind the list; the tabs and progress stay put while the list scrolls; trail.js groups the rows (`.ac-group`, the old `#ac-regions` nav goes on a PC) and keeps the picked area with its header in view (`showRow`); the keys walk onto locked areas too; the boss grows with a taller screen (capped 920 px). Mine: the shades, the fade at the list's ends, the thin scrollbar, "Locked" in a shut area's name. Six regions are listed (the Academy, locked, is the sixth; he said five). Area 19's still (it was shot but left out, trail.js `SHOTS` 18) is in now; Areas 20-30 have none yet and stand on the plain dark stage.
+
+## Chapter 2's page: Chapter 1's, locked (Dec 17)
+
+**Adrian's:** "it should be the same layout as one, just locked." The Chapter 2 tab is now Play's own page (Route on a PC, Spotlight on a
+phone), every area locked; its old panel ("Opens once Chapter 1 is done." alone in the middle) is gone, with its styles. **Mine, unseen by
+him:** the numbers 31 to 60 only; regions read "Areas 31 to 35", since Chapter 2's have no names yet; 0 of 30 cleared, 0 pts; no name,
+picture or boss shown anywhere; the old line on Area 31, "Clear Area N to open it." on the rest, as Chapter 1 does. Going back to Chapter 1
+keeps the area you had picked. trail.js `chapter` (set only by `setView('ch2')`), `areaNo`, `playable`. When Chapter 2 gets real stops, that
+flag is what goes: it draws over Chapter 1's thirty places.
+
+## Parker's shadow on Chapter 2's page (Dec 17)
+
+**Adrian's:** Parker is a girl (the name may change): a shadow, the Sniper's girl version, ponytail, same clothes. **Mine, unseen by him:**
+where it goes (Chapter 2's locked page, in place of the big lock, on every area); the pose (rifle stood by her, fist on her hip); no pack on
+her, its bulk hid the figure; a slightly slimmer body; two loose locks; the lamp behind her and the rim of light; cream eyes with a lash; she
+breathes, blinks and her hair sways. Drawn by parker.js on the Sniper's own body, through bosscard.js `drawStance(c, PARKER)`.
+Not touched, for Adrian to word: "Brother's box. He swore it was only socks.", "That's my brother's rifle.", "It's my brother's." and the
+"Brother's letter" label (Area 1), "Parker's brother." (Area 3; still true, the player is the brother), Shade's "You walk like him. Parker." /
+"You knew him.", and Kalpe's talk "He never took it from Parker." / "Then which of you killed him?".
+
+## Area 12's speed pass (Dec 18)
+
+- His: "now do /optimize 12". Nothing looks different. Mine, unseen by him: Harry's film paints its drowned basin under the Loading mark, the
+  light map's canvases are kept, and in every area a quality step keeps the arena's picture instead of painting it again. Numbers in
+  `docs/area-optimizer-log.md`.
+
+## Area 11's speed pass (Dec 18)
+
+**Adrian's:** "/optimize area 11". Nothing about its look was to change and nothing did (checked pixel by pixel). **Mine, unseen by him:**
+how: its pictures painted a few ms a frame instead of one long one, the cave-in's close shot painted ahead, the hidden backdrop gone; and two
+fixes outside the area, because they froze every area: the GPU-reset check now runs on Safari only, and the home's news card no longer
+turns behind a fight. Numbers in docs/area-optimizer-log.md.
+
+## Area 13's Garage: three slow hooks (Dec 18)
+
+**Adrian's:** "too swingy, I swing so fast, make it slower"; "make it 3 only and widen the gaps so I perfectly swing from one to the other".
+**Mine, unseen by him:** every number. The swing at 0.55 of its pace (top speed about 14 px a step, was 25), its top a little lower
+(garagerun.js `SWING`; Mech William's bay keeps `SW`). Three hooks, 580 and 595 apart (six, 345 to 375 apart, before), the first where it was.
+Letting go floats you a little, with a longer reach, so one J or W at the front of a swing carries you to the next; Down only drops you. The
+chain comes to your hands as you catch it (you used to jump to the chain). Fixed on both: with D held a swing could stick at its very top.

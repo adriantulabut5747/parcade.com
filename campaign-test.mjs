@@ -18,7 +18,7 @@ import { CLIMBS as SK_CLIMBS, FLUE as SK_FLUE, HEAD as SK_HEAD, HIDDEN_CLIMBS as
 import { RESPAWN as SK_RESPAWN } from './site/sunkrun.js';
 import { HOLD_GAP } from './site/storerun.js';
 import * as BS from './site/basinmap.js';
-import { TRAIN_ROAD, HALL_FLAT, MAST_FALL, SUNKEN_OLD, SUNK_ROAD, HIDDEN_ROAD, BANK_ROAD, BRUTE_FIGHT, DROP_ROAD, EMMAN_CAMP, GATE_STEPS, SEARCH_ROAD, BASIN_ROAD, TROPHY_STEPS, lockedKeys, ABSORB_STEPS, DIFFICULTIES, medalPoints, medalRoad, rankOf, DODGE_X, FIRST_ROAD, GATE_H, ROADS, ROSTER, STOPS, SWAP_AT, bodySpot, hallSpot, HALL_PIECE, DEATH_STEPS, LIST_STEPS, canPlay, cleanName, createFight, createRoad, finishStop, foughtAs, loadSave, logAt, nextLine, openingLines, storeSave, unlockedHeroes } from './site/campaign.js';
+import { SHORE_ROAD, TRAIN_ROAD, HALL_FLAT, MAST_FALL, SUNKEN_OLD, SUNK_ROAD, HIDDEN_ROAD, BANK_ROAD, BRUTE_FIGHT, DROP_ROAD, EMMAN_CAMP, GATE_STEPS, SEARCH_ROAD, BASIN_ROAD, TROPHY_STEPS, lockedKeys, ABSORB_STEPS, DIFFICULTIES, medalPoints, medalRoad, rankOf, DODGE_X, FIRST_ROAD, GATE_H, ROADS, ROSTER, STOPS, SWAP_AT, bodySpot, hallSpot, HALL_PIECE, DEATH_STEPS, LIST_STEPS, canPlay, cleanName, createFight, createRoad, finishStop, foughtAs, loadSave, logAt, nextLine, openingLines, storeSave, unlockedHeroes } from './site/campaign.js';
 import { BANDS, STATES as CLUB_STATES, CRASH as CLUB_CRASH, CLIP as CLUB_CLIP, FLOOR as CLUB_FLOOR, CELLAR as CLUB_CELLAR, BLAST_AT as CLUB_BLAST_AT, FLAG_GRACE as CLUB_GRACE, KO_HITS, SURPRISE as CLUB_SURPRISE, CLUB_CHECKS, BANDS as CLUB_BANDS } from './site/club.js';
 import { ANGLER, AQUILLES, CASSIO, DEXTAR, DUSK, H, HANDLER, HERO_COUNT, ILLUSIONIST, KEN_BOY, KEY, LOOKOUT, MAE, MAPS, BOURBON, NET_STEPS, NINJA, POACHER, RIME, SANTA, SEEDEA, SHADE, SHIFTER, SNIPER, SNIPER_GUN, SPRINTER, STEPS_PER_SEC, TETHER, TRAPPER, TRAP_HOLD, VI, W, movePlayer, newGame, addPlayer, gearOf, step, usePlatforms, useMap, PLATFORMS } from './site/sim.js';
 
@@ -162,14 +162,14 @@ assert.deepEqual(unlockedHeroes(9), [SNIPER, MAFIA_ID, TRAPPER, POACHER]);
 const at = (done, gear, more = {}) => ({ done, gearK: SNIPER, gear, bagSeen: false, fresh: [], diff: 'medium', medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null, ...more });
 assert.deepEqual(finishStop(at(0, null), 0), at(1, MAFIA_ID, { fresh: [MAFIA_ID], roadMedals: { 0: 'medium' } }), 'Area 1 gives Big Juno’s grenades on L (Nov 29)');
 assert.deepEqual(finishStop(at(1, null), 1), at(2, null, { roadMedals: { 1: 'medium' } }), 'the hotel gives no gear, only its medal (Dec 13: roads give medals)');
-assert.deepEqual(finishStop(at(2, null), 2), at(3, null, { roadMedals: { 2: 'medium' } }), 'The Boss gives no gear (the Illusionist takes the body), but his medal (Dec 13), kept like a road’s');
+assert.deepEqual(finishStop(at(2, null), 2), at(3, null, { roadMedals: { 2: 'medium' }, closet: ['bot1', 'back2'] }), 'The Boss gives no gear (the Illusionist takes the body), but his medal (Dec 13), kept like a road’s, and on Medium the Don’s trousers and pack (Dec 16)');
 assert.deepEqual(finishStop(at(3, null), 3), at(4, null, { roadMedals: { 3: 'medium' } }), 'Area 4, the cable house, gives no gear, but a medal (Dec 13)');
 assert.deepEqual(finishStop(at(4, null), 4), at(5, null, { roadMedals: { 4: 'medium' } }), 'Area 5, Larchfall, gives no gear');
-assert.deepEqual(finishStop(at(5, null), 5), at(6, TRAPPER, { fresh: [TRAPPER], medals: { [TRAPPER]: 'medium' } }), 'the boss’s gear goes on L, it is new, and you earn the medal');
+assert.deepEqual(finishStop(at(5, null), 5), at(6, TRAPPER, { fresh: [TRAPPER], medals: { [TRAPPER]: 'medium' }, closet: ['bot3', 'back4'] }), 'the boss’s gear goes on L, it is new, and you earn the medal and his set’s Easy and Medium pieces');
 assert.deepEqual(finishStop(at(9, POACHER, { roadMedals: { 6: 'hard' } }), 6), at(9, POACHER, { roadMedals: { 6: 'hard' } }), 'replaying a road on a lower difficulty changes nothing');
 assert.deepEqual(finishStop(at(9, POACHER, { roadMedals: { 6: 'easy' } }), 6).roadMedals, { 6: 'medium' }, 'a road medal only goes up');
-assert.deepEqual(finishStop(at(8, SNIPER, { gearK: TRAPPER }), 5), at(8, SNIPER, { gearK: TRAPPER, medals: { [TRAPPER]: 'medium' } }), 'a rematch with his gear already on K leaves both slots alone');
-assert.deepEqual(finishStop(at(9, POACHER), 5), at(9, TRAPPER, { medals: { [TRAPPER]: 'medium' } }), 'replaying a fight never loses your place or makes an old hero new');
+assert.deepEqual(finishStop(at(8, SNIPER, { gearK: TRAPPER }), 5), at(8, SNIPER, { gearK: TRAPPER, medals: { [TRAPPER]: 'medium' }, closet: ['bot3', 'back4'] }), 'a rematch with his gear already on K leaves both slots alone');
+assert.deepEqual(finishStop(at(9, POACHER), 5), at(9, TRAPPER, { medals: { [TRAPPER]: 'medium' }, closet: ['bot3', 'back4'] }), 'replaying a fight never loses your place or makes an old hero new');
 assert.equal(finishStop(at(9, POACHER, { diff: 'hard', medals: { [TRAPPER]: 'medium' } }), 5).medals[TRAPPER], 'hard', 'a harder win upgrades the medal');
 assert.equal(finishStop(at(9, POACHER, { diff: 'easy', medals: { [TRAPPER]: 'hard' } }), 5).medals[TRAPPER], 'hard', 'an easier win never downgrades it');
 assert.deepEqual(foughtAs(at(7, POACHER, { fresh: [TRAPPER, POACHER] }), POACHER).fresh, [TRAPPER], 'fighting with gear clears only its tag');
@@ -179,7 +179,7 @@ assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: fals
   const stored = new Map();
   globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
   stored.set('parcade-campaign', JSON.stringify({ done: 3, hero: POACHER }));
-  assert.deepEqual(loadSave(), { done: 8, gearK: SNIPER, gear: POACHER, bagSeen: false, fresh: [POACHER], diff: null, medals: {}, roadMedals: { 0: 'medium', 1: 'medium', 2: 'medium', 3: 'medium', 4: 'medium', 6: 'medium' }, met: [], name: '', wear: { cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save moves up one, its latest unlock counts as new, it has no medals, and the hero it chose becomes the gear on L');
+  assert.deepEqual(loadSave(), { done: 8, gearK: SNIPER, gear: POACHER, bagSeen: false, fresh: [POACHER], diff: null, medals: {}, roadMedals: { 0: 'medium', 1: 'medium', 2: 'medium', 3: 'medium', 4: 'medium', 6: 'medium' }, met: [], name: '', wear: { cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0 }, closet: ['bot1', 'back2'], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save moves up one, its latest unlock counts as new, it has no medals, and the hero it chose becomes the gear on L; The Boss’s road medal gives the Don’s Medium pieces (Dec 16)');
   stored.set('parcade-campaign', JSON.stringify({ done: 0, hero: SNIPER }));
   assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: false, fresh: [], diff: null, medals: {}, roadMedals: {}, met: [], name: '', wear: { cap: 0, mask: 0, top: 0, bot: 0, back: 0, gun: 0 }, closet: [], coins: 0, opened: [], spared: null, rulesSeen: false, lv: {}, rune: null }, 'an old save with nothing done starts at the tutorial, with no gear');
   stored.set('parcade-campaign', JSON.stringify({ done: 4, coins: 50, opened: ['coins3', 7] }));
@@ -196,7 +196,7 @@ assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: fals
   stored.set('parcade-campaign', JSON.stringify({ done: 4, gearK: BOURBON }));
   assert.equal(loadSave().gearK, SNIPER, 'gear you don’t have never goes on K');
   storeSave(at(8, POACHER, { medals: { [TRAPPER]: 'hard', [BOURBON]: 'hard', [POACHER]: 'nonsense' } }));
-  assert.deepEqual(loadSave(), at(8, POACHER, { medals: { [TRAPPER]: 'hard' } }), 'a new save stays where it is, and a medal needs a real tier and a hero you have');
+  assert.deepEqual(loadSave(), at(8, POACHER, { medals: { [TRAPPER]: 'hard' }, closet: ['top4', 'bot3', 'back4'] }), 'a new save stays where it is, and a medal needs a real tier and a hero you have (Ken’s on Hard gives the Outlaw’s pieces up to Hard)');
   stored.set('parcade-campaign', JSON.stringify({ v: 14, done: 8, diff: 'hard' }));
   assert.deepEqual(loadSave().roadMedals, { 0: 'hard', 1: 'hard', 2: 'hard', 3: 'hard', 4: 'hard', 6: 'hard' }, 'a v14 save (Dec 13): every road it cleared, and The Boss, gets its difficulty’s medal');
   stored.set('parcade-campaign', JSON.stringify({ v: 15, done: 5, diff: 'hard', roadMedals: { 0: 'easy', 1: 'extreme', 4: 'medium' } }));
@@ -219,6 +219,20 @@ assert.deepEqual(loadSave(), { done: 0, gearK: SNIPER, gear: null, bagSeen: fals
   storeSave(at(8, POACHER, { closet: [`cap${nu}`], wear: { cap: nu } }));
   assert.deepEqual([loadSave().wear.cap, loadSave().closet], [nu, [`cap${nu}`]], 'a piece found since is kept and worn');
   CLOTHES.cap.pop();
+  // Dec 16 (Adrian): a boss's set comes a piece a difficulty, each win giving its own and every easier one's; the Wraith and the Barrow
+  // King are taken out (null), so an old save loses them and every other id stays put.
+  {
+    const ken = STOPS.findIndex((st) => st.kind === 'fight' && st.area === 6 && !st.flees);
+    const won = (diff, closet = []) => finishStop(at(ken, POACHER, { diff, closet }), ken).closet.sort();
+    assert.deepEqual(won('easy'), ['bot3'], 'Ken beaten on Easy gives the Outlaw’s trousers');
+    assert.deepEqual(won('hard'), ['back4', 'bot3', 'top4'], 'on Hard the trousers, pack and jacket');
+    assert.deepEqual(won('extreme'), ['back4', 'bot3', 'cap3', 'mask3', 'top4'], 'on Legend the whole set');
+    assert.deepEqual(won('medium', ['bot3', 'top4']), ['back4', 'bot3', 'top4'], 'a lower win never takes anything away');
+    storeSave(at(ken + 1, POACHER, { medals: { [STOPS[ken].hero]: 'veryhard' } }));
+    assert.deepEqual(loadSave().closet.sort(), ['back4', 'bot3', 'mask3', 'top4'], 'a save beaten before gets every piece up to its medal');
+    storeSave(at(8, POACHER, { closet: ['cap10', 'top15', 'cap11'], wear: { cap: 10 } }));
+    assert.deepEqual([loadSave().wear.cap, loadSave().closet], [0, ['cap11']], 'a taken-out piece is dropped and the Breacher keeps its id');
+  }
   storeSave(at(8, POACHER, { name: 'Parcore' }));
   const dev = loadSave();
   assert.ok(dev.done === STOPS.length && canPlay(STOPS.findLastIndex((s) => s.open), dev.done), 'the dev name opens every built stop');
@@ -852,7 +866,8 @@ for (const road of [DROP_ROAD, DROP_ROAD.then, FIRST_ROAD, EMMAN_CAMP, ...ROADS]
   // Area 1's tower (Nov 27): its storeys are dropped down, over the field's start; its own checks are with The Drop's below.
   // Area 7's Rise and five cliffs zigzag (`zig`, Nov 30): walked their own way below.
   // Area 7's way down Emman's scaffold (Dec 12) doubles back: walked in its own order below.
-  const ordered = road.platforms.filter((p) => !p.off && !p.side && !p.site && !p.ck && !p.zig && !p.wd).sort((a, b) => a.x - b.x);
+  // Lantern Row's stairs and bridges (Dec 17) are slopes (`flight`) you walk: walked end to end in its own check.
+  const ordered = road.platforms.filter((p) => !p.off && !p.side && !p.site && !p.ck && !p.zig && !p.wd && !p.flight).sort((a, b) => a.x - b.x);
   for (let i = 1; i < ordered.length; i++) {
     // A `climb` floor needs Bourbon's wall, so no plain jump reaches it. Area 7 checks that both ways below.
     // A `grab` floor (Area 10) is reached only with Rods' hook; its own checks below make sure no jump does it.
@@ -869,14 +884,14 @@ for (const road of [DROP_ROAD, DROP_ROAD.then, FIRST_ROAD, EMMAN_CAMP, ...ROADS]
     const club = ordered[i].club;
     const from = club === undefined ? ordered[i - 1] : road.platforms.filter((p) => p.club === club && p.x < ordered[i].x).sort((a, b) => b.x - a.x)[0];
     if (!from) continue;
-    // A gap filled by solid steps (Lantern Row's stairs, Dec 8: four down to the canal street) is walked step by step in its own check.
-    if (road.town && road.risers.some((o) => o.x >= from.x + from.w - 1 && o.x < ordered[i].x)) continue;
+    // A stair or a bridge between them (Lantern Row's slopes, Dec 17) is walked in its own check.
+    if (road.town && road.platforms.some((o) => o.flight && o.x < ordered[i].x && o.x + o.w > from.x + from.w - 31)) continue;
     for (const hero of [SNIPER, TRAPPER, POACHER]) assert.ok(hop(hero, from, ordered[i], road.platforms) !== null, `${road.name}: hop to ${ordered[i].x},${ordered[i].y}`);
   }
   // A lift counts where it starts (Area 1's hoist, Nov 28: its men ride up on it). On a slope, its height there (Area 7's cliffs, Nov 30).
   const floor = (o) => [...road.platforms, ...(road.lifts ?? []).map((l) => ({ x: l.x, y: l.low, w: l.w }))].some((p) => (p.ramp ? Math.abs(rampY(p, o.x) - o.y) < 0.5 : p.y === o.y) && o.x > p.x && o.x < p.x + p.w);
-  // Area 1's Mine starts on the rope (Nov 16), over nothing.
-  for (const o of [...(road.rope || road.club ? [] : [road.start]), road.goal, ...road.checks, ...road.traps, ...road.foes, ...road.props, ...road.rollers.map((r) => ({ x: r.x - r.dir * -4, y: r.y }))]) assert.ok(floor(o), `${road.name}: ${o.x},${o.y} has a floor`);
+  // Area 1's Mine starts on the rope (Nov 16), over nothing. Area 14's cave ends on Harry's pet, never at its goal (Dec 18).
+  for (const o of [...(road.rope || road.club ? [] : [road.start]), ...(road.pet ? [] : [road.goal]), ...road.checks, ...road.traps, ...road.foes, ...road.props, ...road.rollers.map((r) => ({ x: r.x - r.dir * -4, y: r.y }))]) assert.ok(floor(o), `${road.name}: ${o.x},${o.y} has a floor`);
   for (const l of road.logs) assert.ok(floor({ x: l.x, y: l.floor }), `${road.name}: the log at ${l.x} swings over a floor`);
   // Ids index the page's colours: 4 for players, 2 more for Area 1's range, which Emman's five men use too.
   // Area 1's tower men (Nov 16) wear the guards' colour, so they don't count.
@@ -3517,6 +3532,36 @@ function fight(hero = SNIPER, talk = false) {
     rr.run(key);
     assert.ok(snap.camp.ck.gr.o === -1 && !p0(rr).ro, `key ${key} lets go on the road`);
   }
+  // Dec 18 (Adrian: slower, three only, wider, "so I perfectly swing from one to the other"): off the stair's head, one press at the front
+  // of each swing takes you hook to hook, never faster than 14 a step (it was 25), and the forklift never has you.
+  assert.equal(K.GARAGE_HOOKS.length, 3, 'three hooks');
+  assert.ok(K.GARAGE_HOOKS.every(([x], i) => !i || x - K.GARAGE_HOOKS[i - 1][0] >= 560), 'wide gaps');
+  for (const off of [KEY.SHOOT, KEY.JUMP]) {
+    const rr = at();
+    rr.send('{"garage":1}');
+    rr.run(0);
+    const px = snap.camp.ck.rn[3] + K.MOUTH;
+    const gr = () => snap.camp.ck.gr;
+    put(rr, px + K.BAY.office[0] + 60, K.SILL + K.BAY.landing, true);
+    const seen = [];
+    let was = [p0(rr).x, p0(rr).y, -1];
+    let top = 0;
+    for (let i = 0; i < 400 && !(seen.length === 3 && p0(rr).g); i++) {
+      const o = gr().o;
+      const th = o < 0 ? 0 : gr().hk.th[o];
+      if (o >= 0 && seen.at(-1) !== o) seen.push(o);
+      const { x, y, g, vy } = p0(rr);
+      if (o >= 0 && was[2] === o) top = Math.max(top, Math.hypot(x - was[0], y - was[1]));
+      // At the front of the swing: past 0.6 rad. On the stair's head: a jump at its edge, the second as you fall.
+      const go = o >= 0 ? (th > 600 ? off : 0) : !seen.length && (g ? x > px + K.BAY.office[1] - 15 : vy > 0) ? KEY.JUMP : 0;
+      was = [x, y, o];
+      rr.run(KEY.RIGHT | go);
+      assert.ok(!gr().dn, 'nothing has you on the way');
+    }
+    assert.deepEqual(seen, [0, 1, 2], `key ${off}: hook to hook to hook (${seen})`);
+    assert.ok(top < 14, `slow enough (${top.toFixed(1)} a step)`);
+    assert.ok(p0(rr).g && p0(rr).x > px + 2900 && p0(rr).x < px + K.BAY.dock.x0, `and down short of the dock (${Math.round(p0(rr).x - px)})`);
+  }
 
   // The rules on their own (clockrun.js), on a copy of the floors, with a body that only stands where it's put.
   const { createClock, AIM_STEPS, FIRE_EVERY, UP_STEPS, OUT_STEPS } = await import('./site/clockrun.js');
@@ -3787,7 +3832,11 @@ function fight(hero = SNIPER, talk = false) {
     const G = () => v.S().garage;
     // Dec 13 (Adrian: "just use those instead"): Mech William's hooks (mechhook.js). In the air touching one you hold on by yourself, A/D
     // swings, J lets go; on one the game gets no keys.
-    const hands = (k, d) => Object.assign(v.me, { x: px + K.GARAGE_HOOKS[k][0], y: K.SILL + K.GARAGE_HOOKS[k][1] + d + 46, g: false, ro: 0, vx: 0, vy: 0 });
+    // (d down the chain, wherever it's swinging.)
+    const hands = (k, d) => {
+      const th = (G().hk?.th[k] ?? 0) / 1000;
+      Object.assign(v.me, { x: px + K.GARAGE_HOOKS[k][0] + Math.sin(th) * d, y: K.SILL + K.GARAGE_HOOKS[k][1] + Math.cos(th) * d + 46, g: false, ro: 0, vx: 0, vy: 0 });
+    };
     hands(0, 200);
     v.steps(1);
     assert.ok(G().on === 0 && v.me.ro === 2 && G().awake, 'into the first hook: you hang on by yourself, and the room wakes');
@@ -3799,6 +3848,13 @@ function fight(hero = SNIPER, talk = false) {
       top = Math.max(top, Math.abs(G().hk.th[0]) / 1000);
     }
     assert.ok(top > 0.4 && top <= MH.SW.cap + 1e-3, `A/D swing it, never past its top (${top.toFixed(2)})`);
+    // Dec 18: it froze at its top with D held; it swings back.
+    let least = 9;
+    for (let i = 0; i < 90; i++) {
+      v.steps(1, KEY.RIGHT);
+      least = Math.min(least, G().hk.th[0] / 1000);
+    }
+    assert.ok(least < 0.2, `it never sticks at its top (${least.toFixed(2)})`);
     assert.ok(!v.fxs('shot').some((f) => f.x > px), 'nobody fires at you on a hook');
     v.steps(1);
     v.steps(1, KEY.SHOOT);
@@ -3816,13 +3872,14 @@ function fight(hero = SNIPER, talk = false) {
     v.steps(1, KEY.JUMP);
     assert.ok(G().on === -1 && v.me.vy < -8, `Space or W jumps off it (vy ${v.me.vy.toFixed(1)})`);
     // Down and dash let go too (Dec 12, Adrian).
-    for (const [k, key] of [[2, KEY.DOWN], [3, KEY.DASH]]) {
+    for (const [k, key] of [[2, KEY.DOWN], [0, KEY.DASH]]) {
       v.steps(1);
       hands(k, 200);
       v.steps(1);
       assert.equal(G().on, k, 'onto the next hook');
       v.steps(1, key);
       assert.equal(G().on, -1, 'Down and dash let go');
+      if (key === KEY.DOWN) assert.ok(v.me.vy > -2, `Down only drops you (vy ${v.me.vy.toFixed(1)})`);
     }
     // Dec 10 (Adrian): caught, its animation, Game Over, then a free try from the stairs ('retry6', not counted as a fall).
     const OVER = K.BAY_DOWN.down + K.BAY_DOWN.over;
@@ -4297,14 +4354,13 @@ function fight(hero = SNIPER, talk = false) {
   for (const c of road.crates) assert.ok(floor(c), `the crate at ${c.x},${c.y} sits on a floor`);
   for (const p of road.plates) assert.ok(floor(p), `the plate at ${p.x} is on a floor`);
   for (const g of road.gates) assert.ok(floor(g) && road.plates.some((p) => p.opens === g.id), `${g.id} stands on a floor and has a plate`);
-  for (const b of road.bars) assert.ok(floor(b), 'the barricade stands on a floor');
   // Each hook-only floor really is out of reach of every jump from the floor before it.
   const ordered = road.platforms.filter((p) => !p.off && !p.side).sort((a, b) => a.x - b.x);
   for (const [i, pl] of ordered.entries()) if (pl.grab) for (const hero of [SNIPER, ANGLER]) assert.equal(hop(hero, ordered[i - 1], pl, road.platforms), null, `no jump reaches ${pl.x},${pl.y}`);
 
   let snap = null;
-  const r = createRoad(stop, ANGLER, (m) => (snap = m));
-  const me = r.game.players[0];
+  let r = createRoad(stop, ANGLER, (m) => (snap = m));
+  let me = r.game.players[0];
   let seq = 0;
   let falls = 0;
   const press = (b) => {
@@ -4368,16 +4424,10 @@ function fight(hero = SNIPER, talk = false) {
   assert.equal(snap.camp.pz.p[0], 1, `the crate holds the plate down, at ${snap.camp.hc[0]}`);
   assert.equal(snap.camp.pz.g[0], 0, 'and the grate is up');
 
-  // Gate 2: one plate (Nov 30, Adrian), one crate on it.
-  stand(2330, 345, -1);
-  assert.deepEqual(lit().slice(0, 1), ['crate']);
-  hook();
-  idle(40);
-  assert.equal(snap.camp.pz.p[1], 1, `the plate is down, crates at ${JSON.stringify(snap.camp.hc)}`);
-  assert.equal(snap.camp.pz.g[1], 0, 'grate 2 is up');
+  assert.equal(road.gates.length, 1, 'one gate (Dec 17, Adrian)');
 
   // Three rings over the flooded hall, the guard under the last one, then a jump down to his floor.
-  stand(2800, 345, 1);
+  stand(2800, 300, 1);
   for (const n of [1, 2, 3]) {
     assert.equal(lit()[0], 'ring', `ring ${n} is lit`);
     hook();
@@ -4414,56 +4464,55 @@ function fight(hero = SNIPER, talk = false) {
     else press(0);
   }
 
-  // Up a ring to the plates, a crate from the bank and one from the rock under them.
+  // Up a ring to the high ledge, the guard on it reeled in.
   stand(4990, 420, 1);
   assert.equal(lit()[0], 'ring');
   hook();
   press(KEY.DOWN);
   idle(20);
-  assert.ok(me.g && me.y === 195, `let go onto the plates' floor, at ${me.x},${me.y}`);
+  assert.ok(me.g && me.y === 195, `let go onto the high ledge, at ${me.x},${me.y}`);
   for (let i = 0; i < 90 && snap.camp.yk < 5; i++) {
     if (lit()?.[0] === 'foe' && me.cd === 0) hook();
     else press(KEY.RIGHT);
   }
   idle(40);
   assert.ok(!foes().includes(5), 'the guard up top went over your shoulder into the water');
+  // Harry's pet (Dec 18): a hill in the water with one more ring in it, in reach only from its top. It's on a collar: hooked, the road is over
+  // (beast.js takes it from there), never a fall.
   idle(ROAD_HOOK_CD);
-  stand(5240, 195, -1);
-  assert.deepEqual(lit().slice(0, 1), ['crate']);
+  const pet = road.rings.findIndex((q) => q.pet);
+  stand(road.checks.at(-1).x, road.checks.at(-1).y, 1);
+  assert.ok(lit()?.[0] !== 'ring' || lit()[1] !== road.rings[pet].x, 'not from the ledge');
+  for (let i = 0; i < 160 && me.x < 6040; i++) press(KEY.RIGHT);
+  leapRight();
+  assert.ok(me.g && me.x > 6190, `one jump onto the hill, at ${me.x},${me.y}`);
+  for (let i = 0; i < 90 && !(lit()?.[0] === 'ring' && lit()[1] === road.rings[pet].x); i++) press(KEY.RIGHT);
+  assert.ok(me.g && me.x >= road.rings[pet].x - 420 && me.x < road.pet.x + 190, `the ring in reach from its top, at ${me.x},${me.y}`);
   hook();
-  idle(40);
-  idle(ROAD_HOOK_CD);
-  stand(5510, 195, 1);
-  hook();
-  idle(40);
-  assert.deepEqual(snap.camp.pz.p.slice(2, 4), [1, 1], `both top plates down, crates at ${JSON.stringify(snap.camp.hc)}`);
-  assert.equal(snap.camp.pz.g[2], 0, 'grate 3 is up');
-
-  // The barricade: shut, it stops you walking and shots; one hook rips it down.
-  idle(ROAD_HOOK_CD);
-  stand(6250, 345, 1);
+  assert.equal(snap.camp.ph, 'pet', 'it wakes');
+  assert.equal(snap.camp.ln?.[0], 'ring', 'his line still on it');
+  const held = [me.x, me.y];
   for (let i = 0; i < 30; i++) press(KEY.RIGHT);
-  assert.ok(me.x < road.bars[0].x, 'the barricade stops you');
-  // Nov 29: a keg behind you on the ledge, not the planks, is what lights up; he spins it, throws it, and it blows them in.
-  for (const k of road.kegs) assert.ok(floor(k), 'the keg sits on a floor');
-  stand(6250, 345, 1);
-  assert.equal(lit()[0], 'keg', 'the keg lights up, not the barricade');
-  hook();
-  assert.ok(snap.x.some((f) => f.k === 'kegboom') || snap.camp.rp === 1, 'it went off');
-  assert.equal(snap.camp.kg[0][0], 4, 'the keg is gone');
-  assert.equal(snap.camp.ln, null, 'and the line is home');
-  idle(20);
-  assert.equal(snap.camp.rp, 1, 'blown in');
-  assert.ok(!r.game.walls.some((w) => w.bar), 'and nothing of it stops you');
+  assert.deepEqual([me.x, me.y], held, 'and the road stands still');
+  assert.equal(falls, 0);
+
+  // The far shore (SHORE_ROAD), past the canal: nothing to hook where you climb out.
+  useMap(0);
+  r = createRoad({ ...stop, road: SHORE_ROAD }, ANGLER, (m) => (snap = m));
+  seq = 0;
+  me = r.game.players[0];
+  idle(4);
+  assert.ok(me.x === 6500 && me.g && me.y === 345, 'on her stone past the water');
+  assert.equal(lit(), null, 'nothing to hook there');
   // Shade's dark: a ring over the water, a step down, a last ring up, and the way in.
   for (let i = 0; i < 160 && me.x < 6780; i++) press(KEY.RIGHT);
   leapRight();
   assert.ok(me.g && me.y === 345 && me.x > 6890, `over the gap into the dark, at ${me.x},${me.y}`);
-  for (const [x, y, ring] of [[7300, 345, 5], [8470, 345, 6]]) {
+  for (const [x, y, ring] of [[7300, 345, 0], [8470, 345, 1]]) {
     stand(x, y, 1);
     assert.deepEqual(lit().slice(0, 1), ['ring'], `ring ${ring} is lit in the dark`);
     hook();
-    assert.equal(Math.round(me.x), road.rings[ring].x);
+    assert.equal(Math.round(me.x), SHORE_ROAD.rings[ring].x);
     press(KEY.DOWN);
     idle(20);
     assert.ok(me.g && me.y === 270, `let go onto the floor under ring ${ring}, at ${me.x},${me.y}`);
@@ -4984,7 +5033,7 @@ function fight(hero = SNIPER, talk = false) {
   assert.ok(!unlockedHeroes(i + 1).includes(HANDLER), 'clearing Area 14 does not unlock him');
   assert.ok(unlockedHeroes(STOPS.length).includes(HANDLER), 'Area 16 still does');
   const before = { done: i, gearK: SNIPER, gear: SHADE, bagSeen: true, fresh: [], diff: 'hard', medals: { [SHADE]: 'hard' }, met: [], name: '' };
-  assert.deepEqual(finishStop(before, i), { ...before, done: i + 1 }, 'the area counts as cleared, and nothing else changes');
+  assert.deepEqual(finishStop(before, i), { ...before, done: i + 1, closet: ['top17', 'bot16', 'back17'] }, 'the area counts as cleared, and gives only the Handler’s pieces up to Hard (a boss who gets away counts)');
 
   let last = null;
   const room = createFight(STOPS[i], SNIPER, (m) => (last = m));
@@ -5682,8 +5731,67 @@ console.log('campaign tests passed');
   assert.ok(road.props.some((p) => p.k === road.exit.gate && p.x === road.exit.x && p.y === road.exit.y), 'the same shutter that rose in the fight');
   assert.equal(road.end, 14070, 'about 14k long (Adrian, Dec 7: the square and the temple lane cut)');
   assert.deepEqual(road.checks.filter((c) => c.x > road.town.roofs).map((c) => Math.round((c.x - road.town.roofs) / 100) / 10), [1, 2.3, 3.5], 'his three roof flags, as far into the roofs as before');
-  // Flags are always safe (Adrian): no watchman on a flag's height within 720 of it (Dec 12: the first stood 520 from the canal flag).
-  for (const c of road.checks) for (const f of road.foes) assert.ok(Math.abs(f.y - c.y) > 40 || Math.abs(f.x - c.x) > 720, `Lantern Row: the flag at ${c.x} is safe from the watchman at ${f.x}`);
+  // Dec 16 (Adrian): no watchmen; the masked men on the roofs are the only foes.
+  assert.equal(road.foes.length, 0, 'Lantern Row has no watchmen');
+  // Dec 16, the festival night (festival.js): its places fit the road, and its rules work on the road's own numbers.
+  {
+    const { createFestival, maxScore } = await import('./site/festival.js');
+    const { townGround } = await import('./site/campaign.js');
+    const F = road.fest;
+    const G = F.gallery;
+    const level = townGround(G.mark);
+    for (const x of [G.range[0], G.range[1]]) assert.equal(townGround(x), level, `the gallery's targets at ${x} hang over the counter's level street`);
+    assert.ok(G.rows.at(-1) < 156 && G.rows.every((h, i) => !i || h > G.rows[i - 1]), 'its rows: a stand, a jump, a double jump, all in reach');
+    for (const c of F.cords) {
+      assert.ok(road.platforms.some((p) => p.roof && p.y === c.y && c.x0 >= p.x && c.x1 <= p.x + p.w), `the cord at ${c.x0} stands on one roof`);
+      assert.ok(road.checks.every((k) => k.y !== c.y || k.x < c.x0 - 120 || k.x > c.x1 + 120), `the cord at ${c.x0} hangs clear of every flag`);
+    }
+    const me = { x: G.mark, y: level, g: true, vx: 0, f: 1, lives: 5 };
+    const game = { bullets: [], fx: [], lanterns: [], nextId: 1 };
+    const fest = createFestival({ game, me, cfg: F, ground: townGround, HUMAN: 0 });
+    assert.equal(fest.what(), 'gallery', 'J at the counter starts a round');
+    fest.press();
+    fest.after();
+    fest.after();
+    const [, tx, row] = fest.camp().fv.gt[0];
+    game.bullets.push({ o: 0, x: tx + 5, y: level - G.rows[row], vx: 18, vy: 0 });
+    fest.after();
+    assert.ok(fest.camp().fv.g[1] >= 1, 'a shot through a target scores');
+    me.x = G.mark + 80;
+    fest.after();
+    assert.equal(fest.camp().fv.g[4], 0, 'walking off the counter ends the round');
+    // A perfect round (Dec 17): the hits climb to 4 each, it scores exactly the most there is, and the database takes that and little more.
+    me.x = G.mark;
+    fest.press();
+    assert.equal(fest.camp().fv.g[4], 0, 'a moment between rounds');
+    for (let i = 0; i < 45; i++) fest.after();
+    fest.press();
+    while (fest.camp().fv.g[4]) {
+      for (const [, x, r] of fest.camp().fv.gt) game.bullets.push({ o: 0, x, y: level - G.rows[r], vx: 18, vy: 0 });
+      fest.after();
+      game.bullets = [];
+    }
+    assert.equal(fest.camp().fv.g[1], maxScore(G), 'a perfect round scores the most there is');
+    const { readFileSync } = await import('node:fs');
+    const cap = +/score between 1 and (\d+)/.exec(readFileSync('supabase/schema.sql', 'utf8'))[1];
+    assert.ok(maxScore(G) <= cap && cap < maxScore(G) * 1.1, `the database's cap (${cap}) fits the most a round can score (${maxScore(G)})`);
+    // Let one get away and the count starts again; the pistol's kick never walks you off the counter.
+    for (let i = 0; i < 45; i++) fest.after();
+    fest.press();
+    me.x -= 40;
+    fest.after();
+    assert.ok(me.x > G.mark - 40, 'you come back to the counter');
+    for (let i = 0; i < 400; i++) fest.after();
+    assert.equal(fest.camp().fv.g[5], 1, 'a target that gets away starts the count again');
+    me.x = G.mark + 80;
+    fest.after();
+    const c = F.cords[0];
+    game.bullets.push({ o: 0, x: c.x0 + 30, y: c.y - c.drop, vx: 18, vy: 0 });
+    fest.after();
+    assert.equal(game.lanterns.length, c.n, 'a shot through a lantern drops its whole string');
+    fest.fell();
+    assert.equal(fest.camp().fv.c[0], 0, 'the cord is up again after a fall');
+  }
   // Every house stands on the street, clear of the canals, and in a district.
   for (const h of road.town.houses) {
     assert.ok(!road.town.canals.some(([a, b]) => h.x < b && h.x + h.w > a), `the house at ${h.x} is clear of the canals`);
@@ -5693,44 +5801,66 @@ console.log('campaign tests passed');
   assert.equal(road.town.districts.at(-1).to, road.town.roofs, 'the town ends where the roofs begin');
   for (const v of road.vendors) assert.ok(road.platforms.some((p) => p.y === v.y && v.x > p.x && v.x < p.x + p.w), `the vendor at ${v.x} stands on the street`);
   for (let i = 1; i < road.story.length; i++) assert.ok(road.story[i].x >= road.story[i - 1].x, `the lines are in order at ${road.story[i].x}`);
-  // The town has no holes but the canals: elsewhere the street only changes height (Nov 9), over stone steps a hop apart that fill the gap.
+  // The town has no holes but the canals: elsewhere the street only changes height (Nov 9), over stairs of low steps (Dec 17: 19 each,
+  // half the old hop) with a slope under them that meets each stretch at its height; every canal has a humped bridge over it.
   const street = road.platforms.filter((p) => p.street).sort((a, b) => a.x - b.x);
-  const steps = road.risers.map((o) => ({ x: o.x, top: o.y - WALL_H }));
+  const flights = road.platforms.filter((p) => p.flight);
   for (let i = 1; i < street.length; i++) {
     const [p, q] = [street[i - 1], street[i]];
-    if (road.town.canals.some(([a, b]) => a === p.x + p.w && b === q.x)) continue;
-    const stair = steps.filter((o) => o.x >= p.x + p.w && o.x < q.x).sort((a, b) => a.x - b.x);
-    assert.equal(stair.length * WALL_W, q.x - p.x - p.w, `steps fill the gap at ${q.x}`);
-    assert.ok(stair.length > 0, `a stair between the heights at ${q.x}`);
-    let y = p.y;
-    for (const o of [...stair, { top: q.y }]) {
-      assert.ok(Math.abs(o.top - y) <= 38 || o.top === y, `each step at ${q.x} is a hop`);
-      y = o.top;
-    }
+    const way = flights.filter((o) => o.x >= p.x + p.w - 31 && o.x + o.w <= q.x + 31).sort((a, b) => a.x - b.x);
+    assert.ok(way.length > 0, `a stair or a bridge between ${p.x + p.w} and ${q.x}`);
+    assert.ok(way.every((o) => o.ramp && Math.abs(o.ramp / o.w) < 0.9), `slopes you can walk between ${p.x + p.w} and ${q.x}`);
+    assert.ok(Math.abs(way[0].y - p.y) < 0.5 && Math.abs(way.at(-1).y + way.at(-1).ramp - q.y) < 0.5, `they meet the street's heights at ${q.x}`);
   }
+  assert.ok(road.town.steps.every((o, i, a) => i === 0 || a[i - 1].x + WALL_W !== o.x || Math.abs(o.top - a[i - 1].top) === 19), 'each step 19 up from the last');
   // Dec 8 (Adrian): the stretch before the first bridge is raised with a good amount of stairs.
   assert.ok(new Set(street.filter((p) => p.x < road.town.canals[0][0]).map((p) => p.y)).size >= 4, 'four heights before the first bridge');
-  for (const h of road.town.houses) assert.ok(street.some((p) => p.y === 420 + h.dy && h.x >= p.x - 6 && h.x + h.w <= p.x + p.w + 6), `the house at ${h.x} stands on one height`);
-  for (const [a, b] of road.town.canals) assert.ok(road.platforms.some((p) => p.bridge && p.x < a && p.x + p.w > b), `a bridge over ${a}`);
+  // (A canal house's corner may stand over the foot of its bridge's slope, Dec 17: the bridges begin 30 short of the banks.)
+  const foot = (p) => (road.town.bridges.some((b) => b.x0 === p.x + p.w) ? 30 : 6);
+  for (const h of road.town.houses) assert.ok(street.some((p) => p.y === 420 + h.dy && h.x >= p.x - 6 && h.x + h.w <= p.x + p.w + foot(p)), `the house at ${h.x} stands on one height`);
+  for (const [a, b] of road.town.canals) {
+    const parts = road.platforms.filter((p) => p.bridge && p.x < b + 60 && p.x + p.w > a - 60).sort((p, q) => p.x - q.x);
+    assert.ok(parts.length === 3 && parts[0].x < a && parts[2].x + parts[2].w > b && parts.every((p, k) => !k || p.x === parts[k - 1].x + parts[k - 1].w), `a bridge over ${a}, end to end`);
+    assert.ok(parts[0].y === 420 && parts[2].y + parts[2].ramp === 420, `the bridge over ${a} meets the street at both ends`);
+  }
 
   // The masked men, in the real room. You can't be hit here (i), so this only watches how they come and go.
   let last = null;
   const room = createRoad(stop, HANDLER, (m) => (last = m), 'hard');
   const me = room.game.players[0];
-  // A step is solid: walking into it stops you on the street; a hop takes you up onto the higher stretch past it.
+  // Dec 17 (Adrian: "walking straight doesn't step up, i need to jump"): holding right with no jump walks you from the yard up every stair,
+  // over every bridge (the third's gate tower stops you on its crest) and back, never off the ground; the same for the valley stair.
   {
-    const up = road.risers[0];
-    Object.assign(me, { x: up.x - 60, y: 420, vx: 0, vy: 0, g: true, i: 99 });
-    for (let t = 0; t < 30; t++) {
-      room.send(JSON.stringify({ s: t, b: KEY.RIGHT }));
-      room.tick();
+    const walk = (from, to, y) => {
+      usePlatforms(road.platforms);
+      const p = fresh(HANDLER, road.platforms.find((f) => f.street && f.y === y && from > f.x && from < f.x + f.w), road.platforms);
+      Object.assign(p, { x: from, y, vx: 0, vy: 0, g: true });
+      const key = to > from ? KEY.RIGHT : KEY.LEFT;
+      let air = 0;
+      for (let t = 0; t < 3000 && (to > from ? p.x < to : p.x > to); t++) {
+        movePlayer(p, key);
+        if (!p.g) air++;
+      }
+      return { p, air };
+    };
+    const G = C.GATE;
+    // (A bare body has no walls: the gate tower's own check, in the room below, stops you at it.)
+    let { p, air } = walk(1300, G.x - 25, 420);
+    assert.ok(air === 0 && p.y === G.deck, `walked up onto the third bridge's crest: ${Math.round(p.x)},${Math.round(p.y)}, ${air} in the air`);
+    for (const [from, to] of [[5500, 1300], [5900, 8700], [8700, 5900]]) {
+      ({ p, air } = walk(from, to, 420));
+      assert.ok(air === 0 && Math.abs(p.x - to) < 8 && p.y === 420, `walked from ${from} to ${to}: ${Math.round(p.x)},${p.y}, ${air} in the air`);
     }
-    assert.ok(me.x < up.x && me.y === 420, 'the step stops you on the street');
-    for (let t = 30; t < 90; t++) {
-      room.send(JSON.stringify({ s: t, b: KEY.RIGHT | (t < 34 ? KEY.JUMP : 0) }));
-      room.tick();
+    const terraces = road.platforms.filter((f) => f.stair);
+    usePlatforms(road.platforms);
+    const q = fresh(HANDLER, terraces[0], road.platforms);
+    Object.assign(q, { x: terraces[0].x + 40, y: 420, vx: 0, vy: 0, g: true });
+    air = 0;
+    for (let t = 0; t < 600 && q.x < 13700; t++) {
+      movePlayer(q, KEY.RIGHT);
+      if (!q.g) air++;
     }
-    assert.ok(me.x > up.x + WALL_W && me.y === up.y - WALL_H && me.g, `and a hop takes you up: ${me.x},${me.y},${me.g}`);
+    assert.ok(air === 0 && q.y === terraces.at(-1).y, `walked up the valley stair: ${Math.round(q.x)},${q.y}, ${air} in the air`);
   }
   // Dec 12 (Adrian's pick, "Over the balconies"): the third bridge's gate tower stops you on the deck, and no double jump off the deck or the
   // fish house's walkway clears it; the way over climbs the drying deck, the ridge, the lookout and the cord, each one jump from the last.
@@ -5745,23 +5875,6 @@ console.log('campaign tests passed');
       room.tick();
     }
     assert.ok(me.x < G.x, `the gate tower stops you on the deck: ${me.x},${me.y}`);
-  }
-  // Nov 13 (Adrian): the valley stair's steps are solid too, so you can't walk under a terrace into the water; a hop puts you on the first.
-  {
-    const terrace = road.platforms.filter((p) => p.stair)[1];
-    const up = road.risers.find((o) => o.x === terrace.x - WALL_W);
-    assert.ok(up && up.y - WALL_H === 420 - 25, 'a step 25 up before the terrace');
-    Object.assign(me, { x: up.x - 60, y: 420, vx: 0, vy: 0, g: true, i: 99 });
-    for (let t = 0; t < 30; t++) {
-      room.send(JSON.stringify({ s: 1000 + t, b: KEY.RIGHT }));
-      room.tick();
-    }
-    assert.ok(me.x < up.x && me.y === 420, `the stair's step stops you: ${me.x},${me.y}`);
-    for (let t = 30; t < 90; t++) {
-      room.send(JSON.stringify({ s: 1000 + t, b: KEY.RIGHT | (t < 34 ? KEY.JUMP : 0) }));
-      room.tick();
-    }
-    assert.ok(me.y <= up.y - WALL_H && me.g, `and a hop takes you up it: ${me.x},${me.y}`);
   }
   // Nov 13 (Adrian): the storehouse's crates are steps, up onto its roof.
   {
@@ -5780,7 +5893,9 @@ console.log('campaign tests passed');
     const i = roofs.findIndex((p) => c.x >= p.x && c.x < p.x + p.w);
     assert.ok(roofs.slice(i + 1).find((p) => p.y !== roofs[i].y).y < roofs[i].y, `higher ground ahead of the flag at ${c.x}`);
   }
-  // Dec 11 (mine, unseen): the fire roof's firewall turns you back to its tower; up the tower, over the drying deck, over the wall.
+  // Dec 11 (mine, unseen): the fire roof's firewall turned you back to its tower; up the tower, over the drying deck, over the wall.
+  // Dec 17 (Adrian: walkable): the wall is one storey with low steps up it, walked; a jump off its top takes the next roof. The tower
+  // and the deck still take you over too.
   {
     const F = road.fire;
     const at = (x, y) => road.platforms.find((p) => p.y === y && x >= p.x && x < p.x + p.w);
@@ -5788,7 +5903,6 @@ console.log('campaign tests passed');
     const lands = F.lands.map((y) => at(F.x + 1, y));
     const hoshi = at(F.hoshi.x + 1, F.hoshi.y);
     const r7 = road.platforms.find((p) => p.roof && p.x > F.wall);
-    const r5 = road.platforms.filter((p) => p.roof && p.x < F.roof && p.y < 200).sort((a, b) => b.x - a.x)[0];
     const climbs = (a, b) => [SNIPER, TRAPPER, POACHER].every((h) => hop(h, a, b, road.platforms) !== null);
     usePlatforms(road.platforms);
     // Straight up through each landing from under it (they're one-way).
@@ -5802,28 +5916,16 @@ console.log('campaign tests passed');
     assert.ok(up(lands[0], lands[1]) && up(lands[1], lands[2]), 'up the tower landing by landing');
     assert.ok(climbs(lands[2], hoshi), 'across to the drying deck');
     assert.ok(climbs(hoshi, r7), 'over the firewall onto the next roof');
-    const dashHop = (from, to) => {
-      for (let second = 1; second < 30; second++)
-        for (let dash = 0; dash < 45; dash++) {
-          const p = fresh(SNIPER, from, road.platforms);
-          usePlatforms(road.platforms);
-          Object.assign(p, { x: from.x + from.w - 1, y: from.y, vx: 6.5, vy: 0, g: true, j: 2, f: 1, dc: 0, ds: 0 });
-          for (let t = 0; t < 120 && p.y < 600; t++) {
-            movePlayer(p, KEY.RIGHT | (t === 0 || t === second ? KEY.JUMP : 0) | (t === dash ? KEY.DASH : 0));
-            if (t > 1 && p.g) {
-              if (p.y === to.y && p.x >= to.x && p.x <= to.x + to.w) return true;
-              break;
-            }
-          }
-        }
-      return false;
-    };
-    // From anywhere on the fire roof, no jump or dash gets over the wall.
-    for (let x = F.roof + 20; x < F.wall - 10; x += 40) {
-      const from = { ...fireRoof, w: x - fireRoof.x };
-      assert.ok(!dashHop(from, r7), `the firewall stops a run from ${x}`);
+    const top = road.platforms.find((p) => p.x === F.wall && p.y === F.top);
+    const p = fresh(HANDLER, fireRoof, road.platforms);
+    Object.assign(p, { x: F.roof + 200, y: 300, vx: 0, vy: 0, g: true });
+    let air = 0;
+    for (let t = 0; t < 200 && p.x < F.wall + 10; t++) {
+      movePlayer(p, KEY.RIGHT);
+      if (!p.g) air++;
     }
-    assert.ok(!dashHop(r5, lands[2]) && !dashHop(r5, hoshi) && !dashHop(r5, r7), 'nothing off the roof before skips the climb');
+    assert.ok(top && air === 0 && p.y === F.top && p.g, `walked up the firewall's steps onto its top: ${Math.round(p.x)},${p.y}, ${air} in the air`);
+    assert.ok(climbs(top, r7), 'a jump off the firewall takes the next roof');
     usePlatforms(road.platforms);
   }
   const masked = () => room.game.players.filter((p) => p.kind === 'masked');

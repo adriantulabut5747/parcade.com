@@ -510,3 +510,37 @@ do $$ begin
     revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
   end if;
 end $$;
+
+-- ---------- Tora's gallery (Dec 17, Adrian: "add a db here and a real leaderboards for players") ----------
+-- Each player's best round at the shooting gallery in Lantern Row, shown on the chalkboard by the stall. Players can't touch the table:
+-- gallery_shot keeps your best, gallery_board reads the top 10 and your own row. A tie goes to whoever shot it first.
+-- shortcut: the score is the browser's word, held only under the most a round can give (festival.js maxScore); a cheat can still claim
+-- that. Replay the round on the server if someone does.
+create table if not exists public.gallery (
+  id uuid primary key references public.profiles on delete cascade,
+  score int not null check (score between 1 and 150),
+  at timestamptz not null default now()
+);
+alter table public.gallery enable row level security;
+revoke all on public.gallery from anon, authenticated;
+
+create or replace function public.gallery_shot(s int) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.gallery as g (id, score) select p.id, s from public.profiles p where p.id = auth.uid()
+  on conflict (id) do update set score = excluded.score, at = now() where excluded.score > g.score;
+$$;
+revoke execute on function public.gallery_shot(int) from public, anon;
+grant execute on function public.gallery_shot(int) to authenticated;
+
+create or replace function public.gallery_board() returns table(place int, name text, score int, me boolean)
+language sql stable security definer set search_path = '' as $$
+  with r as (
+    select g.id, p.name, g.score, (row_number() over (order by g.score desc, g.at))::int as place
+    from public.gallery g join public.profiles p on p.id = g.id
+  )
+  select r.place, r.name, r.score, r.id is not distinct from auth.uid() from r
+  where r.place <= 10 or r.id = auth.uid()
+  order by r.place;
+$$;
+revoke execute on function public.gallery_board() from public;
+grant execute on function public.gallery_board() to anon, authenticated;

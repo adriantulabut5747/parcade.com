@@ -39,7 +39,7 @@ const wander = (r, amp, len) => {
 
 // ---------- The rock ----------
 // A wet stone: its outline wanders, its top catches the light, its foot goes dark, a glint where it's wettest.
-function stone(g, x, y, w, h, c, r, glint = 0.3) {
+export function stone(g, x, y, w, h, c, r, glint = 0.3) {
   const n = 11;
   const pts = Array.from({ length: n }, (_, i) => {
     const t = (i / n) * TAU - Math.PI;
@@ -50,7 +50,7 @@ function stone(g, x, y, w, h, c, r, glint = 0.3) {
   fillPts(g, g.fillStyle, pts);
   curve(g, `rgba(206,224,226,${glint})`, 1.2, x - w * 0.62, y - h * 0.52, x - w * 0.1, y - h * 1.04, x + w * 0.5, y - h * 0.6);
 }
-function mossMat(g, x, y, w, r) {
+export function mossMat(g, x, y, w, r) {
   for (let k = 0; k < 8 + w * 0.9; k++) {
     const u = (r() + r() - 1) * 0.5;
     ell(g, rgb(blend([16, 26, 15], [46, 66, 32], r() * r()), 0.8), x + u * w, y + (r() - 0.3) * 8 * (1 - Math.abs(u)), 0.9 + r() * 2, 0.9 + r() * 2.2);
@@ -289,7 +289,7 @@ const BUFS = new Map();
 const FS = 1.25;
 // Seconds since the water at depth h left the lip.
 const since = (h, v0) => (Math.sqrt(v0 * v0 + 2 * G * h) - v0) / G;
-function drawOne(g, f, now, t0, t1) {
+export function drawOne(g, f, now, t0, t1) {
   const y0 = Math.max(f.top, t0);
   const y1 = Math.min(f.bot + 6, t1);
   if (y1 - y0 < 4) return;
@@ -344,7 +344,7 @@ function drawOne(g, f, now, t0, t1) {
       const w = wide((y + yb) / 2) * q.w;
       const u = (y - f.top) / H;
       // The top of the long fall comes out of the dark.
-      o.globalAlpha = q.a * f.a * (f.top === TOP ? Math.min(1, Math.max(0, (y - TOP - 60) / 330)) : f.soft ? Math.min(1, (y + 2 - f.top) / 14) : Math.min(1, 0.45 + (y - f.top) / 40)) * Math.min(1, (f.bot + 8 - y) / Math.min(44, H * 0.4));
+      o.globalAlpha = q.a * f.a * (f.top === TOP ? Math.min(1, Math.max(0, (y - TOP - 60) / 330)) : f.soft ? Math.min(1, (y + 2 - f.top) / (f.soft > 1 ? f.soft : 14)) : Math.min(1, 0.45 + (y - f.top) / 40)) * Math.min(1, (f.bot + 8 - y) / Math.min(44, H * 0.4));
       if (o.globalAlpha < 0.01) continue;
       const py = Math.round((y - y0) * FS);
       const ph = Math.round((yb - y0) * FS) - py;
@@ -372,7 +372,7 @@ const rockArt = () =>
     }
   });
 // Water over a rock: broken white where it strikes, beads off either shoulder.
-function rockSplash(g, x, y, rr, now) {
+export function rockSplash(g, x, y, rr, now) {
   for (let k = 0; k < 7; k++) {
     const u = (k + 0.5) / 7 - 0.5;
     const p = 0.5 + 0.5 * Math.sin(now / (90 + 40 * h2(k, x)) + k * 2.2);
@@ -386,7 +386,7 @@ function rockSplash(g, x, y, rr, now) {
   }
 }
 // Where a fall lands: white water heaping and dropping, drops thrown up and out, mist breathing off it.
-function landing(g, [x, y, hw, k], now) {
+export function landing(g, [x, y, hw, k], now) {
   glow(g, '176,198,206', x, y - 2, hw * 1.15, 0.3 * k, 5 + 5 * k);
   const n = Math.round(8 + hw * 0.42);
   for (let i = 0; i < n; i++) {

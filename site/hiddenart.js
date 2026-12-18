@@ -10,7 +10,7 @@
 import { sprite, stamp } from './heroes.js';
 import { TAU, clamp01, glow, hgrad, light, mix, seeded, vgrad } from './paint.js';
 import { JUNGLE as J } from './rootwater.js';
-import { cushion, h2, lip, slabs, trimTop, vn } from './mossart.js';
+import { cushion, finish, h2, lip, slabsSteps, trimTop, vn } from './mossart.js';
 import { HIDDEN_GOAL as GOAL, HIDDEN_SUNK as HS, WATER_Y } from './sunkmap.js';
 
 const { rgb, blend, ell, seg, fillPts, curve } = J;
@@ -193,7 +193,8 @@ export function crystals(g, x, y, s, r, up = 1, a = 1) {
 // ---------- The temple's stone ----------
 // Dressed blocks in courses on one grid for the whole cave (so joined faces carry on), each worn round at its corners, chipped, now and
 // then cracked, carved, sagged or fallen out; glowing moss in the joints under what juts.
-export function masonry(g, xa, xb, ya, yb, P, seed, mossK = 1, gaps = true) {
+const masonry = (...a) => finish(masonrySteps(...a));
+function* masonrySteps(g, xa, xb, ya, yb, P, seed, mossK = 1, gaps = true) {
   g.fillStyle = rgb(blend(P.seam, P.dark, 0.45));
   g.fillRect(xa, ya, xb - xa, yb - ya);
   const rowH = (row) => 20 + h2(row, seed + 5) * 24;
@@ -237,6 +238,7 @@ export function masonry(g, xa, xb, ya, yb, P, seed, mossK = 1, gaps = true) {
       if (v > 0.94 && w > 50 && h > 32) glyph(g, (x0 + x1) / 2, yy + h / 2, h * 0.42, k + row, v > 0.975 ? 'glow' : 'carve');
       if (h2(Math.round(x0) + row * 11, seed + 5) < 0.2 * mossK && w > 30) cushion(g, [W(x0 + 6, y + h - 1), W((x0 + x1) / 2, y + h), W(x1 - 6, y + h - 1)], x0 + row, GMOSS, 0.6, 0.45);
     }
+    yield;
   }
 }
 
@@ -324,12 +326,13 @@ export function sigil(g, cx, cy, R, seed, a = 1) {
 // A floor's front: the cave's bedrock, the temple's courses built on it (their foot wandering, a few blocks hanging past it), the frieze
 // and its cornice, a sigil or a niche here and there, glowing vines out of the joints, crystals at the foot, the wet band, then the shade
 // that deepens toward the water and the stone shoulder of the edge.
-export function templeFace(g, p, xa, xb, foot) {
+// In steps (Dec 18), as sunkart.js's painters are.
+export function* templeFace(g, p, xa, xb, foot) {
   const y0 = p.y;
   const at = () => y0;
   const s = Math.abs(p.x0 % 997);
   const r = seeded(s + 19);
-  slabs(g, xa, xb, y0 - 4, foot + 6, BED, 611, { cw: 120, bh: 84, moss: 0.08, mossC: GMOSS });
+  yield* slabsSteps(g, xa, xb, y0 - 4, foot + 6, BED, 611, { cw: 120, bh: 84, moss: 0.08, mossC: GMOSS });
   const base = (x) => y0 + 118 + 70 * vn(x / 170, s + 3) + 14 * vn(x / 37, 5);
   g.save();
   g.beginPath();
@@ -338,8 +341,9 @@ export function templeFace(g, p, xa, xb, foot) {
   g.lineTo(xb + 4, y0 - 20);
   g.closePath();
   g.clip();
-  masonry(g, xa, xb, y0 + 20, y0 + 230, ST, 7);
+  yield* masonrySteps(g, xa, xb, y0 + 20, y0 + 230, ST, 7);
   g.restore();
+  yield;
   // Its bedding on the rock: a shade under the courses, the moss along it, a few blocks fallen and lodged lower.
   g.fillStyle = 'rgba(4,8,10,.5)';
   g.beginPath();
@@ -526,11 +530,11 @@ export function templeTop(g, p, D) {
 }
 
 // Loose shale: thin plates in layers, a broken block of the temple caught in them now and then.
-export function slateFace(g, p, xa, xb, foot) {
+export function* slateFace(g, p, xa, xb, foot) {
   const y0 = p.y;
   const at = () => y0;
   const r = seeded(p.x0 + 5);
-  slabs(g, xa, xb, y0 - 4, foot + 6, SL, 613, { cw: 52, bh: 15, moss: 0.04, mossC: GMOSS });
+  yield* slabsSteps(g, xa, xb, y0 - 4, foot + 6, SL, 613, { cw: 52, bh: 15, moss: 0.04, mossC: GMOSS });
   for (let x = xa + 50 + r() * 60; x < xb - 30; x += 110 + r() * 160) {
     const y = y0 + 30 + r() * 90;
     const w = 24 + r() * 18;
@@ -796,10 +800,11 @@ function pilaster(g, x, k) {
 }
 // The tile's x0..x1, painted over the cave's slabs (sunkart.js caveWall): bays and pilasters on one grid for the cave, every few bays
 // fallen in (rock only), the cave's rock hanging down over the face's top and crystals at its foot.
-export function templeWall(g, x0, x1, rockP, rockMoss) {
+export function* templeWall(g, x0, x1, rockP, rockMoss) {
   for (let k = Math.floor((x0 - BAY) / BAY); k * BAY < x1 + BAY; k++) {
     if (h2(k, 500) < 0.16) continue;
     bay(g, k * BAY + BAY / 2, k);
+    yield;
   }
   for (let k = Math.floor((x0 - BAY) / BAY); k * BAY < x1 + BAY; k++) if (h2(k, 500) >= 0.16 || h2(k - 1, 500) >= 0.16) pilaster(g, k * BAY, k);
   // The cave's rock over the top of it, deep in places.
@@ -810,7 +815,7 @@ export function templeWall(g, x0, x1, rockP, rockMoss) {
   for (let x = x0 - 4; x <= x1 + 4; x += 6) g.lineTo(x, hang(x));
   g.lineTo(x1 + 4, -560);
   g.clip();
-  slabs(g, x0 - 4, x1 + 4, -560, 200, rockP, 557, { cw: 150, bh: 110, moss: 0.08, mossC: rockMoss });
+  yield* slabsSteps(g, x0 - 4, x1 + 4, -560, 200, rockP, 557, { cw: 150, bh: 110, moss: 0.08, mossC: rockMoss });
   g.restore();
   g.fillStyle = 'rgba(2,5,8,.55)';
   g.beginPath();

@@ -72,3 +72,11 @@ time. His call; the build mine, unseen by him.
 ## Dec 15 (Adrian: "the loading box blocks the area tag")
 
 The bottom-right tag ("Area N · place") is hidden while `#loading-mark` shows (ink.css, `body:has(...)`), and shows when loading is done. Under it, his ask: the difficulty (Easy ... Legend), smaller and dim gold (`data-diff`, `#area-tag::after`). His calls; the build mine, unseen by him.
+
+## Dec 17 (Adrian: "the icons on the top right should be hidden too")
+
+`#hud-right` (bag, fullscreen, menu, ping) is hidden with the area tag while `#loading-mark` shows (ink.css, same `body:has(...)` rule). His call; the build mine, unseen by him.
+
+## Dec 17, later: the loading card (Adrian's pick B, "Five Hearts", of four in https://claude.ai/artifact/QJib12RB4dd57AbVEkJa9r)
+
+A start from a menu or the map (the canvas was going black: `startLoading`'s `cold`) shows `#loading-card` (index.html, ink.css) instead of black and the mark: "AREA N · PLACE · DIFFICULTY" (read off `#area-tag` on the first held frame), PARCADE in Tourney italic cream, a gold rule that draws, five red hearts that pop in one by one, a tip from `LOSS_TIPS` at the foot. Only transform and opacity animate, so it keeps moving while a build holds the page. It stays 1 s at least and fades in 0.3 s (`dropCard`); the area title waits for it. Area to area keeps the held picture and the small mark (his Dec 10 call). Going back to the map or home mid-load hides it; the GPU-reset reload's "Tap to continue" uses the mark, not the card. His pick; the build, the tips reused and the 1 s floor mine, unseen by him.

@@ -518,23 +518,15 @@ function range(g, fy, left, wide, base, body, litC, haze, shift) {
   g.clip();
   g.fillStyle = litC;
   g.fillRect(left - 40, base - 400, wide + 80, 500);
-  // Right of the moon the lit flanks face left; left of it, right.
-  g.save();
+  // Right of the moon the lit flanks face left; left of it, right. One line, easing over under the moon (Dec 17: two halves met at the
+  // moon's x on a step and a ruled line down the hill).
   g.beginPath();
-  g.rect(MX, base - 420, left + wide + 60 - MX, 520);
-  g.clip();
-  shape(shift[0], shift[1]);
+  g.moveTo(left - 60, base + 60);
+  for (let x = left - 60; x <= left + wide + 60; x += 6) g.lineTo(x, fy(x - shift[0] * Math.tanh((x - MX) / 90)) + shift[1]);
+  g.lineTo(left + wide + 60, base + 60);
+  g.closePath();
   g.fillStyle = body;
   g.fill();
-  g.restore();
-  g.save();
-  g.beginPath();
-  g.rect(left - 60, base - 420, MX - left + 60, 520);
-  g.clip();
-  shape(-shift[0], shift[1]);
-  g.fillStyle = body;
-  g.fill();
-  g.restore();
   g.fillStyle = vgrad(g, base - 90, base, [[0, `rgba(${haze},0)`], [1, `rgba(${haze},.8)`]]);
   g.fillRect(left - 40, base - 90, wide + 80, 150);
   g.restore();
@@ -3123,6 +3115,47 @@ export function hoist(g) {
   rope(g, [[s0 + 2, sy + 4.4], f0], 1.3);
   rope(g, [[s1 - 2, sy + 4.4], f1], 1.3);
 }
+// It hangs live (Dec 17, sim.js `moveHang`): never in the arena's picture, stamped over it with its platform dx, dy off its rest. Leaned
+// from the sheave, so the ropes slant and stretch while the boards stay level under everyone's feet, a hair of tilt with the swing.
+const HOIST_BOX = [376, 74, 128, 156];
+let hoistPic = null;
+// Where the fight last drew it, so Mae's ending (rescue.js) starts it swinging from there.
+let hoistAt = [0, 0];
+export const hoistLast = () => hoistAt;
+export function drawHoist(g, dx = 0, dy = 0, film = false) {
+  if (!film) hoistAt = [dx, dy];
+  const t = g.getTransform();
+  const k = Math.min(4, Math.ceil(Math.hypot(t.a, t.b) * 4) / 4 || 1);
+  if (!(hoistPic?.k >= k)) {
+    const [x, y, w, h] = HOIST_BOX;
+    const c = canvas(w * k, h * k);
+    const cg = c.getContext('2d');
+    cg.setTransform(k, 0, 0, k, -x * k, -y * k);
+    hoist(cg);
+    hoistPic = { c, k };
+  }
+  // The ropes from the sheave down to just over the spreader lean and stretch; from there down (spreader, slings, pallet) it moves whole and
+  // stays level, so the boards are where the rules put them.
+  const { x, y } = C.tip;
+  const seam = HANG.y - 25;
+  const [bx, by, bw, bh] = HOIST_BOX;
+  g.save();
+  g.translate(x, y);
+  g.transform(1, 0, dx / (seam - y), 1 + dy / (seam - y), 0, 0);
+  g.translate(-x, -y);
+  g.beginPath();
+  g.rect(bx - 2, by, bw + 4, seam - by);
+  g.clip();
+  g.drawImage(hoistPic.c, bx, by, bw, bh);
+  g.restore();
+  g.save();
+  g.translate(dx, dy);
+  g.beginPath();
+  g.rect(bx - 2, seam, bw + 4, by + bh - seam);
+  g.clip();
+  g.drawImage(hoistPic.c, bx, by, bw, bh);
+  g.restore();
+}
 // Mae's escape: the cask of lantern oil on the crane's bottom deck (scenery; only the escape's rifle sets it off). A cedar taru: staves
 // round a belly, two braided bamboo hoops, a black lacquered band with their crest in gold (the escape's glint comes off its gilt rim),
 // the lid's chime and boards, a plug, oil run down its side.
@@ -3330,7 +3363,6 @@ export function arena(g, view, left, top, wide, tall, platforms, bare = false) {
     tower(wg, true);
     barrel(wg, 748, 420);
     arm(wg);
-    hoist(wg);
   }
   // The pond's picture of it all: the world over the waterline flipped, squashed, tinted the water's navy, fading with depth.
   const rh = Math.min(200, WATER - top);

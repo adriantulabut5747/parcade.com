@@ -12,8 +12,7 @@
 // and two more (Dec 15, for wg003: "a robotic vibe techy one and a monster looking one"):
 //   The Machine:   cap 8 Dead Signal Helm, mask 8 Vent Jaw, top 9 Reactor Cuirass, bot 8 Servo Greaves, back 9 Grasp Rig
 //   The Leviathan: cap 9 Angler Hood, mask 9 Needle Maw, top 10 Barnacle Hide, bot 9 Reef Talons, back 10 Abyss Spine
-// and one in Shade's cloth (Dec 15, for wg003: "something that will look similar to shade"):
-//   The Wraith:    cap 10 Hollow Hood, mask 10 Pale Veil, top 11 Night Lames, bot 10 Hush Wraps, back 11 Ragged Pall
+// (cap 10 and 14 and their pieces were the Wraith and the Barrow King, taken out Dec 16 by Adrian's pick: the ids stay empty.)
 // and two of Parker's own for beating Rods and Mossback (Dec 16, for wg003: "it should be different!!", not copies of the bosses):
 //   The Breacher: cap 11 Boarding Helm, mask 11 Breach Mask, top 12 Boarding Smock, bot 11 Hobnail Puttees, back 12 Grapnel
 //   The Warden:   cap 12 Warden's Sallet, mask 12 Warden's Bevor, top 13 Fluted Plate, bot 12 Warden's Greaves, back 13 Stone Flail
@@ -30,13 +29,13 @@ export const setWardrobe = (w) => {
   for (const k of Object.keys(W)) W[k] = w?.[k] ?? 0;
 };
 // The pieces drawn here, by slot (anything else is sniper.js's own: cap 0, mask 0, top 0-1, bot 0, back 0-1).
-const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] };
+const MINE = { cap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16], mask: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16], top: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17], bot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16], back: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17] };
 const SET_OF = {
-  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow', 15: 'diver', 16: 'handler' },
-  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow', 15: 'diver', 16: 'handler' },
-  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow', 16: 'diver', 17: 'handler' },
-  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 10: 'wraith', 11: 'breach', 12: 'warden', 13: 'mourner', 14: 'barrow', 15: 'diver', 16: 'handler' },
-  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 11: 'wraith', 12: 'breach', 13: 'warden', 14: 'mourner', 15: 'barrow', 16: 'diver', 17: 'handler' },
+  cap: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 11: 'breach', 12: 'warden', 13: 'mourner', 15: 'diver', 16: 'handler' },
+  mask: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 11: 'breach', 12: 'warden', 13: 'mourner', 15: 'diver', 16: 'handler' },
+  top: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 12: 'breach', 13: 'warden', 14: 'mourner', 16: 'diver', 17: 'handler' },
+  bot: { 1: 'don', 2: 'ronin', 3: 'outlaw', 4: 'stalker', 5: 'plague', 6: 'berserker', 7: 'raider', 8: 'machine', 9: 'leviathan', 11: 'breach', 12: 'warden', 13: 'mourner', 15: 'diver', 16: 'handler' },
+  back: { 2: 'don', 3: 'ronin', 4: 'outlaw', 5: 'stalker', 6: 'plague', 7: 'berserker', 8: 'raider', 9: 'machine', 10: 'leviathan', 12: 'breach', 13: 'warden', 14: 'mourner', 16: 'diver', 17: 'handler' },
 };
 const on = (slot) => SET_OF[slot][W[slot]] ?? null;
 // Dotted: with two-digit pieces, cap 1 and top 10 would read the same as cap 10 and top 1.
@@ -63,9 +62,11 @@ export const keepsScarf = () => !DRESSED;
 // own colours (cape.col: near, lining, liningD), hanging at rest behind their own bodies; and a hat's shade over the eyes under their own hats.
 export const capeAtRest = (g, P, r, cape) => dressed({ back: 2 }, cape, () => overcoatLive(g, P, r));
 export const brimShade = (g, rx, ry) => dressed({ cap: 1 }, CAPE, () => hatShade(g, rx, ry));
-// A poster throws every cape drawn while it's set out behind on the wind (0-1).
+// A poster throws every cape drawn while it's set out behind on the wind (0-1); ph: the cloth's travelling wave at rest (a live poster's
+// clock, poster.js), so its folds ripple where nothing swings them.
 let WIND = 0;
-export const capeWind = (k = 0) => (WIND = k);
+let PH = 0;
+export const capeWind = (k = 0, ph = 0) => ((WIND = k), (PH = ph));
 // All five of one set: its small extra (the Don's gold signet, the Stalker's croc-tooth necklace).
 const fullSet = () => {
   const s = on('cap');
@@ -90,12 +91,9 @@ export const headBox = (B) => {
   // The Sallet's tail reaches 26.3 behind whatever box a mask chose.
   if (on('cap') === 'warden') b = grow(b, [-30, -20, 30, 20]);
   if (on('mask') === 'warden') b = grow(b, [-18, -17, 40, 38]);
-  // The Mourner's Snuffer Cowl points back to 23.5 behind, and with the whole set on its smoke rises to 28.5 behind and 30.5 up; the
-  // Barrow King's Tusk Jaw hangs to 18.8 below (Dec 16, measured over every cap and face).
-  // Either hat worn with the Ronin's or the Stalker's mask: those hang to 18.8 below too (their own hats' boxes allow for it).
+  // The Mourner's Snuffer Cowl points back to 23.5 behind, and with the whole set on its smoke rises to 28.5 behind and 30.5 up (Dec 16, measured over every cap and face).
+  // The cowl worn with the Ronin's or the Stalker's mask: those hang to 18.8 below too (their own hats' boxes allow for it).
   if (on('cap') === 'mourner') b = grow(b, fullSet() === 'mourner' ? [-32, -34, 32, 56] : [-27, -26, 27, 48]);
-  if (on('cap') === 'barrow') b = grow(b, [-24, -26, 48, 48]);
-  if (on('mask') === 'barrow') b = grow(b, [-18, -17, 40, 39]);
   // The full Deep Diver's bubbles rise to 26.8 above the Drowned Helm; the helm with the Ronin's or Stalker's mask, as above.
   if (on('cap') === 'diver') b = grow(b, fullSet() === 'diver' ? [-24, -30, 48, 52] : [-24, -26, 48, 48]);
   // The K9 Cap's brim reaches 24 in front, the Handler's Mask 17; the cap with the Ronin's or Stalker's mask, as above.
@@ -126,7 +124,7 @@ export const hidesKit = () => !!on('top');
 
 // ---------- Small helpers ----------
 const rgba = (c, a) => c.replace(')', `,${a})`).replace('rgb(', 'rgba(');
-const strokeP = (g, col, w, f, cap = 'round') => {
+export const strokeP = (g, col, w, f, cap = 'round') => {
   g.strokeStyle = col;
   g.lineWidth = w;
   g.lineCap = cap;
@@ -135,14 +133,14 @@ const strokeP = (g, col, w, f, cap = 'round') => {
   f();
   g.stroke();
 };
-const fillP = (g, col, f) => {
+export const fillP = (g, col, f) => {
   g.fillStyle = col;
   g.beginPath();
   f();
   g.fill();
 };
 // A clip to a path while f draws.
-const clipTo = (g, path, f) => {
+export const clipTo = (g, path, f) => {
   g.save();
   g.beginPath();
   path();
@@ -151,19 +149,19 @@ const clipTo = (g, path, f) => {
   g.restore();
 };
 // A stroke with its ink under it (straps, cords).
-const corded = (g, col, w, f) => {
+export const corded = (g, col, w, f) => {
   strokeP(g, INK, w + 1.4, f);
   strokeP(g, col, w, f);
 };
 // Along a bone from p to q: x runs down it, y across.
-const along = (g, p, q, f) => {
+export const along = (g, p, q, f) => {
   g.save();
   g.translate(p[0], p[1]);
   g.rotate(angOf(p, q));
   f(Math.hypot(q[0] - p[0], q[1] - p[1]));
   g.restore();
 };
-const mid = (a, b, k = 0.5) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+export const mid = (a, b, k = 0.5) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
 // A cool rim along a top edge, so a black piece reads on a dark map at fight size.
 const RIM = 'rgba(176,188,214,.3)';
 
@@ -220,7 +218,7 @@ function swing(key, k, heavy = 160, kk = 70, dd = 8) {
 // The spring's angle in the feet frame (which faces him right whichever way he looks).
 const feetAng = (a) => Math.atan2(Math.sin(a) * Math.sign(A.my), Math.cos(a) * Math.sign(A.mx));
 // A chain from p: n links of len along angle a, each bent a little more by the travelling wave. Returns the points.
-function chainPts(p, a, n, len, ph, amp, k0 = 0) {
+export function chainPts(p, a, n, len, ph, amp, k0 = 0) {
   const out = [p];
   let [x, y] = p;
   for (let i = 1; i <= n; i++) {
@@ -232,7 +230,7 @@ function chainPts(p, a, n, len, ph, amp, k0 = 0) {
   return out;
 }
 // A ribbon along points, w0 wide at its root to w1 at its end.
-function ribbonPts(L, w0, w1) {
+export function ribbonPts(L, w0, w1) {
   const left = [];
   const right = [];
   for (let i = 0; i < L.length; i++) {
@@ -248,12 +246,12 @@ function ribbonPts(L, w0, w1) {
   return left.concat(right.reverse());
 }
 // A hanging cloth: its top runs along `tops`, each column falls `lens[j]` along angle a(j) in n rows, bent by the wave. Returns columns.
-function clothCols(tops, lens, a, n, ph, amp) {
+export function clothCols(tops, lens, a, n, ph, amp) {
   return tops.map((t, j) => chainPts(t, a(j), n, lens[j] / n, ph + j * 0.55, amp));
 }
 // A hem that stops at his boots: a column that would fall past lim (y in the frame it's drawn in, the ground at 0, down positive) is drawn
 // up about its root, shorter, so a long coat hangs to the ankle and never lies along the floor or through it. Swung back, nothing changes.
-function toAnkle(cols, lim) {
+export function toAnkle(cols, lim) {
   return cols.map((c) => {
     const [x0, y0] = c[0];
     let lo = y0;
@@ -263,7 +261,7 @@ function toAnkle(cols, lim) {
     return c.map(([x, y]) => [x0 + (x - x0) * k, y0 + (y - y0) * k]);
   });
 }
-function clothPath(g, cols) {
+export function clothPath(g, cols) {
   g.moveTo(cols[0][0][0], cols[0][0][1]);
   for (const c of cols) g.lineTo(c[0][0], c[0][1]);
   const last = cols[cols.length - 1];
@@ -280,7 +278,7 @@ function clothPath(g, cols) {
   g.closePath();
 }
 // A cloth panel inked, with its folds (lines down the middle columns) and a lining strip along the hem.
-function drawCloth(g, cols, fill, opts = {}) {
+export function drawCloth(g, cols, fill, opts = {}) {
   const u = opts.u ?? 1;
   inked(g, fill, () => clothPath(g, cols), 1.4 * u);
   clipTo(g, () => clothPath(g, cols), () => {
@@ -336,8 +334,7 @@ function drawCloth(g, cols, fill, opts = {}) {
 // The head, after the face: the mask over the nose and mouth, and the hat's shade over the eyes. True when a mask of ours is on.
 export function wearMask(g, rx, ry, s) {
   const m = on('mask');
-  // Under the Hollow Hood the mask goes on over the hood's dark, so the hood draws it (hollowHood).
-  if (m && on('cap') !== 'wraith') maskOf(g, m, rx, ry, s);
+  if (m) maskOf(g, m, rx, ry, s);
   return !!m;
 }
 function maskOf(g, m, rx, ry, s) {
@@ -350,21 +347,18 @@ function maskOf(g, m, rx, ry, s) {
   else if (m === 'raider') grinVeil(g, rx, ry, s);
   else if (m === 'machine') ventJaw(g, rx, ry, s);
   else if (m === 'leviathan') needleMaw(g, rx, ry, s);
-  else if (m === 'wraith') paleVeil(g, rx, ry, s);
   else if (m === 'breach') breachMask(g, rx, ry, s);
   else if (m === 'warden') wardenBevor(g, rx, ry, s);
   else if (m === 'mourner') moSewnHush(g, rx, ry, s);
-  else if (m === 'barrow') tuskJaw(g, rx, ry, s);
   else if (m === 'diver') breather(g, rx, ry, s);
   else if (m === 'handler') handlerMask(g, rx, ry, s);
 }
 // The hat's shadow over the brow and eyes (drawn under the eyepiece ring, so only the gold catches light).
 export function hatShade(g, rx, ry) {
   const c = on('cap');
-  // The Hollow Hood's dark is its own (hollowHood).
-  if (!c || c === 'wraith') return;
-  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, breach: 0.62, warden: 0.6, mourner: 0.9, barrow: 0.7, diver: 0.36, handler: 0.6 }[c];
-  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, breach: 0.4, warden: 0.36, mourner: 0.66, barrow: 0.5, diver: 0.5, handler: 0.34 }[c];
+  if (!c) return;
+  const deep = { don: 0.62, ronin: 0.7, outlaw: 0.62, stalker: 0.66, plague: 0.68, berserker: 0.62, raider: 0.62, machine: 0.68, leviathan: 0.6, breach: 0.62, warden: 0.6, mourner: 0.9, diver: 0.36, handler: 0.6 }[c];
+  const low = { don: 0.55, ronin: 0.62, outlaw: 0.55, stalker: 0.5, plague: 0.55, berserker: 0.5, raider: 0.4, machine: 0.56, leviathan: 0.42, breach: 0.4, warden: 0.36, mourner: 0.66, diver: 0.5, handler: 0.34 }[c];
   g.save();
   g.beginPath();
   headPath(g, rx, ry);
@@ -394,11 +388,9 @@ export function wearCap(g, rx, ry, s) {
   else if (c === 'raider') sunWrap(g, rx, ry, s);
   else if (c === 'machine') signalHelm(g, rx, ry, s);
   else if (c === 'leviathan') anglerHood(g, rx, ry, s);
-  else if (c === 'wraith') hollowHood(g, rx, ry, s);
   else if (c === 'breach') boardingHelm(g, rx, ry, s);
   else if (c === 'warden') wardenSallet(g, rx, ry, s);
   else if (c === 'mourner') moSnufferCowl(g, rx, ry, s);
-  else if (c === 'barrow') hengeCrown(g, rx, ry, s);
   else if (c === 'diver') drownedHelm(g, rx, ry, s);
   else if (c === 'handler') k9Cap(g, rx, ry, s);
   return !!c;
@@ -407,8 +399,6 @@ export function wearCap(g, rx, ry, s) {
 // (len, a share of his own; the Grin Veil's knot is short).
 export function tailStyle() {
   const m = on('mask');
-  // The Hollow Hood is closed behind: his own band's tail and any mask's ends are tucked in.
-  if (on('cap') === 'wraith') return { none: true };
   if (m === 'don') return { fill: '#141418', edge: 'rgba(150,150,170,.35)', w: 2.4, n: 6, end: 'fringe' };
   if (m === 'ronin') return { fill: '#8e1b1f', edge: '#c33a32', w: 1.3, n: 6, end: 'tassel' };
   if (m === 'outlaw') return { fill: '#5e1a17', edge: 'rgba(232,220,196,.55)', w: 2.8, n: 4, end: 'point' };
@@ -420,12 +410,11 @@ export function tailStyle() {
   if (m === 'machine') return { fill: '#2a2c31', edge: 'rgba(170,182,204,.4)', w: 1.2, n: 4, end: 'point', len: 0.7 };
   if (m === 'leviathan') return { fill: '#1d2b30', edge: 'rgba(159,245,216,.45)', w: 2.2, n: 4, end: 'rag', len: 0.8 };
   // Without the hood, a short muted tail, never the pale of the veil itself, which read as a blade at fight size.
-  if (m === 'wraith') return { fill: '#7d8797', edge: 'rgba(30,36,46,.7)', w: 3, n: 4, end: 'rag', len: 0.75 };
   // The Breach Mask's rubber straps close behind: only a short strap end hangs off the buckle.
   if (m === 'breach') return { fill: '#1e2125', edge: 'rgba(160,170,182,.45)', w: 1.2, n: 3, end: 'point', len: 0.45 };
   // The bevor's leather strap, buckled behind the neck.
   if (m === 'warden') return { fill: '#2a2018', edge: 'rgba(216,169,94,.45)', w: 1.2, n: 3, end: 'point', len: 0.45 };
-  if (m === 'mourner' || m === 'barrow' || m === 'diver') return { none: true };
+  if (m === 'mourner' || m === 'diver') return { none: true };
   // The muzzle's leather strap, buckled behind the head.
   if (m === 'handler') return { fill: '#281b11', edge: 'rgba(232,200,120,.4)', w: 1.2, n: 3, end: 'point', len: 0.45 };
   return null;
@@ -443,15 +432,13 @@ export function torsoUnder(g, P, t, live) {
   else if (c === 'raider') robeUnder(g, P);
   else if (c === 'machine') cuirassUnder(g, P);
   else if (c === 'leviathan') hideUnder(g, P);
-  else if (c === 'wraith') lamesUnder(g, P);
   else if (c === 'breach') smockUnder(g, P);
   else if (c === 'warden') faulds(g, P);
   else if (c === 'mourner') moLamesUnder(g, P);
-  else if (c === 'barrow') cairnUnder(g, P);
   else if (c === 'diver') dressUnder(g, P);
   else if (c === 'handler') biteCoatUnder(g, P);
 }
-export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, wraith: WR8.plate, breach: BRC.smock, warden: WDN.coat, mourner: MOURN.cloth, barrow: BARROW.hide, diver: DIVER.canvas, handler: HND.coat })[on('top')] ?? null;
+export const torsoFill = () => ({ don: DOUBLE.near, ronin: HAORI.near, outlaw: DUSTER.shirt, stalker: MANTLE.near, plague: WAX.coat, berserker: WOOL.near, raider: ROBE.near, machine: STEEL.suit, leviathan: ABYSS.hide, breach: BRC.smock, warden: WDN.coat, mourner: MOURN.cloth, diver: DIVER.canvas, handler: HND.coat })[on('top')] ?? null;
 export function torsoIn(g, P, t) {
   const c = on('top');
   if (c === 'don') doubleIn(g, P);
@@ -463,11 +450,9 @@ export function torsoIn(g, P, t) {
   else if (c === 'raider') robeIn(g, P);
   else if (c === 'machine') cuirassIn(g, P);
   else if (c === 'leviathan') hideIn(g, P);
-  else if (c === 'wraith') lamesIn(g, P);
   else if (c === 'breach') smockIn(g, P);
   else if (c === 'warden') coatIn(g, P);
   else if (c === 'mourner') moLamesIn(g, P);
-  else if (c === 'barrow') cairnIn(g, P);
   else if (c === 'diver') dressIn(g, P);
   else if (c === 'handler') biteCoatIn(g, P);
 }
@@ -482,11 +467,9 @@ export function torsoFront(g, P, t, holster) {
   else if (c === 'raider') robeFront(g, P);
   else if (c === 'machine') cuirassFront(g, P);
   else if (c === 'leviathan') hideFront(g, P);
-  else if (c === 'wraith') lamesFront(g, P);
   else if (c === 'breach') rigFront(g, P);
   else if (c === 'warden') flutedFront(g, P);
   else if (c === 'mourner') moLamesFront(g, P);
-  else if (c === 'barrow') cairnFront(g, P);
   else if (c === 'diver') dressFront(g, P);
   else if (c === 'handler') biteCoatFront(g, P);
 }
@@ -497,9 +480,7 @@ export function torsoTop(g, P, t) {
   else if (c === 'stalker') mantleTop(g, P, t);
   else if (c === 'plague') gownCape(g, P);
   else if (c === 'berserker') peltTop(g, P);
-  else if (c === 'wraith') lamesClasp(g, P);
   else if (c === 'mourner') moLamesTop(g, P);
-  else if (c === 'barrow') cairnTop(g, P, t);
   else if (c === 'diver') dressTop(g, P);
   if (on('back') === 'don') overcoatCollar(g, P);
 }
@@ -515,11 +496,9 @@ export function sleeve(g, S, Ar, near) {
   else if (c === 'raider') robeSleeve(g, S, Ar, near);
   else if (c === 'machine') cuirassSleeve(g, S, Ar, near);
   else if (c === 'leviathan') hideSleeve(g, S, Ar, near);
-  else if (c === 'wraith') lamesSleeve(g, S, Ar, near);
   else if (c === 'breach') smockSleeve(g, S, Ar, near);
   else if (c === 'warden') plateSleeve(g, S, Ar, near);
   else if (c === 'mourner') moLamesSleeve(g, S, Ar, near);
-  else if (c === 'barrow') cairnSleeve(g, S, Ar, near);
   else if (c === 'diver') dressSleeve(g, S, Ar, near);
   else if (c === 'handler') biteSleeve(g, S, Ar, near);
   return !!c;
@@ -532,7 +511,6 @@ export function handOver(g, Ar, near) {
   if (on('top') === 'plague') physGlove(g, Ar, near);
   if (on('top') === 'machine') machineHand(g, Ar, near);
   if (on('top') === 'leviathan') webClaw(g, Ar, near);
-  if (on('top') === 'wraith') wraithCuff(g, Ar, near);
   if (on('top') === 'breach') breachGlove(g, Ar, near);
   if (on('top') === 'warden') wardenGauntlet(g, Ar, near);
   if (on('top') === 'mourner') moWraithGlove(g, Ar, near);
@@ -551,11 +529,9 @@ export function leg(g, hip, L, ang, near, P, t) {
   else if (c === 'raider') duneLeg(g, hip, L, ang, near);
   else if (c === 'machine') greaveLeg(g, hip, L, ang, near);
   else if (c === 'leviathan') reefLeg(g, hip, L, ang, near);
-  else if (c === 'wraith') hushLeg(g, hip, L, ang, near);
   else if (c === 'breach') puttLeg(g, hip, L, ang, near);
   else if (c === 'warden') plateLeg(g, hip, L, ang, near);
   else if (c === 'mourner') moHushLeg(g, hip, L, ang, near);
-  else if (c === 'barrow') greaveLegB(g, hip, L, ang, near);
   else if (c === 'diver') leadLeg(g, hip, L, ang, near);
   else if (c === 'handler') kennelLeg(g, hip, L, ang, near);
   return !!c;
@@ -576,11 +552,9 @@ export function back(g, P, r, t, live) {
   else if (c === 'raider') lanceBack(g, P, r);
   else if (c === 'machine') rigBack(g, P, r);
   else if (c === 'leviathan') spineBack(g, P, r);
-  else if (c === 'wraith') pallBack(g, P, r);
   else if (c === 'breach') grapnelBack(g, P, r);
   else if (c === 'warden') flailBack(g, P, r);
   else if (c === 'mourner') moShroudBack(g, P, r);
-  else if (c === 'barrow') standingStone(g, P, r);
   else if (c === 'diver') tankBack(g, P, r);
   else if (c === 'handler') tugPack(g, P, r);
   return !!c;
@@ -602,11 +576,9 @@ export function behind(g, P, r, t, live) {
   if (on('back') === 'machine') armLive(g, P, r, null);
   if (on('top') === 'leviathan') finLive(g, P, r, null);
   if (on('back') === 'leviathan') tentacleLive(g, P, r, null);
-  if (on('back') === 'wraith') pallLive(g, P, r, null);
   if (on('back') === 'breach' || on('top') === 'breach') breachLive(g, P, r);
   if (on('back') === 'warden') flailHead(g, P, r);
   if (on('back') === 'mourner') moShroudLive(g, P, r, null);
-  if (on('back') === 'barrow') stoneLive(g, P, r, null);
   if (on('back') === 'diver') gutLive(g, P, r, null);
   if (on('back') === 'handler' || on('top') === 'handler') handlerLive(g, P, r);
 }
@@ -629,11 +601,9 @@ export function under(g, P, r, at, head) {
     if (on('back') === 'machine') armLive(g, P, r, at);
     if (on('top') === 'leviathan') finLive(g, P, r, at);
     if (on('back') === 'leviathan') tentacleLive(g, P, r, at);
-    if (on('back') === 'wraith') pallLive(g, P, r, at);
     if (on('back') === 'breach' || on('top') === 'breach') breachLive(g, P, r);
     if (on('back') === 'warden') flailHead(g, P, r);
     if (on('back') === 'mourner') moShroudLive(g, P, r, at);
-    if (on('back') === 'barrow') stoneLive(g, P, r, at);
     if (on('back') === 'diver') gutLive(g, P, r, at);
     if (on('back') === 'handler' || on('top') === 'handler') handlerLive(g, P, r);
   } finally {
@@ -644,7 +614,7 @@ export function under(g, P, r, at, head) {
 // A part that swings: in a fight, the spring at its anchor (feet frame, drawn there); at rest, straight down in the body frame.
 // paint(g, p, a, st, u): p the anchor and a the angle in the frame drawn in, st the spring (or a still one), u body units per unit.
 function hung(g, key, anchor, heavy, paint, kk, dd) {
-  if (!A) return paint(g, anchor, PI / 2 + 0.12, { ph: 0, sp: 0, av: 0 }, 1);
+  if (!A) return paint(g, anchor, PI / 2 + 0.12, { ph: PH, sp: 0, av: 0 }, 1);
   const k = feet(g, anchor);
   const st = swing(key, k, heavy, kk, dd);
   const u = A.s / Math.abs(A.my);
@@ -654,8 +624,8 @@ function hung(g, key, anchor, heavy, paint, kk, dd) {
   g.restore();
 }
 // The same for a part with several anchors (a hem): pts in the body frame, all on one spring at pts[0].
-function hungMany(g, key, pts, heavy, paint, kk, dd) {
-  if (!A) return paint(g, pts, PI / 2 + 0.1, { ph: 0, sp: 0, av: 0 }, 1);
+export function hungMany(g, key, pts, heavy, paint, kk, dd) {
+  if (!A) return paint(g, pts, PI / 2 + 0.1, { ph: PH, sp: 0, av: 0 }, 1);
   const ks = pts.map((p) => feet(g, p));
   const st = swing(key, ks[0], heavy, kk, dd);
   const u = A.s / Math.abs(A.my);
@@ -1695,6 +1665,16 @@ function dusterLive(g, P, r, _at, C = DUSTER) {
       drawCloth(h, cols, cols === back ? C.coat : C.far, { u, lining: C.lining, liningW: 2 * u, rim: cols === back ? C.rim : null });
     }
   }, 58, 6.5);
+}
+// Bourbon's moss mantle (moss.js, Dec 16): f draws its hanging parts with hungMany on the springs. at: sniper.js tailAt() in a fight,
+// null at rest.
+export function withSprings(at, f) {
+  A = at;
+  try {
+    return f();
+  } finally {
+    A = null;
+  }
 }
 // Ken's long hide coat (ken.js, Dec 15): the duster's split tails in his colours. at: sniper.js tailAt() in a fight, null at rest.
 export function coatTails(g, P, r, at, C) {
@@ -4722,508 +4702,13 @@ function finLive(g, P, r) {
   }, 60, 7);
 }
 
-// ==================================================================================================================================
-// THE WRAITH (Dec 15, for wg003: "something that will look similar to shade"; earned by beating Shade on Legend). Shade's own cloth worn
-// his way: the deep slate hood with its peak pulled up and back and nothing inside it but two pale eyes and his gold eyepiece, a pale veil
-// wound over the mouth, a cuirass of lames with throwing knives on the chest strap and dark vials on the belt, a plated near shoulder,
-// cross-bound bracers and shins, soft strapped boots, and a ragged pall to the boot tops with her short blade across the small of his back.
-// Her slate and pale; his metal is gold where hers is silver. All five: the eyes burn brighter and shadow curls off the pall's hem.
-// References: Shade (shade.js: shadeHead, cloak, pauldron, softBoot, vial, knife, shortBlade). Original: looks, names and lines mine.
-// ==================================================================================================================================
-const WR8 = { cloth: '#3a4556', clothL: '#55647a', clothD: '#222b38', far: '#2a3342', deep: '#151b25', void: '#05070b', plate: '#566175', plateD: '#2a3442', plateL: 'rgba(190,204,222,.3)', pale: '#c2cad6', paleD: '#727c8b', paleLine: 'rgba(50,60,74,.5)', wrap: '#8a95a6', wrapD: '#5c6676', leather: '#3b2c21', leatherL: '#6a4e36', steel: '#c9d1dc', steelD: '#8e99a8', gold: '#d4a548', goldL: '#f0cf7a', goldD: '#8a6a2e', eye: '#d7f4ff', rim: 'rgba(178,192,212,.55)' };
+// A two-stop linear gradient (the Breacher, Warden, Mourner, Deep Diver and Handler use it).
 const lin = (g, x0, y0, x1, y1, a, b) => {
   const gr = g.createLinearGradient(x0, y0, x1, y1);
   gr.addColorStop(0, a);
   gr.addColorStop(1, b);
   return gr;
 };
-// What his face is doing, for the eyes inside the hood (sniper.js drawHead tells us before it draws).
-let FACE = ['calm', false, 0];
-export const seeFace = (f, blink, look) => (FACE = [f, !!blink, look || 0]);
-// The hood's opening, toward the way he faces: centre and radii.
-const opening = (rx, ry) => [rx * 0.24 + FACE[2] * rx * 0.06, ry * 0.36, rx * 0.8, ry * 0.86];
-// Pale eyes in the dark at his own eyes' places, a soft cold glint round them; squinting, blinking, out cold or hurt as his face is.
-function wraithEyes(g, rx, ry, s) {
-  const [f, blink, look] = FACE;
-  const full = fullSet() === 'wraith';
-  const lx = look * rx * 0.1;
-  const pts = [[-rx * 0.06 + lx, ry * 0.42, 1], [rx * 0.46 + lx, ry * 0.42, 0.86]];
-  const ko = f === 'ko' || f === 'coldKo';
-  const shut = blink || f === 'shut';
-  const sq = { effort: 0.5, grit: 0.6, angry: 0.62, cold: 0.62, focus: 0.8 }[f] ?? 1;
-  if (!ko && !shut) for (const [x, y] of pts) {
-    const R = (full ? 4.6 : 3.6) * s;
-    const gl = g.createRadialGradient(x, y, 0, x, y, R);
-    gl.addColorStop(0, `rgba(215,244,255,${full ? 0.34 : 0.22})`);
-    gl.addColorStop(1, 'rgba(215,244,255,0)');
-    fillP(g, gl, () => g.arc(x, y, R, 0, TAU));
-  }
-  g.fillStyle = WR8.eye;
-  g.strokeStyle = WR8.eye;
-  g.lineCap = 'round';
-  for (const [i, [x, y, w]] of pts.entries()) {
-    g.beginPath();
-    if (ko) {
-      g.lineWidth = 0.7 * s;
-      for (let a = 0; a < 3.2 * PI; a += 0.25) g.lineTo(x + Math.cos(a) * a * 0.21 * s, y + Math.sin(a) * a * 0.21 * s);
-      g.stroke();
-    } else if (f === 'hurt') {
-      const d = i === 0 ? 1 : -1;
-      g.lineWidth = 1 * s;
-      g.moveTo(x - d * 1.2 * s, y - 1.4 * s);
-      g.lineTo(x + d * 1 * s, y);
-      g.lineTo(x - d * 1.2 * s, y + 1.4 * s);
-      g.stroke();
-    } else if (shut) {
-      g.lineWidth = 0.9 * s;
-      g.moveTo(x - 1.4 * s * w, y);
-      g.quadraticCurveTo(x, y + 1 * s, x + 1.4 * s * w, y);
-      g.stroke();
-    } else {
-      // An angry squint slants down toward the middle; the rest only squash.
-      const tilt = f === 'angry' || f === 'cold' || f === 'grit' ? (i === 0 ? 0.35 : -0.35) : 0;
-      g.ellipse(x, y, 1.15 * s * w, 2 * s * sq, tilt, 0, TAU);
-      g.fill();
-    }
-  }
-}
-// The Hollow Hood: Shade's hood cut to his head. Deep slate cloth, the peak pulled up and back with its tip gone limp, the crown seam
-// stitched in gold, a rolled rim round an opening with nothing in it: the dark, his two pale eyes, and the gold of his eyepiece.
-function hollowHood(g, rx, ry, s) {
-  const look = FACE[2];
-  const hood = () => {
-    g.moveTo(-rx * 1.12, ry * 0.95);
-    g.bezierCurveTo(-rx * 1.32, -ry * 0.2, -rx * 1.05, -ry * 1.05, -rx * 0.35, -ry * 1.3);
-    g.quadraticCurveTo(-rx * 0.3, -ry * 1.62, -rx * 0.52, -ry * 1.78);
-    g.quadraticCurveTo(-rx * 0.05, -ry * 1.66, rx * 0.12, -ry * 1.36);
-    g.bezierCurveTo(rx * 0.95, -ry * 1.2, rx * 1.26, -ry * 0.5, rx * 1.2, ry * 0.4);
-    g.quadraticCurveTo(rx * 1.14, ry * 1.02, rx * 0.7, ry * 1.14);
-    g.quadraticCurveTo(0, ry * 1.27, -rx * 1.12, ry * 0.95);
-    g.closePath();
-  };
-  inked(g, lin(g, -rx, -ry * 1.4, rx * 0.6, ry, WR8.clothL, WR8.clothD), hood, 1.7);
-  clipTo(g, hood, () => {
-    fillP(g, 'rgba(10,14,20,.38)', () => g.ellipse(-rx * 1.05, ry * 0.2, rx * 0.45, ry * 1.2, 0, 0, TAU));
-    fillP(g, 'rgba(150,168,192,.16)', () => g.ellipse(-rx * 0.55, -ry * 0.72, rx * 0.4, ry * 0.5, -0.5, 0, TAU));
-    fillP(g, 'rgba(10,14,20,.3)', () => g.ellipse(rx * 0.3, ry * 1.12, rx * 0.9, ry * 0.25, 0, 0, TAU));
-  });
-  // The seam up the crown to the peak, stitched in gold; a fold from the peak down the side.
-  strokeP(g, 'rgba(12,16,24,.55)', 0.9, () => {
-    g.moveTo(-rx * 0.98, ry * 0.3);
-    g.quadraticCurveTo(-rx * 0.95, -ry * 0.95, -rx * 0.42, -ry * 1.4);
-  });
-  g.setLineDash([1.1 * s, 1.3 * s]);
-  strokeP(g, 'rgba(222,178,86,.75)', 0.55 * s, () => {
-    g.moveTo(-rx * 0.9, ry * 0.25);
-    g.quadraticCurveTo(-rx * 0.86, -ry * 0.88, -rx * 0.36, -ry * 1.32);
-  });
-  g.setLineDash([]);
-  strokeP(g, 'rgba(10,14,20,.45)', 1, () => {
-    g.moveTo(-rx * 0.05, -ry * 1.28);
-    g.quadraticCurveTo(-rx * 0.4, -ry * 0.5, -rx * 0.55, ry * 0.55);
-  });
-  strokeP(g, WR8.rim, 0.7 * s, () => {
-    g.moveTo(-rx * 0.9, -ry * 0.95);
-    g.quadraticCurveTo(-rx * 0.5, -ry * 1.3, -rx * 0.36, -ry * 1.36);
-  });
-  // The opening: the lining, the dark inside it, the rolled rim round it.
-  const [fx, fy, ex, ey] = opening(rx, ry);
-  inked(g, WR8.deep, () => g.ellipse(fx, fy, ex, ey, 0, 0, TAU), 1.2);
-  fillP(g, WR8.void, () => g.ellipse(fx + rx * 0.06, fy + ry * 0.02, ex * 0.85, ey * 0.87, 0, 0, TAU));
-  wraithEyes(g, rx, ry, s);
-  // A mask of the set's sits over the dark (any other mask too, its ties and knot cut off behind the opening, where the hood hides them),
-  // then his eyepiece: the gold is the one warm thing in there.
-  const m = on('mask');
-  if (m) clipTo(g, () => g.rect(fx - ex * 0.92, -ry * 4, rx * 6, ry * 8), () => maskOf(g, m, rx, ry, s));
-  const mx0 = -rx * 0.06 + look * rx * 0.1;
-  const my0 = ry * 0.42;
-  const mr = 4.3 * s;
-  fillP(g, 'rgba(150,215,255,.16)', () => g.arc(mx0, my0, mr, 0, TAU));
-  strokeP(g, INK, 1.4 * s, () => g.arc(mx0, my0, mr, 0, TAU));
-  strokeP(g, '#d9a440', 0.7 * s, () => g.arc(mx0, my0, mr, 0, TAU));
-  fillP(g, 'rgba(255,255,255,.75)', () => g.ellipse(mx0 + mr * 0.45, my0 - mr * 0.5, 0.9 * s, 0.45 * s, -0.6, 0, TAU));
-  // The rolled rim over all of it.
-  strokeP(g, WR8.cloth, 2.4 * s, () => g.ellipse(fx, fy, ex, ey, 0, -3.3, 0.6));
-  strokeP(g, WR8.rim, 0.8 * s, () => g.ellipse(fx, fy, ex * 1.07, ey * 1.07, 0, -2.7, -0.7));
-  strokeP(g, INK, 0.9 * s, () => g.ellipse(fx, fy, ex * 0.86, ey * 0.87, 0, -3.3, 0.6));
-}
-// The Pale Veil: Shade's pale scarf wound up over his nose and mouth, three turns of it, knotted behind; under the hood it fills the
-// bottom of the dark, so the eyes are all that's left.
-function paleVeil(g, rx, ry, s) {
-  const top = () => {
-    g.moveTo(-rx * 1.1, ry * 0.32);
-    g.quadraticCurveTo(rx * 0.1, ry * 0.88, rx * 1.16, ry * 0.64);
-  };
-  const body = () => {
-    top();
-    g.lineTo(rx * 1.3, ry * 1.4);
-    g.lineTo(-rx * 1.3, ry * 1.4);
-    g.closePath();
-  };
-  const paint = () => {
-    fillP(g, lin(g, 0, ry * 0.45, 0, ry * 1.25, WR8.pale, WR8.paleD), body);
-    // The turns: a line under each, lit along its top edge.
-    for (const k of [0.26, 0.5]) {
-      strokeP(g, WR8.paleLine, 0.9 * s, () => {
-        g.moveTo(-rx * 1.1, ry * (0.32 + k));
-        g.quadraticCurveTo(rx * 0.1, ry * (0.88 + k), rx * 1.2, ry * (0.64 + k * 0.9));
-      });
-      strokeP(g, 'rgba(240,244,250,.35)', 0.5 * s, () => {
-        g.moveTo(-rx * 1.0, ry * (0.38 + k));
-        g.quadraticCurveTo(rx * 0.1, ry * (0.94 + k), rx * 1.2, ry * (0.7 + k * 0.9));
-      });
-    }
-    // A fold pulled toward the knot, and the far side in shade.
-    strokeP(g, WR8.paleLine, 0.7 * s, () => {
-      g.moveTo(-rx * 0.9, ry * 0.45);
-      g.quadraticCurveTo(-rx * 0.3, ry * 0.9, rx * 0.1, ry * 1.25);
-    });
-    fillP(g, 'rgba(20,26,36,.32)', () => g.ellipse(-rx * 0.85, ry * 0.95, rx * 0.5, ry * 0.5, 0, 0, TAU));
-  };
-  clipTo(g, () => headPath(g, rx, ry), paint);
-  if (on('cap') === 'wraith') {
-    const [fx, fy, ex, ey] = opening(rx, ry);
-    clipTo(g, () => g.ellipse(fx, fy, ex, ey, 0, 0, TAU), paint);
-  }
-  strokeP(g, INK, 1.1 * s, top);
-  strokeP(g, 'rgba(244,247,251,.75)', 0.5 * s, () => {
-    g.moveTo(-rx * 0.95, ry * 0.42);
-    g.quadraticCurveTo(rx * 0.1, ry * 0.97, rx * 1.1, ry * 0.73);
-  });
-  inked(g, WR8.paleD, () => g.ellipse(-rx * 0.98, ry * 0.42, 1.7 * s, 1.4 * s, 0, 0, TAU), 0.8);
-}
-// The cuirass's tattered skirt: short slate strips over the hips, torn to points.
-function lamesUnder(g, P) {
-  const B = O.bot;
-  for (let k = 0; k < 6; k++) {
-    const x = -B - 1 + k * B * 0.36;
-    const L = 4.2 + ((k * 7) % 4) * 0.9;
-    inked(g, k % 2 ? WR8.clothD : WR8.cloth, () => {
-      g.moveTo(x, -2);
-      g.lineTo(x + B * 0.44, -2);
-      g.lineTo(x + B * 0.36, L - 1.2);
-      g.lineTo(x + B * 0.24, L - 2.4 + (k % 2));
-      g.lineTo(x + B * 0.1, L);
-      g.closePath();
-    }, 0.9);
-  }
-  void P;
-}
-function lamesIn(g, P) {
-  const T = O.torso;
-  const B = O.bot;
-  fillP(g, lin(g, 0, -T - 1, 0, 1, WR8.plate, WR8.plateD), () => g.rect(-B - 4, -T - 4, B * 2 + 10, T + 8));
-  fillP(g, 'rgba(10,14,20,.3)', () => g.ellipse(-B, -T * 0.45, 3.5, T * 0.8, 0, 0, TAU));
-  fillP(g, 'rgba(255,255,255,.09)', () => g.ellipse(O.top * 0.5, -T * 0.75, 2.2, 3.4, 0.3, 0, TAU));
-  // The lames below the chest, each lapping the one under it.
-  for (const y of [-T * 0.42, -T * 0.26, -T * 0.1]) {
-    strokeP(g, 'rgba(12,16,24,.6)', 0.9, () => {
-      g.moveTo(-B - 1, y + 0.8);
-      g.lineTo(B + 1, y - 0.2);
-    });
-    strokeP(g, 'rgba(160,176,198,.24)', 0.5, () => {
-      g.moveTo(-B - 1, y + 1.6);
-      g.lineTo(B + 1, y + 0.6);
-    });
-  }
-  void P;
-}
-// A throwing knife standing in its loop on the strap at 0,0: a leaf blade up, the loop below.
-function throwKnife(g) {
-  inked(g, WR8.steel, () => {
-    g.moveTo(-0.9, 0);
-    g.quadraticCurveTo(-1, -3, 0, -4.8);
-    g.quadraticCurveTo(1, -3, 0.9, 0);
-    g.closePath();
-  }, 0.8);
-  strokeP(g, 'rgba(90,100,116,.8)', 0.4, () => {
-    g.moveTo(0, -0.6);
-    g.lineTo(0, -4);
-  });
-  inked(g, WR8.leather, () => g.roundRect(-1.5, 0, 3, 1.8, 0.5), 0.8);
-}
-// A dark glass vial hanging off the belt at x, smoke curling in it.
-function darkVial(g, x, c) {
-  inked(g, '#232c38', () => {
-    g.moveTo(x + 0.5, -0.4);
-    g.lineTo(x + 1.9, -0.4);
-    g.lineTo(x + 1.9, 0.6);
-    g.quadraticCurveTo(x + 2.8, 1.2, x + 2.7, 3.2);
-    g.quadraticCurveTo(x + 2.6, 4.6, x + 1.2, 4.6);
-    g.quadraticCurveTo(x - 0.2, 4.6, x - 0.3, 3.2);
-    g.quadraticCurveTo(x - 0.4, 1.2, x + 0.5, 0.6);
-    g.closePath();
-  }, 0.9);
-  strokeP(g, c, 0.6, () => {
-    g.moveTo(x + 0.3, 3.6);
-    g.quadraticCurveTo(x + 1.3, 2, x + 2.2, 3.4);
-    g.quadraticCurveTo(x + 1.6, 4.2, x + 0.8, 3.2);
-  });
-  inked(g, WR8.goldD, () => g.roundRect(x + 0.3, -1.4, 1.8, 1.3, 0.4), 0.7);
-  fillP(g, 'rgba(255,255,255,.28)', () => g.ellipse(x + 0.4, 2.2, 0.35, 0.7, 0, 0, TAU));
-}
-// The chest strap with two knives and a gold buckle; the belt, dark leather and gold, three vials off it.
-function lamesFront(g, P) {
-  const T = O.torso;
-  const B = O.bot;
-  corded(g, WR8.leather, 1.5, () => {
-    g.moveTo(-O.top, -T + 1);
-    g.lineTo(B - 0.5, -3.5);
-  });
-  const sa = Math.atan2(-3.5 - (-T + 1), B - 0.5 + O.top);
-  for (const u of [0.22, 0.44]) {
-    g.save();
-    g.translate(lerp(-O.top, B - 0.5, u), lerp(-T + 1, -3.5, u));
-    g.rotate(sa - 0.9);
-    throwKnife(g);
-    g.restore();
-  }
-  g.save();
-  g.translate(lerp(-O.top, B - 0.5, 0.74), lerp(-T + 1, -3.5, 0.74));
-  g.rotate(sa);
-  inked(g, WR8.gold, () => g.roundRect(-1.3, -1.3, 2.6, 2.6, 0.5), 0.8);
-  inked(g, WR8.leather, () => g.roundRect(-0.5, -0.5, 1, 1, 0.2), 0.4);
-  g.restore();
-  inked(g, WR8.leather, () => g.roundRect(-B - 1, -3.4, B * 2 + 2, 3.2, 1.2), 1.2);
-  strokeP(g, WR8.leatherL, 0.5, () => {
-    g.moveTo(-B, -3);
-    g.lineTo(B, -3);
-  });
-  inked(g, WR8.gold, () => g.roundRect(B - 3.6, -3.8, 2.8, 4, 0.7), 0.8);
-  fillP(g, WR8.goldD, () => g.ellipse(B - 2.2, -1.8, 0.6, 1, 0, 0, TAU));
-  darkVial(g, -6.2, 'rgba(150,162,180,.55)');
-  darkVial(g, -3, 'rgba(150,162,180,.55)');
-  darkVial(g, 3.2, 'rgba(215,244,255,.9)');
-  void P;
-}
-// After the scarf: the gold crescent clasp pinned at his throat.
-function lamesClasp(g, P) {
-  const T = O.torso;
-  g.save();
-  g.translate(O.top - 0.4, -T + 1.4);
-  inked(g, lin(g, -2, -2, 2, 2, WR8.goldL, WR8.goldD), () => {
-    g.arc(0, 0, 2.3, -2.2, 2.2);
-    g.arc(0.9, 0, 1.7, 2, -2, true);
-    g.closePath();
-  }, 0.9);
-  fillP(g, WR8.eye, () => g.arc(-0.9, 0, 0.55, 0, TAU));
-  g.restore();
-  void P;
-}
-// The near pauldron: three slate plates lapping down the arm, gold rivets.
-function wraithPauldron(g, S, Ar) {
-  g.save();
-  const q = mid(S, Ar.j, 0.08);
-  g.translate(q[0], q[1]);
-  g.rotate(angOf(S, Ar.j) - PI / 2);
-  for (let i = 2; i >= 0; i--) {
-    const y = -2.4 + i * 2.5;
-    const w = 4.5 + i * 0.3;
-    inked(g, lin(g, 0, y, 0, y + 3.2, WR8.plate, WR8.plateD), () => {
-      g.moveTo(-w, y + 0.4);
-      g.quadraticCurveTo(0, y - 1.4, w, y + 0.4);
-      g.lineTo(w - 0.3, y + 2.9);
-      g.quadraticCurveTo(0, y + 1.7, -w + 0.3, y + 2.9);
-      g.closePath();
-    }, 1);
-    strokeP(g, WR8.plateL, 0.5, () => {
-      g.moveTo(-w + 1, y + 0.3);
-      g.lineTo(w - 1.4, y + 0.1);
-    });
-    fillP(g, WR8.gold, () => g.arc(w - 1.4, y + 1.4, 0.5, 0, TAU));
-  }
-  g.restore();
-}
-// A cross-bound band along a bone from u0 to u1 of its length: the wrap, its ink, the X of the binding.
-function crossBand(g, p, q, u0, u1, w, fill, x) {
-  along(g, p, q, (l) => {
-    inked(g, fill, () => g.roundRect(l * u0, -w / 2, l * (u1 - u0), w, 0.6), 0.9);
-    strokeP(g, 'rgba(20,26,36,.6)', 0.55, () => {
-      for (let k = 0; k < x; k++) {
-        const a = l * lerp(u0, u1, k / x);
-        const b = l * lerp(u0, u1, (k + 1) / x);
-        g.moveTo(a, -w / 2);
-        g.lineTo(b, w / 2);
-        g.moveTo(a, w / 2);
-        g.lineTo(b, -w / 2);
-      }
-    });
-  });
-}
-function lamesSleeve(g, S, Ar, near) {
-  const c = near ? WR8.cloth : WR8.far;
-  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
-    g.moveTo(S[0], S[1]);
-    g.lineTo(Ar.j[0], Ar.j[1]);
-    g.lineTo(Ar.e[0], Ar.e[1]);
-  });
-  if (near) along(g, S, Ar.j, (l) => strokeP(g, 'rgba(150,168,192,.2)', 0.6, () => {
-    g.moveTo(1, -1.8);
-    g.lineTo(l - 0.5, -1.8);
-  }));
-  crossBand(g, Ar.j, Ar.e, 0.44, 0.86, 5, near ? WR8.wrap : WR8.wrapD, 2);
-  if (near) wraithPauldron(g, S, Ar);
-}
-// A leather cuff at the wrist, a gold stud.
-function wraithCuff(g, Ar, near) {
-  along(g, Ar.j, Ar.e, (l) => {
-    inked(g, near ? WR8.leather : '#2a1f17', () => g.roundRect(l * 0.82, -2.7, l * 0.14, 5.4, 0.6), 0.8);
-    if (near) fillP(g, WR8.gold, () => g.arc(l * 0.89, 0, 0.55, 0, TAU));
-  });
-}
-// The Hush Wraps: slate trousers, the shins cross-bound in pale wraps, a knife strapped to the near thigh, soft strapped boots.
-function hushLeg(g, hip, L, ang, near) {
-  const c = near ? WR8.cloth : WR8.far;
-  for (const [col, lw] of [[INK, 7.4], [c, 5.6]]) strokeP(g, col, lw, () => {
-    g.moveTo(hip[0], hip[1]);
-    g.lineTo(L.j[0], L.j[1]);
-    g.lineTo(L.e[0], L.e[1]);
-  }, 'butt');
-  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.8, 0, TAU));
-  if (near) {
-    strokeP(g, 'rgba(0,0,0,.35)', 0.7, () => {
-      const p = mid(hip, L.j, 0.6);
-      g.moveTo(p[0] - 1.4, p[1]);
-      g.quadraticCurveTo(L.j[0], L.j[1] + 1.2, L.j[0] + 1.4, L.j[1] + 1.8);
-    });
-    // The thigh knife: a sheath on two straps, its hilt up.
-    along(g, hip, L.j, (l) => {
-      for (const x of [l * 0.3, l * 0.62]) strokeP(g, WR8.leather, 1.1, () => {
-        g.moveTo(x, -3);
-        g.lineTo(x, 3);
-      });
-      inked(g, '#2a221c', () => g.roundRect(l * 0.22, 0.6, l * 0.5, 1.9, 0.6), 0.7);
-      inked(g, WR8.gold, () => g.roundRect(l * 0.14, 0.4, 1, 2.3, 0.3), 0.5);
-    });
-  }
-  crossBand(g, L.j, L.e, 0.42, 0.88, 5.8, near ? WR8.wrap : WR8.wrapD, 3);
-  hushBoot(g, L.e, ang, near);
-}
-function hushBoot(g, a, ang, near) {
-  const [Lb, h] = O.boot;
-  g.save();
-  g.translate(a[0], a[1]);
-  g.rotate(ang);
-  inked(g, near ? '#262d39' : '#1a1f29', () => {
-    g.moveTo(-Lb * 0.32, h * 0.46);
-    g.lineTo(Lb * 0.52, h * 0.46);
-    g.quadraticCurveTo(Lb * 0.76, h * 0.42, Lb * 0.72, h * 0.0);
-    g.quadraticCurveTo(Lb * 0.6, -h * 0.42, Lb * 0.16, -h * 0.52);
-    g.lineTo(-Lb * 0.14, -h * 0.58);
-    g.quadraticCurveTo(-Lb * 0.36, -h * 0.4, -Lb * 0.32, h * 0.46);
-    g.closePath();
-  }, 1.4);
-  strokeP(g, '#10141b', 0.9, () => {
-    g.moveTo(-Lb * 0.28, h * 0.38);
-    g.lineTo(Lb * 0.6, h * 0.38);
-  });
-  strokeP(g, near ? '#4a5466' : '#343c4a', 1.1, () => {
-    g.moveTo(Lb * 0.08, -h * 0.46);
-    g.lineTo(Lb * 0.2, h * 0.34);
-  });
-  if (near) {
-    fillP(g, WR8.gold, () => g.arc(Lb * 0.14, -h * 0.04, 0.55, 0, TAU));
-    strokeP(g, 'rgba(255,255,255,.14)', 0.6, () => {
-      g.moveTo(Lb * 0.3, -h * 0.3);
-      g.lineTo(Lb * 0.56, -h * 0.02);
-    });
-  }
-  g.restore();
-}
-// Her short blade (shade.js shortBlade) in his colours: steel, a wrapped hilt, a gold ring pommel and guard. Hilt up from 0,0.
-function hushBlade(g, len = 8.6) {
-  inked(g, lin(g, -1, 0, 1, 0, WR8.steel, WR8.steelD), () => {
-    g.moveTo(-1.1, 0);
-    g.lineTo(-1.1, len);
-    g.lineTo(0, len + 1.6);
-    g.lineTo(1.1, len);
-    g.lineTo(1.1, 0);
-    g.closePath();
-  }, 0.9);
-  inked(g, '#2a221c', () => g.roundRect(-1.3, -6, 2.6, 6, 0.8), 0.9);
-  strokeP(g, WR8.wrap, 0.5, () => {
-    for (let y = -5.4; y < -0.6; y += 1.3) {
-      g.moveTo(-1.2, y);
-      g.lineTo(1.2, y + 0.9);
-    }
-  });
-  strokeP(g, INK, 1.6, () => g.arc(0, -7.3, 1.3, 0, TAU));
-  strokeP(g, WR8.gold, 0.8, () => g.arc(0, -7.3, 1.3, 0, TAU));
-  inked(g, WR8.gold, () => g.roundRect(-2.6, -0.6, 5.2, 1.4, 0.6), 0.8);
-}
-// The Ragged Pall's baked part: her short blade across the small of his back, hilt up behind, and the pall's collar at his shoulders.
-function pallBack(g, P, r) {
-  const T = O.torso;
-  g.save();
-  g.translate(r.hip[0], r.hip[1]);
-  g.rotate(P.lean);
-  g.save();
-  g.translate(-O.bot + 0.6, -T * 0.42);
-  g.rotate(-0.75);
-  hushBlade(g);
-  g.restore();
-  // The gathered collar behind his neck, where the pall hangs from.
-  inked(g, WR8.cloth, () => {
-    g.moveTo(-O.top - 3.4, -T + 1.2);
-    g.quadraticCurveTo(-O.top - 2.4, -T - 3.4, O.top * 0.4, -T - 2.6);
-    g.lineTo(O.top * 0.2, -T + 0.4);
-    g.quadraticCurveTo(-O.top, -T - 0.6, -O.top - 3.4, -T + 1.2);
-    g.closePath();
-  }, 1);
-  strokeP(g, WR8.rim, 0.6, () => {
-    g.moveTo(-O.top - 2.6, -T - 1.2);
-    g.quadraticCurveTo(-O.top - 1.6, -T - 3, O.top * 0.3, -T - 2.4);
-  });
-  g.restore();
-}
-// The pall itself: slate to the boot tops from the back of his shoulders, its hem torn into long points that flutter; all five, shadow
-// curls off the hem and rises.
-function pallLive(g, P, r) {
-  const T = O.torso;
-  const full = fullSet() === 'wraith';
-  const top = [hipPt(P, r, -O.top - 4.4, -T + 1.2), hipPt(P, r, -O.top - 2.2, -T - 1.8), hipPt(P, r, 0, -T - 2.4), hipPt(P, r, O.top * 0.7, -T - 2)];
-  hungMany(g, 'pall', top, 230, (h, ks, a, st, u) => {
-    // A film's spring has a string id, so its phase can come back NaN (see rigid): start it at 0.
-    const ph = Number.isFinite(st.ph) ? st.ph : 0;
-    const lens = [26, 27.4, 26.4, 23].map((v) => v * u);
-    const amp = 0.07 + 0.22 * st.sp + WIND * 0.2;
-    // Its back edge stands off him even at rest, so the pall reads as a shape behind him and not only as a hem under him.
-    const flare = 0.3 + 0.38 * Math.min(1, st.sp + WIND);
-    // The hem stops at the boot tops and the points at the ankle (the Raider's rule: nothing drags on the floor).
-    const lim = -(O.ankleH + 3.2) * u;
-    const cols = toAnkle(clothCols(ks, lens, (j) => a + (1 - j * 0.3) * flare, 7, ph, amp), lim);
-    // The torn points first, so the hem's ink sits over their roots.
-    const pts = [];
-    for (let j = 0; j < cols.length - 1; j++) {
-      const e = cols[j][cols[j].length - 1];
-      const f = cols[j + 1][cols[j + 1].length - 1];
-      for (let k = 0; k < 2; k++) {
-        const p = mid(e, f, (k + 0.35) / 2);
-        const L = toAnkle([chainPts(p, a + (1 - j * 0.3) * flare, 3, (1.1 + ((j * 2 + k) % 3) * 0.55) * u, ph + j * 1.3 + k, 0.28 + 0.3 * st.sp)], -O.ankleH * u)[0];
-        pts.push(L);
-        inked(h, (j + k) % 2 ? WR8.clothD : WR8.cloth, () => poly(h, ribbonPts(L, 2.6 * u, 0.3 * u)), 0.7 * u);
-      }
-    }
-    drawCloth(h, cols, lin(h, cols[1][0][0], cols[1][0][1], cols[1][cols[1].length - 1][0], cols[1][cols[1].length - 1][1], WR8.clothL, WR8.clothD), { u, lining: WR8.deep, liningW: 2.6 * u, ridge: 'rgba(150,168,192,.2)', rim: WR8.rim });
-    if (full && A) {
-      // Shadow off the hem: dark tongues rising behind him and fading (Shade's wisps, on the pall's own clock).
-      const t = ph;
-      for (let i = 0; i < 5; i++) {
-        const k = (((t / 9 + i * 0.21) % 1) + 1) % 1;
-        const c = cols[Math.min(cols.length - 1, i % cols.length)];
-        const e = c[c.length - 1];
-        const s0 = ((1 - k) * 2.6 + 0.8) * u;
-        const x = e[0] + Math.sin(t * 0.7 + i * 2.3) * 1.6 * u - k * 3 * u * Math.sign(A ? A.mx : 1);
-        const y = e[1] - k * 14 * u;
-        const gw = h.createRadialGradient(x, y, 0, x, y, s0 * 1.5);
-        gw.addColorStop(0, `rgba(6,8,12,${(0.55 * Math.sin(k * PI)).toFixed(3)})`);
-        gw.addColorStop(1, 'rgba(6,8,12,0)');
-        fillP(h, gw, () => h.ellipse(x, y, s0, s0 * 1.5, Math.sin(t + i) * 0.5, 0, TAU));
-      }
-    }
-    void pts;
-  }, 52, 6);
-}
 
 // ==================================================================================================================================
 // THE BREACHER (Dec 16, for wg003: "it should be different!!"; earned by beating Rods on Legend). Not Harry's oilskins: Parker's own
@@ -6713,537 +6198,6 @@ function moShroudLive(g, P, r) {
       for (let j = 0; j < 2; j++) moWisp(h, ends[j][0], ends[j][1], st.ph + j * 1.7, back, 3, u, 0.22 + 0.25 * sp);
     }
   }, 55, 6.5);
-}
-
-// ==================================================================================================================================
-// THE BARROW KING. Mossback's set (wg003, Dec 15: "continue building bourbon or mossbacks clothes, give me creative unique one similar to
-// the rest"; in the game he is Bourbon): what was buried under the hill with his stones and got up again. A crown of five standing stones
-// on a stone circlet over a mane of old grey moss; a stone jaw with two yellowed tusks and a moss beard; a hide jerkin laced with flat
-// stones, a carved stone pauldron and bronze cuffs; stone-shod greaves bound with roots; and on his back a standing stone of his own,
-// carved with a spiral, grey moss hanging off its bronze band. Bourbon's own bleached stone, grey moss, lichen, bronze and one red cap of
-// mushroom; with the whole set the carvings glow like coals under the moss. References: Neolithic stone circles and their menhirs, Bronze
-// Age barrows and their grave goods (bronze cuffs and torcs), cup-and-ring and spiral carvings on Scottish and Irish stones, Pictish
-// warrior stelae; old stone golems for the tusks. Original: no named film's or game's warden. Unlocked by beating Bourbon on Legend.
-// ==================================================================================================================================
-const BARROW = { stoneL: '#c4beaf', stone: '#99927f', stoneD: '#615b4f', stoneDD: '#3d3933', crack: '#26221c', moss: '#8e927c', mossL: '#b9bca6', mossD: '#5f6453', mossDD: '#3c4035', hide: '#68583f', hideD: '#45392b', hideL: 'rgba(230,206,170,.2)', thong: '#6a4a30', bronze: '#94703a', bronzeL: '#d9b06a', bronzeD: '#4d3a1c', verd: 'rgba(110,156,124,', tusk: '#e2d6b6', tuskD: '#9c8d6c', tuskT: '#4a3f2c', cap: '#b2362a', capL: '#efe2cc', stalk: '#d8cdb5', ember: '#ffb44c', emberC: '#fff0c8', halo: 'rgba(255,150,50,' };
-const BARROW_LICHEN = ['rgba(214,210,164,.8)', 'rgba(190,150,70,.75)', 'rgba(156,176,124,.65)'];
-// Lichen: a crust of small pale and ochre spots.
-function barrowLichen(g, x, y, r, k = 0) {
-  for (const [dx, dy, q, c] of [[0, 0, 1, k], [r * 0.9, -r * 0.3, 0.6, k + 1], [-r * 0.7, r * 0.5, 0.5, k + 2], [r * 0.3, r * 0.7, 0.4, k]])
-    fillP(g, BARROW_LICHEN[c % 3], () => g.ellipse(x + dx, y + dy, r * q, r * q * 0.8, 0, 0, TAU));
-}
-// A carved line in stone: a dark cut and a pale lower lip; on the full set lit from inside like a coal.
-function barrowCut(g, path, w, lit) {
-  if (lit) {
-    strokeP(g, BARROW.halo + '.32)', w * 3.4, path);
-    strokeP(g, BARROW.ember, w * 1.1, path);
-    strokeP(g, BARROW.emberC, w * 0.4, path);
-    return;
-  }
-  strokeP(g, 'rgba(28,22,14,.7)', w, path);
-  g.save();
-  g.translate(0, w * 0.55);
-  strokeP(g, 'rgba(255,244,214,.2)', w * 0.55, path);
-  g.restore();
-}
-// A spiral of n turns at x, y out to radius r, as a path.
-const spiralPath = (g, x, y, r, n = 2.2) => {
-  for (let i = 0; i <= 40; i++) {
-    const k = i / 40;
-    const a = k * n * TAU;
-    const q = r * k;
-    if (i) g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
-    else g.moveTo(x, y);
-  }
-};
-// A rough stone outline: a polygon through pts with each corner pushed a little in or out (fixed per seed), drawn with soft corners.
-function roughPath(g, pts, seed = 0) {
-  const n = pts.length;
-  const p = pts.map(([x, y], i) => [x + Math.sin(seed * 3.1 + i * 2.3) * 0.25, y + Math.cos(seed * 1.7 + i * 1.9) * 0.25]);
-  const m = (i) => mid(p[i % n], p[(i + 1) % n]);
-  g.moveTo(...m(n - 1));
-  for (let i = 0; i < n; i++) g.quadraticCurveTo(p[i][0], p[i][1], ...m(i));
-  g.closePath();
-}
-// Moss: a shaggy hanging edge. Strands down from the points of a line, each its own length and bend, inked as one mass first so the edge
-// reads against a dark ground, then lit strands over dark ones.
-function mossFringe(g, pts, len, s, seed = 0, cols = [BARROW.mossDD, BARROW.moss, BARROW.mossL]) {
-  const strands = [];
-  const rnd = (k) => {
-    const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  for (let i = 0; i < pts.length; i++) {
-    for (let j = 0; j < 3; j++) {
-      const k = i * 3 + j;
-      const [x, y] = pts[i];
-      const l = len * (0.35 + 0.65 * rnd(k));
-      const ox = (j - 1) * 0.6 * s + (rnd(k + 50) - 0.5) * 0.4 * s;
-      const bend = (rnd(k + 100) - 0.5) * 2.4 * s;
-      strands.push([x + ox, y, l, bend, j]);
-    }
-  }
-  // Each strand a thin curl, wider at the root: two strokes, the root's half heavier.
-  const path = ([x, y, l, bend], k0, k1) => () => {
-    const p = (t) => [x + bend * 2 * t * (1 - t) * 1.2 + bend * 0.4 * t * t, y + l * t];
-    const a = p(k0);
-    g.moveTo(a[0], a[1]);
-    for (let t = k0 + 0.1; t <= k1 + 0.001; t += 0.1) g.lineTo(...p(t));
-  };
-  for (const st of strands) strokeP(g, INK, 2.1 * s, path(st, 0, 0.55));
-  for (const st of strands) strokeP(g, INK, 1.5 * s, path(st, 0.45, 1));
-  for (const st of strands) {
-    const c = cols[st[4] === 1 ? 0 : 1];
-    strokeP(g, c, 1.2 * s, path(st, 0, 0.55));
-    strokeP(g, c, 0.65 * s, path(st, 0.45, 1));
-  }
-  for (const st of strands) if (st[4] === 2) strokeP(g, cols[2], 0.45 * s, path(st, 0, 0.7));
-}
-// The red mushroom on Bourbon's crown: two caps on pale stalks, white flecks.
-function barrowShroom(g, x, y, k) {
-  for (const [dx, h, r] of [[0, 2.4, 1.6], [1.9, 1.5, 1.05]]) {
-    inked(g, BARROW.stalk, () => g.rect(x + dx * k - 0.35 * k, y - h * k, 0.7 * k, h * k), 0.3 * k);
-    inked(g, BARROW.cap, () => {
-      g.ellipse(x + dx * k, y - h * k, r * k, r * 0.62 * k, 0, PI, TAU);
-      g.closePath();
-    }, 0.45 * k);
-    for (const [fx, fy] of [[-0.4, -0.3], [0.35, -0.45], [0.05, -0.15]]) fillP(g, BARROW.capL, () => g.arc(x + (dx + fx * r) * k, y - (h - fy * r) * k - 0.4 * r * k, 0.18 * k, 0, TAU));
-  }
-}
-
-// The Henge Crown: a cap of dark old moss over the skull and the back of the head, long grey strands off it behind; round it a thick stone
-// circlet, and up off the circlet four standing stones, broken-topped and leaning out, the tallest over the brow, carved and crusted with
-// lichen; Bourbon's red mushroom at the foot of the back stone. With the whole set the spiral on the tall stone glows and two coals show
-// for eyes under the brow.
-// Each stone: [where along the ring (-1 back, 1 front), height (share of ry), lean, width (share of rx)].
-const HENGE = [[-0.92, 0.5, -0.22, 0.2], [-0.4, 0.78, -0.1, 0.25], [0.22, 0.96, 0.06, 0.27], [0.76, 0.54, 0.2, 0.21]];
-const ringTop = (rx, ry, x) => [rx * x, -ry * (0.6 - 0.14 * x - 0.08 * (1 - x * x))];
-const hengeStone = (rx, ry, i) => {
-  const [x, h, lean, wk] = HENGE[i];
-  const [bx, by] = ringTop(rx, ry, x);
-  const w = rx * wk;
-  const top = by - ry * h;
-  const L = lean * ry * h;
-  // A broken top: one shoulder higher than the other.
-  return [[bx - w, by + ry * 0.06], [bx - w * 1.08 + L * 0.5, by - ry * h * 0.5], [bx - w * 0.82 + L, top + ry * 0.12], [bx - w * 0.1 + L, top], [bx + w * 0.7 + L, top + ry * 0.2], [bx + w * 1.04 + L * 0.5, by - ry * h * 0.45], [bx + w, by + ry * 0.06]];
-};
-function jagPath(g, pts) {
-  g.moveTo(pts[0][0], pts[0][1]);
-  for (const p of pts.slice(1)) g.lineTo(p[0], p[1]);
-  g.closePath();
-}
-function hengeCrown(g, rx, ry, s) {
-  const full = fullSet() === 'barrow';
-  // The moss cap: over the skull and the back of the head to the ear, its front edge on the brow.
-  const hood = () => {
-    g.moveTo(rx * 1.0, -ry * 0.12);
-    g.bezierCurveTo(rx * 1.04, -ry * 0.8, rx * 0.4, -ry * 1.1, -rx * 0.3, -ry * 1.06);
-    g.bezierCurveTo(-rx * 1.06, -ry * 0.98, -rx * 1.22, -ry * 0.3, -rx * 1.12, ry * 0.34);
-    g.quadraticCurveTo(-rx * 0.8, ry * 0.42, -rx * 0.52, ry * 0.26);
-    g.quadraticCurveTo(-rx * 0.3, -ry * 0.04, rx * 0.1, -ry * 0.08);
-    g.quadraticCurveTo(rx * 0.5, -ry * 0.14, rx * 1.0, -ry * 0.12);
-    g.closePath();
-  };
-  const hg = g.createLinearGradient(rx * 0.6, -ry, -rx, ry * 0.4);
-  hg.addColorStop(0, BARROW.moss);
-  hg.addColorStop(0.5, BARROW.mossD);
-  hg.addColorStop(1, BARROW.mossDD);
-  // The long strands off the back of the cap, behind it.
-  mossFringe(g, [[-rx * 1.1, ry * 0.2], [-rx * 0.94, ry * 0.3], [-rx * 0.76, ry * 0.34], [-rx * 0.6, ry * 0.28]], ry * 0.62, s, 1);
-  inked(g, hg, hood, 1.6);
-  clipTo(g, hood, () => {
-    for (let k = 0; k < 14; k++) {
-      const x = -rx * 1.1 + ((k * 37) % 20) * rx * 0.11;
-      const y = -ry * 0.9 + ((k * 23) % 17) * ry * 0.08;
-      strokeP(g, k % 3 ? 'rgba(20,22,14,.45)' : 'rgba(200,206,180,.3)', 0.5 * s, () => {
-        g.moveTo(x, y);
-        g.quadraticCurveTo(x - rx * 0.06, y + ry * 0.14, x - rx * 0.12, y + ry * 0.3);
-      });
-    }
-  });
-  // The circlet: a band of stone round the head over the moss.
-  const band = () => {
-    const a = ringTop(rx, ry, -1.12);
-    const b = ringTop(rx, ry, 1.1);
-    g.moveTo(a[0], a[1]);
-    g.quadraticCurveTo(0, -ry * 0.78, b[0], b[1]);
-    g.lineTo(rx * 1.14, -ry * 0.12);
-    g.quadraticCurveTo(0, -ry * 0.26, -rx * 1.16, -ry * 0.22);
-    g.closePath();
-  };
-  const drawStone = (i) => {
-    const pts = hengeStone(rx, ry, i);
-    const far = i === 0 || i === 1;
-    const sg = g.createLinearGradient(pts[4][0], pts[3][1], pts[0][0], pts[0][1]);
-    sg.addColorStop(0, far ? BARROW.stone : BARROW.stoneL);
-    sg.addColorStop(1, far ? BARROW.stoneDD : BARROW.stoneD);
-    inked(g, sg, () => jagPath(g, pts), 1.4);
-    clipTo(g, () => jagPath(g, pts), () => {
-      // The shaded back face, the lit broken top, a crack, lichen.
-      fillP(g, 'rgba(20,16,10,.34)', () => jagPath(g, [pts[0], pts[1], pts[2], [lerp(pts[2][0], pts[3][0], 0.4), pts[3][1] + ry * 0.04], [lerp(pts[0][0], pts[6][0], 0.34), pts[0][1]]]));
-      fillP(g, 'rgba(255,248,226,.4)', () => jagPath(g, [pts[3], pts[4], [pts[4][0] - rx * 0.06, pts[4][1] + ry * 0.07], [pts[3][0], pts[3][1] + ry * 0.07]]));
-      strokeP(g, BARROW.crack, 0.5 * s, () => {
-        g.moveTo(pts[3][0] + rx * 0.02, pts[3][1] + ry * 0.06);
-        g.lineTo(pts[3][0] - rx * 0.05, pts[3][1] + ry * 0.24);
-        g.lineTo(pts[3][0] + rx * 0.01, pts[3][1] + ry * 0.38);
-      });
-      barrowLichen(g, pts[5][0] - rx * 0.07, pts[5][1] + ry * 0.04, 0.8 * s, i);
-    });
-  };
-  for (const i of [0, 1]) drawStone(i);
-  // Bourbon's red mushroom at the foot of the back stone.
-  barrowShroom(g, -rx * 0.66, ringTop(rx, ry, -0.66)[1] + ry * 0.02, 0.8 * s);
-  // The band, over the stones' feet.
-  const bg = g.createLinearGradient(0, -ry * 0.72, 0, -ry * 0.12);
-  bg.addColorStop(0, BARROW.stoneL);
-  bg.addColorStop(0.5, BARROW.stone);
-  bg.addColorStop(1, BARROW.stoneD);
-  inked(g, bg, band, 1.7);
-  clipTo(g, band, () => {
-    // Joints between the band's blocks, a worn zigzag carved round it, lichen, its lower half in shade.
-    for (const x of [-0.7, -0.15, 0.4, 0.88]) strokeP(g, BARROW.crack, 0.55 * s, () => {
-      g.moveTo(rx * x, -ry * 0.8);
-      g.lineTo(rx * x + rx * 0.03, ry * 0.1);
-    });
-    fillP(g, 'rgba(20,16,10,.32)', () => g.rect(-rx * 1.3, -ry * 0.24, rx * 2.6, ry * 0.3));
-    barrowCut(g, () => {
-      for (let k = 0; k <= 10; k++) {
-        const x = -rx * 1.0 + k * rx * 0.21;
-        const y = -ry * (0.38 - 0.07 * (x / rx)) + (k % 2 ? -ry * 0.06 : ry * 0.04);
-        if (k) g.lineTo(x, y);
-        else g.moveTo(x, y);
-      }
-    }, 0.5 * s, false);
-    barrowLichen(g, -rx * 0.5, -ry * 0.3, 0.9 * s, 1);
-    barrowLichen(g, rx * 0.62, -ry * 0.24, 0.7 * s, 2);
-  });
-  for (const i of [2, 3]) drawStone(i);
-  // The tall stone's spiral: worn in; on the full set lit.
-  const t2 = hengeStone(rx, ry, 2);
-  barrowCut(g, () => spiralPath(g, lerp(t2[0][0], t2[6][0], 0.5) + rx * 0.02, lerp(t2[0][1], t2[3][1], 0.55), rx * 0.13, 2.2), 0.45 * s, full);
-  // Under the brow, on the full set: two coals for eyes.
-  if (full) for (const ex of [-0.76, 5.8]) {
-    fillP(g, BARROW.halo + '.4)', () => g.ellipse(ex, 4.9, 1.9, 1.1, 0, 0, TAU));
-    fillP(g, BARROW.ember, () => g.ellipse(ex, 4.95, 0.95, 0.42, 0, 0, TAU));
-    fillP(g, BARROW.emberC, () => g.ellipse(ex + 0.2, 4.9, 0.36, 0.16, 0, 0, TAU));
-  }
-}
-// The Tusk Jaw: a stone jaw-guard from under the nose to under the chin, a grimace carved across it, two yellowed tusks up off its corners
-// (the near one long, past the cheek; the far one short, behind it), a beard of grey moss hanging off its chin, a hide thong round the head.
-function tuskJaw(g, rx, ry, s) {
-  // The thong round the back of the head.
-  clipTo(g, () => headPath(g, rx, ry), () => {
-    for (const [c, w] of [[INK, 2.2], [BARROW.thong, 1.3]]) strokeP(g, c, w * s, () => {
-      g.moveTo(rx * 0.3, ry * 0.74);
-      g.quadraticCurveTo(-rx * 0.4, ry * 0.5, -rx * 1.1, ry * 0.46);
-    });
-  });
-  // The far tusk, behind the plate.
-  const tusk = (x0, y0, x1, y1, cx, cy, w, near) => {
-    const path = () => {
-      g.moveTo(x0 - w, y0);
-      g.quadraticCurveTo(cx - w * 0.4, cy, x1, y1);
-      g.quadraticCurveTo(cx + w * 0.7, cy + w * 0.4, x0 + w, y0);
-      g.closePath();
-    };
-    const tg = g.createLinearGradient(x0, y0, x1, y1);
-    tg.addColorStop(0, near ? '#c9b88e' : BARROW.tuskD);
-    tg.addColorStop(0.45, near ? BARROW.tusk : '#bfae88');
-    tg.addColorStop(1, near ? '#fbf5e6' : BARROW.tusk);
-    inked(g, tg, path, 1.1);
-    clipTo(g, path, () => {
-      for (let k = 1; k < 4; k++) {
-        const q = moQpt([x0, y0], [cx, cy], [x1, y1], k * 0.22);
-        strokeP(g, 'rgba(90,70,40,.45)', 0.35 * s, () => {
-          g.moveTo(q[0] - w, q[1] + w * 0.3);
-          g.lineTo(q[0] + w, q[1] - w * 0.3);
-        });
-      }
-    });
-  };
-  tusk(rx * 0.84, ry * 0.72, rx * 1.06, ry * 0.3, rx * 1.12, ry * 0.56, 1.6 * s, false);
-  // The moss beard, under the plate.
-  mossFringe(g, [[rx * 0.34, ry * 1.06], [rx * 0.62, ry * 1.14], [rx * 0.9, ry * 1.12]], ry * 0.4, s, 7, [BARROW.mossD, BARROW.mossL, '#d6d8c6']);
-  // The plate.
-  const plate = () => roughPath(g, [[rx * 0.18, ry * 0.68], [rx * 0.7, ry * 0.6], [rx * 1.14, ry * 0.62], [rx * 1.22, ry * 0.86], [rx * 1.06, ry * 1.1], [rx * 0.66, ry * 1.2], [rx * 0.2, ry * 1.08]], 4);
-  const pg = g.createLinearGradient(rx * 1.1, ry * 0.6, rx * 0.2, ry * 1.2);
-  pg.addColorStop(0, BARROW.stoneL);
-  pg.addColorStop(0.5, BARROW.stone);
-  pg.addColorStop(1, BARROW.stoneD);
-  inked(g, pg, plate, 1.4);
-  clipTo(g, plate, () => {
-    fillP(g, 'rgba(20,16,10,.3)', () => g.ellipse(rx * 0.3, ry * 0.94, rx * 0.3, ry * 0.3, 0, 0, TAU));
-    // The carved grimace: a jagged mouth cut across, fangs of stone.
-    barrowCut(g, () => {
-      g.moveTo(rx * 0.5, ry * 0.86);
-      for (let k = 1; k <= 8; k++) g.lineTo(rx * (0.5 + k * 0.08), ry * (0.86 + (k % 2 ? -0.07 : 0.05) + 0.01 * k));
-    }, 0.6 * s, false);
-    barrowLichen(g, rx * 0.4, ry * 0.74, 0.7 * s, 2);
-    strokeP(g, 'rgba(255,246,220,.35)', 0.6 * s, () => {
-      g.moveTo(rx * 0.5, ry * 0.65);
-      g.quadraticCurveTo(rx * 0.86, ry * 0.6, rx * 1.12, ry * 0.66);
-    });
-  });
-  // The near tusk: up and out from the plate's front corner, over the gun, like a boar's; the far one shorter behind it.
-  tusk(rx * 1.02, ry * 0.74, rx * 1.3, ry * 0.18, rx * 1.42, ry * 0.52, 2.3 * s, true);
-}
-// The Cairn Mail: a dark hide jerkin, flat stones laced onto it over the chest and belly, a hide belt with a bronze disc carved in a
-// spiral, a mantle of grey moss over the shoulders; on the near shoulder a carved stone pauldron, bronze cuffs on both forearms.
-function cairnUnder(g, P) {
-  const B = O.bot;
-  // The jerkin's skirt over the hips, cut in three tabs.
-  inked(g, BARROW.hideD, () => {
-    g.moveTo(-B - 1.4, -2.6);
-    g.lineTo(B + 1.4, -2.6);
-    g.lineTo(B + 1.8, 3.8);
-    g.lineTo(B * 0.4, 3.2);
-    g.lineTo(0, 4.4);
-    g.lineTo(-B * 0.5, 3.4);
-    g.lineTo(-B - 1.8, 4);
-    g.closePath();
-  }, 1.1);
-  void P;
-}
-function cairnIn(g, P) {
-  const T = O.torso;
-  const B = O.bot;
-  // Hide: scuffs and a seam, the back in shade.
-  fillP(g, 'rgba(0,0,0,.32)', () => g.rect(-B - 2, -T - 1, B * 0.8, T + 2));
-  for (const [x, y] of [[-B * 0.4, -T * 0.7], [B * 0.3, -T * 0.4], [-B * 0.1, -T * 0.2]]) fillP(g, BARROW.hideL, () => g.ellipse(x, y, 1.2, 0.5, 0.3, 0, TAU));
-  // The laced stones: three flat plates over the chest and belly, each tied on with two thongs.
-  const plates = [[[-B * 0.5, -T * 0.66], [B * 0.4, -T * 0.7], [B * 0.6, -T * 0.42], [-B * 0.3, -T * 0.38]], [[-B * 0.6, -T * 0.34], [B * 0.2, -T * 0.36], [B * 0.4, -T * 0.08], [-B * 0.5, -T * 0.06]], [[B * 0.26, -T * 0.34], [B * 1.1, -T * 0.32], [B * 1.2, -T * 0.06], [B * 0.44, -T * 0.06]]];
-  plates.forEach((pts, i) => {
-    const sg = g.createLinearGradient(pts[1][0], pts[1][1], pts[3][0], pts[3][1]);
-    sg.addColorStop(0, BARROW.stoneL);
-    sg.addColorStop(1, BARROW.stoneD);
-    inked(g, sg, () => roughPath(g, pts, i + 9), 0.9);
-    clipTo(g, () => roughPath(g, pts, i + 9), () => barrowLichen(g, pts[2][0] - 1.4, pts[2][1] - 1, 0.7, i));
-    for (const k of [0.25, 0.75]) {
-      const a = mid(pts[0], pts[1], k);
-      corded(g, BARROW.thong, 0.6, () => {
-        g.moveTo(a[0], a[1] - 0.9);
-        g.lineTo(a[0] + 0.2, a[1] + 0.9);
-      });
-    }
-  });
-  void P;
-}
-function cairnFront(g, P) {
-  const B = O.bot;
-  const full = fullSet() === 'barrow';
-  inked(g, BARROW.hide, () => g.roundRect(-B - 0.8, -3.4, B * 2 + 1.8, 2.6, 0.5), 1);
-  // The bronze disc buckle, a spiral cut in it.
-  const c = [B * 0.5, -2.1];
-  const dg = g.createRadialGradient(c[0] + 0.6, c[1] - 0.7, 0.2, c[0], c[1], 2.4);
-  dg.addColorStop(0, BARROW.bronzeL);
-  dg.addColorStop(1, BARROW.bronzeD);
-  inked(g, dg, () => g.arc(c[0], c[1], 2.2, 0, TAU), 0.8);
-  fillP(g, BARROW.verd + '.45)', () => g.ellipse(c[0] - 0.8, c[1] + 0.8, 0.9, 0.6, 0, 0, TAU));
-  barrowCut(g, () => spiralPath(g, c[0], c[1], 1.5, 1.8), 0.3, full);
-  void P;
-}
-// After the scarf: the moss mantle over the shoulders, shaggy, its strands over the chest.
-function cairnTop(g, P, t) {
-  const T = O.torso;
-  const sway = Math.sin(t * (P.vx ? 9 : 2.2)) * (P.vx ? 0.45 : 0.2);
-  const base = () => {
-    g.moveTo(-O.top - 3.8, -T - 2.2);
-    g.quadraticCurveTo(-O.top * 0.2, -T - 4.2, O.top + 2.6, -T - 1.2);
-    g.lineTo(O.top + 2.2, -T + 2.4);
-    g.quadraticCurveTo(-O.top * 0.4, -T + 1.4, -O.top - 4, -T + 2.2);
-    g.closePath();
-  };
-  const mg = g.createLinearGradient(0, -T - 4, 0, -T + 3);
-  mg.addColorStop(0, BARROW.mossL);
-  mg.addColorStop(1, BARROW.mossD);
-  inked(g, mg, base, 1.2);
-  const pts = [];
-  for (let k = 0; k < 9; k++) pts.push([-O.top - 3.4 + k * 1.45 + sway * 0.3, -T + 1.2 - Math.abs(k - 4) * 0.12]);
-  mossFringe(g, pts.filter((_, k) => k % 2 === 0), 3.2, 1, 11);
-  strokeP(g, 'rgba(230,232,210,.3)', 0.5, () => {
-    g.moveTo(-O.top - 3.2, -T - 2.5);
-    g.quadraticCurveTo(-O.top * 0.2, -T - 4.2, O.top + 2.2, -T - 1.4);
-  });
-}
-function cairnSleeve(g, S, Ar, near) {
-  const c = near ? BARROW.hide : BARROW.hideD;
-  for (const [col, lw] of [[INK, 6.2], [c, 4.6]]) strokeP(g, col, lw, () => {
-    g.moveTo(S[0], S[1]);
-    g.lineTo(Ar.j[0], Ar.j[1]);
-    g.lineTo(Ar.e[0], Ar.e[1]);
-  });
-  // The bronze cuff on the forearm: wide, three ribs, green where it's old.
-  along(g, Ar.j, Ar.e, (l) => {
-    const cg = g.createLinearGradient(0, -3.2, 0, 3.2);
-    cg.addColorStop(0, near ? BARROW.bronzeL : '#6e5330');
-    cg.addColorStop(1, near ? BARROW.bronzeD : '#33270f');
-    inked(g, cg, () => g.roundRect(l * 0.34, -3.1, l * 0.46, 6.2, 0.9), 0.9);
-    for (const k of near ? [0.46, 0.57, 0.68] : [0.57]) strokeP(g, 'rgba(50,34,14,.5)', 0.4, () => {
-      g.moveTo(l * k, -2.8);
-      g.lineTo(l * k, 2.8);
-    });
-    if (near) fillP(g, BARROW.verd + '.5)', () => g.ellipse(l * 0.62, 1.6, 1.2, 0.7, 0, 0, TAU));
-  });
-  if (!near) return;
-  // The stone pauldron: a carved slab over the shoulder, two tiers, laced on, lichen and a cut spiral; on the full set the spiral glows.
-  along(g, S, Ar.j, () => {
-    const tiers = [[[-3.6, -4.6], [3.4, -4.4], [4.6, 0.6], [2.6, 2.4], [-3.0, 2.2], [-4.4, -0.4]], [[-2.2, 0.6], [4.4, 0.8], [5.4, 4.0], [-1.6, 4.0]]];
-    tiers.forEach((pts, i) => {
-      const sg = g.createLinearGradient(0, -5, 0, 4);
-      sg.addColorStop(0, BARROW.stoneL);
-      sg.addColorStop(1, BARROW.stoneD);
-      inked(g, sg, () => roughPath(g, pts, 20 + i), 1.1);
-      clipTo(g, () => roughPath(g, pts, 20 + i), () => {
-        fillP(g, 'rgba(20,16,10,.3)', () => g.rect(-6, i ? 2.6 : 0.6, 12, 4));
-        strokeP(g, 'rgba(255,248,226,.35)', 0.5, () => {
-          g.moveTo(pts[0][0] + 0.6, pts[0][1] + 0.6);
-          g.lineTo(pts[1][0] - 0.6, pts[1][1] + 0.6);
-        });
-        barrowLichen(g, pts[2][0] - 1.6, pts[2][1] - 1.2, 0.7, i + 1);
-      });
-    });
-    barrowCut(g, () => spiralPath(g, 0, -1.4, 1.9, 2), 0.42, fullSet() === 'barrow');
-    corded(g, BARROW.thong, 0.6, () => {
-      g.moveTo(-3.8, -1.6);
-      g.lineTo(-5.4, -2.6);
-    });
-  });
-}
-// The Barrow Greaves: dark hide leggings; a stone plate down the shin bound on with roots, moss at the knee; hide boots shod in stone.
-function greaveLegB(g, hip, L, ang, near) {
-  const c = near ? BARROW.hide : BARROW.hideD;
-  for (const [col, lw] of [[INK, 7], [c, 5.2]]) strokeP(g, col, lw, () => {
-    g.moveTo(hip[0], hip[1]);
-    g.lineTo(L.j[0], L.j[1]);
-    g.lineTo(L.e[0], L.e[1]);
-  }, 'butt');
-  fillP(g, c, () => g.arc(L.j[0], L.j[1], 2.6, 0, TAU));
-  // The shin stone, front of the shin, knee to ankle; roots wound round it.
-  along(g, L.j, L.e, (l) => {
-    const pts = [[l * 0.04, -0.6], [l * 0.02, 3.9], [l * 0.86, 3.8], [l * 0.94, -0.2], [l * 0.5, -1.2]];
-    const sg = g.createLinearGradient(0, 3.6, 0, 0);
-    sg.addColorStop(0, near ? BARROW.stoneL : BARROW.stone);
-    sg.addColorStop(1, near ? BARROW.stoneD : BARROW.stoneDD);
-    inked(g, sg, () => roughPath(g, pts, near ? 30 : 31), 0.9);
-    if (near) clipTo(g, () => roughPath(g, pts, 30), () => barrowLichen(g, l * 0.6, 2.6, 0.6, 2));
-    for (const k of [0.3, 0.66]) {
-      for (const [col, w] of [[INK, 1.4], ['#4a3a26', 0.8]]) strokeP(g, col, w, () => {
-        g.moveTo(l * k - 0.6, -3.4);
-        g.quadraticCurveTo(l * k + 0.6, 0, l * k - 0.2, 3.8);
-      });
-    }
-  });
-  // Moss over the knee.
-  if (near) mossFringe(g, [[L.j[0] - 0.6, L.j[1] - 1.6], [L.j[0] + 1.2, L.j[1] - 1.4]], 2.6, 1, 13);
-  barrowBoot(g, L.e, ang, near);
-}
-function barrowBoot(g, a, ang, near) {
-  const [Lb, h] = O.boot;
-  g.save();
-  g.translate(a[0], a[1]);
-  g.rotate(ang);
-  // Hide upper, wrapped.
-  inked(g, near ? BARROW.hide : BARROW.hideD, () => {
-    g.moveTo(-Lb * 0.32, -h * 1.0);
-    g.lineTo(Lb * 0.18, -h * 1.0);
-    g.quadraticCurveTo(Lb * 0.32, -h * 0.3, Lb * 0.7, -h * 0.16);
-    g.lineTo(Lb * 0.84, h * 0.16);
-    g.lineTo(-Lb * 0.34, h * 0.16);
-    g.closePath();
-  }, 1.2);
-  for (const y of [-h * 0.7, -h * 0.36]) corded(g, BARROW.thong, 0.6, () => {
-    g.moveTo(-Lb * 0.32, y);
-    g.lineTo(Lb * 0.2, y + h * 0.08);
-  });
-  // The stone toe and sole: a flat slab under the foot, its toe capped.
-  inked(g, near ? BARROW.stone : BARROW.stoneD, () => roughPath(g, [[-Lb * 0.42, h * 0.12], [Lb * 0.5, h * 0.06], [Lb * 0.66, -h * 0.3], [Lb * 0.96, h * 0.02], [Lb * 0.96, h * 0.46], [-Lb * 0.42, h * 0.46]], near ? 40 : 41), 1);
-  if (near) {
-    strokeP(g, 'rgba(255,248,226,.4)', 0.4, () => {
-      g.moveTo(Lb * 0.56, -h * 0.18);
-      g.lineTo(Lb * 0.86, h * 0.04);
-    });
-    barrowLichen(g, Lb * 0.1, h * 0.3, 0.5, 1);
-  }
-  g.restore();
-}
-// The Standing Stone: a menhir of his own on his back, from the small of the back to over his shoulder, held by a bronze band and two hide
-// straps; a spiral and cup-and-ring marks carved on it (lit on the full set), lichen, moss on its top. Grey moss hangs off the band and
-// swings (stoneLive).
-const STONE_X = (B) => -B - 8.4;
-function standingStone(g, P, r) {
-  const T = O.torso;
-  const B = O.bot;
-  const full = fullSet() === 'barrow';
-  g.save();
-  g.translate(r.hip[0], r.hip[1]);
-  g.rotate(P.lean);
-  const x0 = STONE_X(B);
-  // Leaning back off his shoulders, broken across the top.
-  const pts = [[x0, 2], [x0 - 1.4, -T * 0.5], [x0 - 2.4, -T - 8.6], [x0 + 0.8, -T - 13.6], [x0 + 5.4, -T - 10.6], [x0 + 6.8, -T * 0.4], [x0 + 6.4, 2.4]];
-  const sg = g.createLinearGradient(x0 + 6, -T - 12, x0 - 1, 2);
-  sg.addColorStop(0, BARROW.stoneL);
-  sg.addColorStop(0.5, BARROW.stone);
-  sg.addColorStop(1, BARROW.stoneD);
-  inked(g, sg, () => jagPath(g, pts), 1.6);
-  clipTo(g, () => jagPath(g, pts), () => {
-    fillP(g, 'rgba(20,16,10,.34)', () => jagPath(g, [pts[0], pts[1], pts[2], [x0 - 0.6, -T - 9.6], [x0 + 0.8, -T * 0.5], [x0 + 1.4, 2.4]]));
-    fillP(g, 'rgba(255,248,226,.36)', () => jagPath(g, [pts[3], pts[4], [x0 + 5, -T - 9.4], [x0 + 0.9, -T - 12.4]]));
-    strokeP(g, BARROW.crack, 0.55, () => {
-      g.moveTo(x0 + 4.4, -T - 10.4);
-      g.lineTo(x0 + 3.4, -T - 6.4);
-      g.lineTo(x0 + 4.2, -T - 2);
-      g.lineTo(x0 + 3.6, -T + 2);
-    });
-    barrowLichen(g, x0 + 4.6, -T * 0.3, 1, 0);
-    barrowLichen(g, x0 + 0.6, -T - 6, 0.8, 2);
-    fillP(g, 'rgba(255,248,226,.3)', () => g.rect(x0 + 5.8, -T - 8, 0.6, T + 6));
-    // Moss on its top.
-    fillP(g, BARROW.moss, () => g.ellipse(x0 + 1.6, -T - 12.6, 3, 1.5, -0.5, 0, TAU));
-    fillP(g, BARROW.mossL, () => g.ellipse(x0 + 2, -T - 13.2, 1.6, 0.6, -0.5, 0, TAU));
-  });
-  mossFringe(g, [[x0 - 1.8, -T - 9.6], [x0 - 0.4, -T - 11.6]], 4, 0.8, 19);
-  // The carvings: a spiral high up, a cup-and-ring lower down.
-  barrowCut(g, () => spiralPath(g, x0 + 2.2, -T - 5, 2.2, 2.2), 0.45, full);
-  barrowCut(g, () => {
-    g.arc(x0 + 2.8, -T * 0.38, 1.6, 0, TAU);
-    g.moveTo(x0 + 2.8 + 0.5, -T * 0.38);
-    g.arc(x0 + 2.8, -T * 0.38, 0.5, 0, TAU);
-  }, 0.4, full);
-  // The bronze band round it, and the two straps from it over the shoulder and round the waist.
-  const bb = () => g.roundRect(x0 - 1.6, -T * 0.72, 8.8, 2.2, 0.5);
-  const bg = g.createLinearGradient(0, -T * 0.72, 0, -T * 0.72 + 2.2);
-  bg.addColorStop(0, '#b08a4c');
-  bg.addColorStop(1, BARROW.bronzeD);
-  inked(g, bg, bb, 0.9);
-  fillP(g, BARROW.verd + '.5)', () => g.ellipse(x0 + 1.4, -T * 0.72 + 1.4, 1.6, 0.6, 0, 0, TAU));
-  for (const [x, y, x1, y1, w] of [[x0 + 6.8, -T * 0.68, -O.top + 1, -T - 1.4, 1.3], [x0 + 6.4, -1.6, -B + 0.6, -2.6, 1.2]]) {
-    strokeP(g, INK, w + 0.8, () => {
-      g.moveTo(x, y);
-      g.lineTo(x1, y1);
-    });
-    strokeP(g, BARROW.thong, w, () => {
-      g.moveTo(x, y);
-      g.lineTo(x1, y1);
-    });
-  }
-  // Bourbon's mushroom at its foot.
-  barrowShroom(g, x0 + 5, 1.8, 0.8);
-  g.restore();
-}
-// The moss hanging off the band: five shaggy strands on one spring, cut to different lengths, all above the knee.
-function stoneLive(g, P, r) {
-  const T = O.torso;
-  const B = O.bot;
-  const tops = [];
-  for (let k = 0; k < 5; k++) tops.push(hipPt(P, r, STONE_X(B) - 1 + k * 1.9, -T * 0.72 + 2));
-  hungMany(g, 'barrow', tops, 200, (h, ks, a, st, u) => {
-    const lens = [9, 13, 7, 11, 6];
-    const cols = [BARROW.mossD, BARROW.moss, BARROW.mossDD, BARROW.mossL, BARROW.moss];
-    for (let k = 0; k < ks.length; k++) {
-      const L = chainPts(ks[k], a + (2 - k) * (0.03 + 0.08 * st.sp), 4, (lens[k] / 4) * u, st.ph + k * 0.8, 0.12 + 0.3 * st.sp);
-      inked(h, cols[k], () => poly(h, ribbonPts(L, 1.8 * u, 0.5 * u)), 0.6 * u);
-    }
-  }, 60, 6);
 }
 
 // ==================================================================================================================================

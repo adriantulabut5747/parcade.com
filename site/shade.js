@@ -1,28 +1,19 @@
-// Shade, reworked (Adrian, Nov 15: keep her look, put her on the new body, buff her): the Sniper's body (sniper.js) as the cloaked scout. The big
-// round head lives inside a deep slate hood with a peak, the face is darkness with her pale eyes in it (no mouth); a pale scarf at the neck whose
-// long tail trails behind her (the first thing she loses when she vanishes, `skin`); a ragged slate cloak; close armour; the belt in team colour
-// with her smoke vials; a short blade across the small of her back. Buffed: drawn BUFF times the Sniper's size, thicker limbs, bigger hands
-// (the room's body box is unchanged).
-// Dec 10 detail pass (Adrian: "do the same" as Emman, Ken, Rods, Kalpe and Mae: textures, physics, animation, effects, more on her to look
-// cooler; every detail and number here mine, unseen): the hood as cloth (a seam stitched up its crown, a rolled rim round the opening, a lining
-// inside it, a soft droop at the peak), a silver crescent clasp at her throat, a cuirass of leather lames, a plated pauldron on the near
-// shoulder, three throwing knives on the chest strap with a buckle, dark glass vials with corks and smoke in them, bracers and shin wraps
-// cross-bound, soft boots strapped at the instep, the blade's grip wrapped with a ring pommel. Live on springs in a fight like Kalpe's
-// (`shadeUnder`): the cloak swings from the shoulders with a fluttering torn hem and two hanging tatters, the scarf's tail is a chain of four
-// links; while hidden (`skin`) shadow wisps curl off her. Idle: low and loose, a glance over her shoulder now and then
-// (`shidle`). Her boss kit's casts (Area 11): coiled low and still while her curl waits (Behind You), an arm swept up cutting the veils down,
-// a hand pinching shut before her hood as the candles gutter (Snuff).
-import { O, STATES, SCARF, SCARF_DARK, WARM, WARMC, TAU, PI, INK, clamp, lerp, smooth, win, add, stand, inked, limb, hand, tube, torsoPath, angOf, stampSniper, sniperBody } from './sniper.js';
-import { downIn } from './emman.js';
+// Shade on the Sniper's body (sniper.js), buffed: drawn BUFF times his size, thicker limbs, bigger hands (the room's body box is unchanged).
+// Her look since Dec 16 is The Iron Crow (ironcrow.js); this file keeps her poses, her kit's casts (Area 11: coiled low and still while her
+// curl waits (Behind You), an arm swept up cutting the veils down, a hand pinching shut as the candles gutter (Snuff)), the idle (`shidle`),
+// her pale eyes, her scarf's tail (the first thing she loses when she vanishes, `skin`), the small parts the look shares (vials, wraps, boots,
+// blade) and the springs (`swayOf`: the cloak's swing and the scarf's four links; shadow wisps while hidden). Her Dec 10 hood is in git.
+import { O, STATES, WARM, WARMC, TAU, PI, INK, clamp, lerp, smooth, win, add, stand, inked, limb, hand, angOf, stampSniper, sniperBody } from './sniper.js';
+import { IRON_C } from './ironcrow.js';
 
 export const BUFF = 1.08;
-const ell = (g, fill, x, y, a, b, r = 0) => {
+export const ell = (g, fill, x, y, a, b, r = 0) => {
   g.fillStyle = fill;
   g.beginPath();
   g.ellipse(x, y, a, b, r, 0, TAU);
   g.fill();
 };
-const line = (g, c, w, x0, y0, x1, y1) => {
+export const line = (g, c, w, x0, y0, x1, y1) => {
   g.strokeStyle = c;
   g.lineWidth = w;
   g.lineCap = 'round';
@@ -33,13 +24,11 @@ const line = (g, c, w, x0, y0, x1, y1) => {
 };
 // Set in addShadeStates: O isn't there yet when this file loads (the import cycle).
 let ARM_W, LEG_W, HAND;
-const SLATE = { lit: '#55647a', mid: '#3a4556', dark: '#222b38', far: '#2a3342', deep: '#151b25', armour: '#5a6478', armourDark: '#2a3442' };
-const PALE = { lit: '#c2cad6', dark: '#727c8b', line: 'rgba(50,60,74,.5)' };
-const SILVER = ['#eef2f7', '#9aa6b6'];
-const LEATHER = '#5a3f2a';
+export const PALE = { lit: '#c2cad6', dark: '#727c8b', line: 'rgba(50,60,74,.5)' };
+export const SILVER = ['#eef2f7', '#9aa6b6'];
 const WRAP = '#8a95a6';
 const EYE = '#d7f4ff';
-const grad = (g, x0, y0, x1, y1, a, b) => {
+export const grad = (g, x0, y0, x1, y1, a, b) => {
   const f = g.createLinearGradient(x0, y0, x1, y1);
   f.addColorStop(0, a);
   f.addColorStop(1, b);
@@ -121,7 +110,7 @@ export function addShadeStates() {
   });
 }
 // Which of her own poses now: her kit's casts (o.kit from the room: { k, u }), else the idle when she's stood still and nothing else is on.
-function shadeState(o, L) {
+export function shadeState(o, L) {
   const kit = o.kit;
   if (kit?.k === 'lurk') return ['shlurk', Math.min(5, Math.floor(kit.u * 6))];
   if (kit?.k === 'cut') return ['shcut', Math.min(7, Math.floor(kit.u * 8))];
@@ -135,7 +124,7 @@ function shadeState(o, L) {
 
 // ---------- Her look ----------
 // Her pale eyes in the hood's dark, where drawFace's ink ones would be: blink and shut a line, stun the spiral, hurt the chevrons, squints squashed.
-function paleEyes(g, face, blink, look) {
+export function paleEyes(g, face, blink, look) {
   const rx = O.headRx;
   const ry = O.headRy;
   const s = ry / 12;
@@ -172,147 +161,12 @@ function paleEyes(g, face, blink, look) {
     }
   }
 }
-// The head at 0,0: a deep cloth hood with a peak drawn over the whole round head, darkness inside its rolled rim, and her eyes.
-function shadeHead(g, face, blink, look) {
-  const rx = O.headRx;
-  const ry = O.headRy;
-  const hood = () => {
-    g.moveTo(-rx * 1.12, ry * 0.95);
-    g.bezierCurveTo(-rx * 1.32, -ry * 0.2, -rx * 1.05, -ry * 1.05, -rx * 0.35, -ry * 1.3);
-    // The peak, pulled up and back, its tip a little limp.
-    g.quadraticCurveTo(-rx * 0.3, -ry * 1.62, -rx * 0.5, -ry * 1.78);
-    g.quadraticCurveTo(-rx * 0.05, -ry * 1.66, rx * 0.12, -ry * 1.36);
-    g.bezierCurveTo(rx * 0.95, -ry * 1.2, rx * 1.24, -ry * 0.5, rx * 1.18, ry * 0.4);
-    g.quadraticCurveTo(rx * 1.12, ry * 1.0, rx * 0.7, ry * 1.12);
-    g.quadraticCurveTo(0, ry * 1.25, -rx * 1.12, ry * 0.95);
-    g.closePath();
-  };
-  inked(g, grad(g, -rx, -ry * 1.4, rx * 0.6, ry, SLATE.lit, SLATE.dark), hood, 1.7);
-  g.save();
-  g.beginPath();
-  hood();
-  g.clip();
-  // Cloth light: a broad soft lit side up the back, the shade under the jaw, no shine.
-  ell(g, 'rgba(10,14,20,.35)', -rx * 1.05, ry * 0.2, rx * 0.45, ry * 1.2);
-  ell(g, 'rgba(150,168,192,.14)', -rx * 0.55, -ry * 0.7, rx * 0.4, ry * 0.5, -0.5);
-  ell(g, 'rgba(10,14,20,.3)', rx * 0.3, ry * 1.1, rx * 0.9, ry * 0.25);
-  if (WARM) ell(g, WARMC + '.28)', 0, ry * 1.15, rx * 0.8, ry * 0.25);
-  g.restore();
-  // The seam up the crown to the peak, stitched; a fold from the peak down the side.
-  g.lineCap = 'round';
-  g.strokeStyle = 'rgba(12,16,24,.55)';
-  g.lineWidth = 0.9;
-  g.beginPath();
-  g.moveTo(-rx * 0.98, ry * 0.3);
-  g.quadraticCurveTo(-rx * 0.95, -ry * 0.95, -rx * 0.42, -ry * 1.4);
-  g.stroke();
-  g.strokeStyle = 'rgba(170,186,208,.5)';
-  g.lineWidth = 0.55;
-  g.setLineDash([1.1, 1.3]);
-  g.beginPath();
-  g.moveTo(-rx * 0.9, ry * 0.25);
-  g.quadraticCurveTo(-rx * 0.86, -ry * 0.88, -rx * 0.36, -ry * 1.32);
-  g.stroke();
-  g.setLineDash([]);
-  g.strokeStyle = 'rgba(10,14,20,.45)';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(-rx * 0.05, -ry * 1.28);
-  g.quadraticCurveTo(-rx * 0.4, -ry * 0.5, -rx * 0.55, ry * 0.55);
-  g.stroke();
-  // The opening, toward the way she faces: the lining, the dark inside it, the rolled rim round it.
-  const fx = rx * 0.28 + look * rx * 0.06;
-  inked(g, SLATE.deep, () => g.ellipse(fx - rx * 0.04, ry * 0.3, rx * 0.8, ry * 0.86, 0, 0, TAU), 1.2);
-  ell(g, '#06080c', fx + rx * 0.03, ry * 0.32, rx * 0.68, ry * 0.75);
-  g.strokeStyle = SLATE.mid;
-  g.lineWidth = 2.2;
-  g.beginPath();
-  g.ellipse(fx - rx * 0.04, ry * 0.3, rx * 0.8, ry * 0.86, 0, -3.3, 0.6);
-  g.stroke();
-  g.strokeStyle = 'rgba(178,192,212,.6)';
-  g.lineWidth = 0.8;
-  g.beginPath();
-  g.ellipse(fx - rx * 0.04, ry * 0.3, rx * 0.86, ry * 0.92, 0, -2.7, -0.7);
-  g.stroke();
-  g.strokeStyle = INK;
-  g.lineWidth = 0.9;
-  g.beginPath();
-  g.ellipse(fx - rx * 0.04, ry * 0.3, rx * 0.68, ry * 0.75, 0, -3.3, 0.6);
-  g.stroke();
-  paleEyes(g, face, blink, look);
-}
-
-// ---------- The cloak (live in a fight) ----------
-// In its own frame: hung from the back of the shoulders at 0,0, falling along +y. wave flutters the torn hem; t its time.
-const CLOAK_LEN = 24;
-const CLOAK_HEM = [[0, 0], [0.16, -2.2], [0.3, 0.8], [0.44, -1.6], [0.6, 1], [0.74, -2.6], [0.88, 0.4], [1, -1]];
-const CLOAK_AT = (r) => add(r.sh, r.R(-O.top * 0.7, -1.2));
-const cloakHem = (wave, t) => {
-  const back = [-9 - wave * 0.8, CLOAK_LEN];
-  const front = [7.4, CLOAK_LEN - 3];
-  return CLOAK_HEM.map(([u, dy], i) => [lerp(back[0], front[0], u), lerp(back[1], front[1], u) + dy + Math.sin(t * 0.017 + i * 2.1) * wave]);
-};
-function cloak(g, wave, t) {
-  const hem = cloakHem(wave, t);
-  const back = hem[0];
-  const path = () => {
-    g.moveTo(-1.6, -1.4);
-    g.quadraticCurveTo(-7 - wave * 0.5, CLOAK_LEN * 0.45, back[0], back[1]);
-    for (const p of hem) g.lineTo(p[0], p[1]);
-    g.quadraticCurveTo(7.6, CLOAK_LEN * 0.5, 7, -1.6);
-    g.quadraticCurveTo(2.6, -3.2, -1.6, -1.4);
-    g.closePath();
-  };
-  inked(g, grad(g, 0, 0, 0, CLOAK_LEN, SLATE.mid, '#1a212d'), path, 1.6);
-  g.save();
-  g.beginPath();
-  path();
-  g.clip();
-  // The lining shows along the back edge; two long folds; the hem a shade darker.
-  g.fillStyle = 'rgba(12,16,24,.55)';
-  g.beginPath();
-  g.moveTo(-1.6, 2);
-  g.quadraticCurveTo(-7 - wave * 0.5, CLOAK_LEN * 0.5, back[0] + 0.4, back[1]);
-  g.lineTo(back[0] + 2.4 + wave * 0.4, back[1] - 0.6);
-  g.quadraticCurveTo(-2.6, CLOAK_LEN * 0.5, 0.2, 2);
-  g.fill();
-  for (const [x0, x1] of [[1.4, 0.2], [4.2, 4.4]]) {
-    g.strokeStyle = 'rgba(10,14,20,.45)';
-    g.lineWidth = 0.9;
-    g.beginPath();
-    g.moveTo(x0, 1);
-    g.quadraticCurveTo(x0 - 1.2, CLOAK_LEN * 0.5, x1 - wave * 0.4, CLOAK_LEN - 2);
-    g.stroke();
-    g.strokeStyle = 'rgba(150,168,192,.18)';
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(x0 + 0.9, 1.4);
-    g.quadraticCurveTo(x0 - 0.2, CLOAK_LEN * 0.5, x1 + 0.9 - wave * 0.4, CLOAK_LEN - 2.6);
-    g.stroke();
-  }
-  ell(g, 'rgba(8,10,16,.3)', 0, CLOAK_LEN, 10, 3.2);
-  if (WARM) ell(g, WARMC + '.18)', 0, CLOAK_LEN - 1, 7, 1.6);
-  g.restore();
-}
-// A tatter hanging off the hem at p along d: a thin ragged strip.
-function tatter(g, p, d, len, w) {
-  const q = [-d[1], d[0]];
-  inked(g, '#1e2633', () => {
-    g.moveTo(p[0] + q[0] * w, p[1] + q[1] * w);
-    g.quadraticCurveTo(p[0] + d[0] * len * 0.6 + q[0] * w * 0.8, p[1] + d[1] * len * 0.6 + q[1] * w * 0.8, p[0] + d[0] * len, p[1] + d[1] * len);
-    g.lineTo(p[0] + d[0] * len * 0.8 - q[0] * w * 0.3, p[1] + d[1] * len * 0.8 - q[1] * w * 0.3);
-    g.quadraticCurveTo(p[0] + d[0] * len * 0.4 - q[0] * w, p[1] + d[1] * len * 0.4 - q[1] * w, p[0] - q[0] * w, p[1] - q[1] * w);
-    g.closePath();
-  }, 1.1);
-}
-
-// ---------- The scarf's tail (live in a fight) ----------
 const SCARF_LEN = [6, 7, 7, 6.5];
 const SCARF_W = [4.6, 4.2, 3.8, 3.2, 2.6];
-const SCARF_REST = [[-0.92, 0.4], [-0.8, 0.6], [-0.6, 0.8], [-0.42, 0.91]];
-const SCARF_AT = (r) => add(r.sh, r.R(-O.top * 0.4, -2.4));
+export const SCARF_REST = [[-0.92, 0.4], [-0.8, 0.6], [-0.6, 0.8], [-0.42, 0.91]];
+export const SCARF_AT = (r) => add(r.sh, r.R(-O.top * 0.4, -2.4));
 // From its root at p along four links, each a direction: a flat strip that twists a little, torn into points and threads at the end.
-function scarfTail(g, p, dirs) {
+export function scarfTail(g, p, dirs) {
   const pts = [p];
   for (let i = 0; i < 4; i++) pts.push([pts[i][0] + dirs[i][0] * SCARF_LEN[i], pts[i][1] + dirs[i][1] * SCARF_LEN[i]]);
   const nrm = pts.map((_, i) => {
@@ -377,7 +231,7 @@ function scarfTail(g, p, dirs) {
 
 // ---------- The body ----------
 // A band round a limb, from u0 to u1 of the way from j to e; x crosses its binding that many times.
-function band(g, L, u0, u1, w, fill, x) {
+export function band(g, L, u0, u1, w, fill, x) {
   const at = (u) => [lerp(L.j[0], L.e[0], u), lerp(L.j[1], L.e[1], u)];
   const a = at(u0);
   const b = at(u1);
@@ -409,7 +263,7 @@ function band(g, L, u0, u1, w, fill, x) {
   g.stroke();
 }
 // A soft boot: dark leather close round the foot, a thin sole, a strap over the instep.
-function softBoot(g, a, ang, near) {
+export function softBoot(g, a, ang, near) {
   const [L, h] = O.boot;
   g.save();
   g.translate(a[0], a[1]);
@@ -436,7 +290,7 @@ function softBoot(g, a, ang, near) {
   g.restore();
 }
 // A glass vial at x on the belt: dark glass, smoke curling in it, a cork; c tints the smoke.
-function vial(g, x, c) {
+export function vial(g, x, c) {
   inked(g, '#232c38', () => {
     g.moveTo(x + 0.5, -0.4);
     g.lineTo(x + 1.9, -0.4);
@@ -457,19 +311,8 @@ function vial(g, x, c) {
   inked(g, '#a07a52', () => g.roundRect(x + 0.3, -1.4, 1.8, 1.3, 0.4), 0.7);
   ell(g, 'rgba(255,255,255,.28)', x + 0.4, 2.2, 0.35, 0.7);
 }
-// A throwing knife standing in its loop on the strap at 0,0 (strap frame): a leaf blade up, the loop below.
-function knife(g) {
-  inked(g, '#aab5c3', () => {
-    g.moveTo(-0.9, 0);
-    g.quadraticCurveTo(-1, -3, 0, -4.8);
-    g.quadraticCurveTo(1, -3, 0.9, 0);
-    g.closePath();
-  }, 0.8);
-  line(g, 'rgba(90,100,116,.8)', 0.4, 0, -0.6, 0, -4);
-  inked(g, LEATHER, () => g.roundRect(-1.5, 0, 3, 1.8, 0.5), 0.8);
-}
-// Her short blade at 0,0: the hilt up (-6 to 0) wrapped, a ring pommel, the guard, the blade down, len long before its point.
-function shortBlade(g, len = 8.6) {
+// Her short blade at 0,0, hilt up, the blade down +y len long: a wrapped grip, a ring pommel, a small guard.
+export function shortBlade(g, len = 8.6) {
   inked(g, grad(g, -1, 0, 1, 0, SILVER[0], SILVER[1]), () => {
     g.moveTo(-1.1, 0);
     g.lineTo(-1.1, len);
@@ -497,164 +340,6 @@ function shortBlade(g, len = 8.6) {
   g.stroke();
   inked(g, '#58657a', () => g.roundRect(-2.6, -0.6, 5.2, 1.4, 0.6), 0.8);
 }
-function shadeTorso(g, P, r, look) {
-  const T = O.torso;
-  g.save();
-  g.translate(r.hip[0], r.hip[1]);
-  g.rotate(P.lean);
-  // The short blade across the small of her back, hilt up behind her; gone while it's in her hand (P.blade).
-  if (P.blade == null) {
-    g.save();
-    g.translate(-O.bot + 1, -T * 0.45);
-    g.rotate(-0.75);
-    shortBlade(g);
-    g.restore();
-  }
-  g.beginPath();
-  torsoPath(g);
-  g.fillStyle = grad(g, 0, -T - 1, 0, 1, SLATE.armour, SLATE.armourDark);
-  g.fill();
-  g.save();
-  g.clip();
-  ell(g, 'rgba(10,14,20,.3)', -O.bot, -T * 0.45, 3.5, T * 0.8);
-  ell(g, 'rgba(255,255,255,.08)', O.top * 0.5, -T * 0.75, 2.2, 3.4, 0.3);
-  // The lames of the cuirass below the chest, each lapping the one under it.
-  for (const y of [-T * 0.42, -T * 0.26, -T * 0.1]) {
-    line(g, 'rgba(12,16,24,.6)', 0.9, -O.bot - 1, y + 0.8, O.bot + 1, y - 0.2);
-    line(g, 'rgba(160,176,198,.22)', 0.5, -O.bot - 1, y + 1.6, O.bot + 1, y + 0.6);
-  }
-  if (WARM) ell(g, WARMC + '.24)', 0, 1.5, 8, 2.5);
-  g.restore();
-  g.beginPath();
-  torsoPath(g);
-  g.strokeStyle = INK;
-  g.lineWidth = 1.6;
-  g.stroke();
-  // The strap across her chest, its buckle, three throwing knives in loops along it.
-  for (const [c, w] of [[INK, 2.4], [LEATHER, 1.5]]) {
-    g.strokeStyle = c;
-    g.lineWidth = w;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-O.top, -T + 1);
-    g.lineTo(O.bot - 0.5, -3.5);
-    g.stroke();
-  }
-  const sa = Math.atan2(-3.5 - (-T + 1), O.bot - 0.5 + O.top);
-  for (const u of [0.22, 0.44]) {
-    g.save();
-    g.translate(lerp(-O.top, O.bot - 0.5, u), lerp(-T + 1, -3.5, u));
-    g.rotate(sa - 0.9);
-    knife(g);
-    g.restore();
-  }
-  g.save();
-  g.translate(lerp(-O.top, O.bot - 0.5, 0.74), lerp(-T + 1, -3.5, 0.74));
-  g.rotate(sa);
-  inked(g, SILVER[1], () => g.roundRect(-1.3, -1.3, 2.6, 2.6, 0.5), 0.8);
-  inked(g, LEATHER, () => g.roundRect(-0.5, -0.5, 1, 1, 0.2), 0.4);
-  g.restore();
-  // The belt in her team's colour, a silver buckle, her vials hanging off it.
-  inked(g, SCARF, () => g.roundRect(-O.bot - 1, -3.4, O.bot * 2 + 2, 3.2, 1.2), 1.2);
-  line(g, SCARF_DARK, 0.7, -O.bot, -1.2, O.bot, -1.2);
-  inked(g, SILVER[0], () => g.roundRect(O.bot - 3.6, -3.8, 2.8, 4, 0.7), 0.8);
-  ell(g, SILVER[1], O.bot - 2.2, -1.8, 0.6, 1);
-  vial(g, -6.2, 'rgba(150,162,180,.5)');
-  vial(g, -3, 'rgba(150,162,180,.5)');
-  vial(g, 3.2, '#7fd8ff');
-  // The pistol rides in a holster on the hip when it isn't in her hand.
-  if (look.holster) {
-    g.save();
-    g.translate(1, -0.6);
-    g.rotate(0.25);
-    inked(g, '#2c2620', () => g.roundRect(-1.4, -1, 3, 5.6, 1), 0.9);
-    g.restore();
-  }
-  // The scarf wrapped at her neck, and the crescent clasp at her throat holding the cloak.
-  inked(g, grad(g, 0, -T - 3, 0, -T + 3, PALE.lit, PALE.dark), () => g.roundRect(-O.top - 1.6, -T - 2.6, O.top * 2 + 3.4, 5, 2.4), 1.5);
-  line(g, PALE.line, 0.8, -O.top, -T, O.top + 1, -T - 0.6);
-  line(g, PALE.line, 0.6, -O.top + 1, -T + 1.4, O.top, -T + 1);
-  g.save();
-  g.translate(O.top - 0.2, -T + 1.2);
-  inked(g, grad(g, -2, -2, 2, 2, SILVER[0], SILVER[1]), () => {
-    g.arc(0, 0, 2.3, -2.2, 2.2);
-    g.arc(0.9, 0, 1.7, 2, -2, true);
-    g.closePath();
-  }, 0.9);
-  ell(g, '#7fd8ff', -0.9, 0, 0.6, 0.6);
-  g.restore();
-  g.restore();
-}
-// The near shoulder's pauldron: three slate plates lapping down the arm, silver rivets.
-function pauldron(g, r) {
-  g.save();
-  g.translate(r.nS[0], r.nS[1]);
-  g.rotate(angOf(r.nS, r.nearArm.j) - PI / 2);
-  for (let i = 2; i >= 0; i--) {
-    const y = -2.2 + i * 2.5;
-    const w = 4.4 + i * 0.3;
-    inked(g, grad(g, 0, y, 0, y + 3.2, SLATE.armour, SLATE.armourDark), () => {
-      g.moveTo(-w, y + 0.4);
-      g.quadraticCurveTo(0, y - 1.4, w, y + 0.4);
-      g.lineTo(w - 0.3, y + 2.9);
-      g.quadraticCurveTo(0, y + 1.7, -w + 0.3, y + 2.9);
-      g.closePath();
-    }, 1);
-    line(g, 'rgba(190,204,222,.3)', 0.5, -w + 1, y + 0.3, w - 1.4, y + 0.1);
-    ell(g, '#c4ccd8', w - 1.4, y + 1.4, 0.5, 0.5);
-  }
-  g.restore();
-}
-
-function shadeBack(g, P, r, t, look) {
-  // Films: the cloak and the scarf's tail drawn still in the bake (in a fight they're live, shadeUnder).
-  if (!STAMP) {
-    const p = CLOAK_AT(r);
-    g.save();
-    g.translate(p[0], p[1]);
-    g.rotate(P.lean + 0.1 + clamp((P.vx || 0) * 0.02, 0, 0.6));
-    cloak(g, 0, 0);
-    const hem = cloakHem(0, 0);
-    tatter(g, hem[2], [0.1, 1], 4.5, 1);
-    tatter(g, hem[4], [-0.05, 1], 4, 0.9);
-    g.restore();
-    if (!look.skin) scarfTail(g, SCARF_AT(r), SCARF_REST);
-  }
-  const hs = P.hands || [];
-  limb(g, ARM_W, [r.fS, r.farArm.j, r.farArm.e], false);
-  tube(g, r.fS, r.farArm.j, 5, SLATE.far, 2.4);
-  band(g, r.farArm, 0.48, 0.8, ARM_W, '#5c6676', 2);
-  hand(g, r.farArm.e, HAND * 0.94, hs[1] || 'fist', angOf(r.farArm.j, r.farArm.e), false);
-  for (const i of [1, 0]) {
-    const L = r.legs[i];
-    const near = i === 0;
-    limb(g, LEG_W, [r.hips[i], L.j, L.e], near);
-    tube(g, r.hips[i], L.j, 6.4, near ? SLATE.mid : SLATE.far, 2.6);
-    band(g, L, 0.42, 0.88, LEG_W, near ? WRAP : '#5c6676', 3);
-    softBoot(g, L.e, P.feet[i].ang || 0, near);
-  }
-  shadeTorso(g, P, r, look);
-}
-// The near arm: a slate sleeve under the pauldron, a cross-bound bracer on the forearm.
-// P.blade (the Area end's poster): her blade drawn, in the fist at that angle, the hilt in her hand, 1.4 the sheathed size and longer.
-function shadeFront(g, r, shape, P) {
-  limb(g, ARM_W, [r.nS, r.nearArm.j, r.nearArm.e], true);
-  tube(g, r.nS, r.nearArm.j, 5, SLATE.mid, 2.4);
-  band(g, r.nearArm, 0.46, 0.8, ARM_W, WRAP, 2);
-  pauldron(g, r);
-  if (P?.blade != null) {
-    g.save();
-    g.translate(r.nearArm.e[0], r.nearArm.e[1]);
-    g.rotate(P.blade);
-    g.scale(1.4, 1.4);
-    g.translate(0, 3);
-    // Longer than the sheathed one (Adrian, Dec 10: "make that sword a lil longer").
-    shortBlade(g, 13);
-    g.restore();
-  }
-  hand(g, r.nearArm.e, HAND, P?.nearHand ?? shape, angOf(r.nearArm.j, r.nearArm.e), true);
-}
-
 // ---------- On springs (Dec 10, the same physics as Emman's, Kalpe's and Mae's; the numbers are mine) ----------
 // Per player: the cloak's swing about the shoulders (a damped spring: trails on the run, lifts in free fall, slaps down on a landing), its
 // two tatters and the scarf's four links as pendulums, each link pulled toward the one above so a swing runs down it.
@@ -662,7 +347,7 @@ const SWAY = new Map();
 const GRAV = 900;
 // [length, air drag, damping, limit, pull toward the link above]: scarf 1-4, tatters 2.
 const PEND = [[6, 1.3, 2.8, 1.5, 0], [7, 1.4, 2.6, 1.6, 55], [7, 1.5, 2.4, 1.7, 45], [6.5, 1.6, 2.2, 1.8, 35], [5, 1.6, 3, 1.4, 0], [4.5, 1.6, 3, 1.4, 0]];
-function swayOf(o, r) {
+export function swayOf(o, r) {
   const id = o.id ?? -1;
   const t = o.t ?? 0;
   const f = o.f || 1;
@@ -703,15 +388,15 @@ function swayOf(o, r) {
   return S;
 }
 // A hang d bent toward the back (-x) by k: the scarf has some stiffness near the neck.
-const backOf = (d, k) => {
+export const backOf = (d, k) => {
   const x = d[0] - k;
   const y = d[1] - k * 0.2;
   const l = Math.hypot(x, y) || 1;
   return [x / l, y / l];
 };
-const STIFF = [1.7, 0.9, 0.45, 0.2];
+export const STIFF = [1.7, 0.9, 0.45, 0.2];
 // Shadow wisps curling up off her while she's hidden: soft dark tongues rising from the cloak and fading, on a loop of t.
-function wisps(g, r, t, dx) {
+export function wisps(g, r, t, dx) {
   for (let i = 0; i < 5; i++) {
     const u = (((t / 1400 + i * 0.21) % 1) + 1) % 1;
     const x = r.hip[0] + dx - 9 + i * 3.4 + Math.sin(t / 380 + i * 2.3) * 2.4 - u * 6;
@@ -720,33 +405,10 @@ function wisps(g, r, t, dx) {
     ell(g, `rgba(6,8,12,${(0.6 * Math.sin(u * PI)).toFixed(3)})`, x, y, s, s * 1.5, Math.sin(t / 500 + i) * 0.5);
   }
 }
-// Drawn live under her baked sprites each frame (sniper.js stampSniper, C.under): the wisps when hidden, the cloak and its tatters, the
-// scarf's tail (gone while hidden).
-function shadeUnder(g, P, r, o, dx) {
-  const S = swayOf(o, r);
-  const t = o.t ?? 0;
-  if (o.skin) wisps(g, r, t, dx);
-  const p = CLOAK_AT(r);
-  g.save();
-  g.translate(p[0] + dx, p[1]);
-  g.rotate(P.lean + S.ck);
-  cloak(g, S.wave, t);
-  const hem = cloakHem(S.wave, t);
-  tatter(g, hem[2], downIn(g, S.th[4]), 4.5, 1);
-  tatter(g, hem[4], downIn(g, S.th[5]), 4, 0.9);
-  g.restore();
-  if (!o.skin) {
-    const q = SCARF_AT(r);
-    g.save();
-    g.translate(q[0] + dx, q[1]);
-    scarfTail(g, [0, 0], S.th.slice(0, 4).map((th, i) => backOf(downIn(g, th), STIFF[i])));
-    g.restore();
-  }
-}
-
-const SHADE_C = { id: 'sh', back: shadeBack, front: shadeFront, head: shadeHead, state: shadeState, under: shadeUnder };
 // Films: the live parts drawn still in the bake.
 let STAMP = false;
+export const stamping = () => STAMP;
+export const sizes = () => ({ ARM_W, LEG_W, HAND });
 // In a fight, stamped from sprites like the Sniper, BUFF times his size, the cloak and scarf on springs. look: { color, warm }.
 export function stampShade(g, o, look, gun) {
   addShadeStates();
@@ -754,7 +416,7 @@ export function stampShade(g, o, look, gun) {
   g.scale(BUFF, BUFF);
   STAMP = true;
   try {
-    stampSniper(g, o, { ...look, cape: 'none' }, gun, SHADE_C);
+    stampSniper(g, o, { ...look, cape: 'none' }, gun, IRON_C);
   } finally {
     STAMP = false;
     g.restore();
@@ -765,6 +427,6 @@ export function shadeBody(g, o, bob, swing, air, look, reach, gun, draw) {
   addShadeStates();
   g.save();
   g.scale(BUFF, BUFF);
-  sniperBody(g, o, bob, swing, air, { ...look, cape: 'none' }, reach, gun, draw, SHADE_C);
+  sniperBody(g, o, bob, swing, air, { ...look, cape: 'none' }, reach, gun, draw, IRON_C);
   g.restore();
 }

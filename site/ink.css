@@ -313,9 +313,118 @@
   color: rgba(201, 162, 74, 0.6);
 }
 
-/* Dec 15, Adrian: the Loading mark sits where the tag is, so the tag waits until loading is done. */
-body:has(#loading-mark:not([hidden])) #area-tag {
+/* Dec 15, Adrian: the Loading mark sits where the tag is, so the tag waits until loading is done. Dec 17, his: the top-right keys too. */
+body:has(#loading-mark:not([hidden])) #area-tag,
+body:has(#loading-mark:not([hidden])) #hud-right,
+body:has(#loading-card:not([hidden])) #hud-right {
   visibility: hidden;
+}
+
+/* The loading card (Dec 17, Adrian's pick B of the artifact's four, "Five Hearts"): a start from a menu or the map, client.js
+   `startLoading`. The rule and the hearts move by transform and opacity only, so they keep going while a build holds the page. */
+#loading-card {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink-grain), #0c0b09;
+  font-family: Sora, sans-serif;
+  pointer-events: none;
+}
+#loading-card[hidden] {
+  display: none;
+}
+#loading-card.out {
+  opacity: 0;
+  transition: opacity 0.3s linear;
+}
+#loading-card .lc-where {
+  margin-bottom: calc(14 * var(--u));
+  font: 600 max(14px, calc(15 * var(--u))) / 1.3 Sora, sans-serif;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+#loading-card .lc-word {
+  font: italic 800 calc(128 * var(--u)) / 1 Tourney, sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--ink-cream);
+  text-shadow: 0 calc(4 * var(--u)) 0 var(--ink);
+}
+#loading-card .lc-rule {
+  position: relative;
+  width: calc(560 * var(--u));
+  height: 3px;
+  margin-top: calc(26 * var(--u));
+  background: #1d1912;
+}
+#loading-card .lc-rule i {
+  position: absolute;
+  inset: 0;
+  background: var(--ink-gold);
+  transform-origin: left;
+  animation: lc-draw 2.6s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+#loading-card .lc-hearts {
+  display: flex;
+  gap: calc(10 * var(--u));
+  margin-top: calc(30 * var(--u));
+}
+#loading-card .lc-hearts svg {
+  width: calc(40 * var(--u));
+  height: calc(38 * var(--u));
+  overflow: visible;
+}
+#loading-card .lc-hearts path {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+#loading-card .lc-off {
+  fill: #1d1912;
+}
+#loading-card .lc-on {
+  fill: var(--ink-red);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lc-heart 2.6s linear infinite;
+}
+#loading-card svg:nth-child(2) .lc-on { animation-delay: 0.42s; }
+#loading-card svg:nth-child(3) .lc-on { animation-delay: 0.84s; }
+#loading-card svg:nth-child(4) .lc-on { animation-delay: 1.26s; }
+#loading-card svg:nth-child(5) .lc-on { animation-delay: 1.68s; }
+#loading-card .lc-tip {
+  position: absolute;
+  left: var(--ml);
+  right: var(--mr);
+  bottom: var(--mb);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  font: 400 max(14px, calc(15 * var(--u))) / 1.4 Sora, sans-serif;
+  color: var(--ink-dim);
+  text-align: center;
+}
+@keyframes lc-draw {
+  0% { transform: scaleX(0); }
+  80%, 100% { transform: scaleX(1); }
+}
+/* Each heart's own clock: off, a pop in, then held; the delays above stagger them, the first at 0.2 s. */
+@keyframes lc-heart {
+  0%, 7% { opacity: 0; transform: scale(1); }
+  11% { opacity: 1; transform: scale(1.25); }
+  15%, 92% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading-card .lc-rule i,
+  #loading-card .lc-on {
+    animation: none;
+  }
 }
 
 #stage #corner .buff {
@@ -1226,6 +1335,28 @@ body:has(#loading-mark:not([hidden])) #area-tag {
   margin-left: auto;
 }
 
+/* The foot as the skip card's (Dec 17, Adrian: "uniformed"): Continue lit on top, then Lobby (Leave room / practice / match off the
+   campaign), one stack on a PC, two halves on a phone. The rows' look is the skip card's (`.ink-row`, below); these undo the old foot's. */
+:root:not(.touch) #menu .menu-actions {
+  grid-template-columns: 1fr;
+  gap: calc(10 * var(--u));
+}
+
+#menu .menu-actions .ink-row {
+  min-height: calc(54 * var(--u));
+  padding: 0 calc(12 * var(--u)) 0 calc(9 * var(--u));
+  font-size: max(15px, calc(18 * var(--u)));
+}
+
+#menu .menu-actions .ink-row::before {
+  content: none;
+}
+
+/* Its cap is Esc (written in), not the gold key's J. */
+:root #menu-continue::after {
+  content: none;
+}
+
 /* The controls card: a label, rows of icon, name and keys, the menu keys as its foot. */
 #menu .menu-keys {
   width: calc(380 * var(--u));
@@ -1444,6 +1575,13 @@ body:has(#loading-mark:not([hidden])) #area-tag {
 
 #prompt.box[hidden] {
   display: none;
+}
+
+/* Area 18's crane: at the top, clear of the hook and its crate (Dec 16, Adrian). */
+#prompt.box.top,
+:root.touch #prompt.box.top {
+  top: calc(var(--mt) + 70 * var(--u));
+  bottom: auto;
 }
 
 :root.touch #prompt.box {
@@ -3966,6 +4104,11 @@ body:has(:is(#prefight, #pf-pop, #squad, #diff):not([hidden])) #trail-view {
 
 #trail.hub .hub-title[hidden] {
   display: none;
+}
+
+/* Signed out, the sign-in card sits on the bare still (Dec 17, Adrian). */
+#trail.hub .hub-title.asking > * {
+  visibility: hidden;
 }
 
 #trail.hub:has(.hub-title:not([hidden])) > :is(.hub-top, .hub-mid) {
@@ -6752,25 +6895,164 @@ body.escape[data-screen='play'] #scene-pause {
   bottom: var(--mb);
 }
 
-/* Skip the cutscene? The kit's dialog; Keep watching is the main one (the safe choice), so it's the cream key on the right. */
+/* The film's Skip carries its key (Dec 17, Adrian: "no indicator"): Esc on a PC, the pad's menu button on a pad (pad.js relabels
+   the <kbd>), nothing on a phone (.key kbd is hidden there). */
+#scene-skip kbd {
+  display: inline-grid;
+  place-items: center;
+}
+
+/* A film's pause card (Dec 17, Adrian: "CONTINUE, SKIP, LOBBY, continue the highlighted one ... add icons"): a kicker, the question,
+   then the three as one stack of rows, each an icon chip, its word, and on a PC its key; the row you're on wears a cream pointer.
+   Lobby is the campaign's Back to map (client.js `skip-map`), so it's there only on the campaign page. Layout mine. */
 #skip-ask .skip-panel {
-  width: calc(540 * var(--u));
+  position: relative;
+  width: calc(480 * var(--u));
   max-width: 100%;
-  gap: calc(12 * var(--u));
-  padding: calc(28 * var(--u)) calc(32 * var(--u));
+  gap: 0;
+  padding: calc(34 * var(--u)) calc(34 * var(--u)) calc(24 * var(--u));
   text-align: center;
+}
+
+#skip-ask .skip-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  margin: 0 0 calc(14 * var(--u));
+  font: 700 max(14px, calc(14 * var(--u))) / 1 Sora, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+}
+
+#skip-ask .skip-kicker svg {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
 }
 
 #skip-ask #skip-ask-title {
   margin: 0;
-  font-size: calc(38 * var(--u));
+  font-size: calc(32 * var(--u));
+  line-height: 1.05;
   -webkit-text-stroke: 0;
 }
 
 #skip-ask #skip-ask-text {
+  max-width: 30ch;
+  margin: calc(10 * var(--u)) 0 0;
+  font: 500 max(14px, calc(15 * var(--u))) / 1.45 Sora, sans-serif;
+  color: var(--ink-dim);
+  text-wrap: balance;
+}
+
+#skip-ask .skip-keys {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  align-self: stretch;
+  margin: calc(22 * var(--u)) 0 0;
+}
+
+:is(#skip-ask, #menu) .ink-row {
+  position: relative;
+  justify-content: flex-start;
+  gap: calc(14 * var(--u));
+  width: 100%;
+  min-height: calc(54 * var(--u));
+  padding: 0 calc(12 * var(--u)) 0 calc(9 * var(--u));
+  font-size: max(15px, calc(18 * var(--u)));
+  text-align: left;
+}
+
+:is(#skip-ask, #menu) .ink-row[hidden] {
+  display: none;
+}
+
+:is(#skip-ask, #menu) .ink-row span {
+  flex: 1;
+}
+
+/* The icon chip: a sunk well on the dark rows, ink on the cream one. */
+:is(#skip-ask, #menu) .ink-row svg {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  padding: calc(7 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background: var(--ink-well);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45);
+  /* The pause menu's icon family: a 2.4 stroke on 24, round ends. */
+  fill: none;
+  stroke: var(--ink-gold);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:is(#skip-ask, #menu) .ink-row.key-gold svg {
+  background: var(--ink-pan);
+  stroke: var(--ink-cream);
+}
+
+:is(#skip-ask, #menu) .ink-row kbd {
+  display: none;
+}
+
+:root:not(.touch) :is(#skip-ask, #menu) .ink-row kbd {
+  display: inline-grid;
+  place-items: center;
   margin: 0;
-  font: 500 max(14px, calc(17 * var(--u))) / 1.45 Sora, sans-serif;
-  color: var(--ink-text);
+}
+
+/* The row you're on: a cream pointer just outside its left edge (the gold one keeps its face, so the pointer is what moves). */
+:root:not(.touch) :is(#skip-ask, #menu) .ink-row:focus-visible::before {
+  content: '';
+  -webkit-mask: none;
+  mask: none;
+  background: none;
+  position: absolute;
+  left: calc(-20 * var(--u));
+  top: 50%;
+  width: 0;
+  height: 0;
+  margin-top: calc(-7 * var(--u));
+  border: calc(7 * var(--u)) solid transparent;
+  border-left: calc(9 * var(--u)) solid var(--ink-cream);
+  border-right: 0;
+}
+
+#skip-ask .skip-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  margin: calc(18 * var(--u)) 0 0;
+  font: 600 max(14px, calc(14 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+#skip-ask .skip-hint kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+  font-size: max(10px, calc(11 * var(--u)));
+}
+
+#skip-ask .skip-hint kbd + kbd {
+  margin-left: calc(-2 * var(--u));
+}
+
+#skip-ask .skip-hint kbd:nth-of-type(3) {
+  margin-left: calc(10 * var(--u));
+}
+
+:root.touch #skip-ask .skip-hint {
+  display: none;
 }
 
 /* ----- Vador's forge (the mockup's): full screen over the dimmed village, the header across the margins ----- */
@@ -8238,8 +8520,7 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
   height: calc(calc(100 * var(--dvh)) - var(--mt) - var(--mb));
 }
 
-#trail.hub[data-pane='areas'] .hub-map:not([hidden]),
-#trail.hub[data-pane='ch2'] .hub-pane[data-pane='ch2']:not([hidden]) {
+#trail.hub[data-pane='areas'] .hub-map:not([hidden]) {
   --mw: calc(1280 * var(--u));
   --mh: calc(720 * var(--u));
 }
@@ -8274,7 +8555,7 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
   padding: calc(8 * var(--u)) calc(10 * var(--u));
 }
 
-/* ----- Friends, PvP, Practice, Chapter 2: the panel fills its modal; Back sits on its foot; the lists scroll ----- */
+/* ----- Friends, PvP, Practice: the panel fills its modal; Back sits on its foot; the lists scroll ----- */
 #trail.hub[data-pane] .hub-panel:not([hidden]) {
   display: flex;
 }
@@ -8302,12 +8583,6 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 
 #trail.hub[data-pane='practice'] #practice-setup .home-row {
   margin-top: auto;
-}
-
-#trail.hub[data-pane='ch2'] .ink-mode {
-  justify-content: center;
-  align-items: center;
-  text-align: center;
 }
 
 /* ----- Every other box over the home: centred, one size, its content scrolling inside ----- */
@@ -8475,8 +8750,7 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
     inset 0 1px 0 rgba(255, 241, 184, 0.12);
 }
 
-#trail.hub[data-pane='areas'] .hub-map:not([hidden]),
-#trail.hub[data-pane='ch2'] .hub-pane[data-pane='ch2']:not([hidden]) {
+#trail.hub[data-pane='areas'] .hub-map:not([hidden]) {
   --mw: calc(1440 * var(--u));
   --mh: calc(790 * var(--u));
 }
@@ -8643,6 +8917,24 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
   mask: linear-gradient(0deg, transparent 0, #000 7%);
 }
 
+/* The live air round a boss (posterfx.js, Dec 17): a canvas behind him and one in front, bigger than his, fading out at every edge. */
+canvas.pose-air {
+  position: absolute;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(0deg, transparent, #000 8%, #000 84%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(0deg, transparent, #000 8%, #000 84%, transparent);
+  mask-composite: intersect;
+}
+
+.bc-pose canvas.pose-air {
+  filter: none;
+}
+
+canvas.pose-air[hidden] {
+  display: none;
+}
+
 /* Dec 16: on a new pick he steps in from a little way off and the words rise in one by one (trail.js `select` replays `.anew`). */
 #trail.hub .acts #as-boss.anew {
   animation: ac-boss-in 0.5s 0.06s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
@@ -8726,14 +9018,13 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 
 #trail.hub .acts .ac-about {
   grid-area: hero;
-  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
   max-width: calc(700 * var(--u));
-  /* Dec 16: as much room over it as under its track, at the tallest column (a fight with its difficulty). */
-  padding-top: calc(62 * var(--u));
+  /* Dec 16, later: centred between the head and the strip (it ran into the region tabs on a laptop once the reward slots came in). */
+  align-self: center;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 2px 14px rgba(0, 0, 0, 0.55);
 }
 
@@ -8869,6 +9160,248 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 
 #trail.hub .acts .ac-diff-head small {
   color: var(--ink-text);
+}
+
+/* Dec 16 (Adrian's pick A, then "a lil bit more smaller, and make it look like a reward"): the gear and the boss's set side by side; on
+   a boss with a set the track's five gems become five reward slots: the piece that difficulty wins on a plate lit from below in the
+   difficulty's own colour (its --medal-b, from the card's medal class), its gem pinned to the corner like a tag, its name under it; a
+   tick on the ones you have, a lock and the piece dimmed (still clear enough to want) on the rest. The line under says the medal, then
+   the piece it wins by a small gift box. Sizes and words mine. */
+#trail.hub .acts .as-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(12 * var(--u)) calc(36 * var(--u));
+  margin-top: calc(22 * var(--u));
+}
+
+#trail.hub .acts .as-facts .as-fact {
+  margin-top: 0;
+}
+
+#trail.hub .acts canvas.as-set-art {
+  display: block;
+  padding: 2px;
+}
+
+.ac-diff-hint {
+  margin-left: calc(4 * var(--u));
+  font: 600 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+}
+
+.ac-diff-hint[hidden],
+.ac-tier-name,
+.ac-piece[hidden] {
+  display: none;
+}
+
+#trail.hub .acts .ac-diff.pieces .ac-track-line {
+  width: calc(420 * var(--u));
+}
+
+#trail.hub .acts .ac-track.pieces {
+  gap: max(9px, calc(10 * var(--u)));
+  padding: calc(8 * var(--u)) calc(8 * var(--u)) calc(14px + 14 * var(--u));
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier {
+  width: max(50px, calc(62 * var(--u)));
+  height: max(50px, calc(62 * var(--u)));
+  border: 2px solid var(--ink);
+  border-radius: calc(12 * var(--u));
+  background-color: #17130f;
+  background-image:
+    var(--ink-grain),
+    radial-gradient(120% 85% at 50% 115%, color-mix(in srgb, var(--medal-b) 55%, transparent) 0%, transparent 64%),
+    linear-gradient(180deg, #241e17, #15120e) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 241, 184, 0.09), 0 2px 0 var(--ink);
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier.shut {
+  background-image:
+    var(--ink-grain),
+    radial-gradient(120% 85% at 50% 115%, color-mix(in srgb, var(--medal-b) 22%, transparent) 0%, transparent 60%),
+    linear-gradient(180deg, #1c1813, #120f0c) !important;
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier.on {
+  border-color: var(--ink-cream);
+  box-shadow: 0 0 0 2px var(--ink), 0 3px 0 var(--ink);
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier:not(.on):hover:where(:root:not(.touch) *),
+#trail.hub .acts .ac-track.pieces .ac-tier:not(.on):focus-visible {
+  border-color: #6a6458;
+}
+
+#trail.hub .acts .ac-track.pieces .ac-piece {
+  display: block;
+  width: 82%;
+  height: 82%;
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier.shut .ac-piece {
+  filter: brightness(0.55) saturate(0.35);
+}
+
+/* Easier pieces the picked difficulty also wins: lit, edged gold, so the track shows a win takes everything up to it. */
+#trail.hub .acts .ac-track.pieces .ac-tier.gets:not(.on) {
+  border-color: #b8913f;
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier.gets .ac-piece {
+  filter: none;
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier .lb-gem {
+  position: absolute;
+  left: calc(-6 * var(--u));
+  top: calc(-6 * var(--u));
+  z-index: 1;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  opacity: 1;
+  filter: drop-shadow(0 1px 0 var(--ink));
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier.shut:not(.on) .lb-gem {
+  opacity: 0.7;
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier-name {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: -8px;
+  right: -8px;
+  display: block;
+  font: 600 max(13px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-dim);
+  text-align: center;
+  white-space: nowrap;
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier.on .ac-tier-name {
+  color: var(--ink-cream);
+}
+
+/* The best-medal tick gives way to the piece's own: a cream tick if it's yours, a lock if not, on the slot's corner. */
+#trail.hub .acts .ac-track.pieces .ac-tier.won::after {
+  display: none;
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier:is(.got, .shut)::after {
+  content: '';
+  position: absolute;
+  top: calc(-6 * var(--u));
+  right: calc(-6 * var(--u));
+  display: block;
+  width: max(16px, calc(20 * var(--u)));
+  height: max(16px, calc(20 * var(--u)));
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink-text) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5 10 17l9-10' fill='none' stroke='%23120f0b' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 76% no-repeat;
+}
+
+#trail.hub .acts .ac-track.pieces .ac-tier.shut::after {
+  border-color: var(--ink);
+  background: #2a241b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='11' width='12' height='9' rx='1.5' fill='%23c9bc9a'/%3E%3Cpath d='M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11' fill='none' stroke='%23c9bc9a' stroke-width='2.2'/%3E%3C/svg%3E") center / 66% no-repeat;
+}
+
+/* The piece this difficulty wins: gold, by a small gift box; cream with a tick once it's yours. */
+.ac-track-win {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  font: normal 700 max(13px, calc(14 * var(--u))) / 1.25 Sora, sans-serif;
+  color: var(--ink-gold);
+}
+
+.ac-track-win::before {
+  content: '';
+  flex: none;
+  width: max(14px, calc(16 * var(--u)));
+  height: max(14px, calc(16 * var(--u)));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4a548' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='3.5' y='9' width='17' height='4' rx='1'/%3E%3Cpath d='M5 13v7.5h14V13M12 9v11.5'/%3E%3Cpath d='M12 9c-1.6-3.6-5.6-4.4-5.6-1.8C6.4 8.6 9 9 12 9zm0 0c1.6-3.6 5.6-4.4 5.6-1.8C17.6 8.6 15 9 12 9z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ac-track-win.got {
+  color: var(--ink-text);
+}
+
+.ac-track-win.got::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5 10 17l9-10' fill='none' stroke='%23e8dcc0' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* A phone: smaller slots, no names under them (the line names the difficulty), the tag and tick tucked in. */
+:root.touch #trail.hub .acts .ac-track.pieces {
+  gap: calc(6 * var(--u));
+  padding: 3px;
+}
+
+:root.touch #trail.hub .acts .ac-track.pieces .ac-tier {
+  width: max(40px, calc(42 * var(--u)));
+  height: max(40px, calc(42 * var(--u)));
+  border-radius: 9px;
+}
+
+:root.touch #trail.hub .acts .ac-track.pieces .ac-tier .lb-gem {
+  left: -3px;
+  top: -3px;
+  width: max(13px, calc(14 * var(--u)));
+  height: max(13px, calc(14 * var(--u)));
+}
+
+:root.touch #trail.hub .acts .ac-track.pieces .ac-tier-name {
+  display: none;
+}
+
+:root.touch #trail.hub .acts .ac-track.pieces .ac-tier:is(.got, .shut)::after {
+  top: -3px;
+  right: -3px;
+  width: 13px;
+  height: 13px;
+  border-width: 1px;
+}
+
+:root.touch .ac-track-win {
+  font-size: max(11px, calc(11 * var(--u)));
+}
+
+:root.touch .ac-track-win::before {
+  width: 12px;
+  height: 12px;
+}
+
+/* A phone's column is short: the medal and the piece share one row. (The area's line used to give way when the slots were in; since
+   Dec 17 it stays, so the words keep one height on every area.) A tablet has the room: the words and the boss a size up. */
+@container page (max-height: 559px) {
+  :root.touch #trail.hub .acts .ac-diff.pieces .ac-track-line {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 2px 10px;
+  }
+}
+
+@container page (min-height: 560px) {
+  :root.touch #trail.hub .acts .ac-diff.pieces .ac-track-line {
+    width: calc(440 * var(--u));
+  }
+
+  :root.touch #trail.hub .acts .ac-track-line b,
+  :root.touch #trail.hub .acts .ac-track-win {
+    font-size: max(13px, calc(11 * var(--u)));
+  }
+
+  :root.touch #trail.hub .acts .ac-about .ac-diff {
+    gap: calc(5 * var(--u));
+    margin-top: calc(16 * var(--u));
+  }
+
+  :root.touch #trail.hub .acts canvas#as-boss {
+    width: calc(290 * var(--u));
+    height: calc(360 * var(--u));
+  }
 }
 
 /* ----- The main keys, bottom right, level with the strip ----- */
@@ -9449,6 +9982,105 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 
   :root.touch #trail.hub .acts .as-fact {
     display: flex;
+  }
+}
+
+/* Dec 17 (Adrian: "stuff moves when i click on each piece ... switching areas shouldn't move, keep the spacings"): the words keep
+   one height on every area and difficulty, so the block (centred between the head and the strip) never shifts. The kicker one
+   height with or without its stamp; the name one line box however small `fitTitle` makes it; the area's line a fixed three rows
+   (two on touch); what you win one row, kept when empty; the difficulty kept in place, unseen, on a stop without one; the gems'
+   groove padded to the reward slots' height; the line under it a fixed height, its blurb two rows at most. */
+#trail.hub .acts .as-kicker {
+  min-height: 1.6em;
+}
+
+#trail.hub .acts .ac-title {
+  line-height: calc(max(30px, calc(96 * var(--u))) * 1.05);
+}
+
+#trail.hub .acts .as-text {
+  display: -webkit-box;
+  overflow: hidden;
+  height: calc(3 * 1.45em);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+#trail.hub .acts .as-facts {
+  min-height: calc(44 * var(--u) + 4px);
+}
+
+#trail.hub .acts .ac-diff.off {
+  display: grid;
+  visibility: hidden;
+}
+
+/* The head one row: the hint cut short rather than wrapping. */
+#trail.hub .acts .ac-diff-head {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+#trail.hub .acts .ac-diff-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#trail.hub .acts .ac-diff:not(.pieces) {
+  padding-bottom: calc(max(50px, calc(62 * var(--u))) - max(44px, calc(50 * var(--u))) + 10 * var(--u) + 14px);
+}
+
+#trail.hub .acts .ac-track-line {
+  align-content: start;
+  height: calc(2 * max(13px, calc(14 * var(--u))) * 1.25 + 2 * max(12px, calc(13 * var(--u))) * 1.3 + 4 * var(--u));
+  min-height: 0;
+}
+
+#trail.hub .acts .ac-track-line :is(b, em) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#trail.hub .acts .ac-track-line span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+:root.touch #trail.hub .acts .ac-title {
+  line-height: calc(max(24px, calc(38 * var(--u))) * 1.05);
+}
+
+:root.touch #trail.hub .acts .as-text {
+  height: calc(2 * 1.35em);
+}
+
+:root.touch #trail.hub .acts .ac-diff:not(.pieces) {
+  padding-bottom: max(0px, calc(max(40px, calc(42 * var(--u))) - 42px));
+}
+
+/* A phone: the line one row; nothing in the facts row (it hides), so no room kept for it. */
+@container page (max-height: 559px) {
+  :root.touch #trail.hub .acts .ac-track-line {
+    height: 14px;
+    overflow: hidden;
+  }
+
+  :root.touch #trail.hub .acts .ac-track-line span {
+    display: none;
+  }
+
+  :root.touch #trail.hub .acts .as-facts {
+    display: none;
+  }
+}
+
+/* A tablet: the medal, the piece and two rows of blurb. */
+@container page (min-height: 560px) {
+  :root.touch #trail.hub .acts .ac-track-line {
+    height: calc(2 * max(13px, calc(11 * var(--u))) * 1.25 + 2 * 12px * 1.3 + 4 * var(--u));
   }
 }
 
@@ -11962,6 +12594,413 @@ body:has(#settings:not([hidden])) #trail.hub > :is(.hub-top, .hub-mid) {
 
 :root.touch #vesper-event .shop-text {
   display: none;
+}
+
+/* ===================== Play's areas, "Route" (Dec 17, Adrian's pick C of three: "go put C, that thing is so clean"; the mockups in the
+   artifact "Play area page: three layouts"). PC only: a phone keeps Spotlight above. Later the same day, his: the picked area's still
+   behind the whole page instead of in a frame, the left and right columns straight on it, and every area in the list on the left, 1 to 30
+   under their regions' headers, scrolling. So: the list on the left (the chapter's tabs and progress stay put on its head), the boss
+   standing in the middle facing right, the words down a column on the right and Fight across its foot. trail.js groups the rows
+   (`ac-group`) and keeps the picked one in view (`showRow`); W / S walk the list, D crosses to the words, A comes back. Layout his,
+   sizes and shading mine. ===================== */
+:root:not(.touch) #trail.hub[data-pane='areas'] .hub-map.acts:not([hidden]) {
+  grid-template-columns: calc(360 * var(--u)) minmax(0, 1fr) calc(428 * var(--u));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'rail . head' 'rail . hero' 'rail . acts';
+  column-gap: calc(32 * var(--u));
+  row-gap: calc(24 * var(--u));
+}
+
+/* ----- The still: the whole page, dark behind the two columns and at the foot, his shadow on the floor ----- */
+:root:not(.touch) #trail.hub .acts .ac-stage {
+  /* His height: the page's, but never wider than the room between the columns, and capped (he's drawn live). */
+  --bh: min(calc(81 * var(--dvh)), calc((100 * var(--vw) - 900 * var(--u)) * 1.3), 920px);
+  --bx: calc(50% - 34 * var(--u));
+}
+
+:root:not(.touch) #trail.hub .acts .ac-stage::before {
+  background:
+    linear-gradient(90deg, rgba(11, 10, 9, 0.95) 0, rgba(11, 10, 9, 0.9) calc(300 * var(--u)), rgba(11, 10, 9, 0.66) calc(420 * var(--u)), rgba(11, 10, 9, 0) calc(620 * var(--u))),
+    linear-gradient(270deg, rgba(11, 10, 9, 0.95) 0, rgba(11, 10, 9, 0.9) calc(370 * var(--u)), rgba(11, 10, 9, 0.66) calc(490 * var(--u)), rgba(11, 10, 9, 0) calc(690 * var(--u)));
+}
+
+:root:not(.touch) #trail.hub .acts .ac-stage::after {
+  background:
+    var(--ink-grain),
+    radial-gradient(calc(var(--bh) * 0.3) calc(var(--bh) * 0.035) at var(--bx) calc(100% - var(--mb) - 24 * var(--u)), rgba(5, 4, 3, 0.85), rgba(5, 4, 3, 0)),
+    linear-gradient(0deg, rgba(11, 10, 9, 0.9) 0%, rgba(11, 10, 9, 0.5) 12%, rgba(11, 10, 9, 0) 32%),
+    linear-gradient(180deg, rgba(11, 10, 9, 0.45) 0%, rgba(11, 10, 9, 0) 16%);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-still.dark {
+  background: radial-gradient(ellipse 30% 46% at var(--bx) 56%, #2a241b 0%, #14110e 62%, #0b0a09 100%);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-still.locked {
+  background-position: 48% 44%, 0 0, 0 0;
+}
+
+:root:not(.touch) #trail.hub .acts #as-boss {
+  left: calc(var(--bx) - var(--bh) * 0.3835);
+  right: auto;
+  bottom: calc(var(--mb) + 14 * var(--u));
+  z-index: 2;
+  width: calc(var(--bh) * 0.767);
+  height: var(--bh);
+}
+
+/* Chapter 2's page (Dec 17, Adrian): its hero as a shadow where a boss stands (parker.js), a low lamp behind her so the black reads; the
+   hatch of a locked area stays. Her ponytail and rifle want a wider box than a boss does. */
+#trail.hub .acts .ac-still.shade {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 236, 200, 0.022) 0 2px, transparent 2px 14px),
+    radial-gradient(ellipse 26% 62% at 77% 48%, #584a33 0%, #2c2418 45%, #0d0b09 100%);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-still.shade {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 236, 200, 0.022) 0 2px, transparent 2px 14px),
+    radial-gradient(ellipse 27% 52% at 48% 54%, #584a33 0%, #2c2418 45%, #0d0b09 100%);
+}
+
+:root:not(.touch) #trail.hub .acts #ac-still.shade ~ #as-boss {
+  left: calc(var(--bx) - var(--bh) * 0.45);
+  width: calc(var(--bh) * 0.9);
+}
+
+:root.touch #trail.hub .acts #ac-still.shade ~ #as-boss {
+  width: calc(236 * var(--u));
+}
+
+/* ----- The list: straight on the picture, its head still, the areas scrolling under it ----- */
+:root:not(.touch) #trail.hub .acts .ac-strip {
+  grid-area: rail;
+  align-self: stretch;
+  justify-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-strip .hub-tabs {
+  align-self: stretch;
+  display: flex;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-strip .hub-tab {
+  flex: 1;
+  justify-content: center;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-strip .as-prog {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: calc(10 * var(--u)) 0;
+  margin: calc(18 * var(--u)) calc(4 * var(--u)) calc(12 * var(--u));
+}
+
+:root:not(.touch) #trail.hub .acts .ac-strip #as-pts {
+  grid-area: 1 / 2;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-strip .as-bar {
+  grid-area: 2 / 1 / 3 / 3;
+  width: auto;
+}
+
+/* The regions: headers over their areas, a tick once all are cleared, a lock while shut, the picked one's cream. */
+:root:not(.touch) #trail.hub .acts .ac-region {
+  flex: none;
+  width: 100%;
+  height: max(44px, calc(46 * var(--u)));
+  margin: 0;
+  padding: 0 calc(16 * var(--u));
+  gap: calc(12 * var(--u));
+  border: 0;
+  border-radius: calc(10 * var(--u));
+}
+
+:root:not(.touch) #trail.hub .acts .ac-region::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #2a251d;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-region.done::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2l2 2 4-4.4' fill='none' stroke='%23cfc6b0' stroke-width='1.8'/%3E%3C/svg%3E") center / 10px no-repeat, #3a3328;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-region.locked::before {
+  border-radius: 0;
+  background: currentColor;
+  -webkit-mask-size: 12px;
+  mask-size: 12px;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-region:not(.on, .locked) {
+  color: var(--ink-text);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-region-name {
+  font-size: max(14px, calc(17 * var(--u)));
+}
+
+:root:not(.touch) #trail.hub .acts .ac-region-meta {
+  margin-left: auto;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-region:not(.on, .locked):hover {
+  background: rgba(239, 230, 207, 0.06);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-region.on .ac-region-meta {
+  color: var(--ink-text);
+}
+
+/* The areas: a numbered row each on their region's line, the picked one a cream face. The list fades out at its ends. */
+:root:not(.touch) #trail.hub .acts .ac-cards {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  padding: calc(6 * var(--u)) calc(10 * var(--u)) calc(20 * var(--u)) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #5a5246 transparent;
+  -webkit-mask: linear-gradient(180deg, transparent, #000 14px calc(100% - 40px), transparent);
+  mask: linear-gradient(180deg, transparent, #000 14px calc(100% - 40px), transparent);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-group {
+  position: relative;
+  display: grid;
+  gap: calc(4 * var(--u));
+}
+
+:root:not(.touch) #trail.hub .acts .ac-group + .ac-group {
+  margin-top: calc(10 * var(--u));
+  padding-top: calc(10 * var(--u));
+  border-top: 1px solid rgba(239, 230, 207, 0.16);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-group::before {
+  content: '';
+  position: absolute;
+  left: calc(29 * var(--u) + 1.5px);
+  top: calc(80 * var(--u));
+  bottom: calc(26 * var(--u));
+  width: 3px;
+  background: #3a3328;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  width: 100%;
+  height: max(44px, calc(50 * var(--u)));
+  padding: 0 calc(14 * var(--u)) 0 calc(12 * var(--u));
+  overflow: visible;
+  border: 3px solid transparent;
+  border-radius: calc(12 * var(--u));
+  background: none;
+  box-shadow: none;
+  translate: none;
+  color: #d8cfb8;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card .as-thumb {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-words {
+  display: contents;
+  color: inherit;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-num {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #2a251d;
+  font: 800 italic max(12px, calc(14 * var(--u))) / 1 Sora, sans-serif;
+  color: var(--ink-text);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-name {
+  flex: 1;
+  font: 500 max(14px, calc(16 * var(--u))) / 1.2 Sora, sans-serif;
+  white-space: nowrap;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card .ac-sq {
+  position: static;
+  order: 2;
+  flex: none;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card .ac-gem {
+  position: static;
+  order: 3;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-kind {
+  order: 4;
+  display: block;
+  flex: none;
+  font: 500 max(12px, calc(13 * var(--u))) / 1 Sora, sans-serif;
+  color: #8f8775;
+}
+
+/* A side quest's tag takes the kind's place, so the name keeps its room. */
+:root:not(.touch) #trail.hub .acts .ac-card:has(.ac-sq:not([hidden])) .ac-kind {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card:not(.picked):is(:hover, :focus-visible) {
+  translate: none;
+  background: rgba(239, 230, 207, 0.06);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card:not(.picked):focus-visible {
+  border-color: #6a6458;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card.picked {
+  border-color: var(--ink);
+  background: var(--ink-grain-dark), var(--ink-text);
+  box-shadow: 0 3px 0 var(--ink);
+  color: #1a1712;
+  text-shadow: none;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card.picked .ac-words {
+  text-shadow: none;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card.picked .ac-name {
+  color: #1a1712;
+  font-weight: 700;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card.picked .ac-num {
+  background: #1a1712;
+  color: var(--ink-text);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card.picked .ac-kind {
+  color: #4a4336;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card.locked {
+  color: #877d6b;
+}
+
+/* A locked one says so where its name will go. */
+:root:not(.touch) #trail.hub .acts .ac-card.locked .ac-name {
+  display: none;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card.locked .ac-kind {
+  order: 1;
+  font-size: max(13px, calc(15 * var(--u)));
+  color: inherit;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card.locked.picked :is(.ac-num, .ac-kind) {
+  color: var(--ink-text);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-card.locked.picked .ac-kind {
+  color: #1a1712;
+}
+
+/* ----- The words: a column on the right, under the coins and the close ----- */
+:root:not(.touch) #trail.hub .acts .as-head {
+  grid-area: head;
+  justify-self: end;
+  padding: 0;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-about {
+  grid-area: hero;
+  align-self: start;
+  width: 100%;
+  max-width: none;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-title {
+  width: 100%;
+  font-size: max(30px, calc(84 * var(--u)));
+}
+
+:root:not(.touch) #trail.hub .acts .as-text {
+  max-width: none;
+  margin-top: calc(10 * var(--u));
+  font-size: max(14px, calc(18 * var(--u)));
+}
+
+:root:not(.touch) #trail.hub .acts .as-facts {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: calc(12 * var(--u));
+  margin-top: calc(22 * var(--u));
+}
+
+:root:not(.touch) #trail.hub .acts .as-fact-art {
+  width: calc(52 * var(--u));
+  height: calc(52 * var(--u));
+}
+
+:root:not(.touch) #trail.hub .acts .as-fact-words small {
+  font-size: max(12px, calc(14 * var(--u)));
+}
+
+:root:not(.touch) #trail.hub .acts .as-fact-words b {
+  font-size: max(14px, calc(18 * var(--u)));
+}
+
+:root:not(.touch) #trail.hub .acts .ac-diff {
+  margin-top: calc(22 * var(--u));
+  padding-top: calc(20 * var(--u));
+  border-top: 1px solid rgba(239, 230, 207, 0.16);
+}
+
+:root:not(.touch) #trail.hub .acts .ac-diff-head {
+  flex-wrap: wrap;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-diff-hint {
+  flex-basis: 100%;
+  margin: calc(2 * var(--u)) 0 0;
+}
+
+:root:not(.touch) #trail.hub .acts .ac-diff.pieces .ac-track-line {
+  width: 100%;
+}
+
+:root:not(.touch) #trail.hub .acts .as-acts {
+  grid-area: acts;
+  align-self: end;
+}
+
+:root:not(.touch) #trail.hub .acts #trail-go {
+  width: 100%;
+  min-width: 0;
 }
 
 /* ===================== The grain (Dec 16, Adrian, of the Spotlight's: "i like that texture, noise thingy, apply that everywhere, like

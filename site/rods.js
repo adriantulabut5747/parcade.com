@@ -370,8 +370,8 @@ function hangLantern(g, x, y, d) {
   g.drawImage(LANT, -6, -3, 12, 20);
   g.restore();
 }
-// The lantern hung straight down from x, y (poster.js's Lure: off the rod's tip like an anglerfish's light).
-export const lureLantern = (g, x, y) => hangLantern(g, x, y, [0, 1]);
+// The lantern hung from x, y (poster.js's Lure: off the rod's tip like an anglerfish's light), swung `swing` radians off straight down.
+export const lureLantern = (g, x, y, swing = 0) => hangLantern(g, x, y, [Math.sin(swing), Math.cos(swing)]);
 // The rod in his near fist from p (his own units), drawn over the body with the fist again on its grip (`P.rodOut` leaves the back rod off). Returns the tip.
 export function posterRod(g, p, a, bend, len = 1.3) {
   addRodsStates();

@@ -67,6 +67,7 @@ Run these on the area's files before measuring. They found most of what Areas 1-
 | `drawImage(..., view.w, view.h)` | causes 14-16: a full screen of pixels; is most of it empty or covered? |
 | `createRadialGradient`, `filter`, `shadowBlur` in a per-frame path | bake it |
 | `getImageData` on a canvas that's drawn every frame | it can leave the GPU for good: read a copy |
+| `getImageData` anywhere in play, even one pixel, even once | cause 20: the page stops until the graphics card has caught up |
 
 ## Causes and fixes
 
@@ -76,7 +77,7 @@ The numbers are used in code comments and the log: add at the end, don't renumbe
 
 | # | Cause | Fix | Done in |
 |---|---|---|---|
-| 1 | **A quality step throws the pictures away.** client.js `watchSpeed` lowers the quality on slow frames; a cache kept only at its exact sharpness rebuilds, which is slow, which lowers it again | Keep anything **at least as sharp** (`have.k >= k`), draw it scaled. Use cellar.js `keep(bake)`. Whatever maps a picture's pixels must use the sharpness it was baked at | cellar, tally, speakeasy, cable house, landing, descent, Larchfall, killpit, heroes.js sprites |
+| 1 | **A quality step throws the pictures away.** client.js `watchSpeed` lowers the quality on slow frames; a cache kept only at its exact sharpness rebuilds, which is slow, which lowers it again | Keep anything **at least as sharp** (`have.k >= k`), draw it scaled. Use cellar.js `keep(bake)`. Whatever maps a picture's pixels must use the sharpness it was baked at | cellar, tally, speakeasy, cable house, landing, descent, Larchfall, killpit, heroes.js sprites; every arena and road backdrop (client.js `rebakeArena`, Dec 18); Harry's shaft |
 | 2 | **A big picture built in the frame it first shows** (ground tiles, chunks, props) | Build ahead, off screen, the way you walk, a few ms a frame | larchfall.js `bakeNext`, mossart.js `bakeNext`, mosslife.js `warmProps` |
 | 3 | **One build step longer than a frame** | Split it by x (`sliced`), or cause 12's way (exact, better) | larchfall.js |
 | 4 | **Slow leaves inside a build**: the same noise asked again, one `fill()` per dot, things off the canvas | `memo`, one path per colour, skip what can't reach the canvas | larchground.js, slabs.js |
@@ -84,9 +85,11 @@ The numbers are used in code comments and the log: add at the end, don't renumbe
 | 9 | **A scratch canvas sized to the view** is remade every frame of a zoom | Only grow it; draw from its corner | huntart.js |
 | 10 | **Web Audio nodes made per sound** (a convolver: 10-17 ms) | One shared, made at the start | audio.js `hallIn` |
 | 11 | **A key that creeps.** The road's zoom eases by slivers for hundreds of frames, so a key read from it never matches: everything rebuilt every frame. A sharpness cap hides it on a big screen | Round the key (0.05 or 0.25). Test 1366x768 | larchfall.js `drawLarchWorld` |
-| 12 | **A build step far over budget at 4x** | Make the painter a generator that yields between its parts: same strokes, same order, so exact | larchground.js `landBackSteps` |
+| 12 | **A build step far over budget at 4x** | Make the painter a generator that yields between its parts: same strokes, same order, so exact. mossart.js `stepFor` runs one for 4 ms, `finish` runs the rest at once | larchground.js `landBackSteps`, slabs.js `slabsSteps`, sunkart.js `baked` / `stepJob` |
 | 17 | **A handover builds the next scene in its first frame** (film to film, film to play) | Build it earlier, where nobody can tell: under the Loading mark, in black, a piece every 300 ms over a held shot, or while the film waits on you | chase.js `warmChase`, warroom.js (Area 2's rooms) |
 | 18 | **Built twice**: once before its font lands, again after | `document.fonts.load(...)` first, then build | scene.js `warmPaper` |
+| 20 | **Reading a pixel back** to have a picture "painted now", or to check something. It waits for everything the card has queued: 60-340 ms a picture at 4x | Don't: the browser paints a canvas at the end of the frame that drew it. Where a read is the only way (Safari's GPU canary), only in that browser | mossart.js (`paintNow`, gone Dec 18), client.js canary |
+| 21 | **A picture painted that never shows** (a road's old backdrop under art that draws its own) | Return only its size | art.js `bakeRoad`, Area 11 |
 
 ### Slow all the time: every frame costs too much
 
@@ -166,10 +169,10 @@ Suspects come from a code search on Dec 13 for causes 1 and 9. They're **candida
 | 8 The Kill Pit | Not run as a fight | Its road pictures are kept sharper (Dec 5) |
 | 9 Out of the Pit | Done Dec 5 | 12.7 screens of pixels a frame: try causes 14-16 |
 | 10 Bourbon | Not run | Scratch: mosshall.js:506 |
-| 11 The Sunken Steps | Not run | Nothing flagged |
-| 12 Rods | Not run | fishery.js:873, 1363, fishfilm.js:465; scratch: fishery.js:1444 |
+| 11 The Sunken Steps | Done Dec 18, 57-59 fps at 4x, its hidden cave too | With no graphics card 17 fps (pixels: 6.5-8 screens a frame, five of them full-screen passes). Not measured: Bourbon's hall's own first build, under Loading |
+| 12 Rods | Done Dec 18, film and fight: no freeze at 4x past 100 ms, quality steps free | With no graphics card not measured. A window resize still paints the arena again (0.3 s at 4x), as it must |
 | 13 The Hunt | The cage's start done Dec 9 | clockart.js:44, station.js:66, freight.js:25, garage.js:47 (the same line four times) |
-| 14 The Drowned Way | Not run | Scratch: drownway.js:1651 |
+| 14 The Drowned Way | Not run; got Area 11's shared fix Dec 18 (its first seconds at 4x: 883 → 330 ms of stalls) | Scratch: drownway.js:1651. Its backdrop is painted and never shown (cause 21), as are Areas 1's drain, 5, 7 and 9 |
 | 15 Shade | Not run | shroud.js:1197; scratch: shroud.js:1225, 1323 |
 | 16 Mechanic Cave | Not run | Scratch: homeart.js:4043, 4694, homefall.js:302, 439 |
 | 17 William | Not run | Scratch: entrance.js:1205 |

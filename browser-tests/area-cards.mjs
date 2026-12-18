@@ -30,7 +30,8 @@ const JOBS = [
   // Dec 16 (Adrian's pick, E of five): The Boss in his chair after the talk, the cage hung empty over the kennels (cage.js `&empty`, `&shot`).
   [13, 'campaign=1&cage=catch&line=35&hold=1&age=2500&empty=1&shot=-150,-110,1.45', 9000],
   // Dec 16 (Adrian's pick, D of five): up top by the third gate, Shade's black, no one in it.
-  [14, 'campaign=1&drown=1&tp=5400,195&empty=1', 9000],
+  // Dec 18 (mine, till he picks): that gate is gone, so the flooded hall, its fall, the wreck and the heron.
+  [14, 'campaign=1&drown=1&tp=2862,300&empty=1', 9000],
   [15, 'bots=1&level=easy&map=9&empty=1', 4000, 'j'],
   // Dec 16 (Adrian's pick, A of five): his rooms on the ground floor, the car and the vault door.
   [16, 'campaign=1&home=1&tp=2090,420&empty=1', 9000],
@@ -38,8 +39,9 @@ const JOBS = [
   // Dec 11 (the Lobby's tiles and backdrop): the store bay at Area 18's start, Mech William's bay.
   // Dec 16 (Adrian's pick, D of five): the Hangar, just inside its torn wall.
   [18, 'campaign=1&drive=hangar&empty=1', 9000],
-  // Dec 16: from the campaign (Practice can't open the bay), his film jumped to its end, the fight just begun, the crushed cage centred.
-  [19, 'campaign=1&mech=1&fr=99999&empty=1&camx=1005', 16000],
+  // Dec 16: from the campaign (Practice can't open the bay), his film jumped to its end, the fight just begun, no one drawn.
+  // Dec 17 (Adrian's pick, A of five): the bay's left end, the tool wall and the hanging engine (camx held since that day).
+  [19, 'campaign=1&mech=1&fr=99999&empty=1&camx=260', 16000],
 ];
 const only = process.argv.slice(2).map(Number);
 // Everything over the canvas (Dec 11: the Ink HUD's plates and cells had new names the old list missed), and every screen outside the stage.

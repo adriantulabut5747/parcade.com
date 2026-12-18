@@ -1357,13 +1357,28 @@ let M = null;
 let A = null;
 let ambKey = '';
 let amb = null;
+// A light canvas of at least w x h, kept and only ever grown (a moving camera's zoom asked for four new ones a frame), its w x h cleared.
+const room = (c, w, h) => {
+  if (!c || c.width < w || c.height < h) return canvas(Math.max(w, c?.width ?? 0), Math.max(h, c?.height ?? 0));
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, w, h);
+  return c;
+};
+let C = null;
+let S = null;
+let mapW = 0;
+let mapH = 0;
 // flooded: Rods' entrance has the basin full (its own water does the dark under the surface, so no water band dark here).
 function ambient(eye, flooded = false) {
   const key = `${Math.round(eye.l)},${Math.round(eye.t)},${Math.round(eye.w)},${Math.round(eye.h)},${flooded}`;
   if (ambKey === key) return amb;
-  const c = canvas(eye.w * LK + 2, eye.h * LK + 2);
+  const w = Math.round(eye.w * LK + 2);
+  const h = Math.round(eye.h * LK + 2);
+  const c = (C = room(C, w, h));
   const m = c.getContext('2d');
-  m.scale(LK, LK);
+  m.setTransform(LK, 0, 0, LK, 0, 0);
   m.translate(-eye.l, -eye.t);
   const stop = (y, col) => [clamp01((y - eye.t) / eye.h), rgb(col)];
   // Dec 5, lamplit noir (Adrian's pick): the dark deeper (the vault near black, the play line at about two thirds), so the lamps' pools
@@ -1376,13 +1391,13 @@ function ambient(eye, flooded = false) {
   // The basin's far corners dark, sized to the view so a close shot isn't swallowed by them.
   glow(m, '14,16,20', eye.l, 200, eye.w * 0.2, 0.5, 460);
   glow(m, '14,16,20', eye.l + eye.w, 200, eye.w * 0.2, 0.5, 460);
-  const s = canvas(c.width, c.height);
-  const sg = s.getContext('2d');
+  S = room(S, w, h);
+  const sg = S.getContext('2d');
   sg.filter = 'blur(5px)';
-  sg.drawImage(c, 0, 0);
+  sg.drawImage(c, 0, 0, w, h, 0, 0, w, h);
   ambKey = key;
-  amb = s;
-  return s;
+  amb = { c: S, w, h };
+  return amb;
 }
 const vig = () =>
   sprite('fishvig', [0, 0, 256, 144], (g) => {
@@ -1437,19 +1452,23 @@ const ramp = (c) =>
     }
     return k;
   })());
+// Its pictures made ahead, while Harry's film is still in the shaft (its first frame is under the Loading mark).
+export const warmFisheryOver = (view) => [nearArch(view.l + view.w / 2, view), vig(), mistSprite(), shaftSprite()];
 export function drawFisheryOver(g, eye, view, now, lamps, o = {}) {
   if (o.arch !== false) stamp(g, nearArch(view.l + view.w / 2, view));
   const w = Math.ceil(eye.w * LK) + 2;
   const h = Math.ceil(eye.h * LK) + 2;
-  if (!M || M.width !== w || M.height !== h) {
-    M = canvas(w, h);
-    A = canvas(w, h);
+  if (mapW !== w || mapH !== h) {
+    M = room(M, w, h);
+    A = room(A, w, h);
+    [mapW, mapH] = [w, h];
   }
   const m = M.getContext('2d');
   const a = A.getContext('2d');
   m.setTransform(1, 0, 0, 1, 0, 0);
   m.globalCompositeOperation = 'source-over';
-  m.drawImage(ambient(eye, !!o.flooded), 0, 0);
+  const am = ambient(eye, !!o.flooded);
+  m.drawImage(am.c, 0, 0, am.w, am.h, 0, 0, am.w, am.h);
   a.setTransform(1, 0, 0, 1, 0, 0);
   a.globalCompositeOperation = 'source-over';
   a.fillStyle = '#000';

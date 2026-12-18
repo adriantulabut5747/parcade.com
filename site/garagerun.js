@@ -14,8 +14,13 @@
 // Mine: every number.
 import { DASH_STEPS, GUNS, KEY, MAX_RUN, PH, PW, RIFLE } from './sim.js';
 import { BAY, BAY_DOWN, BAY_DECKS, BAY_JUNK, DECK_CREAK, GARAGE_HOOKS, JUNK, GFORK, MEN, RUNNER, SILL, dockFloor } from './clockmap.js';
-import { createHooks } from './mechhook.js';
+import { SW, createHooks } from './mechhook.js';
 
+// The hooks' swing (Dec 18, Adrian: "too swingy, I swing so fast, make it slower"): Mech William's at `PACE` of its speed (a pendulum's
+// pulls go by its square), its top a little lower. Mine: letting go floats you (`lift`, `float`), so one press at the front of a swing
+// carries you over the wider gaps, and a longer reach. Change any of these and the hooks' spacing (clockmap.js `GARAGE_HOOKS`) with it.
+const PACE = 0.55;
+const SWING = { ...SW, g: SW.g * PACE ** 2, pump: SW.pump * PACE ** 2, brake: SW.brake * PACE ** 2, amax: 0.9, cap: 0.95, slide: 6, lift: -9, float: 0.85, reach: 52 };
 const HUMAN = 0;
 const G = 1.6;
 // The guards: how long one takes to turn once the room wakes, his aim, his rate, how level you must be, the muzzle, range; your rounds
@@ -150,7 +155,7 @@ export function createGarage({ game, me, keys }) {
   }
 
   function put() {
-    hooks = px === null ? null : createHooks(game, me, GARAGE_HOOKS.map(([x, top, L]) => [X(x), Y(top), L]), true);
+    hooks = px === null ? null : createHooks(game, me, GARAGE_HOOKS.map(([x, top, L]) => [X(x), Y(top), L]), true, SWING);
     awake = false;
     end = null;
     grate = null;

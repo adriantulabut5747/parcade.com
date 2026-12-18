@@ -193,7 +193,8 @@ Every fight and road without its own song plays **Arena** (`fight`), as do PvP a
 | Name | Key | Where |
 | --- | --- | --- |
 | No Way Out | `cagerun` | The run out of the cage (Area 13), Dec 9: 132 bpm, 32 bars (58 s), D with its flat second; a string ostinato, the chase line on horns, lifted a half step, half time and a build; layers by how close they are and who's firing, cued to the run's moments (docs/mix.md "Area 13's run") |
-| Iron Lungs | `mechfight` | Mech William, Dec 10: from the disc in his entrance "Freight" to the knockout, one hip-hop theme (92 bpm half time, Juno's kit, an anvil and servo ticks, a low brass riff, the hook every 16 bars) that grows by stage (`setMechTier`: sixteenth hats, strings and toms in 2; a choir, timpani and trumpets in 3) |
+| Going Down | `mechlift` | Mech William's entrance "Freight" up to his landing, Dec 17: 140 bpm, parts cued by the film (`LIFT_CUE`): the ride, the disc, the fall, the dark |
+| Iron Cathedral | `mechfight` | Mech William, Dec 17: from his landing in "Freight" to the knockout. 140 bpm, 64 bars (1 min 50 s), D minor: opens on the chorus; the machine's riff, the violins' verse, a build, the chorus a half step up, the half-time cathedral, a build. Grows by stage (`setMechTier`: war drums in 2; double kick, a second trumpet and brass shouts in 3). Replaced Iron Lungs (hip-hop, Dec 10), deleted |
 | Iron Procession I, II, III | `mech1` `mech2` `mech3` | Off since Dec 10 (kept) |
 | Cooling Plates | `mechend` | Off since Dec 10 with the old ending (kept) |
 | Lantern Row | `lantern` | The town and the stair (Dec 11, "Lantern Row's four" below); a 3 s crossfade to and from The Roofs |

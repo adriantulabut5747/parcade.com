@@ -10,7 +10,7 @@ import { TAU, bush, canvas, clamp01, fir, glow, hgrad, mix, seeded, vgrad } from
 import { cliffFace } from './hotelcliff.js';
 import { DZ, DUCT_DZ, onPlane, pr, sOf, yAt } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
-import { bakeAhead, drawPieceAt, h2, lip, nearWater, paintNow, pieceFrame, trimTop, vn } from './mossart.js';
+import { bakeAhead, drawPieceAt, h2, lip, nearWater, pieceFrame, trimTop, vn } from './mossart.js';
 import { ashlar, brickFace, brickTop, brickWall, drawWater, railArt, soften } from './sunkart.js';
 import { WATER_Y as SUNK_WATER } from './sunkmap.js';
 import { paintDrainWall } from './huntart.js';
@@ -2151,7 +2151,7 @@ function drawAlcove(g, vx, now) {
 }
 function warm(vx, l0, r0, road) {
   const was = made;
-  const done = (e) => made !== was && (paintNow(e.c), true);
+  const done = () => made !== was;
   const l = l0 - 400;
   const right = r0 + 800;
   const lastT = Math.floor((M.MOUTH - 1) / BWT);

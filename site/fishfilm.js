@@ -461,7 +461,7 @@ function lamps(g) {
   }
 }
 function bakeShaft(q) {
-  if (shaftBake?.q === q) return shaftBake;
+  if (shaftBake?.q >= q) return shaftBake;
   const pic = (box, paint) => {
     const c = canvas(Math.ceil(box[2] * q), Math.ceil(box[3] * q));
     const g = c.getContext('2d');
@@ -1499,6 +1499,13 @@ function rockSprite(i) {
   c.box = box;
   rockC[i] = c;
   return c;
+}
+// The drowned Fishery's pictures, painted under the Loading mark on the shaft's first frame, not as you go under (Dec 18: a 125 ms freeze on
+// a slow PC right on the plunge).
+function warmDeep() {
+  caustics();
+  bedBake();
+  ROCKS.forEach((_, i) => rockSprite(i));
 }
 // The rocks you hide behind, over you, their crest weed waving.
 function drawRocks(g, now, cx) {
@@ -3331,7 +3338,7 @@ export function fisheryEntrance(stop, you, boss, card) {
     back(g, now) {
       if (start === null) return;
       const t = ft(now);
-      if (t < SWITCH) return drawShaft(g, shaftView, t, pipeT, dents);
+      if (t < SWITCH) return warmDeep(), drawShaft(g, shaftView, t, pipeT, dents);
       const view = { l: camX - 900, t: -300, w: 1800, h: 1000 };
       chain(g, t);
       water(g, t, now, view);

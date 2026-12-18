@@ -1,12 +1,15 @@
 // Area 14, The Drowned Way: what art.js and drownway.js share. The road's picture is drownway.js's (Nov 29: Rods' brick, then Shade's
 // black); here the vault's line, which Rods' rings hang from, and (Nov 29, later; Adrian: "gate looks bad, plates looks bad ... check the
 // boat, and revamp it, both boat! check boxes, revemp them!") every piece of the road that moves or is touched: the gates, the plates,
-// the catch crates, his powder keg, the raft and the wreck, each a 2.5D block on the play line with its side carried round the corner
-// and its top seen; and the live lights the baked light map can't know about (`LIVE`: the raft's lantern, lit gate lamps, the keg's
-// blast), which drownway.js adds after its map. Every shape, colour and number mine.
+// the raft and the wreck, each a 2.5D block on the play line with its side carried round the corner
+// and its top seen; and the live lights the baked light map can't know about (`LIVE`: the raft's lantern, lit gate lamps),
+// which drownway.js adds after its map. Every shape, colour and number mine.
 import { DZ, VY, drawTop, onPlane, sOf } from './depth.js';
+import { moss, rockFaces } from './canalart.js';
+import { stone } from './homefall.js';
 import { sprite, stamp } from './heroes.js';
 import { vn } from './mossart.js';
+import { slabLip, slabTop, slabWell } from './caveprops.js';
 import { TAU, glow, hgrad, seeded, vgrad } from './paint.js';
 import { JUNGLE as J } from './rootwater.js';
 
@@ -17,23 +20,32 @@ const h2 = (a, b) => {
 };
 
 // ---------- Live lights, gathered while the road is drawn and added over the light map (drownway.js) ----------
-// [x, y, r, rgb, a]. A blast's light is fx.js's FLASHES.
+// [x, y, r, rgb, a].
 export const LIVE = [];
 
 // The vault's underside: well clear of every floor and ring near x (a jump never meets it), smoothed, a bay rising between each pair of
 // piers. Low (90) where nothing is high.
+// Over the turtle's run (campaign.js `pet`) it stands high enough for you on its back.
+const overRun = (roof, x) => {
+  const i = roof.findIndex(([q]) => q > x);
+  if (i === 0) return 90;
+  if (i < 0) return roof.at(-1)[1];
+  const [[x0, a], [x1, b]] = [roof[i - 1], roof[i]];
+  return a + ((b - a) * (x - x0)) / (x1 - x0);
+};
 const STEP = 20;
 const LINES = new Map();
 export function drownRoof(road, x) {
-  let L = LINES.get(road);
+  // By its floors: the road and its far shore (campaign.js SHORE_ROAD) share them.
+  let L = LINES.get(road.platforms);
   if (!L) {
     const x0 = -900;
     const n = Math.ceil((road.end + 1800) / STEP);
     const raw = Array.from({ length: n }, (_, i) => {
       const at = x0 + i * STEP;
-      let m = 90;
+      let m = road.pet ? overRun(road.pet.roof, at) : 90;
       for (const p of road.platforms) if (at > p.x - 240 && at < p.x + p.w + 240) m = Math.min(m, p.y - 235);
-      for (const r of road.rings ?? []) if (Math.abs(at - r.x) < 170) m = Math.min(m, r.y - 105);
+      for (const r of road.rings ?? []) if (!r.pet && Math.abs(at - r.x) < 170) m = Math.min(m, r.y - 105);
       return m;
     });
     const sm = raw.map((_, i) => {
@@ -42,7 +54,7 @@ export function drownRoof(road, x) {
       return s / 19;
     });
     L = { x0, sm };
-    LINES.set(road, L);
+    LINES.set(road.platforms, L);
   }
   const f = (x - L.x0) / STEP;
   const i = Math.max(0, Math.min(L.sm.length - 2, Math.floor(f)));
@@ -55,7 +67,7 @@ export function drownRoof(road, x) {
 // lintel and onto Shade's doorway, as Bourbon's rock comes down onto his gates (mossart.js `dipAt`), so none stands free in the hall.
 // The vault is on its own plane (-DZ - 4, nearer than the gates), so the lintel's top is carried onto that plane before it's met.
 // drownway.js draws the vault again over each gate (`drawGateHoods`), since the gates are drawn after it.
-export const HOODS = (road) => [...(road.gates ?? []), ...(road.bars ?? [])];
+export const HOODS = (road) => road.gates ?? [];
 export const HOOD_R = 280;
 function roofDip(road, x) {
   let v = -1e9;
@@ -89,9 +101,9 @@ function block(g, vx, x, y, front, side, dz, mid, zc = 0) {
 }
 // A soft shadow on a floor's top where something stands on it (drawn before it).
 const footShade = (g, vx, x, y, w, a = 0.5) => onPlane(g, vx, 0, () => glow(g, '0,0,0', x, y - 0.5, w, a, 5));
-// Wet brick and Shade's black stone, the same two the floors and walls are.
-const BRICK = [[74, 38, 27], [102, 55, 37], [128, 72, 48], [152, 98, 68]];
-const COPE = { lit: [240, 232, 212], top: [214, 204, 182], mid: [178, 168, 146], dark: [110, 100, 84], seam: [62, 54, 44] };
+// The cave's own rough stone (Dec 17, Adrian: no more brick) and Shade's black, the same two the floors and walls are.
+const BRICK = [[34, 42, 36], [58, 68, 56], [82, 92, 74], [112, 120, 94]];
+const COPE = { lit: [206, 210, 172], top: [142, 148, 118], mid: [104, 112, 90], dark: [62, 72, 60], seam: [26, 32, 28] };
 const SH = { seam: [6, 8, 9], dark: [22, 26, 28], mid: [50, 56, 58], lit: [86, 94, 94], sun: [132, 140, 138] };
 const IRON = ['#0c0b0a', '#1f1d1b', '#37332f', '#57514a', '#857c70'];
 const BRASS = ['#3a2a10', '#7a5a22', '#c49a46', '#f0d088'];
@@ -107,12 +119,37 @@ const darken = (g, box, a) => {
 // ---------- The gates (Adrian: "look at those gates they doesnt even look connected at alll") ----------
 // One gatehouse, all of it on the play line where the bars stop you: two piers standing on the floor, a lintel laid across them with a
 // keystone and a cornice, the winch on top with its chains going down into the lintel, the portcullis running in grooves in the piers'
-// inner faces and up into the lintel, a stone sill on the floor with the slot its spikes drop into. Brick and pale stone in Rods'
+// inner faces and up into the lintel, a stone sill on the floor with the slot its spikes drop into. Rough mossy stone in Rods'
 // half, Shade's black stone in hers. Its feet at (0, 0).
 export const GATE_OPEN = 40;
 const PIER = 26;
 const GH = 228;
 const HEAD = 34;
+// Gate 1's piers (Dec 17): hewn from the cave's own rock and left rough, cracked across, moss down them; a broad stone for cap and foot.
+function roughPier(g, r, x0, x1, side) {
+  const s = r() * 50;
+  const E = (y, d) => (d < 0 ? x0 : x1) + d * (1.5 + (vn(y / 17, s + d) - 0.5) * 7 + (vn(y / 6, s + d + 4) - 0.5) * 3);
+  g.save();
+  g.beginPath();
+  for (let y = -GH + 6; y <= 0; y += 4) g.lineTo(E(y, -1), y);
+  for (let y = 0; y >= -GH + 6; y -= 4) g.lineTo(E(y, 1), y);
+  g.clip();
+  rockFaces(g, x0 - 8, x1 + 8, -GH, 0, Math.round(s * 100) + 7, { tone: [BRICK[1], BRICK[2], BRICK[3], [176, 182, 144]], grain: 190, big: 0.62, moss: 0.1 });
+  g.fillStyle = hgrad(g, x0 - 4, x1 + 4, [[0, 'rgba(236,232,176,.16)'], [0.4, 'rgba(0,0,0,0)'], [1, 'rgba(3,6,5,.6)']]);
+  g.fillRect(x0 - 8, -GH, x1 - x0 + 16, GH);
+  g.restore();
+  // Its edges: dark on the shaded side, caught on the lit one, so it stands off the rock behind.
+  const edge = (d) => Array.from({ length: Math.floor((GH - 10) / 5) }, (_, i) => [E(-GH + 8 + i * 5, d), -GH + 8 + i * 5]);
+  seg(g, 'rgba(5,9,7,.8)', 2, edge(-1));
+  seg(g, 'rgba(5,9,7,.9)', 2.4, edge(1));
+  seg(g, 'rgba(214,220,170,.34)', 1.2, edge(-1).map(([a, b]) => [a + 1.8, b]));
+  stone(g, 0, -GH + 7, x1 - x0 + 13, 17, BRICK[3], r, 0.2);
+  stone(g, 0, -5, x1 - x0 + 15, 19, blend(BRICK[1], BRICK[3], 0.4), r, 0.16);
+  moss(g, 0, -GH + 1, 42, 8, r, 36);
+  for (let k = 0; k < 4; k++) moss(g, (r() - 0.5) * 20, -GH + 50 + k * 44 + r() * 20, 22, 6, r, 16 + r() * 20);
+  moss(g, 0, -14, 38, 6, r, 10);
+  if (side) darken(g, [x0 - 16, -GH - 12, x1 - x0 + 32, GH + 18], 0.5);
+}
 function pierPaint(g, dark, seed, side) {
   const r = seeded(seed);
   const x0 = -PIER / 2;
@@ -124,10 +161,11 @@ function pierPaint(g, dark, seed, side) {
     g.fillStyle = 'rgba(0,0,0,.28)';
     g.fillRect(x0 - out, y0 + h - 3, x1 - x0 + 2 * out, 3);
   };
-  // Shaft: brick courses (or her big blocks), then quoins standing proud of both edges, long and short by turns.
-  const bh = dark ? 21 : 9;
+  if (!dark) return roughPier(g, r, x0, x1, side);
+  // Shaft: her big blocks, then quoins standing proud of both edges, long and short by turns.
+  const bh = dark ? 21 : 17;
   for (let y = -GH + 12, n = 0; y < -18; y += bh, n++) {
-    const bw = dark ? 26 : 12;
+    const bw = dark ? 26 : 17;
     for (let x = x0 + (n % 2 ? -bw / 2 : 0); x < x1; x += bw) {
       const a = Math.max(x, x0);
       const b = Math.min(x + bw - 1, x1);
@@ -135,10 +173,10 @@ function pierPaint(g, dark, seed, side) {
       const t = r();
       g.fillStyle = dark ? rgb(blend(SH.dark, SH.mid, 0.25 + t * 0.5)) : rgb(blend(BRICK[1], BRICK[3], 0.15 + t * 0.55));
       g.fillRect(a, y + 0.9, b - a, bh - 1.8);
-      g.fillStyle = dark ? 'rgba(200,210,210,.1)' : 'rgba(255,226,186,.18)';
+      g.fillStyle = dark ? 'rgba(200,210,210,.1)' : 'rgba(220,224,170,.2)';
       g.fillRect(a, y + 0.9, b - a, 1);
     }
-    g.fillStyle = dark ? rgb(SH.seam) : 'rgba(40,22,14,.9)';
+    g.fillStyle = dark ? rgb(SH.seam) : 'rgba(14,20,16,.9)';
     g.fillRect(x0, y, x1 - x0, 0.9);
   }
   for (let y = -GH + 14, n = 0; y < -22; y += 19, n++) {
@@ -175,7 +213,7 @@ function pierPaint(g, dark, seed, side) {
     g.fillRect(x0 - 2, -GH + 2, x1 - x0 + 4, 2.5);
   }
 }
-const pierSprite = (dark, seed, side) => sprite(`dg-pier${dark}${seed}${side}`, [-PIER / 2 - 5, -GH - 2, PIER + 10, GH + 3], (g) => pierPaint(g, dark, seed, side));
+const pierSprite = (dark, seed, side) => sprite(`dg-pier${dark}${seed}${side}`, [-PIER / 2 - 16, -GH - 12, PIER + 32, GH + 18], (g) => pierPaint(g, dark, seed, side));
 const HEAD_W = GATE_OPEN + PIER + 10;
 function headPaint(g, dark, side) {
   const r = seeded(dark ? 71 : 17);
@@ -222,6 +260,7 @@ function headPaint(g, dark, side) {
   g.fillRect(-GATE_OPEN + 2, -GH - 1, GATE_OPEN * 2 - 4, 4);
   g.fillStyle = vgrad(g, top, -GH + 2, [[0, 'rgba(255,230,190,.06)'], [1, 'rgba(4,3,2,.3)']]);
   g.fillRect(-HEAD_W - 5, top - 10, HEAD_W * 2 + 10, HEAD + 12);
+  if (!dark) for (const [mx, mw, hang] of [[-HEAD_W * 0.7, 46, 40], [-HEAD_W * 0.2, 30, 14], [HEAD_W * 0.35, 40, 22], [HEAD_W * 0.86, 34, 44]]) moss(g, mx, top + 2, mw, 9, r, hang);
   if (side) {
     darken(g, [-HEAD_W - 6, top - 12, HEAD_W * 2 + 12, HEAD + 14], 0.45);
     g.fillStyle = dark ? rgb(SH.lit) : rgb(COPE.top);
@@ -337,30 +376,6 @@ export function drawDrownGate(g, vx, gate, shut, lit, dark) {
   });
   g.restore();
 }
-// The barricade's doorway (Dec 5, Adrian: the flat rock arch looked bad, make it the gatehouse's 3D with a roof, like Bourbon's gate):
-// the gatehouse's piers, sill and lintel on the slant in her stone, the passage dark between them and the door (art.js's, or what the keg
-// left of it) standing in it. No winch, no lamps. Its front pier is drawDrownGateFront's, after the fighters.
-const passSprite = () =>
-  sprite('dg-pass', [-GATE_OPEN, -GH - 2, GATE_OPEN * 2, GH + 3], (g) => {
-    g.fillStyle = vgrad(g, -GH, 0, [[0, '#010202'], [1, '#0a0f0e']]);
-    g.fillRect(-GATE_OPEN, -GH - 2, GATE_OPEN * 2, GH + 3);
-  });
-export function drawDrownDoorway(g, vx, b, door) {
-  const { x, y } = b;
-  g.save();
-  g.translate(x, 0);
-  const v = vx - x;
-  sill(g, v, y, true);
-  onPlane(g, v, GPZ, () => glow(g, '0,0,0', -PX, y - 0.5, PIER, 0.55, 5));
-  onPlane(g, v, -GPZ, () => glow(g, '0,0,0', PX, y - 0.5, PIER, 0.55, 5));
-  block(g, v, -PX, y, pierSprite(true, 2, false), pierSprite(true, 2, true), PDZ, null, GPZ);
-  const k = (PX - PIER / 2) / GATE_OPEN;
-  slanted(g, v, passSprite(), -GATE_OPEN, GATE_OPEN, k, y, -GH, 1);
-  slanted(g, v, door, -GATE_OPEN, GATE_OPEN, k, y, -GH, 1);
-  const head = headSprite(true, false);
-  slanted(g, v, head, -HEAD_W - 7, HEAD_W + 7, (PX + PIER / 2 + 6) / (HEAD_W + 7), y, head.box[1], head.box[1] + head.box[3]);
-  g.restore();
-}
 // The front pier, drawn after the fighters so it stands in front of whoever is passing through.
 export function drawDrownGateFront(g, vx, gate, dark) {
   g.save();
@@ -369,298 +384,19 @@ export function drawDrownGateFront(g, vx, gate, dark) {
   g.restore();
 }
 
-// ---------- The plates (Adrian: "plates looks bad") ----------
-// A cast-iron pressure plate let into a stone frame on the floor's top, where you stand: diamond tread, a brass rim, Rods' hook in brass
-// in the middle, a bolt at each corner. Up, it stands a finger proud of the frame and shows its edge; held down, it sits flush and its
-// brass lights gold.
+// ---------- The plate ----------
+// Dec 18 (Adrian: the crates don't belong any more): a slab of the cave's own stone with a spiral cut in it (caveprops.js). Up, it stands a
+// finger proud of its well and shows its edge; held down, it sits flush and the cut lights gold.
 const PZ = 8;
-const plateFrame = (w, dark) =>
-  sprite(`dp-frame${w}${dark}`, [-w / 2 - 7, 0, w + 14, 2 * PZ + 4], (g) => {
-    const T = 2 * PZ + 4;
-    const r = seeded(w + (dark ? 9 : 0));
-    g.fillStyle = dark ? rgb(SH.mid) : rgb(COPE.mid);
-    g.fillRect(-w / 2 - 7, 0, w + 14, T);
-    for (let x = -w / 2 - 7; x < w / 2 + 7; x += 16 + r() * 10) {
-      g.fillStyle = 'rgba(0,0,0,.25)';
-      g.fillRect(x, 0, 0.8, 2.2);
-      g.fillRect(x + 4, T - 2.2, 0.8, 2.2);
-    }
-    g.fillStyle = vgrad(g, 0, T, [[0, 'rgba(0,0,0,.25)'], [1, 'rgba(255,248,230,.2)']]);
-    g.fillRect(-w / 2 - 7, 0, w + 14, T);
-    // The well the plate sits in.
-    g.fillStyle = '#080605';
-    g.fillRect(-w / 2 - 1, 1.6, w + 2, T - 3.2);
-  });
-const plateTop = (w, down) =>
-  sprite(`dp-top${w}${down}`, [-w / 2, 0, w, 2 * PZ], (g) => {
-    const T = 2 * PZ;
-    g.fillStyle = vgrad(g, 0, T, [[0, '#2a2723'], [1, '#4c4740']]);
-    g.fillRect(-w / 2, 0, w, T);
-    // Diamond tread in rows, seen from above.
-    for (let row = 0; row < 4; row++) {
-      for (let x = -w / 2 + 4 + (row % 2) * 4; x < w / 2 - 3; x += 8) seg(g, 'rgba(150,140,124,.5)', 1, [[x - 1.6, 2.5 + row * 3.6], [x + 1.6, 4.4 + row * 3.6]]);
-    }
-    // Brass rim, the hook in the middle, bolts.
-    const b = down ? ['#a8781e', '#ffd35c'] : [BRASS[1], BRASS[2]];
-    g.strokeStyle = b[0];
-    g.lineWidth = 1.6;
-    g.strokeRect(-w / 2 + 1, 1, w - 2, T - 2);
-    g.strokeStyle = b[1];
-    g.lineWidth = 0.7;
-    g.strokeRect(-w / 2 + 1.6, 1.4, w - 3.2, T - 3);
-    ell(g, '#1a1714', 0, T / 2, 10, T / 2 - 2);
-    ell(g, b[0], 0, T / 2, 8.5, T / 2 - 3.2);
-    g.strokeStyle = down ? '#fff1b8' : '#2a2014';
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.arc(1.5, T / 2 + 0.6, 2.8, -0.5, Math.PI * 0.9);
-    g.moveTo(4.3, T / 2 - 0.5);
-    g.lineTo(4.3, T / 2 - 4.5);
-    g.stroke();
-    for (const [x, y] of [[-w / 2 + 5, 4], [w / 2 - 5, 4], [-w / 2 + 5, T - 4], [w / 2 - 5, T - 4]]) {
-      ell(g, IRON[0], x, y, 1.9, 1.5);
-      ell(g, b[1], x - 0.3, y - 0.3, 0.9, 0.7);
-    }
-    if (down) glow(g, '255,210,110', 0, T / 2, w * 0.45, 0.35, T);
-  });
-const plateLip = (w) =>
-  sprite(`dp-lip${w}`, [-w / 2, -3, w, 3], (g) => {
-    g.fillStyle = IRON[1];
-    g.fillRect(-w / 2, -3, w, 3);
-    g.fillStyle = BRASS[1];
-    g.fillRect(-w / 2, -3, w, 0.9);
-  });
-export function drawDrownPlate(g, vx, p, down, dark) {
+export function drawDrownPlate(g, vx, p, down) {
   g.save();
   g.translate(p.x, 0);
   const v = vx - p.x;
-  drawTop(g, v, plateFrame(p.w, dark), p.y - 0.4, 4);
-  if (!down) onPlane(g, v, -PZ, () => stamp(g, plateLip(p.w), 0, p.y));
-  drawTop(g, v, plateTop(p.w, down), p.y - (down ? 0.3 : 2.6), 4);
+  drawTop(g, v, slabWell(p.w, 2 * PZ + 4), p.y - 0.4, 4);
+  if (!down) onPlane(g, v, -PZ, () => stamp(g, slabLip(p.w, 4), 0, p.y));
+  drawTop(g, v, slabTop(p.w, down, 2 * PZ), p.y - (down ? 0.3 : 3.6), 4);
   g.restore();
   if (down) LIVE.push([p.x, p.y - 6, 60, '255,206,120', 0.35]);
-}
-
-// ---------- Rods' catch crates (Adrian: "check boxes, revemp them!") ----------
-// Slatted fish boxes of grey-brown oak, end battens and iron corners, his fish burnt in, a rope becket on the end, a waterline at the
-// foot; from above, the slats of the lid with the catch glinting through the gaps. A block CZ deep each way. Feet at (0, 0).
-const CS = 30;
-const CZ = 10;
-function crateFront(g, side) {
-  const r = seeded(side ? 77 : 41);
-  const x0 = -CS / 2;
-  const x1 = CS / 2;
-  g.fillStyle = '#1b120b';
-  g.fillRect(x0 - 0.8, -CS - 0.8, CS + 1.6, CS + 0.8);
-  // Three planks with grain, each its own tone, a gap between.
-  for (let i = 0; i < 3; i++) {
-    const y0 = -CS + 1 + i * 9.6;
-    g.fillStyle = rgb(blend([92, 66, 42], [150, 116, 78], 0.25 + r() * 0.5 - i * 0.08));
-    g.fillRect(x0 + 0.6, y0, CS - 1.2, 8.4);
-    g.fillStyle = 'rgba(255,236,200,.22)';
-    g.fillRect(x0 + 0.6, y0, CS - 1.2, 0.9);
-    g.strokeStyle = 'rgba(40,24,12,.45)';
-    g.lineWidth = 0.6;
-    g.beginPath();
-    for (let k = 0; k < 2; k++) {
-      const gy = y0 + 2.5 + k * 3 + r();
-      g.moveTo(x0 + 2, gy);
-      g.bezierCurveTo(x0 + 9, gy - 1.2, x0 + 18, gy + 1.2, x1 - 2, gy - 0.4);
-    }
-    g.stroke();
-  }
-  // End battens and the iron corners, nails down the battens.
-  for (const d of [-1, 1]) {
-    const bx = d < 0 ? x0 : x1 - 5;
-    g.fillStyle = '#6a4a2c';
-    g.fillRect(bx, -CS, 5, CS);
-    g.fillStyle = 'rgba(255,236,200,.18)';
-    g.fillRect(bx + (d < 0 ? 0 : 4), -CS, 1, CS);
-    const ex = d < 0 ? x0 - 0.6 : x1 + 0.6;
-    const ix = (k) => (d < 0 ? x0 + k : x1 - k);
-    for (const cy of [-CS, -5]) {
-      fillPts(g, IRON[1], [[ex, cy], [ix(7), cy], [ix(7), cy + 2], [ix(2), cy + 2], [ix(2), cy + 5], [ex, cy + 5]]);
-      ell(g, IRON[4], ix(1.6), cy + 1.6, 0.7, 0.7);
-    }
-    for (const ny of [-CS + 9, -CS + 19]) ell(g, '#2a221c', ix(2.5), ny, 0.8, 0.8);
-  }
-  // His fish, burnt in.
-  g.fillStyle = 'rgba(30,16,6,.75)';
-  g.beginPath();
-  g.ellipse(-1.5, -CS / 2 - 0.5, 5.4, 2.6, 0, 0, TAU);
-  g.moveTo(3.5, -CS / 2 - 0.5);
-  g.lineTo(7, -CS / 2 - 3.4);
-  g.lineTo(7, -CS / 2 + 2.4);
-  g.closePath();
-  g.fill();
-  // The becket: a rope loop through the batten.
-  g.strokeStyle = '#2a1e12';
-  g.lineWidth = 2.6;
-  g.beginPath();
-  g.arc(x1 - 2.5, -CS + 11, 3.2, -Math.PI / 2, Math.PI / 2);
-  g.stroke();
-  g.strokeStyle = '#d8c08a';
-  g.lineWidth = 1.2;
-  g.stroke();
-  // Sat in the wet: dark at the foot.
-  g.fillStyle = vgrad(g, -9, 0, [[0, 'rgba(12,24,20,0)'], [1, 'rgba(12,24,20,.55)']]);
-  g.fillRect(x0, -9, CS, 9);
-  if (side) darken(g, [x0 - 1, -CS - 1, CS + 2, CS + 1], 0.42);
-}
-const crateFrontSprite = (side) => sprite(`dc-front${side}`, [-CS / 2 - 1.5, -CS - 1.5, CS + 3, CS + 2], (g) => crateFront(g, side));
-const crateTop = () =>
-  sprite('dc-top', [-CS / 2, 0, CS, 2 * CZ], (g) => {
-    const T = 2 * CZ;
-    g.fillStyle = '#120c08';
-    g.fillRect(-CS / 2, 0, CS, T);
-    // The catch under the slats: a silver flank or two.
-    ell(g, '#8e9aa0', -4, T * 0.5, 7, 2);
-    ell(g, '#c8d2d4', -6, T * 0.46, 3, 0.7);
-    ell(g, '#7c868a', 6, T * 0.62, 6, 1.8);
-    for (let i = 0; i < 4; i++) {
-      const y0 = 0.5 + i * (T / 4);
-      g.fillStyle = rgb(blend([104, 76, 48], [176, 142, 100], 0.3 + i * 0.16));
-      g.fillRect(-CS / 2 + 0.5, y0, CS - 1, T / 4 - 1.6);
-      g.fillStyle = 'rgba(255,240,210,.25)';
-      g.fillRect(-CS / 2 + 0.5, y0 + T / 4 - 2.4, CS - 1, 0.7);
-    }
-    for (const d of [-1, 1]) {
-      g.fillStyle = '#7a5634';
-      g.fillRect(d < 0 ? -CS / 2 : CS / 2 - 5, 0, 5, T);
-      ell(g, IRON[3], d * (CS / 2 - 2.5), 2.5, 0.8, 0.6);
-      ell(g, IRON[3], d * (CS / 2 - 2.5), T - 2.5, 0.8, 0.6);
-    }
-  });
-// One crate at (x, its foot's y), wherever it is: on a floor, flying on the line, landing behind you.
-export function drawDrownCrate(g, vx, x, y) {
-  g.save();
-  g.translate(x, 0);
-  const v = vx - x;
-  footShade(g, v, 0, y, CS * 0.7, 0.45);
-  block(g, v, 0, y, crateFrontSprite(false), crateFrontSprite(true), CZ);
-  drawTop(g, v, crateTop(), y - CS, 4);
-  onPlane(g, v, -CZ, () => stamp(g, crateFrontSprite(false), 0, y));
-  g.restore();
-}
-// A stack of them for the walks (the `catch` prop): two below, one on top, a hand net leaning, a basket of the catch.
-export function paintCatchStack(g) {
-  const at = (x, y) => {
-    g.save();
-    g.translate(x, y);
-    crateFront(g, false);
-    g.restore();
-  };
-  // The basket, wicker, fish tails over its rim.
-  fillPts(g, '#3a2a16', [[-44, -20], [-24, -20], [-26, 0], [-42, 0]]);
-  for (let y = -18; y < 0; y += 3) seg(g, y % 6 ? '#8a6a3e' : '#6a4e2c', 1.4, [[-43.5 + (y + 20) * 0.08, y], [-24.5 - (y + 20) * 0.08, y]]);
-  for (const [x, a] of [[-38, -0.5], [-32, 0.3], [-28, -0.2]]) {
-    g.save();
-    g.translate(x, -21);
-    g.rotate(a);
-    fillPts(g, '#9aa6aa', [[0, 0], [-3, -7], [0, -5], [3, -7]]);
-    g.restore();
-  }
-  at(-3, 0);
-  at(27, 0);
-  at(12, -30);
-  // The hand net, leaning on the stack.
-  seg(g, '#5a3e22', 2.2, [[44, 0], [30, -70]]);
-  g.strokeStyle = '#2a1e12';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.ellipse(27, -80, 9, 12, -0.4, 0, TAU);
-  g.stroke();
-  g.strokeStyle = 'rgba(210,196,150,.6)';
-  g.lineWidth = 0.6;
-  g.beginPath();
-  for (let k = -2; k <= 2; k++) {
-    g.moveTo(27 + k * 3.5, -91);
-    g.quadraticCurveTo(28 + k * 3, -72, 32 + k * 1.5, -60);
-  }
-  g.stroke();
-}
-
-// ---------- His powder keg (Adrian: hook the barrel, throw it on the door) ----------
-// Oak staves bowed out between iron hoops, an oxblood band with his hook stencilled pale, a bung and a fuse, a rope sling round its belly
-// for the hook. Its middle at (0, 0).
-const kegSprite = () =>
-  sprite('dk-keg', [-16, -24, 32, 42], (g) => {
-    const half = (y) => 10.5 + 2.6 * (1 - (y / 16) ** 2);
-    const shape = () => {
-      g.beginPath();
-      g.moveTo(-half(-16), -16);
-      for (let y = -16; y <= 16; y += 2) g.lineTo(-half(y), y);
-      for (let y = 16; y >= -16; y -= 2) g.lineTo(half(y), y);
-      g.closePath();
-    };
-    g.save();
-    g.scale(1.08, 1.06);
-    shape();
-    g.fillStyle = '#1a100a';
-    g.fill();
-    g.restore();
-    shape();
-    g.fillStyle = hgrad(g, -13, 13, [[0, '#3e2614'], [0.32, '#9a6a3c'], [0.55, '#7a5230'], [1, '#2e1c0e']]);
-    g.fill();
-    g.save();
-    shape();
-    g.clip();
-    for (const sx of [-0.66, -0.33, 0, 0.33, 0.66]) {
-      g.strokeStyle = 'rgba(30,16,6,.5)';
-      g.lineWidth = 0.7;
-      g.beginPath();
-      for (let y = -16; y <= 16; y += 2) (y === -16 ? g.moveTo : g.lineTo).call(g, sx * half(y), y);
-      g.stroke();
-    }
-    g.fillStyle = '#6a1e14';
-    g.fillRect(-14, -5, 28, 10);
-    g.fillStyle = 'rgba(255,220,190,.18)';
-    g.fillRect(-14, -5, 28, 1);
-    g.strokeStyle = 'rgba(236,222,190,.85)';
-    g.lineWidth = 1.4;
-    g.beginPath();
-    g.arc(0.5, 0.6, 2.8, -0.5, Math.PI * 0.9);
-    g.moveTo(3.3, -0.5);
-    g.lineTo(3.3, -4);
-    g.stroke();
-    for (const y of [-13, -8.5, 8.5, 13]) {
-      g.fillStyle = IRON[0];
-      g.fillRect(-15, y - 1.4, 30, 2.8);
-      g.fillStyle = IRON[3];
-      g.fillRect(-15, y - 1.4, 30, 0.8);
-    }
-    g.fillStyle = hgrad(g, -14, 14, [[0, 'rgba(0,0,0,.4)'], [0.3, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.45)']]);
-    g.fillRect(-15, -17, 30, 34);
-    g.restore();
-    // The head, seen a little from above, the bung and the fuse.
-    ell(g, '#2a1a0e', 0, -16, 10.5, 2.6);
-    ell(g, '#6a4628', 0, -16.4, 9.2, 1.9);
-    ell(g, '#1a100a', 3, -16.4, 2, 0.9);
-    curve(g, '#cdbb8a', 1.2, 3, -16.6, 6, -21, 2, -22.5);
-    // The sling.
-    g.strokeStyle = '#2a1e12';
-    g.lineWidth = 2.4;
-    g.beginPath();
-    g.moveTo(-13.5, -2);
-    g.quadraticCurveTo(0, 4, 13.5, -2);
-    g.stroke();
-    g.strokeStyle = '#d8c08a';
-    g.lineWidth = 1;
-    g.stroke();
-  });
-// turn: how far it's rolled. lit: the fuse burning (in his hands and in the air).
-export function drawDrownKeg(g, x, y, turn = 0, lit = false) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(turn);
-  stamp(g, kegSprite());
-  if (lit) {
-    const t = performance.now();
-    glow(g, '255,190,90', 2, -23, 8 + Math.sin(t / 30) * 2, 0.9, undefined, true);
-    ell(g, '#fff6d0', 2, -23, 1.5, 1.5);
-  }
-  g.restore();
-  if (lit) LIVE.push([x, y, 70, '255,180,90', 0.4]);
 }
 
 // ---------- The raft (Adrian: "check the boat, and revamp it, both boat!") ----------
@@ -874,18 +610,17 @@ const wreckSprite = () =>
     seg(g, '#1a120a', 7, [[10, rail(10)], [-6, -100]]);
     seg(g, '#7a5634', 4.4, [[10, rail(10)], [-6, -100]]);
     seg(g, 'rgba(255,236,200,.3)', 1, [[8.6, rail(10)], [-7.4, -100]]);
-    g.strokeStyle = 'rgba(200,186,140,.55)';
-    g.lineWidth = 0.8;
-    g.beginPath();
-    for (let k = 0; k < 7; k++) {
-      g.moveTo(-4 - k * 0.4, -92 + k * 9);
-      g.quadraticCurveTo(-24 - k * 3, -84 + k * 10, -40 - k * 4, -60 + k * 8);
+    // Creepers down off it (Dec 18; a torn net till then).
+    for (const [x, y, len, sway] of [[-5, -97, 54, -12], [-2, -88, 38, 8], [-4, -80, 60, -5], [1, -70, 30, 6]]) {
+      curve(g, '#14200f', 2.4, x, y, x + sway, y + len * 0.5, x + sway * 0.6, y + len);
+      curve(g, '#4c6b34', 1.3, x, y, x + sway, y + len * 0.5, x + sway * 0.6, y + len);
+      for (let k = 1; k < 8; k++) {
+        const u = k / 8;
+        const lx = x + sway * 2 * u * (1 - u) + sway * 0.6 * u * u;
+        const d = k % 2 ? 1 : -1;
+        fillPts(g, k % 3 ? '#567d3a' : '#3b5c2c', [[lx, y + len * u], [lx + d * 5, y + len * u - 1], [lx + d * 7, y + len * u + 4], [lx + d * 2, y + len * u + 4]]);
+      }
     }
-    for (let k = 0; k < 6; k++) {
-      g.moveTo(-6 - k * 6, -90 + k * 5);
-      g.quadraticCurveTo(-14 - k * 6, -60 + k * 2, -10 - k * 7, -34 + k);
-    }
-    g.stroke();
     seg(g, IRON[1], 1, [[-2, -82], [-2, -70]]);
     fillPts(g, IRON[1], [[-6, -70], [2, -70], [1, -60], [-5, -60]]);
     g.fillStyle = '#1e1a16';

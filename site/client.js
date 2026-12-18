@@ -1,19 +1,20 @@
 // Browser side of the game: send keys, predict your own moves right away, then correct
 // them against the server. Other players are drawn slightly in the past so they move smoothly.
 import * as Art from './art.js';
-import { cues, ffRate, finishTyping, promptSeen, stopFF, takeSkip } from './paint.js';
+import { cues, ffRate, finishTyping, glow, promptSeen, stopFF, takeSkip } from './paint.js';
 import { isMusicOn, isMuted, play, setMusicOn, setMuted, setQuiet, setSong, setSongLevel, setUnderwater, sting, unlockAudio, pauseAudio, musicAhead, cueSong, CAGE_CUE, musicHit, musicRise, setSongLayers, songNow, lobbySong, LOBBY_SONGS } from './audio.js';
 import { LEVELS, botKeys as brainKeys, newBrain } from './bot.js';
-import { KEG, kegAt, BAG_AT, BOSS_INFO, ABSORB_STEPS, ROAD_HOOK_CD, ROAD_VANISH_CD, LOCK_REACH, DIFFICULTIES, DROP_SHAKE, LIST_STEPS, FLY_STEPS, GROVE, HOLLOW, ROAD_COOL, ROSTER, STOPS, canPlay, cleanName, isDev, createFight, createRoad, finishStop, flyerAt, forge, forgeCost, foughtAs, loadSave, nextLine, passed, openingLines, ownedGear, storeSave, lockedKeys, stripped, unlockedHeroes } from './campaign.js';
+import { BAG_AT, BOSS_INFO, ABSORB_STEPS, ROAD_HOOK_CD, ROAD_VANISH_CD, LOCK_REACH, DIFFICULTIES, DROP_SHAKE, LIST_STEPS, FLY_STEPS, GROVE, HOLLOW, ROAD_COOL, ROSTER, STOPS, canPlay, cleanName, isDev, createFight, createRoad, finishStop, flyerAt, forge, forgeCost, foughtAs, loadSave, nextLine, passed, openingLines, ownedGear, storeSave, lockedKeys, stripped, unlockedHeroes } from './campaign.js';
 import * as Fx from './fx.js';
 import * as Casts from './casts.js';
 import { CLONE_STEPS, DAZZLE_STEPS, RIME, SANTA, TETHER, VI, secondOf, isSecond } from './sim.js';
 import * as Mech from './mech.js';
 import * as HookArt from './hookart.js';
 import * as Town from './town.js';
+import * as Fest from './festart.js';
 import { drawCrossingOver } from './crossing.js';
 import { meetKey, BUSY_STOOP, SHOW_FIGHTS, movesKit, williamKit } from './campaign.js';
-import { RUNES, TOP_TIER, VAULT_CLOTHES, bossSetOf, runeOf } from './campaign.js';
+import { RUNES, VAULT_CLOTHES, bossSetOf, pieceTier, runeOf } from './campaign.js';
 import { walkX } from './campaign.js';
 // Controllers and remapping (pad.js, through settings.js): a pad sends the keys below, a remapped key is turned back into its default first.
 import { closeSettings, settingsOpen } from './settings.js';
@@ -30,7 +31,7 @@ import { bitsOf as localBits, padPause } from './local.js';
 import { createPvpHub, FIRST_TO, LIVES_OF } from './pvphub.js';
 import { createLocalPick, seatArt, seatMarkup, unknownMarkup } from './lpick.js';
 import { runBackRoom } from './backroom.js';
-import { countTime, renameAccount, renameWait, renameWaitWords, signedIn as accountIn, startAccount } from './account.js';
+import { countTime, galleryBoard, galleryShot, renameAccount, renameWait, renameWaitWords, signedIn as accountIn, startAccount } from './account.js';
 import { createEntrance, drawBars, drawJam, hasEntrance, setNoBars } from './entrance.js';
 import { createCage } from './cage.js';
 import { createEscape } from './escape.js';
@@ -48,7 +49,7 @@ import { createLastPlate, drawHallExit, warmLastPlate } from './lastplate.js';
 // Area 1's brute (Nov 26): his entrance and his fall, his fight's settings, where his bridge is on the road.
 import { BRUTE_NAME, createFaceOff, createRocket, drawSearching } from './brutefilm.js';
 import { RADIO_AT } from './powder.js';
-import { BRUTE_DX, BRUTE_FIGHT, DROP_ROAD, DRAIN_ROAD, SEEDEA_FIGHT } from './campaign.js';
+import { BRUTE_DX, BRUTE_FIGHT, DROP_ROAD, DRAIN_ROAD, SHORE_ROAD, SEEDEA_FIGHT } from './campaign.js';
 import * as Drain from './olddrain.js';
 import { GAP as DR_GAP, HEAD as DR_HEAD } from './drainmap.js';
 import { GUARD_BULGE, GUARD_FOLD, GUARD_H, GUARD_LIFE, GUARD_SHOTS, guardLeft, guardStage } from './sim.js';
@@ -60,6 +61,8 @@ import { GOAL as LF_GOAL, RISE_DX, RISE_DY } from './larchmap.js';
 import { createLift } from './lift.js';
 import { createLiftUp } from './liftup.js';
 import { createVentIn } from './ventin.js';
+import { createCanal } from './canal.js';
+import { createBeast, drawAsleep } from './beast.js';
 import { createDuctRun } from './ductrun.js';
 import * as Store from './storeroom.js';
 import * as DriveRoad from './driveroad.js';
@@ -125,7 +128,7 @@ Art.setArenaBake(Loft.LOFT_MAP, Loft.bakeBellLoft);
 Art.setArenaThumb(Loft.LOFT_MAP, Loft.drawLoftStill);
 import * as Eaves from './eaves.js';
 Art.setEavesArt(Eaves);
-// Area 14's Shade stretch: [x, floor y, width] (campaign.js HOOK_ROAD's floors past `shade.from`), each 70+ from drownway.js's
+// Area 14's Shade stretch: [x, floor y, width] (campaign.js SHORE_ROAD's floors), each 70+ from drownway.js's
 // CANDLES and lantern posts: their flames are drawn over everyone, so a curtain over one would have it burning through the cloth.
 let gate14 = null;
 const DROWN_SHROUDS = Shroud.hangShrouds([[6620, 345, 34], [7160, 345, 30], [7990, 270, 36], [9145, 270, 34]], 'drown');
@@ -155,7 +158,6 @@ import { drawStationBack, drawStationOver, drawGarageHud, riding as stationRidin
 import { WALL as CK_WALL, SHAFT as CK_SHAFT, SILL as CK_SILL } from './clockmap.js';
 import * as Drown from './drownway.js';
 import * as Home from './homeart.js';
-import { drawDrownKeg } from './drownart.js';
 import { DZ, onPlane } from './depth.js';
 import * as Train from './train.js';
 import { drawHiddenLive } from './hiddenart.js';
@@ -181,7 +183,7 @@ import { AIM_LIFT, setPack, setRig } from './sniper.js';
 import { BANDS as CLUB_BANDS, FLOOR as CLUB_FLOOR, BLAST_AT } from './club.js';
 import { createTrail } from './trail.js';
 import { GEAR, chainIcon, gearIcon, installGear, lockIcon } from './gear.js';
-import { tuneSteps, BIKE_STEPS, BLIND_STEPS, GHOST_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
+import { tuneSteps, BIKE_STEPS, BLIND_STEPS, GHOST_STEPS, AQUILLES, CASSIO, DASH_CD, DECOY_STEPS, DEXTAR, DID, DUSK, GUNS, GUN_SHIFT, hangFloors, HANDLER, HERO_COUNT, ILLUSIONIST, KEY, ALL_KEYS, LIVES, MAPS, MARK_STEPS, BOURBON, NINJA, PH, PICK_STEPS, PISTOL, PLATFORMS, SEEDEA, SHADE, SHIFTER, SKILL_CD, SNIPER, TRAPPER, SNIPER_GUN, SPEED_STEPS, SPRINTER, STEPS_PER_SEC, W, ANGLER, addPlayer, gearOf, movePlayer, newGame, padKeys, snapshotOf, startRound, step, stickKeys, useMap, usePlatforms, MAE, POACHER, SPIN_STEPS, BROLLY_STEPS, skillCd, tune, EMMAN_BOY, randomGear } from './sim.js';
 import { BRUTE_K, BUBBLE_STEPS, FREEZE_STEPS, ITEMS, muzzleY } from './sim.js';
 import { levelsOpen, openLevels } from './levels.js';
 // Every hero's own second skill in a fight (Dec 16).
@@ -312,6 +314,7 @@ function gpuReset() {
     return location.reload();
   }
   dropSprites();
+  arenaQ = 0;
   nextQuality = quality * 0.999;
 }
 // Chrome, Edge and Firefox say so.
@@ -319,7 +322,9 @@ canvas.addEventListener('contextrestored', gpuReset);
 // Safari, every browser on an iPad or iPhone, never does (Dec 13, Adrian's iPad in Area 2: the bodies black, then his clothes blinking,
 // the frames baked before blank and the ones baked after fine). So a white canvas of our own is read once a second: blank means a reset.
 // 300 x 300, so it lives on the GPU like the bakes do (a small one is kept in plain memory and never goes).
-{
+// Dec 18: only there (GestureEvent is WebKit's alone). Reading it waits for all the graphics card has queued: everywhere else that was a
+// freeze a second after a stop loaded (1.1 s on a slow PC) and short ones in play, for a reset the browser tells us about anyway.
+if ('GestureEvent' in window) {
   const canary = Object.assign(document.createElement('canvas'), { width: 300, height: 300 });
   const cg = canary.getContext('2d');
   const probe = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
@@ -429,6 +434,8 @@ let runOutWarm = false;
 let seen = view;
 // The fake loading screen's state (startLoading): declared up here, as the dev links start a stop while the page is still loading.
 let loading = null;
+// The loading card's fade timer (`dropCard`). Up here: the dev starts call `startLoading` during the module's first run.
+let cardOff = 0;
 // Back from a GPU reset's reload: the mark stays up asking for a tap (the resume below).
 let askTap = false;
 // Bourbon's Hall: where its slabs were drawn this frame while the grove shifts, for its light.
@@ -614,9 +621,19 @@ function syncMap(map) {
   useMap(map);
   if (run?.road) usePlatforms(run.road.platforms);
   Art.setArtMap(map);
-  arena = bakeWorld();
+  rebakeArena();
 }
 
+// The arena's picture, and what it was baked for. A quality step keeps one at least as sharp and draws it scaled (Dec 18: every step down
+// painted the whole arena again in that frame, five full canvases in Harry's Fishery, so one busy moment made the next).
+let arenaQ = 0;
+let arenaBox = '';
+const viewBox = () => [view.l, view.t, view.w, view.h].join();
+function rebakeArena() {
+  arena = bakeWorld();
+  arenaQ = quality;
+  arenaBox = viewBox();
+}
 // No map while a film plays (currentMap -1): nothing to bake, syncMap bakes when one comes.
 // Area 1's backdrop is one picture for the depot road, Juno's fight and the run (the bake reads only fields they share), so the switch out
 // of his film reuses it instead of baking it again under the dissolve (Nov 30, Adrian: it stuttered).
@@ -847,6 +864,8 @@ function onSnapshot(s) {
   }
   const old = me;
   me = { ...server };
+  // The Five Eaves' platform on its ropes (Dec 17): you're predicted on it where the room has it.
+  if (s.hg) hangFloors(s.m, s.hg);
   // Area 18's crane (Dec 8): at its pendant or on its hook the room moves you, nothing to predict.
   if (!s.o && !s.pk && me.lives > 0 && me.hero !== null && !craneHeld(s.camp)) for (const i of pending) movePlayer(me, i.b, s.wl, s.fl);
   // Hide small corrections by easing into them; a respawn should just jump.
@@ -1197,7 +1216,8 @@ function heroFrame(p, x, y, now, snap) {
   o.golden = p.gb > 0;
   o.spin = p.sw > 0 ? p.sw / SPIN_STEPS : 0;
   // Only you can see yourself while you're invisible.
-  o.alpha = p.iv > 0 ? 0.42 : p.i > 0 && !(p.ds > 0) && !p.gl ? (warded(p) ? 0.75 : Math.floor(now / 80) % 2 ? 0.4 : 1) : p.sc > 0 && p.gun === SNIPER_GUN ? 0.4 : p.gh > 0 ? (p.hero === DUSK ? 1 : 0.6) : 1;
+  // On the home's fight she only thins a little: at 0.42 she was lost against her own dark hall (Dec 17).
+  o.alpha = p.iv > 0 ? (attract ? 0.75 : 0.42) : p.i > 0 && !(p.ds > 0) && !p.gl ? (warded(p) ? 0.75 : Math.floor(now / 80) % 2 ? 0.4 : 1) : p.sc > 0 && p.gun === SNIPER_GUN ? 0.4 : p.gh > 0 ? (p.hero === DUSK ? 1 : 0.6) : 1;
   o.flash = isMe ? flash : Fx.flashOf(p.id, now);
   o.flashGun = isMe ? flashGun : Fx.flashGunOf(p.id);
   o.cast = cast && cast.u < 1 ? cast : null;
@@ -1603,7 +1623,8 @@ function drawMatch(now) {
   for (const pb of b.p) {
     // Shade shows, faint, through each wind-up of her kit (`wu`), hidden or not.
     // Kalpe out of sight in his kit (`hid`) is not drawn at all.
-    if (pb.id === myId || pb.lives <= 0 || pb.hero === null || pb.hid || (pb.iv > 0 && !(pb.wu > 0))) continue;
+    // On the home's fight nobody is you, so a vanished Shade shows faint, as your own does, instead of leaving the show (Dec 17).
+    if (pb.id === myId || pb.lives <= 0 || pb.hero === null || pb.hid || (pb.iv > 0 && !(pb.wu > 0) && !attract)) continue;
     const pa = a.p.find((old) => old.id === pb.id) || pb;
     // The Illusionist's shuffle (`shf`, Dec 14): he lands on his spot at once, as his copies appear on theirs, never sliding over to it.
     heroFrame(pb, pb.shf > 0 ? pb.x : between(pa.x, pb.x, mix), between(pa.y, pb.y, mix), now, b);
@@ -1621,16 +1642,7 @@ function drawMatch(now) {
   // Area 10: Rods' line, and whatever the hook would take if you pressed now.
   if (b.camp?.ln && me) {
     const [x, y] = ownPosition(Math.min(1, stepClock / STEP_MS));
-    // Area 14: the keg on the end of his line, worked out between steps so the spin is smooth.
-    const k = b.camp.kg?.findIndex((s) => s[0] > 0 && s[0] < 4) ?? -1;
-    if (k >= 0 && run?.road?.kegs) {
-      const [st, t, mx, my] = b.camp.kg[k];
-      const def = run.road.kegs[k];
-      const at = kegAt(def, st, Math.min(t + stepClock / STEP_MS, [KEG.haul, KEG.spin, KEG.fly][st - 1]), mx, my, run.road.bars[def.bar]);
-      // In flight it's off the line: let go.
-      if (st < 3) Fx.drawHookLine(ctx, [b.camp.ln[0], at.x, at.y, 0], { x, y });
-      drawDrownKeg(ctx, at.x, at.y, st === 3 ? t * 0.9 : (at.a ?? 0) * 0.5, true);
-    } else Fx.drawHookLine(ctx, b.camp.ln, { x, y });
+    Fx.drawHookLine(ctx, b.camp.ln, { x, y });
   }
   for (const nb of b.hk) {
     const na = a.hk.find((old) => old.id === nb.id) || nb;
@@ -1886,7 +1898,8 @@ function drawHookOver(road, now) {
   const gregU = road.lift && camp?.dn && run.liftAt ? (now - run.liftAt) / GREG_OFF_MS : 1;
   if (gregU < 1) Fx.drawHound(ctx, road.lift.foot.x + 24 + gregU * GREG_OFF_RUN, road.lift.foot.y, 1, Math.floor(now / 90) % 2, 0, Fx.GREG_SIZE);
   if (road.shade && me) drawShade(road, now);
-  if (camp?.ht && me) Fx.drawGrabTag(ctx, camp.ht, grabReady(camp.ht), 'L', now);
+  // Harry's pet's ring isn't one you swing on.
+  if (camp?.ht && me) Fx.drawGrabTag(ctx, road.pet && camp.ht[1] > road.pet.x ? ['foe', ...camp.ht.slice(1)] : camp.ht, grabReady(camp.ht), 'L', now);
   // Area 1's club: the glass to go through, each floor's hatch, the cellar's wall.
   const cb = camp?.cb;
   if (cb && me && camp.ph === 'road') {
@@ -2015,12 +2028,35 @@ function larchFolk(now) {
     if (age < life && !params.has('empty')) Art.drawBubble(ctx, say.text, say.who, say.x, say.y, view, Math.min(1, age / 120, (life - age) / 240), age);
   }
 }
+// The names over Tora's gallery (Dec 17, Adrian): read as the road starts and after each round. A round goes up first; a better place than
+// before is called out.
+const myPlace = (rows) => rows?.find((r) => r.me)?.place ?? Infinity;
+let galleryRows = null;
+async function galleryNames(score = 0) {
+  try {
+    if (score) await galleryShot(score);
+    const rows = await galleryBoard();
+    if (score && myPlace(rows) < myPlace(galleryRows) && screen === 'play') showBanner(`No. ${myPlace(rows)} on the list`, 'call', false, 1800);
+    // No answer (offline): what was up stays up.
+    if (rows) galleryRows = rows;
+  } catch {
+    // The road plays on without the list.
+  }
+  Fest.setGalleryNames(galleryRows);
+}
 function drawTownOver(road, now) {
   const [x] = ownPosition(Math.min(1, stepClock / STEP_MS));
   // A new run of the road: the town's shutters back up, its cats and pigeons home.
-  if (!run.town) Town.resetTown(road);
+  if (!run.town) {
+    Town.resetTown(road);
+    if (road.fest) galleryNames();
+  }
   run.town ??= { gone: road.teases.map(() => 0) };
+  // The festival (Dec 16, festart.js): the gallery's targets and board; under the night's light.
+  if (road.fest) Fest.drawFestival(ctx, road, seen, snaps[snaps.length - 1]?.camp, now);
   Town.drawTownFront(ctx, road, seen, now);
+  // What gives light, over the night's light map (as the stair's lanterns): the roof cords.
+  if (road.fest) Fest.drawFestLight(ctx, road, seen, snaps[snaps.length - 1]?.camp, now);
   // The town and the stair walk to its own song (Nov 8, Adrian asked for a Japanese one); the roofs get the same song driven by drums.
   if (screen === 'play') setSong(x >= road.town.roofs && x < road.town.stair ? 'roofs' : 'lantern', 0, 3);
   drawTeases(road, now, x, Art.townMoon(view));
@@ -2044,15 +2080,8 @@ function drawTeases(road, now, x, moon) {
       Fx.trigger({ k: 'vanish', x: e.at.x, y: e.at.y - 18, ...(road.town && { town: 1, petal: e.k === 'brolly' ? 1 : 0 }) });
       return;
     }
-    // A moonlit pane behind each, so the shape reads against the night (Dec 11).
-    if (road.town && (e.k === 'decoy' || e.k === 'brolly')) {
-      ctx.fillStyle = 'rgba(150,170,210,.1)';
-      for (const r of [70, 48, 30]) {
-        ctx.beginPath();
-        ctx.arc(e.at.x, e.at.y - 30, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    // A breath of moonlight behind each, so the shape reads against the night (Dec 11; Dec 17 one soft glow, it was three rings).
+    if (road.town && (e.k === 'decoy' || e.k === 'brolly')) glow(ctx, '150,170,210', e.at.x, e.at.y - 30, 80, 0.16);
     if (e.k === 'decoy') Art.drawTownShadow(ctx, NINJA, e.at.x, e.at.y, -1, 1);
     else if (e.k === 'brolly') {
       stampSprite(ctx, brollySprite('#2a2622', true), e.at.x, e.at.y);
@@ -2141,6 +2170,8 @@ canvas.addEventListener('pointerdown', (e) => {
   // A click past the first half's end (Area 1's bridge block) starts the second half, whose goal plays the climb; click again to be there.
   // Past the goal (the bridge), not blocks[0]: since Nov 28 that's the depot's left wall, so every click started the run.
   if (run.road.brute && run.road.then && at[0] > run.road.goal.x + 70) return startStop(run.i, 1);
+  // Area 14: past its last hill is Shade's half, the canal's other side.
+  if (run.road.pet && at[0] > run.road.pet.x + 300) return startStop(run.i, 'shore');
   ws.send(JSON.stringify({ tp: at.map(Math.round) }));
 });
 
@@ -2173,7 +2204,8 @@ function drawRoadWorld(road, now) {
   if (road.town && me && last) {
     const [x, y] = ownPosition(Math.min(1, stepClock / STEP_MS));
     const greg = last.dg?.find((d) => d.o === me.id);
-    Town.townSees(x, y, me.ds > 0, greg ? greg.x : null, last.u ?? []);
+    // Lantern Row's gallery (Dec 16): nobody ducks at shots fired at its targets.
+    Town.townSees(x, y, me.ds > 0, greg ? greg.x : null, last.camp?.fv?.g[4] ? [] : last.u ?? []);
   }
   // Area 16: inside the outfitter the room is the whole picture.
   if (Outfit.inShop(road, view)) {
@@ -2244,12 +2276,15 @@ function drawRoadWorld(road, now) {
     // Area 14 (Nov 29): Rods' brick drains, then Shade's black stone (drownway.js).
     Art.drawRoadBack(ctx, arena, view, road);
     Drown.drawDrownBack(ctx, road, seen, now);
+    if (road.pet) drawAsleep(ctx, seen, now);
     // Her stretch: the Shroud Hall's cloth, parted by whoever walks through (Dec 1, Adrian; places mine, clear of flags and posts).
     const who = (snaps[snaps.length - 1]?.p ?? []).filter((p) => p.lives > 0 && p.hero !== null).map((p) => Fx.positionOf(p.id) || p);
-    Shroud.drawShrouds(ctx, DROWN_SHROUDS, seen, who, now);
-    // Its end: the Veiled Gate's shroud (Dec 1, the same gate you step out of in her fight).
-    gate14 ??= Shroud.gateCloth('drown', road.goal.x, road.goal.y);
-    Shroud.drawGateCloth(ctx, gate14, who, now);
+    if (road.swept) Shroud.drawShrouds(ctx, DROWN_SHROUDS, seen, who, now);
+    if (road.swept) {
+      // Its end: the Veiled Gate's shroud (Dec 1, the same gate you step out of in her fight).
+      gate14 ??= Shroud.gateCloth('drown', road.goal.x, road.goal.y);
+      Shroud.drawGateCloth(ctx, gate14, who, now);
+    }
   } else if (road.sunk) {
     // Area 11 and its hidden cave (Nov 27, mockup): the cave or the drains, the water, the floors and what moves on them (sunkart.js).
     Art.drawRoadBack(ctx, arena, view, road);
@@ -2628,10 +2663,13 @@ function bayCam(now) {
   const last = snaps[snaps.length - 1];
   const boss = last?.p.find((p) => p.mech && p.lives > 0);
   // &camx (the card stills, Dec 16): held on that x, the freight cage in the middle.
-  let want = Number(params.get('camx')) || x;
+  // Dec 17: it wins over framing him too (he's in the bay, only not drawn), or every x gave the same frame.
+  const camx = Number(params.get('camx'));
+  let want = camx || x;
   let z = 1;
   // His knockout film: held on the edge he goes over, and the floor William crawls out onto.
-  if (last?.camp?.ph === 'wreck') want = last.camp.wx - last.camp.wf * 160;
+  if (camx) z = 1;
+  else if (last?.camp?.ph === 'wreck') want = last.camp.wx - last.camp.wf * 160;
   else if (boss) {
     const span = Math.abs(boss.x - x) + BAY_MARGIN * 2;
     // Meltdown (Dec 9): further back, so the light and its shade read from his end to yours.
@@ -3424,6 +3462,13 @@ function drawWorld(now) {
       if (currentMap === ROSE_WINDOW) Rose.drawRoseSky(ctx, view, now, snaps.at(-1)?.camp);
       ctx.drawImage(bare ? arenaBare : arena, view.l - Art.SHAKE_ROOM, view.t - Art.SHAKE_ROOM, view.w + Art.SHAKE_ROOM * 2, view.h + Art.SHAKE_ROOM * 2);
       if (bench) Bench.drawDeadBulbs(ctx);
+      // The Five Eaves' hanging platform, as far between the last two steps as your own feet are drawn.
+      if (Art.isEavesMap(currentMap) && !bare) {
+        const b = snaps.at(-1)?.hg ?? [0, 0];
+        const a = snaps.at(-2)?.hg ?? b;
+        const u = Math.min(1, stepClock / STEP_MS);
+        Eaves.drawHoist(ctx, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u);
+      }
       // Half a step behind the room, like the grove's slabs, so it sits under your own drawn feet as it carries you.
       const wk = snaps[snaps.length - 1]?.camp?.wk;
       // His outro (escape.js) calls the walkway home and rides it out with him on it.
@@ -3568,7 +3613,8 @@ function drawWorld(now) {
     const eye = lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view;
     // While Rods' entrance has the basin flooded, the lamps under its water are out.
     const wet = ent?.fishLevel?.(cn) ?? Infinity;
-    if (!ent?.fishOver?.(ctx, eye, cn)) Fish.drawFisheryOver(ctx, eye, view, now, Fish.lampsOf(view.l + view.w / 2, now, fishYs(now, ent, cn)).filter(([, y]) => y < wet), { flooded: wet < Fish.WATER_Y - 1 });
+    if (ent?.fishOver?.(ctx, eye, cn)) Fish.warmFisheryOver(view);
+    else Fish.drawFisheryOver(ctx, eye, view, now, Fish.lampsOf(view.l + view.w / 2, now, fishYs(now, ent, cn)).filter(([, y]) => y < wet), { flooded: wet < Fish.WATER_Y - 1 });
   } else if (currentMap === Bench.WORK_MAP && !road && snaps.length) {
     // William's fight (Dec 5): his lamps and the pit's glow over everyone (workbench.js).
     Bench.drawWorkbenchOver(ctx, lens ? { l: lens.l, t: lens.t, w: view.w / lens.z, h: view.h / lens.z } : view, now);
@@ -3812,7 +3858,7 @@ function applyQuality(q) {
   canvas.height = Math.round(view.h * q);
   setSpriteScale(Math.min(2, Math.max(1, q)));
   Mech.setMechScale(q);
-  arena = bakeWorld();
+  if (!arena || arenaQ < q || arenaBox !== viewBox()) rebakeArena();
 }
 
 // ---------- The title screen: bots really play, in the page, with the real rules ----------
@@ -3934,6 +3980,8 @@ function setScreen(name) {
   const from = screen;
   screen = name;
   document.body.dataset.screen = name;
+  // Back to the map or the home mid-load: the frame loop stops holding there, so the card would stay.
+  if ((name === 'map' || name === 'home') && loading?.card) $('loading-card').hidden = true;
   // A film's first frames build its pictures: the last picture held under the mark (Dec 11: the run's end into the climb froze 0.6 s bare).
   if (name === 'scene' && !loading) startLoading(true);
   // A fight can bring its own music (Mae's night).
@@ -4471,9 +4519,8 @@ function campObjective(ph, c) {
     // Lantern Row's right side says where you are going (Dec 11, wording mine, unseen).
     if (run.road.town && me) {
       const t = run.road.town;
-      const F = run.road.fire;
       if (me.x >= t.stair) return 'Climb to the valley gate';
-      if (F && me.x >= F.roof && me.x < F.wall + 30 && me.y > F.top) return 'Climb the fire tower';
+      // (Dec 17: the firewall is walkable, so no 'Climb the fire tower' on its roof.)
       if (me.x >= t.roofs) return 'Cross the roofs';
     }
     return run.road.stealth ? 'Stay unseen' : 'Reach the end';
@@ -5080,6 +5127,7 @@ $('music').addEventListener('click', () => {
 syncMute();
 $('menu-open').addEventListener('click', () => setMenu(true));
 $('menu-close').addEventListener('click', () => setMenu(false));
+$('menu-continue').addEventListener('click', () => setMenu(false));
 $('change-hero').addEventListener('click', () => {
   changingHero = true;
   setMenu(false);
@@ -5323,6 +5371,10 @@ function startStop(i, part = 0, retry = false) {
   if (stop.hotel && part === 'winery') return playWinery(i, 'top');
   if (stop.through && !part) return playThrough(i);
   if (stop.films) return playFilms(i);
+  // Area 14: `part` 'beast' is the ride into its canal, 'canal' the swim, 'shore' the road past it.
+  if (part === 'beast') return playBeast(i);
+  if (part === 'canal') return playCanal(i, true);
+  const shore = part === 'shore';
   // Area 11: part 1 is its hidden cave (`then`); 'back' is Area 11 again, out of the hole onto its lip. It starts in Bourbon's hall on
   // Area 9's flat floor, the roof raised as his fight left it.
   if (stop.road?.hall) Hall.openHall(true);
@@ -5332,7 +5384,8 @@ function startStop(i, part = 0, retry = false) {
   // Dec 11: 'drain' is the Old Drain, between the get-off and the ladder (campaign.js DRAIN_ROAD); the plane's beat carries on, low.
   const drain = part === 'drain';
   if (!tower && !drain) dropBeat = false;
-  let road = brute ? null : drain ? DRAIN_ROAD : back ? { ...stop.road, start: back.start, startAt: back.at } : !part && stop.road?.first ? stop.road.first : (part && !tower && !stop.hotel ? stop.road?.then : stop.road) || null;
+  Drown.holdSharp(false);
+  let road = brute ? null : shore ? SHORE_ROAD : drain ? DRAIN_ROAD : back ? { ...stop.road, start: back.start, startAt: back.at } : !part && stop.road?.first ? stop.road.first : (part && !tower && !stop.hotel ? stop.road?.then : stop.road) || null;
   // Area 1 (Nov 28): out of Big Juno's film, from where it left you.
   if (road && road === DROP_ROAD.then && bruteEnter) road = { ...road, enter: bruteEnter };
   autoRun = !!(bruteEnter?.vx > 0);
@@ -5487,7 +5540,7 @@ function startStop(i, part = 0, retry = false) {
   // Area 1's tower after the train: the same area, no title again.
   if (tower) return;
   // Area 18's Drive Room (Dec 8) is the same area as the store bay before it: its card already showed.
-  if (run.road && !run.titleAfter && (!road.enter || road.enter.title) && !road.drive) showAreaTitle(stop.area, road.name, road.sub);
+  if (run.road && !run.titleAfter && !road.swept && (!road.enter || road.enter.title) && !road.drive) showAreaTitle(stop.area, road.name, road.sub);
   // Area 20's name comes up when its opening film hands you the walk.
   // Area 3's film played the card already (lastcall.js createThrough); Area 1's brute's film played his.
   else if (!run.entrance && !run.titleAfter && !stop.lastCall && !stop.brute && !road?.enter) showBanner(`${campaignName().toUpperCase()} AWAITS`, 'fight');
@@ -5603,19 +5656,24 @@ function finish() {
   const had = save.closet;
   save = finishStop(save, run.i);
   storeSave(save);
-  // A boss's set earned on Legend (Dec 15, BOSS_SETS): its card waits for the end screen or the map, never over a film.
+  // A boss's pieces, one a difficulty (Dec 16, BOSS_SETS): the card waits for the end screen or the map, never over a film.
   const got = save.closet.filter((id) => !had.includes(id));
   const set = got.length ? bossSetOf(got[0]) : null;
-  if (set) setEarned = { set, got };
+  if (set) setEarned = { set, got, diff: save.diff ?? 'medium' };
 }
 let setEarned = null;
 function showSetEarned() {
   if (!setEarned) return;
-  const { set, got } = setEarned;
+  const { set, got, diff } = setEarned;
   setEarned = null;
-  const [, slot, n] = got[0].match(/^([a-z]+)(\d+)$/);
-  const names = set.cloth.map((id) => { const [, k, j] = id.match(/^([a-z]+)(\d+)$/); return CLOTHES[k][j].name; });
-  openFound(slot, Number(n), set.name, `${set.boss} beaten on ${DIFFICULTIES[TOP_TIER].label}. ${names.slice(0, -1).join(', ')} and ${names.at(-1)}. All in your bag.`);
+  const part = (id) => id.match(/^([a-z]+)(\d+)$/).slice(1);
+  // The card shows the hardest-won piece; the line names every new one and how much of the set you have.
+  const tiers = Object.keys(DIFFICULTIES);
+  const [slot, n] = part(got.reduce((a, b) => (tiers.indexOf(pieceTier(b)) > tiers.indexOf(pieceTier(a)) ? b : a)));
+  const names = got.map((id) => { const [k, j] = part(id); return CLOTHES[k][j].name; });
+  const have = set.cloth.filter((id) => save.closet.includes(id)).length;
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  openFound(slot, Number(n), set.name, `${set.boss} beaten on ${DIFFICULTIES[diff].label}. ${list}. ${have === set.cloth.length ? 'The whole set is yours.' : `${have} of ${set.cloth.length} of ${set.name}.`}`);
 }
 
 // A boss absorbed: the medal and the gear you took.
@@ -5689,7 +5747,7 @@ let lossTip = Math.floor(Math.random() * LOSS_TIPS.length) - 1;
 function endFoe(state) {
   const hero = heroOf(run.stop.hero);
   const name = campaignName() || hero.name;
-  return { hero: run.stop.hero, name: run.stop.mech ? `Mech ${name}` : name, sub: hero.title ?? '', mech: !!run.stop.mech, state };
+  return { hero: run.stop.hero, name: run.stop.mech ? `Mech ${name}` : name, sub: hero.title ?? '', mech: !!run.stop.mech, duo: run.stop.also != null, state };
 }
 
 // The fight's numbers as three tiles (Ink, Dec 10, the mockup's): won, your lives, knockouts and the medal; lost, your lives, his lives
@@ -5750,7 +5808,7 @@ function showEnd({ tone, verdict, line = '', them = {}, tiles = [], reward = nul
   end.hidden = false;
   const card = end.querySelector('.ink-card');
   card.classList.toggle('no-boss', them.hero == null);
-  if (them.hero != null) fillBossCard(card, them.hero, { dead: them.state === 'down', mech: !!them.mech, color: COLORS[1] });
+  if (them.hero != null) fillBossCard(card, them.hero, { dead: them.state === 'down', mech: !!them.mech, duo: !!them.duo, color: COLORS[1] });
   releaseControls();
   showSetEarned();
 }
@@ -5873,7 +5931,7 @@ function updatePrompt(c, mine) {
   const range = run.road?.box && !run.road.mine && c.go && !c.op && !run.card;
   const beat = run.talk?.lines[run.talk.i]?.beat;
   const cine = run.entrance?.need?.(cineNow(performance.now())) || (run.entrance?.dodging?.(cineNow(performance.now())) ? 'dodge' : '');
-  const need = cine ? cine : run.talk?.i >= 0 ? (beat ? (run.entrance?.waiting?.(cineNow(performance.now())) ? 'dodge' : '') : 'talk') : range ? (mine.gun === SNIPER_GUN ? 'fire' : mine.cd > 0 ? `wait${skillWait(mine.hero, mine.cd)}` : 'ult') : c.cn >= 0 ? 'chest' : c.lv ? 'lift' : c.sh ? (c.in ? 'leave' : 'shop') : c.jn ? 'jen' : c.an ? 'anvil' : c.nb ? 'board' : c.bk?.at ? `bank${c.bk.at}` : c.cj ? `cart${c.cj}` : c.kj ? `crane${c.kj}` : '';
+  const need = cine ? cine : run.talk?.i >= 0 ? (beat ? (run.entrance?.waiting?.(cineNow(performance.now())) ? 'dodge' : '') : 'talk') : range ? (mine.gun === SNIPER_GUN ? 'fire' : mine.cd > 0 ? `wait${skillWait(mine.hero, mine.cd)}` : 'ult') : c.cn >= 0 ? 'chest' : c.lv ? 'lift' : c.sh ? (c.in ? 'leave' : 'shop') : c.jn ? 'jen' : c.an ? 'anvil' : c.gj ? 'gallery' : c.nb ? 'board' : c.bk?.at ? `bank${c.bk.at}` : c.cj ? `cart${c.cj}` : c.kj ? `crane${c.kj}` : '';
   if (need === promptSig) return;
   promptSig = need;
   const el = $('prompt');
@@ -5883,10 +5941,12 @@ function updatePrompt(c, mine) {
   // Dec 12 (Adrian): no "J next line · K skip" under a face-off; the keys still work.
   el.hidden = !need || buttons || need === 'catch' || need === 'talk' || !!(cine && run.entrance?.ringPrompt);
   $('talk-keys').hidden = !buttons;
+  // Dec 16 (Adrian): the crane's keys sit at the top, off the crate it carries.
+  el.classList.toggle('top', need.startsWith('crane'));
   $('skill').classList.toggle('teach', need === 'ult');
   // J's other asks (a door, a chest, a lever) mark the fire button on a phone, but not what only lets go (`lets`).
   const lets = /^(cartdrop|craneoff|cranelet)$/.test(need);
-  $('shoot').classList.toggle('teach', !lets && /^(fire|grab|cut|chest|lift|shop|leave|jen|board|anvil|cart|crane|bank)/.test(need));
+  $('shoot').classList.toggle('teach', !lets && /^(fire|grab|cut|chest|lift|shop|leave|jen|board|anvil|gallery|cart|crane|bank)/.test(need));
   $('dash').classList.toggle('teach', need === 'dodge');
   // A film that draws its own rings (Harry's, Emman's) names the key in them: on a PC no button shows under its bars; a phone gets the one
   // button to tap.
@@ -5943,6 +6003,7 @@ function updatePrompt(c, mine) {
     const what = 'take the lift down';
     return press(what);
   }
+  if (need === 'gallery') return press('shoot at the gallery');
   if (need === 'shop' || need === 'leave' || need === 'jen' || need === 'board' || need === 'anvil') {
     const what = need === 'shop' ? 'go in' : need === 'leave' ? 'go out' : need === 'board' ? 'read the board' : need === 'anvil' ? 'strike with the master' : 'talk';
     return press(what);
@@ -5978,7 +6039,7 @@ function updatePrompt(c, mine) {
 
 // A ring never waits; anything else waits for the hook to come back.
 // Rods' hook is your L gear on his road.
-const grabReady = (ht) => ht[0] === 'ring' || (me?.cd2 ?? 1) === 0;
+const grabReady = (ht) => (ht[0] === 'back' ? !!ht[3] : false) || ht[0] === 'ring' || (me?.cd2 ?? 1) === 0;
 let grabLit = false;
 
 function onCamp(c, mine) {
@@ -6018,6 +6079,28 @@ function onCamp(c, mine) {
     document.body.classList.add('cinema', 'escape');
   }
   if (run.road?.box) armRange(c);
+  // Lantern Row's gallery (Dec 16): a round's score when it ends, and the prize the first time a round makes it (festival.js).
+  if (c.fv && run.road?.fest) {
+    const [, score, , won, on] = c.fv.g;
+    if (on) run.galOn = true;
+    else if (run.galOn) {
+      const n = score;
+      run.galOn = false;
+      if (n) galleryNames(n);
+      // A guest's round isn't on the list: said once a run, after the score.
+      if (n && !accountIn() && !run.galGuest) {
+        run.galGuest = true;
+        setTimeout(() => screen === 'play' && run?.galGuest && showBanner('Sign in to get on the list', 'call', false, 1800), 1300);
+      }
+      if (!(won && !save.opened.includes('gallery20'))) showBanner(`${n} point${n === 1 ? '' : 's'}`, 'call');
+    }
+    if (won && !save.opened.includes('gallery20')) {
+      const coins = run.road.fest.gallery.coins;
+      save = { ...save, coins: save.coins + coins, opened: [...save.opened, 'gallery20'] };
+      storeSave(save);
+      showBanner(`+${coins} COINS`, 'call');
+    }
+  }
   // Area 9's gold tortoise: each coin you pick up is 10, kept by its number so the gold stays gone (mossrun.js).
   for (let n = save.opened.filter((id) => id.startsWith('tort9-')).length; n < (c.tg ?? 0); n++) {
     save = { ...save, coins: save.coins + 10, opened: [...save.opened, `tort9-${n + 1}`] };
@@ -6518,6 +6601,13 @@ function onCamp(c, mine) {
       startStop(next);
       run.fadeIn = performance.now();
     }, DOOR_BLACK_MS);
+  } else if (c.ph === 'pet') {
+    // Area 14 (Dec 18): the last ring is on a collar. The film picks up from this frame: you on the hill, the line on the ring, the
+    // road's own camera and cave (beast.js).
+    hideBanner();
+    run.line = null;
+    run.queue.length = 0;
+    playBeast(run.i, { x: me ? ownPosition(1)[0] : run.road.pet.x, lens: lastLens && filmCam(lastLens) });
   } else if (c.ph === 'goal' && run.road.drown) {
     // Area 14's end (Adrian, Nov 30: a smooth way into Area 15): no panel. You're in her dark already; it goes black for a moment and
     // her entrance opens with you stepping out of the Shroud Hall's door, in the same stone.
@@ -6629,7 +6719,7 @@ function onCamp(c, mine) {
       tone: 'road',
       verdict: 'Road cleared',
       line: next === null ? 'More areas are on the way.' : `${boss.full} awaits in Area ${STOPS[next].area}.${choice ? ' Choose your gear.' : ''}`,
-      them: boss ? { hero: STOPS[next].hero, name: boss.name, sub: boss.title ?? '', mech: !!STOPS[next].mech } : {},
+      them: boss ? { hero: STOPS[next].hero, name: boss.name, sub: boss.title ?? '', mech: !!STOPS[next].mech, duo: STOPS[next].also != null } : {},
       next,
       nextLabel: next === null ? '' : choice ? 'Open your loadout' : `Fight ${boss.name}`,
     });
@@ -6651,7 +6741,7 @@ $('campaign-open').addEventListener('click', () => {
 });
 
 if (practice) {
-  $('leave').textContent = 'Leave practice';
+  $('leave').lastChild.textContent = 'Leave practice';
   $('pick-leave').hidden = false;
   $('menu-room').hidden = true;
   for (const b of document.querySelectorAll('.copy-link')) b.hidden = true;
@@ -6659,7 +6749,7 @@ if (practice) {
   onMessage({ t: 'hi', id: 0 });
 } else if (local) {
   // Same screen (Dec 13): the hero select first (lpick.js); its start fills the room's seats and the fight begins.
-  $('leave').textContent = 'Leave match';
+  $('leave').lastChild.textContent = 'Leave match';
   $('leave').href = './?pvp=local';
   $('menu-room').hidden = true;
   // One screen for everyone: P1's own gear row, rounds, ping and bag go; each plate carries its player's cooldowns instead.
@@ -6704,7 +6794,9 @@ if (practice) {
   });
 } else if (hasRoom) connect();
 else if (campaignPage) {
-  $('leave').textContent = 'Back to map';
+  // Lobby, as the skip card has it (Dec 17), with its house.
+  $('leave').lastChild.textContent = 'Lobby';
+  $('leave').querySelector('svg').innerHTML = '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v9.5h4.5V15h3v4.5H18V10"/>';
   // K takes you to the map from the campaign's menu (Adrian, Nov 6). In a room K still just closes the menu, so it can't drop you out of a match.
   $('leave').classList.add('has-k');
   $('leave').addEventListener('click', (e) => {
@@ -6864,6 +6956,9 @@ else if (campaignPage) {
     resume.climb !== undefined ? playClimb(resume.climb) : startStop(resume.i, resume.part);
     // A reload has had no tap yet, so no sound, and a film waits on black for one (Dec 13): the mark asks, and the first tap or key goes on.
     askTap = true;
+    // The tap ask is the mark's: no card over it.
+    $('loading-card').hidden = true;
+    $('loading-mark').hidden = false;
     $('loading-mark').textContent = isTouch ? 'Tap to continue' : 'Press any key to continue';
     const tapped = () => {
       askTap = false;
@@ -6918,6 +7013,10 @@ else if (campaignPage) {
     startStop(st);
     if (params.has('tp')) ws.send(JSON.stringify({ tp: params.get('tp').split(',').map(Number) }));
   }
+  // Dev (Dec 16): Mae's fight; `&win=1&resc=ms&hold` her outro (rescue.js) that far in, held.
+  else if (save.name && params.has('mae')) startStop(STOPS.findIndex((s) => s.kind === 'fight' && s.hero === MAE));
+  // Dev (Dec 17): Kalpe's fight from its film; `&duel=ms&hold` starts the film (duel.js) that far in, held. `&met=1` the rematch's short cut.
+  else if (save.name && params.has('kalpe')) startStop(STOPS.findIndex((s) => s.kind === 'fight' && s.hero === NINJA && !s.also));
   // Rods' fight, the Fishery, from its film (Nov 28).
   else if (save.name && params.has('rods')) startStop(STOPS.findIndex((s) => s.kind === 'fight' && s.hero === ANGLER));
   // Area 11 from its start in Bourbon's hall (`&tp=x,y` somewhere else on it).
@@ -6928,7 +7027,8 @@ else if (campaignPage) {
   }
   // Nov 30: `?campaign=1&drown=1` Area 14, The Drowned Way, from its start (`&tp=x,y` anywhere on it).
   else if (save.name && params.has('drown')) {
-    startStop(STOPS.findIndex((s) => s.road?.drown));
+    // Past Harry's pet is the other side of the canal (Dec 18).
+    startStop(STOPS.findIndex((s) => s.road?.drown), +(params.get('tp') ?? '0').split(',')[0] > 6700 ? 'shore' : 0);
     if (params.has('tp')) ws.send(JSON.stringify({ tp: params.get('tp').split(',').map(Number) }));
   }
   // Nov 29: `?campaign=1&cage=1` Area 13 from its start; `&cage=run` straight out of the cage (`&tp=x,y` anywhere on the run).
@@ -6978,6 +7078,11 @@ else if (campaignPage) {
   }
   // `?campaign=1&winery=1` the winery on its own from the top floor (`&at=ms` the stair at that time, `&at=room` the cellar), then Area 3.
   else if (save.name && params.has('winery')) playWinery(1, params.get('at') === 'room' ? 'room' : Number(params.get('at')) || 'top', params.has('hold'));
+  // Dec 17: `?campaign=1&canal=1` Area 14's canal on its own (canal.js; `canal={"x":4300}` a state, `&hold` frozen), then the ledge it comes
+  // out on. Not on the road yet.
+  else if (save.name && params.has('canal')) playCanal(STOPS.findIndex((s) => s.road?.drown));
+  // Dec 18: `?campaign=1&beast=1` Harry's pet from its waking (beast.js; `beast={"d":3900}` on the ride, `{"dive":0.8}`, `&hold` frozen).
+  else if (save.name && params.has('beast')) playBeast(STOPS.findIndex((s) => s.road?.drown), null, JSON.parse(params.get('beast') || '1'));
   // `?campaign=1&duct=1` Area 18's coal chute on its own (`duct=duck|break` starts there), then Area 18's next stop.
   else if (save.name && params.has('duct')) playDuct(STOPS.findIndex((s) => s.road?.store));
   // Dec 8: `?campaign=1&drive=1` Area 18's Drive Room, the road out of the chute's landing.
@@ -7244,7 +7349,7 @@ function caveSong(road, x) {
   // Dec 7 (Adrian): the hidden cave its own, "The Drowned Temple" (audio.js `temple`).
   if (road?.hidden) return 'temple';
   // Dec 9 (Adrian): the Drowned Way past Shade's gate (its last, in her stone), "Lanterns Out" (audio.js `shadeway`), on into her fight.
-  if (road?.drown) return x >= road.gates.at(-1).x ? 'shadeway' : run?.stop?.song ?? 'fight';
+  if (road?.drown) return road.swept ? 'shadeway' : run?.stop?.song ?? 'fight';
   // Dec 9 (Adrian): Area 16 the same in her stone, up to William's back door (homemap.js HOUSE); his house its own, "Clockwork House"
   // (audio.js `williamhouse`, Dec 9, his ask: "very very techy").
   if (road?.factory) return x < HOUSE ? 'shadeway' : 'williamhouse';
@@ -7310,6 +7415,50 @@ function toTower(i, manhole = false) {
   // `&manhole=1&at=ms` seeks it, `&hold=1` holds that frame (dev stills, Dec 5).
   run.entrance = createManhole(myId, () => {}, Number(params.get('at')) || 0, params.has('hold'));
   document.body.classList.add('cinema', 'escape');
+}
+// Area 14: Harry's pet wakes under you and runs for the river (Dec 18, beast.js), then the canal. at: where the road left you, if it did.
+function playBeast(i, at = null, from = null) {
+  resumeAt = { i, part: 'beast' };
+  clearRoom();
+  inGame = false;
+  currentMap = -1;
+  Fx.clearEffects();
+  view.l = (W - view.w) / 2;
+  releaseControls();
+  keepSong = !!at;
+  scene = createBeast(
+    youName(),
+    STOPS[i].road,
+    (canal) => {
+      endScene();
+      keepSong = true;
+      playCanal(i, true, canal);
+    },
+    at,
+    typeof from === 'object' ? from : null,
+    params.has('beast') && params.has('hold'),
+  );
+  setScreen('scene');
+}
+// Area 14's canal (Dec 17, canal.js), then stop i's road past it (campaign.js SHORE_ROAD). played: not the dev link; scene1: the swim the
+// ride has opened already, as it left it.
+function playCanal(i, played = false, scene1 = null) {
+  resumeAt = { i, part: 'canal' };
+  clearRoom();
+  inGame = false;
+  currentMap = -1;
+  Fx.clearEffects();
+  view.l = (W - view.w) / 2;
+  releaseControls();
+  const from = played ? null : JSON.parse(params.get('canal') || '1');
+  const out = () => {
+    keepFrame();
+    endScene();
+    startStop(i, 'shore');
+  };
+  scene = scene1 ?? createCanal(youName(), out, typeof from === 'object' ? from : null, !played && params.has('hold'));
+  scene1?.then(out);
+  setScreen('scene');
 }
 // Area 18's coal chute (Dec 8, ductrun.js): out of the climb-in's black, the ride down, the fall into the Drive Room; then the Drive Room's
 // road, stop i's part 1 (Dec 8, route B). The store bay's song carries on through it, low.
@@ -7499,13 +7648,20 @@ function playLastCall(part, done, last = 'descent') {
 // compositor runs even while the build holds the page), so a quick start never flashes it.
 function startLoading(late = false) {
   // From a menu or the map the canvas holds an old picture: black instead.
-  if (screen !== 'play' && screen !== 'scene') {
+  const cold = screen !== 'play' && screen !== 'scene';
+  if (cold) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
-  loading = { at: performance.now(), held: 0, smooth: 0 };
-  $('loading-mark').hidden = false;
+  loading = { at: performance.now(), held: 0, smooth: 0, card: cold };
+  // Dec 17, Adrian's pick B: from a menu or the map, the loading card (index.html #loading-card) in place of black and the small mark.
+  // Area to area keeps the held picture and the mark (his Dec 10 call: seamless).
+  clearTimeout(cardOff);
+  $('loading-card').classList.remove('out');
+  $('loading-card').hidden = !cold;
+  if (cold) $('loading-card').querySelector('.lc-tip').textContent = LOSS_TIPS[(lossTip = (lossTip + 1) % LOSS_TIPS.length)];
+  $('loading-mark').hidden = cold;
   $('loading-mark').classList.toggle('late', late);
   // The song is booked 3 s ahead while the first frames hold the main thread (Dec 10, Adrian: it came 2 s late).
   musicAhead(3);
@@ -7634,8 +7790,22 @@ function startStopSoon(i, part = 0, retry = false) {
   if (screen === 'map' || screen === 'home') document.body.dataset.screen = 'wait';
   requestAnimationFrame(() => setTimeout(() => startStop(i, part, retry)));
 }
+// The card stays up 1 s at least (a quick build would only flash it), then fades in 0.3 s (ink.css `.out`).
+function dropCard(at, title) {
+  const card = $('loading-card');
+  cardOff = setTimeout(() => {
+    card.classList.add('out');
+    cardOff = setTimeout(() => {
+      card.hidden = true;
+      // The area's title waits for the card, as it waits for the mark (Dec 12).
+      if (title) showAreaTitle(...title);
+    }, 300);
+  }, Math.max(0, 1000 - (performance.now() - at)));
+}
 function holdForLoad(now, gap, empty) {
   const L = loading;
+  // startStop names the area just after startLoading, so the card reads it on the first held frame.
+  if (L.card && !L.held) $('loading-card').querySelector('.lc-where').textContent = [$('area-tag').textContent, $('area-tag').dataset.diff].filter(Boolean).join(' · ');
   // A road holds until you're in, on 'wait' too: drawing then baked the world under the arena's camera before the song started (Dec 10).
   // A fight holds for as long as it has no map (`empty`): those frames draw nothing, so they never count as smooth.
   // A fight still waiting on its room ('wait') holds too: that screen draws the arena under the fight's own camera, which flashed between
@@ -7647,7 +7817,8 @@ function holdForLoad(now, gap, empty) {
     loading = null;
     if (!askTap) $('loading-mark').hidden = true;
     musicAhead(0.5);
-    if (title) showAreaTitle(...title);
+    if (L.card) dropCard(L.at, title);
+    else if (title) showAreaTitle(...title);
   }
   return false;
 }
@@ -7763,14 +7934,14 @@ for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => (sce
 // The same button skips Area 13's escape.
 $('scene-skip').addEventListener('click', () => (scene ? confirmSkip(() => (keepFrame(), scene?.skip())) : run?.entrance?.escape && skipEscape()));
 
-// onYes runs only if they choose Skip. Keep watching is focused and lit, so a stray Enter keeps the scene going.
+// onYes runs only if they choose Skip. Continue is focused and lit, so a stray Enter keeps the scene going.
 function confirmSkip(onYes) {
   if (askSkip) return;
   askSkip = onYes;
   syncFreeze();
   $('skip-ask').hidden = false;
-  // On Skip, so Esc then J still skips (Dec 13).
-  $('skip-yes').focus({ preventScroll: true });
+  // On Continue, the lit one (Dec 17, Adrian; Skip was first from Dec 13).
+  $('skip-no').focus({ focusVisible: !isTouch, preventScroll: true });
 }
 
 function answerSkip(yes) {
@@ -7809,5 +7980,5 @@ globalThis.__arena = { scene: () => !!scene, film: () => scene, run: () => run, 
 
 // The page's boot mark (index.html, Dec 11): the game started; "Loading" stays only if a stop is already building.
 window.booted = true;
-sessionStorage.removeItem('parcade-boot');
+sessionStorage.removeItem('parcade-heal');
 if (!loading && !askTap) $('loading-mark').hidden = true;

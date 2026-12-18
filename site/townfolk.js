@@ -126,12 +126,15 @@ export const CAST = {
   yuki: { item: 'kite', robe: ['#4a8a5a', '#24502e'], sash: '#ebb53c', hair: 'crop', hc: H.chest, small: true, blush: true, skin: S.warm, gear: ['bell'] },
   // Mrs Ota, travelling: a checked kerchief, her bundle on her back, a plain blue robe.
   ota: { item: 'none', robe: ['#4a6a8a', '#2a4058'], sash: '#c9a25e', long: true, hair: 'hood', hood: '#8a6a3a', hoodPat: 'check', hoodPc: '#c8b078', wrap: '#e6dfcc', face: 'worried', skin: S.tan, gear: ['bundle'], bundleC: '#7a3328' },
+  // ----- The festival night (Dec 16, festart.js; every look mine, unseen) -----
+  // Tora, the gallery's keeper: lean and sharp, a striped cap of a towel, a pencil behind his ear, an apron with a coin pouch.
+  tora: { item: 'none', robe: ['#c4442e', '#7a2416'], sash: '#f2e6c6', pat: 'stripe', pc: '#f2e6c6', hair: 'hood', hood: '#f2ece0', hoodPat: 'check', hoodPc: '#c4442e', apron: '#2e3440', brow: 'soft', face: 'cold', skin: S.tan, w: 0.92, h: 1.04, gear: ['pouch'], pouchC: '#6a4a2e' },
 };
 
 // Who stands where (town.js life): each id once. The vendors by their k (the second of a kind takes the next), the stall keepers by
 // stall, the four by the tent and in the garden, then each district's crowd in turn.
 export const VENDOR = { noodle: ['gen'], fish: ['saba'], kid: ['taro'], lantern: ['ume', 'jun'], sweets: ['momo'], tea: ['kiku'], blade: ['daisuke'], bath: ['hana'] };
-export const KEEPER = { griller: ['goro'], scoop: ['aki'], fruit: ['natsu', 'kei'], fortune: ['sae'], masker: ['ryo'] };
+export const KEEPER = { griller: ['goro'], scoop: ['aki'], fruit: ['natsu', 'kei'], fortune: ['sae'], masker: ['ryo'], shooter: ['tora'] };
 export const TENT = ['mai', 'shizu', 'yoko', 'sota'];
 export const POOLS = {
   market: ['tetsu', 'ishi', 'rin', 'hiro', 'kazuo', 'oda', 'nao', 'fuku', 'bun', 'hina', 'masa', 'abe', 'isamu'],
