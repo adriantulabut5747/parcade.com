@@ -2143,6 +2143,61 @@ run(s, 1);
 assert.equal(b.lives, lives - 1, 'between the boats is under water');
 run(s, FLOOD_HOLD + FLOOD_DRAIN + FLOOD_AFTER);
 assert.ok(!s.boats && !snapshotOf(s).bt, 'settled');
+
+// The Five Eaves' hanging platform (Dec 17, Adrian: "give it a good physics", "real, but fair"): it dips and swings under you, carries you,
+// never past HANG_SWING, never throws you off, and hangs still again after.
+{
+  const EAVES_AT = MAPS.findIndex((m) => m.name === 'The Five Eaves');
+  const home = MAPS[EAVES_AT].platforms.find((pl) => pl.hang);
+  const hung = () => {
+    const out = match(SNIPER, TRAPPER);
+    out[0].map = EAVES_AT;
+    useMap(EAVES_AT);
+    stand(out[2], 300, 420);
+    return out;
+  };
+  let [s, a] = hung();
+  run(s, 30);
+  assert.deepEqual(snapshotOf(s).hg, [0, 0], 'nobody on it: still');
+  // Dropped on it, running: it goes down, swings, and you stay on your feet on it the whole time.
+  stand(a, home.x + 20, home.y - 60);
+  Object.assign(a, { g: false, vy: 10, vx: 6 });
+  let low = 0;
+  let wide = 0;
+  let groan = false;
+  for (let i = 0; i < 300; i++) {
+    run(s, 1);
+    const [dx, dy] = s.hang.at;
+    low = Math.max(low, dy);
+    wide = Math.max(wide, Math.abs(dx));
+    groan ||= s.fx.some((f) => f.k === 'hang');
+    if (a.g) assert.equal(a.y, home.y + dy, 'your feet on it');
+  }
+  assert.ok(a.g && a.lives > 0 && Math.abs(a.x - home.x - home.w / 2) < home.w / 2, 'still on it');
+  assert.ok(low >= 3 && wide >= 2 && wide <= SIM.HANG_SWING && groan, `it dipped ${low} and swung ${wide}`);
+  assert.ok(Math.abs(s.hang.at[1] - 2) < 0.3, 'sagging under one');
+  // Running back and forth on it as hard as you can, half a minute: never past its swing, never off it.
+  let dir = KEY.RIGHT;
+  for (let i = 0; i < 900; i++) {
+    const mid = home.x + home.w / 2 + s.hang.at[0];
+    if (a.x > mid + 24) dir = KEY.LEFT;
+    if (a.x < mid - 24) dir = KEY.RIGHT;
+    run(s, 1, (id) => (id === a.id ? dir : 0));
+    assert.ok(a.g && Math.abs(s.hang.at[0]) <= SIM.HANG_SWING + 0.1, 'held to its swing');
+  }
+  // Off it: it swings on, then hangs still.
+  stand(a, 300, 420);
+  run(s, 900);
+  assert.ok(Math.hypot(...s.hang.at) < 0.3, `still again, ${s.hang.at}`);
+  // Every height it could be at catches a fall onto it.
+  for (let k = 0; k < 60; k++) {
+    stand(a, home.x + 45, home.y - 30 - k * 1.7);
+    Object.assign(a, { g: false });
+    for (let i = 0; i < 40 && !a.g; i++) run(s, 1);
+    assert.ok(a.g && Math.abs(a.y - home.y) < 10, `caught, drop ${k}`);
+    Object.assign(a, { i: 0 });
+  }
+}
 assert.ok(a.g && a.y === 420 && a.lives === lives, `carried back down onto the bed: ${JSON.stringify({ g: a.g, x: a.x, y: a.y, l: a.lives })}`);
 
 // Shade's kit. Behind You: her curl goes on your floor behind the way you face. Nothing during the warning; then she steps out of it, in plain
@@ -4542,6 +4597,23 @@ assert.deepEqual(MAPS.find((m) => m.name === 'Bourbon’s Hall').spawn, MAPS.fin
     for (let t = 0; t < 30; t++) S.movePlayer(p, keys);
     assert.ok(p.g && Math.abs(p.y - S.rampY(want, p.x)) < 0.01, `${name} (at ${Math.round(p.x)},${Math.round(p.y)})`);
   }
+  // `ease` floors (Lantern Row's stairs, Dec 17): the low street runs on under the stair's slope and the high one starts where it ends.
+  // Walking up and down, you keep to the ground and never pop more than a step's slope.
+  const slope = { x: 185, y: 300, w: 105, ramp: -76 };
+  S.usePlatforms([{ x: -300, y: 300, w: 530, ease: true }, slope, { x: 290, y: 224, w: 600, ease: true }]);
+  Object.assign(p, { x: 100, y: 300, vx: 0, vy: 0, g: true, j: 2, i: 0, b: 0 });
+  let jolt = 0;
+  air = 0;
+  for (const keys of [S.KEY.RIGHT, S.KEY.LEFT]) {
+    for (let t = 0; t < 70; t++) {
+      const y = p.y;
+      S.movePlayer(p, keys);
+      if (!p.g) air++;
+      jolt = Math.max(jolt, Math.abs(p.y - y));
+    }
+    assert.ok(p.g && p.y === (keys === S.KEY.RIGHT ? 224 : 300), `walked ${keys === S.KEY.RIGHT ? 'up' : 'down'} the stair (at ${Math.round(p.x)},${p.y})`);
+  }
+  assert.ok(air === 0 && jolt < 6, `never off the ground (${air}) and no pop (${jolt.toFixed(1)})`);
   S.usePlatforms(S.MAPS[0].platforms);
 }
 

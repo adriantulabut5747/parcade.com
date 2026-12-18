@@ -24,7 +24,7 @@ const PAD = 3;
 const FOOT = () => LAVA_Y + 40;
 const ROW0 = 392;
 // The valley stair's steps (campaign.js `STAIR_STEP`).
-const STAIR_STEP = 25;
+const STAIR_STEP = 50 / 3;
 // Where the town's stone runs to: past the valley stair's last terrace.
 const STONE_TO = 14300;
 const hash = (x, k = 0) => {
@@ -70,6 +70,8 @@ function layoutOf(road) {
   const floors = road.platforms.filter((p) => p.street).map((p) => ({ x0: p.x, x1: p.x + p.w, y: p.y }));
   // A step level with the stretch beside it carries that stretch one wall further; a step between two heights is its own little floor.
   for (const s of t.steps) {
+    // A stair's top step is the street's own height, and the street runs over it (Dec 17).
+    if (floors.some((o) => o.y === s.top && s.x >= o.x0 && s.x + WALL_W <= o.x1)) continue;
     const f = floors.find((o) => o.y === s.top && (o.x0 === s.x + WALL_W || o.x1 === s.x));
     if (f) {
       f.x0 = Math.min(f.x0, s.x);
@@ -88,8 +90,10 @@ function layoutOf(road) {
   // Dec 12 (Adrian: the bridges "so bad", the gate tower in the middle of its span unrealistic): each bridge is a stretch of the town's
   // own stone, its face the quay wall carried over the canal on arches (`arches`, cut in frontTile), its ends raised blocks like the
   // terraces', the street trimmed back to them. The gate's bridge has two arches and a pier under the tower. Mine, unseen.
-  for (const p of road.platforms.filter((o) => o.bridge)) {
-    const [x0, x1] = [p.x, p.x + p.w];
+  // Dec 17 (Adrian: walk straight over, his pick: humped): no raised ends; the deck rises from the street at each end to a level crest
+  // (`hump`, campaign.js `TOWN_BRIDGES`), its coping, top and rail on that line.
+  for (const p of t.bridges) {
+    const [x0, x1] = [p.x0, p.x1];
     const c = t.canals.find(([a, b]) => a > x0 && b < x1);
     if (!c) continue;
     for (const f of floors) {
@@ -100,7 +104,7 @@ function layoutOf(road) {
     const pier = G && G.x > x0 && G.x < x1 ? [G.x + 15 - G.w / 2 - 4, G.x + 15 + G.w / 2 + 4] : null;
     // The gate's two are water gates under the tower: narrow and tall, springing under the water like the big one.
     const arches = pier ? [{ a: c[0], b: pier[0], spring: 500, crown: 430 }, { a: pier[1], b: c[1], spring: 500, crown: 430 }] : [{ a: c[0], b: c[1], spring: 500, crown: 404 }];
-    floors.push({ x0, x1, y: p.y, bridge: true, arches, pier });
+    floors.push({ x0, x1, y: p.y, bridge: true, hump: p.up, arches, pier });
   }
   floors.forEach((f, n) => {
     f.n = n;
@@ -108,8 +112,8 @@ function layoutOf(road) {
     // Each end: 'drop' (a lower floor beside it: the wall shows down to it), 'hid' (a higher one), or 'water'.
     const L = floors.find((o) => o !== f && Math.abs(o.x1 - f.x0) < 2);
     const R = floors.find((o) => o !== f && Math.abs(o.x0 - f.x1) < 2);
-    f.endL = !L ? 'water' : L.y > f.y ? 'drop' : 'hid';
-    f.endR = !R ? 'water' : R.y > f.y ? 'drop' : 'hid';
+    f.endL = f.hump ? 'hid' : !L ? 'water' : L.y > f.y ? 'drop' : 'hid';
+    f.endR = f.hump ? 'hid' : !R ? 'water' : R.y > f.y ? 'drop' : 'hid';
     f.lowL = L?.y;
     f.lowR = R?.y;
     f.raised = f.y < 420;
@@ -124,7 +128,7 @@ function layoutOf(road) {
   });
   floors.sort((a, b) => a.y - b.y);
   const canals = t.canals.map(([a, b]) => ({ a, b }));
-  const bridges = road.platforms.filter((p) => p.bridge).map((p) => ({ x0: p.x, x1: p.x + p.w, y: p.y, canal: canals.find((c) => c.a > p.x && c.b < p.x + p.w) }));
+  const bridges = t.bridges.map((p) => ({ ...p, canal: canals.find((c) => c.a > p.x0 && c.b < p.x1) }));
   // The wall's courses, in the world's numbers: two over the street (only a raised stretch shows them), then down to the water.
   const rows = [[ROW0, 411], [411, 430]];
   const rr = seeded(4711);
@@ -420,7 +424,28 @@ function wall(g, L, f, x0, x1) {
   for (let x = x0; x <= x1 + 4; x += 4) g.lineTo(x, LAVA_Y - 2 - hash(Math.floor(x / 4), 5) * 4);
   g.lineTo(x1 + 4, FOOT());
   g.fill();
-  coping(g, f.cope, y, x0, x1);
+  if (f.hump) humpCoping(g, f, x0, x1);
+  else coping(g, f.cope, y, x0, x1);
+}
+// A humped bridge's line (Dec 17): [x0, x1, y at x0, y at x1] for its slope up, its crest and its slope down; the street is at 420.
+const humpOf = (f) => [[f.x0, f.x0 + f.hump, 420, f.y], [f.x0 + f.hump, f.x1 - f.hump, f.y, f.y], [f.x1 - f.hump, f.x1, f.y, 420]];
+export const deckY = (f, x) => {
+  const [a, b, ya, yb] = humpOf(f).find(([, b]) => x <= b) ?? humpOf(f)[2];
+  return ya + ((yb - ya) * clamp01((x - a) / (b - a)));
+};
+// Its coping, each part sheared onto its line from its low end (the joints stay upright, the courses below stay level).
+function humpCoping(g, f, x0, x1) {
+  for (const [a, b, ya, yb] of humpOf(f)) {
+    if (b < x0 || a > x1) continue;
+    const m = (yb - ya) / (b - a);
+    g.save();
+    g.beginPath();
+    g.rect(a - 0.5, -1e4, b - a + 1, 2e4);
+    g.clip();
+    g.transform(1, m, 0, 1, 0, -m * a);
+    coping(g, f.cope, ya, Math.max(a, x0), Math.min(b, x1));
+    g.restore();
+  }
 }
 
 // A front tile: the wall from x0 for TILE, at the floor's own picture (world numbers, clipped to the floor).
@@ -431,8 +456,18 @@ function frontTile(L, f, i, q) {
   const top = f.y - 2;
   return baked(`tgf${f.n}_${i}`, x1 - x0, FOOT() - top, q, (g) => {
     g.translate(-x0, -top);
+    if (f.hump) {
+      g.save();
+      g.beginPath();
+      g.moveTo(x0 - 2, FOOT());
+      for (let x = x0 - 2; x < x1 + 8; x += 6) g.lineTo(x, deckY(f, x));
+      g.lineTo(x1 + 8, FOOT());
+      g.closePath();
+      g.clip();
+    }
     wall(g, L, f, x0, x1);
     if (f.arches) bridgeArches(g, f);
+    if (f.hump) g.restore();
   });
 }
 
@@ -718,6 +753,30 @@ function topTile(L, f, i, q) {
   return c;
 }
 
+// A humped deck's top: drawTop's strips, each part of the deck laid on its own line, a slope sheared from its low end. In a strip a
+// world step dx is s * dx across and s * m * dx down, so the shear is the slope itself.
+function drawHumpTop(g, vx, c, f, n, vy) {
+  const [bx, , , bh] = c.box;
+  const dz = bh / 2;
+  const k = c.height / bh;
+  for (const [a, b, ya, yb] of humpOf(f)) {
+    const m = (yb - ya) / (b - a);
+    for (let j = 0; j < n; j++) {
+      const t0 = (j * bh) / n;
+      const t1 = ((j + 1) * bh) / n;
+      const s = sOf(dz - (t0 + t1) / 2);
+      const y0 = vy + (ya - vy) * sOf(dz - t0);
+      const y1 = vy + (ya - vy) * sOf(dz - t1);
+      const X = vx + (a - vx) * s;
+      g.save();
+      g.transform(1, m, 0, 1, 0, -m * X);
+      // A hair wider than its part, so the crest and the slopes meet with no seam.
+      g.drawImage(c, (a - bx) * k, t0 * k, (b - a) * k, (t1 - t0) * k, X, y0, (b - a) * s + 0.6, y1 - y0 + (j < n - 1 ? 0.5 : 0));
+      g.restore();
+    }
+  }
+}
+
 // ---------- The canals: water running back, a culvert under the back lane ----------
 function culvert(L, c, q) {
   const x0 = c.a - 4;
@@ -828,9 +887,10 @@ const LACQ = ['#4a3528', '#2a1c14', '#120b07'];
 const GOLD_TRIM = '#c9a24a';
 function railPicture(b, q) {
   const { x0, x1, y } = b;
-  return baked(`tgl${x0}`, x1 - x0 + 8, 52, q, (g) => {
+  return baked(`tgl${x0}`, x1 - x0 + 8, 420 - y + 52, q, (g) => {
     g.translate(-(x0 - 4), -(y - 46));
-    const lift = (x) => Math.sin(((x - x0) / (x1 - x0)) * Math.PI) * 6;
+    // Dec 17: on the humped deck's line (a gentle bow over a flat deck before).
+    const lift = (x) => 420 - deckY({ ...b, hump: b.up }, x) - (420 - y);
     const n = Math.round((x1 - x0) / 52);
     for (const [ry, th] of [[33, 4.5], [17, 3]]) {
       g.strokeStyle = '#0b0807';
@@ -846,9 +906,9 @@ function railPicture(b, q) {
       const x = x0 + 4 + (k * (x1 - x0 - 8)) / n;
       const top = y - 33 - lift(x);
       g.fillStyle = '#0b0807';
-      g.fillRect(x - 4, top, 8, y - top);
+      g.fillRect(x - 4, top, 8, 33);
       g.fillStyle = LACQ[1];
-      g.fillRect(x - 3, top, 6, y - top);
+      g.fillRect(x - 3, top, 6, 33);
       if (k === 0 || k === n || k === Math.floor(n / 2) || k === Math.ceil(n / 2)) {
         g.fillStyle = GOLD_TRIM;
         g.beginPath();
@@ -862,7 +922,7 @@ function railPicture(b, q) {
 }
 function drawBridge(g, b, vx, q) {
   // The stone (face, arches, top, ends) is the bridge's own floor (layoutOf); here only the rail along its back.
-  onPlane(g, vx, DZ - 2, () => g.drawImage(railPicture(b, q), b.x0 - 4, b.y - 46, b.x1 - b.x0 + 8, 52), b.y - OVER);
+  onPlane(g, vx, DZ - 2, () => g.drawImage(railPicture(b, q), b.x0 - 4, b.y - 46, b.x1 - b.x0 + 8, 420 - b.y + 52), b.y - OVER);
 }
 
 // A raised end's foot on the street below it, across the top's whole depth: its shade on the flags, fading out from the wall; grit,
@@ -928,7 +988,8 @@ export function drawTownGround(g, road, view) {
       // A stretch's last tile laps a hair over the next stretch's front, so two never meet on a hairline.
       const lap = x0 + w >= f.x1 && f.endR !== 'water' ? 1.5 : 0;
       onPlane(g, vx, -DZ, () => g.drawImage(fr, x0, f.y - 2, w + lap, FOOT() - f.y + 2), f.vy);
-      drawTop(g, vx, topTile(L, f, i, q), f.y, 24, f.vy);
+      if (f.hump) drawHumpTop(g, vx, topTile(L, f, i, q), f, 24, f.vy);
+      else drawTop(g, vx, topTile(L, f, i, q), f.y, 24, f.vy);
     }
   }
   for (const b of L.bridges) if (b.x1 > l && b.x0 < r && b.canal) drawBridge(g, b, vx, q);

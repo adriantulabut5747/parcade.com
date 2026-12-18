@@ -345,8 +345,11 @@ export const BAY_DOWN = { down: 60, over: 66, back: 24 };
 // Dec 10 (Adrian: lower the hooks, the first one high, each lower than the last, not that low, so the swing shows the forklift and the
 // ground): your feet at the bottom of each, up from the floor, 262, 248, 227, 215, 198, 186; the lowest still out of a double jump's
 // reach from the floor and over the forks' top (GFORK.lift).
+// Dec 18 (Adrian: "make it 3 only and widen the gaps so I perfectly swing from one to the other"): three (six, 345 to 375 apart, before),
+// 580 and 595 apart, feet 262, 228 and 194. Places mine: the first where it was, each next a single let-go from the last on
+// garagerun.js `SWING`, clear of the lamps and the column; the last throws you down just short of the dock.
 const TROLLEY = BAY.crown + 40;
-export const GARAGE_HOOKS = [[1170, TROLLEY, 412], [1530, TROLLEY, 426], [1905, TROLLEY, 447], [2250, TROLLEY, 459], [2620, TROLLEY, 476], [2975, TROLLEY, 488]];
+export const GARAGE_HOOKS = [[1170, TROLLEY, 412], [1750, TROLLEY, 446], [2345, TROLLEY, 480]];
 // The forklift: where it waits (its middle), its top speed (you run 6.5), backing speed, how hard it speeds up, the forks' highest lift
 // (your feet hang 186 up or more since Dec 10's lower cables, so 140: it reaches up at you and falls short), its body's reach each side
 // of its middle, the forks' reach.

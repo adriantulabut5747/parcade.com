@@ -1,57 +1,43 @@
 // Area 19's entrance, "The Duel" (Adrian, Nov 14: a duel; you're ambushed on the cliff top over his rig, he calls his people off because
 // he wants you himself, you talk up there, then you both go down into the arena; his people drop in after to guard him and he sends them
-// away). Fourth pass (Adrian, Nov 14): slower, a film not a rush; real walks (feet planted, no floating); the list never shown, only
-// named; his people face you and react to the rifle; "Down." eased, not snapped; "To watch." zooms out on everyone instead of tilting;
-// your shove is a real shove; he goes up in smoke and comes out behind you (his skill) instead of dashing; his push throws you far out
-// over the gorge, and only then does Rods' hook go up, long and slow; ninja stars instead of thrown kunai; a tucked backflip; the cliff
-// top in the arena's own dawn colours; "Leave us." ignored, "I said, leave us.", smoke; he takes his guard; card. No stretched arms
-// anywhere (every hand stays within an arm's reach of its shoulder; bodies move instead).
-// The shot list:
-//  1 The Walk In: black, then your boots on the path, a step up or two onto the cliff top. A man stands on a rock under the pine at the
-//    far lip, his back to you, looking out over the gorge.
-//  2 The Ambush: a twig, then inserts cut on action: a fan snaps open, a blade comes out, smoke at your back, all of them round you at
-//    once, a man leaping at you from behind. A kunai thrown at your face.
-//  3 The Freeze: the kunai stops an inch from your eye and stays there. Everything greys and holds. Only the camera moves, gliding
-//    through it to him, in colour. He turns.
-//  4 His Walk: he steps off his rock and walks, slow, through his own frozen ambush, ducks under the thrown fan, takes the kunai.
-//  5 The Standoff: time snaps back. His kunai is at your eye, your pistol at his chest. He turns his back on your gun. "Down." The line
-//    of them lowers, one after another, the camera moving along them. "He's mine." One finger pushes your muzzle down. The kunai goes
-//    into his sash; all of them take one step back.
-//  6 The Walk: "You brought an army." "To watch." (the camera pulls back on all of them) "Walk with me." He walks to the lip, you
-//    follow; his people kneel as he passes.
-//  7 The Edge (Adrian's lines, my draft): his back to you, looking down at his rig. You work the bolt of Parker's rifle; his people
-//    spring up and turn on you; without looking he lifts a hand and they hold; a moment later the hand comes down (Adrian, Nov 15). "I'd know that bolt anywhere." "Then you know whose it
-//    was." "Parker's." "You're on my list." "You were there the night he fell." He turns. "I was." "Did you kill him?" "Nobody kills Parker." (Nov 29, was "I pushed.")
-//  8 The Push: you sling the rifle, drop your weight, run three steps and drive both hands into his chest. He skids to the lip, arms
-//    wheeling, and goes over backward. Falling, his hands come together: smoke in the air where he was; smoke behind you, he's there,
-//    and his palms in your back throw you far out over the gorge.
-//  9 The Hook: time slows. You turn in the air and fire Rods' hook back up at him on the edge, a long slow throw. He sees it and jumps
-//    back; it catches his sash anyway and pulls him off after you, and the line swings you back in under him. His people run to the lip
-//    and look down after him. His long blade comes off his back and cuts the line.
-// 10 The Fall: real falling, still slow. He flips; he passes over you; you shoot three times and he cuts each round in two with the
-//    blade (Adrian, Nov 15: katana, not kunai), the halves spinning off past him. He sheathes it. Speed comes back. You land hard on the short tower, knees and one hand down, and rise;
-//    he flips in and lands without a sound on the bell frame.
-// 11 The Guard: his people swing in round him on grapple lines, let go and skid to a crouch, blades out at you. "Leave us." They don't go: a look between them, one edges forward. He
-//    turns to them. "I said, leave us." A beat; the blades come down and they go up in smoke one after another. Their eyes open in the
-//    dark of the gorge walls (rig.js `setRigWatch`) and watch the whole fight.
-// 12 The Bell: he stamps once on the bell frame and the bell under it tolls. He takes his guard. Card.
-// A rematch gets the short cut: the landings, the guard, both "Leave us.", the bell, the guard, the card.
-// Plays every time (Adrian's rule for entrances), K asks first. Only the `now` it's given. Story time runs slow in the air (`WARP`): every
-// moment in `T` is story time. The room underneath is the real fight standing at its spots; this draws you and him elsewhere until you
-// land. The cliff top is above and left of the arena, so the scene bakes its own picture of it (`bakeRim`) and asks the page's camera for
-// room up and left (`west`, `high`).
+// away). Dec 17, rebuilt (Adrian: "all the movements and anatomy doesn't feel like they're the ones we use in game", "same film, revamped,
+// trim a little bit", new lines): everyone is the fight's own stamped body now, walking, jumping, landing and being hit by its rules, with
+// film poses of the same body (`addDuelStates`) where the fight has none; his smoke is his kit's seal, your hook is Harry's cast, his people
+// swing in on the grapple; one spring camera instead of cuts; the lens; the cliff top in 2.5D (duelcliff.js). 136 s is now about 95.
+// The beats:
+//  1 The Walk In: out of the trees along the path, up two steps. Across the terrace a man stands on a rock under a pine, his back to you.
+//  2 The Ambush: a twig. They come down out of the dark all round you. A kunai at your face.
+//  3 The Freeze: it stops an inch from your eye. Everything greys and holds; only the camera moves, through them, to him. He turns, hops
+//    down and walks in through his own frozen ambush, under the hanging fan, and takes the kunai.
+//  4 The Standoff: time comes back. His kunai at your eye, your pistol on him. "Lower your blades." He throws the knife back to the man who
+//    threw it and turns his back on your gun. "He's mine." They step back.
+//  5 The Walk: "Walk with me." They kneel as he passes. What he promised you in the cell.
+//  6 The Edge: Parker's rifle, the bolt, his people up, his hand: hold. Parker. The case.
+//  7 The Push: you run and drive both hands into his chest. Off the lip, his hands come together: gone in black smoke, out of it behind
+//    you, and his palms throw you out over the gorge.
+//  8 The Hook: time slows. Harry's hook goes back up, bites, and takes him off the edge after you; his long blade cuts the line.
+//  9 The Fall: you shoot three times, he cuts each round in two. You land hard; he lands without a sound.
+// 10 The Guard: they swing in round him. "Leave us." They don't. "I said, leave us." Gone; eyes in the walls.
+// 11 The Bell: he stamps once on the bell frame. His guard. The card.
+// A rematch starts as you come down. Story time runs slow in the air (`WARP`): every moment in `T` is story time. The room underneath is the
+// real fight standing at its spots; this draws you and him elsewhere until you land. Dev: `?campaign=1&kalpe=1&duel=ms&hold`, `&met=1`.
 // Adrian's: the duel, the ambush, his ego, no one may interrupt, the talk above the cliff, going down into the arena, his people dropping
-// in after you and leaving when told (the second time), no Mae, the frozen ambush, walking in from the left, the rifle and Parker and
-// every line at the edge, naming the list instead of showing it, the shove, the smoke teleport and push, the far throw and the slow hook,
-// Rods' hook taking him with you, three shots cut in two by his katana in the fall, his hand up then down at the bolt, the slow motion, no stretched arms, the arena's dawn
-// colours, "I said, leave us.", his guard before the card. Mine, unconfirmed: "You're on my list." and the other lines not listed above,
-// every timing, position, shot, sound and picture.
-import { CREAM, GOLD, INK, KALPE_RED, MUZZLE, drawHero, drawPose, fanSprite, outlined, sprite, stamp, stampHero, stampPose } from './heroes.js';
-import { FAN_GUARD, H, MAPS, MASKED, NINJA, PISTOL, SNIPER_GUN } from './sim.js';
-import { KIT, SHAKE_ROOM, bakeArena } from './art.js';
-import { cliffLantern as stoneLantern, cliffPine as pine } from './crossing.js';
-import { SKY, rigToll, setRigSky, setRigWatch } from './rig.js';
-import { handheld, drawSubtitle } from './rescue.js';
+// in after you and leaving when told (the second time), no Mae, the frozen ambush, walking in from the left, the rifle and Parker, the shove,
+// the smoke teleport and push, the far throw and the slow hook, the hook taking him with you, three shots cut in two by his katana, his hand
+// up at the bolt, the slow motion, no stretched arms, one dawn for the whole film, his guard before the card, the lines (Dec 17, his yes to
+// my draft) and the trims. Mine, unseen: the cell lines said on the walk, the kunai thrown back, every timing, position, shot and sound.
+import { CREAM, INK, KALPE_RED, fanSprite, outlined, sprite, stamp, stampHero } from './heroes.js';
+import { ANGLER, FAN_GUARD, H, MAPS, MASKED, NINJA, PISTOL, SNIPER, SNIPER_GUN } from './sim.js';
+import { SHAKE_ROOM, bakeArena } from './art.js';
+import { rigToll, setRigSky, setRigWatch } from './rig.js';
+import { lineY } from './rigart.js';
+import { LIP, XL, bakeCliff, dawnFill, drawBanners, drawEyes, drawLamplight, drawNear, groundY, lampSpots, spotOn } from './duelcliff.js';
+import { drawSubtitle, handheld } from './rescue.js';
+import { drawLens } from './filmfx.js';
+import { PHONE, readMs } from './film.js';
+import { LAND_MS, PI, STATES, STRIDE, TURN_MS, airPose, clubJoints, lerp, smooth, stand, swingHand, walkPose } from './sniper.js';
+import { BUFF } from './kalpe.js';
+import { castState } from './casts.js';
 import * as Fx from './fx.js';
 import { play, setSong } from './audio.js';
 
@@ -62,7 +48,10 @@ const mix = (a, b, u) => a + (b - a) * u;
 const span = (t, a, b) => clamp01((t - a) / (b - a));
 const bump = (t, a, b) => Math.sin(Math.PI * span(t, a, b));
 const rand = (a, b) => a + Math.random() * (b - a);
+const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const TAU = Math.PI * 2;
+// The fight's gravity, px per ms squared (1440 px/s²).
+const G = 0.00144;
 // A trip from 0 to 1 that eases in over the first `ein` and out over the last `eout` of u, steady between (a walk's distance).
 function trip(u, ein, eout) {
   const v = 1 / (1 - ein / 2 - eout / 2);
@@ -72,87 +61,159 @@ function trip(u, ein, eout) {
   if (u < 1 - eout) return v * (u - ein / 2);
   return 1 - (v * (1 - u) ** 2) / (2 * eout);
 }
-// A walk cycle from the distance walked along the way you face (backwards is negative), so a planted foot never slides. Starts and ends
-// with the feet together when the distance is a whole number of strides (`stride`). lift: how high the swinging foot comes up.
-function walk(dist, stride, lift = 2.6) {
-  const p = dist / stride + 0.5;
-  const w = ((p % 2) + 2) % 2;
-  const fr = ((p % 1) + 1) % 1;
-  const s = w < 1 ? 1 - 2 * w : 2 * w - 3;
-  const up = Math.sin(Math.PI * fr) * lift;
-  // d: the distance itself; the reworked bodies (sniper.js) plant their own feet from it. run: a long stride is a run.
-  return { swing: (s * stride) / 1.5, lift: w < 1 ? [0, up] : [up, 0], bob: -Math.sin(Math.PI * fr) * 1.1, arms: [[-2 - s * 4.5, -18], [5 + s * 4.5, -18]], d: dist, run: stride >= 16 };
-}
-// The stride that fits a whole number of steps into a distance.
-const fit = (d, s0) => Math.abs(d) / Math.max(1, Math.round(Math.abs(d) / s0));
-// A turn on the spot: the body narrows, the facing flips at the half. Always quick, whatever window it's given (Adrian, Nov 15: a slow
-// one looked like a sheet of paper flipping).
-const TURN_MS = 90;
-function turnOf(t, a, b, f0, f1) {
-  b = Math.min(b, a + TURN_MS);
-  if (t < a) return { f: f0, sx: 1 };
-  if (t >= b) return { f: f1, sx: 1 };
-  const u = span(t, a, b);
-  return { f: u < 0.5 ? f0 : f1, sx: Math.max(0.15, Math.abs(Math.cos(Math.PI * u))) };
-}
-// A point eased through keyframes [[t, [x, y]], ...]: a hand's moves.
+// A number eased through keyframes [[t, value], ...].
 function track(t, keys) {
   if (t <= keys[0][0]) return keys[0][1];
-  for (let i = 1; i < keys.length; i++) {
-    if (t >= keys[i][0]) continue;
-    const [t0, a] = keys[i - 1];
-    const [t1, b] = keys[i];
-    const u = ease((t - t0) / (t1 - t0));
-    return [mix(a[0], b[0], u), mix(a[1], b[1], u)];
-  }
-  return keys[keys.length - 1][1];
+  for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) return mix(keys[i - 1][1], keys[i][1], ease(span(t, keys[i - 1][0], keys[i][0])));
+  return keys.at(-1)[1];
 }
-const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-// A figure's y is their feet; their middle is this far up. Their shoulder, in their own units (facing right).
+// A jump from a to b on the fight's gravity, up at v0 (px per ms): how long it takes and where he is ms into it.
+function hop(a, b, v0) {
+  const dur = (v0 + Math.sqrt(v0 * v0 + 2 * G * Math.max(0, b.y - a.y))) / G;
+  return { dur, at: (ms) => ({ x: mix(a.x, b.x, clamp01(ms / dur)), y: ms >= dur ? b.y : a.y - v0 * ms + 0.5 * G * ms * ms, ground: ms >= dur }) };
+}
+// A figure's y is their feet; their middle is this far up. The shoulder, in their own units (facing right).
 const BODY = 18;
-const SHOULDER = [2, -30];
-// Adrian, Nov 14: no stretched arms. No hand is ever further than this from its shoulder (the stock poses' hands sit 13-15 away).
-const ARM = 15;
 // His men wear his side's colour (client.js COLORS[1]), not his red.
 const MEN = '#4da3ff';
 
-// ---------- The cliff top, in world units. Its height (`rim`) is set from the screen, just above the top of the arena. ----------
-// The lip juts out over the gorge (an overhang) past the wall's face at x -6. The top runs off to the left, where you come in along a
-// path a little lower, up two low steps of rock.
-const LIP = 60;
-const XL = -1000;
-const STEPS = [[-650, 10], [-575, 0]];
-const PATH_Y = 20;
-const START_X = -730;
+// ---------- Film poses of the fight's body (sniper.js `STATES`), stamped like any other ----------
+// Two poses, u of the way from one to the other.
+function blend(A, B, u) {
+  const n = (a, b) => lerp(a ?? 0, b ?? 0, u);
+  return {
+    ...(u < 0.5 ? A : B), hx: n(A.hx, B.hx), hy: n(A.hy, B.hy), lean: n(A.lean, B.lean), tilt: n(A.tilt, B.tilt),
+    feet: A.feet.map((f, i) => ({ x: n(f.x, B.feet[i].x), y: n(f.y, B.feet[i].y), ang: n(f.ang, B.feet[i].ang), st: f.st && B.feet[i].st })),
+    arms: A.arms.map((a, i) => [n(a[0], B.arms[i][0]), n(a[1], B.arms[i][1])]), pist: A.pist.map((p, i) => n(p, B.pist[i])),
+  };
+}
+// near and far: each arm's [angle, reach] (0 hanging, PI / 2 level in front, PI straight up, minus behind). gun: the held gun's angle.
+// down: how far the hips sink. feet: [x, y, turn], near first.
+function pose({ near, far, gun = 0, down = 0, lean = 0.02, tilt = 0, feet, hands = ['fist', 'fist'], face = 'focus', over, blade, drawn }, base = stand()) {
+  const P = { ...base, free: true, lean, tilt, hy: base.hy + down, pist: [...near, gun], arms: [base.arms[0], far], hands, face };
+  if (feet) P.feet = feet.map(([x, y, ang = 0]) => ({ x, y, ang, st: y === 0 && ang < 0.4 }));
+  if (over) P.over = true;
+  if (blade) P.blade = true;
+  if (drawn) P.drawn = true;
+  return P;
+}
+const REST = { near: [0.32, 0.84], far: [-0.04, 0.84] };
+// A table of n frames through poses at given points: [[u, pose], ...].
+const through = (n, keys) => [n, (i) => {
+  const u = i / (n - 1);
+  const k = Math.max(1, keys.findIndex(([at]) => at >= u));
+  return blend(pose(keys[k - 1][1]), pose(keys[k][1]), smooth(span(u, keys[k - 1][0], keys[k][0])));
+}];
+// The arm's angles his long blade needs, low in front (first frame) to over the far shoulder (last): one frame per angle, so any cut can use it.
+const ARM0 = -0.4;
+const ARM1 = 3.9;
+const CUT_N = 40;
+const OPEN = ['open', 'open'];
+let added = false;
+function addDuelStates() {
+  if (added) return;
+  added = true;
+  const behind = { near: [-0.72, 0.62], far: [-0.62, 0.66], face: 'calm' };
+  const ready = { near: [1.22, 0.94], far: [-0.95, 0.84], down: 3.6, lean: 0.2, feet: [[9, 0], [-8, 0, 0.25]], hands: ['grip', 'open'], face: 'angry' };
+  const fanned = { near: [-0.6, 0.8], far: [1.75, 0.94], down: 3, lean: 0.14, feet: [[8, 0], [-7, 0, 0.2]], face: 'angry' };
+  const guard = { near: [-0.95, 0.9], far: [1.5, 0.97], down: 4.6, lean: 0.16, feet: [[12, 0], [-11, 0, 0.2]], hands: ['fist', 'open'], blade: true, face: 'angry' };
+  const sway = (p, u) => {
+    const a = Math.sin(u * TAU);
+    return { ...p, down: p.down + 0.55 * a, lean: p.lean + 0.025 * Math.sin(u * TAU - 0.7), near: [p.near[0] + 0.05 * a, p.near[1]], far: [p.far[0] - 0.06 * a, p.far[1]] };
+  };
+  const point = { near: [2.35, 0.98], far: [-0.5, 0.7], lean: 0.05, hands: ['grip', 'fist'] };
+  Object.assign(STATES, {
+    // Waiting, his hands behind his back; the same walking.
+    dzwait: [16, (i) => pose(behind, stand(Math.sin((i / 16) * TAU)))],
+    dzstroll: [12, (i) => pose({ ...behind, lean: 0.04 }, walkPose((i / 12) * STRIDE.walk))],
+    // Under the hanging fan, still walking: sunk on his knees and leaning in, the deeper the higher the number.
+    ...Object.fromEntries([1, 2, 3, 4].map((l) => [`dzduck${l}`, [12, (i) => pose({ ...behind, down: l * 1.8, lean: 0.04 + l * 0.11, tilt: l * 0.05 }, walkPose((i / 12) * STRIDE.walk))]])),
+    // His hand to the kunai, then held out at your eye.
+    dzpluck: through(12, [[0, behind], [0.35, { near: [0.5, 0.7], far: [-0.62, 0.66] }], [1, point]]),
+    // The knife thrown back, an easy underhand flick.
+    dzflick: through(12, [[0, point], [0.4, { near: [0.1, 0.9], far: [-0.4, 0.8], lean: -0.03, hands: ['grip', 'fist'] }], [0.7, { near: [1.9, 0.98], far: [-0.5, 0.8], lean: 0.08, hands: ['open', 'fist'] }], [1, behind]]),
+    // One hand up behind him: hold.
+    dzhalt: through(12, [[0, behind], [1, { near: [-0.5, 0.7], far: [-2.0, 0.98], lean: 0.04, hands: ['fist', 'open'], face: 'calm' }]]),
+    // "I said, leave us.": the arm swept out at them.
+    dzsend: through(12, [[0, REST], [0.35, { near: [0.9, 0.5], far: [-0.3, 0.84], lean: -0.02, face: 'angry' }], [1, { near: [1.5, 0.99], far: [-0.4, 0.86], lean: 0.12, hands: ['open', 'fist'], face: 'angry' }]]),
+    // A two-handed shove (yours, then his): the weight dropped and the hands drawn in, then everything through the palms.
+    dzpalm: through(14, [
+      [0, REST],
+      [0.42, { near: [1.0, 0.42], far: [0.9, 0.42], down: 3.4, lean: -0.12, feet: [[7, 0], [-8, 0]], hands: OPEN, face: 'effort' }],
+      [0.68, { near: [1.5, 0.99], far: [1.42, 0.99], down: 3, lean: 0.36, feet: [[13, 0], [-10, 0, 0.6]], hands: OPEN, face: 'effort' }],
+      [1, { near: [1.46, 0.97], far: [1.36, 0.97], down: 2.4, lean: 0.28, feet: [[12, 0], [-8, 0, 0.3]], hands: OPEN }],
+    ]),
+    // The knife comes at your face: the head and chest thrown back off it, the gun knocked down out of its line.
+    dzshy: through(12, [[0, { near: [1.42, 0.86], far: [1.2, 0.8], hands: ['grip', 'open'] }], [1, { near: [0.62, 0.8], far: [-1.5, 0.9], gun: 0.5, down: 2.6, lean: -0.3, tilt: -0.12, feet: [[8, 0], [-9, 0, 0.2]], hands: ['grip', 'open'], face: 'focus' }]]),
+    // Leaning out over the edge to look down.
+    dzpeer: through(10, [[0, REST], [1, { near: [0.5, 0.8], far: [-0.9, 0.86], down: 2.4, lean: 0.44, tilt: 0.2, feet: [[6, 0], [-7, 0, 0.3]], hands: ['fist', 'open'] }]]),
+    // Down on one knee, head bowed.
+    dzbow: through(10, [[0, REST], [1, { near: [0.5, 0.86], far: [0.95, 0.72], down: 7.4, lean: 0.3, tilt: 0.24, feet: [[8, 0], [-8, 0, 1.1]], face: 'shut' }]]),
+    // His men's ready stance: low, the short blade out ahead in the near hand. The fan girls': the fan up in front.
+    dzready: through(12, [[0, REST], [0.4, { near: [-0.5, 0.7], far: [0.5, 0.7], down: 2.4, lean: 0.12, hands: ['grip', 'fist'] }], [1, ready]]),
+    dzfan: through(12, [[0, REST], [1, fanned]]),
+    // Both held, breathing: weight rocking over the front knee, the blade and the fan riding on it.
+    dzreadyb: [20, (i) => pose(sway(ready, i / 20))],
+    dzfanb: [20, (i) => pose(sway(fanned, i / 20))],
+    // The throw at your face, and the knife caught back.
+    dzthrow: through(12, [
+      [0, ready],
+      [0.4, { near: [3.0, 0.94], far: [0.9, 0.9], down: 2, lean: -0.16, hands: ['grip', 'open'], face: 'angry', over: true }],
+      [0.62, { near: [1.6, 0.99], far: [-0.9, 0.86], down: 3.6, lean: 0.34, feet: [[12, 0], [-9, 0, 0.6]], hands: ['open', 'fist'], face: 'angry' }],
+      [1, { near: [0.9, 0.9], far: [-0.7, 0.86], down: 3, lean: 0.2, feet: [[10, 0], [-8, 0, 0.3]], hands: ['open', 'fist'] }],
+    ]),
+    dzcatch: through(10, [[0, REST], [0.5, { near: [1.75, 0.97], far: [-0.3, 0.84], lean: -0.02, hands: ['open', 'fist'], face: 'surprised' }], [1, { near: [0.6, 0.84], far: [-0.1, 0.84], hands: ['grip', 'fist'] }]]),
+    // The rifle off your back and on again, over the near shoulder; the gun turns up with the hand.
+    dzsling: through(12, [[0, { near: [1.25, 0.8], far: [1.2, 0.9], hands: ['grip', 'fist'] }], [0.5, { near: [2.3, 0.9], far: [0.4, 0.84], gun: -1.1, hands: ['grip', 'fist'], over: true }], [1, { near: [3.0, 0.8], far: [-0.04, 0.84], gun: -1.7, hands: ['grip', 'fist'], over: true }]]),
+    // Falling, the arms going round after something to hold, the legs kicking. i round the circle.
+    dzwheel: [16, (i) => {
+      const a = (i / 16) * TAU;
+      const P = pose({ near: [1.2 + a, 0.92], far: [-1.4 + a, 0.92], hands: OPEN, face: 'worried' }, airPose(0.5 + 0.4 * Math.sin(a), 0));
+      P.feet = P.feet.map((f, k) => ({ ...f, x: f.x + Math.sin(a * 2 + k * PI) * 3.4 }));
+      return P;
+    }],
+    // His long blade in the air.
+    dzcut: [CUT_N, (i) => {
+      const a = lerp(ARM0, ARM1, i / (CUT_N - 1));
+      const back = smooth(span(a, 1.2, 3.6));
+      return pose({ near: [a, a > 3.2 ? 0.84 : 0.97], far: [lerp(-1.2, 0.8, back), 0.88], lean: lerp(0.3, -0.16, back), tilt: lerp(0.08, -0.06, back), over: a > 2 && a < 3.4, drawn: true, hands: ['grip', 'fist'], face: 'angry' }, airPose(0.45, 0));
+    }],
+    // One heel brought up and driven into the bell frame.
+    dzstamp: through(12, [[0, REST], [0.55, { near: [0.5, 0.8], far: [-0.4, 0.84], down: 0.5, lean: -0.04, feet: [[6, -9, 0.1], [-3, 0]], face: 'angry' }], [0.75, { near: [0.1, 0.9], far: [-0.2, 0.9], down: 3, lean: 0.1, feet: [[6, 0], [-4, 0]], face: 'angry' }], [1, REST]]),
+    // His guard: low and long, the open hand out at you, the short blade back by his hip.
+    dzguard: through(14, [[0, REST], [0.4, { near: [0.2, 0.7], far: [0.9, 0.7], down: 2.6, lean: 0.04, blade: true }], [1, guard]]),
+    dzguardb: [20, (i) => pose(sway(guard, i / 20))],
+  });
+}
+// A guard going up (u 0-1), then breathing there; ph: where he is in a breath.
+const held = (cs, u, ph) => (u < 1 ? frame(cs, u) : loop(`${cs}b`, ph));
+// The frame of a film state at u 0-1.
+const frame = (cs, u) => ({ cs, ci: Math.round(clamp01(u) * (STATES[cs][0] - 1)) });
+// Round a loop of them.
+const loop = (cs, ph) => ({ cs, ci: Math.floor((((ph % 1) + 1) % 1) * STATES[cs][0]) });
+// A turn on the spot from t0, in the fight's own frames.
+const turning = (t, t0, f0, f1) => (t < t0 ? { f: f0 } : t < t0 + TURN_MS ? { f: f1, cs: 'turn', ci: Math.min(5, Math.floor(((t - t0) / TURN_MS) * 6)) } : { f: f1 });
+// Coming down hard at t0: the fight's big landing, held low on one knee and a hand, up again between r0 and r1.
+function landing(t, t0, r0, r1) {
+  if (t < t0 + LAND_MS[2] * 0.35) return { cs: 'land', ci: 8 + Math.min(1, Math.floor(((t - t0) / LAND_MS[2]) * 4)) };
+  return t < r1 ? frame('crouch', span(t, r0, r1)) : {};
+}
+
+// ---------- Where things are ----------
+const START_X = -800;
 const YOU_X = -440;
 // He stands so the kunai at your eye is right in front of his hand.
-const KAL_X = YOU_X + 44;
-// Where he stands on the lip looking down, and where you stop behind him with the rifle.
-const KLIP = 40;
-const YLIP = -60;
-// Where your shove ends: your hands on his chest, him at the very lip.
-const XS = KLIP - 8;
-// His rock under the pine at the lip, and the boulder the first girl stands on: [middle, top above the rim, half width].
-const ROCK = [-74, 38, 30];
-const BOULDER = [-150, 30, 24];
-const PINE = 0;
-const STONE = -880;
-// Your feet on the way in: the path, a step, another, the top. Stepping up eases over the first few px of each.
-function groundY(x) {
-  let y = PATH_Y;
-  for (const [sx, sy] of STEPS) if (x >= sx) y = x < sx + 6 ? mix(y, sy, ease((x - sx) / 6)) : sy;
-  return y;
-}
-// Strides: yours coming in, his slow walk through the freeze, both of you to the lip, your charge.
-const STRIDE_IN = fit(YOU_X - START_X, 11);
-const STRIDE_K = fit(KAL_X - (ROCK[0] - 30), 12);
-const STRIDE_K2 = fit(KLIP - KAL_X, 13);
-const STRIDE_Y2 = fit(YLIP - YOU_X, 12);
-const STRIDE_RUN = fit(KLIP - 22 - YLIP, 18);
+const KAL_X = YOU_X + 46;
+// Where he stops on the lip and where you stop behind him; where your shove ends, your hands on his chest.
+const KLIP = 38;
+const YLIP = -78;
+// Where he stands for "Nobody kills Parker.": his chest on the end of the rifle.
+const KMUZ = -10;
+const XS = KLIP - 20;
+// Where he lands off his rock.
+const KDOWN = -112;
 
-// The talk, as film subtitles in the bottom bar. Each line keeps its full reading time.
-const READ = (s) => 1100 + s.length * 65;
-
+// ---------- The times ----------
 // Story time in ms. Two moments with one name would overwrite each other, so a taken name throws. Built in order: each beat starts `gap`
 // after the cursor (a range moves the cursor to its end, a line to where it starts).
 const T = {};
@@ -167,78 +228,74 @@ const beat = (k, gap, len = 0) => {
   moreT({ [k]: len ? [cur, cur + len] : cur });
   cur += len;
 };
-const say = (k, who, text, gap) => {
-  cur += gap;
+const showMs = (text) => readMs(text) + 250;
+// A line, `gap` after the one before it has had its whole reading time, and after the last beat.
+let free = 0;
+const say = (k, who, text, gap = 250) => {
+  cur = Math.max(cur, free) + gap;
   moreT({ [k]: cur });
-  TALK.push([who, text, cur]);
+  TALK.push({ who, text, at: cur, show: showMs(text) });
+  free = cur + showMs(text);
 };
 moreT({ BARS: 500 });
-beat('WALKIN', 0, 8400);
-beat('TWIG', 1500);
+beat('WALKIN', 0, 4700);
+beat('TWIG', 1000);
 {
   const A = T.TWIG;
-  moreT({ A_FAN: A + 350, A_BLADE: A + 580, A_SMOKE: A + 800, A_RING: A + 1020, FANOUT: A + 1150, THROW: A + 1400, FREEZE: A + 1590 });
+  moreT({ LOOKBACK: A + 260, A1: A + 900, A2: A + 1180, GUNUP: A + 1250, A3: A + 1420, A4: A + 1640, FANOUT: A + 1980, THROW: A + 2050, FREEZE: A + 2420 });
   cur = T.FREEZE;
 }
-beat('GLIDE', 1800, 4500);
-beat('KLOOK', 0);
-beat('KTURN', 700);
-beat('KSTEP', 500);
-beat('KWALK', 700, 8500);
-beat('PLUCK', 500, 1000);
-beat('RESUME', 900);
-beat('STANDOFF', 700);
-beat('TURN', 700, 450);
-say('L_DOWN', 'k', 'Down.', 400);
-beat('LOWER', 700);
-say('L_MINE', 'k', 'He’s mine.', 1700);
-beat('TURNBACK', 2200, 400);
-beat('NUDGE', 300, 1000);
-beat('HOLSTER', 500);
-beat('TUCK', 300, 1200);
-beat('STEPBACK', 900, 600);
-say('L_ARMY', 'you', 'You brought an army.', 1300);
-say('L_WATCH', 'k', 'To watch.', 3000);
-say('L_WALK', 'k', 'Walk with me.', 3400);
-beat('KWALK2', 2200, 10000);
-moreT({ YWALK2: [T.KWALK2[0] + 600, T.KWALK2[1] + 600] });
-beat('RIFLE', 2200, 1600);
-moreT({ REACT: T.RIFLE[0] + 700, LASER: T.RIFLE[1] - 100 });
-moreT({ HALT: T.REACT + 650 });
-say('L_BOLT', 'k', 'I’d know that bolt anywhere.', 1100);
-say('L_WHOSE', 'you', 'Then you know whose it was.', 3600);
-say('L_PARKER', 'k', 'Parker’s.', 3700);
-say('L_LIST', 'you', 'You’re on my list.', 3200);
-say('L_NIGHT', 'you', 'You knew him.', 3000);
-beat('TURNK', 3900, 600);
-say('L_WAS', 'k', 'I did.', 1000);
-say('L_KILL', 'you', 'How did he die?', 2600);
-say('L_PUSHED', 'k', 'Nobody kills Parker.', 3600); // Nov 29 (Adrian: Parker faked his death, replace "I pushed."); line mine
-// Dec 6 (Adrian): the case he carried out of Area 13's cell; the words mine, his pick.
-say('L_CASE', 'you', 'And the case?', 3400);
-say('L_GONE', 'k', 'Gone where you can’t follow.', 2600);
-beat('PUTAWAY', 3200);
-beat('WINDUP', 900, 450);
-beat('CHARGE', 0, 600);
+beat('GLIDE', 1300, 3300);
+beat('KTURN', 250);
+beat('KSTEP', 850);
+beat('KWALK', 1000, 5000);
+beat('PLUCK', 150, 900);
+beat('RESUME', 750);
+say('L_LOWER', 'k', 'Lower your blades.', 1150);
+beat('LOWER', 900);
+beat('TOSS', 1050, 620);
+say('L_MINE', 'k', 'None of you could stop him. He’s mine.', 150);
+beat('STEPBACK', 2100, 620);
+say('L_WALK', 'k', 'Walk with me.', 350);
+beat('KWALK2', 900, 7000);
+moreT({ YWALK2: [T.KWALK2[0] + 500, T.KWALK2[1] + 500] });
+cur = T.KWALK2[0];
+// Dec 17: said on the walk (mine; the draft he passed had them before "Walk with me."), so nobody walks in silence.
+say('L_FINISH', 'you', 'You said you’d finish me when you got back.', 250);
+say('L_EMPTY', 'k', 'I did go back. Your cage was empty.', 150);
+cur = T.YWALK2[1];
+beat('RIFLE', 900, 1500);
+moreT({ REACT: T.RIFLE[0] + 1180, HALT: T.RIFLE[0] + 1800 });
+cur = T.HALT;
+say('L_BOLT', 'k', 'I’d know that bolt anywhere.', 450);
+moreT({ HANDOWN: T.L_BOLT + 1700 });
+say('L_HAD', 'you', 'The Boss had Parker’s rifle.');
+say('L_TOOK', 'k', 'He never took it from Parker.');
+say('L_WHICH', 'you', 'Then which of you killed him?');
+cur = free;
+beat('TURNK', 150);
+beat('KCOME', 260, 1150);
+say('L_NOBODY', 'k', 'Nobody kills Parker.', 100);
+say('L_CASE', 'you', 'Where is the case?', 450);
+say('L_UP', 'k', 'Further up that list than you’ll ever get.', 300);
+// He turns his back on the rifle and walks off to the lip; he hears you run too late.
+moreT({ TURNAWAY: T.L_UP + 800, KGO: [T.L_UP + 1000, T.L_UP + 2350] });
+cur = free - 500;
+beat('PUTAWAY', 300, 620);
+beat('WINDUP', 120, 380);
+beat('CHARGE', 0, 640);
+moreT({ KHEAR: T.CHARGE[0] + 300 });
 beat('CONTACT', 0);
-beat('STAGGER', 0, 750);
-beat('TEETER', 0, 900);
-beat('TOPPLE', 0, 1000);
+beat('STAGGER', 0, 560);
+beat('TEETER', 0, 820);
+beat('TOPPLE', 0, 460);
 beat('POOF', 0);
-beat('APPEAR', 650);
-beat('STRIKE', 600);
+beat('APPEAR', 620);
+beat('STRIKE', 620);
 const S = T.STRIKE;
-// The fall is real falling (Adrian, Nov 15: smooth and realistic): one gravity for both of you and a straight parabola between the moments
-// something acts on you (the push, the line going taut), so those are the only kinks. See `paths`.
-moreT({
-  KEDGE: [S + 150, S + 600],
-  TURNY: [S + 300, S + 390],
-  HOOKFIRE: S + 520,
-  HOOKBITE: S + 1150,
-  KA: S + 1200,
-  // His people, when their master goes off the edge on your line: a rush to the lip.
-  RUSH: S + 1350,
-});
+// The fall: one gravity for both of you and a straight parabola between the moments something acts on you (the push, the line going taut),
+// so those are the only kinks (Adrian, Nov 15: smooth and realistic). See `paths`.
+moreT({ KEDGE: [S + 150, S + 600], TURNY: S + 340, HOOKFIRE: S + 520, HOOKBITE: S + 1150, KA: S + 1200, RUSH: S + 1350 });
 const KA = T.KA;
 moreT({
   // His long blade off his back, through the line (CUT), and back in after the three rounds.
@@ -255,33 +312,32 @@ moreT({
 });
 const L = T.LANDK;
 moreT({
-  RISEK: L + 900,
+  RISEK: [L + 350, L + 1000],
   // His people swing in on grapple lines, landing at these times.
-  MEN: [L + 2300, L + 2500, L + 2700, L + 2900, L + 3100, L + 3300],
-  ARMS: L + 3900,
-  GLANCE: L + 6700,
-  EAGER: [L + 7300, L + 7700],
-  KHEAD: [L + 8100, L + 8400],
-  BOW: L + 11200,
-  VANISH: L + 12300,
-  KBACK: [L + 12800, L + 13100],
-  EYES: L + 13700,
-  STAMP: L + 15300,
-  STANCE: [L + 16100, L + 16800],
-  CARD: L + 17500,
-  BACK: [L + 18000, L + 19000],
-  DONE: L + 19600,
+  MEN: [L + 1750, L + 1900, L + 2100, L + 2230, L + 2460, L + 2600],
+  ARMS: L + 2900,
+  GLANCE: L + 5600,
+  EAGER: [L + 6050, L + 6500],
+  KHEAD: L + 6750,
+  BOW: L + 9000,
+  VANISH: L + 9750,
+  KBACK: L + 10300,
+  EYES: L + 10800,
+  STAMP: L + 12950,
+  STANCE: [L + 13650, L + 14300],
+  CARD: L + 14800,
+  BACK: [L + 15300, L + 16300],
+  DONE: L + 16700,
 });
-cur = L + 4900;
+cur = L + 3550;
 say('L_LEAVE', 'k', 'Leave us.', 0);
-cur = L + 8700;
+cur = T.KHEAD + 350;
 say('L_LEAVE2', 'k', 'I said, leave us.', 0);
-const LINES = TALK.map(([who, text, at]) => ({ who, text, at, show: READ(text) + 250 }));
-// Every line gets its full reading time before the next one.
-for (let i = 1; i < LINES.length; i++) if (LINES[i].at < LINES[i - 1].at + LINES[i - 1].show) throw new Error(`duel.js: "${LINES[i].text}" cuts off the line before it`);
-// The frozen fan, at head height in his path: he ducks under it.
-const FAN_AT = { x: -352, y: -40 };
-T.DUCK = mix(T.KWALK[0], T.KWALK[1], (ROCK[0] - 30 - FAN_AT.x) / (ROCK[0] - 30 - KAL_X));
+// The fan hangs at head height in his path: he ducks under it.
+const FAN_AT = { x: -306, y: -39 };
+T.DUCK = mix(T.KWALK[0], T.KWALK[1], (KDOWN - FAN_AT.x) / (KDOWN - KAL_X));
+// How long the film's warm dawn takes to settle into the fight's own sky.
+const COOL = 3000;
 // The rematch starts here: just before you come down onto the short tower.
 const MET_FROM = T.LANDY - 120;
 
@@ -289,8 +345,12 @@ const MET_FROM = T.LANDY - 120;
 const SLOW_RATE = 0.4;
 const STOPS = [T.CONTACT, T.STRIKE, ...T.BLOCK];
 function rateOf(tau) {
-  // Each hit-stop: 4 ms of story stretched over ~160 ms.
-  for (const h of STOPS) if (tau >= h && tau < h + 4) return 0.025;
+  // Each hit-stop: 4 ms of story stretched over ~130 ms.
+  for (const h of STOPS) if (tau >= h && tau < h + 4) return 0.03;
+  return slowOf(tau);
+}
+// The slow motion alone, without the hit-stops.
+function slowOf(tau) {
   const [a, b, c, d] = T.SLOW;
   if (tau < a || tau >= d) return 1;
   if (tau < b) return mix(1, SLOW_RATE, ease(span(tau, a, b)));
@@ -320,109 +380,99 @@ function realAt(tau) {
   }
   return lo;
 }
+// The world's own clock: it stands still while time is stopped. Everyone but him is on it.
+const worldT = (t) => (t < T.FREEZE ? t : t < T.RESUME ? T.FREEZE : t - T.RESUME + T.FREEZE);
 
-// The ambush on the cliff top: hero, x, feet above the rim, facing, when they show, how they stand before the freeze and after "Down.".
-// lunge: how far they come at you before time stops. leap: the man jumping at you from behind, in the air when it stops.
-// kneel: they go down on one knee as he walks past them to the lip.
-// perch: stands on the boulder and never steps off it until the rush. edge: where they run to at the lip when he goes over. low: drops to
-// a knee there.
+// ---------- The people ----------
+// The ambush: hero, where they stand, facing, how they arrive (dropping out of the dark: the moment their feet land), how far they come at
+// you before time stops. up: how far back on the terrace (px higher on screen), so he walks in front of them. edge: where they run to at
+// the lip when he goes over; low: down on a knee there. boulder: the girl on the rock. leap: the one in the air when it stops.
 const AMBUSH = [
-  { hero: MASKED, x: -205, y: 0, f: -1, at: T.A_RING, pose: 'blade', calm: 'arms', thrower: true, kneel: true, edge: 22 },
-  { hero: MASKED, x: -330, y: 0, f: -1, at: T.A_BLADE, pose: 'blade', calm: 'arms', lunge: 26, kneel: true, edge: -6, low: true },
-  { hero: MASKED, x: -545, y: 0, f: 1, at: T.A_SMOKE, pose: 'reverse', calm: 'arms', lunge: 22, edge: -50 },
-  { hero: MASKED, x: -262, y: 0, f: -1, at: T.A_RING, pose: 'crouch', calm: 'arms', ready: 'star', kneel: true, edge: 8, low: true },
-  { hero: FAN_GUARD, x: BOULDER[0], y: BOULDER[1], f: -1, at: T.A_FAN, pose: 'fanup', calm: 'fanlow', ready: 'fanfront', kneel: true, fanner: true, perch: true, edge: 36 },
-  { hero: FAN_GUARD, x: -132, y: 0, f: -1, at: T.A_RING, pose: 'fanfront', calm: 'fanlow', kneel: true, edge: 50 },
-  { hero: MASKED, x: -560, y: 46, f: 1, at: T.A_RING, pose: 'reverse', calm: 'arms', leap: true, edge: -24 },
+  { hero: MASKED, x: -252, up: 10, f: -1, at: T.A3, thrower: true, edge: 20 },
+  { hero: MASKED, x: -330, up: 11, f: -1, at: T.A3 + 130, lunge: 30, edge: -8, low: true },
+  { hero: MASKED, x: -530, up: 8, f: 1, at: T.A1, lunge: 26, edge: -54 },
+  { hero: MASKED, x: -676, up: 12, f: 1, at: T.A4, edge: 4, low: true },
+  { hero: FAN_GUARD, boulder: true, x: 0, up: 0, f: -1, at: T.A2, edge: 34 },
+  { hero: FAN_GUARD, x: -146, up: 9, f: -1, at: T.A4 + 110, edge: 48 },
+  { hero: MASKED, x: -646, up: 10, f: 1, at: T.A2 + 120, leap: true, edge: -30 },
 ];
+// How high they drop from, off the top of the frame.
+const DROP_H = 300;
+const DROP_MS = Math.sqrt((2 * DROP_H) / G);
+// The leaper's jump: off the ground LEAP_MS before time stops, across at LEAP_V, up at LEAP_UP (px per ms).
+const LEAP_MS = 330;
+const LEAP_V = 0.17;
+const LEAP_UP = 0.4;
 // Nobody stands closer than this to you once you stop at the lip with the rifle (Adrian, Nov 15: the girl beside you was in the way).
-const ROOM_AT_LIP = 64;
+const ROOM_AT_LIP = 66;
 // The kunai: from the thrower's hand to an inch from your eye. Its middle; it points left, at you.
-const KUNAI_FROM = { x: -222, y: -26 };
-const KUNAI_AT = { x: KAL_X - 21, y: -37 };
-const KUNAI_A = Math.PI - 0.06;
-// His sash, in his own units: where the kunai goes.
-const SASH = [3, -14];
-// Where he stands at the edge, looking down at you, before he dives.
-const EDGE_X = 50;
-// His blade in the fall, in his units: [time, near hand, blade angle]. Drawn from the hilt over his back shoulder, down through your line,
-// three cuts (down, rising, a big one down across), back to guard, sheathed. The middle of each cut (BLOCK) is where it meets your round.
-const HILT = [-6, -40];
-const SHEATHED = 0.75;
+const KUNAI_FROM = { x: -270, y: -50 };
+const KUNAI_AT = { x: KAL_X - 21.8, y: -40.9 };
+const KUNAI_A = Math.PI - 0.32;
+// His sash, in his own units: where the hook bites.
+const SASH = [3, -15];
+// Where he stands at the edge, looking down at you.
+const EDGE_X = 48;
+// His blade in the fall: [time, the arm's angle (`dzcut`), the blade's angle in his units]. Off his back, down through your line, three cuts
+// (down, rising, a big one down across), back to guard, sheathed. The middle of each cut (BLOCK) is where it meets your round.
+const HILT = 3.8;
 const BLADE = 36;
 const CUTS = (() => {
   const [b1, b2, b3] = T.BLOCK;
-  const guard = [[9, -26], -0.7];
-  const k = (t, [h, a]) => [t, h, a];
   return [
-    k(T.DRAW[0], [[8, -22], SHEATHED]),
-    k(T.DRAW[0] + 110, [HILT, SHEATHED]),
-    k(T.DRAW[1], [[2, -38], -2.0]),
-    k(T.CUT, [[13, -20], 0.8]),
-    k(T.CUT + 130, [[7, -15], 1.7]),
-    k(T.KFLIP[1] - 100, guard),
-    k(b1 - 230, guard),
-    k(b1 - 90, [[2, -40], -2.3]),
-    k(b1, [[13, -22], 0.5]),
-    k(b1 + 130, [[8, -15], 1.6]),
-    k(b2 - 90, [[-2, -17], 2.4]),
-    k(b2, [[13, -26], 0.1]),
-    k(b2 + 130, [[8, -40], -1.5]),
-    k(b3 - 90, [[0, -41], -2.6]),
-    k(b3, [[14, -24], 0.6]),
-    k(b3 + 160, [[4, -16], 2.2]),
-    k(b3 + 420, guard),
-    k(T.SHEATHE[0], guard),
-    k(T.SHEATHE[0] + 120, [HILT, SHEATHED]),
-    k(T.SHEATHE[1], [[8, -22], SHEATHED]),
+    [T.DRAW[0], 0.64, 0.75], [T.DRAW[0] + 110, HILT, 0.75], [T.DRAW[1], 3.14, -2.0], [T.CUT, 0.84, 0.8], [T.CUT + 130, 0.32, 1.7], [T.KFLIP[1] - 100, 1.05, -0.7],
+    [b1 - 230, 1.05, -0.7], [b1 - 90, 3.14, -2.3], [b1, 0.95, 0.5], [b1 + 130, 0.36, 1.6], [b2 - 90, -0.3, 2.4], [b2, 1.22, 0.1], [b2 + 130, 2.6, -1.5],
+    [b3 - 90, 3.32, -2.6], [b3, 1.1, 0.6], [b3 + 160, 0.14, 2.2], [b3 + 420, 1.05, -0.7], [T.SHEATHE[0], 1.05, -0.7], [T.SHEATHE[0] + 120, HILT, 0.75], [T.SHEATHE[1], 0.64, 0.75],
   ];
 })();
 for (let i = 1; i < CUTS.length; i++) if (CUTS[i][0] <= CUTS[i - 1][0]) throw new Error(`duel.js: blade key ${i} is out of order`);
-const CUT_HAND = CUTS.map(([t, h]) => [t, h]);
-const CUT_ANG = CUTS.map(([t, , a]) => [t, [a, 0]]);
+const CUT_ARM = CUTS.map(([t, a]) => [t, a]);
+const CUT_ANG = CUTS.map(([t, , a]) => [t, a]);
 // The blade is in his hand (and his scabbard shows empty) between these.
 const bladeOut = (t) => t >= T.DRAW[0] + 110 && t < T.SHEATHE[0] + 120;
-
-// His people dropping in round him in the arena: hero, x, feet, how they land, how they stand once the blades come up, how they stand
-// when they give in. eager: the one who edges toward you after the first "Leave us.".
+// His people dropping in round him in the arena: hero, x, feet. eager: the one who edges toward you after the first "Leave us."; glance: the
+// two who look at each other.
 const GUARD = [
-  { hero: MASKED, x: 545, y: 270, land: 'crouch', up: 'blade', down: 'arms' },
-  { hero: MASKED, x: 628, y: 270, land: 'crouch', up: 'reverse', down: 'arms', glance: true },
-  { hero: MASKED, x: 385, y: 195, land: 'crouch', up: 'star', down: 'arms', eager: true },
-  { hero: MASKED, x: 785, y: 345, land: 'crouch', up: 'blade', down: 'arms', glance: true },
-  { hero: FAN_GUARD, x: 905, y: 420, land: 'fanlow', up: 'fanfront', down: 'fanlow' },
-  { hero: FAN_GUARD, x: 600, y: 420, land: 'fanlow', up: 'fanup', down: 'fanlow' },
+  { hero: MASKED, x: 556, y: 270 },
+  { hero: MASKED, x: 432, y: 345, glance: true },
+  { hero: MASKED, x: 385, y: 195, eager: true },
+  { hero: MASKED, x: 785, y: 345, glance: true },
+  { hero: FAN_GUARD, x: 905, y: 420 },
+  { hero: FAN_GUARD, x: 600, y: 420 },
 ];
-// How long each one's swing in on a grapple line takes.
-const SWING_MS = 900;
+// How long each one's swing in takes, and how far they skid out of it.
+const SWING_MS = 850;
+const SKID = 20;
 
-// ---------- Sprites, baked once ----------
+// ---------- Sprites and things held ----------
 const puffSprite = (key, rgb) =>
   sprite(`duel-${key}`, [-16, -16, 32, 32], (g) => {
     const d = g.createRadialGradient(0, 0, 1, 0, 0, 16);
-    d.addColorStop(0, `rgba(${rgb},.85)`);
-    d.addColorStop(0.55, `rgba(${rgb},.35)`);
+    d.addColorStop(0, `rgba(${rgb},.9)`);
+    d.addColorStop(0.6, `rgba(${rgb},.5)`);
     d.addColorStop(1, `rgba(${rgb},0)`);
     g.fillStyle = d;
     g.fillRect(-16, -16, 32, 32);
   });
-const SMOKE = () => puffSprite('smoke', '150,152,160');
-const DUST = () => puffSprite('dust', '120,112,100');
-const DOT = () => puffSprite('dot', '255,70,60');
-const MIST = () => puffSprite('mist', '214,196,186');
+// His kit's black smoke (fx.js `SHADOW_SMOKE`), and the stone's pale dust.
+const SMOKE = () => puffSprite('shadow', '16,18,24');
+const DUST = () => puffSprite('dust', '176,156,140');
 // A kunai along angle a, its middle at (x, y): ring, wrapped grip, leaf blade.
-function kunai(g, x, y, a) {
+function kunai(g, x, y, a, held) {
   g.save();
   g.translate(x, y);
   g.rotate(a);
-  g.strokeStyle = INK;
-  g.lineWidth = 2;
-  g.beginPath();
-  g.arc(-8, 0, 2, 0, TAU);
-  g.stroke();
-  g.strokeStyle = '#8a8e96';
-  g.lineWidth = 1;
-  g.stroke();
+  // In a fist, the ring's behind the hand.
+  if (!held) {
+    g.strokeStyle = INK;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(-8, 0, 2, 0, TAU);
+    g.stroke();
+    g.strokeStyle = '#8a8e96';
+    g.lineWidth = 1;
+    g.stroke();
+  }
   outlined(g, '#3a2a22', () => g.rect(-6, -1.2, 6, 2.4), 0.8);
   outlined(g, '#c9ced6', () => {
     g.moveTo(0, -2.2);
@@ -432,447 +482,286 @@ function kunai(g, x, y, a) {
   }, 0.9);
   g.restore();
 }
-// Rods' barbed hook, pointing along angle a, its eye at the origin.
-function hookHead(g, x, y, a) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(a);
-  g.lineCap = 'round';
-  for (const [c, w] of [[INK, 4.5], ['#c9d4e2', 2]]) {
-    g.strokeStyle = c;
+// A sword from the hand at (x, y) along ang: the wrapped hilt behind the fist, a gold guard, a curved steel blade len long (the one he
+// holds at your cage in Area 13, cage.js `blade`).
+function sword(g, x, y, ang, len = BLADE) {
+  const c = Math.cos(ang);
+  const s = Math.sin(ang);
+  const up = c < 0 ? -1 : 1;
+  const k = len / 36;
+  const p = (d, n = 0) => [x + (c * d - s * n * up) * k, y + (s * d + c * n * up) * k];
+  const stroke = (col, w, a, b) => {
+    g.strokeStyle = col;
     g.lineWidth = w;
     g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(8, 0);
-    g.arc(8, 4, 4, -Math.PI / 2, Math.PI * 0.75);
-    g.moveTo(9, 0);
-    g.lineTo(6, -3);
+    g.moveTo(...a);
+    g.lineTo(...b);
+    g.stroke();
+  };
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  stroke(INK, 3.6, p(-11), p(-3.6));
+  stroke('#26222a', 2, p(-11), p(-3.6));
+  g.beginPath();
+  g.moveTo(...p(3.4, -1.1));
+  g.quadraticCurveTo(...p(20, -2.4), ...p(36, -1.6));
+  g.quadraticCurveTo(...p(20, 0.4), ...p(3.4, 1.1));
+  g.closePath();
+  g.fillStyle = '#d6dae0';
+  g.fill();
+  g.strokeStyle = INK;
+  g.lineWidth = 1.1;
+  g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.85)';
+  g.lineWidth = 0.6;
+  g.beginPath();
+  g.moveTo(...p(5, -0.9));
+  g.quadraticCurveTo(...p(20, -1.9), ...p(33, -1.5));
+  g.stroke();
+  stroke(INK, 3, p(3.4, -2.8), p(3.4, 2.8));
+  stroke('#d9a032', 1.5, p(3.4, -2.8), p(3.4, 2.8));
+  g.lineCap = 'butt';
+}
+// Their grapple's rope, hemp with its lay (fx.js `grapple`), its iron hook up at a.
+function rope(g, a, b) {
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(a.x, a.y);
+  g.lineTo(b.x, b.y);
+  for (const [color, width] of [[INK, 3.2], ['#b59a6a', 1.6]]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
     g.stroke();
   }
   g.lineCap = 'butt';
-  g.restore();
-}
-
-// ---------- One sky for the whole film ----------
-// Adrian, Nov 15: falling from the cliff top, the sky went dark (the cliff's picture ran dark under its horizon, and the arena's own sky is
-// navy at its top). So the whole film has one sunrise in world space: the rig's own colours (rig.js `SKY`), navy high over the cliff top,
-// warming all the way down to the arena's floor. The cliff's picture and a copy of the arena baked under it share it, so there's no seam.
-const RIG = MAPS.findIndex((m) => m.name === 'The Gorge Rig');
-function dawnFill(g, rim) {
-  const top = rim - 420;
-  const f = g.createLinearGradient(0, top, 0, H);
-  const at = (y) => clamp01((y - top) / (H - top));
-  [[top, 0], [rim - 250, 1], [rim - 130, 2], [rim - 30, 3], [rim + 90, 4], [(rim + 90 + H) / 2, 5], [H, 6]].forEach(([y, i]) => f.addColorStop(at(y), SKY[1][i]));
-  return f;
-}
-
-// ---------- The cliff top's picture ----------
-// In the arena's own dawn (Adrian, Nov 14: the cutscene's sky should match the fight's): navy overhead going down through the rig's own
-// sky colours (rig.js `SKY`) to its orange band at the horizon, just under the cliff top, the sun's glow low on the right, cloud lit from
-// under. Below the horizon, ranges going darker toward us, down to the navy the arena's picture starts on. Then far peaks, the cliff
-// with its path and two low steps, rock texture, moss and grass, shrubs, the pine leaning out over the lip on the right, its face meeting
-// the arena's left wall at x -6. Everything that faces the sun is lit warm.
-function bakeRim(view, q, rim) {
-  const l = XL - 40;
-  const top = rim - 420;
-  const right = view.l + view.w + SHAKE_ROOM;
-  const bot = view.t - 12;
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round((right - l) * q));
-  c.height = Math.max(1, Math.round((bot - top) * q));
-  const g = c.getContext('2d', { alpha: false });
-  g.scale(q, q);
-  g.translate(-l, -top);
-  let seed = 7193;
-  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const W = right - l;
-  const HZ = rim + 70;
-  const SUN_X = Math.min(right - 140, 900);
-  g.fillStyle = dawnFill(g, rim);
-  g.fillRect(l, top, W, bot - top);
-  const sun = g.createRadialGradient(SUN_X, HZ + 6, 10, SUN_X, HZ + 6, 760);
-  sun.addColorStop(0, 'rgba(255,176,96,.62)');
-  sun.addColorStop(0.18, 'rgba(250,140,70,.3)');
-  sun.addColorStop(0.5, 'rgba(230,110,50,.1)');
-  sun.addColorStop(1, 'rgba(230,110,50,0)');
-  g.fillStyle = sun;
-  g.fillRect(l, top, W, bot - top);
-  // Stars, only high up, gone toward the glow.
-  for (let i = 0; i < W / 16; i++) {
-    const x = l + r() * W;
-    const y = top + r() * 230;
-    const fade = (1 - (y - top) / 240) * (1 - clamp01(1 - Math.abs(x - SUN_X) / 900) * 0.7);
-    g.fillStyle = `rgba(232,236,240,${(0.2 + r() * 0.6) * fade})`;
-    const s = r() < 0.12 ? 2 : 1.2;
-    g.fillRect(x, y, s, s);
-  }
-  // Long thin cloud, dark on top, lit orange from under; warmer and brighter nearer the sun.
-  for (let i = 0; i < W / 120; i++) {
-    const x = l + r() * W;
-    const y = rim - 250 + r() * 210;
-    const w = 70 + r() * 190;
-    const h = 2.4 + r() * 4;
-    const warm = clamp01(1 - Math.abs(x - SUN_X) / 1100) * clamp01((y - (rim - 260)) / 220);
-    g.fillStyle = `rgba(28,30,52,${0.35 + r() * 0.2})`;
+  g.setLineDash([1.4, 2]);
+  g.strokeStyle = 'rgba(60,40,18,.7)';
+  g.lineWidth = 1;
+  g.stroke();
+  g.setLineDash([]);
+  for (const [color, width] of [[INK, 3], ['#c4ccd6', 1.3]]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
     g.beginPath();
-    g.ellipse(x, y, w, h, -0.02, 0, TAU);
-    g.fill();
-    g.fillStyle = `rgba(${235 + Math.floor(r() * 20)},${120 + Math.floor(warm * 60)},${70 + Math.floor(r() * 20)},${0.12 + warm * 0.4})`;
-    g.beginPath();
-    g.ellipse(x + 4, y + h * 0.55, w * 0.9, h * 0.45, -0.02, 0, TAU);
-    g.fill();
-  }
-  // Ranges below the horizon, far to near: hazy and warm, then darker, down to the arena's navy at the bottom.
-  const range = (base, rough, color, lit) => {
-    const pts = [];
-    let y = base;
-    for (let x = l - 20; x <= right + 40; x += 18 + r() * 26) {
-      y = Math.max(base - rough, Math.min(base + rough * 0.4, y + (r() - 0.5) * rough * 0.6));
-      pts.push([x, y]);
-    }
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(l - 20, bot + 4);
-    for (const [x, y] of pts) g.lineTo(x, y);
-    g.lineTo(right + 40, bot + 4);
-    g.closePath();
-    g.fill();
-    if (!lit) return;
-    g.strokeStyle = lit;
-    g.lineWidth = 1.2;
-    g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.moveTo(a.x, a.y + 3);
+    g.lineTo(a.x, a.y - 3);
+    g.quadraticCurveTo(a.x - 5, a.y - 5, a.x - 5.6, a.y);
+    g.moveTo(a.x, a.y - 3);
+    g.quadraticCurveTo(a.x + 5, a.y - 5, a.x + 5.6, a.y);
     g.stroke();
+  }
+}
+// A critically damped spring on the camera (raid.js `follower`): every change of shot is a move, never a cut.
+function follower() {
+  let c = null;
+  let goal = null;
+  const v = { x: 0, y: 0, z: 0, roll: 0 };
+  return (to, tau, dt) => {
+    if (!c) c = { x: to.x, y: to.y, z: to.z, roll: to.roll ?? 0 };
+    goal ??= { ...c };
+    const s = Math.min(0.05, dt / 1000);
+    const w = Math.min(4.6 / (tau / 1000), 0.6 / Math.max(s, 1e-4));
+    // The goal itself eased first, so a new shot's move starts gently instead of at full pull (no jolt on a change of shot).
+    const k = 1 - Math.exp(-s / Math.min(0.14, (0.3 * tau) / 1000));
+    for (const key of ['x', 'y', 'z', 'roll']) {
+      goal[key] += ((to[key] ?? 0) - goal[key]) * k;
+      v[key] += (w * w * (goal[key] - c[key]) - 2 * w * v[key]) * s;
+      c[key] += v[key] * s;
+    }
+    return { ...c };
   };
-  // Far ranges in the haze, faint, the sky showing through them, so falling past them never goes dark.
-  const haze = (y, rgb, a) => {
-    const f = g.createLinearGradient(0, y - 40, 0, y + 90);
-    f.addColorStop(0, `rgba(${rgb},${a})`);
-    f.addColorStop(1, `rgba(${rgb},0)`);
-    return f;
-  };
-  range(HZ - 6, 34, haze(HZ - 6, '106,68,64', 0.55), 'rgba(255,170,110,.35)');
-  for (let i = 0; i < W / 140; i++) {
-    g.fillStyle = `rgba(214,180,160,${0.06 + r() * 0.08})`;
-    g.beginPath();
-    g.ellipse(l + r() * W, HZ + 34 + r() * 20, 120 + r() * 120, 6 + r() * 6, 0, 0, TAU);
-    g.fill();
-  }
-  range(HZ + 40, 26, haze(HZ + 40, '90,56,52', 0.3), 'rgba(255,160,100,.18)');
-  // Far peaks behind the cliff top, lit warm on the sun's side, and mist along their feet.
-  const { peak, bentPine } = KIT;
-  for (let x = l - 60; x < -60; x += 150 + r() * 130) peak(g, r, x, rim + 4, 90 + r() * 120, 70 + r() * 50, SUN_X, '#4a3436', '#121828', r() < 0.5 ? '#d08a66' : null);
-  // Little pines along the far ridges, black against the glow.
-  g.fillStyle = '#0a0e18';
-  for (let x = l; x < -80; x += 8 + r() * 22) {
-    const b = rim + 2 - r() * 6;
-    const h = 8 + r() * 12;
-    g.beginPath();
-    g.moveTo(x - h * 0.28, b);
-    g.lineTo(x, b - h);
-    g.lineTo(x + h * 0.28, b);
-    g.fill();
-  }
-  const mist = g.createLinearGradient(0, rim - 60, 0, rim + PATH_Y);
-  mist.addColorStop(0, 'rgba(200,170,160,0)');
-  mist.addColorStop(1, 'rgba(200,170,160,.32)');
-  g.fillStyle = mist;
-  g.fillRect(l, rim - 60, -l, 60 + PATH_Y);
-  // The cliff: the path, its two steps, the top, the lip, the overhang's underside, the face down to the arena's wall.
-  const surf = [];
-  let y0 = PATH_Y;
-  for (let x = l; x < STEPS[0][0]; x += 24) surf.push([x, rim + PATH_Y + (r() - 0.5) * 2]);
-  for (const [i, [sx, sy]] of STEPS.entries()) {
-    surf.push([sx, rim + y0], [sx + 2, rim + sy]);
-    const end = STEPS[i + 1]?.[0] ?? LIP - 8;
-    for (let x = sx + 24; x < end; x += 24) surf.push([x, rim + sy + (r() - 0.5) * 2]);
-    y0 = sy;
-  }
-  const face = [[LIP, rim], [LIP + 2, rim + 6], [LIP - 6, rim + 20], [42, rim + 38], [30, rim + 60], [18, rim + 96], [8, rim + 140]];
-  for (let y = rim + 170; y < bot; y += 30) face.push([-6 + (r() - 0.5) * 10, y]);
-  face.push([-6, bot + 2]);
-  const cliff = () => {
-    g.beginPath();
-    g.moveTo(l, bot + 2);
-    for (const [x, y] of surf) g.lineTo(x, y);
-    for (const [x, y] of face) g.lineTo(x, y);
-    g.closePath();
-  };
-  cliff();
-  const rock = g.createLinearGradient(view.l - 34, 0, 60, 0);
-  rock.addColorStop(0, '#070b10');
-  rock.addColorStop(0.5, '#151a24');
-  rock.addColorStop(1, '#33303a');
-  g.fillStyle = rock;
-  g.fill();
-  g.save();
-  g.clip();
-  // The top's own band of rock, lit by the dawn, and strata under it.
-  const band = g.createLinearGradient(0, rim - 2, 0, rim + 44);
-  band.addColorStop(0, '#4a4248');
-  band.addColorStop(1, 'rgba(20,27,36,0)');
-  g.fillStyle = band;
-  g.fillRect(l, rim - 4, LIP - l + 10, 48 + PATH_Y);
-  // The face toward the sun: warm on its right edge.
-  const faceLit = g.createLinearGradient(-30, 0, LIP + 4, 0);
-  faceLit.addColorStop(0, 'rgba(255,150,90,0)');
-  faceLit.addColorStop(1, 'rgba(255,150,90,.28)');
-  g.fillStyle = faceLit;
-  g.fillRect(-30, rim, LIP + 40, bot - rim);
-  g.strokeStyle = 'rgba(2,4,8,.42)';
-  g.lineWidth = 1.6;
-  g.beginPath();
-  for (let y = rim + 30; y < bot; y += 16 + r() * 18) {
-    let x = l;
-    let a = y;
-    g.moveTo(x, a);
-    while (x < 70) {
-      const run = 20 + r() * 44;
-      x += run;
-      a += run * 0.08 + (r() - 0.5) * 4;
-      if (r() < 0.22) g.moveTo(x, a);
-      else g.lineTo(x, a);
-    }
-  }
-  g.stroke();
-  // Grain: light and dark flecks, cracks running down, lichen on the stone.
-  for (let i = 0; i < W * 1.4; i++) {
-    const x = l + r() * (LIP - l);
-    const y = rim + r() * (bot - rim);
-    g.fillStyle = r() < 0.5 ? `rgba(255,230,200,${0.03 + r() * 0.06})` : `rgba(0,0,0,${0.08 + r() * 0.12})`;
-    g.fillRect(x, y, 1 + r() * 2, 1 + r() * 1.4);
-  }
-  g.strokeStyle = 'rgba(0,0,0,.5)';
-  g.lineWidth = 1;
-  g.beginPath();
-  for (let i = 0; i < W / 40; i++) {
-    let x = l + r() * (LIP - l);
-    let y = rim + 6 + r() * 60;
-    g.moveTo(x, y);
-    for (let k = 0; k < 4; k++) {
-      x += (r() - 0.5) * 8;
-      y += 6 + r() * 10;
-      g.lineTo(x, y);
-    }
-  }
-  g.stroke();
-  for (let i = 0; i < W / 30; i++) {
-    g.fillStyle = r() < 0.6 ? 'rgba(110,128,80,.22)' : 'rgba(190,170,110,.18)';
-    g.beginPath();
-    g.ellipse(l + r() * (LIP - l), rim + 4 + r() * 70, 2 + r() * 5, 1 + r() * 2.5, 0, 0, TAU);
-    g.fill();
-  }
-  g.restore();
-  // Every edge you'd stand on, lit warm from the sun's side: the path, the steps, the top to the lip. Moss along it.
-  g.lineJoin = 'round';
-  g.strokeStyle = '#2f3d2c';
-  g.lineWidth = 3;
-  g.beginPath();
-  surf.forEach(([x, y], i) => (i ? g.lineTo(x, y + 1) : g.moveTo(x, y + 1)));
-  g.stroke();
-  g.strokeStyle = 'rgba(255,178,120,.55)';
-  g.lineWidth = 1.4;
-  g.beginPath();
-  surf.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-  g.lineTo(LIP, rim);
-  g.lineTo(LIP + 2, rim + 6);
-  g.stroke();
-  // Shrubs by the path, round and dark, their tops caught by the glow.
-  for (let x = l + 30; x < -40; x += 70 + r() * 120) {
-    if (Math.abs(x - ROCK[0]) < 50 || Math.abs(x - BOULDER[0]) < 40) continue;
-    const y = rim + groundY(x);
-    const s = 5 + r() * 6;
-    for (let k = 0; k < 4; k++) {
-      const bx = x + (k - 1.5) * s * 0.8;
-      const by = y - s * (0.6 + r() * 0.5);
-      outlined(g, '#16211a', () => g.arc(bx, by, s * (0.7 + r() * 0.3), 0, TAU), 1.2);
-      g.fillStyle = 'rgba(255,170,110,.22)';
-      g.beginPath();
-      g.arc(bx + s * 0.25, by - s * 0.3, s * 0.4, 0, TAU);
-      g.fill();
-    }
-  }
-  // Grass: tufts of curved blades, tips lit, a few small cream and red flowers among them.
-  for (let x = l + 10; x < LIP - 6; x += 9 + r() * 18) {
-    const y = rim + groundY(x) + 1;
-    const n = 3 + Math.floor(r() * 3);
-    for (let k = 0; k < n; k++) {
-      const h = 3 + r() * 6;
-      const lean = (r() - 0.3) * 4;
-      g.strokeStyle = r() < 0.5 ? '#56653f' : '#3e4c30';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(x + k * 1.4, y);
-      g.quadraticCurveTo(x + k * 1.4, y - h * 0.6, x + k * 1.4 + lean, y - h);
-      g.stroke();
-      g.fillStyle = 'rgba(255,196,130,.5)';
-      g.fillRect(x + k * 1.4 + lean - 0.4, y - h, 0.9, 0.9);
-    }
-    if (r() < 0.16) {
-      g.fillStyle = r() < 0.6 ? '#efe2c4' : '#c8503c';
-      g.fillRect(x + 2, y - 4 - r() * 3, 1.6, 1.6);
-    }
-  }
-  // A stone lantern and a small pine by the path; his rock and the girl's boulder; stones; the pine leaning out over the lip.
-  stoneLantern(g, STONE, rim + PATH_Y);
-  bentPine(g, -930, rim + PATH_Y, 70, '#0d141c');
-  boulder(g, ROCK, rim, r);
-  boulder(g, BOULDER, rim, r);
-  for (const [x, s] of [[-500, 4], [-300, 5], [-180, 3.5], [-20, 3], [-470, 3], [-610, 3.2], [-700, 4]]) {
-    outlined(g, '#2a2c34', () => g.ellipse(x, rim + groundY(x) - s * 0.4, s * 1.5, s, 0, Math.PI, 0), 1.2);
-    g.fillStyle = 'rgba(255,180,120,.4)';
-    g.fillRect(x - s * 0.4, rim + groundY(x) - s * 1.3, s * 1.1, 0.8);
-  }
-  pine(g, PINE, rim);
-  return { c, l, top, w: right - l, h: bot - top };
 }
 
-function boulder(g, [x, h, w], rim, r) {
-  const pts = [[x - w - 8, rim + 1], [x - w - 2, rim - h * 0.55], [x - w + 6, rim - h], [x + w - 4, rim - h], [x + w + 4, rim - h * 0.5], [x + w + 10, rim + 1]];
-  const fill = g.createLinearGradient(x - w, 0, x + w, 0);
-  fill.addColorStop(0, '#1a1e26');
-  fill.addColorStop(0.6, '#3c3e46');
-  fill.addColorStop(1, '#5a4a48');
-  outlined(g, fill, () => pts.forEach(([px, py], i) => (i ? g.lineTo(px, py + (i > 1 && i < 4 ? 0 : (r() - 0.5) * 2)) : g.moveTo(px, py))), 1.8);
-  // A crack, flecks, moss at its foot; its top and sunward side lit.
-  g.strokeStyle = 'rgba(0,0,0,.45)';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(x - w * 0.2, rim - h);
-  g.lineTo(x - w * 0.1, rim - h * 0.6);
-  g.lineTo(x - w * 0.3, rim - h * 0.25);
-  g.stroke();
-  for (let i = 0; i < w * 1.5; i++) {
-    g.fillStyle = r() < 0.5 ? 'rgba(255,230,200,.08)' : 'rgba(0,0,0,.18)';
-    g.fillRect(x - w + r() * w * 2, rim - h + r() * h, 1.4, 1);
-  }
-  g.fillStyle = 'rgba(70,96,56,.5)';
-  g.beginPath();
-  g.ellipse(x - w * 0.4, rim - 2, w * 0.6, 3, 0, Math.PI, 0);
-  g.fill();
-  g.fillStyle = 'rgba(255,200,150,.5)';
-  g.fillRect(x - w + 7, rim - h, w * 2 - 12, 1.3);
-  g.fillStyle = 'rgba(255,160,100,.25)';
-  g.fillRect(x + w - 2, rim - h * 0.9, 3, h * 0.8);
-}
-// Adrian, Nov 14: no stretched arms. Any hand past an arm's length from the shoulder is brought back in along the same line.
-function arm([x, y]) {
-  const dx = x - SHOULDER[0];
-  const dy = y - SHOULDER[1];
-  const d = Math.hypot(dx, dy);
-  return d <= ARM ? [x, y] : [SHOULDER[0] + (dx / d) * ARM, SHOULDER[1] + (dy / d) * ARM];
-}
-// A point in a figure's own units (facing right, feet at 0) in the world, given where it stands, which way it faces and its turn.
+const RIG = MAPS.findIndex((m) => m.name === 'The Gorge Rig');
+// A point in a figure's own units (facing right, feet at 0) in the world, given where they are, their facing and turn (about the middle).
 function worldOf(s, [px, py]) {
   const rot = s.rot ?? 0;
   const dx = s.f * px;
   const dy = py + BODY;
   return { x: s.x + dx * Math.cos(rot) - dy * Math.sin(rot), y: s.y - BODY + dx * Math.sin(rot) + dy * Math.cos(rot) };
 }
-const handOf = (s, p) => worldOf(s, arm(p));
-// An arm pointing from the shoulder toward a point in the world, at most an arm's length out, in the figure's own units.
-function aimReach(s, at) {
-  const sh = worldOf(s, SHOULDER);
-  const a = Math.atan2(at.y - sh.y, at.x - sh.x) - (s.rot ?? 0);
-  const len = Math.min(ARM, Math.hypot(at.x - sh.x, at.y - sh.y));
-  // Back into the figure's own units: undo the facing.
-  return [SHOULDER[0] + Math.cos(a) * len * s.f, SHOULDER[1] + Math.sin(a) * len];
-}
-// Both arms wheeling round the shoulder (thrown off balance, falling), half a turn apart.
-const wheel = (t, speed = 110) => {
-  const a = t / speed;
-  return [[SHOULDER[0] + Math.cos(a) * 13, SHOULDER[1] + Math.sin(a) * 13], [SHOULDER[0] + Math.cos(a + Math.PI) * 13, SHOULDER[1] + Math.sin(a + Math.PI) * 13]];
-};
 const mid = (s) => ({ x: s.x, y: s.y - BODY });
-// A tucked flip between a and b: a whole turn (dir -1 back, 1 forward), fastest in the middle like a body pulled in, and how tucked.
-const flip = (t, a, b, dir = -1) => ({ rot: dir * TAU * ease(span(t, a, b)), tuck: bump(t, a, b) });
+// The near hand in a film state, in the world. k: his size (Kalpe's body is BUFF times a man's).
+const handIn = (s, k = 1) => worldOf(s, clubJoints(s.cs, s.ci).near.map((v) => v * k));
 
 // ---------- The entrance ----------
 // name: what your subtitles say.
-export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
+export function kalpeEntrance(stop, you, boss, card, seen, name = 'You') {
+  addDuelStates();
+  const dev = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
+  const met = dev?.has('duel') ? dev.has('met') : seen || !!dev?.has('met');
   const [SY_X, SY_Y] = stop.start.you;
   const [SK_X, SK_Y] = stop.start.boss;
   let start = null;
   let barsOut = null;
   let skipped = false;
+  let seeking = false;
   let lastNow = null;
   let rim = null;
-  let rimImg = null;
-  let rimKey = '';
+  let cliff = null;
+  let cliffKey = '';
   let mistFill = null;
-  let gradeImg = null;
   let warmArena = null;
-  let gradeKey = '';
   let youO = null;
   let cam = { x: 0, y: 0, z: 1, view: null };
+  const spring = follower();
+  let camNow = null;
   let leafAt = 0;
-  // The real clock held while time is stopped, so capes and breaths hold too.
-  let frozeAt = null;
   const off = met ? realAt(MET_FROM) : 0;
   const fired = new Set();
   const once = (k, at, t, fn) => {
-    if (t >= at && !fired.has(k)) {
-      fired.add(k);
-      // A rematch starts part way in: what came before it happened off screen.
-      if (!skipped && at >= (met ? MET_FROM : 0)) fn();
-    }
+    if (t < at || fired.has(k)) return;
+    fired.add(k);
+    // A rematch or a dev start begins part way in: what came well before it happened off screen.
+    if (!skipped && at >= (met ? MET_FROM : 0) && !(seeking && t - at > 600)) fn();
   };
   const parts = [];
   const rings = [];
-  const add = (p) => parts.length < 600 && parts.push(p);
+  const add = (p) => parts.length < 420 && parts.push(p);
   const tauOf = (now) => story(now - start + off);
   setRigWatch(false);
 
-  const look = (hero, extra) => ({ hero, color: MEN, x: 0, y: 0, f: 1, vx: 0, ground: true, t: 0, gun: PISTOL, noGun: true, alpha: 1, label: '', skin: false, small: false, giant: false, spin: 0, flash: 0, flashGun: PISTOL, throwing: 0, swing: 0, ...extra });
-  const KAL = look(NINJA, { color: KALPE_RED });
-
-  // A figure at feet (x, y), turned by rot, squashed by sy, narrowed by sx (turning round). On the ground the squash is from the feet; in
-  // the air everything turns and tucks about the middle. With hands placed (reach, always within an arm's length), a walk (gait), a pose
-  // easing into another (pose2, pu), `vector`, or close to a tight camera, it's drawn shape by shape (sprites go soft past ~3.7x);
-  // otherwise stamped. shadow: a soft dark patch on the ground under them.
-  function person(g, o, x, y, opt = {}) {
-    const { f = 1, pose = null, pose2 = null, pu = 0, reach = null, rot = 0, sy = 1, sx = 1, vx = 0, ground = true, air = false, noGun = true, gun = null, swing = 0, flash = 0, alpha = 1, vector = false, gait = null, shadow = false, drawn = false } = opt;
-    const near = cam.z > 3.2 && Math.abs(x - cam.x) < 520 / cam.z && Math.abs(y - cam.y) < 420 / cam.z;
-    if (shadow && ground && alpha > 0.4) {
-      g.globalAlpha = alpha;
-      g.fillStyle = 'rgba(4,6,10,.38)';
+  const KAL = { hero: NINJA, color: KALPE_RED, id: 9001 };
+  const man = (hero, i) => ({ hero, color: MEN, id: 9010 + i, v: i });
+  // A body where `at(t)` puts it, stamped as the fight stamps it: its speed comes from its own path, so it walks, runs, turns, jumps, lands
+  // and skids by the fight's rules; `cs` holds it in a film pose. turn: its rot about the middle.
+  function person(g, look, at, t, clock = t) {
+    const s = at(t);
+    if (!s) return null;
+    const a = at(t - 8);
+    const b = at(t + 8);
+    const seam = !a?.f || !b?.f || Math.abs(b.x - a.x) > 30 || Math.abs(b.y - a.y) > 40;
+    const ground = s.ground ?? true;
+    const vx = seam ? 0 : ((b.x - a.x) / 16) * 33.3;
+    const vy = seam || ground ? 0 : ((b.y - a.y) / 16) * 33.3;
+    const alpha = s.alpha ?? 1;
+    const lit = lightOn(s, t, look.id);
+    if (ground && alpha > 0.4) {
+      // Their shadow, drawn out away from the nearest lantern and the dawn.
+      g.fillStyle = 'rgba(4,6,14,.34)';
       g.beginPath();
-      g.ellipse(x, y + 0.5, 13 * Math.max(0.6, sx), 2.6, 0, 0, TAU);
+      g.ellipse(s.x + lit.cast * 8, s.y + 1.5, 13 + Math.abs(lit.cast) * 8, 2.6, 0, 0, TAU);
       g.fill();
-      g.globalAlpha = 1;
+    }
+    relit(g, s, lit, s.gun === SNIPER_GUN ? 170 : 66, (b) => {
+      b.save();
+      if (s.rot) {
+        b.translate(s.x, s.y - BODY);
+        b.rotate(s.rot);
+        b.translate(-s.x, BODY - s.y);
+      }
+      stampHero(b, {
+        gun: PISTOL, flash: 0, flashGun: PISTOL, skin: false, small: false, giant: false, spin: 0, throwing: 0, swing: 0, ...look,
+        x: s.x, y: s.y, f: s.f, vx, vy, ground, t: clock, alpha, label: '', noGun: !s.gun && s.gun !== 0, hitAgo: s.hitAgo ?? 1e9, cast: s.cast ?? null, kit: s.kit ?? null,
+        cs: s.cs, ci: s.ci, j: undefined, dash: false, ...(s.gun != null && { gun: s.gun }), ...(s.flash && { flash: s.flash, flashGun: PISTOL }),
+      });
+      b.restore();
+    });
+    return s;
+  }
+  // The place's light on a body at s: the night over it (how much, what colour), the dawn's rim down its right side, each lantern near it.
+  // cast: which way its shadow goes, -1 to 1. All of it gone by the time the fight's own picture takes over.
+  function lightOn(s, t, id) {
+    const on = 1 - span(t, ...T.BACK);
+    if (s.y > rim + 60) return { night: ['#2a1230', 0.14 * on], rim: ['#ffb07a', 0.62 * on], lamps: [], cast: -0.5 * on };
+    const far = clamp01((LIP - s.x) / 620);
+    const lamps = [];
+    let cast = -0.6 * (1 - far);
+    for (const [i, [x, y]] of lampSpots(rim).entries()) {
+      const near = 1 - Math.hypot(s.x - x, (s.y - 24 - y) * 1.4) / 120;
+      if (near <= 0) continue;
+      lamps.push([x, y, near * (0.3 + 0.04 * Math.sin(t / 170 + i * 2))]);
+      cast += (Math.sign(s.x - x) || 1) * near * 0.8;
+    }
+    // Time stopped: he keeps his colour, so less of the night on him.
+    const k = id === KAL.id && t >= T.FREEZE && t < T.RESUME ? 0.4 : 1;
+    return { night: ['#0b1036', mix(0.08, 0.36, far) * k], rim: ['#ffb894', mix(0.8, 0.26, far)], lamps, cast: Math.max(-1, Math.min(1, cast)) };
+  }
+  // Paints a body on a buffer of its own, in the same pixels, lays the light over just the body, and puts it down where it was. wide: how far
+  // right of him it reaches (the rifle's laser).
+  let BUF = null;
+  function relit(g, s, lit, wide, paint) {
+    const M = g.getTransform();
+    const k = Math.hypot(M.a, M.b);
+    const at = (x, y) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f];
+    // Standing, the box fits the body (swords and hat brims in it); turned or in the air, room for every angle. Only the part on the picture.
+    const [l, u, d] = s.rot || s.ground === false ? [66, 88, 44] : [56, 86, 14];
+    let [x0, y0] = at(s.x - l, s.y - u).map(Math.floor);
+    let x1 = x0 + Math.ceil((l + Math.max(wide, l)) * k) + 2;
+    let y1 = y0 + Math.ceil((u + d) * k) + 2;
+    [x0, y0, x1, y1] = [Math.max(x0, 0), Math.max(y0, 0), Math.min(x1, g.canvas.width), Math.min(y1, g.canvas.height)];
+    const [w, h] = [x1 - x0, y1 - y0];
+    // Off the picture: painted straight, so the cloth on it keeps moving.
+    if (!(lit.night[1] > 0) || !(k > 0) || w <= 0 || h <= 0) return paint(g);
+    // r, the light's shape, is half size: light is soft, and it's most of the pixels.
+    const [w2, h2] = [Math.ceil(w / 2), Math.ceil(h / 2)];
+    BUF ??= [0, 1].map(() => document.createElement('canvas').getContext('2d'));
+    const [b, r] = BUF;
+    for (const c of BUF) {
+      if (c.canvas.width < w || c.canvas.height < h) Object.assign(c.canvas, { width: Math.max(c.canvas.width, w), height: Math.max(c.canvas.height, h) });
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      c.clearRect(0, 0, w, h);
+    }
+    b.setTransform(M.a, M.b, M.c, M.d, M.e - x0, M.f - y0);
+    paint(b);
+    b.setTransform(1, 0, 0, 1, 0, 0);
+    b.globalCompositeOperation = 'source-atop';
+    [b.fillStyle, b.globalAlpha] = lit.night;
+    b.fillRect(0, 0, w, h);
+    b.globalAlpha = 1;
+    // Light goes on with 'overlay': it lifts the cloth and skin and leaves the ink outline and its soft edge dark (painted over them, the
+    // edge turned into a pale halo). Each light is first cut to the body's shape on r.
+    const light = (a) => {
+      r.globalCompositeOperation = 'destination-in';
+      r.drawImage(b.canvas, 0, 0, w, h, 0, 0, w, h);
+      b.globalCompositeOperation = 'overlay';
+      b.globalAlpha = a;
+      b.drawImage(r.canvas, 0, 0, w, h, 0, 0, w, h);
+      b.globalAlpha = 1;
+      r.setTransform(1, 0, 0, 1, 0, 0);
+      r.globalCompositeOperation = 'source-over';
+      r.clearRect(0, 0, w, h);
+    };
+    if (lit.lamps.length) {
+      r.setTransform(M.a, M.b, M.c, M.d, M.e - x0, M.f - y0);
+      for (const [x, y, a] of lit.lamps) {
+        r.save();
+        r.globalAlpha = Math.min(1, a * 2.2);
+        r.translate(x, y);
+        r.scale(6.5, 6.5);
+        stamp(r, puffSprite('lamp', '255,140,58'));
+        r.restore();
+      }
+      r.setTransform(1, 0, 0, 1, 0, 0);
+      light(1);
+    }
+    // The rim: a band down the right of the body, kept inside its ink outline (the body moved left a little, less the body moved left
+    // more), in the dawn's colour, at half size.
+    if (lit.rim[1] > 0.02) {
+      const half = (dx, dy) => r.drawImage(b.canvas, 0, 0, w, h, dx / 2, dy / 2, w2, h2);
+      half(-1.6 * k, 0.3 * k);
+      r.globalCompositeOperation = 'destination-out';
+      half(-4.8 * k, 1.1 * k);
+      r.globalCompositeOperation = 'source-in';
+      r.fillStyle = lit.rim[0];
+      r.fillRect(0, 0, w2, h2);
+      b.globalCompositeOperation = 'overlay';
+      b.globalAlpha = lit.rim[1];
+      b.drawImage(r.canvas, 0, 0, w2, h2, 0, 0, w, h);
     }
     g.save();
-    if (ground) {
-      g.translate(x, y);
-      if (sy !== 1) g.scale(1 + (1 - sy) * 0.5, sy);
-      if (sx !== 1) g.scale(sx, 1);
-      if (rot) {
-        g.translate(0, -BODY);
-        g.rotate(rot);
-        g.translate(0, BODY);
-      }
-    } else {
-      g.translate(x, y - BODY);
-      if (rot) g.rotate(rot);
-      g.scale(sx * (1 + (1 - sy) * 0.3), sy);
-      g.translate(0, BODY);
-    }
-    const p = { ...o, x: 0, y: 0, f, vx, ground, air, noGun, gun: gun ?? o.gun, swing: gait ? gait.swing : swing, lift: gait?.lift ?? null, bob: gait?.bob ?? 0, flash, flashGun: gun ?? o.gun ?? PISTOL, label: '', alpha, walkD: gait?.d ?? null, run: !!gait?.run, drawn };
-    if (pose || pose2) {
-      const blending = pose2 && pu > 0 && pu < 1;
-      const now = pose2 && pu >= 1 ? pose2 : pose;
-      if (blending || gait || near || vector || !now) drawPose(g, p, pose, pose2 ?? pose, pose2 ? clamp01(pu) : 0);
-      else stampPose(g, p, now);
-    } else if (reach || vector || gait || air || near) drawHero(g, { ...p, reach: reach && reach.map(arm) });
-    else stampHero(g, p);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(b.canvas, 0, 0, w, h, x0, y0, w, h);
     g.restore();
   }
 
   // ---------- Flight paths, built once the cliff's height is known ----------
-  // One gravity G (px per story ms squared) for both of you, set per screen so you land on the short tower on time. You're thrown from the
-  // lip at V0; the line going taut at KA checks your fall and swings you back toward him (VY1 down, and whatever across puts you on the
-  // tower); then nothing touches you until the planks. He leaves the edge at KA on whatever puts him on the bell frame at LANDK.
-  // cross: when he passes over you (you both turn).
+  // One gravity (px per story ms squared) for both of you, set per screen so you land on the short tower on time. You're thrown from the lip
+  // at V0; the line going taut at KA checks your fall and swings you back toward him (VY1 down, and whatever across puts you on the tower);
+  // then nothing touches you until the planks. He leaves the edge at KA on whatever puts him on the bell frame at LANDK. cross: when he
+  // passes over you (you both turn).
   let PATHS = null;
   function paths() {
     if (PATHS) return PATHS;
@@ -880,507 +769,395 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
     const t2 = T.LANDY - KA;
     const V0 = { x: 0.34, y: -0.16 };
     const VY1 = 0.03;
-    const G = (SY_Y - rim - V0.y * t1 - VY1 * t2) / (0.5 * (t1 * t1 + t2 * t2));
-    const p1 = { x: XS + V0.x * t1, y: rim + V0.y * t1 + 0.5 * G * t1 * t1 };
-    const you = [{ t: S, x: XS, y: rim, vx: V0.x, vy: V0.y }, { t: KA, ...p1, vx: (SY_X - p1.x) / t2, vy: VY1 }];
+    const g = (SY_Y - rim - V0.y * t1 - VY1 * t2) / (0.5 * (t1 * t1 + t2 * t2));
+    const p1 = { x: XS + V0.x * t1, y: rim + V0.y * t1 + 0.5 * g * t1 * t1 };
     const tk = T.LANDK - KA;
-    const him = [{ t: KA, x: EDGE_X, y: rim, vx: (SK_X - EDGE_X) / tk, vy: (SK_Y - rim) / tk - 0.5 * G * tk }];
-    PATHS = { you, him, G, cross: T.LANDK };
+    PATHS = {
+      you: [{ t: S, x: XS, y: rim, vx: V0.x, vy: V0.y }, { t: KA, ...p1, vx: (SY_X - p1.x) / t2, vy: VY1 }],
+      him: [{ t: KA, x: EDGE_X, y: rim, vx: (SK_X - EDGE_X) / tk, vy: (SK_Y - rim) / tk - 0.5 * g * tk }],
+      g, cross: T.LANDK,
+    };
     for (let t = KA; t < T.LANDY; t += 5) {
-      if (fall(him, t).x >= fall(you, t).x) {
+      if (fall(PATHS.him, t).x >= fall(PATHS.you, t).x) {
         PATHS.cross = t;
         break;
       }
     }
     return PATHS;
   }
-  // Where a body is at story time t: on the last piece it has started, a parabola under G.
+  // Where a body is at story time t: on the last piece it has started, a parabola.
   function fall(pieces, t) {
     let p = pieces[0];
     for (const q of pieces) if (t >= q.t) p = q;
     const d = Math.max(0, t - p.t);
-    return { x: p.x + p.vx * d, y: p.y + p.vy * d + 0.5 * paths().G * d * d };
+    return { x: p.x + p.vx * d, y: p.y + p.vy * d + 0.5 * PATHS.g * d * d };
   }
   const fallYou = (t) => fall(paths().you, t);
   const fallHim = (t) => fall(paths().him, t);
 
   // ---------- The exchange in the air ----------
-  // Where each of your rounds meets his blade, 22 along it at the middle of each cut. Worked out once (positions don't depend on it).
-  let AIR = null;
-  function air() {
-    if (AIR) return AIR;
-    const cuts = T.BLOCK.map((b) => {
-      const k = kalAt(b);
-      const h = arm(k.reach[1]);
-      return worldOf(k, [h[0] + Math.cos(k.ang) * 22, h[1] + Math.sin(k.ang) * 22]);
-    });
-    return (AIR = { cuts });
-  }
-  // Your hook flies from your hand as you throw it to his sash where he stands on the edge. (Apart from air(): your arm aims with it.)
-  let HOOK = null;
-  function hookPath() {
-    if (HOOK) return HOOK;
-    const y = youAt(T.HOOKFIRE);
-    return (HOOK = { from: handOf(y, y.reach[1]), to: worldOf(kalAt(T.HOOKBITE), SASH) });
-  }
+  // Where each of your rounds meets his blade, 22 along it at the middle of each cut. Worked out once.
+  let MEET = null;
+  const meets = () => (MEET ??= T.BLOCK.map((b) => {
+    const k = kalAt(b);
+    const h = handIn(k, BUFF);
+    const a = bladeDir(k);
+    return { x: h.x + Math.cos(a) * 22, y: h.y + Math.sin(a) * 22 };
+  }));
+  // His blade's angle in the world.
+  const bladeDir = (k) => (k.rot ?? 0) + (k.f > 0 ? k.ang : PI - k.ang);
 
-  // ---------- Where everyone is ----------
-  // You in the air without the turns (for aiming at you).
-  const youBase = (t) => ({ ...fallYou(t), f: 1 });
-  // You: walking in, standing; the pistol at his chest; the walk to the lip; the rifle; the run and the shove; pushed off; the hook, the
-  // fight in the air; the landing.
+  // ---------- You ----------
+  // Walking in; looking round; the pistol on him; the walk to the lip; Parker's rifle; the run and the shove; thrown off; the hook, the
+  // fight in the air; the landing, and there till the fight.
   function youAt(t) {
-    if (t < T.WALKIN[0]) return null;
+    if (t < 0) return null;
+    const floor = (x) => ({ x, y: rim + groundY(x), f: 1 });
     if (t < T.YWALK2[0]) {
-      const u = span(t, ...T.WALKIN);
-      const x = mix(START_X, YOU_X, trip(u, 0, 0.18));
-      const s = { x, y: rim + groundY(x), f: 1, vx: u < 1 ? 3 : 0, gait: u < 1 ? walk(x - START_X, STRIDE_IN) : null };
-      // The pistol: up at his chest from the moment time comes back; pushed down by his finger; put away.
-      if (t >= T.RESUME && t < T.HOLSTER) return { ...s, gun: 0.95 * ease(span(t, ...T.NUDGE)) };
-      return s;
+      const s = floor(mix(START_X, YOU_X, trip(span(t, ...T.WALKIN), 0, 0.12)));
+      if (t < T.LOOKBACK) return s;
+      // The twig: round to it; they're there too; back round, the pistol up, going back from the knife as it comes.
+      const gun = t >= T.GUNUP && t < T.L_WALK + 500 ? PISTOL : null;
+      if (t < T.A3 + 120) return { ...s, ...turning(t, T.LOOKBACK, 1, -1), gun };
+      const shy = ease(span(t, T.THROW + 110, T.FREEZE)) * (1 - ease(span(t, T.RESUME + 120, T.RESUME + 420)));
+      return { ...s, ...turning(t, T.A3 + 120, -1, 1), gun, x: s.x - 3 * shy, ...(shy > 0 && frame('dzshy', shy)) };
     }
-    if (t < T.RIFLE[0]) {
-      const u = span(t, ...T.YWALK2);
-      const x = mix(YOU_X, YLIP, trip(u, 0.12, 0.15));
-      return { x, y: rim, f: 1, vx: u > 0 && u < 1 ? 3 : 0, gait: u > 0 && u < 1 ? walk(x - YOU_X, STRIDE_Y2) : null };
+    if (t < T.RIFLE[0]) return floor(mix(YOU_X, YLIP, trip(span(t, ...T.YWALK2), 0.1, 0.12)));
+    // Parker's rifle off your back, the bolt worked, level on him until you sling it.
+    if (t < T.PUTAWAY[0]) {
+      const s = { ...floor(YLIP), gun: SNIPER_GUN };
+      if (t < T.RIFLE[0] + 340) return { ...s, ...frame('dzsling', 1 - span(t, T.RIFLE[0], T.RIFLE[0] + 340)) };
+      const u = span(t, T.RIFLE[0] + 380, T.RIFLE[0] + 1380);
+      return { ...s, cast: u < 1 ? { g: SNIPER, u } : null };
     }
-    // Parker's rifle at his back, level, from the bolt until you sling it.
-    if (t < T.PUTAWAY + 300) return { x: YLIP, y: rim, f: 1, rifle: true };
-    // Weight back, low: about to go.
-    if (t < T.CHARGE[0]) {
-      const w = ease(span(t, ...T.WINDUP));
-      return { x: YLIP - 3 * w, y: rim, f: 1, rot: -0.08 * w, sy: 1 - 0.06 * w, reach: [[-6 + w, -17], [2 - w * 2, -18]] };
+    if (t < T.WINDUP[0]) {
+      const u = span(t, T.PUTAWAY[0], T.PUTAWAY[0] + 380);
+      return u < 1 ? { ...floor(YLIP), gun: SNIPER_GUN, ...frame('dzsling', u) } : floor(YLIP);
     }
-    // The run: three quick steps, leaning in, both hands coming up.
+    // The weight back and low; the run; both hands into his chest and on through a step.
+    if (t < T.CHARGE[0]) return { ...floor(YLIP - 4 * ease(span(t, ...T.WINDUP))), ...frame('dzpalm', 0.42 * span(t, ...T.WINDUP)) };
+    const hitX = KLIP - 29;
     if (t < T.CONTACT) {
-      const u = span(t, ...T.CHARGE);
-      const x = mix(YLIP - 3, KLIP - 22, trip(u, 0.35, 0));
-      const up = ease(span(u, 0.45, 1));
-      const g = walk(x - YLIP + 3, STRIDE_RUN, 4.5);
-      return { x, y: rim, f: 1, vx: 8, rot: mix(-0.08, 0.2, ease(span(u, 0, 0.4))), gait: g, reach: [[mix(g.arms[0][0], 12, up), mix(-18, -26, up)], [mix(g.arms[1][0], 14, up), mix(-18, -24, up)]] };
+      const s = floor(mix(YLIP - 4, hitX, trip(span(t, ...T.CHARGE), 0.35, 0)));
+      return t < T.CONTACT - 120 ? s : { ...s, ...frame('dzpalm', mix(0.42, 0.68, span(t, T.CONTACT - 120, T.CONTACT))) };
     }
-    // Contact and through: you drive on with him a step, arms out straight; then you stop, upright, breathing.
-    if (t < T.STRIKE) {
-      const thr = easeOut(span(t, T.CONTACT, T.CONTACT + 250));
-      const back = ease(span(t, T.CONTACT + 250, T.CONTACT + 900));
-      const x = mix(KLIP - 22, XS, thr);
-      const flinch = bump(t, T.APPEAR + 120, T.APPEAR + 420);
-      // Watching him go over: leaning out to look down after him, then back up at the smoke.
-      const peer = ease(span(t, T.TOPPLE[0] + 200, T.TOPPLE[1])) * (1 - ease(span(t, T.POOF + 150, T.APPEAR)));
-      return { x, y: rim, f: 1, rot: mix(mix(0.2, 0.12, thr), 0, back) + 0.16 * peer, sy: 1 - 0.04 * flinch, gait: thr < 1 ? walk(x - KLIP + 22, 14, 3) : null, reach: [[mix(12, -6, back), mix(-26, -17, back)], [mix(14, 6, back), mix(-24, -18, back)]] };
+    if (t < S) {
+      const s = floor(mix(hitX, XS, easeOut(span(t, T.CONTACT, T.CONTACT + 300))));
+      const back = span(t, T.CONTACT + 420, T.CONTACT + 900);
+      if (back < 1) return { ...s, ...frame('dzpalm', t < T.CONTACT + 420 ? mix(0.68, 1, span(t, T.CONTACT, T.CONTACT + 260)) : 0.42 * (1 - back)) };
+      // Over the edge to see him fall; up again at the smoke.
+      const peer = ease(span(t, T.TOPPLE[0] + 80, T.TOPPLE[0] + 420)) * (1 - ease(span(t, T.APPEAR + 60, T.APPEAR + 320)));
+      return peer > 0 ? { ...s, ...frame('dzpeer', peer) } : s;
     }
     if (t < T.LANDY) return youFlying(t);
-    // Down hard on the short tower: the knees take it, one hand to the planks, a beat low; then up, slowly.
-    if (t < T.LANDY + 1500) return { x: SY_X, y: SY_Y, f: 1, pose: 'crouch', pose2: null, pu: ease(span(t, T.LANDY + 700, T.LANDY + 1400)), sy: mix(0.84, 1, easeOut(span(t, T.LANDY, T.LANDY + 260))) };
-    return 'room';
+    if (t < T.LANDY + 1500) return { x: SY_X, y: SY_Y, f: 1, ...landing(t, T.LANDY, T.LANDY + 620, T.LANDY + 1300) };
+    return { x: SY_X, y: SY_Y, f: 1, gun: youO?.gun };
   }
-  // Thrown: pitching forward, arms wheeling, legs kicking; a quick turn to face him; the hook drawn back and thrown; the yank. Then falling
-  // steady; a turn as he passes over you; pistol out: three shots at him; upright again for the planks.
+  // Thrown: the fight's tumble; round to face him, hands going; Harry's rod whipped over and the hook away; the yank. Then the pistol out
+  // and on each cut's spot in turn, three shots; upright for the planks.
   function youFlying(t) {
-    const b = youBase(t);
-    const m = mid(b);
-    const kick = Math.sin(t / 85) * 7;
-    let legs = { swing: kick, lift: [Math.max(0, kick) * 0.4, Math.max(0, -kick) * 0.4], bob: 0 };
-    let reach = null;
-    let rot;
-    let f = 1;
-    let sx = 1;
-    if (t < T.TURNY[0]) {
-      rot = mix(0.15, 0.7, easeOut(span(t, S, T.TURNY[0])));
-      reach = wheel(t, 95);
-    } else {
-      const cross = paths().cross;
-      const tr = t < cross ? turnOf(t, ...T.TURNY, 1, -1) : turnOf(t, cross, cross + 90, -1, 1);
-      f = tr.f;
-      sx = tr.sx;
-      // Head tipped back to see him above you; the yank snaps you round; then steadier, swaying.
-      rot = t < cross ? 0.3 + 0.35 * bump(t, KA - 20, KA + 320) + Math.sin(t / 240) * 0.04 : -0.2 + Math.sin(t / 260) * 0.04;
-      reach = t < T.HOOKFIRE - 200 ? wheel(t, 120) : [[-4, -20], [6, -19]];
-      if (t > T.CUT) legs = { swing: Math.sin(t / 200) * 3, lift: [1, 1.5], bob: 0 };
-    }
-    // The pistol: up at him from before the first shot to after the last, onto each cut's spot in turn, a kick on each shot.
+    const b = fallYou(t);
+    const base = { ...b, ground: false };
+    if (t < T.TURNY) return { ...base, f: 1, hitAgo: t - S };
     const [f1, f2, f3] = T.FIRE;
-    const w = ease(span(t, f1 - 300, f1 - 80)) * (1 - ease(span(t, f3 + 200, f3 + 420)));
+    if (t < T.HOOKFIRE - 170) return { ...base, rot: 0.22, ...loop('dzwheel', (t - S) / 620), ...turning(t, T.TURNY, 1, -1) };
+    if (t < T.CUT + 90) return { ...base, f: -1, rot: 0.26 + 0.3 * bump(t, KA - 20, KA + 320), cast: rodCast(t) };
+    // Facing left all through the shots: tracking him over your head lays you on your back, and you finish it as a backflip (the rotation
+    // carried on round, never a mirror pop), then turn to him in the air before the planks.
+    const flip = [f3 + 60, T.LANDY - 420];
+    const w = ease(span(t, f1 - 320, f1 - 90));
+    let rot = 0.26 * (1 - w) + Math.sin(t / 260) * 0.03;
     if (w > 0) {
-      const aims = air().cuts.map((c) => Math.atan2(c.y - m.y, c.x - m.x));
-      let gun = mix(aims[0], aims[1], ease(span(t, f1 + 60, f2 - 60)));
-      gun = mix(gun, aims[2], ease(span(t, f2 + 60, f3 - 60)));
-      const kick = T.FIRE.reduce((k, at) => k + 0.18 * Math.max(0, 1 - Math.abs(t - at - 25) / 60) * (t >= at ? 1 : 0), 0);
-      rot += norm(norm(gun - (f > 0 ? 0 : Math.PI)) - rot) * w - kick * f;
+      const aims = meets().map((c) => Math.atan2(c.y - (b.y - 30), c.x - b.x));
+      const a = norm(mix(mix(aims[0], aims[1], ease(span(t, f1 + 60, f2 - 60))), aims[2], ease(span(t, f2 + 60, f3 - 60))));
+      // Your aim with you facing left: from level left (0) up over your head toward him (near PI); the backflip runs on from it to TAU.
+      rot = mix(rot, norm(a - PI), w);
     }
-    // Held as in a fight (sniper.js `AIM_HOLD`, Dec 14), both hands.
-    if (w > 0.3) reach = [[12.3, -27.5], [13.3, -29.3]];
-    // Righting yourself for the planks: upright, knees up to take it.
-    const right = ease(span(t, T.LANDY - 380, T.LANDY - 60));
-    rot *= 1 - right;
-    if (right > 0) legs = { swing: legs.swing * (1 - right), lift: [2.5 * right, 2.5 * right], bob: 0 };
-    const s = { x: b.x, y: b.y, f, sx, sy: 1, vx: 4, ground: false, air: true, rot, legs, reach, shoot: w > 0.3, flash: T.FIRE.some((at) => t >= at && t < at + 60) ? 1 : 0 };
-    // The hook: drawn back, thrown up at him, held until he cuts it.
-    if (t >= T.HOOKFIRE - 200 && t < T.CUT) {
-      const target = worldOf(kalAt(Math.max(t, T.HOOKBITE)), SASH);
-      const r = aimReach(s, target);
-      const wind = ease(span(t, T.HOOKFIRE - 200, T.HOOKFIRE - 60));
-      const go = easeOut(span(t, T.HOOKFIRE - 60, T.HOOKFIRE));
-      return { ...s, shoot: false, reach: [[2, -20], [mix(mix(6, -4, wind), r[0], go), mix(mix(-19, -32, wind), r[1], go)]] };
-    }
-    return s;
+    const u = ease(span(t, ...flip));
+    rot = u < 1 ? mix(rot, TAU, u) : 0;
+    const turn = turning(t, T.LANDY - 400, -1, 1);
+    const right = 1 - ease(span(t, T.LANDY - 380, T.LANDY - 80));
+    return { ...base, f: -1, ...turn, rot: (rot + (u >= 1 ? -0.08 : 0)) * right, gun: t > f1 - 260 ? PISTOL : null, flash: T.FIRE.some((at) => t >= at && t < at + 60) ? 3 : 0 };
   }
-  // Your gun hand when you hold the pistol out at his chest, turned down by `a`, in your units: close in, an easy arm.
-  const gripOf = (a) => [13 * Math.cos(a), -27 + 7 * Math.sin(a)];
-  function youMuzzle(t) {
+  // Harry's cast (casts.js): whipped over as the hook goes, then held out along the line until he cuts it.
+  const rodCast = (t) => ({ g: ANGLER, u: t < T.HOOKFIRE ? 0.26 * span(t, T.HOOKFIRE - 170, T.HOOKFIRE) : mix(0.26, 0.8, span(t, T.HOOKFIRE, T.HOOKFIRE + 300)) });
+  function rodTip(t) {
     const y = youAt(t);
-    if (!y || y === 'room') return null;
-    // On the cliff top, the pistol in your hand as drawYou draws it (turned down by his finger).
-    if (y.gun !== undefined) {
-      const grip = gripOf(y.gun);
-      const m = MUZZLE[PISTOL] - 4;
-      return { x: y.x + y.f * (grip[0] - 8 + Math.cos(y.gun) * m), y: y.y + grip[1] + Math.sin(y.gun) * m };
-    }
-    return worldOf(y, y.rifle ? [MUZZLE[SNIPER_GUN] + 4, -28] : [MUZZLE[PISTOL] + 5, -30]);
+    const [cs, ci] = castState({ cast: y.cast ?? rodCast(t), ground: false });
+    const { near, elbow } = clubJoints(cs, ci);
+    const a = Math.atan2(near[1] - elbow[1], near[0] - elbow[0]);
+    return worldOf(y, [near[0] + Math.cos(a) * 27, near[1] + Math.sin(a) * 27]);
   }
+  const youMuzzle = (t) => worldOf(youAt(t), [34, -31.5]);
 
-  // Kalpe in the air without his arms: off the edge on your line, falling to the bell frame. Yanked head first, a tucked flip once he's cut
-  // free, a turn as he passes over you, a flip before he lands.
-  function kalBase(t) {
-    const p = fallHim(t);
-    const cross = paths().cross;
-    const { f, sx } = turnOf(t, cross, cross + 90, 1, -1);
-    const a = flip(t, ...T.KFLIP, 1);
-    const c = flip(t, T.LANDK - 620, T.LANDK - 180, 1);
-    const tuck = Math.max(a.tuck, c.tuck);
-    return { ...p, f, sx, rot: a.rot + c.rot + 0.5 * (1 - ease(span(t, KA, T.CUT))), sy: 1 - 0.22 * tuck, tuck };
-  }
-  // Kalpe: on his rock, his walk through the freeze, the standoff, the walk to the lip, the talk, the shove; the smoke, the push; pulled
-  // off; the throws; the landing; the two "Leave us."; the stamp; his guard. reach is in his own units (facing right), always within an
-  // arm. hold: what his hands hold. pose/pose2/pu: a stance easing into another.
+  // ---------- Kalpe ----------
+  // On his rock, his back to you; down, and in through his own frozen ambush; the kunai; the walk to the lip, the talk, the shove; the smoke,
+  // the push; pulled off; the blade; the landing; the two "Leave us."; the stamp; his guard. hold: what's in his hand.
+  let JUMP = null;
   function kalAt(t) {
-    // On his rock, his back to you, looking out over the gorge; he turns when the camera finds him.
-    if (t < T.KSTEP) {
-      const tr = turnOf(t, T.KTURN, T.KTURN + 420, 1, -1);
-      return { x: ROCK[0], y: rim - ROCK[1], f: tr.f, sx: tr.sx, pose: 'arms' };
-    }
-    // Off the rock: a small hop down, landing soft, arms unfolding.
-    if (t < T.KSTEP + 450) {
-      const u = span(t, T.KSTEP, T.KSTEP + 450);
-      return { x: mix(ROCK[0], ROCK[0] - 30, ease(u)), y: mix(rim - ROCK[1], rim, u * u) - Math.sin(Math.PI * u) * 12, f: -1, ground: u > 0.95, sy: u > 0.85 ? 0.92 : 1, pose: 'arms', pose2: null, pu: ease(span(u, 0, 0.6)) };
-    }
-    const x0 = ROCK[0] - 30;
+    const K0 = spotOn(rim, 'kalpe');
+    const wait = loop('dzwait', t / 3400);
+    if (t < T.KSTEP) return { x: K0.x, y: K0.y, ...wait, ...turning(t, T.KTURN, 1, -1) };
+    JUMP ??= hop(K0, { x: KDOWN, y: rim }, 0.27);
+    if (t < T.KSTEP + JUMP.dur) return { ...JUMP.at(t - T.KSTEP), f: -1 };
+    if (t < T.KWALK[0]) return { x: KDOWN, y: rim, f: -1, ...(t > T.KSTEP + JUMP.dur + 240 && frame('dzwait', 0)) };
+    // Walking, his hands behind his back, phase by the ground he covers; sinking under the fan as it comes.
+    const stroll = (d, duck = 0) => ({ ...loop(duck > 0.12 ? `dzduck${Math.max(1, Math.round(duck * 4))}` : 'dzstroll', d / STRIDE.walk) });
     if (t < T.KWALK[1]) {
-      const u = span(t, ...T.KWALK);
-      const x = mix(x0, KAL_X, trip(u, 0.1, 0.12));
-      const walking = u > 0 && u < 1;
-      const g = walking ? walk(x0 - x, STRIDE_K, 2.2) : null;
-      // Under the frozen fan: he ducks, still walking.
-      const duck = ease(bump(t, T.DUCK - 650, T.DUCK + 650));
-      return { x, y: rim, f: -1, gait: g, sy: 1 - 0.2 * duck, rot: -0.16 * duck, reach: g ? g.arms : null };
+      const x = mix(KDOWN, KAL_X, trip(span(t, ...T.KWALK), 0.1, 0.12));
+      return { x, y: rim, f: -1, ...stroll(KDOWN - x, ease(bump(t, T.DUCK - 620, T.DUCK + 560))) };
     }
-    const at = { x: KAL_X, y: rim, f: -1 };
-    // The pluck: his near hand comes up, slow, to the kunai's ring end, right in front of him, and closes on it.
-    const grip = [(KUNAI_AT.x + 7 - KAL_X) * at.f, KUNAI_AT.y];
-    if (t < T.TURN[0]) {
-      const u = ease(span(t, ...T.PLUCK));
-      return { ...at, reach: [[-3, -20], [mix(8, grip[0], u), mix(-18, grip[1], u)]], hold: t >= T.PLUCK[1] - 120 ? 'kunai' : null };
+    const at = { x: KAL_X, y: rim };
+    const turnAt = T.TOSS[0] - 340;
+    if (t < turnAt) return { ...at, f: -1, ...frame('dzpluck', span(t, ...T.PLUCK)), hold: t > T.PLUCK[1] - 80 ? 'kunai' : null };
+    // His back to your gun, and the knife back to the man who threw it.
+    if (t < T.TOSS[1]) {
+      const tr = turning(t, turnAt, -1, 1);
+      if (tr.cs) return { ...at, ...tr };
+      const u = span(t, ...T.TOSS);
+      return { ...at, f: 1, ...frame('dzflick', u), hold: u < 0.62 ? 'kunai' : null };
     }
-    // His back to your gun, talking to his men; the kunai held low.
-    if (t < T.TURNBACK[1]) {
-      const tr = t < T.TURN[1] ? turnOf(t, ...T.TURN, -1, 1) : turnOf(t, ...T.TURNBACK, 1, -1);
-      return { ...at, ...tr, reach: [[9, -22], [-2, -19]], hold: 'kunaiFar' };
+    if (t < T.TURNK) {
+      const x = mix(KAL_X, KLIP, trip(span(t, ...T.KWALK2), 0.1, 0.1));
+      if (t >= T.KWALK2[0] && t < T.KWALK2[1]) return { x, y: rim, f: 1, ...stroll(x - KAL_X) };
+      const halt = ease(span(t, T.HALT, T.HALT + 320)) * (1 - ease(span(t, T.HANDOWN, T.HANDOWN + 520)));
+      return { x, y: rim, f: 1, ...(halt > 0 ? frame('dzhalt', halt) : wait) };
     }
-    if (t < T.TUCK[0]) {
-      // One finger on your muzzle, pushing it down.
-      const m = youMuzzle(t);
-      const fin = m ? [(m.x - KAL_X) * at.f - 2, m.y - rim - 1] : [10, -20];
-      const u = ease(span(t, T.TURNBACK[1], T.NUDGE[0])) * (1 - ease(span(t, T.NUDGE[1], T.HOLSTER)));
-      return { ...at, reach: [[9, -22], [mix(8, fin[0], u), mix(-18, fin[1], u)]], hold: 'kunaiFar' };
+    if (t < T.KCOME[0]) return { x: KLIP, y: rim, ...wait, ...turning(t, T.TURNK, 1, -1) };
+    if (t < T.TURNAWAY) {
+      const x = mix(KLIP, KMUZ, trip(span(t, ...T.KCOME), 0.12, 0.2));
+      return { x, y: rim, f: -1, ...(t < T.KCOME[1] ? stroll(KLIP - x) : wait) };
     }
-    if (t < T.TUCK[1]) {
-      // A spin of the kunai in his fingers, then into his sash.
-      const into = ease(span(t, T.TUCK[0] + 500, T.TUCK[1]));
-      return { ...at, reach: [[-3, -20], [mix(9, SASH[0] + 3, into), mix(-23, SASH[1], into)]], hold: into < 0.9 ? 'spin' : null, spin: (t - T.TUCK[0]) * 0.03 * (1 - into) };
+    if (t < T.KGO[1]) {
+      const x = mix(KMUZ, KLIP, trip(span(t, ...T.KGO), 0.12, 0.2));
+      return { x, y: rim, ...(t < T.KGO[0] ? { ...wait, ...turning(t, T.TURNAWAY, -1, 1) } : { f: 1, ...stroll(x - KMUZ) }) };
     }
-    if (t < T.KWALK2[0]) return { ...turnOf(t, T.KWALK2[0] - 400, T.KWALK2[0], -1, 1), x: KAL_X, y: rim };
-    // To the lip, and down at his rig, his back to you. When your bolt brings his people up, one hand lifts behind him: hold.
-    if (t < T.TURNK[0]) {
-      const u = span(t, ...T.KWALK2);
-      const x = mix(KAL_X, KLIP, trip(u, 0.08, 0.1));
-      const g = u > 0 && u < 1 ? walk(x - KAL_X, STRIDE_K2, 2.4) : null;
-      // Adrian, Nov 15: the hand goes up (hold), and a moment later comes back down.
-      const hand = ease(span(t, T.HALT, T.HALT + 420)) * (1 - ease(span(t, T.HALT + 1900, T.HALT + 2400)));
-      return { x, y: rim, f: 1, gait: g, reach: g ? g.arms : hand > 0 ? [[mix(-10, -9, hand), mix(-14, -31, hand)], [6, -18]] : null };
-    }
-    // He turns to you.
-    if (t < T.CONTACT) return { x: KLIP, y: rim, ...turnOf(t, ...T.TURNK, 1, -1) };
-    // Your shove: driven back on his heels to the very lip, his body whipped back, arms thrown forward.
-    if (t < T.STAGGER[1]) {
-      const u = span(t, ...T.STAGGER);
-      const x = mix(KLIP, LIP - 6, easeOut(u));
-      return { x, y: rim, f: -1, rot: 0.34 * easeOut(span(u, 0, 0.35)), gait: walk(-(x - KLIP), 9, 1.6), reach: [[mix(6, 12, u), -34], [mix(8, 13, u), -31]] };
-    }
-    // On the very lip: arms wheeling, leaning further out over the drop, and not catching it.
+    if (t < T.CONTACT) return { x: KLIP, y: rim, ...(t < T.KHEAR + TURN_MS ? wait : null), ...turning(t, T.KHEAR, 1, -1) };
+    // Your shove: the fight's own stagger back to the very lip, arms wheeling there, and over backward.
+    if (t < T.STAGGER[1]) return { x: mix(KLIP, LIP - 9, easeOut(span(t, ...T.STAGGER))), y: rim, f: -1, hitAgo: t - T.CONTACT };
     if (t < T.TEETER[1]) {
       const u = span(t, ...T.TEETER);
-      const lean = 0.34 + 0.14 * ease(u) + 0.06 * Math.sin(u * 11);
-      return { x: mix(LIP - 6, LIP - 2, u), y: rim, f: -1, rot: lean, reach: wheel(t, 70) };
+      return { x: mix(LIP - 9, LIP - 5, u), y: rim, f: -1, rot: 0.1 + 0.22 * u * u + 0.05 * Math.sin(u * 11), ...loop('teeter', (t - T.TEETER[0]) / 480) };
     }
-    // Over (Adrian, Nov 15: your shove puts him off the edge, and only falling does he teleport): backward off the lip and dropping; his
-    // hands come together as he falls. Smoke, where he was in the air.
     if (t < T.POOF) {
-      const u = span(t, ...T.TOPPLE);
-      const drop = Math.max(0, u - 0.18);
-      const seal = ease(span(u, 0.55, 0.9));
-      const w = wheel(t, 70);
-      return { x: mix(LIP - 2, LIP + 24, easeOut(u)), y: rim + 175 * drop * drop, f: -1, rot: 0.48 + 0.9 * ease(u), ground: u < 0.2, air: u >= 0.2, reach: [[mix(w[0][0], 10, seal), mix(w[0][1], -28, seal)], [mix(w[1][0], 11, seal), mix(w[1][1], -27, seal)]] };
+      // Only falling do his hands come together.
+      const ms = t - T.TOPPLE[0];
+      const seal = span(t, T.POOF - 230, T.POOF);
+      return { x: LIP - 5 + 0.075 * ms, y: rim - 0.04 * ms + 0.5 * G * ms * ms, f: -1, rot: 0.32 + 0.95 * easeOut(span(t, ...T.TOPPLE)), ground: ms < 60, ...(seal > 0 ? { kit: { k: 'seal', u: seal } } : loop('dzwheel', ms / 500)) };
     }
     if (t < T.APPEAR) return null;
-    // Out of smoke behind you, low; rising, hands drawn back, then both palms in your back and through.
+    // Out of the smoke behind you, low; the hands drawn in; everything through the palms.
     if (t < T.KEDGE[0]) {
-      const rise = easeOut(span(t, T.APPEAR, T.APPEAR + 280));
-      const draw = ease(span(t, T.APPEAR + 200, S - 90));
-      const thrust = easeOut(span(t, S - 90, S + 40));
-      const x = XS - 24 + 6 * thrust;
-      return { x, y: rim, f: 1, sy: mix(0.8, 1, rise), rot: 0.14 * thrust - 0.05 * draw * (1 - thrust), reach: [[mix(mix(-4, -2, draw), 13, thrust), mix(mix(-19, -24, draw), -26, thrust)], [mix(mix(6, 2, draw), 14, thrust), mix(mix(-19, -23, draw), -24, thrust)]] };
+      const x = XS - 37 + 7 * easeOut(span(t, S - 90, S + 40));
+      if (t < T.APPEAR + 260) return { x, y: rim, f: 1, ...frame('crouch', 0.75 * span(t, T.APPEAR + 60, T.APPEAR + 260)) };
+      return { x, y: rim, f: 1, ...frame('dzpalm', t < S - 100 ? mix(0.1, 0.42, span(t, T.APPEAR + 260, S - 220)) : mix(0.42, 1, span(t, S - 100, S + 70))) };
     }
-    // He walks to the edge and looks down after you. He sees your hook coming up at him (Adrian, Nov 15), straightens, and tries to get out
-    // of its way: a jump back from the edge, arms up. Too late: it bites his sash and the line yanks him forward and off.
+    // To the edge to look down after you. He sees the hook and jumps back; too late, it bites and takes him off.
     if (t < KA) {
-      const u = span(t, ...T.KEDGE);
-      const x0e = XS - 18;
-      let x = mix(x0e, EDGE_X, trip(u, 0.25, 0.3));
-      const g = u > 0 && u < 1 ? walk(x - x0e, fit(EDGE_X - x0e, 12), 2.2) : null;
-      const seen = ease(span(t, T.HOOKFIRE + 80, T.HOOKFIRE + 280));
-      const dodge = ease(span(t, T.HOOKBITE - 330, T.HOOKBITE - 40));
-      const yank = t >= T.HOOKBITE ? easeOut(span(t, T.HOOKBITE, KA + 60)) : 0;
-      x -= 12 * dodge * (1 - yank);
-      const hop = Math.sin(Math.PI * span(t, T.HOOKBITE - 330, T.HOOKBITE - 40)) * 6;
-      const rot = mix(0.12 * ease(span(t, T.KEDGE[1] - 200, T.KEDGE[1] + 300)), 0.02, seen) - 0.24 * dodge * (1 - yank) + 0.32 * yank;
-      const guard = [[mix(-6, -2, dodge), mix(-18, -40, dodge)], [mix(4, 9, dodge), mix(-17, -37, dodge)]];
-      return { x, y: rim - hop, f: 1, gait: g, rot, sy: 1 - 0.04 * bump(t, T.HOOKFIRE + 80, T.HOOKFIRE + 300), reach: g ? g.arms : yank > 0 ? wheel(t, 80) : guard };
+      const from = XS - 30;
+      const x = mix(from, EDGE_X, trip(span(t, ...T.KEDGE), 0.25, 0.3));
+      const jump = [T.HOOKBITE - 330, T.HOOKBITE - 30];
+      const u = span(t, ...jump);
+      const back = 15 * ease(u) * (1 - ease(span(t, T.HOOKBITE, KA)));
+      const s = { x: x - back, y: rim - 15 * Math.sin(PI * u), f: 1, ground: u <= 0 || u >= 1 };
+      if (t >= T.HOOKBITE) return { ...s, hitAgo: t - T.HOOKBITE + 70, rot: 0.2 * span(t, T.HOOKBITE, KA) };
+      const peer = ease(span(t, T.KEDGE[1], T.KEDGE[1] + 220)) * (1 - ease(span(t, jump[0] - 120, jump[0])));
+      return peer > 0 ? { ...s, ...frame('dzpeer', peer) } : s;
     }
-    if (t < T.LANDK) {
-      const b = kalBase(t);
-      const tuck = b.tuck > 0.3;
-      const rest = tuck ? [9, -13] : [8, -22];
-      const out = bladeOut(t);
-      // The far hand out for balance while the blade works.
-      const far = tuck ? [7, -12] : out ? [-6, -24] : [-6, -22];
-      if (t < T.DRAW[0] || t >= T.SHEATHE[1]) return { ...b, ground: false, air: true, reach: [far, rest] };
-      return { ...b, ground: false, air: true, reach: [far, track(t, CUT_HAND)], ang: track(t, CUT_ANG)[0], hold: out ? 'katana' : null, drawn: out };
-    }
+    if (t < T.LANDK) return kalFalling(t);
+    const spot = { x: SK_X, y: SK_Y };
     // Down without a sound, low; then up, slowly.
-    if (t < T.RISEK) return { x: SK_X, y: SK_Y, f: -1, pose: 'crouch', pose2: null, pu: ease(span(t, T.LANDK + 300, T.RISEK)) };
-    // Facing you; he turns to his people for "I said, leave us.", and back.
-    if (t < T.STAMP - 350) {
-      const tr = t < T.KBACK[0] ? turnOf(t, ...T.KHEAD, -1, 1) : turnOf(t, ...T.KBACK, 1, -1);
-      return { x: SK_X, y: SK_Y, ...tr };
+    if (t < T.RISEK[1]) return { ...spot, f: -1, ...frame('crouch', span(t, ...T.RISEK)) };
+    if (t < T.KHEAD + TURN_MS) return { ...spot, ...turning(t, T.KHEAD, -1, 1) };
+    if (t < T.KBACK) {
+      const out = span(t, T.L_LEAVE2 + 120, T.L_LEAVE2 + 420) * (1 - span(t, T.BOW + 250, T.BOW + 800));
+      return { ...spot, f: 1, ...(out > 0 && frame('dzsend', out)) };
     }
-    // One stamp on the bell frame.
+    if (t < T.STAMP - 435) return { ...spot, ...turning(t, T.KBACK, 1, -1) };
     if (t < T.STANCE[0]) {
-      const lift = bump(t, T.STAMP - 350, T.STAMP);
-      return { x: SK_X, y: SK_Y - 3 * lift, f: -1, sy: t >= T.STAMP ? mix(0.93, 1, span(t, T.STAMP, T.STAMP + 300)) : 1 };
+      const u = span(t, T.STAMP - 435, T.STAMP + 145);
+      return { ...spot, f: -1, ...(u < 1 && frame('dzstamp', u)) };
     }
-    // His guard: low, open hand forward, the blade back by his hip. Held to the end.
-    return { x: SK_X, y: SK_Y, f: -1, pose: null, pose2: 'stance', pu: ease(span(t, ...T.STANCE)) };
+    return { ...spot, f: -1, ...held('dzguard', span(t, ...T.STANCE), (t - T.STANCE[1]) / 2600) };
   }
-  const kalHand = (k, which = 1) => (k?.reach ? handOf(k, k.reach[which]) : null);
-
-  // The kunai on the cliff top: thrown, frozen.
-  function kunaiAt(t) {
-    if (t < T.THROW) return null;
-    if (t < T.FREEZE) {
-      const u = span(t, T.THROW, T.FREEZE);
-      return { x: mix(KUNAI_FROM.x, KUNAI_AT.x, u), y: rim + mix(KUNAI_FROM.y, KUNAI_AT.y, u), a: KUNAI_A };
-    }
-    if (t < T.PLUCK[1] - 120) return { x: KUNAI_AT.x, y: rim + KUNAI_AT.y, a: KUNAI_A };
-    return null;
+  // Off the edge on your line: head first, the blade off his back and through it, a tucked flip free, a turn as he passes over you, the three
+  // cuts, the blade home, a last flip before he lands.
+  function kalFalling(t) {
+    const b = fallHim(t);
+    const f = t < paths().cross ? 1 : -1;
+    const turns = [T.KFLIP, [T.LANDK - 620, T.LANDK - 170]];
+    const spin = turns.reduce((a, r) => a + TAU * ease(span(t, ...r)), 0);
+    const tuck = Math.max(...turns.map((r) => bump(t, ...r)));
+    const s = { ...b, f, ground: false, rot: spin * f + 0.5 * (1 - ease(span(t, KA, T.CUT))), ang: track(t, CUT_ANG), hold: bladeOut(t) ? 'katana' : null };
+    if (tuck > 0.35) return { ...s, cs: 'tuck', ci: 2 };
+    if (t < T.DRAW[0]) return { ...s, ...loop('dzwheel', (t - KA) / 400) };
+    if (t < T.SHEATHE[1]) return { ...s, ...frame('dzcut', (track(t, CUT_ARM) - ARM0) / (ARM1 - ARM0)) };
+    return s;
   }
 
-  // The ambush, each one at t: where, which way, how they stand (a stance easing into the next, never snapping), and a step's walk.
+  // ---------- His people on the cliff top ----------
+  // The knife he throws back: from his hand, up and over, into the thrower's.
+  const tossed = { from: T.TOSS[0] + 0.62 * (T.TOSS[1] - T.TOSS[0]), ms: 560 };
+  const catchAt = tossed.from + tossed.ms;
   function ambushAt(a, i, t) {
-    // Gone only once the camera's down in the arena and they've dropped in round him there.
-    if (t < a.at || t >= T.MEN[0]) return null;
-    let x = a.x;
-    let y = rim - a.y;
-    let pose = a.pose;
-    let pose2 = null;
-    let pu = 0;
-    let rot = 0;
-    let ground = true;
+    if (t >= T.MEN[0]) return null;
+    const w = worldT(t);
+    if (w < a.at - DROP_MS) return null;
+    const on = a.boulder ? spotOn(rim, 'girl') : { x: a.x, y: rim - a.up + groundY(a.x) };
+    let { x, y } = on;
+    const ready = a.hero === FAN_GUARD ? 'dzfan' : 'dzready';
+    // Out of the dark on the fight's gravity, down hard.
+    if (w < a.at) return { x, y: y - DROP_H + 0.5 * G * (w - a.at + DROP_MS) ** 2, f: a.f, ground: false };
     let f = a.f;
-    let sx = 1;
-    let gait = null;
-    if (a.lunge) {
-      // At you from THROW until time stops; then they pull up short when it comes back.
-      const go = span(t, T.THROW, T.FREEZE);
-      const halt = easeOut(span(t, T.RESUME, T.RESUME + 380));
-      x += a.f * a.lunge * (go - halt * 0.3);
-      rot = 0.18 * a.f * (go * (1 - halt));
-    }
+    let cs = null;
+    let ground = true;
     if (a.leap) {
-      if (t < T.RESUME) {
-        // A flying kick at your back off the higher ground behind you; time stops him in the air.
-        const u = easeOut(span(t, T.A_RING, T.FREEZE));
-        x = mix(-720, a.x, u);
-        y = mix(rim - 130, rim - a.y, u);
-        ground = false;
-        rot = 0.25;
-      } else {
-        const u = span(t, T.RESUME, T.RESUME + 420);
-        x = mix(a.x, -520, u);
-        y = mix(rim - a.y, rim, u * u);
-        ground = u >= 1;
-        rot = mix(0.25, 0, u);
-      }
+      // Off the ground at your back; time stops him in the air; he finishes the jump when it lets go.
+      const ms = w - (T.FREEZE - LEAP_MS);
+      const air = (2 * LEAP_UP) / G;
+      x += LEAP_V * Math.max(0, Math.min(ms, air));
+      if (ms > 0 && ms < air) return { x, y: y - LEAP_UP * ms + 0.5 * G * ms * ms, f, ground: false };
+      if (ms >= air && ms < air + 200) return { x, y, f };
     }
-    if (a.thrower && t < T.THROW - 120) pose = 'arms';
-    if (a.fanner && t >= T.FANOUT - 60) pose = 'fanlow';
-    // "Down.": they stand down one after another, each easing out of the stance.
-    const lower = T.LOWER + i * 180;
-    if (t >= lower) {
-      pose2 = a.calm;
-      pu = ease(span(t, lower, lower + 1000));
-    }
-    // One step back, all together, at his look.
-    const sb = a.perch ? 0 : trip(span(t, ...T.STEPBACK), 0.4, 0.4);
+    if (a.lunge) x += a.f * a.lunge * easeOut(span(w, T.FREEZE - 260, T.FREEZE + 420));
+    // One step back, all together, at his word.
     const dir = Math.sign(x - YOU_X) || 1;
-    if (sb > 0 && sb < 1) gait = walk(dir * sb * 18 * f, 18, 2.2);
-    x += dir * sb * 18;
-    // Down on one knee as he walks past to the lip.
-    if (a.kneel && t >= T.KWALK2[0] && t < T.REACT) {
-      const k = kalAt(t);
-      const u = k ? ease(clamp01((k.x - (x - 10)) / 40)) : 0;
-      if (u > 0) {
-        pose = a.calm;
-        pose2 = 'crouch';
-        pu = u;
-      }
+    if (!a.boulder) x += dir * 21 * trip(span(t, ...T.STEPBACK), 0.3, 0.4);
+    // The guard: up as they land, down one after another on his word, up again at the bolt.
+    const r0 = a.at + 300;
+    const low = T.LOWER + i * 130;
+    const re = T.REACT + i * 60;
+    const k = t < T.REACT ? ease(span(w, r0, r0 + 340)) * (1 - ease(span(t, low, low + 620))) : ease(span(t, re, re + 320));
+    if (w >= a.at + 260) cs = k > 0 ? held(ready, k, w / 2300 + i * 0.37) : null;
+    if (a.thrower && w >= T.THROW - 320 && w < T.THROW + 200) cs = frame('dzthrow', span(w, T.THROW - 320, T.THROW + 200));
+    if (a.thrower && t >= catchAt - 220 && t < catchAt + 420) cs = frame('dzcatch', span(t, catchAt - 220, catchAt + 420));
+    // Down on a knee as he walks past.
+    if (!a.boulder && a.x > KAL_X && t >= T.KWALK2[0] && t < T.REACT + 400) {
+      const bow = ease(clamp01((kalAt(t).x - x + 26) / 40)) * (1 - ease(span(t, re, re + 300)));
+      if (bow > 0) cs = frame('dzbow', bow);
     }
-    // The bolt: they spring up, turn on you and come a step, blades out. His hand: they hold there.
+    // The bolt: they turn on you and come a step, never closer than ROOM_AT_LIP (too close already, they step back to it).
     if (t >= T.REACT) {
-      const u0 = T.REACT + i * 70;
-      const up = ease(span(t, u0, u0 + 450));
-      pose = a.kneel ? 'crouch' : a.calm;
-      pose2 = a.ready ?? a.pose;
-      pu = up;
       const toward = Math.sign(YLIP - x) || 1;
-      if (toward !== a.f) {
-        const tr = turnOf(t, u0, u0 + 300, a.f, toward);
+      if (toward !== f) {
+        const tr = turning(t, re, f, toward);
         f = tr.f;
-        sx = tr.sx;
+        if (tr.cs) cs = tr;
       }
-      // A step in, but never closer than ROOM_AT_LIP to you: too close already, they step back to it instead.
-      let to = x + toward * 10;
-      if (Math.abs(YLIP - to) < ROOM_AT_LIP) to = YLIP - toward * ROOM_AT_LIP;
-      if (a.perch) to = x;
-      const st = trip(span(t, u0 + 150, T.HALT + 150), 0.3, 0.5);
-      if (st > 0 && st < 1) gait = walk((to - x) * st * f, 10, 2.4);
-      x = mix(x, to, st);
-    }
-    // He's pulled off the edge on your line (Adrian, Nov 15: they mustn't just vanish): they break and run for the lip, one after another,
-    // and look down after him. Some drop to a knee at the very edge. The girl on the boulder jumps down first.
-    if (t >= T.RUSH) {
-      const go = T.RUSH + i * 90;
-      const from = x;
-      const dur = Math.max(320, Math.abs(a.edge - from) / 0.34);
-      const u = span(t, go, go + dur);
-      x = mix(from, a.edge, trip(u, 0.2, 0.3));
-      if (u > 0 && u < 1) {
-        gait = walk(x - from, 18, 4.5);
-        rot = 0.14;
-      }
-      if (u > 0) {
-        if (f !== 1) {
-          const tr = turnOf(t, go, go + 90, f, 1);
-          f = tr.f;
-          sx = tr.sx;
-        }
-        if (a.perch) {
-          const hop = span(t, go, go + 320);
-          y = mix(rim - a.y, rim, hop * hop) - Math.sin(Math.PI * hop) * 12;
-          ground = hop >= 1;
-        }
-      }
-      if (u >= 1) {
-        // At the lip: leaning out over it, looking down; the low ones on one knee.
-        const look = ease(span(t, go + dur, go + dur + 400));
-        rot = 0.2 * look;
-        if (a.low) {
-          pose = pose2 ?? pose;
-          pose2 = 'crouch';
-          pu = look;
-        }
+      if (!a.boulder) {
+        let to = x + toward * 10;
+        if (Math.abs(YLIP - to) < ROOM_AT_LIP) to = YLIP - toward * ROOM_AT_LIP;
+        x = mix(x, to, trip(span(t, re + 120, T.HALT + 260), 0.3, 0.5));
       }
     }
-    // Coming in: dropped onto their spot (the fan girls), out of smoke (the rest).
-    let alpha = 1;
-    if (!a.leap && t < a.at + 160) {
-      const u = span(t, a.at, a.at + 160);
-      if (a.hero === FAN_GUARD) y -= (1 - u * u) * 70;
-      else alpha = u;
+    // He's pulled off the edge on your line (Adrian, Nov 15: they mustn't just vanish): they break and run for the lip, one after another, and
+    // look down after him, some on a knee. The girl on the rock jumps down first.
+    if (t >= T.RUSH + i * 70) {
+      const go = T.RUSH + i * 70;
+      let from = x;
+      let at = go;
+      if (a.boulder) {
+        const down = hop({ x, y }, { x: x + 34, y: rim - 8 }, 0.24);
+        if (t < go + down.dur) return { ...down.at(t - go), f: 1 };
+        from = x + 34;
+        y = rim - 8;
+        at = go + down.dur;
+      }
+      const dur = Math.max(260, Math.abs(a.edge - from) / 0.26);
+      x = mix(from, a.edge, trip(span(t, at, at + dur), 0.2, 0.22));
+      f = 1;
+      const there = span(t, at + dur, at + dur + 300);
+      cs = there > 0 ? frame(a.low ? 'dzbow' : 'dzpeer', ease(there) * (a.low ? 0.8 : 1)) : null;
     }
-    return { x, y, f, sx, pose, pose2, pu, rot, ground, alpha, gait };
+    return { x, y, f, ground, ...cs };
+  }
+
+  // ---------- His people in the arena ----------
+  // In on a grapple line hooked to the great rope overhead, a pendulum let go off to the side, fastest at the bottom, the body along the
+  // rope; they let go there and skid to a stop.
+  function swingOf(m, i, t) {
+    const hand = swingHand();
+    const anchor = { x: m.x, y: lineY(m.x) };
+    const len = m.y + hand[1] - anchor.y;
+    const th = 1.25 * Math.cos((span(t, T.MEN[i] - SWING_MS, T.MEN[i]) * PI) / 2);
+    const grip = { x: anchor.x + Math.sin(th) * len, y: anchor.y + Math.cos(th) * len };
+    // Turned so his hands stay on the rope: `worldOf` turns about the middle, so work back from the hands.
+    const s = { x: 0, y: 0, f: -1, rot: -th };
+    const h = worldOf(s, hand);
+    return { anchor, grip, x: grip.x - h.x, y: grip.y - h.y, rot: -th };
+  }
+  function guardAt(m, i, t) {
+    const land = T.MEN[i];
+    const gone = T.VANISH + i * 140;
+    if (t < land - SWING_MS || t >= gone + 60) return null;
+    if (t < land) {
+      const w = swingOf(m, i, t);
+      return { x: w.x, y: w.y, rot: w.rot, f: -1, ground: false, cs: 'swing', ci: 0, alpha: span(t, land - SWING_MS, land - SWING_MS + 140) };
+    }
+    let x = m.x - SKID * easeOut(span(t, land, land + 420));
+    if (m.eager) x -= 14 * trip(span(t, ...T.EAGER), 0.3, 0.4);
+    const s = { x, y: m.y, f: -1 };
+    if (t < land + 400) return s;
+    const ready = m.hero === FAN_GUARD ? 'dzfan' : 'dzready';
+    const bow = T.BOW + i * 80;
+    if (t >= bow) return { ...s, ...(t < bow + 260 ? frame(ready, 1 - span(t, bow, bow + 260)) : frame('dzbow', ease(span(t, bow + 260, bow + 620)))) };
+    if (m.eager && t >= T.EAGER[0] && t < T.EAGER[1]) return s;
+    const look = { f: -1, ...held(ready, ease(span(t, land + 400, land + 720)), t / 2300 + i * 0.37) };
+    // A look between two of them, and back.
+    if (m.glance && m.x < 700 && t >= T.GLANCE) return { ...s, ...look, ...turning(t, T.GLANCE, -1, 1), ...(t >= T.GLANCE + 1000 && turning(t, T.GLANCE + 1000, 1, -1)) };
+    return { ...s, ...look };
   }
 
   // ---------- Effects ----------
-  function puffs(x, y, n, s = 1.4) {
-    for (let i = 0; i < n; i++) add({ k: 'smoke', x: x + rand(-14, 14), y: y - rand(0, 40), vx: rand(-0.05, 0.05), vy: -rand(0, 0.03), life: rand(1300, 2200), max: 2200, s: rand(0.8, 1.4) * s, grow: 0.0006 });
-  }
-  // His skill's smoke: a burst that blooms out fast and hangs, rolling, with a ring along the ground.
-  function burst(x, y, t) {
-    for (let i = 0; i < 22; i++) {
+  // His kit's smoke: black, torn outward, gone quickly.
+  function shadow(x, y, t, n = 16) {
+    for (let i = 0; i < n; i++) {
       const a = rand(0, TAU);
-      const v = rand(0.03, 0.14);
-      add({ k: 'smoke', x: x + Math.cos(a) * 4, y: y - 20 + Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 0.015, drag: 0.996, life: rand(1600, 2600), max: 2600, s: rand(1, 1.8), grow: 0.0009 });
+      const v = rand(0.02, 0.12);
+      add({ k: 'smoke', x: x + rand(-6, 6), y: y - 20 + rand(-14, 14), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 0.02, drag: 0.995, life: rand(420, 900), max: 900, s: rand(0.5, 0.95), grow: 0.0009 });
     }
-    ring(x, y - 1, t, { r1: 44, dur: 500, sq: 0.25, w: 1.8, c: '220,214,206' });
-    for (let i = 0; i < 5; i++) add({ k: 'leaf', x: x + rand(-10, 10), y: y - rand(4, 30), vx: rand(-0.12, 0.12), vy: -rand(0.02, 0.08), life: rand(1500, 2500), max: 2500, s: 1.6, rot: rand(0, TAU), vr: rand(-0.01, 0.01), c: '#3c4a3a', wob: rand(0, TAU) });
+    ring(x, y - 18, t, { r0: 6, r1: 40, dur: 340, w: 1.8, c: '236,228,210' });
   }
-  function dust(x, y, n, s = 1) {
-    for (let i = 0; i < n; i++) add({ k: 'dust', x: x + rand(-16, 16), y: y - 3, vx: rand(-0.09, 0.09), vy: -rand(0.004, 0.03), life: 1000, max: 1000, s: rand(0.5, 0.9) * s, grow: 0.0006 });
-  }
+  const dust = (x, y, n, s = 1, push = 0.09) => {
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1;
+      add({ k: 'dust', x: x + side * rand(3, 12), y: y - 2, vx: side * rand(0.02, push), vy: -rand(0.004, 0.026), drag: 0.997, life: rand(500, 900), max: 900, s: rand(0.3, 0.6) * s, grow: 0.0006 });
+    }
+  };
   function sparks(x, y, n, v = 0.5) {
     for (let i = 0; i < n; i++) {
       const a = rand(0, TAU);
       const s = rand(0.12, v);
-      add({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.1, g: 0.0009, life: rand(300, 750), max: 750 });
+      add({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.1, g: 0.0009, life: rand(240, 600), max: 600 });
     }
   }
-  function pebbles(x, y, n) {
-    for (let i = 0; i < n; i++) add({ k: 'pebble', x: x + rand(-8, 8), y, vx: rand(-0.02, 0.08), vy: rand(-0.05, 0.05), g: 0.0012, life: 2200, max: 2200, s: rand(1.2, 2.6), rot: rand(0, TAU), vr: rand(-0.02, 0.02) });
-  }
-  function splinters(x, y, n) {
-    for (let i = 0; i < n; i++) {
-      const a = rand(-Math.PI, 0);
-      const s = rand(0.08, 0.3);
-      add({ k: 'chip', x: x + rand(-12, 12), y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 0.0012, life: 900, max: 900, s: rand(1.4, 3), rot: rand(0, TAU), vr: rand(-0.03, 0.03), c: i % 2 ? '#a3835c' : '#6e5236' });
-    }
-  }
-  // A ring spreading from (x, y): a shock in the air, or flattened (sq) on a floor.
-  const ring = (x, y, t, { r0 = 3, r1 = 30, dur = 260, sq = 1, w = 2, c = '255,241,184' } = {}) => rings.push({ x, y, at: t, r0, r1, dur, sq, w, c });
-  // Your spent case, thrown up and out of the pistol.
-  const casing = (x, y) => add({ k: 'casing', x, y, vx: -rand(0.04, 0.09), vy: -rand(0.12, 0.2), g: 0.0011, life: 1600, max: 1600, s: 2, rot: 0, vr: rand(0.02, 0.05) });
-  // Needles and leaves on the wind over the cliff top, blowing toward the gorge.
-  function blowLeaves(t, dtStory) {
-    if (t > S + 1000 || met) return;
-    leafAt -= dtStory;
-    while (leafAt <= 0) {
-      leafAt += 140;
-      const red = Math.random() < 0.35;
-      add({ k: 'leaf', x: rand(-950, 40), y: rim - rand(4, 170), vx: rand(0.02, 0.07), vy: rand(-0.004, 0.012), life: rand(3500, 6000), max: 6000, s: red ? 2.2 : 1.6, rot: rand(0, TAU), vr: rand(-0.004, 0.004), c: red ? '#b5652e' : '#3c4a3a', wob: rand(0, TAU) });
-    }
-  }
-  const shotFired = (at, t) => {
-    play('shot');
-    const m = youMuzzle(at);
-    if (m) (ring(m.x, m.y, t, { r1: 16, dur: 160, w: 1.6 }), casing(m.x, m.y));
+  const bits = (kind, x, y, n, o) => {
+    for (let i = 0; i < n; i++) add({ k: kind, x: x + rand(-8, 8), y, g: 0.0012, life: 1800, max: 1800, rot: rand(0, TAU), vr: rand(-0.02, 0.02), ...o(i) });
   };
-  // A footstep each time a walking foot comes down (a walk's phase crosses a whole step).
+  const pebbles = (x, y, n) => bits('bit', x, y, n, () => ({ vx: rand(-0.02, 0.09), vy: rand(-0.06, 0.04), s: rand(1.2, 2.6), c: '#5c5458' }));
+  const splinters = (x, y, n) => bits('bit', x, y, n, (i) => ({ vx: rand(-0.22, 0.22), vy: rand(-0.3, -0.06), s: rand(1.2, 2.6), life: 800, max: 800, c: i % 2 ? '#a3835c' : '#6e5236' }));
+  // A ring spreading from (x, y): a shock in the air, or flattened (sq) on a floor.
+  const ring = (x, y, t, { r0 = 12, r1 = 30, dur = 260, sq = 1, w = 2, c = '255,241,184' } = {}) => rings.push({ x, y, at: t, r0, r1, dur, sq, w, c });
+  // Leaves off the pine and the trees across the cliff top, in world time.
+  function blowLeaves(t, dt) {
+    if (t > S || met) return;
+    leafAt -= dt;
+    if (leafAt > 0) return;
+    leafAt = rand(260, 620);
+    const v = cam.view ?? { w: 1100, h: 619 };
+    add({ k: 'leaf', x: cam.x + (v.w / cam.z) * rand(-0.3, 0.7), y: cam.y - (v.h / cam.z) * rand(0.3, 0.55), vx: -rand(0.02, 0.07), vy: rand(0.02, 0.05), life: 6000, max: 6000, s: rand(1.1, 1.8), rot: rand(0, TAU), vr: rand(-0.004, 0.004), c: Math.random() < 0.5 ? '#4f5a36' : '#7e4a2c', wob: rand(0, 9) });
+  }
+
+  function gust() {
+    for (let i = 0; i < 16; i++) add({ k: 'leaf', x: LIP + rand(20, 190), y: rim + rand(-30, 110), vx: -rand(0.1, 0.2), vy: -rand(0.05, 0.12), life: 3200, max: 3200, s: rand(1.1, 1.9), rot: rand(0, TAU), vr: rand(-0.008, 0.008), c: i % 2 ? '#4f5a36' : '#7e4a2c', wob: rand(0, 9) });
+  }
+  // A footstep each time a walking foot comes down (half a stride of ground).
   const stepped = new Map();
-  function footfall(key, dist, stride, t, sound = 'step') {
-    const n = Math.floor(Math.abs(dist) / stride + 0.5);
-    if ((stepped.get(key) ?? 0) < n) {
-      stepped.set(key, n);
-      once(`${key}${n}`, t, t, () => play(sound));
-    }
+  function footfall(key, d, stride, sound = 'step') {
+    const n = Math.floor(Math.abs(d) / (stride / 2) + 0.5);
+    const was = stepped.get(key);
+    stepped.set(key, n);
+    if (was !== undefined && n > was && !skipped) play(sound);
   }
 
   function sounds(t) {
@@ -1392,120 +1169,134 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
       if (!met) play('wind');
     }
     once('song2', T.RESUME, t, () => setSong('kalpe'));
-    // Footsteps, in time with the feet.
-    if (t < T.WALKIN[1]) footfall('in', mix(START_X, YOU_X, trip(span(t, ...T.WALKIN), 0, 0.18)) - START_X, STRIDE_IN, t);
-    if (t >= T.KWALK[0] && t < T.KWALK[1]) footfall('kw', mix(0, KAL_X - ROCK[0] + 30, trip(span(t, ...T.KWALK), 0.1, 0.12)), STRIDE_K, t);
-    if (t >= T.KWALK2[0] && t < T.KWALK2[1]) footfall('kw2', mix(0, KLIP - KAL_X, trip(span(t, ...T.KWALK2), 0.08, 0.1)), STRIDE_K2, t);
-    if (t >= T.YWALK2[0] && t < T.YWALK2[1]) footfall('yw2', mix(0, YLIP - YOU_X, trip(span(t, ...T.YWALK2), 0.12, 0.15)), STRIDE_Y2, t);
-    if (t >= T.CHARGE[0] && t < T.CONTACT) footfall('run', mix(0, KLIP - 22 - YLIP + 3, trip(span(t, ...T.CHARGE), 0.35, 0)), STRIDE_RUN, t, 'stomp');
+    const y = youAt(t);
+    const k = kalAt(t);
+    const at = (s, from) => (s?.x ?? from) - from;
+    if (t < T.WALKIN[1]) footfall('in', at(y, START_X), STRIDE.walk);
+    if (t >= T.KWALK[0] && t < T.KWALK[1]) footfall('kw', at(k, KDOWN), STRIDE.walk);
+    if (t >= T.KWALK2[0] && t < T.KWALK2[1]) footfall('kw2', at(k, KAL_X), STRIDE.walk);
+    if (t >= T.YWALK2[0] && t < T.YWALK2[1]) footfall('yw2', at(y, YOU_X), STRIDE.walk);
+    if (t >= T.CHARGE[0] && t < T.CONTACT) footfall('run', at(y, YLIP), STRIDE.run, 'stomp');
+    once('wind2', T.KWALK2[0] + 2600, t, () => play('wind'));
     once('twig', T.TWIG, t, () => play('snap'));
-    once('fan', T.A_FAN, t, () => (play('thud'), play('unfold'), play('fanflick')));
-    once('blade', T.A_BLADE, t, () => (play('knife'), puffs(-330, rim, 8)));
-    once('smoke', T.A_SMOKE, t, () => (play('smokebomb'), puffs(-545, rim, 14, 1.6)));
-    once('ring', T.A_RING, t, () => {
-      play('swoosh');
-      play('stomp');
-      for (const a of AMBUSH) if (a.at === T.A_RING && !a.leap) puffs(a.x, rim - a.y, 6);
+    once('lookback', T.LOOKBACK, t, () => play('cloth'));
+    once('gunup', T.GUNUP, t, () => play('equip'));
+    // Each of them down out of the dark: the cloth, then both feet and a blade out (or a fan).
+    AMBUSH.forEach((a, i) => {
+      once(`drop${i}`, a.at - 260, t, () => play('cloth'));
+      once(`land${i}`, a.at, t, () => {
+        const p = ambushAt(a, i, t);
+        play('thud');
+        if (a.leap) play('heavyland');
+        dust(p.x, p.y, 6);
+        Fx.addShake(1.5);
+      });
+      once(`out${i}`, a.at + 330, t, () => (a.hero === FAN_GUARD ? (play('unfold'), play('fanflick')) : i % 2 === 0 && play('shing')));
+      once(`lower${i}`, T.LOWER + i * 130, t, () => play(a.hero === FAN_GUARD ? 'fanflick' : i % 2 ? 'cloth' : 'equip'));
     });
     once('fanout', T.FANOUT, t, () => play('fanflick'));
     once('throw', T.THROW, t, () => play('whip'));
+    once('leap', T.FREEZE - LEAP_MS, t, () => play('hop'));
     once('freeze', T.FREEZE, t, () => {
       setSong('none');
       play('hitbig');
       play('drone');
       Fx.addShake(3);
-      ring(KUNAI_AT.x - 8, rim + KUNAI_AT.y, t, { r1: 160, dur: 700, w: 1.4 });
     });
-    once('beat', T.FREEZE + 600, t, () => play('heartbeat'));
-    once('beat2', T.GLIDE[0] + 2200, t, () => play('heartbeat'));
-    once('beat3', T.KWALK[0] + 4000, t, () => play('heartbeat'));
+    once('beat', T.FREEZE + 700, t, () => play('heartbeat'));
+    once('beat2', T.GLIDE[0] + 2000, t, () => play('heartbeat'));
+    once('beat3', T.KWALK[0] + 2600, t, () => play('heartbeat'));
     once('kturn', T.KTURN, t, () => play('cloth'));
-    once('kland', T.KSTEP + 450, t, () => (play('step'), dust(ROCK[0] - 30, rim, 2, 0.6)));
-    once('duck', T.DUCK - 300, t, () => play('cloth'));
-    once('pluck', T.PLUCK[1] - 120, t, () => play('glint'));
+    once('khop', T.KSTEP, t, () => play('hop'));
+    once('kland', T.KSTEP + (JUMP?.dur ?? 500), t, () => (play('step'), dust(KDOWN, rim, 4, 0.8)));
+    once('duck', T.DUCK - 320, t, () => play('cloth'));
+    once('pluck', T.PLUCK[1] - 80, t, () => (play('tick'), play('glint')));
     once('resume', T.RESUME, t, () => {
       play('gust');
       play('swoosh');
-      play('equip');
       Fx.addShake(5);
-      ring(KAL_X, rim - 24, t, { r1: 220, dur: 520, w: 2.4 });
-      // The air he's been standing in snaps back round him: smoke and leaves torn outward.
-      for (const p of parts) {
-        if (p.k !== 'smoke' && p.k !== 'leaf') continue;
-        const d = Math.sign(p.x - KAL_X) || 1;
-        p.vx += d * rand(0.06, 0.18);
-        p.vy -= rand(0, 0.05);
-      }
+      ring(KAL_X, rim - 24, t, { r0: 20, r1: 120, dur: 420, w: 1.5 });
+      // The air he's been standing in snaps back round him.
+      for (const p of parts) p.vx += (Math.sign(p.x - KAL_X) || 1) * rand(0.06, 0.16);
     });
-    once('fanback', T.RESUME + 1150, t, () => play('fanflick'));
-    once('leapland', T.RESUME + 420, t, () => (play('thud'), dust(-520, rim, 4)));
-    once('turn', T.TURN[0], t, () => play('cloth'));
-    AMBUSH.forEach((a, i) => once(`lower${i}`, T.LOWER + i * 180, t, () => play(i % 2 ? 'cloth' : a.hero === FAN_GUARD ? 'fanflick' : 'equip')));
-    once('turnback', T.TURNBACK[0], t, () => play('cloth'));
-    once('nudge', T.NUDGE[0], t, () => play('tick'));
-    once('holster', T.HOLSTER, t, () => play('equip'));
-    once('spin', T.TUCK[0], t, () => play('swoosh'));
-    once('tuck', T.TUCK[1] - 80, t, () => play('cloth'));
-    once('stepback', T.STEPBACK[0] + 300, t, () => (play('stomp'), Fx.addShake(2), dust(YOU_X, rim, 6)));
-    once('kneel', T.KWALK2[0] + 1400, t, () => play('cloth'));
-    // Parker's rifle: out, the bolt, the dot. His people on their feet; his hand.
+    once('leapland', T.RESUME + (2 * LEAP_UP) / G - LEAP_MS, t, () => (play('thud'), dust(-552, rim - 8, 6)));
+    once('fanback', T.RESUME + 1080, t, () => play('fanflick'));
+    once('turn', T.TOSS[0] - 340, t, () => play('cloth'));
+    once('toss', tossed.from, t, () => play('swish'));
+    once('caught', catchAt, t, () => (play('tick'), play('equip')));
+    once('stepback', T.STEPBACK[0] + 260, t, () => {
+      play('stomp');
+      AMBUSH.forEach((a, i) => a.boulder || dust(ambushAt(a, i, t).x, rim - a.up, 2, 0.7));
+    });
+    once('kneel', T.KWALK2[0] + 2600, t, () => play('cloth'));
+    once('kneel2', T.KWALK2[0] + 4400, t, () => play('cloth'));
+    // Parker's rifle: out, the bolt, his people on their feet, his hand.
     once('rifle', T.RIFLE[0], t, () => play('equip'));
-    once('boltup', T.RIFLE[0] + 300, t, () => play('boltup'));
-    once('boltback', T.RIFLE[0] + 550, t, () => play('boltback'));
-    once('boltshut', T.RIFLE[0] + 950, t, () => play('boltshut'));
-    once('react', T.REACT, t, () => (play('knife'), play('unfold'), play('stomp')));
+    once('boltup', T.RIFLE[0] + 480, t, () => play('boltup'));
+    once('boltback', T.RIFLE[0] + 640, t, () => play('boltback'));
+    once('boltshut', T.RIFLE[0] + 1020, t, () => play('boltshut'));
+    once('react', T.REACT, t, () => (play('shing'), play('unfold'), play('stomp')));
+    once('laser', T.RIFLE[0] + 340, t, () => play('laseron'));
     once('halt', T.HALT, t, () => play('cloth'));
-    once('laser', T.LASER, t, () => play('laseron'));
-    once('turnk', T.TURNK[0], t, () => play('cloth'));
-    once('putaway', T.PUTAWAY + 250, t, () => play('equip'));
+    if (t >= T.KCOME[0] && t < T.KCOME[1]) footfall('kcome', at(k, KLIP), STRIDE.walk);
+    if (t >= T.KGO[0] && t < T.KGO[1]) footfall('kgo', at(k, KMUZ), STRIDE.walk);
+    // The gorge breathes out as he turns round.
+    once('gust', T.TURNK, t, () => (play('wind'), gust()));
+    once('muzzle', T.KCOME[1] - 60, t, () => play('tick'));
+    once('turnaway', T.TURNAWAY, t, () => play('cloth'));
+    once('khear', T.KHEAR, t, () => play('cloth'));
+    once('turnk', T.TURNK, t, () => play('cloth'));
+    once('putaway', T.PUTAWAY[0] + 330, t, () => play('equip'));
     once('windup', T.WINDUP[0], t, () => play('cloth'));
     once('shove', T.CONTACT, t, () => {
       play('hit');
       play('thud');
       Fx.addShake(6);
-      dust(KLIP - 6, rim, 6);
-      ring(KLIP - 10, rim - 24, t, { r1: 46, dur: 260, w: 2.2 });
+      dust(KLIP - 4, rim, 6);
+      ring(KLIP - 6, rim - 27, t, { r1: 40, dur: 240 });
     });
-    once('skid', T.CONTACT + 120, t, () => (play('crumble'), dust(LIP - 8, rim, 5, 0.8)));
-    once('teeter', T.TEETER[0], t, () => (play('crumble'), pebbles(LIP - 2, rim + 2, 10)));
-    once('topple', T.TOPPLE[0] + 150, t, () => (play('swoosh'), pebbles(LIP, rim + 2, 6)));
-    once('seal', T.TOPPLE[0] + 800, t, () => play('tick'));
+    once('skid', T.CONTACT + 90, t, () => (play('skid'), dust(LIP - 12, rim, 5, 0.8)));
+    once('teeter', T.TEETER[0] + 60, t, () => (play('crumble'), pebbles(LIP - 2, rim + 2, 9)));
+    once('topple', T.TOPPLE[0], t, () => (play('swoosh'), pebbles(LIP, rim + 2, 5)));
+    once('seal', T.POOF - 230, t, () => play('tick'));
     once('poof', T.POOF, t, () => {
+      const p = kalAt(T.POOF - 1);
       play('smokebomb');
       play('vanish');
-      const k = kalAt(T.POOF - 1);
-      burst(k.x, k.y, t);
+      shadow(p.x, p.y, t, 20);
     });
-    once('appear', T.APPEAR, t, () => (play('blink'), play('smokebomb'), burst(XS - 24, rim, t)));
+    once('appear', T.APPEAR, t, () => (play('blink'), play('smokebomb'), shadow(XS - 37, rim, t, 18)));
     once('push', S, t, () => {
       play('hitbig');
       Fx.addShake(7);
-      ring(XS - 8, rim - 24, t, { r1: 60, dur: 300, w: 2.6 });
-      dust(XS, rim, 6, 1.2);
+      ring(XS - 8, rim - 26, t, { r1: 56, dur: 280, w: 2.4 });
+      dust(XS - 8, rim, 7, 1.1);
     });
     once('over', S + 150, t, () => (play('swoosh'), pebbles(LIP - 4, rim + 2, 8)));
     once('slow', T.SLOW[0], t, () => (play('drone'), play('heartbeat')));
-    // Rods' hook: drawn back, out on its long line, biting, taut; then his blade through it.
+    // Harry's hook: out on its long line, biting, taut; then his blade through it.
+    once('cast', T.HOOKFIRE - 120, t, () => play('whip'));
     once('hookfire', T.HOOKFIRE, t, () => play('hookfly'));
-    once('hookfly2', T.HOOKFIRE + 500, t, () => play('swoosh'));
-    once('seen', T.HOOKFIRE + 80, t, () => play('cloth'));
-    once('dodge', T.HOOKBITE - 330, t, () => (play('swoosh'), dust(EDGE_X - 6, rim, 3, 0.7)));
-    once('rush', T.RUSH, t, () => (play('stomp'), play('cloth')));
+    once('dodge', T.HOOKBITE - 330, t, () => (play('hop'), dust(EDGE_X - 4, rim, 4, 0.7)));
     once('hookbite', T.HOOKBITE, t, () => (play('grapplebite'), Fx.addShake(3)));
-    once('taut', KA, t, () => (play('ropetaut'), pebbles(EDGE_X + 10, rim + 2, 6)));
-    once('cut', T.CUT, t, () => (play('swoosh'), play('twang')));
-    // His long blade out; three rounds, each cut in two; the blade home.
-    once('draw', T.DRAW[0] + 110, t, () => play('knife'));
+    once('rush', T.RUSH, t, () => (play('stomp'), play('cloth')));
+    once('taut', KA, t, () => (play('ropetaut'), pebbles(EDGE_X + 8, rim + 2, 6)));
+    once('draw', T.DRAW[0] + 110, t, () => play('shing'));
+    once('cut', T.CUT, t, () => (play('swish'), play('twang')));
     T.FIRE.forEach((at, i) => {
-      once(`fire${i}`, at, t, () => shotFired(at, t));
+      once(`fire${i}`, at, t, () => {
+        const m = youMuzzle(at);
+        Fx.trigger({ k: 'shot', x: m.x, y: m.y, f: youAt(at).f, gun: PISTOL });
+        Fx.addShake(1.5);
+      });
       once(`swing${i}`, T.BLOCK[i] - 90, t, () => play('swoosh'));
       once(`cut${i}`, T.BLOCK[i], t, () => {
-        play('knife');
+        play('shing');
         play('ping');
-        Fx.addShake(i === 2 ? 6 : 4);
-        const c = air().cuts[i];
-        sparks(c.x, c.y, i === 2 ? 26 : 18, 0.6);
-        ring(c.x, c.y, t, { r1: i === 2 ? 46 : 34, dur: 300, w: 2.2 });
+        Fx.addShake(i === 2 ? 5 : 3.5);
+        const c = meets()[i];
+        sparks(c.x, c.y, i === 2 ? 22 : 14, 0.55);
+        ring(c.x, c.y, t, { r0: 8, r1: i === 2 ? 26 : 20, dur: 150, w: 1.6 });
       });
     });
     once('sheathe', T.SHEATHE[0] + 120, t, () => play('clank'));
@@ -1514,23 +1305,29 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
       play('heavyland');
       play('crack');
       Fx.addShake(9);
-      dust(SY_X, SY_Y, 14, 1.3);
+      dust(SY_X, SY_Y, 16, 1.2, 0.2);
       splinters(SY_X, SY_Y - 2, 10);
-      ring(SY_X, SY_Y - 2, t, { r1: 70, dur: 420, sq: 0.25, w: 2.4, c: '230,220,200' });
+      ring(SY_X, SY_Y - 2, t, { r1: 62, dur: 380, sq: 0.2, c: '230,220,200' });
     });
-    // He makes no sound landing. One breath of dust, one slow ring.
-    once('landk', T.LANDK, t, () => (dust(SK_X, SK_Y, 2), ring(SK_X, SK_Y - 1, t, { r1: 46, dur: 900, sq: 0.22, w: 1.2, c: '230,220,200' })));
+    // He makes no sound landing. One breath of dust.
+    once('landk', T.LANDK, t, () => (dust(SK_X, SK_Y, 4, 0.7), ring(SK_X, SK_Y - 1, t, { r1: 42, dur: 800, sq: 0.18, w: 1.1, c: '230,220,200' })));
     GUARD.forEach((m, i) => {
-      once(`gs${i}`, T.MEN[i] - SWING_MS, t, () => (play(i ? 'swoosh' : 'hookfly'), i % 2 || play('grapplebite')));
-      once(`g${i}`, T.MEN[i], t, () => (play('thud'), dust(m.x - 6, m.y, 6, 0.9), ring(m.x - 6, m.y - 1, t, { r1: 30, dur: 360, sq: 0.25, w: 1.4, c: '230,220,200' })));
-      once(`gv${i}`, T.VANISH + i * 170, t, () => (play(i ? 'vanish' : 'smokebomb'), burst(m.x, m.y, t)));
+      const gone = T.VANISH + i * 140;
+      once(`gs${i}`, T.MEN[i] - SWING_MS, t, () => (play('grapplebite'), play('swoosh')));
+      once(`g${i}`, T.MEN[i], t, () => (play('thud'), play('skid'), dust(m.x - 4, m.y, 6, 0.9)));
+      once(`gb${i}`, T.MEN[i] + 420, t, () => play(m.hero === FAN_GUARD ? 'fanflick' : 'shing'));
+      once(`gv${i}`, gone, t, () => {
+        const p = guardAt(m, i, gone);
+        play('vanish');
+        shadow(p.x, p.y, t, 9);
+      });
     });
-    once('arms', T.ARMS, t, () => (play('knife'), play('unfold')));
     once('glance', T.GLANCE, t, () => play('cloth'));
     once('eager', T.EAGER[0], t, () => play('step'));
-    once('khead', T.KHEAD[0], t, () => play('cloth'));
-    once('bow', T.BOW, t, () => (play('equip'), play('fanflick')));
-    once('kback', T.KBACK[0], t, () => play('cloth'));
+    once('khead', T.KHEAD, t, () => play('cloth'));
+    once('send', T.L_LEAVE2 + 120, t, () => play('swish'));
+    once('bow', T.BOW, t, () => (play('equip'), play('cloth')));
+    once('kback', T.KBACK, t, () => play('cloth'));
     once('eyes', T.EYES, t, () => (setRigWatch(true), play('whisper')));
     // One stamp on the bell frame: the bell under it tolls. Then his guard.
     once('stamp', T.STAMP, t, () => {
@@ -1538,10 +1335,10 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
       play('toll');
       rigToll();
       Fx.addShake(4);
-      dust(SK_X, SK_Y, 4);
-      ring(SK_X, SK_Y - 1, t, { r1: 90, dur: 900, sq: 0.25, w: 1.6, c: '240,210,150' });
+      dust(SK_X - 6, SK_Y, 6);
+      ring(SK_X, SK_Y - 1, t, { r0: 30, r1: 84, dur: 900, sq: 0.18, w: 1.5, c: '240,210,150' });
     });
-    once('stance', T.STANCE[0] + 200, t, () => (play('knife'), play('cloth')));
+    once('stance', T.STANCE[0] + 160, t, () => (play('shing'), play('cloth')));
     once('card', T.CARD, t, () => {
       setSong(stop.song ?? 'fight');
       card(true);
@@ -1549,9 +1346,8 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
     once('cardOff', T.DONE - 250, t, () => card(false));
   }
 
-  function tickParts(dt, frozen) {
+  function tickParts(dt) {
     for (const p of parts) {
-      if (frozen || !dt) continue;
       p.vy += (p.g ?? 0) * dt;
       if (p.drag) {
         const k = p.drag ** dt;
@@ -1568,594 +1364,329 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
   }
 
-  // ---------- The camera, shot by shot ----------
-  // Each beat its own kind of shot (docs/cutscenes.md), never the same kind twice running; cuts on action; dollies and slow pushes so it
-  // never sits dead; hand-held only in action. Mine, unconfirmed: every shot.
+  // ---------- The camera ----------
+  // Where it wants to be at t; the spring carries it there over about `tau` ms, so every shot runs into the next. hand: the handheld's size,
+  // only where something's happening. Wide enough to read the action side on, nearer for the talk, still on the lines.
   function shotAt(t) {
-    const at = (x, y, z, roll = 0) => ({ x, y, z, roll });
-    const blend = (a, b, u) => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.z, b.z, u), roll: mix(a.roll ?? 0, b.roll ?? 0, u) });
-    // A dolly from a to b across [t0, t1], eased.
-    const dolly = (a, b, t0, t1) => blend(a, b, ease(span(t, t0, t1)));
-    const held = (c, a) => {
-      const h = handheld(t, a);
-      return { ...c, x: c.x + h.x, y: c.y + h.y };
+    const R = rim;
+    const at = (x, y, z, tau = 800, more) => ({ x, y, z, tau, ...more });
+    const dolly = (a, b, t0, t1) => {
+      const u = ease(span(t, t0, t1));
+      return at(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u), a[3] ?? 500);
     };
     // Both in one frame, as close as fits.
-    const two = (a, b, pad = 1) => {
+    const two = (a, b, pad = 1, tau = 320) => {
       const v = cam.view ?? { w: 1100, h: 619 };
-      const z = Math.max(1.15, Math.min(2.3, v.w / (Math.abs(a.x - b.x) + 300 * pad), v.h / (Math.abs(a.y - b.y) + 220 * pad)));
-      return at((a.x + b.x) / 2, (a.y + b.y) / 2 - 18, z);
+      const z = Math.max(1.1, Math.min(2.2, v.w / (Math.abs(a.x - b.x) + 290 * pad), v.h / (Math.abs(a.y - b.y) + 230 * pad)));
+      return at((a.x + b.x) / 2, (a.y + b.y) / 2 - 18, z, tau);
     };
-    const R = rim;
-    const you = () => youAt(t);
-    const kal = () => kalAt(t);
-    // 1 Tracking low beside your boots as you walk the path and up the first step.
-    if (t < 3000) {
-      const y = you();
-      const x = y ? y.x : START_X;
-      return at(x + 16, R + groundY(x) - 13, 3.3);
-    }
-    // 2 Low and ahead of you, still: you walk toward us, up the second step, the dawn behind.
-    if (t < 5600) return dolly(at(-548, R - 16, 2.3), at(-540, R - 20, 2.4), 3000, 5600);
-    // 3 Behind you, craning up as the cliff top opens out: the pine at the far lip, a man on the rock under it.
-    if (t < 8200) return dolly(at(-560, R - 34, 2.0), at(-300, R - 84, 1.45), 5600, 8200);
-    // 4 His back, the drop and the glow beyond: a slow push.
-    if (t < T.TWIG) return dolly(at(ROCK[0] + 30, R - 54, 2.5), at(ROCK[0] + 24, R - 56, 2.9), 8200, T.TWIG);
-    // 5 The twig: you, close, still.
-    if (t < T.A_FAN) return at(YOU_X + 4, R - 32, 3.4);
-    // 6 Inserts, cut on action: the fan opening, a blade out, smoke at your back.
-    if (t < T.A_BLADE) return at(BOULDER[0] - 4, R - BOULDER[1] - 40, 3.8);
-    if (t < T.A_SMOKE) return at(-330, R - 30, 3.6, -0.015);
-    if (t < T.A_RING) return held(at(YOU_X - 30, R - 32, 3.0, 0.02), 2);
-    // 7 Wide and shaking: all of them round you at once.
-    if (t < T.THROW) return held(at(-400, R - 66, 1.5), 3);
-    // 8 The kunai, chased in across the frame.
-    if (t < T.FREEZE) {
-      const k = kunaiAt(t);
-      return at(k ? k.x - 20 : YOU_X, R - 36, 3.1);
-    }
-    // 9 Time stops: a jolt in, then nothing moves. Kunai and eye.
-    if (t < T.GLIDE[0]) return at(YOU_X + 16, R - 37, mix(4.6, 5.3, easeOut(span(t, T.FREEZE, T.FREEZE + 140))));
-    // 10 The glide: only the camera moves, out of the close-up and slowly away right through all of them, to him.
-    if (t < T.KLOOK) {
-      const u = ease(span(t, ...T.GLIDE));
-      return { x: mix(YOU_X + 16, ROCK[0] - 30, u), y: mix(R - 37, R - 70, u) - Math.sin(Math.PI * u) * 22, z: mix(5.3, 2.4, easeOut(u)), roll: 0 };
-    }
-    // 11 Him, in colour, still. He turns, and steps down.
-    if (t < T.KWALK[0]) return dolly(at(ROCK[0], R - ROCK[1] - 30, 3.5), at(ROCK[0] - 20, R - 40, 3.0), T.KSTEP - 200, T.KWALK[0]);
-    // 12 His walk. Tracking alongside, a little ahead of him.
-    const w1 = mix(...T.KWALK, 0.3);
-    if (t < w1) return at(kal().x - 64, R - 44, 2.2);
-    // 13 Low at his feet, tracking: slow steps on the stone, frozen leaves hanging round them.
-    if (t < T.DUCK - 900) return at(kal().x - 4, R - 12, 3.4);
-    // 14 Still and side on: he walks into frame and ducks under the frozen fan.
-    if (t < T.DUCK + 1000) return at(FAN_AT.x + 6, R - 38, 2.6);
-    // 15 From behind him, over his shoulder: you and the kunai ahead of him, coming closer.
-    if (t < T.PLUCK[0]) return at(kal().x - 24, R - 40, mix(2.4, 2.9, span(t, T.DUCK + 1000, T.PLUCK[0])));
-    // 16 Insert: his fingers close on the kunai.
-    if (t < T.RESUME) return dolly(at(KUNAI_AT.x + 4, R - 36, 4.8), at(KUNAI_AT.x + 4, R - 36, 5.4), T.PLUCK[0], T.RESUME);
-    // 17 Hard cut back to speed: wide, the men pulling up, the fan curving home, the shake.
-    if (t < T.STANDOFF) return held(at(-330, R - 60, 1.6), 2.5);
-    // 18 The standoff, close: his kunai at your eye, your pistol at his chest. He turns his back on it.
-    if (t < T.L_DOWN) return dolly(at((KAL_X + YOU_X) / 2, R - 28, 3.1), at((KAL_X + YOU_X) / 2, R - 30, 3.5), T.STANDOFF, T.L_DOWN);
-    // 19 "Down.": from behind you, past your gun, to his men.
-    if (t < T.LOWER) return dolly(at(YOU_X + 150, R - 40, 2.3), at(YOU_X + 166, R - 42, 2.4), T.L_DOWN, T.LOWER);
-    // 20 The line of them standing down, one after another: a slow dolly along it, left to right, with each one as they lower.
-    if (t < T.L_MINE) return dolly(at(-560, R - 40, 2.1), at(-130, R - 42, 2.1), T.LOWER - 200, T.L_MINE);
-    // 21 "He's mine.": a slow push in on him.
-    if (t < T.NUDGE[0] - 200) return at(KAL_X - 2, R - 34, mix(2.6, 3.6, ease(span(t, T.L_MINE, T.NUDGE[0]))));
-    // 22 Insert: one finger on your muzzle.
-    if (t < T.TUCK[0]) return at(YOU_X + 28, R - 22, 4.4);
-    // 23 Insert: the kunai spun in his fingers and put away.
-    if (t < T.STEPBACK[0] - 200) return at(KAL_X - 6, R - 22, 4.4);
-    // 24 Wide from behind you, craning up: all of them step back at once.
-    if (t < T.L_ARMY) return dolly(at(YOU_X + 190, R - 46, 1.7), at(YOU_X + 170, R - 60, 1.55), T.STEPBACK[0] - 200, T.L_ARMY);
-    // 25 "You brought an army.": you, close and still.
-    if (t < T.L_WATCH) return at(YOU_X + 2, R - 32, 3.6);
-    // 26 "To watch.": on him, then pulling straight back (no tilt, no pan away): all of them round you, the cliff top under them.
-    if (t < T.L_WALK + 1800) return dolly(at(KAL_X, R - 36, 3.2), at(-330, R - 58, 1.55), T.L_WATCH + 400, T.L_WALK - 300);
-    // 27 The walk: alongside the two of you, tracking; his people going down on one knee as he passes.
-    const w2 = T.KWALK2[0] + 4200;
-    if (t < w2) return at((kal().x + you().x) / 2 + 40, R - 40, 2.0);
-    // 28 Low at their feet, tracking, the kneeling ones passing in front.
-    if (t < w2 + 3000) return at(kal().x - 30, R - 14, 2.7);
-    // 29 High and wide: two small figures walking to the edge of the drop, the dawn ahead of them.
-    if (t < T.KWALK2[1] + 1200) return dolly(at(-150, R - 110, 1.3), at(-90, R - 116, 1.38), w2 + 3000, T.KWALK2[1] + 1200);
-    // 30 The edge: from behind you, him small at the lip, the drop and the rig beyond. Wind. A slow push.
-    if (t < T.RIFLE[0]) return dolly(at(10, R - 50, 1.6), at(14, R - 48, 1.75), T.KWALK2[1] + 1200, T.RIFLE[0]);
-    // 31 Insert: Parker's rifle in your hands, the bolt worked.
-    if (t < T.REACT) return at(YLIP + 30, R - 20, 4.2);
-    // 32 Cut on their move: wide behind you, his people up and turned on you; his hand lifts and they hold.
-    if (t < T.L_BOLT) return dolly(at(-190, R - 44, 1.7), at(-170, R - 46, 1.8), T.REACT, T.L_BOLT);
-    // 33 Along the laser, over your shoulder, to the dot on his back; creeping in.
-    if (t < T.L_WHOSE) return at((YLIP + KLIP) / 2 + 6, R - 26, mix(2.5, 2.85, span(t, T.L_BOLT, T.L_WHOSE)));
-    // 34 You, close and still.
-    if (t < T.L_PARKER) return at(YLIP + 2, R - 32, 3.6);
-    // 35 His back, close: he says the name without turning.
-    if (t < T.L_LIST) return at(KLIP - 2, R - 34, 3.6);
-    // 36 Side on, the two of you, his people blurred behind: "You're on my list."
-    if (t < T.L_NIGHT) return dolly(at((YLIP + KLIP) / 2, R - 34, 2.2), at((YLIP + KLIP) / 2 + 4, R - 34, 2.4), T.L_LIST, T.L_NIGHT);
-    // 37 A slow push in on you.
-    if (t < T.TURNK[0]) return at(YLIP + 4, R - 32, mix(2.9, 3.5, ease(span(t, T.L_NIGHT, T.TURNK[0]))));
-    // 38 Cut on his turn: his face, close.
-    if (t < T.L_KILL) return at(KLIP + 2, R - 34, 3.6);
-    // 39 Push in on you.
-    if (t < T.L_PUSHED) return at(YLIP + 4, R - 32, mix(3.0, 3.8, ease(span(t, T.L_KILL, T.L_PUSHED))));
-    // 40 Him, still, the closest yet.
-    if (t < T.L_CASE) return at(KLIP, R - 34, 3.9);
-    // 40b You, still: "And the case?"
-    if (t < T.L_GONE) return at(YLIP + 4, R - 32, 3.8);
-    // 40c Him again, the same close.
-    if (t < T.PUTAWAY) return at(KLIP, R - 34, 3.9);
-    // 41 Side on, the two of you, still: the rifle slung, the weight going back.
-    if (t < T.CHARGE[0]) return at((YLIP + KLIP) / 2, R - 30, 2.5);
-    // 42 Low and hand-held with your run; a punch in on the shove.
-    if (t < T.CONTACT + 300) {
-      const y = you();
-      const punch = t >= T.CONTACT ? 0.4 * (1 - span(t, T.CONTACT, T.CONTACT + 300)) : 0;
-      return held(at(y.x + 30, R - 26, 2.4 + punch, -0.015), 2);
-    }
-    // 43 His heels skidding to the very lip, pebbles going over; then up to his face, arms wheeling over the drop.
-    if (t < T.TEETER[0] + 350) return at(LIP - 8, R - 6, 3.6);
-    if (t < T.TOPPLE[0]) return held(at(LIP - 6, R - 34, 3.2, 0.02), 1.2);
-    // 44 From out over the gorge, still: he goes over backward and drops past the lip, you at the edge above; his hands come together.
-    if (t < T.POOF + 200) return at(LIP + 4, R + 40, 2.1);
-    // 45 You at the edge alone, looking down into the smoke; a slow push.
-    if (t < T.APPEAR) return at(XS + 10, R - 24, mix(2.7, 3.1, span(t, T.POOF + 200, T.APPEAR)));
-    // 46 Wider, still: smoke behind you, him in it, and his hands in your back.
-    if (t < S + 150) return at(XS - 4, R - 34, 2.4 + (t >= S ? 0.3 * (1 - span(t, S, S + 150)) : 0));
-    // 47 Slow: from out over the drop, looking back at the cliff: you flung out at us, him at the edge.
-    if (t < T.HOOKFIRE) return { ...two(youBase(t), { x: EDGE_X, y: R }, 0.9), roll: 0.02 };
-    // 48 Following the hook up its long line, slow, the gorge falling away under it.
-    if (t < T.HOOKBITE - 150) {
-      const h = hookAt(t);
-      return at(h.x + 10, h.y + 20, 2.2, 0.015);
-    }
-    // 49 On him at the edge: he jumps back, it bites; the yank.
-    if (t < KA + 200) return at(EDGE_X - 4, R - 22, mix(2.8, 3.2, span(t, T.HOOKBITE - 150, KA + 200)));
-    // 49b Falling with them, side on, the camera falling too: his blade off his back, through the line; his flip.
-    if (t < T.FIRE[0] - 160) return two(youBase(t), kalBase(t), 1.1);
+    const yx = () => youAt(t).x;
+    const kx = () => kalAt(t).x;
+    // You out of the trees, the camera alongside; then it runs ahead and opens out: the terrace, the pine, a man with his back to you.
+    if (t < 2500) return at(yx() + 70, R - 30, 2.0, 500);
+    if (t < T.TWIG - 80) return at(-262, R - 68, 1.28, 2100);
+    // The twig: in on you as you turn to it.
+    if (t < T.A1 - 160) return at(YOU_X - 18, R - 38, 2.0, 620);
+    // All of them, down round you.
+    if (t < T.THROW + 60) return at(-402, R - 62, 1.42, 560, { hand: 1.4 });
+    // The knife in, and time stopping on it.
+    if (t < T.GLIDE[0]) return at(YOU_X + 20, R - 37, mix(2.5, 2.75, ease(span(t, T.FREEZE, T.GLIDE[0]))), 260);
+    // Only the camera moves: out of the close shot and through all of them, to him.
+    if (t < T.KTURN) return dolly([YOU_X + 20, R - 37, 2.75, 260], [-58, R - 84, 1.95], T.GLIDE[0], T.GLIDE[1]);
+    if (t < T.KWALK[0]) return at(-78, R - 60, 1.95, 900);
+    // His walk: alongside, a little ahead; in for the fan; and the two of you and the knife.
+    if (t < T.KWALK[1] - 900) return at(kx() - 54, R - 44, mix(1.75, 2.05, ease(bump(t, T.DUCK - 1300, T.DUCK + 1300))), 620);
+    if (t < T.RESUME) return at((KAL_X + YOU_X) / 2 + 2, R - 37, mix(2.3, 2.7, ease(span(t, T.KWALK[1] - 900, T.PLUCK[1]))), 900);
+    // Time back: out, everyone pulling up at once.
+    if (t < T.L_LOWER - 350) return at(-404, R - 56, 1.45, 420, { hand: 1.2 });
+    if (t < T.LOWER) return at((KAL_X + YOU_X) / 2 + 8, R - 40, 2.15, 950);
+    // The blades going down, the knife going home.
+    if (t < T.L_MINE) return at(-318, R - 52, 1.6, 950);
+    if (t < T.STEPBACK[0] - 150) return at(KAL_X + 10, R - 42, 2.1, 950);
+    if (t < T.L_WALK - 150) return at(-350, R - 62, 1.28, 1300);
+    if (t < T.KWALK2[0] + 300) return at(KAL_X + 14, R - 44, 1.75, 1100);
+    // The walk: alongside, opening out toward the lip and the drop.
+    if (t < T.KWALK2[1] - 1300) return at((kx() + yx()) / 2 + 34, R - 48, mix(1.7, 1.5, ease(span(t, T.KWALK2[0], T.KWALK2[1]))), 800);
+    if (t < T.RIFLE[0]) return at(4, R - 62, 1.42, 1500);
+    // The rifle; his people up; his hand.
+    if (t < T.REACT - 60) return at(YLIP + 24, R - 32, 3.2, 560);
+    if (t < T.HALT + 120) return at(-86, R - 52, 1.5, 480);
+    if (t < T.L_HAD - 200) return at(KLIP - 22, R - 42, 2.35, 800);
+    // The talk: you, him, you, each a slow move and then still; closest on "Nobody kills Parker."
+    // Down the rifle: from your eye, along the barrel and its light, to his back.
+    if (t < T.L_TOOK + 500) return dolly([YLIP + 12, R - 36, 2.95, 900], [KLIP - 6, R - 38, 2.95], T.L_HAD + 1100, T.L_TOOK + 100);
+    // Him and all that air he's looking out over.
+    if (t < T.L_WHICH - 250) return at(KLIP + 84, R - 58, 1.6, 1500);
+    if (t < T.TURNK) return at(YLIP + 18, R - 37, 2.95, 1100);
+    // He comes to you, the two of you closing in the frame; nobody moves.
+    if (t < T.TURNAWAY) return at((YLIP + kx()) / 2 + 4, R - 37, mix(2.3, 3.15, ease(span(t, ...T.KCOME))), 700);
+    // His back, and the drop opening out beyond him as he goes.
+    if (t < T.PUTAWAY[0] - 100) return at((YLIP + kx()) / 2 + 26, R - 46, mix(3, 1.85, ease(span(t, ...T.KGO))), 800);
+    // The two of you, side on; with the run; the shove; the very lip.
+    if (t < T.CHARGE[0]) return at((YLIP + KLIP) / 2, R - 42, 1.9, 800);
+    if (t < T.CONTACT) return at(mix(-20, 18, span(t, ...T.CHARGE)), R - 38, 1.95, 420);
+    if (t < T.TOPPLE[0]) return at(LIP - 20, R - 34, 2.05, 460, { hand: 0.9 });
+    if (t < T.POOF + 130) return at(LIP - 2, R + 44, 1.62, 380);
+    if (t < S - 40) return at(XS - 6, R - 34, 1.95, 560);
+    if (t < S + 260) return at(XS + 40, R - 30, 1.75, 420, { hand: 1.4 });
+    // Slow: out over the drop with you; the hook up its line; him at the edge as it bites; both of you falling.
+    if (t < T.HOOKBITE - 260) return { ...two(fallYou(t), { x: EDGE_X, y: R }, 0.95, 520), roll: 0.015 };
+    if (t < KA + 130) return at(EDGE_X + 6, R - 20, 1.9, 560);
+    // Falling, the spring would trail the bodies out of the bottom of the frame: aim where they'll be by the time it gets there (about 300
+    // real ms on, in story time).
+    const ahead = t + 300 * slowOf(t);
+    if (t < T.FIRE[0] - 160) return two(fallYou(ahead), fallHim(ahead), 1.05, 520);
     const [b1, b2, b3] = T.BLOCK;
     const punch = (b, k) => (t >= b ? k * (1 - span(t, b, b + 260)) : 0);
-    // 50 Close on him, your first round coming in: the cut, a punch in on it.
-    if (t < b1 + 200) {
-      const k = mid(kalBase(t));
-      return at(k.x - 6, k.y + 10, 3.0 + punch(b1, 0.35));
-    }
-    // 51 The two of you, hand-held: the second round, cut rising.
-    if (t < b2 + 200) {
-      const c = two(youBase(t), kalBase(t), 0.9);
-      return held({ ...c, z: c.z + punch(b2, 0.3), roll: -0.02 }, 1.4);
-    }
-    // 52 From just behind your gun, up the line of the last round: the big cut, the halves spinning past.
     if (t < b3 + 420) {
-      const m = mid(youBase(t));
-      const k = mid(kalBase(t));
-      return at(mix(m.x, k.x, 0.62), mix(m.y, k.y, 0.62), 2.7 + punch(b3, 0.45), 0.03);
+      const c = two(fallYou(ahead), fallHim(ahead), 1.12, 420);
+      return { ...c, z: c.z + punch(b1, 0.16) + punch(b2, 0.16) + punch(b3, 0.3), roll: t < b2 ? -0.015 : 0.015, hand: 0.7 };
     }
-    // 53 Speed comes back: the camera pulls away with you, the towers rushing up; his blade goes home.
-    if (t < T.LANDY - 120) {
-      const m = mid(youBase(t));
-      const u = ease(span(t, b3 + 420, T.LANDY - 120));
-      return at(m.x + 20, m.y + 30 * u, mix(2.4, 1.6, u));
+    // Speed comes back: the towers rushing up. Down, and him down after you.
+    if (t < T.LANDY - 100) {
+      const m = mid(fallYou(Math.min(ahead, T.LANDY)));
+      const c = two(fallYou(ahead), fallHim(ahead), 1.12);
+      const u = ease(span(t, b3 + 420, b3 + 700));
+      return at(mix(c.x, m.x + 24, u), mix(c.y, m.y + 26, u), mix(c.z, 1.6, u), 360);
     }
-    // 55 Low on the short tower, still: you come down into the frame and land; a slow push as you rise.
-    if (t < T.LANDK - 250) return at(SY_X + 6, SY_Y - 30, mix(2.4, 2.8, ease(span(t, T.LANDY, T.LANDK))));
-    // 56 Still on the bell frame: he flips in and lands without a sound, and rises.
-    if (t < T.MEN[0] - SWING_MS - 100) return at(SK_X, SK_Y - 38, 2.6);
-    // 61 Wide on his side: his people drop in round him.
-    if (t < T.ARMS - 150) return at(650, 300, 1.25);
-    // 62 From behind you, across the gorge: the blades come up together.
-    if (t < T.L_LEAVE) return dolly(at(470, 262, 1.55), at(480, 262, 1.65), T.ARMS - 150, T.L_LEAVE);
-    // 63 "Leave us.": him, close, still; he doesn't look at them.
-    if (t < T.GLANCE) return at(SK_X, SK_Y - 34, 3.4);
-    // 64 Wide, a slow push: nobody moves. A look between two of them; one edges toward you.
-    if (t < T.KHEAD[0]) return dolly(at(650, 300, 1.25), at(620, 290, 1.45), T.GLANCE, T.KHEAD[0]);
-    // 65 Cut on his turn: him, close, pushing in: "I said, leave us."
-    if (t < T.BOW - 300) return at(SK_X + 6, SK_Y - 34, mix(3.0, 3.7, ease(span(t, T.KHEAD[0], T.BOW))));
-    // 66 Wide, still: the blades come down, and they go, one after another, in smoke.
-    if (t < T.EYES) return at(640, 300, 1.2);
-    // 67 The far wall, tilting up: eyes opening in the dark.
-    if (t < T.STAMP - 700) return at(975, mix(360, 180, ease(span(t, T.EYES, T.STAMP - 700))), 2.1);
-    // 68 Low at his feet on the bell frame, the bell hanging under it: the stamp, the toll.
-    if (t < T.STANCE[0]) return at(SK_X, SK_Y + 4, mix(3.2, 2.9, span(t, T.STAMP, T.STANCE[0])));
-    // 69 Low and front on: he sinks into his guard. A slow push.
-    if (t < T.CARD) return dolly(at(SK_X - 10, SK_Y - 26, 2.5), at(SK_X - 6, SK_Y - 28, 3.0), T.STANCE[0], T.CARD);
-    // 70 The two of you on your towers; then back to the fight's own view.
-    return at((SY_X + SK_X) / 2, 250, 1.15);
+    if (t < T.LANDK - 320) return at(SY_X + 30, SY_Y - 34, 1.95, 420);
+    if (t < T.MEN[0] - SWING_MS - 150) return at(SK_X - 40, SK_Y - 44, 1.8, 620);
+    // His people in round him; "Leave us."; nobody moves; "I said, leave us."; gone.
+    if (t < T.L_LEAVE - 250) return at(632, 268, 1.22, 800, { hand: 0.6 });
+    if (t < T.GLANCE - 150) return at(SK_X - 14, SK_Y - 69, 2.65, 900);
+    if (t < T.KHEAD - 100) return at(596, 280, 1.22, 1100);
+    if (t < T.BOW - 350) return at(SK_X + 2, SK_Y - 67, 2.75, 700);
+    if (t < T.EYES - 50) return at(640, 276, 1.2, 1100);
+    // The far wall, up it: eyes opening in the dark. The stamp and the bell under it. His guard.
+    if (t < T.STAMP - 700) return at(820, mix(320, 235, ease(span(t, T.EYES, T.STAMP - 700))), 2.4, 560);
+    if (t < T.STANCE[0] - 150) return at(SK_X, SK_Y + 2, 2.1, 620);
+    return at(SK_X - 14, SK_Y - 36, 2.2, 900);
   }
 
   // ---------- Drawing ----------
-  // Life in the dawn over the cliff top: a few birds crossing far off, and low mist drifting along the ground.
-  function drawSkyLife(g, t) {
-    if (t > S + 3000 || met) return;
-    g.strokeStyle = 'rgba(20,16,24,.7)';
+  // Life in the dawn over the cliff top: a few birds crossing far off.
+  function drawBirds(g, w) {
+    g.strokeStyle = 'rgba(30,24,40,.8)';
     g.lineWidth = 1.1;
     g.beginPath();
-    for (let i = 0; i < 4; i++) {
-      const x = -1100 + ((t * 0.018 + i * 230) % 1400);
-      const y = rim - 190 - i * 18 + Math.sin(t / 900 + i) * 6;
-      const w = 4 + (i % 2);
-      const flap = Math.sin(t / 130 + i * 2) * 2.4;
-      g.moveTo(x - w, y - flap);
-      g.quadraticCurveTo(x - w * 0.4, y - 1.5, x, y);
-      g.quadraticCurveTo(x + w * 0.4, y - 1.5, x + w, y - flap);
+    for (let i = 0; i < 5; i++) {
+      const x = -700 + ((w * 0.02 + i * 60 + (i % 2) * 20) % 1500);
+      const y = rim - 176 - i * 9 + Math.sin(w / 900 + i) * 6;
+      const s = 4 + (i % 2);
+      const flap = Math.sin(w / 130 + i * 2) * 2.4;
+      g.moveTo(x - s, y - flap);
+      g.quadraticCurveTo(x - s * 0.4, y - 1.5, x, y);
+      g.quadraticCurveTo(x + s * 0.4, y - 1.5, x + s, y - flap);
     }
     g.stroke();
-    for (let i = 0; i < 7; i++) {
-      const x = -1000 + ((t * 0.006 + i * 170) % 1100);
-      g.globalAlpha = 0.12;
-      g.save();
-      g.translate(x, rim + groundY(x) - 4);
-      g.scale(4.2, 1.1);
-      stamp(g, MIST());
-      g.restore();
-    }
-    g.globalAlpha = 1;
   }
-
-  function drawRim(g, t, now) {
+  // The short blade in a masked man's ready hand.
+  function drawBlade(g, s) {
+    if (s.cs !== 'dzreadyb' && (s.cs !== 'dzready' || s.ci < 4)) return;
+    const h = handIn(s);
+    const a = s.cs === 'dzreadyb' ? -0.18 : lerp(0.9, -0.18, span(s.ci, 4, 11));
+    sword(g, h.x, h.y, s.f > 0 ? a : PI - a, 21);
+  }
+  function drawAmbush(g, t) {
     AMBUSH.forEach((a, i) => {
-      const s = ambushAt(a, i, t);
+      const s = person(g, man(a.hero, i), (u) => ambushAt(a, i, u), t, worldT(t));
       if (!s) return;
-      const o = look(a.hero, { t: now + i * 300 });
-      person(g, o, s.x, s.y, { f: s.f, sx: s.sx, pose: s.pose, pose2: s.pose2, pu: s.pu, rot: s.rot, ground: s.ground, alpha: s.alpha, gait: s.gait, shadow: true });
+      drawBlade(g, s);
+      if (s.cs === 'dzcatch' && t >= catchAt) kunai(g, handIn(s).x, handIn(s).y - 1, s.f > 0 ? -0.4 : PI + 0.4);
     });
-    drawFan(g, t);
+    drawFan(g, worldT(t));
   }
-
   // The first girl's war fan: thrown at you, stopped in the air, and when time comes back it curves round, home to her hand.
-  function drawFan(g, t) {
-    if (t < T.FANOUT || t > T.RESUME + 1200) return;
-    const hand = { x: BOULDER[0] - 14, y: rim - BOULDER[1] - 30 };
-    let x;
-    let y;
-    let a;
-    if (t < T.FREEZE) {
-      const u = span(t, T.FANOUT, T.FREEZE);
-      x = mix(hand.x, FAN_AT.x, u);
-      y = mix(hand.y, rim + FAN_AT.y, u) - Math.sin(Math.PI * u) * 14;
-      a = -u * 9;
-    } else if (t < T.RESUME) {
-      x = FAN_AT.x;
-      y = rim + FAN_AT.y;
-      a = -9;
-    } else {
-      // A wide curve up and round, back to her.
-      const u = ease(span(t, T.RESUME, T.RESUME + 1200));
-      x = mix(FAN_AT.x, hand.x, u) - Math.sin(Math.PI * u) * 40;
-      y = mix(rim + FAN_AT.y, hand.y, u) - Math.sin(Math.PI * u) * 90;
-      a = -9 - u * 26;
-    }
+  function drawFan(g, w) {
+    if (w < T.FANOUT || w > T.FREEZE + 1150) return;
+    const p = spotOn(rim, 'girl');
+    const hand = { x: p.x - 16, y: p.y - 32 };
+    const to = { x: FAN_AT.x, y: rim + FAN_AT.y };
+    const out = w < T.FREEZE;
+    const u = out ? span(w, T.FANOUT, T.FREEZE) : ease(span(w, T.FREEZE, T.FREEZE + 1150));
+    const arc = Math.sin(PI * u);
+    const [a, b] = out ? [hand, to] : [to, hand];
     g.save();
-    g.translate(x, y);
-    g.rotate(a);
+    g.translate(mix(a.x, b.x, u) - (out ? 0 : arc * 44), mix(a.y, b.y, u) - arc * (out ? 14 : 84));
+    g.rotate(out ? -u * 9 : -9 - u * 26);
     stamp(g, fanSprite());
     g.restore();
   }
-
-  function drawKalpeAt(g, t, now, alpha = 1) {
+  function drawKalpe(g, t) {
     const k = kalAt(t);
-    if (!k || k === 'room') return;
-    const o = { ...KAL, t: now };
-    const shadow = t < S + 2000 && k.ground !== false;
-    if (k.pose || k.pose2) person(g, o, k.x, k.y, { f: k.f, sx: k.sx ?? 1, pose: k.pose, pose2: k.pose2, pu: k.pu ?? 0, sy: k.sy ?? 1, ground: k.ground ?? true, alpha, shadow });
-    else person(g, o, k.x, k.y, { f: k.f, reach: k.reach, rot: k.rot ?? 0, ground: k.ground ?? true, air: !!k.air, gait: k.gait, swing: k.swing ?? 0, sy: k.sy ?? 1, sx: k.sx ?? 1, vx: k.gait ? 3 : 0, alpha, shadow, vector: true, drawn: !!k.drawn });
-    if (alpha < 1) return;
-    // What his hands hold.
-    const dir = (a) => (k.f > 0 ? a : Math.PI - a);
-    if (k.hold === 'kunai') {
-      const r = arm(k.reach[1]);
-      const c = worldOf(k, [r[0] + 7, r[1]]);
-      kunai(g, c.x, c.y, dir(0.06) + (k.rot ?? 0));
-    } else if (k.hold === 'kunaiFar') {
-      const h = kalHand(k, 0);
-      kunai(g, h.x, h.y - 1, dir(-0.3));
-    } else if (k.hold === 'spin') {
-      const h = kalHand(k);
-      kunai(g, h.x, h.y, k.spin);
-    } else if (k.hold === 'katana') katana(g, k);
-  }
-  // His long blade along k.ang from his near hand: wrapped black hilt behind the hand, a gold guard, a curved steel blade.
-  function bladeAt(k, len = BLADE) {
-    const h = arm(k.reach[1]);
-    const c = Math.cos(k.ang);
-    const sn = Math.sin(k.ang);
-    return { butt: worldOf(k, [h[0] - c * 10, h[1] - sn * 10]), hand: worldOf(k, h), bow: worldOf(k, [h[0] + c * len * 0.55 - sn * 1.6 * k.f, h[1] + sn * len * 0.55 + c * 1.6]), tip: worldOf(k, [h[0] + c * len, h[1] + sn * len]) };
-  }
-  function katana(g, k) {
-    const { butt, hand, bow, tip } = bladeAt(k);
-    g.lineCap = 'round';
-    for (const [c, w] of [[INK, 4.6], ['#1d1a1e', 2.8]]) {
-      g.strokeStyle = c;
-      g.lineWidth = w;
-      g.beginPath();
-      g.moveTo(butt.x, butt.y);
-      g.lineTo(hand.x, hand.y);
-      g.stroke();
+    const h = k?.hold && handIn(k, BUFF);
+    // The long blade, while it's over his shoulder, goes behind him.
+    const over = k?.hold === 'katana' && track(t, CUT_ARM) > 3.2;
+    if (over) sword(g, h.x, h.y, bladeDir(k));
+    person(g, KAL, kalAt, t);
+    if (k?.hold === 'kunai') {
+      const a = k.f > 0 ? -0.1 : KUNAI_A;
+      kunai(g, h.x + Math.cos(a) * 7, h.y + Math.sin(a) * 7, a, true);
     }
-    for (const [c, w] of [[INK, 3.8], ['#d6dae0', 2], ['rgba(255,255,255,.75)', 0.7]]) {
-      g.strokeStyle = c;
-      g.lineWidth = w;
-      g.beginPath();
-      g.moveTo(hand.x, hand.y);
-      g.quadraticCurveTo(bow.x, bow.y, tip.x, tip.y);
-      g.stroke();
+    if (k?.hold === 'katana' && !over) {
+      bladeTrail(g, t);
+      sword(g, h.x, h.y, bladeDir(k));
     }
-    g.lineCap = 'butt';
-    outlined(g, GOLD, () => g.arc(hand.x, hand.y, 2.4, 0, TAU), 0.9);
   }
-  // The cut's arc: the tip's last few positions, a cream smear thinning behind it.
+  // The cut's arc: a cream crescent from the tip back along where it has just been, thinning to nothing.
   function bladeTrail(g, t) {
-    const b = [T.CUT, ...T.BLOCK].find((x) => t >= x - 110 && t < x + 220);
-    if (b === undefined) return;
-    let prev = null;
-    for (let j = 0; j <= 9; j++) {
-      const k = kalAt(t - j * 9);
-      if (!k?.reach || k.hold !== 'katana') break;
-      const p = bladeAt(k).tip;
-      if (prev) {
-        const u = j / 9;
-        g.strokeStyle = `rgba(255,241,200,${0.75 * (1 - u)})`;
-        g.lineWidth = 3.4 * (1 - u) + 0.6;
-        g.beginPath();
-        g.moveTo(prev.x, prev.y);
-        g.lineTo(p.x, p.y);
-        g.stroke();
-      }
-      prev = p;
+    // Only from where the cut starts: the wind-up before it would fold the crescent.
+    const cut = [T.CUT, ...T.BLOCK].find((x) => t >= x - 80 && t < x + 170);
+    if (!cut) return;
+    const tips = [];
+    for (let j = 0; j <= 18 && t - j * 4 >= cut - 88; j++) {
+      const k = kalAt(t - j * 4);
+      if (k?.hold !== 'katana') break;
+      const h = handIn(k, BUFF);
+      const a = bladeDir(k);
+      const at = (d) => [h.x + Math.cos(a) * d, h.y + Math.sin(a) * d];
+      tips.push([at(BLADE), at(BLADE - 13 * (1 - j / 18))]);
     }
-  }
-  function drawKalpe(g, t, now) {
-    // In the slow part, ghosts of him trail behind.
-    if (t >= T.SLOW[0] && t < T.SLOW[3] && t >= KA) for (let i = 4; i >= 1; i--) drawKalpeAt(g, t - i * 34, now, 0.16 * (1 - i / 5));
-    drawKalpeAt(g, t, now);
-    bladeTrail(g, t);
-  }
-
-  function drawYouAt(g, t, now, alpha = 1) {
-    const y = youAt(t);
-    if (!y || y === 'room' || !youO) return;
-    const o = { ...youO, t: now };
-    const shadow = t < S + 200;
-    if (y.gun !== undefined) {
-      // The pistol in your hand, close in at his chest; his finger turns it down.
-      const grip = gripOf(y.gun);
-      // Where the body holds a gun (sniper.js GRIP_IN_GUN, 7.4 along it), from its back end at grip - 8 (youMuzzle's line).
-      const near = [grip[0] - 8 + Math.cos(y.gun) * 7.4, grip[1] + Math.sin(y.gun) * 7.4 + 0.4];
-      person(g, { ...o, aim: y.gun }, y.x, y.y, { f: y.f, reach: [[near[0] - 1, near[1] + 1.8], near], noGun: false, gun: PISTOL, alpha, shadow });
-    } else if (y.rifle) person(g, o, y.x, y.y, { f: y.f, noGun: false, gun: SNIPER_GUN, vector: true, alpha, shadow });
-    else if (y.pose !== undefined) person(g, o, y.x, y.y, { f: y.f, pose: y.pose, pose2: y.pose2, pu: y.pu, sy: y.sy ?? 1, vector: true, alpha });
-    else {
-      const gait = y.legs ?? y.gait ?? null;
-      const reach = y.reach ?? (y.gait ? y.gait.arms : null);
-      person(g, o, y.x, y.y, { f: y.f, reach, rot: y.rot ?? 0, vx: y.vx ?? 0, ground: y.ground ?? true, air: !!y.air, gait, sy: y.sy ?? 1, sx: y.sx ?? 1, noGun: !y.shoot, gun: PISTOL, flash: alpha < 1 ? 0 : y.flash ?? 0, alpha, shadow, vector: !!y.legs });
-    }
-  }
-  function drawYou(g, t, now) {
-    // Ghosts of you through the backflip, and as you're thrown.
-    if (t >= S && t < S + 500) for (let i = 3; i >= 1; i--) drawYouAt(g, t - i * 30, now, 0.16 * (1 - i / 4));
-    drawYouAt(g, t, now);
-  }
-
-  // Parker's rifle's laser, from its muzzle to his back, and its dot.
-  function drawLaser(g, t) {
-    if (t < T.LASER || t >= T.PUTAWAY) return;
-    const m = youMuzzle(t);
-    if (!m) return;
-    const x = KLIP - 7;
-    const on = span(t, T.LASER, T.LASER + 60);
-    g.strokeStyle = `rgba(255,70,70,${0.55 * on})`;
-    g.lineWidth = 1;
+    if (tips.length < 3) return;
+    g.fillStyle = 'rgba(255,241,200,.42)';
     g.beginPath();
-    g.moveTo(m.x, m.y);
-    g.lineTo(x, m.y);
-    g.stroke();
-    g.globalAlpha = on * (0.8 + Math.sin(t / 90) * 0.15);
-    g.save();
-    g.translate(x, m.y);
-    g.scale(0.3, 0.3);
-    stamp(g, DOT());
-    g.restore();
-    g.globalAlpha = 1;
+    g.moveTo(...tips[0][0]);
+    for (const [p] of tips) g.lineTo(...p);
+    for (const [, p] of tips.reverse()) g.lineTo(...p);
+    g.closePath();
+    g.fill();
   }
-
-  // The hook's head on its way: from your hand when you throw it, a long slow arc up to his sash, easing as the line pays out.
-  // It homes on his sash where he is now, so it follows him in as he jumps back and catches him anyway.
+  function drawYou(g, t) {
+    if (!youO) return;
+    // The rifle's own laser stops on his back.
+    const aimed = t >= T.RIFLE[0] && t < T.PUTAWAY[1];
+    g.save();
+    if (aimed) {
+      g.beginPath();
+      g.rect(YLIP - 400, rim - 300, kalAt(t).x - 6 - YLIP + 400, 400);
+      g.clip();
+    }
+    person(g, { ...youO, id: 9002 }, youAt, t, worldT(t));
+    g.restore();
+  }
+  // The hook on its way: from the rod's tip, up a long slow arc that homes on his sash as he jumps back, the line paying out slack behind it;
+  // bitten, taut to him until he cuts it.
   function hookAt(t) {
-    const { from } = hookPath();
+    const from = rodTip(T.HOOKFIRE);
     const to = worldOf(kalAt(Math.min(t, T.HOOKBITE)), SASH);
     const u = 1 - (1 - span(t, T.HOOKFIRE, T.HOOKBITE)) ** 1.6;
-    return { x: mix(from.x, to.x, u), y: mix(from.y, to.y, u) - Math.sin(Math.PI * u) * 46, u };
+    return { x: mix(from.x, to.x, u), y: mix(from.y, to.y, u) - Math.sin(PI * u) * 46, u };
   }
-  // Rods' hook: out from your hand on its long line, biting his sash, taut as it pulls him off; cut by his blade, gone.
   function drawHookLine(g, t) {
     if (t < T.HOOKFIRE || t >= T.CUT) return;
-    const y = youAt(Math.min(t, T.CUT - 1));
-    if (!y || y === 'room') return;
-    const hand = y.reach ? handOf(y, y.reach[1]) : mid(y);
-    const cord = (a, b, sag = 0, alpha = 1) => {
-      g.globalAlpha = alpha;
-      for (const [c, w] of [[INK, 3], ['#dfe6ee', 1.3]]) {
-        g.strokeStyle = c;
-        g.lineWidth = w;
-        g.beginPath();
-        g.moveTo(a.x, a.y);
-        g.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + sag, b.x, b.y);
-        g.stroke();
-      }
-      g.globalAlpha = 1;
-    };
-    if (t < T.HOOKBITE) {
-      const h = hookAt(t);
-      // The line trails slack behind the head, a wave running along it.
-      cord(hand, h, 30 * (1 - h.u) + Math.sin(t / 60) * 6 * (1 - h.u));
-      const d = 0.02;
-      const n = hookAt(Math.min(T.HOOKBITE, t + 30));
-      hookHead(g, h.x, h.y, Math.atan2(n.y - h.y + d, n.x - h.x + d) + t * 0.004 * (1 - h.u));
-      return;
-    }
-    // Bitten (Adrian, Nov 15: the hook head itself is hidden from here): the line taut to his sash until he cuts it, then gone.
-    cord(hand, worldOf(kalAt(t), SASH), t < KA ? 10 * (1 - span(t, T.HOOKBITE, KA)) : 0);
-  }
-  // A round in flight: a short cream streak.
-  function round(g, from, to, u) {
-    const x = mix(from.x, to.x, u);
-    const y = mix(from.y, to.y, u);
-    const d = Math.hypot(to.x - from.x, to.y - from.y) || 1;
-    g.strokeStyle = CREAM;
-    g.lineWidth = 2;
+    const a = rodTip(t);
+    const bit = t >= T.HOOKBITE;
+    const b = bit ? worldOf(kalAt(t), SASH) : hookAt(t);
+    const sag = bit ? 10 * (1 - span(t, T.HOOKBITE, KA)) : 30 * (1 - b.u) + Math.sin(t / 60) * 6 * (1 - b.u);
     g.beginPath();
-    g.moveTo(x - ((to.x - from.x) / d) * 16, y - ((to.y - from.y) / d) * 16);
-    g.lineTo(x, y);
-    g.stroke();
+    g.moveTo(a.x, a.y);
+    g.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + sag, b.x, b.y);
+    for (const [c, w] of [[INK, 2.6], ['#dfe6ee', 1.1]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.stroke();
+    }
+    if (bit) return;
+    const n = hookAt(Math.min(T.HOOKBITE, t + 30));
+    g.save();
+    g.translate(b.x, b.y);
+    g.rotate(Math.atan2(n.y - b.y, n.x - b.x));
+    Fx.drawHook(g, { f: 1 }, 0, 3, null);
+    g.restore();
   }
-  // The kunai on the cliff top, and in the air your three rounds: each flies to his blade and is cut in two, the halves spinning off
-  // either side of the cut, on past him.
+  // The kunai on the cliff top, thrown, stopped, and thrown back; your three rounds, each cut in two, the halves spinning off past him.
   function drawThrown(g, t) {
-    const k = kunaiAt(t);
-    if (k) kunai(g, k.x, k.y, k.a);
-    T.FIRE.forEach((f, i) => {
+    if (t >= T.THROW && t < T.PLUCK[1] - 80) {
+      const u = span(t, T.THROW, T.FREEZE);
+      kunai(g, mix(KUNAI_FROM.x, KUNAI_AT.x, u), rim + mix(KUNAI_FROM.y, KUNAI_AT.y, u), KUNAI_A);
+    }
+    if (t >= tossed.from && t < catchAt) {
+      const a = handIn(kalAt(tossed.from - 1), BUFF);
+      const man0 = ambushAt(AMBUSH[0], 0, catchAt);
+      const b = handIn({ ...man0, ...frame('dzcatch', 0.5) });
+      const u = span(t, tossed.from, catchAt);
+      kunai(g, mix(a.x, b.x, u), mix(a.y, b.y, u) - 4 * 0.125 * G * tossed.ms * tossed.ms * u * (1 - u), -u * TAU * 2);
+    }
+    T.FIRE.forEach((at, i) => {
       const b = T.BLOCK[i];
-      if (t < f || t >= b + 340) return;
-      const c = air().cuts[i];
-      const from = youMuzzle(f) ?? c;
-      if (t < b) return round(g, from, c, span(t, f, b));
-      const a = Math.atan2(c.y - from.y, c.x - from.x);
+      if (t < at || t >= b + 340) return;
+      const c = meets()[i];
+      const m = youMuzzle(at);
+      const a = Math.atan2(c.y - m.y, c.x - m.x);
+      if (t < b) {
+        const u = span(t, at, b);
+        const [x, y] = [mix(m.x, c.x, u), mix(m.y, c.y, u)];
+        g.strokeStyle = CREAM;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(x - Math.cos(a) * 16, y - Math.sin(a) * 16);
+        g.lineTo(x, y);
+        g.stroke();
+        return;
+      }
       const u = span(t, b, b + 340);
       g.globalAlpha = 1 - u;
       for (const side of [-1, 1]) {
         const d = a + side * 0.38;
-        const x = c.x + Math.cos(d) * 150 * u;
-        const y = c.y + Math.sin(d) * 150 * u;
-        const r = t * 0.05 * side;
         g.save();
-        g.translate(x, y);
-        g.rotate(r);
+        g.translate(c.x + Math.cos(d) * 150 * u, c.y + Math.sin(d) * 150 * u);
+        g.rotate(t * 0.05 * side);
         outlined(g, '#d9a032', () => g.ellipse(0, 0, 2.6, 1.3, 0, 0, TAU), 0.8);
         g.restore();
       }
       g.globalAlpha = 1;
-      // The flash of the cut itself.
-      if (t < b + 70) {
-        g.strokeStyle = `rgba(255,250,236,${1 - span(t, b, b + 70)})`;
-        g.lineWidth = 2;
-        g.beginPath();
-        g.moveTo(c.x - Math.sin(a) * 14, c.y + Math.cos(a) * 14);
-        g.lineTo(c.x + Math.sin(a) * 14, c.y - Math.cos(a) * 14);
-        g.stroke();
-      }
     });
   }
-
-  // Each of his people swinging in on a grapple line (Adrian, Nov 15): the hook bites high on the rig over their spot and they come in off
-  // the side on it like a pendulum let go, fastest at the bottom; they let go there and skid to a crouch; the line whips back up.
-  function swingOf(m, i, t) {
-    const top = Math.min(m.y - 170, 60);
-    const r = m.y - top;
-    const u = span(t, T.MEN[i] - SWING_MS, T.MEN[i]);
-    const th = 1.35 * Math.cos((u * Math.PI) / 2);
-    // Its middle on the line, so the body hangs along it.
-    const mid = { x: m.x + Math.sin(th) * (r - BODY), y: top + Math.cos(th) * (r - BODY) };
-    return { anchor: { x: m.x, y: top }, hand: { x: m.x + Math.sin(th) * (r - 44), y: top + Math.cos(th) * (r - 44) }, x: mid.x, y: mid.y + BODY, th, u };
-  }
-  function grappleLine(g, a, b, alpha) {
-    g.globalAlpha = alpha;
-    for (const [c, w] of [[INK, 2.4], ['#cfd6de', 1]]) {
-      g.strokeStyle = c;
-      g.lineWidth = w;
-      g.beginPath();
-      g.moveTo(a.x, a.y);
-      g.lineTo(b.x, b.y);
-      g.stroke();
-    }
-    hookHead(g, a.x, a.y, -Math.PI / 2);
-    g.globalAlpha = 1;
-  }
-  // His people swinging in round him, the blades coming up; a look between them, one edging forward; the blades coming down; gone.
-  function drawGuard(g, t, now) {
-    if (t < T.MEN[0] - SWING_MS || t >= T.VANISH + GUARD.length * 170 + 100) return;
+  function drawGuard(g, t) {
     GUARD.forEach((m, i) => {
       const land = T.MEN[i];
       if (t < land - SWING_MS) return;
-      const gone = T.VANISH + i * 170;
-      if (t >= gone + 90) return;
-      const o = look(m.hero, { t: now + i * 300 });
-      if (t < land) {
-        const w = swingOf(m, i, t);
-        grappleLine(g, w.anchor, w.hand, 1);
-        person(g, o, w.x, w.y, { f: -1, ground: false, air: true, rot: -w.th, reach: [[1, -44], [4, -44]], gait: { swing: 4, lift: [3, 3], bob: 0 }, alpha: Math.min(1, w.u * 8) });
-        return;
-      }
-      // Let go: the line whips back up to its hook and is gone.
-      const back = span(t, land, land + 300);
+      // The rope under their hands; let go, it whips back up to its hook and is gone.
+      const back = span(t, land, land + 280);
       if (back < 1) {
-        const w = swingOf(m, i, land);
-        grappleLine(g, w.anchor, { x: mix(w.hand.x, w.anchor.x, easeOut(back)), y: mix(w.hand.y, w.anchor.y, easeOut(back)) }, 1 - back);
+        const w = swingOf(m, i, Math.min(t, land));
+        g.globalAlpha = Math.min(span(t, land - SWING_MS, land - SWING_MS + 140), 1 - back);
+        rope(g, w.anchor, { x: mix(w.grip.x, w.anchor.x, easeOut(back)), y: mix(w.grip.y, w.anchor.y, easeOut(back)) });
+        g.globalAlpha = 1;
       }
-      let f = -1;
-      let sx = 1;
-      if (m.glance && t >= T.GLANCE) {
-        const tr = t < T.GLANCE + 900 ? turnOf(t, T.GLANCE, T.GLANCE + 260, -1, 1) : turnOf(t, T.GLANCE + 900, T.GLANCE + 1160, 1, -1);
-        f = tr.f;
-        sx = tr.sx;
-      }
-      // The skid out of the swing, low.
-      const skid = easeOut(span(t, land, land + 260));
-      let x = m.x - 8 * skid;
-      let gait = null;
-      if (m.eager) {
-        const u = trip(span(t, ...T.EAGER), 0.4, 0.4);
-        if (u > 0 && u < 1) gait = walk(u * 12, 12, 2.4);
-        x -= u * 12;
-      }
-      const upAt = T.ARMS + i * 40;
-      const downAt = T.BOW + i * 90;
-      let pose = m.land;
-      let pose2 = m.up;
-      let pu = ease(span(t, upAt, upAt + 350));
-      if (t >= downAt) {
-        pose = m.up;
-        pose2 = m.down;
-        pu = ease(span(t, downAt, downAt + 500));
-      }
-      person(g, o, x, m.y, { f, sx, pose, pose2, pu, gait, sy: mix(0.86, 1, skid), alpha: 1 - span(t, gone, gone + 90) });
+      const s = person(g, man(m.hero, 10 + i), (u) => guardAt(m, i, u), t);
+      if (s) drawBlade(g, s);
     });
   }
-
   function drawParts(g) {
     for (const p of parts) {
-      const a = Math.min(1, p.life / (p.max * 0.4));
+      const a = Math.min(1, p.life / (p.max * 0.5));
+      g.save();
+      g.translate(p.x, p.y);
       if (p.k === 'smoke' || p.k === 'dust') {
-        g.globalAlpha = a * (p.k === 'smoke' ? 0.75 : 0.5);
-        g.save();
-        g.translate(p.x, p.y);
-        g.scale(p.s, p.s);
+        g.globalAlpha = a * (p.k === 'smoke' ? 0.8 : 0.34);
+        g.scale(p.s, p.s * (p.k === 'dust' ? 0.5 : 1));
         stamp(g, p.k === 'smoke' ? SMOKE() : DUST());
-        g.restore();
       } else if (p.k === 'spark') {
         g.globalAlpha = a;
         g.strokeStyle = CREAM;
         g.lineWidth = 1.2;
         g.beginPath();
-        g.moveTo(p.x, p.y);
-        g.lineTo(p.x - p.vx * 14, p.y - p.vy * 14);
+        g.moveTo(0, 0);
+        g.lineTo(-p.vx * 14, -p.vy * 14);
         g.stroke();
-      } else if (p.k === 'kun') {
-        g.globalAlpha = a;
-        kunai(g, p.x, p.y, p.rot);
       } else {
-        g.globalAlpha = Math.min(1, a * 1.4);
-        g.save();
-        g.translate(p.x, p.y);
+        g.globalAlpha = a;
         g.rotate(p.rot);
-        g.fillStyle = p.k === 'casing' ? GOLD : p.k === 'pebble' ? '#2a3038' : p.c;
-        if (p.k === 'leaf') g.fillRect(-p.s * 1.4, -p.s * 0.35, p.s * 2.8, p.s * 0.7);
-        else g.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * (p.k === 'casing' ? 1.8 : 1));
-        g.restore();
+        g.fillStyle = p.c;
+        if (p.k === 'leaf') {
+          // A pointed leaf, its width turning over as it tumbles.
+          const l = p.s * 1.5;
+          const wd = p.s * 0.7 * (0.25 + 0.75 * Math.abs(Math.cos(p.rot * 2.3 + p.wob)));
+          g.beginPath();
+          g.moveTo(-l, 0);
+          g.quadraticCurveTo(0, -wd, l, 0);
+          g.quadraticCurveTo(0, wd, -l, 0);
+          g.fill();
+        } else g.fillRect(-p.s / 2, -p.s / 2, p.s, p.s);
       }
+      g.restore();
     }
-    g.globalAlpha = 1;
   }
   function drawRings(g, t) {
     for (let i = rings.length - 1; i >= 0; i--) {
@@ -2167,8 +1698,8 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
       }
       if (u < 0) continue;
       const rad = mix(r.r0, r.r1, easeOut(u));
-      g.strokeStyle = `rgba(${r.c},${(1 - u) * 0.85})`;
-      g.lineWidth = r.w * (1 - u * 0.5);
+      g.strokeStyle = `rgba(${r.c},${(1 - u) * 0.42})`;
+      g.lineWidth = r.w * (1 - u * 0.6);
       g.beginPath();
       g.ellipse(r.x, r.y, rad, rad * r.sq, 0, 0, TAU);
       g.stroke();
@@ -2177,71 +1708,69 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
   // Wind past the two of you as you fall: thin streaks going up, shorter in the slow part.
   function speedLines(g, t) {
     if (t < S + 300 || t >= T.LANDY - 60) return;
-    const len = 14 + 70 * rateOf(t);
-    g.strokeStyle = 'rgba(220,226,236,.22)';
+    // Thin mist going up past the lens.
+    const a = 0.16 * span(t, S + 300, S + 700) * (1 - span(t, T.LANDY - 260, T.LANDY - 60));
+    for (let i = 0; i < 6; i++) {
+      g.save();
+      g.globalAlpha = a;
+      g.translate(cam.x + ((i * 263) % 900 - 450) / cam.z, cam.y + (420 - ((i * 157 + t * 0.62) % 840)) / cam.z);
+      g.scale((11 + (i % 3) * 4) / cam.z, (1.6 + (i % 2)) / cam.z);
+      stamp(g, puffSprite('mist', '238,206,198'));
+      g.restore();
+    }
+    const len = 12 + 60 * rateOf(t);
+    g.strokeStyle = 'rgba(240,226,220,.16)';
     g.lineWidth = 1;
     g.beginPath();
-    for (let i = 0; i < 22; i++) {
-      const x = cam.x + (((i * 137) % 760) - 380) / cam.z;
-      const y = cam.y + (260 - ((i * 91 + t * 0.9) % 520)) / cam.z;
+    for (let i = 0; i < 20; i++) {
+      const x = cam.x + (((i * 137) % 900) - 450) / cam.z;
+      const y = cam.y + (300 - ((i * 91 + t * 0.9) % 600)) / cam.z;
       g.moveTo(x, y);
       g.lineTo(x, y + len / cam.z);
     }
     g.stroke();
   }
-
   // Time stopped: the world goes grey and a little darker; he stays in colour, the only thing moving. A blend, not a filter.
+  // A pale flash as time comes back and on each hit: in the picture, so the bars stay black.
+  function drawFlash(g, t) {
+    let a = t >= T.RESUME ? 0.3 * (1 - span(t, T.RESUME, T.RESUME + 260)) : 0;
+    for (const h of STOPS) if (t >= h) a = Math.max(a, 0.08 * (1 - span(t, h, h + 90)));
+    if (a <= 0) return;
+    g.globalAlpha = a;
+    g.fillStyle = '#fff6dc';
+    g.fillRect(cam.x - 1400 / cam.z, cam.y - 1000 / cam.z, 2800 / cam.z, 2000 / cam.z);
+    g.globalAlpha = 1;
+  }
   function greyOut(g, t) {
-    const a = easeOut(span(t, T.FREEZE, T.FREEZE + 160)) * (1 - span(t, T.RESUME, T.RESUME + 120));
+    const a = easeOut(span(t, T.FREEZE, T.FREEZE + 220)) * (1 - span(t, T.RESUME, T.RESUME + 140));
     if (a <= 0) return;
     g.save();
-    g.globalCompositeOperation = 'saturation';
-    g.globalAlpha = 0.85 * a;
-    g.fillStyle = '#808080';
-    g.fillRect(cam.x - 4000, cam.y - 3000, 8000, 6000);
-    g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = 0.22 * a;
-    g.fillStyle = '#0a1024';
-    g.fillRect(cam.x - 4000, cam.y - 3000, 8000, 6000);
+    for (const [op, alpha, c] of [['saturation', 0.85, '#808080'], ['source-over', 0.22, '#0a1024']]) {
+      g.globalCompositeOperation = op;
+      g.globalAlpha = alpha * a;
+      g.fillStyle = c;
+      g.fillRect(cam.x - 1400 / cam.z, cam.y - 1000 / cam.z, 2800 / cam.z, 2000 / cam.z);
+    }
     g.restore();
-  }
-
-  // The film's grade over the screen: warm light from the sun's side, darker corners. Baked once per screen size.
-  function grade(v) {
-    const key = `${v.w}|${v.h}`;
-    if (key === gradeKey && gradeImg) return gradeImg;
-    gradeKey = key;
-    const c = document.createElement('canvas');
-    const w = 320;
-    const h = Math.max(1, Math.round((w * v.h) / v.w));
-    c.width = w;
-    c.height = h;
-    const g = c.getContext('2d');
-    const warm = g.createLinearGradient(w, 0, 0, 0);
-    warm.addColorStop(0, 'rgba(255,150,80,.14)');
-    warm.addColorStop(0.55, 'rgba(255,150,80,0)');
-    g.fillStyle = warm;
-    g.fillRect(0, 0, w, h);
-    const vig = g.createRadialGradient(w / 2, h / 2, h * 0.38, w / 2, h / 2, w * 0.62);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(0,0,0,.42)');
-    g.fillStyle = vig;
-    g.fillRect(0, 0, w, h);
-    return (gradeImg = c);
   }
 
   return {
     tick(now) {
-      start ??= now;
+      // Dev: `&duel=ms` starts that far into the story, `&hold` keeps it there.
+      const from = dev?.has('duel') ? realAt(Number(dev.get('duel'))) - off : 0;
+      start ??= now - from;
+      if (from && dev.has('hold')) start = now - from;
+      if (rim === null) return;
       const t0 = lastNow === null ? null : tauOf(lastNow);
       lastNow = now;
-      if (rim === null) return;
       const t = tauOf(now);
-      const dt = t0 === null ? 0 : Math.max(0, Math.min(50, t - t0));
+      seeking = t0 === null;
       sounds(t);
-      const frozen = t >= T.FREEZE && t < T.RESUME;
-      if (!frozen && !skipped) blowLeaves(t, dt);
-      tickParts(dt, frozen);
+      seeking = false;
+      const dt = t0 === null ? 0 : Math.max(0, Math.min(50, t - t0));
+      if (t >= T.FREEZE && t < T.RESUME) return;
+      if (!skipped) blowLeaves(t, dt);
+      tickParts(dt);
     },
     done: (now) => start !== null && tauOf(now) >= T.DONE,
     skip(now) {
@@ -2254,20 +1783,22 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
       card(false, true);
     },
     back(g, now) {
-      if (start === null || rim === null || tauOf(now) >= T.BACK[1]) return;
+      if (start === null || rim === null) return;
+      const t = tauOf(now);
+      if (t >= T.BACK[1]) return;
+      const v = cam.view;
       // The warm arena, fading back to the fight's own sky while the camera's low on the towers after the landings.
-      const warm = 1 - ease(span(tauOf(now), T.LANDK, T.LANDK + 1200));
+      const warm = 1 - ease(span(t, T.LANDK, T.LANDK + COOL));
       if (warm > 0 && warmArena) {
-        const v = cam.view;
         g.globalAlpha = warm;
         g.drawImage(warmArena, v.l - SHAKE_ROOM, v.t - SHAKE_ROOM, v.w + SHAKE_ROOM * 2, v.h + SHAKE_ROOM * 2);
         g.globalAlpha = 1;
       }
-      g.drawImage(rimImg.c, rimImg.l, rimImg.top, rimImg.w, rimImg.h);
+      if (t >= T.LANDK + COOL) return;
       // Left of the arena's picture, under the cliff top: more of the wall, dark, the mist rising up its foot.
-      const x1 = cam.view.l - SHAKE_ROOM + 1;
-      g.fillStyle = '#070b10';
-      g.fillRect(XL - 40, cam.view.t - 13, x1 - XL + 40, H + 60 - cam.view.t);
+      const x1 = v.l - SHAKE_ROOM + 1;
+      g.fillStyle = '#0e1220';
+      g.fillRect(XL - 40, v.t - 13, x1 - XL + 40, H + 60 - v.t);
       mistFill ??= (() => {
         const f = g.createLinearGradient(0, 360, 0, H);
         f.addColorStop(0, 'rgba(206,190,184,0)');
@@ -2276,112 +1807,96 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
       })();
       g.fillStyle = mistFill;
       g.fillRect(XL - 40, 360, x1 - XL + 40, H - 340);
+      g.drawImage(cliff.c, cliff.l, cliff.top, cliff.w, cliff.h);
+      if (t < S + 900) {
+        drawBirds(g, worldT(t));
+        drawBanners(g, rim, worldT(t));
+      }
+      // Eyes in the wood behind you, one pair after another; shut at the twig.
+      if (t > T.TWIG - 2700 && t < T.TWIG + 120) drawEyes(g, rim, (i) => span(t, T.TWIG - 2600 + i * 520, T.TWIG - 2420 + i * 520) * (1 - span(t, T.TWIG - 40 + i * 20, T.TWIG + 40 + i * 20)));
     },
     hero(g, o, id, now) {
       if (id === you) youO = { ...o };
       if (start === null) return id === you || id === boss;
       const t = tauOf(now);
-      if (id === you) return youAt(t) !== 'room';
-      if (id === boss) return t < T.DONE;
-      return false;
+      return (id === you || id === boss) && t < T.DONE;
     },
     front(g, now) {
       if (start === null || rim === null) return;
       const t = tauOf(now);
       if (t >= T.DONE) return;
-      const frozen = t >= T.FREEZE && t < T.RESUME + 120;
-      const held = t >= T.FREEZE && t < T.RESUME ? (frozeAt ??= now) : now;
-      if (!frozen) drawSkyLife(g, t);
-      if (t < T.MEN[0]) drawRim(g, t, held);
-      drawYou(g, t, held);
-      // Stopped time: everything but him goes grey.
-      if (frozen) {
+      const stopped = t >= T.FREEZE && t < T.RESUME + 140;
+      if (t < T.MEN[0]) drawAmbush(g, t);
+      drawYou(g, t);
+      if (t >= S) speedLines(g, t);
+      if (stopped) {
         drawThrown(g, t);
         drawParts(g);
         greyOut(g, t);
-        drawKalpe(g, t, now);
-        drawRings(g, t);
-        return;
       }
-      speedLines(g, t);
-      drawKalpe(g, t, now);
-      drawLaser(g, t);
-      drawHookLine(g, t);
-      drawThrown(g, t);
-      drawGuard(g, t, now);
-      drawParts(g);
+      if (t >= T.MEN[0] - SWING_MS) drawGuard(g, t);
+      drawKalpe(g, t);
+      if (!stopped) {
+        drawHookLine(g, t);
+        drawThrown(g, t);
+        drawParts(g);
+      }
       drawRings(g, t);
+      if (t < S + 900 && !stopped) drawLamplight(g, rim, t);
+      if (t < T.A1 && !met) drawNear(g, rim, cam.x);
+      drawFlash(g, t);
     },
     camera(now, view) {
       // The cliff top sits just above the arena's picture, whatever the screen's height.
       rim ??= Math.min(view.t, -80) - 190;
       const key = `${view.l}|${view.t}|${view.w}|${view.h}`;
-      if (key !== rimKey) {
-        rimKey = key;
-        // Sharp enough for the close-ups up there; phones get less, it's a big picture.
-        const q = 'ontouchstart' in globalThis ? 1 : Math.min(2, Math.max(1.5, globalThis.devicePixelRatio || 1));
-        rimImg = bakeRim(view, q, rim);
+      if (key !== cliffKey) {
+        cliffKey = key;
+        // Sharp enough for the talk up there; phones get less, it's a big picture.
+        const q = PHONE ? 1.3 : Math.min(2.2, Math.max(1.9, (globalThis.devicePixelRatio || 1) * 1.6));
+        cliff = bakeCliff(view, q, rim);
         // The arena under the same sky, drawn over the fight's own picture until you've both landed.
         setRigSky((g) => dawnFill(g, rim));
         try {
-          warmArena = bakeArena(view, 'ontouchstart' in globalThis ? 1 : q * 0.75, RIG);
+          warmArena = bakeArena(view, PHONE ? 1 : 1.5, RIG);
         } finally {
           setRigSky(null);
         }
       }
       const room = { west: Math.max(0, view.l - XL - 20), high: Math.max(0, view.t - (rim - 400)) };
       cam.view = view;
-      if (start === null) {
-        cam = { ...shotAt(0), view };
-        return { ...shotAt(0), ...room };
-      }
-      const t = tauOf(now);
+      const t = start === null ? (met ? MET_FROM : 0) : tauOf(now);
       const home = { x: view.l + view.w / 2, y: view.t + view.h / 2, z: 1, roll: 0 };
       if (t >= T.BACK[1]) return (cam = { ...home, view }), null;
-      let c = shotAt(t);
-      if (t >= T.BACK[0]) {
-        const u = ease(span(t, ...T.BACK));
-        c = { x: mix(c.x, home.x, u), y: mix(c.y, home.y, u), z: mix(c.z, 1, u), roll: 0 };
-      }
-      cam = { ...c, view };
-      return { ...c, ...room };
+      const to = shotAt(t);
+      const c = spring(to, to.tau, camNow === null ? 0 : now - camNow);
+      camNow = now;
+      const u = ease(span(t, ...T.BACK));
+      const h = handheld(now, (to.hand ?? 0) * (1 - u));
+      cam = { x: mix(c.x, home.x, u) + h.x, y: mix(c.y, home.y, u) + h.y, z: mix(c.z, 1, u), roll: c.roll * (1 - u), view };
+      return { x: cam.x, y: cam.y, z: cam.z, roll: cam.roll, ...room };
     },
     bars(now) {
       if (start === null) return 0;
       const inn = ease(span(now - start, 0, T.BARS));
       return barsOut === null ? inn : inn * (1 - ease(clamp01((now - barsOut) / 420)));
     },
-    // The grade; the talk, as subtitles in the bottom bar; pale flashes as time comes back and on each hit; black at the start.
+    // The lens (a dawn grade, the corners down, a little grain); the talk; black at the start.
     over(g, now, v) {
       if (start === null) return;
       const t = tauOf(now);
-      const gr = 1 - span(t, ...T.BACK);
-      if (gr > 0) {
-        g.globalAlpha = gr;
-        g.drawImage(grade(v), v.l, v.t, v.w, v.h);
-        g.globalAlpha = 1;
-      }
-      for (const l of LINES) {
-        const age = t - l.at;
-        if (age < 0 || age >= l.show || t >= T.DONE) continue;
-        drawSubtitle(g, v, l.who === 'you' ? name : 'Kalpe', l.text, age, l.show);
-      }
-      let flash = t >= T.RESUME ? 0.4 * (1 - span(t, T.RESUME, T.RESUME + 220)) : 0;
-      for (const h of STOPS) if (t >= h) flash = Math.max(flash, 0.28 * (1 - span(t, h, h + 90)));
-      if (flash > 0) {
-        g.globalAlpha = flash;
-        g.fillStyle = '#fff6dc';
+      const on = 1 - span(t, ...T.BACK);
+      if (on > 0) drawLens(g, v, now, { grade: '#f3e2dc', gradeA: 0.55 * on, vignette: 0.85 * on, grain: 0.05 * on });
+      const full = (c, a) => {
+        if (a <= 0) return;
+        g.globalAlpha = a;
+        g.fillStyle = c;
         g.fillRect(v.l - 40, v.t - 40, v.w + 80, v.h + 80);
         g.globalAlpha = 1;
-      }
+      };
       // Up from black slowly, you already walking (Adrian, Nov 15).
-      const black = met ? 0 : 1 - ease(span(t, 0, 1800));
-      if (black > 0) {
-        g.globalAlpha = black;
-        g.fillStyle = '#000';
-        g.fillRect(v.l - 40, v.t - 40, v.w + 80, v.h + 80);
-        g.globalAlpha = 1;
-      }
+      full('#000', met ? 0 : 1 - ease(span(t, 0, 1500)));
+      for (const l of TALK) drawSubtitle(g, v, l.who === 'you' ? name : 'Kalpe', l.text, t - l.at, l.show);
     },
     leave(now) {
       barsOut ??= now;
@@ -2389,3 +1904,5 @@ export function kalpeEntrance(stop, you, boss, card, met, name = 'You') {
     gone: (now) => barsOut !== null && now - barsOut > 420,
   };
 }
+// The moments, for the dev stills (`&duel=`).
+export { T as DUEL_TIMES };

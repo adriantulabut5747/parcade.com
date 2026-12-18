@@ -633,7 +633,8 @@ export const MAPS = [
       { x: 772, y: 270, w: 116 },
       { x: 792, y: 195, w: 76 },
       // The platform the crane's arm holds over the gate (Adrian): 140 over the gate's beam, so only a double jump from that beam reaches it.
-      { x: 395, y: 205, w: 90 },
+      // `hang`: it hangs from the arm on its ropes, so it dips and swings (`moveHang`).
+      { x: 395, y: 205, w: 90, hang: true },
     ],
   },
   {
@@ -1256,7 +1257,7 @@ export function spawn(p) {
 }
 
 export function clearWorld(s) {
-  Object.assign(s, { bullets: [], nets: [], gifts: [], waves: [], crates: [], rocks: [], clones: [], traps: [], hooks: [], dogs: [], walls: [], storms: [], zips: [], falls: [], bikes: [], knives: [], vacs: [], brollies: [], turrets: [], lasers: [], slides: [], boulders: [], bignets: [], bears: [], snares: [], drives: [], sinks: [], lashes: [], littles: [], floods: [], guards: [], boats: null, swings: [], gills: [], lurks: [], veils: [], snuffs: [], procs: [], lanterns: [], fires: [], twirls: [], glides: [], soars: [], fans: [], kalpe: [], sprays: [], unders: [], blows: [], breaks: [], tosses: [], parasols: [], lines: [], darks: [], yanks: [], tide: null, screens: (MAPS[s.map].screens ?? []).map((c) => ({ ...c, hp: SCREEN_HP, t: 0 })), meteors: 0 });
+  Object.assign(s, { bullets: [], nets: [], gifts: [], waves: [], crates: [], rocks: [], clones: [], traps: [], hooks: [], dogs: [], walls: [], storms: [], zips: [], falls: [], bikes: [], knives: [], vacs: [], brollies: [], turrets: [], lasers: [], slides: [], boulders: [], bignets: [], bears: [], snares: [], drives: [], sinks: [], lashes: [], littles: [], floods: [], guards: [], boats: null, hang: null, swings: [], gills: [], lurks: [], veils: [], snuffs: [], procs: [], lanterns: [], fires: [], twirls: [], glides: [], soars: [], fans: [], kalpe: [], sprays: [], unders: [], blows: [], breaks: [], tosses: [], parasols: [], lines: [], darks: [], yanks: [], tide: null, screens: (MAPS[s.map].screens ?? []).map((c) => ({ ...c, hp: SCREEN_HP, t: 0 })), meteors: 0 });
 }
 
 export function newGame() {
@@ -1541,6 +1542,9 @@ function moveBody(b, half, h, walls, dropping, freeDrop = false) {
       if (oldY <= pl.y && b.y >= pl.y && b.x + half > pl.x && b.x - half < pl.x + pl.w) {
         // The mech stands only on the bay floor (`big`, Dec 7): everything over it is yours.
         if (b.mech && !pl.big) continue;
+        // An `ease` floor (Lantern Row's street, Dec 17: walk its stairs and bridges, no hop) hands you to a ramp under your middle that's
+        // higher than it, or that you've walked onto past its end, so a slope meets it with no pop either way.
+        if (pl.ease && PLATFORMS.some((o) => o.ramp && b.x >= o.x && b.x <= o.x + o.w && (rampY(o, b.x) < pl.y || b.x < pl.x || b.x > pl.x + pl.w))) continue;
         // Down drops through a platform only if there's another one under it, never into the lava. A free platform also takes a fresh press while standing on it, so holding Down from higher up still stops here.
         // A ramp counts as under you only once you're over it, so you land on it (Larchfall's switchback landing).
         const under = (o) => (o.ramp ? b.x >= o.x && b.x <= o.x + o.w && rampY(o, b.x) > pl.y : o.y > pl.y && b.x + half > o.x && b.x - half < o.x + o.w);
@@ -3711,7 +3715,7 @@ function moveFloods(s) {
 
 // The Fishery's boats (Adrian, Nov 28: they float up on his flood, the only low floors that are safe while it stands). A floor with `boat`
 // rests where the map has it; once the water comes within BOAT_FREE of its deck it rides the water, BOAT_FREE above it, bobbing, and carries
-// whoever stands on it. Platforms never move, except these and Bourbon's grove. The freeboard and the bob are mine.
+// whoever stands on it. Platforms never move, except these, Bourbon's grove and the Five Eaves' hanging platform. The freeboard and the bob are mine.
 export const BOAT_FREE = 24;
 const BOAT_BOB = 1.5;
 // Where a boat's deck is at water level `sea` on step `tick` (rest: its map height). Shared with fx/fishery.js, which draws from it.
@@ -3734,6 +3738,81 @@ function moveBoats(s) {
   s.boats = afloat ? now : null;
   // Also the step one settles: the floors were the boats' old ones.
   PLATFORMS = now;
+}
+
+// The Five Eaves' platform on the crane's ropes (Adrian, Dec 17: "when i stand there it should kinda move because of the gravity ...
+// swing too", his pick "real, but fair"): a pendulum and a stretchy rope. What moves it is what would: your feet. Whatever speed the floor
+// gives or takes from you (running, landing, a shot's shove dying off) it gets back the other way, by your share of the weight; standing
+// off its middle pulls it across until your weight and its own balance under the hook; a landing drives it down. It carries you, and it
+// never moves fast enough to throw you off. Numbers mine. Kept to 1/16 so a floor's height and your feet stay exactly equal.
+const HANG_ROPE = ((Math.PI * 2) / secs(3.4)) ** 2; // the swing's pull home: a 3.4 s swing, what 3 m of rope gives
+const HANG_DAMP = 0.018; // about 4 s to die away
+const HANG_LIFT = ((Math.PI * 2) / secs(0.6)) ** 2; // the rope's stretch
+const HANG_LIFT_DAMP = 0.1;
+const HANG_WEIGHT = 0.085; // yours against the platform's and its load's
+const HANG_OFF = 0.12; // how far it slides under the hook for each unit you stand off its middle
+const HANG_SAG = 2; // how low one person sits on it
+export const HANG_SWING = 14;
+const HANG_DIP = [-3, 9];
+const HANG_LAND = 6; // a fall faster than this makes the ropes groan (fx.js 'hang')
+const sixteenth = (v) => Math.round(v * 16) / 16;
+const hangOf = (map) => MAPS[map]?.platforms.find((pl) => pl.hang);
+// The floors with it at [dx, dy] from its rest: one list per map, changed in place, so the bots' paths are worked out once. The room and
+// the page's prediction both stand on it.
+const hangLists = new Map();
+export function hangFloors(map, [dx, dy]) {
+  const home = hangOf(map);
+  if (!home) return;
+  if (!hangLists.has(map)) hangLists.set(map, MAPS[map].platforms.map((pl) => (pl.hang ? { ...pl } : pl)));
+  PLATFORMS = hangLists.get(map);
+  Object.assign(PLATFORMS.find((pl) => pl.hang), { x: home.x + dx, y: home.y + dy });
+}
+const onHang = (p, pl) => p.g && Math.abs(p.y - pl.y) < 0.5 && p.x + PW / 2 > pl.x && p.x - PW / 2 < pl.x + pl.w;
+function moveHang(s) {
+  const home = !s.floors && !s.plat && !s.grove && hangOf(s.map);
+  if (!home) {
+    s.hang = null;
+    return;
+  }
+  const h = (s.hang ??= { x: 0, vx: 0, y: 0, vy: 0, at: [0, 0] });
+  const was = { x: home.x + h.at[0], y: home.y + h.at[1], w: home.w };
+  const riders = s.players.filter((p) => p.lives > 0 && onHang(p, was));
+  const pull = -riders.reduce((sum, p) => sum + (p.x - was.x - home.w / 2), 0) * HANG_OFF;
+  h.vx += HANG_ROPE * (Math.max(-9, Math.min(9, pull)) - h.x) - HANG_DAMP * h.vx;
+  h.vy += HANG_LIFT * (Math.min(2, riders.length) * HANG_SAG - h.y) - HANG_LIFT_DAMP * h.vy;
+  // Never past its swing: the whole of it (how far out and how fast) is held to HANG_SWING, so it slows into the end like a swing does.
+  const reach = Math.hypot(h.x, h.vx / Math.sqrt(HANG_ROPE)) / HANG_SWING;
+  if (reach > 1) {
+    h.x /= reach;
+    h.vx /= reach;
+  }
+  h.x += h.vx;
+  h.y += h.vy;
+  if (h.y < HANG_DIP[0] || h.y > HANG_DIP[1]) {
+    h.y = Math.max(HANG_DIP[0], Math.min(HANG_DIP[1], h.y));
+    h.vy = 0;
+  }
+  const at = [sixteenth(h.x), sixteenth(h.y)];
+  const dx = at[0] - h.at[0];
+  const dy = at[1] - h.at[1];
+  if (dx || dy) {
+    carrySlab(s, was, dx, dy);
+    // Coming up, it meets whoever was just about to land on it.
+    if (dy < 0) for (const p of s.players) if (!p.g && p.vy >= 0 && p.y > was.y + dy && p.y <= was.y && p.x > was.x && p.x < was.x + was.w) p.y = was.y + dy;
+  }
+  h.at = at;
+  hangFloors(s.map, at);
+}
+// After someone's step: what the floor did to them, done back to it. from: their speed before it, and whether they stood on it.
+function hangPush(s, p, from) {
+  const pl = PLATFORMS.find((o) => o.hang);
+  if (!pl) return;
+  const on = onHang(p, pl);
+  if (on) s.hang.vx -= (p.vx - from.vx) * HANG_WEIGHT;
+  if (on && !from.on) {
+    s.hang.vy += from.vy * HANG_WEIGHT;
+    if (from.vy > HANG_LAND) s.fx.push({ k: 'hang', id: p.id, x: pl.x + pl.w / 2, y: pl.y, f: 1, v: Math.round(from.vy) });
+  } else if (from.on && !on && p.vy < 0) s.hang.vy -= p.vy * HANG_WEIGHT * 0.5;
 }
 
 // Where his feet are at angle a on a swing.
@@ -5082,6 +5161,8 @@ export function step(s, keysOf) {
   if (s.grove) groveFloors(s.grove);
   // The Fishery's boats afloat on his flood.
   if (s.boats) PLATFORMS = s.boats;
+  // The Five Eaves' platform, wherever its ropes have it.
+  if (s.hang && !s.grove) hangFloors(s.map, s.hang.at);
   // A fight whose floors change (Area 1's bridge, campaign.js bruteBridge) but still scores, unlike a road's `floors`.
   if (s.plat) PLATFORMS = s.plat;
   // Seedea's Spring Tide: everyone comes back over the throne bridge while the sea is in.
@@ -5107,12 +5188,16 @@ export function step(s, keysOf) {
   moveLastStone(s);
   moveTide(s, playing);
   moveBoats(s);
+  moveHang(s);
   for (const p of playing) {
     // Vesper (the event) is placed by her kit (vesper.js), and fires from it.
     if (p.vq) continue;
     const { x, y } = p;
     const gd0 = p.gd;
-    act(s, p, movePlayer(p, keysOf(p.id), s.walls, s.falls), x, y);
+    const from = s.hang && { vx: p.vx, vy: p.vy, on: onHang(p, PLATFORMS.find((pl) => pl.hang)) };
+    const did = movePlayer(p, keysOf(p.id), s.walls, s.falls);
+    if (from) hangPush(s, p, from);
+    act(s, p, did, x, y);
     // The Bronze Guard's time ran out with shots left (Dec 14 revamp): it swings back onto his back, a glint and the strap (fx.js).
     if (gd0 === 1 && !(p.gd > 0) && guardLeft(p) > 1e-9) s.fx.push({ k: 'guardoff', id: p.id, x: p.x - p.f * 8, y: p.y - bodySize(p).h * 0.55, f: p.f });
   }
@@ -5215,7 +5300,7 @@ export function step(s, keysOf) {
 
 // What everyone is sent each step. Short keys, because a phone's connection pays for every byte.
 export function snapshotOf(s) {
-  return { t: 's', k: s.tick, p: s.players, u: s.bullets, n: s.nets, gr: s.gifts, v: s.waves, c: s.crates, r: s.rocks, cl: s.clones, tp: s.traps, hk: s.hooks, dg: s.dogs, wl: s.walls, sm: s.storms, zs: s.zips, fl: s.falls, bi: s.bikes, kn: s.knives, vg: s.vacs, ub: s.brollies, tu: s.turrets, lz: s.lasers, ...(s.guards.length && { sd: s.guards }), sn: s.screens.map((c) => c.hp), ...(s.slides.length && { sl: s.slides }), ...(s.boulders.length && { bo: s.boulders }), ...(s.bignets.length && { bn: s.bignets }), ...(s.bears.length && { be: s.bears }), ...(s.snares.length && { sr: s.snares }), ...(s.drives.length && { dv: s.drives }), ...(s.lashes.length && { rl: s.lashes }), ...(s.littles.length && { lo: s.littles }), ...(s.floods.length && { fd: s.floods }), ...(s.swings.length && { rs: s.swings }), ...(s.gills.length && { gn: s.gills }), ...(s.lurks.length && { lk: s.lurks }), ...(s.veils.length && { vl: s.veils }), ...(s.snuffs.length && { sf: s.snuffs }), ...(s.procs.length && { pc: s.procs.map(({ id, x, y, t }) => ({ id, x, y, t })) }), ...(s.lanterns.length && { la: s.lanterns }), ...(s.fires.length && { fe: s.fires }), ...(s.twirls.length && { tw: s.twirls }), ...(s.glides.length && { gw: s.glides }), ...(s.fans.length && { fa: s.fans }), ...(s.kalpe.length && { kp: s.kalpe }), ...(s.sprays.length && { ty: s.sprays }), ...(s.unders.length && { uw: s.unders }), ...(s.blows.length && { jh: s.blows }), ...(s.breaks.length && { bw: s.breaks }), ...(s.tide && { tx: { o: s.tide.o, t: s.tide.t } }), ...(s.grove && { gv: { o: s.grove.o, f: s.grove.f, to: s.grove.to, t: s.grove.t, ...(s.sinks.length && { sk: s.sinks.map((k) => [k.i, k.t, k.up]) }), ...(s.grove.ls && { ls: s.grove.ls.t }) } }), ...(s.boats && { bt: s.boats.filter((pl) => pl.boat).map((pl) => pl.y) }), ...(s.nc && { nc: s.nc }), ...(s.tosses.length && { ts: s.tosses }), ...(s.parasols.length && { ps: s.parasols }), ...(s.lines.length && { ln: s.lines.map(({ id, o, k, x0, x1, y, t, full }) => ({ id, o, k, x0, x1, y, t, full })) }), ...(s.darks.length && { dk: s.darks }), ...(s.yanks.length && { yk: s.yanks }), x: s.fx, o: s.over, w: s.win, pk: s.pick, m: s.map, ch: s.choice, h: s.host };
+  return { t: 's', k: s.tick, p: s.players, u: s.bullets, n: s.nets, gr: s.gifts, v: s.waves, c: s.crates, r: s.rocks, cl: s.clones, tp: s.traps, hk: s.hooks, dg: s.dogs, wl: s.walls, sm: s.storms, zs: s.zips, fl: s.falls, bi: s.bikes, kn: s.knives, vg: s.vacs, ub: s.brollies, tu: s.turrets, lz: s.lasers, ...(s.guards.length && { sd: s.guards }), sn: s.screens.map((c) => c.hp), ...(s.slides.length && { sl: s.slides }), ...(s.boulders.length && { bo: s.boulders }), ...(s.bignets.length && { bn: s.bignets }), ...(s.bears.length && { be: s.bears }), ...(s.snares.length && { sr: s.snares }), ...(s.drives.length && { dv: s.drives }), ...(s.lashes.length && { rl: s.lashes }), ...(s.littles.length && { lo: s.littles }), ...(s.floods.length && { fd: s.floods }), ...(s.swings.length && { rs: s.swings }), ...(s.gills.length && { gn: s.gills }), ...(s.lurks.length && { lk: s.lurks }), ...(s.veils.length && { vl: s.veils }), ...(s.snuffs.length && { sf: s.snuffs }), ...(s.procs.length && { pc: s.procs.map(({ id, x, y, t }) => ({ id, x, y, t })) }), ...(s.lanterns.length && { la: s.lanterns }), ...(s.fires.length && { fe: s.fires }), ...(s.twirls.length && { tw: s.twirls }), ...(s.glides.length && { gw: s.glides }), ...(s.fans.length && { fa: s.fans }), ...(s.kalpe.length && { kp: s.kalpe }), ...(s.sprays.length && { ty: s.sprays }), ...(s.unders.length && { uw: s.unders }), ...(s.blows.length && { jh: s.blows }), ...(s.breaks.length && { bw: s.breaks }), ...(s.tide && { tx: { o: s.tide.o, t: s.tide.t } }), ...(s.grove && { gv: { o: s.grove.o, f: s.grove.f, to: s.grove.to, t: s.grove.t, ...(s.sinks.length && { sk: s.sinks.map((k) => [k.i, k.t, k.up]) }), ...(s.grove.ls && { ls: s.grove.ls.t }) } }), ...(s.boats && { bt: s.boats.filter((pl) => pl.boat).map((pl) => pl.y) }), ...(s.hang && { hg: s.hang.at }), ...(s.nc && { nc: s.nc }), ...(s.tosses.length && { ts: s.tosses }), ...(s.parasols.length && { ps: s.parasols }), ...(s.lines.length && { ln: s.lines.map(({ id, o, k, x0, x1, y, t, full }) => ({ id, o, k, x0, x1, y, t, full })) }), ...(s.darks.length && { dk: s.darks }), ...(s.yanks.length && { yk: s.yanks }), x: s.fx, o: s.over, w: s.win, pk: s.pick, m: s.map, ch: s.choice, h: s.host };
 }
 
 // ---------- Second skills (Dec 16) ----------

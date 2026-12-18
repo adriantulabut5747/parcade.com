@@ -11,6 +11,7 @@
 // - The shut house (7910): an old inn closed, silver weathered boards, rain doors drawn in their tracks, ivy, slipped tiles; its shop's
 //   rain doors slide shut as you come (town.js's shut timing).
 // Each house is one baked sprite, its street at y 420 (town.js stamps it at x, dy on the street's back edge), like townhouse.js's market.
+import { markBalcony, markEave, reliefEnd, reliefStart } from './townrelief.js';
 import { INK, outlined, sprite, stamp } from './heroes.js';
 
 const SHOP = 310;
@@ -138,6 +139,7 @@ function eave(g, x0, x1, y, { ov = 12, tile = 12, lift = 4, shade = 30, soffit =
   const a = x0 - ov;
   const b = x1 + ov;
   const edge = (x) => y + 1 - lift * Math.abs((2 * (x - a)) / (b - a) - 1) ** 5;
+  if (ov) markEave(a - 3, b + 3, y - tile - 1, y + soffit + 1);
   if (shade) {
     const sh = g.createLinearGradient(0, y, 0, y + shade);
     sh.addColorStop(0, 'rgba(6,8,16,.62)');
@@ -410,10 +412,15 @@ function footing(g, w, r, y = 411) {
 function gallery(g, x0, x1, y, r, { posts = 3, lit = true } = {}) {
   g.fillStyle = vf(g, y + 6, y + 30, 'rgba(6,6,12,.6)', 'rgba(6,6,12,0)');
   g.fillRect(x0, y + 6, x1 - x0, 24);
+  // Dec 17: the floor, its brackets and the rail stand out over the street (townrelief.js); the wall keeps only their shade.
+  const tim = W.tim;
+  markBalcony(`o${x0},${x1},${y},${posts}${tim === GREY ? 'g' : ''}`, x0 - 7, x1 + 7, y + 2, (p) => galleryRail(p, x0, x1, y, posts, lit, tim));
+}
+function galleryRail(g, x0, x1, y, posts, lit, tim) {
   // Brackets: a curved arm under the floor at each post.
   const px = Array.from({ length: posts }, (_, k) => x0 + 4 + ((x1 - x0 - 8) * k) / (posts - 1));
   for (const x of px) {
-    outlined(g, W.tim[1], () => {
+    outlined(g, tim[1], () => {
       g.moveTo(x - 3, y + 6);
       g.lineTo(x + 3, y + 6);
       g.lineTo(x + 3, y + 26);
@@ -421,21 +428,21 @@ function gallery(g, x0, x1, y, r, { posts = 3, lit = true } = {}) {
       g.closePath();
     }, 1);
   }
-  outlined(g, vf(g, y, y + 7, W.tim[0], W.tim[2]), () => g.rect(x0 - 6, y, x1 - x0 + 12, 7), 1.3);
+  outlined(g, vf(g, y, y + 7, tim[0], tim[2]), () => g.rect(x0 - 6, y, x1 - x0 + 12, 7), 1.3);
   g.fillStyle = 'rgba(255,220,170,.2)';
   g.fillRect(x0 - 6, y + 0.6, x1 - x0 + 12, 0.9);
   // Balusters.
   for (let x = x0 - 3; x < x1 + 3; x += 5) {
-    g.fillStyle = W.tim[1];
+    g.fillStyle = tim[1];
     g.fillRect(x, y - 22, 2.4, 22);
     g.fillStyle = lit ? 'rgba(255,200,130,.16)' : 'rgba(255,220,170,.08)';
     g.fillRect(x, y - 22, 0.7, 22);
   }
-  timber(g, x0 - 5, y - 9, x1 - x0 + 10, 3);
-  outlined(g, vf(g, y - 26, y - 21, W.tim[0], W.tim[2]), () => g.rect(x0 - 7, y - 26, x1 - x0 + 14, 5), 1.2);
+  timber(g, x0 - 5, y - 9, x1 - x0 + 10, 3, tim);
+  outlined(g, vf(g, y - 26, y - 21, tim[0], tim[2]), () => g.rect(x0 - 7, y - 26, x1 - x0 + 14, 5), 1.2);
   g.fillStyle = 'rgba(210,222,244,.3)';
   g.fillRect(x0 - 7, y - 25.6, x1 - x0 + 14, 0.9);
-  for (const x of px) timber(g, x - 3, y - 28, 6, 30);
+  for (const x of px) timber(g, x - 3, y - 28, 6, 30, tim);
 }
 
 // A potted plant at the foot of a storey (on its gallery or deck).
@@ -1414,12 +1421,14 @@ function planOf(h) {
   if (!p) {
     const c = document.createElement('canvas');
     c.width = c.height = 1;
+    reliefStart();
     paintHouse(c.getContext('2d'), h);
-    p = { lights: W.lights, door: W.door, darks: W.darks };
+    p = { relief: reliefEnd(), lights: W.lights, door: W.door, darks: W.darks };
     plans.set(h.x, p);
   }
   return p;
 }
+export const onsenRelief = (h) => planOf(h).relief;
 export const onsenLights = (h) => planOf(h).lights;
 
 // The eave lanterns town.js swings (its `lanterns`): a pair at an inn's door, one at the sweets shop, dark ones at the shut house.

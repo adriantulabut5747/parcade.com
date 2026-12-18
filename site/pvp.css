@@ -2020,14 +2020,14 @@ body.local-pvp #stage #plates .plate {
   font-size: calc(28 * var(--u));
 }
 
-/* ===================== Play, Chapter 2 and PvP full screen (Dec 13, Adrian: "instead of modal, make them look fullscreen when i click
+/* ===================== Play and PvP full screen (Dec 13, Adrian: "instead of modal, make them look fullscreen when i click
    pvp, do the same on the play modal, use the background we have too"). The Back Room fills the screen (trail.js `.hub-room`), the view
    sits on it inside the page's margins with no frame of its own; its inner panels stay panels. Friends and Practice stay modals. ===== */
 #trail.hub .hub-room {
   display: none;
 }
 
-#trail.hub:is([data-pane='ch2'], [data-pane='pvp']) .hub-room {
+#trail.hub[data-pane='pvp'] .hub-room {
   display: block;
   position: fixed;
   inset: 0;
@@ -2036,8 +2036,8 @@ body.local-pvp #stage #plates .plate {
   height: calc(100 * var(--dvh));
 }
 
-:root #trail.hub:is([data-pane='areas'], [data-pane='ch2'], [data-pane='pvp']) .hub-pane:not([hidden]),
-:root.touch #trail.hub:is([data-pane='areas'], [data-pane='ch2'], [data-pane='pvp']) .hub-pane:not([hidden]) {
+:root #trail.hub:is([data-pane='areas'], [data-pane='pvp']) .hub-pane:not([hidden]),
+:root.touch #trail.hub:is([data-pane='areas'], [data-pane='pvp']) .hub-pane:not([hidden]) {
   left: 0;
   top: 0;
   translate: none;
@@ -2052,8 +2052,7 @@ body.local-pvp #stage #plates .plate {
 }
 
 /* What was each modal's frame goes; the Back Room shows through. */
-:root #trail.hub[data-pane='pvp'] .hub-panel.pvp-pane > .pvp,
-:root #trail.hub[data-pane='ch2'] .hub-panel > .ink-mode {
+:root #trail.hub[data-pane='pvp'] .hub-panel.pvp-pane > .pvp {
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -2546,4 +2545,59 @@ button.lpick-map:disabled .op-change {
 
 :root.touch #pick .map-name {
   font-size: 11px;
+}
+
+/* ===================== PvP edge to edge (Dec 16, Adrian, of Same screen: "this ui looks bad, i think just fullscreen it, check the rest
+   of pvp and apply it"). Every PvP step (choose, Same screen, keys, Online) fills the whole screen: no box inset by the margin with the
+   Back Room as a strip round it. A bar across the top (where you are, the ✕), the step between, its foot a bar across the bottom; the
+   margins move inside the bars. The Back Room shows dimly through. The cards inside stay panels. Look mine. ===================== */
+:root #trail.hub[data-pane='pvp'] .hub-pane[data-pane='pvp']:not([hidden]),
+:root.touch #trail.hub[data-pane='pvp'] .hub-pane[data-pane='pvp']:not([hidden]) {
+  padding: 0;
+}
+
+:root #trail.hub[data-pane='pvp'] .hub-panel.pvp-pane > .pvp,
+:root.touch #trail.hub[data-pane='pvp'] .hub-panel.pvp-pane > .pvp {
+  padding: 0;
+  gap: 0;
+  background: var(--ink-grain), rgba(10, 8, 6, 0.78);
+}
+
+.pvp > .pvp-head {
+  padding: max(calc(14 * var(--u)), var(--safe-t)) var(--mr) calc(14 * var(--u)) var(--ml);
+  border-bottom: 3px solid var(--ink);
+  background: var(--ink-grain), rgba(6, 5, 4, 0.72);
+  box-shadow: 0 1px 0 rgba(255, 241, 184, 0.08);
+}
+
+.pvp > .pvp-step {
+  padding: calc(22 * var(--u)) var(--mr) var(--mb) var(--ml);
+}
+
+.pvp > .pvp-step:has(> .pvp-foot) {
+  padding-bottom: 0;
+}
+
+.pvp > .pvp-step > .pvp-foot {
+  margin: 0 calc(-1 * var(--mr)) 0 calc(-1 * var(--ml));
+  padding: calc(14 * var(--u)) var(--mr) max(calc(14 * var(--u)), var(--safe-b)) var(--ml);
+  border: 0;
+  border-top: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink-grain), rgba(6, 5, 4, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 241, 184, 0.08);
+}
+
+:root.touch .pvp > .pvp-head {
+  padding-top: max(calc(8 * var(--u)), var(--safe-t));
+  padding-bottom: calc(8 * var(--u));
+}
+
+:root.touch .pvp > .pvp-step {
+  padding-top: calc(10 * var(--u));
+}
+
+:root.touch .pvp > .pvp-step > .pvp-foot {
+  padding-top: calc(8 * var(--u));
+  padding-bottom: max(calc(8 * var(--u)), var(--safe-b));
 }

@@ -135,6 +135,26 @@ frame the speaker high. A prop that matters (the case) gets an insert of its own
 a face through a talk: set it down. A prop drawn with gold L corners reads as a selection bracket and a round dial as a power button:
 corner caps are triangles folded round the corner, a combination lock is three little wheels.
 
+**From "The Duel" (Dec 17): the fight's own bodies.** Adrian can tell a film body from a game body at once. Put people in a film with
+`stampHero` and let the body work itself out from its path: duel.js `person` takes a function of time (where he is, his facing), reads his
+speed off it 8 ms either side, and the fight's own walk, run, turn, jump, landing, skid, hit and cloth follow. Only what the fight never
+does gets a pose, as a state in `STATES` (a table of frames on the same rig), picked with `cs` / `ci`. Give each one a number for `id`
+(cloth and eyes are kept per id). What to check: two bodies closer than about 30 units overlap into one; a man behind another at a
+different height stacks on his head like a totem; a straw hat needs its own `headBox`; a flash drawn in `over` greys the bars (draw it in
+`front`); a blade's smear starts where the cut starts, not in the wind-up; a picture that ends inside another's sky must dissolve into it
+or it rules a line. For stills of motion, run the page on a stepped clock (fake `performance.now` and `requestAnimationFrame`, 16.7 ms a
+frame) and stop it on the moments wanted: the springs, cloth and particles are then the real ones, which `&hold` never shows.
+
+**Light on stamped bodies, and motion checks (Dec 17, "The Duel", second pass).** A place's light on a body (duel.js `relit`): paint
+the body on a buffer the size of its box (clamped to the picture), a night fill `source-atop`, then each light cut to the body's shape
+and laid on with `'overlay'`. Never paint a light over the body `source-atop`: it turns the ink outline's soft edge pale, a halo round
+everyone. A rim light is the body less itself moved sideways, moved in a little first so the band sits inside the outline; it can be
+half size (it's soft and most of the pixels). That held the busiest shots under 8 screens. Camera: ease the goal itself (a short
+low-pass ahead of the spring) and a change of shot never jolts; in a fall, aim where the bodies will be ~300 real ms on (`slowOf` for
+the slow motion) or the spring trails them out of the frame. Before rating, walk every body frame by frame in node (scratch
+`pops.mjs`: jumps, speed kicks, rotation jumps, facing flips with no turn, the camera's acceleration): a facing flip in the air is a
+mirror pop; carry the rotation round (a backflip) and turn with the game's `turn` frames.
+
 **Gunfights are 2D** (Adrian, Dec 6, the lift's lobby shootout): tracers fly and are gone where they hit; no bullet holes, splinters or dust on walls. A round's line never passes through a body it doesn't hit (aim misses over heads, keep shooters out of other lines). A body falls like a rod about its feet (vent.js `rodFall`), after a hit-stop. Where a clip opens onto more of the set, hide its edge behind a jamb or post so nobody is cut down a ruled line. Stills: `url-shot.mjs` needs `KEYS=q,1500` on a film, or the page waits for a key to unlock audio and shoots black.
 
 **Darkness (Dec 6, "Lights Out", after Adrian threw out the steam).** A room going dark is its light map, not a black box over it:
@@ -224,3 +244,45 @@ are under the dark light map, and composite any extra pass for several bodies in
   on a gate: the ring fills on real time, the world still) tells a second J ask apart from a frozen one.
 - **Hanging the big-headed body**: a hand on a deck at head height or up over the head is hidden by the head or crosses the face.
   Cling to a rope at chest height (the rope down his front, both hands under the head) and let one hand go for the next beat.
+- **Too fast to see** (Dec 17, "Already Done"; Adrian: "like you wont notice they even did it"; that film was then dropped, "too fast and too weird": one such beat inside a film, never the whole story): speed is read off what's round it. A
+  countdown you can watch (one card falling, close, in silence), the act in about 60 ms on its touch (one impact frame: `difference`,
+  then `saturation`, then a cream `multiply`, under 50 ms, once), the frame thrown after him (tau 85) to where he already is, a second of
+  nothing with the guns still on the empty spot, then the results one at a time. Dark ink smears vanish on a dark room: give them a light
+  edge and his own colour, and draw them over the light map. A cue, a staff, a long gun: place the thing first and the hands on it.
+- **Bringing an old film up to the rules** (Dec 16, Mae's outro): keep its shot table and wrap it: the shot function's goal goes
+  through one `follower`, its zoom mapped into range (`1 + (z - 1) * 0.5`, capped), and hand-held, knocks and kicks collected into
+  an offset added after the spring (springing them smears them). An old wide bake drawn under a 2x camera blurs: bake it at 1.6x and
+  keep it while it's at least as sharp. A hard disc for a flash reads as a polka dot: draw a soft glow `lighter`.
+
+**Carrying someone, light and a film's own frame** (Dec 17, rescue.js; mine):
+
+- Never turn a standing sprite on its side. Draw both bodies with `o.pose`: the carrier with `armOut`, then who's carried, then the near arm
+  alone over them (kalpe.js `kalpeArm`, sniper.js `bodyArm`). Hair hangs by the world's down (`o.hang`).
+- Light bodies with larchfall.js `litHero` and the arena's own sun, plus your film's blasts. Anyone holding still: lit once, stamped (`litStill`).
+- A close-up of something the game stamps small: `doubled` (heroes.js). A film with its own arena bake says so with `ownWorld`.
+- A spring camera needs about 1 s to arrive: two shots under a second apart mean it reaches neither. Give each its time, or frame both.
+
+**From Mae's outro, second pass (Dec 17; mine).**
+
+- **Start where the player stood.** A film that follows a fight takes the player's real spot from the first `hero` call and gets them to
+  their mark by the game's rules: plan the path once with sim.js `movePlayer` on the arena's floors (keys by position, and for every jump
+  try going on without it first by the same rules: jump only if that lands in the water), draw it with `stampHero`, and test the plan
+  from every floor (rescue.js `planHome`, rescue-run.mjs). Open the camera on the fight's own frame (seed the spring with it).
+- **Carrying a big-headed body**: lay her across him (one forearm under her waist, or both arms across his chest), never over the
+  shoulder (her head hangs at his knees). Turn her whole body to the hold, then hang what's free by the world's gravity (convert the
+  world's down into her turned frame), with a pendulum driven by the carrier's acceleration. A scalar passed to a vector blend gives NaN
+  and the head draws in the wrong place silently: check a pose's numbers when a part ignores its frame.
+- **Ropes**: a Verlet chain (18 points, 12 passes) pinned to what holds each end; slack on the throw, taut under weight, free after the
+  let go, flicked off and falling. Step it from the film's own clock so a held still holds it.
+- **Find scenery by measuring it**: draw a world grid over a held still (temporary, behind a URL flag) before placing anyone on a roof or a
+  ledge that's only in the backdrop. A dark roof at night reads as sky: give it a faint moonlit edge, and a contact shadow under feet on it.
+- **Glows**: a radial glow with a step in its stops (.22 at half radius) reads as a hard disc; four of them on a tower read as polka dots.
+  Fall off smoothly to nothing, and keep the small blasts faint.
+- **A laser is a story device**: stop it at the first thing on its line (circle tests against heads), and keep bystanders out of it.
+
+**From Harry's pet (Dec 18, beast.js; mine).** Something huge waking: keep the player and its eye in one picture (a close-up of the eye alone
+loses him). A thing that blocks the way must show what holds it up (a rock stack, roots from the roof), or it reads as floating. A played ride
+as its own scene on the road's own art: hand over the camera and the player's x, and warm the next scene's bakes a few ms a frame while it
+plays. **One place into another in one shot** (Dec 18, the dive into the canal): make the next scene up front and draw it in this film's camera
+past a line, its back layers, then the bodies, then its front and light, and stand something solid over the line (rock, a gatepost). Hand over
+the same body, camera and clock, and let the next scene draw that very frame.

@@ -372,6 +372,8 @@ export function look(o, p, snap, now) {
   o.cs = undefined;
   o.ci = 0;
   o.bare = false;
+  // The poses below must exist before a body asks for one: it can get here a frame ahead of the skill's effect (Dec 17: that frame threw).
+  if (p.dn > 0 || p.sd > 0 || p.rw > 0) init();
   if (p.dn > 0 && p.dk) {
     let at = downAt.get(p.id);
     if (!at || now - at > (p.dn + 4) * STEP_MS + 600) downAt.set(p.id, (at = now));

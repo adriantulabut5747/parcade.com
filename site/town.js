@@ -10,14 +10,19 @@ import { CAST, VENDOR, KEEPER, TENT, POOLS, isKid } from './townfolk.js';
 import { play } from './audio.js';
 import { drawTownGround } from './townground.js';
 import { drawTownBank } from './townbank.js';
-import { drawTownLight } from './townlight.js';
+import { addTownLight, drawTownLight } from './townlight.js';
+import { drawShrine, drawTeaRest, REST_KETTLE, REST_LIGHTS, SHRINE_LIGHTS } from './townrest.js';
 import { drawTownGate } from './towngate.js';
-import { drawGofuku, drawGofukuStreet, gofukuLanterns, monLanternSprite } from './gofuku.js';
-import { drawTreeline, drawLeavesBehind, drawLeavesStreet, drawLeavesQuay, mass } from './townleaves.js';
-import { drawRoofHouse, drawRoofLanes, drawRoofLife, drawRoofSky, drawStairGlow, drawStairWorld, drawValley, drawWavingCloth } from './townroofs.js';
+import { drawFestNames, drawFestWorld } from './festart.js';
+import { drawGofuku, drawGofukuRelief, drawGofukuStreet, gofukuLanterns, monLanternSprite } from './gofuku.js';
+import { drawTreeline, drawLeavesBehind, drawLeavesStreet, drawLeavesQuay } from './townleaves.js';
+import { cloudPine, crown, tuft, wood } from './towntrees.js';
+import { drawTownSky } from './townsky.js';
+import { drawRoofHouse, drawRoofLanes, drawRoofLife, drawStairGlow, drawStairWorld, drawValley, drawWavingCloth } from './townroofs.js';
 import { DZ, OVER, onPlane, pr, drawTop, sOf } from './depth.js';
-import { isMarket, marketHouse, marketDoor, paintMarketSide, setMarketKit, drawMarketLife } from './townhouse.js';
-import { isOnsen, onsenHouse, paintOnsenSide, drawOnsenLife, drawOnsenShut, onsenLanterns, onsenSteam, ONSEN_LAMPS, drawOnsenLamp } from './onsen.js';
+import { drawRelief } from './townrelief.js';
+import { isMarket, marketHouse, marketRelief, CHIMNEY_AT, CHIMNEY_UP, marketDoor, paintMarketSide, setMarketKit, drawMarketLife } from './townhouse.js';
+import { isOnsen, onsenHouse, onsenRelief, paintOnsenSide, drawOnsenLife, drawOnsenShut, onsenLanterns, onsenSteam, ONSEN_LAMPS, drawOnsenLamp } from './onsen.js';
 import { drawTownShadow, BANNER_TOP, LAVA_Y, NOREN, clanClothSprite, clanPoleSprite, clanSignSprite, norenMark, shopGoods, tiledRoof, townLanternSprite, townShoji, upstairs } from './art.js';
 
 // The shop storey's top: 110 over the street, three people high. Each storey above it is 90.
@@ -25,9 +30,6 @@ export const GROUND = 310;
 const STOREY = 90;
 // The storehouse at the end keeps the old, squat proportions: its walkway is the way up to the roofs.
 const KURA_TOP = 255;
-// The back row slides at 55% of the camera's speed.
-const BACK_P = 0.45;
-const BACK_TILE = 640;
 // Their board at the foot of the valley stair, and their banners on its terraces [x, feet]. Mine, unconfirmed: the spots.
 const CLAN_SIGN = 12950;
 const CLAN_BANNERS = [[13130, 370], [13390, 320], [13630, 270], [13745, 270]];
@@ -40,7 +42,7 @@ const WHITE = ['#cfc9b8', '#9c9584', '#5e5a4e'];
 const BOARD = ['#3e3024', '#261c14', '#120c08'];
 const LIT = ['#ffe6a8', '#f0b65e', '#b07028'];
 const NIGHT = '#0b1424';
-const LEAF = { ginkgo: '#e0b040', maple: '#b8642e', cherry: '#f2c4cc', plum: '#efe6d2' };
+const LEAF = { maple: '#b8642e', cherry: '#f2c4cc', plum: '#efe6d2' };
 
 const vf = (g, y0, y1, ...c) => {
   const p = g.createLinearGradient(0, y0, 0, y1);
@@ -85,23 +87,6 @@ const seedOf = (key) => {
   for (let i = 0; i < key.length; i++) n = (n * 31 + key.charCodeAt(i)) % 2147483000;
   return n + 1;
 };
-
-// Far things at one backing pixel per world unit, whatever the screen: they're dark and soft anyway, and big.
-const lowCache = new Map();
-function lowSprite(key, box, paint) {
-  let c = lowCache.get(key);
-  if (!c) {
-    c = document.createElement('canvas');
-    c.width = Math.ceil(box[2]);
-    c.height = Math.ceil(box[3]);
-    const g = c.getContext('2d');
-    g.translate(-box[0], -box[1]);
-    paint(g);
-    c.box = box;
-    lowCache.set(key, c);
-  }
-  return c;
-}
 
 // ---------- The houses ----------
 
@@ -263,19 +248,20 @@ function banners(g, w, r) {
 // (that's VI's). Every colour, icon and placement here is mine, unconfirmed.
 
 // Each dye: lit side, shadow side.
+// Dec 17: aged a step (they read as app icons against the night).
 const DYE = {
-  red: ['#c4442e', '#6e2016'],
-  persimmon: ['#e27c36', '#8a4216'],
-  saffron: ['#ebb53c', '#8e6414'],
-  cream: ['#f2e6c6', '#a89a78'],
-  indigo: ['#3a62aa', '#1a2c58'],
-  teal: ['#33928a', '#14484a'],
-  moss: ['#6e9e40', '#34501c'],
-  rose: ['#e07488', '#8a3444'],
-  sky: ['#62a6dc', '#2a5a86'],
+  red: ['#a83c2a', '#56190f'],
+  persimmon: ['#bc6630', '#6c3312'],
+  saffron: ['#c9983a', '#765212'],
+  cream: ['#e6d9b8', '#988a6c'],
+  indigo: ['#33527f', '#17243f'],
+  teal: ['#2c7670', '#123c3e'],
+  moss: ['#5f8038', '#2c431a'],
+  rose: ['#b96272', '#6c2a36'],
+  sky: ['#4f86a8', '#23485f'],
 };
 const BRIGHT = ['red', 'saffron', 'teal', 'cream', 'rose', 'indigo', 'persimmon', 'moss', 'sky'];
-const BLOOMS = ['#e8503c', '#f292a8', '#f2c444', '#f6eedc', '#6eaee6', '#ee8c3c', '#e8503c', '#f292a8'];
+const BLOOMS = ['#c44a38', '#d98a98', '#d6a944', '#efe6d0', '#7e9cc4', '#cc7a3a', '#c44a38', '#d98a98'];
 const dyeFill = (g, c, y0, y1) => vf(g, y0, y1, DYE[c][0], DYE[c][1]);
 
 // Every shop's colour and the picture on its signs. Fish, sweets and the potter have a striped awning instead of a curtain.
@@ -404,6 +390,15 @@ function shopIcon(g, kind, x, y, s, ink, bg) {
       fill(() => g.arc(d * -0.12, d, 3.6, 0, Math.PI * 2));
     }
     g.globalAlpha = 1;
+  } else if (kind === 'target') {
+    // The gallery's (Dec 16): a paper target, two rings round a dot.
+    g.lineWidth = 2;
+    for (const r of [8, 4.4]) {
+      g.beginPath();
+      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+    fill(() => g.arc(0, 0, 1.8, 0, Math.PI * 2));
   } else if (kind === 'vase') {
     fill(() => {
       g.moveTo(-3, -10);
@@ -562,33 +557,42 @@ const poleSprite = () =>
   });
 const flagSprite = (c, icon) =>
   sprite(`tnflag${c}${icon}`, [-2, -2, 26, 104], (g) => {
-    outlined(g, dyeFill(g, c, 0, 98), () => g.rect(1, 0, 20, 98), 1.2);
-    const edge = c === 'cream' ? 'red' : 'cream';
-    g.fillStyle = DYE[edge][0];
-    g.fillRect(1.6, 0.6, 18.8, 5);
-    g.fillRect(1.6, 90, 18.8, 4);
-    g.fillStyle = 'rgba(255,240,210,.18)';
-    g.fillRect(2.4, 6, 1.4, 82);
-    outlined(g, DYE[edge][0], () => g.arc(11, 24, 8.4, 0, Math.PI * 2), 0.8);
-    shopIcon(g, icon, 11, 24, 6, DYE[c][1], DYE[edge][0]);
-    // The rings that hold it to the pole.
-    for (let y = 10; y < 92; y += 16) outlined(g, '#1a1410', () => g.arc(0, y, 1.6, 0, Math.PI * 2), 0.5);
+    outlined(g, dyeFill(g, c, 0, 98), () => {
+      g.moveTo(1, 0);
+      g.lineTo(21, 0);
+      g.quadraticCurveTo(22, 50, 20.6, 98);
+      g.quadraticCurveTo(11, 96.4, 1, 98);
+      g.closePath();
+    }, 1.2);
+    const ink = c === 'cream' || c === 'saffron' ? '#5a1c12' : '#eadfc0';
+    // The picture printed straight on the cloth, a double line under it, the dyer's waves at the foot.
+    shopIcon(g, icon, 11, 20, 7, ink, DYE[c][1]);
+    g.globalAlpha = 0.75;
+    g.fillStyle = ink;
+    g.fillRect(4, 34, 14, 1.2);
+    g.fillRect(4, 36.6, 14, 0.7);
+    g.strokeStyle = ink;
+    g.lineWidth = 0.8;
+    for (let row = 0; row < 3; row++) {
+      for (let k = 0; k < 4; k++) {
+        const x = 2.6 + k * 5.6 + (row % 2 ? 2.8 : 0);
+        if (x > 18.6) continue;
+        for (const q of [2.6, 1.3]) {
+          g.beginPath();
+          g.arc(x, 92 - row * 3.6, q, Math.PI, 0);
+          g.stroke();
+        }
+      }
+    }
+    g.globalAlpha = 1;
+    // Its folds, and the loops that hold it to the pole.
+    g.fillStyle = hf(g, 1, 21, 'rgba(255,240,210,.14)', 'rgba(10,8,14,.2)', 'rgba(255,240,210,.1)', 'rgba(10,8,14,.26)');
+    g.fillRect(1.6, 1, 19, 95);
+    for (let y = 8; y < 92; y += 14) outlined(g, DYE[c][0], () => g.rect(-1.8, y, 4, 4), 0.8);
   });
 
-// A sign that hangs out over the street on an iron arm at the corner of a house, and swings when you pass under it.
-const plaqueSprite = (shop) =>
-  sprite(`tplaque${shop}`, [-22, -4, 44, 50], (g) => {
-    ln(g, '#1a1410', 2.4, -18, 0, 18, 0);
-    blob(g, '#1a1410', 18, 0, 2.6, 2.6);
-    ln(g, '#2a2420', 0.9, -11, 1, -11, 10);
-    ln(g, '#2a2420', 0.9, 11, 1, 11, 10);
-    const c = SHOPS[shop].c;
-    outlined(g, dyeFill(g, c, 10, 44), () => g.roundRect(-16, 10, 32, 32, 6), 1.8);
-    outlined(g, vf(g, 12, 40, DYE.cream[0], '#d8c8a0'), () => g.arc(0, 26, 11.6, 0, Math.PI * 2), 0.9);
-    shopIcon(g, SHOPS[shop].icon, 0, 26, 8.4, DYE[c][1], DYE.cream[0]);
-  });
-
-// The market houses' sign (Dec 11): a dark board hung lengthwise from the arm, the picture in gold on it, a little roof over it.
+// A sign that hangs out over the street on an iron arm at a house's corner, and swings when you pass under it.
+// A dark board hung lengthwise from the arm, the picture in gold on it, a little roof over it.
 const woodPlaqueSprite = (shop) =>
   sprite(`tplaquew${shop}`, [-22, -12, 44, 66], (g) => {
     ln(g, '#1a1410', 2.4, -18, 0, 18, 0);
@@ -630,121 +634,6 @@ const buntingSprite = (v) =>
         g.closePath();
       }, 0.9);
     }
-  });
-
-// A festival tent: two poles, a peaked roof in stripes, a scalloped hem, lit inside, a table of goods, a pennant on top. Feet at 0.
-const TENTS = [['red', 'cream'], ['indigo', 'saffron'], ['teal', 'cream'], ['persimmon', 'cream']];
-const tentSprite = (v) =>
-  sprite(`ttent${v}`, [-110, -236, 220, 240], (g) => {
-    const r = seeded(700 + v * 13);
-    const [a, b] = TENTS[v];
-    g.fillStyle = vf(g, -118, 0, 'rgba(255,216,150,.62)', 'rgba(150,84,30,.7)');
-    g.fillRect(-78, -118, 156, 118);
-    // Shelves of goods at the back, lit.
-    g.save();
-    g.translate(-75, 0);
-    shelves(g, 150, -146, r);
-    g.restore();
-    for (const x of [-82, 78]) post(g, x, -126, 0, 5);
-    // Side curtains, tied back.
-    for (const s of [-1, 1]) {
-      outlined(g, dyeFill(g, a, -118, -10), () => {
-        g.moveTo(s * 80, -118);
-        g.lineTo(s * 52, -118);
-        g.quadraticCurveTo(s * 70, -60, s * 76, -40);
-        g.quadraticCurveTo(s * 80, -20, s * 80, -8);
-        g.closePath();
-      }, 1.2);
-      ln(g, GOLD, 1.6, s * 66, -50, s * 80, -46);
-    }
-    // The table and its goods.
-    outlined(g, vf(g, -34, 0, LAC[0], LAC[2]), () => g.rect(-62, -34, 124, 34), 1.6);
-    striped(g, -62, 62, -34, 12, b, a, 10);
-    for (let x = -54; x < 56; x += 9 + r() * 4) {
-      const c = BLOOMS[Math.floor(r() * BLOOMS.length)];
-      if (r() < 0.5) outlined(g, c, () => g.arc(x, -40, 4, 0, Math.PI * 2), 0.9);
-      else outlined(g, c, () => g.rect(x - 4, -44, 8, 8), 0.9);
-    }
-    // The peaked roof (Dec 12: it was ten flat wedges with a lit one on the shaded side): cloth panels between ribs that curve out to a
-    // flared skirt, each panel sagging between its ribs, seams along the ribs, the moon on the right, the far side in shade.
-    const apex = -196;
-    const n = 10;
-    const ribX = (k) => -100 + (200 * k) / n;
-    const rib = (k, back = false) => {
-      const x = ribX(k);
-      const cx = x * 0.34;
-      const cy = -150 + Math.abs(x) * 0.06;
-      if (back) g.quadraticCurveTo(cx, cy, 0, apex);
-      else g.quadraticCurveTo(cx, cy, x, -116);
-    };
-    const roof = () => {
-      g.beginPath();
-      g.moveTo(0, apex);
-      rib(0);
-      for (let k = 0; k < n; k++) g.quadraticCurveTo((ribX(k) + ribX(k + 1)) / 2, -112.5, ribX(k + 1), -116);
-      g.quadraticCurveTo(ribX(n) * 0.34, -150 + ribX(n) * 0.06, 0, apex);
-      g.closePath();
-    };
-    for (let k = 0; k < n; k++) {
-      g.fillStyle = dyeFill(g, k % 2 ? b : a, apex, -118);
-      g.beginPath();
-      g.moveTo(0, apex);
-      rib(k);
-      g.quadraticCurveTo((ribX(k) + ribX(k + 1)) / 2, -112.5, ribX(k + 1), -116);
-      // Back up the next rib to the apex.
-      g.quadraticCurveTo(ribX(k + 1) * 0.34, -150 + Math.abs(ribX(k + 1)) * 0.06, 0, apex);
-      g.closePath();
-      g.fill();
-    }
-    g.save();
-    roof();
-    g.clip();
-    // Each panel's sag: darker down its middle, where the cloth hangs away from the light.
-    for (let k = 0; k < n; k++) {
-      const mx = (ribX(k) + ribX(k + 1)) / 2;
-      g.fillStyle = 'rgba(20,10,16,.14)';
-      g.beginPath();
-      g.moveTo(0, apex + 6);
-      g.quadraticCurveTo(mx * 0.34, -146, mx, -114);
-      g.quadraticCurveTo(mx * 0.34 + 4, -146, 0, apex + 6);
-      g.fill();
-    }
-    // The moon from the right, the left in shade; warm from inside along the skirt.
-    g.fillStyle = hf(g, -100, 100, 'rgba(10,10,26,.42)', 'rgba(255,236,200,.1)');
-    g.fillRect(-104, apex - 2, 208, 84);
-    g.fillStyle = vf(g, -134, -114, 'rgba(255,200,130,0)', 'rgba(255,200,130,.18)');
-    g.fillRect(-104, -134, 208, 22);
-    // Seams along the ribs: a dark stitch line with a lit lip beside it.
-    for (let k = 1; k < n; k++) {
-      g.strokeStyle = 'rgba(30,14,14,.35)';
-      g.lineWidth = 1.1;
-      g.beginPath();
-      g.moveTo(0, apex);
-      rib(k);
-      g.stroke();
-      g.strokeStyle = 'rgba(255,240,220,.12)';
-      g.lineWidth = 0.8;
-      g.beginPath();
-      g.moveTo(0.8, apex + 1);
-      g.quadraticCurveTo(ribX(k) * 0.34 + 1.2, -150 + Math.abs(ribX(k)) * 0.06, ribX(k) + 1.2, -116);
-      g.stroke();
-    }
-    g.restore();
-    g.strokeStyle = INK;
-    g.lineWidth = 1.8;
-    roof();
-    g.stroke();
-    striped(g, -102, 102, -118, 12, b, a, 12);
-    // A pennant on top.
-    ln(g, '#2a1c12', 2.2, 0, apex, 0, apex - 34);
-    outlined(g, dyeFill(g, b === 'cream' ? 'saffron' : b, apex - 34, apex - 22), () => {
-      g.moveTo(1, apex - 34);
-      g.lineTo(26, apex - 29);
-      g.lineTo(1, apex - 22);
-      g.closePath();
-    }, 0.9);
-    outlined(g, GOLD, () => g.arc(0, apex - 35, 2.6, 0, Math.PI * 2), 0.6);
-    for (const x of [-80, 80]) stamp(g, redLanternSprite(), x, -106);
   });
 
 // Baskets, sacks and crates of goods out in front: the market's clutter. Feet at 0.
@@ -1530,6 +1419,7 @@ function bigLantern(g, cx, top, w, hgt) {
 }
 
 // The Lantern Gate: two great lacquered posts you walk between, a tiled roof, a plaque. Its lantern hangs apart, so it can sway.
+export const GATE_X = 1745;
 const gateSprite = () =>
   sprite('tgate', [-200, 60, 400, 364], (g) => {
     const r = seeded(911);
@@ -1570,345 +1460,153 @@ const gateSprite = () =>
   });
 const gateLanternSprite = () => sprite('tgatelamp', [-48, -14, 96, 152], (g) => bigLantern(g, 0, 0, 84, 124));
 
-// The five-storey pagoda behind the temple, on the back row: a dark shape, a lit window, gold rings on its spire.
-const pagodaSprite = () =>
-  lowSprite('tpagoda', [-140, -60, 280, 500], (g) => {
-    const tiers = 5;
-    let y = 436;
-    for (let k = 0; k < tiers; k++) {
-      const w = 116 - k * 14;
-      const hgt = 64 - k * 4;
-      g.fillStyle = '#0e1828';
-      g.fillRect(-w / 2 + 10, y - hgt, w - 20, hgt);
-      if (k < 3) {
-        g.fillStyle = 'rgba(255,214,140,.5)';
-        g.fillRect(-6, y - hgt + 14, 12, 14);
-      }
-      y -= hgt;
-      const roofW = w + 46;
-      g.fillStyle = '#0a1220';
-      g.beginPath();
-      g.moveTo(-roofW / 2, y + 6);
-      g.quadraticCurveTo(-roofW * 0.3, y + 2, -w * 0.36, y - 12);
-      g.lineTo(w * 0.36, y - 12);
-      g.quadraticCurveTo(roofW * 0.3, y + 2, roofW / 2, y + 6);
-      g.lineTo(roofW / 2 - 6, y + 10);
-      g.lineTo(-roofW / 2 + 6, y + 10);
-      g.closePath();
-      g.fill();
-      g.strokeStyle = 'rgba(214,222,236,.25)';
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.moveTo(-roofW / 2, y + 6);
-      g.quadraticCurveTo(-roofW * 0.3, y + 2, -w * 0.36, y - 12);
-      g.lineTo(w * 0.36, y - 12);
-      g.stroke();
-      y -= 12;
-    }
-    ln(g, '#0a1220', 4, 0, y, 0, y - 80);
-    for (let k = 0; k < 7; k++) {
-      g.strokeStyle = 'rgba(201,162,74,.75)';
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.ellipse(0, y - 14 - k * 8, 7 - k * 0.5, 2, 0, 0, Math.PI * 2);
-      g.stroke();
-    }
-    blob(g, 'rgba(240,207,120,.9)', 0, y - 84, 3, 3);
-  });
-
-// The castle keep on its hill, far off in the long picture (art.js bakes it into the backdrop).
-export function townCastle(g, x, base) {
-  g.fillStyle = '#0d182b';
-  g.beginPath();
-  g.moveTo(x - 260, base + 40);
-  g.quadraticCurveTo(x - 120, base - 20, x - 60, base - 30);
-  g.lineTo(x + 70, base - 30);
-  g.quadraticCurveTo(x + 140, base - 20, x + 280, base + 40);
-  g.closePath();
-  g.fill();
-  // The stone base, then four tiers of pale walls under dark roofs.
-  g.fillStyle = '#111d30';
-  g.beginPath();
-  g.moveTo(x - 64, base - 30);
-  g.lineTo(x - 52, base - 64);
-  g.lineTo(x + 52, base - 64);
-  g.lineTo(x + 64, base - 30);
-  g.closePath();
-  g.fill();
-  let y = base - 64;
-  for (let k = 0; k < 4; k++) {
-    const w = 92 - k * 18;
-    const hgt = 22 - k * 2;
-    g.fillStyle = '#26344a';
-    g.fillRect(x - w / 2, y - hgt, w, hgt);
-    g.fillStyle = 'rgba(255,214,140,.55)';
-    for (let wx = x - w / 2 + 8; wx < x + w / 2 - 6; wx += 14) if ((wx + k * 3) % 3 < 1.6) g.fillRect(wx, y - hgt + 6, 4, 5);
-    y -= hgt;
-    const rw = w + 26;
-    g.fillStyle = '#0a1322';
-    g.beginPath();
-    g.moveTo(x - rw / 2, y + 4);
-    g.quadraticCurveTo(x - rw * 0.32, y, x - w * 0.34, y - 9);
-    g.lineTo(x + w * 0.34, y - 9);
-    g.quadraticCurveTo(x + rw * 0.32, y, x + rw / 2, y + 4);
-    g.closePath();
-    g.fill();
-    y -= 8;
-  }
-  g.fillStyle = 'rgba(201,162,74,.8)';
-  g.fillRect(x - 12, y - 3, 4, 4);
-  g.fillRect(x + 8, y - 3, 4, 4);
-}
-
 // ---------- Trees and plants ----------
 
-function trunk(g, x, base, top, w, lean, dark = false) {
-  outlined(g, hf(g, x - w, x + w, dark ? '#3a2a1e' : '#5a4030', '#1e140c'), () => {
-    g.moveTo(x - w, base);
-    g.quadraticCurveTo(x - w * 0.6 + lean * 0.4, (base + top) / 2, x - w * 0.4 + lean, top);
-    g.lineTo(x + w * 0.4 + lean, top);
-    g.quadraticCurveTo(x + w * 0.6 + lean * 0.4, (base + top) / 2, x + w, base);
-    g.closePath();
-  }, 1.8);
-}
-
-// Foliage in the painted style (Dec 11, the deep clean: the old crowns were hundreds of outlined ovals, each over its own shadow, and read
-// as stacks of coins). One dark mass, then fewer, bigger clumps lit toward the moon (up and right), a few bright ones on the crest, and loose
-// flecks at the rim so the outline breaks up. No outlines.
-function clump(g, r, x, y, rad, color, k = 5, flat = 1) {
-  g.fillStyle = color;
-  g.beginPath();
-  for (let i = 0; i < k; i++) {
-    const a = r() * Math.PI * 2;
-    const d = r() * rad * 0.55;
-    const cr = rad * (0.45 + r() * 0.3);
-    const px = x + Math.cos(a) * d;
-    const py = y + Math.sin(a) * d * flat;
-    g.moveTo(px + cr, py);
-    g.ellipse(px, py, cr, cr * flat, 0, 0, Math.PI * 2);
-  }
-  g.fill();
-}
-// Dec 12: every crown is townleaves.js's one-mass painter (the clumps below read as a stack of coins); the old body kept, unused.
-const crown = (g, r, cx, cy, rx, ry, colors) => mass(g, r, cx, cy, rx, ry, colors);
-function crownOld(g, r, cx, cy, rx, ry, colors, flecks = 40) {
-  const at = (u, v) => [cx + u * rx, cy + v * ry];
-  const inside = (up = 0, right = 0) => {
-    const a = r() * Math.PI * 2;
-    const d = Math.sqrt(r()) * 0.82;
-    return [Math.cos(a) * d + right, Math.sin(a) * d - up];
-  };
-  const m = Math.min(rx, ry);
-  // The mass, its underside the darkest.
-  for (let k = 0; k < 16; k++) {
-    const [u, v] = inside();
-    const [x, y] = at(u, v);
-    clump(g, r, x, y + m * 0.08, m * (0.55 + r() * 0.25), colors[0], 3);
-  }
-  for (let k = 0; k < 9; k++) {
-    const [u, v] = inside(0.12, 0.04);
-    const [x, y] = at(u * 0.92, v * 0.92);
-    clump(g, r, x, y, m * (0.36 + r() * 0.14), colors[1], 4);
-  }
-  for (let k = 0; k < 7; k++) {
-    const [u, v] = inside(0.3, 0.14);
-    const [x, y] = at(u * 0.8, v * 0.75);
-    clump(g, r, x, y, m * (0.2 + r() * 0.08), colors[2], 5);
-  }
-  for (let k = 0; k < 4; k++) {
-    const [u, v] = inside(0.5, 0.25);
-    const [x, y] = at(u * 0.6, v * 0.5);
-    clump(g, r, x, y, m * (0.09 + r() * 0.05), colors[3] ?? colors[2], 4);
-  }
-  // Loose flecks round the rim.
-  for (let k = 0; k < flecks; k++) {
-    const a = r() * Math.PI * 2;
-    const d = 0.9 + r() * 0.22;
-    const [x, y] = at(Math.cos(a) * d, Math.sin(a) * d);
-    const c = colors[Math.sin(a) < 0 ? 2 : 1];
-    blob(g, c, x, y, 1.6 + r() * 1.6, 1.2 + r() * 1.2);
-  }
-}
-// A Japanese pine's pad: a flat cloud of needles on its branch, dark under, lit along its top.
-function pad(g, r, x, y, w) {
-  const h = w * 0.36;
-  clump(g, r, x, y + h * 0.15, w * 0.6, '#10201a', 6, 0.4);
-  for (let k = 0; k < 4; k++) clump(g, r, x - w * 0.55 + (k + 0.5) * w * 0.28, y, w * 0.34, '#1e3628', 3, 0.42);
-  for (let k = 0; k < 3; k++) clump(g, r, x - w * 0.4 + (k + 0.6) * w * 0.27, y - h * 0.3, w * 0.24, '#2e4c34', 3, 0.4);
-  clump(g, r, x + w * 0.1, y - h * 0.5, w * 0.16, '#44664a', 3, 0.4);
-}
-// A pine: a crooked trunk, limbs out to its pads.
+// A pine at x, its foot at base, its crooked trunk up to top, pads [x, y, half width]. (art.js's prop pine uses it too.)
 export function pine(g, r, x, base, top, pads) {
-  outlined(g, hf(g, x - 8, x + 8, '#4a3626', '#1e140c'), () => {
-    g.moveTo(x - 7, base);
-    g.quadraticCurveTo(x - 14, (base + top) / 2 + 20, x + 6, (base + top) / 2);
-    g.quadraticCurveTo(x + 22, top + (base - top) * 0.25, x + 2, top);
-    g.lineTo(x + 10, top);
-    g.quadraticCurveTo(x + 30, top + (base - top) * 0.25, x + 14, (base + top) / 2);
-    g.quadraticCurveTo(x - 2, (base + top) / 2 + 24, x + 7, base);
-    g.closePath();
-  }, 1.4);
-  for (const [px, py] of pads) ln(g, '#2a1c12', 3.4, x + 8, py + 16, px, py + 4);
-  for (const [px, py, w] of pads) pad(g, r, px, py, w);
+  const h = base - top;
+  const pts = [[x, base], [x - 7, base - h * 0.26], [x + 7, base - h * 0.5], [x + 13, base - h * 0.74], [x + 4, top]];
+  // Each pad's limb leaves the trunk a little under it.
+  cloudPine(g, r, pts, Math.max(6, h * 0.058), pads.map(([px, py, w]) => [px, py, w * 1.6, Math.max(1, Math.min(4, Math.round(((base - py) / h) * 4 - 0.6)))]));
 }
+// Its shade on the stones, then petals or leaves fallen round it, thickest under the crown.
+const fallen = (g, r, y, w, n, cols) => {
+  for (let k = 0; k < n; k++) {
+    const d = (r() + r() - 1) * w;
+    blob(g, cols[k % cols.length], d, y - 4 + r() * 6, 1.4 + r() * 1.2, 0.7 + r() * 0.4);
+  }
+};
+const standShade = (g, y, w) => {
+  blob(g, 'rgba(6,8,14,.3)', 3, y, w, w * 0.12);
+  blob(g, 'rgba(6,8,14,.3)', 1, y - 1, w * 0.5, w * 0.08);
+};
 
+// The street's own trees (Dec 17: all of them by towntrees.js; they were piles of flat coins).
 const TREES = {
-  ginkgo: [[-230, 0, 460, 424], (g) => {
-    const r = seeded(6060);
-    trunk(g, 0, 420, 230, 26, -6);
-    for (const [ex, ey] of [[-110, 120], [100, 110], [-40, 70], [50, 60], [-150, 190], [150, 180]]) ln(g, '#2a1c12', 7, 0, 250, ex * 0.5, ey + 60, ex, ey);
-    crown(g, r, 0, 140, 200, 110, ['#6a4614', '#9a6c22', '#c8982e', '#ecc454'], 70);
-    // The rope round its trunk, and its paper zigzags.
-    g.strokeStyle = '#c8b48a';
-    g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(-24, 352);
-    g.quadraticCurveTo(0, 364, 24, 352);
-    g.stroke();
-    for (const x of [-14, 0, 14]) outlined(g, '#f2ece0', () => {
-      g.moveTo(x - 3, 358);
-      g.lineTo(x + 3, 358);
-      g.lineTo(x, 366);
-      g.lineTo(x + 3, 374);
-      g.lineTo(x - 2, 374);
-      g.closePath();
-    }, 0.6);
-    // Fallen leaves round its foot.
-    for (let k = 0; k < 120; k++) blob(g, ['#d8a83a', '#f0cc5a', '#8a5e1c'][k % 3], (r() - 0.5) * 300, 416 + r() * 5, 2.4, 1.2);
-  }],
   willow: [[-90, 150, 180, 274], (g) => {
     const r = seeded(808);
-    // Its shade on the flags and the roots flaring into them (Dec 12: the trunk stopped on the street like a post).
-    blob(g, 'rgba(6,8,14,.32)', 4, 420, 30, 4);
-    blob(g, 'rgba(6,8,14,.3)', 2, 419, 15, 2.6);
-    trunk(g, 0, 420, 210, 9, 14, true);
-    for (const [dx, w] of [[-13, 5], [-6, 4], [8, 4.5], [15, 4]]) {
-      g.fillStyle = '#1c130c';
-      g.beginPath();
-      g.moveTo(dx * 0.3 - w * 0.4, 404);
-      g.quadraticCurveTo(dx * 0.6, 414, dx, 420);
-      g.lineTo(dx + Math.sign(dx) * w, 420);
-      g.quadraticCurveTo(dx * 0.6 + Math.sign(dx) * 2, 412, dx * 0.3 + w * 0.4, 404);
-      g.fill();
-    }
-    crown(g, r, 14, 200, 50, 26, ['#1e2c1a', '#33462a', '#4e6436', '#6a8046'], 24);
+    standShade(g, 420, 30);
+    wood(g, r, [[0, 420], [-6, 364], [5, 300], [10, 246], [17, 206]], 19, 8, { roots: true });
+    for (const [ex, ey] of [[-22, 196], [52, 200], [26, 184]]) wood(g, r, [[9, 250], [(9 + ex) / 2, (250 + ey) / 2 - 6], [ex, ey]], 7, 2.5);
   }],
-  plum: [[-84, 210, 168, 214], (g) => {
+  plum: [[-96, 196, 192, 228], (g) => {
     const r = seeded(4040);
-    trunk(g, 0, 420, 320, 8, 10, true);
-    // Crooked twigs, the blossom along them in little clusters, not a disc of dots.
-    const twigs = [];
-    for (const [ex, ey] of [[-62, 252], [58, 242], [12, 222], [-34, 292], [66, 300], [-12, 236]]) {
-      const mx = ex * 0.45 + (r() - 0.5) * 16;
-      const my = (ey + 330) / 2 + (r() - 0.5) * 14;
-      ln(g, '#24180e', 2.6, 6, 330, mx, my);
-      ln(g, '#24180e', 1.6, mx, my, ex, ey);
-      twigs.push([6, 330, mx, my], [mx, my, ex, ey]);
+    standShade(g, 420, 22);
+    wood(g, r, [[0, 420], [-7, 388], [6, 356], [2, 330]], 15, 9, { roots: true });
+    // Crooked limbs, long straight shoots off them, the flowers one by one and in twos and threes along the shoots, night between them.
+    const shoots = [];
+    for (const [ex, ey] of [[-62, 268], [60, 260], [18, 226], [-42, 306], [66, 308], [-20, 238]]) {
+      const mx = ex * 0.45 + (r() - 0.5) * 18;
+      const my = (ey + 332) / 2 + (r() - 0.5) * 18;
+      wood(g, r, [[3, 336], [mx, my], [ex, ey]], 6, 1.5);
+      for (let k = 0; k < 9; k++) {
+        const u = 0.1 + k * 0.1;
+        const bx = u < 0.5 ? 3 + (mx - 3) * u * 2 : mx + (ex - mx) * (u - 0.5) * 2;
+        const by = u < 0.5 ? 336 + (my - 336) * u * 2 : my + (ey - my) * (u - 0.5) * 2;
+        const a = -Math.PI / 2 + (k % 2 ? 1 : -1) * (0.35 + r() * 0.7) + ex * 0.005;
+        const l = 12 + r() * 22;
+        const tx = bx + Math.cos(a) * l;
+        const ty = by + Math.sin(a) * l;
+        ln(g, '#2a1c14', 1.1, bx, by, tx, ty);
+        shoots.push([bx, by, tx, ty]);
+      }
+      shoots.push([mx, my, ex, ey]);
     }
-    for (const [ax, ay, bx, by] of twigs) {
-      for (let k = 0; k < 7; k++) {
-        const u = 0.25 + r() * 0.85;
-        const x = ax + (bx - ax) * u + (r() - 0.5) * 8;
-        const y = ay + (by - ay) * u + (r() - 0.5) * 8;
-        for (let j = 0; j < 3; j++) blob(g, r() < 0.75 ? '#efe6d2' : '#d8c8a8', x + (r() - 0.5) * 6, y + (r() - 0.5) * 5, 1.9, 1.9);
-        blob(g, '#c86a6a', x, y, 0.8, 0.8);
+    const flower = (x, y, s, dim) => {
+      const turn = r() * 6;
+      const squash = 0.55 + r() * 0.45;
+      g.fillStyle = dim ? '#a89a9c' : r() < 0.3 ? '#f6dcd8' : '#f4ece0';
+      g.beginPath();
+      for (let p = 0; p < 5; p++) {
+        const a = turn + p * 1.2566;
+        const [px, py] = [x + Math.cos(a) * s * 0.62, y + Math.sin(a) * s * 0.62 * squash];
+        g.moveTo(px + s * 0.5, py);
+        g.arc(px, py, s * 0.5, 0, 7);
+      }
+      g.fill();
+      if (!dim) blob(g, '#b4604e', x, y, s * 0.26, s * 0.26);
+    };
+    for (const dim of [true, false]) {
+      for (const [ax, ay, bx, by] of shoots) {
+        for (let u = 0.1; u < 1.05; u += dim ? 0.3 : 0.14 + r() * 0.16) {
+          if (r() < 0.2) continue;
+          flower(ax + (bx - ax) * u + (r() - 0.5) * 5 + (dim ? -1 : 1), ay + (by - ay) * u + (r() - 0.5) * 5 + (dim ? 1.5 : 0), 2.3 + r() * 1.5, dim);
+        }
       }
     }
+    fallen(g, r, 420, 60, 26, ['#f4ead6', '#d8ccb8']);
   }],
   maple: [[-130, 120, 260, 304], (g) => {
     const r = seeded(5151);
-    trunk(g, 0, 420, 270, 9, -8, true);
-    for (const [ex, ey] of [[-60, 220], [56, 210], [0, 190]]) ln(g, '#24180e', 4, 0, 290, ex, ey);
-    crown(g, r, -4, 226, 84, 60, ['#4a2414', '#76381e', '#a85a2e', '#cc8040'], 50);
+    standShade(g, 420, 26);
+    wood(g, r, [[0, 420], [-8, 370], [5, 320], [0, 280]], 17, 10, { roots: true });
+    for (const [ex, ey] of [[-62, 222], [58, 214], [0, 190]]) wood(g, r, [[1, 290], [ex * 0.5, (290 + ey) / 2 + 4], [ex, ey]], 8, 3);
+    for (const [x, y, rx, ry] of [[-50, 226, 58, 32], [48, 220, 60, 34], [-2, 186, 64, 40], [4, 236, 50, 22]]) crown(g, r, x, y, rx, ry, ['#401510', '#86301a', '#cc6230', '#f0a860']);
+    fallen(g, r, 420, 110, 60, ['#b2502a', '#d8803a', '#7e2e1a']);
   }],
-  cherry: [[-180, 76, 360, 348], (g) => {
+  cherry: [[-190, 66, 380, 358], (g) => {
     const r = seeded(1234);
-    trunk(g, 0, 420, 270, 12, 8, true);
-    for (const [ex, ey] of [[-110, 200], [110, 190], [-50, 150], [60, 140]]) ln(g, '#24180e', 5, 4, 280, ex * 0.5, (ey + 280) / 2, ex, ey);
-    crown(g, r, 0, 196, 124, 74, ['#6e3440', '#b4606e', '#eaa8b4', '#f6d2d8'], 90);
-    for (let k = 0; k < 80; k++) blob(g, ['#f2c4cc', '#e8b4be'][k % 2], (r() - 0.5) * 220, 416 + r() * 5, 2, 1);
+    standShade(g, 420, 34);
+    wood(g, r, [[0, 420], [-12, 366], [8, 316], [2, 276]], 25, 15, { roots: true });
+    const limbs = [[-128, 204], [126, 196], [-58, 148], [66, 140], [4, 128]];
+    for (const [ex, ey] of limbs) wood(g, r, [[3, 290], [ex * 0.45, (290 + ey) / 2 + 12], [ex, ey]], 11, 3);
+    // One long cloud of it, thin in places so the limbs and the night show through.
+    for (const [x, y, rx, ry] of [[-80, 188, 56, 24], [86, 182, 58, 24], [-4, 168, 62, 24]]) crown(g, r, x, y, rx, ry, ['#4e2028', '#94484e', '#cf8486', '#f0b8b0'], { len: 5, wid: 3.4 });
+    for (const [x, y, rx, ry] of [[-122, 200, 58, 34], [122, 192, 60, 36], [-56, 146, 62, 38], [62, 138, 64, 40], [2, 116, 56, 34], [-34, 206, 48, 24], [48, 208, 46, 22]]) crown(g, r, x, y, rx, ry, ['#6a2c34', '#c0646a', '#f0aeac', '#ffe6dc'], { len: 5, wid: 3.4 });
+    fallen(g, r, 420, 170, 130, ['#f2c0ba', '#e8a4a0', '#ffe6dc']);
   }],
-  bamboo: [[-56, 50, 112, 374], (g) => {
-    const r = seeded(9090);
-    for (let k = 0; k < 8; k++) {
-      const x = -36 + k * 10 + r() * 6;
-      const top = 70 + r() * 70;
-      ln(g, INK, 5.4, x, 420, x + (r() - 0.5) * 18, top);
-      ln(g, k % 2 ? '#4a6a3a' : '#3a5a30', 3.4, x, 420, x + (r() - 0.5) * 18, top);
-      for (let y = 400; y > top + 10; y -= 34) ln(g, '#1e2e18', 1.2, x - 2.4, y, x + 2.4, y);
-    }
-    for (let k = 0; k < 40; k++) {
-      const x = -50 + r() * 100;
-      const y = 70 + r() * 200;
-      g.fillStyle = r() < 0.5 ? '#3e5a34' : '#2a3e24';
-      g.beginPath();
-      g.ellipse(x, y, 9, 2.2, (r() - 0.5) * 1.2, 0, Math.PI * 2);
-      g.fill();
-    }
-  }],
-  bigpine: [[-120, 130, 240, 294], (g) => {
-    pine(g, seeded(7707), 0, 420, 160, [[-62, 252, 66], [54, 212, 60], [6, 166, 48], [74, 292, 42], [-44, 198, 44]]);
+  bigpine: [[-140, 110, 290, 316], (g) => {
+    standShade(g, 420, 30);
+    pine(g, seeded(7707), 0, 420, 168, [[-70, 262, 62], [66, 232, 60], [-50, 206, 46], [80, 304, 46], [14, 164, 52]]);
   }],
 };
 const treeSprite = (k) => sprite(`ttree${k}`, TREES[k][0], TREES[k][1]);
 
-// A willow's fronds hang apart from its trunk, so they can sway.
+// A willow's fronds hang apart from its trunk, so they can sway. Dec 17: tresses, not a comb: each a handful of strands that leave the
+// dome together, arch and fall to a tapering end of its own length, with the night between them; narrow leaves down every strand, each
+// tress in shade or moonlight by where it hangs.
 const frondSprite = () =>
-  sprite('tfronds', [-100, -14, 200, 250], (g) => {
+  sprite('tfronds', [-112, -18, 224, 254], (g) => {
     const r = seeded(4242);
-    // Dec 12: a weeping fountain, not curtains. Strands rise off the crown's dome, arch out and fall, longest down the middle and
-    // shorter round the shoulders, the hem ragged; a soft veil laid along the same curves (the old dark ellipses read as an oval halo,
-    // the old straight strands as a comb). Lighter toward the moon (right) and in front.
-    const strands = [];
-    for (let k = 0; k < 86; k++) {
-      const th = (r() * 2 - 1) * 1.15;
-      const sx = Math.sin(th) * (34 + r() * 22);
-      const sy = 14 - Math.cos(th) * 22 + r() * 6;
-      const side = Math.sign(th) || 1;
-      const len = 96 + Math.cos(th) * 96 + r() * 54 - (r() < 0.2 ? 50 : 0);
-      const out = side * (1 + Math.abs(sx) * 0.5) + (r() - 0.5) * 8;
-      strands.push({ sx, sy, cx: sx + out, cy: sy - 4 - r() * 6, ex: sx + out * 1.25 + (r() - 0.5) * 10, ey: sy + len, th, layer: r() });
+    const tresses = [];
+    for (let k = 0; k < 25; k++) {
+      const th = -1.25 + (2.5 * (k + r() * 0.8)) / 25;
+      tresses.push({ th, back: r(), len: 74 + Math.cos(th) * 84 + r() * 56 });
     }
-    strands.sort((a, b) => a.layer - b.layer);
-    const path = (s, w) => {
-      g.beginPath();
-      g.moveTo(s.sx - w, s.sy);
-      g.bezierCurveTo(s.cx - w, s.cy, s.ex - w * 0.4, s.sy + (s.ey - s.sy) * 0.25, s.ex, s.ey);
-      g.bezierCurveTo(s.ex + w * 0.4, s.sy + (s.ey - s.sy) * 0.25, s.cx + w, s.cy, s.sx + w, s.sy);
-    };
-    // The veil: wide, faint strokes down the inner strands, so the mass is dense up top and thins toward the hem.
-    g.lineCap = 'round';
-    for (const s of strands) {
-      if (s.layer > 0.55) continue;
-      const f = g.createLinearGradient(0, s.sy, 0, s.ey);
-      f.addColorStop(0, 'rgba(22,34,20,.32)');
-      f.addColorStop(1, 'rgba(22,34,20,0)');
-      g.strokeStyle = f;
-      g.lineWidth = 9;
-      g.beginPath();
-      g.moveTo(s.sx, s.sy);
-      g.bezierCurveTo(s.cx, s.cy, s.ex, s.sy + (s.ey - s.sy) * 0.25, s.ex, s.ey);
-      g.stroke();
-    }
-    for (const s of strands) {
-      const lit = Math.max(0, Math.min(1, 0.35 + s.th * 0.35 + s.layer * 0.4));
-      const c = [36 + 84 * lit, 52 + 92 * lit, 30 + 50 * lit].map(Math.round);
-      const f = g.createLinearGradient(0, s.sy, 0, s.ey);
-      f.addColorStop(0, `rgba(${c},.95)`);
-      f.addColorStop(0.7, `rgba(${c},.8)`);
-      f.addColorStop(1, `rgba(${c},0)`);
-      g.fillStyle = f;
-      path(s, 1.1 + (1 - s.layer) * 0.5);
-      g.fill();
-    }
-    // Leaves catching the light along the outer strands, a few.
-    for (const s of strands) {
-      if (s.layer < 0.7) continue;
-      for (let k = 0; k < 5; k++) {
-        const u = 0.15 + k * 0.15 + r() * 0.08;
-        const x = s.sx + (s.ex - s.sx) * u + (s.cx - s.sx) * (1 - u) * (1 - u) * 0.8;
-        const y = s.sy + (s.ey - s.sy) * u;
-        blob(g, 'rgba(150,170,96,.55)', x, y, 1.2, 2.4);
+    tresses.sort((a, b) => b.back - a.back);
+    const tones = [['#16261c', '#21382a'], ['#22392a', '#335038'], ['#35543a', '#4f7449'], ['#567a4a', '#8aa566']];
+    // The dome they leave from.
+    tuft(g, r, { x: 0, y: 6, rad: 46, fl: 0.5, up: -0.1 }, ['#16261c', '#2c4830', '#567a4a', '#8aa566'], { len: 9, wid: 2, droop: 0.7 });
+    for (const t of tresses) {
+      const x0 = Math.sin(t.th) * 36;
+      const y0 = 10 - Math.cos(t.th) * 24;
+      const out = Math.sin(t.th) * (26 + r() * 22);
+      const ex = x0 + out * 1.35;
+      const ey = y0 + t.len;
+      const light = Math.max(0, Math.min(3, Math.floor((1 - t.back) * 2.1 + Math.sin(t.th) * 0.9 + 0.5)));
+      const m = 5 + Math.floor(r() * 3);
+      for (let j = 0; j < m; j++) {
+        const s = (j / (m - 1) - 0.5) * 9;
+        const l = t.len * (0.66 + r() * 0.34);
+        const at = (u) => [x0 + s * (1 - u * 0.75) + out * (1 - (1 - u) ** 2.2) * 1.25 + Math.sin(u * 5 + j) * 1.2, y0 - Math.sin(Math.min(1, u * 5) * Math.PI) * 5 + l * u ** 1.18];
+        g.strokeStyle = tones[light][0];
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.moveTo(...at(0));
+        for (let u = 0.08; u <= 1; u += 0.08) g.lineTo(...at(u));
+        g.stroke();
+        for (let u = 0.1; u < 1; u += 6 / l) {
+          const [x, y] = at(u);
+          const side = r() < 0.5 ? -1 : 1;
+          const a = Math.PI / 2 - side * (0.25 + r() * 0.35);
+          const n = 7 * (1.1 - u * 0.5);
+          g.fillStyle = tones[light][r() < 0.45 ? 1 : 0];
+          g.beginPath();
+          g.moveTo(x, y);
+          g.quadraticCurveTo(x + Math.cos(a) * n * 0.5 + side * 0.9, y + Math.sin(a) * n * 0.4, x + Math.cos(a) * n, y + Math.sin(a) * n);
+          g.quadraticCurveTo(x + Math.cos(a) * n * 0.5 - side * 0.9, y + Math.sin(a) * n * 0.6, x, y);
+          g.fill();
+        }
       }
     }
   });
@@ -1943,6 +1641,9 @@ const STALLS = {
   fortune: { cloth: ['red', 'cream'], keeper: 'fortune', icon: 'lantern', frame: 'vermilion', roof: 'board', eave: 316, top: 303, ridge: 8, cy: 400, cz: 6, cb: 10, red: true },
   // Ryo's: a straw board of masks, every face different, two swinging off the eave.
   masks: { cloth: ['indigo', 'saffron'], keeper: 'masker', icon: 'fan', frame: 'bamboo', roof: 'cloth', eave: 320, top: 307, cy: 394, cz: 6, cb: 10 },
+  // Tora's gallery (Dec 16, festival.js): red and cream canvas, a shelf of prizes, cork guns on the counter; the targets drop over the
+  // street ahead of it (festart.js).
+  gallery: { cloth: ['red', 'cream'], keeper: 'shooter', icon: 'target', frame: 'wood', roof: 'cloth', eave: 320, top: 308, cy: 396, cz: 6, cb: 10, red: true },
 };
 // The roof's height at depth z.
 const stRoofY = (st, z) => {
@@ -2239,6 +1940,40 @@ const stallBackSprite = (k) =>
           plaque(p.x, top + p.drop - (p.back ? 1.2 : 0), p.s, p.rot, p.tone, p.mark, p.back);
         }
       }
+    } else if (k === 'gallery') {
+      // Three shelves of prizes: red daruma, wrapped boxes, spinning tops, a paper kite pinned over them.
+      for (const [i, y] of [[0, 346], [1, 368], [2, 390]]) {
+        outlined(g, vf(g, y, y + 3, '#6a5034', '#3a2a1a'), () => g.rect(-58, y, 116, 3), 0.8);
+        for (let x = -52 + (i % 2) * 6; x < 52; x += 13 + ((x * 7 + i) % 3)) {
+          const kind = (Math.round(x) + i * 5) % 3;
+          if (kind === 0) {
+            outlined(g, vf(g, y - 10, y, '#d8483a', '#7a1e14'), () => g.ellipse(x, y - 5, 4.4, 5.2, 0, 0, Math.PI * 2), 0.8);
+            blob(g, '#f2e6c6', x, y - 6, 2.2, 2);
+            blob(g, INK, x - 0.8, y - 6.2, 0.5, 0.6);
+            blob(g, INK, x + 0.8, y - 6.2, 0.5, 0.6);
+          } else if (kind === 1) {
+            const c = DYE[['saffron', 'teal', 'rose', 'sky'][(i + Math.round(x)) & 3]];
+            outlined(g, vf(g, y - 8, y, c[0], c[1]), () => g.rect(x - 4, y - 8, 8, 8), 0.8);
+            ln(g, '#f2e6c6', 0.9, x, y - 8, x, y);
+          } else {
+            // A little kokeshi doll: a turned body painted with a flower, a round head, black hair.
+            outlined(g, vf(g, y - 9, y, '#e8d4a8', '#a88a5a'), () => g.roundRect(x - 2.4, y - 9, 4.8, 9, 1.6), 0.7);
+            blob(g, '#c4442e', x, y - 4.6, 1.3, 1.3);
+            outlined(g, '#f2dcc0', () => g.arc(x, y - 11.6, 3, 0, Math.PI * 2), 0.7);
+            blob(g, '#1c1916', x, y - 13, 3, 1.8);
+          }
+        }
+      }
+      // The kite, a cream diamond with a red sun, tail down the corner.
+      outlined(g, '#f2e6c6', () => {
+        g.moveTo(40, top + 4);
+        g.lineTo(50, top + 13);
+        g.lineTo(40, top + 24);
+        g.lineTo(30, top + 13);
+        g.closePath();
+      }, 0.8);
+      blob(g, '#c4442e', 40, top + 13.5, 3.4, 3.4);
+      ln(g, '#c4442e', 0.8, 40, top + 24, 42, top + 30, 38, top + 34);
     } else if (k === 'masks') {
       for (const [row, y] of [[0, 359], [1, 380]]) {
         for (let i = 0, x = -54; x <= 54; x += 18, i++) {
@@ -2647,7 +2382,22 @@ const stallGoodsSprite = (k) => {
   return sprite(`tsg${k}`, [-ST_W, st.cy - 50, 2 * ST_W, 52], (g) => {
     const cy = st.cy;
     const r = seeded(k.length * 53 + 9);
-    if (k === 'skewer') {
+    if (k === 'gallery') {
+      // Three cork guns laid on the counter, a dish of corks, the keeper's tally board.
+      for (const [x, a] of [[-46, -0.06], [-22, 0.04], [4, -0.03]]) {
+        g.save();
+        g.translate(x, cy - 2.4);
+        g.rotate(a);
+        outlined(g, vf(g, -2, 2, '#8a5a32', '#4a2e16'), () => g.roundRect(0, -1.6, 11, 3.6, 1), 0.8);
+        outlined(g, vf(g, -1.4, 1.4, '#5a5650', '#2a2826'), () => g.rect(10, -1.2, 9, 2.2), 0.8);
+        blob(g, '#d8c08a', 19.6, -0.1, 1.2, 1.1);
+        g.restore();
+      }
+      outlined(g, vf(g, cy - 4, cy, '#e6dfcc', '#a69c84'), () => g.ellipse(30, cy - 2, 8, 2.6, 0, 0, Math.PI * 2), 0.8);
+      for (let i = 0; i < 6; i++) blob(g, '#d8c08a', 25 + i * 2, cy - 3.6 - (i % 2), 1.3, 1);
+      outlined(g, vf(g, cy - 16, cy, '#3a3228', '#1e1a14'), () => g.rect(44, cy - 16, 14, 16), 0.8);
+      for (let i = 0; i < 4; i++) ln(g, 'rgba(242,230,198,.7)', 0.7, 46, cy - 13 + i * 3.4, 46 + 4 + (i * 3) % 7, cy - 13 + i * 3.4);
+    } else if (k === 'skewer') {
       // The grill: an iron trough of coals, skewers of meat and leek across it; the sauce pot, a fan, plates.
       outlined(g, vf(g, cy - 9, cy, '#3a3632', '#141210'), () => g.rect(-34, cy - 9, 60, 9), 1.2);
       for (let x = -31; x < 24; x += 3.4) blob(g, r() < 0.4 ? '#c4501a' : '#5a1a0c', x, cy - 7.4, 2, 1.2);
@@ -3082,71 +2832,6 @@ const puffSprite = () =>
     g.fillRect(-16, -16, 32, 32);
   });
 
-// ---------- The back row ----------
-
-// Tall houses behind the street, dark against the sky, a few windows lit. Four tiles, picked by place. Dec 11 (the deep clean): no grid of
-// lit squares; each house a few storeys under tiled eaves, a window here and there of its own width, soft, and the trees one dark mass.
-const backTileSprite = (n) =>
-  lowSprite(`tback${n}`, [0, 40, BACK_TILE, 400], (g) => {
-    const r = seeded(9100 + n * 37);
-    let x = -20;
-    while (x < BACK_TILE) {
-      const w = 90 + r() * 110;
-      const top = 120 + r() * 140;
-      const body = r() < 0.5 ? '#0b1322' : '#0d1828';
-      g.fillStyle = body;
-      g.fillRect(x, top, w, 440 - top);
-      // Its roof: a low hip with upturned ends, a thin edge of moonlight along the ridge.
-      g.fillStyle = '#070d18';
-      g.beginPath();
-      g.moveTo(x - 14, top + 6);
-      g.quadraticCurveTo(x + w * 0.15, top + 2, x + w * 0.28, top - 12);
-      g.lineTo(x + w * 0.72, top - 12);
-      g.quadraticCurveTo(x + w * 0.85, top + 2, x + w + 14, top + 6);
-      g.closePath();
-      g.fill();
-      g.strokeStyle = 'rgba(214,222,236,.14)';
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.moveTo(x + w * 0.28, top - 12);
-      g.lineTo(x + w * 0.72, top - 12);
-      g.stroke();
-      // Storeys under eaves of their own height; on each, at most two lit windows of their own width, soft-edged.
-      for (let y = top + 44 + r() * 14; y < 420; y += 52 + r() * 22) {
-        g.fillStyle = '#070d18';
-        g.beginPath();
-        g.moveTo(x - 8, y + 4);
-        g.lineTo(x + w + 8, y + 4);
-        g.lineTo(x + w, y - 2);
-        g.lineTo(x, y - 2);
-        g.closePath();
-        g.fill();
-        const lit = r() < 0.55 ? (r() < 0.4 ? 2 : 1) : 0;
-        for (let k = 0; k < lit; k++) {
-          const ww = 14 + r() * 26;
-          const wx = x + 8 + r() * Math.max(4, w - ww - 16);
-          const wy = y + 12 + r() * 6;
-          const wh = 11 + r() * 7;
-          g.fillStyle = 'rgba(255,196,120,.07)';
-          g.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
-          g.fillStyle = r() < 0.6 ? 'rgba(255,212,140,.34)' : 'rgba(255,186,110,.22)';
-          g.fillRect(wx, wy, ww, wh);
-          g.fillStyle = 'rgba(7,13,24,.55)';
-          for (let px = wx + 6 + r() * 3; px < wx + ww - 3; px += 7 + r() * 3) g.fillRect(px, wy, 1, wh);
-        }
-      }
-      if (r() < 0.25) {
-        // A tree between them: one dark mass.
-        const tx = x + w + r() * 20;
-        const ty = top + 40 + r() * 40;
-        clump(g, r, tx, ty, 30, '#132332', 6, 0.55);
-        g.fillRect(tx - 2, ty + 10, 4, 440 - ty);
-      }
-      x += w + r() * 14;
-    }
-  });
-
-
 // ---------- What lives where: built once from the road's districts, then kept on it ----------
 
 // Everyone is their own person (Dec 11, townfolk.js): each district's crowd is drawn from its pool in turn, never the same one twice.
@@ -3162,14 +2847,14 @@ function groundAt(road, x) {
 
 // The open lots between the rows (Nov 9, Adrian: "gaps too, empty spaces"): what stands in each. Mine.
 const LOTS = [
-  // Past the Lantern Gate, a festival tent.
-  { k: 'tent', x: 2045, v: 0 },
-  // Between the teahouse and the steps down to the canals, a garden.
-  { k: 'garden', x: 3866, w: 110 },
+  // Past the Lantern Gate, a tea rest under a paper umbrella (Dec 17; a festival tent before).
+  { k: 'rest', x: 2045 },
+  // At the foot of the steps down from the tea row, a garden (Dec 17: the longer stair took its old place by the teahouse).
+  { k: 'garden', x: 4068, w: 84 },
   // On Inn Row's step, a little garden.
   { k: 'garden', x: 7130, w: 56 },
-  // The empty end's lot: a tent left half struck.
-  { k: 'tent', x: 8220, v: 3, struck: true },
+  // The empty end's lot: a wayside shrine by the cherry, candles lit (Dec 17; a half-struck tent before).
+  { k: 'shrine', x: 8270 },
 ];
 
 function life(road) {
@@ -3178,12 +2863,18 @@ function life(road) {
   const r = seeded(1515);
   const gy = (x) => groundAt(road, x);
   const stalls = [
-    ['skewer', 2220], ['goldfish', 2790], ['fruit', 3430], ['fortune', 6750], ['masks', 7310], ['sweets', 7650],
+    ['skewer', 2220], ['goldfish', 2790], ['fruit', 3430], ['fortune', 6750], ['sweets', 7650],
+    // Dec 17 (Adrian: "move one of those shops to give space for it"): the masks stood at 7310, where the gallery's chalkboard is now.
+    ['masks', 2460],
+    // Dec 16: Tora's gallery at its counter (campaign.js FEST, festival.js).
+    ...(road.fest ? [['gallery', road.fest.gallery.mark]] : []),
   ].map(([k, x]) => ({ k, x, y: gy(x), brush: -1e9 }));
-  const taken = [...road.vendors.map((v) => v.x), ...stalls.map((s) => s.x)];
+  // What nobody stands in front of: the stalls, the gallery's chalkboard.
+  const fronts = [...stalls.map((s) => s.x), ...(road.fest ? [road.fest.gallery.names] : [])];
+  const taken = [...road.vendors.map((v) => v.x), ...fronts];
   const crowd = [];
   // A few at the festival tent and in the garden.
-  crowd.push(...[[1960, 1], [2080, -1], [3830, 1], [3900, -1]].map(([x, f], i) => ({ k: TENT[i], x, f })));
+  crowd.push(...[[1992, 1], [2080, -1], [4036, 1], [4100, -1]].map(([x, f], i) => ({ k: TENT[i], x, f })));
   const next = (by, k) => {
     by.n ??= {};
     by.n[k] = (by.n[k] ?? 0) + 1;
@@ -3199,8 +2890,8 @@ function life(road) {
     if (!gap) continue;
     for (let x0 = d.from + 40 + r() * gap; x0 < d.to - 40; x0 += gap * (0.6 + r() * 0.8)) {
       // Nobody stands across a stall's counter (Dec 11, the stalls made wide): a spot there moves to the stall's nearer end.
-      const at = stalls.find((s) => Math.abs(s.x - x0) < ST_W + 14);
-      const x = at ? at.x + (x0 < at.x ? -1 : 1) * (ST_W + 26) : x0;
+      const at = fronts.find((s) => Math.abs(s - x0) < ST_W + 14);
+      const x = at ? at + (x0 < at ? -1 : 1) * (ST_W + 26) : x0;
       // Everyone stands on a stretch of street, off the steps and clear of the banks.
       const seg = road.platforms.find((p) => p.street && x > p.x + 30 && x < p.x + p.w - 30);
       if (!seg || taken.some((v) => Math.abs(v - x) < 40)) continue;
@@ -3216,7 +2907,7 @@ function life(road) {
     }
   }
   const trees = [
-    ['bigpine', 1480], ['plum', 3930],
+    ['bigpine', 1480], ['plum', 4068],
     // The willows stand back from the bridges, so their fronds never hide the deck.
     // Dec 12: not six willows in pairs, one module three times: willows by two canals, a plum between, the fish house's bank open.
     // The plum by the watchman (4920): its blossom is over head height, a willow's fronds hid him.
@@ -3255,7 +2946,12 @@ function life(road) {
     }
   };
   // Across the market, up over the second storey.
-  for (let x = 1920; x < 3640; x += 300 + r() * 60) hang(x, 196 + r() * 20, x + 280 + r() * 40, 196 + r() * 20, 34, 4);
+  // Dec 17: only where both ends meet a house front (the last ran off the teahouse into the sky over the stair).
+  const onFront = (x) => t.houses.some((h) => x > h.x + 4 && x < h.x + h.w - 4 && gy(x) === 420 + h.dy);
+  for (let x = 1920; x < 3640; x += 300 + r() * 60) {
+    const ay = 196 + r() * 20, bx = x + 280 + r() * 40, by = 196 + r() * 20;
+    if (onFront(x) && onFront(bx)) hang(x, ay, bx, by, 34, 4);
+  }
   // Not across the outfitter's front: its sign and cloth are there.
   // Dec 12: none across Inn Row either: its four are the onsen street now (onsen.js), lit by their own windows and gas lamps.
   // Pennants higher up, across every stretch of the market and Inn Row (none at the empty end).
@@ -3281,7 +2977,7 @@ function life(road) {
   for (const s of stalls) if (r() < 0.6 && !(s.x - 82 > 6700 && s.x - 82 < 8200)) flag(s.x - 82, STALLS[s.k].cloth[0], STALLS[s.k].icon);
   for (const [x, c, icon] of [[1915, 'red', 'lantern'], [2135, 'saffron', 'fan'], [3790, 'moss', 'cup']]) flag(x, c, icon);
   // Hanging signs at a corner of each shop.
-  const plaques = t.houses.filter((h) => SHOPS[h.shop] && !h.shut && h.kind !== 'inn' && !isOnsen(h)).map((h) => ({ x: h.x + 4, y: GROUND - 34 + h.dy, shop: h.shop, brush: -1e9, wood: isMarket(h) }));
+  const plaques = t.houses.filter((h) => SHOPS[h.shop] && !h.shut && h.kind !== 'inn' && !isOnsen(h)).map((h) => ({ x: h.x + 4, y: GROUND - 34 + h.dy, shop: h.shop, brush: -1e9 }));
   // Goods out in front of shops and stalls.
   const piles = [];
   for (const h of t.houses) if (SHOPS[h.shop] && !h.shut && r() < 0.55) piles.push({ x: h.x + 46 + r() * 30, n: Math.floor(r() * PILES) });
@@ -3301,10 +2997,16 @@ function life(road) {
       if (t.houses.some((o) => o !== h && (dir > 0 ? Math.abs(o.x - X) <= 8 : Math.abs(o.x + o.w - X) <= 8))) return null;
       let w = 0;
       while (w < 80 && onFloor(X + dir * (w + 4), y)) w += 4;
+      // The house across the gap lays its own lane (80 at most) toward this one: this one lays only what it leaves.
+      if (dir < 0) {
+        const gap = Math.min(...t.houses.filter((o) => o.dy === h.dy && o.x + o.w < X - 8).map((o) => X - o.x - o.w), 1e9);
+        w = Math.min(w, Math.max(0, gap - 80));
+      }
       return w;
     };
     return { L: side(-1), R: side(1) };
   };
+  for (const o of LOTS) for (const l of o.k === 'rest' ? REST_LIGHTS(o.x, gy(o.x)) : o.k === 'shrine' ? SHRINE_LIGHTS(o.x, gy(o.x)) : []) addTownLight(l);
   t.life = {
     stalls,
     crowd: crowd.map((p) => ({ ...p, home: p.x, st: { x: p.x, dir: p.f, cower: 0, shove: -1e9, sd: 0 } })),
@@ -3324,8 +3026,9 @@ function life(road) {
     steam: [
       ...t.houses.filter((h) => h.shop === 'noodle').map((h) => [h.x + h.w / 2 - 21, 374 + h.dy]),
       ...t.houses.filter((h) => h.kind === 'bath').map(chimneyOf),
-      ...t.houses.filter((h) => h.up === 'kiln').map((h) => [h.x + h.w * 0.7 + 8, roofAt(h) + h.dy - 62]),
+      ...t.houses.filter((h) => h.up === 'kiln').map((h) => [h.x + h.w * CHIMNEY_AT, roofAt(h) + h.dy - CHIMNEY_UP + 8]),
       ...t.houses.flatMap(onsenSteam),
+      ...LOTS.filter((o) => o.k === 'rest').map((o) => [o.x + REST_KETTLE[0], gy(o.x) + REST_KETTLE[1]]),
       ...stalls.filter((s) => s.k === 'skewer').map((s) => [s.x, s.y - 42]),
     ],
     open: t.houses.map(openSides),
@@ -3351,26 +3054,18 @@ const shotNear = (x, reach) => seen.shots.some((b) => Math.abs(b.x - x) < reach 
 
 let lastNow = 0;
 
-// Behind the bay: the back row and the pagoda. Called before the bay's world sprite, so the bay covers them while you're in it.
-export function drawTownBack(g, road, view) {
+// Behind the bay: the sky, the hills, the far town (townsky.js, Dec 17), the valley past the gate, the treeline. Called before the bay's
+// world sprite, so the bay covers them while you're in it. `moon` art.js's `townMoon`.
+export function drawTownBack(g, road, view, moon) {
   const t = road.town;
-  // The far sky over the roofs and the valley past the gate (townroofs.js, Dec 11).
-  drawRoofSky(g, road, view, performance.now());
+  const now = performance.now();
+  drawTownSky(g, road, view, now, moon);
   drawValley(g, road, view);
-  const from = Math.floor((view.l * (1 - BACK_P) - BACK_TILE) / BACK_TILE);
-  const to = Math.ceil(((view.l + view.w) * (1 - BACK_P)) / BACK_TILE);
-  // The back row ends at the stair, and slides off to the left as you climb.
-  const last = Math.floor((t.stair * (1 - BACK_P)) / BACK_TILE);
-  for (let k = Math.max(1, from); k <= Math.min(to, last); k++) stamp(g, backTileSprite(Math.floor(hash(k) * 4)), k * BACK_TILE + view.l * BACK_P);
-  // The pagoda: in the middle of the screen at the market's end, over the teahouse.
-  const temple = 3600;
-  const px = temple - (temple - view.w / 2) * BACK_P + view.l * BACK_P;
-  if (px > view.l - 160 && px < view.l + view.w + 160) stamp(g, pagodaSprite(), px, 0);
-  // The far treeline in front of the back row (townleaves.js, Dec 12).
+  // The far treeline in front of the far town (townleaves.js, Dec 12).
   drawTreeline(g, road, view);
-  // Near the valley's gate the back row is gone: mist drifts along the hills there, so the far roofs stand in it (Adrian, Nov 13).
+  // Near the valley's gate the town is gone: mist drifts along the hills there (Adrian, Nov 13).
   const near = clamp((view.l + view.w - (t.stair - 300)) / 700, 0, 1);
-  if (near > 0) drawValleyMist(g, view, near, performance.now());
+  if (near > 0) drawValleyMist(g, view, near, now);
 }
 
 // A long soft wisp of mist, baked once.
@@ -3484,24 +3179,30 @@ const sideSprite = (h, side) => {
   });
 };
 // The lane behind the street, beside a house's side: stone going back into the dark, softly to nothing away from the house.
+// The lane beside a row's open end: the street's stone carried round the corner, darker away from the street, gone into the night at its
+// back (Dec 17: it was near black to a hard back edge, and with the old back row gone it stood up behind the street as a black box).
 const laneSprite = (side) =>
-  sprite(`tlane${side}`, [0, 0, 80, SIDE_D], (g) => {
-    g.fillStyle = '#2a2c32';
+  sprite(`tlane3${side}`, [0, 0, 80, SIDE_D], (g) => {
+    g.fillStyle = '#4c5059';
     g.fillRect(0, 0, 80, SIDE_D);
     for (let v = 3; v < SIDE_D; v += 9) {
-      g.fillStyle = 'rgba(0,0,0,.25)';
+      g.fillStyle = 'rgba(0,0,0,.2)';
       g.fillRect(0, v, 80, 1);
     }
     const away = g.createLinearGradient(side === 'R' ? 0 : 80, 0, side === 'R' ? 80 : 0, 0);
-    away.addColorStop(0, 'rgba(8,10,16,.25)');
-    away.addColorStop(1, 'rgba(8,10,16,1)');
+    away.addColorStop(0, 'rgba(8,10,16,.15)');
+    away.addColorStop(1, 'rgba(8,10,16,.55)');
     g.fillStyle = away;
     g.fillRect(0, 0, 80, SIDE_D);
+    // Laid flat by layBack, row 0 is the far end and the last row the street's edge: fade it out toward the back.
+    g.globalCompositeOperation = 'destination-out';
     const back = g.createLinearGradient(0, SIDE_D, 0, 0);
-    back.addColorStop(0, 'rgba(8,10,16,0)');
-    back.addColorStop(1, 'rgba(8,10,16,.85)');
+    back.addColorStop(0, 'rgba(0,0,0,0)');
+    back.addColorStop(0.25, 'rgba(0,0,0,.35)');
+    back.addColorStop(0.6, 'rgba(0,0,0,1)');
     g.fillStyle = back;
     g.fillRect(0, 0, 80, SIDE_D);
+    g.globalCompositeOperation = 'source-over';
   });
 // A picture on a face that runs back from z0 to z1 at x, laid in thin strips (perspective, not one skew) and clipped to its true outline.
 // `flat`: the picture lies on the ground at y (u across x from x, v back in z) instead of standing at x.
@@ -3547,9 +3248,10 @@ function layBack(g, c, vx, vy, x, y0, z0, z1, n, flat = 0) {
 }
 function drawHouseSide(g, h, side, vx, lw) {
   const X = side === 'R' ? h.x + h.w : h.x;
-  if (side === 'R' ? vx <= X + 2 : vx >= X - 2) return;
   const vy = 420 + h.dy - OVER;
+  // The lane lies on the ground, so it shows from anywhere: drawn only past the corner, it popped in (Dec 17).
   if (lw > 6) layBack(g, laneSprite(side), vx, vy, side === 'R' ? X : X - lw, 420 + h.dy, DZ, DZ + SIDE_D, 10, lw);
+  if (side === 'R' ? vx <= X + 2 : vx >= X - 2) return;
   const c = sideSprite(h, side);
   layBack(g, c, vx, vy, X, c.box[1] + h.dy, DZ, DZ + SIDE_D, 14);
 }
@@ -3800,31 +3502,22 @@ export function drawTownWorld(g, road, view, l, right, now) {
   // The market's embankment over it: buttresses, the stairs' cheek walls (Dec 12, townbank.js).
   drawTownBank(g, road, view);
 
-  // The Lantern Gate: behind everything else in the street, its feet at the back of the step.
-  if (vis(1760, 210)) {
-    B(1760, () => {
-      const gdy = groundAt(road, 1760) - 420;
-      stamp(g, gateSprite(), 1760, gdy);
+  // The Lantern Gate: behind everything else in the street, its feet at the back of the step. (Dec 17: 15 left, so its plinths stand
+  // clear of the longer stairs either side.)
+  if (vis(GATE_X, 210)) {
+    B(GATE_X, () => {
+      const gdy = groundAt(road, GATE_X) - 420;
+      stamp(g, gateSprite(), GATE_X, gdy);
       g.save();
-      g.translate(1760, 166 + gdy);
+      g.translate(GATE_X, 166 + gdy);
       g.rotate(Math.sin(now * 0.0009) * 0.025);
       stamp(g, gateLanternSprite());
       g.restore();
     }, DZ - 4);
   }
-  // Trees that stand behind the houses' line: the ginkgo, the bamboo, the big pines.
+  // Trees that stand behind the houses' line: the big pine.
   for (const tr of L.trees) {
-    if ((tr.k === 'ginkgo' || tr.k === 'bamboo' || tr.k === 'bigpine') && vis(tr.x, 240)) {
-      B(tr.x, () => {
-        if (tr.k === 'bamboo') {
-          g.save();
-          g.translate(tr.x, tr.y);
-          g.transform(1, 0, Math.sin(now * 0.0012 + tr.x) * 0.03, 1, 0, 0);
-          stamp(g, treeSprite('bamboo'), 0, -420 + 0);
-          g.restore();
-        } else stamp(g, treeSprite(tr.k), tr.x, tr.y - 420);
-      }, DZ + 12);
-    }
+    if (tr.k === 'bigpine' && vis(tr.x, 240)) B(tr.x, () => stamp(g, treeSprite(tr.k), tr.x, tr.y - 420), DZ + 12);
   }
 
   // Big trees just behind the street's line, before the houses (townleaves.js, Dec 12).
@@ -3884,7 +3577,12 @@ export function drawTownWorld(g, road, view, l, right, now) {
     if (!vis(h.x + h.w / 2, h.w / 2 + 140)) return;
     if (h.kind === 'kura') return house(h, i);
     for (const side of ['L', 'R']) if (L.open[i][side] !== null) drawHouseSide(g, h, side, vx, L.open[i][side]);
-    onPlane(g, vx, DZ, () => house(h, i), 420 + h.dy - OVER);
+    const vy = 420 + h.dy - OVER;
+    onPlane(g, vx, DZ, () => house(h, i), vy);
+    // Its eaves and balconies, out over the street (townrelief.js, Dec 17).
+    if (h.kind === 'armory') drawGofukuRelief(g, h, vx, vy, view);
+    else if (isMarket(h)) drawRelief(g, marketHouse(h), h.x, h.dy, marketRelief(h), vx, vy, view);
+    else if (isOnsen(h)) drawRelief(g, onsenHouse(h), h.x, h.dy, onsenRelief(h), vx, vy, view);
   });
 
   // Cords, then lanterns swaying, then the warm pool under each lit one. Those on the houses on the houses' plane.
@@ -3952,7 +3650,7 @@ export function drawTownWorld(g, road, view, l, right, now) {
   drawLeavesQuay(g, road, view, l, right, vx);
   // Trees along the street, in front of the houses, at the back of the floor (on the stair, of their terrace).
   for (const tr of L.trees) {
-    if (tr.k === 'ginkgo' || tr.k === 'bamboo' || tr.k === 'bigpine' || tr.x > t.stair || !vis(tr.x, 150)) continue;
+    if (tr.k === 'bigpine' || tr.x > t.stair || !vis(tr.x, 200)) continue; // 200: the cherry is 380 wide (it popped in at the edges)
     onPlane(g, vx, DZ - 4, () => {
       stamp(g, treeSprite(tr.k), tr.x, tr.y - 420);
       if (tr.k === 'willow') {
@@ -3977,6 +3675,7 @@ export function drawTownWorld(g, road, view, l, right, now) {
   drawSigns(g, L, vis, now, B);
 
   // Stalls: back, keeper, front.
+  if (road.fest && vis(road.fest.gallery.names, 110)) drawFestNames(g, road, vx);
   for (const s of L.stalls) if (vis(s.x, 110)) drawStall(g, s, vx, now, false);
   drawCrowd(g, road, L, l, right, now, dt, true, vx);
   for (const s of L.stalls) if (vis(s.x, 110)) drawStall(g, s, vx, now, true);
@@ -4000,10 +3699,10 @@ export function drawTownWorld(g, road, view, l, right, now) {
   for (const tr of L.trees) {
     const color = LEAF[tr.k];
     if (!color || !vis(tr.x, 260)) continue;
-    const spread = tr.k === 'ginkgo' ? 380 : tr.k === 'cherry' ? 240 : 150;
-    const top = tr.y - (tr.k === 'ginkgo' ? 330 : tr.k === 'cherry' ? 240 : 170);
+    const spread = tr.k === 'cherry' ? 240 : 150;
+    const top = tr.y - (tr.k === 'cherry' ? 240 : 170);
     g.fillStyle = color;
-    for (let k = 0; k < (tr.k === 'ginkgo' || tr.k === 'cherry' ? 16 : 7); k++) {
+    for (let k = 0; k < (tr.k === 'cherry' ? 16 : 7); k++) {
       const period = 4200 + hash(k + tr.x) * 3000;
       const u = (now / period + hash(k * 3.1 + tr.x)) % 1;
       const x = tr.x + (hash(k * 7.7 + tr.x) - 0.5) * spread + Math.sin(now * 0.002 + k) * 12 + u * 40;
@@ -4012,16 +3711,16 @@ export function drawTownWorld(g, road, view, l, right, now) {
       g.fillRect(x, y, flip ? 3.4 : 1.6, flip ? 1.6 : 3);
     }
   }
+  // The festival's poles and the gallery's rope (Dec 16, festart.js), behind everyone.
+  if (road.fest) drawFestWorld(g, road, view);
 }
 
-// What stands in the open lots: a festival tent (or one half struck at the empty end), a garden, the dyer's cloths swaying.
+// What stands in the open lots: the tea rest, the wayside shrine (townrest.js), a garden, the dyer's cloths swaying.
 function drawLot(g, o, now) {
   {
-    if (o.k === 'tent' && !o.struck) stamp(g, tentSprite(o.v), o.x, o.y);
-    else if (o.k === 'tent') {
-      // Half struck: the frame up, the roof cloth down over one pole, a flag lying in the street.
-      stamp(g, struckSprite(), o.x, o.y);
-    } else if (o.k === 'garden') stamp(g, gardenSprite(o.w), o.x, o.y);
+    if (o.k === 'rest') drawTeaRest(g, o.x, o.y);
+    else if (o.k === 'shrine') drawShrine(g, o.x, o.y, now);
+    else if (o.k === 'garden') stamp(g, gardenSprite(o.w), o.x, o.y);
     else if (o.k === 'cloths') {
       stamp(g, clothFrameSprite(), o.x, o.y);
       CLOTHS.forEach((c, k) => {
@@ -4035,56 +3734,6 @@ function drawLot(g, o, now) {
     }
   }
 }
-
-// A half-struck tent (Dec 11, redrawn: it was one brown ribbon): the frame still up, the roof's striped cloth pulled off and thrown over
-// the ridge pole, hanging in folds to a ragged hem, the rest folded on the stones with a rope. Feet at 0.
-const struckSprite = () =>
-  sprite('tstruck', [-110, -134, 220, 138], (g) => {
-    const r = seeded(7171);
-    for (const x of [-84, 80]) post(g, x, -118, 0, 5);
-    ln(g, LAC[2], 4, -86, -116, 86, -112);
-    // The cloth over the pole: faded stripes in folds, darker in each fold's valley.
-    const hem = (x) => -44 + Math.sin(x / 9) * 4 + Math.sin(x / 23) * 6 + (x > 20 ? (x - 20) * 0.5 : 0);
-    g.save();
-    g.beginPath();
-    g.moveTo(-70, -118);
-    g.lineTo(52, -114);
-    for (let x = 52; x >= -70; x -= 4) g.lineTo(x, hem(x));
-    g.closePath();
-    g.clip();
-    for (let x = -72; x < 56; x += 14) {
-      g.fillStyle = (Math.floor((x + 72) / 14) % 2) ? '#8a4a3a' : '#b8a888';
-      g.fillRect(x, -120, 14, 90);
-    }
-    for (let x = -70; x < 56; x += 11 + r() * 6) {
-      const fg = g.createLinearGradient(x, 0, x + 10, 0);
-      fg.addColorStop(0, 'rgba(10,8,12,0)');
-      fg.addColorStop(0.5, 'rgba(10,8,12,.38)');
-      fg.addColorStop(1, 'rgba(10,8,12,0)');
-      g.fillStyle = fg;
-      g.fillRect(x, -118, 10, 90);
-    }
-    g.fillStyle = vf(g, -118, -40, 'rgba(255,240,220,.1)', 'rgba(8,8,14,.4)');
-    g.fillRect(-72, -120, 130, 90);
-    g.restore();
-    // The rest folded on the stones, a coil of rope.
-    g.fillStyle = vf(g, -16, 0, '#9a8a6c', '#4a3a2a');
-    g.beginPath();
-    g.moveTo(-58, 0);
-    g.quadraticCurveTo(-56, -16, -30, -15);
-    g.lineTo(14, -13);
-    g.quadraticCurveTo(30, -10, 32, 0);
-    g.closePath();
-    g.fill();
-    for (const y of [-10, -5]) ln(g, 'rgba(20,14,10,.5)', 1.2, -54, y, 28, y + 1);
-    g.strokeStyle = '#8a7a56';
-    g.lineWidth = 2;
-    for (const rr of [9, 6]) {
-      g.beginPath();
-      g.ellipse(52, -3, rr, rr * 0.35, 0, 0, Math.PI * 2);
-      g.stroke();
-    }
-  });
 
 // The tall flags sway; the hanging signs swing hard when you pass under them or shoot near them, and sway a little always.
 function drawSigns(g, L, vis, now, B) {
@@ -4112,7 +3761,7 @@ function drawSigns(g, L, vis, now, B) {
       g.save();
       g.translate(s.x, s.y);
       g.rotate(swing);
-      stamp(g, s.wood ? woodPlaqueSprite(s.shop) : plaqueSprite(s.shop));
+      stamp(g, woodPlaqueSprite(s.shop));
       g.restore();
     });
   }

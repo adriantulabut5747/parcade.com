@@ -8,12 +8,14 @@
 import { sprite, stamp } from './heroes.js';
 import { seeded } from './paint.js';
 import { DZ, OVER, pr, onPlane } from './depth.js';
-import { LAVA_Y } from './art.js';
+import { LAVA_Y, townLanternSprite } from './art.js';
+import { addTownLight } from './townlight.js';
 import { townFloors, townMarks, wallPicture } from './townground.js';
 import { WALL_W } from './sim.js';
 
 const FOOT = () => LAVA_Y + 40;
-const STEP = 38;
+// campaign.js `STEP` (half the old 38 since Dec 17).
+const STEP = 19;
 const WATER = 492;
 // How far a pier stands out of the wall (z), its width at the top and at the foot.
 const PROJ = 12;
@@ -131,6 +133,28 @@ const pierSprite = (y0, H, v) =>
     g.beginPath();
     g.roundRect(-cw + 1, y0 + 9, cw * 2 - 2, 2, 1);
     g.fill();
+  });
+// Its lantern: an iron plate on the stone, an arm curled up and out, the paper lantern under a little cap. Origin at the plate.
+const pierLamp = () =>
+  sprite('tblamp', [-18, -12, 36, 54], (g) => {
+    g.lineCap = 'round';
+    for (const [c, w] of [['#07080c', 4.4], ['#3a3d46', 2.2]]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(0, 12);
+      g.lineTo(0, -4);
+      g.quadraticCurveTo(0, -9, 5, -8);
+      g.stroke();
+    }
+    g.lineCap = 'butt';
+    g.fillStyle = '#07080c';
+    g.beginPath();
+    g.moveTo(-11, 9);
+    g.quadraticCurveTo(0, 0, 11, 9);
+    g.closePath();
+    g.fill();
+    stamp(g, townLanternSprite(false), 0, 6);
   });
 // The moon's shade a pier throws on the wall to its left: soft, no edge.
 const castSprite = (H) =>
@@ -278,9 +302,11 @@ function plan(road) {
     if (f.stair || f.y > 320 || f.x1 - f.x0 < 200) continue;
     for (let x = f.x0 + 120 + r() * 60; x < f.x1 - 110; x += 280 + r() * 110) {
       if (drains.some((d) => Math.abs(d - x) < 50) || stairs.some(([a, b]) => x > a - 70 && x < b + 70)) continue;
-      piers.push({ x: Math.round(x), y: f.y, H: Math.round(FOOT() - f.y - 30), v: piers.length % 3 });
+      piers.push({ x: Math.round(x), y: f.y, H: Math.round(FOOT() - f.y - 30), v: piers.length % 3, lamp: piers.length % 2 === 0 });
     }
   }
+  // Dec 17: a lantern on an iron arm on every other pier, its light on the stones and down on the water (the wall was one dead dark band).
+  for (const o of piers) if (o.lamp) addTownLight({ x: o.x, y: o.y + 76, r: 130, ry: 96, color: '255,186,108', k: 0.9 });
   road.town.bank = { piers, stairs };
   return road.town.bank;
 }
@@ -326,6 +352,7 @@ export function drawTownBank(g, road, view) {
     g.closePath();
     g.fill();
     onPlane(g, vx, -DZ - PROJ, () => stamp(g, pierSprite(y0, o.H, o.v), o.x, 0), vy);
+    if (o.lamp) onPlane(g, vx, -DZ - PROJ - 6, () => stamp(g, pierLamp(), o.x, y0 + 20), vy);
   }
   for (const s of P.stairs) {
     const [x0, x1, ya, yb] = s;

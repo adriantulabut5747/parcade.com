@@ -100,24 +100,69 @@
   margin: calc((var(--x) - 24 * var(--u)) / 2) 0;
 }
 
-:root.touch:not(#_) #skip-ask .skip-panel {
-  width: calc(470 * var(--u));
-  gap: calc(8 * var(--u));
-}
-
-:root.touch:not(#_) #skip-ask #skip-ask-title {
-  font-size: calc(26 * var(--u));
-}
-
-:root.touch:not(#_) #skip-ask #skip-ask-text {
-  font-size: max(13px, calc(14 * var(--u)));
-  text-wrap: balance;
-}
-
 :root.touch:not(#_) #skip-ask:not([hidden]) {
   align-items: center;
   justify-content: center;
   padding: var(--mt) var(--mr) var(--mb) var(--ml);
+}
+
+/* A film's pause card (Dec 17): a landscape screen is short, so it lies in two columns: the words left, middled, and Continue /
+   Skip / Lobby stacked right under the X. Phones and tablets alike, at their --u. */
+:root.touch:not(#_) #skip-ask .skip-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(210 * var(--u));
+  grid-template-rows: 1fr auto auto auto 1fr;
+  grid-template-areas: '. keys' 'k keys' 't keys' 'p keys' '. keys';
+  column-gap: calc(24 * var(--u));
+  width: calc(600 * var(--u));
+  padding: var(--xp) var(--xp) var(--pad) calc(24 * var(--u));
+  text-align: left;
+}
+
+:root.touch:not(#_) #skip-ask .skip-kicker {
+  grid-area: k;
+  justify-self: start;
+  /* The stack starts under the X: this drops the words by half that, so their middle meets the stack's. */
+  margin: calc(var(--x) + 8 * var(--u)) 0 calc(8 * var(--u));
+  font-size: max(10px, calc(11 * var(--u)));
+}
+
+:root.touch:not(#_) #skip-ask #skip-ask-title {
+  grid-area: t;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  font-size: calc(28 * var(--u));
+  text-align: left;
+}
+
+:root.touch:not(#_) #skip-ask #skip-ask-text {
+  grid-area: p;
+  max-width: none;
+  margin-top: calc(8 * var(--u));
+  font-size: max(12px, calc(13 * var(--u)));
+  text-wrap: pretty;
+}
+
+:root.touch:not(#_) #skip-ask .skip-keys {
+  grid-area: keys;
+  gap: calc(8 * var(--u));
+  margin: calc(var(--x) + 8 * var(--u)) 0 0;
+}
+
+:root.touch:not(#_) :is(#skip-ask, #menu) .ink-row {
+  justify-content: flex-start;
+  gap: calc(10 * var(--u));
+  min-height: max(38px, calc(42 * var(--u)));
+  padding: 0 calc(10 * var(--u)) 0 calc(6 * var(--u));
+  font-size: max(13px, calc(15 * var(--u)));
+}
+
+:root.touch:not(#_) :is(#skip-ask, #menu) .ink-row svg {
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  padding: calc(6 * var(--u));
+  border-radius: calc(7 * var(--u));
 }
 
 /* ===================== The fight HUD ===================== */
@@ -628,22 +673,6 @@
   align-self: flex-start;
   flex: none;
   width: auto;
-}
-
-/* Chapter 2: the X where the areas have theirs, so switching chapters doesn't move it. */
-:root.touch:not(#_) #trail.hub[data-pane='ch2'] .hub-pane[data-pane='ch2']:not([hidden]) {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-:root.touch:not(#_) #trail.hub[data-pane='ch2'] .ink-mode {
-  position: static;
-  flex: 1 1 0;
-}
-
-:root.touch:not(#_) #trail.hub[data-pane='ch2'] .ink-mode > .ink-x {
-  top: var(--mt);
-  right: var(--mr);
 }
 
 /* ===================== Friends and Practice: as tall as what's in them, centred ===================== */

@@ -17,8 +17,14 @@
 <script type="module">
   import { PISTOL } from './sim.js';
   import { stampHero, setSpriteScale } from './heroes.js';
+  import { MEN, vOfMan } from './kalpe.js';
+  import { GIRLS, vOfGirl } from './mae.js';
   const q = new URLSearchParams(location.search);
-  const heroes = (q.get('h') ?? '2').split(',').map(Number);
+  // ?men=1 (Dec 17): each of Kalpe's eight men by name, a row each (kalpe.js MEN).
+  // ?girls=1: each of Mae's six fan guards the same way (mae.js GIRLS).
+  const MENS = q.has('men') ? MEN.map((m, k) => ({ v: vOfMan(k), name: m.name, hero: 24 }))
+    : q.has('girls') ? GIRLS.map((m, k) => ({ v: vOfGirl(k), name: m.name, hero: 25 })) : null;
+  const heroes = MENS ? MENS.map((m) => m.hero) : (q.get('h') ?? '2').split(',').map(Number);
   setSpriteScale(+(q.get('k') ?? 4));
   const RUN = 6.5;
   // Each move: [name, total ms, (t) => what the room says at t]. x and y follow vx and vy (30 steps a second).
@@ -56,17 +62,18 @@
   const px = q.get('px');
   if (px) document.head.insertAdjacentHTML('beforeend', `<style>canvas { width: ${px}px; height: ${px}px; }</style>`);
   let id = 1;
-  for (const hero of heroes) {
+  for (const [hi, hero] of heroes.entries()) {
+    const man = MENS?.[hi];
     for (const [name, T, at] of MOVES) {
       if (only && !only.includes(name)) continue;
       const fig = document.createElement('figure');
       const c = document.createElement('canvas');
       c.width = c.height = 900;
       fig.append(c);
-      fig.insertAdjacentHTML('beforeend', `<figcaption>${hero} · ${name}</figcaption>`);
+      fig.insertAdjacentHTML('beforeend', `<figcaption>${man ? man.name : hero} · ${name}</figcaption>`);
       document.body.append(fig);
       const g = c.getContext('2d');
-      const o = { id: id++, hero, color: '#d8453a', f: 1, x: 0, y: 0, vx: 0, vy: 0, ground: true, gun: +(q.get('g') ?? PISTOL), flashGun: +(q.get('g') ?? PISTOL), flash: 0, alpha: 1, t: 0, j: 2 };
+      const o = { id: id++, hero, color: '#d8453a', f: 1, x: 0, y: 0, vx: 0, vy: 0, ground: true, gun: +(q.get('g') ?? PISTOL), flashGun: +(q.get('g') ?? PISTOL), flash: 0, alpha: 1, t: 0, j: 2, ...(man ? { v: man.v } : {}) };
       for (let t = 0; t <= T; t += 16) {
         const s = at(t);
         o.kit = null;

@@ -831,7 +831,7 @@ export const ropeHand = () => frameOf('rappel', 0).r.farArm.e;
 // Area 1's club: where his hands and hips are in one of its poses (facing right, feet at 0), so the page can draw the line and the knife.
 export const clubJoints = (state, i) => {
   const { r } = frameOf(state, i);
-  return { near: r.nearArm.e, far: r.farArm.e, hip: r.hip };
+  return { near: r.nearArm.e, far: r.farArm.e, hip: r.hip, elbow: r.nearArm.j };
 };
 
 // For the self-check (sniper-test.mjs): planted boots reach the ground and a held grip is reached.
@@ -1206,7 +1206,6 @@ export function drawFace(g, f, blink, look = 0, brows = true) {
 }
 // The head at 0,0: pale and shaded toward the chin, the scar, the monocle on its chain, the beret with its band, leaves and gold star.
 function drawHead(g, face, blink, look) {
-  WR.seeFace(face, blink, look);
   const rx = O.headRx;
   const ry = O.headRy;
   const s = ry / 12;
@@ -2652,7 +2651,7 @@ export function stampSniper(g, o, look, gun, C = SNIPER_C) {
   if (o.flash > 0 && (face === 'calm' || face === 'focus')) face = 'grit';
   const blink = face !== 'shut' && face !== 'ko' && t % 3100 > 2970;
   const lk = Math.round((P.look || 0) * 2) / 2;
-  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${C === SNIPER_C ? KIT + WR.wardrobeKey() : ''}${lf}`, C === SNIPER_C ? WR.headBox(HEAD) : HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
+  const head = sprite(`${C.id}H|${face}|${blink ? 1 : 0}|${lk}|${wk}|${look.color}|${sk}|${C === SNIPER_C ? KIT + WR.wardrobeKey() : ''}${lf}`, C === SNIPER_C ? WR.headBox(HEAD) : C.headBox ?? HEAD, baked((h) => C.head(h, face, blink, lk, o.skin)));
   WR.facingLeft(false);
   // A laser sight warns everyone a heavy bullet is coming: off the barrel, level whatever the body does, coming down to the line the round
   // really flies on as its tracer does (fx.js). Off for the rifle's own kick, or it hangs in the air under the raised barrel.
@@ -2844,7 +2843,8 @@ export function sniperBody(g, o, bob, swing, air, look, reach, gun, draw, C = SN
   const H = held && !P.gunAt ? AIM_HOLD[gun] : null;
   const up = !H ? null : reach ? gripRig(P, near, far, H, gunAt(P, r)[2]) : aim != null || !P.free ? aimRig(P, r, H, aim) : null;
   if (up) ({ P, r } = up);
-  const lk = Math.round((P.look || 0) * 2) / 2;
+  // Eighth steps, not halves (Dec 17): a portrait's glance (poster.js) slides instead of jumping; stamped heads keep halves (their sprites).
+  const lk = Math.round((P.look || 0) * 8) / 8;
   // His bandanna's tail behind him, when a film says where he is (o.tail: climb.js `hero`, drop.js; see TAIL_AT).
   if (o.tail) {
     TAIL_AT = o.tail;
@@ -2876,6 +2876,11 @@ export function sniperBody(g, o, bob, swing, air, look, reach, gun, draw, C = SN
     if (!o.armOut && P.over) C.front(h, r, held ? 'grip' : reach ? 'open' : 'fist', P, o.skin);
   }, C.maxK);
   LIVE = false;
+}
+// A body's near arm alone in a film's pose P, its hand at a point (a config's own `front`: kalpe.js `kalpeArm`).
+export function bodyArm(g, P, at, front) {
+  const r = rig(P, at, null);
+  withOutline(g, [-24, -46, 48, 48], (h) => front(h, r, 'open', P));
 }
 // His near arm out to a point, drawn over what he holds (films). Facing right, feet at 0.
 export function sniperReach(g, at) {

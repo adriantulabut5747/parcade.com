@@ -4,10 +4,11 @@
 // warm stage. Greyed under a red STRUCK once he's beaten. The look is the mockup's (mine, his OK to build); ink.css styles it.
 import { BOURBON, MAFIA, POACHER, SNIPER, TRAPPER } from './sim.js';
 import { drawHero, getWear, setWear } from './heroes.js';
-import { GROUNDED, drawGrounded, drawPoster, groundedState, posterTop, posterWide } from './poster.js';
-import { mechPortrait } from './mech.js';
+import { DUO_POSTER, GROUNDED, drawGrounded, MECH_POSTER_TOP, MECH_POSTER_WIDE, drawMechPoster, drawPoster, groundedState, posterTop, posterWide } from './poster.js';
+import { airOff, airOn } from './posterfx.js';
 import { LIST, listNo } from './scene.js';
 import { drawVesperStill } from './vesperart.js';
+import { PARKER, PARKER_TOP, PARKER_WIDE, drawParkerShade } from './parker.js';
 
 // Vesper (the event below the shop, Dec 15) is no hero: her end card asks for her by this key, and stands her before her rose window at night.
 export const VESPER_CARD = 'vesper';
@@ -22,6 +23,8 @@ const SIZE = {
   [MAFIA]: [470, 560, 262, 262, 58, false],
 };
 const STAND_IN = [380, 540, 236, 262, 52, false];
+// Mae and Kalpe back to back are twice as wide as one.
+const DUO_SIZE = [560, 520, 262, 262, 58, false];
 
 // "20 on the list", or '' for anyone not on Parcademy's list.
 export function rankLine(hero) {
@@ -40,9 +43,9 @@ function motes() {
 }
 
 // card: the element holding .bc-stage and .bc-pose (with its canvas and .bc-stamp). Sets its size and stage, then draws him once.
-// dead: greyed and STRUCK. mech: Mech William shows the suit.
-export function fillBossCard(card, hero, { dead = false, mech = false, color = '#ffc94d' } = {}) {
-  const [pw, ph, qw, qh, struck, flip] = mech ? STAND_IN : SIZE[hero] ?? STAND_IN;
+// dead: greyed and STRUCK. mech: Mech William shows the suit. duo: Mae and Kalpe together (their joint fight).
+export function fillBossCard(card, hero, { dead = false, mech = false, duo = false, color = '#ffc94d' } = {}) {
+  const [pw, ph, qw, qh, struck, flip] = mech ? STAND_IN : duo ? DUO_SIZE : SIZE[hero] ?? STAND_IN;
   card.style.setProperty('--pw', pw);
   card.style.setProperty('--ph', ph);
   card.style.setProperty('--qw', qw);
@@ -58,7 +61,9 @@ export function fillBossCard(card, hero, { dead = false, mech = false, color = '
   card.classList.toggle('dead', dead);
   const pose = card.querySelector('.bc-pose');
   pose.className = `bc-pose ${kind}`;
-  drawStance(pose.querySelector('canvas'), hero, { mech, color, flip });
+  const c = pose.querySelector('canvas:not(.pose-air)');
+  // His air (posterfx.js), none round a man struck off the list, nor on the Lobby's small card; kept off the words beside him.
+  drawStance(c, hero, { mech, duo, color, flip, air: !dead && c.offsetWidth > 150 ? [0.08, 0.16] : null });
 }
 
 // Him in his stance, feet on the canvas's foot, filling its height; sized to the canvas's box on screen (it must be showing), at most 2
@@ -102,34 +107,61 @@ export function idleYou(c, wear = null) {
   if (!L.id) L.id = requestAnimationFrame(tick);
 }
 
-export function drawStance(c, hero, { mech = false, color = '#ffc94d', flip = false, stand = false } = {}) {
+export function drawStance(c, hero, { mech = false, duo = false, color = '#ffc94d', flip = false, stand = false, air = null } = {}) {
   c.style.transform = flip ? 'scaleX(-1)' : '';
   const r = c.getBoundingClientRect();
   const dpr = Math.min(2, devicePixelRatio || 1);
   c.width = Math.max(1, Math.round(r.width * dpr));
   c.height = Math.max(1, Math.round(r.height * dpr));
   const g = c.getContext('2d');
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, c.width, c.height);
-  if (mech) return mechPortrait(g, color);
-  if (hero === VESPER_CARD) {
+  // air: [sideways, up], how far his live effects reach past the canvas, as fractions of it.
+  const key = mech ? 'mech' : duo ? 'duo' : hero;
+  const feet = c.height * 0.985;
+  // body(t) draws him at t ms on the card's clock; x, s: where his feet are and backing pixels a unit, for the air.
+  let body, x, s;
+  if (mech) {
+    // His poster (poster.js, Dec 16): his fight body in a pose of its own.
+    const [span, shift] = MECH_POSTER_WIDE;
+    s = Math.min((c.height * 0.97) / -MECH_POSTER_TOP, c.width / span);
+    x = c.width / 2 - s * shift;
+    body = (t) => drawMechPoster(g, { x, y: feet, scale: s, color, t });
+  } else if (hero === VESPER_CARD) {
     // Her hovering still (vesperart.js) spans about 82 wide (her wings trail left) and 94 tall, from her antennae to her hem; sized with
     // room to spare on the right so her near wing stays inside the stage's slanted cut.
-    const scale = Math.min((c.height * 0.95) / 94, c.width / 100);
-    drawVesperStill(g, c.width / 2 + 10 * scale, c.height * 0.985 - 13 * scale, scale);
-    return;
+    const k = Math.min((c.height * 0.95) / 94, c.width / 100);
+    body = () => drawVesperStill(g, c.width / 2 + 10 * k, feet - 13 * k, k);
+  } else if (hero === PARKER) {
+    const [span, shift] = PARKER_WIDE;
+    s = Math.min((c.height * 0.97) / -PARKER_TOP, c.width / span);
+    x = c.width / 2 - s * shift;
+    body = (t) => drawParkerShade(g, { x, y: feet, scale: s, t });
+  } else {
+    const entry = duo ? DUO_POSTER : undefined;
+    const top = !stand && posterTop(hero, entry);
+    if (top) {
+      // The stance fills the box from its feet to its highest point (Ken's lasso); your kneeling shot is long (the rifle), so it's sized
+      // by its width and stands back a little to stay centred.
+      const [span, shift] = hero === SNIPER ? [96, 14] : posterWide(hero, entry) ?? [52, 0];
+      s = Math.min((c.height * 0.97) / -top, c.width / span);
+      x = c.width / 2 - s * shift;
+      body = (t) => drawPoster(g, { hero, color, x, y: feet, scale: s, t }, entry);
+    } else {
+      s = Math.min((c.height * 0.86) / 64, c.width / 64); // the aimed gun reaches 35 out, so he stands back to fit it
+      x = c.width / 2 - s * 5;
+      body = (t) => drawHero(g, { hero, color, x, y: feet, f: 1, vx: 0, ground: true, t, scale: s, preview: true, boss: hero === MAFIA });
+    }
   }
-  const top = !stand && posterTop(hero);
-  const feet = c.height * 0.985;
-  if (top) {
-    // The stance fills the box from its feet to its highest point (Ken's lasso); your kneeling shot is long (the rifle), so it's sized
-    // by its width and stands back a little to stay centred.
-    const [span, shift] = hero === SNIPER ? [96, 14] : posterWide(hero) ?? [52, 0];
-    const scale = Math.min((c.height * 0.97) / -top, c.width / span);
-    if (drawPoster(g, { hero, color, x: c.width / 2 - scale * shift, y: feet, scale, t: 0 })) return;
+  const paint = (t) => {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, c.width, c.height);
+    body(t);
+  };
+  // With his air he lives on its clock (Dec 17, Adrian's pick B: breathing, blinks, his own beat; poster.js); a still card is drawn once.
+  if (air && s) airOn(c, key, { x, y: feet, s, flip, bleed: air, body: paint });
+  else {
+    airOff(c);
+    paint(0);
   }
-  const scale = Math.min((c.height * 0.86) / 64, c.width / 64); // the aimed gun reaches 35 out, so he stands back to fit it
-  drawHero(g, { hero, color, x: c.width / 2 - scale * 5, y: feet, f: 1, vx: 0, ground: true, t: 0, scale, preview: true, boss: hero === MAFIA });
 }
 
 // True when his stance must be turned to face into the card (the home's poster wants the other way).

@@ -453,10 +453,12 @@ export function drawTownGate(g, road, view, now) {
   }
 
   if (x1 + 80 > l && x0 - 80 < rr) {
-    // The cart against the gate, on the deck at the back.
+    // The cart against the gate, on the deck at the back. Dec 17: the deck is humped (campaign.js `TOWN_BRIDGES`), so it sits on the
+    // slope up to the crest the gate stands on, its tail down the hill.
     onPlane(g, vx, DZ - 5, () => {
       g.save();
       g.translate(x0 + 4, G.deck);
+      g.rotate(-Math.atan(44 / 90));
       g.scale(1.3, 1.3);
       stamp(g, cartSprite());
       g.restore();

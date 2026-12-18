@@ -2,10 +2,10 @@
 // The world is a canvas under plain buttons, so scrolling is the browser's own and costs nothing per frame.
 import { CLOTHES, CREAM, GOLD, INK, LOCKED_SLOT, SLOTS, WEAR0, clothesIcon, getWear, setWear } from './heroes.js';
 import { BOSS_INFO, REGIONS, ROSTER, STOPS, canPlay, isDev, medalOf, medalPoints, medalRoad, ownedGear, ownsCloth, rankOf, unlockedHeroes } from './campaign.js';
-import { board, cardsMissing, myFriends, myMail, myName, news as liveNews, onAccountChange, signedIn } from './account.js';
+import { board, cardsMissing, myFriends, myMail, myName, news as liveNews, onAccountChange, openStartCard, signedIn } from './account.js';
 import { createCard, isOnline, seenText } from './playercard.js';
 import { NEWS } from './news.js';
-import { DIFFICULTIES, RUNES, TOP_TIER, bossSetOf, chestsFound, levelIn, ownsRune, runeOf } from './campaign.js';
+import { BOSS_SETS, DIFFICULTIES, RUNES, bossSetOf, pieceTier, chestsFound, levelIn, ownsRune, runeOf } from './campaign.js';
 import { INFO, levelled, statsAt } from './gearinfo.js';
 import { createPreview } from './gearpreview.js';
 import { runeIcon } from './runes.js';
@@ -14,6 +14,7 @@ import { GEAR, gearIcon, lockIcon } from './gear.js';
 import { KIT } from './art.js';
 import { mechPortrait } from './mech.js';
 import { cardFlip, drawStance, fillBossCard, idleYou, rankLine } from './bosscard.js';
+import { PARKER } from './parker.js';
 import { drawShopCard } from './shopcard.js';
 import { paintEventCard } from './rosewindow.js';
 import { runBackRoom } from './backroom.js';
@@ -1009,8 +1010,14 @@ export function createTrail(tools) {
   let picked = 0;
   let pickedSide = false;
   // An unbuilt stop is never cleared, and is seen only as the next one (the dev name has `done` past them all).
-  const beat = (i) => i < save.done && STOPS[i].open;
-  const seenAt = (i) => beat(i) || i === save.done;
+  const beat = (i) => chapter === 1 && i < save.done && STOPS[i].open;
+  const seenAt = (i) => beat(i) || (chapter === 1 && i === save.done);
+  const playable = (i) => chapter === 1 && canPlay(i, save.done);
+  // Dec 17 (Adrian: "it should be the same layout as one, just locked"): Chapter 2 is Play's page drawn over the same thirty places, every
+  // one locked and numbered 31 to 60. No name, picture or boss of it shows anywhere. Only `setView` turns it on; leaving puts Chapter 1 back.
+  let chapter = 1;
+  let chapterOnePick = [0, false];
+  const areaNo = (i) => STOPS[i].area + (chapter === 2 ? STOPS.length : 0);
   // Where the dev name last was on the map, so it doesn't open at the far end every time. This browser only.
   const DEV_AT = 'parcade-dev-at';
 
@@ -1035,7 +1042,7 @@ export function createTrail(tools) {
   // track (the one you'll play ringed, your best here lit; L steps it), a side quest's key and one main button. A / D walk the cards and
   // on across regions, W / S change region, J plays. Before it (Dec 12): one long list (Card and Path dropped the same day).
   const KIND = { fight: 'Boss', road: 'Road', side: 'Side quest' };
-  const SHOTS = 18;
+  const SHOTS = 19;
   const hub = $('trail');
   const areas = hub.querySelector('.hub-map');
   const nameOf = (stop) => (stop.kind === 'fight' ? (stop.name ?? heroOf(stop.hero).name) : (stop.name ?? stop.road?.name ?? 'The road'));
@@ -1046,7 +1053,7 @@ export function createTrail(tools) {
     locked: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
   };
   // Where a stop stands for you: cleared, next (your furthest open one), open but not built yet, or locked.
-  const stateOf = (i) => (beat(i) ? 'done' : i === save.done ? (STOPS[i].open ? 'next' : 'soon') : 'locked');
+  const stateOf = (i) => (beat(i) ? 'done' : seenAt(i) ? (STOPS[i].open ? 'next' : 'soon') : 'locked');
   const STATE_WORD = { done: 'Cleared', next: 'Next', soon: 'Soon', locked: 'Locked' };
   const TIERS = Object.keys(DIFFICULTIES);
   const regionOf = (i) => map.spans.find((s) => i >= s.first && i <= s.last);
@@ -1055,6 +1062,10 @@ export function createTrail(tools) {
   // Whether a stop gives a medal: a fight you win, or a built road (and The Boss, who runs; campaign.js `medalRoad`).
   const scores = (i, side) => !side && (medalRoad(STOPS[i]) || (STOPS[i].kind === 'fight' && !STOPS[i].flees));
 
+  // Dec 17 (Adrian's pick C, "Route"; PC only, a phone keeps Spotlight): the chapter runs down a rail on the left, its tabs and progress
+  // on the rail's head (`setView`), every area listed under its region's header, scrolling (Dec 17, later, his: "put all the areas there just make it scrollable").
+  const wide = !document.documentElement.classList.contains('touch');
+  if (wide) areas.querySelector('.ac-strip').prepend(areas.querySelector('.as-prog'));
   // The regions: a plate each, its name, how many of its areas you've cleared, its points, a thin bar.
   const regionKeys = map.spans.map((s) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ac-region' });
@@ -1072,19 +1083,41 @@ export function createTrail(tools) {
     $('ac-cards').append(b);
     return { n, b };
   });
+  // Route (PC): one list, 1 to 30, each region's header over its own areas.
+  if (wide) {
+    for (const { s, b } of regionKeys) {
+      const group = Object.assign(document.createElement('div'), { className: 'ac-group' });
+      group.append(b, ...cards.filter(({ n }) => n.i >= s.first && n.i <= s.last).map((c) => c.b));
+      $('ac-cards').append(group);
+    }
+    $('ac-regions').remove();
+  }
+  // The picked area kept in view in that list, with its whole region and header where they fit; `middle` when the page opens.
+  function showRow(row = cards[picked]?.b, middle = false) {
+    const list = $('ac-cards');
+    if (!wide || !row || !list.clientHeight) return;
+    const group = row.closest('.ac-group');
+    const el = group.offsetHeight < list.clientHeight - 60 ? group : row;
+    const top = el.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    const room = list.clientHeight - el.offsetHeight;
+    const by = middle ? top - room / 2 : top < 6 ? top - 6 : top > room - 40 ? top - room + 40 : 0;
+    if (by) list.scrollBy({ top: by, behavior: middle || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
   // The difficulty: five gems, one per medal (Dec 15, mine: the medal track). The one you'll play ringed, your best on this area lit;
   // a click or L sets it for the whole campaign, as the difficulty box does (client.js `onDiff`).
   // The pre-fight carries the same track (its own gems, filled together).
-  const makeTrack = (host) =>
+  // Dec 16 (Adrian's pick A): on a boss with a set, the Spotlight's track is the reward track too: each difficulty a card with the piece it
+  // wins, its gem in the corner, its name under it; a tick on the ones you have, a lock and a dimmed piece on the rest (`pieces`).
+  const makeTrack = (host, pieces = false) =>
     TIERS.map((tier) => {
       const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ac-tier' });
       b.setAttribute('role', 'radio');
-      b.innerHTML = `<i class="lb-gem medal-${tier}"></i>`;
+      b.innerHTML = `<i class="lb-gem medal-${tier}"></i>${pieces ? `<canvas class="ac-piece" width="128" height="128" hidden></canvas><small class="ac-tier-name">${DIFFICULTIES[tier].label}</small>` : ''}`;
       b.addEventListener('click', () => pickTier(tier));
       host.append(b);
       return { tier, b };
     });
-  const trackKeys = makeTrack($('ac-track'));
+  const trackKeys = makeTrack($('ac-track'), true);
   const pfTrackKeys = makeTrack($('pf-track'));
 
   // A thumbnail (Dec 12, Adrian: "keep the area thumbnail images"): the area's still once reached; a reached boss with no still yet, him
@@ -1118,7 +1151,8 @@ export function createTrail(tools) {
   // A / D: the next card, on into the next region while it's open.
   function stepPick(dx) {
     const to = picked + dx;
-    if (to < 0 || to >= STOPS.length || !regionOpen(regionOf(to))) return false;
+    // Route lists the locked ones too, so its keys walk onto them.
+    if (to < 0 || to >= STOPS.length || (!wide && regionOf(to) !== regionOf(picked) && !regionOpen(regionOf(to)))) return false;
     select(to);
     return true;
   }
@@ -1150,6 +1184,32 @@ export function createTrail(tools) {
       if (!d || e.target.closest?.('.hub-tabs, .as-head')) return;
       const [dx, dy] = d;
       const t = e.target;
+      const toDetail = () => [$('trail-go'), $('as-side'), trackKeys.find((k) => k.b.tabIndex === 0).b].find((b) => !b.hidden).focus({ preventScroll: true });
+      // Route (PC): the rail goes up and down (W / S walk the stops, on across regions), D crosses to the words; there W / S go between
+      // the track and the main key, A comes back to the rail ("A goes back a column").
+      if (wide) {
+        if (t.closest?.('#ac-track')) {
+          if (dx) stepTier(dx);
+          else if (dy > 0) toDetail();
+          else return;
+        } else if (t.closest?.('.ac-region')) {
+          let j = regionKeys.findIndex((r) => r.b === t.closest('.ac-region')) + dy;
+          while (dy && regionKeys[j] && !regionOpen(regionKeys[j].s)) j += dy;
+          if (dx > 0) toDetail();
+          else if (dy && regionKeys[j]) (openRegion(regionKeys[j].s), regionKeys[j].b.focus({ preventScroll: true }), showRow(regionKeys[j].b));
+          else return;
+        } else if (t.closest?.('#as-detail')) {
+          if (dx < 0) focusPicked();
+          else if (dy < 0 && !$('ac-diff').classList.contains('off')) trackKeys.find((k) => k.b.tabIndex === 0).b.focus({ preventScroll: true });
+          else return;
+        } else if (dy) (stepPick(dy), focusPicked());
+        else if (dx > 0) toDetail();
+        else return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onBrowse();
+        return;
+      }
       if (t.closest?.('#ac-track')) {
         if (dx) stepTier(dx);
         else if (dy > 0) regionKeys.find((r) => r.s === regionOf(picked)).b.focus({ preventScroll: true });
@@ -1159,7 +1219,7 @@ export function createTrail(tools) {
         const r = regionKeys[k + dx];
         if (dx && r && regionOpen(r.s)) (openRegion(r.s), r.b.focus({ preventScroll: true }));
         else if (dy > 0) focusPicked();
-        else if (dy < 0 && !$('ac-diff').hidden) trackKeys.find((k) => k.b.tabIndex === 0).b.focus({ preventScroll: true });
+        else if (dy < 0 && !$('ac-diff').classList.contains('off')) trackKeys.find((k) => k.b.tabIndex === 0).b.focus({ preventScroll: true });
         else if (!dx) return;
       } else if (t.closest?.('#as-detail')) {
         if (dy < 0) focusPicked();
@@ -1185,7 +1245,7 @@ export function createTrail(tools) {
     const s = regionOf(picked);
     for (const c of cards) {
       const on = c.n.i === picked;
-      c.b.hidden = c.n.i < s.first || c.n.i > s.last;
+      c.b.hidden = !wide && (c.n.i < s.first || c.n.i > s.last);
       // A side quest's card names the quest while it's the one picked.
       const side = sideOf(c.n);
       if (side && seenAt(c.n.i)) {
@@ -1206,40 +1266,95 @@ export function createTrail(tools) {
 
   // The track for the picked area: the one you'll play ringed, your best here lit, and one line: its name, its medal and what it adds
   // to your points here (or that it's your best already), then what it's like.
+  // The boss's set on the picked stop, if it has one (campaign.js BOSS_SETS); a piece's slot and number; whether it's yours.
+  const setHere = () => (pickedSide || STOPS[picked]?.kind !== 'fight' || !playable(picked) ? null : (BOSS_SETS.find((b) => b.areas.includes(STOPS[picked].area)) ?? null));
+  const pieceOf = (set, tier) => set?.cloth.find((id) => pieceTier(id) === tier) ?? null;
+  const partOf = (id) => { const [, k, n] = id.match(/^([a-z]+)(\d+)$/); return [k, Number(n)]; };
+  const ownPiece = (id) => save.closet.includes(id);
   function fillTrack() {
     const now = save.diff ?? null;
     const gives = scores(picked, pickedSide);
     const best = gives && beat(picked) ? medalOf(save, picked) : null;
+    const set = setHere();
+    $('ac-track').classList.toggle('pieces', !!set);
+    $('ac-diff').classList.toggle('pieces', !!set);
+    $('ac-diff-hint').hidden = !set;
+    // A win takes that difficulty's piece and every easier one (campaign.js `earnSets`); the words and the lit tiles say so.
+    if (set) $('ac-diff-hint').textContent = `Beat ${set.boss}: that piece and every easier one`;
+    const nowAt = TIERS.indexOf(now);
     for (const { tier, b } of [...trackKeys, ...pfTrackKeys]) {
       const d = DIFFICULTIES[tier];
+      // The Spotlight's card shows the piece; the pre-fight's track stays gems.
+      const art = b.querySelector('.ac-piece');
+      const id = art ? pieceOf(set, tier) : null;
+      if (art) {
+        art.hidden = !id;
+        if (id && art.dataset.id !== id) {
+          art.dataset.id = id;
+          clothesIcon(art, ...partOf(id));
+        }
+      }
+      b.classList.toggle('got', !!id && ownPiece(id));
+      b.classList.toggle('shut', !!id && !ownPiece(id));
+      b.classList.toggle('gets', !!id && !ownPiece(id) && TIERS.indexOf(tier) <= nowAt);
+      // The difficulty's colours ride on the card, for its reward plate (ink.css `.ac-track.pieces`).
+      b.classList.toggle(`medal-${tier}`, !!art);
       b.classList.toggle('on', tier === now);
       b.classList.toggle('won', tier === best);
       b.setAttribute('aria-checked', String(tier === now));
-      b.setAttribute('aria-label', `${d.label}, ${d.medal} medal${tier === best ? ', your best here' : ''}`);
+      const piece = id ? `, wins ${CLOTHES[partOf(id)[0]][partOf(id)[1]].name}${ownPiece(id) ? ', yours' : ''}` : '';
+      b.setAttribute('aria-label', `${d.label}, ${d.medal} medal${tier === best ? ', your best here' : ''}${piece}`);
       b.title = `${d.label} · ${d.medal}`;
       b.tabIndex = tier === (now ?? 'medium') ? 0 : -1;
     }
+    // Under the track (Dec 16, reworded): the medal and what it's worth, then on a boss with a set the piece it wins, then how they fight.
     const line = $('ac-track-line');
     const head = document.createElement('b');
     const about = document.createElement('span');
+    let win = null;
     if (!now) {
       head.textContent = 'Pick one';
       about.textContent = 'How hard the bosses and the men on the roads fight.';
     } else {
       const d = DIFFICULTIES[now];
       const pts = (n) => `${n} ${n === 1 ? 'pt' : 'pts'}`;
-      const gain = !gives ? 'no medal here' : !best ? `${d.medal}, ${pts(d.pts)}` : TIERS.indexOf(now) > TIERS.indexOf(best) ? `${d.medal}, +${pts(d.pts - DIFFICULTIES[best].pts)} over your ${DIFFICULTIES[best].medal}` : `your best here: ${DIFFICULTIES[best].medal}`;
+      const up = best ? TIERS.indexOf(now) - TIERS.indexOf(best) : 1;
+      const gain = !gives ? 'no medal here' : !best ? `${d.medal} medal · ${pts(d.pts)}` : up > 0 ? `${d.medal} medal · +${pts(d.pts - DIFFICULTIES[best].pts)}` : up === 0 ? `${d.medal} medal · your best` : `your best here is ${DIFFICULTIES[best].medal}`;
       head.textContent = `${d.label} · ${gain}`;
       about.textContent = d.blurb;
+      const id = pieceOf(set, now);
+      if (id) {
+        const name = CLOTHES[partOf(id)[0]][partOf(id)[1]].name;
+        win = document.createElement('em');
+        win.className = `ac-track-win${ownPiece(id) ? ' got' : ''}`;
+        const fresh = set.cloth.filter((p) => !ownPiece(p) && TIERS.indexOf(pieceTier(p)) <= nowAt).sort((a, b) => TIERS.indexOf(pieceTier(a)) - TIERS.indexOf(pieceTier(b)));
+        const from = fresh.length ? DIFFICULTIES[pieceTier(fresh[0])].label : '';
+        win.textContent = !fresh.length ? `${name} · yours`
+          : fresh.length === 1 ? `Wins the ${CLOTHES[partOf(fresh[0])[0]][partOf(fresh[0])[1]].name}`
+          : fresh.length === set.cloth.length ? `Wins the whole set, all ${fresh.length} pieces`
+          : `Wins ${fresh.length} pieces, ${from} to ${d.label}`;
+      }
     }
-    line.replaceChildren(head, about);
+    line.replaceChildren(...[head, win, about].filter(Boolean));
+    // The pre-fight's line keeps to the medal: its track has no pieces.
     $('pf-track-line').replaceChildren(head.cloneNode(true), about.cloneNode(true));
+    // Beside what you win: the boss's set, its headgear for a picture, how much of it is yours.
+    $('as-set').hidden = !set;
+    if (set) {
+      const art = $('as-set-art');
+      if (art.dataset.id !== set.cloth[0]) {
+        art.dataset.id = set.cloth[0];
+        clothesIcon(art, ...partOf(set.cloth[0]));
+      }
+      $('as-set-label').textContent = `Set · ${set.cloth.filter(ownPiece).length} of ${set.cloth.length}`;
+      $('as-set-name').textContent = set.name;
+    }
   }
 
   // The main button: only when there's something to do; its word by kind and whether you've done it; its name says the difficulty too.
   function fillGo() {
     const go = $('trail-go');
-    const can = canPlay(picked, save.done);
+    const can = playable(picked);
     const fight = STOPS[picked].kind === 'fight' && !pickedSide;
     go.hidden = !can;
     go.disabled = !can;
@@ -1249,7 +1364,7 @@ export function createTrail(tools) {
 
   // A boss in his stance, lit, or his dark shape (the player card's medal cells use it).
   function paintStance(c, stop, lit) {
-    drawStance(c, stop.hero, { mech: !!stop.mech, flip: !cardFlip(stop.hero) });
+    drawStance(c, stop.hero, { mech: !!stop.mech, duo: stop.also != null, flip: !cardFlip(stop.hero) });
     if (lit) return;
     const g = c.getContext('2d');
     g.globalCompositeOperation = 'source-in';
@@ -1279,19 +1394,20 @@ export function createTrail(tools) {
     const c = $('as-boss');
     c.hidden = areaBoss === null;
     if (areaBoss === null || !c.getClientRects().length) return;
-    drawStance(c, areaBoss.hero, { mech: areaBoss.mech, flip: !cardFlip(areaBoss.hero) });
+    // Route (PC): he faces right, into the words beside him; Spotlight (a phone): left, at the name.
+    drawStance(c, areaBoss.hero, { mech: areaBoss.mech, duo: areaBoss.duo, flip: wide ? cardFlip(areaBoss.hero) : !cardFlip(areaBoss.hero), air: [0.5, 0.25] });
   }
 
   // The picked area: its card, and the foot. side: the side quest under stop i (Area 11's hidden cave) rather than the stop.
   function select(i, side = false) {
     picked = i;
     pickedSide = side && map.sides.some((s) => s.i === i);
-    if (isDev(save))
+    if (isDev(save) && chapter === 1)
       try {
         localStorage.setItem(DEV_AT, i);
       } catch {}
     const stop = STOPS[i];
-    const can = canPlay(i, save.done);
+    const can = playable(i);
     const seen = seenAt(i);
     const fight = stop.kind === 'fight' && !pickedSide;
     const boss = fight && seen ? heroOf(stop.hero) : null;
@@ -1299,24 +1415,24 @@ export function createTrail(tools) {
     const known = pickedSide ? can : seen;
     const st = pickedSide ? (can ? 'next' : 'locked') : stateOf(i);
     // The kicker: number, kind (not on a locked one: its number is the title then), state.
-    $('as-no').textContent = `Area ${stop.area}`;
+    $('as-no').textContent = `Area ${areaNo(i)}`;
     $('as-no').hidden = !known;
     $('as-kind').textContent = known ? KIND[pickedSide ? 'side' : stop.kind] : '';
     $('as-kind').hidden = !known;
     $('as-stamp').textContent = pickedSide && can ? 'Open' : STATE_WORD[st];
     $('as-stamp').className = `as-stamp ${st}`;
     // The name, big over the picture; a locked one is only its number.
-    $('trail-name').textContent = !known ? `Area ${stop.area}` : pickedSide ? road.name : stop.mech ? `Mech ${heroOf(stop.hero).name}` : nameOf(stop);
+    $('trail-name').textContent = !known ? `Area ${areaNo(i)}` : pickedSide ? road.name : stop.mech ? `Mech ${heroOf(stop.hero).name}` : nameOf(stop);
     $('trail-name').classList.toggle('ink-kv', misreads($('trail-name').textContent));
     // The picture behind everything: the area's still once reached (a side quest's area's too); else a dark stage, the boss on it.
     const still = known && stop.area <= SHOTS;
     // A new picture crossfades over the old one (ink.css `.ac-still`), the old one goes once it's covered.
-    const look = !known ? 'locked' : still ? `shots/area-${stop.area}.jpg` : 'dark';
+    const look = chapter === 2 ? 'shade' : !known ? 'locked' : still ? `shots/area-${stop.area}.jpg` : 'dark';
     const was = $('ac-still');
     if (was.dataset.look !== look) {
       const pic = document.createElement('i');
       pic.id = 'ac-still';
-      pic.className = `ac-still${still ? '' : known ? ' dark' : ' locked'}`;
+      pic.className = `ac-still${still ? '' : chapter === 2 ? ' shade' : known ? ' dark' : ' locked'}`;
       pic.dataset.look = look;
       if (still) pic.style.backgroundImage = `url('${look}')`;
       was.removeAttribute('id');
@@ -1326,16 +1442,17 @@ export function createTrail(tools) {
     // The words and the boss rise in again, only when the pick changes (ink.css `.anew`).
     const replay = (el) => (el.classList.remove('anew'), void el.offsetWidth, el.classList.add('anew'));
     if (`${i}${pickedSide}` !== lastShown) [$('as-detail'), $('as-boss')].forEach(replay);
-    if (regionOf(i) !== lastRegion) replay($('ac-cards'));
+    if (!wide && regionOf(i) !== lastRegion) replay($('ac-cards'));
     lastShown = `${i}${pickedSide}`;
     lastRegion = regionOf(i);
-    const prev = STOPS[Math.max(0, i - 1)];
     $('trail-text').textContent = pickedSide
       ? can
         ? road.tip
         : `Reach Area ${stop.area} to find it.`
       : !seen
-        ? `Clear Area ${prev.area} to open it.`
+        ? chapter === 2 && i === 0
+          ? 'Opens once Chapter 1 is done.'
+          : `Clear Area ${areaNo(Math.max(0, i - 1))} to open it.`
         : !stop.open
           ? 'This area is on its way.'
           : fight && stop.also != null
@@ -1344,24 +1461,25 @@ export function createTrail(tools) {
               ? `Defeat ${boss.full} and absorb the power of ${boss.skill}.`
               : `${stop.road.tip}${stop.road.checks.length ? ' Reach the gate at the far end.' : ''}`;
     // The boss stands big on the right.
-    areaBoss = fight && seen ? { hero: stop.hero, mech: !!stop.mech } : null;
+    areaBoss = chapter === 2 ? { hero: PARKER } : fight && seen ? { hero: stop.hero, mech: !!stop.mech, duo: stop.also != null } : null;
     // What you win (a fight) or what your L is locked to (a road).
     const shown = fight ? stop.hero : pickedSide ? null : stop.as;
     $('as-win').hidden = !known || shown == null;
     if (known && shown != null) {
       $('as-win-art').innerHTML = gearIcon(shown);
-      $('as-win-label').textContent = fight ? (beat(i) ? 'You won' : 'Win') : stop.own ? 'Your own gear' : 'L locked to';
+      $('as-win-label').textContent = fight ? (beat(i) ? 'Gear · yours' : 'Gear') : stop.own ? 'Your own gear' : 'L locked to';
       $('as-win-name').textContent = GEAR[shown][1];
     }
     // A side quest here: its own key beside the main one, and from it, the way back to its area.
     const sq = map.sides.find((s) => s.i === i);
-    $('as-side').hidden = !sq || !canPlay(i, save.done);
+    $('as-side').hidden = !sq || !playable(i);
     if (sq) $('as-side').textContent = pickedSide ? `Back to Area ${stop.area}` : `Side quest: ${sq.name}`;
     // The difficulty and the one main button, only when there's something to do.
-    $('ac-diff').hidden = !can;
+    $('ac-diff').classList.toggle('off', !can); // kept in place, unseen (ink.css), so the words keep their height
     fillTrack();
     fillGo();
     markPicked();
+    showRow();
     requestAnimationFrame(() => (paintThumbs(), drawAreaBoss(), fitTitle()));
   }
   $('as-side').addEventListener('click', () => (onBrowse(), select(picked, !pickedSide)));
@@ -1409,18 +1527,18 @@ export function createTrail(tools) {
       setThumb(thumb, stop, known ? 'stop' : 'locked');
       for (const s of ['done', 'next', 'soon', 'locked']) c.b.classList.toggle(s, s === st);
       const [num, name, kind] = words.children;
-      num.textContent = stop.area;
+      num.textContent = areaNo(i);
       // Locked: no name, no kind; the first one says what opens it.
       // No "The" on the strip (Adrian, Dec 15: "too long and unnecessary"); the title above keeps it.
       name.textContent = known ? (stop.mech ? `Mech ${heroOf(stop.hero).name}` : nameOf(stop)).replace(/^The /, '') : '';
-      kind.textContent = known ? `${KIND[stop.kind]}${st === 'next' ? ' · Next' : st === 'soon' ? ' · Soon' : ''}` : i === save.done + 1 ? `After Area ${STOPS[save.done].area}` : 'Locked';
+      kind.textContent = known ? `${KIND[stop.kind]}${st === 'next' ? ' · Next' : st === 'soon' ? ' · Soon' : ''}` : i === (chapter === 2 ? 0 : save.done + 1) ? `After Area ${areaNo(i) - 1}` : 'Locked';
       const m = st === 'done' && scores(i, false) ? medalOf(save, i) : null;
       gem.className = `ac-gem lb-gem${DIFFICULTIES[m] ? ` medal-${m}` : ''}`;
       gem.hidden = !DIFFICULTIES[m];
       gem.title = DIFFICULTIES[m] ? `${DIFFICULTIES[m].medal} medal` : '';
       const side = sideOf(c.n);
-      sq.hidden = !side || !canPlay(i, save.done);
-      c.b.setAttribute('aria-label', `Area ${stop.area}${known ? `: ${name.textContent}, ${KIND[stop.kind]}` : ''}, ${STATE_WORD[st].toLowerCase()}${DIFFICULTIES[m] ? `, ${DIFFICULTIES[m].medal} medal` : ''}${sq.hidden ? '' : ', has a side quest'}`);
+      sq.hidden = !side || !playable(i);
+      c.b.setAttribute('aria-label', `Area ${areaNo(i)}${known ? `: ${name.textContent}, ${KIND[stop.kind]}` : ''}, ${STATE_WORD[st].toLowerCase()}${DIFFICULTIES[m] ? `, ${DIFFICULTIES[m].medal} medal` : ''}${sq.hidden ? '' : ', has a side quest'}`);
     }
     for (const { s, b } of regionKeys) {
       const open = regionOpen(s);
@@ -1432,19 +1550,21 @@ export function createTrail(tools) {
       }
       const all = s.last - s.first + 1;
       const [name, meta, bar] = b.children;
-      name.textContent = s.region.name.replace(/^The /, '');
+      const title = chapter === 2 ? `Areas ${areaNo(s.first)} to ${areaNo(s.last)}` : s.region.name;
+      name.textContent = title.replace(/^The /, '');
       meta.children[0].textContent = `${won}/${all}`;
       meta.children[1].textContent = pts ? `${pts} ${pts === 1 ? 'pt' : 'pts'}` : '';
       bar.firstElementChild.style.width = `${(100 * won) / all}%`;
       b.disabled = !open;
       b.classList.toggle('locked', !open);
       b.classList.toggle('done', won === all);
-      b.setAttribute('aria-label', `${s.region.name}: ${open ? `${won} of ${all} cleared${pts ? `, ${pts} points` : ''}` : 'locked'}`);
+      b.setAttribute('aria-label', `${title}: ${open ? `${won} of ${all} cleared${pts ? `, ${pts} points` : ''}` : 'locked'}`);
     }
     const doneCount = Math.min(save.done, STOPS.length);
-    $('as-count').textContent = `${doneCount} of ${STOPS.length} cleared`;
-    $('as-pts').textContent = `${points} ${points === 1 ? 'pt' : 'pts'}`;
-    $('as-bar').style.width = `${(100 * doneCount) / STOPS.length}%`;
+    const here = chapter === 2 ? [0, 0] : [doneCount, points];
+    $('as-count').textContent = `${here[0]} of ${STOPS.length} cleared`;
+    $('as-pts').textContent = `${here[1]} ${here[1] === 1 ? 'pt' : 'pts'}`;
+    $('as-bar').style.width = `${(100 * here[0]) / STOPS.length}%`;
     $('hub-progress').textContent = `Chapter 1 · ${doneCount} of ${STOPS.length} cleared`;
     drawNext();
     refreshDots();
@@ -1453,7 +1573,7 @@ export function createTrail(tools) {
 
   // ---------- The Lobby's views (Dec 11, Adrian: "like a real video game home"; Ink) ----------
   // 'lobby': you in the middle, your things left, the board and the modes right. 'areas' (Play): the chapter's areas, the poster and
-  // Fight. 'ch2', 'pvp', 'practice': their panel. Back (K) goes home to the lobby. The still behind is the area you're up to, or on
+  // Fight. 'ch2': the same page, all locked. 'pvp', 'practice': their panel. Back (K) goes home to the lobby. The still behind is the area you're up to, or on
   // 'areas' the picked one. Layout and words mine, from his picks.
   const hereArea = () => STOPS[Math.min(save.done, STOPS.length - 1)].area;
   // You, standing, drawn once at the size on screen (a slow breath is CSS's, so nothing redraws per frame).
@@ -1474,7 +1594,7 @@ export function createTrail(tools) {
     const boss = !done && stop.kind === 'fight';
     c.classList.toggle('road', !boss);
     c.style.setProperty('--still', `url('shots/area-${Math.min(stop.area, SHOTS)}.jpg')`);
-    if (boss) fillBossCard(c, stop.hero, { mech: !!stop.mech });
+    if (boss) fillBossCard(c, stop.hero, { mech: !!stop.mech, duo: stop.also != null });
     const name = done ? 'Cleared' : nameOf(stop);
     $('hub-next-area').textContent = done ? 'Chapter 1' : `Area ${stop.area} · Up next`;
     $('hub-next-name').textContent = name;
@@ -1484,12 +1604,12 @@ export function createTrail(tools) {
   }
   // Dec 12 (Adrian: "I don't want them taking fullscreen, none should, including the play button"): the Lobby stays laid out as it is
   // (data-view stays 'lobby') and a view opens as a modal over it, dimmed behind: data-pane names it ('areas', 'friends', 'pvp',
-  // 'practice', 'ch2'). The Lobby behind is inert while one is open; the chapter tabs ride in the areas' and Chapter 2's modal.
+  // 'practice'). The Lobby behind is inert while one is open; the chapter tabs ride in the areas' page.
   const dim = Object.assign(document.createElement('div'), { className: 'hub-dim' });
   dim.addEventListener('click', () => setView('lobby'));
   hub.querySelector('.hub-mid').append(dim);
   // Dec 13 (Adrian: "instead of modal, make them look fullscreen when i click pvp, do the same on the play modal, use the background we
-  // have"): Play, Chapter 2 and PvP fill the screen over the Back Room (backroom.js); the other views stay modals.
+  // have"): Play and PvP fill the screen, PvP over the Back Room (backroom.js); the other views stay modals.
   const roomCanvas = Object.assign(document.createElement('canvas'), { className: 'hub-room' });
   roomCanvas.setAttribute('aria-hidden', 'true');
   hub.querySelector('.hub-mid').append(roomCanvas);
@@ -1498,26 +1618,35 @@ export function createTrail(tools) {
   const lobbyParts = () => [hub.querySelector('.hub-top'), ...hub.querySelectorAll('.hub-mid > :is(.hub-side, .hub-stage, .hub-modes, .hub-board, .hub-cards)')];
   const paneOpen = () => hub.dataset.pane ?? null;
   function setView(v) {
+    const to = v === 'ch2' ? 2 : 1;
+    if (v === 'ch2') v = 'areas';
+    if (to !== chapter) {
+      if (to === 2) chapterOnePick = [picked, pickedSide];
+      chapter = to;
+      [picked, pickedSide] = to === 2 ? [0, false] : chapterOnePick;
+      lastShown = lastRegion = null;
+      refresh();
+    }
     hub.dataset.view = 'lobby';
     if (v === 'lobby') delete hub.dataset.pane;
     else hub.dataset.pane = v;
     const pane = v === 'lobby' ? null : v === 'areas' ? 'map' : v;
     for (const p of hub.querySelectorAll('.hub-pane')) p.hidden = p.dataset.pane !== pane;
     for (const el of lobbyParts()) el.inert = v !== 'lobby';
-    if (pane === 'map') areas.querySelector('.as-head').prepend(chapterTabs);
-    else if (pane === 'ch2') hub.querySelector(`.hub-pane[data-pane='ch2']`).prepend(chapterTabs);
+    if (pane === 'map') areas.querySelector(wide ? '.ac-strip' : '.as-head').prepend(chapterTabs);
     else hub.querySelector('.hub-top').insertBefore(chapterTabs, hub.querySelector('.hub-meta'));
     for (const t of hub.querySelectorAll('.hub-tab')) {
-      const on = t.dataset.pane === pane;
+      const on = pane === 'map' && t.dataset.pane === (chapter === 2 ? 'ch2' : 'map');
       t.classList.toggle('on', on);
       t.setAttribute('aria-selected', String(on));
     }
     hub.classList.remove('show-board');
-    // Play's Spotlight covers the screen with its own picture (Dec 15), so the Back Room runs only behind Chapter 2 and PvP.
-    if (v === 'ch2' || v === 'pvp') requestAnimationFrame(() => backRoom.start());
+    // Play's Spotlight covers the screen with its own picture (Dec 15), so the Back Room runs only behind PvP.
+    if (v === 'pvp') requestAnimationFrame(() => backRoom.start());
     if (v === 'areas') {
       select(picked, pickedSide);
       fit();
+      showRow(undefined, true);
       focusPicked();
     } else {
       if (v === 'lobby') (drawLobbyYou(), showNews(newsAt), countOnline(), $('hub-play').focus({ preventScroll: true }), requestAnimationFrame(() => boardStale && fillBoard()));
@@ -1772,7 +1901,8 @@ export function createTrail(tools) {
     if (n.at > seen) localStorage.setItem(NEWS_SEEN, n.at);
   }
   setInterval(() => {
-    if (!paneOpen() && !hub.hidden && !document.hidden && !$('hub-news').matches(touchScreen() ? ':focus-within' : ':hover, :focus-within')) showNews(newsAt + 1);
+    // Only on the home itself (Dec 18: it turned on under every fight, a dropped frame each time).
+    if (document.body.dataset.screen === 'map' && !paneOpen() && !hub.hidden && !document.hidden && !$('hub-news').matches(touchScreen() ? ':focus-within' : ':hover, :focus-within')) showNews(newsAt + 1);
   }, 8000);
   // Dec 14 (Adrian: "swiping there should move next or previous"): a sideways swipe on the card turns it; the tap that ends a swipe
   // doesn't open its area.
@@ -1910,16 +2040,25 @@ export function createTrail(tools) {
 
   // The start screen, once a page load (his): the logo over the still, "Press any key". The first key, click or tap only lifts it.
   const title = $('hub-title');
+  // Signed out (Dec 17, Adrian): the press opens the sign-in card over the still, words gone, and the Lobby comes once it closes.
   function lift(e) {
-    if (title.hidden) return;
+    if (title.hidden || title.classList.contains('asking')) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (title.classList.contains('ask')) return title.classList.replace('ask', 'asking'), openStartCard();
     title.hidden = true;
     onBrowse();
     $('hub-play').focus({ preventScroll: true });
   }
   addEventListener('keydown', lift, true);
   addEventListener('pointerdown', lift, true);
+  new MutationObserver(() => {
+    if (!$('account').hidden || !title.classList.contains('asking')) return;
+    title.classList.remove('asking');
+    title.hidden = true;
+    onBrowse();
+    $('hub-play').focus({ preventScroll: true });
+  }).observe($('account'), { attributes: true, attributeFilter: ['hidden'] });
   // On a phone the leaderboard and the bag open as panels from the top bar.
   for (const b of hub.querySelectorAll('.hub-phone')) b.addEventListener('click', () => hub.classList.toggle(`show-${b.dataset.show}`));
   $('hub-dev-open').addEventListener('click', () => {
@@ -2090,11 +2229,11 @@ export function createTrail(tools) {
   // The dev name (Parcore) or ?campaign=1&wardrobe=1 lends you every piece. Never saved as found.
   const lendAll = new URLSearchParams(location.search).has('wardrobe');
   const hasCloth = (k, i) => lendAll || isDev(save) || ownsCloth(save.closet, k, i);
-  // A boss's set (Dec 15, BOSS_SETS) says who to beat, and on what, instead of where to look.
+  // A boss's piece (BOSS_SETS, a piece a difficulty since Dec 16) says who to beat, and on what, instead of where to look.
   const clothWords = (k, i) => {
     if (hasCloth(k, i)) return CLOTHES[k][i];
     const b = bossSetOf(`${k}${i}`);
-    if (b) return { name: 'Not earned yet', line: `Beat ${b.boss} on ${DIFFICULTIES[TOP_TIER].label} to earn ${b.name}.` };
+    if (b) return { name: 'Not earned yet', line: `Beat ${b.boss} on ${DIFFICULTIES[pieceTier(k)].label} or harder to earn the ${b.name.replace(/^The /, '')}'s ${SLOTS[k].toLowerCase()}.` };
     return { name: 'Not found yet', line: 'Look for it in a chest.' };
   };
   let tab = 'gear';
@@ -2118,7 +2257,8 @@ export function createTrail(tools) {
   }
 
   // A column a slot, its pieces down it. The gun's is shut for now, nothing in it to press (Adrian, Dec 14: "locked for now").
-  const CLOTH_PARTS = Object.keys(CLOTHES).filter((k) => k !== LOCKED_SLOT).map((k) => [k, CLOTHES[k].map((_, i) => i)]);
+  // A null is a piece taken out (heroes.js CLOTHES): never shown.
+  const CLOTH_PARTS = Object.keys(CLOTHES).filter((k) => k !== LOCKED_SLOT).map((k) => [k, CLOTHES[k].flatMap((c, i) => (c ? [i] : []))]);
   function fillClothes() {
     const all = CLOTH_PARTS.flatMap(([k, list]) => list.map((i) => hasCloth(k, i)));
     $('squad-count').textContent = `${all.filter(Boolean).length} / ${all.length}`;
@@ -2149,8 +2289,8 @@ export function createTrail(tools) {
     clothesIcon(art, k, i);
     tile.append(art);
     if (!mine) tile.insertAdjacentHTML('beforeend', `<i>${lockIcon()}</i>`);
-    // A boss's piece wears the top difficulty's gem on its lock: that's what earns it.
-    if (!mine && bossSetOf(`${k}${i}`)) tile.insertAdjacentHTML('beforeend', `<b class="boss-gem medal-${TOP_TIER}" aria-hidden="true"></b>`);
+    // A boss's piece wears its difficulty's gem on its lock: that's what earns it.
+    if (!mine && bossSetOf(`${k}${i}`)) tile.insertAdjacentHTML('beforeend', `<b class="boss-gem medal-${pieceTier(k)}" aria-hidden="true"></b>`);
     tile.addEventListener('focus', () => showCloth(k, i));
     tile.addEventListener('click', () => wearCloth(k, i));
     return tile;
@@ -2306,7 +2446,7 @@ export function createTrail(tools) {
     const lives = stop.lives ?? LIVES;
     $('pf-foe-lives').innerHTML = '<i class="on"></i>'.repeat(lives);
     $('pf-lives-n').textContent = `${lives} lives`;
-    if (!pf.hidden) fillBossCard(pf.querySelector('.ink-card'), stop.hero, { mech: !!stop.mech });
+    if (!pf.hidden) fillBossCard(pf.querySelector('.ink-card'), stop.hero, { mech: !!stop.mech, duo: stop.also != null });
   }
 
   // A gear tile (Ink, Dec 10): the piece in a well with its key beside it, its name, its skill and wait; J or a click opens its modal.
@@ -2454,7 +2594,7 @@ export function createTrail(tools) {
       });
     } else if (popKind === 'clothes') {
       const k = popAt;
-      tiles = CLOTHES[k].map((_, i) => {
+      tiles = CLOTHES[k].flatMap((c, i) => (c ? [i] : [])).map((i) => {
         const mine = hasCloth(k, i);
         const { name, line } = clothWords(k, i);
         const art = Object.assign(document.createElement('canvas'), { className: 'gear-svg', width: 96, height: 96 });
@@ -2790,6 +2930,7 @@ export function createTrail(tools) {
     // first: the page's own first open, which shows the start screen.
     open(next, at, first = false) {
       save = next;
+      chapter = 1;
       const after = at !== undefined;
       if (!after) {
         let last = NaN;
@@ -2817,7 +2958,7 @@ export function createTrail(tools) {
     },
     // L over Play's areas: the difficulty one step harder, round to Easy after Legend (Dec 15; it cycled List / Card / Path before).
     view() {
-      if (hub.hidden || paneOpen() !== 'areas' || !diffBox.hidden || !pf.hidden) return false;
+      if (hub.hidden || chapter === 2 || paneOpen() !== 'areas' || !diffBox.hidden || !pf.hidden) return false;
       pickTier(TIERS[(TIERS.indexOf(save.diff ?? 'medium') + 1) % TIERS.length]);
       return true;
     },

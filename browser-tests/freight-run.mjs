@@ -120,3 +120,23 @@ for (const view of views) {
     }
   }
 }
+// Dec 17: the disc stays off the floor plate, and a dive or jump that counts clears it however late the press (200 ms is the ask's end).
+for (const late of [40, 195]) {
+  const e = freightEntrance({ mech: true, start: FREIGHT_START }, 0, 1, noop, false, 'Tester');
+  e.tick(0);
+  for (let k = 0; k < 4; k++) {
+    const from = e.probe(0).asks[k] + late;
+    e.pass(k, from);
+    for (let t = from + 20; t < from + 700; t += 10) {
+      const { you, cage } = e.probe(t);
+      const R = e.debug().rig;
+      const [dx, dy] = [R.dx[Math.floor(t / 4)], R.ddy[Math.floor(t / 4)]];
+      if (dy + 24 > cage - 8) fail('the disc is down on the floor', `ask ${k + 1} at ${t}`);
+      if (k !== 1 && k !== 2) continue;
+      const top = you.y - (you.dash ? 36 : 46);
+      const gap = Math.hypot(Math.max(0, Math.abs(dx - you.x) - 9), Math.max(0, top - dy, dy - you.y)) - 24;
+      if (gap < -1) fail('the disc goes through you', `ask ${k + 1}, pressed ${late} in, at ${t}: ${gap.toFixed(1)}`);
+    }
+  }
+}
+console.log('the disc clears you and the floor');

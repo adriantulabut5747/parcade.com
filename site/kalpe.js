@@ -17,7 +17,7 @@
 // in team colour, a short blade at the hip.
 // His kit's casts (Area 19): the near hand cutting the log's rope (`cut`), the far hand up on his grapple line, blade out (`line`: the Zipline
 // and the Falling Hawk's haul), the hand sign before Substitution and Shadow Step (`seal`). Every pose, colour, size and timing here is mine.
-import { O, STATES, SCARF, SCARF_DARK, WARM, WARMC, TAU, INK, GOLD, clamp, lerp, smooth, add, stand, inked, limb, hand, tube, headPath, drawFace, angOf, stampSniper, sniperBody } from './sniper.js';
+import { O, STATES, SCARF, SCARF_DARK, WARM, WARMC, TAU, INK, GOLD, clamp, lerp, smooth, add, stand, inked, limb, hand, tube, headPath, drawFace, angOf, stampSniper, sniperBody, bodyArm } from './sniper.js';
 import { downIn } from './emman.js';
 
 export const BUFF = 1.1;
@@ -64,6 +64,93 @@ const SKIN = ['#f2cba4', '#e2b48c', '#a8784e'];
 const WRAP = '#cfc6b0';
 const STEEL = ['#e2e7ee', '#8e97a4', '#3c434e'];
 const LACQ = ['#3a353c', '#0c0a0e'];
+
+// ---------- His men, each his own (Dec 17, Adrian: "all detailed, variated ... each one should have different personalities ... research
+// what ninja normally have ... but still uniformed, like they belong to the same group") ----------
+// The uniform, on every one: the persimmon-tanned cloth (CHAR), the hood and its tail, the team-colour sash and its knot, hemp shin wraps
+// and split-toe tabi, the short blade at the hip, and the clan's crest in gold on the hood's brow (new). Each man: his skin, his lids
+// (the temper in his eyes), the slit, what covers his lower face, his headgear, and the kit of his trade, from what shinobi carried:
+// a hachigane (steel brow plate), kusari-katabira (mail under the jacket), tekko (plated hand guards), a kaginawa (rope and grapple),
+// a kunai on the thigh, hira-shuriken on a bandolier, a fukiya (blowgun) and poison vials, a kusarigama (sickle and chain), metsubushi
+// (blinding-powder eggs), a tanto, two short blades on the back, a kitsune mask from the festival. Every man, colour and number mine.
+// Dec 17, later (Adrian: "they still look all the same ... all different but same theme"), then again (Adrian: "so bad, some are bald,
+// some have makeup and whites ... I want them to be just ninjas, not that intimidating but cool, detailed and realistic", and no
+// eyebrows): every man a hooded, masked shinobi in the dark dyes of the trade, no two alike in cloth, hood, face cover, brow and kit.
+// What ties them: the cut of the jacket, the team sash, the hemp wraps and tabi, the hip blade, the clan crest on the back shoulder.
+// cloth: lit, mid, dark, far, edge (the jacket's crossed edge). face: cloth (the hood's own), cover (a separate face cloth, its own
+// dye, tied behind), lacquer or iron (a dark half mask). brow: a steel hachigane on a band. mail: a chain-mail hood. big: drawn that
+// much bigger. tail: the hood tail's length (0: none); tails2: a second one.
+const CLOTH = {
+  indigo: { lit: '#3c4a6c', mid: '#28324c', dark: '#0e1222', far: '#1e2538', edge: '#5c6a8c' },
+  soot: { lit: '#46423f', mid: '#302c2a', dark: '#0c0a0a', far: '#221f1d', edge: '#6a625c' },
+  slate: { lit: '#465260', mid: '#303944', dark: '#0e1218', far: '#242b34', edge: '#62707e' },
+  wine: { lit: '#5e2a24', mid: '#431c18', dark: '#170807', far: '#331512', edge: '#7c4a40' },
+  olive: { lit: '#545a38', mid: '#3c4028', dark: '#14160b', far: '#2c301c', edge: '#767a54' },
+  tea: { lit: '#66523a', mid: '#4a3b28', dark: '#18120a', far: '#36291b', edge: '#887258' },
+  rust: { lit: '#764a30', mid: '#563521', dark: '#24150c', far: '#40271a', edge: '#906448' },
+  night: { lit: '#30343f', mid: '#20232c', dark: '#07080c', far: '#161820', edge: '#4c5262' },
+};
+export const MEN = [
+  { name: 'The Shade', cloth: CLOTH.night, face: 'cloth', skin: ['#dcc0a0', '#bea284'], slit: 0.5, tail: 21, tails2: true, kit: ['blowgun', 'vials'] },
+  { name: 'The Hound', cloth: CLOTH.indigo, face: 'cover', cover: CLOTH.night, brow: true, skin: ['#e8bc92', '#cc9c72'], tail: 13, kit: ['rope', 'kunai'] },
+  { name: 'The Chain', cloth: CLOTH.soot, mail: true, face: 'iron', skin: ['#d2a27a', '#b0825c'], big: 1.05, tail: 0, kit: ['chain', 'sickle', 'mail', 'tekko'] },
+  { name: 'The Thorn', cloth: CLOTH.olive, face: 'cover', cover: CLOTH.soot, skin: ['#f2cba4', '#e2b48c'], tail: 11, kit: ['stars', 'tanto'] },
+  { name: 'The Blade', cloth: CLOTH.rust, face: 'lacquer', brow: true, skin: ['#e2b48c', '#c69a72'], slit: 0.52, tail: 15, kit: ['twin', 'tekko'] },
+  { name: 'The Smoke', cloth: CLOTH.slate, face: 'cloth', skin: ['#e8c4a0', '#cca482'], slit: 0.46, tail: 17, kit: ['eggs', 'stars'] },
+  { name: 'The Veteran', cloth: CLOTH.tea, face: 'iron', brow: true, skin: ['#c8966c', '#a87a52'], big: 1.03, tail: 9, kit: ['mail', 'patch', 'tekko', 'tanto'] },
+  { name: 'The Reed', cloth: CLOTH.wine, face: 'cover', cover: CLOTH.night, skin: ['#f2cba4', '#e2b48c'], slit: 0.54, tail: 19, kit: ['kunai', 'vials'] },
+];
+const MN = MEN.length;
+// Shuffled once per page load like the soldiers (soldier.js), so who is who is new every visit; a man keeps his look through a scene.
+const PERM = Array.from({ length: MN }, (_, k) => k);
+for (let k = MN - 1; k > 0; k--) {
+  const j = Math.floor(Math.random() * (k + 1));
+  [PERM[k], PERM[j]] = [PERM[j], PERM[k]];
+}
+// v: a film's own number for the man (one per man in the scene), else his id in a fight.
+// The number that gives look k on this page load (herosheet.html's `men`).
+export const vOfMan = (k) => PERM.indexOf(k);
+export const manOf = (o) => PERM[((Math.floor(Math.abs(o?.v ?? o?.id ?? 0)) % MN) + MN) % MN];
+let M = MEN[0];
+// The cloth of the man being drawn (Kalpe's men only).
+let CL = MEN[0].cloth;
+const has = (k) => M.kit.includes(k);
+// The clan's crest on every hood (Dec 17): Mae's fan over Kalpe's grapple in a ring, as on their banners (art.js `clanCrest`), drawn
+// small on a dark disc. (A plain ring with a cross read as a close button.)
+function crest(g, x, y, r) {
+  ell(g, INK, x, y, r + 0.7, r + 0.7);
+  ell(g, '#24160c', x, y, r + 0.2, r + 0.2);
+  g.strokeStyle = GOLD;
+  g.lineWidth = r * 0.16;
+  g.beginPath();
+  g.arc(x, y, r * 0.86, 0, TAU);
+  g.stroke();
+  g.fillStyle = GOLD;
+  g.beginPath();
+  g.moveTo(x, y + r * 0.18);
+  g.arc(x, y + r * 0.18, r * 0.6, Math.PI * 1.13, Math.PI * 1.87);
+  g.closePath();
+  g.fill();
+  line(g, GOLD, r * 0.14, x, y + r * 0.18, x, y + r * 0.62);
+  line(g, GOLD, r * 0.12, x - r * 0.22, y + r * 0.5, x + r * 0.22, y + r * 0.62);
+}
+// A four-pointed throwing star, steel, a hole in the middle.
+function star4(g, x, y, r, a = 0.3) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  inked(g, STEEL[1], () => {
+    for (let i = 0; i < 8; i++) {
+      const rr = i % 2 ? r * 0.36 : r;
+      const t = (i * Math.PI) / 4;
+      g.lineTo(Math.cos(t) * rr, Math.sin(t) * rr);
+    }
+    g.closePath();
+  }, 0.7);
+  line(g, STEEL[0], 0.4, -r * 0.7, -0.2, r * 0.1, -0.2);
+  ell(g, STEEL[2], 0, 0, r * 0.2, r * 0.2);
+  g.restore();
+}
 
 // ---------- His poses ----------
 // Swing Log: the near hand cuts the rope, a short blade from high behind down across in front. u 0-1 through TLOG_CUT.
@@ -199,6 +286,7 @@ function heldBlade(g, L) {
   line(g, INK, 3, ...p(-5), ...p(-1));
   line(g, '#26222a', 1.6, ...p(-5), ...p(-1));
   const tip = p(22, -1.2);
+  bladeTip = tip;
   inked(g, '#d6dae0', () => {
     g.moveTo(...p(2.2, -0.9));
     g.quadraticCurveTo(...p(13, -1.4), ...tip);
@@ -206,8 +294,20 @@ function heldBlade(g, L) {
     g.closePath();
   }, 1);
   line(g, 'rgba(255,255,255,.85)', 0.5, ...p(4, -0.5), ...p(19, -1.1));
+  // His poster's beat (poster.js): a bright sheen running from the guard to the tip, inside the blade so the outline doesn't ring it.
+  if (GLINT >= 0) {
+    const d = 4 + GLINT * 15;
+    const k = Math.sin(GLINT * Math.PI);
+    line(g, `rgba(255,251,232,${(0.55 * k).toFixed(2)})`, 1.7, ...p(d - 4.5, -0.45), ...p(d + 4.5, -0.75));
+    line(g, `rgba(255,255,255,${k.toFixed(2)})`, 0.9, ...p(d - 2.2, -0.55), ...p(d + 2.2, -0.7));
+  }
   inked(g, GOLD, () => g.ellipse(...p(2), 0.9, 2.4, a, 0, TAU), 0.7);
 }
+// 0-1 along the blade while his poster's glint runs, -1 off.
+let GLINT = -1;
+export const bladeGlint = (k) => (GLINT = k);
+// The last held blade's tip, in the body's own units (the poster's flash off it).
+export let bladeTip = null;
 // Split-toe tabi on a straw sandal: the sole, the boot with its split, the sandal's thong over the instep.
 function tabi(g, a, ang, near) {
   const [L, h] = O.boot;
@@ -468,7 +568,7 @@ function kalpeBack(g, P, r, t, look) {
     sashTails(g, SASH_AT(r), [-0.5, 0.87], [-0.3, 0.95]);
   }
   coatUpper(g, P, r);
-  backBlade(g, r, P, look?.drawn);
+  backBlade(g, r, P, look?.drawn || P.drawn);
   const hs = P.hands || [];
   limb(g, ARM_W, [r.fS, r.farArm.j, r.farArm.e], false);
   tube(g, r.fS, r.farArm.j, 5.4, NAVY.far, 2.6);
@@ -742,19 +842,43 @@ function hoodHead(g, face, blink, look, C, kalpe) {
   ell(g, 'rgba(0,0,0,.28)', -rx * 1.0, ry * 0.15, rx * 0.5, ry * 1.1);
   if (WARM) ell(g, WARMC + '.28)', 0, ry * 1.05, rx * 0.8, ry * 0.24);
   g.restore();
-  // The slit.
-  const slit = () => g.roundRect(-rx * 0.5, ry * 0.12, rx * 1.48, ry * 0.6, ry * 0.28);
+  // A hood of chain mail: rows of rings over the whole head.
+  if (!kalpe && M.mail) {
+    g.save();
+    g.beginPath();
+    headPath(g, rx, ry);
+    g.clip();
+    g.strokeStyle = 'rgba(20,22,28,.55)';
+    g.lineWidth = 0.45;
+    for (let y = -ry * 1.1; y < ry * 1.2; y += 1.5) {
+      g.beginPath();
+      for (let x = -rx * 1.1 + ((y / 1.5) % 2 ? 0.75 : 0); x < rx * 1.1; x += 1.5) g.arc(x, y, 0.7, Math.PI * 0.1, Math.PI * 0.9);
+      g.stroke();
+    }
+    g.restore();
+  }
+  // The slit (a man's own height of it: the watchful ones narrower).
+  const sh = kalpe ? 0.6 : M.slit ?? 0.6;
+  const sy0 = ry * (0.42 - sh / 2);
+  const slit = () => g.roundRect(-rx * 0.5, sy0, rx * 1.48, ry * sh, ry * sh * 0.46);
+  const skin = kalpe ? [SKIN[1], SKIN[0]] : [M.skin[1], M.skin[0]];
   g.save();
   g.beginPath();
   slit();
-  g.fillStyle = grad(g, 0, ry * 0.12, 0, ry * 0.72, SKIN[1], SKIN[0]);
+  g.fillStyle = grad(g, 0, sy0, 0, sy0 + ry * sh, ...skin);
   g.fill();
   g.clip();
-  drawFace(g, face, blink, look);
+  drawFace(g, face, blink, look, kalpe);
   g.fillStyle = 'rgba(10,8,12,.35)';
   g.fillRect(-rx, ry * 0.08, rx * 2, ry * 0.12);
   g.restore();
   inked(g, 'rgba(0,0,0,0)', slit, 1.2);
+  // His men: the wrap's edge round the face opening, a fold over the slit, its seam back over the crown.
+  if (!kalpe) {
+    line(g, 'rgba(0,0,0,.4)', 1.1, -rx * 0.56, sy0 - 1.6, rx * 1.02, sy0 - 2.2);
+    line(g, 'rgba(255,255,255,.1)', 0.7, -rx * 0.56, sy0 - 2.6, rx * 1.0, sy0 - 3.2);
+    line(g, 'rgba(0,0,0,.3)', 0.7, -rx * 0.2, -ry * 1.08, -rx * 0.62, sy0 - 2);
+  }
   // The wrap's folds over the crown.
   g.strokeStyle = 'rgba(255,255,255,.14)';
   g.lineWidth = 1;
@@ -772,16 +896,65 @@ function hoodHead(g, face, blink, look, C, kalpe) {
     line(g, 'rgba(20,24,30,.8)', 0.6, rx * 0.3, -ry * 0.32, rx * 0.5, -ry * 0.02);
     return;
   }
-  // The face plate: dark lacquer, a thin gold edge, three breathing slits.
-  inked(g, grad(g, 0, ry * 0.72, 0, ry * 1.2, '#2a2622', '#0c0b0a'), () => {
-    g.moveTo(-rx * 0.4, ry * 0.76);
-    g.lineTo(rx * 1.0, ry * 0.74);
+  menHead(g, rx, ry, sy0, sh);
+}
+// The rest of a man's head: the scar's mended cut on the cloth, what covers his face, and his hat or helmet.
+function menHead(g, rx, ry, sy0, sh) {
+  const lower = ry * Math.max(0.74, 0.42 + sh / 2 + 0.02);
+  const plate = () => {
+    g.moveTo(-rx * 0.4, lower + ry * 0.02);
+    g.lineTo(rx * 1.0, lower);
     g.quadraticCurveTo(rx * 0.9, ry * 1.12, rx * 0.25, ry * 1.18);
-    g.quadraticCurveTo(-rx * 0.3, ry * 1.12, -rx * 0.4, ry * 0.76);
+    g.quadraticCurveTo(-rx * 0.3, ry * 1.12, -rx * 0.4, lower + ry * 0.02);
     g.closePath();
-  }, 1.2);
-  line(g, GOLD, 0.6, -rx * 0.34, ry * 0.8, rx * 0.94, ry * 0.78);
-  for (const x of [0.12, 0.34, 0.56]) line(g, 'rgba(255,255,255,.22)', 0.6, rx * x, ry * 0.92, rx * x + 0.4, ry * 1.06);
+  };
+  const F = M.face;
+  if (F === 'lacquer') {
+    inked(g, grad(g, 0, ry * 0.72, 0, ry * 1.2, '#2a2622', '#0c0b0a'), plate, 1.2);
+    line(g, 'rgba(255,211,92,.5)', 0.5, -rx * 0.34, lower + ry * 0.06, rx * 0.94, lower + ry * 0.04);
+    for (const x of [0.12, 0.34, 0.56]) line(g, 'rgba(255,255,255,.14)', 0.5, rx * x, ry * 0.92, rx * x + 0.4, ry * 1.06);
+  } else if (F === 'iron') {
+    // A dark iron half mask: a nose guard, two rivets, rust in its seams.
+    inked(g, grad(g, 0, ry * 0.72, 0, ry * 1.2, '#565c66', '#1c1f24'), plate, 1.2);
+    inked(g, grad(g, rx * 0.7, lower, rx * 1.1, lower, '#6c727c', '#2c3036'), () => {
+      g.moveTo(rx * 0.66, lower - 0.4);
+      g.lineTo(rx * 1.12, lower + ry * 0.12);
+      g.lineTo(rx * 0.78, lower + ry * 0.2);
+      g.closePath();
+    }, 0.9);
+    for (const x of [-0.18, 0.5]) ell(g, '#8a9098', rx * x, ry * 0.92, 0.55, 0.55);
+    ell(g, 'rgba(112,58,28,.3)', rx * 0.1, ry * 1.06, 2.2, 1);
+    line(g, 'rgba(255,255,255,.12)', 0.6, rx * 0.2, lower + ry * 0.1, rx * 0.9, lower + ry * 0.06);
+  } else if (F === 'cover') {
+    // A separate face cloth in its own dye over the nose, tied behind: its top edge folded, a crease down from the nose, the knot.
+    const K = M.cover;
+    inked(g, grad(g, 0, lower, 0, ry * 1.2, K.lit, K.dark), () => {
+      g.moveTo(-rx * 1.0, lower + ry * 0.06);
+      g.lineTo(rx * 1.04, lower - ry * 0.02);
+      g.quadraticCurveTo(rx * 0.96, ry * 1.14, rx * 0.25, ry * 1.2);
+      g.quadraticCurveTo(-rx * 0.62, ry * 1.12, -rx * 1.0, lower + ry * 0.06);
+      g.closePath();
+    }, 1.1);
+    line(g, K.edge, 0.7, -rx * 0.9, lower + ry * 0.1, rx * 0.98, lower + ry * 0.03);
+    line(g, 'rgba(0,0,0,.35)', 0.7, rx * 0.78, lower + ry * 0.12, rx * 0.6, ry * 1.12);
+    line(g, 'rgba(0,0,0,.3)', 0.6, rx * 0.2, lower + ry * 0.16, rx * 0.06, ry * 1.12);
+    inked(g, K.mid, () => g.ellipse(-rx * 0.96, lower + ry * 0.12, 1.6, 1.3, 0, 0, TAU), 0.8);
+  } else {
+    // Cloth: the hood's own cloth over his nose, a fold under the slit and a stitched hem.
+    line(g, 'rgba(0,0,0,.4)', 0.9, -rx * 0.34, lower + ry * 0.05, rx * 0.96, lower + ry * 0.02);
+    line(g, 'rgba(255,255,255,.12)', 0.7, -rx * 0.3, lower + ry * 0.12, rx * 0.9, lower + ry * 0.1);
+  }
+  // A hachigane: a dark steel plate on a cloth band round the hood, two rivets, a nick in it.
+  if (M.brow) {
+    inked(g, CL.far, () => g.roundRect(-rx * 1.02, -ry * 0.3, rx * 2.04, ry * 0.3, ry * 0.12), 0.9);
+    inked(g, grad(g, 0, -ry * 0.36, 0, ry * 0.04, '#8a9098', '#30343a'), () => g.roundRect(-rx * 0.06, -ry * 0.36, rx * 0.98, ry * 0.38, ry * 0.12), 1);
+    for (const x of [0.04, 0.78]) ell(g, '#22262c', rx * x, -ry * 0.17, 0.55, 0.55);
+    line(g, 'rgba(14,16,20,.7)', 0.5, rx * 0.36, -ry * 0.3, rx * 0.5, -ry * 0.04);
+  }
+  if (M.mail) {
+    // A cloth brow band over the mail.
+    inked(g, CL.mid, () => g.roundRect(-rx * 1.02, -ry * 0.26, rx * 2.04, ry * 0.24, ry * 0.1), 0.8);
+  }
 }
 
 // ---------- On springs (Dec 10, the same physics as Emman's, Juno's and Harry's; the numbers are mine) ----------
@@ -800,7 +973,7 @@ function swayOf(o, r) {
   const dt0 = S ? (t - S.t) / 1000 : 0;
   // New, or back after a gap or a respawn: start at rest.
   if (!S || dt0 < 0 || dt0 > 0.5 || Math.hypot(x - S.x, y - S.y) > 120) {
-    S = { t, x, y, vx: 0, vy: 0, sk: 0.08, skv: 0, th: [0, 0, 0, 0, 0], w: [0, 0, 0, 0, 0] };
+    S = { t, x, y, vx: 0, vy: 0, sk: 0.08, skv: 0, wave: 0, th: [0, 0, 0, 0, 0], w: [0, 0, 0, 0, 0] };
     SWAY.set(id, S);
     if (SWAY.size > 32) SWAY.delete(SWAY.keys().next().value);
     return S;
@@ -813,8 +986,10 @@ function swayOf(o, r) {
   const ax = clamp((vx - S.vx) / dt, -4000, 4000);
   const ay = clamp((vy - S.vy) / dt, -4000, 4000);
   Object.assign(S, { t, x, y, vx, vy });
-  const skq = clamp(0.08 + 0.0026 * vx * f + 0.00018 * ax * f + 0.00045 * ay, -0.3, 1.25);
-  const pend = (th, w, len, drag, damp) => (-(GRAV - ay) * Math.sin(th) - (ax + drag * vx) * Math.cos(th)) / len - damp * w;
+  // o.breeze: a headwind in px/s while he stands (his live poster, poster.js), felt as if he ran into it.
+  const vxa = vx + (o.breeze ?? 0) * f;
+  const skq = clamp(0.08 + 0.0026 * vxa * f + 0.00018 * ax * f + 0.00045 * ay, -0.3, 1.25);
+  const pend = (th, w, len, drag, damp) => (-(GRAV - ay) * Math.sin(th) - (ax + drag * vxa) * Math.cos(th)) / len - damp * w;
   const n = Math.ceil(dt / (1 / 240));
   const h = dt / n;
   for (let i = 0; i < n; i++) {
@@ -906,7 +1081,9 @@ function hoodTail(g, d) {
   const [x, y] = HOOD_AT();
   g.save();
   g.translate(x, y);
-  clothTail(g, d, 13, 5, CHAR.mid, 1.2);
+  if ((M.tail ?? 13) <= 0) return g.restore();
+  clothTail(g, d, M.tail ?? 13, 5, CL.mid, 1.2);
+  if (M.tails2) clothTail(g, [d[0] * 0.9 - 0.2, d[1] + 0.35], (M.tail ?? 13) * 0.8, 4, CL.far, 0.6);
   g.restore();
 }
 function maskedTorso(g, P, r, t, look) {
@@ -922,6 +1099,49 @@ function maskedTorso(g, P, r, t, look) {
   inked(g, GOLD, () => g.roundRect(-1.8, 10.6, 3.6, 2, 0.8), 0.7);
   inked(g, '#2a2826', () => g.roundRect(-1.2, -5.5, 2.4, 5.8, 0.8), 0.9);
   g.restore();
+  // Behind him: the blowgun, the two short blades, the rope's coil. Out past the back of the big head, or the head hides them.
+  // A long thing along the back, from its low end a to its high end b.
+  const along = (a, b, fn) => {
+    g.save();
+    g.translate(...a);
+    g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
+    fn(Math.hypot(b[0] - a[0], b[1] - a[1]));
+    g.restore();
+  };
+  if (has('blowgun')) {
+    along([-2, 6], [-17, -31], (L) => {
+      inked(g, grad(g, 0, -1.1, 0, 1.1, '#cdb978', '#7a6a36'), () => g.roundRect(0, -1.1, L, 2.2, 1), 1);
+      for (const u of [0.18, 0.42, 0.66, 0.9]) line(g, '#5a4c26', 0.7, L * u, -1.1, L * u, 1.1);
+      ell(g, INK, L, 0, 0.6, 0.8);
+    });
+  }
+  if (has('twin')) {
+    for (const [a, b] of [[[1, 3], [-15, -25]], [[-3, 5], [-19, -15]]]) {
+      along(a, b, (L) => {
+        inked(g, '#121110', () => g.roundRect(0, -1.3, L - 6, 2.6, 1), 1);
+        inked(g, GOLD, () => g.roundRect(L - 6.6, -1.9, 1.3, 3.8, 0.5), 0.6);
+        inked(g, '#2a2826', () => g.roundRect(L - 5.3, -1.1, 5.3, 2.2, 0.8), 0.9);
+        for (const x of [L - 4.4, L - 2.8, L - 1.2]) line(g, 'rgba(232,222,196,.45)', 0.4, x, -1, x + 0.8, 1);
+      });
+    }
+  }
+  if (has('rope')) {
+    for (let i = 0; i < 3; i++) inked(g, i % 2 ? '#a68a5c' : '#b89a6a', () => g.ellipse(-O.bot - 1.6 + i * 0.4, -6 + i * 0.5, 3.6, 2.4, 0.2, 0, TAU), 0.8);
+    // The grapple's iron hook under the coil.
+    g.strokeStyle = INK;
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(-O.bot - 2, -3.6);
+    g.lineTo(-O.bot - 2.2, 0.6);
+    for (const s of [-1, 1]) {
+      g.moveTo(-O.bot - 2.2, 0.6);
+      g.quadraticCurveTo(-O.bot - 2.2 + s * 2.4, 1.4, -O.bot - 2.2 + s * 2.2, -0.6);
+    }
+    g.stroke();
+    g.strokeStyle = STEEL[1];
+    g.lineWidth = 0.7;
+    g.stroke();
+  }
   g.beginPath();
   // The wrapped jacket, crossed at the chest.
   g.moveTo(-O.bot - 0.4, 2);
@@ -930,15 +1150,105 @@ function maskedTorso(g, P, r, t, look) {
   g.quadraticCurveTo(O.bot + 0.6, -T * 0.5, O.bot + 0.4, 2);
   g.quadraticCurveTo(0, 3.4, -O.bot - 0.4, 2);
   g.closePath();
-  g.fillStyle = grad(g, 0, -T - 1, 0, 2, CHAR.lit, CHAR.dark);
+  g.fillStyle = grad(g, 0, -T - 1, 0, 2, CL.lit, CL.dark);
   g.fill();
   g.strokeStyle = INK;
   g.lineWidth = 1.6;
   g.stroke();
   if (WARM) ell(g, WARMC + '.22)', 0, 1.5, 8, 2.4);
-  line(g, '#a8744c', 1.4, -O.top + 0.4, -T + 0.5, O.bot - 1.2, -4.6);
-  line(g, '#a8744c', 1, O.top, -T + 0.5, 0.6, -T * 0.45);
+  // Mail under the jacket, showing at the collar (kusari-katabira).
+  if (has('mail')) {
+    inked(g, '#4a4e56', () => g.ellipse(2.6, -T + 2.6, 2.8, 2.4, 0, 0, TAU), 0.7);
+    for (let y = -T + 1.2; y < -T + 4.6; y += 1.1) for (let x = 0.6 + ((y * 7) % 1); x < 4.8; x += 1.1) ell(g, 'rgba(200,206,214,.55)', x, y, 0.34, 0.34);
+  }
+  // A mended patch on an old jacket.
+  if (has('patch')) {
+    inked(g, CL.far, () => g.roundRect(-4.6, -10, 4, 3.6, 0.4), 0.7);
+    stitch(g, () => g.roundRect(-4.2, -9.6, 3.2, 2.8, 0.3), 'rgba(232,222,196,.55)', 0.45);
+  }
+  line(g, CL.edge, 1.4, -O.top + 0.4, -T + 0.5, O.bot - 1.2, -4.6);
+  line(g, CL.edge, 1, O.top, -T + 0.5, 0.6, -T * 0.45);
+  // The clan crest on the back shoulder, on every man.
+  crest(g, -O.top + 1.2, -T + 3.6, 1.9);
   sash(g);
+  // His trade, on the front.
+  const strap = (c, w) => {
+    line(g, INK, w + 1.4, -O.top + 0.4, -T + 0.6, O.bot - 0.6, -4.6);
+    line(g, c, w, -O.top + 0.4, -T + 0.6, O.bot - 0.6, -4.6);
+  };
+  const onStrap = (u) => [lerp(-O.top + 0.4, O.bot - 0.6, u), lerp(-T + 0.6, -4.6, u)];
+  if (has('stars')) {
+    strap('#2a1c12', 2.2);
+    for (const u of [0.3, 0.56, 0.82]) star4(g, ...onStrap(u), 2.4, u * 2);
+    // And one in the hand-ready pouch at the hip.
+    star4(g, -O.bot + 2.2, 1.6, 2.2, 0.7);
+  }
+  if (has('rope')) {
+    strap('#b89a6a', 1.6);
+    g.strokeStyle = 'rgba(60,40,20,.55)';
+    g.lineWidth = 0.5;
+    g.beginPath();
+    for (let u = 0.06; u < 1; u += 0.09) {
+      const [x, y] = onStrap(u);
+      g.moveTo(x - 0.6, y - 0.6);
+      g.lineTo(x + 0.6, y + 0.6);
+    }
+    g.stroke();
+  }
+  if (has('chain')) {
+    // A heavy iron chain over his shoulder, link by link, to the far hip.
+    for (let u = 0.04; u < 1; u += 0.085) {
+      const [x, y] = onStrap(u);
+      inked(g, STEEL[1], () => g.ellipse(x, y, 1.5, 0.9, Math.round(u * 12) % 2 ? 0.6 : -0.9, 0, TAU), 0.6);
+    }
+  }
+  if (has('vials')) {
+    for (const [x, c] of [[1.2, '#5e8a4c'], [3.2, '#8a7a3a'], [5.1, '#4c6e7a']]) {
+      inked(g, c, () => g.roundRect(x - 0.8, -0.4, 1.6, 3.4, 0.7), 0.6);
+      ell(g, '#c8a878', x, -0.5, 0.7, 0.45);
+      line(g, 'rgba(255,255,255,.45)', 0.35, x - 0.3, 0.3, x - 0.3, 2.2);
+    }
+  }
+  if (has('tanto')) {
+    g.save();
+    g.translate(4.6, -3);
+    g.rotate(-0.55);
+    inked(g, '#1a1414', () => g.roundRect(-5, -0.9, 7, 1.8, 0.8), 0.8);
+    inked(g, GOLD, () => g.roundRect(1.8, -1.2, 0.8, 2.4, 0.3), 0.5);
+    inked(g, '#7a1e16', () => g.roundRect(2.6, -0.8, 4, 1.6, 0.6), 0.8);
+    g.restore();
+  }
+  if (has('sickle')) {
+    // A kusarigama tucked in the sash at the back: the haft, the hooked blade, a few links of its chain.
+    g.save();
+    g.translate(-O.bot + 0.6, -2.6);
+    g.rotate(0.5);
+    inked(g, '#5a3a22', () => g.roundRect(-0.9, -2, 1.8, 11, 0.8), 0.9);
+    inked(g, grad(g, 0, -6, 0, -1, STEEL[0], STEEL[2]), () => {
+      g.moveTo(-0.6, -2);
+      g.quadraticCurveTo(-6.4, -3.6, -7.4, 0.6);
+      g.quadraticCurveTo(-5.6, -1.8, -0.6, -0.6);
+      g.closePath();
+    }, 0.8);
+    for (let i = 0; i < 4; i++) inked(g, STEEL[2], () => g.ellipse(0.6 + i * 0.5, 9.4 + i * 1.5, 0.8, 0.5, 1.2, 0, TAU), 0.4);
+    g.restore();
+  }
+  if (has('eggs')) {
+    // Metsubushi: blinding-powder eggs in a net at the hip, fuses up.
+    for (const [x, y] of [[-O.bot + 1.2, 1.8], [-O.bot + 3.6, 2.4], [-O.bot + 2.4, 4]]) {
+      inked(g, '#2a2826', () => g.arc(x, y, 1.6, 0, TAU), 0.7);
+      ell(g, 'rgba(255,255,255,.25)', x - 0.5, y - 0.6, 0.5, 0.4);
+      line(g, '#c8a878', 0.5, x + 0.4, y - 1.4, x + 1, y - 2.4);
+    }
+    g.strokeStyle = 'rgba(184,166,132,.6)';
+    g.lineWidth = 0.4;
+    g.beginPath();
+    g.moveTo(-O.bot, 0.4);
+    g.lineTo(-O.bot + 4.6, 5);
+    g.moveTo(-O.bot + 5, 0.6);
+    g.lineTo(-O.bot + 0.4, 5);
+    g.stroke();
+  }
   if (look.holster) {
     g.save();
     g.translate(1.5, -1.5);
@@ -952,20 +1262,43 @@ function maskedBack(g, P, r, t, look) {
   if (!STAMP) sashTails(g, SASH_AT(r), [-0.5, 0.87], [-0.3, 0.95]);
   const hs = P.hands || [];
   limb(g, O.limbW + 0.3, [r.fS, r.farArm.j, r.farArm.e], false);
-  tube(g, r.fS, r.farArm.j, 4.6, CHAR.far, 2.2);
+  tube(g, r.fS, r.farArm.j, 4.6, CL.far, 2.2);
   hand(g, r.farArm.e, O.handR, hs[1] || 'fist', angOf(r.farArm.j, r.farArm.e), false);
-  legs(g, P, r, CHAR.mid, CHAR.far, CHAR.wrap);
+  legs(g, P, r, CL.mid, CL.far, CHAR.wrap);
+  if (has('kunai')) {
+    const a = r.hips[0];
+    const b = r.legs[0].j;
+    const m = [lerp(a[0], b[0], 0.5), lerp(a[1], b[1], 0.5)];
+    g.save();
+    g.translate(m[0], m[1]);
+    g.rotate(angOf(a, b));
+    line(g, INK, 2.4, -1.4, -2.6, -1.4, 2.6);
+    line(g, '#2a1c12', 1.4, -1.4, -2.6, -1.4, 2.6);
+    inked(g, grad(g, -3, 0, 4, 0, STEEL[0], STEEL[2]), () => {
+      g.moveTo(-1, -1.2);
+      g.lineTo(4.6, 0);
+      g.lineTo(-1, 1.2);
+      g.closePath();
+    }, 0.6);
+    inked(g, '#2a2826', () => g.roundRect(-4.4, -0.6, 3.4, 1.2, 0.4), 0.5);
+    inked(g, 'rgba(0,0,0,0)', () => g.arc(-5.2, 0, 0.9, 0, TAU), 0.6);
+    g.restore();
+  }
   maskedTorso(g, P, r, t, look);
 }
 function maskedFront(g, r, shape) {
   limb(g, O.limbW + 0.3, [r.nS, r.nearArm.j, r.nearArm.e], true);
-  tube(g, r.nS, r.nearArm.j, 4.6, CHAR.mid, 2.2);
-  band(g, r.nearArm, 0.5, 0.8, O.limbW, CHAR.wrap);
+  tube(g, r.nS, r.nearArm.j, 4.6, CL.mid, 2.2);
+  // Tekko (steel-plated guards to the knuckles), mail on the forearm, or the plain wrap.
+  if (has('tekko')) band(g, r.nearArm, 0.45, 0.95, O.limbW, STEEL[1], { studs: true });
+  else if (has('mail')) band(g, r.nearArm, 0.5, 0.85, O.limbW, '#5a5e66');
+  else band(g, r.nearArm, 0.5, 0.8, O.limbW, CHAR.wrap);
   hand(g, r.nearArm.e, O.handR, shape, angOf(r.nearArm.j, r.nearArm.e), true);
 }
+const MAIL = { lit: '#5c626c', mid: '#3e434b', dark: '#121418', far: '#2c3036' };
 const maskedHead = (g, face, blink, look) => {
   if (!STAMP) hoodTail(g, [-0.9, 0.44]);
-  hoodHead(g, face, blink, look, CHAR, 0);
+  hoodHead(g, face, blink, look, M.mail ? MAIL : CL, 0);
 };
 function maskedUnder(g, P, r, o, dx, head) {
   const S = swayOf(o, r);
@@ -984,17 +1317,31 @@ function maskedUnder(g, P, r, o, dx, head) {
   }
 }
 
-const KALPE_C = { id: 'ka', back: kalpeBack, front: kalpeFront, head: kalpeHead, state: kalpeState, under: kalpeUnder, over: kalpeOver };
-const MASKED_C = { id: 'mk', back: maskedBack, front: maskedFront, head: maskedHead, under: maskedUnder };
+const KALPE_C = { id: 'ka', back: kalpeBack, front: kalpeFront, head: kalpeHead, state: kalpeState, under: kalpeUnder, over: kalpeOver, headBox: [-28, -26, 58, 44] };
+// One config per man, so each man's sprites are cached under his own id.
+const MASKED_CS = MEN.map((_, k) => ({ id: `mk${k}`, back: maskedBack, front: maskedFront, head: maskedHead, under: maskedUnder }));
+function asMan(o, masked, fn) {
+  if (!masked) return fn(KALPE_C);
+  const k = manOf(o);
+  M = MEN[k];
+  CL = M.cloth;
+  try {
+    return fn(MASKED_CS[k]);
+  } finally {
+    M = MEN[0];
+    CL = M.cloth;
+  }
+}
 // In a fight, stamped from sprites like the Sniper (Kalpe BUFF times his size), the live parts on springs. look: { color, warm }.
 // His casts put the pistol away so the hands show.
 export function stampKalpe(g, o, look, gun, masked) {
   addKalpeStates();
   g.save();
   if (!masked) g.scale(BUFF, BUFF);
+  else if (MEN[manOf(o)].big) g.scale(MEN[manOf(o)].big, MEN[manOf(o)].big);
   STAMP = true;
   try {
-    stampSniper(g, !masked && o.kit ? { ...o, noGun: true } : o, { ...look, cape: 'none' }, gun, masked ? MASKED_C : KALPE_C);
+    asMan(o, masked, (C) => stampSniper(g, !masked && o.kit ? { ...o, noGun: true } : o, { ...look, cape: 'none' }, gun, C));
   } finally {
     STAMP = false;
     g.restore();
@@ -1005,6 +1352,14 @@ export function kalpeBody(g, o, bob, swing, air, look, reach, gun, draw, masked)
   addKalpeStates();
   g.save();
   if (!masked) g.scale(BUFF, BUFF);
-  sniperBody(g, o, bob, swing, air, { ...look, cape: 'none' }, reach, gun, draw, masked ? MASKED_C : KALPE_C);
+  else if (MEN[manOf(o)].big) g.scale(MEN[manOf(o)].big, MEN[manOf(o)].big);
+  asMan(o, masked, (C) => sniperBody(g, o, bob, swing, air, { ...look, cape: 'none' }, reach, gun, draw, C));
+  g.restore();
+}
+// Kalpe's near arm alone, its hand at `at`, over whoever he carries (rescue.js `drawCarry`; the body is drawn with `armOut`). P: the same pose.
+export function kalpeArm(g, P, at, bob = 0) {
+  g.save();
+  g.scale(BUFF, BUFF);
+  bodyArm(g, { ...P, hy: P.hy + bob }, [at[0] / BUFF, at[1] / BUFF + bob], kalpeFront);
   g.restore();
 }

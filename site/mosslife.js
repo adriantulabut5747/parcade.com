@@ -940,7 +940,7 @@ export function warmFilm(g, eye, camp, now, fast) {
     perchSprite(i, m);
   }
 }
-export { lockSharp, birdSprite, flap };
+export { lockSharp, birdSprite, flap, frogSprite, heronSprite };
 
 // ---------- Birds, bats, small things ----------
 const birdSprite = (k, fr) =>

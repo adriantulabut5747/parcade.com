@@ -9,7 +9,7 @@ import { sprite, stamp } from './heroes.js';
 import { TAU, canvas, clamp01, ease, glow, hgrad, mix, seeded, vgrad } from './paint.js';
 import { DZ, onPlane, sOf, yAt } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
-import { bakeAhead, drawPieceAt, h2, nearWater, paintNow, pieceFrame, vn } from './mossart.js';
+import { bakeAhead, drawPieceAt, h2, nearWater, pieceFrame, vn } from './mossart.js';
 import { brickFace, brickTop, brickWall, drainLamp, drawWater, railArt, soften, wetBand } from './sunkart.js';
 import * as Fish from './fishery.js';
 import { drawHound } from './fx.js';
@@ -1906,7 +1906,7 @@ function warm(vx, l0, r0, road) {
   }
 }
 function warmAt(vx, l0, r0, road, was) {
-  const done = (e) => made !== was && (paintNow(e.c), true);
+  const done = () => made !== was;
   const l = l0 - 400;
   const right = r0 + 800;
   for (const [z, pad, tile] of [[WZ, 20, wallTile], [-DZ - 4, 40, roofTile]]) {

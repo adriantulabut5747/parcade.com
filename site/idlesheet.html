@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- Dev (Dec 17): the boss posters' live idle (poster.js) as frames. Each row: one boss at n moments across his loop, then every frame
+     laid over each other faintly (the size of the motion), then the card as it plays (bosscard.js drawStance, with its air).
+     ?h=9,1,duo,mech hero ids; ?n=8 frames; ?ms=7000 the loop; ?at=0 its start; ?k=2 finer. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Idle sheet</title>
+<style>
+  body { margin: 0; background: #0b0b0c; color: #c9b98a; font: 600 13px Sora, system-ui, sans-serif; padding: 12px; }
+  .row { display: flex; gap: 6px; margin-bottom: 10px; align-items: flex-end; }
+  figure { margin: 0; background: #17161a; border: 2px solid #26262b; position: relative; }
+  figcaption { padding: 2px 6px; }
+  canvas { display: block; }
+  .f canvas { width: 170px; height: 220px; }
+  .card { width: 300px; height: 380px; position: relative; overflow: visible; }
+  .card canvas { position: absolute; }
+  .card canvas:not(.pose-air) { left: 0; top: 0; width: 300px; height: 380px; }
+</style>
+</head>
+<body>
+<script type="module">
+  import './art.js'; // the game's load order
+  import { DUO_POSTER, drawPoster, posterTop, posterWide, MECH_POSTER_TOP, MECH_POSTER_WIDE, drawMechPoster } from './poster.js';
+  import { drawStance } from './bosscard.js';
+  import { drawHero } from './heroes.js';
+  const Q = new URLSearchParams(location.search);
+  const K = +(Q.get('k') ?? 2);
+  const N = +(Q.get('n') ?? 8);
+  const MS = +(Q.get('ms') ?? 7000);
+  const AT = +(Q.get('at') ?? 0);
+  // ?fw=340: bigger frames, for close looks.
+  const FW = +(Q.get('fw') ?? 170);
+  document.head.insertAdjacentHTML('beforeend', `<style>.f canvas { width: ${FW}px; height: ${FW * 1.3}px; }</style>`);
+  const ids = (Q.get('h') ?? '9,1,12,10,15,20,2,26,duo,mech,0').split(',');
+  const draw = (g, id, w, h, t) => {
+    const feet = h * 0.95;
+    if (id === 'mech') {
+      const [span, shift] = MECH_POSTER_WIDE;
+      const s = Math.min((h * 0.9) / -MECH_POSTER_TOP, w / span);
+      return drawMechPoster(g, { x: w / 2 - s * shift, y: feet, scale: s, color: '#ffc94d', t });
+    }
+    const hero = id === 'duo' ? 20 : +id;
+    const entry = id === 'duo' ? DUO_POSTER : undefined;
+    const top = posterTop(hero, entry);
+    if (!top) {
+      const s = Math.min((h * 0.86) / 64, w / 64);
+      return drawHero(g, { hero, color: '#ffc94d', x: w / 2 - s * 5, y: feet, f: 1, vx: 0, ground: true, t, scale: s, preview: true });
+    }
+    const [span, shift] = hero === 0 ? [96, 14] : posterWide(hero, entry) ?? [52, 0];
+    const s = Math.min((h * 0.9) / -top, w / span);
+    drawPoster(g, { hero, color: '#ffc94d', x: w / 2 - s * shift, y: feet, scale: s, t }, entry);
+  };
+  const frame = (row, label, paint) => {
+    const fig = document.createElement('figure');
+    fig.className = 'f';
+    const c = Object.assign(document.createElement('canvas'), { width: FW * K, height: Math.round(FW * 1.3 * K) });
+    fig.append(c);
+    fig.insertAdjacentHTML('beforeend', `<figcaption>${label}</figcaption>`);
+    row.append(fig);
+    paint(c.getContext('2d'), c);
+  };
+  // ?perf=1: ms a draw for each, at the Spotlight's size (about 480 x 620 CSS pixels at 2 backing pixels).
+  if (Q.get('perf')) {
+    const c = Object.assign(document.createElement('canvas'), { width: 960, height: 1240 });
+    const g = c.getContext('2d');
+    const out = [];
+    for (const id of ids) {
+      for (let i = 0; i < 5; i++) draw(g, id, c.width, c.height, 500 + i * 33);
+      const t0 = performance.now();
+      for (let i = 0; i < 40; i++) {
+        g.clearRect(0, 0, c.width, c.height);
+        draw(g, id, c.width, c.height, 1000 + i * 33);
+      }
+      out.push(`${id}: ${((performance.now() - t0) / 40).toFixed(2)} ms`);
+    }
+    document.body.insertAdjacentHTML('afterbegin', `<pre style="font-size:28px">${out.join('\n')}</pre>`);
+  }
+  for (const id of ids) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    document.body.append(row);
+    // Each frame run up to over the second before it at 30 fps on a scratch canvas, as the card plays it, so the springs (hair, coat
+    // tails) are where they'd really be.
+    const scratch = document.createElement('canvas').getContext('2d');
+    Object.assign(scratch.canvas, { width: 340, height: 440 });
+    const runUp = (t) => { for (let u = t - 1000; u < t; u += 33) draw(scratch, id, 340, 440, u); };
+    for (let i = 0; i < N; i++) {
+      const t = AT + (i / N) * MS;
+      runUp(t);
+      frame(row, `${id} · ${(t / 1000).toFixed(2)} s`, (g, c) => draw(g, id, c.width, c.height, t));
+    }
+    // Onion skin: every frame faint on one canvas; what stays still is solid, what moves smears.
+    if (N) frame(row, 'all frames', (g, c) => {
+      g.globalAlpha = 1 / Math.max(2, N * 0.6);
+      for (let i = 0; i < N * 2; i++) draw(g, id, c.width, c.height, AT + (i / (N * 2)) * MS);
+    });
+    if (Q.get('card') !== '0') {
+      const fig = document.createElement('figure');
+      fig.className = 'card';
+      const c = document.createElement('canvas');
+      fig.append(c);
+      row.append(fig);
+      requestAnimationFrame(() => drawStance(c, id === 'duo' ? 20 : id === 'mech' ? 0 : +id, { mech: id === 'mech', duo: id === 'duo', flip: true, air: [0.08, 0.16] }));
+    }
+  }
+</script>
+</body>
+</html>

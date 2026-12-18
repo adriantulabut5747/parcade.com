@@ -9,6 +9,7 @@
 // storage loft's plastered slats, a heavy ridge, a little lookout and a dyer's drying frame on the roof with lengths in the wind.
 // Out front: a fold-down bench with bolts and a sleeping cat, a standing sign, fire buckets, a bonsai shelf.
 // Every picture and place here is mine, unseen.
+import { drawRelief } from './townrelief.js';
 import { INK, outlined, sprite, stamp, folkSprite } from './heroes.js';
 import { tiledRoof, townShoji } from './art.js';
 import { drawWavingCloth } from './townroofs.js';
@@ -1025,6 +1026,9 @@ const CLERK_X = 140;
 
 let brushAt = -1e9;
 // The front, on the houses' plane (town.js wraps it). you: town.js's `seen` (where you are, whether you move).
+// Its three long eaves, stood out from the front (townrelief.js, Dec 17).
+const EAVES = [36, 126, 216].map((y) => ({ k: 'eave', x0: -14, x1: W + 14, y0: y - 5, y1: y + 17 }));
+export const drawGofukuRelief = (g, h, vx, vy, view) => drawRelief(g, frontSprite(), h.x, h.dy, EAVES, vx, vy, view);
 export function drawGofuku(g, h, view, now, you) {
   const x = h.x;
   const dy = h.dy;

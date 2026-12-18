@@ -14,10 +14,10 @@ import { canvas, clamp01, glow, hgrad, light, mix, seeded, vgrad } from './paint
 import { DZ, VY, onPlane, pr, sOf, yAt } from './depth.js';
 import { JUNGLE as J } from './rootwater.js';
 import { lantern } from './larchfall.js';
-import { CAVE_MOSS, RC, RW, bakeAhead, cushion, paintNow, drawPieceAt, h2, lip, pieceFrame, postSprite, slabs, spike, trimTop, vn, nearWater, waterTop, fishSprite, boulder, crag, dipOf, inset } from './mossart.js';
+import { CAVE_MOSS, RC, RW, atSharp, bakeAhead, cushion, drawPieceAt, faceWaiting, finish, h2, lip, pieceFrame, postSprite, slabsSteps, spike, stepFor, trimTop, vn, nearWater, waterTop, fishSprite, boulder, crag, dipOf, inset } from './mossart.js';
 import { H } from './sim.js';
 import { FLUE, HEAD, HEADWALL, HOLE, SEAM, SMITH, SOURCE, SURGE, WATER_Y } from './sunkmap.js';
-import { EXIT_X, SWING, drawOnward, drawOutfall, drawSmithy, worksMap, worksWarm } from './sunkworks.js';
+import { EXIT_X, SWING, drawOnward, drawOutfall, drawSmithy, warmSmithy, worksMap, worksWarm } from './sunkworks.js';
 import { RUNE, SHRINE_BOX, crystals, glyph, lanternCrystal, lanternPost, shrineArt, slateFace, slateTop, templeColumn, templeDress, templeFace, templeTop, templeWall } from './hiddenart.js';
 
 const { rgb, blend, ell, seg, fillPts, curve } = J;
@@ -29,20 +29,39 @@ let Q = 1;
 const sharp = (k = 1) => Math.max(0.5, Math.round(Math.min(1.75, Q * k) * 4) / 4);
 // A picture baked sharper serves a lower sharpness too (Nov 27: each step down in quality rebaked the whole screen in one frame).
 let made = 0;
+// Dec 18 (speed, the same strokes in the same order): the big painters work in steps (`yield`), so a picture painted ahead (AHEAD) takes a
+// few ms a frame (`stepJob`) instead of one long one; asked for before it's done, the rest is painted at once.
+let AHEAD = false;
+let job = null;
 function baked(key, box, paint, q = sharp()) {
-  const k = key;
-  let e = CACHE.get(k);
+  let e = CACHE.get(key);
   if (!(e?.q >= q)) {
     made++;
-    const c = canvas(Math.ceil(box[2] * q), Math.ceil(box[3] * q));
-    const g = c.getContext('2d');
-    g.scale(q, q);
-    g.translate(-box[0], -box[1]);
-    paint(g);
-    e = { c, box, q };
-    CACHE.set(k, e);
+    let it;
+    if (job?.key === key && job.e.q >= q) {
+      ({ e, it } = job);
+      job = null;
+    } else {
+      const c = canvas(Math.ceil(box[2] * q), Math.ceil(box[3] * q));
+      const g = c.getContext('2d');
+      g.scale(q, q);
+      g.translate(-box[0], -box[1]);
+      e = { c, box, q };
+      it = paint(g);
+    }
+    if (AHEAD && it?.next) {
+      job = { key, e, it };
+      return e;
+    }
+    finish(it);
+    CACHE.set(key, e);
   }
   return e;
+}
+function stepJob() {
+  if (!stepFor(job.it)) return;
+  if (!(CACHE.get(job.key)?.q >= job.e.q)) CACHE.set(job.key, job.e);
+  job = null;
 }
 const put = (g, e) => g.drawImage(e.c, e.box[0], e.box[1], e.box[2], e.box[3]);
 function evict(l, r) {
@@ -64,17 +83,17 @@ export function soften(g, px) {
 }
 // Paints a box twice where the cave gives way to the drains and lays the second over the first through the blend, so nothing changes
 // on a line (docs/2.5d.md: light and haze never stop on an edge).
-function byKind(g, road, box, paint) {
+function* byKind(g, road, box, paint) {
   const [x, , w] = box;
-  if (road.sunk.hidden) return paint(g, 'hide');
-  if (x + w < SEAM[0]) return paint(g, 'cave');
-  if (x > SEAM[1]) return paint(g, 'drain');
-  paint(g, 'cave');
+  if (road.sunk.hidden) return yield* paint(g, 'hide');
+  if (x + w < SEAM[0]) return yield* paint(g, 'cave');
+  if (x > SEAM[1]) return yield* paint(g, 'drain');
+  yield* paint(g, 'cave');
   const q = g.getTransform().a || 1;
   const c = canvas(Math.ceil(box[2] * q), Math.ceil(box[3] * q));
   const cg = c.getContext('2d');
   cg.setTransform(q, 0, 0, q, -box[0] * q, -box[1] * q);
-  paint(cg, 'drain');
+  yield* paint(cg, 'drain');
   cg.globalCompositeOperation = 'destination-in';
   cg.fillStyle = hgrad(cg, SEAM[0], SEAM[1], [[0, 'rgba(0,0,0,0)'], [1, '#000']]);
   cg.fillRect(box[0], box[1], box[2], box[3]);
@@ -212,7 +231,7 @@ function piecesOf(road) {
       if (!pl.crumble && !hang) p.foot = pl.pocket ? slopeUnder(road, pl) + 26 : WATER_Y + 90;
       // Nov 28: the hidden cave is a drowned temple: its piers of dressed stone, its shale loose plates (hiddenart.js).
       if (road.sunk.hidden) Object.assign(p, k === 'shale' ? { face: slateFace, paintTop: (g, q) => slateTop(g, q, D), hid: true } : { face: templeFace, paintTop: (g, q) => templeTop(g, q, D), temple: true, hid: true });
-      else if (brick) Object.assign(p, { face: brickFace, paintTop: brickTop });
+      else if (brick) Object.assign(p, { face: brickFaceSteps, paintTop: brickTop });
       else if (stone) Object.assign(p, { face: ruinFace, paintTop: flagTop });
       return p;
     });
@@ -242,7 +261,10 @@ export function dustAt(road, x, y) {
 }
 
 // Brick in the flat painted way: big patches of tone first, then each brick's own, its lit top and dark foot; some gone.
-export function brickWall(g, xa, xb, ya, yb, seed, o = {}) {
+export function brickWall(...a) {
+  finish(brickSteps(...a));
+}
+export function* brickSteps(g, xa, xb, ya, yb, seed, o = {}) {
   const BW = o.bw ?? 28;
   const BH = o.bh ?? 10;
   g.fillStyle = rgb(MORTAR);
@@ -286,6 +308,7 @@ export function brickWall(g, xa, xb, ya, yb, seed, o = {}) {
         g.fillRect(bx, y + 0.8, w, 1);
       }
     }
+    yield;
   }
   // Damp and soot in broad sheets down the wall.
   const r = seeded(s + 7);
@@ -380,10 +403,13 @@ function copeLip(g, at, xa, xb, s) {
     g.stroke();
   }
 }
-export function brickFace(g, p, xa, xb, foot) {
+export function brickFace(...a) {
+  finish(brickFaceSteps(...a));
+}
+function* brickFaceSteps(g, p, xa, xb, foot) {
   const at = (x) => Yp(p, x);
   const y0 = Math.min(p.y, p.y + p.rp);
-  brickWall(g, xa, xb, y0 - 14, foot + 6, 11);
+  yield* brickSteps(g, xa, xb, y0 - 14, foot + 6, 11);
   {
     const r = seeded(p.x0 + 31);
     for (let x = Math.floor(xa / 9) * 9; x < xb; x += 9) {
@@ -507,7 +533,10 @@ export function brickTop(g, p) {
 
 // The drowned town's cut stone: courses of blocks, each chipped and weathered, moss on what juts.
 // Area 14's Shade half uses it in her black stone, with no moss (`moss` false, drownway.js).
-export function ashlar(g, xa, xb, ya, yb, seed, P, moss = true) {
+export function ashlar(...a) {
+  finish(ashlarSteps(...a));
+}
+function* ashlarSteps(g, xa, xb, ya, yb, seed, P, moss = true) {
   g.fillStyle = rgb(P.seam);
   g.fillRect(xa, ya, xb - xa, yb - ya);
   const s = Math.abs(seed % 991);
@@ -549,6 +578,7 @@ export function ashlar(g, xa, xb, ya, yb, seed, P, moss = true) {
         if (moss && h2(Math.round(x) + row * 11, s + 5) < 0.3 && w > 16) cushion(g, [W(x + 3, y + 2.5), W(x + w / 2, y + 1.5), W(x + w - 3, y + 2.5)], x + row, CAVE_MOSS, 0.6, 0.3);
       }
     }
+    yield;
   }
 }
 // Light that follows a top line down a face, in soft bands (never a box that starts at one piece's top, so joined pieces agree).
@@ -565,10 +595,10 @@ const deepShade = (g, xa, xb, ya, yb, col, a) => {
   g.fillStyle = vgrad(g, WATER_Y - 240, WATER_Y + 40, [[0, `rgba(${col},0)`], [1, `rgba(${col},${a})`]]);
   g.fillRect(xa, ya, xb - xa, yb - ya);
 };
-function ruinFace(g, p, xa, xb, foot) {
+function* ruinFace(g, p, xa, xb, foot) {
   const at = (x) => Yp(p, x);
   const y0 = Math.min(p.y, p.y + p.rp);
-  ashlar(g, xa, xb, y0 - 12, foot + 6, 7, ASH);
+  yield* ashlarSteps(g, xa, xb, y0 - 12, foot + 6, 7, ASH);
   // The cave has had it a long time: broad stains of damp and moss over the courses.
   for (let x = Math.floor(xa / 60) * 60; x < xb; x += 60) glow(g, h2(x, 61) < 0.5 ? '8,14,10' : '60,90,40', x + h2(x, 62) * 40, at(x) + 40 + h2(x, 63) * 160, 50 + h2(x, 64) * 60, 0.3, 70);
   const r = seeded(p.x0 + 19);
@@ -682,7 +712,7 @@ function chunk(g, x, y, w, h, ang, seed) {
   g.restore();
 }
 const colWreck = () =>
-  baked('skcolwreck', [960, 284, 550, 232], (g) => {
+  baked('skcolwreck', [960, 284, 550, 232], function* (g) {
     const r = seeded(517);
     const rock = (x, y, w, h) => crag(g, x, y, w, h, RC, r, { moss: 0.6, mossC: CAVE_MOSS });
     // Under the joint: the third column, still up in three slipped drums, its foot buried in what came down around it.
@@ -691,10 +721,12 @@ const colWreck = () =>
     drum(g, 1245, 318, 371, 22, -0.06, 3);
     chunk(g, 1239, 312, 78, 20, 0.04, 4);
     ell(g, 'rgba(4,6,4,.5)', 1241, 307, 30, 4);
+    yield;
     rock(1286, 456, 72, 70);
     rock(1199, 466, 88, 62);
     chunk(g, 1214, 425, 52, 22, -0.95, 5);
     rock(1262, 486, 60, 44);
+    yield;
     // Under the left end: rock heaped on rock, a slab wedged up to the column's belly.
     rock(1078, 466, 112, 80);
     rock(1052, 428, 72, 56);
@@ -702,6 +734,7 @@ const colWreck = () =>
     chunk(g, 1062, 381, 56, 19, -0.358, 11);
     rock(1115, 486, 52, 36);
     chunk(g, 1104, 438, 40, 24, 0.7, 12);
+    yield;
     // Under the right end: one great block of the cave's own stone, a short drum standing askew on it.
     rock(1404, 462, 98, 92);
     drum(g, 1396, 372, 428, 21, 0.13, 13);
@@ -709,6 +742,7 @@ const colWreck = () =>
     rock(1368, 482, 58, 42);
     rock(1438, 484, 42, 34);
     for (const [x, y] of [[1061, 371], [1399, 364]]) ell(g, 'rgba(4,6,4,.45)', x, y + 2, 22, 4);
+    yield;
     // A drum gone over into the water, and small stuff breaking it.
     chunk(g, 1152, 476, 46, 22, -0.32, 7);
     for (const [x, y, w] of [[1030, 482, 21], [1126, 478, 14], [1172, 486, 17], [1238, 490, 21], [1312, 482, 15], [1338, 490, 12], [1424, 482, 18]]) boulder(g, x, y, w, r);
@@ -963,7 +997,7 @@ function roof(g, a, b, eave, seed, o = {}) {
   for (let x = a + 10 + r() * 30; x < b - 10; x += 26 + r() * 40) curve(g, rgb(CAVE_MOSS[0], 0.85), 1, x, eave + 3, x + (r() - 0.5) * 4, eave + 10, x + (r() - 0.5) * 6, eave + 12 + r() * 22);
 }
 // One bay's wall: coursed stone clipped to the bay (its top a little broken), plinth, string course, quoins, render, damp.
-function bayWall(g, [a, b, eave], i) {
+function* bayWall(g, [a, b, eave], i) {
   const r = seeded(7300 + i);
   const top = (x) => eave + (vn(x / 30, 40 + i) - 0.5) * 3;
   const foot = (x) => slopeAt(x) + 14;
@@ -975,7 +1009,7 @@ function bayWall(g, [a, b, eave], i) {
   g.save();
   fillPts(g, '#000', out);
   g.clip();
-  ashlar(g, a - 20, b + 20, eave - 20, foot(a) + 10, 7310 + i * 13, ASH);
+  yield* ashlarSteps(g, a - 20, b + 20, eave - 20, foot(a) + 10, 7310 + i * 13, ASH);
   // The plinth: big blocks stepping with the ground.
   for (let x = a; x < b; x += 46 + r() * 18) {
     const w = 44 + r() * 18;
@@ -1052,13 +1086,15 @@ function overgrowth(g) {
   }
 }
 const houseArt = (part) =>
-  baked(`skhouse${part}`, part ? [3240, -30, HOUSE.x1 - 3240 + 30, 360] : [HOUSE.x0 - 30, 110, 3270 - HOUSE.x0 + 30, 340], (g) => {
+  baked(`skhouse${part}`, part ? [3240, -30, HOUSE.x1 - 3240 + 30, 360] : [HOUSE.x0 - 30, 110, 3270 - HOUSE.x0 + 30, 340], function* (g) {
     const bays = part ? [1, 2] : [0, 1];
     for (const i of bays) {
       const bay = BAYS[i];
       // The roof first, so the next bay's wall stands over its end.
       roof(g, bay[0], bay[1], bay[2], 7350 + i, i === 0 ? { hole: [3070, 3170] } : i === 2 ? { bare: true } : {});
-      bayWall(g, bay, i);
+      yield;
+      yield* bayWall(g, bay, i);
+      yield;
     }
     if (!part) {
       // The low bay: its arched window (the first pocket's sill), two boarded, a long crack.
@@ -1111,6 +1147,7 @@ const houseArt = (part) =>
       const r = seeded(7393);
       for (let n = 0; n < 7; n++) chunk(g, HOUSE.x1 - 20 + r() * 24, 196 - r() * 10, 14 + r() * 14, 9 + r() * 7, (r() - 0.5) * 1, n + 60);
     }
+    yield;
     overgrowth(g);
   });
 // The house, behind the slope; the heap in the store's door rocks before each boulder comes out (sunkrun.js camp `n`).
@@ -1144,7 +1181,7 @@ function edgeAt(E, y, s) {
   return mix(xa, xb, clamp01((y - ya) / (yb - ya))) + (vn(y / 46, s) - 0.5) * 34 + (vn(y / 13, s + 1) - 0.5) * 9;
 }
 const cliffArt = () =>
-  baked('skcliff', [CLIFF.x0, CLIFF.top, CLIFF.x1 - CLIFF.x0, CLIFF.foot - CLIFF.top], (g) => {
+  baked('skcliff', [CLIFF.x0, CLIFF.top, CLIFF.x1 - CLIFF.x0, CLIFF.foot - CLIFF.top], function* (g) {
     const r = seeded(4601);
     const L = (y) => edgeAt(LEFT, y, 501);
     const R = (y) => edgeAt(RIGHT, y, 511);
@@ -1168,7 +1205,10 @@ const cliffArt = () =>
     // Its two flanks, so the outline is all crags.
     for (let y = CLIFF.top + 20; y < CLIFF.foot; y += 26 + r() * 22) for (const x of [L(y) + 22, R(y) - 22]) list.push([x + (r() - 0.5) * 16, y, 0.55 + r() * 0.6, r()]);
     list.sort((a, b) => a[1] - b[1]);
-    for (const [x, y, s, v] of list) crag(g, x, y, (64 + v * 40) * s, (42 + v * 22) * s, P, r, { moss: y > 0 ? 0.45 : 0.1, mossC: CAVE_MOSS, lit: 0.4 + v * 0.6 });
+    for (const [x, y, s, v] of list) {
+      crag(g, x, y, (64 + v * 40) * s, (42 + v * 22) * s, P, r, { moss: y > 0 ? 0.45 : 0.1, mossC: CAVE_MOSS, lit: 0.4 + v * 0.6 });
+      yield;
+    }
     // Light: its left in shade, the face round the mouth lit cold; wet and dark toward the water.
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = hgrad(g, CLIFF.x0, CLIFF.x1, [[0, 'rgba(3,6,6,.6)'], [0.32, 'rgba(3,6,6,.2)'], [0.6, 'rgba(0,0,0,0)'], [1, 'rgba(3,6,6,.42)']]);
@@ -1446,12 +1486,13 @@ function facade(g, cx, base, P) {
   g.fillStyle = 'rgba(26,38,37,.42)';
   g.fillRect(cx - 140, base - 240, 280, 260);
 }
-function caveWall(g, i, hide) {
+function* caveWall(g, i, hide) {
   const x0 = i * BWT;
   const x1 = x0 + BWT;
   const P = hide ? WALL_HIDE : WALL_CAVE;
   const tone = hide ? [22, 36, 46] : [30, 42, 41];
-  slabs(g, x0 - 2, x1 + 2, -560, 760, P, hide ? 555 : 515, { cw: 168, bh: 128, moss: 0.1, mossC: CAVE_MOSS.map((c) => blend(c, tone, 0.6)) });
+  yield* slabsSteps(g, x0 - 2, x1 + 2, -560, 760, P, hide ? 555 : 515, { cw: 168, bh: 128, moss: 0.1, mossC: CAVE_MOSS.map((c) => blend(c, tone, 0.6)) });
+  yield;
   if (!hide && h2(i, 77) < 0.42) facade(g, x0 + 170 + h2(i, 78) * 360, 330 + h2(i, 79) * 60, P);
   for (let x = Math.floor((x0 - 500) / 210) * 210; x < x1 + 500; x += 210) {
     const dark = h2(x, 6) < 0.5;
@@ -1461,7 +1502,8 @@ function caveWall(g, i, hide) {
   g.fillRect(x0 - 2, -560, BWT + 4, 1320);
   if (hide) {
     // The temple's face cut into the rock behind (Nov 28), then the haze over it again, lighter, so it stays back.
-    templeWall(g, x0, x1, P, CAVE_MOSS.map((c) => blend(c, tone, 0.6)));
+    yield;
+    yield* templeWall(g, x0, x1, P, CAVE_MOSS.map((c) => blend(c, tone, 0.6)));
     g.fillStyle = vgrad(g, -300, 640, [[0, 'rgba(6,14,20,.4)'], [0.6, 'rgba(14,26,34,.3)'], [1, 'rgba(6,12,18,.5)']]);
     g.fillRect(x0 - 2, -560, BWT + 4, 1320);
     // Glowworm threads hanging off the dark.
@@ -1475,10 +1517,11 @@ function caveWall(g, i, hide) {
     }
   }
 }
-function drainWall(g, i) {
+function* drainWall(g, i) {
   const x0 = i * BWT;
   const x1 = x0 + BWT;
-  brickWall(g, x0 - 2, x1 + 2, -560, 760, 900 + i, { bw: 30, bh: 11, render: 0 });
+  yield* brickSteps(g, x0 - 2, x1 + 2, -560, 760, 900 + i, { bw: 30, bh: 11, render: 0 });
+  yield;
   // Bays: a deep arch between each pair of piers, some with a tunnel going on behind.
   for (let k = Math.floor((x0 - 240) / 233); k * 233 < x1 + 240; k++) {
     const cx = k * 233 + 116;
@@ -1509,6 +1552,7 @@ function drainWall(g, i) {
       glow(g, '120,104,70', cx + 6, 446, 22, 0.35, 16);
     }
   }
+  yield;
   // Piers between: their stone quoins.
   for (let k = Math.floor((x0 - 240) / 233); k * 233 < x1 + 240; k++) {
     const px = k * 233;
@@ -1533,8 +1577,9 @@ function drainWall(g, i) {
   g.fillRect(x0 - 2, -560, BWT + 4, 1320);
 }
 const wallTile = (road, i) =>
-  baked(`skwall${road.sunk.hidden ? 'h' : ''}${i}`, [i * BWT - 2, -560, BWT + 4, 1320], (g) => {
-    byKind(g, road, [i * BWT - 2, -560, BWT + 4, 1320], (c, k) => (k === 'drain' ? drainWall(c, i) : caveWall(c, i, k === 'hide')));
+  baked(`skwall${road.sunk.hidden ? 'h' : ''}${i}`, [i * BWT - 2, -560, BWT + 4, 1320], function* (g) {
+    yield* byKind(g, road, [i * BWT - 2, -560, BWT + 4, 1320], (c, k) => (k === 'drain' ? drainWall(c, i) : caveWall(c, i, k === 'hide')));
+    yield;
     soften(g, 1.6);
   }, sharp(0.75));
 
@@ -1542,7 +1587,7 @@ const wallTile = (road, i) =>
 const RIBS = [1300, 3020, 4700, 6080, 7240, 8420, 9050, 9930, 10620, 11700, 12560];
 const HIDDEN_RIBS = [700, 1700, 2620, 3420, 4300, 5160, 5900];
 const ribArt = (road, x) =>
-  baked(`skrib${road.sunk.hidden ? 'h' : ''}${x}`, [x - 200, linesOf(road).roofAt(x) - 160, 400, WATER_Y + 220 - linesOf(road).roofAt(x)], (g) => {
+  baked(`skrib${road.sunk.hidden ? 'h' : ''}${x}`, [x - 200, linesOf(road).roofAt(x) - 160, 400, WATER_Y + 220 - linesOf(road).roofAt(x)], function* (g) {
     const c = linesOf(road).roofAt(x) - 40;
     const kind = kindAt(road, x);
     if (kind === 'hide') templeColumn(g, x, c, WATER_Y + 200, HIDDEN_RIBS.indexOf(x));
@@ -1550,7 +1595,7 @@ const ribArt = (road, x) =>
       const w = 34;
       g.fillStyle = 'rgba(4,3,2,.4)';
       g.fillRect(x - w - 14, c, 2 * w + 28, WATER_Y + 200 - c);
-      brickWall(g, x - w, x + w, c, WATER_Y + 200, x, { bw: 22, bh: 9, render: 0 });
+      yield* brickSteps(g, x - w, x + w, c, WATER_Y + 200, x, { bw: 22, bh: 9, render: 0 });
       for (let y = c, n = 0; y < WATER_Y + 200; y += 20, n++) {
         const ww = n % 2 ? 14 : 22;
         for (const d of [-1, 1]) {
@@ -1583,7 +1628,7 @@ const ribArt = (road, x) =>
       for (let y = WATER_Y + 200; y >= c - 120; y -= 6) g.lineTo(edge(y, -1), y);
       g.closePath();
       g.clip();
-      slabs(g, x - 200, x + 200, c - 130, WATER_Y + 210, kind === 'hide' ? RIB_HIDE : RIB_CAVE, x, { cw: 66, bh: 78, moss: 0.14, mossC: CAVE_MOSS.map((q) => blend(q, [34, 46, 45], 0.5)) });
+      yield* slabsSteps(g, x - 200, x + 200, c - 130, WATER_Y + 210, kind === 'hide' ? RIB_HIDE : RIB_CAVE, x, { cw: 66, bh: 78, moss: 0.14, mossC: CAVE_MOSS.map((q) => blend(q, [34, 46, 45], 0.5)) });
       g.filter = 'blur(9px)';
       const down = (f, w, col) => {
         g.strokeStyle = col;
@@ -1604,6 +1649,7 @@ const ribArt = (road, x) =>
     g.fillStyle = kind === 'drain' ? 'rgba(20,13,9,.5)' : 'rgba(16,26,26,.34)';
     g.fillRect(x - 200, c - 160, 400, WATER_Y + 400 - c);
     g.globalCompositeOperation = 'source-over';
+    yield;
     soften(g, 1);
   }, sharp(0.75));
 
@@ -1614,10 +1660,11 @@ const FLUE_START = 10598;
 // Nov 29 (Adrian: the water runs on to the end at one height): its fade lies past the road's end.
 const FLUE_END = FLUE.x1 + 200;
 const FLUE_FADE = 60;
-function caveRoof(g, road, x0, x1, top) {
+function* caveRoof(g, road, x0, x1, top) {
   const ra = linesOf(road).roofAt;
   const r = seeded(x0 + 3);
-  slabs(g, x0 - 4, x1 + 4, top, ra(x0) + 60, ROOF_ROCK, 333, { cw: 120, bh: 90, moss: 0.05 });
+  yield* slabsSteps(g, x0 - 4, x1 + 4, top, ra(x0) + 60, ROOF_ROCK, 333, { cw: 120, bh: 90, moss: 0.05 });
+  yield;
   // His roots come through the roof here and there.
   for (let x = x0 + r() * 90; x < x1; x += 70 + r() * 140) {
     const y = ra(x) - 6;
@@ -1630,9 +1677,9 @@ function caveRoof(g, road, x0, x1, top) {
   }
   for (let x = x0 + r() * 20; x < x1; x += 9 + r() * 22) if (vn(x / 80, 43) > 0.5) curve(g, rgb(CAVE_MOSS[0], 0.75), 0.9, x, ra(x) - 2, x + (r() - 0.5) * 4, ra(x) + 8, x + (r() - 0.5) * 6, ra(x) + 10 + r() * 22);
 }
-function drainRoof(g, road, x0, x1, top) {
+function* drainRoof(g, road, x0, x1, top) {
   const ra = linesOf(road).roofAt;
-  brickWall(g, x0 - 4, x1 + 4, top, ra(x0) + 60, 700 + x0, { bw: 26, bh: 10, render: 0 });
+  yield* brickSteps(g, x0 - 4, x1 + 4, top, ra(x0) + 60, 700 + x0, { bw: 26, bh: 10, render: 0 });
   for (let k = Math.floor((x0 - 240) / 233); k * 233 < x1 + 240; k++) {
     const px = k * 233;
     g.fillStyle = vgrad(g, ra(px) - 120, ra(px) + 4, [[0, 'rgba(0,0,0,0)'], [1, rgb(COPE.dark)]]);
@@ -1659,7 +1706,7 @@ const roofTile = (road, i) => {
     hi = Math.max(hi, L.roofAt(x));
   }
   const top = lo - 420;
-  return baked(`skroof${road.sunk.hidden ? 'h' : ''}${i}`, [x0, top, BWT + 1, hi + 140 - top], (g) => {
+  return baked(`skroof${road.sunk.hidden ? 'h' : ''}${i}`, [x0, top, BWT + 1, hi + 140 - top], function* (g) {
     g.save();
     g.beginPath();
     g.moveTo(x0 - 4, top);
@@ -1667,7 +1714,8 @@ const roofTile = (road, i) => {
     g.lineTo(x1 + 4, top);
     g.closePath();
     g.clip();
-    byKind(g, road, [x0, top, BWT + 1, hi + 140 - top], (c, k) => (k === 'drain' ? drainRoof(c, road, x0, x1, top) : caveRoof(c, road, x0, x1, top)));
+    yield* byKind(g, road, [x0, top, BWT + 1, hi + 140 - top], (c, k) => (k === 'drain' ? drainRoof(c, road, x0, x1, top) : caveRoof(c, road, x0, x1, top)));
+    yield;
     g.fillStyle = vgrad(g, lo - 220, hi, [[0, 'rgba(2,3,3,.95)'], [0.7, 'rgba(2,3,3,.35)'], [1, 'rgba(2,3,3,0)']]);
     g.fillRect(x0 - 4, top, BWT + 8, hi - top + 40);
     g.restore();
@@ -1954,7 +2002,7 @@ function drawHole(g, vx, now, you) {
 // The headwall where the drains begin: the town's cut stone growing out of the cave, its arch and keystone (the town's arms, a fish over
 // waves), the drain dark behind, its grate torn open by his roots.
 const headwallArt = () =>
-  baked('skheadwall', [HEADWALL - 200, -200, 400, 690], (g) => {
+  baked('skheadwall', [HEADWALL - 200, -200, 400, 690], function* (g) {
     const cx = HEADWALL;
     // Its sides broken back course by course and spreading to its foot, never a ruled edge (Nov 29).
     const side = (d) => Array.from({ length: 34 }, (_, i) => {
@@ -1973,7 +2021,7 @@ const headwallArt = () =>
     outline();
     g.save();
     g.clip();
-    ashlar(g, cx - 180, cx + 180, -200, 490, 7711, PAL(ASH, [30, 40, 38], 0.25));
+    yield* ashlarSteps(g, cx - 180, cx + 180, -200, 490, 7711, PAL(ASH, [30, 40, 38], 0.25));
     g.fillStyle = hgrad(g, cx - 140, cx + 140, [[0, 'rgba(4,6,6,.55)'], [0.4, 'rgba(4,6,6,0)'], [0.8, 'rgba(255,236,200,.05)'], [1, 'rgba(4,6,6,.4)']]);
     g.fillRect(cx - 180, -200, 360, 690);
     g.restore();
@@ -2388,43 +2436,56 @@ export function drawSunkBack(g, road, seen, camp, now, you) {
     drawRocks(g, camp, l, right);
   }
   drawFish(g, road, l, right, now);
-  if (++ahead % 3 === 0) warmAhead(road, vx, l, right);
+  if (job) stepJob();
+  else if (faceWaiting() || ++ahead % 3 === 0) {
+    AHEAD = true;
+    const gx = road.goal.x;
+    // Dec 18: the cave-in's camera closes in to 2.5x (client.js caveCam), and each step of it remade every picture in its frame while the
+    // floor shook. They're painted that sharp on the walk up to it, so none is made in the shot.
+    if (!warmAhead(road, vx, l - 500, right + 900, l, right) && !hidden && right > gx - 800) {
+      const q = Q;
+      Q *= 2.5;
+      atSharp(Q, () => warmAhead(road, gx, gx - seen.w * 0.7, gx + seen.w * 0.7, l, right));
+      Q = q;
+    }
+    AHEAD = false;
+  }
 }
 
 // One picture just out of sight is baked every few frames, so nothing has to be the frame it comes in (Nov 27, Adrian: it stuttered;
-// Area 9 does the same). It stops at the first that baked.
+// Area 9 does the same). It stops at the first that baked, and says whether one did. [l, right]: where to look; [l0, r0]: the screen.
 let ahead = 0;
-function warmAhead(road, vx, l0, r0) {
-  const l = l0 - 500;
-  const right = r0 + 900;
+function warmAhead(road, vx, l, right, l0, r0) {
   const was = made;
-  // Painted now, not when it first shows.
-  const done = (e) => made !== was && (paintNow(e.c), true);
+  const done = () => made !== was;
   // Only what `evict` keeps (a far plane's tiles reach well past the screen in world x): else it's baked, thrown out, baked again.
   const kept = (x0, x1) => x1 > l0 - 1700 && x0 < r0 + 1700;
   const layers = [[WZ, 20, wallTile], [-DZ - 4, 40, roofTile]];
   for (const [z, pad, tile] of layers) {
     const [a, b] = tiles(vx, l, right, z, pad);
-    for (let i = Math.max(-2, a); i <= b; i++) if (kept(i * BWT, (i + 1) * BWT) && done(tile(road, i))) return;
+    for (let i = Math.max(-2, a); i <= b; i++) if (kept(i * BWT, (i + 1) * BWT) && done(tile(road, i))) return true;
   }
   for (const x of road.sunk.hidden ? HIDDEN_RIBS : RIBS) {
     const px = vx + (x - vx) * sOf(RIB_Z);
-    if (px + 220 > l && px - 220 < right && kept(x - 200, x + 200) && done(ribArt(road, x))) return;
+    if (px + 220 > l && px - 220 < right && kept(x - 200, x + 200) && done(ribArt(road, x))) return true;
   }
   for (const p of piecesOf(road)) {
     if (p.x1 + 160 < l || p.x0 - 160 > right) continue;
-    if (bakeAhead(p, vx, p.float || (p.cave && !p.pl.pocket && !p.hid), l, right)) return;
-    if (p.temple) for (let c0 = p.x0; c0 < p.x1; c0 += DRESS_W) if (Math.min(p.x1, c0 + DRESS_W) + 220 > l && c0 - 220 < right && done(dressTile(p, c0, Math.min(p.x1, c0 + DRESS_W)))) return;
-    if (p.brick && p.w > 120 && done(railArt(p))) return;
+    if (bakeAhead(p, vx, p.float || (p.cave && !p.pl.pocket && !p.hid), l, right)) return true;
+    if (p.temple) for (let c0 = p.x0; c0 < p.x1; c0 += DRESS_W) if (Math.min(p.x1, c0 + DRESS_W) + 220 > l && c0 - 220 < right && done(dressTile(p, c0, Math.min(p.x1, c0 + DRESS_W)))) return true;
+    if (p.brick && p.w > 120 && done(railArt(p))) return true;
   }
-  if (!road.sunk.hidden && l < 1500 && right > 970 && done(colWreck())) return;
+  if (!road.sunk.hidden && l < 1500 && right > 970 && done(colWreck())) return true;
   if (!road.sunk.hidden) {
-    if (l < 3300 && right > HOUSE.x0 - 80 && done(houseArt(0))) return;
-    if (l < HOUSE.x1 + 80 && right > 3220 && done(houseArt(1))) return;
-    if (l < CLIFF.x1 + 60 && right > CLIFF.x0 - 60 && done(cliffArt())) return;
-    if (l < HEAD.x + 200 && right > HEAD.x - 200 && done(statueArt())) return;
+    if (l < 3300 && right > HOUSE.x0 - 80 && done(houseArt(0))) return true;
+    if (l < HOUSE.x1 + 80 && right > 3220 && done(houseArt(1))) return true;
+    if (l < CLIFF.x1 + 60 && right > CLIFF.x0 - 60 && done(cliffArt())) return true;
+    if (l < HEAD.x + 200 && right > HEAD.x - 200 && done(statueArt())) return true;
+    if (l < HEADWALL + 220 && right > HEADWALL - 220 && done(headwallArt())) return true;
+    if (warmSmithy(l, right)) return true;
   }
-  for (const pl of road.platforms) if (pl.sk === 'col' && pl.x + pl.w + 60 > l && pl.x - 60 < right && done(colArt(pl))) return;
+  for (const pl of road.platforms) if (pl.sk === 'col' && pl.x + pl.w + 60 > l && pl.x - 60 < right && done(colArt(pl))) return true;
+  return false;
 }
 
 // ---------- The way down at Rods' rock, and the cave-in ----------

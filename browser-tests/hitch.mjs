@@ -65,7 +65,7 @@ if (process.env.DROP) {
   // The quality stepping down, forced: the same film on a smaller canvas from half way.
   await sleep(+ms / 2);
   const at = await ev('performance.now() - __hitch.t0');
-  await send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 844, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
   await sleep(+ms / 2); console.log(`quality forced down at ${(at / 1000).toFixed(2)} s: anything baked just after is cause 1`);
 } else await sleep(+ms);
 clearInterval(taps);

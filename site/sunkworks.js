@@ -1120,6 +1120,13 @@ function drawCrucible(g, now) {
   light(g, '255,150,60', x, y - 12, 26, 0.35);
 }
 
+// Dec 18: its pictures built ahead, one a call, as you come; they were all built in the frame the smithy first showed. Whether it took one.
+const SMITHY = [shopArt, forgeArt, wheelSprite, camSprite, helveSprite, stoneSprite, anvilSprite, kettleSprite];
+let warmed = 0;
+export function warmSmithy(l, right) {
+  if (right < 9890 - 120 || l > 10610 + 120) return (warmed = 0), false;
+  return warmed < SMITHY.length && !!SMITHY[warmed++]();
+}
 const hits = { smith: -1, trip: -1 };
 export function drawSmithy(g, vx, now, l, right) {
   if (right < 9890 - 120 || l > 10610 + 120) return;

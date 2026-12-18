@@ -1427,9 +1427,6 @@ export function drawHook(g, k, x, y, from) {
 }
 
 // Area 10: Rods' line from his rod to whatever it's on. ln: [kind, x, y, hanging]. Hanging from a ring, the line is short and taut over your head.
-// Area 14: a blast's light, which drownway.js adds over its light map for 3 s (effects are drawn under it).
-export const FLASHES = [];
-
 export function drawHookLine(g, ln, from) {
   const [, x, y, hold] = ln;
   const f = Math.sign(x - from.x) || 1;
@@ -1439,8 +1436,8 @@ export function drawHookLine(g, ln, from) {
 
 // What the hook will take if you press now (Adrian, Nov 7: no aiming, it lights up). Gold corner brackets that breathe, and over them a plaque with the
 // verb and, on a PC, the key: the same cream keycap on a dark ledge as every key hint. Dim while the hook is still coming back.
-const GRAB_VERB = { ring: 'SWING', crate: 'REEL', raft: 'REEL IN', bar: 'RIP', keg: 'THROW', foe: 'HOOK', lock: 'TRY LOCK', lift: 'TAKE LIFT', door: 'ENTER', out: 'LEAVE', talk: 'TALK', read: 'READ', glass: 'GO IN', hatch: 'ROPE DOWN', charge: 'SET CHARGES', forge: 'FORGE', strike: 'STRIKE' };
-const GRAB_SIZE = { ring: 22, crate: 24, raft: 34, bar: 46, keg: 22, foe: 30, lock: 40, lift: 62, door: 58, out: 58, talk: 40, read: 56, glass: 46, hatch: 34, charge: 44, forge: 40, strike: 44 };
+const GRAB_VERB = { ring: 'SWING', crate: 'REEL', raft: 'REEL IN', bar: 'RIP', foe: 'HOOK', lock: 'TRY LOCK', lift: 'TAKE LIFT', door: 'ENTER', out: 'LEAVE', talk: 'TALK', read: 'READ', glass: 'GO IN', hatch: 'ROPE DOWN', charge: 'SET CHARGES', forge: 'FORGE', strike: 'STRIKE' };
+const GRAB_SIZE = { ring: 22, crate: 24, raft: 34, bar: 46, foe: 30, lock: 40, lift: 62, door: 58, out: 58, talk: 40, read: 56, glass: 46, hatch: 34, charge: 44, forge: 40, strike: 44 };
 const grabTagSprite = (verb, key) =>
   sprite(`grabtag${verb}${key}`, [-70, -18, 140, 36], (g) => {
     g.font = '800 13px Sora, sans-serif';
@@ -1500,7 +1497,7 @@ const bracketSprite = (r) =>
   });
 // Every prompt but the hook's (Adrian, Nov 21: the door's was too big): no brackets, no plaque, a small keycap and the word in small type just over
 // the thing, inked so it reads on any wall. Sizes mine.
-const HOOKED = new Set(['ring', 'crate', 'raft', 'bar', 'keg', 'foe']);
+const HOOKED = new Set(['ring', 'crate', 'raft', 'bar', 'back', 'foe']);
 const softTagSprite = (verb, key) =>
   sprite(`softtag${verb}${key}`, [-60, -12, 120, 24], (g) => {
     const word = verb[0] + verb.slice(1).toLowerCase();
@@ -1535,7 +1532,7 @@ export function drawGrabTag(g, ht, ready, key, t) {
   const r = GRAB_SIZE[k];
   // A phone marks its button (paint.js `cueKey`); the hook's only outlines (`.lit`), as it's in reach of something most of a road.
   if (PHONE) {
-    if (ready && !HOOKED.has(k)) cueKey(key);
+    if (ready && (!HOOKED.has(k) || k === 'back')) cueKey(key);
     key = '';
   }
   if (!HOOKED.has(k)) {
@@ -7587,6 +7584,9 @@ export function trigger(f) {
     airKick(x, y + 18);
   } else if (f.k === 'land') {
     landBurst(x, y + 18, f.v ?? 14);
+  } else if (f.k === 'hang') {
+    // A landing on the Five Eaves' hanging platform (Dec 17): its ropes take the weight.
+    play('ropecreak');
   } else if (f.k === 'storm') {
     // Rime: a cold breath (Dec 15: her own rush of wind, not Dusk's wave), a small ring and a puff of snow; the squall starts to roll.
     play('blizzard');
@@ -7866,32 +7866,6 @@ export function trigger(f) {
     // Swung up and hanging from the ring.
     play('grab');
     burst(x, y + 6, 6, 3, ['#c9d4e2', '#8a8f96'], 2, 12, 0.2);
-  } else if (f.k === 'kegspin') {
-    // Area 14 (Nov 29): Rods' keg swung round him on the line, twice, faster each turn.
-    play('swingwind');
-  } else if (f.k === 'keglet') {
-    play('whoosh');
-  } else if (f.k === 'kegboom') {
-    // It meets the planks: a white flash, the fireball rolling up the arch, the planks blown out past you, splinters, embers, smoke.
-    play('barrelboom');
-    play('tear');
-    const cy = y - 100;
-    FLASHES.push({ x, y: cy, at: performance.now() });
-    effect(110, (g, p) => glowAt(g, '255,255,240', x, cy, 150 + p * 60, (1 - p) * 1.4));
-    effect(700, (g, p) => {
-      const e = 1 - (1 - p) ** 3;
-      glowAt(g, '255,236,190', x, cy + 20, 60 + e * 40, (1 - p) ** 2 * 1.3);
-      glowAt(g, '255,150,40', x, cy - e * 40, 80 + e * 60, (1 - p) * 1.1);
-      glowAt(g, '120,50,20', x, cy - 40 - e * 70, 50 + e * 70, p * (1 - p) * 1.6);
-    });
-    ring(x, cy + 40, 20, 190, CREAM, 260, 6);
-    ring(x, cy + 40, 10, 130, '#ff9a3a', 200, 3);
-    // Blown in, away from you, through the arch.
-    for (let i = 0; i < 9; i++) plank(x, y - 24 - i * 22, f.f, i);
-    burst(x, cy, 36, 14, ['#ffd28a', '#ff8a2a', '#8f6438', '#e2c68f'], 4, 34, 0.32);
-    burst(x, cy + 50, 22, 8, ['#5e4024', '#8f6438', '#3a2a1a'], 3.6, 40, 0.4, -f.f);
-    smoke(x, cy - 20, 26, 2.6, ['#3e3632', '#22201e', '#5a504a']);
-    addShake(16);
   } else if (f.k === 'rip') {
     // The barricade comes away in one go: planks flung at you, splinters, dust.
     play('crash');
@@ -8924,6 +8898,13 @@ export function trigger(f) {
     ring(x, y - 30, 4, 30, CREAM, 240, 3);
     burst(x, y - 30, 6, 3, PAPER, 2.4, 16, 0.05);
     addShake(2);
+  } else if (f.k === 'galleryhit') {
+    // Lantern Row's gallery (Dec 16): a paper target torn off its string; a gold one rings.
+    play('paper');
+    play(f.f ? 'bell' : 'target');
+    burst(x, y, f.f ? 16 : 9, 3.4, f.f ? [GOLD, CREAM, '#f6d878'] : PAPER, 2.2, 20, 0.14);
+  } else if (f.k === 'galleryend') {
+    play('clack');
   } else if (f.k === 'lanterncut') {
     play('snap');
     burst(x, y - 18, 4, 2, [INK, CREAM], 1.6, 12, 0.15);

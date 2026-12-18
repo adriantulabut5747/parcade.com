@@ -31,7 +31,11 @@ function seg(g, c, w, list) {
 }
 // leaning columns, each its own sloping beds, some out, some back, a lit ledge on top, the sun on the right
 // of each, facets and fractures. Edges wander; no two beds line up.
-export function slabs(g, xa, xb, ya, yb, P, seed, o = {}) {
+// Dec 18 (Area 11's speed pass): in steps, a block each, so a wall can be painted ahead over many frames; `slabs` paints it at once.
+export function slabs(...a) {
+  for (const _ of slabsSteps(...a));
+}
+export function* slabsSteps(g, xa, xb, ya, yb, P, seed, o = {}) {
   const CW = o.cw ?? 84;
   const BH = o.bh ?? 60;
   // `wob` (Dec 5, the Way Down): how far the joints between columns lean and wander (1 as Area 9 has them).
@@ -151,6 +155,7 @@ export function slabs(g, xa, xb, ya, yb, P, seed, o = {}) {
         g.stroke();
       }
       if (out) after.push([bot, top, i, k]);
+      yield;
     }
   }
   for (const [bot, top, i, k] of after) {
@@ -163,5 +168,6 @@ export function slabs(g, xa, xb, ya, yb, P, seed, o = {}) {
       g.stroke();
     }
     if (o.mat && o.moss && h2(i * 9 + k, seed + 20) < o.moss) o.mat(g, top, seed + i * 3 + k);
+    yield;
   }
 }

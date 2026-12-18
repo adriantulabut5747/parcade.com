@@ -24,9 +24,9 @@ import { aquillesBody, stampAquilles, aspis, aspisWear, GUARD_SX, GUARD_DEPTH } 
 import { stampVi, viBody } from './vi.js';
 import { rimeBody, stampRime } from './rime.js';
 import { euanBody, stampEuan } from './euan.js';
-import { guardBody, maeBody, stampGuard, stampMae } from './mae.js';
+import { girlFan, girlOf, guardBody, maeBody, stampGuard, stampMae } from './mae.js';
 import { williamBody, stampWilliam } from './william.js';
-import { BUFF as KALPE_BUFF, kalpeBody, stampKalpe } from './kalpe.js';
+import { BUFF as KALPE_BUFF, kalpeBody, manOf, stampKalpe } from './kalpe.js';
 
 export const INK = '#060708';
 export const GOLD = '#ffd35c';
@@ -289,10 +289,11 @@ function nearArm(g, sleeve, hand, w = 4.4) {
 export const SLOTS = { cap: 'Headgear', mask: 'Mask', top: 'Jacket', bot: 'Trousers', back: 'Pack', gun: 'Gun Finish' };
 // Shut for now (Adrian): shown with a lock, never opened.
 export const LOCKED_SLOT = 'gun';
-// Fifteen sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
-// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan, The Wraith, The Breacher, The Warden, The Mourner, The Barrow King, The Deep Diver and The Handler. One piece per
-// slot each. Four come from chests (campaign.js `CHESTS`); the Don, Outlaw, Stalker, Warden, Barrow King, Breacher, Deep Diver, Wraith, Mourner, Handler, Machine and Ronin from beating their boss on
-// Legend (campaign.js `BOSS_SETS`, wg003). Names, lines and looks mine.
+// Thirteen sets from Dec 15 (wg003: "more intimidating"), drawn in wardrobe.js: The Don, The Ronin, The Outlaw, The Stalker, and later that day
+// The Plague Doctor, The Berserker, The Raider, then The Machine and The Leviathan, The Breacher, The Warden, The Mourner, The Deep Diver and The Handler. One piece per
+// slot each. Four come from chests (campaign.js `CHESTS`); the Don, Outlaw, Stalker, Warden, Breacher, Mourner, Handler, Machine and Ronin from their boss, a
+// piece per difficulty (campaign.js `BOSS_SETS`); the Deep Diver has no find yet (Adrian, Dec 16: it goes somewhere else later). A `null` is
+// a piece taken out (the Wraith and the Barrow King, Dec 16): its id stays empty so every later piece keeps its own. Names, lines and looks mine.
 export const CLOTHES = {
   cap: [
     { name: 'Watch Cap', line: 'Black wool, cuffed. For the long nights on a ridge.' },
@@ -305,11 +306,11 @@ export const CLOTHES = {
     { name: 'Sun Wrap', line: 'Bleached by a hundred noons. The goggles come down when the sand does.', set: 'raider' },
     { name: 'Dead Signal Helm', line: 'Gunmetal, one red line where a face should be. The arm over it is listening too.', set: 'machine' },
     { name: 'Angler Hood', line: 'A deep fish worn as a hood. The lure is the last light most things see.', set: 'leviathan' },
-    { name: 'Hollow Hood', line: 'Slate, peaked, nothing inside but two pale eyes and a ring of gold.', set: 'wraith' },
+    null, // the Wraith, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Boarding Helm', line: 'Steel under a rag cover, five tallies scratched on the side and one shark tooth on a cord. Taken off a boat, with the tooth.', set: 'breach' },
     { name: "Warden's Sallet", line: 'Blackened steel with a long tail down the neck, red under it. The visor stays up so they can see who it is.', set: 'warden' },
     { name: 'Snuffer Cowl', line: 'Slate wool drawn to a point, a silver snuffer ring at the tip. The face inside is dark.', set: 'mourner' },
-    { name: 'Henge Crown', line: 'Five standing stones on a ring of rock, old moss under it. The hill it came from is empty now.', set: 'barrow' },
+    null, // the Barrow King, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Drowned Helm', line: 'Brass gone green, the glass cracked. Something lit is still down there with him.', set: 'diver' },
     { name: 'K9 Cap', line: 'Black, the brim pulled low, K9 across the front and a paw on the side. The headset is for calling the dogs off. Usually.', set: 'handler' },
   ],
@@ -324,11 +325,11 @@ export const CLOTHES = {
     { name: 'Grin Veil', line: 'Blue-black, painted with teeth. His own are behind it.', set: 'raider' },
     { name: 'Vent Jaw', line: 'Steel from the eyes down, three vents glowing. It hums when he breathes.', set: 'machine' },
     { name: 'Needle Maw', line: 'The jaw of something from the trench, needles up. His face is inside it.', set: 'leviathan' },
-    { name: 'Pale Veil', line: 'Wound three times over the mouth. Under the hood, the eyes are all that is left.', set: 'wraith' },
+    null, // the Wraith, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Breach Mask', line: 'Black rubber, a brass grille and two filter cans. The air in there is not for sharing.', set: 'breach' },
     { name: "Warden's Bevor", line: 'Steel up to the nose, a row of breath holes punched in it. Whatever he says comes out cold.', set: 'warden' },
     { name: 'Sewn Hush', line: 'Pale porcelain from the eyes down, the mouth sewn shut. Ash runs from the eyes.', set: 'mourner' },
-    { name: 'Tusk Jaw', line: 'A stone jaw, two yellowed tusks, a beard of grey moss. It was carved to look like him.', set: 'barrow' },
+    null, // the Barrow King, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Breather', line: 'Black rubber over the mouth, a brass valve on the cheek. Every breath is a hiss.', set: 'diver' },
     { name: "Handler's Mask", line: 'Plain black over the nose and mouth. The dogs know him by his smell, not his face.', set: 'handler' },
   ],
@@ -344,11 +345,11 @@ export const CLOTHES = {
     { name: 'Sand Robe', line: 'A rust sash, a row of brass rounds, a cloak to the heels in rags.', set: 'raider' },
     { name: 'Reactor Cuirass', line: 'Plates over a black flex suit, the core red in the chest. Heat shows at the seams.', set: 'machine' },
     { name: 'Barnacle Hide', line: 'Black-green and crusted, a line of cold lights down the flank.', set: 'leviathan' },
-    { name: 'Night Lames', line: 'Slate plates, two knives on the strap, vials on the belt. Nothing on it catches a candle.', set: 'wraith' },
+    null, // the Wraith, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Boarding Smock', line: "Quilted charcoal under a leather rig, a trench knife up the front, and the gaff off the back of the belt. The gaff was Harry's.", set: 'breach' },
     { name: 'Fluted Plate', line: 'A blackened breastplate, fluted, bronze at the edges. It has turned a lot of things aside.', set: 'warden' },
     { name: 'Grave Lames', line: "Black lames under a mourner's shroud, a silver crescent at the throat, three knives on the strap.", set: 'mourner' },
-    { name: 'Cairn Mail', line: 'Flat stones laced over hide, a stone on the shoulder, bronze on the arms. Buried with him, and back.', set: 'barrow' },
+    null, // the Barrow King, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Diving Dress', line: 'Canvas and rubber under a brass corselet, lead on the chest. Made to sink.', set: 'diver' },
     { name: 'Bite Coat', line: "Padded dark olive, a jute bite sleeve on the forearm, a leather lead and a treat pouch on the belt, a remote on the strap. The remote was William's.", set: 'handler' },
   ],
@@ -363,11 +364,11 @@ export const CLOTHES = {
     { name: 'Dune Wraps', line: 'Loose to the knee, bound below. The rust boots make no sound.', set: 'raider' },
     { name: 'Servo Greaves', line: 'Rams at the knee, mag boots below. The floor hears every step.', set: 'machine' },
     { name: 'Reef Talons', line: 'Scaled to the knee, finned at the calf, three talons webbed for the deep.', set: 'leviathan' },
-    { name: 'Hush Wraps', line: 'Bound shins, soft boots, a knife at the thigh. You hear him after.', set: 'wraith' },
+    null, // the Wraith, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Hobnail Puttees', line: 'Wound tight to the knee, a pad on it, nails in the soles. Loud on a deck, on purpose.', set: 'breach' },
     { name: "Warden's Greaves", line: 'Plate from thigh to pointed toe, a fan at each knee. Every step rings.', set: 'warden' },
     { name: 'Mourning Wraps', line: 'Pale wraps crossed to the knee over soft boots. Nobody hears him come.', set: 'mourner' },
-    { name: 'Barrow Greaves', line: 'Stone on the shins, bound with roots, shod in rock. Moss grows where he stands too long.', set: 'barrow' },
+    null, // the Barrow King, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Lead Boots', line: 'Brass toes, lead soles, strapped to the knee. He walks where others float.', set: 'diver' },
     { name: 'Kennel Cargos', line: 'Black, hard knee caps, a pouch on the thigh, boots laced to the shin. Built for kneeling beside something with teeth.', set: 'handler' },
   ],
@@ -383,11 +384,11 @@ export const CLOTHES = {
     { name: 'Sun Lance', line: 'Taller than he is. The black pennant shows which way he rode.', set: 'raider' },
     { name: 'Grasp Rig', line: 'A reactor pack and an arm that rides over his head, claw open. It never sleeps.', set: 'machine' },
     { name: 'Abyss Spine', line: 'Bone spines up the back and three tentacles that drift as if the sea never let go.', set: 'leviathan' },
-    { name: 'Ragged Pall', line: 'Torn to the boot tops, a short blade under it. Taken off the one who wore it first.', set: 'wraith' },
+    null, // the Wraith, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Grapnel', line: 'Four iron prongs over the shoulder, rope wound round the shaft. Whatever it catches comes to him.', set: 'breach' },
     { name: 'Stone Flail', line: 'A corner broken off the old stone in that hall, spiked with iron, on a chain. Bourbon will know it.', set: 'warden' },
     { name: 'Tattered Shroud', line: 'Slate to the boots, torn at the hem. What trails off it is smoke.', set: 'mourner' },
-    { name: 'Standing Stone', line: 'A menhir of his own on a bronze band, the spiral still cut in it. Moss hangs off it like a beard.', set: 'barrow' },
+    null, // the Barrow King, taken out Dec 16 (Adrian): the id stays empty so later pieces keep theirs
     { name: 'Air Tank', line: 'Riveted steel, a hose to the helm, a gutting hook on the strap. It swings.', set: 'diver' },
     { name: 'Tug Pack', line: 'K9 on the flap, a long line coiled on top, a bite tug hung off the bottom. Every tooth mark on it is a good day.', set: 'handler' },
   ],
@@ -835,21 +836,22 @@ function masked(g, o, bob, swing, air) {
 // plate, the sash in team colour. The open war fan rests on the far shoulder; `skin` raises it overhead (the formation in her entrance).
 
 // An open war fan: black leaf with gold ribs and rim, a red disc, its pivot at (x, y), opening toward angle a. A smaller `spread` is a fan half shut.
-export function warFan(g, x, y, a, r, spread = 1.05) {
-  outlined(g, fade(g, x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, '#3a322c', '#0c0a09'), () => {
+// cols: [lit, dark, disc, rim] (each fan guard's own, mae.js GIRLS; a rim also darkens the ribs).
+export function warFan(g, x, y, a, r, spread = 1.05, cols = ['#3a322c', '#0c0a09', '#b02c36']) {
+  outlined(g, fade(g, x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, cols[0], cols[1]), () => {
     g.moveTo(x, y);
     g.arc(x, y, r, a - spread, a + spread);
     g.closePath();
   }, 1.5);
-  g.fillStyle = '#b02c36';
+  g.fillStyle = cols[2];
   g.beginPath();
   g.arc(x + Math.cos(a) * r * 0.64, y + Math.sin(a) * r * 0.64, r * 0.2, 0, Math.PI * 2);
   g.fill();
   for (let k = -3; k <= 3; k++) {
     const b = a + (k * spread) / 3.4;
-    line(g, 'rgba(255,211,92,.55)', 0.7, x + Math.cos(b) * 2, y + Math.sin(b) * 2, x + Math.cos(b) * (r - 1.5), y + Math.sin(b) * (r - 1.5));
+    line(g, cols[3] ? 'rgba(0,0,0,.35)' : 'rgba(255,211,92,.55)', 0.7, x + Math.cos(b) * 2, y + Math.sin(b) * 2, x + Math.cos(b) * (r - 1.5), y + Math.sin(b) * (r - 1.5));
   }
-  g.strokeStyle = GOLD;
+  g.strokeStyle = cols[3] ?? GOLD;
   g.lineWidth = 1.1;
   g.beginPath();
   g.arc(x, y, r - 1.3, a - spread + 0.04, a + spread - 0.04);
@@ -1168,8 +1170,9 @@ let spriteScale = 1;
 export function setSpriteScale(q) {
   if (q === spriteScale) return;
   // A step down keeps what's baked: a sharper picture serves a lower quality (Dec 5: clearing here rebaked every tree, perch and prop on
-  // screen in one frame, a 0.7 s freeze in Area 9 each time a slow PC stepped down). Only a step up rebakes.
-  if (q > spriteScale) sprites.clear();
+  // screen in one frame, a 0.7 s freeze in Area 9 each time a slow PC stepped down). Only a step up rebakes, and only what's less sharp
+  // than it asks (Dec 18: back up to 1.75, the pictures kept from before the step down were thrown away too).
+  if (q > spriteScale) for (const [key, c] of sprites) if (c.sharp < q) sprites.delete(key);
   spriteScale = q;
 }
 
@@ -1197,6 +1200,15 @@ export function latestSprite(family, key, box, paint) {
 // box = [left, top, width, height] around the picture's own origin.
 // Giant (Dec 14: he was a small picture blown up, blurred): his pieces baked at twice the size while he's stamped.
 let big = 1;
+// A film's close-up of something the game stamps small (rescue.js's wall): its sprites baked at twice the size while `paint` runs.
+export function doubled(paint) {
+  big = 2;
+  try {
+    paint();
+  } finally {
+    big = 1;
+  }
+}
 export function sprite(key, box, paint) {
   if (big > 1) key += '|big';
   let c = sprites.get(key);
@@ -1210,6 +1222,7 @@ export function sprite(key, box, paint) {
     g.translate(-box[0], -box[1]);
     paint(g);
     c.box = box;
+    c.sharp = spriteScale;
     sprites.set(key, c);
   }
   c.used = performance.now();
@@ -1737,20 +1750,21 @@ function heldBlade(g, [x, y], dx, dy) {
   line(g, '#d6dae0', 1.8, x, y, x + dx, y + dy);
   outlined(g, GOLD, () => g.arc(x, y, 1.6, 0, Math.PI * 2), 0.8);
 }
-const poseSprite = (hero, color, name) =>
-  sprite(`pose|${hero}|${color}|${name}`, BODY_BOX, (g) => {
+// v: which of Kalpe's men (kalpe.js MEN, Dec 17), so each keeps his own look in a film.
+const poseSprite = (hero, color, name, v) =>
+  sprite(`pose|${hero}|${color}|${name}|${hero === MASKED ? manOf({ v }) : hero === FAN_GUARD ? girlOf({ v }) : ''}`, BODY_BOX, (g) => {
     const p = POSES[name];
     reach = p.skin ? null : [p.far, p.near];
-    BODIES[hero](g, { color, t: 0, vx: 0, skin: !!p.skin }, 0, 0, false);
+    BODIES[hero](g, { color, t: 0, vx: 0, skin: !!p.skin, v }, 0, 0, false);
     reach = null;
-    holdOf(g, p.hold, p.near);
+    holdOf(g, p.hold, p.near, hero === FAN_GUARD ? girlFan({ v }) : undefined);
   });
-function holdOf(g, hold, near) {
+function holdOf(g, hold, near, fan) {
   if (hold === 'blade') heldBlade(g, near, 15, -6);
   else if (hold === 'reverse') heldBlade(g, near, -11, 12);
   else if (hold === 'star') shuriken(g, near[0] + 1, near[1] - 3, 4.4);
   else if (hold === 'fan' || hold === 'fanlow') {
-    warFan(g, near[0], near[1], hold === 'fan' ? -1.1 : 0.15, hold === 'fan' ? 14 : 13);
+    warFan(g, near[0], near[1], hold === 'fan' ? -1.1 : 0.15, hold === 'fan' ? 14 : 13, 1.05, fan);
     // Her hand over the fan's handle, not hidden under it.
     outlined(g, '#1d1b1a', () => g.arc(near[0], near[1], 3.4, 0, Math.PI * 2), 1.3);
   }
@@ -1777,12 +1791,12 @@ export function drawPose(g, o, a, b = a, u = 0) {
   reach = skin ? null : [hand('far'), near];
   lift = o.lift ?? null;
   const bob = Math.sin((o.t ?? 0) / 420) * 0.5 + (o.bob ?? 0);
-  BODIES[o.hero](g, { color: o.color, t: o.t ?? 0, vx: o.vx ?? 0, walkD: o.walkD, run: o.run, skin }, bob, o.swing ?? 0, false);
+  BODIES[o.hero](g, { color: o.color, t: o.t ?? 0, vx: o.vx ?? 0, walkD: o.walkD, run: o.run, skin, v: o.v ?? o.id }, bob, o.swing ?? 0, false);
   reach = null;
   lift = null;
   if (!skin) {
     g.translate(0, bob);
-    holdOf(g, pick.hold, near);
+    holdOf(g, pick.hold, near, o.hero === FAN_GUARD ? girlFan(o) : undefined);
   }
   g.restore();
 }
@@ -1795,7 +1809,7 @@ export function stampPose(g, o, name) {
   g.scale(o.f, 1);
   if (p.lean) g.rotate(p.lean);
   if (p.low) g.scale(1 + (1 - p.low) * 0.5, p.low);
-  stamp(g, poseSprite(o.hero, o.color, name), 0, Math.sin((o.t ?? 0) / 420) * 0.5);
+  stamp(g, poseSprite(o.hero, o.color, name, o.v ?? o.id), 0, Math.sin((o.t ?? 0) / 420) * 0.5);
   g.restore();
 }
 

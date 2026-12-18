@@ -43,7 +43,8 @@ const TITLES = [
 ];
 const TITLE_KEY = 'parcade-title';
 // Pieces there are to find; none since the wardrobe started over (Dec 14), and the row hides till there are.
-const CLOTH_ALL = Object.values(CLOTHES).reduce((n, list) => n + list.length - 1, 0);
+// Every piece but each slot's first and the ones taken out (null).
+const CLOTH_ALL = Object.values(CLOTHES).reduce((n, list) => n + list.filter(Boolean).length - 1, 0);
 const played = (secs) => (secs == null ? '–' : `${Math.floor(secs / 3600)}h ${String(Math.floor(secs / 60) % 60).padStart(2, '0')}m`);
 const day = (t) => (t ? new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : '–');
 // "Online now" within 3 minutes of the game's last tick, else how long ago.

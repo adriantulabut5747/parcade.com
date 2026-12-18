@@ -1089,7 +1089,7 @@ export function brandyGlass(g, x, y, fill = 0.45) {
 // and the cue ball are a draft (they go live later, pushed by feet). No purple ball (house rule: purple is VI's). Mine, unseen.
 const BALL_R = 2.3;
 const BALLS = ['#d8a82c', '#2c4c96', '#a82a20', '#2a6a5c', '#c8641e', '#2f6a3a', '#6a1c18', '#141414'];
-function table(g, r) {
+function table(g, r, noCue = false) {
   const [t0, t1, ty] = SP.table;
   const tb = ty + TB;
   const tf = ty + TF;
@@ -1171,10 +1171,11 @@ function table(g, r) {
   // A game left half played (Dec 15, Adrian: "scramble that pool, like they were playing"; the racked triangle read as a heap): ten balls
   // left where they stopped, one at a middle pocket's lip, the cue ball among them. [along the bed 0-1, back to front 0-1, number].
   const LEFT = [[0.47, 0.06, 2], [0.88, 0.14, 14], [0.5, 0.22, 10], [0.62, 0.3, 1], [0.17, 0.36, 6], [0.83, 0.46, 12], [0.31, 0.56, 0], [0.72, 0.62, 3], [0.56, 0.72, 8], [0.38, 0.86, 5], [0.66, 0.9, 11]];
-  for (const [u, v, num] of LEFT) ball(g, t0 + 6 + (t1 - t0 - 12) * u, fb + 2.6 + (ff - fb - 3.4) * v, num);
+  // noCue (Dec 17, Behind the Wall): the film rolls its own cue ball.
+  for (const [u, v, num] of LEFT) if (num || !noCue) ball(g, t0 + 6 + (t1 - t0 - 12) * u, fb + 2.6 + (ff - fb - 3.4) * v, num);
 }
 // One ball standing on the baize at x, y (its foot): its shadow, the ball shaded from the lamps above, a stripe or a number spot.
-function ball(g, x, y, num) {
+export function ball(g, x, y, num) {
   oval(g, 'rgba(0,0,0,.4)', x + 0.5, y + 0.2, BALL_R + 0.4, 0.8);
   const cy = y - BALL_R;
   const c = num === 0 ? '#ece6d4' : BALLS[(num - 1) % 8];
@@ -1280,7 +1281,7 @@ export function bakeSpeakeasy(g, view, r, left, top, wide, tall, o = {}) {
   quoins(g, r);
   drainGrate(g, SP.gap2[0]);
   // Dec 15 (Adrian: the table and chairs didn't fit): a billiard table, no chairs in the fight. The films still draw theirs live.
-  table(g, r);
+  table(g, r, o.noCue);
 
   // The left wall in section, whole or blown, and the right wall in section.
   wallL(g, r, o.whole);
@@ -1526,8 +1527,7 @@ export function drawSpeakLive(g, now, o = {}) {
     const u = (t / 14000 + k * 0.137) % 1;
     const x = 360 + ((k * 97) % 300) - u * 70 * (o.whole ? 0.2 : 1);
     const y = 250 + ((k * 53) % 150) + Math.sin(t / 1300 + k) * 6;
-    g.fillStyle = `rgba(255,226,180,${(0.18 + 0.2 * Math.sin(u * Math.PI)).toFixed(3)})`;
-    g.fillRect(x, y, 1, 1);
+    oval(g, `rgba(255,226,180,${(0.18 + 0.2 * Math.sin(u * Math.PI)).toFixed(3)})`, x, y, 0.55, 0.55);
   }
   for (let k = 0; k < 5; k++) {
     const u = (t / 26000 + k * 0.2) % 1;
@@ -1585,10 +1585,12 @@ export function speakLamp(i, t, swing = 0) {
 }
 // Dec 15 (the dinner's light map, lastcall.js): what gives light, drawn again over a multiplied light map so it isn't darkened with the
 // room: each bulb, its cone with dust turning in it, the candles, the sconces. Mine.
-export function drawSpeakGlow(g, t, swing = 0) {
+// pw (Dec 17, Behind the Wall's blink): the supply, 0 off to 1, a little over 1 for the pop as it comes back.
+export function drawSpeakGlow(g, t, swing = 0, pw = 1) {
   for (let i = 0; i < SP.lamps.length; i++) {
     const { ex, ey } = speakLamp(i, t, swing);
-    const fl = 0.92 + 0.08 * Math.sin(t / 97 + i * 2) * Math.sin(t / 311 + i);
+    const fl = (0.92 + 0.08 * Math.sin(t / 97 + i * 2) * Math.sin(t / 311 + i)) * pw;
+    if (fl < 0.01) continue;
     cone(g, ex, ey + 9, SP.table[2] - ey - 9, 30, 0.09 * fl);
     light(g, '255,224,170', ex, ey + 9, 14, 0.7 * fl, 6);
     light(g, '255,214,150', ex, ey + 14, 34, 0.22 * fl, 18);
@@ -1597,11 +1599,10 @@ export function drawSpeakGlow(g, t, swing = 0) {
       const d = SP.table[2] - ey - 12;
       const y = ey + 12 + u * d;
       const x = ex + Math.sin(k * 2.3 + t / 1700) * (4 + 13 * u) + Math.sin(t / 900 + k) * 2;
-      g.fillStyle = `rgba(255,232,190,${(0.5 * Math.sin(u * Math.PI)).toFixed(3)})`;
-      g.fillRect(x, y, 0.8, 0.8);
+      oval(g, `rgba(255,232,190,${(0.5 * Math.sin(u * Math.PI)).toFixed(3)})`, x, y, 0.45, 0.45);
     }
   }
-  for (const [sx, sy] of SP.sconces) light(g, '255,220,170', sx, sy - 2, 18, 0.35, 16);
+  if (pw > 0.01) for (const [sx, sy] of SP.sconces) light(g, '255,220,170', sx, sy - 2, 18, 0.35 * Math.min(1, pw), 16);
 }
 // Nov 17, later (Adrian: the first boss, the most epic): a life lost anywhere in the fight shakes the room. The lamps swing, the candles
 // gutter, dust sifts down off the vault (client.js calls speakJolt). jolt(t): 1 at the hit, easing to 0 over JOLT_MS. Mine, all of it.

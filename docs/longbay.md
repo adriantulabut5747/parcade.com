@@ -454,6 +454,20 @@ docs/campaign.md "Freight rebuilt". Built (site/hoistfilm.js, the whole file new
   every cut death; you stand left of the jammed disc for the J ask. Test: `node browser-tests/freight-run.mjs` (every ask played, missed, late, skipped; ends where the fight starts).
 - Known: the Furnace Floor cradle (mech spot 1078) is now under the cage's roof; the old crates covered it too, but they broke.
 
+## Dec 17: "Freight" fixed (Adrian: "cringe", his three complaints)
+
+His: clothes stuck out of the car; the ram ran out too far ("a subtle would do", the disc needn't reach the floor); your fall looked
+unrealistic. How each was fixed is mine, unseen by him:
+- You're clipped to the car (`clipCage`; open above the roof once the hole is cut), and stand far enough off the wall for a kasa.
+- The ram's longest is 140 (was 190, `LMAX`); every blow stops at head or shin height, 8 or more over the plate. A swing creeps while it
+  asks and lets go on your press (`strokeU`), so a late dodge clears the disc like an early one. Your dive ends at `YR`.
+- The fall: braced low, a hand on the back rail, feet lifting 4 at most (no more floating); his kick throws you up through the hole to
+  the chest (`HANG`, `RX`), one arm on its edge, the near hand throws the line and holds it (`GRIP`). The camera rides the car till the
+  hook (it fell behind and lost you).
+- Also: the roof's glow and soot no longer cross the hole; the heat on the mesh is a ramp; a cut death's halves were swapped (the body
+  hung in the air) and its sparks froze.
+- `freight-run.mjs` checks the disc against you and the floor.
+
 ## Dec 10: "Freight", his new entrance (and the old ending cut)
 
 Adrian: "Suit Up" and the wreck film didn't fit; delete both, plan the coolest intro (Iron Man, mech films), three pitches rated first.
@@ -480,10 +494,24 @@ Built (site/hoistfilm.js; entrance.js `createEntrance` uses it for `stop.mech`; 
   (`UNDER`), so only the grinder comes through (`drawBoom`, `BLADE_K` 1.35).
 - Hook 3 is driven by the film (hookart.js `setFilmHook`) while it plays. The cage stays jammed for the fight (`drawJam`, client.js).
 - The fight's spots moved to where the film leaves you: you [1400, 270] (the loft), him [1077, 420].
-- Music: `mechfight` (audio.js, "Iron Lungs"), in on the disc; `setMechTier` from mech.js `mechMusic` by stage. Measured (song-meter):
+- Music, until Dec 17 ("Iron Lungs", replaced, see the end): in on the disc; `setMechTier` from mech.js `mechMusic` by stage. Measured (song-meter):
   stage 1 -28.8 dB RMS, 2 and 3 -27.2 (Juno -24.7, old mech1 -31.7).
 - The old ending: campaign.js `wrecked` now ends in the usual knockout (William thrown to the bay floor piece nearest where he went
   down), then the hit list and the absorb. Mine, temporary.
 - Lines: his "Not the glass." in the film (also his fight line on a lens backfire); face-off (mine): "That was my lift." / "You cut the
   floor out of it." / his "Six years of nights on her. Greg held the bolts." (his old line, "on her" added) / his "Then I'll take her apart."
 - Dev: `?campaign=1&mech=1&fr=ms&hold` starts that far in (earlier asks passed on time) and holds.
+
+## Dec 17: the music, "Going Down" and "Iron Cathedral"
+
+- **Adrian:** the old music from the intro to the end of the fight "so bad and boring"; make it elegant, the chorus starting when Mech
+  William is revealed, "a really epic battlefight, mech type music", adrenaline.
+- **Mine, unheard by him:** every note, sound and level; 140 bpm in D minor; two songs, because the film's length is the player's: `mechlift`
+  holds the tension (parts jumped by the film, `LIFT_CUE`: ride 0 s, disc, fall, dark; a retry goes back to the part with the guitars, or to
+  the fall) and `mechfight` opens on its chorus, started by the film's `hland` (his landing, 1.3 s before his card). A Skip starts it there
+  too. The ride has quiet music now (it was silent). The rise under his jets is timed to end on the landing (`musicRise`).
+- The fight's song: chorus 16 bars, machine 8, verse 8, build 4, chorus a half step up 16, cathedral 8 (half time), build 4: 1 min 50 s.
+  Stage 1 is already the full band; 2 adds war drums, 3 a double kick, a second trumpet and brass shouts. No snare rolls.
+- Measured with `song-meter.mjs` (`#tier=3` holds a stage): the fight -25 to -27 dB RMS by section at stage 1, -24.3 in the chorus at
+  stage 3 (Juno -24.6); the film's ride -32, disc -27, fall -30. Played live once through: the chorus starts on the landing and runs on
+  through the card, the talk and FIGHT!.

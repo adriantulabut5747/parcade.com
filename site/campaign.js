@@ -67,6 +67,7 @@ import { createSunk } from './sunkrun.js';
 import * as DR from './drainmap.js';
 import { createHunt } from './huntrun.js';
 import { createStore } from './storerun.js';
+import { createFestival } from './festival.js';
 import { CRANE_KEYS, createCrane } from './driverun.js';
 import { DECK_X, EXIT, HANG, HANG_CHEST, HANG_FALL, HANG_FLOORS, HANG_X, LAND, PLATE, PLAT_A, PLAT_B, SILL, SORT_FELL, SORT_STEP, SORT_X, TORN } from './drivemap.js';
 import * as BS from './basinmap.js';
@@ -652,8 +653,8 @@ const NAMED_FIGHTS = new Map([
       level: { ...LEVELS.hard },
       map: MECH_BAY,
       meet: MECH_MEET,
-      // Dec 10 (Adrian: one hip-hop boss theme, Juno's for reference, that builds by stage): 'mechfight', in from the disc in his entrance
-      // (hoistfilm.js), its layers by stage (audio.js setMechTier, mech.js mechMusic). goSong puts it back to full on FIGHT!.
+      // Dec 17 (Adrian: "really epic battlefight", the chorus on his reveal): 'mechfight' starts on its chorus as he lands in his entrance
+      // (hoistfilm.js 'hland'), its layers by stage (audio.js setMechTier, mech.js mechMusic). goSong puts it back to full on FIGHT!.
       song: 'mechfight',
       goSong: 'mechfight',
       // Dec 10, "Freight" rebuilt (hoistfilm.js FREIGHT_START, kept the same by hand: this file runs in node too): you swing off the
@@ -1784,55 +1785,141 @@ const HOOK_ROAD = {
     // On the far bank, shooting at the raft.
     { kind: 'lookout', soldier: true, label: 'Soldier', gun: RIFLE, x: 4820, y: 420 },
     { kind: 'lookout', soldier: true, label: 'Soldier', x: 4940, y: 420 },
-    // Up top with the plates.
+    // Up on the high ledge.
     { kind: 'guard', soldier: true, gun: RIFLE, x: 5410, y: 195 },
   ],
   rings: [
-    // Shade's dark at the end has two more, at 7760 and 8830.
     { x: 1190, y: 225 },
     { x: 3060, y: 200 },
     { x: 3340, y: 165 },
     { x: 3620, y: 200 },
     { x: 5200, y: 125 },
-    { x: 7760, y: 180 },
-    { x: 8830, y: 200 },
+    // Dec 18 (Adrian's pick, "Harry's Other Pet"): the last one is on a collar, the hill it lies in is what wears it (beastrun.js).
+    { x: 6627, y: 374, pet: true },
   ],
   crates: [
-    { x: 1870, y: 120 },
-    { x: 2290, y: 195 },
-    { x: 2480, y: 345 },
-    // The lookouts' own, between them on the bank.
-    { x: 4880, y: 420 },
-    { x: 5470, y: 420 },
+    { x: 1800, y: 120 },
   ],
   // Low, so it floats on the water: a step down onto it from the bank, a jump up off it at the far one.
   rafts: [{ home: 4570, to: 4150, y: 480, w: 120 }],
   // Rods' old boat, half sunk under the rings. Only scenery: it sits in the water, so nobody mistakes it for a floor.
   wrecks: [{ x: 3260, tilt: -0.22 }],
-  bars: [{ x: 6320, y: 345 }],
-  // Rods' powder, left at the end of the ledge above the barricade: you hook it from beside the planks, behind you on your left, and he
-  // spins it and throws it at them (Adrian, Nov 29). Its spot mine.
-  kegs: [{ x: 6040, y: 270, bar: 0 }],
-  gates: [
-    { id: 'g1', x: 2050, y: 345 },
-    { id: 'g2', x: 2790, y: 345 },
-    { id: 'g3', x: 5650, y: 195 },
+  // Dec 17 (Adrian: "go take 2nd and third"): one gate, the first. The two after it, their plates and crates are gone.
+  gates: [{ id: 'g1', x: 2050, y: 345 }],
+  plates: [{ x: 1720, y: 345, w: 90, opens: 'g1' }],
+  props: [
+    // Rods' things all the way down: he fished these waters.
+    // Dec 18 (Adrian: "remove those fishes, like crates too"): his rack, his catch crates and his drums are gone; what the cave grew and
+    // what it swallowed instead (caveprops.js), each one mine.
+    { k: 'cv_caps', x: 440, y: 345 },
+    { k: 'cv_log', x: 1395, y: 345 },
+    { k: 'cv_leaves', x: 1832, y: 345 },
+    { k: 'cv_jars', x: 1925, y: 345 },
+    { k: 'cv_bell', x: 2345, y: 345 },
+    { k: 'cv_face', x: 2740, y: 300 },
+    { k: 'lantern', x: 3780, y: 420 },
+    { k: 'cv_ribs', x: 4010, y: 420 },
+    { k: 'cv_caps', x: 4955, y: 420 },
+    { k: 'cv_jars', x: 5300, y: 195 },
+    { k: 'cv_log', x: 5560, y: 195 },
   ],
-  plates: [
-    { x: 1720, y: 345, w: 90, opens: 'g1' },
-    // Nov 30 (Adrian): one plate here, its right one (2600) gone; both crates kept.
-    { x: 2350, y: 345, w: 90, opens: 'g2' },
-    { x: 5280, y: 195, w: 90, opens: 'g3' },
-    // Nov 29 (Adrian: "plate is too close on the gate"): moved from 5560, clear of the gate's back pier.
-    { x: 5470, y: 195, w: 90, opens: 'g3' },
+  story: [
+    { x: 520, text: 'Harry. Four names crossed off.' },
+    { x: 520, text: 'His hook came with the coat.' },
+    { x: 560, who: 'Guard', at: { x: 1260, y: 300 }, of: 1, text: 'Hey! That’s Harry’s coat!' },
+    { x: 690, text: 'Too far to jump. Not too far to reel.' },
+    { x: 1560, text: 'A loose stone. Heavy enough for a plate.' },
+    { x: 2860, text: 'Rings in the roof. Don’t look down.' },
+    { x: 3720, who: 'Guard', at: { x: 3900, y: 375 }, of: 2, text: 'Nobody crosses Harry’s water!' },
+    { x: 4060, text: 'His raft. Tied up on the wrong side.' },
+    { x: 4300, text: 'Lookouts on the far bank. Reel them in.' },
+    { x: 5220, who: 'Guard', at: { x: 5410, y: 150 }, of: 5, text: 'Back in the water, fisherman!' },
+    { x: 5840, text: 'One more ring. Low, this time.' },
+    { x: 6250, text: 'Soft ground.' },
+  ],
+  // yk: foes reeled in. cw: crates lost in the water.
+  events: [
+    { on: 'yk', at: 1, lines: [{ text: 'Down here, everything that falls is bait.' }] },
+    { on: 'yk', at: 4, lines: [{ text: 'They keep biting.' }] },
+    { on: 'cw', at: 1, lines: [{ text: 'Wrong way. Back to the plate, then reel.' }] },
+  ],
+  lessons: [
+    { x: 380, title: 'Hook', text: 'Foes, rings, stones: anything in reach lights up. Hook it. 2 second wait here.', keys: ['L'], touch: 'Tap the hook button', show: ['skill2'] },
+    { x: 760, title: 'Swing', text: 'Hook a ring to swing up to it. Jump to let go, or hook the next ring.', keys: ['L', 'W'], touch: 'Hook button to hook, up on the left control to let go', show: ['skill2', 'stick', 'pad'] },
+    { x: 1650, title: 'Reel', text: 'What you reel lands behind you. Back to the plate, then hook the stone.' },
+  ],
+  // On the first walk, under the shaft (Dec 10, later; it was the doorway, where Area 9 ended).
+  start: { x: 520, y: 345 },
+  // Dec 10, later (Adrian): you come in from its ceiling, down the shaft from the Garage's floor grate: you start this high over the start,
+  // falling (drownway.js `shaftArt` draws its mouth).
+  dropIn: 210,
+  // Nobody walks there: the hill runs you down the rest of the cave to the river (beast.js), and the way on is her shore (SHORE_ROAD).
+  goal: { x: 14900, y: 270 },
+  end: 16100,
+  // Where it lies (beastrun.js HILL), and the roof over its run: from x on, this high.
+  pet: { x: 6400, roof: [[5900, -80], [6900, -50], [7600, -110], [8600, -60], [9400, -150], [10600, -80], [11300, -120], [11900, -30], [13300, -110], [14300, -190], [15300, -90], [16200, -150]] },
+  platforms: [
+    // The back door of the workshop, and a rock out in the water: the guard across it is out of reach of a jump, not of the hook.
+    { x: 0, y: 345, w: 600 },
+    { x: 690, y: 345, w: 110 },
+    { x: 1150, y: 345, w: 300, grab: true },
+    // Gate 1: one plate, its crate on a shelf too high to climb.
+    // Nov 29: each gate's floor runs on past its far post, so the whole gate stands on it (Adrian: they "doesnt even look connected").
+    { x: 1540, y: 345, w: 590 },
+    // Wider since Dec 18, so the stone and the chest don't stand in each other.
+    { x: 1774, y: 120, w: 142, side: true, shelf: true },
+    // Where gate 2 stood (Dec 17): two rocks under the great hole in the roof, the far one higher. Mine.
+    { x: 2190, y: 345, w: 250 },
+    { x: 2520, y: 300, w: 350 },
+    // Three rings over the flooded hall, then the guard's floor.
+    { x: 3700, y: 420, w: 440, grab: true },
+    // The raft crossing, to the lookouts' bank.
+    // Short, so a guard reeled off the high ledge's floor above clears it and goes in the water.
+    { x: 4700, y: 420, w: 300, grab: true },
+    // A ring up to the high ledge and the guard on it (gate 3 and the rock under it went, Dec 17).
+    { x: 5160, y: 195, w: 560, grab: true },
+    // The last of the stone, then the hill: its floors are what you stand on of it, each a ramp, drawn by beast.js.
+    { x: 5770, y: 270, w: 300 },
+    { x: 6190, y: 371, w: 80, pet: true, ramp: -33 },
+    { x: 6270, y: 338, w: 70, pet: true, ramp: -12 },
+    { x: 6340, y: 326, w: 120, pet: true },
+    { x: 6460, y: 326, w: 70, pet: true, ramp: 12 },
+    { x: 6530, y: 338, w: 80, pet: true, ramp: 33 },
+  ],
+  checks: [
+    { x: 1200, y: 345 },
+    { x: 1590, y: 345 },
+    { x: 2240, y: 345 },
+    { x: 3740, y: 420 },
+    { x: 4750, y: 420 },
+    { x: 5210, y: 195 },
+    { x: 5820, y: 270 },
+  ],
+  traps: [],
+};
+// Shade's black, from where the canal leaves you (Dec 18; Adrian: the cave, then the water, then her half): her floors only, nothing of the
+// cave's.
+export const SHORE_ROAD = {
+  ...HOOK_ROAD,
+  swept: true,
+  start: { x: 6500, y: 345 },
+  dropIn: 0,
+  goal: { x: 9300, y: 270 },
+  end: 9600,
+  pet: undefined,
+  foes: [],
+  gates: [],
+  plates: [],
+  crates: [],
+  rafts: [],
+  wrecks: [],
+  lessons: [],
+  chests: [],
+  rings: [
+    { x: 7760, y: 180 },
+    { x: 8830, y: 200 },
   ],
   props: [
-    // Rods' things all the way down: he fished these waters. Her candles are drownway.js's.
-    { k: 'drum', x: 1410, y: 345 },
-    { k: 'fishrack', x: 1600, y: 345 },
-    { k: 'catch', x: 1935, y: 345 },
-    { k: 'lantern', x: 3780, y: 420 },
-    { k: 'drum', x: 4985, y: 420 },
     { k: 'smoke', x: 6520, y: 345 },
     // Shade's dark: smoke lying everywhere, thicker as you go.
     { k: 'smoke', x: 7080, y: 345 },
@@ -1869,21 +1956,7 @@ const HOOK_ROAD = {
     // 9230 went with the end wall (Dec 1): it stood behind the Veiled Gate's wall.
   ],
   story: [
-    { x: 520, text: 'Harry. Four names crossed off.' },
-    { x: 520, text: 'His hook came with the coat.' },
-    { x: 560, who: 'Guard', at: { x: 1260, y: 300 }, of: 1, text: 'Hey! That’s Harry’s coat!' },
-    { x: 690, text: 'Too far to jump. Not too far to reel.' },
-    { x: 1560, text: 'His catch crates. Heavy enough for a plate.' },
-    { x: 2240, text: 'Two plates. He liked his locks.' },
-    { x: 2860, text: 'Rings in the roof. Don’t look down.' },
-    { x: 3720, who: 'Guard', at: { x: 3900, y: 375 }, of: 2, text: 'Nobody crosses Harry’s water!' },
-    { x: 4060, text: 'His raft. Tied up on the wrong side.' },
-    { x: 4300, text: 'Lookouts on the far bank. Reel them in.' },
-    { x: 4760, text: 'Plates up there. Crates down here.' },
-    { x: 5220, who: 'Guard', at: { x: 5410, y: 150 }, of: 5, text: 'Back in the water, fisherman!' },
-    { x: 5820, text: 'Boarded up. Somebody wants to be alone.' },
-    { x: 6000, text: 'His powder. That will open it.' },
-    { x: 6380, text: 'Smoke. It’s getting dark in here.' },
+    { x: 6420, text: 'Smoke. It’s getting dark in here.' },
     { x: 6560, who: 'A voice', at: { x: 6750, y: 290 }, text: 'You walk loud for a fisherman.' },
     { x: 6900, text: 'Shade. I know you’re there.' },
     { x: 6960, who: 'A voice', at: { x: 7270, y: 290 }, text: 'Then you know more than Harry did.' },
@@ -1895,48 +1968,8 @@ const HOOK_ROAD = {
     { x: 8860, who: 'A voice', at: { x: 9150, y: 215 }, text: 'Closer.' },
     { x: 9060, text: 'Gladly.' },
   ],
-  // yk: foes reeled in. cw: crates lost in the water. rp: the barricade torn down.
-  events: [
-    { on: 'yk', at: 1, lines: [{ text: 'Down here, everything that falls is bait.' }] },
-    { on: 'yk', at: 4, lines: [{ text: 'They keep biting.' }] },
-    { on: 'cw', at: 1, lines: [{ text: 'Wrong way. Back to the plate, then reel.' }] },
-    { on: 'rp', at: 1, lines: [{ text: 'Knock knock.' }] },
-  ],
-  lessons: [
-    { x: 380, title: 'Hook', text: 'Foes, rings, crates: anything in reach lights up. Hook it. 2 second wait here.', keys: ['L'], touch: 'Tap the hook button', show: ['skill2'] },
-    { x: 760, title: 'Swing', text: 'Hook a ring to swing up to it. Jump to let go, or hook the next ring.', keys: ['L', 'W'], touch: 'Hook button to hook, up on the left control to let go', show: ['skill2', 'stick', 'pad'] },
-    { x: 1650, title: 'Reel', text: 'What you reel lands behind you. Back to the plate, then hook the crate.' },
-  ],
-  // On the first walk, under the shaft (Dec 10, later; it was the doorway, where Area 9 ended).
-  start: { x: 520, y: 345 },
-  // Dec 10, later (Adrian): you come in from its ceiling, down the shaft from the Garage's floor grate: you start this high over the start,
-  // falling (drownway.js `shaftArt` draws its mouth).
-  dropIn: 210,
-  goal: { x: 9300, y: 270 },
-  end: 9600,
   platforms: [
-    // The back door of the workshop, and a rock out in the water: the guard across it is out of reach of a jump, not of the hook.
-    { x: 0, y: 345, w: 600 },
-    { x: 690, y: 345, w: 110 },
-    { x: 1150, y: 345, w: 300, grab: true },
-    // Gate 1: one plate, its crate on a shelf too high to climb.
-    // Nov 29: each gate's floor runs on past its far post, so the whole gate stands on it (Adrian: they "doesnt even look connected").
-    { x: 1540, y: 345, w: 590 },
-    { x: 1820, y: 120, w: 100, side: true, shelf: true },
-    // Gate 2: one plate (Nov 30), a crate on a shelf and one on the floor.
-    { x: 2190, y: 345, w: 680 },
-    { x: 2240, y: 195, w: 90, side: true, shelf: true },
-    // Three rings over the flooded hall, then the guard's floor.
-    { x: 3700, y: 420, w: 440, grab: true },
-    // The raft crossing, to the lookouts' bank.
-    // Short, so a guard reeled off the plates' floor above clears it and goes in the water.
-    { x: 4700, y: 420, w: 300, grab: true },
-    // A ring up to the plates. The crate under them sits on a rock you can drop to and swing back up from.
-    { x: 5160, y: 195, w: 560, grab: true },
-    { x: 5440, y: 420, w: 140, side: true },
-    // Down past the barricade to the smoke.
-    { x: 5770, y: 270, w: 300 },
-    { x: 6160, y: 345, w: 640 },
+    { x: 6330, y: 345, w: 470 },
     // Shade's dark: a floor, a ring over the water, a step down, a last ring up to the way in.
     { x: 6890, y: 345, w: 440 },
     { x: 7720, y: 270, w: 380, grab: true },
@@ -1944,19 +1977,11 @@ const HOOK_ROAD = {
     { x: 8790, y: 270, w: 700, grab: true },
   ],
   checks: [
-    { x: 1200, y: 345 },
-    { x: 1590, y: 345 },
-    { x: 2240, y: 345 },
-    { x: 3740, y: 420 },
-    { x: 4750, y: 420 },
-    { x: 5210, y: 195 },
-    { x: 5820, y: 270 },
     { x: 6940, y: 345 },
     { x: 7800, y: 270 },
     { x: 8240, y: 345 },
     { x: 8880, y: 270 },
   ],
-  traps: [],
 };
 
 // Area 16, Mechanic Cave (Adrian's plan and name, Nov 7; rebuilt Nov 29 from his drawing): played as Shade. Out of her Hush, through the
@@ -2071,24 +2096,27 @@ const HOME_ROAD = {
 // Adrian, Nov 8 (second pass): about 18k, the town twice as long and full of life (a market, trees, a crowd that reacts), buildings tall enough
 // that you don't look like a giant, variety in the houses, all three landmarks, the street going empty at the end, a cherry tree at the end of the
 // street, and a Japanese song. My calls: the name, every line, the districts and their order, the shops, the layout and gap sizes, the town's two
-// watchmen, 12 masked men in four groups, and each tease.
+// watchmen (gone Dec 16, Adrian), 12 masked men in four groups, and each tease.
 // A row of houses side by side: [shop, width, upstairs, storeys above the shop, kind, shut]. kind picks the building (town.js); shut ones are in the
 // empty end, their shutters coming down as you come. Each row has one walkway along its first storey, `off` because the street is the way through.
 const HOUSE_GAP = 6;
 // The street's height along the town (Nov 9, Adrian: "add some elevation"; the heights and places are mine): [x where it starts, y].
-// Each change is a stone stair of steps STEP high and WALL_W deep, a hop each; going up the steps sit before x, going down after it.
-const STEP = 38;
+// Each change is a stone stair of steps STEP high and WALL_W deep; going up the steps sit before x, going down after it.
+// Dec 17 (Adrian: "walking straight doesn't step up, i need to jump", his pick: low steps): steps half as tall, two where there was one,
+// and a slope under each stair (`townFlights`) walks you up and down it with no hop. The gate, the stair to the market, the canal stair
+// and Inn Row's step moved to make room for the longer stairs (mine, unseen).
+const STEP = 19;
 // Dec 8 (Adrian): the stretch before the first bridge raised, with a good amount of stairs, then the bridge (stone, his pick after the mud
 // was dropped). The heights and where each stair sits are mine: a step up to the Lantern Gate, two up to the market's first row, one to
 // the tea row, four down to the canal street.
 const TOWN_GROUND = [
   [1030, 420],
-  [1640, 382],
-  [1960, 306],
+  [1626, 382],
+  [2010, 306],
   [3120, 268],
-  [3990, 420],
+  [3780, 420],
   // Inn Row's far end is up a step; the empty end down again.
-  [7190, 382],
+  [7220, 382],
   [7850, 420],
 ];
 // The steps between two heights: the wall-tops you stand on (x their left edge, top their tread).
@@ -2141,6 +2169,16 @@ const TOWN_CANALS = [
   [5000, 5200],
   [5650, 5850],
 ];
+// Dec 17 (Adrian's pick: humped, walk straight over): each bridge 30 past its banks, a slope up from the street, a level crest, a slope
+// down (`bridgeFloors`); townground.js draws the deck on the same line. The crest is wide enough for the third bridge's gate tower.
+const BRIDGE_UP = 90;
+const TOWN_BRIDGES = TOWN_CANALS.map(([a, b]) => ({ x0: a - 30, x1: b + 30, y: 376, up: BRIDGE_UP }));
+const bridgeFloors = () =>
+  TOWN_BRIDGES.flatMap(({ x0, x1, y }) => [
+    { x: x0, y: 420, w: BRIDGE_UP, ramp: y - 420, bridge: true, flight: true },
+    { x: x0 + BRIDGE_UP, y, w: x1 - x0 - 2 * BRIDGE_UP, bridge: true, ease: true },
+    { x: x1 - BRIDGE_UP, y, w: BRIDGE_UP, ramp: 420 - y, bridge: true, flight: true },
+  ]);
 // What each stretch of the street is (town.js dresses each its own way).
 const TOWN_DISTRICTS = [
   { k: 'yard', from: 1030, to: 1800 },
@@ -2165,24 +2203,33 @@ const townWalks = () => {
   rows.at(-1).off = false;
   return rows;
 };
-// The street between the stairs, cut by the canals. Going up, a stretch ends where its steps start; going down, it starts past them.
+// The street between the stairs, cut by the bridges. Going up, a stretch ends where its steps start and the next starts on the top step
+// (its own height); going down, the stretch ends on its top step and the next starts past them. `ease` (sim.js): a stair's slope or a
+// bridge's takes you off it with no pop.
 const townStreets = () => {
   const out = [];
   const steps = (i) => (i > 0 && i < TOWN_GROUND.length ? Math.abs(TOWN_GROUND[i][1] - TOWN_GROUND[i - 1][1]) / STEP : 0);
   TOWN_GROUND.forEach(([x, y], i) => {
     const next = TOWN_GROUND[i + 1];
-    let a = i > 0 && y > TOWN_GROUND[i - 1][1] ? x + steps(i) * WALL_W : x;
-    const b = !next ? 8740 : next[1] < y ? next[0] - steps(i + 1) * WALL_W : next[0];
-    for (const [ca, cb] of TOWN_CANALS) {
-      if (ca > a && cb < b) {
-        out.push({ x: a, y, w: ca - a, street: true });
-        a = cb;
+    let a = !i ? x : y > TOWN_GROUND[i - 1][1] ? x + steps(i) * WALL_W : x - WALL_W;
+    const b = !next ? 8740 : next[1] < y ? next[0] - steps(i + 1) * WALL_W : next[0] + WALL_W;
+    for (const B of TOWN_BRIDGES) {
+      if (B.x0 > a && B.x1 < b) {
+        out.push({ x: a, y, w: B.x0 - a, street: true, ease: true });
+        a = B.x1;
       }
     }
-    out.push({ x: a, y, w: b - a, street: true });
+    out.push({ x: a, y, w: b - a, street: true, ease: true });
   });
   return out;
 };
+// The slope under each stair: from half a tread before its foot to its top step, so your feet keep within half a step of the treads.
+const townFlights = () =>
+  TOWN_GROUND.slice(1).map(([x, y], j) => {
+    const was = TOWN_GROUND[j][1];
+    const n = Math.abs(was - y) / STEP;
+    return { x: y < was ? x - (n + 0.5) * WALL_W : x + WALL_W, y: was, w: (n - 0.5) * WALL_W, ramp: y - was, flight: true };
+  });
 // The swordsmith's (Dec 11, Adrian: the tall inn made a blacksmith's you go into, something entertaining inside; his picks: you strike
 // with the master, gear levels for it, a hidden upper floor with a wardrobe piece and coins that only explorers find, the bellows and
 // chimney breathing on the street). The room is far left of the town like the outfitter's (smithy.js draws it). Spots from its left,
@@ -2200,7 +2247,7 @@ const SMITHY_DOOR = SMITHY_HOUSE.x + Math.round(SMITHY_HOUSE.w * 0.78);
 // Dec 12 (Adrian's pick, "Over the balconies"; the plan and numbers mine, unseen): the third bridge's gate is shut for the night, a cart
 // jammed against it. Its watch tower is a wall from the deck to `top`, too tall for a double jump off the street or the fish house's
 // walkway (310). The way over is a U-turn: up onto that walkway, back left along it to the drying deck on the house's gable (`dry`), up
-// onto its roof ridge, right along it, down onto the tower's lookout (a watchman on it) and across the lantern cord to the outfitter.
+// onto its roof ridge, right along it, down onto the tower's lookout and across the lantern cord to the outfitter.
 // towngate.js draws all of it; the ridge is the roof town.js already draws.
 export const GATE = { x: 5735, deck: 376, top: 130, w: 76, dry: { x: 5262, y: 200, w: 110 }, ridge: { x: 5372, y: 80, w: 250 }, cord: { x: 5788, w: 262 } };
 const GATE_CLIMB = [
@@ -2211,29 +2258,49 @@ const GATE_CLIMB = [
 ];
 // The stair up to the valley's gate: terraces 50 apart.
 const TOWN_STAIR = [
-  { x: 12780, y: 420, w: 330, stair: true },
-  { x: 13110, y: 370, w: 200, stair: true },
-  { x: 13310, y: 320, w: 200, stair: true },
-  { x: 13510, y: 270, w: 560, stair: true },
+  { x: 12780, y: 420, w: 330, stair: true, ease: true },
+  { x: 13110, y: 370, w: 200, stair: true, ease: true },
+  { x: 13310, y: 320, w: 200, stair: true, ease: true },
+  { x: 13510, y: 270, w: 560, stair: true, ease: true },
 ];
-// Adrian, Nov 13: its steps were only painted, so you walked under a terrace into the water. Now each rise is solid steps of STAIR_STEP, one
+// Adrian, Nov 13: its steps were only painted, so you walked under a terrace into the water. Each rise is steps of STAIR_STEP, one
 // wall wide, the last one the terrace's own face; townground.js draws them from the same numbers (Dec 11, in the town's stone).
-const STAIR_STEP = 25;
+// Dec 17 (Adrian: every stair walkable): three low steps a rise, not two, and a slope under them (`stairFlights`) instead of walls.
+const STAIR_STEP = 50 / 3;
 // Dec 12 (Adrian: "fix all of it", the roofs must not run plain left to right): the fire tower's roof. Its firewall (three risers, top 72)
-// stops the run at the roof's end; the way over is back to the fire tower, up its three landings, along the drying deck on its posts and
-// over the wall. The tower stands more than a dash-and-jump (about 446) past the high roof before it, so nothing skips it. Mine, unseen.
-export const FIRE = { roof: 11260, x: 11360, w: 70, lands: [230, 160, 100], hoshi: { x: 11470, w: 230, y: 100 }, wall: 11720, top: 72, bell: [11395, 62] };
-const FIRE_WALL = [300, 224, 148].map((y) => ({ x: FIRE.wall, y }));
+// stopped the run at the roof's end; the way over was back to the fire tower, up its three landings, along the drying deck on its posts and
+// over the wall. Mine, unseen. Dec 17 (Adrian: every stair walkable, the firewall too): the wall is one storey (`top`), low steps up its
+// left face (`step` high, a slope under them), its top a floor; the next roof is a jump off it. The tower and the deck are the high way.
+export const FIRE = { roof: 11260, x: 11360, w: 70, lands: [230, 160, 100], hoshi: { x: 11470, w: 230, y: 100 }, wall: 11720, top: 224, step: 19, bell: [11395, 62] };
+const FIRE_STEPS = (300 - FIRE.top) / FIRE.step;
+const FIRE_WALL = [
+  { x: FIRE.wall - (FIRE_STEPS - 0.5) * WALL_W, y: 300, w: (FIRE_STEPS - 0.5) * WALL_W, ramp: FIRE.top - 300, flight: true },
+  { x: FIRE.wall, y: FIRE.top, w: WALL_W, ease: true, tw: true },
+];
 const FIRE_CLIMB = [
   ...FIRE.lands.map((y) => ({ x: FIRE.x, y, w: FIRE.w, tw: true, tower: true })),
   { x: FIRE.hoshi.x, y: FIRE.hoshi.y, w: FIRE.hoshi.w, tw: true, hoshi: true },
 ];
-const stairSteps = () =>
-  TOWN_STAIR.slice(1).flatMap((pl, i) => {
+// The slope under each rise: from half a tread before its first step to the terrace's edge.
+const stairFlights = () =>
+  TOWN_STAIR.slice(1).map((pl, i) => {
     const below = TOWN_STAIR[i].y;
     const n = Math.round((below - pl.y) / STAIR_STEP);
-    return Array.from({ length: n }, (_, k) => ({ x: pl.x - (n - 1 - k) * WALL_W, y: below - ((k + 1) * (below - pl.y)) / n + WALL_H }));
+    return { x: pl.x - (n - 0.5) * WALL_W, y: below, w: (n - 0.5) * WALL_W, ramp: pl.y - below, flight: true };
   });
+// Lantern Row's festival night (Dec 16, festival.js). gallery: its counter (`mark`, the stall in town.js stands there), its chalkboard of names (`names`), the stretch of
+// street ahead where targets drop (`range`), their heights over the street (a standing shot, a jump, a double jump), seconds, the score
+// that pays `coins` once. (The shrine down the market came out Dec 17, Adrian: "I don't want it".) cords: festival lanterns on ropes over the roofs where the masked men come (`y` the roof's top,
+// the lanterns `drop` under the rope); never over a flag.
+export const FEST = {
+  gallery: { mark: 7480, names: 7304, range: [7600, 7780], rows: [20, 78, 140], secs: 24, prize: 30, coins: 60 },
+  cords: [
+    { x0: 8830, x1: 9070, y: 270, drop: 84, n: 4 },
+    { x0: 9310, x1: 9530, y: 270, drop: 84, n: 3 },
+    { x0: 10160, x1: 10400, y: 195, drop: 84, n: 4 },
+    { x0: 12395, x1: 12545, y: 270, drop: 84, n: 3 },
+  ],
+};
 const TOWN_ROAD = {
   name: 'Lantern Row',
   // The canals are Mae's dark pond water: the same water, and the same splash, as the Five Eaves at the end of the valley road.
@@ -2254,16 +2321,17 @@ const TOWN_ROAD = {
     { x: 6383, y: 420, tagUp: 30, room: { x: -4000, w: 1100 }, inside: -3890, counter: -3280 },
     { x: SMITHY_DOOR, y: 420, room: { x: SMITHY.x, w: SMITHY.w, y: 420 }, inside: SMITHY.x + SMITHY.door, smithy: true, smith: SMITHY.x + SMITHY.master + 52, anvil: SMITHY.x + SMITHY.striker },
   ],
-  town: { from: 1030, roofs: 8740, stair: 12780, houses: TOWN_HOUSES, canals: TOWN_CANALS, districts: TOWN_DISTRICTS, steps: townSteps() },
-  // The town's stone steps are walls: you stand on each and can't walk into it (town.js draws them). So are the valley stair's (art.js draws those).
-  // The bridge gate's tower (`GATE`): one wall `h` tall.
-  risers: [...townSteps().map((o) => ({ x: o.x, y: o.top + WALL_H })), ...stairSteps(), ...FIRE_WALL, { x: GATE.x, y: GATE.deck, h: GATE.deck - GATE.top }],
+  town: { from: 1030, roofs: 8740, stair: 12780, houses: TOWN_HOUSES, canals: TOWN_CANALS, bridges: TOWN_BRIDGES, districts: TOWN_DISTRICTS, steps: townSteps() },
+  // The bridge gate's tower (`GATE`): one wall `h` tall. (The town's steps were walls you hopped till Dec 17; now slopes, `flight`.)
+  risers: [{ x: GATE.x, y: GATE.deck, h: GATE.deck - GATE.top }],
   gate: 'valley',
   tip: 'You’re William here. The skill calls Greg. Mind the canals.',
   // Masked men on the roofs: at most 3 at once, a group of 3 let loose at each x in `groups`. Past `to` the last of them are gone.
   masked: { from: 8740, to: 12740, groups: [8750, 9730, 11080, 12220], each: 3 },
   // Dec 12 (mine): the fire tower over the roofs, its bell, its drying deck and its firewall (`FIRE`).
   fire: FIRE,
+  // Dec 16 (Adrian's pick A, "Festival night"; every place and number mine, unseen): festival.js runs it, festart.js draws it.
+  fest: FEST,
   // Dec 12 (Adrian's pick): the third bridge's gate and the way over it (`GATE`, towngate.js).
   bridgeGate: GATE,
   // Kalpe and Mae, never named (Adrian: mysterious, not obvious, and they keep away from you). Only drawn, except that the masked men stop and look
@@ -2276,13 +2344,8 @@ const TOWN_ROAD = {
   ],
   logs: [],
   rollers: [],
-  // The town's watch: two men posted by the canals. They know Greg's collar, and they know you're not William.
-  foes: [
-    // Dec 12: moved from 4650, 520 from the flag at 4130 on the same street (flags are always safe, 720 at least).
-    { kind: 'lookout', label: 'Watchman', x: 4920, y: 420 },
-    // Dec 12: on the bridge gate's lookout (`GATE`), off the deck he stood on: he fires once you're up level with him.
-    { kind: 'lookout', label: 'Watchman', x: GATE.x + 15, y: GATE.top },
-  ],
+  // Dec 16 (Adrian): no watchmen. The street has no foes; the masked men on the roofs are the fight.
+  foes: [],
   // Standing at the shop fronts, on the street. They know Greg's collar on your belt, so they talk to you as his friend (Adrian, Nov 8: you look like yourself now, they notice the gear).
   vendors: [
     { k: 'noodle', x: 2300, y: 420 },
@@ -2308,11 +2371,11 @@ const TOWN_ROAD = {
     { k: 'gearpile', x: 1432, y: 420, z: 9 },
     { k: 'lamp', x: 1500, y: 420, z: 12 },
     // Town things: stone lanterns, carts, barrels, the two cups.
-    { k: 'toro', x: 1578, y: 420, z: 5 },
+    { k: 'toro', x: 1535, y: 420, z: 5 },
     { k: 'cart', x: 2100, y: 420 },
     { k: 'cups', x: 3700, y: 420 },
     { k: 'barrels', x: 4260, y: 420 },
-    { k: 'toro', x: 5230, y: 420 },
+    { k: 'toro', x: 5256, y: 420 },
     { k: 'barrels', x: 8450, y: 420 },
     // The climb: crates stacked on the storehouse's walkway, under the first roof.
     { k: 'climb', x: 8700, y: 345 },
@@ -2338,9 +2401,10 @@ const TOWN_ROAD = {
     { x: 3660, text: 'Two cups. Still warm.' },
     { x: 4030, who: 'Lantern maker', at: { x: 4130, y: 340 }, text: 'Valley road’s shut at night. Mind the water.' },
     { x: 4700, who: 'Blade polisher', at: { x: 4790, y: 340 }, text: 'Nobody goes up the valley after dark.' },
-    { x: 4830, who: 'Watchman', at: { x: 4920, y: 340 }, of: 1, text: 'Greg doesn’t walk with strangers.' },
     { x: 5590, text: 'The bridge gate. Barred for the night.', mine: true },
     { x: 6470, who: 'Outfitter', at: { x: 6560, y: 340 }, text: 'Roofs are loud tonight.' },
+    // Dec 16: Tora at the gallery's counter (festival.js).
+    { x: 7380, who: 'Gallery keeper', at: { x: 7480, y: 340 }, text: 'Hit the gold ones and the prize is yours.', mine: true },
     { x: 7850, text: 'Shutters. All at once.', mine: true },
     { x: 8230, text: 'They knew before I did.', mine: true },
     { x: 8470, text: 'Up, then.' },
@@ -2349,7 +2413,6 @@ const TOWN_ROAD = {
     { x: 10050, text: 'Smoke. It was never there.' },
     { x: 10830, text: 'Something crossed the moon.' },
     { x: 11480, text: 'Not their kind of star.' },
-    { x: 11640, text: 'The fire tower is the only way over.', mine: true },
     { x: 12420, text: 'Gone again.' },
     { x: 12850, text: 'They weren’t trying to stop me.' },
     { x: 13200, text: 'They were keeping me from someone.' },
@@ -2373,14 +2436,13 @@ const TOWN_ROAD = {
     // His yard and the town's street at its heights (`TOWN_GROUND`), broken only by the canals and joined by stone steps (`risers`).
     // It's drawn in tiles, so its length costs nothing.
     ...townStreets(),
+    ...townFlights(),
     // The swordsmith's room (`SMITHY`): its floor, then the way up to the loft in its dark corner, all drawn by smithy.js.
     { x: SMITHY.x, y: 420, w: SMITHY.w, room: true, off: true },
     { ...SMITHY.cabinet, x: SMITHY.x + SMITHY.cabinet.x, off: true },
     ...GATE_CLIMB,
-    // Three canals, three bridges: a hop up onto the deck, then down the far side.
-    { x: 4320, y: 376, w: 260, bridge: true },
-    { x: 4970, y: 376, w: 260, bridge: true },
-    { x: 5620, y: 376, w: 260, bridge: true },
+    // Three canals, three bridges, each humped: walk up onto the crest, then down the far side (Dec 17).
+    ...bridgeFloors(),
     // The walkways along the first storeys. Only the last is on the way: it takes you up.
     ...townWalks(),
     // Adrian, Nov 13: the crates on the storehouse's walkway are steps (their tops, from `paintClimb`), up onto its roof (town.js `KURA_TOP`,
@@ -2400,14 +2462,16 @@ const TOWN_ROAD = {
     // Dec 12 (mine): a low drying roof with the third flag, then the fire tower's roof (`FIRE`): its firewall stops you, the tower and
     // the drying deck take you over it onto the high roof past it (`tw`: walked its own way in campaign-test).
     { x: 10980, y: 345, w: 200, roof: true },
-    { x: FIRE.roof, y: 300, w: FIRE.wall + WALL_W - FIRE.roof, roof: true, fire: true },
+    { x: FIRE.roof, y: 300, w: FIRE.wall + WALL_W - FIRE.roof, roof: true, fire: true, ease: true },
     ...FIRE_CLIMB,
+    ...FIRE_WALL,
     { x: 11850, y: 100, w: 170, roof: true, tw: true },
     { x: 12090, y: 195, w: 200, roof: true },
     { x: 12380, y: 270, w: 180, roof: true },
     { x: 12620, y: 345, w: 160, roof: true },
     // Down to the street and up the stair to the valley's gate (its steps are `risers`).
     ...TOWN_STAIR,
+    ...stairFlights(),
   ],
   // One in the town before the canals, one on the storehouse before the climb (Adrian, Nov 13), then Adrian's three on the roofs.
   checks: [
@@ -2450,11 +2514,8 @@ export const BASIN_ROAD = {
   ],
   logs: [],
   rollers: [],
-  // The watch: one on the walk under the quay, one in the shrine, each with the water at his back.
-  foes: [
-    { kind: 'lookout', label: 'Watchman', ...bs(1110, 430) },
-    { kind: 'lookout', label: 'Watchman', ...bs(2118, 440) },
-  ],
+  // Dec 16 (Adrian): no watchmen, here too.
+  foes: [],
   vendors: [],
   props: [
     { k: 'shutter', x: 895, y: 345 },
@@ -3518,7 +3579,7 @@ const CHESTS = {
   // Area 13's chest on the high ledge over the drains' last stretch: dropped (Dec 5, Adrian).
   // Dec 15, later (for wg003's next three sets; spots mine): The Plague Doctor on the Drowned Way's high side shelf over the first long
   // floor, The Raider up the Mechanic Cave's ash zig-zag at its left end, The Berserker on Every Blade's tall pillar.
-  14: [{ x: 1870, y: 120, cloth: ['cap5', 'mask5', 'top6', 'bot5', 'back6'], name: 'The Plague Doctor' }],
+  14: [{ x: 1866, y: 120, cloth: ['cap5', 'mask5', 'top6', 'bot5', 'back6'], name: 'The Plague Doctor' }],
   16: [{ x: -175, y: 120, cloth: ['cap7', 'mask7', 'top8', 'bot7', 'back8'], name: 'The Raider' }],
   22: [{ x: 7810, y: 270, cloth: ['cap6', 'mask6', 'top7', 'bot6', 'back7'], name: 'The Berserker' }],
   // Dec 15, later still (for wg003's robot and monster sets; spots mine): The Leviathan on the Sunken Steps' high deck over the surge
@@ -3669,11 +3730,16 @@ export function loadSave() {
       save.opened = Array.isArray(opened) ? opened.filter((id) => typeof id === 'string') : [];
       // The vault was opened before its new pieces were in (Dec 14): they're yours.
       if (save.opened.includes('winery-vault')) save.closet = [...new Set([...save.closet, ...VAULT_CLOTHES])];
-      // A boss already beaten on Legend before its set came from it (Dec 15): the set is yours. Bosses who get away keep no medal, so only
-      // the fights with one (and The Boss's road medal) can be read back. A medal is kept by hero, so a boss who got away doesn't borrow
-      // the medal of his later fight (Dec 16: Mech William's Legend win isn't a Legend win over William, the Handler's lock).
-      const legend = STOPS.slice(0, save.done).flatMap((st, k) => (st.kind === 'fight' && ((!st.flees && save.medals[st.hero] === TOP_TIER) || save.roadMedals[k] === TOP_TIER) ? [st.area] : []));
-      Object.assign(save, earnSets(save, legend));
+      // A boss already beaten before his pieces came from it (Dec 15; a piece a difficulty since Dec 16): your best medal there gives
+      // every piece up to it. Bosses who get away keep no medal, so only the fights with one (and The Boss's road medal) can be read back.
+      // A medal is kept by hero, so a boss who got away doesn't borrow the medal of his later fight (Mech William's win isn't William's).
+      const best = (a, b) => (TIERS.indexOf(a) > TIERS.indexOf(b) ? a : b);
+      const wins = STOPS.slice(0, save.done).flatMap((st, k) => {
+        if (st.kind !== 'fight') return [];
+        const t = best(st.flees ? undefined : save.medals[st.hero], save.roadMedals[k]);
+        return TIERS.includes(t) ? [[st.area, t]] : [];
+      });
+      Object.assign(save, earnSets(save, wins));
       // Area 2's choice (Adrian, Nov 16): whether you let the Messenger go. null until you've made it. What it leads to is still to talk about.
       save.spared = typeof spared === 'boolean' ? spared : null;
       // Area 3's rules card (Nov 17): shown once a save.
@@ -3712,13 +3778,13 @@ export function yourLevels() {
 // Clothes (heroes.js `CLOTHES`): `closet` holds what you've found, as 'top2'; each slot's first piece is always yours. `wear` is what's on.
 const isCloth = (id) => {
   const [, slot, n] = /^([a-z]+)([1-9]\d*)$/.exec(id) ?? [];
-  return Object.hasOwn(CLOTHES, slot) && Number(n) < CLOTHES[slot].length;
+  return Object.hasOwn(CLOTHES, slot) && !!CLOTHES[slot][Number(n)];
 };
 export const ownsCloth = (closet, slot, i) => i === 0 || closet.includes(slot + i);
 // Only the range is checked: the bag decides what you may put on.
 // Its avatar border (frames.js) rides along as `frame`, so the server's board and cards get it.
 const cleanWear = (w) => {
-  const out = Object.fromEntries(Object.keys(WEAR0).map((k) => [k, Number.isInteger(w?.[k]) && w[k] >= 0 && w[k] < CLOTHES[k].length ? w[k] : 0]));
+  const out = Object.fromEntries(Object.keys(WEAR0).map((k) => [k, Number.isInteger(w?.[k]) && w[k] >= 0 && CLOTHES[k][w[k]] ? w[k] : 0]));
   if (frameOf(w)) out.frame = w.frame;
   return out;
 };
@@ -3761,20 +3827,21 @@ export function storeSave(save) {
 // Mourner and the Barrow King, both from one Legend win. Then a yes to the Deep Diver as Harry's second set, next to the Breacher. Then
 // "lets do william next, which is a handler vibe, the one robot we did is for mech william": the Machine is Mech William's, and William
 // gives the Handler, Parker's own gear with William's remote on the strap.
-// Finish the boss's area on the top difficulty (Legend, `extreme`) and the whole set is yours; a boss who gets away counts, since the
-// area is still won. William's fight gives the Handler and Mech William's the Machine; Kalpe's two fights both count. `boss` is the name the game shows (Rods is Harry, Mossback is
-// Bourbon), since the closet lock and the set card print it. Which areas, and that the
-// other four sets stay in their chests, are mine. Pieces found in a chest before this keep.
+// Dec 16, Adrian: one set a boss (he kept the Warden, the Breacher and the Mourner; the Barrow King and the Wraith are gone, the Deep Diver
+// goes somewhere else later), and a piece for each difficulty you beat the boss on instead of all five on Legend. A win gives that
+// difficulty's piece and every easier one's (`PIECE_TIER`, my order, his yes: trousers on Easy up to the headgear on Legend); a boss who
+// gets away counts, since the area is still won. William's fight gives the Handler and Mech William's the Machine; Kalpe's two fights
+// both count. `boss` is the name the game shows (Rods is Harry, Mossback is Bourbon), since the closet lock and the card print it. Which
+// areas, and that the other four sets stay in their chests, are mine. Pieces found in a chest before this keep.
 export const TOP_TIER = 'extreme';
+export const PIECE_TIER = { bot: 'easy', back: 'medium', top: 'hard', mask: 'veryhard', cap: 'extreme' };
+export const pieceTier = (id) => PIECE_TIER[id.match(/^[a-z]+/)[0]];
 export const BOSS_SETS = [
   { name: 'The Don', boss: 'The Boss', areas: [3], cloth: ['cap1', 'mask1', 'top2', 'bot1', 'back2'] },
   { name: 'The Outlaw', boss: 'Ken', areas: [6], cloth: ['cap3', 'mask3', 'top4', 'bot3', 'back4'] },
   { name: 'The Stalker', boss: 'Emman', areas: [8], cloth: ['cap4', 'mask4', 'top5', 'bot4', 'back5'] },
   { name: 'The Warden', boss: 'Bourbon', areas: [10], cloth: ['cap12', 'mask12', 'top13', 'bot12', 'back13'] },
-  { name: 'The Barrow King', boss: 'Bourbon', areas: [10], cloth: ['cap14', 'mask14', 'top15', 'bot14', 'back15'] },
   { name: 'The Breacher', boss: 'Harry', areas: [12], cloth: ['cap11', 'mask11', 'top12', 'bot11', 'back12'] },
-  { name: 'The Deep Diver', boss: 'Harry', areas: [12], cloth: ['cap15', 'mask15', 'top16', 'bot15', 'back16'] },
-  { name: 'The Wraith', boss: 'Shade', areas: [15], cloth: ['cap10', 'mask10', 'top11', 'bot10', 'back11'] },
   { name: 'The Mourner', boss: 'Shade', areas: [15], cloth: ['cap13', 'mask13', 'top14', 'bot13', 'back14'] },
   { name: 'The Handler', boss: 'William', areas: [17], cloth: ['cap16', 'mask16', 'top17', 'bot16', 'back17'] },
   { name: 'The Machine', boss: 'Mech William', areas: [19], cloth: ['cap8', 'mask8', 'top9', 'bot8', 'back9'] },
@@ -3782,10 +3849,11 @@ export const BOSS_SETS = [
 ];
 // The boss set a piece belongs to, if any (the wardrobe's lock says who to beat).
 export const bossSetOf = (id) => BOSS_SETS.find((b) => b.cloth.includes(id)) ?? null;
-// A save with these areas' sets earned: every piece in the closet.
-const earnSets = (save, areas) => {
-  const ids = BOSS_SETS.filter((b) => b.areas.some((a) => areas.includes(a))).flatMap((b) => b.cloth);
-  return ids.every((id) => save.closet.includes(id)) ? save : { ...save, closet: [...new Set([...save.closet, ...ids])] };
+// A save with these wins counted, [area, difficulty] each: every piece of that area's set up to that difficulty in the closet.
+const earnSets = (save, wins) => {
+  const ids = wins.flatMap(([area, diff]) => BOSS_SETS.filter((b) => b.areas.includes(area)).flatMap((b) => b.cloth.filter((id) => TIERS.indexOf(pieceTier(id)) <= TIERS.indexOf(diff))));
+  const had = save.closet ?? [];
+  return ids.every((id) => had.includes(id)) ? save : { ...save, closet: [...new Set([...had, ...ids])] };
 };
 
 export function finishStop(save, i) {
@@ -3808,8 +3876,8 @@ export function finishStop(save, i) {
     const had = save.roadMedals?.[i];
     next.roadMedals = { ...save.roadMedals, [i]: had && TIERS.indexOf(had) > TIERS.indexOf(won) ? had : won };
   }
-  // A boss's set, on Legend (BOSS_SETS). Fights only: a road in the same area never gives it.
-  if (stop.kind === 'fight' && (save.diff ?? 'medium') === TOP_TIER) return earnSets(next, [stop.area]);
+  // A boss's set, a piece a difficulty (BOSS_SETS). Fights only: a road in the same area never gives it.
+  if (stop.kind === 'fight' && TIERS.includes(save.diff ?? 'medium')) return earnSets(next, [[stop.area, save.diff ?? 'medium']]);
   return next;
 }
 
@@ -6039,45 +6107,6 @@ const RAFT_REEL = 10;
 export const RAFT_SPEED = 3.2;
 // A barricade is as tall as a gate, so nothing gets over it.
 export const BAR_H = 228;
-// Area 14's barricade (Nov 29, Adrian: "instead of ripping that gate lets get a barrel ... he will hook the barrel on his left then throw
-// it on the door, explodes, doors open", like Rods' keg on Area 1's train). A keg (`road.kegs`) is hooked like a crate; it's hauled in
-// (`haul` steps), hammer-spun twice round him (`spin`), let go and flies at its barricade (`fly`), and blows it in. Steps mine.
-export const KEG = { haul: 12, spin: 26, fly: 13 };
-const KEG_TURN = 3 * Math.PI;
-// Where a keg is (its middle), `st` 1 haul, 2 spin, 3 fly, at step t (a fraction is fine: the page draws between steps), Rods' feet at
-// (mx, my), the keg's own spot k and its barricade b. Also his facing while it spins. The room and the page both use it.
-export function kegAt(k, st, t, mx, my, b) {
-  const e = (u) => u * u * (3 - 2 * u);
-  const cx = mx;
-  const cy = my - 30;
-  const a0 = k.x < mx ? Math.PI : 0;
-  const dir = b.x > mx ? 1 : -1;
-  // Round him level, seen a little from above, wider as the line runs out; it ends on the barricade's side.
-  const orbit = (a, u) => {
-    const r = 34 + 30 * u;
-    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.22 - Math.cos(a) * 4];
-  };
-  // One and a half turns or two, so it's let go on the barricade's side, faster each turn.
-  const turns = (a0 === Math.PI) === dir > 0 ? KEG_TURN : KEG_TURN + Math.PI;
-  const turn = (u) => a0 + turns * Math.pow(u, 1.6);
-  if (st === 1) {
-    const u = e(Math.min(1, t / KEG.haul));
-    const [ox, oy] = orbit(a0, 0);
-    return { x: k.x + (ox - k.x) * u, y: k.y - 14 + (oy - k.y + 14) * u - Math.sin(u * Math.PI) * 34, f: dir };
-  }
-  if (st === 2) {
-    const u = Math.min(1, t / KEG.spin);
-    const a = turn(u);
-    const [x, y] = orbit(a, u);
-    return { x, y, f: Math.cos(a) >= 0 ? 1 : -1, a };
-  }
-  const [x0, y0] = orbit(turn(1), 1);
-  const u = Math.min(1, t / KEG.fly);
-  const tx = b.x - dir * 10;
-  const ty = b.y - 90;
-  return { x: x0 + (tx - x0) * u, y: y0 + (ty - y0) * u - Math.sin(u * Math.PI) * 46, f: dir };
-}
-
 // Area 12: Shade's vanish here is 5 s unseen, then a real 2 s wait that only starts once you can be seen again (Adrian, Nov 7; the wait was 4 s).
 export const ROAD_VANISH = STEPS_PER_SEC * 5;
 export const ROAD_VANISH_CD = STEPS_PER_SEC * 2;
@@ -6335,8 +6364,6 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   let crates = (road.crates ?? []).map((c) => ({ x: c.x, y: c.y, home: c.x, homeY: c.y, vy: 0, g: true, reel: false }));
   let raftAt = rafts.map(() => 'home');
   const ripped = (road.bars ?? []).map(() => 0);
-  // st: 0 where it was left, 1-3 in Rods' hands and the air (`kegAt`), 4 gone off. t: steps into st.
-  const kegs = (road.kegs ?? []).map(() => ({ st: 0, t: 0, mx: 0, my: 0 }));
   let line = null;
   let aimed = null;
   let yanked = 0;
@@ -6421,6 +6448,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   const hunt = road.hunt ? createHunt({ game, me, floors, place, cfg: road.hunt }) : null;
   // Area 18's store bay (Dec 7): the trolley and the vent (storerun.js).
   const store = road.store ? createStore({ game, me, cfg: road.store, floors, PW }) : null;
+  // Lantern Row's festival night (Dec 16): the gallery, the roof cords (festival.js).
+  const fest = road.fest ? createFestival({ game, me, cfg: road.fest, ground: townGround, HUMAN }) : null;
   // Its Drive Room (Dec 8, later): the crane, its castings, the live cable (driverun.js).
   // Its Sorting Line past the exit ledge (Dec 8): a press that lands on you is back to the flag (sortrun.js).
   // Steps held in the grinder bed before the flag (the take's body is back down in the teeth by then).
@@ -6581,6 +6610,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     sk?.fell();
     if (phase === 'walk') hunt?.fell();
     store?.fell();
+    fest?.fell();
     drive?.fell();
     // The little ones still standing waddle back too. Flattened ones stay flat.
     for (const b of babies) if (b.st === 0) Object.assign(b, { x: b.home, f: b.start, bump: 0 });
@@ -7307,12 +7337,11 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   function hookables() {
     const list = [];
     // A ring you're already at isn't offered: standing under it, or hanging from it.
-    rings.forEach((r, i) => (line?.hold && line.i === i) || Math.hypot(r.x - me.x, r.y + RING_HANG - me.y) < RING_NEAR || list.push({ k: 'ring', i, x: r.x, y: r.y }));
+    // Area 14's last ring is on a collar (`pet`): only from the hill it lies under.
+    rings.forEach((r, i) => (r.pet ? !me.g || me.x < r.x - 420 : (line?.hold && line.i === i) || Math.hypot(r.x - me.x, r.y + RING_HANG - me.y) < RING_NEAR) || list.push({ k: 'ring', i, x: r.x, y: r.y }));
     crates.forEach((c, i) => !c.reel && !(c.g && plates.some((p) => onPlate(p, c.x, c.y))) && list.push({ k: 'crate', i, x: c.x, y: c.y - CRATE / 2 }));
     rafts.forEach((f, i) => raftAt[i] === 'home' && list.push({ k: 'raft', i, x: f.x + f.w / 2, y: f.y - 6 }));
-    // A barricade with a keg for it isn't hooked itself (Area 14): the keg is.
-    (road.bars ?? []).forEach((b, i) => !ripped[i] && !(road.kegs ?? []).some((k) => k.bar === i) && list.push({ k: 'bar', i, x: b.x, y: b.y - 90 }));
-    (road.kegs ?? []).forEach((k, i) => !kegs[i].st && list.push({ k: 'keg', i, x: k.x, y: k.y - 14 }));
+    (road.bars ?? []).forEach((b, i) => !ripped[i] && list.push({ k: 'bar', i, x: b.x, y: b.y - 90 }));
     for (const p of game.players.slice(1)) if (p.hk === 0 && p.y < H) list.push({ k: 'foe', i: p.id, x: p.x, y: p.y - PH / 2 });
     return list;
   }
@@ -7340,15 +7369,8 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     if (l.k === 'crate') return { x: crates[l.i].x, y: crates[l.i].y - CRATE / 2 };
     if (l.k === 'raft') return { x: rafts[l.i].x + rafts[l.i].w / 2, y: rafts[l.i].y - 6 };
     if (l.k === 'bar') return { x: road.bars[l.i].x, y: road.bars[l.i].y - 90 };
-    if (l.k === 'keg') return kegNow(l.i);
     const p = game.players.find((o) => o.id === l.i);
     return p && { x: p.x, y: p.y - PH / 2 };
-  }
-
-  function kegNow(i) {
-    const k = road.kegs[i];
-    const s = kegs[i];
-    return s.st ? kegAt(k, s.st, s.t, s.mx, s.my, road.bars[k.bar]) : { x: k.x, y: k.y - 14 };
   }
 
   function cast(t) {
@@ -7378,7 +7400,12 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
   // The line reached what it was thrown at.
   function snag(at) {
     const l = line;
-    if (l.k === 'ring') {
+    if (l.k === 'ring' && rings[l.i].pet) {
+      // Area 14: what the ring is on wakes up (client.js takes it from here: beast.js).
+      game.fx.push({ k: 'clang', id: HUMAN, x: at.x, y: at.y, f: me.f });
+      phase = 'pet';
+      keys = 0;
+    } else if (l.k === 'ring') {
       Object.assign(l, { sx: me.x, sy: me.y, n: Math.max(6, Math.ceil(Math.hypot(at.x - me.x, at.y + RING_HANG - me.y) / RING_PULL)) });
       game.fx.push({ k: 'snag', id: HUMAN, x: at.x, y: at.y, f: me.f });
     } else if (l.k === 'crate') {
@@ -7391,10 +7418,6 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       // It comes on its own; from a ring you just stay hanging.
       if (l.from !== undefined) done();
       else Object.assign(me, { zp: 0 });
-      game.fx.push({ k: 'snag', id: HUMAN, x: at.x, y: at.y, f: me.f });
-    } else if (l.k === 'keg') {
-      // Hauled in off its spot, to be spun round him where he stands.
-      Object.assign(kegs[l.i], { st: 1, t: 0, mx: me.x, my: me.y });
       game.fx.push({ k: 'snag', id: HUMAN, x: at.x, y: at.y, f: me.f });
     } else if (l.k === 'bar') {
       ripped[l.i] = 1;
@@ -7457,29 +7480,6 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
     } else if (l.k === 'bar') {
       freeze();
       if (u === 1) done();
-    } else if (l.k === 'keg') {
-      const s = kegs[l.i];
-      const k = road.kegs[l.i];
-      freeze();
-      s.t++;
-      if (s.st === 1 && s.t >= KEG.haul) {
-        Object.assign(s, { st: 2, t: 0 });
-        game.fx.push({ k: 'kegspin', id: HUMAN, x: me.x, y: me.y, f: me.f });
-      } else if (s.st === 2 && s.t >= KEG.spin) {
-        Object.assign(s, { st: 3, t: 0 });
-        game.fx.push({ k: 'keglet', id: HUMAN, x: me.x, y: me.y - 30, f: me.f });
-      } else if (s.st === 3 && s.t >= KEG.fly) {
-        // It meets the planks and goes off: the barricade is blown in and nothing of it stops you.
-        const b = road.bars[k.bar];
-        Object.assign(s, { st: 4, t: 0 });
-        ripped[k.bar] = 1;
-        game.walls = game.walls.filter((w) => w.bar !== k.bar + 1);
-        game.fx.push({ k: 'kegboom', id: HUMAN, x: b.x, y: b.y, f: me.x < b.x ? 1 : -1 });
-        return done();
-      }
-      const at = kegNow(l.i);
-      me.f = at.f;
-      Object.assign(l, { x: at.x, y: at.y });
     } else {
       const p = game.players.find((o) => o.id === l.i);
       Object.assign(p, { x: l.sx + (me.x - me.f * 28 - l.sx) * ease, y: l.sy + (me.y - 4 - l.sy) * ease - Math.sin(Math.PI * u) * 44, vx: 0, vy: 0, g: false });
@@ -7835,7 +7835,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       }
     },
     tick() {
-      if (phase === 'goal') return;
+      if (phase === 'goal' || phase === 'pet') return;
       if (phase !== 'road' && phase !== 'walk') (keys = 0), (eatJ = true);
       else if (!(keys & KEY.SHOOT)) eatJ = false;
       const wasY = me.y;
@@ -7937,6 +7937,12 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
           mine = 0;
           me.vx = 0;
         }
+      }
+      // Lantern Row's gallery (Dec 16): at its counter with no round on, J starts one instead of a shot.
+      const galleryJ = !!fest && phase === 'road' && fest.what() === 'gallery';
+      if (galleryJ) {
+        mine &= ~KEY.SHOOT;
+        if (keys & KEY.SHOOT && !(held & KEY.SHOOT)) fest.press();
       }
       // Lantern Row's swordsmith (Dec 11): where you stand by the anvil, J strikes with the master (the page plays it, then sends `struck`).
       atAnvil = !!shop?.anvil && inShop && phase === 'road' && me.g && me.y === shop.room.y && Math.abs(me.x - shop.anvil) < 30;
@@ -8090,6 +8096,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
       sk?.after();
       if (phase === 'walk') hunt?.after();
       store?.after();
+      fest?.after();
       drive?.after();
       if (moss?.ending() && phase === 'road') {
         // The last plate is down: nothing you press matters now.
@@ -8192,7 +8199,7 @@ export function createRoad(stop, gear, receive, difficulty = 'medium', k = SNIPE
         if (road.drop) startDrop();
         else phase = 'goal';
       }
-      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, at, lg: logs, br: barrels, ...(side ? { sd: side.at.map((v) => +(v >= 0)) } : {}), ...(road.train ? { rl: railsDown } : {}), op: open(), fl: falls, rk: rocks, bx: +boxed, go: +armed, fn: flown, fy: flyers, ...(rope ? { hw: hang ? [hang.low ? 2 : 1, Math.round(hang.len), Math.round(hang.th * 1000), hang.at] : [0] } : {}), pk: poked, hm: hitMen, kd: downs, ...(bodies.length ? { kb: bodies } : {}), oa: risen, cs: chests, cv: shown, cn: chest, ...(lift ? { lv: +atLift, dn: +rode } : {}), ...(road.shop ? { sh: +atShop, jn: +atJen, in: +inShop } : {}), ...(road.notice ? { nb: +atBoard } : {}), ...(road.shops ? { vd: +atSmith, an: +atAnvil } : {}), ...(sk ? { vd: +atSmith, ho: +atHole, ...sk.camp() } : {}), ...(hunt ? hunt.camp() : {}), ...(store ? { ...store.camp(), cj: storeJ } : {}), ...(drive ? drive.camp() : {}), bb: babies.map((b) => [Math.round(b.x), Math.round(b.y), b.f, b.st]), sq: squashed, ...(masked ? { md: maskDown, mo: maskOut, gd: gregCalls, tz: teaseT } : {}), ...(blades ? blades.camp() : {}), ...(root ? root.camp() : {}), ...(moss ? moss.camp() : {}), ...(club ? club.camp() : {}), ...(bank ? bank.camp() : {}), ...(road.lifts?.some((l) => l.hoist) ? { hs: lifts.map((f) => f.y) } : {}), ...(plates.length ? { pz: { p: down, g: gates.map((v) => Math.round(v * 100) / 100), l: lifts.map((f) => f.y) }, gc: shutOnYou, le: wentEmpty, gs: sprang } : {}), ...(crumbles.length || road.drop ? { cr: cracks, dp: dropAt, ms: mastT } : {}), ...(blasts.length ? { bl: blasts.map((B) => B.bt), ms: mastT } : {}), ...(dips.length ? { dq: dips.filter((p) => Math.round(p.dy)).map((p) => [p.x, Math.round(p.dy)]) } : {}), ...(chase ? { fr: front === null ? null : Math.round(front) } : {}), ...(grab ? { hc: crates.map((c) => [Math.round(c.x), Math.round(c.y)]), hr: rafts.map((f) => Math.round(f.x)), hb: ripped, ...(kegs.length ? { kg: kegs.map((s) => [s.st, s.t, Math.round(s.mx), Math.round(s.my)]) } : {}), ln: line && [line.k, Math.round(line.x), Math.round(line.y), +!!line.hold], ht: aimed && [aimed.k, Math.round(aimed.x), Math.round(aimed.y)], yk: yanked, cw: soaked, rp: ripped.filter(Boolean).length } : {}), ...(cage ? { ...clock?.camp(), pt: phaseT, lt: +looted } : {}), ...(stealth ? { sv: { w: watchers.map((s) => [Math.round(s.x), Math.round(s.a * 100) / 100, Math.round((s.heat / CAM_SEE) * 100) / 100, +s.sees]), b: beams.map((s) => [Math.round(s.x), +s.on]), v: vaultT, by: spotter && [Math.round(spotter.x), Math.round(spotter.y)] }, dg: hounds.map((h, i) => [Math.round(h.x), h.y, h.f, h.look, 0, 0, +(!h.awake && road.hounds[i].from !== undefined), h.id, h.awake ? 0 : houndPose(road.hounds[i])]), al: alarms, lk: vaultT.filter(Boolean).length, pt: phaseT } : {}), ...(fac ? { ...fac.camp(), hl: lever, lj: +liftJ, tj: +topJ } : {}), ...(drn ?? {}) } })));
+      receive(JSON.parse(JSON.stringify({ a: ack, ...snapshotOf(game), camp: { ph: phase, at, lg: logs, br: barrels, ...(side ? { sd: side.at.map((v) => +(v >= 0)) } : {}), ...(road.train ? { rl: railsDown } : {}), op: open(), fl: falls, rk: rocks, bx: +boxed, go: +armed, fn: flown, fy: flyers, ...(rope ? { hw: hang ? [hang.low ? 2 : 1, Math.round(hang.len), Math.round(hang.th * 1000), hang.at] : [0] } : {}), pk: poked, hm: hitMen, kd: downs, ...(bodies.length ? { kb: bodies } : {}), oa: risen, cs: chests, cv: shown, cn: chest, ...(lift ? { lv: +atLift, dn: +rode } : {}), ...(road.shop ? { sh: +atShop, jn: +atJen, in: +inShop } : {}), ...(road.notice ? { nb: +atBoard } : {}), ...(road.shops ? { vd: +atSmith, an: +atAnvil } : {}), ...(fest ? { ...fest.camp(), gj: +(fest.what() === 'gallery' && phase === 'road') } : {}), ...(sk ? { vd: +atSmith, ho: +atHole, ...sk.camp() } : {}), ...(hunt ? hunt.camp() : {}), ...(store ? { ...store.camp(), cj: storeJ } : {}), ...(drive ? drive.camp() : {}), bb: babies.map((b) => [Math.round(b.x), Math.round(b.y), b.f, b.st]), sq: squashed, ...(masked ? { md: maskDown, mo: maskOut, gd: gregCalls, tz: teaseT } : {}), ...(blades ? blades.camp() : {}), ...(root ? root.camp() : {}), ...(moss ? moss.camp() : {}), ...(club ? club.camp() : {}), ...(bank ? bank.camp() : {}), ...(road.lifts?.some((l) => l.hoist) ? { hs: lifts.map((f) => f.y) } : {}), ...(plates.length ? { pz: { p: down, g: gates.map((v) => Math.round(v * 100) / 100), l: lifts.map((f) => f.y) }, gc: shutOnYou, le: wentEmpty, gs: sprang } : {}), ...(crumbles.length || road.drop ? { cr: cracks, dp: dropAt, ms: mastT } : {}), ...(blasts.length ? { bl: blasts.map((B) => B.bt), ms: mastT } : {}), ...(dips.length ? { dq: dips.filter((p) => Math.round(p.dy)).map((p) => [p.x, Math.round(p.dy)]) } : {}), ...(chase ? { fr: front === null ? null : Math.round(front) } : {}), ...(grab ? { hc: crates.map((c) => [Math.round(c.x), Math.round(c.y)]), hr: rafts.map((f) => Math.round(f.x)), hb: ripped, ln: line && [line.k, Math.round(line.x), Math.round(line.y), +!!line.hold], ht: aimed && [aimed.k, Math.round(aimed.x), Math.round(aimed.y)], yk: yanked, cw: soaked, rp: ripped.filter(Boolean).length } : {}), ...(cage ? { ...clock?.camp(), pt: phaseT, lt: +looted } : {}), ...(stealth ? { sv: { w: watchers.map((s) => [Math.round(s.x), Math.round(s.a * 100) / 100, Math.round((s.heat / CAM_SEE) * 100) / 100, +s.sees]), b: beams.map((s) => [Math.round(s.x), +s.on]), v: vaultT, by: spotter && [Math.round(spotter.x), Math.round(spotter.y)] }, dg: hounds.map((h, i) => [Math.round(h.x), h.y, h.f, h.look, 0, 0, +(!h.awake && road.hounds[i].from !== undefined), h.id, h.awake ? 0 : houndPose(road.hounds[i])]), al: alarms, lk: vaultT.filter(Boolean).length, pt: phaseT } : {}), ...(fac ? { ...fac.camp(), hl: lever, lj: +liftJ, tj: +topJ } : {}), ...(drn ?? {}) } })));
       game.fx = [];
     },
   };

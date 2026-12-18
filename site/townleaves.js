@@ -13,7 +13,8 @@
 import { sprite, stamp } from './heroes.js';
 import { seeded } from './paint.js';
 import { DZ, OVER, onPlane } from './depth.js';
-import { canopy, fern } from './larchfall.js';
+import { fern } from './larchfall.js';
+import { cloudPine, crown, pinePad, tuft, wood } from './towntrees.js';
 
 const TAU = Math.PI * 2;
 // Lantern Row from the lift's foot to the storehouse (the roofs and the stair are parcade-2b's townroofs.js).
@@ -33,57 +34,19 @@ const ell = (g, c, x, y, rx, ry, a = 0) => {
 };
 
 // ---------- Palettes: [shade, mid, moonlit] ----------
-const PINE = ['#13281c', '#22412c', '#43664a'];
-const CEDAR = ['#0f2220', '#1b342e', '#2e4c42'];
-const ZELK = ['#1a2c18', '#2f4a26', '#4f6e3a'];
-const CAMPH = ['#16261e', '#284232', '#44644e'];
-const MAPLE = ['#4a1a12', '#7e2e1a', '#b2502a'];
+const CEDAR = ['#102624', '#1f4038', '#3f6c58', '#7c9f84'];
+const ZELK = ['#16291a', '#2c4c2c', '#587c44', '#9aae6c'];
+const CAMPH = ['#11261f', '#244638', '#48745a', '#86a886'];
+const MAPLE = ['#401510', '#86301a', '#cc6230', '#f0a860'];
 // Warm pinks: the old ones went mauve under the night (no purple outside VI).
-const CHERRY = ['#6e3440', '#b4606e', '#eaa8b4', '#f6d2d8'];
-const GINKGO = ['#5a4214', '#8a6620', '#c09632'];
-const BOX = ['#142418', '#223e28', '#3c5e3c'];
-const AZALEA = ['#16261a', '#26402a', '#405e3e'];
-const CAMEL = ['#0e1c16', '#1a3226', '#30503c'];
-const BARK = ['#3a2a1e', '#1c130c'];
+const CHERRY = ['#6a2c34', '#c0646a', '#f0aeac', '#ffe6dc'];
+const GINKGO = ['#4c3610', '#8a661e', '#cfa038', '#f2d478'];
+const BAMBOO = ['#17301c', '#34582e', '#6a8e46', '#aabf74'];
+const BOX = ['#12261a', '#25462c', '#4a7044', '#86a066'];
+const AZALEA = ['#14281c', '#28462e', '#4e7046', '#88a26a'];
+const CAMEL = ['#0c2018', '#1a3a2a', '#386048', '#74987a'];
 
 // ---------- Painters ----------
-// A limb or trunk along pts (foot first), tapering w0 to w1: bark, its moonlit right side, a rim, root flare at the foot if `roots`.
-function limb(g, pts, w0, w1, roots = false) {
-  const n = pts.length;
-  const L = [];
-  const R = [];
-  pts.forEach(([x, y], i) => {
-    const [ax, ay] = pts[Math.max(0, i - 1)];
-    const [bx, by] = pts[Math.min(n - 1, i + 1)];
-    const tl = Math.hypot(bx - ax, by - ay) || 1;
-    const nx = -(by - ay) / tl;
-    const ny = (bx - ax) / tl;
-    const u = i / (n - 1);
-    const w = (w0 + (w1 - w0) * u) / 2 * (roots && i === 0 ? 1.35 : 1);
-    L.push([x - nx * w, y - ny * w]);
-    R.push([x + nx * w, y + ny * w]);
-  });
-  const path = (a, b) => {
-    g.beginPath();
-    g.moveTo(...a[0]);
-    for (const p of a.slice(1)) g.lineTo(...p);
-    for (const p of [...b].reverse()) g.lineTo(...p);
-    g.closePath();
-  };
-  g.fillStyle = BARK[1];
-  path(L, R);
-  g.fill();
-  // The lit half: from the middle line to the right edge.
-  g.fillStyle = BARK[0];
-  path(pts.map(([x, y], i) => [(x + R[i][0]) / 2 - (R[i][0] - x) * 0.2, (y + R[i][1]) / 2]), R);
-  g.fill();
-  g.strokeStyle = 'rgba(206,214,232,.22)';
-  g.lineWidth = Math.max(0.8, w0 * 0.08);
-  g.beginPath();
-  g.moveTo(...R[0]);
-  for (const p of R.slice(1)) g.lineTo(...p);
-  g.stroke();
-}
 const curve = (x0, y0, x1, y1, bend, n = 6) =>
   Array.from({ length: n + 1 }, (_, i) => {
     const u = i / n;
@@ -95,6 +58,7 @@ const footShade = (g, w) => {
   ell(g, 'rgba(4,6,12,.3)', 1, 0.5, w * 0.55, w * 0.1);
 };
 
+// (Dec 17: Lantern Row's own crowns are towntrees.js now; this stays for the Five Eaves and Storm Keep, which paint with it.)
 // A leaf crown as ONE mass (round 2: canopy's clusters, each shaded on its own, read as a pile of balls). One silhouette of lobes, its
 // rim broken by leaves; the mid face and the moonlit face as big shapes inside it, offset up and right, the underside left dark; a few
 // dark pockets and leaf marks over the faces. `pal` [shade, mid, lit, marks]; `needle` thin leaves (pine pads). Also town.js's crowns.
@@ -170,77 +134,39 @@ export function mass(g, r, cx, cy, rx, ry, pal, needle = false) {
   }
 }
 
-// A pine's pad: one flat mass of needles, dark under, moonlit along its top.
-function pad(g, r, x, y, w) {
-  ell(g, 'rgba(4,10,10,.4)', x + 3, y + w * 0.12, w * 0.48, w * 0.09);
-  mass(g, r, x, y, w * 0.42, w * 0.15, PINE, true);
-}
-// A Japanese black pine: a leaning, crooked trunk and limbs out to cloud-pruned pads.
+// A Japanese black pine: a leaning, crooked trunk and limbs out to cloud-pruned pads (towntrees.js since Dec 17).
 function pine(g, r, h, lean = 0.2, padW = 1) {
   footShade(g, 22);
-  const top = [lean * h * 0.55, -h * 0.8];
-  const pts = [[0, 0], [lean * h * 0.08 + (r() - 0.5) * 10, -h * 0.26], [lean * h * 0.3 - (r() - 0.3) * 14, -h * 0.5], [lean * h * 0.42, -h * 0.66], top];
-  limb(g, pts, h * 0.07, h * 0.025, true);
+  const pts = [[0, 0], [lean * h * 0.04 - h * 0.035, -h * 0.2], [lean * h * 0.22 + h * 0.03, -h * 0.4], [lean * h * 0.34 - h * 0.03, -h * 0.6], [lean * h * 0.55, -h * 0.8]];
   const pads = [];
   const m = 4 + Math.floor(r() * 3);
   for (let i = 0; i < m; i++) {
-    const u = 0.38 + (i / m) * 0.62;
-    const j = Math.min(pts.length - 1, Math.floor(u * (pts.length - 1)));
-    const [bx, by] = pts[j];
+    const u = 0.4 + (i / m) * 0.6;
+    const j = Math.min(pts.length - 1, Math.max(1, Math.round(u * (pts.length - 1))));
     const side = i % 2 ? 1 : -1;
-    const len = h * (0.16 + r() * 0.16) * (1.1 - u * 0.5);
-    const ex = bx + side * len;
-    const ey = by - h * 0.04 - r() * h * 0.06;
-    limb(g, curve(bx, by, ex, ey, -side * 6, 3), h * 0.026, h * 0.012);
-    pads.push([ex, ey - 2, (h * (0.24 + r() * 0.1) * (1.15 - u * 0.45)) * padW]);
+    pads.push([pts[j][0] + side * h * (0.15 + r() * 0.15) * (1.15 - u * 0.5), pts[j][1] - h * 0.02 - r() * h * 0.06, h * (0.28 + r() * 0.12) * (1.2 - u * 0.5) * padW, j]);
   }
-  pads.push([top[0], top[1] - 4, h * 0.22 * padW]);
-  for (const [x, y, w] of pads.sort((a, b) => a[1] - b[1])) pad(g, r, x, y, w);
+  pads.push([pts[4][0], pts[4][1] - 4, h * 0.27 * padW, 4]);
+  cloudPine(g, r, pts, h * 0.06, pads);
 }
 
-// A Japanese cedar: a straight trunk under a tall narrow spire of drooping boughs (Larchfall's `bigConifer`, its boughs hanging lower).
-function cedar(g, r, h, hw) {
+// A Japanese cedar: a straight trunk under a tall narrow spire of drooping boughs, each a spray of hanging leaves in shade or moonlight by
+// where it sits (Dec 17: the boughs were flat cut blades).
+function cedar(g, r, h, hw, pal = CEDAR) {
   footShade(g, 20);
-  limb(g, [[0, 0], [1, -h * 0.4], [0, -h * 0.85]], h * 0.034, h * 0.012, true);
-  const [dark, mid, lit] = CEDAR;
-  const bough = (ax, ay, tx, ty, col, edge) => {
-    const at = (u, d) => [ax + (tx - ax) * u, ay + (ty - ay) * u + d];
-    const pts = [[ax, ay - 6], at(0.45, -5), at(0.8, -2), [tx, ty], at(0.84, 5 + r() * 3), at(0.66, 4), at(0.54, 9 + r() * 5), at(0.38, 6), at(0.22, 11 + r() * 5), [ax, ay + 6]];
-    const fill = (c, dx, dy) => {
-      g.fillStyle = c;
-      g.beginPath();
-      g.moveTo(pts[0][0] + dx, pts[0][1] + dy);
-      for (const [px, py] of pts.slice(1)) g.lineTo(px + dx, py + dy);
-      g.closePath();
-      g.fill();
-    };
-    fill('rgba(4,12,14,.34)', -1, 4);
-    fill(col, 0, 0);
-    if (edge) {
-      g.strokeStyle = edge;
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(...pts[1]);
-      g.lineTo(...pts[2]);
-      g.lineTo(...pts[3]);
-      g.stroke();
+  wood(g, r, [[0, 0], [1, -h * 0.3], [-1, -h * 0.6], [0, -h * 0.93]], h * 0.05, h * 0.012, { roots: true });
+  const list = [];
+  for (let y = -h * 0.17; y > -h * 0.97; y -= h * (0.026 + r() * 0.018)) {
+    const u = -y / h;
+    const w = (hw * (1 - u) ** 0.8 + 4) * (0.72 + r() * 0.42);
+    for (const side of [-1, 1]) {
+      if (r() < 0.14) continue;
+      const k = 0.55 + r() * 0.5;
+      list.push({ x: side * w * k * 0.62, y: y + w * k * 0.2, rad: w * k * 0.6, fl: 0.42, up: side * 0.16 - 0.04 });
     }
-  };
-  // Round 2: boughs at uneven heights, each side on its own, some long, some short, a few missing (the old even sawtooth read as a comb).
-  for (const side of [-1, 1]) {
-    for (let y = -h * 0.14 - r() * 12; y > -h * 0.95; y -= h * (0.03 + r() * 0.05)) {
-      if (r() < 0.12) continue;
-      const u = -y / h;
-      const w = (hw * (1 - u) ** 0.85 + 6) * (0.5 + r() * 0.7);
-      bough((r() - 0.5) * 6, y - 4 - r() * 5, side * w, y + 6 + r() * 16, side > 0 ? (r() < 0.45 ? lit : mid) : r() < 0.3 ? mid : dark, side > 0 ? 'rgba(214,226,236,.2)' : null);
-    }
+    list.push({ x: (r() - 0.5) * w * 0.5, y: y + 3, rad: w * 0.5 + 2, fl: 0.5, up: 0.02 });
   }
-  for (let y = -h * 0.2; y > -h * 0.9; y -= h * (0.05 + r() * 0.06)) {
-    const w = hw * (1 + y / h) ** 0.85;
-    const ox = (r() - 0.5) * w * 0.6;
-    bough(ox, y - 10, ox + (r() - 0.45) * w * 0.6, y + 9 + r() * 6, r() < 0.5 ? mid : dark, null);
-  }
-  bough(0, -h * 0.96, 0, -h - 6, mid, null);
+  for (const c of list) tuft(g, r, c, pal, { len: 8.5, wid: 2.2, droop: 0.62, fill: 0.85 });
 }
 
 // A broadleaf: a trunk forking into limbs under masses of leaf clusters. `o.s` the leaf size, `o.bloom` [n, colours], `o.fall` [n, colours].
@@ -248,7 +174,7 @@ function broad(g, r, h, w, pal, o = {}) {
   footShade(g, w * 0.16);
   const fy = -h * (0.36 + r() * 0.08);
   const fx = (r() - 0.5) * 12;
-  limb(g, curve(0, 0, fx, fy, (r() - 0.5) * 10, 4), h * 0.075, h * 0.05, true);
+  wood(g, r, curve(0, 0, fx, fy, (r() - 0.5) * 10, 4), h * 0.072, h * 0.05, { roots: true });
   // Round 2: a few big masses of uneven size, each one mass (`mass`), not a field of small clusters.
   const j = () => 0.85 + r() * 0.3;
   const masses = [
@@ -257,8 +183,8 @@ function broad(g, r, h, w, pal, o = {}) {
     [(r() - 0.5) * w * 0.12, -h * 0.74, w * 0.36 * j(), h * 0.2 * j()],
     [(r() - 0.3) * w * 0.3, -h * 0.88, w * 0.22 * j(), h * 0.11 * j()],
   ];
-  for (const [mx, my] of masses.slice(0, 3)) limb(g, curve(fx, fy, mx * 0.7, my + h * 0.06, (r() - 0.5) * 14, 4), h * 0.04, h * 0.015);
-  for (const [mx, my, rx, ry] of masses) mass(g, r, mx, my, rx, ry, pal);
+  for (const [mx, my] of masses.slice(0, 3)) wood(g, r, curve(fx, fy, mx * 0.7, my + h * 0.06, (r() - 0.5) * 14, 4), h * 0.04, h * 0.015);
+  for (const [mx, my, rx, ry] of masses) crown(g, r, mx, my, rx, ry, pal);
   if (o.bloom) {
     const [n, cols] = o.bloom;
     for (let k = 0; k < n; k++) {
@@ -326,18 +252,13 @@ function bamboo(g, r, h, w) {
       g.fillRect(x - 2, y - 2.4, 4, 0.9);
     }
     g.lineCap = 'butt';
-    // Leaf sprays.
-    const sprays = 5 + Math.floor(r() * 5);
-    for (let k = 0; k < sprays; k++) {
-      const u = 0.45 + r() * 0.55;
-      const y = c.top * u;
-      const x = c.x + c.bend * u + Math.sin(u * Math.PI) * c.bend * 0.3;
-      const side = r() < 0.5 ? -1 : 1;
-      for (let j = 0; j < 5; j++) {
-        const a = (side > 0 ? 0.25 : Math.PI - 0.25) + side * (0.1 + j * 0.22) + (r() - 0.5) * 0.3;
-        const lit = side > 0 && j < 2;
-        leaf(g, lit ? (c.back ? '#4a6a3a' : '#6f9450') : r() < 0.5 ? (c.back ? '#1e3220' : '#2c4a26') : c.back ? '#2a4426' : '#46683a', x, y, 13 + r() * 9, 2.4, a);
-      }
+    // Leaf sprays (Dec 17): hanging bunches off the upper half, one always over the tip so no culm ever ends bare.
+    const at = (u) => [c.x + c.bend * u + Math.sin(u * Math.PI) * c.bend * 0.3, c.top * u];
+    for (let k = 0; k < 6; k++) {
+      const u = k ? 0.46 + r() * 0.5 : 1;
+      const [x, y] = at(u);
+      const R = (15 + r() * 10) * (1.25 - u * 0.4);
+      tuft(g, r, { x: x + (k ? (r() - 0.5) * 22 : 0), y: y + (k ? 4 : 2), rad: R, fl: 0.62, up: c.back ? -0.3 : 0.02 }, BAMBOO, { len: 12, wid: 1.9, droop: 0.4, fill: 0.5 });
     }
   }
 }
@@ -345,7 +266,7 @@ function bamboo(g, r, h, w) {
 // A clipped mound (azalea, box, camellia): leaf clusters in a dome, flowers over its top if `bloom`.
 function mound(g, r, w, h, pal, bloom) {
   ell(g, 'rgba(4,6,12,.36)', 2, 0, w * 0.55, h * 0.12);
-  mass(g, r, 0, -h * 0.46, w * 0.42, h * 0.38, pal);
+  crown(g, r, 0, -h * 0.46, w * 0.42, h * 0.38, pal);
   if (bloom) {
     const [n, cols, size = 1.8] = bloom;
     for (let k = 0; k < n; k++) {
@@ -467,7 +388,7 @@ function strand(g, r, x, y, len) {
 // Ivy over a wall's coping: one swelling mat along the edge, strands hanging out of it to `len`.
 function curtain(g, r, w, len) {
   for (let k = 0; k < Math.round(w / 11); k++) strand(g, r, -w / 2 + 6 + r() * (w - 12), 4, Math.round(len * (0.3 + r() * 0.7)));
-  mass(g, r, 0, 3, w * 0.5, 6, IVY);
+  crown(g, r, 0, 3, w * 0.5, 6, IVY);
 }
 
 // ---------- Sprites: each kind in a few seeded variants, foot at (0, 0), boxes wide enough that nothing is ever cropped ----------
@@ -497,7 +418,12 @@ const smallSprite = (k, v) => sprite(`lvs${k}${v}`, SMALL[k][2], (g) => SMALL[k]
 const curtainSprite = (w, len, v) => sprite(`lvq${w},${len},${v}`, [-w / 2 - 8, -12, w + 16, len + 22], (g) => curtain(g, seeded(6300 + w + len * 7 + v * 3), w, len));
 const wallFernSprite = (v) => sprite(`lvwf${v}`, [-24, -22, 48, 28], (g) => {
   const r = seeded(6900 + v);
-  for (let k = 0; k < 3; k++) fern(g, (r() - 0.5) * 8, 0, 0.9 + r() * 0.4, k % 2 ? 1 : -1);
+  for (let k = 0; k < 3; k++) fern(g, (r() - 0.5) * 8, 0, 0.7 + r() * 0.35, k % 2 ? 1 : -1);
+  // In the wall's shade, not lit green (Dec 17).
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(22,32,44,.58)';
+  g.fillRect(-24, -22, 48, 28);
+  g.globalCompositeOperation = 'source-over';
 });
 
 // ---------- Where everything goes: built once per road ----------
@@ -510,7 +436,7 @@ function plan(road) {
   const keep = [
     [1110, 1270], [1600, 1940],
     ...(road.props ?? []).filter((o) => o.x > X0 && o.x < X1).map((o) => [o.x - 48, o.x + 48]),
-    ...[2220, 2790, 3430, 6850, 7310, 7650].map((x) => [x - 96, x + 96]),
+    ...[2220, 2460, 2790, 3430, 6850, 7310, 7650].map((x) => [x - 96, x + 96]),
     [1910, 2180], [3800, 3940], [7095, 7165], [8080, 8360],
     [6300, 6470],
     // The watchman at 4920 stays in sight (parcade-ec).
@@ -527,12 +453,14 @@ function plan(road) {
     market: ['zelkova', 'cedar', 'camphor', 'bamboo', 'pine', 'cedar'],
     canal: ['zelkova', 'maple', 'cedar', 'camphor', 'pine', 'bamboo'],
     inn: ['cedar', 'camphor', 'pine', 'zelkova', 'bamboo', 'cedar'],
-    empty: ['maple', 'pine', 'ginkgo', 'cedar'],
+    // (No ginkgo or maple here since Dec 17: they stood over the cherry, two loud crowns in one.)
+    empty: ['zelkova', 'pine', 'cedar', 'cedar'],
   };
   const behind = [];
   let last = '';
   for (let x = X0 + 40; x < X1 - 20; x += 150 + r() * 110) {
-    const y = streetY(road, x, 10);
+    // Well inside a floor (Dec 17: one at the market's end stood past the stair's top on nothing).
+    const y = streetY(road, x, 70);
     if (y === undefined || Math.abs(x - 1480) < 150 || x > 1600 && x < 1930) continue;
     let k = pick(KINDS[district(x)] ?? KINDS.yard);
     if (k === last) k = pick(KINDS[district(x)] ?? KINDS.yard);
@@ -548,6 +476,14 @@ function plan(road) {
     street.push({ k, v: Math.floor(r() * SMALL[k][0]), x, y });
   };
   const SHRUBS = ['azalea', 'azalea', 'box', 'hydrangea', 'camellia', 'ferns', 'grass', 'potpine'];
+  // A shrub over each big tree's foot, where nothing else stands in front of it: the tree stands behind the street's edge, and its foot
+  // showed standing on the night (Dec 17).
+  for (const o of behind) {
+    if (!t.houses.some((h) => o.x > h.x - 10 && o.x < h.x + h.w + 10) && !street.some((p) => Math.abs(p.x - o.x) < 30 && p.y === o.y)) {
+      const k = pick(['azalea', 'box', 'camellia']);
+      street.push({ k, v: Math.floor(r() * SMALL[k][0]), x: o.x, y: o.y });
+    }
+  }
   for (const h of t.houses) {
     if (h.x > X1 || h.kind === 'kura') continue;
     put(pick(SHRUBS), h.x + 16);
@@ -597,7 +533,7 @@ function plan(road) {
       const len = Math.min(room, p.y < 400 ? 70 + Math.floor(r() * 3) * 30 : 30 + Math.floor(r() * 2) * 16);
       quay.push({ x, y: p.y, w, len, v: Math.floor(r() * 2) });
     }
-    if (p.y < 400) for (let x = p.x + 40; x < p.x + p.w - 40; x += 220 + r() * 240) ferns.push({ x, y: p.y + 30 + r() * (400 - p.y), v: Math.floor(r() * 3) });
+    if (p.y < 400) for (let x = p.x + 40; x < p.x + p.w - 40; x += 380 + r() * 420) ferns.push({ x, y: p.y + 30 + r() * (400 - p.y), v: Math.floor(r() * 3) });
   }
   street.sort((a, b) => a.x - b.x);
   t.leaves = { behind, street, stair, quay, ferns };
@@ -647,49 +583,24 @@ export function drawLeavesQuay(g, road, view, l, right, vx) {
 // from about 150); over the roofs low (tops under 300, so the roof houses' skirts read against the sky, parcade-2b's ask).
 const LINE_P = 0.3;
 const LINE_FOOT = 462;
-const FAR = ['#0a1618', '#102024', '#1a3034'];
+// Dec 17: painted by towntrees.js in a far, blue-grey ramp (they were stacked discs and a lone spire with a lit edge that read as a rock).
+const FAR = ['#12203a', '#1a2d48', '#294460', '#3e5c78'];
+const FAR_WOOD = { tone: ['#0c1528', '#121e34', '#1a2a44', '#26384f'], roots: true };
 function farTree(g, r, k, h) {
+  const o = { len: 7, wid: 3, fill: 0.7 };
   if (k === 0) {
-    // A cedar's spire, ragged tiers, moonlight down its right edge.
-    const w = h * 0.17;
-    const edge = (side) => {
-      const pts = [];
-      for (let i = 0; i <= 9; i++) {
-        const u = i / 9;
-        pts.push([side * (w * (1 - u) + 3 + (i % 2) * 5), -h * u * 0.96]);
-      }
-      return pts;
-    };
-    const L = edge(-1);
-    const R = edge(1);
-    g.fillStyle = FAR[0];
-    g.beginPath();
-    g.moveTo(...L[0]);
-    for (const p of L.slice(1)) g.lineTo(...p);
-    g.lineTo(0, -h);
-    for (const p of [...R].reverse()) g.lineTo(...p);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = 'rgba(150,176,200,.13)';
-    g.lineWidth = 1.2;
-    g.beginPath();
-    g.moveTo(0, -h);
-    for (const p of [...R].reverse()) g.lineTo(...p);
-    g.stroke();
+    const w = h * 0.2;
+    wood(g, r, [[0, 0], [1, -h * 0.5], [0, -h * 0.9]], 7, 2, FAR_WOOD);
+    for (let u = 0.16; u < 0.99; u += 0.05) tuft(g, r, { x: (r() - 0.5) * w * 0.5, y: -h * u, rad: (w * (1 - u) ** 0.8 + 5) * (0.8 + r() * 0.35), fl: 0.5, up: -0.05 }, FAR, { ...o, droop: 0.6 });
   } else if (k === 1) {
-    // A round broadleaf.
-    g.fillStyle = FAR[0];
-    g.fillRect(-3, -h * 0.48, 6, h * 0.48);
-    canopy(g, 0, -h * 0.66, h * 0.32, h * 0.22, 14, 0.9, r, FAR);
+    wood(g, r, [[0, 0], [-3, -h * 0.3], [2, -h * 0.5]], 9, 5, FAR_WOOD);
+    crown(g, r, -h * 0.14, -h * 0.6, h * 0.26, h * 0.15, FAR, o);
+    crown(g, r, h * 0.15, -h * 0.66, h * 0.26, h * 0.16, FAR, o);
+    crown(g, r, 0, -h * 0.82, h * 0.24, h * 0.15, FAR, o);
   } else {
-    // A pine's pads on a leaning trunk.
-    g.strokeStyle = FAR[0];
-    g.lineWidth = 5;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.quadraticCurveTo(-10, -h * 0.5, 14, -h * 0.8);
-    g.stroke();
-    for (const [px, py, w] of [[-h * 0.2, -h * 0.55, h * 0.4], [h * 0.18, -h * 0.68, h * 0.44], [h * 0.08, -h * 0.86, h * 0.36]]) canopy(g, px, py, w * 0.42, w * 0.11, 6, 0.6, r, FAR);
+    const pts = [[0, 0], [-8, -h * 0.3], [4, -h * 0.55], [12, -h * 0.82]];
+    wood(g, r, pts, 8, 3, FAR_WOOD);
+    for (const [px, py, w] of [[-h * 0.2, -h * 0.52, h * 0.42], [h * 0.2, -h * 0.66, h * 0.44], [h * 0.06, -h * 0.87, h * 0.36]]) pinePad(g, r, px, py, w, FAR);
   }
 }
 // Nine trees, three kinds by three heights; the low ones for over the roofs.
@@ -697,11 +608,6 @@ const FAR_H = [[290, 230, 180], [130, 115, 100]];
 const farSprite = (k, i, low) =>
   sprite(`lvfar${k}${i}${low ? 'l' : ''}`, [-150, -FAR_H[low ? 1 : 0][i] - 40, 300, FAR_H[low ? 1 : 0][i] + 48], (g) => {
     farTree(g, seeded(8100 + k * 31 + i * 7 + (low ? 3 : 0)), k, FAR_H[low ? 1 : 0][i]);
-    // Cooled into the night.
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = 'rgba(16,28,52,.38)';
-    g.fillRect(-150, -400, 300, 420);
-    g.globalCompositeOperation = 'source-over';
   });
 // The undergrowth along their feet: a band 400 long whose two ends are the same height, so the pieces meet without a seam.
 const bandSprite = (v) =>

@@ -71,11 +71,12 @@ for (const name of names) {
   }
   // name@step starts from that sixteenth (a later part); a trailing ~ measures it under water (setUnderwater); #near=2,fire holds those
   // song layers on (setSongLayers, Dec 9: No Way Out's).
+  // #tier=3 is Mech William's stage (setMechTier).
   // +fn calls that export of audio.js once the song's going (Dec 9: `cagerun+musicHit`, measured over 1.5 s from the hit).
   const [base, fn] = name.split('+');
   const [, song, at, wet, lay] = base.match(/^([^@~#]+)(?:@(\d+))?(~)?(?:#(.+))?$/);
   const layers = Object.fromEntries((lay ?? '').split(',').filter(Boolean).map((kv) => [kv.split('=')[0], kv.includes('=') ? Number(kv.split('=')[1]) : true]));
-  await ev(`clearInterval(window.__lay); window.__lay = setInterval(() => A.setSongLayers?.(${JSON.stringify(layers)}), 100); A.setSongLayers?.(${JSON.stringify(layers)}); 1`);
+  await ev(`clearInterval(window.__lay); window.__lay = setInterval(() => A.setSongLayers?.(${JSON.stringify(layers)}), 100); A.setSongLayers?.(${JSON.stringify(layers)}); A.setMechTier?.(${layers.tier ?? 1}); 1`);
   await ev(`A.setUnderwater?.(${!!wet}); A.setSongLevel?.(1, 0.01); ${at ? `A.seekSong(${at}, ${JSON.stringify(song)})` : `A.setSong(${JSON.stringify(song)})`}; 1`);
   await sleep(300);
   if (fn) (await sleep(1500), await ev(`A[${JSON.stringify(fn)}]?.(1); 1`));

@@ -15,7 +15,8 @@
 // (paint.js's cached glow). Painted flat: no noise, no blur.
 import { LAVA_Y } from './art.js';
 import { DZ, yAt } from './depth.js';
-import { glow, waterRim } from './paint.js';
+import { canvas, glow, seeded, waterRim } from './paint.js';
+import { sprite } from './heroes.js';
 
 const PERIOD = 6200;
 const SWELLS = 3;
@@ -105,9 +106,60 @@ function bodyFill(g) {
 }
 
 // ---------- Reflections ----------
+// Dec 17: the town itself, upside down in its water. What's already on the canvas above the waterline is copied once a frame into a small
+// buffer, flipped, and laid back down in thin bands that slide from side to side, more the nearer they come, fading into the dark.
+const MIR_W = 620;
+const MIR_H = 132;
+const SRC = 215;
+const DST = 112;
+let mir = null;
+let grabbed = false;
+// Taken from the water's back pass (art.js), before anyone is drawn: people and their name tags stay out of it.
+export function grabTownMirror(g, view, t) {
+  grabbed = false;
+  const T = g.getTransform();
+  if (T.b || T.c || !g.canvas) return;
+  const [l, r] = [view.l - 30, view.l + view.w + 30];
+  const y0 = lineY((l + r) / 2, t);
+  mir ??= canvas(MIR_W, MIR_H);
+  const m = mir.getContext('2d');
+  m.setTransform(1, 0, 0, 1, 0, 0);
+  m.clearRect(0, 0, MIR_W, MIR_H);
+  m.setTransform(1, 0, 0, -1, 0, MIR_H);
+  m.drawImage(g.canvas, l * T.a + T.e, (y0 - SRC) * T.d + T.f, (r - l) * T.a, SRC * T.d, 0, 0, MIR_W, MIR_H);
+  grabbed = true;
+}
+function mirror(g, l, r, t) {
+  if (!grabbed) return;
+  grabbed = false;
+  const y0 = lineY((l + r) / 2, t);
+  const N = 30;
+  const base = g.globalAlpha;
+  for (let i = 0; i < N; i++) {
+    const u = i / N;
+    const slide = Math.sin(t * 0.0017 + i * 0.83) * (0.5 + u * 4.5) + Math.sin(t * 0.0036 + i * 2.1) * (0.3 + u * 2.2);
+    g.globalAlpha = base * 0.66 * (1 - u) ** 0.9 * (0.86 + 0.14 * Math.sin(t * 0.0023 + i * 1.7));
+    g.drawImage(mir, 0, u * MIR_H, MIR_W, MIR_H / N, l + slide, y0 + 1 + u * DST, r - l, DST / N + 0.5);
+  }
+  g.globalAlpha = base;
+}
+// A stroke of light or shade on the water, its ends fading out (they were cut rectangles).
+const strokes = new Map();
+function strokeOf(rgb) {
+  let c = strokes.get(rgb);
+  if (!c) {
+    strokes.set(rgb, (c = canvas(64, 4)));
+    const g = c.getContext('2d');
+    const f = g.createLinearGradient(0, 0, 64, 0);
+    for (const [u, a] of [[0, 0], [0.35, 1], [0.65, 1], [1, 0]]) f.addColorStop(u, `rgba(${rgb},${a})`);
+    g.fillStyle = f;
+    g.fillRect(0, 0, 64, 4);
+  }
+  return c;
+}
 function reflections(g, W, l, r, t, low) {
-  // The quay's dark band, mirrored and broken by the ripples: strips nudged sideways, shorter as they go down.
-  for (let k = 0; k < (low ? 3 : 6); k++) {
+  // On slow machines, in the mirror's place: the quay's dark band, broken by the ripples.
+  for (let k = 0; k < (low ? 3 : 0); k++) {
     g.fillStyle = '#060a14';
     g.globalAlpha = 0.3 - k * 0.045;
     for (const [a, b] of W.spans) {
@@ -124,15 +176,15 @@ function reflections(g, W, l, r, t, low) {
   for (const o of W.lit) {
     if (o.x < l - 30 || o.x > r + 30) continue;
     const top = lineY(o.x, t);
-    g.fillStyle = o.red ? '#ffa47c' : '#ffcc8a';
+    const warm = strokeOf(o.red ? '255,150,108' : '255,200,130');
     for (let k = 0; k < (low ? 6 : 14); k++) {
       const on = Math.sin(t * 0.0024 + k * 1.9 + o.x * 0.7);
       if (on < -0.35 && k > 1) continue;
-      const w = (12 - k * 0.45) * (0.45 + 0.55 * (on + 1) / 2);
+      const w = (22 - k * 0.7) * (0.45 + 0.55 * (on + 1) / 2);
       const x = o.x + Math.sin(t * 0.0015 + k * 1.3 + o.x) * (1 + k * 0.9);
-      const al = (0.7 - k * 0.046) * (0.55 + 0.45 * (on + 1) / 2);
+      const al = (0.62 - k * 0.04) * (0.55 + 0.45 * (on + 1) / 2);
       g.globalAlpha = al;
-      g.fillRect(x - w / 2, top + 3 + k * 3 + k * k * 0.3, w, 1.3 + k * 0.05);
+      g.drawImage(warm, x - w / 2, top + 3 + k * 3 + k * k * 0.3, w, 1.5 + k * 0.06);
     }
     g.globalAlpha = 1;
   }
@@ -162,16 +214,16 @@ function ripples(g, l, r, t, low) {
   }
   // The lit face of each wave toward the sky, its shade under it.
   for (const pass of [0, 1]) {
-    g.fillStyle = pass ? '#7692be' : '#040812';
+    const c = strokeOf(pass ? '126,152,198' : '4,8,18');
     for (let i = 0; i < n; i++) {
       const j = 5 * i;
       const [px, py, w, on, near] = [RIP[j], RIP[j + 1], RIP[j + 2], RIP[j + 3], RIP[j + 4]];
       if (pass) {
-        g.globalAlpha = (0.42 - near * 0.12) * on;
-        g.fillRect(px + w * 0.15, py, w * 0.7, 1 + near * 0.8);
+        g.globalAlpha = (0.4 - near * 0.16) * on;
+        g.drawImage(c, px, py, w * 1.3, 1 + near * 0.7);
       } else {
-        g.globalAlpha = 0.45 * on;
-        g.fillRect(px, py + 1 + near, w, 1 + near * 1.2);
+        g.globalAlpha = 0.42 * on;
+        g.drawImage(c, px - w * 0.2, py + 1 + near, w * 1.7, 1.1 + near * 1.4);
       }
     }
   }
@@ -206,7 +258,8 @@ function swells(g, l, r, t, low) {
         g.fillRect(x + hash(x, 2) * step * 0.4, y - 1.2, 2 + hash(x, 3) * 4, 1.1);
       }
     }
-  }  g.globalAlpha = 1;
+  }
+  g.globalAlpha = 1;
 }
 
 // ---------- Where a swell breaks on the quay ----------
@@ -215,126 +268,99 @@ function swells(g, l, r, t, low) {
 // the face in two or three runs, and foam flecks spreading on the water at the foot. A weaker one only slaps. Each spot hits a little late
 // or early on its own, so a swell breaks along the quay in a ragged run, never in a row.
 const LIFE = 2600;
-const WHITE = [[150, 172, 200], [206, 220, 234], [244, 248, 252]];
+// Dec 17: spray, not lumps (they read as crystals): a fan of fine drops with mist low in it, three of them baked, thrown up the stones and
+// falling back through itself.
+const spraySprite = (v) =>
+  sprite(`twspray${v}`, [-40, -62, 80, 68], (g) => {
+    const r = seeded(9100 + v * 37);
+    for (let k = 0; k < 9; k++) {
+      const [x, y, q] = [(r() - 0.5) * 34, -4 - r() * 22, 9 + r() * 12];
+      const f = g.createRadialGradient(x, y, 0, x, y, q);
+      f.addColorStop(0, 'rgba(196,212,234,.17)');
+      f.addColorStop(1, 'rgba(196,212,234,0)');
+      g.fillStyle = f;
+      g.fillRect(x - q, y - q, q * 2, q * 2);
+    }
+    // Jets: each a run of drops along its own throw, thick at the foot, thinning to single drops.
+    for (let k = 0; k < 15; k++) {
+      const lean = (r() - 0.5) * 1.1;
+      const tall = 20 + r() * 38 * (1 - Math.abs(lean) * 0.6);
+      for (let i = 0; i < 34; i++) {
+        const u = r() ** 1.35;
+        const h = u * tall;
+        const x = (k / 14 - 0.5) * 20 + lean * h * 0.8 + (r() - 0.5) * (2 + u * 6);
+        g.fillStyle = `rgba(${r() < 0.5 ? '232,240,250' : '184,202,228'},${(0.75 * (1 - u * 0.75)).toFixed(3)})`;
+        g.beginPath();
+        g.ellipse(x, -h, 0.4 + r() * 0.8 * (1.2 - u), 0.5 + r() * 1.1 * (1.2 - u), lean, 0, 7);
+        g.fill();
+      }
+    }
+  });
 function burst(g, o, x, foot, age, big, k, low) {
-  // Dec 12: lower and less solid (they read as white cauliflower at night); still his splash on the stone.
-  const peak = (13 + big * 28) * o.h;
-  // The skirt: water heaped against the foot while it's thrown.
+  const peak = (15 + big * 30) * o.h;
+  const base = g.globalAlpha;
+  // Water heaped white against the foot while it's thrown.
   if (age < 900) {
     const up = Math.sin((age / 900) * Math.PI);
-    g.fillStyle = `rgba(176,196,220,${(0.85 * up).toFixed(3)})`;
-    g.beginPath();
-    g.ellipse(x, foot + 1, o.w * (0.45 + 0.25 * up), 2 + peak * 0.28 * up, 0, Math.PI, Math.PI * 2);
-    g.fill();
-    g.fillStyle = `rgba(236,242,248,${(0.8 * up).toFixed(3)})`;
-    g.beginPath();
-    g.ellipse(x - o.w * 0.08, foot, o.w * 0.3, 1 + peak * 0.16 * up, 0, Math.PI, Math.PI * 2);
-    g.fill();
+    g.globalAlpha = base * 0.5 * up;
+    g.drawImage(strokeOf('214,226,242'), x - o.w * (0.7 + 0.3 * up), foot - 1.6 - 2 * up, o.w * (1.4 + 0.6 * up), 3 + 2 * up);
   }
-  // The lumps: each its own throw and size, wide at the base, the top ones thrown highest and furthest out, so the whole is a fan.
-  const n = low ? 5 : 9;
-  const lumps = [];
-  for (let d = 0; d < n; d++) {
-    const hi = d / (n - 1);
-    // Thrown to its height by its time, then falling back: y = foot - 4H(u - u^2) with u = at / 2T.
-    const T = 380 + hi * 220 + hash(k, d + 30) * 120;
-    const at = age - hi * 70;
-    if (at < 0 || at > 2 * T) continue;
-    const u = at / (2 * T);
-    const y = foot - 4 * peak * (0.35 + 0.65 * hi) * (0.8 + hash(k, d + 40) * 0.3) * (u - u * u);
-    const r = (3 + (1 - hi) * 4 + hash(k, d + 50) * 3) * (0.75 + big * 0.5) * (0.35 + Math.min(1, at / 360) * 0.75);
-    const side = d % 2 ? 1 : -1;
-    const dx = (hash(k, d + 70) - 0.5) * o.w * 0.3 + side * (0.15 + hi * 0.6) * o.w * Math.min(1, u * 2.4) * (0.7 + hash(k, d + 90) * 0.6);
-    const fade = clamp01(1.6 - u * 1.6) * (u < 0.08 ? u / 0.08 : 1);
-    lumps.push({ x: x + dx, y, r, u, fade, tilt: side * (0.1 + hi * 0.5), tail: 1.3 + Math.abs(1 - 2 * u) * 1.1 });
+  for (let d = 0; d < (low ? 1 : 2); d++) {
+    const T = 900 + hash(k, d + 30) * 260;
+    const u = (age - d * 130) / T;
+    if (u < 0 || u > 1) continue;
+    // Up fast, hangs, falls: its height a throw's, its width opening all the way.
+    const high = 4 * peak * (d ? 0.72 : 1) * (u - u * u);
+    const c = spraySprite(Math.abs(Math.round(k) + d) % 3);
+    const [bx, by, bw, bh] = c.box;
+    const sx = (o.w / 30) * (0.55 + u * 0.75);
+    const sy = Math.max(0.05, high / 54);
+    g.globalAlpha = base * Math.min(1, u * 9) * (1 - u) ** 0.8 * 0.95;
+    g.drawImage(c, x + (d ? o.w * 0.2 : 0) * (hash(k, 5) < 0.5 ? -1 : 1) + bx * sx, foot + by * sy, bw * sx, bh * sy);
   }
-  // The sheet: the water lifted between the foot and the lumps, one body, thinning as it falls back.
-  if (lumps.length > 2) {
-    const up = lumps.reduce((m, o) => Math.max(m, o.fade * (1 - o.u)), 0);
-    const tips = [...lumps].sort((p, q) => p.x - q.x);
-    g.fillStyle = `rgba(178,198,222,${(0.55 * up).toFixed(3)})`;
-    g.beginPath();
-    g.moveTo(tips[0].x - tips[0].r * 2.6, foot + 1);
-    g.quadraticCurveTo(tips[0].x - tips[0].r, foot - 2, tips[0].x, Math.min(foot, tips[0].y + tips[0].r * 0.6 + (foot - tips[0].y) * 0.25));
-    for (const o of tips) g.lineTo(o.x, Math.min(foot, o.y + o.r * 0.6 + (foot - o.y) * 0.25));
-    g.quadraticCurveTo(tips.at(-1).x + tips.at(-1).r, foot - 2, tips.at(-1).x + tips.at(-1).r * 2.6, foot + 1);
-    g.fill();
-  }
-  // Each lump a drop of white water with a pointed tail, leaning out the way it was thrown: a shade, the white, a lit top.
-  for (const [tone, sc, oy] of [[0, 1.12, 0.3], [1, 0.9, 0], [2, 0.45, -0.7]]) {
-    const c = WHITE[tone];
-    for (const o of lumps) {
-      const r = o.r * sc;
-      g.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${(o.fade * (tone === 0 ? 0.42 : tone === 1 ? 0.6 : 0.7)).toFixed(3)})`;
-      g.save();
-      g.translate(o.x - (tone === 2 ? o.r * 0.3 : 0), o.y + oy * o.r);
-      g.rotate(o.tilt);
-      g.beginPath();
-      g.moveTo(0, -r * o.tail);
-      g.quadraticCurveTo(r * 0.95, -r * 0.5, r, 0);
-      g.arc(0, 0, r, 0, Math.PI);
-      g.quadraticCurveTo(-r * 0.95, -r * 0.5, 0, -r * o.tail);
-      g.fill();
-      g.restore();
-    }
-  }
-  // Drops flung out, falling back to the water.
+  g.globalAlpha = base;
+  // Single drops thrown clear, falling back to the water.
   if (!low && age < 1300) {
-    for (let d = 0; d < 4 + Math.floor(big * 6); d++) {
-      const at = age - 60 - hash(k, d + 110) * 140;
+    for (let d = 0; d < 6 + Math.floor(big * 8); d++) {
+      const at = age - 40 - hash(k, d + 110) * 160;
       if (at < 0) continue;
-      const T = 300 + hash(k, d + 130) * 260;
+      const T = 320 + hash(k, d + 130) * 260;
       const u = at / (2 * T);
       if (u > 1) continue;
-      const y = foot - peak * 0.3 - 4 * peak * (0.6 + hash(k, d + 140) * 0.6) * (u - u * u) + u * peak * 0.3;
-      if (y > foot) continue;
-      const s = 1.1 + hash(k, d + 150) * 1.4;
-      g.fillStyle = `rgba(232,240,248,${(0.85 * (1 - u)).toFixed(3)})`;
-      g.fillRect(x + (hash(k, d + 170) - 0.5) * at * 0.06, y, s, s);
-    }
-  }
-  // The veil left on the stones: a lumpy edge of foam sinking back to the water, a few runs draining ahead of it.
-  if (age > 600 && age < 2300) {
-    const u = (age - 600) / 1700;
-    const top = foot - peak * 0.55 * (1 - u) ** 1.4;
-    g.fillStyle = `rgba(206,218,232,${(0.4 * (1 - u)).toFixed(3)})`;
-    for (let j = 0; j < 6; j++) {
-      const jx = x - o.w * 0.4 + o.w * 0.8 * (j / 5);
-      const jt = top + (foot - top) * hash(k, j + 190) * 0.5;
-      const rr = 2.5 + hash(k, j + 200) * 3;
+      const y = foot - 4 * peak * (0.7 + hash(k, d + 140) * 0.6) * (u - u * u);
+      g.fillStyle = `rgba(226,236,248,${(0.85 * (1 - u * 0.7)).toFixed(3)})`;
       g.beginPath();
-      g.arc(jx, jt + rr, rr, Math.PI, Math.PI * 2);
-      g.lineTo(jx + rr, foot);
-      g.lineTo(jx - rr, foot);
+      g.arc(x + (hash(k, d + 170) - 0.5) * (o.w * 0.5 + at * 0.08), y, 0.5 + hash(k, d + 150) * 0.6, 0, 7);
       g.fill();
     }
-    g.strokeStyle = `rgba(226,234,244,${(0.6 * (1 - u)).toFixed(3)})`;
-    g.lineWidth = 1.8;
-    g.lineCap = 'round';
-    for (let s = 0; s < 3; s++) {
-      if (hash(k, s + 210) < 0.35) continue;
-      const sx = x + (s - 1) * o.w * 0.33 + hash(k, s + 220) * 3;
-      const head = top + (foot - top) * (0.35 + u * 0.6);
+  }
+  // Wet runs draining down the joints, then foam on the water at the foot, spreading and thinning.
+  if (age > 500 && age < 2300) {
+    const u = (age - 500) / 1800;
+    const top = foot - peak * 0.7 * (1 - u) ** 1.4;
+    g.strokeStyle = `rgba(206,220,238,${(0.4 * (1 - u)).toFixed(3)})`;
+    g.lineWidth = 0.9;
+    for (let s = 0; s < 6; s++) {
+      if (hash(k, s + 210) < 0.25) continue;
+      const sx = x + (s / 5 - 0.5) * o.w * 0.9 + hash(k, s + 220) * 3;
+      const head = top + (foot - top) * (hash(k, s + 230) * 0.5 + u * 0.5);
       g.beginPath();
-      g.moveTo(sx, head - 3);
-      g.lineTo(sx, head + 1.5);
+      g.moveTo(sx, head);
+      g.lineTo(sx + (hash(k, s + 240) - 0.5) * 2, Math.min(foot, head + 3 + (foot - head) * 0.4));
       g.stroke();
     }
-    g.lineCap = 'butt';
   }
-  // Foam on the water at the foot: flecks spreading out and thinning.
   if (age > 200) {
     const u = clamp01((age - 200) / (LIFE - 200));
     const spread = o.w * (0.6 + u * 1.4);
-    for (let d = 0; d < (low ? 5 : 11); d++) {
+    const foam = strokeOf('222,232,244');
+    g.globalAlpha = base * 0.55 * (1 - u);
+    for (let d = 0; d < (low ? 5 : 13); d++) {
       if (hash(k, d + 250) < u * 0.8) continue;
-      const fx = x + (hash(k, d + 260) - 0.5) * spread * 2;
-      const fy = foot + 1.5 + hash(k, d + 270) * (2 + u * 7);
-      g.fillStyle = `rgba(214,226,238,${(0.6 * (1 - u)).toFixed(3)})`;
-      g.beginPath();
-      g.ellipse(fx, fy, 1.5 + hash(k, d + 280) * 3.5 * (1 - u * 0.4), 0.8 + hash(k, d + 290) * 0.6, 0, 0, Math.PI * 2);
-      g.fill();
+      const w = 4 + hash(k, d + 280) * 9;
+      g.drawImage(foam, x + (hash(k, d + 260) - 0.5) * spread * 2 - w / 2, foot + 1.2 + hash(k, d + 270) * (2 + u * 7), w, 0.9 + hash(k, d + 290) * 0.7);
     }
+    g.globalAlpha = base;
   }
 }
 function breakers(g, W, l, r, t, low) {
@@ -617,6 +643,7 @@ export function drawTownWater(g, road, view, t, low) {
   g.closePath();
   g.fill();
   if (!W) return;
+  if (!low) mirror(g, l, r, t);
   ripples(g, l, r, t, low);
   reflections(g, W, l, r, t, low);
   swells(g, l, r, t, low);
